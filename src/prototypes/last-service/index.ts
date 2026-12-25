@@ -6,6 +6,9 @@ import type { MountFn } from '../../types';
 import { buildCity } from './city';
 import { makeBike } from './bike';
 import { loadActor } from './actor';
+import { hunter } from './hunter';
+import { zofia } from './zofia';
+import { makeGates } from './gates';
 import { makeTrain } from './train';
 import { weapon } from './weapon';
 import { createSound } from './sound';
@@ -22,14 +25,15 @@ type Page = 'title' | 'help' | 'paused' | 'live' | 'talk' | 'lost' | 'end' | 'tr
 type Step = 'office' | 'trace' | 'match' | 'drop' | 'carrier' | 'return';
 const instructions = `WASD   Walk or ride      Mouse   Look
 E   Interact / mount / dismount
-Q   Scanner       F   Holster or draw
+Q   Scan Lis or jam inspectors
+F   Holster or draw
 Hold fire, then release to shoot
 Shift   Sprint / boost     Ctrl   Crouch
 Space   Jump / brake       R / C   Fly up / down
 G   Chase view on foot   T   Change route
 P or Esc   Pause      J   Read warrant
 V   Toggle feedback for comparison`;
-const crest = `<svg class="ls-crest" viewBox="0 0 130 40" fill="currentColor" aria-hidden="true"><path id="ls-wing" d="M0 4H48L61 27H56L44 10H10ZM15 14H42L55 31H48L39 20H26ZM30 24H37L47 35Z"/><use href="#ls-wing" transform="translate(130) scale(-1 1)"/><path d="M65 0L76 16 65 40 54 16Z" /><path fill="#1d110e" d="M65 6L71 16 65 28 59 16Z"/></svg>`;
+const crest = `<svg class="ls-crest" viewBox="0 0 84 56" fill="currentColor" aria-hidden="true"><path d="M16 26a26 26 0 0 1 52 0H47V1H37v25ZM0 29h84v4H0zm9 7h66v3H9zm11 6h44v2H20z"/><path d="M40 4h4l3 23H37zm-4 30h4l-5 20h-9zm8 0h4l10 20h-9z"/></svg>`;
 export const mount: MountFn = async (container, { signal }) => {
   useStyles(css, signal);
   const el = document.createElement('div');
@@ -38,13 +42,19 @@ export const mount: MountFn = async (container, { signal }) => {
   container.append(el);
   const touch = matchMedia('(pointer:coarse)').matches;
   el.innerHTML = `<div class="ls-film"></div><div hidden class="ls-hud">
- <div class="ls-vis"></div><div class="ls-hurt"></div><div class="ls-task"></div>
+ <div class="ls-vis"></div><div class="ls-hurt"></div>
+ <div class="ls-top"><div class="ls-task"></div>
  <div class="ls-nav"><i class="ls-compass"></i><i class="ls-needle"></i><span></span></div>
- <button class="ls-pause" aria-label="Pause"></button>
- <div class="ls-warning"></div><div class="ls-radio" role="status"></div><div class="ls-tip"></div><div class="ls-read"></div><div class="ls-aim"></div>
+ <button class="ls-pause" aria-label="Pause"></button></div>
+ <div class="ls-messages"><div class="ls-warning"></div><div class="ls-radio" role="status"></div></div>
+ <div class="ls-aim"></div>
+ <div class="ls-bottom">
+ <div class="ls-prompts"><div class="ls-read"></div><div class="ls-tip"></div></div>
+ <div class="ls-strip">
+ <div class="ls-left"><img class="ls-face" alt="" src="${portrait}"><div>IRENA <strong>100</strong><i></i><em></em></div></div>
+ <div class="ls-right"><b></b><small></small></div>
  <div class="ls-touch" hidden><button>Use</button><button>Scan</button><button>Draw</button><button>Fire</button></div>
- <div class="ls-left"><img class="ls-face" alt="" src="${portrait}"><div>IRENA / 06<i></i><em></em></div></div>
- <div class="ls-right"><b></b><small></small></div></div>
+ </div></div></div>
  <div hidden class="ls-card"></div>
  <div class="ls-layer"><small role="status">Opening night service…</small></div>
  <div class="ls-tools"><a href="#/">Library</a><button>Sound on</button></div>`;
@@ -64,11 +74,17 @@ export const mount: MountFn = async (container, { signal }) => {
   const city = buildCity(scene),
     bike = makeBike(scene, city),
     gun = weapon(scene, cam);
-  const [rider, clerk, mark, guard1, guard2, guard3, woman, man] = await Promise.all(
-    (['hunter', 'broker', 'mark', 'guard', 'guard', 'guard', 'civilian', 'traveller'] as const).map((k) =>
-      loadActor(k),
-    ),
-  );
+  const [rider, clerk, mark, guard1, guard2, guard3, woman, man] = await Promise.all([
+    hunter(),
+    loadActor('broker'),
+    zofia(),
+    loadActor('guard'),
+    loadActor('guard'),
+    loadActor('guard'),
+    loadActor('civilian'),
+    loadActor('traveller'),
+  ] as const);
+  const gates = makeGates(scene);
   if (signal.aborted) {
     renderer.dispose();
     return;
@@ -93,6 +109,8 @@ export const mount: MountFn = async (container, { signal }) => {
     hp: 3,
     clock: 1,
     hurt: 0,
+    jam: 0,
+    lock: 0,
   }));
   scene.add(clerk.root, ...people.map((a) => a.root));
   // A short, soft contact patch under each moving figure. Baked building shadows stay on the deck.
@@ -192,6 +210,7 @@ export const mount: MountFn = async (container, { signal }) => {
     routeCall = false,
     departed = false;
   let wantRadio = true;
+  let firedAtDom = false;
   let riding = false,
     drawn = false,
     scan = false,
@@ -264,13 +283,16 @@ export const mount: MountFn = async (container, { signal }) => {
     const a = speaking;
     const seated = a === clerk;
     const v = a.root.position;
-    a.pose(time, 0, 'idle');
+    if (a === mark) mark.pose(time, 0, 'idle', true);
+    else a.pose(time, 0, 'idle');
     a.root.rotation.y = seated ? 0 : Math.PI;
-    const h = seated ? 1.62 : 1.7,
+    const h = seated ? 1.54 : 1.59,
       side = seated ? -1 : 1;
     cam.position.set(v.x + side * 0.4, v.y + h + 0.05, v.z + side * (cam.aspect < 1 ? 1.81 : 1.75));
-    cam.lookAt(v.x - 0.09 * side, v.y + h - (cam.aspect < 1 ? 0.27 : 0.21), v.z);
-    cam.fov = cam.aspect < 1 ? 51 : 36;
+    const wide = cam.aspect >= 1.22;
+    cam.lookAt(v.x - 0.07 * side, v.y + h - (wide ? 0.12 : 0.3), v.z);
+    cam.fov = wide ? (seated ? 41 : 36) : 54;
+    if (wide) cam.rotateY(-Math.atan((seated ? 0.122 : 0.132) * cam.aspect));
     cam.updateProjectionMatrix();
     keyLight.position.set(v.x - 0.72, v.y + 2.05, v.z + side * 1.1);
     keyLight.intensity = 1.3;
@@ -308,7 +330,7 @@ export const mount: MountFn = async (container, { signal }) => {
       const n = document.createElement('div');
       n.className = 'ls-note';
       n.textContent = touch
-        ? 'Drag left to move and right to look. Use to talk, mount or dismount. Scan to identify. Hold Fire to charge and release to shoot. Drag farther to boost. Hold Rise or Lower for altitude. Brake over a deck to park.'
+        ? 'Drag left to move and right to look. Use to talk, mount or dismount. Scan Lis to identify her or hold an inspector in view to jam it. Drag on Fire to aim while charging. Release to shoot. Drag farther to boost. Hold Rise or Lower for altitude. Brake over a deck to park.'
         : instructions;
       layer.append(n);
     }
@@ -355,7 +377,9 @@ export const mount: MountFn = async (container, { signal }) => {
     kills = elapsed = scanTime = damage = hit = cool = stun = hop = vertical = radio = hold = 0;
     night = retry ? 16 : 0;
     phase = retry ? 0.3 : 0;
+    firedAtDom = false;
     checkpoint = retry;
+    gates.reset(retry);
     helped = alert = air = riding = drawn = scan = chip.visible = false;
     vel.setScalar(0);
     p.set(retry ? 0 : -10, retry ? 10 : 0, retry ? -218 : 7.1);
@@ -365,10 +389,11 @@ export const mount: MountFn = async (container, { signal }) => {
     bike.stop();
     people.forEach((a) => {
       a.p.copy(a.home);
+      a.jam = a.lock = 0;
       a.hp = a.id === 0 ? 3 : 2;
       a.hurt = 0;
       a.clock = 1.6 + 0.4 * a.id;
-      a.root.rotation.x = 0;
+      a.root.rotation.set(0, Math.PI, 0);
     });
     live();
     announce(
@@ -401,9 +426,10 @@ export const mount: MountFn = async (container, { signal }) => {
   function accept() {
     step = 'trace';
     night = 5;
+    aimAt(bp);
     live();
     sound?.cue('chip');
-    announce('“Follow the high road to Dom. The scanner will pick up her implant.”', 5);
+    announce('“Ride through three signal arches. Their seals will fool the inspectors.”', 5);
   }
   function report() {
     trainTime = 0;
@@ -443,13 +469,16 @@ export const mount: MountFn = async (container, { signal }) => {
     helped = spared;
     night = Math.max(29, night);
     chip.visible = scan = false;
-    alert = true;
+    alert = !spared || gates.count < 3;
+    aimAt(bp);
     live();
     sound?.cue('chip');
     announce(
-      spared
-        ? '“The inspectors know. Run, Irena. East tower, frequency 719.”'
-        : 'Chip 719   /   46 cancelled tickets. A transmitter east of here can restore the list.',
+      !alert
+        ? '“Your three seals cleared us. Take the roll east, to the tower.”'
+        : spared
+          ? '“Run, Irena. Scan an inspector to jam its sights.”'
+          : 'Chip 719   /   46 cancelled tickets. A transmitter east of here can restore the list.',
       6,
     );
   }
@@ -583,6 +612,15 @@ export const mount: MountFn = async (container, { signal }) => {
         look = 0;
         vel.setScalar(0);
         p.copy(bp);
+        // Lift off aimed down the route when leaving a terminal.
+        if (step === 'trace' && bp.z > -20) bike.root.rotation.y = 0;
+        else if (
+          (step === 'carrier' || step === 'return') &&
+          (distance(market) < 48 || distance(relay) < 36)
+        ) {
+          const target = objective()[2];
+          bike.root.rotation.y = Math.atan2(bp.x - target.x, bp.z - target.z);
+        }
         sound?.cue('door');
         return;
       default:
@@ -646,7 +684,7 @@ export const mount: MountFn = async (container, { signal }) => {
       );
       return;
     }
-    if (distance(hall) < 46) alert = true;
+    if (distance(hall) < 46) alert = firedAtDom = true;
     sound?.cue('weapon');
     gun.shot(eye, to.copy(eye).addScaledVector(dir, best), false, !!target, power, juice);
     if (!target) return;
@@ -786,7 +824,22 @@ export const mount: MountFn = async (container, { signal }) => {
         if (!riding) foot();
       };
     }
+    // Allow a single thumb to hold the trigger and fine-tune aim before release.
+    let aimX = 0,
+      aimY = 0;
+    fire.onpointermove = (e) => {
+      if (!fire.hasPointerCapture(e.pointerId) || !firing) return;
+      lookBy((e.clientX - aimX) * 1.65, (e.clientY - aimY) * 1.65);
+      aimX = e.clientX;
+      aimY = e.clientY;
+    };
+    fire.onpointercancel = () => {
+      firing = false;
+      charge = 0;
+    };
     fire.onpointerdown = (e) => {
+      aimX = e.clientX;
+      aimY = e.clientY;
       fire.setPointerCapture(e.pointerId);
       if (riding) held.add('Space');
       else windup();
@@ -827,11 +880,29 @@ export const mount: MountFn = async (container, { signal }) => {
       boost = !!(down('ShiftLeft') || down('ShiftRight') || (touch && sy > 0.96));
     const turn = down('ArrowRight') - down('ArrowLeft');
     const j = reduced ? 0 : juice;
+    // Light lane assistance only when coasting straight on the curved deck.
+    let assist = 0;
+    if (
+      riding &&
+      gas > 0 &&
+      !turn &&
+      Math.abs(steer) < 0.1 &&
+      Math.abs(look) < 0.5 &&
+      bp.z < -12 &&
+      bp.z > -211 &&
+      floor(bp) >= 0
+    ) {
+      const dz = Math.cos(bike.root.rotation.y) > 0 ? -19 : 19;
+      const u = clamp((-bp.z - dz - 25) / 180, 0, 1);
+      const error = -Math.atan2(32 * Math.sin(u * Math.PI) - bp.x, -dz) - bike.root.rotation.y;
+      const bend = Math.atan2(Math.sin(error), Math.cos(error));
+      if (Math.abs(bend) < 0.75) assist = clamp(-bend * 1.38, -0.34, 0.34);
+    }
     bike.update(
       dt,
       {
         gas,
-        steer: clamp(steer + turn, -1, 1),
+        steer: clamp(steer + turn + assist, -1, 1),
         boost,
         brake: held.has('Space'),
         lift: down('KeyR') - down('KeyC'),
@@ -843,7 +914,7 @@ export const mount: MountFn = async (container, { signal }) => {
     look = 0;
     rider.root.visible = riding;
     if (riding) {
-      rider.pose(time, 0, 'ride');
+      rider.pose(time, 0, 'ride', bike.root.rotation.z, bike.speed / 23);
       p.copy(bp);
       angle = bike.root.rotation.y;
       cam.fov = damp(cam.fov, 70 + j * bike.speed * 0.29, 6, dt);
@@ -894,6 +965,15 @@ export const mount: MountFn = async (container, { signal }) => {
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
     cam.getWorldDirection(dir);
+    if (step === 'trace' && gates.update(bp, riding, time)) {
+      sound?.cue('chip');
+      announce(
+        gates.count === 3
+          ? 'Transit clearance granted. Keep your pistol stowed.'
+          : 'Seal ' + gates.count + ' of 3    /    ' + gates.last,
+        2.1,
+      );
+    }
     if (!departed && step === 'trace' && riding && p.z < -66 && !checkpoint) {
       departed = true;
       announce('“Next stop, Dom. Passengers without a seat must remain aboard.”', 4);
@@ -915,6 +995,10 @@ export const mount: MountFn = async (container, { signal }) => {
   const vis = $('read'),
     warn = $('warning');
   function simulate(dt: number) {
+    if (alert && !drawn && !firedAtDom && (step === 'trace' || step === 'match')) {
+      alert = false;
+      announce('Inspection cancelled. Keep your pistol stowed to talk.', 2);
+    }
     let incoming = false,
       read = '',
       finding = false;
@@ -939,6 +1023,7 @@ export const mount: MountFn = async (container, { signal }) => {
           finding = true;
           scanTime += dt;
           if (scanTime > 0.78) {
+            scan = false;
             step = 'match';
             night = 23;
             sound?.cue('lock');
@@ -948,11 +1033,33 @@ export const mount: MountFn = async (container, { signal }) => {
         if (!read)
           read = !a.id
             ? step === 'trace'
-              ? 'READING  ' + Math.round(scanTime * 100) + '%'
+              ? 'READING  ' + Math.round((scanTime * 100) / 0.78) + '%'
               : '719   ZOFIA LIS'
             : guard
               ? 'INSPECTOR   /   ARMED'
               : 'PASSENGER   /   VOID';
+      }
+      if (guard) {
+        a.jam = Math.max(0, a.jam - dt);
+        const focus = scan && clearShot && dot > (touch ? 0.965 : 0.985) && !finding;
+        if (focus && !a.jam) {
+          a.lock += dt;
+          if (a.lock >= 0.52) {
+            a.jam = 12;
+            a.lock = 0;
+            sound?.cue('lock');
+            hit = 0.14;
+          }
+        } else a.lock = 0;
+        if (focus && read.startsWith('INSPECTOR'))
+          read = a.jam
+            ? 'OFFLINE  ' + Math.ceil(a.jam) + ' s'
+            : 'JAMMING  ' + Math.floor((100 * a.lock) / 0.52) + '%';
+        if (a.jam > 0) {
+          a.clock = Math.max(a.clock, 1.4);
+          a.pose(time, 0, 'dead');
+          continue;
+        }
       }
       if (guard && drawn && d < 17 && clearShot) alert = true;
       const threat = guard && alert && d < 33;
@@ -973,8 +1080,10 @@ export const mount: MountFn = async (container, { signal }) => {
         move(a.p, delta.x, delta.z);
       }
       const face = walking && !aim ? dest : p;
-      if (d < 15 || walking || aim) a.root.rotation.y = Math.atan2(a.p.x - face.x, a.p.z - face.z);
-      else a.root.rotation.y = Math.PI;
+      const yaw = d < 15 || walking || aim ? Math.atan2(a.p.x - face.x, a.p.z - face.z) : Math.PI;
+      const turn = yaw - a.root.rotation.y;
+      a.root.rotation.y +=
+        Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * (guard ? 11 : 6)));
       a.root.rotation.x = reduced ? 0 : -a.hurt * 0.7 * juice;
       if (aim) {
         if (!a.hurt) a.clock -= dt;
@@ -995,9 +1104,10 @@ export const mount: MountFn = async (container, { signal }) => {
           }
         }
       } else a.clock = Math.max(a.clock, 1.1);
-      a.pose(time + a.id, walking ? 1 : 0, aim && a.clock < 0.8 ? 'aim' : 'idle');
+      if (!a.id) mark.pose(time, walking ? 1 : 0, 'idle', d < 5.5 || helped);
+      else a.pose(time + a.id, walking ? 1 : 0, aim && a.clock < 0.8 ? 'aim' : 'idle');
     }
-    if (!finding) scanTime = 0;
+    if (!finding) scanTime = Math.max(0, scanTime - dt * 1.6);
     vis.hidden = !scan;
     vis.textContent =
       read ||
@@ -1006,7 +1116,10 @@ export const mount: MountFn = async (container, { signal }) => {
           ? 'OUT OF RANGE'
           : Math.round(distance(mark.root.position)) + ' m');
     warn.hidden = !incoming;
-    warn.textContent = 'INCOMING    /    STRAFE';
+    warn.textContent =
+      !firedAtDom && drawn && (step === 'match' || step === 'trace')
+        ? 'STOW WEAPON OR STRAFE'
+        : 'INCOMING    /    STRAFE';
     if (!health) {
       sound?.cue('death');
       menu(
@@ -1024,7 +1137,7 @@ export const mount: MountFn = async (container, { signal }) => {
     const near = distance(market) < 62;
     if (step === 'office') return ['Collect the warrant', 'Bureau', broker];
     if (step === 'match')
-      return [alert ? 'Recover implant 719' : 'Talk or take the implant', 'Lis', mark.root.position];
+      return [alert ? 'Recover implant 719' : 'Talk or take the chip', 'Lis', mark.root.position];
     if (step === 'drop') return ['Collect implant 719', 'Chip', chip.position];
     if (tracing && near && riding) return ['Land at the market', 'Dom', market];
     if (tracing && near)
@@ -1068,7 +1181,9 @@ export const mount: MountFn = async (container, { signal }) => {
       ' m' +
       (delta < -0.95 ? '   R' : '');
     const m = Math.floor(12 + night);
-    const label = `<small>04:${m} &nbsp; / &nbsp; 06</small>${task}${step === 'carrier' && !touch ? '<br>T · Switch route' : ''}`;
+    const label = `<small>04:${m} · ${step === 'trace' ? 'DOM' : step === 'office' ? 'BYTOM' : step === 'carrier' && !touch ? 'T / ROUTE' : '719'}</small>${task}`;
+    $('left strong').textContent = String(health);
+    hud.dataset.alert = String(health < 37);
     if ($('task').innerHTML !== label) $('task').innerHTML = label;
     $('left i').style.transform = 'scaleX(' + health / 100 + ')';
     $('left em').style.transform =
@@ -1076,22 +1191,26 @@ export const mount: MountFn = async (container, { signal }) => {
       (riding ? bike.speed / 23 : drawn ? charge : scan ? Math.min(1, scanTime / 0.78) : 1) +
       ')';
     $('right b').textContent = riding
-      ? Math.round(bike.speed * 3.6) + ' km/h'
+      ? Math.round(bike.speed * 3.6) + ' KM/H'
       : scan
         ? '719'
         : drawn
           ? Math.round(charge * 100) + '%'
           : step === 'return' || step === 'carrier'
-            ? '01'
-            : '00';
+            ? '719'
+            : gates.count + '/3';
     $('right small').textContent = riding
-      ? 'ALT ' + Math.round(bp.y) + ' m'
+      ? step === 'trace'
+        ? gates.count + ' / 3 seals'
+        : 'ALT ' + Math.round(bp.y) + ' m'
       : scan
         ? 'Carrier'
         : drawn
           ? 'K-9  /  coil'
-          : 'ID chips';
-    $('radio').hidden = radio <= 0;
+          : step === 'carrier' || step === 'return'
+            ? 'Chip'
+            : 'Seals';
+    $('radio').hidden = radio <= 0 || !warn.hidden;
     $('vis').hidden = !scan;
     $('aim').hidden = riding || (!drawn && !scan);
     $('aim').classList.toggle('ls-hit', hit > 0);
@@ -1101,23 +1220,49 @@ export const mount: MountFn = async (container, { signal }) => {
     let hint = verb ? useKey + '   /   ' + verb : '';
     if (riding) {
       if (bike.speed > 7 || floor(bp) < 0)
-        hint = touch ? 'Brake over a deck' : 'Shift  boost     Space  brake     R / C  altitude';
+        hint =
+          step === 'trace' && p.z > -195
+            ? gates.count === 3
+              ? 'Clearance granted'
+              : 'Ride through the signal arches'
+            : touch
+              ? 'Brake over a deck'
+              : 'Shift boost · Space brake · R / C altitude';
       else if (verb === 'Descend to park') hint = touch ? 'Lower to park' : 'C   /   Descend';
       else if (bike.speed < 1 && distance(market) > 36 && step === 'trace')
         hint = touch ? 'Drag left to ride' : 'W / S  throttle     A / D  bank     Shift  boost';
     } else if (!verb) {
-      if (step === 'trace' && distance(hall) < 35 && !scan) hint = touch ? 'Scan' : 'Q   /   Scan';
+      if (step === 'trace' && distance(hall) < 35 && !scan && !drawn)
+        hint = touch ? 'Scan the operator' : 'Q   /   Scan the operator';
       else if (!drawn && (alert || step === 'match') && distance(hall) < 42)
-        hint = touch ? 'Draw' : 'F   /   Draw pistol';
+        hint = alert
+          ? touch
+            ? 'Scan to jam inspectors'
+            : 'Q  /  Scan to jam inspectors'
+          : touch
+            ? 'Move closer to talk'
+            : 'Approach to talk   ·   F to draw';
       else if (drawn) hint = 'Hold fire to charge   /   Release to shoot';
       else if (elapsed < 12)
         hint = touch ? 'Drag left to walk, right to look' : 'WASD   /   Move      Mouse   /   Look';
     }
+    if (touch && verb && !riding) hint = verb;
+    if (scan && (!verb || step === 'trace')) hint = '';
     $('tip').textContent = hint;
     $('tip').hidden = !hint;
     if (touch) {
-      const [, b, c, d] = $('touch').querySelectorAll('button');
-      b.textContent = riding ? 'Rise' : 'Scan';
+      const [act, b, c, d] = $('touch').querySelectorAll('button');
+      act.textContent = riding
+        ? 'Park'
+        : verb === 'Mount bike'
+          ? 'Ride'
+          : verb === 'Hear Zofia out' || verb === 'Speak to the clerk'
+            ? 'Talk'
+            : verb === 'Recover implant 719'
+              ? 'Take'
+              : 'Use';
+      act.classList.toggle('ready', !!verb && (!riding || verb === 'Dismount'));
+      b.textContent = riding ? 'Rise' : scan ? 'Exit' : 'Scan';
       c.textContent = riding ? 'Lower' : drawn ? 'Stow' : 'Draw';
       d.hidden = !riding && !drawn;
       d.textContent = riding ? 'Brake' : 'Fire';
@@ -1144,6 +1289,7 @@ export const mount: MountFn = async (container, { signal }) => {
     people.forEach((a) => (a.root.visible = false));
     rider.root.visible = true;
     rider.pose(reduced ? 0 : time, 0, 'ride');
+    gates.hide();
     // Attract shot above the gap between the viaduct and the broadcast mast.
     const drift = reduced ? 0 : Math.sin(time * 0.53);
     const small = cam.aspect < 1;
@@ -1187,7 +1333,7 @@ export const mount: MountFn = async (container, { signal }) => {
       mark.root.visible = air && helped;
       mark.root.position.set(0.85 + x, 0.46, 28.5);
       mark.root.rotation.y = -0.38;
-      mark.pose(time, 0, 'idle');
+      mark.pose(time, 0, 'idle', true);
       keyLight.position.set(2 + x, 2.7, 26.8);
       keyLight.intensity = 5;
       rim.position.set(4, 3, 23);

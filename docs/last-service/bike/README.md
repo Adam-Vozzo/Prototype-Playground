@@ -2,7 +2,7 @@
 
 [Blockout](grey.mp4) and [rider](ride.mp4) follow the same three seconds of steering input. Hold forward, engage boost on frame 25, then steer full right for frames 31–44 at 30 Hz. The blockout uses a white hull with juice set to zero. The rider pass uses the finished bike, rider, bank, follow camera and curved exhaust with juice set to one. Both clips use a level grid with no atmospheric effects.
 
-[Freeway](freeway.mp4) is a separate in-engine capture on the city road. A test driver aims along the road centre at full throttle. The test uses the game's camera and rain with no HUD. These silent videos were encoded from successive Chromium WebGL frames on a fixed simulation clock. Playback speed does not measure device performance.
+[Freeway](freeway.mp4) is a separate in-engine capture on the city road. A test driver aims along the road centre at full throttle. The test uses the game's camera, rain and clearance arches with the HUD hidden. The sky is held at phase 0.17 for the departure. Both rider captures feed speed and bank into the pose at every step, so the rider folds over the handlebars as the bike accelerates and the scarf responds to the turn. These silent videos were encoded from successive Chromium WebGL frames on a fixed simulation clock. Playback speed does not measure device performance.
 
 ## Handling measurements
 

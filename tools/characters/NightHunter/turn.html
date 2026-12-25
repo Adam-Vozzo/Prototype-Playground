@@ -1,5 +1,6 @@
 <!doctype html><script type="module">
 import * as T from 'three'
+import {makeBike} from '../../../src/prototypes/last-service/bike.ts'
 import {hunter} from '../../../src/prototypes/last-service/hunter.ts'
 const {root,pose}=await hunter()
 const r=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});r.setScissorTest(true)
@@ -8,6 +9,46 @@ sun.position.set(-5,5,-3)
 scene.add(root,sun,new T.HemisphereLight(0xe2ebff,0xbb9381,1.44))
 const clay=new T.MeshStandardMaterial({color:0xb0a89d}),wire=new T.MeshBasicMaterial({wireframe:true,color:0x302b2a})
 window.go=k=>{
+ if(k==='controls'){
+  scene.background=new T.Color(0x494854)
+  scene.overrideMaterial=null
+  const bike=makeBike(scene,{blocks:[],floor:()=>0})
+  const w=410,h=410
+  r.setSize(4*w,3*h)
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++){
+   pose(2+i,0,'ride',[0,-.45,0,.45][i],i?1:0)
+   const side=i<2?-1:1
+   const b=[.26,.14,1.09][j]
+   const cam=new T.OrthographicCamera(-b,b,b,-b,.01,15)
+   const at=[new T.Vector3(.26*side,.56,.006),new T.Vector3(side*.34,1.2,-.59),new T.Vector3(0,1.06,0)][j]
+   cam.position.set(side*3,i%2?.93:1.8,i%2?-1.8:1.8).add(at);cam.lookAt(at)
+   r.setScissor(i*w,j*h,w,h);r.setViewport(i*w,j*h,w,h);r.render(scene,cam)
+  }
+  bike.dispose()
+  return r.domElement.toDataURL('image/jpeg',.94)
+ }
+
+ if(['gait','turn','poles'].includes(k)){
+  const w=430,h=430,turn=k==='turn',gait=k==='gait'
+  scene.background=new T.Color(0x494854)
+  const cols=gait?8:4
+  r.setSize(cols*w,h*3)
+  for(let i=0;i<cols;i++)for(let j=0;j<3;j++){
+   const mode=turn?'ride':gait?'idle':['ride','idle','neutral'][j]
+   const t=gait?i*.5/8:turn?1+i:0
+   pose(t,gait?1:0, mode,turn?[0,-.45,0,.45][i]:0,turn&&i!==0?1:0)
+   const a=turn?[0,1.57,3.14][j]:gait?[0,1.57,2.45][j]:[0,3.14,0,3.14][i]
+   const el=turn?[.24,.03,.24][j]:gait?0:[-1.57,1.57,-.88,-.92][i]
+   const b=turn?.91:gait?1:mode==='neutral'?1.21:1.11,c=mode==='ride'?1.07:.91
+   const cam=new T.OrthographicCamera(-b*w/h,b*w/h,b,-b,.01,12)
+   const at=new T.Vector3(0,c,mode==='ride'?-.09:0)
+   cam.position.set(Math.sin(a)*Math.cos(el)*4,Math.sin(el)*4,-Math.cos(a)*Math.cos(el)*4).add(at);cam.lookAt(at)
+   scene.overrideMaterial=!turn&&!gait&&i>=2?clay:null
+   r.setScissor(i*w,j*h,w,h);r.setViewport(i*w,j*h,w,h);r.render(scene,cam)
+  }
+  return r.domElement.toDataURL('image/jpeg',.94)
+ }
+
  if(['joins','palms','extremes'].includes(k)){
   const w=345,side=k==='palms',idle=k==='extremes'
   scene.background=new T.Color(0x494854)
@@ -17,7 +58,7 @@ window.go=k=>{
    pose(idle?j*Math.PI/2.22:0,0,mode)
    const s=i<2?-1:1,h=idle?.96:side?.167:.353
    const cam=new T.OrthographicCamera(-h,h,h,-h,.01,10)
-   const focus=idle?new T.Vector3(0,.91,0):side?new T.Vector3(s*(j?.813:.34),j?1.4:1.2,j?0:-.59):new T.Vector3(0,mode==='ride'?1.415:1.386,mode==='ride'?-.19:0)
+   const focus=idle?new T.Vector3(0,.91,0):side?new T.Vector3(s*(j?.813:.34),j?1.385:1.2,j?0:-.59):new T.Vector3(0,mode==='ride'?1.415:1.386,mode==='ride'?-.19:0)
    const yaw=idle?i*Math.PI*.5:side?Math.PI*(i%2):[0,.78,Math.PI,3.9][i],el=idle?0:side?j===1?1.49:0:[-.57,0,.55,-.44][i]
    cam.position.set(Math.sin(yaw)*Math.cos(el)*4,Math.sin(el)*4,-Math.cos(yaw)*Math.cos(el)*4).add(focus)
    cam.lookAt(focus)
@@ -36,7 +77,7 @@ window.go=k=>{
   pose(0,0,mode)
   scene.overrideMaterial=bare?clay:portrait?j===1?null:clay:hud||j===2?null:j?clay:wire
   const a=hud?.27:portrait?i*.85:bare?[0,.77,1.57,3.14][i]:i*Math.PI/4
-  const b=hud||portrait?.265:mode==='neutral'?1.17:.99,c=mode==='ride'?.99:hud||portrait?1.638:.906
+  const b=hud||portrait?.265:mode==='neutral'?1.17:.99,c=mode==='ride'?.99:hud||portrait?1.616:.906
   const cam=new T.OrthographicCamera(-b*w/h,b*w/h,b,-b,.01,12)
   cam.position.set(Math.sin(a)*4,c,-Math.cos(a)*4);cam.lookAt(0,c,0)
   r.setScissor(i*w,j*h,w,h);r.setViewport(i*w,j*h,w,h);r.render(scene,cam)

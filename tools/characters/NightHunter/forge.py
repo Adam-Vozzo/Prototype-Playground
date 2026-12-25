@@ -25,20 +25,27 @@ def frame(d,up):
  return cross.cross(axis),cross
 def world(p):return (p.x*.01,-p.z*.01,p.y*.01)
 def mesh(mode):
- ride=mode=='Ride';rest=mode=='Basis'
+ ride=mode in ('Ride','Rush','BankR','BankL');rest=mode=='Basis'
  breath=mode=='Inhale'
  stride={'Left':-1,'Right':1}.get(mode,0)
- idle=not rest and not stride and not ride
- H=V((3 if idle else 0,102 if ride else 91 if stride else 93.2 if idle else 94,0))
- roll=.053 if idle else 0
- pelvis=rot(Z,roll)@rot(X,-.22 if ride else 0)
- lean=-.51 if ride else -.14 if stride else -.024 if breath else 0
- spine=rot(Z,-roll*.77)@rot(Y,.11*stride-.16*idle)@rot(X,lean)
+ swing={'PassingL':-1,'PassingR':1}.get(mode,0)
+ walk=stride or swing
+ idle=not rest and not walk and not ride
+ bank={'BankR':1,'BankL':-1}.get(mode,0)
+ fast=mode=='Rush'
+ # A loaded right heel and a loose left knee. Cross the rail slightly on each step.
+ H=V((6.3+.32*breath if idle else 2.1*swing,102 if ride else 86.14 if stride else 91.2 if swing else 90.57 if idle else 92.5,2*idle))
+ roll=.112*idle+.044*swing
+ pelvis=rot(Z,roll)@rot(Y,.084*stride-.084*idle)@rot(X,-.22 if ride else 0)
+ lean=-.52-.22*fast-.11*abs(bank) if ride else -.18 if walk else -.09+.017*breath if idle else 0
+ spine=rot(Z,-roll*1.18+.18*bank-.043*stride)@rot(Y,.155*stride-.245*idle+.029*breath+.10*bank)@rot(X,lean)
  base=H+pelvis@(Y*9)
  def body(x,y,z):
-  q=pelvis.slerp(spine,min(1,max(0,(y-95)/15)))
-  return base+q@V((x,y-103,z))
- crown=rot(Z,.095*idle)@rot(Y,.24*idle+.29*ride)@rot(X,.08*ride-.077*idle+.033*breath)
+  f=min(1,max(0,(y-100)/54))
+  q=pelvis.slerp(spine,min(1,max(0,(y-95)/24)))
+  curve=V((2*idle,-(3+2*fast)*ride,5.8*ride+3.65*idle+3.2*bool(walk)))*sin(pi*f)
+  return base+q@V((x,y-103,z))+curve
+ crown=rot(Z,.094*idle-.033*breath-.088*bank+.026*swing)@rot(Y,.34*idle-.079*breath+.18*ride-.29*bank-.13*fast)@rot(X,.016*ride-.123*idle+.026*breath-.043*bool(walk))
  def face(x,y,z):return body(0,154,0)+crown@V((x,y-154,z))
  pts=[];faces=[];tex=[];relax=set()
  def add(p):
@@ -107,11 +114,12 @@ def mesh(mode):
   x,z,y=pts[i];return V((x,y,-z))*100
  for s in [-1,1]:
   hip=H+pelvis@(X*8.76*s)
-  if ride:ankle=V((26*s,55.3,5))
-  elif idle:ankle=V((10.4*s+(4 if s>0 else 0),9.3,-11 if s<0 else 0))
-  elif stride:ankle=V((9*s,10,-19*s*stride))
-  else:ankle=hip-Y*84.7
-  knee=ik(hip,ankle,43,41.7,V((s*.25 if ride else s*.036,0,-1)))
+  if ride:ankle=V((26*s,53.55,5))
+  elif idle:ankle=V((10.5 if s>0 else -12.44,9.3,5.6 if s>0 else -16))
+  elif stride:ankle=V((7.3*s,9.3,-31*s*stride))
+  elif swing:ankle=V((6.5*s,9.3 if s==swing else 28,0 if s==swing else 16))
+  else:ankle=hip-Y*83.2
+  knee=ik(hip,ankle,42.2,41,V((s*.25 if ride else s*.214 if idle else s*.052,0,-1)))
   axis=(knee-hip).normalized()
   lower=(ankle-knee).normalized()
   old=[chest[0][(j*s)%48] for j in range(25)]+inseam
@@ -127,21 +135,31 @@ def mesh(mode):
    a=axis.lerp(lower,min(1,max(0,(f-.87)/.27))).normalized()
    a=a.lerp(-Y,max(0,(f-1.8)*5)).normalized()
    u,v=frame(a,X)
+   w*=1.085 if f<.8 else 1.075 if f<=1.14 else 1.18
+   d*=1.052 if f<1.14 else 1.106
    ring=[]
    for i in range(32):
     b=tau*(i-4)/32
     p=center+u*(s*(w*sin(b)+.6*sin(f*pi)**2))+v*(offset-d*cos(b))
-    if f<.4:p.x=s*max(.13,p.x*s)
+    if f<.5:p.x=H.x+s*max(.13,(p.x-H.x)*s)
     ring.append(add(p))
+   if not clay and j==10:
+    # Raised collar of the engineer's boots. Pitch toward the kneecap.
+    rows=[]
+    for t,rr in [(0,.96),(.06,1.18),(.18,1.16),(.27,1.18),(.31,.97)]:
+     c=center+lower*t*11.3
+     rows.append([c+u*(6.4*rr*sin(b*pi/16))+v*(.37+t*3-6.73*rr*cos(b*pi/16)) for b in range(32)])
+    sweep(rows,(762,752,257,66))
    if j<=11:relax.update(ring)
    bridge(old,ring,tile,j,len(profile));old=ring
   # Continuous ankle and shoe, with the heel drawn up toward the instep.
-  for j,(h,w,d,z) in enumerate([(8,3.39,5.13,-1.11),(6.1,3.85,8.61,-4.27),(4.7,4.22,10.81,-6.04),(3,4.56,11.78,-6.77),(1.63,4.77,11.94,-6.83),(0,4.64,11.78,-6.81)]):
+  for j,(h,w,d,z) in enumerate([(8.6,4.25,6.41,-1.9),(7.6,4.85,9.38,-4.26),(5.6,5.27,12.28,-6.64),(3.5,5.65,12.74,-6.75),(3.23,5.97,13.18,-6.88),(0,5.88,13.11,-6.81)]):
    ring=[]
    for i in range(32):
     b=tau*(i-4)/32
     arch=max(0,1-abs(cos(b)+.39)*2.21)*max(0,3-h*.45)
-    ring.append(add(ankle+V((s*w*sin(b),h-9.3+arch,z-d*cos(b)))))
+    shoe=rot(Y,s*(-.092 if s==1 else -.28) if idle else 0)@rot(X,-.84 if swing and s!=swing else 0)
+    ring.append(add(ankle+shoe@V((s*w*sin(b),h-9.3+arch,z-d*cos(b)))))
    bridge(old,ring,(260,899,233,119),j,6);old=ring
   cap(old,tile)
   # A level arm in neutral, solved elbow pole for the handlebar grip.
@@ -150,11 +168,14 @@ def mesh(mode):
   if rest:
    elbow=shoulder+X*(30*s);wrist=elbow+X*(26.5*s)
   else:
-   if ride:wrist=V((34*s,120,-51))
+   if ride:
+    wrist=V((34*s,124.13,-51.7));pole=V((s*.35,-1,.03))
    elif idle and s<0:
-    wrist=V((-8,128+breath*.52,-21.2));pole=V((-1,-1,.3))
-   elif idle:wrist=V((24,87.5,5.21));pole=V((.75,.1,.94))
-   else:wrist=V((23*s,89.22,14*stride*s))
+    wrist=body(-14.6,104,-8.9);pole=V((-.65,-.24,.39))
+   elif idle:
+    wrist=V((24.62+breath*.38,83.5,-1.8));pole=V((.08,.1,1))
+   else:
+    wrist=V((21*s,95.9-2*stride*s,27*stride*s-8));pole=V((s*.25,-.1,1))
    elbow=ik(shoulder,wrist,30,26.5,pole)
   a=(elbow-shoulder).normalized();b=(wrist-elbow).normalized()
   # Cross-section begins on the inside of each armpit.
@@ -166,6 +187,10 @@ def mesh(mode):
    hinge=axis.rotation_difference(tangent)
    u=hinge@(spine@(-Y));v=hinge@(spine@Z)
    c=shoulder.lerp(elbow,f) if f<=1 else elbow.lerp(wrist,f-1)
+   if .79<f<1.21:
+    t=(f-.79)/.42
+    c=shoulder.lerp(elbow,.79)*(1-t)**2+elbow*2*t*(1-t)+elbow.lerp(wrist,.21)*t*t
+   r*=1.10;d*=1.09
    return [c+u*(r*cos(i*tau/24))+v*(d*sin(i*tau/24)) for i in range(24)]
   edge=sleeve(.404,4.54,5.12)
   paths=[]
@@ -186,8 +211,9 @@ def mesh(mode):
    if j<8:relax.update(ring)
    bridge(old,ring,tile,7+j,20);old=ring
   cap(old,tile)
-  tip=-Z if ride else b
-  palm,span=frame(tip,Y if rest else X*s)
+  tip=-Z if ride else b.lerp(-Y,.13 if idle and s<0 else .67 if idle else .31 if walk else 0).normalized()
+  if idle and s<0:tip=V((.77,-.57,-.20)).normalized()
+  palm,span=frame(tip,Y if rest or ride else Z if idle and s<0 else -X*s)
   if rest:span=Z
   palm*=(-1 if ride else 1)
   def g(x,y,z):return wrist+palm*x+tip*y+span*z
@@ -196,8 +222,17 @@ def mesh(mode):
   for i in range(4):
    z=(i-1.5)*1.75
    length=[6.2,7.1,6.62,5.57][i]
-   curl=3.7 if ride else 0 if rest else 1.67
+   if ride:
+    # Palm on the rubber top. Knuckles clear its far edge before curling.
+    tube([(g(0,6.27,z),.96,.97),(g(.56,10.56,z),.9,.89),
+     (g(2.49,11.13,z),.84,.81),(g(4.32,10.76,z*.96),.62,.68)],hand)
+    continue
+   curl=0 if rest else 1.31+.53*i
    tube([(g(0,6.27,z),.96,.97),(g(.16,8.7,z),.9,.89),(g(curl*.46,10.64,z*1.04),.84,.81),(g(curl,7+length-curl,z*1.08),.51,.59)],hand)
+  if ride:
+   tube([(g(.41,2,-1.59*s),1.34,1.41),(g(1.85,3.35,-3.39*s),1.29,1.22),
+    (g(4.23,3.31,-3.67*s),.98,1),(g(6.17,3.97,-3.58*s),.69,.71)],hand)
+   continue
   tube([(g(.41,2,-1.57),1.34,1.41),(g(1.33,4.33,-3.46),1.29,1.22),(g(2.62,6.9,-4.23),.98,1),(g(3.28,8,-4.16),.69,.71)],hand)
  # Relax the shared surface over the collar, shoulder patches and bent knees.
  # Each vertex samples its real edge neighbours, including across UV seams.
@@ -225,17 +260,39 @@ def mesh(mode):
   old=ring
  cap(old,(760,208))
  if not clay:
+  # Lineman's waist cinch, inset clasp and leather fuse wallet.
+  saddle=(761,752,258,66);leather=(764,830,249,182)
+  sweep([[body(w*sin(a*pi/24),y+sin(a*pi/24)*1.42,-d*cos(a*pi/24)+.48) for a in range(48)]
+    for y,w,d in [(107,10.4,7.28),(106.2,13.67,10.12),(102,15.13,11.06),(101.73,12.42,8.88)]],saddle)
+  def wallet(x,y,z,width,deep,height,tilt):
+   rows=[]
+   for f,k in [(0,.74),(.07,.94),(.18,1),(.6,1),(.73,1.08),(.96,1), (1,.82)]:
+    row=[]
+    for i in range(24):
+     a=i*tau/24
+     def corner(c):return math.copysign(abs(c)**.43,c)
+     dx=corner(sin(a))*k*width
+     dz=corner(cos(a))*k*deep
+     row.append(body(x+dx*cos(tilt)+dz*sin(tilt),y+height*f-dx*.13,z+dz*cos(tilt)-dx*sin(tilt)))
+    rows.append(row)
+   sweep(rows,leather)
+  wallet(10,92,10.37,6.83,3.57,13.83,.59)
+  wallet(3.6,101.53,-10.2,3.54,1.4,5.42,-.24)
   hair=(519,264,496,242);gilt=(520,759,224,246);red=(520,524,496,218)
+  def breeze(x,y,z):
+   wind=max(0,(167-y)/24)**2
+   depth=wind*(12*fast+8*abs(bank)+5*bool(walk))
+   return face(x+wind*(5*bank+1.3*breath+2.8*walk),y+.38*depth,z+depth)
   def curl(rows,angle=0):
    result=[]
    for i in range(len(rows)-1):
     for step in range(3):
      f=step/3
      x,y,z,r=[b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*b-3*c+d-a))) for a,b,c,d in zip(rows[max(i-1,0)],rows[i],rows[i+1],rows[min(i+2,len(rows)-1)])]
-     result.append([face(x+r*(l*cos(angle)-m*sin(angle)),y,z+r*(l*sin(angle)+m*cos(angle)))
+     result.append([breeze(x+r*(l*cos(angle)-m*sin(angle)),y,z+r*(l*sin(angle)+m*cos(angle)))
       for l,m in [(-1,0),(-.64,-.29),(-.21,-.47),(.42,-.41),(.85,-.19),(1,0),(.61,.29),(-.57,.32)]])
    x,y,z,r=rows[-1]
-   result.append([face(x+.07*cos(j*pi/4),y,z+.07*sin(j*pi/4)) for j in range(8)])
+   result.append([breeze(x+.07*cos(j*pi/4),y,z+.07*sin(j*pi/4)) for j in range(8)])
    sweep(result,hair)
   for rs in [[(183,.6,1,0),(182,5.53,6.27,0),(179,9.54,11,0),(174,12.55,13.17,0),(170.1,12.87,13.15,.92)],
     [(177,9,8,3),(172,12.18,11.38,3.36),(164,12.83,9.59,4.73),(155,10.93,7.39,6),(150,6.27,3,6.32)]]:
@@ -253,6 +310,8 @@ def mesh(mode):
    curl([(-4.82+i*.86,181,-6,3.24),(.52*x-3.9,178.21,-11.8,3.78),
     (x-1.17,174.46,-13.46+.036*x*x,3.5),(x+1.32,171.23,-13.82+.04*x*x,2.5),
     (x+1.42,[160,167,169,162,166,170,159][i],-13.73+.04*x*x,0)])
+  # One worn brass return cable on the rear belt.
+  tube([(body(7+j*.84,102-sin(j*pi/10)*9,12.4-.6*j+sin(j*pi/10)*5),.33,.32) for j in range(11)],gilt)
   # Iris-shaped receiver and a fine wire tracing the jaw.
   for level,r in enumerate([4.08,3.33,2.72,1.91,1.14]):
    tube([(face(-12,166,-9-.46*level-k*.6),r,r) for k in (0,1)],gilt if level%2==0 else hair,18)
@@ -266,14 +325,16 @@ def mesh(mode):
    path=[]
    for j in range(19):
     t=j/18
-    y=150-t*(17+8*i if ride else 53-9*i)+6.14*sin(t*7+i)+breath*2*t
+    y=150-t*(53-9*i)+6.14*sin(t*7+i)+breath*2*t
     anchor=body(5,148,5)
-    location=anchor+V((t*(36-16*i),-12*t+i*4*t+3*sin(t*8+i)*t,78*t)) if ride else body(6+t*(48-i*14),y,6+t*22+6*sin(t*5))
-    path.append((location,(5.3-i*.92)*(1-.89*t**7),.8))
+    tail=sin(t*8+i)
+    wind=fast+abs(bank)
+    location=anchor+V((t*(38-19*i+bank*48+tail*6),(-28+24*wind+i*8)*t+(6*tail+7*bank)*t,(49+36*wind)*t)) if ride else body(6+t*(47-i*13+8*walk+6*breath),y+6*walk*t,6+t*(22+25*bool(walk))+6*sin(t*5))
+    path.append((location,(6.4-i*1.27)*(1-.88*t**7),.92))
    tube(path,red)
  return pts,faces,tex
 
-modes=['Basis','Idle','Inhale','Ride','Left','Right']
+modes=['Basis','Idle','Inhale','Ride','Rush','BankR','BankL','Left','Right','PassingR','PassingL']
 points,quads,uv=mesh('Basis')
 geo=bpy.data.meshes.new('FlightSkin')
 geo.from_pydata(points,[],quads)

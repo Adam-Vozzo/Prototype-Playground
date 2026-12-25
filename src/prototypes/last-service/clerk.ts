@@ -13,11 +13,72 @@ export async function clerk() {
       m.roughness = 0.77;
     }
   });
+  const coat = root.getObjectByName('Coat') as T.Mesh;
+  const position = coat.geometry.getAttribute('position');
+  const base = position.clone();
+  const label = document.createElement('canvas');
+  label.width = 384;
+  label.height = 168;
+  const ctx = label.getContext('2d')!;
+  ctx.fillStyle = '#fae1a7';
+  ctx.fillRect(0, 0, 384, 168);
+  ctx.fillStyle = '#b32e13';
+  ctx.fillRect(7, 7, 370, 42);
+  ctx.fillStyle = '#ffebc0';
+  ctx.font = 'bold 32px monospace';
+  ctx.fillText(' BYTOM    05·00', 10, 39);
+  ctx.fillStyle = '#111616';
+  ctx.font = 'bold 66px serif';
+  ctx.fillText('06', 15, 124);
+  for (let i = 0; i < 32; i++) ctx.fillRect(100 + 6 * i, 60, (i % 4) + 1, 69);
+  ctx.font = '19px monospace';
+  ctx.fillText('SILESIA   /   NR  000719', 15, 154);
+  for (let i = 0; i < 20; i++) ctx.fillRect(310, i * 9, 2, 5);
+  ctx.beginPath();
+  ctx.arc(345, 85, 14, 0, 2 * Math.PI);
+  ctx.fill();
+  const map = new T.CanvasTexture(label);
+  map.colorSpace = T.SRGBColorSpace;
+  const ticket = new T.Mesh(
+    new T.PlaneGeometry(0.195, 0.085),
+    new T.MeshBasicMaterial({ map, side: T.DoubleSide }),
+  );
+  ticket.rotation.set(0.48, Math.PI, -0.15, 'YXZ');
+  root.add(ticket);
+  const neck = head.position.clone();
+  let last = -1;
   return {
     root,
     pose(t: number, _walk: number, mode: 'idle' | 'ride' | 'aim' | 'neutral' | 'dead') {
       const phase = mode === 'idle' ? t * 1.5 : 0;
-      head.rotation.set(Math.sin(phase) * 0.034, Math.sin(phase * 0.5) * 0.085, Math.sin(phase) * 0.023);
+      ticket.visible = mode !== 'neutral';
+      if (phase === last) return;
+      last = phase;
+      const lean = Math.sin(phase) * 0.017,
+        offer = 0.5 - 0.5 * Math.cos(phase * 0.72);
+      for (let i = 0; i < base.count; i++) {
+        const x = base.getX(i),
+          y = base.getY(i),
+          z = base.getZ(i);
+        const waist = T.MathUtils.smoothstep(y, 0.82, 1.52);
+        const arm = T.MathUtils.smoothstep(-z, 0.33, 0.6) * T.MathUtils.smoothstep(x, 0.06, 0.21);
+        position.setXYZ(
+          i,
+          x + waist * lean,
+          y + arm * 0.036 * offer,
+          z - waist * lean - arm * 0.045 * offer,
+        );
+      }
+      position.needsUpdate = true;
+      ticket.position.set(0.2 + lean, 1.39 + offer * 0.036, -0.72 - lean - 0.045 * offer);
+      head.position.copy(neck);
+      head.position.x += lean;
+      head.position.z -= lean;
+      head.rotation.set(
+        0.055 + Math.sin(phase + 0.3) * 0.05,
+        Math.sin(phase * 0.5) * 0.13,
+        -0.04 + Math.sin(phase) * 0.026,
+      );
     },
   };
 }
