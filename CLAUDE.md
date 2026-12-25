@@ -21,6 +21,8 @@
   `package.json`. In cloud sessions, launch with `{ executablePath: '/opt/pw-browsers/chromium' }`
   instead of downloading a browser. Its console events don't work, so testing and screenshotting the
   prototypes stays on Playwright.
+- **Underloom is a whole game, half built.** Before touching `src/prototypes/underloom/`, read
+  `docs/underloom/HANDOVER.md`: where it stands, what comes next, how good it has to be.
 - Clean up everything in `mount`'s return value or via `signal`; the host mounts/unmounts on navigation.
 - Verify with `npm run build` (runs `tsc --noEmit` then `vite build`) and check the chunk list:
   the main `index-*.js` should stay small.
