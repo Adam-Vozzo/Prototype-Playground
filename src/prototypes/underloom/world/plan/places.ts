@@ -105,7 +105,7 @@ export const places: { rooms: Record<string, { at: P3; size: P3 }>; doors: Recor
     'harness.gallery': { at: [26, 104, 70], size: [32, 44, 28] },
     'harness.cardlock': { at: [18, 160, -76], size: [20, 16, 24] },
     'harness.crownstair': { at: [4, 136, -50], size: [28, 80, 28] },
-    'treadles.drygallery': { at: [-46, -136, 28], size: [60, 24, 24] },
+    'treadles.drygallery': { at: [-46, -152, 28], size: [60, 40, 24] },
     'treadles.windlass': { at: [-8, -162, 2], size: [28, 56, 28] },
     'treadles.lamproom': { at: [-32, -168, -14], size: [20, 12, 24] },
     'treadles.divingbell': { at: [-36, -174, 14], size: [28, 20, 28] },
