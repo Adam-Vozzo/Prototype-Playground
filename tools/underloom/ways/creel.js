@@ -195,6 +195,8 @@ const roads = [walk(2.7, 1.2, 24.6), [0, 2.4, 22.8], roll(0, 4.2, 3.6, 4.7), wal
 export default {
   'creel.lowracks': {
     ...Object.fromEntries(['cr-waiter', 'cr-thrums'].flatMap((a) => [[`${a}>cr-2`, [...roads, [-13.6, 14, -20], 'cr-2']], [`${a}>cr-3`, [...roads, 'cr-3']]])),
+    // Off the gallery's south end, and down the shelves to the goods chute.
+    ...Object.fromEntries(['cr-2', 'cr-3'].map((a) => [`${a}>cr-thrums`, [[-13.6, 14, 2], drop(-13, 0, 8), 'cr-thrums']])),
     // Off the chimney's landing by its shelf and the gallery, and then down among the bobbins.
     'cr-16>cr-1': [walk(-9, 18, -33), walk(-13.6, 14, -30), 'cr-1'],
     ...Object.fromEntries(['cr-1', 'cr-4'].flatMap((a) => [[`${a}>cr-2`, [...north, [-13.6, 14, -20], 'cr-2']], [`${a}>cr-3`, [...north, 'cr-3']]])),
@@ -202,7 +204,7 @@ export default {
   'creel.turning': { 'cr-3>cr-5': [...stair, 'cr-5'] },
   'creel.spindles': {
     'cr-5>cr-6': [[16.6, 1.2, 9.4], [15, 2.4, 7.6], collar(0), ...thread(L[0], L[1]), collar(1), ...thread(L[1], L[2]), collar(2), ...thread(L[2], L[3]), collar(3), ...thread(L[3], L[4]), land(-6, 14, -5), [5, 14, -5.6], ...thread(L[5], L[6]), collar(6), ...thread(L[6], L[7]), collar(7), ...thread(L[7], L[8]), drop(-2, 0, -17), 'cr-6'],
-    'cr-6>cr-5': [[-13.4, 0, -15.6], [-11.6, 1.2, -14], [-10.4, 2.4, -12], collar(8), [-7.9, 2.5, -14], [-7, 2.5, -13.4], ...thread(L[8], L[7]), collar(7), ...thread(L[7], L[6]), collar(6), ...thread(L[6], L[5]), land(5, 14, -5.6), [-6, 14, -5], ...thread(L[4], L[3]), collar(3), ...thread(L[3], L[2]), collar(2), ...thread(L[2], L[1]), collar(1), ...thread(L[1], L[0]), drop(16.5, 0, 12.5), 'cr-5'],
+    'cr-6>cr-5': [[-13.4, 0, -15.6], [-11.6, 1.2, -14], [-10.4, 2.4, -12], collar(8), [-7.9, 2.5, -14], [-7, 2.5, -13.4], ...thread(L[8], L[7]), collar(7), ...thread(L[7], L[6], null, 1.9), collar(6), ...thread(L[6], L[5]), land(5, 14, -5.6), [-6, 14, -5], ...thread(L[4], L[3]), collar(3), ...thread(L[3], L[2]), collar(2), ...thread(L[2], L[1]), collar(1), ...thread(L[1], L[0]), drop(16.5, 0, 12.5), 'cr-5'],
   },
   'creel.highracks': { 'cr-6>cr-8': [[-19, 28, 14], [-24, 28, 9], drop(-24, 6, 0), 'cr-8'] },
   'creel.crabshelf': {
@@ -226,8 +228,9 @@ export default {
     ],
   },
   'creel.reacher': { '>cr-14': [walk(4.2, 0, 7), [4.2, 4, -0.5], 'cr-14'] },
+  // Up the back wall's shelves: to the east end and back, then along the west wall, with a run at each gap.
   'creel.windgap': {
-    '>cr-wind': [walk(-11.4, 36.9, 1.2), ring(4.6, 38.4, 7.7), land(10.8, 32, 8.4), [11.8, 32, 7], 'cr-wind'],
+    '>cr-wind': [walk(-6.6, 2.2, -11.4), [0.6, 4.3, -11.4], [8, 6.5, -11.4], [0.6, 8.7, -11.4], [-6.6, 10.9, -11.4], [-11.4, 13, -6], [-11.4, 15.2, -1], [-11.4, 17.4, 6], [-11.4, 19.5, 1], [-11.4, 21.7, -6], [-6.6, 23.9, -11.4], [0.6, 26.1, -11.4], [8, 28.2, -11.4], [0.6, 30.4, -11.4], [-6.6, 32.6, -11.4], [-11.4, 34.8, -6], [-10.7, 36.9, 2.3], ring(4.6, 38.4, 7.7), land(10.8, 32, 8.4), [11.8, 32, 7], 'cr-wind'],
   },
   'creel.threadbridge': {
     'cr-9>cr-10': [[12, 42, 0], ...thread([8.1, 41.9, 0], [-19.8, 27.1, 0], [9.5, 42, 0]), land(-24, 27, 0), drop(-31, 22, 0), [-22, 22, 0], ...thread([-19.8, 21.9, 0], [29.2, 4.1, 0], [-21.1, 22, 0]), land(32, 4, 1), 'cr-10'],
