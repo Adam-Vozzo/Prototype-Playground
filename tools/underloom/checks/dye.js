@@ -2,17 +2,18 @@
  * What colour does in the Dyeworks, with the real rules and the real hero:
  *
  *   node tools/underloom/shot.mjs --room dye.ventfoot --lines 90 --script tools/underloom/checks/dye.js --query "part=soak"
- *   part=all      the first four, one after another
+ *   part=all      the first five, one after another
  *   part=soak     dye.ventfoot   red dries and catches, blue conducts, yellow has no grip, the tap takes it all off, and what it costs
  *   part=pumps    dye.woad       nothing by itself; a shocked animal only makes them cough; a blue hero starts them, and lives
  *   part=wax      dye.madder     without a flame of your own: red, a spark, a run to the leak, and the curtain is down
  *   part=lake     dye.madder     a spark crosses it as a front; the middle of a stump is safe
+ *   part=jars     dye.woad       a jar of woad broken in the gap is wire enough; a jar of madder at your feet is all over you
  *   part=things   any            every planned item, bed and reader of every room is there, before and after (&events=dyer,pumps)
  *
  * `failed` should say 'nothing'.
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),
-  parts = (q.get('part') ?? 'all').replace('all', 'soak,pumps,wax,lake').split(','),
+  parts = (q.get('part') ?? 'all').replace('all', 'soak,pumps,jars,wax,lake').split(','),
   p = g.player,
   w = g.world,
   failed = [],
@@ -95,6 +96,31 @@ if (parts.includes('pumps') && !d.late()) {
   while (!on('#pumps') && t < 14) (await d.wait(0.1), (t += 0.1));
   want(on('#pumps'), `blue, in the gap: the pumps start after ${t.toFixed(1)} s`);
   want(p.hp >= p.hpMax - 2, `and it cost ${p.hpMax - p.hp} of ${p.hpMax}`);
+}
+if (parts.includes('jars') && !d.late()) {
+  await d.start('dye.woad');
+  g.cheats.god = false;
+  delete g.save.events['#pumps'];
+  await d.start('dye.madder');
+  await put(at(-20.4, 0.05, -14), 1.4);
+  const smash = async (id, where) => {
+    const e = g.things.all.find((x) => x.name === id && !x.gone);
+    if (!e) return want(false, `${id} is there`);
+    e.pos.copy(where);
+    e.hit({ kind: 'strike', damage: 1, from: p, dir: new T.Vector3(0, -1, 0), at: where, knock: 0 }, g);
+    await d.wait(0.5);
+    return true;
+  };
+  await put(at(-17, 0.05, 16), 0.3);
+  if (await smash('madder-jar-0', p.pos.clone().add(new T.Vector3(0.6, 0.4, 0)))) want(tint() !== '1 1 1', `a jar of madder at her feet (${tint()})`);
+  await d.start('dye.woad');
+  await put(at(19, 0.05, 15), 0.3);
+  const [one, two] = [mark('contact'), mark('contact', 1)];
+  if (!on('#pumps') && (await smash('woad-jar-0', one.clone().lerp(two, 0.5).add(new T.Vector3(0, 0.4, 0))))) {
+    let t = 0;
+    while (!on('#pumps') && t < 11) (await d.wait(0.1), (t += 0.1));
+    want(on('#pumps'), `a jar of woad in the gap, and nobody near: the pumps start after ${t.toFixed(1)} s`);
+  }
 }
 if (parts.includes('wax') && !d.late()) {
   await d.start('dye.madder');

@@ -7,11 +7,28 @@ import { hand, person } from '../../../story/index';
 import type { Live, Lives, Room } from '../../types';
 import { breath, handle, pools, pumps, spots, wax, waxDoor } from './moving';
 import { gutters } from './dress';
-import { bathe, drip, embers, lake, runs, soak, spill } from './soak';
+import { bathe, drip, embers, lake, pot, runs, soak, spill, type Dye } from './soak';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
   for (const [id, mark] of Object.entries(items)) r.item(id, r.mark(mark).at);
+};
+/** Jars with something in them, where somebody put them down. They are the answer to more than one question. */
+const JARS: Record<string, [Dye, number, number, number][]> = {
+  dryingloft: [['yellow', 5.7, 0, -23.8], ['blue', 6.2, 0, -23.1]],
+  mixing: [['red', 24.4, 0, 12.3], ['yellow', 24.6, 0, 14.4], ['blue', 24.6, 0, 4.4], ['red', 8.6, 0, 21.4]],
+  madder: [['red', -20.2, 0, 14.2], ['red', -19.4, 0, 14.6]],
+  weld: [['yellow', -22.4, 0, -4.4], ['yellow', -22.3, 0, -5.2]],
+  woad: [['blue', 20, 0, 9], ['blue', 20.2, 0, 9.9]],
+  kermeswall: [['red', -2.1, 0, 12.4], ['yellow', -6.8, 0, 12.2]],
+  waxworks: [['red', 6.5, 0, -12.6], ['red', 7.1, 0, -11.8]],
+  boiler: [['red', -7.2, 0, -15.4]],
+  sluicehead: [['blue', 18.1, 7, 10.7], ['yellow', 18.8, 7, 11.4]],
+  samplebook: [['red', -8.6, 0, -9.6], ['yellow', -7.9, 0, -10], ['blue', -7.2, 0, -9.7]],
+};
+const jars = (r: Room) => {
+  const room = r.id.split('.')[1];
+  for (const [i, [dye, x, y, z]] of (JARS[room] ?? []).entries()) pot(r, `${room}-jar-${i}`, r.p(x, y + 0.25, z), dye);
 };
 const bed = (r: Room) => {
   const b = r.mark('bed');
@@ -138,6 +155,7 @@ const wet =
   (live: Live): Live =>
   (r) => {
     soak(r);
+    jars(r);
     return live(r);
   };
 const lives: Lives = Object.fromEntries(Object.entries(rooms).map(([id, live]) => [id, wet(live)]));

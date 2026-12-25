@@ -242,22 +242,54 @@ export function soak(r: Room) {
 }
 
 /* ---------- on the floor ---------- */
+/** From now on this pool is of a dye (or clean, and a rinse): it looks like one, and does to whoever stands in it what that dye does. */
+function adopt(r: Room, e: Entity, dye: Dye | null, R: number) {
+  const w = { e, dye, R };
+  pools.push(w);
+  r.off(() => void (pools = pools.filter((x) => x !== w)));
+  if (!dye) return;
+  const { liquid, glow } = dyes[dye],
+    u = e.skin!.uniforms;
+  u.uTint.value.setHex(glow).multiplyScalar(dye === 'blue' ? 2 : 4);
+  c.setHex(liquid);
+  u.uMark.value.set(c.r, c.g, c.b, 0.72);
+  if (dye === 'yellow') e.traits = {};
+}
+const CARDS: Record<Dye, [title: string, text: string, facts: string[]]> = {
+  red: ['A Jar of Madder', 'Red, with the lid tied on twice. It dries before you have said sorry, and after that it is waiting for a spark.', ['Breaks when thrown', 'Dries to: powder', 'Wants: a spark']],
+  blue: ['A Jar of Woad', 'Blue, and it smells like a week in a wet coat. A shock will go through whatever has it on, and out the other side.', ['Breaks when thrown', 'Never dries', 'Carries: a shock']],
+  yellow: ['A Jar of Weld', 'Yellow, and somebody has dropped it before. You can tell by how carefully they have tied the handle.', ['Breaks when thrown', 'Nothing holds: feet, jaws, hands']],
+};
+/** A jar of it, to throw. Where it breaks there is a pool for a while, and everybody near has it on. */
+export function pot(r: Room, id: string, at: V3, dye: Dye) {
+  const { game: g } = r,
+    e = r.prop(dye === 'blue' ? 'water' : 'oil', at, { id, color: dyes[dye].cloth }),
+    [title, text, facts] = CARDS[dye];
+  e.scan = () => ({ id: `dye-${dye}`, title, sort: 'GOODS', tone: 'use', text, facts });
+  let fresh: V3 | null = null;
+  r.off(
+    g.bus.on('break', ({ what, at: mid }) => {
+      if (what !== e) return;
+      fresh = mid.clone();
+      for (const t of g.things.near(mid, 1.9)) if (t !== e && takes(t)) put(g, t, dye, 0.7);
+      g.fx.burst('splash', mid, { count: 22, speed: 5, color: dyes[dye].liquid });
+    }),
+  );
+  // The pool is there a moment later.
+  r.every(() => {
+    if (!fresh) return;
+    const mid = fresh;
+    fresh = null;
+    for (const t of g.things.near(mid, 7)) if ('liquid' in t && !(t as unknown as Puddle).lasting && Math.hypot(t.pos.x - mid.x, t.pos.z - mid.z) < 1.2 && !pools.some((w) => w.e === t)) return adopt(r, t, dye, t.radius);
+  });
+  return e;
+}
 /** A spill that lies there for good. Red burns off and seeps back; blue is a pool like any other, and shares a shock; yellow has no grip. `dye` null: clean. */
 export function spill(r: Room, at: V3, dye: Dye | null, R = 1.4): Puddle | null {
   const { game: g } = r,
     e = puddle(g, at, R, dye === 'red' || dye === 'yellow' ? 'oil' : 'water', { lasting: true }) as (Puddle & Matterful) | null;
   if (!e) return null;
-  const w = { e, dye, R };
-  pools.push(w);
-  r.off(() => void (pools = pools.filter((x) => x !== w)));
-  if (dye) {
-    const { liquid, glow } = dyes[dye],
-      u = e.skin!.uniforms;
-    u.uTint.value.setHex(glow).multiplyScalar(dye === 'blue' ? 2 : 4);
-    c.setHex(liquid);
-    u.uMark.value.set(c.r, c.g, c.b, 0.72);
-  }
-  if (dye === 'yellow') e.traits = {};
+  adopt(r, e, dye, R);
   if (dye === 'red') {
     e.traits = { flammable: 5 };
     e.blaze = 0.9;
