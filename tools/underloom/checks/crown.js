@@ -3,7 +3,7 @@
  *
  *   node tools/underloom/shot.mjs --room crown.eaves --script tools/underloom/checks/crown.js --query "part=storm"
  *
- * --query part=walks|storm   (default walks), only=field,arch   just these rooms, budget=80   seconds of real time
+ * --query part=walks|storm|roads|ring   (default walks; several with commas), only=field,arch   just these rooms, road=0|1|2|3   one of the roads, budget=80   seconds of real time
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),
   only = (q.get('only') ?? '').split(',').filter(Boolean),
@@ -63,18 +63,35 @@ if (part.includes('ring')) {
   d.press('line', false);
   out.throw = say;
 }
+if (part.includes('roads')) {
+  // From the stairs, from the long climb and from the storm door, to the Old Kite's roof and to the edge of the town.
+  const ROADS = [
+    ['bell+ladder', 'harness.crownstair', 'ha-18', ['crown.eaves', 'crown.walk', 'crown.arch', 'crown.field', 'crown.roost']],
+    ['catch+ladder', 'harness.crownstair', 'ha-19', ['crown.eaves', 'crown.gutters', 'crown.arch', 'crown.field', 'crown.roost']],
+    ['bell', 'cards.stormdoor', undefined, ['crown.arch', 'crown.field', 'crown.roost']],
+    ['bell+catch+ladder+bias+toll', 'crown.arch', 'kr-storm', ['crown.weathercock', 'selvage.town']],
+  ];
+  for (const [i, [has, from, at, to]] of ROADS.entries()) {
+    if (q.get('road') && !q.get('road').includes(i)) continue;
+    const t = d.time;
+    if (!(await d.start(from, at))) continue;
+    know(has);
+    const ok = await d.through(to);
+    out[`${from} to ${to.at(-1)} with ${has}`] = ok === false ? `no, at ${w.here?.id} ${d.at.toArray().map((v) => v.toFixed(1))}` : `${w.here?.id}, ${Math.round(d.time - t)} s`;
+  }
+}
 if (part.includes('storm')) {
   g.cheats.god = false;
   const hurts = [];
   g.bus.on('hit', (e) => e.target === p && hurts.push(+(g.time % 15).toFixed(2)));
-  const stand = async (room, at, seconds, before) => {
+  const stand = async (room, at, seconds, before, now) => {
     if (w.here.id !== room) await d.start(room);
     p.place(w.here.p(...at), 0);
     await before?.();
     p.hp = p.hpMax;
     hurts.length = 0;
     // From the start of one six to the start of another.
-    await d.until(() => g.time % 15 < 0.1, 16);
+    if (!now) await d.until(() => g.time % 15 < 0.1, 16);
     hurts.length = 0;
     await d.wait(seconds);
     const n = hurts.length,
@@ -87,22 +104,22 @@ if (part.includes('storm')) {
   out['by a live mast'] = await stand('crown.walk', [4.8, 22.7, -12], 30);
   out['by a dead one'] = await stand('crown.walk', [4.8, 23.7, -24], 15);
   // The same, with a pin left in it.
-  out['by a dead one, with a pin in it'] = await stand('crown.walk', [2.6, 23.7, -23.4], 15, async () => {
+  out['by a dead one, with a pin in it'] = await stand('crown.walk', [4.8, 23.7, -24], 15, async () => {
     know('tacking');
     p.pins = 3;
     const top = w.here.p(0, 27.4, -24);
     d.tilt = -1;
+    d.press('aim', false);
+    await d.wait(0.2);
     d.press('aim');
     for (let i = 0; i < 30; i++) d.aim(top), await d.frame();
-    d.press('strike');
-    await d.wait(0.2);
-    d.press('strike', false);
-    await d.wait(0.6);
+    out.aiming = `${p.aiming}, sticks ${p.sticks}, ${p.pins} pins, ${p.move}`;
     d.press('aim', false);
+    await d.wait(1);
     const pin = g.things.tagged('pin')[0];
     out.pin = pin ? `${pin.state} at ${pin.pos.clone().sub(w.here.p(0, 0, 0)).toArray().map((v) => v.toFixed(1))}` : 'none thrown';
   });
-  out['on copper'] = await stand('crown.gutters', [-4.9, 19.4, 16.4], 6);
+  out['on copper'] = await stand('crown.gutters', [-4.9, 19.4, 16.2], 6, null, true);
   out['on wood beside it'] = await stand('crown.gutters', [-16, 14.9, 8], 6);
   out['in the loft'] = await stand('crown.loft', [0, 0.1, 0], 15);
 }

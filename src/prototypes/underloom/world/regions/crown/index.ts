@@ -4,7 +4,7 @@ import { boss } from '../../../bosses';
 import { thing } from '../../../game/registry';
 import type { Entity, V3 } from '../../../game/types';
 import { applyElement, chemistry, discharge } from '../../../sim/elements';
-import { person } from '../../../story';
+import { kite, person } from '../../../story';
 import type { Lives, P3, Room } from '../../types';
 import { gale, marks, still, weather } from './storm';
 
@@ -41,7 +41,7 @@ const lives: Lives = {
   async eaves(r) {
     furnish(r, { 'kr-page-eaves': 'page' });
     weather(r, { wet: [{ at: [0, 0.02, 17.5], w: 35, d: 8.6 }, { at: [0, 16.02, -11.4], w: 35, d: 3.6 }] });
-    gale(r, [0, 16, -11.4], [36, 7, 6], [-4.6, 0, 0], { every: 6 });
+    gale(r, [0, 16, -11.4], [36, 7, 6], [-4.2, 0, 0], { every: 6, low: 0.25 });
     r.read('kr-rain', [6, 1.2, 14], {
       title: still(r) ? 'Outside' : 'Rain',
       sort: 'WEATHER',
@@ -79,7 +79,7 @@ const lives: Lives = {
     weather(r, { wet: [{ at: [0, 21.63, 0], w: 14, d: 5 }] });
     // Between the last masts there is nothing but this. It is behind you on the way out.
     gale(r, [0, 15, 24], [26, 18, 32], [0, 0, 6.6], { every: 5, low: 0.35 });
-    gale(r, [0, 15, -16], [26, 18, 44], [-3.6, 0, 0], { every: 7, low: 0.5 });
+    gale(r, [0, 15, -16], [26, 18, 44], [-2.9, 0, 0], { every: 7, low: 0.4 });
     r.read('kr-dead', [2.4, 24.8, -24], { title: 'A Mast Without Its Head', sort: 'IRONWORK', tone: 'use', text: 'The ball came off this one, and the lightning has not looked at it since. There are holes in the wood at head height. They are about as wide as a pin.', facts: ['Takes: a pin', 'Then it takes lightning'] });
     await r.life({ dens: { filament: spots(r, 'den'), kite: spots(r, 'kite') }, haunts: lifts(r, [0, 24.6, 35], [-1.7, 30, -41.6], [11.2, 26, -41.6]) });
   },
@@ -285,4 +285,5 @@ async function old(r: Room) {
   const near = new T.Box3().setFromCenterAndSize(r.mark('kite').at.clone().setY(r.box.min.y + 6), new T.Vector3(24, 14, 26)),
     ring: Room = Object.create(r, { box: { get: () => (r.flag('#row') && !fight?.on ? near : r.box) } });
   fight = await boss(ring, 'kite', { item: 'bias' });
+  kite(r, fight);
 }
