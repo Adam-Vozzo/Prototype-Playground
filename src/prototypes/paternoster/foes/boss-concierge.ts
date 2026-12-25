@@ -145,7 +145,8 @@ class Concierge extends Mind {
       this.strike('keys', 'keys');
       g.fx.slash(f.x, f.y + 0.7, f.z, f.yaw, REACH, 200, 0xffe2b0, side > 0);
       let hit = false;
-      const from = 1.85;
+      // with the width of the bunch, this ends where the drawn fan does
+      const from = 1.45;
       const lit = new Set<number>();
       yield* this.wait(0.27, (_dt, k) => {
         const a = (f.mem.arc = (from - 2 * from * k) * side);

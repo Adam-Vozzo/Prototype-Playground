@@ -130,11 +130,18 @@ export class Director {
       if ((enc.x - h.x) ** 2 + (enc.z - h.z) ** 2 < enc.r * enc.r && (enc.kind === 'horde' || g.land.sight(h.x, h.z, enc.x, enc.z) || enc.r < 5)) this.begin(g, enc, i / Math.max(1, encs.length - 1));
     });
     let alive = 0;
-    for (const f of g.foes) if (!f.dead && f.awake) alive++;
+    // the crowd is whoever you can feel around you. Staff you ran past, or left outside a gate, don't hold up a fight
+    let crowd = 0;
+    for (const f of g.foes) {
+      if (f.dead || !f.awake) continue;
+      alive++;
+      if ((f.x - h.x) ** 2 + (f.z - h.z) ** 2 < 14 * 14) crowd++;
+    }
     this.calm = alive ? 0 : this.calm + dt;
-    for (let i = 0; i < this.queue.length && alive < CROWD; ) {
+    for (let i = 0; i < this.queue.length; ) {
       const q = this.queue[i];
-      if (q.at > g.time) {
+      const shut = q.enc.gates.length > 0;
+      if (q.at > g.time || (shut ? g.foes.reduce((n, f) => n + (f.enc === q.enc && !f.dead ? 1 : 0), 0) : crowd) >= CROWD) {
         i++;
         continue;
       }
@@ -142,7 +149,7 @@ export class Director {
       // the farthest of three random spots, so nobody appears on your toes
       const far = [g.rng.pick(q.enc.spots), g.rng.pick(q.enc.spots), g.rng.pick(q.enc.spots)].sort((a, b) => (b.x - h.x) ** 2 + (b.z - h.z) ** 2 - (a.x - h.x) ** 2 - (a.z - h.z) ** 2)[0];
       g.spawn(q.kind, far.x + g.rng.range(-0.6, 0.6), far.z + g.rng.range(-0.6, 0.6), { enc: q.enc, promoted: q.promoted, awake: true });
-      alive++;
+      crowd++;
     }
     for (const [enc, waves] of this.waves) {
       if (enc.state !== 'live') continue;

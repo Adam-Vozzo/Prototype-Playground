@@ -156,8 +156,8 @@ export const radiator: FoeDef = staff({
         unsign(f, 'hit');
         f.tell = 0;
         m.bit = 0;
-        m.lastX = f.x;
-        m.lastZ = f.z;
+        m.lastX = m.fromX = f.x;
+        m.lastZ = m.fromZ = f.z;
         g.bus.emit('foeAct', { foe: f, kind: charge ? 'charge' : 'steam' });
         go(f, charge ? 'charge' : 'steam');
         return;
@@ -204,7 +204,8 @@ export const radiator: FoeDef = staff({
         }
         m.lastX = f.x;
         m.lastZ = f.z;
-        if (f.st > m.len / CHARGE_SPEED) go(f, 'rest');
+        // by distance, not time: hyped or damp, it stops where the lane does
+        if (Math.hypot(f.x - m.fromX, f.z - m.fromZ) > m.len - 0.8 || f.st > (2 * m.len) / CHARGE_SPEED) go(f, 'rest');
         return;
       }
       case 'steam': {

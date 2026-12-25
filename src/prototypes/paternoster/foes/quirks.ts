@@ -480,6 +480,13 @@ const STEP: Record<Quirk, (f: Foe, g: Game, dt: number) => void> = {
       return;
     }
     if (m.flown === 1) {
+      if (!signOf(f, 'leap')) {
+        // knocked silly in mid-air: down where it is, and no landing
+        m.hop = 0;
+        go(f, 'idle');
+        again(f, g, 'sprung', 3.4, 5);
+        return;
+      }
       const k = Math.min(1, f.st / 0.5);
       f.x = m.fromX + (m.toX - m.fromX) * k;
       f.z = m.fromZ + (m.toZ - m.fromZ) * k;

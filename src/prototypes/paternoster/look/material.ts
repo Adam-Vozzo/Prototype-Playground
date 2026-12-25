@@ -192,6 +192,10 @@ vec4 texel(vec2 cell, vec2 uv, float lod, float n) {
   return textureLod(uAtlas, (cell + vec2(uv.x, 1.0 - uv.y)) / ${ATLAS_COLS}.0, lod);
 }
 void main() {
+  // before anything is discarded: derivatives are undefined after that
+  vec2 uv = vUv.xy / vUv.z;
+  vec2 dx = dFdx(uv);
+  vec2 dy = dFdy(uv);
   float by = bayer(gl_FragCoord.xy);
 #ifdef PEEK
   // tall scenery between the camera and the Fitter turns into a screen door
@@ -200,11 +204,8 @@ void main() {
 #endif
   if (uGone > by) discard;
   float tile = floor(vDat.x + 0.5);
-  vec2 uv = vUv.xy / vUv.z;
   vec3 n = normalize(vNor);
   if (!gl_FrontFacing) n = -n;
-  vec2 dx = dFdx(uv);
-  vec2 dy = dFdy(uv);
   // the top of a two-tone wall is a dark cut edge, not a barber's pole
   float cap = 1.0;
   if (tile == ${tileIndex('halfwall')}.0 && n.y > 0.6) {

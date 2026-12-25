@@ -53,6 +53,8 @@ class LongLift extends Mind {
   private way = 1;
   /** Running into you hurts. */
   private rough = 0;
+  /** Where being hit by a passing car counts: what was marked. The rest of the train only shoves. */
+  private fair: ((x: number, z: number) => boolean) | null = null;
   private bruise = 0;
   private litHp = 0;
   private litT = 0;
@@ -189,6 +191,7 @@ class LongLift extends Mind {
   cancel(): void {
     super.cancel();
     this.rough = 0;
+    this.fair = null;
   }
   drop(): void {
     super.drop();
@@ -321,6 +324,7 @@ class LongLift extends Mind {
   private contact(): void {
     if (this.rough <= 0 || this.bruise > 0) return;
     const { g } = this;
+    if (this.fair && !this.fair(g.hero.x, g.hero.z)) return;
     for (const c of this.cars) {
       if (!c.on || c.y > 1.3 || c.y < -1.2 || !g.heroIn(c.x, c.z, 0.95)) continue;
       const s = Math.sign((g.hero.x - c.x) * Math.cos(c.yaw) - (g.hero.z - c.z) * Math.sin(c.yaw)) || 1;
@@ -386,7 +390,6 @@ class LongLift extends Mind {
       t += dt;
       const up = this.cars.some((c) => c.on && Math.abs(c.y) > 0.05);
       if (!up) break;
-      this.rough = 0.1;
       this.drive(dt, speed, this.orbit(), 4.5);
     }
     yield* this.wait(0.25, (dt, k) => this.drive(dt, speed * (1 - k), this.orbit(), 3));
@@ -439,6 +442,8 @@ class LongLift extends Mind {
       this.strike('express', 'express');
       head.yaw = yaw;
       const run = far(yaw) - 1.7;
+      const [ax, az, sx, sz] = [head.x, head.z, Math.sin(yaw), Math.cos(yaw)];
+      this.fair = (x, z) => (x - ax) * sx + (z - az) * sz > 0 && Math.abs((x - ax) * sz - (z - az) * sx) < 1.35 + g.hero.r;
       let v = 6;
       let next = 0;
       for (let d = 0, t = 0; d < run && t < 3; ) {
@@ -454,12 +459,12 @@ class LongLift extends Mind {
         }
       }
       // round the end wall, so the tail clears the track
+      this.fair = null;
+      this.rough = 0;
       this.thump(0.4, head.x, head.z);
       this.way = Math.sign(wrapAngle(yawOf(q.x - head.x, q.z - head.z) - yaw)) || 1;
-      yield* this.wait(0.5, (dt, k) => {
-        this.rough = 0.12;
-        this.drive(dt, v * (1 - k * 0.6), yaw + this.way * 1.7, 5);
-      });
+      // off the marked track it only shoves
+      yield* this.wait(0.5, (dt, k) => this.drive(dt, v * (1 - k * 0.6), yaw + this.way * 1.7, 5));
     }
     f.wx = 0;
     yield* this.halt('brake', this.phase === 3 ? 2.6 : 2.8);
@@ -504,7 +509,8 @@ class LongLift extends Mind {
     const x0 = head.x;
     const z0 = head.z;
     let burst = false;
-    this.rough = 0.4;
+    this.rough = 0.2;
+    this.fair = (x, z) => dist(x, z, a.x, a.z) < 1.9 + g.hero.r;
     yield* this.wait(0.42, (_dt, k) => {
       this.to(x0 + (a.x - x0) * Math.min(1, k * 1.15), 2.1 * Math.sin(Math.min(1, k * 1.4) * Math.PI) * (k < 0.72 ? 1 : 0) - (k > 0.7 ? (k - 0.7) * 15 : 0), z0 + (a.z - z0) * Math.min(1, k * 1.15));
       if (k > 0.66 && !burst) {
@@ -516,6 +522,8 @@ class LongLift extends Mind {
         this.thump(0.5, a.x, a.z);
       }
     });
+    this.fair = null;
+    this.rough = 0;
     // the line: through where you'll be, the longest way there is
     const p = this.inside(h.x + h.vx * 0.35, h.z + h.vz * 0.35, 2.2);
     let yaw = 0;

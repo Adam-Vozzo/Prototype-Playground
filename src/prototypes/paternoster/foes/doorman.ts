@@ -200,6 +200,7 @@ export const doorman: FoeDef = staff({
     if (m.door <= 0) {
       m.door = 0;
       f.tell = 0;
+      unsign(f, 'hit');
       f.def = bare;
       f.h = 1.6;
       f.r *= 0.8;
@@ -209,6 +210,7 @@ export const doorman: FoeDef = staff({
       go(f, 'rest');
     } else if (n >= 2) {
       f.tell = 0;
+      unsign(f, 'hit');
       g.bus.emit('foeAct', { foe: f, kind: 'dooropen' });
       go(f, 'open');
     }

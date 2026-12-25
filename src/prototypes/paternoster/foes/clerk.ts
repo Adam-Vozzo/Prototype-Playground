@@ -10,7 +10,8 @@ const WIND = 0.7;
 const SPEED = 5.6;
 const NOTICES = 3;
 const SPREAD = 0.36;
-const RANGE = 6;
+/** As far as a notice flies, so the lines end where they do. */
+const RANGE = 7.8;
 const AIM = ['aim0', 'aim1', 'aim2'] as const;
 
 const drawer = (label: number) =>
