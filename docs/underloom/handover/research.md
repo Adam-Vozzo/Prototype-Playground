@@ -6,7 +6,7 @@
 
 | Study | First hand | Second hand, or missing |
 | --- | --- | --- |
-| Queen's Domain | The makers' piece on the PlayStation Blog, ten or so whole reviews, Steam's complaints, 15 stills | Not played, not seen moving. Nintendo Life has no review that we found; Shacknews not tried |
+| Queen's Domain | The makers' piece on the PlayStation Blog, seven reviews and first impressions read whole and four in part, Steam's complaints, 15 stills | Not played, not seen moving. Nintendo Life's search gave us nothing, Shacknews wasn't tried |
 | Arrivals and encounters | Prime: ten stills, seven walkthrough chapters, one long essay | City of Tears partly from general knowledge, marked **[K]** |
 | Cohesion | Position and size of all 275 Prime rooms (Randovania's data), makers' interviews | |
 | Metroid Prime | The video's whole transcript, the makers' stories, the room data, maps | Playing time: Deku Deals quoting HowLongToBeat |
@@ -23,7 +23,7 @@ A page of advice for the plan (`second-look.md`), never begun. What would have g
 1. **The last third is thin where both models are thin.** 152 minutes and seven of the best rooms come after the last stitch (12:32), and nothing you carry changes in them. Dark Souls' eight faults are listed at the top of its study; ours to watch are 4 (old animals again) and 8 (one idea a room). The Roll and the Reed need the most different rooms, not the fewest.
 2. **First keys come too slowly.** The typical player gets the second stitch at 2:16. Prime gives five in the first 1:45, uses each in the room it is found in, again within two rooms, again in a hub they know (table in its study, "The first two hours"). Bring one more thing into the first ninety minutes, a pin or a head for the Crook if not a stitch, and use the Running Stitch three times on the way *back* to Selvage.
 3. **Put the first region's map board behind the first key**, two rooms from it. In Prime the map is the first key's reward. Nobody has checked where ours is.
-4. **Selvage shows about six locks at 0:42 whose keys are three to ten hours off.** Prime's first hub shows four, opened within two hours. Let one of ours open the same evening.
+4. **Selvage and its undercroft show eight locks before 0:51.** On the typical route one gives way at 2:16 (the mooring rings, by the Ladder Stitch); the rest take four to fourteen hours, or open from the far side. Prime's first hub has four shapes of lock and starts opening them within minutes. Let one of ours open before the player leaves town for good the first time.
 5. **The roads home are as good as Prime's by count:** 45 per cent of doors a typical player walks through lead into a room they know (Prime about half). But it is only 7 per cent of their time. So make those rooms *different* the second time; that is where the game is cheap to improve. Longest run of old rooms: twelve, `cards.stormdoor` to `roll.names`.
 
 The plan's order isn't fixed any more (agency.md), so read these as what mostly happens; `tools/underloom/plan/wander.mjs` shows the spread.
@@ -46,7 +46,7 @@ YouTube transcripts were got from the page's own "Show transcript" before the ch
 ## Learnt the hard way
 
 - Ask each site once. A check that doesn't clear by itself in seven seconds won't.
-- Search engines' summaries were wrong about facts in the page behind them several times. Open the page, or mark it second hand.
+- Search engines' summaries were more than once wrong about the page behind them. Open the page, or mark it second hand.
 - `plan.mjs` "walking known ground" counts time, not doors. Read alone, it makes our loops look unused.
 - Measure pictures, don't describe them: Prime's stills are 52 to 94 per cent dark and about one per cent bright. Ours can be measured the same way in ten lines of Python.
 
