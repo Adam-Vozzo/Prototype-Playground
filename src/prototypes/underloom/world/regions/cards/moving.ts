@@ -198,7 +198,8 @@ export function barred(r: Room, door: string, kinds: SealKind[], o: { wide?: num
   kinds.forEach((kind, i) => {
     const out = (o.out ?? 0.1) + i * 0.3,
       at = r.p(q.at[0] + Math.sin(q.yaw) * out, q.at[1], q.at[2] + Math.cos(q.yaw) * out);
-    seal(r.game, kind, at, { yaw: q.yaw, wide: o.wide ?? q.wide + 0.1, high: o.high ?? q.high, solid: true, gone: l.gone, open: l.open });
+    // It only makes one: until it is added it is a wall nobody sees and no bell reaches.
+    r.add(seal(r.game, kind, at, { yaw: q.yaw, wide: o.wide ?? q.wide + 0.1, high: o.high ?? q.high, solid: true, gone: l.gone, open: l.open }));
   });
 }
 /** A case with a pane and no handle: rung open. What is in it lies there to be looked at. */
@@ -206,5 +207,5 @@ export function cased(r: Room, id: string, item: string, w: number, h: number) {
   const q = r.mark('glass');
   r.item(item, r.mark('item:' + item).at);
   if (r.get(id)) return;
-  seal(r.game, 'glass', q.at, { yaw: q.yaw, wide: w, high: h, gone: () => r.get(id) > 0, open: () => r.set(id) });
+  r.add(seal(r.game, 'glass', q.at, { yaw: q.yaw, wide: w, high: h, gone: () => r.get(id) > 0, open: () => r.set(id) }));
 }
