@@ -359,7 +359,7 @@ export const places: { rooms: Record<string, { at: P3; size: P3 }>; doors: Recor
     'dr-wool': { at: [66, -32, 71], face: 'w', atB: [72, -36, -23], faceB: 'e' },
     'cr-belt': { at: [219, -78, -4], face: 'n', atB: [76, -20, -89], faceB: 'e' },
     'dy-vent': { at: [230, -104, 91], face: 'w', atB: [126, -144, -11], faceB: 'w' },
-    'kr-fall': { at: [-74, 178, -47], face: 'e', atB: [0, 34, 20], faceB: 'up' },
+    'kr-fall': { at: [-74, 280, -47], face: 'e', atB: [0, 34, 20], faceB: 'up' },
     're-arm': { at: [-16, 212, 21], face: 'w', atB: [-14, 124, 115], faceB: 'e' },
   },
 };
