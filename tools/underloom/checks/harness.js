@@ -38,15 +38,15 @@ const parts = {
 };
 /** All four voices, each in its own way. */
 async function hush(d) {
-  const { g, w, p, T } = d,
-    crates = () => g.things.all.filter((e) => e.kind === 'crate' && w.here.box.containsPoint(e.pos)).sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos)),
+  const { g, w, T } = d,
+    crates = g.things.all.filter((e) => e.kind === 'crate' && w.here.box.containsPoint(e.pos)),
     spot = (name, i) => w.here.p(...{ hum: [[-6, 2.4, -9.4], [1, 1.4, 1], [-7, 0.1, -2]], sleeper: [[7.4, 0.4, -12.6]] }[name][i]);
   const put = (e, at) => e.pos.copy(at).add(new T.Vector3(0, 1.2, 0));
-  if (crates().length < 2) return d.fail(`there are ${crates().length} crates in the Tuning Room`);
+  if (crates.length < 2) return d.fail(`there are ${crates.length} crates in the Tuning Room`);
   await d.find([spot('hum', 0).clone().setY(w.here.box.min.y)], 'the bell');
   if (!(await d.use('lever'))) return false;
-  put(crates()[0], spot('hum', 1).clone().add(new T.Vector3(0, -0.9, 1.6)));
-  put(crates()[1], spot('hum', 2));
+  put(crates[0], spot('hum', 1).clone().add(new T.Vector3(0, -0.9, 1.6)));
+  put(crates[1], spot('hum', 2));
   await d.wait(1);
   await d.find([spot('sleeper', 0).clone().add(new T.Vector3(0, -0.4, 2.6))], 'the sleeper');
   if (!(await d.use('lever'))) return false;

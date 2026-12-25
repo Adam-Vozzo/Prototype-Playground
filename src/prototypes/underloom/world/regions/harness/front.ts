@@ -1,7 +1,7 @@
 /** The way in from the town and the way out to the sky: Mooring Head, the Narthex, the Refectory, the Ringing Lock, the Crown Stair. */
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
-import { ascent, base, beam, boards, chance, deck, deco, flight, four, k, lampHung, lid, onWall, plaster, plate, porch, porches, rail, row, shade, shell, side, spot, timber, type Kit, type Mason, type P } from './office';
+import { ascent, banner, base, beam, boards, boots, bootRows, chance, deck, deco, flight, four, k, lampHung, lid, onWall, plaster, plate, porch, porches, rail, row, shade, shell, side, spot, timber, type Kit, type Mason, type P } from './office';
 
 /** Timbers of the Crown's stair: on 12 m of the world, from the mooring's stage to the slates. */
 const tower = (m: Mason, xs: number[], zs: number[], y0: number, y1: number, o: { skip?: (x: number, z: number) => boolean; ties?: number[]; braces?: boolean } = {}) => {
@@ -104,6 +104,19 @@ const shapes: Shapes = {
     flight(m, 7.3, 0, 1.3, 4, 2, -Math.PI / 2, { foot: 0 });
     k.strings(m, [-7, 0, 2.3], [8, 0, 2.3], 21, { each: 1.25, hold: 4, r: 0.03 });
     r.mark('string', 0.5, 0, 2.3);
+    // There are more boots than slippers. They are all down here, in pairs, by people who meant to be back.
+    bootRows(m, -9.3, 0, 14.6, 14.4, 4, Math.PI, 1);
+    bootRows(m, 8.7, 0, 14.6, 15, 3, Math.PI, 2);
+    bootRows(m, -3, 0, 5.6, 20, 2, 0, 3, 0.4);
+    boots(m, -14.6, Y, -2.2, -1.4, 1.1, 0x80634a, 1);
+    boots(m, -13.7, Y, -1.8, 2.2, 0.8, 0x574a48);
+    for (const x of [-8.4, 7.6]) banner(m, x, 19.6, 14.7, 2.6, 11, Math.PI, k.hue.plum);
+    // Its slabs, ringed like targets for a boot.
+    for (let i = 0; i < 4; i++) for (const z of [5.2, 10.8]) for (const [R, w] of [[2.2, 0.12], [1.3, 0.1]]) {
+      const n = 14,
+        at = (a: number, q: number): P => [-5.2 + i * 5.3 + Math.sin(a) * q, Y + 0.02, z + Math.cos(a) * q];
+      for (let j = 0; j < n; j++) m.quad(at((j / n) * 6.2832, R), at(((j + 1) / n) * 6.2832, R), at(((j + 1) / n) * 6.2832, R - w), at((j / n) * 6.2832, R - w), deco({ tex: 'bellmetal', tint: 0x7c6a44, cell: 99 }));
+    }
     // A desk for whoever minded them.
     m.box(-11, 0, -3, 4.6, 1.1, 1.8, { ...timber, cell: 2 }, 'b');
     spot(r, 'ha-page-narthex', -11.6, 1.15, -3);

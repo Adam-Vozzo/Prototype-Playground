@@ -381,6 +381,72 @@ export const porches = (m: Mason, r: Kit, skip: string[] = []) => {
   for (const q of Object.values(r.doors)) if (q.face !== 'up' && q.face !== 'down' && !skip.includes(q.id)) porch(m, r, q.id);
 };
 
+/* ---------- what an office leaves about ---------- */
+
+/** The five notes, low to high, wherever one of them has to be told from another by eye: in cushions, in cords, in the felt of a floor. */
+export const NOTE = [0x7a4a6a, 0xa85c50, 0x5c7a98, 0x6c8c62, 0xc8a050];
+/** A pair of boots, by a person of size `s`. */
+export function boots(m: Mason, x: number, y: number, z: number, yaw: number, s = 1, tint = 0x6a5140, lean = 0) {
+  m.at(x, y, z, yaw, () => {
+    for (const e of [-1, 1]) {
+      const X = e * 0.11 * s,
+        Z = e > 0 ? lean * 0.12 : 0,
+        hide = deco({ tex: 'greyfelt', tint: e > 0 ? tint : shade(tint, 0.92), cell: 99 });
+      m.box(X, 0, Z + 0.07 * s, 0.13 * s, 0.09 * s, 0.32 * s, hide, 'b');
+      m.box(X, 0.09 * s, Z - 0.02 * s, 0.13 * s, 0.24 * s, 0.14 * s, hide, 'b', deco({ tint: 0x2c241e }));
+    }
+  });
+}
+/** Rows of them, `w` long, starting at the wall behind (x,z), toes to it, as people leave them who mean to be back. */
+export function bootRows(m: Mason, x: number, y: number, z: number, w: number, rows: number, yaw: number, seed: number, miss = 0.18) {
+  const q = chance(m, x, y, z, seed),
+    tints = [0x6a5140, 0x574a48, 0x80634a, 0x4a4a54, 0x8a5a4a];
+  m.at(x, y, z, yaw, () => {
+    const n = Math.floor(w / 0.52);
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < n; i++) {
+        if (q() < miss) continue;
+        boots(m, (i + 0.5) * 0.52 - w / 2 + (q() - 0.5) * 0.08, 0, j * 0.62 + (q() - 0.5) * 0.08, Math.PI + (q() - 0.5) * 0.3, 0.7 + q() * 0.55, tints[Math.floor(q() * 5)], q() < 0.2 ? 1 : 0);
+      }
+  });
+}
+/** Felt with a bell on it, from a rod, the way an office has flags. */
+export function banner(m: Mason, x: number, y: number, z: number, w: number, h: number, yaw: number, tint: number) {
+  m.at(x, y, z, yaw, () => {
+    m.bar([-w / 2 - 0.3, 0, 0.3], [w / 2 + 0.3, 0, 0.3], 0.07, deco({ tex: 'bellmetal', tint: k.hue.bell }), 6);
+    const n = 5,
+      out = (i: number) => 0.3 + Math.sin(i * 1.9 + x + z) * 0.1 * (i / n),
+      cloth = deco({ tex: 'greyfelt', tint, uv: 2, double: true });
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [-(h * i) / n, (-h * (i + 1)) / n];
+      m.quad([-w / 2, b, out(i + 1)], [w / 2, b, out(i + 1)], [w / 2, a, out(i)], [-w / 2, a, out(i)], cloth);
+    }
+    m.tri([-w / 2, -h, out(n)], [0, -h - w * 0.45, out(n)], [w / 2, -h, out(n)], cloth);
+    const gold = deco({ tex: 'bellmetal', tint: k.hue.bell }),
+      at = (u: number, v: number): P => [u * w, -h * 0.42 + v * w, 0.46];
+    m.poly([at(-0.26, -0.22), at(0.26, -0.22), at(0.17, 0.02), at(0.13, 0.2), at(0, 0.28), at(-0.13, 0.2), at(-0.17, 0.02)], gold);
+    m.poly([at(-0.06, -0.33), at(0.06, -0.33), at(0.06, -0.25), at(-0.06, -0.25)], gold);
+  });
+}
+/** A small window with somebody's lamp behind it. */
+export function lit(m: Mason, r: Kit | null, x: number, y: number, z: number, w: number, h: number, yaw: number) {
+  m.at(x, y, z, yaw, () => {
+    m.poly([[-w / 2, 0, 0.02], [w / 2, 0, 0.02], [w / 2, h - w * 0.8, 0.02], [0, h, 0.02], [-w / 2, h - w * 0.8, 0.02]], { tint: 0xffcf86, glow: 0.8, solid: false });
+    for (const s of [-1, 1]) m.box(s * (w / 2 + 0.07), -0.1, 0.08, 0.14, h - w * 0.8 + 0.2, 0.2, deco(timber));
+    m.box(0, -0.22, 0.14, w + 0.6, 0.14, 0.34, deco(timber));
+    m.box(0, 0, 0.05, 0.06, h - 0.1, 0.05, deco(timber), 'tb');
+    m.box(0, h * 0.42, 0.05, w, 0.06, 0.05, deco(timber), 'ew');
+    if (r) m.lamp(0, h * 0.5, 0.9, k.hue.lamp, 9, 1.1);
+  });
+}
+/** A sheet of music that nobody has turned, flat on something. */
+export function sheet(m: Mason, x: number, y: number, z: number, yaw: number, s = 1) {
+  m.at(x, y, z, yaw, () => {
+    m.quad([-0.3 * s, 0.02, 0.4 * s], [0.3 * s, 0.02, 0.4 * s], [0.3 * s, 0.03, -0.4 * s], [-0.3 * s, 0.02, -0.4 * s], deco({ tint: 0xf4ecd8 }));
+    for (const v of [-0.22, 0, 0.22]) m.quad([-0.24 * s, 0.045, (v + 0.05) * s], [0.24 * s, 0.045, (v + 0.05) * s], [0.24 * s, 0.045, (v - 0.05) * s], [-0.24 * s, 0.045, (v - 0.05) * s], deco({ tint: 0x9a8f84 }));
+  });
+}
+
 /* ---------- marks ---------- */
 
 /** Where a planned thing is to lie: `live` puts out whatever has a mark. */
@@ -431,8 +497,9 @@ export function ascent(m: Mason, r: Kit, x: number, z: number, y: [number, numbe
     chimney(y2 - 0.6, y3 + 0.3, 3);
     m.zone('updraft', -3, y0, 0, 3.4, y2 + 1.5 - y0, 3.4, { force: 34 });
     for (const q of [-1, 1]) beam(m, [-5.9, y2 + 5.4, q * 1.2 + 3], [5.9, y2 + 5.4, q * 1.2 + 3], 0.3, 0.4, deco(timber));
-    ringOn(m, r, [-3.5, y2 + 5.3, 4.2], [-3.5, y2 + 3.4, 4]);
-    ringOn(m, r, [o.rope ? 1 : -2, y3 + 4.3, -3.4], [o.rope ? 1 : -2, y3 + 2.9, -3.2]);
+    // Each just short of its deck's edge, so a line from below to it doesn't meet the deck.
+    ringOn(m, r, [-3.5, y2 + 5.3, 1.8], [-3.5, y2 + 3.4, 0.9]);
+    ringOn(m, r, [o.rope ? 1 : -2, y3 + 4.3, -3.4], [o.rope ? 1 : -2, y3 + 2.9, -0.9]);
     beam(m, [-5.9, y3 + 4.4, -3.4], [5.9, y3 + 4.4, -3.4], 0.3, 0.4, deco(timber));
   });
 }

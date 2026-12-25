@@ -1,7 +1,7 @@
 /** The String Nave, the Choir beside it, the West Window and the box behind it. */
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
-import { along, base, beam, boards, chance, deck, deco, flight, ground, k, lampHung, lid, lines, marble, onWall, plaster, porches, rail, row, shade, shell, side, spot, timber, tube, turned, type Kit, type Mason, type P } from './office';
+import { NOTE, along, banner, base, beam, boards, chance, deck, deco, flight, ground, k, lampHung, lid, lines, lit, marble, onWall, plaster, porches, rail, row, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type P } from './office';
 
 /** Where the harp stands, down the middle of the nave; `live` plucks it. */
 export const HARP = { x: [-4.2, -2, 0.2], z0: -12, z1: 38, each: 1.25, to: 37, gaps: [[10, 15.5]] as [number, number][] };
@@ -11,36 +11,6 @@ export const neck = (z: number) => {
   const t = Math.min(1, Math.max(0, (HARP.z1 + 1.5 - z) / (HARP.z1 + 1.5 - HARP.z0)));
   return 13 + 24 * t ** 1.7 - 2.6 * Math.sin(t * Math.PI) * (1 - t);
 };
-/** A small window with somebody's lamp behind it. */
-function lit(m: Mason, r: Kit | null, x: number, y: number, z: number, w: number, h: number, yaw: number) {
-  m.at(x, y, z, yaw, () => {
-    m.poly([[-w / 2, 0, 0.02], [w / 2, 0, 0.02], [w / 2, h - w * 0.8, 0.02], [0, h, 0.02], [-w / 2, h - w * 0.8, 0.02]], { tint: 0xffcf86, glow: 0.8, solid: false });
-    for (const s of [-1, 1]) m.box(s * (w / 2 + 0.07), -0.1, 0.08, 0.14, h - w * 0.8 + 0.2, 0.2, deco(timber));
-    m.box(0, -0.22, 0.14, w + 0.6, 0.14, 0.34, deco(timber));
-    m.box(0, 0, 0.05, 0.06, h - 0.1, 0.05, deco(timber), 'tb');
-    m.box(0, h * 0.42, 0.05, w, 0.06, 0.05, deco(timber), 'ew');
-    if (r) m.lamp(0, h * 0.5, 0.9, k.hue.lamp, 9, 1.1);
-  });
-}
-/** Felt with a bell on it, from a rod, the way an office has flags. */
-function banner(m: Mason, x: number, y: number, z: number, w: number, h: number, yaw: number, tint: number) {
-  m.at(x, y, z, yaw, () => {
-    m.bar([-w / 2 - 0.3, 0, 0.3], [w / 2 + 0.3, 0, 0.3], 0.07, deco({ tex: 'bellmetal', tint: k.hue.bell }), 6);
-    const n = 5,
-      out = (i: number) => 0.3 + Math.sin(i * 1.9 + x + z) * 0.1 * (i / n),
-      cloth = deco({ tex: 'greyfelt', tint, uv: 2, double: true });
-    for (let i = 0; i < n; i++) {
-      const [a, b] = [-(h * i) / n, (-h * (i + 1)) / n];
-      m.quad([-w / 2, b, out(i + 1)], [w / 2, b, out(i + 1)], [w / 2, a, out(i)], [-w / 2, a, out(i)], cloth);
-    }
-    m.tri([-w / 2, -h, out(n)], [0, -h - w * 0.45, out(n)], [w / 2, -h, out(n)], cloth);
-    const gold = deco({ tex: 'bellmetal', tint: k.hue.bell }),
-      at = (u: number, v: number): P => [u * w, -h * 0.42 + v * w, 0.46];
-    m.poly([at(-0.26, -0.22), at(0.26, -0.22), at(0.17, 0.02), at(0.13, 0.2), at(0, 0.28), at(-0.13, 0.2), at(-0.17, 0.02)], gold);
-    m.poly([at(-0.06, -0.33), at(0.06, -0.33), at(0.06, -0.25), at(-0.06, -0.25)], gold);
-  });
-}
-
 const shapes: Shapes = {
   nave(m, r) {
     // Marble, with a darker band across it at every pair of posts.
@@ -156,13 +126,39 @@ const shapes: Shapes = {
     k.sally(m, 3.2, 14.5, -13.4, 14);
     beam(m, [3.2, 14.6, -17.4], [3.2, 14.6, -12.6], 0.3, 0.4, timber);
     // Stalls, and who sits in them: note by note.
-    const seats: [number, number, number, number][] = [[-15.6, 16, -4.2, Math.PI / 2], [-15.6, 16, 4.4, Math.PI / 2], [-1.6, 13, 3.9, Math.PI], [1.6, 13, 3.9, Math.PI], [16.3, 17, -3.4, -Math.PI / 2], [16.3, 17, 3.4, -Math.PI / 2], [-9.4, 10, -16.4, 0], [12, 21.6, -16.4, 0]];
-    for (const [x, y, z, yaw] of seats) {
+    // Low ones first: a bird finds the end of the row that is its own. Each note has a colour, and a cord of it goes from the seat over to its floor.
+    const floors = [[-7.2, 14.6, 2], [0, 11.6, -6.6], [7.5, 15, 2], [14.6, 19.6, -8.6]] as P[],
+      of = [0, 0, 1, 1, 2, 3, 3, 4],
+      seats: [number, number, number, number][] = [[-15.6, 16, -4.2, Math.PI / 2], [-15.6, 16, 4.4, Math.PI / 2], [-1.6, 13, 3.9, Math.PI], [1.6, 13, 3.9, Math.PI], [16.3, 17, -3.4, -Math.PI / 2], [16.3, 17, 3.4, -Math.PI / 2], [-9.4, 10, -16.4, 0], [12, 21.6, -16.4, 0]];
+    for (const [i, [x, y, z, yaw]] of seats.entries()) {
       k.stall(m, x, y, z, { yaw, perch: true });
+      const note = deco({ tex: 'greyfelt', tint: NOTE[of[i]], uv: 2 }),
+        back: P = [x - Math.sin(yaw) * 0.95, y + 3.5, z - Math.cos(yaw) * 0.95],
+        over = floors[Math.min(3, of[i])],
+        cord = deco({ tint: NOTE[of[i]], glow: 0.28 });
+      m.at(x, y, z, yaw, () => m.quad([-0.7, 0.04, 0.03], [0.7, 0.04, 0.03], [0.7, 0.47, 0.03], [-0.7, 0.47, 0.03], note));
+      m.bar(back, [back[0], top - 0.9, back[2]], 0.03, cord, 3);
+      m.bar([back[0], top - 0.9, back[2]], [over[0], top - 0.9, over[2]], 0.03, cord, 3);
+      turned(m, back[0], top - 1.05, back[2], [[0, 0.05], [0.1, 0.16], [0.3, 0.16], [0.4, 0.05]], 6, deco({ tex: 'bellmetal', tint: k.hue.bell }));
       r.mark('perch', x + Math.sin(yaw) * -0.14, y + 1.15, z + Math.cos(yaw) * -0.14, yaw);
     }
     // The floors that notes hold up: middle, width, depth.
-    for (const [x, y, z] of [[-7.2, 14.6, 2], [0, 11.6, -6.6], [7.5, 15, 2], [14.6, 19.6, -8.6]] as P[]) r.mark('floor', x, y, z);
+    for (const [x, y, z] of floors) {
+      r.mark('floor', x, y, z);
+      m.box(x, top - 1.3, z, 4.2, 0.4, 0.4, deco(timber));
+      m.box(x, top - 0.9, z, 0.3, 0.9, 0.3, deco(timber), 'tb');
+    }
+    // Ribs, and what was being sung when the notice went up.
+    k.vault(m, 0, 20.4, 0, 34.6, 34.6, 6.4, { web: false, r: 0.28 });
+    const q = chance(m, 0, 0, 0, 12);
+    for (let i = 0; i < 26; i++) sheet(m, -12 + q() * 26, 0, -12 + q() * 22, q() * 6, 0.8 + q() * 0.7);
+    m.at(0.4, 0, 6.4, 0, () => {
+      m.box(0, 0, 0, 3.4, 0.5, 2.6, { ...timber, cell: 2 }, 'b', { ...k.felt, tint: k.hue.plum });
+      m.box(0, 0.5, 0.8, 0.24, 1.5, 0.24, deco(timber), 'b');
+      m.quad([-0.9, 1.75, 0.35], [-0.9, 2.35, 1.15], [0.9, 2.35, 1.15], [0.9, 1.75, 0.35], { ...timber, double: true, solid: false, cell: 9 });
+      for (const e of [-0.42, 0.42]) m.quad([e - 0.36, 1.86, 0.42], [e + 0.36, 1.86, 0.42], [e + 0.36, 2.36, 1.08], [e - 0.36, 2.36, 1.08], deco({ tint: 0xf4ecd8 }));
+    });
+    for (const z of [-7, 3, 11]) k.pew(m, -14.6, 0, z, 5, { yaw: Math.PI / 2 });
     lampHung(m, r, 0, top, 2, 6, { reach: 20, power: 0.8, size: 1.6 });
   },
 
