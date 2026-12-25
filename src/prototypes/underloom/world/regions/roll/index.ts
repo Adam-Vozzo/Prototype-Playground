@@ -1,5 +1,164 @@
-/** What moves, lives and can be used in the region, by room. See "How to build a room" in docs/underloom/engine.md. */
-import type { Lives } from '../../types';
+/** What moves, lives and can be used in the Roll. What stands is in shapes.ts, the people in the cloth in woven.ts, the machines in things.ts. */
+import type { Species, V3 } from '../../../game/types';
+import { last, person } from '../../../story';
+import type { Lives, Room } from '../../types';
+import { dance, firstCloth, lists, press, ratchet } from './things';
+import { byDoors, kinds, late, onWall, woven, type Folk } from './woven';
 
-const lives: Lives = {};
-export default lives;
+const lay = (r: Room) => {
+  for (const it of r.plan.items ?? []) if (r.has(it.id)) r.item(it.id, r.mark(it.id).at);
+};
+const bed = (r: Room) => {
+  const b = r.mark('bed');
+  r.bed(b.at, { yaw: b.yaw });
+};
+const spots = (r: Room, name: string): V3[] => (r.has(name) ? r.marks(name).map((q) => q.at) : []);
+/** Whatever the plan has living here, by the marks it left. */
+const life = (r: Room) => {
+  const dens: Partial<Record<Species, V3[]>> = {};
+  for (const s of ['rubbing', 'bristletail'] as const) if (r.has(s)) dens[s] = spots(r, s);
+  return r.life({ dens });
+};
+/** Figures along one wall: from (x, y, z) towards `yaw`, `n` of them `each` metres apart, with `go` metres to come and go in. */
+const along = (r: Room, x: number, y: number, z: number, yaw: number, n: number, each: number, more: Partial<Folk> = {}): Folk[] => {
+  const out: Folk[] = [],
+    c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  for (let i = 0; i < n; i++) {
+    const d = (i - (n - 1) / 2) * each,
+      w = onWall(r, x + c * d, y, z - s * d, yaw);
+    if (w) out.push({ ...w, kind: (i * 5 + Math.round(x + z + y)) & 7, size: 0.92 + ((i * 37) % 10) * 0.018, ...more });
+  }
+  return out;
+};
+const N = Math.PI,
+  S = 0,
+  E = Math.PI / 2,
+  W = -Math.PI / 2;
+
+const rooms: Lives = {
+  async outer(r) {
+    lay(r);
+    r.read('ro-crowd', r.p(4, 15.4, -10.8), { title: 'A Crowd at a Station', sort: 'WOVEN, ON BOTH SIDES', text: 'They are all looking up the line. Whatever was due is late. They look very like people who were all standing somewhere else a moment ago.' }, 2);
+    r.read('ro-backs', r.p(18, 15.4, 10.8), { title: 'The Same Crowd', sort: 'FROM BEHIND', text: 'The backs of the same people. From here you can see how each of them is fastened off, and that nobody has skimped.' }, 2);
+    await r.breath();
+    woven(r, [
+      // The crowd on the platform. They come along to wherever you are, and stop.
+      ...r.marks('crowd').map((q, i): Folk => ({ ...(onWall(r, q.at.x - r.box.min.x - 32, 14, -9, N) ?? q), act: 'crowd', kind: i & 7, size: 0.9 + (i % 4) * 0.05, go: [-22, 24], off: (i - 4) * 1.35 })),
+      ...along(r, 16, 14, 9, S, 6, 2.6, { act: 'back' }),
+      ...along(r, -16, 0, -8, N, 5, 4, { act: 'crowd', go: [-9, 9], off: 1.4 }),
+      ...along(r, 8, 0, -8, N, 4, 3.4, { act: 'walk', go: [-6, 6] }),
+      ...along(r, -29.4, 26, -8, N, 2, 2, {}),
+      ...byDoors(r),
+    ]);
+    late(r);
+    await life(r);
+  },
+  async galleries(r) {
+    lay(r);
+    r.read('ro-bites', r.p(-14, 1.8, -13), { title: 'Bites', sort: 'ROUND, NEAT', text: 'It has left the wars and eaten the treaties. Of the royal family it has had only the hands.' }, 2.4);
+    await r.breath();
+    woven(r, [
+      ...along(r, -6, 16, -12, N, 7, 5.4, { act: 'walk', go: [-4, 4] }),
+      ...along(r, -12, 0, 11, S, 4, 4, { act: 'crowd', go: [-7, 10], off: 1 }),
+      ...along(r, 27, 9, 2, E, 3, 3.4, { act: 'walk', go: [-2, 2] }),
+      ...byDoors(r),
+    ]);
+    late(r);
+    await life(r);
+  },
+  async presser(r) {
+    lay(r);
+    r.marks('nip').forEach((q, i) => press(r, q, i * 0.37));
+    r.read('ro-press', r.p(5.8, 1.6, 16), { title: 'The Press', sort: 'STILL WARM', text: 'Three rollers, taking turns. A card on the frame says NO ADMITTANCE TO ANYBODY THICKER THAN THIS CARD.' }, 1.4);
+    await r.breath();
+    woven(r, [
+      ...along(r, -10, 0, 0, W, 6, 5, { act: 'walk', go: [-4, 4] }),
+      ...along(r, 11, 0, 4, E, 4, 5, { act: 'crowd', go: [-9, 9], off: 1.5 }),
+      ...along(r, 10, 18, 2, E, 2, 3, { act: 'stand' }),
+      ...byDoors(r),
+    ]);
+    late(r);
+    await life(r);
+  },
+  async rubbings(r) {
+    const won = () => r.item('ro-notion-partner', r.mark('ro-notion-partner').at);
+    if (r.get('danced')) won();
+    r.read('ro-set', r.p(3.4, 1, 9), { title: 'The Long Dance', sort: 'TWO LINES OF SIX', tone: 'use', text: 'Eleven of them. There is a place chalked in gilt at the bottom of the set, and nobody in it. They won’t go on while they are looked at.' }, 1.6);
+    await r.breath();
+    dance(r, r.marks('place'), won);
+    woven(r, [
+      ...along(r, 0, 2, -18, N, 5, 2.2, { act: 'dance', kind: 6, size: 0.9 }).map((f, i) => ({ ...f, kind: [6, 5, 3, 7, 1][i] })),
+      ...along(r, -17, 0, 6, W, 5, 4, { act: 'crowd', go: [-6, 6], off: 0.8 }),
+      ...along(r, 17, 0, 4, E, 5, 4, { act: 'crowd', go: [-6, 6], off: -0.8 }),
+      ...byDoors(r),
+    ]);
+    late(r);
+    await life(r);
+  },
+  async before(r) {
+    lay(r);
+    bed(r);
+    r.read('ro-square', r.p(-6, 1.4, 4), { title: 'Selvage, Before', sort: 'THE SQUARE, IN THREAD', text: 'The same square. The pump is on the other side, and somebody has thought better of that since.' }, 2.4);
+    await person(r, 'threes', r.mark('stall'));
+    await r.breath();
+    const you = onWall(r, 6, 0, 14, S);
+    if (you) {
+      const at = you.at.clone();
+      at.y += 1.2;
+      r.read('ro-hat', at, { title: 'Somebody', sort: 'IN YOUR HAT', text: 'A small one, at the edge of the crowd, with a hat that is too big. It is your hat. The stitches are four hundred years older than you are.' }, 1);
+    }
+    woven(r, [
+      you && { ...you, kind: kinds.indexOf('you'), size: 0.8, act: 'crowd', go: [-3, 3], off: -2.4 },
+      ...along(r, -12, 0, 14, S, 5, 3.2, { act: 'crowd', go: [-6, 8], off: 1 }),
+      ...along(r, -20, 0, -20, N, 6, 3.4, { act: 'walk', go: [-6, 6] }),
+      ...along(r, 10, 0, -20, N, 5, 3.4, { act: 'walk', go: [-6, 6] }),
+      ...along(r, -33, 0, -10, W, 3, 2.6, { act: 'crowd', go: [-4, 4], off: 1 }),
+      ...along(r, 33, 20.4, 0, E, 4, 3, { act: 'walk', go: [-3, 3] }),
+      ...along(r, 4, 24, -21, N, 2, 7, {}),
+      ...byDoors(r),
+    ]);
+    late(r);
+    await life(r);
+  },
+  async names(r) {
+    lay(r);
+    lists(r, [...r.marks('cloth'), r.mark('list')]);
+    for (const [i, q] of r.marks('cloth').entries()) r.read('ro-list-' + i, q.at.clone().setY(q.at.y + 2.6), { title: `Selvedge of the ${['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth'][i]}`, sort: 'ENDS LEFT OVER', text: i ? 'Sewn down the edge, in a hand nobody else has ever had. Whoever they were, they weren’t in the picture.' : 'Nobody was left over from the first. There wasn’t enough of it.' }, 1.4);
+    await last.names(r);
+    woven(r, [...along(r, -10, 0, 8, S, 3, 3, { act: 'crowd', go: [-4, 4], off: 1 }), ...byDoors(r)]);
+    late(r);
+    await life(r);
+  },
+  async office(r) {
+    lay(r);
+    bed(r);
+    await last.office(r);
+    woven(r, [...along(r, 5, 0, -7, N, 2, 2.4, {}), ...byDoors(r)]);
+    await life(r);
+  },
+  async core(r) {
+    lay(r);
+    ratchet(r, r.mark('wheel'));
+    firstCloth(r, r.mark('core'), r.mark('loom'));
+    await last.core(r);
+    // The first people anybody wove were all children.
+    woven(r, [...along(r, -4, 0, -12, N, 5, 3, { act: 'crowd', go: [-4, 4], off: 1, kind: 2 }), ...along(r, -12, 0, 2, W, 3, 3, { act: 'crowd', go: [-4, 4], off: -1, kind: 2 }), ...byDoors(r)]);
+    late(r);
+    await life(r);
+  },
+  async stairs(r) {
+    r.read('ro-stairs', r.p(0, 9.4, 11), { title: 'The Back Stairs', sort: 'A HUNDRED AND FOUR', text: 'Carpeted, for the quiet. It smells of soup, and the further up the more it smells of it.' }, 1.6);
+    const folk: Folk[] = [];
+    // They go up when you do.
+    for (let y = 9; y < 76; y += 7.5)
+      for (const [x, z, yaw] of [[-7, 0, W], [7, 0, E]] as const) {
+        const w = onWall(r, x, y + (x > 0 ? 3.4 : 0), z, yaw);
+        if (w) folk.push({ ...w, act: 'walk', go: [-6, 6], kind: Math.round(y + x) & 7 });
+      }
+    woven(r, [...folk, ...byDoors(r)]);
+    late(r);
+    await life(r);
+  },
+};
+export default rooms;
