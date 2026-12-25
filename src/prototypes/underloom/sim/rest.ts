@@ -14,6 +14,7 @@ import { SURFACES } from '../game/surfaces';
 import { Skin } from '../look/materials';
 import type { Site } from '../world/room';
 import { flagTerm, met } from '../world/need';
+import { epitaph, morning } from '../story/epitaphs';
 import { dawn } from './cycle';
 import { chemistry } from './elements';
 import { card, dress, goods } from './goods/base';
@@ -49,13 +50,6 @@ function keptOf(game: Game): Kept {
 const CAMP = 'camp';
 let asleep = false;
 
-const waking = [
-  ['Morning, or the word for it', 'Something has combed the dust into rows.'],
-  ['You have been put back', 'The quilt is tucked in on the side you did not sleep on.'],
-  ['The reed has been and gone', 'Every loose thing outside is a little to the left.'],
-  ['You slept', 'So did whatever was walking about on the roof.'],
-  ['Up', 'You dreamed of a room with no thread in it. There was nothing to hold.'],
-];
 const hungry: [string, string] = ['You lay down hungry', 'Your body had a look round for something to mend you with, and found the cupboard bare.'];
 
 /** Sleep: costs food, mends, brings the pins home, saves, and lets the Beat go over. Resolves true if it did any good. */
@@ -101,9 +95,9 @@ export async function rest(game: Game, at?: V3, opts: RestOptions = {}): Promise
     p.freeze(false);
     asleep = false;
   }
-  const nights = (game.save.flags.nights = (game.save.flags.nights ?? 0) + 1);
+  const [title, line] = fed ? morning(game) : hungry;
+  game.save.flags.nights = (game.save.flags.nights ?? 0) + 1;
   loom.persist();
-  const [title, line] = fed ? waking[(nights - 1) % waking.length] : hungry;
   game.ui.title(title, line);
   return fed;
 }
@@ -407,7 +401,7 @@ export function startRest(game: Game): (dt: number) => void {
     k.steps = [];
     k.dying = null;
     loom.persist();
-    game.ui.title(last[cause] ?? 'You came undone', left ? `${left} lint is tied in a knot ${places[game.save.flags['knot.neat'] ? 'bed' : where]}` : 'Somebody has wound you back up.');
+    game.ui.title(epitaph(game, cause), left ? `${left} lint is tied in a knot ${places[game.save.flags['knot.neat'] ? 'bed' : where]}` : 'Somebody has wound you back up.');
   };
   async function die(cause: HitKind) {
     const area = game.area,
@@ -483,14 +477,6 @@ export function startRest(game: Game): (dt: number) => void {
 const places: Record<string, string> = { here: 'where you fell.', near: 'where you last had your feet under you.', bed: 'by the bed. Nobody will say who fetched it.', old: 'where you left it.' };
 /** Tallies that people in Selvage like to bring up. */
 const count = (game: Game, flag: string) => (game.save.flags[flag] = (game.save.flags[flag] ?? 0) + 1);
-const last: Partial<Record<HitKind, string>> = {
-  beat: 'You were pressed flat',
-  burn: 'You caught',
-  shock: 'You conducted',
-  fall: 'The floor was further than it looked',
-  bite: 'You were eaten, mostly',
-  drown: 'The water got in',
-};
 /** Waits in game time where it can, so a paused game stays paused. */
 const pause = (game: Game, seconds: number) =>
   new Promise<void>((done) => {
