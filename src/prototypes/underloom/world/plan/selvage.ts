@@ -15,7 +15,7 @@ const selvage: RegionPlan = {
   box: { min: [-90, -30, -90], max: [90, 60, 90] },
   rooms: {
     town: {
-      name: 'Selvage', role: 'hub', mins: 9, secs: 25, bed: 'oakum',
+      name: 'Selvage', role: 'hub', open: true, mins: 9, secs: 25, bed: 'oakum',
       idea: 'The market town on a stopped shuttle, moored to one still heddle. The only place in the game that is glad to see you. Within two minutes one person asks one thing of you, about themselves, and points at where it is; you can go at once, and the rest is for whoever stays. It changes eight times.',
       items: [
         { id: 'se-notion-first', kind: 'notion', what: 'thimble', how: 'Oakum\'s, for coming. Quillon hands over the map in the same minute.' },
@@ -25,16 +25,16 @@ const selvage: RegionPlan = {
       events: [{ flag: '#arrived', what: 'You walk in under the toll arch and a loose thread runs across the square after you.', mins: 4 }],
     },
     undercroft: {
-      name: 'The Undercroft', role: 'way', mins: 3, secs: 12,
+      name: 'The Undercroft', role: 'way', open: true, mins: 3, secs: 12,
       idea: 'Under the shuttle\'s belly, among mooring ropes as thick as houses. A hatch, a winch, and the first look straight down.',
       items: [{ id: 'se-lint-moor', kind: 'lint', what: 40 }],
     },
     berth: {
-      name: 'The Berth', role: 'way', mins: 2, secs: 8,
+      name: 'The Berth', role: 'way', open: true, mins: 2, secs: 8,
       idea: 'A platform with a timetable and no trains. When the Treadler lifts her foot the shuttle comes in, on time, eleven generations late.',
     },
     mooring: {
-      name: 'The Mooring', role: 'shaft', mins: 4, secs: 20,
+      name: 'The Mooring', role: 'shaft', open: true, mins: 4, secs: 20,
       idea: 'Up the still heddle by its rings, with the town getting small underneath. You climb past the washing, then past the weather.',
       items: [{ id: 'se-page-mooring', kind: 'page', what: 'mooring', how: 'The harbour-master\'s log, tied to the ring it is about.' }],
     },
