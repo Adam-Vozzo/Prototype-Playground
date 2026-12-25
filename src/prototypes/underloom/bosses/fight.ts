@@ -30,11 +30,27 @@ export interface Ring {
   get(key: string): number;
   set(key: string, value?: number): void;
   done(flag: string): void;
+  flag(flag: string): boolean;
+  is(need: string): boolean;
   item?(id: string, at: V3): Entity | null;
   /** All its doors shut, and stay shut. */
   shut?(yes: boolean): void;
 }
 
+/** A second bout: asked for, for pleasure, in the same room and the same body, with a new idea. Nobody dies of it but, now and then, you. */
+export interface Bout {
+  /** '#dowager-again', and what has to have happened before they ask. Both are in the plan's events. */
+  flag: string;
+  needs: string;
+  /** How they ask, and the two answers. */
+  asks: string;
+  yes?: string;
+  no?: string;
+  wants: string;
+  phases: Phase[];
+  /** Stitches the hero is sure to have by then. */
+  owns: string[];
+}
 export interface BossPlan {
   id: string;
   name: string;
@@ -57,6 +73,8 @@ export interface BossPlan {
   palette: keyof typeof import('../areas/palettes').palettes;
   /** What is left of it, for whoever comes by when it is long over. One that talks: gives back who there is to talk to. */
   after(r: Ring, settled: boolean): Promise<Entity | void> | Entity | void;
+  /** `make` is told by `f.again` which of the two it is for. `after` has to give back somebody, or there is nobody to ask. */
+  again?: Bout;
 }
 export interface Body {
   /** What one locks on to, and what the camera leans to. */
@@ -188,8 +206,15 @@ export class Fight {
   private told = '';
   private left = false;
 
-  constructor(plan: BossPlan, ring: Ring) {
-    this.plan = plan;
+  /** The second bout: it begins at once, and ends with both of them on their feet. */
+  readonly again: boolean;
+  /** Set for a second bout: it is over, one way or the other. */
+  closed: ((won: boolean) => void) | null = null;
+  private shutDown = false;
+
+  constructor(plan: BossPlan, ring: Ring, again = false) {
+    this.again = again;
+    this.plan = again ? { ...plan, ...plan.again!, wakes: Math.min(plan.wakes, 1.2) } : plan;
     this.ring = ring;
     this.game = ring.game;
   }
@@ -239,17 +264,25 @@ export class Fight {
     ];
     ring.onEnter(() => (this.left = false));
     ring.onLeave(() => {
+      if (this.shutDown) return;
       this.left = true;
       if (this.stage !== 'over') this.reset();
       this.music(null);
     });
     ring.every((dt) => this.step(dt));
-    ring.off(() => {
-      for (const f of offs) f();
-      this.quiet();
-      this.music(null);
-      this.body.dispose();
-    });
+    this.offs = offs;
+    ring.off(() => this.close());
+  }
+  private offs: (() => void)[] = [];
+  /** Take it down altogether. */
+  close() {
+    if (this.shutDown) return;
+    this.shutDown = true;
+    for (const f of this.offs) f();
+    this.quiet();
+    this.music(null);
+    for (const { e } of this.parts) e.gone = true;
+    this.body.dispose();
   }
   /** Something of it that can be hit. Goes where `on` goes. */
   part(o: PartOptions): Entity {
@@ -306,7 +339,7 @@ export class Fight {
   /** Tell the bus, if there is something new to tell. */
   private tell() {
     const s = this.stage,
-      state: Events['boss']['state'] | null = s === 'asleep' || s === 'over' || s === 'talks' ? null : s === 'wakes' || s === 'turns' || s === 'lost' ? s : s === 'ends' ? 'beaten' : s === 'settles' ? 'settled' : s === 'down' ? 'open' : 'fight';
+      state: Events['boss']['state'] | null = s === 'asleep' || s === 'over' || s === 'talks' ? null : s === 'wakes' || s === 'turns' || s === 'lost' ? s : s === 'ends' ? (this.again ? 'settled' : 'beaten') : s === 'settles' ? 'settled' : s === 'down' ? 'open' : 'fight';
     if (!state) return void (this.told = '');
     const { phases, id, name } = this.plan,
       sum = phases.reduce((a, p) => a + p.hp, 0),
@@ -319,6 +352,7 @@ export class Fight {
     this.game.bus.emit('boss', { id, name, state, phase: this.phase, hp, notches });
   }
   step(dt: number) {
+    if (this.shutDown) return;
     const { game, body, hero } = this,
       p = this.now;
     this.t += dt;
@@ -384,7 +418,7 @@ export class Fight {
     // Nobody starts anything while the reed is coming down.
     if (game.cycle.phase !== 'calm' || !hero.grounded) return;
     for (const d of Object.values(ring.doors)) if (ring.p(...d.at).distanceTo(hero.pos) < 3.2) return;
-    if (!this.voice) return this.wake();
+    if (!this.voice || this.again) return this.wake();
     ring.shut?.(true);
     this.talk(this.voice.before(), () => this.wake());
   }
@@ -558,7 +592,7 @@ export class Fight {
       if (this.phase < this.plan.phases.length - 1) this.next();
       else {
         this.beaten();
-        return 'dead';
+        return this.again ? 'hurt' : 'dead';
       }
     } else if (this.now.poise && this.strain >= this.now.poise && this.stage !== 'down') this.down(this.now.daze ?? 2);
     this.tell();
@@ -608,9 +642,10 @@ export class Fight {
       this.ring.shut?.(false);
       this.ring.done(this.plan.flag);
       this.over?.();
+      this.closed?.(true);
     };
     // Whoever talks has the last word, and sets the flag with it; `done` is only sure of it.
-    if (this.voice) this.talk(this.voice.after(), done);
+    if (this.voice && !this.again) this.talk(this.voice.after(), done);
     else done();
   }
   voice: Voice | null = null;
@@ -643,7 +678,10 @@ export class Fight {
     this.id = '';
     this.last = ['', ''];
     this.strain = this.flinch = 0;
+    const begun = this.stage !== 'asleep';
     this.to('asleep');
+    // Lost, or walked out of: they will ask again.
+    if (this.again && begun) return this.closed?.(false);
     this.body.reset();
   }
 

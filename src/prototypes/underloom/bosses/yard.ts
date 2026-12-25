@@ -9,6 +9,7 @@ import type { Loom } from '../game/game';
 import type { Entity, V3 } from '../game/types';
 import { setAir } from '../look/air';
 import type { Mark, P3 } from '../world/types';
+import { met } from '../world/need';
 import type { Ring } from './fight';
 import { boss, planOf, type BossId } from './index';
 
@@ -17,7 +18,8 @@ const wall: Coat = { tex: 'sm-wall', uv: 8, cell: 9 },
 const HALF = 22,
   HIGH = 24;
 
-export async function yard(g: Loom, id: BossId, seen = false) {
+/** `seen`: it has been met before. `over`: it has been beaten before, so what is there is what is left of it. */
+export async function yard(g: Loom, id: BossId, seen = false, over = false) {
   const plan = await planOf(id);
   g.things.clear(g.player);
   g.area.dispose?.();
@@ -44,6 +46,7 @@ export async function yard(g: Loom, id: BossId, seen = false) {
   await m.finish();
   const door = m.place(m.part(() => m.box(0, 0, 0, 2.6, 3, 0.15, slat), true), 0, 3.05, HALF + 0.4),
     steps: ((dt: number) => void)[] = [],
+    events: Record<string, 1> = over ? { [plan.flag]: 1 } : {},
     notes: Record<string, number> = seen ? { ['met.' + id]: 1 } : {};
   let shut = false,
     drop = 0;
@@ -88,14 +91,16 @@ export async function yard(g: Loom, id: BossId, seen = false) {
     get: (k) => notes[k] ?? 0,
     set: (k, n = 1) => void (notes[k] = n),
     // Practice changes nothing for good.
-    done: (flag) => g.bus.emit('flag', { flag }),
+    done(flag) {
+      events[flag] = 1;
+      g.bus.emit('flag', { flag });
+    },
+    flag: (flag) => !!events[flag],
+    is: (need) => met(need, (t) => t[0] === '#' || g.player.has(t)),
     item: (_id: string, at: V3) => (g.fx.burst('notion', at), null),
     shut: (yes) => void (shut = yes),
   };
-  const kept = g.save.events;
-  g.save.events = {};
   const fight = await boss(ring, id);
-  g.save.events = kept;
   g.bus.emit('area', { id: 'sampler' });
   const { pos, yaw } = g.area.spawns.porch;
   g.player.place(pos, yaw);

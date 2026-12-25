@@ -6,7 +6,6 @@
 import type { Room } from '../world/types';
 import type { Loom } from '../game/game';
 import { root } from '../game/bus';
-import { flagTerm } from '../world/need';
 import { Fight, type BossPlan, type Ring, type Voice } from './fight';
 import type { Entity } from '../game/types';
 
@@ -25,25 +24,84 @@ export interface BossOptions {
 const fights = new WeakMap<object, Fight>();
 /** The fight that was set up last, for scripts and the bench. */
 export const fightOf = (g: Loom) => fights.get(root(g)) ?? null;
+/** A second bout there to be asked for: for scripts, and for a conversation that would rather ask in its own words. */
+export interface Offer {
+  asks: string;
+  begin(): Promise<Fight>;
+}
+const offers = new WeakMap<object, Offer>();
+export const offerOf = (g: Loom) => offers.get(root(g)) ?? null;
 
 export async function boss(r: Room | Ring, id: BossId, opts: BossOptions = {}): Promise<Fight | null> {
   const ring: Ring = r,
     { default: plan } = await later[id](),
-    { events } = ring.game.save,
     prize = () => void (opts.item && ring.item?.(opts.item, ring.mark(ring.has('stitch') ? 'stitch' : id).at));
-  if (events[flagTerm(plan.flag)]) {
+  if (ring.flag(plan.flag)) {
     prize();
-    const left = await plan.after(ring, !!events[flagTerm(plan.flag + '-settled')]);
-    if (left && opts.voice) opts.voice(() => left).settle();
+    await stay(ring, plan, opts);
     return null;
   }
-  const f = new Fight(plan, ring);
-  f.over = prize;
-  f.floor = ring.mark(id).at.y;
-  await f.make();
+  const f = await begin(ring, plan, false);
   f.voice = opts.voice?.(() => f.body.core) ?? null;
+  f.over = prize;
+  return f;
+}
+async function begin(ring: Ring, plan: BossPlan, again: boolean) {
+  const f = new Fight(plan, ring, again);
+  f.floor = ring.mark(plan.id).at.y;
+  await f.make();
   fights.set(root(ring.game), f);
   return f;
+}
+/** Long over: what is left of it, and if there is somebody left, they may ask for another. */
+async function stay(ring: Ring, plan: BossPlan, opts: BossOptions) {
+  const { game } = ring,
+    left = await plan.after(ring, ring.flag(plan.flag + '-settled'));
+  if (!left) return;
+  if (opts.voice) opts.voice(() => left).settle();
+  const bout = plan.again;
+  if (!bout || !ring.is(bout.needs)) return;
+  let asking = false;
+  const begun = async () => {
+      off();
+      offers.delete(root(game));
+      left.gone = true;
+      const f = await begin(ring, plan, true);
+      f.closed = () => {
+        f.close();
+        void stay(ring, plan, opts);
+      };
+      return f;
+    },
+    ask = async () => {
+      if (asking || left.gone) return;
+      asking = true;
+      let yes = false;
+      await game.ui.talk(left, [
+        {
+          who: plan.name,
+          text: bout.asks,
+          choices: [
+            { label: bout.yes ?? 'I would, yes', then: () => void (yes = true) },
+            { label: bout.no ?? 'Not today, thank you', then: () => {} },
+          ],
+        },
+      ]);
+      asking = false;
+      if (yes && !left.gone && !game.signal.aborted) await begun();
+    },
+    // One who talks asks when the talk is done. Anybody else is asked by walking up to them.
+    off = opts.voice ? game.bus.on('talk', ({ who, open }) => !open && who === left && !asking && void setTimeout(() => void ask())) : () => {};
+  ring.off(() => {
+    off();
+    if (offers.get(root(game)) === offer) offers.delete(root(game));
+  });
+  const offer: Offer = { asks: bout.asks, begin: begun };
+  offers.set(root(game), offer);
+  if (!opts.voice) {
+    left.tags.add('interact');
+    left.interact = { label: `Talk to ${plan.name}`, radius: left.radius + 2, ready: () => !game.ui.busy && !asking, use: () => void ask() };
+  }
 }
 /** For the judge. */
 export const planOf = async (id: BossId): Promise<BossPlan> => (await later[id]()).default;

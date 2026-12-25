@@ -44,6 +44,11 @@ The run of every fight is `src/prototypes/underloom/bosses/fight.ts`: waking, wa
 Call `f.settle()` at the moment they come to terms. It sets the flag, and `<flag>-settled` as well, which `after` is told. As hard to find as winning, and as good to watch.
 **The four Hands and anyone else who talks:** `boss(r, 'murrey', { voice: (body) => hand(r, 'murrey', body) })`, with `hand` from `story/index.ts`. The scenes before and after, and the flag, are then the story's. Call `f.voice?.says('red')` in the middle. Set `turnAt: 1` on the body to try `turn()` as that phase opens; if the scene ends the fight, it is settled. `after` should return the one there is to talk to.
 
+## Asked for again: `again`
+A second bout, for the Dowager and the Four (world.md §7). Give the plan `again: { flag, needs, asks, wants, owns, phases }`; the flag and what it needs are in the plan's `events`. It uses the same `make` (`f.again` is true) and starts when they are asked. Nobody dies of it: it ends in `ends`, then `after` puts them back, and they ask again whether you won or lost. Do this only when the first fight is good.
+- `after` must return who is left, named `<id>`. One with a `voice` asks when a talk with them closes; others get a prompt.
+- A conversation that wants its own words can call `offerOf(game)?.begin()`.
+
 ## Done for you, so don't
 Doors, the Toll held off, name and health readout (the `boss` event; `ui` draws it), music phases, getting up after dying with everything reset, slower warnings and extra stitches from the settings, a first showing of each move a quarter slower, pushing the hero out of walls, white flashes never more than three a second (`f.flash`), and no shaking for those who asked for less motion (`f.shake`, `f.still`).
 
@@ -53,5 +58,5 @@ Doors, the Toll held off, name and health readout (the `boss` event; `ui` draws 
 ## Is it good?
 `node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/bosses.js --query "who=<id>&runs=3&moves=1"`
 - **The judge** plays every answer from every distance, with a hero who takes 0.3 s to notice. It must find nothing wrong.
-- **careful** must win in under 180 s, and 90 to 180 s is the aim. **masher** (runs up and strikes) must lose. **idler** must die, slowly. Then the hero stands in every corner, and it has to come.
+- **careful** must win in under 180 s, and 90 to 180 s is the aim. **masher** (runs up and strikes) must lose. **idler** must die, slowly. Then the hero stands in every corner, and it has to come. Then the second bout, won and lost.
 - Bots prove that it is possible and fair. They can't tell you whether it can be read, or is any fun. Take pictures of every warning at the game's camera, look at them hard, and play it.

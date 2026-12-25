@@ -4,19 +4,22 @@
  * Arena: 12 m of clear floor round the mark 'straw'.
  */
 import * as T from 'three';
+import type { Mason } from '../areas/mason';
+import { thing } from '../game/registry';
 import { clamp, damp, turnTo, type Body, type BossPlan, type Fight } from './fight';
 
 const straw = { tex: 'plank', tint: 0xc9a85c, cell: 9, solid: false } as const,
   cloth = { tex: 'rope', tint: 0x7d4a38, cell: 9, solid: false } as const;
 
+const figure = (m: Mason) => {
+  m.box(0, 0, 0, 0.35, 1.2, 0.35, straw);
+  m.box(0, 1.1, 0, 1.1, 1.3, 0.7, cloth);
+  m.box(0, 2.5, 0, 0.6, 0.6, 0.6, straw);
+};
 function make(f: Fight): Body {
   const { m } = f.ring,
     home = f.ring.mark('straw'),
-    body = m.part(() => {
-      m.box(0, 0, 0, 0.35, 1.2, 0.35, straw);
-      m.box(0, 1.1, 0, 1.1, 1.3, 0.7, cloth);
-      m.box(0, 2.5, 0, 0.6, 0.6, 0.6, straw);
-    }),
+    body = m.part(() => figure(m)),
     arm = m.part(() => m.box(0, -0.15, 1.7, 0.35, 0.3, 3.4, straw));
   m.place(body, 0, 0, 0);
   m.place(arm, 0, 0, 0);
@@ -130,6 +133,36 @@ const plan: BossPlan = {
     m.box(0, -1, 3, 46, 1, 52, { tex: 'sm-wall', uv: 8, cell: 9 });
     mark('straw', 0, 0, -4, 0);
   },
-  after() {},
+  /** He stands where he stood. */
+  after(r) {
+    const { m } = r,
+      { at, yaw } = r.mark('straw'),
+      body = m.part(() => figure(m));
+    m.place(body, 0, 0, 0);
+    body.node.position.copy(at);
+    body.node.rotation.y = yaw;
+    return r.add({ ...thing('straw', body.node, [], at), radius: 0.6, height: 2.8, name: 'straw', update() {} });
+  },
+  again: {
+    flag: '#straw-again',
+    needs: '#straw',
+    asks: 'You hit very evenly. Would you care to do it again?',
+    wants: 'It has been practising while you were out.',
+    owns: ['running'],
+    phases: [
+      {
+        says: 'It knows what comes third.',
+        hp: 260,
+        rest: 0.35,
+        poise: 50,
+        daze: 1.8,
+        moves: {
+          chop: { does: 'Down in front, and round straight after.', tell: 0.6, active: 0.12, recover: 0, harm: 1, danger: [{ kind: 'lane', long: 3.6, wide: 1, high: 1.6 }], answers: ['beat', 'away', 'behind'], beat: 0.25, then: 'spin' },
+          spin: { does: 'Once round at knee height.', tell: 0.6, active: 0.4, recover: 1, harm: 1, danger: [{ kind: 'sweep', long: 3.5, from: -90, to: 270, thick: 0.4, low: 0.3, high: 0.9 }], answers: ['jump', 'away', 'dash'] },
+          hop: { does: 'On to where you were.', tell: 0.75, sure: 0.4, active: 0.4, recover: 0.8, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 1.5, high: 2 }], answers: ['away', 'dash'] },
+        },
+      },
+    ],
+  },
 };
 export default plan;
