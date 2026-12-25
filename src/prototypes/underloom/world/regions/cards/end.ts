@@ -90,6 +90,7 @@ const reading: Shapes['reading'] = (m, r) => {
   r.mark('quillon', -15.2, 12, -17.4, 0.9);
   r.mark('item:ca-pocket-read', ...ARENA);
   for (const x of [-6, 2, 10]) spill(m, x + 1, 0, 14.6, 4.4, 13, PI - 0.45, { power: 0.8 });
+  m.zone('shelter', -19.6, 0, -8, 3.4, 5, 10);
   // Chairs for forty, stacked: nobody has come for a while. All of it round the edge.
   for (const [x, z, h] of [[-13.6, 17, 3], [18.6, 18.6, 2.4], [19.4, -13, 3.4], [-12.6, -9.6, 4]]) k.stack(m, x, 0, z, 2.6, h, 2.2, {});
   k.reader(m, 6, 0, -17.6, 6, { yaw: 0, h: 4 });
@@ -148,6 +149,7 @@ const lastcard: Shapes['lastcard'] = (m, r) => {
   r.mark('item:unpick', cx, 0.85, cz + 2.4);
   r.mark('back', cx, 3, cz - 1.2);
   r.mark('sewn', x1, 0, 5.3, -PI / 2);
+  m.zone('shelter', 5.4, 0, 6, 8, 6, 7);
   k.stack(m, 7, 0, -9, 3, 2.4, 2.6, {});
   c.lamp(m, r, -6.7, 18.4, z0 + 0.1, { kind: 'wall', yaw: 0, color: LAMP, reach: 10, power: 1.3 });
   void beam;

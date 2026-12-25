@@ -170,6 +170,7 @@ const copyists: Shapes['copyists'] = (m, r) => {
   climb(m, [10.4, 0, 0], [13, 1.2, 0], 0.01 + 1.6);
   m.box(14.6, 0, 0, 3.2, 1.2, 1.7, pages, 'b', paper);
   for (const x of [-10, 0, 10]) glow(m, r, x, 11, 0, 12, 1);
+  m.zone('shelter', 0, 0, 0, r.w - 2, 8, r.d - 2);
 };
 
 /* ---------- Misfiled ---------- */
@@ -182,11 +183,11 @@ const misfile: Shapes['misfile'] = (m, r) => {
   // Everybody who was let off, along the wall, a corner turned down on each.
   for (let i = 0; i < 9; i++)
     for (let j = 0; j < 4; j++) {
-      const x = -7.6 + i * 1.86 + chance(m, i, j, 0) * 0.4,
-        y = 1.3 + j * 1.25 + chance(m, i, j, 0, 3) * 0.3,
+      const x = -7.6 + i * 1.86 + chance(m, i, j, 0)() * 0.4,
+        y = 1.3 + j * 1.25 + chance(m, i, j, 0, 3)() * 0.3,
         f = 0.3;
       m.at(x, y, r.d / 2 - 0.68, PI, () => {
-        const face: Coat = { tex: 'punched', tint: shade(0xf2e4c4, 0.86 + 0.2 * chance(m, i, j, 0, 7)), solid: false, cell: 99, double: true };
+        const face: Coat = { tex: 'punched', tint: shade(0xf2e4c4, 0.86 + 0.2 * chance(m, i, j, 0, 7)()), solid: false, cell: 99, double: true };
         m.poly([[-0.62, 0, 0], [0.62, 0, 0], [0.62, 0.8 - f, 0.02], [0.62 - f, 0.8, 0.02], [-0.62, 0.8, 0]], face);
         m.poly([[0.62, 0.8 - f, 0.03], [0.62 - f, 0.8, 0.03], [0.62 - f * 0.9, 0.8 - f * 0.9, 0.12]], { tex: 'plain', tint: 0xb89c6c, solid: false, cell: 99, double: true });
         m.box(0, 0.84, 0, 0.07, 0.07, 0.1, { tex: 'brass', tint: k.hue.brass, solid: false, cell: 99 });
@@ -194,6 +195,7 @@ const misfile: Shapes['misfile'] = (m, r) => {
     }
   k.cardstair(m, 3, 0, 5.4, 2.4, 2.2, 2.6, { yaw: 1 });
   r.mark('drawer', -3.6, 0, -6);
+  m.zone('shelter', 0, 0, 0, r.w - 2, 8, r.d - 2);
   r.mark('item:ca-page-misfile', -2.4, 0, -4.4);
   r.mark('item:ca-pin-misfile', -7.6, 7.5, 6);
   k.nook(m, r, 4.6, 0, -3.4, 'returns');

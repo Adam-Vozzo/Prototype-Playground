@@ -72,6 +72,7 @@ const ear: Shapes['ear'] = (m, r) => {
   // The heart: a small round floor with something on it that has been listening.
   k.reader(m, 0.4, 0, 0.6, 1.7, { yaw: 0.6, h: 1.15 });
   r.mark('heart', 0.4, 1.4, 0.6);
+  m.zone('shelter', 0, 0, 0, 6, 4, 6);
   // Out: a slot between stacks, under the turn one came in by.
   const w = 1.9;
   for (const s of [-1, 1]) {
@@ -224,6 +225,7 @@ const chute: Shapes['chute'] = (m, r) => {
   const f = slideAt(1);
   m.box(f[0], 0, f[2], 0.1, 0.1, 0.1, deco(oak));
   for (let i = 0; i < 5; i++) c.bank(m, -8 + i * 4, 0.06 + i * 0.01, 6 - (i % 2) * 5, 9, 7, 1.12 + (i % 3) * 0.5, { tex: 'dotlight', tint: 0xfff4dc, solid: 'earth', cell: 3 } as Coat);
+  m.zone('shelter', -11, 0, 8, 8, 5, 7);
   for (let i = 0; i <= 24; i++) r.mark('slide', ...slideAt(i / 24));
   m.lamp(SLIDE.cx, 60, 0, WHITE, 24, 1.2);
   m.lamp(SLIDE.cx, 32, 0, WHITE, 22, 0.8);
