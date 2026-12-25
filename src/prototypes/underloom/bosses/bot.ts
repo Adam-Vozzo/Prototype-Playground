@@ -24,7 +24,9 @@ export interface Result {
   mended: number;
   downs: number;
 }
-const place = new Vector3();
+const place = new Vector3(),
+  toe = new Vector3(),
+  DOWN = new Vector3(0, -1, 0);
 const ROUND = Array.from({ length: 12 }, (_, i) => (i / 12) * Math.PI * 2);
 
 export async function play(g: Loom & { run(s: number, each?: () => void): void }, f: Fight, style: Style, most = 300, each?: () => void): Promise<Result> {
@@ -41,13 +43,21 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     seen = '',
     was = '',
     died = false,
+    fell = 0,
     airing = false,
     sank = 0;
   const stop = () => {
     v.x = v.y = 0;
     v.down.clear();
   };
+  /** Is there a floor, that far off in that direction? */
+  const footing = (a: number, far: number) => !p.grounded || !!g.solids.ray(toe.set(p.pos.x + Math.sin(a) * far, p.pos.y + 0.7, p.pos.z + Math.cos(a) * far), DOWN, 3.4);
   const go = (heading: number, pace = 1) => {
+    if (!footing(heading, 0.75)) {
+      // Not over the edge. Back towards the middle.
+      const home = middle(f.ring, f.plan.id).at;
+      heading = Math.atan2(home.x - p.pos.x, home.z - p.pos.z);
+    }
     const a = heading - rigging.yaw;
     v.y = Math.cos(a) * pace;
     v.x = -Math.sin(a) * pace;
@@ -121,7 +131,8 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       left = f.stage === 'warn' ? f.dur - f.t : 0,
       home = middle(f.ring, f.plan.id).at,
       // Rather back into the middle than into a corner.
-      ways = ROUND.map((a) => ({ a, cost: Math.hypot(p.pos.x + Math.sin(a) * 3 - home.x, p.pos.z + Math.cos(a) * 3 - home.z) })).sort((a, b) => a.cost - b.cost);
+      ways = ROUND.map((a) => ({ a, cost: Math.hypot(p.pos.x + Math.sin(a) * 3 - home.x, p.pos.z + Math.cos(a) * 3 - home.z) })).sort((a, b) => a.cost - b.cost).filter(({ a }) => footing(a, 1.7)),
+      far = ways.filter(({ a }) => footing(a, 3.1));
     const slack = { ...m, danger: m.danger.map((d) => ({ ...d, ...('r' in d && { r: d.r + 0.25 }), ...('wide' in d && { wide: d.wide + 0.4 }), high: d.high + 0.1 })) } as typeof m,
       ok = (q: Plan) => survives(slack, now, q, f.plan.legs);
     if (!p.grounded) return plan;
@@ -136,9 +147,9 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     if (m.answers[0] === 'duck' && ok({ run: null, duck: true })) return { run: null, duck: true };
     if (plan && plan.run !== null && plan.leap === undefined && ok({ run: plan.run })) return { run: plan.run };
     for (const { a } of ways) if (ok({ run: a })) return { run: a };
-    if (p.has('running')) for (const { a } of ways) if (ok({ run: a, dash: now.t })) return { run: a, dash: now.t };
+    if (p.has('running')) for (const { a } of far) if (ok({ run: a, dash: now.t })) return { run: a, dash: now.t };
     for (const { a } of ways) if (ok({ run: a, leap: now.t })) return { run: a, leap: now.t };
-    return { run: ways[ways.length - 1].a };
+    return { run: ways.length ? ways[ways.length - 1].a : null };
   };
   const careful = () => {
     const key = f.id + f.moves;
@@ -249,6 +260,8 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     }
     if (f.on) out.phases[f.phase] = (out.phases[f.phase] ?? 0) + 1 / 60;
     if (f.on) seen = `${f.phase + 1}.${f.id}`;
+    fell = p.pos.y < f.floor - 1 ? 0.8 : fell - 1 / 60;
+    if (fell > 0) seen = 'a fall';
     if (p.hp < hp) {
       out.lost += hp - p.hp;
       out.by[seen] = (out.by[seen] ?? 0) + hp - p.hp;
