@@ -48,7 +48,7 @@ const flat = { tex: 'plain', solid: false } as const;
 export function kite(r: Room, fight: Fight | null) {
   if (!fight) return;
   const found = scene(r, 'kite.found', { who: fight.body.core });
-  fight.voice = { before: async () => {}, says() {}, turn: () => found.play(), after: async () => {}, settle() {} };
+  fight.voice = { before: async () => {}, says() {}, turn: () => ((fight.body.core.yaw = fight.yaw), found.play()), after: async () => {}, settle() {} };
 }
 
 export const last = {

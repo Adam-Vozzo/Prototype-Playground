@@ -14,7 +14,7 @@ const server = await createServer({
   plugins: [{ name: 'nobody', enforce: 'pre', transform: (code, id) => (id.endsWith('/scenes/outside.ts') ? 'export const outside = async () => () => {};' : id.endsWith('/people/people.ts') ? code.replace(/export (async )?function person\(/, 'export const person = async () => globalThis.somebody();\nexport async function drawn(') : id.endsWith('/sim/elements.ts') ? code.replace(/export (const|function) chemistry\b/, 'export const chemistry = () => ({ strokes: { line() {} } });\nexport $1 drawn') : undefined) }],
   optimizeDeps: { noDiscovery: true, include: [] },
 });
-export const load = (p) => server.ssrLoadModule(join(ROOT, p));
+export const load = (p) => server.ssrLoadModule('/src/prototypes/underloom/' + p);
 export const close = () => server.close();
 
 export const blank = () => ({

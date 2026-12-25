@@ -1,4 +1,5 @@
 /** The Thrums and Mothwood: waking up, and getting Farthing home. */
+import type { V3 } from '../../game/types';
 import type { SceneBook } from '../scenes';
 import { face, guest, over, v, walk } from './parts';
 
@@ -124,11 +125,14 @@ export const moth: SceneBook = {
     async run(s, b) {
       const e = b.who;
       if (!e) return false;
-      await s.frame(e, 'whole', { over: 1 });
+      // It is a long way up, and nobody else is: so from the roof, looking up under it, wherever it is by now.
+      const it = Object.assign(Object.create(e) as typeof e, { focus: (o: V3) => o.copy(e.pos).setY(e.pos.y + e.height / 2) }),
+        below = (off: number, side: number) => v(e.pos.x + Math.sin(e.yaw + side) * off, b.game.player.pos.y + 1.4, e.pos.z + Math.cos(e.yaw + side) * off);
+      await s.shot(below(11, 0.5), it, { over: 1, fov: 56 });
       await s.wait(1.6);
-      await s.frame(e, 'face', { over: 1 });
+      await s.shot(below(8.5, 0.15), it, { over: 1, fov: 50 });
       await s.caption('It looks at the arm of the reed. It looks at it for the first time.', 3.4);
-      await s.frame(e, 'far', { over: 1.4 });
+      await s.shot(below(20, 0.7), it, { over: 1.4, fov: 50 });
       await s.caption('It lets go, one foot at a time, and goes to see who that was.', 3.6);
     },
     after: (_g, b) => b.room.done('#kite'),
