@@ -499,7 +499,7 @@ const plan: BossPlan = {
       moves: {
         lash: { does: 'Brings its tail right round over the slates, bows and all.', tell: 1.15, active: 0.9, recover: 1, harm: 1, danger: [{ kind: 'sweep', long: 11, from: 120, to: -240, thick: 0.7, high: 0.8, inner: 4.4 }], answers: ['jump', 'close'], far: 11 },
         shrug: { does: 'Shivers, and a ridge goes out from the knot to the hem.', tell: 1, active: 0.6, recover: 1, harm: 1, danger: [{ kind: 'ring', on: 'it', from: 0, to: 5.4, thick: 0.4, high: 0.6 }], answers: ['jump'], far: 5.4 },
-        clap: { does: 'Up go both wings, and meet, over its own back.', tell: 1.4, active: 0.2, recover: 1.2, harm: 1, danger: [{ kind: 'disc', on: 'it', r: 3.3, high: 7 }], answers: ['away'], far: 3.6 },
+        clap: { does: 'Up go both wings, and meet, a little way over its own back.', tell: 1.4, active: 0.2, recover: 1.2, harm: 1, danger: [{ kind: 'disc', on: 'it', r: 3.3, low: 0.95, high: 7 }], answers: ['duck', 'away'], far: 3.6 },
         peck: { does: 'Puts its head round over its own shoulder to see what is tickling.', tell: 1, sure: 0.36, active: 0.14, recover: 1.1, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 1, high: 2.4 }], answers: ['away'], far: 7 },
         bolt: { ...bolt, does: 'It is still the tallest thing on the roof, and you are standing on it.', tell: 1.35, sure: 0.52, recover: 0.9, weight: 1.3 },
       },

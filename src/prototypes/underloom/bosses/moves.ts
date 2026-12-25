@@ -13,7 +13,7 @@ export type Answer = 'away' | 'jump' | 'duck' | 'dash' | 'behind' | 'close' | 'b
 /** Where a blow hurts. Metres; angles in degrees from the way it is aimed, + to its left. Heights count from the floor it stands on. */
 export type Danger =
   /** Everything round a point: `on` 'it' (itself) or 'aim' (where it was looking when it made up its mind). */
-  | { kind: 'disc'; on: 'it' | 'aim'; r: number; high: number }
+  | { kind: 'disc'; on: 'it' | 'aim'; r: number; low?: number; high: number }
   /** A wave running out along the floor while it is active: jump it. */
   | { kind: 'ring'; on: 'it' | 'aim'; from: number; to: number; thick: number; high: number }
   /** Straight out in front. `grows`: the tip gets there over the active time and not at once. */
