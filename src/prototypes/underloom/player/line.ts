@@ -419,7 +419,14 @@ export function makeLine(
     }
     if (g.input.buffered('line', 0.15) && ready() && (!mode || mode === 'back') && !p.seizedBy && p.move !== 'ledge') {
       g.input.consume('line');
-      fire();
+      if (me.knows('catch')) fire();
+      else {
+        // The hand still goes out to it.
+        parts.eyes().find();
+        const at = p.reach?.at ?? null;
+        p.reach = null;
+        me.fumble('catch', at);
+      }
     }
     if (mode === 'fire') flying(dt);
     else if (mode === 'yank') yanking();

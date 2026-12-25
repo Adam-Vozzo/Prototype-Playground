@@ -10,9 +10,12 @@ import { makeBars } from './bars';
 import { makeCombat } from './combat';
 import { makeEyes } from './eyes';
 import { makeHands } from './hands';
+import { makeLesson } from './lesson';
 import { makeLine } from './line';
 import { makeMoves } from './moves';
 import { makePins } from './pins';
+import { fitNotions } from '../sim/notions';
+import { met } from '../world/need';
 import { damp, DOWN, massOf, STAND, turnTo, UP, type Me } from './me';
 
 /**
@@ -55,10 +58,15 @@ export async function makePlayer(game: Game): Promise<Player> {
     food: 2,
     foodMax: 7,
     foodSleep: 4,
-    pins: 3,
-    pinsMax: 3,
-    notions: new Map(Object.entries(game.save.notions)),
+    pins: 0,
+    pinsMax: 0,
+    notions: new Map(),
     lint: game.save.lint,
+    stitches: new Set(game.save.stitches ?? []),
+    has: (need) => met(need, (id) => (id[0] === '#' ? !!game.save.events?.[id] : me.knows(id) || !!game.save.keys?.includes(id) || !!game.save.kit?.crooks.includes(id))),
+    lent: false,
+    crook: 'plain',
+    fumble: null,
     matter: { wet: 0, heat: 0, charge: 0, snared: 0 },
     traits: { flammable: 3 },
     mass: 34,
@@ -93,8 +101,21 @@ export async function makePlayer(game: Game): Promise<Player> {
       me.to('air');
       hero.node.position.copy(pos);
     },
+    shift(m, turn) {
+      const { y } = p.pos,
+        speed = p.vel.length();
+      line.release();
+      p.pos.applyMatrix4(m);
+      p.vel.transformDirection(m).multiplyScalar(speed);
+      p.yaw += turn;
+      me.peak += p.pos.y - y;
+      me.safe.pos.copy(p.pos);
+      me.safe.yaw = p.yaw;
+      hero.node.position.copy(p.pos);
+    },
     freeze(on) {
-      me.frozen = on;
+      held = on;
+      me.frozen = on || lesson.busy();
       if (on) {
         pins.lower();
         p.mending = 0;
@@ -112,6 +133,7 @@ export async function makePlayer(game: Game): Promise<Player> {
     dispose() {
       line.dispose();
       pins.dispose();
+      lesson.dispose();
       hero.dispose();
     },
   };
@@ -140,6 +162,14 @@ export async function makePlayer(game: Game): Promise<Player> {
       p.moveTime = 0;
     },
     notion: (id) => p.notions.get(id) ?? 0,
+    knows: (id) => !!p.lent || p.stitches.has(id),
+    fumble(id, to = null) {
+      // Once is a try; mashing it shouldn't make a rattle.
+      if (p.fumble && p.fumble.t < 0.3) return;
+      p.fumble = { id, t: 0, to: to?.clone() ?? null };
+      g.sound.play('hero.fumble', p.pos);
+      me.noise(2, 'fumble');
+    },
     face(yaw, dt, rate = me.t.move.turn) {
       p.yaw += turnTo(p.yaw, yaw) * damp(rate, dt);
     },
@@ -152,6 +182,8 @@ export async function makePlayer(game: Game): Promise<Player> {
       p.mending = 0;
     },
   };
+  let held = false;
+  const lesson = makeLesson(me);
   const eyes = makeEyes(me);
   const moves = makeMoves(me, () => ({ bars, combat, line }));
   const bars = makeBars(me, () => moves);
@@ -170,6 +202,13 @@ export async function makePlayer(game: Game): Promise<Player> {
     eyes: () => eyes,
     pins: () => pins,
     hands: () => hands,
+  });
+
+  // Everything is lent in the Sampler, and handed back at the gate.
+  g.bus.on('area', ({ id }) => {
+    p.lent = id === 'sampler';
+    fitNotions(g);
+    p.pins = p.pinsMax;
   });
 
   let safeWait = 0,
@@ -242,6 +281,9 @@ export async function makePlayer(game: Game): Promise<Player> {
     me.carried = Math.max(0, me.carried - dt);
     me.stun = Math.max(0, me.stun - dt);
     me.regrab = Math.max(0, me.regrab - dt);
+    if (p.fumble && (p.fumble.t += dt) > 0.6) p.fumble = null;
+    lesson.update(dt);
+    me.frozen = held || lesson.busy();
 
     /* which way */
     me.view = g.rigging.yaw + facing(dt);
@@ -287,6 +329,7 @@ export async function makePlayer(game: Game): Promise<Player> {
     hero.update(dt, p, g);
     line.draw();
     pins.draw();
+    lesson.draw(dt);
   }
   return p;
 }

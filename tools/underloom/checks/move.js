@@ -51,6 +51,15 @@ g.scene.add(m.group);
 await m.finish();
 g.solids.tick(1 / 60);
 
+/** Own these stitches and no others. The Sampler lends them all; most of these checks want all but the air jump, which would answer first. */
+const { stitches } = await import(src + 'world/plan/stitches.ts');
+const own = (...ids) => {
+  p.lent = false;
+  p.stitches = new Set(ids);
+};
+const most = Object.keys(stitches).filter((s) => s !== 'bias');
+own(...most);
+
 const stop = () => {
   i.virtual.x = i.virtual.y = 0;
   i.virtual.down.clear();
@@ -722,20 +731,26 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   wear('wax', 1);
   check('wax lengthens the dash, times', dashed() / plain, 1.08, 1.3);
   wear('wax', 0);
-  const high = () => {
+  const high = (again = 1) => {
     at(0, 0, -40);
     let top = 0;
     i.press('jump');
     g.run(0.35);
     i.press('jump', false);
-    g.run(0.03);
-    tap('jump', 0.3);
+    for (let n = 0; n < again; n++) {
+      g.run(0.03);
+      tap('jump', 0.3);
+    }
     until(1.5, () => p.grounded, () => (top = Math.max(top, p.pos.y)));
     return top;
   };
   const once = high();
+  own(...most, 'bias');
+  const twice = high();
+  check('an air jump adds, m', twice - once, 1, 3);
   wear('chalk', 1);
-  check('chalk adds a jump, m', high() - once, 1, 3);
+  check('chalk adds one more, m', high(2) - twice, 1, 3);
+  own(...most);
   wear('chalk', 0);
   const fall = () => {
     at(0, 24, -40, 0, 0);

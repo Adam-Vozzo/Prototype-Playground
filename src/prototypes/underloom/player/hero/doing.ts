@@ -17,6 +17,7 @@ export function over(s: Scene, o: Pose) {
   else if (p.aiming) aim(s, o);
   else if (p.carrying) carry(s, o);
   else if (p.line && p.move !== 'swing') line(s, o);
+  else if (p.fumble) fumble(s, o, p.fumble);
 }
 function strike(s: Scene, o: Pose, kind: AttackKind, t: number, hitAt: number) {
   if (kind === 'throw') return hurl(s, o, t, hitAt);
@@ -150,4 +151,89 @@ function line(s: Scene, o: Pose) {
   o.chest.y = -0.35 + about * 0.4 + haul * 0.5;
   o.neck.y = o.head.y = 0.15 + about * 0.2 - haul * 0.2;
   o.chest.x -= a.y * 0.15 + haul * 0.15;
+}
+/**
+ * Something not learned yet, tried anyway. The hand goes to where it would be, finds nothing, and comes back. Small, and over in half a
+ * second: it answers the button without pretending.
+ */
+function fumble(s: Scene, o: Pose, f: { id: string; t: number; to: T.Vector3 | null }) {
+  const k = smooth(f.t, 0, 0.07) * (1 - smooth(f.t, 0.34, 0.6)),
+    find = sin(clamp(f.t / 0.34) * Math.PI * 3) * k,
+    L = o.arms[0];
+  const reach = (x: number, y: number, z: number, curl: number) => {
+    // From wherever the arm was, out and back.
+    L.to(lerp(0.2, x, k), lerp(0.62, y, k), lerp(0.05, z, k), lerp(0.4, curl, k));
+    return L;
+  };
+  if (f.id === 'catch' || f.id === 'unpick') {
+    if (f.to) s.near(f.to, a).y -= 0.9;
+    else a.set(0.1, 0.25, 1);
+    a.normalize();
+    reach(0.1 + a.x * 0.4, 0.92 + a.y * 0.4, max(a.z, 0.1) * 0.4 + 0.03, f.id === 'catch' ? 0.05 + 0.5 * smooth(f.t, 0.16, 0.24) : 0.7 + 0.2 * find);
+    L.fingers.copy(a);
+    L.palm.set(0, -1, 0.1);
+    L.elbow.set(1, -0.4, -0.5);
+    o.chest.y += -0.32 * k;
+    o.neck.y += 0.16 * k;
+    o.look = 1 - 0.6 * k;
+  } else if (f.id === 'tacking') {
+    // Back over the shoulder, a pat, another pat.
+    reach(0.0, 1.0 + 0.02 * find, -0.13, 0.25);
+    L.palm.set(0, 0, 1);
+    L.fingers.set(-0.9, -0.3, 0);
+    L.elbow.set(0.7, 0.9, 0.3);
+    o.chest.y += 0.25 * k;
+    o.head.y += 0.4 * k;
+    o.head.x += 0.1 * k;
+  } else if (f.id === 'ladder') {
+    if (f.to) s.near(f.to, a);
+    else a.set(0.1, 0.9, 0.3);
+    reach(clamp(a.x, -0.25, 0.35), 1.02 - 0.32 * smooth(f.t, 0.05, 0.4), clamp(a.z, -0.3, 0.36), 0.05);
+    L.palm.set(a.x, 0, max(0.2, a.z));
+    L.fingers.set(0, 1, 0);
+  } else if (f.id === 'bell') {
+    // Holding it on.
+    L.to(0.14, 1.2 + 0.012 * sin(s.time * 27), 0.12, 0.65, true);
+    L.fingers.set(-0.45, 0.8, 0);
+    L.palm.set(-0.4, -0.4, -1);
+    L.elbow.set(1, -0.1, 0.4);
+    o.bellTilt.set(-0.16 + 0.05 * sin(s.time * 23), 0, 0.07 * sin(s.time * 19));
+    o.head.x += 0.12;
+  } else if (f.id === 'bias') {
+    // Running on nothing.
+    const n = f.t * 26;
+    for (const l of o.legs) {
+      l.fwd = lerp(l.fwd, 0.55 + 0.95 * sin(n + (l.side > 0 ? 0 : Math.PI)), k);
+      l.bend = lerp(l.bend, 1.05 - 0.6 * sin(n + 0.9 + (l.side > 0 ? 0 : Math.PI)), k);
+    }
+    L.set(lerp(L.fwd, 0.6 + 0.9 * sin(n), k), lerp(L.out, 0.9, k), lerp(L.bend, 0.5, k), 0.1);
+    o.head.x += 0.25 * k;
+  } else if (f.id === 'running') {
+    // All the wind-up and none of the going.
+    o.pitch += 0.26 * k;
+    o.hipsAt.y -= 0.05 * k;
+    o.chest.x += 0.2 * k;
+    L.set(lerp(L.fwd, -0.9, k), lerp(L.out, 0.35, k), lerp(L.bend, 0.2, k), 0.6);
+  } else if (f.id === 'plumb') {
+    // Tail up, like a duck.
+    o.pitch += 1.5 * k;
+    for (const l of o.legs) l.set(-0.2 + 0.5 * sin(s.time * 21 + l.side), 0.4, 0.2, 0.05);
+    for (const h of o.arms) h.set(2.6, 0.2, 0.15, 0.05);
+  } else if (f.id === 'toll') {
+    // A knuckle on the hat. It goes 'tock'.
+    reach(0.16, 1.24, 0.14 - 0.05 * max(0, find), 1);
+    L.fingers.set(-0.8, 0.4, -0.2);
+    L.palm.set(0, -0.2, -1);
+    o.bellTilt.set(-0.05 * k, 0, -0.09 * find);
+    o.look = 1 - k;
+  } else if (f.id === 'wick') {
+    // A hand cupped about nothing, and a breath on it.
+    o.staff(lerp(-0.25, -0.1, k), lerp(0.62, 0.6, k), lerp(0.05, 0.22, k), 0.08, 1, 0.12, -0.08);
+    reach(0.05, 1.12, 0.27, 0.35);
+    L.palm.set(-1, 0, -0.1);
+    L.fingers.set(-0.1, 1, 0.1);
+    o.head.x += 0.05 * k;
+    o.neck.y -= 0.2 * k;
+    o.look = 1 - k;
+  }
 }

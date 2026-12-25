@@ -12,6 +12,8 @@ export interface Rigging {
   /** One shove along `dir`, for a blow of `power` 0..1. It springs straight back. */
   kick(dir: T.Vector3, power: number): void;
   reset(game: Game): void;
+  /** Everything it knows of the world has been moved by `m`, which only turns about Y (by `turn`): a lift has been set down elsewhere. */
+  shift(m: T.Matrix4, turn: number): void;
 }
 
 const BALL = 0.2; // the camera is a ball this big, so the near plane never reaches a wall
@@ -48,6 +50,9 @@ export function makeCamera(game: Game): Rigging {
     lock = 0,
     grip = 0, // held in something's jaws
     talk = 0,
+    show = 0, // Ravel is busy with something found: come round to the front and look
+    home: number | null = null, // which way it was facing before that
+    front = 0,
     dread = 0, // something means the hero harm, and they haven't locked on to it
     wary: Entity | null = null,
     glance = 0,
@@ -120,6 +125,17 @@ export function makeCamera(game: Game): Rigging {
     kick(d, power) {
       if (!calm.matches && game.save.settings.shake) shove.copy(d).normalize().multiplyScalar(0.07 * clamp(power, 0, 1));
     },
+    shift(m, turn) {
+      const y = at.y;
+      for (const v of [at, pivot, chest, focus, game.camera.position]) v.applyMatrix4(m);
+      level += at.y - y;
+      r.yaw += turn;
+      gaze.transformDirection(m);
+      wary = paired = null;
+      game.camera.rotation.set(0, 0, 0);
+      game.camera.lookAt(look.copy(game.camera.position).add(gaze));
+      game.camera.updateMatrixWorld();
+    },
     reset(g) {
       const p = g.player;
       r.yaw = p.yaw;
@@ -127,7 +143,8 @@ export function makeCamera(game: Game): Rigging {
       at.copy(p.pos);
       level = p.pos.y;
       boom = (g.tuning as Tuned).camera.back;
-      fall = lock = grip = aim = talk = dread = hang = lying = lead = cramped = 0;
+      home = null;
+      fall = lock = grip = aim = talk = show = dread = hang = lying = lead = cramped = 0;
       wary = paired = round = null;
       snug = 1;
       shove.set(0, 0, 0);
@@ -149,6 +166,8 @@ export function makeCamera(game: Game): Rigging {
       r.pitch = clamp(r.pitch + i.look.y * slower, -1.05, 1.3);
 
       /* who shares the picture */
+      const busy = !!(p.sewing?.t || p.learning?.t);
+      show += ((busy ? 1 : 0) - show) * damp(5, dt);
       const friend = g.ui.talking && g.ui.talking !== p ? g.ui.talking : null;
       const foe = friend ? null : (p.seizedBy ?? (p.aiming ? null : (p.lock ?? null)));
       if ((glance -= dt) <= 0) {
@@ -213,7 +232,20 @@ export function makeCamera(game: Game): Rigging {
         r.pitch += (0.08 - r.pitch) * damp(3, dt);
       } else {
         paired = null;
-        if (round !== null) {
+        if (busy) {
+          if (home === null) {
+            home = r.yaw;
+            // From the front, a little to whichever side has room.
+            const ways = [2.55, -2.55, 1.9, -1.9, 0.6, 0].map((o) => p.yaw + o);
+            front = ways.find((w) => room(w, 0.12, 2.6) > 2.3) ?? home;
+          }
+          back = 2.6;
+          r.yaw += turnTo(r.yaw, front) * damp(5, dt);
+          r.pitch += (0.14 - r.pitch) * damp(5, dt);
+        } else if (home !== null) {
+          round = home;
+          home = null;
+        } else if (round !== null) {
           const left = turnTo(r.yaw, round);
           r.yaw += left * damp(4, dt);
           if (Math.abs(left) < 0.03) round = null;
@@ -254,9 +286,9 @@ export function makeCamera(game: Game): Rigging {
       chest.copy(p.pos);
       chest.y += Math.max(0.35, p.height - 0.35);
       g.solids.nudge(pivot.copy(chest), BALL + 0.01);
-      const up = p.crouch ? c.up * 0.72 : c.up;
+      const up = (p.crouch ? c.up * 0.72 : c.up) * (1 - show * (p.move === 'sit' ? 0.55 : 0.12));
       reachOut(look.set(at.x, at.y + up + aim * 0.05, at.z));
-      reachOut(look.copy(pivot).addScaledVector(right, side + lead));
+      reachOut(look.copy(pivot).addScaledVector(right, (side + lead) * (1 - show)));
       snug += ((aim > 0.5 ? 1 : doorway(g, back)) - snug) * (dt ? damp(3, dt) : 1);
       back *= snug;
       const free = g.solids.sweep(pivot, dir, back, BALL);

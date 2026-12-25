@@ -449,6 +449,11 @@ export function makePins(
       return;
     }
     if (held < 0) return;
+    if (!me.knows('tacking')) {
+      // To the shoulder, where pins would be.
+      if (i.pressed('aim')) me.fumble('tacking');
+      return;
+    }
     held += dt;
     p.aiming = true;
     if (i.buffered('strike', 0.2) && wait <= 0) {
@@ -490,11 +495,6 @@ export function makePins(
     ghost.quaternion.setFromUnitVectors(Z, mark.out);
     ghost.scale.set(Math.max(1, far * 0.12), Math.max(1, far * 0.12), me.t.pin.out);
   }
-
-  // A new area starts with every pin in hand.
-  g.bus.on('area', () => {
-    p.pins = p.pinsMax;
-  });
 
   return {
     input,

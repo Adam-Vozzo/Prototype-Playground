@@ -43,6 +43,10 @@ export interface Me {
   safe: { pos: V3; yaw: number };
   to(move: Move): void;
   notion(id: string): number;
+  /** Has this stitch been learned? The ids are in world/plan/stitches.ts. */
+  knows(id: string): boolean;
+  /** Tried something not learned yet: the hand goes to where it would be, and finds nothing. */
+  fumble(id: string, to?: V3 | null): void;
   /** Turn the body toward a heading. */
   face(yaw: number, dt: number, rate?: number): void;
   noise(radius: number, kind: string): void;

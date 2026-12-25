@@ -74,7 +74,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
   const wants = (a: 'jump' | 'dash' | 'crouch') => ready() && g.input.buffered(a, me.t.move.buffer);
 
   function refresh() {
-    me.airJumps = me.t.jump.air + me.notion('chalk');
+    me.airJumps = me.t.jump.air + (me.knows('bias') ? 1 + me.notion('chalk') : 0);
     me.airDash = true;
     poise = 0.7;
   }
@@ -231,7 +231,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
       return leap('ground', me.t.jump.speed);
     }
     if (tryDash()) return;
-    if (wants('crouch') && flat(p.vel) > t.run * 0.8) return startSlide();
+    if (wants('crouch') && flat(p.vel) > t.run * 0.8 && me.knows('running')) return startSlide();
     height(i.held('crouch') && ready());
     p.sprint = i.held('dash') && ready() && !p.crouch && !p.attack && !p.aiming && p.wish.lengthSq() > 0.25;
     const slick = land(p.groundSurface).slick;
@@ -302,6 +302,12 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
 
   function tryDash(): boolean {
     if (dash.cool > 0 || !wants('dash') || p.carrying && massOver(12)) return false;
+    if (!me.knows('running')) {
+      // On foot the same button runs flat out, which needs no teaching.
+      g.input.consume('dash');
+      if (!p.grounded || p.wish.lengthSq() < 0.04) me.fumble('running');
+      return false;
+    }
     if (!p.grounded && p.move !== 'cling' && p.move !== 'pole' && !me.airDash) return false;
     if (p.move === 'ground' && g.input.held('crouch') && flat(p.vel) > 2) {
       g.input.consume('dash');
@@ -418,6 +424,11 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
 
   /* ---------- the air ---------- */
 
+  /** Jump held while falling, with a hat that is still only a hat: it has to be held on. */
+  function holdHat() {
+    if (p.fumble?.id === 'bell') p.fumble.t = Math.min(p.fumble.t, 0.3);
+    else me.fumble('bell');
+  }
   const below = (far: number) => g.solids.ray(q.copy(p.pos).addScaledVector(UP, 0.1), DOWN, far + 0.1);
   function gliding(): boolean {
     if (!g.input.held('jump') || !ready() || p.attack || p.aiming) return false;
@@ -425,7 +436,10 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
     if (p.vel.y > -0.5 && !g.solids.zone('updraft', p.pos)) return false;
     // A fresh press opens the bell at once; a jump still held from the ground only after a real fall.
     if (fresh ? pressed < me.t.move.buffer : falling < 0.3) return false;
-    return !below(Math.max(0.9, -p.vel.y * 0.16));
+    if (below(Math.max(0.9, -p.vel.y * 0.16))) return false;
+    if (me.knows('bell')) return true;
+    holdHat();
+    return false;
   }
   function aloft(dt: number) {
     const t = me.t,
@@ -443,6 +457,8 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
         p.vel.z += (d.z - p.vel.z) * 0.6;
         return leap('air', t.jump.again);
       }
+      // Nothing there to jump off. The legs try it anyway.
+      if (p.vel.y > 0 && !me.knows('bias') && i.pressed('jump')) me.fumble('bias');
     }
     if (tryDash()) return;
 
@@ -575,13 +591,16 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
     const s = g.solids.ray(q.copy(p.pos).addScaledVector(UP, 0.3), dir, p.radius + far + 0.12);
     return s && Math.abs(s.normal.y) < 0.35 ? h : null;
   }
+  /** Can this be held? Webs and lattices by anybody; a plain wall once you know how. */
+  const holds = (s: SurfaceName) => !land(s).slick && (!!land(s).climb || me.knows('ladder'));
   /** Normal of a wall that can be jumped off right now. */
   function touching(): V3 | null {
-    if (me.since.wall < 0.15 && !land(wall.surface).slick) return me.lastWall;
+    if (me.since.wall < 0.15 && holds(wall.surface)) return me.lastWall;
     for (const dir of [p.wish, p.vel]) {
       if (flat(dir) < 0.3) continue;
       const h = feel(q2.copy(dir).setY(0).normalize(), 0.22);
-      if (h && !land(h.surface).slick) return me.lastWall.copy(h.normal).setY(0).normalize();
+      if (h && holds(h.surface)) return me.lastWall.copy(h.normal).setY(0).normalize();
+      if (h && !land(h.surface).slick && g.input.pressed('jump')) me.fumble('ladder', h.point);
     }
     return null;
   }
@@ -600,7 +619,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
   function tryCling(): boolean {
     if (p.wish.lengthSq() < 0.09) return false;
     const h = feel(q2.copy(p.wish).normalize(), 0.12);
-    if (!h || land(h.surface).slick || h.normal.dot(p.wish) > -0.35 * p.wish.length()) return false;
+    if (!h || !holds(h.surface) || h.normal.dot(p.wish) > -0.35 * p.wish.length()) return false;
     if (below(0.45)) return false;
     wall.n.copy(h.normal);
     wall.surface = h.surface;
@@ -633,7 +652,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
       return fall();
     }
     const h = feel(q2.copy(wall.n).negate().setY(0).normalize(), 0.3);
-    if (!h || land(h.surface).slick) {
+    if (!h || !holds(h.surface)) {
       if (!tryLedge()) {
         const up = p.vel.y;
         fall();
@@ -675,7 +694,16 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
     d.copy(p.vel).multiplyScalar(dt);
     // Keep the shoulder on the wall round gentle corners.
     d.addScaledVector(n, clamp(p.radius + 0.015 - h.distance * -h.normal.dot(q2), -0.05, 0.05));
+    was.copy(p.pos);
     const r = g.solids.move(p.pos, d, p.radius, p.height, {});
+    if (!me.knows('ladder')) {
+      // Climbing a web: stop at its edge, don't crawl off it onto bare wall.
+      const next = feel(q2.copy(n).negate(), 0.3);
+      if (next && !holds(next.surface)) {
+        p.pos.copy(was);
+        p.vel.set(0, 0, 0);
+      }
+    }
     me.face(headingOf(n) + Math.PI, dt, 20);
     p.wallNormal = wall.n;
     if (r.grounded && p.vel.y <= 0) {
@@ -868,7 +896,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
       return;
     }
     let speed = me.t.move.swim;
-    if (dash.cool <= 0 && wants('dash')) {
+    if (dash.cool <= 0 && wants('dash') && me.knows('running')) {
       i.consume('dash');
       dash.cool = 0.7;
       const dir = p.wish.lengthSq() > 0.04 ? d.copy(p.wish).normalize() : ahead(p.yaw, d);
@@ -877,7 +905,13 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
     }
     if (ready() && i.held('dash')) speed *= 1.35;
     let up = clamp((top - 0.8 - p.pos.y) * 5, -2, 2.6);
-    if (ready() && i.held('crouch')) up = -3.6;
+    if (ready() && i.held('crouch') && me.knows('plumb')) up = -3.6;
+    else if (ready() && i.pressed('crouch') && surface) {
+      // Head down, heels up, and back like a cork.
+      me.fumble('plumb');
+      p.vel.y = -3.4;
+      g.sound.play('hero.under', p.pos, { gain: 0.4 });
+    }
     else if (ready() && i.held('jump') && !surface) up = 4.2;
     d.copy(p.wish).multiplyScalar(ready() ? speed : 0);
     const k = damp(4.2, dt);
@@ -926,7 +960,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
     else if (move === 'swim') swim(dt);
     else if (move === 'sit') {
       p.vel.set(0, 0, 0);
-      if (!me.frozen) me.to('ground');
+      if (!me.frozen && !p.sewing) me.to('ground');
     } else if (p.grounded) ground(dt);
     else aloft(dt);
     if (!p.grounded && p.move !== 'pole') p.sprint = p.sprint && p.move === 'air';
