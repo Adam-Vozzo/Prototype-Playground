@@ -126,7 +126,7 @@ export function bell(m: Mason, x: number, y: number, z: number, h: number, o: { 
     turned(m, 0, -h, 0, [[0, R], [h * 0.04, R * 1.03], [h * 0.14, R * 0.88], [h * 0.4, R * 0.66], [h * 0.72, R * 0.55], [h * 0.84, R * 0.42], [h * 0.88, R * 0.14]], n, c, { caps: 'top' });
     if (h > 0.3) turned(m, 0, -h, 0, [[0, R], [h * 0.14, R * 0.8], [h * 0.74, R * 0.48]], n, { ...c, solid: false, tint: shade(tint, 0.55) }, { inner: true, caps: false });
     if (h > 0.3) for (const a of [0, 1.05, 2.1]) m.at(0, -h * 0.13, 0, a, () => tube(m, ring(0, 0, 0, h * 0.075, { up: true, n: 8 }), h * 0.022, deco({ ...c, solid: false }), { n: 4, caps: false }));
-    if (o.mute) for (let i = 0; i < 7; i++) turned(m, i ? Math.sin(i * 1.05) * R * 0.52 : 0, -h * 1.03, i ? Math.cos(i * 1.05) * R * 0.52 : 0, [[0, R * 0.16], [R * 0.12, R * 0.38], [R * 0.4, R * 0.3]], 7, deco({ tex: 'wool', tint: 0xe6dcc8 }));
+    if (o.mute) for (let i = 0; i < 7; i++) turned(m, i ? Math.sin(i * 1.05) * R * 0.52 : 0, -h * 1.03 + (i % 3) * 0.018 * h - (i > 3 ? 0.01 * h : 0), i ? Math.cos(i * 1.05) * R * 0.52 : 0, [[0, R * 0.16], [R * 0.12, R * 0.38], [R * 0.4, R * 0.3]], 7, deco({ tex: 'wool', tint: 0xe6dcc8 }));
     else {
       m.bar([0, -h * 0.5, 0], [R * 0.05, -h * 0.94, 0], h * 0.022, iron, 4);
       turned(m, R * 0.05, -h * 1.08, 0, [[0, h * 0.02], [h * 0.05, h * 0.07], [h * 0.14, h * 0.06], [h * 0.2, h * 0.02]], 6, iron);
@@ -266,7 +266,7 @@ export function stall(m: Mason, x: number, y: number, z: number, o: { yaw?: numb
   m.at(x, y, z, o.yaw ?? 0, () => {
     m.box(0, 0, -d + 0.05, w, h * 0.82, 0.1, { ...wood, tint: shade(hue.wood, 0.78) }, 'nb');
     for (const s of [-1, 1]) m.box((s * w) / 2, 0, -d / 2, 0.12, h * 0.8, d, wood, 'b');
-    m.box(0, 0, -d / 2, w, 0.5, d, wood, 'b', { ...felt, tint: hue.plum });
+    m.box(0, 0, -d / 2, w - 0.12, 0.5, d - 0.03, wood, 'b', { ...felt, tint: hue.plum });
     m.tri([-w * 0.56, h * 0.8, 0.12], [w * 0.56, h * 0.8, 0.12], [0, h, 0.12], { ...wood, cell: 99 });
     for (const s of [-1, 1]) beam(m, [s * w * 0.58, h * 0.79, -d / 2 + 0.1], [0, h + 0.04, -d / 2 + 0.1], d + 0.3, 0.07, deco({ ...wood, solid: false }));
     bell(m, 0, h * 0.95, 0.2, 0.22, { solid: false });

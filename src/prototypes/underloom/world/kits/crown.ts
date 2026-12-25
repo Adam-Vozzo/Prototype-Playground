@@ -24,7 +24,7 @@ import type { Bearer } from './bearers';
 import { lamp } from './common';
 export { deco, shade } from './line';
 
-export const hue = { slate: 0xc0ccd8, copper: 0xc4dcd0, wood: 0xc8ccca, lead: 0xd4dce4, stone: 0xdce0e2, cloth: 0xeceeec, rope: 0xc8c4b4, straw: 0xdccfb0, glow: 0xffe6b0, iron: 0x8c949c };
+export const hue = { slate: 0xeaf2fa, copper: 0xc4dcd0, wood: 0xe8ecea, lead: 0xe8f0f6, stone: 0xdce0e2, cloth: 0xeceeec, rope: 0xc8c4b4, straw: 0xdccfb0, glow: 0xffe6b0, iron: 0x8c949c };
 export const floor: Coat = { tex: 'slates', tint: hue.slate, solid: 'stone', foot: 0 };
 export const duck: Coat = { tex: 'rainwood', tint: hue.wood, solid: 'wood', foot: 0 };
 export const copper: Coat = { tex: 'copperroof', tint: hue.copper, solid: 'metal', foot: 0 };
@@ -99,7 +99,8 @@ export function gable(m: Mason, x: number, y: number, z: number, w: number, h: n
     n = Math.max(3, Math.round((h - body) / (o.step ?? 1.1))),
     q = o.window ?? w * 0.24;
   m.at(x, y, z, o.yaw ?? 0, () => {
-    const at = body + (h - body) * 0.32;
+    const at = body + (h - body) * 0.32,
+      gap = [Infinity, -Infinity];
     if (body > 0.1) m.box(0, 0, 0, w, body, t, { ...wall, cell: 4 }, 'bt');
     for (let i = 0; i < n; i++) {
       const y0 = body + ((h - body) * i) / n,
@@ -107,11 +108,29 @@ export function gable(m: Mason, x: number, y: number, z: number, w: number, h: n
         half = (w / 2) * (1 - i / n),
         // Leave a square for the round window.
         in_ = q > 0 && y0 + hh > at - q / 2 && y0 < at + q / 2 ? q / 2 : 0;
+      if (in_ && half > in_) [gap[0], gap[1]] = [Math.min(gap[0], y0), Math.max(gap[1], y0 + hh)];
       if (in_ && half > in_) for (const s of [-1, 1]) m.box(s * (in_ + (half - in_) / 2), y0, 0, half - in_, hh, t, { ...wall, foot: 0, cell: 4 }, 'b');
       else m.box(0, y0, 0, half * 2, hh, t, { ...wall, foot: 0, cell: 4 }, 'b');
       for (const s of [-1, 1]) m.box(s * (half - w / n / 4), y0 + hh, 0, w / n / 2 + 0.1, 0.12, t + 0.2, { ...lead, cell: 99 }, 'b');
     }
     if (q > 0) {
+      // Stone from the round of the window out to the square that the courses leave.
+      const k = 20,
+        c = { ...wall, foot: 0, cell: 99 },
+        edge_ = (i: number): [P, P] => {
+          const [sx, sy] = [Math.sin((i / k) * tau), Math.cos((i / k) * tau)],
+            f = Math.min(q / 2 / Math.max(1e-3, Math.abs(sx)), (sy > 0 ? gap[1] - at : at - gap[0]) / Math.max(1e-3, Math.abs(sy)));
+          return [[sx * q * 0.5, at + sy * q * 0.5, t / 2], [sx * Math.max(q * 0.5, f), at + sy * Math.max(q * 0.5, f), t / 2]];
+        };
+      for (let i = 0; i < k; i++) {
+        const [a0, a1] = edge_(i),
+          [b0, b1] = edge_(i + 1),
+          back = (p: P): P => [p[0], p[1], -t / 2],
+          uv = (p: P): [number, number] => [p[0] / 3, p[1] / 3];
+        m.quad(b0, b1, a1, a0, c, [uv(b0), uv(b1), uv(a1), uv(a0)]);
+        m.quad(back(a0), back(a1), back(b1), back(b0), c, [uv(a0), uv(a1), uv(b1), uv(b0)]);
+        m.quad(a0, back(a0), back(b0), b0, { ...c, tint: shade(hue.stone, 1.2) });
+      }
       tube(m, ring(0, at, 0, q * 0.52, { up: true, n: 16 }), Math.min(0.3, q * 0.09), { ...wall, foot: 0, tint: shade(hue.stone, 1.25), solid: 'stone', cell: 99 }, { n: 6, caps: false });
       for (let i = 0; i < 3; i++) m.bar([Math.cos((i * Math.PI) / 3 + 0.3) * q * 0.5, at + Math.sin((i * Math.PI) / 3 + 0.3) * q * 0.5, 0], [-Math.cos((i * Math.PI) / 3 + 0.3) * q * 0.5, at - Math.sin((i * Math.PI) / 3 + 0.3) * q * 0.5, 0], 0.05, deco(bears.iron), 5);
       if (o.glow) m.poly(Array.from({ length: 14 }, (_, i): P => [Math.sin(-(i / 14) * tau) * q * 0.5, at + Math.cos(-(i / 14) * tau) * q * 0.5, -0.02]), { tint: hue.glow, glow: 0.9, solid: false, double: true, cell: 99 });
@@ -159,18 +178,24 @@ export function weathercock(m: Mason, x: number, y: number, z: number, s: number
   m.bar([x, y, z], [x, y + s * 0.62, z], s * 0.02 + 0.02, { ...bears.iron, solid: 'metal' }, 7);
   m.at(x, y + s * 0.62, z, o.yaw ?? 0, () => {
     turned(m, 0, 0, 0, [[0, s * 0.05], [s * 0.03, s * 0.06], [s * 0.06, s * 0.03]], 8, deco(copper));
-    const t = s * 0.025,
-      out: [number, number][] = [[0.5, 0.36], [0.22, 0.34], [0.14, 0.24], [0.04, 0.2], [-0.16, 0.24], [-0.4, 0.34], [-0.5, 0.26], [-0.36, 0.14], [-0.12, 0.06], [0.04, 0.06], [0.16, 0.12], [0.22, 0.26]];
-    for (const [i, j, k] of [[0, 1, 11], [1, 2, 11], [2, 10, 11], [2, 3, 10], [3, 9, 10], [3, 4, 9], [4, 8, 9], [4, 5, 8], [5, 7, 8], [5, 6, 7]]) for (const f of [1, -1]) {
-      const p = [i, j, k].map((q): P => [out[q][0] * s, out[q][1] * s, f * t]);
-      if (f > 0) m.tri(p[0], p[1], p[2], c);
-      else m.tri(p[2], p[1], p[0], c);
-    }
-    for (let i = 0; i < 12; i++) {
-      const a = out[i],
-        b = out[(i + 1) % 12];
-      m.quad([a[0] * s, a[1] * s, -t], [b[0] * s, b[1] * s, -t], [b[0] * s, b[1] * s, t], [a[0] * s, a[1] * s, t], c);
-    }
+    // Beak and folded neck into the wind, one wing up, long legs behind.
+    const t = s * 0.02,
+      flat = (pts: [number, number][], tint = hue.copper) => {
+        const q = pts.map(([px, py]): P => [px * s, py * s, t]),
+          cc = { ...c, tint: shade(tint, 1.3), double: false };
+        m.poly(q, cc);
+        m.poly(q.map(([px, py]): P => [px, py, -t]).reverse(), cc);
+        q.forEach((p, i) => {
+          const n = q[(i + 1) % q.length];
+          m.quad([p[0], p[1], -t], [n[0], n[1], -t], n, p, cc);
+        });
+      };
+    flat([[0.3, 0.25], [0.56, 0.22], [0.32, 0.31], [0.25, 0.32]]);
+    flat([[0.18, 0.15], [0.26, 0.17], [0.3, 0.25], [0.25, 0.32], [0.19, 0.27]]);
+    flat([[-0.2, 0.17], [-0.06, 0.09], [0.12, 0.09], [0.26, 0.17], [0.18, 0.21], [-0.02, 0.22]]);
+    flat([[-0.12, 0.19], [0.12, 0.2], [0, 0.42], [-0.2, 0.6]], 0xd4ecdc);
+    flat([[-0.12, 0.19], [-0.2, 0.6], [-0.34, 0.5], [-0.28, 0.32]], 0xb4d0c4);
+    flat([[-0.18, 0.13], [-0.18, 0.165], [-0.56, 0.14], [-0.56, 0.125]]);
     m.bar([-s * 0.5, s * 0.04, 0], [s * 0.5, s * 0.04, 0], s * 0.012, deco(bears.iron), 5);
     m.box(-s * 0.5, -s * 0.03, 0, s * 0.02, s * 0.14, s * 0.012, deco({ ...copper, tint: 0xd8b060 }));
   });

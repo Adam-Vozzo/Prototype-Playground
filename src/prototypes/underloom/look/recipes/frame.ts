@@ -72,9 +72,10 @@ function numeral() {
       [[25, 18, 18, 25, 9, 22, 6, 13, 11, 6, 20, 5, 25, 12, 25, 25, 21, 38, 12, 43]],
     ];
   P.forEach((strokes, n) => {
-    for (const s of strokes) for (let i = 2; i < s.length; i += 2) e.line(n * w + s[i - 2], s[i - 1], n * w + s[i], s[i + 1], 2.3, 0.84 + (i % 4) * 0.03, false);
+    for (const s of strokes) for (let i = 2; i < s.length; i += 2) e.line(n * w + s[i - 2], s[i - 1], n * w + s[i], s[i + 1], 2.9, 0.84 + (i % 4) * 0.03, false);
   });
-  e.each((i) => worn[i] > 0.33 && (e.solid[i] = 0));
+  // Wear shows as thin paint. Holes in the strokes broke the figures up as soon as they were small.
+  e.each((i) => worn[i] > 0.3 && (e.tone[i] -= 0.2));
   return e.grime(0.1, 3).done(ramps.bone);
 }
 /** A floor from below: joists every metre along V, boards across, cobwebbed. */

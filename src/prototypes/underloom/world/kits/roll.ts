@@ -23,7 +23,7 @@ import { chance, deco, dist, lie, mix, mixP, ring, sag, shade, spline, tau, tilt
 import type { Bearer } from './bearers';
 export { deco, shade } from './line';
 
-export const hue = { rose: 0xe0bcb0, cloth: 0xecd8c0, edge: 0xe4c8b4, gilt: 0xeccf94, velvet: 0xd8a8a4, wood: 0xb8946c, flame: 0xffd08a, green: 0x7c9a90, back: 0xdcc0ac };
+export const hue = { rose: 0xe0bcb0, cloth: 0xecd8c0, edge: 0xe4c8b4, gilt: 0xeccf94, velvet: 0xe8c8bc, wood: 0xb8946c, flame: 0xffd08a, green: 0x7c9a90, back: 0xdcc0ac };
 export const floor: Coat = { tex: 'velvet', tint: hue.velvet, solid: 'cloth', foot: 0 };
 export const cloth: Coat = { tex: 'finished', tint: hue.cloth, solid: 'cloth', foot: 0 };
 export const wall: Coat = { tex: 'tapestry', tint: hue.rose, solid: 'cloth', foot: 0.2 };
@@ -223,7 +223,8 @@ export function portrait(m: Mason, x: number, y: number, z: number, w: number, w
     v = who < 6 ? 0.5 + 0.105 : 0.105,
     t = w * 0.09;
   tilted(m, x, y + h / 2, z, o.yaw ?? 0, 0, o.tilt ?? 0, () => {
-    m.quad([-w / 2, -h / 2, 0.05], [w / 2, -h / 2, 0.05], [w / 2, h / 2, 0.05], [-w / 2, h / 2, 0.05], deco({ tex: 'tapestry', tint: 0xf4dccc }), [[u + 0.012, v], [u + 0.155, v], [u + 0.155, v + 0.3], [u + 0.012, v + 0.3]]);
+    // Nearly flush with its frame, or the frame's shade would be all it gets.
+    m.quad([-w / 2, -h / 2, 0.06 + t * 0.56], [w / 2, -h / 2, 0.06 + t * 0.56], [w / 2, h / 2, 0.06 + t * 0.56], [-w / 2, h / 2, 0.06 + t * 0.56], deco({ tex: 'tapestry', tint: 0xf4dccc }), [[u + 0.012, v], [u + 0.155, v], [u + 0.155, v + 0.3], [u + 0.012, v + 0.3]]);
     for (const s of [-1, 1]) {
       m.box((s * (w + t)) / 2, -h / 2 - t, 0.06, t, h + t * 2, t * 1.2, deco({ ...gilt, uv: 0.6 }));
       m.box(0, (s * (h + t)) / 2 - t / 2, 0.06, w, t, t * 1.2, deco({ ...gilt, uv: 0.6 }));
@@ -284,7 +285,7 @@ export function nook(m: Mason, r: Kit | null, x: number, y: number, z: number, k
       turned(m, s * 0.9, 0, 0.7, [[0, 0.24], [0.3, 0.32]], 9, { tex: 'cork', tint: 0xc8a47c, solid: 'wood' }, { cap: deco({ tex: 'giltthread', uv: 0.5, tint: hue.green }) });
       candelabra(m, r, -s * 0.9, 0, -0.5, 1.3, { arms: 3, reach: 7 });
     } else if (kind === 'cushions') {
-      cushion(m, 0, 0, 0, s, { yaw: 0.2 });
+      cushion(m, 0, 0, 0, s, { yaw: 0.2, tint: 0xf6e2c8 });
       cushion(m, s * 0.7, 0, s * 0.5, s * 0.62, { yaw: 0.9, tint: hue.green });
       cushion(m, 0.1, s * 0.3, -0.1, s * 0.6, { yaw: 1.1, tint: 0xe0c090 });
     } else {

@@ -196,6 +196,8 @@ export const fogPars = /* glsl */ `
     vec3 v = to / max(d, .001);
     // The far country is squeezed together, or hills three kilometres off would be nothing but haze.
     float r = d < 250. ? d : 250. * (1. + log(d / 250.));
+    // Out of doors it is thinner towards the sun, so that hills and the great Roll stand up dark against the light.
+    r /= 1. + .5 * uGold * smoothstep(.72, .97, dot(v, uSunDir) / max(.2, length(uSunDir.xz)));
     float f = 1. - exp(-pow(max(0., r - uFogRange.x) / (uFogRange.y - uFogRange.x) * 1.7, 1.25));
     vec3 far = skyTone(v);
     // Shadows go first: distance lifts the darks before it touches the lights.

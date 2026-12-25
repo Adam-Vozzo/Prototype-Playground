@@ -170,9 +170,8 @@ export function screen(m: Mason, r: Kit | null, x: number, y: number, z: number,
       m.box(0, up - 0.2, -0.2, w, h + 0.4, 0.06, { ...oak, tint: 0x54483c }, 's');
     }
     if (out > 0) m.quad([-w * 0.62, 0.03, 0.5 + out], [w * 0.62, 0.03, 0.5 + out], [w / 2, 0.03, 0.4], [-w / 2, 0.03, 0.4], { tex: 'dotlight', tint: hue.white, glow: 0.9, solid: false, cell: 99 }, [[0, 0], [w / 3, 0], [w / 3, h / 3], [0, h / 3]]);
-    m.lamp(0, up + h * 0.5, 1.8, hue.white, 7 + h * 1.2, o.power ?? 1.7);
+    m.lamp(0, up + h * 0.5, 1.8, hue.white, 9 + h * 1.6, o.power ?? 2);
     r?.mark?.('shaft', 0, up + h * 0.7, 0.1);
-    r?.halo?.(0, up + h * 0.5, 0.4, hue.white, h * 0.9, 0.16, 0);
   });
 }
 export function reader(m: Mason, x: number, y: number, z: number, s: number, o: { yaw?: number; h?: number; turn?: number } = {}) {

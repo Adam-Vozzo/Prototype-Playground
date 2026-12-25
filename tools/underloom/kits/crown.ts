@@ -32,7 +32,7 @@ export default {
       spot: [20, 196, 10],
       shape(m, r) {
         // Two pitches with a gutter in the valley between them.
-        k.roof(m, -13, 0.6, 0, 56, 16, 9, { yaw: Math.PI / 2 + Math.PI, holes: 0.04 });
+        k.roof(m, -13, 0.6, 0, 56, 16, 9, { yaw: Math.PI / 2, holes: 0.04 });
         k.roof(m, 1.6, 0.6, 0, 56, 16, 9, { yaw: -Math.PI / 2, holes: 0.03 });
         m.box(-5.7, -1, 0, 13, 0.8, 56, k.duck, 'b');
         k.gutter(m, [-1.4, 0.3, 28], [-1.4, 0.3, -28], 2.2);
