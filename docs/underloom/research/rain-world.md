@@ -7,7 +7,7 @@ The two developer talks, which the first version of this file couldn't open, hav
 
 1. **The makers say the living world couldn't be paced.** They managed a difficulty curve for the first couple of regions. After that it was, in their words, "an impossible task", and they ended up writing in exceptions by hand (§8).
 2. **What an animal does out of sight can break a room.** They placed worms for you to swing from, and found them gone: the blind, listening rot had heard them flopping about and eaten them. Our first version told only half of that story (§8).
-3. **Most players never see the depth.** The makers put it at 98%: to them it might as well not be there. What people do see is a mood, and that comes from movement (§8).
+3. **Most players never see the depth.** The makers put it at 98%: to them it might as well not be there. For the other two in a hundred, they hope it adds "a little bit of magic". What everyone sees is a mood, and that comes from movement (§8).
 4. **Two lengths were wrong.** Story and extras is 35 hours, not 30, and everything 70, not 65.5 (§3). The makers themselves reckon 40 to 60 hours to reach the end.
 5. **The screen count is in doubt.** The wiki says 1,414, the makers about 1,600. The room count is our own and stands.
 6. **How far people get:** on Steam [23.3% have the Survivor passage](https://steamcommunity.com/stats/312520/achievements/), the commonest one we could name. The ending itself is hidden there, so the finishing rates in §3 are still extracts.
@@ -193,7 +193,7 @@ Every item is the key to one animal. Food also regrows at different speeds, so r
 | Relations | One line each way. Vulture eats squidcada 0.1; squidcada fears vulture 0.7. Growth is n², "sort of acceptable if it's only two lines of code" [D] |
 | No species-specific fleeing | Fleeing a green lizard makes floors costly, so prey climbs. Fleeing a vulture makes narrow places cheap [D] |
 | Steering | "Room attractiveness" per species, to "fix problem areas, shape the player experience / difficulty curve" and set up "soft" set-pieces (James) [D] |
-| Pacing it | A curve for "the first couple of regions", then "an impossible task" ([T](https://www.youtube.com/watch?v=7wZmOEovSdc)). Exceptions were hard-coded, with spares in case one slipped through |
+| Pacing it | A curve for "the first couple of regions", then "an impossible task" ([T](https://www.youtube.com/watch?v=7wZmOEovSdc)). Exceptions were hard-coded, with spares in case one slipped through. In the same breath they say the missing curve is what makes it interesting: when you get past something, it was your own wit and not a trail left for you |
 | The worms that were eaten | Rooms needed a grapple worm to cross. It flops, flopping makes a noise, and the rot hunts by noise. By the time you came there was no worm ([T](https://www.youtube.com/watch?v=7wZmOEovSdc)) |
 | Who sees it | Depth that isn't visible might as well not exist "to 98% of the players" ([T](https://www.youtube.com/watch?v=7wZmOEovSdc)) |
 | Too clever, too stupid | An animal too stupid can't be fooled in a way that satisfies: it has to have an idea of where you are for you to spoil ([T](https://www.youtube.com/watch?v=7wZmOEovSdc)) |

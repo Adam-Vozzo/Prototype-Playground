@@ -2,11 +2,11 @@
 
 Hours and rooms, first hours, finding your way, cameras, and reasons to go back, in games other than the ones with studies of their own. Companions: [hollow-knight-silksong.md](hollow-knight-silksong.md), [rain-world.md](rain-world.md), [metroid-prime.md](metroid-prime.md), [dark-souls.md](dark-souls.md), and [cohesion.md](cohesion.md) on why Prime and Dark Souls never look like platforms in a sky.
 
-**How to read this.** Links were opened and read unless marked **[X]**, a search extract. **[P]** is a player's own word, one or a few people. **[D]** is arithmetic. **[E]** is our own judgement or guess. Nothing here rests on a wiki.
+**How to read this.** Links were opened and read unless marked **[X]**, a search extract. **[P]** is a player's own word, one or a few people. **[D]** is arithmetic. **[E]** is our own judgement or guess. What rests on something second-hand is listed in §8.
 
 ## In short
-1. **Ten to twelve hours is the honest length** of our story at the rate people cross rooms elsewhere, and a good one (§1).
-2. **People leave after the first win, not at the first boss.** The stretch between the first success and the next goal loses more, up to five times as many (§2).
+1. **Ten to twelve hours for our story is a careful guess, not a finding.** The one fair comparison gives 11 to 14 for the whole game (§1).
+2. **The first boss isn't what loses people.** More go on the longer road from there to the next goal: 8 to 24 owners in 100, against 5 or fewer (§2).
 3. **Show the place before the mystery.** People can't be curious about somewhere far off until they understand where they are (§3).
 4. **You need no map if you can see something big from most places** and people talk in terms of it (§4).
 5. **A good room lets the camera stand five metres behind you.** Most camera trouble is made by the room (§5).
@@ -40,7 +40,11 @@ Hours, from the game's shop page on GOG unless linked otherwise. Short isn't a f
 | Hollow Knight, rooms on the map | 295 | 5.5 | 13 h |
 | **Ours, as the planning script has it** | 144 | **6.3** | 15:11 |
 
-Ours is the slowest of all of them, and theirs count dying and getting lost while ours doesn't. We have no empty passages, so the fair comparison is Prime without its corridors: **about 11 hours**. That is where "10 to 12 for the story" comes from. Only people playing will tell. Time five of them in the Thrums and the Drifts.
+**Read this table with care.** It divides by every room in the game, and most people finishing the story haven't seen every room. So the first four rates are too low, by an amount we can't tell, and they can't show that ours is too slow. An earlier version of this page said they did. That was wrong.
+
+**The fair test is Metroid Prime**, whose story run already passes nearly everything: 13 hours for the story, 15.5 for all of it. Leave out its corridors, since we have few, and that is 4.5 to 5.4 minutes a room. For us: **11 hours at the low end, 14 for everything**, against the script's 15:11 and 16:12. And Prime's hours include dying and being lost, which the script leaves out.
+
+So the script is probably a little generous, and "10 to 12 for the story" is a careful guess that leans on one game's second-hand hours. Only people playing will tell. Time five of them in the Thrums and the Drifts.
 
 **A correction to what I told the plan earlier.** I said everything takes 1.8 to 4 times the story elsewhere. Prime, the owner's own model, is the exception at 1.2: it puts nearly all it has on the road, as our plan did. Both shapes are loved. The wide one keeps people longer without padding; the narrow one makes sure everybody sees your best rooms.
 
@@ -54,13 +58,13 @@ Share of Steam owners with an achievement, 25 December 2026. Many owners never r
 | [Silksong](https://steamcommunity.com/stats/1030300/achievements/) | tool 89.4 | Bell Beast 84.9 | Lace **76.5** | Widow 64.5, Last Judge 59.0 | second Lace 46.2 |
 | [Tunic](https://steamcommunity.com/stats/553420/achievements/) | | east bell 75.7 | west bell **53.5** | red key 46.2 | blue key 41.7 |
 | [Supraland](https://steamcommunity.com/stats/813630/achievements/) | first step 92.0 | Force Cube 76.7 | double jump 73.4 | plot item 65.6 | Holy Sword 48.6 |
-| [Prey](https://steamcommunity.com/stats/480490/achievements/) | first ability 82.1 | | | first alien power 40.2 | |
-| [Dishonored](https://steamcommunity.com/stats/205100/achievements/) | | | | bridge 49.1 | finished **40.2** |
+| [Dishonored](https://steamcommunity.com/stats/205100/achievements/) | | opening missions 83.2 | first target **65.6** | Emily found 55.0, bridge 49.1 | finished 40.2 |
 
-- **First bosses cost about 5 owners in 100.** The step after costs 8 to 24. In Tunic and Dark Souls, more than a quarter of those who won the first time never reach the next goal.
-- **Supraland loses very little** between its first purchase and its third (76.7, 73.4, 69.7). It keeps selling you new ways to move, and that is probably why [E].
-- **After about the middle, few leave.** From Dark Souls' second bell to its city is 3.5 points. Win the first three hours and you have most of them.
-- **Dishonored, at twelve hours, is finished by 40%** of owners, the best finishing rate we could see. Length matters.
+- **First bosses cost 5 owners in 100 or fewer.** The step after costs 8 to 24. In Tunic and Dark Souls, more than a quarter of those who won the first time never reach the next goal; in Hollow Knight and Silksong it is about one in ten.
+- **But the two steps aren't the same length.** The first is short, the second takes hours. So this doesn't show a cliff at one spot, and the loss *per hour* may be no worse. What it does show: a hard first boss is not what we should fear most.
+- **Supraland loses little** between its first purchase and its third (76.7, 73.4, 69.7). It keeps selling new ways to move, which may be why [E].
+- **The losses go on.** They come in smaller steps past the middle, but Dark Souls still drops from 52.8 at its city to 31.0 at its commoner ending. Winning the first hours doesn't win the rest.
+- **For us:** the stretch to watch is the whole road from the Snarl (0:24) to the Carder (2:21), our second boss, not only the Ropewalk.
 
 ### Three moments in our first hour where someone would stop [E]
 Times are the planning script's, from the plan as it stood at 09:00 on 25 December, before the first hour was rebuilt round these three. The four minutes of flying before the snip came on top.
@@ -86,7 +90,7 @@ The Snarl isn't on the list. First bosses aren't where people leave. But it's th
 - **Models teach big things.** Players fly a model rocket, then see the real one and know how it works. Small exhibits in the museum stand for planets they'll visit.
 - **One remark can turn a head.** A villager speaks of a planet, and three testers looked up to find it.
 - **Tunic wanted always to have [something "Too Big For Lil Ol Me" on the horizon](https://www.vice.com/en/article/the-delicate-balancing-act-of-making-a-video-game-built-on-secrets)**: a place, an enemy, a puzzle you know about and can't manage yet.
-- **Take the powers away, but briefly.** Prime does it too. Nobody complains of the loss; they complain of what comes straight after, if it is slow and grey. [E]
+- **Take the powers away, but briefly.** Prime does it too. We came across no complaint about the loss itself, only about a slow, grey stretch after it. [E]
 
 ## 4. Whole places you can find your way in
 | Game | What holds it together | What we could use |
@@ -98,11 +102,11 @@ The Snarl isn't on the list. First bosses aren't where people leave. But it's th
 | **Arx Fatalis** | One underground city, whose peoples moved down when the sun went out. Its [spaces weave through each other](https://bethesda.net/en-US/news/arx-fatalis-birth-of-a-dynasty), and life goes on without you | Everyone has a reason for living at that depth |
 | **Ico** | ["Subtracting design"](https://en.wikipedia.org/wiki/Ico): no health bar, one kind of enemy, one goal, one castle. What didn't serve that was taken out | When a room is confusing, take something away |
 | **Shadow of the Colossus** | [A temple in the middle that you always return to](https://en.wikipedia.org/wiki/Shadow_of_the_Colossus), a bridge across half the land, and a sword that throws light towards the next giant. The way is seldom straight | Selvage in the middle, seen from everywhere |
-| **Tunic** | A small island, rebuilt at least twice everywhere. A gate was shut so that people [zigzag through first, then opened to shrink the world](https://www.gamesradar.com/the-making-of-tunic-how-the-adventure-began-life-in-the-pages-of-a-notebook). The deserts were cut: [running over dunes was dull](https://www.gameinformer.com/2022/05/30/tracing-threads-the-making-of-tunic) | If crossing it is dull, cut it. The Drifts' fields are the ones to watch |
+| **Tunic** | A small island, [every part of it revised at least once or twice](https://www.gameinformer.com/2022/05/30/tracing-threads-the-making-of-tunic). A gate was shut so that people [zigzag through first, then opened to shrink the world](https://www.gamesradar.com/the-making-of-tunic-how-the-adventure-began-life-in-the-pages-of-a-notebook). The desert was cut, because running over dunes was dull (same article) | If crossing it is dull, cut it. The Drifts' fields are the ones to watch |
 | **Outer Wilds** | [Each planet is one system that changes with time](https://sbekumod.github.io/Assets/OWtesi.pdf): sand pouring from one to another, a crust falling into a hole | Each region's one rule should *do* something while you watch |
 | **Pseudoregalia** | Movement so good that the place can be plain. But corridors look alike [X], and the missing map divided people: [it takes away the push and pull, says one; some really struggle without, say others](https://steamcommunity.com/app/2365810/discussions/0/4205867979940395477). The answer: a map you find early, which shows only rooms you've been in and what their doors lead to | Ours from Quillon is that map. Don't add more to it |
 
-**What they share.** One sentence says what the place *is*. One big thing is seen from nearly everywhere. The place has a use that isn't the player. And every one of them cut something large to stay small enough to hold in the head: Hollow Knight its biggest area, Tunic its deserts.
+**What they share.** One sentence says what the place *is*. One big thing is seen from nearly everywhere. The place has a use that isn't the player. And two we know of cut something large on the way: Hollow Knight its biggest area, partly so that the map would fit in people's heads, and Tunic its desert.
 
 ## 5. Cameras and jumps in rooms
 Sources: [Mark Haigh-Hutchinson, who made Metroid Prime's camera](https://media.gdcvault.com/gdc05/slides/GD_Haigh-Hutchinson_FundamentalsReal-TimeCameraDesign2.pdf) (his 2005 paper, read in full), and John Nesky of Journey's *50 Camera Mistakes*, [the first sixteen from a viewer's notes](https://matellion.blogspot.com/2016/08/50-common-game-camera-mistakes-and-how.html). The talk itself is on YouTube, which we left alone.
@@ -138,7 +142,7 @@ Played with `tools/underloom/plan.mjs` and a copy of its walker. It is one inven
 | --- | --- | --- |
 | Can it be finished; can you get stuck | yes; no | yes; no |
 | Typical first time; straight through; everything | 14:31; 10:16; 15:31 | 15:11; 10:01; 16:12 |
-| Only one way on, in the middle | 7:52 to 9:28 | never between 1:35 and 10:49 |
+| Only one way on, in the middle | 7:52 to 9:38 | never between 1:35 and 10:49 |
 | Only one way on, at the end | from 11:44 | **from 10:49, four hours** |
 | The shuttle runs from | 11:23 | 8:13 |
 | First new move after the town | 2:09 | 1:35 |
@@ -148,6 +152,24 @@ Played with `tools/underloom/plan.mjs` and a copy of its walker. It is one inven
 - **The last four hours are one road.** Second bouts and the round of changed places lie beside it, and the script doesn't count those as ways on. They have to be good enough to fill it.
 - **None of the Creel's five changed rooms is walked through after `#row`.** The way back up doesn't pass them.
 - **Nobody has yet timed a real person in a real room.**
+
+## 8. What in our plan rests on something second-hand
+From all three studies. The first seven come from wikis we haven't opened: hollowknight.wiki, rainworld.miraheze.org and Fandom. They stay unopened unless the owner says otherwise.
+
+| In the plan | Rests on | If it is wrong |
+| --- | --- | --- |
+| Thread 9 to 15, one back per hit, a mend that gives three stitches | Silksong's 9 strands and 1 per hit. The three is on Wikipedia as well | Nothing: ours is tuned by playing |
+| Lint: 120, 200, 320 an hour | How Hollow Knight's prices grow | Little: it need only match our own prices |
+| Needs are free (beds, first maps, the shuttle) | What Silksong's benches cost. That people minded is first-hand | Nothing |
+| The calm lasts 12 minutes | Rain World's cycle of 6:40 to 13:20 | Little: time it in play |
+| No hunted music in the Drifts and the Roll | Three regions said to have none | Nothing |
+| Reputation needs a witness | Its page on scavengers | Nothing |
+| Empty places fill slowly from next door | "One in three per cycle" | Pick our own figure |
+| **The story takes 10 to 12 hours** | Metroid Prime's 13 to 15.5 hours, from a site that copies HowLongToBeat | **The most: it is the only fair comparison we have** |
+| The Jaw Run says "later" from outside | Silksong players on Hunter's March, seen only in a search extract | Little: it is good sense anyway |
+| Lit windows and gates that lead home, from Bloodborne | One critic who leans on fan wikis | Little: Dark Souls shows the same |
+
+No room, bed, boss or patch rests on a wiki. Two more things are first-hand but *read into*: **why** people stop (Steam shows only where), and every hour in the plan, which is one invented player's.
 
 ## Not read, and why
 - **Turned us away, or ask automated readers to stay out:** HowLongToBeat (its Dark Souls figures were read before that), speedrun.com, Reddit, Game Developer, TheGamer, Dexerto, GameTruth, Shacknews, Kotaku, NeoGAF. We didn't look for a way round.

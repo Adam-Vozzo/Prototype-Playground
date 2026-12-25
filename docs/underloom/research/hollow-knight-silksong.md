@@ -49,7 +49,7 @@ No room, bed, boss, patch or hour in the plan rests on one.
 [design blog](http://www.whattargetaudience.com/minimalist-metroidvania-level-design/) (attribution likely, page not opened) plans 30 s to 4 min per room and about 5 min per zone of three "moments". Use **2-4 min for a first visit, 5 min over the whole game**.
 Zones are uneven on purpose: [Crossroads 40 mapped rooms, City of Tears 35, Greenpath 31](https://pindrop.gg/hollow-knight/areas), against a mean of 16 [D].
 
-**Where players stop.** Share of Steam owners, 25 December 2026. Sales and bundles pull all of these down.
+**Where players stop.** Share of Steam owners, 25 December 2026. Sales and bundles pull all of these down. They show *where* people stop, never *why*, and the steps between them are not equally long.
 
 | [Hollow Knight](https://steamcommunity.com/stats/367520/achievements/) | | [Silksong](https://steamcommunity.com/stats/1030300/achievements/) | |
 | --- | --- | --- | --- |
