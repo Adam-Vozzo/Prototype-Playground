@@ -284,33 +284,36 @@ const parts = {
       log.push(`${how} into it for 5 s: ${(p.pos.z - z).toFixed(1)} m, ${own()} wind ${p.wind ? Math.hypot(p.wind.x, p.wind.z).toFixed(1) : 0} lee ${p.lee}`);
     }
   },
-  /** From one thing to stand behind to the next. */
+  /** At a run, from one thing to stand behind to the next. */
   async wind() {
     if (!(await start('walk', 'dr-4', 'running'))) return;
-    if (!(await go([[-14.6, 7.6, -23], [-13, 7.4, -20.4], [-13.4, 7.2, -18.2, 'slide']]))) return;
     for (let i = 0; i < 9; i++) {
       const z = -16.6 + i * 5;
-      // Along behind it, out past its edge, low, and in behind the next.
-      if (!(await go([[-15.6, 7, z - 2.4, 'creep'], [-13.6, 7, z - 1.5], [-12.7, 6.6, z + 0.6, 'slide'], [-13.8, 6.4, z + 2.7, 'slide']]))) return;
+      // Up to the lee of one, round its edge at a run.
+      const y = 7.6 - 2.4 * Math.min(1, i / 5);
+      if (!(await go([[-14.4, y, z - 2.2, 'sprint'], [-12.8, y, z - 0.6, 'sprint']]))) return;
     }
-    await go([[-12.5, 4, 30, 'slide'], [-8, 3.6, 33]]);
+    await go([[-12.5, 4, 30, 'sprint'], [-8, 3.6, 33, 'sprint']]);
     await out('dr-6');
   },
   /** Behind one of the herd, at its own pace, with nothing learnt. */
   async herd() {
     if (!(await start('walk', 'dr-4', ''))) return;
-    const flock = g.things.all.filter((e) => e.species === 'fleece' && !e.sixth);
-    const lead = flock.sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
+    for (let i = 0; i < 120; i++) await frame();
+    const flock = g.things.all.filter((e) => e.species === 'fleece' && !e.sixth && w.here.box.containsPoint(e.pos));
+    // Behind the first of them, once it has set off.
+    let lead = flock.sort((a, b) => a.pos.distanceTo(w.here.p(-9, 7.5, -18)) - b.pos.distanceTo(w.here.p(-9, 7.5, -18)))[0];
     log.push(`${flock.length} Fleeces, nearest ${lead?.pos.distanceTo(p.pos).toFixed(0)} m, ${lead?.doing}`);
     if (!lead) return void failed.push('no herd');
     const o = w.here.p(0, 0, 0);
     let far = -99;
-    for (let t = 0; t < 70 && far < 26; t += 1 / 30) {
+    for (let t = 0; t < 80 && far < 26; t += 1 / 30) {
+      if (!(Math.round(t * 30) % 30) && t < 12) lead = flock.filter((e) => !e.gone).sort((a, b) => b.pos.z - a.pos.z)[0];
       const to = lead.pos.clone().sub(p.pos);
       to.z -= lead.radius + 0.9;
       g.rigging.yaw = Math.atan2(to.x, to.z);
       g.input.virtual.y = Math.min(1, Math.hypot(to.x, to.z) * 1.5);
-      if (!(Math.round(t * 30) % 150)) log.push(`${t.toFixed(0)} s: it ${(lead.pos.x - o.x).toFixed(1)},${(lead.pos.z - o.z).toFixed(1)} ${lead.doing}; me ${own()}`);
+      if (!(Math.round(t * 30) % 150)) log.push(`${t.toFixed(0)} s: it ${(lead.pos.x - o.x).toFixed(1)},${(lead.pos.z - o.z).toFixed(1)} ${lead.doing}; me ${own()} afraid of ${lead.known?.filter((k) => k.bond === 'fears').map((k) => k.who.species ?? k.who.kind)}/${lead.fright?.who?.kind ?? ''}/${lead.society?.fire(lead.pos, 8) ? 'fire' : ''}`);
       far = Math.max(far, p.pos.z - o.z);
       await frame();
     }
@@ -326,7 +329,7 @@ const parts = {
         if (e.species && e.pos.distanceTo(p.pos) < 60) {
           const s = e.pos.clone().sub(o),
             fire = e.society?.fire(e.pos, 8);
-          log.push(`${n * 4}s ${e.species} ${s.toArray().map((n) => n.toFixed(1))} r${e.radius.toFixed(1)} ${e.mode} ${e.doing} | path ${e.path?.state} ${e.path?.whole} to ${e.path?.goal && e.path.goal.clone().sub(o).toArray().map((n) => n.toFixed(1))} ${e.leg}/${e.path?.points.length} ${JSON.stringify(e.body)} f${w.here.front?.toFixed(1)} stuck ${e.stuck?.toFixed(1)} v ${e.vel.length().toFixed(1)} ${fire ? 'fire ' + fire.kind + fire.pos.clone().sub(o).toArray().map((n) => n.toFixed(1)) : ''} knows ${e.known.map((k) => `${k.who.species ?? k.who.kind} ${k.bond} ${k.force.toFixed(1)} at ${k.d.toFixed(0)}`)}${e.fright ? ' fright ' + (e.fright.until - g.time).toFixed(0) : ''} fear ${e.needs.fear.toFixed(1)}`);
+          log.push(`${n * 4}s ${e.species} ${s.toArray().map((n) => n.toFixed(1))} r${e.radius.toFixed(1)} ${e.mode} ${e.doing} | path ${e.path?.state} ${e.path?.whole} to ${e.path?.goal && e.path.goal.clone().sub(o).toArray().map((n) => n.toFixed(1))} ${e.leg}/${e.path?.points.length} ${JSON.stringify(e.body)} stuck ${e.stuck?.toFixed(1)} v ${e.vel.length().toFixed(1)} ${fire ? 'fire ' + fire.kind + fire.pos.clone().sub(o).toArray().map((n) => n.toFixed(1)) : ''} knows ${e.known.map((k) => `${k.who.species ?? k.who.kind} ${k.bond} ${k.force.toFixed(1)} at ${k.d.toFixed(0)}`)}${e.fright ? ' fright ' + (e.fright.until - g.time).toFixed(0) : ''} fear ${e.needs.fear.toFixed(1)}`);
         }
       for (let i = 0; i < 180; i++) await frame();
     }

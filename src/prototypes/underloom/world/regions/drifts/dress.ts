@@ -6,6 +6,12 @@
  *   swept     2-4 m   boards somebody sweeps every morning, the ridge it makes, and the broom
  *   rubbed    column  a band polished by passing Fleeces, with their wool caught on it
  *   mitts     line    knitted things pegged out to dry between two points
+ *   cans      1.2 m   tins as high as a chest, that the rope of combed wool coils down into; `from` hangs the rope of each one
+ *   boots     a row   under coats: one pair each, none of them put straight
+ *   bench     2-9 m   to sit on while you pull them on
+ *   notices   a wall  papers with a pin through each, and paler squares where one came off
+ *   clock     1.2 m   stopped when the loom did
+ *   desk      2.6 m   with the ledger open, a stool pushed back, and the lamp that was not turned down
  *   scales    2.6 m   a beam with two pans: wool in one, somebody's idea of a pound in the other
  */
 import { beam, c, chance, dark, dist, k, mixP, old, tau, tube, turned, type Coat, type Mason, type P } from './mill';
@@ -97,5 +103,92 @@ export function scales(m: Mason, x: number, y: number, z: number, yaw: number) {
     }
     k.bale(m, -1.45, 0.62, 0, 0.8, 0.55, 0.7, { yaw: 0.3 });
     turned(m, 1.45, 1.2, 0, [[0, 0.18], [0.3, 0.2], [0.36, 0.08], [0.46, 0.1]], 7, dark);
+  });
+}
+
+/** `at`: where each stands. */
+export function cans(m: Mason, at: P[], o: { from?: P; spill?: number } = {}) {
+  at.forEach(([x, y, z], i) => {
+    const r = chance(m, x, y, z),
+      R = 0.42 + r() * 0.05,
+      h = 1.15 + r() * 0.1;
+    turned(m, x, y, z, [[0, R], [0.05, R + 0.03], [0.1, R], [h - 0.06, R], [h, R + 0.04], [h - 0.12, R - 0.06]], 9, { ...dark, tint: [0x8f9aa0, 0x9a8a78, 0x7e8a86][i % 3] }, { caps: false });
+    turned(m, x, y + h - 0.16, z, [[0, R - 0.02], [0.2, R - 0.12], [0.24, 0.05]], 8, { ...k.floor, tint: 0xf0e6d4 }, { caps: false });
+    if (!o.from) return;
+    const p: P[] = [];
+    for (let j = 0; j <= 8; j++) {
+      const u = j / 8,
+        q = mixP([o.from[0] + (x - o.from[0]) * 0.3, o.from[1], o.from[2] + (z - o.from[2]) * 0.3], [x, y + h, z], u);
+      p.push([q[0], q[1] - Math.sin(u * Math.PI) * 0.7, q[2]]);
+    }
+    tube(m, p, 0.055, { tex: 'wool', tint: 0xf0e6d4, solid: false, uv: 1 }, { n: 5, caps: false });
+  });
+}
+const leather = [0x5a4338, 0x6e5a48, 0x4a4650, 0x7a4a3c];
+/** Along the wall from a to b, toes to the left of that. `odd`: one of each pair is somewhere else. */
+export function boots(m: Mason, a: P, b: P, n: number, odd = false) {
+  const r = chance(m, ...a),
+    yaw = Math.atan2(-(b[2] - a[2]), b[0] - a[0]),
+    L = dist(a, b);
+  m.at(...a, yaw, () => {
+    for (let i = 0; i < n; i++) {
+      const x = ((i + 0.5) / n) * L,
+        coat: Coat = { ...dark, tex: 'plain', tint: leather[Math.floor(r() * 4)], solid: false };
+      for (const s of odd ? [0] : [-1, 1])
+        m.at(x + s * 0.15, 0, 0.2 + r() * 0.16, (r() - 0.5) * 0.8, () => {
+          m.box(0, 0, 0.06, 0.19, 0.15, 0.42, coat, 'b');
+          m.box(0, 0.15, -0.05, 0.18, 0.32 + r() * 0.1, 0.2, coat, 'b');
+        });
+    }
+  });
+}
+export function bench(m: Mason, a: P, b: P) {
+  const L = dist(a, b),
+    yaw = Math.atan2(-(b[2] - a[2]), b[0] - a[0]),
+    n = Math.max(2, Math.round(L / 2.4) + 1);
+  m.at(...a, yaw, () => {
+    m.box(L / 2, 0.42, 0, L, 0.07, 0.42, { ...old, tint: 0xa8937e, foot: 0 });
+    for (let i = 0; i < n; i++) m.box(0.2 + (i / (n - 1)) * (L - 0.4), 0, 0, 0.09, 0.42, 0.36, { ...old, tint: 0x85705f }, 'tb');
+  });
+}
+/** On a wall standing at (x,y,z) and facing `yaw`, w wide and h high, from y up. */
+export function notices(m: Mason, x: number, y: number, z: number, yaw: number, w: number, h: number, n: number) {
+  const r = chance(m, x, y, z);
+  m.at(x, y, z, yaw, () => {
+    for (let i = 0; i < n; i++) {
+      const s = 0.26 + r() * 0.3,
+        gone = r() < 0.2,
+        u = (((i + 0.2 + r() * 0.6) / n) - 0.5) * w,
+        v = r() * (h - 0.6);
+      c.tilted(m, u, v, 0.02 + (i % 5) * 0.012, 0, 0, gone ? 0 : (r() - 0.5) * 0.24, () => {
+        m.quad([-s / 2, 0, 0], [s / 2, 0, 0], [s / 2, s * 1.4, 0], [-s / 2, s * 1.4, 0], { tex: 'plain', tint: gone ? 0xc9b48e : [0xe9dfc6, 0xdccfae, 0xe4d9d0][i % 3], solid: false });
+        if (!gone) m.box(0, s * 1.28, 0.02, 0.05, 0.05, 0.05, { ...dark, tint: 0xb4503c, solid: false });
+      });
+    }
+  });
+}
+export function clock(m: Mason, x: number, y: number, z: number, yaw: number, R = 0.6) {
+  c.tilted(m, x, y, z, yaw, Math.PI / 2, 0, () => {
+    turned(m, 0, 0, 0, [[0, R + 0.08], [0.2, R + 0.08], [0.24, R], [0.16, R - 0.04]], 16, { ...dark, tint: 0x8c6a4a, solid: false }, { caps: false });
+    turned(m, 0, 0.12, 0, [[0, R], [0.02, 0.01]], 16, { tex: 'plain', tint: 0xe9dfc6, solid: false }, { caps: false });
+  });
+  // Ten to four, or thereabouts, in every room.
+  m.at(x, y, z, yaw, () => {
+    for (const [a, l, t] of [[-1.05, 0.8, 0.035], [2.05, 0.52, 0.05]] as const) m.bar([0, 0, 0.2], [Math.sin(a) * R * l, Math.cos(a) * R * l, 0.2], t, { ...dark, solid: false }, 4);
+  });
+}
+export function desk(m: Mason, x: number, y: number, z: number, yaw: number) {
+  const r = chance(m, x, y, z);
+  m.at(x, y, z, yaw, () => {
+    m.box(0, 0.72, 0, 2.6, 0.1, 1.3, { ...old, tint: 0xa38c78 });
+    for (const s of [-1, 1]) m.box(s * 1.05, 0, 0, 0.36, 0.72, 1.1, { ...old, tint: 0x8d7768 }, 'tb');
+    for (const s of [-1, 1]) c.tilted(m, -0.3 + s * 0.21, 0.84, 0.1, 0, 0, s * 0.1, () => m.box(0, 0, 0, 0.42, 0.03, 0.56, { tex: 'plain', tint: 0xe9dfc6, solid: false }, 'b'));
+    m.box(0.8, 0.82, -0.2, 0.44, 0.1 + r() * 0.2, 0.32, { tex: 'plain', tint: 0x8c5a48, solid: false }, 'b');
+    turned(m, 0.35, 0.82, -0.36, [[0, 0.07], [0.1, 0.07], [0.13, 0.03]], 7, dark, { caps: false });
+    // The stool, where it was pushed back to.
+    m.at(-0.5 + r(), 0, 1.2 + r() * 0.5, r() * 3, () => {
+      turned(m, 0, 0.5, 0, [[0, 0.24], [0.07, 0.24]], 8, { ...old, tint: 0x9a8472 });
+      for (let i = 0; i < 3; i++) m.bar([Math.sin(i * 2.1) * 0.12, 0.5, Math.cos(i * 2.1) * 0.12], [Math.sin(i * 2.1) * 0.24, 0, Math.cos(i * 2.1) * 0.24], 0.03, { ...spoke, solid: false }, 4);
+    });
   });
 }

@@ -4,6 +4,7 @@ import {
   after, along, beam, boards, c, columns, dark, duct, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, smooth, swell, tau, track, tube, warmth, windows,
   type Coat, type Ground, type P,
 } from './mill';
+import { bench, cans, mitts, skep } from './dress';
 
 const thick: Coat = { tex: 'rime', tint: 0xa8958e, solid: 'stone', foot: 0.3 },
   soot: Coat = { ...old, tint: 0x6e6264 };
@@ -62,6 +63,11 @@ const belt: Shape = (m, r) => {
   k.belt(m, [[-22, 16.4, -6.4], [-14, 24, -7.6], [-9, 33, -9], [-7, 41, -10.6]], 4.4, { solid: false, rollers: false });
   gallery(m, [-29.3, 14, 0.3], [-23.2, 14, 0.3], 9, { hold: 'post', floor: ground, rail: '' });
   gallery(m, [-26.7, 14, 4.6], [-26.7, 14, 11.3], 3.34, { hold: 'post', floor: ground, rail: 'lr' });
+  // What it carried, and where it was put on.
+  cans(m, [[26.6, 0.05, -5.4], [25.4, 0.05, -5.9], [27.6, 0.05, -6.3], [26.4, 0.05, -7]]);
+  k.lapRoll(m, 21, ground(21, -7), -7.6, 1.7, 3, { yaw: 0.3 });
+  k.lapRoll(m, 20.4, ground(20.4, -9.4), -9.8, 1.7, 3, { yaw: 0.2 });
+  skep(m, -28.4, 14, 5.6, 0.3);
   // The drive wheel. Cork on its rim, for the grip.
   m.at(-3, 9.6, 5.6, 0, () => tube(m, c.ring(0, 0, 0, 3.4, { up: true, n: 18 }), 0.34, { tex: 'cork', tint: 0x9d8468, solid: 'cork' }, { n: 6, caps: false }));
   k.light(m, r, -26.7, 20, 8, { drop: 2, reach: 14, power: 1.8 });
@@ -126,6 +132,9 @@ const vent: Shape = (m, r) => {
   k.light(m, r, -10, Y + 6, 6, { drop: 1.5, reach: 12, power: 1.4 });
   portal(m, r, 'dr-14');
   portal(m, r, 'dy-vent');
+  // Everybody's washing dries here, whoever they are.
+  mitts(m, [-13.2, Y + 4.4, 2.6], [-3.4, Y + 4.2, 13.2], 9);
+  bench(m, [-12.8, Y + 0.7, 5.6], [-12.6, Y + 0.75, 8]);
   for (const [x, z, yaw] of [[7.6, 4.4, -2.1], [-2, 9.6, 3]] as const) r.mark('fleece', x, Y + 0.6, z, yaw);
   r.mark('stall', -11.4, Y + 1, 9, Math.PI / 2);
   for (const [x, z] of [[11, -8], [8.4, 11.4], [-6, -11.6]] as const) r.mark('den', x, Y + 1, z);

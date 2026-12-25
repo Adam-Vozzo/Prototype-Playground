@@ -1,6 +1,7 @@
 import type { Palette } from '../../../game/types';
+import { SUN } from '../../../look/sun';
 
-const air = { sun: 0xfdf1e4, sunDir: [-0.45, 0.6, 0.5] as [number, number, number], cloud: 0xf0ecee, accent: 0xb08c60 };
+const air = { sun: 0xfdf1e4, sunDir: SUN, cloud: 0xf0ecee, accent: 0xb08c60 };
 /** The Drifts' own air, beside the shared `drifts`, which is the open floors while the wind blows. */
 const palettes: Record<string, Palette> = {
   /** The open floors when it has stopped: you can see to the other end for the first time, and the sun gets in. */
@@ -11,6 +12,7 @@ const palettes: Record<string, Palette> = {
     fogFar: 260,
     skyTop: 0x9a96b8,
     skyLow: 0xf0e2dc,
+    vista: [90, 1800],
     far: 0xc6bccb,
     sun: 0xffe6c4,
     sunPower: 1.16,
@@ -68,6 +70,7 @@ const palettes: Record<string, Palette> = {
     fogFar: 19,
     skyTop: 0xd2d0df,
     skyLow: 0xe2e0ea,
+    vista: [2, 24],
     far: 0xdbd9e6,
     sunPower: 0.35,
     ambient: 0xc9c7da,

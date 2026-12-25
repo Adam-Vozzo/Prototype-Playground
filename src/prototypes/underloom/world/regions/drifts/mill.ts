@@ -143,11 +143,51 @@ export function land(m: Mason, r: Kit, y: Ground, o: LandOptions = {}) {
         mx = (a[0] + b[0]) / 2,
         mz = (a[2] + g[2]) / 2,
         my = (a[1] + b[1] + e[1] + g[1]) / 4,
-        coat = o.coat ? o.coat(mx, mz, my) : o.ways?.some((w) => w.at(mx, mz).off < w.wide * 0.62) ? TROD : k.floor;
+        coat = o.coat ? o.coat(mx, mz, my) : k.floor;
       if (!coat) continue;
       const size = coat.tex === 'trodden' ? 3 : 4,
         q: P[] = Math.abs(a[1] - e[1]) <= Math.abs(b[1] - g[1]) ? [a, b, e, g] : [b, e, g, a];
       m.quad(q[0], q[1], q[2], q[3], { cell: 99, ...coat }, q.map((p) => uv(p, size)));
+    }
+  // As high as the drawn ground really is there, between its corners too.
+  const top: Ground = (x, z) => {
+    const u = Math.min(nx - 1e-6, Math.max(0, ((x - x0) / (x1 - x0)) * nx)),
+      v = Math.min(nz - 1e-6, Math.max(0, ((z - z0) / (z1 - z0)) * nz)),
+      [i, j] = [Math.floor(u), Math.floor(v)],
+      [p, q] = [u - i, v - j],
+      [a, b, e, g] = [rows[j + 1][i][1], rows[j + 1][i + 1][1], rows[j][i + 1][1], rows[j][i][1]];
+    if (Math.abs(a - e) <= Math.abs(b - g)) return p + q < 1 ? g + (e - g) * p + (a - g) * q : b + (a - b) * (1 - p) + (e - b) * (1 - q);
+    return p > q ? g + (e - g) * p + (b - e) * q : g + (a - g) * q + (b - a) * p;
+  };
+  for (const w of o.ways ?? []) trail(m, w, top, [x0, x1, z0, z1]);
+}
+/** Trodden lint along a track, laid on what `top` says is the ground. It wanders in width, as feet do. */
+export function trail(m: Mason, w: Track, top: Ground, [x0, x1, z0, z1]: number[]) {
+  const lines: P[][] = [];
+  let run = 0;
+  for (let j = 1; j < w.pts.length; j++) {
+    const [a, b] = [w.pts[j - 1], w.pts[j]],
+      l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1,
+      n = Math.max(1, Math.round(l / 1.1)),
+      [sx, sz] = [(b[2] - a[2]) / l, -(b[0] - a[0]) / l];
+    for (let i = j === 1 ? 0 : 1; i <= n; i++) {
+      const p = mixP(a, b, i / n),
+        s = run + (l * i) / n,
+        half = 0.62 + 0.14 * Math.sin(s * 1.9) + 0.1 * Math.sin(s * 0.7 + 2),
+        off = 0.2 * Math.sin(s * 0.5);
+      lines.push([-1, -0.33, 0.33, 1].map((e): P => {
+        const x = Math.min(x1, Math.max(x0, p[0] + sx * (off + e * half))),
+          z = Math.min(z1, Math.max(z0, p[2] + sz * (off + e * half)));
+        return [x, top(x, z) + (Math.abs(e) === 1 ? 0.022 : 0.04), z];
+      }));
+    }
+    run += l;
+  }
+  const uv = (p: P): [number, number] => [p[0] / 3, -p[2] / 3];
+  for (let i = 1; i < lines.length; i++)
+    for (let e = 0; e < 3; e++) {
+      const q = [lines[i - 1][e], lines[i][e], lines[i][e + 1], lines[i - 1][e + 1]] as P[];
+      m.quad(q[0], q[1], q[2], q[3], { ...TROD, cell: 99, solid: false }, q.map(uv));
     }
 }
 

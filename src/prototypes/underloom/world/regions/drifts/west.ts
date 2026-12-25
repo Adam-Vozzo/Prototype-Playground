@@ -4,7 +4,7 @@ import {
   after, along, beam, boards, c, chance, chill, column, columns, dark, deco, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, portal, pressed, rags, ruin, smooth, swell, track, turned, wall, warmth,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
-import { cart, mitts, scales, skep, swept } from './dress';
+import { bench, boots, cart, clock, mitts, scales, skep, swept } from './dress';
 
 const moss: Coat = { tex: 'slab', tint: 0x7f8a72, solid: 'stone', foot: 0.35 },
   damp: Coat = { tex: 'slab', tint: 0x7d8070, solid: 'stone', foot: 0.55 };
@@ -249,6 +249,17 @@ const fold: Shape = (m, r) => {
   k.light(m, r, 4, 10.6, 6, { drop: 1.4, reach: 11, power: 1.6 });
   portal(m, r, 'dr-2', { lamp: false });
   portal(m, r, 'dr-12', { lamp: false });
+  // Everything she needs is within reach of the stove; everything the Fleeces need is on the floor.
+  bench(m, [2.4, 0, -9.6], [0.2, 0, -10.2]);
+  boots(m, [8.4, 0, -10.6], [9.6, 0, -10.6], 1);
+  k.hooks(m, [11.3, 2.9, -10.6], [11.3, 2.9, -6.6], { each: 1.1, coats: 0.6 });
+  k.hackle(m, 9.8, 0, -4.4, 2, 1.5, { yaw: -Math.PI / 2, rows: 1, fluff: 4 });
+  mitts(m, [2.2, 3.3, -10.8], [9.6, 3.4, -10.9], 7);
+  skep(m, 6.4, 0, -4.8, 0.4);
+  skep(m, -10, 0, -4.6, 0.1);
+  clock(m, -4, 4.4, -11.36, 0, 0.6);
+  k.bale(m, -9.8, 0, 3.4, 2, 1.1, 1.4, { yaw: 1.5 });
+  k.bale(m, -9.6, 1.1, 3.6, 1.8, 1, 1.3, { yaw: 1.6 });
   for (const [x, z, yaw] of [[-7, 1.4, 1.1], [-1, -6.4, 2.2]] as const) r.mark('fleece', x, 0, z, yaw);
   r.mark('person', 3.2, 0, -4.6, 0.4);
   r.mark('wray', 3.2, 0, -4.6, 0.4);

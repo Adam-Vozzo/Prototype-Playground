@@ -1,7 +1,7 @@
 /** The east lofts, held on the same columns: the store where the teasels seeded, the shed the herd walks through, the bins, and the bay nobody reaches the end of. */
 import type { Shape } from '../../types';
 import {
-  after, boards, c, chance, chill, columns, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, portal, pressed, rags, ruin, smooth, swell, TROD, tau, track, tube, turned, wall,
+  after, boards, c, chance, chill, columns, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, portal, pressed, rags, ruin, smooth, swell, tau, track, tube, turned, wall,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
 import { cart, rubbed, skep, swept } from './dress';
@@ -102,7 +102,7 @@ const walk: Shape = (m, r) => {
     east = (z: number) => mix(0.6, 2.6, smooth(-30, 0, z)),
     S = 24,
     top = (z: number) => 12.8 - (z + 40) * 0.062 + 0.4 * Math.sin(z * 0.7);
-  land(m, r, ground, { step: 2, ways: [way], coat: (x, z) => (x > west + 0.6 && x < east(z) - 0.8 && z < S - 1 ? null : way.at(x, z).off < way.wide * 0.62 ? TROD : k.floor) });
+  land(m, r, ground, { step: 2, ways: [way], coat: (x, z) => (x > west + 0.6 && x < east(z) - 0.8 && z < S - 1 ? null : k.floor) });
   const cut: Coat = { ...k.floor, tint: 0xdcd8e6, foot: 0.25 };
   for (let z = -39.4; z < S; z += 3.17) {
     const e = Math.min(S, z + 3.17),
@@ -155,7 +155,7 @@ const walk: Shape = (m, r) => {
   swept(m, 2.3, 0.05, -37.4, 3.4, 3, 0, [4.6, 2.6, -39.2]);
   r.mark('sixth', 13, ground(13, 30), 30, Math.PI);
   for (const [x, z, yaw] of [[-9, -21.6, 0], [-8.8, -25.8, 0.3], [-12.6, -28.4, 0.5], [-8.6, -30, -0.2], [-15.4, -27.2, 0.4], [-12.2, -32, 0.1]] as const) r.mark('fleece', x, ground(x, z), z, yaw);
-  // Things to stand behind, off the back of the last cart as it went: down the wall side, a slide apart.
+  // Things to stand behind, off the back of the last cart as it went: down the wall side, a short run apart.
   for (let i = 0; i < BALES; i++) {
     const z = -16.6 + i * 5,
       h = 2.5 + 0.12 * Math.sin(i * 5),
@@ -164,8 +164,8 @@ const walk: Shape = (m, r) => {
     if (i % 2 === 0) k.marker(m, r, -14.4, y + h - 0.1, z, 2.4, { lit: i === 4, yaw: Math.PI });
   }
   if (!low) {
-    // Out of the horn, down the west side. Nobody on two feet gets on against it; whoever is behind something can.
-    m.zone('wind', -11.6, 0, 4, 11.6, 16, 50, { way: [0, 0, -15] });
+    // Out of the horn, down the west side. Walking, you go backwards; running flat out you gain a little, from bale to bale; behind a Fleece you stroll.
+    m.zone('wind', -11.6, 0, 4, 11.6, 16, 50, { way: [0, 0, -13] });
     m.zone('wind', 9.4, 0, -4, 16, 16, 66, { way: [0, 0, -3.6] });
     m.zone('cold', -11.6, 0, 0, 12, 28, 78, { force: 0.8 });
     m.zone('cold', 6.4, 0, 0, 23, 28, 78, { force: 0.45 });

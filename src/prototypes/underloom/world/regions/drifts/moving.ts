@@ -87,7 +87,7 @@ export function herding(r: Room) {
   for (let i = 1; i < line.length; i++) far.push(far[i - 1] + line[i].distanceTo(line[i - 1]));
   const whole = far.at(-1)!,
     herd: Creature[] = [],
-    GAP = 3.1,
+    GAP = 5,
     /** Where along the round, `s` metres from the fold. */
     along = (s: number, out: T.Vector3) => {
       let i = 1;
@@ -109,7 +109,7 @@ export function herding(r: Room) {
       look = 1;
       for (const e of r.game.things.all) {
         const c = e as Creature & { sixth?: boolean };
-        if (c.species !== 'fleece' || c.sixth || spot.has(c)) continue;
+        if (c.species !== 'fleece' || c.sixth || spot.has(c) || !r.box.containsPoint(c.pos)) continue;
         spot.set(c, new T.Vector3());
         // Two may have been put down on the same spot, and then neither can move.
         const free = fold.filter((f) => herd.every((o) => Math.hypot(o.pos.x - f.x, o.pos.z - f.z) > 2.6));
@@ -129,20 +129,23 @@ export function herding(r: Room) {
       }
       for (let i = herd.length; i--; ) if (herd[i].gone || herd[i].dead) herd.splice(i, 1);
     }
-    (r.game.world!.here as unknown as { front: number }).front = front;
     if (front < 0) {
       // They don't set off alone if there is anybody to take along.
       const near = r.game.world?.here?.id === r.id && player.pos.distanceTo(fold[0]) < 15;
       wait -= dt * (near ? 8 : 1);
-      if (wait < 0 && herd.length) front = 0;
+      if (wait < 0 && herd.length) {
+        // Whoever stands nearest the lane goes first, or it couldn't get past the others.
+        herd.sort((a, b) => a.pos.distanceTo(line[1]) - b.pos.distanceTo(line[1]));
+        front = 0;
+      }
       return;
     }
-    // It waits for whoever is a little behind, and not for whoever has other plans.
+    // It slows down for whoever is a little behind, and not for whoever has other plans.
     const lag = herd.reduce((m, c, i) => {
       const off = front - i * GAP < 1 ? 0 : c.pos.distanceTo(place(c, i));
       return off > 11 ? m : Math.max(m, off);
     }, 0);
-    front += dt * 1.65 * Math.min(1, Math.max(0, (6 - lag) / 3));
+    front += dt * 1.65 * Math.min(1, Math.max(0.35, (6 - lag) / 3));
     if (front > whole + herd.length * GAP) {
       front = -1;
       wait = 40;

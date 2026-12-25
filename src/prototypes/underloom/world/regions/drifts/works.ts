@@ -1,9 +1,10 @@
 /** The working floors under all that: the old mill with its attic window, the drum shop, the store with the coats, the picker hall, and a loft of lost things. */
 import type { Shape } from '../../types';
 import {
-  after, boards, c, columns, dark, duct, flight, gallery, girder, hump, iron, k, land, lineShaft, old, portal, pressed, rail, smooth, swell, track, turned, warmth, windows,
+  after, boards, c, columns, dark, duct, flight, gallery, girder, hump, iron, k, land, lineShaft, old, portal, pressed, rail, smooth, swell, track, trail, turned, warmth, windows,
   type Coat, type Ground, type Mason,
 } from './mill';
+import { bench, boots, cans, clock, desk, mitts, notices, scales, skep } from './dress';
 
 const sooty: Coat = { ...old, tint: 0x6e6264 },
   brown: Coat = { tex: 'brick', tint: 0xa58a7a, solid: 'stone', foot: 0.35 };
@@ -65,10 +66,21 @@ const mill: Shape = (m, r) => {
   warmth(m, -14.6, 0, 17.4, 6);
   r.mark('bed', -10.4, 0, 19.2, Math.PI);
   // Desks, on the middle floor, where the light was.
-  for (const [x, z, yaw] of [[12.6, -8, 0.1], [12.4, -12.4, -0.05], [8.6, -17.6, 1.5]] as const) m.at(x, B, z, yaw, () => {
-    m.box(0, 0.72, 0, 2.6, 0.1, 1.3, { ...old, tint: 0xa38c78 });
-    for (const s of [-1, 1]) m.box(s * 1.05, 0, 0, 0.36, 0.72, 1.1, { ...old, tint: 0x8d7768 }, 'tb');
-  });
+  for (const [x, z, yaw] of [[12.6, -8, 0.1], [12.4, -12.4, -0.05], [8.6, -17.6, 1.5]] as const) desk(m, x, B, z, yaw);
+  clock(m, 6, B + 5, -21.3, 0, 0.7);
+  notices(m, 11, B + 1.3, -21.36, 0, 5, 2, 9);
+  // Attic: the lint people bring in on their boots, and the empties, stacked where nobody would trip on them.
+  trail(m, track([[-1.7, A, 21.6], [-2.4, A, 16], [-7, A, 9], [-13, A, 5], [-13, A, -7]], 2), () => A, [-17, 17, -8, 22]);
+  trail(m, track([[-13, B, -18.6], [-6, B, -17], [2, B, -10], [9.6, B, -4], [10.2, B, 3.6]], 2), () => B, [-17, 17, -21, 4]);
+  for (const [x, z, f] of [[9.6, 19.4, 0], [11.4, 18.6, 1], [10.4, 16.8, 0], [13.2, 20, 0]] as const) skep(m, x, A, z, x, !!f);
+  k.lapRoll(m, 5.4, A, 19.2, 1.5, 2.8, { yaw: 0.2 });
+  k.lapRoll(m, 5.2, A, 17.2, 1.5, 2.8, { yaw: 0.12 });
+  mitts(m, [-16.8, A + 2.6, 12], [-7.8, A + 2.5, 18], 6);
+  // By the stove: somebody's evening.
+  boots(m, [-16.8, 0, 20.9], [-13.2, 0, 20.9], 3);
+  bench(m, [-16.6, 0, 15.2], [-12.8, 0, 14.9]);
+  // What the card made, waiting for the belt to come back for it.
+  cans(m, [[2.2, 0.05, -19.4], [3.4, 0.05, -18.8], [2.6, 0.05, -17.8], [4.6, 0.05, -20], [-9.6, 0.05, -19.8], [-10.6, 0.05, -18.7]], {});
   r.mark('page', 12.6, B + 0.84, -8);
   for (const [x, y, z] of [[15.6, B, -17], [-15.8, 0, -8], [14.6, A, 18]] as const) r.mark('den', x, y, z);
   for (const [x, z] of [[-9, 6], [11, 7]] as const) r.mark('teasel', x, heap(x, z), z);
@@ -132,6 +144,14 @@ const drums: Shape = (m, r) => {
   k.light(m, r, -10.5, 13, 6, { drop: 1, reach: 14, power: 1.6 });
   portal(m, r, 'dr-7', { lamp: false });
   portal(m, r, 'dr-8');
+  // Those that ran off the last drum, and nobody carried away.
+  cans(m, [[6.6, D, -19], [7.7, D, -20], [5.6, D, -20.2], [6.8, D, -21.4]], { from: [2, 12.4, -12.2] });
+  cans(m, [[-11.6, D, 11.8], [-12.4, D, 12.8]]);
+  // Whoever goes in from the warm puts a coat on first; whoever comes out sits here a while.
+  k.hooks(m, [-13.3, 2.9, 12.6], [-13.3, 2.9, 8.8], { each: 0.8, coats: 0.85 });
+  boots(m, [-13.2, 0.04, 12.4], [-13.2, 0.04, 9], 4);
+  bench(m, [-10.2, 0.03, 3.4], [-12.6, 0.03, 2.6]);
+  mitts(m, [-13.2, 3.5, 1.6], [-10, 3.3, 0.4], 5);
   // The one warm wall. What light there is comes round the edges of the shutter.
   portal(m, r, 'dr-warm', { lamp: false, tint: 0x8a5a4c });
   m.lamp(-11.6, 1.4, 6, 0xff6a42, 13, 2.2);
@@ -156,15 +176,24 @@ const needleroom: Shape = (m, r) => {
   m.box(0, 7.4, 10, 22.8, 0.3, 1.1, old);
   // Crates on the far side: whoever comes that way can climb back.
   for (const [x, z, w, h] of [[9.6, 13.6, 3, 1.5], [9.9, 11.5, 2, 3], [7.4, 11.5, 2, 4.5], [4.9, 11.5, 2, 6]] as const) m.box(x, 0, z, w, h, 1.9, { ...old, tint: 0x9a8878 }, 'b');
-  // Forty coats, on three rails with two sides.
+  // Forty coats, on three rails with two sides, and what goes with them.
   for (const x of [-7, -1, 5]) {
-    m.box(x, 0, -5, 0.3, 3.3, 17, { ...old, tint: 0x85756e });
-    k.hooks(m, [x + 0.16, 2.8, -13.2], [x + 0.16, 2.8, 3.2], { each: 1.5, hold: false });
-    k.hooks(m, [x - 0.16, 2.8, 3.2], [x - 0.16, 2.8, -13.2], { each: 1.7, hold: false });
+    m.box(x, 2.35, -5, 0.3, 0.95, 17, { ...old, tint: 0x85756e });
+    for (const z of [-13.35, -7.8, -2.2, 3.35]) m.box(x, 0, z, 0.34, 3.5, 0.34, { ...old, tint: 0x75655e });
+    bench(m, [x + 0.62, 0, 3], [x + 0.62, 0, -13]);
+    boots(m, [x - 0.16, 0, 3], [x - 0.16, 0, -13], 9);
+    k.hooks(m, [x + 0.16, 2.8, -13.2], [x + 0.16, 2.8, 3.2], { each: 1.35, coats: 0.6, hold: false });
+    k.hooks(m, [x - 0.16, 2.8, 3.2], [x - 0.16, 2.8, -13.2], { each: 1.35, coats: 0.55, hold: false });
   }
   k.light(m, r, -9.5, 11, 6, { drop: 5, reach: 13, power: 1.8 });
   k.light(m, r, 8, 11, -8, { drop: 5, reach: 13, power: 1.6 });
   k.light(m, r, 2, 11, 13.4, { drop: 3, reach: 10, power: 1.5 });
+  notices(m, 0, 1.1, 9.6, Math.PI, 20, 3.4, 34);
+  clock(m, -11.36, 6.2, -5, Math.PI / 2, 0.9);
+  // Needles, by the thousand, for putting back what the drums lost: each size on its own stand along the wall.
+  for (const [z, h] of [[-12, 2.6], [-8.6, 2.2], [-5.2, 1.8], [-1.8, 1.4]] as const) k.hackle(m, 10.4, 0, z, 2.6, h, { yaw: -Math.PI / 2, fluff: 0 });
+  // One track across the boards, and it isn't forty years old.
+  trail(m, track([[-11, 0, 7.3], [-9, 0, 6.8], [-8.6, 0, 3], [-8.4, 0, 1.6]], 1.6), () => 0, [-11.2, 11, -15, 9]);
   portal(m, r, 'dr-8', { lamp: false });
   portal(m, r, 'dr-9', { lamp: false });
   r.mark('pin', -7.5, 1.35, 2.4, -Math.PI / 2);
@@ -190,6 +219,10 @@ const pickerhall: Shape = (m, r) => {
     for (const z of [-10, -2, 6]) m.box(-14.3, y - 0.9, z, 2.2, 0.68, 0.4, dark);
   }
   for (const s of ['w', 's', 'n'] as const) for (const y of [2.6, 14, 25, 36]) windows(m, r, s, y, 2.6, 6, { packed: y < 20 ? 0.9 : 0.4, lit: 0.35 + y * 0.012, tint: 0xc4c4e6, skip: (u) => Math.abs(u) > 13 });
+  // Where the floors went through, once.
+  for (const y of [12, 23, 34])
+    for (const z of y < 13 ? [-3, 2, 7, 12] : [-13, -8, -3, 2, 7, 12]) m.box(14.9, y - 0.7, z, 1 + ((z * 7 + y) % 5) * 0.3, 0.5, 0.36, { ...sooty });
+  for (const y of [12, 23]) c.brokenEdge(m, [-13.19, y - 0.015, 13.4], [-13.19, y - 0.015, -15.4], { ...boards, tint: 0x9a8c86 }, { reach: 1.1 });
   gallery(m, [14, 10, -15.2], [14, 10, -9.4], 2.74, { hold: 'left', rail: '' });
   storey(m, 9.8, 14.8, 11.8, 15.4, 30);
   for (const y of [8, 20, 32, 42]) m.lamp(0, y, 0, 0xc8c6e8, 24, 0.9);
@@ -214,6 +247,14 @@ const sortingloft: Shape = (m, r) => {
   k.light(m, r, 5, 10.8, 5.4, { drop: 4, reach: 13, power: 1.8 });
   portal(m, r, 'dr-13', { lamp: false });
   m.box(6.8, 0, 9.4, 3, 0.9, 1.4, { ...old, tint: 0xa38c78 }, 'b');
+  // One of every pair. Along the wall by size, and dusted.
+  boots(m, [11.3, 0, 7], [11.3, 0, -11], 26, true);
+  m.box(-11.2, 1.3, 0, 0.5, 0.08, 20, { ...old, tint: 0xa8937e });
+  boots(m, [-11.4, 1.38, -9.6], [-11.4, 1.38, 9.6], 30, true);
+  scales(m, 1.6, 0, 9, 0.2);
+  skep(m, -1.6, 0, 9.4, 0.5);
+  skep(m, 10, 0, -10, 0.2, false);
+  trail(m, track([[-7.7, 0, -11.2], [-7, 0, -6], [-0.4, 0, -4.6], [0, 0, 4], [4, 0, 7]], 1.6), () => 0, [-11, 11, -11.4, 11]);
   r.mark('page', 6.2, 0.92, 9.3);
   r.mark('head', 7.6, 0.92, 9.4);
 };
