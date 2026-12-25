@@ -10,7 +10,7 @@ function art(w: number, h: number) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  return c.getContext('2d')!;
+  return c.getContext('2d', {willReadFrequently:true})!;
 }
 function texture(g: CanvasRenderingContext2D) {
   const t = new T.CanvasTexture(g.canvas);
@@ -135,13 +135,31 @@ const haze = `
     float a=1.-smoothstep(-.29,.05,dir.y);
     vec2 uv=dir.xz/max(.15,abs(dir.y))*.11;
     float cloud=texture2D(stone,uv).r;
-    vec3 night=mix(vec3(.035,.066,.046),vec3(.105,.192,.138),cloud*.54+a*.46);
+    vec3 night=mix(vec3(.014,.044,.061),vec3(.085,.31,.26),cloud*.54+a*.46);
     vec3 morning=mix(vec3(.10,.29,.24),vec3(.36,.68,.65),cloud*.5+max(dir.y,0.)*.45+dir.x*.13);
     vec3 base=mix(night,morning,dawn);
     vec3 foggy=mix(base,mix(vec3(.14,.29,.21),vec3(.77,.94,.85),dawn),a);
     float sun=pow(max(dot(dir,normalize(vec3(.8,.17,-.53))),0.),7.);
     vec3 orange=mix(vec3(.25,.12,.065),vec3(.89,.39,.055),.18+sun*.39+cloud*.41);
-    return mix(foggy,mix(orange,vec3(.93,.63,.27),a*.74),smoothstep(.72,.99,dawn));
+    vec3 vault=mix(foggy,mix(orange,vec3(.93,.63,.27),a*.74),smoothstep(.72,.99,dawn));
+    // The split sun looks north over the service road. Only the corona spills into the haze.
+    vec3 centre=normalize(vec3(.187,.193+dawn*.112,-1.));
+    float d=length(dir-centre);
+    vault+=vec3(.56,.089,.038)*exp(-max(0.,d-.144)*8.2)*(.6+cloud*.7);
+    #ifdef VAULT
+      vec2 q=vec2(dot(dir,normalize(cross(centre,vec3(0.,1.,0.)))),dir.y-centre.y)/.144;
+      float eclipse=1.-smoothstep(.803,.819,length(q-vec2(-.109,.068)));
+      float disc=1.-smoothstep(.985,1.,d/.144);
+      float slot=smoothstep(.048,.067,abs(abs(q.x)-.255));
+      vec3 solar=mix(vec3(1.,.083,.033),vec3(1.5,.62,.13),smoothstep(-1.,1.,q.y));
+      solar=mix(solar,vec3(.143,.061,.053),eclipse);
+      vec3 mask=mix(vec3(.085,.038,.034),solar,slot);
+      float bands=texture2D(stone,q*vec2(.11,.86)).r;
+      vault=mix(vault,mask,disc*(.7+bands*.3));
+      vault+=vec3(.63,.16,.004)*exp(-abs(d-.144)*340.);
+      vault+=vec3(.48,.16,.058)*exp(-abs(q.y+.34)*9.)*bands*smoothstep(.68,.94,dot(centre,dir));
+    #endif
+    return vault;
   }
   vec3 fog(vec3 col,vec3 pos) {
     float d=length(pos-cameraPosition);
@@ -228,6 +246,15 @@ const frag =
         col*=vec3(.21,.56,.74);
         col+=vec3(.015,.18,.14)*exp(-.27*length(p-vec3(0.,14.,-252.)))*dirt;
       }
+      if(p.z< -241.&&abs(p.x)<11.&&p.y<17.&&p.z> -266.) {
+        float shaft=1.-smoothstep(1.56,2.08,abs(p.z+254.-p.x*.43));
+        col+=vec3(.31,.78,.72)*dirt*shaft*.31;
+        if(p.y<12.1 && abs(p.x)>4. && abs(p.x)<8.){
+          col=mix(col,vec3(.41,.55,.52)*dirt,.23)*(.61+.39*smoothstep(.01,.55,p.y-10.));
+          col*=.54+.46*smoothstep(.02,.095,abs(n.y));
+        }
+        col+=vec3(.58,.087,.028)*dirt*exp(-.66*abs(p.z+264.));
+      }
       col+=vec3(.44,.104,.04)*exp(-.24*length(p.xy-vec2(-31.,4.)))*a.b;
       if(p.z< -241.&&abs(p.x)<11.&&p.y<17.)col+=vec3(.52,.092,.04)*exp(-.44*length(p-vec3(0.,13.,-265.)))*a.b;
     #endif
@@ -290,6 +317,12 @@ const frag =
         float paint=max((1.-smoothstep(.058,.088,x))*broken,1.-smoothstep(.08,.12,abs(x-5.88)));
         col=mix(col,vec3(.33,.268,.114)*dirt,paint*smoothstep(.22,.57,b.g));
         col*=.78+.22*smoothstep(.15,.39,abs(x-1.05));
+        // Cut into the outer edge, the ceramic tablets of a travelling signal.
+        float scale=abs(fract((p.z+x*.68)*.62)-.5);
+        float strip=(1.-smoothstep(.19,.24,scale))*smoothstep(4.91,5.,x)*(1.-smoothstep(5.55,5.62,x));
+        float pulse=pow(.5+.5*cos((p.z+clock*14.)*.295),8.);
+        vec3 marker=mix(vec3(.59,.124,.034),vec3(1.,.57,.25),pulse);
+        col=mix(col,marker*(.46+.54*dirt),strip)+marker*.18*exp(-2.9*abs(x-5.27))*wet;
       }
       if(lobby && abs(p.x)<2.51 && abs(p.z+249.)<5.4) {
         // A frayed woven runner, with a broken diamond border.
@@ -299,6 +332,22 @@ const frag =
         if(border<.36)ink=step(.5,fract(border*9.));
         vec3 thread=mix(vec3(.31,.039,.026),vec3(.094,.046,.04),ink);
         col=mix(thread,col,smoothstep(.54,.88,b.g*.48+a.r*.42))*dirt*.83;
+      }
+      if(lobby) {
+        // A louvred clerestory throws a diagonal wash across the aisle.
+        float h=p.z+254.-p.x*.43;
+        float projection=1.-smoothstep(1.7,2.09,abs(h));
+        float bar=smoothstep(.048,.102,abs(fract(h*1.19)-.5));
+        float grid=smoothstep(.02,.047,abs(fract(p.x*.37)-.5));
+        float direct=projection*bar*grid*(1.-smoothstep(.4,10.,p.x));
+        col=col*vec3(.71,.87,.95)*(.53+projection*.58)+
+           direct*vec3(.28,.89,.78)*dirt*(.26+b.g*.23);
+        col+=vec3(.7,.095,.044)*(.1+a.r*.25)*exp(-.56*abs(p.x+b.g*1.4-.7))*smoothstep(-1.,8.,-p.z-252.);
+      }
+      if(!lobby&&!office&&p.z> -206.&&p.x<80.){
+        vec3 sunRay=normalize(cameraPosition-p);
+        float spec=max(0.,dot(sunRay,normalize(vec3(-.187,.17,1.))));
+        col+=vec3(1.,.181,.051)*pow(spec,50.)*puddle*(.12+wet*.25);
       }
       col*=.62+.58*texture2D(stone,uv*.94).g;
       col*=texture2D(darkness,vec2((p.x+65.)/256.,1.-(p.z+290.)*6./2048.)).r;
@@ -331,6 +380,7 @@ export function buildCity(scene: T.Scene) {
       depthWrite: false,
       vertexShader:
         'varying vec3 ray;void main(){ray=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}',
+      defines: { VAULT: 1 },
       fragmentShader: haze + 'varying vec3 ray;void main(){gl_FragColor=vec4(sky(normalize(ray)),1.);}',
     }),
   );
@@ -519,7 +569,7 @@ export function buildCity(scene: T.Scene) {
   tower(-11, -127, 40, 37, 62, warm);
   tower(-14, -172, 18, 21, 104, ice);
   tower(-49, -236, 22, 62, 87, ice);
-  tower(56, -260, 33, 22, 69, jade);
+  tower(95, -260, 33, 22, 69, jade);
   tower(-32, 47, 43, 27, 49, jade);
   tower(38, 63, 42, 31, 76, warm);
   tower(69, -196, 18, 24, 49, ice);
@@ -532,7 +582,7 @@ export function buildCity(scene: T.Scene) {
       -109 + 295 * Math.sin(a),
       12 + rand() * 38,
       21 + rand() * 27,
-      rand() * 137 - 21,
+      (rand() * 137 - 21) * (Math.sin(a) < -0.8 ? 0.32 : 1),
       [warm, jade, ice][i % 3],
       false,
     );
@@ -731,16 +781,42 @@ export function buildCity(scene: T.Scene) {
     for (let j = 0; j < 6; j++) cable(s * 9, 21, -242, s * 24, 14, -236 - j, 3.5, 0.046);
   }
   for (const s of [-1, 1]) {
-    for (let j = 0; j < 3; j++) {
-      const z = -245 - j * 7;
+    for (let j = 0; j < 2; j++) {
+      const z = -249 - j * 9;
       pipe(s * 3, 16.9, z, s * 3, 15.93, z, 0.031);
       box(s * 3, 15.9, z, 2.75, 0.21, 0.42, tar);
       box(s * 3, 15.76, z, 2.43, 0.1, 0.34, 0x55ffab, light);
       bloom(s * 3, 15.69, z, 0x19f887, 4);
     }
   }
-  practical(0, 15.21, -252, 0x84ffb1, 26, 12);
-  sign('DOM', 0, 13, -265, 7, 3.4);
+  const windowLight = new T.PointLight(0x8dffff, 23, 8);
+  windowLight.position.set(-3, 13, -252.75);
+  const windowBack = new T.PointLight(0xff3b19, 15, 7);
+  windowBack.position.set(1.55, 12.46, -256);
+  scene.add(windowLight, windowBack);
+  sign('DOM', 0, 15.51, -241.44, 6.5, 2.31);
+  // A succession of vaulted trusses. The outer ribs split toward the transverse beams.
+  for (let j = 0; j < 6; j++) {
+    const z = -244 - j * 4;
+    for (const side of [-1, 1]) {
+      for (let m = 0; m < 2; m++) {
+        const radius = 9.73 - 0.35 * m;
+        const path = (i: number): [number, number, number] => {
+          const angle = (i * pi) / 22;
+          return [side * radius * Math.cos(angle), 12.96 + (3.62 - 0.4 * m) * Math.sin(angle), z];
+        };
+        for (let i = 0; i < 11; i++) {
+          pipe(...path(i), ...path(i + 1), m ? 0.069 : 0.177, m ? 0xdc9851 : steel);
+          if (i % 2 === 0 && m === 0) pipe(...path(i), path(i)[0], 16.6, z, 0.079, tar);
+        }
+      }
+      const x = side * 9.72;
+      pipe(x, 12.75, z, x, 16.78, z, 0.224, steel);
+      for (let i = 0; i < 4; i++)
+        pipe(x, 12.74 + i * 0.12, z, x, 12.83 + i * 0.12, z, 0.33, i % 2 ? rust : steel);
+      if (j !== 5) pipe(x, 13, z, x, 13, z - 4, 0.162, 0x908367);
+    }
+  }
   for (const s of [-1, 1]) {
     for (let i = 0; i < 8; i++) {
       const x = s * (4.15 + i * 0.18);
@@ -812,7 +888,28 @@ export function buildCity(scene: T.Scene) {
     box(x, y + h * 0.15, z, w + 0.06, h * 0.28, d + 0.06, tar);
     box(x, y + h, z, w + 0.1, 0.1, d + 0.12, stoneGrey);
     for (const s of [-1, 1]) {
-      box(x, y + h * 0.65, z + s * d * 0.5, w * 0.84, h * 0.45, 0.09, tar);
+      box(x, y + h * 0.65, z + s * (d * 0.5 + 0.02), w * 0.84, h * 0.45, 0.09, tar);
+      if (z < -241) {
+        const front = z + s * (d * 0.5 + 0.08);
+        for (const edge of [-1, 1]) {
+          pipe(x + edge * w * 0.47, y, front, x + edge * w * 0.47, y + h, front, 0.044, 0xc78947);
+        }
+        box(x, y + h * 0.89, front, w * 0.86, 0.049, 0.08, 0xbf5a26);
+        for (let k = 0; k < 6; k++) {
+          const X = x - w * 0.37 + k * w * 0.124;
+          box(X, y + h * 0.26, front, 0.245, 0.17, 0.056, tar);
+          box(
+            X,
+            y + h * 0.29,
+            front + s * 0.046,
+            0.061,
+            0.03,
+            0.035,
+            k === 1 ? 0xff5623 : 0x496f63,
+            light,
+          );
+        }
+      }
       for (let j = 0; j < 10; j++)
         box(x, y + h * (0.44 + j * 0.044), z + s * (d * 0.5 + 0.07), w * 0.79, 0.034, 0.09, steel);
       box(x + w * 0.38, y + h - 0.14, z + s * (d * 0.5 + 0.06), 0.24, 0.075, 0.06, 0xec5f23, light);
@@ -952,7 +1049,7 @@ export function buildCity(scene: T.Scene) {
   for (const s of [-1, 1]) {
     for (let j = 0; j < 3; j++) {
       paste(s * (6.82 + j * 1.43), 12.1, -241.57, 1.36, 2.29, 0, j + (s === 1 ? 1 : 0));
-      paste(s * (4.9 + j * 1.97), 12.4, -265.48, 1.89, 3.2, 0, j + 1);
+      if (j === 2) paste(s * 8.84, 12.4, -265.48, 1.89, 3.2, 0, j + 1);
       paste(-10 + s * 4.09, 2.21, 8 + j * 1.67, 1.26, 1.92, (-s * pi) / 2, j + 2);
     }
     paste(s * 17, 3.86, -5.93, 2.23, 3.52, 0, s + 1);
@@ -1131,9 +1228,277 @@ export function buildCity(scene: T.Scene) {
     cable(x, 20.41, -143, 144 + s * 2.5, 24, -145, 2, 0.042);
   }
   plate(144, 20.42, -142.32, 2.51, 0.22, 0, 'POLSKIE RADIO   /   06');
-  plate(-3.24, 12.37, -265.51, 2.1, 2.44, 0, 'ODJAZDY', '#a89c76', '#201e15', true);
-  clock(0, 15.28, -265.31, 0.79);
+  plate(-6.21, 12.34, -265.22, 2.15, 2.94, 0, 'ODJAZDY', '#a89c76', '#201e15', true);
+  clock(6.21, 12.58, -265.18, 1.15);
+  // The line marks are cut into a leaded window, lit by the red sun beyond the flats.
+  const g = art(1024, 768);
+  g.fillStyle = '#120c0b';
+  g.fillRect(0, 0, 1024, 768);
+  g.translate(512, 352);
+  const lead = '#130f0e';
+  g.strokeStyle = lead;
+  for (let i = 0; i < 64; i++) {
+    const a = (i * pi) / 32;
+    for (let j = 0; j < 7; j++) {
+      const r = 211 + j * 71,
+        l = r + 71;
+      g.fillStyle = ['#451311', '#6a2b1b', '#a74721', '#613420', '#421d14', '#704326'][
+        (17 * i + j * 7) % 6
+      ];
+      g.beginPath();
+      g.moveTo(r * Math.sin(a), r * Math.cos(a));
+      g.arc(0, 0, l, pi / 2 - a, pi / 2 - a - pi / 32, true);
+      g.arc(0, 0, r, pi / 2 - a - pi / 32, pi / 2 - a);
+      g.closePath();
+      g.fill();
+      g.lineWidth = j === 0 ? 4 : 5;
+      g.stroke();
+    }
+  }
+  function ring(radius: number, col: string) {
+    g.fillStyle = col;
+    g.beginPath();
+    g.arc(0, 0, radius, 0, pi * 2);
+    g.fill();
+  }
+  ring(256, lead);
+  ring(249, '#ffc278');
+  ring(244, lead);
+  for (let i = 0; i < 60; i++) {
+    g.fillStyle = i % 5 ? '#c9824a' : '#f6edbc';
+    g.fillRect(-2, -239, 4, i % 5 ? 11 : 24);
+    g.rotate(pi / 30);
+  }
+  ring(211, '#eff3ae');
+  ring(206, '#ff3606');
+  g.save();
+  g.translate(-14, -17);
+  ring(164, '#1a090a');
+  ring(147, '#3e0c0c');
+  ring(143, '#120f0e');
+  g.restore();
+  for (let i = 0; i <= 8; i++) g.fillRect(-512 + i * 128 - 3, -352, 6, 768);
+  for (let i = 0; i < 8; i++) g.fillRect(-512, -300 + 100 * i, 1024, 4);
+  for (const s of [-1, 1]) {
+    const rail = s * 48;
+    g.fillStyle = lead;
+    g.fillRect(rail - 12, -352, 24, 768);
+    g.fillStyle = '#e8bf85';
+    g.fillRect(rail - 2, -352, 4, 768);
+    for (let k = 0; k < 4; k++) {
+      g.beginPath();
+      g.moveTo(rail, 60 - k * 29);
+      g.lineTo(rail + s * 64, -7 - k * 29);
+      g.lineTo(rail + s * 127, -7 - k * 29);
+      g.lineTo(rail + s * 127, 6 - k * 29);
+      g.lineTo(rail + s * 70, 6 - k * 29);
+      g.lineTo(rail, 81 - k * 29);
+      g.fill();
+    }
+  }
+  for (let i = 0; i < 46000; i++) {
+    g.fillStyle = i % 3 ? '#100b0c32' : '#ffdb942b';
+    g.fillRect(rand() * 1024 - 512, rand() * 768 - 352, rand() * 6, rand() * 13);
+  }
+  const glass = texture(g);
+  glass.colorSpace = T.SRGBColorSpace;
+  const windowPane = new T.Mesh(paperGeo, new T.MeshBasicMaterial({ map: glass, fog: false }));
+  windowPane.scale.set(8.1, 6.075, 1);
+  windowPane.position.set(0, 13.39, -265.43);
+  scene.add(windowPane);
+  bloom(0.42, 13.66, -265.12, 0xcf290b, 7);
+  for (const s of [-1, 1]) {
+    box(s * 3.76, 13.7, -265.31, 0.1, 6.2, 0.18, brass);
+    box(s * 4.04, 13.7, -265.28, 0.34, 6.4, 0.3, tar);
+    for (let k = 0; k < 9; k++) {
+      const z = -257 - k * 0.41;
+      box(s * 10.45, 14.68, z, 0.14, 2.53, 0.34, s < 0 ? 0x8bfce8 : 0x143632, light);
+    }
+  }
+  bloom(-10, 14.21, -258.48, 0x6affdb, 8);
+  // Dust caught by the clerestory. Project the same gaps as the light on the tiles.
+  const beam = new T.Mesh(
+    new T.PlaneGeometry(1, 1),
+    new T.ShaderMaterial({
+      uniforms: uni,
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      blending: T.AdditiveBlending,
+      vertexShader: `
+      varying vec2 sampleUV;
+      void main(){
+        sampleUV=uv;
+        float x=mix(-10.28,2.21,uv.x);
+        float y=mix(14.67,9.18,uv.x)+(uv.y-.5)*mix(2.22,3.4,uv.x);
+        gl_Position=projectionMatrix*viewMatrix*vec4(x,y,-254.+x*.43,1.);
+      }
+    `,
+      fragmentShader: `
+      varying vec2 sampleUV;
+      uniform sampler2D stone;
+      uniform float clock;
+      void main(){
+        vec2 q=sampleUV;
+        float cone=pow(1.-q.x,1.51)*smoothstep(.0,.21,min(q.y,1.-q.y));
+        float gaps=smoothstep(.013,.23,abs(fract(q.y*4.)-.5));
+        float dust=texture2D(stone,q*vec2(.072,.63)+clock*.008).r;
+        gl_FragColor=vec4(.42,.97,.86,cone*(.11+.24*dust)*gaps*smoothstep(1.,3.,gl_FragCoord.z/gl_FragCoord.w));
+      }
+    `,
+    }),
+  );
+  beam.geometry.boundingSphere = new T.Sphere(new T.Vector3(-4, 12, -256), 9);
+  scene.add(beam);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 7; i++) {
+      const z = -256.77 - i * 0.53;
+      pipe(side * 10.36, 13.44, z, side * 10.36, 15.94, z, 0.063, tar);
+    }
+    for (let j = 0; j < 3; j++) {
+      box(side * 10.36, 13.49 + j * 1.19, -258.47, 0.11, 0.13, 3.44, tar);
+    }
+    // Suspended keys and handsets on each exchange vestibule.
+    for (const id of [0, 1]) {
+      const x = side * (id ? 5.9 : 5.2);
+      const z = id ? -256.81 : -246.04,
+        y = id ? 11.9 : 11.48;
+      box(x, y - 0.48, z, 0.95, 0.77, 0.12, tar);
+      box(x, y - 0.47, z + 0.09, 0.74, 0.5, 0.08, 0x186363, light);
+      for (let j = 0; j < 8; j++) {
+        const X = x - 0.3 + j * 0.085;
+        const h = 0.14 + Math.abs(Math.cos(X * 7)) * 0.19;
+        box(X, y - 0.66 + h * 0.5, z + 0.144, 0.046, h, 0.014, j === 4 ? 0xff5229 : 0x95e5ae, light);
+      }
+      for (const k of [-1, 1]) {
+        pipe(x + k * 0.56, y - 0.18, z, x + k * 0.56, y - 0.8, z, 0.043, brass);
+        for (let i = 0; i < 5; i++)
+          box(
+            x + k * 0.76,
+            y - 0.2 - i * 0.138,
+            z,
+            0.19,
+            0.056,
+            0.085,
+            i === 3 ? 0xde4e27 : stoneGrey,
+            i === 3 ? light : mass,
+          );
+      }
+      cable(x - 0.59, y - 0.78, z, x + 0.59, y - 0.78, z, 0.46, 0.02);
+    }
+  }
 
+  // Folded silk standards mark every patrol section. All share the same stamp and mesh.
+  const flagArt = art(256, 768);
+  flagArt.fillStyle = '#b41f0e';
+  flagArt.fillRect(0, 0, 256, 768);
+  flagArt.fillStyle = '#590b0b';
+  for (let j = 0; j < 16; j++) {
+    flagArt.beginPath();
+    flagArt.moveTo(128, 316);
+    flagArt.lineTo(18 * j - 20, 768);
+    flagArt.lineTo(18 * j - 7, 768);
+    flagArt.fill();
+  }
+  for (const [r, tone] of [
+    [104, '#ebbd78'],
+    [99, '#610913'],
+    [92, '#f6c27a'],
+    [72, '#310c0a'],
+  ] as const) {
+    flagArt.fillStyle = tone;
+    flagArt.beginPath();
+    flagArt.arc(128, 277, r, 0, pi * 2);
+    flagArt.fill();
+  }
+  flagArt.fillStyle = '#ffd991';
+  flagArt.strokeStyle = '#ffd991';
+  flagArt.lineWidth = 3;
+  flagArt.strokeRect(9, 9, 238, 750);
+  for (const s of [-1, 1]) {
+    flagArt.fillRect(123 + 16 * s, 16, 10, 566);
+    for (let j = 0; j < 3; j++) {
+      flagArt.beginPath();
+      flagArt.moveTo(128 + s * 16, 268 + j * 18);
+      flagArt.lineTo(128 + s * 68, 218 + j * 18);
+      flagArt.lineTo(128 + s * 121, 218 + j * 18);
+      flagArt.lineTo(128 + s * 121, 229 + j * 18);
+      flagArt.lineTo(128 + s * 73, 229 + j * 18);
+      flagArt.lineTo(128 + s * 16, 284 + j * 18);
+      flagArt.fill();
+    }
+  }
+  flagArt.font = '900 112px serif';
+  flagArt.textAlign = 'center';
+  flagArt.fillText('06', 128, 696);
+  for (let i = 0; i < 8000; i++) {
+    flagArt.fillStyle = i % 2 ? '#1b08086a' : '#fcac4927';
+    flagArt.fillRect(rand() * 256, rand() * 768, rand() * 3, rand() * 12);
+  }
+  const silk = new T.ShaderMaterial({
+    uniforms: { ...uni, seal: { value: texture(flagArt) } },
+    side: T.DoubleSide,
+    vertexShader: `
+    uniform float clock;
+    varying vec2 coord;
+    varying float tone;
+    void main(){
+      vec3 local=position;
+      float phase=clock*2.+instanceMatrix[3].x;
+      float u=uv.x*13.+(1.-uv.y)*sin(phase);
+      float curl=sin(u)*.038+sin(phase-uv.y*4.)*(1.-uv.y)*.29;
+      local.z=curl;local.x+=.084*(1.-uv.y)*sin(phase-uv.y*2.);
+      local.y+=.032*curl;
+      coord=uv;tone=.64+.25*cos(u)-.22*curl;
+      gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(local,1.);
+    }`,
+    fragmentShader: `
+      uniform sampler2D seal;
+      varying vec2 coord;
+      varying float tone;
+      void main(){
+        vec3 col=texture2D(seal,coord).rgb*tone;
+        gl_FragColor=vec4(mix(col,vec3(.08,.18,.15),smoothstep(42.,174.,gl_FragCoord.z/gl_FragCoord.w)),1.);
+      }`,
+  });
+  const flags = new T.InstancedMesh(new T.PlaneGeometry(1, 1, 21, 14), silk, 16);
+  let count = 0;
+  function flag(x: number, top: number, z: number, w: number, yaw = 0) {
+    mat.position.set(x, top - w * 1.5, z);
+    mat.rotation.set(0, yaw, 0);
+    mat.scale.set(w, w * 3, w);
+    mat.updateMatrix();
+    flags.setMatrixAt(count++, mat.matrix);
+    pipe(x - w * 0.62, top, z, x + w * 0.62, top, z, w * 0.038, brass);
+  }
+  for (let i = 0; i < 6; i++) {
+    const t = (i + 0.5) / 6;
+    const x = roadX(t),
+      z = -25 - 180 * t,
+      y = 10 * t,
+      side = i % 2 ? -1 : 1;
+    const post = x + side * 7.82;
+    pipe(post, y - 0.75, z, post, y + 10.55, z, 0.139);
+    flag(post + side * 1.21, y + 10, z, 2.12);
+    box(post, y + 10.61, z, 0.27, 0.27, 0.27, 0xff3019, light);
+    if (i < 5) {
+      const dest = roadX(t + 1 / 6) - side * 7.82;
+      cable(post, y + 10.5, z, dest, y + 12.166, z - 30, 1.11, 0.031);
+    }
+  }
+  for (const side of [-1, 1]) {
+    flag(side * 7.83, 31, -241.28, 3.17);
+    flag(side * 6.66, 16.38, -241.16, 1.71);
+    pipe(side * 7.83, 31, -241.28, side * 7.83, 31, -242, 0.15, brass);
+    pipe(side * 6.66, 16.38, -241.16, side * 6.66, 16.38, -242, 0.14, brass);
+    pipe(145 + side * 3.64, 32, -142.81, 145 + side * 3.64, 32, -146.3, 0.14, brass);
+    flag(side * 17, 8.53, -17.13, 2.56);
+    pipe(side * 17, 0, -17.13, side * 17, 8.68, -17.13, 0.088, tar);
+    flag(145 + side * 3.64, 32, -142.81, 2.1);
+    flag(-10 + side * 3.3, 3.34, 5.35, 0.957);
+  }
+  flags.count = count;
+  scene.add(flags);
   // Bake soft contact shadows from the actual footprints, including fixtures added above.
   const shadows = art(1536, 2048);
   shadows.fillStyle = '#fff';

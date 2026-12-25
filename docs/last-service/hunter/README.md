@@ -8,9 +8,18 @@ The new character starts with a single connected flight suit from the neck to bo
 
 A 48-point ring forms the chest. Eight segments on either side are left open through four rows. This makes each sleeve opening a 24-edge loop. The first sleeve patch indexes the opening itself. Seven cubic sections turn the top of the shoulder into the arm, with a shorter curve underneath. An elbow frame carries the section around the forearm. Three local relaxation passes use the surface’s edge neighbours, including across UV seams.
 
-The saddle uses 24 edges from each half of the pelvis and a shared eight-edge inseam. The leg contour narrows above the kneecap, opens toward the calf and tapers again through the ankle. The skeleton measurements are in the design notes. The solver rejects a grip or foot position beyond the reach of either link. It places the seated glove centres at ±34, 120, −59 cm and the boot bottoms at ±26, 46, 5 cm.
+The saddle uses 24 edges from each half of the pelvis and a shared eight-edge inseam. The leg contour narrows above the kneecap, opens toward the calf and tapers again through the ankle. The skeleton measurements are in the design notes. The solver rejects a grip or foot position beyond the reach of either link. The handlebar centres are at ±34, 120, −59 cm and the revised boot heel contacts at ±26, 44.25, 5 cm.
 
-The Blender script builds the level T-pose first. It generates the same face indices again for the two walking extremes, seated pose, relaxed stance and inhale. It asserts identical topology at each step and checks every edge has two incident faces before exporting. The runtime blends the resulting position and normal morphs in seconds.
+The Blender script builds the level T-pose first. It generates the same face indices again for two footfalls, two passing steps, four seated shapes, relaxed stance and inhale. It asserts identical topology at each step and checks every edge has two incident faces before exporting. The runtime blends the resulting position and normal morphs in seconds.
+
+## Posture and motion revision
+
+The first release put both feet almost level and kept a hand raised to the chest during the whole shift. Feedback on those poses prompted three new silhouette checks. The first staggered the contact points and widened the forearms and calves, but the raised wrist hung in space. The second gave the wrist a clasp to reach for, built up the instep and added a leather kit on the belt. The final pass brought the glove near the clasp and raised both palms to clear the rubber on the bars.
+
+- [Walking cycle](gait.jpg) shows eight samples from three angles. In the crossing frames, the free heel lifts and the sole tilts. Hip and shoulder rotations oppose each other. The gait is a time-based blend, so some sliding can occur at high speed and in a strafe.
+- [Bank and wind](turn.jpg) compares coasting, left, full throttle and right. Speed folds the spine forward, lifts the lower locks of hair and carries both scarf tails back. The lateral response eases through turns. This is a keyed cloth approximation.
+- [Controls](controls.jpg) checks the riding pose on the actual rendered bike from both sides. Initial close-ups showed the knuckles entering the top of each grip. The new finger arcs reach beyond the leading edge before curling. Glove and shoe contacts are approximations, without soft-body compression.
+- [Top, soles and underarms](poles.jpg) checks the T-pose, standing pose and seated pose. The boot upper, cuff and belt are separate costume surfaces. All pose morphs share the connected torso and sleeves.
 
 ## What I checked in Chromium
 
@@ -35,7 +44,7 @@ npm run dev -- --host 127.0.0.1 --port 5173
 With Playwright available and CHROME set to the Chromium executable if needed, run the capture from another terminal.
 
 ```sh
-node tools/characters/NightHunter/prove.cjs neutral idle ride joins palms extremes head hud
+node tools/characters/NightHunter/prove.cjs neutral idle ride joins palms extremes head hud gait turn controls poles
 ```
 
-The earlier bare sheet records the construction stage before the facial sculpt, suit relaxation and painted features. The packed Blender file and generator contain the finished version.
+The earlier bare sheet predates the proportion change. It records the construction stage before the facial sculpt, suit relaxation and painted features. The packed Blender file and generator contain the finished version.

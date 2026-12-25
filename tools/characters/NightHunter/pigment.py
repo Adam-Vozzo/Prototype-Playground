@@ -57,12 +57,12 @@ for s in [-1,1]:
  poly([(10,133),(19,110),(34,102),(64,100),(70,116),(54,137),(37,147),(17,144)],'4b293d')
  poly([(13,134),(20,117),(53,107),(71,105),(61,129),(42,141),(22,141)],'171428')
  poly([(15,135),(24,120),(39,116),(57,115),(53,133),(42,138),(21,139)],'fff4cb')
- x=767+s*36
- for rx,ry,y,c in [(12,13,126,'261124'),(10,11,126,'ff961a' if s>0 else '42bdb8'),(6,8,124,'34102b'),(7,3,133,'fff88d' if s>0 else '9efaf5')]:
+ x=767+s*35
+ for rx,ry,y,c in [(12,12,126,'261124'),(10,11,126,'ff961a' if s>0 else '42bdb8'),(6,8,124,'34102b'),(7,3,133,'fff88d' if s>0 else '9efaf5')]:
   d.ellipse((x-rx,y-ry,x+rx,y+ry),fill='#'+c)
  d.ellipse((x-8,119,x-2,124),fill='#ffffff')
- poly([(11,127),(25,110),(69,100),(65,109),(75,107),(55,121),(54,115),(29,118)],'111321')
- line(p([(12,108),(38,93),(65,96)]),'422133',4)
+ poly([(11,127),(25,110),(69,104),(65,109),(75,107),(55,121),(54,115),(29,118)],'111321')
+ line(p([(17,99),(38,94),(65,96)]),'422133',4)
  line(p([(20,143),(42,145),(55,140)]),'873e4b',2)
  if s==1:
   line(p([(47,145),(47,155),(63,174),(64,189)]),'482638',2)
@@ -72,4 +72,49 @@ poly([(0,150),(-6,157),(1,159),(8,156)],'b16c5a')
 poly([(-16,179),(-5,176),(0,178),(7,176),(15,179),(2,184)],'af5250')
 line(p([(-15,178),(0,180),(13,178)]),'481828',2)
 line(p([(-6,184),(4,184)]),'fff1c1',2)
+# Saddle leather, reinforced top edge, brass fasteners with grime around each head.
+wash((754,750,1024,1024),'140f19 2a1b23 432b2c 5f3932 825443 ab7250 e3b776 fef6c5',.096,lambda u,v:.365+.099*sin(u*28+sin(v*4))+.146*cos(v*17+sin(u*22)*.5)+.083*sin(v*73+u*21))
+for y in [760,810,845,897,993]:
+ line([(754,y),(1023,y)],'241120',7)
+ line([(754,y-2),(1023,y-2)],'cb935d',2)
+ for x in range(755,1022,6):
+  line([(x,y+4),(x+3,y+4)],'e3ae76',1)
+def stud(x,y,r=4):
+ d.ellipse((x-r-1,y-r-1,x+r+1,y+r+2),fill='#241320')
+ d.ellipse((x-r,y-r,x+r,y+r),fill='#d39057')
+ d.ellipse((x-r*.7,y-r*.84,x,y),fill='#ffeab0')
+for j in range(8):
+ x=769+32*j
+ stud(x,785,5)
+for x in [780,898,999]:
+ d.rectangle((x-8,846,x+8,964),fill='#200f1c')
+ d.rectangle((x-5,846,x+6,962),fill='#4b2825')
+ d.rectangle((x-10,906,x+10,923),outline='#ffda85',width=3)
+ stud(x,946)
+# Boot gaiters and flexible leather instep.
+for y in [802,852,931]:
+ line([(2,y),(249,y)],'462d29',12)
+ line([(2,y-5),(249,y-5)],'d3995a',2)
+ for x in [19,51,136,194]:stud(x,y,3)
+for y in range(816,953,11):
+ for x in [18,46]:stud(x,y,3)
+ line([(18,y-11),(46,y)],'9a724d',2)
+ line([(18,y),(46,y-11)],'c6a96e',2)
+for j in range(18):
+ x=260+13*j
+ d.rectangle((x,1000,x+11,1023),fill='#16141c')
+ line([(x,1001),(x+11,1001)],'4f4850',2)
+# Rail insignia stamped between the shoulders. Directional abrasions break the shine.
+for side in [-1,1]:
+ for j in range(3):
+  x,y=254,152+9*j
+  line([(x+side*36,y),(x+side*(48-j*6),y),(x+side*19,y+32-j*6),(x+side*11,y+32-j*6)],'dcad78',4)
+d.ellipse((244,166,264,186),fill='#171925',outline='#ffc97e',width=3)
+d.ellipse((250,172,258,180),fill='#cffff3')
+for x1,y1,x2,y2 in [(0,230,508,504),(0,651,505,1013),(760,756,1010,1015),(538,547,1011,743)]:
+ for i in range(335):
+  x=rnd.randrange(x1,x2);y=rnd.randrange(y1,y2)
+  rgb=a.getpixel((x,y))
+  c=tuple(min(255,int(v*rnd.uniform(.68,1.58)))for v in rgb)
+  d.line([(x,y),(x+rnd.randrange(2,9),y+rnd.randrange(-3,4))],fill=c)
 a.save(__file__.replace('pigment.py','enamel.png'))

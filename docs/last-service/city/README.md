@@ -1,18 +1,28 @@
-# Last Service · architectural study
+# Last Service · The split sun
 
-![Two night streets above the fog, the office, the atrium, the lower city and the radio mast](positions.webp)
+![The eclipse seen from the roof and viaduct, Dom from the market, the nave, the sun window, the office, the lower city and the radio mast](positions.webp)
 
-These six Chromium captures isolate the city without actors, camera effects or interface. They were rendered at 1000 × 600, 62° vertical field of view, simulation time 20 seconds. The camera positions are given as x, y and z in metres.
+The two black rails crossing the eclipse appear again on the numbered silk banners. At Dom they divide the red glass behind the switch operator. The passenger sees that mark on the horizon, passes it at road speed, then comes face to face with it at human scale. The image loses its authority on the eastern detour, where only clouds and a red beacon separate the radio station from the towers below.
+
+The [Peripeteia press kit](https://90s.graphics/presskit/) informed the scale of the apartment towers, surface stains, window contrast and bright fog below the player. The eclipse, transit emblem and leaded glass were drawn for this city. The northbound road has a travelling pulse in the ceramic tiles, through which the player can read the next bend. The controls and signal arches appear in the separate [road test](../bike/).
+
+## Camera study
+
+These Chromium captures isolate the architecture without actors, gameplay arches or interface. Each uses a 1000 × 600 viewport, 62° vertical field of view and simulation time 20 seconds. Coordinates are x, y and z in metres, measured from the garage roof.
 
 | Study | Camera | Looks toward | Phase |
 | --- | --- | --- | --- |
-| Garage roof | 4, 1.45, 6 | 0, 1.1, 0 | 0 |
-| Viaduct | 0, 2.8, −25 | 8, 4, −40 | 0 |
+| Departure | 0, 3, 4 | 0, 1.5, −5 | 0.1 |
+| Viaduct | 20, 5, −63 | 25, 4, −75 | 0.22 |
+| Market | 1, 12, −226 | 0, 14, −245 | 0.33 |
+| Hall | 0, 11.6, −244 | 0, 11.4, −254 | 0.47 |
+| Operator's window | 0, 11.6, −252 | 0, 11.6, −254 | 0.5 |
 | Night office | −10, 1.6, 5 | −10, 1.2, 11 | 0 |
-| Tenement | 0, 11.6, −244 | 0, 11.4, −254 | 0 |
 | Undercity | 78, 36, −86 | 98, 24, −78 | 0.7 |
 | Relay | 88, 37, −134 | 130, 18, −135 | 1 |
 
-I used the [Peripeteia press kit](https://90s.graphics/presskit/) as a visual reference for relative scale, staining, window brightness and the way distant buildings disappear into light below the player. All textures and signs here are drawn at runtime. The first renders had an evenly lit roof, blank side walls and a lobby that was bright all the way to the corners. A second pass exposed the windows behind the corner piers, darkened the room edges, added contact shadows, and broke the light across the wet roof. The last pass added the red woven runner, loose papers and ministry posters, plus a warm break in the clouds after the green morning mist.
+## Changes after inspection
 
-The wet highlights use a distorted window texture along the reflected view direction. They suggest a reflected skyline without a second scene render, so individual lights will not align exactly. The lower city consists of 3,100 instanced silhouettes fading into height fog.
+The first eclipse disappeared behind one block of flats on the bend. I moved that tower and its collision bounds east of the market. The first glass panel was too bright and flat. Correcting the colour space brought back the dark lead lines and the red corona. The departure clock and board moved to opposite sides of the glass so the operator stands in a clear opening. Six curved steel trusses carry the light toward the window. Side lighting crosses the worn runner in stripes.
+
+Each flag uses the same geometry and canvas stamp, with phase offset by position. Rain, fabric motion, moving light on the road and dust stop under reduced motion. The red glint on the road and the cyan shaft by the hall window are approximations. The shaft uses a translucent plane and the wet roof samples a distorted window texture, so individual reflections will differ from the exact view. The lower city has 3,100 instanced towers fading into height fog.

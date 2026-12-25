@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
     const i = src.lastIndexOf('tick(last)');
     if (i < 0) throw Error('missing tick');
     const hook = `
- window.sim={p,bp,bike,city,mark,relay,broker,hall,people,chip,held,live,start,use,toggleScan,draw,shoot,windup,free,menu,
+ window.sim={gates,get alerted(){return alert},p,bp,bike,city,mark,relay,broker,hall,people,chip,held,live,start,use,toggleScan,draw,shoot,windup,free,menu,
  get state(){return [page,step,health,riding,p.toArray().map(Math.round),prompt(),angle.toFixed(2),objective()[0]]},
  step(n=1){for(let i=0;i<n;i++)tick(last+40)},
  face(v,dy=0){angle=bike.root.rotation.y=Math.atan2(p.x-v.x,p.z-v.z);pitch=dy;this.step()},
@@ -50,7 +50,7 @@ const { chromium } = require('playwright');
     }),
   );
   await p.goto('http://127.0.0.1:5173/#/last-service');
-  await p.waitForFunction(() => !!window.sim);
+  await p.waitForFunction(() => !!window.sim, undefined, { timeout: 120000 });
 
   const results = await p.evaluate(() => {
     const s = window.sim;
@@ -76,6 +76,7 @@ const { chromium } = require('playwright');
         for (let i = 1; i <= 8; i++)
           s.ride(s.bp.clone().set(32 * Math.sin((i * Math.PI) / 8), 0, -25 - i * 22.5), 4);
         s.ride(s.hall.clone().set(0, 10, -225), 4);
+        if (s.gates.count !== 3) throw Error('Seals: ' + s.gates.count);
         s.use();
         s.walk(s.hall, 1);
         s.face(s.mark.root.position);
@@ -97,6 +98,7 @@ const { chromium } = require('playwright');
           s.use();
         }
         expect('carrier');
+        if (spare === s.alerted) throw Error('Clearance failed');
         s.step();
         s.walk(s.bp, 3);
         s.use();
@@ -149,9 +151,59 @@ const { chromium } = require('playwright');
     expect('lost');
     document.querySelector('.ls-list button').click();
     expect('trace');
-    return { controls, outcomes, retry: s.state };
+    const retry = s.state;
+    s.place(6, 10, -235);
+    s.face(s.people[1].p, -0.08);
+    s.toggleScan();
+    s.step(17);
+    if (s.people[1].jam < 10) throw Error('Scanner jam failed');
+    s.draw();
+    s.step();
+    return { controls, outcomes, retry, jam: s.people[1].jam };
   });
+  const checkBounds = async (scene) => {
+    const boxes = await p.evaluate(() => {
+      const found = [],
+        items = [
+          ...document.querySelectorAll(
+            '.ls-task,.ls-nav,.ls-pause,.ls-radio,.ls-warning,.ls-tip,.ls-read,.ls-left,.ls-right,.ls-touch button,.ls-card button',
+          ),
+        ]
+          .filter((x) => x.offsetWidth > 0)
+          .map((x) => ({ r: x.getBoundingClientRect(), name: x.className || x.innerText }));
+      for (const [i, { r, name }] of items.entries()) {
+        if (r.left < 0 || r.right > innerWidth + 0.2 || r.bottom > innerHeight + 0.2 || r.top < 0)
+          found.push(name + ' clipped');
+        for (const a of items.slice(i + 1))
+          if (
+            Math.min(a.r.right, r.right) - Math.max(r.left, a.r.left) > 0.2 &&
+            Math.min(a.r.bottom, r.bottom) - Math.max(a.r.top, r.top) > 0.2
+          )
+            found.push([a.name, name]);
+      }
+      return found;
+    });
+    if (boxes.length) throw Error(scene + JSON.stringify(boxes));
+  };
+
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [640, 320],
+    [568, 320],
+    [1024, 578],
+    [844, 390],
+    [480, 320],
+    [1280, 722],
+    [854, 480],
+    [700, 302],
+  ]) {
+    await p.setViewportSize({ width, height });
+    await p.waitForTimeout(150);
+    await checkBounds(width + 'x' + height);
+  }
   console.log(results);
+
   await b.close();
 })().catch((e) => {
   console.error(e);
