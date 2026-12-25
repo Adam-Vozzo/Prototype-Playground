@@ -96,6 +96,8 @@ export interface Body {
   hits?(id: string): void;
   /** For one with a Voice: the phase that opens with `voice.turn()`, the scene that may end it there. */
   turnAt?: number;
+  /** True: it sleeps on, whoever comes in, until its own `struck` or anything else has made this false. */
+  sleeps?(): boolean;
   /** Asked once it is awake: does it let you by without a fight? */
   lets?(): boolean;
   /** The next phase begins, counted from 0. */
@@ -104,6 +106,8 @@ export interface Body {
   pin?(): Entity | null;
   /** And where it is best to stand while waiting. */
   stand?(out: V3): V3 | null;
+  /** A blow that is best waited for there, until it has made up its mind. For the bots, once more. */
+  baits?(id: string): boolean;
   /** For one that is climbed: where the feet go next, from where the hero is. Also for the bots. */
   climb?(out: V3): V3 | null;
   /** Where the hero hangs when a move takes hold of them. */
@@ -443,6 +447,7 @@ export class Fight {
     const { game, hero, ring } = this;
     if (this.left || !ring.box.containsPoint(hero.pos) || hero.hp <= 0) return;
     this.music(0);
+    if (this.body.sleeps?.()) return;
     // Nobody starts anything while the reed is coming down.
     if (game.cycle.phase !== 'calm' || !hero.grounded) return;
     for (const d of Object.values(ring.doors)) if (ring.p(...d.at).distanceTo(hero.pos) < 3.2) return;

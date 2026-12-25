@@ -156,6 +156,14 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       aimed = 0;
       v.down.clear();
       if (since < 0.3) return void (v.x = v.y = 0);
+      if (f.stage === 'warn' && f.dur - f.t > (f.move.sure ?? 0.25) && f.body.baits?.(f.id)) {
+        // It wants to come here. Let it make up its mind.
+        const spot = f.body.stand?.(place);
+        plan = null;
+        if (spot && Math.hypot(spot.x - p.pos.x, spot.z - p.pos.z) > 0.7) go(Math.atan2(spot.x - p.pos.x, spot.z - p.pos.z));
+        else v.x = v.y = 0;
+        return;
+      }
       if (Math.round(since * 60) % 3 === 0 || !plan) plan = answer();
       if (!plan) return attack();
       if (plan.run === null || plan.run === 'in') v.x = v.y = 0;
@@ -201,6 +209,12 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     v.down.clear();
     const to = Math.atan2(f.at.x - p.pos.x, f.at.z - p.pos.z),
       spot = f.body.stand?.(place);
+    if (spot && f.body.core.pos.y - f.floor > 2.4) {
+      // Nothing in the way: it is up there.
+      if (Math.hypot(spot.x - p.pos.x, spot.z - p.pos.z) > 0.7) go(Math.atan2(spot.x - p.pos.x, spot.z - p.pos.z));
+      else v.x = v.y = 0;
+      return;
+    }
     if (spot) {
       const way = round(spot, 0.3);
       if (way !== null) return go(way);
@@ -227,8 +241,13 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     hp = p.hp;
     if (f.stage === 'asleep' || f.stage === 'wakes') {
       v.down.clear();
-      const mid = middle(f.ring, f.plan.id).at;
-      if (Math.hypot(mid.x - p.pos.x, mid.z - p.pos.z) > 7) go(Math.atan2(mid.x - p.pos.x, mid.z - p.pos.z));
+      const mid = middle(f.ring, f.plan.id).at,
+        one = f.stage === 'asleep' && f.body.sleeps?.() ? f.parts.map((q) => q.e).sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0] : null;
+      if (one) {
+        // Let sleeping mothers lie. But this is what they are here for.
+        go(Math.atan2(one.pos.x - p.pos.x, one.pos.z - p.pos.z));
+        if (Math.hypot(one.pos.x - p.pos.x, one.pos.z - p.pos.z) < one.radius + 1.6) tap(0.4);
+      } else if (Math.hypot(mid.x - p.pos.x, mid.z - p.pos.z) > 7) go(Math.atan2(mid.x - p.pos.x, mid.z - p.pos.z));
       else v.x = v.y = 0;
     } else if (style === 'careful') careful();
     else if (style === 'masher') {
