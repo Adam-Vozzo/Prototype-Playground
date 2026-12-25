@@ -40,7 +40,7 @@ const parts = {
 async function hush(d) {
   const { g, w, p, T } = d,
     crates = () => g.things.all.filter((e) => e.kind === 'crate' && w.here.box.containsPoint(e.pos)).sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos)),
-    spot = (name, i) => w.here.marks(name)[i].at;
+    spot = (name, i) => w.here.p(...{ hum: [[-6, 2.4, -9.4], [1, 1.4, 1], [-7, 0.1, -2]], sleeper: [[7.4, 0.4, -12.6]] }[name][i]);
   const put = (e, at) => e.pos.copy(at).add(new T.Vector3(0, 1.2, 0));
   if (crates().length < 2) return d.fail(`there are ${crates().length} crates in the Tuning Room`);
   await d.find([spot('hum', 0).clone().setY(w.here.box.min.y)], 'the bell');

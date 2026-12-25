@@ -8,10 +8,17 @@ import { hand, person, scene } from '../../../story';
 import { boss, bosses, type BossId } from '../../../bosses';
 import type { Lives, Room } from '../../types';
 import { hushing } from './hushing';
-import { breathing, furnish, handle, harp, hungFloor, marks, once, own, plates, SCALE, slippered, slippers, spots, swing, tollGlass, trips, TUNE, type Lift } from './moving';
+import { breathing, furnish as lay, handle, harp, hungFloor, marks, once, own, plates, SCALE, slippered, slippers, spots, swing, tollGlass, trips, TUNE, type Lift } from './moving';
 import { HARP } from './nave';
 import { boards, k } from './office';
+import { sunlight } from './sunlight';
 import { TREADS } from './upper';
+
+/** Every room begins with this. */
+const furnish = (r: Room, sun = 0.2) => {
+  lay(r);
+  sunlight(r, sun);
+};
 
 const lives: Lives = {
   async moorhead(r) {

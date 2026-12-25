@@ -1,2 +1,106 @@
 /** Ways through the Harness that aren't made of walking and jumping. See tools/underloom/drive.js. */
-export default {};
+const DT = 1 / 30;
+/** Up between two walls (or in a corner, `turn` a quarter), from the floor to `high`, and off towards a point of the room. */
+const walls = (foot, yaw, high, off, turn = Math.PI) => async (d) => {
+  const { g, w, p } = d,
+    goal = w.here.p(...off),
+    top = w.here.p(0, high, 0).y,
+    t0 = d.time;
+  if (!(await d.to(...foot, '', null))) return false;
+  let side = 1,
+    tap = 0;
+  while (d.time - t0 < 40 && !(p.grounded && p.pos.y > goal.y - 0.5)) {
+    const near = p.pos.y > top - 1.3;
+    if (p.move === 'cling' && tap < -0.05) {
+      side = -side;
+      tap = 0.2;
+      d.press('jump');
+    } else if (p.grounded && tap < -0.25) {
+      tap = 0.2;
+      d.press('jump');
+    } else if (p.move === 'ledge' && p.moveTime > 0.25 && tap < -0.1) {
+      tap = 0.15;
+      d.press('jump');
+    }
+    g.rigging.yaw = near ? Math.atan2(goal.x - p.pos.x, goal.z - p.pos.z) : yaw + (side > 0 ? 0 : turn);
+    g.input.virtual.y = 1;
+    if ((tap -= DT) < 0) d.press('jump', false);
+    await d.frame();
+  }
+  d.still();
+  return p.pos.y > goal.y - 0.6 || d.fail(`could not climb to ${off}`);
+};
+/** Under the open hat in a column of air: up over `high`, then to a point. Waits for the air if it comes and goes. */
+const air = (mid, high, off) => async (d) => {
+  const { g, w, p } = d,
+    over = w.here.p(...mid),
+    goal = w.here.p(...off),
+    top = w.here.p(0, high, 0).y,
+    zone = () => g.solids.zones.find((z) => z.kind === 'updraft' && z.box.containsPoint(over));
+  if (zone()?.on === false) await d.until(() => zone().on, 7);
+  const t0 = d.time;
+  let up = false,
+    shut = 0;
+  while (d.time - t0 < 50) {
+    if (p.grounded && Math.hypot(goal.x - p.pos.x, goal.z - p.pos.z) < 1.6 && Math.abs(goal.y - p.pos.y) < 1) break;
+    if (p.pos.y > top) up = true;
+    if (p.pos.y < goal.y - 0.5) up = false;
+    const far = d.lean(up ? goal : over, 1, true);
+    // Jump, let go, and hold it open.
+    if (p.grounded) ((shut = 0.35), d.press('jump', d.time % 0.5 < 0.2));
+    else if ((shut -= DT) > 0) d.press('jump', shut > 0.12);
+    // Over it: shut the hat, and open it only so as not to land hard or short.
+    else d.press('jump', !up || (p.vel.y < 1 && (far > 0.7 || p.pos.y > goal.y + 5) && p.pos.y < top + 3) || p.vel.y < -11);
+    await d.frame();
+  }
+  d.still();
+  return Math.abs(p.pos.y - goal.y) < 1.4 || d.fail(`the air did not get to ${off}`);
+};
+/** Up to a ring, and on. */
+const ring = (from, at, off) => async (d) => {
+  for (let i = 0; i < 3; i++) {
+    if (!(await d.to(...from))) return false;
+    if (!(await d.line(at, { hold: false }))) return false;
+    const goal = d.w.here.p(...off);
+    await d.until(() => (d.lean(goal, 1), d.p.move === 'ledge' && d.press('jump', d.time % 0.4 < 0.2), d.p.grounded), 4);
+    d.still();
+    if (Math.abs(d.p.pos.y - goal.y) < 0.9) return true;
+  }
+  return d.fail(`the ring at ${at} did not get to ${off}`);
+};
+/** The three storeys of an `ascent` (world/regions/harness/office.ts) round (x, z). */
+const ascent = (x, z, [y0, y1, y2, y3], rope = false) => [
+  (d) => (d.p.has('ladder') ? walls([x + 3, y0, z - 0.1], Math.PI / 2, y1 + 0.3, [x + 3, y1, z - 3])(d) : air([x - 3, y0 + 1, z], y1 + 1.5, [x - 3, y1, z - 3])(d)),
+  (d) => (d.p.has('catch') ? ring([x - 2.5, y1, z - 2.4], [x - 3.5, y2 + 3.4, z + 4], [x - 2.5, y2, z + 3.6])(d) : air([x - 3, y0 + 1, z], y2 + 0.6, [x - 3, y2, z + 3])(d)),
+  (d) => (d.p.has('ladder') ? walls([x + 3, y2, z + 1.9], Math.PI / 2, y3 + 0.3, [x + 3, y3, z - 3])(d) : ring([x + (rope ? 1 : -2), y2, z + 2.2], [x + (rope ? 1 : -2), y3 + 2.9, z - 3.2], [x + (rope ? 1 : -2), y3, z - 3.4])(d)),
+];
+/** On the pea, and off it at the ledge. */
+const pea = async (d) => {
+  const { g, w, p } = d,
+    low = () => g.time % 12 > 10.8;
+  await d.to(-5.6, 0, 4.4);
+  await d.until(low, 13);
+  if (!(await d.to(-2.7, 0.6, 4.4, 'jump'))) return false;
+  await d.until(() => p.pos.y > w.here.p(0, 21.4, 0).y, 14, 'the pea to rise');
+  return d.to(-2.7, 22, 9);
+};
+export default {
+  'harness.moorhead': { '>ha-19': [[8, 1, -4], ...ascent(8, -8, [1, 10, 19, 24], true), [8.4, 24, -9.9], [8, 27.5, -8, 'climb'], (d) => d.until(() => d.w.here.id !== 'harness.moorhead', 6)] },
+  'harness.crownstair': {
+    'ha-19>ha-18': [[4, 0, 0], ...ascent(6, -6, [0, 8, 16, 24]), 'ha-18'],
+    '>kr-stair': [...ascent(-6, -6, [24, 28.7, 33.4, 38]), 'kr-stair'],
+  },
+  'harness.nave': {
+    '>ha-16': [
+      (d) => (d.p.has('ladder') ? walls([-20.6, 0, 32.4], 0, 8.9, [-20.4, 8.9, 34.2], -Math.PI / 2)(d) : air([-12.4, 1, 39.3], 10, [-14.6, 8.9, 39.3])(d)),
+      [-18, 0, 38, 'drop'],
+      'ha-16',
+    ],
+  },
+  'harness.updraft': {
+    'ha-10>ha-8': [(d) => (d.p.has('bell') ? air([0, 1, 0], 23.5, [-2.7, 22, 9])(d) : pea(d)), 'ha-8'],
+    '>ha-8': [air([0, 1, 0], 23.5, [-2.7, 22, 9]), 'ha-8'],
+    '>ha-9': [air([0, 1, 0], 33.5, [-7.8, 32, -8.8]), 'ha-9'],
+    '>ha-10': [[-2.7, 22, 7.6], [0, 0, 0, 'glide'], 'ha-10'],
+  },
+};
