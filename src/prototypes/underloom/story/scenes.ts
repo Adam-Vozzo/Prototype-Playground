@@ -42,7 +42,8 @@ export interface SceneDef extends MomentOptions {
   again?: boolean;
   /** For whoever builds the room. */
   needs?: string;
-  run(s: Stage, b: Board): Promise<void>;
+  /** False when it couldn't be played after all, because nobody was there to play it: then it is still to come. */
+  run(s: Stage, b: Board): Promise<void | false>;
   /** True for good once it has been seen, skipped or cut off half way. */
   after?(game: Game, b: Board): void;
 }
@@ -91,13 +92,16 @@ export function scene(room: Room, id: string, props: Props = {}): Armed {
       const d = await def;
       if (on || !d || !may(d)) return false;
       on = true;
+      // They may be on their way: a room you have only just come into fetches whoever is in it now.
+      if (props.who && 'settle' in props.who && !props.who.entity) await props.who.settle().catch(() => null);
       const b = board();
       let began = false;
       try {
-        const whole = await directorOf(game).play((s) => {
+        const whole = await directorOf(game).play(async (s) => {
           began = true;
-          return d.run(s, b);
+          if ((await d.run(s, b)) === false) began = false;
         }, d);
+        if (whole && !began) return false;
         // The room may have been left behind by now, so it is the game itself that is asked.
         const all = root(game);
         if (began && !all.signal.aborted) {

@@ -99,6 +99,11 @@ if (part === '1') {
   }
   check('one was bought', hero.lint < 400 || Object.keys(g.save.notions).length > 0 || hero.notions.size > 0);
   await Promise.race([trade, tick(500)]);
+  for (let i = 0; i < 10 && g.ui.busy; i++) {
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+    await pass(0.5);
+  }
+  check('nothing is left open', !g.ui.busy, document.activeElement?.className);
   const scene = directorOf(g).play(async (s) => {
     await s.caption('Somebody has something to say, at some length, and it can wait.', 60);
     await s.wait(60);

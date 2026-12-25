@@ -44,7 +44,7 @@ function hide(s: Stage) {
 }
 
 /** The last picture goes on moving behind whatever is said over it. */
-const drift = (s: Stage, from: T.Vector3, to: T.Vector3, over: number) => void s.shot(from, to, { over, fov: 48 }).catch(() => {});
+const drift = (s: Stage, from: T.Vector3, to: T.Vector3, over: number, fov = 48) => void s.shot(from, to, { over, fov }).catch(() => {});
 /** Have the next place ready before it is wanted. */
 function ahead(s: Stage, room: string) {
   const world = (s.game as Partial<Loom>).world;
@@ -201,11 +201,19 @@ export const ends: SceneBook = {
         s.sound('talk-' + who, e.pos);
         await s.wait(0.9);
       }
-      const tall = await guest(s, b, 'snell', hero.pos.clone().add(v(3, 0, 2)), 'bare');
+      // The middle of them all, and a step or two along the edge from it.
+      const mid = spots.length ? spots.reduce((q, p) => q.add(p.at), v(0, 0, 0)).divideScalar(spots.length).setY(hero.pos.y) : hero.pos.clone().add(v(0, 0, -5)),
+        out = hero.pos.clone().sub(mid).setY(0);
+      if (out.lengthSq() < 0.5) out.set(0, 0, 1);
+      out.normalize();
+      const tall = await guest(s, b, 'snell', hero.pos.clone().add(v(out.z * 1.9, 0, -out.x * 1.9)).addScaledVector(out, -0.3), 'bare');
       face(tall, hero.pos);
       held.push(tall);
-      await s.frame([hero, tall], 'whole', { over: 1 });
+      // From among them: nobody's back is in the way there.
+      await s.shot(hero.pos.clone().addScaledVector(out, -5.4).add(v(0, 1.7, 0)), hero.pos.clone().lerp(tall.pos, 0.5).add(v(0, 1.35, 0)), { over: 1, fov: 44 });
       await s.say(tall, [S('Four more have hold of it, where you can\'t see. I went round.', 'nod'), S('I have an edge as well. I hope that\'s all right. I took my gloves off.', 'offer')]);
+      // And from outside, over your shoulder, with all of them looking at you.
+      drift(s, hero.pos.clone().addScaledVector(out, 4.4).add(v(0, 3.1, 0)), mid.clone().addScaledVector(out, 1.4).add(v(0, 0.9, 0)), 7, 56);
       await s.caption('You can feel which is which. One is wet. One hums. One is as heavy as a house. One keeps asking what happens next.', 6);
       const steps = ['Running, to bring the two sides together.', 'Tacking, so that they stay.', 'Catch, and don\'t let go.', 'A ladder, up the inside, where it won\'t show.', 'And a double knot, because it is a poor light.'];
       for (const [k, line] of steps.entries()) {

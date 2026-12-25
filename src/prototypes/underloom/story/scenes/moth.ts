@@ -110,7 +110,7 @@ export const moth: SceneBook = {
     needs: "moth.tinea, when every light is out and the hero has sat by her head. `who`: Dam Tinea. Sets #tinea.",
     async run(s, b) {
       const e = b.who;
-      if (!e) return;
+      if (!e) return false;
       await s.frame(e, 'face', { over: 1.4 });
       await s.caption('She wakes. It takes some time to reach the far end.', 3.4);
       await s.wait(0.8);
@@ -123,7 +123,7 @@ export const moth: SceneBook = {
     needs: "crown.roost, when the lost chick's note has been rung to it. `who`: the Old Kite. Sets #kite.",
     async run(s, b) {
       const e = b.who;
-      if (!e) return;
+      if (!e) return false;
       await s.frame(e, 'whole', { over: 1 });
       await s.wait(1.6);
       await s.frame(e, 'face', { over: 1 });

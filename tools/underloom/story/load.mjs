@@ -27,7 +27,7 @@ export const blank = () => ({
 export function make(save, room = 'selvage.town', { reads, body = {}, arms = null, phase = 'calm' } = {}) {
   const watch = reads ? new Proxy(save.flags, { get: (t, k) => (typeof k === 'string' && reads.add(k), t[k]) }) : save.flags;
   const seen = { ...save, flags: watch };
-  const node = new Proxy({ x: 0, y: 0, z: 0 }, { get: (t, k) => t[k] ?? (k === 'then' ? undefined : () => node) }); // any point: every method gives the point back
+  const node = new Proxy({ x: 0, y: 0, z: 0 }, { get: (t, k) => t[k] ?? (k === 'then' ? undefined : /^(length|distanceTo)(Sq|uared)?$/.test(String(k)) ? () => 1 : () => node) }); // any point: every method gives the point back
   const player = {
     food: 4, foodMax: 6, foodSleep: 4, hp: 5, hpMax: 5, lint: save.lint, pos: node, yaw: 0, cold: 0, thread: 6, threadMax: 6, pins: 3, pinsMax: 3,
     notions: new Map(Object.entries(save.notions)), carrying: arms, node: { visible: true }, feed: () => true, heal() {}, freeze() {}, has: () => true, matter: {}, ...body,

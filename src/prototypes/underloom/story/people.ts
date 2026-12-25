@@ -51,11 +51,11 @@ export async function person(room: Place, who: Who, spot: Spot, opts: PersonOpti
     story = () => stay(now(room.game), who, room.id);
   let e: Entity | null = null,
     dressed: string | undefined,
-    busy = false,
+    busy: Promise<Entity | null> | null = null,
     unseen = 0,
     seen = -9;
-  async function settle() {
-    if (busy) return e;
+  async function settle(): Promise<Entity | null> {
+    if (busy) return busy;
     const here = opts.when ? (opts.when() ? { dressed: undefined } : null) : story();
     if (e?.gone) e = null;
     if (!!here === !!e && here?.dressed === dressed) return e;
@@ -65,16 +65,18 @@ export async function person(room: Place, who: Who, spot: Spot, opts: PersonOpti
     }
     dressed = here?.dressed;
     if (!here) return null;
-    busy = true;
-    try {
-      const made = await body(room.game, who, at, yaw, dressed);
-      if (room.game.signal.aborted) return null;
-      e = made;
-      if (who === 'farthing') lead(room, made, (opts.route ?? []).map((s) => spotOf(room, s).at));
-    } finally {
-      busy = false;
-    }
-    return e;
+    busy = (async () => {
+      try {
+        const made = await body(room.game, who, at, yaw, dressed);
+        if (room.game.signal.aborted) return null;
+        e = made;
+        if (who === 'farthing') lead(room, made, (opts.route ?? []).map((s) => spotOf(room, s).at));
+        return e;
+      } finally {
+        busy = null;
+      }
+    })();
+    return busy;
   }
   room.every((dt) => {
     const { time } = room.game,

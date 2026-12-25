@@ -125,7 +125,7 @@ export const hands: SceneBook = {
     needs: "treadles.foot, when the hero has climbed to her shoulder. `who`: the Treadler. Ends the fight: play 'treadler.after' next.",
     async run(s, b) {
       const e = b.who;
-      if (!e) return;
+      if (!e) return false;
       await s.frame(e, 'face', { over: 0.9 });
       await s.say(e, [
         ask(

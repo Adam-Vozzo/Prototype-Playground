@@ -3,7 +3,7 @@ import type { TalkLine } from '../../game/types';
 import { ask } from '../../people/talk';
 import type { SceneBook } from '../scenes';
 import { S } from '../voices/snell';
-import { face, guest, over, walk } from './parts';
+import { face, guest, over, v, walk } from './parts';
 
 export const snell: SceneBook = {
   'snell.hat': {
@@ -31,7 +31,7 @@ export const snell: SceneBook = {
     needs: "reed.fell, before the fight. `who`: Mr Snell. He puts his things down where he stands; mark 'folded' if there's a better place.",
     async run(s, b) {
       const e = b.who;
-      if (!e) return;
+      if (!e) return false;
       const act = (a: string, t = 2) => (e as { play?(a: string, s: number): void }).play?.(a, t),
         f = b.game.save.flags,
         was: TalkLine[] = f['snell.answer.finish'] ? [S("You told me once that you'd have finished it. I've thought of that a good deal.")] : f['snell.answer.leave'] ? [S("You told me once that you'd have left it alone. I've thought of that a good deal.")] : f['snell.answer.unsure'] ? [S("You told me once you didn't know. I've been glad of that. It was company.")] : [];
@@ -56,8 +56,11 @@ export const snell: SceneBook = {
         ),
       ]);
       if (no) f['snell.minded'] = 1;
+      // The gloves, one finger at a time. It is the only thing to look at, so look at it.
+      const front = v(Math.sin(e.yaw), 0, Math.cos(e.yaw));
+      if (bare < 14) await s.shot(e.pos.clone().addScaledVector(front, 1.9).add(v(front.z * 0.7, 1.75, -front.x * 0.7)), e.pos.clone().add(v(0, 1.5, 0)), { over: 0.9, fov: 38, drift: v(0, 0.02, 0) });
+      await s.until(() => bare > 15.4, 14);
       await s.frame(e, 'whole', { over: 0.8 });
-      await s.until(() => bare > 16.4, 14);
       act('open', 1.6);
       s.sound('moment.snip', e.pos, { gain: 0.6, pitch: 0.7 });
       await s.wait(0.9);
@@ -67,7 +70,7 @@ export const snell: SceneBook = {
     needs: 'reed.fell, when he is beaten. `who`: Mr Snell. Sets #finisher.',
     async run(s, b) {
       const e = b.who;
-      if (!e) return;
+      if (!e) return false;
       (e as { play?(a: string): void }).play?.('sit');
       await s.frame(e, 'whole', { over: 1 });
       await s.wait(1.4);

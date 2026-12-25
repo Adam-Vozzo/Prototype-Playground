@@ -37,7 +37,7 @@ const round = {
   '#farthing': ['farthing.out'], '#tinea': ['tinea.wakes'], '#kite': ['kite.found'], '#truth': ['truth'], '#row': ['core'], '#finisher': ['snell.fell', 'snell.stopped'],
 };
 /** A pretend picture: every shot is taken at once, and everything said is heard. */
-const point = new Proxy({ x: 0, y: 0, z: 0 }, { get: (t, k) => (k === 'then' ? undefined : t[k]) ?? (k === 'then' ? undefined : k === 'length' || k === 'distanceTo' ? () => 1 : () => point), set: () => true });
+const point = new Proxy({ x: 0, y: 0, z: 0 }, { get: (t, k) => (k === 'then' ? undefined : t[k]) ?? (k === 'then' ? undefined : /^(length|distanceTo)(Sq|uared)?$/.test(String(k)) ? () => 1 : () => point), set: () => true });
 const body = () => new Proxy({ pos: point, yaw: 0, height: 1, tags: new Set(), kind: 'someone', gone: false }, { get: (t, k) => t[k] ?? (k === 'then' ? undefined : quiet), set: (t, k, v) => ((t[k] = v), true) });
 
 globalThis.somebody = body;

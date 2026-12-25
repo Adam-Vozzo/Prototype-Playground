@@ -10,7 +10,7 @@ export const drifts: SceneBook = {
     when: (n) => n.is('#carder'),
     async run(s, b) {
       const e = b.who as (typeof b.who & { play?(a: string, t: number): void; gaze?: unknown }) | null;
-      if (!e) return;
+      if (!e) return false;
       const hatch = b.has('hatch') ? b.at('hatch') : e.pos.clone();
       await s.frame(e, 'whole', { over: 1.1 });
       e.play?.('hark', 3);
