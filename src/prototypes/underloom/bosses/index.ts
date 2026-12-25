@@ -18,7 +18,6 @@ const later = {
   murrey: () => import('./murrey'),
   treadler: () => import('./treadler'),
   reader: () => import('./reader'),
-  snell: () => import('./snell'),
 } satisfies Record<string, () => Promise<{ default: BossPlan }>>;
 export type BossId = keyof typeof later;
 export const bosses = Object.keys(later) as BossId[];
