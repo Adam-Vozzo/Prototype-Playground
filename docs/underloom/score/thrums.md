@@ -77,9 +77,9 @@ Quiet, busy, quiet, loud, fast, wide. No two rooms are quiet in the same way: th
 
 ### 5. The Slipway
 **Is**: the shed they built a ship in and then couldn't get it out of. **Doors**: th-4 (32, 0, -6.7), th-5 (-8.7, 26, 12).
-**Big moves**: mostly there. The walls stop being walls: tarred boards on ribs, one ship's side facing another, leaning in to meet at the top like a hull turned over, a plank missing every few metres and a blade of sun in each. The shed's own keel is the ridge. The tar is black, the hull is the only red.
-- **Enter**: at the keel. Red goes up out of sight on one's right, and it is so near that one doesn't see that it's a ship.
-- **Question**: how far up does it go? The cage says it will show you.
+**Big moves**: mostly there. The walls stop being walls: tarred boards on ribs, one ship's side facing another, leaning in to meet at the top like a hull turned over, a plank missing every few metres and a blade of sun in each. The shed's own keel is the ridge. The tar is black, the hull is the only red. The felt bales on the run are grey blocks today: make each of them a thing out of a shipyard one goes over, under or round (a keg, a half-built rib, a sail in a roll).
+- **Enter**: a dark floor with chips and paper on it, a line of lamps climbing, and far back, in the one blade of sun, something red, and it is the front of something. (Today it hangs too far off to be read at 640 pixels: bring the bow ten metres nearer, to x 8, so that it stands over the hero before the lift.)
+- **Question**: how did they mean to get that out? The cage goes up past it.
 - **Steps**: slow, slow (the lift, the whole hull passing); *hold*, on the top trestle with the run laid out in front, all of it visible, downhill; then dash, slide, dash, burst, with no landing longer than two strides. Forty metres in twelve seconds, and it wants to be done again: the lift is back down when you are.
 - **Turn**: at the end of it there's a wall (-4.7, 27, 6.6), and one is going much too fast to stop, and it is only lint.
 - **Rest**: a trestle's end behind the second lint wall (-20, 26, 7), with a rigger's slippers on it: the Felt Soles. From there one sees the run from the side, and the dent one left.
