@@ -8,6 +8,7 @@
  *   woven(r, folk)   one crowd, one draw
  *   onWall(r, ...)   a place on the nearest wall in a direction, for a figure to stand
  *   byDoors(r)       two at every door
+ *   fronts(r, ...)   houses, as flat as their people
  */
 import * as T from 'three';
 import { blind } from '../../../game/blind';
@@ -21,7 +22,10 @@ const W = 26,
   H = 46,
   PX = 2,
   /** Metres to a stitch, for somebody two metres tall. */
-  STITCH = 0.046;
+  STITCH = 0.046,
+  /** Grown people are a good deal taller than you; and thread catches more light than a wall does, or nobody would see them. */
+  GROWN = 1.4,
+  SHEEN = 1.7;
 export const kinds = ['walker', 'bonnet', 'child', 'tall', 'shawl', 'cap', 'plume', 'cook', 'you'] as const;
 type Kind = (typeof kinds)[number];
 /** side: standing, seen from the side. a, b: a step. front, left: looking at you. up, down: dancing. offer: a hand held out. back. */
@@ -281,8 +285,8 @@ export function woven(r: Room, folk: (Folk | null | false | undefined)[]): Crowd
     return Math.abs(v.y) < h + 1.1 && Math.abs(v.x) < h * cam.aspect + 0.7;
   }
   function lay(o: One) {
-    const w = (W * STITCH * o.size) / 2,
-      h = H * STITCH * o.size,
+    const w = (W * STITCH * o.size * GROWN) / 2,
+      h = H * STITCH * o.size * GROWN,
       p = v.copy(o.at).addScaledVector(o.right, o.x + o.aside),
       u0 = o.kind / kinds.length,
       u1 = (o.kind + 1) / kinds.length,
@@ -303,8 +307,8 @@ export function woven(r: Room, folk: (Folk | null | false | undefined)[]): Crowd
     const o = all[lit++ % all.length];
     middle(o).addScaledVector(o.normal, 0.35);
     g.light.at(v, tone, key, dir);
-    const k = Math.max(0.25, dir.dot(o.normal));
-    for (let c = 0; c < 4; c++) col.setXYZ(o.n * 4 + c, tone.r + key.r * k, tone.g + key.g * k, tone.b + key.b * k);
+    const k = Math.max(0.35, dir.dot(o.normal));
+    for (let c = 0; c < 4; c++) col.setXYZ(o.n * 4 + c, (tone.r + key.r * k) * SHEEN, (tone.g + key.g * k) * SHEEN, (tone.b + key.b * k) * SHEEN);
     col.needsUpdate = true;
   }
   if (!blind) for (let i = 0; i < all.length; i++) light();
@@ -367,6 +371,115 @@ export function woven(r: Room, folk: (Folk | null | false | undefined)[]): Crowd
   });
   if (!blind) all.forEach(lay);
   return crowd;
+}
+
+/* ---------- houses ---------- */
+
+/** Six fronts side by side, 64 by 80 stitches each. The fifth has a stall in it, the last the stove and a door. */
+const street = () =>
+  sheet(64 * 6 * PX, 80 * PX, (c, rand) => {
+    const wall = ['#8c5a44', '#b09468', '#5c6c74', '#7c6250', '#94785a', '#6c4a44'],
+      roof = ['#54403c', '#7c4038', '#48424c', '#8a4c38', '#5a4a40', '#3e3a44'];
+    for (let i = 0; i < 6; i++) {
+      const b = (x: number, y: number, w: number, h: number, tone: string) => {
+          c.fillStyle = tone;
+          c.fillRect((i * 64 + 32 + Math.round(x)) * PX, (79 - Math.round(y) - Math.round(h)) * PX, Math.round(w) * PX, Math.round(h) * PX);
+        },
+        w = 25 + ((i * 7) % 6),
+        h = 40 + ((i * 11) % 13),
+        lit = (x: number, y: number, ww: number, hh: number) => {
+          b(x - 1, y - 1, ww + 2, hh + 2, line);
+          b(x, y, ww, hh, rand() < 0.72 ? '#ffd88a' : '#4a4854');
+          b(x + ww / 2 - 0.5, y, 1, hh, line);
+          b(x, y + hh / 2, ww, 1, line);
+          b(x - 2, y - 2, ww + 4, 1, '#d8c49c');
+        };
+      b(-w, 0, w * 2, h, wall[i]);
+      // Courses of the wall, and timber on some.
+      for (let y = 4; y < h; y += 6) b(-w, y, w * 2, 1, 'rgba(40,28,24,.28)');
+      if (i % 2) for (const x of [-w, -8, 7, w - 2]) b(x, 0, 2, h, '#4c3830');
+      const peak = i % 3 === 2 ? 14 : 24;
+      for (let y = 0; y < peak; y++) {
+        const k = i % 3 === 2 ? 1 - (y / peak) * 0.35 : 1 - y / peak;
+        b(-(w + 3) * k, h + y, (w + 3) * 2 * k, 1, y % 4 === 0 ? '#2c211d' : roof[i]);
+      }
+      b(w * 0.4, h + peak * 0.3, 6, 18, wall[(i + 1) % 6]);
+      b(w * 0.4 - 1, h + peak * 0.3 + 18, 8, 2, line);
+      if (i === 4) {
+        // The stall: an awning in stripes, and what is on it.
+        for (let x = -20; x < 20; x += 5) b(x, 20, 5, 7, (x / 5) % 2 ? '#c9604c' : '#e9dcc0');
+        b(-20, 0, 2, 20, line);
+        b(18, 0, 2, 20, line);
+        b(-19, 8, 38, 3, '#6a4a34');
+        for (let x = -16; x < 16; x += 6) b(x, 11, 4, 3 + (x & 3), ['#c49a48', '#44607c', '#9c4038'][(x + 16) % 3]);
+      } else if (i === 5) {
+        // Somebody's stove, a kettle on it, and the pipe going up.
+        b(-14, 0, 16, 16, '#38323a');
+        b(-11, 4, 10, 6, '#ff9a4c');
+        b(-4, 16, 3, h - 16, '#38323a');
+        b(-13, 16, 7, 5, '#8a9a98');
+        b(-6, 19, 3, 1, '#8a9a98');
+        b(8, 0, 10, 20, line);
+        b(9, 0, 8, 19, '#7c4038');
+      } else {
+        b(-5, 0, 10, 19, line);
+        b(-4, 0, 8, 18, roof[(i + 2) % 6]);
+        b(2, 8, 1, 2, '#e9c86c');
+        lit(-w + 6, 8, 8, 9);
+        lit(w - 14, 8, 8, 9);
+      }
+      for (const x of [-w + 6, -4, w - 14]) lit(x, 27, 8, 8);
+      if (peak > 20) lit(-3, h + 5, 6, 6);
+    }
+    const { width: w, height: h } = c.canvas,
+      img = c.getImageData(0, 0, w, h);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4,
+          k = (y % 2 ? 0.88 : 1.04) * ((x + (y >> 1) * 2) % 4 === 0 ? 0.88 : 1) * (0.93 + rand() * 0.12);
+        for (let j = 0; j < 3; j++) img.data[i + j] *= k;
+      }
+    c.putImageData(img, 0, 0);
+  }, 733);
+/** Fronts flat against a wall. `wide`, metres; `n`, which of the six, -1 none in particular. */
+export function fronts(r: Room, list: ({ at: V3; yaw: number; wide?: number; n?: number } | null)[]) {
+  const all = list.filter((f): f is NonNullable<typeof f> => !!f);
+  if (blind || !all.length) return;
+  if (!inBook('wovenstreet')) recipe('wovenstreet', street);
+  const pos: number[] = [],
+    uv: number[] = [],
+    col: number[] = [],
+    nor: number[] = [],
+    q = new T.Vector3();
+  all.forEach((f, i) => {
+    const w = (f.wide ?? 6) / 2,
+      h = w * 2 * (80 / 64),
+      n = f.n ?? (i * 5 + 1) % 4,
+      [c, s] = [Math.cos(f.yaw), Math.sin(f.yaw)];
+    for (const [x, y] of [[-w, 0], [w, 0], [w, h], [-w, h]]) {
+      // Under the people, who are 35 mm off the wall.
+      pos.push(f.at.x + c * x - s * 0.018, f.at.y + y, f.at.z - s * x - c * 0.018);
+      uv.push((n + (x < 0 ? 0 : 1)) / 6, y ? 1 : 0);
+      nor.push(s, 0, c);
+      r.game.light.at(q.set(f.at.x + c * x * 0.8 + s * 0.5, f.at.y + (y ? h * 0.7 : 1.2), f.at.z - s * x * 0.8 + c * 0.5), tone, key, dir);
+      const k = Math.max(0.35, dir.x * s + dir.z * c);
+      col.push((tone.r + key.r * k) * 1.5, (tone.g + key.g * k) * 1.5, (tone.b + key.b * k) * 1.5);
+    }
+  });
+  const geo = new T.BufferGeometry(),
+    mat = worldMaterial(texture('wovenstreet' as TextureName), { double: true });
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+  geo.setIndex(all.flatMap((_, i) => [0, 1, 2, 0, 2, 3].map((k) => k + i * 4)));
+  const mesh = new T.Mesh(geo, mat);
+  r.m.group.add(mesh);
+  r.off(() => {
+    mesh.removeFromParent();
+    geo.dispose();
+    mat.dispose();
+  });
 }
 
 /** Somebody at each side of every door one walks through. */

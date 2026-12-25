@@ -62,6 +62,7 @@ const shapes: Shapes = {
     });
     gallery(m, 21, S, 29.4, S + 6, 0, { open: 'e' });
     lamp(m, r, 22, 0, S + 5.4, 2.2);
+    k.thread(m, [19.9, 0.1, z + 3.4], [19.9, 9, z + 3.4], { r: 0.09, sag: 0 });
     for (const [x, y, zz] of [[-20, 36, 0], [-14, 26, 2], [4, 20, 4]]) r.mark('filament', x, y, zz);
     m.zone('shelter', -2, 17, S + 2.5, 13, 3, 5);
     m.zone('shelter', -8, 35, N - 2.5, 11, 3, 6);

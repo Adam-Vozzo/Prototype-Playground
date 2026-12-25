@@ -76,6 +76,8 @@ export const west: Record<string, Shape> = {
     // The shelf, and what it lies on: turn on turn, as the banks of a river are.
     slab(m, -29.4, -13.4, 14, -10.2, 16, 16, { open: 'nwe' });
     slab(m, 14, -13.4, 29.4, -4, 16, 16, { open: 'ne' });
+    // What is left of the layer that went across: a tongue, long enough to run along.
+    slab(m, -29.4, -10.2, -22.6, -8.6, 16, 1.6, { open: 'nw' });
     // Down the east end and along the south, a turn at a time.
     let y = 16;
 for (const [x0, z0, x1, z1, open] of [[19, -4, 29.4, 0, 'ne'], [19, 0, 29.4, 4, 'ne'], [19, 4, 29.4, 8, 'ne'], [19, 8, 29.4, 13.4, 'nes'], [15.5, 6.5, 19, 13.4, 'es'], [12, 6.5, 15.5, 13.4, 'es'], [8.5, 6.5, 12, 13.4, 'es'], [5, 6.5, 8.5, 13.4, 'es'], [1.5, 6.5, 5, 13.4, 'es']] as const) (y -= 1.6), slab(m, x0, z0, x1, z1, y, y, { open });

@@ -3,7 +3,7 @@ import type { Species, V3 } from '../../../game/types';
 import { last, person } from '../../../story';
 import type { Lives, Room } from '../../types';
 import { dance, firstCloth, lists, press, ratchet } from './things';
-import { byDoors, kinds, late, onWall, woven, type Folk } from './woven';
+import { byDoors, fronts, kinds, late, onWall, woven, type Folk } from './woven';
 
 const lay = (r: Room) => {
   for (const it of r.plan.items ?? []) if (r.has(it.id)) r.item(it.id, r.mark(it.id).at);
@@ -102,6 +102,17 @@ const rooms: Lives = {
     r.read('ro-square', r.p(-6, 1.4, 4), { title: 'Selvage, Before', sort: 'THE SQUARE, IN THREAD', text: 'The same square. The pump is on the other side, and somebody has thought better of that since.' }, 2.4);
     await person(r, 'threes', r.mark('stall'));
     await r.breath();
+    // The town, up the steps of the picture: a row of fronts to every street, and the far side of the square.
+    fronts(r, [
+      ...[-8, -2.6, 2.8, 12].map((z, i) => ({ ...onWall(r, 10, 0, z, E)!, wide: 4.6, n: [0, 3, 1, 2][i] })),
+      ...[-8.4, -3.4, 1.6, 9.4].map((z, i) => ({ ...onWall(r, 15.4, 5, z, E)!, wide: 4.4, n: [2, 1, 0, 3][i] })),
+      ...[-9, -4, 1, 6].map((z, i) => ({ ...onWall(r, 20.4, 10, z, E)!, wide: 4.4, n: [3, 0, 2, 1][i] })),
+      ...[-9.4, -4.4, 0.6, 5.4].map((z, i) => ({ ...onWall(r, 25.4, 15, z, E)!, wide: 4.6, n: [1, 2, 3, 0][i] })),
+      ...[-18, -10.4, -3, 3.6].map((z, i) => ({ ...onWall(r, 31, 20.4, z, E)!, wide: 7, n: [0, 5, 1, 3][i] })),
+      ...[-31, -9.6, -3, 3.6].map((x, i) => ({ ...onWall(r, x, 0, 10, S)!, wide: 6.6, n: [1, 4, 0, 5][i] })),
+      ...[13, 6].map((z, i) => ({ ...onWall(r, -32, 0, z, W)!, wide: 6.4, n: [2, 3][i] })),
+    ].filter((f) => f.at));
+    await r.breath();
     const you = onWall(r, 6, 0, 14, S);
     if (you) {
       const at = you.at.clone();
@@ -109,7 +120,7 @@ const rooms: Lives = {
       r.read('ro-hat', at, { title: 'Somebody', sort: 'IN YOUR HAT', text: 'A small one, at the edge of the crowd, with a hat that is too big. It is your hat. The stitches are four hundred years older than you are.' }, 1);
     }
     woven(r, [
-      you && { ...you, kind: kinds.indexOf('you'), size: 0.8, act: 'crowd', go: [-3, 3], off: -2.4 },
+      you && { ...you, kind: kinds.indexOf('you'), size: 0.62, act: 'crowd', go: [-3, 3], off: -2.4 },
       ...along(r, -12, 0, 14, S, 5, 3.2, { act: 'crowd', go: [-6, 8], off: 1 }),
       ...along(r, -20, 0, -20, N, 6, 3.4, { act: 'walk', go: [-6, 6] }),
       ...along(r, 10, 0, -20, N, 5, 3.4, { act: 'walk', go: [-6, 6] }),
