@@ -15,6 +15,7 @@ const treadles: RegionPlan = {
   box: { min: [-90, -250, -90], max: [90, -130, 90] },
   rooms: {
     drygallery: {
+      palette: 'treadsLake',
       name: 'The Dry Gallery', role: 'way', mins: 4, secs: 16,
       idea: 'A plank walk pinned to the wall a hand\'s breadth over the water, all webs and old lamps. Light them as you go; something underneath is keeping level with you.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
@@ -22,51 +23,60 @@ const treadles: RegionPlan = {
       life: { spinner: 1, glim: 5 },
     },
     windlass: {
+      palette: 'treadsLake',
       name: 'The Windlass', role: 'test', mins: 5, secs: 16,
       idea: 'A pump-shaft with no ladder and four landings, each with its own pump, each pump moving the water somewhere you would rather it was not.',
       life: { nib: 3, eel: 1 },
     },
     lamproom: {
+      palette: 'treadsLamp',
       name: 'The Lamp Room', role: 'rest', mins: 5, secs: 10, bed: 'lamproom',
       idea: 'A wall of numbered hooks. A lamp gone from a hook is a treader gone below. All the hooks are empty but yours.',
       items: [{ id: 'tr-page-lamps', kind: 'page', what: 'lamps' }],
     },
     divingbell: {
+      palette: 'treadsLake', palettes: { '#treadler': 'treadsDry' },
       name: 'The Diving Bell', role: 'story', mins: 5, secs: 12,
       idea: 'It is your hat, eight metres tall. Inside it there is air, a bench, and lead soles in a row, smallest last.',
       items: [{ id: 'plumb', kind: 'stitch', what: 'plumb' }],
     },
     firstsump: {
+      palette: 'treadsDeep', palettes: { '#treadler': 'treadsDry' },
       name: 'First Sump', role: 'test', mins: 5, secs: 16,
       idea: 'The bottom step, and the next one. Sixty breaths in the bell, and a column of bubbles wherever somebody thought of you.',
       items: [{ id: 'tr-spool-sump', kind: 'spool', needs: 'plumb' }],
       life: { glim: 8, eel: 1 },
     },
     crankhall: {
+      palette: 'treadsDeep', palettes: { '#treadler': 'treadsDry' },
       name: 'Crank Hall', role: 'hub', mins: 6, secs: 22,
       idea: 'A crankshaft as long as a street, lying in green water, with the lamps lit all the way down it. You walk between its elbows like a mouse in an organ.',
       items: [{ id: 'tr-patch-crank', kind: 'patch', needs: '#treadler' }],
       life: { glim: 10, pike: 1, eel: 2 },
     },
     left: {
+      palette: 'treadsDeep', palettes: { '#treadler': 'treadsDry' },
       name: 'The Left Treadle', role: 'test', mins: 5, secs: 18,
       idea: 'A pedal the size of a market square, held down by a chock the size of a cottage. Take it out and stand well clear.',
       events: [{ flag: '#left', what: 'Free the left treadle: cut the chock loose and let the current take it.', needs: 'plumb', mins: 3 }],
       life: { eel: 3 },
     },
     right: {
+      palette: 'treadsDeep', palettes: { '#treadler': 'treadsDry' },
       name: 'The Right Treadle', role: 'test', mins: 5, secs: 18,
       idea: 'The same pedal, the other way up in your head: full of air, with water for a ceiling, and the chock is overhead.',
       events: [{ flag: '#right', what: 'Free the right treadle: float the chock out on its own air.', needs: 'plumb', mins: 3 }],
       life: { glim: 4, eel: 1 },
     },
     eelrace: {
+      palette: 'treadsDeep',
       name: 'The Eel Race', role: 'way', mins: 4, secs: 14,
       idea: 'A current with somewhere to be. The eels hang in it like washing, facing up, and turn their heads as you go by.',
       items: [{ id: 'tr-notion-lead', kind: 'notion', what: 'sinker', needs: 'plumb' }],
       life: { eel: 4 },
     },
     chapel: {
+      palette: 'treadsChapel',
       name: 'The Treaders\' Chapel', role: 'story', mins: 5, secs: 14, bed: 'chapel',
       idea: 'Pews for people with very large knees. They knew she was going to do it. They came to sit with her, and there are cushions.',
       stands: { snell: 'Seated, under water, in the dry place under his umbrella.' },
@@ -74,12 +84,14 @@ const treadles: RegionPlan = {
       life: { glim: 6 },
     },
     kelp: {
+      palette: 'treadsKelp',
       name: 'Tangle Kelp', role: 'fight', mins: 4, secs: 16,
       idea: 'Roots of Mothwood, hanging down into deep water and swaying. Most of them are roots.',
       items: [{ id: 'tr-pin-kelp', kind: 'pin', needs: 'plumb' }],
       life: { tangle: 4, glim: 4 },
     },
     pikepool: {
+      palette: 'treadsPool',
       name: 'Pike Pool', role: 'fight', mins: 4, secs: 16, bed: 'ledge',
       idea: 'Water so clear you do not see it. Then you see what it is for.',
       events: [{ flag: '#pike', what: 'Optional boss: Old Pike, nine metres, who has never been told no. Feed it an eel and it will let you past; hang a charged pin in its jaw and it will not forget you.', needs: 'plumb', mins: 8 }],
@@ -87,6 +99,7 @@ const treadles: RegionPlan = {
       life: { pike: 1, eel: 2 },
     },
     foot: {
+      palette: 'treadsDeep', palettes: { '#treadler': 'treadsDry' },
       name: 'The Foot', role: 'boss', mins: 4, secs: 14,
       idea: 'An old woman the size of a house, sitting on the bottom with her hands in her lap and one foot down. She has been holding her breath for eleven generations.',
       events: [{ flag: '#treadler', what: 'Boss and third Hand: the Treadler. She will not hit you; she only stamps, and the water does the rest. You climb her, with a line, to be heard. Gives up a stay, breathes out, and lifts her foot.', needs: 'plumb+#left+#right', mins: 12 },
@@ -95,6 +108,7 @@ const treadles: RegionPlan = {
       items: [{ id: 'tr-notion-cushion', kind: 'notion', what: 'cushion', needs: '#treadler' }],
     },
     lowroad: {
+      palette: 'treadsDeep', palettes: { '#treadler': 'treadsDry' },
       name: 'The Low Road', role: 'secret', mins: 5, secs: 16,
       idea: 'What the water was hiding: a street with gardens, and in every garden the same flower, in rows, dead for want of dry. One is not.',
       items: [
@@ -104,10 +118,12 @@ const treadles: RegionPlan = {
       life: { nib: 4 },
     },
     climb: {
+      palette: 'treadsClimb',
       name: 'The Treaders\' Climb', role: 'shaft', mins: 4, secs: 20,
       idea: 'A tread-wheel lift: you walk, it goes up. Three hundred metres, with the thud getting fainter and then, for the first time, not coming.',
     },
     underbeam: {
+      palette: 'treadsBeam',
       name: 'Under the Beam', role: 'vista', mins: 4, secs: 14, bed: 'beam',
       idea: 'A wall that curves. It is cloth, and it goes up out of sight, and it is only the outside of what is on the roll. Sewn shut in red where it meets the floor.',
       items: [{ id: 'tr-lint-2', kind: 'lint', what: 120, needs: 'plumb' }],

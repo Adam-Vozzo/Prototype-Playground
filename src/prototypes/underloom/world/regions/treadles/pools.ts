@@ -75,11 +75,11 @@ const shapes: Shapes = {
     light(m, r, 15.4, 21, 13, 3.2, { reach: 18, power: 2.4 });
     r.mark('bed', 20.6, 21, 19.6, -W);
     r.mark('ledge', 17, 21, 15.6);
-    // Things it hasn't been able to eat: two boats, bollards, a tram.
-    k.boat(m, -13, 0.6, 10, 8, { yaw: 0.7, roll: 0.3 });
-    k.boat(m, 10, 0.5, -9, 7, { yaw: 2.4, roll: -0.35 });
-    tramcar(m, r, -8, 1.72, -13, { yaw: 0.6, roll: 0.5, long: 8 });
-    for (const [x, z] of [[-7, -7], [5, 9], [15, 2], [-17, -12]]) k.bollard(m, x, 0, z, 1.6);
+    // All round the edge, so that the middle is his: things it hasn't been able to eat: two boats, bollards, a tram.
+    k.boat(m, -13, 0.6, 16, 8, { yaw: 1.3, roll: 0.3 });
+    k.boat(m, 14, 0.5, -15, 7, { yaw: 1.9, roll: -0.35 });
+    tramcar(m, r, -15.4, 1.72, -15, { yaw: 0.6, roll: 0.5, long: 8 });
+    for (const [x, z] of [[-21.4, -8], [4, 15], [21.4, 4], [-21.4, 9]]) k.bollard(m, x, 0, z, 1.6);
     for (const [x, z] of [[-21, 21], [-21, -20], [21, -21]]) light(m, r, x, 0, z, 6, { reach: 20, power: 2.2 });
     m.lamp(0, 25, 0, 0xd0f0e4, 36, 1.6);
     r.mark('pike', 0, 3, 0);
