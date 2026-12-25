@@ -1,4 +1,4 @@
-/** What Ravel learns, in the order most people will. Data only. */
+/** What Ravel learns. The first comes first and the last comes last; in between, any order (`node tools/underloom/plan/wander.mjs`). Data only. */
 export interface StitchPlan {
   name: string;
   /** One line for the moment you get it. */
@@ -10,7 +10,7 @@ export interface StitchPlan {
   from: string;
   /** Who or what teaches it, and how. */
   how: string;
-  /** Hours in, for the typical player the planning script walks. The middle ones come in any order. */
+  /** Hours in, for the middle one of 300 players who go where they like. Anybody's may be hours either side. */
   hour: number;
 }
 /** Known from the first minute: run, sprint, jump, ledges, strike, plunge, mend, lens, crouch, eat, carry and throw. */
@@ -31,7 +31,7 @@ export const stitches: Record<string, StitchPlan> = {
     fight: 'Hurts from a distance, and nails small things down.',
     from: 'drifts.fold',
     how: 'Teasel Wray takes the long pin out of her own hat, and tells you it is a loan.',
-    hour: 1.7,
+    hour: 2.8,
   },
   catch: {
     name: 'Catch Stitch',
@@ -40,7 +40,7 @@ export const stitches: Record<string, StitchPlan> = {
     fight: 'You arrive before you are expected.',
     from: 'creel.run',
     how: 'The dropped stitch comes past, climbing. You put out the Crook and catch it, and it teaches you by pulling.',
-    hour: 3.5,
+    hour: 7,
   },
   ladder: {
     name: 'Ladder Stitch',
@@ -49,7 +49,7 @@ export const stitches: Record<string, StitchPlan> = {
     fight: 'The wall is behind you on purpose now.',
     from: 'moth.casemakers',
     how: 'A grub the size of a dog shows you, by doing it badly.',
-    hour: 6,
+    hour: 3.3,
   },
   wick: {
     name: 'Lampwick',
@@ -67,7 +67,7 @@ export const stitches: Record<string, StitchPlan> = {
     fight: 'Time to think, straight up.',
     from: 'harness.bellmaker',
     how: 'The bell-maker has been dead a good while but left your hat on the ticket: one crack, mend while you wait.',
-    hour: 4.1,
+    hour: 7.3,
   },
   toll: {
     name: 'Small Toll',
@@ -76,7 +76,7 @@ export const stitches: Record<string, StitchPlan> = {
     fight: 'A ring of sound that stops whatever is in mid-leap.',
     from: 'harness.court',
     how: 'The Provost hands you the clapper out of their own head.',
-    hour: 4.7,
+    hour: 10.7,
   },
   plumb: {
     name: 'Plumb',
@@ -85,7 +85,7 @@ export const stitches: Record<string, StitchPlan> = {
     fight: 'What lives down there is at home. So, a little, are you.',
     from: 'treadles.divingbell',
     how: 'Your smock has had the buckles for them all along.',
-    hour: 10.5,
+    hour: 5.5,
   },
   bias: {
     name: 'On the Bias',
@@ -94,7 +94,7 @@ export const stitches: Record<string, StitchPlan> = {
     fight: 'Fall on one thing and arrive at another.',
     from: 'crown.roost',
     how: 'The Old Kite leaves a feather longer than you are. Cloth cut on the slant gives. Sewn in your hat, so does the air.',
-    hour: 7.9,
+    hour: 11.5,
   },
   unpick: {
     name: 'Unpick',
@@ -103,7 +103,7 @@ export const stitches: Record<string, StitchPlan> = {
     fight: 'Armour is only something somebody made.',
     from: 'cards.lastcard',
     how: 'The Reader looks for your card and there is none. Whatever is not in the pattern can take it apart.',
-    hour: 12.3,
+    hour: 13.6,
   },
 };
 /** Set by events, in the order the story needs them. */
@@ -123,6 +123,6 @@ export const flags: Record<string, string> = {
 export const heads: Record<string, { name: string; does: string; room: string }> = {
   plain: { name: 'Plain Hook', does: 'Three cuts, middling reach.', room: 'thrums.heap' },
   teasel: { name: 'Teasel Comb', does: 'Quick and short. The fourth cut rakes, and thread comes in twice as fast.', room: 'drifts.sortingloft' },
-  gaff: { name: 'Gaff', does: 'Long and straight. Pokes from out of reach; the plunge goes through armour.', room: 'dye.samplebook' },
+  gaff: { name: 'Gaff', does: 'Long and straight. Pokes from out of reach; the plunge goes through armour.', room: 'creel.crabshelf' },
   weight: { name: 'Loom Weight', does: 'Two slow swings that carry you round. The plunge shakes the floor.', room: 'moth.larder' },
 };

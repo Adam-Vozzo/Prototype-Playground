@@ -85,7 +85,7 @@ const dye: RegionPlan = {
       name: 'The Sample Book', role: 'secret', mins: 4, secs: 12,
       idea: 'A swatch of every colour ever made, pinned and named. One pin has a name and no swatch: "the colour of what is outside".',
       items: [
-        { id: 'head-gaff', kind: 'head', what: 'gaff', needs: 'wick' },
+        { id: 'dy-spool-white', kind: 'spool', needs: 'wick', how: 'Undyed thread, the only white thing in the book.' },
         { id: 'dy-page-sample', kind: 'page', what: 'sample' },
       ],
     },
@@ -114,7 +114,7 @@ const dye: RegionPlan = {
     },
   },
   doors: [
-    { id: 'dy-vent', a: 'drifts.vent', b: 'ventfoot', kind: 'lift', needs: 'catch', back: '', looks: 'A chain with a ring on it, out over the hole.' },
+    { id: 'dy-vent', a: 'drifts.vent', b: 'ventfoot', kind: 'lift', needs: 'catch|ladder', back: '', looks: 'A chain with a ring on it, out over the hole, and rungs in the brick that start too high.' },
     { id: 'dy-1', a: 'ventfoot', b: 'mixing', kind: 'shutter' },
     { id: 'dy-2', a: 'ventfoot', b: 'dryingloft', kind: 'arch' },
     { id: 'dy-3', a: 'mixing', b: 'madder', kind: 'shutter' },
@@ -137,5 +137,5 @@ const dye: RegionPlan = {
     { id: 'dy-sluice', a: 'sluicehead', b: 'treadles.left', kind: 'shutter', needs: 'plumb', looks: 'A slope going into the water, with a handrail.' },
   ],
 };
-dye.rooms.woad.events = [{ flag: '#pumps', what: 'A pin across two contacts and a shock through the pool: the pumps start, and breathe.', needs: 'tacking' }];
+dye.rooms.woad.events = [{ flag: '#pumps', what: 'A pin across two contacts, or a wet line, and a shock through the pool: the pumps start, and breathe.', needs: 'tacking|catch' }];
 export default dye;

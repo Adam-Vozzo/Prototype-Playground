@@ -82,7 +82,7 @@ const cards: RegionPlan = {
       name: 'The Reading', role: 'boss', mins: 3, secs: 10,
       idea: 'Something thin and very old with a card in each of its hands, reading you out loud half a second before you do it.',
       stands: { quillon: 'Near the way in, out of the fight.' },
-      events: [{ flag: '#reader', what: 'Boss and fourth Hand: the Reader. It answers whatever you did last time, so never do anything twice. When it runs out of cards it has to look at you. Gives up a stay, and is frightened, and then not.', needs: 'toll+bell', mins: 12 },
+      events: [{ flag: '#reader', what: 'Boss and fourth Hand: the Reader. It answers whatever you did last time, so never do anything twice. When it runs out of cards it has to look at you. Gives up a stay, and is frightened, and then not.', needs: 'catch|bell|toll', mins: 12 },
         // asked for, never pressed on you; the prize is a knot, worn on the smock and used at the last row
         { flag: '#reader-again', what: 'The Reader has thrown the cards away and wants to be surprised. It learns nothing and guesses everything, and it laughs when it is wrong.', needs: '#reader+unpick', mins: 9 }],
       items: [{ id: 'ca-pocket-read', kind: 'pocket', needs: '#reader' }],
@@ -105,7 +105,7 @@ const cards: RegionPlan = {
   },
   doors: [
     { id: 'ca-lock', a: 'harness.cardlock', b: 'ear', kind: 'seal', needs: 'toll', looks: 'A door with no handle and a bell for an ear.' },
-    { id: 'ca-1', a: 'ear', b: 'canyon', kind: 'arch', needs: 'ladder', back: '', looks: 'Two cards face to face, forty metres up, and the way on is over the top.' },
+    { id: 'ca-1', a: 'ear', b: 'canyon', kind: 'arch', needs: 'ladder|catch', back: '', looks: 'Two cards face to face, forty metres up, and the way on is over the top.' },
     { id: 'ca-2', a: 'canyon', b: 'index', kind: 'shutter' },
     { id: 'ca-3', a: 'index', b: 'copyists', kind: 'shutter' },
     { id: 'ca-4', a: 'index', b: 'press', kind: 'shutter' },
@@ -115,7 +115,7 @@ const cards: RegionPlan = {
     { id: 'ca-8', a: 'holes', b: 'lacestair', kind: 'arch', needs: 'ladder|bell' },
     { id: 'ca-9', a: 'press', b: 'chain', kind: 'shutter', needs: 'toll', looks: 'A glass inspection door, wired.' },
     { id: 'ca-10', a: 'chain', b: 'lacestair', kind: 'arch', needs: 'catch' },
-    { id: 'ca-11', a: 'lacestair', b: 'blanks', kind: 'arch', needs: 'wick', looks: 'A door sealed with the copyists\' red wax, a hand thick, with every one of their thumbs in it.' },
+    { id: 'ca-11', a: 'lacestair', b: 'blanks', kind: 'arch', needs: 'wick|toll', looks: 'A glass door sealed with the copyists\' red wax, a hand thick, with every one of their thumbs in it. Wax melts, and glass breaks for the right note.' },
     { id: 'ca-12', a: 'blanks', b: 'reading', kind: 'shutter', looks: 'A white door. It opens as you decide to open it.' },
     { id: 'ca-13', a: 'reading', b: 'lastcard', kind: 'seal', needs: '#reader' },
     { id: 'ca-14', a: 'lastcard', b: 'index', kind: 'latch', from: 'lastcard', looks: 'The drawer with your name on it.' },

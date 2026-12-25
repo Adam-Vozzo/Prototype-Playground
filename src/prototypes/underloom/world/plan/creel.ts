@@ -48,7 +48,7 @@ const creel: RegionPlan = {
     crabshelf: {
       name: 'Vacant Possession', role: 'den', mins: 4, secs: 16,
       idea: 'Forty Quills in a queue, in order of size, all waiting for the biggest one to move house. Break the queue, or help it along.',
-      items: [{ id: 'cr-spool-crab', kind: 'spool', how: 'In the best shell. Bring the biggest Quill a bigger bobbin and the whole street moves up one.' }],
+      items: [{ id: 'head-gaff', kind: 'head', what: 'gaff', how: 'A reacher\'s pole, which the queue is using as a handrail. Bring the biggest Quill a bigger bobbin, the whole street moves up one, and nobody needs a rail.' }],
       life: { quill: 6 },
     },
     highracks: {
@@ -77,7 +77,7 @@ const creel: RegionPlan = {
     dowager: {
       name: 'The Dowager\'s Perch', role: 'boss', mins: 3, secs: 12, bed: 'perch',
       idea: 'The top rail, and the oldest pair of scissors in the world, in mourning black, who cannot bear anything to hang loose. Your scarf hangs loose.',
-      events: [{ flag: '#dowager', what: 'Boss: Dowager Shears. She cuts what you stand on; make her cut the thread that holds the chandelier of bobbins up. Or give her the scissors-grinder\'s page and she will let you by.', needs: 'tacking', mins: 9 },
+      events: [{ flag: '#dowager', what: 'Boss: Dowager Shears. She cuts what you stand on; make her cut the thread that holds the chandelier of bobbins up. Or give her the scissors-grinder\'s page and she will let you by.', needs: 'tacking|ladder', mins: 9 },
         // asked for, never pressed on you; the prize is a knot, worn on the smock and used at the last row
         { flag: '#dowager-again', what: 'Dowager Shears asks for another. She has sharpened, and cuts to a dance tune: three measures, and on the third you may take the scissors from her and lead.', needs: '#reader+#dowager', mins: 9 }],
     },
@@ -85,7 +85,7 @@ const creel: RegionPlan = {
       name: 'The Run', role: 'story', mins: 4, secs: 10,
       idea: 'A ladder in the cloth, climbing, with daylight in it, coming apart one row at a time with a noise like rain. It gets to you.',
       stands: { snell: 'Standing, across the gap, where you can see him and not reach him.' },
-      items: [{ id: 'catch', kind: 'stitch', what: 'catch', needs: '#dowager' }],
+      items: [{ id: 'catch', kind: 'stitch', what: 'catch' }],
       events: [{ flag: '#caught', what: 'You catch the dropped stitch and hold it. The broken end is clean: it was cut. Somebody tall across the gap raises their hat to you, and goes. Act one ends.', needs: 'catch', mins: 5 }],
     },
     hoist: {
@@ -108,13 +108,16 @@ const creel: RegionPlan = {
     },
   },
   doors: [
-    { id: 'cr-belt', a: 'drifts.belt', b: 'beltfoot', kind: 'lift', needs: '#carder+tacking', back: '', looks: 'The roving belt, once its drive wheel has a pin through it.' },
+    { id: 'cr-belt', a: 'drifts.belt', b: 'beltfoot', kind: 'lift', needs: '#carder', looks: 'The roving belt, once the wind is off it.' },
     { id: 'cr-thrums', a: 'thrums.gallery', b: 'lowracks', kind: 'shutter', needs: 'catch|ladder' },
+    { id: 'cr-waiter', a: 'selvage.undercroft', b: 'lowracks', kind: 'lift', looks: 'A bobbin hoist, still weighted for bobbins. You weigh about one.' },
+    { id: 'cr-behind', a: 'selvage.mooring', b: 'run', kind: 'drop', needs: 'bell', looks: 'A long way down beside the still heddle, something saffron goes past, climbing. There is warm air coming up with it.' },
+    { id: 'cr-wind', a: 'windgap', b: 'harness.stopped', kind: 'shutter', needs: 'catch', back: '', looks: 'A window that has been left open, over nothing.' },
     { id: 'cr-1', a: 'beltfoot', b: 'lowracks', kind: 'arch' },
     { id: 'cr-2', a: 'lowracks', b: 'counting', kind: 'shutter' },
     { id: 'cr-3', a: 'lowracks', b: 'turning', kind: 'arch' },
     { id: 'cr-4', a: 'lowracks', b: 'crabshelf', kind: 'shutter' },
-    { id: 'cr-5', a: 'turning', b: 'spindles', kind: 'shutter', needs: 'tacking', back: '' },
+    { id: 'cr-5', a: 'turning', b: 'spindles', kind: 'shutter', needs: 'tacking|ladder', back: '', looks: 'A drive wheel that wants something put through it, and next to it the chimney the belt went up.' },
     { id: 'cr-6', a: 'spindles', b: 'highracks', kind: 'arch' },
     { id: 'cr-7', a: 'highracks', b: 'windgap', kind: 'arch' },
     { id: 'cr-8', a: 'highracks', b: 'washing', kind: 'shutter' },

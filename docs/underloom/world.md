@@ -14,20 +14,21 @@ cloth is cut. The thing that kills you every ten minutes is the loom trying to f
 ## 2. What happened (the player learns this in about this order)
 
 1. The Beat presses the same unfinished row over and over. The cloth is wearing through. A dropped stitch is climbing towards Selvage. *(hour 0-1)*
-2. The stitch did not drop. It was cut. *(the Run, 3.5)*
+2. The stitch did not drop. It was cut. *(the Run, any time from hour 2)*
 3. The Toll is not a threat. The Provost rings it so that people have time to hide. It was all they could do. *(Harness)*
 4. A finished cloth is cut off, rolled up and put away, with everybody in it. The four Hands of the loom saw the last card coming and each put in a **stay**:
-   the Dyer let the fires down, the Provost forbade the strings, the Treadler drowned the pedals, the Reader stopped reading. *(any order, 5-12)*
+   the Dyer let the fires down, the Provost forbade the strings, the Treadler drowned the pedals, the Reader stopped reading. *(any order, from hour 3; some people will have freed one before they know what it is)*
 5. The one cutting stays is **Mr Snell, the Finisher**, whose job this is, and who has waited eleven generations with great patience. *(met in four regions first)*
-6. There is no card for Ravel. They were made by Mother Oakum from the *thrums*, the ends left when the last cloth was cut. Belonging to no pattern is why
+6. The long even hills on the southern horizon, that you have been looking at since you first came out into the light, are **the other cloths**. Finished, rolled, laid side by side, and grassed over. *(nobody says it; the Roll makes it plain, and a brave wanderer can work it out in hour three)*
+7. There is no card for Ravel. They were made by Mother Oakum from the *thrums*, the ends left when the last cloth was cut. Belonging to no pattern is why
    they can Unpick. *(the Blanks, then the Roll)*
-7. All four stays are out, and the loom still has not moved, because Ravel has been holding the dropped stitch since hour three: the saffron thread round the
+8. All four stays are out, and the loom still has not moved, because Ravel has been holding the dropped stitch since the Run: the saffron thread round the
    left wrist, visible on the model from `#caught` on. The fifth stay is you. *(the Core)*
-8. You let go. The loom takes one step. You go up to the Reed to decide.
+9. You let go. The loom takes one step. The sun moves by a hand, and beside every shadow in the world there is a strip of ground that has never been faded. You go up to the Reed to decide.
 
 **Settled while writing** (shown, or answered if asked; the ones marked · are never said aloud):
 - Snell cut the stitch, and says so if asked. One row was wearing through under everybody; one clean cut climbing towards the town would make the Hands let go. He hadn't reckoned on you.
-- You pull the stays in good faith: after `#caught` Quillon works out that the loom is stuck in four places and beats one row because of it. Free them and the Beat stops. Each Hand then tells you what that means. You have been doing Snell's work.
+- You pull the stays in good faith: after `#caught`, or after the first Hand if you get to one sooner ("something let go. I felt it in the floor. Where *were* you?"), Quillon works out that the loom is stuck in four places and beats one row because of it. Free them and the Beat stops. Each Hand then tells you what that means. You have been doing Snell's work.
 - Each Hand punishes itself for a harm that didn't happen, and the proof lies in its own region: Murrey's street all walked out (a note on the blue door, `dye.tidemark`); the Provost's bell saved Elsie, the dog and the Hoopers (a complaint stuffed in a bell, `harness.stopped`); the Treadler's
   families left by the wheel and one flower lived (`treadles.lowroad`); the Reader let people off and hid it from itself (`cards.misfile`). Bringing the proof back is what forgiving is. You can also say no.
 - · The mistake in the first cloth is Oakum: the child ran out of room and put the house on the tortoise. She has been through every cutting, picking up the ends.
@@ -47,8 +48,10 @@ hands says "I am so sorry. Would you mind?" You wake in the Heap with nothing bu
 
 **The first hour, and where people stop playing.** Not at the first boss (about 5 in 100, on Steam's own figures for *Hollow Knight* and *Dark Souls*) but on the way to the next goal after it, where those two and *Tunic* lose up to a quarter. So:
 - **0:00-0:24, the Heap to the Snarl.** Something funny or beautiful within a minute. A very small Tangle before the big one. The first Toll is under a minute long, and you see it from somewhere safe.
-- **0:33, Selvage.** One person, one sentence, one job, within two minutes of the arch, about them and not about the world. Quillon points it out on his model, and the place itself can be seen from the square. You may leave at once.
-- **0:50-1:40, down again to the first new stitch.** The bucket stops facing the lit road. Whatever is too hard for now looks like *later* from outside, is met where you can see it coming, and has a way out in plain view. Nothing new to *do* for more than half an hour is a mistake; here it is the Fleece, the wind and Wray.
+- **0:33, Selvage.** Three people, three worries, three places you can see from where they're standing; about them and not about the world; none of them says "first". **Quillon**: a dropped stitch is climbing the cloth, up past the Creel, and somebody ought to be up there with a hook. **A cold stove
+  and an empty peg**: no wool has come up the lit road from the Drifts since the wind got up. **The Ha'penny Three**, who have not lost anybody, have laid four cups; Farthing went after a light that bowed, towards Mothwood. And under the Weights there are some loose boards that nobody mentions. You may leave at once, any way you like.
+- **0:46-2:00, down or up again, to the first new stitch.** Whatever is too hard for now looks like *later* from outside, is met where you can see it coming, and has a way out in plain view. Nothing new to *do* for more than half an hour is a mistake, so each of the four ways has something within
+  ten minutes: Fleeces, the wind and Wray; the lamp that bows and the grubs; forty Quills in a queue and a reacher's pole; black water with lamps lit under it.
 
 ## 3. The stack
 
@@ -68,56 +71,70 @@ North is what has not been woven yet, south is what has. East is the mill that f
 
 ### What holds it up
 
-**One building, one machine.** Everything stands inside a single mill hall, about 560 m wide, 400 m deep and 550 m high, with a loom in it. The owner's first note on our first picture was that it looked like
-platforms floating in the sky. It must never look like that again. A player should be able to draw this section from memory after ten hours.
+**One valley, one machine.** The owner's two notes, which are one note: it must never look like platforms floating in the sky, *and* it needn't be under a roof. "I just mean places need to feel grounded in the world." So: solid ground that goes on, and sky over it. A player should be able to draw this section from memory
+after ten hours.
 
-- **The Frame** is the loom itself: four Posts of black oak strapped with iron, floor to roof, and the great beams between them. A Post passes through or beside rooms of several regions and is always the same
-  Post: same grain, same straps, and white numerals painted up it, one every ten metres, that say how high you are.
-- **The Warp** is the threads: thousands of them, from the Creel in the north, over Selvage, through the Harness and the Reed, to the last row in the south. Wherever you can look up in the middle of the world you see
-  it, and it always runs north to south. It is the compass.
+A river gorge runs north to south, some 570 m from side to side, and a loom stands in it as a mill stands over its stream. A brick mill was built round the loom. Most of that has come down: what stands is a north wall against the cliff, a stack of works on the east bank, a chimney or five, piers, arches and
+trusses with ivy on them. The rest is grass, wool, trees made of linen, and water. It is late afternoon. It has been late afternoon for eleven generations.
+
+- **The land.** *North*, a cliff, and beyond it the country that hasn't been woven yet: bleached, bare, the colour of canvas, then only white haze. *East*, terraces of brick works one above another up the bank, the Dyeworks dug in under the Drifts. *West*, a long slope of folded linen that has gone to wood. *Bottom*, a lake, where the
+  Treadler let the river in. *South* the valley opens, the Roll lies across its mouth like a hill, and behind it stand the Downs: long, even, rounded hills in rows, each a little greener and softer than the last, to the horizon. Quillon has a theory about the Downs. It's wrong.
+- **The loom.** Four Posts of black oak strapped with iron, from the rock of the river bed to far above the rim, and the great beams between them, let into the cliff and the works. A Post passes through or beside rooms of several regions and is always the same Post: same grain, same straps, and white numerals painted
+  up it, one every ten metres, that say how high you are.
+- **The Warp** is the threads: thousands of them, from the Creel in the north, over Selvage, through the Harness and the Reed, to the last row in the south. Wherever you can look up in the middle of the world you see it ruled across the sky, and it always runs north to south. It is the compass.
 - **The Cloth** comes down from that last row, over the breast beam and round the Roll.
-- **No sky below the Crown.** Where another game has sky, this one has height: walls going up into dusk, the undersides of places you've been, light falling from the roof through threads. The first real sky is on the Crown, after
-  nine hours or so, and the last scene is the first time anyone hangs anything out of doors.
+- **The sky stopped too.** One sky for everybody, warm and low in the south-west, clouds in combed rows that don't move. Things have been in the same light so long that they've faded everywhere but in the shadows. In the Crown alone there is weather. After `#row` the sun has gone on by one hand and the clouds with it.
+- **Outdoors and indoors take turns.** Out: Selvage, the Drifts' fields and yards, Mothwood, the Treadles' shore and lake, the Creel's outer racks, most of the Thrums, the Crown, the Reed. In: the mill's working floors, the Dyeworks, the Harness's offices, the Cards, drains, cellars, hollow knots, the inside of the Roll. No more than three rooms of
+  either without a taste of the other: a window, a hole in a wall, a yard. Coming out into the light after ten minutes of cellars is one of the best things a place can do, and so is getting in out of the wind.
 
 | Region | What it is a part of, and what bears it | Above you | Below you |
 | --- | --- | --- | --- |
-| Selvage | A town built on a stopped shuttle: a wooden hull as long as a street, lying on the threads where it stopped, moored to one still heddle and shored up on the breast beam's joists | The Warp, the Harness hung from the roof | Keel, mooring ropes, joists, cellars, then the Thrums |
-| Thrums | The cut ends hanging under the town. **Every cord is tied to the breast beam's joists or the shuttle's keel.** Roads are bundles lashed along cables slung from Post to Post; halls are hollow knots, stairwells, the bays between beams | The underside of Selvage: the hull's ribs and keel, joists, cellar floors, drains, washing, lit cracks between boards | Ends tapering away, then the Treadles' water with its lamps |
-| Drifts | The carding mill, a factory built against the east wall. Fields are factory floors under metres of settled lint; hills are buried machines | Iron roof trusses, skylights with panes missing, chimneys | Boards, then the Dyeworks' warmth |
-| Dyeworks | Brick cellars under the Drifts, standing on the ground | Vaults, and the Drifts' floor steaming | Drains, running west into the Treadles |
-| Treadles | The loom pit: the building's floor, flooded. Pedals as long as streets, on one axle between the Posts | The Long Drop, a green star | Stone |
-| Creel | A scaffold of racks against the north wall, storey on storey, holding the bobbins the Warp comes from | The Cards | Selvage's roofs, the Drifts, the ground far down |
-| Cards | The reading gallery on the Creel's shoulders: shelves, drawers, and the chain of cards looped over the beams | The roof | The Creel, straight down between leaves |
-| Harness | Offices hung from the roof beams by the heddle strings, directly over the town | The Crown's beams | Selvage, between your feet |
-| Crown | The top beams of the loom and the slates over them | Sky. The only one | Everything |
+| Selvage | A town built on a stopped shuttle: a wooden hull as long as a street, lying across the loom's joists in the middle of the valley like a boat on a slip, moored to one still heddle | Sky, ruled with the Warp; the Harness | Keel, mooring ropes, joists, cellars, then the Thrums |
+| Thrums | The cut ends hanging under the town, a green forest upside down in the gorge. **Every cord is tied to the loom's joists or the shuttle's keel.** Roads are bundles lashed along cables slung from Post to Post and from bank to bank; halls are hollow knots, stairwells, the bays between beams. Daylight comes in from the sides, between the cords | The underside of Selvage: the hull's ribs and keel, joists, cellar floors, drains, washing, lit cracks between boards | Ends tapering away, then the lake with its lamps; the banks either side |
+| Drifts | The carding mill, on the upper terraces of the east bank. Its fields are yards and factory floors under metres of settled lint, some with no roof left; its hills are buried machines | White sky, chimneys, trusses with panes missing | Ground: boards or cobbles under the wool, then the Dyeworks' warmth |
+| Dyeworks | Brick vats and vaults dug into the east bank under the Drifts, with drying lofts and yards open to the gorge | Vaults, and the Drifts' floor steaming | Drains, running west into the lake |
+| Treadles | The bottom of the valley, flooded: a lake with a street under it. Pedals as long as roads, on one axle between the Posts, piers and landing stages at the edge | The underside of everything, green, with sky at the sides | The river bed |
+| Creel | Racks for the bobbins the Warp comes from, storey on storey up the one wall of the mill that still stands, with the cliff behind it, open to the south and the sun | The Cards | Selvage's roofs, the Drifts, the lake far down |
+| Cards | The reading gallery on the clifftop, half in the rock: shelves, drawers, and the chain of cards looped over the beams | Its own roof, whole, with one corner off | The Creel, straight down between leaves |
+| Harness | Offices hung from the loom's top beams by the heddle strings, directly over the town, with tall windows and a great deal of air outside them | The Crown | Selvage, between your feet |
+| Crown | The top of the loom, higher than the cliffs, and what's left of the mill's roof on it | Weather. The only place that has any | Everything |
 | Reed | A comb as big as a cathedral front, on two sword arms from the Crown, south of the town | Its arms | The last row |
-| Roll | The finished cloth wound on its beam between the two south Posts | The last row, the Reed's edge like a keel | The Treadles |
-| Mothwood | The linen store down the west wall: cloth folded on shelves and forgotten, folds as big as hillsides | Shelves above shelves | Shelves below |
+| Roll | The finished cloth wound on its beam between the two south Posts, across the mouth of the valley | The last row, the Reed's edge like a keel | The lake's outflow, and the first of the Downs |
+| Mothwood | The linen store, on the terraces of the west bank: cloth folded, stacked and forgotten until it was a hillside, and then a wood | A canopy of lace and leaves, stars of light through it | Fold under fold, down to the water |
 
 **Seven rules for every room** (where they come from, with the rooms of *Metroid Prime* and *Dark Souls* that taught us: [research/cohesion.md](research/cohesion.md))
 
 1. **Show what bears it, both ends of it.** No floor without a beam, cable, wall, rack or ground you can follow with your eye to something fixed. No cord that just goes up into fog. Where a floor's edge shows it is at least 0.6 m thick,
    made of something (boards on joists, brick courses, a bundle lashed round), and has an underside.
-2. **It is a part of something**, with a use: the inside of a bobbin, a bay between joists, the top of a beam, a drain. You are *inside* something nearly always: wall on two sides or more, and what isn't wall
-   is a hole in a wall with a real place behind it. Bare background fills at most a quarter of any view from a door or the middle, and none of it below the horizon. From an open room you see at least three *real* places at their true positions.
-3. **Something under you and something over you**, always. A drop has a bottom you can make out: roofs, water, nets, lamps.
+2. **It is a part of something, and the something goes on.** The inside of a bobbin, a bay between joists, the top of a beam, a yard, a bank. At its edge you can see what comes next: a slope, a wall, a roof, a road, water. Sky is welcome, as much as the place deserves; **below the horizon there is never bare background**. Outdoors has
+   sides as well: a bank, a hedge of cords, the wall of the next building. From an open room you see at least three *real* places at their true positions, and somewhere you haven't been yet that you'd like to go.
+3. **Something under you, always**, and a drop has a bottom you can make out: roofs, water, nets, lamps, grass.
 4. **The same thing from both sides.** Doors sit in walls a metre thick or more. Pipes, cables, Posts, drains and beams that go into a wall come out in the next room in the same place, the same size. Each region has one great object that
    runs through at least four of its rooms (`frame.ts` has them), as a wreck runs through a dozen rooms of *Metroid Prime*.
 5. **A border is a walk.** Between the last room that is all yours and the first that is all theirs lie at least 40 m, or ten seconds, where materials, light and sound mix, with no straight view from end to end. So the first room each side of a
    border belongs half to the neighbour. The loudest steady sound of a place is heard in the room before it.
-6. **You can tell the way home**: by the Warp, the numbers on a Post, the light from above, or Selvage itself.
+6. **You can tell the way home**: by the Warp, the numbers on a Post, the sun (south-west, always), or Selvage itself.
 
 7. **It shows its use.** In one line: what was made, kept or carried here, how it came in, how it left. Two things in the room show it, and one is worn by it.
 
 **The test:** show a picture of the room to somebody who knows nothing. Can they say what holds the ground up, what is below it, and what kind of place it belongs to? If not, it isn't finished.
 
-The Frame, the Warp, the walls and the outsides of all twelve regions are real geometry at true positions, seen from every room that can see out: `world/frame.ts` and `world/vistas.ts`, by `architect`.
+The land, the Frame, the Warp and the outsides of all twelve regions are real geometry at true positions, seen from every room that can see out: `world/land.ts`, `world/frame.ts` and `world/vistas.ts`, by `architect`; the light and the sky by `look`.
 
 Three landmarks only, drawn on a layer fog doesn't eat (`world/vistas.ts`): the still heddle, the Weathercock, the drowned lamps. Every region also has one big silhouette of its own, seen
 from where its plan's `sees` says, at its true bearing.
 
-**Shape of the journey:** narrow (Thrums, the first sight of Selvage at 0:45, Drifts), a long climb (Creel) and the lift home at 3:30, wide (Harness, Dyeworks, Mothwood in any order), deep and
-high (Treadles, Cards, Crown in any order), narrow again (Roll, `#row`, Reed).
+### Whose route is it?
+
+The player's. (Where this comes from, and what was changed for it: [research/agency.md](research/agency.md).) The world has a shape, but no order:
+
+- **Tight, loose, tight.** Forty-six minutes with one way on (Heap, Snarl, up into the light, the town). Then it opens: four ways from the town at once, and from hour two on, five or six places with something new in them at any moment. After all four Hands, tight again: the Roll, the row, the Reed.
+- **No region is first.** Whichever way somebody came in, the first two rooms teach the place's own rule from nothing, gently.
+- **Two ways into everything**, by different means, except the Reed. Two uses at least for each new stitch, in different directions, one of them back the way you came.
+- **Dark, deep, loud and far instead of locked**, wherever that will do. Being too early is allowed. It looks like *later*, it has a way out in plain view, and there is something small down there for people who don't listen.
+- **Name the goal, never the road.** Once you know there are four stays, four marks appear on a map that is otherwise blank there. Nobody draws a line to them.
+- **Almost any fight can be missed**: the Carder, the Dowager, Tinea, the Pike, the Kite. Nothing tells you that you've missed one. The four Hands can't be, and come in any order.
+- **People have errands of their own.** Pim, the Three, Wray and Snell are where they'd be, not where you'd need them.
 
 ## 4. How hard, how generous
 
@@ -129,7 +146,7 @@ high (Treadles, Cards, Crown in any order), narrow again (Roll, `#row`, Reed).
 - **One idea per room**: shown safely, then with a price, then turned round; the idea is in the plan. Three things to notice in every room, one of them not needed. No corridor without something in it.
 - **Every fight has another way**: past it, over it, feed it, wait for it to leave, set something else on it. No main door is locked until everything is dead, bosses apart.
 - Rooms emptied stay empty until the next Beat. Then who comes back depends on who is left next door.
-- **Difficulty follows how many Hands are done**, by *who* turns up and what they do together, never by more hit points.
+- **Difficulty follows how many Hands are done**, by *who* turns up and what they do together, never by more hit points. A place's own nature does the rest: the Drifts, lower Creel and Mothwood's edge are kind, the Harness and Dyeworks less so, the Treadles, Cards and Crown not at all.
 - Lint: about 120 an hour early, 200 in the middle, 320 late. Needs are free (beds, first map of each region from finding its board, the shuttle). Wants cost.
 - If someone finds nothing new for 20 minutes, one of the people in Selvage has a rumour that names a place. Never sooner, never an arrow.
 

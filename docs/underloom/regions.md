@@ -7,16 +7,18 @@ tell a friend. If a room is done and the idea isn't the first thing you'd say ab
 
 1. **Walk it on paper.** List each room's doors with their sizes, heights and what they need. Decide where the eye goes on entering from *each* door, and what the hero can and can't do yet (`plan.mjs` says when people arrive and with what).
 2. **Block it out, whole region, before dressing any of it.** Floors, walls, the route, the gates. Then drive the real hero through every door both ways with exactly the stitches they'd have, and again with everything. Fix heights now. Commit.
-3. **Look next door.** Before dressing a room, stand in each room it joins, in your region and out of it, and match what you see. No material, lamp or loop belongs to one room only. Light gets darker with depth.
+3. **Look next door.** Before dressing a room, stand in each room it joins, in your region and out of it, and match what you see. No material, lamp or loop belongs to one room only. Light gets darker with depth, and outdoors the sun is always low in the south-west.
 4. **One finished room.** Take the region's best room all the way: kit pieces, light, sound, animals, words. Send `main` a picture. Then do the rest to that standard.
 5. **Live things**: animals where they'd choose to be, doors, moving parts, items, readable things, events, the flip.
 6. **Play it**, twice, from the region's entrance with the right stitches, driving the real hero with real input. Then stand in every room for ten seconds and look at it.
 
 ## What makes a room
 
-- **It holds together.** Before anything else, the seven rules in [world.md](world.md) §3, "What holds it up". Walls first: build the thing the room is inside, then cut the room out of it. Platforms in a void are the one thing the owner has told us not to make.
+- **It holds together.** Before anything else, the seven rules in [world.md](world.md) §3, "What holds it up". Build the ground, the bank, the building or the beam the room belongs to first, then the room. Open air is welcome and so is sky. Platforms in a void are the one thing the owner has told us not to make.
 - **One idea, three beats**: where you can see it and nothing goes wrong; where it costs something; where it is turned round. Twelve seconds to cross once you know it.
 - **A composition from each door**: something near and dark at the side, the thing the room is about in the middle distance, something pale and enormous behind. Light on where you could go. If a picture taken from the doorway isn't worth keeping, change the room.
+- **Whoever comes, from wherever, with whatever.** Nobody can say in what order your region is met ([research/agency.md](research/agency.md)). Its first two rooms *from each entrance* teach its rule from nothing. Somebody who's too early sees that they are, and sees the way out. Somebody very late is quick, and finds something new.
+- **A reason to go there, seen from here.** In every open room something in the distance makes a person say "what's *that*?", and it's a real place.
 - **Up and down.** At least three heights in any room over 20 m. Paths cross over one another, so that you see where you'll be and where you were.
 - **More than one way through** wherever the hero could take a clever route: over, under, by stealth, by animal, by moving matter about. Don't build a wall to stop somebody being clever; put something small there for them instead.
 - **Three things to notice**, one of them nothing to do with you: a room was used for something, by people of a certain size, and stopped on a certain day. Things are worn where hands went.

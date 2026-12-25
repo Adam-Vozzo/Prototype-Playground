@@ -7,12 +7,17 @@ eighteen large pictures of the two games; interviews with [LeRoy Strauss](https:
 the [Dark Souls design interview](https://darksouls.wiki.fextralife.com/Dark+Souls+1+-+Design+Works+Interview); transcripts of both owner's videos and of [chalkbound](https://www.youtube.com/watch?v=LUipZ9C3H58) and
 [illusory wall](https://www.youtube.com/watch?v=sr0ayFx4tBY). **Not seen:** the drawn maps inside the two videos (YouTube asked for a human check before frames could be taken), the Reddit thread, and the Fandom and StrategyWiki room pages. Added since: [Zoid Kirsch](https://metroiddatabase.com/?p=20734), one of Prime's programmers, on doors, halls and elevators, and [Miyazaki to Edge](https://www.gamebanshee.com/kwpxf) on borders.
 
+## Read this first
+
+The first version of this page took the owner's note about "random platforms floating in the sky" to mean "indoors". It didn't: "I didn't mean everywhere had to be indoors under a roof… I just mean places need to feel grounded in the world." So habit 2 and rule 2 below have been put right. What our two teachers do is not *roofs*, it's *ground*:
+*Tallon Overworld*, *Phendrana's shorelines*, *Firelink* and *Darkroot* are all out of doors with plenty of sky, and none of them floats, because the ground goes on to a cliff, a wall or water, and what's below the horizon is always some place.
+
 ## The short answer
 
 They don't decorate rooms until they match. They build one solid thing and cut rooms out of it. Four habits do most of the work, and all four can be checked by a script or a screenshot:
 
 1. **Rooms touch.** There is no "between".
-2. **Walls first.** You are in something, nearly always. What isn't wall is a hole in a wall, with a real place behind it.
+2. **Ground first.** You are on something that goes on: a bank, a wall-top, a yard, a building. Outdoors has sides too.
 3. **Change takes a walk.** A border is a stretch of road with its own shape, not a door.
 4. **Low things are never sky.** Look down and there is a floor, a roof, water or a wall going down.
 
@@ -24,7 +29,8 @@ is the road. *Undead Burg*: the walkways are the tops of walls about five metres
 
 **2. Enclosed, with holes.** In the eighteen pictures almost every view has wall on two or more sides, and sky fills none to a quarter of it. *Ruined halls (Chozo)*: walls both sides, the roof broken so that you see more ruin through the break. *Lava Lake (Magmoor)*: rock all round. *Firelink*: a bowl, with a retaining wall, a cliff, and aqueduct arches
 across the top. Even the open rooms are courtyards, not decks.
-→ **Rule: in a picture from each door and from the middle, bare background fills at most a quarter, only in rooms the plan calls open, and never anywhere below the horizon.** (Paint the background bright pink and count.)
+→ **Rule: in a picture from each door and from the middle, there is never bare background below the horizon: land, water, roofs, trees or walls, at true positions. Above it, sky is as welcome as the place deserves in rooms the plan calls open; a closed room shows none except through a real hole.** (Paint the background bright pink and count what's below the horizon: it should be nothing.) *This
+used to say "at most a quarter of any view". That's a fair description of the eighteen pictures, not something to build by.*
 
 **3. The shape follows a use.** *Sen's Fortress*: the stairs are worn hollow where the boulders roll. *Phendrana's research yards*: pipes cross the floor because the labs need feeding. *The Depths* is the Burg's sewer, so it's under it, and its waste runs out into Blighttown. *New Londo* was drawn from Mont-Saint-Michel because a real place carries more information
 than an invented one.
@@ -58,9 +64,9 @@ is the sound of home; under the owner's video people still name hearing it from 
 
 | Ours | Theirs | What to do |
 | --- | --- | --- |
-| "Rooms are enclosed unless there's a reason", with no number | Wall on two or more sides, background a quarter at most | Take rule 2 as it stands and test for it. Twenty-six of our 156 rooms are marked open |
+| "Rooms are enclosed unless there's a reason" | Outdoors and indoors take turns; outdoors has sides, and ground that goes on | Done: the world is a valley now, not a hall. [world.md](../world.md) §3 |
 | "Borders leak" in the last **ten metres** | 40 m of lift room and about 75 m of hall, each side | Of our 26 ways between regions, 19 are one door in one wall (the rest are lifts and falls). Give the rooms on both sides of each a shared 40 m |
-| "No sky below the Crown" | | The plan disagrees with itself: eleven rooms outside the Crown and the Reed are marked `open`, which the plan defines as "the sky is above", and the Toll Road's idea is still "the first sky" |
+| "No sky below the Crown" | Sky wherever you come out of doors | Withdrawn. The sky is everywhere, and stopped; only the Crown has weather |
 | "At least three real places at true positions" | True within a nudge, and both ways | Checked by script: Measured against where the rooms now stand, six of the plan's `sees` lines point the wrong way (listed below). The Roll never looks back at Mothwood, nor the Drifts at the Thrums |
 | Nothing on edges and undersides | Thick, coped, coursed | Rule 1. This alone would have saved our first picture |
 | Nothing on wear or on goods passing through | Worn steps, pipes, drains | Rule 3 |

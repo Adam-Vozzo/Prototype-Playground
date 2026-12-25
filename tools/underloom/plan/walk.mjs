@@ -33,8 +33,9 @@ function reach(w, from, K, known) {
 /**
  * `style`: 'typical' leaves secrets it isn't led to and won't go back more than `far` seconds for something that opens nothing;
  * 'all' wants everything; 'rush' knows the way and only fetches `wants`. All go to `end` last, the thing that finishes the game.
+ * 'wander' goes where it likes: near things are likelier, nothing is certain (`rng`, and `roam`, how many seconds away still tempts).
  */
-export function walk(w, { style, goal, end, wants, far = 150 }) {
+export function walk(w, { style, goal, end, wants, far = 150, rng = Math.random, roam = 45 }) {
   let here = w.start,
     clock = 0,
     explored = 0,
@@ -46,6 +47,7 @@ export function walk(w, { style, goal, end, wants, far = 150 }) {
     byRegion = {},
     order = [],
     gains = [],
+    choices = [],
     steps = [];
   const region = (r) => w.rooms[r].split('.')[0];
   const spend = (r, s, kind) => {
@@ -73,9 +75,24 @@ export function walk(w, { style, goal, end, wants, far = 150 }) {
       if (t.kind === 'latch') continue;
       const doors = [];
       for (const e of w.edges)
-        if (known.has(e.from) && !crossed.has(e.door.id) && !passes(e.alts, before) && passes(e.alts, K)) doors.push({ door: e.door.id, room: w.rooms[e.from], to: w.rooms[e.to] });
+        if (known.has(e.from) && !crossed.has(e.door.id) && !passes(e.alts, before) && passes(e.alts, K))
+          doors.push({
+            door: e.door.id,
+            room: w.rooms[e.from],
+            to: w.rooms[e.to],
+          });
       const things = w.things.filter((o) => o.kind !== 'latch' && known.has(o.room) && !taken.has(o) && !passes(o.alts, before) && passes(o.alts, K)).map((o) => ({ id: o.id, kind: o.kind, room: w.rooms[o.room] }));
-      gains.push({ what: t.gives, kind: t.kind, room: w.rooms[r], clock, rooms: known.size, doors, things, next: count(K, r), names: Object.fromEntries(doors.map((d) => [d.door, 1])) });
+      gains.push({
+        what: t.gives,
+        kind: t.kind,
+        room: w.rooms[r],
+        clock,
+        rooms: known.size,
+        doors,
+        things,
+        next: count(K, r),
+        names: Object.fromEntries(doors.map((d) => [d.door, 1])),
+      });
       lift(r); // it may open something right here
       return;
     }
@@ -91,6 +108,8 @@ export function walk(w, { style, goal, end, wants, far = 150 }) {
     }
     lift(r);
   };
+  /** The secrets this one happens to notice: about half. */
+  const fond = new Set(style === 'wander' ? w.rooms.map((_, r) => r).filter(() => rng() < 0.5) : []);
   const first = count(K, here);
   arrive(here);
   const done = () => goal({ home: new Set([here]), K, at: here });
@@ -98,14 +117,16 @@ export function walk(w, { style, goal, end, wants, far = 150 }) {
     if (style !== 'all' && done()) break;
     const { dist, prev } = reach(w, here, K, known);
     let best = null;
+    const offers = [];
     const offer = (r, cost) => {
+      if (r !== here && style === 'wander') offers.push({ r, cost });
       if (r !== here && cost < (best?.cost ?? Infinity)) best = { r, cost };
     };
     for (const [r, d] of dist) {
       if (style === 'rush') continue;
       const worth = w.lying[r].filter((t) => !taken.has(t) && t.kind !== 'latch' && passes(t.alts, K));
       if (!known.has(r)) {
-        if (style === 'typical' && role(w, r) === 'secret' && !w.lying[r].some((t) => wants?.has(t.term))) continue;
+        if ((style === 'typical' || (style === 'wander' && !fond.has(r))) && role(w, r) === 'secret' && !w.lying[r].some((t) => wants?.has(t.term))) continue;
         if (r === end?.room) continue;
         // On from where you came is easier to choose than back past it.
         offer(r, d + (region(r) !== region(here) ? 25 : 0) + (prev.get(r).e.door.kind === 'drop' ? 15 : 0));
@@ -114,6 +135,19 @@ export function walk(w, { style, goal, end, wants, far = 150 }) {
         if (opens || style === 'all') offer(r, d + 20);
         else if (d < far) offer(r, d + 40);
       }
+    }
+    if (offers.length) {
+      const least = Math.min(...offers.map((o) => o.cost));
+      let total = 0;
+      for (const o of offers) total += o.w = Math.exp(-(o.cost - least) / roam);
+      let x = rng() * total;
+      best = offers.find((o) => (x -= o.w) <= 0) ?? offers.at(-1);
+      choices.push({
+        clock,
+        here: w.rooms[here],
+        regions: new Set(offers.map((o) => region(o.r))).size,
+        n: offers.length,
+      });
     }
     if (style === 'rush') {
       // Knows the building: nearest wanted thing that can be had now, else whatever way leads on.
@@ -136,5 +170,21 @@ export function walk(w, { style, goal, end, wants, far = 150 }) {
       arrive(e.to);
     }
   }
-  return { style, clock, explored, travelled, byRegion, order, gains, first, known, taken, K, steps, finished: done(), at: w.rooms[here] };
+  return {
+    style,
+    clock,
+    explored,
+    travelled,
+    byRegion,
+    order,
+    gains,
+    first,
+    known,
+    taken,
+    K,
+    steps,
+    choices,
+    finished: done(),
+    at: w.rooms[here],
+  };
 }

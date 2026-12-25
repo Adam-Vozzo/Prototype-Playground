@@ -61,7 +61,7 @@ const roll: RegionPlan = {
       name: 'The Core', role: 'story', mins: 5, secs: 12,
       idea: 'The first cloth of all, at the middle, no bigger than a handkerchief. A child\'s practice piece, with a mistake in it. The mistake is alive and lives upstairs.',
       items: [{ id: 'ro-page-core', kind: 'page', what: 'core' }],
-      events: [{ flag: '#row', what: 'All four stays are out and the loom has still not moved, because you have been holding a stitch since the Creel. You let go. The loom takes one step. Act three.', needs: '#truth+#dyer+#provost+#treadler+#reader', mins: 6 }],
+      events: [{ flag: '#row', what: 'All four stays are out and the loom has still not moved, because you have been holding a stitch since the Creel. You let go. The loom takes one step. Act three.', needs: '#caught+#truth+#dyer+#provost+#treadler+#reader', mins: 6 }],
     },
     stairs: {
       name: 'The Back Stairs', role: 'way', mins: 3, secs: 12,
@@ -69,7 +69,7 @@ const roll: RegionPlan = {
     },
   },
   doors: [
-    { id: 'ro-moth', a: 'moth.hole', b: 'outer', kind: 'seal', needs: 'unpick', looks: 'A door sewn shut in red.' },
+    { id: 'ro-moth', a: 'moth.hole', b: 'outer', kind: 'seal', needs: 'unpick|#tinea', looks: 'A door sewn shut in red, and the cloth eaten away to the very edge of it. Her children, once awake, are not so well brought up.' },
     { id: 'ro-treadles', a: 'treadles.underbeam', b: 'galleries', kind: 'seal', needs: 'unpick', looks: 'A seam sewn shut in red, and wet.' },
     { id: 'ro-1', a: 'outer', b: 'galleries', kind: 'arch' },
     { id: 'ro-2', a: 'outer', b: 'rubbings', kind: 'shutter' },

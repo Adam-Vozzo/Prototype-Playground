@@ -11,7 +11,7 @@ const selvage: RegionPlan = {
   was: 'Net-menders and lamp-lighters, who tied their town to the one thing that had stopped moving. They have been about to leave for eleven generations.',
   mood: 'Stoves, washing, one low bell. Sepia, lamplit, late in the day whatever the time is.',
   flip: 'Eight visible changes, one after each big thing you do: Wray\'s Fleeces on the green, Madder\'s colours on the awnings, the choir, the shuttle, Farthing home. After the Treadler the square is flooded and dark until someone fetches Pim. After #row the whole town hangs four degrees out of true, and Quillon\'s loft and Hob\'s gate are empty.',
-  sees: ['town: the reed, south, right across the hall', 'mooring: the Harness above, the Creel north', 'undercroft: the plumb-bob in the Thrums, down to the south-west'],
+  sees: ['town: the reed, south, with the long hills behind it going off in rows', 'mooring: the Harness above, the Creel north', 'undercroft: the plumb-bob in the Thrums, down to the south-west'],
   box: { min: [-90, -30, -90], max: [90, 60, 90] },
   rooms: {
     town: {
@@ -47,7 +47,7 @@ const selvage: RegionPlan = {
   doors: [
     { id: 'se-hatch', a: 'town', b: 'undercroft', kind: 'shutter', looks: 'A trapdoor by the winch.' },
     { id: 'se-berth', a: 'town', b: 'berth', kind: 'arch' },
-    { id: 'se-mooring', a: 'town', b: 'mooring', kind: 'arch', looks: 'Rings up the still heddle, the first one four metres off the roof.', needs: 'catch', back: '' },
+    { id: 'se-mooring', a: 'town', b: 'mooring', kind: 'arch', looks: 'Rings up the still heddle, the first one four metres off the roof, and between them a seam deep enough for fingers.', needs: 'catch|ladder', back: '' },
     { id: 'se-stove', a: 'town', b: 'cellar', kind: 'latch', from: 'cellar', looks: 'Oakum\'s stove. It is warmer behind than it should be.' },
   ],
 };

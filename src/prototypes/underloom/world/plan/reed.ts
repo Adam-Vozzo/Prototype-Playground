@@ -40,7 +40,7 @@ const reed: RegionPlan = {
       name: 'The Fell', role: 'boss', open: true, mins: 3, secs: 10,
       idea: 'The edge, where what has happened meets what hasn\'t. Mr Snell takes off his hat, his coat and his gloves, and folds them.',
       stands: { snell: 'The far end of the row.' },
-      events: [{ flag: '#finisher', what: 'Last boss: Mr Snell, the Finisher, on a floor one row wide that gets longer as you fight. Fair, exact, and sorry.', needs: 'running+tacking+catch+ladder+bell+unpick', mins: 16 }],
+      events: [{ flag: '#finisher', what: 'Last boss: Mr Snell, the Finisher, on a floor one row wide that gets longer as you fight. Fair, exact, and sorry.', needs: 'running+catch+unpick', mins: 16 }],
     },
     hook: {
       name: 'The Last Row', role: 'story', open: true, mins: 8, secs: 10,
@@ -52,9 +52,9 @@ const reed: RegionPlan = {
   doors: [
     { id: 're-arm', a: 'crown.swordarm', b: 'armfoot', kind: 'lift', needs: '#row', looks: 'The arm. It has not moved while you have been looking. Then, after the Roll, it has.' },
     { id: 're-1', a: 'armfoot', b: 'dents', kind: 'arch' },
-    { id: 're-2', a: 'dents', b: 'batten', kind: 'arch', needs: 'ladder+running+bias' },
-    { id: 're-3', a: 'batten', b: 'rowend', kind: 'arch', needs: 'catch+bell' },
-    { id: 're-4', a: 'rowend', b: 'shed', kind: 'arch', needs: 'tacking+catch' },
+    { id: 're-2', a: 'dents', b: 'batten', kind: 'arch', needs: 'bias|ladder|catch+bell' },
+    { id: 're-3', a: 'batten', b: 'rowend', kind: 'arch', needs: 'catch|bell' },
+    { id: 're-4', a: 'rowend', b: 'shed', kind: 'arch', needs: 'tacking|catch|ladder' },
     { id: 're-5', a: 'shed', b: 'fell', kind: 'seal', needs: 'unpick', looks: 'The last knot, in red.' },
     { id: 're-6', a: 'fell', b: 'hook', kind: 'seal', needs: '#finisher' },
     { id: 're-7', a: 'shed', b: 'selvage.berth', kind: 'latch', from: 'shed', looks: 'The shuttle\'s own track, going out into the light.' },

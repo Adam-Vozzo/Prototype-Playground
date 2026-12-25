@@ -119,7 +119,7 @@ const harness: RegionPlan = {
     },
   },
   doors: [
-    { id: 'ha-moor', a: 'selvage.mooring', b: 'moorhead', kind: 'arch', needs: 'catch', back: '' },
+    { id: 'ha-moor', a: 'selvage.mooring', b: 'moorhead', kind: 'arch', needs: 'catch|ladder', back: '' },
     { id: 'ha-1', a: 'moorhead', b: 'narthex', kind: 'shutter', looks: 'A very tall door, padded.' },
     { id: 'ha-2', a: 'narthex', b: 'nave', kind: 'arch' },
     { id: 'ha-3', a: 'narthex', b: 'vergers', kind: 'shutter' },
@@ -127,7 +127,7 @@ const harness: RegionPlan = {
     { id: 'ha-5', a: 'nave', b: 'refectory', kind: 'shutter' },
     { id: 'ha-6', a: 'choir', b: 'bellmaker', kind: 'shutter' },
     { id: 'ha-7', a: 'vergers', b: 'bellmaker', kind: 'shutter' },
-    { id: 'ha-8', a: 'bellmaker', b: 'updraft', kind: 'arch', needs: 'bell' },
+    { id: 'ha-8', a: 'bellmaker', b: 'updraft', kind: 'arch', needs: 'bell', back: '' },
     { id: 'ha-9', a: 'updraft', b: 'tuning', kind: 'arch', needs: 'bell', back: '' },
     { id: 'ha-10', a: 'updraft', b: 'stopped', kind: 'arch', needs: 'bell', back: '' },
     { id: 'ha-11', a: 'tuning', b: 'penitents', kind: 'shutter' },
@@ -137,8 +137,8 @@ const harness: RegionPlan = {
     { id: 'ha-15', a: 'court', b: 'cardlock', kind: 'seal', needs: '#provost' },
     { id: 'ha-16', a: 'nave', b: 'gallery', kind: 'arch', needs: 'bell|ladder' },
     { id: 'ha-17', a: 'gallery', b: 'confessional', kind: 'shutter' },
-    { id: 'ha-18', a: 'cardlock', b: 'crownstair', kind: 'arch', needs: 'ladder+bell' },
-    { id: 'ha-19', a: 'crownstair', b: 'moorhead', kind: 'drop', looks: 'Out of a window, past the porch, with your hat open.' },
+    { id: 'ha-18', a: 'cardlock', b: 'crownstair', kind: 'arch', needs: 'ladder+bell|catch+bell|catch+ladder' },
+    { id: 'ha-19', a: 'crownstair', b: 'moorhead', kind: 'drop', back: 'ladder+bell|catch+bell|catch+ladder', looks: 'Out of a window, past the porch, with your hat open. The other way it is a long climb up the outside, in the wind, past all their windows.' },
   ],
 };
 export default harness;

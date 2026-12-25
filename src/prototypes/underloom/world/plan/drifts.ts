@@ -141,6 +141,7 @@ const drifts: RegionPlan = {
     { id: 'dr-14', a: 'mill', b: 'vent', kind: 'shutter' },
     { id: 'dr-15', a: 'thicket', b: 'whiteout', kind: 'arch', needs: 'wick', looks: 'The path goes on. Your thread is already stiff, and so is the Nib by the post.' },
     { id: 'dr-16', a: 'ermineden', b: 'thicket', kind: 'latch', from: 'ermineden' },
+    { id: 'dr-warm', a: 'drums', b: 'dye.dryingloft', kind: 'shutter', looks: 'The one warm wall in the mill. A draught shutter in it, and red light round the edges.' },
     { id: 'dr-wool', a: 'lintgate', b: 'selvage.undercroft', kind: 'lift', needs: '#carder', looks: 'Wray\'s wool lift. She will not run it in that wind.' },
   ],
 };

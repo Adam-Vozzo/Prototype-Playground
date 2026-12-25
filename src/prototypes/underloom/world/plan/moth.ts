@@ -86,7 +86,7 @@ const moth: RegionPlan = {
       name: 'Under the Cup', role: 'story', mins: 5, secs: 12,
       idea: 'A teacup upside down, a Tatter on guard, and inside it, furious, a very small person you have met before.',
       items: [{ id: 'mo-pocket-cup', kind: 'pocket', needs: '#farthing' }],
-      events: [{ flag: '#farthing', what: 'You get Farthing out: by trade, by stealth or by lifting the cup off with a line and running.', needs: 'catch', mins: 4 }],
+      events: [{ flag: '#farthing', what: 'You get Farthing out: by trade, by stealth or by lifting the cup off with a line and running.', mins: 4 }],
       life: { tatter: 3 },
     },
     tinea: {
@@ -108,7 +108,7 @@ const moth: RegionPlan = {
     },
   },
   doors: [
-    { id: 'mo-road', a: 'thrums.westfray', b: 'hem', kind: 'arch', needs: 'tacking|catch', back: '', looks: 'A gap with a ring over it, rags hanging down the far side thick enough to hold a pin, and a light over there that bows.' },
+    { id: 'mo-road', a: 'thrums.westfray', b: 'hem', kind: 'arch', looks: 'Rag bridges, one after another, each darker than the last, and a light over there that bows.' },
     { id: 'mo-1', a: 'hem', b: 'firstfold', kind: 'arch' },
     { id: 'mo-2', a: 'firstfold', b: 'lantern', kind: 'shutter' },
     { id: 'mo-3', a: 'firstfold', b: 'garden', kind: 'arch' },
