@@ -63,6 +63,7 @@ function gain({ kind, what, id }) {
 function have() {
   p.lent = false;
   p.stitches = new Set(so.have.stitches);
+  g.save.stitches = [...p.stitches];
   g.save.keys = [...new Set([...(g.save.keys ?? []), ...so.have.keys])];
   for (const e of so.have.events) g.done(e);
 }

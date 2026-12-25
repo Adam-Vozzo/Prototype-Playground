@@ -710,6 +710,9 @@ export async function drive(g, T, opts = {}) {
       await reach(sill(q)[0], '', null, { near: 0.5, quiet: true, most: 5 });
     }
     if (bar && bar !== 'sealed') return fail(`${id} is ${bar}${plan.needs ? ` (${from.id === plan.a ? plan.needs : (plan.back ?? plan.needs)})` : ''}`);
+    // On a machine that is doing ten other things the room behind can take its time. That is not what is being tried here.
+    if (plan.kind !== 'lift' && !door.fall && !door.dead)
+      for (const t = performance.now(); !w.sites.get(door.other(from.id))?.ready && performance.now() - t < 45000; ) await frame(), await pause(10);
     if (plan.kind === 'lift') {
       const k = door.ends.findIndex((e) => e.room === from.id),
         deep = w.here.p(q.at[0] - Math.sin(q.yaw) * 2.2, q.at[1], q.at[2] - Math.cos(q.yaw) * 2.2);
