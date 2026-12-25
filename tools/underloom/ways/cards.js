@@ -206,13 +206,15 @@ const open = (id, sill, mid) => async (d) => {
 };
 const wax = [open('ca-11', [12, 0, 1.3], [14, 1.4, 1.3]), 'ca-11'];
 
+const foot = [(d) => d.find([d.w.here.p(18.5, 22, -7.5)], 'the foot of the stair'), 'ca-2'];
+
 export default {
   'cards.canyon': {
     'ca-1>ca-2': [...over, 'ca-2'],
     'ca-1>ca-7': [...over, 'ca-7'],
   },
   // Down the round stair to its foot: what is under it can't be jumped on.
-  'cards.index': { 'ca-4>ca-2': [(d) => d.find([d.w.here.p(18.5, 22, -7.5)], 'the foot of the stair'), 'ca-2'] },
+  'cards.index': { 'ca-4>ca-2': foot, 'ca-16>ca-2': foot },
   'cards.press': { '>ca-9': [open('ca-9', [-14, 14, -22.7], [-16, 15.4, -22.7]), 'ca-9'] },
   'cards.blanks': { '>ca-11': [open('ca-11', [-16, 2, -0.7], [-18, 3.4, -0.7]), 'ca-11'] },
   'cards.lastcard': { '>ca-17': [open('ca-17', [8.4, 0, 5.3], [10, 1.2, 5.3]), 'ca-17'] },

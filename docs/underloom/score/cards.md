@@ -1,0 +1,127 @@
+# The Cards: the score
+
+See ../bar.md. One clock runs the region: a card has eight columns, a column lasts 1 1/8 s, a card nine seconds. Wherever one is, a card falls on the same moment.
+What the clock does is the dance: the Ear and the Canyon **teach** it, the Index and the Hall of Holes **play** with it, the Press **drives** it, the Laced Stair and the Chain
+**don't wait** for it, the Deckles and the storm **don't know** it, the Dormitory hears it through a wall, and in the Blanks it is **silent**. In the Reading it is about you.
+Then it stops, everywhere, and every machine waits for you to begin.
+
+## The three pictures
+
+1. **Arrival: the Canyon, from the top of the rail.** One has climbed forty metres of slot between two cards, in the dark. Over the edge: the whole gorge from above, cards edge-on like the gills of something, sun between them in blades, three great leaves turning one after the other, daylight at the far end, and the Creel straight down through the well. Want: the parcel of lint on the one card with nothing leading to it.
+2. **Heart: the Index, from the first gallery.** Out of a passage one can touch both sides of, onto a balcony half way up a round cliff of drawers. A ribbon of card as wide as a road comes down through the middle of it, lit from inside, into the thing that reads it. Opposite, drawers come out of the wall one after another, like somebody thinking of a stair.
+3. **Look back: the Last Card, from the stair to the drawer.** One came in by its front, where a pair of scissors is cut in it and lies in light on the floor. From up here one sees its back. It is blank.
+
+## The phrases
+
+**What is written** (Ear, Canyon, Index, Dormitory): a whisper, a gorge, a cliff with a stair that counts, a bed. The other way round, from the bed to the Ear, the rooms get narrower and older and end in one's own footsteps.
+**What does it** (Press, Yard, and out of the yard's back door high into the Canyon again): the hammer, then something that keeps no time at all, then the first room from above, small. Backwards: the yard first, so the Press is met from its gallery, from where one can read the whole floor before setting a foot on it.
+**What goes by** (Hall of Holes, Laced Stair; Storm Door, Chain): floors that are only light, floors that only pass. The Chain is the height of it from the Harness's side; for whoever comes in out of the weather it is the invitation: down through a machine, into the quiet.
+**What is said** (Blanks, Reading, Last Card, Chute): silence, a voice, a word, laughter. It only runs this way.
+
+## The rooms
+
+### The Ear (teaches: it comes back)
+- **Enter**: a wall of card bending away to the left, and a lamp just out of sight behind it.
+- **Question**: who else is walking in here?
+- **Steps**: slow, slow, slow: once round, down eight metres, the wall growing, the horn overhead opening as the way closes.
+- **Turn**: nine seconds in, one's own footsteps arrive from round the corner, and at the middle there is something writing them down.
+- **Rest**: the heart, under the horn. Whoever stamps, jumps or rings hears it played back a card later; stay and play with it.
+- **Leave**: a slot under the turn one came down by. Over the shoulder, the horn, full of light.
+
+### Pasteboard Canyon (teaches: a hole is for something)
+- **Enter**: from the Ear, a shelf shut in by cards, and a slit of sky over the top. From the Index, a floor between cliffs, and a lamp post the size of a toy.
+- **Question**: what is on the other side? Then: what turns them?
+- **Steps**: up the slot (climb or ring), quick; along the rail over nothing, slow; down by the hoist, slow; back along the bottom, gate by gate, on the clock.
+- **Turn**: the wall in front of one goes a quarter round and isn't there. The card on the west wall says when.
+- **Rest**: the kerb of the well, with the Creel below and a warm wind up from it.
+- **Leave**: the Index door is the only dark thing in the west wall. From there the three leaves shut behind one, left to right, like pages.
+- Deckle, the first one: hanging among the cards edge-on, so that one has walked past it before it folds. It is here so that one learns to look at things from the side.
+
+### The Index (plays)
+- **Enter**: a passage, an arrow in dots, and past the corner the whole height of it.
+- **Question**: do those drawers go all the way up? (And, low down: is that my name?)
+- **Steps**: round the gallery, slow; the hoist or a leap to the floor; then up eight drawers, one a second: quick, quick, quick, quick.
+- **Turn**: the seventh drawer, when the first ones start going in under one's feet.
+- **Rest**: the reader's step, under the ribbon, with the Three's stall on the south side; the empty drawer with one's name on it.
+- **Leave**: five doors on four levels, each lit in its own height. Over the shoulder: the drawers, still climbing, for nobody.
+- With the Reader stopped: silence. Strike the card and all eight come out, and stay, for you.
+
+### The Copyists' Dormitory (hears it through the wall)
+- **Enter**: ten beds, thrown back to the same side. One candle.
+- **Question**: who is that at the window?
+- **Steps**: slow. Under the beds as under tables.
+- **Turn**: ten gowns, eleven hooks. The window sticks, and that isn't on any card.
+- **Rest**: all of it. The clock ticks in the wall, very small.
+- **Leave**: warm behind, tall in front.
+
+### The Press (drives)
+- **Enter**: at floor height, six iron ceilings, and the first of them comes down.
+- **Question**: is there an order? The card is on the wall to one's left.
+- **Steps**: go, wait, go, go; then stand still in a hole the size of oneself while the room comes down round it.
+- **Turn**: columns six to eight: all but one, together.
+- **Rest**: between the last stamp and the stair, with the whole floor behind one, still going.
+- **Leave**: up, and back over the top of it all, looking down on what one was afraid of.
+- Punches work the edges of the stamps, on the same clock, and get out of the way a step before. They are here so that one can read the card off somebody's feet.
+
+### Deckle Yard (doesn't know it)
+- **Enter**: daylight, and offcuts moving in the wind.
+- **Question**: there isn't any wind, is there?
+- **Steps**: in under the roof, out into the light; round, and round, keeping off their edge.
+- **Turn**: the drifts one has been walking on stand up.
+- **Rest**: on top of the guillotine, the sun, and the tape.
+- **Leave**: the latch, and the Canyon from above.
+- Deckles: only two sides. Loud: from the side they are nothing, one blow. Quiet: stand edge-on to them, and they don't see one either.
+
+### The Chain Drive (doesn't wait)
+- **Enter**: lamps going by in the dark, up on one side, down on the other.
+- **Question**: where do they go?
+- **Steps**: wait for the two steps it stands still; on; up forty metres, doing nothing; off.
+- **Turn**: over the top: the wheel, the size of a house, a hand's breadth away.
+- **Rest**: the ride itself.
+- **Leave**: the deck, and a door that bangs. Down again is the same dance with the lights coming up.
+
+### The Hall of Holes (plays)
+- **Enter**: a lamp like a sun, at one's elbow, and white squares on nothing.
+- **Question**: will it hold?
+- **Steps**: a step, a step, a step: the square that is being read goes dark, and it runs along the road behind one, or towards one.
+- **Turn**: change the card, and the road goes somewhere else.
+- **Rest**: the pier at the end, and then the long glide.
+- **Leave**: back over the shoulder the road is a line of writing.
+
+### The Laced Stair (doesn't wait)
+- **Enter**: cards going up through the roof one leaf at a time.
+- **Question**: is the next one mine?
+- **Steps**: one jump, then nothing to do for twenty seconds but look out of tall windows.
+- **Turn**: at the wheel, where the leaf goes over and one doesn't have to.
+- **Rest**: the reader's shelf half way, with a chair; the bed at the foot.
+- **Leave**: a red door with thumbs in it.
+
+### Misfiled (off the clock: nobody falls a card in here)
+- **Enter**: low, warm, wrong: two walls belonging to other rooms. **Question**: why isn't it in the Index?
+- **Steps**: along the wall, card by card. **Turn**: every one has a corner turned down. **Rest**: the desk. **Leave**: out through the cut stitches; the Index looks very large.
+
+### The Blanks (silent)
+- **Enter**: white, after all that. **Question**: what is that sound? (It is you.)
+- **Steps**: slow, with long looks up; a bed.
+- **Turn**: one notices that no card has fallen.
+- **Rest**: all of it. **Leave**: a white door that opens as one decides to open it. Red behind, white in front.
+
+### The Reading (it is about you)
+- **Enter**: high at the back, late, as one comes into a reading. Somebody thin in the light in the middle, who says what one is about to do.
+- **Question**: how do they know? **Steps**: the fight. Never the same thing twice.
+- **Turn**: out of cards. They have to look at one. **Rest**: they are frightened, and then not. **Leave**: a small seal on a small door.
+
+### The Last Card
+- **Enter**: a landing over a round, dark well, and one thing in it that is lit.
+- **Question**: what is cut in it? **Steps**: down round it, slow, a full look at the front from every height; the stitch; up again, on the other side.
+- **Turn**: from the upper stair, its back. **Rest**: the light on the floor, which one can stand in. **Leave**: the inside of a drawer, a line of light, and one is in the Index, under one's own name. Or, with the new hand, out by the seam.
+
+### The Waste Chute (laughter)
+- **Enter**: a ledge and a tin lip. **Question**: how far? **Steps**: one. **Turn**: the flap. **Rest**: none. **Leave**: as confetti, over the Creel. Not a place, a breath: keep it short.
+
+### The Storm Door (doesn't know it)
+- **Enter**: wet, grey, loud. **Question**: what is in all this card? **Steps**: round swollen stacks, over puddles. **Turn**: somebody up in the rafters picks a pocket. **Rest**: under the bang of the door, out of the wind. **Leave**: weather, or lamps in the dark.
+
+## What isn't true yet
+
+Deckles and Punches have no legs yet, so three Turns above are only written. The Reading's camera and the yard's drifts standing up are to be built with them.

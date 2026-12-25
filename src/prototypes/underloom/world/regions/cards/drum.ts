@@ -87,6 +87,9 @@ const index: Shapes['index'] = (m, r) => {
   r.mark('shaft', 0, 39, 0);
   // The hoist, for whoever has a trolley.
   r.mark('hoist', 0, 0, -16.5);
+  m.bar([2.3, 0, -14.8], [2.3, 1.1, -14.8], 0.07, iron, 6);
+  m.bar([2.3, 1.05, -14.8], [2.3, 1.35, -14.5], 0.05, deco(iron), 5);
+  m.box(2.3, 1.32, -14.46, 0.16, 0.16, 0.16, { tex: 'plain', tint: k.hue.wax, solid: false, cell: 99 });
   for (const s of [-1, 1]) m.box(s * 1.9, 0, -17.9, 0.26, 39.3, 0.26, { ...oak, cell: 6 }, 'tb');
   // In the middle: what reads out where things are, and the card it goes by.
   arc(m, 0, tau / 4, 0.01, 4.6, 0, 0.35, pages, paper);

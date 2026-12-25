@@ -3,7 +3,7 @@ import { boss, bosses, type BossId } from '../../../bosses';
 import { hand, person } from '../../../story';
 import type { Lives, Room } from '../../types';
 import { drawers, drive, leaves, light, paternoster, slide, stamps } from './machines';
-import { barred, cased, free, furnish, here, own, spots } from './moving';
+import { barred, cased, free, furnish, handle, here, own, spots } from './moving';
 
 const stock = (r: Room) => r.life({ haunts: spots(r, 'haunt'), perches: spots(r, 'perch'), dens: { deckle: spots(r, 'den'), punch: spots(r, 'den'), chorister: spots(r, 'path').slice(0, 4), snips: [] } });
 
@@ -39,7 +39,9 @@ const lives: Lives = {
     drawers(r);
     cased(r, 'case', 'ca-patch-index', 2.2, 1.7);
     const at = own(r, r.mark('hoist').at);
-    r.ride({ id: 'hoist', at, size: [3.2, 2.8], stops: [0, 22, 32], speed: 7, names: ['To the floor', 'To the first gallery', 'To the upper gallery'], calls: [[-2.3, 0, at[2] + 1.7], [2.8, 22, at[2] - 2.6], [2.8, 32, at[2] - 2.6]] });
+    const hoist = r.ride({ id: 'hoist', at, size: [3.2, 2.8], stops: [0, 22, 32], speed: 7, names: ['To the floor', 'To the first gallery', 'To the upper gallery'], calls: [[-2.3, 0, at[2] + 1.7], [2.8, 22, at[2] - 2.6], [2.8, 32, at[2] - 2.6]] });
+    // A second handle for whoever comes from the other side of it.
+    handle(r, 'hoist-east', [2.3, 0, at[2] + 1.7], 'Call the hoist', () => hoist.go(0), () => hoist.stop !== 0 && !hoist.moving);
     r.read('index.name', r.mark('name').at, { title: 'Your Drawer', sort: 'MECHANISM', text: 'Your name, in a copyist’s hand, on a small brass plate that has been polished more than the others. The drawer is empty. It is very slightly open, as if somebody had looked, and had been about to look again.' }, 1.4);
     await person(r, 'threes', r.mark('stall'));
     await stock(r);
