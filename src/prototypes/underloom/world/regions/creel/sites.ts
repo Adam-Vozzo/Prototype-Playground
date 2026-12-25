@@ -16,14 +16,35 @@ export const ROLL = 1.1;
 export const ROLL_LONG = 3;
 export const GAUGE = 1.7;
 export const ROADS: (Run & { start: number })[] = [
-  { a: [0, 0.16, -27], b: [0, 0.16, -7], start: 0.14 },
-  { a: [0, 4.2, 8], b: [0, 4.2, 27], start: 0.09 },
-  { a: [0, 10, 30], b: [0, 10, -1.2], start: 0.06 },
+  { a: [0, 0.16, 27], b: [0, 0.16, 7], start: 0.14 },
+  { a: [0, 4.2, -8], b: [0, 4.2, -27], start: 0.09 },
+  { a: [0, 10, -30], b: [0, 10, -7.6], start: 0.06 },
 ];
 /** The Turning Stair: a helix round the upright at (x, z). `turn` radians and `rise` metres a bobbin. */
 export const STAIR = { x: 2, z: 4, r: 4.2, turn: 0.5, rise: 0.9, size: 1.8, from: 1.108, low: -1.8, high: 36 };
+/** The wheel the stair's belt goes over, beside the foot of it: its middle, its radius. It turns about x. A pin through it holds the stair. */
+export const WHEEL = { x: -4.9, y: 2.5, z: 10.6, r: 2.1 };
 /** Vacant Possession: the bends of the shelf the crabs queue on, top to bottom. */
 export const CRAB: P[] = [[-9.6, 18, 7.6], [0, 15.6, 12.4], [9.6, 13.2, 7.6], [11, 10.8, -4], [4, 8.4, -11.6], [7, 6, -2], [2.6, 3.6, 6.4], [-6, 1.4, 6.4], [-8.4, 0.3, 1]];
+/** Where the queue stands, head first: along the floor and round the corner, closer together the smaller they get. `QUEUE_SIZE` is how high each shell is. */
+export const QUEUE_SIZE = Array.from({ length: 14 }, (_, i) => 2.1 * 0.9 ** i);
+export const QUEUE: [number, number][] = (() => {
+  const way: [number, number][] = [[-4.4, -8.6], [8, -8.6], [9.4, -7.2], [9.4, 13]],
+    out: [number, number][] = [];
+  let k = 0,
+    along = 0;
+  QUEUE_SIZE.forEach((s, i) => {
+    if (i) along += (QUEUE_SIZE[i - 1] + s) * 0.52 + 0.24;
+    for (;;) {
+      const [a, b] = [way[k], way[k + 1]],
+        long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (along <= long || k === way.length - 2) return void out.push([a[0] + ((b[0] - a[0]) * along) / long, a[1] + ((b[1] - a[1]) * along) / long]);
+      along -= long;
+      k++;
+    }
+  });
+  return out;
+})();
 /** Spindle Wood: x, z, height, colour. The first eight carry the web. */
 export const SPINDLES: [number, number, number, number?][] = [[13, 9.5, 13], [3.5, 12, 17], [-6, 9, 21], [-13, 2, 17], [11, 2, 16], [11, -14, 15], [3.6, -16, 12], [-8, -13, 11, 2], [17, 1, 9, 1], [7, 6.4, 8, 3], [-1, 15.4, 9], [-16.6, 9, 11], [-9.4, 15.6, 7, 2], [-16, -2, 12], [6, 0, 7], [-3.4, 4.8, 10, 1], [17, -9, 10], [14.4, -17.4, 7, 2], [-3.6, -11, 8], [-15, -17, 13], [7, -9.6, 6, 3]];
 /** The Spinner's lines, end to end. The way through goes along the first four, over the frame, and down the last three. */

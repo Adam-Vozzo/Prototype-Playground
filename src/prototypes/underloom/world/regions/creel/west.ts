@@ -145,6 +145,7 @@ const shapes: Shapes = {
     railing(m, [[8.2, 32, -13], [8.2, 32, -4.2]], rail);
     m.box(13.2, 32, -8, 0.3, 4.4, 3, { tint: 0x1a120c, solid: false, cell: 99 });
     r.mark('snell', 9.6, 32, -8, -W);
+    r.mark('snell-way', 12.8, 32, -8);
     lampOn(m, r, 13.3, 36.6, -5, -W, { reach: 12, power: 1.2 });
     lampOn(m, r, 13.3, y + 3.8, -5, -W, { reach: 13, power: 1.3 });
     lampOn(m, r, 3, 4, 13.3, Math.PI, { reach: 13, power: 1.2 });

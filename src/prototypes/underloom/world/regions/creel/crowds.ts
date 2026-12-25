@@ -1,0 +1,259 @@
+/** Things the Creel has a great many of: crabs in a queue, Snips asleep on a line, feathers going up. */
+import * as T from 'three';
+import { thing } from '../../../game/registry';
+import type { V3 } from '../../../game/types';
+import type { Room } from '../../types';
+import { beam, deco, tau, tube, turned } from '../../kits/common';
+import { bobbin, threads, turnedWood } from '../../kits/creel';
+import { spots } from './machines';
+import { QUEUE, QUEUE_SIZE } from './sites';
+
+const v = new T.Vector3(),
+  n = new T.Vector3(),
+  m3 = new T.Matrix3(),
+  Y = new T.Vector3(0, 1, 0),
+  turn = new T.Quaternion(),
+  scale = new T.Vector3(),
+  gone = new T.Matrix4().makeScale(0, 0, 0);
+
+/** The same small thing `count` times in one draw call for each of its coats. Copies are moved by hand, so move only those that move. */
+export function many(r: Room, count: number, build: () => void) {
+  const part = r.m.part(build),
+    sets: { from: Float32Array; norm: Float32Array; pos: T.BufferAttribute; nor: T.BufferAttribute; each: number }[] = [];
+  for (const mesh of part.node.children as T.Mesh[]) {
+    const g = mesh.geometry as T.BufferGeometry,
+      each = g.attributes.position.count,
+      all = new T.BufferGeometry();
+    for (const [name, a] of Object.entries(g.attributes) as [string, T.BufferAttribute][]) {
+      const copy = new (a.array.constructor as Float32ArrayConstructor)(a.array.length * count);
+      for (let i = 0; i < count; i++) copy.set(a.array as Float32Array, i * a.array.length);
+      all.setAttribute(name, new T.BufferAttribute(copy, a.itemSize, a.normalized));
+    }
+    if (g.index) {
+      const idx = new Uint32Array(g.index.count * count);
+      for (let i = 0; i < count; i++) for (let k = 0; k < g.index.count; k++) idx[i * g.index.count + k] = g.index.getX(k) + i * each;
+      all.setIndex(new T.BufferAttribute(idx, 1));
+    }
+    const pos = all.attributes.position as T.BufferAttribute,
+      nor = all.attributes.normal as T.BufferAttribute;
+    sets.push({ from: (g.attributes.position.array as Float32Array).slice(), norm: (g.attributes.normal.array as Float32Array).slice(), pos, nor, each });
+    g.dispose();
+    mesh.geometry = all;
+    mesh.frustumCulled = false;
+  }
+  r.m.place(part, 0, 0, 0);
+  const base = part.node.position.clone();
+  return {
+    ...part,
+    /** Copy i, by a matrix in the world's space. */
+    put(i: number, at: T.Matrix4) {
+      m3.getNormalMatrix(at);
+      for (const s of sets) {
+        for (let k = 0; k < s.each; k++) {
+          const o = i * s.each + k;
+          v.fromArray(s.from, k * 3).applyMatrix4(at).sub(base);
+          s.pos.setXYZ(o, v.x, v.y, v.z);
+          n.fromArray(s.norm, k * 3).applyMatrix3(m3).normalize();
+          s.nor.setXYZ(o, n.x, n.y, n.z);
+        }
+        s.pos.needsUpdate = s.nor.needsUpdate = true;
+      }
+    },
+    hide(i: number) {
+      this.put(i, gone);
+    },
+  };
+}
+
+/**
+ * Vacant Possession: fourteen crabs in order of size, each in a bobbin one size too small. Put a bigger one down at the head and they all move
+ * up, and nobody needs the handrail any more.
+ */
+export function queue(r: Room) {
+  const { game } = r,
+    count = QUEUE.length,
+    shells = many(r, count, () => {
+      // One metre high, lying a little back, with somebody's elbows out of the front of it.
+      r.m.at(0, 0.02, 0, 0, () => bobbin(r.m, 0, 0.1, 0, 0.92, { tint: threads[0], wide: 0.44, n: 9, solid: false }));
+      for (const s of [-1, 1]) {
+        beam(r.m, [s * 0.2, 0.2, 0.3], [s * 0.42, 0.14, 0.62], 0.12, 0.1, deco({ tint: 0xc9744a }));
+        beam(r.m, [s * 0.42, 0.14, 0.62], [s * 0.24, 0.2, 0.86], 0.16, 0.12, deco({ tint: 0xd98a5a }));
+        tube(r.m, [[s * 0.1, 0.4, 0.36], [s * 0.13, 0.62, 0.5]], 0.025, deco({ tint: 0xc9744a }), { n: 4 });
+        turned(r.m, s * 0.13, 0.6, 0.5, [[0, 0.01], [0.04, 0.05], [0.09, 0.01]], 5, deco({ tint: 0x1a1210 }));
+      }
+    }),
+    pole = r.m.part(() => beam(r.m, [-7.4, 0, 0], [7.4, 0, 0], 0.12, 0.12, { ...turnedWood, tint: 0xc79a5c })),
+    best = r.m.part(() => bobbin(r.m, 0, 0, 0, 2.2, { tint: threads[2], wide: 0.44, n: 11, full: 0.6, solid: false }), true),
+    at = spots(r, 'queue'),
+    head = r.mark('best').at,
+    key = 'moved';
+  r.m.place(best, -7.2, 0, -8.6);
+  r.m.place(pole, 2.2, 1.35, -7.1);
+  type Crab = { pos: V3; yaw: number; size: number; goal: V3; wait: number; duck: number; bar: ReturnType<typeof r.m.clip> };
+  const crabs: Crab[] = at.map((p, i) => ({ pos: p.clone(), yaw: 0, size: QUEUE_SIZE[i], goal: p.clone(), wait: 0, duck: 0, bar: undefined as never }));
+  const look = (i: number) => (i ? crabs[i - 1].goal : head);
+  let moved = !!r.get(key) || !!game.save.taken['head-gaff'],
+    dirty = true;
+  const loose = () => {
+    pole.node.visible = false;
+    r.item('head-gaff', r.mark('gaff').at);
+  };
+  const up = (quiet: boolean) => {
+    // Everybody goes into the next one's place, and the first into the new one.
+    crabs.forEach((c, i) => {
+      c.goal.copy(i ? at[i - 1] : head);
+      c.wait = quiet ? 0 : 0.5 + i * 0.35;
+      if (quiet) c.pos.copy(c.goal);
+    });
+    crabs[0].size = 2.6;
+    crabs.forEach((c, i) => i && (c.size = QUEUE_SIZE[i - 1]));
+    best.node.visible = false;
+    if (best.mover) best.node.position.y -= 60;
+  };
+  if (moved) up(true), loose();
+  else {
+    const at2 = r.mark('bigger').at;
+    r.prop('bobbin', at2, { size: 2, color: threads[0] });
+  }
+  let count2 = 0;
+  r.every((dt) => {
+    if (!moved && (count2 += dt) > 0.4) {
+      count2 = 0;
+      const big = game.things.all.find((e) => e.kind === 'bobbin' && !e.carriedBy && e.radius > 0.38 && e.pos.distanceTo(head) < 2.8 && Math.abs(e.vel.y) < 1);
+      if (big) {
+        moved = true;
+        r.set(key, 1);
+        big.gone = true;
+        game.sound.play('wood-knock', big.pos);
+        up(false);
+      }
+    }
+    let busy = false;
+    const hero = game.player.pos;
+    crabs.forEach((c, i) => {
+      if ((c.wait -= dt) > 0) return void (busy = true);
+      v.copy(c.goal).sub(c.pos).setY(0);
+      const far = v.length();
+      let want = Math.atan2(look(i).x - c.pos.x, look(i).z - c.pos.z);
+      if (far > 0.03) {
+        busy = dirty = true;
+        want = Math.atan2(v.x, v.z);
+        c.pos.addScaledVector(v, Math.min(1, (1.3 * dt) / far));
+      } else if (i === 0) want = Math.atan2(head.x - c.pos.x, head.z - c.pos.z) || Math.PI / 2;
+      const duck = hero.distanceTo(c.pos) < 1.4 + c.size ? 1 : 0;
+      if (Math.abs(duck - c.duck) > 0.01) (dirty = true), (c.duck += (duck - c.duck) * Math.min(1, dt * 7));
+      let d = want - c.yaw;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      if (Math.abs(d) > 0.02) (dirty = true), (c.yaw += d * Math.min(1, dt * 5));
+    });
+    if (dirty) {
+      dirty = false;
+      crabs.forEach((c, i) => {
+        const hop = busy && c.wait <= 0 && c.pos.distanceTo(c.goal) > 0.05 ? Math.abs(Math.sin(game.time * 11 + i)) * 0.06 : 0;
+        // Frightened, they sit down hard, and the elbows go in under the rim.
+        mat.compose(v.copy(c.pos).setY(c.pos.y + hop - c.duck * 0.08 * c.size), turn.setFromAxisAngle(Y, c.yaw), scale.set(c.size, c.size * (1 - 0.08 * c.duck), c.size * (1 - 0.3 * c.duck)));
+        shells.put(i, mat);
+      });
+    }
+    if (moved && !busy && pole.node.visible) {
+      game.sound.play('wood-knock', r.mark('gaff').at, { gain: 0.8 });
+      loose();
+    }
+  });
+  // One bumps into them. They don't mind.
+  const walls = r.m.part(() => {
+    for (let i = 0; i < count; i++) r.m.clip(QUEUE[i][0], 0, QUEUE[i][1], QUEUE_SIZE[i] * 0.8, QUEUE_SIZE[i] * 0.95, QUEUE_SIZE[i] * 0.8, 'wood');
+  }, true);
+  r.m.place(walls, 0, 0, 0);
+}
+const mat = new T.Matrix4();
+
+/** Two hundred Snips asleep on a line: folded, all facing south. A noise wakes the ones near it, and they sort themselves out again. */
+export function sleepers(r: Room, lines: V3[]) {
+  const { game } = r,
+    all = many(r, lines.length, () => {
+      const c = deco({ tex: 'iron', tint: 0xb9b2a8 }),
+        c2 = deco({ tint: 0x6e2c2a });
+      // Two blades shut together, handles over the line: thirty-odd triangles.
+      for (const s of [-1, 1]) {
+        beam(r.m, [s * 0.03, -0.12, 0], [s * 0.02, -0.74, 0.04], 0.09, 0.03, c);
+        beam(r.m, [s * 0.05, -0.12, 0], [s * 0.1, 0.06, 0], 0.05, 0.05, c2);
+      }
+    }),
+    state = lines.map((p, i) => ({ at: p, up: 0, away: 0, swing: (i * 2.4) % tau, side: new T.Vector3() }));
+  let restless = 0;
+  const pose = (i: number) => {
+    const s = state[i],
+      t = game.time;
+    v.copy(s.at).addScaledVector(s.side, s.up * 5);
+    v.y += s.up * (3 + Math.sin(t * 5 + i) * 0.6);
+    const sway = Math.sin(t * 1.1 + s.swing) * 0.06 + s.up * Math.sin(t * 19 + i) * 0.7;
+    turn.setFromEuler(e.set(sway, s.up * (t * 2 + i), sway * 0.4));
+    all.put(i, mat.compose(v, turn, scale.setScalar(1)));
+  };
+  state.forEach((_, i) => pose(i));
+  const wake = (at: V3, reach: number) => {
+    let some = 0;
+    state.forEach((s) => {
+      if (s.at.distanceTo(at) > reach) return;
+      some++;
+      s.away = Math.max(s.away, 5 + r.rand() * 5);
+      s.side.set(r.rand() - 0.5, 0, r.rand() - 0.5).multiplyScalar(2);
+    });
+    if (some) game.sound.play('snips-flock', at, { gain: Math.min(1, some / 20) });
+    return some;
+  };
+  const off = game.bus.on('noise', (e) => void (r.box.containsPoint(e.at) && wake(e.at, Math.min(9, (e.radius ?? 5) * 0.7))));
+  r.off(off);
+  let k = 0;
+  r.every((dt) => {
+    let moving = 0;
+    state.forEach((s, i) => {
+      s.away -= dt;
+      const want = s.away > 0 ? 1 : 0;
+      if (s.up === 0 && !want) return;
+      s.up += (want - s.up) * Math.min(1, dt * (want ? 3 : 1.4));
+      if (!want && s.up < 0.01) s.up = 0;
+      moving++;
+      pose(i);
+    });
+    // The rest breathe, a few at a time.
+    for (let j = 0; j < 14; j++) pose((k = (k + 1) % state.length));
+    restless = moving;
+  });
+  return {
+    wake,
+    get restless() {
+      return restless;
+    },
+  };
+}
+const e = new T.Euler();
+
+/** Feathers in rising air, round and up and in again at the bottom. */
+export function feathers(r: Room, x: number, z: number, wide: number, high: number, count = 26) {
+  const all = many(r, count, () => {
+      for (const s of [-1, 1]) r.m.tri([0, 0, -0.3], [0, 0, 0.3], [s * 0.09, 0.02, -0.02], deco({ tint: 0xf4ead4, double: true }));
+    }),
+    fs = Array.from({ length: count }, () => ({ y: r.rand() * high, a: r.rand() * tau, d: 0.3 + r.rand() * 0.7, v: 2.5 + r.rand() * 2.5 }));
+  r.every((dt) => {
+    fs.forEach((f, i) => {
+      f.y = (f.y + f.v * dt) % high;
+      f.a += (dt * 1.4) / f.d;
+      v.copy(r.p(x + Math.sin(f.a) * f.d * wide, f.y, z + Math.cos(f.a) * f.d * wide));
+      turn.setFromEuler(e.set(Math.sin(f.y * 0.7) * 0.8, f.a + 1.5, Math.sin(f.y * 1.3 + i) * 0.7));
+      all.put(i, mat.compose(v, turn, scale.setScalar(1.3)));
+    });
+  });
+}
+/** Somebody to ask, until the one who should be here has been made: a plain thing with a label and a use. */
+export function handle(r: Room, name: string, at: V3, label: string, use: () => void, ready: () => boolean = () => true) {
+  const e = r.add({
+    ...thing(name, new T.Object3D(), ['interact'], at.clone()),
+    radius: 0.6,
+    height: 1.6,
+    interact: { label, radius: 2.4, ready, use },
+    update() {},
+  });
+  return e;
+}

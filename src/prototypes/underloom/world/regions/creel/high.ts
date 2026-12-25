@@ -4,7 +4,8 @@ import type { Shapes } from '../../types';
 import { beam, deco, drape, ledge, railing, sag, tau, tube, turned } from '../../kits/common';
 import { bobbin, bobbinStair, hue, nook, pulley, quills, sheet, shelf, slats, spindle, threads, turnedWood, vent, wood } from '../../kits/creel';
 import { boards, brace, darker, deck, lampHung, lampOn, lines, post, press, spot, stack, tie, uprights, walling, warp } from './scaffold';
-import { LANES, SPINDLES, STAIR, WEB } from './sites';
+import { laced } from '../../../player/holds';
+import { LANES, SPINDLES, STAIR, WEB, WHEEL } from './sites';
 
 const W = Math.PI / 2,
   rail = { style: 'wood', tint: 0x9a7e58 } as const;
@@ -25,17 +26,35 @@ const shapes: Shapes = {
     tie(m, [-13.4, high + 6.4, z], [13.4, high + 6.4, z], 0.8);
     pulley(m, x, high + 4, z + 2.6, 4.4, { yaw: 0 });
     // Storeys: one passes three of them, each with a use, and sees the last one from the next.
-    deck(m, -13.4, -13.4, -3.3, 7, 30, { open: 'wn' });
+    deck(m, -13.4, -13.4, -3.3, 7.8, 30, { open: 'wn' });
     for (const q of [-8, 4]) tie(m, [-13.4, 29.6, q], [-3.4, 29.6, q]);
     railing(m, [[-3.5, 30, -12.8], [-3.5, 30, -1.6]], rail);
-    deck(m, -13.4, -13.4, 8, -8.6, 6, { open: 'wn' });
-    tie(m, [-13.4, 5.6, -8.6], [13.4, 5.6, -8.6]);
+    deck(m, -13.4, -13.4, 8, -2.6, 6, { open: 'wn' });
+    for (const x of [-10, 2]) tie(m, [x, 5.6, -13.4], [x, 5.6, -2.8]);
+    for (const x of [-9, -2, 7]) brace(m, [x, 5.6, -2.9], [x, 2.4, -6]);
+    for (const x of [-9, -2, 7]) m.box(x, 0, -6.1, 0.5, 5.4, 0.5, post, 'tb');
     deck(m, -13.4, -13.4, -9.5, 13.4, 18, { open: 'wns' });
     for (const q of [-8, 4]) tie(m, [-13.4, 17.6, q], [-9.6, 17.6, q]);
     railing(m, [[-9.8, 18, -7], [-9.8, 18, 3]], rail);
     railing(m, [[-9.8, 18, 5], [-9.8, 18, 13]], rail);
-    railing(m, [[-7, 6, -8.8], [1, 6, -8.8]], rail);
-    railing(m, [[3, 6, -8.8], [7.8, 6, -8.8]], rail);
+    railing(m, [[-9, 6, -2.8], [-3.4, 6, -2.8]], rail);
+    railing(m, [[3.4, 6, -2.8], [7.8, 6, -2.8]], rail);
+    // What drives it: a wheel at the foot, and a belt from there up a chimney of boards to the top storey. The chimney is as wide as somebody
+    // who can hold on to one side would like it to be.
+    const [c0, c1, cz] = [-9.3, -6.2, 8.2],
+      flank = { ...walling, cell: 4, double: true };
+    for (const x of [c0, c1]) m.box(x, 0, (cz + 13.4) / 2, 0.24, 31.2, 13.4 - cz, flank, 'b');
+    m.box((c0 + c1) / 2, 3.4, cz, c1 - c0, 26.6, 0.24, flank, 'b');
+    for (let y = 8; y < 30; y += 7) m.box((c0 + c1) / 2, y, cz - 0.02, c1 - c0 + 0.5, 0.4, 0.4, post);
+    for (const s of [-0.5, 0.5]) m.quad([-7.75 + s - 0.3, 0.6, 13.3], [-7.75 + s + 0.3, 0.6, 13.3], [-7.75 + s + 0.3, 33, 13.3], [-7.75 + s - 0.3, 33, 13.3], deco({ tex: 'cloth', tint: 0xd8c6a0, double: true }));
+    tube(m, [[-9, 33, 13], [-6.4, 33, 13]], 0.5, { ...turnedWood, solid: 'wood' }, { n: 9 });
+    laced(m, c0 + 0.13, 0.4, 10.8, 29.4, { yaw: W });
+    laced(m, c1 - 0.13, 0.4, 10.8, 29.4, { yaw: -W });
+    m.lamp(-7.75, 5, 11, hue.lamp, 12, 1.3);
+    m.lamp(-7.75, 20, 11, hue.lamp, 14, 1.2);
+    r.mark('wheel', WHEEL.x, WHEEL.y, WHEEL.z);
+    m.box(WHEEL.x, 0, WHEEL.z, 1.5, 0.5, 3.4, post, 'b');
+    for (const s of [-1, 1]) m.box(WHEEL.x + s * 0.62, 0.5, WHEEL.z, 0.2, 2.4, 0.7, post, 'b');
     // One pin holds the stair. The shelf with the patch on it wants the other.
     deck(m, 10.8, 5, 13.4, 11.4, 26.6, { open: 'e' });
     for (const q of [5.6, 10.8]) brace(m, [11, 26.2, q], [13.2, 22.4, q]);
@@ -49,7 +68,7 @@ const shapes: Shapes = {
     lampOn(m, r, -13.3, 33.6, -4, W, { reach: 13, power: 1.4 });
     lampHung(m, r, -6, 47.4, -5, 4, { reach: 15, power: 0.9 });
     warp(m, r, -12, 12, 45.6, 45.6, { n: 20 });
-    nook(m, r, -9.6, 0, 9.4, 'winding', { s: 4 });
+    nook(m, r, 10, 0, 9.8, 'winding', { s: 4 });
     for (const [a, y, b] of [[-11, 18, 9], [-6, 6, -10.6]]) r.mark('den', a, y, b);
     r.mark('perch', -13, 42, 8);
   },
@@ -170,7 +189,8 @@ const shapes: Shapes = {
     const ring: [number, number, number, number][] = [[8, -11.4, 5, 3.6], [0.6, -11.4, 4.4, 3.6], [-6.6, -11.4, 4.4, 3.6], [-11.4, -7, 3.6, 4.4], [-11.4, 0, 3.6, 4.4], [-11.4, 7, 3.6, 4.4]],
       n = Math.ceil((top - 1) / 2.3);
     for (let i = 0; i < n; i++) {
-      const k = i % (ring.length * 2 - 2),
+      // Counted so that the last one is the one under the gallery's end.
+      const k = (i + 8) % (ring.length * 2 - 2),
         [x, z, w, d] = ring[k < ring.length ? k : ring.length * 2 - 2 - k],
         side = w < d;
       const y = ((i + 1) * top) / (n + 0.6);
@@ -186,6 +206,15 @@ const shapes: Shapes = {
     for (const [x, w] of [[-12.4, 2], [9.6, 7.6]]) m.box(x, top, 13.2, w, 11.4, 0.3, { ...walling, cell: 3 }, 'b');
     m.box(-2.6, top + 10.2, 13.22, 17.6, 1.19, 0.24, walling);
     railing(m, [[-11.2, top, 13], [-4, top, 13]], rail);
+    // A window in the side wall, eight metres under the gallery, left open over nothing. Boards keep it from the well; a ring hangs before it.
+    const sill = r.doors['cr-wind'].at[1];
+    deck(m, 10, 5.9, 13.4, 9.6, sill, { open: 'e' });
+    for (const z of [6.4, 9.2]) brace(m, [10.2, sill - 0.4, z], [13.2, sill - 3.8, z]);
+    m.box(11.7, sill, 5.9, 3.4, top - sill - 0.8, 0.2, { ...walling, cell: 3 }, 'tb');
+    m.box(10, sill, 9.5, 0.4, top - sill - 0.8, 0.4, post, 'tb');
+    tube(m, [[2, top - 0.7, 7.7], [2, sill + 6.2, 7.7]], 0.06, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 5 });
+    r.mark('ring', 2, sill + 5.9, 7.7);
+    lampOn(m, r, 13.3, sill + 3.6, 8.9, -W, { reach: 10, power: 1.2 });
     spot(r, 'cr-page-gap', -7, top, 10.8);
     spot(r, 'cr-lint-gap', 11.6, top + 8.4, 8.6);
     shelf(m, 11.6, top + 8.4, 8.6, 3, 3, { yaw: -W, brackets: 2 });

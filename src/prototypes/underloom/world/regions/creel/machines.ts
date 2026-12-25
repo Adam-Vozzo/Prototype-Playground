@@ -8,7 +8,7 @@ import type { Mark, Room } from '../../types';
 import { beam, deco, tube, turned } from '../../kits/common';
 import { bobbin, hue, threads, turnedWood, wood } from '../../kits/creel';
 import { boards, strap } from './scaffold';
-import { GAUGE, ROLL, ROLL_LONG, STAIR, type Run } from './sites';
+import { GAUGE, ROLL, ROLL_LONG, STAIR, WHEEL, type Run } from './sites';
 
 const v = new T.Vector3();
 export const marks = (r: Room, name: string): Mark[] => (r.has(name) ? r.marks(name) : []);
@@ -112,7 +112,8 @@ export { GAUGE };
 
 /**
  * The Turning Stair: bobbins on one thread round a post. A screw: turned by one step and let down by one step it looks the same again, so
- * it can go down for ever. It gives under whoever climbs, faster the higher they are; a pin through any bobbin holds the lot.
+ * it can go down for ever. It gives under whoever climbs, faster the higher they are; a pin through any bobbin, or through the wheel at the
+ * foot that it is belted to, holds the lot.
  */
 export function stairOnThread(r: Room): { readonly held: boolean; readonly pace: number } {
   const { m } = r,
@@ -130,6 +131,18 @@ export function stairOnThread(r: Room): { readonly held: boolean; readonly pace:
     }, true),
     axis = r.p(x, 0, z);
   m.place(stair, x, 0, z);
+  const wheel = m.part(() => {
+    const c = { ...wood, tint: 0x8a5c38, cell: 99 };
+    tube(m, [[-0.24, 0, 0], [0.24, 0, 0]], 0.42, { ...turnedWood, solid: 'wood' }, { n: 10 });
+    for (let i = 0; i < 12; i++) {
+      const [a, b] = [(i / 12) * Math.PI * 2, ((i + 1) / 12) * Math.PI * 2],
+        R = WHEEL.r;
+      beam(m, [0, Math.cos(a) * R, Math.sin(a) * R], [0, Math.cos(b) * R, Math.sin(b) * R], 0.5, 0.34, c);
+      if (i % 2) beam(m, [0, Math.cos(a) * 0.3, Math.sin(a) * 0.3], [0, Math.cos(a) * R, Math.sin(a) * R], 0.24, 0.26, c);
+    }
+  }, true);
+  m.place(wheel, WHEEL.x, WHEEL.y, WHEEL.z);
+  const hub = r.p(WHEEL.x, WHEEL.y, WHEEL.z);
   const base = stair.node.position.y;
   let down = 0,
     pace = 0,
@@ -139,6 +152,7 @@ export function stairOnThread(r: Room): { readonly held: boolean; readonly pace:
     for (const e of r.game.things.all) {
       const bar = (e as { bar?: { a: V3 } | null }).bar;
       if (!bar || !e.tags.has('pin')) continue;
+      if (bar.a.distanceTo(hub) < WHEEL.r + 0.7) return true;
       const d = Math.hypot(bar.a.x - axis.x, bar.a.z - axis.z);
       if (d > R - size && d < R + size * 0.8 && bar.a.y > axis.y && bar.a.y < axis.y + high) return true;
     }
@@ -153,10 +167,11 @@ export function stairOnThread(r: Room): { readonly held: boolean; readonly pace:
     held = pinned();
     if (held && !was) r.game.sound.play('wood-stop', p.pos);
     // After the last row everything here is rewound: then it goes up by itself.
-    const want = held ? 0 : r.flag('#row') ? -1.5 : on ? Math.min(4.6, Math.max(0, (up - 1.4) * 0.6)) : 0;
+    const want = held ? 0 : r.flag('#row') ? -1.5 : on ? Math.min(4.6, Math.max(0, (up - 1.6) * 0.42)) : 0;
     pace = held ? 0 : pace + (want - pace) * (1 - Math.exp(-dt * 5));
     const step = pace * dt;
     down += step;
+    wheel.node.rotation.x += step / WHEEL.r;
     const set = (q: number) => {
       stair.node.position.y = base - q;
       stair.node.rotation.y = (-q * turn) / rise;
@@ -187,6 +202,8 @@ export interface Thread {
   whole: boolean;
   cut(): void;
   mend(): void;
+  /** Trembling, 0 to 2, for the seconds before it goes. */
+  shake(k: number): void;
 }
 export function threadOf(r: Room, a: P, b: P, tint: number, thick = 0.07): Thread {
   const { m } = r,
@@ -200,13 +217,18 @@ export function threadOf(r: Room, a: P, b: P, tint: number, thick = 0.07): Threa
   const bar = m.hold(a, b, 'cable'),
     { bars } = r.game.solids;
   let grow = 1;
+  const rest = line.node.position.y;
   const t: Thread = {
     whole: true,
+    shake(k) {
+      line.node.position.y = rest + Math.sin(r.game.time * 70) * 0.05 * k;
+    },
     cut() {
       if (!t.whole) return;
       t.whole = false;
       grow = 0;
       bars.delete(bar);
+      line.node.position.y = rest;
       line.node.visible = false;
     },
     mend() {

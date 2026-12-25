@@ -4,7 +4,7 @@ import type { Shapes } from '../../types';
 import { beam, clutter, deco, ledge, pillar, railing, ramp, sign, stair, tube, turned } from '../../kits/common';
 import { bobbin, hue, nook, quills, shelf, threads, turnedWood, wood } from '../../kits/creel';
 import { boards, brace, darker, deck, iron, lampHung, lampOn, lines, post, press, rails, ringArm, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
-import { BELTS, BELT_WIDE, CRAB, GAUGE, ROADS, type Run } from './sites';
+import { BELTS, BELT_WIDE, CRAB, QUEUE, GAUGE, ROADS, type Run } from './sites';
 
 const W = Math.PI / 2;
 const at = (q: Run, t: number): P => [q.a[0] + (q.b[0] - q.a[0]) * t, q.a[1] + (q.b[1] - q.a[1]) * t, q.a[2] + (q.b[2] - q.a[2]) * t];
@@ -81,7 +81,13 @@ const shapes: Shapes = {
 
   lowracks(m, r) {
     r.floor(boards);
-    r.walls({ ...walling, cell: 4 }, { reveal: boards });
+    // The south end is only boarded as high as somebody could be bothered. Over that it is uprights, and the afternoon.
+    const face = { ...walling, cell: 4 };
+    for (const s of ['n', 'e', 'w'] as const) r.wall(s, face, { reveal: boards });
+    r.wall('s', face, { to: 8.6, reveal: boards });
+    m.box(0, 28.6, 35.7, 34.8, 2.8, 0.6, face, 't');
+    r.outlook();
+    r.daylight();
     r.ceiling({ ...darker(walling), cell: 5 });
     uprights(m, r);
     const X = lines(r, 0),
@@ -101,9 +107,10 @@ const shapes: Shapes = {
     for (const z of [-34, -28, -22, -16, -10, -4, 2]) brace(m, [-11.7, 13.6, z], [-15.2, 9.8, z]);
     railing(m, [[-11.6, 14, -29.4], [-11.6, 14, -21.6]], { style: 'wood', tint: 0x9a7e58 });
     railing(m, [[-11.6, 14, -18.4], [-11.6, 14, -6.6]], { style: 'wood', tint: 0x9a7e58 });
-    deck(m, -11.4, -6.4, -1.4, -2.2, 14, { open: 'w' });
-    railing(m, [[-11.4, 14, -2.4], [-2, 14, -2.4]], { style: 'wood', tint: 0x9a7e58 });
-    // First road: on the ground, where nothing can go wrong. It ends against a cupboard one can't get up without it.
+    deck(m, -11.4, -6.4, 1.8, -2.2, 14, { open: 'w' });
+    railing(m, [[-11.4, 14, -2.4], [1.6, 14, -2.4]], { style: 'wood', tint: 0x9a7e58 });
+    // First road: on the ground, straight ahead of whoever comes up from the town, where nothing can go wrong. It ends against a
+    // cupboard one can't get up without it.
     for (const q of ROADS) {
       rails(m, q.a, q.b, GAUGE);
       for (const [p, k] of [[q.a, -1], [q.b, 1]] as const) {
@@ -111,15 +118,15 @@ const shapes: Shapes = {
         for (const x of [-1, 1]) m.box(p[0] + (x * GAUGE) / 2, p[1], p[2] + s * 0.2, 0.34, 0.8, 0.4, { ...wood, tint: threads[0] });
       }
     }
-    bobbin(m, 0, 0, -30, 1.2, { tint: threads[2], wide: 0.7 });
-    press(m, 0, 0, 1, 11, 4.2, 12);
+    bobbin(m, 2.7, 0, 24.6, 1.2, { tint: threads[2], wide: 0.7 });
+    press(m, 0, 0, -1, 11, 4.2, 12);
     // Second road: the same thing with four metres under it.
-    press(m, 2.4, 0, 30.4, 11.4, 6.1, 5.4);
-    press(m, 6, 6.1, 30.4, 4.2, 2.2, 5.2);
-    deck(m, -2.8, 30.5, 3.9, 34, 10.1);
-    for (const x of [-2.4, 3.5]) for (const z of [30.2, 33.6]) m.box(x, 6.1, z, 0.4, 3.7, 0.4, post, 'tb');
+    press(m, 2.4, 0, -30.4, 11.4, 6.1, 5.4);
+    press(m, 6, 6.1, -30.4, 4.2, 2.2, 5.2);
+    deck(m, -2.8, -34, 3.9, -30.5, 10.1);
+    for (const x of [-2.4, 3.5]) for (const z of [-30.9, -33.6]) m.box(x, 6.1, z, 0.4, 3.7, 0.4, post, 'tb');
     // Third road: back the way one came, over the first two, hung between the uprights.
-    for (const z of [20, 8, -1.2]) for (const x of [-6, 6]) tie(m, [x, 9.7, z], [x > 0 ? 0.6 : -0.6, 9.7, z]);
+    for (const [z, to] of [[-28, -28], [-16, -16], [-4, -7.8]]) for (const x of [-6, 6]) tie(m, [x, 9.7, z], [x > 0 ? 0.6 : -0.6, 9.7, to]);
     // The goods chute to the Thrums, bolted to the Post: sheet iron, seventeen metres of it, and the way in is at the top.
     const w0 = -10,
       e0 = -4.2,
@@ -134,7 +141,7 @@ const shapes: Shapes = {
     for (const [a, b] of [[w0, door - 1.2], [door + 1.2, e0]]) m.box((a + b) / 2, 0, z0, b - a, 3.2, 0.2, iron, 'b');
     m.box(door, 0, z0, 2.4, 3.2, 0.12, { tex: 'grate', tint: 0x9a8468, solid: 'metal', cell: 99, double: true }, 'tb');
     for (const y of [5.6, 11, 16.6]) {
-      m.box(e0, y, zm, 0.36, 0.34, dz + 0.2, strap);
+      m.box(e0, y, zm + 0.2, 0.36, 0.34, dz, strap);
       m.box(cx, y + 0.02, z0, e0 - w0 + 0.34, 0.34, 0.4, strap);
     }
     sign(m, cx, 12.2, z0 - 0.12, 4.2, 2.1, Math.PI, { tex: 'label', tint: hue.brass });
@@ -148,14 +155,14 @@ const shapes: Shapes = {
     // Down here the crabs.
     nook(m, r, 11, 0, -14, 'bobbins', { s: 4 });
     nook(m, r, 10.6, 0, 12, 'bobbins', { s: 3.4, yaw: 2 });
-    quills(m, 11.4, 0, -31, { n: 7, wide: 3.4, size: 1.1 });
     bobbin(m, -11.4, 0, -2, 3.4, { tint: threads[0], loose: true });
     bobbin(m, 11.6, 0, 1, 3, { tint: threads[2], lie: true, yaw: 1.3, full: 0.5 });
     ledge(m, 13.4, 0, 27.5, 3.6, 6.6, 3, { ...wood, cell: 3 }, { top: boards });
     spot(r, 'cr-lint-1', 13.4, 6.6, 27.5);
-    lampOn(m, r, -5.55, 4.6, -28, W, { reach: 12, power: 1.3 });
-    lampOn(m, r, 5.55, 5, -4, W, { reach: 13, power: 1.2 });
-    lampOn(m, r, -6.45, 5, 20, -W, { reach: 13, power: 1.1 });
+    lampOn(m, r, -5.55, 5, 20, W, { reach: 13, power: 1.3 });
+    lampOn(m, r, 5.55, 5.4, 8, -W, { reach: 13, power: 1.2 });
+    lampOn(m, r, -6.45, 5, -16, -W, { reach: 13, power: 1.2 });
+    lampOn(m, r, 3, 13, -35.3, 0, { reach: 10, power: 1.1 });
     lampOn(m, r, -17.3, 17.6, -27.4, W, { reach: 11, power: 1.3 });
     lampOn(m, r, -17.3, 17.6, -11, W, { reach: 11, power: 1.3 });
     lampHung(m, r, 0, 19.3, -16, 2.6, { reach: 16, power: 1 });
@@ -190,9 +197,10 @@ const shapes: Shapes = {
       m.box(x0 + out, y - 0.05, z, 0.2, h + 0.15, wide + 0.3, oak, '');
       m.box(x0 + out + 0.16, y + h * 0.35, z, 0.14, 0.2, 0.7, deco({ tex: 'brass', tint: hue.brass }));
     };
-    drawer(4.4, 0.12, 0.62, 3.6, 4);
-    drawer(4.4, 1.7, 0.8, 2.1, 4);
-    drawer(4.4, 3.2, 0.8, 1.1, 4);
+    drawer(4.4, 0.12, 0.62, 4.6, 4);
+    drawer(4.4, 1.4, 0.6, 3, 4);
+    drawer(4.4, 2.85, 0.6, 1.5, 4);
+    m.box(-2, 1.5, 4.4, 0.2, 1.4, 3.8, oak, 'b');
     for (let i = 0; i < 3; i++) m.box(-3.3, 0.25 + i * 1.5, -7.2, 0.2, 1.3, 4.2, oak, 'w');
     sign(m, -3.2, 1.9, -7.2, 1.2, 0.6, W, { tex: 'label', tint: 0xffffff });
     r.mark('bed', -1.9, 0.26, 4.4, W);
@@ -255,8 +263,11 @@ const shapes: Shapes = {
       m.box(x1, 0, z1, 0.6, y2 - 0.3, 0.6, post, 'tb');
       if (y2 > 3) for (const s of [-1, 1]) beam(m, [x1 + s * 1.7, y2 - 0.34, z1], [x1, y2 - 2.2, z1], 0.24, 0.26, deco(post));
     }
-    // What the queue is for: the best shell in the Creel, at the bottom, empty.
-    r.mark('best', 0, 0, -3, 0);
+    // What the queue is for: the best shell in the Creel, at the bottom, not quite big enough. A reacher's pole runs along it for a rail.
+    r.mark('best', -7.2, 0, -8.6, 0);
+    r.mark('gaff', -1.6, 0.4, -7.2);
+    r.mark('bigger', -12.4, y0 + 0.5, 15);
+    for (const [x, z] of QUEUE) r.mark('queue', x, 0, z);
     lampHung(m, r, 0, 23.2, 0, 4, { reach: 19, power: 1.3, size: 1.6 });
     lampOn(m, r, -15.3, 20.6, 13, W, { reach: 11, power: 1.4 });
     lampOn(m, r, 13.9, 8, -4, -W, { reach: 12, power: 1.1 });
