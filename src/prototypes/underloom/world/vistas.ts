@@ -1,6 +1,6 @@
 /**
  * The outside of the whole world, at its true place: the land (world/land.ts), the loom, the town on its shuttle, and every region's rooms from without. Built between frames once the
- * first room stands, drawn in four calls, shown to rooms that can see out. docs/underloom/anatomy.md says what is where; look/sky.ts draws the sky over it.
+ * first room stands, drawn in eleven calls at most, shown to rooms that can see out. docs/underloom/anatomy.md says what is where; look/sky.ts draws the sky over it.
  */
 import type { Game, Palette } from '../game/types';
 import type { Atlas } from './atlas';

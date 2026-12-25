@@ -1,4 +1,4 @@
-/** How the far world is drawn: every sheet in one texture, light from the low sun, and the same air as everything near. Four draw calls: solid, water, threads, lamps. */
+/** How the far world is drawn: every sheet in one texture, light from the low sun, and the same air as everything near. A dozen draw calls at most: solid in eight pieces, water, threads, lamps. */
 import * as T from 'three';
 import { air, fogPars } from '../../look/air';
 import { painted, texture } from '../../look/paint';
@@ -105,8 +105,8 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
           float lod = max(0., .5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))));
           if(vSheet > ${(CUT + 0.5).toFixed(1)}){ if(t.a * (1. + lod * .3) < .5) discard; }
           // Numbers are paint on oak: far off they fade into it and don't break up.
-          else if(lod < .7){ if(t.a < .5) discard; }
-          else t.rgb = mix(vec3(.055, .042, .03), t.rgb, smoothstep(.2, .7, t.a));
+          else if(lod < .05){ if(t.a < .5) discard; }
+          else t.rgb = mix(vec3(.055, .042, .03), t.rgb, smoothstep(.06, .42, t.a));
         }
         vec2 where = vec2(vWorld.x + vWorld.z * .8, vWorld.y * .8 + vWorld.x * .3 - vWorld.z * .4);
         float worn = airNoise(where * .13) * .6 + airNoise(where * .41 + 7.) * .4;
@@ -278,7 +278,39 @@ export function meshes(b: Brush, ink: ReturnType<typeof inks>) {
     group.add(o);
     parts.push(g);
   };
-  put(ink.solid, b.index.done(), { position: [b.pos.done(), 3, false], uv: [b.uvs.done(), 2, false], nrm: [b.nrm.done(), 4, true], tone: [b.tone.done(), 4, true], misc: [b.misc.done(), 4, false] }, 0);
+  // In eight pieces, by where they are, so that what is behind the camera costs nothing. They share their corners.
+  const pos = b.pos.done(),
+    all = b.index.done(),
+    share = { position: [pos, 3, false], uv: [b.uvs.done(), 2, false], nrm: [b.nrm.done(), 4, true], tone: [b.tone.done(), 4, true], misc: [b.misc.done(), 4, false] } as const,
+    corners = Object.entries(share).map(([name, [data, size, norm]]) => [name, new T.BufferAttribute(data, size, norm)] as const),
+    piece = (i: number) => {
+      const [x, y, z] = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+      return z > 250 ? (x < 0 ? 0 : 1) : x < -105 ? 2 : x > 88 ? 3 : z < -140 ? 4 : y > 62 ? 5 : y < -30 ? 6 : 7;
+    },
+    count = new Uint32Array(8);
+  for (let i = 0; i < all.length; i += 3) count[piece(all[i])] += 3;
+  const lists = [...count].map((n) => new Uint32Array(n));
+  count.fill(0);
+  for (let i = 0; i < all.length; i += 3) {
+    const k = piece(all[i]);
+    lists[k].set([all[i], all[i + 1], all[i + 2]], count[k]);
+    count[k] += 3;
+  }
+  for (const list of lists) {
+    if (!list.length) continue;
+    const g = new T.BufferGeometry(),
+      box = new T.Box3(),
+      v = new T.Vector3();
+    g.setIndex(new T.BufferAttribute(list, 1));
+    for (const [name, c] of corners) g.setAttribute(name, c);
+    for (const i of list) box.expandByPoint(v.fromArray(pos, i * 3));
+    g.boundingBox = box;
+    g.boundingSphere = box.getBoundingSphere(new T.Sphere());
+    const o = new T.Mesh(g, ink.solid);
+    o.matrixAutoUpdate = false;
+    group.add(o);
+    parts.push(g);
+  }
   // The lake, and the river as far as it can be seen.
   const water = new Float32Array([-190, LAKE, 420, 190, LAKE, 420, 190, LAKE, -226, -190, LAKE, -226, -420, LAKE, 2400, 420, LAKE, 2400, 420, LAKE, 420, -420, LAKE, 420]);
   put(ink.lake, new Uint32Array([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]), { position: [water, 3, false] }, 0);

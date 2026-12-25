@@ -93,6 +93,23 @@ class Rooms {
     }
     return best;
   }
+  /** The largest piece of a room's top that has air over it. */
+  lid(b: Box, least = 2.5): Box | null {
+    let x = { ...b, lo: [...b.lo] as P3, hi: [...b.hi] as P3 };
+    for (const c of this.all) {
+      const gap = c.lo[1] - b.hi[1];
+      if (c === b || gap < -0.01 - (c.hi[1] > b.hi[1] + 0.1 ? 1e3 : 0) || gap > least) continue;
+      if (c.hi[0] <= x.lo[0] || c.lo[0] >= x.hi[0] || c.hi[2] <= x.lo[2] || c.lo[2] >= x.hi[2]) continue;
+      const cut = ([[0, 'hi', c.lo[0]], [0, 'lo', c.hi[0]], [2, 'hi', c.lo[2]], [2, 'lo', c.hi[2]]] as const).map(([i, k, v]) => {
+        const y = { ...x, lo: [...x.lo] as P3, hi: [...x.hi] as P3 };
+        y[k][i] = v;
+        return y;
+      });
+      const size = (q: Box) => Math.max(0, q.hi[0] - q.lo[0]) * Math.max(0, q.hi[2] - q.lo[2]);
+      x = cut.sort((p, q) => size(q) - size(p))[0];
+    }
+    return Math.min(x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]) > 5 ? x : null;
+  }
   /** Is this point inside a room one looks out of? */
   within(p: P3, pad = 0) {
     return this.all.some((c) => c.sees && [0, 1, 2].every((i) => p[i] > c.lo[i] - pad && p[i] < c.hi[i] + pad));
@@ -140,9 +157,10 @@ function over(x: number, z: number, y: number) {
 
 const green = [0x8aa060, 0x74904e, 0xa9ac66, 0x668050, 0xa8925c, 0x966c4c];
 /** The top of something that has lain there for generations: uneven, grown over, hanging down a little at its edges, with what people have put on it. */
-function crest(b: Brush, R: Rooms, x: Box, m: Mat, wood = false) {
+function crest(b: Brush, R: Rooms, whole: Box, m: Mat, wood = false) {
+  const x = R.lid(whole);
+  if (!x) return;
   const air = R.free(x, 't');
-  if (air < 2.5) return;
   const [w, d] = [x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]],
     n = Math.max(4, Math.round(w / 6) + 1),
     k = Math.max(4, Math.round(d / 6) + 1),
@@ -191,22 +209,37 @@ function crest(b: Brush, R: Rooms, x: Box, m: Mat, wood = false) {
 }
 /** Bales of ends: thatched with fringe, tapering away underneath, hung on cords. */
 function bale(b: Brush, R: Rooms, x: Box) {
-  const hang = (side: 'n' | 's' | 'e' | 'w', y: number, h: number, out: number, tint: number, wide = 1) => {
+  const hang = (side: 'n' | 's' | 'e' | 'w', y: number, h: number, out: number, tint: number, wide = 1, at = 0) => {
     const s = wallOf(x, side),
-      k = s.w * wide;
-    b.at(s.x, 0, s.z, s.yaw, () => b.quad([-k / 2, y - h, out * 1.5], [k / 2, y - h, out * 1.5], [k / 2, y, out], [-k / 2, y, out], { tex: 'fringe', tint, thin: 0.7 }, [[0, 0], [k / 5, 0], [k / 5, 1], [0, 1]]));
+      k = (s.w * wide) / 2;
+    b.at(s.x, 0, s.z, s.yaw, () => b.quad([at - k, y - h, out * 1.5], [at + k, y - h, out * 1.5], [at + k, y, out], [at - k, y, out], { tex: 'fringe', tint, thin: 0.7 }, [[0, 0], [k / 2.5, 0], [k / 2.5, 1], [0, 1]]));
   };
   for (const side of SIDES) {
     const air = R.free(x, side, true),
-      tall = x.hi[1] - x.lo[1];
-    // Thatch, from the lowest row up, each over the last. Where one looks out at it from close by, or a door is in the way, it stays flat.
-    const rows = Math.min(5, Math.max(2, Math.round(tall / 11)));
+      tall = x.hi[1] - x.lo[1],
+      s = wallOf(x, side);
+    // Thatch, from the lowest row up, each over the last, in lengths as wide as somebody's arms could carry. Where one looks out at it from close by, or a door is in the way, it stays flat.
+    const rows = Math.min(7, Math.max(2, Math.round(tall / 6.5))),
+      cols = Math.max(2, Math.round(s.w / 6));
     if (air > 1.5)
       for (let i = 0; i < rows; i++) {
-        const h = (tall / rows) * 1.35,
-          y = x.lo[1] + (tall * (i + 1)) / rows;
-        if (R.side(x, side).length > 1 && y - h < x.lo[1] + tall * 0.6) continue;
-        hang(side, y, h, 0.25 + i * 0.16, green[Math.floor(b.rand() * green.length)], 1.02);
+        const y = x.lo[1] + (tall * (i + 1)) / rows;
+        for (let k = 0; k < cols; k++) {
+          const h = (tall / rows) * b.pick(1.05, 1.7),
+            at = ((k + 0.5) / cols - 0.5) * s.w;
+          if (!clear(R, x, side, at, Math.max(x.lo[1], y - h), s.w / cols, Math.min(h, y - x.lo[1]) - 0.1)) continue;
+          hang(side, y - b.pick(0, 0.8), h, 0.2 + i * 0.13 + b.pick(0, 0.2), green[Math.floor(b.rand() * green.length)], 1.06 / cols, at);
+          // Bundles laid in between, their ends sticking out; and now and then a hole that somebody lives in.
+          const r = b.rand();
+          if (r < 0.3) b.at(s.x, y - h * 0.4, s.z, s.yaw, () => b.tube([at + 1, 0, -1], [at + 1.4, b.pick(-0.6, 0.2), b.pick(1.4, 2.6)], 0.8, 0.7, 6, { tex: 'twist', tint: 0xa8764e, uv: 1.6 }));
+          else if (r < 0.4 && y > -100)
+            b.at(s.x, y - h * 0.5, s.z, s.yaw, () => {
+              b.pane(at, 0, 1.1 + i * 0.2, 0, 1.1, 1.3, { tex: 'window', tint: LIT, glow: 1 });
+              b.box(at - 0.9, -0.3, 0, at + 0.9, 0, 1.6 + i * 0.2, { tex: 'plank', tint: 0xa88a64 }, 'sewtb');
+              b.box(at - 0.9, 1.4, 0, at + 0.9, 1.65, 1.7 + i * 0.2, { tex: 'plank', tint: 0xa88a64 }, 'sewtb');
+              b.light(at, 0.6, 1.8 + i * 0.2, 2.6, 0xffb45c, 0.7);
+            });
+        }
       }
     if (R.free(x, 'b', true) > 12) {
       hang(side, x.lo[1] + 0.4, Math.min(R.free(x, 'b') - 1, b.pick(9, 17)), 0.1, shade(green[Math.floor(b.rand() * 4)], 0.85));
