@@ -14,6 +14,7 @@ import type { Entity, SoundLoop, V3 } from '../game/types';
 import type { Lamp } from '../look/light';
 import type { Skin } from '../look/materials';
 import { HIGH, WIDE, yawOf, type Face } from './atlas';
+import { Fall } from './fall';
 import { met } from './need';
 import { stitches } from './plan/stitches';
 import type { Site } from './room';
@@ -176,6 +177,10 @@ class Shutter {
 /** What stands in the way of going through from one side. */
 export type Bar = 'latched' | 'sealed' | 'locked' | 'held' | null;
 
+/** A drop that comes out somewhere else altogether. */
+export const long = (d: DoorPlan) => d.kind === 'drop' && !!d.at && !!d.atB && Math.hypot(d.at[0] - d.atB[0], d.at[1] - d.atB[1], d.at[2] - d.atB[2]) > 12;
+export const airy = (d: DoorPlan) => d.kind === 'arch' || (d.kind === 'drop' && !long(d));
+
 export class Door {
   readonly plan: DoorPlan;
   readonly id: string;
@@ -183,6 +188,8 @@ export class Door {
   readonly ends: { room: string; frame: T.Matrix4; face: Face }[];
   shutters: Shutter[] = [];
   car: Car | null = null;
+  /** The way down, when the other end is far away. */
+  fall: Fall | null = null;
   /** One of its rooms has no place in the world yet, so it stays shut. */
   readonly dead: boolean;
   private world: World;
@@ -209,7 +216,8 @@ export class Door {
       if (!this.dead) this.car = new Car(world, this, wide, high);
     } else this.shutters.push(new Shutter(game, world, this.ends[0].frame, wide, high));
     if (plan.kind === 'seal' && !game.save.doors[plan.id]) this.tie(wide, high);
-    if (plan.kind === 'drop' && plan.at && plan.atB && plan.face === 'down') this.line(plan.at, plan.atB, wide, high);
+    if (long(plan)) this.fall = new Fall(world, this);
+    else if (plan.kind === 'drop' && plan.at && plan.atB) this.line(plan.at, plan.atB, wide, high);
   }
   /** Boards round what lies between two rooms that do not touch. */
   private line(from: readonly number[], to: readonly number[], wide: number, high: number) {
@@ -248,10 +256,11 @@ export class Door {
   other = (room: string) => (room === this.plan.a ? this.plan.b : this.plan.a);
   /** An opening rather than a door: whoever is on one side can see the other. */
   get airy() {
-    return this.plan.kind === 'arch' || this.plan.kind === 'drop';
+    return airy(this.plan);
   }
   /** Can anything be seen or go through it now? */
   get ajar() {
+    if (this.fall) return this.fall.on;
     return this.plan.kind !== 'lift' && (this.shutters[0].open > 0 || this.shutters[0].want > 0);
   }
   /** Wide enough for an animal in a hurry. */
@@ -328,7 +337,7 @@ export class Door {
         },
         dispose: () => scrap(lever),
       });
-    } else if (!this.airy)
+    } else if (!this.airy && !this.fall)
       add({
         ...thing('shut-door', new T.Object3D(), ['interact'], flat(end.face) ? put(0, s.high / 2, 0.2) : put(0, 0, 0.7)),
         radius: 0.2,
@@ -344,6 +353,12 @@ export class Door {
       seen = !!(A?.awake || B?.awake),
       both = !this.dead && !!A?.ready && !!B?.ready;
     if (this.car) return this.car.update(dt, seen);
+    if (this.fall) {
+      // A window over nothing: it is open whenever anybody is there to look out.
+      this.fall.update(dt);
+      this.shutters[0].want = this.dead || this.barred(plan.a) ? 0 : 1;
+      return this.shutters[0].update(dt, seen);
+    }
     const s = this.shutters[0],
       here = world.here?.id ?? '',
       mine = here === plan.a || here === plan.b,
@@ -401,6 +416,7 @@ export class Door {
     }
     for (const s of this.shutters) s.dispose();
     this.car?.dispose();
+    this.fall?.dispose();
   }
 }
 

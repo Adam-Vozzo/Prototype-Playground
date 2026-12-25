@@ -16,7 +16,7 @@ import { rest } from '../sim/rest';
 import { societyOf } from '../fauna/society';
 import { made } from '../fauna/fauna';
 import { Atlas } from './atlas';
-import { Door } from './doors';
+import { airy, Door, long } from './doors';
 import { Life } from './life';
 import { met } from './need';
 import { regions } from './plan';
@@ -291,7 +291,7 @@ export class World {
           // Running at a door makes it nearer, running away from it further.
           sure = far * (pace > 1 ? 1 - (0.45 * (v.x * vel.x + v.z * vel.z)) / (Math.max(0.5, far) * pace) : 1);
         if (this.shut(d, here.id)) continue;
-        if (d.kind === 'lift' && far > 9 && other !== this.riding) {
+        if ((d.kind === 'lift' || long(d)) && far > 9 && other !== this.riding) {
           if (!score.has(other)) this.later.add(other);
           want(other, 400 + far);
           continue;
@@ -300,7 +300,7 @@ export class World {
         want(other, sure);
         for (const e of atlas.rooms.get(other)!.doors) {
           const next = atlas.across(e, other);
-          if (next === here.id || e.kind === 'lift' || this.shut(e, other)) continue;
+          if (next === here.id || e.kind === 'lift' || long(e) || this.shut(e, other)) continue;
           // Seen through an opening, or an opening that would still be shut when its room is.
           if (airy(d)) want(next, 60 + sure);
           else if (airy(e)) want(next, 200 + sure);
@@ -472,6 +472,19 @@ export class World {
     this.game.sky.set(p, false);
     this.game.light.tone(p);
   }
+  /** Cloud, laid over whatever the air is like here: 0 none of it, 1 nothing else. */
+  veil(p: Partial<Palette>, k: number) {
+    if (k === this.veiled) return;
+    this.veiled = k;
+    this.cloud = p;
+    this.air();
+  }
+  private veiled = 0;
+  private cloud: Partial<Palette> = {};
+  private air() {
+    const { veiled: k, mood } = this;
+    this.paint(k ? blend(mood, { ...mood, ...this.cloud }, k * k * (3 - 2 * k)) : mood);
+  }
   /** The car has been set down at its other end, with everybody in it. */
   carry(m: T.Matrix4, riders: Entity[], to: string) {
     const { game } = this,
@@ -524,7 +537,7 @@ export class World {
       this.turned = Math.min(1, this.turned + dt / this.easing);
       const k = this.turned * this.turned * (3 - 2 * this.turned);
       this.mood = this.turned < 1 ? blend(this.from, this.to, k) : this.to;
-      this.paint(this.mood);
+      this.air();
     }
   }
   /** Whoever can be seen or walked to from here is awake; nobody else is. */
@@ -562,6 +575,10 @@ export class World {
         if (!door?.ajar) continue;
         const other = this.sites.get(door.other(s.id));
         if (!other?.awake || seen.has(other)) continue;
+        if (door.fall) {
+          seen.add(other);
+          continue;
+        }
         const f = door.shutters[0];
         box.min.set(-f.wide / 2 - 0.4, -0.4, -1.2);
         box.max.set(f.wide / 2 + 0.4, f.high + 0.4, 1.2);
@@ -656,7 +673,6 @@ export class World {
 }
 const m4 = new T.Matrix4(),
   box = new T.Box3();
-const airy = (d: DoorPlan) => d.kind === 'arch' || d.kind === 'drop';
 
 const ca = new T.Color(),
   cb = new T.Color();

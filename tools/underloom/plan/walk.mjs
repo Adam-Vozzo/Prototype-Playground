@@ -48,7 +48,9 @@ export function walk(w, { style, goal, end, wants, far = 150, rng = Math.random,
     order = [],
     gains = [],
     choices = [],
-    steps = [];
+    steps = [],
+    /** Every door gone through and everything had, in order: what checks/road.js plays. */
+    journal = [];
   const region = (r) => w.rooms[r].split('.')[0];
   const spend = (r, s, kind) => {
     clock += s;
@@ -68,6 +70,7 @@ export function walk(w, { style, goal, end, wants, far = 150, rng = Math.random,
     for (const t of w.lying[r]) {
       if (taken.has(t) || !passes(t.alts, K) || !useful(t)) continue;
       taken.add(t);
+      if (t.kind !== 'latch') journal.push({ room: w.rooms[r], id: t.id, kind: t.kind, what: t.gives ?? t.what, clock });
       if (t.mins) spend(r, t.mins * 60, 'new');
       if (t.term < 0 || K.has(t.term)) continue;
       const before = new Set(K);
@@ -167,6 +170,7 @@ export function walk(w, { style, goal, end, wants, far = 150, rng = Math.random,
       const s = (known.has(e.from) ? secs(w, e.from) : 0) * (e.from === here && path[0] === e ? 0.5 : 1) + (e.door.kind === 'lift' ? RIDE : 0);
       spend(e.from, s, 'back');
       crossed.add(e.door.id);
+      journal.push({ room: w.rooms[e.from], door: e.door.id, to: w.rooms[e.to], clock });
       arrive(e.to);
     }
   }
@@ -184,6 +188,7 @@ export function walk(w, { style, goal, end, wants, far = 150, rng = Math.random,
     K,
     steps,
     choices,
+    journal,
     finished: done(),
     at: w.rooms[here],
   };

@@ -18,6 +18,7 @@ world/bake.ts, shapes.ts    what the worker does for one room (also runs on the 
 world/kit.ts                the `r` that `shape` gets: walls, floors, water, marks
 world/room.ts               one room while it exists, and the `r` that `live` gets
 world/doors.ts              shutters, arches, lifts, latches, seals, drops
+world/fall.ts               a drop whose other end is far away (`atB`): down through open air and cloud while the room below is made
 world/regions/<region>/shapes.ts   export default { room: Shape }      may import: areas/mason (types), shape kits, three. NOT game code
 world/regions/<region>/index.ts    export default { room: Live }       may import anything
 world/kits/*.ts             building pieces for shapes, shared by regions

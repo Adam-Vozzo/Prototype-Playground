@@ -738,8 +738,18 @@ export async function drive(g, T, opts = {}) {
       // A sill that has been left higher than the floor, or a wind against you.
       press('jump', t > 2.5 && frames % 20 < 6);
       await frame();
+      if (door.fall?.on) break;
     }
     press('jump', false);
+    if (door.fall?.on) {
+      // All the way down, with the hat open some of the time.
+      g.input.virtual.y = 0;
+      for (let t = 0; t < 90 && !p.grounded; t += 1 / HZ) {
+        press('jump', t % 9 > 1 && t % 9 < 7);
+        await frame();
+      }
+      still();
+    }
     if (w.here === from) return still(), fail(`could not get through ${id}`);
     return enter(id);
   }
