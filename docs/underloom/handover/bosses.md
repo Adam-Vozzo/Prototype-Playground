@@ -27,7 +27,7 @@ A person will take about twice as long as the script. "Late" was meant to have n
 **Broken or missing**
 - Murrey: from the floor of the Red Room the scripted hero can't get back up to dy-13 and dy-16 (stuck at -18.3, 0, -14.8 and 12.4, 0, -19.2), fight or no fight. dy-17, the way on, is fine. It is the room or `ways/dye.js`.
 - Pike: the scripted walk down to its floor complains ("no floor at its floor"), then it fights anyway. The check, not the pool.
-- Not looked at since they changed: the Snarl in the light of its hall (`skin.light` in `snarl.ts`), and how white anybody goes when hit (`Fight.flash`, now up to 0.42).
+- The pale flash after a blow fades within a quarter of a second on all twelve (measured, bare floor, 25 December). Not looked at since: how white it is at its height (`Fight.flash`, up to 0.42), and the Snarl in the light of its hall (`skin.light` in `snarl.ts`).
 - No sound found for: `card-flip carder.arm-off carder.draw clink crate-smash line-taut pluck reed.swish shears.snip shears.whet snap splash`. Perhaps under other names in `audio/`.
 
 ## What I was in the middle of
