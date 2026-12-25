@@ -69,7 +69,7 @@ function tall(k: Kit, q: Rim) {
     foot = q.open ? q.floors[0] : 0;
   k.house({
     x, y: y + foot, z, yaw, w: q.w, d: q.d, floors, jetty: q.open ? 0.12 : 0.16, color: q.color, upper: q.upper, tex: floors.map((_, i) => (i || q.open ? tex : 'plaster')),
-    plinth: q.open ? 0 : 0.5, lean: [0, 0], broad: true, roof: { kind: q.gable ? 'z' : 'x', rise: q.rise, eave: 0.5, sag: 0.1 },
+    plinth: q.open ? 0 : q.gable && q.w > 7 ? 0.42 : 0.5, lean: [0, 0], broad: true, roof: { kind: q.gable ? 'z' : 'x', rise: q.rise, eave: 0.5, sag: 0.1 },
     face: (i, side, w, h) => {
       const back = side === 'n',
         view = side === 's';
