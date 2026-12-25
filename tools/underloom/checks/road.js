@@ -52,6 +52,7 @@ async function built(room) {
 }
 function gain({ kind, what, id }) {
   const { stitches, keys, events } = so.have;
+  if (events.includes(id)) return;
   if (kind === 'stitch') stitches.push(what);
   else if (kind === 'key') keys.push(what);
   else if (kind === 'event') events.push(id);
@@ -66,6 +67,9 @@ function have() {
 }
 const save = () => localStorage.setItem(KEY, JSON.stringify(so));
 have();
+
+const needs = new Map();
+for (const r of atlas.rooms.values()) for (const i of r.plan.items ?? []) needs.set(i.id, [].concat(i.needs ?? []).join());
 
 /* ---------- on foot ---------- */
 
@@ -95,7 +99,9 @@ for (; so.i < journal.length && !d.late(); so.i++) {
     if (there && s.kind !== 'event' && (await be(s.room))) {
       const e = g.things.all.find((o) => o.planned === s.id && !o.gone),
         n = d.failed.length;
-      if (!e) so.lost.push(`${s.room} ${s.id}: it isn't there`);
+      // What a fight or a scene hands over comes with it, and those are skipped.
+      if (!e && /#/.test(needs.get(s.id) ?? '')) so.had++;
+      else if (!e) so.lost.push(`${s.room} ${s.id}: it isn't there`);
       else if (await d.find([e.pos.clone()], s.id)) so.had++;
       else if (!d.late()) so.lost.push(why(n));
     }
@@ -105,6 +111,8 @@ for (; so.i < journal.length && !d.late(); so.i++) {
     if (w.here?.stale) stands = null;
     continue;
   }
+  // What happens as soon as you come in has happened by then: a fight, once begun, keeps the doors.
+  for (let k = so.i + 1; journal[k] && !journal[k].door; k++) if (journal[k].kind === 'event') gain(journal[k]);
   const way = `${s.room} ${so.from ?? 'start'} > ${s.door}`;
   if (there && !(way in so.walked)) {
     if (!(await be(s.room))) so.missed.push(`${way}: cannot get into the room`);

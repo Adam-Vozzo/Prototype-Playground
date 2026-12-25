@@ -213,6 +213,7 @@ try {
     // Can you see out of the world? From the doors, the marks and wherever there is ground, in all directions.
     const eyes = [...feet.values()].map((p) => p.clone().setY(p.y + 1.6));
     for (const list of Object.values(s.marks)) for (const m of list.slice(0, 2)) eyes.push(new T.Vector3(m.at[0] + ox, m.at[1] + oy + 1.6, m.at[2] + oz));
+    const sure = eyes.length;
     for (let i = 0; i < nav.nodes.length && eyes.length < 24; i += Math.max(1, Math.floor(nav.nodes.length / 14))) {
       const n = nav.nodes[i];
       if (n.head > 1.9) eyes.push(new T.Vector3(n.x, n.y + 1.6, n.z));
@@ -226,8 +227,9 @@ try {
       hi = [ox + w / 2, oy + h, oz + d / 2],
       LOOKS = 420;
     let rays = 0;
-    for (const eye of eyes) {
-      const e = eye.toArray();
+    for (const [n, eye] of eyes.entries()) {
+      const e = eye.toArray(),
+        before = holes.length;
       if (e.some((v, k) => v < lo[k] || v > hi[k])) continue;
       for (let i = 0; i < LOOKS; i++) {
         const y = 1 - (2 * (i + 0.5)) / LOOKS,
@@ -253,11 +255,22 @@ try {
         });
         if (!through) holes.push({ eye, p });
       }
+      // A ledge that no one can get to and with a wide view of nothing is behind the wall, not in the room.
+      if (n >= sure && holes.length - before > LOOKS * 0.04) {
+        const foot = eye.clone().setY(eye.y - 1.6);
+        const reached = [...feet.values()].some((from) => {
+          const path = nav.find(from, foot, hero);
+          for (let i = 0; i < 40000 && path.state === 'waiting'; i++) nav.tick();
+          return path.whole && path.points.length > 0 && path.points.at(-1).at.distanceTo(foot) < 1.5;
+        });
+        if (!reached) holes.length = before;
+      }
     }
     if (holes.length) {
       const some = [];
       for (const q of holes) if (some.length < 3 && !some.some((o) => o.p.distanceTo(q.p) < 3)) some.push(q);
-      (room.plan.open ? odd : bad).push(`you can see out through the ${room.plan.open ? 'ground' : 'walls'} (${holes.length} of ${rays} looks): ${some.map((q) => `at ${own(q.p)} from ${own(q.eye)}`).join('; ')}`);
+      // With windows on to the land that is what they are for; without, there is nothing there to see.
+      (room.plan.open || s.far ? odd : bad).push(`you can see out through the ${room.plan.open ? 'ground' : 'walls'}${s.far && !room.plan.open ? ', and this room has asked for the view, so are these all windows?' : ''} (${holes.length} of ${rays} looks): ${some.map((q) => `at ${own(q.p)} from ${own(q.eye)}`).join('; ')}`);
     }
 
     // Two faces in one plane fight over the same pixels.
