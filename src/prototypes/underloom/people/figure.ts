@@ -24,7 +24,7 @@ const FULL = 1.22,
   EASY = 0.75;
 const lum = (c: T.Color) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
 /** The sun out there is four times the shade, and people are lifted for dark rooms. Take the sun down for them, and leave the shade as it is. */
-function temper(node: T.Object3D, skin: Skin) {
+export function temper(node: T.Object3D, skin: Skin) {
   const { uKey, uAmbient, uLift } = skin.uniforms,
     mine = { value: new T.Color() };
   node.traverse((o) => {
