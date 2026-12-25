@@ -473,12 +473,13 @@ const plan: BossPlan = {
   owns: ['ladder'],
   wakes: 3,
   turns: 1.8,
+  keeps: 17,
   ends: 3.4,
   palette: 'moth',
   phases: [
     {
       says: 'She was asleep, and somebody has hit her.',
-      hp: 150,
+      hp: 215,
       rest: 1,
       moves: {
         beat: { ...beat, does: 'Puts both wings up as far as they go, and claps them on the floor. What was lying on it goes out in a ridge.', tell: 1.1, recover: 1.6 },
@@ -489,7 +490,7 @@ const plan: BossPlan = {
     },
     {
       says: 'Nobody can see anything for dust, herself among them. She goes for what is lit.',
-      hp: 150,
+      hp: 215,
       rest: 1.2,
       moves: {
         dive: { does: 'Her shadow comes to where you are, and then she does. If there is a lamp beside you, she gets the lamp.', tell: 1.6, sure: 0.62, active: 0.18, recover: 2.6, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 2.5, high: 2.6 }], answers: ['away'], weight: 1.7 },
@@ -499,7 +500,7 @@ const plan: BossPlan = {
     },
     {
       says: 'She is too tired to fly and too cross to stop. She would like to lie down, and you are where.',
-      hp: 180,
+      hp: 250,
       rest: 0.8,
       moves: {
         flop: { does: 'Gets up on her tail, as wide as a barn, red underneath, and falls flat on her face.', tell: 1.7, sure: 0.4, active: 0.24, recover: 2.6, harm: 2, danger: [{ kind: 'lane', long: 8, wide: 5, high: 4 }], answers: ['away', 'behind'], far: 8, weight: 1.3 },

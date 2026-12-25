@@ -10,7 +10,7 @@ import { focusOf, thing } from '../game/registry';
 import type { Entity, Events, Hit, HitResult, Player, Tag, V3 } from '../game/types';
 import type { Mark, P3 } from '../world/types';
 import { blobShadow, type Blob } from '../player/hero/shadow';
-import { reachOf, touches, type Move, type Phase } from './moves';
+import { reachOf, touches, type Legs, type Move, type Phase } from './moves';
 
 /** Where a fight happens. A Room is one, and so is the yard (yard.ts). */
 export interface Ring {
@@ -68,6 +68,8 @@ export interface BossPlan {
   ends: number;
   /** It keeps to its own ground: further from the middle than this many metres nobody is touched. Leave out if it goes everywhere. */
   keeps?: number;
+  /** How the hero gets about in there, for the judge and the bots: `under` (moves.ts) at the bottom of a pool. */
+  legs?: Legs;
   /** Models and so on. Runs while the room is being made. */
   make(f: Fight): Promise<Body>;
   /** A bare arena to try it in (yard.ts), with the marks it needs: `mark(name, x, y, z, yaw)`. Its own id is the middle. */

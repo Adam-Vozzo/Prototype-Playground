@@ -40,7 +40,9 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     aimed = 0,
     seen = '',
     was = '',
-    died = false;
+    died = false,
+    airing = false,
+    sank = 0;
   const stop = () => {
     v.x = v.y = 0;
     v.down.clear();
@@ -121,7 +123,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       // Rather back into the middle than into a corner.
       ways = ROUND.map((a) => ({ a, cost: Math.hypot(p.pos.x + Math.sin(a) * 3 - home.x, p.pos.z + Math.cos(a) * 3 - home.z) })).sort((a, b) => a.cost - b.cost);
     const slack = { ...m, danger: m.danger.map((d) => ({ ...d, ...('r' in d && { r: d.r + 0.25 }), ...('wide' in d && { wide: d.wide + 0.4 }), high: d.high + 0.1 })) } as typeof m,
-      ok = (q: Plan) => survives(slack, now, q);
+      ok = (q: Plan) => survives(slack, now, q, f.plan.legs);
     if (!p.grounded) return plan;
     if (ok({ run: null })) return { run: null };
     // Strike as it falls: the Crook takes 0.06 s to arrive.
@@ -169,7 +171,8 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       if (plan.run === null || plan.run === 'in') v.x = v.y = 0;
       else go(plan.run);
       if (plan.duck) v.down.add('crouch');
-      if (plan.leap !== undefined) v.down.add('jump');
+      // Under water, holding on to a jump past its top means wanting to go up.
+      if (plan.leap !== undefined && !(p.deep && !p.grounded && p.vel.y < 0.5)) v.down.add('jump');
       if (plan.dash !== undefined) v.down.add('dash');
       return;
     }
@@ -180,6 +183,18 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       return;
     }
     v.down.delete('mend');
+    // Out of breath: to where the bubbles come up.
+    if (p.deep && (p.breath ?? 1) < (airing ? 0.97 : 0.4)) {
+      const at = g.solids.zones.filter((z) => z.kind === 'air').map((z) => z.box.getCenter(new Vector3())).sort((a, b) => a.distanceTo(p.pos) - b.distanceTo(p.pos))[0];
+      if (at) {
+        airing = true;
+        v.down.clear();
+        if (Math.hypot(at.x - p.pos.x, at.z - p.pos.z) > 0.4) go(Math.atan2(at.x - p.pos.x, at.z - p.pos.z));
+        else v.x = v.y = 0;
+        return;
+      }
+    }
+    airing = false;
     // Something to pin: look at it, hold, let go.
     const want = p.has('tacking') && f.stage !== 'down' ? f.body.pin?.() : null,
       // Not through the machine. And with none in the hand, the same button calls one back.
@@ -239,7 +254,11 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       out.by[seen] = (out.by[seen] ?? 0) + hp - p.hp;
     } else if (p.hp > hp) out.mended += p.hp - hp;
     hp = p.hp;
-    if (f.stage === 'asleep' || f.stage === 'wakes') {
+    if (p.move === 'swim') {
+      // Lead on, and down.
+      v.down.clear();
+      if (++sank % 24 < 3 && p.has('plumb')) v.down.add('crouch');
+    } else if (f.stage === 'asleep' || f.stage === 'wakes') {
       v.down.clear();
       const mid = middle(f.ring, f.plan.id).at,
         one = f.stage === 'asleep' && f.body.sleeps?.() ? f.parts.map((q) => q.e).sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0] : null;

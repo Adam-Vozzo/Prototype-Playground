@@ -20,7 +20,7 @@ const say = (ok, s) => {
 };
 for (const id of who ? [who] : bosses) {
   const plan = await planOf(id),
-    { wrong, verdicts } = judge(plan.phases, plan.owns);
+    { wrong, verdicts } = judge(plan.phases, plan.owns, plan.legs);
   say(!wrong.length, `${plan.name}: the numbers${wrong.length ? '\n       ' + wrong.join('\n       ') : ' are fair'}`);
   say(plan.wakes <= 3 && plan.ends <= 3.5, `wakes in ${plan.wakes} s, ends in ${plan.ends} s`);
   if (q.get('moves')) for (const v of verdicts) out.push('       ' + v.move + ' ' + JSON.stringify(v.works));
