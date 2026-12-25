@@ -169,7 +169,7 @@ function keep(c: Creature, m: Mood): Behaviour {
       c.menace = 1;
       c.look = e.pos;
       c.play('hold');
-      c.game.sound.layer('tangle.grip', 0.5 + 0.5 * clamp(1 - squeeze), c.pos);
+      c.hum('tangle.grip', 0.5 + 0.5 * clamp(1 - squeeze));
       if (squeeze <= 0) {
         squeeze = hero ? 3 : 1.1;
         // Big things are only held: it hasn't the wood for wringing them.
@@ -184,7 +184,7 @@ function keep(c: Creature, m: Mood): Behaviour {
     },
     leave() {
       m.rig.prey = null;
-      c.game.sound.layer('tangle.grip', 0);
+      c.hum('tangle.grip', 0);
     },
   };
 }

@@ -5,6 +5,7 @@
 import * as T from 'three';
 import type { Entity, Game } from '../game/types';
 import { focusOf } from '../game/registry';
+import { web } from '../fauna/web';
 import { Atlas } from '../world/atlas';
 import { regions } from '../world/plan';
 import type { DoorPlan, P3, RoomPlan } from '../world/types';
@@ -28,6 +29,10 @@ export interface MapSave {
   pins: MapPin[];
   /** Doors gone through since the last bed, newest last. */
   trail: string[];
+  /** The logbook's: animals seen near enough to tell what they were, engravings by entry (ui/plate.ts), and entries that have been opened. */
+  animals?: Record<string, 1>;
+  plates?: Record<string, string>;
+  read?: Record<string, 1>;
 }
 export type DoorStand =
   | 'been' // you have been through it
@@ -179,6 +184,7 @@ export function makeKnown(game: Game) {
           if (e.pos.distanceTo(p) < 7) note(m, e, room);
           continue;
         }
+        if (e.tags.has('creature') && e.kind in web && !m.animals?.[e.kind] && e.pos.distanceTo(p) < 16 && inView(focusOf(e, at)) && clear(at, 1)) (m.animals ??= {})[e.kind] = 1;
         const id = e.planned;
         if (!id || m.items[id] || !planned(atlas.rooms.get(room)?.plan, id)) continue;
         if (e.pos.distanceTo(p) < SEE && inView(focusOf(e, at)) && clear(at, 0.6)) m.items[id] = [e.pos.x, e.pos.y, e.pos.z];

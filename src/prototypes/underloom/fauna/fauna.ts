@@ -13,12 +13,15 @@ export type { SpawnOptions } from './creature';
 const natures: Partial<Record<Species, Nature>> = { nib, shuttlejaw, snips, heddle, beadle };
 const later: Partial<Record<Species, () => Promise<{ default: Nature }>>> = {
   fleece: () => import('./fleece'),
+  teasel: () => import('./teasel'),
   tangle: () => import('./tangle'),
-  tatter: () => import('./tatter'),
-  linkman: () => import('./linkman'),
+  ermine: () => import('./ermine'),
   shears: () => import('./shears'),
   moth: () => import('./moth'),
   chorister: () => import('./chorister'),
+  scald: () => import('./scald'),
+  tatter: () => import('./tatter'),
+  linkman: () => import('./linkman'),
 };
 /** Does it have a brain yet? Rooms may ask for animals nobody has made; those stay away. */
 export const made = (s: Species) => s in natures || s in later;

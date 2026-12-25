@@ -14,7 +14,7 @@
  * seconds; the blow comes at the end:
  *   shuttlejaw  wooden clicks speeding up, climbing   0.45     beadle      four clanks of chain, even, going up  0.75
  *   snips       one blade opens, then nothing         0.45     heddle      wood leans, a string lets go, quiet    0.90
- *   tangle      a rope creaking slower, tighter       0.70     fleece      two snorts and a hoof                 0.70
+ *   tangle      a rope creaking slower, tighter       0.70     fleece      two snorts and a hoof                 0.80
  *   teasel      a rattle that only gets thicker       0.55     ermine      a hiss that sinks, then dead still    0.60
  *   quill       knock . knock-knock                   0.60     spinner     one string shaken, sliding up         0.60
  *   shears      blades part, ring, one is drawn       0.70     mordant     three gulps, each bigger              0.65
@@ -32,11 +32,12 @@ import { fauna1 } from './fauna1.ts';
 import { fauna2 } from './fauna2.ts';
 import { fauna3 } from './fauna3.ts';
 import { heroBank } from './hero.ts';
+import { lifeBank } from './life.ts';
 import { peopleBank, uiBank } from './people.ts';
 import { worldBank } from './world.ts';
 import type { Shelf } from './kit.ts';
 
-export const bank: Shelf = { ...heroBank, ...fauna1, ...fauna2, ...fauna3, ...worldBank, ...peopleBank, ...uiBank };
+export const bank: Shelf = { ...heroBank, ...fauna1, ...fauna2, ...fauna3, ...worldBank, ...lifeBank, ...peopleBank, ...uiBank };
 /** What the prototype called some of them. */
 for (const [was, now] of Object.entries({
   'nib-squeak': 'nib.idle', 'nib-alarm': 'nib.alert', 'jaw-hiss': 'shuttlejaw.alert', 'jaw-open': 'shuttlejaw.tell', 'jaw-bite': 'shuttlejaw.bite', 'jaw-roar': 'shuttlejaw.roar',

@@ -27,6 +27,10 @@ export interface Cell {
   say?: number;
   dread?: number;
   struck?: boolean;
+  /** Something solid this far off their left hand, metres. */
+  wall?: number;
+  /** For `model`: bones to leave out, by the start of their names. */
+  hide?: string[];
   /** Framed as the talking portrait is. */
   face?: boolean;
   /** Over the sheet's own. */
@@ -92,6 +96,7 @@ export async function sheet(o: Sheet) {
       const skin = new Skin(),
         fig = await loadFigure(models[`../../../src/prototypes/underloom/models/${o.model}.glb`], skin);
       node = fig.node;
+      for (const k in fig.bones) if (cell.hide?.some((h) => k.startsWith(h))) fig.bones[k].scale.setScalar(1e-4);
       for (let k = 0; k < 30; k++) skin.light(lamp as never, new T.Vector3(), 0.1);
       node.rotation.y = yaw;
     } else if (cell.body ?? o.body) {
@@ -107,6 +112,16 @@ export async function sheet(o: Sheet) {
       const acting = make(fig, cell.look),
         { game } = stub(scene, lamp),
         live = { act: 0 };
+      if (cell.wall) {
+        const side = new T.Vector3(1, 0, 0).applyAxisAngle(new T.Vector3(0, 1, 0), yaw),
+          slab = new T.Mesh(new T.BoxGeometry(0.1, tall * 0.8, 1.2).translate(cell.wall + 0.05, tall * 0.4, 0), new T.MeshBasicMaterial({ color: 0x8a7c66 }));
+        slab.rotation.y = yaw;
+        scene.add(slab);
+        game.solids.ray = ((o: T.Vector3, d: T.Vector3, far = 9) => {
+          const k = (cell.wall! - o.dot(side)) / d.dot(side);
+          return k > 0 && k < far ? { point: o.clone().addScaledVector(d, k), normal: side.clone().negate(), distance: k } : null;
+        }) as never;
+      }
       const hero = new T.Vector3(...(cell.hero ?? [0, 0, 2.2])).applyAxisAngle(new T.Vector3(0, 1, 0), yaw);
       game.player.pos.copy(hero);
       const m: Moment = { dt: 1 / 60, time: 40, game, yaw: 0, tilt: 0, near: 0, talk: 0, saying: 0, as: (k) => (k === cell.act ? live.act : 0), cross: 0, struck: false, dread: 0, blow: false, shut: 0 };

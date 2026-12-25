@@ -1,0 +1,190 @@
+<!doctype html>
+<!--
+  The game's own player (audio/sound.ts) without the game, so that an hour can go by in half a minute and the whole mix can be measured.
+    node tools/underloom/shot.mjs --page "tools/underloom/listen/live.html?part=hour" --wait 70000     nothing is left behind after an hour
+    node tools/underloom/shot.mjs --page "tools/underloom/listen/live.html?part=mix" --wait 80000      what comes out, through everything
+  The answer is printed as warnings, because that is what shot.mjs passes on.
+-->
+<meta charset="utf-8" />
+<title>listening</title>
+<script type="module">
+  import * as T from 'three';
+  import { makeSound } from '/src/prototypes/underloom/audio/sound.ts';
+  import { overall, punch, windows } from '/src/prototypes/underloom/audio/loud.ts';
+  const say = (...a) => console.warn(...a),
+    part = new URLSearchParams(location.search).get('part') ?? 'hour',
+    only = new URLSearchParams(location.search).get('only'),
+    wait = (ms) => new Promise((r) => setTimeout(r, ms)),
+    bad = [];
+  const fake = () => {
+    const on = {};
+    return {
+      signal: new AbortController().signal,
+      bus: { on: (n, f) => ((on[n] ??= []).push(f), () => {}), emit: (n, e) => on[n]?.forEach((f) => f(e)) },
+      camera: new T.PerspectiveCamera(),
+      cycle: { phase: 'calm', force: 0 },
+      save: { settings: { sound: 0.8, music: 0.6 }, events: {} },
+      solids: { zone: () => null },
+      player: { vel: new T.Vector3(), pos: new T.Vector3(), hp: 6, grounded: true },
+      things: { all: [] },
+      ui: { busy: false },
+    };
+  };
+  const rooms = { selvage: [60, 20, 60], thrums: [14, 40, 14], drifts: [70, 20, 70], creel: [18, 34, 18], dye: [30, 14, 24], moth: [30, 18, 30], harness: [30, 50, 60], treadles: [40, 20, 60], cards: [24, 16, 30], crown: [80, 40, 80], roll: [14, 8, 20], reed: [40, 60, 90] };
+  const settled = async (s, most = 60000) => {
+    for (const t0 = performance.now(); performance.now() - t0 < most; await wait(25)) if (s.state().shelf.jars && !s.state().shelf.waiting) return;
+  };
+
+  /** A sound card made of counters. */
+  function counter() {
+    let made = 0,
+      gone = 0;
+    const param = () => {
+      const p = { value: 0 };
+      for (const n of ['setValueAtTime', 'linearRampToValueAtTime', 'setTargetAtTime', 'cancelScheduledValues', 'exponentialRampToValueAtTime']) p[n] = (v) => ((p.value = v), p);
+      return p;
+    };
+    const node = () => {
+      made++;
+      const outs = new Set();
+      let dead = false;
+      return new Proxy(
+        {
+          connect: (n) => (outs.add(n), n),
+          disconnect() {
+            if (!dead) gone++;
+            dead = true;
+          },
+          start() {},
+          stop() {},
+        },
+        { get: (o, k) => (k in o ? o[k] : /gain|frequency|Q|pan|playbackRate|threshold|knee|ratio|attack|release/.test(k) ? (o[k] = param()) : undefined), set: (o, k, v) => ((o[k] = v), true) },
+      );
+    };
+    const c = { currentTime: 0, sampleRate: 8000, state: 'running', destination: {}, createBuffer: (n, len, sr) => ({ duration: len / sr, copyToChannel() {} }), held: () => made - gone, made: () => made };
+    for (const n of ['Gain', 'BiquadFilter', 'StereoPanner', 'BufferSource', 'Convolver', 'DynamicsCompressor']) c['create' + n] = node;
+    return c;
+  }
+  async function hour() {
+    const g = fake(),
+      c = counter(),
+      s = makeSound(g, c),
+      ids = Object.keys(rooms),
+      fights = ['snarl', 'carder', 'dowager', 'murrey', 'tinea', 'provost', 'pike', 'treadler', 'reader', 'kite', 'snell'];
+    await settled(s);
+    const { list } = await import('/src/prototypes/underloom/audio/oven.ts'),
+      names = Object.keys(list().cards),
+      marks = [];
+    let most = 0,
+      loops = [],
+      spent = 0,
+      worst = 0,
+      steps = 0;
+    const DT = 1 / 20;
+    for (let i = 0; i < 3600 / DT; i++) {
+      const t = (c.currentTime = i * DT),
+        sec = i % (1 / DT) === 0 ? Math.round(t) : -1;
+      if (sec >= 0 && sec % 100 === 0) {
+        const id = ids[(sec / 100) % 12];
+        s.place({ region: id, room: id + '.x', size: rooms[id], open: id === 'crown' });
+        s.near(ids[(sec / 100 + 1) % 12]);
+        if (sec < 1200) await settled(s, 2500);
+      }
+      // In and out of one door, over and over.
+      if (sec > 0 && sec % 700 < 12) s.place({ region: ids[sec % 2], room: 'x', size: rooms[ids[sec % 2]] });
+      if (sec >= 0 && sec % 310 === 60) s.boss(fights[Math.floor(sec / 310) % 11], 0);
+      if (sec >= 0 && sec % 310 === 64) s.boss(fights[Math.floor(sec / 310) % 11], 1);
+      if (sec >= 0 && sec % 310 === 80) s.boss(fights[Math.floor(sec / 310) % 11], 2);
+      if (sec >= 0 && sec % 310 === 95) s.boss(null);
+      s.tension(Math.sin(t / 23) > 0.6 ? 0.9 : 0);
+      const cyc = t % 400;
+      g.cycle.phase = cyc < 340 ? 'calm' : cyc < 370 ? 'toll' : cyc < 390 ? 'beat' : 'hush';
+      g.cycle.force = g.cycle.phase === 'beat' ? 0.9 : 0;
+      if (sec >= 0 && cyc % 400 === 390) g.bus.emit('cycle', { phase: 'hush' });
+      if (i % 4 === 0) for (let k = 0; k < (sec % 60 < 5 ? 12 : 2); k++) s.play(names[(Math.random() * names.length) | 0], Math.random() < 0.7 ? new T.Vector3((Math.random() - 0.5) * 60, 0, (Math.random() - 0.5) * 60) : null, { pitch: 0.8 + Math.random() * 0.4 });
+      if (sec >= 0 && sec % 9 === 0) (loops.push(s.loop('linkman.lamp', new T.Vector3((Math.random() - 0.5) * 80, 0, 0))), loops.length > 6 && loops.shift().stop());
+      if (sec >= 0) s.layer('tangle.grip', sec % 20 < 5 ? 0.8 : 0, g.player.pos);
+      const t0 = performance.now();
+      s.update(DT, g);
+      const ms = performance.now() - t0;
+      spent += ms;
+      worst = Math.max(worst, ms);
+      steps++;
+      const st = s.state();
+      most = Math.max(most, st.voices);
+      if (st.voices > 30 || st.notes > 44) bad.push(`too many voices at ${t}: ${st.voices}, ${st.notes}`);
+      if (sec >= 0 && sec % 600 === 599) marks.push({ min: Math.round(sec / 60), held: c.held(), made: c.made(), notes: st.notes, loops: st.loops, live: st.live.length, decks: st.decks.length, MB: +(st.shelf.bytes / 1e6).toFixed(1), jars: st.shelf.jars });
+      if (i % 200 === 0) await wait(0);
+    }
+    for (const m of marks) say(JSON.stringify(m));
+    const st = s.state();
+    say(`an hour: ${st.played} sounds, ${st.dropped} dropped, ${st.stolen} gave way, ${most} at once at most; ${(spent / steps).toFixed(3)} ms a step on average, ${worst.toFixed(1)} at worst (without a sound card)`);
+    if (marks.at(-1).held > Math.max(...marks.slice(0, 3).map((m) => m.held)) * 1.5 + 40) bad.push(`nodes are left behind: ${marks.map((m) => m.held)}`);
+    if (marks.some((m) => m.MB > 62)) bad.push('the shelf grows');
+    if (marks.some((m) => m.decks > 3 || m.loops > 40)) bad.push('decks or loops are left behind');
+    if (st.dropped > st.played * 0.25) bad.push(`${st.dropped} of ${st.played} were dropped`);
+    s.dispose();
+    if (c.held() > 30) bad.push(`${c.held()} nodes still there after leaving`);
+    say(`after leaving: ${c.held()} nodes`);
+  }
+
+  /** Renders `seconds` of the player for real. `at(t, s, g)` twenty times a second. */
+  async function record(seconds, setup, at = () => {}) {
+    const SR = 32000,
+      c = new OfflineAudioContext(2, seconds * SR, SR),
+      g = fake(),
+      s = makeSound(g, c);
+    await settled(s);
+    await setup(s, g);
+    await settled(s);
+    s.update(0.05, g);
+    await settled(s);
+    const step = Math.round((0.05 * SR) / 128) * 128;
+    for (let i = step; i < seconds * SR; i += step)
+      void c.suspend(i / SR).then(() => {
+        at(i / SR, s, g);
+        s.update(step / SR, g);
+        void c.resume();
+      });
+    const b = await c.startRendering(),
+      l = b.getChannelData(0),
+      r = b.getChannelData(1),
+      // Loudness of two channels adds up; two times one channel at the same level is one mono sound played on both.
+      mono = Float32Array.from(l, (v, i) => (v + r[i]) / 2);
+    s.dispose();
+    return { l, r, mono, SR, peak: l.reduce((m, v, i) => Math.max(m, Math.abs(v), Math.abs(r[i])), 0) };
+  }
+  async function mix() {
+    for (const id of (only ?? 'selvage,thrums,harness,crown').split(',')) {
+      const a = await record(40, (s) => s.place({ region: id, room: id + '.x', size: rooms[id], open: id === 'crown' }));
+      const b = await record(30, (s) => s.place({ region: id, room: id + '.x', size: rooms[id], open: id === 'crown' }), (t, s) => s.tension(t > 4 ? 0.8 : 0));
+      say(`${id}: quiet ${overall(a.mono.slice(6 * a.SR), a.SR).toFixed(1)} dB, hunted ${overall(b.mono.slice(12 * b.SR), b.SR).toFixed(1)} dB, peaks ${a.peak.toFixed(2)} and ${b.peak.toFixed(2)}`);
+      if (b.peak > 1.05) bad.push(id + ' would clip');
+    }
+    if (only) return;
+    // One sound at a time, through the desk: is it as loud as its card says?
+    for (const [name, want] of [['hit', null], ['nib.tell', -14.5], ['bell.toll-near', -11], ['ui-ok', -26], ['moment.row', -10]]) {
+      const r = await record(4, (s) => (s.area('nowhere'), void (s.play(name, null), 0)), (t, s, g) => ((g.save.settings.music = 0), t > 0.9 && t < 0.96 && s.play(name, null)));
+      say(`${name}: ${punch(r.mono.slice(0.8 * r.SR), r.SR).toFixed(1)} dB at the ear${want ? `, ${want} on the card` : ''}, peak ${r.peak.toFixed(2)}`);
+    }
+    // Everything at once: a fight, the Toll, a dozen animals.
+    for (const soft of [false, true]) {
+      const names = 'shuttlejaw.roar hit beadle.slam bell.toll-near snips.alert heddle.string hurt shears.drop jar-break nib.alert beat kermes.pop'.split(' ');
+      const all = await record(14, (s, g) => {
+        g.save.settings.soft = soft;
+        s.place({ region: 'thrums', room: 'thrums.knot', size: [30, 20, 30] });
+        for (const n of names) for (let i = 0; i < 3; i++) s.play(n, null);
+        s.boss('snarl', 3);
+      }, (t, s) => t > 5 && s.play(names[Math.floor(t * 20) % 12], null));
+      const w = windows(all.mono.slice(5 * all.SR), all.SR, 0.4);
+      say(`everything at once${soft ? ', evened out' : ''}: ${overall(all.mono.slice(5 * all.SR), all.SR).toFixed(1)} dB, loudest ${Math.max(...w).toFixed(1)}, peak ${all.peak.toFixed(2)}`);
+      if (all.peak > 1.2) bad.push(`everything at once peaks at ${all.peak.toFixed(2)}`);
+    }
+  }
+  try {
+    await (part === 'mix' ? mix() : hour());
+  } catch (e) {
+    bad.push(e.stack);
+  }
+  say(bad.length ? 'BAD: ' + [...new Set(bad)].slice(0, 12).join('\n') : 'fine');
+</script>

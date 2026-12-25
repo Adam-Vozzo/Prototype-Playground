@@ -2,16 +2,17 @@
 import { ArrowLeft, X } from 'lucide';
 import { h } from '../../../lib/dom';
 import { glyphs, type Action } from '../game/input';
-import type { Game, ScanCard } from '../game/types';
+import type { Game } from '../game/types';
 import type { Loom } from '../game/game';
-import { basket, type PageKeys } from './basket';
+import { basket } from './basket';
+import { logbook, unread } from './logbook';
+import type { PageKeys } from './shelf';
 import { button, type Desk, type Layer } from './parts';
 import { wordmark } from './start';
-import { tones } from './glass';
 
 export type Page = 'log' | 'basket' | 'controls' | 'settings' | 'travel' | 'over';
 
-export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: () => void) {
+export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (region?: string) => void) {
   let open = false,
     page: Page | null = null;
   const list = h('nav', { class: 'ul-menu-list', 'aria-label': 'Menu' }),
@@ -39,7 +40,8 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: () =>
       tabs.set(id, b);
       return b;
     };
-    const cards = Object.keys(game.save.log).length;
+    const news = unread(game),
+      cards = Object.keys(game.save.log).length;
     const rows = [
       item('Resume', close),
       game.area.id === 'sampler'
@@ -48,7 +50,7 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: () =>
             close();
             onmap();
           }),
-      tab('log', 'Logbook', cards ? String(cards) : undefined),
+      tab('log', 'Logbook', news ? `${news} new` : undefined),
       tab('basket', 'Sewing basket'),
       tab('controls', 'Controls'),
       tab('settings', 'Settings'),
@@ -72,6 +74,9 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: () =>
     page = to;
     el.dataset.page = to ?? '';
     for (const [id, b] of tabs) b.setAttribute('aria-expanded', String(id === to));
+    const news = unread(game),
+      was = tabs.get('log')?.querySelector('.ul-item-note');
+    if (was) was.textContent = news ? `${news} new` : '';
     keys?.close?.();
     keys = undefined;
     if (!to) {
@@ -95,65 +100,12 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: () =>
   }
 
   /* ---------- pages ---------- */
-  let opened = '';
-  const order = ['threat', 'alive', 'use', 'lore'];
   const pages: Record<Page, () => [string, (Node | string)[], PageKeys?]> = {
-    log() {
-      const all = Object.entries(game.save.log);
-      if (!all.length)
-        return [
-          'Logbook',
-          [
-            h('p', { class: 'ul-note' }, 'No slips yet. Hold up the Lens (', h('kbd', { class: 'ul-cap' }, glyphs.lens[game.input.device === 'pad' ? 'pad' : 'key']), ') and keep one thing in the middle until its buttonhole is sewn.'),
-          ],
-        ];
-      const groups = new Map<string, [string, (typeof all)[number][1]][]>();
-      for (const [id, c] of all) {
-        const sort = c.sort.split('·')[0].trim().toLowerCase();
-        groups.set(sort, [...(groups.get(sort) ?? []), [id, c]]);
-      }
-      const slip = h('article', { class: 'ul-slip is-in is-page' });
-      const lines: HTMLElement[] = [];
-      const pick = (id: string, go = true) => {
-        const c = game.save.log[id];
-        opened = id;
-        slip.dataset.tone = c.tone;
-        slip.replaceChildren(
-          h('span', { class: 'ul-slip-pin', 'aria-hidden': 'true' }),
-          h('p', { class: 'ul-slip-sort' }, c.sort.toLowerCase()),
-          h('h3', { class: 'ul-slip-title' }, c.title),
-          h('p', { class: 'ul-slip-text' }, c.text),
-          h(
-            'ul',
-            { class: 'ul-slip-facts' },
-            ...(c.facts ?? []).filter((f) => !/^(mood|now|hunger|target)/i.test(f)).map((f) => {
-              const i = f.indexOf(':');
-              return i > 0 && i < 24 ? h('li', {}, h('b', {}, f.slice(0, i)), ' ' + f.slice(i + 1).trim()) : h('li', {}, f);
-            }),
-          ),
-        );
-        for (const l of lines) l.setAttribute('aria-current', String(l.dataset.id === id));
-        if (go) {
-          game.sound.play('ui-move');
-          if (matchMedia('(max-width: 719px)').matches) slip.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        }
-      };
-      const index = h('div', { class: 'ul-log-index' });
-      for (const [sort, cards] of [...groups].sort((a, b) => order.indexOf(a[1][0][1].tone) - order.indexOf(b[1][0][1].tone) || a[0].localeCompare(b[0]))) {
-        index.append(
-          h('h3', { class: 'ul-log-sort' }, h('span', {}, sort), h('span', { class: 'ul-log-count' }, String(cards.length))),
-          ...cards
-            .sort((a, b) => a[1].title.localeCompare(b[1].title))
-            .map(([id, c]) => {
-              const b = h('button', { type: 'button', class: 'ul-log-line', 'data-id': id, 'data-tone': c.tone, onclick: () => pick(id) }, h('span', {}, c.title), h('span', { class: 'ul-hear' }, tones[c.tone as ScanCard['tone']]?.word ?? ''));
-              lines.push(b);
-              return b;
-            }),
-        );
-      }
-      pick(game.save.log[opened] ? opened : (lines[0].dataset.id as string), false);
-      return ['Logbook', [h('div', { class: 'ul-log' }, index, h('div', { class: 'ul-log-slip' }, slip))]];
-    },
+    log: () =>
+      logbook(game, (region) => {
+        close();
+        onmap(region);
+      }),
     basket: () => basket(game),
     controls() {
       const rows: [string, Action | null, string?, string?][] = [

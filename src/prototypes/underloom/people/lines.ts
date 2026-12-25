@@ -3,7 +3,7 @@ import { commissionState, deliverNib, payCommission, progress, takeCommission } 
 import { give } from '../sim/items';
 import { offerFood, rest } from '../sim/rest';
 import { openShop } from '../sim/shop';
-import { after, converse as talk, count, set, speaker, times, type Exchange, type Mind, type Speaker, type Voice } from './talk';
+import { after, ask, converse as talk, count, set, speaker, times, type Exchange, type Mind, type Speaker, type Voice } from './talk';
 import { now } from '../story/now';
 import type { Part } from '../story/voices/kind';
 import { farthing } from '../story/voices/farthing';
@@ -62,9 +62,22 @@ const oakum: Voice = {
       say: () => [
         O("Mind the pot. You're low down, so I'll say it again at your height. Mind the pot.", 'point'),
         O("I'm Oakum. That's my back you're warming your hands on. It was a stove before it was me, or the other way about, and I've stopped asking.", 'offer'),
+        ask(
+          O("That's a cut end on you. A tear's got hair on it. Who did that?", 'point'),
+          ['A tall man, with his hands folded.', [O('Did he say he was sorry?', 'think'), O("That's Mr Snell. He will have been, too. I only know him to nod to.", 'nod')]],
+          ["He asked if I'd mind.", [O('And you did. Good.', 'nod'), O("That's Mr Snell. Lovely manners. I only know him to nod to.")]],
+        ),
+        O("This is for coming. It's a thimble. It's bent, so it'll fit somebody.", 'offer', (g) => after(g, () => void give(g, { id: 'se-notion-first', kind: 'notion', what: 'thimble' }))),
+        // The one thing the town asks of anybody on their first evening. Everything else is for those who stay.
+        O("Teasel Wray's not been down for her tea since the wind got up, out in the Drifts, and I go on making it.", 'sad', (g) => void (g.save.flags['told.wray'] = 1)),
+      ],
+    },
+    {
+      id: 'crack',
+      when: (m) => m.met > 0,
+      say: () => [
         O("You've a crack in your bell. Nobody here will mention it. I've mentioned it now, so that's done."),
         O("There's soup, which is free, and there's a bed, which costs you four suppers. Lie down on an empty belly and you'll sleep, but nothing will mend.", 'nod'),
-        O("And that's for coming. It's a thimble. It's bent, so it'll fit somebody.", 'offer', (g) => after(g, () => void give(g, { id: 'se-notion-first', kind: 'notion', what: 'thimble' }))),
       ],
     },
     {
@@ -146,6 +159,12 @@ const oakum: Voice = {
     },
   ],
   asks: [
+    {
+      id: 'wray',
+      ask: 'Wray says to keep it in the oven.',
+      when: (m) => m.n.met('wray') > 0 && !m.flag('wray.down'),
+      say: () => [O("I am the oven. I've had it in since the wet winter.", 'nod'), O("She won't leave that lot to walk down here in front of a wind. And that wind's never once sat down for its own tea. I'd have a word with it, if I'd legs.", 'think')],
+    },
     {
       id: 'toll',
       ask: 'What is the Toll?',
@@ -326,10 +345,17 @@ const quillon: Voice = {
       say: () => [
         Q("Name? No, don't tell me. I have put 'small, belled, out of breath'. We can correct it as we go."),
         Q("Quillon Tace. I keep the book. If a thing is in the book, it happened. If it isn't, it was only said.", 'point'),
+        Q('Take this. It is a model of the loom, and you may turn it. We are the bit with the light in. I have left off everything I only heard about.', 'offer', (g) => void (g.save.flags['quillon.map'] = 1)),
+        Q('That smoke, there, at the edge of the white: Wray. It is the only chimney in the Drifts, and it is a teasel. Oakum has a tea going cold about it.', 'point', (g) => void (g.save.flags['told.wray'] = g.save.flags['pin.wray'] = 1)),
+      ],
+    },
+    {
+      id: 'lens',
+      when: (m) => m.met > 0,
+      say: () => [
         Q("You are carrying a lens. Do you hold it on a thing until the thing has finished? No. Nobody does. They get as far as the title and wander off.", 'think'),
         Q('I have five pairs of spectacles on and I am looking for the sixth. If anything seems clearer than it ought to be, tell me where you were standing.'),
-        Q('Take this. It is a model of the loom, and you may turn it. We are the bit with the light in. I have left off everything I only heard about.', 'offer', (g) => void (g.save.flags['quillon.map'] = 1)),
-        Q('Every region has a board up somewhere, if you look for it. Copy it on, and bring it back dirty.', 'nod'),
+        Q('And every region has a board up somewhere, if you look for it. Copy it on, and bring the model back dirty.', 'nod'),
       ],
     },
     {

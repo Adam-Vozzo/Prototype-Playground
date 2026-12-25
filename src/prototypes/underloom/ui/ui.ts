@@ -14,6 +14,7 @@ import { makeKnown } from './known';
 import { makeLens } from './lens';
 import { makeMap } from './map/map';
 import { makeMenu, type Page } from './menu';
+import { makePress } from './plate';
 import { cap, nameOf, padHeld, padNav, steer, tapDrops, type Desk, type Layer, type Nav } from './parts';
 import { ink, surfaces } from './pix';
 import { makeStart, makeWait } from './start';
@@ -192,8 +193,9 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
 
   let mapPx = 2;
   const known = makeKnown(game),
+    press = makePress(game),
     map = makeMap(panels, game, desk, known, () => mapPx);
-  const menu = makeMenu(panels, game, desk, () => map.show()),
+  const menu = makeMenu(panels, game, desk, (region) => map.show({ region })),
     talk = makeTalk(panels, game, desk),
     lens = makeLens(glass, lensBox),
     pad = padNav();
@@ -273,6 +275,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     using: Entity | null = null,
     carried = '',
     clock = 0,
+    drawn = 0,
     unheld = 0,
     lockT = 0,
     lockWas: Entity | null = null,
@@ -450,6 +453,8 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
         cam = game.camera;
       glass.begin();
       const clear = !ui.busy;
+      if (clear && game.area) press.take(loom.renderer.domElement, Math.min(0.1, clock - drawn));
+      drawn = clock;
       if (clear) {
         lens.draw(game);
         if (!p.lens) {
@@ -489,6 +494,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       watch.disconnect();
       input.release();
       known.dispose();
+      press.dispose();
       map.dispose();
       hints.dispose();
       talk.dispose();

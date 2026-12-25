@@ -102,7 +102,7 @@ function rest(c: Creature): Behaviour {
         slept = false;
         c.needs.tired = 0.35;
         c.say('shears.alert');
-        next = c.game.time + 40;
+        next = c.game.time + 90;
         at = null;
         return;
       }
@@ -121,8 +121,8 @@ function rest(c: Creature): Behaviour {
     },
     leave() {
       at = null;
-      if (deep) c.needs.tired = Math.min(c.needs.tired, 0.35);
-      c.asleep = false;
+      if (deep && slept) c.needs.tired = 0.35;
+      slept = c.asleep = false;
     },
   };
 }

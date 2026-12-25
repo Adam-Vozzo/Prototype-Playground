@@ -106,6 +106,33 @@ export class Arm {
  */
 export const thumbs = (s: number, fingers: V3, palm: V3, out: V3) => (s > 0 ? out.crossVectors(palm, fingers) : out.crossVectors(fingers, palm)).normalize();
 
+/** Where a hand goes, which way its fingers point and which way its palm faces. Written for the left. */
+export type Pose = readonly [wrist: V3, fingers: V3, palm: V3];
+/** Two arms that take the same poses, mirrored, one laid over another. */
+export class Hands {
+  constructor(readonly arms: readonly [left: Arm, right: Arm]) {}
+  /** Take hand `i` (0 left, 1 right) `k` of the way from where it is into `pose`. */
+  to(i: number, [wrist, fingers, palm]: Pose, k = 1) {
+    if (k < 0.01) return;
+    const s = i ? -1 : 1,
+      arm = this.arms[i];
+    arm.keep();
+    this.at.copy(wrist).x *= s;
+    this.f.copy(fingers).normalize().x *= s;
+    this.p.copy(palm).x *= s;
+    arm.put(this.at, this.f, thumbs(s, this.f, this.p, this.t));
+    if (k < 0.99) arm.mix(k);
+  }
+  both(pose: Pose, k = 1) {
+    this.to(0, pose, k);
+    this.to(1, pose, k);
+  }
+  private at = new T.Vector3();
+  private f = new T.Vector3();
+  private p = new T.Vector3();
+  private t = new T.Vector3();
+}
+
 /** A bone hung on the figure's root, stood at `at` with its +Y along `up` and its front near `front`. */
 export function stand(o: T.Object3D, node: T.Object3D, at: V3, up: V3, front: V3) {
   way.copy(up).negate();

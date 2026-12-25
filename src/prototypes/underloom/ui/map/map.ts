@@ -863,7 +863,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     chart!.pace(seconds * 0.4);
   }
   const born = new Map<string, number>();
-  function show(opts: { board?: string } = {}) {
+  function show(opts: { board?: string; region?: string } = {}) {
     if (open) return;
     build();
     const id = here();
@@ -878,8 +878,8 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     ends = false;
     legend = false;
     keyCard.hidden = true;
-    region = opts.board ?? regionOf(id).id;
-    chosen = opts.board ? null : id;
+    region = opts.board ?? opts.region ?? regionOf(id).id;
+    chosen = region === regionOf(id).id && !opts.board ? id : null;
     hover = null;
     touched = null;
     held.clear();

@@ -18,6 +18,7 @@ const opens: Exchange[] = [
     id: 'first',
     say: (m) => [
       m.room === town ? W("You're the kitchen's. I can smell barley. Don't stand upwind of them.", 'hark') : W("Shut the door. Was there a door? Shut it anyway.", 'hark'),
+      ...(m.flag('told.wray') && m.room !== town ? [W("Tea? Is it the barley? Tell her to keep it in the oven. I'm on my way. I've been on my way since this wind got up.", 'comb')] : []),
       W("Teasel Wray. I comb. That's Bolster you're leaning on. Bolster has cold feet and wants everybody told."),
       W("Take your weight off your front. You walk like something that's coming to eat somebody.", 'point'),
       W("When it blows, get on the side of them that isn't blowing. Low down, hands in. They don't mind. They'll not mention it."),

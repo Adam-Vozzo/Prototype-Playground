@@ -94,7 +94,10 @@ export class Body {
       const src = o.material as T.MeshBasicMaterial,
         glow = src.name === 'glow';
       let m = mats.get(src);
-      if (!m) mats.set(src, (m = this.skin.material(src.map, { glow: glow ? 1 : 0 })));
+      if (!m) {
+        mats.set(src, (m = this.skin.material(src.map, { glow: glow ? 1 : 0 })));
+        m.name = src.name;
+      }
       o.material = m;
       // Limbs reach out of the resting box, so cull by a ball that always holds them.
       o.boundingSphere = new T.Sphere(new T.Vector3(0, reach * 0.3, 0), reach);

@@ -156,6 +156,29 @@ export const worldBank: Shelf = {
     fold(d, 4);
     return 4;
   }, { reach: 50 }),
+  /* what sound.layer() was always called with */
+  /** Air past your ears. */
+  rush: loop(-22, (d) => (wash(d, 5, { f: 900, q: 0.7, gain: 1, wander: 0.35, turns: [3, 7] }), wash(d, 5, { f: 260, q: 0.6, gain: 0.7, wander: 0.4, turns: [2, 5] }), 5), { bus: 'hero', reach: 60 }),
+  slide: loop(-25, (d) => (wash(d, 3, { f: 700, q: 0.8, gain: 0.8, wander: 0.2, turns: [5, 8] }), grains(d, 0, { dur: 2.99, rate: [70, 70], f: [1300, 1300], spread: 0.4, q: 3, gain: [0.2, 0.2], len: 0.012, loose: 1 }), fold(d, 3), 3), { bus: 'hero' }),
+  fire: loop(-24, (d) => {
+    wash(d, 6, { f: 260, q: 0.5, gain: 0.8, type: 'lowpass', wander: 0.4, turns: [13, 19], gust: 0.7 });
+    grains(d, 0, { dur: 5.95, rate: [11, 11], f: [2200, 2200], spread: 0.9, q: 2, gain: [0.5, 0.5], len: 0.012, loose: 1 });
+    fold(d, 6);
+    return 6;
+  }),
+  water: loop(-26, (d) => {
+    wash(d, 6, { f: 620, q: 0.5, gain: 0.6, wander: 0.4, turns: [3, 5] });
+    grains(d, 0, { dur: 5.9, rate: [9, 9], f: [500, 640], spread: 0.6, gain: [0.3, 0.3], len: 0.06, loose: 1, sort: 'bubble' });
+    fold(d, 6);
+    return 6;
+  }),
+  /** The Beat, while it is on you: the whole works, through the floor. */
+  'beat.drone': loop(-19, (d) => {
+    held(d, 6, 36.7, 1, 7, 0.9, 0.6);
+    wash(d, 6, { f: 85, q: 0.7, gain: 1.6, type: 'lowpass', wander: 0.5, turns: [5, 8], gust: 0.6 });
+    wash(d, 6, { f: 700, q: 0.6, gain: 0.25, wander: 0.4, turns: [3, 5] });
+    return 6;
+  }, { reach: 400 }),
   'shuttle.arrive': card(-17, (d) => {
     grains(d, 0, { dur: 3.4, rate: [16, 4], f: [480, 300], spread: 0.1, q: 3, gain: [0.3, 0.4], len: 0.04, loose: 0.05 });
     air(d, 0, { f0: 900, f1: 240, q: 0.6, dur: 3.4, gain: 0.4, up: 0.8, down: 1.6 });

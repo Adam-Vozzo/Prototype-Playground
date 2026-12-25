@@ -475,7 +475,7 @@ class Model:
         polys = [
             list(range(a, a + n))
             for a, n, m, _ in self.faces
-            if m == "skin" and not any(w[0] in loose for c in self.corners[a : a + n] for w in c[3])
+            if m != "glow" and not any(w[0] in loose for c in self.corners[a : a + n] for w in c[3])
         ]
         tree = BVHTree.FromPolygons([c[0] for c in self.corners], polys)
         dirs = []

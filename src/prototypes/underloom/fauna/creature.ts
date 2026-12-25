@@ -3,7 +3,7 @@
  * brain.ts and the species files; they steer it through `go`, `play`, `grab` and `strike` and never touch the rig.
  */
 import * as T from 'three';
-import type { Entity, Events, Game, Hit, HitKind, HitResult, Interact, Player, Rig, RigState, ScanCard, Species, Tag, Traits, V3 } from '../game/types';
+import type { Entity, Events, Game, Hit, HitKind, HitResult, Interact, Player, Rig, RigState, ScanCard, Species, Tag, Traits, V3, SoundLoop } from '../game/types';
 import type { Loom } from '../game/game';
 import { thing } from '../game/registry';
 import { blobShadow, type Blob } from '../player/hero/shadow';
@@ -188,6 +188,8 @@ export class Creature implements Entity {
   ended: (() => void) | null = null;
   heard: ((n: Events['noise'], loud: number) => void) | null = null;
   slain: (() => void) | null = null;
+  /** Ground it keeps to when it has the choice. */
+  keeps: ((at: V3) => boolean) | null = null;
   /** A bell was heard. Return true if that is all there is to it; otherwise sleepers wake and a near one stops whatever is mid-leap. */
   rung: ((r: Ring) => boolean | void) | null = null;
 
@@ -220,7 +222,9 @@ export class Creature implements Entity {
   private detour: { at: V3; left: number } | null = null;
   private rounds = 0;
   private bound = new T.Vector3();
-  private turnRate = 1;
+  /** Multiplies how fast it turns, for one step. */
+  turnRate = 1;
+  private hums = new Map<string, SoundLoop>();
   private facing: V3 | null = null;
   private thought: number;
   private hurtFor = 0;
@@ -326,7 +330,11 @@ export class Creature implements Entity {
   stroll(from: V3, far: number): V3 | null {
     const { body, height } = this;
     if (this.mode === 'swim') return this.around.drift(from, far, body.radius, height, this.rand, this.home ? (p) => this.home!.containsPoint(p) : undefined);
-    return this.nav?.stroll(from, far, body, this.rand, this.home) ?? null;
+    for (let k = this.keeps ? 5 : 1; k--; ) {
+      const p = this.nav?.stroll(from, far, body, this.rand, this.home) ?? null;
+      if (!p || !this.keeps || this.keeps(p)) return p;
+    }
+    return null;
   }
   /** Which way its eyes point. */
   get gaze() {
@@ -463,6 +471,7 @@ export class Creature implements Entity {
   /** Its room has gone to sleep: nothing goes on, and nothing of it is drawn. */
   offstage() {
     this.halt();
+    this.hush();
     this.blob.hide();
   }
   /** Turn to a point without walking. `rate` multiplies how fast. */
@@ -485,6 +494,22 @@ export class Creature implements Entity {
   say(sound: string, radius = 0, kind = sound, pitch = this.self.pitch) {
     this.game.sound.play(sound, this.pos, { pitch });
     if (radius) this.game.bus.emit('noise', { at: this.pos.clone(), radius, source: this, kind });
+  }
+  /** A sound it goes on making, 0..1. Ends by itself when it dies, leaves, or its room goes to sleep. */
+  hum(name: string, level: number, pitch = this.self.pitch) {
+    let l = this.hums.get(name);
+    if (!l) {
+      if (level <= 0) return;
+      l = this.game.sound.loop?.(name, () => this.pos, { level, pitch });
+      if (!l) return;
+      this.hums.set(name, l);
+    }
+    l.level(level);
+    l.pitch(pitch);
+  }
+  private hush() {
+    for (const l of this.hums.values()) l.stop();
+    this.hums.clear();
   }
   /** Jump in a curve to a point, whatever is between. */
   leap(to: V3, lift = 0.7, speed = 7) {
@@ -745,6 +770,7 @@ export class Creature implements Entity {
     const { game } = this;
     this.hp = 0;
     this.dead = true;
+    this.hush();
     this.release(1);
     this.current?.leave?.();
     this.current = null;
@@ -1370,6 +1396,7 @@ export class Creature implements Entity {
   dispose() {
     // Lists of who is about are a moment old: a room thrown away must not leave ghosts in them.
     this.gone = true;
+    this.hush();
     this.release(0);
     if (this.carriedBy) {
       const p = this.game.player;

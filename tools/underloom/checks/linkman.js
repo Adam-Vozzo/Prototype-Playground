@@ -42,10 +42,15 @@ let c = await make(V(2, 0, 3));
 await walk(7);
 expect(c.target === hero && c.doing === 'waiting for somebody', 'it does not come and offer');
 expect(flat(c.pos, you) > 3 && flat(c.pos, you) < 7, 'it stands in the wrong place');
-s.tally.ms = s.tally.steps = 0;
-const gaps = [];
-await walk(5, -1.6, () => gaps.push(flat(c.pos, you)));
-out.lead = { near: +Math.min(...gaps).toFixed(1), far: +Math.max(...gaps).toFixed(1), ms: cost(g), hits };
+const gaps = [],
+  costs = [];
+// The same work ten times over, and the quickest of them: whatever else this machine is busy with can only add to it.
+for (let i = 0; i < 10; i++) {
+  s.tally.ms = s.tally.steps = 0;
+  await walk(0.5, -1.6, () => gaps.push(flat(c.pos, you)));
+  costs.push(cost(g));
+}
+out.lead = { near: +Math.min(...gaps).toFixed(1), far: +Math.max(...gaps).toFixed(1), ms: Math.min(...costs), worst: Math.max(...costs), hits };
 expect(out.lead.near > 2.2 && out.lead.far < 6.5, 'it does not keep its distance');
 expect(!hits && c.pos.z < you.z, 'it is not on the way, or not civil');
 await walk(4);

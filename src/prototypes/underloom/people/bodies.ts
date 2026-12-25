@@ -60,8 +60,14 @@ export const bodies: Record<Who, Body> = {
     name: 'Teasel Wray', load: get(() => import('../models/Wray.glb?url'), async () => (await import('./wray')).wray),
     radius: 0.55, height: 1.25, room: 1.8, struck: ['talk-wray', 0.8, 'lint', 0xd9d2c2], turned: 'none', pogo: true, lift: 1.15,
   },
-  pim: { ...plain, name: 'Pim Latchet', stand: [0.52, 0x7c8a74], radius: 0.5, height: 1.35, room: 1.8 },
+  pim: {
+    name: 'Pim Latchet', load: get(() => import('../models/Pim.glb?url'), async () => (await import('./pim')).pim),
+    radius: 0.5, height: 1.35, room: 1.8, struck: ['talk-pim', 1.3, 'dust', 0xb39a72], turned: 'none', pogo: true, lift: 1.25,
+  },
   madder: { ...plain, name: 'Madder', stand: [0.62, 0xb0b0b0], radius: 0.36, height: 1.6, room: 1.8 },
-  snell: { ...plain, name: 'Mr Snell', stand: [1.16, 0x8b8c92], radius: 0.4, height: 3, room: 2.2 },
+  snell: {
+    name: 'Mr Snell', load: get(() => import('../models/Snell.glb?url'), async () => (await import('./snell')).snell),
+    radius: 0.4, height: 3, room: 2.2, struck: ['clink', 0.6, 'clink', 0xc3c9ca], turned: 'clink', pogo: false, lift: 1.25,
+  },
   farthing: { ...plain, name: 'Farthing', stand: [0.15, 0x6f6a62], radius: 0.18, height: 0.38, room: 1.6 },
 };

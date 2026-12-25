@@ -5,7 +5,7 @@
  *
  *   node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/chorister.js
  */
-const { pen, run, V, cost } = await import('/tools/underloom/pen.ts');
+const { pen, run, V, cost, leftover } = await import('/tools/underloom/pen.ts');
 const { spawn } = await import('/src/prototypes/underloom/fauna/fauna.ts');
 const failed = [],
   out = {};
@@ -80,7 +80,7 @@ out.dead = { dead: c.dead, y: +c.pos.y.toFixed(2), food: c.nourish };
 expect(c.dead && c.grounded, 'it does not fall when it dies');
 for (const o of [...s.creatures]) o.gone = true;
 g.run(0.2);
-out.left = { creatures: s.creatures.length, inScene: g.scene.children.filter((o) => !bare.has(o) && o.type !== 'Object3D').map((o) => o.name || o.type + ' ' + (o.children.length || o.geometry?.type)) };
+out.left = { creatures: s.creatures.length, inScene: leftover(g, bare) };
 expect(!s.creatures.length && !out.left.inScene.length, 'something of them is left');
 deaf?.();
 return JSON.stringify({ ...out, failed: failed.length ? failed : 'nothing' }, null, 1);

@@ -1,9 +1,7 @@
 import * as T from 'three';
-import type { V3 } from '../game/types';
-import { Arm, Cue, drift, Rota, Stance, stand, thumbs, turn, type MakeActing } from './acting';
+import { Arm, Cue, drift, Hands, Rota, Stance, stand, turn, type MakeActing, type Pose } from './acting';
 import { ease, pulse, Spring, toward } from './figure';
 
-type Pose = readonly [wrist: V3, claws: V3, wires: V3];
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 
 /**
@@ -12,10 +10,9 @@ const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
  */
 export const wray: MakeActing = (fig) => {
   const { node, bones: b } = fig;
-  const arms = [1, -1].map((s) => {
-    const k = s > 0 ? 'L' : 'R';
-    return new Arm(b.root, b['arm' + k], b['fore' + k], b['hand' + k], 0.24, 0.22, V(0, 0, 0), V(s * 0.8, -0.3, -0.6));
-  });
+  const arm = (k: 'L' | 'R', s: number) => new Arm(b.root, b['arm' + k], b['fore' + k], b['hand' + k], 0.24, 0.22, V(0, 0, 0), V(s * 0.8, -0.3, -0.6)),
+    hands = new Hands([arm('L', 1), arm('R', -1)]),
+    hand = hands.to.bind(hands);
   const jobs = new Rota<'comb' | 'smell' | 'stow' | 'hark' | 'stand'>([
     ['comb', 11],
     ['smell', 4],
@@ -31,9 +28,6 @@ export const wray: MakeActing = (fig) => {
     sink = new Spring(120, 13),
     claps = new Cue();
   const at = V(0, 0, 0),
-    f = V(0, 0, 0),
-    n = V(0, 0, 0),
-    th = V(0, 0, 0),
     to = V(0, 0, 0),
     card = V(0, 0, 0),
     front = V(0, 0, 1),
@@ -47,18 +41,7 @@ export const wray: MakeActing = (fig) => {
     beats = 0,
     rasp = 0;
 
-  /** One hand, `k` of the way into a pose given for the left and mirrored for the right. */
-  function hand(i: number, [wrist, claws, wires]: Pose, k: number) {
-    if (k < 0.01) return;
-    const s = i ? -1 : 1,
-      arm = arms[i];
-    arm.keep();
-    at.copy(wrist).x *= s;
-    f.copy(claws).normalize().x *= s;
-    n.copy(wires).x *= s;
-    arm.put(at, f, thumbs(s, f, n, th));
-    if (k < 0.99) arm.mix(k);
-  }
+  // Wrist, which way the claws point, which way the wires face.
   const rest: Pose = [V(0.62, 0.5, 0.18), V(0.8, -0.6, 0.12), V(0, 0.1, 1)],
     tray: Pose = [V(0.29, 0.44, 0.36), V(-0.5, -0.06, 0.85), V(0.1, 1, -0.12)],
     rake: Pose = [V(0.2, 0.55, 0.36), V(-0.5, -0.1, 0.85), V(0.1, -1, 0.1)],
@@ -178,21 +161,20 @@ export const wray: MakeActing = (fig) => {
       hand(1, poke, m.as('point'));
       hand(0, give, m.as('offer'));
       hand(1, give, 0.6 * m.as('offer'));
-      hand(0, wide, m.as('shrug'));
-      hand(1, wide, m.as('shrug'));
+      hands.both(wide, m.as('shrug'));
       hand(1, chin, m.as('think'));
       // Twice, and that is that.
       const beat = clapT > 0.86 ? 2 : clapT > 0.42 ? 1 : 0;
       if (clapT) {
         knock[0].x = 0.085 + 0.22 * (1 - Math.max(pulse(clapT, 0.42, 0.16), pulse(clapT, 0.86, 0.16)));
-        for (const i of [0, 1]) hand(i, knock, ease(m.as('clap') * 1.6) * (clapT < 1.6 ? 1 : 0.5));
+        hands.both(knock, ease(m.as('clap') * 1.6) * (clapT < 1.6 ? 1 : 0.5));
         if (beat > beats) {
           g.sound.play('clack', b.head.getWorldPosition(to), { gain: 0.6, pitch: beat > 1 ? 0.84 : 1 });
           g.fx.burst('lint', to.set(0, 0.68, 0.6).applyMatrix4(b.root.matrixWorld), { count: 5 });
         }
       }
       beats = beat;
-      for (const i of [0, 1]) hand(i, roof, roofed);
+      hands.both(roof, roofed);
 
       /* what she is combing: on the tray, up to the nose, and into the bolster with the rest */
       node.updateMatrixWorld(true);

@@ -4,17 +4,16 @@
  *
  *   node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/shears.js
  */
-const { pen, run, V, cost } = await import('/tools/underloom/pen.ts');
+const { pen, run, V, cost, leftover } = await import('/tools/underloom/pen.ts');
 const { spawn } = await import('/src/prototypes/underloom/fauna/fauna.ts');
 const failed = [],
   out = {};
 const expect = (ok, what) => void (ok || failed.push(what));
 const { player } = g;
-const draws = () => g.scene.children.length;
 
 // Left alone it circles, stands about, and never touches the ground by accident.
 let s = await pen(g, { high: 16 });
-const bare = draws();
+let bare;
 let a = await spawn(g, 'shears', V(-8, 9, -6));
 a.needs.hunger = 0.1;
 const seen = new Set();
@@ -82,6 +81,7 @@ expect(bowed, 'it does not bow to a bell');
 
 // A death brings them both down; afterwards they eat.
 s = await pen(g, { high: 16 });
+bare = new Set(g.scene.children);
 player.place(V(0, 300, 0), 0);
 a = await spawn(g, 'shears', V(-8, 9, -6));
 const b = await spawn(g, 'shears', V(8, 9, 6));
@@ -123,7 +123,7 @@ out.dead = { dead: a.dead, y: +a.pos.y.toFixed(2) };
 expect(a.dead && a.pos.y < 1, 'it does not fall when it dies');
 for (const c of [...s.creatures]) c.gone = true;
 g.run(0.2);
-out.left = { creatures: s.creatures.length, inScene: draws() - bare };
+out.left = { creatures: s.creatures.length, inScene: leftover(g, bare) };
 expect(!s.creatures.length, 'it is still on the books');
-expect(!g.scene.children.some((o) => o.name === 'shade'), 'its shadow outlived it');
+expect(!out.left.inScene.length, 'something of it is left');
 return JSON.stringify({ ...out, failed: failed.length ? failed : 'nothing' }, null, 1);

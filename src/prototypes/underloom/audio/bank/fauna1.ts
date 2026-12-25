@@ -258,13 +258,13 @@ export const fauna1: Shelf = {
   }, { level: -31, reach: 40 }),
   'fleece.alert': alert((d) => (voice(d, 0, { f: [98, 128], dur: 0.8, gain: 0.8, v1: [300, 460], v2: [760, 1000], rough: 0.04, breath: 0.3, up: 0.12, down: 0.4 }), 0.8)),
   'fleece.tell': tell((d) => {
-    for (const t of [0, 0.24]) {
+    for (const t of [0, 0.27]) {
       air(d, t, { f0: 900, f1: 260, q: 0.8, dur: 0.17, gain: 1.2, up: 0.015, down: 0.12 });
       tone(d, t, { f0: 96, f1: 60, dur: 0.16, gain: 0.5 });
     }
-    air(d, 0.48, { f0: 420, f1: 700, q: 0.9, dur: 0.2, gain: 0.9, up: 0.05, down: 0.1 });
-    thud(d, 0.55, 120, 0.15, 0.9);
-    return 0.7;
+    air(d, 0.54, { f0: 420, f1: 700, q: 0.9, dur: 0.22, gain: 0.9, up: 0.05, down: 0.1 });
+    thud(d, 0.62, 120, 0.17, 0.9);
+    return 0.8;
   }),
   'fleece.hurt': hurt((d) => (voice(d, 0, { f: [190, 140], dur: 0.4, gain: 0.8, v1: [560, 360], v2: [1200, 900], rough: 0.12, breath: 0.3 }), thud(d, 0, 130, 0.15, 0.5), 0.42)),
   'fleece.death': death((d) => {

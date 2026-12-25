@@ -4,7 +4,7 @@
  *
  *   node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/moth.js
  */
-const { pen, run, V, cost } = await import('/tools/underloom/pen.ts');
+const { pen, run, V, cost, leftover } = await import('/tools/underloom/pen.ts');
 const { spawn } = await import('/src/prototypes/underloom/fauna/fauna.ts');
 const { prop } = await import('/src/prototypes/underloom/sim/props.ts');
 const failed = [],
@@ -14,7 +14,7 @@ const blow = (c, damage, from = null) => c.hit({ kind: 'strike', damage, from, a
 
 // Eight, one lamp. No more than four on it at once; they take turns, and it is lit again when they have gone.
 let s = await pen(g, { high: 8, half: 12 });
-const bare = g.scene.children.length;
+const bare = new Set(g.scene.children);
 const lamp = g.light.lamp(V(0, 2.2, 0), 0xffb05c, 9, 1);
 const flock = [];
 for (let k = 0; k < 8; k++) flock.push(await spawn(g, 'moth', V(-6 + k * 1.7, 2.5, -4 + (k % 3) * 3)));
@@ -43,9 +43,9 @@ expect(cost(g) < 0.1, 'too dear');
 expect(low > -0.1, 'one got under the floor');
 for (const c of flock) c.gone = true;
 g.run(0.2);
-out.after = { lamp: lamp.on, creatures: s.creatures.length, inScene: g.scene.children.length - bare };
+out.after = { lamp: lamp.on, creatures: s.creatures.length, inScene: leftover(g, bare) };
 expect(lamp.on === 1, 'the lamp was not given back');
-expect(!s.creatures.length && out.after.inScene <= 0, 'something of them is left');
+expect(!s.creatures.length && !out.after.inScene.length, 'something of them is left');
 
 // Three and a brazier. One alone cannot.
 s = await pen(g, { high: 8, half: 12 });

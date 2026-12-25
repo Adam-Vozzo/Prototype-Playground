@@ -6,18 +6,11 @@ import { growth, setHead, totals, wear } from '../sim/items';
 import { notions } from '../sim/notions';
 import { heads, stitches } from '../world/plan/stitches';
 import { bit } from './bits';
-import { say, type Nav } from './parts';
+import { say } from './parts';
+import { makeTabs, type PageKeys } from './shelf';
 import { drawSmock, headPicture, hung, motif, SMOCK } from './smock';
 
 export type Shelf = 'smock' | 'stitches' | 'notions' | 'crook' | 'purse';
-/** A page of the menu that keeps some of the controls for itself. */
-export interface PageKeys {
-  nav?(n: Nav): boolean;
-  key?(e: KeyboardEvent): boolean;
-  back?(): boolean;
-  close?(): void;
-}
-
 /** How each stitch is worked. The words in braces turn into whatever key, button or patch of glass does it. */
 export const working: Record<string, string[]> = {
   running: ['{dash} on the ground, or once in the air. Keep it held to run.', '{crouch} out of a run to slide under things.'],
@@ -51,10 +44,8 @@ export function basket(game: Game): [string, Node[], PageKeys] {
     ['crook', 'Crook'],
     ['purse', 'Purse'],
   ];
-  const tabs = new Map(
-    labels.map(([id, label]) => [id, h('button', { type: 'button', role: 'tab', class: 'ul-tab is-' + id, 'aria-controls': 'ul-shelf', onclick: () => open(id) }, label)] as const),
-  );
-  const body = h('div', { class: 'ul-basket' }, h('div', { class: 'ul-tabs', role: 'tablist', 'aria-label': 'Sewing basket' }, ...tabs.values()), figure, shelf, foot);
+  const tabs = makeTabs('Sewing basket', labels, 'ul-shelf', open);
+  const body = h('div', { class: 'ul-basket' }, tabs.el, figure, shelf, foot);
   let on: Shelf = last,
     /** A notion waiting for something else to come off. */
     swap: string | null = null;
@@ -207,21 +198,16 @@ export function basket(game: Game): [string, Node[], PageKeys] {
   function fill() {
     shelf.replaceChildren(...shelves[on]());
   }
-  function open(id: Shelf, focus = false) {
+  function open(id: Shelf) {
     if (id !== on) game.sound.play('ui-tab');
     // the smock is only a page of its own where there isn't room for it beside the others
     on = last = id;
     swap = null;
     told.textContent = about.textContent = '';
     body.dataset.shelf = id;
-    for (const [k, b] of tabs) {
-      b.setAttribute('aria-selected', String(k === id));
-      b.tabIndex = k === id ? 0 : -1;
-    }
+    tabs.set(id);
     fill();
     shelf.scrollTop = 0;
-    if (focus) tabs.get(id)!.focus();
-    tabs.get(id)!.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     fit();
   }
   /** After a change the same thing keeps the focus, wherever it has gone. */
@@ -274,41 +260,20 @@ export function basket(game: Game): [string, Node[], PageKeys] {
     told.textContent = `${heads[id].name} on.`;
     again(id);
   }
-  const shown = () => labels.map(([id]) => id).filter((id) => tabs.get(id)!.offsetParent);
-  const step = (n: number) => {
-    const all = shown(),
-      i = Math.max(0, all.indexOf(on));
-    open(all[(i + n + all.length) % all.length], true);
-  };
 
   draw();
   open(on);
   watch.observe(body);
   queueMicrotask(() => {
-    if (!shown().includes(on)) open('stitches');
+    if (!tabs.shown().includes(on)) open('stitches');
     fit();
   });
   return [
     'Sewing basket',
     [body],
     {
-      nav(n) {
-        if (n === 'prev' || n === 'next') return step(n === 'prev' ? -1 : 1), true;
-        const a = document.activeElement;
-        if (a instanceof HTMLElement && a.role === 'tab' && (n === 'left' || n === 'right')) {
-          const all = shown(),
-            i = all.indexOf(on) + (n === 'left' ? -1 : 1);
-          if (!all[i]) return n === 'right';
-          open(all[i], true);
-          return true;
-        }
-        return false;
-      },
-      key(e) {
-        if (e.code !== 'BracketLeft' && e.code !== 'BracketRight') return false;
-        step(e.code === 'BracketLeft' ? -1 : 1);
-        return true;
-      },
+      nav: tabs.nav,
+      key: tabs.key,
       back() {
         if (!swap) return false;
         change(swap, false);

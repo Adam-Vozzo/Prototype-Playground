@@ -94,10 +94,10 @@ export function aim(down: V3, front: V3, out: T.Quaternion) {
 }
 /**
  * Bend a two-part limb so its end meets `target` (in `space`). `bend` is the way the joint sticks out: forward for
- * knees, back for elbows. `front` 1 when the limb's own front faces the bend, -1 when it faces away.
+ * knees, back for elbows. `front` 1 when the limb's own front faces the bend, -1 when it faces away, or somewhere to face.
  * Returns the lower part's rotation in `space`.
  */
-export function reach(space: T.Object3D, upper: T.Object3D, lower: T.Object3D, a: number, b: number, target: V3, bend: V3, front: 1 | -1) {
+export function reach(space: T.Object3D, upper: T.Object3D, lower: T.Object3D, a: number, b: number, target: V3, bend: V3, front: 1 | -1 | V3) {
   frame(upper.parent!, space, m).decompose(junk, q0, side);
   from.copy(upper.position).applyMatrix4(m);
   dir.copy(target).sub(from);
@@ -107,7 +107,8 @@ export function reach(space: T.Object3D, upper: T.Object3D, lower: T.Object3D, a
   const c = Math.min(1, Math.max(-1, (a * a + d * d - b * b) / (2 * a * d)));
   seg.copy(dir).multiplyScalar(c).addScaledVector(side, Math.sqrt(1 - c * c));
   knee.copy(seg).multiplyScalar(a);
-  side.multiplyScalar(front);
+  if (typeof front === 'number') side.multiplyScalar(front);
+  else side.copy(front);
   aim(seg, side, q1);
   seg.copy(dir).multiplyScalar(d).sub(knee);
   aim(seg, side, q2);
