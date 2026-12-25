@@ -501,7 +501,8 @@ export function gallery(m: Mason, a: P, b: P, w: number, o: GalleryOptions = {})
   }
   for (const [s, e] of bits) {
     beam(m, at(s, 0, -0.07), at(e, 0, -0.07), w, 0.14, deck);
-    for (const q of [-1, 1]) beam(m, at(s, (q * w) / 2, -0.12), at(e, (q * w) / 2, -0.12), 0.1, 0.26, deco(dark));
+    // Hung in two plate girders: a floor has a side to it.
+    for (const q of [-1, 1]) beam(m, at(s, (q * (w + 0.02)) / 2, -0.298), at(e, (q * (w + 0.02)) / 2, -0.298), 0.1, 0.62, deco(dark));
     for (const [name, q] of [['l', -1], ['r', 1]] as const) if (o.rail?.includes(name)) {
       let u = s + 0.1;
       for (const [g0, g1] of [...(o.open ?? []).filter((g) => (g[2] ?? name) === name && g[0] < e && g[1] > s), [e - 0.1, e] as [number, number]]) {

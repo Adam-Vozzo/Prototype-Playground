@@ -1,7 +1,7 @@
 /** The back of the mill: the room the lint comes from, the belt that took the wool away, and the flue the Dyeworks breathes through. */
 import type { Shape } from '../../types';
 import {
-  after, along, beam, boards, columns, dark, duct, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, smooth, swell, tau, track, tube, turned, warmth, windows,
+  after, along, beam, boards, chance, columns, dark, duct, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, smooth, swell, tau, track, tube, turned, warmth, windows,
   type Coat, type Ground, type P,
 } from './mill';
 import { bench, cans, mitts, skep } from './dress';
@@ -29,6 +29,27 @@ const blowroom: Shape = (m, r) => {
   });
   along(m, r, 's', () => fan(m, 0, 19, 4.4));
   for (const [x, z] of [[-22, -8], [22, -8], [22, 10]] as const) tube(m, [[x, 0, z], [x, 22, z], [x * 0.7, 27, z], [x * 0.4, 27, z]], 1.1, { ...iron, tint: 0x8d8996, cell: 3 }, { n: 8 });
+  for (const side of ['n', 's'] as const) windows(m, r, side, 21, 2.6, 6.4, { every: 2, packed: 0.35, skip: (u) => (side === 's' ? Math.abs(u) < 6 : Math.abs(Math.abs(u) - 10) < 6) });
+  // It has never been told to stop, so it hasn't. Nobody took the rolls away, so it stacked them.
+  for (const [x, z, h, yaw] of [[21.6, -9.4, 2.1, 1.57], [21.8, -4.6, 2.2, 1.6], [21.6, 0.4, 2, 1.55], [21.7, -7, 2.1, 1.59], [21.6, -2.2, 2, 1.56], [-7.2, -21.6, 2.1, 0.02], [-2.4, -21.8, 2.2, -0.03], [2.4, -21.6, 2, 0.02], [-4.8, -21.7, 2, 0], [0, -21.7, 2.1, 0.02], [-1.6, -18.9, 1.9, 0.12]] as const) {
+    const up = [-7, -2.2].includes(z) || [-4.8, 0].includes(x);
+    k.lapRoll(m, x, ground(x, z) - 0.35 + (up ? 1.9 : 0), z, h, 4.4, { yaw, tint: up ? 0xe6d8c4 : 0xd0c0aa });
+  }
+  // It began with the wool. Then it had the plaster, as high as it could reach, and it has started on the brick.
+  for (const [side, u, y, w, h] of [['w', 2, 3.6, 7, 5.6], ['w', -12, 3.2, 8, 6.8], ['s', -9, 3.4, 9, 5.4], ['s', 9, 3.8, 7, 7], ['e', 10, 3.4, 8, 6.2], ['n', 14, 3.6, 7, 6]] as const)
+    along(m, r, side, () => {
+      const q = chance(m, u, y, w);
+      m.poly(Array.from({ length: 13 }, (_, i): P => {
+        const a = (i / 13) * tau,
+          e = 0.72 + q() * 0.4;
+        return [u + (Math.sin(a) * w * e) / 2, y + h / 2 + (Math.cos(a) * h * e) / 2, 0.04];
+      }), { tex: 'brick', tint: 0x7e5d58, solid: false, cell: 3 });
+      // Five teeth to a comb.
+      for (let i = 0; i < 4; i++) {
+        const [x, v, l, a] = [u + (q() - 0.5) * w * 0.8, y + h * (0.2 + q() * 0.5), 1.6 + q() * 1.4, 0.4 + q() * 0.5];
+        for (let j = 0; j < 5; j++) m.bar([x + j * 0.22, v, 0.05 + i * 0.013], [x + j * 0.22 + Math.sin(a) * l, v + Math.cos(a) * l, 0.05 + i * 0.013], 0.03, { ...dark, solid: false }, 3);
+      }
+    });
   // The wind main starts here, and goes west.
   duct(m, [[-22.9, 24, 21], [-15, 24, 20], [-6, 25.5, 14], [-2, 26, 6]], 1.3);
   m.lamp(0, 14, 0, 0xffd0a0, 30, 1.4);
@@ -58,6 +79,8 @@ const belt: Shape = (m, r) => {
   windows(m, r, 'n', 20, 3, 14, { every: 2, packed: 0.2, skip: (x) => x < 0 });
   // The road of fleece, on trestles, and the drum it goes over at each end.
   k.belt(m, road, 7);
+  // The frame it runs in.
+  for (const q of [-1, 1]) beam(m, [RUN.a[0], up(RUN.a[0]) - 0.4, 0.3 + q * 3.62], [RUN.b[0], up(RUN.b[0]) - 0.4, 0.3 + q * 3.62], 0.14, 0.66, { ...old, tint: 0x8d7f78 });
   for (const [x, y] of [16, 4, -10, -20].map((q) => [q, up(q)] as const)) {
     for (const s of [-1, 1]) beam(m, [x, 0.1, 0.3 + s * 4.6], [x, y - 0.5, 0.3 + s * 3.1], 0.4, 0.5, { ...old });
     beam(m, [x, y - 0.9, -3.7], [x, y - 0.9, 4.3], 0.46, 0.5, { ...old });

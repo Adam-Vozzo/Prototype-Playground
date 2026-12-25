@@ -1,7 +1,7 @@
 /** The working floors under all that: the old mill with its attic window, the drum shop, the store with the coats, the picker hall, and a loft of lost things. */
 import type { Shape } from '../../types';
 import {
-  after, boards, c, columns, dark, duct, flight, gallery, girder, hump, iron, k, land, lineShaft, old, portal, pressed, rail, smooth, swell, track, trail, turned, warmth, windows,
+  after, boards, c, columns, dark, deco, duct, flight, gallery, girder, hump, iron, k, land, lineShaft, old, portal, pressed, rail, smooth, swell, track, trail, turned, warmth, windows,
   type Coat, type Ground, type Mason,
 } from './mill';
 import { bench, boots, cans, clock, desk, mitts, notices, scales, skep } from './dress';
@@ -15,6 +15,9 @@ function storey(m: Mason, x0: number, x1: number, z0: number, z1: number, y: num
     x = (x0 + x1) / 2,
     z = (z0 + z1) / 2;
   m.box(x, y - 0.22, z, w, 0.22, d, { ...sooty, cell: 2.6 }, o.skip ?? '', o.coat ?? { ...boards, tint: 0x9a8c86 });
+  // A beam under every edge: a floor has a side to it.
+  for (const q of [z0 + 0.07, z1 - 0.07]) m.box(x, y - 0.64, q, w, 0.42, 0.18, deco(sooty), 't');
+  for (const q of [x0 + 0.07, x1 - 0.07]) m.box(q, y - 0.64, z, 0.18, 0.42, d - 0.36, deco(sooty), 't');
   if (o.joists ?? true) c.joists(m, [x0 + 0.3, y - 0.22, z0], [x1 - 0.3, y - 0.22, z0], d, sooty, { every: 2, h: 0.32 });
 }
 
