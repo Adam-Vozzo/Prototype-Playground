@@ -33,7 +33,7 @@ export const rigs: Record<Species, RigMaker> = {
   scald: none,
   grub: none,
   moth: none,
-  tatter: none,
+  tatter: late(() => import('./tatter')),
   linkman: none,
   verger: none,
   chorister: none,

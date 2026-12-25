@@ -60,6 +60,7 @@ export function opinion(self: Creature, other: Entity): number {
 /** Something happened between them. A little of it becomes common knowledge among its kind. */
 export function opine(self: Creature, other: Entity, change: number) {
   self.opinions.set(other.id, clamp((self.opinions.get(other.id) ?? 0) + change, -1, 1));
+  if (breeds[self.species].tells) return;
   const key = self.species + other.id,
     fame = self.society.fame;
   fame.set(key, clamp((fame.get(key) ?? 0) + change * 0.12, -0.5, 0.5));

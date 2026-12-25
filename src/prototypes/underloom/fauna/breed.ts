@@ -23,6 +23,8 @@ export interface Breed {
   cares: Partial<Record<Kind, number>>;
   /** Wronged, does it hit back (or keep away)? */
   fights: boolean;
+  /** What one knows stays with it until it has told another (fauna/trade.ts). Everybody else's news gets about by itself. */
+  tells?: boolean;
   /** Seconds before a lost one is replaced from an unwatched den, and how far over the count they may breed when times are good. */
   slow: number;
   spare: number;
