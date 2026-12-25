@@ -32,7 +32,8 @@ additive change and tell them. Who eats whom is in `fauna/web.ts`.
 
 ## Rules
 
-- **Git.** One branch, `claude/bold-maxwell-qes2ch`, one shared working tree. Commit often, only your own files, by name (`git add path path`), never `-A`, `stash`, `reset`, `checkout` of others' files or `rebase`. Then `git push`; if refused, `git fetch` and merge. End every commit
+- **Git.** One branch, `claude/bold-maxwell-qes2ch`, one shared working tree. Commit often, only your own files, by name (`git add path path`), never `-A`, `stash`, `reset`, `checkout` of others' files or `rebase`. Then `git push`. A push is first compiled in a clean copy and refused if what is committed doesn't build on its own; it says what's missing. If that's yours, commit it (types and stubs before the
+  files that import them); if not, carry on: your commit goes out with the next push that builds. Never `--no-verify`. End every commit
   message with the two lines the coordinator gives you. No names of AI models in code, docs or commits.
 - **`npx tsc --noEmit` stays clean** whenever you commit. If somebody else's half-done edit breaks it for a minute, wait; don't fix their file.
 - **Machine:** 4 cores, 15 GB, no graphics card. The dev server is already up at http://127.0.0.1:5173; don't start another, reload after edits. `tools/underloom/shot.mjs` queues so that three browsers run at most: go through it. Keep any one command under 90 seconds and split slow
