@@ -1,5 +1,6 @@
 /** The warm end: the boiler, the shaft its breath goes up, the room behind it, and what heat has done to the wax. The Red Room is under the red vat. */
 import type { Shape } from '../../types';
+import { prenticeDress } from './dress';
 import { brick, c, d, deco, dry, eye, flight, floor, piers, portal, roof, shelf, shell, slab, steamMain, tap, type Coat, type P } from './cellar';
 
 const iron: Coat = { ...d.iron, tint: 0x7a7470, cell: 3 },
@@ -22,6 +23,7 @@ const prentice: Shape = (m, r) => {
   r.mark('page', -1.6, 0.95, -7.4);
   d.light(m, r, 1, 8, 0, { drop: 2.6, reach: 14, power: 2.1 });
   m.lamp(-5, 9, 0, 0xffc890, 9, 1);
+  prenticeDress(m, r);
 };
 
 /* ---------- The Steam Lift ---------- */

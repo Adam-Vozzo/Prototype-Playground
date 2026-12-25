@@ -146,6 +146,111 @@ export function streetDress(m: Mason, r: ShapeKit, tide: number, paving: (z: num
   // What the tide left in the corners: a line of blue salt, thick as a thumb, where it stood longest.
   for (const [a, e] of [[[-8.063, tide, 26], [-8.063, tide, -13]], [[8.063, tide, -29.4], [8.063, tide, 19]]] as [P, P][]) for (let i = 0; i < 30; i++) {
     const p = mixP(a, e, (i + 0.5) / 30);
-    m.box(p[0], p[1] - 0.05 - 0.03 * q(), p[2], 0.05 + q() * 0.08, 0.04 + q() * 0.08, 0.6 + q() * 0.6, deco({ tint: 0x94b4da }));
+    m.box(p[0], p[1] - 0.05 - 0.03 * q(), p[2], 0.071 + q() * 0.08, 0.04 + q() * 0.08, 0.6 + q() * 0.6, deco({ tint: 0x94b4da }));
   }
+}
+
+/* ---------- somebody's room ---------- */
+/** Madder sweeps, and keeps what the others left, and has tried every colour there is on a strip of cloth and pinned it up by how close it was. */
+export function prenticeDress(m: Mason, r: ShapeKit) {
+  const wood: Coat = { ...plank, tint: 0xa08a74, solid: 'wood' };
+  // A bed off the floor, against the warm pipe's wall, with a curtain, and a box under it.
+  // Along the east wall: the strips. All of them have come out white.
+  m.at(9.36, 0, 5.4, -Math.PI / 2, () => {
+    m.bar([-3.2, 2.7, 0.08], [3.2, 2.7, 0.08], 0.04, { ...wood, solid: false }, 5);
+    for (let i = 0; i < 15; i++) {
+      const x = -3 + i * 0.43;
+      m.quad([x - 0.13, 1.5 + (i % 4) * 0.12, 0.12], [x + 0.13, 1.5 + (i % 4) * 0.12, 0.12], [x + 0.13, 2.7, 0.1], [x - 0.13, 2.7, 0.1], deco({ tex: 'dyed', tint: i === 11 ? 0xf0dcd2 : 0xeee8dc, double: true, cell: 2 }));
+      m.box(x, 2.62, 0.13, 0.05, 0.12, 0.05, deco({ ...plank, tint: DYE3[i % 3] }));
+    }
+  });
+  // The table: seven brushes in a jar, a cup, and one stool, and another stool in case.
+  for (const [x, z] of [[-2.6, -5.6], [0, -5.7]] as const) c.turned(m, x, 0, z, [[0, 0.24], [0.42, 0.2], [0.44, 0.32], [0.52, 0.32]], 10, { ...wood, cell: 1.4 });
+  c.turned(m, -2.4, 0.9, -7.5, [[0, 0.1], [0.24, 0.13]], 8, deco({ tex: 'plaster', tint: 0xd8ccba, cell: 1 }));
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9;
+    m.bar([-2.4, 1, -7.5], [-2.4 + Math.sin(a) * 0.16, 1.5 + (i % 3) * 0.06, -7.5 + Math.cos(a) * 0.16], 0.016, deco(wood), 4);
+    m.box(-2.4 + Math.sin(a) * 0.17, 1.5 + (i % 3) * 0.06, -7.5 + Math.cos(a) * 0.17, 0.05, 0.1, 0.05, deco({ tint: 0xefe9dc }));
+  }
+  // Brooms in order of size, and all the buckets there are.
+  for (let i = 0; i < 4; i++) {
+    const x = 3.4 + i * 0.7,
+      h = 2.3 - i * 0.34;
+    m.bar([x, 0.2, -8.9], [x + 0.06, h, -9.3], 0.035, deco(wood), 5);
+    m.box(x, 0, -8.86, 0.5 - i * 0.06, 0.26, 0.2, deco({ ...plank, tint: 0xc8b48c }), 'b');
+  }
+  d.jars(m, r, 7.4, 0, -9.3, 2.8, { rows: 3, dyes: ['red', 'yellow', 'blue'] });
+  c.clutter(m, -8.2, 0, 4.6, 1.57, ['bucket', 'bucket', 'bucket', 'bucket', 'bucket'], { n: 5, wide: 3.2 });
+  // Drip buckets out on the floor, one under each colour that comes through the roof. It has always been this many.
+  for (const [x, z, dye] of [[-3.6, 3.2, 'red'], [-1.4, 5.4, 'yellow'], [-4.6, 6.4, 'blue']] as const) {
+    c.turned(m, x, 0, z, [[0, 0.3], [0.5, 0.4], [0.5, 0.35], [0.38, 0.34]], 12, { ...wood, tint: 0x8c7a68, cell: 1.4 }, { caps: 'bottom' });
+    c.turned(m, x, 0.38, z, [[0, 0.34], [0.004, 0]], 12, deco({ tint: d.dyes[dye].liquid, glow: 0.5 }), { caps: false });
+    r.mark('drip', x, 0.4, z);
+  }
+  // A rug, and an apron drying that has had a much more interesting time than anybody.
+  m.quad([-0.8, 0.022, 3], [3.6, 0.022, 3], [3.6, 0.022, -2.2], [-0.8, 0.022, -2.2], { tex: 'dyed', tint: 0xb89c84, cell: 2, solid: 'cloth' });
+  m.quad([-0.5, 0.03, 2.7], [3.3, 0.03, 2.7], [3.3, 0.03, 2.3], [-0.5, 0.03, 2.3], deco({ tex: 'dyed', tint: 0xb0503e, cell: 2 }));
+  m.quad([-0.5, 0.03, -1.5], [3.3, 0.03, -1.5], [3.3, 0.03, -1.9], [-0.5, 0.03, -1.9], deco({ tex: 'dyed', tint: 0x52789e, cell: 2 }));
+}
+const DYE3 = [0xb0503e, 0x52789e, 0xbca04e];
+
+/* ---------- the loft ---------- */
+/** What drips leave on a floor in a hundred years. */
+export function stains(m: Mason, at: readonly (readonly [x: number, z: number, dye: Dye, R?: number])[]) {
+  const q = chance(m, 3, 0, 5, 91);
+  at.forEach(([x, z, dye, R = 1.5], i) => {
+    const n = 13,
+      y = 0.012 + (i % 4) * 0.004,
+      p = Array.from({ length: n }, (_, j): P => {
+        const a = (j / n) * tau,
+          k = R * (0.72 + q() * 0.5);
+        return [x + Math.sin(a) * k, y, z + Math.cos(a) * k];
+      });
+    m.poly(p, { tint: shade(d.dyes[dye].stain, 1.15), solid: false, cell: 3 });
+    for (let j = 0; j < 5; j++) {
+      const a = q() * tau,
+        k = R * (1.25 + q() * 0.7),
+        s = 0.06 + q() * 0.12;
+      m.poly(Array.from({ length: 6 }, (_, t): P => [x + Math.sin(a) * k + Math.sin((t / 6) * tau) * s, y + 0.001 + j * 0.0005, z + Math.cos(a) * k + Math.cos((t / 6) * tau) * s]), { tint: d.dyes[dye].stain, solid: false, cell: 3 });
+    }
+  });
+}
+/** A tenter: a fence of rails with a hook every hand, and wet cloth hung on it by its edges until it learns to be flat. */
+function tenter(m: Mason, x: number, z: number, long: number, yaw: number, cloth: (Dye | null)[]) {
+  const wood: Coat = { ...plank, tint: 0x94806c, solid: 'wood' };
+  m.at(x, 0, z, yaw, () => {
+    const n = cloth.length,
+      w = long / n;
+    for (let i = 0; i <= n; i++) {
+      const X = -long / 2 + i * w;
+      m.box(X, 0, 0, 0.18, 2.5, 0.18, { ...wood, tex: 'plank' }, 'b');
+      beam(m, [X, 0, 0.9], [X, 1.7, 0.05], 0.1, 0.1, deco(wood));
+    }
+    for (const y of [0.42, 2.3]) m.box(0, y, 0, long, 0.12, 0.1, wood);
+    cloth.forEach((dye, i) => {
+      const X = -long / 2 + (i + 0.5) * w;
+      if (dye) m.quad([X - w / 2 + 0.14, 0.5, 0.06], [X + w / 2 - 0.14, 0.5, 0.06], [X + w / 2 - 0.14, 2.32, 0.06], [X - w / 2 + 0.14, 2.32, 0.06], { tex: 'dyed', tint: d.dyes[dye].cloth, solid: 'cloth', cell: 2, double: true });
+      for (let k = 0; k < 9; k++) for (const y of [0.52, 2.27]) m.box(X + ((k + 0.5) / 9 - 0.5) * (w - 0.3), y, 0.08, 0.025, 0.06, 0.05, deco(iron));
+    });
+  });
+}
+export function loftDress(m: Mason, r: ShapeKit) {
+  // They stand edge to the sun, so that it goes down the lanes between them.
+  tenter(m, 5.6, -8.6, 12, 0.62, ['yellow', 'yellow', 'red', null]);
+  tenter(m, -1.6, -9.6, 12, 0.62, ['blue', null, 'blue', 'red']);
+  tenter(m, 11.6, -4.2, 9, 0.62, ['blue', 'yellow', 'yellow']);
+  stains(m, [[4, -17, 'blue', 1.8], [-10, -13, 'blue', 1.6], [-6, -3, 'yellow', 1.8], [1, 1, 'red', 2], [-11, 4.4, 'red', 1.2], [6, 5, 'yellow', 2], [0, 19, 'red', 1.7], [-9, -20, 'red', 1.7], [7, 15, 'blue', 1.5], [-3, 21, 'yellow', 1.3]]);
+  d.nook(m, r, 13.4, 0, 3.4, 'hanks', { yaw: 0.9 });
+  d.nook(m, r, -4.4, 0, 1.6, 'barrels', { yaw: 0.4, dye: 'yellow' });
+  // The winch the poles come down by, with its handle worn thin in the middle.
+  m.at(17.2, 0, -1.6, -Math.PI / 2, () => {
+    for (const s of [-0.9, 0.9]) m.box(s, 0, 0.6, 0.24, 1.5, 0.5, { ...plank, tint: 0x8c7a68, solid: 'wood' }, 'b');
+    m.bar([-1.2, 1.2, 0.6], [1.2, 1.2, 0.6], 0.09, { ...iron }, 8);
+    m.bar([-0.7, 1.2, 0.6], [0.7, 1.2, 0.6], 0.32, { ...plank, tint: 0xc0ac8c }, 9);
+    m.bar([1.2, 1.2, 0.6], [1.2, 0.7, 0.75], 0.04, deco(iron), 5);
+    m.bar([1.2, 0.7, 0.75], [1.62, 0.7, 0.75], 0.05, deco(iron), 5);
+    m.bar([0.3, 1.5, 0.6], [0.3, 30, 0.3], 0.03, deco(iron), 4);
+  });
+  c.clutter(m, 15.4, 0, 8.6, -1.2, ['bucket', 'reel', 'bucket', 'reel'], { n: 4 });
+  c.clutter(m, 6.2, 0, -22, 0.2, ['reel', 'bucket', 'reel'], { n: 3 });
 }

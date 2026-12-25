@@ -1,5 +1,6 @@
 /** The part of the works that sees the day: the foot of the vent, the drying loft with its broken wall, the book room on its side, and the wall at the back. */
 import type { Shape } from '../../types';
+import { loftDress } from './dress';
 import { along, b, beam, boards, brick, c, d, deco, dry, eye, flight, portal, rail, shade, shelf, shell, slab, steamMain, tap, tau, WALL, type Coat, type Kit, type Mason, type P } from './cellar';
 
 /** A wall with tall arches in it from `y` up, open to the west; bars in them, which stop people and let the sun by. `at` in the wall's own x. */
@@ -153,6 +154,7 @@ const dryingloft: Shape = (m, r) => {
   r.mark('wire', 4.9, 2.1, -16.4);
   for (const [x, z] of [[8, 9], [-11, -8], [10, -19]] as const) r.mark('den', x, 0, z);
   for (const [x, z] of [[2, -8], [-6, -16], [6, 0]] as const) r.mark('haunt', x, 0, z);
+  loftDress(m, r);
   m.lamp(-6, 20, -4, 0xffe6c0, 32, 0.9);
   d.light(m, r, 6, 7, -18, { drop: 2, reach: 14 });
 };

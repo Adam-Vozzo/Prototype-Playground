@@ -7,7 +7,7 @@ import { hand, person } from '../../../story/index';
 import type { Live, Lives, Room } from '../../types';
 import { breath, handle, pools, pumps, spots, wax, waxDoor } from './moving';
 import { gutters } from './dress';
-import { bathe, embers, lake, runs, soak, spill } from './soak';
+import { bathe, drip, embers, lake, runs, soak, spill } from './soak';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
@@ -82,6 +82,7 @@ const rooms: Lives = {
   async prentice(r) {
     bed(r);
     lay(r, { 'dy-page-prentice': 'page' });
+    for (const [i, at] of spots(r, 'drip').entries()) drip(r, at, 6, (['red', 'yellow', 'blue'] as const)[i], 1.4);
     await person(r, 'madder', r.mark('madder'));
   },
   async steamlift(r) {
