@@ -206,7 +206,7 @@ function onTheOldest(r: Room) {
 function grace(r: Room) {
   const { sound, fx, ui, bus } = r.game,
     at = r.p(0, 3, -2);
-  ui?.caption?.('“For what there is, and who there is.”');
+  ui.toast('“For what there is, and who there is.”');
   let t = 0,
     n = 0;
   sound.play('bell-mid', at, { gain: 0.6 });
@@ -214,7 +214,6 @@ function grace(r: Room) {
     if (n < 0) return;
     t += dt;
     if (t < 2.4 + n * 0.42) return;
-    if (n === 0) ui?.caption?.(null);
     if (n >= TUNE.length) return void (n = -1);
     const s = r.p(-14 + n * 1.6, 1.3, n % 2 ? 2 : -5.4);
     sound.play('chorister.sing', s, { pitch: SCALE[TUNE[n]], gain: 0.8 });
