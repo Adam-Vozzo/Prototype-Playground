@@ -65,6 +65,57 @@ export function many(r: Room, count: number, build: () => void) {
   };
 }
 
+/** Somebody in a bobbin: one metre high, lying a little back, with their elbows out of the front of it. */
+function tenant(m: Room['m'], tint = threads[0]) {
+  m.at(0, 0.02, 0, 0, () => bobbin(m, 0, 0.1, 0, 0.92, { tint, wide: 0.44, n: 9, solid: false }));
+  for (const s of [-1, 1]) {
+    beam(m, [s * 0.2, 0.2, 0.3], [s * 0.42, 0.14, 0.62], 0.12, 0.1, deco({ tint: 0xc9744a }));
+    beam(m, [s * 0.42, 0.14, 0.62], [s * 0.24, 0.2, 0.86], 0.16, 0.12, deco({ tint: 0xd98a5a }));
+    tube(m, [[s * 0.1, 0.4, 0.36], [s * 0.13, 0.62, 0.5]], 0.025, deco({ tint: 0xc9744a }), { n: 4 });
+    turned(m, s * 0.13, 0.6, 0.5, [[0, 0.01], [0.04, 0.05], [0.09, 0.01]], 5, deco({ tint: 0x1a1210 }));
+  }
+}
+
+/**
+ * Where thread is pulled off one, another somewhere winds on. What you roll along a road turns a bobbin on the post at the end of it, and that
+ * winds up a basket; and somebody lives in the basket, who hadn't asked. `state` is the road's (0..1 by `far`), `at` the arm's end, `low` its floor.
+ */
+export function basket(r: Room, far: () => number, name: string, low: number) {
+  const { m } = r,
+    q = r.mark(name),
+    high = q.at.y - r.p(0, 0, 0).y - 1.6,
+    base = q.at.clone().sub(r.p(0, 0, 0)),
+    straw = deco({ tex: 'twist', uv: 0.5, tint: 0xd8c08a }),
+    body = m.part(() => {
+      for (const [y, R] of [[0.06, 0.5], [0.3, 0.6], [0.54, 0.66]] as const) tube(m, Array.from({ length: 11 }, (_, i) => [Math.sin((i * tau) / 10) * R, y, Math.cos((i * tau) / 10) * R] as [number, number, number]), 0.09, straw, { n: 5, caps: false });
+      turned(m, 0, 0, 0, [[0, 0.02], [0.03, 0.5]], 9, straw);
+      for (const s of [-1, 1]) for (const c of [-1, 1]) m.bar([s * 0.46, 0.5, c * 0.46], [0, 1.5, 0], 0.02, straw, 3);
+      m.at(0, 0.02, 0, 0, () => tenant(m, threads[2]));
+    }),
+    rope = m.part(() => m.bar([0, 0, 0], [0, 1, 0], 0.03, straw, 4)),
+    drum = m.part(() => bobbin(m, 0, -0.3, 0, 0.6, { lie: true, wide: 0.5, tint: threads[2], n: 9, solid: false }));
+  m.place(body, base.x, low, base.z, q.yaw);
+  m.place(rope, base.x, low + 1.5, base.z);
+  m.place(drum, base.x, base.y, base.z, Math.PI / 2);
+  const zero = r.p(0, 0, 0).y;
+  let y = low,
+    sway = 0;
+  r.every((dt) => {
+    const want = low + (high - low) * far(),
+      was = y;
+    y += (want - y) * (1 - Math.exp(-dt * 5));
+    const pace = (y - was) / Math.max(dt, 1e-3);
+    if (Math.abs(pace) < 0.003 && sway > 6) return;
+    sway = Math.abs(pace) < 0.003 ? sway + dt : 0;
+    body.node.position.y = zero + y;
+    body.node.rotation.z = Math.sin(r.game.time * 2.3) * Math.min(0.12, Math.abs(pace) * 0.05);
+    body.node.rotation.x = Math.cos(r.game.time * 1.9) * Math.min(0.1, Math.abs(pace) * 0.04);
+    rope.node.position.y = zero + y + 1.5;
+    rope.node.scale.y = Math.max(0.05, base.y - y - 1.5);
+    drum.node.rotation.x = y * 3.2;
+  });
+}
+
 /**
  * Vacant Possession: fourteen crabs in order of size, each in a bobbin one size too small. Put a bigger one down at the head and they all move
  * up, and nobody needs the handrail any more.
@@ -72,16 +123,7 @@ export function many(r: Room, count: number, build: () => void) {
 export function queue(r: Room) {
   const { game } = r,
     count = QUEUE.length,
-    shells = many(r, count, () => {
-      // One metre high, lying a little back, with somebody's elbows out of the front of it.
-      r.m.at(0, 0.02, 0, 0, () => bobbin(r.m, 0, 0.1, 0, 0.92, { tint: threads[0], wide: 0.44, n: 9, solid: false }));
-      for (const s of [-1, 1]) {
-        beam(r.m, [s * 0.2, 0.2, 0.3], [s * 0.42, 0.14, 0.62], 0.12, 0.1, deco({ tint: 0xc9744a }));
-        beam(r.m, [s * 0.42, 0.14, 0.62], [s * 0.24, 0.2, 0.86], 0.16, 0.12, deco({ tint: 0xd98a5a }));
-        tube(r.m, [[s * 0.1, 0.4, 0.36], [s * 0.13, 0.62, 0.5]], 0.025, deco({ tint: 0xc9744a }), { n: 4 });
-        turned(r.m, s * 0.13, 0.6, 0.5, [[0, 0.01], [0.04, 0.05], [0.09, 0.01]], 5, deco({ tint: 0x1a1210 }));
-      }
-    }),
+    shells = many(r, count, () => tenant(r.m)),
     pole = r.m.part(() => beam(r.m, [-7.4, 0, 0], [7.4, 0, 0], 0.12, 0.12, { ...turnedWood, tint: 0xc79a5c })),
     best = r.m.part(() => bobbin(r.m, 0, 0, 0, 2.2, { tint: threads[2], wide: 0.44, n: 11, full: 0.6, solid: false }), true),
     at = spots(r, 'queue'),

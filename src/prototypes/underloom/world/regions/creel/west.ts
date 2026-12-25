@@ -186,7 +186,8 @@ const shapes: Shapes = {
       deck(m, -7.4, z0, x1, z1, y, { open: side > 0 ? 'ws' : 'wn' });
       for (const x of [-6.6, x1 - 0.8]) brace(m, [x, y - 0.4, side * 2.9], [x, y - 3.8, side * 7.2]);
       const rx = side > 0 ? -4.6 : -0.6;
-      ringArm(m, r, [-7.2, y + 4.8, side * 3], [rx, y + 3.8, side * 1.9]);
+      // The long arms come down from high up the wall, so as not to be in the way of a line to the next one.
+      ringArm(m, r, [-7.2, y + (side > 0 ? 4.8 : 8), side * 3], [rx, y + 3.8, side * 1.9]);
       lampOn(m, r, -7.3, y + 3, side * 5.4, W, { reach: 11, power: 1.2 });
       if (wide) railing(m, [[-7, y, 2.8], [3.2, y, 2.8]], rail);
     }

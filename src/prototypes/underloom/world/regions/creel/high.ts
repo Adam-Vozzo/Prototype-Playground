@@ -193,7 +193,7 @@ const shapes: Shapes = {
     uprights(m, r, { skip: (x, z) => x === 10 && z === 8 });
     m.box(10, 0, 8, 0.8, r.doors['cr-wind'].at[1] - 0.3, 0.8, post, 'tb');
     // Up the inside of the back wall, to and fro, with nothing to see but boards.
-    const ring: [number, number, number, number][] = [[8, -11.4, 5, 3.6], [0.6, -11.4, 4.4, 3.6], [-6.6, -11.4, 4.4, 3.6], [-11.4, -7, 3.6, 4.4], [-11.4, 0, 3.6, 4.4], [-11.4, 7, 3.6, 4.4]],
+    const ring: [number, number, number, number][] = [[8, -11.4, 5.4, 3.6], [0.6, -11.4, 5.4, 3.6], [-6.6, -11.4, 5.2, 3.6], [-11.95, -7, 2.9, 4.8], [-11.95, 0, 2.9, 5.2], [-11.95, 7, 2.9, 4.8]],
       n = Math.ceil((top - 1) / 2.3);
     for (let i = 0; i < n; i++) {
       // Counted so that the last one is the one under the gallery's end.
@@ -289,7 +289,9 @@ const shapes: Shapes = {
         beam(m, [s * 11.3, y, -8.4], [s * 11.3, y, 8.4], 0.24, 0.5, deco(post));
         beam(m, [-8.4, y, s * 11.3], [8.4, y, s * 11.3], 0.24, 0.5, deco(post));
       }
-    vent(m, 0, 0, -1, 9, 96);
+    // The grating, and over it our own air: enough to take somebody with a hat all the way.
+    vent(m, 0, 0, -1, 9, 0.02);
+    m.zone('updraft', 0, 0.1, -1, 9, 96, 9, { force: 34 });
     spot(r, 'cr-notion-kite', 0, 80, -9);
     for (const [y, x, z, yaw] of [[4, 4, 11.3, Math.PI], [24, -11.3, 2, W], [38, 11.3, 0, -W], [54, 4, 11.3, Math.PI], [70, -11.3, 0, W], [84, 3, -11.3, 0], [96, 11.3, 0, -W]] as const) lampOn(m, r, x, y, z, yaw, { reach: 17, power: 1.3 });
     for (let i = 0; i < 6; i++) r.mark('feather', Math.sin(i * 2.1) * 5, 4 + i * 14, Math.cos(i * 2.1) * 5);

@@ -3,7 +3,7 @@ import type { Mason, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { beam, clutter, deco, ledge, pillar, railing, ramp, sign, stair, tube, turned } from '../../kits/common';
 import { bobbin, hue, nook, quills, shelf, threads, turnedWood, wood } from '../../kits/creel';
-import { boards, brace, darker, deck, iron, lampHung, lampOn, lines, post, press, rails, ringArm, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
+import { bay, panel, boards, brace, darker, deck, iron, lampHung, lampOn, lines, post, press, rails, ringArm, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { BELTS, BELT_WIDE, CRAB, QUEUE, GAUGE, ROADS, type Run } from './sites';
 
 const W = Math.PI / 2;
@@ -81,11 +81,18 @@ const shapes: Shapes = {
 
   lowracks(m, r) {
     r.floor(boards);
-    // The south end is only boarded as high as somebody could be bothered. Over that it is uprights, and the afternoon.
-    const face = { ...walling, cell: 4 };
-    for (const s of ['n', 'e', 'w'] as const) r.wall(s, face, { reveal: boards });
-    r.wall('s', face, { to: 8.6, reveal: boards });
-    m.box(0, 28.6, 35.7, 34.8, 2.8, 0.6, face, 't');
+    // The south end and the south-west side are only boarded as high as somebody could be bothered. Over that it is uprights, and the afternoon.
+    const face = { ...walling, cell: 4 },
+      half = r.d / 2,
+      wide = r.w / 2;
+    for (const s of ['n', 'e'] as const) r.wall(s, face, { reveal: boards });
+    panel(m, r, 'w', -half, 4.2, 0, r.h, face);
+    panel(m, r, 'w', 4.2, half, 0, 7.4, face);
+    panel(m, r, 'w', 4.2, half, 28.2, r.h, face);
+    bay(m, r, 'w', 4.4, half - 0.8, 7.9, 28.2, { planks: 7, rail: 19.7 });
+    panel(m, r, 's', -wide, wide, 0, 8.1, face);
+    panel(m, r, 's', -wide, wide, 28.2, r.h, face);
+    bay(m, r, 's', 0.8 - wide, wide - 0.8, 8.6, 28.2, { planks: 4, rail: 19.7 });
     r.outlook();
     r.daylight();
     r.ceiling({ ...darker(walling), cell: 5 });
@@ -98,8 +105,7 @@ const shapes: Shapes = {
     for (const x of X) tie(m, [x, 19.4, -35.4], [x, 19.4, 35.4], 0.5);
     // Shelves to the vanishing point. Those within reach are real, the rest are painted on boards that are real.
     stack(m, -15.4, 0, -22, 26, 4, { yaw: W, deep: 1.9, each: 2.1, full: 0.8, flat: false });
-    stack(m, -15.4, 0, 9.4, 33, 4, { yaw: W, deep: 1.9 });
-    stack(m, -15.4, 14, 15, 21.6, 4, { yaw: W, deep: 1.9 });
+    stack(m, -15.4, 0, 9.4, 33, 2, { yaw: W, deep: 1.9 });
     stack(m, 15.4, 0, -5.5, 37, 8, { yaw: -W, deep: 1.9 });
     stack(m, 15.4, 0, 24.5, 21, 8, { yaw: -W, deep: 1.9 });
     // The gallery the two western doors open on.
@@ -160,7 +166,11 @@ const shapes: Shapes = {
     ledge(m, 13.4, 0, 27.5, 3.6, 6.6, 3, { ...wood, cell: 3 }, { top: boards });
     spot(r, 'cr-lint-1', 13.4, 6.6, 27.5);
     lampOn(m, r, -5.55, 5, 20, W, { reach: 13, power: 1.3 });
-    lampOn(m, r, 5.55, 5.4, 8, -W, { reach: 13, power: 1.2 });
+    lampOn(m, r, 5.55, 5.4, 20, -W, { reach: 13, power: 1.2 });
+    // An arm on the post at the end of the first road, for a basket.
+    beam(m, [5.8, 8.4, 8], [3.9, 8.4, 8], 0.24, 0.3, deco(post));
+    beam(m, [5.7, 7.2, 8], [4.6, 8.3, 8], 0.16, 0.2, deco(post));
+    r.mark('basket', 4.3, 7.9, 8, 0.5);
     lampOn(m, r, -6.45, 5, -16, -W, { reach: 13, power: 1.2 });
     lampOn(m, r, 3, 13, -35.3, 0, { reach: 10, power: 1.1 });
     lampOn(m, r, -17.3, 17.6, -27.4, W, { reach: 11, power: 1.3 });
@@ -292,7 +302,8 @@ const shapes: Shapes = {
     for (const y of [5.74, 9.36]) m.box(fx, y, (a + b) / 2, 0.42, 0.28, b - a + 0.3, strap);
     // Inside, steps back up to the slot, a lamp, and a chair with its back to the room.
     ledge(m, -13.4, 0, -11.4, 3.4, 5.9, 3, { ...wood, cell: 3 }, { top: boards });
-    for (const [y, z] of [[1.6, -4], [3.4, -8.9]] as const) shelf(m, y < 2 ? -12.6 : -14.2, y, z, 1.8, 1.8, { thick: 0.4, brackets: 1, yaw: y < 2 ? -W : W });
+    ledge(m, -12.4, 0, -8.9, 2, 1.7, 1.8, { ...wood, cell: 3 }, { top: boards });
+    shelf(m, -14.3, 3.7, -8.8, 1.9, 1.9, { thick: 0.4, brackets: 1, yaw: W });
     m.lamp(-13.2, 7.6, -8, hue.lamp, 13, 1.7);
     r.halo(-13.2, 8, -8, hue.lamp, 2.4, 0.6);
   },

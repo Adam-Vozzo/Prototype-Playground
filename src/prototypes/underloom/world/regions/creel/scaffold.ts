@@ -4,7 +4,8 @@
  */
 import type { Coat, Mason, P } from '../../../areas/mason';
 import type { ShapeKit } from '../../types';
-import { beam, deco, dist, joists, ledge, shade, tube } from '../../kits/common';
+import { THICK } from '../../kit';
+import { beam, chance, deco, dist, joists, ledge, shade, tube } from '../../kits/common';
 import { floor, hue, light, rack, sheet, threads, wall, wood } from '../../kits/creel';
 
 export const GRID = 12;
@@ -99,4 +100,67 @@ export function press(m: Mason, x: number, y: number, z: number, w: number, h: n
   m.box(x, y, z, w, h - 0.2, d, { tex: 'racked', tint: 0xdcb88c, solid: 'wood', cell: 3 }, 'tb');
   ledge(m, x, y + h - 0.2, z, w + 0.4, 0.2, d + 0.4, wood, { top: boards, open: o.open });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.box(x + (sx * (w - 0.2)) / 2, y, z + (sz * (d - 0.2)) / 2, 0.36, h - 0.2, 0.36, post, 'tb');
+}
+
+type Side = 'n' | 's' | 'e' | 'w';
+/** Along a wall, in its own flat space: left to right as seen from inside. `a` and `b` are x or z of the room. */
+const across = (side: Side, a: number, b: number): [number, number] => (side === 'n' || side === 'e' ? [a, b] : [-b, -a]);
+function onWall(m: Mason, r: ShapeKit, side: Side, build: () => void) {
+  const deep = (side === 'n' || side === 's' ? r.d : r.w) / 2 - THICK,
+    yaw = { n: 0, s: Math.PI, e: -Math.PI / 2, w: Math.PI / 2 }[side];
+  m.at(Math.sin(yaw) * -deep, 0, Math.cos(yaw) * -deep, yaw, build);
+}
+/** A piece of a wall with whatever doors are in it, for a wall that isn't the same all the way along: from `a` to `b` (x or z), `y0` to `y1`. */
+export function panel(m: Mason, r: ShapeKit, side: Side, a: number, b: number, y0: number, y1: number, coat: Coat) {
+  const [u0, u1] = across(side, a, b);
+  onWall(m, r, side, () => {
+    const holes = Object.values(r.doors)
+        .filter((d) => d.face === side && d.at[1] < y1 && d.at[1] + d.high > y0)
+        .map((d) => {
+          const u = { n: d.at[0], s: -d.at[0], e: d.at[2], w: -d.at[2] }[side];
+          return { x0: u - d.wide / 2, x1: u + d.wide / 2, y0: d.at[1], y1: d.at[1] + d.high };
+        })
+        .filter((q) => q.x1 > u0 && q.x0 < u1)
+        .sort((p, q) => p.x0 - q.x0),
+      put = (x0: number, x1: number, lo: number, hi: number, c = coat) => x1 - x0 > 1e-3 && hi - lo > 1e-3 && m.quad([x0, lo, 0], [x1, lo, 0], [x1, hi, 0], [x0, hi, 0], c);
+    let x = u0;
+    for (const q of holes) {
+      put(x, q.x0, y0, y1);
+      put(q.x0, q.x1, y0, q.y0);
+      put(q.x0, q.x1, q.y1, y1);
+      const s = q.y0 + 0.012,
+        t = -THICK;
+      m.quad([q.x0, q.y0, 0], [q.x0, q.y0, t], [q.x0, q.y1, t], [q.x0, q.y1, 0], boards);
+      m.quad([q.x1, q.y0, t], [q.x1, q.y0, 0], [q.x1, q.y1, 0], [q.x1, q.y1, t], boards);
+      m.quad([q.x0, q.y1, t], [q.x1, q.y1, t], [q.x1, q.y1, 0], [q.x0, q.y1, 0], boards);
+      m.quad([q.x0, s, 0], [q.x1, s, 0], [q.x1, s, t], [q.x0, s, t], { ...boards, foot: 0 });
+      m.quad([q.x0, q.y0, 0], [q.x1, q.y0, 0], [q.x1, s, 0], [q.x0, s, 0], { ...boards, foot: 0 });
+      x = q.x1;
+    }
+    put(x, u1, y0, y1);
+  });
+}
+/**
+ * Where the boards have gone and the afternoon comes in: a frame round nothing from `a` to `b` and `y0` to `y1`, posts on the grid between, and
+ * the few planks nobody got round to. The room has to say `r.outlook()` and `r.daylight()`.
+ */
+export function bay(m: Mason, r: ShapeKit, side: Side, a: number, b: number, y0: number, y1: number, o: { planks?: number; rail?: number } = {}) {
+  const [u0, u1] = across(side, a, b),
+    c = chance(m, a, y0, b, 7),
+    frame = { ...post, cell: 6 },
+    grid = lines(r, side === 'n' || side === 's' ? 0 : 2, 0.2).map((q) => (side === 'n' || side === 'e' ? q : -q));
+  onWall(m, r, side, () => {
+    const mid = (u0 + u1) / 2,
+      long = u1 - u0;
+    m.box(mid, y0 - 0.5, -THICK / 2, long + 0.5, 0.5, THICK - 0.04, frame);
+    m.box(mid, y1, -THICK / 2, long + 0.5, 0.6, THICK - 0.04, frame);
+    for (const u of [u0, ...grid.filter((q) => q > u0 + 1.5 && q < u1 - 1.5), u1]) m.box(u, y0, -THICK / 2, 0.5, y1 - y0, THICK - 0.08, frame, 'tb');
+    for (const h of o.rail ? [o.rail] : []) m.box(mid, h, -THICK / 2 + 0.02, long, 0.3, 0.3, frame);
+    for (let i = 0; i < (o.planks ?? 0); i++) {
+      const u = u0 + 1 + c() * (long - 2),
+        h = (y1 - y0) * (0.2 + c() * 0.6),
+        up = c() < 0.7;
+      m.box(u, up ? y1 - h : y0, -0.12, 0.7 + c() * 0.5, h, 0.12, { ...walling, cell: 3 }, up ? 't' : 'b');
+    }
+  });
 }

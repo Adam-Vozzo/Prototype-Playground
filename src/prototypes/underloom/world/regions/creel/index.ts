@@ -7,7 +7,7 @@ import { boss, bosses, type BossId } from '../../../bosses';
 import { deco } from '../../kits/common';
 import { bobbin, hue, threads } from '../../kits/creel';
 import { cage, conveyor, furnish, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
-import { feathers, handle, many, queue, sleepers } from './crowds';
+import { basket, feathers, handle, many, queue, sleepers } from './crowds';
 import { BELTS, BELT_WIDE, CAGE, ROADS, THREADS, WEB } from './sites';
 
 const bedAt = (r: Room) => {
@@ -34,7 +34,8 @@ const lives: Lives = {
   },
   async lowracks(r) {
     furnish(r);
-    ROADS.forEach((q, i) => roller(r, q, threads[i === 1 ? 2 : 0]));
+    const [first] = ROADS.map((q, i) => roller(r, q, threads[i === 1 ? 2 : 0]));
+    basket(r, () => first.along / first.long, 'basket', 0.3);
     ropeLadder(r, r.mark('ladder'), 0, 'ladder');
     await r.breath();
     await person(r, 'threes', r.mark('stall'));

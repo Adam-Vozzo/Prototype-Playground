@@ -10,7 +10,9 @@ const DOWN = { x: 0, y: -1, z: 0 },
  * Hold on towards a point until `done`. `jump`: press it at once; `leap`: press it when the point is that near; `free`: let go of the stick close by.
  */
 async function towards(d, to, done, { jump = false, leap = 0, most = 12, free = false } = {}) {
+  const last = d.p.pos.clone();
   let held = jump ? 0.45 : -1,
+    was = 0,
     leapt = false;
   if (jump) d.press('jump');
   for (let t = 0; t < most; t += 1 / 30) {
@@ -18,10 +20,14 @@ async function towards(d, to, done, { jump = false, leap = 0, most = 12, free = 
     d.lean(to, free ? Math.min(1, flat(to, d.p.pos)) : 1, false);
     if (leap && !leapt && d.p.grounded && flat(to, d.p.pos) < leap) (leapt = true), (held = 0.45), d.press('jump');
     if ((held -= 1 / 30) <= 0) d.press('jump', false);
+    // At the end of a thread one has to let go of it.
+    was = d.p.move === 'pole' && last.distanceTo(d.p.pos) < 0.02 ? was + 1 : 0;
+    last.copy(d.p.pos);
+    if (was > 9) (was = 0), (held = 0.3), d.press('jump');
     await d.frame();
   }
   d.still();
-  d.failed.push(`${d.w.here.id}: wanted ${to.toArray().map((n, i) => +(n - at(d, 0, 0, 0).toArray()[i]).toFixed(1))}, still ${d.p.move} after ${most} s`);
+  d.failed.push(`${d.w.here.id}: wanted ${to.toArray().map((n, i) => +(n - at(d, 0, 0, 0).toArray()[i]).toFixed(1))}, still ${d.p.move} at ${d.at.toArray().map((n) => +n.toFixed(1))} after ${most} s`);
   return false;
 }
 /** On to what rolls, along with it, and off it at the end by a jump `leap` metres short of the point. */
@@ -29,21 +35,59 @@ const roll = (x, y, z, leap) => (d) => {
   const to = at(d, x, y, z);
   return towards(d, to, () => d.p.grounded && flat(to, d.p.pos) < 1.4 && Math.abs(d.p.pos.y - to.y) < 0.6, { leap, most: 16 });
 };
-/** Along a thread from its collar: a jump on to it, a run to its other end, and off on to the next floor. */
-const thread = (a, b, end = 1.2) => [
-  (d) => towards(d, at(d, ...a.map((n, i) => n + ((b[i] - n) * 3.4) / Math.hypot(b[0] - a[0], b[2] - a[2]))), (t) => t > 0.3 && d.p.move === 'pole', { jump: true, most: 3 }),
-  (d) => {
-    const to = at(d, ...b);
-    return towards(d, to, () => flat(to, d.p.pos) < end || (d.p.grounded && d.p.move === 'ground' && flat(to, d.p.pos) < 2.4), { most: 16 });
-  },
-];
+/** Along a thread from its collar: to the edge the thread leaves by, a jump on to it, a run to its other end, and off on to the next floor. */
+const thread = (a, b, end = 1.2) => {
+  const far = Math.hypot(b[0] - a[0], b[2] - a[2]),
+    along = (m) => a.map((n, i) => n + ((b[i] - n) * m) / far);
+  return [
+    (d) => {
+      const to = at(d, ...along(0.95));
+      return towards(d, to, (t) => flat(to, d.p.pos) < 0.25 || t > 2.5, { most: 3, free: true });
+    },
+    (d) => d.wait(0.2),
+    (d) => towards(d, at(d, ...along(3.4)), (t) => t > 0.3 && d.p.move === 'pole', { jump: true, most: 2 }),
+    (d) => {
+      const to = at(d, ...b);
+      return towards(d, to, () => flat(to, d.p.pos) < end || (d.p.grounded && d.p.move === 'ground' && d.p.pos.y > to.y - 1.5 && flat(to, d.p.pos) < 2.4), { most: 30 });
+    },
+  ];
+};
 /** Come down somewhere near a point, wherever one was thrown from. */
 const land = (x, y, z, near = 1.8) => (d) => {
   const to = at(d, x, y, z);
   return towards(d, to, () => d.p.grounded && flat(to, d.p.pos) < near && Math.abs(d.p.pos.y - to.y) < 0.9, { most: 7, free: true });
 };
 /** Pulled to a ring and thrown on from it. */
-const ring = (x, y, z) => (d) => d.line([x, y, z], { hold: false });
+const ring = (x, y, z) => async (d) => {
+  // A person who misses throws again.
+  for (let i = 0; i < 3; i++) {
+    if (await throws(d, x, y, z)) return true;
+    d.log.push(`  the line did not hold at ${x},${y},${z} from ${d.at.toArray().map((n) => +n.toFixed(1))} (${d.p.move})`);
+    if (!(await d.until(() => d.p.grounded, 3))) break;
+  }
+  d.failed.push(`${d.w.here.id}: the line never held at ${x},${y},${z}`);
+  return false;
+};
+async function throws(d, x, y, z) {
+  const { p, g } = d,
+    to = at(d, x, y, z);
+  for (let i = 0; i < 4; i++) {
+    g.rigging.yaw = Math.atan2(to.x - p.pos.x, to.z - p.pos.z);
+    g.rigging.pitch = -Math.atan2(to.y - p.pos.y - 1.5, flat(to, p.pos)) * 0.9;
+    await d.frame();
+  }
+  d.press('line');
+  await d.frame();
+  d.press('line', false);
+  let got = false;
+  for (let t = 0; t < 2.4; t += 1 / 30) {
+    await d.frame();
+    if (p.move === 'swing') got = true;
+    else if (got) break;
+  }
+  g.rigging.pitch = 0;
+  return got;
+}
 const pin = (x, y, z) => async (d) => {
   d.press('aim');
   for (let i = 0; i < 12; i++) {
@@ -114,11 +158,13 @@ const chimney = (x0, x1, z, high) => async (d) => {
   d.failed.push(`${d.w.here.id}: the chimney was too much`);
   return false;
 };
-const drop = (x, y, z) => [x, y, z, 'drop'];
+const drop = (x, y, z) => [x, y, z, 'drop'],
+  /** As far as a person would find by themselves. */
+  walk = (x, y, z) => (d) => d.find([at(d, x, y, z)], `${x},${y},${z}`);
 
 // The Low Racks: three rolling roads, from the floor by the town's hoist to the gallery.
-const roads = [[2.7, 1.2, 24.6], [0, 2.4, 22.8], roll(0, 4.2, 3.6, 4.7), [0, 4.2, -6], [0, 6.4, -9.8], roll(0, 6.1, -29.4, 3.6), [6, 8.3, -30.4], [1.6, 10.1, -32.4], [0, 12.2, -27.8], roll(0, 14, -4.4, 4.6), [-13, 14, -7.7]],
-  north = [[-8, 0, -20], [-8, 0, 20], ...roads],
+const roads = [walk(2.7, 1.2, 24.6), [0, 2.4, 22.8], roll(0, 4.2, 3.6, 4.7), walk(0, 4.2, -6), walk(0, 6.4, -9.8), roll(0, 6.1, -29.4, 3.6), walk(0, 12.2, -27.8), roll(0, 14, -4.4, 4.6), [-13, 14, -7.7]],
+  north = [walk(-8, 0, 20), ...roads],
   // Spindle Wood's lines, from collar to collar.
   L = [[13, 2.8, 9.5], [3.5, 5.6, 12], [-6, 8.4, 9], [-13, 11, 2], [-7, 14.4, -3.2], [6, 14.4, -6.8], [11, 10.2, -14], [3.6, 6.4, -16], [-8, 2.8, -13]],
   collar = (i) => land(L[i][0], L[i][1] - 0.3, L[i][2], 1.7),
@@ -137,15 +183,38 @@ export default {
   'creel.spindles': {
     'cr-5>cr-6': [[16.6, 1.2, 9.4], [15, 2.4, 7.6], collar(0), ...thread(L[0], L[1]), collar(1), ...thread(L[1], L[2]), collar(2), ...thread(L[2], L[3]), collar(3), ...thread(L[3], L[4]), land(-6, 14, -5), [5, 14, -5.6], ...thread(L[5], L[6]), collar(6), ...thread(L[6], L[7]), collar(7), ...thread(L[7], L[8]), drop(-2, 0, -17), 'cr-6'],
   },
+  'creel.highracks': { 'cr-6>cr-8': [[-19, 28, 14], [-24, 28, 9], drop(-24, 6, 0), 'cr-8'] },
+  'creel.crabshelf': {
+    // On the bias: a long fall beside the iron, and at the bottom of it a turn towards the slot.
+    'cr-4>cr-14': [
+      [-9, 18, 6.6],
+      async (d) => {
+        const { p } = d,
+          y = (n) => at(d, 0, n, 0).y;
+        for (let t = 0; t < 3 && p.pos.y > y(9.4); t += 1 / 30) d.lean(at(d, -8.4, 0, p.pos.y > y(17) ? 0 : 3.4), 1, p.pos.y < y(17)), await d.frame();
+        const to = at(d, -10.4, 7, -10.6);
+        d.lean(to, 1, false);
+        d.press('jump');
+        for (let i = 0; i < 40 && !p.grounded; i++) d.lean(p.pos.z < to.z + 1 ? at(d, -13.4, 6, -11.4) : to, 1, false), await d.frame();
+        d.still();
+        return true;
+      },
+      land(-13.4, 5.9, -11.4),
+      drop(-13.6, 0, -5.4),
+      'cr-14',
+    ],
+  },
+  'creel.reacher': { '>cr-14': [walk(4.2, 0, 7), [4.2, 4, -0.5], 'cr-14'] },
   'creel.windgap': {
-    '>cr-wind': [[-10.2, 36.9, 1], ring(4.6, 38.4, 7.7), land(9.6, 32, 6.7), [11.6, 32, 7], 'cr-wind'],
+    '>cr-wind': [walk(-10.2, 36.9, 1), ring(4.6, 38.4, 7.7), land(9.6, 32, 6.7), [11.6, 32, 7], 'cr-wind'],
   },
   'creel.threadbridge': {
     'cr-9>cr-10': [[12, 42, 0], ...thread([8.4, 41.9, 0], [-20.6, 27.1, 0]), land(-24, 27, 0), drop(-31, 22, 0), [-22, 22, 0], ...thread([-20.6, 21.9, 0], [30, 4.1, 0]), land(32, 4, 1), 'cr-10'],
+    'cr-10>cr-9': [[32, 4, 1], ...thread([30, 4.1, 0], [-20.6, 21.9, 0]), land(-23, 22, 0), walk(-30.6, 24.6, -9.4), walk(-22.6, 27, 0), ...thread([-20.6, 27.1, 0], [8.8, 41.9, 0]), land(12, 42, 0), 'cr-9'],
   },
   'creel.run': {
-    'cr-11>cr-12': [[6, 16, -2], [1, 16, 4], ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
-    'cr-behind>cr-12': [[1, 16, 4], ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
+    'cr-11>cr-12': [walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
+    'cr-behind>cr-12': [drop(4, 16, 5), walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
   },
   'creel.hoist': {
     'cr-12>cr-hoist': [[-3, 30, -1], ...zigzag, [2, 98, 5], [5.3, 98, 0.4], (d) => d.use(), (d) => d.until(() => d.at.y < 56.6, 40, 'the town'), (d) => d.use('latch'), (d) => d.wait(1), 'cr-hoist'],

@@ -53,7 +53,7 @@ export function conveyor(r: Room, q: Run, wide: number, speed: number, tint: num
 }
 
 /** A bobbin on rails. Whoever stands on it and walks makes it walk; left alone it goes home. Until somebody has, it rocks a little, to be noticed. */
-export function roller(r: Room, q: Run & { start: number }, tint: number): { along: number; pace: number } {
+export function roller(r: Room, q: Run & { start: number }, tint: number): { along: number; pace: number; long: number } {
   const { m } = r,
     a = r.p(...q.a),
     dir = r.p(...q.b).sub(a),
@@ -64,7 +64,7 @@ export function roller(r: Room, q: Run & { start: number }, tint: number): { alo
       m.clip(0, -ROLL * 0.5, 0, ROLL_LONG - 0.1, ROLL * 1.5, ROLL * 1.5, 'cloth');
       m.clip(0, -ROLL, 0, ROLL_LONG - 0.1, ROLL * 1.2, ROLL * 1.1, 'cloth');
     }, true),
-    state = { along: q.start * long, pace: 0 },
+    state = { along: q.start * long, pace: 0, long },
     home = state.along,
     at = new T.Vector3();
   dir.normalize();
