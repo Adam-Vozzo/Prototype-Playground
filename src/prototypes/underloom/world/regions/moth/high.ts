@@ -1,6 +1,6 @@
 /** The west side and the heights: the lantern, the case-makers, the shaft, the moon, the hall and what lives behind it, and the root. */
 import type { Shape } from '../../types';
-import { awake, cap, cased, chimney, clad, cliff, cliffs, draped, fell, glimmer, hem, hung, k, keep, land, leaves, litter, mix, outdoors, pile, post, red, sheet, shine, smooth, strand, stripe, swell, tapestry, thread, track, tree, type P } from './wood';
+import { awake, cap, cased, chimney, clad, cliff, cliffs, coins, draped, fell, glimmer, hem, hung, k, keep, land, leaves, litter, mix, outdoors, pile, post, red, sheet, shine, smooth, strand, stripe, swell, tapestry, thread, track, tree, type P } from './wood';
 
 export const high: Record<string, Shape> = {
   /** A bed under a glass bell with a candle in it. */
@@ -229,6 +229,7 @@ export const high: Record<string, Shape> = {
       tree(m, r, x, ground(x, z), z, 2.4 + (i % 3) * 0.5, 30 + (i % 4) * 2, { crown: 15 });
     }
     r.mark('moonbeam', 0, 0, 0);
+    for (const [x, z] of [[-6, 4], [5, -5], [8, 10], [-10, -9]]) coins(m, ground, x, z, 3, 9);
     m.lamp(0, 14, 0, k.hue.moon, 26, 1.7);
     post(m, r, 14, ground(14, 13.6), 13.6, { h: 3 });
     post(m, r, -14.6, ground(-14.6, -11.4), -11.4, { h: 3 });

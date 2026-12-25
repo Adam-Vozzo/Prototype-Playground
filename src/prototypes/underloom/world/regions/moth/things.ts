@@ -54,7 +54,7 @@ export function halo(r: Room, at: V3, color: number, size: number, level: number
  * A cup as big as a hut, upside down. Put your back under the rim and it goes up; let go too soon and it comes down, and the whole
  * wood has heard. A line on its foot does the same from further off. `free` runs once, when it is over on its side.
  */
-export function cup(r: Room, at: Mark, o: { w: number; open: boolean; free(): void }) {
+export function cup(r: Room, at: Mark, o: { w: number; open: boolean; empty?(): boolean; free(): void }) {
   const { game: g } = r,
     R = o.w / 2,
     part = r.m.part(() => teacup(r.m, 0, o.w * 0.72, R, o.w, { tilt: Math.PI, fill: 'none', tint: 0xe6e4da }), true),
@@ -71,7 +71,7 @@ export function cup(r: Room, at: Mark, o: { w: number; open: boolean; free(): vo
       height: 1.6,
       interact: { label: 'Get under the rim and lift', radius: 2.4, use: () => void (hand = 1.1) },
       focus: (out) => out.copy(at.at).add(new T.Vector3(0, o.w * 0.72 + 0.2, 0)),
-      scan: () => ({ id: 'cup', title: 'A Teacup', sort: 'UPSIDE DOWN', tone: 'use', text: free ? 'On its side. The inside of it is covered in small scratches, in fives.' : 'Somebody is kicking it from the inside, in time.' }),
+      scan: () => ({ id: 'cup', title: 'A Teacup', sort: 'UPSIDE DOWN', tone: 'use', text: free ? 'On its side. The inside of it is covered in small scratches, in fives.' : o.empty?.() ? 'Two Tatters are guarding it. There is a button under the rim, on a thread, for somebody who buys buttons. Nobody has come for it yet.' : 'Somebody is kicking it from the inside, in time.' }),
       update(dt) {
         if (free) {
           up = Math.min(1, up + dt / 1.1);

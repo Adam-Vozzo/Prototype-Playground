@@ -40,7 +40,8 @@ const moth: RegionPlan = {
       idea: 'The Tatters trade. They have no words, exact manners, and a price for everything in some other thing. Two Ha\'pennies in a long coat have set up next door and are doing badly.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'mo-pin-market', kind: 'pin', how: 'A swap: three swaps along a chain that starts with a mushroom.' }],
-      life: { tatter: 6 },
+      // Besides the three behind their tables, whom the room brings itself.
+      life: { tatter: 3 },
     },
     garden: {
       name: 'The Mushroom Beds', role: 'way', mins: 4, secs: 16,

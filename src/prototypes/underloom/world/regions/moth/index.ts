@@ -87,6 +87,7 @@ const rooms: Lives = {
   },
   async garden(r) {
     lay(r);
+    r.read('mo-beds', r.p(-7.2, 1, -8.4), { title: 'Mushroom Beds', sort: 'KEPT IN ROWS', text: 'Nobody here owns a clock, a word or a fence. Walk between them.' }, 1.4);
     if (r.has('ring')) r.prop('ring', r.mark('ring').at);
     // The crop. What is picked comes up again, and they count.
     const rows = r.marks('row').flatMap((q) => [-1.1, 0, 1.1].map((x) => q.at.clone().setX(q.at.x + x)));
@@ -122,7 +123,7 @@ const rooms: Lives = {
     await r.breath();
     const two = await person(r, 'threes', r.mark('stall'));
     scene(r, 'farthing.home', { on: 'enter', who: two });
-    await life(r, { dens: { tatter: spots(r, 'goer') }, haunts: spots(r, 'goer'), counts: { tatter: made('tatter') ? 3 : 0 } });
+    await life(r, { dens: { tatter: spots(r, 'goer') }, haunts: spots(r, 'goer') });
   },
   async casemakers(r) {
     bed(r);
@@ -138,10 +139,16 @@ const rooms: Lives = {
   },
   async hall(r) {
     lay(r);
+    const top = r.mark('table').at;
+    r.read('mo-guests', r.p(-1.5, 2.6, -14), { title: 'The Guests', sort: 'WOVEN, THEN EATEN', text: 'Everybody is here, in their best. The grubs liked the people and left the room. You may go through.' }, 2.6);
+    r.read('mo-table', top.clone().setY(top.y + 1.2), { title: 'Top Table', sort: 'LAID FOR FOUR', text: 'Four places, and two chairs drawn up at one of them.' }, 1.8);
+    r.read('mo-chair', r.p(5.4, 0.9, -26), { title: 'A Chair by the Door', sort: 'BLACK OAK', text: 'It faces the way you came in. The seat is worn, and the others aren’t.' }, 1);
     await life(r);
   },
   async gully(r) {
     lay(r);
+    const bones = r.marks('den')[0].at;
+    r.read('mo-bones', bones.clone().setY(bones.y + 0.4), { title: 'Bones', sort: 'SMALL, SEVERAL', text: 'They were shown the way. All of them had very good manners, by the look of it: they are lying in a queue.' }, 1.8);
     await life(r);
   },
   async moonroom(r) {
@@ -166,11 +173,13 @@ const rooms: Lives = {
     const c = cup(r, at, {
       w: 6,
       open: out,
+      // Whoever comes here before the Drifts comes before Farthing does: it is a trap still, and nobody has been let out of it.
+      empty: () => !who?.entity,
       free() {
         for (const t of guards) post(t, null);
         g.sound.play('jar-break', at.at, { gain: 0.35, pitch: 0.6 });
         if (who?.entity && freed) void freed.play().then((ok) => ok || r.done('#farthing'));
-        else r.done('#farthing');
+        else if (who?.entity) r.done('#farthing');
       },
     });
     for (const t of guards) post(t, { at: at.at, radius: 3.6 });
@@ -224,6 +233,7 @@ const rooms: Lives = {
     await life(r);
   },
   async rootdrop(r) {
+    r.read('mo-drip', r.p(-9.9, 33, 3), { title: 'The Ravelled Root', sort: 'WARP ENDS, LOOSE', text: 'It has been drinking since the wet came up. The drops go the wrong way, and don’t seem to mind.' }, 1.6);
     drips(r, 46, r.flag('#treadler') ? 10.1 : 21.1, 70, [[-6, 2], [5, -5], [9, 6], [-3, 10], [2, -2]]);
     await life(r);
   },

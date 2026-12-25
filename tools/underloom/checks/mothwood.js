@@ -255,6 +255,8 @@ const parts = {
   gully: () => run('gully', 'mo-10', [[0.3, 20, 26.6], [6.6, 18, 19], [2.4, 16, 10], [-4.6, 14.4, 2], [-8.4, 14, -4.6], 'mo-11']),
   bottom: () => run('gully', 'mo-10', [[0.3, 20, 26.6], [6.6, 18, 19], [2.4, 16, 10], [-4.6, 14.4, 2], [2.6, 11.4, -5], [8.6, 8, -11.4], [1, 4.6, -16.4], [-7.6, 1.8, -20.4], [-7, 0.2, -26.4]]),
   async cup() {
+    // Farthing goes shopping once the hero has seen the Drifts.
+    g.save.seen['drifts.mill'] ??= 1;
     if (!(await start('farthing', 'mo-11'))) return;
     if (!(await go([[6, 0, 2], [0.4, 0, 1.6]]))) return;
     for (let i = 0; i < 12 && !p.has('#farthing'); i++) {

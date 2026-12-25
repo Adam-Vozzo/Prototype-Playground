@@ -1,11 +1,13 @@
 import type { Palette } from '../../../game/types';
+import { SUN } from '../../../look/sun';
 
 /** The sun stands low in the south-west behind the slope, so what gets down here is mostly sky: cold, and from above. */
-const air = { sunDir: [-0.46, 0.62, 0.5] as [number, number, number], accent: 0xd17b3c };
+const air = { sunDir: SUN, accent: 0xd17b3c, faded: 0.22 };
 const palettes: Record<string, Palette> = {
   /** Under the leaves, near the east side. Dusk, but you can read the ground to the next lamp and a little past it. */
   mothDusk: {
     ...air,
+    vista: [5, 230],
     fog: 0x3c4d68,
     fogNear: 8,
     fogFar: 104,
@@ -22,6 +24,7 @@ const palettes: Record<string, Palette> = {
   /** Further in, where fewer holes go right through. */
   mothDeep: {
     ...air,
+    vista: [4, 180],
     fog: 0x2d3b54,
     fogNear: 6,
     fogFar: 82,
@@ -38,6 +41,7 @@ const palettes: Record<string, Palette> = {
   /** Where somebody has lit something and stayed. */
   mothWarm: {
     ...air,
+    vista: [8, 240],
     fog: 0x4a4656,
     fogNear: 9,
     fogFar: 96,
@@ -54,6 +58,7 @@ const palettes: Record<string, Palette> = {
   /** After #tinea: every case has split, and there are white wings in it and light behind them. */
   mothWings: {
     ...air,
+    vista: [14, 420],
     fog: 0x8ba3a8,
     fogNear: 10,
     fogFar: 170,

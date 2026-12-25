@@ -1,6 +1,6 @@
 /** The east side of the wood, where one comes in: the hem, the First Fold, the mushroom beds, the market, the gully, the cup and the hole. */
 import type { Shape } from '../../types';
-import { awake, chimney, clad, cliff, cliffs, draped, fell, glimmer, hem, hung, k, keep, land, leaves, litter, marking, mix, onFace, outdoors, post, red, sheet, shine, smooth, strand, stripe, swell, thread, track, tree, web, type P } from './wood';
+import { awake, chimney, clad, cliff, cliffs, coins, draped, fell, glimmer, hem, hung, k, keep, land, leaves, litter, marking, mix, onFace, outdoors, post, red, sheet, shine, smooth, strand, stripe, swell, thread, track, tree, web, type P } from './wood';
 
 export const low: Record<string, Shape> = {
   /** The turned edge of the best sheet, pinned to the Post so that it shouldn't slip. Light behind you, dark below. */
@@ -130,6 +130,7 @@ export const low: Record<string, Shape> = {
     hung(m, r, 6, 13, 18);
     web(m, [-17, 11, 6], [-14, 12, 16], 5);
     for (const [x, z] of [[-10, -8], [8, -13], [2, 8]]) shine(r, x, ground(x, z), z);
+    for (const [x, z] of [[2, 8], [13, 2], [-14, 10]]) coins(m, ground, x, z, 3.4, 11);
     // The spore: up on a crown you would have to be pulled to.
     k.button(m, -12.6, 11.6, 13.4, 2.8, { thread: red });
     k.trunk(m, -12.6, ground(-12.6, 13.4) - 0.4, 13.6, 1, 11.8 - ground(-12.6, 13.4), {});
@@ -218,7 +219,7 @@ export const low: Record<string, Shape> = {
     hung(m, r, 8, 17, 24);
     web(m, [-10, 19, 8], [-1, 21, 14], 4);
     web(m, [12, 15, -8], [7, 17, -2], 4);
-    for (const [x, z] of [[5, 16], [-3, 1], [6, -9], [-5, -20]]) shine(r, x, ground(x, z), z);
+    for (const [x, z] of [[5, 16], [-3, 1], [6, -9], [-5, -20]]) shine(r, x, ground(x, z), z), coins(m, ground, x, z, 3, 10);
     // What the lights lead to, on the left. Nothing here was in a hurry.
     for (let i = 0; i < 9; i++) {
       const x = -11.6 + ((i * 1.7) % 5) - 1.6,
@@ -290,7 +291,7 @@ export const low: Record<string, Shape> = {
     glimmer(m, 0, 13, 0, 18, 0.8);
     litter(m, r, ground, ways, 13);
     hung(m, r, 5, 12, 15.6);
-    for (const [x, z] of [[-6, 6], [8, 3]]) shine(r, x, ground(x, z), z);
+    for (const [x, z] of [[-6, 6], [8, 3]]) shine(r, x, ground(x, z), z), coins(m, ground, x, z, 2.6, 10);
     r.mark('mo-page-hole', 11.4, ground(11.4, 10.4), 10.4);
     r.mark('sewn', 13.2, 0, 8.3, -Math.PI / 2);
   },

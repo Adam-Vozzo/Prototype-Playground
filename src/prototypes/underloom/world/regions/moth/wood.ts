@@ -30,7 +30,7 @@ export const behind: Coat = { tex: 'damask', tint: 0x4c5a76, solid: 'cloth', cel
 const cloths = [0xc4d2ea, 0xaebcd8, 0xcbbcdc, 0xaed0cc, 0xdce4f2, 0xa6b4d2, 0xd8c6cc];
 /** Best linen that has lain in the wet: green in the hollows, a little rose where it is dry. `n` 0..1. */
 const stain = (tint: number, n: number) => {
-  const [a, b] = n < 0.5 ? [0x8fd0b4, (0.5 - n) * 1.1] : [0xe8b8d0, (n - 0.5) * 0.7],
+  const [a, b] = n < 0.5 ? [0x8fd0b4, (0.5 - n) * 0.8] : [0xe8b8d0, (n - 0.5) * 0.55],
     ch = (s: number) => Math.round(mix((tint >> s) & 255, (a >> s) & 255, b)) << s;
   return ch(16) | ch(8) | ch(0);
 };
@@ -139,7 +139,7 @@ export function land(m: Mason, r: ShapeKit, y: Ground, o: LandOptions = {}) {
       // Mapped from above, or along the face where it is steep, so the weave never smears.
       const uv = (p: P): [number, number] => (lean > 1.1 ? [(p[0] + p[2]) / 4, p[1] / 4] : [p[0] / 4, -p[2] / 4]);
       const wet = coat === trod ? 0.5 : 0.5 + 0.5 * Math.sin(mx * 0.23 + Math.sin(mz * 0.31) * 1.7) * Math.cos(mz * 0.19 + 1);
-      m.quad(q[0], q[1], q[2], q[3], { cell: 99, ...coat, tint: stain(coat.tint ?? 0xffffff, Math.round(wet * 8) / 8) }, q.map(uv));
+      m.quad(q[0], q[1], q[2], q[3], { cell: 99, ...coat, tint: stain(coat.tint ?? 0xffffff, wet) }, q.map(uv));
     }
 }
 /** The red double stripe, laid along a line `side` metres to the left of a way (negative: right). */
@@ -340,6 +340,21 @@ export function clad(m: Mason, r: ShapeKit, faces: Face[], y: Ground, o: { warm?
       const p = room(((i + 0.5) / n - 0.5) * wide, 0, 3.4);
       glimmer(m, p[0], y(p[0], p[2]) + 4.4, p[2], 13, o.warm ? 0.8 : 1, o.warm ? 0xf0bf90 : 0xa8c8f0);
     }
+  }
+}
+/** Stars of daylight, fallen through the lace and lying on whatever there is: drawn out towards the north-east, as the low sun does it. */
+export function coins(m: Mason, y: Ground, x: number, z: number, wide: number, n: number) {
+  const q = chance(m, x, z, n, 263);
+  for (let i = 0; i < n; i++) {
+    const s = 0.25 + q() ** 2 * 1.3,
+      lift = q() * 0.05,
+      [X, Z] = [x + (q() + q() - 1) * wide, z + (q() + q() - 1) * wide],
+      at = (a: number, b: number): P => {
+        const px = X + (a * 0.73 + b * 1.02) * s,
+          pz = Z + (a * 0.68 - b * 1.09) * s;
+        return [px, y(px, pz) + 0.03 + lift, pz];
+      };
+    m.quad(at(-0.5, -0.5), at(0.5, -0.5), at(0.5, 0.5), at(-0.5, 0.5), { tex: 'suncoin', tint: 0xdcecff, glow: 0.8, solid: false, cell: 99 }, [[0, 0], [1, 0], [1, 1], [0, 1]]);
   }
 }
 /** Lamps on a string from one tree to the next, with a sag in it. */
