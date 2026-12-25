@@ -75,6 +75,7 @@ immediately — there is no central list to edit. A prototype is a folder with:
 | --- | --- | --- |
 | `meta.ts` | eagerly, in the main bundle | Title, description, icon, tags, accent, order. **Keep it tiny and import nothing heavy.** |
 | `index.ts` | lazily, as its own chunk | `export const mount: MountFn = (container, { slug, signal }) => cleanup` |
+| `thumb.webp` | by the library page, as its card scrolls into view | 640×400 screenshot at the top of the card. Build, run `npm run preview -- --port 4173`, then `node scripts/thumbs.mjs <slug>` (needs Playwright and ffmpeg). Without one the card shows the `icon`. |
 | `style.css` | with `index.ts` | Imported with `?inline` and injected via `useStyles(css, signal)` so it is removed on unmount. |
 
 The `mount` contract (`src/types.ts`):

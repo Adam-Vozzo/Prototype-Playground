@@ -24,7 +24,14 @@ export function renderHome(
     const link = h(
       'a',
       { class: 'card', href: `#/${e.slug}`, style: e.accent ? `--accent:${e.accent}` : undefined },
-      h('span', { class: 'card-icon', 'aria-hidden': 'true' }, e.icon),
+      // Decorative: the title below already names the link.
+      h(
+        'span',
+        { class: 'card-shot', 'aria-hidden': 'true' },
+        e.thumb
+          ? h('img', { src: e.thumb, alt: '', width: 640, height: 400, loading: 'lazy', decoding: 'async' })
+          : h('span', { class: 'card-icon' }, e.icon),
+      ),
       h('span', { class: 'card-title' }, e.title),
       h('span', { class: 'card-desc' }, e.description),
       e.tags?.length
