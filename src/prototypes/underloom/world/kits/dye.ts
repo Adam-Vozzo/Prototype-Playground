@@ -78,7 +78,7 @@ export function vat(m: Mason, r: Kit | null, x: number, y: number, z: number, w:
       a = ((Math.floor(q() * n) + 0.5) / n) * tau,
       l = h * (0.25 + q() * 0.6),
       ww = 0.1 + q() * 0.2,
-      out = R * Math.cos(Math.PI / n) + 0.025,
+      out = R * Math.cos(Math.PI / n) + 0.022 + i * 0.004,
       foot = (R * (bulge - 1) * l) / (h - 0.14);
     m.at(x + Math.sin(a) * out, y + h - 0.14 - l, z + Math.cos(a) * out, a, () =>
       m.poly([[-ww * 0.25, 0, foot], [ww * 0.25, 0, foot], [ww * 0.8, l * 0.55, foot * 0.45], [ww, l, 0], [-ww, l, 0], [-ww * 0.7, l * 0.6, foot * 0.4]], deco({ ...c, tint: shade(d.stain, 0.75 + q() * 0.45), foot: 0, cell: 99 })));
@@ -220,7 +220,8 @@ export function gutter(m: Mason, r: Kit | null, pts: P[], w: number, o: { dye?: 
     const [a, b] = [pts[i - 1], pts[i]],
       long = dist(a, b),
       yaw = Math.atan2(b[0] - a[0], b[2] - a[2]);
-    m.at(a[0], a[1], a[2], yaw, () => {
+    // Every other length a hair higher: their ends lie over each other at a corner.
+    m.at(a[0], a[1] + (i % 2) * 0.006, a[2], yaw, () => {
       const e: Coat = { tex: 'slab', tint: 0x8f847c, solid: 'stone', foot: 0, cell: 3 },
         dy = b[1] - a[1];
       for (const s of [-1, 1]) beam(m, [s * (w / 2 + 0.16), k / 2 - 0.1, -0.05], [s * (w / 2 + 0.16), dy + k / 2 - 0.1, long + 0.05], 0.34, k + 0.2, e, 'b');
