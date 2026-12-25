@@ -6,6 +6,7 @@ import type { PrototypeEntry, PrototypeMeta, PrototypeModule } from './types';
  *
  * - meta.ts files are bundled eagerly (they are a few hundred bytes each).
  * - index.ts files become separate chunks, fetched only when opened.
+ * - thumb.webp files (card screenshots) are separate assets; only their URLs are bundled.
  */
 const metas = import.meta.glob<PrototypeMeta>('./prototypes/*/meta.ts', {
   eager: true,
@@ -14,15 +15,22 @@ const metas = import.meta.glob<PrototypeMeta>('./prototypes/*/meta.ts', {
 
 const loaders = import.meta.glob<PrototypeModule>('./prototypes/*/index.ts');
 
+const thumbs = import.meta.glob<string>('./prototypes/*/thumb.webp', {
+  eager: true,
+  query: '?url&no-inline',
+  import: 'default',
+});
+
 const slugOf = (path: string) => path.split('/').at(-2)!;
 
 const loaderBySlug = new Map(Object.entries(loaders).map(([p, l]) => [slugOf(p), l]));
+const thumbBySlug = new Map(Object.entries(thumbs).map(([p, url]) => [slugOf(p), url]));
 
 /** Memoise so repeated opens / hover-prefetches share one request. */
 const cache = new Map<string, Promise<PrototypeModule>>();
 
 export const prototypes: PrototypeEntry[] = Object.entries(metas)
-  .map(([path, meta]) => {
+  .map(([path, meta]): PrototypeEntry | null => {
     const slug = slugOf(path);
     const loader = loaderBySlug.get(slug);
     if (!loader) {
@@ -40,7 +48,7 @@ export const prototypes: PrototypeEntry[] = Object.entries(metas)
       }
       return p;
     };
-    return { ...meta, slug, load };
+    return { ...meta, slug, thumb: thumbBySlug.get(slug), load };
   })
   .filter((e): e is PrototypeEntry => e !== null)
   .sort((a, b) => (a.order ?? 100) - (b.order ?? 100) || a.title.localeCompare(b.title));

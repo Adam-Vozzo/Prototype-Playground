@@ -125,20 +125,13 @@ svg.icon { flex: none; display: block; }
   flex-direction: column;
   gap: 8px;
   height: 100%;
-  padding: 20px;
+  padding: 0 20px 20px;
   text-decoration: none;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
   overflow: hidden;
   transition: transform var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
-}
-.card::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: var(--accent);
 }
 @media (hover: hover) {
   .card:hover {
@@ -148,7 +141,25 @@ svg.icon { flex: none; display: block; }
 }
 .card:focus-visible { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
 .card:active { transform: scale(0.985); transition-duration: var(--dur-1); }
-.card-icon { font-size: 30px; line-height: 1; }
+.card-shot {
+  flex: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  margin: 0 -20px 8px;
+  background: var(--surface-2);
+}
+.card-shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* The accent stripe sits between the picture and the text, where it shows against both. */
+.card-shot::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  background: var(--accent);
+}
+.card-icon { font-size: 40px; line-height: 1; }
 .card-title { font-weight: 650; font-size: 17px; }
 .card-desc { color: var(--muted); font-size: 14px; line-height: 1.45; flex: 1; }
 .card-tags { display: flex; flex-wrap: wrap; gap: 6px; }

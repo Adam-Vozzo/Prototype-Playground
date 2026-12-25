@@ -1,0 +1,77 @@
+// Screenshot prototypes for their library cards: src/prototypes/<slug>/thumb.webp (640×400).
+//
+//   npm run build && npm run preview -- --port 4173    (in another terminal)
+//   node scripts/thumbs.mjs [slug…]                    (no slugs = all of them)
+//
+// Needs Playwright (global or in a scratch folder on NODE_PATH) and ffmpeg.
+import { execFileSync } from 'node:child_process';
+import { readdirSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const base = process.env.BASE_URL || 'http://localhost:4173/';
+const dir = fileURLToPath(new URL('../src/prototypes/', import.meta.url));
+
+const click = (name) => (p) => p.getByRole('button', { name }).first().click({ timeout: 30000 });
+
+// What it takes to get past a title card to something worth looking at.
+const prepare = {
+  'glass-garden': click('Lift dome'),
+  'darling-street': (p) => p.keyboard.press('h'),
+  noon: click('Start walking'),
+  'paddle-bounce': click('Play with taps instead'),
+  paternoster: click('Start'),
+  'pixel-room': (p) => p.getByText('How it’s drawn').click({ timeout: 30000 }),
+  stillwater: (p) => p.mouse.click(400, 300),
+  underloom: click('Begin'),
+  carve: click('Play with keys or mouse'),
+  'wiki-chat': click('Sloth'),
+  'swing-synth': async (p) => {
+    await click('Ignite')(p);
+    await p.mouse.move(150, 380);
+    await p.mouse.down();
+    for (let i = 0; i <= 40; i++) {
+      await p.mouse.move(150 + i * 12.5, 380 - Math.sin((i / 40) * Math.PI) * 260);
+      await p.waitForTimeout(16);
+    }
+  },
+};
+const settle = { 'paddle-bounce': 700, 'swing-synth': 100, 'wiki-chat': 20000 };
+
+const slugs = process.argv.slice(2).length ? process.argv.slice(2) : readdirSync(dir);
+// Wiki Chat fetches its article live, so follow the machine's proxy if it has one.
+const proxy = process.env.HTTPS_PROXY;
+const browser = await chromium.launch({
+  ...(proxy && { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } }),
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
+for (const slug of slugs) {
+  // 500px of stage under the 48px top bar: 16:10, the shape of the card picture.
+  const page = await browser.newPage({ viewport: { width: 800, height: 548 } });
+  const png = join(tmpdir(), `thumb-${slug}.png`);
+  // Fetch articles from Playwright's side, which trusts the machine's extra CAs (the browser may not).
+  await page.route('https://*.wikipedia.org/**', async (route) => route.fulfill({ response: await route.fetch() }));
+  try {
+    await page.goto(`${base}#/${slug}`);
+    await page.waitForSelector('.host-status', { state: 'detached', timeout: 90000 });
+    await page.waitForTimeout(6000);
+    if (prepare[slug]) {
+      await prepare[slug](page);
+      await page.waitForTimeout(settle[slug] ?? 8000);
+    }
+    await page.locator('.host-stage').screenshot({ path: png, timeout: 90000 });
+    execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', png, '-vf',
+      'scale=640:400:force_original_aspect_ratio=increase,crop=640:400',
+      '-quality', '80', join(dir, slug, 'thumb.webp')]);
+    rmSync(png);
+    console.log(slug, 'ok');
+  } catch (err) {
+    console.error(slug, 'FAILED:', err.message.split('\n')[0]);
+    process.exitCode = 1;
+  }
+  await page.close();
+}
+await browser.close();

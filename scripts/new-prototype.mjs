@@ -60,3 +60,4 @@ writeFileSync(join(dir, 'style.css'), `/* Prefix classes with "${prefix}-" – s
 `);
 
 console.log(`Created src/prototypes/${slug}/ → open http://localhost:5173/#/${slug}`);
+console.log(`When it looks like something, add its card screenshot: node scripts/thumbs.mjs ${slug}`);
