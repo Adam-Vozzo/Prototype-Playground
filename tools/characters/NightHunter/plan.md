@@ -15,3 +15,7 @@ Reference checks used the sweeping negative space in the Marie illustration from
 ## Portrait and diffuse study
 
 Front view, the long triangle of a single dark cheek lock on the right should counterweight the brass receiver. Expose the scarf directly below the other cheek. From the side, the nape now ends behind the jaw and individual tips turn out above the collar. The rear curls alternate short and long, with an indigo shadow layer visible between them. The old bob connected the cheek to the shoulder with one continuous sheet. The pale-haired Peripeteia portrait has substantial separation between the fringe tips and distinct cast shadows. Gloaming's pilot and singer show how a single bright pin reads against visibly textured hair. Keep the hero's individual combination of amber and turquoise irises and the scar. Set her eye centres about 8.5 cm apart on a 22 cm wide face. Rest the clasp hand by the high hip, bring the floating sleeve inward on a stride and soften the shoulder slope. Test each change against the starting grip and seated silhouette.
+
+## Gloves
+
+In palm coordinates, start the knuckle arc 7.6 cm beyond the wrist, taper from the middle to the little finger and place the thumb web at 5.2 cm. The bent thumb should meet the near grip face while the four fingers curl past the opposite edge. Check both open wrists at one scale. Keep the thumb exposed for a shorter length than the 6.52 cm index finger. In side view, anchor the scarf knot low enough for the nape to pass over it.

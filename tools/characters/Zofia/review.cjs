@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
     sun.position.set(-2, 3, -3);
     scene.add(sun);
     scene.background = new T.Color(0x38353e);
-    const clay = new T.MeshStandardMaterial({ color: 0xb8a591, side: T.DoubleSide });
+    const clay = new T.MeshStandardMaterial({ side: T.DoubleSide, color: 0xb8a591, side: T.DoubleSide });
     window.turn = (mode) => {
       r.setScissorTest(true);
       heroine.pose(0, 0, 'neutral');
@@ -30,12 +30,26 @@ const { chromium } = require('playwright');
         listening = gaze || mode === 'near';
       if (listening) for (let k = 0; k < 34; k++) heroine.pose(k / 15, 0, 'idle', true);
       for (let i = 0; i < 8; i++) {
-        const joints = mode === 'joins',
+        const fit = mode.startsWith('fit'),
+          neutral = mode.includes('neutral'),
+          joints = mode === 'joins',
           hand = mode === 'gloves',
           near = mode === 'close',
-          h = gaze ? 0.412 : joints ? 0.88 : hand ? 0.24 : near ? 0.72 : mode === 'neutral' ? 2.19 : 2.04,
+          h = fit
+            ? 0.83
+            : gaze
+              ? 0.412
+              : joints
+                ? 0.88
+                : hand
+                  ? 0.24
+                  : near
+                    ? 0.72
+                    : neutral
+                      ? 2.35
+                      : 2.04,
           w = (h * 400) / 480,
-          y = gaze ? 1.603 : joints ? 1.36 : near ? 1.53 : 0.935;
+          y = fit ? 0.809 : gaze ? 1.603 : joints ? 1.36 : near ? 1.53 : 0.935;
         const c = new T.OrthographicCamera(-w * 0.5, w * 0.5, h * 0.5, -h * 0.5, 0.01, 10);
         const moving = mode === 'walk' || mode === 'motion';
         const a = gaze
@@ -46,21 +60,23 @@ const { chromium } = require('playwright');
               : Math.PI / 2
             : (i * Math.PI) / 4;
         heroine.pose(
-          listening
-            ? 2.25 + i * 0.32
-            : mode === 'motion'
-              ? i % 4
-              : mode === 'walk'
-                ? ((i % 4) * Math.PI) / 16
-                : near
-                  ? i * 0.7
-                  : 0,
+          fit
+            ? 0.25
+            : listening
+              ? 2.25 + i * 0.32
+              : mode === 'motion'
+                ? i % 4
+                : mode === 'walk'
+                  ? ((i % 4) * Math.PI) / 16
+                  : near
+                    ? i * 0.7
+                    : 0,
           mode === 'walk' ? 1 : 0,
-          mode === 'neutral' || hand ? 'neutral' : 'idle',
+          neutral || hand ? 'neutral' : 'idle',
           listening,
         );
         scene.overrideMaterial =
-          mode === 'clay' || (joints && i >= 4) || (hand && i % 4 > 1) ? clay : null;
+          mode.includes('clay') || (joints && i >= 4) || (hand && i % 4 > 1) ? clay : null;
         c.position.set(Math.sin(a) * 3, y, -Math.cos(a) * 3);
         if (joints)
           c.position.set(i % 2 === 0 ? -1 : 1, i % 4 >= 2 ? 0.9 : 1.52, i % 4 >= 2 ? 0.94 : -0.91);
@@ -81,7 +97,7 @@ const { chromium } = require('playwright');
   for (const mode of process.argv.slice(2)) {
     await page.evaluate((m) => window.turn(m), mode);
     await page.screenshot({
-      path: __dirname + '/../../../docs/last-service/zofia/' + mode + '.jpg',
+      path: (process.env.OUT || __dirname + '/../../../docs/last-service/zofia/') + '/' + mode + '.jpg',
       quality: 94,
     });
   }
