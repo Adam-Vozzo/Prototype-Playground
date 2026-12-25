@@ -239,7 +239,7 @@ export function spark(game: Game, at: V3, opts: PropOptions): Entity {
 }
 
 /* ---- bobbin ---- */
-const bobbinShape = (c: Carve, k: number, color: number) => {
+export const bobbinShape = (c: Carve, k: number, color: number) => {
   const wood: Finish = { tile: 'wood', tint: 0xb08e68 },
     thread: Finish = { tile: 'wound', tint: color },
     h = -0.24 * k;
