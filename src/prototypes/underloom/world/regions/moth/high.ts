@@ -179,7 +179,7 @@ export const high: Record<string, Shape> = {
     for (const [z, x0, x1, who] of [[-14, -9, 6, [0, 1, 2]], [-8.5, -4, 14, [3, 0, 1, 3]], [-3, -11, 4, [2, 1, 0]], [3, -3, 14, [1, 0, 2]], [9, -12, 3, [3, 3, 1]], [15.5, -6, 13, [0, 2, 1, 0]]] as const) {
       tapestry(m, x0, x1, z, 11.4, [...who], { tint: [0x6a5486, 0x4c5c8a, 0x7e5068][Math.abs(Math.round(z)) % 3] });
       // What light there is stands behind them, on both sides, so that they are the brightest people here.
-      who.forEach((_w, i) => r.halo(mix(x0, x1, (i + 0.5) / who.length), 2.9, z, 0xbcd8f4, 6.5, 0.34, 0.15));
+      who.forEach((_w, i) => r.halo(mix(x0, x1, (i + 0.5) / who.length), 2.9, z, 0xbcd8f4, 4.6, 0.26, 0.15));
       for (const x of [x0 - 0.6, x1 + 0.6]) k.trunk(m, x, 0, z, 0.9, 12.2, { tint: 0xa9b9d6 });
     }
     // The top table: four places, and two chairs at one of them. A chair by the door. Small chairs at the far end.
@@ -278,6 +278,21 @@ export const high: Record<string, Shape> = {
         }
       },
     });
+    // A necklace that broke, in order of size as well. Three thimbles. Hat-pins in a cushion, and the buttons nobody could match.
+    for (let i = 0; i < 11; i++) {
+      const a = -0.5 + i * 0.23,
+        R2 = 0.5 - Math.abs(i - 5) * 0.055;
+      m.lathe(2.6 + Math.sin(a) * 4.4, 0.02, 0.6 + Math.cos(a) * 3.4, [[0, R2 * 0.3], [R2 * 0.5, R2 * 0.86], [R2, R2], [R2 * 1.5, R2 * 0.86], [R2 * 2, R2 * 0.3]], 8, { tint: [0x7fb8c8, 0xc87a94, 0xe0c078][i % 3], glow: 0.22, solid: R2 > 0.3 ? 'glass' : false, cell: 99 });
+    }
+    for (const [x, z, s] of [[8, -4.6, 1], [8.3, -6.2, 0.8], [7.4, -5.9, 0.66]]) m.lathe(x, 0.02, z, [[0, s * 0.62], [s * 0.1, s * 0.66], [s * 0.16, s * 0.58], [s * 1.2, s * 0.44], [s * 1.36, s * 0.24], [s * 1.4, 0.02]], 11, { ...k.bears.iron, tex: 'iron', tint: 0xd4dce8 });
+    m.lathe(-7.9, 0.02, -5.2, [[0, 0.7], [0.4, 1.05], [0.9, 0.9], [1.15, 0.3]], 10, { tex: 'damask', tint: 0xb06a72, solid: 'cloth', cell: 99 });
+    for (const [x, z, t] of [[-7.7, -5, 0xf2ecdc], [-8.2, -5.5, 0x9ac8c0], [-7.8, -5.6, 0xe0a060]]) {
+      m.bar([x, 0.7, z], [x + (x + 7.9) * 1.6, 3, z + (z + 5.3) * 1.6], 0.035, { tex: 'iron', tint: 0xd8dce4, solid: false, cell: 99 }, 5);
+      m.lathe(x + (x + 7.9) * 1.6, 2.9, z + (z + 5.3) * 1.6, [[0, 0.04], [0.14, 0.2], [0.3, 0.14], [0.36, 0.02]], 7, { tint: t, glow: 0.2, solid: false, cell: 99 });
+    }
+    for (const [x, z, s, t] of [[-3, -10.4, 2.4, 0xb8645c], [-0.8, -10.6, 1.8, 0x7c8cb0], [1, -10.7, 1.3, 0xd8c08a]]) k.button(m, x, s * 0.42, z, s, { tilt: 1.3, yaw: 0, tint: t });
+    m.lamp(-6, 2.6, 4.6, 0xffb880, 9, 1.5);
+    m.lamp(6.4, 3, 1, 0xffb880, 10, 1.4);
     r.mark('head-weight', 0, 0.7, -6);
     r.mark('mo-page-larder', -5.4, 1.55, -2);
   },

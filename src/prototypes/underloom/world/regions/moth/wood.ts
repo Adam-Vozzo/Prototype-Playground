@@ -354,7 +354,7 @@ export function coins(m: Mason, y: Ground, x: number, z: number, wide: number, n
           pz = Z + (a * 0.68 - b * 1.09) * s;
         return [px, y(px, pz) + 0.03 + lift, pz];
       };
-    m.quad(at(-0.5, -0.5), at(0.5, -0.5), at(0.5, 0.5), at(-0.5, 0.5), { tex: 'suncoin', tint: 0xdcecff, glow: 0.8, solid: false, cell: 99 }, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    m.quad(at(-0.5, -0.5), at(0.5, -0.5), at(0.5, 0.5), at(-0.5, 0.5), { tex: 'suncoin', tint: 0x9db8d8, glow: 0.45, solid: false, cell: 99 }, [[0, 0], [1, 0], [1, 1], [0, 1]]);
   }
 }
 /** Lamps on a string from one tree to the next, with a sag in it. */
