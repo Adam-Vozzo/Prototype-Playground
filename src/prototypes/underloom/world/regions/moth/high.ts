@@ -1,6 +1,6 @@
 /** The west side and the heights: the lantern, the case-makers, the shaft, the moon, the hall and what lives behind it, and the root. */
 import type { Shape } from '../../types';
-import { awake, cap, cased, chimney, clad, cliff, cliffs, coins, draped, fell, glimmer, hem, hung, k, keep, land, leaves, litter, mix, outdoors, pile, post, red, sheet, shine, smooth, strand, stripe, swell, tapestry, thread, track, tree, type P } from './wood';
+import { awake, cap, cased, chimney, clad, cliff, cliffs, coins, curtain, draped, fell, glimmer, hem, hung, k, keep, land, leaves, litter, mix, outdoors, pile, post, red, sheet, shine, smooth, strand, stripe, swell, tapestry, thread, track, tree, web, wings, type P } from './wood';
 
 export const high: Record<string, Shape> = {
   /** A bed under a glass bell with a candle in it. */
@@ -129,6 +129,19 @@ export const high: Record<string, Shape> = {
       k.lanternPost(m, r, lx, top, lz, { kind: 'post', h: 2.6, reach: 17, power: 2.2 });
       r.mark('ledge', px, top, pz);
     });
+    // Down the middle, on threads as long as the shaft: whoever went up it before and stopped for a rest.
+    for (const [i, [x, y, z, s]] of ([[0.8, 24, 1, 1.8], [-1.6, 33, -0.8, 1.3], [1.7, 41, -1.4, 2.2], [-0.4, 52, 1.8, 1.5], [-2, 59, 0.6, 2], [1.2, 68, 0.4, 1.4], [-0.8, 74, -1.6, 1.8]] as const).entries()) {
+      k.cocoon(m, i % 2 ? null : r, x, 85, z, awake(r) ? s * 0.6 : s, { thread: 85 - y - s, lit: i % 2 === 0 });
+      if (awake(r)) wings(m, x, y + s * 0.5, z, s * 0.7, { yaw: i * 1.7, open: 0.6 });
+    }
+    for (const [a, b, h2] of [[[3.4, 25.6, 3.6], [3.4, 27, -11], 3], [[3.4, 41, -3.4], [-11, 42.4, -3.4], 3], [[-3.4, 58, -3.4], [-3.4, 59, 11], 3.4], [[-3.4, 74, 3.4], [11, 73, 3.4], 3]] as [P, P, number][]) web(m, a, b, h2);
+    // Each ledge has a mushroom at its far end: that is where to go next, and the dark hasn't got that far.
+    tops.slice(0, 3).forEach((top, i) => {
+      const [x, z] = turn(i, 10.6, -10.6);
+      k.mushroom(m, r, x, top, z, 1.5, { solid: false });
+      const [gx, gz] = turn(i, 9.9, -4);
+      glimmer(m, gx, top + 4, gz, 13, 1);
+    });
     // The last goes along to the moon; one up from there is the hall's back door.
     fell(m, [[-2.8, 78, 9.9], [9.9, 78, 9.9], [9.9, 78, 1.6]], 2.9);
     fell(m, [[-4.6, 82, 10], [1.4, 82, 10]], 2.9, { thick: 0.5 });
@@ -179,9 +192,11 @@ export const high: Record<string, Shape> = {
     for (const [z, x0, x1, who] of [[-14, -9, 6, [0, 1, 2]], [-8.5, -4, 14, [3, 0, 1, 3]], [-3, -11, 4, [2, 1, 0]], [3, -3, 14, [1, 0, 2]], [9, -12, 3, [3, 3, 1]], [15.5, -6, 13, [0, 2, 1, 0]]] as const) {
       tapestry(m, x0, x1, z, 11.4, [...who], { tint: [0x6a5486, 0x4c5c8a, 0x7e5068][Math.abs(Math.round(z)) % 3] });
       // What light there is stands behind them, on both sides, so that they are the brightest people here.
-      who.forEach((_w, i) => r.halo(mix(x0, x1, (i + 0.5) / who.length), 2.9, z, 0xbcd8f4, 4.6, 0.26, 0.15));
+      who.forEach((_w, i) => r.halo(mix(x0, x1, (i + 0.5) / who.length), 2.9, z, 0xbcd8f4, 5.4, 0.15, 0.15));
       for (const x of [x0 - 0.6, x1 + 0.6]) k.trunk(m, x, 0, z, 0.9, 12.2, { tint: 0xa9b9d6 });
     }
+    // The pole that goes through the whole wood goes through here at the height of a guest, and somebody drew the curtains back.
+    for (const [a, b, y] of [[-13.4, -7.6, 0.3], [8.8, 13.6, 0.5], [4.4, 6, 1.4]]) curtain(m, a, b, -1, 6, y);
     // The top table: four places, and two chairs at one of them. A chair by the door. Small chairs at the far end.
     const oak = { tex: 'blackoak', tint: 0xb09a8c, solid: 'wood' as const, cell: 99 },
       chair = (x: number, z: number, yaw: number, s = 1) =>
@@ -313,6 +328,8 @@ export const high: Record<string, Shape> = {
     hung(m, r, 9, 17, 25, (x, z) => Math.hypot(x - 1, z - 4) > 10);
     for (const [x, z, t] of [[-20, 15, 3], [20, -20, 3.2], [-20.6, -19, 3], [20.6, 4, 2.6], [-14, 21, 2.6], [4, 21.6, 2.6]]) tree(m, r, x, ground(x, z), z, t, 27 - ground(x, z), { crown: 14 });
     leaves(m, r, 27, { wide: 15, rise: 2, clear: (x, z) => Math.hypot(x - 1, z - 4) < 7 });
+    curtain(m, -9, -4.6, -21, 24, 16);
+    curtain(m, 9, 12, -21, 24, 12.6);
     r.mark('tinea', 1, 0.02, 4);
     r.mark('sit', 6.4, 0.02, 6.4);
     for (const [x, z] of [[10.4, -5.6], [-9, -5], [-9.6, 12], [10, 13.4]]) {

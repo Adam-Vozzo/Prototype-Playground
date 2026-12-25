@@ -299,6 +299,32 @@ const parts = {
   // Where nobody should get up: straight at the side of a room, jumping at whatever offers itself.
   scale: () => scales(''),
   scaleup: () => scales('ladder'),
+  // To the Larder: up between the two sheets, off the top, down past the gallery and up through the hole in its floor.
+  async larder() {
+    if (!(await run('hall', [-15.2, 14.2, -14], [up([-13.7, 14.2, -19], Math.PI / 2, [-11.8, 28.4, -19])], 'ladder+bias'))) return;
+    const hole = w.here.p(-11.9, 22, -26);
+    let thrown = false;
+    for (let t = 0; t < 9 && !(thrown && p.grounded); t += 1 / 30) {
+      g.rigging.yaw = Math.atan2(hole.x - p.pos.x, hole.z - p.pos.z);
+      const far = Math.hypot(hole.x - p.pos.x, hole.z - p.pos.z);
+      g.input.virtual.y = !thrown ? Math.min(1, far) : p.pos.y > hole.y + 0.3 ? 1 : 0;
+      if (thrown && p.pos.y > hole.y + 0.3) g.rigging.yaw = Math.PI / 2;
+      if (!thrown && p.pos.y < hole.y - 7 && !p.grounded) {
+        g.input.virtual.y = 0;
+        await frame();
+        hold('jump');
+        thrown = true;
+        log.push(`turned at ${own()}`);
+        await frame();
+        await frame();
+        g.input.press('jump', false);
+      }
+      await frame();
+    }
+    g.input.virtual.y = 0;
+    if (p.pos.y < hole.y - 0.3) return void failed.push(`hall: not up through the floor of the gallery, is at ${own()} (${p.move})`);
+    await go([[-9.7, 22, -25.6], 'mo-14']);
+  },
   // With the ladder.
   climb: () => run('casemakers', [-5.4, 12, -4], [up([-5.4, 12, -6.3], Math.PI / 2, [-5.4, 18.2, -8.2]), [-5.4, 18.2, -8.2], [-5.7, 13.7, -13, 'drop'], [0.1, 10.3, -13, 'drop'], [5.9, 6.9, -13, 'drop'], [11.7, 3.4, -13, 'drop'], [8, 0, -15, 'drop'], 'mo-6'], 'ladder'),
   shaft: () =>

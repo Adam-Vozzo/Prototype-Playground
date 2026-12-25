@@ -1,6 +1,6 @@
 /** The east side of the wood, where one comes in: the hem, the First Fold, the mushroom beds, the market, the gully, the cup and the hole. */
 import type { Shape } from '../../types';
-import { awake, chimney, clad, cliff, cliffs, coins, draped, fell, glimmer, hem, hung, k, keep, land, leaves, litter, marking, mix, onFace, outdoors, post, red, sheet, shine, smooth, strand, stripe, swell, thread, track, tree, web, type P } from './wood';
+import { awake, chimney, clad, cliff, cliffs, coins, curtain, draped, fell, glimmer, hem, hung, k, keep, land, leaves, litter, marking, mix, onFace, outdoors, post, red, sheet, shine, smooth, strand, stripe, swell, thread, track, tree, web, type P } from './wood';
 
 export const low: Record<string, Shape> = {
   /** The turned edge of the best sheet, pinned to the Post so that it shouldn't slip. Light behind you, dark below. */
@@ -21,6 +21,8 @@ export const low: Record<string, Shape> = {
     glimmer(m, 8, 19, 2, 20, 0.7);
     for (const [x, z, w] of [[12, 3.6, 1.7], [13.2, 5, 1], [11.2, 5.4, 0.7]]) k.mushroom(m, w > 1.5 ? r : null, x, ground(x, z), z, w, {});
     litter(m, r, ground, [way], 15);
+    curtain(m, -11.6, -6.4, 9, 14, 5.2);
+    curtain(m, 5.6, 8.4, 9, 14, 6.4);
     hung(m, r, 4, 16, 20);
     for (const [x, z] of [[8, -4], [-5, -7], [1, 8]]) shine(r, x, ground(x, z), z);
     r.mark('lure', -4, ground(-4, 9.6), 9.6);
@@ -61,6 +63,8 @@ export const low: Record<string, Shape> = {
     leaves(m, r, 41, { wide: 15, rise: 4 });
     litter(m, r, ground, ways, 36, { free: (x, z) => z > -13 || x < -20 });
     hung(m, r, 13, 28, 38, (_x, z) => z > -9);
+    curtain(m, -8.4, -2, -15, 40, 29.4);
+    curtain(m, 13, 16.4, -15, 40, 31);
     web(m, [12, 17.5, 0], [6, 20, -9], 5);
     web(m, [-29, 14, -7], [-16, 15.4, 1.6], 5);
     web(m, [-3.4, 18, 12], [-14, 15, 3], 4.4);

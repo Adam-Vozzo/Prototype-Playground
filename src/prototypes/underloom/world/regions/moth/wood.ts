@@ -357,6 +357,28 @@ export function coins(m: Mason, y: Ground, x: number, z: number, wide: number, n
     m.quad(at(-0.5, -0.5), at(0.5, -0.5), at(0.5, 0.5), at(-0.5, 0.5), { tex: 'suncoin', tint: 0x9db8d8, glow: 0.45, solid: false, cell: 99 }, [[0, 0], [1, 0], [1, 1], [0, 1]]);
   }
 }
+/**
+ * What still hangs on the curtain pole that goes through four of the rooms (world/frame.ts draws it): old gold, pushed together, and eaten
+ * from the bottom up. `top` is the pole's middle.
+ */
+export function curtain(m: Mason, x0: number, x1: number, z: number, top: number, bottom: number, o: { tint?: number } = {}) {
+  const q = chance(m, x0, z, top, 269),
+    n = Math.round((x1 - x0) / 0.62),
+    ys = [0, 0.3, 0.62, 1],
+    tint = o.tint ?? 0xd8b878,
+    end = Array.from({ length: n + 1 }, () => q() * 0.3),
+    at = (i: number, j: number): P => {
+      const v = Math.min(ys[j], 1 - end[i] * (j === 3 ? 1 : 0));
+      return [mix(x0, x1, i / n) + Math.sin(i * 1.9 + j) * 0.1, mix(top - 0.95, bottom, v), z + (i % 2 ? 0.34 : -0.34) * (0.7 + v * 0.7)];
+    };
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < 3; j++) m.quad(at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), at(i, j), { tex: j === 2 || q() < 0.25 ? 'eaten' : 'damask', tint: shade(tint, (i % 2 ? 0.86 : 1.08) - j * 0.08), double: true, solid: false, cell: 99, glow: 0.03 });
+  for (let i = 0; i <= n; i += 2) {
+    const [x, y] = at(i, 0);
+    m.at(x, top - 0.1, z, Math.PI / 2, () => tube(m, Array.from({ length: 11 }, (_, a): P => [Math.sin((a / 10) * tau) * 0.92, Math.cos((a / 10) * tau) * 0.92, 0]), () => 0.07, { tex: 'verdigris', tint: 0xc8d8c0, solid: false, cell: 99 }, { n: 4, caps: false }));
+    void y;
+  }
+}
 /** Lamps on a string from one tree to the next, with a sag in it. */
 export function strand(m: Mason, r: ShapeKit, a: P, b: P, n: number, tints: readonly number[] = [0xffc070, 0xff9a58, 0xffdc98]) {
   const at = (t: number): P => [mix(a[0], b[0], t), mix(a[1], b[1], t) - Math.sin(t * Math.PI) * Math.hypot(b[0] - a[0], b[2] - a[2]) * 0.13, mix(a[2], b[2], t)];
