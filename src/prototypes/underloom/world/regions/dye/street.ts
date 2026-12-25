@@ -1,5 +1,6 @@
 /** Where the colours go when they are done with, and the street they went through. The street is built whole; before #dyer it is under water. */
 import type { Shape } from '../../types';
+import { streetDress } from './dress';
 import { boards, brick, d, deco, drained, dry, eye, flight, floor, glow, piers, portal, roof, shade, shelf, shell, slab, tap, type Coat, type Mason, type P } from './cellar';
 
 /* ---------- Sluice Head ---------- */
@@ -173,6 +174,7 @@ const tidemark: Shape = (m, r) => {
     for (const [x, z, w0, d0, y0] of [[2, 14, 8, 6, 2], [-1, -4, 7, 6, 4], [1, -18, 8, 5, 6]] as const) r.water(x, y0 + 0.06, z, w0, d0, 0.06, d.dyes.blue.liquid, { shallow: true, murk: 0.8, mirror: d.dyes.blue.glow });
     for (const [z, y0] of [[14, 2], [-4, 4], [-18, 6], [30, 0]] as const) d.light(m, r, z > 0 ? 6.4 : -6.4, y0, z, { kind: 'post', h: 3.4, reach: 13, power: 1.9, yaw: z > 0 ? -1.57 : 1.57 });
   }
+  streetDress(m, r, TIDE, paving);
   portal(m, r, 'dy-18', { lamp: dryNow });
   portal(m, r, 'dy-19');
   tap(m, r, 7.8, paving(-18), -26.6, Math.PI);

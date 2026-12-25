@@ -285,6 +285,17 @@ export function bathe(r: Room, [x0, x1, z0, z1]: [number, number, number, number
   baths.push(b);
   r.off(() => void (baths = baths.filter((x) => x !== b)));
 }
+/** A gutter in the floor, `w` wide, along room points. */
+export function runs(r: Room, pts: readonly (readonly number[])[], w: number, dye: Dye) {
+  for (let i = 1; i < pts.length; i++) {
+    const [p, q] = [pts[i - 1], pts[i]],
+      n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[2] - p[2]) / (w * 0.7)));
+    for (let j = 0; j <= n; j++) {
+      const [x, z] = [p[0] + ((q[0] - p[0]) * j) / n, p[2] + ((q[2] - p[2]) * j) / n];
+      bathe(r, [x - w / 2, x + w / 2, z - w / 2, z + w / 2], 0.3, dye);
+    }
+  }
+}
 /**
  * A vat of madder, which is a lake of fire waiting for somebody to say so. It burns cell by cell, so that a flame crosses it as a front, and then
  * it has to come up again before it can burn again. `dry`: what stands in it (x, z, width), whose middles are out of reach.

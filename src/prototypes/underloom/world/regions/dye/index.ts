@@ -6,7 +6,8 @@ import type { V3 } from '../../../game/types';
 import { hand, person } from '../../../story/index';
 import type { Live, Lives, Room } from '../../types';
 import { breath, handle, pools, pumps, spots, wax, waxDoor } from './moving';
-import { bathe, embers, lake, soak, spill } from './soak';
+import { gutters } from './dress';
+import { bathe, embers, lake, runs, soak, spill } from './soak';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
@@ -41,7 +42,8 @@ const rooms: Lives = {
   },
   async mixing(r) {
     if (r.flag('#dyer')) lay(r, { 'dy-notion-salt': 'salt' });
-    else r.read('dy-plug', [-14, 2, -8.7], { title: 'The Big Vat', sort: 'WORKS', text: 'Three colours up to the brim, and they have not mixed in eleven generations. Somebody has written on it, low down: MIND THE STEP, and then the names of some streets.' }, 4);
+    else for (const [dye, pts] of gutters) runs(r, pts, 0.9, dye);
+    if (!r.flag('#dyer')) r.read('dy-plug', [-14, 2, -8.7], { title: 'The Big Vat', sort: 'WORKS', text: 'Three colours up to the brim, and they have not mixed in eleven generations. Somebody has written on it, low down: MIND THE STEP, and then the names of some streets.' }, 4);
     await person(r, 'threes', r.mark('stall'));
     await animals(r);
   },
@@ -123,6 +125,7 @@ const rooms: Lives = {
     await animals(r, { eel: spots(r, 'eel') });
   },
   async tidemark(r) {
+    r.read('dy-tags', r.mark('tags').at, { title: 'A Board of Tags', sort: 'NOTICE', text: 'One for everybody in the street, and all of them turned to OUT. Forty-one are brass. The last one is a button, for Mrs Pritchard\'s baby.', facts: ['In: nobody', 'Out: 42'] }, 2.6);
     if (!r.flag('#dyer')) return;
     lay(r, { 'dy-patch-tide': 'patch', 'dy-page-tide': 'page' });
     r.read('dy-kettle', r.mark('kettle').at, { title: 'A Kettle', sort: 'HOME', text: 'On, and still warm underneath the blue. Number 9. Whoever it was had time to put the lid on the sugar.' }, 2.2);

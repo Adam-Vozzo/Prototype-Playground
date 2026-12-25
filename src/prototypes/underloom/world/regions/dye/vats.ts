@@ -1,5 +1,6 @@
 /** The floor everything meets on, and the three vats that belong to one colour each. */
 import type { Shape } from '../../types';
+import { mixingDress } from './dress';
 import { along, b, brick, c, d, dry, drained, eye, flight, floor, glow, grid, launder, mix, piers, portal, rail, roof, shelf, shell, slab, steamMain, tap, tub } from './cellar';
 
 /* ---------- The Mixing Floor ---------- */
@@ -40,7 +41,8 @@ const mixing: Shape = (m, r) => {
   for (const [id, dye] of [['dy-3', 'red'], ['dy-4', 'yellow'], ['dy-5', 'blue']] as const) portal(m, r, id, { dye });
   for (const id of ['dy-1', 'dy-6', 'dy-16', 'dy-18']) portal(m, r, id, { lamp: id !== 'dy-18' });
   tap(m, r, 27.3, 0, -7, -Math.PI / 2);
-  // A table, a crane, and the flat bit of floor where somebody sets up shop.
+  // A table, and the flat bit of floor where somebody sets up shop.
+  mixingDress(m, r);
   d.nook(m, r, 9, 0, 2, 'tools', { yaw: 0.6 });
   r.mark('stall', 21, 0, 21, Math.PI);
   r.mark('salt', -20, 0.05, 18);

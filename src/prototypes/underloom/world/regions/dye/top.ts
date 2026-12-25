@@ -68,7 +68,7 @@ const ventfoot: Shape = (m, r) => {
   portal(m, r, 'dy-2');
   tap(m, r, 15.3, 0, -7, -Math.PI / 2);
   r.mark('bed', 11.6, 0.02, 6, -Math.PI / 2);
-  r.mark('yellow', -9.8, 0.02, -1);
+  r.mark('yellow', -13.4, 0.02, 3.6);
   r.mark('red', -8.4, 0.02, 10.4);
   r.mark('blue', 11, 0.02, -8.4);
   r.mark('embers', -8.2, 5.2, 11.2);
