@@ -37,7 +37,9 @@ export function makeWeb(game: Game, onpick: (s: Species) => void) {
       cx = w / 2,
       cy = hh / 2,
       wide = w * TEXEL > 430,
-      R = Math.min(hh / 2 - 6, w / 2 - (wide ? 24 + 27 * size() : 8));
+      // room at the sides for the longest name there is, at about half its size a letter
+      long = Math.max(0, ...rim.filter((s) => met(s) || seen(s)).map((s) => label(s).length)),
+      R = Math.min(hh / 2 - 6, w / 2 - (wide ? 17 + (long * 7.6 * size()) / TEXEL : 8));
     const at = (i: number, r = R) => {
       const a = -Math.PI / 2 + ((i + 0.5) / rim.length) * Math.PI * 2;
       return [cx + Math.cos(a) * r, cy + Math.sin(a) * r] as const;

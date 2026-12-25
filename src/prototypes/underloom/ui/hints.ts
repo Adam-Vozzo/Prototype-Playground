@@ -15,6 +15,8 @@ import { cap } from './parts';
 const READ = 1.6;
 /** A queued hint from elsewhere is about its moment; after this long the moment has gone. */
 const STALE = 8;
+/** Seconds of play before somebody who never did what a prompt said is told once more. */
+const AGAIN = 240;
 
 interface Lesson {
   id: string;
@@ -52,10 +54,13 @@ export function makeHints(host: HTMLElement, game: Game) {
     nudged = false,
     /** Seconds left of being hunted; lingers so a prompt doesn't pop up between two bites. */
     hunted = 0;
-  let now: Lesson | null = null;
+  let now: Lesson | null = null,
+    was = 0;
   const queue: { l: Lesson; left: number }[] = [];
   const offs: (() => void)[] = [];
   const did = new Set<string>();
+  /** When each was last shown, by `age`. */
+  const since = new Map<string, number>();
   const near = { food: false, shelter: false, soft: false, creature: false, hit: false, threat: false, prowler: false, bounce: false, drop: false };
   const at = new T.Vector3(),
     way = new T.Vector3(),
@@ -121,18 +126,18 @@ export function makeHints(host: HTMLElement, game: Game) {
     { id: 'pole', text: 'Crouch to hang from it and swing. Jump leaves', action: 'crouch', when: (_g, p) => p.move === 'pole' && p.pole?.stance === 'stand' && p.moveTime > 0.5, done: (_g, p) => p.move !== 'pole' || p.pole?.stance === 'hang' },
     { id: 'swim', text: 'Crouch to dive. Jump brings you up, and out', action: 'crouch', when: (_g, p) => p.move === 'swim' && p.moveTime > 0.8, done: (_g, p) => p.move !== 'swim' },
     { id: 'plunge', text: 'Strike on the way down, over something, to plunge. It bounces', action: 'strike', when: (_g, p) => !p.grounded && near.bounce && !p.line, fight: true, stay: 8 },
-    { id: 'glide', text: 'Keep Jump held as you fall, and the hat will carry you', action: 'jump', when: (_g, p) => p.move === 'air' && p.vel.y < -3 && near.drop, stay: 8 },
+    { id: 'glide', text: 'Keep Jump held as you fall, and the hat will carry you', action: 'jump', when: (_g, p) => p.has('bell') && p.move === 'air' && p.vel.y < -3 && near.drop, stay: 8 },
     // `reach` is what the line would take this instant: near enough, faced, and with nothing in the way. A cable has no entity.
     { id: 'line', text: () => `Throw your line at the ${game.player.reach?.target ? 'ring' : 'cable'}. Tap to be pulled, hold to swing`, action: 'line', when: (_g, p) => p.thread >= 1 && p.reach?.kind === 'anchor' && inView(p.reach.at), stay: 9 },
     { id: 'line-pin', text: 'The line takes hold of a pin too, and pulls you to it', action: 'line', when: (_g, p) => p.thread >= 1 && p.reach?.kind === 'pin' },
     { id: 'line-pull', text: 'The line brings light things to you, and takes you to heavy ones', action: 'line', when: (_g, p) => p.thread >= 1 && did.has('line') && (p.reach?.kind === 'thing' || p.reach?.kind === 'creature'), stay: 8 },
-    { id: 'pin', text: 'Hold to aim a pin, let go to throw. In anything soft it makes a step', action: 'aim', when: (_g, p) => p.pins > 0 && near.soft && walked > 30, stay: 10 },
+    { id: 'pin', text: 'Hold to aim a pin, let go to throw. In anything soft it makes a step', action: 'aim', when: (_g, p) => p.pins > 0 && p.has('tacking') && near.soft && walked > 30, stay: 10 },
     {
       id: 'recall',
       // the touch button does the holding for you, and says Recall
       text: () => (device() === 'touch' ? 'That was the last pin. This calls them all back' : 'That was the last pin. Hold to call them all back'),
       action: 'use',
-      when: (_g, p) => p.pins === 0 && !p.using && !p.carrying,
+      when: (_g, p) => p.pins === 0 && p.has('tacking') && !p.using && !p.carrying,
       stay: 8,
     },
     { id: 'mend', text: () => `Stand still and keep it held to mend: ${game.tuning.combat.mendCost} thread sews up ${game.tuning.combat.mendHeal} stitches`, action: 'mend', when: (g, p) => p.hp <= p.hpMax - 2 && p.thread >= g.tuning.combat.mendCost, done: (_g, p) => p.hp >= p.hpMax, stay: 9 },
@@ -141,12 +146,14 @@ export function makeHints(host: HTMLElement, game: Game) {
     { id: 'lens', text: 'Hold up the Lens and keep one thing in the middle', action: 'lens', when: () => near.creature && walked > 14, done: () => did.has('scan'), stay: 9 },
     { id: 'eat', text: 'Food goes in the tray. A night costs the notched part', action: 'use', when: (_g, p) => near.food && p.food < p.foodMax, stay: 8 },
     { id: 'sleep', text: 'Sleep under the bell to mend and to put your pins back', action: 'use', when: (_g, p) => near.shelter && (p.food >= p.foodSleep || p.hp < p.hpMax), stay: 8 },
-    { id: 'dash', text: 'Dash. You get one in the air, too', action: 'dash', when: () => jumps > 1 && walked > 22 },
-    { id: 'run', text: 'Keep Dash held to run', action: 'dash', when: () => did.has('dash') && walked > 45 },
-    { id: 'slide', text: 'Crouch at a run to slide. A jump out of it goes far', action: 'crouch', when: (_g, p) => !!p.sprint && ran > 1.5 },
+    { id: 'dash', text: 'Dash. You get one in the air, too', action: 'dash', when: (_g, p) => p.has('running') && jumps > 1 && walked > 22 },
+    { id: 'run', text: 'Keep Dash held to run', action: 'dash', when: () => walked > 45 },
+    { id: 'slide', text: 'Crouch at a run to slide. A jump out of it goes far', action: 'crouch', when: (_g, p) => p.has('running') && !!p.sprint && ran > 1.5 },
   ];
   const key = new Map(lessons.map((l) => [l.id, 'hint:' + l.id]));
-  const taught = (id: string) => !!game.save.flags[key.get(id) ?? 'hint:' + id];
+  /** 1: learned. 2: shown, and not seen done yet, so it may come round once more. 3: shown twice, which is enough. */
+  const stage = (id: string) => game.save.flags[key.get(id) ?? 'hint:' + id] ?? 0;
+  const taught = (id: string) => ((n) => n > 0 && !(n === 2 && age > (since.get(id) ?? 0) + AGAIN))(stage(id));
   const learned = (l: Lesson) => (l.done ? l.done(game, game.player) : did.has(l.id));
 
   offs.push(
@@ -185,26 +192,29 @@ export function makeHints(host: HTMLElement, game: Game) {
     el.replaceChildren(h('span', { class: 'ul-hint-keys' }, ...caps), h('span', {}, text));
     el.classList.toggle('is-hot', l.id === 'toll' || l.id === 'struggle');
   }
-  const flag = (id: string, on: boolean) => {
-    if (on) game.save.flags['hint:' + id] = 1;
+  const flag = (id: string, n: number) => {
+    if (n) game.save.flags['hint:' + id] = n;
     else delete game.save.flags['hint:' + id];
+    since.set(id, age);
     (game as Loom).persist?.();
   };
   function start(l: Lesson) {
     if (now) end(false);
     now = l;
+    was = stage(l.id);
     left = l.stay ?? 7;
     shownFor = 0;
-    if (!l.idle) flag(l.id, true);
+    if (!l.idle) flag(l.id, key.has(l.id) && was < 2 ? 2 : 3);
     write();
     el.classList.add('is-in');
   }
   /** `spent`: it had its say. One cut off before it could be read hasn't been taught, and gets another chance. */
   function end(spent: boolean) {
     if (now!.idle) {
-      if (spent) flag(now!.id, true);
+      if (spent) flag(now!.id, 1);
       else if (shownFor > READ) nudged = true;
-    } else if (!spent && shownFor < READ) flag(now!.id, false);
+    } else if (!spent && shownFor < READ) flag(now!.id, was);
+    else if (learned(now!)) flag(now!.id, 1);
     now = null;
     gap = 1.6;
     el.classList.remove('is-in');
@@ -285,7 +295,7 @@ export function makeHints(host: HTMLElement, game: Game) {
           continue;
         }
         if (l.rush?.(game, p) && !taught(l.id) && !(held && l.id !== 'struggle')) {
-          if (learned(l)) flag(l.id, true);
+          if (learned(l)) flag(l.id, 1);
           else return start(l);
         }
       }
@@ -309,7 +319,7 @@ export function makeHints(host: HTMLElement, game: Game) {
       const can = (q: Lesson) => !taught(q.id) && (q.fight || !fighting) && q.when(game, p);
       const l = lessons.find((q) => !(q.idle && nudged) && can(q)) ?? lessons.find(can);
       if (!l) return;
-      if (learned(l)) flag(l.id, true);
+      if (learned(l)) flag(l.id, 1);
       else start(l);
     },
     dispose() {

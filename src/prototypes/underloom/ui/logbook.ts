@@ -11,11 +11,14 @@ import { web, type Bond, type Kind } from '../fauna/web';
 import { card as personCard, voices } from '../people/lines';
 import { commissions, commissionState } from '../sim/commissions';
 import { growth } from '../sim/items';
+import { findings } from '../story/findings';
+import { folk } from '../story/folk';
+import { heard } from '../story/heard';
 import { now } from '../story/now';
 import { pages } from '../story/pages';
 import { regions } from '../world/plan';
 import { atlasOf, been, knownOf } from './known';
-import { button, nameOf } from './parts';
+import { button, curl, nameOf } from './parts';
 import { print } from './plate';
 import { makeTabs, type PageKeys } from './shelf';
 import { hung } from './smock';
@@ -33,13 +36,6 @@ interface Entry {
   page(): (Node | false | null)[];
 }
 type Group = [string, Entry[]];
-interface Finding {
-  title: string;
-  text: string;
-  when: string | ((n: ReturnType<typeof now>) => boolean);
-}
-// Written after everything else in the story, so the book does without it until it is there.
-const findings: Record<string, Finding> = Object.values(import.meta.glob<{ findings: Record<string, Finding> }>('../story/findings.ts', { eager: true }))[0]?.findings ?? {};
 
 const isPerson = (id: string) => id.startsWith('person:');
 const isAnimal = (id: string): id is Species => id in web;
@@ -61,7 +57,7 @@ export function writing(id: string) {
     'article',
     { class: 'ul-slip is-in is-page is-writing' },
     h('h3', { class: 'ul-slip-title' }, p.title),
-    ...p.text.split(/\n\s*\n/).map((para) => h('p', { class: 'ul-slip-text' }, ...para.split('\n').flatMap((l, i) => (i ? [h('br'), l] : [l])))),
+    ...curl(p.text).split(/\n\s*\n/).map((para) => h('p', { class: 'ul-slip-text' }, ...para.split('\n').flatMap((l, i) => (i ? [h('br'), l] : [l])))),
     p.by && h('p', { class: 'ul-slip-by' }, p.by),
   );
 }
@@ -100,13 +96,13 @@ export function logbook(game: Game, onmap: (region: string) => void): [string, N
       picture,
       h('p', { class: 'ul-slip-sort' }, c.sort.toLowerCase()),
       h('h3', { class: 'ul-slip-title' }, c.title),
-      h('p', { class: 'ul-slip-text' }, c.text),
+      h('p', { class: 'ul-slip-text' }, curl(c.text)),
       h(
         'ul',
         { class: 'ul-slip-facts' },
         ...facts.map((f) => {
           const i = f.indexOf(':');
-          return i > 0 && i < 24 ? h('li', {}, h('b', {}, f.slice(0, i)), ' ' + f.slice(i + 1).trim()) : h('li', {}, f);
+          return i > 0 && i < 24 ? h('li', {}, h('b', {}, f.slice(0, i)), ' ' + curl(f.slice(i + 1).trim())) : h('li', {}, curl(f));
         }),
       ),
     );
@@ -226,7 +222,7 @@ export function logbook(game: Game, onmap: (region: string) => void): [string, N
                   ...(left ? [`Seen and left: ${left}`] : []),
                 ],
               ),
-              walked.length >= rooms.length * 0.4 && h('section', { class: 'ul-before' }, h('h4', {}, 'Before'), h('p', {}, r.was)),
+              walked.length >= rooms.length * 0.4 && h('section', { class: 'ul-before' }, h('h4', {}, 'Before'), h('p', {}, curl(r.was))),
               game.area.id !== 'sampler' && h('div', {}, button('Show it on the map', () => onmap(r.id), { icon: MapIcon })),
             ],
           },
@@ -241,20 +237,40 @@ export function logbook(game: Game, onmap: (region: string) => void): [string, N
           at = known.people[k],
           room = at && atlasOf(game).rooms.get(at.room),
           jobs = commissions.filter((j) => commissionState(game, j.id) === 'open' && (j.who === at?.name || j.who === c?.title)).map((j) => j.title);
-        const facts = [...(room ? [`Last seen: ${room.plan.name}, ${room.region.title}`] : []), ...(jobs.length ? [`Waiting on you for: ${jobs.join(', ')}`] : [])];
-        const live = c && k in voices ? personCard(game, k as keyof typeof voices) : (c as ScanCard | undefined);
+        const facts = [...(room ? [`Last seen: ${room.plan.name}${room.plan.name === room.region.title ? '' : ', ' + room.region.title}`] : []), ...(jobs.length ? [`Waiting on you for: ${jobs.join(', ')}`] : [])];
+        const live = c && k in voices ? personCard(game, k as keyof typeof voices) : (c as ScanCard | undefined),
+          about = folk[k],
+          latest = about?.said?.(now(game));
         return {
           id: k,
-          name: live?.title ?? at?.name ?? nameOf(k),
+          name: about?.name ?? live?.title ?? at?.name ?? nameOf(k),
           tone: 'person',
-          dim: !c,
-          page: () =>
-            live
-              ? [slip(live, plate('person:' + k), [...facts, ...(live.facts ?? [])])]
-              : [slip({ title: at!.name, sort: 'met', tone: 'lore', text: 'You have met. For more than that, hold up the Lens. They won’t mind, or won’t say so.' }, plate('person:' + k), facts)],
+          page: () => [
+            slip(
+              { title: about?.name ?? live?.title ?? at?.name ?? nameOf(k), sort: live?.sort ?? 'met', tone: 'lore', text: about?.line ?? live?.text ?? 'You have met.' },
+              plate('person:' + k),
+              [...(latest ? [latest] : []), ...facts],
+            ),
+            // What the Lens made of them, if it was held up. It is ruder than the book.
+            !!live && !!about && h('section', { class: 'ul-before' }, h('h4', {}, 'Through the Lens'), h('p', {}, curl(live.text))),
+          ],
         };
       });
-      return { none: 'Nobody yet. Somebody will be along.', groups: [['', list.sort((a, b) => a.name.localeCompare(b.name))]] };
+      const told = Object.keys(game.save.flags).filter((f) => f.startsWith('heard:') && heard[f.slice(6)]).map((f) => f.slice(6));
+      const talk: Entry[] = told.length
+        ? [
+            {
+              id: 'heard',
+              name: 'Things people have said',
+              note: `${told.length} so far`,
+              tone: 'web',
+              page: () => [
+                h('article', { class: 'ul-slip is-in is-page is-writing' }, h('h3', { class: 'ul-slip-title' }, 'Things people have said'), ...told.reverse().map((id) => h('p', { class: 'ul-slip-text' }, curl(heard[id])))),
+              ],
+            },
+          ]
+        : [];
+      return { none: 'Nobody yet. Somebody will be along.', groups: [['', [...talk, ...list.sort((a, b) => a.name.localeCompare(b.name))]]] };
     },
     pages() {
       const list = growth(game).pages.filter((id) => pages[id]);

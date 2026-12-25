@@ -18,7 +18,9 @@ import { makeMenu, type Page } from './menu';
 import { makePress } from './plate';
 import { cap, nameOf, padHeld, padNav, steer, tapDrops, type Desk, type Layer, type Nav } from './parts';
 import { ink, surfaces } from './pix';
+import { makeRinging } from './ringing';
 import { cameFor } from './saves';
+import { applyPrefs } from './settings';
 import { makeStart, makeWait } from './start';
 import { makeTalk } from './talk';
 import { makeTouch } from './touch';
@@ -67,6 +69,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   root.append(notes, panels, curtain);
   notes.append(toasts);
   const hints = makeHints(notes, game);
+  const ringing = makeRinging(root, game);
   notes.append(grab);
   const wait = makeWait(root);
 
@@ -200,7 +203,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   const known = makeKnown(game),
     press = makePress(game),
     map = makeMap(panels, game, desk, known, () => mapPx);
-  const menu = makeMenu(panels, game, desk, (region) => map.show({ region })),
+  const menu = makeMenu(panels, game, desk, (region) => map.show({ region }), fit),
     talk = makeTalk(panels, game, desk),
     lens = makeLens(glass, lensBox),
     pad = padNav();
@@ -230,7 +233,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   /* ---------- the map ---------- */
   const CORNER = { w: 66, h: 50 };
   /** The small view is for a screen with room to spare; on a phone it has to be asked for. */
-  const cornerOn = () => (game.save.settings.corner ?? input.device !== 'touch') && !bench.open && game.area?.id !== 'sampler';
+  const cornerOn = () => (game.save.settings.corner ?? input.device !== 'touch') && !bench.open && !loom.director?.on && game.area?.id !== 'sampler';
   let calm = 1.5;
   /** The map is laid out while nothing much is happening, so that opening it is instant. */
   function idle(dt: number) {
@@ -365,6 +368,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     },
 
     update(dt) {
+      if (!clock) applyPrefs(game);
       clock += dt;
       const p = game.player,
         top = layers.at(-1),
@@ -410,6 +414,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       hud.update(dt, game);
       lens.update(dt, game, !busy);
       hints.update(dt, quiet, cardLeft > 0.6 || lens.up);
+      ringing.update(dt);
 
       using = p.using && p.using !== p.carrying ? p.using : null;
       const what = p.carrying ? (p.carrying.scan?.().title ?? nameOf(p.carrying.kind)) : '';
@@ -502,6 +507,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       press.dispose();
       map.dispose();
       hints.dispose();
+      ringing.dispose();
       talk.dispose();
       bench.dispose();
       touch.dispose();

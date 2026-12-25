@@ -5,11 +5,11 @@ import type { Entity, Game, TalkLine } from '../game/types';
 import { focusOf } from '../game/registry';
 import { air } from '../look/materials';
 import { ink, pen } from './pix';
-import { button, cap, steer, type Desk, type Layer, type Nav } from './parts';
+import { button, cap, curl, steer, type Desk, type Layer, type Nav } from './parts';
+import { still } from './still';
 
 const FACE = 68; // locket opening, texels
 const RIM = 7;
-const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** The locket's rim. The middle is left open: the likeness is drawn on the game canvas underneath. */
 function locket(canvas: HTMLCanvasElement) {
@@ -148,6 +148,7 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
   function next() {
     const l = queue.shift();
     if (!l) return close();
+    l.text = curl(l.text);
     line = l;
     typed = still.matches ? l.text.length : 0;
     pause = 0;

@@ -1,7 +1,6 @@
-/** Stopped time: resume, map, logbook, sewing basket, controls, settings, travel, and the way out. */
+/** Stopped time: resume, map, logbook, sewing basket, settings, travel, and the way out. */
 import { ArrowLeft } from 'lucide';
 import { h } from '../../../lib/dom';
-import { glyphs, type Action } from '../game/input';
 import type { Game } from '../game/types';
 import type { Loom } from '../game/game';
 import { basket } from './basket';
@@ -9,11 +8,12 @@ import { logbook, unread } from './logbook';
 import type { PageKeys } from './shelf';
 import { button, type Desk, type Layer } from './parts';
 import { again } from './saves';
+import { settings } from './settings';
 import { wordmark } from './start';
 
-export type Page = 'log' | 'basket' | 'controls' | 'settings' | 'travel';
+export type Page = 'log' | 'basket' | 'settings' | 'travel';
 
-export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (region?: string) => void) {
+export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (region?: string) => void, refit: () => void) {
   let open = false,
     page: Page | null = null;
   const list = h('nav', { class: 'ul-menu-list', 'aria-label': 'Menu' }),
@@ -53,7 +53,6 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
           }),
       tab('log', 'Logbook', news ? `${news} new` : undefined),
       tab('basket', 'Sewing basket'),
-      tab('controls', 'Controls'),
       tab('settings', 'Settings'),
       game.area.stations?.length ? tab('travel', 'Travel') : null,
       item(game.area.id === 'sampler' ? 'Leave' : 'Save and leave', () => {
@@ -113,102 +112,7 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
         onmap(region);
       }),
     basket: () => basket(game),
-    controls() {
-      const rows: [string, Action | null, string?, string?][] = [
-        ['Walk', null, 'W A S D', 'Left stick'],
-        ['Look', null, 'Mouse', 'Right stick'],
-        ['Jump. Hold as you fall to glide', 'jump'],
-        ['Dash. Hold to run', 'dash'],
-        ['Strike. In the air looking down: plunge', 'strike'],
-        ['Hold to aim a pin, let go to throw', 'aim'],
-        ['Hold, with empty hands, to call pins back', 'use'],
-        ['Line. Tap to be pulled, hold to swing', 'line'],
-        ['Talk, take, eat, ring, sleep', 'use'],
-        ['Lens', 'lens'],
-        ['Mend. Keep it held', 'mend'],
-        ['Face one thing and circle it', 'lock'],
-        ['Crouch. Quiet; slides out of a run', 'crouch'],
-        ['Menu', 'menu'],
-        ['Workbench', 'bench'],
-      ];
-      if (game.input.device === 'touch')
-        return [
-          'Controls',
-          [
-            h('p', { class: 'ul-note' }, 'Left thumb anywhere on the left half to walk. Right thumb anywhere on the right to look.'),
-            h(
-              'dl',
-              { class: 'ul-keys is-touch' },
-              ...[
-                ['Jump', 'Hold to go higher; hold as you fall to glide'],
-                ['Dash', 'Hold to run'],
-                ['Strike', 'In the air looking down, or crouching: plunge'],
-                ['Pin', 'Hold, drag to aim, let go to throw'],
-                ['Line', 'Tap to be pulled to a ring, hold to swing'],
-                ['Lens', 'Tap to raise it, tap again to lower it'],
-                ['Mend', 'Keep it held, standing still'],
-                ['Crouch', 'Tap to get down, tap again to get up'],
-                ['Use', 'Appears beside anything you can talk to, take or ring'],
-                ['Lock', 'Appears near creatures: face one and circle it'],
-              ].flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)]),
-            ),
-          ],
-        ];
-      return [
-        'Controls',
-        [
-          h(
-            'table',
-            { class: 'ul-keys' },
-            h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'To'), h('th', { scope: 'col' }, 'Keys'), h('th', { scope: 'col' }, 'Pad'))),
-            h(
-              'tbody',
-              {},
-              ...rows.map(([what, a, k, p]) =>
-                h('tr', {}, h('th', { scope: 'row' }, what), h('td', {}, h('kbd', { class: 'ul-cap' }, k ?? glyphs[a!].key)), h('td', {}, h('kbd', { class: 'ul-cap' }, p ?? glyphs[a!].pad))),
-              ),
-            ),
-          ),
-        ],
-      ];
-    },
-    settings() {
-      const s = game.save.settings,
-        loom = game as Loom;
-      const keep = () => loom.persist?.();
-      return [
-        'Settings',
-        [
-          slider('Sound', s.sound, 0, 1, 0.05, (v) => Math.round(v * 100) + '%', (v) => {
-            s.sound = v;
-            keep();
-          }),
-          slider('Music', s.music, 0, 1, 0.05, (v) => Math.round(v * 100) + '%', (v) => {
-            s.music = v;
-            keep();
-          }),
-          slider('Looking speed', s.sensitivity, 0.2, 3, 0.05, (v) => v.toFixed(2) + '×', (v) => {
-            s.sensitivity = game.input.sensitivity = v;
-            keep();
-          }),
-          toggle('Look up by pulling down', s.invertY, (on) => {
-            s.invertY = game.input.invertY = on;
-            keep();
-          }),
-          toggle('Screen shake', s.shake, (on) => {
-            s.shake = on;
-            keep();
-          }),
-          choice('Picture sharpness', [480, 720, 1080].map((n) => ({ value: n, label: n + ' lines' })), s.pixels, (v) => {
-            s.pixels = v;
-            const c = loom.renderer.domElement;
-            loom.resize(c.clientWidth || 2, c.clientHeight || 2);
-            keep();
-          }),
-          h('p', { class: 'ul-note' }, 'Fewer lines run faster, and look more like something painted by hand.'),
-        ],
-      ];
-    },
+    settings: () => settings(game, refit),
     travel() {
       return [
         'Travel',
@@ -304,66 +208,3 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
   };
 }
 export type Menu = ReturnType<typeof makeMenu>;
-
-/* ---------- fields, shared with the workbench ---------- */
-let ids = 0;
-export function slider(label: string, value: number, min: number, max: number, step: number, say: (v: number) => string, set: (v: number) => void) {
-  const id = 'ul-f' + ids++;
-  const out = h('output', { for: id, class: 'ul-field-val' }, say(value));
-  const input = h('input', { id, type: 'range', min, max, step, value: String(value), class: 'ul-range' });
-  const fill = () => input.style.setProperty('--at', String((+input.value - min) / (max - min || 1)));
-  input.addEventListener('input', () => {
-    out.textContent = say(+input.value);
-    fill();
-    set(+input.value);
-  });
-  fill();
-  const el = h('div', { class: 'ul-field' }, h('label', { for: id }, label), out, input);
-  return Object.assign(el, {
-    write(v: number) {
-      input.value = String(v);
-      out.textContent = say(v);
-      fill();
-    },
-    input,
-  });
-}
-export function toggle(label: string, on: boolean, set: (on: boolean) => void) {
-  const b = h(
-    'button',
-    {
-      type: 'button',
-      class: 'ul-toggle',
-      role: 'switch',
-      'aria-checked': String(on),
-      onclick: () => {
-        const now = b.getAttribute('aria-checked') !== 'true';
-        b.setAttribute('aria-checked', String(now));
-        set(now);
-      },
-    },
-    h('span', {}, label),
-    h('span', { class: 'ul-switch', 'aria-hidden': 'true' }, h('span', {})),
-  );
-  return b;
-}
-export function choice(label: string, options: { value: number; label: string }[], value: number, set: (v: number) => void) {
-  const name = 'ul-r' + ids++;
-  return h(
-    'fieldset',
-    { class: 'ul-seg' },
-    h('legend', {}, label),
-    h(
-      'div',
-      { class: 'ul-seg-row' },
-      ...options.map((o) =>
-        h(
-          'label',
-          {},
-          h('input', { type: 'radio', name, value: String(o.value), checked: o.value === value, onchange: () => set(o.value) }),
-          h('span', {}, o.label),
-        ),
-      ),
-    ),
-  );
-}

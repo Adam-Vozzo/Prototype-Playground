@@ -7,6 +7,7 @@ import { icon } from '../../../lib/icon';
 import type { Game } from '../game/types';
 import { button, type Desk, type Layer } from './parts';
 import { again, makeSaves } from './saves';
+import { still } from './still';
 
 /** The name, each letter tied to its own warp thread. */
 export function wordmark(cls = '') {
@@ -77,7 +78,6 @@ export function makeStart(host: HTMLElement, game: Game, desk: Desk, begin: () =
   const from = new T.Vector3(),
     to = new T.Vector3(),
     side = new T.Vector3();
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
   return {
     get open() {
       return open;

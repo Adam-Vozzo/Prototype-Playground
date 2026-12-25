@@ -2,7 +2,8 @@
 /**
  * Plays with Underloom's interface the way a person would: real keys, real touches, a pretend pad.
  *
- *   node tools/underloom/ui-check.mjs [map|menu|basket|talk|lens|bench|hints|words|trips|slots|pad|touch|sizes|all] [--shots dir]
+ *   node tools/underloom/ui-check.mjs [map|menu|basket|talk|lens|bench|hints|words|trips|slots|prefs|logbook|pad|touch|sizes|all] [--shots dir]
+ *   (several at once with commas: slots,prefs)
  *
  * Prints one line per check and exits 1 if any fail. Needs the dev server (UNDERLOOM_URL to point elsewhere).
  * Shares the browser queue with shot.mjs (queue.mjs).
@@ -985,11 +986,11 @@ async function words() {
   await b.ctx.close();
 }
 
-/* ---------- arriving, travelling, starting over, leaving ---------- */
+/* ---------- arriving, travelling, leaving ---------- */
 async function trips() {
   const save = { lint: 12, flags: { 'hint:move': 1 }, log: { nib: { title: 'Nib', sort: 'PREY', tone: 'alive', text: 'Small.' } }, settings: { sound: 0.3 } };
   const a = await open('1280x720', { query: 'area=sampler&debug=1&halt=1&title=1', save });
-  ok('a saved game offers Continue', /Continue/.test(await a.js(() => document.querySelector('.ul-start .is-main').textContent)));
+  ok('a saved game offers Continue', /Continue/.test(await a.js(() => document.querySelector('.ul-save-open.is-on').textContent)));
   await a.page.keyboard.press('Enter');
   await a.page.waitForTimeout(500);
   await a.step(4);
@@ -1020,14 +1021,6 @@ async function trips() {
   await a.step(30);
   const far = await a.js((from) => Math.hypot(...window.__loom.player.pos.toArray().map((v, i) => v - from[i])), from);
   ok('Travel goes there and hands back control', far > 5 && !(await a.js(() => window.__loom.ui.busy)), { label: label.slice(0, 40), metres: Math.round(far) });
-  await press('Escape');
-  await a.js(() => [...document.querySelectorAll('.ul-item')].find((b) => b.textContent.startsWith('Start over')).click());
-  await a.js(() => [...document.querySelectorAll('.ul-leaf button')].find((b) => /Unpick/.test(b.textContent)).click());
-  // it reloads at the plain address, so there's no debug handle to wait for: only the first screen
-  const begin = await a.page.waitForFunction(() => /Begin/.test(document.querySelector('.ul-start .is-main')?.textContent ?? ''), null, { timeout: 45000 }).then(() => true, () => false);
-  ok('Start over goes back to the first screen, which says Begin', begin);
-  const after = await a.js(() => ({ ...JSON.parse(localStorage.getItem('underloom:v2:1') ?? '{}'), settings: JSON.parse(localStorage.getItem('underloom:settings') ?? '{}') }));
-  ok('Start over empties the save but keeps settings', !Object.keys(after.log ?? {}).length && !after.lint && after.settings?.sound === 0.3, { log: Object.keys(after.log ?? {}), lint: after.lint, sound: after.settings?.sound });
   await a.ctx.close();
 
   const b = await open('1280x720', { reduced: true });
@@ -1073,33 +1066,185 @@ async function trips() {
 async function slots() {
   // Somebody comes back with a game from before there were slots.
   const a = await open('1280x720', { query: 'title=1&debug=1&halt=1', save: { room: 'thrums.heap', bedRoom: '', spawn: 'start', stitches: ['running'], rooms: { 'thrums.heap': 1 }, events: { '#opened': 1 }, played: 4000, settings: { sound: 0.3 } } });
-  const has = (t) => a.js((t) => [...document.querySelectorAll('.ul-start button')].some((b) => b.checkVisibility() && b.textContent.includes(t)), t);
-  const press = (t) => a.js((t) => [...document.querySelectorAll('.ul-start button')].find((b) => b.checkVisibility() && b.textContent.includes(t)).click(), t);
-  const again = async (t) => {
-    await a.js(() => (window.__loom = undefined));
-    await press(t);
-    await a.page.waitForFunction(() => window.__loom && document.querySelector('.ul-start'), null, { timeout: 60000 });
-    await a.js(() => window.__loom.run(0.1));
+  const { js, shoot } = a;
+  /** What each of the three places says. */
+  const cards = () => js(() => [...document.querySelectorAll('.ul-save')].map((c) => c.textContent.replace(/\u00a0/g, ' ')));
+  const press = (n, t) => js(([n, t]) => [...document.querySelectorAll('.ul-save')][n].querySelectorAll('button').forEach((b) => b.textContent.includes(t) && b.click()), [n, t]);
+  const kept = (n) => js((n) => JSON.parse(localStorage.getItem('underloom:v2:' + n) ?? 'null'), n);
+  /** Something that puts the game up again: wait until the new one is there. */
+  const over = async (doing, query) => {
+    await js(() => (window.__loom.old = 1));
+    await doing();
+    // only a page asked for with `debug` has a handle; the game keeps that in its own links
+    await a.page.waitForFunction(() => window.__loom && !window.__loom.old, null, { timeout: 60000 });
+    await a.page.addStyleTag({ content: 'vite-error-overlay { display: none !important }' });
+    await js(() => window.__loom.run(0.1));
   };
-  const now = () => a.js(() => ({ area: window.__loom.area.id, room: window.__loom.world?.here?.id, stitches: window.__loom.save.stitches.length, sound: window.__loom.save.settings.sound }));
-  ok('an old game goes on where it was', (await has('Continue')) && (await now()).room === 'thrums.heap', await now());
-  await press('Threads');
-  ok('Threads lists three, the first with a room and a time', (await a.js(() => document.querySelectorAll('.ul-slot').length)) === 3 && (await has('1 h 7 min')) && (await has('An empty bobbin')));
-  await a.shoot('desk-threads');
-  await again('An empty bobbin');
-  const first = await now();
-  ok('an empty bobbin begins at the beginning, with nothing', (await has('Begin')) && first.area === 'sampler' && !first.stitches && first.sound === 0.3, first);
-  await a.shoot('desk-begin');
-  await press('Threads');
-  await again('First thread');
-  ok('and the first game is still there', (await now()).room === 'thrums.heap' && (await now()).stitches === 1, await now());
-  await press('Threads');
-  await a.js(() => document.querySelector('.ul-slot [aria-label^="Unpick"]').click());
-  ok('unpicking asks first, with Keep it in hand', (await has("can't be wound up")) || (await a.js(() => document.activeElement.textContent === 'Keep it')));
-  await press('Keep it');
-  await press('Back');
-  ok('Back goes back', await has('Continue'));
+  const now = () => js(() => ({ room: window.__loom.world?.here?.id ?? window.__loom.area.id, stitches: window.__loom.save.stitches.length, sound: window.__loom.save.settings.sound, title: !!document.querySelector('.ul-start') }));
+
+  let c = await cards();
+  ok('three places side by side, the first with where, how long and how far', c.length === 3 && /Continue.*1 h 6 min, 1 stitch/.test(c[0]) && c.slice(1).every((t) => /New game/.test(t)), c);
+  ok('the last one played has the focus', await js(() => document.activeElement.closest('.ul-save') === document.querySelector('.ul-save')));
+  await press(0, 'Copy');
+  c = await cards();
+  ok('Copy fills the next empty place', /1 stitch/.test(c[1]) && (await kept(2)).stitches.length === 1, c);
+  await press(1, 'Delete');
+  c = await cards();
+  ok('Delete asks a second question, with Keep it in hand', /Delete this game\?/.test(c[1]) && (await js(() => document.activeElement.textContent)) === 'Keep it' && !!(await kept(2)), c[1]);
+  await a.page.keyboard.press('Escape');
+  c = await cards();
+  ok('Esc keeps it', /Continue/.test(c[1]) && (await js(() => /Delete/.test(document.activeElement.textContent))), c[1]);
+  await press(1, 'Delete');
+  await press(1, 'Delete it');
+  ok('deleted, it is gone, and Undo is in hand', !(await kept(2)) && (await js(() => document.activeElement.textContent)) === 'Undo');
+  await press(1, 'Undo');
+  ok('and Undo brings it back', (await kept(2))?.stitches.length === 1 && /Continue/.test((await cards())[1]));
+
+  // the one behind this very screen
+  await press(0, 'Delete');
+  await over(() => press(0, 'Delete it'));
+  c = await cards();
+  ok('the game behind the title can be deleted too', !(await kept(1)) && /New game.*Deleted just now/.test(c[0]) && /Continue/.test(c[1]), c);
+  await press(0, 'Undo');
+  ok('and brought back', (await kept(1))?.stitches.length === 1, await cards());
+
+  await over(() => press(2, 'New game'));
+  const third = await now();
+  ok('New game goes straight in, with nothing, and keeps the settings', !third.title && !third.stitches && third.sound === 0.3, third);
+  ok('leaving the others alone', (await kept(1))?.stitches.length === 1 && (await kept(2))?.stitches.length === 1);
+  await js(() => window.__loom.ui.open());
+  await over(() => js(() => [...document.querySelectorAll('.ul-item')].find((b) => b.textContent === 'Save and leave').click()));
+  ok('Save and leave comes back to the title', (await now()).title);
+  await over(() => press(0, 'Continue'));
+  const back = await now();
+  ok('and the first goes on where it was', !back.title && back.room === 'thrums.heap' && back.stitches === 1, back);
+
+  await js(() => window.__loom.ui.open());
+  await over(() => js(() => [...document.querySelectorAll('.ul-item')].find((b) => b.textContent === 'Save and leave').click()));
+  const was = JSON.stringify((await kept(1)).stitches);
+  await over(() => js(() => [...document.querySelectorAll('.ul-start-row button')].find((b) => b.textContent === 'Practise').click()));
+  const sampler = await now();
+  await js(() => (window.__loom.save.lint = 99, window.__loom.persist()));
+  ok('Practise is the Sampler, and writes nothing down', sampler.room === 'sampler' && !sampler.title && JSON.stringify((await kept(1)).stitches) === was && (await kept(1)).lint !== 99, sampler);
+  await shoot('desk-practise');
   await a.ctx.close();
+}
+
+/* ---------- settings ---------- */
+async function prefs() {
+  const { page, step, js, ctx, shoot } = await open('1280x720');
+  const tab = (t) => js((t) => [...document.querySelectorAll('.ul-tab')].find((b) => b.textContent.startsWith(t)).click(), t);
+  const set = () => js(() => window.__loom.save.settings);
+  const news = () => js(() => document.querySelector('.ul-set-news').textContent);
+  await js(() => window.__loom.ui.open('settings'));
+  await tab('Controls');
+  await page.click('[data-ask="jump-key"]');
+  ok('a key asks for another', /Press a key/.test(await js(() => document.querySelector('[data-ask="jump-key"]').textContent)));
+  await page.keyboard.press('KeyR');
+  ok('and takes it; whoever had it gets the old one', /Jump is R\. Mend had it, and has Space now/.test(await news()), await news());
+  ok('the focus stays on it', (await js(() => document.activeElement.dataset.ask)) === 'jump-key');
+  await page.click('[data-ask="dash-key"]');
+  await page.keyboard.press('KeyW');
+  ok('walking keys are refused, and it goes on asking', /for walking/.test(await news()) && /Press a key/.test(await js(() => document.querySelector('[data-ask="dash-key"]').textContent)));
+  await page.keyboard.press('Escape');
+  ok('Esc leaves it as it was, and the page open', /Shift/.test(await js(() => document.querySelector('[data-ask="dash-key"]').textContent)) && (await js(() => !!document.querySelector('.ul-set'))));
+  await page.waitForTimeout(300);
+  await page.click('[data-ask="line-key"]');
+  await page.click('[data-ask="line-key"]', { button: 'middle' });
+  ok('a mouse button will do', /Line is Middle-click/.test(await news()), await news());
+  await js(() => {
+    const p = { mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    window.P = p;
+    navigator.getGamepads = () => [p];
+  });
+  await page.waitForTimeout(300);
+  await js(() => document.querySelector('[data-ask="jump-pad"]').click());
+  await page.waitForTimeout(120);
+  await js(() => (window.P.buttons[9].pressed = true));
+  await page.waitForTimeout(150);
+  await step(2);
+  await js(() => (window.P.buttons[9].pressed = false));
+  await step(3);
+  ok('even Start can be given on a pad, without closing the menu', /Jump is Start\. Menu had it, and has A now/.test(await news()) && (await js(() => !!document.querySelector('.ul-set'))), await news());
+  await shoot('desk-binds');
+  await js(() => [...document.querySelectorAll('.ul-set .ul-btn')].find((b) => b.textContent === 'Put them all back').click());
+  ok('and all put back', (await js(() => document.querySelector('[data-ask="jump-key"]').textContent)) === 'Space' && !(await set()).binds.keys, (await set()).binds);
+
+  await tab('Sound');
+  const drag = (label, v) => js(([l, v]) => {
+    const f = [...document.querySelectorAll('.ul-field')].find((f) => f.textContent.startsWith(l)).querySelector('input');
+    f.value = v;
+    f.dispatchEvent(new Event('input'));
+  }, [label, v]);
+  await drag('Bells', 0.1);
+  ok('bells turned down are drawn, and that cannot be switched off', await js(() => { const t = [...document.querySelectorAll('.ul-toggle')].find((t) => /Show bells/.test(t.textContent)); return t.disabled && t.getAttribute('aria-checked') === 'true'; }));
+  await shoot('desk-sound');
+  await tab('Screen');
+  const t0 = await js(() => getComputedStyle(document.querySelector('.ul-tab')).fontSize);
+  await js(() => [...document.querySelectorAll('.ul-seg label')].find((l) => l.textContent === 'Largest').querySelector('input').click());
+  ok('the words grow at once', parseFloat(await js(() => getComputedStyle(document.querySelector('.ul-tab')).fontSize)) > parseFloat(t0) * 1.3);
+  await js(() => [...document.querySelectorAll('.ul-toggle')].find((t) => t.textContent.startsWith('Less movement')).click());
+  ok('less movement holds for the style sheets as well', await js(() => getComputedStyle(document.querySelector('.ul-leaf')).animationName === 'none'));
+  await js(() => document.querySelector('.ul-item').click());
+  await page.waitForTimeout(260);
+  await step(4);
+  await js(() => {
+    const g = window.__loom, p = g.player;
+    g.bus.emit('bell', { at: p.pos.clone().add({ x: Math.cos(g.rigging.yaw) * -9, y: 1, z: Math.sin(g.rigging.yaw) * 9 }), pitch: 0.5, source: null });
+    g.bus.emit('bell', { at: p.pos.clone().add({ x: Math.cos(g.rigging.yaw) * 9, y: 1, z: Math.sin(g.rigging.yaw) * -9 }), pitch: 0.5, source: window.E });
+    g.bus.emit('bell', { at: p.pos.clone(), pitch: 0.5, source: p });
+  });
+  await step(6);
+  const xs = await js(() => [...document.querySelectorAll('.ul-ring')].map((r) => Math.round(r.getBoundingClientRect().x)));
+  ok('a bell shows at the side it rings from; your own does not', xs.length === 2 && Math.min(...xs) < 300 && Math.max(...xs) > 900, xs);
+  await shoot('desk-ringing');
+  await step(200);
+  ok('and goes', !(await js(() => document.querySelectorAll('.ul-ring').length)));
+  await ctx.close();
+}
+
+/* ---------- the logbook ---------- */
+async function logbook() {
+  const { page, js, ctx, shoot } = await open('1280x720');
+  const tab = (t) => js((t) => [...document.querySelectorAll('.ul-log .ul-tab')].find((b) => b.textContent.startsWith(t)).click(), t);
+  const leaf = () => js(() => document.querySelector('.ul-log-slip').textContent);
+  await js(() => window.__loom.ui.open('log'));
+  ok('empty shelves say what fills them', /No animals yet/.test(await js(() => document.querySelector('.ul-log-index').textContent)));
+  await js(() => window.__loom.ui.open.call && document.querySelector('.ul-item').click());
+  await page.waitForTimeout(260);
+  await js(async () => {
+    const g = window.__loom, s = g.save, B = '/src/prototypes/underloom/';
+    const { cardOf } = await __import(B + 'fauna/cards.ts'), { knownOf } = await __import(B + 'ui/known.ts'), { kitOf } = await __import(B + 'sim/notions.ts');
+    for (const a of ['nib', 'snips', 'beadle']) s.log[a] = cardOf(a);
+    const m = knownOf(g);
+    m.animals = { pike: 1 };
+    m.people.hob = { room: 'selvage.town', at: [0, 0, 0], name: 'Sexton Hob' };
+    kitOf(g).pages = ['stair', 'road'];
+    s.events['#caught'] = 1;
+    s.flags['heard:drifts.mill'] = 1;
+    g.run(0.1);
+    g.ui.open('log');
+  });
+  await tab('Animals');
+  ok('animals read and animals only seen are kept apart', /Nib/.test(await js(() => document.querySelector('.ul-log-index').textContent)) && (await js(() => document.querySelectorAll('.ul-log-line.is-dim').length)) === 1);
+  await js(() => document.querySelector('.ul-log-line[data-id=beadle]').click());
+  ok('a read animal says what it is', /bell/i.test(await leaf()));
+  await tab('People');
+  await js(() => document.querySelector('.ul-log-line[data-id=hob]').click());
+  ok('somebody met says who they are and where they were last', /Sexton Hob.*A Beadle who stopped.*Last seen: Selvage/.test(await leaf()), await leaf());
+  await js(() => document.querySelector('.ul-log-line[data-id=heard]').click());
+  ok('what has been said is written down', /Buried Mill/.test(await leaf()));
+  await tab('Pages');
+  const n = () => js(() => document.querySelector('.ul-log .ul-tab.is-pages .ul-tab-new').textContent);
+  const n0 = await n();
+  await js(() => document.querySelectorAll('.ul-log-line')[1].click());
+  ok('a page read is no longer new', n0 === '2' && (await n()) === '1', [n0, await n()]);
+  await tab('Findings');
+  ok('what it comes to is there once it has happened', /saffron/.test(await leaf()));
+  await shoot('desk-findings');
+  await page.keyboard.press('BracketRight');
+  ok('] turns to the next shelf', (await js(() => document.querySelector('.ul-log .ul-tab[aria-selected=true]').textContent)).startsWith('Animals'));
+  await ctx.close();
 }
 
 /* ---------- a pad ---------- */
@@ -1224,7 +1369,7 @@ async function touch() {
     await step(3);
     ok(`${size}: Menu opens`, await see('.ul-menu.is-in'));
     ok(`${size}: thumbs are put away behind it`, !(await see('.ul-touch')));
-    await page.tap('.ul-item:has-text("Controls")');
+    await page.tap('.ul-item:has-text("Settings")');
     await step(2);
     ok(`${size}: Controls describe thumbs`, /thumb/.test(await js(() => document.querySelector('.ul-leaf').textContent)));
     await shoot(`touch-${size}-controls`);
@@ -1291,7 +1436,7 @@ async function sizes() {
             y = r.y + r.height / 2;
           if (y > 0 && y < H && x > 0 && x < W) {
             const t = document.elementFromPoint(x, y);
-            const scroller = e.closest('.ul-leaf-body, .ul-log-index, .ul-bench-scroll, .ul-menu-side, .ul-rows, .ul-shelf, .ul-tabs');
+            const scroller = e.closest('.ul-leaf-body, .ul-log-index, .ul-log-slip, .ul-set, .ul-bench-scroll, .ul-menu-side, .ul-rows, .ul-shelf, .ul-tabs, .ul-start');
             const s = scroller?.getBoundingClientRect();
             if (t && !box.contains(t) && !t.contains(box) && !(s && (y < s.top || y > s.bottom))) hits.push(`${name} under ${t.className || t.tagName}`);
           }
@@ -1302,7 +1447,7 @@ async function sizes() {
           const r = e.getBoundingClientRect();
           if (r.top < -1 || r.bottom > H + 1) out.push(`${e.className} runs ${Math.round(Math.max(-r.top, r.bottom - H))} px off the screen`);
         }
-        for (const s of document.querySelectorAll('.ul-rows, .ul-shelf, .ul-leaf-body, .ul-bench-scroll, .ul-log-index, .ul-log-slip, .ul-menu-side')) {
+        for (const s of document.querySelectorAll('.ul-rows, .ul-shelf, .ul-set, .ul-leaf-body, .ul-bench-scroll, .ul-log-index, .ul-log-slip, .ul-menu-side')) {
           if (!s.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || s.scrollHeight <= s.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(s).overflowY)) continue;
           const was = s.scrollTop;
           s.scrollTop = 1e6;
@@ -1319,7 +1464,10 @@ async function sizes() {
     await step(4);
     await js(stock);
     await audit('first screen');
-    await page.click('.ul-start .is-main');
+    await js(() => document.querySelector('.ul-save .is-delete').click());
+    await audit('first screen, asked');
+    await js(() => document.querySelector('.ul-save .is-keep').click());
+    await page.click('.ul-save-open.is-on');
     await page.waitForTimeout(450);
     await step(240);
     await audit('playing');
@@ -1328,11 +1476,11 @@ async function sizes() {
     await js(() => window.__loom.input.press('menu', false));
     await step(2);
     await audit('menu');
-    for (const name of ['Logbook', 'Sewing basket', 'Controls', 'Settings', 'Start over']) {
+    for (const name of ['Logbook', 'Sewing basket', 'Settings']) {
       await js((n) => [...document.querySelectorAll('.ul-item')].find((b) => b.textContent.startsWith(n)).click(), name);
       await audit(name);
-      for (const shelf of name === 'Sewing basket' ? ['Smock', 'Notions', 'Crook', 'Purse'] : [])
-        if (await js((n) => { const b = [...document.querySelectorAll('.ul-tab')].find((b) => b.textContent === n); if (b.offsetParent) b.click(); return !!b.offsetParent; }, shelf)) await audit(`${name}, ${shelf}`);
+      for (const shelf of ({ 'Sewing basket': ['Smock', 'Notions', 'Crook', 'Purse'], Settings: ['Sound', 'Camera', 'Screen', 'Help', 'Controls'], Logbook: ['Things', 'Places', 'People', 'Pages', 'Findings', 'Animals'] })[name])
+        if (await js((n) => { const b = [...document.querySelectorAll('.ul-tab')].find((b) => b.firstElementChild.textContent === n); if (b.offsetParent) b.click(); return !!b.offsetParent; }, shelf)) await audit(`${name}, ${shelf}`);
       await js(() => document.querySelector('.ul-leaf-back').click());
     }
     await js(() => document.querySelector('.ul-item').click());
@@ -1350,7 +1498,7 @@ async function sizes() {
 }
 
 try {
-  for (const [name, run] of Object.entries({ map, menu, basket, talk, lens, bench, hints, words, trips, slots, pad, touch, sizes })) if (part === 'all' || part === name) await run();
+  for (const [name, run] of Object.entries({ map, menu, basket, talk, lens, bench, hints, words, trips, slots, prefs, logbook, pad, touch, sizes })) if (part === 'all' || part.split(',').includes(name)) await run();
 } finally {
   await browser.close();
   drop();

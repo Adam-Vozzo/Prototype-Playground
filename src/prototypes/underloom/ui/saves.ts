@@ -43,9 +43,11 @@ export function cameFor(): 'play' | 'title' | 'practise' | null {
 const place = (s: Save) => {
   const [region, room] = (s.bedRoom || s.room).split('.'),
     r = regions.find((g) => g.id === region);
-  return { region: r?.title ?? '', tint: r?.tint, room: r?.rooms[room]?.name ?? '' };
+  const name = r?.rooms[room]?.name ?? '';
+  // some rooms are called after the region they are the middle of
+  return { region: r?.title ?? '', tint: r?.tint, room: name === r?.title ? '' : name };
 };
-const time = (t: number) => (t < 3600 ? `${Math.max(1, Math.round(t / 60))} min` : `${Math.floor(t / 3600)} h ${Math.floor((t % 3600) / 60)} min`);
+const time = (t: number) => (t < 3600 ? `${Math.max(1, Math.round(t / 60))}\u00a0min` : `${Math.floor(t / 3600)}\u00a0h ${Math.floor((t % 3600) / 60)}\u00a0min`);
 const day = (when: number) => {
   if (!when) return '';
   const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(when).setHours(0, 0, 0, 0)) / 864e5);
@@ -109,17 +111,17 @@ export function makeSaves(game: Game, onplay: () => void) {
       pic = m?.bed ?? m?.['place:' + (s.bedRoom || s.room).split('.')[0]],
       rooms = Object.values(s.map?.rooms ?? {}).filter((v) => v === 2).length,
       know = Object.keys(stitches).filter((id) => s.stitches.includes(id)),
-      far = `${know.length} ${know.length === 1 ? 'stitch' : 'stitches'}${rooms ? `, ${rooms} ${rooms === 1 ? 'room' : 'rooms'}` : ''}`;
+      far = `${know.length}\u00a0${know.length === 1 ? 'stitch' : 'stitches'}${rooms ? `, ${rooms}\u00a0${rooms === 1 ? 'room' : 'rooms'}` : ''}`;
     if (sure)
       return h(
         'li',
         { class: 'ul-save is-asking' },
-        h('p', { class: 'ul-save-ask' }, `Delete this game? ${time(s.played)}, ${far}.`),
+        h('p', { class: 'ul-save-ask' }, `Delete this game? ${room || region}, ${time(s.played)}, ${far}.`),
         h('div', { class: 'ul-save-acts' }, button('Delete it', () => bin(n), { icon: Trash2, class: 'is-danger' }), button('Keep it', () => draw(0, n, '.is-delete'), { icon: X, class: 'is-keep' })),
       );
     const b = h(
       'button',
-      { type: 'button', class: 'ul-save-open' + (n === current() ? ' is-on' : ''), 'aria-label': `Continue. ${region}, ${room}. ${time(s.played)}, ${far}. ${day(s.when)}`, onclick: () => play(n, b) },
+      { type: 'button', class: 'ul-save-open' + (n === current() ? ' is-on' : ''), 'aria-label': `Continue. ${room ? room + ', ' : ''}${region}. ${time(s.played)}, ${far}. ${day(s.when)}`, onclick: () => play(n, b) },
       hung(pic ? print(pic, tint, inks.night) : blank(false), 1, 'ul-save-pic'),
       h(
         'span',

@@ -1,5 +1,5 @@
 /** Thumbs. A floating stick on the left, look anywhere on the right, and a cluster of named buttons under the right thumb. */
-import { ArrowUp, ChevronsDown, ChevronsRight, Crosshair, Hand, Map as MapIcon, Menu as MenuIcon, Pin, ScanSearch, Spline, Swords, Wrench, HeartPulse } from 'lucide';
+import { ArrowUp, Bell, ChevronsDown, ChevronsRight, Crosshair, Flame, Hand, Map as MapIcon, Menu as MenuIcon, Pin, ScanSearch, Spline, Swords, Wrench, HeartPulse } from 'lucide';
 import { h } from '../../../lib/dom';
 import { icon, type IconNode } from '../../../lib/icon';
 import type { Action } from '../game/input';
@@ -164,10 +164,19 @@ export function makeTouch(host: HTMLElement, game: Game, onmenu: () => void, onb
   make('lens', 'Lens', ScanSearch, 'flip');
   make('mend', 'Mend', HeartPulse);
   make('crouch', 'Crouch', ChevronsDown, 'flip');
+  make('toll', 'Bell', Bell);
+  make('wick', 'Lamp', Flame);
   const use = make('use', 'Use', Hand),
     lock = make('lock', 'Lock', Crosshair);
   use.classList.add('is-maybe');
   lock.classList.add('is-maybe');
+  /** A thumb's worth of screen is only given to what the hero can do. */
+  const NEEDS: [Action, string][] = [
+    ['line', 'catch'],
+    ['aim', 'tacking'],
+    ['toll', 'toll'],
+    ['wick', 'wick'],
+  ];
   const pause = h('button', { type: 'button', class: 'ul-thumb ul-thumb-menu', onclick: onmenu }, icon(MenuIcon, 20) as unknown as Node, h('span', {}, 'Menu'));
   const bench = h('button', { type: 'button', class: 'ul-thumb ul-thumb-bench', onclick: onbench }, icon(Wrench, 20) as unknown as Node, h('span', {}, 'Bench'));
   const map = h('button', { type: 'button', class: 'ul-thumb ul-thumb-map', onclick: onmap }, icon(MapIcon, 20) as unknown as Node, h('span', {}, 'Map'));
@@ -215,6 +224,7 @@ export function makeTouch(host: HTMLElement, game: Game, onmenu: () => void, onb
       const word = out ? 'Recall' : tapDrops(p) ? 'Drop' : 'Use';
       if (use.lastElementChild!.textContent !== word) use.lastElementChild!.textContent = word;
       caps.get('strike')!.lastElementChild!.textContent = p.carrying ? 'Throw' : 'Strike';
+      for (const [a, id] of NEEDS) caps.get(a)!.classList.toggle('is-off', !p.has(id));
       lock.classList.toggle('is-off', !near && !p.lock);
       lock.classList.toggle('is-on', !!p.lock);
       const lens = caps.get('lens')!;

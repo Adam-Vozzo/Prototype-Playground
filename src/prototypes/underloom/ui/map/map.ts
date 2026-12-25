@@ -13,6 +13,7 @@ import { ink, number, pen, type Pen } from '../pix';
 import { FOV, makeChart, type Chart, type Strand, type View } from './chart';
 import { doorArt, mark, pinArt, pinHue, pinWord, put, youAreHere, type Art } from './glyphs';
 import { lay, type Laid } from './lay';
+import { still } from '../still';
 
 const BONE = '#e6dcc0',
   DIM = '#a3967a',
@@ -44,7 +45,6 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
   let chart: Chart | null = null,
     laid: Laid,
     built: unknown = null;
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
   const view: View = { target: new T.Vector3(), dist: 220, yaw: 0.6, pitch: 0.62 },
     goal: View = { target: new T.Vector3(), dist: 220, yaw: 0.6, pitch: 0.62 };
   const shift = { x: 0, y: 0, gx: 0, gy: 0 };

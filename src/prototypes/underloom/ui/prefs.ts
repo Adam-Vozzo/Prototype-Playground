@@ -2,16 +2,21 @@
 import type { Binds } from '../game/input';
 
 export interface Prefs {
-  /** Type size, 1 .. 1.6. */
+  /** Type size, 1 .. 1.4. */
   text?: number;
   /** How much of the camera's shaking to keep, 0 .. 1. `shake` off is none. */
   shakeBy?: number;
+  /** Less movement, whatever the device asks for. */
+  still?: boolean;
   /** Where the keys and the pad's buttons have been moved to, and which holds are taps instead. */
   binds?: Binds;
-  /** Sounds that matter are also shown: bells, the Toll, something behind you. */
-  bells?: boolean;
-  /** Warnings carry a shape as well as a colour. */
-  marks?: boolean;
-  /** Help. `hurt`: share of damage taken. `beat`: how long the Beat waits, times. `breath`: how long air lasts, times. */
-  assist?: { hurt?: number; beat?: number; breath?: number };
+  /** How loud bells are, and the interface, against everything else: 0 .. 1. */
+  bells?: number;
+  taps?: number;
+  /** Bells are also drawn at the side they are heard from. On anyway while they are turned down: see `ringsShown`. */
+  shown?: boolean;
+  /** Help. `hurt`: share of damage taken. `breath`: how long air lasts, times. */
+  assist?: { hurt?: number; breath?: number };
 }
+/** Bells are how this place gives warning, so nobody can turn them down and be left without. */
+export const ringsShown = (s: Prefs & { sound: number }) => !!s.shown || s.sound * (s.bells ?? 1) < 0.4;

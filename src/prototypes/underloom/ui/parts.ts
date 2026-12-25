@@ -156,6 +156,9 @@ export function padNav() {
 }
 export const padHeld = () => !!navigator.getGamepads?.().some((g) => g && g.mapping === 'standard' && g.buttons.some((b) => b.pressed));
 
+/** Proper quotation marks: the type draws the straight ones as if they all closed. */
+export const curl = (text: string) => text.replace(/(^|[\s(])"/g, '$1\u201c').replace(/"/g, '\u201d').replace(/(^|[\s(\u201c])'(?=\w)/g, '$1\u2018').replace(/'/g, '\u2019');
+
 /** A readable name for a thing that has no card. */
 export const nameOf = (kind: string) => kind.replace(/[-_]/g, ' ').replace(/^./, (c) => c.toUpperCase());
 

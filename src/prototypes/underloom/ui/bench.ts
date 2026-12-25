@@ -8,7 +8,7 @@ import type { Game, Knob, Species } from '../game/types';
 import type { Loom } from '../game/game';
 import { makeTuning } from '../game/tuning';
 import { giveNotion, notions } from '../sim/notions';
-import { slider, toggle } from './menu';
+import { slider, toggle } from './fields';
 import { button, clean } from './parts';
 
 const names: Partial<Record<Species, string>> = { nib: 'Nib', shuttlejaw: 'Shuttlejaw', snips: 'Snips', heddle: 'Heddle', beadle: 'Beadle' };
