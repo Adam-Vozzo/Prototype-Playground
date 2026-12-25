@@ -39,6 +39,8 @@ const parts = {
     d.log.push(`still holds ${p.carrying?.kind ?? 'nothing'} at ${d.at.toArray().map((n) => n.toFixed(1))}`);
     d.aim(d.w.here.p(-7.2, 0.4, -8.6));
     await d.tap('use', 0.1);
+    await d.wait(2);
+    d.log.push(`it lies ${b.gone ? 'in use' : `${b.pos.distanceTo(d.w.here.p(-7.2, 0, -8.6)).toFixed(1)} m off, at ${b.vel.length().toFixed(1)} m/s, ${b.carriedBy ? 'carried' : 'loose'}`}`);
     await d.until(() => g.things.all.some((e) => e.id === 'head-gaff' || e.kind === 'head'), 25, 'the pole');
     await d.go([[-1.6, 0, -6], [-1.6, 0.4, -7.2]]);
     await d.wait(1);

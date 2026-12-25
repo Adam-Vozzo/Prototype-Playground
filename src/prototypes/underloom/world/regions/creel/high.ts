@@ -227,13 +227,14 @@ const shapes: Shapes = {
     railing(m, [[-11.2, top, 13], [-4, top, 13]], rail);
     // A window in the side wall, eight metres under the gallery, left open over nothing. Boards keep it from the well; a ring hangs before it.
     const sill = r.doors['cr-wind'].at[1];
-    deck(m, 8.8, 5.9, 13.4, 9.6, sill, { open: 'e' });
-    for (const z of [6.4, 9.2]) brace(m, [9, sill - 0.4, z], [13.2, sill - 3.8, z]);
-    m.box(11.1, sill, 5.9, 4.6, top - sill - 0.8, 0.2, { ...walling, cell: 3 }, 'tb');
-    m.box(9, sill, 9.5, 0.4, top - sill - 0.8, 0.4, post, 'tb');
+    deck(m, 9.6, 5.9, 13.4, 13.4, sill, { open: 'es' });
+    for (const z of [6.6, 12.6]) brace(m, [9.9, sill - 0.4, z], [13.2, sill - 3.8, z]);
+    // Hung from the gallery's beams, so that nobody drops in from up there: the way is along underneath, from the shelves.
+    m.box(7.45, sill - 1, 5.86, 11.9, top - sill + 0.2, 0.2, { ...walling, cell: 3 }, 't');
+    for (const x of [1.6, 7.4]) m.box(x, sill - 1, 6.06, 0.3, top - sill + 0.2, 0.2, post, 't');
     tube(m, [[4.6, top - 0.7, 7.7], [4.6, sill + 6.7, 7.7]], 0.06, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 5 });
     r.mark('ring', 4.6, sill + 6.4, 7.7);
-    lampOn(m, r, 13.3, sill + 3.6, 8.9, -W, { reach: 10, power: 1.2 });
+    lampOn(m, r, 13.3, sill + 3.6, 10.4, -W, { reach: 12, power: 1.4 });
     spot(r, 'cr-page-gap', -7, top, 10.8);
     spot(r, 'cr-lint-gap', 11.6, top + 8.4, 8.6);
     shelf(m, 11.6, top + 8.4, 8.6, 3, 3, { yaw: -W, brackets: 2 });

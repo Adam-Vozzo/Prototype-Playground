@@ -8,13 +8,33 @@ import { deco } from '../../kits/common';
 import { bobbin, hue, threads } from '../../kits/creel';
 import { cage, conveyor, furnish, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
 import { basket, feathers, handle, many, queue, sleepers } from './crowds';
-import { BELTS, BELT_WIDE, CAGE, ROADS, THREADS, WEB } from './sites';
+import { BELTS, BELT_WIDE, CAGE, ROADS, THREADS, WEB, WHEEL } from './sites';
 
 const bedAt = (r: Room) => {
   const q = r.mark('bed');
   r.bed(q.at, { yaw: q.yaw });
 };
 
+/** Things to read, by room: where, and what. Counted from the room's middle. */
+type Card = [id: string, at: [number, number, number], title: string, sort: string, text: string, radius?: number];
+const cards: Record<string, Card[]> = {
+  lowracks: [
+    ['cr-road', [0, 0.9, 28], 'A Road', 'ONE BOBBIN WIDE', "Two rails, and a buffer at each end. The buffers have teeth marks in them, low down. Somebody's children played here, and stopped suddenly."],
+    ['cr-basket', [4.3, 0.8, 8], 'A Basket', 'OCCUPIED', 'It goes up when something else goes along. The tenant has not been consulted.', 1.3],
+    ['cr-chute', [-4.6, 1.5, 28.2], 'Goods Chute', 'THRUMS, SEVENTEEN METRES', 'For sending ends down. Nobody had thought about anything wanting to come up.'],
+  ],
+  turning: [['cr-wheel', [WHEEL.x, 1.5, WHEEL.z + 0.6], 'The Drive Wheel', 'ONE HOLE', 'It goes round when anybody climbs. There is a hole through the rim as wide as a thumb, with bright scratches about it where something used to be put.']],
+  crabshelf: [['cr-vacant', [-7.2, 1.2, -7.2], 'The Best Shell in the Creel', 'VACANT', "Dry, quiet, no stairs. The gentleman at the head of the queue has tried it on twice. He can't get the door shut behind him.", 1.5]],
+  highracks: [['cr-notch', [-10.6, 28.7, 15.8], 'A Notch', 'CUT WITH A GOOD KNIFE', "One on every eleventh upright, at the height of a tall person's elbow. They would have been leaning here, looking at the view, on somebody else's time."]],
+  windgap: [['cr-plank', [-7.6, 41.5, 12.6], 'A Missing Plank', 'TEN INCHES BY ALL OF IT', 'The nails are bent outward. It was taken off from in here, by somebody who wanted to see.']],
+  threadbridge: [['cr-nine', [9.8, 42.8, 0], 'Nine Threads', 'STILL ON THE BOOKS', 'There were twelve hundred. Something takes one as it goes by, and the Creel, which only ever knew how to do one thing, pays out another.']],
+  hoist: [['cr-plate', [-4, 31.4, -3.4], 'A Brass Plate', 'GOODS ONLY', 'SELVAGE, 1 FLOOR. Somebody has scratched under it, quite neatly: AND A LONG WAIT.']],
+  reacher: [['cr-finger', [-3, 1.4, -1.3], 'A Thread', 'UNDER ONE FINGER', 'There is a groove. It is in the finger, not in the thread.', 1.7]],
+  flue: [['cr-air', [4.7, 0.7, 0], 'Warm Air', 'TEN THOUSAND BEARINGS', 'It has been going up since they were last oiled. It smells of a kitchen with nobody in it.', 1.4]],
+};
+const read = (r: Room) => {
+  for (const [id, at, title, sort, text, radius] of cards[r.id.split('.')[1]] ?? []) r.read(id, r.p(...at), { title, sort, text }, radius);
+};
 const lives: Lives = {
   async beltfoot(r) {
     furnish(r);
@@ -237,4 +257,12 @@ const lives: Lives = {
   },
 };
 export { marks };
-export default lives;
+export default Object.fromEntries(
+  Object.entries(lives).map(([name, live]) => [
+    name,
+    (r: Room) => {
+      read(r);
+      return live(r);
+    },
+  ]),
+) as Lives;

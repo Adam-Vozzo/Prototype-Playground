@@ -161,7 +161,7 @@ export function queue(r: Room) {
   r.every((dt) => {
     if (!moved && (count2 += dt) > 0.4) {
       count2 = 0;
-      const big = game.things.all.find((e) => e.kind === 'bobbin' && !e.carriedBy && e.radius > 0.38 && e.pos.distanceTo(head) < 2.8 && Math.abs(e.vel.y) < 1);
+      const big = game.things.all.find((e) => e.kind === 'bobbin' && !e.carriedBy && e.radius > 0.38 && e.pos.distanceTo(head) < 4.5 && e.vel.length() < 1.5);
       if (big) {
         moved = true;
         r.set(key, 1);
