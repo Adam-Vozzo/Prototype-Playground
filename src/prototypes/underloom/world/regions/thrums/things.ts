@@ -39,24 +39,47 @@ export async function boot(r: Room, way: Mark[]) {
     { player: p, sound } = r.game,
     legs = way.slice(1).map((q, i) => q.at.distanceTo(way[i].at)),
     whole = legs.reduce((a, b) => a + b, 0),
-    dir = new T.Vector3();
-  /** How far along the way it is; how fast; what is left of a fright; when the sole comes down. */
-  let gone = 1.5,
+    dir = new T.Vector3(),
+    on = new T.Vector3();
+  /** How far along the way it is; how fast; how long they've lain there; whether they have got up; what is left of a fright; when the sole comes down. */
+  let gone = 0.8,
     pace = 0,
+    lain = 0,
+    up = false,
     fright = 0.45,
     clop = 0,
     fall = 0;
+  /** How far along the way the hero is. */
+  const reached = () => {
+    let best = 1e9,
+      far = 0,
+      before = 0;
+    legs.forEach((l, i) => {
+      dir.subVectors(way[i + 1].at, way[i].at);
+      const t = Math.min(1, Math.max(0, dir.dot(on.subVectors(p.pos, way[i].at)) / (l * l))),
+        d = on.copy(way[i].at).addScaledVector(dir, t).distanceTo(p.pos);
+      if (d < best) (best = d), (far = before + t * l);
+      before += l;
+    });
+    return far;
+  };
   const walk = (dt: number) => {
-    const d = near(r, nib.pos),
-      lying = p.lain != null && p.lain < 0;
+    const lying = p.lain != null && p.lain < 0;
     let want = 0;
-    if (lying) want = gone < 4.2 ? 0.62 : 0;
+    // Past their feet while they look at the ceiling, and across what they see next (`wake` in story/scenes/moth.ts).
+    if (lying) want = (lain += dt) > 2.7 && gone < 4 ? 1.05 : 0;
+    else if (!(up ||= p.lain != null || Math.hypot(p.vel.x, p.vel.z) > 1)) want = 0;
     else if (fright > 0) {
       if (fright === 0.45) sound.play('nib-squeak', nib.pos, { pitch: 1.15 });
       fright -= dt;
-    } else if (d < 5) want = 3.4 + (5 - d) * 2.2;
+    } else {
+      const ahead = gone - reached();
+      if (ahead < 3.6) want = 3.2 + (3.6 - ahead) * 2.4;
+      // Nobody after it any more: back for a look.
+      else if (ahead > 6) want = -1.5;
+    }
     pace += (want - pace) * Math.min(1, dt * 9);
-    gone += pace * dt;
+    gone = Math.max(0.8, gone + pace * dt);
     let left = gone,
       i = 0;
     while (i < legs.length - 1 && left > legs[i]) left -= legs[i++];
@@ -66,15 +89,17 @@ export async function boot(r: Room, way: Mark[]) {
     nib.vel.set(0, 0, 0);
     // Along the way when it goes, round to see who is coming when it doesn't.
     if (pace > 0.3) dir.subVectors(way[i + 1].at, way[i].at);
+    else if (pace < -0.3) dir.subVectors(way[i].at, way[i + 1].at);
     else dir.subVectors(p.pos, nib.pos);
     const turn = Math.atan2(dir.x, dir.z) - nib.yaw;
     nib.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 10);
     // One boot between four feet: it comes down once a step, harder the faster.
     const was = Math.floor(clop);
-    clop += dt * (pace > 0.3 ? 2.2 + pace * 0.45 : 0);
-    if (Math.floor(clop) > was) sound.play('step-cloth', nib.pos, { gain: 0.5 + pace * 0.06, pitch: 0.8 });
-    node.position.copy(nib.pos).y += 0.02 + Math.abs(Math.sin(clop * Math.PI)) * Math.min(0.34, 0.06 + pace * 0.05);
-    node.rotation.set(Math.sin(clop * Math.PI * 2) * 0.16 * Math.min(1, pace), nib.yaw, 0);
+    const go = Math.abs(pace);
+    clop += dt * (go > 0.3 ? 2.2 + go * 0.45 : 0);
+    if (Math.floor(clop) > was) sound.play('step-cloth', nib.pos, { gain: 0.5 + go * 0.06, pitch: 0.8 });
+    node.position.copy(nib.pos).y += 0.02 + Math.abs(Math.sin(clop * Math.PI)) * Math.min(0.34, 0.06 + go * 0.05);
+    node.rotation.set(Math.sin(clop * Math.PI * 2) * 0.16 * Math.min(1, go), nib.yaw, 0);
   };
   const from = new T.Vector3(),
     to = new T.Vector3();

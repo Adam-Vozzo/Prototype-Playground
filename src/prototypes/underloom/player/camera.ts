@@ -2,7 +2,7 @@ import * as T from 'three';
 import type { Entity, Game } from '../game/types';
 import type { Tuned } from '../game/tuning';
 import { focusOf } from '../game/registry';
-import { clamp, damp, flat, headingOf, toward, turnTo, UP } from './me';
+import { clamp, damp, flat, headingOf, STAND, toward, turnTo, UP } from './me';
 
 export interface Rigging {
   yaw: number;
@@ -21,6 +21,8 @@ export interface Rigging {
 const BALL = 0.2; // the camera is a ball this big, so the near plane never reaches a wall
 const REST = 0.24; // pitch it settles to by itself
 const APART = 0.22; // radians between the hero and a foe on screen, so a hat never hides a jaw
+const DUCK = 0.62; // metres over the floor it looks from, to see under a beam one metre up
+const BOWS = [0, 0.08, 0.16]; // ways down to look from there: the floor may rise behind it
 const ROUND = [0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, Math.PI]; // ways to try out of a tight corner
 
 /**
@@ -71,6 +73,9 @@ export function makeCamera(game: Game): Rigging {
     hang = 0,
     lying = 0,
     flung = 0, // thrown on the bias, by how hard
+    duck = 0, // down where they are, to see under what they went under
+    bow = 0, // how far it looks down from there
+    stooped = 9, // seconds since they were last bent double
     time = 0;
 
   /** Slide the pivot from the hero's chest toward where it wants to be, stopping at walls. */
@@ -85,6 +90,13 @@ export function makeCamera(game: Game): Rigging {
     to.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
   /** How far back it could stand, looking that way. */
   const room = (yaw: number, pitch: number, far: number) => game.solids.sweep(pivot, behind(yaw, pitch, q), far, BALL);
+
+  /** The same from `up` metres over their feet instead, after getting up there. */
+  function clearance(g: Game, up: number, pitch: number, far: number) {
+    g.solids.nudge(pivot.copy(chest), BALL + 0.01);
+    reachOut(look.set(at.x, at.y + up, at.z));
+    return room(r.yaw, pitch, far);
+  }
 
   /** The nearest creature in sight that is coming for the hero. */
   function watch(g: Game) {
@@ -167,7 +179,8 @@ export function makeCamera(game: Game): Rigging {
       boom = (g.tuning as Tuned).camera.back;
       home = null;
       fall = lock = grip = aim = talk = show = dread = hang = lying = lead = cramped = flung = scale = hold = 0;
-      offWall = 9;
+      offWall = stooped = 9;
+      duck = 0;
       wary = paired = round = null;
       snug = 1;
       shove.set(0, 0, 0);
@@ -308,7 +321,7 @@ export function makeCamera(game: Game): Rigging {
       // Over whoever is lying on the floor.
       lying += ((p.move === 'dead' ? 1 : 0) - lying) * damp(2.2, dt);
       const tip = fall * 0.3 * (1 - lock) + (p.move === 'glide' ? 0.08 : 0) - hang * 0.2 + lying * 0.42 - dread * 0.05 - climb * 0.26 - scale * 0.24;
-      const pitch = clamp(r.pitch + tip, -1.05, 1.35);
+      let pitch = clamp(r.pitch + tip, -1.05, 1.35);
 
       /* where it stands */
       back += (c.aimBack - back) * aim;
@@ -320,11 +333,26 @@ export function makeCamera(game: Game): Rigging {
       // Running across the picture, more of it lies ahead than behind.
       const across = (p.vel.x * right.x + p.vel.z * right.z) * (1 - aim) * (1 - near) * (1 - scale);
       lead += (clamp(across * 0.22, -1.8, 1.8) - lead) * damp(3, dt);
-      behind(r.yaw, pitch, dir);
       chest.copy(p.pos);
       chest.y += Math.max(0.35, p.height - 0.35);
+      let up = (p.crouch ? c.up * 0.72 : c.up) * (1 - show * (p.move === 'sit' ? 0.55 : 0.12));
+      /* going under something: down with them, and up again once it is through as well */
+      stooped = p.height < STAND - 0.1 ? 0 : stooped + dt;
+      if (stooped < 1.6 || duck > 0.01) {
+        const over = clearance(g, up, pitch, back);
+        let low = 0;
+        if (over < back * 0.8)
+          for (const b of BOWS) {
+            const free = clearance(g, DUCK, b, back);
+            if (free > low + 0.3) (low = free), (bow = b);
+          }
+        const want = low > over + 0.4 ? 1 : p.move === 'slide' ? 0.55 : 0;
+        duck += (want - duck) * damp(want > duck ? 16 : 5, dt);
+        up += (DUCK - up) * duck;
+        pitch += (Math.min(pitch, bow) - pitch) * duck;
+      }
+      behind(r.yaw, pitch, dir);
       g.solids.nudge(pivot.copy(chest), BALL + 0.01);
-      const up = (p.crouch ? c.up * 0.72 : c.up) * (1 - show * (p.move === 'sit' ? 0.55 : 0.12));
       reachOut(look.set(at.x, at.y + up + aim * 0.05, at.z));
       reachOut(look.copy(pivot).addScaledVector(right, (side + lead) * (1 - show)));
       snug += ((aim > 0.5 ? 1 : doorway(g, back)) - snug) * (dt ? damp(3, dt) : 1);

@@ -21,22 +21,29 @@ export const moth: SceneBook = {
       // Something walks past, in one boot. It is your boot. The room looks after what happens to it (world/regions/thrums/things.ts).
       const nib = b.game.things.near(hero.pos, 9).find((e) => e.kind === 'nib' && !e.gone);
       if (nib) {
-        await s.shot(eye, nib, { over: 0.7, fov: 40 });
-        await s.wait(2.7);
+        // The picture stays where it is, and the boot goes across it.
+        const turn = hero.yaw + 1;
+        await s.shot(eye, eye.clone().add(v(Math.sin(turn) * 3, 0.28, Math.cos(turn) * 3)), { over: 0.7, fov: 40 });
+        await s.wait(2.9);
       }
       const f = b.who;
       if (f) {
-        // Somebody leans in, from where the hat is.
+        // Somebody leans in, from beside the hat, with the ceiling behind them.
         const was = f.pos.clone(),
           yaw = f.yaw;
-        f.pos.copy(hero.pos).addScaledVector(feet, -1.75).add(v(feet.z * 0.25, 0.12, -feet.x * 0.25));
-        face(f, hero.pos);
+        const here = hero.pos.clone().addScaledVector(feet, -1).add(v(feet.z * 0.85, 0, -feet.x * 0.85));
+        // They have somewhere to be, and would be off there.
+        const stay = s.every(() => {
+          f.pos.copy(here);
+          face(f, hero.pos);
+        });
         const back = () => {
+          stay();
           f.pos.copy(was);
           f.yaw = yaw;
         };
         s.finally(back);
-        await s.shot(eye, f, { over: 0.6, fov: 50 });
+        await s.shot(eye.clone().addScaledVector(feet, -0.05).setY(hero.pos.y + 0.16), f, { over: 0.6, fov: 54 });
         s.sound('talk-farthing', f.pos);
         await s.wait(1.3);
         (f as { play?(a: string, t: number): void }).play?.('tap', 1.4);
