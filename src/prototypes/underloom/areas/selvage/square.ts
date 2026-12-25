@@ -48,7 +48,7 @@ function fountain(k: Kit) {
   }
   m.poly(Array.from({ length: n }, (_, i): P => [
     p(2.86, i)[0], 0.24, p(2.86, i)[1]
-  ]), { tex: 'earth', tint: 0x7a6c54, cell: 1.4 });
+  ]), { tex: 'plaster', tint: 0x7a6c54, cell: 1.4 });
   for (let i = 0; i < 9; i++) {
     const a = k.r() * 6.3,
       r = k.pick(1.9, 2.6);
@@ -63,7 +63,7 @@ function fountain(k: Kit) {
       r = k.pick(1.85, 2.7);
     m.lathe(
       Math.sin(a) * r, 0.245, Math.cos(a) * r, [[0, 0.075], [0.02, 0.06]], 6,
-      { tint: [0xc9b387, 0x9a5a44, 0x7f8f82][i % 3], solid: false, cell: 9 }
+      { tex: 'iron', tint: [0xc9b387, 0x9a5a44, 0x7f8f82][i % 3], solid: false, cell: 9 }
     );
   }
   const wood: Coat = { tex: 'plank', tint: 0x9a7a58, solid: 'wood', uv: 2, cell: 1.4 },
@@ -78,7 +78,7 @@ function fountain(k: Kit) {
     m.lathe(
       0, BOBBIN, 0,
       [[0, 0.42], [0.2, 0.5], [0.34, 0.3], [0.9, 0.22], [1.0, 0.36], [1.24, 0.36], [1.36, 0.12], [2.1, 0.05]], 8,
-      { tex: 'brass', tint: tint.brass, solid: 'metal', cell: 9 }
+      { tex: 'iron', tint: tint.brass, solid: 'metal', cell: 9 }
     );
     // Spouts, dry. One still drips on certain mornings, according to people who get up.
     for (let i = 0; i < 4; i++) m.at(0, 0, 0, (i * Math.PI) / 2 + 0.4, () => {
@@ -90,7 +90,7 @@ function fountain(k: Kit) {
     });
   });
   // The loose end of the thread, still going up to wherever it came from.
-  m.cable([1.0, 4.1, 0.9], [7.4, 8.6, -12.6], 0.6, 0.045, { tex: 'sv-wound', tint: 0x7fc0ac, uv: 0.6, cell: 9 }, true);
+  k.cord([1.0, 4.1, 0.9], [7.4, 8.6, -12.6], 0.6, 0.045, { tex: 'sv-wound', tint: 0x7fc0ac, uv: 0.6, cell: 9 }, true);
   k.festoon([0.3, 7.2, 0.2], [7.6, 4.3, 3], 0.6, 7, 0.6);
   k.festoon([-0.3, 7.2, 0.2], [-8.6, 5.4, 6.6], 0.7, 8, 0.6);
   k.festoon([-0.2, 7.2, -0.3], [-8.7, 6.2, -2.4], 0.7, 8, 0.6);
@@ -128,8 +128,8 @@ function stoveHouse(k: Kit) {
         );
         k.beam([q - 1, 2.48, 0.05], [q + 1, 2.48, 0.05], 0.16, 0.16, trim);
         m.box(q, 0.93, 0.12, 2, 0.12, 0.26, trim, 'nb');
-        k.halos.add(m.world(q, 1.7, -0.06), 0xffa24e, 3, 0.35);
-        m.box(q, 0.66, 0.3, 1.5, 0.24, 0.3, { ...trim, tint: tint.rust }, 'nb', { tex: 'moss', tint: 0x6d6a4a, solid: false });
+        k.halo(q, 1.7, -0.06, 0xffa24e, 3, 0.35);
+        m.box(q, 0.66, 0.3, 1.5, 0.24, 0.3, { ...trim, tint: tint.rust }, 'nb', { tex: 'cloth', double: true, tint: 0x6d6a4a, solid: false });
         m.card(q, 0.88, 0.3, 1.45, 0.45, 0, { tex: 'grass', tint: 0x7d8258, sway: true });
       }
       k.sign(-2.35, 2.95, 'stove', 1.9);
@@ -153,7 +153,7 @@ function stoveHouse(k: Kit) {
       k.wall(d, h, t, s > 0 ? [{ x: 0.6, w: 1.1, y: 1.1, h: 1.3 }] : [], out, inn, true);
       if (s > 0) {
         k.panel(0.6, 1.1, 1.1, 1.3, 'reader', -0.1, { double: true, glow: 0.85, solid: 'glass' });
-        k.halos.add(m.world(0.6, 1.7, -0.06), 0xffa24e, 2.6, 0.3);
+        k.halo(0.6, 1.7, -0.06, 0xffa24e, 2.6, 0.3);
       } else k.wallLamp(-1.5, 2.7, { radius: 7, power: 0.9 });
       k.drip([-3.6, 3.86, 0.05], [2, 3.86, 0.05], 0.8);
       k.m.box(-2.4, 0, 0.4, 1.7, 1, 0.6, { tex: 'plank', tint: 0x6e5a44, solid: 'wood', uv: 1.2, cell: 9 }, 'b');
@@ -194,7 +194,7 @@ function stoveHouse(k: Kit) {
         a, 0.07, b, yaw,
         () => m.quad(
           [-l / 2, 0, q / 2], [l / 2, 0, q / 2], [l / 2, 0, -q / 2], [-l / 2, 0, -q / 2],
-          { tex: 'sv-town', solid: 'cloth', cell: 1.4 }, cell(name)
+          { tex: 'sv-town', solid: 'cloth', double: true, cell: 1.4 }, cell(name)
         )
       );
     rug('rugred', 0.2, 1.9, 2.5, 3.2, Math.PI / 2 + 0.08);
@@ -239,7 +239,7 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
   m.box(0, 3.05, back + 0.22, 3.6, 0.08, 0.44, { ...oak, tint: tint.board });
   for (let i = 0; i < 7; i++) m.lathe(
     -1.5 + i * 0.5, 3.13, back + 0.22, [[0, 0.07], [0.12, 0.17]], 6,
-    { tex: 'earth', tint: i === 4 ? 0x7f8f82 : 0xa2694c, solid: false, cell: 9 }, false
+    { tex: 'plaster', tint: i === 4 ? 0x7f8f82 : 0xa2694c, solid: false, cell: 9 }, false
   );
   // Bowls that are waiting for somebody.
   k.table(3.6, 0.05, 1, 1.9, 1.1, 0.1);
@@ -251,7 +251,7 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
     [3.7, 0.8],
     [4.2, 1.25],
   ])
-    m.lathe(x, 0.85, z, [[0, 0.08], [0.11, 0.17]], 7, { tex: 'earth', tint: 0xb07a58, solid: false, cell: 9 }, false);
+    m.lathe(x, 0.85, z, [[0, 0.08], [0.11, 0.17]], 7, { tex: 'plaster', tint: 0xb07a58, solid: false, cell: 9 }, false);
   // Kettles on a rail, smallest first, with one missing.
   k.beam([-w / 2 + 0.5, h - 0.75, 2.9], [w / 2 - 0.5, h - 0.75, 2.9], 0.06, 0.06, { tex: 'iron', tint: tint.iron, solid: false });
   for (let i = 0; i < 7; i++) {
@@ -262,7 +262,7 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
         0, 0, 0, [[0, s * 0.9], [s * 0.8, s * 1.2], [s * 1.6, s * 0.7], [s * 1.8, 0.02]], 7,
         { tex: 'verdigris', tint: i % 2 ? 0xa8785a : 0x6f8a7a, solid: false, cell: 9 }
       );
-      m.bar([0, s * 1.6, 0], [0, s * 3.2, 0], 0.012, { tint: 0x2a241e, solid: false }, 3);
+      m.bar([0, s * 1.6, 0], [0, s * 3.2, 0], 0.012, { tex: 'iron', tint: 0x2a241e, solid: false }, 3);
     });
   }
   // A shelf to sleep on, under the south eave. The ladder is a formality.
@@ -273,11 +273,11 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
     side - 1.52, 0, -0.4, -Math.PI / 2,
     () => m.quad(
       [-0.35, 0, 0.12], [0.35, 0, 0.12], [0.35, 2.5, 0], [-0.35, 2.5, 0],
-      { tex: 'sv-cut', solid: 'web', double: true, cell: 9 }, cut('ladder')
+      { tex: 'sv-cut', solid: 'web', double: true, sway: true, cell: 9 }, cut('ladder')
     )
   );
-  m.box(side - 0.72, 2.35, -2.4, 1.2, 0.22, 2, { tex: 'quilt', tint: 0x5f9c84, solid: 'cloth', uv: 1.4 }, 'b');
-  m.box(side - 0.72, 2.57, -3.2, 0.9, 0.15, 0.4, { tex: 'cloth', tint: 0xd8caa8, solid: false }, 'b');
+  m.box(side - 0.72, 2.35, -2.4, 1.2, 0.22, 2, { tex: 'cloth', double: true, tint: 0x5f9c84, solid: 'cloth', uv: 1.4 }, 'b');
+  m.box(side - 0.72, 2.57, -3.2, 0.9, 0.15, 0.4, { tex: 'cloth', double: true, tint: 0xd8caa8, solid: false }, 'b');
   // Wood, coal, onions.
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3 - i; j++) m.bar(
     [-1.75 - j * 0.3 - i * 0.15, 0.2 + i * 0.26, back + 0.1], [-1.75 - j * 0.3 - i * 0.15, 0.2 + i * 0.26, back + 1],
@@ -296,7 +296,7 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
     ])
       m.quad(
         [x - 0.72, 3.2 - l, 0.1], [x + 0.72, 3.22 - l, 0.1], [x + 0.75, 3.2, 0.12], [x - 0.75, 3.2, 0.12],
-        { tex: 'quilt', tint: c, solid: false, cell: 1.2 }
+        { tex: 'sv-town', tint: c, solid: false, double: true, cell: 1.2 }, cell('ruggreen')
       );
   });
 }
@@ -305,7 +305,7 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
 function stall(k: Kit) {
   const { m } = k;
   m.at(10.7, 0, 11.65, -Math.PI / 2, () => {
-    const c: Coat = { tex: 'tar', tint: 0x9a7a5c, solid: 'wood', foot: 0.5, cell: 2 };
+    const c: Coat = { tex: 'plank', tint: 0x9a7a5c, solid: 'wood', foot: 0.5, cell: 2 };
     m.box(0, 0, 0, 3.6, 3.15, 4.5, c, 'tb');
     m.at(0, 3.15, 0, 0, () => k.roof(3.5, 4.4, { kind: 'flat', rise: 0 }, c));
     m.at(0, 0, 2.25, 0, () => {
@@ -315,7 +315,7 @@ function stall(k: Kit) {
       k.fascia(0, 3.35, 'three', 2.6);
       // Counter with a front of quilt squares; three round holes at three heights to look out of.
       m.box(
-        0, 0, 1.5, 2.9, 0.9, 0.7, { tex: 'quilt', tint: 0xa88a6c, solid: 'wood', cell: 9, foot: 0.4 }, 'b',
+        0, 0, 1.5, 2.9, 0.9, 0.7, { tex: 'plank', tint: 0xa88a6c, solid: 'wood', cell: 9, foot: 0.4 }, 'b',
         { ...oak, tint: tint.board }
       );
       m.box(0, 0.05, 0.62, 1.5, 0.35, 0.9, { ...oak, tint: tint.board, cell: 9 }, 'b');
@@ -355,11 +355,11 @@ function stall(k: Kit) {
 
 /** East rail: five bells that tell you which way the shuttle is pulling. */
 export const bells: P[] = [
-  [18.5, 1.25, 7.4],
-  [18.6, 1.25, 3.6],
-  [18.6, 1.25, -0.2],
-  [18.6, 1.25, -4],
-  [18.6, 1.25, -7.8],
+  [21.3, 1.25, 7.4],
+  [21.4, 1.25, 3.6],
+  [21.4, 1.25, -0.2],
+  [21.4, 1.25, -4],
+  [21.4, 1.25, -7.8],
 ];
 function promenade(k: Kit) {
   const { m } = k,
@@ -373,18 +373,17 @@ function promenade(k: Kit) {
     k.beam([x, 2.72, z - 0.85], [x, 2.72, z + 0.85], 0.22, 0.24, wood);
     m.at(x, 0, z, -Math.PI / 2, () => k.panel(0, 0.09, 0.44, 0.3, 'n' + (i + 1), 0.62));
     // The mooring itself, over the side and away down.
-    m.cable([x, 2.8, z], [x + 3, -6, z + 0.4], -0.6, 0.05, { tex: 'rope', tint: tint.rope, cell: 9 });
-    m.bar([x + 3, -6, z + 0.4], [x + 3.4, -60, z + 1], 0.05, { tex: 'rope', tint: tint.rope, solid: false, cell: 999 }, 4);
+    k.cord([x, 2.8, z], [x + 2.3, 0.1, z + 0.4], -0.4, 0.05, { tex: 'rope', tint: tint.rope, cell: 9 });
   });
   // Number four went over the side in the spring. Its frame has been swept daily since.
   const [x, , z] = bells[3];
   m.bar([x, 2.6, z], [x + 0.04, 2.1, z + 0.03], 0.025, { tex: 'rope', tint: tint.rope, solid: false }, 3);
-  k.bench(17.2, 0, 5.5, 1.8, Math.PI / 2);
-  k.bench(17.2, 0, -2.1, 1.8, Math.PI / 2);
-  k.lampPost(17.3, 0, 9.6, 0.9, { radius: 9 });
-  k.lampPost(17.4, 0, -10.6, 1.9, { radius: 9 });
+  k.bench(19.8, 0, 5.5, 1.8, Math.PI / 2);
+  k.bench(19.8, 0, -2.1, 1.8, Math.PI / 2);
+  k.lampPost(19.6, 0, 9.6, 0.9, { radius: 9 });
+  k.lampPost(19.8, 0, -10.6, 1.9, { radius: 9 });
   k.tufts([half(8) - 0.7, 0, 9], [half(-8) - 0.7, 0, -9], 9, 0.45);
-  k.festoon([16.6, 3.6, -5.2], [18.6, 2.9, 7.6], 0.4, 9, 0);
+  k.festoon([17.2, 4, -5.2], [21.4, 2.9, 7.6], 0.4, 9, 0);
 }
 
 /** The bell-pull: a post, a small bell, a rope with a tassel. Pulling it asks for the Beat. */

@@ -1,0 +1,34 @@
+/** The town's own Kit (areas/selvage/kit.ts) for a shape: lamps and shutters are left as marks, for `limbs` in town.live.ts to hang there. */
+import { Kit } from '../../../areas/selvage/kit';
+import { paintSelvage } from '../../../areas/selvage/paint';
+import type { Mason } from '../../../areas/mason';
+import type { P3, Room, ShapeKit } from '../../types';
+
+paintSelvage();
+
+/** The Kit, and what to call when the shape is done: it writes down what each lamp and leaf is like, three numbers to a mark. */
+export function hands(m: Mason, r: ShapeKit): { k: Kit; note(): void } {
+  const says: [string, P3][] = [];
+  let halos = 0;
+  const k = new Kit(m, {
+    lamp(_m, x, y, z, drop, size, phase) {
+      r.mark('lamp', x, y, z);
+      says.push(['lamp is', [drop, size, phase]]);
+    },
+    leaf(_m, x, y, z, open, w, h, color, phase) {
+      r.mark('leaf', x, y, z);
+      says.push(['leaf is', [open, w, h]], ['leaf has', [color, phase, 0]]);
+    },
+    halo(_m, x, y, z, color, size, level, waver) {
+      r.halo(x, y, z, color, size, level, waver);
+      return halos++;
+    },
+  });
+  return { k, note: () => says.forEach(([name, n]) => r.mark(name, ...n)) };
+}
+/** The numbers again, in the same order. */
+export function told(r: Room, name: string): P3[] {
+  if (!r.has(name)) return [];
+  const o = r.p(0, 0, 0);
+  return r.marks(name).map(({ at }) => [at.x - o.x, at.y - o.y, at.z - o.z]);
+}
