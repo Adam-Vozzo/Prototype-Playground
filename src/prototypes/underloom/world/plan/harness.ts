@@ -80,7 +80,9 @@ const harness: RegionPlan = {
       name: 'The Provost\'s Court', role: 'boss', mins: 3, secs: 12,
       idea: 'A bell four metres tall with a person\'s patience. The Provost has been listening for the loom for eleven generations, and heard you come in at the porch.',
       stands: { hob: 'By the bell rope, near the door.' },
-      events: [{ flag: '#provost', what: 'Boss and second Hand: the Provost. Every blow rings, and every ring calls; the strings of the court are your floor. Hob can be fetched to it: he takes the second half of the fight, by talking. Gives up a stay and says why the Toll is rung: to give people time. That was all they could do.', needs: 'bell+#tuned', mins: 12 }],
+      events: [{ flag: '#provost', what: 'Boss and second Hand: the Provost. Every blow rings, and every ring calls; the strings of the court are your floor. Hob can be fetched to it: he takes the second half of the fight, by talking. Gives up a stay and says why the Toll is rung: to give people time. That was all they could do.', needs: 'bell+#tuned', mins: 12 },
+        // asked for, never pressed on you; the prize is a knot, worn on the smock and used at the last row
+        { flag: '#provost-again', what: 'The Provost, without a clapper, has to be the bell. No sound at all this time: you read it from the strings, and answer with your own hat.', needs: '#reader+#provost', mins: 9 }],
       items: [{ id: 'toll', kind: 'stitch', what: 'toll', needs: '#provost' }],
       life: { beadle: 2 },
     },

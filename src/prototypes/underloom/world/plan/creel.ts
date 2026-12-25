@@ -77,7 +77,9 @@ const creel: RegionPlan = {
     dowager: {
       name: 'The Dowager\'s Perch', role: 'boss', mins: 3, secs: 12, bed: 'perch',
       idea: 'The top rail, and the oldest pair of scissors in the world, in mourning black, who cannot bear anything to hang loose. Your scarf hangs loose.',
-      events: [{ flag: '#dowager', what: 'Boss: Dowager Shears. She cuts what you stand on; make her cut the thread that holds the chandelier of bobbins up. Or give her the scissors-grinder\'s page and she will let you by.', needs: 'tacking', mins: 9 }],
+      events: [{ flag: '#dowager', what: 'Boss: Dowager Shears. She cuts what you stand on; make her cut the thread that holds the chandelier of bobbins up. Or give her the scissors-grinder\'s page and she will let you by.', needs: 'tacking', mins: 9 },
+        // asked for, never pressed on you; the prize is a knot, worn on the smock and used at the last row
+        { flag: '#dowager-again', what: 'Dowager Shears asks for another. She has sharpened, and cuts to a dance tune: three measures, and on the third you may take the scissors from her and lead.', needs: '#reader+#dowager', mins: 9 }],
     },
     run: {
       name: 'The Run', role: 'story', mins: 4, secs: 10,

@@ -82,7 +82,9 @@ const cards: RegionPlan = {
       name: 'The Reading', role: 'boss', mins: 3, secs: 10,
       idea: 'Something thin and very old with a card in each of its hands, reading you out loud half a second before you do it.',
       stands: { quillon: 'Near the way in, out of the fight.' },
-      events: [{ flag: '#reader', what: 'Boss and fourth Hand: the Reader. It answers whatever you did last time, so never do anything twice. When it runs out of cards it has to look at you. Gives up a stay, and is frightened, and then not.', needs: 'toll+bell', mins: 12 }],
+      events: [{ flag: '#reader', what: 'Boss and fourth Hand: the Reader. It answers whatever you did last time, so never do anything twice. When it runs out of cards it has to look at you. Gives up a stay, and is frightened, and then not.', needs: 'toll+bell', mins: 12 },
+        // asked for, never pressed on you; the prize is a knot, worn on the smock and used at the last row
+        { flag: '#reader-again', what: 'The Reader has thrown the cards away and wants to be surprised. It learns nothing and guesses everything, and it laughs when it is wrong.', needs: '#reader+unpick', mins: 9 }],
       items: [{ id: 'ca-pocket-read', kind: 'pocket', needs: '#reader' }],
     },
     lastcard: {

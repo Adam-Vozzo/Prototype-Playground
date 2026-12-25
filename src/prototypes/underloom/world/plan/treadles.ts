@@ -89,7 +89,9 @@ const treadles: RegionPlan = {
     foot: {
       name: 'The Foot', role: 'boss', mins: 4, secs: 14,
       idea: 'An old woman the size of a house, sitting on the bottom with her hands in her lap and one foot down. She has been holding her breath for eleven generations.',
-      events: [{ flag: '#treadler', what: 'Boss and third Hand: the Treadler. She will not hit you; she only stamps, and the water does the rest. You climb her, with a line, to be heard. Gives up a stay, breathes out, and lifts her foot.', needs: 'plumb+#left+#right', mins: 12 }],
+      events: [{ flag: '#treadler', what: 'Boss and third Hand: the Treadler. She will not hit you; she only stamps, and the water does the rest. You climb her, with a line, to be heard. Gives up a stay, breathes out, and lifts her foot.', needs: 'plumb+#left+#right', mins: 12 },
+        // asked for, never pressed on you; the prize is a knot, worn on the smock and used at the last row
+        { flag: '#treadler-again', what: 'The Treadler dances. Both feet, no water, and the whole pedal street goes up and down like a keyboard. She calls the steps.', needs: '#reader+#treadler', mins: 9 }],
       items: [{ id: 'tr-notion-cushion', kind: 'notion', what: 'cushion', needs: '#treadler' }],
     },
     lowroad: {

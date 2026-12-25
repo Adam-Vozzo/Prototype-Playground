@@ -125,6 +125,15 @@ high (Treadles, Cards, Crown in any order), narrow again (Roll, `#row`, Reed).
 **Growing:** patches 16 (3 make a stitch of health, 5 to 10), spools 6 (thread 9 to 15), tempers 5 (Crook 5, 6, 7.5, 9, 11, 13 damage), pins 2 to 7, pockets 5 (notions worn 3 to 8), three heads for the Crook, 10 stitches.
 A patch, spool or temper always comes with a small ceremony: you sit, and sew.
 
+**Here all along.** Three habits work everywhere from the first minute. Nobody explains them, each is shown once in passing in the Thrums, and most people will find the second or third time that they have been walking past them for hours.
+1. **Loose ends.** A saffron thread's end sticking out of something that isn't saffron. Pull it (the use key, or strike it).
+2. **Standing still.** Do nothing for one whole phrase of the music where the draught moves your scarf the wrong way, and whoever was waiting for you to go comes out.
+3. **Knocking.** Things that are hollow answer one note lower. Strike them twice.
+About fifty in all, four or so a region, most of them a small scene, a view or a short cut, some a patch or a page, never something you need. One in five sits in a room everyone crosses many times.
+
+**The shape of the hours.** The story in about 10 to 12, and nearly twice that to see it all, as in Tunic or Dishonored. The planning script guesses 14:30 for a curious first time; it doesn't count dying or being lost, and it may be generous about how long people look at a room.
+So hours never come from walking, waiting or gathering. They come from fights worth a second dance, things that were there all along, and people who have changed when you call again.
+
 ## 5. Who lives where
 
 Two animals almost everywhere (Nib, Snips). The rest belong somewhere. Species and counts per room are in the plan's `life`.
@@ -187,9 +196,11 @@ Prose rules from [design.md](design.md) §4 hold: a plain fact, then an odd one.
 stitch in it, the hoist running. 4 `#dyer` coloured awnings. 5 `#provost` singing from above at dusk; the choristers nest on the thimble roof. 6 `#treadler` the shuttle runs, and the wash floods the
 square: dark stoves, boats, everyone upstairs; Pim fixes the drain if fetched. 7 `#farthing` a fourth hat on the coat. 8 `#row` the town hangs four degrees out of true, the bunting points, Quillon's and Hob's places are empty, and everyone is packing, and nobody goes.
 
-**The shuttle** (after `#treadler`, hour 8-11): stops at Selvage, Fringe, Counting House, Mixing Floor, Moon Room, Mooring Head. You board it on foot and look out of the window. It does not run after `#row` until the end.
+**The shuttle** (after `#treadler`, hour 8-11): stops at Selvage, Fringe, Counting House, Mixing Floor, Moon Room, Mooring Head. You board it on foot and look out of the window. After `#row` it goes by itself,
+one stop every Beat, whoever is aboard: the quickest way to see what one row changed.
 
-**Commissions** (20, on the board; none asks for more than five of a thing; none hides a stitch): each changes something you can see and is about somebody. The four from the prototype stay.
+**Commissions** (20, on the board; none asks for more than five of a thing; none hides a stitch): each changes something you can see, is about somebody
+whose life has moved on when you come back, and goes by way of at least one room that has changed since you were there (`flip`). Never a gather job, a long way back or a wait.
 
 ## 7. Bosses
 
@@ -197,6 +208,9 @@ Each uses its region's rule and is beatable with that region's stitch. Tells are
 Those marked ◇ can end without killing.
 
 Snarl · Carder · Dowager Shears ◇ · Master Murrey ◇ · Dam Tinea ◇ · the Provost ◇ · Old Pike (optional) ◇ · the Treadler ◇ · the Reader ◇ · the Old Kite ◇ · Mr Snell. What each does is in its event in the plan.
+**Asked for again.** Once all four stays are out, the Dowager and the Hands have nothing left to guard. Look in on any of them and they ask, politely, whether you'd care to: same room, the bed next door,
+a new idea each, for pleasure, and never pressed. The prize is a knot, worn on the smock; the last row has a use for every knot you know. It is the best fighting in the game, and nobody need see it.
+
 Smaller set fights: Jaw Run, White Den, Washing Day, Vergers' Walk, Deckle Yard, the Long Dance, the Batten.
 
 ## 8. Looks

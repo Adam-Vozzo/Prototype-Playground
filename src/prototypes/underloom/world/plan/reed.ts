@@ -15,25 +15,25 @@ const reed: RegionPlan = {
   box: { min: [-90, -30, 90], max: [90, 180, 230] },
   rooms: {
     armfoot: {
-      name: 'Foot of the Arm', role: 'way', open: true, mins: 3, secs: 12,
+      name: 'Foot of the Arm', role: 'way', open: true, mins: 2, secs: 12,
       idea: 'You ride the arm down out of the sky on the back-stroke, past every storey you know, and step off before it goes forward.',
     },
     dents: {
-      name: 'The Dents', role: 'test', open: true, mins: 7, secs: 20,
+      name: 'The Dents', role: 'test', open: true, mins: 5, secs: 20,
       idea: 'Teeth of iron sixty metres high, a body\'s width apart, with threads between them. In, through, and out on the count of six.',
       life: { filament: 3 },
     },
     batten: {
-      name: 'The Batten', role: 'test', open: true, mins: 7, secs: 20, bed: 'batten',
+      name: 'The Batten', role: 'test', open: true, mins: 5, secs: 20, bed: 'batten',
       idea: 'The beam the teeth are set in, swinging. For half of every stroke the wall is the floor.',
       life: { shuttlejaw: 1, kite: 1 },
     },
     rowend: {
-      name: 'The End of the Row', role: 'test', open: true, mins: 6, secs: 18,
+      name: 'The End of the Row', role: 'test', open: true, mins: 5, secs: 18,
       idea: 'Everyone you helped, one at a time, holding something for you for exactly one stroke.',
     },
     shed: {
-      name: 'The Shed', role: 'way', open: true, mins: 4, secs: 14, bed: 'shed',
+      name: 'The Shed', role: 'way', open: true, mins: 2, secs: 14, bed: 'shed',
       idea: 'Threads above, threads below, and the air between them where the shuttle goes. Very bright. No sound at all.',
     },
     fell: {

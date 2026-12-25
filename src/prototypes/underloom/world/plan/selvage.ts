@@ -41,7 +41,7 @@ const selvage: RegionPlan = {
     cellar: {
       name: 'Oakum\'s Cellar', role: 'story', mins: 4, secs: 10,
       idea: 'Behind the stove, forty baskets of picked thread sorted by colour, one of them the colours of you. And a door she never mentioned, which goes to the bottom of the world.',
-      items: [{ id: 'se-pocket-cellar', kind: 'pocket', how: 'Sewn into a very small smock, one of several, all your size.' }],
+      items: [{ id: 'se-pocket-cellar', kind: 'pocket', needs: 'toll', how: 'Sewn into a very small smock, one of several, all your size, in a glass-fronted press with no handle. You can see them the first night. Ring, and it opens.' }],
     },
   },
   doors: [

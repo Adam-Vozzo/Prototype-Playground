@@ -20,6 +20,7 @@ tell a friend. If a room is done and the idea isn't the first thing you'd say ab
 - **More than one way through** wherever the hero could take a clever route: over, under, by stealth, by animal, by moving matter about. Don't build a wall to stop somebody being clever; put something small there for them instead.
 - **Three things to notice**, one of them nothing to do with you: a room was used for something, by people of a certain size, and stopped on a certain day. Things are worn where hands went.
 - **The change that people will see.** Regions change after big events (`flip`), and `node tools/underloom/plan.mjs --walk` shows which rooms a player comes back through afterwards. Spend the work there. In the others the change is light, sound and who's about.
+- **Three habits work everywhere** (world.md §4, "Here all along"): loose ends, standing still, knocking. Put four or so in your region with `r.habit(...)`; at least one in a room people cross often.
 - **Some rooms are secrets.** 56 of the 156 aren't on the way to anything. Don't point at them; leave a clue a curious person would follow, and make the find worth it.
 - **No dead air.** Every dead end has something in it. Every walk of more than eight seconds has something to do, see or be nervous about.
 - **Locks are places.** Each thing that stops you looks like itself from ten metres, can be seen from the way in, and has the reward or the way on visible behind it. The same thing never stops you in one room and not in the next.
