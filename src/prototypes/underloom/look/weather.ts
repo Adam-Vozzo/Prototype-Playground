@@ -86,7 +86,7 @@ const around = (g: T.BufferGeometry, lo: V3, hi: V3, more = 1) => (g.boundingSph
 export function falling(sort: FallingSort, lo: V3, hi: V3, o: { color?: number; n?: number; thick?: number; wind?: [number, number]; size?: number; glow?: number } = {}): Patch {
   const s: Sort = sorts[sort],
     box = hi.clone().sub(lo),
-    n = Math.max(3, Math.min(900, Math.round((o.n ?? ((box.x * box.y * box.z) / 1000) * s.thick * (o.thick ?? 1)) * (calm ? 0.5 : 1)))),
+    n = Math.max(3, Math.min(s.shape === 2 ? 2600 : 900, Math.round((o.n ?? ((box.x * box.y * box.z) / 1000) * s.thick * (o.thick ?? 1)) * (calm ? 0.5 : 1)))),
     r = random(((lo.x * 7 + lo.z * 13 + n) | 0) & 0xffff),
     g = card(),
     at = new Float32Array(n * 4),
@@ -112,6 +112,7 @@ export function falling(sort: FallingSort, lo: V3, hi: V3, o: { color?: number; 
       uGlow: { value: o.glow ?? s.glow ?? 0 },
     },
     defines: { SHAPE: s.shape },
+    side: T.DoubleSide,
     vertexShader: /* glsl */ `
       attribute vec4 aAt, aUv;
       varying vec2 vUv, vAt; varying vec3 vWorld; varying float vShade, vSeed;
@@ -128,7 +129,7 @@ export function falling(sort: FallingSort, lo: V3, hi: V3, o: { color?: number; 
         vec2 q = position.xy;
         #if SHAPE == 2
           // A needle lies along the way it falls and is as thin as a pixel lets it be.
-          up = normalize(-uWay); right = normalize(cross(up, p - cameraPosition)); q *= vec2(max(.012, d * .0016), 1.) / vec2(max(s, .001), 1.);
+          up = normalize(-uWay); right = normalize(cross(up, p - cameraPosition)); q *= vec2(max(.016, d * .0019), 1.) / vec2(max(s, .001), 1.);
         #else
           float a = uTime * (aAt.x - .5) * 1.2 + aAt.z * 6.28, sn = sin(a), cs = cos(a);
           #if SHAPE == 3
@@ -171,7 +172,7 @@ export function splashes(at: V3, w: number, d: number, o: { color?: number; n?: 
   g.setAttribute('aAt', new T.InstancedBufferAttribute(new Float32Array(Array.from({ length: n * 4 }, () => r())), 4));
   around(g, at.clone().add(new T.Vector3(-w / 2, 0, -d / 2)), at.clone().add(new T.Vector3(w / 2, 0, d / 2)));
   const m = new T.ShaderMaterial({
-    uniforms: { ...air, uAt: { value: at.clone() }, uWide: { value: new T.Vector3(w, o.size ?? 0.34, d) }, uTone: { value: new T.Color(o.color ?? 0xdfe8ea) } },
+    uniforms: { ...air, uAt: { value: at.clone() }, uWide: { value: new T.Vector3(w, o.size ?? 0.2, d) }, uTone: { value: new T.Color(o.color ?? 0xdfe8ea) } },
     vertexShader: /* glsl */ `
       attribute vec4 aAt; varying vec2 vAt; varying float vAge; varying vec3 vWorld;
       uniform vec3 uAt, uWide; uniform float uTime;
@@ -189,9 +190,11 @@ export function splashes(at: V3, w: number, d: number, o: { color?: number; n?: 
       void main(){
         float r = length(vAt), w = .26 * (1. - vAge);
         if(vAge > .8 || r > 1. || r < 1. - w - fwidth(r)) discard;
-        gl_FragColor = vec4(airy(uTone), 1.);
+        gl_FragColor = vec4(airy(uTone), .6 * (1. - vAge));
         #include <colorspace_fragment>
       }`,
+    transparent: true,
+    depthWrite: false,
     side: T.DoubleSide,
   });
   return patch(g, m, 'splashes', n);

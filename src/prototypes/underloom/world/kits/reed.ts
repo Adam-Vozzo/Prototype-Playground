@@ -16,7 +16,7 @@
  *   hook        2-8 m                       the reed-hook somebody left hanging
  *   nook        2-5 m                       a cluster to scatter: 'oiler', 'ends', 'gauge'
  *
- * Coats: `floor` (cast), `iron`, `wood` (batten), `warp`, `cloth`, `bright`; `bears` for bearers.ts. Textures: reediron reedcast
+ * Coats: `floor` (cast), `iron`, `wood` (batten), `warp`, `net`, `cloth`, `bright`; `bears` for bearers.ts. Textures: reediron reedcast
  * brightthread warpfloor warpnet fell batten. See them: tools/underloom/kit-sheet.mjs reed pieces
  */
 import { beam, chance, deco, decal, dist, ring, sag, shade, spline, tau, tilted, tube, turned, type Coat, type Kit, type Mason, type P } from './line';
@@ -24,12 +24,14 @@ import type { Bearer } from './bearers';
 import { lamp } from './common';
 export { deco, shade } from './line';
 
-export const hue = { iron: 0xdcdedf, cast: 0xb4b6ba, wood: 0xf0e0c8, warp: 0xf0e8d8, thread: 0xffd890, china: 0xf6f4ec, glare: 0xfff2d8 };
+export const hue = { iron: 0xdcdedf, cast: 0xdadce0, wood: 0xf0e0c8, warp: 0xf0e8d8, thread: 0xffd890, china: 0xf6f4ec, glare: 0xfff2d8 };
 export const iron: Coat = { tex: 'reediron', tint: hue.iron, solid: 'metal', foot: 0 };
 export const cast: Coat = { tex: 'reedcast', tint: hue.cast, solid: 'metal', foot: 0 };
 export const floor: Coat = cast;
 export const wood: Coat = { tex: 'batten', tint: hue.wood, solid: 'wood', foot: 0 };
 export const warp: Coat = { tex: 'warpfloor', tint: hue.warp, solid: 'cloth', foot: 0 };
+/** Threads let light through, so the side in shadow is never black. */
+export const net: Coat = { tex: 'warpnet', tint: hue.warp, solid: false, glow: 0.42, double: true, cell: 6 };
 export const cloth: Coat = { tex: 'fell', tint: hue.warp, solid: 'cloth', foot: 0 };
 export const bright: Coat = { tex: 'brightthread', tint: hue.thread, solid: false, glow: 0.3 };
 export const bears: Bearer = { wood, iron: cast, rope: { tex: 'twist', tint: 0xd8d0c0, solid: false } };
@@ -131,9 +133,9 @@ export function shed(m: Mason, a: P, b: P, w: number, o: { lift?: number; floor?
     for (let i = 0; i < n * 2; i++) {
       const [z0, z1] = [(long * i) / (n * 2), (long * (i + 1)) / (n * 2)],
         uv = [[0, z0 / 2], [w / 2, z0 / 2], [w / 2, z1 / 2], [0, z1 / 2]] as [number, number][];
-      m.quad([w / 2, y(z0, lift), z0], [-w / 2, y(z0, lift), z0], [-w / 2, y(z1, lift), z1], [w / 2, y(z1, lift), z1], deco({ tex: 'warpnet', tint: hue.warp, double: true, cell: 6 }), uv);
+      m.quad([w / 2, y(z0, lift), z0], [-w / 2, y(z0, lift), z0], [-w / 2, y(z1, lift), z1], [w / 2, y(z1, lift), z1], { ...net }, uv);
       if (o.floor ?? true) m.quad([w / 2, y(z0, 0), z0], [-w / 2, y(z0, 0), z0], [-w / 2, y(z1, 0), z1], [w / 2, y(z1, 0), z1], { ...warp, double: true, cell: 4 }, uv);
-      else m.quad([w / 2, y(z0, -lift), z0], [-w / 2, y(z0, -lift), z0], [-w / 2, y(z1, -lift), z1], [w / 2, y(z1, -lift), z1], deco({ tex: 'warpnet', tint: hue.warp, double: true, cell: 6 }), uv);
+      else m.quad([w / 2, y(z0, -lift), z0], [-w / 2, y(z0, -lift), z0], [-w / 2, y(z1, -lift), z1], [w / 2, y(z1, -lift), z1], { ...net }, uv);
     }
     for (let i = 0; i < (o.bright ?? 1); i++) {
       const x = (r() - 0.5) * w * 0.8;

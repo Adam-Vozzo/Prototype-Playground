@@ -11,15 +11,16 @@ function reediron() {
     draw = e.noise(40, 2),
     wide = e.noise(8, 2),
     heat = e.noise(3, 5);
-  e.each((i) => {
-    e.tone[i] = 0.6 + draw[i] * 0.28 + wide[i] * 0.24;
-    e.tone[i] += heat[i] * 0.3;
+  // Flat bands with an edge to each, as steel is where one tool after another went down it; blotches would make stone of it.
+  e.each((i, x) => {
+    const band = Math.sin((x / 80) * 6.283) * 0.5 + Math.sin((x / 80) * 6.283 * 3 + 1) * 0.3 + wide[i] * 0.3;
+    e.tone[i] = 0.6 + (band > 0.42 ? 0.16 : band > 0 ? 0.05 : band > -0.4 ? -0.05 : -0.15) + draw[i] * 0.12 + heat[i] * 0.08;
   });
   for (let n = 0; n < 26; n++) {
     const tone = r() < 0.6 ? 0.2 : -0.18;
     e.walk(r() * 80, r() * 80, 1.57, 20 + r() * 50, 0.02, (i, t) => (e.tone[i] += tone * (1 - t)));
   }
-  return e.relief(0.05).grime(0.08, 3, 4).level(0.58, 0.13).done(ramps.metal, ramps.slate);
+  return e.relief(0.05).grime(0.08, 3, 4).level(0.62, 0.1).done(ramps.metal, ramps.slate);
 }
 /** 4 m. The frame that holds it: cast, black, a raised number and a flange every two metres. */
 function reedcast() {
@@ -35,7 +36,7 @@ function reedcast() {
     if (k < 7 && x % 16 > 5 && x % 16 < 10 && k > 1 && k < 6) (e.z[i] = 3.6), (e.tone[i] += 0.1);
   });
   for (let n = 0; n < 9; n++) e.drip(r() * 128, (r() < 0.5 ? 8 : 72) + r() * 4, 12 + r() * 30, 2, -0.1, 0.6);
-  return e.relief(0.1).grime(0.12, 4, 2).level(0.42, 0.115).done(ramps.metal, ramps.rust);
+  return e.relief(0.1).grime(0.12, 4, 2).level(0.54, 0.1).done(ramps.metal, ramps.rust);
 }
 /** 1 m. The one bright thread, close by: two strands turned round each other. Runs up V. */
 function brightthread() {
