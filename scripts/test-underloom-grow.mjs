@@ -15,7 +15,7 @@ const parts = { grow: [], opening: ['--spawn', 'opening'] };
 const named = process.argv.slice(2).filter((a) => parts[a]);
 const rows = [];
 for (const part of named.length ? named : Object.keys(parts)) {
-  const text = execFileSync('node', [root + 'tools/underloom/shot.mjs', '--area', 'sampler', '--size', '320x180', ...parts[part], '--script', root + `tools/underloom/checks/${part}.js`], {
+  const text = execFileSync(process.execPath, [root + 'tools/underloom/shot.mjs', '--area', 'sampler', '--size', '320x180', ...parts[part], '--script', root + `tools/underloom/checks/${part}.js`], {
     encoding: 'utf8',
     maxBuffer: 1 << 26,
     stdio: ['ignore', 'pipe', 'inherit'],

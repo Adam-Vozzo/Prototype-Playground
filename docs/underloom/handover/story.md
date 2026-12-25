@@ -39,7 +39,7 @@ Not in, or not right:
 ## How to work on it
 - `node tools/underloom/story/orders.mjs --n 40` (17 s): plays 40 orders and holds every line against what was so. Run it after any change to a line. `--facts oakum` prints her lines with what was true each time.
 - `node tools/underloom/story/hearsay.mjs --n 20`: what somebody stuck would hear. `node tools/underloom/story/text.mjs snell` prints his words; without a name, all 34,783.
-- `node tools/underloom/story/film.mjs kite --room crown.roost --out /tmp/kite`: films a scene in its room as a sheet of frames with the words. Also `opening --room none`, `endings --room reed.fell`. One to five minutes.
+- `node tools/underloom/story/film.mjs kite --room crown.roost --out out/kite`: films a scene in its room as a sheet of frames with the words. Also `opening --room none`, `endings --room reed.fell`. One to five minutes.
 - `node tools/underloom/shot.mjs --room selvage.town --hud --blind --script tools/underloom/checks/people.js --query "part=1/2"`, then `2/2`: talk in the real page. Last: 0 wrong of 19, 0 of 12.
 
 ## The voice

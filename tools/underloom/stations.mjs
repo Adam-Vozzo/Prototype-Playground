@@ -19,7 +19,7 @@ if (!walk) {
   console.log('node tools/underloom/stations.mjs out.jpg "room@x,y,z>x,y,z@...;room@..."');
   process.exit(1);
 }
-const run = spawn('node', [join(here, 'shot.mjs'), '--room', walk.split('@')[0], '--script', join(here, 'stations.js'), '--size', '960x540', '--query', 'walk=' + walk], { stdio: ['ignore', 'pipe', 'inherit'] });
+const run = spawn(process.execPath, [join(here, 'shot.mjs'), '--room', walk.split('@')[0], '--script', join(here, 'stations.js'), '--size', '960x540', '--query', 'walk=' + walk], { stdio: ['ignore', 'pipe', 'inherit'] });
 let said = '';
 run.stdout.on('data', (d) => (said += d));
 run.on('close', () => {

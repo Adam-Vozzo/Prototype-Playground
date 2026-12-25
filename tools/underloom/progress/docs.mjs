@@ -94,8 +94,8 @@ for(const d of DOCS){let md=fs.readFileSync(D+d.file,'utf8');for(const[a,b]of FI
 
 /* ---------- the plan ---------- */
 const P=REPO+'/src/prototypes/underloom/world/plan/';
-const {regions}=await import(P+'index.ts'),{stitches,heads}=await import(P+'stitches.ts');
-let walk;try{walk=JSON.parse(run('node',[REPO+'/tools/underloom/plan.mjs','--json'],{maxBuffer:1e8,stdio:['ignore','pipe','ignore']}))}catch(e){walk=JSON.parse(e.stdout)}
+const {pathToFileURL}=await import('node:url'),{regions}=await import(pathToFileURL(P+'index.ts').href),{stitches,heads}=await import(pathToFileURL(P+'stitches.ts').href);
+let walk;try{walk=JSON.parse(run(process.execPath,[REPO+'/tools/underloom/plan.mjs','--json'],{maxBuffer:1e8,stdio:['ignore','pipe','ignore']}))}catch(e){walk=JSON.parse(e.stdout)}
 const species={};for(const m of fs.readFileSync(D+'world.md','utf8').matchAll(/^\| \*\*(\w+)\*\* \| [^|]* \| ([^|]*) \|/gm))species[m[1].toLowerCase()]={name:m[1],line:m[2].trim()};
 const low=n=>n.replace(/^The /,'the '),names={};for(const r of regions)for(const k in r.rooms)names[r.id+'.'+k]=r.rooms[k].name;
 const bossOf=w=>{const m=w.match(/^(?:\w+ )?[Bb]oss[^:]*: (the )?([A-Z][\w' -]*?)(?=[,.]|$)/);return m&&(m[1]?'The ':'')+m[2]};

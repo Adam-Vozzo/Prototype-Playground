@@ -1,7 +1,7 @@
 // Films a scripted moment in its real room: one sheet of frames per reel, each with its second, its room and the words on screen, and a log.
-//   node tools/underloom/story/film.mjs kite --room crown.roost --out /tmp/kite          (films/kite.js, or the path of a reel of your own)
-//   node tools/underloom/story/film.mjs opening --room none --out /tmp/opening
-//   node tools/underloom/story/film.mjs endings --room reed.fell --out /tmp/endings      [--size 390x844 for a phone]
+//   node tools/underloom/story/film.mjs kite --room crown.roost --out out/kite          (films/kite.js, or the path of a reel of your own)
+//   node tools/underloom/story/film.mjs opening --room none --out out/opening
+//   node tools/underloom/story/film.mjs endings --room reed.fell --out out/endings      [--size 390x844 for a phone]
 // Anything else is handed on to shot.mjs. A reel is a few lines that call what film.js offers.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -22,7 +22,7 @@ const out = resolve(take('out', 'film')),
   script = join(out, 'run.js');
 mkdirSync(out, { recursive: true });
 writeFileSync(script, `${readFileSync(join(here, 'film.js'), 'utf8')}\n${readFileSync(from, 'utf8')}\nreturn '@@' + JSON.stringify({ log, out });\n`);
-const run = spawn('node', [join(here, '../shot.mjs'), ...(room === 'none' ? [] : ['--room', room]), '--hud', '--eyes', '--size', size, '--lines', '360', '--script', script, '--out', join(out, 'page.png'), ...rest], { stdio: ['ignore', 'pipe', 'inherit'] });
+const run = spawn(process.execPath, [join(here, '../shot.mjs'), ...(room === 'none' ? [] : ['--room', room]), '--hud', '--eyes', '--size', size, '--lines', '360', '--script', script, '--out', join(out, 'page.png'), ...rest], { stdio: ['ignore', 'pipe', 'inherit'] });
 let said = '';
 run.stdout.on('data', (x) => (said += x));
 run.on('close', (code) => {

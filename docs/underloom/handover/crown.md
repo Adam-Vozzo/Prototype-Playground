@@ -34,7 +34,7 @@ It is still too light overhead and too brown towards the sun; the plan wants sla
 5. The Loft as the inside of a roof, the Cellar as an upturned hull. Then ribbons that warn of a gust, a second ahead of it.
 
 ## How to work on it
-- Look, through the game's own camera: `node tools/underloom/eye.mjs --out /tmp/a.jpg --tour "crown.arch:kr-storm|door; crown.eaves:kr-stair|door|-10,0,18>-50,8,30"` (about a minute, plus the queue). `--events "#kite"` for afterwards.
+- Look, through the game's own camera: `node tools/underloom/eye.mjs --out out/a.jpg --tour "crown.arch:kr-storm|door; crown.eaves:kr-stair|door|-10,0,18>-50,8,30"` (about a minute, plus the queue). `--events "#kite"` for afterwards.
 - Build check, no browser, seconds: `node tools/underloom/room.mjs crown --brief`. After a plan change `node tools/underloom/plan.mjs` must say OK.
 - Walk it: `node tools/underloom/shot.mjs --room crown.eaves --script tools/underloom/checks/crown.js --query "part=walks,roads,storm&budget=130&tell=1"` (one to two minutes). `only=walk,field`, `road=0..3`, `events=%23kite`.
 - The fight: `node tools/underloom/shot.mjs --room crown.roost --script tools/underloom/checks/arenas.js --query "who=kite&tries=3"`.

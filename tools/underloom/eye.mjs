@@ -3,7 +3,7 @@
  * What a player sees: the real hero on a spot, through the game's own camera, many spots on one sheet. (shot.mjs --views has a free camera, which
  * flatters; docs/underloom/bar.md only counts this one.)
  *
- *   node tools/underloom/eye.mjs --out /tmp/a.jpg --tour "crown.eaves:kr-stair|door|6,0,19>-30,40,6; crown.arch:kr-storm|door"
+ *   node tools/underloom/eye.mjs --out out/a.jpg --tour "crown.eaves:kr-stair|door|6,0,19>-30,40,6; crown.arch:kr-storm|door"
  *
  * A row is room:door, then views. `door`: two seconds after coming in by it. `x,y,z>x,y,z`: standing at the first, turned to the second, in the
  * room's own metres.   --events "#kite,#row" what has happened already   --wide 640   --across 3

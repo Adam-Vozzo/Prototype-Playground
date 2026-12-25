@@ -3,17 +3,13 @@
  *
  *   node tools/underloom/kits/flicker.mjs [region...]      e.g. dye roll
  */
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { readFileSync, readdirSync } from 'node:fs';
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..'),
-  req = createRequire(ROOT + '/package.json');
-const { createServer } = await import(req.resolve('vite').replace(/index\.cjs$/, 'dist/node/index.js'));
-const T = await import(ROOT + '/node_modules/three/build/three.module.js');
+import * as T from 'three';
+import { createServer } from 'vite';
+import { root as ROOT, scratch } from '../browser.mjs';
 const src = readFileSync(ROOT + '/tools/underloom/room.mjs', 'utf8'), a = src.indexOf('function flicker(s)'), b = src.indexOf('\n}\n', a) + 2;
 const flicker = new Function('T', src.slice(a, b) + '; return flicker')(T);
-const vite = await createServer({ root: ROOT, configFile: false, logLevel: 'error', appType: 'custom', cacheDir: '/tmp/underloom-flicker', optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false, ws: false, watch: null } });
+const vite = await createServer({ root: ROOT, configFile: false, logLevel: 'error', appType: 'custom', cacheDir: scratch('flicker'), optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false, ws: false, watch: null } });
 const H = '/src/prototypes/underloom/';
 const { Atlas } = await vite.ssrLoadModule(H + 'world/atlas.ts'), { shapeRoom } = await vite.ssrLoadModule(H + 'world/bake.ts');
 const { palettes } = await vite.ssrLoadModule(H + 'areas/palettes.ts');

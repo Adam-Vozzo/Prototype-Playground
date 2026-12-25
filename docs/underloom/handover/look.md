@@ -16,7 +16,7 @@ All under `src/prototypes/underloom/`: `look/*` (air, light, sky, sun, materials
 9. **A palette** (`areas/palettes.ts`): outdoors `open(fog, thick, vista)` is the one sky seen through a place's haze. Indoors the mood is `ground` (what fills the room), `ambient` (what faces up), `fog`, and the lamps. Many rooms of the Thrums and others have palettes of their own beside their region's code.
 
 ## How I judge a picture, step by step
-1. **Take it unposed**, through the game's camera: `node tools/underloom/album.mjs --out /tmp/x thrums.stair:th-2>th-3` gives the door, a third in, two thirds in, over the shoulder from the way out. Never judge from a test camera or from a kit sheet: kits look good alone.
+1. **Take it unposed**, through the game's camera: `node tools/underloom/album.mjs --out out/x thrums.stair:th-2>th-3` gives the door, a third in, two thirds in, over the shoulder from the way out. Never judge from a test camera or from a kit sheet: kits look good alone.
 2. **`small.jpg` first**: 160 pixels wide, grey. Can I say in one word what it is a picture of, and point to the way on? If not, nothing below matters: the big shapes are wrong.
 3. **The never list** (bar.md §1), corner by corner, at full size: camera in something, bare background, things borne by nothing, stretched or repeating paint, a big face with nothing on it, a glow with no lamp. Then the same view ten seconds later, turning the camera slowly: flicker only shows in motion.
 4. **Is it a box?** From the door, count the walls I can see whole. Four and a lid is a box, however good the paint. The cure is always shape: bring the roof down, cut a wall open, bend the way so that the far end isn't seen, let a thing from next door through it.
@@ -44,8 +44,8 @@ All under `src/prototypes/underloom/`: `look/*` (air, light, sky, sun, materials
 The verdicts above, and then the opening with whoever has the Thrums, from the Heap to the first sight of the town, until it is the yardstick for all the rest. I would start with the Toll Road turned round (its best picture is the one behind one's back), then the Heap's first look, then the lid off the Combings.
 
 ## How to work on it
-- `node tools/underloom/album.mjs --out /tmp/x [--quick] room[:in>out] ...`: 30 s for one room on a quiet machine, 12 minutes for sixteen on a full one. `--stitches running+ladder --events snarl+row`. Many rooms in one run.
-- `node tools/underloom/kit-sheet.mjs dye,roll pieces,rooms --cols 3 --out /tmp/x`: a region's pieces and test room; `air rooms` for weather; `later rooms` for changed palettes.
+- `node tools/underloom/album.mjs --out out/x [--quick] room[:in>out] ...`: 30 s for one room on a quiet machine, 12 minutes for sixteen on a full one. `--stitches running+ladder --events snarl+row`. Many rooms in one run.
+- `node tools/underloom/kit-sheet.mjs dye,roll pieces,rooms --cols 3 --out out/x`: a region's pieces and test room; `air rooms` for weather; `later rooms` for changed palettes.
 - `npx tsc --noEmit`, then the album before and after of the same view. Say which of the two is better at 160 pixels in grey.
 
 ## Learnt the hard way

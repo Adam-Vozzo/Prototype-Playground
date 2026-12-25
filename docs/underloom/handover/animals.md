@@ -35,7 +35,7 @@ About two hours each, most of it looking. Copy the Ermine: it has everything.
 1. `tools/underloom/<Name>/paint.py` paints a 256 px atlas, `build.py` makes the GLB (both on `fauna_kit.py`; Blender as a Python module, see `tools/underloom/README.md`; two seconds). Under 6000 triangles, about 120 kB. Know it by its shadow: look at the outline before you paint.
 2. `fauna/rigs/<species>.ts`, a `RigMaker` on `rigs/kit.ts`: `pose.set({...})` per act. It only draws; it never moves the animal. Wire it in `rigs/index.ts` with `late(...)`.
 3. Look at the poses, side by side, without loading the game (15 s):
-   `node tools/underloom/fauna-sheet.mjs /tmp/m.png '{"species":"mordant","size":400,"cols":3,"cells":[{"act":"idle","turn":50,"up":16,"far":1.75,"aim":[0,0.14,-0.2],"t":2},{"act":"windup","turn":50,"up":16,"far":1.75,"t":0.55,"dur":0.6,"before":[["idle",1]]},{"act":"dead","t":2}]}'`
+   `node tools/underloom/fauna-sheet.mjs out/m.png '{"species":"mordant","size":400,"cols":3,"cells":[{"act":"idle","turn":50,"up":16,"far":1.75,"aim":[0,0.14,-0.2],"t":2},{"act":"windup","turn":50,"up":16,"far":1.75,"t":0.55,"dur":0.6,"before":[["idle",1]]},{"act":"dead","t":2}]}'`
 4. `fauna/<species>.ts`: a `Nature` with numbers and `mind(c)`, a list of behaviours. Each says five times a second how much it is wanted (0..1); the most wanted runs. Shared ones are in `brain.ts`. Wire it in `fauna/fauna.ts`. Words go in `fauna/breeds/<species>.ts`.
 5. `tools/underloom/checks/<species>.js`: warns, hunts, flees, eats, sleeps, dies, leaves nothing behind, under 0.35 ms a step.
    `node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/ermine.js` (15 s, longer if others are waiting)

@@ -36,7 +36,7 @@ Then: steam in the press, the hat, and a light turned down in one window when on
 - Shape without a browser: `node tools/underloom/room.mjs roll.names --map` (seconds; it lists triangles, draws, holes, doors).
 - Walk: `node tools/underloom/shot.mjs --room roll.outer --script tools/underloom/checks/through.js --query "rooms=roll&knows=running+catch+unpick+bias+bell+tacking+ladder&tell=1"` (about 20 s of work, plus the queue).
 - Check: `node tools/underloom/shot.mjs --room roll.outer --script tools/underloom/checks/roll.js`.
-- What a player sees: `node tools/underloom/album.mjs --out /tmp/a roll.names:ro-6>ro-7 --events row,truth`. Any view of several rooms at once: `node tools/underloom/tour.mjs /tmp/a shots.json --events row,truth,caught`, usage at the top of the file.
+- What a player sees: `node tools/underloom/album.mjs --out out/a roll.names:ro-6>ro-7 --events row,truth`. Any view of several rooms at once: `node tools/underloom/tour.mjs out/a shots.json --events row,truth,caught`, usage at the top of the file.
 - `node tools/underloom/plan.mjs` must say OK after any change in `world/plan/roll.ts`.
 
 ## Learnt the hard way

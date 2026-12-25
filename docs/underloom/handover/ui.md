@@ -26,7 +26,7 @@ Checked with `node tools/underloom/ui-check.mjs <part>` on 25 December, against 
 
 ## How to work on it
 - `npm run dev`, then `node tools/underloom/ui-check.mjs hints,talk` (1 to 3 min a part; `sizes` 6 min, or `--size 390x844`). `--shots dir` keeps pictures. A part that trips does not stop the rest.
-- Pictures of any page in any state: `node tools/underloom/ui-look.mjs /tmp/a 1280x720,390x844t -1 "log::@book"` (read its head; about 45 s). It opens one page per run: a second `@` step does not turn a menu that is already open.
+- Pictures of any page in any state: `node tools/underloom/ui-look.mjs out/a 1280x720,390x844t -1 "log::@book"` (read its head; about 45 s). It opens one page per run: a second `@` step does not turn a menu that is already open.
 - After any change to `ui/`, start the game once, not only the type check: `makeUi` runs before `game.player` exists, and reading it there stops the game for everybody. I did that once.
 - DESIGN.md §11 is mostly in `sizes` (targets, clipping, covering, sideways scrolling), `trips` (reduced motion) and `menu` (focus). By hand only: hover and pressed looks, pinch zoom, order of Tab on each page.
 
