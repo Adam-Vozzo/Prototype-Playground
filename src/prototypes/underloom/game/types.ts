@@ -698,7 +698,7 @@ export interface Save {
   rooms: Record<string, Record<string, number>>;
   seen: Record<string, number>;
   heads: Record<string, Record<string, number>>;
-  settings: { sound: number; music: number; sensitivity: number; invertY: boolean; shake: boolean; pixels: number; /** Reduced loudness: loud things come down to meet quiet ones. */ soft?: boolean; /** The small map in the corner. Unset: on, except on a phone. */ corner?: boolean; /** Less flashing: white hits are dimmed and nothing blinks. */ dim?: boolean; /** Help in fights. `slow`: warnings last this many times as long (1 .. 2). `hearts`: this many more stitches. */ assist?: { slow?: number; hearts?: number } };
+  settings: { sound: number; music: number; sensitivity: number; invertY: boolean; shake: boolean; pixels: number; /** Reduced loudness: loud things come down to meet quiet ones. */ soft?: boolean; /** The small map in the corner. Unset: on, except on a phone. */ corner?: boolean; /** Less flashing: white hits are dimmed and nothing blinks. */ dim?: boolean; /** Help in fights. `slow`: warnings last this many times as long (1 .. 2). `hearts`: this many more stitches. */ assist?: { slow?: number; hearts?: number } } & import('../ui/prefs').Prefs;
   /** What the map shows. Only ui/known.ts writes it. */
   map?: import('../ui/known').MapSave;
   /** For what people say. Only story/ writes it: how the hero died last, and the last rumour heard. */
