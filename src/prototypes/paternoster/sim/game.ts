@@ -126,6 +126,7 @@ export class Sim implements Game {
     h.ammo = Math.round(h.ammoMax * 0.75);
     h.y = land.heightAt(h.x, h.z);
     this.cam.snap(h.x, h.y, h.z);
+    this.lastGood = { x: h.x, z: h.z };
     this.nav.build(land, h.x, h.z);
     if (land.floor) land.encounters.forEach((e, i) => this.director.furnish(this, e, i / Math.max(1, land.encounters.length - 1)));
     for (const q of land.homes ?? []) addFriend(this, q.id, q.x, q.z, 'home').yaw = q.yaw;
@@ -593,6 +594,7 @@ export class Sim implements Game {
     this.stepHero(dt, input);
     if (!this.peaceful) this.director.step(this, dt);
     this.stepFoes(dt);
+    this.keepIn();
     stepFriends(this, dt);
     this.stepShots(dt);
     this.stepPickups(dt);
@@ -1008,6 +1010,34 @@ export class Sim implements Game {
   private lastX = 0;
   private lastZ = 0;
 
+  /** Is this floor, rather than wall or drop? */
+  private floorAt(x: number, z: number): boolean {
+    const g = this.land.grid;
+    const i = Math.floor(x) - g.ox;
+    const j = Math.floor(z) - g.oz;
+    return i >= 0 && j >= 0 && i < g.w && j < g.h && g.walk[j * g.w + i] === 1;
+  }
+  private through(ax: number, az: number, bx: number, bz: number): boolean {
+    const n = Math.ceil(dist(ax, az, bx, bz) / 0.25);
+    for (let i = 1; i <= n; i++) if (!this.floorAt(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n)) return true;
+    return false;
+  }
+  private lastGood = { x: 0, z: 0 };
+  /** Whatever leant on you this step, you're still in the room. Big things can press harder than a wall can push back. */
+  private keepIn(): void {
+    const h = this.hero;
+    const was = this.lastGood;
+    const p = { x: h.x, z: h.z };
+    this.land.collide(p, h.r, this.climb > 0);
+    // more than a step away is somebody putting you there on purpose
+    if (this.floorAt(p.x, p.z) && (dist(p.x, p.z, was.x, was.z) > 3 || !this.through(was.x, was.z, p.x, p.z))) {
+      h.x = was.x = p.x;
+      h.z = was.z = p.z;
+    } else {
+      h.x = was.x;
+      h.z = was.z;
+    }
+  }
   private moveBody(b: Body, dt: number): void {
     this.freePos.x = b.x + (b.vx + b.kx) * dt;
     this.freePos.z = b.z + (b.vz + b.kz) * dt;
@@ -1024,6 +1054,8 @@ export class Sim implements Game {
     const h = this.hero;
     for (let i = this.foes.length - 1; i >= 0; i--) {
       const f = this.foes[i];
+      const x0 = f.x;
+      const z0 = f.z;
       f.st += dt;
       f.age += dt;
       f.ouch = Math.max(0, f.ouch - dt / 0.2);
@@ -1098,6 +1130,11 @@ export class Sim implements Game {
         }
       }
       this.moveBody(f, dt);
+      // one shoved through a wall would hold a locked room shut for good
+      if (f.def.role !== 'boss' && !this.floorAt(f.x, f.z) && this.floorAt(x0, z0)) {
+        f.x = x0;
+        f.z = z0;
+      }
       f.view.tint(f.hyped > 0 ? 1 : 0.6, f.status.live > 0 ? 0.95 : f.hyped > 0 ? 0.45 : 0.8, f.hyped > 0 ? 0.3 : 1, Math.max(f.hyped > 0 ? 0.35 : 0, f.status.live > 0 ? 0.4 : 0, f.status.damp > 0 ? 0.25 : 0));
     }
   }

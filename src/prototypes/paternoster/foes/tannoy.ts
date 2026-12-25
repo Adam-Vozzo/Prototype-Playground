@@ -200,8 +200,12 @@ export const tannoy: FoeDef = staff({
     // behind the others, always: the far side of the crowd from you
     const gap = gapTo(f, g);
     const d = Math.hypot(h.x - f.x, h.z - f.z) || 1;
-    if (gap < 3.2 || !crew) {
-      walk(f, g, -(h.x - f.x) / d, -(h.z - f.z) / d, f.def.speed * (gap < 7 ? (crew ? 1 : 0.62) : 0), 0.5);
+    if (!crew && (gap > 7 || !g.land.sight(f.x, f.z, h.x, h.z))) {
+      // it can't stand having nobody to talk to. Never the last one in a locked room, hiding behind a tank
+      const r = g.route(f.x, f.z);
+      walk(f, g, r.x, r.z, f.def.speed);
+    } else if (gap < 3.2 || !crew) {
+      walk(f, g, -(h.x - f.x) / d, -(h.z - f.z) / d, f.def.speed * (crew ? 1 : 0.62), 0.5);
     } else {
       cx /= crew;
       cz /= crew;

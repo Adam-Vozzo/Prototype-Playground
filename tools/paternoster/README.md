@@ -14,6 +14,7 @@ npx vite --port 5199
 | `shot.mjs` | Screenshots of any floor, panel, item or foe, and scripted runs. Its header lists every option. |
 | `bot.js` | A so-so player that finishes a floor in a few seconds of real time. Run it through `shot.mjs`; it prints time, kills, damage taken by foe, loot and a log. |
 | `land-check.mjs` | Lays out every floor with many seeds and walks them: is everything reachable? No browser needed. |
+| `walls.js` | Shoves the hero and a crowd into every wall of a boss room. Run it through `shot.mjs`; nobody may end up outside. |
 | `ui-check.mjs` | Drives the interface with keys, mouse, touch and a made-up gamepad, and checks button sizes and names. |
 | `render-music.mjs` | Writes the soundtrack to a WAV or MP3 and measures loudness and timing. |
 | `render-game.mjs` | The same for a stretch of real play, with every sound effect. |

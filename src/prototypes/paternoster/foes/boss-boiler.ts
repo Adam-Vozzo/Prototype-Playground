@@ -834,7 +834,7 @@ class Stove extends BossBody {
 }
 
 export const boiler: FoeDef = bossDef(
-  { kind: 'boiler', name: 'Boiler No. 1', toughness: 84, bite: 0.22, speed: 2.4, r: 1.65, h: 3.6, mass: 80, cost: 20, overtime: 130, stuff: 'metal' },
+  { kind: 'boiler', name: 'Boiler No. 1', toughness: 84, bite: 0.18, speed: 2.4, r: 1.65, h: 3.6, mass: 80, cost: 20, overtime: 130, stuff: 'metal' },
   (f, g) => new Boiler(f, g, 'Boiler No. 1'),
   (stage, f) => new Stove(stage, f),
 );

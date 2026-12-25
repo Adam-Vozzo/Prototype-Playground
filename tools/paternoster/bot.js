@@ -21,13 +21,21 @@ const offs = [
   sim.bus.on('grade', (e) => note('grade', e.grade)),
   sim.bus.on('tenant', (e) => note('tenant', e.id)),
 ];
+// where furniture stands, looked at afresh now and then
+let full = new Set(), fullAt = -9;
+function furniture(g) {
+  if (Math.abs(sim.time - fullAt) < 1.5) return full;
+  fullAt = sim.time; full = new Set();
+  for (const q of sim.land.props) if (q.solid && !q.used && !(q.hp > 0)) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const x = Math.floor(q.x) + a, z = Math.floor(q.z) + b; if (Math.hypot(x + 0.5 - q.x, z + 0.5 - q.z) < q.r + 0.3) full.add((z - g.oz) * g.w + x - g.ox); }
+  return full;
+}
 // distance field over the grid to a goal
 function field(gx, gz) {
-  const g = sim.land.grid, d = new Int32Array(g.w * g.h).fill(-1);
+  const g = sim.land.grid, d = new Int32Array(g.w * g.h).fill(-1), no = furniture(g);
   const id = (x, z) => (Math.floor(z) - g.oz) * g.w + Math.floor(x) - g.ox;
   let q = [];
   for (let r = 0; r < 4 && !q.length; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const i = id(gx + a, gz + b); if (g.walk[i] && d[i] < 0) { d[i] = 0; q.push(i); } }
-  while (q.length) { const n = []; for (const i of q) for (const k of [1, -1, g.w, -g.w]) { const j = i + k; if (j >= 0 && j < d.length && g.walk[j] && d[j] < 0) { d[j] = d[i] + 1; n.push(j); } } q = n; }
+  while (q.length) { const n = []; for (const i of q) for (const k of [1, -1, g.w, -g.w]) { const j = i + k; if (j >= 0 && j < d.length && g.walk[j] && !no.has(j) && d[j] < 0) { d[j] = d[i] + 1; n.push(j); } } q = n; }
   return (x, z) => { let best = d[id(x, z)], bx = 0, bz = 0; if (best < 0) best = 1e9;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; const v = d[id(x + a, z + b)]; if (v < 0 || v >= best) continue; if (a && b && (d[id(x + a, z)] < 0 || d[id(x, z + b)] < 0)) continue; best = v; bx = Math.floor(x + a) + 0.5 - x; bz = Math.floor(z + b) + 0.5 - z; }
     const l = Math.hypot(bx, bz) || 1; return { x: bx / l, z: bz / l, d: best }; };

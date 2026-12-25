@@ -935,7 +935,7 @@ class Train extends BossBody {
 }
 
 export const longlift: FoeDef = bossDef(
-  { kind: 'longlift', name: 'The Long Lift', toughness: 90, bite: 0.22, speed: 5, r: 1.2, h: 2.6, mass: Infinity, cost: 20, overtime: 180, stuff: 'wood' },
+  { kind: 'longlift', name: 'The Long Lift', toughness: 90, bite: 0.27, speed: 5, r: 1.2, h: 2.6, mass: Infinity, cost: 20, overtime: 180, stuff: 'wood' },
   (f, g) => new LongLift(f, g, 'The Long Lift'),
   (stage, f) => new Train(stage, f),
 );
