@@ -1,0 +1,40 @@
+import { palettes as shared } from '../../../areas/palettes';
+import type { Palette } from '../../../game/types';
+
+/**
+ * Every shut room here is packed with something else, and its light is what that throws back: `ground` fills the room, `ambient` lies on what faces up.
+ * Air is thin indoors and darker than the walls, so that a shaft can be seen from end to end; through a gap it is the forest's own gold.
+ */
+const { thrums: out } = shared,
+  room = (fog: number, ground: number, ambient: number, shadow: number, more: Partial<Palette> = {}): Palette => ({
+    ...out,
+    fog,
+    far: fog,
+    fogNear: 30,
+    fogFar: 340,
+    ground,
+    ambient,
+    shadow,
+    sunPower: 1.7,
+    low: undefined,
+    out: { fog: out.fog, far: out.far },
+    vista: [70, 1100],
+    ...more,
+  });
+const palettes: Record<string, Palette> = {
+  /** Red and blue rag, and the sun on the top of it. */
+  thrumsRag: room(0x4a3d38, 0x8c7a66, 0xa89c84, 0x231b1d),
+  thrumsStraw: room(0x5a4a2a, 0x92805a, 0xb4a274, 0x261e12),
+  /** Stone, moss and an outdoor sort of light. */
+  thrumsStone: room(0x3f473c, 0x788270, 0x9aa890, 0x191e1d),
+  thrumsRope: room(0x46361f, 0x84694a, 0xa58c62, 0x20170f),
+  /** Tar. What is not in the sun is nearly black, and one thing in it is red. */
+  thrumsTar: room(0x2a2520, 0x6c655c, 0x928a7c, 0x14110e),
+  thrumsHemp: room(0x6a5d42, 0x968b6c, 0xb8ac88, 0x241f16, { fogFar: 420 }),
+  thrumsIron: room(0x33383a, 0x697274, 0x8f9a9a, 0x14181a),
+  thrumsJars: room(0x4e3c20, 0x8c754c, 0xae9a6c, 0x1e170f),
+  /** From green at the top to nothing at the bottom. */
+  thrumsDrop: room(0x1d2a22, 0x5c705e, 0x7f9a84, 0x0c1210, { fogFar: 420, low: { y: 26, color: 0x101a16, thickness: 0.7, soften: 30 } }),
+  thrumsWater: room(0x16262a, 0x4f686a, 0x74908e, 0x0b1214),
+};
+export default palettes;

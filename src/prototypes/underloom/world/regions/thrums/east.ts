@@ -47,7 +47,11 @@ const shapes: Shapes = {
   /* 44 x 32 x 44, open. The last tassels, and a lit road that winds up through them to the white. */
   fringe(m, r) {
     frame(m, r);
-    const top = (x: number) => (x > 3.6 && x < 12.4 ? 26 : 30.5);
+    // From the cables, or from the road's own underside where it goes over itself.
+    const top = (x: number, z: number, y: number) => {
+      const over = fringeRoad.filter((p) => p[1] > y + 4 && Math.hypot(p[0] - x, p[2] - z) < 3.6).sort((a, b) => a[1] - b[1])[0];
+      return over ? over[1] - 0.8 : x > 3.6 && x < 12.4 ? 26 : 30.5;
+    };
     // Cables from the east rail to the shaft's outside and to the Drifts.
     for (const z of [-15, -3, 9, 18]) {
       k.cord(m, [4, 30, z], [-22, 31.4, z + 1], { r: 0.26, sag: 1.4, tint: k.hue.old });

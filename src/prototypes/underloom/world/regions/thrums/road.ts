@@ -1,7 +1,7 @@
 /** From the Snarl's hall to the gate of Selvage: Knot Hall, the Slipway, the Toll Road. */
 import type { Shapes } from '../../types';
 import { boards, c, dark, k, lid, marks, net, oak, road, shelf, skyhole, timbers, type Coat, type P } from './bits';
-import { milestone, outside, thicket, verge } from './dress';
+import { bundles, hull, milestone, outside, thicket, torn, verge, type Hole } from './dress';
 import { windings } from './opening';
 
 const shapes: Shapes = {
@@ -9,9 +9,15 @@ const shapes: Shapes = {
   knot(m, r) {
     const out = r.doors['th-4'].at;
     r.floor({ ...k.floor, cell: 3 });
-    r.walls({ ...k.wall, tint: 0x5f6b52, cell: 4 });
-    windings(m, r, 'nsew', { thick: 2.4, tint: 0x8c9276 });
-    r.ceiling({ ...k.wall, tint: 0x4a5441, cell: 4 });
+    // Inside a knot: brown rope as thick as a bed, course on course, and one loop of it slack, on the side of the sun.
+    const rope: Coat = { tex: 'wetrope', tint: 0x9c7b52, solid: 'cloth', cell: 4, uv: 3, foot: 0.4 },
+      hole: Hole = ['s', 3.6, 13, 11.8, 20.6];
+    for (const s of ['n', 'e', 'w'] as const) r.wall(s, rope);
+    torn(m, r, hole, rope, { edge: { tex: 'twist', tint: 0xb08a5a, solid: 'cloth', cell: 2 }, tint: 0xb98f5c });
+    windings(m, r, 'nsew', { thick: 2.4, tint: 0xb58e5e, holes: [hole] });
+    r.ceiling({ ...rope, tint: 0xa68a62 });
+    c.joists(m, [-20.4, 23.4, -21.4], [20.4, 23.4, -21.4], 42.8, dark, { every: 5.8, w: 0.9, h: 1 });
+    bundles(m, r, 13, [0xb58e5e, 0xb0623a, 0xd0b482], { y: 22.6, low: 16, long: [2, 4], keep: (x, z) => Math.hypot(x - 4, z + 4) < 7 || (x < -5 && z > 13) });
     // What it is tied to: a post in each corner of its ground.
     const ties: P[] = [[-19.6, 12, -19.6], [19.6, 12, -19.6], [19.6, 12, 12], [-19.6, 12, 12]];
     for (const [x, y, z] of ties) {
@@ -28,13 +34,13 @@ const shapes: Shapes = {
     for (const [x, z, yaw] of [[17.6, 6, 0.6], [-11.6, 2, 1.4], [11, 12.4, 0.2], [-4, -18.4, 0.1]]) c.tube(m, [[x - Math.cos(yaw) * 2, 0.32, z + Math.sin(yaw) * 2], [x, 0.4, z], [x + Math.cos(yaw) * 2, 0.32, z - Math.sin(yaw) * 2]], 0.52, { tex: 'twist', tint: k.hue.old, solid: 'cloth' }, { n: 8 });
     // The way out, up in the wall, and one shelf on the way to it that nobody can reach yet.
     shelf(m, r, 'w', -out[2] + 0.6, out[1], 6.6, 3.8);
-    shelf(m, r, 's', 8.6, 6.4, 4.6, 3.2);
+    shelf(m, r, 's', 9.4, 6.4, 6, 3.2);
     k.braid(m, -21.2, out[1], out[2], 2.6, 3, { yaw: Math.PI / 2 });
     k.light(m, r, -20.4, out[1] + 3.6, out[2] + 2.4, { drop: 0.8 });
     r.mark('loose', -8.6, 10.6, 16.8);
-    r.mark('loose', -14.6, 21.6, 17.2);
+    r.mark('loose', -15.3, 21.6, 17.2);
     c.beam(m, [-8.6, 10.6, 21.4], [-8.6, 10.6, 16.4], 0.3, 0.3, dark);
-    c.beam(m, [-21.4, 21.7, 17.2], [-14.2, 21.7, 17.2], 0.34, 0.4, dark);
+    c.beam(m, [-21.4, 21.7, 17.2], [-14.9, 21.7, 17.2], 0.34, 0.4, dark);
     k.light(m, r, -15.6, 0, 20, { kind: 'post' });
     r.mark('snarl', 4, 0, -4, Math.atan2(-22.7, 26));
     r.mark('stitch', 4, 0, -4);
@@ -45,10 +51,23 @@ const shapes: Shapes = {
   /* 64 x 36 x 24. A race for shuttles, on trestles. A cage takes you up over all of it from the east door, and then you run it. */
   slipway(m, r) {
     const out = r.doors['th-5'].at;
-    r.floor({ ...k.floor, cell: 4 });
-    r.walls({ ...k.wall, cell: 4 });
-    timbers(m, r, 'nsew', { every: 10, rails: [11, 22] });
-    lid(m, r, { every: 5, along: 'x', h: 0.5 });
+    // Tarred boards, and the whole south side open between its posts, down where the boats go out.
+    const tar: Coat = { tex: 'drownedoak', tint: 0x6e6058, solid: 'wood', cell: 4, foot: 0.4 },
+      hole: Hole = ['s', -21, 27, 7, 21];
+    r.floor({ tex: 'plank', tint: 0x6a5c4c, solid: 'wood', cell: 4 });
+    for (const s of ['n', 'e', 'w'] as const) r.wall(s, tar);
+    torn(m, r, hole, tar, { edge: { ...tar, cell: 2 }, posts: 5, cords: 9, hang: 2.6, tint: 0x9a8a6c });
+    timbers(m, r, 'nsew', { every: 10, rails: [11, 22], coat: { ...oak, tint: 0x4c4036 }, skip: (s, x, y) => s === 's' && x > -21.6 && x < 27.6 && y !== 22 });
+    lid(m, r, { every: 5, along: 'x', h: 0.6 });
+    // What was built here last, and never went out: a shuttle, red below, on its cradles.
+    hull(m, -3, 6.4, 0, 40, 3.4);
+    for (const x of [-17, -10, -3, 4, 11]) {
+      m.box(x, 0, 0, 0.9, 1.1, 9, { ...oak, tint: 0x4c4036 }, 'b');
+      for (const s of [-1, 1]) c.beam(m, [x, 0.9, s * 3.9], [x, 5.6, s * 3.2], 0.6, 0.6, { ...oak, tint: 0x4c4036 });
+      m.box(x, 1.1, 0, 0.8, Math.max(0.4, 2.1 + Math.abs(x + 3) * 0.03), 2.4, oak, 'b');
+    }
+    for (const x of [-20.6, 14.4]) for (const s of [-1, 1]) k.cord(m, [x, 7.6, s * 1.4], [x + s, 24.6, s * 5.4], { r: 0.14, tint: k.hue.old });
+    for (const [x, z, s] of [[-26, 5, 3.2], [20, -7, 2.8], [18, 8, 3]] as const) k.nook(m, null, x, 0, z, 'coils', { s });
     // Over the east end the town begins: its floor, lying on its own joists (world/frame.ts puts those in).
     m.box(22.4, 34.01, 0, 18, 0.3, 22.8, { ...boards, tint: 0x5b6350 }, 'ensw');
     m.box(13.2, 33.6, 0, 0.5, 1.8, 22.8, oak, 'ns');
@@ -95,9 +114,8 @@ const shapes: Shapes = {
     r.mark('lintwall', -4.7, 27, S, -Math.PI / 2);
     r.mark('lintwall', -14.8, 26, 7, -Math.PI / 2);
     r.mark('notion', -20, 26, 7);
-    skyhole(m, r, -20, 34.8, 6, 8, 6, 30, { n: 2 });
-    skyhole(m, r, 6, 34.8, 0, 8, 6, 30, { n: 2 });
-    m.lamp(20, 8, 0, 0xdcebc4, 18, 0.7);
+    skyhole(m, r, -20, 34.8, 6, 8, 6, 12, { n: 1, power: 1.2 });
+    skyhole(m, r, 6, 34.8, 0, 8, 6, 12, { n: 1, power: 1.2 });
     k.light(m, r, 29, 0, -9.6, { kind: 'post' });
     k.light(m, r, out[0] - 2.4, out[1], out[2] - 1.4, { kind: 'post' });
     for (const p of [[29, 0, -6.7], [26, 0.4, 0.6]] as P[]) r.mark('farthing', ...p);

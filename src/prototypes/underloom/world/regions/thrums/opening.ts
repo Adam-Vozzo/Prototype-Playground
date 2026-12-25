@@ -1,5 +1,6 @@
 /** The first three rooms: where the hero wakes, the comb she climbs, and somebody else's stair. */
 import type { Shapes } from '../../types';
+import { bales, bundles, torn, type Hole } from './dress';
 import { boards, c, dark, flight, k, lid, net, oak, onWall, shelf, skyhole, timbers, windowed, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 /** Height of the great heap at a point of its room: a mound, the hollow she wakes in, and a trench that winds up out of it. */
@@ -56,7 +57,7 @@ function blade(m: Mason, x: number, y: number, z: number, yaw: number, h: number
 import { Matrix4 as Mat } from 'three';
 
 /** Rope wound round a hall, coil on coil: the inside of a knot. Flat to touch. */
-export function windings(m: Mason, r: ShapeKit, sides: string, o: { thick?: number; from?: number; to?: number; tint?: number; every?: number } = {}) {
+export function windings(m: Mason, r: ShapeKit, sides: string, o: { thick?: number; from?: number; to?: number; tint?: number; every?: number; holes?: Hole[] } = {}) {
   const t = o.thick ?? 1.6,
     from = o.from ?? 0,
     to = o.to ?? r.h - 0.6;
@@ -69,7 +70,8 @@ export function windings(m: Mason, r: ShapeKit, sides: string, o: { thick?: numb
         const y = from + ((i + 0.5) * (to - from)) / n,
           tint = c.shade(o.tint ?? k.hue.old, 0.72 + ((i * 7) % 5) * 0.09);
         let a = -long;
-        for (const q of [...doors.filter((q) => y + t * 0.6 > q.y - 0.1 && y - t * 0.6 < q.y + q.h + 0.3).sort((p, q) => p.x - q.x), { x: 1e3, w: 1.6e3 }]) {
+        const gaps = (o.holes ?? []).filter((q) => q[0] === side).map((q) => ({ x: (q[1] + q[2]) / 2, w: q[2] - q[1] + 0.8, y: q[3] - 0.3, h: q[4] - q[3] + 0.3 }));
+        for (const q of [...[...doors, ...gaps].filter((q) => y + t * 0.6 > q.y - 0.1 && y - t * 0.6 < q.y + q.h + 0.3).sort((p, q) => p.x - q.x), { x: 1e3, w: 1.6e3 }]) {
           const b = Math.min(long, q.x - q.w / 2 - 0.35);
           if (b - a > 1) c.tube(m, [[a, y, z], [c.mix(a, b, 0.3), y + 0.12, z + 0.1], [c.mix(a, b, 0.7), y - 0.08, z + 0.06], [b, y + 0.04, z]], t * 0.52, c.deco({ tex: 'twist', tint, cell: 4 }), { n: 8, caps: b < long || a > -long });
           if (b - a > 1 && z > 0.2 && y < from + 5) m.clip((a + b) / 2, y - t / 2, (z + t * 0.35) / 2, b - a, t, z + t * 0.35, 'cloth');
@@ -83,19 +85,27 @@ const shapes: Shapes = {
   /* 24 x 28 x 24. The bay under the hole in Selvage where the sweepings go. Out by the east door. */
   heap(m, r) {
     const D = r.doors['th-1'].at;
+    // Rag: red bales and blue ones, pressed and tied, to the ceiling. One has come out, on the side of the sun.
+    const rag = { tex: 'folded', tint: 0x9a5a4c, solid: 'cloth', cell: 3, foot: 0.4 } as const,
+      hole: Hole = ['w', -11, -3.6, 14, 21.4];
     r.floor({ ...k.floor, cell: 3 });
-    r.walls({ ...k.wall, cell: 3 });
-    timbers(m, r, 'nsew', { every: 11, rails: [9, 18] });
+    for (const s of ['n', 's', 'e'] as const) r.wall(s, rag);
+    torn(m, r, hole, rag, { tint: 0xa8705a });
+    bales(m, r, 'nsew', [0xb4574a, 0xb4574a, 0x5d7ea6, 0x5d7ea6, 0x8f3f3c, 0xcdb792], { holes: [hole], h: 2.2 });
+    timbers(m, r, 'nsew', { every: 11, rails: [9, 18], skip: (s, x, y) => s === 'w' && x < -3 && x > -11.2 && y !== 9 });
     lid(m, r, { every: 3.4 });
+    bundles(m, r, 9, [0xb4574a, 0x5d7ea6, 0xcdb792], { low: 17, keep: (x, z) => Math.hypot(x + 4.2, z - 1.6) < 4.4 });
     const N = 34;
-    c.lie(m, 0, 0, 22.8, 22.8, N, N, (u, v) => heapAt(u * 11.4, v * 11.4), { ...k.litter, solid: 'cloth' });
+    c.lie(m, 0, 0, 22.8, 22.8, N, N, (u, v) => heapAt(u * 11.4, v * 11.4), { ...k.litter, tint: 0xb39c80, solid: 'cloth' });
     // The hole they all fell through.
     skyhole(m, r, -4.2, 26.6, 1.6, 5, 5, 23, { n: 3 });
     // What lies across the way out: over the first, on to the second.
-    k.cord(m, [-11.2, 6.3, -2.7], [-6.1, 6.4, -1.7], { r: 0.5, sag: 0.2, solid: true, tint: k.hue.rust });
+    k.cord(m, [-11.2, 6.3, -2.7], [-6.1, 6.4, -1.7], { r: 0.5, sag: 0.2, solid: true, tint: 0xb4574a });
+    // Rags on the heap, that it is made of.
+    for (const [x, z, w, d, yaw, tint] of [[-7.8, 7.6, 3.4, 2.4, 0.4, 0xb4574a], [2.4, -7.4, 3, 2.6, 1.2, 0x5d7ea6], [3.4, 3.4, 3.6, 2.2, -0.5, 0xcdb792], [-3.6, 7.8, 2.6, 2.2, 0.9, 0x5d7ea6], [2.6, -1.8, 2.4, 1.8, 0.2, 0x8f3f3c], [7.2, 0.6, 2.8, 2, 0.8, 0x5d7ea6], [-9.4, -7.4, 3, 2.4, 0.1, 0xb4574a]] as const)
+      m.at(x, 0, z, yaw, () => c.lie(m, 0, 0, w, d, 5, 4, (u, v) => (Math.abs(u) + Math.abs(v) > 1.75 ? null : heapAt(x + (Math.cos(yaw) * u * w + Math.sin(yaw) * v * d) / 2, z + (Math.cos(yaw) * v * d - Math.sin(yaw) * u * w) / 2) + 0.07), { tex: 'weave', tint, solid: false, cell: 2, uv: 2, double: true }));
     blade(m, 7.6, 0.05, -7.4, -0.72, 26.6);
-    k.light(m, r, D[0] - 1.6, 0, D[2] + 2.6, { kind: 'post' });
-    m.lamp(-1, 14, -3, 0xdcebc4, 16, 0.8);
+    k.light(m, r, D[0] - 1.6, 0, D[2] + 2.6, { kind: 'post', power: 2.4, reach: 13 });
     r.mark('wake', -4.5, 3.3, 2.6, Math.PI * 0.9);
     r.mark('crook', -5.6, 3.3, 1, 0.4);
     r.mark('wake-cam', -3.4, 4.4, 4.6, 2.6);
@@ -108,11 +118,17 @@ const shapes: Shapes = {
   /* 28 x 24 x 40. A comb stood on its back, wedged between the walls. In at the west, z 6.3, y 0. Out at the south, y 12. */
   combings(m, r) {
     const out = r.doors['th-2'].at;
-    r.floor({ ...k.floor, cell: 3 });
-    r.walls({ ...k.wall, cell: 3 });
-    timbers(m, r, 'nsew', { every: 9, rails: [10.2] });
+    // Straw, or what combs bring out that is like it.
+    const straw = { tex: 'thrum', tint: 0xc9a862, solid: 'cloth', cell: 3, foot: 0.4 } as const,
+      hole: Hole = ['s', 1.4, 12.4, 15.8, 22.6];
+    r.floor({ ...k.litter, tint: 0xb39a62, cell: 3 });
+    for (const s of ['n', 'e', 'w'] as const) r.wall(s, straw);
+    torn(m, r, hole, straw, { tint: 0xd2b878, edge: { ...straw, cell: 2 } });
+    bales(m, r, 'nsew', [0xd8b668, 0xc9a052, 0xe2c987, 0xb08c4c], { holes: [hole], tex: 'wound', h: 2.6, long: 5.4, tie: 0x9a5236 });
+    timbers(m, r, 'nsew', { every: 9, rails: [10.2], skip: (s, x) => s === 's' && x > 1 && x < 13 });
     lid(m, r, { along: 'x' });
-    const horn: Coat = { tex: 'bone', tint: 0xb9b48e, solid: 'wood', cell: 2 };
+    bundles(m, r, 12, [0xd8b668, 0xe2c987, 0xb08c4c], { low: 16.5, keep: (x, z) => Math.hypot(x - 5, z - 6) < 5 || Math.abs(x - 10) < 2 });
+    const horn: Coat = { tex: 'bone', tint: 0xc2895a, solid: 'wood', cell: 2 };
     // Its back, bedded in the floor, wall to wall; the teeth, and those that broke.
     m.box(0, 0, -5, 26.8, 0.5, 2.6, horn, 'bew');
     const stubs = [1.1, 2.3, 3.6, 4.9, 4.9];
@@ -123,7 +139,7 @@ const shapes: Shapes = {
       if (h > 9) c.turned(m, x, h, -5, [[0, 0.75], [1.4, 0.36], [2, 0.05]], 4, { ...horn, solid: false }, { turn: Math.PI / 4 });
     }
     // What it combed out, caught on it: a shelf of felt, and a higher one.
-    const wad: Coat = { ...k.litter, solid: 'cloth', cell: 2 };
+    const wad: Coat = { ...k.litter, tint: 0xc4a868, solid: 'cloth', cell: 2 };
     m.box(2.75, 0, -2, 7.7, 4.9, 6.6, wad, 'b', k.floor);
     m.box(10, 0, -4.2, 6.8, 7.6, 11, wad, 'b', k.floor);
     m.box(5.5, 4.9, -3.6, 2.2, 1.45, 3.3, wad, 'be', k.floor);
@@ -138,7 +154,7 @@ const shapes: Shapes = {
     shelf(m, r, 'e', 9.6, 7.2, 4.6, 3.4);
     r.mark('lint', 11.8, 7.2, 9.6);
     r.mark('tangle', 12.1, 13.2, 7.4);
-    skyhole(m, r, 5, 22.6, 6, 7, 6, 18);
+    skyhole(m, r, 5, 22.6, 6, 5, 4, 18, { n: 1, power: 1 });
     k.light(m, r, -12.2, 0, 8.6, { kind: 'post' });
     k.light(m, r, out[0] - 3.2, out[1], 18, { kind: 'post' });
     for (const p of [[-12.6, 0, 5], [-6.7, 5, -5], [3.4, 5, -1.4], [10, 7.6, -5], [9.3, 12, 18.6]] as P[]) r.mark('farthing', ...p);
@@ -147,13 +163,18 @@ const shapes: Shapes = {
 
   /* 28 x 40 x 28. A stairwell in a house for somebody twenty times her size. In at the bottom, north west; out at the top, north east. */
   stair(m, r) {
-    const stone: Coat = { ...k.rock, cell: 3 };
+    // Stone, with moss in the joints: the only house wall for a long way round.
+    const stone: Coat = { ...k.rock, tint: 0xb4b2a0, cell: 3 },
+      ashlar: Coat = { tex: 'quaystone', tint: 0xc4c2ae, solid: 'stone', cell: 3.4, foot: 0.4 };
     r.floor(stone);
-    for (const s of ['n', 's', 'w'] as const) r.wall(s, { ...k.wall, tint: 0x7e8a6e, cell: 3 });
-    windowed(m, r, 'e', { ...k.wall, tint: 0x7e8a6e, cell: 3 }, -5.4, 4.4, 24, 33);
-    r.outlook();
-    timbers(m, r, 'nsew', { every: 13, rails: [12, 24], skip: (s, x, y) => s === 'e' && (Math.abs(x) < 6 && y !== 12) });
+    for (const s of ['n', 'w'] as const) r.wall(s, ashlar);
+    windowed(m, r, 'e', ashlar, -5.4, 4.4, 24, 33);
+    torn(m, r, ['s', 3.4, 12, 20.6, 30.6], ashlar, { edge: { tex: 'gablestone', tint: 0xcac4b0, solid: 'stone', cell: 2 }, cords: 2, tint: 0x8fa06a, hang: 3 });
+    timbers(m, r, 'nsew', { every: 13, rails: [12, 24], skip: (s, x, y) => (s === 'e' && Math.abs(x) < 6 && y !== 12) || (s === 's' && x > 2.8 && x < 12.6 && y !== 12) });
     lid(m, r);
+    bundles(m, r, 7, [0x9fae74, 0xc8c0a0, 0x7f9462], { low: 33, long: [1.5, 3], keep: (_, z) => z < -5 });
+    // Moss down the joints, from where the wet gets in.
+    for (const [s, x, y, h] of [['n', 1.6, 12, 7], ['n', -5, 30, 9], ['w', -8, 22, 8], ['w', 3, 36, 12], ['s', -4, 30, 9], ['e', 9, 20, 8]] as const) onWall(r, m, s, () => c.strands(m, [x - 2, y, 0.16], [x + 2, y, 0.16], h, { tint: 0x86a05c, wide: 1.6, gaps: 0.2 }));
     const rise = 1.7,
       run = 2.8,
       W = 6.4;

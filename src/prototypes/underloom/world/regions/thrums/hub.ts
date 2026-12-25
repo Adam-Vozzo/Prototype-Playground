@@ -1,7 +1,8 @@
 /** Round the great shaft: the Ropewalk itself, the Hall of Weights, the Hanging Garden, West Fray, the Bell Pull. */
 import { frame, overhead } from '../../frame';
 import type { Shapes } from '../../types';
-import { boards, c, fold, k, lid, marks, oak, onWall, road, shelf, skyhole, timbers, well, type Coat, type Mason, type P } from './bits';
+import { boards, c, fold, k, lid, marks, oak, onWall, road, shelf, skyhole, timbers, well, type Coat, type Mason, type P, type ShapeKit } from './bits';
+import { bundles, torn, type Hole } from './dress';
 import { windings } from './opening';
 
 const deg = Math.PI / 180;
@@ -16,7 +17,7 @@ function coilRoad(m: Mason) {
   for (const [a, b] of stretches) {
     const n = Math.max(2, Math.round((b - a) / 9)),
       pts = Array.from({ length: n + 1 }, (_, i) => at(a + ((b - a) * i) / n));
-    road(m, pts, 4.8, { h: 0.8, bands: 5, cords: 2, top: { cell: 3 } });
+    road(m, pts, 4.8, { h: 0.8, bands: 5, cords: 2, tint: 0xd2bd8c, top: { cell: 3, tint: 0xc4bb95 } });
     // Let into the wall on beams, with a strut under each.
     for (let i = a === 400 ? 2 : 0; i <= n; i += 2) {
       const ang = a + ((b - a) * i) / n,
@@ -31,14 +32,51 @@ function coilRoad(m: Mason) {
   }
 }
 
+/** What each road out of the shaft has at its mouth: some of what is at the other end of it, and that place's own colour of lamp. No names. */
+function ends(m: Mason, r: ShapeKit) {
+  const lamp = (id: string, dx: number, dz: number, color: number, power = 2.2) => {
+      const d = r.doors[id].at;
+      k.light(m, r, d[0] + dx, d[1], d[2] + dz, { kind: 'post', color, power, reach: 13 });
+    },
+    [w, n, b, f, g] = ['th-8', 'th-6', 'th-9', 'th-7', 'th-10'].map((id) => r.doors[id].at);
+  // The Weights: rings by the string, and cold iron light.
+  lamp('th-8', 3.4, 3.6, 0xcfe2ee);
+  for (const s of [-1, 1]) k.weights(m, [w[0] + 1.5, 5.4, w[2] + s * 1.9], [w[0] + 1.5, 5.4, w[2] + s * 5.6], 3.2, { each: 0.8, size: 0.9, solid: false });
+  // The Warrens: holes, a great deal of picked felt, and lamps for people who come up to one's knee.
+  for (const [dz, y, s] of [[-2.6, 0, 1.3], [2.8, 0, 1.6], [3.8, 1.9, 1], [-2.4, 2.1, 0.9]] as const) k.burrow(m, n[0] - 1.06, n[1] + y, n[2] + dz, s, { yaw: -Math.PI / 2, tint: 0xc9b184 });
+  k.heap(m, n[0] - 2.2, n[1], n[2] + 5, 4, 3, 0.9, { tint: 0xc4a47c, tufts: 0 });
+  for (const [dx, dz, h] of [[-2.4, 1.9, 1], [-4.4, 2.2, 0.8], [-6.4, 2.3, 0.9]] as const) k.light(m, r, n[0] + dx, n[1], n[2] + dz, { kind: 'post', h, size: 0.6, color: 0xffa94e, power: 1, reach: 6 });
+  // Mothwood, a long way off yet: blue rag, and a light that is not anybody's stove.
+  lamp('th-9', 3.4, -2.6, 0x9fb6ff);
+  for (const [s, h, tint] of [[-1, 6.4, 0x5d6d9c], [1, 7.4, 0x6f7fae]] as const) k.weave(m, b[0] + 1.5 + s * 0.12, b[1] + 8.6 - h + s * 0.3, b[2] + s * 3, 2.6, h, { yaw: Math.PI / 2, tint, belly: 0.5, holes: 2, foot: false, solid: false });
+  // The Drifts: white, and it has been blowing in.
+  lamp('th-7', -3, 2.6, 0xfff4e4, 2.6);
+  k.heap(m, f[0] - 2, f[1], f[2] - 2.6, 3.4, 2.6, 0.8, { tint: 0xf6f0ee, tufts: 0 });
+  k.heap(m, f[0] - 5, f[1], f[2] - 5.4, 4, 3, 0.6, { tint: 0xf6f0ee, tufts: 0 });
+  // The Creel, two storeys up: a red cloth over the edge, that can be seen from the floor, and brass.
+  lamp('th-10', -2, 3.6, 0xffcf5a, 2.6);
+  k.weave(m, g[0] - 5.75, g[1] - 13, g[2] - 1, 4, 13, { yaw: Math.PI / 2, tint: 0xc0453a, belly: 0.3, holes: 0, foot: false, solid: false });
+  for (const [dz, tint] of [[-3, 0xc0453a], [-4.6, 0xd9a83e]] as const) c.turned(m, g[0] - 2.4, g[1], g[2] + dz, [[0, 0.7], [0.2, 0.7], [0.26, 0.55], [1.5, 0.5], [1.56, 0.7], [1.76, 0.7]], 10, { tex: 'twist', tint, solid: 'wood', uv: 2 }, { caps: 'top' });
+  // The hole: something green a long way down.
+  const h = r.doors['th-11'].at;
+  m.lamp(h[0], 1.6, h[2] - 2.4, 0x5fd0a0, 9, 2.4);
+  r.halo(h[0], 2.6, h[2] - 2, 0x5fd0a0, 5, 0.3, 0.3);
+}
+
 const shapes: Shapes = {
   /* 48 x 80 x 48. The shaft with the bob in it, and a rope wound up its wall. Doors at 0, 22, 34, 42 and 74. */
   ropewalk(m, r) {
-    r.floor({ ...k.floor, cell: 3 });
-    r.walls({ ...k.wall, tint: 0x7c8a6e, cell: 4 });
-    timbers(m, r, 'nsew', { every: 23, rails: [20.4, 40.4, 60], w: 1.13 });
-    windings(m, r, 'nsew', { thick: 1.9, every: 5, tint: 0x8c9276 });
+    // Pale hemp in hanks, floor to roof. The sun gets in twice: low from the west, over the Weights, and high from the south.
+    const hemp: Coat = { tex: 'wound', tint: 0xd2c096, solid: 'cloth', cell: 4, uv: 2.4, foot: 0.4 },
+      holes: Hole[] = [['w', -9, 4, 18.6, 31.6], ['s', 2, 15, 47, 71]];
+    r.floor({ ...k.floor, tint: 0xb4b08e, cell: 3 });
+    for (const s of ['n', 'e'] as const) r.wall(s, hemp);
+    torn(m, r, holes[0], hemp, { edge: { ...hemp, cell: 2 }, tint: 0xd8c69c, posts: 1, cords: 5 });
+    torn(m, r, holes[1], hemp, { edge: { ...hemp, cell: 2 }, tint: 0xd8c69c, posts: 1, cords: 5, hang: 6 });
+    timbers(m, r, 'nsew', { every: 23, rails: [20.4, 40.4, 60], w: 1.13, skip: (s, x, y) => (s === 'w' && x > -10 && x < 5 && y === 20.4) || (s === 's' && x > 1 && x < 16 && y === 60) });
+    windings(m, r, 'nsew', { thick: 1.9, every: 5, tint: 0xc9b184, holes });
     lid(m, r, { every: 5.5 });
+    bundles(m, r, 16, [0xd8c69c, 0xc9b184, 0xb0623a], { low: 66, long: [3, 9], tex: 'wound', keep: (x, z) => Math.hypot(x, z) < 6 || Math.hypot(x + 8, z - 8) < 8 || x > 10 });
     coilRoad(m);
     // Landings in front of the doors, let into the corners and walls.
     const land = (id: string, w: number, d: number, side: 'e' | 'w', shift = 0) => shelf(m, r, side, side === 'e' ? r.doors[id].at[2] + shift : -r.doors[id].at[2] + shift, r.doors[id].at[1], w, d);
@@ -60,20 +98,16 @@ const shapes: Shapes = {
     }
     // The bob, over the mark it was hung to find.
     k.bob(m, 0, 3.4, 0, 30, { up: 45.6 });
-    c.tube(m, c.ring(0, 0.02, 0, 3, { n: 24 }), 0.05, c.deco({ tex: 'brass', tint: 0x9a8f68 }), { n: 4, caps: false });
+    c.tube(m, c.ring(0, 0.02, 0, 3, { n: 24 }), 0.05, c.deco({ tex: 'plain', tint: 0xc9a850, glow: 0.12 }), { n: 4, caps: false });
     r.mark('patch', 0, 25.8, 6.4);
-    skyhole(m, r, -8, 78.6, 8, 12, 12, 74, { n: 6, power: 2.4 });
+    skyhole(m, r, -8, 78.6, 8, 12, 12, 74, { n: 3, power: 1.8 });
     if (r.flag('#caught')) k.ladder(m, r, 23.2, 42.2, 9.4, 3, 35, { yaw: -Math.PI / 2 });
     r.mark('bed', 14, 0, 17.6, Math.PI);
     r.mark('stall', -8, 0, -21.6, 0);
     m.box(21.4, 0, -1, 4, 0.012, 5, k.floor, 'b');
     k.light(m, r, 12, 0, 20.6, { kind: 'post' });
-    k.light(m, r, -20.4, 0, 10, { kind: 'post' });
-    for (const [id, dx, dz] of [['th-6', -3, 3.6], ['th-9', 3, -2.4], ['th-7', -3, 2.4], ['th-10', -2, 3.4]] as const) {
-      const d = r.doors[id].at;
-      k.light(m, r, d[0] + dx, d[1], d[2] + dz, { kind: 'post' });
-    }
-    for (const a of [300, 380, 480, 600]) m.lamp(...at(a, turnY(a) + 6, 12), 0xdcebc4, 18, 0.7);
+    ends(m, r);
+    m.lamp(...at(480, 40, 10), 0xffe2b0, 22, 0.8);
     r.mark('farthing', 20, 0, -1);
     r.mark('farthing', 10, 0, 8);
     for (const a of [214, 255, 271, 318, 329, 337, 348, 396]) r.mark('farthing', ...at(a, a === 329 ? 14.2 : a === 337 ? 15.3 : undefined));
@@ -85,10 +119,15 @@ const shapes: Shapes = {
 
   /* 36 x 28 x 36. Where the warp was weighted: rows of clay rings, each with a name. In at the east on a gallery, y 10. */
   weights(m, r) {
-    r.floor({ ...k.rock, cell: 3 });
-    r.walls({ ...k.wall, cell: 3 });
-    timbers(m, r, 'nsew', { every: 8.6, rails: [9, 20] });
+    // Iron plate, sweating; the rings are the only warm thing in it, and the sun comes along the rows.
+    const plate: Coat = { tex: 'plateiron', tint: 0xb4bcc0, solid: 'metal', cell: 3.4, foot: 0.4 },
+      gap: Hole = ['s', 3, 14, 14.4, 24.4];
+    r.floor({ ...k.rock, tint: 0x9c9a94, cell: 3 });
+    for (const s of ['n', 'e', 'w'] as const) r.wall(s, plate);
+    torn(m, r, gap, plate, { edge: { tex: 'girder', tint: 0x9a9086, solid: 'metal', cell: 2 }, cords: 3, posts: 1, hang: 1.6, tint: 0x9a8a6c });
+    timbers(m, r, 'nsew', { every: 8.6, rails: [9, 20], coat: { tex: 'girder', tint: 0x8a8480, solid: 'metal', cell: 3 }, skip: (s, x, y) => s === 's' && x > 2 && x < 15 && y !== 9 });
     lid(m, r, { every: 3.4 });
+    bundles(m, r, 8, [0x8a8f90, 0xb88562, 0xa09070], { low: 21.6, long: [1.5, 3], tex: 'twist' });
     // Four poles from wall to wall, hung with rings; what you walk on goes over one of them.
     for (const [z, y, h] of [[-12, 19, 15], [-4.4, 19, 16.5], [5.6, 19, 16.5], [12.6, 19, 15]] as const) {
       m.box(0, y, z, 34.8, 0.9, 0.9, oak, 'ew');
@@ -170,18 +209,23 @@ const shapes: Shapes = {
   /* 20 x 16 x 20. A cupboard of jars with a sound shut in each. In at the north, y 2. */
   bellpull(m, r) {
     const d = r.doors['th-19'].at;
-    r.floor({ ...boards, cell: 2 });
-    r.walls({ ...k.wall, tint: 0x8d8468, cell: 2 });
-    timbers(m, r, 'nsew', { every: 9 });
+    // An ochre cupboard with a window at the back of one shelf.
+    const ochre: Coat = { tex: 'limewood', tint: 0xd09c4c, solid: 'wood', cell: 2.4, foot: 0.4 };
+    r.floor({ ...boards, tint: 0xb0905c, cell: 2 });
+    for (const s of ['n', 'e', 's'] as const) r.wall(s, ochre);
+    torn(m, r, ['w', -5.6, 5.6, 2.2, 11.4], ochre, { edge: { ...ochre, tint: 0x9c7236 }, cords: 0, posts: 2, hang: 1.2, tint: 0xd0a860 });
+    timbers(m, r, 'nse', { every: 9 });
     lid(m, r, { every: 2.6 });
+    bundles(m, r, 7, [0xd0a860, 0x4a78a0, 0xd8d0b0], { low: 10.4, long: [1.2, 2.6], keep: (x, z) => Math.hypot(x, z - 7) < 3 });
     m.box(d[0], 0, -8, 4, 2, 2.8, boards, 'bn');
     c.stair(m, d[0], 0, -4, 3, 1.99, 2.6, boards);
-    const glass: Coat = { tex: 'china', tint: 0xb8c8b4, solid: false };
+    const glazes = [0xe0a03c, 0x3f78ac, 0xe0a03c, 0x6fa4b8, 0xb8662c, 0xe8dcb8, 0x3f78ac];
+    let jar = 0;
     for (const side of ['e', 'w', 's'] as const)
       onWall(r, m, side, () => {
         for (const y of [1.6, 4.4, 7.2]) {
           m.box(0, y, 0.8, 16, 0.24, 1.6, { ...boards, cell: 2 }, 'n');
-          for (let i = 0; i < 7; i++) if (!(side === 's' && y === 4.4 && i === 3)) c.turned(m, -6.6 + i * 2.2, y + 0.24, 0.8, [[0, 0.44], [0.9, 0.5], [1.2, 0.3], [1.4, 0.34]], 8, glass);
+          for (let i = 0; i < 7; i++) if (!(side === 's' && y === 4.4 && i === 3)) c.turned(m, -6.6 + i * 2.2, y + 0.24, 0.8, [[0, 0.44], [0.9, 0.5], [1.2, 0.3], [1.4, 0.34]], 8, { tex: 'china', tint: glazes[(jar++ * 3) % 7], solid: false, glow: 0.08 });
         }
       });
     r.mark('gap', 0, 4.7, 8.6);

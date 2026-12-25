@@ -16,31 +16,31 @@ const thrums: RegionPlan = {
   box: { min: [-90, -130, -90], max: [90, -30, 90] },
   rooms: {
     heap: {
-      name: 'The Heap', role: 'story', mins: 4, secs: 10,
+      name: 'The Heap', role: 'story', palette: 'thrumsRag', mins: 4, secs: 10,
       idea: 'You wake under a heap of thread ends in green light, with a bell on your head. A Nib is trying your boot on. The way out is up through yourself.',
       life: { nib: 2 },
     },
     combings: {
-      name: 'Combings', role: 'test', mins: 4, secs: 14,
+      name: 'Combings', role: 'test', palette: 'thrumsStraw', mins: 4, secs: 14,
       idea: 'Jump, climb, drop. Nibs show the way by running from you along it. Near the end a very small Tangle has hold of your sleeve, and lets go if you ask it properly: the Snarl in little.',
       items: [{ id: 'th-lint-1', kind: 'lint', what: 12 }],
       life: { nib: 4 },
     },
     stair: {
-      name: 'The Dripping Stair', role: 'rest', mins: 5, secs: 16, bed: 'stair',
+      name: 'The Dripping Stair', role: 'rest', palette: 'thrumsStone', mins: 5, secs: 16, bed: 'stair',
       idea: 'A stair that belonged to a much larger person. First bed, first Lens reading, first Toll heard from safely indoors: you sit under a step while the light goes.',
       items: [{ id: 'th-page-stair', kind: 'page', what: 'stair' }],
       events: [{ flag: '#firsttoll', what: 'The Beat goes over for the first time, seen through the treads.', mins: 2 }],
       life: { nib: 3 },
     },
     knot: {
-      name: 'Knot Hall', role: 'boss', mins: 3, secs: 12,
+      name: 'Knot Hall', role: 'boss', palette: 'thrumsRope', mins: 3, secs: 12,
       idea: 'Something the size of a cart is tied across the only door. It is not a door.',
       items: [{ id: 'running', kind: 'stitch', what: 'running', needs: '#snarl' }],
       events: [{ flag: '#snarl', what: 'Boss: the Snarl, a Tangle that has tied itself round a loose end and cannot let go. Teaches: read, strike, plunge.', mins: 6 }],
     },
     slipway: {
-      name: 'The Slipway', role: 'test', mins: 4, secs: 12,
+      name: 'The Slipway', role: 'test', palette: 'thrumsTar', mins: 4, secs: 12,
       idea: 'Dash over, slide under, burst through, all downhill and all at once, with a lint wall at the end to go out by.',
       items: [{ id: 'th-notion-felt', kind: 'notion', what: 'felt', how: 'Behind the lint wall nobody is made to look behind.' }],
     },
@@ -51,7 +51,7 @@ const thrums: RegionPlan = {
       life: { snips: 2 },
     },
     ropewalk: {
-      name: 'The Ropewalk', role: 'hub', mins: 6, secs: 20, bed: 'ropewalk',
+      name: 'The Ropewalk', role: 'hub', palette: 'thrumsHemp', mins: 6, secs: 20, bed: 'ropewalk',
       idea: 'A round shaft with a plumb-bob the size of a church hanging dead still in the middle. Seven ways out, on five levels. The bucket from Selvage stops facing the lit one; the others are above, below and behind you. You will know it better than your own house.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'th-patch-bob', kind: 'patch', needs: 'catch', how: 'On top of the plumb-bob.' }],
@@ -100,13 +100,13 @@ const thrums: RegionPlan = {
       life: { snips: 5 },
     },
     weights: {
-      name: 'The Loom Weights', role: 'story', mins: 4, secs: 14, bed: 'weights',
+      name: 'The Loom Weights', role: 'story', palette: 'thrumsIron', mins: 4, secs: 14, bed: 'weights',
       idea: 'Clay rings on cords, hundreds, each scratched with a name. Every one is a person holding a thread straight. One cord has nothing on it and is still tight.',
       items: [{ id: 'th-page-weights', kind: 'page', what: 'weights' }],
       life: { heddle: 1 },
     },
     bellpull: {
-      name: 'The Bell Pull', role: 'secret', mins: 3, secs: 12,
+      name: 'The Bell Pull', role: 'secret', palette: 'thrumsJars', mins: 3, secs: 12,
       idea: 'A room of glass jars with a sound shut in each. Ring, and they all go at once: the whole of a market day, eleven generations old, in four seconds.',
       items: [
         { id: 'th-notion-whistle', kind: 'notion', what: 'whistle', needs: 'toll' },
@@ -119,13 +119,13 @@ const thrums: RegionPlan = {
       life: { tangle: 1, mordant: 1 },
     },
     longdrop: {
-      name: 'The Long Drop', role: 'shaft', mins: 5, secs: 24,
+      name: 'The Long Drop', role: 'shaft', palette: 'thrumsDrop', mins: 5, secs: 24,
       idea: 'Straight down, with rings, and the light going from green to black. There is a thud from underneath about once a minute. It is not the Beat.',
       items: [{ id: 'th-notion-button', kind: 'notion', what: 'button', needs: 'bell|ladder', how: 'In a niche halfway, on the side you can\'t see on the way down.' }],
       life: { snips: 2, tangle: 2 },
     },
     landing: {
-      name: 'The Drowned Landing', role: 'rest', mins: 3, secs: 10, bed: 'landing',
+      name: 'The Drowned Landing', role: 'rest', palette: 'thrumsWater', mins: 3, secs: 10, bed: 'landing',
       idea: 'The bottom step, and then water, perfectly flat, with the rest of the stair going on down under it, lit.',
       items: [{ id: 'th-lint-4', kind: 'lint', what: 60, needs: 'plumb' }],
       life: { glim: 6 },

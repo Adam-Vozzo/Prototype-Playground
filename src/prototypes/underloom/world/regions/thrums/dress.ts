@@ -1,5 +1,5 @@
-/** What grows and what is left lying: the forest upside down, milestones, moss on the timbers. Nothing here carries anybody. */
-import { c, k, type Coat, type Mason, type P } from './bits';
+/** What grows and what is left lying: the forest upside down, milestones, moss on the timbers, what walls are packed with and where the day gets in. Nothing here carries anybody. */
+import { c, k, onWall, windowed, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 /** Hangs what the wood is made of from a cable: hanks, loose ends, a tassel, a knotted cord, here and there a clay ring. */
 export interface Hung {
@@ -105,4 +105,124 @@ export function verge(m: Mason, a: P, b: P, o: { each?: number; h?: number; hang
     const q = (o.hang ?? 1.6) * (0.4 + r());
     if (o.hang !== 0 && r() < 0.6) m.card(p[0] + Math.sin(yaw) * 0.12, p[1] - q, p[2] + Math.cos(yaw) * 0.12, 0.9 + r() * 1.1, q, yaw + (r() - 0.5) * 0.3, { tex: 'threads', tint: c.pick(r, [k.hue.moss, k.hue.old, k.hue.cord]), cell: 99 });
   }
+}
+type Side = 'n' | 's' | 'e' | 'w';
+/** A hole in a wall, in the wall's own measure: x from left to right as seen from inside. */
+export type Hole = [side: Side, x0: number, x1: number, y0: number, y1: number];
+/**
+ * A wall with a stretch of it torn out, high up, and the day coming in. Loose ends hang into it from above and a few cords still hold it
+ * together. The sun stands low in the south west, so only a hole in the west or the south throws light on anything. Leaves marks 'sun' for
+ * the bars of light `live` hangs in it, `yaw` how wide each is.
+ */
+export function torn(m: Mason, r: ShapeKit, [side, x0, x1, y0, y1]: Hole, coat: Coat, o: { edge?: Coat; cords?: number; hang?: number; posts?: number; tint?: number; from?: number } = {}) {
+  r.outlook();
+  r.daylight();
+  windowed(m, r, side, coat, x0, x1, y0, y1, { from: o.from, frame: o.edge ?? { tex: 'folded', tint: 0x8d7a5c, solid: 'cloth', cell: 2 } });
+  const tint = o.tint ?? k.hue.cord,
+    rnd = c.chance(m, x0, y0, x1, 63),
+    n = o.cords ?? Math.round((x1 - x0) / 2.2);
+  onWall(r, m, side, () => {
+    for (let i = 0; i < (o.posts ?? 0); i++) m.box(x0 + ((x1 - x0) * (i + 1)) / (o.posts! + 1), y0, -0.2, 0.7, y1 - y0, 0.6, { tex: 'wetwood', tint: 0x75644c, solid: 'wood', cell: 3 }, 'tb');
+    for (let i = 0; i < n; i++) {
+      const a = c.mix(x0 + 0.4, x1 - 0.4, (i + rnd()) / n);
+      k.cord(m, [a, y0, -0.2 - rnd() * 0.3], [a + (rnd() - 0.5) * 2.4, y1, -0.2], { r: 0.05 + rnd() * 0.06, tint: c.shade(tint, 0.7 + rnd() * 0.4), sag: 0.2 });
+    }
+    c.strands(m, [x0 + 0.3, y1 + 0.1, 0.24], [x1 - 0.3, y1 + 0.1, 0.24], o.hang ?? Math.min(2.6, (y1 - y0) * 0.4), { tint: c.shade(tint, 1.1), wide: 1.8 });
+    c.strands(m, [x0 - 1, y0 + 0.1, 0.26], [x1 + 1, y0 + 0.1, 0.26], 1.8, { tint: c.shade(tint, 0.9), wide: 1.9, gaps: 0.3 });
+  });
+  const bars = Math.max(1, Math.round((x1 - x0) / 4)),
+    y = (y0 + y1) / 2;
+  for (let i = 0; i < bars; i++) {
+    const x = c.mix(x0, x1, (i + 0.5) / bars),
+      at: P = side === 'w' ? [-r.w / 2, y, -x] : side === 'e' ? [r.w / 2, y, x] : side === 's' ? [-x, y, r.d / 2] : [x, y, -r.d / 2];
+    r.mark('sun', ...at, Math.min((x1 - x0) / bars, y1 - y0) * 0.8);
+  }
+}
+/** What a pit in a rag heap has for walls: bales, course on course, each tied and pressed on its own and none quite flush with the next. */
+export function bales(m: Mason, r: ShapeKit, sides: string, tints: number[], o: { h?: number; long?: number; from?: number; to?: number; deep?: number; tex?: string; holes?: Hole[]; tie?: number } = {}) {
+  const h = o.h ?? 2,
+    from = o.from ?? 0,
+    to = o.to ?? r.h - 0.6,
+    rows = Math.round((to - from) / h),
+    H = (to - from) / rows,
+    long = o.long ?? 4.4;
+  for (const side of sides as unknown as Iterable<Side>)
+    onWall(r, m, side, (full, doors) => {
+      const half = full - (side === 'n' || side === 's' ? 0.03 : 0.3),
+        rnd = c.chance(m, half, from, 0, side.charCodeAt(0)),
+        cuts = [...doors.map((q) => [q.x - q.w / 2 - 0.3, q.x + q.w / 2 + 0.3, q.y - 0.1, q.y + q.h + 0.3]), ...(o.holes ?? []).filter((q) => q[0] === side).map((q) => [q[1] - 0.3, q[2] + 0.3, q[3] - 0.4, q[4] + 0.4])];
+      for (let j = 0; j < rows; j++) {
+        const y = from + j * H;
+        for (let x = -half - rnd() * long * 0.6; x < half; ) {
+          const w = long * (0.6 + rnd() * 0.8),
+            deep = 0.04 + rnd() * (o.deep ?? 0.18),
+            tint = c.shade(c.pick(rnd, tints), 0.78 + rnd() * 0.34);
+          // Cut away what is in a door's way or a hole's.
+          let parts: [number, number][] = [[Math.max(-half, x), Math.min(half, x + w)]];
+          for (const [a, b, lo, hi] of cuts) if (y + H > lo && y < hi) parts = parts.flatMap(([p, q]): [number, number][] => (q <= a || p >= b ? [[p, q]] : [[p, a], [b, q]]));
+          for (const [p, q] of parts) {
+            if (q - p < 0.35) continue;
+            m.box((p + q) / 2, y + 0.03, deep / 2, q - p - 0.05, H - 0.05, deep, { tex: o.tex ?? 'folded', tint, solid: false, cell: 3.4 }, j ? 'nb' : 'nbt');
+            if (o.tie !== 0 && q - p > 2.4 && rnd() < 0.55) m.box((p + q) / 2 + (rnd() - 0.5), y + 0.02, deep / 2 + 0.02, 0.09, H - 0.03, deep + 0.03, c.deco({ tex: 'twist', tint: o.tie ?? 0x8a7a5a }), 'nbt');
+          }
+          x += w;
+        }
+      }
+    });
+}
+/** Things hung from the rafters out of the way: hanks, coils, sacks. `y` what they hang from; nothing comes lower than `low`. */
+export function bundles(m: Mason, r: ShapeKit, n: number, tints: number[], o: { y?: number; low?: number; long?: [number, number]; tex?: string; keep?: (x: number, z: number) => boolean } = {}) {
+  const rnd = c.chance(m, n, 0, 0, 91),
+    y = o.y ?? r.h - 1.3,
+    [a, b] = o.long ?? [2, 5];
+  for (let i = 0; i < n; i++) {
+    const u = ((i * 0.618) % 1) * 2 - 1,
+      v = ((i + 0.5) / n) * 2 - 1,
+      x = u * (r.w / 2 - 2.4),
+      z = v * (r.d / 2 - 2.4),
+      cord = 0.5 + rnd() * 1.6,
+      h = Math.min(a + rnd() * (b - a), y - cord - (o.low ?? y * 0.6)),
+      tint = c.shade(c.pick(rnd, tints), 0.8 + rnd() * 0.35),
+      top = y - cord;
+    if (h < 0.9 || o.keep?.(x, z)) continue;
+    m.bar([x, top, z], [x, y + 0.5, z], 0.05, c.deco({ tex: 'twist', tint: 0x6a5c46 }), 4);
+    if (i % 3 === 0) {
+      const R = Math.min(1.1, h * 0.4);
+      for (const s of [-0.13, 0.13]) c.tube(m, c.ring(x, top - R, z + s, R, { up: true, n: 14 }), 0.16, c.deco({ tex: 'twist', tint }), { n: 6, caps: false });
+    } else if (i % 3 === 1) c.turned(m, x, top - h, z, [[0, 0.2], [h * 0.12, 0.62], [h * 0.55, 0.5], [h * 0.92, 0.22], [h, 0.3]], 8, c.deco({ tex: o.tex ?? 'skein', tint, uv: 2 }), { caps: 'bottom' });
+    else for (const s of [0, 1.57]) m.card(x, top - h, z, 1.5, h, rnd() + s, { tex: 'threads', tint, cell: 99 });
+  }
+}
+/** A shuttle on the stocks: a hull `long` metres from tip to tip along x, `R` its half breadth, open on top where the bobbin goes. Its middle at (x, y, z). */
+export function hull(m: Mason, x: number, y: number, z: number, long: number, R: number) {
+  const n = 18,
+    red: Coat = { tex: 'plank', tint: 0xc24a34, solid: 'wood', cell: 3 },
+    tar: Coat = { tex: 'plank', tint: 0x4a4038, solid: 'wood', cell: 3 },
+    at = (t: number, a: number): P => {
+      const q = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t * 2 - 1), 2.6)), 0.8);
+      return [x + (t - 0.5) * long, y + Math.sin(a) * R * 0.92 * q + (1 - q) * R * 0.4, z + Math.cos(a) * R * q];
+    },
+    // Round from the deck's edge, under the keel, to the other edge.
+    rings: [number, Coat][] = [[0.3, tar], [-0.1, tar], [-0.5, red], [-1.05, red], [-Math.PI / 2, red], [-Math.PI + 1.05, red], [-Math.PI + 0.5, red], [-Math.PI + 0.1, tar], [-Math.PI - 0.3, tar]];
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [0.02 + (i / n) * 0.96, 0.02 + ((i + 1) / n) * 0.96];
+    for (let j = 1; j < rings.length; j++) m.quad(at(a, rings[j - 1][0]), at(a, rings[j][0]), at(b, rings[j][0]), at(b, rings[j - 1][0]), rings[j][1]);
+    // The deck, sunk in the middle third for what it carries.
+    const [p, q] = [at(a, 0.3), at(b, 0.3)],
+      [s, t] = [at(a, -Math.PI - 0.3), at(b, -Math.PI - 0.3)],
+      low = i > 4 && i < 13 ? 1.5 : 0.05,
+      dip = (v: P): P => [v[0], v[1] - low, z + (v[2] - z) * (low > 1 ? 0.72 : 1)];
+    m.quad(dip(p), dip(q), dip(t), dip(s), { ...tar, tint: 0x9a7f5a });
+    if (low > 1) {
+      m.quad(p, q, dip(q), dip(p), { ...tar, tint: 0x7a6448 });
+      m.quad(dip(s), dip(t), t, s, { ...tar, tint: 0x7a6448 });
+    }
+  }
+  // White line, iron tips, and what it was to carry.
+  for (const s of [-1, 1]) {
+    c.tube(m, Array.from({ length: 13 }, (_, i) => at(0.06 + (i / 12) * 0.88, s > 0 ? -0.46 : -Math.PI + 0.46)), 0.09, c.deco({ tex: 'plain', tint: 0xe6dcc0 }), { n: 5, caps: false });
+    const e = at(s > 0 ? 0.975 : 0.025, 0);
+    c.tube(m, [[e[0] - s * 1.6, e[1] - 0.05, z], [e[0], e[1], z], [e[0] + s * 0.9, e[1] + 0.05, z]], (t) => c.mix(0.95, 0.06, t), { tex: 'iron', tint: 0xb0a698, solid: false, cell: 2 }, { n: 8 });
+  }
+  c.tube(m, [[x - long * 0.17, y + R * 0.3, z], [x, y + R * 0.3, z], [x + long * 0.17, y + R * 0.3, z]], (t) => R * (0.34 + Math.sin(t * Math.PI) * 0.18), { tex: 'wound', tint: 0xd8c088, solid: 'cloth', cell: 3 }, { n: 10 });
 }

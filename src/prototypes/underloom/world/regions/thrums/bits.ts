@@ -11,9 +11,9 @@ import { laced } from '../../../player/holds';
 
 export { c, k };
 export type { Coat, Mason, P, ShapeKit };
-export const oak: Coat = { tex: 'wetwood', tint: 0x6f7058, solid: 'wood', foot: 0.2, cell: 3 };
-export const boards: Coat = { tex: 'wetwood', tint: 0x8a8c74, solid: 'wood', foot: 0.3 };
-export const dark: Coat = { tex: 'wetwood', tint: 0x4d5242, solid: 'wood', cell: 4 };
+export const oak: Coat = { tex: 'wetwood', tint: 0x75644c, solid: 'wood', foot: 0.2, cell: 3 };
+export const boards: Coat = { tex: 'wetwood', tint: 0x9c8a6a, solid: 'wood', foot: 0.3 };
+export const dark: Coat = { tex: 'wetwood', tint: 0x40362a, solid: 'wood', cell: 4 };
 type Side = 'n' | 's' | 'e' | 'w';
 
 /** Do something in the frame of one wall: x runs along it left to right seen from inside, y up, z = 0 its inner face, +z into the room. */
@@ -62,8 +62,8 @@ export function lid(m: Mason, r: ShapeKit, o: { y?: number; every?: number; alon
   const y = o.y ?? r.h - 0.6,
     W = r.w - 1.2,
     D = r.d - 1.2;
-  r.ceiling(o.coat ?? { ...boards, tint: 0x5b6350, solid: 'wood' }, { y });
-  const h = o.h ?? 0.7;
+  r.ceiling(o.coat ?? { ...boards, tint: 0x9a8b6e, solid: 'wood' }, { y });
+  const h = o.h ?? 0.8;
   if ((o.along ?? 'z') === 'z') c.joists(m, [-W / 2 + 1, y, -D / 2], [W / 2 - 1, y, -D / 2], D, dark, { every: o.every ?? 3.2, w: 0.4, h, miss: o.miss ?? 0 });
   else c.joists(m, [-W / 2, y, D / 2 - 1], [-W / 2, y, -D / 2 + 1], W, dark, { every: o.every ?? 3.2, w: 0.4, h, miss: o.miss ?? 0 });
 }
@@ -82,8 +82,8 @@ export interface RoadOpts {
   h?: number;
   tint?: number;
   top?: Coat;
-  /** Hang it: a pair of cords every so many points up to this height, or to what a function of (x,z) says. */
-  hung?: number | ((x: number, z: number) => number);
+  /** Hang it: a pair of cords every so many points up to this height, or to what a function of (x, z) and the road's own height says. */
+  hung?: number | ((x: number, z: number, y: number) => number);
   every?: number;
   /** Bands round it: one for every so many metres. */
   bands?: number;
@@ -144,7 +144,7 @@ export function road(m: Mason, pts: P[], w: number, o: RoadOpts = {}) {
     for (let i = 0; i < pts.length; i += o.every ?? 2)
       for (const [line, out] of [[L, -1], [R, 1]] as const) {
         const p = line[i],
-          y = typeof o.hung === 'number' ? o.hung : o.hung(p[0], p[2]);
+          y = typeof o.hung === 'number' ? o.hung : o.hung(p[0], p[2], p[1]);
         if (y > p[1] + 1) k.cord(m, [p[0] + s[i][0] * out * 0.1, p[1] - h * 0.4, p[2] + s[i][1] * out * 0.1], [p[0] + s[i][0] * out * 0.5, y, p[2] + s[i][1] * out * 0.5], { r: 0.07, tint: k.hue.old, hold: 'pole' });
       }
   for (const side of o.rail ?? []) {
@@ -227,14 +227,15 @@ export function skyhole(m: Mason, r: ShapeKit, x: number, y: number, z: number, 
 }
 /**
  * A fold in the wall: two pleats of thick cloth standing out from it, `gap` apart, from y0 to y1. A chimney for whoever can jump from
- * wall to wall. x along the wall on `side`.
+ * wall to wall. x along the wall on `side`. `gate`: the pleat to the left or the right (as x runs) is missing between two heights, to get off by.
  */
-export function fold(m: Mason, r: ShapeKit, side: Side, x: number, y0: number, y1: number, o: { gap?: number; deep?: number; tint?: number } = {}) {
+export function fold(m: Mason, r: ShapeKit, side: Side, x: number, y0: number, y1: number, o: { gap?: number; deep?: number; tint?: number; gate?: { s: -1 | 1; from: number; to: number } } = {}) {
   const gap = o.gap ?? 3,
     deep = o.deep ?? 2.6,
     tint = o.tint ?? 0x8a9a7c;
   onWall(r, m, side, () => {
-    for (const s of [-1, 1]) {
+    const pleats = [-1, 1].flatMap((s): [number, number, number][] => (o.gate?.s === s ? [[s, y0, o.gate.from], [s, o.gate.to, y1]] : [[s, y0, y1]]));
+    for (const [s, y0, y1] of pleats) {
       const X = x + s * (gap / 2 + 0.45);
       m.box(X, y0, deep / 2, 0.9, y1 - y0, deep, { tex: 'weave', tint: c.shade(tint, s < 0 ? 0.92 : 1), solid: 'cloth', cell: 2.5 }, 'n');
       // The turn of the pleat, and what stitched it down.

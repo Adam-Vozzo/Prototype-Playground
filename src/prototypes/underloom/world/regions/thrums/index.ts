@@ -7,7 +7,7 @@ import * as k from '../../kits/thrums';
 import type { Coat } from '../../../areas/mason';
 import { cup } from './hub';
 import { lintWall } from './lintwall';
-import { boards, boot, cups, local, loosen, swing, thud, unhurried } from './things';
+import { boards, boot, calls, cups, local, loosen, sunlit, swing, thud, unhurried } from './things';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
@@ -118,6 +118,16 @@ const lives: Lives = {
     lay(r, { 'th-patch-bob': 'patch' });
     rings(r);
     r.read('th-bob', r.p(0, 8, 6), { title: 'The Plumb-bob', sort: 'LEAD, FORTY TONS', text: 'Hung to find out which way is down. It has been pointing at the same brass ring in the floor for longer than there have been stairs to it. It is a finger and a half out.' }, 3);
+    // Each road has a sound at the end of it. Nobody says which.
+    const past = (id: string, names: string[], more = {}) => ({ at: r.doors[id].at, names, ...more });
+    calls(r, [
+      past('th-8', ['clink'], { gain: 0.35, pitch: 0.6 }),
+      past('th-6', ['nib.idle', 'nib-squeak'], { gain: 0.5 }),
+      past('th-9', ['life.moth.0', 'life.moth.1', 'life.moth.2']),
+      past('th-7', ['life.drifts.0', 'life.drifts.1', 'life.drifts.2']),
+      past('th-10', ['life.creel.0', 'life.creel.1', 'life.creel.2'], { far: 60 }),
+      past('th-11', ['beat'], { gain: 0.3, pitch: 0.4, far: 26 }),
+    ]);
     await person(r, 'threes', r.mark('stall'));
     await farthing(r);
     await life(r);
@@ -207,4 +217,5 @@ const lives: Lives = {
     await life(r, { haunts: spots(r, 'glim') });
   },
 };
-export default lives;
+/** And the sun, wherever a wall is torn. */
+export default Object.fromEntries(Object.entries(lives).map(([id, live]): [string, Lives[string]] => [id, (r) => (sunlit(r), live(r))])) as Lives;

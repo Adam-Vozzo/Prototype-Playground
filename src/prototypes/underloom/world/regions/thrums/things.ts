@@ -1,6 +1,8 @@
 /** What moves in the Thrums besides animals: a boot with somebody in it, boards that give, cups that tip, cords let go by the Snarl. */
 import * as T from 'three';
 import type { V3 } from '../../../game/types';
+import { shaft } from '../../../look/glow';
+import { SUN, SUN_LATER } from '../../../look/sun';
 import type { Mark, P3, Room } from '../../types';
 import { c, k, type Coat } from './bits';
 
@@ -183,10 +185,47 @@ export function thud(r: Room, each: number, at: P3) {
     r.game.fx.burst('dust', r.p(at[0], at[1] + 20, at[2]), { count: 10 });
   });
 }
+/** What is heard from places further on, one at a time and never on the beat. `far`: metres at which nobody hears it any more. */
+export function calls(r: Room, list: { at: P3; names: string[]; gain?: number; far?: number; pitch?: number }[]) {
+  const next = list.map((_, i) => 2 + i * 2.3);
+  r.every((dt) => {
+    list.forEach((q, i) => {
+      if ((next[i] -= dt) > 0) return;
+      next[i] = 6 + Math.random() * 9;
+      const at = r.p(...q.at),
+        far = near(r, at) / (q.far ?? 34);
+      if (far < 1) r.game.sound.play(q.names[Math.floor(Math.random() * q.names.length)], at, { gain: (q.gain ?? 0.6) * (1 - far * 0.7), pitch: q.pitch });
+    });
+  });
+}
 /** Not a Toll before its time: the first one is called by the stair. */
 export function unhurried(r: Room) {
   r.every(() => {
     const { cycle } = r.game;
     if (cycle.phase === 'calm' && cycle.left < 90 && !r.flag('#firsttoll')) cycle.left = 90;
   });
+}
+
+/** Bars of light through what `torn` has torn open, from the marks it left, as long as the room lets them be. */
+export function sunlit(r: Room) {
+  if (!r.has('sun')) return;
+  const [x, y, z] = r.flag('#row') ? SUN_LATER : SUN,
+    down = new T.Vector3(-x, -y, -z).normalize(),
+    { min, max } = r.box;
+  for (const { at, yaw: wide } of r.marks('sun')) {
+    const reach = [0, 1, 2].map((i) => {
+        const v = down.getComponent(i),
+          p = at.getComponent(i);
+        return Math.abs(v) < 1e-3 ? 99 : ((v > 0 ? max.getComponent(i) : min.getComponent(i)) - p) / v;
+      }),
+      // The wall it comes in by is no end to it.
+      long = Math.min(...reach.filter((t) => t > 1), 60),
+      bar = shaft(at, down, long, wide, 0xffd59a, 0.16, 1.15);
+    r.game.scene.add(bar);
+    r.off(() => {
+      bar.removeFromParent();
+      bar.geometry.dispose();
+      (bar.material as T.Material).dispose();
+    });
+  }
 }
