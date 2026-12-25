@@ -28,6 +28,7 @@ const later: Partial<Record<Species, () => Promise<{ default: Nature }>>> = {
   tatter: () => import('./tatter'),
   linkman: () => import('./linkman'),
   verger: () => import('./verger'),
+  // punch: written, not switched on: the Press's stamps push them through the floor. See docs/underloom/handover/animals-new.md
 };
 /** Does it have a brain yet? Rooms may ask for animals nobody has made; those stay away. */
 export const made = (s: Species) => s in natures || s in later;
