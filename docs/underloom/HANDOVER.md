@@ -25,7 +25,7 @@ A room goes through three states: it stands, it dances, it sings (bar.md). **All
 | | Stands | Not yet |
 | --- | --- | --- |
 | Rooms | all 156, streamed, with doors, items, beds | none signed off; about twenty near the look |
-| Ways, walked by a scripted hero | Thrums, Mothwood, Crown, Roll; most of the Creel; see [road.md](handover/road.md) for the rest | the Treadles (half never walked), town to the Harness climb, the ways listed on each region's page |
+| Ways, walked by a scripted hero | Thrums, Mothwood, Crown, Roll; most of the Creel, Drifts, Harness and Dyeworks; the whole road in [road.md](handover/road.md) | the Treadles (half never walked), town to the Harness climb, and the stuck places listed on each region's page |
 | Bosses | eleven, each won in its real room by a script | no rhythm (moves are drawn by lot); peaceful endings untried; second bouts not built |
 | Animals | about twenty-two kinds, with behaviour | seven are words only; no first meeting is staged anywhere |
 | Story | opening, people, errands, three endings, credits | the scenes after each great fight have never been watched |
@@ -48,7 +48,7 @@ It is the reviewer's judgement, and the last lead's, that the premise, the writi
 6. **One look.** Choose three frames with the owner and put them at the top of bar.md. One hand on all textures and light until the slice matches them.
 7. Only then: the big cut (the review proposes eight regions, about eighty rooms half the size), the last third (152 minutes after the last stitch is too long; two of our models fail in exactly that place, [research/queens-domain.md](research/queens-domain.md)), and the rest, region by region, with the same care.
 
-## What the owner has decided, and what is open (25 December)
+## What the owner has decided, and what is open (26 December)
 
 - **Decided: a shorter, excellent game** instead of 14 to 18 hours. How much shorter isn't fixed; the review guesses eight to ten hours. Don't delete anything yet: close off what isn't in the slice, make the slice sing, then propose the cut to them on one page.
 - **Open until they have played: the Beat and hunger.** They are willing to take them out, but want to play the loop first. So the slice has to have both in it, working, and be playable without them too (a switch in the settings or the tuning panel), so that they can compare.
