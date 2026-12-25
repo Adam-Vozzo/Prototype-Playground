@@ -694,12 +694,13 @@ export class Fight {
   /**
    * Paler for an instant, and never white: they fill half the picture, and one wants to see them most just when they are being hit. (The shader
    * begins at 0.22 and is all white at 0.55.) Well under three times a second, whatever hits them. The flinch, the stop and the sound say the rest.
+   * It fades, and they have the light of their room, by `Mason.lightParts` for a `piece`. A body with a `Skin` of its own calls `skin.light` itself.
    */
   flash(n: number) {
     const { skin } = this.body.core;
     if (!skin || this.game.time - this.flashed < 0.45) return;
     this.flashed = this.game.time;
-    skin.flash(Math.min(0.34, 0.24 + 0.1 * n) * (this.game.save.settings.dim ? 0.7 : 1));
+    skin.flash(Math.min(0.42, 0.3 + 0.12 * n) * (this.game.save.settings.dim ? 0.65 : 1));
   }
   private next() {
     if (this.hero.seizedBy === this.body.core) this.hero.letGo();

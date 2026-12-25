@@ -338,6 +338,7 @@ async function make(f: Fight): Promise<Body> {
       if (id === 'clap') grip.position.copy(f.aim).y = f.floor + 0.5;
     },
     update(dt) {
+      rig.skin.light(game.light, v.copy(f.at).setY(f.floor + 2), dt);
       time += dt;
       const { stage, id, k, phase } = f,
         p = ease(clamp(k * 1.4));
