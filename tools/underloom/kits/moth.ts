@@ -1,6 +1,7 @@
 /** The Mothwood: how its pieces look and how to call them. */
 import * as k from '../../../src/prototypes/underloom/world/kits/moth';
 import * as c from '../../../src/prototypes/underloom/world/kits/common';
+import * as g from '../../../src/prototypes/underloom/world/kits/ground';
 import type { Book } from './stage';
 
 export default {
@@ -59,6 +60,7 @@ export default {
         k.cocoon(m, r, 0, 16, -6, 3, { thread: 5, lit: true });
         k.lanternPost(m, r, -1, 0, 15);
         k.lanternPost(m, r, -3, 0, -15, { cold: true });
+        g.suncoins(m, 0, 0.02, 4, 18, 24, 26, { size: 1.6, power: 0.5 });
         k.eyes(m, r, -10, 9, -3, { n: 5 });
         k.eyes(m, r, 11, 9.4, -6, { n: 4 });
       },

@@ -1,6 +1,7 @@
 /** The Dyeworks: how its pieces look and how to call them. */
 import * as k from '../../../src/prototypes/underloom/world/kits/dye';
 import * as b from '../../../src/prototypes/underloom/world/kits/bearers';
+import * as g from '../../../src/prototypes/underloom/world/kits/ground';
 import type { Kit, Mason } from '../../../src/prototypes/underloom/world/kits/line';
 import type { Book, Demo } from './stage';
 
@@ -71,5 +72,37 @@ export default {
   paints: [
     ['vatbrick', 0x9a7f74], ['tidemark', 0xa0948c], ['wetcobble', 0x8d8480], ['stainedcopper', 0xb08468], ['dyed', 0xb0503e], ['dyed', 0x52789e], ['runwax', 0xe8dcbc], ['kermes', 0xc06048], ['stave', 0x8a7866], ['swatches', 0xffffff],
   ],
-  rooms: { red: cellar('red'), blue: cellar('blue'), yellow: cellar('yellow') },
+  rooms: {
+    red: cellar('red'),
+    blue: cellar('blue'),
+    yellow: cellar('yellow'),
+    // The drying yard: out of doors on the east bank, open to the gorge.
+    yard: {
+      size: [44, 20, 40],
+      open: true,
+      spot: [180, -118, 0],
+      palette: 'dye.yard',
+      shape(m, r) {
+        m.box(0, -1, 0, 44, 1, 40, g.earth, 'b', k.dry);
+        g.ruin(m, [22, 0, -20], [22, 0, 20], 11, { holes: 3, grown: true });
+        g.ruin(m, [-22, 0, 20], [-22, 0, 4], 2.4, { grown: true });
+        k.poles(m, -4, 7, -4, 22, 18, { hold: true });
+        const dyes = ['red', 'red', 'blue', 'red', 'yellow'] as const;
+        for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) if (i * 3 + j !== 7) k.bolt(m, -12 + i * 4.2, 7, -11 + j * 6, 2.6, 4 + ((i * 5 + j * 3) % 4) * 0.5, { dye: dyes[i], stiff: (i + j) % 3 === 0 });
+        k.vat(m, r, 14, 0, 4, 6, 1.6, { dye: 'red' });
+        k.vat(m, r, 15, 0, -8, 4, 1.4, { kind: 'copper', dye: 'blue' });
+        k.gutter(m, r, [[11, 0, 5], [2, 0, 9], [-22, 0, 9]], 1, { dye: 'red' });
+        k.bales(m, -14, 0, 13, 3);
+        k.nook(m, r, 4, 0, 14, 'barrels', { s: 4 });
+        k.nook(m, r, -17, 0, 0, 'hanks');
+        g.chimney(m, 17, 0, -16, 3, 26);
+        g.tufts(m, -18, 0, 14, 8, 8, 24);
+      },
+      views: [
+        { at: [2, 0, 16], yaw: Math.PI + 0.4, pitch: 0.08 },
+        { at: [-16, 0, 16], yaw: 2.4, pitch: 0.06 },
+        { at: [16, 0, 11], yaw: -1.9, pitch: 0.06 },
+      ],
+    },
+  },
 } satisfies Book;
