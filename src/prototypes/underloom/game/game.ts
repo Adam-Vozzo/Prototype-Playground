@@ -197,7 +197,7 @@ export class Loom implements Game {
   shake(amount: number, at?: V3) {
     if (!this.save.settings.shake) return;
     const near = at ? Math.max(0, 1 - at.distanceTo(this.player.pos) / 30) : 1;
-    this.tremble = Math.min(1.5, Math.max(this.tremble, amount * near));
+    this.tremble = Math.min(1.5, Math.max(this.tremble, amount * near * (this.save.settings.shakeBy ?? 1)));
   }
   resize(w: number, h: number) {
     this.renderer.setSize(w, h, false);

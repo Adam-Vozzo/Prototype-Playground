@@ -8,6 +8,7 @@
  * A script reaches the game's own modules with __import('/src/prototypes/underloom/…ts'); `rewrite` turns its import() into that.
  * `node tools/underloom/bundle.mjs` builds it and says how long that took.
  */
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
@@ -78,27 +79,43 @@ const parts = { ...import.meta.glob('/${GAME}/**/*.ts'), ...import.meta.glob('/t
 globalThis.__import = (path) => (parts[path] ?? (() => import(/* @vite-ignore */ path)))();`;
   },
 };
-/** Somebody's half-written file must not stop everybody: it fails when it is wanted, with its own name on it, as it does on the dev server. */
-const patient = (vite) => ({
-  name: 'patient',
-  enforce: 'pre',
-  async resolveId(id, from, opts) {
-    if (!from || !/^[./]/.test(id) || !from.includes(GAME)) return null;
-    return (await this.resolve(id, from, { ...opts, skipSelf: true })) ? null : `\0lost:${id} (wanted by ${from.split(GAME)[1]})`;
-  },
-  load(id) {
-    if (id.startsWith('\0lost:')) return `throw new Error(${JSON.stringify(`There is no file ${id.slice(6)}`)});`;
-  },
-  async transform(code, id) {
-    if (!id.endsWith('.ts')) return null;
+/** Somebody's half-written file must not stop everybody: until it is whole again, the committed one takes its place. */
+const patient = (vite) => {
+  const told = new Set();
+  /** What is wrong with it, if anything. */
+  const amiss = async (code, id) => {
+    for (const [, dynamic, plain] of code.matchAll(/import\(\s*['"](\.[^'"]+)['"]|(?:from|import)\s+['"](\.[^'"]+)['"]/g)) {
+      const to = join(dirname(id), (dynamic ?? plain).replace(/\?.*/, ''));
+      if (![to, `${to}.ts`, join(to, 'index.ts')].some((f) => statSync(f, { throwIfNoEntry: false })?.isFile())) return `there is no ${dynamic ?? plain}`;
+    }
     try {
       await vite.transformWithOxc(code, id);
-      return null;
+      return '';
     } catch (e) {
-      return `throw new Error(${JSON.stringify(`${id.split(GAME)[1] ?? id}: ${e.message}`)});`;
+      return String(e.message).split('\n').slice(0, 3).join(' ');
     }
-  },
-});
+  };
+  return {
+    name: 'patient',
+    enforce: 'pre',
+    async load(id) {
+      if (!id.startsWith(join(root, GAME)) || !id.endsWith('.ts')) return null;
+      const name = id.slice(root.length),
+        why = await amiss(readFileSync(id, 'utf8'), id);
+      if (!why) return null;
+      let old = '';
+      try {
+        old = execFileSync('git', ['show', `HEAD:${name.replace(/^\//, '')}`], { cwd: root, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1e8 }).toString();
+      } catch {
+        /* a new one */
+      }
+      const saved = old && !(await amiss(old, id));
+      if (!told.has(name)) console.error(`${name} is not whole (${why}): ${saved ? 'the committed one is used instead' : 'it fails when it is wanted'}.`);
+      told.add(name);
+      return saved ? old : `throw new Error(${JSON.stringify(`${name}: ${why}`)});`;
+    },
+  };
+};
 
 async function make(out) {
   const vite = await import('vite'),

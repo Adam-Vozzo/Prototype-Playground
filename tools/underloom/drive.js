@@ -362,6 +362,8 @@ export async function drive(g, T, opts = {}) {
         }
     }
   }
+  /** Is there room for the shoulders all the way up from here? */
+  const chimney = (n, to) => [[0.36, 0], [-0.36, 0], [0, 0.36], [0, -0.36]].every(([x, z]) => !g.solids.ray(V(n.x + x, n.y + 0.5, n.z + z), UP, Math.max(0.1, to - n.y + 0.9)));
   /** From the surface: along it, on to a shore that is level with it, and down. */
   function strokes(nav, i) {
     const n = nav.nodes[i],
@@ -380,7 +382,7 @@ export async function drive(g, T, opts = {}) {
     }
     for (const id of nav.columns[n.column]) {
       const m = nav.nodes[id];
-      if (m.deep && stands(m) && m.y < n.y && nav.clear(n.x, n.y + 0.3, n.z, m.x, m.y + 0.3, m.z)) out.push({ to: id, kind: 'sink', cost: 3 + (n.y - m.y) * 0.8, rise: 0, across: 0 });
+      if (m.deep && stands(m) && m.y < n.y && nav.clear(n.x, n.y + 0.3, n.z, m.x, m.y + 0.3, m.z) && chimney(m, n.y)) out.push({ to: id, kind: 'sink', cost: 3 + (n.y - m.y) * 0.8, rise: 0, across: 0 });
     }
     return out;
   }
@@ -505,7 +507,7 @@ export async function drive(g, T, opts = {}) {
       if (far < near) (near = far), (best = i);
       if (!m.links) m.wet ? (m.links = strokes(nav, i)) : nav.expand(i);
       // With the lead on, off it comes and up you go.
-      if (m.deep) for (const id of nav.columns[m.column]) if (nodes[id].wet && nodes[id].y > m.y && nav.clear(m.x, m.y + 0.3, m.z, m.x, nodes[id].y + 0.3, m.z)) relax(i, id, 3 + (nodes[id].y - m.y) * 0.8, { kind: 'float' });
+      if (m.deep) for (const id of nav.columns[m.column]) if (nodes[id].wet && nodes[id].y > m.y && nav.clear(m.x, m.y + 0.3, m.z, m.x, nodes[id].y + 0.3, m.z) && chimney(m, nodes[id].y)) relax(i, id, 3 + (nodes[id].y - m.y) * 0.8, { kind: 'float' });
       for (const l of m.links) {
         const o = nodes[l.to];
         if (l.kind === 'swim' || l.kind === 'sink') relax(i, l.to, l.cost, l);
@@ -543,7 +545,13 @@ export async function drive(g, T, opts = {}) {
   /** Walk to one of some places in this room by a way of its own. `what` is for the message when there is none. */
   async function find(goals, what) {
     const site = w.here;
-    let said = '';
+    let said = '',
+      sunk = false;
+    const sink = async () => {
+      sunk = true;
+      await tap('crouch');
+      await until(() => p.deep && p.grounded, 14);
+    };
     for (let go = 0; go < 6 && !late(); go++) {
       if (!(await until(() => p.grounded || p.move === 'swim', 4))) await tap('jump');
       if (charts.has(site) && Math.abs(charts.get(site).tide - tide()) > 0.3) charts.clear();
@@ -556,17 +564,28 @@ export async function drive(g, T, opts = {}) {
       if (!near.length) return fail(`there is no floor at ${what}`);
       let start = c.nav.nearest(p.pos);
       if (p.move === 'swim' && !c.nodes[start]?.wet) {
+        start = -1;
         let best = 3;
         c.nodes.forEach((n, i) => {
           const far = n.wet ? Math.hypot(n.x - p.pos.x, n.z - p.pos.z) + Math.abs(n.y - p.pos.y) * 0.5 : 9;
           if (far < best) (best = far), (start = i);
         });
+        // Under a roof, or half way down: with the lead on there is always a floor.
+        if (start < 0 && p.has('plumb')) {
+          await sink();
+          start = c.nav.nearest(p.pos);
+        }
       }
       if (start < 0) return fail('stands on nothing it knows');
       const t = performance.now(),
         way = search(c, start, near);
       d.thought += performance.now() - t;
       if (!way.whole) {
+        // Not along the top: then along the bottom.
+        if (!sunk && p.move === 'swim' && p.has('plumb')) {
+          await sink();
+          continue;
+        }
         const n = c.nodes[way.best];
         said = `knows no way to ${what}; the nearest it could stand is ${text(own(V(n.x, n.y, n.z)))}`;
         // Something may still be on its way: a lift, a tide, a door.
@@ -608,6 +627,8 @@ export async function drive(g, T, opts = {}) {
         await tap('crouch');
         for (let t = 0; t < 3 + (p.pos.y - at.y) / 2 && !(p.deep && p.grounded); t += 1 / HZ) lean(at), await frame();
         still();
+        // Past it: then from wherever that is.
+        await until(() => p.grounded || p.move === 'swim', 14);
         ok = p.deep && Math.abs(p.pos.y - at.y) < 1;
       } else if (link.kind === 'float') {
         await tap('crouch');
@@ -673,7 +694,9 @@ export async function drive(g, T, opts = {}) {
         await frame();
       }
     }
-    if (sprint) press('dash');
+    // Lead soles: slow in the air, and every current has its way with them. So at a run, with a push in the middle.
+    const lead = p.deep;
+    if (sprint || lead) press('dash');
     for (let t = 0; t < 1.2 && leap; t += 1 / HZ) {
       lean(at, 1, false);
       const gone = Math.hypot(p.pos.x - from.x, p.pos.z - from.z),
@@ -692,7 +715,8 @@ export async function drive(g, T, opts = {}) {
       if (p.move === 'ledge') {
         lean(at, 1, false);
         press('jump', p.moveTime > 0.25 && frames % 4 < 2);
-      } else if (p.vel.y < 0 || t > 0.5) press('jump', false);
+      } else if (p.vel.y < 0 || t > (lead ? 1.2 : 0.5)) press('jump', false);
+      if (lead && !p.grounded) press('dash', t < 0.25 || t > 0.32);
       if (p.move === 'pole') await tap('jump');
       if (wet && p.move === 'swim' && t > 0.3) {
         await until(() => Math.abs(p.pos.y - at.y) < 0.5, 3);
@@ -831,6 +855,8 @@ export async function drive(g, T, opts = {}) {
       await until(() => p.grounded || p.move === 'swim' || p.deep, 12);
       return true;
     }
+    // It looks up when somebody stands before it, not when they are in the same hall.
+    if (!door.clear) await reach(sill(q)[0], '', null, { near: 0.5, quiet: true, most: 4 });
     if (!(await until(() => door.clear, 14))) return fail(`${id} stays shut`);
     const out = w.here.p(q.at[0] - Math.sin(q.yaw) * 2.6, q.at[1], q.at[2] - Math.cos(q.yaw) * 2.6);
     for (let t = 0; t < 6 && w.here === from; t += 1 / HZ) {
