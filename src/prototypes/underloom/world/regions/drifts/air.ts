@@ -49,6 +49,7 @@ const gold = 0xffeccb,
 const beams: Record<string, Beam[]> = {
     lintgate: [[[-0.5, 13, 9], 17, 3, 0.1]],
     mill: [[[-17.2, 24.5, 8], 24, 2.6, 0.12], [[-17.2, 14.5, -8], 20, 2.4, 0.08]],
+    ermineden: [[[-14, 18.8, -8], 18, 3.6, 0.16], [[7, 18.8, 9], 18, 3.6, 0.13]],
     pickerhall: [[[-15, 41, 6], 32, 2.4, 0.12], [[-15, 41, -2], 32, 2.4, 0.09]],
     belt: [[[8, 32, 11.4], 30, 2.8, 0.12], [[-8, 32, 11.4], 30, 2.8, 0.1]],
   },
@@ -58,6 +59,7 @@ const beams: Record<string, Beam[]> = {
     walk: [[[-17.4, 20, 10], 36, 3.4, 0.2], [[-17.4, 20, -6], 34, 3.4, 0.17], [[-4, 13, 39], 26, 4, 0.18]],
     thicket: [[[-21, 15, 8], 30, 3, 0.17]],
     mill: [[[-17.2, 24.5, 16], 34, 3, 0.26], [[-17.2, 24.5, 8], 34, 3, 0.26], [[-17.2, 24.5, 0], 30, 3, 0.22], [[-17.2, 14.5, -8], 22, 2.6, 0.2], [[-17.2, 6, 8], 14, 2.6, 0.2]],
+    ermineden: [[[-14, 18.8, -8], 18, 3.8, 0.24], [[7, 18.8, 9], 18, 3.8, 0.22]],
     pickerhall: [[[-15, 41, 6], 34, 2.6, 0.2], [[-15, 41, -2], 34, 2.6, 0.17]],
     belt: [[[8, 32, 11.4], 32, 3, 0.2], [[-8, 32, 11.4], 32, 3, 0.17]],
   };
@@ -66,12 +68,14 @@ export function weather(r: Room) {
   const still = r.flag('#carder'),
     id = r.id.split('.')[1],
     add = (mesh: T.Mesh) => r.m.group.add(mesh),
-    down = new V.Vector3(...SUN).negate();
+    down = new V.Vector3(...SUN).negate(),
+    // Through a roof it comes down steeper than it did.
+    drop = new V.Vector3(0.12, -1, -0.12);
   for (const a of (still ? settles[id] : undefined) ?? blows[id] ?? []) {
     const wind = still ? (settles[id] ? a.wind : undefined) : a.wind;
     add(falling(a.sort ?? 'lint', r.p(...a.lo), r.p(...a.hi), { n: a.n, wind, size: a.size, color: a.color ?? 0xf0ecee }).mesh);
   }
-  for (const [at, long, wide, level] of (still ? clear[id] : beams[id]) ?? []) add(shaft(r.p(...at), down, long, wide, still ? 0xffdfae : 0xdcdcf4, level, 1.5));
+  for (const [at, long, wide, level] of (still ? clear[id] : beams[id]) ?? []) add(shaft(r.p(...at), id === 'ermineden' ? drop : down, long, wide, still ? 0xffdfae : 0xdcdcf4, level, 1.5));
   // The mill breathes out here.
   if (id === 'vent') add(steam(r.p(0, 2, 0), { high: 34, wide: 8, color: 0xe8b8a4, n: 26, amount: 0.7 }).mesh);
 }

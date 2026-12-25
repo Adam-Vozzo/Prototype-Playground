@@ -290,8 +290,8 @@ const parts = {
     for (let i = 0; i < 9; i++) {
       const z = -16.6 + i * 5;
       // Up to the lee of one, round its edge at a run.
-      const y = 7.6 - 2.4 * Math.min(1, i / 5);
-      if (!(await go([[-14.4, y, z - 2.2, 'sprint'], [-12.8, y, z - 0.6, 'sprint'], [-12.6, y - 0.4, z + 1.6, 'sprint']]))) return;
+      const top = (x, z) => 14 - g.solids.ray(w.here.p(x, 14, z), DOWN, 20).distance;
+      if (!(await go([[-14.4, top(-14.4, z - 2.2), z - 2.2, 'sprint'], [-12.8, top(-12.8, z - 0.6), z - 0.6, 'sprint'], [-12.6, top(-12.6, z + 1.6), z + 1.6, 'sprint']]))) return;
     }
     await go([[-12.5, 4, 30, 'sprint'], [-8, 3.6, 33, 'sprint']]);
     await out('dr-6');

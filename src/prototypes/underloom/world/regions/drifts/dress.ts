@@ -49,8 +49,8 @@ export function skep(m: Mason, x: number, y: number, z: number, yaw = 0, full = 
   m.at(x, y, z, yaw, () => {
     turned(m, 0, 0.14, 0, [[0, 0.62], [0.5, 0.72], [0.95, 0.78], [1, 0.84], [1.06, 0.78]], 9, wicker, { caps: false });
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) m.box(a * 0.42, 0, b * 0.42, 0.14, 0.16, 0.14, { ...dark, solid: false }, 't');
-    if (full) turned(m, 0, 0.8, 0, [[0, 0.74], [0.4, 0.7], [0.68, 0.4], [0.76, 0.02]], 8, { ...k.floor, tint: 0xe9dcc4 }, { caps: false });
-    else turned(m, 0, 0.84, 0, [[0, 0.76], [0.06, 0.4], [0.02, 0.02]], 8, { ...k.floor, tint: 0xe9dcc4 }, { caps: false });
+    if (full) turned(m, 0, 0.8, 0, [[0, 0.62], [0.3, 0.64], [0.6, 0.38], [0.68, 0.02]], 8, { ...k.floor, tint: 0xe9dcc4 }, { caps: false });
+    else turned(m, 0, 0.84, 0, [[0, 0.66], [0.06, 0.4], [0.02, 0.02]], 8, { ...k.floor, tint: 0xe9dcc4 }, { caps: false });
   });
 }
 /** A piece of bare floor w by d, level at `y`. The broom leans on whatever is `lean` from its middle. */

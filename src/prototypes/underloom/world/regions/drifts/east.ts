@@ -133,8 +133,8 @@ const walk: Shape = (m, r) => {
   for (const z of [-27, -11, 5, 18]) {
     k.roller(m, -1.8, 5.6 - (z + 27) * 0.05, z, 7, 9.6, { stand: false });
     // The iron it hangs in, which shows on the lane's side.
-    for (const s of [-1, 1]) m.box(west - 0.25, 0, z + s * 3.9, 0.7, 9.4 - low * 1.2 - (z + 27) * 0.05, 0.55, { ...iron, tint: 0x7a7684 });
-    m.box(west - 0.32, 8.6 - low * 1.2 - (z + 27) * 0.05, z, 0.5, 0.7, 8.6, { ...iron, tint: 0x7a7684 });
+    for (const s of [-1, 1]) m.box(west + 0.2, 0, z + s * 3.9, 0.7, 9.4 - low * 1.2 - (z + 27) * 0.05, 0.55, { ...iron, tint: 0x7a7684 });
+    m.box(west + 0.14, 8.6 - low * 1.2 - (z + 27) * 0.05, z, 0.5, 0.7, 8.6, { ...iron, tint: 0x7a7684 });
   }
   // The wind main comes out of the mill's attic and along the top of them, and turns round into a horn. A branch goes off to the field.
   duct(m, c.spline([[-2, 10, -39.4], [-2, 10, 0], [-2, 10, 24], [-3.4, 10, 32], [-7.4, 10, 36], [-10.6, 10, 34.6], [-11, 10, 31]], 16) as P[], 1.3);
@@ -220,6 +220,20 @@ const ermineden: Shape = (m, r) => {
   for (const [x, z, w, d, h] of [[-14.6, 12, 8, 6, 2.7], [-3, 10.6, 5.6, 5, 2.8], [6.6, 13, 6, 5, 3], [15.4, 6, 7, 6, 2.8], [6, -2, 6.4, 6, 3.1], [-6.4, -4.6, 6, 5.4, 2.8], [-16, -10, 7, 7, 3], [13, -11, 6, 6, 2.9]] as const) {
     c.ledge(m, x, 0, z, w, h, d, bin);
   }
+  // A rag on a pole at each, dyed as the wool in it was. They are how you say where you are in here.
+  for (const [x, z, h, rag] of [[-18.2, 14.4, 2.7, 0x7a8f5a], [-5.4, 12.8, 2.8, 0xc99a3c], [9.2, 15, 3, 0x3f6a8c], [18.4, 8.6, 2.8, 0xb4503c], [8.8, -4.6, 3.1, 0x8a5a86], [-9, -2.4, 2.8, 0xd8cdb4], [-19, -13, 3, 0x4c7a72], [15.6, -13.6, 2.9, 0x6a4a3a]] as const)
+    k.marker(m, r, x, h, z, 2.6, { rag, yaw: x * 0.4 });
+  // One lid was never put back, and one bin was never emptied.
+  c.tilted(m, 13, 2.9, -14.1, 0, -1.15, 0, () => m.box(0, 0, 0, 5.4, 0.16, 2.6, { ...old, tint: 0x9a8a80 }));
+  k.lapRoll(m, 4.6, 3.1, -3.6, 1.3, 2.4, { yaw: 0.5 });
+  skep(m, -13, 2.7, 13.6, 0.4);
+  skep(m, -1.4, 2.8, 12, 1.2, false);
+  // What goes about under it leaves a ridge behind, like a mole's.
+  if (!low)
+    for (const [x, z, w, yaw] of [[-9.6, 5.4, 7, 0.5], [-5.2, 3.2, 5, -0.2], [1.2, 5.4, 6, 0.4], [10.8, 1.8, 6, -0.7], [0.4, -9.4, 8, 0.25], [-9.8, -13, 6, 1.1], [16.6, -16, 5, 0.8]] as const) k.dune(m, x, ground(x, z) - 0.06, z, w, 1.3, 0.42, { yaw, n: 6, ridge: 0 });
+  // Two panes of the roof have gone, and the day comes down on the far bin, where the tools are.
+  c.daylight(m, r, -14, 18.9, -8, 4, 5, { down: 15, color: 0xe6e4f6, power: 2 });
+  c.daylight(m, r, 7, 18.9, 9, 4, 5, { down: 15, color: 0xe6e4f6, power: 1.7 });
   // Out by the wall, up to where the light is.
   flight(m, [19.9, 2.4, 6.4], [19.9, 8.4, -1.6], 2, { rail: 'l' });
   gallery(m, [19.9, 8.4, -1.5], [19.9, 8.4, -21.2], 2.6, { hold: 'right', rail: 'l', gaps: [[7, 10]], open: [[17, 21]] });
