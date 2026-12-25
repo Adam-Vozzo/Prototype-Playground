@@ -522,6 +522,7 @@ export class World {
       for (const s of this.sites.values())
         if (s !== here && s.awake && s.contains(pos)) {
           this.enter(s, here);
+          if (game.player.vel.y < -3 && s.placed.doors.some((d) => d.kind === 'drop' && this.doors.get(d.id)?.other(s.id) === here.id)) game.sound.play('door.drop', pos);
           break;
         }
     }

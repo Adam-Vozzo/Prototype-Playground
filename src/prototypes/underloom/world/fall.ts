@@ -59,6 +59,7 @@ export class Fall {
     // Below the room is not out of the world today.
     area.floor = -1e4;
     world.ride(door.plan.b);
+    game.sound.play('door.drop', game.player.pos);
     this.hum = game.sound.loop?.('updraft', () => game.player.pos, { level: 0 }) ?? null;
   }
   private end() {
