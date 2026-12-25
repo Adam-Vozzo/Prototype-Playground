@@ -113,6 +113,8 @@ function fake(pos: T.Vector3): Fake {
     carrying: null,
     seizedBy: null,
     notions: new Map(),
+    stitches: new Set(),
+    crook: 'plain',
   } as unknown as Fake;
 }
 const run = (speed: number, extra: Partial<Player> = {}) => (p: Fake) => {

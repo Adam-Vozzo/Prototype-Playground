@@ -84,7 +84,7 @@ export function pickup(game: Game, what: string, at: V3, count = 1): Entity {
     mid.set(hero.pos.x, hero.pos.y + 0.6, hero.pos.z);
     const d = mid.distanceTo(p.copy(e.pos).setY(e.pos.y + 0.25));
     // Drawn along by static: everybody here is a little charged.
-    const pull = what === 'food' || hero.hp <= 0 || (what === 'stitch' && hero.hp >= hero.hpMax) ? 0 : small ? 2.7 : 1.7;
+    const pull = what === 'food' || hero.hp <= 0 || (what === 'stitch' && hero.hp >= hero.hpMax) ? 0 : (small ? 2.7 : 1.7) * (hero.notions.has('magpie') ? 3 : 1);
     if (age > 0.45 && d < pull) {
       q.copy(mid).sub(p).normalize();
       e.vel.lerp(q.multiplyScalar(5 + (1 - d / pull) * 13), 1 - Math.exp(-dt * 11));

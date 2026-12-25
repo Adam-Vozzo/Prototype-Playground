@@ -749,6 +749,39 @@ for name, c in {
 }.items():
     Tile(name, 6, 6).paint(lambda x, y, c=c: (c, 1), 0.04)
 
+# Later finds: a colour each, so that they are told apart from the game camera.
+baize = Tile("baize", 18, 10)
+baize.paint(lambda x, y: (mix("2f5c3c", "4d8a55", noise(x / 3, y / 3, 6, 300)), 1.05 - 0.03 * y), 0.1)
+for x in range(0, 18, 3):
+    baize.line([(x, 1), (x + 1, 1)], "c9b36a")
+tape = Tile("tape", 60, 6)
+tape.paint(lambda x, y: ("e8c94e", [0.8, 1.05, 1.1, 1.08, 1, 0.8][y]), 0.03)
+at = 0.0
+for i in range(18):
+    tape.line([(int(at), 0), (int(at), 3 if i % 4 == 0 else 1)], "8c2f2a" if i % 4 == 0 else "3a2f22")
+    at += 4.6 - 0.15 * i  # the units get shorter towards one end
+quilt = Tile("quilt", 18, 18)
+for i, c in enumerate(["8c3f3a", "d9c9a0", "49687a", "c9a24a", "e9894a", "6d7f52", "5b4a6c", "a9b7b0", "b5684f"]):
+    a, b = i % 3 * 6, i // 3 * 6
+    quilt.box(a, b, a + 5, b + 5, c)
+    for k in (1, 3):
+        quilt.dot(a + k, b + 1 + (i + k) % 4, tone(c, 1.35))
+    quilt.line([(a, b), (a + 5, b)], tone(c, 0.7))
+    quilt.line([(a, b), (a, b + 5)], tone(c, 0.7))
+paper = Tile("paper", 14, 18)
+paper.paint(lambda x, y: (mix("d8cfb4", "c2b797", noise(x / 4, y / 4, 0, 310)), 1.05 if y != 9 else 0.8), 0.04)
+paper.line([(7, 3), (7, 9)], "3d3a40", 2)  # a dancer; the face was in a hurry, the feet are good
+paper.dot(7, 2, "6a6668")
+paper.line([(4, 7), (10, 5)], "3d3a40")
+paper.line([(7, 9), (4, 15)], "2a272e", 2)
+paper.line([(8, 9), (11, 14)], "2a272e", 2)
+paper.line([(3, 16), (5, 16)], "17151b")
+paper.line([(11, 15), (13, 15)], "17151b")
+puff = Tile("puff", 16, 10)
+puff.paint(lambda x, y: (mix("cdbd98", "8f7a58", noise(x / 2, y / 2, 8, 320) * 1.2), 1.1 - 0.04 * y), 0.08)
+for name, c in {"tomato": "b5392c", "leaf": "7fa648", "wing": "3f7fb0", "rose": "e2a9a0", "alum": "b9d3cf", "lead": "6b717a", "flame": "ffd27a"}.items():
+    Tile(name, 6, 6).paint(lambda x, y, c=c: (c, 1 + 0.03 * (3 - y)), 0.05)
+
 # Shelf packing, tallest first. One texel of margin keeps mipmaps from bleeding.
 sheet = Image.new("RGBA", (SIZE, SIZE), (30, 30, 34, 255))
 tiles, x, y, shelf = {}, 0, 0, 0
