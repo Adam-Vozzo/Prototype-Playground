@@ -295,7 +295,17 @@ export async function rooms(region: string, only?: string, cols = 2, pick?: numb
         const o = outside(s.room.spot);
         // Its shaders take corners as world metres and know no matrix, so the corners themselves are moved.
         const by = s.room.spot.map((q, i) => moved[i] - q) as P3;
-        o.group.traverse((mesh) => (mesh as T.Mesh).geometry?.translate(...by));
+        // Pieces of it share their corners: each set is moved once.
+        const done = new Set<unknown>();
+        o.group.traverse((mesh) => {
+          const g = (mesh as T.Mesh).geometry,
+            at = g?.getAttribute('position');
+          if (!at) return;
+          if (!done.has(at)) (at as T.BufferAttribute).applyMatrix4(new T.Matrix4().makeTranslation(...by)), (at.needsUpdate = true);
+          done.add(at);
+          g.boundingSphere?.center.add(new T.Vector3(...by));
+          g.boundingBox?.translate(new T.Vector3(...by));
+        });
         moved = s.room.spot;
         o.update?.(0, stage.camera, p);
         stage.scene.add(o.group);

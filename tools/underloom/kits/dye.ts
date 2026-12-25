@@ -86,7 +86,7 @@ export default {
       spot: [180, -118, 0],
       palette: 'dye.yard',
       shape(m, r) {
-        m.box(0, -1, 0, 44, 1, 40, g.earth, 'b', k.dry);
+        m.box(0, -1, 0, 44, 1, 40, g.earth, 'b', { ...k.dry, tint: 0xe8d6c4 });
         g.ruin(m, [22, 0, -20], [22, 0, 20], 11, { holes: 3, grown: true });
         g.ruin(m, [-22, 0, 20], [-22, 0, 4], 2.4, { grown: true });
         k.poles(m, -4, 7, -4, 22, 18, { hold: true });

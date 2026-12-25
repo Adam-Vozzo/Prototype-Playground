@@ -253,14 +253,14 @@ export function steam(at: V3, o: { high?: number; wide?: number; color?: number;
 /** Light that water throws: lies on a floor (or, with `wall`, stands against one facing that yaw). Added to what is there. */
 export function ripples(at: V3, w: number, d: number, o: { color?: number; level?: number; size?: number; wall?: number } = {}): Patch {
   const g = card(),
-    amount = { value: o.level ?? 0.5 },
+    amount = { value: o.level ?? 0.32 },
     yaw = o.wall ?? 0,
     across = new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(w),
     up = o.wall === undefined ? new T.Vector3(0, 0, -d) : new T.Vector3(0, d, 0);
   if (o.wall === undefined) across.set(w, 0, 0);
   around(g, at, at, Math.hypot(w, d));
   const m = new T.ShaderMaterial({
-    uniforms: { ...air, uAt: { value: at.clone() }, uAcross: { value: across }, uUp: { value: up }, uTone: { value: new T.Color(o.color ?? 0xbfeee0) }, uAmount: amount, uSize: { value: new T.Vector3(w, d, o.size ?? 1.5) } },
+    uniforms: { ...air, uAt: { value: at.clone() }, uAcross: { value: across }, uUp: { value: up }, uTone: { value: new T.Color(o.color ?? 0xbfeee0) }, uAmount: amount, uSize: { value: new T.Vector3(w, d, o.size ?? 1.1) } },
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
@@ -281,7 +281,9 @@ export function ripples(at: V3, w: number, d: number, o: { color?: number; level
           float l = length(o + .5 + .42 * vec2(sin(uTime * ${calm ? '.25' : '.8'} + h * 40.), cos(uTime * ${calm ? '.2' : '.7'} + h * 90.)) - f);
           if(l < a){ b = a; a = l; } else b = min(b, l);
         }
-        float net = smoothstep(.16, .0, b - a) * .7 + smoothstep(.05, .0, b - a) * .5;
+        // Bright only where the water gathers the light: broken, never a whole net.
+        float some = smoothstep(.35, .75, .45 + .5 * sin(p.x * 1.7 + uTime * .3) * sin(p.y * 1.3 - uTime * .23));
+        float net = (smoothstep(.13, .0, b - a) * .45 + smoothstep(.035, .0, b - a) * .7) * (.25 + .75 * some);
         vec2 e = .5 - abs(vAt);
         float k = net * smoothstep(0., .16, min(e.x, e.y)) * uAmount * (1. - .8 * uLens) * exp(-distance(vWorld, cameraPosition) / uFogRange.y * 2.4);
         gl_FragColor = vec4(uTone * k, 1.);
