@@ -1,10 +1,12 @@
 /** The back of the mill: the room the lint comes from, the belt that took the wool away, and the flue the Dyeworks breathes through. */
 import type { Shape } from '../../types';
 import {
-  after, along, beam, boards, columns, dark, duct, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, smooth, swell, tau, track, tube, warmth, windows,
+  after, along, beam, boards, columns, dark, duct, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, smooth, swell, tau, track, tube, turned, warmth, windows,
   type Coat, type Ground, type P,
 } from './mill';
 import { bench, cans, mitts, skep } from './dress';
+import * as c from '../../kits/common';
+import * as dye from '../../kits/dye';
 
 const thick: Coat = { tex: 'rime', tint: 0xa8958e, solid: 'stone', foot: 0.3 },
   soot: Coat = { ...old, tint: 0x6e6264 };
@@ -102,7 +104,9 @@ const vent: Shape = (m, r) => {
     rows = [R, 6.4, 9.6],
     at = (t: number, j: number): P => {
       const p = j < 3 ? lip(t, rows[j]) : out(t),
-        y = j === 0 ? 0 : j === 1 ? 0.12 : 0.5 + 0.5 * wave(p[0], p[2], 6) + (j === 3 ? 0.9 : 0),
+        // Hollows, the shape of whoever sleeps there.
+        nest = hump(p[0], p[2], 7.6, 4.4, 4, 4) + hump(p[0], p[2], -2, 9.6, 4, 4),
+        y = j === 0 ? 0 : j === 1 ? 0.12 : 0.5 + 0.5 * wave(p[0], p[2], 6) + (j === 3 ? 0.9 : 0) - 0.4 * nest,
         door = 1 - smooth(1.6, 4.5, Math.hypot(p[0] + 13.4, p[2] + 2.7));
       return [p[0], Y + mix(y, 0, door), p[2]];
     };
@@ -118,6 +122,27 @@ const vent: Shape = (m, r) => {
     m.quad([q[0], Y - 3, q[2]], [p[0], Y - 3, p[2]], [p[0], Y, p[2]], [q[0], Y, q[2]], { ...red, cell: 2 });
     m.quad([v[0], Y - 7, v[2]], [u[0], Y - 7, u[2]], [p[0], Y - 3, p[2]], [q[0], Y - 3, q[2]], { ...red, cell: 3 });
   }
+  // The mouth of it, a long way up, with the sky in it. The mill's columns come down on the ring, and carry the arms.
+  c.daylight(m, r, 0, 46.8, 0, 9, 9, { down: 24, color: 0xe6e4f6, power: 1.7, n: 2 });
+  for (const [x, z] of [[-8.6, -8.6], [8.6, -8.6], [8.6, 8.6], [-8.6, 8.6]] as const) turned(m, x, Y, z, [[0, 0.62], [0.5, 0.6], [0.7, 0.4], [14, 0.36], [14.6, 0.7], [15, 0.72]], 8, { ...iron, tint: 0x7c7076, cell: 2 });
+  for (const s of [-1, 1]) {
+    girder(m, [-13.3, Y + 15.4, s * 8.6], [13.3, Y + 15.4, s * 8.6], 1.2, { every: 2.4 });
+    // Yarn, dyed down there and dried up here, on poles between the columns. The near ends have gone the colour of the lint.
+    dye.hanks(m, [s * 8.6, Y + 7.4, -8], [s * 8.6, Y + 7.4, 8], { long: 2.6, each: 0.78, dyes: s < 0 ? ['red', 'yellow'] : ['yellow', 'blue'] });
+  }
+  dye.hanks(m, [8, Y + 9.6, -8.6], [-8, Y + 9.6, -8.6], { long: 2.4, each: 0.8, dyes: ['blue', 'red', 'yellow'] });
+  // A kerb and a rail round the hole, for as far as people leant on it.
+  for (let i = 0; i < 14; i++) {
+    const a = ((i + 2.6) / 20) * tau,
+      p = lip(a, R + 0.35),
+      q = lip(a + tau / 20, R + 0.35);
+    if (i === 6 || i === 7) continue;
+    m.bar([p[0], Y - 0.1, p[2]], [p[0], Y + 1.05, p[2]], 0.05, dark, 5);
+    if (i < 13 && i !== 5) m.bar([p[0], Y + 1.02, p[2]], [q[0], Y + 1.02, q[2]], 0.04, { ...dark, tint: 0xa79a94, solid: false }, 5);
+  }
+  // Up through the floor and away under the mill: what keeps the needle room's pipes warm.
+  for (const [x, z, R0] of [[12.6, -12.6, 0.62], [11, -12.8, 0.4], [-12.8, 12.6, 0.5]] as const) dye.pipe(m, [[x, 0.2, z], [x, Y + 4, z], [x, Y + 13, z], [x, 46, z]], R0, { tint: 0xa87a64 });
+  dye.pipe(m, [[12.6, Y + 9, -12.4], [12.6, Y + 9, -2], [12.6, Y + 9, 8], [12.6, Y + 9, 13.2]], 0.34, { valve: 1, tint: 0xa87a64, hang: 3 });
   // Three arms across the hole, high up, and a chain down the middle of it.
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * tau + 0.3;
@@ -139,6 +164,38 @@ const vent: Shape = (m, r) => {
   k.light(m, r, -10, Y + 6, 6, { drop: 1.5, reach: 12, power: 1.4 });
   portal(m, r, 'dr-14');
   portal(m, r, 'dy-vent');
+  // The foot of it: four piers with the vault on them, and the grating the breath comes up through.
+  for (const [x, z] of [[-9.4, -9.4], [9.4, -9.4], [9.4, 9.4], [-9.4, 9.4]] as const) {
+    dye.pier(m, x, 0, z, 2.2, 13.6, { stain: x * z > 0 ? 'red' : 'yellow', high: 1.4 + (x > 0 ? 0.8 : 0) });
+    for (const [u, v] of [[-x, z], [x, -z]] as const) {
+      // An arch from each to the next.
+      const mid: P = [(x + u) / 2, 16.6, (z + v) / 2];
+      if (x < u || z < v) tube(m, [0, 0.2, 0.4, 0.6, 0.8, 1].map((t): P => [mix(x, u, t), 13.2 + (mid[1] - 13.2) * Math.sqrt(4 * t * (1 - t)), mix(z, v, t)]), 0.7, { ...red, solid: false, cell: 2 }, { n: 4, caps: false });
+    }
+  }
+  dye.floorGrate(m, r, 0, 0.02, 0, 7, 7, { power: 1.8 });
+  dye.duckboards(m, [[-11.2, 0, -1], [-7.6, 0, -0.8], [-4, 0, 0]], 1.8, { h: 0.22 });
+  dye.kettle(m, r, 10.2, 0, 1.6, 3.4, { yaw: -Math.PI / 2 });
+  dye.pipe(m, [[10.2, 4.5, 1.6], [10.2, 9, 1.6], [13.4, 9.6, 1.6]], 0.3);
+  dye.pipe(m, [[3.2, 0.5, -3.2], [7.4, 0.5, -7.2], [7.4, 0.5, -12], [11, 0.5, -12.8]], 0.4, { valve: 1 });
+  dye.pipe(m, [[-3.2, 0.5, 3.2], [-7, 0.5, 6.8], [-12.6, 0.5, 6.8]], 0.4, { valve: 0 });
+  // Rungs in the brick, for somebody taller, or somebody the ladder used to reach.
+  for (let y = 5.6; y < 16.6; y += 0.62) m.bar([-0.55, y, -13.05], [0.55, y, -13.05], 0.05, { ...dark, tint: 0x9a8478 }, 5);
+  // All that has ever been dropped down it. Nobody down here knew whose any of it was.
+  for (const [x, z, s, h] of [[4.6, 5.6, 4.6, 0.8], [-5.6, -5, 5, 0.7], [1.6, -8.4, 5.4, 1]] as const) k.dune(m, x, -0.06, z, s, s * 0.8, h, { yaw: x, n: 6, ridge: 0 });
+  mitts(m, [-7.9, 3.4, -9.4], [7.9, 3.2, -9.4], 8);
+  skep(m, 5.6, 0.5, 6, 0.3, false);
+  // The end of the lid's chain, with a ring in it to pull.
+  tube(m, [[0, Y - 0.4, 0], [0, 1.7, 0]], 0.05, { ...dark, solid: false }, { n: 4 });
+  tube(m, c.ring(0, 1.36, 0, 0.32, { up: true, n: 9 }) as P[], 0.06, { ...iron, tint: 0xc8a070, solid: false }, { n: 5, caps: false });
+  // Whoever trades up here has the warmest pitch in the mill: a mat, a kettle that never needs a fire, one of everything.
+  m.at(-10.4, Y + 0.92, 9.6, 2.2, () => {
+    m.box(0, 0, 0, 3.4, 0.1, 2.4, { tex: 'wool', tint: 0x9a5a48, solid: 'cloth', cell: 2 }, 'b');
+    m.box(0, 0.04, 0.96, 3.2, 0.08, 0.3, { tex: 'wool', tint: 0xd8b46a, solid: false, cell: 2 }, 'b');
+  });
+  dye.jars(m, r, -12.9, Y + 0.95, 10.6, 2.4, { yaw: Math.PI / 2, rows: 2 });
+  skep(m, -8.2, Y + 0.7, 12, 0.8, false);
+  skep(m, 11.4, Y + 1.2, -4.6, 0.2);
   // Everybody's washing dries here, whoever they are.
   mitts(m, [-13.2, Y + 4.4, 2.6], [-3.4, Y + 4.2, 13.2], 9);
   bench(m, [-12.8, Y + 0.7, 5.6], [-12.6, Y + 0.75, 8]);
