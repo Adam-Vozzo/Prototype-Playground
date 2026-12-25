@@ -7,7 +7,8 @@ import * as T from 'three';
 import type { Entity, Game, Species, V3 } from '../game/types';
 import { thing } from '../game/registry';
 import { prop } from '../sim/props';
-import { bear, type SpawnOptions } from './fauna';
+import { breeds } from './breeds';
+import { bear, made, ready, type SpawnOptions } from './fauna';
 import { rigs } from './rigs';
 import { societyOf } from './society';
 
@@ -31,13 +32,9 @@ export interface Warden {
   count(species: Species): number;
   dispose(): void;
 }
-/** Seconds before a lost one is replaced, and how far the population may overshoot when times are good. */
-const slow: Record<Species, number> = { nib: 14, shuttlejaw: 80, snips: 45, heddle: 150, beadle: 90 };
-const spare: Record<Species, number> = { nib: 4, shuttlejaw: 0, snips: 1, heddle: 0, beadle: 0 };
-
 export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<Warden> {
   const society = societyOf(game);
-  const kinds = (Object.keys(opts.counts) as Species[]).filter((s) => opts.counts[s]);
+  const kinds = (Object.keys(opts.counts) as Species[]).filter((s) => opts.counts[s] && made(s));
   const wait = new Map<Species, number>();
   const making = new Set<Species>();
   let gone = false,
@@ -76,6 +73,7 @@ export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<War
   };
   const make = async (s: Species, at: V3, den: V3 | null, more: SpawnOptions = {}) => {
     making.add(s);
+    await ready(s);
     const rig = await rigs[s](1 + ((society.rand() * 1e6) | 0));
     making.delete(s);
     if (gone || game.signal.aborted) return rig.dispose();
@@ -101,13 +99,13 @@ export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<War
   );
 
   const lost = (s: Species) => {
-    const t = (wait.get(s) ?? slow[s]) - 1;
+    const t = (wait.get(s) ?? breeds[s].slow) - 1;
     wait.set(s, t);
     if (t > 0 || making.has(s)) return;
     const den = vacancy(s),
       at = den ?? place(s, (society.rand() * 99) | 0);
     if (!at || watched(at)) return;
-    wait.set(s, slow[s]);
+    wait.set(s, breeds[s].slow);
     society.tally.births++;
     society.note(`A new ${s} came out of its den`);
     void make(s, at.clone().setY(at.y + 0.05), den);
@@ -133,11 +131,11 @@ export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<War
         const want = opts.counts[s]!,
           n = count(s);
         if (n < want) lost(s);
-        else wait.set(s, slow[s]);
+        else wait.set(s, breeds[s].slow);
       }
       // Well-fed Nibs at home become more Nibs, up to a point.
       const want = opts.counts.nib ?? 0;
-      if (want && count('nib') >= 2 && count('nib') < want + spare.nib) {
+      if (want && count('nib') >= 2 && count('nib') < want + breeds.nib.spare) {
         for (const c of society.creatures)
           if (c.species === 'nib' && c.asleep && c.meals >= 3 && c.tucked && c.den && !making.has('nib')) {
             c.meals = 0;

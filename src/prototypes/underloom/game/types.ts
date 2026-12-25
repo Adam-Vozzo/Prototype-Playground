@@ -163,7 +163,13 @@ export interface Entity {
 
 /* ---------- creatures ---------- */
 
-export type Species = 'nib' | 'shuttlejaw' | 'snips' | 'heddle' | 'beadle';
+/** Everything with a brain. What each is: docs/underloom/world.md §5, fauna/breeds. Who eats whom: fauna/web.ts. */
+export type Species =
+  | 'nib' | 'shuttlejaw' | 'snips' | 'heddle' | 'beadle' | 'tangle'
+  | 'fleece' | 'teasel' | 'ermine' | 'quill' | 'spinner' | 'shears'
+  | 'mordant' | 'kermes' | 'scald' | 'grub' | 'moth' | 'tatter'
+  | 'linkman' | 'verger' | 'chorister' | 'glim' | 'eel' | 'pike'
+  | 'deckle' | 'punch' | 'kite' | 'filament' | 'bristletail' | 'rubbing';
 
 /** What a brain tells a rig every frame. The rig only draws; it never decides or moves the entity. */
 export interface RigState {
@@ -527,6 +533,8 @@ export interface Game {
   /** Saved between visits. Plain JSON. */
   save: Save;
   cheats: { god: boolean; showAi: boolean; showSolids: boolean; timescale: number };
+  /** Set on a room's own window on the game: the game behind it. Use `root(game)` from bus.ts. */
+  readonly root?: Game;
 
   go(area: AreaId, spawn?: string): Promise<void>;
   /** Freeze the simulation briefly for impact. */

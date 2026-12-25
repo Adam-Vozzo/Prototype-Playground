@@ -5,6 +5,14 @@ import { nib } from './nib';
 import { shuttlejaw } from './shuttlejaw';
 import { snips } from './snips';
 
+/** Code and model fetched the first time one is wanted. */
+const late =
+  (load: () => Promise<{ default: RigMaker }>): RigMaker =>
+  async (seed) =>
+    (await load()).default(seed);
+void late;
+const none: RigMaker = () => Promise.reject(new Error('This animal has no body yet'));
+
 /** Every animal's body. A seed gives the same individual each time: its size, dye and torn ear. */
 export const rigs: Record<Species, RigMaker> = {
   nib,
@@ -12,4 +20,30 @@ export const rigs: Record<Species, RigMaker> = {
   snips,
   heddle,
   beadle,
+  // tangle: late(() => import('./tangle')),
+  tangle: none,
+  fleece: none,
+  teasel: none,
+  ermine: none,
+  quill: none,
+  spinner: none,
+  shears: none,
+  mordant: none,
+  kermes: none,
+  scald: none,
+  grub: none,
+  moth: none,
+  tatter: none,
+  linkman: none,
+  verger: none,
+  chorister: none,
+  glim: none,
+  eel: none,
+  pike: none,
+  deckle: none,
+  punch: none,
+  kite: none,
+  filament: none,
+  bristletail: none,
+  rubbing: none,
 };
