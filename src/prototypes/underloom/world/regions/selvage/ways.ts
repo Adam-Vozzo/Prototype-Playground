@@ -2,6 +2,7 @@
 import { Matrix4 } from 'three';
 import type { Coat, P } from '../../../areas/mason';
 import { oak, tint, trim, type Kit } from '../../../areas/selvage/kit';
+import { skirt } from './bits';
 import { EYE, half, wire } from '../../../areas/selvage/hull';
 import type { Doorway, ShapeKit } from '../../types';
 
@@ -49,6 +50,8 @@ export function station(k: Kit, r: ShapeKit) {
   k.deck(20.6, H, 42.2, 4.4, 10.2);
   k.rail([[18.45, H, 37.2], [18.45, H, 47.2]]);
   k.rail([[20.7, H, 37.15], [22.75, H, 37.15], [22.75, H, 47.2]]);
+  // Rims, so that what one walks on is as thick from below as it feels from above.
+  for (const [x, y, z, w, d] of [[14, lift, 38.1, 6, 2.2], [17.8, lift * 2, 26.3, 6, 2.2], [20.6, H, 42.2, 4.4, 10.2]]) skirt(m, x, y - 0.17, z, w, d, { h: 0.5, out: 0.02, coat: { tex: 'plank', tint: tint.oak } });
   // Posts on the deck, or on bearers that reach out over the side.
   const post = (x: number, z: number, y: number) => k.beam([x, 0, z], [x, y - 0.06, z], 0.34, 0.34, { ...oak, foot: 0.3 }, 'b');
   for (const [z, hs] of [[26.6, [lift * 2, H - 5, H - 5]], [37.4, [lift, H, H]]] as const) {

@@ -5,7 +5,7 @@
 import type { Shape } from '../../types';
 import { cable, hanger, joistFloor, lashing, net } from '../../kits/bearers';
 import { beam, clutter, deco, lamp, railing, ring, sag, strands, tube, type P } from './kit';
-import { boards, green, iron, portal, steps, timber, washing } from './bits';
+import { boards, green, iron, portal, steps, timber, washing, skirt } from './bits';
 
 /** Where the big rope lies over the rail. The lint is in its eye. */
 export const eye: P = [14, 13.5, -13];
@@ -30,6 +30,7 @@ export const undercroft: Shape = (m, r) => {
 
   // The landing. It stops where the look down starts.
   joistFloor(m, -18.8, 22, 0.4, 9.2, 13.2, { top: boards });
+  skirt(m, -18.8, 22, 0.4, 9.2, 13.2, { skip: 'wn' });
   railing(m, [[-23.2, 22, -6], [-20.6, 22, -6]], { style: 'wood', tint: 0x8a7458 });
   railing(m, [[-14.4, 22, 6.8], [-14.4, 22, 3]], { style: 'wood', tint: 0x8a7458 });
   railing(m, [[-19, 22, 6.8], [-14.4, 22, 6.8]], { style: 'wood', tint: 0x8a7458 });
@@ -49,8 +50,10 @@ export const undercroft: Shape = (m, r) => {
   // The stair, switching back twice, hung off the ribs and the toll beam.
   steps(m, -20.6, 14, 18, 0, 2.4, 8, 11);
   joistFloor(m, -18.8, 14, 19.4, 9, 2.8, { top: boards });
+  skirt(m, -18.8, 14, 19.4, 9, 2.8, { skip: 'w' });
   steps(m, -3.2, 6, 19.4, Math.PI / 2, 2.4, 8, 11);
   joistFloor(m, -1.12, 5.95, 17.5, 4, 6.6, { top: boards });
+  skirt(m, -1.12, 5.95, 17.5, 4, 6.6);
   railing(m, [[0.7, 6, 14.4], [0.7, 6, 20.6]], { style: 'wood', tint: 0x8a7458 });
   steps(m, -11.4, 0, 15.4, -Math.PI / 2, 2.4, 6, 8.3);
   for (const x of [-22.4, -15]) hanger(m, [x, 16.2, 20.95], [x, 13.7, 20.4]);

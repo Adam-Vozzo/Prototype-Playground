@@ -6,7 +6,7 @@
 import type { Shape } from '../../types';
 import { cable, hanger, joistFloor, lashing, net } from '../../kits/bearers';
 import { beam, clutter, deco, lamp, laced, railing, tube, type P } from './kit';
-import { boards, green, iron, portal, timber, washing } from './bits';
+import { boards, skirt, green, iron, portal, timber, washing } from './bits';
 
 /** The staves' middle, and half the space between them. */
 export const STAVE = { x: 3, z: 1, gap: 1.2, thick: 1.1, deep: 7 };
@@ -35,6 +35,8 @@ export const mooring: Shape = (m, r) => {
       for (const s of [-1, 1]) joistFloor(m, X + s * (out + 2), y, Z, 4, 10, { top: i > 3 ? grey : boards });
       for (const s of [-1, 1]) joistFloor(m, X, y - 0.01, Z + s * (deep / 2 + 0.75), out * 2, 1.5, { top: i > 3 ? grey : boards });
       m.box(X, y - 0.3, Z - (h * deep) / 4, gap * 2, 0.29, deep / 2, { ...boards, tint: 0x8c7860 });
+      m.box(X, y - 0.86, Z - h * 0.14, gap * 2 - 0.02, 0.5, 0.26, timber);
+      skirt(m, X, y, Z, (out + 4) * 2, 10);
       for (const s of [-1, 1]) for (const q of [-1, 1]) beam(m, [X + s * out, y - 3.4, Z + q * 3], [X + s * (out + 3.4), y - 0.6, Z + q * 3], 0.3, 0.34, timber);
       const e = out + 4;
       railing(m, [[X - e, y, Z - 5], [X - e, y, Z + 5], [X - out, y, Z + 5]], { style: 'wood', tint: 0x8a7458 });
@@ -79,6 +81,7 @@ export const mooring: Shape = (m, r) => {
 
   // From the top deck over to the Harness: a gangway on two rods, one string of theirs tied to it, felt round the last of the iron.
   joistFloor(m, 11.22, 87.98, 11.95, 5.4, 11.9, { top: grey });
+  skirt(m, 11.22, 87.95, 11.95, 5.4, 11.9, { skip: 'n' });
   railing(m, [[8.4, 88, 6.4], [8.4, 88, 17.6]], { style: 'iron', tint: 0x7c766c });
   railing(m, [[14, 88, 4.8], [14, 88, 15]], { style: 'iron', tint: 0x7c766c });
   for (const s of [8.6, 13.8]) hanger(m, [s, 96, 12], [s, 88, 12]);

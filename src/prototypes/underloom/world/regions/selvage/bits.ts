@@ -49,3 +49,13 @@ export function washing(m: Mason, a: P, b: P, tints: readonly number[], h = 0.9)
     m.quad(at(k0, long), at(k1, long), at(k1, 0), at(k0, 0), { tex: 'cloth', tint: t, double: true, sway: true, solid: false, cell: 0.6 });
   });
 }
+
+/** A rim board all round a floor whose top is at y, hiding the ends of its joists, so that its edge is as thick as what bears it. `skip` sides (nsew) where it runs on. */
+export function skirt(m: Mason, x: number, y: number, z: number, w: number, d: number, o: { h?: number; out?: number; coat?: Coat; skip?: string } = {}) {
+  const { h = 0.72, out = 0.16, skip = '' } = o,
+    c: Coat = { ...timber, cell: 5, solid: 'wood', ...o.coat };
+  for (const s of [-1, 1]) {
+    if (!skip.includes(s > 0 ? 's' : 'n')) m.box(x, y - h - 0.02, z + s * (d / 2 + out), w + out * 2 + 0.1, h, 0.1, c, '');
+    if (!skip.includes(s > 0 ? 'e' : 'w')) m.box(x + s * (w / 2 + out), y - h - 0.03, z, 0.1, h - 0.02, d + out * 2 - 0.1, c, 'ns');
+  }
+}
