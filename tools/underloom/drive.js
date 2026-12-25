@@ -15,6 +15,7 @@
  *   export default {
  *     'thrums.slipway': { 'th-4>th-5': [[27, 0, -4], (d) => d.use(), (d) => d.until(() => d.at.y > 31.5, 20, 'the cage'), ...] },
  *     'thrums.knot': { '>th-4': [...] },                           // from whichever door you come
+ *     'moth.market': { '>mo-pin-market': [...] },                  // to a thing that lies there, from the first point on
  *   };
  *
  * A point is [x, y, z] in the room's own space, with words if walking isn't all: 'sprint', 'dash', 'slide', 'climb' (up a pole to that height, then off
@@ -797,6 +798,18 @@ export async function drive(g, T, opts = {}) {
     // On a machine that is doing ten other things the room behind can take its time. That is not what is being tried here.
     if (plan.kind !== 'lift' && !door.fall && !door.dead)
       for (const t = performance.now(); !w.sites.get(door.other(from.id))?.ready && performance.now() - t < 45000; ) await frame(), await pause(10);
+    // Some seals want a hand: a bell rung, a flame held to it, the thread pulled out.
+    const hand = bar === 'sealed' && plan.kind === 'seal' && /\b(toll|wick|unpick)\b/.exec(plan.needs)?.[1];
+    if (hand && p.has(hand) && !g.save.doors[id]) {
+      await reach(w.here.p(q.at[0] + Math.sin(q.yaw) * 0.9, q.at[1], q.at[2] + Math.cos(q.yaw) * 0.9), '', null, { near: 0.4, quiet: true, most: 4 });
+      aim(w.here.p(q.at[0], q.at[1] + 1.2, q.at[2]));
+      if (hand === 'unpick') press('use');
+      else await tap(hand);
+      const ok = await until(() => g.save.doors[id], 9);
+      if (hand === 'unpick') press('use', false);
+      if (hand === 'wick' && p.flame) await tap('wick');
+      if (!ok) return fail(`${id} would not open to ${hand}`);
+    }
     if (plan.kind === 'lift') {
       const k = door.ends.findIndex((e) => e.room === from.id),
         deep = w.here.p(q.at[0] - Math.sin(q.yaw) * 2.2, q.at[1], q.at[2] - Math.cos(q.yaw) * 2.2);
@@ -863,6 +876,19 @@ export async function drive(g, T, opts = {}) {
     if (way) return (await go(way.at(-1) === id ? way.slice(0, -1) : way)) && (!through || w.here !== here || leave(id));
     if (p.pos.distanceTo(sill(q)[0]) > 1.6 && !(await find(sill(q), `${id}`))) return false;
     return !through || w.here !== here || leave(id);
+  }
+  /** To something that lies in this room, by its name in the plan. Its own way, if there is one, is called '>name'. */
+  async function fetchThing(id) {
+    const way = (await ways(w.here.id))['>' + id],
+      lies = () => g.things.all.find((o) => o.planned === id && !o.gone);
+    if (way) {
+      if (Array.isArray(way[0]) && !(await find([w.here.p(...way[0].slice(0, 3))], id))) return false;
+      if (!(await go(way))) return false;
+    }
+    if (g.save.taken[id]) return true;
+    const e = lies();
+    if (!e) return fail(`${id} isn't there`);
+    return (way && e.pos.distanceTo(p.pos) < 2) || find([e.pos.clone()], id);
   }
   const known = {};
   /** What the region's builder has written down about a room. */
@@ -992,7 +1018,7 @@ export async function drive(g, T, opts = {}) {
     log,
     ...more,
   });
-  const d = { g, p, w, T, failed, log, each: [], passed: [], came: null, left: null, thought: 0, tilt: 1, frame, until, wait, late, use, things, press, tap, still, lean, aim, line, to, reach, go, find, door, walk: (id, from) => door(id, from, false), leave, through, road, start, fail, own, report, chart, search, rooms: () => rooms };
+  const d = { g, p, w, T, failed, log, each: [], passed: [], came: null, left: null, thought: 0, tilt: 1, frame, until, wait, late, use, things, press, tap, still, lean, aim, line, to, reach, go, thing: fetchThing, find, door, walk: (id, from) => door(id, from, false), leave, through, road, start, fail, own, report, chart, search, rooms: () => rooms };
   Object.defineProperties(d, { at: { get: () => own() }, time: { get: () => time }, budget: { get: () => budget } });
   return d;
 }

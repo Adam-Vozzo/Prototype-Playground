@@ -10,12 +10,13 @@
  *
  * A way through a room is walked once, when it is first needed. After a failure the hero is set down behind the door and goes on. Rooms with no
  * shape yet are counted as missing and not walked. Bosses, scenes and errands count as done as soon as you are there; what lies about is walked up to.
+ * --query again=1 goes back to the beginning, but walks only what it couldn't the last time: after something has been mended.
  * --query from=creel.lowracks begins where the road first comes to that room; budget=80 seconds a sitting.
  */
 const KEY = 'underloom:road',
   q = new URLSearchParams(location.hash.split('?')[1]),
   was = JSON.parse(localStorage.getItem(KEY));
-if (was ? was.done : visit) return '';
+if (was ? was.done && !q.get('again') : visit) return '';
 const d = await drive(),
   { w, p } = d,
   { atlas } = w;
@@ -40,6 +41,12 @@ const { journal } = walk(c, seed ? { style: 'wander', goal, end, rng, roam: 50 }
 
 const at = q.get('from') ? Math.max(0, journal.findIndex((s) => s.to === q.get('from')) + 1) : 0;
 const so = was ?? { i: 0, from: null, walked: {}, missed: [], lost: [], had: 0, trouble: {}, missing: {}, seen: {}, have: { stitches: [], keys: [], events: [] }, game: 0, sittings: 0 };
+so.got ??= {};
+if (was && q.get('again') && !visit) {
+  // From the beginning, but only through what it couldn't do the last time.
+  Object.assign(so, { i: 0, from: null, missed: [], lost: [], had: 0, trouble: {}, missing: {}, seen: {}, have: { stitches: [], keys: [], events: [] }, done: false });
+  so.walked = Object.fromEntries(Object.entries(so.walked).filter(([, s]) => s >= 0));
+}
 so.sittings++;
 const shapes = {};
 /** Has anybody built it? */
@@ -67,6 +74,8 @@ function have() {
   g.save.keys = [...new Set([...(g.save.keys ?? []), ...so.have.keys])];
   for (const e of so.have.events) g.done(e);
 }
+// Nothing has happened yet.
+if (!so.i) Object.assign(g.save, { events: { '#opened': 1 }, keys: [], doors: {}, taken: {} });
 const save = () => localStorage.setItem(KEY, JSON.stringify(so));
 have();
 
@@ -98,13 +107,12 @@ for (; so.i < journal.length && !d.late(); so.i++) {
   const there = await built(s.room);
   if (!there) so.missing[s.room] = 1;
   if (!s.door) {
-    if (there && s.kind !== 'event' && (await be(s.room))) {
-      const e = g.things.all.find((o) => o.planned === s.id && !o.gone),
-        n = d.failed.length;
+    if (so.got[s.id]) so.had++;
+    else if (there && s.kind !== 'event' && (await be(s.room))) {
+      const n = d.failed.length,
+        lies = g.things.all.some((o) => o.planned === s.id && !o.gone);
       // What a fight or a scene hands over comes with it, and those are skipped.
-      if (!e && /#/.test(needs.get(s.id) ?? '')) so.had++;
-      else if (!e) so.lost.push(`${s.room} ${s.id}: it isn't there`);
-      else if (await d.find([e.pos.clone()], s.id)) so.had++;
+      if ((!lies && /#/.test(needs.get(s.id) ?? '')) || (await d.thing(s.id))) so.had += so.got[s.id] = 1;
       else if (!d.late()) so.lost.push(why(n));
     }
     if (d.late()) break;

@@ -93,7 +93,7 @@ export default lives;
 
 - **Doors are made for you**: shutter, lift car, hatch, latch lever, threads of a seal. You make the way to them. A door's sill is at `r.doors[id].at`; for `up` and `down` that is the middle of the hole.
   Two rooms' walls stand back to back, 0.6 m each, so a doorway is 1.2 m deep. Behind a lift door the car takes 4.4 m by 4.4 m by 3.9 m outside your box; nothing of yours may stand there.
-- **A stitch in a door's `needs` is yours to build** (a gap, a height, a gust). A `#flag` or a key in it is checked by the door itself, which stays shut and says `looks`. An `arch` never shuts, so there everything is yours. A `seal` checks everything.
+- **A stitch in a door's `needs` is yours to build** (a gap, a height, a gust). A `#flag` or a key in it is checked by the door itself, which stays shut and says `looks`. An `arch` never shuts, so there everything is yours. A `seal` checks everything. One that needs `unpick`, `toll` or `wick` is opened by hand, by pulling its thread, ringing at it or holding a flame to it; any other gives by itself once what it waits for has happened and you come near. The same things can stand by themselves in a room, over a shelf or a press: `seal()` in `sim/goods/seals.ts`.
 - **A room is lit alone.** Light from next door doesn't come through an arch, so put a lamp on both sides or on neither. Under a roof no sky gets in through gaps unless the shape calls `r.daylight()`.
 - **`m.part` in a shape, or scenery with `r.m` outside `part` in `live`, is an error.** The console names the room: a shape that breaks leaves a reddish bare box, a `live` that breaks leaves the room without what came after.
 - **Use `r.game`**, never a `game` you got elsewhere: what is added through it belongs to this room, sleeps with it and goes with it. Listeners on `r.game.bus` and timers are yours to end: `r.off(() => ...)`.
@@ -112,7 +112,7 @@ Look at it: `node tools/underloom/shot.mjs --out a.png --room thrums.stair --doo
 
 Check it without a browser: `node tools/underloom/room.mjs thrums.stair` looks for doorways that are blocked, holes you can see out of, faces that flicker, things outside the box, marks that are missing, and says which door can be reached from which by walking and jumping. `--map --out a.png --top` draws it.
 
-Then let the hero walk it. `tools/underloom/drive.js` steers with real input and finds its own way over floors, jumps, ledges, cords, rides and rising air:
+Then let the hero walk it. `tools/underloom/drive.js` steers with real input and finds its own way over floors, jumps, ledges, cords, rides, rising air and water, with the lead on where it has been learnt:
 
 ```bash
 node tools/underloom/shot.mjs --room creel.belts --script tools/underloom/checks/through.js --query "rooms=creel&part=1/3&knows=running+catch"
