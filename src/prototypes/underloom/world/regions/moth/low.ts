@@ -181,6 +181,7 @@ export const low: Record<string, Shape> = {
     r.mark('trader', 1.6, 0, -13.3, 0);
     r.mark('trader', 7.7, 0, -11.6, -0.4);
     r.mark('mo-pin-market', 6.4, 1.2, -8.6);
+    r.mark('pin-shown', 6.8, 0.8, -9.3);
     for (const [x, z] of [[-1.6, -1.6], [5.4, -2.6], [4.6, -8]]) r.mark('goer', x, 0, z);
   },
 
@@ -262,7 +263,8 @@ export const low: Record<string, Shape> = {
     r.mark('out', 2, 0.05, 3, 0);
     r.mark('guard', 3.4, 0.05, 1.4, 0.6);
     r.mark('guard', -4.6, 0.05, 0, -0.8);
-    r.mark('mo-pocket-cup', -1.6, 0.2, -4.4);
+    // Where the cup stood, in the middle of an empty saucer.
+    r.mark('mo-pocket-cup', -0.4, 0.14, -2);
     for (const [x, z] of [[5, -5], [-5.4, -4.6]]) k.nook(m, r, x, 0, z, 'mushrooms', { s: 1.8 });
   },
 

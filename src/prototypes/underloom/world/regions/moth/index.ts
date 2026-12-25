@@ -8,7 +8,7 @@ import { post, stall, ware, type Swap } from '../../../fauna/trade';
 import type { Entity, Species, V3 } from '../../../game/types';
 import { person, scene } from '../../../story';
 import type { Lives, Room } from '../../types';
-import { beam, climber, cup, drips, leader, rising, sleeper, snuffer, swarm } from './things';
+import { beam, climber, cup, drips, leader, local, rising, sleeper, snuffer, swarm } from './things';
 
 /** The planned things that need nothing but to stand where the shape left a mark of the same name. */
 const lay = (r: Room) => {
@@ -105,6 +105,16 @@ const rooms: Lives = {
       stall(b, at(1).at, at(1).yaw, [swap(ware('spark', 'a bulb with a spark in it'), ware('oil', 'a jar of lamp oil'))]);
       if (!g.save.taken['mo-pin-market']) {
         let shown: Entity | null = null;
+        // It stands on the table for everybody to see, stuck in a bun of wool, and says what it costs.
+        const pin = r.mark('pin-shown'),
+          [x, y, z] = local(r, pin),
+          ware3 = r.m.part(() => {
+            r.m.lathe(0, 0, 0, [[0, 0.3], [0.14, 0.34], [0.28, 0.2], [0.32, 0.04]], 9, { tex: 'wool', tint: 0xc4605a, solid: false, cell: 99 });
+            r.m.bar([0, 0.2, 0], [0.16, 1.5, 0.05], 0.035, { tex: 'iron', tint: 0xdfe4ee, solid: false, cell: 99, glow: 0.2 }, 6);
+            r.m.lathe(0.16, 1.44, 0.05, [[0, 0.03], [0.07, 0.13], [0.15, 0.15], [0.24, 0.1], [0.28, 0.01]], 9, { tex: 'plain', tint: 0xf6ecdc, solid: false, cell: 99, glow: 0.35 });
+          });
+        r.m.place(ware3, x, y, z);
+        r.read('mo-price', pin.at.clone().setY(pin.at.y + 0.8), { title: 'A Long Pin', sort: 'FOR SWAPS ONLY', text: 'It goes for a bulb with a spark in it. Selvedge Jack has one, and would like lamp oil. Thumb has oil, and is fond of mushrooms. There is one by the big button.' }, 1.4);
         stall(c, at(2).at, at(2).yaw, [
           {
             wants: ware('spark', 'a bulb with a spark in it'),
@@ -112,6 +122,7 @@ const rooms: Lives = {
             done() {
               const p = shown?.pos.clone() ?? r.mark('mo-pin-market').at;
               if (shown) shown.gone = true;
+              ware3.node.visible = false;
               r.item('mo-pin-market', p);
             },
           },
@@ -213,7 +224,10 @@ const rooms: Lives = {
       laid = true;
       r.item('mo-patch-tinea', r.mark('mo-patch-tinea').at);
     };
-    if ((bosses as string[]).includes('tinea')) return void (await boss(r, 'tinea' as BossId, { item: 'mo-patch-tinea' }));
+    if ((bosses as string[]).includes('tinea')) {
+      await boss(r, 'tinea' as BossId, { item: 'mo-patch-tinea' });
+      return void (await life(r));
+    }
     if (r.flag('#tinea')) return after();
     // Until her fight is made there is the other way to end it, which is the better one: put out every light and sit with her.
     const her = sleeper(r, at),

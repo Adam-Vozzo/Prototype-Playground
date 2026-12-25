@@ -7,6 +7,31 @@ const down = [[0.3, 20, 26.6], [6.6, 18, 19], [2.4, 16, 10], [-4.6, 14.4, 2]],
   // One sheet across the end: up beside it with the ladder, or on the breath with a bell.
   over = [[0.6, 0, -25], [3.9, 0, -29.2], fold([2.85, -29.4], [4.95, -29.4], 9.4, [5.4, -29.4]), [7.2, 0, -27, 'drop'], 'mo-16'],
   back = [[12, 0, -25], [7.2, 0, -29.2], fold([8.45, -29.4], [5.85, -29.4], 9.4, [5.4, -29.4]), [1, 0, -26, 'drop'], ...[...on].reverse()];
+/** A chain of swaps: [what you give, to whom]. The first is picked up where it grows, the rest are what the one before gave. */
+const swaps = (list) => async (d) => {
+  const { g, p } = d;
+  for (const [ware, name] of list) {
+    const who = g.things.all.find((e) => e.name === name && !e.gone),
+      has = () => g.things.all.filter((e) => e.kind === ware && !e.gone && (!e.carriedBy || e.carriedBy === p)).sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
+    if (!who) return d.fail(`${name} isn't there`);
+    if (!(await d.until(has, 4, `a ${ware}`))) return false;
+    const it = has();
+    if (p.carrying !== it) {
+      if (!(await d.find([it.pos.clone()], ware))) return false;
+      it.interact.use(g);
+      await d.wait(0.4);
+    }
+    const front = who.pos.clone();
+    front.x += Math.sin(who.yaw) * 2.6;
+    front.z += Math.cos(who.yaw) * 2.6;
+    if (!(await d.find([front], name))) return false;
+    d.lean(who.pos, 0.3);
+    if (!(await d.until(() => who.interact?.ready?.(g) !== false && who.interact?.label.startsWith('Swap'), 14, `${name} to offer (${who.interact?.label})`))) return false;
+    d.still();
+    who.interact.use(g);
+    await d.wait(2.4);
+  }
+};
 /** The four chimneys of the Silk Shaft. Each ends on top of a pillar, and a ledge goes round the corner to the next. */
 const up = [
   [6, 16, 9.8],
@@ -59,6 +84,11 @@ export default {
     'mo-7>mo-6': [[9.9, 78, 6], ...fall],
     'mo-8>mo-6': [[-1.7, 82, 10], ...fall],
   },
+  'moth.moonroom': {
+    // Between the two sheets under the button that looks back at you.
+    '>mo-notion-eye': [[7.1, 0, -10], [7.1, 0, -13.4], fold([5.9, -13.6], [8.4, -13.6], 9.4, [9.4, -14.4]), [9.2, 9.9, -14.6]],
+  },
+  'moth.market': { '>mo-pin-market': [swaps([['mushroom', 'Thumb'], ['oil', 'Selvedge Jack'], ['spark', 'The Weigher']]), [6.4, 0, -8.4]] },
   'moth.gully': {
     'mo-10>mo-16': [...down, ...on, ...over],
     'mo-11>mo-16': [[-8.4, 14, -4.6], [-4.6, 14.4, 2], ...on, ...over],

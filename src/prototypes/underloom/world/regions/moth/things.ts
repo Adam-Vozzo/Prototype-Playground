@@ -65,6 +65,7 @@ export function cup(r: Room, at: Mark, o: { w: number; open: boolean; empty?(): 
     hand = 0,
     free = o.open,
     rang = 0;
+  part.node.rotation.x = -ease(up) * 1.75;
   const e: Entity = {
       ...thing('cup', new T.Object3D(), ['interact', 'anchor'], at.at.clone().add(new T.Vector3(0, 0, R + 0.3))),
       radius: 0.8,

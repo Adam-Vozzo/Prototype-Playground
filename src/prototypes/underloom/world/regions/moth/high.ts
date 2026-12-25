@@ -184,10 +184,10 @@ export const high: Record<string, Shape> = {
     // Wax has run down this corner for as long as there have been candles. It shines, and nothing holds on it.
     m.lathe(-16.2, 14, -26.2, [[0, 1.75], [1.4, 1.6], [4, 1.5], [7.1, 1.4]], 9, { tint: 0xf0e8d4, solid: 'glass', cell: 3 }, false);
     // A place to come down from: up between two sheets at the end of the lower gallery, to the top of the nearer.
-    sheet(m, -15.4, 14, -19.4, 3.6, 12, { yaw: Math.PI / 2 });
+    sheet(m, -15.4, 14, -19.4, 3.6, 14.2, { yaw: Math.PI / 2 });
     sheet(m, -11.8, 0.03, -19.4, 3.6, 28.4, { yaw: Math.PI / 2, thick: 1.6 });
     fell(m, [[-14.8, 14.03, -19.4], [-12.4, 14.03, -19.4]], 3.4, { thick: 0.6 });
-    chimney(m, [-14.9, 14, -19], [-12.6, 14, -19], 12);
+    chimney(m, [-14.9, 14, -19], [-12.6, 14, -19], 14);
     k.lanternPost(m, r, -11.8, 28.4, -18.4, { kind: 'post', h: 2.2, cold: true });
     // Guests, hung in layers. You can walk through them.
     for (const [z, x0, x1, who] of [[-14, -9, 6, [0, 1, 2]], [-8.5, -4, 14, [3, 0, 1, 3]], [-3, -11, 4, [2, 1, 0]], [3, -3, 14, [1, 0, 2]], [9, -12, 3, [3, 3, 1]], [15.5, -6, 13, [0, 2, 1, 0]]] as const) {
@@ -256,6 +256,10 @@ export const high: Record<string, Shape> = {
     sheet(m, 5.3, 0, -14.4, 4.4, 8.6, { yaw: Math.PI / 2, thick: 1.2 });
     chimney(m, [5.9, 0, -13.4], [8.4, 0, -13.4], 8.6);
     k.button(m, 9.2, 9.6, -14.6, 3, { thread: red });
+    // A second one on its edge behind it, with a light of its own: from the bed it looks as if somebody up there was looking back.
+    k.button(m, 9.3, 9.9, -16, 2.6, { yaw: -0.64, tilt: 1.3, solid: false });
+    r.halo(9.1, 11.4, -15.2, 0xffe0a8, 3.4, 0.4, 0.2);
+    m.lamp(8.6, 11.8, -14, 0xffdca8, 9, 1.3);
     r.mark('mo-notion-eye', 9.2, 10.1, -14.6);
     for (let i = 0; i < 6; i++) r.mark('moth', Math.sin(i) * 3, 9 + i * 2.4, Math.cos(i) * 3);
   },
@@ -331,10 +335,11 @@ export const high: Record<string, Shape> = {
     leaves(m, r, 27, { wide: 15, rise: 2, clear: (x, z) => Math.hypot(x - 1, z - 4) < 7 });
     curtain(m, -9, -4.6, -21, 24, 16);
     curtain(m, 9, 12, -21, 24, 12.6);
-    r.mark('tinea', 1, 0.02, 4);
-    r.mark('sit', 6.4, 0.02, 6.4);
+    r.mark('tinea', 1, 0.02, 4, 1.15);
+    r.mark('sit', 8.2, 0.02, 7.2);
+    r.mark('stitch', 1, 0.1, 9);
     for (const [x, z] of [[10.4, -5.6], [-9, -5], [-9.6, 12], [10, 13.4]]) {
-      k.lanternPost(m, r, x, ground(x, z), z, { kind: 'post', h: 3, reach: 15, power: 2 });
+      // The lamps are put up by whoever puts them out (`snuffer`). Here it is only their place.
       r.mark('lamp', x, 0.02, z);
     }
     post(m, r, -18.4, 17.8, -12, { h: 3 });
