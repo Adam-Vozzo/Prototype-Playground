@@ -151,7 +151,7 @@ export const snell: MakeActing = (fig, look) => {
         sitK = sit.step(dt, seated, 3, 2.2),
         openK = ease(wideOpen.step(dt, m.as('open') > 0.5, 1.8, 1.2)),
         gaugeK = gauge.step(dt, m.as('measure') > 0.5, 1.8, 1),
-        umbK = ease(umb.step(dt, look_ === 'umbrella', 1.2)),
+        umbK = ease(umb.step(dt, look_ === 'umbrella' || m.as('umbrella') > 0.4, 1.2)),
         low = part(sitK, 0.28, 0.92),
         pourT = pouring.step(dt, m.as('pour')),
         pour = ease(m.as('pour')),

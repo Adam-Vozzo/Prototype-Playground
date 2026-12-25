@@ -9,20 +9,31 @@ const round = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /**
  * Farthing: a Nib with somewhere to be. Fists on where hips would go, leaning into a wind, and one foot tapping. Walks if moved,
  * quickly. `sulk` sits down with their back to you, `turn` stays standing, `kick` is the right foot, three times.
+ * Look 'cup': shut in under one. Kicks it in threes, and turns their back on it.
  */
-export const farthing: MakeActing = (fig) => {
+export const farthing: MakeActing = (fig, look) => {
   const { node, bones: b } = fig;
   const arm = (k: 'L' | 'R', s: number) => new Arm(b.root, b['arm' + k], b['fore' + k], b['hand' + k], 0.0466, 0.0466, V(0, 0, 0), V(s, 0.1, -0.6)),
     hands = new Hands([arm('L', 1), arm('R', -1)]),
     hand = hands.to.bind(hands);
-  const jobs = new Rota<'glare' | 'tap' | 'look' | 'hat'>([
+  type Job = 'glare' | 'tap' | 'look' | 'hat' | 'kick' | 'turn';
+  const free = new Rota<Job>([
     ['glare', 3],
     ['tap', 4],
     ['look', 3.6],
     ['glare', 2],
     ['tap', 3],
     ['hat', 1.8],
-  ]);
+  ]),
+    shut = new Rota<Job>([
+      ['kick', 5.2],
+      ['glare', 3],
+      ['look', 3],
+      ['kick', 2.6],
+      ['turn', 5],
+      ['tap', 4],
+    ]);
+  let jobs = look === 'cup' ? shut : free;
   // One foot is turned in. It is the one they tap.
   const IN = [0.1, 0.42];
   const stance = new Stance(node, b.root, [V(0.06, 0.021, 0.014), V(-0.056, 0.021, 0.018)], 0.16, 0.035, 0.13),
@@ -47,6 +58,7 @@ export const farthing: MakeActing = (fig) => {
     swing: Pose = [V(0.12, 0.1, 0), V(0.4, -1, 0.1), V(-1, 0, 0)];
 
   return {
+    wear: (l) => void (jobs = l === 'cup' ? shut : free),
     face: b.hips,
     at: V(0, 0.05, 0.05),
     half: 0.21,
@@ -57,7 +69,9 @@ export const farthing: MakeActing = (fig) => {
       const walk = Math.min(1, stance.speed / 0.5),
         alone = (1 - m.talk) * (1 - walk),
         sulk = m.as('sulk'),
-        away = Math.max(sulk, m.as('turn')),
+        turned = Math.max(m.as('turn'), jobs.of('turn') * alone),
+        kicks = Math.max(m.as('kick'), jobs.of('kick') * alone),
+        away = Math.max(sulk, turned),
         tap = Math.max(m.as('tap'), jobs.of('tap') * alone) * (1 - away),
         look = Math.max(jobs.of('look') * alone, 0.7 * m.as('tap') * (Math.sin(t * 0.9) > 0.3 ? 1 : 0)),
         crown = m.as('crown'),
@@ -84,11 +98,11 @@ export const farthing: MakeActing = (fig) => {
 
       /* kicks: three, and a rest, or one if you started it */
       const cycle = t % 2.6,
-        kick = Math.max(m.as('kick') * Math.max(pulse(cycle, 0.4, 0.14), pulse(cycle, 0.8, 0.14), pulse(cycle, 1.2, 0.14)), pulse(angry, 0.4, 0.2)),
-        wind = Math.max(m.as('kick') * Math.max(pulse(cycle, 0.22, 0.12), pulse(cycle, 0.62, 0.12), pulse(cycle, 1.02, 0.12)), pulse(angry, 0.62, 0.1));
+        kick = Math.max(kicks * Math.max(pulse(cycle, 0.4, 0.14), pulse(cycle, 0.8, 0.14), pulse(cycle, 1.2, 0.14)), pulse(angry, 0.4, 0.2)),
+        wind = Math.max(kicks * Math.max(pulse(cycle, 0.22, 0.12), pulse(cycle, 0.62, 0.12), pulse(cycle, 1.02, 0.12)), pulse(angry, 0.62, 0.1));
       if (kick > 0.9 && kicked < t) {
         kicked = t + 0.25;
-        if (m.as('kick') > 0.5) g.sound.play('clink', node.position, { gain: 0.3, pitch: 1.9 });
+        if (kicks > 0.5) g.sound.play('clink', node.position, { gain: 0.3, pitch: 1.9 });
         hat.v += 1.5;
       }
 
@@ -150,7 +164,7 @@ export const farthing: MakeActing = (fig) => {
         hand(i, fists);
         hand(i, swing, walk);
         crossed[0].y = 0.118 + (i ? -0.008 : 0.008);
-        hand(i, crossed, Math.max(m.as('turn'), m.talk * 0.9 * (1 - m.saying)));
+        hand(i, crossed, Math.max(turned, m.talk * 0.9 * (1 - m.saying)));
         hand(i, lap, down);
         hand(i, wide, m.as('shrug'));
         hand(i, brim, i ? nudge : 0);
