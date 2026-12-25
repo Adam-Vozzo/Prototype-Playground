@@ -104,8 +104,8 @@ const lives: Lives = {
     await animals(r);
   },
   async blowroom(r) {
-    if (r.flag('#carder')) lay(r, { 'dr-patch-blow': 'patch' });
     if ((bosses as string[]).includes('carder')) return void (await boss(r, 'carder' as BossId, { item: 'dr-patch-blow' }));
+    if (r.flag('#carder')) lay(r, { 'dr-patch-blow': 'patch' });
     // Until the Carder itself stands here: its stop, which wants a pin through it.
     if (r.flag('#carder')) return;
     handle(r, 'carder-stop', r.mark('carder').at, 'Put a pin through the stop', () => {

@@ -143,6 +143,7 @@ export function roving(r: Room) {
 }
 
 /* ---------- the herd ---------- */
+const DOWN = new T.Vector3(0, -1, 0);
 /** While it blows the herd keeps to its round, one behind another: down into the wind and home before it. */
 export function herding(r: Room) {
   const line = spots(r, 'round'),
@@ -180,15 +181,29 @@ export function herding(r: Room) {
         const free = fold.filter((f) => herd.every((o) => Math.hypot(o.pos.x - f.x, o.pos.z - f.z) > 2.6));
         if (herd.some((o) => o.pos.distanceTo(c.pos) < 2.4) && free.length) c.pos.copy(free[0]);
         herd.push(c);
+        const was = c.pos.clone();
+        let still = 0;
         c.behaviours.push({
           name: 'walking the round',
-          want: () => (r.flag('#carder') ? 0 : front < 0 ? 0.2 : 0.55),
-          run() {
+          // Eyes shut: nothing but a fire is seen, or smelt, from in there.
+          want: () => (r.flag('#carder') ? 0 : front < 0 ? 0.2 : c.society.fire(c.pos, 8) ? 0.55 : 0.9),
+          run(dt) {
             const at = place(c, herd.indexOf(c)),
               off = Math.hypot(at.x - c.pos.x, at.z - c.pos.z);
             c.doing = front < 0 ? 'resting in the lee, before the next round' : 'walking the round, with its eyes shut';
             // Always on the move: the place itself walks on in front of it.
             if (c.go(at, Math.min(2.7, 1.1 + off * 0.45), front < 0 ? 1.4 : 0.5, 'walk') !== 'going') c.play('idle');
+            if (front < 0 || off < 2) return void (still = 0);
+            if (Math.hypot(c.pos.x - was.x, c.pos.z - was.z) > 0.5) (was.copy(c.pos), (still = 0));
+            // Somebody in the way, who can't see it either: they shove, as Fleeces do.
+            else if ((still += dt) > 1.6) {
+              const step = (1.3 * dt) / off;
+              c.pos.x += (at.x - c.pos.x) * step;
+              c.pos.z += (at.z - c.pos.z) * step;
+              const top = r.game.solids.ray(c.pos.clone().setY(c.pos.y + 1.6), DOWN, 4);
+              if (top) c.pos.y = Math.max(c.pos.y, c.pos.y + 1.6 - top.distance);
+              if (still > 3) (was.copy(c.pos), (still = 0));
+            }
           },
         });
       }
