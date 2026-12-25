@@ -62,7 +62,7 @@ export default {
         k.cocoon(m, r, 0, 16, -6, 3, { thread: 5, lit: true });
         k.lanternPost(m, r, -1, 0, 15);
         k.lanternPost(m, r, -3, 0, -15, { cold: true });
-        g.suncoins(m, 0, 0.02, 4, 18, 24, 34, { size: 1.1, power: 0.5 });
+        g.suncoins(m, 0, 0.02, 4, 18, 24, 60, { power: 0.5 });
         k.eyes(m, r, -10, 9, -3, { n: 5 });
         k.eyes(m, r, 11, 9.4, -6, { n: 4 });
       },
