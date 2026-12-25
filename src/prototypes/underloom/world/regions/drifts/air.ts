@@ -20,17 +20,17 @@ interface Air {
 type Beam = [at: P3, long: number, wide: number, level: number];
 
 const blows: Record<string, Air[]> = {
-  lintgate: [{ lo: [0.8, 0, -16.5], hi: [17.4, 17, 16.5], wind: [-2.4, 0.2], n: 260 }],
-  field: [{ lo: [-42, 1, -43], hi: [43, 26, 43], wind: [-3.8, 0.7], n: 900 }],
-  thicket: [{ lo: [-21, 0, -21], hi: [21, 14, 21], wind: [-1.4, 0.4], n: 380 }],
+  lintgate: [{ lo: [0.8, 0, -16.5], hi: [17.4, 17, 16.5], wind: [-2.4, 0.2], n: 300, size: 1.7 }],
+  field: [{ lo: [-42, 1, -43], hi: [43, 26, 43], wind: [-3.8, 0.7], n: 1200, size: 2 }],
+  thicket: [{ lo: [-21, 0, -21], hi: [21, 14, 21], wind: [-1.4, 0.4], n: 420, size: 1.7 }],
   // In the lane it goes past you flat; on the way back it comes with you.
-  walk: [{ lo: [-17.2, 2, -34], hi: [-5.8, 13, 32], wind: [0, -12], n: 800, size: 0.9 }, { lo: [1.5, 0, -38], hi: [17.2, 12, 36], wind: [0, -3.2], n: 380 }],
-  whiteout: [{ lo: [-23, 0, -23], hi: [23, 9, 23], wind: [3.2, -2.2], n: 900 }],
+  walk: [{ lo: [-17.2, 2, -34], hi: [-5.8, 13, 32], wind: [0, -12], n: 900, size: 1.7 }, { lo: [1.5, 0, -38], hi: [17.2, 12, 36], wind: [0, -3.2], n: 420, size: 1.8 }],
+  whiteout: [{ lo: [-23, 0, -23], hi: [23, 9, 23], wind: [3.2, -2.2], n: 900, size: 1.7 }],
   ermineden: [{ lo: [-21, 1, -21], hi: [21, 13, 21], wind: [0.3, 0.2], n: 260 }],
   mill: [{ lo: [-9, 1, -4], hi: [8, 28, 6], n: 200 }],
   drums: [{ lo: [-8.5, 5, -14], hi: [8.5, 18, 14], wind: [0, -0.5], n: 300 }],
-  pickerhall: [{ lo: [-14, 1, -14], hi: [14, 44, 14], wind: [-0.4, 0.2], n: 420 }],
-  blowroom: [{ lo: [-22, 1, -22], hi: [22, 26, 22], wind: [1.6, -2], n: 620 }],
+  pickerhall: [{ lo: [-14, 1, -14], hi: [14, 44, 14], wind: [-0.4, 0.2], n: 420, size: 1.5 }],
+  blowroom: [{ lo: [-22, 1, -22], hi: [22, 26, 22], wind: [1.6, -2], n: 700, size: 1.8 }],
   belt: [{ lo: [-28, 1, -11], hi: [28, 30, 11], wind: [-0.8, 0], n: 320 }],
   sortingloft: [{ lo: [-11, 0.5, -11], hi: [11, 9, 11], n: 90, sort: 'dust' }],
   needleroom: [{ lo: [-11, 0.5, -15], hi: [11, 9, 15], n: 110, sort: 'dust' }],
@@ -40,10 +40,10 @@ const blows: Record<string, Air[]> = {
 const gold = 0xffeccb,
   settles: Record<string, Air[]> = {
     lintgate: [{ lo: [0.8, 0, -16.5], hi: [17.4, 17, 16.5], n: 90, color: gold }],
-    field: [{ lo: [-42, 1, -43], hi: [43, 26, 43], wind: [0.12, 0.05], n: 520, size: 1.35, color: gold }],
+    field: [{ lo: [-42, 1, -43], hi: [43, 26, 43], wind: [0.12, 0.05], n: 700, size: 2, color: gold }],
     thicket: [{ lo: [-21, 0, -21], hi: [21, 14, 21], n: 160, size: 1.2, color: gold }],
-    walk: [{ lo: [-17.2, 0, -38], hi: [17.2, 14, 36], wind: [0, 0.1], n: 420, size: 1.35, color: gold }],
-    mill: [{ lo: [-17, 1, -20], hi: [17, 28, 20], n: 260, size: 1.2, color: gold }],
+    walk: [{ lo: [-17.2, 0, -38], hi: [17.2, 14, 36], wind: [0, 0.1], n: 460, size: 1.9, color: gold }],
+    mill: [{ lo: [-17, 1, -20], hi: [17, 28, 20], n: 260, size: 1.7, color: gold }],
     blowroom: [{ lo: [-22, 1, -22], hi: [22, 26, 22], n: 160, color: gold }],
   };
 const beams: Record<string, Beam[]> = {
