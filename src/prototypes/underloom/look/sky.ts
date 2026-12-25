@@ -146,6 +146,7 @@ export function makeSky() {
             float bank = airNoise(vec2(q.x * .35 + 40., y * 9. + bend.x)) * smoothstep(.02, .09, y) * smoothstep(.34, .12, y);
             c = mix(c, uCloud, dab(.56, bank, .05) * .3);
             c = mix(inside, c, uOut);
+            c = mix(c, uCloud * 1.5, uBolt * (.25 + .6 * body) * rise);
           }
           float s = max(0., dot(v, uSunDir));
           c += uSunGlow * (pow(s, 24.) * .1 + pow(s, 260.) * .3) * uOut;

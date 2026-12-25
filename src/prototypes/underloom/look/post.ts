@@ -50,7 +50,7 @@ export function makePost(renderer: T.WebGLRenderer) {
     uniform sampler2D t, bloom;
     uniform vec3 family, dark;
     uniform vec4 under;
-    uniform float hurt, frail, flash, lens, wide, now;
+    uniform float hurt, frail, flash, lens, wide, now, heat;
     vec3 out_(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, vec3(.0031308)), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
     float lum(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
     float rough(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -58,6 +58,8 @@ export function makePost(renderer: T.WebGLRenderer) {
       vec2 m = v - .5, at = v;
       // Eyes under water: everything leans and swims in the water's own colour.
       if(under.a > .01) at += vec2(sin(v.y * 21. + now * 1.7), cos(v.x * 17. + now * 1.3)) * .0035 * under.a;
+      // Over a kiln: small quick waves that climb, stronger away from the ground.
+      if(heat > .01) at.x += (sin(v.y * 90. - now * 5.) + .6 * sin(v.y * 37. - now * 3.1 + v.x * 9.)) * .0009 * heat * smoothstep(.08, .5, v.y);
       vec3 c = texture2D(t, at).rgb;
       if(under.a > .01) c = mix(c, under.rgb * (.35 + 1.6 * lum(c)), under.a * .68);
       c += texture2D(bloom, v).rgb * .62;
@@ -104,6 +106,7 @@ export function makePost(renderer: T.WebGLRenderer) {
       lens: air.uLens,
       wide: { value: 1.78 },
       now: air.uTime,
+      heat: air.uHeat,
     },
   );
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), last);

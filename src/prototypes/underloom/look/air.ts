@@ -35,6 +35,10 @@ export const air = {
   uFront: { value: new T.Vector4(0, 0, 0, 1e4) },
   /** How solid that wall is, how thick the air is once it has arrived, and the heading its pattern is centred on. */
   uDust: { value: new T.Vector3(0, 0, 0) },
+  /** 0..1 lightning, now. */
+  uBolt: { value: 0 },
+  /** 0..1 the picture wavers as over a kiln (post.ts). */
+  uHeat: { value: 0 },
   /** 0..1 the Lens: the world drops to one hue so scannable things stand out. */
   uLens: { value: 0 },
   /** The nearest burning things: position and reach, then colour. */
@@ -93,7 +97,7 @@ export const dimAir = (k: number) => tones.forEach((u, i) => u.value.copy(bare[i
 /** `skyTone(v)`: the bare sky in a direction, before clouds. Fog fades to exactly this, so nothing far away has an edge. */
 export const skyPars = /* glsl */ `
   uniform vec3 uFog, uFogHigh, uSkyLow, uSunGlow, uSunDir, uLowTone, uLow;
-  uniform float uTime, uBeat, uLens;
+  uniform float uTime, uBeat, uLens, uBolt;
   uniform vec4 uFront; uniform vec3 uDust;
   float airHash(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.3); }
   float airNoise(vec2 p){
@@ -170,6 +174,7 @@ export const fogPars = /* glsl */ `
   ${skyPars}
   varying vec3 vWorld;
   vec3 airy(vec3 c){
+    c *= 1. + uBolt * .9;
     vec3 to = vWorld - cameraPosition;
     float d = length(to);
     vec3 v = to / max(d, .001);
