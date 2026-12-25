@@ -4,7 +4,7 @@ const crown: RegionPlan = {
   id: 'crown',
   title: 'The Crown',
   subtitle: 'Outside, or the next thing to it',
-  palette: 'crown',
+  palette: 'crown.storm',
   music: 'crown',
   tint: 0x8fa3b8,
   rule: 'Weather. Wind you can lean on and lightning that keeps time: it strikes the tallest metal, and for one stroke in six that is you.',

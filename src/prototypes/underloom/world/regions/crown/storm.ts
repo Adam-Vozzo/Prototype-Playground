@@ -54,7 +54,7 @@ export function weather(r: Room, o: { rain?: boolean; clock?: boolean; copper?: 
     hero = game.player,
     [w, h, d] = r.plan.size!;
   if (o.rain ?? true) {
-    const rain = falling('rain', r.p(-w / 2, 0, -d / 2), r.p(w / 2, h, d / 2), { thick: 0.5, wind: [1.6, 0.4], color: 0xb4c2d0, size: 1.3 });
+    const rain = falling('rain', r.p(-w / 2, 0, -d / 2), r.p(w / 2, h, d / 2), { thick: 0.34, wind: [2.4, 0.6], color: 0x9aa6b2, size: 2.2 });
     r.m.group.add(rain.mesh);
     r.off(() => rain.dispose());
     for (const q of o.wet ?? []) {
