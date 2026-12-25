@@ -8,25 +8,46 @@ import url from './passenger.glb?url';
 type Mode = 'idle' | 'neutral' | 'ride' | 'aim' | 'dead';
 async function passenger(second: boolean) {
   const root = (await new GLTFLoader().loadAsync(url)).scene;
-  const cape = root.getObjectByName('Oilskin')!,
+  const cape = root.getObjectByName(second ? 'Lodestar' : 'Oilskin')!,
     feet = ['StepL', 'StepR'].map((name) => root.getObjectByName(name)!);
-  root.traverse((o) => {
-    if (o instanceof T.Mesh) {
-      const m = o.material as T.MeshStandardMaterial;
-      if (second) m.color.setHex(0x95b1ff);
-      m.emissiveMap = m.map;
-      m.emissive.copy(m.color).multiplyScalar(0.16);
-    }
+  root.getObjectByName(second ? 'Oilskin' : 'Lodestar')!.visible = false;
+  const bonnet = cape.getObjectByName(second ? 'Monocular' : 'Bonnet') as T.Mesh;
+  const hood = new T.Group();
+  cape.add(hood);
+  hood.position.set(0, 1.37, -0.04);
+  for (const piece of [...cape.children]) {
+    if (piece === bonnet || /^(Rain_brim|Rain brim|Filter)/.test(piece.name)) hood.attach(piece);
+  }
+  const original = bonnet.material as T.MeshStandardMaterial;
+  const diffuse = new T.MeshLambertMaterial({
+    map: original.map,
+    emissiveMap: original.map,
+    emissive: new T.Color().setScalar(0.19),
   });
-  if (second) root.scale.set(0.94, 0.93, 0.94);
+  const lenses = diffuse.clone();
+  lenses.emissive.setScalar(0.38);
+  root.traverse((o) => {
+    if (o instanceof T.Mesh) o.material = o === bonnet ? lenses : diffuse;
+  });
+  original.dispose();
+  if (second) root.scale.set(1.09, 0.92, 1.02);
   return {
     root,
     pose(t: number, walk: number, mode: Mode) {
-      const step = Math.sin(t * 7.4) * walk;
-      cape.rotation.set(0.046 * walk, step * 0.069, 0.035 * step);
-      cape.position.y = 0.025 * Math.abs(step) + (mode === 'neutral' ? 0 : 0.004 * Math.sin(t * 2.5));
-      feet[0].rotation.x = 0.44 * step;
-      feet[1].rotation.x = -0.44 * step;
+      const phase = t * (second ? 6.6 : 7.4);
+      const step = Math.sin(phase) * walk;
+      const rest = mode === 'neutral' ? 0 : 1 - walk;
+      const weight = second ? -0.024 : 0.032;
+      const breath = Math.sin(t * 2.1) * rest;
+      hood.rotation.set(0.031 * breath + 0.051 * walk, 0.12 * rest * Math.sin(t * 0.86), weight * 2);
+      cape.rotation.set(-0.055 * walk, step * 0.049, 0.031 * step + weight * rest);
+      cape.position.y = 0.022 * Math.abs(step) + 0.005 * breath;
+      feet.forEach((foot, i) => {
+        const dir = i === 0 ? 1 : -1;
+        foot.rotation.y = 0.12 * dir;
+        foot.position.y = 0.57 - 0.021 * step * step + 0.049 * walk * Math.max(0, dir * Math.cos(phase));
+        foot.rotation.x = 0.37 * step * dir + dir * rest * weight * 3;
+      });
     },
   };
 }
@@ -63,11 +84,9 @@ function inspector() {
   const map = new T.CanvasTexture(surface);
   map.colorSpace = T.SRGBColorSpace;
   const metal = (color: number) =>
-    new T.MeshStandardMaterial({
+    new T.MeshLambertMaterial({
       color,
       map,
-      roughness: 0.57,
-      metalness: 0.27,
       emissive: color,
       emissiveMap: map,
       emissiveIntensity: 0.2,
@@ -90,6 +109,22 @@ function inspector() {
   fit(hull, dome(0.055, 0.055, 0.05), brass, 0, -0.18, -0.39).rotation.x = Math.PI / 2;
   fit(hull, new T.TorusGeometry(0.133, 0.032, 10, 24), brass, 0, 0.008, -0.277);
   const lens = fit(hull, new T.SphereGeometry(0.11, 20, 12), eye, 0, 0.008, -0.29);
+  // Punched aperture and etched range scale survive the inspector's red warning flash.
+  const aperture = new T.Group();
+  hull.add(aperture);
+  aperture.position.copy(lens.position);
+  fit(aperture, new T.TorusGeometry(0.081, 0.005, 6, 28), iron, 0, 0, -0.074);
+  fit(aperture, new T.TorusGeometry(0.047, 0.008, 6, 28), brass, 0, 0, -0.101);
+  fit(aperture, new T.SphereGeometry(0.041, 18, 8), iron, 0, 0, -0.106).scale.z = 0.45;
+  fit(
+    aperture,
+    new T.SphereGeometry(0.014, 10, 8),
+    new T.MeshBasicMaterial({ color: 0xfff3c8 }),
+    0.017,
+    0.02,
+    -0.12,
+  );
+  fit(hull, dome(0.033, 0.032, 0.019), iron, 0, -0.18, -0.413).rotation.x = Math.PI / 2;
   const wings = [-1, 1].map((s) => {
     const vane = new T.Group();
     hull.add(vane);
@@ -114,8 +149,12 @@ function inspector() {
       hull.position.y = off ? 0.31 : 1.32 + 0.054 * Math.sin(t * 3);
       hull.rotation.set(off ? -1.19 : -0.13 * walk, 0, off ? 0.68 : 0.08 * Math.cos(t * 2));
       lens.scale.setScalar(fire ? 1.4 : 1);
+      aperture.scale.copy(lens.scale);
+      aperture.visible = !off;
       eye.color.setHex(off ? 0x140908 : fire ? 0xff2512 : 0xffb84a);
-      wings.forEach((v, i) => (v.rotation.z = (i ? 1 : -1) * (fire ? 1.18 : 0.22)));
+      wings.forEach(
+        (v, i) => (v.rotation.z = (i ? 1 : -1) * (fire ? 1.18 : 0.22 + 0.06 * Math.sin(4 * t + i))),
+      );
     },
   };
 }

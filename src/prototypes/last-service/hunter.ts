@@ -3,13 +3,21 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import url from './hunter.glb?url';
 export async function hunter() {
   const root = (await new GLTFLoader().loadAsync(url)).scene;
-  const skin = root.getObjectByName('FlightSkin') as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  const skin = root.getObjectByName('FlightSkin') as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial | T.MeshLambertMaterial>;
   const ids = skin.morphTargetDictionary!,
     weights = skin.morphTargetInfluences!;
-  if (skin.material.map) {
-    skin.material.emissiveMap = skin.material.map;
-    skin.material.emissive.setScalar(0.34);
-  }
+  // One skinned, painted atlas. The lamps add diffuse colour but no white
+  // specular lobe. A little unlit pigment holds detail in deep shadows.
+  const original = skin.material;
+  const { map } = original;
+  const fabric = new T.MeshLambertMaterial({
+    color: 0xd4d4d4,
+    map,
+    emissiveMap: map,
+    emissive: new T.Color().setScalar(0.44),
+  });
+  skin.material = fabric;
+  original.dispose();
   const gait = ['Left', 'PassingL', 'Right', 'PassingR'].map((name) => ids[name]);
   let bankLag = 0,
     pressure = 0,

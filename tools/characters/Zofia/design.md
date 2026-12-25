@@ -9,3 +9,9 @@ Neutral landmarks in cm. Sole 0, ankle 9, knee 51, seat 93, corseted waist 110, 
 ## Second shift
 
 Revision target in centimetres. Retain the 29 + 26 arm and the 16 cm glove. Set the belt over the right boot and advance the left ankle by 16. Incline the yoke down towards the radio against a lifted hip on that side. The elbow must come forward, giving the foreshortened arm space to fold without projecting sideways like a salute. A glance returns towards the player as the hand leaves the dial. The coat at the back now misses the ground and trails across one calf. A larger weathered shortwave headset and angled graphite lapels replace the symmetric necklace of the previous uniform. One chipped lamp on the placket makes the frequency readable at conversation distance.
+
+## Tailoring and portrait
+
+The reference crop compresses the face between the broad fringe and collar. The earlier eyes had their centres 27 atlas pixels either side of the centre line, about 4 pixels inward of the lid centres. Design the lids, pupils and catchlights together on the neutral head. Narrow the cheeks, bring the mouth down and open the area from cheekbone to chin. Cut the back into a short, dark-rooted bob, broken up by swept silver blades above and behind the ears. In profile there should be air between hair tips and shoulder. Keep the existing headset on the right.
+
+The new fitted jacket has a lower shoulder line, curved vertical seams framing a contrasting insert and a flared pleated skirt. Check the space under both arms and the height of the glove relative to the belt. Compare front, profile and back under neutral light, then repeat the approach and conversation under the hall lights.

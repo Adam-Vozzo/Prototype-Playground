@@ -21,6 +21,14 @@ The first release put both feet almost level and kept a hand raised to the chest
 - [Controls](controls.jpg) checks the riding pose on the actual rendered bike from both sides. Initial close-ups showed the knuckles entering the top of each grip. The new finger arcs reach beyond the leading edge before curling. Glove and shoe contacts are approximations, without soft-body compression.
 - [Top, soles and underarms](poles.jpg) checks the T-pose, standing pose and seated pose. The boot upper, cuff and belt are separate costume surfaces. All pose morphs share the connected torso and sleeves.
 
+## Reference review and corrections
+
+I compared the distinct fringe tips in Peripeteia’s pale portrait with the dark silhouette and narrow gold details of the Gloaming cast. Irena’s original cheek locks formed a single straight curtain. The [portrait sheet](head.jpg) now starts with a neutral front view before the tilted idle and two obliques. Short curls break away from a longer wind-driven layer at the nape. The roots use a separate dark patch of the atlas.
+
+An independent review caught the fringe crowding the amber eye, a bright fleck at the part, an inward gaze and a hot band on the scarf. I split the fringe by the receiver, narrowed the flyaway, moved the irises apart, padded the hair texture and lowered the scarf contrast. The seam now falls behind the neck. The runtime uses a diffuse Lambert material with a little of the colour map visible in shadow. The highlights on the brass and stitching are painted.
+
+The new sleeve centres sit 30.46 cm apart at 137.7 cm in neutral. A dark fold above the belt separates the narrow waist and the wider hip line. The resting hand sits lower and the elbows stay closer on the passing step. I checked the revised arms at the [grips](controls.jpg) and on [foot](gait.jpg). The same grip, footrest and scarf wind targets still drive the rider.
+
 ## What I checked in Chromium
 
 - [Neutral](neutral.jpg), [idle](idle.jpg) and [seated](ride.jpg) show the GLB every 45° in colour, side-lit clay and wire. The first seated silhouette had pointed knees and a scarf that rose behind the head. I relaxed the contours and changed the scarf’s trailing frame to stay below the rider's line of sight.

@@ -285,7 +285,8 @@ export const mount: MountFn = async (container, { signal }) => {
     const v = a.root.position;
     if (a === mark) mark.pose(time, 0, 'idle', true);
     else a.pose(time, 0, 'idle');
-    a.root.rotation.y = seated ? 0 : Math.PI;
+    // Meet the off-axis conversation camera once the operator lowers her glove.
+    a.root.rotation.y = seated ? 0 : Math.PI + (a === mark ? 0.17 : 0);
     const h = seated ? 1.54 : 1.59,
       side = seated ? -1 : 1;
     cam.position.set(v.x + side * 0.4, v.y + h + 0.05, v.z + side * (cam.aspect < 1 ? 1.81 : 1.75));

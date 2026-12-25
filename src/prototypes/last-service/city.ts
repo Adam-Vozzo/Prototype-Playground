@@ -10,7 +10,7 @@ function art(w: number, h: number) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  return c.getContext('2d', {willReadFrequently:true})!;
+  return c.getContext('2d', { willReadFrequently: true })!;
 }
 function texture(g: CanvasRenderingContext2D) {
   const t = new T.CanvasTexture(g.canvas);
@@ -132,41 +132,29 @@ const haze = `
   uniform float dawn;
   uniform sampler2D stone;
   vec3 sky(vec3 dir) {
-    float a=1.-smoothstep(-.29,.05,dir.y);
-    vec2 uv=dir.xz/max(.15,abs(dir.y))*.11;
+    // The river lights the low clouds from below. Long ribbons of airborne
+    // silt split the nacreous band into dark and copper layers before dawn.
+    float h=dir.y;
+    vec2 uv=dir.xz/max(.06,abs(h)+.04)*.071;
     float cloud=texture2D(stone,uv).r;
-    vec3 night=mix(vec3(.014,.044,.061),vec3(.085,.31,.26),cloud*.54+a*.46);
-    vec3 morning=mix(vec3(.10,.29,.24),vec3(.36,.68,.65),cloud*.5+max(dir.y,0.)*.45+dir.x*.13);
-    vec3 base=mix(night,morning,dawn);
-    vec3 foggy=mix(base,mix(vec3(.14,.29,.21),vec3(.77,.94,.85),dawn),a);
-    float sun=pow(max(dot(dir,normalize(vec3(.8,.17,-.53))),0.),7.);
-    vec3 orange=mix(vec3(.25,.12,.065),vec3(.89,.39,.055),.18+sun*.39+cloud*.41);
-    vec3 vault=mix(foggy,mix(orange,vec3(.93,.63,.27),a*.74),smoothstep(.72,.99,dawn));
-    // The split sun looks north over the service road. Only the corona spills into the haze.
-    vec3 centre=normalize(vec3(.187,.193+dawn*.112,-1.));
-    float d=length(dir-centre);
-    vault+=vec3(.56,.089,.038)*exp(-max(0.,d-.144)*8.2)*(.6+cloud*.7);
-    #ifdef VAULT
-      vec2 q=vec2(dot(dir,normalize(cross(centre,vec3(0.,1.,0.)))),dir.y-centre.y)/.144;
-      float eclipse=1.-smoothstep(.803,.819,length(q-vec2(-.109,.068)));
-      float disc=1.-smoothstep(.985,1.,d/.144);
-      float slot=smoothstep(.048,.067,abs(abs(q.x)-.255));
-      vec3 solar=mix(vec3(1.,.083,.033),vec3(1.5,.62,.13),smoothstep(-1.,1.,q.y));
-      solar=mix(solar,vec3(.143,.061,.053),eclipse);
-      vec3 mask=mix(vec3(.085,.038,.034),solar,slot);
-      float bands=texture2D(stone,q*vec2(.11,.86)).r;
-      vault=mix(vault,mask,disc*(.7+bands*.3));
-      vault+=vec3(.63,.16,.004)*exp(-abs(d-.144)*340.);
-      vault+=vec3(.48,.16,.058)*exp(-abs(q.y+.34)*9.)*bands*smoothstep(.68,.94,dot(centre,dir));
-    #endif
-    return vault;
+    float bank=texture2D(stone,vec2(dir.x*.34+dir.z*.17,h*3.7)).r;
+    float band=exp(-abs(h-.064-.031*bank)*7.);
+    float gleam=pow(max(dot(dir,normalize(vec3(.21,.12,-1.))),0.),10.);
+    vec3 zenith=mix(vec3(.025,.029,.116),vec3(.122,.242,.384),dawn);
+    vec3 vault=mix(zenith,vec3(.234,.528,.62),exp(-max(h,0.)*3.9)*(.47+.75*cloud));
+    vec3 pearl=mix(vec3(.35,.76,.77),vec3(1.,.78,.52),gleam*.77+dawn*.21);
+    vault=mix(vault,pearl,band*(.47+.53*bank));
+    vault+=band*gleam*vec3(.54,.24,.14)*(.28+bank);
+    vec3 sea=mix(vec3(.26,.73,.72),vec3(.86,.94,.83),dawn);
+    sea=mix(sea,vec3(.99,.64,.39),smoothstep(.73,1.,dawn));
+    return mix(vault,sea*(.92+.16*cloud),1.-smoothstep(-.43,.025,h));
   }
   vec3 fog(vec3 col,vec3 pos) {
     float d=length(pos-cameraPosition);
     vec3 ray=normalize(pos-cameraPosition);
     float ash=1.-exp(-pow(d*(.0034+dawn*.0013),1.7));
     float deep=smoothstep(27.,100.,-pos.y+texture2D(stone,pos.xz*.009).r*29.);
-    vec3 mist=mix(vec3(.11,.29,.195),vec3(.73,1.,.88),min(1.,dawn*1.42));
+    vec3 mist=mix(vec3(.26,.73,.72),vec3(.86,.94,.83),min(1.,dawn*1.42));
     mist=mix(mist,vec3(.91,.59,.29),smoothstep(.72,.99,dawn));
     return mix(mix(col,mist,deep),sky(ray),ash);
   }
@@ -206,17 +194,35 @@ const frag =
       if(!up)col+=vec3(.25,.34,.23)*slit*(.16+.6*a.r);
       else col*=1.6;
     #endif
+    #ifdef REED
+      float rib=sin(atan(n.z,n.x + .00001)*24.);
+      float belt=smoothstep(.43,.475,abs(fract(p.y*.167)-.5));
+      float glow=pow(max(0.,dot(normalize(n),normalize(vec3(-.25,.06,1.)))),12.);
+      col=c*(.12+.13*dawn+.12*n.y+.094*n.z+.11*n.x+.08*rib+.26*glow)*(.85+.17*dirt);
+      col*=dirt*(.43+.66*a.b)*(1.-.59*belt);
+      col+=vec3(.25,.38,.37)*glow*.2;
+      float rivet=step(.41,abs(fract(atan(n.z,n.x + .00001)*3.82)-.5));
+      col+=vec3(.39,.30,.18)*belt*rivet*a.r;
+    #endif
     #ifdef FACADE
-      vec2 metre=uv/vec2(6.,3.7);
-      float panel=joint(metre);
-      float ledge=smoothstep(.94,.99,fract(metre.y));
-      float shade=.19+.09*dawn+.076*n.z;
-      vec3 cement=vec3(.19,.202,.147)*dirt*shade*(1.-.71*panel+.52*ledge);
-      float window=texture2D(offices,metre/8.).r;
-      float row=hash(vec2(floor(metre.y),floor(p.x*.021+p.z*.015)));
-      float intensity=.17+smoothstep(.12,.32,row)*1.23;
-      vec3 light=(up?vec3(0.):mix(c,vec3(1.,.52,.24),.82*smoothstep(.73,1.,dawn))*intensity*window);
-      col=cement+light*(.74+.47*b.r)+light*light*.25;
+      // The organ lofts span three storeys. The arched gallery is recessed
+      // inside a ribbed copper frame with a thin porcelain inner moulding.
+      vec2 metre=uv/vec2(4.8,c.z>.9?16.:c.g>.86?12.:8.);
+      vec2 cell=fract(metre);
+      float dx=abs(cell.x-.5);
+      float arch=max(length(vec2(dx,max(cell.y-.79,0.)*2.5)),(.22-cell.y)*2.);
+      float rib=smoothstep(.44,.47,arch)+.42*smoothstep(.39,.403,arch);
+      float wear=.17+.38*a.b+.12*dawn+.21*n.z;
+      float flute=.78+.22*sin(cell.x*32.);
+      vec3 frame=vec3(.37,.56,.51)*dirt*wear*flute;
+      vec3 inset=vec3(.045,.096,.128)*(.34+.71*dirt);
+      float line=1.-smoothstep(.006,.018,abs(arch-.415));
+      vec3 edge=vec3(.59,.52,.31)*line*(.14+.81*a.r)*(.29+.76*b.g);
+      float window=texture2D(offices,uv/vec2(38.4,32.)).r;
+      float row=hash(vec2(floor(uv.y*.25),floor(metre.x)));
+      float intensity=.1+smoothstep(.41,.59,row)*.93;
+      vec3 light=mix(c,vec3(1.,.68,.32),.62*smoothstep(.6,1.,dawn))*intensity*window;
+      col=up?frame:frame*rib+edge+(inset+light*(.83+.38*b.r))*(1.-smoothstep(.35,.39,arch));
     #endif
     #ifdef SURFACE
       vec2 tile=uv/vec2(2.45,1.65);
@@ -316,6 +322,7 @@ const frag =
         float broken=step(.34,fract(p.z*.19));
         float paint=max((1.-smoothstep(.058,.088,x))*broken,1.-smoothstep(.08,.12,abs(x-5.88)));
         col=mix(col,vec3(.33,.268,.114)*dirt,paint*smoothstep(.22,.57,b.g));
+        col*=vec3(.81,1.,1.22);
         col*=.78+.22*smoothstep(.15,.39,abs(x-1.05));
         // Cut into the outer edge, the ceramic tablets of a travelling signal.
         float scale=abs(fract((p.z+x*.68)*.62)-.5);
@@ -347,7 +354,7 @@ const frag =
       if(!lobby&&!office&&p.z> -206.&&p.x<80.){
         vec3 sunRay=normalize(cameraPosition-p);
         float spec=max(0.,dot(sunRay,normalize(vec3(-.187,.17,1.))));
-        col+=vec3(1.,.181,.051)*pow(spec,50.)*puddle*(.12+wet*.25);
+        col+=vec3(.57,.87,1.)*pow(spec,50.)*puddle*(.12+wet*.25);
       }
       col*=.62+.58*texture2D(stone,uv*.94).g;
       col*=texture2D(darkness,vec2((p.x+65.)/256.,1.-(p.z+290.)*6./2048.)).r;
@@ -380,7 +387,6 @@ export function buildCity(scene: T.Scene) {
       depthWrite: false,
       vertexShader:
         'varying vec3 ray;void main(){ray=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}',
-      defines: { VAULT: 1 },
       fragmentShader: haze + 'varying vec3 ray;void main(){gl_FragColor=vec4(sky(normalize(ray)),1.);}',
     }),
   );
@@ -521,58 +527,103 @@ export function buildCity(scene: T.Scene) {
     neon.rotation.y = yaw;
     scene.add(neon);
   }
-  // A second, mostly submerged city. Each tower intersects the luminous cloud layer.
-  for (let i = 0; i < 3100; i++) {
-    const x = rand() * 1040 - 480,
-      z = rand() * 1040 - 640;
-    const w = 4 + rand() * 8,
-      h = -93 + rand() * 68;
-    const d = 4 + rand() * 10;
-    box(x, (h - 155) / 2, z, w, h + 155, d, rand() > 0.5 ? 0x091510 : 0x182821, distant);
-    if (h > -63 && i % 3 !== 0) {
-      const cap = 1 + (i % 6);
-      box(x - w * 0.12, h + cap * 0.5, z, w * 0.56, cap, d * 0.76, 0x15261e, distant);
-      if (i % 4 === 1) {
-        box(x, h + cap + 4, z, 0.26, 8, 0.26, 0x120708, distant);
-        box(x, h + cap + 8, z, 0.46, 0.46, 0.46, 0xff3d18, light);
+  const copper = 0x508983,
+    ivory = 0xc6cca7,
+    bronze = 0xb58a51;
+  // Below the flood line only the intake pipes remain. Reuse the outer
+  // shell, reducing the number of facets on the half-submerged outskirts.
+  const reeds: Batch = [];
+  function shaft(group: Batch, x: number, z: number, r: number, base: number, h: number, tone: number) {
+    mat.position.set(x, (base + h) * 0.5, z);
+    mat.rotation.set(0, 0, 0);
+    mat.scale.set(r, h - base, r);
+    put(group, tone);
+  }
+  for (let i = 0; i < 620; i++) {
+    const x = rand() * 770 - 340,
+      z = rand() * 750 - 490;
+    const r = 2.5 + rand() * 3.12,
+      top = -80 + rand() * 53;
+    for (let j = -1; j <= 1; j++) {
+      const h = top - Math.abs(j) * (2 + rand() * 10);
+      shaft(distant, x + j * r * 2, z + j * r * 0.5, r, -155, h, j === 0 ? 0x142330 : 0x0a171e);
+      if (h > -53) {
+        shaft(reeds, x + j * r * 2, z + j * r * 0.5, r * 0.8, h, h + 3.1, tar);
+        shaft(reeds, x + j * r * 2, z + j * r * 0.5, r * 0.76, h + 3.1, h + 3.63, j ? copper : ivory);
+        if (!j) box(x, h - 13, z, r * 4.8, 4, r * 1.8, copper);
+        shaft(reeds, x + j * r * 2, z + j * r * 0.5, r * 1.06, h - 1, h + 0.26, bronze);
+        if (j === 0 && i % 4 === 0) {
+          box(x, h + 6, z, 0.27, 12, 0.27, tar);
+          box(x, h + 12, z, 0.46, 0.54, 0.46, 0xff8242, light);
+        }
       }
     }
   }
-  const warm = 0xfff9ac,
-    jade = 0x7ad8a6,
-    ice = 0x43a398;
+  const warm = 0xffdd90,
+    jade = 0x79e7d3,
+    ice = 0x82c8ff;
+  // Each register rises from one shared casing, in a different rhythm.
+  // The brass lip encloses an open throat lined with black enamel.
+  function register(
+    x: number,
+    z: number,
+    w: number,
+    base: number,
+    h: number,
+    steps: number[],
+    side = false,
+  ) {
+    const r = (w / steps.length) * 0.47;
+    steps.forEach((height, i) => {
+      const d = ((i + 0.5) / steps.length - 0.5) * w;
+      const X = x + (side ? 0 : d),
+        Z = z + (side ? d : 0);
+      const H = h + height * r;
+      const enamel = i % 3 === 1 ? ivory : copper;
+      shaft(reeds, X, Z, r, base, H, enamel);
+      shaft(reeds, X, Z, r * 1.077, H - r * 0.54, H, bronze);
+      shaft(reeds, X, Z, r * 0.86, H, H + 0.065, tar);
+      shaft(reeds, X, Z, r * 1.13, H - r * 3.25, H - r * 3.1, bronze);
+      if (height > 3) {
+        pipe(X, H, Z, X, H + 13 + r, Z, 0.145, tar);
+        box(X, H + 13 + r, Z, 0.53, 0.63, 0.53, 0xff7439, light);
+      }
+    });
+  }
   function tower(x: number, z: number, w: number, d: number, h: number, c: number, detail = true) {
     wall(x, z, w, d, h);
     box(x, (h - 130) / 2, z, w, h + 130, d, c, panes);
+    const offsets = x < 0 ? [0, 5, 11, 7, 3, 1, -2] : [-1, 1, 2, 4, 8];
+    register(x, z, w, h - 4, h + 6, offsets);
     if (!detail) return;
-    box(x, h, z, w + 0.7, 0.8, d + 0.7, tar);
-    box(x, h + 2, z, w * 0.75, 4, d * 0.6, steel);
     for (const s of [-1, 1]) {
-      box(x + s * (w * 0.5 - 1), h / 2 - 30, z, 1.91, h + 60, d + 1.2, steel);
-      box(x, h / 2 - 30, z + s * (d * 0.5 - 1), w + 0.4, h + 60, 1.4, tar);
-      for (let y = -44; y < h; y += 14.8) box(x, y, z, w + 0.9, 1.25, d + 0.84, tar);
-      const u = x + s * w * 0.35;
-      pipe(u, h, z, u, h + 18, z, 0.17);
-      box(u, h + 18, z, 0.23, 0.35, 0.23, 0xff6021, light);
-      for (let j = 0; j < 3; j++) {
-        const X = x + s * (w * 0.5 + 0.42 + j * 0.58);
-        pipe(X, -54, z - d * 0.3, X, h - 2, z - d * 0.3, 0.26, j === 0 ? rust : steel);
+      box(x, h - s * 1.4, z, w + 1.4, 0.9, d + 1.4, bronze);
+      for (const t of [-1, 1]) {
+        const X = x + s * (w * 0.5 - 0.99),
+          Z = z + t * (d * 0.5 - 0.94);
+        shaft(reeds, X, Z, 1.62, -88, h + 5, ivory);
+        shaft(reeds, X, Z, 1.8, h + 3, h + 5, bronze);
+      }
+      for (let j = 1; j < d / 9; j++) {
+        const Z = z - d / 2 + j * 9;
+        shaft(reeds, x + s * w * 0.5, Z, 0.58, -86, h, copper);
       }
     }
+    register(x - Math.sign(x) * w * 0.5, z, d * 0.75, -78, h * 0.56, [-2, 2, 5, 1, -3], true);
   }
-  // A valley framed by stacks of post-war flats; leave the eastern edge open to the undercity.
+  // Stagger the north and south stacks to frame the mist above the line.
   tower(-44, -16, 25, 34, 56, warm);
   tower(-33, -57, 28, 32, 105, jade);
-  tower(-8, -70, 19, 30, 87, ice);
-  tower(45, -23, 22, 32, 77, jade);
+  tower(-8, -70, 19, 30, 48, ice);
+  tower(45, -23, 22, 32, 35, jade);
   tower(70, -68, 16, 32, 108, warm);
-  tower(-11, -127, 40, 37, 62, warm);
+  tower(-11, -127, 40, 37, 36, warm);
   tower(-14, -172, 18, 21, 104, ice);
   tower(-49, -236, 22, 62, 87, ice);
   tower(95, -260, 33, 22, 69, jade);
   tower(-32, 47, 43, 27, 49, jade);
   tower(38, 63, 42, 31, 76, warm);
-  tower(69, -196, 18, 24, 49, ice);
+  tower(69, -196, 18, 24, 24, ice);
   tower(103, -209, 28, 18, 81, warm);
   tower(173, -118, 23, 27, 72, jade);
   for (let i = 0; i < 36; i++) {
@@ -596,14 +647,37 @@ export function buildCity(scene: T.Scene) {
   sign('NADZÓR', 69, 21, -183.3, 17, 6);
   sign('TELEWIZJA', 38, 7, 46.8, 37, 8, pi);
   sign('HOTEL', -37.1, 19, -220, 7, 32, pi / 2, true);
-  for (const z of [-18, -66, -122]) {
-    const L = z === -18 ? -32 : z === -66 ? -11 : 0;
-    const R = z === -18 ? 36 : z === -66 ? 68 : 81;
-    const y = z === -18 ? 27 : z === -66 ? 38 : -12;
-    box((L + R) / 2, y, z, R - L, 3.7, 4.3, z === -18 ? 0xff6323 : jade, panes);
-    for (const s of [-1, 1]) box((L + R) / 2, y + s * 1.8, z, R - L, 0.61, 4.6, tar);
-    for (let k = 0; k < 7; k++)
-      cable(L, y - 2, z + k * 0.25, R, y - 1, z + k * 0.8, 6 + k * 0.57, 0.055 + k * 0.012);
+  // Catenaries, suspended track beds and dropped ceramic insulators.
+  for (const [L, R, y, z] of [
+    [-32, 36, 31, -18],
+    [-11, 68, 36, -66],
+    [0, 81, -12, -122],
+    [-40, 74, 51, -193],
+  ]) {
+    const mid = (L + R) * 0.5,
+      span = R - L;
+    if (z === -122 || z === -193) {
+      for (const X of [L, R]) {
+        shaft(reeds, X, z, 3.24, -115, y + 24, copper);
+        shaft(reeds, X, z, 3.58, y + 21, y + 23, bronze);
+        box(X, y + 24, z, 0.93, 1.18, 0.93, 0xff793c, light);
+      }
+    }
+    box(mid, y, z, span, 2.2, 4.3, copper);
+    for (const s of [-1, 1]) {
+      const Z = z + s * 2.18;
+      box(mid, y - 0.9, Z, span, 0.42, 0.68, tar);
+      box(mid, y + 0.78, Z, span, 0.29, 0.48, bronze);
+      cable(L, y + 21, Z, R, y + 21, Z, 18, 0.29);
+      cable(L, y - 1, Z, R, y - 1, Z, 4, 0.096);
+      for (let j = 1; j < 20; j++) {
+        const t = j / 20,
+          X = L + t * span;
+        const len = 20 - 72 * t * (1 - t);
+        box(X, y + len * 0.5 + 1, Z, 0.16, len, 0.16, steel);
+        box(X, y - 0.13, Z, 0.65, 0.43, 0.48, j % 3 ? ivory : 0xffb451, j % 3 ? mass : light);
+      }
+    }
   }
   const roadX = (s: number) => 32 * Math.sin(s * pi);
   function floor(x: number, z: number) {
@@ -746,7 +820,9 @@ export function buildCity(scene: T.Scene) {
   }
 
   // Tenement. Alternating relief piers frame the glazed courtyards below the occupied floors.
-  box(0, 59, -254, 22, 83, 24, warm, panes);
+  box(0, 36, -254, 22, 37, 24, warm, panes);
+  register(0, -254, 24, 50, 58, [0, 7, 10, 14, 10, 7, 0]);
+  for (const sign of [-1, 1]) register(sign * 7, -243, 7, 21, 42, [-1, 5, 0]);
   box(0, 17.36, -254, 24, 0.72, 26, tar);
   box(0, 18.9, -241.7, 22, 3.8, 0.45, 0x481b0d);
   sign('SPÓŁDZIELNIA', 0, 19.25, -240.93, 21, 3.57);
@@ -1164,7 +1240,7 @@ export function buildCity(scene: T.Scene) {
     pipe(x, y, z + 0.12, x, y, z - 0.09, r, brass);
     const g = art(384, 384);
     g.translate(192, 192);
-    g.fillStyle = '#ccc08f';
+    g.fillStyle = r > 8 ? '#ffdb89' : '#ccc08f';
     g.beginPath();
     g.arc(0, 0, 189, 0, 2 * pi);
     g.fill();
@@ -1177,9 +1253,10 @@ export function buildCity(scene: T.Scene) {
       g.fillRect(-3, -172, 6, i % 5 ? 10 : 29);
       g.rotate(pi / 30);
     }
-    g.fillRect(-4, -138, 8, 142);
+    const weight = r > 8 ? 12 : 4;
+    g.fillRect(-weight, -138, weight * 2, 142);
     g.rotate((5 * pi) / 6);
-    g.fillRect(-7, -100, 14, 110);
+    g.fillRect(-weight - 3, -100, weight * 2 + 6, 110);
     const dial = new T.Mesh(
       new T.CircleGeometry(r * 0.93, 48),
       new T.MeshBasicMaterial({ map: texture(g), side: T.DoubleSide }),
@@ -1189,8 +1266,47 @@ export function buildCity(scene: T.Scene) {
     const other = dial.clone();
     other.position.z = z - 0.1;
     scene.add(other);
-    dial.position.z = z + 0.13;
+    // A one-centimetre gap loses depth precision across the 250 m concourse.
+    dial.position.z = z + (r > 8 ? 0.56 : 0.13);
   }
+  // The flying clock. The minute hand is stopped at the same time as the
+  // two concourse clocks. The wing spars double as aerials for the line.
+  const cx = 39,
+    cy = 44,
+    cz = -250;
+  register(cx, cz, 15, -85, 34, [-4, 1, 4, 1, -4]);
+  shaft(reeds, cx, cz, 2.42, 22, 63, ivory);
+  pipe(cx, 58, cz, cx, 77, cz, 0.4, bronze);
+  box(cx, 77, cz, 0.94, 1.2, 0.94, 0xff7f3a, light);
+  for (const side of [-1, 1]) {
+    cable(cx, 34, cz, cx + side * 40, 32, cz, 13, 0.26);
+    for (let k = 0; k < 4; k++) {
+      const tip = 33 - k * 4.7;
+      const y = cy + 9 - k * 3.08;
+      const end = cx + side * 16;
+      pipe(cx, y - 9.4, cz, end, y, cz, 1.32, bronze);
+      pipe(end - side * 0.5, y, cz, cx + side * tip, y, cz, 1.32, bronze);
+      pipe(cx, y - 9.4, cz + 1.15, end, y, cz + 1.15, 0.31, ivory);
+      box(
+        end + (side * (tip - 16)) / 2,
+        y + 0.33,
+        cz + 1.22,
+        Math.abs(tip - 16),
+        0.49,
+        0.19,
+        0xffb65a,
+        light,
+      );
+      box(end, y - 1, cz, 1.1, 3.7, 1.1, tar);
+    }
+    for (let j = 0; j < 3; j++) {
+      const X = cx + side * (2.1 + j * 1.5);
+      pipe(X, cy - 17 + j * 2, cz + 2.1, X, cy + 16 - j * 2, cz + 2.1, 0.64, bronze);
+    }
+  }
+  pipe(cx, cy, cz - 4, cx, cy, cz + 3.56, 10, tar);
+  clock(cx, cy, cz + 4, 8.8);
+  bloom(cx, cy, cz + 5, 0xff9535, 41);
   clock(-10, 3.17, 10.15, 0.39);
   // Aluminium roll shutters, peeling painted stall signs and service counters.
   for (const s of [-1, 1]) {
@@ -1388,117 +1504,25 @@ export function buildCity(scene: T.Scene) {
     }
   }
 
-  // Folded silk standards mark every patrol section. All share the same stamp and mesh.
-  const flagArt = art(256, 768);
-  flagArt.fillStyle = '#b41f0e';
-  flagArt.fillRect(0, 0, 256, 768);
-  flagArt.fillStyle = '#590b0b';
-  for (let j = 0; j < 16; j++) {
-    flagArt.beginPath();
-    flagArt.moveTo(128, 316);
-    flagArt.lineTo(18 * j - 20, 768);
-    flagArt.lineTo(18 * j - 7, 768);
-    flagArt.fill();
-  }
-  for (const [r, tone] of [
-    [104, '#ebbd78'],
-    [99, '#610913'],
-    [92, '#f6c27a'],
-    [72, '#310c0a'],
-  ] as const) {
-    flagArt.fillStyle = tone;
-    flagArt.beginPath();
-    flagArt.arc(128, 277, r, 0, pi * 2);
-    flagArt.fill();
-  }
-  flagArt.fillStyle = '#ffd991';
-  flagArt.strokeStyle = '#ffd991';
-  flagArt.lineWidth = 3;
-  flagArt.strokeRect(9, 9, 238, 750);
-  for (const s of [-1, 1]) {
-    flagArt.fillRect(123 + 16 * s, 16, 10, 566);
-    for (let j = 0; j < 3; j++) {
-      flagArt.beginPath();
-      flagArt.moveTo(128 + s * 16, 268 + j * 18);
-      flagArt.lineTo(128 + s * 68, 218 + j * 18);
-      flagArt.lineTo(128 + s * 121, 218 + j * 18);
-      flagArt.lineTo(128 + s * 121, 229 + j * 18);
-      flagArt.lineTo(128 + s * 73, 229 + j * 18);
-      flagArt.lineTo(128 + s * 16, 284 + j * 18);
-      flagArt.fill();
-    }
-  }
-  flagArt.font = '900 112px serif';
-  flagArt.textAlign = 'center';
-  flagArt.fillText('06', 128, 696);
-  for (let i = 0; i < 8000; i++) {
-    flagArt.fillStyle = i % 2 ? '#1b08086a' : '#fcac4927';
-    flagArt.fillRect(rand() * 256, rand() * 768, rand() * 3, rand() * 12);
-  }
-  const silk = new T.ShaderMaterial({
-    uniforms: { ...uni, seal: { value: texture(flagArt) } },
-    side: T.DoubleSide,
-    vertexShader: `
-    uniform float clock;
-    varying vec2 coord;
-    varying float tone;
-    void main(){
-      vec3 local=position;
-      float phase=clock*2.+instanceMatrix[3].x;
-      float u=uv.x*13.+(1.-uv.y)*sin(phase);
-      float curl=sin(u)*.038+sin(phase-uv.y*4.)*(1.-uv.y)*.29;
-      local.z=curl;local.x+=.084*(1.-uv.y)*sin(phase-uv.y*2.);
-      local.y+=.032*curl;
-      coord=uv;tone=.64+.25*cos(u)-.22*curl;
-      gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(local,1.);
-    }`,
-    fragmentShader: `
-      uniform sampler2D seal;
-      varying vec2 coord;
-      varying float tone;
-      void main(){
-        vec3 col=texture2D(seal,coord).rgb*tone;
-        gl_FragColor=vec4(mix(col,vec3(.08,.18,.15),smoothstep(42.,174.,gl_FragCoord.z/gl_FragCoord.w)),1.);
-      }`,
-  });
-  const flags = new T.InstancedMesh(new T.PlaneGeometry(1, 1, 21, 14), silk, 16);
-  let count = 0;
-  function flag(x: number, top: number, z: number, w: number, yaw = 0) {
-    mat.position.set(x, top - w * 1.5, z);
-    mat.rotation.set(0, yaw, 0);
-    mat.scale.set(w, w * 3, w);
-    mat.updateMatrix();
-    flags.setMatrixAt(count++, mat.matrix);
-    pipe(x - w * 0.62, top, z, x + w * 0.62, top, z, w * 0.038, brass);
-  }
+  // Water-level gauges on the approach double as landing beacons. Their
+  // crossed fins echo the stepped silhouette on the opposite bank.
   for (let i = 0; i < 6; i++) {
-    const t = (i + 0.5) / 6;
-    const x = roadX(t),
-      z = -25 - 180 * t,
-      y = 10 * t,
+    const t = (i + 0.5) / 6,
       side = i % 2 ? -1 : 1;
-    const post = x + side * 7.82;
-    pipe(post, y - 0.75, z, post, y + 10.55, z, 0.139);
-    flag(post + side * 1.21, y + 10, z, 2.12);
-    box(post, y + 10.61, z, 0.27, 0.27, 0.27, 0xff3019, light);
-    if (i < 5) {
-      const dest = roadX(t + 1 / 6) - side * 7.82;
-      cable(post, y + 10.5, z, dest, y + 12.166, z - 30, 1.11, 0.031);
+    const x = roadX(t) + side * 7.82,
+      z = -25 - 180 * t,
+      y = 10 * t;
+    pipe(x, y - 0.75, z, x, y + 9, z, 0.119, copper);
+    for (let k = 0; k < 3; k++) {
+      const X = x + side * k * 0.375,
+        h = y + 9 - k * 1.06;
+      pipe(X, y + 4.23, z, X, h, z, 0.164, ivory);
+      box(X, h, z, 0.32, 0.9, 0.32, k === 0 ? 0xffae52 : jade, light);
     }
+    for (let j = 0; j < 7; j++)
+      box(x + side * 0.28, y + 1 + j * 0.48, z, j % 2 ? 0.42 : 0.76, 0.105, 0.16, j % 2 ? bronze : ivory);
+    if (i < 4) cable(x, y + 8.44, z, roadX(t + 1 / 3) + side * 7.82, y + 11.77, z - 60, 2.1, 0.041);
   }
-  for (const side of [-1, 1]) {
-    flag(side * 7.83, 31, -241.28, 3.17);
-    flag(side * 6.66, 16.38, -241.16, 1.71);
-    pipe(side * 7.83, 31, -241.28, side * 7.83, 31, -242, 0.15, brass);
-    pipe(side * 6.66, 16.38, -241.16, side * 6.66, 16.38, -242, 0.14, brass);
-    pipe(145 + side * 3.64, 32, -142.81, 145 + side * 3.64, 32, -146.3, 0.14, brass);
-    flag(side * 17, 8.53, -17.13, 2.56);
-    pipe(side * 17, 0, -17.13, side * 17, 8.68, -17.13, 0.088, tar);
-    flag(145 + side * 3.64, 32, -142.81, 2.1);
-    flag(-10 + side * 3.3, 3.34, 5.35, 0.957);
-  }
-  flags.count = count;
-  scene.add(flags);
   // Bake soft contact shadows from the actual footprints, including fixtures added above.
   const shadows = art(1536, 2048);
   shadows.fillStyle = '#fff';
@@ -1534,7 +1558,8 @@ export function buildCity(scene: T.Scene) {
   batch(panes, 'FACADE');
   batch(pipes, 'SURFACE', new T.CylinderGeometry(1, 1, 1, 7));
   batch(light, 'LIT');
-  batch(distant, 'DEPTH');
+  batch(distant, 'DEPTH', new T.CylinderGeometry(1, 1, 1, 6));
+  batch(reeds, 'REED', new T.CylinderGeometry(1, 1, 1, 12));
   const streak = new Float32Array(6500 * 6);
   for (let i = 0; i < streak.length; i += 6) {
     streak[i] = streak[i + 3] = rand() * 38;

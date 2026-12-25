@@ -30,7 +30,7 @@ The clock advances with the investigation and waits at story beats. There is no 
 
 Each signal arch stamps your warrant once. Fly through all three below the light and negotiate with Zofia for a quiet exit. You can miss an arch, turn around and try again. The clearance carries over to a market retry. A direct flight across the gap skips the arches.
 
-![The first gate under the eclipsed sun](../../public/last-service-review/road.webp)
+![The first gate at daybreak](../../public/last-service-review/road.webp)
 
 Without clearance, taking the chip wakes the inspectors. In scanner mode, track one for 0.52 seconds to jam it for 12 seconds. Watch its amber lens go dark and its body drop. Drawing a pistol gets their attention, but stowing it before firing restores the option to talk. On a phone, drag the Fire button while charging to adjust your aim.
 
@@ -47,6 +47,8 @@ After the encounter the bike becomes an escape route. The detour to the transmit
 | Discarded approach | Runtime cast |
 | --- | --- |
 | ![Earlier broad shoulders](../../public/last-service-review/rejected.webp) | ![New cast](../../public/last-service-review/finalcast.webp) |
+
+The [visual review](../../public/last-service-review/index.html) compares the previous eclipse route with the new railway skyline. The [operator notes](zofia/) record the follow-up reviews of the face and sleeves. [Check the gaze from both sides](zofia/gaze.jpg). The review uses the live game models and a separate orthographic rig for the comparison sheets.
 
 The [character guide](../../.claude/skills/character-models/SKILL.md) informed the design notes, neutral patterns, connected armholes, paint and exported-pose reviews. Start with [the unpainted suit](hunter/bare.jpg), then [inspect the shoulders](hunter/joins.jpg), [open and closed gloves](hunter/palms.jpg) and [seated pose](hunter/ride.jpg). A separate agent reviewed the first release against Gloaming, the Peripeteia gallery, the Marie illustration and the reported phone image. The key faults were equal weight on both legs, Zofia’s permanently raised elbow, Irena’s narrow lower legs and an offered hand hidden by dialogue. In the follow-up review the agent found that Zofia now reads as listening, Irena has clearer boot and belt silhouettes and Wiktor’s gesture has a purpose. The fingertips can hover next to the earpiece and the elbows still flare in one stride.
 
