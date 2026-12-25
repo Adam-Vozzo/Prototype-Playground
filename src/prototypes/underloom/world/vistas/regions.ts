@@ -4,9 +4,10 @@
  */
 import type { Atlas, PlacedRoom } from '../atlas';
 import { members } from '../frame';
-import { ground, LAKE } from '../land';
+import { ground, LAKE, swell } from '../land';
 import { byte, type Brush, type Mat, type P3 } from './brush';
 import { edge, oak, strap } from './loom';
+import { tree } from './ground';
 
 type Side = 'n' | 's' | 'e' | 'w' | 't' | 'b';
 const SIDES = ['n', 's', 'e', 'w'] as const,
@@ -138,6 +139,56 @@ function over(x: number, z: number, y: number) {
 /* ---------- one way of dressing for each region ---------- */
 
 const green = [0x8aa060, 0x74904e, 0xa9ac66, 0x668050, 0xa8925c, 0x966c4c];
+/** The top of something that has lain there for generations: uneven, grown over, hanging down a little at its edges, with what people have put on it. */
+function crest(b: Brush, R: Rooms, x: Box, m: Mat, wood = false) {
+  const air = R.free(x, 't');
+  if (air < 2.5) return;
+  const [w, d] = [x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]],
+    n = Math.max(4, Math.round(w / 6) + 1),
+    k = Math.max(4, Math.round(d / 6) + 1),
+    bump = Math.min(1.9, air * 0.3),
+    seed = b.rand() * 50,
+    up = (i: number, j: number) => (i === 0 || j === 0 || i === n - 1 || j === k - 1 ? 0 : bump * (0.25 + 0.75 * Math.abs(swell(i * 7 + seed, j * 7, 9)))),
+    at = (i: number, j: number): P3 => [x.lo[0] + ((i - 1) / (n - 3)) * w, 0, x.hi[2] - ((j - 1) / (k - 3)) * d];
+  // One more row round it than the top has: that is the part that hangs over.
+  b.net(n, k, (i, j) => {
+    const [px, , pz] = at(Math.min(n - 2, Math.max(1, i)), Math.min(k - 2, Math.max(1, j))),
+      ox = i === 0 ? -0.9 : i === n - 1 ? 0.9 : 0,
+      oz = j === 0 ? 0.9 : j === k - 1 ? -0.9 : 0;
+    return [px + ox, x.hi[1] + 0.3 + up(i, j) - (ox || oz ? 1.8 : 0), pz + oz];
+  }, () => ({ ...m, tint: shade(m.tint, b.pick(0.86, 1.08)) }));
+  const sees = (r: number): [number, number] => [b.pick(x.lo[0] + r, x.hi[0] - r), b.pick(x.lo[2] + r, x.hi[2] - r)],
+    area = w * d;
+  if (wood) {
+    if (air > 9) for (let i = 0; i < Math.min(6, area / 170); i++) {
+      const [px, pz] = sees(3);
+      tree(b, px, x.hi[1] + 0.4, pz, Math.min(air - 1, b.pick(7, 14)));
+    }
+    return;
+  }
+  // Bundles somebody meant to come back for.
+  for (let i = 0; i < Math.min(5, area / 130); i++) {
+    const [px, pz] = sees(4),
+      r = b.pick(0.5, 1.1),
+      a = b.rand() * 3,
+      l = b.pick(3, 6);
+    b.tube([px - Math.cos(a) * l, x.hi[1] + r + 0.8, pz - Math.sin(a) * l], [px + Math.cos(a) * l, x.hi[1] + r + 0.8, pz + Math.sin(a) * l], r, r, 5, { tex: 'twist', tint: [0xa8764e, 0x8f6b4c, 0x93a060, 0xb08a50][i % 4], uv: 2 });
+  }
+  if (area < 380 || air < 9) return;
+  // Allotments: a hut with its lamp lit, rows of something, a line of washing.
+  const [hx, hz] = sees(6);
+  b.at(hx, x.hi[1] + 0.6, hz, Math.floor(b.rand() * 4) * 1.57, () => {
+    const p: Mat = { tex: 'plank', tint: 0xb09470 };
+    b.box(-1.8, 0, -1.5, 1.8, 2.6, 1.5, p, 'nsew');
+    b.roof(-1.8, -1.5, 1.8, 1.5, 2.6, 1.5, { tex: 'shingle', tint: 0x9a6a50 }, p, 'x', 0.4);
+    b.pane(0.7, 0.9, 1.5, 0, 0.8, 1, { tex: 'window', tint: LIT, glow: 1 });
+    b.light(0.7, 1.4, 2.1, 2.6, 0xffb45c, 0.8);
+    for (let i = 0; i < 5; i++) b.box(3 + i * 1.5, 0, -3.2, 3.7 + i * 1.5, 0.9, 3.2, { tex: 'mossfelt', tint: [0x7f9a4c, 0xb0a04c, 0x5f8a50][i % 3] }, 'nsewt');
+    for (const q of [0, 5.4]) b.tube([-3 - q, 0, 3], [-3 - q, 3, 3], 0.09, 0.09, 3, oak);
+    b.rope([-3, 2.9, 3], [-8.4, 2.9, 3], 0.05, { tex: 'twist', tint: 0xc0b090 }, 0.3);
+    for (let i = 0; i < 4; i++) for (const f of [0, Math.PI]) b.pane(-3.9 - i * 1.25, 1.1, 3, f, 1, 1.6, { tex: 'weave', tint: [0xe8dcc0, 0xa8402e, 0x4f7a8c, 0xc9a23c][i], thin: 1, uv: 2 }, undefined, 0);
+  });
+}
 /** Bales of ends: thatched with fringe, tapering away underneath, hung on cords. */
 function bale(b: Brush, R: Rooms, x: Box) {
   const hang = (side: 'n' | 's' | 'e' | 'w', y: number, h: number, out: number, tint: number, wide = 1) => {
@@ -162,13 +213,7 @@ function bale(b: Brush, R: Rooms, x: Box) {
       hang(side, x.lo[1] + 0.4, Math.min(R.free(x, 'b') - 1, b.pick(4, 9)), -3, 0x6a6f52, 0.8);
     }
   }
-  // Bundles laid across the top, and what has grown between them.
-  if (R.free(x, 't') > 2.5)
-    for (let z = x.lo[2] + 2; z < x.hi[2] - 1; z += b.pick(3.5, 9)) {
-      const r = b.pick(0.5, 1.3),
-        slant = b.pick(-3, 3);
-      b.tube([x.lo[0] - b.pick(0, 1.4), x.hi[1] + r * 0.5, z], [x.hi[0] + b.pick(0, 1.4), x.hi[1] + r * 0.5, Math.min(x.hi[2], z + slant)], r, r, 5, { tex: 'twist', tint: [0xa8764e, 0x8f6b4c, 0x93a060, 0x7d8a54][Math.floor(b.rand() * 4)], uv: 2 });
-    }
+  crest(b, R, x, { tex: 'turf', tint: 0x9ab05c, uv: 7 });
   // Cords up to whatever timber is overhead, or to the floor of the room above.
   const cx = (x.lo[0] + x.hi[0]) / 2,
     cz = (x.lo[2] + x.hi[2]) / 2,
@@ -295,7 +340,10 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       if (!brickShaft) bale(b, R, x);
       else windows(b, R, x, { w: 1.4, h: 2.2, every: 14, storey: 14, lit: 0.6 });
     } else if (region === 'creel') rack(b, R, x);
-    else if (region === 'moth') folds(b, R, x);
+    else if (region === 'moth') {
+      folds(b, R, x);
+      crest(b, R, x, top, true);
+    }
     else if (region === 'harness') {
       windows(b, R, x, { w: 1.9, h: 6.4, every: 5.4, storey: 10.5, from: 2.4, tex: 'lancet', lit: 0.6, tint: 0xffd48c, dark: 0x6d7276 });
       lid(b, R, x, { tex: 'verdigris', tint: 0xaebdac }, wall, 0.34);

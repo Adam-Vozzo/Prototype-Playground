@@ -64,6 +64,15 @@ for (const b of R) {
       hi = level ? [x + half, y + 3, z + half] : [Math.max(x + (nx ? 0 : half), x - nx * 4), y + d.high + 0.5, Math.max(z + (nz ? 0 : half), z - nz * 4)];
     for (const p of pieces) if ([0, 1, 2].every((i) => p.max[i] > lo[i] + 0.01 && p.min[i] < hi[i] - 0.01)) faults.push(`${b.id}: ${p.name} stands in door ${d.id}`);
   }
+  for (const { g, a, b: e } of F.great(b.r))
+    for (const d of Object.values(atlas.doorways(b.id)))
+      for (let t = 0; t <= 1; t += 0.02) {
+        const [x, y, z] = a.map((v, i) => v + (e[i] - v) * t),
+          near = d.wide / 2 + g.r + 0.3;
+        if (Math.abs(x - d.at[0]) > near || Math.abs(z - d.at[2]) > near || y < d.at[1] - 1 - g.r || y > d.at[1] + d.high + g.r) continue;
+        faults.push(`${b.id}: ${g.name} stands in door ${d.id}`);
+        break;
+      }
   const [w, , deep] = b.plan.size,
     top = ['crown', 'harness.crownstair', 'cards.stormdoor'].some((s) => b.id.startsWith(s));
   for (const p of pieces) if (p.sort === 'post' && ((p.max[0] - p.min[0]) * (p.max[2] - p.min[2])) / (w * deep) > 0.2) faults.push(`${b.id}: ${p.name} takes up more than a fifth of it`);
@@ -153,6 +162,7 @@ function part(b) {
       first = Math.ceil((b.lo[1] + 1.7) / 10) * 10;
     L.push(`- **In it:** ${p.name}, ${box(p)}${goes ? `; goes on ${goes}` : ''}.${p.sort === 'post' ? ` Its numbers start with ${F.numeral(first)} at y ${n1(first - o[1])}, then every 10 m.` : ''}`);
   }
+  for (const { g, a, b: e } of F.great(b.r)) L.push(`- **Through it:** ${g.name}, ${g.r * 2} m ${g.strip ? 'wide' : 'thick'}, from ${a.map(n1).join(', ')} to ${e.map(n1).join(', ')}. The engine draws it.`);
   const mine = new Set(pieces.map((p) => p.id)),
     long = (m) => !m.far && m.sort !== 'post' && !mine.has(m.id) && Math.min(b.hi[0], m.max[0]) - Math.max(b.lo[0], m.min[0]) > 0.5 && Math.min(b.hi[2], m.max[2]) - Math.max(b.lo[2], m.min[2]) > 0.5,
     say = (m) => `${m.name} (${m.along === 'x' ? `z ${bar(b, m, 2, o)}` : `x ${bar(b, m, 0, o)}`}, y ${n1(m.min[1] - o[1])}..${n1(m.max[1] - o[1])})`;
@@ -194,6 +204,29 @@ const page = [
   '| --- | --- | --- | --- | --- |',
   ...table,
   `| Selvage's six joists | x -20, -12, -4, 4, 12, 20 (2.4 wide), y -20, z -54 | y -16, z 88 | the sill, the toll beam, the south girt | ${R.filter((b) => F.here(b.r).some((p) => p.sort === 'joist')).map((b) => b.id).join(', ')} |`,
+  '',
+  '### One great thing for each region',
+  '',
+  "Something that runs through at least four rooms, always at the same place in the world. Whoever has seen it in two rooms knows how they lie. `frame(m, r)` puts it into your rooms like a Post; say what it's for, let people hang things on it.",
+  '',
+  '| Region | What | Rooms, in its order |',
+  '| --- | --- | --- |',
+  "| Selvage | the shuttle's hull and the six joists it lies on | town, undercroft, cellar, and the Slipway under its prow |",
+  '| Thrums | the toll beam | tollroad, ropewalk, westfray, gallery, and the undercroft |',
+  '| Drifts | the wind main, riveted sheet iron 2.6 m thick (built by the Drifts themselves) | pickerhall, fold, field, walk |',
+  '| Treadles | the axle | left, crankhall, eelrace, right |',
+  '| Reed | the west sword arm | armfoot, dents, and the Crown\'s swordarm |',
+  "| Roll | the beam and the cloth's own turns | galleries, rubbings, names, core |",
+  ...F.greats.map((g) => {
+    const on = [];
+    for (let i = 1; i < g.path.length; i++)
+      for (let t = 0; t < 1; t += 0.01) {
+        const p = g.path[i - 1].map((v, k) => v + (g.path[i][k] - v) * t),
+          r = R.find((b) => p.every((v, k) => v >= b.lo[k] && v <= b.hi[k]));
+        if (r && !on.includes(r.id)) on.push(r.id);
+      }
+    return `| ${regions.find((r) => r.id === g.region).title.replace(/^The /, '')} | ${g.name} | ${on.map((id) => id.replace(g.region + '.', '')).join(', ')} |`;
+  }),
   '',
   '## 3. Seams',
   '',

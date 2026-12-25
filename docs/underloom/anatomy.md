@@ -83,6 +83,25 @@ works** in the east bank. Mothwood **is the west slope**. The Treadles are **the
 | the Roll | -86, -153, 65 | -2, -51, 167 | iron cheeks on the two south Posts | (seen, not touched) |
 | Selvage's six joists | x -20, -12, -4, 4, 12, 20 (2.4 wide), y -20, z -54 | y -16, z 88 | the sill, the toll beam, the south girt | thrums.slipway, roll.stairs |
 
+### One great thing for each region
+
+Something that runs through at least four rooms, always at the same place in the world. Whoever has seen it in two rooms knows how they lie. `frame(m, r)` puts it into your rooms like a Post; say what it's for, let people hang things on it.
+
+| Region | What | Rooms, in its order |
+| --- | --- | --- |
+| Selvage | the shuttle's hull and the six joists it lies on | town, undercroft, cellar, and the Slipway under its prow |
+| Thrums | the toll beam | tollroad, ropewalk, westfray, gallery, and the undercroft |
+| Drifts | the wind main, riveted sheet iron 2.6 m thick (built by the Drifts themselves) | pickerhall, fold, field, walk |
+| Treadles | the axle | left, crankhall, eelrace, right |
+| Reed | the west sword arm | armfoot, dents, and the Crown's swordarm |
+| Roll | the beam and the cloth's own turns | galleries, rubbings, names, core |
+| Creel | the long tie, an iron rod that holds the west racks to the cliff | washing, threadbridge, run, hoist |
+| Mothwood | the curtain pole, with its rings | hall, tinea, firstfold, hem |
+| Harness | the long string, felted, thick as a tree | court, tuning, vergers, stopped |
+| Dyeworks | the main drain, cast iron, with three colours running out of its joints | kermeswall, weld, mixing, tidemark |
+| Crown | the split rafter, bound with rope where it went | loft, eaves, arch, gutters |
+| Cards | the chain of cards | chain, lacestair, blanks, reading, chute |
+
 ## 3. Seams
 
 A border is forty metres long, twenty on each side of its door: over them stuff, light and sound of the two places mix, and the loudest steady sound of the next one is heard first, before anything of it is seen. Both builders do their half; whoever builds second looks at what the first did. One thing crosses every border whole.
@@ -490,6 +509,7 @@ Box 28 x 52 x 28, the middle of its floor at world (50, 34, -68).
 
 Box 64 x 32 x 32, the middle of its floor at world (-44, 14, -120).
 - **Bears it:** A hoop frame hung with line, held to the north wall by two tie beams and standing on uprights to the pit.
+- **Through it:** the long tie, an iron rod that holds the west racks to the cliff, 0.68 m thick, from 7, 3.3, -16 to 7, 3.3, 16. The engine draws it.
 - **Next to it:** north the cliff 72 m off; south creel.threadbridge; east creel.highracks; west the west slope 246 m off; above cards.blanks 58 m off, cards.lacestair 60 m off; below the ground 172.6 m off.
 
 #### creel.threadbridge, The Thread Bridge (open)
@@ -497,6 +517,7 @@ Box 64 x 32 x 32, the middle of its floor at world (-44, 14, -120).
 Box 72 x 48 x 24, the middle of its floor at world (-68, -28, -92).
 - **Bears it:** Nine threads. East they are made fast to the Creel's uprights, west they go round the west rail and on up to the wall.
 - **In it:** the west rail, x -28..-20, y 0..4, z -12..12; goes on north, south, below.
+- **Through it:** the long tie, an iron rod that holds the west racks to the cliff, 0.68 m thick, from 31, 45.3, -12 to 31, 45.3, 12. The engine draws it.
 - **Next to it:** north creel.washing; south creel.run; east creel.dowager; west the west slope 184 m off; above selvage.mooring; below the ground 127.5 m off.
 - **Seen from it** (from 0, 8, 0): creel.run, the Creel, south-east, level, 14 m; the west rail west, 19° down, 20 m; creel.washing, the Creel, north-east, 54° up, 36 m; creel.dowager, the Creel, east, 15° up, 36 m; moth.rootdrop, Mothwood, south-south-west, 52° down, 74 m; the north-west Post south-south-west, 10° up, 92 m; the sill south, level, 36 m; thrums.heap, the Thrums, south-south-east, 55° down, 79 m; creel.highracks, the Creel, east, 37° up, 65 m; thrums.combings, the Thrums, south-east, 57° down, 80 m; treadles.climb, the Treadles, east-south-east, 32° down, 134 m; moth.firstfold, Mothwood, south-south-west, 23° down, 130 m; thrums.slipway, the Thrums, south, 13° down, 58 m; the south-west Post south, 16° up, 176 m.
 
@@ -511,12 +532,14 @@ Box 44 x 32 x 44, the middle of its floor at world (-10, -24, -78).
 Box 28 x 60 x 28, the middle of its floor at world (-46, -40, -66).
 - **Bears it:** A strip of cloth hung to dry and forgotten, from the mooring down to the sill, which crosses it near the bottom of the ladder.
 - **In it:** the sill, x -14..14, y 12..20, z 10..14; goes on east, west.
+- **Through it:** the long tie, an iron rod that holds the west racks to the cliff, 0.68 m thick, from 9, 57.3, -14 to 9, 57.3, 14. The engine draws it.
 - **Next to it:** north creel.threadbridge; south creel.hoist; east creel.dowager; west the west slope 222 m off; above selvage.mooring; below thrums.combings 50 m off.
 
 #### creel.hoist, The Hoist Head
 
 Box 16 x 112 x 16, the middle of its floor at world (-32, -70, -44).
 - **Bears it:** A goods shaft of four uprights between the Creel and the town, tied to the town's first joist and to the ridge beam by its own cable.
+- **Through it:** the long tie, an iron rod that holds the west racks to the cliff, 0.68 m thick, from -5, 87.3, -8 to -5, 87.3, -6.4. The engine draws it.
 - **Next to it:** north selvage.mooring, creel.run, creel.dowager 4 m off; south thrums.slipway 2 m off; east selvage.town; west the west slope 238 m off; above harness.moorhead 66 m off; below thrums.combings 20 m off.
 - **Seen from it** (from 8.5, 80, 0): creel.dowager, the Creel, north-north-east, 33° down, 12 m; creel.run, the Creel, north-west, 9° down, 12 m; thrums.slipway, the Thrums, south-south-west, 56° down, 26 m; creel.spindles, the Creel, east-north-east, 47° up, 30 m; creel.highracks, the Creel, north-east, 15° up, 40 m; creel.turning, the Creel, east, 14° up, 56 m; the north-west Post south-west, 18° up, 76 m; thrums.knot, the Thrums, east, 59° down, 57 m; the sill north-east, 67° down, 31 m; creel.washing, the Creel, north, 17° up, 60 m; thrums.gallery, the Thrums, south-east, level, 74 m; thrums.ropewalk, the Thrums, south-south-east, 26° down, 59 m; the toll beam south, 34° down, 53 m; the north-east Post east-south-east, level, 90 m.
 
@@ -554,6 +577,9 @@ Box 36 x 36 x 52, the middle of its floor at world (176, -122, 26).
 
 Box 56 x 32 x 48, the middle of its floor at world (118, -168, 30).
 - **Bears it:** A cellar under vaults. Its piers go down to the river's bed, and up under the field.
+- **Through it:** the main drain, cast iron, with three colours running out of its joints, 2.2 m thick, from 28, 29.7, -19.4 to -20, 27, -19.4. The engine draws it.
+- **Through it:** the main drain, cast iron, with three colours running out of its joints, 2.2 m thick, from -20, 27, -19.4 to -26, 11.6, -19.4. The engine draws it.
+- **Through it:** the main drain, cast iron, with three colours running out of its joints, 2.2 m thick, from -26, 11.6, -19.4 to -28, 11.5, -19.4. The engine draws it.
 - **Next to it:** north dye.ventfoot, dye.woad, in the east bank; south dye.madder, dye.redroom, dye.waxworks 8 m off, in the east bank; east dye.weld, dye.prentice, in the east bank; west dye.tidemark, in the east bank; above dye.samplebook 12 m off; below dye.sluicehead 2 m off, in the ground.
 
 #### dye.madder, The Madder Vat
@@ -566,6 +592,8 @@ Box 44 x 24 x 44, the middle of its floor at world (142, -154, 76).
 
 Box 48 x 20 x 40, the middle of its floor at world (170, -150, 26).
 - **Bears it:** A vat house on the prentice's vault.
+- **Through it:** the main drain, cast iron, with three colours running out of its joints, 2.2 m thick, from 24, 15.6, -15.4 to -23, 11.8, -15.4. The engine draws it.
+- **Through it:** the main drain, cast iron, with three colours running out of its joints, 2.2 m thick, from -23, 11.8, -15.4 to -24, 11.7, -15.4. The engine draws it.
 - **Next to it:** north dye.ventfoot, dye.woad, in the east bank; south dye.madder 8 m off, in the east bank; east dye.kermeswall, in the east bank; west dye.mixing, in the east bank; above dye.samplebook 6 m off, dye.dryingloft 8 m off; below dye.prentice 12 m off, dye.boiler 18 m off, in the ground.
 
 #### dye.woad, The Woad Vat
@@ -578,6 +606,7 @@ Box 44 x 24 x 44, the middle of its floor at world (156, -168, -16).
 
 Box 32 x 44 x 28, the middle of its floor at world (210, -146, 0).
 - **Bears it:** The retaining wall at the back, seen from its foot. The mill's drums stand on it.
+- **Through it:** the main drain, cast iron, with three colours running out of its joints, 2.2 m thick, from 12, 12.4, 10.6 to -16, 11.6, 10.6. The engine draws it.
 - **Next to it:** north in the east bank; south in the east bank; east in the east bank; west dye.dryingloft, dye.weld, in the east bank; above drifts.drums 4 m off, drifts.needleroom 12 m off; below dye.boiler 22 m off, in the ground.
 
 #### dye.prentice, The 'Prentice's Room
@@ -627,6 +656,7 @@ Box 48 x 24 x 32, the middle of its floor at world (96, -194, 52).
 Box 28 x 24 x 72, the middle of its floor at world (76, -176, 0).
 - **Bears it:** A street along the pit's edge, on a brick quay. The north-east Post stands on its pavement.
 - **In it:** the north-east Post, x -14..-8, y 0..24, z -2..10; goes on west, above, below. Its numbers start with 80 at y 6, then every 10 m.
+- **Through it:** the main drain, cast iron, with three colours running out of its joints, 2.2 m thick, from 14, 19.5, 10.6 to -12, 18.6, 10.6. The engine draws it.
 - **Next to it:** north treadles.climb 10 m off, in the east bank; south dye.sluicehead, in the east bank; east dye.mixing, in the east bank; west treadles.lowroad 12 m off, in the east bank; above thrums.warrens 74 m off, thrums.jawrun 82 m off; below in the ground.
 
 ### Mothwood
@@ -638,6 +668,7 @@ The west slope: shelves on iron brackets, one every 40 m or so (tops at y -160, 
 Box 32 x 28 x 28, the middle of its floor at world (-76, -80, 18).
 - **Bears it:** The edge of the top sheet, where it was pinned to the north-west Post so that it shouldn't slip. The Post goes through its corner.
 - **In it:** the north-west Post, x -16..-10, y 0..28, z -14..-8; goes on north, west, above, below. Its numbers start with 180 at y 10, then every 10 m.
+- **Through it:** the curtain pole, with its rings, 0.84 m thick, from -16, 14, 9 to 15.6, 14, 9. The engine draws it.
 - **Over it, to tie to:** the west rail (x -16..-12, y 48..56); the toll beam (z -14..-9, y 52..60); the north top beam (z -14..-10, y 218..228); the west top beam (x -16..-12, y 218..228).
 - **Next to it:** north the cliff 214 m off; south air; east thrums.westfray, thrums.garden 4 m off; west moth.firstfold; above thrums.tollroad 28 m off; below treadles.drygallery 32 m off.
 
@@ -645,6 +676,7 @@ Box 32 x 28 x 28, the middle of its floor at world (-76, -80, 18).
 
 Box 72 x 48 x 36, the middle of its floor at world (-128, -106, 42).
 - **Bears it:** One fold of cloth lying over a shelf's edge, held up by the west rail 26 m above, that it is thrown over.
+- **Through it:** the curtain pole, with its rings, 0.84 m thick, from -36, 40, -15 to 36, 40, -15. The engine draws it.
 - **Over it, to tie to:** the west rail (x 32..36, y 74..82); the west top beam (x 32..36, y 244..254).
 - **Next to it:** north moth.gully; south moth.hole; east moth.hem; west moth.garden, moth.tinea 4 m off; above air; below treadles.pikepool 52 m off, the ground 23.6 m off.
 
@@ -682,6 +714,7 @@ Box 24 x 88 x 24, the middle of its floor at world (-224, -154, -12).
 
 Box 36 x 32 x 56, the middle of its floor at world (-234, -72, 28).
 - **Bears it:** A hanging, the length of a hall, on a rail let into the west slope.
+- **Through it:** the curtain pole, with its rings, 0.84 m thick, from -18, 6, -1 to 18, 6, -1. The engine draws it.
 - **Next to it:** north moth.silkshaft, moth.larder; south air; east moth.tinea, moth.moonroom 4 m off; west in the west slope; above air; below moth.casemakers 26 m off, in the ground.
 
 #### moth.gully, Linkman's Gully
@@ -713,6 +746,7 @@ Box 24 x 16 x 24, the middle of its floor at world (-160, -112, -16).
 
 Box 48 x 32 x 48, the middle of its floor at world (-192, -90, 48).
 - **Bears it:** The best quilt, on a shelf of its own.
+- **Through it:** the curtain pole, with its rings, 0.84 m thick, from -24, 24, -21 to 24, 24, -21. The engine draws it.
 - **Next to it:** north moth.lantern, moth.moonroom 6 m off; south air; east moth.firstfold 4 m off; west moth.hall, the west slope 2 m off; above air; below moth.garden, in the ground.
 
 #### moth.rootdrop, The Ravelled Root
@@ -759,6 +793,7 @@ Box 44 x 48 x 96, the middle of its floor at world (64, 108, 26).
 Box 44 x 20 x 44, the middle of its floor at world (64, 88, -20).
 - **Bears it:** A cloister slung under the nave. The north-east Post is its south-west pier.
 - **In it:** the north-east Post, x -8..4, y 0..20, z 18..22; goes on south, above, below. Its numbers start with 340 at y 2, then every 10 m.
+- **Through it:** the long string, felted, thick as a tree, 1 m thick, from 5, 20, -19 to 5, 0, -19. The engine draws it.
 - **Over it, to tie to:** the north top beam (z 20..22, y 50..60).
 - **Next to it:** north creel.flue 26 m off, cards.reading 36 m off; south reed.batten 112 m off; east harness.updraft 6 m off; west harness.narthex; above harness.nave, harness.tuning 4 m off, harness.refectory 6 m off; below harness.stopped.
 
@@ -790,6 +825,7 @@ Box 24 x 72 x 24, the middle of its floor at world (104, 80, -16).
 
 Box 32 x 24 x 32, the middle of its floor at world (82, 112, -44).
 - **Bears it:** A loft slung under the court.
+- **Through it:** the long string, felted, thick as a tree, 1 m thick, from -13, 24, 5 to -13, 0, 5. The engine draws it.
 - **Next to it:** north harness.penitents, creel.flue 8 m off; south harness.updraft, harness.nave 6 m off; east air; west harness.refectory; above harness.court 6 m off; below harness.vergers 4 m off.
 
 #### harness.penitents, Penitents' Stair
@@ -802,6 +838,7 @@ Box 24 x 48 x 32, the middle of its floor at world (88, 126, -76).
 
 Box 48 x 32 x 48, the middle of its floor at world (52, 142, -46).
 - **Bears it:** The top storey: it hangs straight from the roof trusses by four strings as thick as trees. All the storeys below hang from it.
+- **Through it:** the long string, felted, thick as a tree, 1 m thick, from 17, 32, 7 to 17, 0, 7. The engine draws it.
 - **Next to it:** north cards.ear 18 m off; south harness.nave; east harness.penitents; west harness.crownstair 10 m off; above crown.roost 42 m off; below harness.tuning 6 m off, harness.refectory 12 m off.
 
 #### harness.confessional, The Confessional
@@ -814,6 +851,7 @@ Box 16 x 12 x 16, the middle of its floor at world (26, 128, 48).
 
 Box 28 x 24 x 52, the middle of its floor at world (78, 64, -42).
 - **Bears it:** The lowest storey, slung under the vergers. The Creel's flue comes up beside it.
+- **Through it:** the long string, felted, thick as a tree, 1 m thick, from -9, 24, 3 to -9, 0, 3. The engine draws it.
 - **Next to it:** north creel.flue; south reed.batten 130 m off; east harness.updraft; west creel.windgap; above harness.vergers; below creel.lowracks 40 m off.
 
 #### harness.gallery, The West Window (open)
@@ -989,6 +1027,9 @@ Box 48 x 36 x 36, the middle of its floor at world (-26, 94, -158).
 
 Box 28 x 72 x 28, the middle of its floor at world (-40, 106, -126).
 - **Bears it:** Cards on a chain that hangs from the roof and dips to the holes.
+- **Through it:** the chain of cards, 1.6 m wide, from 2, 67.2, -14 to 0, 62, -11. The engine draws it.
+- **Through it:** the chain of cards, 1.6 m wide, from 0, 62, -11 to 0, 21, -2. The engine draws it.
+- **Through it:** the chain of cards, 1.6 m wide, from 0, 21, -2 to 14, 17.5, 0.8. The engine draws it.
 - **Next to it:** north cards.holes, cards.chain; south selvage.mooring 24 m off; east cards.blanks; west air; above cards.stormdoor 16 m off, crown.loft 26 m off; below creel.washing 60 m off.
 
 #### cards.yard, Deckle Yard
@@ -1001,6 +1042,7 @@ Box 44 x 24 x 44, the middle of its floor at world (22, 146, -168).
 
 Box 44 x 60 x 28, the middle of its floor at world (-30, 146, -154).
 - **Bears it:** The wheel's case. Its axle lies on two trusses of the roof.
+- **Through it:** the chain of cards, 1.6 m wide, from 0, 48, 2 to -8, 27.2, 14. The engine draws it.
 - **Next to it:** north air; south cards.lacestair; east cards.yard 8 m off; west air; above crown.field 12 m off; below cards.misfile 4 m off, cards.holes 16 m off.
 
 #### cards.misfile, Misfiled
@@ -1013,12 +1055,17 @@ Box 20 x 12 x 20, the middle of its floor at world (-12, 130, -172).
 
 Box 36 x 28 x 28, the middle of its floor at world (-8, 104, -124).
 - **Bears it:** A stack of card thirty metres high, on uprights.
+- **Through it:** the chain of cards, 1.6 m wide, from -18, 19.5, -1.2 to -12, 18, 0. The engine draws it.
+- **Through it:** the chain of cards, 1.6 m wide, from -12, 18, 0 to 18, 13.9, 4.1. The engine draws it.
 - **Next to it:** north cards.holes 2 m off, cards.index 8 m off; south selvage.mooring 22 m off; east cards.reading; west cards.lacestair; above cards.press; below creel.highracks 56 m off, creel.washing 58 m off.
 
 #### cards.reading, The Reading
 
 Box 44 x 28 x 44, the middle of its floor at world (32, 92, -100).
 - **Bears it:** The reading gallery's front room, on the shoulders of the high racks.
+- **Through it:** the chain of cards, 1.6 m wide, from -22, 25.9, -19.9 to -18, 25.4, -19.4. The engine draws it.
+- **Through it:** the chain of cards, 1.6 m wide, from -18, 25.4, -19.4 to 16, 20, -19.4. The engine draws it.
+- **Through it:** the chain of cards, 1.6 m wide, from 16, 20, -19.4 to 22, 18.5, -19.4. The engine draws it.
 - **Next to it:** north cards.lastcard; south harness.refectory 32 m off, harness.narthex 34 m off, harness.vergers 36 m off; east cards.chute 6 m off, creel.flue 10 m off; west cards.blanks; above cards.canyon, cards.press 12 m off; below creel.highracks 44 m off.
 
 #### cards.lastcard, The Last Card
@@ -1039,6 +1086,7 @@ Box 24 x 24 x 32, the middle of its floor at world (-56, 194, -124).
 
 Box 32 x 92 x 24, the middle of its floor at world (76, 28, -124).
 - **Bears it:** A slide on trestles, from the canyon down the back of the racks.
+- **Through it:** the chain of cards, 1.6 m wide, from -16, 81, 4.6 to -8, 79, 4.6. The engine draws it.
 - **Under it, to stand on:** the east rail (x -16..-10, y -60..-52).
 - **Next to it:** north the cliff 76 m off; south creel.flue 20 m off, creel.windgap 30 m off; east air; west cards.lastcard, cards.reading 6 m off; above cards.canyon; below the ground 179.8 m off.
 
@@ -1050,6 +1098,7 @@ Is the top of the loom, and what is left of the mill's roof on it: trusses from 
 
 Box 36 x 36 x 44, the middle of its floor at world (-18, 174, -86).
 - **Bears it:** The edge of what is left of the mill's roof: slates on rafters, one side gone. The rafters end in the crown stair's tower.
+- **Through it:** the split rafter, bound with rope where it went, 1.24 m thick, from -16.6, 33.1, -22 to -18, 32.4, -14.6. The engine draws it.
 - **Next to it:** north crown.loft; south harness.crownstair, crown.gutters; east cards.ear 10 m off; west crown.arch; above crown.field 8 m off; below cards.press 22 m off.
 - **Seen from it** (from 0, 8, 0): cards.ear, the Cards, east-north-east, level, 28 m; cards.lacestair, the Cards, north-north-west, 30° down, 28 m; cards.chain, the Cards, north, level, 54 m; cards.press, the Cards, north-east, 48° down, 33 m; harness.cardlock, the Harness, east-south-east, 23° down, 27 m; the ridge beam west-south-west, 53° down, 41 m; cards.stormdoor, the Cards, north-west, 24° up, 37 m; crown.loft, the Crown, north-north-west, 40° up, 32 m; cards.yard, the Cards, north-north-east, 15° down, 64 m; cards.blanks, the Cards, north, 59° down, 56 m; the north-west Post south-west, 11° down, 109 m; harness.court, the Harness, south-east, 16° down, 57 m; the north top beam south, 23° down, 93 m; cards.reading, the Cards, east, 58° down, 68 m.
 
@@ -1057,6 +1106,7 @@ Box 36 x 36 x 44, the middle of its floor at world (-18, 174, -86).
 
 Box 20 x 12 x 20, the middle of its floor at world (-32, 204, -118).
 - **Bears it:** A hut in the roof's thickness, between two trusses.
+- **Through it:** the split rafter, bound with rope where it went, 1.24 m thick, from 1, 5, -9.6 to -2.6, 3.1, 10. The engine draws it.
 - **Under it, to stand on:** the ridge beam (x -10..-8, y -66..-56).
 - **Next to it:** north cards.chain 12 m off; south crown.eaves, crown.arch; east air; west cards.stormdoor 2 m off; above crown.field 2 m off; below cards.lacestair 26 m off.
 
@@ -1064,6 +1114,7 @@ Box 20 x 12 x 20, the middle of its floor at world (-32, 204, -118).
 
 Box 40 x 40 x 72, the middle of its floor at world (-50, 184, -28).
 - **Bears it:** Copper on rafters across the hole, over the walk, propped on the masts.
+- **Through it:** the split rafter, bound with rope where it went, 1.24 m thick, from 7.2, 18.9, -36 to -6, 12, 35.6. The engine draws it.
 - **Under it, to stand on:** the north top beam (z 28..36, y -46..-36); the ridge beam (x 2..10, y -46..-36).
 - **Next to it:** north crown.eaves, crown.arch; south air; east crown.swordarm 14 m off, harness.crownstair 20 m off, crown.roost 24 m off; west crown.weathercock 4 m off; above air; below crown.walk.
 - **Seen from it** (from 0, 8, 0): the north-west Post south-west, 12° down, 45 m; the ridge beam straight down, 44 m; the north top beam south-south-east, 55° down, 53 m; harness.nave, the Harness, east-south-east, 25° down, 100 m; harness.court, the Harness, east, 20° down, 80 m; cards.lacestair, the Cards, north, 22° down, 85 m; crown.cellar, the Crown, south-south-west, 27° up, 44 m; cards.ear, the Cards, north-east, level, 85 m; the south-west Post south-south-west, 14° down, 116 m; cards.press, the Cards, north-north-east, 26° down, 89 m; selvage.town, Selvage, east-south-east, 69° down, 162 m; cards.reading, the Cards, north-east, 40° down, 108 m; cards.chain, the Cards, north-north-east, level, 112 m; harness.narthex, the Harness, east, 53° down, 96 m.
@@ -1080,6 +1131,7 @@ Box 28 x 36 x 88, the middle of its floor at world (-44, 148, -20).
 
 Box 52 x 56 x 44, the middle of its floor at world (-62, 178, -86).
 - **Bears it:** The king post truss at the north edge of the hole, one foot on the north wall, one on the Posts' plate. What is left of the roof hangs from it, and so does the loom.
+- **Through it:** the split rafter, bound with rope where it went, 1.24 m thick, from 26, 28.4, -14.6 to 19.2, 24.9, 22. The engine draws it.
 - **Under it, to stand on:** the ridge beam (x 14..22, y -40..-30).
 - **Next to it:** north cards.stormdoor; south crown.gutters, crown.weathercock; east crown.eaves, crown.field; west air; above air; below selvage.mooring 62 m off.
 - **Seen from it** (from 0, 8, 0): cards.stormdoor, the Cards, north-north-east, 31° up, 23 m; cards.lacestair, the Cards, north-north-east, 32° down, 29 m; the ridge beam east-south-east, 63° down, 41 m; cards.chain, the Cards, north-north-east, level, 55 m; cards.ear, the Cards, east-north-east, level, 72 m; the north-west Post south-south-west, 17° down, 88 m; cards.press, the Cards, east-north-east, 32° down, 65 m; crown.loft, the Crown, north-east, 30° up, 35 m; the north top beam south-south-east, 24° down, 94 m; harness.court, the Harness, east-south-east, 15° down, 96 m; harness.nave, the Harness, south-east, 18° down, 134 m; harness.cardlock, the Harness, east, 13° down, 71 m; cards.reading, the Cards, east, 43° down, 98 m; harness.narthex, the Harness, south-east, 41° down, 109 m.

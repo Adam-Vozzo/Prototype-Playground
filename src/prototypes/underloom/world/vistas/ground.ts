@@ -1,5 +1,5 @@
 /** The far land: cliff, banks, folded linen, brick works, ruins and the Downs. What is where: world/land.ts. */
-import { chimneys, downs, edge, foot, ground, LAKE, northWall, river, rim, ruins, swell, works, type Mass } from '../land';
+import { chimneys, downs, edge, foot, ground, LAKE, northWall, river, rim, ruins, swell, viaduct, walls, works, type Mass } from '../land';
 import type { Brush, Mat, P3 } from './brush';
 import { oak } from './loom';
 
@@ -145,10 +145,11 @@ function* linen(b: Brush) {
     // Trees made of the same stuff, on every fold that has light.
     if (n > 1)
       for (let i = 0; i < zs.length - 1; i++) {
-        if (b.rand() > 0.16 + n * 0.024) continue;
+        if (b.rand() > 0.3 + 0.24 * swell(line[i], zs[i], 34, 7) + n * 0.016) continue;
         const z = zs[i] - b.rand() * 15,
           x = (line[i] + next[i]) / 2 - 1;
         tree(b, x, y + rise, z, b.pick(7, 13) + n * 0.25);
+        if (b.rand() < 0.5) tree(b, x - 1, y + rise, z + b.pick(4, 7), b.pick(5, 9) + n * 0.2);
       }
     yield;
   }
@@ -163,12 +164,12 @@ function* linen(b: Brush) {
 }
 const leaves = [0x7f9448, 0xa89a4c, 0x5f8048, 0x8aa050, 0xc07840, 0xc4a050, 0x6f8a50];
 /** Felt, stitched into something like a tree. */
-function tree(b: Brush, x: number, y: number, z: number, h: number, sides = 6) {
+export function tree(b: Brush, x: number, y: number, z: number, h: number, sides = 5) {
   const tint = leaves[Math.floor(b.rand() * leaves.length)],
     lean = b.pick(-0.6, 0.6),
     turn = b.rand() * 6;
   b.tube([x, y - 1, z], [x + lean, y + h * 0.5, z], h * 0.045, h * 0.03, 3, { tex: 'wetwood', tint: 0x7d6a55 });
-  b.lathe(x + lean, z, [[y + h * 0.26, h * 0.12], [y + h * 0.42, h * 0.34], [y + h * 0.66, h * 0.36], [y + h * 0.88, h * 0.22], [y + h, h * 0.02]], sides, { tex: 'mossfelt', tint, uv: 5, thin: 0.6 }, turn, b.pick(0.8, 1.2));
+  b.lathe(x + lean, z, [[y + h * 0.26, h * 0.12], [y + h * 0.44, h * 0.35], [y + h * 0.74, h * 0.34], [y + h, h * 0.06]], sides, { tex: 'mossfelt', tint, uv: 5, thin: 0.6 }, turn, b.pick(0.8, 1.2));
 }
 
 /** One wall of a brick mass: piers, courses, and a window in every bay of every floor. */
@@ -285,6 +286,103 @@ function* remains(b: Brush) {
       // As many rows of arches as both piers are still high enough for.
       for (let y = -118; y < Math.min(y1, r.y1[i + 1]) - 12; y += 27) arch([x, 0, z], [next[0], 0, next[1]], y, r.wide, r.wide * 0.6);
     });
+  yield;
+  // Walls with nothing behind them.
+  for (const w of walls) {
+    const n = w.up.length,
+      yaw = Math.atan2(-(w.b[1] - w.a[1]), w.b[0] - w.a[0]),
+      bay = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) / n;
+    b.at(w.a[0], w.y, w.a[1], yaw, () => {
+      w.up.forEach((h, i) => {
+        const x = i * bay;
+        b.box(x - 1, -6, -0.9, x + 1, Math.max(h, w.up[i - 1] ?? 0), 0.9, old, 'nsewt', ivy);
+        for (let y = -6, f = 0; y < h; y += 9, f++) {
+          // Under the sill, and over the head of the window if that much is left.
+          b.box(x + 1, y, -0.6, x + bay - 1, Math.min(h, y + (f ? 2.4 : 7.6)), 0.6, old, 'nst', ivy);
+          if (h > y + 8.6) b.box(x + 1, y + 7.4, -0.6, x + bay - 1, Math.min(h, y + 9), 0.6, old, 'nsb');
+        }
+      });
+      const h = w.up[n - 1];
+      b.box(n * bay - 1, -6, -0.9, n * bay + 1, h * 0.7, 0.9, old, 'nsewt', ivy);
+    });
+  }
+  yield;
+  // The old road down the west bank.
+  {
+    const { path, half, gone, house } = viaduct,
+      spans = path.length - 1,
+      at = (i: number) => path[i],
+      /** Which way it runs over a pier, or along the span after it. */
+      turn = (i: number, j = i) => {
+        const p = path[Math.max(0, j === i ? i - 1 : i)],
+          q = path[Math.min(spans, j === i ? i + 1 : j)];
+        return Math.atan2(-(q[2] - p[2]), q[0] - p[0]);
+      },
+      deck: Mat = { tex: 'setts', tint: 0xb8aa8c, uv: 5 };
+    for (let i = 0; i <= spans; i++) {
+      const [x, y, z] = at(i),
+        foot = Math.max(-152, ground(x, z)) - 4,
+        yaw = turn(i);
+      b.at(x, 0, z, yaw, () => {
+        b.box(-2.2, foot, -half, 2.2, y - 0.6, half, old, 'nsew');
+        for (let k = Math.ceil(foot / 18) * 18; k < y - 8; k += 18) b.box(-2.6, k, -half - 0.4, 2.6, k + 1, half + 0.4, coping, 'nsewtb');
+        // Refuges over every pier, where one stood aside for carts.
+        b.box(-2.8, y - 1.6, -half - 0.8, 2.8, y, half + 0.8, coping, 'nsewb', deck);
+        for (const s of [-1, 1]) b.box(-2.8, y, s * (half + 0.5) - 0.3, 2.8, y + 1.1, s * (half + 0.5) + 0.3, old, 'nsewt', ivy);
+      });
+      if (i === spans) break;
+      const n = at(i + 1);
+      if (y - foot > 66 && n[1] - ground(n[0], n[2]) > 58) arch([x, 0, z], [n[0], 0, n[2]], y - 54, 4.4, half * 1.7);
+      if (i === gone) continue;
+      arch([x, 0, z], [n[0], 0, n[2]], y - 12.4, 4.4, half * 2);
+      const c = (s: number, lift: number, q: P3): P3 => {
+        const g = turn(q === n ? i + 1 : i);
+        return [q[0] + Math.sin(g) * s, q[1] + lift, q[2] + Math.cos(g) * s];
+      };
+      b.quad(c(half, 0, at(i)), c(half, 0, n), c(-half, 0, n), c(-half, 0, at(i)), deck);
+      b.quad(c(-half, 0, at(i)), c(-half, 0, n), c(half, 0, n), c(half, 0, at(i)), deck);
+      for (const s of [-1, 1])
+        for (const f of [1, -1]) {
+          const o = s * half + f * 0.25,
+            [p, q] = f > 0 ? [at(i), n] : [n, at(i)];
+          b.quad(c(o, -2.4, p), c(o, -2.4, q), c(o, 1, q), c(o, 1, p), old);
+          b.quad(c(o, 1, p), c(o, 1, q), c(o, -2.4, q), c(o, -2.4, p), old);
+        }
+    }
+    yield;
+    // Planks on two ropes, where the second span was.
+    const [p, q] = [at(gone), at(gone + 1)],
+      yaw = turn(gone, gone + 1),
+      sag = (t: number): P3 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - Math.sin(Math.PI * t) * 3.4, p[2] + (q[2] - p[2]) * t];
+    for (let k = 1; k < 24; k++) {
+      if (k === 9 || k === 10 || k === 17) continue;
+      const o = sag(k / 24);
+      b.at(o[0], o[1], o[2], yaw, () => b.box(-0.36, -0.1, -1, 0.36, 0, 1, { tex: 'plank', tint: 0xb09a78 }, 'nsewtb'));
+    }
+    for (const s of [-1, 1]) {
+      const side = (o: P3, up: number): P3 => [o[0] + Math.sin(yaw) * s, o[1] + up, o[2] + Math.cos(yaw) * s];
+      b.rope(side(p, 0), side(q, 0), 0.1, { tex: 'twist', tint: 0xa08a68 }, 3.4);
+      b.rope(side(p, 1.2), side(q, 1.2), 0.08, { tex: 'twist', tint: 0xa08a68 }, 3.4);
+    }
+    // The toll house over the fourth pier. Nobody has paid there since the span fell, but the lamp is lit.
+    const [hx, hy, hz] = at(house);
+    b.at(hx, hy, hz, turn(house), () => {
+      const m: Mat = { tex: 'plaster', tint: 0xdfd0ae };
+      b.box(-2.6, -3, half + 0.4, 2.6, 4.2, half + 4.6, m, 'nsew');
+      b.beam([-2.4, -7, half], [-2.4, -3, half + 4.2], 0.5, 0.5, oak);
+      b.beam([2.4, -7, half], [2.4, -3, half + 4.2], 0.5, 0.5, oak);
+      b.box(-2.7, -3.4, half, 2.7, -3, half + 4.7, oak, 'nsewb');
+      b.roof(-2.6, half + 0.4, 2.6, half + 4.6, 4.2, 3.2, { tex: 'shingle', tint: 0x9a6a50 }, m, 'x', 0.6);
+      b.pane(0.9, 0.8, half + 4.6, 0, 1.2, 1.6, { tex: 'window', tint: 0xffc67a, glow: 1 });
+      b.pane(-1.2, 0.8, half + 4.6, 0, 1.2, 1.6, { tex: 'window', tint: 0xffc67a, glow: 1 });
+      b.light(0, 1.6, half + 5.4, 4.5, 0xffb45c, 0.8);
+      b.box(1.2, 6, half + 1.6, 2.2, 9, half + 2.6, brick, 'nsewt');
+    });
+    b.smoke.push([hx + 1.7, hy + 9, hz + 4]);
+    const [lx, ly, lz] = at(0);
+    b.tube([lx, ly, lz + 2], [lx, ly + 3, lz + 2], 0.12, 0.12, 3, oak);
+    b.light(lx, ly + 3, lz + 2, 3.4, 0xffb45c, 0.9);
+  }
   yield;
   // The north wall: bay by bay, a pier and between them brick with a tall window in it, cut off where it has come down.
   const { z, x, bay, top, y0 } = northWall;

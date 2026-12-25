@@ -1,5 +1,5 @@
 /** The far loom: Posts, beams and joists at their true places, the threads, the reed on its arms, the Roll and the cloth on its way to it. */
-import { arms, cloth, comb, members, numeral, warp, type Member } from '../frame';
+import { arms, cloth, comb, greats, members, numeral, warp, type Member } from '../frame';
 import { lerp, type Brush, type Mat, type P3 } from './brush';
 
 export const oak: Mat = { tex: 'blackoak', tint: 0x8a7b6c },
@@ -69,8 +69,8 @@ function member(b: Brush, m: Member) {
     }
   }
   if (m.sort !== 'post') return;
-  const wide = 1.9,
-    high = 3.2;
+  const wide = 2.6,
+    high = 4.4;
   for (let y = Math.ceil((lo[1] + 2) / 10) * 10; y < hi[1] - 2; y += 10) {
     const digits = String(numeral(y));
     for (const [x, z, yaw] of [[0, 1, 0], [1, 0, Math.PI / 2], [0, -1, Math.PI], [-1, 0, -Math.PI / 2]])
@@ -91,9 +91,30 @@ export function* loom(b: Brush): Generator<void> {
     member(b, m);
     yield;
   }
+  yield* great(b);
   yield* threads(b);
   yield* reed(b);
   yield* roll(b);
+}
+
+/** Each region's great thing. A little thinner than in the rooms, so that theirs covers it. */
+function* great(b: Brush) {
+  for (const g of greats) {
+    const m: Mat = { tex: g.tex as Mat['tex'], tint: g.tint, uv: 2 };
+    for (let i = 1; i < g.path.length; i++) {
+      const [p, q] = [g.path[i - 1], g.path[i]];
+      if (!g.strip) {
+        b.tube(p, q, g.r * 0.86, g.r * 0.86, 6, m);
+        continue;
+      }
+      const l = Math.hypot(q[0] - p[0], q[2] - p[2]) || 1,
+        s: P3 = [(-(q[2] - p[2]) / l) * g.r * 0.9, 0, ((q[0] - p[0]) / l) * g.r * 0.9],
+        c = (o: P3, k: number): P3 => [o[0] + s[0] * k, o[1] - 0.03, o[2] + s[2] * k];
+      b.quad(c(p, -1), c(q, -1), c(q, 1), c(p, 1), m);
+      b.quad(c(p, 1), c(q, 1), c(q, -1), c(p, -1), m);
+    }
+  }
+  yield;
 }
 
 /** The Warp, and the heddles that split it: nothing but threads, so they are drawn as threads. */

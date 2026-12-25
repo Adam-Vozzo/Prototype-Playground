@@ -112,6 +112,69 @@ export const arms: P3[][] = [
   [[36, 250, -14], [37, 226, 40], [38, 208, 66], [42, 172, 94], [47, 138, 115], [48, 100, 136], [48, 56, 141]],
 ];
 
+/* ---------- one great thing for each region ---------- */
+
+/** Something that runs through at least four rooms of its region, at one place in the world: whoever has seen it in two rooms knows how they lie. The Thrums have the toll beam, the Treadles the axle, the Reed its arms, the Drifts their wind main (regions/drifts). */
+export interface Great {
+  id: string;
+  region: string;
+  /** What people call it. */
+  name: string;
+  /** World metres, from end to end. */
+  path: P3[];
+  /** Half its thickness; for a strip, half its width. */
+  r: number;
+  tex: string;
+  tint: number;
+  /** A strip of cards on two cords; otherwise round. */
+  strip?: boolean;
+  /** Metres between the bands round it, and how much thicker they are. */
+  band?: [every: number, r: number, tex: string, tint: number];
+  solid: 'wood' | 'metal' | 'cloth' | false;
+}
+export const greats: Great[] = [
+  { id: 'tie', region: 'creel', name: 'the long tie, an iron rod that holds the west racks to the cliff', path: [[-37, 17.3, -204], [-37, 17.3, -50.4]], r: 0.34, tex: 'girder', tint: 0x9a8a76, band: [12, 0.62, 'girder', 0x7c6c5c], solid: 'metal' },
+  { id: 'curtain', region: 'moth', name: 'the curtain pole, with its rings', path: [[-252, -66, 27], [-60.4, -66, 27]], r: 0.42, tex: 'limewood', tint: 0xc8ab80, band: [6, 0.66, 'verdigris', 0xb8c8b0], solid: 'wood' },
+  { id: 'string', region: 'harness', name: 'the long string, felted, thick as a tree', path: [[69, 214, -39], [69, 58, -39]], r: 0.5, tex: 'twist', tint: 0xd9cfb8, band: [8, 0.62, 'greyfelt', 0xa8a090], solid: 'wood' },
+  { id: 'drain', region: 'dye', name: 'the main drain, cast iron, with three colours running out of its joints', path: [[222, -133.6, 10.6], [194, -134.4, 10.6], [147, -138.2, 10.6], [98, -141, 10.6], [92, -156.4, 10.6], [64, -157.4, 10.6]], r: 1.1, tex: 'iron', tint: 0x7a6e6a, band: [5, 1.36, 'girder', 0x6c5f5a], solid: 'metal' },
+  { id: 'rafter', region: 'crown', name: 'the split rafter, bound with rope where it went', path: [[-31, 209, -127.6], [-56, 196, 7.6]], r: 0.62, tex: 'blackoak', tint: 0x9a8c7a, band: [9, 0.78, 'twist', 0xa89a78], solid: 'wood' },
+  { id: 'chain', region: 'cards', name: 'the chain of cards', path: [[-30, 194, -152], [-40, 168, -137], [-40, 127, -128], [-20, 122, -124], [14, 117.4, -119.4], [48, 112, -119.4], [68, 107, -119.4]], r: 0.8, tex: 'tally', tint: 0xf0e2c0, strip: true, solid: 'wood' },
+];
+/** The part of a stretch that is inside a box, or null. */
+export function within(a: P3, b: P3, lo: P3, hi: P3): [P3, P3] | null {
+  let t0 = 0,
+    t1 = 1;
+  for (const i of [0, 1, 2]) {
+    const d = b[i] - a[i];
+    if (Math.abs(d) < 1e-9) {
+      if (a[i] < lo[i] || a[i] > hi[i]) return null;
+      continue;
+    }
+    const p = (lo[i] - a[i]) / d,
+      q = (hi[i] - a[i]) / d;
+    t0 = Math.max(t0, Math.min(p, q));
+    t1 = Math.min(t1, Math.max(p, q));
+  }
+  const at = (t: number) => a.map((v, i) => v + (b[i] - v) * t) as P3;
+  return t1 - t0 > 1e-6 ? [at(t0), at(t1)] : null;
+}
+/** The stretches of the great things that pass through a room, in its own space, with how far along the thing each begins. */
+export function great(r: Where): { g: Great; a: P3; b: P3; from: number }[] {
+  const o = r.plan.at!,
+    [w, h, d] = r.plan.size!,
+    out: { g: Great; a: P3; b: P3; from: number }[] = [];
+  for (const g of greats) {
+    let run = 0;
+    for (let i = 1; i < g.path.length; i++) {
+      const [p, q] = [g.path[i - 1], g.path[i]],
+        c = within(p, q, [o[0] - w / 2, o[1], o[2] - d / 2], [o[0] + w / 2, o[1] + h, o[2] + d / 2]);
+      if (c && Math.hypot(...c[1].map((v, k) => v - c[0][k])) > 0.4) out.push({ g, a: c[0].map((v, k) => v - o[k]) as P3, b: c[1].map((v, k) => v - o[k]) as P3, from: run + Math.hypot(...c[0].map((v, k) => v - p[k])) });
+      run += Math.hypot(...q.map((v, k) => v - p[k]));
+    }
+  }
+  return out;
+}
+
 /* ---------- what a room has of it ---------- */
 
 type Where = Pick<ShapeKit, 'plan'>;
@@ -190,6 +253,32 @@ export function frame(m: Mason, r: ShapeKit): void {
   if (done.has(r)) return;
   done.add(r);
   for (const p of here(r)) solid(m, r.plan.at!, p);
+  for (const p of great(r)) long(m, p);
+}
+/** A stretch of a great thing. Its bands sit at whole steps along the thing itself, so that they go on next door. */
+function long(m: Mason, { g, a, b, from }: { g: Great; a: P3; b: P3; from: number }) {
+  const v = b.map((q, i) => q - a[i]) as P3,
+    l = Math.hypot(...v),
+    at = (t: number, s = 0): P3 => [a[0] + (v[0] / l) * t + side[0] * s, a[1] + (v[1] / l) * t, a[2] + (v[2] / l) * t + side[2] * s],
+    flat = Math.hypot(v[0], v[2]),
+    // Sideways, level.
+    side: P3 = flat > 0.1 * l ? [-v[2] / flat, 0, v[0] / flat] : [0, 0, 1],
+    coat: Coat = { tex: g.tex, tint: g.tint, solid: g.solid } as Coat;
+  if (g.strip) {
+    // Cards, one after another, laced at both edges.
+    const step = 1.15;
+    for (let k = Math.ceil(from / step) * step - from; k + step * 0.9 < l; k += step) {
+      const c = [at(k, -g.r), at(k + step * 0.9, -g.r), at(k + step * 0.9, g.r), at(k, g.r)];
+      m.quad(c[0], c[1], c[2], c[3], coat);
+      m.quad(c[3], c[2], c[1], c[0], { ...coat, solid: false });
+    }
+    for (const s of [-0.82, 0.82]) m.bar(at(0, g.r * s), at(l, g.r * s), 0.07, { tex: 'twist', tint: 0xa8926c, solid: false } as Coat, 4);
+    return;
+  }
+  m.bar(at(0), at(l), g.r, coat, 8);
+  if (!g.band) return;
+  const [every, r, tex, tint] = g.band;
+  for (let k = Math.ceil(from / every) * every - from; k < l; k += every) if (k > 0.5 && k < l - 0.5) m.bar(at(k - 0.28), at(k + 0.28), r, { tex, tint, solid: false } as Coat, 8);
 }
 /** A member's piece: its outline turned about the way it runs, its straps, and a Post's numbers. */
 function solid(m: Mason, o: P3, p: Piece) {
@@ -294,8 +383,8 @@ function solid(m: Mason, o: P3, p: Piece) {
   }
   if (whole.sort !== 'post') return;
   // Numbers, on every face that is in the room for their whole width.
-  const wide = 1.9,
-    high = 3.2;
+  const wide = 2.6,
+    high = 4.4;
   for (let y = Math.ceil((from - 2) / 10) * 10; y < to; y += 10) {
     const n = String(numeral(y)),
       b = y - o[1] - high / 2;

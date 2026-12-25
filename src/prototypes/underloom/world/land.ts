@@ -125,5 +125,22 @@ export const ruins: { at: P2[]; y0: number; y1: number[]; wide: number }[] = [
   { at: [[-92, 206]], y0: -160, y1: [-32.2], wide: 11 },
   { at: [[62, 206]], y0: -160, y1: [-32.2], wide: 11 },
 ];
+/**
+ * The old road down the west bank: a viaduct that bends from the toll beam's end north-west to the slope, two rows of arches where it is high. One span has come down, and somebody has hung a rope bridge in the gap.
+ * Between its first pier and the Post there is nothing at all. `path`: the deck over each pier, as x, y, z; `half` its width; `gone` the span that fell; `house` the pier with the toll house.
+ */
+export const viaduct = {
+  path: [[-116, -21, -8], [-133, -22, -23], [-149, -23.5, -40], [-163, -25, -59], [-176, -27, -79], [-190, -29, -99], [-206, -31.5, -118], [-225, -34.5, -134], [-247, -37, -147]] as P3[],
+  half: 2.7,
+  gone: 1,
+  house: 4,
+};
+/** Walls of the mill's lower storeys, with holes where the windows were: from (x, z) to (x, z), on `y`, and how high each bay still is. */
+export const walls: { a: P2; b: P2; y: number; up: number[] }[] = [
+  { a: [-142, 26], b: [-142, 58], y: -58, up: [6, 13, 19, 17, 8] },
+  { a: [-142, 58], b: [-108, 58], y: -58, up: [8, 11, 5, 3] },
+  { a: [-190, -66], b: [-150, -66], y: -101, up: [9, 24, 31, 22, 12] },
+  { a: [96, 150], b: [142, 150], y: -128, up: [30, 42, 26, 14, 9] },
+];
 /** The north wall behind the racks: a bay every so many metres from x[0] on, and how high each pier still is. */
 export const northWall = { z: -201.4, x: [-76, 140] as const, y0: -152, bay: 12, top: [96, 118, 138, 150, 154, 154, 156, 154, 154, 152, 154, 150, 146, 150, 139, 120, 128, 92, 70] };

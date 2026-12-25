@@ -103,7 +103,10 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
         if(vSheet > ${(CUT - 0.5).toFixed(1)}){
           vec2 px = vUv * ${EDGE}.;
           float lod = max(0., .5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))));
-          if(t.a * (1. + lod * .3) < .5) discard;
+          if(vSheet > ${(CUT + 0.5).toFixed(1)}){ if(t.a * (1. + lod * .3) < .5) discard; }
+          // Numbers are paint on oak: far off they fade into it and don't break up.
+          else if(lod < .7){ if(t.a < .5) discard; }
+          else t.rgb = mix(vec3(.055, .042, .03), t.rgb, smoothstep(.2, .7, t.a));
         }
         vec2 where = vec2(vWorld.x + vWorld.z * .8, vWorld.y * .8 + vWorld.x * .3 - vWorld.z * .4);
         float worn = airNoise(where * .13) * .6 + airNoise(where * .41 + 7.) * .4;
