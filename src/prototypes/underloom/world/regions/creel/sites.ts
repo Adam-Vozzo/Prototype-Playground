@@ -65,7 +65,7 @@ export const WEB: [P, P][] = [
 /** Washing Day: sheets that reach the ground. x, from z, to z, colour. */
 export const LANES: [number, number, number, number][] = [[20, 2, 15, 0xe6dcc4], [11, -15, 4, 0xd8c6b0], [-3, 1, 15, 0xc98a72], [-16, -15, 6, 0xe6dcc4], [-23, 0, 15, 0xd8c6b0]];
 /** The Thread Bridge: nine threads, from the rail they start at, over the tower, to the Dowager's door. `z` of each is (i - 4) * apart. */
-export const THREADS = { n: 9, apart: 1.5, one: { a: [9, 41.9, 0], b: [-20.6, 27.1, 0] } as Run, two: { a: [-20.6, 21.9, 0], b: [30, 4.1, 0] } as Run };
+export const THREADS = { n: 9, apart: 1.5, one: { a: [8.1, 41.9, 0], b: [-19.8, 27.1, 0] } as Run, two: { a: [-19.8, 21.9, 0], b: [29.2, 4.1, 0] } as Run };
 /** The hoist: the cage's middle, its side, and where it stops: the Run, Selvage, the head. */
 export const CAGE = { x: 5.3, z: 0.3, size: 3.4, stops: [30, 56, 98] };
 /** The landings of the zigzag: height, and which side of the shaft. An eye hangs over the lip of each. */

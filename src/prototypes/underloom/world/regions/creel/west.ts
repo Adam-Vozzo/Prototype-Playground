@@ -1,8 +1,10 @@
 /** Scenery of the western Creel: the Thread Bridge, the Dowager's Perch, the Run and the Hoist Head. */
 import type { Shapes } from '../../types';
+import { tau } from '../../kits/line';
 import { beam, deco, drape, railing, stair, tube, turned } from '../../kits/common';
 import { bobbin, hue, nook, pulley, shelf, threads, turnedWood, wood } from '../../kits/creel';
-import { gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, stack, strap, tie, uprights, walling, warp } from './scaffold';
+import { bleached, cracks, DYES, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, stack, strap, tie, uprights, walling, warp } from './scaffold';
+import { ends, form, litter, scissors, skeins, slung, trolley, worn } from './dress';
 import { CAGE, LANDINGS } from './sites';
 
 const W = Math.PI / 2,
@@ -10,13 +12,14 @@ const W = Math.PI / 2,
 
 const shapes: Shapes = {
   threadbridge(m, r) {
+    bleached(m, 0.4);
     // The west face of the scaffold, seen from outside for once. Only its north wall and the Perch's are ours; the rest is the hall.
     r.wall('n', { ...walling, cell: 5 }, { reveal: boards });
     r.wall('e', { ...walling, cell: 5 }, { to: 36, reveal: boards });
     for (const x of [-28, -16, -4, 8, 20, 32]) m.box(x, 0, -11.1, 0.8, 48, 0.7, post, 'ntb');
     for (const y of [4, 16, 28, 40]) m.box(0, y - 0.56, -11.1, 71, 0.5, 0.5, { ...post, cell: 8 }, 'n');
     // Where one comes out: a balcony on two long struts.
-    deck(m, 9, -11.4, 20.5, 7.4, 42, { open: 'n' });
+    deck(m, 9, -11.4, 20.64, 7.4, 42, { open: 'n' });
     for (const x of [10.2, 19.2]) {
       beam(m, [x, 41.6, 6.4], [x, 26, -11], 0.5, 0.6, { ...post, cell: 6 });
       beam(m, [x, 41.6, -2], [x, 33.4, -11], 0.4, 0.5, { ...post, cell: 6 });
@@ -33,7 +36,11 @@ const shapes: Shapes = {
     deck(m, -28, -11.4, -20.6, 8, 27, { open: 'n' });
     deck(m, -34, -11.4, -20.6, 8, 22, { open: 'n' });
     shelf(m, -30.6, 24.6, -9.4, 3.4, 3, { brackets: 2 });
-    for (const [x, y] of [[9, 41.9], [-20.6, 27.1], [-20.6, 21.9], [30, 4.1]]) tube(m, [[x, y - 0.12, -7.2], [x, y - 0.12, 7.2]], 0.16, { ...turnedWood, solid: 'wood' }, { n: 8 });
+    // The rollers they go round stand out from the floors on arms, so that whoever comes up a thread has room to get off it.
+    for (const [x, y, s] of [[8.1, 41.9, 1], [-19.8, 27.1, -1], [-19.8, 21.9, -1], [29.2, 4.1, 1]]) {
+      tube(m, [[x, y - 0.2, -7], [x, y - 0.2, 7]], 0.16, { ...turnedWood, solid: 'wood' }, { n: 8 });
+      for (const z of [-6.7, 6.7]) m.box(x + s * 0.55, y - 0.47, z, 1.3, 0.27, 0.2, post);
+    }
     // The Perch's doorstep.
     deck(m, 30, -7, 35.4, 8, 4, { open: 'e' });
     for (const z of [-6, 7]) brace(m, [30.6, 3.6, z], [35.2, 0.2, z]);
@@ -49,6 +56,9 @@ const shapes: Shapes = {
     r.mark('flypath', -30, 33, 0);
     r.mark('flypath', 26, 14, 0);
     r.mark('perch', 20, 44, 0);
+    racked(m, r, 'n', -35, 35, 0, 40);
+    skeins(m, [31, 45, -9.4], [31, 45, -3], 4, { long: 2.6, rod: false });
+    slung(m, 31, 45, 5.6, 37, DYES[3], 'basket');
   },
 
   dowager(m, r) {
@@ -70,7 +80,7 @@ const shapes: Shapes = {
     const rim: [number, number][] = [[-q, R], [q, R], [R, q], [R, -q], [q, -R], [-q, -R], [-R, -q], [-R, q]];
     rim.forEach(([x0, z0], i) => {
       const [x1, z1] = rim[(i + 1) % 8];
-      m.quad([x0, 0, z0], [x1, 0, z1], [x1, H, z1], [x0, H, z0], { tex: 'racked', tint: 0xdcb88c, solid: 'wood', cell: 3 });
+      panels(m, 4, () => m.quad([x0, 0, z0], [x1, 0, z1], [x1, H, z1], [x0, H, z0], { tex: 'racked', tint: 0xdcb88c, solid: 'wood', cell: 3 }));
       beam(m, [x0, H - 0.02, z0], [x1, H - 0.02, z1], 0.3, 0.28, { ...wood, tint: 0xe0c698 });
     });
     for (const s of [-1, 1]) m.at(s * 16.6, 0, 0, s * W, () => m.at(0, 0, 1.75, Math.PI, () => stair(m, 0, 0, 0, 5, H, 3.4, { ...wood, cell: 3 }, {})));
@@ -112,12 +122,22 @@ const shapes: Shapes = {
     lampHung(m, r, 11, 31.4, 7, 6, { reach: 24, power: 1.1, size: 1.4 });
     lampOn(m, r, 21.3, 5, 0, -W, { reach: 13, power: 1.1 });
     warp(m, r, -18, 18, 30.6, 30.6, { n: 24 });
+    // What says whose it is: her calendar, her blunt ones, somebody to try the cloak on, and the ring she has walked in the boards.
+    racked(m, r, 'w', -21, 21, 8, 28);
+    ends(m, 21.36, 1.6, 0, -W, 30, 10);
+    for (const [z, s, g] of [[-6, 2.6, 0.1], [-1.4, 3.6, 0.22], [3.6, 2, 0.34]]) scissors(m, -21.4, 4.8, z, W, s, g);
+    form(m, -18.4, 0, 16.4, 2.4, 0x9a3c38);
+    form(m, -15.6, 0, 18, 1.9, 0xb8a27c);
+    worn(m, Array.from({ length: 13 }, (_, i): [number, number] => [Math.sin((i / 12) * tau) * 9.6, Math.cos((i / 12) * tau) * 9.6]), H, 1.7);
+    litter(m, 13, H, 0, 3.6, 16);
+    litter(m, 18.8, 0, 2, 2.4, 14);
   },
 
   run(m, r) {
     r.floor(boards);
     r.walls({ ...walling, cell: 5 }, { reveal: boards });
     r.ceiling({ ...darker(walling), cell: 6 });
+    cracks(m, r, 'n', -9, 13, 19, 56, 8, { power: 0.8 });
     uprights(m, r, { skip: (x, z) => z > 9 || x < -9 });
     // The floor one comes in on. South of it is the loom's own cross beam; in the corner, a goods shaft of sheet iron.
     const y = 16;
@@ -160,6 +180,13 @@ const shapes: Shapes = {
     // The top of the sill runs on into the wall; so do the boards over it.
     m.box(0, 20, 13.72, 26.8, 39.3, 0.6, { ...walling, cell: 6 }, 'b');
     warp(m, r, -6, 12, 58.6, 58.6, { n: 20 });
+    racked(m, r, 'e', -13, 13, 38, 58);
+    racked(m, r, 'n', -9, 13, 0, 12);
+    worn(m, [[12.7, -1.7], [3, -2], [-5, -2]], y);
+    trolley(m, 2.6, y, -10.4, 1.2, { load: [DYES[2], DYES[0]] });
+    // The long tie of the west racks goes through over everybody's head.
+    skeins(m, [9, 57, -11], [9, 57, -2], 5, { long: 3.4, rod: false });
+    slung(m, 9, 57, 3.4, 43, DYES[1]);
   },
 
   hoist(m, r) {
@@ -210,6 +237,8 @@ const shapes: Shapes = {
     bobbin(m, -5.6, 98, 5.6, 2.2, { tint: threads[0] });
     bobbin(m, -5.6, lo, 5.4, 2.8, { tint: threads[0], loose: true });
     stack(m, -5.6, 56, 6, 2.4, 3, { yaw: Math.PI, deep: 1.2, shelf: 2.6 });
+    racked(m, r, 'w', -7, 7, 30, 110);
+    racked(m, r, 'n', -6.86, 6.86, 38, 110);
   },
 };
 export default shapes;

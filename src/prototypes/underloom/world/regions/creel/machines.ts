@@ -3,6 +3,8 @@ import * as T from 'three';
 import type { P } from '../../../areas/mason';
 import type { V3 } from '../../../game/types';
 import type { Mover } from '../../../game/solids';
+import { shaft } from '../../../look/glow';
+import { SUN, SUN_LATER } from '../../../look/sun';
 import { thing } from '../../../game/registry';
 import type { Mark, Room } from '../../types';
 import { beam, deco, tube, turned } from '../../kits/common';
@@ -18,6 +20,23 @@ export const spots = (r: Room, name: string): V3[] => marks(r, name).map((q) => 
 export function furnish(r: Room) {
   for (const q of marks(r, 'ring')) r.prop('ring', q.at, { yaw: q.yaw });
   for (const i of r.plan.items ?? []) if (r.has(`item:${i.id}`)) r.item(i.id, r.mark(`item:${i.id}`).at);
+  sunbeams(r);
+}
+/** The afternoon in the dust, broad where boards are gone and thin where they have only shrunk. Each goes as far as it gets. */
+function sunbeams(r: Room) {
+  const down = new T.Vector3(...(r.is('#row') ? SUN_LATER : SUN)).normalize().negate();
+  for (const [name, wide, level] of [['shine', 3.4, 0.2], ['chink', 0.5, 0.34]] as const)
+    for (const [i, at] of spots(r, name).entries()) {
+      const far = Math.min(46, r.game.solids.ray(at.clone().addScaledVector(down, 0.8), down, 46)?.distance ?? 46);
+      if (far < 5) continue;
+      const s = shaft(at, down, far + 0.8, wide * (0.8 + (i % 3) * 0.25), hue.day, level);
+      r.game.scene.add(s);
+      r.off(() => {
+        s.removeFromParent();
+        s.geometry.dispose();
+        (s.material as T.Material).dispose();
+      });
+    }
 }
 
 /** A belt that never ends: one short pattern slides by its own length and starts again, and whoever stands on it doesn't notice. */
@@ -81,14 +100,16 @@ export function roller(r: Room, q: Run & { start: number }, tint: number): { alo
   body.mover!.tick(1 / 60);
   let alone = 9,
     known = r.get('rolled'),
-    rumble = 0;
+    rumble = 0,
+    // Once thread is being drawn again they go to and fro by themselves, and one only has to stand.
+    drawn = r.flag('#row') ? 1 : 0;
   r.every((dt) => {
     const p = r.game.player,
       on = p.grounded && Math.abs(p.pos.x - at.x) < ROLL_LONG / 2 && Math.abs(p.pos.z - at.z) < ROLL && Math.abs(p.pos.y - at.y - ROLL) < 0.2,
       wish = on ? p.wish.dot(dir) : 0;
     alone = on ? 0 : alone + dt;
     if (on && Math.abs(wish) > 0.3 && !known) r.set('rolled', (known = 1));
-    const want = on ? wish * (r.game.input.held('dash') ? 7.6 : 5) : !known && Math.abs(state.along - home) < 1.6 ? Math.sin(r.game.time * 0.9) * 0.9 : alone > 5 && Math.abs(state.along - home) > 0.1 ? Math.sign(home - state.along) * 1.6 : 0;
+    const want = drawn ? drawn * (on ? 4.4 + wish * drawn * 2 : 3) : on ? wish * (r.game.input.held('dash') ? 7.6 : 5) : !known && Math.abs(state.along - home) < 1.6 ? Math.sin(r.game.time * 0.9) * 0.9 : alone > 5 && Math.abs(state.along - home) > 0.1 ? Math.sign(home - state.along) * 1.6 : 0;
     state.pace += (want - state.pace) * (1 - Math.exp(-dt * (on ? 3.4 : 1.2)));
     state.along += state.pace * dt;
     const end = state.along < 0 ? 0 : state.along > long ? long : null;
@@ -96,6 +117,7 @@ export function roller(r: Room, q: Run & { start: number }, tint: number): { alo
       if (Math.abs(state.pace) > 1.5) r.game.sound.play('quill.knock', at, { gain: Math.min(1, Math.abs(state.pace) / 6) });
       state.along = end;
       state.pace *= -0.15;
+      if (drawn) drawn = end ? -1 : 1;
     }
     put();
     // Feet run, the bobbin goes, and one stays on top of it. At the buffers one may run off the end.

@@ -3,7 +3,8 @@ import type { Mason, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { beam, clutter, deco, ledge, pillar, railing, ramp, sign, stair, tube, turned } from '../../kits/common';
 import { bobbin, hue, nook, quills, shelf, threads, turnedWood, wood } from '../../kits/creel';
-import { gapped, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, post, press, rails, ringArm, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
+import { bleached, cracks, DYES, gapped, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, post, press, rails, ringArm, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
+import { skeins, slung, trolley, worn } from './dress';
 import { BELTS, BELT_WIDE, CRAB, QUEUE, GAUGE, ROADS, type Run } from './sites';
 
 const W = Math.PI / 2;
@@ -77,9 +78,19 @@ const shapes: Shapes = {
     warp(m, r, -7, 9, 21.6, 21.6, { n: 16, tint: 0xe9dcc0 });
     r.mark('den', 12, 0, 13);
     r.mark('den', 3, 0, 14);
+    // The racks begin here, and so does the walk to them. Over the belt it is light, for whoever once picked the bits out of it.
+    racked(m, r, 'n', -13, 13, 0, 20);
+    racked(m, r, 'w', -17, 17, 0, 20);
+    racked(m, r, 'e', -17, -7, 0, 20);
+    worn(m, [[12.6, -3.4], [9.4, -6], [8.8, -11.6]]);
+    worn(m, [[6.1, 16.6], [4, 14.8], [-9, 14.6]], 12);
+    trolley(m, 3.4, 0, -9.6, 1.45, { load: [DYES[2], DYES[2], DYES[1]] });
+    skeins(m, [-2, 8.6, -9.6], [-2, 8.6, 1.6], 7, { long: 2.8 });
+    for (const x of [5, -4]) lampHung(m, r, x, 23.4, -12.4, 13.6 - (x < 0 ? 3 : 0), { reach: 12, power: 1.6 });
   },
 
   lowracks(m, r) {
+    bleached(m, 0.62);
     r.floor(boards);
     // The south end and the south-west side are only boarded as high as somebody could be bothered. Over that it is uprights, and the afternoon.
     const face = { ...walling, cell: 4 };
@@ -121,7 +132,7 @@ const shapes: Shapes = {
     press(m, 0, 0, -1, 11, 4.2, 12);
     // Second road: the same thing with four metres under it.
     press(m, 2.4, 0, -30.4, 11.4, 6.1, 5.4);
-    press(m, 6, 6.1, -30.4, 4.2, 2.2, 5.2);
+    press(m, 6, 6.1, -30.4, 4.2, 2.2, 5.42);
     deck(m, -2.8, -34, 3.9, -30.5, 10.1);
     for (const x of [-2.4, 3.5]) for (const z of [-30.9, -33.6]) m.box(x, 6.1, z, 0.4, 3.7, 0.4, post, 'tb');
     // Third road: back the way one came, over the first two, hung between the uprights.
@@ -151,6 +162,15 @@ const shapes: Shapes = {
     deck(m, -6.4, -35.4, 3.4, -30.6, 22, { open: 'n' });
     for (const x of [-5.4, 2.4]) brace(m, [x, 21.6, -31], [x, 17.6, -35.2]);
     shelf(m, -9.2, 18, -33.4, 4.6, 4, { brackets: 2 });
+    // Everybody has always gone round by the east, and it shows.
+    worn(m, [[0, 35], [2.6, 29.4], [8, 21], [8, -22], [16.6, -26.7]]);
+    worn(m, [[8, -22], [-9.7, -22.6], [-9.7, -35.4]], 0.012);
+    worn(m, [[-7.7, 28.2], [2.6, 29.4]], 0.024, 1.8);
+    trolley(m, 13, 0, -21.6, 0.5, { load: [DYES[1], DYES[4], DYES[2]] });
+    trolley(m, -11.6, 0, 18, 2.9, { load: [DYES[3], DYES[2]] });
+    skeins(m, [-6, 7.6, 8.4], [-6, 7.6, 19.6], 8, { long: 2.6 });
+    skeins(m, [6, 7.6, -15.6], [6, 7.6, -4.4], 6, { long: 2.2 });
+    for (const [x, z, y, k] of [[-12, 20, 9.4, 1], [12, 8, 11.6, 4], [12, -4, 9, 3], [-1.4, 20, 13, 5]]) slung(m, x, 19.4, z, y, DYES[k], k === 3 ? 'basket' : 'bobbin');
     // Down here the crabs.
     nook(m, r, 11, 0, -14, 'bobbins', { s: 4 });
     nook(m, r, 10.6, 0, 12, 'bobbins', { s: 3.4, yaw: 2 });
@@ -175,6 +195,8 @@ const shapes: Shapes = {
     for (const [x, z] of [[-9, -20], [9, 6], [-9, 6], [2, 20]]) r.mark('haunt', x, 0, z);
     r.mark('ladder', -11.3, 14, -20, W);
     r.mark('stall', 12.6, 0, -19.6, -W);
+    racked(m, r, 'n', 4.4, 17, 8.4, 28.4);
+    racked(m, r, 'w', -27, -12, 14, 30);
   },
 
   counting(m, r) {
@@ -242,12 +264,14 @@ const shapes: Shapes = {
     lampHung(m, r, 4.6, 11.4, 4, 3.4, { reach: 12, power: 1.2 });
     r.mark('quillon', 4.6, 0, -0.6, -W);
     warp(m, r, 1, 9, 10.7, 10.7, { n: 8 });
+    worn(m, [[8.8, 7], [3.4, 5], [2.6, -4.6], [0.4, -6.8]]);
   },
 
   crabshelf(m, r) {
     r.floor(boards);
     r.walls({ ...walling, cell: 4 }, { reveal: boards });
     r.ceiling(darker(walling));
+    cracks(m, r, 's', -14, 14, 6, 22, 7, { power: 0.9 });
     uprights(m, r, { skip: (x, z) => Math.hypot(x, z) < 6 });
     const y0 = 18;
     // The way in is at the top of the queue, or the bottom, depending on who you ask.
@@ -342,6 +366,8 @@ const shapes: Shapes = {
     spot(r, 'cr-notion-magpie', -1.6, 0, 3.6);
     spot(r, 'cr-page-reach', 1.6, 0, -5);
     stair(m, 4.2, 0, 5.4, 3.4, 4, 5.6, { ...wood, cell: 3 }, {});
+    racked(m, r, 'n', -9, 9, 0, 8);
+    racked(m, r, 'w', -9, 9, 0, 8);
   },
 };
 export default shapes;

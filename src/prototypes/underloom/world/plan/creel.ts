@@ -4,7 +4,7 @@ const creel: RegionPlan = {
   id: 'creel',
   title: 'The Creel',
   subtitle: 'Thread, not yet anything',
-  palette: 'creel',
+  palette: 'creelShade',
   music: 'creel',
   tint: 0xd9a24e,
   rule: 'Everything turns. Bobbins roll under your feet, and where thread is pulled off one, another somewhere winds on.',
@@ -33,7 +33,7 @@ const creel: RegionPlan = {
       items: [{ id: 'cr-page-count', kind: 'page', what: 'count' }],
     },
     turning: {
-      name: 'The Turning Stair', role: 'test', mins: 5, secs: 16,
+      name: 'The Turning Stair', role: 'test', palette: 'creelTall', mins: 5, secs: 16,
       idea: 'A stair of bobbins on one long thread. Every step you take up takes a step off the top; pin one, and the rest are a staircase.',
       items: [{ id: 'cr-patch-stair', kind: 'patch', needs: 'tacking' }],
       life: { quill: 2, snips: 1 },
@@ -58,7 +58,7 @@ const creel: RegionPlan = {
       life: { quill: 2, snips: 3 },
     },
     windgap: {
-      name: 'The Wind Gap', role: 'vista', open: true, mins: 4, secs: 14,
+      name: 'The Wind Gap', role: 'vista', open: true, palette: 'creelTall', mins: 4, secs: 14,
       idea: 'A missing plank in the back of the world. Everything you have walked, laid out, with the lamps of Selvage in the middle of it no bigger than a brooch.',
       items: [{ id: 'cr-page-gap', kind: 'page', what: 'gap' }, { id: 'cr-lint-gap', kind: 'lint', what: 120, needs: 'bias' }],
       life: { snips: 2 },
@@ -82,14 +82,14 @@ const creel: RegionPlan = {
         { flag: '#dowager-again', what: 'Dowager Shears asks for another. She has sharpened, and cuts to a dance tune: three measures, and on the third you may take the scissors from her and lead.', needs: '#reader+#dowager', mins: 9 }],
     },
     run: {
-      name: 'The Run', role: 'story', mins: 4, secs: 10,
+      name: 'The Run', role: 'story', palette: 'creelTall', mins: 4, secs: 10,
       idea: 'A ladder in the cloth, climbing, with daylight in it, coming apart one row at a time with a noise like rain. It gets to you.',
       stands: { snell: 'Standing, across the gap, where you can see him and not reach him.' },
       items: [{ id: 'catch', kind: 'stitch', what: 'catch' }],
       events: [{ flag: '#caught', what: 'You catch the dropped stitch and hold it. The broken end is clean: it was cut. Somebody tall across the gap raises their hat to you, and goes. Act one ends.', needs: 'catch', mins: 5 }],
     },
     hoist: {
-      name: 'The Hoist Head', role: 'way', mins: 3, secs: 8,
+      name: 'The Hoist Head', role: 'way', palette: 'creelTall', mins: 3, secs: 8,
       idea: 'A goods lift with a brass plate: SELVAGE, 1 FLOOR. One minute down, after three hours up. You smell the stoves first.',
     },
     reacher: {
@@ -101,7 +101,7 @@ const creel: RegionPlan = {
       ],
     },
     flue: {
-      name: 'The Rising Room', role: 'shaft', mins: 4, secs: 16,
+      name: 'The Rising Room', role: 'shaft', palette: 'creelTall', mins: 4, secs: 16,
       idea: 'Warm air from ten thousand bearings going up a chimney with nobody in it. Feathers go past you upward.',
       items: [{ id: 'cr-notion-kite', kind: 'notion', what: 'kitetail', needs: 'bell' }],
       life: { snips: 2, moth: 2 },

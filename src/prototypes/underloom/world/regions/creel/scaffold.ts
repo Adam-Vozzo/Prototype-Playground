@@ -115,15 +115,42 @@ export const lampOn = (m: Mason, r: ShapeKit, x: number, y: number, z: number, y
 export const lampHung = (m: Mason, r: ShapeKit, x: number, y: number, z: number, drop: number, o: { reach?: number; power?: number; size?: number; color?: number } = {}) => light(m, r, x, y, z, { drop, reach: (o.reach ?? 13) * 1.1, power: (o.power ?? 1.1) * MORE, size: o.size ?? 1, color: o.color ?? hue.lamp });
 /** Where a planned thing is to lie: `live` puts out whatever has a mark. */
 export const spot = (r: ShapeKit, id: string, x: number, y: number, z: number, yaw = 0) => r.mark(`item:${id}`, x, y, z, yaw);
+/** The same six as the regions round about see from outside (tools/underloom/anatomy/far.mjs). */
+export const DYES = [0xd0a874, 0xc05a48, 0xb8bcae, 0xd2a040, 0x6f8c9c, 0xc87848];
+
+/** While `build` runs, every upright quad of painted bobbins falls apart into panels `high` metres tall, and each gets one thread's colour. */
+export function panels(m: Mason, high: number, build: () => void) {
+  const quad = m.quad.bind(m);
+  m.quad = (a, b, c, d, coat, uv) => {
+    if (coat.tex !== 'racked' || uv) return quad(a, b, c, d, coat, uv);
+    const wide = Math.hypot(b[0] - a[0], b[2] - a[2]),
+      tall = d[1] - a[1],
+      cols = Math.max(1, Math.ceil(wide / 12 - 0.15)),
+      rows = Math.max(1, Math.round(tall / high)),
+      at = (u: number, v: number): P => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * u + (d[i] - a[i]) * v) as P;
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < cols; i++) {
+        const [u0, u1, v0, v1] = [i / cols, (i + 1) / cols, (j * high) / tall, j === rows - 1 ? 1 : ((j + 1) * high) / tall],
+          w = m.world(...at((u0 + u1) / 2, (v0 + v1) / 2)),
+          k = (Math.imul(Math.floor(w.x / 12) + 40, 73856093) ^ Math.imul(Math.floor(w.z / 12) + 40, 19349663) ^ Math.imul(Math.floor(w.y / high) + 40, 83492791)) >>> 5,
+          out = k % 13 === 4,
+          tint = DYES[k % 6];
+        quad(at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), out ? { ...wood, tint: 0x5c4a36, cell: coat.cell, foot: 0 } : { ...coat, tint });
+      }
+  };
+  build();
+  m.quad = quad;
+}
+
 /** A rack of `rows` shelves, `each` metres apart; its uprights end just over the top shelf. Returns the height one stands at on top. */
 export function stack(m: Mason, x: number, y: number, z: number, w: number, rows: number, o: NonNullable<Parameters<typeof rack>[6]> = {}) {
   const sh = o.shelf ?? 3.2;
-  rack(m, x, y, z, w, rows * sh + 0.3, { flat: true, ...o, shelf: sh });
+  panels(m, sh, () => rack(m, x, y, z, w, rows * sh + 0.3, { flat: true, ...o, shelf: sh }));
   return y + rows * sh + 0.12;
 }
 /** A closed press: boards all round with shelves painted on them, so there is nothing to climb, and a floor on top at y + h. */
 export function press(m: Mason, x: number, y: number, z: number, w: number, h: number, d: number, o: { open?: string } = {}) {
-  m.box(x, y, z, w, h - 0.2, d, { tex: 'racked', tint: 0xdcb88c, solid: 'wood', cell: 3 }, 'tb');
+  panels(m, 4.2, () => m.box(x, y, z, w, h - 0.2, d, { tex: 'racked', tint: 0xdcb88c, solid: 'wood', cell: 3 }, 'tb'));
   ledge(m, x, y + h - 0.2, z, w + 0.4, 0.2, d + 0.4, wood, { top: boards, open: o.open });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.box(x + (sx * (w - 0.2)) / 2, y, z + (sz * (d - 0.2)) / 2, 0.36, h - 0.2, 0.36, post, 'tb');
 }
@@ -201,4 +228,80 @@ export function gapped(m: Mason, r: ShapeKit, side: Side, coat: Coat, a: number,
   panel(m, r, side, from, to, 0, y0 - 0.3, coat);
   if (!roof) panel(m, r, side, from, to, y1 + 0.3, r.h, coat);
   bay(m, r, side, Math.max(a, 0.85 - half), Math.min(b, half - 0.85), y0, roof ? r.h - 0.8 : y1, o);
+  // The sun is in the south-west: by these two sides it comes in, and stands in the dust.
+  if (side === 'n' || side === 'e') return;
+  const [u0, u1] = across(side, from, to),
+    n = Math.max(1, Math.round((u1 - u0) / 13));
+  onWall(m, r, side, () => {
+    for (let i = 0; i < n; i++) r.mark('shine', u0 + ((i + 0.5) * (u1 - u0)) / n, y0 + (Math.min(y1, r.h - 1) - y0) * (0.45 + 0.35 * ((i * 0.618) % 1)), 0.3);
+  });
+}
+/** A wall that is the front of a rack too deep to see into: panels in its threads' colours, framed on the grid. Nothing to climb by. */
+export function racked(m: Mason, r: ShapeKit, side: Side, a: number, b: number, y0: number, y1: number, high = 4) {
+  const [u0, u1] = across(side, a, b),
+    n = Math.max(1, Math.round((u1 - u0) / 12)),
+    rows = Math.max(1, Math.round((y1 - y0) / high)),
+    tall = rows * high,
+    frame = deco({ ...post, cell: 6, foot: 0 });
+  onWall(m, r, side, () => {
+    panels(m, high, () => m.quad([u0, y0, 0.05], [u1, y0, 0.05], [u1, y0 + tall, 0.05], [u0, y0 + tall, 0.05], { tex: 'racked', solid: false, cell: 4 }));
+    for (let i = 0; i <= n; i++) m.box(u0 + ((u1 - u0) * i) / n, y0, 0.09, 0.42, tall + 0.1, 0.2, frame, 'nb');
+    for (let j = 0; j <= rows; j++) m.box((u0 + u1) / 2, y0 + j * high - 0.09, 0.075, u1 - u0, 0.18, 0.15, frame, 'new');
+  });
+}
+/**
+ * Boards that have shrunk, with the day in the cracks: `n` bright lines on a wall between `a` and `b` and `y0` and `y1`, and the little light that
+ * gets in by them. Where a room is shut, this is how one knows there is an outside.
+ */
+export function cracks(m: Mason, r: ShapeKit, side: Side, a: number, b: number, y0: number, y1: number, n: number, o: { power?: number } = {}) {
+  const [u0, u1] = across(side, a, b),
+    c = chance(m, a, y0, b, 11);
+  onWall(m, r, side, () => {
+    for (let i = 0; i < n; i++) {
+      const u = u0 + ((i + 0.15 + c() * 0.7) * (u1 - u0)) / n,
+        h = 2.5 + c() * 5,
+        y = y0 + c() * Math.max(0, y1 - y0 - h),
+        w = 0.025 + c() ** 2 * 0.06,
+        lean = (c() - 0.5) * 0.06;
+      m.quad([u - w, y, 0.03], [u + w * 0.4, y, 0.03], [u + w + lean, y + h, 0.03], [u + lean, y + h, 0.03], { tint: hue.day, glow: 1, solid: false, cell: 99 });
+    }
+    const k = Math.ceil(n / 4);
+    for (let i = 0; i < k; i++) {
+      const u = u0 + ((i + 0.5) * (u1 - u0)) / k,
+        y = y0 + (y1 - y0) * (0.3 + c() * 0.4);
+      m.lamp(u, y, 1.6, hue.day, 13, o.power ?? 0.8);
+      if (side === 's' || side === 'w') r.mark('chink', u, y + 2, 0.2);
+    }
+  });
+}
+/**
+ * Every board of this room from here on has stood in the same afternoon for eleven generations: `k` of its brown is gone on the sides that
+ * face the sun, half as much on the others. Call it first. The rooms that are shut keep their brown, and that is how one tells them apart.
+ */
+export function bleached(m: Mason, k = 0.6) {
+  const pale = [1, 0.86, 0.6],
+    known = new Map<string, number>(),
+    old = new Set(['rack', 'dustboard', 'beech', 'plank']),
+    fade = (coat: Coat, much: number): Coat => {
+      if (!old.has(coat.tex ?? '') || coat.glow) return coat;
+      const tint = coat.tint ?? 0xffffff,
+        key = tint + '/' + much;
+      let to = known.get(key);
+      if (to === undefined) {
+        // Painted wood stays painted: only what is brown goes pale.
+        const [r, g, b] = [tint >> 16, (tint >> 8) & 255, tint & 255],
+          brown = Math.min(1, Math.max(0, 1 - (r - g - 40) / 40)) * much,
+          mix = (v: number, p: number) => Math.round(v + (p * 255 - v) * brown);
+        known.set(key, (to = (mix(r, pale[0]) << 16) | (mix(g, pale[1]) << 8) | mix(b, pale[2])));
+      }
+      return { ...coat, tint: to };
+    },
+    quad = m.quad.bind(m),
+    geo = m.geo.bind(m);
+  m.quad = (a, b, c, d, coat, uv) => {
+    const [p, q, s] = [m.world(...a), m.world(...b), m.world(...d)],
+      n = q.sub(p).cross(s.sub(p));
+    quad(a, b, c, d, fade(coat, n.x * -0.62 + n.y * 0.42 + n.z * 0.66 > 0.05 * n.length() ? k : k / 2), uv);
+  };
+  m.geo = (g, at, coat) => geo(g, at, fade(coat, k * 0.75));
 }
