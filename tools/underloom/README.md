@@ -3,6 +3,8 @@
 - `shot.mjs`: take pictures of the game or drive it from a script without a GPU. The header comment lists the options.
 - `pink.mjs <region>[.room]`: stands in every door and in the middle of a room, with the whole outside round it, and says what is bare below the horizon (the most is 0) and which floor edges look like card. No browser.
 - `anatomy/far.mjs [region]`: makes what one sees of the open rooms from elsewhere out of the rooms themselves. Run it when a room's big shapes have changed. No browser, a minute for all.
+- `loose.mjs [region[.room]]`: what hangs in the air, in the rooms (`--in`) and in the land and works round them (`--out`). No browser. Ends with 1 if anything does.
+- `stations.mjs out.jpg "room@x,y,z>x,y,z@...;room@..."`: the hero stands where a score says and looks where it says, through the game's own camera; one numbered sheet. A minute.
 - `look-sheet.mjs`: frames from every area with their light measured against the targets in the art research, and a sheet of every painted texture.
 - `kit-sheet.mjs <region> pieces|paints|rooms`: every building piece, paint and test room of a region, with its size and cost. What it draws is in `kits/<region>.ts`, which is also the best example of how to call the pieces.
 - `fauna-sheet.mjs` and `folk/sheet.mjs`: contact sheets of an animal or a person in any pose, without loading the game.
