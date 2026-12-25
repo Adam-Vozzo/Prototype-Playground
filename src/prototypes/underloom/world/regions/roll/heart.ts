@@ -1,6 +1,6 @@
 /** The east half, near the beam: the lists, his office, the first cloth of all, and the back stairs home. */
 import type { Shape } from '../../types';
-import { axis, c, flight, iron, k, oak, put, slab, tau, tube, type Coat, type P, drape } from './wound';
+import { axis, c, flight, iron, k, oak, put, slab, tau, tube, type Coat, type P, drape, chance } from './wound';
 
 const paper: Coat = { ...k.edge, foot: 0, cell: 3 };
 
@@ -51,8 +51,34 @@ export const heart: Record<string, Shape> = {
     for (const [x, z] of [[0.5, -4.9], [2.3, -4.9], [0.5, -0.3], [2.3, -0.3]]) m.box(x, 0, z, 0.24, 1.5, 0.24, oak);
     m.box(4.4, 0, -2.6, 1.5, 0.95, 1.5, oak);
     m.box(5.1, 0.95, -2.6, 0.2, 2, 1.5, oak);
-    m.box(-2.4, 0, -2.6, 1.3, 0.8, 1.3, oak);
-    m.box(-3, 0.8, -2.6, 0.18, 1.5, 1.3, oak);
+    // The visitor's, a little to one side, so that he is the first thing you see.
+    m.box(-2.4, 0, -0.9, 1.3, 0.8, 1.3, oak);
+    m.box(-3, 0.8, -0.9, 0.18, 0.7, 1.3, oak);
+    k.cushion(m, -2.35, 0.8, -0.9, 1.1, { h: 0.2 });
+    // A coat-stand, for the one coat.
+    m.lathe(6.6, 0, -6.4, [[0, 0.5], [0.1, 0.46], [0.16, 0.1], [3.1, 0.07], [3.2, 0.13], [3.3, 0.02]], 8, { ...oak, cell: 99 });
+    for (let i = 0; i < 4; i++) m.bar([6.6, 2.7, -6.4], [6.6 + Math.sin(i * 1.57 + 0.5) * 0.5, 3.05, -6.4 + Math.cos(i * 1.57 + 0.5) * 0.5], 0.04, oak, 5);
+    // The kettle, on its own small stove by the window.
+    m.lathe(6.8, 0, 2.6, [[0, 0.6], [0.1, 0.62], [1.1, 0.55], [1.2, 0.66], [1.24, 0]], 12, { ...iron, cell: 3 });
+    m.box(6.24, 0.4, 2.6, 0.06, 0.36, 0.5, { tex: 'plain', tint: 0xff9a4c, glow: 0.8, solid: false, cell: 99 });
+    m.lathe(6.8, 1.24, 2.6, [[0, 0.3], [0.12, 0.4], [0.34, 0.36], [0.46, 0.14], [0.52, 0.05], [0.56, 0]], 10, { tex: 'plain', tint: 0x9aa8a4, solid: false, cell: 99 });
+    m.bar([6.44, 1.42, 2.6], [6.1, 1.72, 2.6], 0.05, { tex: 'plain', tint: 0x9aa8a4, solid: false, cell: 99 }, 6);
+    m.lamp(6, 1.4, 2.6, 0xff9a4c, 6, 1.1);
+    m.bar([7, 1.2, 3], [7, 11.2, 3], 0.16, { ...iron, cell: 3 }, 8);
+    // Files, by cloth. Ten shelves, and one with nothing on it but a label.
+    const q = chance(m, 6, 1, 6, 5);
+    for (let i = 0; i < 6; i++) {
+      const y = 0.3 + i * 1.5;
+      m.box(-1, y - 0.12, -8.9, 12, 0.12, 1, { ...oak, cell: 3 });
+      if (i === 2) continue;
+      for (let x = -6.6; x < 4.6; ) {
+        const w = 0.22 + q() * 0.3,
+          h = 0.86 + q() * 0.3;
+        if (q() < 0.88) m.box(x + w / 2, y, -9 + q() * 0.08, w - 0.03, h, 0.62, { tex: 'cloth', tint: [0x9c5a48, 0x5c6c74, 0xb09468, 0x6c7446, 0x7c5a60][Math.floor(q() * 5)], solid: false, cell: 99 }, 'b');
+        x += w;
+      }
+    }
+    for (const x of [-7.06, 5.06]) m.box(x, 0, -8.9, 0.16, 9, 1, { ...oak, cell: 3 });
     r.mark('snell', 4.4, 0.95, -2.6, -Math.PI / 2);
     r.mark('bed', -6.4, 0, 6.6, Math.PI);
     put(r, 'ro-page-office', 1.2, 1.76, -1.4);

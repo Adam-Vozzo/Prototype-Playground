@@ -145,7 +145,7 @@ const rooms: Lives = {
     lay(r);
     bed(r);
     await last.office(r);
-    woven(r, [...along(r, 5, 0, -7, N, 2, 2.4, {}), ...byDoors(r)]);
+    woven(r, [...along(r, 7.7, 0, -5, N, 1, 1, {}), ...byDoors(r)]);
     await life(r);
   },
   async core(r) {
