@@ -1,7 +1,7 @@
 /** The Cards, on the way: The Ear (from the Harness), Pasteboard Canyon, and the Waste Chute (out over the Creel). */
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
-import { at, board, drum, porch, c, deck, deco, glow, hung, iron, k, LAMP, lines, mix, oak, pages, panel, paper, parquet, rock, shade, shell, side, tau, tube, arc, WHITE, beam, type Coat, type P } from './hall';
+import { at, board, drum, porch, c, deck, deco, glow, hung, iron, k, LAMP, lines, mix, oak, pages, panel, paper, parquet, rock, shade, shell, side, spill, tau, tube, arc, WHITE, beam, type Coat, type P } from './hall';
 import { cards } from './pattern';
 
 const PI = Math.PI;
@@ -112,7 +112,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
     beam(m, [p[0], 0.5, p[1]], [q[0], 0.5, q[1]], 0.4, 0.2, oak);
   }
   for (let x = well[0] + 0.55; x < well[1] - 0.2; x += 0.55) m.box(x, 0.02, (well[2] + well[3]) / 2, 0.08, 0.1, well[3] - well[2], { ...iron, cell: 99 }, 'b');
-  for (const z of [-6, -3, 0]) m.box((well[0] + well[1]) / 2, -0.04, z, well[1] - well[0], 0.16, 0.16, deco(iron));
+  for (const z of [-6, -3, 0]) m.box((well[0] + well[1]) / 2, -0.06, z, well[1] - well[0], 0.16, 0.16, deco(iron));
   const tall = (at: number, y: number, hh: number, ww = 4.4) => ({ at, y, w: ww, h: hh });
   side(m, r, 'w', { shelves: [0, 30] });
   side(m, r, 'n', { wins: [tall(-6, 6, 14), tall(2, 6, 14), tall(10, 6, 14), tall(18, 6, 14), tall(26, 6, 14)] });
@@ -133,7 +133,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   deck(m, -24, 14, -17, 16.7, 32);
   const sheet = (ax: number, az: number, bx: number, bz: number, holes = false) => hung(m, (ax + bx) / 2, TOP - 0.03, (az + bz) / 2, Math.hypot(bx - ax, bz - az), TOP - 32.07, Math.atan2(-(bz - az), bx - ax), { holes });
   sheet(x0, 9.4, -24, 9.4, true);
-  sheet(-23.9, 9.6, -23.9, 13.7);
+  sheet(-23.9, 9.6, -23.9, 13.6);
   sheet(-24, 13.9, -17, 13.9);
   sheet(-17, 13.9, -17, 16.8, true);
   sheet(-24, 16.8, -17, 16.8);
@@ -155,6 +155,9 @@ const canyon: Shapes['canyon'] = (m, r) => {
   // One card short of all the others, with nothing leading to it.
   hung(m, 30, 31, -15, 6, 26, 0, { thick: 1.6 });
   r.mark('item:ca-lint-1', 30, 31, -15);
+  // The sun, in dots, as it comes between them.
+  for (const x of [-6, 2, 10, 18]) spill(m, x + 1.6, 0, 12.4 - ((x + 6) % 3), 3.6, 11, PI - 0.5, { power: 0.8 });
+  spill(m, 30, 0, 3, 3.4, 7, PI - 0.5, { power: 0.8 });
   board(m, r, cards.canyon, -34.6, 5, 2, PI / 2, 6);
   // Rock and scraps along the foot.
   k.nook(m, r, -26, 0, 14, 'returns');

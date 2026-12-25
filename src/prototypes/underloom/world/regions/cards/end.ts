@@ -1,6 +1,7 @@
 /** The Cards, at the far end: the Deckles' yard, the Blanks, the Reading, the Last Card, and the door to the weather. */
+import type { Mason } from '../../../areas/mason';
 import type { Shapes } from '../../types';
-import { b, beam, c, climb, deck, g, glow, hung, iron, k, LAMP, lines, oak, pages, panel, paper, parquet, rail, rock, shade, shell, side, tau, WHITE, type Coat, type P } from './hall';
+import { b, beam, c, climb, deck, g, glow, hung, iron, k, LAMP, lines, oak, pages, panel, paper, parquet, rail, rock, shade, shell, side, spill, tau, WHITE, type Coat, type P } from './hall';
 
 const PI = Math.PI;
 
@@ -88,6 +89,7 @@ const reading: Shapes['reading'] = (m, r) => {
   r.mark('reader', ...ARENA, PI);
   r.mark('quillon', -15.2, 12, -17.4, 0.9);
   r.mark('item:ca-pocket-read', ...ARENA);
+  for (const x of [-6, 2, 10]) spill(m, x + 1, 0, 14.6, 4.4, 13, PI - 0.45, { power: 0.8 });
   // Chairs for forty, stacked: nobody has come for a while. All of it round the edge.
   for (const [x, z, h] of [[-13.6, 17, 3], [18.6, 18.6, 2.4], [19.4, -13, 3.4], [-12.6, -9.6, 4]]) k.stack(m, x, 0, z, 2.6, h, 2.2, {});
   k.reader(m, 6, 0, -17.6, 6, { yaw: 0, h: 4 });
@@ -101,6 +103,19 @@ const reading: Shapes['reading'] = (m, r) => {
 };
 
 /* ---------- The Last Card ---------- */
+
+/** A pair of them, a little open, points down: two loops, two shanks that cross, two blades. */
+function scissors(m: Mason, coat: Coat, at: (x: number, y: number) => P) {
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 12; i++) {
+      const [p, q] = [(i * tau) / 12, ((i + 1) * tau) / 12],
+        on = (a: number, r: number) => at(s * 0.62 + Math.sin(a) * r * 0.86, 1.25 + Math.cos(a) * r);
+      m.quad(on(p, 0.34), on(q, 0.34), on(q, 0.54), on(p, 0.54), coat);
+    }
+    m.poly([at(s * 0.52, 0.76), at(s * 0.34, 0.82), at(-s * 0.1, 0.02), at(s * 0.12, 0)], coat);
+    m.poly([at(s * 0.12, 0), at(-s * 0.1, 0.02), at(-s * 0.5, -1.95), at(-s * 0.36, -1.5)], coat);
+  }
+}
 
 const lastcard: Shapes['lastcard'] = (m, r) => {
   const [x0, x1, z0, z1] = [-r.w / 2 + 0.6, r.w / 2 - 0.6, -r.d / 2 + 0.6, r.d / 2 - 0.6];
@@ -119,17 +134,14 @@ const lastcard: Shapes['lastcard'] = (m, r) => {
   m.box(cx, 0, cz, w + 2.4, 0.8, 3, { ...oak }, 'b', parquet);
   for (const s of [-1, 1]) m.box(cx + s * (w / 2 + 0.2), 0.8, cz, 0.4, h, 0.6, oak, 'b');
   m.box(cx, 0.8 + h, cz, w + 0.8, 0.4, 0.6, oak);
-  // Card, but for a pair of scissors: two loops, a pin, two blades.
-  const face: Coat = { ...paper, cell: 99, double: true, tint: 0xfff2d8 };
-  const [y0, mid] = [0.8, 0.8 + h * 0.5];
-  for (const [a, z, lo, hi] of [[-w / 2, -0.9, y0, y0 + h], [0.9, w / 2, y0, y0 + h], [-0.9, 0.9, y0, mid - 1.6], [-0.9, 0.9, mid + 1.7, y0 + h]]) m.quad([cx + a, lo, cz], [cx + z, lo, cz], [cx + z, hi, cz], [cx + a, hi, cz], face);
-  const tri = (...p: [number, number][]) => m.poly(p.map(([x, y]): P => [cx + x, mid + y, cz]), { ...face });
-  tri([-0.9, 0.2], [-0.16, 0.2], [-0.36, 1.7], [-0.9, 1.7]);
-  tri([0.16, 0.2], [0.9, 0.2], [0.9, 1.7], [0.36, 1.7]);
-  tri([-0.1, 0.4], [0.1, 0.4], [0.24, 1.7], [-0.24, 1.7]);
-  tri([-0.9, -1.6], [-0.72, -1.6], [-0.72, 0.2], [-0.9, 0.2]);
-  tri([0.72, -1.6], [0.9, -1.6], [0.9, 0.2], [0.72, 0.2]);
-  tri([-0.16, -1.6], [0.16, -1.6], [0.16, -0.2], [-0.16, -0.2]);
+  // One hole in it, and the lamp behind that. In front it lies on the floor, twice as long.
+  const [y0, mid] = [0.8, 0.8 + h * 0.5],
+    lit: Coat = { tex: 'plain', tint: WHITE, glow: 1, solid: false, cell: 99, double: true };
+  m.quad([cx - w / 2, y0, cz], [cx + w / 2, y0, cz], [cx + w / 2, y0 + h, cz], [cx - w / 2, y0 + h, cz], { ...paper, cell: 99, tint: 0xfff2d8 });
+  m.quad([cx + w / 2, y0, cz - 0.05], [cx - w / 2, y0, cz - 0.05], [cx - w / 2, y0 + h, cz - 0.05], [cx + w / 2, y0 + h, cz - 0.05], { tex: 'plain', tint: 0xf6ecd8, cell: 99 });
+  scissors(m, lit, (x, y) => [cx + x, mid + y, cz + 0.03]);
+  scissors(m, { ...lit, tint: 0xd8c8a8, glow: 0.5 }, (x, y) => [cx + x, mid + y, cz - 0.08]);
+  scissors(m, { ...lit, glow: 0.75 }, (x, y) => [cx - x * 1.25, 0.025, cz + 6.2 - y * 1.7]);
   m.clip(cx, y0, cz, w, h, 0.2, 'wood');
   for (const s of [-1, 1]) c.lamp(m, r, cx + s * 4.6, 5.4, cz + 1.4, { kind: 'post', h: 0.01, color: WHITE, reach: 10, power: 1.4 });
   m.lamp(cx, 5, cz - 4, WHITE, 12, 1.4);
@@ -163,6 +175,6 @@ const stormdoor: Shapes['stormdoor'] = (m, r) => {
   void x0; void x1; void z1;
 };
 
-void b; void glow; void hung; void lines; void pages; void panel; void shade; void tau;
+void b; void glow; void hung; void lines; void pages; void panel; void shade;
 const end: Shapes = { yard, blanks, reading, lastcard, stormdoor };
 export default end;

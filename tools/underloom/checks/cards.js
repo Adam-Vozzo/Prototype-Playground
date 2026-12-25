@@ -15,6 +15,10 @@ const d = await drive({ stitches: 'running', events: after ? ['reader'] : [], te
   out = {};
 const does = (name) => !only.length || only.includes(name),
   spot = () => own(d, p.pos).toArray().map((n) => +n.toFixed(1));
+/** One of them by itself: if it breaks, the rest still say what they found. */
+const part = async (name, f) => {
+  if (does(name)) await f().catch((e) => (out[name] = `broke: ${e.message}`));
+};
 /** From one moving floor to the next, each when it is there. */
 async function hops(points, r, falls = 6) {
   let i = 0;
@@ -42,15 +46,17 @@ async function hops(points, r, falls = 6) {
   }
   return `all ${points.length}`;
 }
-const strike = async (mark) => {
-  const at = w.here.mark(mark).at,
-    c = g.things.find((e) => e.kind === 'card' && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) < 1);
-  c?.hit({ kind: 'strike', damage: 1, from: p, at: at.clone(), dir: at.clone().set(0, 0, 1), knock: 1 }, g);
-  g.bus.emit('hit', { target: c, hit: {}, result: 'clink' });
+/** Strike the card on the wall of the room one is in. */
+const strike = async () => {
+  const c = [...g.things].find((e) => e.kind === 'card' && w.here.box.containsPoint(e.pos)),
+    at = c.pos.clone(),
+    hit = { kind: 'strike', damage: 1, from: p, at, dir: d.w.here.p(0, 0, 1).sub(d.w.here.p(0, 0, 0)), knock: 1 };
+  c.hit(hit, g);
+  g.bus.emit('hit', { target: c, hit, result: 'clink' });
 };
-if (does('drawers')) {
+await part('drawers', async () => {
   await d.start('cards.index', 'ca-5');
-  if (after) await strike('board:index');
+  if (after) await strike();
   const tries = [];
   for (let k = 0; k < 4; k++) {
     const D = DRAWERS.map((e) => [Math.sin(e.a) * 20.4, e.y, Math.cos(e.a) * 20.4]);
@@ -60,8 +66,8 @@ if (does('drawers')) {
   }
   await d.to(...[DRAWERS[7].a + 0.13].map((a) => [Math.sin(a) * 20.2, 22, Math.cos(a) * 20.2])[0], 'jump');
   out.drawers = { tries, then: spot() };
-}
-if (does('light')) {
+});
+await part('light', async () => {
   await d.start('cards.holes', 'ca-5');
   const tries = [];
   for (let k = 0; k < 4; k++) {
@@ -71,8 +77,8 @@ if (does('light')) {
   }
   await d.to(-18.4, 13.4, -4, 'jump');
   out.light = { tries, then: spot() };
-}
-if (does('press')) {
+});
+await part('press', async () => {
   // Straight through as fast as one can, without reading a thing; and by the card, a wave at a time.
   await d.start('cards.press', 'ca-4');
   let hits = 0;
@@ -82,8 +88,8 @@ if (does('press')) {
   await d.go([[0, 0, -21], [0, 0, 20]]);
   out.press = { running: spot(), stitches: hp - p.hp, hits };
   g.cheats.god = true;
-}
-if (does('slide')) {
+});
+await part('slide', async () => {
   await d.start('cards.chute', 'ca-17');
   const t0 = d.time;
   await d.to(-5.4, 56, -5.8);
@@ -91,8 +97,8 @@ if (does('slide')) {
   await d.until(() => (own(d, p.pos).y > 50 && d.lean(w.here.p(-7, 53, 2), 0.6), (top = Math.max(top, Math.hypot(p.vel.x, p.vel.z))), own(d, p.pos).y < 4), 40);
   d.still();
   out.slide = { seconds: +(d.time - t0).toFixed(1), fastest: +top.toFixed(1), at: spot() };
-}
-if (does('chain')) {
+});
+await part('chain', async () => {
   await d.start('cards.chain', 'ca-10');
   const some = () => own(d, g.solids.movers.find((m) => Math.abs(own(d, m.node.position).z + 4) < 0.1)?.node.position ?? p.pos);
   const go = async () => {
@@ -102,11 +108,11 @@ if (does('chain')) {
   };
   const was = [];
   for (let k = 0; k < 9; k++) was.push(await go());
-  await strike('board:chain');
+  await strike();
   await d.wait(1);
   const then = [await go(), await go()];
-  await strike('board:chain');
+  await strike();
   await d.wait(1);
   out.chain = { was, struck: then, again: await go() };
-}
+});
 return { ...out, ...d.report() };

@@ -84,9 +84,9 @@ const ring = (from, at, off) => async (d) => {
       await d.frame();
     }
     const seen = d.p.reach?.at.distanceTo(mark) ?? 99,
-      from = d.p.pos.clone().setY(d.p.pos.y + 1.2),
-      far = from.distanceTo(mark),
-      wall = g.solids.ray(from, mark.clone().sub(from).normalize(), far - 0.4);
+      hand = d.p.pos.clone().setY(d.p.pos.y + 1.2),
+      far = hand.distanceTo(mark),
+      wall = g.solids.ray(hand, mark.clone().sub(hand).normalize(), far - 0.4);
     if (seen > 1) d.log.push(`    looking for the ring: ${seen.toFixed(1)} m off, ${far.toFixed(1)} m away, pitch ${g.rigging.pitch.toFixed(2)}, eye ${eye.clone().sub(w.here.p(0, 0, 0)).toArray().map((v) => v.toFixed(1))}${wall ? `, wall at ${wall.point.clone().sub(w.here.p(0, 0, 0)).toArray().map((v) => v.toFixed(1))}` : ''}`);
     const held = await d.line(at, { hold: false });
     d.tilt = was;

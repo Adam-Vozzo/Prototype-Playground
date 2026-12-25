@@ -1,6 +1,6 @@
 /** The Cards, in the middle: the round Index, the copyists' dormitory in the cliff, and the room that isn't in the Index. */
 import type { Shapes } from '../../types';
-import { arc, at, b, board, c, climb, deco, drum, glow, iron, k, LAMP, lip, mix, oak, pages, panel, paper, parquet, porch, rail, ringDeck, ringStair, rock, shade, shell, side, tau, tube, WHITE, type Coat, type Gap, type P } from './hall';
+import { arc, at, b, board, c, climb, deco, drum, glow, iron, k, LAMP, lip, mix, oak, pages, panel, paper, parquet, porch, rail, ringDeck, ringStair, rock, shade, shell, side, spill, tau, tube, WHITE, written, type Coat, type Gap, type P } from './hall';
 import { cards } from './pattern';
 
 const PI = Math.PI,
@@ -43,6 +43,14 @@ const index: Shapes['index'] = (m, r) => {
     const [x, , z] = at(a, R - 0.12);
     m.at(x, 0, z, a + PI, () => m.box(0, 0, 0, 0.5, 39.4, 0.34, deco({ ...oak }), 'nbt'));
   }
+  // The wall itself is a card: a line of it is lit between the galleries, and one above, and goes round and round.
+  const round = (u: number): [number, number, number] => {
+    const [x, , z] = at(u / R, R - 0.4);
+    return [x, z, u / R + PI];
+  };
+  written(m, cards.index.rows, round, 0, tau * R - 1, 25, [1.15, 0.72]);
+  written(m, cards.canyon.rows, round, 0, tau * R - 1, 36.4, [1.15, 0.72]);
+  written(m, cards.press.rows, round, tau * R * 0.02, tau * R * 0.5, 10.6, [1.15, 0.72]);
   // Two galleries. The first has a piece out of it, over the last of the great drawers.
   const last = DRAWERS[7].a;
   ringDeck(m, last + 5 * deg, last - 5 * deg + tau, RING.r0, R, RING.one, { open: [[PI - 0.16 + tau, PI + 0.16 + tau], [90 * deg + tau, 106 * deg + tau], [last, last + 12 * deg]] });
@@ -63,11 +71,15 @@ const index: Shapes['index'] = (m, r) => {
     });
   }
   // A lid with holes in it: a lamp the size of a pond behind card.
-  m.poly(Array.from({ length: 24 }, (_, i) => at((-i * tau) / 24, R, 39.4)), { ...k.wood, cell: 5 });
+  m.poly(Array.from({ length: 24 }, (_, i) => at((-i * tau) / 24, R, 39.32)), { ...k.wood, cell: 5 });
   m.poly(Array.from({ length: 16 }, (_, i) => at((-i * tau) / 16, 8, 39.3)), { tex: 'dotlight', tint: k.hue.white, glow: 1, solid: false, cell: 99, uv: 5 });
   for (const q of [8, 14]) tube(m, Array.from({ length: 25 }, (_, i) => at((i * tau) / 24, q, 39.1)), 0.34, deco(oak), { n: 5 });
   m.lamp(0, 34, 0, WHITE, 30, 1.7);
   r.ceiling(oak);
+  for (let i = 0; i < 8; i++) {
+    const a = ((i + 0.5) * tau) / 8;
+    spill(m, Math.sin(a) * 5.4, 0, Math.cos(a) * 5.4, 3.4, 5.4, a, { power: 0.75, wide: 1.9 });
+  }
   r.mark('shaft', 0, 39, 0);
   // The hoist, for whoever has a trolley.
   r.mark('hoist', 0, 0, -16.5);

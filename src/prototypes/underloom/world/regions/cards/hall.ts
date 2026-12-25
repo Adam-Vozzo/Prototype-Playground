@@ -363,10 +363,27 @@ export function hung(m: Mason, x: number, y: number, z: number, w: number, h: nu
     if (o.holes) (m.quad([-w / 2, 0, 0], [w / 2, 0, 0], [w / 2, h, 0], [-w / 2, h, 0], face), m.clip(0, 0, 0, w, h, t, 'wood'));
     else m.box(0, 0, 0, w, h, t, face, 'ewtb');
     for (const s of [-1, 1]) m.box(s * (w / 2 - 0.06), 0, 0, 0.12, h, t + 0.06, deco(pages), 'tb');
-    for (const q of [0, h - 0.16]) m.box(0, q, 0, w, 0.16, t + 0.08, deco(pages));
+    for (const q of [0.01, h - 0.17]) m.box(0, q, 0, w - 0.03, 0.16, t + 0.08, deco(pages));
   });
 }
 /** Lamps in the way they hang everywhere here: white glass, on a brass arm or a cord. */
 export const glow = (m: Mason, r: Kit, x: number, y: number, z: number, reach = 12, power = 1, color = LAMP) => {
   c.lamp(m, r, x, y, z, { kind: 'hang', drop: 1.6, color, reach, power });
 };
+/** Light that has come through a card, lying on a floor: `x`,`z` its near edge, `long` how far it reaches along `yaw`, wider and further apart as it goes. */
+export function spill(m: Mason, x: number, y: number, z: number, w: number, long: number, yaw: number, o: { power?: number; wide?: number } = {}) {
+  const e = (w * (o.wide ?? 1.25)) / 2;
+  m.at(x, y + 0.022, z, yaw, () =>
+    m.quad([-e, 0, long], [e, 0, long], [w / 2, 0, 0], [-w / 2, 0, 0], { tex: 'dotlight', tint: k.hue.white, glow: o.power ?? 0.8, solid: false, cell: 99 }, [[0, 0], [w / 3, 0], [w / 3, long / 3.6], [0, long / 3.6]]),
+  );
+}
+/** Holes with a lamp behind them, written round a wall: `rows` of a card, `each` metres apart, over and over from `from` to `to`. */
+export function written(m: Mason, rows: string[], at: (u: number) => [x: number, z: number, yaw: number], from: number, to: number, y: number, each: [across: number, up: number], size: [number, number] = [0.34, 0.5]) {
+  const n = Math.round((to - from) / each[0]);
+  for (let i = 0; i < n; i++)
+    rows.forEach((row, j) => {
+      if (row[i % row.length] !== 'x') return;
+      const [x, z, yaw] = at(from + (i + 0.5) * each[0]);
+      m.at(x, y + j * each[1], z, yaw, () => m.quad([-size[0] / 2, 0, 0], [size[0] / 2, 0, 0], [size[0] / 2, size[1], 0], [-size[0] / 2, size[1], 0], { tex: 'plain', tint: k.hue.white, glow: 1, solid: false, cell: 99 }));
+    });
+}

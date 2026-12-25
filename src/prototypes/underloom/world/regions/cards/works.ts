@@ -1,6 +1,6 @@
 /** The Cards, where the machines are: the Press, the Hall of Holes, the Laced Stair and the Chain Drive. */
 import type { Shapes } from '../../types';
-import { around, b, beam, board, c, chance, climb, deck, deco, glow, hung, iron, k, LAMP, lip, oak, pages, panel, paper, parquet, rail, shade, shell, side, tau, tube, WHITE, type Coat, type P } from './hall';
+import { around, b, beam, board, c, chance, climb, deck, deco, glow, hung, iron, k, LAMP, lip, oak, pages, panel, paper, parquet, rail, shade, shell, side, spill, tau, tube, WHITE, type Coat, type P } from './hall';
 import { laced } from '../../../player/holds';
 import { cards } from './pattern';
 
@@ -40,6 +40,7 @@ const press: Shapes['press'] = (m, r) => {
   // Out of the way of the lot, for whoever is waiting: a step against the wall by the door.
   k.stack(m, -11, 0, -22.6, 4, 1.6, 3, {});
   k.nook(m, r, 11, 0, -23, 'returns');
+  for (const [i, z] of [-7.5, -0.9, 5.7, 12.3].entries()) spill(m, 11.6 - (i % 2) * 3, 0.004, z + 0.7, 1.4, 9, -PI / 2, { wide: 1 });
   for (const [x, z] of [[-4, -21.6], [4, 19.4], [-8, 19]]) r.mark('den', x, 0, z);
   for (const z of [-14, -7.5, -0.9, 5.7, 12.3, 19]) r.mark('haunt', -2, 0, z);
   for (const [x, y, z] of [[0, 18, -22], [-13, 18, -8], [-13, 18, 10], [0, 18, 22]]) glow(m, r, x, y, z, 14, 1.1);
@@ -76,6 +77,7 @@ const holes: Shapes['holes'] = (m, r) => {
   // Under the roof: a card as big as a floor, hung level, and a mirror to throw the light through it.
   for (const x of [-20, -10, 0, 10, 20]) m.box(x, SIEVE + 0.3, 0, 0.3, 0.3, r.d - 1.4, deco(oak));
   m.quad([x0 + 2, SIEVE, z0 + 2], [x1 - 2, SIEVE, z0 + 2], [x1 - 2, SIEVE, z1 - 2], [x0 + 2, SIEVE, z1 - 2], { tex: 'punched', tint: 0xa8987c, solid: false, double: true, cell: 4 });
+  for (const [x, z, w, l] of [[-9, 14, 7, 12], [2, 0, 6, 9], [12, 6, 5, 12]]) spill(m, x, 0, z, w, l, PI - 0.3, { power: 0.45, wide: 1.1 });
   // A pier of card where the road ends: from here it is a long way to the door, with nothing in between.
   k.stack(m, -18.4, 0, -4, 5, 13.4, 5, { n: 9, slip: 0.05 });
   // The door out, twelve metres up. Two sheets of card stand under it, close enough to touch both.
@@ -131,6 +133,7 @@ const lacestair: Shapes['lacestair'] = (m, r) => {
   // Somewhere to get off half way: the reader's own shelf, with a chair.
   deck(m, x0, -2, -9, 9, 22, { wall: 'w', rail: '' });
   k.desk(m, r, -11.8, 22, 6.6, { yaw: PI / 2 });
+  for (const x of [-6, 6]) spill(m, x + 1.4, 0, 11.4, 3.8, 9, PI - 0.4, { power: 0.8 });
   // A bed at the foot, behind stacks, where nothing sees in.
   k.stack(m, 9.4, 0, -6.4, 6, 3.4, 1.6, {});
   k.stack(m, 5.6, 0, -8.6, 1.6, 2.6, 2.6, {});
@@ -197,6 +200,7 @@ const chain: Shapes['chain'] = (m, r) => {
   rail(m, [-11.95, 48, -1.6], [-11.95, 48, z1]);
   rail(m, [-16.6, 48, -7.3], [-11.95, 48, -7.3]);
   for (const [x, z] of [[-12.6, 12], [-12.6, 2], [-16.2, -6.6]]) m.bar([x, 47.6, z], [x, 59.4, z], 0.09, deco(iron), 5);
+  for (const x of [-14, 13]) spill(m, x, 0, -11.6, 4, 10, 0.3, { power: 0.6 });
   // For whoever had to oil it: three ladders, and two landings to be out of breath on.
   k.ladder(m, -18.8, 0, -4.2, 16.7, { yaw: PI, lean: 2.8 });
   deck(m, x0, -1.2, -16, 8, 16, { wall: 'w', rail: 'e' });
