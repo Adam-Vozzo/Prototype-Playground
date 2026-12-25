@@ -20,7 +20,11 @@ t = sheet.tile("cap", 32, 12)
 t.fill("1c1a1c", "3a3432", "7a6a50", lambda u, v: 0.4 + 0.3 * sin(u * tau * 8), grain=0.08)
 t = sheet.tile("eye", 8, 8)
 t.fill("0a0a0c", "121014", "1c181c", None)
-t.oval(1, 1, 4, 4, "fff4d6")
+t.rect(2, 2, 2, 2, "fff4d6")
+for x in range(8):
+    for y in range(8):
+        if (x - 3.5) ** 2 + (y - 3.5) ** 2 > 14:
+            t.cut(x, y)
 t = sheet.tile("lace", 40, 48)  # v from the root to the tips
 t.fill("5a4a34", "a08a62", "d8c8a0", lambda u, v: 0.95 - 0.8 * v, blotch=0.15, grain=0.08)
 for y in range(6, 48, 7):

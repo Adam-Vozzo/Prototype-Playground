@@ -234,7 +234,7 @@ export class Society {
         if (o.immovable || Math.abs(c.pos.y - o.pos.y) > Math.max(c.height, o.height)) continue;
         push(c, o, c.nature.body.radius + o.nature.body.radius);
       }
-      if (p && p.seizedBy !== c && p.carrying !== c && Math.abs(c.pos.y - p.pos.y) < Math.max(c.height, 1.2) && c.species !== 'heddle') {
+      if (p && p.seizedBy !== c && p.carrying !== c && c.pos.y - p.pos.y < Math.max(c.height, 1.2) && p.pos.y - c.pos.y < Math.max(0.5, c.height * 0.8) && c.species !== 'heddle') {
         const dx = c.pos.x - p.pos.x,
           dz = c.pos.z - p.pos.z,
           d = Math.hypot(dx, dz),

@@ -1157,7 +1157,7 @@ export class Creature implements Entity {
       v.copy(this.wish).multiplyScalar(this.speed * slowed(this));
       this.vel.lerp(v, k);
     }
-    const r = this.game.solids.move(this.pos, this.takeShove(y.copy(this.vel).multiplyScalar(dt)), this.body.radius, Math.max(this.height, this.body.radius * 2));
+    const r = this.game.solids.move(this.pos, this.takeShove(y.copy(this.vel).multiplyScalar(dt)), this.body.radius, Math.max(this.height, this.body.radius * 2), this.ignore);
     this.grounded = r.grounded;
     if (r.grounded && this.vel.y < 0) this.vel.y = 0;
     if (r.wall) {
@@ -1192,7 +1192,7 @@ export class Creature implements Entity {
       if (this.vel.y * dt > room) this.vel.y = room > 0 ? room / Math.max(dt, 1e-3) : Math.max(-2.5, room * 5);
     } else this.vel.multiplyScalar(Math.exp(-dt * 0.7));
     const was = this.pos.y,
-      r = this.game.solids.move(this.pos, this.takeShove(y.copy(this.vel).multiplyScalar(dt)), this.body.radius, Math.max(this.height, this.body.radius * 2));
+      r = this.game.solids.move(this.pos, this.takeShove(y.copy(this.vel).multiplyScalar(dt)), this.body.radius, Math.max(this.height, this.body.radius * 2), this.ignore);
     if (r.wall) {
       const into = this.vel.dot(r.wall);
       if (into < 0) this.vel.addScaledVector(r.wall, -into);

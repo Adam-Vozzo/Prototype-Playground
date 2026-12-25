@@ -35,6 +35,8 @@ interface Breath {
 }
 /** Its own top is not the floor. */
 type Bubble = Creature & { under?: Mover };
+/** Is there a wind blowing up through it just now? */
+const draught = (c: Creature) => c.game.solids.zones.some((z) => z.kind === 'updraft' && z.on !== false && z.box.containsPoint(p.copy(c.pos).setY(c.pos.y + 0.6)));
 /** How far down the floor is, and where. */
 function floor(c: Bubble, far = 30) {
   return c.game.solids.ray(p.copy(c.pos).setY(c.pos.y + 0.3), DOWN, far, c.under);
@@ -94,8 +96,9 @@ function strain(c: Creature, b: Breath): Behaviour {
     run() {
       c.look = b.by?.pos ?? null;
       c.busy = 0.1;
-      // Down, slowly, with great dignity.
-      c.go(spot.copy(c.pos).setY(c.pos.y - 3), b.load > 0 ? 1.1 : 0.4, 0.1, 'fly');
+      // Down, slowly, with great dignity. Unless there is a draught under the two of you, and then it is a lift.
+      if (draught(c)) c.go(spot.copy(c.pos).setY(c.pos.y + 6), 6.5, 0.1, 'fly');
+      else c.go(spot.copy(c.pos).setY(c.pos.y - 3), b.load > 0 ? 1.1 : 0.4, 0.1, 'fly');
       c.play('strain');
     },
   };
@@ -104,6 +107,7 @@ function strain(c: Creature, b: Breath): Behaviour {
 /** Everything about where to be follows from how hot it is. */
 function float(c: Creature, b: Breath): Behaviour {
   let over: V3 | null = null,
+    ride: Zone | null = null,
     stay = 0,
     low = 0,
     high = 6,
@@ -112,7 +116,7 @@ function float(c: Creature, b: Breath): Behaviour {
     let best: Zone | null = null,
       d = 26;
     for (const z of c.game.solids.zones) {
-      if (z.kind !== 'updraft' || z.on === false) continue;
+      if (z.kind !== 'updraft') continue;
       const to = flat(z.box.getCenter(p), c.pos);
       if (to < d && (!c.home || c.home.intersectsBox(z.box))) ((d = to), (best = z));
     }
@@ -125,19 +129,21 @@ function float(c: Creature, b: Breath): Behaviour {
       if (!over || (stay -= dt) < 0) {
         stay = 12 + 14 * c.rand();
         // For pleasure, if there is a draught anywhere: they go up it, and come down, and go up it.
-        const z = c.rand() < 0.75 ? shaft() : null;
+        const z = (ride = c.rand() < 0.75 ? shaft() : null);
         over = z ? z.box.getCenter(new T.Vector3()).setY(z.box.min.y) : (c.stroll(c.trailhead, 9)?.clone() ?? c.trailhead.clone());
         const down = c.game.solids.ray(p.copy(over).setY(over.y + 1), DOWN, 20);
         low = (down?.point.y ?? over.y) + 0.7;
         const lid = c.game.solids.ray(p.copy(over).setY(low + 1), UP, 24);
         high = Math.min(low + (z ? 14 : 7.5), (lid?.point.y ?? 1e3) - c.height - 0.5, (c.home?.max.y ?? 1e3) - c.height);
       }
-      const { x, y, z } = over;
-      void y;
-      const k = clamp((b.air - 0.22) / 0.7);
+      const { x, z } = over;
+      // Some draughts come and go. Then it is up with a rush and down again, and up, and it never gets tired of it.
+      const blown = !!ride && draught(c),
+        k = blown ? 1 : ride?.on === false ? 0 : clamp((b.air - 0.22) / 0.7);
+      if (blown) b.air = Math.min(1, b.air + dt * 0.12);
       spot.set(x + 0.5 * Math.sin(c.game.time * 0.31 + c.id), low + (high - low) * k, z + 0.5 * Math.cos(c.game.time * 0.27 + c.id));
       c.doing = c.vel.y > 0.08 ? 'rising' : c.vel.y < -0.08 ? 'coming down' : 'floating';
-      if (c.go(spot, c.nature.pace.walk, 0.35, 'fly') === 'lost') stay = 0;
+      if (c.go(spot, blown ? 5 : ride ? 2 : c.nature.pace.walk, 0.35, 'fly') === 'lost') stay = 0;
       if ((puff -= dt) < 0) {
         puff = 2.5 + 4 * c.rand();
         c.game.fx.steam(c.mouth(p), DOWN, 0.5);
@@ -301,6 +307,7 @@ const scald: Nature = {
       c.radius = round * (0.6 + 0.4 * b.air);
       rig.rider!.updateWorldMatrix(true, false);
       top.position.setFromMatrixPosition(rig.rider!.matrixWorld);
+      if (b.air > 0.35 && c.vel.y < 6.5 && draught(c)) c.vel.y += (6.5 - c.vel.y) * (1 - Math.exp(-dt * 3));
       c.matter.heat = Math.min(c.matter.heat, 0.3);
       // There is only a top when there is somebody to stand on it.
       let rider: Entity | null = null,
