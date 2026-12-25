@@ -1,5 +1,5 @@
 /** What the Treaders left in their streets when the water came: a tram, lanterns on wires, benches, and the iron that carries the shaft. */
-import { beam, deco, iron, k, oak, shade, stone, tau, tilted, turned, type Coat, type Kit, type Mason, type P } from './bed';
+import { beam, deco, iron, k, oak, shade, stone, tilted, turned, type Coat, type Kit, type Mason, type P } from './bed';
 
 /** A tramcar standing on its rails, along x, `lit` if somebody is still waiting for it to go. */
 export function tramcar(m: Mason, r: Kit, x: number, y: number, z: number, o: { yaw?: number; long?: number; roll?: number; lit?: boolean } = {}) {
@@ -74,5 +74,32 @@ export function bench(m: Mason, x: number, y: number, z: number, yaw: number, w 
 /** A pillar with a slot in it, and a clock over it that stopped. */
 export function pillarBox(m: Mason, x: number, y: number, z: number) {
   turned(m, x, y, z, [[0, 0.44], [0.2, 0.44], [0.24, 0.36], [1.5, 0.36], [1.54, 0.46], [1.66, 0.42], [1.86, 0.1]], 12, { ...iron, tint: 0xb05a48, solid: 'metal', cell: 99 });
-  void tau;
+}
+/** A diver's line from place to place, with corks on it, so that you can find your way back with the lamps out. */
+export function guide(m: Mason, pts: P[]) {
+  const cord = deco({ tint: 0xc8b48a, solid: false }),
+    cork = deco({ tint: 0xb0603c, solid: false });
+  pts.forEach((b, i) => {
+    turned(m, b[0], b[1] - 0.9, b[2], [[0, 0.09], [0.96, 0.05]], 6, deco({ ...iron, cell: 99 }));
+    if (!i) return;
+    const a = pts[i - 1],
+      far = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
+      n = Math.max(3, Math.round(far / 1.6)),
+      at = (u: number): P => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + Math.sin(u * Math.PI) * far * 0.07, a[2] + (b[2] - a[2]) * u];
+    for (let q = 0; q < n; q++) {
+      m.bar(at(q / n), at((q + 1) / n), 0.03, cord, 3);
+      if (q) turned(m, at(q / n)[0], at(q / n)[1] - 0.09, at(q / n)[2], [[0, 0.05], [0.09, 0.12], [0.18, 0.05]], 6, cork);
+    }
+  });
+}
+/** A diver's hat on a peg: copper, three round windows, and nobody. */
+export function helmet(m: Mason, x: number, y: number, z: number, s: number, yaw: number, lit = false) {
+  const copper: Coat = deco({ ...iron, tint: 0xc88a5c, cell: 99 });
+  m.at(x, y, z, yaw, () => {
+    turned(m, 0, 0, 0, [[0, s * 0.62], [s * 0.12, s * 0.62], [s * 0.2, s * 0.42], [s * 0.5, s * 0.5], [s * 0.85, s * 0.42], [s * 1.05, s * 0.16]], 12, copper);
+    for (const a of [-1.15, 0, 1.15]) m.at(0, s * 0.56, 0, a, () => tilted(m, 0, 0, s * 0.4, 0, Math.PI / 2, 0, () => {
+      turned(m, 0, 0, 0, [[0, s * 0.24], [s * 0.14, s * 0.22]], 10, copper);
+      turned(m, 0, s * 0.141, 0, [[0, s * 0.17], [0.005, s * 0.17]], 10, deco({ tint: lit ? k.hue.lamp : 0x2c4a48, glow: lit ? 0.9 : 0.12 }));
+    }));
+  });
 }

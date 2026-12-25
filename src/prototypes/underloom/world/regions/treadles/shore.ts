@@ -1,5 +1,6 @@
 /** Scenery at the edge of the lake: the Dry Gallery, the Windlass, the Lamp Room and the Diving Bell. */
 import type { Shapes } from '../../types';
+import { bench, festoon, helmet, pillarBox, tramcar } from './town';
 import { after, b, barrel, beam, brick, c, dark, deck, deco, flood, g, iron, k, knee, level, light, lines, oak, piers, setts, shade, silt, slabs, steps, stone, tube, turned, walling, wet, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
@@ -38,6 +39,16 @@ const shapes: Shapes = {
     for (const [x, w, h] of [[-23.4, 6, 10], [-16.6, 6.4, 11.4], [-9.6, 5.6, 9.4], [-2.8, 6.6, 11], [4, 5.4, 10], [10.6, 6.2, 11.6], [16.8, 5, 9]]) k.house(m, r, x, 0, -6, w, h, { deep: 4.6, lit: 0.45 });
     for (const [x, w, h] of [[5, 6, 9.6], [12, 6.4, 11], [19, 6, 9.8], [25.4, 5, 10.8]]) k.house(m, r, x, 0, 7, w, h, { yaw: Math.PI, deep: 3.8, lit: 0.45 });
     for (const [x, z] of [[-20, 3.4], [-6, -2.6], [8, 3.6], [22, -2.4]]) light(m, r, x, 0, z, 5.4, { reach: 17, power: 2.4 });
+
+    // A tram that got this far, lanterns somebody still sees to, a boat that came down and one that didn't.
+    tramcar(m, r, -13, 0.12, 1, { yaw: Math.PI + 0.04, lit: true, long: 8.4 });
+    for (const [x, h] of [[-19.6, 8], [-6, 8.6], [8, 8.2], [21.8, 7.6]]) festoon(m, r, [x, h, -6], [x + 2.4, h + 0.4, 6.8], 6, { sag: 1.1 });
+    pillarBox(m, 1, 0.1, 3.6);
+    bench(m, -3.2, 0.1, -4.9, 0);
+    bench(m, 14, 0.1, 5.6, Math.PI);
+    k.boat(m, -25.4, 0.7, -3, 5, { yaw: 0.5, roll: 0.5, tint: 0x9c8a68 });
+    k.boat(m, -8.4, y + 0.1, 8.4, 4.4, { yaw: W + 0.1, tint: 0xc8a878 });
+    bench(m, -27.6, Y, 8.6, Math.PI);
 
     /* the walk: a stage with steps into the water, west along the south wall, round, and east along the north one until it stops */
     const walk = (a: P, e: P, w = 2.5) => k.jetty(m, a, e, w, { down: 2.2, miss: 0.08 });
@@ -138,6 +149,15 @@ const shapes: Shapes = {
     light(m, r, -12.4, 6.5, 2.2, 3, { reach: 12 });
     c.lamp(m, r, -13.3, 3.6, -1.2, { kind: 'wall', yaw: W, color: k.hue.lamp });
     m.lamp(0, 52, 0, 0xa8d0c4, 26, 1.4);
+    // Where the lake stands at each wheel: a pale line all the way round, and the number of the wheel.
+    STOPS.slice(0, 4).forEach((y) => {
+      for (const [x, z, w, d] of [[0, -13.34, 26.6, 0.1], [0, 13.34, 26.6, 0.1], [-13.34, 0, 0.1, 26.6], [13.34, 0, 0.1, 26.6]]) m.box(x, y - 0.12, z, w, 0.24, d, deco({ tint: 0xc4cfbc, solid: false }), '');
+    });
+    // The bottom of it was a square, with a lamp in the middle, and nobody has seen it with the water out.
+    for (const [x, z, w, h, yaw] of [[8.2, -13.3, 6.4, 9, 0], [1.6, -13.3, 5.8, 8, 0], [13.3, -5.6, 6, 9.4, -W], [13.3, 1.2, 5.6, 8.4, -W], [8.4, 13.3, 6.6, 9.6, Math.PI], [1.4, 13.3, 6, 8.6, Math.PI]]) k.house(m, r, x, 0, z, w, h, { yaw, deep: 0.8, lit: 0.55 });
+    light(m, r, 4.4, 0, 0.6, 4.6, { reach: 14, power: 2.2 });
+    bench(m, 6.4, 0, 0.6, W);
+    k.boat(m, 7.4, 0.55, -6.6, 5, { yaw: 1.1, roll: 0.42, tint: 0x9c8a68 });
     r.mark('eel', 2, 2, 2);
     r.mark('nib', -7, 26, 10.4);
     r.mark('nib', 11, 19.5, 2);
@@ -210,6 +230,17 @@ const shapes: Shapes = {
     // Soles for eight sizes of foot, in a row on a kerb by the way out.
     for (let i = 0; i < 7; i++) for (const s of [-1, 1]) m.box(-11.6, 0.42, -8 + i * 1.9 + s * (0.3 - i * 0.03), 1.7 - i * 0.2, 0.16, 0.5 - i * 0.05, { ...iron, solid: false, tint: 0x8c948e, cell: 99 }, 'b');
     m.box(-11.6, 0, -2.4, 2.4, 0.42, 14, stone, 'b');
+    // Hats, for the same eight sizes of head, on two boards along the north wall. One of them is lit from inside.
+    for (const [row, z] of [[2, 1], [4.4, 1.3]]) {
+      m.box(-4.6, row, -13, 12, 0.14, 0.8, { ...oak, cell: 3 }, '');
+      for (const x of [-9.4, -4.6, 0.2]) knee(m, x, row, -13.4, 0.8);
+      for (let i = 0; i < 6; i++) if (row < 3 || i !== 3) helmet(m, -9.7 + i * 2, row + 0.14, -12.9, 0.62 + ((i * 5) % 4) * 0.14 * z, 0, row < 3 && i === 4);
+    }
+    m.lamp(-1.7, 2.8, -11.8, k.hue.lamp, 8, 1.4);
+    // His bench, with one hat being mended on it.
+    m.box(-5, 0, 11.9, 3.6, 0.9, 1.3, { ...oak, cell: 3 }, 'b');
+    helmet(m, -5.6, 0.9, 11.9, 0.8, Math.PI + 0.5);
+    bench(m, 0.2, 0, -11.6, 0);
     light(m, r, 12.4, by, -1.4, 3, { reach: 15, power: 2 });
     light(m, r, -2.6, 0, 11.8, 3.6, { reach: 14, power: 2.2 });
     light(m, r, -11.4, 0, 8, 3.2, { reach: 12 });

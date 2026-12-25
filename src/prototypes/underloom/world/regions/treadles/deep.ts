@@ -1,6 +1,6 @@
 /** Scenery under the water: First Sump, Crank Hall, the two Treadles, the Eel Race. The axle runs through four of them, at one height in the world. */
 import type { Shapes } from '../../types';
-import { bench, cradle, festoon, pillarBox, tramcar } from './town';
+import { bench, cradle, festoon, guide, pillarBox, tramcar } from './town';
 import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, iron, k, level, light, lines, piers, setts, shade, silt, slabs, steps, stone, tile, tube, turned, walling, type Box, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
@@ -38,7 +38,14 @@ const shapes: Shapes = {
     light(m, r, 9, 8, 16, 3.2, { reach: 13, power: 2 });
     light(m, r, 15.6, 0, -2.6, 3.6, { reach: 14, power: 2.4 });
     light(m, r, 16, 4, 7, 3, { out: true });
-    c.clutter(m, 14, 4, 4.4, 0.4, ['basket', 'bucket'], { n: 2, tint: 0xa0a890 });
+    // And ran a line between them, for coming back with the lamps out.
+    guide(m, [[-9.6, 24.9, -10.6], [-12.6, 20.9, -5], [-10.6, 16.9, 4.6], [-6.6, 12.9, 14.6], [8.6, 8.9, 14.4], [11.8, 4.9, 6.4], [14.4, 0.9, -2.4]]);
+    // What was here before it was a sump: a corner with four doors on it.
+    for (const [x, w, h] of [[-8.6, 6, 10], [-2.2, 5.6, 9], [4, 6, 11]]) k.house(m, r, x, 0, -9.96 - (x > 2.6 ? 7.2 : 0), w, h, { deep: 0.6, lit: 0.5 });
+    k.house(m, r, 17.3, 0, -8.6, 6.4, 10, { yaw: -W, deep: 0.8, lit: 0.6 });
+    k.boat(m, 1.4, 0.6, 9, 6, { yaw: 2.2, roll: 0.36, tint: 0x9c8a68 });
+    light(m, r, 1, 0, -4, 4.4, { reach: 14, power: 2 });
+    for (const [a, e, h] of [[[-12, 23.8, -9.94], [3, 23.8, -9.94], 5], [[-17, 11.9, 17.3], [-6, 11.9, 17.3], 4], [[8, 7.9, 7.96], [11, 7.9, 7.96], 4]] as [P, P, number][]) k.weeds(m, a, e, h);
     bubbles(m, r, -13.6, 16, 2, 9);
     bubbles(m, r, -2, 0, 3, 14);
     bubbles(m, r, 14, 4, 5.6, 7);
