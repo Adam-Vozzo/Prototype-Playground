@@ -41,6 +41,12 @@ function look(c: Creature, s: Mind) {
     const k = r.force * (1.1 - d / reach);
     if (k > score) ((best = o), (score = k), (far = d));
   }
+  // The big ones that fights are made of are told apart by name.
+  for (const o of game.things.all) {
+    if (o.kind !== 'target' || o.gone || !o.name?.startsWith('pike.')) continue;
+    const d = o.pos.distanceTo(c.pos);
+    if (d < KNOW * 1.5 && (!best || d < far)) ((best = o), (far = d));
+  }
   if (best) s.bad = { at: best.pos, who: best, until: game.time + 2.5, d: far };
   else if (s.bad) {
     s.bad.d = s.bad.at.distanceTo(c.pos);
