@@ -11,7 +11,9 @@ Paths are under `src/prototypes/underloom/`. Edit only your own files. Need some
 | Name | Files |
 | --- | --- |
 | `main` (coordinator) | `world/plan/*`, `world/types.ts`, `fauna/web.ts`, docs, `meta.ts` |
-| `engine` | `game/*`, `world/*.ts`, `areas/mason.ts`, `index.ts`, `fauna/{nav,society,warden}.ts`, `sim/{cycle,rest}.ts`, `tools/underloom/{plan,room,shot}.mjs` |
+| `engine` | `game/*` and `world/*.ts` but for `keeper`'s, `areas/mason.ts`, `index.ts`, `fauna/{nav,society,warden}.ts`, `sim/cycle.ts`, `tools/underloom/{plan,room,shot}.mjs` |
+| `keeper` | `game/save.ts`, `sim/rest.ts`, `world/{life,follow,fall}.ts` |
+| `boss-a` | `bosses/*`, boss models. Read [bosses.md](bosses.md) once it exists |
 | `hero` | `player/*`, `sim/notions.ts`, `sim/purse.ts`, `sim/items.ts` (new: everything the plan can hand you), `models/Ravel.glb` |
 | `ui` | `ui/*`, `style.css` |
 | `story` | `story/*` (new), `people/*` except models and rigs, `sim/{commissions,shop}.ts` |
