@@ -28,6 +28,7 @@ const drifts: RegionPlan = {
     },
     fold: {
       name: 'Wray\'s Fold', role: 'rest', mins: 6, secs: 12, bed: 'fold',
+      palette: 'driftsHearth',
       idea: 'A hut, a stove, and Teasel Wray, who combs the Fleeces and knows every one by its complaint. She will tell you how to stand on the lee side of an animal.',
       stands: { wray: 'Her own hearth.' },
       items: [{ id: 'tacking', kind: 'stitch', what: 'tacking', how: 'The pin out of Wray\'s own hat. A loan.' }, { id: 'dr-page-wray', kind: 'page', what: 'wray' }],
@@ -54,38 +55,45 @@ const drifts: RegionPlan = {
     },
     mill: {
       name: 'The Buried Mill', role: 'way', mins: 5, secs: 18, bed: 'mill',
+      palette: 'driftsWorks',
       idea: 'In through an attic window. The mill is all there underneath, desks and all, with the drift pressed against the glass like a face.',
       items: [{ id: 'dr-page-mill', kind: 'page', what: 'mill' }],
       life: { nib: 3, teasel: 2 },
     },
     drums: {
       name: 'Carding Drums', role: 'test', mins: 5, secs: 16,
+      palette: 'driftsWorks',
       idea: 'Rollers with teeth, still turning. Slide under, wait on top, and ride the last one round.',
       items: [{ id: 'dr-lint-2', kind: 'lint', what: 90, needs: 'bias' }],
     },
     needleroom: {
       name: 'The Needle Room', role: 'story', mins: 4, secs: 12,
+      palette: 'driftsHearth',
       idea: 'Coat hooks, a clock, forty coats. A pin in the pocket of the last one, and a cork board that turns out to be the way on.',
       items: [{ id: 'dr-pin-coat', kind: 'pin', how: 'In the pocket of the coat on the last hook by the door, which is still waiting for someone.' }],
     },
     pickerhall: {
       name: 'Picker Hall', role: 'test', mins: 5, secs: 18,
+      palette: 'driftsWorks',
       idea: 'Four storeys of cork pillars with nothing between them but what you throw.',
       items: [{ id: 'dr-notion-quilt', kind: 'notion', what: 'patchwork', needs: 'tacking' }],
       life: { teasel: 3, nib: 2 },
     },
     blowroom: {
       name: 'The Blow Room', role: 'boss', mins: 3, secs: 12,
+      palette: 'driftsWorks',
       idea: 'Where the lint comes from. It is still being made, at a tremendous rate, out of the room\'s own walls.',
       events: [{ flag: '#carder', what: 'Boss: the Carder, a combing engine that thinks you are tangled. Pins through its gears stop one arm at a time. When it stops, the wind stops, all over the Drifts.', needs: 'tacking', mins: 9 }],
       items: [{ id: 'dr-patch-blow', kind: 'patch', needs: '#carder' }],
     },
     belt: {
       name: 'The Roving Belt', role: 'way', mins: 3, secs: 12,
+      palette: 'driftsWorks',
       idea: 'A band of combed fleece as wide as a road, going up into the back of the world. Pin the drive wheel and it runs.',
     },
     sortingloft: {
       name: 'The Sorting Loft', role: 'secret', mins: 4, secs: 14,
+      palette: 'driftsHearth',
       idea: 'Everything pulled out of the lint in forty years, sorted and labelled by someone with time: buttons, teeth, letters, one shoe of every pair.',
       items: [
         { id: 'head-teasel', kind: 'head', what: 'teasel', needs: 'tacking' },
@@ -94,12 +102,14 @@ const drifts: RegionPlan = {
     },
     vent: {
       name: 'The Warm Vent', role: 'shaft', mins: 4, secs: 16,
+      palette: 'driftsVent',
       idea: 'A hole in the snow, breathing. Animals that eat each other sit round it side by side. The chain goes down into red.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       life: { fleece: 2, nib: 3, ermine: 1 },
     },
     whiteout: {
       name: 'White-Out', role: 'secret', open: true, mins: 5, secs: 24,
+      palette: 'driftsWhite',
       idea: 'No ground, no sky, no edges. With a flame you can see one step. Someone else had the same idea, and is still sitting there.',
       items: [
         { id: 'dr-temper-white', kind: 'temper', needs: 'wick' },
