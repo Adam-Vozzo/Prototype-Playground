@@ -2,6 +2,7 @@ import { root } from '../game/bus';
 import type { Loom } from '../game/game';
 import type { Game, TalkLine } from '../game/types';
 import { now, type Now } from '../story/now';
+import { untrue } from '../story/truth';
 
 export type Who = 'oakum' | 'quillon' | 'threes' | 'hob' | 'wray' | 'pim' | 'madder' | 'snell' | 'farthing';
 /** Everybody with something to say. The Hands bring their own bodies: whoever builds the fight makes them. */
@@ -125,6 +126,14 @@ export function converse(game: Game, who: Speaker, v: Voice): { lines: TalkLine[
     f = game.save.flags,
     key = (x: Exchange) => `said.${who}.${x.id}`;
   const due = (x: Exchange) => (x.again || !f[key(x)]) && (!x.when || x.when(m));
+  /** Those of these that are still so. */
+  const still = <X>(list: X[], text: (x: X) => string[], label = false) => {
+    const so = list.filter((x) => !text(x).some((t) => untrue(t, m.n, { who, room: m.room, label })));
+    return so.length ? so : list;
+  };
+  const leave = still(v.leave, (l) => l),
+    prompts = still(v.prompts, (t) => [t]),
+    idle = still(v.idle, (l) => l);
   const tell = (x: Exchange) => {
     f[key(x)] = 1;
     return x.say(m);
@@ -138,11 +147,11 @@ export function converse(game: Game, who: Speaker, v: Voice): { lines: TalkLine[
     };
     const first = offered();
     if (!first.services.length && !first.asks.length) return [];
-    const [bye, back] = v.leave[(m.met + turns) % v.leave.length];
+    const [bye, back] = leave[(m.met + turns) % leave.length];
     let made: TalkLine['choices'];
     return [
       {
-        ...v.line(v.prompts[(m.met + turns++) % v.prompts.length]),
+        ...v.line(prompts[(m.met + turns++) % prompts.length]),
         get choices() {
           if (made) return made;
           Object.assign(m, recall(game, who), { met: m.met, later: m.later });
@@ -163,7 +172,7 @@ export function converse(game: Game, who: Speaker, v: Voice): { lines: TalkLine[
     return m.later ? lines : [...lines, ...questions()];
   }
   const open = v.opens.find(due),
-    lines = follow(open ? tell(open) : v.idle[(f['idle.' + who] ?? 0) % v.idle.length].map((t) => v.line(t)));
+    lines = follow(open ? tell(open) : idle[(f['idle.' + who] ?? 0) % idle.length].map((t) => v.line(t)));
   if (!open) bump(game, 'idle.' + who);
   bump(game, 'met.' + who);
   f['forgave.' + who] = f['hit.' + who] ?? 0;

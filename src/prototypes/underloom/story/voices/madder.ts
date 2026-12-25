@@ -18,11 +18,6 @@ const opens: Exchange[] = [
     ],
   },
   {
-    id: 'coloured',
-    when: (m) => at(m, room) && m.n.is('#dyer'),
-    say: () => [D("He's stopped stirring.", 'think'), D("You can hear the taps. I didn't know there were taps.")],
-  },
-  {
     id: 'dipped',
     when: (m) => at(m, town) && m.n.is('#dyer') && !m.flag('madder.done') && m.n.hands < 2,
     say: () => [
@@ -70,10 +65,10 @@ const asks: Exchange[] = [
   },
   {
     id: 'murrey',
-    ask: 'Who is Master Murrey?',
+    ask: 'Is there anybody else down here?',
     when: (m) => at(m, room) && !m.n.is('#dyer'),
     say: () => [
-      D("He's through the wax. He's been doing one colour for as long as I've been here, and he won't let me look, he says it's bad."),
+      D("Master Murrey. He's through the wax. He's been doing one colour for as long as I've been here, and he won't let me look, he says it's bad."),
       D("I take his tea in. I leave it on the step. It comes back out black.", 'sad'),
       D('He was nice to me when I fell in. He held me up to the light. He said, well, that is interesting.', 'think'),
     ],

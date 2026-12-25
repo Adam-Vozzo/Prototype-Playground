@@ -18,17 +18,17 @@ const opens: Exchange[] = [
     id: 'first',
     say: (m) => [
       m.room === town ? W("You're the kitchen's. I can smell barley. Don't stand upwind of them.", 'hark') : W("Shut the door. Was there a door? Shut it anyway.", 'hark'),
-      ...(m.flag('told.wray') && m.room !== town ? [W("Tea? Is it the barley? Tell her to keep it in the oven. I'm on my way. I've been on my way since this wind got up.", 'comb')] : []),
+      ...(m.flag('told.wray') && m.room !== town ? [m.n.is('#carder') ? W("Tea? Is it the barley? I can smell it from here. I couldn't smell anything from here, before.", 'hark') : W("Tea? Is it the barley? Tell her to keep it in the oven. I'm on my way. I've been on my way since this wind got up.", 'comb')] : []),
       W("Teasel Wray. I comb. That's Bolster you're leaning on. Bolster has cold feet and wants everybody told."),
       W("Take your weight off your front. You walk like something that's coming to eat somebody.", 'point'),
-      W("When it blows, get on the side of them that isn't blowing. Low down, hands in. They don't mind. They'll not mention it."),
+      ...(m.n.is('#carder') ? [] : [W("When it blows, get on the side of them that isn't blowing. Low down, hands in. They don't mind. They'll not mention it.")]),
       ...(m.n.is('tacking') ? [] : pin()),
     ],
   },
   {
     id: 'pin-back',
     // At the wrong moment, and only the once.
-    when: (m) => m.room === town && m.n.is('#caught+tacking') && m.n.hands >= 1 && !m.n.is('#row'),
+    when: (m) => m.room === town && m.n.is('tacking') && m.n.hands >= 1 && !m.n.is('#row'),
     say: () => [
       W('I could do with that pin back.', 'point'),
       ask(W("It's a windy hat."), ["I'm still using it.", [W("Are you. What for?", 'hark'), W("Hm. That's more than I did with it. Keep it, then. I've a bit of string.", 'nod')]], ["There isn't any wind.", [W("No. I put my hand up for it out of habit.", 'think'), W("You have it. It's only a hat now.", 'nod')]]),
@@ -47,9 +47,9 @@ const opens: Exchange[] = [
   {
     id: 'carder',
     when: (m) => m.room === town && !m.n.is('#row'),
-    say: () => [
-      W("So I brought them down. They've never seen a green. Thursday won't go on it. Thursday thinks it's a trick."),
-      W("I'm not stopping. There's five here. I'm only here till they've eaten.", 'comb'),
+    say: (m) => [
+      W("Five of them, and they've never seen a green. Thursday won't go on it. Thursday thinks it's a trick."),
+      W(m.flag('sixth.home') ? "I'm not stopping. I'm only here till they've eaten." : "I'm not stopping. There's five here, and there ought to be six. I'm only here till they've eaten.", 'comb'),
     ],
   },
   {
@@ -81,7 +81,7 @@ const opens: Exchange[] = [
 const asks: Exchange[] = [
   {
     id: 'sixth',
-    ask: 'You said there were six.',
+    ask: 'How many are there?',
     when: (m) => m.met > 0 && !m.flag('sixth.home'),
     say: (m) => [
       W("Six went up. Five come when they're called. One stands off by itself with its face in the wind, and has done since before I had these hands.", 'hark'),
@@ -142,7 +142,7 @@ export const wray: Part = {
       ["I'll let you comb.", "You weren't stopping me."],
     ],
     idle: [
-      ["Mrs Nap says there's too much up. I've told her it's only a roof, and it's nailed."],
+      ["Mrs Nap says there's too much up. I've told her nobody's asked her to use it."],
       ["You can sleep on this one. It's done being cross."],
       ["Somebody's nose is cold. It isn't mine. I've checked all of us."],
       ['I found a boot in Bolster. Left. Small. I put it back, it might be load-bearing.'],

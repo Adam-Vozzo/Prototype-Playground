@@ -21,8 +21,8 @@ export const stays: Record<Who, Stay[]> = {
   oakum: [{ room: town, when: () => true, look: (n) => (n.is('#truth') ? 'bowl' : undefined), why: 'She is a kitchen.' }],
   quillon: [
     { room: 'cards.reading', when: (n) => n.is('#reader') && n.been('cards'), why: 'Reads to somebody who has never been read to.' },
-    { room: 'cards.copyists', when: (n) => n.is('#caught') && n.been('cards'), why: 'Took the bed by the window. Everything is already written down here, so he can stop.' },
-    { room: 'creel.counting', when: (n) => !n.is('#caught') && n.been('creel'), why: 'An expedition of two hundred metres.' },
+    { room: 'cards.copyists', when: (n) => n.been('cards'), why: 'Took the bed by the window. Everything is already written down here, so he can stop.' },
+    { room: 'creel.counting', when: (n) => n.been('creel') && !n.is('#caught') && !n.hands, why: 'An expedition of two hundred metres. He comes home once there is something to work out.' },
     { room: town, when: () => true, why: 'His loft.' },
   ],
   threes: [], // see `stalls`
@@ -37,8 +37,8 @@ export const stays: Record<Who, Stay[]> = {
   ],
   pim: [
     { room: town, when: (n) => !!n.flag('pim.down'), look: (n) => (n.is('#treadler') ? 'happy' : undefined), why: 'Came down behind you, telling you where to put your feet.' },
-    { room: 'crown.loft', when: (n) => n.been('crown') || n.is('#provost'), look: 'stuck', why: 'Got this far.' },
-    { room: 'harness.crownstair', when: (n) => n.is('#caught') && n.been('harness'), why: 'The next thing up.' },
+    { room: 'crown.loft', when: (n) => n.been('crown') || n.hands >= 3, look: 'stuck', why: 'Got this far.' },
+    { room: 'harness.crownstair', when: (n) => n.is('#caught') || n.hands >= 1, why: 'The next thing up. He goes by how long it has been, not by where you are.' },
     { room: 'creel.highracks', when: () => true, why: 'Out on the end of a rack. He meant to be.' },
   ],
   madder: [
@@ -48,13 +48,13 @@ export const stays: Record<Who, Stay[]> = {
   snell: [
     { room: 'reed.fell', when: (n) => n.is('#row') && some(n, 'reed.fell') && !n.is('#finisher'), why: 'Where he was always going to be.' },
     { room: 'roll.office', when: (n) => n.is('#truth') && !n.is('#row'), look: 'tea', why: 'He gets up when you come in.' },
-    { room: 'treadles.chapel', when: (n) => n.is('plumb') && !n.flag('snell.chapel'), look: 'umbrella', why: 'Keeping the water off the last pew. He did not like to come empty-handed.' },
-    { room: 'dye.dryingloft', when: (n) => n.is('#caught') && !n.flag('snell.bench'), look: 'tea', why: 'Looking at good cloth.' },
-    { room: 'harness.confessional', when: (n) => n.is('#caught') && !n.flag('snell.box'), why: 'The other half of the box was empty.' },
+    { room: 'treadles.chapel', when: (n) => !n.is('#treadler') && !n.flag('snell.chapel'), look: 'umbrella', why: 'Keeping the water off the last pew. He did not like to come empty-handed.' },
+    { room: 'dye.dryingloft', when: (n) => !n.is('#truth') && !n.flag('snell.bench'), look: 'tea', why: 'Looking at good cloth.' },
+    { room: 'harness.confessional', when: (n) => !n.is('#truth') && !n.flag('snell.box'), why: 'The other half of the box was empty.' },
   ],
   farthing: [
-    { room: 'moth.farthing', when: (n) => n.been('drifts') && !n.is('#farthing'), look: 'cup', why: 'Went to buy a button for a coat with four of them in it.' },
-    ...['heap', 'combings', 'stair', 'knot', 'slipway', 'tollroad', 'ropewalk', 'warrens', 'fringe'].map((r): Stay => ({ room: 'thrums.' + r, when: (n) => !n.been('drifts') && !n.is('#farthing'), why: 'Showing you the way, as asked by the kitchen.' })),
+    { room: 'moth.farthing', when: (n) => n.is('#arrived') && !n.is('#farthing'), look: 'cup', why: 'Went to buy a button for a coat with four of them in it.' },
+    ...['heap', 'combings', 'stair', 'knot', 'slipway', 'tollroad', 'ropewalk', 'warrens'].map((r): Stay => ({ room: 'thrums.' + r, when: (n) => !n.is('#arrived') && !n.is('#farthing'), why: 'Showing you the way, as asked by the kitchen.' })),
   ],
 };
 /** Snell and Farthing can be waiting in more than one room, because you will only ever walk into one of them at a time. */

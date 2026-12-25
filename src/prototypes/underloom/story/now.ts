@@ -32,6 +32,8 @@ export interface Now {
   hands: number;
   forgiven: number;
   killed(s: Species): number;
+  /** Has the hero had a good look at one, or a bad one? */
+  beast(s: Species): boolean;
 }
 
 export function now({ save }: Asked): Now {
@@ -50,6 +52,7 @@ export function now({ save }: Asked): Now {
     hands: all.filter((h) => is(hands[h])).length,
     forgiven: all.filter((h) => flag('forgiven.' + h)).length,
     killed: (s) => flag('killed.' + s),
+    beast: (s) => !!save.log[s] || !!flag('killed.' + s) || save.story?.died?.by === s,
   };
 }
 

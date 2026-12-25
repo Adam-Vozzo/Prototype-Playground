@@ -5,6 +5,7 @@ import { offerFood, rest } from '../sim/rest';
 import { openShop } from '../sim/shop';
 import { after, ask, converse as talk, count, set, speaker, times, type Exchange, type Mind, type Speaker, type Voice } from './talk';
 import { now } from '../story/now';
+import { twoOf, untrue } from '../story/truth';
 import type { Part } from '../story/voices/kind';
 import { farthing } from '../story/voices/farthing';
 import { murrey, provost, reader, treadler } from '../story/voices/hands';
@@ -17,6 +18,10 @@ import { wray } from '../story/voices/wray';
 export type { Who, Speaker } from './talk';
 
 const job = (m: Mind, id: string) => commissionState(m.game, id);
+const toldSnell = (g: Game) => void (g.save.flags['told.snell'] = 1);
+/** Was the last bed the one by her stove? */
+const slept = (m: Mind) => !m.game.save.bedRoom || m.game.save.bedRoom === 'selvage.town';
+const inTown = (m: Mind) => !m.room || m.room === 'selvage.town';
 /** Yes or no to an errand. */
 const offer = (l: TalkLine, id: string, yes: string, no: string, taken: TalkLine[], left: TalkLine[]): TalkLine => ({
   ...l,
@@ -59,17 +64,21 @@ const oakum: Voice = {
     },
     {
       id: 'first',
-      say: () => [
+      say: (m) => [
         O("Mind the pot. You're low down, so I'll say it again at your height. Mind the pot.", 'point'),
         O("I'm Oakum. That's my back you're warming your hands on. It was a stove before it was me, or the other way about, and I've stopped asking.", 'offer'),
         ask(
           O("That's a cut end on you. A tear's got hair on it. Who did that?", 'point'),
-          ['A tall man, with his hands folded.', [O('Did he say he was sorry?', 'think'), O("That's Mr Snell. He will have been, too. I only know him to nod to.", 'nod')]],
-          ["He asked if I'd mind.", [O('And you did. Good.', 'nod'), O("That's Mr Snell. Lovely manners. I only know him to nod to.")]],
+          ...(m.n.met('snell')
+            ? [['Mr Snell. He gave me his name.', [O('Did he say he was sorry?', 'think'), O('He will have been, too. I only know him to nod to.', 'nod')]] as [string, TalkLine[]]]
+            : [
+                ['A tall man, with his hands folded.', [O('Did he say he was sorry?', 'think'), O("That's Mr Snell. He will have been, too. I only know him to nod to.", 'nod', toldSnell)]] as [string, TalkLine[]],
+                ["He asked if I'd mind.", [O('And you did. Good.', 'nod'), O("That's Mr Snell. Lovely manners. I only know him to nod to.", undefined, toldSnell)]] as [string, TalkLine[]],
+              ]),
         ),
         O("This is for coming. It's a thimble. It's bent, so it'll fit somebody.", 'offer', (g) => after(g, () => void give(g, { id: 'se-notion-first', kind: 'notion', what: 'thimble' }))),
-        // The one thing the town asks of anybody on their first evening. Everything else is for those who stay.
-        O("Teasel Wray's not been down for her tea since the wind got up, out in the Drifts, and I go on making it.", 'sad', (g) => void (g.save.flags['told.wray'] = 1)),
+        // Her worry. Quillon and the Three have one each; they point three ways, and nobody says which comes first.
+        ...(m.n.met('wray') || m.flag('wray.down') ? [] : [O(m.n.is('#carder') ? "Teasel Wray's not been down for her tea since that wind got up, and now it's dropped, and I've the lid off, listening." : "Teasel Wray's not been down for her tea since the wind got up over those chimneys, and I go on making it.", 'sad', (g) => void (g.save.flags['told.wray'] = 1))]),
       ],
     },
     {
@@ -93,13 +102,13 @@ const oakum: Voice = {
       id: 'beaten',
       when: (m) => m.flag('death.beat') > 0,
       say: () => [
-        O('The reed had you. They carried you in folded.', 'sad'),
-        O("I stood you by the stove and you came up like bread. Next time, get under. A shelf will do. A Heddle will do, they kneel for it and there's room.", 'point'),
+        O('The reed had you, I hear. You came back folded.', 'sad'),
+        O("Stand by the stove a bit, you'll come up like bread. And next time, get under. A shelf will do. A Heddle will do, they kneel for it and there's room.", 'point'),
       ],
     },
     {
       id: 'bitten',
-      when: (m) => m.flag('death.bite') > 0,
+      when: (m) => m.died?.by === 'shuttlejaw',
       say: () => [
         O('You were somebody\'s dinner, and it took you home for it. A Shuttlejaw never eats out.', 'nod'),
         O("So you've the whole walk to change its mind. Kick. And stay in good light. It can't stand to be seen properly, which I put down to its upbringing.", 'point'),
@@ -113,15 +122,15 @@ const oakum: Voice = {
     {
       id: 'died',
       when: (m) => m.deaths > 0,
-      say: () => [
-        O('You came back in through the wall, quite flat, and then you filled out. I have seen it done worse.', 'think'),
-        O("Half your lint's still out there, tied in a knot where you dropped. Fetch it before you do that again. It only ever keeps the one knot.", 'point'),
+      say: (m) => [
+        slept(m) ? O('You came back in through the wall, quite flat, and then you filled out. I have seen it done worse.', 'think') : O("You've come undone since I saw you, and somebody has done you up. That's not my stitching.", 'think'),
+        ...(m.flag('neat.times') ? [] : [O("Half your lint's out there, tied in a knot where you dropped. Fetch it if it's on your way. If it isn't, sleep on it. Things turn up.", 'nod')]),
       ],
     },
     {
       id: 'died-lots',
       when: (m) => m.deaths >= 4,
-      say: (m) => [O(`That's ${times(m.deaths)}. I don't keep count. Quillon keeps count, and he comes down specially.`, 'sad'), O("You're allowed to stop for soup in between. It isn't a race. I've met what's winning.")],
+      say: (m) => [O(`That's ${times(m.deaths)}. I don't keep count. Quillon keeps count, and I asked him to stop telling me.`, 'sad'), O("You're allowed to stop for soup in between. It isn't a race. I've met what's winning.")],
     },
     {
       id: 'struck',
@@ -144,7 +153,7 @@ const oakum: Voice = {
     },
     {
       id: 'slept',
-      when: (m) => m.flag('nights') > 0,
+      when: (m) => m.flag('nights') > 0 && slept(m),
       say: () => [O('You talk in your sleep. It was mostly measurements.', 'laugh'), O('You asked how far down it went. I said it was past supper. That seemed to settle you.')],
     },
     {
@@ -162,7 +171,7 @@ const oakum: Voice = {
     {
       id: 'wray',
       ask: 'Wray says to keep it in the oven.',
-      when: (m) => m.n.met('wray') > 0 && !m.flag('wray.down'),
+      when: (m) => m.n.met('wray') > 0 && !m.flag('wray.down') && !m.n.is('#carder') && m.n.said('wray', 'first'),
       say: () => [O("I am the oven. I've had it in since the wet winter.", 'nod'), O("She won't leave that lot to walk down here in front of a wind. And that wind's never once sat down for its own tea. I'd have a word with it, if I'd legs.", 'think')],
     },
     {
@@ -212,7 +221,7 @@ const oakum: Voice = {
     {
       id: 'stove',
       ask: 'Does it hurt, being a stove?',
-      when: (m) => m.met > 1,
+      when: (m) => m.met > 1 && !m.n.is('#treadler'),
       say: () => [
         O('It aches when it goes out. It has gone out once.'),
         O('Somebody climbed down the pipe with a lit match in their teeth. I never saw who. Small hands, I was told, and wouldn\'t stay for breakfast.', 'think'),
@@ -222,7 +231,7 @@ const oakum: Voice = {
     {
       id: 'jaw',
       ask: 'Something out there has a mouth all the way down.',
-      when: (m) => m.been > 0,
+      when: (m) => m.n.beast('shuttlejaw'),
       say: () => [
         O("Shuttlejaw. Four strides long, opens on the seam. It won't eat you where you stand. It'll take you home first. That's manners, and you can use it.", 'point'),
         O("Sparks, fire, a good lamp: it hates to be lit. And when it opens wide there's a pale place in the roof of it. I'm told. I was told by somebody's boots."),
@@ -241,15 +250,15 @@ const oakum: Voice = {
       id: 'hob',
       ask: 'Is Hob all right?',
       when: (m) => m.flag('met.hob') > 0,
-      say: () => [
+      say: (m) => [
         O('He rang once, indoors, for a good reason, and it split him. I did the stitches. Wool, because it gives.'),
-        O("He told people no for forty years, and he's very careful with the other word. If you want the gate, ask him outright. He'll wait to be asked till the pair of you are furniture.", 'point'),
+        m.flag('gate.sampler') ? O("He told people no for forty years, and he's very careful with the other word. I hear you got one out of him. He's been pink about it.", 'laugh') : O("He told people no for forty years, and he's very careful with the other word. If you want the gate, ask him outright. He'll wait to be asked till the pair of you are furniture.", 'point'),
       ],
     },
     {
       id: 'heddle',
       ask: 'What are the tall things on stilts?',
-      when: (m) => m.been > 0,
+      when: (m) => m.n.beast('heddle'),
       say: () => [O("Heddles. They comb lint out of the air, and drop most of it, and that's half the parish fed."), O("Climb one if you like. They don't mind. When the bells go it'll kneel down, and there's room under there for nine Nibs, or one of you and an apology.", 'laugh')],
     },
     {
@@ -290,7 +299,7 @@ const oakum: Voice = {
       say(m) {
         if (m.game.player.food >= m.game.player.foodMax) return [O("You're full. I can hear it going round in you. Come back when you echo.", 'shake')];
         const lines = [
-          O("Blow on it. It's older than you.", 'offer', (g) => void offerFood(g)),
+          m.n.is('#treadler') && !m.flag('oakum.lit') ? O("It's cold, and there's a boat in it. It's still soup.", 'offer', (g) => void offerFood(g)) : O("Blow on it. It's older than you.", 'offer', (g) => void offerFood(g)),
           O('Two ladles. The second one is the good one, so eat the first one first.', 'offer', (g) => void offerFood(g)),
           O("There. If you find the button, it's lucky, and I want it back.", 'offer', (g) => void offerFood(g)),
         ];
@@ -342,11 +351,12 @@ const quillon: Voice = {
     },
     {
       id: 'first',
-      say: () => [
+      say: (m) => [
         Q("Name? No, don't tell me. I have put 'small, belled, out of breath'. We can correct it as we go."),
         Q("Quillon Tace. I keep the book. If a thing is in the book, it happened. If it isn't, it was only said.", 'point'),
-        Q('Take this. It is a model of the loom, and you may turn it. We are the bit with the light in. I have left off everything I only heard about.', 'offer', (g) => void (g.save.flags['quillon.map'] = 1)),
-        Q('That smoke, there, at the edge of the white: Wray. It is the only chimney in the Drifts, and it is a teasel. Oakum has a tea going cold about it.', 'point', (g) => void (g.save.flags['told.wray'] = g.save.flags['pin.wray'] = 1)),
+        Q(inTown(m) ? 'Take this. It is a model of the loom, and you may turn it. We are the bit with the light in. I have left off everything I only heard about.' : 'Take this. It is a model of the loom, and you may turn it. Selvage is the bit with the light in. I live there. I have left off everything I only heard about.', 'offer', (g) => void (g.save.flags['quillon.map'] = 1)),
+        // His worry.
+        ...(m.n.is('#caught') || !inTown(m) ? [] : [Q("There is a stitch dropped. It's climbing the cloth, up past the Creel by now, and somebody ought to be up there with a hook. I have written to everybody I know with a hook.", 'sad')]),
       ],
     },
     {
@@ -443,7 +453,7 @@ const quillon: Voice = {
     {
       id: 'matter',
       ask: 'How do fire and water work here?',
-      when: (m) => m.been > 0,
+      when: (m) => m.been > 0 || m.n.beast('mordant') || m.n.beast('eel') || m.n.beast('scald') || m.n.is('wick'),
       say: () => [
         Q('Four things can happen to a thing. It gets wet, or hot, or charged, or tangled.'),
         Q('Wet puts out hot, and makes steam, and nothing can see you through steam. Charge goes as far as the wet goes. So does anyone standing in it. Fire goes through thread, which is one way to be untangled.', 'point'),
@@ -453,7 +463,7 @@ const quillon: Voice = {
     {
       id: 'beadles',
       ask: 'What do Beadles want?',
-      when: (m) => m.been > 0,
+      when: (m) => m.n.beast('beadle'),
       say: () => [
         Q("Quiet. One will walk past you and a burning cart to reach a man with a cough."),
         Q('Roll a bobbin the other way. A Beadle cannot leave a thing that rolls.', 'point'),
@@ -463,25 +473,25 @@ const quillon: Voice = {
     {
       id: 'time',
       ask: 'Why is it always a quarter to?',
-      when: (m) => m.met > 0,
+      when: (m) => m.met > 0 && !m.n.is('#row'),
       say: () => [Q('The light stopped when the shuttle stopped. We held a meeting about what to call it.'), Q('Nothing is ever due at a quarter to. You have time to put your coat on. It was carried by one vote, and there is a man in Eyelet Lane who still says ten past.', 'nod')],
     },
     {
       id: 'names',
       ask: 'Do the animals have names?',
-      when: (m) => m.been > 0,
+      when: (m) => m.read > 2,
       say: () => [Q('Every one. And a temper, and a thing that happened to it once. The lens reads it off them quite plainly.'), Q("I have not found where it's written. I have looked underneath.", 'whisper')],
     },
     {
       id: 'coat',
       ask: 'What are all those slips?',
       when: (m) => m.met > 1,
-      say: () => [Q('Things I was told and could not prove. The proved ones are indoors, in a drawer.'), Q('It is not a large drawer. I would be very cold in it.', 'shrug')],
+      say: () => [Q('Things I was told and could not prove. The proved ones are at home, in a drawer.'), Q('It is not a large drawer. I would be very cold in it.', 'shrug')],
     },
     {
       id: 'still',
       ask: 'What is that enormous comb outside?',
-      when: (m) => m.met > 1,
+      when: (m) => m.met > 1 && inTown(m) && !m.n.is('#row'),
       say: () => [
         Q('A heddle. We are tied to it. It is called the Still Heddle, and I have measured it every week for thirty years.'),
         Q("It goes up. A hair at a time. I told the town, and the town said that was very interesting, and put the rent up on the lower floors.", 'sad'),
@@ -546,15 +556,22 @@ const threes: Voice = {
     },
     {
       id: 'first',
-      say: () => [
+      when: (m) => inTown(m) && !twoOf(m.n),
+      say: (m) => [
         T1('Good evening! We are one merchant.', 'nod'),
         T2('One.'),
         T3('Who is it?'),
         T1("That was our stomach. We sell notions. Small goods, worn about the person. You wear one, it works. You wear three, they all work, and you jingle.", 'point'),
         T2('It wants to ask if we are Nibs.'),
         T1('Nobody said anything about Nibs.', 'shake'),
-        T2('It was about to.'),
+        // Their worry, which they haven't got.
+        ...(m.n.is('#farthing') ? [T2('It was about to.')] : [T1('And do not look at the cups. There are four because we like to have one spare.', 'point'), T3('It bowed. The light did. It was ever so polite.'), T1('Nobody has gone after any light. Over that way. In the wood.', 'sad', (g) => void (g.save.flags['told.farthing'] = 1))]),
       ],
+    },
+    {
+      id: 'first-two',
+      when: (m) => inTown(m) && twoOf(m.n) && !m.n.said('threes', 'first') && !m.n.said('threes', 'two'),
+      say: () => [T1('Good evening! We are one merchant. We are usually a taller one.', 'nod'), T2("Part of us is out."), T1('We sell notions. Small goods, worn about the person. Please do not lean on us, there is nobody at the bottom.', 'point')],
     },
     {
       id: 'nib',
@@ -582,7 +599,7 @@ const threes: Voice = {
     {
       id: 'died',
       when: (m) => m.deaths > 0,
-      say: () => [T1("We heard you died. We'd like you to know that half your lint is perfectly safe with the floor.", 'nod'), T3("Sorry."), T1('It ties itself in a knot and waits where you left it. If you leave it twice, it takes offence.', 'point')],
+      say: () => [T1("We heard you died. We'd like you to know that half your lint is perfectly safe with the floor.", 'nod'), T3("Sorry."), T1('It ties itself in a knot, and waits. If nobody goes back for it, it comes home by itself. We have never seen who with.', 'point')],
     },
     {
       id: 'violet',
@@ -767,6 +784,7 @@ const hob: Voice = {
     },
     {
       id: 'first',
+      when: inTown,
       say: (m) => [
         H("Evening. I'll keep it low. This used to carry four parishes."),
         H('Hob. I was a Beadle. I went about telling people to be quiet, at the top of my voice.', 'sad'),
@@ -792,12 +810,12 @@ const hob: Voice = {
     {
       id: 'nib',
       again: true,
-      when: (m) => m.nib,
+      when: (m) => m.nib && inTown(m),
       say: () => [H('It has both its feet. Good. We used to have to count them, after.', 'sad'), H("Oakum's in the round house. Walk it round the fountain the long way, it likes water it can't fall in.", 'point')],
     },
     {
       id: 'died',
-      when: (m) => m.deaths > 0 && m.been > 0,
+      when: (m) => m.deaths > 0 && m.been > 0 && inTown(m),
       say: () => [H("You went out by the gate and you didn't come back by it. I kept the lamp up, in case you were only slow.", 'sad'), H('I would rather you were slow.', 'nod')],
     },
     {
@@ -820,7 +838,7 @@ const hob: Voice = {
     {
       id: 'job',
       ask: 'Can I do anything for you?',
-      when: (m) => job(m, 'one-toll-off') === 'none',
+      when: (m) => job(m, 'one-toll-off') === 'none' && inTown(m),
       say: () => [
         H("There's a bell of mine down in the net, under the east rail. I was carrying four, and then I was carrying three.", 'sad'),
         H("It still answers. The others go, and it goes, on its side, down there, by itself. It thinks it's on duty.", 'think'),
@@ -844,6 +862,7 @@ const hob: Voice = {
     {
       id: 'past',
       ask: 'How do I get past a Beadle?',
+      when: (m) => m.n.beast('beadle') || m.been > 0,
       say: () => [
         H("Softly. It doesn't hate you. It hears you, and it can't put it down.", 'sad'),
         H('Crouch, and let it go by. Or roll something along the floor, away from where you want to be. I once followed a turnip for a mile.', 'think'),
@@ -881,7 +900,7 @@ const hob: Voice = {
     {
       id: 'shaft',
       ask: 'What is behind the other gate?',
-      when: (m) => m.met > 1,
+      when: (m) => m.met > 1 && inTown(m),
       say: () => [H("The Shaft. It breathes. I have the key, and nobody's ever asked me for it nicely enough to make me look for it.", 'whisper'), H("Somebody puts a bowl out there at supper. I sweep round the chair. I don't move the chair.", 'nod')],
     },
     {
@@ -897,7 +916,7 @@ const hob: Voice = {
       say: () => [H("They don't. They're told. It comes up the thread, the way you know somebody's on the stairs.", 'think'), H("Low is a long way off. High is now. If it's every bell at once, it's nothing to do with bells any more, and you want a roof.", 'point')],
     },
   ],
-  services: [{ ask: 'Will you open the gate?', when: (m) => !m.flag('gate.sampler'), say: openGate }],
+  services: [{ ask: 'Will you open the gate?', when: (m) => !m.flag('gate.sampler') && inTown(m), say: openGate }],
 };
 function inside(): TalkLine[] {
   return [
@@ -919,10 +938,15 @@ function since(v: Voice, m: More): Voice {
     then = v.opens.slice(i).filter((x) => !x.again);
   return { ...v, opens: [...v.opens.slice(0, i), ...now, ...m.opens, ...then], asks: [...m.asks, ...v.asks], services: [...v.services, ...(m.services ?? [])], idle: [...v.idle, ...(m.idle ?? [])] };
 }
+/** While one of the Three is out, whatever he'd have had a line in goes unsaid. */
+function without(v: Voice): Voice {
+  const part = (x: Exchange): Exchange => ({ ...x, when: (m) => (!x.when || x.when(m)) && !(twoOf(m.n) && x.say(m).some((l) => l.who === 'The Hem')) });
+  return { ...v, opens: v.opens.map(part), asks: v.asks.map(part) };
+}
 export const voices: Record<Speaker, Voice> = {
   oakum: since(oakum, more.oakum),
   quillon: since(quillon, more.quillon),
-  threes: since(threes, more.threes),
+  threes: without(since(threes, more.threes)),
   hob: since(hob, more.hob),
   ...(Object.fromEntries(Object.entries(others).map(([k, p]) => [k, p.voice])) as Record<keyof typeof others, Voice>),
 };
@@ -959,8 +983,11 @@ export const barks: Record<Speaker, Part['barks']> = {
 };
 const turnOf: Record<string, number> = {};
 export function bark(game: Game, who: Speaker, moment: Moment): string {
-  const any = barks[who][moment],
-    list = typeof any === 'function' ? any(now(game)) : any,
+  const n = now(game),
+    any = barks[who][moment],
+    all = typeof any === 'function' ? any(n) : any,
+    so = all.filter((t) => !untrue(t, n, { who, room: game.area.room ?? '' })),
+    list = so.length ? so : all,
     key = who + moment;
   // The first of each is the one that explains them; after that, wherever it falls.
   const i = (turnOf[key] = (turnOf[key] ?? game.save.flags['met.' + who] ?? 0) + 1);

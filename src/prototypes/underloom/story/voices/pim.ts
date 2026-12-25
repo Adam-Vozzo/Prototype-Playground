@@ -44,7 +44,7 @@ const opens: Exchange[] = [
       L("Afternoon! Don't come out here, it's only rated for me.", 'lean'),
       L("Pim Latchet. Steeplejack. I'm not stuck, if that's what you're thinking. I'm having a look at it."),
       L("I've been up all of these. I did the Mooring in a morning. I did the thimble in Selvage with my eyes shut, and I'd have done it with them open if I'd wanted.", 'cling'),
-      ask(L("You see right up there, past the last rack, where it goes grey? There's a top. I'm going to stand on it.", 'point'), ['What is up there?', [L("Dunno! Nobody does! That's what's so good about it.", 'laugh')]], ['Do you want a hand down?', [L("Down? I've only just got here.", 'shake'), L('No. You go on. I like it. It has a breeze.')]]),
+      ask(L("You see right up there, past the last rack, where it goes small? There's a top. I'm going to stand on it.", 'point'), ['What is up there?', [L("Dunno! Nobody does! That's what's so good about it.", 'laugh')]], ['Do you want a hand down?', [L("Down? I've only just got here.", 'shake'), L('No. You go on. I like it. It has a breeze.')]]),
     ],
   },
   {
@@ -52,7 +52,7 @@ const opens: Exchange[] = [
     when: (m) => at(m, stair),
     say: (m) => [
       L(m.n.said('pim', 'racks') ? "It's you! Told you I'd get up here." : 'Oh! Hello. You found it, then. Pim Latchet. Steeplejack.', 'nod'),
-      L("It's the other foot now. The first one's better. I came off a Heddle.", 'point'),
+      L(m.n.said('pim', 'racks') ? "It's the other foot now. The first one's better. I came off a Heddle." : "Mind my foot. I came off a Heddle. It didn't mind.", 'point'),
       L("This is the Crown Stair. You jump at one wall and then you jump at the other wall, and you don't think about it in between. I've been thinking about it in between.", 'cling'),
       L("There's stuff coming down. Feel that. It's on my face. What is it? It's marvellous."),
     ],

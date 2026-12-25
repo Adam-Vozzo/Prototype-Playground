@@ -17,7 +17,12 @@ const opens: Exchange[] = [
     ],
   },
   { id: 'sulk', again: true, when: (m) => (m.flag('farthing.sulk') ?? 0) > m.flag('nights'), say: () => [F('(Farthing has their back to you. You go round to the front. Farthing has their back to you.)', 'turn')] },
-  { id: 'fringe', when: (m) => m.room === 'thrums.fringe', say: () => [F('(Farthing looks at the white, and at you, and at the lights off to the side, down where the cloth is in rags.)'), F('(They get the list out and look at the other side of it. There is something on the other side.)', 'tap'), F('(They give you a push, about shin high, towards the road.)')] },
+  {
+    // The last they are seen of, before the town. What happens next is somebody else's worry.
+    id: 'other-side',
+    when: (m) => m.room === 'thrums.ropewalk',
+    say: () => [F('(They get the list out and look at the other side of it. There is something on the other side. It has been underlined.)', 'tap'), F('(They look at a place in their hat where a button would go.)', 'sulk')],
+  },
 ];
 const asks: Exchange[] = [
   { id: 'who', ask: 'Who sent you?', when: (m) => thrums(m.room), say: () => [F('(Farthing holds out both feet to an imaginary fire, and then stirs something, and then looks cross at having been made to do it.)', 'tap')] },
