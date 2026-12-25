@@ -41,17 +41,19 @@ interface Sort {
   row?: SpriteRow;
   /** Its own light: 0 takes the fog like everything else. */
   glow?: number;
-  /** How often it winks. */
+  /** How often it winks: by growing small, since a dim one is a dark dot against the sky. */
   wink?: number;
+  /** What colour it is if nobody says. */
+  tone?: number;
 }
 const sorts = {
   lint: { way: [0.14, -0.34, 0.08], wander: 0.6, size: [0.05, 0.16], thick: 60, shape: 0, row: 'lint' },
   wool: { way: [0.3, -0.7, 0.16], wander: 0.7, size: [0.12, 0.4], thick: 30, shape: 0, row: 'lint' },
   dust: { way: [0.05, -0.05, 0.03], wander: 0.35, size: [0.018, 0.045], thick: 120, shape: 1, glow: 0.25 },
-  spores: { way: [0.04, 0.13, 0.02], wander: 0.8, size: [0.03, 0.08], thick: 36, shape: 1, glow: 1, wink: 0.7 },
-  embers: { way: [0.2, 0.9, 0.05], wander: 0.4, size: [0.02, 0.05], thick: 24, shape: 1, glow: 1, wink: 2.2 },
+  spores: { way: [0.04, 0.13, 0.02], wander: 0.8, size: [0.03, 0.08], thick: 36, shape: 1, glow: 1, wink: 0.7, tone: 0xf2e6c8 },
+  embers: { way: [0.2, 0.9, 0.05], wander: 0.4, size: [0.02, 0.05], thick: 40, shape: 1, glow: 1, wink: 2.2, tone: 0xffa452 },
   rain: { way: [1.7, -17, 0.7], wander: 0, size: [0.3, 0.7], thick: 70, shape: 2 },
-  drops: { way: [0, -7, 0], wander: 0, size: [0.08, 0.14], thick: 1.6, shape: 2, glow: 0.4 },
+  drops: { way: [0, -7, 0], wander: 0, size: [0.08, 0.14], thick: 4, shape: 2, glow: 0.4 },
   threads: { way: [0.3, 0.05, 0.12], wander: 1, size: [0.4, 1.4], thick: 5, shape: 3 },
   silt: { way: [0.06, 0.03, 0.05], wander: 0.5, size: [0.015, 0.05], thick: 90, shape: 1, glow: 0.2 },
 } satisfies Record<string, Sort>;
@@ -111,7 +113,7 @@ export function falling(sort: FallingSort, lo: V3, hi: V3, o: { color?: number; 
       uBox: { value: box },
       uWay: { value: way },
       uSort: { value: new T.Vector4(s.size[0] * (o.size ?? 1), s.size[1] * (o.size ?? 1), s.wander * slow, calm ? 0 : (s.wink ?? 0)) },
-      uTone: { value: new T.Color(o.color ?? 0xe8e4e0) },
+      uTone: { value: new T.Color(o.color ?? s.tone ?? 0xe8e4e0) },
       uGlow: { value: o.glow ?? s.glow ?? 0 },
     },
     defines: { SHAPE: s.shape },
@@ -125,9 +127,9 @@ export function falling(sort: FallingSort, lo: V3, hi: V3, o: { color?: number; 
         p.x += sin(uTime * .5 + aAt.w * 40.) * uSort.z; p.z += cos(uTime * .43 + aAt.x * 50.) * uSort.z * .8; p.y += sin(uTime * .37 + aAt.z * 50.) * uSort.z * .4;
         vec3 e = min(u, 1. - u) * uBox;
         float edge = smoothstep(0., 1.4, min(e.x, e.z)) * smoothstep(0., .5, e.y), d = distance(p, cameraPosition);
-        float s = mix(uSort.x, uSort.y, aAt.w * aAt.w) * edge * smoothstep(.5, 2.4, d);
+        float s = mix(uSort.x, uSort.y, aAt.w * aAt.w) * edge * smoothstep(.5, 2.4, d) * (1. - .7 * step(.01, uSort.w) * (.5 + .5 * sin(uTime * uSort.w + aAt.z * 60.)));
         vAt = uv; vUv = aUv.xy + uv * aUv.zw; vSeed = aAt.x * 40.;
-        vShade = (.72 + .5 * aAt.y) * (1. - .6 * step(.01, uSort.w) * (.5 + .5 * sin(uTime * uSort.w + aAt.z * 60.)));
+        vShade = mix(.72 + .5 * aAt.y, 1., step(.01, uSort.w));
         vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
         vec2 q = position.xy;
         #if SHAPE == 2

@@ -59,7 +59,7 @@ export function makePost(renderer: T.WebGLRenderer) {
       // Eyes under water: everything leans and swims in the water's own colour.
       if(under.a > .01) at += vec2(sin(v.y * 21. + now * 1.7), cos(v.x * 17. + now * 1.3)) * .0035 * under.a;
       // Over a kiln: small quick waves that climb, stronger away from the ground.
-      if(heat > .01) at.x += (sin(v.y * 90. - now * 5.) + .6 * sin(v.y * 37. - now * 3.1 + v.x * 9.)) * .0009 * heat * smoothstep(.08, .5, v.y);
+      if(heat > .01) at.x += (sin(v.y * 90. - now * 5.) + .6 * sin(v.y * 37. - now * 3.1 + v.x * 9.)) * .0015 * heat * smoothstep(.08, .5, v.y);
       vec3 c = texture2D(t, at).rgb;
       if(under.a > .01) c = mix(c, under.rgb * (.35 + 1.6 * lum(c)), under.a * .68);
       c += texture2D(bloom, v).rgb * .62;
