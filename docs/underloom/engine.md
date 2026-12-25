@@ -111,6 +111,10 @@ Each room keeps a head count per species in the save. Every Beat (and every slee
 feed, hunters eat, the hungry walk through a door, and an empty niche is refilled slowly from next door. What you killed or freed is felt there and
 in the rooms beside it. When a room is made, `r.life()` puts in what the count says.
 
+The hero may come to any place at any hour. `r.life()` sees to it: with no Hands done a kind place never sets two hunters of a kind on you, with one it is as planned, from two on strangers move in, never by a bed, in a `kept` room or just inside a
+way in. Who, and where: `nature`, `inner` and `comes` at the top of `world/life.ts`. For what a room does itself (`r.spawn`, timings) ask `game.world.life.hardness('region.room')`: 0 be kind, 1 as planned, 2 and more later on.
+What you bring in with `r.spawn` is in no count and comes back every time the room is put up, unless you remember it with `r.set`.
+
 ## Budgets
 
 | | Limit |

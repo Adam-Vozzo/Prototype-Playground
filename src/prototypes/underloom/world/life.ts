@@ -2,7 +2,7 @@
  * How many of each animal live in every room, and what becomes of them while nobody is there. The plan says how many a room was meant
  * to have; the save keeps the difference. Every Beat, and every sleep, the numbers take one step: hunters eat, the hungry leave by a
  * door, what is missing is born again or walks in from next door. So a room emptied by the hero empties the next ones a little, and is
- * itself again some Beats later.
+ * itself again some Beats later. `meant` is the one place that says what the hour of the game does to who is about.
  *
  * The first half is plain sums, which tools/underloom/checks/life.js runs in Node for hundreds of Beats: import nothing there but types,
  * the food web and need.ts. The second half, `Life`, keeps the rooms that stand in step with the sums, where nobody is looking.
@@ -64,6 +64,58 @@ const ways: Record<Species, Way> = {
 };
 const way = (s: string): Way => ways[s as Species] ?? { back: 0.2, far: 0 };
 const eats = (s: string): Partial<Record<Kind, number>> => web[s as Species]?.eats ?? {};
+/* What a place is like, and who turns up as the Hands let go. The hero may come to any place at any hour of the game, so nothing here goes by
+ * how far along they ought to be: a kind place is kind to somebody with three stitches, and a hard one is hard for everybody. It is only
+ * ever a matter of who is there, never of how much they can take. */
+
+/** 0 kind, 1 less so, 2 not at all (world.md, section 4). */
+const nature: Record<string, 0 | 1 | 2> = { selvage: 0, thrums: 0, drifts: 0, creel: 0, moth: 0, dye: 1, harness: 1, roll: 1, treadles: 2, cards: 2, crown: 2, reed: 2, proof: 1 };
+/** Rooms less kind than the place they are in: the upper Creel, and the Mothwood away from its edge. */
+const inner = new Set(['creel.windgap', 'creel.washing', 'creel.threadbridge', 'moth.silkshaft', 'moth.hall', 'moth.gully', 'moth.rootdrop']);
+/** Who moves in, after how many Hands. Each comes to about one room in three where something like it could live, and to twice as many two Hands later. */
+const comes: Record<string, [hands: number, species: Species][]> = {
+  thrums: [[2, 'shuttlejaw'], [3, 'linkman']],
+  drifts: [[2, 'ermine'], [3, 'shears']],
+  creel: [[2, 'shears'], [3, 'linkman']],
+  moth: [[2, 'linkman'], [3, 'shuttlejaw']],
+  dye: [[2, 'shuttlejaw'], [3, 'shears']],
+  harness: [[2, 'shears'], [3, 'beadle']],
+  treadles: [[2, 'shuttlejaw'], [3, 'linkman']],
+  cards: [[2, 'linkman'], [3, 'deckle']],
+  crown: [[2, 'shears']],
+  roll: [[3, 'linkman']],
+};
+const FLIES = new Set(['shears', 'snips', 'moth', 'chorister', 'kite']);
+/** The same number from 0 to 1 every time for the same words. */
+const lot = (words: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < words.length; i++) h = Math.imul(h ^ words.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ (h >>> 13), 1540483477);
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+};
+/** How hard a room is just now: 0 kind (never two hunters of a kind at once), 1 as it was planned, 2 and more as the Hands let go. */
+export const hardness = (room: string, hands: number) => Math.max(nature[room.split('.')[0]] ?? 1, inner.has(room) ? 1 : 0) + Math.floor(hands / 2);
+
+/** Who a room is meant to hold by now: the plan's numbers, with fewer hunters where it is kind, and strangers as time goes by. */
+export function meant(atlas: Atlas, room: string, hands: number): Heads {
+  const { plan, doors } = atlas.rooms.get(room) ?? {},
+    now: Heads = { ...plan?.life };
+  if (!plan?.life || plan.role === 'boss') return now;
+  const region = room.split('.')[0],
+    hunts = (s: string) => (eats(s).hero ?? 0) >= 0.5;
+  if (!hands && !hardness(room, 0)) for (const s of Object.keys(now)) if (hunts(s) && now[s] > 1 && !plan.kept?.includes(s)) now[s] = 1;
+  // Not where the hero sleeps, shops or listens, nor on the backs of something, nor just inside the way in: whoever finds a place too much
+  // for them needs that way out.
+  const quiet = plan.bed || plan.kept || plan.role === 'rest' || plan.role === 'shop' || plan.role === 'story' || doors!.some((d) => atlas.across(d, room).split('.')[0] !== region);
+  if (quiet) return now;
+  const floor = Object.keys(plan.life).some((s) => way(s).far && !FLIES.has(s));
+  for (const [after, s] of comes[region] ?? []) {
+    if (hands < after || !(floor || FLIES.has(s)) || Object.keys(now).filter(hunts).length > 1) continue;
+    if (lot(room + s) < (hands >= after + 2 ? 0.66 : 0.33)) now[s] = (now[s] ?? 0) + 1;
+  }
+  return now;
+}
+
 /** Most of any one kind, and most animals altogether, that a room will fill up to on its own. */
 const CROWD = 8;
 
@@ -75,6 +127,8 @@ export interface Ground {
   seen(room: string): boolean;
   /** Kinds that cannot be spared from a room yet. */
   kept(room: string, species: string): boolean;
+  /** How many of the four Hands have given up their stay. */
+  hands: number;
   rand(): number;
   /** Which rooms are next door, worked out as they are asked for. Empty it when a latch or a seal has been opened. */
   beside?: Map<string, string[]>;
@@ -121,7 +175,12 @@ export function beat(heads: Record<string, Heads>, g: Ground): Set<string> {
     work = new Map<string, Heads>(),
     was = new Map<string, string>(),
     beside: Map<string, string[]> = (g.beside ??= new Map());
-  const home = (id: string): Heads => atlas.rooms.get(id)?.plan.life ?? {},
+  const homes = new Map<string, Heads>(),
+    home = (id: string): Heads => {
+      let h = homes.get(id);
+      if (!h) homes.set(id, (h = meant(atlas, id, g.hands)));
+      return h;
+    },
     at = (id: string): Heads => {
       let h = work.get(id);
       if (!h) {
@@ -138,7 +197,7 @@ export function beat(heads: Record<string, Heads>, g: Ground): Set<string> {
   /** Would this kind go and stand in that room? */
   const fits = (s: string, id: string) => {
     const { plan } = atlas.rooms.get(id)!,
-      k = plan.life?.[s] ?? 0,
+      k = home(id)[s] ?? 0,
       h = at(id),
       n = h[s] ?? 0;
     if (!plan.life || plan.role === 'boss' || n > k) return false;
@@ -160,6 +219,7 @@ export function beat(heads: Record<string, Heads>, g: Ground): Set<string> {
   for (const id of rooms) {
     const h = at(id),
       k = home(id),
+      plan = atlas.rooms.get(id)!.plan.life!,
       kinds = [...new Set([...Object.keys(k), ...Object.keys(h)])],
       /** What there is to eat for one kind, out of these numbers. */
       larder = (s: string, from: Heads) => Object.entries(eats(s)).reduce((a, [p, f]) => a + (from[p] ?? 0) * f!, 0),
@@ -181,14 +241,14 @@ export function beat(heads: Record<string, Heads>, g: Ground): Set<string> {
 
     for (const s of kinds) {
       const n = h[s] ?? 0,
-        meant = k[s] ?? 0,
+        usually = k[s] ?? 0,
         w = way(s);
-      let want = meant;
+      let want = usually;
       // Hunted less than usual there are more of them, and a hunter with nothing left to hunt doesn't stay.
       const usual = danger(s, k),
         food = larder(s, k);
-      if (usual > 0) want = Math.max(meant, Math.min(CROWD, Math.round(meant * (1 + 0.6 * Math.max(0, 1 - danger(s, h) / usual)))));
-      if (food > 0 && !g.kept(id, s)) want = Math.min(want, Math.floor((meant * larder(s, h)) / food / 0.4));
+      if (usual > 0) want = Math.max(usually, Math.min(CROWD, Math.round(usually * (1 + 0.6 * Math.max(0, 1 - danger(s, h) / usual)))));
+      if (food > 0 && !g.kept(id, s)) want = Math.min(want, Math.floor((usually * larder(s, h)) / food / 0.4));
 
       if (n < want) {
         let more = 0;
@@ -198,7 +258,8 @@ export function beat(heads: Record<string, Heads>, g: Ground): Set<string> {
         // Few or none left: from next door, if they have one to spare there. Otherwise it takes longer, and nobody knows where from.
         const from = any(around(id).filter((o) => (at(o)[s] ?? 0) > (home(o)[s] ? 1 : 0) && !g.kept(o, s) && atlas.rooms.get(o)!.plan.role !== 'boss'));
         if (from && rand() < 0.5) go(s, from, id);
-        else if (!n && rand() < 0.07 + w.back * 0.3) h[s] = 1;
+        // One who has only now begun to come here doesn't dawdle.
+        else if (!n && rand() < (plan[s] ? 0.07 + w.back * 0.3 : 0.4)) h[s] = 1;
       } else if (n > want) {
         for (let i = n; i > want; i--) {
           if (rand() > 0.5) continue;
@@ -234,6 +295,8 @@ interface Tended {
   /** Being made at this moment. */
   coming: Heads;
 }
+/** What is written down when each of the Hands has given up a stay. story/now.ts has them by name. */
+const HANDS = ['#dyer', '#provost', '#treadler', '#reader'];
 /** Seconds between looks at one room. */
 const LOOK = 0.8;
 
@@ -261,6 +324,9 @@ export class Life {
       open: (d) => !!save.doors[d.id],
       seen: (id) => !!save.seen[id],
       kept: (id, s) => this.kept(id, s),
+      get hands() {
+        return HANDS.filter((h) => save.events[h]).length;
+      },
       rand: Math.random,
     };
     this.offs = [
@@ -284,10 +350,14 @@ export class Life {
     const { plan } = this.world.atlas.rooms.get(room) ?? {};
     return !!plan?.kept?.includes(species) && Object.keys(this.world.game.save.rooms[room] ?? {}).filter((k) => k.startsWith('by ')).length < 2;
   }
+  /** For what a room does itself (`r.spawn`, timings): 0 be kind, 1 as planned, 2 and 3 as the Hands let go. `r.life()` sees to it unasked. */
+  hardness(room: string): number {
+    return hardness(room, this.ground.hands);
+  }
   /** How many of each belong in a room now. */
   heads(room: string): Heads {
     const plan = this.world.atlas.rooms.get(room)?.plan,
-      now: Heads = { ...plan?.life, ...this.world.game.save.heads[room] };
+      now: Heads = { ...meant(this.world.atlas, room, this.ground.hands), ...this.world.game.save.heads[room] };
     for (const s of plan?.kept ?? []) if (this.kept(room, s)) now[s] = Math.max(now[s] ?? 0, plan!.life?.[s] ?? 0);
     return now;
   }

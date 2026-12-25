@@ -90,6 +90,7 @@ expect(there('proof.yard', 'nib') >= 2, `eight Beats later there are ${there('pr
 await go('proof.porch:porch');
 kill('proof.gallery', 'nib');
 await wait(() => false, 1);
+w.settle();
 p.food = 9;
 for (let i = 0; i < 6 && heads('proof.gallery').nib < 2; i++) {
   p.food = 9;
@@ -100,6 +101,7 @@ for (let i = 0; i < 6 && heads('proof.gallery').nib < 2; i++) {
   known = null;
   dark = false;
   await wait(() => false, 1);
+  log.push(`night ${i}: nights ${save.flags.nights}, ${JSON.stringify(heads('proof.gallery'))} there ${there('proof.gallery', 'nib')}, to come ${JSON.stringify(w.life.due(w.sites.get('proof.gallery')))}`);
 }
 w.settle();
 expect(heads('proof.gallery').nib >= 1, `six nights later the gallery has ${heads('proof.gallery').nib} Nibs`);
@@ -113,6 +115,7 @@ await go('proof.gallery:proof-latch');
 await wait(() => there('proof.gallery', 'nib') >= 2, 30);
 expect(there('proof.gallery', 'nib') >= 2, `kept Nibs: only ${there('proof.gallery', 'nib')} there`);
 const one = w.here.creatures().find((c) => c.species === 'nib');
+if (!one) return { failed, popped, log, due: w.life.due(w.here), nibs: w.here.creatures().map((c) => [c.species, c.dead]) };
 await wait(() => one.tags.has('kept'), 5);
 const other = w.sites.get('proof.yard')?.creatures().find((c) => c.species === 'snips') ?? w.here.creatures().find((c) => c !== one);
 expect(other && one.hit({ kind: 'bite', damage: 99, from: other, at: one.pos.clone(), dir: V(0, 0, 1), knock: 0 }, g) === 'none' && !one.dead, 'a kept Nib was eaten');
@@ -123,6 +126,11 @@ expect(!w.life.kept('proof.gallery', 'nib'), 'still kept after two doors');
 await wait(() => !one.tags.has('kept'), 4);
 expect(!one.tags.has('kept'), 'the tag stays on');
 delete plan.kept;
+// Who turns up goes by how many Hands have let go.
+const early = w.heads('moth.garden').linkman ?? 0;
+expect(w.life.hardness('thrums.stair') === 0, `the Thrums start at ${w.life.hardness('thrums.stair')}, not kind`);
+for (const h of ['#dyer', '#provost', '#treadler', '#reader']) save.events[h] = 1;
+expect(w.life.hardness('thrums.stair') === 2 && !early && w.heads('moth.garden').linkman === 1, `four Hands gone, and the Mushroom Beds hold ${JSON.stringify(w.heads('moth.garden'))}`);
 expect(!popped.length, `${popped.length} came or went in plain sight`);
 g.unpick();
 return { failed: failed.length ? failed : 'nothing', popped: popped.slice(0, 8), log };

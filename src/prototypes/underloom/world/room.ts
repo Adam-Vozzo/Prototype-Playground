@@ -428,7 +428,7 @@ export class Site {
         // Swarms and kinds nobody has made yet are somebody else's business.
         for (const s of Object.keys(counts) as Species[]) if (!made(s)) delete counts[s];
         world.life.read(self);
-        const run = ecosystem(g, { bounds: self.box, ...opts, counts, still: true, count: (s: Species) => self.creatures().filter((c) => c.species === s && !c.dead).length });
+        const run = ecosystem(g, { bounds: self.box, ...opts, counts, still: true, born: (c) => world.owner.set(c, self), count: (s: Species) => self.creatures().filter((c) => c.species === s && !c.dead).length });
         void run.then((w) => world.life.tend(self, w));
         return run;
       },

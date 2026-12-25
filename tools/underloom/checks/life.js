@@ -16,7 +16,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../src/prototy
   opt = (n, or) => (args.includes('--' + n) ? args[args.indexOf('--' + n) + 1] : or);
 const { Atlas } = await load('world/atlas.ts');
 const { regions } = await load('world/plan/index.ts');
-const { beat } = await load('world/life.ts');
+const { beat, meant: belongs, hardness } = await load('world/life.ts');
 const { web } = await load('fauna/web.ts');
 const atlas = new Atlas(regions),
   BEATS = +opt('beats', 200),
@@ -29,7 +29,7 @@ const dice = (a) => () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-const ground = (seed, more = {}) => ({ atlas, open: () => true, seen: () => true, kept: () => false, rand: dice(seed), ...more });
+const ground = (seed, more = {}) => ({ atlas, open: () => true, seen: () => true, kept: () => false, hands: 1, rand: dice(seed), ...more });
 const alive = [...atlas.rooms.values()].filter((r) => r.plan.life);
 const plan = (id) => atlas.rooms.get(id).plan.life ?? {};
 const now = (heads, id) => ({ ...plan(id), ...heads[id] });
@@ -40,6 +40,10 @@ const all = (heads) => {
   return t;
 };
 const meant = all({});
+/** The same with all four Hands gone, and halfway between the two, which is what the first part below runs. */
+const late = {};
+for (const r of alive) for (const [s, n] of Object.entries(belongs(atlas, r.id, 4))) late[s] = (late[s] ?? 0) + n;
+const half = (s) => ((meant[s] ?? 0) + (late[s] ?? 0)) / 2;
 const round = (n, d = 1) => +n.toFixed(d);
 /** Every room takes part, as if the hero had stirred them all up. */
 const stir = (heads) => {
@@ -53,7 +57,8 @@ let worst = 0,
   most = 0;
 for (let run = 0; run < RUNS; run++) {
   const heads = {},
-    g = ground(run + 1);
+    // Half of the time as planned, half with all four Hands gone and strangers about.
+    g = ground(run + 1, { hands: run % 2 ? 4 : 1 });
   for (let b = 0; b < BEATS; b++) {
     stir(heads);
     const t = performance.now();
@@ -78,10 +83,11 @@ for (let run = 0; run < RUNS; run++) {
     }
   }
 }
-const table = Object.entries(lone).map(([s, l]) => ({ kind: s, meant: l.meant, least: l.least, average: round(l.sum / l.n), most: l.most, 'gone %': round((100 * l.none) / l.n) }));
+const table = Object.entries(lone).map(([s, l]) => ({ kind: s, meant: half(s), least: l.least, average: round(l.sum / l.n), most: l.most, 'gone %': round((100 * l.none) / l.n) }));
 if (args.includes('--table')) console.table(table);
 for (const l of table) {
-  expect(l.average >= l.meant * 0.7 && l.average <= l.meant * 1.4 + 0.5, `${l.kind}: ${l.average} on average, meant ${l.meant}`);
+  // Strangers live off what is there, and leave when it runs short.
+  expect(l.average >= l.meant * (late[l.kind] > meant[l.kind] ? 0.5 : 0.7) && l.average <= l.meant * 1.4 + 0.5, `${l.kind}: ${l.average} on average, meant ${l.meant}`);
   expect(l.meant < 3 || l['gone %'] === 0, `${l.kind} dies out for ${l['gone %']} % of the time`);
   expect(l['gone %'] < 25, `${l.kind} is gone for ${l['gone %']} % of the time`);
 }
@@ -146,6 +152,25 @@ for (const { id, plan: p } of alive) {
 }
 expect(mean(felt) < 0.9, `next door hardly notices: ${round(mean(felt), 2)} of its own kind are left`);
 expect(mean(freed.map((f) => f['hunters killed'] / f['left alone'])) > 1.15, 'killing the hunters makes no difference to the hunted');
+
+/* ---- too early, and very late ---- */
+const bites = (s) => (web[s]?.eats?.hero ?? 0) >= 0.5,
+  biters = (h) => Object.entries(h).reduce((a, [s, n]) => a + (bites(s) ? n : 0), 0),
+  hours = {};
+for (const r of alive) {
+  if (r.plan.role === 'boss') continue;
+  const by = [0, 1, 2, 3, 4].map((n) => belongs(atlas, r.id, n)),
+    row = (hours[r.region.id] ??= { place: r.region.id, hard: hardness(r.id, 0), hands0: 0, hands1: 0, hands2: 0, hands3: 0, hands4: 0, worst: '' });
+  by.forEach((h, n) => (row['hands' + n] += biters(h)));
+  if (!hardness(r.id, 0)) expect(Object.entries(by[0]).every(([s, n]) => !bites(s) || n <= 1 || r.plan.kept?.includes(s)), `${r.id} is meant to be kind, and has ${JSON.stringify(by[0])}`);
+  expect(JSON.stringify(by[1]) === JSON.stringify(plan(r.id)), `${r.id} with one Hand gone is not as planned`);
+  const late = Object.keys(by[4]).filter((s) => bites(s) && !(s in plan(r.id)));
+  if (r.plan.bed || r.doors.some((d) => atlas.across(d, r.id).split('.')[0] !== r.region.id)) expect(!late.length, `strangers (${late}) by a bed or in the way out: ${r.id}`);
+  expect(late.length < 3, `${r.id} gets ${late}`);
+  if (late.length) row.worst += `${r.id.split('.')[1]}: ${late} `;
+}
+expect(['thrums', 'drifts', 'creel', 'moth'].every((p) => hours[p].hands4 > hours[p].hands0), 'time makes no difference to a kind place');
+if (args.includes('--table')) console.table(Object.values(hours));
 
 /* ---- one player ---- */
 {

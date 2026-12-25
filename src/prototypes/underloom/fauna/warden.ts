@@ -30,6 +30,8 @@ export interface EcosystemOptions {
   still?: boolean;
   /** How many there are, for whoever counts them otherwise than by the whole area. */
   count?(species: Species): number;
+  /** Told of everybody it brings in, then and later. */
+  born?(c: Entity): void;
 }
 export interface Warden {
   count(species: Species): number;
@@ -81,14 +83,17 @@ export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<War
     const rig = await body(game, s, at, more);
     making.delete(s);
     if (gone || game.signal.aborted) return rig.dispose();
-    bear(game, s, rig, at, { ...ways(s, den), ...more });
+    const c = bear(game, s, rig, at, { ...ways(s, den), ...more });
+    opts.born?.(c);
   };
+  const anywhere = (s: Species): V3 | null =>
+    society.navFor(opts.bounds ?? null)?.any({ radius: 0.6, height: s === 'heddle' ? 5.6 : 2.4, step: 0.4, up: 0, across: 0, drop: 0, climb: false, wade: 0 }, society.rand, opts.bounds ?? game.area.bounds) ?? null;
   const place = (s: Species, k: number): V3 | null => {
     const den = opts.dens?.[s];
     if (s === 'heddle' && opts.walk?.length) return opts.walk[k % opts.walk.length];
     if (s === 'snips' && opts.perches?.length) return p.copy(opts.perches[k % opts.perches.length]).setY(p.y - 0.8).clone();
     if (den?.length) return den[k % den.length];
-    return society.navFor(opts.bounds ?? null)?.any({ radius: 0.6, height: s === 'heddle' ? 5.6 : 2.4, step: 0.4, up: 0, across: 0, drop: 0, climb: false, wade: 0 }, society.rand, opts.bounds ?? game.area.bounds) ?? null;
+    return anywhere(s);
   };
 
   // The first generation. Kinds with nowhere given wait for the map, which needs the finished area.
@@ -166,8 +171,9 @@ export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<War
     admit(s, dark = false) {
       if (gone || !made(s)) return null;
       const den = vacancy(s);
-      for (let i = 0; i < 4; i++) {
-        const at = i || !den ? place(s, (society.rand() * 99) | 0) : den;
+      // Its own kind of place first, then wherever there is a corner.
+      for (let i = 0; i < 6; i++) {
+        const at = !i && den ? den : i < 3 ? place(s, (society.rand() * 99) | 0) : anywhere(s);
         if (at && (dark || !watched(at))) return make(s, at.clone().setY(at.y + 0.05), at === den ? den : null);
       }
       return null;
