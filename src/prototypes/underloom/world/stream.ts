@@ -587,6 +587,10 @@ export class World {
       }
     const pictures = new Set<string>();
     for (const s of seen) for (const id of s.shown) pictures.add(id);
+    // From where you can see far, a yard that happens to be there is seen as it is, not as its likeness in the land.
+    if (here.far)
+      for (const s of this.sites.values())
+        if (s.ready && s.placed.plan.open && !seen.has(s) && s.box.distanceToPoint(camera.position) < 120 && this.frustum.intersectsBox(s.box)) s.awake ? seen.add(s) : pictures.add(s.id);
     let far = false;
     for (const s of this.sites.values()) {
       if (s.awake) s.group.visible = seen.has(s);

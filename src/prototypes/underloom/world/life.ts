@@ -421,7 +421,7 @@ export class Life {
     }
     for (const s of Object.keys(due)) {
       if (due[s] < 0) {
-        const c = live.find((c) => c.species === s && !c.carriedBy && !this.spared(c) && (dark || !this.watched(c)));
+        const c = live.find((c) => c.species === s && !c.carriedBy && !this.apart.has(c) && !this.spared(c) && (dark || !this.watched(c)));
         if (c) {
           c.gone = true;
           due[s]++;

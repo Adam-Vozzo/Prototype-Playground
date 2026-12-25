@@ -295,6 +295,7 @@ export async function drive(g, T, opts = {}) {
           nodes.push({ x: up.x, y: hit.point.y, z: up.z, column: j * nx + i, head: roof ? roof.distance : 60, depth: 0, hurts: false, room: -1, links: null, climbs: null, worn: 0 });
         }
     }
+    flood(nav, wide, x0, z0);
     /** Hubs: a pole, a ride at one stop, a column of rising air. You get on from some places and off at others. */
     const hubs = [];
     const beside = (x, z, r, y0, y1) => nodes.flatMap((n, i) => (n.y > y0 && n.y < y1 && Math.hypot(n.x - x, n.z - z) < r && n.head > 1.5 ? [i] : []));
@@ -331,13 +332,60 @@ export async function drive(g, T, opts = {}) {
       h.id = first + i;
       for (const n of h.on()) board.set(n, [...(board.get(n) ?? []), h]);
     });
-    c = { site, nav, nodes, hubs, first, board, bad: new Map() };
+    c = { site, nav, nodes, hubs, first, board, bad: new Map(), tide: tide() };
     charts.set(site, c);
     return c;
   }
+  /* Water is a second floor: places at its surface, where you swim (`wet`), and what is on the bottom, where you walk with the lead on (`deep`). */
+  const waters = () => g.solids.zones.filter((z) => z.kind === 'water' && z.on !== false);
+  /** How high it stands just now. Some of it comes and goes. */
+  const tide = () => waters().reduce((n, z) => n + z.box.max.y, 0);
+  const SWIM = 0.8;
+  function flood(nav, wide, x0, z0) {
+    const all = waters().filter((z) => wide.intersectsBox(z.box)),
+      { cell, nx, nodes, columns } = nav,
+      at = V();
+    for (const n of nodes) n.deep = n.depth > 1.02;
+    if (!all.length) return;
+    for (const z of all) {
+      const { min, max } = z.box;
+      if (max.y - min.y < 1.02) continue;
+      for (let i = Math.max(0, Math.ceil((min.x - x0) / cell)); i < nx && x0 + i * cell < max.x; i++)
+        for (let j = Math.max(0, Math.ceil((min.z - z0) / cell)); j * nx < columns.length && z0 + j * cell < max.z; j++) {
+          at.set(x0 + i * cell, max.y + 0.05, z0 + j * cell);
+          // More water on top of this, a bottom one can stand on, or a lid: no swimming here.
+          if (g.solids.zone('water', at) || g.solids.ray(at, DOWN, 1.07) || !g.solids.fits(at.setY(max.y - SWIM), 0.36, 1.5)) continue;
+          const id = nodes.length;
+          columns[j * nx + i].push(id);
+          nodes.push({ x: at.x, y: max.y - SWIM, z: at.z, column: j * nx + i, head: 60, depth: 0, hurts: false, room: -1, links: null, climbs: null, worn: 0, wet: true });
+        }
+    }
+  }
+  /** From the surface: along it, on to a shore that is level with it, and down. */
+  function strokes(nav, i) {
+    const n = nav.nodes[i],
+      out = [];
+    for (let k = 0; k < 8; k++) {
+      const c = nav.step(n.column, k, 1),
+        len = nav.cell * (k & 1 ? Math.SQRT2 : 1);
+      if (c < 0) continue;
+      for (const id of nav.columns[c]) {
+        const m = nav.nodes[id],
+          rise = m.y - n.y;
+        if (m.deep || rise < -0.35 || rise > 0.42 || !(m.wet || stands(m))) continue;
+        if (!nav.clear(n.x, n.y + 0.55, n.z, m.x, m.y + 0.55, m.z) || !nav.clear(n.x, n.y + 1.3, n.z, m.x, m.y + 1.3, m.z)) continue;
+        out.push({ to: id, kind: m.wet ? 'swim' : 'walk', cost: len * 1.7, rise: 0, across: len });
+      }
+    }
+    for (const id of nav.columns[n.column]) {
+      const m = nav.nodes[id];
+      if (m.deep && stands(m) && m.y < n.y && nav.clear(n.x, n.y + 0.3, n.z, m.x, m.y + 0.3, m.z)) out.push({ to: id, kind: 'sink', cost: 3 + (n.y - m.y) * 0.8, rise: 0, across: 0 });
+    }
+    return out;
+  }
   /** Metres a jump carries over a rise (or a drop), running or sprinting. */
   const span = (rise, pace) => pace * (0.4 + Math.sqrt((2 * Math.max(0.03, 2.25 - rise)) / 54)) - 0.35;
-  const stands = (n) => n.head >= 1.5 && !n.hurts && (n.room < 0 || n.room >= 0.3);
+  const stands = (n) => (!n.deep || p.has('plumb')) && n.head >= 1.5 && !n.hurts && (n.room < 0 || n.room >= 0.3);
   /** Every floor within one jump of a place, up, down or across, that has nothing in between. */
   function leaps(nav, i) {
     const n = nav.nodes[i],
@@ -347,18 +395,21 @@ export async function drive(g, T, opts = {}) {
     for (let d = 0; d < 8; d++) {
       const len = nav.cell * (d & 1 ? Math.SQRT2 : 1),
         next = nav.step(n.column, d, 1),
-        edge = !n.links.some((l) => l.kind === 'walk' && nav.nodes[l.to].column === next),
+        edge = n.wet || !n.links.some((l) => l.kind === 'walk' && nav.nodes[l.to].column === next),
         seen = {};
       for (let k = 1; k * len < 9; k++) {
         const c = nav.step(n.column, d, k);
         if (c < 0) break;
+        // A swimmer has no run-up, and a walker down there has no speed.
+        if (k * len > (n.wet ? 2.2 : n.deep ? 4 : 99)) break;
         for (const id of nav.columns[c]) {
           const m = nav.nodes[id],
             rise = m.y - n.y,
             across = k * len,
             band = Math.round(rise * 2);
           // On the same floor you walk, unless the floor stops here.
-          if (rise > 3 || rise < -30 || seen[band] > 3 || (rise <= 0.42 && !edge) || (rise < -0.5 && across < 0.9) || !stands(m)) continue;
+          if (n.wet ? m.wet || m.deep || rise > 2.4 : n.deep ? m.wet || rise > 2.4 : m.deep) continue;
+          if (rise > 3 || rise < -30 || seen[band] > 3 || (rise <= 0.42 && !edge && !m.wet) || (rise < -0.5 && across < 0.9) || !stands(m)) continue;
           const far = span(Math.min(2, rise), 9.3);
           if (across > far) continue;
           const peak = Math.max(n.y, m.y) + 0.95,
@@ -451,10 +502,14 @@ export async function drive(g, T, opts = {}) {
       const m = nodes[i];
       const far = Math.hypot(m.x - aim.x, (m.y - aim.y) * 2, m.z - aim.z);
       if (far < near) (near = far), (best = i);
-      if (!m.links) nav.expand(i);
+      if (!m.links) m.wet ? (m.links = strokes(nav, i)) : nav.expand(i);
+      // With the lead on, off it comes and up you go.
+      if (m.deep) for (const id of nav.columns[m.column]) if (nodes[id].wet && nodes[id].y > m.y && nav.clear(m.x, m.y + 0.3, m.z, m.x, nodes[id].y + 0.3, m.z)) relax(i, id, 3 + (nodes[id].y - m.y) * 0.8, { kind: 'float' });
       for (const l of m.links) {
         const o = nodes[l.to];
-        if (l.kind === 'walk' && l.rise <= 0.42 && stands(o)) relax(i, l.to, l.cost, l);
+        if (l.kind === 'swim' || l.kind === 'sink') relax(i, l.to, l.cost, l);
+        // Whoever walks in too deep is swimming.
+        else if (l.kind === 'walk' && l.rise <= 0.42 && stands(o) && (m.deep || !o.deep)) relax(i, l.to, l.cost, l);
       }
       for (const l of (m.leaps ??= leaps(nav, i))) relax(i, l.to, l.cost, l);
       for (const h of board.get(i) ?? []) relax(i, h.id, 2, { kind: 'on', hub: h });
@@ -490,10 +545,22 @@ export async function drive(g, T, opts = {}) {
     let said = '';
     for (let go = 0; go < 6 && !late(); go++) {
       if (!(await until(() => p.grounded || p.move === 'swim', 4))) await tap('jump');
+      if (charts.has(site) && Math.abs(charts.get(site).tide - tide()) > 0.3) charts.clear();
       const c = chart(site),
-        near = goals.map((a) => c.nav.nearest(a, undefined, 2.5)).filter((i) => i >= 0);
+        near = goals.flatMap((a) => {
+          const i = c.nav.nearest(a, undefined, 2.5);
+          // A sill under water can be swum over as well.
+          return i < 0 ? [] : [i, ...c.nav.columns[c.nodes[i].column].filter((o) => c.nodes[o].wet && Math.abs(c.nodes[o].y - a.y) < 2.4)];
+        });
       if (!near.length) return fail(`there is no floor at ${what}`);
-      const start = c.nav.nearest(p.pos);
+      let start = c.nav.nearest(p.pos);
+      if (p.move === 'swim' && !c.nodes[start]?.wet) {
+        let best = 3;
+        c.nodes.forEach((n, i) => {
+          const far = n.wet ? Math.hypot(n.x - p.pos.x, n.z - p.pos.z) + Math.abs(n.y - p.pos.y) * 0.5 : 9;
+          if (far < best) (best = far), (start = i);
+        });
+      }
       if (start < 0) return fail('stands on nothing it knows');
       const t = performance.now(),
         way = search(c, start, near);
@@ -533,7 +600,20 @@ export async function drive(g, T, opts = {}) {
         ok = await reach(steps[k].at, '', null, { near: steps[k + 1]?.link.kind === 'hop' ? 0.3 : 0.5, auto: false, quiet: true, most: 3 + p.pos.distanceTo(steps[k].at) / 2.5 });
         // Something that wasn't on the plan is in the way: over it.
         if (!ok) ok = await reach(steps[k].at, '', null, { near: 0.6, quiet: true, most: 4 });
-      } else if (link.kind === 'hop') ok = await hop(steps[k - 1].at, at, link);
+      } else if (link.kind === 'swim') {
+        while (steps[k + 1]?.link.kind === 'swim' && c.nav.clear(p.pos.x, at.y + 0.5, p.pos.z, steps[k + 1].at.x, at.y + 0.5, steps[k + 1].at.z) && p.pos.distanceTo(steps[k + 1].at) < 12) k++;
+        ok = await reach(steps[k].at, '', null, { near: 0.5, auto: false, quiet: true, most: 4 + p.pos.distanceTo(steps[k].at) / 2 });
+      } else if (link.kind === 'sink') {
+        await tap('crouch');
+        for (let t = 0; t < 3 + (p.pos.y - at.y) / 2 && !(p.deep && p.grounded); t += 1 / HZ) lean(at), await frame();
+        still();
+        ok = p.deep && Math.abs(p.pos.y - at.y) < 1;
+      } else if (link.kind === 'float') {
+        await tap('crouch');
+        for (let t = 0; t < 4 + (at.y - p.pos.y) / 2 && !(p.move === 'swim' && Math.abs(p.pos.y - at.y) < 0.4); t += 1 / HZ) lean(at), await frame();
+        still();
+        ok = p.move === 'swim';
+      } else if (link.kind === 'hop') ok = await hop(steps[k - 1].at, at, link, c.nodes[steps[k].i]?.wet);
       else if (link.kind === 'on') {
         const off = steps[k + 1],
           h = link.hub;
@@ -576,7 +656,7 @@ export async function drive(g, T, opts = {}) {
     if (!ok && opts.tell) log.push(`    down at ${text(own(at))}: ${trail.filter((_, i) => !(i % 2)).join(' | ')}`);
     return ok;
   }
-  async function hop(from, at, { rise, across, sprint }) {
+  async function hop(from, at, { rise, across, sprint }, wet = false) {
     if (!(await reach(from, '', null, { near: 0.3, auto: false, quiet: true, most: 2.5 }))) return false;
     const dir = V(at.x - from.x, 0, at.z - from.z).normalize(),
       v = V();
@@ -601,7 +681,7 @@ export async function drive(g, T, opts = {}) {
       if (!p.grounded || edge || wall || across - gone < 2.4) break;
       await frame();
     }
-    if (leap && p.grounded) press('jump');
+    if (leap && (p.grounded || p.move === 'swim')) press('jump');
     let air = 0;
     const trail = [];
     for (let t = 0; t < 4; t += 1 / HZ) {
@@ -613,12 +693,16 @@ export async function drive(g, T, opts = {}) {
         press('jump', p.moveTime > 0.25 && frames % 4 < 2);
       } else if (p.vel.y < 0 || t > 0.5) press('jump', false);
       if (p.move === 'pole') await tap('jump');
+      if (wet && p.move === 'swim' && t > 0.3) {
+        await until(() => Math.abs(p.pos.y - at.y) < 0.5, 3);
+        break;
+      }
       if (p.grounded && (air > 0.1 || t > 0.8) && (far < 0.6 || t > 1.2)) break;
       if (p.grounded && !leap && far < 0.5 && Math.abs(at.y - p.pos.y) < 0.6) break;
       await frame();
     }
     still();
-    const ok = p.grounded && Math.hypot(at.x - p.pos.x, at.z - p.pos.z) < 1.3 && Math.abs(at.y - p.pos.y) < 0.9;
+    const ok = (p.grounded || (wet && p.move === 'swim')) && Math.hypot(at.x - p.pos.x, at.z - p.pos.z) < (wet ? 2.5 : 1.3) && Math.abs(at.y - p.pos.y) < 0.9;
     if (!ok && opts.tell) log.push(`    jump to ${text(own(at))}: ${trail.slice(0, 24).join(' | ')}`);
     return ok;
   }
