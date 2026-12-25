@@ -1,5 +1,7 @@
 /** The Roll: how its pieces look and how to call them. */
 import * as k from '../../../src/prototypes/underloom/world/kits/roll';
+import { falling } from '../../../src/prototypes/underloom/look/weather';
+import { Vector3 as V } from 'three';
 import type { Book } from './stage';
 
 export default {
@@ -49,6 +51,7 @@ export default {
         k.nook(m, r, 5, 0, 12, 'cushions');
         k.seam(m, [0, 0, 18], [0, 0, -7.6], 1);
       },
+      live: (m) => void m.group.add(falling('dust', new V(-10, 0, -8), new V(10, 12, 16)).mesh),
       views: [
         { at: [1.4, 0, 13], yaw: Math.PI, pitch: 0.1 },
         { at: [2, 4.2, -16.4], yaw: 0.1, pitch: 0.18 },

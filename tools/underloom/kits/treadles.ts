@@ -1,6 +1,8 @@
 /** The Treadles: how its pieces look and how to call them. */
 import * as k from '../../../src/prototypes/underloom/world/kits/treadles';
 import * as g from '../../../src/prototypes/underloom/world/kits/ground';
+import { falling, ripples } from '../../../src/prototypes/underloom/look/weather';
+import { Vector3 as V } from 'three';
 import type { Book } from './stage';
 
 export default {
@@ -70,6 +72,7 @@ export default {
         k.nook(m, r, 2.9, 0, 4, 'pump', { yaw: -1.4 });
         k.weeds(m, [-3, 4.6, 2], [3, 4.6, 2], 1.6);
       },
+      live: (m) => void m.group.add(falling('silt', new V(-4, 0, -20), new V(4, 5, 20)).mesh, ripples(new V(0, 0.02, 0), 8, 40).mesh),
       views: [
         { at: [-2.8, 0, 16], yaw: Math.PI - 0.1, pitch: 0.12 },
         { at: [2.8, 0, -8], yaw: 0.3, pitch: 0.12 },

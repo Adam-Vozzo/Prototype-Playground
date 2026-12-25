@@ -3,6 +3,8 @@ import * as k from '../../../src/prototypes/underloom/world/kits/dye';
 import * as b from '../../../src/prototypes/underloom/world/kits/bearers';
 import * as g from '../../../src/prototypes/underloom/world/kits/ground';
 import type { Kit, Mason } from '../../../src/prototypes/underloom/world/kits/line';
+import { falling, steam } from '../../../src/prototypes/underloom/look/weather';
+import { Vector3 as V } from 'three';
 import type { Book, Demo } from './stage';
 
 /** One cellar in one of the three colours. */
@@ -33,6 +35,7 @@ const cellar = (dye: k.Dye): Demo => ({
     k.light(m, kit, -5.6, 0, 11, { kind: 'post' });
     k.light(m, kit, 17.4, 3.4, -7, { kind: 'wall', yaw: -Math.PI / 2 });
   },
+  live: (m) => void m.group.add(steam(new V(-3, 2, -3), { color: k.dyes[dye].glow, high: 7, wide: 3 }).mesh, falling('drops', new V(-10, 0, -10), new V(10, 12, 14)).mesh),
   views: [
     { at: [-3.4, 0.3, 15], yaw: Math.PI, pitch: 0.04, with: [['nib', [-1.2, 0, 11], 0.4, 'graze']] },
     { at: [3.8, 0, -13], yaw: 0.35, pitch: 0.06 },

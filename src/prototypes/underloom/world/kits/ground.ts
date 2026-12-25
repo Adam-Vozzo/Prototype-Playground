@@ -309,8 +309,8 @@ export function tufts(m: Mason, x: number, y: number, z: number, w: number, d: n
 export function suncoins(m: Mason, x: number, y: number, z: number, w: number, d: number, n: number, o: { size?: number; tint?: number; power?: number } = {}) {
   const r = chance(m, x, y, z, 89);
   for (let i = 0; i < n; i++) {
-    const s = (o.size ?? 1) * (0.35 + r() ** 2 * 1.5);
-    decal(m, x + (r() - 0.5) * w, y + 0.0035 * (i % 9), z + (r() - 0.5) * d, s, s * 1.5, 2.42 + (r() - 0.5) * 0.12, { tex: 'suncoin', tint: o.tint ?? hue.sun, glow: 0.92 });
+    const s = (o.size ?? 1) * (0.25 + r() ** 2 * 1.1);
+    decal(m, x + (r() - 0.5) * w, y + 0.0035 * (i % 9), z + (r() - 0.5) * d, s, s * 1.5, 2.42 + (r() - 0.5) * 0.12, { tex: 'suncoin', tint: o.tint ?? hue.sun, glow: 0.62 });
   }
   if (o.power !== 0) m.lamp(x, y + 2.4, z, o.tint ?? hue.sun, Math.max(w, d) * 0.7 + 3, o.power ?? 0.5);
 }

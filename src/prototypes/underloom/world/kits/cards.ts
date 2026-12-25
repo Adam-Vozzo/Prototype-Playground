@@ -161,9 +161,9 @@ export function screen(m: Mason, r: Kit | null, x: number, y: number, z: number,
   const up = o.up ?? 0.6,
     out = o.throw ?? h * 1.1;
   m.at(x, y, z, o.yaw ?? 0, () => {
-    m.quad([-w / 2, up, 0], [w / 2, up, 0], [w / 2, up + h, 0], [-w / 2, up + h, 0], deco({ tex: 'punchhole', tint: 0xa8926c, double: true }), [[0, 0], [w / 3, 0], [w / 3, h / 3], [0, h / 3]]);
-    // The lit thing behind: seen only through the holes.
-    m.quad([-w / 2, up, -0.14], [w / 2, up, -0.14], [w / 2, up + h, -0.14], [-w / 2, up + h, -0.14], { tint: hue.white, glow: 1, solid: false, cell: 99 });
+    // Light in dots laid over a dark card, not holes with a light behind: far away holes close up, and dots only run together.
+    m.quad([-w / 2, up, -0.02], [w / 2, up, -0.02], [w / 2, up + h, -0.02], [-w / 2, up + h, -0.02], deco({ tex: 'cardedge', tint: 0x6e5c46, uv: 6 }));
+    m.quad([-w / 2, up, 0.02], [w / 2, up, 0.02], [w / 2, up + h, 0.02], [-w / 2, up + h, 0.02], { tex: 'dotlight', tint: hue.white, glow: 1, solid: false, cell: 99 }, [[0, 0], [w / 3, 0], [w / 3, h / 3], [0, h / 3]]);
     if (o.frame ?? true) {
       for (const s of [-1, 1]) m.box(s * (w / 2 + 0.1), 0, -0.05, 0.2, up + h + 0.24, 0.34, { ...oak, cell: 4 }, 'b');
       for (const q of [up - 0.2, up + h]) m.box(0, q, -0.05, w, 0.2, 0.3, { ...oak, cell: 4 });

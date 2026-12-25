@@ -157,7 +157,7 @@ function velvet() {
     fold = e.noise(9, 2),
     fine = e.noise(46);
   e.each((i) => {
-    e.tone[i] = 0.43 + clamp(nap[i] * 6 + fine[i] * 2 + 0.5) * 0.13 - 0.06 + fold[i] * 0.16 + fine[i] * 0.07;
+    e.tone[i] = 0.43 + clamp(nap[i] * 6 + fine[i] * 2 + 0.5) * 0.06 - 0.03 + fold[i] * 0.16 + fine[i] * 0.07;
     if (fold[i] + fine[i] * 0.4 > 0.3) (e.pig[i] = 0.4), (e.tone[i] += 0.06);
   });
   for (let n = 0; n < 14; n++) e.walk(r() * 96, r() * 96, 1.2 + r() * 0.8, 10 + r() * 18, 0.2, (i) => (e.tone[i] += 0.1));

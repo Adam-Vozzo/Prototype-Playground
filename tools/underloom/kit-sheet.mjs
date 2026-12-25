@@ -5,6 +5,7 @@
  *   node tools/underloom/kit-sheet.mjs thrums pieces --out /tmp/thrums.png        every piece in world/kits/thrums.ts, with its size and cost
  *   node tools/underloom/kit-sheet.mjs thrums paints --out /tmp/thrums.png        the region's materials
  *   node tools/underloom/kit-sheet.mjs thrums rooms --out /tmp/thrums.png         stand-in rooms, with the hero, measured against docs/underloom/research-art.md
+ *   node tools/underloom/kit-sheet.mjs crown,roll pieces,rooms --out /tmp/sheets  several in one browser, into a folder as crown-pieces.png and so on
  *   --only cord,tassel   some of them      --cols 3      --pick 0,2 (rooms: these views)
  *
  * What is drawn is in tools/underloom/kits/<region>.ts, which is also the best example of how to call a kit. Needs the dev server
@@ -58,16 +59,29 @@ try {
   const page = await browser.newPage();
   page.on('pageerror', (e) => console.error('PAGE ERROR', e.message));
   page.on('console', (m) => /error|warning/.test(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && console.error(m.type(), m.text().slice(0, 900)));
-  await page.goto(base);
-  const { url, log } = await page.evaluate(
-    async ([region, what, only, cols, pick]) => {
-      const s = await import('/tools/underloom/kits/stage.ts');
-      return what === 'rooms' ? s.rooms(region, only, cols, pick) : s[what](region, only?.split(','), cols);
-    },
-    [region, what, args.only, args.cols ? +args.cols : undefined, args.pick?.split(',').map(Number)],
-  );
-  writeFileSync(args.out, Buffer.from(url.split(',')[1], 'base64'));
-  console.log(log.join('\n') + '\nwrote ' + args.out);
+  const kinds = what.split(','),
+    all = region.split(',').flatMap((r) => kinds.map((k) => [r, k])),
+    many = all.length > 1;
+  if (many) mkdirSync(args.out, { recursive: true });
+  for (const [r, k] of all) {
+    // A fresh page each time: somebody saving a file may have reloaded the last one.
+    await page.goto(base);
+    const out = many ? `${args.out}/${r}-${k}.png` : args.out;
+    try {
+      const { url, log } = await page.evaluate(
+        async ([region, what, only, cols, pick]) => {
+          const s = await import('/tools/underloom/kits/stage.ts');
+          return what === 'rooms' ? s.rooms(region, only, cols, pick) : s[what](region, only?.split(','), cols);
+        },
+        [r, k, args.only, args.cols ? +args.cols : k === 'rooms' ? 2 : undefined, args.pick?.split(',').map(Number)],
+      );
+      writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));
+      console.log(log.join('\n') + '\nwrote ' + out);
+    } catch (e) {
+      if (!many) throw e;
+      console.error(`${r} ${k}: ${e.message.slice(0, 400)}`);
+    }
+  }
 } finally {
   await browser.close();
 }

@@ -1,5 +1,7 @@
 /** The Crown: how its pieces look and how to call them. */
 import * as k from '../../../src/prototypes/underloom/world/kits/crown';
+import { falling, splashes } from '../../../src/prototypes/underloom/look/weather';
+import { Vector3 as V } from 'three';
 import type { Book } from './stage';
 
 export default {
@@ -51,6 +53,7 @@ export default {
         k.nook(m, r, -6, -0.2, 16, 'rope');
         k.nook(m, r, -5, -0.2, 9, 'slater');
       },
+      live: (m) => void m.group.add(falling('rain', new V(-30, 0, -30), new V(30, 24, 30)).mesh, splashes(new V(-5.7, 0, 0), 13, 56).mesh),
       views: [
         { at: [-5, 0, 23], yaw: Math.PI, pitch: 0.06 },
         { at: [17.6, 9.8, 14], yaw: Math.PI + 0.3, pitch: 0.12 },

@@ -1,7 +1,7 @@
 /**
  * The Creel: racks of bobbins to the vanishing point, dust standing in slats of light. Amber, beech, oil; oxblood thread.
  *
- *   rack        any w x h, 1-3 m deep       a frame of shelves with bobbins on pegs; near ones real, `flat` ones painted. `stand` 0..1 how many stand up. Shelves every 1.6-3 m are floors
+ *   rack        any w x h, 1-3 m deep       a frame of shelves with bobbins on pegs; near ones real, `flat` ones painted. `stand` 0..1 how many stand up, `lit` 1-4 gaps with a candle and a job half done. Shelves every 1.6-3 m are floors
  *   bobbin      0.6-9 m tall                one of them, standing or (`lie`) on its side; its flange is a platform
  *   barrels     any length                  a row of bobbins on one axle, end to end: walk on them
  *   spindle     3-24 m                      upright and pointed, in a whorl; can be climbed
@@ -84,7 +84,8 @@ function stood(m: Mason, x: number, y: number, z: number, R: number, h: number, 
   m.clip(x, y, z, R * 1.5, h, R * 1.5, 'cloth');
 }
 /** Bottom middle of its open front at (x,y,z), going back (-z) by `deep`. */
-export function rack(m: Mason, x: number, y: number, z: number, w: number, h: number, o: { yaw?: number; deep?: number; shelf?: number; each?: number; full?: number; flat?: boolean; back?: boolean; stand?: number } = {}) {
+export function rack(m: Mason, x: number, y: number, z: number, w: number, h: number, o: { yaw?: number; deep?: number; shelf?: number; each?: number; full?: number; flat?: boolean; back?: boolean; stand?: number; lit?: number } = {}) {
+  let left = o.lit ?? 0;
   const deep = o.deep ?? 1.5,
     sh = o.shelf ?? 2.2,
     rows = Math.max(1, Math.floor(h / sh + 0.02)),
@@ -105,8 +106,18 @@ export function rack(m: Mason, x: number, y: number, z: number, w: number, h: nu
       const n = Math.max(1, Math.floor((w - 0.4) / each)),
         R = Math.min(each * 0.44, (sh - 0.4) * 0.42);
       for (let i = 0; i < n; i++) {
-        if (r() > (o.full ?? 0.86)) continue;
         const px = ((i + 0.5) / n - 0.5) * (w - 0.4);
+        if (r() > (o.full ?? 0.86)) {
+          // Somebody was in the middle of this one: a stub of candle, and a bobbin half wound off.
+          if (left > 0 && j < 3 && (i * 7 + j * 5) % 3 === 0) {
+            left--;
+            turned(m, px + 0.1, yy + 0.13, -0.2, [[0, 0.11], [0.02, 0.05], [0.16, 0.045]], 6, deco({ tint: 0xf0e2c0 }));
+            turned(m, px + 0.1, yy + 0.29, -0.2, [[0, 0.012], [0.04, 0.026], [0.11, 0.003]], 5, deco({ tint: hue.lamp, glow: 1 }));
+            bobbin(m, px - R * 0.6, yy + 0.13, -0.24, Math.min(0.6, sh * 0.3), { lie: true, yaw: 0.5, full: 0.3, loose: true, tint: threads[0], solid: false });
+            m.lamp(px, yy + 0.55, 0.3, hue.lamp, 5 + sh, 1.2);
+          }
+          continue;
+        }
         // Not through an upright.
         if (Math.abs((((px / w + 0.5) * bays + 0.5) % 1) - 0.5) * (w / bays) < R * 0.4 && bays > 1) continue;
         const tint = r() < 0.5 ? threads[0] : pick(r, threads);

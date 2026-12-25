@@ -10,7 +10,7 @@ export default {
   palette: 'creel',
   floor: k.floor as { tex: string; tint: number },
   pieces: {
-    rack: { size: 'any w x h, 1-3 m deep', draw: (m) => k.rack(m, 0, 0, 0, 8, 6.6), turn: 20 },
+    rack: { size: 'any w x h, 1-3 m deep', draw: (m) => k.rack(m, 0, 0, 0, 8, 6.6, { lit: 2 }), turn: 20 },
     'rack flat': { size: 'painted, for far ones', draw: (m) => k.rack(m, 0, 0, 0, 12, 9, { flat: true, shelf: 3, deep: 0.8 }), turn: 14 },
     bobbin: { size: '0.6-9 m tall', draw: (m) => (k.bobbin(m, -1, 0, 0, 3.4), k.bobbin(m, 1.6, 0, 0.6, 1.4, { tint: k.threads[1], loose: true }), k.bobbin(m, 0.6, 0, 2, 1.6, { lie: true, tint: k.threads[2], full: 0.4, yaw: 0.5 })) },
     barrels: { size: 'any length', draw: (m) => k.barrels(m, [-4, 1.6, 0], [4, 1.6, 0], 0.9) },
@@ -44,7 +44,7 @@ export default {
         r.walls?.(k.wall);
         r.ceiling?.({ ...k.wall, tint: 0x64543f });
         for (const s of [-1, 1]) {
-          k.rack(m, s * 5.4, 0, 8, 22, 13.4, { yaw: -s * (Math.PI / 2), deep: 2, shelf: 2.7 });
+          k.rack(m, s * 5.4, 0, 8, 22, 13.4, { yaw: -s * (Math.PI / 2), deep: 2, shelf: 2.7, lit: 2 });
           k.rack(m, s * 5.4, 0, -17, 22, 20, { yaw: -s * (Math.PI / 2), deep: 1.4, shelf: 2.5, flat: true });
         }
         k.slats(m, r, 0, 0, -29.3, 14, 22, { power: 2.4, reach: 24 });

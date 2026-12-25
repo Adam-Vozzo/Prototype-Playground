@@ -2,6 +2,8 @@
 import * as k from '../../../src/prototypes/underloom/world/kits/moth';
 import * as c from '../../../src/prototypes/underloom/world/kits/common';
 import * as g from '../../../src/prototypes/underloom/world/kits/ground';
+import { falling } from '../../../src/prototypes/underloom/look/weather';
+import { Vector3 as V } from 'three';
 import type { Book } from './stage';
 
 export default {
@@ -60,10 +62,11 @@ export default {
         k.cocoon(m, r, 0, 16, -6, 3, { thread: 5, lit: true });
         k.lanternPost(m, r, -1, 0, 15);
         k.lanternPost(m, r, -3, 0, -15, { cold: true });
-        g.suncoins(m, 0, 0.02, 4, 18, 24, 26, { size: 1.6, power: 0.5 });
+        g.suncoins(m, 0, 0.02, 4, 18, 24, 34, { size: 1.1, power: 0.5 });
         k.eyes(m, r, -10, 9, -3, { n: 5 });
         k.eyes(m, r, 11, 9.4, -6, { n: 4 });
       },
+      live: (m) => void m.group.add(falling('spores', new V(-14, 0, -16), new V(14, 10, 18)).mesh, falling('lint', new V(-14, 0, -16), new V(14, 18, 18)).mesh),
       views: [
         { at: [0.4, 0, 18], yaw: Math.PI, pitch: 0.02, with: [['nib', [2.4, 0, 14], 0.4, 'graze']] },
         { at: [-5, 0, 10], yaw: 2.6, pitch: -0.12 },

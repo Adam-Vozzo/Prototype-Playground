@@ -1,5 +1,7 @@
 /** The Reed: how its pieces look and how to call them. */
 import * as k from '../../../src/prototypes/underloom/world/kits/reed';
+import { falling } from '../../../src/prototypes/underloom/look/weather';
+import { Vector3 as V } from 'three';
 import type { Book } from './stage';
 
 export default {
@@ -43,6 +45,7 @@ export default {
         k.nook(m, r, -7, -1.4, 4.6, 'oiler');
         k.nook(m, r, 14, -1.4, 4.6, 'gauge', { yaw: 0 });
       },
+      live: (m) => void m.group.add(falling('threads', new V(-24, -2, -4), new V(24, 20, 24)).mesh, falling('lint', new V(-24, -2, 0), new V(24, 16, 20)).mesh),
       views: [
         { at: [-18, -1.4, 5], yaw: Math.PI / 2 + 0.2, pitch: -0.04 },
         { at: [2, -1.4, 5.4], yaw: Math.PI, pitch: 0 },
