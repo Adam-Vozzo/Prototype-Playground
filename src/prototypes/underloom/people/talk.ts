@@ -81,8 +81,9 @@ export const ask = (l: TalkLine, ...answers: [label: string, then: TalkLine[] | 
   ...l,
   choices: answers.map(([label, then]) => ({ label: set(label), then: () => (typeof then === 'function' ? then() : then) })),
 });
-const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-export const count = (n: number) => words[n] ?? String(n);
+const words = 'no one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '),
+  tens = '  twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+export const count = (n: number) => words[n] ?? (n < 100 ? tens[Math.floor(n / 10)] + (n % 10 ? '-' + words[n % 10] : '') : String(n));
 export const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${count(n)} times`);
 
 const gifts = new WeakMap<Game, (() => void)[]>();
@@ -121,7 +122,8 @@ function recall(game: Game, who: Speaker): Mind {
 }
 
 /** Everything a conversation needs, built for this moment. Call `after` when it closes. */
-export function converse(game: Game, who: Speaker, v: Voice): { lines: TalkLine[]; after(): void } {
+/** `strange`: what else they say to somebody who has come early, or late (story/strangers.ts). */
+export function converse(game: Game, who: Speaker, v: Voice, strange?: (n: Now, who: string, room: string) => TalkLine[]): { lines: TalkLine[]; after(): void } {
   const m = recall(game, who),
     f = game.save.flags,
     key = (x: Exchange) => `said.${who}.${x.id}`;
@@ -171,8 +173,15 @@ export function converse(game: Game, who: Speaker, v: Voice): { lines: TalkLine[
     if (tail?.choices) return [...lines.slice(0, -1), { ...tail, choices: tail.choices.map((c) => ({ label: set(c.label), then: () => follow(c.then() ?? []) })) }];
     return m.later ? lines : [...lines, ...questions()];
   }
+  /** With a word on top about somebody who has come early, or late. */
+  const greet = (x: Exchange) => {
+    const l = tell(x),
+      more = strange?.(m.n, who, m.room) ?? [],
+      at = l[l.length - 1]?.choices ? l.length - 1 : l.length;
+    return [...l.slice(0, at), ...more, ...l.slice(at)];
+  };
   const open = v.opens.find(due),
-    lines = follow(open ? tell(open) : idle[(f['idle.' + who] ?? 0) % idle.length].map((t) => v.line(t)));
+    lines = follow(open ? greet(open) : idle[(f['idle.' + who] ?? 0) % idle.length].map((t) => v.line(t)));
   if (!open) bump(game, 'idle.' + who);
   bump(game, 'met.' + who);
   f['forgave.' + who] = f['hit.' + who] ?? 0;

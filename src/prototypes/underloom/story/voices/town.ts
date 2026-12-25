@@ -71,7 +71,7 @@ const oakum: More = {
       m.n.page('tide') ? O("Forty-two in off Tidemark Street, wasn't it? They still ask after him. He never came for his soup.", 'sad') : O("There's people in this town still wipe their feet blue. They ask after him. He never came for his soup.", 'sad'),
     ]),
     news('caught', '#caught', () => [
-      O("That crack by the fountain has shut. It's got a stitch in it. I know whose stitch that is.", 'nod'),
+      O("That crack in the square has shut. It's got a stitch in it. I know whose stitch that is.", 'nod'),
       O("I've stood a chair on it. Not because I don't trust it."),
       O('What have you got round your wrist? Does it pull?', 'think'),
       O('Eat with the other hand for a bit, then.', 'offer'),
@@ -271,7 +271,7 @@ const hob: More = {
       id: 'refectory',
       when: (m) => at(m, ref),
       say: (m) => [
-        ...(m.met ? [H("I thought I'd walk up. I've not been, since.", 'think')] : [H('Evening. Hob. I mind a gate, down in the town. I used to be a Beadle, for the Provost, and I thought I would walk up. I have not been, since.', 'think')]),
+        ...(m.met ? [H("I thought I'd walk up. The Provost's only through there. I've not been, since.", 'think')] : [H('Evening. Hob. I mind a gate, down in the town. I used to be a Beadle, for the Provost, and I thought I would walk up. I have not been, since.', 'think')]),
         H("I got as far as the tables. It's laid, look. Four hundred. It was going cold when I left.", 'sad'),
         H("I'm all right here. I've the end seat. Nobody ever takes the end seat."),
         H("There's a bed behind the hatch. The kitchen won't mind. The kitchen went home."),
@@ -309,8 +309,8 @@ const hob: More = {
       ],
     },
     { id: 'altos', ask: 'Who was the meal for?', when: (m) => at(m, ref), say: () => [H('The choir. Somebody had to say grace, and it had to be said out loud, and we had just put up the notice.', 'sad'), H('They sat there with their spoons up for three days. I was on the door. I was the one saying hush.')] },
-    { id: 'door', ask: "How do I get into the Provost's court?", when: (m) => at(m, ref) && !m.n.is('#tuned'), say: () => [H("There's a chord holding it. You can't push on a chord. There are four things in the Tuning Room humming it, and you want to hush them.", 'point'), H("Three are things. The fourth is an old colleague, asleep in the corner. He hums when he's on his back. Turn him on his side. He won't wake. I used to do it with my foot.", 'laugh')] },
-    { id: 'wants', ask: 'What does the Provost want?', when: (m) => at(m, ref) && !m.n.is('#provost'), say: () => [H('An hour off.', 'nod'), H("It rings the Toll itself, you know. By hand. There's never been a rota. I drew one up once. I was the only name on it.", 'sad')] },
+    { id: 'door', ask: "How do I get into the Provost's court?", when: (m) => at(m, ref) && m.n.said('hob', 'refectory') && !m.n.is('#tuned'), say: () => [H("There's a chord holding it. You can't push on a chord. There are four things in the Tuning Room humming it, and you want to hush them.", 'point'), H("Three are things. The fourth is an old colleague, asleep in the corner. He hums when he's on his back. Turn him on his side. He won't wake. I used to do it with my foot.", 'laugh')] },
+    { id: 'wants', ask: 'What does the Provost want?', when: (m) => at(m, ref) && m.n.said('hob', 'refectory') && !m.n.is('#provost'), say: () => [H('An hour off.', 'nod'), H("It rings the Toll itself, you know. By hand. There's never been a rota. I drew one up once. I was the only name on it.", 'sad')] },
     { id: 'gate-now', ask: 'Who is minding your gate?', when: (m) => !home(m), say: () => [H('I left the lever down where people can reach it, and a note. It says yes.', 'nod')] },
     { id: 'sock', ask: 'Whose sock is that on the clapper?', when: (m) => at(m, court) && !!m.flag('forgiven.provost'), say: () => [H("Oakum's got one of them on her pipe. I had the other one.", 'laugh'), H('It was the left side she was fond of. This is the right.')] },
   ],

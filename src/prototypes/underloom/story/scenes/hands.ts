@@ -32,13 +32,13 @@ const before = (g: Game) => now(g).hands;
 const by = <T>(n: number, first: T, between: T, last: T) => (n === 0 ? first : n === 3 ? last : between);
 
 export const hands: SceneBook = {
-  'murrey.before': talk('dye.redroom, coming in. `who`: Master Murrey, with his back to the door, stirring.', () => [
+  'murrey.before': talk('dye.redroom, coming in. `who`: Master Murrey, with his back to the door, stirring.', (g) => [
     M("Don't stand there. That's red."),
     M('Two of alum. One of patience. Stir until somebody asks you to stop.', 'low'),
     ask(
       M('Is that what this is? Is somebody asking?', 'think'),
       ['The Beat is hurting people. I want it to stop.', [M("Oh, it'll stop. If I stop, it'll stop. That is what is the matter.", 'sad'), M("You've no idea, have you. You've come all this way with a clean face, and you have no idea.")]],
-      ['You are holding the loom.', [M('With this.', 'point'), M('One fire, let down. I held on to it, and I have held on to it, and I drowned a street with not letting go.', 'sad')]],
+      [now(g).hands || now(g).flag('quillon.sent') ? 'You are holding the loom.' : 'What are you making?', [M(now(g).hands || now(g).flag('quillon.sent') ? 'With this.' : "Nothing. That's what it's for.", 'point'), M('One fire, let down. I held on to it, and I have held on to it, and I drowned a street with not letting go.', 'sad')]],
     ),
     M("You'll want it out of me. Everyone wants a thing out. Mind your eyes. It doesn't come out.", 'low'),
   ]),

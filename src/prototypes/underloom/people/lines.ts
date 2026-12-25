@@ -5,6 +5,7 @@ import { offerFood, rest } from '../sim/rest';
 import { openShop } from '../sim/shop';
 import { after, ask, converse as talk, count, set, speaker, times, type Exchange, type Mind, type Speaker, type Voice } from './talk';
 import { now } from '../story/now';
+import { strange } from '../story/strangers';
 import { twoOf, untrue } from '../story/truth';
 import type { Part } from '../story/voices/kind';
 import { farthing } from '../story/voices/farthing';
@@ -95,7 +96,7 @@ const oakum: Voice = {
       when: (m) => m.neighbour && job(m, 'live-nib') !== 'paid',
       say: () => [
         O('That one already lives here. It has a hole, and a name, and it owes me for a crust.', 'shake'),
-        O('One from the Sampler, I said. One with nobody. Put that down before it gets ideas about being chosen.', 'point'),
+        O('One from out there, I said. One with nobody. Put that down before it gets ideas about being chosen.', 'point'),
       ],
     },
     {
@@ -189,7 +190,7 @@ const oakum: Voice = {
       ask: 'Have you any work going?',
       when: (m) => job(m, 'live-nib') === 'none',
       say: () => [
-        O('I want a Nib. Alive, with its feet on. The Sampler has them, up in the Terrarium.'),
+        O('I want a Nib. Alive, with its feet on. There are plenty about where you came in, under things.'),
         offer(
           O("It's to talk to. I've been one voice in this kitchen for a long time, and I'm starting to win the arguments.", 'sad'),
           'live-nib',
@@ -811,7 +812,7 @@ const hob: Voice = {
       id: 'nib',
       again: true,
       when: (m) => m.nib && inTown(m),
-      say: () => [H('It has both its feet. Good. We used to have to count them, after.', 'sad'), H("Oakum's in the round house. Walk it round the fountain the long way, it likes water it can't fall in.", 'point')],
+      say: () => [H('It has both its feet. Good. We used to have to count them, after.', 'sad'), H("Oakum's in the round house. Take it the long way round. It likes to see where it's going.", 'point')],
     },
     {
       id: 'died',
@@ -950,7 +951,7 @@ export const voices: Record<Speaker, Voice> = {
   hob: since(hob, more.hob),
   ...(Object.fromEntries(Object.entries(others).map(([k, p]) => [k, p.voice])) as Record<keyof typeof others, Voice>),
 };
-export const converse = (game: Game, who: Speaker) => talk(game, who, voices[who]);
+export const converse = (game: Game, who: Speaker) => talk(game, who, voices[who], strange);
 
 /* ------------------------------------------------------------------ said in passing */
 type Moment = 'pass' | 'toll' | 'struck' | 'trodden';

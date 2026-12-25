@@ -164,7 +164,7 @@ const treadlerAsks: Exchange[] = [
   { id: 'show', ask: 'I found your street.', when: (m) => m.n.page('lowroad') && !settled(m, 'treadler') && !m.flag('refused.treadler'), say: treadlerNote },
   { id: 'again', again: true, ask: 'About the Low Road.', when: (m) => !!m.flag('refused.treadler') && !settled(m, 'treadler'), say: () => [N("I've been sat here thinking about jam jars.", 'think'), treadlerAsk()] },
   { id: 'stay', ask: 'Why did you put your foot down?', say: () => [N('You sit on the bottom and you put a foot on each and you do not get up, and it cannot go, and that is all I know about looms.', 'low'), N("Forty years I'd made it go, and it took me one afternoon to stop it, and I'd brought sandwiches.")] },
-  { id: 'breath', ask: 'How long were you holding your breath?', say: () => [N('What day is it?', 'think'), ask(N('No, what day is it?'), ['Friday.', [N("Oh, that's not so bad.", 'laugh')]], ["It's a quarter to.", [N('It was a quarter to when I started, so it can hardly have been any time at all.', 'laugh')]])] },
+  { id: 'breath', ask: 'How long were you holding your breath?', say: (m) => [N('What day is it?', 'think'), ask(N('No, what day is it?'), ['Friday.', [N("Oh, that's not so bad.", 'laugh')]], [m.n.is('#row') ? "It's later than it was." : "It's a quarter to.", [N("It had only just gone dinner when I started, love, so it can hardly have been any time at all.", 'laugh')]])] },
   {
     id: 'foot',
     ask: 'Would you like to put your foot up?',

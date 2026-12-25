@@ -60,9 +60,9 @@ const opens: Exchange[] = [
   {
     id: 'loft',
     when: (m) => at(m, loft),
-    say: () => [
+    say: (m) => [
       L("Don't walk about. Please. It sets the floor off.", 'cling'),
-      L("I got here. I said I would.", 'nod'),
+      m.met ? L("I got here. I said I would.", 'nod') : L("Pim Latchet. Steeplejack. I got here by myself. I'm telling you first, there's nobody else in.", 'nod'),
       L("There's a wall there with four hundred names on. They wrote it going up, and they crossed it off when they came down. I counted. There's thirty-one that aren't crossed.", 'point'),
       L("I've put mine on. I was that pleased with myself. Then I turned round to go and do the last bit, and I saw where I'd come from.", 'sad'),
     ],

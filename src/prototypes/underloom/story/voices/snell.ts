@@ -74,7 +74,7 @@ const opens: Exchange[] = [
       ...(m.met ? [] : [S(`Good evening. Snell. ${before(m)}`, 'bow')]),
       S("Come in under this. It's only an umbrella, but I have explained the position to it.", 'umbrella', leaves('chapel')),
       S("I came to sit with her. One does. She can't talk, she's holding her breath, so I told her about the weather. I had to go and look at some first."),
-      S("They left their lamps on for her when they went. Sixty-four. I've been round with the oil.", 'nod'),
+      S("They left their lamps on for her when they went. I've been round with the oil.", 'nod'),
       S("I'm not here to ask her for anything. It would be a poor sort of visit.", 'shake'),
     ],
   },
@@ -199,7 +199,7 @@ const asks: Exchange[] = [
     when: (m) => at(m, office),
     say: () => [
       S('They have one evening, the last, and they have each other. They are not unhappy. They do not go on.', 'fold'),
-      S("I won't tell you that it's the same as being well. You've been to the dance. You would know I was being kind."),
+      S("I won't tell you that it's the same as being well. You have walked through it. You would know I was being kind."),
     ],
   },
   {

@@ -42,7 +42,7 @@ export const rules: Rule[] = [
   { says: /\bone out, and three in\b/i, if: (n) => n.hands === 0, why: 'it is not the first' },
   { says: /\bhen\b/i, if: (n) => n.been('crown.weathercock'), why: 'gives away what is at the top' },
   { says: /\bthrum\b|made you\b|you made me/i, if: (n) => n.is('#truth'), why: 'gives away who made them' },
-  { says: /forty-two|forty-one of us/i, if: (n) => n.page('tide'), why: 'gives away that the street got out' },
+  { says: /forty-one of us|^forty-two\.?$|forty-two in off/i, if: (n) => n.page('tide'), why: 'gives away that the street got out' },
   { says: /sixty-four/i, if: (n) => n.page('lowroad') || n.page('lamps') || n.is('#treadler'), why: 'gives away that they got out' },
 ];
 const labels: [RegExp, string][] = [
