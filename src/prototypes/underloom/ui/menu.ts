@@ -1,16 +1,15 @@
-/** Stopped time: resume, logbook, pockets, controls, settings, travel, start over, and the way out. */
+/** Stopped time: resume, map, logbook, sewing basket, controls, settings, travel, start over, and the way out. */
 import { ArrowLeft, X } from 'lucide';
 import { h } from '../../../lib/dom';
 import { glyphs, type Action } from '../game/input';
 import type { Game, ScanCard } from '../game/types';
 import type { Loom } from '../game/game';
-import { notions } from '../sim/notions';
-import { commissions, commissionState, progress } from '../sim/commissions';
+import { basket, type PageKeys } from './basket';
 import { button, type Desk, type Layer } from './parts';
 import { wordmark } from './start';
 import { tones } from './glass';
 
-type Page = 'log' | 'pockets' | 'controls' | 'settings' | 'travel' | 'over';
+export type Page = 'log' | 'basket' | 'controls' | 'settings' | 'travel' | 'over';
 
 export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: () => void) {
   let open = false,
@@ -26,6 +25,8 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: () =>
   );
   const here = el.lastElementChild as HTMLElement;
   const tabs = new Map<Page, HTMLElement>();
+  /** What the open page does with the controls, if it wants any. */
+  let keys: PageKeys | undefined;
 
   function item(label: string, onpress: () => void, note?: string) {
     return h('button', { type: 'button', class: 'ul-item', onclick: onpress }, h('span', {}, label), note && h('span', { class: 'ul-item-note' }, note));
@@ -48,7 +49,7 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: () =>
             onmap();
           }),
       tab('log', 'Logbook', cards ? String(cards) : undefined),
-      tab('pockets', 'Pockets'),
+      tab('basket', 'Sewing basket'),
       tab('controls', 'Controls'),
       tab('settings', 'Settings'),
       game.area.stations?.length ? tab('travel', 'Travel') : null,
@@ -71,13 +72,16 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: () =>
     page = to;
     el.dataset.page = to ?? '';
     for (const [id, b] of tabs) b.setAttribute('aria-expanded', String(id === to));
+    keys?.close?.();
+    keys = undefined;
     if (!to) {
       view.replaceChildren();
       if (from) tabs.get(from)?.focus();
       return;
     }
     game.sound.play('ui-move');
-    const [title, body] = pages[to]();
+    const [title, body, own] = pages[to]();
+    keys = own;
     view.replaceChildren(
       h(
         'div',
@@ -93,7 +97,7 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: () =>
   /* ---------- pages ---------- */
   let opened = '';
   const order = ['threat', 'alive', 'use', 'lore'];
-  const pages: Record<Page, () => [string, (Node | string)[]]> = {
+  const pages: Record<Page, () => [string, (Node | string)[], PageKeys?]> = {
     log() {
       const all = Object.entries(game.save.log);
       if (!all.length)
@@ -150,43 +154,7 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: () =>
       pick(game.save.log[opened] ? opened : (lines[0].dataset.id as string), false);
       return ['Logbook', [h('div', { class: 'ul-log' }, index, h('div', { class: 'ul-log-slip' }, slip))]];
     },
-    pockets() {
-      const have = [...game.player.notions].filter(([, n]) => n > 0);
-      const jobs = commissions.filter((c) => ['open', 'done'].includes(commissionState(game, c.id)));
-      return [
-        'Pockets',
-        [
-          h('p', { class: 'ul-note' }, `${game.player.lint} lint. ${have.length ? 'Everything else is pinned on where it can be seen.' : 'No notions yet: the Ha’penny Three sell them in Selvage, and odd jobs pay in them.'}`),
-          ...(have.length
-            ? [
-                h(
-                  'ul',
-                  { class: 'ul-pocket' },
-                  ...have.map(([id, n]) => {
-                    const k = notions[id];
-                    return h(
-                      'li',
-                      { style: `--tint:#${(k?.tint ?? 0xb3a686).toString(16).padStart(6, '0')}` },
-                      h('span', { class: 'ul-pocket-name' }, k?.name ?? id, n > 1 && h('span', { class: 'ul-pocket-n' }, ` ×${n}`)),
-                      h('span', { class: 'ul-pocket-what' }, k ? `${k.effect}. Worn ${k.worn}.` : ''),
-                    );
-                  }),
-                ),
-              ]
-            : []),
-          h('h3', { class: 'ul-log-sort' }, h('span', {}, 'odd jobs')),
-          jobs.length
-            ? h(
-                'ul',
-                { class: 'ul-pocket' },
-                ...jobs.map((c) =>
-                  h('li', {}, h('span', { class: 'ul-pocket-name' }, c.title), h('span', { class: 'ul-pocket-what' }, commissionState(game, c.id) === 'done' ? c.met : `For ${c.who}. ${progress(game, c.id)}.`)),
-                ),
-              )
-            : h('p', { class: 'ul-note' }, 'None taken. The board in Selvage has some.'),
-        ],
-      ];
-    },
+    basket: () => basket(game),
     controls() {
       const rows: [string, Action | null, string?, string?][] = [
         ['Walk', null, 'W A S D', 'Left stick'],
@@ -342,11 +310,14 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: () =>
     el,
     pause: true,
     back() {
+      if (keys?.back?.()) return;
       if (page) turn(null);
       else close();
     },
     first: () => list.querySelector<HTMLElement>('.ul-item'),
+    key: (e) => !!keys?.key?.(e),
     nav(n) {
+      if (keys?.nav?.(n)) return true;
       // Left from a page goes back to the list beside it.
       if (n === 'left' && page && view.contains(document.activeElement) && !(document.activeElement instanceof HTMLInputElement)) {
         const a = document.activeElement!.getBoundingClientRect();
@@ -362,6 +333,8 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: () =>
   function close() {
     if (!open) return;
     open = false;
+    keys?.close?.();
+    keys = undefined;
     game.sound.play('ui-close');
     el.classList.remove('is-in');
     (game as Loom).persist?.();
@@ -381,7 +354,10 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: () =>
       desk.open(layer);
       void el.offsetWidth;
       el.classList.add('is-in');
-      if (at) turn(at);
+      if (at) {
+        turn(at);
+        if (tabs.get(at)?.offsetParent) tabs.get(at)!.focus();
+      }
     },
     close,
   };

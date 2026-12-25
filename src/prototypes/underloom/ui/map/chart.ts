@@ -230,7 +230,7 @@ export function makeChart(atlas: Atlas, laid: Laid) {
           if(vLook.x < 1.5){
             // chalk: short, dry, skipping
             if(f < .14 || f > .72 || rough(vec2(floor(vS * 9.), vCol.r)) < .16) discard;
-            vec3 c = mix(bone, vCol, .35) * (.42 + .2 * vWeight) * (vLook.z > .5 ? 1.7 : 1.);
+            vec3 c = mix(bone, vCol, .35) * (.55 + .3 * vWeight) * (vLook.z > .5 ? 1.7 : 1.);
             gl_FragColor = vec4(mix(uBack, c, vLook.y), 1.);
             return;
           }

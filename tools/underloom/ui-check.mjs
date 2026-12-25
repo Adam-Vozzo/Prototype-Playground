@@ -2,7 +2,7 @@
 /**
  * Plays with Underloom's interface the way a person would: real keys, real touches, a pretend pad.
  *
- *   node tools/underloom/ui-check.mjs [map|menu|talk|lens|bench|hints|words|trips|pad|touch|sizes|all] [--shots dir]
+ *   node tools/underloom/ui-check.mjs [map|menu|basket|talk|lens|bench|hints|words|trips|pad|touch|sizes|all] [--shots dir]
  *
  * Prints one line per check and exits 1 if any fail. Needs the dev server (UNDERLOOM_URL to point elsewhere).
  * Shares the browser queue with shot.mjs: at most three browsers at once.
@@ -76,7 +76,7 @@ async function open(size, { touch = false, query = 'area=selvage&debug=1&halt=1'
   const page = await ctx.newPage();
   page.on('pageerror', (e) => ok('no page error', false, e.message));
   await page.addInitScript((s) => {
-    if (s && !localStorage.getItem('underloom:v1')) localStorage.setItem('underloom:v1', JSON.stringify(s));
+    if (s && !localStorage.getItem('underloom:v2')) localStorage.setItem('underloom:v2', JSON.stringify(s));
   }, save);
   for (let tries = 0; ; tries++) {
     await page.goto(`${base}#/underloom?${query}`);
@@ -321,7 +321,8 @@ async function menu() {
   await step(30);
   ok('time stops behind the menu', (await js(() => window.__loom.time)) - t0 < 0.01);
   await key('ArrowDown');
-  ok('arrow keys move', /Logbook/.test(await focus()), await focus());
+  ok('arrow keys move', /Map/.test(await focus()), await focus());
+  await key('ArrowDown');
   await key('Enter');
   ok('Enter opens the logbook, empty and saying what to do', /No slips yet/.test(await js(() => document.querySelector('.ul-leaf').textContent)));
   await key('ArrowDown');
@@ -347,6 +348,57 @@ async function menu() {
   await page.waitForTimeout(260);
   await step(3);
   ok('Esc again resumes, and the game hears keys again', !(await see('.ul-menu')) && !(await js(() => window.__loom.input.blocked)));
+  await ctx.close();
+}
+/** Halfway through a game, in the basket: patches, notions, heads, a few stitches. */
+const stock = `(async () => {
+  const g = window.__loom, s = g.save, N = await import('/src/prototypes/underloom/sim/notions.ts');
+  Object.assign(N.kitOf(g), { patches: 7, spools: 3, tempers: 2, pockets: 2, pins: 1, worn: ['thimble', 'kitetail', 'tape', 'salt'], crooks: ['plain', 'teasel', 'gaff'], crook: 'gaff', pages: ['stair', 'road', 'garden'] });
+  s.notions = { thimble: 1, kitetail: 1, tape: 1, salt: 1, cushion: 1, partner: 1, seed: 1, candle: 1, magpie: 1 };
+  g.player.stitches.clear();
+  s.stitches = ['running', 'tacking', 'bell', 'catch', 'toll'];
+  for (const i of s.stitches) g.player.stitches.add(i);
+  g.player.crook = 'gaff';
+  g.player.lint = 148;
+  N.fitNotions(g);
+  g.run(0.05);
+})()`;
+/* ---------- the sewing basket ---------- */
+async function basket() {
+  const o = await open('1280x720'),
+    { page, step, see, js, ctx, shoot } = o,
+    { key, focus } = keys(o);
+  await js(stock);
+  await js(() => window.__loom.ui.open('basket'));
+  await step(4);
+  ok('the basket opens on the stitches, smock beside them', (await see('.ul-hoops li')) && (await see('.ul-smock-pic')), await js(() => document.querySelectorAll('.ul-hoops li').length));
+  ok('every stitch says which keys work it', await js(() => [...document.querySelectorAll('.ul-hoops li')].every((l) => l.querySelector('.ul-cap')) && document.querySelector('.ul-hoop-how .ul-cap').textContent === 'Shift'));
+  await shoot('basket-stitches');
+  await key('BracketRight');
+  ok('] turns to the next shelf', await js(() => document.querySelector('.ul-tab[aria-selected=true]').textContent === 'Notions' && document.querySelectorAll('.ul-notion.is-worn').length === 4));
+  ok('one pocket free, and it says so', await js(() => /Room for one more/.test(document.querySelector('.ul-shelf').textContent)));
+  await page.click('.ul-notion[data-id="seed"]');
+  await step(2);
+  ok('a notion goes on, keeps the focus and is sewn on the smock', (await js(() => window.__loom.player.notions.has('seed') && document.querySelectorAll('.ul-notion.is-worn').length === 5)) && /Sprouting/.test(await focus()));
+  await page.click('.ul-notion[data-id="magpie"]');
+  await step(2);
+  ok('with every pocket taken it asks what comes off', /Choose what comes off/.test(await js(() => document.querySelector('.ul-basket-say').textContent)) && (await see('.ul-notions.is-swapping')));
+  await shoot('basket-swap');
+  await key('Escape');
+  ok('Esc leaves it as it was', (await see('.ul-basket')) && !(await see('.ul-notions.is-swapping')) && !(await js(() => window.__loom.player.notions.has('magpie'))));
+  await page.click('.ul-notion[data-id="magpie"]');
+  await page.click('.ul-notion[data-id="tape"]');
+  await step(2);
+  ok('or it is swapped in one go', await js(() => window.__loom.player.notions.has('magpie') && !window.__loom.player.notions.has('tape')));
+  await key('BracketRight');
+  await page.click('.ul-head[data-id="teasel"]');
+  ok('another head goes on the Crook', await js(() => window.__loom.player.crook === 'teasel' && document.querySelector('.ul-head[aria-checked=true]').dataset.id === 'teasel'));
+  await shoot('basket-crook');
+  await key('Escape');
+  await key('Escape');
+  await page.waitForTimeout(260);
+  await step(3);
+  ok('and closes', !(await see('.ul-menu')));
   await ctx.close();
 }
 async function talk() {
@@ -1067,11 +1119,11 @@ async function pad() {
   await tap(9);
   ok('Start opens the menu', await see('.ul-menu.is-in'));
   await tap(13);
-  ok('D-pad moves', /Logbook/.test(await js(() => document.activeElement.textContent)));
+  ok('D-pad moves', /Map/.test(await js(() => document.activeElement.textContent)));
   await js(() => (window.P.axes[1] = 0.9));
   await step(60);
   await js(() => (window.P.axes[1] = 0));
-  ok('holding the stick repeats', !/Logbook|Pockets/.test(await js(() => document.activeElement.textContent)), await js(() => document.activeElement.textContent));
+  ok('holding the stick repeats', !/Map|Logbook|Sewing/.test(await js(() => document.activeElement.textContent)), await js(() => document.activeElement.textContent));
   await tap(1);
   await page.waitForTimeout(260);
   await step(4);
@@ -1209,13 +1261,15 @@ async function sizes() {
     ),
     flags: { 'hint:move': 1 },
   };
-  for (const [size, finger] of [
+  for (const [size, finger, text] of [
     ['1280x720', false],
     ['844x390', true],
     ['390x844', true],
-    ['320x640', true],
+    ['360x640', true],
+    ['360x640', true, 1.4],
+    ['2560x1440', false],
   ]) {
-    const { page, step, js, ctx, shoot } = await open(size, { touch: finger, dpr: finger ? 2 : 1, save, query: 'debug=1&halt=1&title=1' });
+    const { page, step, js, ctx, shoot } = await open(size, { touch: finger, dpr: finger ? 2 : 1, save: { ...save, settings: { text } }, query: 'debug=1&halt=1&title=1' });
     const least = finger ? 40 : 24;
     const audit = async (where) => {
       await page.waitForTimeout(300);
@@ -1237,7 +1291,7 @@ async function sizes() {
             y = r.y + r.height / 2;
           if (y > 0 && y < H && x > 0 && x < W) {
             const t = document.elementFromPoint(x, y);
-            const scroller = e.closest('.ul-leaf-body, .ul-log-index, .ul-bench-scroll, .ul-menu-side, .ul-rows');
+            const scroller = e.closest('.ul-leaf-body, .ul-log-index, .ul-bench-scroll, .ul-menu-side, .ul-rows, .ul-shelf, .ul-tabs');
             const s = scroller?.getBoundingClientRect();
             if (t && !box.contains(t) && !t.contains(box) && !(s && (y < s.top || y > s.bottom))) hits.push(`${name} under ${t.className || t.tagName}`);
           }
@@ -1248,7 +1302,7 @@ async function sizes() {
           const r = e.getBoundingClientRect();
           if (r.top < -1 || r.bottom > H + 1) out.push(`${e.className} runs ${Math.round(Math.max(-r.top, r.bottom - H))} px off the screen`);
         }
-        for (const s of document.querySelectorAll('.ul-rows, .ul-leaf-body, .ul-bench-scroll, .ul-log-index, .ul-log-slip, .ul-menu-side')) {
+        for (const s of document.querySelectorAll('.ul-rows, .ul-shelf, .ul-leaf-body, .ul-bench-scroll, .ul-log-index, .ul-log-slip, .ul-menu-side')) {
           if (!s.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || s.scrollHeight <= s.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(s).overflowY)) continue;
           const was = s.scrollTop;
           s.scrollTop = 1e6;
@@ -1259,10 +1313,11 @@ async function sizes() {
         const wide = [...document.querySelectorAll('.ul :is(section, aside, .ul-leaf-body, .ul-menu-side)')].filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1).map((e) => e.className);
         return { n: all.length, small, out, hits, wide };
       }, least);
-      ok(`${size} ${where}: ${r.n} targets ≥ ${least} px, none clipped, covered or scrolling sideways`, !r.small.length && !r.out.length && !r.hits.length && !r.wide.length, r.small.length + r.out.length + r.hits.length + r.wide.length ? r : '');
-      await shoot(`size-${size}-${where.replace(/\W+/g, '-')}`);
+      ok(`${size}${text ? ' large type' : ''} ${where}: ${r.n} targets ≥ ${least} px, none clipped, covered or scrolling sideways`, !r.small.length && !r.out.length && !r.hits.length && !r.wide.length, r.small.length + r.out.length + r.hits.length + r.wide.length ? r : '');
+      await shoot(`size-${size}${text ? '-large' : ''}-${where.replace(/\W+/g, '-')}`);
     };
     await step(4);
+    await js(stock);
     await audit('first screen');
     await page.click('.ul-start .is-main');
     await page.waitForTimeout(450);
@@ -1273,9 +1328,11 @@ async function sizes() {
     await js(() => window.__loom.input.press('menu', false));
     await step(2);
     await audit('menu');
-    for (const name of ['Logbook', 'Pockets', 'Controls', 'Settings', 'Start over']) {
+    for (const name of ['Logbook', 'Sewing basket', 'Controls', 'Settings', 'Start over']) {
       await js((n) => [...document.querySelectorAll('.ul-item')].find((b) => b.textContent.startsWith(n)).click(), name);
       await audit(name);
+      for (const shelf of name === 'Sewing basket' ? ['Smock', 'Notions', 'Crook', 'Purse'] : [])
+        if (await js((n) => { const b = [...document.querySelectorAll('.ul-tab')].find((b) => b.textContent === n); if (b.offsetParent) b.click(); return !!b.offsetParent; }, shelf)) await audit(`${name}, ${shelf}`);
       await js(() => document.querySelector('.ul-leaf-back').click());
     }
     await js(() => document.querySelector('.ul-item').click());
@@ -1293,7 +1350,7 @@ async function sizes() {
 }
 
 try {
-  for (const [name, run] of Object.entries({ map, menu, talk, lens, bench, hints, words, trips, pad, touch, sizes })) if (part === 'all' || part === name) await run();
+  for (const [name, run] of Object.entries({ map, menu, basket, talk, lens, bench, hints, words, trips, pad, touch, sizes })) if (part === 'all' || part === name) await run();
 } finally {
   await browser.close();
   drop();

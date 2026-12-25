@@ -13,7 +13,7 @@ import { makeHud } from './hud';
 import { makeKnown } from './known';
 import { makeLens } from './lens';
 import { makeMap } from './map/map';
-import { makeMenu } from './menu';
+import { makeMenu, type Page } from './menu';
 import { cap, nameOf, padHeld, padNav, steer, tapDrops, type Desk, type Layer, type Nav } from './parts';
 import { ink, surfaces } from './pix';
 import { makeStart, makeWait } from './start';
@@ -208,6 +208,8 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     const want = Math.max(1, Math.min(3, Math.min(w / 600, t / 340)));
     const px = Math.max(1, Math.round(want * dpr)) / dpr;
     root.style.setProperty('--px', px + 'px');
+    // type grows with a big screen, more slowly than the screen does, and with what was asked for
+    root.style.setProperty('--t', (Math.max(1, Math.min(w / 1600, t / 900)) ** 0.7 * (game.save?.settings.text ?? 1)).toFixed(3));
     // a phone's map is drawn a little coarser than its instruments, or the thread is too fine to see
     mapPx = Math.max(px, Math.round(1.5 * dpr) / dpr);
     glass.size(w, t, px);
@@ -299,7 +301,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     prompt.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
   }
 
-  const ui: Ui & { map(): ReturnType<typeof map.state> } = {
+  const ui: Ui & { map(): ReturnType<typeof map.state>; open(page?: Page): void } = {
     get busy() {
       return layers.length > 0 || fading > 0;
     },
@@ -441,6 +443,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     board: (region: string) => map.show({ board: region }),
     /** For tools/underloom/ui-check.mjs. */
     map: () => map.state(),
+    open: (page) => menu.show(page),
 
     overlay(renderer) {
       const p = game.player,

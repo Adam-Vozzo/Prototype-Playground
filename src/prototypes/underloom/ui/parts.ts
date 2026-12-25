@@ -74,6 +74,9 @@ export function cap(a: Action, input: Input) {
   return h('kbd', { class: 'ul-cap' + (input.device === 'pad' && word.length === 1 ? ' is-round' : ''), 'data-cap': input.device }, word);
 }
 
+/** Words with the right keys set into them, for whatever is in the player's hands: `{jump} again in the air`. */
+export const say = (text: string, input: Input) => text.split(/\{(\w+)\}/).map((s, i) => (i % 2 ? cap(s as Action, input) : s));
+
 const focusable = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex="0"]';
 export const stops = (el: HTMLElement) =>
   [...el.querySelectorAll<HTMLElement>(focusable)].filter((e) => !e.closest('[inert],[hidden]') && e.getClientRects().length > 0);
