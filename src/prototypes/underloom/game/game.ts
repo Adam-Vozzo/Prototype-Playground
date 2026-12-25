@@ -104,8 +104,10 @@ export class Loom implements Game {
     const first = !begun(this.save);
     // Straight to somewhere by a link, with nothing saved: somebody is trying something out, and wants it to be possible.
     if (first && area) p.stitches = new Set((this.save.stitches = Object.keys(stitches)));
+    // Closed between the fall and the landing: they have landed.
+    const landed = this.save.station === 'opening' && !!this.save.events['#opened'];
     if (first && !area) await this.load('sampler', 'opening');
-    else if (area || this.save.area === 'sampler') await this.load(area ?? 'sampler', spawn ?? (area ? undefined : this.save.station));
+    else if (area || (this.save.area === 'sampler' && !landed)) await this.load(area ?? 'sampler', spawn ?? (area ? undefined : this.save.station));
     else await this.load('world', spawn ?? `${this.save.bedRoom || this.save.room}:${this.save.spawn}`);
   }
 
