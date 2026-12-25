@@ -17,6 +17,7 @@ import { societyOf } from '../fauna/society';
 import { made } from '../fauna/fauna';
 import { Atlas } from './atlas';
 import { Door } from './doors';
+import { Life } from './life';
 import { met } from './need';
 import { regions } from './plan';
 import { isLegacy, legacyPlace, Site, type Work } from './room';
@@ -47,6 +48,8 @@ export class World {
   here: Site | null = null;
   /** Which room a thing belongs to. Things nobody put here belong where they lie. */
   owner = new WeakMap<Entity, Site>();
+  /** Who lives where, and what becomes of them when nobody is there. */
+  readonly life: Life;
   /** Movers and lamps of doors and lifts, which belong to no room. */
   fixed = new WeakSet<object>();
   /** The palette of the moment, in between two while the hero has just stepped over. */
@@ -77,6 +80,7 @@ export class World {
   private from: Palette;
   private to: Palette;
   private turned = 1;
+  private easing = 1.1;
   private timer: ReturnType<typeof setInterval>;
   private tiny = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType });
   private stage = new T.Scene();
@@ -89,7 +93,14 @@ export class World {
     this.game = game;
     this.works = new Works(() => Object.keys(game.save.events).filter((k) => game.save.events[k]));
     this.unhook = game.bus.on('flag', () => {
-      for (const s of this.sites.values()) if (this.works.stale(s)) this.retire(s.id);
+      for (const s of this.sites.values()) {
+        if (this.works.stale(s)) this.retire(s.id);
+        const next = s.paletteNow();
+        if (next === s.palette) continue;
+        // The walls keep their light until the room is made again, but the air changes before the hero's eyes.
+        s.palette = s.area.palette = next;
+        if (s === this.here) this.turn(s, false, 5);
+      }
     });
     this.atlas = proof ? everywhere : new Atlas(regions);
     for (const [id, place] of Object.entries(legacyPlace)) {
@@ -97,6 +108,7 @@ export class World {
       if (plan && !plan.at) Object.assign(plan, place);
     }
     this.mood = this.from = this.to = game.area?.palette ?? this.atlasPalette();
+    this.life = new Life(this);
     mists.length = 0;
     // Frames stop when a tab is hidden or a test holds them; rooms on their way should still arrive.
     this.timer = setInterval(() => {
@@ -152,9 +164,9 @@ export class World {
     while (performance.now() - t0 < budget) {
       const next = this.pick();
       if (!next) {
-        if (this.building) this.view();
-        else break;
-        continue;
+        // A step that took no time is one that waits for a painted sheet: it can wait for the next frame.
+        if (this.building && this.view() > 0.2) continue;
+        break;
       }
       const [site, job] = next,
         t = performance.now();
@@ -199,7 +211,9 @@ export class World {
       console.error('underloom: world/vistas.ts failed, so there is no far view.', e);
       this.building = null;
     }
-    this.time('outside', 'vistas', performance.now() - t);
+    const ms = performance.now() - t;
+    this.time('outside', 'vistas', ms);
+    return ms;
   }
   /** Look at what is wanted at once, not in a quarter of a second. */
   soon() {
@@ -445,10 +459,13 @@ export class World {
   /** `low` in a palette is measured from the room's own floor, but the air wants to know where that is. */
   private tuned(site: Site): Palette {
     const { palette } = site,
-      base = isLegacy(site.id) ? 0 : site.box.min.y;
-    return { ...palette, low: palette.low ? { ...palette.low, y: palette.low.y + base } : { y: base - 7, color: -1, thickness: 0.75, soften: 26 } };
+      base = isLegacy(site.id) ? 0 : site.box.min.y,
+      // The hall is half a kilometre across. A room that looks out into it needs air to match.
+      [fogNear, fogFar] = site.far ? (palette.vista ?? [Math.max(16, palette.fogNear * 2), Math.max(330, palette.fogFar * 2.6)]) : [palette.fogNear, palette.fogFar];
+    return { ...palette, fogNear, fogFar, low: palette.low ? { ...palette.low, y: palette.low.y + base } : { y: base - 7, color: -1, thickness: 0.75, soften: 26 } };
   }
-  private turn(site: Site, now: boolean) {
+  private turn(site: Site, now: boolean, seconds = 1.1) {
+    this.easing = seconds;
     this.from = this.mood;
     this.to = this.tuned(site);
     this.turned = now ? 1 : 0;
@@ -506,8 +523,9 @@ export class World {
     this.rouse();
     for (const d of this.doors.values()) d.update(dt);
     for (const s of this.sites.values()) if (s.awake) s.update(dt);
+    this.life.update(dt);
     if (this.turned < 1) {
-      this.turned = Math.min(1, this.turned + dt / 1.1);
+      this.turned = Math.min(1, this.turned + dt / this.easing);
       const k = this.turned * this.turned * (3 - 2 * this.turned);
       this.mood = this.turned < 1 ? blend(this.from, this.to, k) : this.to;
       this.paint(this.mood);
@@ -581,16 +599,17 @@ export class World {
 
   /** How many of each live here now: the plan's numbers, or what has become of them. */
   heads(id: string): Record<string, number> {
-    return { ...this.atlas.rooms.get(id)?.plan.life, ...this.game.save.heads[id] };
+    return this.life.heads(id);
   }
   /** Write down who is left. */
   count(site: Site) {
     const now = this.heads(site.id),
-      live = site.creatures().filter((c) => !c.dead);
+      live = site.creatures().filter((c) => !c.dead && !this.life.apart.has(c));
     if (!Object.keys(now).length && !live.length) return;
     // Kinds nobody has made yet were never put in, so their number says nothing.
     for (const s of Object.keys(now)) if (made(s as Species)) now[s] = 0;
     for (const c of live) if (c.species) now[c.species] = (now[c.species] ?? 0) + 1;
+    for (const [s, n] of Object.entries(this.life.due(site))) now[s] = Math.max(0, (now[s] ?? 0) + n);
     this.game.save.heads[site.id] = now;
   }
   bed(site: Site, at: V3, opts: { yaw?: number; out?: V3 | [number, number, number]; look?: boolean } = {}): Entity {
@@ -633,6 +652,7 @@ export class World {
     this.here?.leave();
     this.here = null;
     for (const s of [...this.sites.values()]) this.drop(s);
+    this.life.dispose();
     societyOf(this.game).grounds.clear();
     this.tiny.dispose();
     this.game.light.roofed = false;

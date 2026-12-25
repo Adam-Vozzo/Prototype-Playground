@@ -2,7 +2,7 @@
  * The hero walks the proof region from end to end, through every kind of door, twice round, with the page reloaded in the middle.
  *
  *   node tools/underloom/shot.mjs --room proof.porch --visits 2 --script tools/underloom/checks/world.js
- *   ... --query draw=1      draws as well: slow, but it is the drawing that shows what reaches the card too late
+ *   ... --query draw=1&rounds=1      draws as well: slow, but it is the drawing that shows what reaches the card too late
  *
  * `failed` should say 'nothing' on both visits. `stall` is the longest the main thread was held by one frame's work on rooms, in ms.
  */
@@ -15,6 +15,9 @@ const q = new URLSearchParams(location.hash.split('?')[1]);
 g.drawing = !!q.get('draw');
 g.cheats.god = true;
 const pause = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+// A task of its own for every frame, without the 4 ms a timer waits at the least.
+const { port1, port2 } = new MessageChannel(),
+  turn = () => new Promise((r) => ((port1.onmessage = r), port2.postMessage(0)));
 let stall = 0,
   frames = 0,
   over = 0;
@@ -33,7 +36,7 @@ async function frame(dt = 1 / 30) {
   if (p.pos.y < g.area.floor + 0.5) failed.push(`fell out of ${w.here.id} at ${p.pos.toArray().map((v) => v.toFixed(1))}`);
   // The workers need real time, not only game time. When nothing is on its way there is no need to wait.
   if (!w.idle) await pause(3);
-  else if (!(frames % 12)) await pause();
+  else await turn();
 }
 /** Walk to a point of the world. Gives up after `most` seconds. */
 async function walk(x, y, z, most = 14, near = 0.7) {
@@ -210,7 +213,7 @@ if (visit === 1) {
 const t0 = performance.now();
 await round();
 const first = census();
-await round();
+if (q.get('rounds') !== '1') await round();
 const second = census();
 // Everything the far rooms brought must have gone with them, or be the same again.
 for (const k of Object.keys(first)) if (second[k] > first[k] * 1.12 + 6) failed.push(`${k} grew from ${first[k]} to ${second[k]}`);

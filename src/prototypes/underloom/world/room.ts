@@ -52,7 +52,7 @@ export class Site {
   readonly placed: PlacedRoom;
   readonly box: T.Box3;
   readonly doors: Record<string, Doorway>;
-  readonly palette: Palette;
+  palette: Palette;
   area: Area;
   /** Drawn things of the room; hidden as one while it sleeps. */
   group = new T.Group();
@@ -109,7 +109,7 @@ export class Site {
       [w, h, d] = placed.plan.size!;
     this.box = new T.Box3(new T.Vector3(x - w / 2, y, z - d / 2), new T.Vector3(x + w / 2, y + h, z + d / 2));
     this.doors = world.atlas.doorways(placed.id);
-    this.palette = paletteOf(placed);
+    this.palette = this.paletteNow();
     this.light = new Light(this.solids);
     this.light.set(this.palette);
     this.things = new Registry(this.group);
@@ -121,6 +121,11 @@ export class Site {
     this.group.visible = false;
     this.window = this.makeWindow();
     this.area = this.makeArea();
+  }
+  /** The one the plan gives it as things stand. */
+  paletteNow() {
+    const { events } = this.game.save;
+    return paletteOf(this.placed, (f) => !!events[f]);
   }
   private makeArea(): Area {
     const { plan, region } = this.placed,
@@ -422,11 +427,15 @@ export class Site {
         const counts = { ...(opts.counts ?? world.heads(self.id)) };
         // Swarms and kinds nobody has made yet are somebody else's business.
         for (const s of Object.keys(counts) as Species[]) if (!made(s)) delete counts[s];
-        return ecosystem(g, { bounds: self.box, ...opts, counts, still: true, count: (s: Species) => self.creatures().filter((c) => c.species === s && !c.dead).length });
+        world.life.read(self);
+        const run = ecosystem(g, { bounds: self.box, ...opts, counts, still: true, count: (s: Species) => self.creatures().filter((c) => c.species === s && !c.dead).length });
+        void run.then((w) => world.life.tend(self, w));
+        return run;
       },
       spawn: async (species, p, opts = {}) => {
         const e = await spawn(g, species, at(p), { home: self.box, ...opts });
         world.owner.set(e, self);
+        world.life.apart.add(e);
         return e;
       },
       get: (key) => notes[key] ?? 0,

@@ -61,10 +61,16 @@ try {
   for (const id of wanted) {
     const room = atlas.rooms.get(id);
     if (id === 'selvage.town' || !room.plan.at) continue; // the town is built by the old hands
-    const it = makeShape(id, flags);
+    const cpu = process.cpuUsage(),
+      clock = performance.now(),
+      it = makeShape(id, flags);
     let step = await it.next();
     while (!step.done) step = await it.next();
-    const s = step.value;
+    const s = step.value,
+      { user, system } = process.cpuUsage(cpu),
+      // Time worked, not time waited for a turn on a crowded machine.
+      share = Math.min(1, (user + system) / 1000 / (performance.now() - clock));
+    for (const k in s.ms) s.ms[k] *= share;
     if (s.bare && !args.blank && !names.includes(id)) {
       bare++;
       continue;
@@ -176,6 +182,7 @@ try {
       nav = new Nav(solids, box, chunk),
       hero = { radius: 0.36, height: 1.5, step: 0.45, up: 2.2, across: 4.5, drop: 14, climb: false, wade: 99 },
       free = (need) => need && need.some((all) => !all.length);
+    nav.most = 1e6;
     const lines = [];
     for (const a of ways)
       for (const b of ways) {
@@ -183,7 +190,7 @@ try {
         // Out through a hole in the floor: its edge will do.
         const goal = feet.get(b.id) ?? new T.Vector3(b.at[0] + ox + b.wide / 2 + 0.6, b.at[1] + oy, b.at[2] + oz);
         const path = nav.find(feet.get(a.id), goal, hero);
-        for (let i = 0; i < 4000 && path.state === 'waiting'; i++) nav.tick();
+        for (let i = 0; i < 40000 && path.state === 'waiting'; i++) nav.tick();
         const ok = path.whole && path.points.length > 0 && path.points.at(-1).at.distanceTo(goal) < 2.5;
         let hops = 0,
           rise = 0,
@@ -268,6 +275,20 @@ try {
         pit ??= new T.Vector3(ox + x, oy, oz + z);
       }
     if (pits) odd.push(`${pits} square metres have no ground at all, for instance at ${own(pit)}. Whoever falls there is put back; is that meant?`);
+
+    // Marks the plan asks for, because somebody or something is going to stand there.
+    for (const [name, what] of s.bare ? [] : Object.entries(room.plan.stands ?? {})) {
+      const list = s.marks[name];
+      if (!list) {
+        bad.push(`the plan wants a mark '${name}' (${what}): r.mark('${name}', x, y, z, yaw)`);
+        continue;
+      }
+      for (const m of list) {
+        const p = new T.Vector3(m.at[0] + ox, m.at[1] + oy, m.at[2] + oz),
+          g = solids.ray(p.clone().setY(p.y + 0.5), down, 3);
+        if (!g || Math.abs(g.point.y - p.y) > 0.3) odd.push(`the mark '${name}' at ${own(p)} ${g ? `is ${(p.y - g.point.y).toFixed(1)} m above the ground` : 'has no ground under it'}. Meant?`);
+      }
+    }
 
     const used = Object.entries(s.marks).map(([k, l]) => (l.length > 1 ? `${k} x${l.length}` : k));
     if (used.length) notes.push('marks: ' + used.join(', '));

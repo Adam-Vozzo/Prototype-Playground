@@ -208,6 +208,8 @@ export function blank(m: Mason, r: Shaping, broken: boolean) {
   r.walls(wall, { reveal: slab });
   if (!r.plan.open) r.ceiling(wall);
   const lamp = Math.min(26, Math.max(9, Math.hypot(r.w, r.d) * 0.6));
+  // Whoever the plan puts here has somewhere to stand.
+  Object.keys(r.plan.stands ?? {}).forEach((name, i) => r.mark(name, Math.cos(i * 2.4 + 1) * r.w * 0.28, 0, Math.sin(i * 2.4 + 1) * r.d * 0.28, Math.PI + i));
   for (let y = Math.min(r.h - 1.5, 4.5); y < r.h; y += 14) m.lamp(0, y, 0, 0xffd9a0, lamp, 1);
   for (const q of Object.values(r.doors)) {
     const y = q.at[1];

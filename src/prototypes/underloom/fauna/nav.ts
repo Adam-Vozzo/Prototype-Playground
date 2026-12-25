@@ -115,6 +115,8 @@ export class Nav {
   cell: number;
   /** The fixed solids it was cut from: one area's, or one room's. */
   chunk: Chunk | null;
+  /** Places a search looks at before it settles for the nearest it has found. */
+  most = 2600;
   private solids: Solids;
   private box: T.Box3;
   private nx: number;
@@ -540,7 +542,7 @@ export class Nav {
         job.bestH = h;
         job.best = id;
       }
-      if (id === job.end || job.opened > 2600) break;
+      if (id === job.end || job.opened > this.most) break;
       if (!n.links) {
         this.expand(id);
         units -= 20;

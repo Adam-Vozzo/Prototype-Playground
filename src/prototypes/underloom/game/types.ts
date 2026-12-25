@@ -82,7 +82,8 @@ export type Tag =
   | 'food'
   | 'pickup'
   | 'shelter'
-  | 'interact';
+  | 'interact'
+  | 'kept'; // this room can't do without it yet, so no other animal will touch it (world/life.ts)
 
 export interface Interact {
   /** Verb phrase shown in the prompt, sentence case: "Ring the bell". May change over time. */
@@ -353,6 +354,8 @@ export interface Player extends Entity {
   deep?: boolean;
   /** Under water: air left in the bell, 1 full .. 0 none. Undefined with the head out. */
   breath?: number;
+  /** Turning in the air: seconds since it went (below 0 while it hangs), which way, and how hard, 0 a hop .. 1. */
+  turn?: { t: number; dir: V3; power: number } | null;
   /** 0 warm .. 1 stiff with cold. Past 0.6 thread stops coming back. */
   cold?: number;
   /** The air moving past the hero, m/s, when it matters. */
@@ -426,6 +429,8 @@ export interface Palette {
   grade?: number;
   /** Out of doors: clouds and a horizon. Everywhere else the dome is the inside of the mill hall. */
   outside?: boolean;
+  /** Fog, near and far, for a room one can see out of. Left out: twice and 2.6 times as far as indoors, 330 m at least. */
+  vista?: [near: number, far: number];
 }
 
 export interface Spawn {

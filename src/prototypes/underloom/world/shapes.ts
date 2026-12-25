@@ -21,7 +21,11 @@ export async function* makeShape(id: string, flags: string[] = []): AsyncGenerat
   } catch (e) {
     lost = `regions/${region}/shapes.ts will not load. ${e instanceof Error ? (e.stack ?? e.message) : e}`;
   }
-  const s = yield* shapeRoom(atlas, id, shape, paletteOf(atlas.rooms.get(id)!), new Set(flags));
+  const placed = atlas.rooms.get(id)!,
+    now = new Set(flags),
+    asked: Record<string, boolean> = {},
+    s = yield* shapeRoom(atlas, id, shape, paletteOf(placed, (f) => (asked[f] = now.has(f))), now);
+  Object.assign(s.asked, asked);
   if (lost) s.broken = lost;
   return s;
 }

@@ -196,12 +196,11 @@ function stalls({ traceEvents: all }, most) {
     else if (e.ph === 'e' && open.has(key)) marks.push({ name: e.name, from: open.get(key), to: e.ts });
   }
   const ms = (us) => (us / 1000).toFixed(1),
-    seen = new Set();
-  console.log(`${tasks.length} tasks over ${most} ms of work`);
-  for (const t of tasks) {
+    // One task may be listed inside another.
+    seen = tasks.filter((t) => !tasks.some((o) => o !== t && o.ts <= t.ts && o.ts + o.dur >= t.ts + t.dur && (o.dur > t.dur || o.ts < t.ts)));
+  console.log(`${seen.length} tasks over ${most} ms of work`);
+  for (const t of seen.slice(0, 40)) {
     const end = t.ts + t.dur;
-    if (seen.has(t.ts) || seen.size > 40) continue;
-    seen.add(t.ts);
     const mine = marks.filter((m) => m.from < end && m.to > t.ts).map((m) => `${m.name} ${ms(m.to - m.from)}`),
       parts = on
         .filter((e) => e.ph === 'X' && e.ts >= t.ts && e.ts < end && e !== t && (e.tdur ?? 0) > t.tdur * 0.2 && !/RunTask|ThreadController|ScheduledAction/.test(e.name))
