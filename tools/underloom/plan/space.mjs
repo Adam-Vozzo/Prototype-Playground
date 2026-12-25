@@ -70,9 +70,12 @@ export function space(atlas) {
     if (d.kind === 'lift') {
       if (!d.atB || !d.faceB) bad.push(`door ${d.id}: a lift also needs \`atB\` and \`faceB\`, its stop in ${d.b}`);
       else check(d.b, B, d.atB, d.faceB);
+    } else if (d.kind === 'drop' && d.atB) {
+      // A long fall between places far apart: you come out of the sky, or a ceiling, over there.
+      check(d.b, B, d.atB, 'up');
     } else check(d.b, B, d.at, opposite(d.face));
     if (d.face !== 'up' && d.face !== 'down' && high < 2.4) bad.push(`door ${d.id}: ${high} m high; the camera needs 2.4`);
-    if (d.kind === 'drop' && d.face !== 'down') {
+    if (d.kind === 'drop' && d.face !== 'down' && !d.atB) {
       const fall = d.at[1] - B.at[1];
       if (fall < 2.6 && d.back === undefined) bad.push(`door ${d.id}: a drop through a wall, but its sill is only ${f(fall)} m above ${d.b}'s floor; the hero could climb back`);
     }

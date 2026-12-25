@@ -22,7 +22,7 @@ Paths are under `src/prototypes/underloom/`. Edit only your own files. Need some
 | `fauna-b` | fleece, teasel, quill, spinner, grub, bristletail |
 | `fauna-c` | shears, moth, chorister, kite, scald, filament, glim, kermes |
 | `fauna-d` | tatter, linkman, verger, rubbing, deckle, punch |
-| region builders | `world/regions/<region>/*` |
+| region builders (named after their region) | `world/regions/<region>/*`, `tools/underloom/checks/<region>.js`. Read [regions.md](regions.md) |
 
 A species is `fauna/<species>.ts` (its brain, a `Nature`, default export), `fauna/rigs/<species>.ts` (its body, a `RigMaker`, default export), `fauna/breeds/<species>.ts` (its words), `models/<Species>.glb` and
 `tools/underloom/<Species>/`. Switch it on with one line each in `fauna/fauna.ts` (`later`) and `fauna/rigs/index.ts`. Shared files `fauna/{creature,brain,senses,relations}.ts` belong to `fauna-a`: ask, or make a small

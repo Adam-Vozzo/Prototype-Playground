@@ -25,6 +25,19 @@ cloth is cut. The thing that kills you every ten minutes is the loom trying to f
    left wrist, visible on the model from `#caught` on. The fifth stay is you. *(the Core)*
 8. You let go. The loom takes one step. You go up to the Reed to decide.
 
+**Settled while writing** (shown, or answered if asked; the ones marked · are never said aloud):
+- Snell cut the stitch, and says so if asked. One row was wearing through under everybody; one clean cut climbing towards the town would make the Hands let go. He hadn't reckoned on you.
+- You pull the stays in good faith: after `#caught` Quillon works out that the loom is stuck in four places and beats one row because of it. Free them and the Beat stops. Each Hand then tells you what that means. You have been doing Snell's work.
+- Each Hand punishes itself for a harm that didn't happen, and the proof lies in its own region: Murrey's street all walked out (a note on the blue door, `dye.tidemark`); the Provost's bell saved Elsie, the dog and the Hoopers (a complaint stuffed in a bell, `harness.stopped`); the Treadler's
+  families left by the wheel and one flower lived (`treadles.lowroad`); the Reader let people off and hid it from itself (`cards.misfile`). Bringing the proof back is what forgiving is. You can also say no.
+- · The mistake in the first cloth is Oakum: the child ran out of room and put the house on the tortoise. She has been through every cutting, picking up the ends.
+- · The lodger under Selvage who counts everyone in is the ninth thrum, who had the hat before you.
+- Farthing went because it was one coat for three. The Three deny it because they're ashamed.
+- Snell's bench is in `dye.dryingloft`; his umbrella is in `treadles.chapel`, under water, keeping the water off.
+- The tie-off isn't hidden. At the last row you see the corners nobody is holding, and can walk back through the shed to Selvage and fetch them. Wray stays once you've brought her sixth Fleece down; Pim once he's off the Crown.
+
+**Every page has a `room` line** in `story/pages.ts` saying what must be true in the room it's found in. Build it so.
+
 **Endings** (in `reed.hook`): **Hold** it: Ravel becomes the last stay, a bell on a thread over the square; nothing ends, or grows up. **Finish** it: Snell cuts, kindly; the
 cloth is rolled; in the sweepings something with a bell on its head sits up. **Tie off** (needs Farthing home, all four Hands forgiven, and Pim, Madder and Wray in Selvage): everyone
 holds an end, Ravel ties the edge, the whole cloth is taken down *uncut* and hung out of doors. First wind. First weather in Selvage. Credits over washing on a line.

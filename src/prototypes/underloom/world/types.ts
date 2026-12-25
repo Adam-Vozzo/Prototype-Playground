@@ -7,7 +7,7 @@
  */
 import type * as T from 'three';
 import type { Mason } from '../areas/mason';
-import type { Entity, Game, PlanItemKind, Species, V3 } from '../game/types';
+import type { Entity, PlanItemKind, Species, V3 } from '../game/types';
 import type { PropKind, PropOptions } from '../sim/props';
 import type { EcosystemOptions, Warden } from '../fauna/warden';
 
@@ -73,9 +73,9 @@ export interface DoorPlan {
   /** World position of the middle of the sill, on the face the two boxes share, and the way you face walking a to b. */
   at?: P3;
   face?: 'n' | 's' | 'e' | 'w' | 'up' | 'down';
-  /** Lift: the same two for its stop in `b`, facing OUT of b. Everything else has one opening on a shared face. */
+  /** Lift: the same two for its stop in `b`, facing OUT of b. A drop may have them too: a long fall that comes out over there. Everything else has one opening on a shared face. */
   atB?: P3;
-  faceB?: 'n' | 's' | 'e' | 'w';
+  faceB?: 'n' | 's' | 'e' | 'w' | 'up';
   /** Opening, metres. Default 2.6 x 3. */
   wide?: number;
   high?: number;
@@ -93,7 +93,7 @@ export interface RegionPlan {
   subtitle: string;
   palette: string;
   music: string;
-  /** World box the region lives in. */
+  /** World box the region was meant for; plan/index.ts replaces it with the one its rooms fill. */
   box: { min: P3; max: P3 };
   /** Colour on the map. */
   tint: number;
@@ -136,10 +136,32 @@ export interface ShapeKit {
   doors: Record<string, Doorway>;
   /** Same numbers every time for the same room. */
   rand: () => number;
+  /** A room under a roof gets no light from the sky, whatever gaps it has, unless you ask for it here. */
+  daylight(): void;
   /** Leave a point for `live`. The same name again adds to the list. */
   mark(name: string, x: number, y: number, z: number, yaw?: number): void;
-  /** One wall of the box with the doorways cut out. `coat` as for the Mason; `out` pushes it outward, `thick` is how deep it is. */
-  wall(side: 'n' | 's' | 'e' | 'w', coat: import('../areas/mason').Coat, opts?: { from?: number; to?: number; thick?: number; reveal?: import('../areas/mason').Coat }): void;
+  /** One wall of the box with the doorways cut out, their sills included. */
+  wall(side: 'n' | 's' | 'e' | 'w', coat: Coat, opts?: WallOptions): void;
+  /** All four. */
+  walls(coat: Coat, opts?: WallOptions): void;
+  /** The ground, from wall to wall, open where a door goes down. Default y 0. `inset`: how far its edge stays in from the box, default 0.6. */
+  floor(coat: Coat, opts?: { y?: number; inset?: number; reveal?: Coat }): void;
+  /** The same overhead, open where a door goes up. Default y: 0.6 under the top of the box. */
+  ceiling(coat: Coat, opts?: { y?: number; inset?: number; reveal?: Coat }): void;
+  /** A soft glow in the air round a lamp or a window; `m.lamp` alone only lights the walls. All of a room's are one draw call. */
+  halo(x: number, y: number, z: number, color: number, size: number, level?: number, waver?: number): void;
+  /** Water to look at and to swim in (look/water.ts). `y` is the surface. `flow` over 0.3 m/s also carries what swims. Not turned by m.at. */
+  water(x: number, y: number, z: number, w: number, d: number, depth: number, color?: number, look?: import('../look/water').WaterLook & { dye?: 'red' | 'blue' | 'yellow' }): void;
+  /** A box of thicker air (look/mist.ts): `amount` 0.05 thin, 0.3 soup. Only the nearest two are drawn. Not turned by m.at. */
+  mist(x: number, y: number, z: number, w: number, h: number, d: number, color: number, amount: number): void;
+}
+type Coat = import('../areas/mason').Coat;
+/** `from`, `to`: heights, default floor to top of the box. `thick`: how far the wall's inner face stands in from the box, default 0.6. `reveal`: the inside of the doorways. */
+export interface WallOptions {
+  from?: number;
+  to?: number;
+  thick?: number;
+  reveal?: Coat;
 }
 export type Shape = (m: Mason, r: ShapeKit) => void;
 
@@ -152,16 +174,21 @@ export interface Room {
   id: string;
   plan: RoomPlan;
   region: RegionPlan;
-  game: Game;
+  /** The game, as this room sees it: what you add to its `things`, `solids` or `light` is this room's. Don't use one you got elsewhere. */
+  game: import('../game/game').Loom;
   /** For moving parts only: `part`, `place`, `hold`, `zone`, `lamp`. Scenery belongs in `shape`. */
   m: Mason;
   doors: Record<string, Doorway>;
   rand: () => number;
   /** Room space to world space. */
   p(x: number, y: number, z: number): V3;
+  /** A point the shape left. Asking for one that isn't there is an error that lists those that are. */
   mark(name: string): Mark;
   marks(name: string): Mark[];
+  has(name: string): boolean;
   box: T.Box3;
+  /** `await r.breath()` between pieces of work, so that none holds up the game for more than a few milliseconds. */
+  breath(): Promise<void>;
   /** Everything added belongs to the room and goes when it does. */
   add<E extends Entity>(e: E): E;
   prop(kind: PropKind, at: V3 | P3, opts?: PropOptions): Entity;
@@ -169,6 +196,8 @@ export interface Room {
   item(id: string, at: V3 | P3): Entity | null;
   /** Something the Lens can read: a mural, a machine, a skeleton. */
   read(id: string, at: V3 | P3, card: { title: string; sort?: string; text: string; tone?: 'lore' | 'use' | 'threat' | 'alive'; facts?: string[] }, radius?: number): Entity;
+  /** The planned bed: sleep here, wake here. `out`: where the hero stands afterwards. */
+  bed(at: V3 | P3, opts?: { yaw?: number; out?: V3 | P3; look?: boolean }): Entity;
   /** The room's animals. `counts` defaults to the plan's `life`, thinned or swollen by what has happened to them. */
   life(opts: Partial<EcosystemOptions>): Promise<Warden>;
   spawn(species: Species, at: V3 | P3, opts?: object): Promise<Entity>;
@@ -178,8 +207,11 @@ export interface Room {
   /** Set a planned event's flag; doors and people elsewhere notice. */
   done(flag: string): void;
   is(need: Need): boolean;
+  /** Has this event happened? */
+  flag(flag: string): boolean;
+  /** Every step while somebody can see in. */
   every(f: (dt: number) => void): void;
-  /** Runs when the hero steps in, and out. */
+  /** Runs when the hero steps in, and out. `from` is the room they came from, null after waking or loading. */
   onEnter(f: (from: string | null) => void): void;
   onLeave(f: () => void): void;
   off(f: () => void): void;

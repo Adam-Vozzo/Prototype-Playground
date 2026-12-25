@@ -31,7 +31,7 @@ const only = flag('proof') ? ['proof'] : opt('only')?.split(',');
 const regions = [];
 for (const file of readdirSync(join(ROOT, 'plan')).sort()) {
   const name = file.replace(/\.ts$/, '');
-  if (!file.endsWith('.ts') || ['index', 'stitches'].includes(name) || (only ? !only.includes(name) : name === 'proof')) continue;
+  if (!file.endsWith('.ts') || ['index', 'stitches', 'places'].includes(name) || (only ? !only.includes(name) : name === 'proof')) continue;
   try {
     const mod = await load('plan/' + file);
     const found = Object.values(mod).filter((v) => v && typeof v === 'object' && v.rooms && v.doors);

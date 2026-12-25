@@ -1,0 +1,43 @@
+# Underloom: building a region
+
+For whoever builds the rooms of one region. How the code works is in [engine.md](engine.md); this is what makes a room good. Your region's plan file is the design: its `rule`, `mood`, `flip` and `sees`, then an `idea` for each room. The idea is the thing a player should be able to
+tell a friend. If a room is done and the idea isn't the first thing you'd say about it, it isn't done.
+
+## In what order
+
+1. **Walk it on paper.** List each room's doors with their sizes, heights and what they need. Decide where the eye goes on entering from *each* door, and what the hero can and can't do yet (`plan.mjs` says when people arrive and with what).
+2. **Block it out, whole region, before dressing any of it.** Floors, walls, the route, the gates. Then drive the real hero through every door both ways with exactly the stitches they'd have, and again with everything. Fix heights now. Commit.
+3. **One finished room.** Take the region's best room all the way: kit pieces, light, sound, animals, words. Send `main` a picture. Then do the rest to that standard.
+4. **Live things**: animals where they'd choose to be, doors, moving parts, items, readable things, events, the flip.
+5. **Play it**, twice, from the region's entrance with the right stitches, driving the real hero with real input. Then stand in every room for ten seconds and look at it.
+
+## What makes a room
+
+- **One idea, three beats**: where you can see it and nothing goes wrong; where it costs something; where it is turned round. Twelve seconds to cross once you know it.
+- **A composition from each door**: something near and dark at the side, the thing the room is about in the middle distance, something pale and enormous behind. Light on where you could go. If a picture taken from the doorway isn't worth keeping, change the room.
+- **Up and down.** At least three heights in any room over 20 m. Paths cross over one another, so that you see where you'll be and where you were.
+- **More than one way through** wherever the hero could take a clever route: over, under, by stealth, by animal, by moving matter about. Don't build a wall to stop somebody being clever; put something small there for them instead.
+- **Three things to notice**, one of them nothing to do with you: a room was used for something, by people of a certain size, and stopped on a certain day. Things are worn where hands went.
+- **No dead air.** Every dead end has something in it. Every walk of more than eight seconds has something to do, see or be nervous about.
+- **Locks are places.** Each thing that stops you looks like itself from ten metres, can be seen from the way in, and has the reward or the way on visible behind it. The same thing never stops you in one room and not in the next.
+- **Shortcuts end where you'll be glad of them.** A latch opens with a noise and a view of somewhere you know.
+- **Beds** are found by light and sound before they're seen: a lamp, a kettle, a lull. Nothing hunts within sight of one.
+- **Falls** cost a stitch at most and put you back within ten seconds of where you slipped.
+- **Shelter from the Beat** within 45 seconds everywhere on the way through, made of the place itself (under a step, in a cup, beneath a Fleece), and it reads as shelter.
+- **Fair fights.** Room to see, room to move, somewhere to climb, something to use, a way out. Animals are doing something when you arrive.
+- **The hero is 1.4 m tall and everything else was made for somebody much bigger.** Show it in every room: a stair tread is a wall, a teacup is a garden.
+
+## Numbers
+
+Standing jump 2.2 m up, 4.5 m across running, 7 m sprinting; ledge grab adds 1.3 m; wall jump 1.8 m; dash 2.8 m; line 17 m. Build to 85% of these on main ways and 100% only for secrets. Steps up to 0.4 m are walked. Doors are 2.6 x 3. Leave 3 m of headroom where the camera has to follow. Hard limits: 60,000
+triangles, 16 draws, 12 moving solids, 14 animals. Most rooms want half of that.
+
+Every page item has a `room` line in `story/pages.ts`: what must be true in the room where it is found. Every person comes from `person(room, id, at)`. Sounds are played by name even if they don't exist yet; tell `audio`.
+
+## Done means
+
+- `plan.mjs --space` and `room.mjs <region>` are clean, and a check in `tools/underloom/checks/<region>.js` drives the real hero door to door along the main way with the right stitches, takes every item, sets every event, and dies and comes back once. In parts under 90 seconds.
+- No seam you can see through, no floor that flickers, no thread of light under a wall, no place you can fall out of or get stuck in (try to: push into every corner).
+- 60 frames a second worth of cost: the room check's budget lines are green.
+- Two pictures per room looked at critically at the game's own camera, and the weak ones redone.
+- The page the owner follows has the region's best four pictures.
