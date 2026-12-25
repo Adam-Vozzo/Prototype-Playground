@@ -1,7 +1,7 @@
 /** The west end of the mill: the gate the wool came in by, the mixing floor under its hill of lint, and the warm store beneath, where Wray lives. */
 import type { Shape } from '../../types';
 import {
-  after, along, beam, boards, c, chance, chill, column, columns, dark, deco, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, portal, pressed, rags, ruin, smooth, swell, track, turned, wall, warmth,
+  after, along, beam, boards, c, chance, chill, column, columns, dark, deco, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, portal, pressed, rags, ruin, smooth, swell, track, tube, turned, wall, warmth,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
 import { bench, boots, cart, clock, mitts, scales, skep, sprouts, swept, tram } from './dress';
@@ -47,6 +47,21 @@ const lintgate: Shape = (m, r) => {
     portcullis(m, 0, 8.6, -0.1, 9.8, 2.8);
     for (const s of [-1, 1]) m.bar([s * 3.6, 9.4, -0.1], [s * 3.6, 13, 1.4], 0.06, deco(dark), 5);
   });
+  // On this side it is still a cellar of the Thrums: piers, a course of slate, and roots that have been as far as the line and thought better of it.
+  const inner: Coat = { ...wall, tint: 0x8f8a80 };
+  for (const x of [-16.9, -9.2, -2]) m.box(x, 0, 16.9, 1.1, 19.7, 1, inner, 'tb');
+  for (const x of [-16.9, -7.6, -2]) m.box(x, 0, -16.9, 1.1, 19.7, 1, inner, 'tb');
+  for (const z of [-8.6, 2.6]) m.box(-16.95, 0, z, 0.9, 19.7, 1.1, inner, 'tb');
+  for (const [x, y, z, w, d] of [[-9, 8.61, 16.95, 15, 0.5], [-17, 8.6, 0, 0.5, 33], [-3.4, 8.59, -16.95, 7, 0.5]] as const) m.box(x, y, z, w, 0.4, d, { tex: 'slab', tint: 0x8c9084, solid: 'stone' });
+  c.roots(m, -16.2, 19.6, -15.6, { n: 5, reach: 4, drop: 15, r: 0.3, yaw: 0.8, fan: 1.3, tint: 0x9a8a62 });
+  c.roots(m, -13, 19.6, 15.6, { n: 6, reach: 4.6, drop: 14, r: 0.28, yaw: Math.PI, fan: 1.8, tint: 0x9a8a62 });
+  for (const [a, b] of [[[-16.6, 0.1, 15.6], [-1.3, 0.05, 8.6]], [[-16.4, 0.1, -13], [-1.5, 0.05, 0.4]]] as [P, P][])
+    tube(m, c.spline([a, [mix(a[0], b[0], 0.35), 0.16, mix(a[2], b[2], 0.2)], [mix(a[0], b[0], 0.7), 0.1, mix(a[2], b[2], 0.75)], b], 9) as P[], 0.16, { tex: 'twist', tint: 0x7d7055, solid: false }, { n: 5 });
+  // What comes through the arch is daylight, the first in a while.
+  m.lamp(-3.6, 4.6, 4, 0xe9e5f6, 19, 2.6);
+  // Wool in, wool out, forty years of chalk: the tally on the wall by the lift, and its lamp.
+  for (let i = 0; i < 26; i++) m.box(-16.44, 2 + 0.9 * (i % 3), 4.4 + Math.floor(i / 3) * 0.34 + (i % 3) * 0.05, 0.02, 0.62, 0.05, { tex: 'plain', tint: 0xe4e0cc, solid: false });
+  k.light(m, r, -16.6, 5.4, -3.4, { kind: 'wall', yaw: Math.PI / 2, color: 0xa9d08a, reach: 12, power: 1.6 });
   // The line.
   m.box(-0.95, 0, 4, 0.16, 0.03, 10, deco({ tex: 'iron', tint: 0xe8c878 }));
   // Overhead.
@@ -85,8 +100,8 @@ const lintgate: Shape = (m, r) => {
   // Wray's wool, waiting for a day without wind.
   for (const [x, y, z, w, h, d, yaw] of [[-14.8, 0, -7, 2.4, 1.4, 2, 0.1], [-14.6, 1.4, -7.1, 2, 1.2, 1.7, -0.15], [-14.9, 0, -9.6, 2.2, 1.3, 1.9, 0.3], [-11.8, 0, -8, 2, 1.2, 1.7, -0.5], [-15.2, 0, 5, 2.4, 1.4, 2.2, 0.05]] as const) k.bale(m, x, y, z, w, h, d, { yaw });
   k.dune(m, 13, 0.2, 13, 9, 7, 2.6 - low, { yaw: 0.4 });
-  k.light(m, r, -9, 20, 8, { drop: 7, color: 0xa9d08a, reach: 15, power: 1.7 });
-  k.light(m, r, -9.5, 20, -9, { drop: 9, color: 0xa9d08a, reach: 14, power: 1.5 });
+  k.light(m, r, -9, 20, 8, { drop: 12, color: 0xa9d08a, reach: 17, power: 2.4 });
+  k.light(m, r, -9.5, 20, -9, { drop: 13, color: 0xa9d08a, reach: 16, power: 2.2 });
   m.lamp(4, 9, 3, 0xe6e2f4, 22, 1.4);
   // The cold begins at the line, and a breath of wind comes in with it. There is a fire in the lee of the tally hut.
   if (!low) {

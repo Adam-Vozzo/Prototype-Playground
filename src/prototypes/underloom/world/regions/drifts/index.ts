@@ -5,6 +5,7 @@ import type { Entity } from '../../../game/types';
 import { person, scene } from '../../../story/index';
 import type { Lives, Room } from '../../types';
 import { lintWall } from '../thrums/lintwall';
+import { weather } from './air';
 import { handle, herding, lid, sixth, spots, turning } from './moving';
 
 /** The planned things that need nothing but to stand where their mark is. */
@@ -125,4 +126,5 @@ const lives: Lives = {
     await animals(r, ['ermine']);
   },
 };
-export default lives;
+/** Every room's air first: it costs nothing, and the door may already be open. */
+export default Object.fromEntries(Object.entries(lives).map(([id, live]) => [id, (r: Room) => (weather(r), live(r))])) as Lives;
