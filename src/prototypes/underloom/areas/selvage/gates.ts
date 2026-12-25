@@ -1,6 +1,7 @@
 /** Two gates: lace to the Sampler, and one nobody opens, with the green coming through it. */
 import type { ShapeKit } from '../../world/types';
 import type { Coat, P } from '../mason';
+import { tube } from '../../world/kits/line';
 import { half } from './hull';
 import { oak, tint, trim, type Kit } from './kit';
 
@@ -14,7 +15,7 @@ function curl(k: Kit, x: number, y: number, z: number, r: number, from: number, 
         q = r * (0.16 + 0.84 * t);
       return [x + Math.cos(a) * q, y + Math.sin(a) * q, z];
     };
-  for (let i = 0; i < n; i++) k.m.bar(p(i), p(i + 1), w, iron, 4);
+  tube(k.m, Array.from({ length: n + 1 }, (_, i) => p(i)), w, iron, { n: 3 });
 }
 /** A scroll standing on a rail: it winds down to its foot at x, y and runs out along the top, the way `turns` goes. */
 function scroll(k: Kit, x: number, y: number, z: number, r: number, turns: number, w: number) {
@@ -63,12 +64,12 @@ export function samplerGate(k: Kit) {
     // Crown: two arcs with rings between, and one eyelet at the top.
     const arcAt = (r: number, a: number): P => [Math.cos(a) * r, h + 0.35 + Math.sin(a) * r * 0.82, 0];
     for (const r of [2.55, 3.2])
-      for (let i = 0; i < 14; i++) m.bar(
-        arcAt(r, (Math.PI * i) / 14), arcAt(r, (Math.PI * (i + 1)) / 14), r > 3 ? 0.1 : 0.075, iron, 5
+      for (let i = 0; i < 10; i++) m.bar(
+        arcAt(r, (Math.PI * i) / 10), arcAt(r, (Math.PI * (i + 1)) / 10), r > 3 ? 0.1 : 0.075, iron, 4
       );
     for (let i = 0; i < 11; i++) {
       const [cx, cy] = arcAt(2.875, (Math.PI * (i + 0.5)) / 11);
-      hoop(k, cx, cy, 0.27, 0.27, 8, 0.04);
+      hoop(k, cx, cy, 0.27, 0.27, 6, 0.045);
     }
     k.beam([-w / 2 - 0.9, h + 0.32, 0], [w / 2 + 0.9, h + 0.32, 0], 0.2, 0.24, { ...iron, solid: 'metal' });
     hoop(k, 0, h + 4.15, 0.5, 1.02, 14, 0.08);
@@ -163,7 +164,7 @@ export function shaftGate(k: Kit, r: ShapeKit) {
   const { m } = k;
   m.at(-9, 0, -8.7, Math.PI / 2, () => {
     const stone: Coat = { tex: 'stone', tint: 0x8f8a72, foot: 0.55, cell: 1.3 },
-      wet: Coat = { tex: 'rubble', tint: 0x66705a, foot: 0.4, cell: 1.8 },
+      wet: Coat = { tex: 'stone', tint: 0x66705a, foot: 0.4, cell: 1.8 },
       rust: Coat = { tex: 'iron', tint: 0xa8623e, solid: false, cell: 9 },
       w = 3.2,
       h = 3.8;

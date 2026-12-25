@@ -119,7 +119,7 @@ function telescope(k: Kit) {
 /** The town green: a piece of felt with a rope round it. In spring there was a committee. */
 function green(k: Kit, wooled: boolean) {
   const { m } = k,
-    [x0, x1, z0, z1] = [-11.4, -1.4, 27.2, 36.4],
+    [x0, x1, z0, z1] = [-8.7, -1.2, 27.2, 36.4],
     felt: Coat = { tex: 'cloth', double: true, tint: 0x7f9a5c, solid: 'cloth', uv: 3, cell: 2.2 };
   m.quad([x0, 0.035, z1], [x1, 0.035, z1], [x1, 0.035, z0], [x0, 0.035, z0], felt);
   k.tufts([x0 + 0.4, 0.03, z0 + 0.6], [x1 - 2, 0.03, z0 + 0.6], 7, 0.35, 0x86a05e);
@@ -133,9 +133,9 @@ function green(k: Kit, wooled: boolean) {
     if (wooled) k.drip([a[0], 0.72, a[2]], [b[0], 0.72, b[2]], 0.42, 'strands', 0xfff6e2);
   }
   if (!wooled) return;
-  for (const [x, z] of [[-13, 30], [-12.6, 32.2], [-0.4, 35]]) k.sack(x, 0, z, 0.7);
+  for (const [x, z] of [[-9.6, 28.4], [-9.5, 36.6], [-0.4, 35]]) k.sack(x, 0, z, 0.7);
   // And wool on the ship's rail, all down the west side.
-  for (const [a, b] of [[30, 25.4], [24, 20.4], [5, 1], [-3, -9]]) k.drip([-half(a) + 0.1, 0.98, a], [-half(b) + 0.1, 0.98, b], 0.45, 'strands', 0xfff6e2);
+  for (const [a, b] of [[28, 24.6], [24, 20.4]]) k.drip([-half(a) + 0.1, 0.98, a], [-half(b) + 0.1, 0.98, b], 0.45, 'strands', 0xfff6e2);
 }
 
 /** It runs from the fountain nearly to the stall. Once the stitch is caught, it's shut, with yours in it, and a chair stood on it to be sure. */
@@ -226,5 +226,5 @@ function packed(k: Kit) {
   // Rolled bedding, and a clock on top of it, going.
   m.bar([-16.4, 0.3, 17.2], [-14.6, 0.3, 17.6], 0.3, { tex: 'cloth', double: true, tint: 0x9a5a44, solid: 'cloth', cell: 9 }, 8);
   // Whatever could roll has gone down to the low side.
-  for (let i = 0; i < 6; i++) k.barrel(21.6 - (i % 2) * 0.8, 0, 14 + i * 0.86, 0.9, 0.34);
+  for (const [x, z] of [[20.6, -6.6], [20.7, -5.6], [20.5, 1.2], [20.7, 2.2], [20.9, 9.4]]) k.barrel(x, 0, z, 0.9, 0.34);
 }

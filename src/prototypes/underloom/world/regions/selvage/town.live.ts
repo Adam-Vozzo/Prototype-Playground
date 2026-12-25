@@ -170,7 +170,7 @@ function belongings(r: Room): Entity[] {
     ['spark', -9.6, TOP + 0.05, -16.9, 0],
     ['bobbin', 5.8, 0, -18.5, 0.4],
     ['bobbin', -9.3, 0, 23.4, 1.2],
-    ['drum', -18.6, 0, 8.6, 0],
+    ['drum', -16.8, 0, 8, 0],
     ['brazier', -11.2, 0, 14.4, 0],
     ['brazier', -1.9, 0, -27.4, 0],
     ['lint', -13.9, 0, 15.9, 0],
@@ -196,7 +196,7 @@ function belongings(r: Room): Entity[] {
     [-15.4, TOP + 0.3, -23.2, 4], // behind the loft
     [5.6, 0.3, 46.4, 5], // beside the oven
     [17.8, 12.3, 26.2, 5], // half way to the Berth
-    [22.4, 0.2, 20, 4], // along the east rail
+    [16.2, 0.2, 20, 4], // behind the tall houses
   ])
     small.push(pickup(game, 'lint', v([x, y, z]), n));
   return small;

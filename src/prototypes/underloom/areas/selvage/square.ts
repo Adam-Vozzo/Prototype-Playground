@@ -385,7 +385,7 @@ function promenade(k: Kit) {
   k.bench(19.8, 0, 5.5, 1.8, Math.PI / 2);
   k.bench(19.8, 0, -2.1, 1.8, Math.PI / 2);
   k.lampPost(19.6, 0, 9.6, 0.9, { radius: 9 });
-  k.lampPost(19.8, 0, -10.6, 1.9, { radius: 9 });
+  k.lampPost(16.2, 0, -7.6, 1.2, { radius: 9 });
   k.tufts([half(8) - 0.7, 0, 9], [half(-8) - 0.7, 0, -9], 9, 0.45);
   k.festoon([17.2, 4, -5.2], [21.4, 2.9, 7.6], 0.4, 9, 0);
 }

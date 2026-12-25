@@ -6,7 +6,7 @@ import { EYE, half, wire } from '../../../areas/selvage/hull';
 import type { Doorway, ShapeKit } from '../../types';
 
 const board: Coat = { tex: 'plank', tint: tint.board, solid: 'wood', cell: 2.2 },
-  brick: Coat = { tex: 'rubble', tint: 0xa8806a, foot: 0.45, cell: 1.8 },
+  brick: Coat = { tex: 'stone', tint: 0xa8806a, foot: 0.45, cell: 1.8 },
   slab: Coat = { tex: 'slab', tint: tint.pale, cell: 2 };
 /** The face the doorway is in, x along it, z out of the room, from the outer edge of the box. */
 const yaws = { n: Math.PI, s: 0, e: Math.PI / 2, w: -Math.PI / 2, up: 0, down: 0 };

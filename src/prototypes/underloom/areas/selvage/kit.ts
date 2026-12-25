@@ -92,6 +92,8 @@ interface House {
   plinth?: number;
   lean?: [number, number];
   roof: Roof;
+  /** Seen from a street away: bigger patches of light on it, and no brackets under its storeys. */
+  broad?: boolean;
   /** Dress a wall. The frame's origin is its bottom middle, z out. */
   face?(floor: number, side: Side, w: number, h: number): void;
   /** Dress the triangle under the roof; origin at the middle of its base. */
@@ -236,7 +238,7 @@ export class Kit {
             tex,
             tint: i && o.upper ? o.upper : o.color,
             foot: i ? 0.3 : 0.55,
-            cell: 2.2,
+            cell: o.broad ? 4 : 2.2,
             uv: tex === 'plaster' || tex === 'timbered' ? 4 : 3,
             solid: tex === 'plank' || tex === 'plank' ? 'wood' : 'stone',
           };
@@ -246,7 +248,7 @@ export class Kit {
             const c: Coat = { ...trim, foot: 0 };
             this.beam([-o.w / 2 - 0.06, y + 0.06, z + d / 2 + 0.02], [o.w / 2 + 0.06, y + 0.06, z + d / 2 + 0.02], 0.2, 0.2, c);
             const n = Math.max(2, Math.round(o.w / 1.5));
-            m.at(0, 0, o.d / 2 + jet * (i - 1), 0, () => {
+            if (!o.broad) m.at(0, 0, o.d / 2 + jet * (i - 1), 0, () => {
               for (let k = 0; k <= n; k++) this.knee(-o.w / 2 + 0.16 + (k * (o.w - 0.32)) / n, y, jet, 0.75);
             });
           }
@@ -260,7 +262,7 @@ export class Kit {
           for (const [side, sx, sz, yaw, w] of sides) m.at(sx, y, sz, yaw, () => o.face?.(i, side, w, h));
           if (!i && o.plinth !== 0) {
             const p = o.plinth ?? 0.7;
-            m.box(0, -0.3, 0, o.w + 0.16, p + 0.3, o.d + 0.16, { tex: 'rubble', tint: tint.stone, foot: 0.45, cell: 2.4 }, 'b');
+            m.box(0, -0.3, 0, o.w + 0.16, p + 0.3, o.d + 0.16, { tex: 'stone', tint: tint.stone, foot: 0.45, cell: 2.4 }, 'b');
           }
           y += h;
         });
@@ -327,7 +329,7 @@ export class Kit {
     m.at(0, 0, 0, turn, () => {
       const g = 0.4,
         slope = o.rise / half,
-        n = 4,
+        n = sag > 0.11 ? 4 : 2,
         t = 0.15;
       const ridge = (i: number): number => o.rise - sag * 4 * (i / n) * (1 - i / n);
       const foot = (i: number): number => -e * slope - sag * 0.6 * 4 * (i / n) * (1 - i / n);
@@ -627,7 +629,7 @@ export class Kit {
     const m = this.m;
     for (let i = 1; i < pts.length; i++)
       this.along(pts[i - 1], pts[i], (len) => {
-        const n = Math.max(1, Math.round(len / 1.7)),
+        const n = Math.max(1, Math.round(len / 2.2)),
           dy = pts[i][1] - pts[i - 1][1],
           at = (t: number, y: number): P => [len * t, dy * t + y, 0];
         const c: Coat = kind === 'lace' ? { tex: 'iron', tint: 0x5a534a, solid: false, cell: 9 } : trim;

@@ -259,8 +259,8 @@ async function choir(r: Room): Promise<(dt: number) => void> {
 async function fleeces(r: Room) {
   const { game } = r;
   if (!game.save.flags['wray.down'] || (r.flag('#row') && !game.save.flags['sixth.home'])) return;
-  const home = new T.Box3(r.p(-13.5, -1, 25.8), r.p(-0.6, 5, 37.4));
-  for (const [x, z, yaw] of [[-9.6, 29.6, 0.6], [-4.6, 33.6, 2.4], [-9.4, 34.2, -1.1]]) await r.spawn('fleece', r.p(x, 0.1, z), { mood: 'tame', home, den: r.p(-6.4, 0.1, 31.8), yaw });
+  const home = new T.Box3(r.p(-9.4, -1, 26), r.p(-0.6, 5, 37.2));
+  for (const [x, z, yaw] of [[-6.8, 29.4, 0.6], [-3.6, 33, 2.4], [-7, 34.6, -1.1]]) await r.spawn('fleece', r.p(x, 0.1, z), { mood: 'tame', home, den: r.p(-5, 0.1, 31.8), yaw });
 }
 
 /* ------------------------------------------------------------------ 7: the fourth hat */

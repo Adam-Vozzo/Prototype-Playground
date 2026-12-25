@@ -24,7 +24,7 @@ const rim = (z: number) => -(half(z) - 0.35);
 function terrace(k: Kit) {
   const { m } = k,
     flags: Coat = { tex: 'slab', tint: 0xb3a284, cell: 1.8 },
-    rubble: Coat = { tex: 'rubble', tint: 0xa2927a, foot: 0.55, cell: 2 };
+    rubble: Coat = { tex: 'stone', tint: 0xa2927a, foot: 0.55, cell: 2 };
   for (const [s, n, x] of [
     [2, -5.6, -9],
     [-5.6, -11, -9],

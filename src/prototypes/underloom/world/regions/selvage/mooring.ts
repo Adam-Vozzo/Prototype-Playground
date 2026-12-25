@@ -75,7 +75,7 @@ export const mooring: Shape = (m, r) => {
   portal(m, r.doors['ha-moor'], { ...timber, tint: 0xb0a48c }, { side: 1, over: 0.8 });
   railing(m, [[-15, 0, 15], [-15, 0, 1], [-2.4, 0, 1]], { style: 'wood', tint: 0x8a7458 });
   railing(m, [[17.2, 0, -5.4], [17.2, 0, 17]], { style: 'wood', tint: 0x8a7458 });
-  for (const [x, z] of [[-14.6, 1.4], [-14.6, 14.6], [16.8, 17], [16.8, -5]]) cable(m, [X + Math.sign(x) * (gap + thick), 30, Z + Math.sign(z - 5) * 2], [x, 0, z], { r: 0.14, sag: 0.6 });
+  for (const [x, z] of [[-14.6, 1.4], [-14.6, 14.6], [16.8, 17], [16.8, -5]]) cable(m, [X + Math.sign(x) * (gap + thick), 30, Z + Math.sign(z - 5) * 2], [x, 0, z], { r: 0.14, sag: 0.6, hold: 'pole' });
 
   // From the top deck over to the Harness: a gangway on two rods, one string of theirs tied to it, felt round the last of the iron.
   joistFloor(m, 11.22, 87.98, 11.95, 5.4, 11.9, { top: grey });

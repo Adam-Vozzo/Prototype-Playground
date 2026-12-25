@@ -2,6 +2,7 @@
 import { samplerGate, shaftGate } from '../../../areas/selvage/gates';
 import { bridgeY, heights, SEAT, TOP } from '../../../areas/selvage/heights';
 import { heddle, heddleYaw, hull, wire } from '../../../areas/selvage/hull';
+import { rim } from '../../../areas/selvage/rim';
 import { square } from '../../../areas/selvage/square';
 import { streets } from '../../../areas/selvage/streets';
 import type { P3, Shape } from '../../types';
@@ -19,6 +20,7 @@ export const town: Shape = (m, r) => {
   streets(k);
   square(k);
   heights(k);
+  rim(k);
   samplerGate(k);
   shaftGate(k, r);
   oven(k, r);
