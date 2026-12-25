@@ -34,6 +34,8 @@ function handle(r: Room, id: string, at: V3, label: () => string, use: () => voi
   } as unknown as Entity);
 }
 const dist = (a: V3, b: V3) => a.distanceTo(b);
+/** Where a Kite takes whoever has hold of its stick, the best place first: there it waits a moment for them to let go. */
+const lifts = (r: Room, ...at: P3[]): V3[] => at.map((p) => r.p(...p));
 
 const lives: Lives = {
   async eaves(r) {
@@ -46,7 +48,7 @@ const lives: Lives = {
       text: still(r) ? 'It has stopped. The slates are drying in patches, the high ones first, and nobody has touched them.' : 'Water, in pieces, from above, and nobody is pouring it. The slates have been told about this, and overlap.',
     });
     r.read('kr-tally', [16.5, 1.4, 18], { title: 'A Copper Rod', sort: 'IRONWORK', tone: 'use', text: 'Chalked on it, by several hands: five strokes and a gap, five strokes and a gap. In the gaps somebody has drawn a hat.', facts: ['Takes: lightning, if it is taller than you'] });
-    await r.life({ dens: { filament: spots(r, 'den') }, haunts: spots(r, 'kite') });
+    await r.life({ dens: { filament: spots(r, 'rod'), kite: spots(r, 'kite') }, haunts: lifts(r, [-12, 30, -20], [-8, 16, -11.4], [8, 0, 17]) });
   },
 
   async loft(r) {
@@ -69,7 +71,7 @@ const lives: Lives = {
     furnish(r, { 'kr-notion-copper': 'spike' });
     weather(r, { copper: true, wet: [{ at: [15, 11.63, -3.7], w: 8, d: 5 }, { at: [11, 22.03, 21.4], w: 16, d: 8.6 }] });
     r.read('kr-copper', [4, 23.2, 21.2], { title: 'A Gutter', sort: 'COPPER', tone: 'use', text: 'Two metres wide, for the rain there used to be. The riggers went down it sitting. When the masts are struck it hums along its whole length, and then for a moment it is not a gutter.', facts: ['Live when the masts are struck', 'Wood is not'] });
-    await r.life({ dens: { filament: spots(r, 'den') } });
+    await r.life({ dens: { filament: spots(r, 'rod') } });
   },
 
   async walk(r) {
@@ -79,7 +81,7 @@ const lives: Lives = {
     gale(r, [0, 15, 24], [26, 18, 32], [0, 0, 6.6], { every: 5, low: 0.35 });
     gale(r, [0, 15, -16], [26, 18, 44], [-3.6, 0, 0], { every: 7, low: 0.5 });
     r.read('kr-dead', [2.4, 24.8, -24], { title: 'A Mast Without Its Head', sort: 'IRONWORK', tone: 'use', text: 'The ball came off this one, and the lightning has not looked at it since. There are holes in the wood at head height. They are about as wide as a pin.', facts: ['Takes: a pin', 'Then it takes lightning'] });
-    await r.life({ dens: { filament: spots(r, 'den') }, haunts: spots(r, 'kite') });
+    await r.life({ dens: { filament: spots(r, 'den'), kite: spots(r, 'kite') }, haunts: lifts(r, [0, 24.6, 35], [-1.7, 30, -41.6], [11.2, 26, -41.6]) });
   },
 
   async arch(r) {
@@ -88,7 +90,7 @@ const lives: Lives = {
     r.read('kr-post', [2, 2, 1.4], { title: 'The King Post', sort: 'TIMBER', text: 'One tree. Everything below hangs from it, so everything below is, in a manner of speaking, still up a tree.' });
     r.read('kr-up', [-13, 1.4, 0], { title: 'Air, Going Up', sort: 'WEATHER', tone: 'use', text: 'All the warm air of the mill leaves by this one bay, and takes loose slates with it, and sets them down again quite gently on the tie at the top.', facts: ['Holds up: a hat, open'] });
     await person(r, 'threes', r.mark('stall'));
-    await r.life({ perches: spots(r, 'perch'), haunts: spots(r, 'kite') });
+    await r.life({ dens: { kite: spots(r, 'kite') }, perches: spots(r, 'perch'), haunts: lifts(r, [22.5, 40, -4.7], [6.3, 16, -16], [16, 0, 14]) });
   },
 
   weathercock(r) {
@@ -118,7 +120,7 @@ const lives: Lives = {
     furnish(r, { 'kr-lint-2': 'lint' });
     weather(r, { wet: [{ at: [-13.5, 0.02, 25], w: 28, d: 20 }, { at: [19.5, 0.02, 30], w: 16, d: 11 }] });
     chick(r);
-    await r.life({ dens: { kite: spots(r, 'kite') }, haunts: spots(r, 'kite') });
+    await r.life({ dens: { kite: spots(r, 'kite') }, haunts: lifts(r, [-7, 16.9, -20], [18, 0, 30], [-18, 0, 26]) });
   },
 
   async roost(r) {

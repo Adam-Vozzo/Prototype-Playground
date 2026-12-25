@@ -98,6 +98,21 @@ const ring = (foot, at, off) => async (d) => {
   }
   return d.fail(`the ring at ${at} did not get to ${off}`);
 };
+/** Hanging from a ring, across to the other side of it. */
+const over = (foot, at, off) => async (d) => {
+  if (!(await d.to(...foot))) return false;
+  const was = d.tilt;
+  d.tilt = -1;
+  for (let n = 0; n < 24; n++) d.aim(d.w.here.p(...at)), await d.frame();
+  const held = await d.line(at, { to: off });
+  d.tilt = was;
+  if (!held) return false;
+  const goal = d.w.here.p(...off);
+  await d.until(() => (d.lean(goal, 1), d.p.move === 'ledge' && d.press('jump', d.time % 0.4 < 0.2), d.p.grounded), 4);
+  d.press('jump', false);
+  d.still();
+  return Math.abs(d.p.pos.y - goal.y) < 1 || d.fail(`the swing at ${at} did not get to ${off}, at ${d.at.toArray().map((v) => v.toFixed(1))}`);
+};
 /** On the Bias: off the edge, fall that many metres, and turn all of it towards the far side. The hat, for whoever has one, makes up what is missing. */
 const bias = (from, off, fall) => async (d) => {
   if (!(await d.to(...from))) return false;
@@ -108,7 +123,7 @@ const bias = (from, off, fall) => async (d) => {
   let turned = 0,
     low = y0,
     high = -99;
-  for (let t = 0; t < 14 && !(p.grounded && y0 - low > 1); t += DT) {
+  for (let t = 0; t < 14 && !(p.grounded && y0 - low > 1) && !(p.pos.y > low + 25); t += DT) {
     const left = d.lean(goal, turned ? 1 : 0.45, !!turned);
     g.rigging.pitch = 0.24;
     low = Math.min(low, p.pos.y);
@@ -129,14 +144,14 @@ export const upTheAir = [air([-13, 1, 0], 41.4, [-12.6, 40, -6])];
 const E = Math.PI / 2;
 export default {
   'crown.walk': {
-    'kr-4>kr-5': [(d) => (d.p.has('catch') ? ring([8.8, 26, -40.2], [8.6, 33.1, -35.6], [4.8, 23.6, -25.4])(d) : d.go([[8.9, 26, -40], [4.8, 23.6, -25, 'glide']])), 'kr-5'],
+    'kr-4>kr-5': [(d) => (d.p.has('catch') ? over([8.8, 26, -40.2], [8, 32.6, -33], [5, 23.6, -24.6])(d) : d.go([[8.9, 26, -40], [4.8, 23.6, -25, 'glide']])), 'kr-5'],
     '>kr-notion-vane': [[0, 21.6, 1], [0, 20.6, 12], [0, 22.6, 24], [0, 24.6, 35.4, 'glide'], [0, 24.6, 37.2]],
   },
   'crown.gutters': { '>kr-7': [[5, 28, 34.6], [-3, 28, 34.4], (d) => (d.p.has('catch') ? ring([-3, 28, 34], [-7.2, 34.4, 33.6], [-12, 28, 33.6])(d) : d.to(-11.6, 28, 34.4, 'sprint')), 'kr-7'] },
   'crown.arch': { '>kr-3': [(d) => (d.at.y > 5 && d.at.z < 12 ? d.find([d.w.here.p(-5, 0, 20.2)], 'the foot of the stair') : true), [-5, 0, 20.2], [6.4, 6, 20.2], [9.3, 6, 20.2], 'kr-3'] },
   'crown.field': {
-    'kr-8>kr-9': [(d) => (d.p.has('catch') ? ring([0.2, 0, 27], [6, 8.6, 27], [13, 0, 28])(d) : d.go([[0.2, 0, 27], [13, 0, 28, 'glide']])), 'kr-9'],
-    'kr-9>kr-8': [(d) => (d.p.has('catch') ? ring([11.8, 0, 27], [6, 8.6, 27], [-1, 0, 27])(d) : d.go([[11.8, 0, 27], [-1, 0, 27, 'glide']])), 'kr-8'],
+    'kr-8>kr-9': [(d) => (d.p.has('catch') ? ring([0.2, 0, 27], [5, 8.6, 27], [11, 0, 27.6])(d) : d.go([[0.2, 0, 27], [11, 0, 27.6, 'glide']])), 'kr-9'],
+    'kr-9>kr-8': [(d) => (d.p.has('catch') ? ring([10, 0, 27], [5, 8.6, 27], [-1, 0, 27])(d) : d.go([[10, 0, 27], [-1, 0, 27, 'glide']])), 'kr-8'],
   },
   'crown.weathercock': {
     'kr-6>kr-fall': [
@@ -145,11 +160,14 @@ export default {
       ring([-9, 30, 0.8], [-8.6, 44.4, -8.4], [-8.6, 41, -9]),
       [-14.4, 41, -8.4],
       walls([-14.4, 41, -10.8], E, 57.4, [-11, 57.6, -11.4]),
-      bias([0.4, 57.6, -9.6], [13, 57, 9.6], 14),
-      ring([12.6, 57, 9], [6.6, 72.6, 8], [4.4, 69, 8]),
-      [0.4, 69, 10.8],
-      walls([0.4, 69, 8.2], E, 83.6, [-3, 84, 7]),
-      ring([-4, 84, 9.2], [-1.4, 100.4, 7.6], [-1.4, 97, 4.6]),
+      bias([0.4, 57.6, -9.6], [13, 43, 9.6], 19),
+      ring([12.6, 43, 9], [6.6, 58.6, 8], [4.4, 55, 8]),
+      [0.4, 55, 10.8],
+      walls([0.4, 55, 8.2], E, 69.6, [-3, 70, 7]),
+      ring([-6.6, 70, 5.4], [-8.4, 86.4, 2.6], [-9, 83.4, -1]),
+      ring([-10.4, 83.4, -1.6], [-7.8, 100.2, -1], [-5, 97, -1]),
+      [-3, 97, 4],
+      [3, 97, 4],
       [6, 97, -1],
       'kr-fall',
     ],

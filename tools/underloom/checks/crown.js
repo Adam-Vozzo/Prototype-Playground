@@ -13,7 +13,7 @@ const { g, p, w } = d,
   know = (list) => (p.stitches = new Set(['running', ...list.split('+').filter(Boolean)])),
   out = {};
 const air = [[-9, 0, 2], ...(await import('/tools/underloom/ways/crown.js')).upTheAir];
-if (part === 'walks') {
+if (part.includes('walks')) {
   // Whoever comes by the Crown Stair has two of ladder, bell and catch; by the storm door, bell or catch.
   const WALKS = [
     ['eaves', 'bell', 'kr-stair>kr-2', 'kr-stair>kr-4', 'kr-stair>kr-1', 'kr-1>kr-stair'],
@@ -47,7 +47,23 @@ if (part === 'walks') {
     }
   }
 }
-if (part === 'storm') {
+if (part.includes('ring')) {
+  // One throw, frame by frame.
+  await d.start('crown.walk');
+  know('catch');
+  await d.go([[8.8, 26, -40.2]]);
+  const at = w.here.p(8, 32.6, -33),
+    say = [];
+  d.tilt = -1;
+  for (let i = 0; i < 30; i++) d.aim(at), await d.frame();
+  const see = () => `${p.move} ${p.line?.mode ?? '-'} thread ${p.thread} reach ${p.reach ? `${p.reach.kind} ${p.reach.target?.kind ?? ''} ${p.reach.at.distanceTo(at).toFixed(1)}` : 'none'} at ${d.at.toArray().map((v) => v.toFixed(1))}`;
+  say.push(see());
+  d.press('line');
+  for (let i = 0; i < 24; i++) await d.frame(), i % 3 || say.push(see());
+  d.press('line', false);
+  out.throw = say;
+}
+if (part.includes('storm')) {
   g.cheats.god = false;
   const hurts = [];
   g.bus.on('hit', (e) => e.target === p && hurts.push(+(g.time % 15).toFixed(2)));
@@ -61,14 +77,31 @@ if (part === 'storm') {
     await d.until(() => g.time % 15 < 0.1, 16);
     hurts.length = 0;
     await d.wait(seconds);
-    const n = hurts.length;
+    const n = hurts.length,
+      stood = `${d.at.toArray().map((v) => v.toFixed(1))} on ${p.groundSurface}${p.grounded ? '' : ', in the air'}`;
     p.hp = p.hpMax;
-    return `${n} in ${seconds} s${n ? `, at ${hurts.join(' ')} of the fifteen` : ''}`;
+    return `${n} in ${seconds} s, ${stood}${n ? `, at ${hurts.join(' ')} of the fifteen` : ''}`;
   };
   out['open lead, 30 s'] = await stand('crown.eaves', [-6, 0.1, 18], 30);
   out['by the rod, 30 s'] = await stand('crown.eaves', [14, 0.1, 18], 30);
   out['by a live mast'] = await stand('crown.walk', [4.8, 22.7, -12], 30);
   out['by a dead one'] = await stand('crown.walk', [4.8, 23.7, -24], 15);
+  // The same, with a pin left in it.
+  out['by a dead one, with a pin in it'] = await stand('crown.walk', [2.6, 23.7, -23.4], 15, async () => {
+    know('tacking');
+    p.pins = 3;
+    const top = w.here.p(0, 27.4, -24);
+    d.tilt = -1;
+    d.press('aim');
+    for (let i = 0; i < 30; i++) d.aim(top), await d.frame();
+    d.press('strike');
+    await d.wait(0.2);
+    d.press('strike', false);
+    await d.wait(0.6);
+    d.press('aim', false);
+    const pin = g.things.tagged('pin')[0];
+    out.pin = pin ? `${pin.state} at ${pin.pos.clone().sub(w.here.p(0, 0, 0)).toArray().map((v) => v.toFixed(1))}` : 'none thrown';
+  });
   out['on copper'] = await stand('crown.gutters', [-4.9, 19.4, 16.4], 6);
   out['on wood beside it'] = await stand('crown.gutters', [-16, 14.9, 8], 6);
   out['in the loft'] = await stand('crown.loft', [0, 0.1, 0], 15);

@@ -60,6 +60,15 @@ const shapes: Shapes = {
     b.cable(m, [6, 33, 32], [-5.3, 34.6, 33.6], { r: 0.07, sag: 0.1, coat: bears.rope });
     b.cable(m, [-16.7, 33, 35.6], [-9, 34.6, 33.6], { r: 0.07, sag: 0.1, coat: bears.rope });
     r.mark('spike', 17.6, 28, 31.4);
+    // On the slates going up, and on the stage at the top.
+    k.dormer(m, r, 13, 4.4, -18.6, 2.6, { deep: 4 });
+    k.stackpots(m, 19, 7, -13, 5, { deep: 3, yaw: W });
+    k.nook(m, r, 5, 22, 24.6, 'rope', { yaw: 2.9 });
+    k.nook(m, r, 12.2, 11.6, -5, 'slater', { yaw: 0.6 });
+    c.railing(m, [[2.4, 22, 25.8], [7.4, 22, 25.8]], { style: 'cord', tint: 0xb0aca0 });
+    c.railing(m, [[19.4, 22, 17], [19.4, 22, 25.8]], { style: 'cord', tint: 0xb0aca0 });
+    // The spike and what it did to its corner.
+    c.stain(m, 17.6, 28.02, 31.4, 2.6, 0x2a2624);
     deck(m, 14.4, 29.6, 19.6, 33.6, 28);
     r.mark('den', 0, 24, -6);
     r.mark('den', -10, 26, 20);
@@ -78,7 +87,9 @@ const shapes: Shapes = {
     deck(m, -6, -43.86, 3, -39.6, 30);
     knee(m, 11.2, 25.38, -43.8, 4, 5);
     knee(m, -1.7, 29.38, -43.8, 4, 5);
-    ring(r, 8.6, 33.1, -35.6);
+    ring(r, 8, 32.6, -33);
+    beam(m, [0, 33.4, -36], [8.8, 33.4, -32.7], 0.3, 0.34, timber);
+    b.cable(m, [0, 35.6, -36], [8, 33.6, -33], { r: 0.05, sag: 0.05, bare: 'ab', hold: false, coat: bears.rope });
     // Out, and back. Boards from yard to yard, with a length gone out of each.
     for (const s of [1, -1]) {
       const [x0, x1] = s > 0 ? [2.2, 7.4] : [-7.4, -2.2],
@@ -99,6 +110,12 @@ const shapes: Shapes = {
     plank(m, [0, 20.6, 14.2], [0, 22.6, 21.9], 1.6);
     deck(m, -3, 33.4, 3, 38.6, 24.6);
     r.mark('vane', 0, 24.7, 37.6);
+    c.railing(m, [[-2.9, 24.6, 33.6], [-2.9, 24.6, 38.5], [2.9, 24.6, 38.5], [2.9, 24.6, 33.6]], { style: 'cord', tint: 0xb0aca0 });
+    k.nook(m, r, -4.8, 21.6, 1, 'rope', { yaw: 0.6 });
+    k.nook(m, r, 12.6, 26, -41, 'slater', { yaw: 3.6 });
+    // Washing, from when somebody was here long enough to have some.
+    b.cable(m, [-5.2, 25.4, -26.6], [-5.2, 25.2, -10], { r: 0.03, sag: 0.5, bare: 'ab', hold: false, coat: bears.rope });
+    for (let i = 0; i < 6; i++) m.quad([-5.2, 25, -24 + i * 2.1], [-5.2, 25, -23 + i * 2.1], [-5.24, 24.1 - (i % 3) * 0.16, -23.1 + i * 2.1], [-5.24, 24.1 - (i % 3) * 0.16, -23.9 + i * 2.1], deco({ tex: 'stormcloth', tint: [0xe8dcc0, 0xb0685a, 0x8fa0a6][i % 3], cell: 2, double: true }));
     r.mark('den', 0, 28, -18);
     r.mark('den', 0, 26, 18);
     r.mark('kite', 0, 30, 6);
@@ -166,6 +183,18 @@ const shapes: Shapes = {
     plank(m, [-3, 40, -7.2], [5.8, 40, -7.2], 1.8);
     plank(m, [7.2, 40, -7.4], [7.2, 40, 1.8], 1.8);
     stays(m, [X, 50, Z], [[-16, 40, -7.6], [-9.6, 40, -7.6], [20, 40, -7.4], [25.6, 40, -7.4], [24, 26, 4.4]]);
+    // Guys from its head to the four corners of the floor, and what a working floor has lying about.
+    for (const [x, z] of [[-24, 20], [24, 20], [24.6, -9], [-19, -9]] as const) {
+      b.cable(m, [X + Math.sign(x) * 1.6, 49, Z + Math.sign(z) * 1.6], [x, 0.3, z], { r: 0.09, sag: 0.6, bare: 'ab', hold: false, coat: bears.rope });
+      m.box(x, 0, z, 0.9, 0.36, 0.9, { ...iron, cell: 99 }, 'b');
+    }
+    k.nook(m, r, 14, 0, 4, 'rope', { s: 2.4, yaw: 0.8 });
+    k.nook(m, r, 20.4, 0, 17, 'bell', { yaw: -0.6 });
+    k.nook(m, r, -4, 0, 9.6, 'slater', { yaw: 1.9 });
+    c.clutter(m, 22, 0, -4.6, 0.5, ['crate', 'crate', 'bucket', 'reel'], { n: 5 });
+    c.rubble(m, 15, 0, -8.4, 1.8, { ...wall, cell: 99 }, { n: 10, big: 0.7 });
+    k.stackpots(m, -24, 0, 9, 7, { yaw: W });
+    k.nest(m, 24, 40, -6.4, 2.6);
     // Bed, and room for a trader.
     r.mark('bed', -14.6, 0, 13.4, W);
     k.sail(m, [-18.6, 3.4, 16.6], [-18.6, 3.4, 10.4], [-11.4, 4.6, 16.6], [-11.4, 4.6, 10.4]);
@@ -186,7 +215,7 @@ const shapes: Shapes = {
 
   /*
    * 36 x 116 x 36. One mast. A chimney of boards to y 19, rings to 41, a chimney to 58; then the longest drop on the roof between you and the next stage,
-   * at the same height, 24 m off. Rings and boards again to the top at 97, and the hen on it.
+   * 18 m off and 15 lower: fall for it, and turn the fall. Rings and boards again to the top at 97, and the hen on it.
    */
   weathercock(m, r) {
     porch(m, r, 'kr-6', { side: 1.4 });
@@ -210,13 +239,16 @@ const shapes: Shapes = {
     // The low wall is always the one you leave by.
     chimney(m, -14.4, -10.8, 41, 57.4, { yaw: Math.PI });
     stage(-12.8, -14, 1, -9, 57.6);
-    stage(10, 6.6, 16, 13, 57);
-    ring(r, 6.6, 72.6, 8);
-    stage(-1.6, 3.6, 7, 11.6, 69);
-    chimney(m, 0.4, 8.2, 69, 83.6);
-    stage(-7.4, 3.6, -1.1, 10, 84);
-    ring(r, -1.4, 100.4, 7.6);
-    for (const [y, x, z] of [[33.4, -9.4, 3], [44.4, -8.6, -8.4], [72.6, 6.6, 8], [100.4, -1.4, 7.6]] as const) beam(m, [0, Math.min(y + 0.2, 97.6), 0], [x * 1.1, y + 0.2, z * 1.1], 0.3, 0.34, timber);
+    // Lower than where you jump from, by what a turn on the bias doesn't give back.
+    stage(10, 6.6, 16.4, 13, 43);
+    ring(r, 6.6, 58.6, 8);
+    stage(-1.6, 3.6, 7, 11.6, 55);
+    chimney(m, 0.4, 8.2, 55, 69.6);
+    stage(-7.4, 3.6, -1.1, 10, 70);
+    ring(r, -8.4, 86.4, 2.6);
+    stage(-14, -6, -7.4, 1, 83.4);
+    ring(r, -7.8, 100.2, -1);
+    for (const [y, x, z] of [[33.4, -9.4, 3], [44.4, -8.6, -8.4], [58.6, 6.6, 8], [86.4, -8.4, 2.6], [100.2, -7.8, -1]] as const) beam(m, [0, Math.min(y + 0.2, 99.6), 0], [x * 1.1, y + 0.2, z * 1.1], 0.3, 0.34, timber);
     // The top.
     stage(-6.4, -6.4, 7, 6.4, 97);
     turned(m, 0, 97, 0, [[0, 1.4], [1.4, 1.1], [3.4, 0.5], [4.6, 0.4]], 10, iron);
@@ -265,6 +297,11 @@ const shapes: Shapes = {
     shelf(-3, -1, 9, 0, 3);
     shelf(-3, 2.6, 9, 0, 3);
     r.mark('page', 4.4, 0.9, 5);
+    // The cellarer's corner: a ladder that reaches the top shelf, crates of empties, felt on the floor for the sake of quiet.
+    for (const x of [4.6, 5.3]) m.bar([x, 0, 6.4], [x, 9.8, 8], 0.05, { ...timber, cell: 99 }, 5);
+    for (let i = 1; i < 24; i++) m.bar([4.6, i * 0.41, 6.4 + i * 0.067], [5.3, i * 0.41, 6.4 + i * 0.067], 0.03, deco({ ...timber, cell: 99 }), 4);
+    c.clutter(m, 8.6, 0, -6.4, 0.3, ['crate', 'jar', 'jar', 'crate'], { n: 5 });
+    m.quad([-7.6, 0.014, 7.6], [9.6, 0.014, 7.6], [9.6, 0.014, 5.4], [-7.6, 0.014, 5.4], deco({ tex: 'greyfelt', tint: 0x9a90a0, cell: 3 }));
     m.box(4.4, 0, 5, 1.4, 0.9, 1, { ...timber, cell: 99 }, 'b');
     m.box(-9.6, 0, -4, 1.6, 1.4, 1.6, { ...timber, cell: 99 }, 'b');
     r.mark('temper', -9.6, 1.4, -4);

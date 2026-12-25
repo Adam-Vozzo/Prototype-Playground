@@ -34,6 +34,17 @@ const shapes: Shapes = {
     for (const x of [-17.4, -11.6]) m.box(x, 0, 17.2, 0.5, 9.4, 0.5, timber, 'tb');
     rod(m, r, 5, 16, -10.4, 9);
     k.stackpots(m, -8, 7, 1, 5, { deep: 4 });
+    // A lit window in the slates, a sail somebody stretched to keep dry under while they decided, and what they put down.
+    k.dormer(m, r, 1, 5.7, 5.2, 3, { deep: 6 });
+    k.sail(m, [8.6, 3.6, 21.4], [3.4, 3.6, 21.4], [8.6, 2.7, 16.6], [3.4, 2.7, 16.6]);
+    for (const [x, y, z] of [[8.6, 3.6, 21.4], [3.4, 3.6, 21.4], [8.6, 2.7, 16.6], [3.4, 2.7, 16.6]] as const) m.bar([x, 0, z], [x, y + 0.06, z], 0.08, { ...timber, cell: 99 }, 5);
+    m.zone('shelter', 6, 0, 19, 5.2, 3, 4.8);
+    k.nook(m, r, 5.4, 0, 20, 'rope', { yaw: 0.4 });
+    k.nook(m, r, -7, 0, 20, 'slater', { yaw: 2.6 });
+    c.rubble(m, 12, 0, 14.6, 2, { ...slates, cell: 99 }, { n: 9, big: 0.5 });
+    // The parapet, where it has not gone over.
+    for (const [x, w] of [[-6.4, 8.4], [2.4, 7]] as const) m.box(x, 0, 21.7, w, 0.9, 0.5, { ...wall, cell: 3 }, 'b', { ...lead, cell: 3 });
+    b.cable(m, [16.5, 7.2, 18], [5, 24.4, -10.4], { r: 0.05, sag: 0.4, bare: 'ab', hold: false, coat: bears.rope });
     r.mark('rod', 16.5, 7.4, 18);
     m.bar([16.5, 0, 18], [16.5, 7.4, 18], 0.09, copper, 6);
     r.mark('page', 16.4, 0.1, 15);
@@ -121,13 +132,23 @@ const shapes: Shapes = {
     k.ridge(m, [X, top + 0.2, -35.8], [X, top + 0.2, -12], 0.8);
     // The lead: whole in the west, then the break, then the piece before the Roost's door.
     slab(m, -28, 14, 1, 36, 0, lead, { open: 'nsw' });
-    slab(m, 11, 24, 28, 36, 0, lead, { open: 'se' });
+    slab(m, 9.2, 24, 28, 36, 0, lead, { open: 'se' });
     slab(m, -4, 17, 1, 24, 2.4, lead);
-    ring(r, 6, 8.6, 27);
+    ring(r, 5, 8.6, 27);
     beam(m, [-2, 9, 20], [12, 9, 32], 0.5, 0.5, timber);
     m.box(-2, 0, 20, 0.6, 9, 0.6, timber, 'b');
     m.box(12, 0, 32, 0.6, 9, 0.6, timber, 'b');
     k.stackpots(m, 12, 6, 0, 6, { deep: 6 });
+    k.stackpots(m, -20, 9.6, -16, 5, { deep: 4, pots: 4 });
+    k.nook(m, r, -24, 0, 32, 'slater', { yaw: 0.7 });
+    k.nook(m, r, 24, 0, 33, 'bell', { yaw: 2.4 });
+    c.rubble(m, -4, 0, 30, 2.6, { ...slates, cell: 99 }, { n: 11, big: 0.6 });
+    // The room under this one had a skylight, and has it still.
+    k.skylight(m, r, -14, 0.06, 30, 4, 4, { gone: 0 });
+    m.lamp(-14, 1.6, 30, 0xffe0a0, 9, 0.9);
+    r.halo(-14, 0.5, 30, 0xffe0a0, 3, 0.28);
+    // Where the small one was put.
+    k.nest(m, 20, 8.55, -25, 4.2, { h: 0.6 });
     k.dormer(m, r, -19, 5.4, 6.4, 3, { lit: false });
     rod(m, r, X, top, -20, 8);
     for (const [x, y, z, yaw] of [[-14, 5.6, 5.4, 0.3], [4, 7.2, 2.6, 2.4], [-22, 0.1, 26, 1], [16, 9.6, -20, 4]] as const) r.mark('kite', x, y, z, yaw);
@@ -148,6 +169,16 @@ const shapes: Shapes = {
     r.mark('kite', 4, 0, 2, Math.PI);
     r.mark('stitch', 4, 0.1, -4);
     for (const [x, z] of [[-22, -8], [-22, 14], [25, -10], [25, 12]] as const) k.conductor(m, null, x, 0, z, 6);
+    // It has been keeping it warm.
+    const q = chance(m, 4, 0, 2, 56);
+    for (let i = 0; i < 46; i++) {
+      const a = q() * 6.283,
+        d = 11 + q() * 9,
+        t = a + 1.57 + (q() - 0.5) * 1.2,
+        l = 0.6 + q() * 1.2,
+        [x, z] = [4 + Math.sin(a) * d, 2 + Math.cos(a) * d];
+      if (Math.abs(x) < 23 && Math.abs(z) < 23) m.bar([x - Math.sin(t) * l, 0.05, z - Math.cos(t) * l], [x + Math.sin(t) * l, 0.09 + q() * 0.1, z + Math.cos(t) * l], 0.05, deco({ tint: shade(k.hue.straw, 0.6 + q() * 0.6) }), 3);
+    }
     m.lamp(0, 14, 0, 0xe0e8f0, 38, 0.7);
   },
 
@@ -181,6 +212,10 @@ const shapes: Shapes = {
     deck(m, 6.02, -7.98, 8.6, -5.4, 28);
     for (const [x, z] of [[11.4, -8], [11.4, -4.6], [11.4, -21.2], [11.4, -24]] as const) m.box(x, 0, z, 0.36, z < -20 ? 18 : 8.4, 0.36, timber, 'tb');
     r.mark('bed', 3.4, Y, -20, Math.PI);
+    k.nook(m, r, 4.6, Y, -9.6, 'slater', { yaw: 1.2 });
+    c.railing(m, [[6, Y, -24.6], [6, Y, -8.4]], { style: 'cord', tint: 0xb0aca0 });
+    k.nook(m, r, 11, 0, 3, 'rope', { yaw: 2 });
+    for (const z of [-30, -4, 14]) b.cable(m, [-6.4, 39.6, z], [-6.4, 29.8 - (z + 36) * 0.38 + 8, z], { r: 0.09, sag: 0, bare: 'ab', hold: false, coat: bears.rope });
     k.sail(m, [-1.2, Y + 4.6, -25], [5.6, Y + 4.6, -25], [-1.2, Y + 3.4, -17], [5.6, Y + 3.4, -17]);
     c.lamp(m, r, 5.6, Y, -17, { kind: 'post', h: 2.6, color: k.hue.glow, reach: 11, power: 1.8 });
     m.zone('shelter', 2, Y, -21, 7, 4, 8);
