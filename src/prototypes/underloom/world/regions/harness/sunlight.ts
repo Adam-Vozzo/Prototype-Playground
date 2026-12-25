@@ -41,7 +41,7 @@ export function sunlight(r: Room, level = 0.2) {
     mesh = new T.Mesh(
       g,
       new T.ShaderMaterial({
-        uniforms: { ...air, down: { value: DOWN }, tint: { value: new T.Color(0xffdc9a) }, dim },
+        uniforms: { ...air, down: { value: DOWN }, tint: { value: new T.Color(0xffcf82) }, dim },
         transparent: true,
         depthWrite: false,
         side: T.DoubleSide,

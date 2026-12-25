@@ -1,7 +1,7 @@
 /** The lower storeys: the Vergers' Walk, the Gallery of Stopped Bells, the Bell-Maker's and the Breath. */
 import * as common from '../../kits/common';
 import type { Shapes } from '../../types';
-import { NOTE, base, beam, boards, chance, deck, deco, flight, four, k, lampHung, lid, onWall, plaster, plate, porches, row, shade, sheet, shell, side, spot, timber, trunk, tube, turned, under, type P } from './office';
+import { NOTE, base, heap, beam, boards, chance, deck, deco, flight, four, k, lampHung, lid, onWall, plaster, plate, porches, row, shade, sheet, shell, side, spot, stuffing, timber, trunk, tube, turned, under, type P } from './office';
 
 const shapes: Shapes = {
   vergers(m, r) {
@@ -36,6 +36,27 @@ const shapes: Shapes = {
     spot(r, 'ha-notion-felt', -4.4, 0.1, -3);
     k.nook(m, r, -6.5, 0, -4, 'bells', { s: 3 });
     lampHung(m, r, 19, 19.2, 13, 3, { reach: 12, power: 1 });
+    // In the middle of the green, a clump of strings that go right up, and round them bushes, of the same stuff as the grass. They are clipped on Fridays.
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * 6.2832,
+        [X, Z] = [Math.sin(a) * 2.1, -5.4 + Math.cos(a) * 2.1];
+      trunk(m, X, Z, 0, 19.2, 0.15);
+      stuffing(m, X, 0, Z, 0.24);
+      turned(m, X, 3 + (i % 3) * 0.5, Z, [[0, 0.17], [0.2, 0.3], [0.4, 0.17]], 7, deco({ tex: 'bellmetal', tint: k.hue.bell }), { caps: false });
+    }
+    m.box(0, 0, -5.4, 2.2, 0.6, 2.2, { ...timber, cell: 2 }, 'b', { ...k.felt, tint: k.hue.plum });
+    for (const [i, [X, Z, h]] of ([[-9.4, -12.2, 2.4], [9.2, -12.2, 2.4], [-9.4, 5.8, 2.4], [9.2, 5.8, 2.4], [-5, 5.4, 1.5], [5, 5.4, 1.5], [6.6, -4, 1.8]] as const).entries())
+      turned(m, X, 0, Z, [[0, h * 0.44], [h * 0.12, h * 0.5], [h * 0.45, h * 0.32], [h * 0.8, h * 0.26], [h * 0.95, h * 0.12], [h * 1.02, h * 0.1], [h * 1.14, h * 0.12], [h * 1.22, h * 0.02]], 9, { ...k.felt, tint: i % 2 ? 0x8a9a7c : 0x7c8f78, cell: 2 });
+    // Their lamps, their poles and their other hats.
+    for (let i = 0; i < 8; i++) {
+      const X = -10.4 + i * 1.1;
+      m.bar([X, 0.1, -20.9], [X + 0.1, 4.6, -21.3], 0.05, deco(timber), 5);
+      turned(m, X + 0.1, 4.6, -21.25, [[0, 0.06], [0.1, 0.2], [0.44, 0.17], [0.6, 0.04]], 6, i % 3 ? deco({ tex: 'bellmetal', tint: k.hue.bell }) : { tint: 0xffd690, glow: 0.8, solid: false });
+    }
+    m.box(-6.4, 2.6, -21.2, 9.4, 0.16, 0.3, deco(timber));
+    m.lamp(-7, 4.4, -19.6, k.hue.lamp, 10, 1);
+    for (const [X, Z] of [[-16.7, -9], [-16.7, 9], [16.6, 9], [5, 13.4]]) k.light(m, r, X, Y - 0.5, Z, { drop: 1.5, reach: 10, power: 1, size: 1 });
+    for (const [X, z, yaw] of [[-20.6, -2, Math.PI / 2], [-20.6, 12, Math.PI / 2], [20.6, 8, -Math.PI / 2], [-2, 20.6, Math.PI]] as const) k.pew(m, X, 0, z, 5, { yaw });
   },
 
   stopped(m, r) {
@@ -63,6 +84,12 @@ const shapes: Shapes = {
       m.bar([x, 1.9, z], [x, 1.2, z], 0.12, deco({ tex: 'wool', tint: 0xe6dcc8 }), 6, 0.03);
     }
     for (const p of [[-8, 9.3, -5.8], [1, 9.3, -9.2], [-3, 11, 0], [3.4, 10.5, 10.6]]) r.mark('perch', p[0], p[1], p[2]);
+    for (const [i, [X, Z]] of ([[-12.4, -13], [-12.6, -3], [12.2, 1], [-12.4, 9], [12.4, 12.6], [-11.8, 22.6], [5.6, 24], [-6.6, 24.6]] as const).entries()) heap(m, X, 0, Z, 1 + (i % 3) * 0.4, i);
+    common.clutter(m, -10.6, 0, 16, 0.3, ['sack', 'sack', 'sack', 'sack', 'sack'], { n: 5, wide: 3.4, tint: 0xcfc4b0 });
+    common.clutter(m, 7, 0, 24.4, 0.1, ['sack', 'basket', 'sack', 'sack'], { n: 4, wide: 3, tint: 0xcfc4b0 });
+    // The ladder it was done from.
+    for (const e of [-1, 1]) beam(m, [-6.6, 0, 1.2 + e * 0.45], [-4.4, 7.4, 1.2 + e * 0.45], 0.1, 0.14, timber);
+    for (let i = 1; i < 12; i++) m.bar([-6.6 + i * 0.185, i * 0.62, 0.8], [-6.6 + i * 0.185, i * 0.62, 1.6], 0.04, deco(timber), 4);
     // Whose rule it is.
     k.hush(m, 0, 3.4, 25.2, 9, Math.PI);
     lampHung(m, r, 0, 23, 22, 6, { reach: 15, power: 0.9 });

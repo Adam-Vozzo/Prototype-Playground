@@ -69,7 +69,7 @@ const lives: Lives = {
     // Since: the gap in the harp goes up and down like a tide, and one can walk up it to the gallery.
     once(r, '#provost', () => {
       for (const [i, X] of [-2, 3.4, 8.8, 13.8].entries()) hungFloor(r, X, 5 + i * 3.4, 12.75, { w: 3.8, d: 4.4, drop: 4.4, top: 47, path: swing(24, i % 2 ? 0.5 : 0), tint: [0x8a5a78, 0x6f7f9a][i % 2] });
-      hungFloor(r, -2, 34, -17, { w: 5, d: 5, drop: 20, top: 47, path: swing(48) });
+      hungFloor(r, -2, 34, -20, { w: 5, d: 5, drop: 20, top: 47, path: swing(48) });
     });
     await r.life({ walk: spots(r, 'walk'), perches: spots(r, 'perch'), haunts: spots(r, 'walk') });
     onTheOldest(r);
@@ -84,8 +84,7 @@ const lives: Lives = {
   async choir(r) {
     furnish(r);
     const at = spots(r, 'floor').map((p) => own(r, p)),
-      tints = [0x7a4a6a, 0x9a5a5a, 0x5f7a92, 0x6a8a66],
-      floors: Lift[] = at.map(([x, y, z], i) => hungFloor(r, x, y, z, { drop: 6.5, top: 26.8, tint: tints[i] }));
+      floors: Lift[] = at.map(([x, y, z], i) => hungFloor(r, x, y, z, { drop: 6.5, top: 26.8, tint: NOTE[i] }));
     // A note is a string and a string is a floor. The smallest bird has the note they all have in common.
     r.off(
       r.game.bus.on('bell', ({ at, source }) => {

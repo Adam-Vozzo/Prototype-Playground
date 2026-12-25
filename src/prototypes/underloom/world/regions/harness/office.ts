@@ -10,13 +10,15 @@
  *   porch      what stands round a doorway: posts, a head, a step of felt, a light
  */
 import type { Coat, Kit, Mason, P } from '../../kits/line';
-import { beam, chance, deco, dist, mixP, shade, tau, tube, turned } from '../../kits/line';
+import { beam, chance, dist, mixP, shade, tau, tube, turned } from '../../kits/line';
 import * as c from '../../kits/common';
 import * as k from '../../kits/harness';
 
 export { c, k };
 export type { Coat, Kit, Mason, P };
-export { beam, chance, deco, dist, mixP, shade, tau, tube, turned };
+export { beam, chance, dist, mixP, shade, tau, tube, turned };
+/** For looks only: one quad a face, and nobody bumps into it, whatever it is made of. */
+export const deco = (c: Coat): Coat => ({ cell: 99, ...c, solid: false });
 
 /** It has let go: the rule of silence is over. */
 export const after = (r: Kit) => r.flag('#provost');
@@ -457,6 +459,27 @@ export function quilt(m: Mason, x: number, y: number, z: number, w: number, h: n
       }
     m.bar([-w / 2 - 0.2, 0.06, 0.14], [w / 2 + 0.2, 0.06, 0.14], 0.08, deco(timber), 6);
   });
+}
+/** A small flag of felt on a pole's end or a line, in the wind. */
+export function pennant(m: Mason, x: number, y: number, z: number, long: number, yaw: number, tint: number) {
+  m.at(x, y, z, yaw, () => {
+    const cloth: Coat = { ...deco({ tex: 'greyfelt', tint, uv: 1, double: true }), sway: true };
+    for (let i = 0; i < 4; i++) {
+      const [a, b] = [i / 4, (i + 1) / 4],
+        half = (t: number) => 0.3 * (1 - t) + 0.03,
+        off = (t: number) => Math.sin(t * 5) * 0.12 * t;
+      m.quad([a * long, -half(a) - a * 0.2, off(a)], [b * long, -half(b) - b * 0.2, off(b)], [b * long, half(b) - b * 0.2, off(b)], [a * long, half(a) - a * 0.2, off(a)], cloth);
+    }
+  });
+}
+/** Wool, let go of. */
+export function heap(m: Mason, x: number, y: number, z: number, s: number, seed = 0) {
+  const q = chance(m, x, y, z, seed);
+  for (let i = 0; i < 4; i++) {
+    const R = s * (0.35 + q() * 0.35),
+      a = i * 1.9 + q();
+    turned(m, x + (i ? Math.sin(a) * s * 0.6 : 0), y - 0.02, z + (i ? Math.cos(a) * s * 0.6 : 0), [[0, R], [R * 0.4, R * 1.06], [R * 0.85, R * 0.6], [R * 1.05, R * 0.1]], 8, deco({ tex: 'wool', tint: shade(0xe8ddc8, 0.88 + q() * 0.18) }), { caps: 'top' });
+  }
 }
 /** Two prongs and a stalk, on a box that is as long as its note. */
 export function fork(m: Mason, x: number, y: number, z: number, h: number, yaw: number, tint = k.hue.bell) {

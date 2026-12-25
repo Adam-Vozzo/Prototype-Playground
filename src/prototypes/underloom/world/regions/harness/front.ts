@@ -1,7 +1,7 @@
 /** The way in from the town and the way out to the sky: Mooring Head, the Narthex, the Refectory, the Ringing Lock, the Crown Stair. */
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
-import { ascent, banner, base, beam, boards, boots, bootRows, chance, corona, deck, deco, flight, four, k, lampHung, lid, onWall, plaster, plate, porch, porches, rail, row, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type Mason, type P } from './office';
+import { NOTE, ascent, banner, base, beam, boards, boots, bootRows, chance, corona, deck, deco, flight, four, k, lampHung, lid, onWall, pennant, plaster, plate, porch, porches, quilt, rail, row, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type Mason, type P } from './office';
 
 /** Timbers of the Crown's stair: on 12 m of the world, from the mooring's stage to the slates. */
 const tower = (m: Mason, xs: number[], zs: number[], y0: number, y1: number, o: { skip?: (x: number, z: number) => boolean; ties?: number[]; braces?: boolean } = {}) => {
@@ -70,6 +70,24 @@ const shapes: Shapes = {
     spot(r, 'ha-lint-1', -12.4, Y + 0.05, 8.4);
     for (const p of [[-11, 14.3, -14.4], [4, 14.3, -14.4]]) r.mark('perch', p[0], p[1], p[2]);
     m.lamp(-10, 5, -8, k.hue.day, 12, 0.4);
+    // It has been a landing stage: posts to tie up to, in mittens, and what people were asked to leave outside.
+    for (const [x, z] of [[-14.2, -8], [-14.2, 0], [-14.2, 7], [-6, 9.6], [4, 9.6], [11, 9.6]]) {
+      turned(m, x, Y, z, [[0, 0.42], [0.2, 0.32], [0.9, 0.28], [1.05, 0.46], [1.25, 0.44], [1.35, 0.2]], 9, { ...timber, solid: 'wood', cell: 2 });
+      turned(m, x, Y + 0.42, z, [[0, 0.36], [0.3, 0.38], [0.36, 0.3]], 9, deco({ tex: 'greyfelt', tint: k.hue.plum }));
+    }
+    for (let j = 0; j < 4; j++) tube(m, Array.from({ length: 13 }, (_, i): P => [-12.2 + Math.sin(i * 0.5236) * (0.85 - j * 0.06), Y + 0.08 + j * 0.13, 1.6 + Math.cos(i * 0.5236) * (0.85 - j * 0.06)]), 0.075, deco({ tex: 'twist', tint: k.hue.string }), { n: 5, caps: false });
+    for (const [i, [x, z, w, h]] of ([[3.6, 8.4, 1.5, 0.8], [5.2, 8.7, 1.1, 0.7], [4.2, 8.5, 1, 0.55]] as const).entries()) m.box(x, i === 2 ? Y + 0.8 : Y, z, w, h, 0.8, { tex: 'crate', tint: [0xb0805c, 0x9a8a70, 0xa86a6a][i], solid: 'wood', cell: 2 }, 'b');
+    bell(m, -7.4, Y, 8.6);
+    k.pew(m, 9, Y, 9.9, 4.6, { yaw: Math.PI });
+    boots(m, 12.2, Y, 0.9, 1.6, 1, 0xc79a6c, 1);
+    boots(m, 12.4, Y, 7.6, 1.5, 0.8, 0x9a8078);
+    // In the wind that hasn't come: flags of all five notes, from the beam to the gable.
+    const line = (t: number): P => [-7 + t * 22.4, 14.6 + t * 5.4 - Math.sin(t * Math.PI) * 2.6, -14.2 + t * 6];
+    tube(m, Array.from({ length: 13 }, (_, i) => line(i / 12)), 0.035, deco({ tint: k.hue.string }), { n: 4, caps: false });
+    for (let i = 1; i < 14; i++) {
+      const [x, y, z] = line(i / 14);
+      m.tri([x - 0.4, y - 0.02, z], [x, y - 1.05, z + 0.12], [x + 0.4, y + 0.06, z], { ...deco({ tex: 'greyfelt', tint: NOTE[i % 5], uv: 1, double: true }), sway: true });
+    }
   },
 
   narthex(m, r) {
@@ -203,6 +221,25 @@ const shapes: Shapes = {
     r.mark('ear', -2.4, 3.6, -11);
     r.mark('bed', 7.2, 0, -8.6, -Math.PI / 2);
     lampHung(m, r, 6.6, 15.4, -8.4, 11.4, { reach: 9, power: 1.2 });
+    // Nobody is to make a noise at the ear by accident.
+    quilt(m, -7, 11, -11.7, 5, 6.6, 0, undefined, 1);
+    quilt(m, 6.2, 13.4, -11.7, 6, 6, 0, undefined, 2);
+    quilt(m, 9.7, 11.4, -9.4, 3.8, 6, -Math.PI / 2, 0xa8a0a4, 3);
+    // What the ear pulls: over two wheels, to a weight that is the bolt.
+    for (const [a, b] of [[[-2.4, 5.6, -11], [-2.4, 13, -11]], [[-2.4, 13, -11], [4, 13, -11]], [[4, 13, -11], [4, 7.4, -11]]] as [P, P][]) m.bar(a, b, 0.045, deco({ tint: k.hue.string }), 4);
+    for (const x of [-2.4, 4]) {
+      m.at(x, 13, -11.1, 0, () => m.poly(Array.from({ length: 12 }, (_, i): P => [Math.sin(-i * 0.5236) * 0.5, Math.cos(-i * 0.5236) * 0.5, 0.06]), deco({ tex: 'bellmetal', tint: k.hue.bell })));
+      m.box(x, 12.8, -11.5, 0.3, 0.4, 0.8, deco(timber));
+    }
+    turned(m, 4, 6.2, -11, [[0, 0.3], [0.1, 0.42], [0.9, 0.42], [1.1, 0.1]], 9, deco({ tex: 'iron', tint: 0x8c8068 }));
+    m.box(1.3, 4.9, -11.6, 7, 0.4, 0.3, deco({ tex: 'iron', tint: 0x8c8068 }));
+    // Whoever kept it had a shelf, a stool, and one cup.
+    m.box(9.2, 1.1, 0.6, 1.2, 0.14, 4, { ...timber, cell: 2 });
+    for (const z of [-1, 2.2]) m.box(9.3, 0, z, 0.9, 1.1, 0.14, { ...timber, cell: 2 }, 'b');
+    turned(m, 9.1, 1.24, 1.6, [[0, 0.1], [0.2, 0.14]], 7, deco({ tex: 'plaster', tint: 0xf2ead6 }), { caps: false });
+    for (let i = 0; i < 3; i++) sheet(m, 9.1, 1.25, -0.9 + i * 0.75, Math.PI / 2 + i * 0.2, 0.7);
+    k.nook(m, r, 6.4, 0, 1.6, 'stools', { s: 1.7 });
+    k.runner(m, [[8, 0, 9.3], [-4.7, 0, 9.3]], 2.2);
     // It is a bridge: its two rails go on into the card at the north end.
     for (const x of [-8.6, 8.6]) m.box(x, 0, x < 0 ? 0 : -2.4, 0.5, 0.3, x < 0 ? 22.7 : 17.8, timber, 'b');
   },
@@ -243,8 +280,31 @@ const shapes: Shapes = {
     deck(m, 1.6, -13.4, 6, -9.8, 40.4, { open: 'n', hung: 's', to: 55.6 });
     r.mark('pim', 4, 40.4, -11.6, -Math.PI / 2);
     for (const p of [[0, 52.4, 6], [0, 65.4, -6], [12, 52.4, 4]]) r.mark('perch', p[0], p[1], p[2]);
+    // Where the wind would show, if there were any: strips on every corner that sticks out.
+    for (const [i, [x, y, z]] of ([[-12.6, 43, -12.6], [12, 55, 12.6], [-12.6, 62, 12.6], [12.6, 36, 12.6], [0.6, 24.6, 12.6], [-12.6, 16, 12.6], [12.6, 70, -12.6], [-12.6, 76, -12.6]] as P[]).entries()) {
+      m.bar([x * 0.96, y, z * 0.96], [x, y, z], 0.05, deco(timber), 4);
+      pennant(m, x * 0.98, y, z * 0.98, 2.2 + (i % 3) * 0.6, x > 0 ? Math.PI - 0.5 : 0.5, NOTE[i % 5]);
+    }
+    // Pim's: a seat, a box to put one's feet on, and tea for nobody else.
+    k.pew(m, 5.2, 40.4, -12.6, 1.7, { kneeler: false });
+    m.box(2.6, 40.4, -12.8, 0.8, 0.5, 0.6, { tex: 'crate', tint: 0xa89070, solid: 'wood', cell: 2 }, 'b');
+    turned(m, 2.6, 40.9, -12.8, [[0, 0.13], [0.16, 0.16], [0.26, 0.07]], 7, deco({ tex: 'bellmetal', tint: k.hue.bell }));
+    k.light(m, r, 5.6, 44.4, -13, { drop: 1.2, reach: 9, power: 1.2, size: 0.9 });
+    // Arrows, in chalk, by somebody who went first.
+    for (const [x, y, z, up] of [[3.2, 1.6, -13.24, 1], [-7.6, 25.6, -13.24, 1]] as const) {
+      const chalk = deco({ tint: 0xf4eee0 });
+      m.quad([x - 0.07, y, z], [x + 0.07, y, z], [x + 0.07, y + 0.9, z], [x - 0.07, y + 0.9, z], chalk);
+      m.tri([x - 0.32, y + 0.8 * up, z], [x + 0.32, y + 0.8 * up, z], [x, y + 1.25 * up, z], chalk);
+    }
     for (const [y, n] of [[10, 1], [30, 0.7], [50, 0.6]]) m.lamp(0, y, 0, 0xd8dccf, 20, n * 0.5);
   },
+};
+/** The one thing out here that may be rung, and what it wears. */
+const bell = (m: Mason, x: number, y: number, z: number) => {
+  for (const s of [-1, 1]) m.box(x + s * 0.8, y, z, 0.24, 2.6, 0.3, { ...timber, cell: 2 }, 'b');
+  m.box(x, y + 2.5, z, 2.2, 0.26, 0.36, { ...timber, cell: 2 });
+  k.bell(m, x, y + 2.4, z, 0.9, { mute: true, solid: false });
+  turned(m, x, y + 1.42, z, [[0, 0.5], [0.5, 0.44], [0.8, 0.3]], 9, deco({ tex: 'wool', tint: 0xc87f86 }), { caps: false });
 };
 const hang = (m: Mason, x: number, y: number, z: number, to: number) => {
   m.bar([x, y - 0.6, z], [x, to, z], 0.045, deco({ tint: k.hue.string }), 4);

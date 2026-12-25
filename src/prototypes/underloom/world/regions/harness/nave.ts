@@ -1,7 +1,7 @@
 /** The String Nave, the Choir beside it, the West Window and the box behind it. */
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
-import { NOTE, along, banner, base, beam, boards, chance, deck, deco, flight, ground, k, lampHung, lid, lines, lit, marble, onWall, plaster, porches, rail, row, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type P } from './office';
+import { NOTE, along, banner, base, boots, beam, boards, chance, deck, deco, flight, ground, k, lampHung, lid, lines, lit, marble, onWall, plaster, porches, quilt, rail, row, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type P } from './office';
 
 /** Where the harp stands, down the middle of the nave; `live` plucks it. */
 export const HARP = { x: [-4.2, -2, 0.2], z0: -12, z1: 38, each: 1.25, to: 37, gaps: [[10, 15.5]] as [number, number][] };
@@ -203,6 +203,22 @@ const shapes: Shapes = {
     spot(r, 'ha-temper-window', 15.1, 5.1, 7);
     rail(m, [[-12.8, 4, 13], [15, 4, 13]]);
     r.mark('look', -9, 4, 8, -2.4);
+    // Of the rest, what fell inwards.
+    const q = chance(m, 0, 0, 0, 5);
+    for (let i = 0; i < 34; i++) {
+      const [x, z] = [-11 + q() * 9 * q() * 2, -11 + q() * 22],
+        s = 0.16 + q() * 0.4,
+        a = q() * 6,
+        at = (t: number, R: number): P => [x + Math.sin(a + t) * R, 4.03 + q() * 0.02, z + Math.cos(a + t) * R];
+      m.tri(at(0, s), at(2.1 + q(), s * (0.5 + q())), at(4.2 + q(), s), { tint: [0x9fc4c8, 0xe0c070, 0xc88a94, 0xd8e4dc][i % 4], glow: 0.35, solid: false });
+    }
+    // Two rows of seats still face it.
+    for (const z of [-3.4, 2.4, 8.2]) for (const x of [-5.4, -1.8]) k.pew(m, x, 4, z, 4.4, { yaw: -Math.PI / 2 });
+    // And the person who used to clean it left at tea time.
+    m.box(5.4, 4, 10.6, 2.4, 0.12, 1.2, { ...timber, cell: 2 }, '');
+    for (const [x, z] of [[4.3, 10.1], [6.5, 10.1], [4.3, 11.1], [6.5, 11.1]]) m.bar([x, 4, z], [x, 34, z], 0.03, deco({ tint: k.hue.string }), 3);
+    turned(m, 5, 4.12, 10.6, [[0, 0.2], [0.36, 0.27], [0.38, 0.2]], 8, deco({ tex: 'plank', tint: 0xb09070 }));
+    for (const [x, z, h] of [[-13.6, -11.8, 6], [-13.6, 11.8, 6]]) for (let i = 0; i < 3; i++) m.box(x, h + i * 7, z, 3.1, 0.3, 3.1, { ...plaster, tint: shade(k.hue.stone, 1.1), cell: 3 });
   },
 
   confessional(m, r) {
@@ -227,6 +243,17 @@ const shapes: Shapes = {
     m.box(6.7, 0, 4.4, 1.4, 1, 2.2, { ...timber, cell: 2 }, 'b');
     spot(r, 'ha-patch-box', 6.7, 1.1, 4.4);
     k.sconce(m, r, 0, 4.6, F + 0.14, 0, { reach: 9 });
+    // Curtains, half drawn. One of them has just stopped moving.
+    for (const [x0, w, tint] of [[-3.5, 1.1, k.hue.plum], [1.2, 1.5, k.hue.plum]] as const) for (let i = 0; i < 4; i++) {
+      const [a, b] = [x0 + (i * w) / 4, x0 + ((i + 1) * w) / 4],
+        z = (n: number) => F - 0.02 + (n % 2) * 0.16;
+      m.quad([a, 0.2, z(i)], [b, 0.2, z(i + 1)], [b, 4.4, z(i + 1)], [a, 4.4, z(i)], deco({ tex: 'greyfelt', tint, double: true, uv: 2 }));
+    }
+    quilt(m, 7.72, 9.6, 0, 6, 4.4, -Math.PI / 2, undefined, 1);
+    quilt(m, -7.72, 8.6, 4, 5, 5, Math.PI / 2, 0xa8a0a4, 2);
+    boots(m, -1, 0, 0.4, Math.PI, 1, 0xc79a6c);
+    k.pew(m, -4.6, 0, 5.6, 4, { yaw: 2.6 });
+    k.runner(m, [[0.3, 0, 5.4], [0.3, 0, 0.2]], 2);
   },
 };
 export default shapes;
