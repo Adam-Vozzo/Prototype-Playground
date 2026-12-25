@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { Arm, Cue, drift, Hands, Rota, Stance, stand, turn, type MakeActing, type Pose } from './acting';
+import { Arm, Cue, drift, Hands, repaint, Rota, Stance, stand, turn, type MakeActing, type Pose } from './acting';
 import { ease, pulse, reach, Spring, toward, type Figure } from './figure';
 
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
@@ -17,43 +17,35 @@ const dye = (p: Uint8ClampedArray, i: number, hex: number, k: number) => {
 const [RED, BLUE, YELLOW, GREEN, CREAM, PLUM] = [0x8a3b33, 0x3d5673, 0xa48f45, 0x55694c, 0xd8cba6, 0x64424a];
 /** What has happened to them so far, painted over the grey. 1: ears dipped, badly. 2: awning stripes. 3: one colour, done properly. */
 function dyed(from: T.Texture, tiles: Record<string, Rect>, stage: number) {
-  const page = document.createElement('canvas');
-  page.width = page.height = 256;
-  const c = page.getContext('2d', { willReadFrequently: true })!;
-  c.drawImage(from.image as CanvasImageSource, 0, 0);
-  const sheet = c.getImageData(0, 0, 256, 256);
+  return repaint(from, (px, wide) => {
   // The same runs every time: they have only been dipped once.
   const rough = (n: number) => Math.abs(Math.sin(n * 12.9898 + 4.1) * 43758.5453) % 1;
   for (const [name, [x0, y0, w, h]] of Object.entries(tiles)) {
     const ear = name.startsWith('card_ear') ? (name.endsWith('L') ? 1 : 2) : 0;
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++) {
-        const i = ((y0 + y) * 256 + x0 + x) * 4,
+        const i = ((y0 + y) * wide + x0 + x) * 4,
           v = y / h;
         if (stage === 1) {
           if (ear) {
             const line = 0.36 + 0.13 * rough(x + ear * 40) * rough(x * 3) + 0.03 * Math.sin(x * 0.7);
-            if (v > line) dye(sheet.data, i, ear === 1 ? RED : BLUE, 0.62 + 0.36 * Math.min(1, (v - line) * 2.4) - 0.3 * rough(x * 7 + (y >> 2)) * (v < 0.8 ? 1 : 0));
-            else if (rough(x + y * 31) > 0.985) dye(sheet.data, i, ear === 1 ? BLUE : RED, 0.7);
-          } else if (name === 'paw' && v > 0.4 + 0.08 * rough(x)) dye(sheet.data, i, YELLOW, 0.9);
-          else if (name === 'muzzle' && rough(x * 5 + y) > 0.97) dye(sheet.data, i, RED, 0.8);
+            if (v > line) dye(px, i, ear === 1 ? RED : BLUE, 0.62 + 0.36 * Math.min(1, (v - line) * 2.4) - 0.3 * rough(x * 7 + (y >> 2)) * (v < 0.8 ? 1 : 0));
+            else if (rough(x + y * 31) > 0.985) dye(px, i, ear === 1 ? BLUE : RED, 0.7);
+          } else if (name === 'paw' && v > 0.4 + 0.08 * rough(x)) dye(px, i, YELLOW, 0.9);
+          else if (name === 'muzzle' && rough(x * 5 + y) > 0.97) dye(px, i, RED, 0.8);
         } else if (stage === 2) {
           const n = ear ? ((y / 9) | 0) + ear : name === 'paw' ? (y / 5) | 0 : (x / 8) | 0,
             hue = ear === 1 ? [RED, CREAM, GREEN][n % 3] : ear ? [BLUE, YELLOW][n % 2] : name === 'paw' ? [YELLOW, GREEN][n % 2] : [RED, CREAM][n % 2];
-          if (name !== 'muzzle' && name !== 'lid') dye(sheet.data, i, hue, 0.86 - 0.25 * rough(x * 3 + y * 17));
+          if (name !== 'muzzle' && name !== 'lid') dye(px, i, hue, 0.86 - 0.25 * rough(x * 3 + y * 17));
         } else {
           // Even as a good cloth, but for a small white place behind one ear, which they left on purpose.
           const left = (name === 'head' && Math.hypot((x / w - 0.84) * 3.4, (v - 0.13) * 2) < 0.2);
-          if (left) dye(sheet.data, i, 0xe6e6e6, 1);
-          else dye(sheet.data, i, PLUM, name === 'muzzle' ? 0.82 : 0.95);
+          if (left) dye(px, i, 0xe6e6e6, 1);
+          else dye(px, i, PLUM, name === 'muzzle' ? 0.82 : 0.95);
         }
       }
   }
-  c.putImageData(sheet, 0, 0);
-  // Not from.clone(): a clone shares its picture with the first, and would dye that too.
-  const map = new T.CanvasTexture(page);
-  for (const k of ['flipY', 'colorSpace', 'magFilter', 'minFilter', 'wrapS', 'wrapT', 'generateMipmaps'] as const) (map as unknown as Record<string, unknown>)[k] = from[k];
-  return map;
+  });
 }
 
 /** Every light in this place has a colour. On Madder it hasn't. */

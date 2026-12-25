@@ -73,4 +73,6 @@ for i in range(3):
     a = 2 * pi * i / 3 + 0.4
     stool.tube("wood", [(sin(a) * 11, 43, cos(a) * 11, 2.6), (sin(a) * 18, 0, cos(a) * 18, 2)], 5)
 stool.loft("shawl", [(49.6, 8, 8, 0, 0, 1.05), (48.6, 16, 16, 0, 0, 1), (47, 17, 17, 0, 0, 0.8)], 9, vs=[0.05, 0.4, 0.5], repeat=1, caps=("wool", None))
+# Told to the game, which polishes them once he is Provost.
+fig.extras = {k: fig.tiles[k] for k in ("bell", "back", "whole", "glow_warm") if k in fig.tiles}
 fig.finish()

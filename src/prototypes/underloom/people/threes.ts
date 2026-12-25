@@ -1,13 +1,55 @@
 import * as T from 'three';
-import { drift, Rota, turn, type MakeActing } from './acting';
-import { ease, pulse, Spring, toward } from './figure';
+import type { Loom } from '../game/game';
+import { Skin } from '../look/materials';
+import { drift, Rota, turn, type Acting, type MakeActing } from './acting';
+import { ease, loadFigure, pulse, Spring, toward, type Figure } from './figure';
 
 /**
  * The Ha'penny Three. The coat bends between three opinions: `low` is all feet, `mid` looks out of the gap and steals
  * from the tray, `top` has the moustache and does the talking. Lines marked 'mid' or 'low' are said by those two.
+ * Looks: '2', the bottom one has gone to ask about the fourth and the coat has come down in the world; '4', all of them, with
+ * Farthing on the very top in a tin crown.
  */
-export const threes: MakeActing = (fig) => {
+export const threes: MakeActing = (fig, look) => {
   const b = fig.bones;
+  /** How many are in the coat, and how long that makes it. */
+  let heads = 3,
+    long = 1;
+  const longs: Record<number, number> = { 2: 0.62, 3: 1, 4: 1.3 },
+    up = new Spring(150, 13);
+  const wear = (l?: string) => {
+    const was = heads;
+    heads = Number(l) || 3;
+    if (heads === was) return;
+    // Down go all of them, and up comes whoever there is now.
+    up.v -= 3.2;
+    if (heads === 4 && !crew) void crowd();
+  };
+
+  /* the fourth: Farthing's own body and manners, lit with the coat and gone with it */
+  let crew: { fig: Figure; act: Acting; skin: Skin } | null = null,
+    gone = false;
+  async function crowd() {
+    const [{ default: url }, { farthing }] = await Promise.all([import('../models/Farthing.glb?url'), import('./farthing')]),
+      skin = new Skin(),
+      f = await loadFigure(url, skin, true);
+    if (gone || crew) return f.dispose(), skin.dispose();
+    skin.uniforms.uLift.value = 1.35;
+    crew = { fig: f, act: farthing(f), skin };
+    f.node.position.set(0, 0.075, 0);
+    b.bowler.add(f.node);
+  }
+  const bye = fig.dispose;
+  fig.dispose = () => {
+    gone = true;
+    crew?.fig.dispose();
+    crew?.skin.dispose();
+    bye();
+  };
+  wear(look);
+  long = longs[heads];
+  up.v = 0;
+
   const jobs = new Rota<'stand' | 'steal' | 'argue'>([
     ['stand', 6],
     ['steal', 5.5],
@@ -20,6 +62,8 @@ export const threes: MakeActing = (fig) => {
     tail = new Spring(60, 3),
     hop = new Spring(260, 15);
   const world = new T.Vector3();
+  /** What the fourth is doing, whatever the rest are: holding their chin up. */
+  const proud = { dt: 0, time: 0, yaw: 0, tilt: 0, near: 0, talk: 0, saying: 0, as: (k: string) => (k === 'crown' ? 1 : 0), cross: 0, struck: false, dread: 0, blow: false, shut: 0 };
   let greeted = false,
     wave = 0,
     headYaw = 0,
@@ -30,6 +74,7 @@ export const threes: MakeActing = (fig) => {
     taken = false;
 
   return {
+    wear,
     face: b.head,
     at: new T.Vector3(0, 0.03, 0.09),
     half: 0.27,
@@ -69,6 +114,12 @@ export const threes: MakeActing = (fig) => {
       const bounce = low * m.saying * 0.02 * Math.abs(Math.sin(t * 11)) + 0.012 * row * Math.abs(Math.sin(t * 13));
       const drop = hop.step(dt, -0.05 * m.dread - 0.012 * low);
       b.low.position.y += drop + bounce + 0.004 * Math.sin(t * 2.1);
+      // The coat only stretches below the gap: what is above is faces.
+      long += (longs[heads] - long) * toward(dt, 5);
+      const tall = Math.max(0.45, long + up.step(dt) * 0.8);
+      b.low.scale.y = tall;
+      b.mid.scale.y = 1 / tall;
+      b.low.position.y -= 0.05 * ease((1 - long) * 2.6);
       const wants = [
         [0.02 + c * 0.6, a],
         [-c * 1.1 + 0.05 * mid - 0.05 * m.cross, -a * 1.7],
@@ -144,6 +195,21 @@ export const threes: MakeActing = (fig) => {
       const wag = tail.step(dt, 0.12 * Math.sin(t * 3) + 0.4 * m.near * Math.sin(t * 9));
       turn(b.tail1, 0, 0, wag * 0.8);
       turn(b.tail2, 0, 0, wag);
+
+      /* the fourth */
+      const fourth = heads === 4 && crew;
+      b.crown.scale.setScalar(fourth ? 1 : 1e-4);
+      if (crew) crew.fig.node.visible = !!fourth;
+      if (fourth) {
+        const p = Object.assign(proud, { dt, time: t, game: g, yaw: m.yaw - headYaw * 0.85, near: m.near, dread: m.dread, shut: m.shut, struck: m.struck, cross: m.cross });
+        fourth.fig.reset();
+        fourth.act.update(p);
+        fourth.skin.light((g as Loom).light, fig.node.position, dt);
+        const { hat: brim } = fourth.fig.bones;
+        fig.node.updateMatrixWorld(true);
+        b.root.worldToLocal(brim.localToWorld(b.crown.position.set(0, 0.162, 0.035)));
+        turn(b.crown, headTilt * 0.5 - 0.3, headYaw * 0.8 + p.yaw * 0.6);
+      }
 
       /* two hands, neither of them a hand */
       const hello = ease(wave * 2) * ease((2.4 - wave) * 3),

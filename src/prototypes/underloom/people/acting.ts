@@ -173,7 +173,7 @@ export class Rota<K extends string> {
   }
   /** 0..1 how much this is what they are doing. */
   of(k: K) {
-    return this.w[k];
+    return this.w[k] ?? 0;
   }
 }
 /** Slow wandering between -1 and 1 that never repeats exactly. */
@@ -187,6 +187,31 @@ export class Cue {
   }
 }
 const UP = new T.Vector3(0, 1, 0);
+/** A copy of somebody's paint with something changed on it. The first is left alone: others may be wearing it. */
+export function repaint(from: T.Texture, change: (px: Uint8ClampedArray, width: number) => void) {
+  const im = from.image as { width: number; height: number },
+    page = document.createElement('canvas');
+  page.width = im.width;
+  page.height = im.height;
+  const c = page.getContext('2d', { willReadFrequently: true })!;
+  c.drawImage(from.image as CanvasImageSource, 0, 0);
+  const sheet = c.getImageData(0, 0, im.width, im.height);
+  change(sheet.data, im.width);
+  c.putImageData(sheet, 0, 0);
+  // Not from.clone(): a clone shares its picture with the first.
+  const map = new T.CanvasTexture(page);
+  for (const k of ['flipY', 'colorSpace', 'magFilter', 'minFilter', 'wrapS', 'wrapT', 'generateMipmaps'] as const) (map as unknown as Record<string, unknown>)[k] = from[k];
+  return map;
+}
+/** Everything somebody is painted with. */
+export function paints(node: T.Object3D) {
+  const all = new Set<T.ShaderMaterial>();
+  node.traverse((o) => {
+    if (o instanceof T.Mesh && (o.material as T.ShaderMaterial).uniforms?.map) all.add(o.material as T.ShaderMaterial);
+  });
+  return [...all];
+}
+
 /**
  * Somebody who turns their whole self to you. The body comes round smoothly, the feet one at a time, and if the owner is
  * moved about they walk. Pose everything else in the root bone's space.

@@ -268,5 +268,25 @@ for s in (-1, 1):
         toe.sub((0, 2, 5.4), rx(24)).box("claw", (0, 1.6, 0), (6.4, 5.4, 2), taper=(0.7, 0.8), skip="BD")
 towel = fig.part("shell")
 towel.grid([[(sin(t) * (105 + d), 98 - y, cos(t) * (96 + d)) for t in (-2.05, -1.9, -1.75)] for y, d in ((0, 2), (14, 4), (31, 3))], "towel")
+# A stool by the pot, with a bowl on it for whoever comes through the door. The other one stays on the shelf until she says so.
+fig.joint("place", "root", (-46, 0, 146), ry(-14))
+place = fig.part("place", sharp=30)
+place.box("wood", (0, 21, 0), (42, 3, 17), rz(1.2))
+for x in (-16, 16):
+    for z in (-5.5, 5.5):
+        place.tube("wood", [(x, 20, z, 1.4), (x * 1.12, 0, z * 1.3, 1.2)], 4)
+
+
+def bowl(part, tile, r):
+    part.loft(tile, [(r * 0.92, r, r, 0, 0, 1.1), (r * 0.5, r * 0.86, r * 0.86), (r * 0.12, r * 0.45, r * 0.45), (0, r * 0.5, r * 0.5, 0, 0, 0.8)], 9)
+    part.loft(tile, [(r * 0.92, r, r), (r * 0.62, r * 0.84, r * 0.84, 0, 0, 0.7)], 9, start=1, arc=-1)
+    part.disc("soup", (0, r * 0.66, 0), r * 0.84, rx(-90), n=9)
+
+
+bowl(place.sub((-10.5, 22.6, 0)), "wood", 8.6)
+place.tube("horn", [(-6, 27, 1, 0.6), (0, 32.5, 3, 0.5), (2.4, 34, 3.6, 0.9)], 4)
+# The second is a small one.
+fig.joint("bowl2", "place", (10.5, 22.6, 0.6))
+bowl(fig.part("bowl2", sharp=30), "apron", 7.4)
 fig.joint("mouth", "head", (0, -4, 30))
 fig.finish(reach=44, floor=34)

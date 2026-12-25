@@ -7,9 +7,11 @@ const POT = new T.Vector3(-0.04, 0, 1.22);
 const DOOR = new T.Vector3(0.93, 0.7, 0.2),
   OUT = new T.Vector3(0.62, 0.16, 0.77).normalize();
 
-/** Mother Oakum: stirs, pokes the stove she is, dozes when nobody is by, and pulls her head in when things clang. */
-export const oakum: MakeActing = (fig) => {
+/** Mother Oakum: stirs, pokes the stove she is, dozes when nobody is by, and pulls her head in when things clang. Look 'bowl': a second one is out. */
+export const oakum: MakeActing = (fig, look) => {
   const { node, bones: b } = fig;
+  // The second bowl, for somebody she made.
+  let two = look === 'bowl';
   const right = new Arm(node, b.armR, b.foreR, b.handR, 0.42, 0.38, new T.Vector3(0.05, -0.15, 0), new T.Vector3(-0.8, -0.35, -0.5)),
     left = new Arm(node, b.armL, b.foreL, b.handL, 0.42, 0.38, new T.Vector3(-0.05, -0.15, 0), new T.Vector3(0.5, -0.4, 0.7));
   const jobs = new Rota<'stir' | 'poke' | 'rest'>([
@@ -42,6 +44,7 @@ export const oakum: MakeActing = (fig) => {
     lastTilt = 0;
 
   return {
+    wear: (l) => void (two = l === 'bowl'),
     face: b.head,
     at: new T.Vector3(0, 0.02, 0.17),
     half: 0.36,
@@ -141,6 +144,8 @@ export const oakum: MakeActing = (fig) => {
       left.grip(at, along);
       b.ember.scale.set(1, 1 + 0.06 * Math.sin(t * 9.1) + 0.1 * inside, 1);
 
+      if (!two) b.bowl2.scale.setScalar(1e-4);
+
       // The kettle is always about to say something.
       boil = Math.max(0.12, boil - dt * 0.25, m.dread, m.cross);
       if (Math.sin(t * 0.7) > 0.93) boil = Math.max(boil, 0.55);
@@ -154,6 +159,7 @@ export const oakum: MakeActing = (fig) => {
       if (m.game.player.pos.distanceToSquared(node.position) < 900) {
         if ((steam -= dt * (0.5 + 2.2 * boil)) < 0) {
           steam = 0.55;
+          if (two && Math.random() < 0.4) g.fx.steam(b.bowl2.localToWorld(world.set(0, 0.08, 0)), along.set(0.1, 1, 0), 0.25);
           b.spout.getWorldPosition(world);
           g.fx.steam(world, along.set(0.35, 1, 0.05).applyQuaternion(node.quaternion), 0.5 + 0.7 * boil);
         }

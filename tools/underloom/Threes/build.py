@@ -282,5 +282,10 @@ for s in (-1, 1):
 # The strap goes round the top one's neck, which is why it complains.
 for s in (-1, 1):
     fig.part("root", sharp=40, soft=lean).tube("strap", [(s * 24, 46, 25, 1.1, 0.4), (s * 21, 62, 24, 1.1, 0.4), (s * 16.6, 82, 19.4, 1.1, 0.4), (s * 14.4, 96, 11, 1.1, 0.4), (s * 11, 104, 0, 1.1, 0.4)], 4, turns=2)
+# What the fourth wears on top of the thimble. Kept out of sight until there is a fourth.
+fig.joint("crown", "root", (0, 0, 0))
+crown = fig.part("crown", (0, 3.4, 2), rx(-16), sharp=40, ao=0)
+crown.disc("button2", (0, 0, 0.6), 5.2, n=10, thick=1.2, edge="steel")
+crown.disc("button2", (0, 0, -0.6), 5.2, ry(180), n=10, thick=0)
 fig.joint("mouth", "head", V((0, -4.6, 11)) * K)
 fig.finish(reach=16, floor=20, dark=0.36)

@@ -27,6 +27,8 @@ export interface Cell {
   say?: number;
   dread?: number;
   struck?: boolean;
+  /** Change to this look half way. */
+  wear?: string;
   /** Something solid this far off their left hand, metres. */
   wall?: number;
   /** For `model`: bones to leave out, by the start of their names. */
@@ -114,6 +116,8 @@ export async function sheet(o: Sheet) {
       const acting = make(fig, cell.look),
         { game } = stub(scene, lamp),
         live = { act: 0 };
+      // Somebody else may be coming along in the same coat.
+      if (cell.look) await new Promise((done) => setTimeout(done, 500));
       if (cell.wall) {
         const side = new T.Vector3(1, 0, 0).applyAxisAngle(new T.Vector3(0, 1, 0), yaw),
           slab = new T.Mesh(new T.BoxGeometry(0.1, tall * 0.8, 1.2).translate(cell.wall + 0.05, tall * 0.4, 0), new T.MeshBasicMaterial({ color: 0x8a7c66 }));
@@ -131,6 +135,7 @@ export async function sheet(o: Sheet) {
         eye = new T.Vector3(),
         inv = new T.Quaternion();
       for (let k = 0; k < steps + 40; k++) {
+        if (cell.wear && k === (steps >> 1) + 40) acting.wear?.(cell.wear);
         const on = k >= 40 ? 1 : 0,
           ease = (a: number, b: number) => a + (b - a) * 0.08;
         game.time = m.time += 1 / 60;
