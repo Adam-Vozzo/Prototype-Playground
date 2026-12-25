@@ -3,7 +3,7 @@
  *
  *   node tools/underloom/shot.mjs --room crown.eaves --script tools/underloom/checks/crown.js --query "part=storm"
  *
- * --query part=walks|storm|roads|ring   (default walks; several with commas), only=field,arch   just these rooms, road=0|1|2|3   one of the roads, budget=80   seconds of real time
+ * --query part=walks|storm|roads|ring   (default walks; several with commas), only=field,arch   just these rooms, road=0|1|2|3   one of the roads, events=#kite   what has happened already, budget=80   seconds of real time
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),
   only = (q.get('only') ?? '').split(',').filter(Boolean),
@@ -12,6 +12,7 @@ const d = await drive({ stitches: 'running', tell: !!q.get('tell') });
 const { g, p, w } = d,
   know = (list) => (p.stitches = new Set(['running', ...list.split('+').filter(Boolean)])),
   out = {};
+for (const e of (q.get('events') ?? '').split(',').filter(Boolean)) g.done(e);
 const air = [[-9, 0, 2], ...(await import('/tools/underloom/ways/crown.js')).upTheAir];
 if (part.includes('walks')) {
   // Whoever comes by the Crown Stair has two of ladder, bell and catch; by the storm door, bell or catch.
