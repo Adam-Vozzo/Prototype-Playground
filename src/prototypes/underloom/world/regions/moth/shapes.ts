@@ -1,5 +1,7 @@
-/** Scenery of the region, by room. Runs in the worker. See "How to build a room" in docs/underloom/engine.md. */
+/** What stands in Mothwood, by room. The hillside itself is in wood.ts; see "How to build a room" in docs/underloom/engine.md. */
 import type { Shapes } from '../../types';
+import { high } from './high';
+import { low } from './low';
 
-const shapes: Shapes = {};
+const shapes: Shapes = { ...low, ...high };
 export default shapes;
