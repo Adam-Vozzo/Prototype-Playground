@@ -1,6 +1,6 @@
 /** The east side of the wood, where one comes in: the hem, the First Fold, the mushroom beds, the market, the gully, the cup and the hole. */
 import type { Shape } from '../../types';
-import { cliffs, draped, fell, glimmer, hem, k, land, leaves, mix, outdoors, post, red, smooth, stripe, swell, thread, track, tree, type P } from './wood';
+import { chimney, cliffs, draped, fell, glimmer, hem, k, land, leaves, mix, outdoors, post, red, sheet, smooth, stripe, swell, thread, track, tree, type P } from './wood';
 
 export const low: Record<string, Shape> = {
   /** The turned edge of the best sheet, pinned to the Post so that it shouldn't slip. Light behind you, dark below. */
@@ -155,11 +155,11 @@ export const low: Record<string, Shape> = {
   /** A trough between two folds that slid. Nine lights on the path. */
   gully(m, r) {
     outdoors(r);
-    const main = track([[0.3, 20, 32.4], [0.3, 20, 26.6], [6.6, 18, 19], [2.4, 16, 10], [-4.6, 14.4, 2], [2.6, 11.4, -5], [8.6, 8, -11.4], [1, 4.6, -16.4], [-7.6, 1.8, -20.4], [-7, 0.2, -26.4], [1, 0, -28]], 3),
+    const main = track([[0.3, 20, 32.4], [0.3, 20, 26.6], [6.6, 18, 19], [2.4, 16, 10], [-4.6, 14.4, 2], [2.6, 11.4, -5], [8.6, 8, -11.4], [1, 4.6, -16.4], [-7.6, 1.8, -20.4], [-7, 0.2, -26.4], [0.6, 0, -26]], 3),
       side = track([[-4.6, 14.4, 2], [-8.4, 14, -4.6], [-11.4, 14, -7.7], [-16.4, 14, -7.7]], 2.8),
       pass = track([[6.6, 18, 19], [11.4, 14.6, 10], [12, 10.4, 0], [8.6, 8, -11.4]], 2),
       // The way out east, behind the standing fold.
-      out = track([[8, 0, -28.4], [12.4, 0, -25], [16.4, 0, -21.7]], 2.6),
+      out = track([[7.2, 0, -26.4], [12.4, 0, -25], [16.4, 0, -21.7]], 2.6),
       s = swell(r),
       ways = [main, side, pass, out],
       ground = draped(ways, (x, z) => s(x, z, 8) * 0.8, 2.6);
@@ -171,7 +171,12 @@ export const low: Record<string, Shape> = {
     // One sheet still standing, from side to side: over it with `ladder`, or on the breath that comes up in front of it.
     m.box(5.4, 0, -25.6, 0.9, 9.4, 12.4, { tex: 'damask', tint: 0x9aaac6, solid: 'cloth', cell: 2.4 });
     m.box(11, 0, -19.4, 10.4, 9.4, 0.9, { tex: 'damask', tint: 0x9aaac6, solid: 'cloth', cell: 2.4 });
-    for (const [x, z] of [[3.6, -23.4], [7.4, -27.4]]) {
+    // Folds beside it, near enough to go up between, on both sides of it.
+    sheet(m, 2.35, 0, -29.6, 3.4, 8.2, { yaw: Math.PI / 2 });
+    sheet(m, 8.95, 0, -29.6, 3.4, 8.2, { yaw: Math.PI / 2 });
+    chimney(m, [2.85, 0, -29.2], [4.95, 0, -29.2], 8);
+    chimney(m, [5.85, 0, -29.2], [8.45, 0, -29.2], 8);
+    for (const [x, z] of [[3.6, -22.6], [8, -24]]) {
       m.zone('updraft', x, 0, z, 2, 13, 2, { force: 30 });
       r.mark('breath', x, 0.1, z);
     }

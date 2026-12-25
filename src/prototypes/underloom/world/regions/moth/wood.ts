@@ -14,9 +14,10 @@
 import type { Coat, Mason, P } from '../../../areas/mason';
 import * as c from '../../kits/common';
 import * as k from '../../kits/moth';
+import { laced } from '../../../player/holds';
 import type { ShapeKit } from '../../types';
 
-export { c, k };
+export { c, k, laced };
 export type { Coat, Mason, P, ShapeKit };
 export const { mix, mixP, shade, dist, tau, tube, deco, chance, spline } = c;
 
@@ -343,8 +344,22 @@ export function pile(m: Mason, x: number, y: number, z: number, w: number, d: nu
 export const post = (m: Mason, r: ShapeKit, x: number, y: number, z: number, o: { cold?: boolean; h?: number; reach?: number; power?: number; yaw?: number } = {}) => k.lanternPost(m, r, x, y, z, { kind: 'post', reach: o.cold ? 11 : 15, power: o.cold ? 1.5 : 2.1, ...o });
 /** A lamp with nothing to see: what the leaves let through. */
 export const glimmer = (m: Mason, x: number, y: number, z: number, reach = 16, power = 0.8, tint = 0x9fc4ee) => m.lamp(x, y, z, tint, reach, power);
-/** Keeps anybody who gets that high from leaving over the top. */
-export const lid = (m: Mason, r: ShapeKit) => m.clip(0, r.h - 0.3, 0, r.w, 0.3, r.d, 'cloth');
+/** One sheet standing on edge: a slab to climb, or to be stopped by. Foot middle at (x,y,z), `w` along its face, which looks along `yaw`. */
+export function sheet(m: Mason, x: number, y: number, z: number, w: number, h: number, o: { yaw?: number; thick?: number; tint?: number } = {}) {
+  const t = o.thick ?? 1,
+    tint = o.tint ?? 0xb4c2dc;
+  m.at(x, y, z, o.yaw ?? 0, () => {
+    m.box(0, 0, 0, w, h, t, { tex: 'damask', tint, solid: 'cloth', cell: 3 }, '', { tex: 'damask', tint: 0xd4dcea, solid: 'cloth', cell: 2 });
+    // Folded over at the top, so that it has an edge to be seen by.
+    m.box(0, h - 0.5, 0, w + 0.12, 0.56, t + 0.16, { tex: 'damask', tint: shade(tint, 1.16), solid: false, cell: 99 }, 'b');
+  });
+}
+/** Two faces near enough to go up between, both laced: at `a` and `b` (feet), which look at each other. */
+export function chimney(m: Mason, a: P, b: P, h: number) {
+  const yaw = Math.atan2(b[0] - a[0], b[2] - a[2]);
+  laced(m, a[0], a[1] + 0.3, a[2], h - 0.5, { yaw, w: 0.8 });
+  laced(m, b[0], b[1] + 0.3, b[2], h - 0.5, { yaw: yaw + Math.PI, w: 0.8 });
+}
 /** Every room here is out of doors: the sky comes in wherever the leaves let it, and what lies beyond is there to be seen. */
 export function outdoors(r: ShapeKit) {
   r.outlook();

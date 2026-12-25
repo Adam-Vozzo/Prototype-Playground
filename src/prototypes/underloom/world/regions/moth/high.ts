@@ -1,6 +1,6 @@
 /** The west side and the heights: the lantern, the case-makers, the shaft, the moon, the hall and what lives behind it, and the root. */
 import type { Shape } from '../../types';
-import { awake, cliff, cliffs, draped, fell, glimmer, hem, k, land, leaves, mix, outdoors, pile, post, red, smooth, stripe, swell, thread, track, tree, type P } from './wood';
+import { awake, cap, chimney, cliff, cliffs, draped, fell, glimmer, hem, k, land, leaves, mix, outdoors, pile, post, red, sheet, smooth, stripe, swell, thread, track, tree, type P } from './wood';
 
 export const high: Record<string, Shape> = {
   /** A bed under a glass bell with a candle in it. */
@@ -58,14 +58,16 @@ export const high: Record<string, Shape> = {
     hem(m, r, ground, down.pts, { side: 1.6 });
     cliffs(m, r, { over: (x, z) => (z < -8 ? 0 : ground(x, z)), to: 32 }, 'sew');
     cliff(m, r, 'n', { sheer: true, to: 32 });
-    // Behind the lap, a slot between two sheets, down to the way on. Its near side is the wall the grub is learning.
+    // Behind the lap, a slot between two sheets, down to the way on. Its near side stands six metres over the lap on the left and
+    // twelve on the right: too high for one bare wall, but two folds stick out of it like a chimney somebody has cut open.
     const wall = { tex: 'damask', tint: 0xb4c2dc, solid: 'cloth' as const, cell: 2.4 };
-    m.box(-1.2, 0, -8.2, 33, 17.4, 1.2, wall);
-    m.box(9.4, 17.4, -8.2, 15.8, 7, 1.2, wall);
+    m.box(-8, 0, -8.2, 19.4, 18.2, 1.2, wall);
+    m.box(9.6, 0, -8.2, 15.8, 24.4, 1.2, wall);
+    for (const x of [-7.2, -3.6]) m.box(x, 11.4, -6.5, 1.1, x < -5 ? 9.4 : 8.2, 2.4, { ...wall, tint: 0xc6d2e6 });
+    chimney(m, [-6.65, 12, -6.3], [-4.15, 12, -6.3], 6.4);
     r.floor({ tex: 'damask', tint: 0x93a3c0, solid: 'cloth', cell: 3 }, { y: 0.02 });
     // From the other side anyone can get up again, fold by fold, and drop over.
-    for (let i = 0; i < 9; i++) pile(m, 14.6 - i * 2.9, 1.7 + i * 1.72, -10.9 - (i % 2) * 2.2, 3, 3.2, Math.max(0, i * 1.72 - 3), {});
-    thread(m, -14.4, 14, 17.8, -7.45, 0);
+    for (let i = 0; i < 10; i++) pile(m, 14.6 - i * 2.9, 1.7 + i * 1.72, -10.9 - (i % 2) * 2.2, 3, 3.2, Math.max(0, i * 1.72 - 3), {});
     for (const [x, z, t] of [[-13.6, 13, 2.6], [13.4, 1, 2.4], [2, 14, 2]]) tree(m, r, x, ground(x, z), z, t, 33 - ground(x, z), { crown: 12 });
     leaves(m, r, 32.6, { wide: 13, rise: 3 });
     for (const [x, z, h] of [[7.6, 3.6, 3.4], [4.6, 6, 2.6], [-6.8, -4.2, 3], [9.8, -2.6, 4]]) {
@@ -81,7 +83,7 @@ export const high: Record<string, Shape> = {
     k.lanternPost(m, r, 6.2, 12, 1.6, { kind: 'post', h: 2.6 });
     r.mark('bed', 8.8, 12.05, 0.4, -Math.PI / 2);
     r.mark('ladder', -1.4, 12.05, -5.6);
-    r.mark('grub', -4.6, 12, -7.4, 0);
+    r.mark('grub', -5.4, 12, -7.3, 0);
     if (awake(r)) glimmer(m, 0, 18, 2, 22, 1.2, 0xe8efc8);
   },
 
@@ -91,27 +93,40 @@ export const high: Record<string, Shape> = {
     cliffs(m, r, { deep: 0.55, sheer: true, every: 3 });
     r.floor({ tex: 'damask', tint: 0x60708c, solid: 'cloth', cell: 4 }, { y: 0.02 });
     // The way in, a web below it for whoever slips, and the thread back up.
-    fell(m, [[-6, 16, 9.4], [6, 16, 9.4]], 4.4);
-    k.silk(m, [-11.4, 9.6, -2], [11.4, 9.6, -2], 0.2, { solid: false });
+    fell(m, [[-6, 16, 9.4], [11.2, 16, 9.4]], 4.4);
+    fell(m, [[9.9, 16, 7.6], [9.9, 16, 3]], 2.8);
     m.box(0, 8.4, -2, 22.8, 0.2, 18, { tex: 'web', tint: k.hue.silk, solid: 'web', cell: 4 });
-    thread(m, 3.6, 8.7, 16.8, 7, Math.PI);
-    // Ledges round and round, each a climb above the last.
-    const N = 9;
-    for (let i = 0; i < N; i++) {
-      const y = 21.4 + i * 6.4,
-        s = i % 4,
-        at: P[] = s === 0 ? [[-9.4, y, 7], [-9.4, y, -3]] : s === 1 ? [[-7, y, -9.4], [4, y, -9.4]] : s === 2 ? [[9.4, y, -7], [9.4, y, 3]] : [[7, y, 9.4], [-4, y, 9.4]];
-      fell(m, at, 3.6);
-      const p = at[1];
-      k.mushroom(m, r, p[0], y, p[2], 1.4, {});
-      r.mark('ledge', p[0], y, p[2]);
-    }
-    fell(m, [[9.4, 78, -6], [9.4, 78, 6]], 4.2);
-    fell(m, [[-9, 82, 9.4], [5, 82, 9.4]], 4.2);
-    thread(m, 7.25, 78.2, 82.7, 6.9, Math.PI);
-    k.lanternPost(m, r, -3.4, 16, 9.8, { kind: 'post', h: 2.8 });
-    k.lanternPost(m, r, 10, 78, 0.6, { kind: 'post', h: 2.8 });
-    k.lanternPost(m, r, 1.4, 82, 10.2, { kind: 'post', h: 2.8 });
+    thread(m, -4, 8.7, 16.8, 7, Math.PI);
+    // Four pillars of folded linen, each higher than the last. Between each and the side of the shaft is a chimney; its top is where you
+    // get your breath, and from there a ledge goes round the corner to the foot of the next.
+    const turn = (n: number, x: number, z: number): [number, number] => (n === 0 ? [x, z] : n === 1 ? [z, -x] : n === 2 ? [-x, -z] : [-z, x]),
+      tops = [28, 44, 62, 78];
+    tops.forEach((top, i) => {
+      const [px, pz] = turn(i, 6.2, 6.1),
+        foot = i ? tops[i - 1] : 16,
+        [ax, az] = turn(i, 8.95, 5.8),
+        [bx, bz] = turn(i, 11.15, 5.8),
+        [sx, sz] = turn(i, 11.4, 5.8),
+        [tx, tz] = turn(i, 8.7, 5.8),
+        on = i % 2;
+      k.stack(m, px, 0, pz + 2.6, 5.2, top, 5.2, { n: Math.round(top / 2.6), tints: [0xb4c2d8, 0xa2b1cc, 0xaaa6c0] });
+      // Somebody has smoothed both sides.
+      m.box(tx, foot - 1, tz, on ? 5.1 : 0.5, top - foot + 1.02, on ? 0.5 : 5.1, { tex: 'damask', tint: 0xb9c6dc, solid: 'cloth', cell: 4 });
+      m.box(sx, foot, sz, on ? 5.4 : 0.5, top - foot + 3, on ? 0.5 : 5.4, { tex: 'damask', tint: 0xa9b8d2, solid: 'cloth', cell: 4 });
+      chimney(m, [ax, foot, az], [bx, foot, bz], top - foot);
+      const pts = ([[9.9, 2.4], [9.9, -9.9], [3.4, -9.9]] as const).map(([x, z]) => turn(i, x, z));
+      if (i < 3) fell(m, pts.map(([x, z]): P => [x, top, z]), 2.9);
+      const [lx, lz] = turn(i, 4.6, 4.4);
+      k.lanternPost(m, r, lx, top, lz, { kind: 'post', h: 2.6, reach: 17, power: 2.2 });
+      r.mark('ledge', px, top, pz);
+    });
+    // The last goes along to the moon; one up from there is the hall's back door.
+    fell(m, [[-2.8, 78, 9.9], [9.9, 78, 9.9], [9.9, 78, 1.6]], 2.9);
+    fell(m, [[-4.6, 82, 10], [1.4, 82, 10]], 2.9, { thick: 0.5 });
+    cap(m, r, -4.6, 79.8, 6.6, 2, 78);
+    k.lanternPost(m, r, -3.4, 16, 10.6, { kind: 'post', h: 2.8 });
+    k.lanternPost(m, r, 10.6, 78, 7, { kind: 'post', h: 2.6 });
+    k.lanternPost(m, r, 1.2, 82, 10.6, { kind: 'post', h: 2.6 });
     for (let y = 8; y < 88; y += 16) glimmer(m, 0, y, 0, 18, 0.75);
     leaves(m, r, 85, { wide: 10, rise: 1 });
     r.mark('light', 0, 3, 0);
@@ -164,7 +179,7 @@ export const high: Record<string, Shape> = {
       const a = (i / ring) * Math.PI * 2 + 0.3,
         x = Math.sin(a) * 15,
         z = Math.cos(a) * 15;
-      if (way.at(x, z).off < 3 || (x > 8 && z < 0 && z > -13)) continue;
+      if (way.at(x, z).off < 3 || (x > 8 && z < 0 && z > -13) || (x > 0 && z < -9)) continue;
       tree(m, r, x, ground(x, z), z, 2.4 + (i % 3) * 0.5, 30 + (i % 4) * 2, { crown: 15 });
     }
     r.mark('moonbeam', 0, 0, 0);
@@ -174,9 +189,11 @@ export const high: Record<string, Shape> = {
     k.lanternPost(m, r, -9, ground(-9, 9), 9, { kind: 'post', h: 2.6 });
     r.mark('bed', -10.6, ground(-10.6, 6.6) + 0.05, 6.6, 2.2);
     // An eye on a button, high up a sheer fold.
-    m.box(7, 0, -14.4, 6, 9.6, 1.2, { tex: 'damask', tint: 0xb4c2dc, solid: 'cloth', cell: 2.4 });
-    k.button(m, 7, 9.6, -14.4, 3.4, { thread: red });
-    r.mark('mo-notion-eye', 7, 10.1, -14.4);
+    sheet(m, 9, 0, -14.4, 4.4, 9.6, { yaw: Math.PI / 2, thick: 1.2 });
+    sheet(m, 5.3, 0, -14.4, 4.4, 8.6, { yaw: Math.PI / 2, thick: 1.2 });
+    chimney(m, [5.9, 0, -13.4], [8.4, 0, -13.4], 8.6);
+    k.button(m, 9.2, 9.6, -14.6, 3, { thread: red });
+    r.mark('mo-notion-eye', 9.2, 10.1, -14.6);
     for (let i = 0; i < 6; i++) r.mark('moth', Math.sin(i) * 3, 9 + i * 2.4, Math.cos(i) * 3);
   },
 
