@@ -2,6 +2,7 @@
 import { Matrix4 } from 'three';
 import type { Coat, P } from '../../../areas/mason';
 import { oak, tint, trim, type Kit } from '../../../areas/selvage/kit';
+import { TOLL } from '../../../areas/selvage/streets';
 import { skirt } from './bits';
 import { EYE, half, wire } from '../../../areas/selvage/hull';
 import type { Doorway, ShapeKit } from '../../types';
@@ -221,4 +222,19 @@ export function bellnet(k: Kit) {
   // Somebody has built it a frame, down there, out of a chair.
   for (const s of [-1, 1]) k.beam([x - 0.1, y - 0.5, z - 0.6 + s * 0.52], [x - 0.1, y + 1.2, z - 0.6 + s * 0.36], 0.09, 0.09, trim, 'b');
   k.beam([x - 0.1, y + 1.2, z - 1.1], [x - 0.1, y + 1.2, z - 0.1], 0.11, 0.11, trim);
+}
+
+/** What the Toll Road leaves on the mat: rust-red ends off its bundles, swept to the side, a little of its green light, and the last of its rope made fast to something of the town's. */
+export function threshold(k: Kit) {
+  const { m } = k,
+    { x, z } = TOLL,
+    red: Coat = { tex: 'cloth', double: true, tint: 0x8e3f2c, solid: false, cell: 9 };
+  for (const [dx, dz, a, l] of [[1, -1.75, 0.3, 0.5], [1.25, -1.5, 1.4, 0.36], [0.85, -1.4, 2.4, 0.42], [1.1, 1.72, 0.9, 0.46], [1.5, 1.6, 2, 0.3]]) {
+    const y = 0.09 + (a > 2 ? 0.12 : 0);
+    m.bar([x + dx - Math.cos(a) * l * 0.5, y, z + dz - Math.sin(a) * l * 0.5], [x + dx + Math.cos(a) * l * 0.5, y, z + dz + Math.sin(a) * l * 0.5], 0.075, { ...red, tint: a > 1 ? 0x8e3f2c : 0xa8553a }, 5);
+  }
+  m.lamp(x - 1.2, 0.8, z, 0x9fd8a8, 5, 0.9);
+  m.lathe(x + 1.9, 0, z + 2.05, [[0, 0.16], [0.5, 0.13], [0.56, 0.2], [0.66, 0.18], [0.7, 0]], 7, { tex: 'iron', tint: tint.iron, solid: 'metal', cell: 9 }, false);
+  k.cord([x - 2, 0.2, z + 1.2], [x + 1.75, 0.45, z + 2], 0.2, 0.05, { tex: 'rope', tint: 0x9a5a40, cell: 9 });
+  for (const y of [0.24, 0.33, 0.42]) m.lathe(x + 1.9, y, z + 2.05, [[0, 0.17], [0.045, 0.2], [0.09, 0.17]], 7, { tex: 'rope', tint: 0x9a5a40, solid: false, cell: 9 }, false);
 }
