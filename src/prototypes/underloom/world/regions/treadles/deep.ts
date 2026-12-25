@@ -4,7 +4,7 @@ import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, floo
 
 const W = Math.PI / 2;
 /** Where the left pedal hangs and how it lies: jammed down, and let go. */
-export const LEFT = { hinge: [-7, 29, 22.4] as P, wide: 19, long: 44, down: 0.37, up: 0.05 };
+export const LEFT = { hinge: [-6, 29, 22.4] as P, wide: 17, long: 44, down: 0.37, up: 0.05 };
 /** The right one: the lid over a room full of air. */
 export const RIGHT = { hinge: [0, 22, -16.6] as P, wide: 50, long: 27.6, down: 0, up: -0.24, inside: [8.6, 21] as [number, number] };
 /** The crankshaft: middle of its line, how far it throws, and where its elbows stand. */
@@ -24,6 +24,7 @@ const shapes: Shapes = {
     const block = (x0: number, z0: number, x1: number, z1: number, top: number, open: string) => c.ledge(m, (x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0, top, z1 - z0, { ...stone, cell: 4 }, { top: slabs, under: false, open });
     block(-12, -17.4, 3, -10, 24, 'n');
     block(-17.4, -17.4, -12, -4, 20, 'nw');
+    c.ledge(m, -13.5, 20, -15.7, 3, 2, 3.4, stone, { top: slabs, under: false, open: 'n' });
     block(-17.4, -4, -10, 7, 16, 'w');
     block(-17.4, 7, -6, 17.4, 12, 'sw');
     block(8, 8, 17.4, 17.4, 8, 'es');
@@ -148,14 +149,14 @@ const shapes: Shapes = {
     c.railing(m, [[14.1, sluice[1], sluice[2] - 2.4], [14.1, sluice[1], sluice[2] + 3.8], [19, sluice[1], sluice[2] + 3.8]], { style: 'iron' });
     // Two posts either side of the pedal's end, each with a shoulder. The chock is wider than the pedal, and jammed under both.
     for (const s of [-1, 1]) {
-      m.box(-6.8 + s * 11.4, 0, -17.6, 1.9, 30, 2.4, stone, 'b');
-      m.box(-6.8 + s * 10.25, 21, -17.6, 0.5, 2.4, 2.4, stone, s < 0 ? 'w' : 'e');
+      m.box(-6 + s * 10.35, 0, -17.6, 1.9, 30, 2.4, stone, 'b');
+      m.box(-6 + s * 9.15, 21, -17.6, 0.5, 2.4, 2.4, stone, s < 0 ? 'w' : 'e');
     }
-    for (const x of [-18.2, 4.6]) k.rod(m, [x, 29, -17.6], [x, 34.6, -17.6], 0.7);
+    for (const x of [-16.35, 4.35]) k.rod(m, [x, 29, -17.6], [x, 34.6, -17.6], 0.7);
     // What is under a pedal: air, under its high end, and what people kept there.
     r.mark('pedal', ...LEFT.hinge);
-    r.mark('tether', -13, 0, 0);
-    r.mark('tether', -1, 0, 0);
+    r.mark('tether', -12, 0, 0);
+    r.mark('tether', 0, 0, 0);
     light(m, r, -18.4, door[1], 2.2, 3, { reach: 14, power: 2.2 });
     light(m, r, 5, 12.4, -21.8, 3.4, { reach: 15, power: 2.2 });
     light(m, r, 15, sluice[1], sluice[2] - 1.8, 3.2, { reach: 15, power: 2 });
@@ -165,7 +166,7 @@ const shapes: Shapes = {
     bubbles(m, r, 10, 0, -4, 16);
     for (const [x, h, z] of [[8, 14, -8], [10, 20, 4], [-14, 9, 8]]) r.mark('eel', x, h, z);
     // The current that comes in at the sluice and will take a cottage with it.
-    flood(m, r, y, { way: [-0.5, 0, 0.2], holes: after(r) || r.flag('#left') ? [] : [[-15.5, 23.4, 15.6, 1.6, 25.2, 21]] });
+    flood(m, r, y, { way: [-0.5, 0, 0.2], holes: after(r) || r.flag('#left') ? [] : [[-14, 23.4, 15.6, 2, 25.2, 21]] });
     r.mark('caught', -7, 23.4, 18.3);
   },
 

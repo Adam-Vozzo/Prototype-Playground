@@ -135,7 +135,7 @@ const shapes: Shapes = {
         x = i % 2 ? -1 : 1;
       deck(m, -1, 1, 13.4, 4.4, h, 0.24, { ...oak, cell: 3 }, '', { ...oak, tint: 0xd0d6c4 });
       if (i < 5) {
-        for (const e of [1.5, 3]) c.ledge(m, 6.2 + x * (4.4 - e * 0), h + e - 0.2, S + 0.9, 2.6, 0.2, 2, oak);
+        for (const e of [1.5, 3]) c.ledge(m, 6.2 + x * (e < 2 ? 5 : 1.7), h + e - 0.2, S + 0.9, 2.6, 0.2, 2, oak);
       }
     }
     for (const x of [-0.8, 6.2, 13.2]) for (const z of [1.2, 4.2, 6.6]) m.box(x, 0, z, 0.26, 34, 0.26, { ...oak, cell: 6 }, 'tb');
