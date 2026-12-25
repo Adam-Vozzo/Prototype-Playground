@@ -268,9 +268,86 @@ export function onFace(m: Mason, r: ShapeKit, f: Face, build: (on: (x: number, y
     yaw = { n: 0, s: Math.PI, e: -Math.PI / 2, w: Math.PI / 2 }[f.side];
   m.at(-Math.sin(yaw) * away, 0, -Math.cos(yaw) * away, yaw, () => build((x, y, up = 0.06) => [x, y, f.out(x, y) + up]));
 }
-export const cliffs = (m: Mason, r: ShapeKit, o: CliffOptions = {}, sides = 'nsew') => {
-  for (const s of sides) cliff(m, r, s as Side, o);
+export const cliffs = (m: Mason, r: ShapeKit, o: CliffOptions = {}, sides = 'nsew') => [...sides].map((s) => cliff(m, r, s as Side, o));
+/** Where the floor may be flat although a way comes down over it: everywhere but under the way, and there too once it is down. */
+export const keep = (t: Track, x: number, z: number, to = 0) => {
+  const q = t.at(x, z);
+  return Math.max(smooth(t.wide / 2, t.wide / 2 + 2, q.off), smooth(1.3, 0.3, Math.abs(q.y - to)));
 };
+
+/**
+ * What a side of the wood is hung with: cloths come down over the edge of a layer and eaten through, shelves of mushroom out of reach,
+ * a cold light in a fold, and enough of a glow at its foot to see that it goes on.
+ */
+export function clad(m: Mason, r: ShapeKit, faces: Face[], y: Ground, o: { warm?: boolean; top?: number; thin?: number; free?: (x: number, z: number) => boolean } = {}) {
+  for (const f of faces) {
+    const across = f.side === 'n' || f.side === 's',
+      wide = across ? r.w : r.d,
+      away = (across ? r.d : r.w) / 2 - 0.6,
+      sign = f.side === 'n' || f.side === 'e' ? 1 : -1,
+      q = chance(m, wide, away, f.side.charCodeAt(0), 257),
+      doors = Object.values(r.doors).filter((d) => d.face === f.side).map((d) => ({ x: sign * (across ? d.at[0] : d.at[2]), y: d.at[1] })),
+      room = (x: number, yy: number, out: number): P => (across ? [sign * x, yy, (f.side === 'n' ? -1 : 1) * (away - out)] : [(f.side === 'w' ? -1 : 1) * (away - out), yy, sign * x]),
+      foot = (x: number) => Math.max(0, ...[1.4, 3, 5].map((out) => y(room(x, 0, out)[0], room(x, 0, out)[2]))),
+      clear = (x: number, a: number, b: number, w2: number) => doors.every((d) => Math.abs(d.x - x) > w2 + 2.6 || a > d.y + 6.4 || b < d.y - 1.4) && o.free?.(room(x, 0, 2)[0], room(x, 0, 2)[2]) !== false,
+      top = Math.min(o.top ?? 99, r.h - 3);
+    const some = (every: number) => Math.round((wide / every) * (o.thin ?? 1));
+    onFace(m, r, f, () => {
+      for (let i = 0, n = some(8.5); i < n; i++) {
+        const w = 2.2 + q() * 3,
+          x = ((i + 0.2 + q() * 0.6) / n - 0.5) * (wide - 6),
+          low = foot(x) + 2.8,
+          y1 = Math.min(top, low + 3 + q() * (top - low) * 0.8),
+          y0 = Math.max(low, y1 - 3 - q() * 8);
+        if (y1 - y0 < 2 || !clear(x, y0, y1, w / 2)) continue;
+        const nx = 7,
+          ny = 3,
+          deep = Math.max(...[-1, 0, 1].flatMap((a) => [0, 0.33, 0.66, 1].map((b) => f.out(x + (a * w) / 2, mix(y0, y1, b))))) + 0.12,
+          lace = q() < 0.55,
+          coat: Coat = { ...deco({ tex: lace ? 'eaten' : 'damask', tint: shade(o.warm ? 0xe8dcd4 : 0xdce6f6, 0.8 + q() * 0.3), double: true }), cell: 99, glow: lace ? 0.05 : 0.02 },
+          at = (a: number, b: number): P => {
+            const u = a / nx,
+              v = b / ny;
+            return [x + (u - 0.5) * w * mix(1, 0.62, v), mix(y0 + Math.abs(Math.sin(u * 7 + i)) * 0.9, y1, v), deep + 0.14 + (0.05 + 0.2 * (1 - v)) * Math.cos(a * Math.PI) + (1 - v) * 0.2];
+          };
+        for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) m.quad(at(a, b), at(a + 1, b), at(a + 1, b + 1), at(a, b + 1), coat);
+      }
+      for (let i = 0, n = some(11); i < n; i++) {
+        const x = ((i + 0.15 + q() * 0.7) / n - 0.5) * (wide - 5),
+          low = foot(x) + 4.6 + q() * 5;
+        for (let j = 0; j < 3; j++) {
+          const X = x + (j - 1) * (0.9 + q() * 0.5),
+            Y1 = low + j * 0.7 + q() * 0.4,
+            s = 0.45 + q() * 0.7;
+          if (Y1 < top && clear(X, Y1, Y1, 1)) k.bracketCap(m, null, X, Y1, f.out(X, Y1) - 0.1, s, { lit: 0.9 });
+        }
+      }
+    });
+    for (let i = 0, n = some(6); i < n; i++) {
+      const x = ((i + q()) / n - 0.5) * (wide - 3),
+        yy = foot(x) + 1 + q() * q() * 9,
+        p = room(x, yy, f.out(x, yy) + 0.25);
+      if (yy < top && clear(x, yy, yy, 0)) r.halo(p[0], p[1], p[2], q() < 0.3 || o.warm ? k.hue.gill : k.hue.cold, 0.5 + q() * 0.5, 0.5, 0.5);
+    }
+    for (let i = 0, n = Math.max(1, Math.round(wide / 24)); i < n; i++) {
+      const p = room(((i + 0.5) / n - 0.5) * wide, 0, 3.4);
+      glimmer(m, p[0], y(p[0], p[2]) + 4.4, p[2], 13, o.warm ? 0.8 : 1, o.warm ? 0xf0bf90 : 0xa8c8f0);
+    }
+  }
+}
+/** Lamps on a string from one tree to the next, with a sag in it. */
+export function strand(m: Mason, r: ShapeKit, a: P, b: P, n: number, tints: readonly number[] = [0xffc070, 0xff9a58, 0xffdc98]) {
+  const at = (t: number): P => [mix(a[0], b[0], t), mix(a[1], b[1], t) - Math.sin(t * Math.PI) * Math.hypot(b[0] - a[0], b[2] - a[2]) * 0.13, mix(a[2], b[2], t)];
+  for (let i = 0; i < n * 2; i++) m.bar(at(i / n / 2), at((i + 1) / n / 2), 0.025, { tint: 0x2a2430, solid: false, cell: 99 }, 4);
+  for (let i = 0; i < n; i++) {
+    const p = at((i + 0.5) / n),
+      t = tints[i % tints.length];
+    m.lathe(p[0], p[1] - 0.52, p[2], [[0, 0.1], [0.14, 0.23], [0.36, 0.21], [0.48, 0.07]], 7, { tint: t, glow: 0.95, solid: false, cell: 99 });
+    if (i % 2 === 0) r.halo(p[0], p[1] - 0.3, p[2], t, 1.5, 0.45, 0.3);
+  }
+  const p = at(0.5);
+  m.lamp(p[0], p[1] - 0.8, p[2], 0xffb468, 13, 1.7);
+}
 
 /* ---------- what stands in it ---------- */
 /** A long fold jutting out over nothing: `pts` run along the middle of its top. */
@@ -377,7 +454,7 @@ export function mothball(m: Mason, x: number, y: number, z: number, w: number) {
   m.lathe(x, y - R * 0.16, z, [[0, R * 0.5], [R * 0.3, R * 0.88], [R, R], [R * 1.6, R * 0.8], [R * 1.92, R * 0.36], [R * 2, 0.02]], w > 1 ? 11 : 8, { tint: 0xeef2f6, solid: w > 0.7 ? 'stone' : false, glow: 0.05, cell: 99 }, false);
 }
 /** What has been left on the ground of a linen wood, off the ways: buttons, camphor, mushrooms, a fold somebody never put back. */
-export function litter(m: Mason, r: ShapeKit, y: Ground, ways: Track[], n: number, o: { free?: (x: number, z: number) => boolean; seed?: number } = {}) {
+export function litter(m: Mason, r: ShapeKit, y: Ground, ways: Track[], n: number, o: { free?: (x: number, z: number) => boolean; seed?: number; bare?: boolean } = {}) {
   const q = chance(m, r.w, n, r.d, 229 + (o.seed ?? 0));
   for (let i = 0, tries = 0; i < n && tries < n * 6; tries++) {
     const x = (q() - 0.5) * (r.w - 4),
@@ -389,11 +466,33 @@ export function litter(m: Mason, r: ShapeKit, y: Ground, ways: Track[], n: numbe
     if (lean > 1.5) continue;
     i++;
     const kind = q();
-    if (kind < 0.2) mothball(m, x, h, z, 0.5 + q() * q() * 1.7);
-    else if (kind < 0.44) k.button(m, x, h - 0.03, z, 0.5 + q() * 1.5, { tilt: q() < 0.4 ? 0.7 + q() * 0.6 : 0.05, yaw: q() * tau, tint: [0xcabfa6, 0x9aa4b4, 0xa88a74, 0xb98a7c][Math.floor(q() * 4)], thread: q() < 0.4 ? red : undefined });
+    if (kind < (o.bare ? 0.44 : 0.2)) mothball(m, x, h, z, 0.5 + q() * q() * 1.7);
+    else if (kind < 0.44) k.button(m, x, h - 0.03, z, 0.5 + q() * 1.5, { tilt: q() < 0.4 ? 0.7 + q() * 0.6 : 0.05, yaw: q() * tau, tint: [0xcabfa6, 0x9aa4b4, 0xa88a74, 0xb98a7c][Math.floor(q() * 4)], thread: undefined });
     else if (kind < 0.8) for (let j = 0; j < 2; j++) k.mushroom(m, null, x + (q() - 0.5) * 1.4, y(x, z) - 0.05, z + (q() - 0.5) * 1.4, 0.2 + q() * 0.5, { solid: false, lit: 0.85 });
     else pile(m, x, h + 0.5 + q() * 0.7, z, 1.3 + q() * 1.2, 1.1 + q() * 0.8, Math.max(0, h - 0.4), { yaw: q() * tau });
   }
+}
+/** Four white wings at rest, `open` from folded (0) to flat (1). The body looks out along +z. */
+export function wings(m: Mason, x: number, y: number, z: number, s: number, o: { yaw?: number; open?: number; tint?: number } = {}) {
+  const lift = (1 - (o.open ?? 0.5)) * 1.35,
+    skin: Coat = { tex: 'silk', tint: o.tint ?? 0xffffff, solid: false, glow: 0.34, uv: s * 1.4, cell: 99 };
+  m.at(x, y, z, o.yaw ?? 0, () => {
+    for (const side of [-1, 1]) {
+      const at = (u: number, v: number): P => [side * u * s * Math.cos(lift), u * s * Math.sin(lift) + 0.02, v * s];
+      // Both faces, by hand: a two-sided cloth would be a drawing more in every room.
+      for (const q of [[at(0.03, -0.05), at(0.72, 0.5), at(1, 0.36), at(0.62, -0.16)], [at(0.03, -0.2), at(0.62, -0.18), at(0.7, -0.6), at(0.2, -0.62)]]) m.quad(q[0], q[1], q[2], q[3], skin), m.quad(q[3], q[2], q[1], q[0], skin);
+    }
+    m.lathe(0, 0, 0, [[0, s * 0.05], [s * 0.1, s * 0.09], [s * 0.2, s * 0.02]], 6, { tint: 0xf2ecd8, solid: false, cell: 99 });
+  });
+}
+/** A case stood up on the ground. Once she is awake it has split, there is light in it, and nobody. */
+export function cased(m: Mason, r: ShapeKit, x: number, y: number, z: number, h: number) {
+  if (!awake(r)) return k.grubCase(m, r, x, y, z, h, { lit: true });
+  const q = chance(m, x, y, z, 251);
+  k.grubCase(m, null, x, y, z, h * 0.55, {});
+  k.grubCase(m, null, x + h * 0.42, y, z + h * 0.16, h * 0.42, { lie: true, yaw: q() * tau });
+  r.halo(x, y + h * 0.6, z, 0xf2f2d0, h * 0.8, 0.4, 0.3);
+  wings(m, x, y + h * 0.56, z, h * 0.3, { yaw: q() * tau, open: 0.7 });
 }
 /** Hung in the crowns: cocoons on their threads, some with somebody in. `n` of them between `low` and `high`. */
 export function hung(m: Mason, r: ShapeKit, n: number, low: number, high: number, clear: (x: number, z: number) => boolean = () => true) {
@@ -405,13 +504,65 @@ export function hung(m: Mason, r: ShapeKit, n: number, low: number, high: number
     i++;
     const s = 0.8 + q() * 1.5,
       y = mix(low, high, q());
-    k.cocoon(m, i % 3 === 0 ? r : null, x, high + 2, z, s, { thread: Math.max(0.5, high + 2 - y - s), lit: i % 3 === 0 });
+    const split = awake(r);
+    k.cocoon(m, i % 3 === 0 ? r : null, x, high + 2, z, split ? s * 0.6 : s, { thread: Math.max(0.5, high + 2 - y - s), lit: i % 3 === 0 });
+    if (split) wings(m, x, y + s * 0.35, z, s * 0.7, { yaw: q() * tau, open: q() });
   }
 }
 /** Web from one trunk to the next, and what the air has left on it. */
 export const web = (m: Mason, a: P, b: P, h: number) => k.silk(m, a, b, h, { tint: 0xdfeaf4 });
 /** Where light comes through from: `live` stands a shaft in it. The point is where it falls. */
 export const shine = (r: ShapeKit, x: number, y: number, z: number) => r.mark('shine', x, y, z);
+
+/** People as they were woven, to be cut out of a hanging: a cell is 0.42 m, the last row stands on the floor. */
+const guests = [
+  ['...11....', '..1111...', '..1111...', '...11....', '.111111..', '11111111.', '1.1111.11', '..1111...', '..1111...', '.111111..', '.111111..', '1111111..', '11111111.'],
+  ['...111...', '...111...', '..11111..', '...111...', '..11111..', '.1111111.', '.1.111.1.', '.1.111.1.', '...111...', '..11.11..', '..11.11..', '..11.11..', '..11.11..'],
+  ['..1.1.1..', '..11111..', '...111...', '..11111..', '...111...', '.1111111.', '111111111', '1.11111.1', '..11111..', '.1111111.', '.1111111.', '111111111', '111111111'],
+  ['.........', '.........', '....11...', '...1111..', '....11...', '...1111..', '..111111.', '..1.11.1.', '...1111..', '...1111..', '..111111.', '..111111.', '..111111.'],
+];
+/**
+ * A hanging woven with a room full of people, and the people eaten out of it: walk through whichever you like. From (x0,z) to (x1,z),
+ * `h` high, `who` a guest for each gap, left to right.
+ */
+export function tapestry(m: Mason, x0: number, x1: number, z: number, h: number, who: number[], o: { tint?: number; y?: number } = {}) {
+  const s = 0.42,
+    nx = Math.round((x1 - x0) / s),
+    ny = Math.round(h / s),
+    base = o.tint ?? 0xb9a8cc,
+    gap = nx / who.length,
+    q = chance(m, x0, z, nx, 241),
+    crumbs = new Set(Array.from({ length: Math.round(nx * ny * 0.02) }, () => Math.floor(q() * nx * ny))),
+    open = (i: number, j: number) => {
+      const n = Math.floor(i / gap),
+        g = guests[who[n]],
+        c1 = Math.floor(i - n * gap - (gap - 9) / 2);
+      return g?.[12 - j]?.[c1] === '1' || crumbs.has(j * nx + i);
+    },
+    // Hem, a floor of squares, a wall with windows in it, a border.
+    dye = (i: number, j: number) => {
+      if (j >= ny - 2 || j === 0) return red;
+      if (j >= ny - 4) return shade(base, 1.25);
+      if (j > 14 && j < ny - 6 && (i + 3) % 12 < 5) return (i + 3) % 12 === 2 || j % 5 === 0 ? shade(base, 0.62) : 0xdfe6ee;
+      if (j < 4) return (i + j) % 4 < 2 ? shade(base, 0.7) : shade(base, 1.12);
+      return base;
+    };
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < nx; ) {
+      if (open(i, j)) {
+        i++;
+        continue;
+      }
+      const t = dye(i, j);
+      let e = i + 1;
+      while (e < nx && !open(e, j) && dye(e, j) === t) e++;
+      const wave = (k2: number) => z + Math.sin(k2 * 0.33 + x0) * 0.22,
+        y = (o.y ?? 0) + j * s;
+      m.quad([x0 + i * s, y, wave(i)], [x0 + e * s, y, wave(e)], [x0 + e * s, y + s, wave(e)], [x0 + i * s, y + s, wave(i)], { tex: 'damask', tint: t, double: true, solid: 'cloth', cell: 99 });
+      i = e;
+    }
+  m.bar([x0 - 0.5, (o.y ?? 0) + ny * s + 0.1, z], [x1 + 0.5, (o.y ?? 0) + ny * s + 0.1, z], 0.13, { ...k.bears.iron, tex: 'iron' }, 7);
+}
 
 const font: Record<string, string[]> = {
   B: ['1111.', '1...1', '1...1', '1111.', '1...1', '1...1', '1111.'],

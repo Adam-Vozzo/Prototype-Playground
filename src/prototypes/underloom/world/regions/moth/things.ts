@@ -273,3 +273,43 @@ export function rising(r: Room, from: number, to: number, light: V3) {
     shine.move(lamp.at);
   });
 }
+
+/** Tinea's children, once they are out: white, a great many, and in no hurry. One mesh, and nobody can touch them. */
+export function swarm(r: Room, n: number, low: number, high: number) {
+  const geo = new T.BufferGeometry(),
+    // Two wings, hinged on the body; a beat is the whole of it getting narrower and wider.
+    v = [0, 0, -0.5, 0, 0, 0.35, 1, 0.5, 0.45, 0, 0, -0.5, 1, 0.5, 0.45, 0.8, 0.4, -0.6];
+  geo.setAttribute('position', new T.Float32BufferAttribute([...v, ...v.map((q, i) => (i % 3 ? q : -q))], 3));
+  const mat = new T.MeshBasicMaterial({ color: 0xf6f4e2, side: T.DoubleSide }),
+    mesh = new T.InstancedMesh(geo, mat, n),
+    at = new T.Matrix4(),
+    p = new T.Vector3(),
+    size = new T.Vector3(),
+    turn = new T.Quaternion(),
+    up = new T.Vector3(0, 1, 0),
+    mid = r.p(0, 0, 0),
+    w = (r.box.max.x - r.box.min.x) * 0.4,
+    d = (r.box.max.z - r.box.min.z) * 0.4;
+  mesh.frustumCulled = false;
+  r.game.scene.add(mesh);
+  r.off(() => {
+    mesh.removeFromParent();
+    geo.dispose();
+    mat.dispose();
+    mesh.dispose();
+  });
+  let t = 40;
+  r.every((dt) => {
+    t += dt;
+    for (let i = 0; i < n; i++) {
+      const a = t * (0.09 + (i % 7) * 0.012) * (i % 2 ? 1 : -1) + i * 2.4,
+        out = 0.35 + 0.65 * Math.abs(Math.sin(i * 12.9));
+      p.set(mid.x + Math.sin(a) * w * out, mid.y + low + (high - low) * (0.5 + 0.5 * Math.sin(t * 0.13 + i * 1.7)) + Math.sin(t * 5 + i) * 0.12, mid.z + Math.cos(a) * d * out);
+      turn.setFromAxisAngle(up, a + (i % 2 ? Math.PI / 2 : -Math.PI / 2));
+      const s = 0.16 + (i % 5) * 0.05;
+      at.compose(p, turn, size.set(s * (0.25 + 0.75 * Math.abs(Math.sin(t * (7 + (i % 4)) + i))), s, s));
+      mesh.setMatrixAt(i, at);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+}

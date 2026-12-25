@@ -8,7 +8,7 @@ import { post, stall, ware, type Swap } from '../../../fauna/trade';
 import type { Entity, Species, V3 } from '../../../game/types';
 import { person, scene } from '../../../story';
 import type { Lives, Room } from '../../types';
-import { beam, climber, cup, rising, sleeper, snuffer } from './things';
+import { beam, climber, cup, rising, sleeper, snuffer, swarm } from './things';
 
 /** The planned things that need nothing but to stand where the shape left a mark of the same name. */
 const lay = (r: Room) => {
@@ -55,7 +55,21 @@ async function tatters(r: Room, mark: string, names: string[]): Promise<Creature
   return all;
 }
 
-const lives: Lives = {
+/** Nobody leaves over the top. It lets light through, being there only for whoever climbs, so it isn't in the shape. */
+const lid = (r: Room) => {
+  const [w, h, d] = r.plan.size!,
+    over = r.m.part(() => {
+      r.m.clip(0, h - 0.3, 0, w, 0.3, d, 'glass');
+      // Above the highest door on each side the sheets may stop short; the air there doesn't let go of you either.
+      for (const [x, z, a, b, face] of [[0, -d / 2 + 0.15, w, 0.3, 'n'], [0, d / 2 - 0.15, w, 0.3, 's'], [-w / 2 + 0.15, 0, 0.3, d, 'w'], [w / 2 - 0.15, 0, 0.3, d, 'e']] as const) {
+        const from = Math.max(4, ...Object.values(r.doors).map((q) => (q.face === face ? q.at[1] + q.high + 0.5 : 0)));
+        if (from < h - 1) r.m.clip(x, from, z, a, h - from, b, 'glass');
+      }
+    }, true);
+  r.m.place(over, 0, 0, 0);
+};
+
+const rooms: Lives = {
   async hem(r) {
     r.read('mo-hem', r.p(-10, 10, -7), { title: 'Number 210', sort: 'THE NORTH-WEST POST', text: 'The sheet was pinned to it so that it wouldn’t slip. It has slipped. The numbers go on down.' }, 1.6);
     await life(r);
@@ -216,4 +230,17 @@ const lives: Lives = {
     r.read('mo-sewn', r.mark('sewn').at.clone().setY(r.mark('sewn').at.y + 1.6), { title: 'A Door, Sewn Shut', sort: 'MADDER THREAD, DOUBLED', text: 'Small, even stitches, and a great many of them. The grubs have eaten up to the red all the way round, and stopped.' }, 1.6);
   },
 };
+/** Rooms with somebody's own lamp in them, or too small: the wings stay outside. */
+const warm = new Set(['lantern', 'market', 'larder', 'farthing']);
+const lives: Lives = Object.fromEntries(
+  Object.entries(rooms).map(([id, live]) => [
+    id,
+    (r: Room) => {
+      lid(r);
+      const [w, h, d] = r.plan.size!;
+      if (r.flag('#tinea') && !warm.has(id)) swarm(r, Math.min(70, Math.round((w * d) / 34)), 4, h - 4);
+      return live(r);
+    },
+  ]),
+);
 export default lives;

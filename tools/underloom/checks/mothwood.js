@@ -204,6 +204,44 @@ const hem = [[9.5, 13.9, -1], [4, 12.4, -7.6], [-3.6, 9.8, -8.8], [-7.6, 7.4, -3
   valley = [[27, 26, -12.4], [20.5, 24.4, -5], [24, 21.6, 5], [15, 18.4, 11.4], [4.4, 15, 8.6], [5, 12.2, -0.6], [-5, 9, -1.4], [-9, 6, 8.6], [-18, 3, 10], [-24.5, 1.3, 4.6]],
   beds = [[15, 8, 3.6], [10.6, 6.6, 9.6], [3, 4, 13.4], [-6, 1.2, 11], [-8.4, 0.1, 4], [-3.7, 0, -2]],
   cases = [[12, 24, 9.2], [5, 21.8, 12.4], [-6, 18.8, 11.6], [-12.4, 15.8, 6], [-9, 12.6, 0], [-3, 12, 0.6], [-1.4, 12, -5.2]];
+const scales = async (knows) => {
+  for (const [room, foot, yaw, most] of [
+    ['firstfold', [9, 16, 13.4], 0, 25],
+    ['firstfold', [2, 1, -13], Math.PI, 20],
+    ['garden', [-10.6, 0, 13], 0, 11],
+    ['garden', [16, 1, -17], Math.PI, 14],
+    ['hall', [-15, 0, -4], -Math.PI / 2, 13],
+    ['hall', [-14.5, 14, -21.6], Math.PI, 21],
+    ['hall', [-9, 0, -25.6], Math.PI, 21],
+    ['hall', [-15.8, 14, -25], Math.PI * 1.25, 21],
+    ['moonroom', [-6, 1, -15], Math.PI, 12],
+  ]) {
+    if (!(await start(room, foot))) continue;
+    if (knows) p.stitches.add(knows);
+    const from = p.pos.y,
+      floor = w.here.p(0, 0, 0).y;
+    let top = from,
+      tap = 0,
+      turn = 1,
+      last = '';
+    for (let t = 0; t < 22 && w.here.id === 'moth.' + room; t += 1 / 30) {
+      g.rigging.yaw = yaw + (knows && p.move === 'cling' ? 0.5 * turn : 0);
+      g.input.virtual.y = 1;
+      if ((p.grounded || p.move === 'cling' || p.move === 'hang') && tap < -0.15) {
+        hold('jump');
+        tap = 0.4;
+        turn = -turn;
+      }
+      if ((tap -= 1 / 30) < 0) g.input.press('jump', false);
+      await frame();
+      if (p.pos.y > top && p.grounded) (top = p.pos.y), (last = own());
+    }
+    g.input.press('jump', false);
+    g.input.virtual.y = 0;
+    log.push(`${room} ${foot}: from ${(from - floor).toFixed(1)} to ${(top - floor).toFixed(1)} at ${last}`);
+    if (top - floor > most) failed.push(`${room}: up the side to ${(top - floor).toFixed(1)} at ${last}`);
+  }
+};
 const parts = {
   hem: () => run('hem', 'mo-road', hem),
   lantern: async () => (await run('firstfold', 'mo-1', high)) && (await go([[5, 0, 4], [2.4, 0.1, 1.4], [1.2, 0.1, -1]])),
@@ -226,6 +264,33 @@ const parts = {
     }
     await until(() => p.has('#farthing'), 30, 'Farthing out of the cup');
   },
+  // A mushroom, a jar, a bulb, a pin: three swaps along the row, everything handed over by hand.
+  async trade() {
+    if (!(await start('market', [0, 0, -2]))) return;
+    const pins = p.pinsMax,
+      behind = ['Thumb', 'Selvedge Jack', 'The Weigher'],
+      wants = ['mushroom', 'oil', 'spark'];
+    for (let t = 0; t < 60; t++) await frame();
+    log.push(g.things.all.filter((e) => e.kind === 'tatter' && !e.gone).map((e) => `${e.name} ${own(e.pos)}`).join('; '));
+    for (const [i, name] of behind.entries()) {
+      const who = g.things.all.find((e) => e.name === name);
+      if (!who) return void failed.push(`${name} isn't there`);
+      const thing = g.things.all.filter((e) => e.kind === wants[i] && !e.gone && (!e.carriedBy || e.carriedBy === p)).sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
+      if (!thing) return void failed.push(`no ${wants[i]} to give`);
+      p.place(who.pos.clone().add(v.set(Math.sin(who.yaw), 0.1, Math.cos(who.yaw)).multiplyScalar(1.9)));
+      if (!thing.carriedBy) thing.pos.copy(p.pos).y += 0.3;
+      await until(() => who.interact.ready() && who.interact.label.startsWith('Swap'), 14, `${name} to offer: ${who.interact.label}`);
+      who.interact.use(g);
+      for (let t = 0; t < 70; t++) await frame();
+      log.push(`${name}: ${who.doing ?? ''} at ${own(who.pos)}`);
+    }
+    const pin = g.things.all.find((e) => e.planned === 'mo-pin-market' && !e.gone);
+    if (!pin && !g.save.taken['mo-pin-market']) failed.push('no pin came of it');
+    log.push(`pins ${pins} -> ${p.pinsMax}`);
+  },
+  // Where nobody should get up: straight at the side of a room, jumping at whatever offers itself.
+  scale: () => scales(''),
+  scaleup: () => scales('ladder'),
   // With the ladder.
   climb: () => run('casemakers', [-5.4, 12, -4], [up([-5.4, 12, -6.3], Math.PI / 2, [-5.4, 18.2, -8.2]), [-5.4, 18.2, -8.2], [-5.7, 13.7, -13, 'drop'], [0.1, 10.3, -13, 'drop'], [5.9, 6.9, -13, 'drop'], [11.7, 3.4, -13, 'drop'], [8, 0, -15, 'drop'], 'mo-6'], 'ladder'),
   shaft: () =>

@@ -1,6 +1,6 @@
 /** The west side and the heights: the lantern, the case-makers, the shaft, the moon, the hall and what lives behind it, and the root. */
 import type { Shape } from '../../types';
-import { awake, cap, chimney, cliff, cliffs, draped, fell, glimmer, hem, hung, k, land, leaves, litter, mix, outdoors, pile, post, red, sheet, shine, smooth, stripe, swell, thread, track, tree, type P } from './wood';
+import { awake, cap, cased, chimney, clad, cliff, cliffs, draped, fell, glimmer, hem, hung, k, keep, land, leaves, litter, mix, outdoors, pile, post, red, sheet, shine, smooth, stripe, swell, tapestry, thread, track, tree, type P } from './wood';
 
 export const high: Record<string, Shape> = {
   /** A bed under a glass bell with a candle in it. */
@@ -11,7 +11,7 @@ export const high: Record<string, Shape> = {
       ground = draped([way], (x, z) => Math.max(0, s(x, z, 6)) * 0.5 * smooth(4.6, 7, Math.hypot(x + 0.6, z + 1.4)), 1.6);
     land(m, r, ground, { ways: [way], step: 1.2 });
     hem(m, r, ground, way.pts, { side: 1.4 });
-    cliffs(m, r, { over: ground });
+    clad(m, r, cliffs(m, r, { over: ground }), ground, { warm: true, top: 11 });
     litter(m, r, ground, [way], 9, { free: (x, z) => Math.hypot(x, z + 1.4) > 5.6 && x > -5 });
     for (const [x, z, t] of [[-7.4, 7.4, 1.8], [7.6, -6.4, 2], [-7, -7.6, 1.8]]) tree(m, r, x, ground(x, z), z, t, 13.4, { crown: 9 });
     leaves(m, r, 13, { wide: 10, rise: 1.2 });
@@ -54,10 +54,10 @@ export const high: Record<string, Shape> = {
       s = swell(r),
       floor = (x: number, z: number) => smooth(11, 8, Math.hypot((x - 2) * 0.8, z + 0.6)),
       raw = draped([down], (x, z) => s(x, z, 8) * 0.7, 2.4),
-      ground = (x: number, z: number) => Math.min(mix(raw(x, z), 12, floor(x, z) * (down.at(x, z).off < 1.6 ? 0 : 1)), 12 + 20 * smooth(-3.6, 3, z));
+      ground = (x: number, z: number) => Math.min(mix(raw(x, z), 12, floor(x, z) * keep(down, x, z, 12)), 12 + 20 * smooth(-3.6, 3, z));
     land(m, r, ground, { ways: [down], step: 1.4, z: [-7.6, 15.45] });
     hem(m, r, ground, down.pts, { side: 1.6 });
-    cliffs(m, r, { over: (x, z) => (z < -8 ? 0 : ground(x, z)), bay: 1.2 }, 'sew');
+    clad(m, r, cliffs(m, r, { over: (x, z) => (z < -8 ? 0 : ground(x, z)), bay: 1.2 }, 'sew'), ground, { warm: true, top: 28, thin: 0.7, free: (_x, z) => z > -6 });
     cliff(m, r, 'n', { sheer: true });
     // Behind the lap, a slot between two sheets, down to the way on. Its near side stands six metres over the lap on the left and
     // twelve on the right: too high for one bare wall, but two folds stick out of it like a chimney somebody has cut open.
@@ -72,7 +72,7 @@ export const high: Record<string, Shape> = {
     for (const [x, z, t] of [[-13.6, 13, 2.6], [13.4, 1, 2.4], [2, 14, 2]]) tree(m, r, x, ground(x, z), z, t, 33 - ground(x, z), { crown: 12 });
     leaves(m, r, 32.6, { wide: 13, rise: 3 });
     for (const [x, z, h] of [[7.6, 3.6, 3.4], [4.6, 6, 2.6], [-6.8, -4.2, 3], [9.8, -2.6, 4]]) {
-      k.grubCase(m, r, x, ground(x, z), z, h, { lit: true });
+      cased(m, r, x, ground(x, z), z, h);
       r.mark('case', x - 1.2, ground(x - 1.2, z + 1), z + 1);
     }
     litter(m, r, ground, [down], 20, { free: (x, z) => z > -6 && floor(x, z) < 0.3 });
@@ -145,21 +145,53 @@ export const high: Record<string, Shape> = {
       ground = draped([way], (x, z) => Math.max(0, s(x, z, 9)) * 0.7 * smooth(13, 17, Math.max(Math.abs(x), Math.abs(z) * 0.62)), 2);
     land(m, r, ground, { ways: [way], step: 2 });
     hem(m, r, ground, way.pts, { side: 1.8 });
-    cliffs(m, r, { over: ground, bay: 1.4 });
-    litter(m, r, ground, [way], 20, { free: (x, z) => Math.abs(x) > 11 || z > 24 });
+    clad(m, r, cliffs(m, r, { over: ground, bay: 1.4 }), ground, { top: 12, thin: 0.6 });
+    litter(m, r, ground, [way], 20, { bare: true, free: (x, z) => Math.abs(x) > 11 || z > 24 });
     hung(m, r, 8, 18, 26);
     for (const [x, z] of [[4, -14], [-3, 1], [6, 15], [-4, 23]]) shine(r, x, ground(x, z), z);
     // The minstrels' gallery, and a higher one over the end with a light in it.
-    fell(m, [[-15, 14, 20], [-15, 14, -18]], 4);
-    thread(m, -12.8, 0.3, 14.7, 6, Math.PI / 2);
-    fell(m, [[-15, 22, -25.4], [-3, 22, -25.4]], 4.4);
-    k.lanternPost(m, r, -7, 22, -26.4, { kind: 'post', h: 2.8 });
+    fell(m, [[-15.4, 14, 20], [-15.4, 14, -21]], 4);
+    thread(m, -13.2, 0.3, 14.7, 6, Math.PI / 2);
+    // The one across the end is glazed in front and roofed over: the only way in is the hole in its floor, from underneath, going up.
+    const board = { tex: 'damask', tint: 0xb4c2dc, solid: 'cloth' as const, cell: 2.6 },
+      pane = { tex: 'glasspane', tint: 0xd8c8a4, solid: 'glass' as const, double: true, uv: 2.2, cell: 99 };
+    m.box(-10.9, 21, -23.8, 13, 1, 1.6, board);
+    m.box(-7.4, 21, -26, 6, 1, 2.8, board);
+    m.box(-15.4, 21, -26, 4, 1, 2.8, board);
+    m.box(-10.9, 26.4, -25.2, 13, 0.7, 4.4, { ...board, tint: 0x8292ae });
+    m.quad([-17.4, 22, -23.1], [-4.4, 22, -23.1], [-4.4, 26.4, -23.1], [-17.4, 26.4, -23.1], pane);
+    m.quad([-4.45, 22, -23.1], [-4.45, 22, -27.4], [-4.45, 26.4, -27.4], [-4.45, 26.4, -23.1], pane);
+    k.lanternPost(m, r, -6.2, 22, -24.4, { kind: 'post', h: 2.8 });
+    // Wax has run down this corner for as long as there have been candles. It shines, and nothing holds on it.
+    m.lathe(-16.2, 14, -26.2, [[0, 1.75], [1.4, 1.6], [4, 1.5], [7.1, 1.4]], 9, { tint: 0xf0e8d4, solid: 'glass', cell: 3 }, false);
+    // A place to come down from: up between two sheets at the end of the lower gallery, to the top of the nearer.
+    sheet(m, -15.4, 14, -19.4, 3.6, 12, { yaw: Math.PI / 2 });
+    sheet(m, -11.8, 0, -19.4, 3.6, 28.4, { yaw: Math.PI / 2, thick: 1.6 });
+    fell(m, [[-14.8, 14.03, -19.4], [-12.4, 14.03, -19.4]], 3.4, { thick: 0.6 });
+    chimney(m, [-14.9, 14, -19], [-12.6, 14, -19], 12);
+    k.lanternPost(m, r, -11.8, 28.4, -18.4, { kind: 'post', h: 2.2, cold: true });
     // Guests, hung in layers. You can walk through them.
-    for (const [z, x0, x1] of [[-16, -11, 5], [-10, -4, 13], [-3, -12, 0], [4, 3, 15], [11, -12, -2], [18, -6, 13]] as const) {
-      k.fold(m, [x0, 13, z], [x1, 13, z], 12.4, { eaten: 0.7, solid: false, tint: 0xa7a4c4, rail: true, every: 2.2 });
-      for (const x of [x0, x1]) k.trunk(m, x, 0, z, 1, 13.4, {});
+    for (const [z, x0, x1, who] of [[-14, -9, 6, [0, 1, 2]], [-8.5, -4, 14, [3, 0, 1, 3]], [-3, -11, 4, [2, 1, 0]], [3, -3, 14, [1, 0, 2]], [9, -12, 3, [3, 3, 1]], [15.5, -6, 13, [0, 2, 1, 0]]] as const) {
+      tapestry(m, x0, x1, z, 11.4, [...who], { tint: [0xb9a8cc, 0xa8b4d4, 0xc4aebc][Math.abs(Math.round(z)) % 3] });
+      for (const x of [x0 - 0.6, x1 + 0.6]) k.trunk(m, x, 0, z, 0.9, 12.2, { tint: 0xa9b9d6 });
     }
-    for (const [x, z, t] of [[14, -14, 2.8], [14, 22, 2.8], [-9, 25, 2.4], [14.4, 0, 2.2]]) tree(m, r, x, ground(x, z), z, t, 27, { crown: 13 });
+    // The top table: four places, and two chairs at one of them. A chair by the door. Small chairs at the far end.
+    const oak = { tex: 'blackoak', tint: 0xb09a8c, solid: 'wood' as const, cell: 99 },
+      chair = (x: number, z: number, yaw: number, s = 1) =>
+        m.at(x, 0.02, z, yaw, () => {
+          m.box(0, 0.5 * s, 0, 0.62 * s, 0.1 * s, 0.6 * s, oak);
+          m.box(0, 0.6 * s, -0.28 * s, 0.6 * s, 0.9 * s, 0.08 * s, oak);
+          for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) m.box(a * 0.25 * s, 0, b * 0.24 * s, 0.09 * s, 0.5 * s, 0.09 * s, { ...oak, solid: false });
+        });
+    m.box(0, 0.02, 23, 8.4, 0.98, 1.6, { tex: 'damask', tint: 0xf2f4f8, solid: 'cloth', cell: 99, foot: 0.4 });
+    for (const [i, x] of [-3, -1, 1, 3].entries()) {
+      m.lathe(x, 1, 22.8, [[0, 0.3], [0.04, 0.42], [0.06, 0.36], [0.03, 0.1]], 14, { tint: 0xf4f2ec, solid: false, cell: 99 });
+      if (i === 2) chair(x - 0.42, 24.3, Math.PI), chair(x + 0.42, 24.3, Math.PI);
+      else chair(x, 24.3, Math.PI);
+    }
+    chair(5.4, -26, 0.5);
+    for (let i = 0; i < 5; i++) chair(9.6 + i * 1.1, 23.6 + (i % 2) * 0.4, Math.PI + 0.2, 0.55);
+    for (const [x, z, t] of [[14, -14, 2.8], [15, 18.6, 2.6], [-9, 25, 2.4], [15.4, 0, 1.9]]) tree(m, r, x, ground(x, z), z, t, 27, { crown: 13 });
     leaves(m, r, 27, { wide: 14, rise: 2 });
     post(m, r, 5.6, 0, -25, { h: 3 });
     post(m, r, 14, ground(14, 9.4), 9.4, { h: 3 });
@@ -178,8 +210,7 @@ export const high: Record<string, Shape> = {
       ground = draped([way], (x, z) => Math.max(0, s(x, z, 8)) * 0.8 * smooth(9, 15, Math.hypot(x, z)), 2);
     land(m, r, ground, { ways: [way], step: 1.7 });
     hem(m, r, ground, way.pts, { side: 1.8 });
-    cliffs(m, r, { over: ground, to: 17, bay: 1 }, 'w');
-    cliffs(m, r, { over: ground, to: 12 }, 'ns');
+    clad(m, r, [cliff(m, r, 'w', { over: ground, to: 17, bay: 1 }), ...cliffs(m, r, { over: ground, to: 12 }, 'ns')], ground, { top: 11, thin: 0.7, free: (x, z) => !(x > 2 && z < 0) });
     cliffs(m, r, { over: ground, to: 6 }, 'e');
     litter(m, r, ground, [way], 20, { free: (x, z) => Math.hypot(x, z) > 6 && !(x > 3 && z < -9) });
     const ring = 11;
@@ -209,7 +240,7 @@ export const high: Record<string, Shape> = {
   larder(m, r) {
     outdoors(r);
     r.floor({ tex: 'damask', tint: 0xb2bdd4, solid: 'cloth', cell: 2.4 }, { y: 0.02 });
-    cliffs(m, r, { bay: 0.8 });
+    clad(m, r, cliffs(m, r, { bay: 0.8 }), () => 0, { warm: true, top: 11 });
     hung(m, r, 5, 9, 12);
     for (const [x, z] of [[-7.4, -9], [7.4, -9], [-7.4, 8.4]]) tree(m, r, x, 0, z, 2, 13, { crown: 9 });
     leaves(m, r, 13, { wide: 10, rise: 1.4 });
@@ -219,6 +250,26 @@ export const high: Record<string, Shape> = {
     k.button(m, 0, 0, -6, 4.4, { thick: 0.5 });
     pile(m, -6, 1.5, -2, 4, 3, 0, { yaw: Math.PI / 2 });
     pile(m, 6, 1.2, -1.4, 4, 3, 0, { yaw: -Math.PI / 2 });
+    // Brooches, in order of size, and a wedding under glass.
+    for (const [i, [x, z, s, gem]] of ([[-7.4, 2.6, 1.7, 0xa04058], [-7.7, 5, 1.2, 0x4a8a9a], [-7.6, 6.9, 0.8, 0xc8a04a]] as const).entries())
+      m.at(x, 0.02, z, Math.PI / 2, () => {
+        m.lathe(0, 0, -0.3, [[0, s * 0.5], [0.16, s * 0.42]], 9, { tex: 'damask', tint: 0x6a5a78, solid: 'cloth', cell: 99 });
+        for (let j = 0; j < 12; j++) {
+          const a = (j / 12) * Math.PI * 2;
+          m.lathe(Math.sin(a) * s * 0.72, s * 0.95 + Math.cos(a) * s * 0.72, -0.1, [[-s * 0.13, 0.02], [0, s * 0.14], [s * 0.13, 0.02]], 6, { tint: 0xf4efe2, glow: 0.08, solid: false, cell: 99 });
+        }
+        m.lathe(0, s * 0.95, -0.1, [[-s * 0.56, 0.02], [-s * 0.3, s * 0.42], [s * 0.3, s * 0.42], [s * 0.56, 0.02]], 8 + i, { tint: gem, glow: 0.18, solid: 'glass', cell: 99 });
+      });
+    k.bellGlass(m, r, 6.8, 0, 5.4, 3.6, {
+      candle: false,
+      inside: () => {
+        for (const [y, w, h2] of [[0, 1, 0.6], [0.6, 0.7, 0.5], [1.1, 0.42, 0.4]]) m.lathe(0, y, 0, [[0, w], [h2 * 0.86, w], [h2, w * 0.9]], 14, { tint: 0xf6f0e6, solid: false, cell: 99 });
+        for (const [x, t] of [[-0.14, 0x2a2a36], [0.14, 0xffffff]]) {
+          m.lathe(x, 1.5, 0, [[0, t > 0x800000 ? 0.16 : 0.09], [0.3, 0.07], [0.36, 0.03]], 7, { tint: t, solid: false, cell: 99 });
+          m.lathe(x, 1.86, 0, [[0, 0.04], [0.06, 0.075], [0.13, 0.02]], 7, { tint: 0xe8c8a8, solid: false, cell: 99 });
+        }
+      },
+    });
     r.mark('head-weight', 0, 0.7, -6);
     r.mark('mo-page-larder', -5.4, 1.55, -2);
   },
@@ -231,10 +282,10 @@ export const high: Record<string, Shape> = {
       floor = (x: number, z: number) => smooth(19.6, 16.6, Math.hypot(x - 1, (z - 4) * 1.02)),
       raw = draped([down], (x, z) => s(x, z, 9) * 0.6 + smooth(18, 24, Math.hypot(x, z)) * 1.4, 2.4),
       east = track([[14, 0, 14], [24.4, 0, 18.3]], 3.4),
-      ground = (x: number, z: number) => mix(raw(x, z), 0, Math.max(floor(x, z) * (down.at(x, z).off < 1.7 ? 0 : 1), smooth(3.4, 1.8, east.at(x, z).off), z > 0 && x > -14 ? 1 : 0));
+      ground = (x: number, z: number) => mix(raw(x, z), 0, Math.max(floor(x, z) * keep(down, x, z), smooth(3.4, 1.8, east.at(x, z).off), z > 0 && x > -14 ? 1 : 0));
     land(m, r, ground, { ways: [down, east], step: 1.8, coat: (x, z, _y, lean) => (floor(x, z) > 0.9 ? { tex: 'quilt', tint: 0xd4dbe8, solid: 'cloth', foot: 0 } : lean > 0.7 ? { tex: 'damask', tint: 0x8292ae, solid: 'cloth', foot: 0 } : { tex: 'damask', tint: 0xb6c3d8, solid: 'cloth', foot: 0 }) });
     hem(m, r, ground, down.pts, { side: 1.6 });
-    cliffs(m, r, { over: ground, bay: 1.2 });
+    clad(m, r, cliffs(m, r, { over: ground, bay: 1.2 }), ground, { top: 24, thin: 0.6 });
     litter(m, r, ground, [down, east], 14, { free: (x, z) => floor(x, z) < 0.1 });
     hung(m, r, 9, 17, 25, (x, z) => Math.hypot(x - 1, z - 4) > 10);
     for (const [x, z, t] of [[-20, 15, 3], [20, -20, 3.2], [-20.6, -19, 3], [20.6, 4, 2.6], [-14, 21, 2.6], [4, 21.6, 2.6]]) tree(m, r, x, ground(x, z), z, t, 27 - ground(x, z), { crown: 14 });

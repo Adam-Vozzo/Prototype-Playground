@@ -15,9 +15,9 @@ const palettes: Record<string, Palette> = {
     far: 0x50637e,
     sun: 0xdde8f4,
     sunPower: 1.15,
-    ambient: 0x7f93b8,
-    ground: 0x5b6c8e,
-    shadow: 0x121726,
+    ambient: 0x93a8cc,
+    ground: 0x6c7fa4,
+    shadow: 0x182034,
   },
   /** Further in, where fewer holes go right through. */
   mothDeep: {
@@ -31,9 +31,9 @@ const palettes: Record<string, Palette> = {
     far: 0x41526c,
     sun: 0xcfdff0,
     sunPower: 1,
-    ambient: 0x6b7ea4,
-    ground: 0x4c5c7c,
-    shadow: 0x0d111e,
+    ambient: 0x8094bb,
+    ground: 0x5d6f94,
+    shadow: 0x131a2b,
   },
   /** Where somebody has lit something and stayed. */
   mothWarm: {
@@ -47,9 +47,9 @@ const palettes: Record<string, Palette> = {
     far: 0x57526a,
     sun: 0xf0e2d0,
     sunPower: 0.95,
-    ambient: 0x8a87a2,
-    ground: 0x6d6276,
-    shadow: 0x1a1622,
+    ambient: 0xa39db2,
+    ground: 0x887888,
+    shadow: 0x231d2c,
   },
   /** After #tinea: every case has split, and there are white wings in it and light behind them. */
   mothWings: {
