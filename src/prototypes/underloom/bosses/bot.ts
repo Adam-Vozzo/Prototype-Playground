@@ -186,7 +186,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     if (f.stage === 'asleep' || f.stage === 'wakes') {
       v.down.clear();
       const mid = f.ring.mark(f.plan.id).at;
-      if (f.apart > 7) go(Math.atan2(mid.x - p.pos.x, mid.z - p.pos.z));
+      if (Math.hypot(mid.x - p.pos.x, mid.z - p.pos.z) > 7) go(Math.atan2(mid.x - p.pos.x, mid.z - p.pos.z));
       else v.x = v.y = 0;
     } else if (style === 'careful') careful();
     else if (style === 'masher') {

@@ -35,6 +35,9 @@ export class Rope {
   private joints: Joint[];
   private seg: number;
   private fresh = true;
+  private mid = new T.Vector3();
+  private out = new T.Vector3();
+  private by = new T.Vector3();
   constructor(joints: Joint[], seg: number) {
     this.joints = joints;
     this.seg = seg;
@@ -60,6 +63,18 @@ export class Rope {
   }
   /** The whole of it along a bend from its root. `first`: the nodes before it are left to follow. */
   along(root: V3, by: V3, to: V3, k: number, first = 1) {
+    // Rope doesn't get shorter. Too much of it for that bend, and the bend goes wide, or it would lie in folds.
+    const mid = this.mid.copy(root).add(to).multiplyScalar(0.5),
+      out = this.out.copy(by).sub(mid);
+    if (out.lengthSq() < 0.01) out.set(0, -0.1, 0);
+    by = this.by.copy(by);
+    for (let n = 0; n < 5; n++) {
+      let long = 0;
+      a.copy(root);
+      for (let i = 1; i <= 6; i++, a.copy(c)) long += bend(c, root, by, to, i / 6).distanceTo(a);
+      if (long > this.long * 0.94) break;
+      by.copy(mid).addScaledVector(out.multiplyScalar(1 + clamp((this.long - long) / Math.max(0.6, out.length() * 2), 0.05, 1.5)), 1);
+    }
     for (let i = first; i <= this.n; i++) this.want(i, bend(c, root, by, to, i / this.n), k);
   }
   jolt(dir: V3, v: number) {
