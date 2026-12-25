@@ -17,7 +17,7 @@ export interface PrototypeMeta {
   title: string;
   /** One-line pitch shown on the card. */
   description: string;
-  /** Emoji / short glyph used as the card icon. */
+  /** Emoji / short glyph shown beside the title in the prototype's top bar, and on a card with no screenshot. */
   icon: string;
   /** Free-form tags for filtering. */
   tags?: string[];
@@ -52,5 +52,7 @@ export interface PrototypeModule {
 
 export interface PrototypeEntry extends PrototypeMeta {
   slug: string;
+  /** URL of the folder's thumb.webp, the card's screenshot. */
+  thumb?: string;
   load: () => Promise<PrototypeModule>;
 }

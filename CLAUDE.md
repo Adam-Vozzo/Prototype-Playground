@@ -4,6 +4,8 @@
 - New prototype = `npm run new <slug>`; never import a prototype's `index.ts` from shared code
   (that would pull it into the main bundle). Only `meta.ts` is eager, and it must stay import-free
   apart from types.
+- Each card shows `thumb.webp` from the prototype's folder. Add one with `node scripts/thumbs.mjs <slug>`, and
+  retake it when the look changes a lot.
 - Prototype CSS: `import css from './style.css?inline'` + `useStyles(css, signal)`, classes prefixed.
 - **UI work follows `DESIGN.md`** (touch targets ≥ 24px, ideally 40px; visible labels over icon-only
   rows; motion tokens; reduced motion). Run its §11 checklist before merging any UI change.
