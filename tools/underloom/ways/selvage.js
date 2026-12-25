@@ -88,7 +88,7 @@ const rings = (i) => {
 export default {
   'selvage.mooring': {
     '>ha-moor': [(d) => d.go(d.p.has('ladder')
-      ? [[3, 0, 6], [3, 0, half(1)], lift(0), lift(1), lift(2), lift(3), lift(4), [3, 88, -3.2], [7.3, 88, -3], [7.3, 88, 5], [11, 88, 7], 'ha-moor']
-      : [...[0, 1, 2, 3, 4].flatMap(rings), [11, 88, 7], 'ha-moor'])],
+      ? [[3, 0, 6], [3, 0, half(1)], lift(0), lift(1), lift(2), lift(3), lift(4), [3, 88, -3.2], [7.3, 88, -3], [7.3, 88, 5], [11, 88, 7], [13, 88, 16.2], 'ha-moor']
+      : [...[0, 1, 2, 3, 4].flatMap(rings), [11, 88, 7], [13, 88, 16.2], 'ha-moor'])],
   },
 };
