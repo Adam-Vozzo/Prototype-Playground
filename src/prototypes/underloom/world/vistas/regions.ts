@@ -536,16 +536,16 @@ function* open(b: Brush, R: Rooms, of: (id: string) => number) {
       w = new Uint16Array(raw.length / 2),
       o = r.plan.at!;
     for (let i = 0; i < w.length; i++) w[i] = raw.charCodeAt(i * 2) | (raw.charCodeAt(i * 2 + 1) << 8);
-    const [corners, faces, sticks, panels] = w,
+    const [corners, faces, sticks, panels, lamps] = w,
       spot = (i: number) => [0, 1, 2].map((k) => ((w[i + k] << 16) >> 16) / 20 + o[k]) as P3,
-      // The top bit says that it's cloth, and lets the sun through.
-      paint = (i: number): Mat => ({ tex: sheetNames[(w[i + 1] >> 8) & 127], tint: ((w[i] & 255) << 16) | (w[i] & 0xff00) | (w[i + 1] & 255), thin: w[i + 1] >> 15 }),
+      // The top bit says that it's cloth and lets the sun through, the next that it's lit from inside.
+      paint = (i: number): Mat => ({ tex: sheetNames[(w[i + 1] >> 8) & 63], tint: ((w[i] & 255) << 16) | (w[i] & 0xff00) | (w[i + 1] & 255), thin: w[i + 1] >> 15, glow: (w[i + 1] >> 14) & 1 }),
       round = new Map<number, P3>();
-    let i = 4 + corners * 3;
+    let i = 5 + corners * 3;
     const soft = (m: Mat) => m.tex === 'lint' || m.tex === 'damask' || m.tex === 'thrum';
     for (let n = 0, j = i; n < faces; n++, j += 5) {
       if (!soft(paint(j + 3))) continue;
-      const [p, q, s] = [spot(4 + w[j] * 3), spot(4 + w[j + 1] * 3), spot(4 + w[j + 2] * 3)],
+      const [p, q, s] = [spot(5 + w[j] * 3), spot(5 + w[j + 1] * 3), spot(5 + w[j + 2] * 3)],
         [u, v] = [q.map((c, k) => c - p[k]), s.map((c, k) => c - p[k])],
         f = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
       for (const c of [w[j], w[j + 1], w[j + 2]]) round.set(c, (round.get(c) ?? [0, 0, 0]).map((o, k) => o + f[k]) as P3);
@@ -553,13 +553,19 @@ function* open(b: Brush, R: Rooms, of: (id: string) => number) {
     for (let n = 0; n < faces; n++, i += 5) {
       const m = paint(i + 3),
         c = [w[i], w[i + 1], w[i + 2], w[i + 2]],
-        [p, q, s] = c.map((k) => spot(4 + k * 3));
+        [p, q, s] = c.map((k) => spot(5 + k * 3));
       b.quad(p, q, s, s, m, null, undefined, soft(m) ? c.map((k) => round.get(k)!.map((v, _, a) => v / (Math.hypot(...a) || 1)) as P3) : undefined);
+      if (n % 300 === 299) {
+        yield;
+        b.room = of(id);
+      }
     }
     for (let n = 0; n < sticks; n++, i += 9) b.tube(spot(i), spot(i + 3), w[i + 6] / 100, w[i + 6] / 100, 4, paint(i + 7), 0.785);
     // The outside of its walls stays when one looks at the real room from without.
     b.room = of(id + '+');
     for (let n = 0; n < panels; n++, i += 9) b.box(...spot(i + 1), ...spot(i + 4), paint(i + 7), 'webtns'[w[i]]);
+    b.room = of(id);
+    for (let n = 0; n < lamps; n++, i += 6) b.light(...spot(i), Math.min(4.5, w[i + 3] / 220), paint(i + 4).tint, 0.75);
     yield;
   }
   yield* crown(b, of);

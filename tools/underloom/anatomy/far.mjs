@@ -15,12 +15,10 @@ import { MeshBVH } from 'three-mesh-bvh';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..'),
   OUT = join(ROOT, 'src/prototypes/underloom/world/vistas/stand.ts'),
   names = process.argv.slice(2),
-  // The town is drawn by vistas/town.ts, with taller houses round its rim than it has.
-  byHand = new Set(['selvage.town']),
-  most = { 'drifts.field': 1100, 'selvage.mooring': 900, 'selvage.undercroft': 900 },
+  most = { 'selvage.town': 4200,  'drifts.field': 1100, 'selvage.mooring': 900, 'selvage.undercroft': 900 },
   // Paint of the rooms, and the sheet of the far world nearest to it; '' for what isn't seen from there.
   as = {
-    stone: 'rubble', slab: 'setts', rope: 'twist', cloth: 'weave', grass: 'turf', 'sv-town': 'plaster', 'sv-wound': 'tally', 'sv-setts': 'setts', 'sv-cut': '', lace: '', crate: 'plank', net: '', numeral: '', threads: '', skein: 'thrum', tuft: 'thrum', frayed: '',
+    stone: 'rubble', slab: 'setts', rope: 'twist', cloth: 'weave', grass: 'turf', 'sv-town': 'plaster', 'sv-wound': 'tally', 'sv-setts': 'setts', 'sv-cut': 'window', glasslit: 'window', lace: '', crate: 'plank', net: '', numeral: '', threads: '', skein: 'thrum', tuft: 'thrum', frayed: '',
     rime: 'brick', trodden: 'lint', lap: 'lint', wool: 'lint', wisps: '', coat: '', frostpane: '', daypane: '', wire: '', brass: 'clay', rack: 'dustboard', beech: 'limewood', wound: 'tally', capskin: 'clay', buttonhorn: 'plaster', gill: '', silk: 'weave', suncoin: '',
     bellmetal: 'verdigris', hush: '', 'plain': 'plain',
   };
@@ -119,7 +117,7 @@ try {
     { sheetNames } = await load('world/vistas/brush.ts'),
     made = {};
   for (const [id, room] of atlas.rooms) {
-    if (id.startsWith('proof.') || byHand.has(id)) continue;
+    if (id.startsWith('proof.')) continue;
     if (names.length && !names.some((n) => id === n || id.startsWith(n + '.'))) {
       if (old[id]) made[id] = old[id];
       if (was.includes(id)) looks.push(id);
@@ -192,7 +190,7 @@ try {
     const limit = most[id] ?? 620;
     let out = [],
       spots = [];
-    for (let cell = 0.7; ; cell *= 1.18) {
+    for (let cell = 0.55; ; cell *= 1.12) {
       const cells = new Map(),
         of = new Map();
       for (const t of big)
@@ -225,11 +223,12 @@ try {
       place = new Map(used.map((i, n) => [i, n])),
       few = sticks.sort((p, q) => q.worth - p.worth).slice(0, Math.round(limit / 9));
     // Whole numbers of 5 cm from the room's own point; colour as painted, not as light.
-    const w = [used.length, out.length, few.length, panels.length],
+    const lamps = s.lamps.filter((l) => l.color[0] > l.color[2] && l.power > 0.3).sort((p, q) => q.radius * q.power - p.radius * p.power).slice(0, id === 'selvage.town' ? 60 : 14),
+      w = [used.length, out.length, few.length, panels.length, lamps.length],
       cm = (p) => [p[0] - x, p[1] - y, p[2] - z].map((v) => Math.round(v * 20)),
       ink = (t) => {
         const c = t.rgb.map((v) => Math.min(255, Math.round(Math.max(0, v) ** (1 / 2.2) * 255)));
-        return [c[0] | (c[1] << 8), c[2] | ((t.tex | (t.double ? 128 : 0)) << 8)];
+        return [c[0] | (c[1] << 8), c[2] | ((t.tex | (t.double ? 128 : 0) | (Math.max(...t.rgb) > 0.95 ? 64 : 0)) << 8)];
       };
     for (const i of used) w.push(...cm(spots[i]));
     for (const t of out) w.push(...t.v.map((i) => place.get(i)), ...ink(t));
@@ -245,12 +244,13 @@ try {
       });
       w.push(p.ax * 2 + (p.s > 0 ? 1 : 0), ...cm(c[0]), ...cm(c[1]), ((p.tint >> 16) & 255) | (p.tint & 0xff00), (p.tint & 255) | (p.tex << 8));
     }
+    for (const l of lamps) w.push(...cm(l.at), Math.round(l.radius * 100), ...ink({ rgb: l.color.map((v) => Math.min(0.94, v)), tex: 0 }));
     made[id] = Buffer.from(Uint16Array.from(w.map((v) => v & 65535)).buffer).toString('base64');
     console.log(`${id}  ${tris.length} triangles, ${out.length} and ${few.length} sticks seen from afar, ${panels.length} panels on its outside, ${(made[id].length / 1024).toFixed(1)} kB`);
   }
   writeFileSync(
     OUT,
-    `/** Written by tools/underloom/anatomy/far.mjs, not by hand: every room without walls as it looks from elsewhere, made from the room itself. Corners, triangles, sticks, panels. */\nexport const stand: Record<string, string> = {\n${Object.entries(made).map(([k, v]) => `  '${k}': '${v}',\n`).join('')}};\n/** Closed rooms with a window or a gap. */\nexport const outlooks = new Set([${looks.map((id) => `'${id}'`).join(', ')}]);\n`,
+    `/** Written by tools/underloom/anatomy/far.mjs, not by hand: every room without walls as it looks from elsewhere, made from the room itself. Corners, triangles, sticks, panels, lamps. */\nexport const stand: Record<string, string> = {\n${Object.entries(made).map(([k, v]) => `  '${k}': '${v}',\n`).join('')}};\n/** Closed rooms with a window or a gap. */\nexport const outlooks = new Set([${looks.map((id) => `'${id}'`).join(', ')}]);\n`,
   );
   console.log(`${OUT}: ${Object.keys(made).length} rooms, ${looks.length} closed ones that look out, ${(Object.values(made).join('').length / 1024).toFixed(0)} kB`);
 } finally {
