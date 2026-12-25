@@ -13,7 +13,9 @@ Ways walked, door to door (`checks/through.js`):
 - the whole-game walk (13:00): kermeswall dy-7>dy-8 "nothing called 'latch' in reach"; mixing dy-1>dy-5 gave up; finds not reached: dy-notion-soap (weld), dy-patch-wall (kermes wall), dy-lint-1 (drying loft).
 Dye rules (`checks/dye.js`):
 - pass: red shows, dries, catches, burns off; blue conducts, never dries, tap takes it off; yellow is slick and taps off; pumps start for a blue hero.
-- fail: madder's wax curtain does not come down after the spark finds her; the burning lake shows at most 3 pieces alight (wants more than 5); the "safe" middle of the big stump costs 4 hearts.
+- mended since: the wax curtains (dy-12, dy-15, the shelf in the Waxworks) were never added to the world, so nothing could melt them. dy-12 and dy-15 now melt in three seconds and let one through (`checks/stitches.js`, `only=wax12,wax15`); the shelf hasn't been tried.
+- fail: the burning lake shows at most 3 pieces alight (wants more than 5); the "safe" middle of the big stump costs 4 hearts.
+**Walked 25 December, 23:50 to 23:55** (`through.js`, four parts, running and catch only). Passed between every open pair: ventfoot, weld, steamlift, dryingloft, woad, sluicehead, madder, prentice. Stuck: redroom (can't leave by dy-17 or dy-16; at dy-16 a scene has hold of the hero), boiler (dy-10 to dy-11; the other way passes), mixing (22 of its 30 pairs pass; not dy-1 > dy-5, dy-3 > dy-5 or dy-16, dy-4 > dy-6 or dy-16, dy-16 > dy-4, dy-5 or dy-6; dy-18 is only for afterwards). Not entered: kermeswall, waxworks, tidemark.
 Not tried by anybody that I know of: every room after `#dyer` (tidemark and the mixing doors apart), the boss, the jars part.
 soak.ts had an uncommitted one-word change (`standsIn` exported) made by somebody else tonight; it is theirs.
 

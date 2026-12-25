@@ -13,6 +13,12 @@ I ran only `room.mjs harness`. The last builder reported every way in walked wit
 - room.mjs "look at": gallery and moorhead have holes with no ground; nave from ha-14 has no way down by walking and jumping (with the hat it may be fine).
 - not checked by me: any room before or after `#provost`, the boss, `#tuned`.
 
+**Walked 25 December, 23:44 to 23:50** (`through.js`, four parts, with running and catch only, so doors that need a ladder, bell or more aren't in it). Passed both ways: narthex, choir, refectory, penitents, vergers. Passed in part: tuning (from ha-11 and ha-13, not from ha-9), stopped (from cr-wind only), bellmaker (not to ha-8). Stuck:
+- moorhead: the ring to the climb at (5, 11, -11) isn't reached; afterwards the walker stands at (10.3, 28, -8) on something it has no way for.
+- nave: the air at (-14.6, 8.9, 39.3) isn't reached; ha-2 to ha-14 takes 149 s, by a detour.
+- court: held by a scene (the Provost?) before it can leave by ha-14 or ha-15: the walker has to play that scene out first.
+- updraft: the air at (-2.7, 22, 9) without the bell. crownstair: can't get down the hole. gallery, confessional, crownstair: nothing walked.
+
 ## What I was in the middle of
 Nothing: I had not started. Next: `harness.js part=outLB`, `outCB`, `outCL`, then the finds above, then the after-parts (`after`, `chair`, `down`, `cards`).
 

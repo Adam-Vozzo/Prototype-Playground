@@ -22,6 +22,11 @@ All rooms built and furnished. `room.mjs drifts`: nothing wrong (three rooms' fl
 | thicket, ermineden, whiteout | visited | ermineden 5>16 once failed at a hop at (19.4, 5, 3); thicket not rechecked |
 | all, after `#carder` | started | walk, thicket, mill, ermineden never tested with the wind stopped |
 
+**Walked 25 December, 23:41 to 23:47** (`through.js`, three parts, with running and catch only). Right between their open doors: lintgate, thicket, mill (all six pairs), field (all twelve), fold, ermineden (5 and 16 both ways), belt but for one landing. Picker Hall 13>9 and Needleroom 9>8 pass. Stuck:
+- belt: after `cr-belt`, the hop at (14.2, 3.6, -3.4) back to dr-12.
+- never got into with these two stitches, so not walked: drums, blowroom, vent. walk, sortingloft and whiteout have only one door open with them.
+- Picker Hall 9>10 and Drums 7>8, which cut the road earlier, are still not proven.
+
 ## What I was in the middle of
 1. Run the whole region with `running+tacking` and read `walked`.
 2. Picker Hall's pins (`cork()` in `ways/drifts.js`), since the road goes through them; then Drums 7>8.
