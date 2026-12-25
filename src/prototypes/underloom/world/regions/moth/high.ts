@@ -14,10 +14,30 @@ export const high: Record<string, Shape> = {
     cliffs(m, r, { over: ground, to: 14 });
     for (const [x, z, t] of [[-7.4, 7.4, 1.8], [7.6, -6.4, 2], [-7, -7.6, 1.8]]) tree(m, r, x, ground(x, z), z, t, 13.4, { crown: 9 });
     leaves(m, r, 13, { wide: 10, rise: 1.2 });
+    // The bell: a dome with a piece out of it on the side you come from, big enough to walk in by.
+    const N = 18,
+      R = 4.4,
+      dome: [number, number][] = [[0.16, 1], [3.4, 1], [4.9, 0.9], [6, 0.66], [6.7, 0.3], [6.86, 0.06]];
+    m.at(0, 0, -1.4, 0, () => {
+      m.lathe(0, 0, 0, [[0, R * 1.12], [0.1, R * 1.1], [0.16, R * 1.05]], N, { tex: 'blackoak', tint: 0x9a8878, solid: 'wood' });
+      for (let i = 0; i < N; i++) {
+        const a0 = (i / N) * Math.PI * 2,
+          a1 = ((i + 1) / N) * Math.PI * 2,
+          pt = (a: number, j: number): P => [Math.sin(a) * dome[j][1] * R, dome[j][0], Math.cos(a) * dome[j][1] * R];
+        for (let j = 1; j < dome.length; j++) {
+          if ((i === 1 || i === 2 || i === 3) && j < 2) continue;
+          m.quad(pt(a0, j - 1), pt(a1, j - 1), pt(a1, j), pt(a0, j), { tex: 'glasspane', tint: 0xbcd4e4, solid: 'glass', double: true, uv: 3, cell: 99 });
+        }
+      }
+      m.lathe(0, 6.8, 0, [[0, 0.2], [0.2, 0.44], [0.6, 0.4], [0.8, 0.12]], 10, { tint: 0xd8e8f0, glow: 0.25, solid: false });
+      // The candle, taller than you.
+      m.lathe(-1.7, 0.16, -1.9, [[0, 0.62], [0.1, 0.44], [1.9, 0.4], [2, 0.3]], 10, { tex: 'plaster', tint: 0xf0e4cc, glow: 0.22, solid: 'cloth' });
+      m.lathe(-1.7, 2.24, -1.9, [[0, 0.05], [0.16, 0.13], [0.5, 0.02]], 7, { tint: 0xffe0a8, glow: 1, solid: false });
+    });
     r.mark('bell', 0, 0, -1.4);
-    r.mark('bed', -0.6, 0.5, -2.2, Math.PI / 2);
-    m.lamp(1.4, 2.4, -1.4, k.hue.lamp, 17, 2.6);
-    r.halo(1.4, 2.4, -1.4, k.hue.lamp, 3.4, 0.5, 0.5);
+    r.mark('bed', 1.2, 0.18, -2.6, Math.PI / 2);
+    m.lamp(-1.7, 2.9, -3.2, k.hue.lamp, 18, 2.6);
+    r.halo(-1.7, 2.7, -3.3, k.hue.lamp, 3.2, 0.55, 0.5);
     glimmer(m, 0, 11, 2, 14, 0.7);
     // From the high door: a ledge, and a thread down.
     fell(m, [[-7.6, 10, -6.4], [-7.6, 10, 1]], 3.4);

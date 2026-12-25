@@ -1,5 +1,207 @@
-/** What moves, lives and can be used in the region, by room. See "How to build a room" in docs/underloom/engine.md. */
-import type { Lives } from '../../types';
+/** The living half of Mothwood. What stands is in shapes.ts; what moves by itself is in things.ts. */
+import { boss, bosses, type BossId } from '../../../bosses';
+import { bed as sow, mushroom } from '../../../fauna/crop';
+import { made } from '../../../fauna/fauna';
+import type { Creature } from '../../../fauna/creature';
+import { post, stall, ware, type Swap } from '../../../fauna/trade';
+import type { Entity, Species, V3 } from '../../../game/types';
+import { person, scene } from '../../../story';
+import type { Lives, Room } from '../../types';
+import { beam, climber, cup, rising, sleeper, snuffer } from './things';
 
-const lives: Lives = {};
+/** The planned things that need nothing but to stand where the shape left a mark of the same name. */
+const lay = (r: Room) => {
+  for (const it of r.plan.items ?? []) if (r.has(it.id)) r.item(it.id, r.mark(it.id).at);
+};
+const bed = (r: Room) => {
+  const b = r.mark('bed');
+  r.bed(b.at, { yaw: b.yaw });
+};
+const spots = (r: Room, name: string): V3[] => (r.has(name) ? r.marks(name).map((q) => q.at) : []);
+/** Whatever the plan has living here, by the marks it left: dens, cases for grubs, somewhere up in the light for moths. */
+const life = (r: Room, more: Parameters<Room['life']>[0] = {}) => {
+  const den = spots(r, 'den'),
+    cases = spots(r, 'case'),
+    moth = spots(r, 'moth'),
+    dens: Partial<Record<Species, V3[]>> = {};
+  if (den.length) for (const s of ['linkman', 'nib', 'tangle', 'tatter'] as const) dens[s] = den;
+  if (cases.length) dens.grub = cases;
+  if (moth.length) dens.moth = moth;
+  const glim = spots(r, 'glim');
+  if (glim.length) dens.glim = glim;
+  const crumbs = [...spots(r, 'crumb'), ...spots(r, 'lure')];
+  return r.life({ dens, haunts: crumbs.length ? crumbs : den, lint: spots(r, 'crumb'), ...(moth.length ? { perches: moth } : {}), ...more });
+};
+/** Tatters with something to do, each by its own mark. Made by hand, not by `life`, so that the right one is behind the right table. */
+async function tatters(r: Room, mark: string, names: string[]): Promise<Creature[]> {
+  if (!made('tatter')) return [];
+  const all: Creature[] = [];
+  for (const [i, q] of r.marks(mark).entries()) {
+    all.push((await r.spawn('tatter', q.at, { den: q.at, name: names[i % names.length] })) as Creature);
+    await r.breath();
+  }
+  return all;
+}
+
+const lives: Lives = {
+  async hem(r) {
+    r.read('mo-hem', r.p(-10, 10, -7), { title: 'Number 210', sort: 'THE NORTH-WEST POST', text: 'The sheet was pinned to it so that it wouldn’t slip. It has slipped. The numbers go on down.' }, 1.6);
+    await life(r);
+  },
+  async firstfold(r) {
+    lay(r);
+    r.read('mo-mark', r.p(-10, 22, 15), { title: 'Laundry Mark', sort: 'CROSS-STITCH, FORTY METRES', text: 'BEST 12. Table, large. Not to be used.' }, 3);
+    await life(r);
+  },
+  async lantern(r) {
+    bed(r);
+    lay(r);
+    await life(r, { haunts: [r.mark('bell').at.clone().setY(r.mark('bell').at.y + 5)] });
+  },
+  async garden(r) {
+    lay(r);
+    if (r.has('ring')) r.prop('ring', r.mark('ring').at);
+    // The crop. What is picked comes up again, and they count.
+    const rows = r.marks('row').flatMap((q) => [-1.1, 0, 1.1].map((x) => q.at.clone().setX(q.at.x + x)));
+    sow(r.game, rows, r.rand);
+    await life(r, { dens: { tatter: spots(r, 'row'), grub: spots(r, 'case') }, haunts: rows });
+  },
+  async market(r) {
+    // Three swaps along a chain that starts with a mushroom. The third is worth it.
+    const g = r.game,
+      [a, b, c] = await tatters(r, 'trader', ['Thumb', 'Selvedge Jack', 'The Weigher']),
+      at = (i: number) => r.marks('trader')[i];
+    if (a && b && c) {
+      const swap = (gives: Swap['gives'], wants: Swap['wants'], more: Partial<Swap> = {}): Swap => ({ gives, wants, times: 9, ...more });
+      stall(a, at(0).at, at(0).yaw, [swap(ware('oil', 'a jar of lamp oil'), ware('mushroom', 'a mushroom'))]);
+      stall(b, at(1).at, at(1).yaw, [swap(ware('spark', 'a bulb with a spark in it'), ware('oil', 'a jar of lamp oil'))]);
+      if (!g.save.taken['mo-pin-market']) {
+        let shown: Entity | null = null;
+        stall(c, at(2).at, at(2).yaw, [
+          {
+            wants: ware('spark', 'a bulb with a spark in it'),
+            gives: ware('bobbin', 'a long pin', 1, { make: (_g, p) => (shown = r.prop('bobbin', p.clone())) }),
+            done() {
+              const p = shown?.pos.clone() ?? r.mark('mo-pin-market').at;
+              if (shown) shown.gone = true;
+              r.item('mo-pin-market', p);
+            },
+          },
+        ]);
+      }
+    }
+    // One lies about by the door, for whoever has come without.
+    mushroom(g, r.mark('goer').at.clone(), {});
+    await r.breath();
+    const two = await person(r, 'threes', r.mark('stall'));
+    scene(r, 'farthing.home', { on: 'enter', who: two });
+    await life(r, { dens: { tatter: spots(r, 'goer') }, haunts: spots(r, 'goer'), counts: { tatter: made('tatter') ? 3 : 0 } });
+  },
+  async casemakers(r) {
+    bed(r);
+    lay(r);
+    // It is learning in front of you. When the real ones are made, `habit` has one that does it better.
+    if (r.has('grub')) climber(r, r.mark('grub'), 5);
+    r.read('mo-grub', r.mark('grub').at.clone().setY(r.mark('grub').at.y + 1.5), { title: 'A Grub, Practising', sort: 'CASE-MAKER', tone: 'alive', text: 'Reach, hook a stitch in the cloth, wedge, slip. Reach. It isn’t strong. It just doesn’t come down as far as it went up.' }, 1);
+    await life(r);
+  },
+  async silkshaft(r) {
+    rising(r, 2, 70, r.mark('light').at);
+    await life(r, { counts: { moth: 3 } });
+  },
+  async hall(r) {
+    lay(r);
+    await life(r);
+  },
+  async gully(r) {
+    lay(r);
+    await life(r);
+  },
+  async moonroom(r) {
+    bed(r);
+    lay(r);
+    const q = r.mark('moonbeam').at;
+    // From the lamp on the heddle, east-north-east and high.
+    const from = q.clone().add(r.p(20, 30, -9).sub(r.p(0, 0, 0)));
+    beam(r, from, q.clone().sub(from), from.distanceTo(q), 5, 0xe4f0ff, 0.34);
+    await life(r);
+  },
+  larder(r) {
+    lay(r);
+  },
+  async farthing(r) {
+    const g = r.game,
+      at = r.mark('cup'),
+      out = r.flag('#farthing'),
+      who = out ? null : await person(r, 'farthing', r.mark('farthing')),
+      freed = who && !out ? scene(r, 'farthing.out', { who }) : null,
+      guards = out ? [] : await tatters(r, 'guard', ['The Guard', 'The Other Guard']);
+    const c = cup(r, at, {
+      w: 6,
+      open: out,
+      free() {
+        for (const t of guards) post(t, null);
+        g.sound.play('jar-break', at.at, { gain: 0.35, pitch: 0.6 });
+        if (who?.entity && freed) void freed.play().then((ok) => ok || r.done('#farthing'));
+        else r.done('#farthing');
+      },
+    });
+    for (const t of guards) post(t, { at: at.at, radius: 3.6 });
+    // Or pay. It will look the other way, and help you lift.
+    if (guards[1])
+      stall(guards[1], r.marks('guard')[1].at, r.marks('guard')[1].yaw, [
+        {
+          wants: ware('mushroom', 'a mushroom'),
+          gives: ware('bobbin', 'five minutes of not looking'),
+          done() {
+            for (const t of guards) post(t, null);
+            c.interact?.use(g);
+          },
+        },
+      ]);
+    mushroom(g, r.p(-7.4, 0.1, 3.4), {});
+    // What was in there with them, once they are out.
+    let laid = false;
+    r.every(() => {
+      if (laid || !r.flag('#farthing')) return;
+      laid = true;
+      r.item('mo-pocket-cup', r.mark('mo-pocket-cup').at);
+    });
+  },
+  async tinea(r) {
+    const g = r.game,
+      at = r.mark('tinea');
+    let laid = false;
+    const after = () => {
+      if (laid) return;
+      laid = true;
+      r.item('mo-patch-tinea', r.mark('mo-patch-tinea').at);
+    };
+    if ((bosses as string[]).includes('tinea')) return void (await boss(r, 'tinea' as BossId, { item: 'mo-patch-tinea' }));
+    if (r.flag('#tinea')) return after();
+    // Until her fight is made there is the other way to end it, which is the better one: put out every light and sit with her.
+    const her = sleeper(r, at),
+      lamps = r.marks('lamp').map((q) => snuffer(r, q, true, () => undefined)),
+      wakes = scene(r, 'tinea.wakes', { who: { entity: her, settle: async () => her } });
+    let still = 0;
+    r.every((dt) => {
+      if (r.flag('#tinea')) return after();
+      const dark = lamps.every((l) => !l.lit),
+        near = Math.hypot(g.player.pos.x - r.mark('sit').at.x, g.player.pos.z - r.mark('sit').at.z) < 4;
+      still = dark && near && g.player.vel.length() < 0.3 ? still + dt : 0;
+      if (still > 6) {
+        still = -99;
+        void wakes.play().then((ok) => ok || r.done('#tinea'));
+      }
+    });
+    await life(r);
+  },
+  async rootdrop(r) {
+    await life(r);
+  },
+  hole(r) {
+    lay(r);
+    r.read('mo-sewn', r.mark('sewn').at.clone().setY(r.mark('sewn').at.y + 1.6), { title: 'A Door, Sewn Shut', sort: 'MADDER THREAD, DOUBLED', text: 'Small, even stitches, and a great many of them. The grubs have eaten up to the red all the way round, and stopped.' }, 1.6);
+  },
+};
 export default lives;
