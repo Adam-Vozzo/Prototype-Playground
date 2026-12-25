@@ -425,6 +425,7 @@ const plan: BossPlan = {
   wants: 'It would like to know what you taste of, and nobody has ever told it no.',
   owns: ['plumb'],
   legs: under,
+  among: ['eel'],
   eager: ['snap', 'pass', 'tail'],
   wakes: 2.8,
   turns: 1.8,

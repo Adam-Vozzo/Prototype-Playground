@@ -68,6 +68,8 @@ export interface BossPlan {
   ends: number;
   /** It keeps to its own ground: further from the middle than this many metres nobody is touched. Leave out if it goes everywhere. */
   keeps?: number;
+  /** Kinds of creature that live in the room and may stay for the fight. Everybody else steps out. */
+  among?: string[];
   /** How the hero gets about in there, for the judge and the bots: `under` (moves.ts) at the bottom of a pool. */
   legs?: Legs;
   /** Models and so on. Runs while the room is being made. */
@@ -234,6 +236,8 @@ export class Fight {
   private spoiled = false;
   private bitten = 0;
   private lent = 0;
+  /** What the hero had left in their lungs when the talking began. */
+  private air: number | undefined;
   private flashed = -9;
   private told = '';
   private left = false;
@@ -449,6 +453,8 @@ export class Fight {
         if (this.t >= this.dur) this.finish();
         break;
     }
+    // Nobody drowns of being talked to.
+    if (this.stage === 'talks' && this.air !== undefined) hero.breath = Math.max(this.air, hero.breath ?? 1);
     const { core } = body;
     core.target = this.on ? hero : null;
     core.menace = this.on ? 1 : 0;
@@ -458,7 +464,9 @@ export class Fight {
   /** Asleep. Silence once somebody is in the room with it, and the fight when they are clear of the door. */
   private wait() {
     const { game, hero, ring } = this;
-    if (this.left || !ring.box.containsPoint(hero.pos) || hero.hp <= 0) return;
+    const inside = ring.box.containsPoint(hero.pos);
+    if (!inside || this.t < 3) this.alone();
+    if (this.left || !inside || hero.hp <= 0) return;
     this.music(0);
     if (this.body.sleeps?.()) return;
     // Nobody starts anything while the reed is coming down.
@@ -468,9 +476,17 @@ export class Fight {
     ring.shut?.(true);
     this.talk(this.voice.before(), () => this.wake());
   }
+  /** Whoever else lives in here is somewhere else until it is over, unless the boss wants them or the hero brought them. */
+  private alone() {
+    for (const e of this.game.things.all) {
+      if (!e.tags.has('creature') || e.gone || this.plan.among?.includes(e.kind) || !this.ring.box.containsPoint(e.pos)) continue;
+      if (((e as { opinions?: Map<number, number> }).opinions?.get(this.hero.id) ?? 0) < 0.6) e.gone = true;
+    }
+  }
   /** A scene plays, and then: unless the hero has gone, or the room has. */
   private talk(scene: Promise<unknown>, then: (what: unknown) => void) {
     this.to('talks');
+    this.air = this.hero.breath;
     const at = this.spoken;
     void scene.catch((e) => console.error(`underloom boss ${this.plan.id}: its scene failed`, e)).then((what) => {
       if (this.stage === 'talks' && at === this.spoken && !this.game.signal.aborted) then(what);

@@ -330,11 +330,14 @@ async function make(f: Fight): Promise<Body> {
         if (k < 0.82) (up = 0), Object.assign(want, { roll: 0.06 * Math.sin(time * 17), nod: 0.1 });
       } else if ((id === 'pass' || id === 'trail') && busy) {
         out = blow ? 26 * k : -2 * p;
-        const low = id === 'pass' ? -0.3 : 3.2;
-        high = warn ? mix(wasHigh, 4, p) : k < 0.2 ? mix(4, low, ease(k / 0.2)) : k < 0.75 ? low : mix(low, 6, ease((k - 0.75) / 0.25));
+        const flat = id === 'pass',
+          low = flat ? -0.3 : 3.2,
+          // Down to the height of a hat, and flat; or up on its tail.
+          poise = flat ? 2.1 : 5.4;
+        high = warn ? mix(wasHigh, poise, p) : k < 0.2 ? mix(poise, low, ease(k / 0.2)) : k < 0.75 ? low : mix(low, 6, ease((k - 0.75) / 0.25));
         f.yaw += turnTo(f.yaw, f.way) * damp(7, dt);
         yaw = f.yaw;
-        Object.assign(want, { lift: 0.04, bend: 0.02, nod: 0.05 });
+        Object.assign(want, flat || blow ? { lift: 0.04, bend: 0.02, nod: 0.05, pitch: warn ? 0.12 * p : 0 } : { lift: 0.5 * p, bend: 0.35, nod: 0.5 * p, pitch: -0.42 * p });
       } else if (id === 'swing' && (busy || spent)) {
         // Hangs there and swings what is on the end of the string.
         up = 5.6;
@@ -380,7 +383,16 @@ async function make(f: Fight): Promise<Body> {
         // All of it, round over the slates, bows and all.
         const a = f.way + ((warn ? 120 * p : blow ? mix(120, -240, k) : -240) * Math.PI) / 180;
         for (let i = 1; i <= it.tail.n; i++) it.tail.want(i, v.set(pos.x + Math.sin(a) * (3 + i * 0.86), base + 0.35 + (warn ? 0.9 * p * (i / 9) : 0), pos.z + Math.cos(a) * (3 + i * 0.86)), blow ? 900 : 120);
-      } else if (high > 4 && !busy) it.tail.want(it.tail.n, v.copy(pos).add(w.set(-Math.sin(yaw) * 12, -2.6 + Math.sin(time * 2) * 0.8, -Math.cos(yaw) * 12)), 6);
+      } else if (id === 'trail' && busy) {
+        // The bows scrape to and fro on the slates before they come.
+        for (let i = 4; i <= it.tail.n; i++) {
+          const far = 3.2 + i * 0.86,
+            side = warn ? Math.sin(time * 8 - i * 0.5) * 1.5 * p * (i / it.tail.n) : 0;
+          it.tail.want(i, v.set(pos.x - Math.sin(yaw) * far + Math.cos(yaw) * side, base + 0.3, pos.z - Math.cos(yaw) * far - Math.sin(yaw) * side), 160);
+        }
+        if (warn && f.rand() < dt * 26) game.fx.burst('dust', it.tail.P[it.tail.n], { count: 1, speed: 1.5 });
+      } else if (id === 'pass' && busy) it.tail.want(it.tail.n, v.set(pos.x - Math.sin(yaw) * 12, pos.y + 0.6, pos.z - Math.cos(yaw) * 12), 60);
+      else if (high > 4 && !busy) it.tail.want(it.tail.n, v.copy(pos).add(w.set(-Math.sin(yaw) * 12, -2.6 + Math.sin(time * 2) * 0.8, -Math.cos(yaw) * 12)), 6);
       it.step(dt, pos, yaw, want, quick, base);
       for (const [o, y, z] of [[spots.core, -0.75, 0], [spots.knot, 0.35, 0.1], [spots.head, 0, 4]] as const) o.position.set(0, y, z).applyMatrix4(it.frame.matrixWorld), o.updateMatrixWorld();
 

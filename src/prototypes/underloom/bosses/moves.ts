@@ -219,6 +219,8 @@ export function survives(m: Move, from: Moment, plan: Plan, l: Legs = legs): boo
   }
   return true;
 }
+/** Of 0.05 s: how many jumps, one after another, have to be right. */
+const LEEWAY = 4;
 /** Every direction, for trying things in. */
 const ROUND = Array.from({ length: 16 }, (_, i) => (i / 16) * Math.PI * 2);
 /** Does this answer save a hero who stands at `start` when the move begins? Tries every direction, and for a jump or a dash every moment. */
@@ -233,7 +235,12 @@ function saves(m: Move, how: Answer, start: Spot, l: Legs): boolean {
   if (how === 'away' || how === 'behind') return ROUND.some((run) => ok({ run }));
   const moments: number[] = [];
   for (let t = NOTICE; t < m.tell + m.active; t += 0.05) moments.push(t);
-  if (how === 'jump') return moments.some((leap) => ok({ run: null, leap })) || ROUND.some((run) => moments.some((leap) => ok({ run, leap })));
+  // One right moment is luck. A jump has to be good for `LEEWAY` steps running.
+  const room = (run: Plan['run']) => {
+    let n = 0;
+    return moments.some((leap) => (n = ok({ run, leap }) ? n + 1 : 0) >= LEEWAY);
+  };
+  if (how === 'jump') return room(null) || ROUND.some(room);
   return ROUND.some((run) => moments.some((dash) => ok({ run, dash })));
 }
 

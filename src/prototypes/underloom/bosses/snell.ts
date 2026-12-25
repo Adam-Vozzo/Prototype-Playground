@@ -291,7 +291,7 @@ async function make(f: Fight): Promise<Body> {
 }
 
 const nod = { active: 0.14, harm: 1 as const, danger: [{ kind: 'lane' as const, long: 3.6, wide: 1.5, high: 2 }], answers: ['beat' as const, 'away' as const, 'dash' as const], beat: 0.24, far: 3.8 },
-  stride = { active: 0.4, harm: 1 as const, danger: [{ kind: 'lane' as const, long: 8.5, wide: 6, high: 0.95, grows: true }], answers: ['jump' as const], far: 8.4 },
+  stride = { active: 0.32, harm: 1 as const, danger: [{ kind: 'lane' as const, long: 8.5, wide: 6, high: 0.8, grows: true }], answers: ['jump' as const], far: 8.4 },
   round = { active: 0.5, harm: 1 as const, danger: [{ kind: 'sweep' as const, long: 3.4, from: 90, to: -270, thick: 0.5, low: 0.95, high: 2.4 }], answers: ['duck' as const, 'away' as const], far: 3.6 },
   point = { active: 0.3, harm: 1 as const, danger: [{ kind: 'lane' as const, long: 10, wide: 0.9, high: 2.2 }], answers: ['away' as const, 'dash' as const], near: 3, far: 10 },
   needle = { active: 0.14, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'aim' as const, r: 1.15, high: 2.4 }], answers: ['away' as const] };
