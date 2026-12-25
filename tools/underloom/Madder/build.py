@@ -93,16 +93,14 @@ for s in (-1, 1):
         parent = name
     names = [f"ear{side}{k + 1}" for k in range(5)]
 
-    def along(p, names=names):
-        """Bend at the joints, softly: whose stretch of the ear is this?"""
-        best = min(range(5), key=lambda k: abs((J[names[k]].turn.inverted() @ (p - J[names[k]].pos)).y - SEG / 2))
-        y = (J[names[best]].turn.inverted() @ (p - J[names[best]].pos)).y
-        if y < 5 and best:
-            return [(names[best], 0.5 + y / 10), (names[best - 1], 0.5 - y / 10)]
-        if y > SEG - 5 and best < 4:
-            q = (SEG - y) / 10
-            return [(names[best], 0.5 + q), (names[best + 1], 0.5 - q)]
-        return [(names[best], 1)]
+    placed = []
+
+    def along(p, names=names, placed=placed):
+        """Bend at the joints, softly. Pegged in a loop, the far end lies beside the near one, so go by where the point was made."""
+        k, y = min(placed, key=lambda q: (q[0] - p).length)[1:]
+        if y < 5 and k:
+            return [(names[k], 0.5 + y / 10), (names[k - 1], 0.5 - y / 10)]
+        return [(names[k], 1)]
 
     leaf = fig.part("root", sharp=80, soft=along, ao=0.6)
     strip = []
@@ -111,6 +109,7 @@ for s in (-1, 1):
             w = lerp(3, 5.4, min(1, (k * SEG + y) / 24))
             j = J[name]
             strip.append([j.pos + j.turn @ V((x * w, y, -1.6 * (1 - abs(x)) * (0.3 if y == SEG else 1))) for x in (-1, 0, 1)])
+            placed += [(p, k, y) for p in strip[-1]]
     strip = strip[::-1]
     n = len(strip) - 1
     leaf.grid([row[::1] for row in strip], "card_ear" + side, vs=[1 - i / n for i in range(n + 1)])

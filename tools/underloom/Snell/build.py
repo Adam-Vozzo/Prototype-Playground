@@ -318,7 +318,7 @@ dish.loft("china", [(0.6, 3.4, 3.4), (1.4, 7.6, 7.6)], 8, vs=[0.3, 0], caps=("ch
 dish.face([(3.4 * sin(tau * k / 8), 0.6, 3.4 * cos(tau * k / 8)) for k in range(8)], "china")
 fig.layer += 1
 fig.joint("cup", "root", (14, 151, 44))
-cup = fig.part("cup", sharp=50)
+cup = fig.part("cup", sharp=70)
 cup.loft("china", [(7.4, 5, 5), (3, 4.4, 4.4), (0, 2.4, 2.4)], 8, vs=[0, 0.6, 1], caps=(None, "china"))
 cup.loft("china", [(6, 4.6, 4.6, 0, 0, 0.8), (7.4, 5, 5)], 8, vs=[0.2, 0])
 cup.face([(4.6 * sin(tau * k / 8), 6, 4.6 * cos(tau * k / 8)) for k in range(8)], "tea")

@@ -43,16 +43,16 @@ function dyed(from: T.Texture, tiles: Record<string, Rect>, stage: number) {
           if (name !== 'muzzle' && name !== 'lid') dye(sheet.data, i, hue, 0.86 - 0.25 * rough(x * 3 + y * 17));
         } else {
           // Even as a good cloth, but for a small white place behind one ear, which they left on purpose.
-          const left = (name === 'head' && Math.hypot((x / w - 0.84) * 3.4, (v - 0.13) * 2) < 0.2) || (ear === 1 && v < 0.1);
+          const left = (name === 'head' && Math.hypot((x / w - 0.84) * 3.4, (v - 0.13) * 2) < 0.2);
           if (left) dye(sheet.data, i, 0xe6e6e6, 1);
           else dye(sheet.data, i, PLUM, name === 'muzzle' ? 0.82 : 0.95);
         }
       }
   }
   c.putImageData(sheet, 0, 0);
-  const map = from.clone();
-  map.image = page;
-  map.needsUpdate = true;
+  // Not from.clone(): a clone shares its picture with the first, and would dye that too.
+  const map = new T.CanvasTexture(page);
+  for (const k of ['flipY', 'colorSpace', 'magFilter', 'minFilter', 'wrapS', 'wrapT', 'generateMipmaps'] as const) (map as unknown as Record<string, unknown>)[k] = from[k];
   return map;
 }
 
@@ -112,7 +112,7 @@ export const madder: MakeActing = (fig, look) => {
   /* the ears, pegged and let down */
   const pegged: T.Quaternion[][] = SIDES.map((k) => [1, 2, 3, 4, 5].map((n) => b[`ear${k}${n}`].quaternion.clone())),
     e = new T.Euler(),
-    down = SIDES.map((_, i) => [116, 40, 16, 5, 2].map((a, n) => new T.Quaternion().setFromEuler(e.set([-0.34, 0.2, 0.06, 0, 0][n], 0, ((i ? 1 : -1) * a * Math.PI) / 180, 'ZXY'))));
+    down = SIDES.map((_, i) => [132, 32, 10, 3, 1].map((a, n) => new T.Quaternion().setFromEuler(e.set([-0.34, 0.2, 0.06, 0, 0][n], 0, ((i ? 1 : -1) * a * Math.PI) / 180, 'ZXY'))));
 
   const mats = neutral(fig),
     plain = mats[0]?.uniforms.map.value as T.Texture | undefined,
@@ -274,8 +274,8 @@ export const madder: MakeActing = (fig, look) => {
         else curlL += (c - curlL) * Math.min(1, k);
       };
       if (!bare) {
-        at.set(0.13 + 0.01 * breath, 0.03, 0.27);
-        along.set(-0.05, 1, -0.02);
+        at.set(0.14 + 0.01 * breath + 0.2 * m.near, 0.03, 0.27 - 0.06 * m.near);
+        along.set(-0.05 + 0.1 * m.near, 1, -0.02);
         end.set(0.34 * push, 0.05 + 0.02 * Math.cos(stroke * 2), 0.62 + 0.12 * Math.cos(stroke));
         at.lerp(end, mop);
         along.lerp(to.set(-0.24 * push + 0.12, 1, -0.5), mop).normalize();
@@ -285,9 +285,9 @@ export const madder: MakeActing = (fig, look) => {
         const strew = 1 + 0.12 * mop + 0.02 * Math.sin(t);
         b.mopend.scale.set(strew, 1, strew);
         // Left hand low and right hand high, both on it, and most of them behind it.
-        end.copy(at).addScaledVector(along, 0.94 - 0.06 * mop);
+        end.copy(at).addScaledVector(along, 0.92 - 0.16 * mop);
         arms[0].grip(end, along);
-        end.copy(at).addScaledVector(along, 1.12 + 0.14 * mop);
+        end.copy(at).addScaledVector(along, 1.12 - 0.02 * mop);
         hand(1, loosely);
         arms[1].keep();
         arms[1].grip(end, along);
