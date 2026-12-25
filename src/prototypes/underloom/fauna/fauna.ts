@@ -20,6 +20,7 @@ const later: Partial<Record<Species, () => Promise<{ default: Nature }>>> = {
   moth: () => import('./moth'),
   chorister: () => import('./chorister'),
   scald: () => import('./scald'),
+  glim: () => import('./glim'),
   tatter: () => import('./tatter'),
   linkman: () => import('./linkman'),
 };

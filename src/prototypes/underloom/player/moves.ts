@@ -62,7 +62,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     lift = new T.Vector3(),
     way = new T.Vector3();
   const dash = { dir: new T.Vector3(), left: 0, cool: 0 };
-  const wall = { n: new T.Vector3(), surface: 'stone' as SurfaceName, mover: null as Mover | null, away: 0, grip: 0, hops: HOPS, from: 0, hopped: new T.Vector3() };
+  const wall = { n: new T.Vector3(), surface: 'stone' as SurfaceName, mover: null as Mover | null, away: 0, grip: 0, hops: HOPS, from: 0, hopped: new T.Vector3(), across: new T.Vector3(), gone: 9 };
   const edge = { lip: new T.Vector3(), n: new T.Vector3(), from: new T.Vector3(), time: 0.3, away: 0, low: false };
   let stride = 0,
     falling = 0,
@@ -675,15 +675,19 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     p.vel.set(k.x * t.wall + (p.wish.x - k.x * into) * 4.5, 0, k.z * t.wall + (p.wish.z - k.z * into) * 4.5);
     leap('wall', t.wallUp);
     p.yaw = headingOf(p.vel);
+    wall.across.copy(k);
+    wall.gone = 0;
     me.carried = 0.16;
     me.since.wall = 9;
     me.airDash = true;
     me.noise(4 * quiet(), 'jump');
   }
   function tryCling(): boolean {
-    if (p.wish.lengthSq() < 0.09) return false;
-    const h = feel(q2.copy(p.wish).normalize(), 0.12);
-    if (!h || !holds(h.surface) || h.normal.dot(p.wish) > -0.35 * p.wish.length()) return false;
+    let h = p.wish.lengthSq() < 0.09 ? null : feel(q2.copy(p.wish).normalize(), 0.12);
+    if (h && h.normal.dot(p.wish) > -0.35 * p.wish.length()) h = null;
+    // Thrown from one wall at another: the hands take that by themselves, unless the stick is pulling back.
+    if (!h && wall.gone < 1.1 && p.wish.dot(wall.across) > -0.35 && (h = feel(wall.across, 0.12)) && h.normal.dot(wall.across) > -0.6) h = null;
+    if (!h || !holds(h.surface)) return false;
     if (below(0.45)) return false;
     wall.n.copy(h.normal);
     wall.surface = h.surface;
@@ -1029,6 +1033,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     const i = g.input;
     dash.cool -= dt;
     pressed += dt;
+    wall.gone = p.grounded ? 9 : wall.gone + dt;
     if (i.pressed('jump')) {
       pressed = 0;
       fresh = true;

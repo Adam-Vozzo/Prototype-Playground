@@ -74,6 +74,20 @@ const ring = (from, at, off) => async (d) => {
     // Up is less: the camera goes under for it.
     const was = d.tilt;
     d.tilt = -1;
+    // Look at it for as long as it takes to be looking at it.
+    const { g, w } = d,
+      eye = g.camera.position,
+      mark = w.here.p(...at);
+    for (let n = 0; n < 24; n++) {
+      g.rigging.yaw = Math.atan2(mark.x - eye.x, mark.z - eye.z);
+      g.rigging.pitch = -Math.atan2(mark.y - eye.y, Math.hypot(mark.x - eye.x, mark.z - eye.z));
+      await d.frame();
+    }
+    const seen = d.p.reach?.at.distanceTo(mark) ?? 99,
+      from = d.p.pos.clone().setY(d.p.pos.y + 1.2),
+      far = from.distanceTo(mark),
+      wall = g.solids.ray(from, mark.clone().sub(from).normalize(), far - 0.4);
+    if (seen > 1) d.log.push(`    looking for the ring: ${seen.toFixed(1)} m off, ${far.toFixed(1)} m away, pitch ${g.rigging.pitch.toFixed(2)}, eye ${eye.clone().sub(w.here.p(0, 0, 0)).toArray().map((v) => v.toFixed(1))}${wall ? `, wall at ${wall.point.clone().sub(w.here.p(0, 0, 0)).toArray().map((v) => v.toFixed(1))}` : ''}`);
     const held = await d.line(at, { hold: false });
     d.tilt = was;
     if (!held) return false;

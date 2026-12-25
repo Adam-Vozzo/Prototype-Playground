@@ -49,7 +49,7 @@ const shapes: Shapes = {
     for (const [x, h, z] of [[-6, 7, -6], [6.4, 6, -2], [2, 9, 6], [-9, 11, 12]]) r.mark('tangle', x, h, z);
     for (const [x, h, z] of [[8, 12, 10], [-4, 20, 2], [6, 24, -10], [-10, 26, 4]]) r.mark('glim', x, h, z);
     m.lamp(0, 33, 0, 0x9cc8a8, 24, 0.9);
-    flood(m, r, y, { color: 0x34553f, holes: [hole] });
+    flood(m, r, y, { color: 0x4d7048, holes: [hole] });
   },
 
   /*

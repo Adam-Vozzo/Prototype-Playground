@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { MeshBVH, type ExtendedTriangle } from 'three-mesh-bvh';
+import { MeshBVH, type ExtendedTriangle, SAH } from 'three-mesh-bvh';
 import type { Entity, SurfaceName, V3 } from './types';
 import { surfaceNames } from './surfaces';
 
@@ -155,7 +155,8 @@ export interface Chunk {
 export function makeChunk(geometry: T.BufferGeometry, ready?: MeshBVH): Chunk | null {
   // Nothing solid at all has no tree.
   if (!ready && !geometry.getAttribute('position')?.count) return null;
-  const bvh = ready ?? new MeshBVH(geometry),
+  // Slower to build and much quicker to ask: the light of a big room asks half a million times.
+  const bvh = ready ?? new MeshBVH(geometry, { strategy: SAH, targetLeafSize: 5 }),
     bounds = bvh.getBoundingBox(new T.Box3());
   return { geometry, bvh, surf: geometry.getAttribute('surf').array as Uint8Array, bounds };
 }

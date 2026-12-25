@@ -1,0 +1,163 @@
+/* A scripted moment: two bars, words in the lower one, a way out in the upper one. Its own file, loaded with the director. */
+.ul-scene {
+  --bar: clamp(60px, 11vh, 118px);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ul-scene::before,
+.ul-scene::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: #0f0c09;
+  transition: transform 360ms var(--ease-out);
+}
+.ul-scene::before {
+  top: 0;
+  height: calc(var(--bar) + env(safe-area-inset-top));
+  transform: translateY(-101%);
+}
+.ul-scene::after {
+  bottom: 0;
+  height: calc(var(--bar) + env(safe-area-inset-bottom));
+  transform: translateY(101%);
+}
+.ul-scene.has-bars::before,
+.ul-scene.has-bars::after {
+  transform: none;
+}
+/* no instruments, and nothing to be taught, until it is over */
+.ul.is-scene > :is(.ul-hud, .ul-glass, .ul-prompt, .ul-lockname, .ul-carry, .ul-touch),
+.ul.is-scene .ul-notes > :not(.ul-toasts) {
+  opacity: 0;
+  pointer-events: none;
+}
+.ul.is-scene > .ul-touch * {
+  pointer-events: none;
+}
+.ul-scene-words {
+  position: absolute;
+  z-index: 1;
+  left: max(20px, var(--sl));
+  right: max(20px, var(--sr));
+  bottom: env(safe-area-inset-bottom);
+  min-height: var(--bar);
+  margin: 0;
+  padding: 8px 0;
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  text-wrap: balance;
+  font: 400 calc(20px * var(--t))/1.3 var(--text);
+  text-shadow: 0 1px 0 #0f0c09, 0 0 6px #0f0c09, 0 0 14px rgb(15 12 9 / 0.85), 0 0 26px rgb(15 12 9 / 0.7);
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+.ul-scene-words.is-in {
+  opacity: 1;
+}
+/* More words than the bar has room for: they stand on their own dark. */
+.ul-scene-words.is-tall {
+  background: linear-gradient(transparent, #0f0c09 22%);
+  padding-top: 28px;
+}
+.ul-scene-skip {
+  position: absolute;
+  z-index: 1;
+  top: calc(env(safe-area-inset-top) + (var(--bar) - 44px) / 2);
+  right: max(14px, var(--sr));
+  min-height: 44px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  color: var(--bone-dim);
+  font: 400 calc(15px * var(--t))/1 var(--plain);
+  visibility: hidden;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ul-scene.can-skip .ul-scene-skip {
+  visibility: visible;
+}
+.ul-scene-skip:is(:hover, .is-held) {
+  color: var(--bone);
+}
+.ul-scene-skip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -4px;
+}
+.ul-scene-skip::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 6px;
+  height: 2px;
+  background: var(--thread);
+  transform: scaleX(var(--held, 0));
+  transform-origin: left;
+}
+
+/* ---------- who was in it ---------- */
+.ul-credits {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(100%, 520px);
+  overflow: hidden;
+  background: linear-gradient(90deg, transparent, rgb(15 12 9 / 0.74) 26%);
+  opacity: 0;
+  transition: opacity 900ms var(--ease-out);
+}
+.ul-credits.is-in {
+  opacity: 1;
+}
+.ul-credits-roll {
+  position: absolute;
+  top: 0;
+  left: 26%;
+  right: max(28px, var(--sr));
+  margin: 0;
+  will-change: transform;
+}
+.ul-credits-roll > div {
+  padding-bottom: calc(34px * var(--t));
+}
+.ul-credits dt {
+  color: var(--thread);
+  font: italic 400 calc(17px * var(--t))/1.3 var(--text);
+}
+.ul-credits dd {
+  margin: 2px 0 0;
+  font: 400 calc(22px * var(--t))/1.3 var(--text);
+  text-wrap: balance;
+}
+/* One at a time, for whoever would rather nothing moved. */
+.ul-credits.is-still .ul-credits-roll > div {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 400ms linear;
+}
+.ul-credits.is-still .ul-credits-roll > div.is-in {
+  opacity: 1;
+}
+@media (max-width: 640px) {
+  .ul-credits {
+    background: rgb(15 12 9 / 0.66);
+  }
+  .ul-credits-roll {
+    left: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ul-scene::before,
+  .ul-scene::after {
+    transition: none;
+  }
+}

@@ -318,8 +318,9 @@ export async function makePlayer(game: Game): Promise<Player> {
     /* which way */
     me.view = g.rigging.yaw + facing(dt);
     const { x, y } = i.move,
-      sin = Math.sin(me.view),
-      cos = Math.cos(me.view);
+      up = me.view + g.rigging.stick(x, y),
+      sin = Math.sin(up),
+      cos = Math.cos(up);
     if (me.frozen || p.move === 'dead' || (p.mending ?? 0) > 0 || p.unpicking) p.wish.set(0, 0, 0);
     else p.wish.set(sin * y - cos * x, 0, cos * y + sin * x);
     p.lens = i.held('lens') && !me.frozen && p.move !== 'dead' && !p.seizedBy;

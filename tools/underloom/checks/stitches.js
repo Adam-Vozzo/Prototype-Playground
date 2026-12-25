@@ -119,7 +119,8 @@ const trials = {
       let high = -99;
       for (let i = 0; i < 90 && !(p.grounded && i > 9); i++) {
         high = Math.max(high, d.at.y);
-        if (d.at.y > 22.1) d.lean(floor);
+        // Over the edge, or with the hands on it.
+        if (d.at.y > 20.7) d.lean(floor);
         else if (i > 8) d.lean(hole, flat(p.pos, hole) > 0.7 ? 0.3 : 0);
         await d.frame();
       }
@@ -135,8 +136,8 @@ const trials = {
   rack: { has: 'running+tacking+bias', room: 'creel.crabshelf', spot: 'cr-4', through: ['cr-14'] },
   stair: { has: 'running+tacking+ladder', room: 'creel.turning', spot: 'cr-3', through: ['cr-5'] },
   catch: { has: 'running+catch', room: 'creel.run', spot: 'cr-11', through: ['cr-12'] },
-  bell: { has: 'running+bell', room: 'creel.flue', spot: 'cr-15', through: ['cr-harness'] },
-  plumb: { has: 'plumb', room: 'treadles.firstsump', spot: 'tr-4', through: ['tr-5'] },
+  bell: { has: 'running+bell', room: 'harness.updraft', spot: 'ha-8', through: ['ha-9'] },
+  plumb: { has: 'running+plumb', room: 'treadles.divingbell', spot: 'tr-3', through: ['tr-4', 'tr-5'] },
 };
 const out = {};
 for (const [id, t] of Object.entries(trials)) {

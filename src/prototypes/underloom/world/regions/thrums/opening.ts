@@ -187,6 +187,16 @@ const shapes: Shapes = {
     planks(m, 7.12, 25.5, 10.22, 12.64, 6.44);
     flight(m, 3.9, 25.5, 7, W - 0.4, 5, rise, run, { inner: -1 });
     planks(m, 7.02, 34, -10.22, 12.84, 6.44);
+    // A week's washing between the walls. The one between the shirts was hung out as a bell and taken in as a bell: its pegs are still up.
+    const line: P[] = c.sag([-13.4, 23.4, 4.6], [6.9, 22.7, 4.6], 0.9, 10);
+    c.tube(m, line, 0.05, c.deco({ tex: 'twist', tint: 0xd8d0b4 }), { n: 4, hold: 'cable' });
+    const pegged = (x: number) => c.mix(23.4, 22.7, (x + 13.4) / 20.3) - 0.9 * (1 - ((x + 3.25) / 10.15) ** 2);
+    for (const [x, w, h, tint] of [[-10.6, 2.2, 3, 0xe8e2cc], [-7.7, 1.5, 2.2, 0xb4574a], [-5.4, 2, 3.4, 0xd9c9a0], [1.9, 2, 3.2, 0xe8e2cc], [4.6, 2.2, 2, 0x6f8fb0]] as const) {
+      const y = pegged(x);
+      m.quad([x - w / 2, y - h, 4.7 + (x % 1) * 0.3], [x + w / 2, y - h * 0.97, 4.6], [x + w / 2, y, 4.62], [x - w / 2, y, 4.62], { tex: 'weave', tint, solid: false, cell: 2, uv: 1.4, double: true });
+      for (const s of [-1, 1]) m.box(x + s * (w / 2 - 0.1), pegged(x + s * (w / 2 - 0.1)) - 0.14, 4.62, 0.07, 0.3, 0.12, c.deco({ tex: 'plain', tint: 0xc09a62 }));
+    }
+    for (const x of [-3.7, 0.1]) m.box(x, pegged(x) - 0.14, 4.62, 0.07, 0.3, 0.12, c.deco({ tex: 'plain', tint: 0xe0b44e }));
     // A baluster that fell where a tread is gone.
     c.beam(m, [-2.6, 11.1, -8.2], [2.8, 14.9, -8.6], 0.8, 0.7, { ...oak, cell: 2 });
     // Down from the door of the Ropewalk.

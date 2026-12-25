@@ -6,6 +6,7 @@
 import * as T from 'three';
 import type { Entity, Game, TalkLine, V3 } from '../game/types';
 import { focusOf } from '../game/registry';
+import { makeScreen, type Screen } from './screen';
 
 /** Thrown into a script whose place has gone from under it: a death, a gate, the game shut. */
 const Gone = Symbol('gone');
@@ -33,6 +34,8 @@ export interface Stage {
   /** Something moving from 0 to 1 over a time. At the end at once, when skipped. */
   over(seconds: number, f: (k: number) => void): Promise<void>;
   sound(name: string, at?: V3 | null, opts?: { gain?: number; pitch?: number }): void;
+  /** Names going by over the picture. Resolves when they have. */
+  credits(rows: { role: string; names: string[] }[], seconds: number): Promise<void>;
   /** Runs when the moment is over, however it ends. */
   finally(f: () => void): void;
 }
@@ -70,7 +73,7 @@ export class Director {
   private quit: (() => void) | null = null;
   /** Which run this is, so that a script that was cut off can't start waiting again in somebody else's. */
   private run = 0;
-  private text: string | null = null;
+  private screen: Screen | null = null;
   constructor(private game: Game) {
     const gone = () => this.stop();
     game.signal.addEventListener('abort', gone, { once: true });
@@ -93,7 +96,8 @@ export class Director {
     this.skipped = false;
     this.held = !opts.free;
     this.travels = !!opts.travels;
-    const lower = opts.bare ? null : (game.ui.scene?.(() => this.skip()) ?? null);
+    const screen = (this.screen ??= makeScreen(game));
+    screen.open(!opts.bare, () => this.skip());
     if (this.held) game.player.freeze(true);
     let whole = false;
     const cut = new Promise<never>((_, no) => (this.quit = () => no(Gone)));
@@ -110,7 +114,7 @@ export class Director {
       for (const f of this.ends.splice(0)) f();
       this.steps.clear();
       this.waits = [];
-      lower?.();
+      screen.close();
       if (this.shot) {
         this.keep();
         this.back = still() || !whole ? 0 : 0.9;
@@ -130,10 +134,7 @@ export class Director {
     for (const w of list) w.go();
   }
   private caption(text: string | null) {
-    if (text === this.text) return;
-    this.text = text;
-    if (this.game.ui.caption) this.game.ui.caption(text);
-    else if (text) this.game.ui.toast(text);
+    this.screen?.caption(text);
   }
   private until(run: number, ok: () => boolean, left: number) {
     if (run !== this.run) return Promise.reject(Gone);
@@ -190,6 +191,14 @@ export class Director {
       sound(name, at, o) {
         if (!d.skipped) game.sound.play(name, at, o);
       },
+      async credits(rows, seconds) {
+        if (d.skipped) return;
+        const go = d.screen!.credits(rows);
+        d.ends.push(() => go(null));
+        await s.over(seconds, (k) => d.skipped || go(k));
+        go(null);
+        await s.wait(0.9);
+      },
       finally: (f) => void d.ends.push(f),
     };
     return s;
@@ -203,6 +212,7 @@ export class Director {
   }
 
   step(dt: number) {
+    if (this.on) this.screen?.update(dt);
     for (const it of [...this.steps]) {
       it.t += dt;
       it.f(dt, it.t);

@@ -142,8 +142,11 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string) => number, spans:
     { data: index } = b.index,
     /** What was put away, by its number. */
     names = new Map<number, string>();
-  for (const [from, to] of spans)
-    for (let i = from; i < to; i += 3) {
+  const part = new Uint8Array(b.index.n / 3);
+  for (const [from, to] of b.things) part.fill(1, from / 3, to / 3);
+  // The last stretch is what cutting adds.
+  for (const [from, to] of [...spans, [b.index.n, Infinity]])
+    for (let i = from; i < Math.min(to, b.index.n); i += 3) {
       const [p, q, s] = [index[i] * 3, index[i + 1] * 3, index[i + 2] * 3],
         mine = misc[index[i] * 4],
         x0 = Math.min(at[p], at[q], at[s]),
@@ -165,10 +168,15 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string) => number, spans:
         // In two rooms of a region at once: put away in all of them.
         met = met ? id.split('.')[0] : id;
       }
+      // A large piece of land is cut in two until only what is in the room goes. Its other half is looked at at the end.
+      if (met && !part[i / 3] && b.halve(i, 11)) {
+        i -= 3;
+        continue;
+      }
       if (met) {
         const n = of(met + '!');
         names.set(n, met);
-        for (let k = 0; k < 3; k++) misc[index[i + k] * 4] = n;
+        b.apart(i, n);
       }
       if (i % 4500 === 0) yield;
     }
@@ -472,27 +480,11 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
 function* standing(b: Brush, R: Rooms) {
   const wood: Mat = { tex: 'dustboard', tint: 0xb08d62 },
     cards = R.all.filter((x) => x.r.region.id === 'creel' || x.r.region.id === 'cards');
-  const uprights: [number, number][] = [];
-  for (let x = -72; x <= 120; x += 12)
-    for (let z = -192; z <= -60; z += 12) {
-      const near = cards.filter((c) => x >= c.lo[0] - 1 && x <= c.hi[0] + 1 && z >= c.lo[2] - 1 && z <= c.hi[2] + 1);
-      if (!near.length) continue;
-      const y1 = Math.max(...near.map((c) => c.hi[1]));
-      let y0 = Math.max(LAKE - 6, ground(x, z) - 2);
-      // It is cut where one can look out: the room there has its own.
-      const cut = R.all.filter((c) => c.sees && x > c.lo[0] - 1 && x < c.hi[0] + 1 && z > c.lo[2] - 1 && z < c.hi[2] + 1).sort((p, q) => p.lo[1] - q.lo[1]);
-      for (const c of [...cut, null]) {
-        const y = c ? c.lo[1] : y1;
-        if (y > y0) b.box(x - 0.55, y0, z - 0.55, x + 0.55, y, z + 0.55, wood, 'nsew');
-        if (c) y0 = c.hi[1];
-      }
-      uprights.push([x, z]);
-      if (z === -120) yield;
-    }
-  yield;
-  // Bays of rack that nobody goes into, round the rooms and against the north wall.
-  const taken = (lo: P3, hi: P3) => R.all.some((c) => [0, 1, 2].every((i) => lo[i] < c.hi[i] - 0.1 && hi[i] > c.lo[i] + 0.1));
-  let n = 0;
+  // Bays of rack that nobody goes into, round the rooms and against the north wall. Each stands on legs at its four corners, down to the ground.
+  const taken = (lo: P3, hi: P3) => R.all.some((c) => [0, 1, 2].every((i) => lo[i] < c.hi[i] - 0.1 && hi[i] > c.lo[i] + 0.1)),
+    bays: [P3, P3, number][] = [],
+    tops = new Map<string, number>(),
+    raise = (x: number, z: number, y: number) => tops.set(`${x},${z}`, Math.max(y, tops.get(`${x},${z}`) ?? y));
   for (let x = -72; x < 132; x += 12)
     for (let z = -192; z < -72; z += 12)
       for (let y = -120; y < 84; y += 12) {
@@ -501,10 +493,34 @@ function* standing(b: Brush, R: Rooms) {
         const lo: P3 = [x + 0.4, y, z + 0.4],
           hi: P3 = [x + 11.6, y + 11.4, z + 11.6];
         if (taken(lo, hi)) continue;
-        b.box(...lo, ...hi, { tex: 'racked', tint: shade(0xc9a06c, b.pick(0.8, 1.05)) }, 'sew');
-        b.box(lo[0], lo[1], lo[2], hi[0], hi[1], hi[2], wood, 'tb');
-        if (++n % 40 === 0) yield;
+        bays.push([lo, hi, b.pick(0.8, 1.05)]);
+        for (const u of [x, x + 12]) for (const v of [z, z + 12]) raise(u, v, hi[1]);
       }
+  yield;
+  for (let x = -72; x <= 120; x += 12)
+    for (let z = -192; z <= -60; z += 12)
+      for (const c of cards) if (x >= c.lo[0] - 1 && x <= c.hi[0] + 1 && z >= c.lo[2] - 1 && z <= c.hi[2] + 1) raise(x, z, c.hi[1]);
+  const uprights: [number, number][] = [];
+  let n = 0;
+  for (const [k, y1] of tops) {
+    const [x, z] = k.split(',').map(Number);
+    let y0 = Math.max(LAKE - 6, ground(x, z) - 2);
+    // It is cut where one can look out: the room there has its own.
+    const cut = R.all.filter((c) => c.sees && x > c.lo[0] - 1 && x < c.hi[0] + 1 && z > c.lo[2] - 1 && z < c.hi[2] + 1).sort((p, q) => p.lo[1] - q.lo[1]);
+    for (const c of [...cut, null]) {
+      const y = c ? Math.min(y1, c.lo[1]) : y1;
+      if (y > y0) b.box(x - 0.55, y0, z - 0.55, x + 0.55, y, z + 0.55, wood, 'nsew');
+      if (c) y0 = c.hi[1];
+    }
+    uprights.push([x, z]);
+    if (++n % 40 === 0) yield;
+  }
+  yield;
+  for (const [lo, hi, light] of bays) {
+    b.box(...lo, ...hi, { tex: 'racked', tint: shade(0xc9a06c, light) }, 'sew');
+    b.box(lo[0], lo[1], lo[2], hi[0], hi[1], hi[2], wood, 'tb');
+    if (++n % 40 === 0) yield;
+  }
   // Braces and long shelves tie them to each other and to the wall.
   for (const [x, z] of uprights) {
     if (x % 24 || z !== -180) continue;

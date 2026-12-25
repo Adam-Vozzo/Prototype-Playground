@@ -276,6 +276,8 @@ const shapes: Shapes = {
     for (let i = 0; i < 7; i++) m.bar([-31, 7.9, -9 + i * 2.6], [-31, 17, -9 + i * 2.6], 0.14, iron, 5);
     r.mark('tr-notion-lead', -28.4, 8.1, -2);
     light(m, r, 28, 0, 5, 4, { reach: 16, power: 2.4 });
+    // Lanterns in a row along the vault, that lean the way the water goes.
+    for (const [x, h] of [[24, 9], [10, 9.4], [-4, 10.6], [-20, 14.6]]) festoon(m, r, [x, h, -11], [x + 3, h, 8.4], 6, { sag: 1.2, lamps: 2 });
     light(m, r, 17.6, 0, -9.6, 3.6, { reach: 13, power: 2 });
     light(m, r, 2.6, 0, 7, 4, { reach: 14, power: 2 });
     light(m, r, -22.4, 8, -9.8, 3.4, { reach: 14, power: 2.4 });

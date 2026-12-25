@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { heaps } from '../heaps.mjs';
 import * as T from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 
@@ -219,9 +220,18 @@ try {
       spots = [...cells.values()].map((c) => c.p.map((v) => v / c.n));
       if (out.length <= limit) break;
     }
+    let few = sticks.sort((p, q) => q.worth - p.worth).slice(0, Math.round(limit / 9));
+    // What has lost its rope or its post on the way here would hang in the air: away with it.
+    const lone = new Set(
+      heaps([...out.map((t) => [...t.v.flatMap((i) => spots[i]), t]), ...few.map((t) => [...t.a, ...t.b, ...t.b, t]), ...panels.map((p) => [...[[p.u0, p.v0], [p.u1, p.v0], [p.u1, p.v1]].flatMap(([u, v]) => [0, 1, 2].map((k) => (k === p.ax ? p.at : k === p.u ? u : v))), p])], 1)
+        .slice(1)
+        .filter((q) => q.lo[1] > y + 2.5)
+        .flatMap((q) => [...q.of]),
+    );
+    out = out.filter((t) => !lone.has(t));
+    few = few.filter((t) => !lone.has(t));
     const used = [...new Set(out.flatMap((t) => t.v))],
-      place = new Map(used.map((i, n) => [i, n])),
-      few = sticks.sort((p, q) => q.worth - p.worth).slice(0, Math.round(limit / 9));
+      place = new Map(used.map((i, n) => [i, n]));
     // Whole numbers of 5 cm from the room's own point; colour as painted, not as light.
     const lamps = s.lamps.filter((l) => l.color[0] > l.color[2] && l.power > 0.3).sort((p, q) => q.radius * q.power - p.radius * p.power).slice(0, id === 'selvage.town' ? 60 : 14),
       w = [used.length, out.length, few.length, panels.length, lamps.length],
@@ -246,7 +256,7 @@ try {
     }
     for (const l of lamps) w.push(...cm(l.at), Math.round(l.radius * 100), ...ink({ rgb: l.color.map((v) => Math.min(0.94, v)), tex: 0 }));
     made[id] = Buffer.from(Uint16Array.from(w.map((v) => v & 65535)).buffer).toString('base64');
-    console.log(`${id}  ${tris.length} triangles, ${out.length} and ${few.length} sticks seen from afar, ${panels.length} panels on its outside, ${(made[id].length / 1024).toFixed(1)} kB`);
+    console.log(`${id}  ${lone.size ? `${lone.size} left out because they hung in the air, ` : ''}${tris.length} triangles, ${out.length} and ${few.length} sticks seen from afar, ${panels.length} panels on its outside, ${(made[id].length / 1024).toFixed(1)} kB`);
   }
   writeFileSync(
     OUT,

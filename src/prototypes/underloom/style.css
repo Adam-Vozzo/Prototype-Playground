@@ -1052,47 +1052,209 @@
 .ul-start [hidden] {
   display: none;
 }
-.ul-shelf-slots {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: min(560px, 100%);
+/* three games side by side, each with a picture of where it last slept */
+.ul-saves-box {
+  width: min(calc(960px * var(--t)), 100%);
 }
-.ul-slots {
+.ul-saves {
   display: grid;
-  gap: 8px;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ul-slot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px 8px;
-}
-.ul-slot-open {
-  flex: 1 1 260px;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 2px 8px;
-  min-height: 60px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
   text-align: left;
   text-shadow: none;
 }
-.ul-slot-open .ul-btn-note {
-  flex: 1 0 100%;
+.ul-save {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
-.ul-slot-open.is-on {
-  border-image-source: var(--ul-patch-on);
-  color: #1c1409;
-}
-.ul-slot-ask {
-  flex: 1 1 260px;
+.ul-save-open {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: rgb(22 17 12 / 0.86);
+  box-shadow: 0 0 0 var(--px) #0f0c09;
+  color: var(--bone);
   text-align: left;
+  cursor: pointer;
+  transition: transform var(--dur-2) var(--ease-out), background var(--dur-1) var(--ease-out);
+}
+/* basted round, and the one behind this screen in saffron */
+.ul-save-open::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, var(--seam) 0 8px, transparent 8px 13px) 0 0 / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, var(--seam) 0 8px, transparent 8px 13px) 0 100% / 100% 2px no-repeat,
+    repeating-linear-gradient(180deg, var(--seam) 0 8px, transparent 8px 13px) 0 0 / 2px 100% no-repeat,
+    repeating-linear-gradient(180deg, var(--seam) 0 8px, transparent 8px 13px) 100% 0 / 2px 100% no-repeat;
+  --seam: rgb(230 220 192 / 0.35);
+}
+.ul-save-open.is-on::after,
+.ul-save-open:focus-visible::after {
+  --seam: var(--thread);
+}
+.ul-save-open:active {
+  transform: scale(0.985);
+}
+.ul-save-open[aria-busy='true'] {
+  opacity: 0.7;
+}
+.ul-save .ul-save-pic {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9;
+}
+.ul-save-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 16px 14px;
+}
+.ul-save-do {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--thread);
+  font: 700 calc(16px * var(--t))/1.3 var(--plain);
+}
+.ul-save-room {
+  font: 400 calc(24px * var(--t))/1.15 var(--text);
+}
+.ul-save-more {
+  color: #cdc1a2;
+  font: 400 calc(16px * var(--t))/1.35 var(--plain);
+}
+.ul-save-hoops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  min-height: 25px;
+  margin: 4px 0 2px;
+}
+.ul-save-acts {
+  display: flex;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.ul-save-acts .ul-btn.is-quiet {
+  color: var(--bone);
+  text-shadow: 0 1px 0 #0f0c09, 0 0 6px #0f0c09;
+}
+.ul-save.is-asking {
+  justify-content: center;
+  gap: 14px;
+  padding: 18px;
+  background: rgb(22 17 12 / 0.94);
+  box-shadow: 0 0 0 var(--px) #0f0c09;
+}
+.ul-save.is-asking .ul-save-acts {
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-start;
+}
+.ul-save-ask {
+  font: 400 calc(21px * var(--t))/1.3 var(--text);
+}
+.ul-saves-say {
+  min-height: calc(23px * var(--t));
+  font: 400 calc(17px * var(--t))/1.35 var(--plain);
+}
+.ul-start.has-saves {
+  gap: 6px;
+}
+.ul-start.has-saves .ul-start-name {
+  top: clamp(24px, 9vh, 110px);
+  font-size: min(clamp(52px, 11vw, 150px), 20vh);
+}
+@media (hover: hover) {
+  .ul-save-open:hover {
+    transform: translateY(-3px);
+    background: rgb(36 28 20 / 0.92);
+  }
+  .ul-save-open:hover::after {
+    --seam: rgb(244 207 130 / 0.75);
+  }
+}
+/* sideways on a phone: picture beside the words, as small as they'll go */
+@media (max-height: 560px) {
+  .ul-save-hoops,
+  .ul-save-more.is-when {
+    display: none;
+  }
+  .ul-save .ul-save-pic {
+    aspect-ratio: 16 / 5;
+    object-fit: cover;
+  }
+  .ul-save-words {
+    padding: 6px 14px 9px;
+    gap: 0;
+  }
+  .ul-save-room {
+    font-size: calc(20px * var(--t));
+  }
+  .ul-save-acts,
+  .ul-save-acts .ul-btn {
+    min-height: 40px;
+  }
+}
+@media (max-width: 719px) and (orientation: portrait) {
+  .ul-saves {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .ul-save-open {
+    display: grid;
+    grid-template-columns: 38% 1fr;
+    align-items: center;
+  }
+  .ul-save .ul-save-pic {
+    aspect-ratio: auto;
+    height: 100% !important;
+    min-height: 84px;
+    object-fit: cover;
+  }
+  .ul-save-hoops,
+  .ul-save-more.is-when {
+    display: none;
+  }
+  .ul-save-words {
+    padding: 10px 12px;
+  }
+  .ul-save-room {
+    font-size: calc(20px * var(--t));
+  }
+  .ul-start.has-saves {
+    overflow-y: auto;
+    justify-content: flex-start;
+    padding-top: calc(var(--st) + 15vh);
+  }
+  .ul-start.has-saves .ul-start-name {
+    top: 40px;
+    font-size: min(16vw, 12vh);
+  }
+  .ul-start.has-saves .ul-saves-box {
+    margin-top: auto;
+  }
+}
+.ul-menu.is-only {
+  grid-template-columns: minmax(0, 1fr);
+  background: rgb(15 12 9 / 0.9);
+}
+.ul-menu.is-only .ul-menu-side {
+  display: none;
+}
+.ul-menu.is-only .ul-menu-page {
+  padding-left: calc(var(--sl) + 6vw);
+}
+.ul-menu.is-only .ul-leaf-back {
+  display: inline-flex;
 }
 @media (prefers-reduced-motion: no-preference) {
   .ul-start .ul-mark-l {

@@ -4,6 +4,7 @@ import { h } from '../../../lib/dom';
 import type { Action } from '../game/input';
 import type { Entity, Game, Ui } from '../game/types';
 import type { Loom } from '../game/game';
+import { current } from '../game/save';
 import { makeBench } from './bench';
 import { choose } from './choose';
 import { fontCss } from './fonts';
@@ -17,19 +18,23 @@ import { makeMenu, type Page } from './menu';
 import { makePress } from './plate';
 import { cap, nameOf, padHeld, padNav, steer, tapDrops, type Desk, type Layer, type Nav } from './parts';
 import { ink, surfaces } from './pix';
+import { cameFor } from './saves';
 import { makeStart, makeWait } from './start';
 import { makeTalk } from './talk';
 import { makeTouch } from './touch';
 
-/** Test pages and direct links to a place skip the first screen. */
+/** Test pages and direct links to a place skip the first screen. So does a game picked on it. */
 function straightIn() {
   const q = new URLSearchParams(location.hash.split('?')[1] ?? location.search);
-  return !q.has('title') && (q.has('debug') || q.has('area'));
+  return !q.has('title') && (q.has('debug') || q.has('area') || q.has('room') || q.has('play'));
 }
 
 export function makeUi(root: HTMLElement, game: Game): Ui {
   const { input } = game,
-    loom = game as Loom;
+    loom = game as Loom,
+    straight = straightIn();
+  // Practising is written down nowhere: the game that is open stays as it is.
+  if (cameFor() === 'practise') loom.leave(current());
   root.append(h('style', {}, fontCss));
   for (const [k, v] of Object.entries(surfaces())) root.style.setProperty(k, v);
 
@@ -199,7 +204,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     talk = makeTalk(panels, game, desk),
     lens = makeLens(glass, lensBox),
     pad = padNav();
-  const start = makeStart(panels, game, desk, () => ui.title(game.area.title, game.area.subtitle));
+  const start = makeStart(panels, game, desk, () => ui.title(game.area.title, game.area.subtitle), () => menu.show('settings', true));
 
   /* ---------- size ---------- */
   function fit() {
@@ -324,7 +329,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
         // the first place is ready
         first = false;
         wait.show(false);
-        if (!straightIn()) return start.show();
+        if (!straight) return start.show();
       }
       card.replaceChildren(h('span', { class: 'ul-title-thread', 'aria-hidden': 'true' }), h('span', { class: 'ul-title-name' }, title), h('span', { class: 'ul-title-sub' }, subtitle));
       card.classList.remove('is-in');

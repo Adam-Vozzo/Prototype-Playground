@@ -54,9 +54,7 @@ async function hush(d) {
   return d.until(() => g.save.events['#tuned'], 6, 'the door to let go');
 }
 async function toll(d) {
-  await d.wait(1);
-  if (!d.g.things.all.some((e) => e.planned === 'toll')) return d.fail('there is no Toll for it');
-  return true;
+  return d.until(() => d.g.things.all.some((e) => e.planned === 'toll'), 10, 'the Toll to be there');
 }
 const w = g.world,
   said = {};

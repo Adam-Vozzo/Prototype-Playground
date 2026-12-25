@@ -38,7 +38,7 @@ const shapes: Shapes = {
     r.mark('notion', -3.6, 33, -16);
     c.clutter(m, -2.6, 33, -16.6, 0, ['crate', 'bucket'], { n: 2, wide: 1.2 });
     m.lamp(-4.4, 34.6, -15, 0xffd9a0, 7, 0.9);
-    r.water(0, 0.35, 0, 34.8, 34.8, 0.35, 0x26352c, { shallow: true });
+    r.water(0, 0.35, 0, 34.8, 34.8, 0.35, 0x26352c, { shallow: true, mirror: 0x22302a });
     r.mark('spare', p[0], p[1], p[2]);
     skyhole(m, r, 0, 86.6, 0, 14, 14, 84, { n: 5, power: 2.4 });
     k.light(m, r, a[0] - 3.4, a[1], a[2] + 5.4, { kind: 'post' });
@@ -68,7 +68,7 @@ const shapes: Shapes = {
     for (const [side, x, y, w] of [['e', 4.6, 14, 5], ['e', -2.4, 16, 5], ['e', -9.6, 18, 5.4], ['n', 11, 20, 5], ['n', 4.4, 22, 5], ['n', -2.4, 24, 5]] as const) shelf(m, r, side, x, y, w, 4.4, { strut: 2 });
     shelf(m, r, 'n', -10.6, 25.4, 6, 4.4, { strut: 2 });
     shelf(m, r, 'w', 5.4, 26, 14, 4.2, { strut: 2 });
-    r.water(0, 11.3, 0, 38.8, 30.8, 11.3, 0x16241f, { });
+    r.water(0, 11.3, 0, 38.8, 30.8, 11.3, 0x16241f, { mirror: 0x33463f });
     r.mark('bed', 14.6, 12, 12, -Math.PI / 2);
     r.mark('lint', 17.6, 1.6, -4);
     r.mark('glim', 0, 5, -4);

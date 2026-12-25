@@ -26,12 +26,12 @@ const palettes: Record<string, Palette> = {
   thrumsRag: room(0x4a3d38, 0x8c7a66, 0xa89c84, 0x231b1d),
   thrumsStraw: room(0x5a4a2a, 0x92805a, 0xb4a274, 0x261e12),
   /** Stone, moss and an outdoor sort of light. */
-  thrumsStone: room(0x4a5244, 0xa6ae94, 0xc8d2b4, 0x20251f),
+  thrumsStone: room(0x4a5244, 0xa6ae94, 0xc8d2b4, 0x20251f, { sunPower: 2 }),
   thrumsRope: room(0x46361f, 0x84694a, 0xa58c62, 0x20170f),
   /** Tar. What is not in the sun is nearly black, and one thing in it is red. */
   thrumsTar: room(0x37302a, 0x9a8e7e, 0xbcb09c, 0x1c1713),
-  thrumsHemp: room(0x6a5d42, 0x968b6c, 0xb8ac88, 0x241f16, { fogFar: 420 }),
-  thrumsIron: room(0x363c3e, 0x7e888a, 0xa2aeae, 0x171b1d),
+  thrumsHemp: room(0x7a6c4c, 0xc2b48c, 0xe2d4ac, 0x2a241a, { fogFar: 420, sunPower: 2 }),
+  thrumsIron: room(0x3c4244, 0xaab4b4, 0xc8d2d0, 0x1c2022),
   thrumsJars: room(0x4e3c20, 0x8c754c, 0xae9a6c, 0x1e170f),
   /** From green at the top to nothing at the bottom. */
   thrumsDrop: room(0x1d2a22, 0x74896f, 0x98b298, 0x0f1612, { fogFar: 420, low: { y: 26, color: 0x101a16, thickness: 0.7, soften: 30 } }),

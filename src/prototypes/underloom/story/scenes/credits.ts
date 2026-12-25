@@ -49,7 +49,5 @@ export async function credits(s: Stage, game: Game, end: 'hold' | 'finish' | 'ti
   if (s.skipped) return;
   const list = rows(now(game), end),
     secs = 9 + list.length * 2.6;
-  if (game.ui.credits) await game.ui.credits(list, secs);
-  else
-    for (const r of list) await s.caption(`${r.role}: ${r.names.join(', ')}`, 2.4);
+  await s.credits(list, secs);
 }

@@ -1,5 +1,5 @@
-/** Stopped time: resume, map, logbook, sewing basket, controls, settings, travel, start over, and the way out. */
-import { ArrowLeft, X } from 'lucide';
+/** Stopped time: resume, map, logbook, sewing basket, controls, settings, travel, and the way out. */
+import { ArrowLeft } from 'lucide';
 import { h } from '../../../lib/dom';
 import { glyphs, type Action } from '../game/input';
 import type { Game } from '../game/types';
@@ -8,9 +8,10 @@ import { basket } from './basket';
 import { logbook, unread } from './logbook';
 import type { PageKeys } from './shelf';
 import { button, type Desk, type Layer } from './parts';
+import { again } from './saves';
 import { wordmark } from './start';
 
-export type Page = 'log' | 'basket' | 'controls' | 'settings' | 'travel' | 'over';
+export type Page = 'log' | 'basket' | 'controls' | 'settings' | 'travel';
 
 export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (region?: string) => void) {
   let open = false,
@@ -55,7 +56,10 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
       tab('controls', 'Controls'),
       tab('settings', 'Settings'),
       game.area.stations?.length ? tab('travel', 'Travel') : null,
-      tab('over', 'Start over'),
+      item(game.area.id === 'sampler' ? 'Leave' : 'Save and leave', () => {
+        (game as Loom).persist();
+        again('title');
+      }),
       h('a', { class: 'ul-item', href: '#/' }, h('span', {}, 'Library')),
     ].filter((r) => r !== null);
     const p = game.player,
@@ -69,7 +73,9 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
     rows.forEach((r, i) => r.style.setProperty('--i', String(i)));
   }
 
+  let alone = false;
   function turn(to: Page | null, focus = true) {
+    if (!to && alone && page) return close();
     const from = page;
     page = to;
     el.dataset.page = to ?? '';
@@ -236,26 +242,6 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
         ],
       ];
     },
-    over() {
-      const n = Object.keys(game.save.log).length;
-      return [
-        'Start over',
-        [
-          h('p', { class: 'ul-note' }, `This unpicks everything: ${n} ${n === 1 ? 'slip' : 'slips'} in the logbook, your notions, your lint and every finished job. Settings stay as they are.`),
-          h(
-            'div',
-            { class: 'ul-start-row is-left' },
-            button('Unpick it all', () => {
-              (game as Loom).unpick();
-              // drop any test address, then begin again from the first screen
-              history.replaceState(null, '', location.pathname + '#/underloom');
-              location.reload();
-            }, { icon: X, class: 'is-danger' }),
-            button('Keep it', () => turn(null)),
-          ),
-        ],
-      ];
-    },
   };
 
   const layer: Layer = {
@@ -296,9 +282,12 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
     get open() {
       return open;
     },
-    show(at?: Page) {
+    /** `only`: just that page, over the title screen, and back to it. */
+    show(at?: Page, only = false) {
       if (open) return;
       open = true;
+      alone = only;
+      el.classList.toggle('is-only', only);
       build();
       turn(null);
       host.append(el);

@@ -18,6 +18,7 @@ import { board, pickup, prop } from '../../../sim/props';
 import type { Live, Room } from '../../types';
 import { goings, neighbours } from './changes.live';
 import { told } from './hands';
+import { blind } from './habits';
 import { haze } from './haze';
 import { mends } from './mends';
 import { NET } from './ways';
@@ -73,6 +74,7 @@ export const town: Live = async (r) => {
   const folk = await neighbours(r),
     changing = await goings(r, k, folk);
   await nibs(r);
+  blind(r);
 
   let open = game.save.flags['gate.sampler'] ? 1 : 0,
     shut = 0,

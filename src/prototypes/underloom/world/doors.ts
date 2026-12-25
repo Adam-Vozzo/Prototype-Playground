@@ -10,6 +10,7 @@ import { Mason, type Coat } from '../areas/mason';
 import type { Loom } from '../game/game';
 import type { Mover } from '../game/solids';
 import { thing } from '../game/registry';
+import { seal, sealFor } from '../sim/goods/seals';
 import type { Entity, SoundLoop, V3 } from '../game/types';
 import type { Lamp } from '../look/light';
 import type { Skin } from '../look/materials';
@@ -177,6 +178,9 @@ class Shutter {
 /** What stands in the way of going through from one side. */
 export type Bar = 'latched' | 'sealed' | 'locked' | 'held' | null;
 
+/** Seals that somebody has to open, by pulling the thread, ringing or melting them. The others give when what holds them has happened. */
+const hands = ['unpick', 'toll', 'wick'];
+export const byHand = (d: DoorPlan) => d.kind === 'seal' && hands.some((id) => String(d.needs ?? '').includes(id));
 /** A drop that comes out somewhere else altogether. */
 export const long = (d: DoorPlan) => d.kind === 'drop' && !!d.at && !!d.atB && Math.hypot(d.at[0] - d.atB[0], d.at[1] - d.atB[1], d.at[2] - d.atB[2]) > 12;
 export const airy = (d: DoorPlan) => d.kind === 'arch' || (d.kind === 'drop' && !long(d));
@@ -215,7 +219,7 @@ export class Door {
       for (const e of this.ends) this.shutters.push(new Shutter(game, world, e.frame, wide, high));
       if (!this.dead) this.car = new Car(world, this, wide, high);
     } else this.shutters.push(new Shutter(game, world, this.ends[0].frame, wide, high));
-    if (plan.kind === 'seal' && !game.save.doors[plan.id]) this.tie(wide, high);
+    if (plan.kind === 'seal' && !byHand(plan) && !game.save.doors[plan.id]) this.tie(wide, high);
     if (long(plan)) this.fall = new Fall(world, this);
     else if (plan.kind === 'drop' && plan.at && plan.atB) this.line(plan.at, plan.atB, wide, high);
   }
@@ -304,6 +308,18 @@ export class Door {
       this.world.owner.set(e, site);
       site.window.things.add(e);
     };
+    // Sewn up, waxed shut, or waiting for a bell. One on either side, and whichever is opened opens both.
+    if (byHand(plan) && !game.save.doors[plan.id])
+      add(
+        seal(site.window, sealFor(String(plan.needs)), put(0, 0, 0.16), {
+          yaw: yawOf(end.face) + Math.PI,
+          wide: s.wide,
+          high: s.high,
+          solid: false,
+          gone: () => !!game.save.doors[plan.id],
+          open: () => (this.unlatch(), game.sound.play('door.seal', s.mid)),
+        }),
+      );
     if (plan.kind === 'latch' && plan.from === site.id && !game.save.doors[plan.id]) {
       const m = new Mason(site.solids, site.light),
         lever = m.part(() => {
@@ -342,7 +358,7 @@ export class Door {
         ...thing('shut-door', new T.Object3D(), ['interact'], flat(end.face) ? put(0, s.high / 2, 0.2) : put(0, 0, 0.7)),
         radius: 0.2,
         height: 1.4,
-        interact: { label: 'Try the shutter', radius: 1.8, ready: () => s.shut && !this.seal?.t && !!this.barred(site.id), use: () => this.refuse(site.id) },
+        interact: { label: 'Try the shutter', radius: 1.8, ready: () => s.shut && !this.seal?.t && !!this.barred(site.id) && !(byHand(plan) && game.player.has(String(plan.needs))), use: () => this.refuse(site.id) },
         update() {},
       });
   }
@@ -372,6 +388,8 @@ export class Door {
     } else {
       const near = mine && far < (s.open ? 4.4 : 3.3);
       if (this.seal && (this.seal.t || (near && both && met(plan.needs, (t) => game.player.has(t))))) this.untie(dt);
+      // Whatever it wanted a hand for may have come about in some other way.
+      else if (near && both && bar === 'sealed' && byHand(plan) && met(plan.needs, (t) => !hands.includes(t) && game.player.has(t))) this.unlatch();
       s.want = near && both && !this.barred(here) && !this.seal ? 1 : 0;
       s.stuck = near && !both && !bar && !this.dead;
     }

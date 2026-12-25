@@ -69,7 +69,7 @@ export class Brush {
   tone = new Pile(U, 1 << 21);
   /** Room it stands in for (0 none), lamplight, own light. */
   misc = new Pile(U, 1 << 21);
-  index = new Pile((n) => new Uint32Array(n), 1 << 19);
+  index = new Pile((n) => new Uint32Array(n), 1 << 20);
   /** Soft lights: middle, corner and size, colour and how bright, room, how much it wanders. */
   halo = { pos: new Pile(F, 1 << 12), way: new Pile(F, 1 << 12), tone: new Pile(U, 1 << 12), misc: new Pile(U, 1 << 12), index: new Pile((n) => new Uint32Array(n), 1 << 12) };
   /** Threads side by side: sheets of lines that thin out to a haze. `s` metres across them, spacing, thickness; colour and how solid; room. */
@@ -162,6 +162,38 @@ export class Brush {
   }
   tri(a: P3, b: P3, c: P3, m: Mat) {
     this.quad(a, b, c, c, m);
+  }
+  /** One more corner, halfway from one to another. */
+  private between(u: number, v: number) {
+    for (const [pile, n] of [[this.pos, 3], [this.uvs, 2], [this.nrm, 4], [this.tone, 4], [this.misc, 4]] as [Pile<Float32Array>, number][])
+      for (let j = 0; j < n; j++) pile.push((pile.data[u * n + j] + pile.data[v * n + j]) / 2);
+    return this.pos.n / 3 - 1;
+  }
+  /** Put the triangle at `i` under a room's number, with corners of its own: those next to it stay as they are. */
+  apart(i: number, room: number) {
+    for (let k = i; k < i + 3; k++) {
+      const u = this.index.data[k],
+        own = this.between(u, u);
+      this.index.data[k] = own;
+      this.misc.data[own * 4] = room;
+    }
+  }
+  /** Cut the triangle at `i` in two across its longest side, if that is longer than `least`: one half stays there, the other goes to the end. */
+  halve(i: number, least: number) {
+    const at = this.index.data,
+      p = this.pos.data,
+      side = (k: number) => {
+        const [u, v] = [at[i + k] * 3, at[i + ((k + 1) % 3)] * 3];
+        return Math.hypot(p[u] - p[v], p[u + 1] - p[v + 1], p[u + 2] - p[v + 2]);
+      },
+      sides = [side(0), side(1), side(2)],
+      k = sides.indexOf(Math.max(...sides));
+    if (sides[k] <= least) return false;
+    const [u, v, w] = [at[i + k], at[i + ((k + 1) % 3)], at[i + ((k + 2) % 3)]],
+      mid = this.between(u, v);
+    this.index.data.set([u, mid, w], i);
+    this.index.push(mid, v, w);
+    return true;
   }
   /** Faces: any of n s e w t b. */
   box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, m: Mat, faces = 'nsewtb', top?: Mat) {

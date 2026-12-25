@@ -41,6 +41,8 @@ const SWIM_GAP = 0.3;
 const p = new T.Vector3();
 const box = new T.Box3();
 const none = new T.Vector3();
+const down = new T.Vector3(0, -1, 0);
+const LOOSE = new Set(['earth', 'cloth']);
 const stream = new T.Vector3();
 
 export class Around {
@@ -107,10 +109,16 @@ export class Around {
     return null;
   }
 
-  /** Loose lint deep enough to be under: a 'trigger' zone called 'lint' whose top is the surface people walk on. */
+  /**
+   * Loose lint deep enough to be under: a 'trigger' zone called 'lint' says where, up to a little over its top, and what is underfoot has
+   * to be soft. Boards laid across it are boards.
+   */
   lint(at: V3): Zone | null {
     for (const z of this.game.solids.zones)
-      if (z.kind === 'trigger' && z.id === 'lint' && z.on !== false && at.x > z.box.min.x && at.x < z.box.max.x && at.z > z.box.min.z && at.z < z.box.max.z && Math.abs(at.y - z.box.max.y) < 0.9) return z;
+      if (z.kind === 'trigger' && z.id === 'lint' && z.on !== false && at.x > z.box.min.x && at.x < z.box.max.x && at.z > z.box.min.z && at.z < z.box.max.z && at.y > z.box.min.y - 0.1 && at.y < z.box.max.y + 1.4) {
+        const under = this.game.solids.ray(p.copy(at).setY(at.y + 0.35), down, 1.3);
+        if (under && LOOSE.has(under.surface)) return z;
+      }
     return null;
   }
 

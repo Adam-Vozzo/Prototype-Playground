@@ -8,6 +8,8 @@ export interface Rigging {
   yaw: number;
   /** Radians, + looks down on the hero. */
   pitch: number;
+  /** Which way "up" on the stick is. The picture's own way, except while it comes round on a wall by itself: that must not steer them. */
+  stick(x: number, y: number): number;
   update(dt: number, game: Game, shake: number): void;
   /** One shove along `dir`, for a blow of `power` 0..1. It springs straight back. */
   kick(dir: T.Vector3, power: number): void;
@@ -62,6 +64,10 @@ export function makeCamera(game: Game): Rigging {
     snug = 1, // how much of the distance a doorway leaves
     cramped = 0,
     round: number | null = null, // where it is turning, out of a tight corner
+    scale = 0, // they are going up a wall, or from one to the other
+    offWall = 9, // seconds since they were last on one
+    mine = 0, // the yaw it left, to see whether somebody else has had hold of it
+    hold = 0, // what to add to the yaw for the stick to go on meaning what it did
     hang = 0,
     lying = 0,
     flung = 0, // thrown on the bias, by how hard
@@ -126,9 +132,17 @@ export function makeCamera(game: Game): Rigging {
     gaze.lerp(q.normalize(), T.MathUtils.smoothstep(blend, 0, 1)).normalize();
   }
 
+  const pushed = { x: 0, y: 0 };
   const r: Rigging = {
     yaw: 0,
     pitch: REST,
+    stick(x, y) {
+      const len = Math.hypot(x, y);
+      // Let go, pointed somewhere new, or turned by hand: from here on it is read by the picture there is now.
+      if (r.yaw !== mine || len < 0.25 || x * pushed.x + y * pushed.y < len * 0.8) hold = 0;
+      if (!hold) (pushed.x = len ? x / len : 0), (pushed.y = len ? y / len : 0);
+      return hold;
+    },
     kick(d, power) {
       if (!calm.matches && game.save.settings.shake) shove.copy(d).normalize().multiplyScalar(0.07 * clamp(power, 0, 1));
     },
@@ -137,6 +151,7 @@ export function makeCamera(game: Game): Rigging {
       for (const v of [at, pivot, chest, focus, game.camera.position]) v.applyMatrix4(m);
       level += at.y - y;
       r.yaw += turn;
+      mine = r.yaw;
       gaze.transformDirection(m);
       wary = paired = null;
       game.camera.rotation.set(0, 0, 0);
@@ -151,7 +166,8 @@ export function makeCamera(game: Game): Rigging {
       level = p.pos.y;
       boom = (g.tuning as Tuned).camera.back;
       home = null;
-      fall = lock = grip = aim = talk = show = dread = hang = lying = lead = cramped = flung = 0;
+      fall = lock = grip = aim = talk = show = dread = hang = lying = lead = cramped = flung = scale = hold = 0;
+      offWall = 9;
       wary = paired = round = null;
       snug = 1;
       shove.set(0, 0, 0);
@@ -167,7 +183,8 @@ export function makeCamera(game: Game): Rigging {
       /* the player's hand */
       const turned = Math.abs(i.look.x) + Math.abs(i.look.y) > 1e-4;
       idle = turned ? 0 : idle + dt;
-      if (turned) round = null;
+      if (turned || r.yaw !== mine) round = null;
+      if (turned || p.aiming) hold = 0;
       const slower = 1 - 0.45 * aim;
       r.yaw -= i.look.x * slower;
       r.pitch = clamp(r.pitch + i.look.y * slower, -1.05, 1.3);
@@ -193,16 +210,21 @@ export function makeCamera(game: Game): Rigging {
         else focus.lerp(spot, damp(12, dt));
       }
 
+      /* on a wall, and on the way across to the next one */
+      const wall = p.move === 'cling' || p.move === 'ledge' ? p.wallNormal : null;
+      offWall = wall ? 0 : p.grounded ? 9 : offWall + dt;
+      scale += ((offWall < 0.9 && !foe && !friend && !p.aiming ? 1 : 0) - scale) * damp(6, dt);
+
       /* following */
-      const k = damp(c.ease, dt);
+      const k = damp(c.ease * (1 - 0.55 * scale), dt);
       at.x += (p.pos.x - at.x) * k;
       at.z += (p.pos.z - at.z) * k;
       const resting = p.grounded || p.move === 'ledge' || p.move === 'cling' || p.move === 'pole' || p.move === 'swim';
-      const want = resting ? p.pos.y - (p.stepped ?? 0) : clamp(level, p.pos.y - 1.5, p.pos.y + 0.25);
+      const want = resting ? p.pos.y - (p.stepped ?? 0) : clamp(level, p.pos.y - 1.5 + 1.1 * scale, p.pos.y + 0.25);
       level += (want - level) * damp(resting ? 9 : 20, dt);
       at.y += (level - at.y) * damp(resting ? 9 : 16, dt);
       // Never so far behind that the hero leaves the picture.
-      at.y = clamp(at.y, p.pos.y - 2.1, p.pos.y + 1.2);
+      at.y = clamp(at.y, p.pos.y - 2.1 + 1.5 * scale, p.pos.y + 1.2);
       const lagX = at.x - p.pos.x,
         lagZ = at.z - p.pos.z,
         lag = Math.hypot(lagX, lagZ);
@@ -254,10 +276,14 @@ export function makeCamera(game: Game): Rigging {
           round = home;
           home = null;
         } else if (round !== null) {
-          const left = turnTo(r.yaw, round);
-          r.yaw += left * damp(4, dt);
+          const left = turnTo(r.yaw, round),
+            by = left * damp(offWall < 0.9 ? 6.5 : 4, dt);
+          r.yaw += by;
+          if (offWall < 0.9) hold -= by;
           if (Math.abs(left) < 0.03) round = null;
-        } else if (idle > (flung > 0.2 || dream ? 0.3 : i.device === 'keys' ? 2.5 : 1) && speed > 2 && !p.aiming && (dream || !(i.device === 'keys' && i.locked))) {
+        } else if (wall && idle > 0.5 && !p.aiming && room(r.yaw, r.pitch, 2.6) < 2.3) {
+          sidle(wall);
+        } else if (offWall > 0.9 && idle > (flung > 0.2 || dream ? 0.3 : i.device === 'keys' ? 2.5 : 1) && speed > 2 && !p.aiming && (dream || !(i.device === 'keys' && i.locked))) {
           // Swing round behind a runner, but not when they run at the camera.
           const gap = turnTo(r.yaw, dream ? leading(p) : headingOf(p.vel));
           const pull = Math.abs(gap) > 2.5 && !dream ? 0 : Math.sin(clamp(gap, -Math.PI / 2, Math.PI / 2));
@@ -281,7 +307,7 @@ export function makeCamera(game: Game): Rigging {
       const climb = flung * clamp(p.vel.y / 16, -0.6, 1);
       // Over whoever is lying on the floor.
       lying += ((p.move === 'dead' ? 1 : 0) - lying) * damp(2.2, dt);
-      const tip = fall * 0.3 * (1 - lock) + (p.move === 'glide' ? 0.08 : 0) - hang * 0.2 + lying * 0.42 - dread * 0.05 - climb * 0.26;
+      const tip = fall * 0.3 * (1 - lock) + (p.move === 'glide' ? 0.08 : 0) - hang * 0.2 + lying * 0.42 - dread * 0.05 - climb * 0.26 - scale * 0.24;
       const pitch = clamp(r.pitch + tip, -1.05, 1.35);
 
       /* where it stands */
@@ -292,7 +318,7 @@ export function makeCamera(game: Game): Rigging {
       side += ((c.side + (c.aimSide - c.side) * aim + 0.35 * dread) * (near > 0.3 ? flank : 1) - side) * damp(near > 0.3 ? 5 : 12, dt);
       right.set(-Math.cos(r.yaw), 0, Math.sin(r.yaw));
       // Running across the picture, more of it lies ahead than behind.
-      const across = (p.vel.x * right.x + p.vel.z * right.z) * (1 - aim) * (1 - near);
+      const across = (p.vel.x * right.x + p.vel.z * right.z) * (1 - aim) * (1 - near) * (1 - scale);
       lead += (clamp(across * 0.22, -1.8, 1.8) - lead) * damp(3, dt);
       behind(r.yaw, pitch, dir);
       chest.copy(p.pos);
@@ -359,6 +385,7 @@ export function makeCamera(game: Game): Rigging {
         p.skin.uniforms.uFade.value = Math.min(close, (p.mercy ?? 0) > 0 ? 0.76 : 1);
       }
       g.camera.updateMatrixWorld();
+      mine = r.yaw;
     },
   };
 
@@ -376,6 +403,13 @@ export function makeCamera(game: Game): Rigging {
       near = Math.min(near, d);
     }
     return shut > 1 ? Math.max(0.45, (near * 0.9) / back) : 1;
+  }
+  /** With their back to another wall there is no standing behind them: look along the two of them, from the side that has room or is nearer. */
+  function sidle(n: T.Vector3) {
+    const along = headingOf(n) + Math.PI / 2,
+      worth = (yaw: number) => room(yaw, 0, 3.6) - 0.4 * Math.abs(turnTo(r.yaw, yaw)),
+      best = worth(along) > worth(along + Math.PI) ? along : along + Math.PI;
+    if (Math.abs(turnTo(r.yaw, best)) > 0.1 && room(best, 0, 3.6) > room(r.yaw, r.pitch, 3.6) + 0.3) round = best;
   }
   /** Nose to a wall: find the nearest way to turn that has room, or at least more than `now`. */
   function turnOut(now: number) {

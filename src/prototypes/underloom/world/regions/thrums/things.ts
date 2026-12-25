@@ -108,7 +108,22 @@ export function swing(r: Room, at: P3, yaw: number, build: () => void, o: { each
 export function cups(r: Room, list: [number, number, number, number][]) {
   const { game: g } = r,
     all = list.map(([x, y, z, w], i) => {
-      const part = r.m.part(() => k.teacup(r.m, 0, 0, 0, w, { yaw: i * 0.9, fill: i === 10 ? 'none' : 'earth', strings: Math.min(4, 30 - y - w * 0.72) }), true);
+      const part = r.m.part(() => {
+        k.teacup(r.m, 0, 0, 0, w, { yaw: i * 0.9, fill: i === 10 ? 'none' : 'earth', strings: Math.min(4, 30 - y - w * 0.72), plant: i === 2 || i === 4 ? 0 : 4 });
+        const top = w * 0.6;
+        // One bean, going up the string it was given.
+        if (i === 2) {
+          const leaf: Coat = { tex: 'plain', tint: 0x8fbf5a, solid: false, double: true };
+          c.tube(r.m, Array.from({ length: 14 }, (_, j): P3 => [Math.sin(j * 1.1) * (0.5 - j * 0.03), top + j * 0.26, Math.cos(j * 1.1) * (0.5 - j * 0.03)]), 0.07, { ...leaf, double: false }, { n: 5 });
+          for (const [j, q] of [[3, 0.7], [6, 0.6], [9, 0.45]] as const) for (const e of [-1, 1]) r.m.quad([0, top + j * 0.26, 0], [e * q * 0.6, top + j * 0.26 + 0.2, q], [e * q * 1.5, top + j * 0.26, q * 0.6], [e * q * 0.8, top + j * 0.26 - 0.1, 0], leaf);
+        }
+        // Somebody has clipped the moss in the fifth into a smaller cup. With a handle.
+        if (i === 4) {
+          const moss: Coat = { tex: 'thrum', tint: 0x86a85c, solid: false, cell: 2 };
+          c.turned(r.m, 0, top, 0, [[0, 0.4], [0.2, 0.62], [0.6, 0.84], [1.05, 0.95]], 10, moss, { caps: 'top' });
+          c.tube(r.m, [[0.8, top + 0.85, 0], [1.4, top + 0.8, 0], [1.4, top + 0.35, 0], [0.66, top + 0.25, 0]], 0.13, moss, { n: 5 });
+        }
+      }, true);
       r.m.place(part, x, y, z);
       return { part, w, at: r.p(x, y, z), tip: 0, held: 0, to: i ? list[i - 1] : null, poured: false };
     }),

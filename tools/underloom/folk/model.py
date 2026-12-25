@@ -263,6 +263,8 @@ class Figure:
         # What the parts made from here on are: 0 the body, 1 what can be taken off it (which casts no shade on the
         # body beneath), 2 and up for loose things, shaded by nothing but themselves.
         self.layer = 0
+        # Told to the game with the model: `node.userData` there.
+        self.extras = {}
 
     def joint(self, name, parent=None, at=(0, 0, 0), pose=I3):
         assert name not in self.joints, name
@@ -476,7 +478,7 @@ class Figure:
             "extensionsUsed": ["KHR_mesh_quantization"],
             "extensionsRequired": ["KHR_mesh_quantization"],
             "scene": 0,
-            "scenes": [{"nodes": roots}],
+            "scenes": [{"nodes": roots, **({"extras": self.extras} if self.extras else {})}],
             "nodes": nodes,
             "meshes": meshes,
             "materials": materials,

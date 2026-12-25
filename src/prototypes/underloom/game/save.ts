@@ -46,6 +46,8 @@ export const erase = (n: number) => {
     /* nothing there, then */
   }
 };
+/** Write a whole game into a slot: a copy of another, or one that was erased by mistake. */
+export const put = (n: number, s: Save) => write(slot(n), s);
 /** Has anything happened in it? If not, it begins at the beginning. */
 export const begun = (s: Pick<Save, 'events' | 'rooms' | 'flags' | 'log'>) => !!s.events['#opened'] || [s.rooms, s.flags, s.log].some((o) => Object.keys(o).length > 0);
 /** What is in a slot, for a list of them. null: nothing yet. */

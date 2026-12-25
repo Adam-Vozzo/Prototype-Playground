@@ -49,3 +49,19 @@ explains `scene`, `hand` (the four Hands' words round their fights) and `ending`
 - 60 frames a second worth of cost: the room check's budget lines are green.
 - Two pictures per room looked at critically at the game's own camera, and the weak ones redone.
 - The page the owner follows has the region's best four pictures.
+
+## Learned building the Thrums
+
+What eighteen rooms taught, most of it the slow way. The code is in `world/regions/thrums/`; `bits.ts` and `dress.ts` are worth stealing from.
+
+- **All rooms standing before any is dressed.** With every room plain, one walk from end to end finds what eighteen finished pictures hide: a door you can't reach, a drop that takes you nowhere, two rooms that are the same room.
+- **Ask of each room what it is packed with.** Shut rooms looked alike until each had one stuff for walls (rag bales, straw, quay stone, rope, tar, hemp, iron) and a palette whose `ground` is that stuff's own colour, because indoors `ground` is what the walls throw back. One stuff, one colour, one big thing. A second idea made every one of them worse.
+- **Fog indoors is darker than the wall in front of it, and starts late.** 30 to 340 m here. Pale fog at 15 m turns any room into the same room.
+- **Tear a hole on the side of the sun.** `torn()` in `dress.ts` cuts the wall, lets the outside and the day in, hangs loose ends in it and leaves a mark for a bar of light. The sun is in the south west and low, so holes in the north and east light nothing. Put it where the ray ends on the thing the room is about, and look up which doors that wall has first.
+- **A thing hung beats a thing standing.** Cables from beam to beam with cloth, cords and lamps under them make a wood out of a corridor for 6,000 triangles, and nobody walks into it.
+- **Edges 0.6 m thick, with something lashed under them.** `planks()` and `shelf()` do it. A thin floor seen from below is a card, whatever is painted on it. `pink.mjs` finds them.
+- **At a crossroads, put some of the far end at the mouth of each road.** Rings before the Weights, white cloth before the Drifts, each with a lamp and a now-and-then sound of its own colour. It has to be 10 m tall to be seen across a shaft of 48. No signposts were needed.
+- **Shelves for people: 2.2 m up, at most 1.6 m across.** The hero can do more, and a person does it on the third try, which is twice too many.
+- **Cords through a floor are a cage.** Things hung from above end at the underside of whatever passes over them, not at the ceiling.
+- **Sixteen textures go quickly.** `frame()` takes two, lamps one, a teacup two. Use the wall's own stuff again for what hangs from the ceiling and frames the hole.
+- **Light a room for what it is like to stand in it, at the game's own camera.** The quick picture of `room.mjs` is right about shape and far too kind about darkness.

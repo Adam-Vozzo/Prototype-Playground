@@ -142,7 +142,7 @@ const shapes: Shapes = {
   /* 36 x 28 x 36. Where the warp was weighted: rows of clay rings, each with a name. In at the east on a gallery, y 10. */
   weights(m, r) {
     // Iron plate, sweating; the rings are the only warm thing in it, and the sun comes along the rows.
-    const plate: Coat = { tex: 'plateiron', tint: 0xb4bcc0, solid: 'metal', cell: 3.4, foot: 0.4 },
+    const plate: Coat = { tex: 'plateiron', tint: 0xf2e6d8, solid: 'metal', cell: 3.4, foot: 0.4 },
       gap: Hole = ['s', 3, 14, 14.4, 24.4];
     r.floor({ ...k.rock, tint: 0x9c9a94, cell: 3 });
     for (const s of ['n', 'e', 'w'] as const) r.wall(s, plate);

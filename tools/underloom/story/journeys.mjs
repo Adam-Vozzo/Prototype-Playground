@@ -100,7 +100,7 @@ export async function play(i, { hear, reads = new Set(), seed = 1, chatty = 0.7 
     if (d.when && !d.when(now(game))) return;
     const over = [],
       stage = {
-        game, skipped: false, shot: async () => {}, frame: async () => {}, wait: async () => {}, until: async () => {}, every: () => quiet, sound: quiet,
+        game, skipped: false, shot: async () => {}, frame: async () => {}, wait: async () => {}, credits: async () => {}, until: async () => {}, every: () => quiet, sound: quiet,
         over: async (_t, f) => f(1), finally: (f) => over.push(f), say: async (e, lines) => speak(game, id.split('.')[0], lines, id),
         caption: async (text) => hear?.({ who: '', text }, null, { who: '', room, save: s, n: now(game), scene: id, player: i }),
       },

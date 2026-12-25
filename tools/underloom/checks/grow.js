@@ -402,6 +402,39 @@ const chimney = (x, wide) => {
 check('Ladder: five seconds of a chimney 2.4 m wide, m up', Math.max(chimney(-20.5, 2.4), 0), 6, 20.5);
 check('Ladder: and of one 5 m wide, still up, m', chimney(-40.5, 5), 3, 15);
 check('Ladder: 7 m is too wide for one, m up', chimney(-48.5, 7), 0, 5.2);
+/** The same with nothing but Jump, by somebody who began it facing the wall: what they see of it, and what their stick goes on meaning. */
+{
+  own('ladder');
+  at(-20.5, 0, 20, Math.PI / 2, 0.8);
+  i.device = 'pad';
+  i.virtual.y = 1;
+  i.press('jump');
+  let top = 0,
+    near = 0,
+    all = 0,
+    on = 0,
+    bent = 0;
+  // Still leaning on it while the picture comes round.
+  until(0.7, () => false, () => {
+    if (p.move !== 'cling') return;
+    i.press('jump', false);
+    bent = Math.max(bent, Math.abs(p.wish.z));
+  });
+  const round = Math.abs(g.rigging.yaw - Math.PI / 2);
+  i.virtual.y = 0;
+  until(4, () => false, () => {
+    all++;
+    top = Math.max(top, p.pos.y);
+    if (g.camera.position.distanceTo(new V(p.pos.x, p.pos.y + 1, p.pos.z)) < 1.5) near++;
+    i.press('jump', p.move !== 'cling' || ++on % 10 < 5);
+  });
+  stop();
+  i.device = 'keys';
+  check('Ladder: on Jump alone, four seconds of a chimney, m up', top, 10, 20.5);
+  check('Ladder: the picture comes round to look along the walls, radians', round, 1, 2);
+  check('Ladder: and that does not steer them: the stick bends by', bent, 0, 0.12);
+  check('Ladder: time the camera spends in their back', near / all, 0, 0.1);
+}
 await rest();
 });
 

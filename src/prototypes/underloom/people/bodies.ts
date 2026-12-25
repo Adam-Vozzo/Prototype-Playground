@@ -34,11 +34,6 @@ const get =
     const [u, m] = await Promise.all([url(), make()]);
     return [u.default, m];
   };
-const plain: Pick<Body, 'load' | 'struck' | 'turned' | 'pogo' | 'lift'> = {
-  load: get(() => import('../models/Quillon.glb?url'), async () => (await import('./quillon')).quillon),
-  struck: ['step-cloth', 1, 'lint', 0xd9d2c2], turned: 'none', pogo: true, lift: 1.2,
-};
-
 export const bodies: Record<Who, Body> = {
   oakum: {
     name: 'Mother Oakum', load: get(() => import('../models/Oakum.glb?url'), async () => (await import('./oakum')).oakum),
@@ -64,7 +59,10 @@ export const bodies: Record<Who, Body> = {
     name: 'Pim Latchet', load: get(() => import('../models/Pim.glb?url'), async () => (await import('./pim')).pim),
     radius: 0.5, height: 1.35, room: 1.8, struck: ['talk-pim', 1.3, 'dust', 0xb39a72], turned: 'none', pogo: true, lift: 1.25,
   },
-  madder: { ...plain, name: 'Madder', stand: [0.62, 0xb0b0b0], radius: 0.36, height: 1.6, room: 1.8 },
+  madder: {
+    name: 'Madder', load: get(() => import('../models/Madder.glb?url'), async () => (await import('./madder')).madder),
+    radius: 0.36, height: 1.6, room: 1.8, struck: ['talk-madder', 1.2, 'splash', 0xb8b8b8], turned: 'none', pogo: false, lift: 1.2,
+  },
   snell: {
     name: 'Mr Snell', load: get(() => import('../models/Snell.glb?url'), async () => (await import('./snell')).snell),
     radius: 0.4, height: 3, room: 2.2, struck: ['clink', 0.6, 'clink', 0xc3c9ca], turned: 'clink', pogo: false, lift: 1.25,

@@ -35,7 +35,7 @@ export const rigs: Record<Species, RigMaker> = {
   linkman: late(() => import('./linkman')),
   verger: none,
   chorister: late(() => import('./chorister')),
-  glim: none,
+  glim: late(() => import('./glim')),
   eel: none,
   pike: none,
   deckle: none,
