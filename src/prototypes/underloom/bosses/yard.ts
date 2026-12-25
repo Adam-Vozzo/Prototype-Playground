@@ -18,9 +18,12 @@ const wall: Coat = { tex: 'sm-wall', uv: 8, cell: 9 },
 const HALF = 22,
   HIGH = 24;
 
+/** What the last arena wants done when it is taken down. */
+let leaving: (() => void)[] = [];
 /** `seen`: it has been met before. `over`: it has been beaten before, so what is there is what is left of it. */
 export async function yard(g: Loom, id: BossId, seen = false, over = false) {
   const plan = await planOf(id);
+  for (const f of leaving.splice(0)) f();
   g.things.clear(g.player);
   g.area.dispose?.();
   g.mason?.dispose();
@@ -87,7 +90,7 @@ export async function yard(g: Loom, id: BossId, seen = false, over = false) {
     every: (f) => void steps.push(f),
     onEnter() {},
     onLeave() {},
-    off() {},
+    off: (f) => void leaving.push(f),
     get: (k) => notes[k] ?? 0,
     set: (k, n = 1) => void (notes[k] = n),
     // Practice changes nothing for good.

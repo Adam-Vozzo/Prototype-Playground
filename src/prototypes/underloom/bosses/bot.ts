@@ -168,6 +168,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     else v.x = v.y = 0;
   };
   stop();
+  let there = false;
   const step = () => {
     out.seconds += f.on || f.stage === 'turns' ? 1 / 60 : 0;
     if (f.open) out.open += 1 / 60;
@@ -197,7 +198,15 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
           tap(0.12);
         }
       }
-    } else stop();
+    } else {
+      // Walks up to it, and then does nothing whatever.
+      const mid = f.ring.mark(f.plan.id).at;
+      if (!there && Math.hypot(mid.x - p.pos.x, mid.z - p.pos.z) > 5) go(Math.atan2(mid.x - p.pos.x, mid.z - p.pos.z));
+      else {
+        there = true;
+        stop();
+      }
+    }
     each?.();
   };
   for (let n = 0; n < most * 2; n++) {

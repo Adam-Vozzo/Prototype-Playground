@@ -94,6 +94,9 @@ if (who && q.get('corners') !== '0') {
     { min, max } = f.ring.box,
     spots = [];
   for (const x of [min.x + 1, 0, max.x - 1]) for (const z of [min.z + 1, 0, max.z - 1]) if (x || z) spots.push([x, z]);
+  // One that keeps to its own ground: all round the edge of that, and what is past it is said, not hidden.
+  const { keeps } = f.plan;
+  if (keeps) spots.splice(0, 9, ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => [Math.sin(i * 0.785) * keeps, Math.cos(i * 0.785) * keeps]));
   const missed = [];
   for (const [x, z] of spots) {
     f.reset();
@@ -112,6 +115,6 @@ if (who && q.get('corners') !== '0') {
     if (t >= 25) missed.push(`${x.toFixed(0)},${z.toFixed(0)}`);
     await new Promise((r) => setTimeout(r));
   }
-  say(!missed.length, missed.length ? `safe for ever standing at ${missed.join(' | ')}` : 'nowhere in the arena is out of its reach');
+  say(!missed.length, missed.length ? `safe for ever standing at ${missed.join(' | ')}` : keeps ? `nowhere within ${keeps} m is out of its reach; further off nobody is touched` : 'nowhere in the arena is out of its reach');
 }
 return out.join('\n') + `\n${bad ? bad + ' wrong' : 'all well'}`;

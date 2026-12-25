@@ -65,6 +65,8 @@ export interface BossPlan {
   wakes: number;
   turns: number;
   ends: number;
+  /** It keeps to its own ground: further from the middle than this many metres nobody is touched. Leave out if it goes everywhere. */
+  keeps?: number;
   /** Models and so on. Runs while the room is being made. */
   make(f: Fight): Promise<Body>;
   /** A bare arena to try it in (yard.ts), with the marks it needs: `mark(name, x, y, z, yaw)`. Its own id is the middle. */
