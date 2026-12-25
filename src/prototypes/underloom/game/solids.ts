@@ -105,6 +105,10 @@ export class Mover {
     this.dt = Math.max(dt, 1e-4);
     this.read();
   }
+  /** Is this point inside its box? The box, not the skin: near enough for telling whose hide a line starts or ends under. */
+  holds(p: V3): boolean {
+    return this.local.distanceToPoint(tmpA.copy(p).applyMatrix4(this.inverse)) < 0.01;
+  }
   /** How fast the point of the solid now at `p` is moving. */
   velocityAt(p: V3, out: V3): V3 {
     const was = tmpA.copy(p).applyMatrix4(this.inverse).applyMatrix4(this.previous);
@@ -457,7 +461,13 @@ export class Solids {
   sight(a: V3, b: V3): boolean {
     const d = b.clone().sub(a),
       len = d.length();
-    return len < 1e-3 || !this.ray(a, d.divideScalar(len), len - 0.05);
+    if (len < 1e-3) return true;
+    const far = len - 0.05,
+      hit = this.ray(a, d.divideScalar(len), far);
+    if (!hit) return true;
+    // An animal's own hide isn't in the way of its eyes, nor of anybody looking for its middle.
+    const { mover } = hit;
+    return !!mover && walks(mover) && (mover.holds(a) || mover.holds(b)) && !this.ray(a, d, far, mover);
   }
   /** Is there room for a capsule here? */
   fits(pos: V3, r: number, h: number): boolean {

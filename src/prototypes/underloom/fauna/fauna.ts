@@ -12,6 +12,7 @@ export type { SpawnOptions } from './creature';
 /** Brains. The first five are always here; the others come when a region first asks for one. */
 const natures: Partial<Record<Species, Nature>> = { nib, shuttlejaw, snips, heddle, beadle };
 const later: Partial<Record<Species, () => Promise<{ default: Nature }>>> = {
+  fleece: () => import('./fleece'),
   tangle: () => import('./tangle'),
   tatter: () => import('./tatter'),
 };

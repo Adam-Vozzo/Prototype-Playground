@@ -20,7 +20,7 @@ export const rigs: Record<Species, RigMaker> = {
   heddle,
   beadle,
   tangle: late(() => import('./tangle')),
-  fleece: none,
+  fleece: late(() => import('./fleece')),
   teasel: none,
   ermine: none,
   quill: none,
