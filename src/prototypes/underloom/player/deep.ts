@@ -209,7 +209,7 @@ export function makeDeep(me: Me): Deep {
       kept = BUBBLES;
     }
     refilling = false;
-    p.breath = Math.max(0, had - dt / AIR);
+    p.breath = Math.max(0, had - dt / (AIR * (g.save.settings.assist?.breath ?? 1)));
     const left = Math.ceil(p.breath * BUBBLES);
     if (left < kept) {
       // One of the bubbles under the brim lets go. That is the whole of the gauge.

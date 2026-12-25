@@ -455,6 +455,7 @@ export function makeCombat(
 
   /* ---------- taking ---------- */
 
+  let owed = 0;
   function hurt(hit: Hit): HitResult {
     if (g.cheats.god || p.hp <= 0 || p.move === 'dead') return 'none';
     const slow = hit.kind === 'burn' || hit.kind === 'shock' || hit.kind === 'beat' || hit.kind === 'drown';
@@ -467,7 +468,11 @@ export function makeCombat(
     }
     // One stitch, unless whoever did it meant two and you could see it coming (docs/underloom/world.md §4).
     const dmg = clamp(Math.round(hit.damage), 1, 2);
-    p.hp = Math.max(0, p.hp - dmg);
+    // Whoever asked for gentler teeth is still hit, but stitches go one by one, so what is left of a half waits for the next.
+    owed += dmg * clamp(g.save.settings.assist?.hurt ?? 1, 0, 1);
+    const gone = Math.floor(owed + 1e-6);
+    owed -= gone;
+    p.hp = Math.max(0, p.hp - gone);
     c.mercy = p.mercy = me.t.combat.mercy;
     stopMending();
     g.sound.play('hurt', p.pos);
