@@ -96,3 +96,6 @@ export const cost = (g: Loom) => {
   const { tally } = societyOf(g);
   return +(tally.ms / Math.max(1, tally.steps)).toFixed(3);
 };
+
+/** What is in the scene that wasn't in `before` (a Set of `g.scene.children`): there should be nothing once an animal has gone. */
+export const leftover = (g: Loom, before: Set<T.Object3D>) => g.scene.children.filter((o) => !before.has(o) && o.type !== 'Object3D').map((o) => o.name || o.type);
