@@ -103,3 +103,31 @@ export function helmet(m: Mason, x: number, y: number, z: number, s: number, yaw
     }));
   });
 }
+/** A round window with a foot in it, coming down on small waves. It faces +z; its middle is at y. */
+export function rose(m: Mason, r: Kit, x: number, y: number, z: number, size: number) {
+  const lead = deco({ ...iron, tint: 0x5a665e, cell: 99 }),
+    n = 16,
+    at = (i: number, q: number, out = 0): P => [x + Math.cos((i / n) * Math.PI * 2) * q, y + Math.sin((i / n) * Math.PI * 2) * q, z + out],
+    pane = (pts: [P, P, P, P], tint: number, glow = 0.8) => m.quad(...pts, { tint, glow, solid: false });
+  for (let i = 0; i < n; i++) {
+    const low = i >= n / 2;
+    pane([at(i, size * 0.72), at(i, size), at(i + 1, size), at(i + 1, size * 0.72)], i % 2 ? 0xc8884c : 0x7a5a86, 0.7);
+    pane([at(i, 0), at(i, size * 0.72), at(i + 1, size * 0.72), at(i + 1, 0)], low ? (i % 2 ? 0x2f7a78 : 0x3c948a) : i % 2 ? 0x8fc0a4 : 0xa8d0b0, low ? 0.6 : 0.75);
+    m.bar(at(i, size * 0.72, 0.04), at(i, size * 1.02, 0.04), 0.05, lead, 4);
+    for (const q of [0.72, 1.02]) m.bar(at(i, size * q, 0.05), at(i + 1, size * q, 0.05), q > 1 ? 0.16 : 0.07, lead, 5);
+  }
+  // The foot: a shin from the top, a heel, and five toes.
+  const skin = 0xf0c890,
+    u = size * 0.72;
+  pane([[x - u * 0.34, y - u * 0.02, z + 0.06], [x + u * 0.02, y - u * 0.02, z + 0.06], [x + u * 0.06, y + u * 0.92, z + 0.06], [x - u * 0.32, y + u * 0.9, z + 0.06]], skin, 0.9);
+  pane([[x - u * 0.4, y - u * 0.26, z + 0.07], [x + u * 0.62, y - u * 0.26, z + 0.07], [x + u * 0.5, y - u * 0.08, z + 0.07], [x - u * 0.36, y + u * 0.08, z + 0.07]], skin, 0.9);
+  for (let i = 0; i < 5; i++) tilted(m, x + u * (0.36 + i * 0.075), y - u * 0.2 + (4 - i) * u * 0.012, z + 0.09, 0, Math.PI / 2, 0, () => turned(m, 0, 0, 0, [[0, u * (0.045 + i * 0.008)], [0.02, u * (0.045 + i * 0.008)]], 8, { tint: 0xffdca8, glow: 0.95, solid: false }));
+  m.lamp(x, y, z + 2.4, 0xd8c08c, size * 5, 1.6);
+  r.halo(x, y, z + 0.6, 0xc8d0a0, size * 2.6, 0.22);
+}
+/** A cotton reel as tall as a stool or a hut, wound with whatever was left. */
+export function reel(m: Mason, x: number, y: number, z: number, s: number, tint: number) {
+  turned(m, x, y, z, [[0, s * 0.5], [s * 0.14, s * 0.5], [s * 0.2, s * 0.3]], 14, { ...oak, tint: 0xd8c49c, cell: 99 });
+  turned(m, x, y + s * 0.2, z, [[0, s * 0.36], [s * 0.12, s * 0.42], [s * 0.5, s * 0.42], [s * 0.62, s * 0.36]], 14, { tex: 'twist', tint, solid: 'cloth', cell: s });
+  turned(m, x, y + s * 0.82, z, [[0, s * 0.3], [s * 0.06, s * 0.5], [s * 0.2, s * 0.5]], 14, { ...oak, tint: 0xd8c49c, cell: 99 });
+}

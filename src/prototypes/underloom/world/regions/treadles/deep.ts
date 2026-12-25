@@ -1,7 +1,7 @@
 /** Scenery under the water: First Sump, Crank Hall, the two Treadles, the Eel Race. The axle runs through four of them, at one height in the world. */
 import type { Shapes } from '../../types';
 import { bench, cradle, festoon, guide, pillarBox, tramcar } from './town';
-import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, iron, k, level, light, lines, piers, setts, shade, silt, slabs, steps, stone, tile, tube, turned, walling, type Box, type Coat, type P } from './bed';
+import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, iron, k, level, light, lines, piers, setts, shade, silt, slabs, steps, stone, tile, turned, walling, type Box, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
 /** Where the left pedal hangs and how it lies: jammed down, and let go. */
@@ -177,6 +177,13 @@ const shapes: Shapes = {
     for (const [x, z, w, h, yaw] of [[-12, 20, 7, 11, Math.PI], [-3.4, 20, 6.4, 13, Math.PI], [15, 4, 6, 11, -W], [15, 12, 6, 12.6, -W]]) k.house(m, r, x, 0, z, w, h, { yaw, deep: 4, lit: 0.4 });
     bubbles(m, r, -8, 12.4, -23.4, 11);
     bubbles(m, r, 10, 0, -4, 16);
+    // The street under the pedal, strung up for a holiday that must have been the last one.
+    for (const [z, h] of [[14, 9.4], [4, 8.6], [-5, 8]]) festoon(m, r, [-17.6, h, z], [11.4, h + 0.6, z + 2.4], 9, { sag: 1.8, lamps: 2 });
+    pillarBox(m, -12.6, 0, 14.6);
+    bench(m, -16.6, 0, 6, W);
+    bench(m, -16.6, 0, -6, W);
+    k.boat(m, 8.6, 0.6, -15, 6, { yaw: 0.9, roll: 0.4, tint: 0x9c8a68 });
+    k.weeds(m, [-19, 12.3, -20.96], [6, 12.3, -20.96], 5);
     for (const [x, h, z] of [[8, 14, -8], [10, 20, 4], [-14, 9, 8]]) r.mark('eel', x, h, z);
     // The current that comes in at the sluice and will take a cottage with it.
     flood(m, r, y, { way: [-0.5, 0, 0.2], holes: after(r) || r.flag('#left') ? [] : [[-14, 23.4, 15.6, 2, 25.2, 21]] });
@@ -218,8 +225,11 @@ const shapes: Shapes = {
     // The vent under the lid: a tower of steps to it, and a wheel.
     for (const [x, z, w, h] of [[-8, 4, 6, 2], [-8, -3, 6, 4], [-2, -5, 6, 6], [4, -5, 6, 8]]) c.ledge(m, x, 9.6, z, w, h, 5, stone, { top: slabs, under: false });
     r.mark('vent', 4, 17.6, -5, Math.PI);
-    k.nook(m, r, 4, 9.6, 8, 'waiting', { yaw: 0 });
+    // Benches in rows, all facing the wheel, and lanterns so that you could see whose shift it was.
+    for (const z of [3.4, 6, 8.6]) for (const x of [1, 6]) bench(m, x, 9.6, z, Math.PI, 3.6);
     k.nook(m, r, -7, 9.6, 11, 'waiting', { yaw: W });
+    for (const [z, h] of [[-1, 17.4], [9.6, 15.4]]) festoon(m, r, [-11.6, h, z], [12.6, h - 0.4, z + 1], 9, { sag: 1.4, lamps: 2 });
+    pillarBox(m, 11.6, 9.6, 3.4);
     k.nook(m, r, 10, 9.6, 12, 'pump', { yaw: -W });
     for (const [x, z] of [[-10, 13], [11, -7], [11, 13]]) light(m, r, x, 9.6, z, 4, { reach: 17, power: 2.2 });
     light(m, r, 23.8, 4, -12, 3, { reach: 12, power: 2 });
@@ -273,6 +283,10 @@ const shapes: Shapes = {
     bubbles(m, r, 24, 0, -4, 9);
     bubbles(m, r, -5, 2.7, -5.4, 8);
     bubbles(m, r, -21, 8, 5, 7);
+    // It has had one tram off its rails, and everything that grows here points the way it runs.
+    tramcar(m, r, 23.4, 0.1, 5.4, { yaw: 0.34, roll: 0.13 });
+    for (const [x, h, z] of lee) k.weeds(m, [x + 0.86, h + 6, z - 1.6], [x + 0.86, h + 6, z + 1.6], 4);
+    guide(m, [[29.6, 0.9, 2.6], [17, 0.9, -8.4], [4.6, 0.9, -6.6], [-0.4, 3.6, 5.8], [-8.4, 6.3, -7.6], [-17, 8.9, 5.6], [-22.4, 8.9, -8.6]]);
     lee.forEach(([x, h, z], i) => r.mark('eel', x + 3 + (i % 2), h + 4 + i, -z * 0.5, -W));
     // It runs west to east, turns at the drain, and leaves by it. East of that nothing moves.
     const [a, e] = [-r.w / 2, r.w / 2],
@@ -284,7 +298,6 @@ const shapes: Shapes = {
     flood(m, r, y, { box: [hole - 3, 0, -4, hole + 3, y, t], way: [0.6, 0, -S * 0.6] });
     flood(m, r, y, { box: [hole + 3, 0, n, e, y, t] });
     r.mark('drain', hole, 1.5, n + 2);
-    void tube;
   },
 };
 export default shapes;

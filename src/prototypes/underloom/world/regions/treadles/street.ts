@@ -1,6 +1,7 @@
 /** Scenery at the north end: the Treaders' Chapel, the Foot, the Low Road and the Climb. */
 import type { Shapes } from '../../types';
-import { after, b, barrel, beam, brick, bubbles, c, dark, deck, deco, flood, g, iron, k, knee, level, light, lines, oak, piers, setts, shelf, silt, slabs, steps, stone, tile, tube, turned, walling, type Box, type Coat, type P } from './bed';
+import { bench, festoon, pillarBox, rose } from './town';
+import { after, b, barrel, beam, brick, bubbles, c, dark, deck, deco, flood, g, iron, k, knee, level, light, oak, piers, setts, shelf, silt, slabs, steps, stone, tile, turned, walling, type Box, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
 /** Stops of the treadwheel lift, from the bottom. */
@@ -54,6 +55,7 @@ const shapes: Shapes = {
       m.box(north[0] + s * 6.4, 0, -12, 2, 9, 2, stone, 'b');
       r.mark('weight', north[0] + s * 6.4, 9, -10.4);
     }
+    rose(m, r, north[0], 15.4, -13.1, 2.9);
     deck(m, north[0] - 4, -11.8, north[0] + 4, -8.6, 0.3, 0.3, stone, 'b');
     // The loft: a floor just over where the water will stand, a bed on a dais, and over it a sounding board that has kept its air.
     const L = 12.6,
@@ -157,19 +159,19 @@ const shapes: Shapes = {
     r.mark('tr-notion-seed', H - 1.2, 6.4, -12);
     m.lamp(H, 7.4, -10.6, k.hue.lamp, 9, 1.6);
     // Where the show was.
-    m.box(28, 0.1, 1, 0.1, 0.1, 0.1, stone);
     for (const z of [3.4, 5]) m.box(26, 0, z + 6, 5, 1, 0.9, oak, 'b');
     r.mark('tr-page-road', 25, 1.2, 9.4);
     // Up to the lamp-man's: the road went on, once, as far as his door.
     steps(m, -13.6, 0, out[2], 3.4, out[1], -W, { run: 0.48, base: 0 });
     deck(m, -35.4, out[2] - 2.4, -32.32, out[2] + 2.4, out[1], out[1], stone, 'wb');
     light(m, r, -33, out[1], out[2] - 1.8, 3, { reach: 12, power: 2 });
+    for (const [x, h] of [[-27, 6.6], [-14, 7.4], [2, 7], [14, 7.6], [25, 6.8]]) festoon(m, r, [x, h, -9.4], [x + 3, h + 0.6, 10.6], 8, { sag: 1.6, lamps: 1 });
+    bench(m, -3.4, 0.05, 4.8, Math.PI);
+    pillarBox(m, 10.8, 0.05, -3.2);
     for (const [x, z] of [[-26, -2.6], [-6, 4.6], [3, -3], [13, 4.8], [22, -3], [33, 4]]) light(m, r, x, 0, z, 4.6, { reach: 15, power: 2.2 });
     for (const x of [-24, 0, 24]) m.lamp(x, 16, 0, 0x8cd0c0, 18, 1);
     for (const [x, z] of [[-18, 0], [2, 1], [20, 0], [31, -5]]) r.mark('nib', x, 0.1, z);
     if (!dry) flood(m, r, y);
-    void tube;
-    void lines;
   },
 
   /*
@@ -204,10 +206,14 @@ const shapes: Shapes = {
     }
     light(m, r, -7.4, 0, 3, 3.4, { reach: 14, power: 2.2 });
     light(m, r, 7.4, 0, -7, 3.4, { reach: 14, power: 1.8 });
+    // Ropes and what hangs on them: the weights that make a wheel light enough for one hare.
+    for (const [x, z, h] of [[-8.4, -3, 30], [-8.4, 2.4, 84], [8.4, -2, 52], [8.4, 3, 120], [-8.4, 0, 150]]) {
+      m.bar([x, h + 2.2, z], [x, 214, z], 0.07, deco({ ...iron, tint: 0xa89878, cell: 99 }), 4);
+      turned(m, x, h, z, [[0, 0.5], [0.2, 0.62], [1.6, 0.56], [2, 0.2], [2.3, 0.12]], 10, deco({ ...iron, cell: 99 }));
+    }
+    for (let h = 32; h < 188; h += 32) c.lamp(m, r, 9.38, h, -5, { kind: 'wall', yaw: -W, color: k.hue.lamp });
     for (const h of [36, 96, 156]) m.lamp(6, h, 6, 0xa8d8cc, 26, 0.7);
     m.lamp(0, 210, 0, 0xffe0b0, 20, 1);
-    void iron;
-    void deco;
   },
 };
 export default shapes;
