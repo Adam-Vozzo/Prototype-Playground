@@ -7,8 +7,8 @@ In `src/prototypes/underloom/world/regions/reed/`: `comb.ts` (sword arm, rows of
 ## Where it stands
 It can be played from the arm to all three endings (the story's author ran each of them from the door to the credits). It stands; almost none of it dances yet.
 - **The check passes**: a gate never shuts on whoever is in it, a rising board puts her back where she came from, each of the seven steps can be stood on for 37 to 62 % of a stroke with nobody holding it, the row grows to its end after the fight.
-- **Walked by the real hero** (`through.js`): armfoot, dents, shed, fell both ways; batten and rowend forwards.
-- **Built last and never walked:** the ways back, batten re-3 to re-2 (cord, ring, five bolts, boards) and rowend re-4 to re-3 (two rings, the seven steps the other way). The same change moved the cord, the bolts and a ring that the ways forward use, so walk both rooms again, both ways, first of all. Nobody can be stuck: the shed has its own way home.
+- **Walked by the real hero** (`through.js`): armfoot, dents, shed, fell both ways.
+- **Forwards everything walks**, batten in 39 s and rowend in 26, also after the last change. **Backwards two pairs don't yet**, and both stop at a ring. In batten (re-3 to re-2) the cord now takes her up to the gallery at y 11, and then she doesn't get from the ring at -3.6, 21, -3.6 to the gallery at y 14; the bolts and boards after it are untried. In rowend (re-4 to re-3) she never gets from the landing over the two rings to the last frame. Either the ring doesn't carry far enough that way or the hint (`rings()` in `ways/reed.js`) reports success too early: on its second try the walker leaves the ring out, so the log only shows her jumping into the air. Look at one with your own hands first. Nobody can be stuck: the shed has its own way home.
 
 | Room | Stroke | Works | Missing |
 | --- | --- | --- | --- |
