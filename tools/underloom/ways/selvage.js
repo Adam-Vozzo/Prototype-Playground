@@ -41,13 +41,26 @@ const lift = (i) => async (d) => {
   d.failed.push(`selvage.mooring: lift ${i + 1} got us to ${(p.pos.y - y0).toFixed(1)} m of ${high}`);
   return false;
 };
-/** Pulled to a ring, and let go of there. */
+/** Turn the camera to a point and give it time to come round: the line goes for what is in the middle of the picture. */
+async function look(d, to, frames) {
+  for (let i = 0; i < frames; i++) {
+    const eye = d.g.camera.position;
+    d.g.rigging.yaw = Math.atan2(to.x - eye.x, to.z - eye.z);
+    d.g.rigging.pitch = Math.atan2(to.y - eye.y, Math.hypot(to.x - eye.x, to.z - eye.z));
+    await d.frame();
+  }
+}
+/** Drawn to a ring, and let go of by it a little above. In the air there is time for one look at the next. */
 const ring = (x, y, z) => async (d) => {
   const { p } = d;
-  await d.line([x, y, z], { hold: false });
-  // Drawn there, and let go of a little above it.
-  await d.until(() => p.move !== 'swing', 2.4);
-  return true;
+  for (let i = 0; i < 3; i++) {
+    await look(d, at(d, x, y, z), p.grounded ? 12 : 8);
+    const before = d.failed.length;
+    if (await d.line([x, y, z], { hold: false })) return await d.until(() => p.move !== 'swing', 2.4), true;
+    if (i < 2 && p.grounded) d.failed.length = before;
+    else return false;
+  }
+  return false;
 };
 const land = (x, y, z, near = 2) => async (d) => {
   const to = at(d, x, y, z);
@@ -60,13 +73,12 @@ const land = (x, y, z, near = 2) => async (d) => {
   d.failed.push(`${d.w.here.id}: wanted to land at ${x},${y},${z}, came down at ${d.p.pos.clone().sub(at(d, 0, 0, 0)).toArray().map((n) => n.toFixed(1))}`);
   return false;
 };
-const out = 2.3,
-  side = 3 + out + 4.6;
-/** Three rings to a deck. */
+/** Three rings to a deck, and a nest to come down in after each of the first two. */
 const rings = (i) => {
   const y = decks[i],
-    h = decks[i + 1] - y;
-  return [[7.6, y, 1], ring(side + 0.4, y + h * 0.26, 2.5), ring(side + 0.4, y + h * 0.64, -0.5), ring(side - 0.4, y + h * 1.06, 2), land(7, y + h, 1)];
+    h = decks[i + 1] - y,
+    [a, b] = [y + h * 0.28, y + h * 0.66];
+  return [[8.4, y, 5.2], ring(11, a, 1), land(11.4, a - 1.7, -3), ring(11, b, 1.2), land(11.4, b - 1.7, 5), ring(9.9, y + h + 1.4, 1.2), land(7, y + h, 0)];
 };
 
 export default {

@@ -11,7 +11,7 @@ import type { Coat, P } from '../../../areas/mason';
 import type { ShapeKit } from '../../types';
 
 /** How high the wash stands in the town, and where it goes out by. */
-export const FLOOD = 0.62;
+export const FLOOD = 0.5;
 export const DRAIN: P = [4.6, 0.05, 8.3];
 /** Where the crack in the square is, from west to east. */
 export const CRACK: [number, number][] = [[-4.1, 5.6], [-3.2, 6.5], [-2.7, 6.3], [-1.6, 7.6], [-0.7, 7.3], [0.2, 8.6], [1.3, 8.4]];

@@ -3,6 +3,7 @@
  * harbour-master's hut, through the weather, and out on top of it. Between the staves for whoever climbs walls; by the rings outside for
  * whoever throws a line. Every deck shuts one half of the space, so nobody falls further than the last one.
  */
+import type { Coat, Mason } from '../../../areas/mason';
 import type { Shape } from '../../types';
 import { cable, hanger, joistFloor, lashing, net } from '../../kits/bearers';
 import { beam, clutter, deco, lamp, laced, railing, tube, type P } from './kit';
@@ -14,6 +15,23 @@ export const STAVE = { x: 3, z: 1, gap: 1.2, thick: 1.1, deep: 7 };
 export const DECKS = [0, 17, 35, 53, 71, 88];
 /** Which half of the space is open at each deck: -1 north, 1 south. One climbs out through that, and steps off beside it. */
 const hole = (i: number) => (i % 2 ? 1 : -1);
+
+/** A boarded nest out on two arms, railed where one might run on over the edge, with whatever the last to sit in it left behind. */
+function nest(m: Mason, x: number, y: number, z: number, way: number, n: number, top: Coat) {
+  const { x: X, gap, thick } = STAVE,
+    root = X + gap + thick - 0.1;
+  joistFloor(m, x, y, z, 3.4, 3.2, { top, bearers: 0 });
+  skirt(m, x, y, z, 3.4, 3.2, { h: 0.6, coat: { cell: 9 } });
+  for (const s of [-1, 1]) {
+    const q = Math.max(-1.8, Math.min(3.8, z + s * 1.1));
+    beam(m, [root, y - 0.74, q], [x + 1.6, y - 0.74, z + s * 1.1], 0.22, 0.26, { ...timber, cell: 9 });
+    beam(m, [root, y - 3.4, q], [x - 0.9, y - 0.85, z + s * 1.1], 0.18, 0.2, deco(timber));
+  }
+  const [far, end] = [x + 1.6, z + way * 1.5];
+  railing(m, [[far, y, z - way * 1.2], [far, y, end], [x - 1.5, y, end]], { style: 'wood', tint: 0x8a7458 });
+  if (n % 3 === 0) clutter(m, x + 0.9, y, z + way * 0.8, n * 0.7 + 0.3, ['basket'], {});
+  if (n % 3 === 1) m.box(x + 1.1, y, z - way * 0.2, 0.5, 0.44, 1.1, { ...top, tint: 0xb0946e, cell: 9 }, 'b');
+}
 
 export const mooring: Shape = (m, r) => {
   r.daylight();
@@ -49,13 +67,15 @@ export const mooring: Shape = (m, r) => {
       const z = Z + hole(i + 1) * 1.8;
       laced(m, X - gap, y + 0.3, z, next - y - 0.8, { yaw: Math.PI / 2 });
       laced(m, X + gap, y + 0.3, z, next - y - 0.8, { yaw: -Math.PI / 2 });
-      // And three rings on arms outside, the first four metres up, the last a little over the next deck's edge.
-      const side = X + out + 4.6;
-      for (const [k, dz] of [[0.26, 1.5], [0.64, -1.5], [1.06, 1]]) {
-        const at: P = [side + (k > 1 ? -0.8 : 0.4), y + (next - y) * k, Z + dz];
-        beam(m, [X + out - 0.1, at[1] + 1.1, at[2]], [at[0], at[1] + 0.95, at[2]], 0.2, 0.26, deco(iron));
-        beam(m, [X + out - 0.1, at[1] - 0.6, at[2]], [X + out + 2.8, at[1] + 1, at[2]], 0.14, 0.16, deco(iron));
+      // And outside, for whoever has a line: three rings on arms, and beyond each of the first two a crow's nest to come down in and look for
+      // the next. First north, then south, then in over the edge of the next deck.
+      const side = X + 8;
+      for (const [k, x, z, way] of [[0.28, side, 1, -1], [0.66, side, 1.2, 1], [1 + 1.4 / (next - y), side - 1.1, 1.2, 0]] as const) {
+        const at: P = [x, y + (next - y) * k, z];
+        beam(m, [X + out - 0.1, at[1] + 1.1, z], [x, at[1] + 0.95, z], 0.2, 0.26, deco(iron));
+        beam(m, [X + out - 0.1, at[1] - 0.6, z], [X + out + 2.8, at[1] + 1, z], 0.14, 0.16, deco(iron));
         r.mark('ring', ...at);
+        if (way) nest(m, side + 0.4, at[1] - 1.7, 1 + way * 3.6, way, i * 2 + (way > 0 ? 1 : 0), i > 2 ? grey : boards);
       }
     }
   });
@@ -115,7 +135,7 @@ export const mooring: Shape = (m, r) => {
   m.zone('wind', 0, 56, 0, 36, 13, 36, { way: [-3.2, 0, 0.6] });
   net(m, X - 6, DECKS[3] - 5, Z + 9, 7, 6, { sag: 0.6, to: [[X - 6, 51, 5.8], [X, 51, 5.8], [-13, 52, 14], [4, 52, 14]] });
   cable(m, [X - 2.3, 58, Z], [-18, 40, 14], { r: 0.2, sag: 0.5, hold: 'cable' });
-  cable(m, [X + 2.3, 62, Z], [18, 48, -14], { r: 0.2, sag: 0.5, hold: 'cable' });
+  cable(m, [X + 2.3, 62, Z - 2.2], [18, 47, -15], { r: 0.2, sag: 0.5, hold: 'cable' });
   // Above it, on the fifth, a bench in the sun, and nobody on it.
   m.box(X - 5.2, DECKS[4] + 0.42, Z + 1, 0.6, 0.1, 3, { ...grey, tint: 0xb8a888 });
   for (const s of [-1.2, 1.2]) m.box(X - 5.2, DECKS[4], Z + 1 + s, 0.5, 0.42, 0.12, deco(timber), 'tb');
