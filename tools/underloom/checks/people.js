@@ -37,7 +37,10 @@ async function talk(k, want = []) {
     const box = $('.ul-talk-body')?.getBoundingClientRect();
     if (box && (box.top < 0 || box.bottom > innerHeight + 1)) check('fits the screen', false, text.slice(0, 60));
     const list = [...document.querySelectorAll('.ul-talk-choices:not([hidden]) .ul-answer')];
-    if (list.length) (list.find((b) => want.some((w) => b.textContent.includes(w))) ?? list.at(-1)).click();
+    // Asked for once: soup is there to be had again.
+    const pick = list.find((b) => want.some((w) => b.textContent.includes(w)));
+    if (pick) want = [];
+    if (list.length) (pick ?? list.at(-1)).click();
     else $('.ul-talk-label')?.click();
     await tick(4);
     g.run(1 / 60);
@@ -53,11 +56,11 @@ if (part === '1') {
     const e = by(k);
     check(`${k} is at home`, e);
     if (!e) continue;
-    hero.place(front(e, 12), 0);
+    hero.place(front(e, k === 'hob' ? 7 : 12), 0);
     await pass(4);
     hero.place(front(e, 2), e.yaw + Math.PI);
     await pass(1.4);
-    check(`${k} says something as you pass`, [...document.querySelectorAll('.ul-toast')].some((t) => t.textContent.includes(':')));
+    check(`${k} says something as you pass`, [...document.querySelectorAll('.ul-toast')].some((t) => t.textContent.includes(':')), `${hero.pos.distanceTo(e.pos).toFixed(1)} m off, ${(hero.pos.y - e.pos.y).toFixed(1)} up`);
     const said = await talk(k);
     check(`${k} says something new`, said?.length > 1, said?.join(' / '));
   }
@@ -74,7 +77,7 @@ if (part === '1') {
     { directorOf } = await at('story/index'),
     up = onBoard(g);
   check('there are slips on the board', up.length > 1, String(up.length));
-  const job = commissions.find((c) => c.id === 'five-bells');
+  const job = commissions.find((c) => c.id === 'one-toll-off');
   g.save.commissions[job.id] = 'done';
   const had = g.save.lint + (hero.lint ?? 0);
   for (let i = 0; i < 3 && g.save.commissions[job.id] !== 'paid'; i++) await talk('hob');

@@ -154,6 +154,7 @@ export const ends: SceneBook = {
       await s.caption(set("'That corner is clean enough.'"), 3.4);
       // Up, the way the ends come down.
       await s.shot(at.clone().add(v(0.5, 5.4, 1.1)), at.clone().add(v(0, 0.4, 0)), { fov: 44 });
+      await s.wait(0.2);
       drift(s, at.clone().add(v(0.9, 19, 2.4)), at.clone().add(v(0, 0.4, 0)), 60);
       await s.caption('Then a basket, being put down. Then a pair of very large feet, one at a time.', 4.6);
       await credits(s, game, 'finish');
@@ -185,8 +186,8 @@ export const ends: SceneBook = {
           z.addScaledVector(v(Math.sin(e.yaw), 0, Math.cos(e.yaw)), e.radius * 0.8);
           // In two, so that it hangs a little.
           const mid = v((a.x + z.x) / 2, (a.y + z.y) / 2 - 0.16 - 0.05 * Math.sin(game.time * 1.3 + k), (a.z + z.z) / 2);
-          strokes.line(a, mid, 0.05, 'thread', k, saffron, 1, 0);
-          strokes.line(mid, z, 0.05, 'thread', k + 9, saffron, 1, 0);
+          strokes.line(a, mid, 0.036, 'thread', k, saffron, 1, 0);
+          strokes.line(mid, z, 0.036, 'thread', k + 9, saffron, 1, 0);
         }
       });
       for (const { who } of helped) {
