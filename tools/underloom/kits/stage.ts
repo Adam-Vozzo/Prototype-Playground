@@ -4,7 +4,7 @@
  */
 import * as T from 'three';
 import { Mason, sceneryMesh } from '../../../src/prototypes/underloom/areas/mason';
-import { palettes } from '../../../src/prototypes/underloom/areas/palettes';
+import { later, palettes } from '../../../src/prototypes/underloom/areas/palettes';
 import { rigs } from '../../../src/prototypes/underloom/fauna/rigs';
 import { Bus } from '../../../src/prototypes/underloom/game/bus';
 import { solidGeometry } from '../../../src/prototypes/underloom/areas/mason';
@@ -42,6 +42,8 @@ export interface Demo {
   size: P3;
   open?: boolean;
   palette?: string;
+  /** As it is once the sun has gone on by a hand. */
+  after?: boolean;
   /** Where in the world the middle of its floor would be. With this, the real country stands round it. */
   spot?: P3;
   shape: Shape;
@@ -287,7 +289,8 @@ export async function rooms(region: string, only?: string, cols = 2, pick?: numb
   for (const [i, s] of shots.entries()) {
     if (made !== s.room) {
       stage?.dispose();
-      const own: Palette = palettes[(s.room.palette ?? b.palette) as keyof typeof palettes],
+      const first: Palette = palettes[(s.room.palette ?? b.palette) as keyof typeof palettes],
+        own = s.room.after ? later(first) : first,
         seen = { ...own, ...own.out },
         p: Palette = s.room.spot ? { ...seen, fogNear: seen.vista?.[0] ?? 16, fogFar: seen.vista?.[1] ?? 330 } : own;
       stage = new Stage(p);
