@@ -1,7 +1,9 @@
 /**
  * Beds, knots and dying. A bed is a room and a place in it (`save.bedRoom`, `save.spawn`), and that is where you wake, whether you
  * slept, died or closed the page. Dying leaves half your lint in a knot (`save.knotRoom`) on the last good ground you stood on; it is
- * laid again whenever its room is put up. Everything about a death is written down the moment it happens, not when you wake.
+ * laid again whenever its room is put up. Once a Beat has gone over it, it is at the foot of your bed instead, tied by somebody who can
+ * tie knots: nobody should have to go back to what has just killed them. Who does that is never said.
+ * Everything about a death is written down the moment it happens, not when you wake.
  */
 import * as T from 'three';
 import type { Area, Entity, Game, HitKind, Spawn, V3 } from '../game/types';
@@ -207,12 +209,13 @@ function dropKnot(game: Game): boolean {
   else bring(game, n);
   return true;
 }
-function lay(game: Game, n: number, room: string, at: V3 | null) {
+function lay(game: Game, n: number, room: string, at: V3 | null, neat = false) {
   const { save } = game,
     { flags } = save;
   forget(game);
   save.knotRoom = room;
   flags['knot.n'] = n;
+  if (neat) flags['knot.neat'] = 1;
   if (at) Object.assign(flags, { 'knot.x': at.x, 'knot.y': at.y, 'knot.z': at.z });
   const site = game.world?.sites.get(room);
   if (!game.world) untangle(game);
@@ -220,7 +223,23 @@ function lay(game: Game, n: number, room: string, at: V3 | null) {
 }
 /** Somebody has fetched it to where you sleep, and won't say who. */
 function bring(game: Game, n = game.save.flags['knot.n'] ?? 0) {
-  lay(game, n, game.save.bedRoom || game.save.room, null);
+  lay(game, n, game.save.bedRoom || game.save.room, null, true);
+}
+/** A Beat has gone over it: it is fetched as soon as nobody would see it go or come. In the dark is as good as any time. */
+function fetched(game: Game, dark = false) {
+  const { save, world } = game,
+    { flags } = save;
+  if (!flags['knot.due'] || !world) return;
+  const seen = (id: string) => {
+    const s = world.sites.get(id);
+    return !!s?.awake && s.group.visible;
+  };
+  if (dark || !(seen(save.knotRoom) || seen(save.bedRoom || save.room))) bring(game);
+}
+/** Lying out there when a Beat comes down. */
+function overdue(game: Game) {
+  const { flags, knotRoom } = game.save;
+  if (flags['knot.n'] && !flags['knot.neat'] && knotRoom && knotRoom !== 'sampler') flags['knot.due'] = 1;
 }
 function forget(game: Game) {
   const k = keptOf(game),
@@ -228,7 +247,7 @@ function forget(game: Game) {
   if (k.knot) k.knot.gone = true;
   k.knot = null;
   game.save.knotRoom = '';
-  for (const f of ['n', 'x', 'y', 'z', 'sampler']) delete flags['knot.' + f];
+  for (const f of ['n', 'x', 'y', 'z', 'sampler', 'neat', 'due']) delete flags['knot.' + f];
 }
 /** Is it still somewhere one can get to? Things shut behind people. */
 function mind(game: Game) {
@@ -262,7 +281,7 @@ export function furnish(site: Site) {
     at ??= (where ?? list[0]?.pos ?? site.box.getCenter(new T.Vector3())).clone();
   }
   Object.assign(f, { 'knot.x': at.x, 'knot.y': at.y, 'knot.z': at.z });
-  const e = (k.knot = knot(site.window, at, f['knot.n']));
+  const e = (k.knot = knot(site.window, at, f['knot.n'], !!f['knot.neat']));
   game.world!.owner.set(e, site);
 }
 function untangle(game: Game) {
@@ -278,19 +297,23 @@ const ink = new T.Color(),
   glow = new T.Color(0xffdf9a);
 /**
  * A handful of lint tied up in saffron thread, with the loose end standing up out of it as if it had been told to wait. It is not a
- * 'pickup', because Snips carry those off to where nobody can follow.
+ * 'pickup', because Snips carry those off to where nobody can follow. `neat`: not your own work. A double bow, and bound crosswise.
  */
-function knot(game: Game, at: V3, n: number): Entity {
+function knot(game: Game, at: V3, n: number, neat = false): Entity {
   const skin = new Skin(),
     wool: Finish = { tile: 'sack', tint: 0xe9e1cc },
     cord: Finish = { tile: 'wound', tint: 0xe9b44c },
     big = 1 + Math.min(1, n / 160) * 0.5;
   const node = dress(
-    shape('knot', (c) => {
+    shape(neat ? 'knot-neat' : 'knot', (c) => {
       c.lathe(0, 0, 0, [[0, 0.1], [0.06, 0.2], [0.17, 0.215], [0.27, 0.12], [0.31, 0.05], [0.36, 0.1], [0.4, 0.07]], 9, wool);
       c.lathe(0, 0.285, 0, [[0, 0.075], [0.03, 0.09], [0.06, 0.07]], 8, cord, { caps: false });
       for (const s of [-1, 1]) c.at(s * 0.09, 0.32, 0, 0, 0, s * -0.7, () => c.hoop(0, 0, 0, 0.075, 0.016, 8, cord));
-      c.at(0, 0.115, 0, 0, 0, 0.16, () => c.lathe(0, -0.015, 0, [[0, 0.213], [0.03, 0.215]], 9, cord, { caps: false }));
+      if (neat) {
+        for (const s of [-1, 1]) c.at(s * 0.15, 0.3, 0, 0, 0, s * -1.25, () => c.hoop(0, 0, 0, 0.115, 0.018, 10, cord));
+        for (const a of [0, Math.PI / 2]) c.at(0, 0.135, 0, 0, a, 0, () => c.hoop(0, 0, 0, 0.212, 0.014, 14, cord));
+      }
+      c.at(0, 0.115, 0, 0, 0, neat ? 0 : 0.16, () => c.lathe(0, -0.015, 0, [[0, 0.213], [0.03, 0.215]], 9, cord, { caps: false }));
       c.shade((_x, y) => 0.7 + 0.3 * Math.min(1, y / 0.2));
     }),
     skin,
@@ -304,7 +327,7 @@ function knot(game: Game, at: V3, n: number): Entity {
   e.radius = 0.25;
   e.height = 0.5;
   e.matter = undefined;
-  e.scan = () => card('knot', 'Your Knot', 'YOURS', 'use', "Half of what you were carrying, done up in thread. It is your own knot. You don't remember tying it, and you would have done it better.", [`Lint: ${n}`, 'Keeps: until you fall again']);
+  e.scan = () => card('knot', 'Your Knot', 'YOURS', 'use', neat ? 'Half of what you were carrying, done up in thread. You would have used one bow. This has two, and the ends are the same length.' : "Half of what you were carrying, done up in thread. It is your own knot. You don't remember tying it, and you would have done it better.", [`Lint: ${n}`, 'Keeps: until you fall again']);
   e.update = (dt, g) => {
     t += dt;
     const p = g.player,
@@ -339,7 +362,7 @@ function knot(game: Game, at: V3, n: number): Entity {
     g.fx.burst('thread', q, { count: 12, color: 0xe9b44c, speed: 3 });
     g.fx.word('+' + n, q, 0xe9b44c);
     g.bus.emit('pickup', { kind: 'knot', at: q.clone(), count: n });
-    g.ui.toast('It comes undone at once. It was only waiting for you.', 'good');
+    g.ui.toast(neat ? 'It takes a while to undo. Whoever tied it has tied a great many.' : 'It comes undone at once. It was only waiting for you.', 'good');
   }
   return game.things.add(e);
 }
@@ -380,10 +403,11 @@ export function startRest(game: Game): (dt: number) => void {
     recall(game);
     // The world hasn't waited, but nobody is woken by a bell for something they slept through.
     if (calm && Number.isFinite(game.cycle.left)) game.cycle.left = Math.min(game.cycle.left, Math.max(150, clock));
+    fetched(game, true);
     k.steps = [];
     k.dying = null;
     loom.persist();
-    game.ui.title(last[cause] ?? 'You came undone', left ? `${left} lint is tied in a knot ${places[where]}` : 'Somebody has wound you back up.');
+    game.ui.title(last[cause] ?? 'You came undone', left ? `${left} lint is tied in a knot ${places[game.save.flags['knot.neat'] ? 'bed' : where]}` : 'Somebody has wound you back up.');
   };
   async function die(cause: HitKind) {
     const area = game.area,
@@ -425,6 +449,11 @@ export function startRest(game: Game): (dt: number) => void {
     mind(game);
   });
   game.bus.on('flag', () => mind(game));
+  game.bus.on('cycle', ({ phase }) => phase === 'hush' && overdue(game));
+  game.bus.on('sleep', () => {
+    overdue(game);
+    fetched(game, true);
+  });
 
   return (dt) => {
     const p = game.player,
@@ -439,6 +468,7 @@ export function startRest(game: Game): (dt: number) => void {
     }
     if ((look -= dt) > 0) return;
     look = 0.12;
+    fetched(game);
     if (p.hp <= 0 || !p.grounded || p.move !== 'ground' || p.seizedBy) return;
     const last = k.steps.at(-1);
     if (here ? !here.contains(p.pos, 0.1) || sill(here, p.pos) < 1.3 : false) return;

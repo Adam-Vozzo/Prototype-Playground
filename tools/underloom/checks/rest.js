@@ -3,8 +3,9 @@
  * reloaded in between.
  *
  *   node tools/underloom/shot.mjs --query proof=1 --visits 2 --script tools/underloom/checks/rest.js
- *   ... --query "proof=1&part=2" and 3, one visit each: 
- *           the awkward places: during a Toll, in a boss's room, on a lift; in a doorway, over water, behind a door that shuts
+ *   ... --query "proof=1&part=2", 3 and 4, one visit each:
+ *           the awkward places: during a Toll, in a boss's room, on a lift; in a doorway, over water, behind a door that shuts; left
+ *           lying while a Beat goes over
  *
  * `failed` should say 'nothing'. `control` is the longest time from the blow to being able to move, in seconds, as a player would feel it:
  * the fall and the fades as they are written, plus the real time it took to have the room there.
@@ -297,6 +298,52 @@ if (part === 3) {
   const by = lies('proof.porch', 'shut in');
   expect(knot() && by.distanceTo(w.here.area.spawns.porch.pos) < 3, `it should be by the bed, and is at ${by.toArray()}`);
   await fetch('by the bed');
+  g.unpick();
+}
+if (part === 4) {
+  // Left lying while a Beat goes over: it is by the bed next time, and nobody sees it move.
+  const f = g.save.flags,
+    foot = () => knot()?.pos.distanceTo(w.sites.get('proof.porch').area.spawns.porch.pos) ?? 99;
+  const beat = async () => {
+    g.cheats.god = true;
+    g.cycle.call();
+    for (const phase of ['toll', 'beat', 'hush']) {
+      expect(await wait(() => g.cycle.phase === phase, 3), `the Beat stuck before ${phase}`);
+      g.cycle.left = 0.1;
+    }
+    await wait(() => g.cycle.phase === 'calm', 3);
+    g.cheats.god = false;
+  };
+  await go('proof.yard:proof-shutter');
+  await walk(626, 0, -12);
+  purse(30);
+  await die();
+  lies('proof.yard', 'before the Beat');
+  await beat();
+  expect(g.save.knotRoom === 'proof.yard' && f['knot.due'], 'it was fetched into a room they were standing in');
+  await go('proof.loft:start');
+  await wait(() => g.save.knotRoom === 'proof.porch', 3);
+  await go('proof.porch:proof-arch');
+  lies('proof.porch', 'after the Beat');
+  expect(foot() < 3 && f['knot.neat'], `it should be at the foot of the bed, and is ${foot()} m off`);
+  await fetch('after the Beat');
+  // The same, broke: dying again must not lose it. And asleep, which is a Beat too.
+  await go('proof.yard:proof-shutter');
+  await walk(626, 0, -12);
+  purse(24);
+  await die();
+  lies('proof.yard', 'before sleeping');
+  p.food = 9;
+  g.things.all.find((e) => e.planned === 'porch').interact.use(g);
+  await wait(() => g.ui.busy, 2);
+  await wait(() => !g.ui.busy, 8);
+  lies('proof.porch', 'after sleeping');
+  expect(foot() < 3 && f['knot.neat'], `after sleeping it is ${foot()} m from the bed`);
+  await go('proof.yard:proof-shutter');
+  purse(1);
+  await die();
+  lies('proof.porch', 'broke');
+  await fetch('broke');
   g.unpick();
 }
 return report();
