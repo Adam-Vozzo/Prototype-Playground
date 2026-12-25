@@ -66,8 +66,8 @@ export function vat(m: Mason, r: Kit | null, x: number, y: number, z: number, w:
   // Outside, rim, inside.
   turned(m, x, y, z, [[0, R * bulge], [h * 0.5, kind === 'stave' ? R * 1.02 : R * (1 + bulge) * 0.5], [h - 0.14, R]], n, { ...c, cell }, { caps: false });
   const rc: Coat = kind === 'brick' ? { tex: 'slab', tint: 0xa89a90, solid: 'stone' } : { ...c, tint: shade(c.tint!, 1.25) };
-  turned(m, x, y + h - 0.14, z, [[0, R + 0.06], [0.14, R + 0.06], [0.14, R - rim], [0, R - rim]], n, { ...rc, cell: cell === 99 ? 99 : 2, foot: 0 }, { caps: false });
-  turned(m, x, y, z, [[o.dry ? 0.1 : h - down - 0.5, R - rim], [h - 0.1, R - rim]], n, { ...c, tint: d.stain, foot: 0, cell }, { inner: true, caps: false });
+  turned(m, x, y + h - 0.14, z, [[0, R + 0.06], [0.14, R + 0.06], [0.14, R - rim]], n, { ...rc, cell: cell === 99 ? 99 : 2, foot: 0 }, { caps: false });
+  turned(m, x, y, z, [[o.dry ? 0.1 : h - down - 0.5, R - rim], [h, R - rim]], n, { ...c, tint: d.stain, foot: 0, cell }, { inner: true, caps: false });
   // A worn wet edge you can see from the floor.
   turned(m, x, y + h, z, [[0.006, R - rim + 0.12], [0.012, R - rim]], n, deco({ tint: shade(d.liquid, 1.3), glow: 0.5 }), { caps: false });
   if (kind !== 'brick') for (const t of [0.16, 0.8]) turned(m, x, y + h * t, z, [[0, R * (t < 0.5 ? (1 + bulge * 1.02) * 0.503 : 1.012) + 0.02], [Math.min(0.2, h * 0.07), R * (t < 0.5 ? (1 + bulge * 1.02) * 0.505 : 1.012) + 0.02]], n, deco({ ...ironwork }), { caps: false });
@@ -234,7 +234,7 @@ export function duckboards(m: Mason, pts: P[], w = 1.6, o: { h?: number; miss?: 
       }
       // One thing to stand on, many slats to look at.
       m.clip(0, h - 0.1, long / 2, w, 0.1, long, 'wood');
-      for (let k = 0; k < n; k++) if (r() > (o.miss ?? 0.05)) m.box((r() - 0.5) * 0.08, h - 0.07 + dy * (k + 0.5) * 0.32, (k + 0.5) * (long / n), w, 0.07, 0.24, { ...c, solid: false, glow: 0.12, tint: shade(c.tint!, 0.84 + r() * 0.4) }, 'b');
+      for (let k = 0; k < n; k++) if (r() > (o.miss ?? 0.05)) m.box((r() - 0.5) * 0.08, h - 0.07 + (i % 2) * 0.012 + dy * (k + 0.5) * 0.32, (k + 0.5) * (long / n), w, 0.07, 0.24, { ...c, solid: false, glow: 0.12, tint: shade(c.tint!, 0.84 + r() * 0.4) }, 'b');
     });
   }
 }

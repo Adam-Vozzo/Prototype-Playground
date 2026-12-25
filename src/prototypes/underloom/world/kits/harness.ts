@@ -87,7 +87,7 @@ export function column(m: Mason, x: number, y: number, z: number, thick: number,
   const c: Coat = { ...wall, tint: o.tint ?? hue.stone, cell: 3.4 },
     q = thick * 0.27,
     trim = { ...c, foot: 0, tint: shade(o.tint ?? hue.stone, 1.2) };
-  m.box(x, y, z, thick * 1.24, Math.min(0.5, thick * 0.4), thick * 1.24, { ...trim, foot: 0.3 }, 'b');
+  m.box(x, y, z, thick * 1.24, Math.min(0.483, thick * 0.4), thick * 1.24, { ...trim, foot: 0.3 }, 'b');
   for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) turned(m, x + a * q, y + 0.4, z + b * q, Array.from({ length: Math.max(2, Math.round(h / 4) + 1) }, (_, i): [number, number] => [((h - 0.8) * i) / Math.max(1, Math.max(2, Math.round(h / 4) + 1) - 1), q * 0.98]), 7, { ...c, solid: false }, { caps: false, turn: 0.3 });
   m.clip(x, y, z, thick * 0.92, h, thick * 0.92, 'stone');
   for (const t of h > 7 ? [0.03, 0.36, 0.94] : [0.05, 0.92]) turned(m, x, y + h * t, z, [[0, thick * 0.54], [thick * 0.1, thick * 0.6], [thick * 0.2, thick * 0.54]], 8, deco({ ...trim, solid: false }), { turn: tau / 16 });

@@ -179,9 +179,9 @@ export function weathercock(m: Mason, x: number, y: number, z: number, s: number
   m.at(x, y + s * 0.62, z, o.yaw ?? 0, () => {
     turned(m, 0, 0, 0, [[0, s * 0.05], [s * 0.03, s * 0.06], [s * 0.06, s * 0.03]], 8, deco(copper));
     // Beak and folded neck into the wind, one wing up, long legs behind.
-    const t = s * 0.02,
-      flat = (pts: [number, number][], tint = hue.copper) => {
-        const q = pts.map(([px, py]): P => [px * s, py * s, t]),
+    const flat = (pts: [number, number][], thick: number, tint = hue.copper) => {
+        const t = s * thick,
+          q = pts.map(([px, py]): P => [px * s, py * s, t]),
           cc = { ...c, tint: shade(tint, 1.3), double: false };
         m.poly(q, cc);
         m.poly(q.map(([px, py]): P => [px, py, -t]).reverse(), cc);
@@ -190,12 +190,12 @@ export function weathercock(m: Mason, x: number, y: number, z: number, s: number
           m.quad([p[0], p[1], -t], [n[0], n[1], -t], n, p, cc);
         });
       };
-    flat([[0.3, 0.25], [0.56, 0.22], [0.32, 0.31], [0.25, 0.32]]);
-    flat([[0.18, 0.15], [0.26, 0.17], [0.3, 0.25], [0.25, 0.32], [0.19, 0.27]]);
-    flat([[-0.2, 0.17], [-0.06, 0.09], [0.12, 0.09], [0.26, 0.17], [0.18, 0.21], [-0.02, 0.22]]);
-    flat([[-0.12, 0.19], [0.12, 0.2], [0, 0.42], [-0.2, 0.6]], 0xd4ecdc);
-    flat([[-0.12, 0.19], [-0.2, 0.6], [-0.34, 0.5], [-0.28, 0.32]], 0xb4d0c4);
-    flat([[-0.18, 0.13], [-0.18, 0.165], [-0.56, 0.14], [-0.56, 0.125]]);
+    flat([[0.3, 0.25], [0.56, 0.22], [0.32, 0.31], [0.25, 0.32]], 0.011);
+    flat([[0.18, 0.15], [0.26, 0.17], [0.3, 0.25], [0.25, 0.32], [0.19, 0.27]], 0.016);
+    flat([[-0.2, 0.17], [-0.06, 0.09], [0.12, 0.09], [0.26, 0.17], [0.18, 0.21], [-0.02, 0.22]], 0.024);
+    flat([[-0.12, 0.19], [0.12, 0.2], [0, 0.42], [-0.2, 0.6]], 0.029, 0xd4ecdc);
+    flat([[-0.12, 0.19], [-0.2, 0.6], [-0.34, 0.5], [-0.28, 0.32]], 0.02, 0xb4d0c4);
+    flat([[-0.18, 0.13], [-0.18, 0.165], [-0.56, 0.14], [-0.56, 0.125]], 0.008);
     m.bar([-s * 0.5, s * 0.04, 0], [s * 0.5, s * 0.04, 0], s * 0.012, deco(bears.iron), 5);
     m.box(-s * 0.5, -s * 0.03, 0, s * 0.02, s * 0.14, s * 0.012, deco({ ...copper, tint: 0xd8b060 }));
   });

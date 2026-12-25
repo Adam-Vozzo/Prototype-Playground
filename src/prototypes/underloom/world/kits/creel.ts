@@ -95,7 +95,7 @@ export function rack(m: Mason, x: number, y: number, z: number, w: number, h: nu
     // With a back on it nobody sees these, and they would all lie in its plane.
     hid = (o.back ?? true) ? 'n' : '';
   m.at(x, y, z, o.yaw ?? 0, () => {
-    for (let i = 0; i <= bays; i++) m.box((i / bays - 0.5) * w, 0, -deep / 2, 0.24, h, deep, { ...wood, cell: 4 }, 'b' + hid);
+    for (let i = 0; i <= bays; i++) m.box((i / bays - 0.5) * w, 0, -deep / 2, 0.24, h - 0.015, deep, { ...wood, cell: 4 }, 'b' + hid);
     if (o.back ?? true) m.quad([-w / 2, 0, -deep], [w / 2, 0, -deep], [w / 2, h, -deep], [-w / 2, h, -deep], o.flat ? { tex: 'racked', tint: 0xdcb88c, solid: 'wood', cell: 4, glow: 0.3 } : { ...dark, tint: shade(hue.dark, 0.7), foot: 0 });
     for (let j = 0; j <= rows; j++) {
       const yy = Math.min(h - 0.12, j * sh);

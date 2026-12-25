@@ -190,7 +190,7 @@ export function house(m: Mason, r: Kit | null, x: number, y: number, z: number, 
           r?.halo?.(px, py + 0.6, 0.4, hue.lamp, 1.8, 0.35, 0.05);
         }
       }
-    for (let i = 0; i < 3; i++) if (c() < 0.7) sign(m, (c() - 0.5) * w * 0.9, body - 1.9, 0.16, 1, 1.8, 0, { tex: 'weed', tint: hue.weed, double: true });
+    for (let i = 0; i < 3; i++) if (c() < 0.7) sign(m, (c() - 0.5) * w * 0.9, body - 1.9, 0.16 + i * 0.03, 1, 1.8, 0, { tex: 'weed', tint: hue.weed, double: true });
   });
 }
 export function streetlamp(m: Mason, r: Kit | null, x: number, y: number, z: number, h = 4, o: { yaw?: number; reach?: number; power?: number; out?: boolean; lean?: number } = {}) {
@@ -233,9 +233,9 @@ export function sluice(m: Mason, x: number, y: number, z: number, w: number, h: 
     lift = (o.open ?? 0) * h * 0.9;
   m.at(x, y, z, o.yaw ?? 0, () => {
     for (const s of [-1, 1]) m.box(s * (w / 2 + t / 2), 0, 0, t, h * 1.9, t * 1.6, { ...iron, cell: 3 }, 'b');
-    m.box(0, h * 1.9, 0, w + t * 2.6, t, t * 2, { ...iron, cell: 3 });
+    m.box(0, h * 1.9 - 0.02, 0, w + t * 2.6, t, t * 2, { ...iron, cell: 3 });
     m.box(0, lift, 0, w, h, t * 0.5, { ...iron, cell: 2 });
-    for (let i = 1; i < 4; i++) m.box(0, lift + (h * i) / 4 - 0.07, 0, w, 0.14, t * 0.9, deco(iron));
+    for (let i = 1; i < 4; i++) m.box(0, lift + (h * i) / 4 - 0.07, 0, w - 0.02, 0.14, t * 0.9, deco(iron));
     m.bar([0, lift + h, 0], [0, h * 1.9 + t * 2.6, 0], t * 0.18, { ...iron, tint: shade(hue.iron, 1.5) }, 6);
     if (o.wheel ?? true) {
       tube(m, ring(0, h * 1.9 + t * 2, 0, w * 0.18, { n: 14 }), t * 0.14, deco({ ...iron, tint: 0xd0b070 }), { n: 5, caps: false });

@@ -116,7 +116,7 @@ export function batten(m: Mason, a: P, b: P, w = 2, o: { h?: number; cap?: boole
       const [x0, x1] = [(long * k) / n, (long * (k + 1)) / n];
       m.quad([x0, row[i][0], row[i][1]], [x1, row[i][0], row[i][1]], [x1, row[i - 1][0], row[i - 1][1]], [x0, row[i - 1][0], row[i - 1][1]], { ...wood, tint: shade(hue.wood, 1.1), cell: 6 }, [[x0 / 3, i * 0.12], [x1 / 3, i * 0.12], [x1 / 3, (i - 1) * 0.12], [x0 / 3, (i - 1) * 0.12]]);
     }
-    if (o.cap ?? true) for (const x of [0.2, long - 0.2]) m.box(x, -h - 0.05, 0, 0.4, h + 0.1, w * 1.1, { ...cast, cell: 99 });
+    if (o.cap ?? true) for (const x of [0.17, long - 0.17]) m.box(x, -h - 0.05, 0, 0.4, h + 0.1, w * 1.1, { ...cast, cell: 99 });
     for (let k = 1; k < n; k++) m.box((long * k) / n, 0, -w * 0.3, 0.3, 0.02, 0.3, deco({ ...iron }), 'b');
   }));
 }

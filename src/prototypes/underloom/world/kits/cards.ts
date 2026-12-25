@@ -61,8 +61,8 @@ export function shelves(m: Mason, x: number, y: number, z: number, w: number, h:
     bw = w / n,
     r = chance(m, x, y, z, 149);
   m.at(x, y, z, o.yaw ?? 0, () => {
-    m.box(0, 0, deep / 2, w, h, deep - 0.18, { tex: 'shelved', tint: 0xe0ccb0, solid: 'wood', foot: 0, cell: 3 }, 'n');
-    for (let i = 0; i <= n; i++) m.box(-w / 2 + i * bw, 0, deep / 2 + 0.04, 0.16, h, deep, { ...oak, cell: 4 }, 'bn');
+    m.box(0, 0, deep / 2, w, h, deep - 0.18, { tex: 'shelved', tint: 0xe0ccb0, solid: 'wood', foot: 0, cell: 3 }, 'nt');
+    for (let i = 0; i <= n; i++) m.box(-w / 2 + i * bw, 0, deep / 2 + 0.04, 0.16, h - 0.05, deep, { ...oak, cell: 4 }, 'bnt');
     m.box(0, 0, deep / 2 + 0.05, w + 0.1, 0.3, deep + 0.06, { ...oak }, 'bn');
     m.box(0, h - 0.26, deep / 2 + 0.08, w + 0.24, 0.3, deep + 0.2, { ...oak }, 'n');
     for (let i = 0; i < n; i++) {
@@ -105,7 +105,7 @@ export function gallery(m: Mason, a: P, b: P, w = 1.8, o: { rail?: boolean; brac
     n = Math.max(1, Math.round(long / (o.each ?? 3)));
   m.at(a[0], a[1], a[2], Math.atan2(-(b[2] - a[2]), b[0] - a[0]), () => {
     m.box(long / 2, -0.18, 0, long, 0.18, w, { ...oak, cell: 4 }, '', floor);
-    m.box(long / 2, -0.4, w / 2 - 0.05, long, 0.42, 0.12, { ...oak, tint: shade(0xb09a80, 1.2) }, 'b');
+    m.box(long / 2, -0.4, w / 2 - 0.03, long + 0.03, 0.42, 0.12, { ...oak, tint: shade(0xb09a80, 1.2) }, 'b');
     for (let i = 0; i <= n; i++) {
       const x = Math.min(long - 0.1, Math.max(0.1, (long * i) / n));
       if (o.brackets ?? true) {
@@ -115,7 +115,7 @@ export function gallery(m: Mason, a: P, b: P, w = 1.8, o: { rail?: boolean; brac
       if (o.rail ?? true) m.bar([x, 0, w / 2 - 0.06], [x, 1.02, w / 2 - 0.06], 0.035, iron, 6);
     }
     if (o.rail ?? true) {
-      m.box(long / 2, 0.98, w / 2 - 0.06, long, 0.07, 0.11, deco({ ...oak, tint: 0xd8c0a0 }));
+      m.box(long / 2, 0.98, w / 2 - 0.06, long + 0.06, 0.07, 0.11, deco({ ...oak, tint: 0xd8c0a0 }));
       m.box(long / 2, 0.12, w / 2 - 0.06, long, 0.04, 0.05, iron);
       for (let i = 0; i < long / 0.42; i++) m.bar([0.2 + i * 0.42, 0.14, w / 2 - 0.06], [0.2 + i * 0.42, 0.98, w / 2 - 0.06], 0.014, iron, 3);
       m.clip(long / 2, 0, w / 2 - 0.06, long, 1.02, 0.1, 'metal');

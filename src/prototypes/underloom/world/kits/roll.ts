@@ -158,7 +158,7 @@ export function stairs(m: Mason, x: number, y: number, z: number, w: number, ris
     c = o.coat ?? { ...oak, tint: shade(hue.wood, 1.2) };
   m.at(x, y, z, o.yaw ?? 0, () => {
     for (let i = 0; i < n; i++) {
-      m.box(0, 0, -d * i - (run - d * i) / 2, w, h * (i + 1), run - d * i, { ...c, cell: 3, foot: 0 }, 'bn');
+      m.box(0, h * i, -d * i - (run - d * i) / 2, w, h, run - d * i, { ...c, cell: 3, foot: 0 }, i ? 'bn' : 'n');
       const [y0, y1, z0, z1] = [h * i, h * (i + 1) + 0.025, -d * i + 0.03, -d * (i + 1)],
         v = (i * (h + d)) / 2,
         cc = deco({ tex: 'staircarpet', tint: hue.velvet, cell: 3 });

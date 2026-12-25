@@ -162,7 +162,10 @@ export function terrace(m: Mason, a: P, b: P, steps: number, rise: number, run: 
         // No two folds come out equally far.
         const out = r() * Math.min(0.7, run * 0.3),
           h = rise * (i + 1) + (r() - 0.5) * 0.12;
-        m.box((long * (k + 0.5)) / n, 0, -run * i - (run * (steps - i)) / 2 + out / 2, long / n, h, run * (steps - i) + out, side, 'b' + (k ? 'w' : '') + (k < n - 1 ? 'e' : ''), o.moss === false ? { ...side } : grass);
+        // Each step stands on the last one, its ends a finger further in, so that no two faces share a plane.
+        const base = Math.max(0, rise * i - 0.1),
+          [x0, x1] = [(long * k) / n + (k ? 0 : 0.02 * i), (long * (k + 1)) / n - (k < n - 1 ? 0 : 0.02 * i)];
+        m.box((x0 + x1) / 2, base, -run * i - (run * (steps - i)) / 2 + out / 2, x1 - x0, h - base, run * (steps - i) + out, side, 'b', o.moss === false ? { ...side } : grass);
         if (o.moss !== false) fringe(m, [(long * k) / n, h, -run * i + out], [(long * (k + 1)) / n, h, -run * i + out], { h: Math.min(0.7, rise * 0.7) });
       }
     }
@@ -307,7 +310,7 @@ export function suncoins(m: Mason, x: number, y: number, z: number, w: number, d
   const r = chance(m, x, y, z, 89);
   for (let i = 0; i < n; i++) {
     const s = (o.size ?? 1) * (0.35 + r() ** 2 * 1.5);
-    decal(m, x + (r() - 0.5) * w, y + 0.004 * (i % 5), z + (r() - 0.5) * d, s, s * 1.5, 2.42 + (r() - 0.5) * 0.12, { tex: 'suncoin', tint: o.tint ?? hue.sun, glow: 0.92 });
+    decal(m, x + (r() - 0.5) * w, y + 0.0035 * (i % 9), z + (r() - 0.5) * d, s, s * 1.5, 2.42 + (r() - 0.5) * 0.12, { tex: 'suncoin', tint: o.tint ?? hue.sun, glow: 0.92 });
   }
   if (o.power !== 0) m.lamp(x, y + 2.4, z, o.tint ?? hue.sun, Math.max(w, d) * 0.7 + 3, o.power ?? 0.5);
 }
