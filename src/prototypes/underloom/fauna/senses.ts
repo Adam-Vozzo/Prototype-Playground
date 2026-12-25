@@ -175,7 +175,7 @@ export class Senses {
   missed(g: Ghost) {
     g.certainty -= 0.3;
     const c = this.owner,
-      next = c.nav?.stroll(g.pos, 2 + c.rand() * 4, c.nature.body, c.rand);
+      next = c.stroll(g.pos, 2 + c.rand() * 4);
     if (next) g.pos.copy(next);
   }
 }

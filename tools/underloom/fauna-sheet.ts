@@ -33,6 +33,8 @@ export interface Cell {
   black?: boolean;
   /** Which individual. */
   seed?: number;
+  /** Extra fields for the rig itself: what a Tangle holds, how far an Ermine is under. */
+  rig?: Record<string, unknown>;
   /** Acts played before this one, to see the blend: [act, seconds, speed]. */
   before?: [string, number, number?][];
 }
@@ -85,6 +87,7 @@ function ground(kind: NonNullable<Cell['on']>) {
 function perform(rig: Rig, cell: Cell, pos: T.Vector3, each?: (s: RigState) => void) {
   const { node } = rig,
     on = cell.on ?? 'floor';
+  Object.assign(rig, cell.rig);
   const up = new T.Vector3(0, 1, 0),
     fwd = new T.Vector3(),
     vel = new T.Vector3();

@@ -8,9 +8,8 @@ import { snips } from './snips';
 /** Code and model fetched the first time one is wanted. */
 const late =
   (load: () => Promise<{ default: RigMaker }>): RigMaker =>
-  async (seed) =>
-    (await load()).default(seed);
-void late;
+  async (seed, size) =>
+    (await load()).default(seed, size);
 const none: RigMaker = () => Promise.reject(new Error('This animal has no body yet'));
 
 /** Every animal's body. A seed gives the same individual each time: its size, dye and torn ear. */
@@ -20,8 +19,7 @@ export const rigs: Record<Species, RigMaker> = {
   snips,
   heddle,
   beadle,
-  // tangle: late(() => import('./tangle')),
-  tangle: none,
+  tangle: late(() => import('./tangle')),
   fleece: none,
   teasel: none,
   ermine: none,

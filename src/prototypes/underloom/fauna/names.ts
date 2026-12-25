@@ -17,6 +17,8 @@ export interface Self {
   history: string;
   /** Voice, 1 = ordinary. */
   pitch: number;
+  /** For kinds that come in sizes: 1 is grown. */
+  size?: number;
 }
 
 const words: Record<keyof Temper, [string, string]> = {

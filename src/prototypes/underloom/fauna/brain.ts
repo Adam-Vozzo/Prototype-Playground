@@ -6,6 +6,7 @@
  */
 import type { Entity, V3 } from '../game/types';
 import { burning, nearestWater } from '../sim/elements';
+import type { Source } from './around';
 import type { Creature } from './creature';
 import { fade, regard, type Bond } from './relations';
 import type { Ghost } from './senses';
@@ -122,7 +123,7 @@ export function panic(c: Creature): Behaviour {
     run(dt) {
       if ((again -= dt) <= 0 || !to) {
         again = 1.2;
-        to = nearestWater(c.game, c.pos, 40) ?? c.nav?.stroll(c.pos, 7, c.body, c.rand, c.home) ?? to;
+        to = nearestWater(c.game, c.pos, 40) ?? c.stroll(c.pos, 7) ?? to;
       }
       if (to) c.go(to, c.nature.pace.run * 1.1, 0.4, 'flee');
       c.needs.fear = 1;
@@ -294,7 +295,7 @@ export function wander(c: Creature, opts: { speed: number; far: number; pause: [
     }
     if (c.home && !inside(c.home, c.pos)) return c.den ?? nav?.any(c.body, c.rand, c.home) ?? null;
     if (opts.high && c.rand() < 0.4) return nav?.any(c.body, c.rand, c.home, (p) => p.y > c.pos.y + 2) ?? null;
-    return nav?.stroll(c.pos, opts.far * (0.4 + c.rand()), c.body, c.rand, c.home) ?? null;
+    return c.stroll(c.pos, opts.far * (0.4 + c.rand()));
   };
   return {
     name: 'wandering',
@@ -326,6 +327,91 @@ export function wander(c: Creature, opts: { speed: number; far: number; pause: [
       }
       to = pick();
       if (!to) rest = 1;
+    },
+  };
+}
+
+/**
+ * Drawn to light, or to warmth: goes to the best of it in reach and stays about. Fliers circle, walkers settle down.
+ * `pull` is how much it wants to, 0..1, with a good lamp in front of its nose.
+ */
+export function drawn(c: Creature, opts: { to: 'light' | 'warmth'; pull: number; reach: number; speed: number; near?: number; act?: string; fit?: (s: Source) => boolean }): Behaviour {
+  let to: Source | null = null,
+    turn = c.rand() * 6.3;
+  const near = opts.near ?? 1.6,
+    way = c.rand() < 0.5 ? -1 : 1,
+    at = c.pos.clone();
+  const pick = () => (opts.to === 'light' ? c.around.brightest(c, opts.reach, opts.fit) : c.around.warmest(c, opts.reach, opts.fit));
+  return {
+    name: opts.to === 'light' ? 'drawn to a light' : 'getting warm',
+    want() {
+      to = pick();
+      return to ? opts.pull * Math.min(1, 0.45 + 0.55 * to.power) : 0;
+    },
+    run(dt) {
+      if (!to) return;
+      const d = flat(to.at, c.pos);
+      if (c.flies || c.swimming) {
+        turn += (dt * way * opts.speed * 0.5) / near;
+        at.set(to.at.x + Math.sin(turn) * near, to.at.y + Math.sin(turn * 0.7 + c.id) * near * 0.4, to.at.z + Math.cos(turn) * near);
+        c.go(at, d > near * 3 ? opts.speed : opts.speed * 0.6, 0.2);
+        c.look = to.at;
+        return;
+      }
+      if (d > near + 0.4 && c.go(to.at, opts.speed, near) === 'going') return;
+      c.watch(to.at, 0.5);
+      c.play(opts.act ?? 'idle');
+    },
+  };
+}
+/** Can't abide light, or heat: gets out of it, away from its source. `mind` is how much of it (0..1) it will put up with. */
+export function shuns(c: Creature, opts: { from: 'light' | 'warmth'; mind: number; speed: number }): Behaviour {
+  let to: V3 | null = null,
+    again = 0;
+  const level = (p: V3) => (opts.from === 'light' ? c.around.lightAt(p) : c.around.warmthAt(p));
+  return {
+    name: opts.from === 'light' ? 'getting out of the light' : 'getting away from the heat',
+    want: () => clamp((level(c.pos) - opts.mind) * 3, 0, 0.8),
+    enter() {
+      to = null;
+      again = 0;
+    },
+    run(dt) {
+      if ((again -= dt) <= 0 || !to) {
+        again = 1;
+        let best = Infinity;
+        for (let k = 0; k < 6; k++) {
+          const p = c.stroll(c.pos, 9);
+          if (p && level(p) < best) {
+            best = level(p);
+            to = p;
+          }
+        }
+      }
+      if (to && c.go(to, opts.speed, 0.5, 'flee') !== 'going') again = 0;
+    },
+  };
+}
+/** Out of water and not built for it: back in, by the shortest way. After `gasp` seconds it starts to tell. */
+export function beached(c: Creature, opts: { gasp: number }): Behaviour {
+  let dry = 0,
+    to: V3 | null = null;
+  return {
+    name: 'out of the water',
+    urgent: true,
+    want() {
+      if (c.mode !== 'walk') dry = 0;
+      else dry += 0.2;
+      return dry > 0.3 ? 0.97 : 0;
+    },
+    enter() {
+      to = c.around.shore(c.pos, 30, c.body.radius, c.nature.swims?.deep ?? 0.5);
+    },
+    run(dt) {
+      c.needs.fear = 1;
+      if (to) c.go(to, c.nature.pace.run, 0.2, 'flop');
+      c.play('flop');
+      if (dry > opts.gasp && (c.hp -= dt * c.hpMax * 0.06) <= 0) c.hit({ kind: 'fall', damage: 99, from: null, at: c.pos.clone(), dir: c.up.clone(), knock: 0 }, c.game);
     },
   };
 }
