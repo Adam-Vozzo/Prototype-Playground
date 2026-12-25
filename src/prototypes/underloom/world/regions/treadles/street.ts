@@ -1,0 +1,214 @@
+/** Scenery at the north end: the Treaders' Chapel, the Foot, the Low Road and the Climb. */
+import type { Shapes } from '../../types';
+import { after, b, barrel, beam, brick, bubbles, c, dark, deck, deco, flood, g, iron, k, level, light, lines, oak, piers, setts, shelf, silt, slabs, steps, stone, tile, tube, turned, walling, type Box, type Coat, type P } from './bed';
+
+const W = Math.PI / 2;
+/** Stops of the treadwheel lift, from the bottom. */
+export const CLIMB = [0, 64, 128, 192];
+
+const shapes: Shapes = {
+  /*
+   * 44 x 24 x 28. In at the south, y 18, at the top of a stair tower full of water that opens at its foot. Pews face north, to the door she is behind,
+   * y 0. The loft over the way in has a sounding board with air under it, and after, it stands clear of the water altogether.
+   */
+  chapel(m, r) {
+    const y = level(r),
+      dry = after(r),
+      q = r.doors['tr-8'].at,
+      north = r.doors['tr-13'].at;
+    r.floor(slabs);
+    walling(r, 15);
+    piers(m, r, 'ns', { to: 17 });
+    barrel(m, r, 'x', 16, 23.3);
+    // The tower.
+    const t: Coat = { ...stone, tint: 0xb8c4b4 },
+      [x0, x1, z0, z1] = [q[0] - 3.6, q[0] + 3.6, 6.2, 13.4];
+    m.box(x0, 0, (z0 + z1) / 2, 0.8, 23, z1 - z0, t, 'b');
+    m.box(x1, 0, (z0 + z1) / 2, 0.8, 23, z1 - z0, t, 'b');
+    c.archway(m, (x0 + x1) / 2, 0, z0, x1 - x0, 23, 4, 4.6, 0.8, t);
+    deck(m, x0 + 0.4, 9.8, x1 - 0.4, z1, q[1], 1, stone, 'swe');
+    for (const [x, h] of [[x0 + 1.9, 13.6], [x1 - 1.9, 9.2], [x0 + 1.9, 4.8]]) deck(m, x - 1.5, 9.4, x + 1.5, z1, h, 0.8, stone, 's');
+    light(m, r, q[0] + 2.6, q[1], 10.3, 2.4, { reach: 10, power: 1.8 });
+    // Pews for people with very large knees, five rows each side of a way up the middle.
+    for (let i = 0; i < 4; i++)
+      for (const s of [-1, 1]) {
+        const z = -6.2 + i * 3.6,
+          x = s * 9.2 + north[0];
+        if (s < 0 && z > 3) continue;
+        const w = s < 0 ? 13 : 14;
+        m.box(x, 1.5, z, w, 0.3, 1.7, oak);
+        m.box(x, 1.8, z + 0.86, w, 2, 0.2, oak, 'b');
+        for (const e of [-0.48, 0, 0.48]) m.box(x + e * w, 0, z, 0.3, 1.5, 1.5, oak, 'tb');
+        for (let j = 0; j < 5; j++) m.box(x + (j - 2) * 2.5, 1.8, z - 0.05, 1.5, 0.22, 1.2, { tex: 'quilt', tint: [0xa87a5c, 0x7c8c74, 0xb09a5c][(i + j) % 3], solid: false, cell: 99 }, 'b');
+        // Eight lamps to a pew, along its back. Nobody took theirs home.
+        for (let j = 0; j < 8; j++) {
+          const lx = x + (j - 3.5) * 1.6;
+          turned(m, lx, 3.8, z + 0.86, [[0, 0.09], [0.05, 0.12], [0.26, 0.12], [0.36, 0.04]], 6, { tint: k.hue.lamp, glow: 1, solid: false });
+        }
+        m.lamp(x - 3.4, 4.4, z + 0.6, k.hue.lamp, 8, 1.1);
+        m.lamp(x + 3.4, 4.4, z + 0.6, k.hue.lamp, 8, 1.1);
+        r.halo(x, 4, z + 0.86, k.hue.lamp, 3, 0.25);
+      }
+    // The door they came to sit in front of, and the two weights that hold it.
+    c.archway(m, north[0], 0, -12.6, 9, 12, 3.4, 4.4, 1.4, stone);
+    for (const s of [-1, 1]) {
+      m.box(north[0] + s * 6.4, 0, -12, 2, 9, 2, stone, 'b');
+      r.mark('weight', north[0] + s * 6.4, 9, -10.4);
+    }
+    deck(m, north[0] - 4, -11.8, north[0] + 4, -8.6, 0.3, 0.3, stone, 'b');
+    // The loft: a floor just over where the water will stand, a bed on a dais, and over it a sounding board that has kept its air.
+    const L = 12.6,
+      D: Box = [8, 14.4, 7.8, 17, 17.6, 13.4];
+    deck(m, -8, 6.4, 21.4, 13.4, L, 1, stone, 'es');
+    for (const x of [-6, 3, 12, 20]) m.box(x, 0, 7.7, 1.4, L - 1, 1.4, stone, 'tb');
+    deck(m, 8.4, 9.4, 16.6, 13.4, 14.3, 1.7, stone, 'sb');
+    steps(m, 12.5, L, 7.2, 3, 14.3, 0, { run: 0.44, base: L });
+    deck(m, D[0] - 0.4, D[2] - 0.4, D[3] + 0.4, 13.4, 18.2, 0.5, { ...oak, tint: 0xd0c098 }, 's');
+    for (const [a, z, w, d] of [[(D[0] + D[3]) / 2, D[2] - 0.2, D[3] - D[0] + 0.8, 0.4], [D[0] - 0.2, 10.4, 0.4, 5.6], [D[3] + 0.2, 10.4, 0.4, 5.6]]) m.box(a, 14.6, z, w, 3.1, d, { ...oak, tint: 0xd0c098 }, 't');
+    c.lamp(m, r, 15.4, 17.7, 11.6, { kind: 'hang', drop: 1, color: k.hue.lamp, reach: 9 });
+    r.mark('bed', 10.4, 14.3, 11.6, Math.PI);
+    r.mark('out', 13.4, 14.3, 10.8);
+    // His umbrella keeps the water off the last pew.
+    const u: P = [14.6, 0, 9.2];
+    r.mark('snell', u[0], 0, u[2] - 1.4, Math.PI);
+    const under: Box = [u[0] - 1.7, 0.9, u[2] - 3.1, u[0] + 1.7, 3.4, u[2] + 0.3];
+    r.mark('tr-page-chapel', north[0] - 3, 0.5, -9.4);
+    bubbles(m, r, -3, 0, -3, 9);
+    for (const [x, h, z] of [[-10, 8, -4], [6, 10, -8], [0, 6, 4]]) r.mark('glim', x, h, z);
+    m.lamp(0, 20, -4, 0xa8d8cc, 22, 0.8);
+    if (dry) {
+      // The tower keeps its own.
+      flood(m, r, y, { box: [-r.w / 2, 0, -r.d / 2, r.w / 2, y, z0 - 0.4] });
+      flood(m, r, y, { box: [-r.w / 2, 0, z0 - 0.4, x0 - 0.4, y, r.d / 2] });
+      flood(m, r, y, { box: [x1 + 0.4, 0, z0 - 0.4, r.w / 2, y, r.d / 2] });
+      flood(m, r, 22.6, { box: [x0 - 0.4, 0, z0 - 0.4, x1 + 0.4, 22.6, r.d / 2], sheet: false });
+    } else flood(m, r, y, { holes: [D, under] });
+  },
+
+  /*
+   * 52 x 44 x 48. The lowest floor there is. In from the chapel by a door thirty-two metres up in the south wall, and down past her. Out, once she has
+   * lifted her foot, at the east, y 24, dry. The floor is plain: whoever builds her has it.
+   */
+  foot(m, r) {
+    const y = level(r),
+      [inn, out] = [r.doors['tr-13'].at, r.doors['tr-14'].at];
+    r.floor({ ...slabs, cell: 4 });
+    walling(r, 26, { low: { ...dark, cell: 5 }, high: { ...tile, cell: 5 } });
+    piers(m, r, 'nsew', { to: 40, thick: 2.2, out: 0.9 });
+    barrel(m, r, 'x', 36, 43.3, { coat: { ...tile, foot: 0, cell: 5 } });
+    // From one door to the other, for later, when nobody floats: a ledge round the corner, and from there steps to the floor along the north-east.
+    deck(m, inn[0] - 4, 18.4, inn[0] + 4, 23.4, inn[1], 1.2, stone, 's');
+    b.corbel(m, inn[0], inn[1] - 1.2, 23.38, 4, 4, stone, { yaw: Math.PI });
+    steps(m, 21.4, 24, 21.8, 3.2, inn[1], -W, { run: 0.68, coat: stone });
+    deck(m, 21, 9, 25.4, 23.4, out[1], 1.2, stone, 'es');
+    for (const z of [11, 20]) b.corbel(m, 25.38, out[1] - 1.2, z, 3.4, 1.6, stone, { yaw: -W });
+    steps(m, 23.6, 12, -9.6, 3.2, out[1], 0, { run: 0.56, coat: stone });
+    deck(m, 21.6, -23.4, 25.4, -9.6, 12, 1.2, stone, 'en');
+    b.corbel(m, 25.38, 10.8, -16, 3.4, 2, stone, { yaw: -W });
+    steps(m, 1.6, 0, -21.8, 3.2, 12, W, { run: 0.6, base: 0 });
+    for (const [x, h, z] of [[inn[0] + 3.4, inn[1], 19], [24.6, out[1], 15.6], [24.8, 12, -22.6]]) light(m, r, x, h, z, 3.2, { reach: 18, power: 2.2 });
+    for (const [x, z] of [[-23, -20], [-23, 20], [23, 20], [-23, 0]]) light(m, r, x, 0, z, 7, { reach: 24, power: 2.6 });
+    m.lamp(0, 34, 0, 0xa8d8cc, 40, 1);
+    r.mark('treadler', 0, 0, -4, 0);
+    r.mark('stitch', 0, 0.2, 8);
+    r.mark('tr-notion-cushion', -6, 0.3, -12);
+    r.mark('spawn.arena', inn[0], inn[1], 20, Math.PI);
+    for (const [x, z] of [[-17, 10], [17, 10], [-17, -12], [16, -12]]) {
+      bubbles(m, r, x, 0, z, 7, 2.6);
+      r.mark('air', x, 0, z);
+    }
+    flood(m, r, y);
+  },
+
+  /*
+   * 72 x 20 x 28. What the water was hiding: a street under a glass roof with the lake lying on it, gardens to every house. In from the Crank Hall at the
+   * south, y 0; up a flight at the west to a latch, y 14.
+   */
+  lowroad(m, r) {
+    const y = level(r),
+      dry = after(r),
+      roof: Coat = { tex: 'plain', tint: 0x4f9088, glow: 0.34, solid: 'glass', cell: 99 };
+    r.floor(dry ? { ...silt, tint: 0xcabfa0 } : silt);
+    walling(r, 8, { high: brick });
+    piers(m, r, 'ns', { to: 13 });
+    barrel(m, r, 'x', 12, 19.3, { coat: roof, ribs: 4, n: 10 });
+    g.road(m, [[-22, 0.04, 1.2], [-8, 0.04, 0.6], [10, 0.04, 1.6], [35, 0.04, 1]], 5.4, { coat: setts, kerb: false });
+    const out = r.doors['tr-16'].at;
+    // Houses on the north side, their gardens in front of them; on the south, walls with gates.
+    const fronts: [number, number, number][] = [[-20, 7, 9.6], [-11, 7.4, 10.8], [-1.6, 7, 9.4], [17, 7.6, 11], [26.4, 7, 10]];
+    for (const [x, w, h] of fronts) k.house(m, r, x, 0, -9.6, w, h, { deep: 3.8, lit: dry ? 0.7 : 0.5 });
+    const bed = (x: number, z: number, w: number, d: number) => {
+      m.box(x, 0, z, w, 0.36, d, { tex: 'drownedoak', tint: 0x9c8c70, solid: 'wood', cell: 99 }, 'b', { ...g.earth, tint: 0x8c7c64, cell: 99 });
+      const n = Math.max(2, Math.round(w / 0.7));
+      for (let i = 0; i < n; i++) for (const s of [-0.22, 0.22]) m.card(x + ((i + 0.5) / n - 0.5) * w, 0.34, z + s * d, 0.5, 0.8, i * 1.3, { tex: 'reed', tint: 0x9c8a68 });
+    };
+    for (const [x] of fronts) for (const s of [-1.9, 1.9]) bed(x + s, -6.2, 2.6, 2.2);
+    for (const x of [-22, -14, 6, 14, 22, 30]) {
+      bed(x, 9.4, 4.4, 2);
+      m.box(x + 3.9, 0, 6.6, 3, 1.3, 0.4, { ...brick, cell: 99 }, 'b');
+      m.box(x - 1, 0, 6.6, 4.4, 1.3, 0.4, { ...brick, cell: 99 }, 'b');
+    }
+    // Number 4 has no front any more. On its high shelf there is a jar.
+    const H = 8;
+    m.box(H, 0, -13.1, 8, 9, 0.4, brick, 'b');
+    for (const s of [-1, 1]) m.box(H + s * 4, 0, -11, 0.5, 9, 4.6, brick, 'b');
+    c.ledge(m, H - 1.6, 1.9, -12.1, 4.2, 0.3, 1.6, oak);
+    c.ledge(m, H + 2, 3.9, -12.1, 3.2, 0.3, 1.6, oak);
+    c.ledge(m, H - 1.2, 6, -12.1, 3.6, 0.3, 1.6, oak);
+    r.mark('tr-notion-seed', H - 1.2, 6.4, -12);
+    m.lamp(H, 7.4, -10.6, k.hue.lamp, 9, 1.6);
+    // Where the show was.
+    m.box(28, 0.1, 1, 0.1, 0.1, 0.1, stone);
+    for (const z of [3.4, 5]) m.box(26, 0, z + 6, 5, 1, 0.9, oak, 'b');
+    r.mark('tr-page-road', 25, 1.2, 9.4);
+    // Up to the lamp-man's: the road went on, once, as far as his door.
+    steps(m, -13.6, 0, out[2], 3.4, out[1], -W, { run: 0.48, base: 0 });
+    deck(m, -35.4, out[2] - 2.4, -32, out[2] + 2.4, out[1], out[1], stone, 'wb');
+    light(m, r, -33, out[1], out[2] - 1.8, 3, { reach: 12, power: 2 });
+    for (const [x, z] of [[-26, -2.6], [-6, 4.6], [3, -3], [13, 4.8], [22, -3], [33, 4]]) light(m, r, x, 0, z, 4.6, { reach: 15, power: 2.2 });
+    for (const x of [-24, 0, 24]) m.lamp(x, 16, 0, 0x8cd0c0, 18, 1);
+    for (const [x, z] of [[-18, 0], [2, 1], [20, 0], [31, -5]]) r.mark('nib', x, 0.1, z);
+    if (!dry) flood(m, r, y);
+    void tube;
+    void lines;
+  },
+
+  /*
+   * 20 x 216 x 20. A shaft of planks with a treadwheel in it. In at the bottom, west; the undercroft of Selvage at the south, y 192. The east rail goes
+   * through it, and its cage is bolted there. Two places to get off on the way.
+   */
+  climb(m, r) {
+    r.floor(slabs);
+    const wall: Coat = { ...oak, tint: 0x98a292, cell: 5 };
+    walling(r, 20, { low: { ...dark, cell: 5 }, high: wall });
+    r.ceiling({ ...oak, cell: 4 });
+    // Timbers round it every eight metres, on the works' own grid.
+    for (let h = 24; h < 214; h += 8) {
+      if (h > 190 && h < 208) continue;
+      for (const s of [-1, 1]) {
+        beam(m, [-9.4, h, s * 9.2], [9.4, h, s * 9.2], 0.4, 0.6, { ...oak, solid: false, cell: 6 });
+        beam(m, [s * 9.2, h + 0.7, -9.4], [s * 9.2, h + 0.7, 9.4], 0.4, 0.6, { ...oak, solid: false, cell: 6 });
+      }
+    }
+    for (const x of [-3.4, 5.4]) for (const z of [-4.4]) m.box(x, 0, z, 0.5, 214, 0.5, { ...oak, tint: 0xb4b89c, cell: 8 }, 'tb');
+    r.mark('lift', 1, 0, 0);
+    const q = r.doors['tr-climb'].at;
+    // Landings: a ledge at the south under each stop.
+    deck(m, -9.4, 4.4, 9.4, 9.4, q[1], 0.8, oak, 'sew', { ...oak, tint: 0xd0d6c4 });
+    for (const x of [-7, 0, 7]) b.bracket(m, x, q[1] - 0.8, 9.38, 4, { yaw: Math.PI, b: k.bears });
+    light(m, r, -8, q[1], 5.4, 3, { reach: 15, power: 2.2 });
+    for (const [i, h] of [[1, CLIMB[1]], [2, CLIMB[2]]]) {
+      shelf(m, r, 'n', 0, h, 14, 4.6, { coat: oak });
+      light(m, r, i === 1 ? -6 : 6, h, -8.4, 3, { reach: 15, power: 2 });
+      r.mark('stop', 0, h, -7.4, 0);
+      r.mark('thud', 0, h, -8);
+    }
+    light(m, r, -7.4, 0, 3, 3.4, { reach: 14, power: 2.2 });
+    light(m, r, 7.4, 0, -7, 3.4, { reach: 14, power: 1.8 });
+    for (const h of [36, 96, 156]) m.lamp(6, h, 6, 0xa8d8cc, 26, 0.7);
+    m.lamp(0, 210, 0, 0xffe0b0, 20, 1);
+    void iron;
+    void deco;
+  },
+};
+export default shapes;
