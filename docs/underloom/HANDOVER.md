@@ -18,13 +18,41 @@ Play it before you plan anything: `npm install`, `npm run dev`, `#/underloom`. *
 
 ## Where it stands
 
-A room goes through three states: it stands, it dances, it sings (bar.md). **All 156 rooms stand. None has been signed off as finished.** The Toll Road, the Moth lantern and the woven town in the Roll come nearest.
+A room goes through three states: it stands, it dances, it sings (bar.md). **All 156 rooms stand. None has been signed off as finished.**
 
-@@STATE@@
+**What you see first in most places isn't good yet.** The town, the arrival in the Drifts and parts of the Toll Road have the look. Most other rooms, from their door, are big thin boxes: on average 1,500 m² of floor and 36 m of height for a hero 1.4 m tall.
+
+| | Stands | Not yet |
+| --- | --- | --- |
+| Rooms | all 156, streamed, with doors, items, beds | none signed off; about twenty near the look |
+| Ways, walked by a scripted hero | Thrums, Mothwood, Crown, Roll; most of the Creel; see [road.md](handover/road.md) for the rest | the Treadles (half never walked), town to the Harness climb, the ways listed on each region's page |
+| Bosses | eleven, each won in its real room by a script | no rhythm (moves are drawn by lot); peaceful endings untried; second bouts not built |
+| Animals | about twenty-two kinds, with behaviour | seven are words only; no first meeting is staged anywhere |
+| Story | opening, people, errands, three endings, credits | the scenes after each great fight have never been watched |
+| Hero | all ten stitches, camera, movement checks pass | never felt by hand; the camera for wide places is only thought through |
+| Interface, sound, saves | in, checked | title picture and map are plain; nobody has listened |
+
+It is the reviewer's judgement, and the last lead's, that the premise, the writing, the people, the animals and the hero are already as good as the games the owner names, and that the places aren't.
 
 ## What to do, in order
 
-@@NEXT@@
+1. **Get the owner to play** from waking up to the town (about forty minutes on paper), on their own machine, and tell you every place where they were bored, lost, or stopped to look. Play it yourself first and mend whatever breaks. Measure the frame rate while you're at it.
+2. **Ask the owner three things** the review raises, if they haven't answered yet (see "Open questions" below): how long, which look, how much survival.
+3. **Freeze.** No new rooms, species, systems. What isn't in the slice stays as it is, behind its doors.
+4. **The slice**: Heap, Combings, Stair, Knot, Slipway, Toll Road, the town, and the Drifts as far as Wray. About twenty rooms. Work through it by [score/thrums.md](score/thrums.md) and [handover/thrums.md](handover/thrums.md), one room at a time, until each one sings. They disagree in two places (Knot Hall's shape, the Stair's walls); the builder walked it, so try theirs first.
+   - Begin with the **Heap**: a rag-bag version of it is modelled already and switched off (`world/regions/thrums/bag.ts`); it is the first thing anybody sees, and its patchwork walls are the worst.
+   - Then the **Toll Road from its door**. The posed views are good; coming in, one looks at a beam. Halve it, and let one come upon the view.
+   - Then **Knot Hall and the Snarl**, as the model of a fight with phrases instead of dice.
+   - Three stagings by hand: the Nib with the boot, the first Tangle, the Snarl.
+5. **Bring the toys forward.** `node tools/underloom/plan/wander.mjs`: after the dash at 0:24 a typical player waits until 2:48 for the next stitch and has the line only at 6:59. Aim for the pin to stand on (`tacking`) inside the first hour and the line (`catch`) in the second, with nobody waiting more than 45 minutes in the first four hours. Change the plan, keep `plan.mjs` at OK, then the rooms.
+6. **One look.** Choose three frames with the owner and put them at the top of bar.md. One hand on all textures and light until the slice matches them.
+7. Only then: the big cut (the review proposes eight regions, about eighty rooms half the size), the last third (152 minutes after the last stitch is too long; two of our models fail in exactly that place, [research/queens-domain.md](research/queens-domain.md)), and the rest, region by region, with the same care.
+
+## Open questions, only the owner can answer
+
+- **Hours or bar?** They asked for 14 to 18 hours first, and for excellence last. The review says one of the two; the last lead agrees and would aim shorter, but wouldn't delete anything before the slice is good.
+- **Which picture is the game?** The soft, misty town, or the loud patchwork cloth of the Heap and Mothwood?
+- **How much survival?** Do the Beat and hunger stay at the centre, or are they weather in an adventure?
 
 ## How to work now
 
@@ -67,6 +95,7 @@ The owner asked for fewer agents and more intention. Twenty at once were good at
 | People, words, endings | [handover/story.md](handover/story.md), [cast.md](cast.md), [handover/people-models.md](handover/people-models.md) |
 | Look, light, materials | [handover/look.md](handover/look.md), [research-art.md](research-art.md) |
 | Interface | [handover/ui.md](handover/ui.md), `DESIGN.md` at the root |
+| What bears what, room by room (long; for reference) | [anatomy.md](anatomy.md) |
 | What other games taught us | [research/](research/), [handover/research.md](handover/research.md) |
 | The owner's progress page | [handover/progress-page.md](handover/progress-page.md) |
 
