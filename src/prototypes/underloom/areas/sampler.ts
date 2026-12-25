@@ -15,7 +15,8 @@ import { stations } from './sampler/stations';
 import { terrarium } from './sampler/terrarium';
 
 /** The Sampler: a testing yard laid out as the cloth on which stitches are practised. See areas/sampler/plan.ts for the map. */
-export const build: AreaBuilder = async (game, m) => {
+export const build: AreaBuilder = async (game, m, _breath, spawn?: string) => {
+  if (spawn === 'opening') return (await import('./sampler/opening')).opening(game, m);
   const y: Yard = { game, m, spawns: {}, every: [], off: [], small: [] };
   wall(y);
   needle(y);

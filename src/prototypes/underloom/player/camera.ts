@@ -95,6 +95,12 @@ export function makeCamera(game: Game): Rigging {
       }
     }
   }
+  /** Between the way they are flying and the way on, so that forward is always the way on. */
+  function leading(p: Game['player']) {
+    const fly = headingOf(p.vel),
+      to = p.flight?.lead;
+    return to == null ? fly : fly + turnTo(fly, to) * 0.65;
+  }
   /** Which shoulder to look over: the nearer one, unless only the other has room. */
   function chooseSide(yaw: number, heading: number, wide: number, pitch: number, back: number) {
     const off = turnTo(yaw, heading);
@@ -207,6 +213,7 @@ export function makeCamera(game: Game): Rigging {
 
       /* turning by itself */
       let back = c.back;
+      const dream = !!p.flight?.on && !p.grounded;
       if (foe) {
         const dx = focus.x - p.pos.x,
           dz = focus.z - p.pos.z,
@@ -250,11 +257,11 @@ export function makeCamera(game: Game): Rigging {
           const left = turnTo(r.yaw, round);
           r.yaw += left * damp(4, dt);
           if (Math.abs(left) < 0.03) round = null;
-        } else if (idle > (flung > 0.2 ? 0.3 : i.device === 'keys' ? 2.5 : 1) && speed > 2 && !p.aiming && !(i.device === 'keys' && i.locked)) {
+        } else if (idle > (flung > 0.2 || dream ? 0.3 : i.device === 'keys' ? 2.5 : 1) && speed > 2 && !p.aiming && (dream || !(i.device === 'keys' && i.locked))) {
           // Swing round behind a runner, but not when they run at the camera.
-          const gap = turnTo(r.yaw, headingOf(p.vel));
-          const pull = Math.abs(gap) > 2.5 ? 0 : Math.sin(clamp(gap, -Math.PI / 2, Math.PI / 2));
-          r.yaw += pull * Math.min(1, speed / 6) * dt * Math.max(1.05 * clamp(idle - 0.8, 0, 1), flung * 2.4);
+          const gap = turnTo(r.yaw, dream ? leading(p) : headingOf(p.vel));
+          const pull = Math.abs(gap) > 2.5 && !dream ? 0 : Math.sin(clamp(gap, -Math.PI / 2, Math.PI / 2));
+          r.yaw += pull * Math.min(1, speed / 6) * dt * Math.max(1.05 * clamp(idle - 0.8, 0, 1), flung * 2.4, dream ? 1.9 : 0);
           r.pitch += (REST - r.pitch) * damp(0.5, dt);
         } else if (dread > 0.5 && idle > 0.6 && wary) {
           // Edge round until the hero isn't standing in front of it. Anything already in the open is left alone.

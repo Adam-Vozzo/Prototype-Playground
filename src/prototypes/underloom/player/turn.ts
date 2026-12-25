@@ -13,6 +13,8 @@ export interface Turn {
   begin(): void;
   /** One step of the breath before it goes. True while it holds the hero where they are. */
   hang(dt: number): boolean;
+  /** They have just been thrown `dir`, at a speed: everything that shows and sounds of it. */
+  away(dir: V3, speed: number): void;
   /** Something has bounced the hero: the fall that ended there is still to be had for a moment. */
   bounced(drop: number): void;
   update(dt: number): void;
@@ -108,6 +110,10 @@ export function makeTurn(me: Me, parts: { combat(): Combat }): Turn {
       if (flat(p.vel) < flat(q)) p.vel.set(q.x, p.vel.y, q.z);
     }
     if (flat(turn.dir) > 0.15) p.yaw = headingOf(turn.dir);
+    send(turn);
+    return false;
+  }
+  function send(turn: NonNullable<typeof p.turn>) {
     me.flung = speed;
     me.since.jump = 0;
     gone = 0;
@@ -121,7 +127,6 @@ export function makeTurn(me: Me, parts: { combat(): Combat }): Turn {
     g.rigging.kick(turn.dir, 0.25 + 0.75 * turn.power);
     if (turn.power > 0.35) g.shake(0.35 * turn.power);
     me.noise(5 + 9 * turn.power, 'jump');
-    return false;
   }
   function update(dt: number) {
     bank -= dt;
@@ -200,6 +205,12 @@ export function makeTurn(me: Me, parts: { combat(): Combat }): Turn {
     update,
     draw,
     fallen,
+    away(dir, fast) {
+      speed = fast;
+      p.turn = { t: 0, dir: dir.clone(), power: clamp((fast - LEAST) / (MOST - LEAST), 0, 1) };
+      p.yaw = headingOf(dir);
+      send(p.turn);
+    },
     bounced(drop) {
       if (drop < 1.5) return;
       kept = drop;

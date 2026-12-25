@@ -460,6 +460,8 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
   }
   const below = (far: number) => g.solids.ray(q.copy(p.pos).addScaledVector(UP, 0.1), DOWN, far + 0.1);
   function gliding(): boolean {
+    // There the same key has hold of something better.
+    if (p.flight?.on) return false;
     // The button does up the chin strap, and leaves a hand free.
     if (!g.input.held('jump') || !ready() || ((p.attack || p.aiming) && !me.notion('button'))) return false;
     if (p.move === 'glide') return true;
@@ -530,7 +532,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
         p.vel.y *= cut;
       }
       // Thrown on the bias, down is as gentle as up: one long even arc.
-      let a = p.vel.y > 0 || me.flung ? t.jump.rise : t.jump.fall;
+      let a = p.flight?.on ? p.flight.weight : p.vel.y > 0 || me.flung ? t.jump.rise : t.jump.fall;
       if (Math.abs(p.vel.y) < 2 && i.held('jump') && me.since.jump < 1) a *= t.jump.hang;
       if (me.since.ground < t.move.coyote && me.since.jump > 0.2) a *= 0.25;
       // Drawn on the air with the chalk, and it holds for as long as you don't look down.
@@ -594,7 +596,9 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
       d.copy(p.wish).multiplyScalar(top);
       if (d.x * p.vel.x + d.z * p.vel.z < 0) a *= 1.35;
     } else {
-      d.set(0, 0, 0);
+      // Nobody stops in the air of the opening, unless they pull back.
+      if (p.flight?.on && me.flung) d.set(p.vel.x, 0, p.vel.z);
+      else d.set(0, 0, 0);
       a *= 0.45;
     }
     if (me.carried > 0) a *= 0.12;
@@ -1050,7 +1054,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     else if (move === 'cling') clinging(dt);
     else if (move === 'ledge') hanging(dt);
     else if (move === 'pole') parts().bars.update(dt);
-    else if (move === 'swing') parts().line.swing(dt);
+    else if (move === 'swing') p.flight?.holds ? p.flight.swing(dt) : parts().line.swing(dt);
     else if (move === 'plunge') plunging(dt);
     else if (move === 'swim') swim(dt);
     else if (move === 'sit') {

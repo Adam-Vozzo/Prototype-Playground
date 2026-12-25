@@ -356,6 +356,8 @@ export interface Player extends Entity {
   breath?: number;
   /** Seconds since the last hop up a bare wall. */
   scrabble?: number;
+  /** The opening's flying: player/flight.ts. Off everywhere else. */
+  flight?: import('../player/flight').Flight;
   /** Turning in the air: seconds since it went (below 0 while it hangs), which way, and how hard, 0 a hop .. 1. */
   turn?: { t: number; dir: V3; power: number } | null;
   /** 0 warm .. 1 stiff with cold. Past 0.6 thread stops coming back. */

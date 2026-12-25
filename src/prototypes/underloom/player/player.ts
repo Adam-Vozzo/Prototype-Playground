@@ -10,6 +10,7 @@ import { makeBars } from './bars';
 import { makeCombat } from './combat';
 import { makeDeep } from './deep';
 import { makeEyes } from './eyes';
+import { makeFlight } from './flight';
 import { makeHands } from './hands';
 import { makeLesson } from './lesson';
 import { makeLine } from './line';
@@ -237,6 +238,8 @@ export async function makePlayer(game: Game): Promise<Player> {
     p.pins = p.pinsMax;
   });
 
+  p.flight = makeFlight(me, { line: () => line, moves: () => moves, turn: () => turn });
+
   let safeWait = 0,
     lost = 0;
   /** Remember good ground to come back to: still, level, wide enough and not about to hurt. */
@@ -344,6 +347,7 @@ export async function makePlayer(game: Game): Promise<Player> {
       line.input(dt);
       pins.input(dt);
       combat.input(dt);
+      p.flight?.input(dt);
       moves.update(dt);
       turn.update(dt);
       combat.update(dt);
