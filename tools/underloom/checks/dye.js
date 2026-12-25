@@ -23,7 +23,7 @@ const want = (ok, what) => (ok || failed.push(what), log.push(`${ok ? 'yes' : 'N
   own = () => p.pos.clone().sub(at(0, 0, 0)).toArray().map((n) => +n.toFixed(1)).join(','),
   /** Where the shapes put them. */
   MARKS = {
-    'dye.ventfoot': { red: [[-8.4, 0.02, 10.4]], yellow: [[-9.8, 0.02, -1]], blue: [[11, 0.02, -8.4]], embers: [[-8.2, 5.2, 11.2]], tap: [[14.4, 0.05, -7]] },
+    'dye.ventfoot': { red: [[-8.4, 0.02, 10.4]], yellow: [[-13.4, 0.02, 3.6]], blue: [[11, 0.02, -8.4]], embers: [[-8.2, 5.2, 11.2]], tap: [[14.4, 0.05, -7]] },
     'dye.woad': { contact: [[14.6, 0, 1.4], [14.6, 0, 4.6]] },
     'dye.madder': { sparks: [[-15, 6.6, -2]] },
   },
@@ -37,9 +37,10 @@ if (parts.includes('soak') && !d.late()) {
   await d.start('dye.ventfoot');
   g.cheats.god = false;
   log.push('as she comes: ' + tint());
-  await put(mark('red'), 0.6);
+  // It may be alight just then.
+  for (let i = 0; i < 30 && tint() === '1 1 1'; i++) await put(mark('red'), 0.6);
   want(p.pos.distanceTo(mark('red')) < 1 && tint() !== '1 1 1', `red shows on her (${tint()})`);
-  await put(at(4, 0.1, 10), 1.2);
+  await put(at(12.6, 0.1, 12), 1.2);
   want(p.matter.wet < 0.1, `red dries at once (${p.matter.wet.toFixed(2)})`);
   whole();
   // Stand under what spits.
@@ -48,20 +49,20 @@ if (parts.includes('soak') && !d.late()) {
   let t = 0;
   while (p.matter.heat < 1 && t < 12) (await d.wait(0.1), (t += 0.1));
   want(t < 11, `and catches from a spark, after ${t.toFixed(1)} s`);
-  await put(at(4, 0.1, 10), 7);
+  await put(at(12.6, 0.1, 12), 7);
   want(p.hp > 0 && p.hp < p.hpMax, `burning off costs ${p.hpMax - p.hp} of ${p.hpMax}`);
   want(tint() === '1 1 1', `and takes the red with it (${tint()})`);
   whole();
   await put(mark('blue').add(new T.Vector3(1, 0, 0.6)), 0.5);
   want(p.traits.conductive === true, 'blue makes a wire of her');
-  await put(at(4, 0.1, 10), 3);
+  await put(at(12.6, 0.1, 12), 3);
   want(p.matter.wet > 0.3, `and never dries (${p.matter.wet.toFixed(2)})`);
   const blue = tint();
   await put(mark('tap'), 1.4);
   want(!p.traits.conductive && tint() === '1 1 1', `the tap takes it off (${blue} > ${tint()})`);
   whole();
   await put(mark('yellow'), 0.5);
-  await put(at(4, 0.1, 10), 0.6);
+  await put(at(12.6, 0.1, 12), 0.6);
   want(p.groundSurface === 'glass', `yellow: her soles are ${p.groundSurface}`);
   await put(mark('tap'), 1.4);
   want(p.groundSurface !== 'glass', `and after the tap ${p.groundSurface}`);

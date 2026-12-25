@@ -203,13 +203,13 @@ export function stains(m: Mason, at: readonly (readonly [x: number, z: number, d
       y = 0.012 + (i % 4) * 0.004,
       p = Array.from({ length: n }, (_, j): P => {
         const a = (j / n) * tau,
-          k = R * (0.72 + q() * 0.5);
+          k = R * (0.84 + q() * 0.26);
         return [x + Math.sin(a) * k, y, z + Math.cos(a) * k];
       });
     m.poly(p, { tint: shade(d.dyes[dye].stain, 1.15), solid: false, cell: 3 });
     for (let j = 0; j < 5; j++) {
       const a = q() * tau,
-        k = R * (1.25 + q() * 0.7),
+        k = R * (1.42 + q() * 0.6),
         s = 0.06 + q() * 0.12;
       m.poly(Array.from({ length: 6 }, (_, t): P => [x + Math.sin(a) * k + Math.sin((t / 6) * tau) * s, y + 0.001 + j * 0.0005, z + Math.cos(a) * k + Math.cos((t / 6) * tau) * s]), { tint: d.dyes[dye].stain, solid: false, cell: 3 });
     }
