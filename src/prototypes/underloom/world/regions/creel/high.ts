@@ -236,8 +236,12 @@ const shapes: Shapes = {
         side = w < d;
       const y = ((i + 1) * top) / (n + 0.6);
       if (y < 3) press(m, x, 0, z, w, y, d);
-      else shelf(m, x, y, z, side ? d : w, side ? w : d, { yaw: side ? W : 0, brackets: 2, thick: 0.5 });
-      if (i % 3 === 1) stub(m, x + (side ? -1 : w / 2 - 0.5), y, z + (side ? d / 2 - 0.5 : -1.2), 9);
+      else {
+        shelf(m, x, y, z, side ? d : w, side ? w : d, { yaw: side ? W : 0, brackets: 2, thick: 0.5 });
+        // A strip of new wood along the front of each, or from below it is brown on brown.
+        m.at(x, y, z, side ? W : 0, () => m.box(0, -0.4, (side ? w : d) / 2 + 0.04, (side ? d : w) - 0.2, 0.26, 0.06, deco({ tex: 'plank', tint: 0xf6dfae, glow: 0.35 })));
+      }
+      if (i % 2 === 1) stub(m, x + (side ? -1 : w / 2 - 0.5), y, z + (side ? d / 2 - 0.5 : -1.2), 9);
     }
     // The gallery under the missing plank, and what is left of the wall round it.
     deck(m, -9, 5.6, 13.4, 13.4, top, { open: 'es' });

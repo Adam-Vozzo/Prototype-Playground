@@ -4,7 +4,7 @@ import { tau } from '../../kits/line';
 import { beam, deco, drape, railing, stair, tube, turned } from '../../kits/common';
 import { bobbin, hue, nook, pulley, shelf, threads, turnedWood, wood } from '../../kits/creel';
 import { bleached, cracks, DYES, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, stack, strap, tie, uprights, walling, warp } from './scaffold';
-import { ends, form, litter, scissors, skeins, slung, trolley, worn } from './dress';
+import { ends, form, lit, litter, scissors, skeins, slung, trolley, worn } from './dress';
 import { CAGE, LANDINGS } from './sites';
 
 const W = Math.PI / 2,
@@ -239,6 +239,10 @@ const shapes: Shapes = {
     stack(m, -5.6, 56, 6, 2.4, 3, { yaw: Math.PI, deep: 1.2, shelf: 2.6 });
     racked(m, r, 'w', -7, 7, 30, 110);
     racked(m, r, 'n', -6.86, 6.86, 38, 110);
+    // What goes by while one rides: other people's evenings, one every few seconds, and none of them looking.
+    for (const [x, y, k] of [[4.4, 36.6, 0], [5.4, 45, 2], [4.2, 53.4, 4], [5.6, 73, 1], [4.4, 84.4, 3], [5.4, 94, 5]]) lit(m, x, y, -7.12, 0, DYES[k]);
+    // The long iron comes in under the top landing on that side. Whoever left the basket on it meant to come back.
+    slung(m, -5, 87.2, -6.3, 81.5, DYES[2], 'basket');
   },
 };
 export default shapes;

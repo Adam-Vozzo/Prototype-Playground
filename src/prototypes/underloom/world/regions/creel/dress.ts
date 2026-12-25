@@ -134,3 +134,20 @@ export function form(m: Mason, x: number, y: number, z: number, s: number, tint:
   turned(m, x, y, z, [[0, 0.32 * s], [0.03 * s, 0.32 * s], [0.06 * s, 0.05 * s], [0.62 * s, 0.05 * s], [0.62 * s, 0.24 * s], [0.8 * s, 0.27 * s], [1.02 * s, 0.17 * s], [1.3 * s, 0.25 * s], [1.46 * s, 0.2 * s], [1.54 * s, 0.07 * s], [1.64 * s, 0.07 * s], [1.67 * s, 0.03 * s]], 12, { tex: 'cloth', tint, solid: 'cloth' });
   for (const q of [-1, 1]) tube(m, [[x + q * 0.09 * s, y + 1.52 * s, z], [x + q * 0.16 * s, y + 1.3 * s, z + 0.24 * s], [x + q * 0.15 * s, y + 0.86 * s, z + 0.26 * s]], 0.014 * s, deco({ tint: 0xe9c46a }), { n: 4 });
 }
+/** Somebody's window in among the racks, with the lamp lit: a frame, four panes, half a curtain and whatever stands on the sill. Bottom middle at (x,y,z). */
+export function lit(m: Mason, x: number, y: number, z: number, yaw: number, tint: number, o: { w?: number; h?: number; reach?: number } = {}) {
+  const w = o.w ?? 1.5,
+    h = o.h ?? 1.9,
+    bar = deco({ ...wood, foot: 0, tint: 0xd8b98a });
+  m.at(x, y, z, yaw, () => {
+    m.box(0, 0, 0.1, w, h, 0.2, deco({ ...wood, foot: 0, tint: 0x5a4028 }), 'n');
+    m.quad([-w / 2 + 0.1, 0.1, 0.215], [w / 2 - 0.1, 0.1, 0.215], [w / 2 - 0.1, h - 0.1, 0.215], [-w / 2 + 0.1, h - 0.1, 0.215], { tint: 0xffc874, glow: 1, solid: false, cell: 99 });
+    for (const s of [-1, 1]) m.box(s * (w / 2 - 0.05), 0, 0.24, 0.12, h, 0.14, bar, 'n');
+    for (const v of [h * 0.52, h - 0.1]) m.box(0, v, 0.24, w, 0.08, 0.1, bar, 'n');
+    m.box(0, 0.1, 0.24, 0.07, h - 0.2, 0.08, bar, 'ntb');
+    m.box(0, -0.08, 0.32, w + 0.3, 0.1, 0.5, bar, 'n');
+    m.quad([-w / 2 + 0.12, h * 0.36, 0.232], [-w * 0.06, h * 0.5, 0.232], [-w * 0.06, h - 0.1, 0.232], [-w / 2 + 0.12, h - 0.1, 0.232], { tex: 'cloth', tint, glow: 0.5, solid: false, cell: 3 });
+    turned(m, w * 0.28, 0.02, 0.36, [[0, 0.09], [0.2, 0.12], [0.22, 0.1]], 7, deco({ tint: shade(tint, 1.2) }));
+    m.lamp(0, h * 0.5, 0.9, hue.lamp, o.reach ?? 7, 1.1);
+  });
+}
