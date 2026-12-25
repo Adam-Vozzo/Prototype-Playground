@@ -57,7 +57,9 @@ function neutral(fig: Figure) {
     const m = o.material as T.ShaderMaterial;
     if (!m.uniforms?.map) return;
     mats.push(m);
-    o.onBeforeRender = () => {
+    const first = o.onBeforeRender;
+    o.onBeforeRender = (...a) => {
+      first.apply(o, a);
       for (const k of ['uAmbient', 'uKey']) {
         const c = m.uniforms[k].value as T.Color;
         c.lerp(grey.setScalar(c.r * 0.3 + c.g * 0.55 + c.b * 0.15), 0.6);

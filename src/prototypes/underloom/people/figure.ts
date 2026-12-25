@@ -19,6 +19,26 @@ export interface Figure {
   reset(): void;
   dispose(): void;
 }
+/** The most light anybody is seen by, shade and sun together. Above it pale cloth burns out to nothing, and takes the face with it. */
+const FULL = 1.22,
+  EASY = 0.75;
+const lum = (c: T.Color) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+/** The sun out there is four times the shade, and people are lifted for dark rooms. Take the sun down for them, and leave the shade as it is. */
+function temper(node: T.Object3D, skin: Skin) {
+  const { uKey, uAmbient, uLift } = skin.uniforms,
+    mine = { value: new T.Color() };
+  node.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return;
+    (o.material as T.ShaderMaterial).uniforms.uKey = mine;
+    o.onBeforeRender = () => {
+      const k = lum(uKey.value) * uLift.value,
+        shade = lum(uAmbient.value) * uLift.value,
+        all = k + shade,
+        seen = all > EASY ? EASY + (FULL - EASY) * (1 - Math.exp((EASY - all) / (FULL - EASY))) : all;
+      mine.value.copy(uKey.value).multiplyScalar(Math.max(0.25, (seen - shade) / Math.max(k, 1e-3)));
+    };
+  });
+}
 /** `posed`: rest in the stance saved in the file, for figures that mostly sit in it, instead of with every bone unturned. */
 export async function loadFigure(url: string, skin: Skin, posed = false): Promise<Figure> {
   let file = files.get(url);
@@ -29,6 +49,7 @@ export async function loadFigure(url: string, skin: Skin, posed = false): Promis
   }
   const node = clone((await file).scene);
   skin.dress(node);
+  temper(node, skin);
   const bones: Bones = {};
   const rest: { o: T.Object3D; p: V3; q: T.Quaternion }[] = [];
   const own: T.Skeleton[] = [];

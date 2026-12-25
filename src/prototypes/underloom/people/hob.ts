@@ -14,9 +14,9 @@ const polished = (from: T.Texture, tiles: Record<string, [number, number, number
       for (let y = y0; y < y0 + h; y++)
         for (let x = x0; x < x0 + w; x++) {
           const i = (y * wide + x) * 4,
-            v = (px[i] * 0.4 + px[i + 1] * 0.45 + px[i + 2] * 0.15) / 255;
-          // Bronze by how light it was: brown in the letters, straw on the mouldings.
-          const k = name.startsWith('glow') ? [0.92 * v, 0.95 * v, 0.9 * v] : [0.09 + 1.1 * v, 0.06 + 1.02 * v, 0.03 + 0.8 * v];
+            v = ((px[i] * 0.4 + px[i + 1] * 0.45 + px[i + 2] * 0.15) / 255) ** 0.62;
+          // Bronze by how light it was: brown in the letters, straw on the mouldings, and the streaks rubbed nearly out.
+          const k = name.startsWith('glow') ? [0.92 * v, 0.95 * v, 0.9 * v] : [0.12 + 0.98 * v, 0.07 + 0.9 * v, 0.02 + 0.7 * v];
           for (let c = 0; c < 3; c++) px[i + c] = Math.min(255, k[c] * 255);
         }
   });
