@@ -322,6 +322,19 @@ export interface Player extends Entity {
   seizedBy: Entity | null;
 }
 
+/** What a planned item can be; see world/types.ts and world/plan. */
+export type PlanItemKind =
+  | 'stitch' // opens the world
+  | 'patch' // piece of a health stitch
+  | 'spool' // piece of thread capacity
+  | 'temper' // sharpens the Crook
+  | 'pocket' // room to wear one more notion
+  | 'notion'
+  | 'pin'
+  | 'key'
+  | 'page' // story to read and keep
+  | 'lint'; // small change
+
 /* ---------- areas ---------- */
 
 export interface Palette {
