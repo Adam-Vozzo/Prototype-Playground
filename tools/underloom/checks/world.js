@@ -31,7 +31,9 @@ async function frame(dt = 1 / 30) {
   for (const d of w.doors.values()) if (d.shutters.some((s) => s.stuck)) shut.add(d.id);
   // Whatever else happens, there is a floor within reach or water, and the hero is where the world thinks.
   if (p.pos.y < g.area.floor + 0.5) failed.push(`fell out of ${w.here.id} at ${p.pos.toArray().map((v) => v.toFixed(1))}`);
-  await pause(3);
+  // The workers need real time, not only game time. When nothing is on its way there is no need to wait.
+  if (!w.idle) await pause(3);
+  else if (!(frames % 12)) await pause();
 }
 /** Walk to a point of the world. Gives up after `most` seconds. */
 async function walk(x, y, z, most = 14, near = 0.7) {
@@ -96,6 +98,17 @@ async function round() {
   await walk(704, 40, -55);
   await use('proof-bell');
   expect(g.save.events['#proof-bell'], 'the bell set no flag');
+  // Look in through a gap, without waking anybody. Its shape asks about the bell, so nobody may find it as it was before.
+  const loft = w.here;
+  loft.shown.add('proof.vault');
+  w.soon();
+  expect(await wait(() => w.sites.get('proof.vault')?.ready && w.sites.get('proof.vault').asked['#proof-bell'] === true, 12), 'the vault was not made again after the bell');
+  const vault = w.sites.get('proof.vault');
+  w.frame(g.camera);
+  expect(vault?.group.visible && !vault.awake, 'r.show does not draw the room');
+  loft.shown.clear();
+  w.frame(g.camera);
+  expect(!vault?.group.visible, 'r.show never stops');
   if (!g.save.taken['proof-key']) {
     // Without the key the seal holds.
     await walk(700, 40, -67.6);
@@ -141,9 +154,33 @@ async function round() {
   await wait(() => w.doors.get('proof-low').clear);
   await walk(620, -12, 9);
   here('proof.stairs');
-  // Up the stairs by foot would test the hero, not the doors.
-  p.place(w.here.area.spawns['proof-latch'].pos.clone(), Math.PI);
-  await wait(() => p.grounded, 3);
+  // Up by the hoist, which may have to come down first. From under it, it doesn't.
+  await walk(620, -12, 9.6, 6, 0.5);
+  await wait(() => false, 3.2);
+  expect(p.pos.y < -11.4 && p.hp > 0, 'the hoist did something to whoever stood under it');
+  await walk(620, -12, 14.5, 6, 0.5);
+  const board = g.things.all.filter((e) => e.kind === 'lever').sort((a, b) => Math.hypot(a.pos.x - 620.95, a.pos.z - 10.4) - Math.hypot(b.pos.x - 620.95, b.pos.z - 10.4))[0];
+  expect(await wait(() => board.pos.y < -11.5 && board.interact.ready(g), 14), 'the hoist did not come down to the door the hero came in by');
+  await walk(620, -12, 10.4, 6, 0.5);
+  await wait(() => p.grounded && p.ground?.mover, 1);
+  const lever = g.things.all.filter((e) => e.kind === 'lever' && e.interact.ready(g)).sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
+  expect(lever && lever.pos.distanceTo(p.pos) < 2, 'no handle on the hoist');
+  lever?.interact.use(g);
+  let jolt = 0,
+    last = p.pos.y,
+    climb = 0;
+  await wait(() => {
+    const v = (p.pos.y - last) * 30;
+    if (last !== p.pos.y) jolt = Math.max(jolt, Math.abs(v - climb));
+    climb = v;
+    last = p.pos.y;
+    return p.pos.y > -0.05;
+  }, 9);
+  expect(Math.abs(p.pos.y) < 0.15, `the hoist left the hero at ${p.pos.y.toFixed(2)}`);
+  expect(jolt < 1.2, `the hoist jolts: ${jolt.toFixed(1)} m/s from one frame to the next`);
+  await wait(() => false, 0.6);
+  await walk(618, 0, 7.4);
+  await walk(616, 0, 7.5, 5);
   if (!g.save.doors['proof-latch']) {
     await use('latch');
     expect(g.save.doors['proof-latch'], 'the latch did not stay open');

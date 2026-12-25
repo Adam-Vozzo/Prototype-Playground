@@ -6,7 +6,7 @@ import { buffers, type Shaped } from './bake';
 import { makeShape } from './shapes';
 import { known, pixels, type Paint } from '../look/paint';
 
-export type Job = { job: number; room: string; have: string[] } | { job: number; paint: string };
+export type Job = { job: number; room: string; have: string[]; flags: string[] } | { job: number; paint: string };
 export interface Done {
   job: number;
   shaped?: Shaped;
@@ -23,7 +23,7 @@ self.onmessage = async ({ data }: MessageEvent<Job>) => {
       if (known(data.paint)) paints.push(pixels(data.paint));
     }
     else {
-      const run = makeShape(data.room);
+      const run = makeShape(data.room, data.flags);
       let step = await run.next();
       while (!step.done) step = await run.next();
       const shaped = step.value,

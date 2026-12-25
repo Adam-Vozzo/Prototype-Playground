@@ -34,6 +34,10 @@ const lives: Lives = {
     r.item('proof-key', r.mark('key').at);
     await r.life({ dens: { shuttlejaw: [r.mark('den').at] } });
   },
+  stairs(r) {
+    // The quick way up and down. It waits where you left it, or comes to the door you come in by.
+    r.ride({ id: 'hoist', at: [0, 0, -1.6], size: [2.6, 2.6], stops: [0.3, 12], speed: 4, calls: [[1.9, 0, -1.6], [2.2, 12, -4.2]], names: ['Down', 'Up'] });
+  },
   loft(r) {
     const at = r.mark('bell').at,
       bell = r.m.part(() => {

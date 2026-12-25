@@ -10,7 +10,8 @@ const files = import.meta.glob<{ default: Shapes }>('./regions/*/shapes.ts');
 /** The proof region is always known here; whether it is in the world is for the game to say. */
 export const atlas = new Atlas([...regions, proof]);
 
-export async function* makeShape(id: string): AsyncGenerator<number, Shaped> {
+/** `flags`: the events that have happened. */
+export async function* makeShape(id: string, flags: string[] = []): AsyncGenerator<number, Shaped> {
   const [region, room] = id.split('.'),
     load = files[`./regions/${region}/shapes.ts`];
   let shape: Shape | null = null,
@@ -20,7 +21,7 @@ export async function* makeShape(id: string): AsyncGenerator<number, Shaped> {
   } catch (e) {
     lost = `regions/${region}/shapes.ts will not load. ${e instanceof Error ? (e.stack ?? e.message) : e}`;
   }
-  const s = yield* shapeRoom(atlas, id, shape, paletteOf(atlas.rooms.get(id)!));
+  const s = yield* shapeRoom(atlas, id, shape, paletteOf(atlas.rooms.get(id)!), new Set(flags));
   if (lost) s.broken = lost;
   return s;
 }

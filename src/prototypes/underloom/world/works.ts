@@ -34,7 +34,11 @@ export class Works {
   tally: Record<string, Shaped['ms']> = {};
   private paints: string[] | null = null;
 
-  constructor(hands = (navigator.hardwareConcurrency || 2) >= 4 ? 2 : 1) {
+  /** The events that have happened, for shapes that depend on them. */
+  private flags: () => string[];
+
+  constructor(flags: () => string[], hands = (navigator.hardwareConcurrency || 2) >= 4 ? 2 : 1) {
+    this.flags = flags;
     if (new URLSearchParams(location.hash.split('?')[1] ?? '').get('worker') === '0') this.alone = true;
     else for (let i = 0; i < hands; i++) this.hire();
   }
@@ -101,10 +105,23 @@ export class Works {
   get(id: string): Shaped | null {
     const s = this.done.get(id);
     if (!s) return null;
+    if (this.stale(s)) {
+      // It has been made for a world that is no more.
+      this.done.delete(id);
+      this.turn();
+      return null;
+    }
     // Last asked for, last thrown out.
     this.done.delete(id);
     this.done.set(id, s);
     return s;
+  }
+  /** Would it come out differently now? */
+  stale(s: { asked: Shaped['asked'] }) {
+    const asked = Object.entries(s.asked);
+    if (!asked.length) return false;
+    const now = new Set(this.flags());
+    return asked.some(([flag, was]) => now.has(flag) !== was);
   }
   private next() {
     return this.wanted.find((id) => !this.done.has(id) && !this.benches.some((b) => b.room === id));
@@ -120,7 +137,7 @@ export class Works {
       if (room) {
         b.room = room;
         b.job = ++this.jobs;
-        b.worker.postMessage({ job: b.job, room, have: painted() } satisfies Job);
+        b.worker.postMessage({ job: b.job, room, have: painted(), flags: this.flags() } satisfies Job);
       } else if (this.paints && !painting) {
         // One at a time: the other hand stays free for a room.
         painting = true;
@@ -147,7 +164,7 @@ export class Works {
     const { makeShape } = await import('./shapes');
     for (let id; !this.closed && (id = this.next()); ) {
       try {
-        const run = makeShape(id);
+        const run = makeShape(id, this.flags());
         let slice = performance.now(),
           step = await run.next();
         while (!step.done) {
@@ -174,5 +191,5 @@ export class Works {
 }
 /** Not even a bare room could be made. The hero is caught by the world's own floor (`rescue` in player.ts). */
 const empty = (id: string, broken: string): Shaped => ({
-  id, broken, meshes: [], solid: null, lamps: [], zones: [], bars: [], marks: {}, halos: [], waters: [], mists: [], tris: 0, ms: { shape: 0, tree: 0, light: 0 },
+  id, broken, meshes: [], solid: null, lamps: [], zones: [], bars: [], marks: {}, halos: [], waters: [], mists: [], far: true, asked: {}, tris: 0, ms: { shape: 0, tree: 0, light: 0 },
 });

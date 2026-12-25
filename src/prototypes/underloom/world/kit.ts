@@ -6,6 +6,7 @@ import type { Coat, Mason, P } from '../areas/mason';
 import type { Zone } from '../game/solids';
 import type { WaterLook } from '../look/water';
 import type { PlacedRoom } from './atlas';
+import { flagTerm } from './need';
 import type { Doorway, P3, ShapeKit } from './types';
 import { random } from '../look/noise';
 
@@ -70,10 +71,16 @@ export class Shaping implements ShapeKit {
   mists: [x: number, y: number, z: number, w: number, h: number, d: number, color: number, amount: number][] = [];
   /** Let the sky into a room that stands under a roof, through whatever gaps it has. */
   sunny = false;
+  /** There is a window. */
+  far = false;
+  /** Which events it wanted to know about, and what it was told. */
+  asked: Record<string, boolean> = {};
   private m: Mason;
+  private flags: ReadonlySet<string>;
 
-  constructor(m: Mason, room: PlacedRoom, doors: Record<string, Doorway>) {
+  constructor(m: Mason, room: PlacedRoom, doors: Record<string, Doorway>, flags: ReadonlySet<string>) {
     this.m = m;
+    this.flags = flags;
     this.id = room.id;
     this.plan = room.plan;
     [this.w, this.h, this.d] = room.plan.size!;
@@ -82,6 +89,13 @@ export class Shaping implements ShapeKit {
   }
   daylight() {
     this.sunny = true;
+  }
+  outlook() {
+    this.far = true;
+  }
+  flag(flag: string) {
+    const term = flagTerm(flag);
+    return (this.asked[term] = this.flags.has(term));
   }
   mark(name: string, x: number, y: number, z: number, yaw = 0) {
     // Named from inside m.at(...)? Then it is meant in that frame, like everything else there.
@@ -137,7 +151,11 @@ export class Shaping implements ShapeKit {
         m.quad([q.x0, lo, 0], [q.x0, lo, -thick], [q.x0, hi, -thick], [q.x0, hi, 0], reveal);
         m.quad([q.x1, lo, -thick], [q.x1, lo, 0], [q.x1, hi, 0], [q.x1, hi, -thick], reveal);
         if (q.y1 <= y1 + 1e-4) m.quad([q.x0, q.y1, -thick], [q.x1, q.y1, -thick], [q.x1, q.y1, 0], [q.x0, q.y1, 0], reveal);
-        if (q.y0 >= y0 - 1e-4) m.quad([q.x0, s, 0], [q.x1, s, 0], [q.x1, s, -thick], [q.x0, s, -thick], { foot: 0, ...reveal });
+        if (q.y0 >= y0 - 1e-4) {
+          m.quad([q.x0, s, 0], [q.x1, s, 0], [q.x1, s, -thick], [q.x0, s, -thick], { foot: 0, ...reveal });
+          // Its edge, or one could look in under it.
+          m.quad([q.x0, q.y0, 0], [q.x1, q.y0, 0], [q.x1, s, 0], [q.x0, s, 0], { foot: 0, ...reveal });
+        }
       }
     });
   }
@@ -193,22 +211,26 @@ export function blank(m: Mason, r: Shaping, broken: boolean) {
   for (let y = Math.min(r.h - 1.5, 4.5); y < r.h; y += 14) m.lamp(0, y, 0, 0xffd9a0, lamp, 1);
   for (const q of Object.values(r.doors)) {
     const y = q.at[1];
-    if (y < 0.7 || q.face === 'up' || q.face === 'down') continue;
-    // A landing, and steps to it along the wall from whichever side has more room.
+    if (y < 0.4 || q.face === 'up' || q.face === 'down') continue;
     const side = q.face === 'n' || q.face === 's',
-      long = (side ? r.w : r.d) / 2 - THICK,
-      u = side ? q.at[0] : q.at[2],
-      way = u > 0 ? -1 : 1,
+      sign = q.face === 'n' || q.face === 'w' ? 1 : -1,
+      wall = (side ? r.d : r.w) / 2 - THICK,
       n = Math.ceil(y / 0.36),
-      run = Math.min(0.42, (long + Math.abs(u) - q.wide / 2 - 0.2) / n),
-      deep = 1.6;
-    const put = (along: number, wide: number, high: number) => {
-      const off = (side ? r.d : r.w) / 2 - THICK - deep / 2,
-        s = q.face === 'n' || q.face === 'w' ? -off : off,
-        box: P = side ? [along, 0, s] : [s, 0, along];
-      m.box(...box, side ? wide : deep, high, side ? deep : wide, slab, 'b');
+      wide = q.wide + 0.4,
+      deep = 1.8;
+    // `out` metres from the wall, in front of the door.
+    const put = (out: number, long: number, y0: number, y1: number) => {
+      const s = sign * -(wall - out),
+        at: P = side ? [q.at[0], y0, s] : [s, y0, q.at[2]];
+      m.box(...at, side ? wide : long, y1 - y0, side ? long : wide, slab);
     };
-    put(u, q.wide + 0.4, y);
-    for (let i = 0; i < n - 1; i++) put(u + way * (q.wide / 2 + 0.2 + (i + 0.5) * run), run, y * (1 - (i + 1) / n));
+    // Low doors get steps straight out from them. High ones a shelf, and a wind up to it that a hat can ride.
+    const steps = y < 5 && deep + n * 0.42 < wall * 1.6;
+    put(deep / 2, deep, steps ? 0 : y - 0.3, y);
+    if (steps) for (let i = 1; i < n; i++) put(deep + (i - 0.5) * 0.42, 0.42, 0, y * (1 - i / n));
+    else {
+      const s = sign * -(wall - deep - 1.3);
+      m.zone('updraft', side ? q.at[0] : s, 0, side ? s : q.at[2], 2.6, y + 2.5, 2.6, { force: 34 });
+    }
   }
 }

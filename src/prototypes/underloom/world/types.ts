@@ -7,7 +7,7 @@
  */
 import type * as T from 'three';
 import type { Mason } from '../areas/mason';
-import type { Entity, PlanItemKind, Species, V3 } from '../game/types';
+import type { Entity, Palette, PlanItemKind, Species, V3 } from '../game/types';
 import type { PropKind, PropOptions } from '../sim/props';
 import type { EcosystemOptions, Warden } from '../fauna/warden';
 
@@ -138,6 +138,10 @@ export interface ShapeKit {
   rand: () => number;
   /** A room under a roof gets no light from the sky, whatever gaps it has, unless you ask for it here. */
   daylight(): void;
+  /** Has this event happened ('#carder')? Rooms that ask are made again after the answer has changed, once nobody can see them. Events only. */
+  flag(flag: string): boolean;
+  /** One can see out of this room into the hall, by a window or a gap, though it isn't `open`: draw the outside of the world as well. */
+  outlook(): void;
   /** Leave a point for `live`. The same name again adds to the list. */
   mark(name: string, x: number, y: number, z: number, yaw?: number): void;
   /** One wall of the box with the doorways cut out, their sills included. */
@@ -164,6 +168,57 @@ export interface WallOptions {
   reveal?: Coat;
 }
 export type Shape = (m: Mason, r: ShapeKit) => void;
+
+/** The loom, the mill's walls and the outside of every region, at their true places. Made by world/vistas.ts, looked after by stream.ts. */
+export interface Outside {
+  /** Always in the scene, in world coordinates. Shown while any room that is being drawn can see out. */
+  group: T.Object3D;
+  /** The rooms that are being drawn themselves, and the one the hero is in: leave your stand-ins for those out. Called when that changes. */
+  real(rooms: ReadonlySet<string>, here: string): void;
+  /** Once a frame while it is shown. `mood` is the palette of the moment. */
+  update?(dt: number, camera: T.PerspectiveCamera, mood: Palette): void;
+  dispose(): void;
+}
+
+/** Something to stand on that goes between stops (world/ride.ts). Numbers are in the room's own space. */
+export interface RideOptions {
+  /** Its place in the save: it is where it was left when you come back. */
+  id: string;
+  /** Middle of its floor at the first stop, when the stops are given as heights. */
+  at: P3;
+  /** Width and depth of the floor. */
+  size: [w: number, d: number];
+  /** Heights above `at`, or whole positions. */
+  stops: (number | P3)[];
+  /** What it looks like, built in its own space with the floor's top at y 0. Solid. Left out, a plain board. */
+  build?(): void;
+  yaw?: number;
+  /** Metres per second at the most, default 5. It starts and stops softly by itself. */
+  speed?: number;
+  /** Where the handle stands on board (x, z), or false: you start it yourself with `go`. */
+  lever?: [number, number];
+  levers?: boolean;
+  /** Beside each stop, where a handle to call it stands. */
+  calls?: (P3 | null)[];
+  /** What the handle on board says when that stop is next. */
+  names?: string[];
+  /** Should it come to the stop the hero arrives by? Default yes. */
+  meet?: boolean;
+  sounds?: { start?: string; stop?: string; going?: string };
+}
+export interface Ride {
+  node: T.Object3D;
+  readonly stop: number;
+  readonly goal: number;
+  readonly moving: boolean;
+  /** Its handles do nothing and `go` neither. */
+  locked: boolean;
+  /** False if it won't: locked, or there already. */
+  go(stop: number): boolean;
+  onStop(f: (stop: number) => void): void;
+  /** Is this point of the world on it? */
+  aboard(p: V3): boolean;
+}
 
 export interface Mark {
   at: V3;
@@ -209,6 +264,12 @@ export interface Room {
   is(need: Need): boolean;
   /** Has this event happened? */
   flag(flag: string): boolean;
+  /** A platform, cage or ferry that takes the hero from stop to stop. */
+  ride(o: RideOptions): Ride;
+  /** Draw a neighbouring room though no open door leads to it: for looking in through a gap. It is only a picture, nothing in it moves. */
+  show(room: string, on: boolean): void;
+  /** All doors of this room drop and stay down, for both sides, until `false` or until the hero is gone. None closes on anybody. */
+  shut(on: boolean): void;
   /** Every step while somebody can see in. */
   every(f: (dt: number) => void): void;
   /** Runs when the hero steps in, and out. `from` is the room they came from, null after waking or loading. */

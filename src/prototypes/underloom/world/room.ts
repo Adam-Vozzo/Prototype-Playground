@@ -26,12 +26,14 @@ import { texture } from '../look/paint';
 import { water } from '../look/water';
 import { random } from '../look/noise';
 import { prop, type PropKind, type PropOptions } from '../sim/props';
+import { furnish } from '../sim/rest';
 import { itemEntity } from '../sim/items';
 import type { PlacedRoom } from './atlas';
 import type { Shaped } from './bake';
 import { seedOf } from './kit';
 import { flagTerm } from './need';
 import { paletteOf } from './palettes';
+import { makeRide } from './ride';
 import type { World } from './stream';
 import type { Doorway, Live, Lives, Mark, Need, P3, Room } from './types';
 
@@ -62,6 +64,16 @@ export class Site {
   /** Seconds since anybody needed it. */
   idle = 0;
   tris = 0;
+  /** One can see out of it, so the outside of the world is drawn too. */
+  far = true;
+  /** The events its shape depends on, as they were. */
+  asked: Record<string, boolean> = {};
+  /** To be taken down and made again as soon as nobody sees it. */
+  stale = false;
+  /** Its doors are held down (`r.shut`). */
+  held = false;
+  /** Rooms it wants drawn beside it (`r.show`). */
+  shown = new Set<string>();
   /** What is being done to it, for reports. */
   step = '';
   /** What went wrong while it was made. */
@@ -191,6 +203,8 @@ export class Site {
       this.fail(this.step, e);
     }
     if (this.gone) return;
+    this.step = 'what was left here';
+    furnish(this);
     this.step = 'doors';
     yield* this.world.hang(this);
     // Whatever it made is waiting to join.
@@ -221,6 +235,8 @@ export class Site {
       console.error(`underloom room ${id}: its shape failed, so it is a bare box for now. ${shaped.broken}`);
     }
     this.tris = shaped.tris;
+    this.far = shaped.far;
+    this.asked = shaped.asked;
     this.step = 'walls';
     if (shaped.solid) {
       const g = solidGeometry(shaped.solid),
@@ -418,6 +434,14 @@ export class Site {
       done: (flag) => game.done(flag),
       is: (need: Need) => game.player.has(need),
       flag: (flag) => !!game.save.events[flagTerm(flag)],
+      ride: (o) => makeRide(r, o),
+      show: (room, on) => {
+        if (!world.stands(room)) throw new Error(`There is no room '${room}' to show`);
+        if (on) self.shown.add(room);
+        else self.shown.delete(room);
+        world.soon();
+      },
+      shut: (on) => void (self.held = on),
       every: (f) => void self.steps.push(f),
       onEnter: (f) => void self.entering.push(f),
       onLeave: (f) => void self.leaving.push(f),
@@ -462,6 +486,7 @@ export class Site {
     }
     game.things.bring(this.crowd);
     this.crowd = [];
+    furnish(this);
   }
   sleep() {
     if (!this.awake) return;
@@ -496,6 +521,13 @@ export class Site {
     for (const m of this.mists) if (mists.includes(m)) mists.splice(mists.indexOf(m), 1);
     this.bench();
     this.group.visible = false;
+    this.held = false;
+  }
+  /** Drawn as it lies there, asleep: somebody is looking in through a gap. */
+  glimpse(on: boolean) {
+    if (this.awake || !this.ready || this.group.visible === on) return;
+    this.group.visible = on;
+    if (!this.group.parent) this.game.scene.add(this.group);
   }
   update(dt: number) {
     for (const f of this.steps)
@@ -513,6 +545,7 @@ export class Site {
     for (const f of this.entering) f(from);
   }
   leave() {
+    this.held = false;
     for (const f of this.leaving) f();
   }
 

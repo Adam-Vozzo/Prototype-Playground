@@ -11,6 +11,7 @@ import type { Palette } from '../game/types';
 import { Light } from '../look/light';
 import type { Atlas, PlacedRoom } from './atlas';
 import { blank, Shaping, type Halo } from './kit';
+import { frame } from './frame';
 import type { P3, Shape } from './types';
 import * as T from 'three';
 
@@ -27,6 +28,10 @@ export interface Shaped {
   halos: Halo[];
   waters: Shaping['waters'];
   mists: Shaping['mists'];
+  /** One can see out of it. */
+  far: boolean;
+  /** The events its shape asked about, and the answers it got. Other answers, another room. */
+  asked: Record<string, boolean>;
   tris: number;
   /** Milliseconds: the shape itself, the search tree, the light. */
   ms: { shape: number; tree: number; light: number };
@@ -58,7 +63,7 @@ function plugs(atlas: Atlas, room: PlacedRoom): T.Box3[] {
 const arr = (v: T.Vector3): P3 => [v.x, v.y, v.z];
 
 /** `shape` null: no one has built it yet. Yields now and then, so that it can also be done a little at a time. */
-export function* shapeRoom(atlas: Atlas, id: string, shape: Shape | null, palette: Palette): Generator<number, Shaped> {
+export function* shapeRoom(atlas: Atlas, id: string, shape: Shape | null, palette: Palette, flags: ReadonlySet<string>): Generator<number, Shaped> {
   const room = atlas.rooms.get(id);
   if (!room) throw new Error(`There is no room ${id}`);
   if (!room.plan.at || !room.plan.size) throw new Error(`${id} has no place in the world yet: give it \`at\` and \`size\` in the plan`);
@@ -74,9 +79,18 @@ export function* shapeRoom(atlas: Atlas, id: string, shape: Shape | null, palett
     const solids = new Solids(),
       light = new Light(solids),
       m = new Mason(solids, light),
-      r = new Shaping(m, room, atlas.doorways(id));
+      r = new Shaping(m, room, atlas.doorways(id), flags);
     light.set(palette);
-    m.with(new Matrix4().makeTranslation(...room.plan.at!), () => (f ? f(m, r) : blank(m, r, broken)));
+    m.with(new Matrix4().makeTranslation(...room.plan.at!), () => {
+      if (f) f(m, r);
+      else blank(m, r, broken);
+      try {
+        frame(m, r);
+      } catch (e) {
+        // It passes through every room: its mistakes must not take them all down.
+        console.error(`underloom room ${id}: world/frame.ts failed in it`, e);
+      }
+    });
     light.roofed = !room.plan.open && !r.sunny;
     light.plugs = plugs(atlas, room);
     return { solids, light, m, r };
@@ -115,6 +129,8 @@ export function* shapeRoom(atlas: Atlas, id: string, shape: Shape | null, palett
     halos: r.halos,
     waters: r.waters,
     mists: r.mists,
+    far: !!room.plan.open || r.far,
+    asked: r.asked,
     tris: meshes.reduce((n, b) => n + b.index.length / 3, 0),
     ms,
     ...(broken !== undefined && { broken }),

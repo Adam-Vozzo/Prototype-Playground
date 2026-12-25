@@ -21,7 +21,7 @@ import { met } from './need';
 import { regions } from './plan';
 import { isLegacy, legacyPlace, Site, type Work } from './room';
 import { atlas as everywhere } from './shapes';
-import type { DoorPlan } from './types';
+import type { DoorPlan, Outside } from './types';
 import { Works } from './works';
 
 /** Seconds a room stays up after the last time anybody needed it. */
@@ -41,7 +41,7 @@ interface Job {
 export class World {
   readonly game: Loom;
   readonly atlas: Atlas;
-  readonly works = new Works();
+  readonly works: Works;
   sites = new Map<string, Site>();
   doors = new Map<string, Door>();
   here: Site | null = null;
@@ -53,6 +53,8 @@ export class World {
   mood: Palette;
   /** Milliseconds a frame may spend on rooms. */
   slice = 5;
+  /** Leave every step in the browser's own timeline: `shot.mjs --stalls` and the profiler show them. */
+  marked = new URLSearchParams(location.hash.split('?')[1] ?? '').has('debug');
   /** Behind a loading screen: as much at a time as still lets the bar move. */
   hurry = false;
   /** The longest single steps so far, for the reports. */
@@ -64,6 +66,11 @@ export class World {
   /** Where a loading screen or a lift is going. */
   private bound: string | null = null;
   private riding: string | null = null;
+  /** The rest of the world, seen from far (world/vistas.ts). */
+  outside: Outside | null = null;
+  private building: Generator<void, Outside> | null = null;
+  private real = '';
+  private expected: string | null = null;
   private look_ = 0;
   private minded = 0;
   private pumped = 0;
@@ -75,10 +82,15 @@ export class World {
   private stage = new T.Scene();
   private frustum = new T.Frustum();
   private gone = false;
+  private unhook: () => void;
 
   /** `proof`: with the engine's own test rooms (world/plan/proof.ts). */
   constructor(game: Loom, proof = false) {
     this.game = game;
+    this.works = new Works(() => Object.keys(game.save.events).filter((k) => game.save.events[k]));
+    this.unhook = game.bus.on('flag', () => {
+      for (const s of this.sites.values()) if (this.works.stale(s)) this.retire(s.id);
+    });
     this.atlas = proof ? everywhere : new Atlas(regions);
     for (const [id, place] of Object.entries(legacyPlace)) {
       const plan = this.atlas.rooms.get(id)?.plan;
@@ -139,7 +151,11 @@ export class World {
     this.start();
     while (performance.now() - t0 < budget) {
       const next = this.pick();
-      if (!next) break;
+      if (!next) {
+        if (this.building) this.view();
+        else break;
+        continue;
+      }
       const [site, job] = next,
         t = performance.now();
       let r: IteratorResult<Promise<unknown> | void, void>;
@@ -165,9 +181,41 @@ export class World {
       }
     }
   }
+  /** One piece of the far view, when no room is waiting. */
+  private view() {
+    const t = performance.now();
+    try {
+      const step = this.building!.next();
+      if (step.done) {
+        this.outside = step.value;
+        this.building = null;
+        this.game.scene.add(this.outside.group);
+        this.outside.group.updateMatrixWorld(true);
+        if (this.game.drawing) this.peek(this.outside.group);
+        this.outside.group.visible = false;
+        this.real = '';
+      }
+    } catch (e) {
+      console.error('underloom: world/vistas.ts failed, so there is no far view.', e);
+      this.building = null;
+    }
+    this.time('outside', 'vistas', performance.now() - t);
+  }
+  /** Look at what is wanted at once, not in a quarter of a second. */
+  soon() {
+    this.look_ = 0;
+  }
+  /** What it was made from has changed: take it down when nobody can see it, and make it again if it is still wanted. */
+  retire(id: string) {
+    const s = this.sites.get(id);
+    if (!s) return;
+    s.stale = true;
+    this.soon();
+  }
   /** Keeps the longest steps, and says so when one held up the game. */
   time(room: string, step: string, ms: number) {
     this.stats.worst = this.hurry ? this.stats.worst : Math.max(this.stats.worst, ms);
+    if (ms > 1.5 && this.marked) performance.measure(`${room}: ${step}`, { start: performance.now() - ms, duration: ms });
     if (ms < 9) return;
     this.slow.push({ room, step, ms: Math.round(ms) });
     this.slow.sort((a, b) => b.ms - a.ms).splice(24);
@@ -218,10 +266,14 @@ export class World {
       for (const d of atlas.rooms.get(this.bound)!.doors) if (airy(d)) want(atlas.across(d, this.bound), 0);
     }
     if (this.riding) want(this.riding, -8);
+    if (this.expected) want(this.expected, -6);
+    // Where they'd wake is always there, or dying would take as long as the walk did.
+    else if (game.save.bedRoom && !this.bound) want(game.save.bedRoom, 600);
     if (here && !this.bound) {
       const { pos, vel } = game.player,
         pace = Math.hypot(vel.x, vel.z);
       want(here.id, -7);
+      for (const id of here.shown) want(id, 300);
       for (const d of here.placed.doors) {
         const other = atlas.across(d, here.id);
         if (!this.stands(other)) continue;
@@ -250,6 +302,11 @@ export class World {
     this.works.want(this.wanted.filter((id) => !isLegacy(id) && !this.sites.has(id)));
     const now = performance.now();
     for (const s of this.sites.values()) {
+      if (s.stale && s.ready && !s.awake && !s.group.visible) {
+        this.drop(s);
+        this.soon();
+        break;
+      }
       if (score.has(s.id) || s === here) s.idle = now;
       else if (!s.awake && (now - s.idle > LINGER * 1000 || (this.sites.size > MANY && now - s.idle > 4000))) {
         this.drop(s);
@@ -313,9 +370,9 @@ export class World {
 
   /**
    * Put the hero down in a room, wherever it is: `spot` is a door's id, a bed's, 'bed', 'start', or a spawn of the room's own.
-   * Resolves when they can move. Behind a fade or a loading screen, please.
+   * Resolves when they can move. Behind a fade or a loading screen, please. `patience`: milliseconds to wait for what is behind its arches.
    */
-  async arrive(id: string, spot = 'start') {
+  async arrive(id: string, spot = 'start', patience = 6000) {
     const { game } = this,
       placed = this.atlas.rooms.get(id);
     if (!placed) throw new Error(`There is no room '${id}'. Rooms are called region.room, as in world/plan`);
@@ -334,7 +391,7 @@ export class World {
     const ready = (room: string) => !this.stands(room) || !!this.sites.get(room)?.ready;
     await until(() => ready(id), [0, 0.8], 90_000);
     // What can be seen from the first step on. It needn't be there, but it would be a pity.
-    await until(() => placed.doors.every((d) => !airy(d) || ready(this.atlas.across(d, id))), [0.8, 1], 6000);
+    await until(() => placed.doors.every((d) => !airy(d) || ready(this.atlas.across(d, id))), [0.8, 1], patience);
     this.hurry = false;
     this.bound = null;
     if (this.gone || game.signal.aborted) return;
@@ -354,6 +411,11 @@ export class World {
     game.rigging.reset(game);
     this.wish();
     this.works.prepare();
+    // The first room stands: now there is time for what lies beyond it.
+    if (!this.outside && !this.building)
+      void import('./vistas').then((v) => {
+        if (!this.gone) this.building ??= v.makeOutside(game, this.atlas);
+      });
   }
   private enter(site: Site, from: Site | null) {
     const { game } = this,
@@ -413,6 +475,11 @@ export class World {
     }
     this.enter(site, this.here);
     this.rouse();
+  }
+  /** The hero is about to be taken to this room: have it ready before anything else. */
+  expect(id: string | null) {
+    this.expected = id && this.stands(id) ? id : null;
+    this.look_ = 0;
   }
   /** A lift is on its way there, or has arrived. */
   ride(to: string | null) {
@@ -486,10 +553,28 @@ export class World {
         box.max.set(f.wide / 2 + 0.4, f.high + 0.4, 1.2);
         if (this.frustum.intersectsBox(box.applyMatrix4(f.frame))) seen.add(other);
       }
-    for (const s of this.sites.values()) if (s.awake) s.group.visible = seen.has(s);
+    const pictures = new Set<string>();
+    for (const s of seen) for (const id of s.shown) pictures.add(id);
+    let far = false;
+    for (const s of this.sites.values()) {
+      if (s.awake) s.group.visible = seen.has(s);
+      else s.glimpse(pictures.has(s.id));
+      if (s.group.visible && s.far) far = true;
+    }
+    const { outside } = this;
+    if (!outside) return;
+    outside.group.visible = far;
+    if (!far) return;
+    const drawn = [...this.sites.values()].filter((s) => s.group.visible).map((s) => s.id),
+      key = here.id + '|' + drawn.sort().join();
+    if (key !== this.real) {
+      this.real = key;
+      outside.real(new Set(drawn), here.id);
+    }
   }
   lit(dt: number) {
     for (const s of this.sites.values()) if (s.awake) s.lit(dt);
+    if (this.outside?.group.visible) this.outside.update?.(dt, this.game.camera, this.mood);
   }
 
   /* ---------- what rooms ask for ---------- */
@@ -542,6 +627,9 @@ export class World {
     this.gone = true;
     clearInterval(this.timer);
     this.works.dispose();
+    this.unhook();
+    this.outside?.group.removeFromParent();
+    this.outside?.dispose();
     this.here?.leave();
     this.here = null;
     for (const s of [...this.sites.values()]) this.drop(s);

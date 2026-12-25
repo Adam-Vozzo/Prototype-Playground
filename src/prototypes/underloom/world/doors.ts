@@ -174,7 +174,7 @@ class Shutter {
 }
 
 /** What stands in the way of going through from one side. */
-export type Bar = 'latched' | 'sealed' | 'locked' | null;
+export type Bar = 'latched' | 'sealed' | 'locked' | 'held' | null;
 
 export class Door {
   readonly plan: DoorPlan;
@@ -238,7 +238,8 @@ export class Door {
     return this.plan.kind !== 'lift' && this.shutters[0].open > 0.8;
   }
   barred(room: string): Bar {
-    const { plan, game } = this;
+    const { plan, game, world } = this;
+    if (world.sites.get(plan.a)?.held || world.sites.get(plan.b)?.held) return 'held';
     if (game.save.doors[plan.id]) return null;
     if (plan.kind === 'latch') return 'latched';
     if (plan.kind === 'seal') return 'sealed';
@@ -256,7 +257,7 @@ export class Door {
     const bar = this.barred(room),
       { looks } = this.plan;
     this.game.sound.play('clink', this.shutters[0].mid, { gain: 0.5, pitch: 0.8 });
-    this.game.ui.toast(bar === 'latched' ? 'Latched, from the other side.' : looks ?? (bar === 'sealed' ? 'Somebody has sewn it shut.' : 'It gives a little, and then it doesn’t.'));
+    this.game.ui.toast(bar === 'latched' ? 'Latched, from the other side.' : (bar !== 'held' && looks) || (bar === 'held' ? 'Not while that is going on.' : bar === 'sealed' ? 'Somebody has sewn it shut.' : 'It gives a little, and then it doesn’t.'));
   }
   /** What hangs beside it on one room's side: a latch to lift, or something to try. Belongs to the room. */
   fit(site: Site) {
@@ -330,7 +331,7 @@ export class Door {
     if (this.airy) {
       // If the room behind has just been taken down there is nobody near to see the shutter drop.
       if (!both && s.open && far > 6) s.snap(0);
-      else s.want = both && !(bar && !s.open) ? 1 : 0;
+      else s.want = both && !(bar && (!s.open || bar === 'held')) ? 1 : 0;
       s.stuck = mine && !both && far < 4 && !this.dead;
     } else {
       const near = mine && far < (s.open ? 4.4 : 3.3);

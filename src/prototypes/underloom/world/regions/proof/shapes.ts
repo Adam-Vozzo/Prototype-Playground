@@ -100,9 +100,12 @@ const shapes: Shapes = {
   },
   vault(m, r) {
     r.floor(slab);
+    // It has been waiting for the bell. This is asked in the worker, and the answer is baked in.
+    const rung = r.flag('#proof-bell');
     r.walls({ ...wall, tint: 0x8f8aa0 }, { reveal: slab });
     r.ceiling({ ...wall, tint: 0x8f8aa0 });
-    m.lamp(0, 4.6, 0, 0xc0b0ff, 10, 1.2);
+    m.lamp(0, 4.6, 0, rung ? 0xffc070 : 0xc0b0ff, 10, 1.2);
+    if (rung) r.halo(0, 4.6, 0, 0xffc070, 1.6);
     m.box(0, 0, -2, 1.6, 0.8, 1.6, slab);
     r.mark('patch', 0, 0.8, -2);
   },
