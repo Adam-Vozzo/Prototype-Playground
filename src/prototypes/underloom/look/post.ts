@@ -106,7 +106,7 @@ export function makePost(renderer: T.WebGLRenderer) {
       lens: air.uLens,
       wide: { value: 1.78 },
       now: air.uTime,
-      heat: air.uHeat,
+      heat: air.uKiln,
     },
   );
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), last);

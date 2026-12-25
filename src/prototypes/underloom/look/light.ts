@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { Palette, V3 } from '../game/types';
 import type { Solids } from '../game/solids';
+import { SUN, SUN_LATER } from './sun';
 
 export interface Lamp {
   at: V3;
@@ -54,6 +55,8 @@ export class Light {
   /** Two rays either side of the sun: their average is a penumbra. */
   private suns = [new T.Vector3(), new T.Vector3()];
   private sunTint = new T.Color();
+  /** Only once the sun has gone on: where it used to stand. */
+  private before: V3 | null = null;
 
   constructor(solids: Solids) {
     this.solids = solids;
@@ -73,6 +76,7 @@ export class Light {
     const side = new T.Vector3().crossVectors(this.sunDir, up).normalize().multiplyScalar(0.05);
     this.suns[0].copy(this.sunDir).add(side).normalize();
     this.suns[1].copy(this.sunDir).sub(side).addScaledVector(up, 0.03).normalize();
+    this.before = this.sunDir.distanceTo(aim.fromArray(SUN_LATER).normalize()) < 0.02 ? new T.Vector3().fromArray(SUN).normalize() : null;
     this.sunTint.copy(this.sun).multiply(this.ground);
   }
   lamp(at: V3, color: number, radius: number, power = 1): Lamp {
@@ -143,6 +147,8 @@ export class Light {
     if (s > 0.01 && !this.roofed) {
       let lit = solids.reach(o, this.suns[0], 90) < 0 && !this.closed(o, this.suns[0]) ? 0.5 : 0;
       lit += solids.reach(o, this.suns[1], 90) < 0 && !this.closed(o, this.suns[1]) ? 0.5 : 0;
+      // The strip beside every shadow that was in the shade for eleven generations: it never bleached, so it is deeper than the rest.
+      if (lit && this.before && solids.reach(o, this.before, 90) >= 0) lit *= 0.62;
       if (lit) add(out, this.sun, Math.sqrt(s) * (0.35 + 0.65 * s) * lit * (0.55 + 0.45 * ao));
     }
     for (const l of this.lamps) {

@@ -354,6 +354,8 @@ export interface Player extends Entity {
   deep?: boolean;
   /** Under water: air left in the bell, 1 full .. 0 none. Undefined with the head out. */
   breath?: number;
+  /** Seconds since the last hop up a bare wall. */
+  scrabble?: number;
   /** Turning in the air: seconds since it went (below 0 while it hangs), which way, and how hard, 0 a hop .. 1. */
   turn?: { t: number; dir: V3; power: number } | null;
   /** 0 warm .. 1 stiff with cold. Past 0.6 thread stops coming back. */
@@ -427,8 +429,12 @@ export interface Palette {
   low?: { y: number; color: number; thickness: number; soften: number };
   /** Screen grade: 0 none .. 1 full. */
   grade?: number;
-  /** Out of doors: clouds and a horizon. Everywhere else the dome is the inside of the mill hall. */
+  /** Clouds that move: the Crown's weather, and the country beyond the valley. Everywhere else it is the one sky that stopped (look/sky.ts). */
   outside?: boolean;
+  /** How much the sunlight has bleached what it falls on, 0..1. Left out: 0.42. */
+  faded?: number;
+  /** What is different in a room one can see out of: for places dark inside, the daylight beyond the window. */
+  out?: Partial<Palette>;
   /** Fog, near and far, for a room one can see out of. Left out: twice and 2.6 times as far as indoors, 330 m at least. */
   vista?: [near: number, far: number];
 }

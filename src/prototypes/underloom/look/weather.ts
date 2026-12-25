@@ -318,4 +318,4 @@ export function storm(o: { every?: [number, number]; strike?: (near: number) => 
 /** No longer in the storm. */
 export const calmDown = () => void (air.uBolt.value = 0);
 /** Air over a kiln. 0 to 1. */
-export const heat = (k: number) => void (air.uHeat.value = calm ? 0 : k);
+export const heat = (k: number) => void (air.uKiln.value = calm ? 0 : k);
