@@ -23,6 +23,7 @@ const crown: RegionPlan = {
     loft: {
       name: 'The Kite Loft', role: 'rest', mins: 6, secs: 10, bed: 'loft',
       idea: 'A riggers\' hut with a stove, four hundred names on the wall, and Pim, who got this far and has found out what they are afraid of.',
+      stands: { pim: 'Somewhere he could not get down from.' },
       items: [{ id: 'kr-lint-1', kind: 'lint', what: 100 }],
     },
     gutters: {
@@ -40,6 +41,7 @@ const crown: RegionPlan = {
     arch: {
       name: 'The King Post', role: 'hub', open: true, mins: 5, secs: 16, bed: 'kingpost',
       idea: 'The arch the whole loom hangs from, big enough to have its own cloud. Four roads, one of them up.',
+      stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       life: { kite: 2, snips: 2 },
     },
     weathercock: {

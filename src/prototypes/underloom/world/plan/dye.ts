@@ -22,12 +22,14 @@ const dye: RegionPlan = {
     dryingloft: {
       name: 'The Drying Loft', role: 'vista', mins: 4, secs: 16,
       idea: 'Bolts of cloth forty metres long hung wet from the roof and dried as hard as doors. Cut one down and it is a bridge.',
+      stands: { snell: 'Seated, on his bench.' },
       items: [{ id: 'dy-lint-1', kind: 'lint', what: 100, needs: 'bias' }],
       life: { snips: 3, scald: 1 },
     },
     mixing: {
       name: 'The Mixing Floor', role: 'hub', mins: 6, secs: 18,
       idea: 'Three gutters meet in one drain: red, blue, yellow. Every door off it is painted, and the paint is an instruction.',
+      stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'dy-notion-salt', kind: 'notion', what: 'salt', needs: '#dyer' }],
       life: { mordant: 3, kermes: 2 },
     },
@@ -58,6 +60,7 @@ const dye: RegionPlan = {
     prentice: {
       name: 'The \'Prentice\'s Room', role: 'rest', mins: 6, secs: 10, bed: 'prentice',
       idea: 'Madder, who fell in the wrong vat at nine years old and has no colour at all, and is the only one who still sweeps. They would like to be any colour. They are not fussy.',
+      stands: { madder: 'Where they can see the door.' },
       items: [{ id: 'dy-page-prentice', kind: 'page', what: 'prentice' }],
     },
     steamlift: {

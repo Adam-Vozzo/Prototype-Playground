@@ -39,11 +39,13 @@ const reed: RegionPlan = {
     fell: {
       name: 'The Fell', role: 'boss', open: true, mins: 3, secs: 10,
       idea: 'The edge, where what has happened meets what hasn\'t. Mr Snell takes off his hat, his coat and his gloves, and folds them.',
+      stands: { snell: 'The far end of the row.' },
       events: [{ flag: '#finisher', what: 'Last boss: Mr Snell, the Finisher, on a floor one row wide that gets longer as you fight. Fair, exact, and sorry.', needs: 'running+tacking+catch+ladder+bell+unpick', mins: 16 }],
     },
     hook: {
       name: 'The Last Row', role: 'story', open: true, mins: 8, secs: 10,
       idea: 'The shears on the floor, your hook in your hand, and the whole cloth held on one thread. Three things you could do, and one more if you brought everyone.',
+      stands: { shears: 'The great shears, where the endings begin.', edge: 'The edge of the cloth.', 'hook-cam': 'Where the last picture is taken from.', corner: 'Nine of them: the corners nobody is holding.' },
       events: [{ flag: '#end', what: 'Hold it: be the last stay, and nothing ever ends. Finish it: let it be cut, whole. Or tie off the edge with every knot you were taught and take it down uncut, and hang it outside in the wind.', needs: '#finisher', mins: 6 }],
     },
   },

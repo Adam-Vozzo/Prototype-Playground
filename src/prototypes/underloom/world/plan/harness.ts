@@ -23,6 +23,7 @@ const harness: RegionPlan = {
     narthex: {
       name: 'The Narthex', role: 'hub', mins: 5, secs: 16,
       idea: 'Felt slippers in forty sizes, in rows, by the door. Wear them or go round by the beams. A Verger with a lamp looks at your boots for a long time.',
+      stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'ha-page-narthex', kind: 'page', what: 'narthex' }],
       life: { verger: 2 },
     },
@@ -47,6 +48,7 @@ const harness: RegionPlan = {
     refectory: {
       name: 'The Refectory', role: 'rest', mins: 6, secs: 10, bed: 'refectory',
       idea: 'Long tables laid for a meal nobody was told to eat. Hob is at the end of one, out of uniform, not having gone any further than this.',
+      stands: { hob: 'The end seat of a long table.' },
       items: [{ id: 'ha-page-refectory', kind: 'page', what: 'refectory' }],
     },
     bellmaker: {
@@ -76,6 +78,7 @@ const harness: RegionPlan = {
     court: {
       name: 'The Provost\'s Court', role: 'boss', mins: 3, secs: 12,
       idea: 'A bell four metres tall with a person\'s patience. The Provost has been listening for the loom for eleven generations, and heard you come in at the porch.',
+      stands: { hob: 'By the bell rope, near the door.' },
       events: [{ flag: '#provost', what: 'Boss and second Hand: the Provost. Every blow rings, and every ring calls; the strings of the court are your floor. Hob can be fetched to it: he takes the second half of the fight, by talking. Gives up a stay and says why the Toll is rung: to give people time. That was all they could do.', needs: 'bell+#tuned', mins: 12 }],
       items: [{ id: 'toll', kind: 'stitch', what: 'toll', needs: '#provost' }],
       life: { beadle: 2 },
@@ -83,6 +86,7 @@ const harness: RegionPlan = {
     confessional: {
       name: 'The Confessional', role: 'secret', mins: 3, secs: 10,
       idea: 'Two boxes and a grille. Someone in the other one tells you, very courteously, that all cloth is cut, and asks what you would have done.',
+      stands: { snell: 'Seated.' },
       items: [
         { id: 'ha-patch-box', kind: 'patch', needs: 'toll' },
         { id: 'ha-page-box', kind: 'page', what: 'box' },
@@ -106,6 +110,7 @@ const harness: RegionPlan = {
     crownstair: {
       name: 'The Crown Stair', role: 'shaft', mins: 5, secs: 22,
       idea: 'What holds the Harness up. Bare timber, wall to wall and gust to gust, with weather coming down it.',
+      stands: { pim: 'Somewhere he got up to and has not worked out the way down from.' },
       items: [{ id: 'ha-lint-3', kind: 'lint', what: 130, needs: 'bias' }],
       life: { snips: 2, kite: 1 },
     },

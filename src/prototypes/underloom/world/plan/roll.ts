@@ -35,6 +35,7 @@ const roll: RegionPlan = {
     before: {
       name: 'Selvage, Before', role: 'story', mins: 7, secs: 20, bed: 'before',
       idea: 'The town. The same square, the same stall, the same stove, in thread, in a cloth cut down long before yours. Somebody in it is wearing your hat.',
+      stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'ro-page-before', kind: 'page', what: 'before' }],
       life: { rubbing: 5 },
     },
@@ -47,6 +48,7 @@ const roll: RegionPlan = {
     office: {
       name: 'Mr Snell\'s Office', role: 'story', mins: 6, secs: 10, bed: 'office',
       idea: 'A desk, a kettle, a coat-stand, two chairs. Mr Snell, Finisher, gets up when you come in. He has your file, and it is empty, and he is delighted.',
+      stands: { snell: 'Seated, at his desk.' },
       items: [{ id: 'ro-page-office', kind: 'page', what: 'office' }],
     },
     presser: {

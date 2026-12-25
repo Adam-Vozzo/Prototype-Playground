@@ -53,6 +53,7 @@ const thrums: RegionPlan = {
     ropewalk: {
       name: 'The Ropewalk', role: 'hub', mins: 6, secs: 20, bed: 'ropewalk',
       idea: 'A round shaft with a plumb-bob the size of a church hanging dead still in the middle. Seven ways out, on five levels. You will know it better than your own house.',
+      stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'th-patch-bob', kind: 'patch', needs: 'catch', how: 'On top of the plumb-bob.' }],
       life: { nib: 4, snips: 2 },
     },

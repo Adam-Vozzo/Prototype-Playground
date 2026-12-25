@@ -22,12 +22,14 @@ const creel: RegionPlan = {
     lowracks: {
       name: 'The Low Racks', role: 'hub', mins: 5, secs: 18,
       idea: 'Shelves to the vanishing point, bobbins like barrels. Stand on one and walk, and it walks too.',
+      stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'cr-lint-1', kind: 'lint', what: 40 }],
       life: { quill: 4, nib: 3 },
     },
     counting: {
       name: 'The Counting House', role: 'rest', mins: 6, secs: 10, bed: 'counting',
       idea: 'A desk, a bed, ten thousand tally marks. Quillon is here on an expedition of two hundred metres and is very proud of it.',
+      stands: { quillon: 'At a desk, or beside one.' },
       items: [{ id: 'cr-page-count', kind: 'page', what: 'count' }],
     },
     turning: {
@@ -51,6 +53,7 @@ const creel: RegionPlan = {
     highracks: {
       name: 'The High Racks', role: 'way', mins: 5, secs: 20, bed: 'rack',
       idea: 'The same shelves, a hundred metres up, with the wind coming through. Pim Latchet is out on the end of one, and says he meant to be.',
+      stands: { pim: 'The end of a rack, over a drop.' },
       life: { quill: 2, snips: 3 },
     },
     windgap: {
@@ -78,6 +81,7 @@ const creel: RegionPlan = {
     run: {
       name: 'The Run', role: 'story', mins: 4, secs: 10,
       idea: 'A ladder in the cloth, climbing, with daylight in it, coming apart one row at a time with a noise like rain. It gets to you.',
+      stands: { snell: 'Standing, across the gap, where you can see him and not reach him.' },
       items: [{ id: 'catch', kind: 'stitch', what: 'catch', needs: '#dowager' }],
       events: [{ flag: '#caught', what: 'You catch the dropped stitch and hold it. The broken end is clean: it was cut. Somebody tall across the gap raises their hat to you, and goes. Act one ends.', needs: 'catch', mins: 5 }],
     },

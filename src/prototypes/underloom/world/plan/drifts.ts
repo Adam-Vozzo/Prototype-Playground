@@ -29,6 +29,7 @@ const drifts: RegionPlan = {
     fold: {
       name: 'Wray\'s Fold', role: 'rest', mins: 6, secs: 12, bed: 'fold',
       idea: 'A hut, a stove, and Teasel Wray, who combs the Fleeces and knows every one by its complaint. She will tell you how to stand on the lee side of an animal.',
+      stands: { wray: 'Her own hearth.' },
       items: [{ id: 'dr-page-wray', kind: 'page', what: 'wray' }],
       life: { fleece: 2 },
     },
@@ -41,6 +42,7 @@ const drifts: RegionPlan = {
     walk: {
       name: 'The Fleece Walk', role: 'way', open: true, mins: 5, secs: 26,
       idea: 'A wind that takes the thread out of your hands. You cross it in the shelter of the herd, at the speed of the herd, and hope nothing frightens the herd.',
+      stands: { sixth: 'Out on the open ground, facing the wind: the sixth Fleece, which goes home when you ring your bell beside it.' },
       life: { fleece: 6, ermine: 1 },
     },
     ermineden: {
@@ -92,6 +94,7 @@ const drifts: RegionPlan = {
     vent: {
       name: 'The Warm Vent', role: 'shaft', mins: 4, secs: 16,
       idea: 'A hole in the snow, breathing. Animals that eat each other sit round it side by side. The chain goes down into red.',
+      stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       life: { fleece: 2, nib: 3, ermine: 1 },
     },
     whiteout: {

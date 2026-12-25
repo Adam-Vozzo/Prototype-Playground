@@ -28,12 +28,14 @@ const cards: RegionPlan = {
     index: {
       name: 'The Index', role: 'hub', mins: 6, secs: 18,
       idea: 'A round room of small drawers, millions. Everything is in it under what it will do. The drawer with your name is there, and empty, and very slightly open.',
+      stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'ca-patch-index', kind: 'patch', needs: 'toll' }],
       life: { punch: 2 },
     },
     copyists: {
       name: 'The Copyists\' Dormitory', role: 'rest', mins: 6, secs: 10, bed: 'copyists',
       idea: 'Identical beds, identically unmade. Quillon has taken the one by the window and has stopped writing things down, because it already is.',
+      stands: { quillon: 'By the window.' },
       items: [{ id: 'ca-page-copy', kind: 'page', what: 'copyists' }],
     },
     press: {
@@ -79,6 +81,7 @@ const cards: RegionPlan = {
     reading: {
       name: 'The Reading', role: 'boss', mins: 3, secs: 10,
       idea: 'Something thin and very old with a card in each of its hands, reading you out loud half a second before you do it.',
+      stands: { quillon: 'Near the way in, out of the fight.' },
       events: [{ flag: '#reader', what: 'Boss and fourth Hand: the Reader. It answers whatever you did last time, so never do anything twice. When it runs out of cards it has to look at you. Gives up a stay, and is frightened, and then not.', needs: 'toll+bell', mins: 12 }],
       items: [{ id: 'ca-pocket-read', kind: 'pocket', needs: '#reader' }],
     },

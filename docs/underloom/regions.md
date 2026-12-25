@@ -33,7 +33,8 @@ tell a friend. If a room is done and the idea isn't the first thing you'd say ab
 Standing jump 2.2 m up, 4.5 m across running, 7 m sprinting; ledge grab adds 1.3 m; wall jump 1.8 m; dash 2.8 m; line 17 m. Build to 85% of these on main ways and 100% only for secrets. Steps up to 0.4 m are walked. Doors are 2.6 x 3. Leave 3 m of headroom where the camera has to follow. Hard limits: 60,000
 triangles, 16 draws, 12 moving solids, 14 animals. Most rooms want half of that.
 
-Every page item has a `room` line in `story/pages.ts`: what must be true in the room where it is found. Every person comes from `person(room, id, at)`. Sounds are played by name even if they don't exist yet; tell `audio`.
+Every page item has a `room` line in `story/pages.ts`: what must be true in the room where it is found. Every person comes from `person(r, id, r.mark(id))` in `story/index.ts`, whose header also
+explains `scene`, `hand` (the four Hands' words round their fights) and `ending`. The plan's `stands` lists the marks your shape must have for them: `person` puts them there only when the story says so, so the spot has to look right empty too. Sounds are played by name even if they don't exist yet; tell `audio`.
 
 ## Done means
 

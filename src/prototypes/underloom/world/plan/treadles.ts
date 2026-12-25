@@ -17,6 +17,7 @@ const treadles: RegionPlan = {
     drygallery: {
       name: 'The Dry Gallery', role: 'way', mins: 4, secs: 16,
       idea: 'A plank walk pinned to the wall a hand\'s breadth over the water, all webs and old lamps. Light them as you go; something underneath is keeping level with you.',
+      stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'tr-lint-1', kind: 'lint', what: 70 }],
       life: { spinner: 1, glim: 5 },
     },
@@ -68,6 +69,7 @@ const treadles: RegionPlan = {
     chapel: {
       name: 'The Treaders\' Chapel', role: 'story', mins: 5, secs: 14, bed: 'chapel',
       idea: 'Pews for people with very large knees. They knew she was going to do it. They came to sit with her, and there are cushions.',
+      stands: { snell: 'Seated, under water, in the dry place under his umbrella.' },
       items: [{ id: 'tr-page-chapel', kind: 'page', what: 'chapel', needs: 'plumb' }],
       life: { glim: 6 },
     },
