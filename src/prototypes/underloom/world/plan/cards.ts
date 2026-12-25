@@ -55,7 +55,7 @@ const cards: RegionPlan = {
       life: { deckle: 1, punch: 1 },
     },
     yard: {
-      name: 'Deckle Yard', role: 'fight', mins: 5, secs: 16,
+      name: 'Deckle Yard', role: 'fight', mins: 5, secs: 16, open: true,
       idea: 'Offcuts, folding themselves up into something with a jaw. Keep walking round them. They only have two sides.',
       items: [{ id: 'ca-notion-tape', kind: 'notion', what: 'tape' }],
       life: { deckle: 4 },

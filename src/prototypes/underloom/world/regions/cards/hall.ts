@@ -170,9 +170,9 @@ export function side(m: Mason, r: Kit, face: Side, o: SideOptions = {}) {
 }
 /** A bookcase against a wall, cheap: a painted face behind real uprights. */
 function case_(m: Mason, x: number, y: number, w: number, h: number) {
-  m.box(x, y, 0.2, w, h, 0.4, books, 'nb', oak);
-  for (const s of [-1, 1]) m.box(x + s * (w / 2 - 0.06), y, 0.24, 0.12, h, 0.52, deco(oak), 'nbt');
-  m.box(x, y, 0.26, w, 0.24, 0.56, deco(oak), 'nb');
+  m.box(x, y, 0.2, w - 0.02, h, 0.4, books, 'nbew', oak);
+  for (const s of [-1, 1]) m.box(x + s * (w / 2 - 0.06), y, 0.24, 0.12, h - 0.02, 0.52, deco(oak), 'nbt');
+  m.box(x, y, 0.27, w - 0.04, 0.24, 0.58, deco(oak), 'nb');
 }
 export interface ShellOptions extends SideOptions {
   floor?: Coat | false;
@@ -262,12 +262,12 @@ export function arc(m: Mason, a: number, z: number, r0: number, r1: number, y0: 
   m.prism([p(at(a, r0)), p(at(a, r1)), p(at(z, r1)), p(at(z, r0))], y0, y1, coat, top);
 }
 /** A gallery round the inside of a drum, between angles. */
-export function ringDeck(m: Mason, a: number, z: number, r0: number, r1: number, y: number, o: { rail?: boolean; thick?: number } = {}) {
+export function ringDeck(m: Mason, a: number, z: number, r0: number, r1: number, y: number, o: { rail?: boolean; thick?: number; open?: [number, number][] } = {}) {
   const n = Math.max(1, Math.round((z - a) / 0.26));
   for (let i = 0; i < n; i++) {
     const [p, q] = [mix(a, z, i / n), mix(a, z, (i + 1) / n)];
     arc(m, p, q, r0, r1, y - (o.thick ?? 0.5), y, { ...oak, foot: 0, cell: 3 }, parquet);
-    if (o.rail ?? true) rail(m, at(p, r0 + 0.1, y), at(q, r0 + 0.1, y));
+    if ((o.rail ?? true) && !o.open?.some(([u, v]) => u < q && v > p)) rail(m, at(p, r0 + 0.1, y), at(q, r0 + 0.1, y));
     if (i % 2 === 0) beam(m, at(p, r1 - 0.05, y - 2.4), at(p, r0 + 0.4, y - 0.55), 0.2, 0.26, deco(oak));
   }
 }
@@ -302,12 +302,12 @@ export function drum(m: Mason, R: number, y0: number, y1: number, coat: (a: numb
     });
 }
 /** From a round wall to a door in the square one behind it: floor, sides and a lid. Says where the round one has to be left open. */
-export function porch(m: Mason, r: Kit, door: string, R: number, o: { half?: number; high?: number; floor?: boolean; coat?: Coat } = {}): Gap {
+export function porch(m: Mason, r: Kit, door: string, R: number, o: { half?: number; high?: number; floor?: boolean; coat?: Coat; y?: number } = {}): Gap {
   const q = r.doors[door],
     ns = q.face === 'n' || q.face === 's',
     s = q.face === 's' || q.face === 'e' ? 1 : -1,
     u = ns ? q.at[0] : q.at[2],
-    y = q.at[1],
+    y = o.y ?? q.at[1],
     half = o.half ?? 1.9,
     high = o.high ?? 4,
     end = (ns ? r.d : r.w) / 2 - 0.6,
@@ -316,7 +316,7 @@ export function porch(m: Mason, r: Kit, door: string, R: number, o: { half?: num
     pt = (v: number, deep: number, h: number): P => (ns ? [v, h, s * deep] : [s * deep, h, v]),
     [lo, hi] = [u - half, u + half],
     // Inwards from either side, whichever way the door looks.
-    flip = ns ? s > 0 : s < 0,
+    flip = ns ? s < 0 : s > 0,
     face = (a: P, b: P, c: P, d: P, k: Coat) => (flip ? m.quad(b, a, d, c, k) : m.quad(a, b, c, d, k));
   face(pt(lo, end, y), pt(lo, from(lo), y), pt(lo, from(lo), y + high), pt(lo, end, y + high), coat);
   face(pt(hi, from(hi), y), pt(hi, end, y), pt(hi, end, y + high), pt(hi, from(hi), y + high), coat);

@@ -125,8 +125,8 @@ const canyon: Shapes['canyon'] = (m, r) => {
     for (const z of [-15, 9]) m.bar([x, TOP, z + 0.55], [x, h - 0.6, z + 0.55], 0.1, deco(iron), 5);
   }
   // The ones that don't move, against the walls and across the far end: so many that the ones that do are hard to tell.
-  for (const [x, z, ww, hh, yaw] of [[-5, 12.6, 9, 38, PI / 2], [9, 13.4, 9, 36, PI / 2], [23, 12.8, 9, 38.6, PI / 2], [-22, -13, 9, 30, 0], [30.5, -7, 9, 30, PI / 2]] as const) hung(m, x, TOP - 0.2, z, ww, hh, yaw);
-  for (const [x, z, ww, hh] of [[-24, 3, 7, 24], [8, -17, 7, 20], [22, -16.6, 7, 27]] as const) hung(m, x, TOP - 0.4, z, ww, hh, PI / 2, { holes: true });
+  for (const [x, z, ww, hh, yaw] of [[-5, 13.6, 9, 38, PI / 2], [9, 13.4, 9, 36, PI / 2], [23, 12.8, 9, 38.6, PI / 2], [-22, -13, 9, 30, 0], [30.5, -7, 9, 30, PI / 2]] as const) hung(m, x, TOP - 0.2, z, ww, hh, yaw);
+  for (const [x, z, ww, hh] of [[-24, 3, 7, 24], [8, -15.8, 7, 20], [22, -15.8, 7, 27]] as const) hung(m, x, TOP - 0.4, z, ww, hh, PI / 2, { holes: true });
   // Where one comes in from the Ear, thirty-two metres up: a shelf with cards all round it, and the way on is over the top.
   deck(m, x0, 9.4, -24, z1, 32, { wall: 'w' });
   deck(m, -24, 14, -17, 16.7, 32);
@@ -214,7 +214,7 @@ const chute: Shapes['chute'] = (m, r) => {
   // Its foot: a tray of white dots, knee deep, and the flap.
   const f = slideAt(1);
   m.box(f[0], 0, f[2], 0.1, 0.1, 0.1, deco(oak));
-  for (let i = 0; i < 5; i++) c.bank(m, -8 + i * 4, 0, 6 - (i % 2) * 5, 9, 7, 1.1 + (i % 3) * 0.5, { tex: 'dotlight', tint: 0xfff4dc, solid: 'earth', cell: 3 } as Coat);
+  for (let i = 0; i < 5; i++) c.bank(m, -8 + i * 4, 0.06 + i * 0.01, 6 - (i % 2) * 5, 9, 7, 1.12 + (i % 3) * 0.5, { tex: 'dotlight', tint: 0xfff4dc, solid: 'earth', cell: 3 } as Coat);
   for (let i = 0; i <= 24; i++) r.mark('slide', ...slideAt(i / 24));
   m.lamp(SLIDE.cx, 60, 0, WHITE, 24, 1.2);
   m.lamp(SLIDE.cx, 32, 0, WHITE, 22, 0.8);
