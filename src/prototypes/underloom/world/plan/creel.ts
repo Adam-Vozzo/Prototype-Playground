@@ -82,7 +82,7 @@ const creel: RegionPlan = {
       events: [{ flag: '#caught', what: 'You catch the dropped stitch and hold it. The broken end is clean: it was cut. Somebody tall across the gap raises their hat to you, and goes. Act one ends.', needs: 'catch', mins: 5 }],
     },
     hoist: {
-      name: 'The Hoist Head', role: 'way', mins: 2, secs: 8,
+      name: 'The Hoist Head', role: 'way', mins: 3, secs: 8,
       idea: 'A goods lift with a brass plate: SELVAGE, 1 FLOOR. One minute down, after three hours up. You smell the stoves first.',
     },
     reacher: {
