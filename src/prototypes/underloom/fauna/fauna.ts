@@ -15,6 +15,7 @@ const later: Partial<Record<Species, () => Promise<{ default: Nature }>>> = {
   fleece: () => import('./fleece'),
   tangle: () => import('./tangle'),
   tatter: () => import('./tatter'),
+  linkman: () => import('./linkman'),
   shears: () => import('./shears'),
   moth: () => import('./moth'),
   chorister: () => import('./chorister'),

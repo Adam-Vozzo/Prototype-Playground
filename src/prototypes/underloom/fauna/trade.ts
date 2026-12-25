@@ -5,7 +5,7 @@
  *   stall(tatter, at, yaw, [{ gives: ware('spool', 'a spool'), wants: ware('mushroom', 'a mushroom') }]);
  *   post(tatter, { at: cup, radius: 4 });
  *   noticed(game, hero, bed, -0.3);        // whoever saw it thinks less of you, and will say so to the others
- *   standing(game, hero, tatter)           // -1 hates .. 1 trusts
+ *   standing(tatter, hero)                 // -1 hates .. 1 trusts
  *
  * A band is everybody who shares a home. What one of them sees is its own business until it has found another and told it; if it
  * never gets that far, nobody knows. What has been told is kept in the save, and moves by half at most between two Beats.
