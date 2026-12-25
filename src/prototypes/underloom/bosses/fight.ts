@@ -236,7 +236,7 @@ export class Fight {
   private spoiled = false;
   private bitten = 0;
   private lent = 0;
-  /** What the hero had left in their lungs when the talking began. */
+  /** What the hero had left in their lungs when the fighting stopped. */
   private air: number | undefined;
   private flashed = -9;
   private told = '';
@@ -417,7 +417,9 @@ export class Fight {
         break;
       case 'roam': {
         const ready = body.roam?.(dt);
-        if (this.t >= p.rest && ready !== false && hero.hp > 0) {
+        // Under water a jump lasts a second and a half. Nobody can answer anything from up there, so it waits until they are down.
+        const hangs = !!this.plan.legs?.sink && !!hero.deep && !hero.grounded && this.t < p.rest + 1.6;
+        if (this.t >= p.rest && ready !== false && hero.hp > 0 && !hangs) {
           const id = this.choose();
           if (id) this.begin(id);
         }
@@ -453,8 +455,11 @@ export class Fight {
         if (this.t >= this.dur) this.finish();
         break;
     }
-    // Nobody drowns of being talked to.
-    if (this.stage === 'talks' && this.air !== undefined) hero.breath = Math.max(this.air, hero.breath ?? 1);
+    // Nobody drowns of being talked to, or of having won.
+    if (this.stage === 'talks' || this.stage === 'turns' || this.stage === 'ends' || this.stage === 'settles') {
+      this.air ??= hero.breath;
+      if (this.air !== undefined && hero.breath !== undefined) hero.breath = Math.max(0.15, this.air, hero.breath);
+    } else this.air = undefined;
     const { core } = body;
     core.target = this.on ? hero : null;
     core.menace = this.on ? 1 : 0;
@@ -486,7 +491,6 @@ export class Fight {
   /** A scene plays, and then: unless the hero has gone, or the room has. */
   private talk(scene: Promise<unknown>, then: (what: unknown) => void) {
     this.to('talks');
-    this.air = this.hero.breath;
     const at = this.spoken;
     void scene.catch((e) => console.error(`underloom boss ${this.plan.id}: its scene failed`, e)).then((what) => {
       if (this.stage === 'talks' && at === this.spoken && !this.game.signal.aborted) then(what);

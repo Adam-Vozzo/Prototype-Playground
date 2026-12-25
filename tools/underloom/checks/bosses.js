@@ -98,9 +98,13 @@ if (who && q.get('corners') !== '0') {
   for (const x of [min.x + 1, 0, max.x - 1]) for (const z of [min.z + 1, 0, max.z - 1]) if (x || z) spots.push([x, z]);
   // One that keeps to its own ground: all round the edge of that, and what is past it is said, not hidden.
   const { keeps } = f.plan;
-  if (keeps) spots.splice(0, 9, ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => [Math.sin(i * 0.785) * keeps, Math.cos(i * 0.785) * keeps]));
+  const mid = (f.ring.has(who) ? f.ring.mark(who) : f.ring.mark(who + '.floor')).at.clone(),
+    wet = !!f.plan.legs?.sink;
+  if (keeps)
+    spots.splice(0, 9, ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => [mid.x + Math.sin(i * 0.785) * keeps, mid.z + Math.cos(i * 0.785) * keeps]).filter(([x, z]) => x > min.x && x < max.x && z > min.z && z < max.z));
+  if (wet && !keeps) spots.push([3, 0, 'afloat']);
   const missed = [];
-  for (const [x, z] of spots) {
+  for (const [x, z, afloat] of spots) {
     f.reset();
     p.hp = p.hpMax = 50;
     const at = (f.ring.has(who) ? f.ring.mark(who) : f.ring.mark(who + '.floor')).at.clone();
@@ -108,13 +112,20 @@ if (who && q.get('corners') !== '0') {
     f.wake();
     g.run(4);
     p.place(at.set(x, f.floor + 0.05, z), 0);
+    if (wet && !afloat)
+      for (let n = 0; n < 12 && !p.deep; n++) {
+        g.input.virtual.down.add('crouch');
+        g.run(0.05);
+        g.input.virtual.down.delete('crouch');
+        g.run(0.4);
+      }
     const hp = p.hp;
     let t = 0;
     while (p.hp >= hp && t < 25) {
       g.run(0.25);
       t += 0.25;
     }
-    if (t >= 25) missed.push(`${x.toFixed(0)},${z.toFixed(0)}`);
+    if (t >= 25) missed.push(`${x.toFixed(0)},${z.toFixed(0)}${afloat ?? ''}`);
     await new Promise((r) => setTimeout(r));
   }
   say(!missed.length, missed.length ? `safe for ever standing at ${missed.join(' | ')}` : keeps ? `nowhere within ${keeps} m is out of its reach; further off nobody is touched` : 'nowhere in the arena is out of its reach');

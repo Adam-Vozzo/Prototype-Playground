@@ -5,7 +5,7 @@
  *   'pike'   the middle of the bottom (any height: the floor is found under it)
  * It goes for what is in front of its mouth, so that is where to hit it: a blow on the palate as the jaws are about to shut chokes it, a pin in
  * there props them, and a pin with a charge on it more than that. An eel, brought to it, is all it ever wanted. Leave `pike` out of the
- * room's own `life`; this is him.
+ * room's own `life`; this is him. Floating is no way out of it: it comes up for whatever does.
  */
 import * as T from 'three';
 import type { Coat, Mason, P } from '../areas/mason';
@@ -210,7 +210,10 @@ async function make(f: Fight): Promise<Body> {
     /** Seconds that its jaws are still propped. */
     propped = 0,
     fed = false,
-    turned = 0;
+    turned = 0,
+    /** How far up it was that the hero floated. */
+    top = 0;
+  const base = home.at.y;
   mists.push(murk);
   game.scene.add(...Object.values(spots));
   /** Not into the tiles. */
@@ -231,7 +234,8 @@ async function make(f: Fight): Promise<Body> {
     lock: true,
     wall: 0.6,
     shade: 0.8,
-    soft: () => (f.open ? 1 : he.now.open > 0.5 ? 0.8 : 0.34),
+    // Bone, all of it, but for the palate.
+    soft: () => (f.open ? 1 : he.now.open > 0.5 ? 0.8 : 0),
     struck(hit) {
       // Into the mouth with it, while there is one.
       if (hit.kind !== 'pin' || !f.on || he.now.open < 0.45 || propped > 0) return;
@@ -245,8 +249,8 @@ async function make(f: Fight): Promise<Body> {
   });
   core.skin = he.upper.skin;
   core.focus = (o) => o.copy(spots.head.position);
-  f.part({ name: 'body', on: spots.body, radius: 0.85, height: 1.7, wall: 0.8, pogo: true });
-  f.part({ name: 'tail', on: spots.tail, radius: 0.7, height: 1.4, pogo: true });
+  f.part({ name: 'body', on: spots.body, radius: 0.85, height: 1.7, wall: 0.8, pogo: true, soft: () => (f.open ? 0.8 : 0.15) });
+  f.part({ name: 'tail', on: spots.tail, radius: 0.7, height: 1.4, pogo: true, soft: () => (f.open ? 0.8 : 0.15) });
   /** An eel, near enough. */
   const eel = () => game.things.all.find((e) => e.kind === 'eel' && !e.gone && e.pos.distanceTo(spots.head.position) < 3) ?? null;
 
@@ -270,11 +274,14 @@ async function make(f: Fight): Promise<Body> {
       if ((turned -= dt) < 0) (turned = 4 + f.rand() * 5), (round = -round);
     },
     next(could) {
+      if (f.hero.move === 'swim' && f.hero.pos.y > base + 3) return 'rise';
       const fit = could.filter((id) => !(propped > 0 && (id === 'snap' || id === 'gulp')));
       return fit.length < could.length && fit.length ? fit[Math.floor(f.rand() * fit.length)] : null;
     },
     warns(id) {
       from.copy(f.at);
+      f.floor = base;
+      if (id === 'rise') (f.floor = f.hero.pos.y - 0.6), (top = f.floor - base);
       if (/^rush/.test(id)) game.sound.play('hero.under', spots.head.position);
     },
     lands(id) {
@@ -283,7 +290,8 @@ async function make(f: Fight): Promise<Body> {
       else if (id === 'snap' || id === 'gulp') game.sound.play('clink', spots.head.position, { pitch: 0.5 }), f.shake(id === 'gulp' ? 0.6 : 0.25);
     },
     spent(id) {
-      if (id === 'drop') f.at.set(f.aim.x, f.at.y, f.aim.z);
+      f.floor = base;
+      if (id === 'drop' || id === 'rise') f.at.set(f.aim.x, f.at.y, f.aim.z);
       else if (lunge > 0.05) {
         f.at.x += Math.sin(f.way) * lunge;
         f.at.z += Math.cos(f.way) * lunge;
@@ -371,6 +379,20 @@ async function make(f: Fight): Promise<Body> {
         y = high;
         if (warn) f.omen(f.aim, mix(0.8, 1.7, clamp(k * 1.2)), k);
       } else if (id === 'drop' && spent) (high = k < 0.75 ? 1.8 : LOW), (pitch = k < 0.75 ? -1.3 : 0), Object.assign(want, { sway: 0.7, beat: 15 }); // Its nose is in a drain.
+      else if (id === 'rise' && busy) {
+        // Whatever floats is food, or was. From underneath, like a cork.
+        const sure = f.move.sure ?? 0.5,
+          j = clamp((t - (dur - sure)) / sure);
+        if (warn && j <= 0) {
+          const q = ease(clamp(t / (dur - sure) / 0.85));
+          v.lerpVectors(from, f.aim, q);
+          f.at.set(v.x, f.at.y, v.z);
+          high = mix(LOW, Math.max(LOW, top - 7), q);
+          pitch = 1.25 * q;
+          if (f.rand() < dt * 40) game.fx.burst('splash', w.set(f.aim.x + (f.rand() - 0.5) * 1.6, base + mix(high, top, f.rand()), f.aim.z + (f.rand() - 0.5) * 1.6), { count: 1, speed: 1 });
+        } else f.at.set(f.aim.x, f.at.y, f.aim.z), (high = warn ? mix(Math.max(LOW, top - 7), top - 1.4, j * j) : top - 0.8), (pitch = 1.3), (want.open = warn ? 0.95 : 0), (want.beat = 20);
+        y = high;
+      } else if (id === 'rise' && spent) (high = k < 0.6 ? top - 1.2 : LOW), (pitch = k < 0.6 ? 0.9 : 0), Object.assign(want, { roll: 0.2 * Math.sin(time * 7) * (1 - k), beat: 9 });
       if (propped > 0) want.open = 0.95 + 0.1 * Math.sin(time * 20);
       if (stage === 'down') Object.assign(want, { roll: 0.7 * Math.sin(clamp(k * 1.2) * Math.PI), sway: 0.3, beat: 9, open: 0.7 }), (high = 0.85);
       if (stage === 'turns') Object.assign(want, { beat: 12 }), inside(f.at.set(f.at.x + Math.sin(f.yaw) * 7 * dt, f.at.y, f.at.z + Math.cos(f.yaw) * 7 * dt), 3), (f.yaw = yaw += round * 1.6 * dt);
@@ -384,7 +406,7 @@ async function make(f: Fight): Promise<Body> {
 
       y += (high - y) * damp(id === 'drop' && busy ? 60 : 3.4, dt);
       lunge = blow ? out : lunge + (out - lunge) * damp(9, dt);
-      pos.set(f.at.x + Math.sin(f.way) * lunge, f.floor + y, f.at.z + Math.cos(f.way) * lunge);
+      pos.set(f.at.x + Math.sin(f.way) * lunge, base + y, f.at.z + Math.cos(f.way) * lunge);
       heat += ((id === 'gulp' && busy ? 0.8 : 0) - heat) * damp(6, dt);
       he.upper.skin.uniforms.uHeat.value = heat;
       he.step(dt, pos, yaw, pitch, want, quick);
@@ -418,6 +440,8 @@ async function make(f: Fight): Promise<Body> {
 const snap = { active: 0.14, harm: 1 as const, danger: [{ kind: 'lane' as const, long: 4.6, wide: 1.7, high: 2.6 }], answers: ['beat' as const, 'away' as const], beat: 0.28, pulls: 1.2, far: 5.2 },
   tail = { active: 0.4, harm: 1 as const, danger: [{ kind: 'sweep' as const, long: 7.4, from: 60, to: -70, thick: 1, high: 1.5 }], answers: ['jump' as const], far: 7.4 },
   rush = { active: 0.8, harm: 1 as const, danger: [{ kind: 'lane' as const, long: 26, wide: 1.7, high: 2.2, grows: true }], answers: ['away' as const, 'jump' as const], near: 4, far: 26 };
+/** Only for whoever floats: `next` sees to it, and nobody else is offered it. */
+const rise = { does: 'You are floating. It comes up from underneath to see why.', tell: 1.9, sure: 0.6, active: 0.16, recover: 2.2, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'aim' as const, r: 1.2, high: 2.6 }], answers: ['away' as const], only: 'then' as const };
 const plan: BossPlan = {
   id: 'pike',
   name: 'Old Pike',
@@ -437,6 +461,7 @@ const plan: BossPlan = {
       hp: 140,
       rest: 1.2,
       moves: {
+        rise,
         snap: { ...snap, does: 'Hangs in front of you with its mouth open and the water going in, and shuts it. Hit it on the palate as it does.', tell: 1.2, sure: 0.5, recover: 1.9 },
         pass: { ...rush, does: 'Goes past, quite close, to see if any of you comes off.', tell: 1.3, sure: 0.62, active: 0.55, recover: 1.7, danger: [{ kind: 'lane', long: 15, wide: 1.6, high: 2.2, grows: true }], far: 15 },
         tail: { ...tail, does: 'Turns its back on you. There is seven metres of that, and it comes round along the floor.', tell: 1.2, recover: 1.6 },
@@ -447,6 +472,7 @@ const plan: BossPlan = {
       hp: 150,
       rest: 1.4,
       moves: {
+        rise,
         rush: { ...rush, does: 'Everything in the water stops, and one stream of bubbles doesn\'t. Out of the murk, all the way through.', tell: 1.5, sure: 0.66, recover: 2, weight: 1.6 },
         drop: { does: 'Goes up instead, and its shadow stays, and then it comes down it nose first.', tell: 1.6, sure: 0.72, active: 0.16, recover: 2.2, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 1.5, high: 3 }], answers: ['away'] },
         snap: { ...snap, does: 'As before, sooner.', tell: 1.05, sure: 0.48, recover: 1.7 },
@@ -458,6 +484,7 @@ const plan: BossPlan = {
       hp: 170,
       rest: 1,
       moves: {
+        rise,
         gulp: { does: 'Opens as far as it goes, red to the gills, and everything that isn\'t tiled comes towards it.', tell: 2.2, sure: 0.6, active: 0.18, recover: 2.6, harm: 2, danger: [{ kind: 'lane', long: 5.4, wide: 2, high: 3.4 }], answers: ['away', 'beat', 'stitch'], beat: 0.3, pulls: 2, far: 9, weight: 1.4 },
         rush: { ...rush, does: 'Through,', tell: 1.2, sure: 0.62, active: 0.7, recover: 0.6, then: 'rush2' },
         rush2: { ...rush, does: 'and back again.', tell: 1.15, sure: 0.62, active: 0.7, recover: 1.8, only: 'then' },
