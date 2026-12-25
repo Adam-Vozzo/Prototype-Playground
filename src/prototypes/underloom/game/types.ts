@@ -420,6 +420,8 @@ export interface Palette {
   low?: { y: number; color: number; thickness: number; soften: number };
   /** Screen grade: 0 none .. 1 full. */
   grade?: number;
+  /** Out of doors: clouds and a horizon. Everywhere else the dome is the inside of the mill hall. */
+  outside?: boolean;
 }
 
 export interface Spawn {

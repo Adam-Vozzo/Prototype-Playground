@@ -38,6 +38,7 @@ const mixed = {
   },
   /** Testing space. Violet haze, bone light. */
   sampler: {
+    outside: true,
     fog: 0x9f9ab8,
     fogNear: 17,
     fogFar: 176,
@@ -280,6 +281,7 @@ const mixed = {
   },
   /** Slate and clean white. A storm that means it. */
   crown: {
+    outside: true,
     fog: 0x929da8,
     fogNear: 12,
     fogFar: 210,
@@ -297,6 +299,7 @@ const mixed = {
   },
   /** After #kite: washed, still, long sun. */
   'crown.clear': {
+    outside: true,
     fog: 0xc6d5dc,
     fogNear: 24,
     fogFar: 320,
