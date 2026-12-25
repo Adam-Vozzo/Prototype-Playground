@@ -1,6 +1,7 @@
 /** Selvage from outside: a town built up on a stopped shuttle. Hull, ribs and keel below, house fronts and lit windows above, a thimble on the highest roof. */
 import type { Brush, Mat, P3 } from './brush';
 import { edge, oak, strap } from './loom';
+import { stand } from './stand';
 
 /** Height of the deck, and half the shuttle's width along its length: a long boat, pointed at both ends. */
 export const DECK = -14;
@@ -19,7 +20,7 @@ export function* town(b: Brush, of: (id: string) => number): Generator<void> {
   b.reseed(41);
   b.room = of('selvage.town');
   yield* hull(b);
-  yield* houses(b);
+  if (!stand['selvage.town']) yield* houses(b);
   b.room = 0;
 }
 

@@ -5,9 +5,10 @@
 import type { Atlas, PlacedRoom } from '../atlas';
 import { members } from '../frame';
 import { ground, LAKE, swell } from '../land';
-import { byte, type Brush, type Mat, type P3 } from './brush';
+import { byte, sheetNames, type Brush, type Mat, type P3 } from './brush';
 import { edge, oak, strap } from './loom';
 import { tree } from './ground';
+import { stand } from './stand';
 
 type Side = 'n' | 's' | 'e' | 'w' | 't' | 'b';
 const SIDES = ['n', 's', 'e', 'w'] as const,
@@ -226,9 +227,11 @@ function bale(b: Brush, R: Rooms, x: Box) {
         const y = x.lo[1] + (tall * (i + 1)) / rows;
         for (let k = 0; k < cols; k++) {
           const h = (tall / rows) * b.pick(1.05, 1.7),
-            at = ((k + 0.5) / cols - 0.5) * s.w;
+            // Every other row half a length along, as one lays them.
+            at = ((k + (i % 2 ? 0.72 : 0.28)) / cols - 0.5) * s.w,
+            patch = swell(at + s.x, y + s.z, 26);
           if (!clear(R, x, side, at, Math.max(x.lo[1], y - h), s.w / cols, Math.min(h, y - x.lo[1]) - 0.1)) continue;
-          hang(side, y - b.pick(0, 0.8), h, 0.2 + i * 0.13 + b.pick(0, 0.2), green[Math.floor(b.rand() * green.length)], 1.06 / cols, at);
+          hang(side, y - b.pick(0, 1.6), h, 0.2 + i * 0.13 + b.pick(0, 0.2), shade(patch > 0.55 ? 0xa07a58 : green[Math.floor((patch + 1) * 1.4 + b.rand() * 0.8)], b.pick(0.84, 1.1)), 1.06 / cols, at);
           // Bundles laid in between, their ends sticking out; and now and then a hole that somebody lives in.
           const r = b.rand();
           if (r < 0.3) b.at(s.x, y - h * 0.4, s.z, s.yaw, () => b.tube([at + 1, 0, -1], [at + 1.4, b.pick(-0.6, 0.2), b.pick(1.4, 2.6)], 0.8, 0.7, 6, { tex: 'twist', tint: 0xa8764e, uv: 1.6 }));
@@ -389,15 +392,16 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       windows(b, R, x, { w: 2.8, h: 5, every: 7, storey: 10, from: 3, lit: region === 'dye' ? 0.45 : 0.12, tint: region === 'dye' ? 0xff8a4a : LIT, dark: 0xb8b9a8 });
       lid(b, R, x, region === 'dye' ? top : { tex: 'snowroof', tint: 0xefeaf0 }, wall, 0.32);
     } else if (region === 'selvage' || region === 'roll' || region === 'treadles') {
-      staves(b, R, x);
-      windows(b, R, x, { w: 1.1, h: 1.6, every: 8, storey: 9, lit: 0.6 });
+      staves(b, R, x, strap, 11);
+      windows(b, R, x, { w: 1.1, h: 1.6, every: 5, storey: 7, lit: 0.4 });
+      if (region !== 'treadles') lid(b, R, x, { tex: 'shingle', tint: 0x9a6a50 }, wall, 0.36);
     }
     if (++n % 3 === 0) yield;
   }
   b.room = 0;
   yield* standing(b, R);
   yield* hanging(b, R);
-  yield* open(b, of);
+  yield* open(b, R, of);
 }
 
 /** What stands: the Creel's and the Cards' uprights from the ground up, and more racks between them. */
@@ -487,89 +491,38 @@ function* hanging(b: Brush, R: Rooms) {
   }
 }
 
-/** Rooms without walls, as they look from elsewhere. Each is put away when it is drawn for real. */
-function* open(b: Brush, of: (id: string) => number) {
-  const bundle: Mat = { tex: 'twist', tint: 0xa8764e, uv: 1.8 },
-    wood: Mat = { tex: 'plank', tint: 0x9c8263 };
-  // The Toll Road: bundles lashed across the beam, and the ramp of joist ends to the gate.
-  b.room = of('thrums.tollroad');
-  for (let x = -85; x < -36; x += 2.1) b.tube([x, -19.3, -1.6 - b.rand()], [x + b.pick(-0.3, 0.3), -19.3, 9.6 + b.rand()], 0.95, 0.95, 5, { ...bundle, tint: [0xa8764e, 0x8f6b4c, 0xa88f62, 0x7d7a54][Math.floor(b.rand() * 4)] });
-  b.quad([-37, -19, 11], [-24, -14.2, 11], [-24, -14.2, 5], [-37, -19, 5], wood);
-  b.quad([-37, -19.8, 5], [-24, -15, 5], [-24, -15, 11], [-37, -19.8, 11], { ...wood, ao: 0.6 });
-  b.quad([-37, -19.8, 11], [-24, -15, 11], [-24, -14.2, 11], [-37, -19, 11], wood);
-  for (const x of [-78, -58, -40]) {
-    b.tube([x, -18.6, 9.4], [x, -14.6, 9.4], 0.16, 0.16, 3, oak);
-    b.light(x, -14.4, 9.4, 3, 0xffb45c, 0.8);
-  }
-  // West Fray and Fringe: rags and tassels.
-  b.room = of('thrums.westfray');
-  for (let i = 0; i < 16; i++) {
-    const z = b.pick(6, 42),
-      x = b.pick(-58, -18),
-      h = b.pick(12, 34),
-      w = b.pick(5, 11);
-    b.at(x, 0, z, b.rand() * 6.3, () => {
-      const m: Mat = { tex: i % 3 ? 'fringe' : 'eaten', tint: [0xa8674a, 0x9c8f6c, 0x7f8f6a, 0xb0a07c][i % 4], thin: 1 };
-      for (const f of [0, Math.PI]) b.pane(0, -27 - h, 0, f, w, h, m, [[0, 0], [w / 5, 0], [w / 5, 1], [0, 1]], 0.05);
-    });
-  }
-  b.room = of('thrums.fringe');
-  for (let i = 0; i < 26; i++) {
-    const x = b.pick(34, 74),
-      z = b.pick(12, 52);
-    b.tube([x, -58 + b.rand() * 6, z], [x, -27, z], 1.1, 0.35, 5, { tex: 'thrum', tint: green[i % 4] });
-  }
-  for (let i = 0; i < 8; i++) b.beam([34 + i * 4.8, -56 + i * 2.9, 34 + i * 2.2], [39 + i * 4.8, -53.2 + i * 2.9, 36.2 + i * 2.2], 3.2, 1, bundle);
-  yield;
-  // Nine threads, from the Creel to the west rail.
-  b.room = of('creel.threadbridge');
-  for (let i = 0; i < 9; i++) b.rope([-32, -6 + (i % 3) * 3, -101 + i * 2.2], [-104, -10 + (i % 4) * 2.4, -101 + i * 2.2], 0.5, { tex: 'twist', tint: 0xd8c9a0, uv: 1.6 }, 3 + (i % 3));
-  // The Mooring Head, and the west window's balcony.
-  b.room = of('harness.moorhead');
-  b.box(-26, 107.4, -52, 6, 108.4, -20, { tex: 'limewood', tint: 0xb39c78 });
-  b.threads([-26, 108, -36], [6, 108, -36], [6, 138, -36], [-26, 138, -36], 4, 0.3, 0xd9cfb8, 1);
-  b.room = of('harness.gallery');
-  b.box(10, 103.2, 56, 42, 104.2, 84, { tex: 'limewood', tint: 0xb39c78 });
-  b.box(10, 104, 83.4, 42, 105.4, 84, { tex: 'boneplaster', tint: 0xe2d6bc });
-  b.threads([10, 104, 83], [42, 104, 83], [42, 138, 83], [10, 138, 83], 3, 0.24, 0xd9cfb8, 1);
-  // The Wind Gap: planks with one gone.
-  b.room = of('creel.windgap');
-  for (let i = 0; i < 9; i++) if (i !== 4) b.box(36 + i * 3.1, 34, -54.6, 38.8 + i * 3.1, i % 3 ? 66 : 74, -54, { tex: 'dustboard', tint: shade(0xc8ab7c, b.pick(0.8, 1.05)) }, 'nsewt');
-  b.box(36, 34, -82, 64, 34.5, -54, { tex: 'underboards', tint: 0x9a7c54 }, 'tb');
-  // The Fell: the cloth just made, and the Warp's last ten metres.
-  yield;
-  // The Drifts' roofless floors: trusses over them, panes gone.
-  const iron: Mat = { tex: 'iron', tint: 0x7e7a78 };
-  const trusses = (id: string, x0: number, z0: number, x1: number, z1: number, y: number, rise: number, brick: boolean) => {
+/** Rooms without walls, as they look from elsewhere: made from the rooms themselves by tools/underloom/anatomy/far.mjs. Each is put away when it is drawn for real. */
+function* open(b: Brush, R: Rooms, of: (id: string) => number) {
+  for (const { id, r } of R.all) {
+    if (!stand[id]) continue;
     b.room = of(id);
-    const low = id === 'drifts.field' ? -58 : id === 'drifts.walk' ? -66 : -24;
-    if (brick) {
-      // Its outer walls, open at the top where the windows were.
-      for (const [ax, az, cx, cz] of [[x0, z0, x1, z0], [x1, z1, x0, z1], [x0, z1, x0, z0], [x1, z0, x1, z1]]) {
-        const l = Math.hypot(cx - ax, cz - az),
-          k = Math.round(l / 8);
-        for (let i = 0; i < k; i++) {
-          const p = (t: number): [number, number] => [ax + ((cx - ax) * t) / k, az + ((cz - az) * t) / k],
-            [a, c] = [p(i), p(i + 0.45)],
-            h = low + b.pick(9, 25) * (b.rand() < 0.2 ? 0.4 : 1);
-          b.quad([c[0], low, c[1]], [a[0], low, a[1]], [a[0], h, a[1]], [c[0], h, c[1]], { tex: 'brick', tint: 0xb9917a, uv: 5 });
-          b.quad([a[0], low, a[1]], [c[0], low, c[1]], [c[0], h, c[1]], [a[0], h, a[1]], { tex: 'brick', tint: 0xa98472, uv: 5 });
-        }
-      }
+    const raw = atob(stand[id]),
+      w = new Uint16Array(raw.length / 2),
+      o = r.plan.at!;
+    for (let i = 0; i < w.length; i++) w[i] = raw.charCodeAt(i * 2) | (raw.charCodeAt(i * 2 + 1) << 8);
+    const [corners, faces, sticks] = w,
+      spot = (i: number) => [0, 1, 2].map((k) => ((w[i + k] << 16) >> 16) / 20 + o[k]) as P3,
+      // The top bit says that it's cloth, and lets the sun through.
+      paint = (i: number): Mat => ({ tex: sheetNames[(w[i + 1] >> 8) & 127], tint: ((w[i] & 255) << 16) | (w[i] & 0xff00) | (w[i + 1] & 255), thin: w[i + 1] >> 15 }),
+      round = new Map<number, P3>();
+    let i = 3 + corners * 3;
+    const soft = (m: Mat) => m.tex === 'lint' || m.tex === 'damask' || m.tex === 'thrum';
+    for (let n = 0, j = i; n < faces; n++, j += 5) {
+      if (!soft(paint(j + 3))) continue;
+      const [p, q, s] = [spot(3 + w[j] * 3), spot(3 + w[j + 1] * 3), spot(3 + w[j + 2] * 3)],
+        [u, v] = [q.map((c, k) => c - p[k]), s.map((c, k) => c - p[k])],
+        f = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      for (const c of [w[j], w[j + 1], w[j + 2]]) round.set(c, (round.get(c) ?? [0, 0, 0]).map((o, k) => o + f[k]) as P3);
     }
-    for (let z = z0 + 4; z < z1; z += 16) {
-      const c = (x0 + x1) / 2;
-      b.beam([x0, y, z], [x1, y, z], 0.5, 0.6, iron);
-      b.beam([x0, y, z], [c, y + rise, z], 0.5, 0.6, iron);
-      b.beam([c, y + rise, z], [x1, y, z], 0.5, 0.6, iron);
-      for (const t of [0.25, 0.5, 0.75]) b.beam([x0 + (x1 - x0) * t, y, z], [x0 + (x1 - x0) * t, y + rise * (1 - Math.abs(t * 2 - 1)), z], 0.3, 0.3, iron);
-      for (const x of [x0, x1]) b.box(x - 0.4, low, z - 0.4, x + 0.4, y, z + 0.4, iron, 'nsew');
+    for (let n = 0; n < faces; n++, i += 5) {
+      const m = paint(i + 3),
+        c = [w[i], w[i + 1], w[i + 2], w[i + 2]],
+        [p, q, s] = c.map((k) => spot(3 + k * 3));
+      b.quad(p, q, s, s, m, null, undefined, soft(m) ? c.map((k) => round.get(k)!.map((v, _, a) => v / (Math.hypot(...a) || 1)) as P3) : undefined);
     }
-  };
-  trusses('drifts.field', 102, 44, 190, 132, -34, 7, true);
-  trusses('drifts.walk', 190, 100, 226, 180, -42, 4, false);
-  trusses('drifts.whiteout', 222, -36, 270, 12, -7, 6, true);
-  yield;
+    for (let n = 0; n < sticks; n++, i += 9) b.tube(spot(i), spot(i + 3), w[i + 6] / 100, w[i + 6] / 100, 4, paint(i + 7), 0.785);
+    yield;
+  }
   yield* crown(b, of);
   // The rag of the last row.
   b.room = 0;
