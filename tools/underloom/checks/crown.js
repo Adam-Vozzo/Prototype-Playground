@@ -43,7 +43,13 @@ if (part.includes('walks')) {
       p.place(spot.pos.clone(), spot.yaw);
       await d.wait(0.3);
       const t = d.time;
-      out[`${room} ${way} with ${has || 'nothing'}`] = (await (to === 'up' ? d.go(air) : d.walk(to, from))) ? `${Math.round(d.time - t)} s` : `no, at ${d.at.toArray().map((v) => v.toFixed(1))}`;
+      const ok = await (to === 'up' ? d.go(air) : d.walk(to, from)),
+        door = to === 'up' ? null : w.here.doors[to],
+        off = () => (door ? w.here.p(...door.at).distanceTo(p.pos) : 0);
+      // A way that is written down ends where its last point is. The rest has to be walked as well.
+      if (ok && off() > 4.5) await d.find([w.here.p(door.at[0] + Math.sin(door.yaw) * 1.4, door.at[1], door.at[2] + Math.cos(door.yaw) * 1.4)], to);
+      const short = off();
+      out[`${room} ${way} with ${has || 'nothing'}`] = ok && short < 4.5 ? `${Math.round(d.time - t)} s` : `no, at ${d.at.toArray().map((v) => v.toFixed(1))}, ${short.toFixed(1)} m from the door`;
     }
   }
 }
@@ -76,6 +82,8 @@ if (part.includes('roads')) {
     const t = d.time;
     if (!(await d.start(from, at))) continue;
     know(has);
+    // From the foot of the tower to where the stair comes in: the Harness's own way up.
+    if (at === 'ha-19' && !(await d.walk('ha-18', 'ha-19'))) continue;
     const ok = await d.through(to);
     out[`${from} to ${to.at(-1)} with ${has}`] = ok === false ? `no, at ${w.here?.id} ${d.at.toArray().map((v) => v.toFixed(1))}` : `${w.here?.id}, ${Math.round(d.time - t)} s`;
   }
