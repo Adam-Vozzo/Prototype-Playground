@@ -363,11 +363,11 @@ export function perched(m: Mason, r: ShapeKit, x: number, y: number, z: number, 
   m.at(x, y, z, yaw, () => {
     m.box(0, 0, d / 2, w, h, d, wall);
     // Floor and brackets.
-    m.box(0, -0.32, d / 2 + 0.2, w + 0.7, 0.32, d + 0.9, { ...trim, solid: 'wood' });
+    m.box(0, -0.6, d / 2 + 0.2, w + 0.7, 0.6, d + 0.9, { ...trim, solid: 'wood' });
     if (!o.stands) for (const s of [-1, 1]) c.beam(m, [s * w * 0.36, -0.3, d * 0.92], [s * w * 0.36, -d * 0.9, 0.05], 0.3, 0.34, trim);
     for (const s of [-1, 1]) m.box(s * (w / 2 - 0.08), 0, d - 0.1, 0.26, h, 0.26, trim, 'bt');
     // Roof: one pitch, away from the wall, and its shingles' edge.
-    c.beam(m, [0, h + 1.1, -0.1], [0, h - 0.1, d + 0.7], w + 0.9, 0.22, { tex: 'wetwood', tint: o.roof ?? 0x9a4f38, solid: 'wood', cell: 1.6 });
+    c.beam(m, [0, h + 1.1, -0.1], [0, h - 0.1, d + 0.7], w + 0.9, 0.6, { tex: 'wetwood', tint: o.roof ?? 0x9a4f38, solid: 'wood', cell: 1.6 });
     for (const s of [-1, 1]) m.quad(...((s > 0 ? [[w / 2, h, d], [w / 2, h, 0], [w / 2, h + 1.05, 0], [w / 2, h + 0.1, d]] : [[-w / 2, h, 0], [-w / 2, h, d], [-w / 2, h + 0.1, d], [-w / 2, h + 1.05, 0]]) as [P, P, P, P]), { ...wall, solid: false });
     // A window, a door to a rail nobody would lean on, and a window round the side.
     const pane = (a: P, b: P, e: P, f: P) => m.quad(a, b, e, f, { tex: 'plain', tint: glow ? 0xffc468 : 0x2a2a24, glow, solid: false, cell: 99 }),
