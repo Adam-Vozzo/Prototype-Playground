@@ -86,7 +86,7 @@ const shapes: Shapes = {
   },
 
   spindles(m, r) {
-    bleached(m, 0.5);
+    bleached(m, 0.7);
     r.floor(boards);
     // Low sun through a wood: the whole west side is off, from the height of a door up.
     for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
@@ -144,7 +144,7 @@ const shapes: Shapes = {
   },
 
   highracks(m, r) {
-    bleached(m, 0.45);
+    bleached(m, 0.55);
     r.floor({ ...boards, cell: 4 });
     for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...walling, cell: 5 }, { reveal: boards });
     // The wind comes in where the boards went: at the west end, and through the roof.
@@ -276,7 +276,7 @@ const shapes: Shapes = {
   },
 
   washing(m, r) {
-    bleached(m, 0.35);
+    bleached(m, 0.5);
     r.floor(boards);
     // A drying floor: no roof to speak of, and the south side off from the height of a man on a ladder.
     for (const s of ['n', 'e', 'w'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });

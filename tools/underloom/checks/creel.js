@@ -41,7 +41,7 @@ const parts = {
     await d.tap('use', 0.1);
     await d.wait(2);
     d.log.push(`it lies ${b.gone ? 'in use' : `${b.pos.distanceTo(d.w.here.p(-7.2, 0, -8.6)).toFixed(1)} m off, at ${b.vel.length().toFixed(1)} m/s, ${b.carriedBy ? 'carried' : 'loose'}`}`);
-    await d.until(() => g.things.all.some((e) => /head|gaff/.test(e.kind + e.id) && e.pos.distanceTo(d.w.here.p(-1.6, 0.4, -7.2)) < 2), 25, 'the pole');
+    await d.until(() => g.things.all.some((e) => e.planned === 'head-gaff' && !e.gone), 25, 'the pole');
     await d.go([[-1.6, 0, -6], [-1.6, 0.4, -7.2]]);
     await d.wait(1);
     if (!g.save.taken['head-gaff']) d.fail('the gaff is not taken');
@@ -104,8 +104,9 @@ const parts = {
     for (const [room, door] of [['creel.counting', 'cr-2'], ['creel.highracks', 'cr-6']]) {
       if (!(await d.start(room, door))) continue;
       d.p.hp = 1;
-      const bed = d.w.here.mark('bed').at;
-      await d.find([bed.clone()], 'the bed');
+      const bed = d.g.things.all.find((e) => e.kind === 'bed' && !e.gone);
+      if (!bed) return d.fail(`${room}: no bed`);
+      await d.find([bed.pos.clone()], 'the bed');
       if (!(await d.use('bed'))) await d.use();
       await d.wait(4);
       d.log.push(`${room}: ${d.p.hp} of ${d.p.hpMax}`);
@@ -116,6 +117,8 @@ const parts = {
   }],
 };
 for (const name of (q.get('part') ?? Object.keys(parts).join()).split(',')) {
+  // What an earlier run in the same browser did has not happened.
+  for (const k of Object.keys(g.save.events)) delete g.save.events[k];
   const [stitches, events, play] = parts[name],
     d = await drive({ stitches, events });
   try {

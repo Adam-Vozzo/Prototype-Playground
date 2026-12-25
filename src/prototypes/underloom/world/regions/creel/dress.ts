@@ -90,7 +90,8 @@ export function ends(m: Mason, x: number, y: number, z: number, yaw: number, w: 
         if (j === rows - 1 && i > n * 0.4) break;
         const [a, b] = [(i / n - 0.5) * w + 0.04, ((i + 1) / n - 0.5) * w - 0.04],
           long = each * (0.62 + c() * 0.26);
-        m.quad([a, top - long, 0.09], [b, top - long, 0.12], [b, top - 0.04, 0.09], [a, top - 0.04, 0.09], { tex: 'strung', tint: shade(pick(c, [...DYES, 0xa83a34, 0xa83a34]), 0.8 + c() * 0.3), solid: false, double: true, cell: 3 });
+        m.quad([a, top - long, 0.09], [b, top - long, 0.12], [b, top - 0.04, 0.09], [a, top - 0.04, 0.09], { tex: 'strung', tint: shade(pick(c, [...DYES, 0xa83a34, 0xa83a34]), 0.9 + c() * 0.4), solid: false, double: true, cell: 3, glow: 0.25 });
+        m.quad([a + 0.1, top - long * 0.92, 0.14], [b, top - long * 0.92, 0.16], [b, top - 0.04, 0.11], [a + 0.1, top - 0.04, 0.11], { tex: 'strung', tint: pick(c, DYES), solid: false, double: true, cell: 3, glow: 0.25 }, [[0.13, 0], [1.13, 0], [1.13, 1], [0.13, 1]]);
       }
     }
   });

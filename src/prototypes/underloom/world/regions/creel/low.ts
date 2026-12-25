@@ -90,7 +90,7 @@ const shapes: Shapes = {
   },
 
   lowracks(m, r) {
-    bleached(m, 0.62);
+    bleached(m, 0.85);
     r.floor(boards);
     // The south end and the south-west side are only boarded as high as somebody could be bothered. Over that it is uprights, and the afternoon.
     const face = { ...walling, cell: 4 };

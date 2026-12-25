@@ -162,6 +162,24 @@ const drop = (x, y, z) => [x, y, z, 'drop'],
   /** As far as a person would find by themselves. */
   walk = (x, y, z) => (d) => d.find([at(d, x, y, z)], `${x},${y},${z}`);
 
+// Up the warm air in the middle of the flue to `y`, and then over to one side of it, and down.
+const rise = (y, to) => async (d) => {
+  const mid = at(d, 0, 0, 0);
+  d.press('jump');
+  await d.wait(0.35);
+  d.press('jump', false);
+  await d.frame();
+  for (let t = 0; t < 30 && d.at.y < y; t += 1 / 30) d.lean(mid, 1, true), d.press('jump'), await d.frame();
+  const end = at(d, ...to);
+  for (let t = 0; t < 6 && !(d.p.grounded && t > 0.3); t += 1 / 30) {
+    d.lean(end, 1, true);
+    d.press('jump', flat(end, d.p.pos) > 2.2);
+    await d.frame();
+  }
+  d.press('jump', false);
+  d.still();
+  return Math.abs(d.at.y - to[1]) < 1;
+};
 // The Low Racks: three rolling roads, from the floor by the town's hoist to the gallery.
 const roads = [walk(2.7, 1.2, 24.6), [0, 2.4, 22.8], roll(0, 4.2, 3.6, 4.7), walk(0, 4.2, -6), walk(0, 6.4, -9.8), roll(0, 6.1, -29.4, 3.6), walk(0, 12.2, -27.8), roll(0, 14, -4.4, 4.6), [-13, 14, -7.7]],
   north = [walk(-8, 0, 20), ...roads],
@@ -184,7 +202,7 @@ export default {
   'creel.turning': { 'cr-3>cr-5': [...stair, 'cr-5'] },
   'creel.spindles': {
     'cr-5>cr-6': [[16.6, 1.2, 9.4], [15, 2.4, 7.6], collar(0), ...thread(L[0], L[1]), collar(1), ...thread(L[1], L[2]), collar(2), ...thread(L[2], L[3]), collar(3), ...thread(L[3], L[4]), land(-6, 14, -5), [5, 14, -5.6], ...thread(L[5], L[6]), collar(6), ...thread(L[6], L[7]), collar(7), ...thread(L[7], L[8]), drop(-2, 0, -17), 'cr-6'],
-    'cr-6>cr-5': [[-13.4, 0, -15.6], [-11.6, 1.2, -14], [-10.4, 2.4, -12], collar(8), ...thread(L[8], L[7]), collar(7), ...thread(L[7], L[6]), collar(6), ...thread(L[6], L[5]), land(5, 14, -5.6), [-6, 14, -5], ...thread(L[4], L[3]), collar(3), ...thread(L[3], L[2]), collar(2), ...thread(L[2], L[1]), collar(1), ...thread(L[1], L[0]), drop(16.5, 0, 12.5), 'cr-5'],
+    'cr-6>cr-5': [[-13.4, 0, -15.6], [-11.6, 1.2, -14], [-10.4, 2.4, -12], collar(8), [-7.9, 2.5, -14], [-7, 2.5, -13.4], ...thread(L[8], L[7]), collar(7), ...thread(L[7], L[6]), collar(6), ...thread(L[6], L[5]), land(5, 14, -5.6), [-6, 14, -5], ...thread(L[4], L[3]), collar(3), ...thread(L[3], L[2]), collar(2), ...thread(L[2], L[1]), collar(1), ...thread(L[1], L[0]), drop(16.5, 0, 12.5), 'cr-5'],
   },
   'creel.highracks': { 'cr-6>cr-8': [[-19, 28, 14], [-24, 28, 9], drop(-24, 6, 0), 'cr-8'] },
   'creel.crabshelf': {
@@ -219,7 +237,22 @@ export default {
     'cr-11>cr-12': [walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
     'cr-behind>cr-12': [drop(4, 16, 5), walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
   },
+  'creel.flue': {
+    '>cr-harness': [rise(52.6, [0.3, 50, 8.6]), 'cr-harness'],
+    'cr-16>cr-15': [rise(22.4, [-8.4, 20, 4.6]), 'cr-15'],
+  },
   'creel.hoist': {
+    // The cage is where one left it: a pull at the handle that says so, and down.
+    'cr-hoist>cr-12': [
+      [5.3, 56, 0.4],
+      (d) => {
+        const h = d.g.things.all.find((e) => e.kind === 'lever' && /Run/.test(e.interact?.label ?? '') && e.pos.distanceTo(d.p.pos) < 4);
+        if (h) h.interact.use(d.g);
+        return !!h || d.at.y < 40;
+      },
+      (d) => d.until(() => d.at.y < 30.6, 40, 'the bottom'),
+      'cr-12',
+    ],
     'cr-12>cr-hoist': [[-3, 30, -1], ...zigzag, [2, 98, 5], [5.3, 98, 0.4], (d) => d.use(), (d) => d.until(() => d.at.y < 56.6, 40, 'the town'), (d) => d.use('latch'), (d) => d.wait(1), 'cr-hoist'],
   },
 };
