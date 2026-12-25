@@ -2,7 +2,7 @@
 import { frame, overhead } from '../../frame';
 import type { Shapes } from '../../types';
 import { boards, c, fold, k, lid, marks, oak, onWall, planks, road, shelf, skyhole, timbers, well, type Coat, type Mason, type P, type ShapeKit } from './bits';
-import { bundles, outside, torn, tree, verge, type Hole } from './dress';
+import { bundles, festoon, outside, torn, tree, verge, type Hole } from './dress';
 import { windings } from './opening';
 
 const deg = Math.PI / 180;
@@ -30,6 +30,22 @@ function coilRoad(m: Mason) {
       if (y > 5) c.beam(m, at(ang, y - 0.6, R - 0.4), at(ang, y - 4.4, out), 0.4, 0.4, { ...oak, solid: false });
     }
   }
+}
+
+/** Lamps on a line along the inside of it, post to post: from the floor one can see how far it goes, and where it doesn't. */
+function handrail(m: Mason, r: ShapeKit) {
+  for (const [a, b] of stretches) {
+    const n = Math.max(2, Math.round((b - a - 6) / 14)),
+      posts = Array.from({ length: n + 1 }, (_, i): P => {
+        const ang = a + 3 + ((b - a - 6) * i) / n,
+          y = Math.max(0, turnY(ang));
+        m.bar(at(ang, y, R - 2.2), at(ang, y + 1.9, R - 2.35), 0.09, { ...oak, solid: false }, 4, 0.06);
+        return at(ang, y + 1.86, R - 2.35);
+      });
+    for (let i = 1; i <= n; i++) festoon(m, r, posts[i - 1], posts[i], 0.35, 1.5);
+  }
+  // What they come to, on the walls.
+  for (const a of [236, 296, 372, 440, 510, 590]) m.lamp(...at(a, turnY(a) + 2.6, R + 0.6), 0xffb860, 17, 2.2);
 }
 
 /** What each road out of the shaft has at its mouth: some of what is at the other end of it, and that place's own colour of lamp. No names. */
@@ -79,10 +95,11 @@ const shapes: Shapes = {
     torn(m, r, holes[0], hemp, { edge: { ...hemp, cell: 2 }, tint: 0xd8c69c, posts: 1, cords: 5 });
     torn(m, r, holes[1], hemp, { edge: { ...hemp, cell: 2 }, tint: 0xd8c69c, posts: 1, cords: 5, hang: 6 });
     timbers(m, r, 'nsew', { every: 23, rails: [20.4, 40.4, 60], w: 1.13, skip: (s, x, y) => (s === 'w' && x > -10 && x < 5 && y === 20.4) || (s === 's' && x > 1 && x < 16 && y === 60) || (s === 'e' && y < 0 && Math.abs(x) < 2) });
-    windings(m, r, 'nsew', { thick: 1.9, every: 5, tint: 0xc9b184, holes: [...holes, ['e', -4.2, 1.4, 42.6, 74]] });
+    windings(m, r, 'nsew', { thick: 1.9, every: 5, tint: 0x5a8a78, holes: [...holes, ['e', -4.2, 1.4, 42.6, 74]] });
     lid(m, r, { every: 5.5 });
     bundles(m, r, 16, [0xd8c69c, 0xc9b184, 0xb0623a], { low: 66, long: [3, 9], tex: 'wound', keep: (x, z) => Math.hypot(x, z) < 6 || Math.hypot(x + 8, z - 8) < 8 || x > 10 });
     coilRoad(m);
+    handrail(m, r);
     // Landings in front of the doors, let into the corners and walls.
     const land = (id: string, w: number, d: number, side: 'e' | 'w', shift = 0) => shelf(m, r, side, side === 'e' ? r.doors[id].at[2] + shift : -r.doors[id].at[2] + shift, r.doors[id].at[1], w, d);
     land('th-6', 8.8, 9.4, 'e', 0.8);
@@ -102,7 +119,7 @@ const shapes: Shapes = {
       k.cord(m, [p[0], y, p[2]], [p[0], Math.min(ov, 79), p[2]], { r: 0.09, tint: k.hue.old });
     }
     // The bob, over the mark it was hung to find.
-    k.bob(m, 0, 3.4, 0, 30, { up: 45.6 });
+    k.bob(m, 0, 3.4, 0, 30, { up: 45.6, tint: 0xd49a62 });
     c.tube(m, c.ring(0, 0.02, 0, 3, { n: 24 }), 0.05, c.deco({ tex: 'plain', tint: 0xc9a850, glow: 0.12 }), { n: 4, caps: false });
     r.mark('patch', 0, 25.8, 6.4);
     skyhole(m, r, -8, 78.6, 8, 12, 12, 74, { n: 3, power: 1.8 });

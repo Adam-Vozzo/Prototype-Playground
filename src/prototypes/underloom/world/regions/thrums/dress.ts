@@ -346,7 +346,7 @@ export function festoon(m: Mason, r: ShapeKit, a: P, b: P, sag = 1.2, each = 1.9
   c.tube(m, line, 0.04, c.deco({ tex: 'twist', tint: 0x6a5c46 }), { n: 4, caps: false });
   for (let i = 1; i < n; i++) {
     const [x, y, z] = line[i],
-      lit = i % 3 !== 1,
+      lit = n < 4 || i % 3 !== 1,
       tint = c.pick(rnd, [0xffc46a, 0xffd58a, 0xff9e52]);
     c.turned(m, x, y - 0.42, z, [[0, 0.07], [0.08, 0.17], [0.26, 0.17], [0.36, 0.05]], 6, { tex: 'plain', tint: lit ? tint : 0x8a7a5c, glow: lit ? 0.85 : 0, solid: false, cell: 99 }, { caps: false });
     if (lit) r.halo(x, y - 0.24, z, tint, 1.7, 0.36, 0.2);

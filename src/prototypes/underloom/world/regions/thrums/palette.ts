@@ -32,7 +32,7 @@ const palettes: Record<string, Palette> = {
   thrumsRope: room(0x4a3a22, 0xa0815c, 0xcab080, 0x20170f),
   /** Tar. What is not in the sun is nearly black, and one thing in it is red. */
   thrumsTar: room(0x3c342e, 0xae9f8c, 0xd6c8b2, 0x1c1713),
-  thrumsHemp: room(0x7a6c4c, 0xc2b48c, 0xe2d4ac, 0x2a241a, { fogFar: 420, sunPower: 2 }),
+  thrumsHemp: room(0x5e5640, 0xaa9a76, 0xe6d6aa, 0x221e17, { fogFar: 420, sunPower: 3 }),
   thrumsIron: room(0x3c4244, 0xaab4b4, 0xc8d2d0, 0x1c2022),
   thrumsJars: room(0x4e3c20, 0x8c754c, 0xae9a6c, 0x1e170f),
   /** From green at the top to nothing at the bottom. */
