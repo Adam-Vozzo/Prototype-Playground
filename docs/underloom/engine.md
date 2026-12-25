@@ -127,6 +127,12 @@ node tools/underloom/shot.mjs --room thrums.heap --script tools/underloom/checks
 plays along a road for six sittings of 80 seconds. "Knows no way" is worth reading twice: either the room can't be crossed, or it asks for something the driver can't think of (a ring, a pin, a slide, a wall jump, a lever first). Those ways you write down once, in
 `tools/underloom/ways/<region>.js`, as points of the room with a word where walking isn't all; the top of drive.js says how. In a check of your own, `await drive({ stitches: 'running' })` gives you the same hero: `start`, `through`, `go`, `use`, `line`, `until`, `report`.
 
+How much of the game can be played today, in one list: `checks/road.js --keep road.json` plays it, a sitting at a time, in the order somebody would, with exactly what they have by then (the typical player of `plan.mjs --walk`, or with `seed=3` one of `wander.mjs`'s), and says at which doors it stopped and why. Fights, scenes and errands count as done as soon as they begin.
+
+## Games and saves
+
+Three games side by side (`game/save.ts`), chosen on the first screen under Threads. A new one has no stitches and begins with the opening, which ends in the Heap. Opening a room by a link (`?room=`, `?area=`) with nothing saved gives you every stitch, so that anything can be tried; `drive({ stitches: '' })` takes them away again. A game from before there were slots becomes the first.
+
 ## Life when you're not there
 
 Each room keeps a head count per species in the save. Every Beat (and every sleep) the counts take one step: grazers breed towards what the room can

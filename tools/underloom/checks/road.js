@@ -2,10 +2,11 @@
  * The whole game, on foot, in the order somebody would play it: from the first bed to the end, room after room, with exactly what they would have
  * by then. Ends in a plain list of how much of it can be played today.
  *
- *   node tools/underloom/shot.mjs --room thrums.heap --script tools/underloom/checks/road.js --visits 12 > road.txt
+ *   node tools/underloom/shot.mjs --room thrums.heap --script tools/underloom/checks/road.js --keep /tmp/road.json > road.txt
  *
  * The order is the typical player's from plan.mjs --walk; --query "seed=3" takes one of wander.mjs's, who goes where they like.
- * Every sitting goes on where the last one stopped; the last one that has anything to do writes the list, and any other what is so far.
+ * One sitting is 80 seconds. Every other with the same --keep goes on where the last one stopped (or --visits 12 in one go), and each writes the list
+ * as it is so far. Delete the file to begin again.
  *
  * A way through a room is walked once, when it is first needed. After a failure the hero is set down behind the door and goes on. Rooms with no
  * shape yet are counted as missing and not walked. Bosses, scenes and errands count as done as soon as you are there; what lies about is walked up to.
@@ -13,8 +14,8 @@
  */
 const KEY = 'underloom:road',
   q = new URLSearchParams(location.hash.split('?')[1]),
-  was = visit ? JSON.parse(localStorage.getItem(KEY)) : null;
-if (visit && !was) return '';
+  was = JSON.parse(localStorage.getItem(KEY));
+if (was ? was.done : visit) return '';
 const d = await drive(),
   { w, p } = d,
   { atlas } = w;
@@ -111,8 +112,11 @@ for (; so.i < journal.length && !d.late(); so.i++) {
     if (w.here?.stale) stands = null;
     continue;
   }
-  // What happens as soon as you come in has happened by then: a fight, once begun, keeps the doors.
-  for (let k = so.i + 1; journal[k] && !journal[k].door; k++) if (journal[k].kind === 'event') gain(journal[k]);
+  // What happens as soon as you come in has happened by then. A fight must be over before its room is so much as made, or it keeps the doors.
+  for (let k = so.i + 1, doors = 0; journal[k] && doors < 4; k++) {
+    if (journal[k].door) doors++;
+    else if (journal[k].kind === 'event' && (!doors || atlas.rooms.get(journal[k].room).plan.role === 'boss')) gain(journal[k]);
+  }
   const way = `${s.room} ${so.from ?? 'start'} > ${s.door}`;
   if (there && !(way in so.walked)) {
     if (!(await be(s.room))) so.missed.push(`${way}: cannot get into the room`);
@@ -134,8 +138,8 @@ for (; so.i < journal.length && !d.late(); so.i++) {
 }
 so.game += Math.round(d.time);
 const done = so.i >= journal.length;
-if (done) localStorage.removeItem(KEY);
-else save();
+so.done = done;
+save();
 const ways = Object.entries(so.walked),
   good = ways.filter(([, s]) => s >= 0),
   rooms = Object.keys(so.seen),

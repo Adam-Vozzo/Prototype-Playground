@@ -11,6 +11,7 @@
  *
  * --size 960x540   --spawn name   --lines 540 (internal resolution)   --hud (keep the interface in the picture)
  * With --room, --cam and --look may start with a tilde to count from the room's own middle: --cam ~4,3,8 --look ~0,1,0
+ * --keep file.json begins with the saves of the last run that named the same file, and leaves its own there: for a long check in many short runs.
  * --visits 3 reloads the page and runs the script again, with `visit` counting from 0: for what should outlive a closed tab.
  * --stalls 5 records the script and lists every task that kept the main thread busy for more than 5 ms: time it worked, not time it waited for
  *   a turn or for the software renderer, so the numbers mean something on a crowded machine too.
@@ -20,7 +21,7 @@
  * At most three browsers run at once across everyone using this script; others wait their turn.
  */
 import { createRequire } from 'node:module';
-import { mkdirSync, openSync, closeSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, closeSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -74,7 +75,8 @@ await take();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let bad = 0;
 try {
-  const page = await browser.newPage({ viewport: { width: w, height: h } });
+  const context = await browser.newContext({ viewport: { width: w, height: h }, storageState: args.keep && existsSync(args.keep) ? args.keep : undefined }),
+    page = await context.newPage();
   page.on('pageerror', (e) => (bad++, console.error('PAGE ERROR', e.message, (e.stack ?? '').split('\n').slice(1, 4).join('\n'))));
   page.on('console', (m) => /error|warning/.test(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && console.error(m.type(), m.text().slice(0, 600)));
   if (args.page) {
@@ -114,7 +116,11 @@ try {
     if (args.run) await page.evaluate((s) => new Function('g', `return (async()=>{${s}})()`)(window.__loom), args.run);
     for (let visit = 0; args.script && visit < +(args.visits ?? 1); visit++) {
       if (visit) {
-        await page.reload();
+        // A long road is walked in turns: whoever is waiting goes in between.
+        await page.goto('about:blank');
+        drop();
+        await new Promise((r) => setTimeout(r, 1500));
+        await take();
         await boot();
       }
       if (args.stalls && !visit) await browser.startTracing(page, { categories: ['toplevel', 'devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing', 'v8'] });
@@ -128,6 +134,8 @@ try {
         [readFileSync(args.script, 'utf8'), visit],
       );
       if (out !== undefined) console.log(typeof out === 'string' ? out : JSON.stringify(out, null, 1));
+      if (visit && out === '') break;
+      if (args.keep) await context.storageState({ path: args.keep });
       if (args.stalls && !visit) stalls(JSON.parse((await browser.stopTracing()).toString()), args.stalls === true ? 5 : +args.stalls);
     }
     if (args.out) {
