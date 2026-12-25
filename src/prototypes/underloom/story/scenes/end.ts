@@ -1,7 +1,8 @@
 /** The Last Row. Three things you could do, and one more if you brought everyone. */
 import * as T from 'three';
 import type { Loom } from '../../game/game';
-import type { Game } from '../../game/types';
+import type { Entity, Game } from '../../game/types';
+import { chemistry } from '../../sim/elements';
 import { set } from '../../people/talk';
 import { canTie, now, type Now } from '../now';
 import type { SceneBook } from '../scenes';
@@ -137,19 +138,23 @@ export const ends: SceneBook = {
       s.sound('moment.snip', hero.pos);
       await game.go('world', 'thrums.heap', { quiet: true, seconds: 2.6 });
       const at = game.player.pos.clone();
-      const show = hide(s);
-      await s.shot(at.clone().add(v(2.6, 0.5, 3.4)), at.clone().add(v(0, 0.3, 0)), { fov: 40 });
+      hero.lie?.(true);
+      s.finally(() => hero.lie?.(false));
+      // Straight down, as somebody with a broom would see it.
+      await s.shot(at.clone().add(v(0.5, 5.4, 1.1)), at.clone().add(v(0, 0.2, 0)), { fov: 40, drift: v(0, 0, -0.05) });
       s.sound('moment.sweep', at);
       await s.caption('A broom goes by. It is a careful broom.', 3.4);
       await s.wait(1.2);
       // Something with a bell on its head sits up.
-      show();
+      hero.lie?.(false);
       s.sound('bell-high', at, { gain: 0.4 });
       await s.frame(hero, 'whole', { over: 1.6 });
       await s.wait(1.6);
       await s.caption('The broom stops.', 2.2);
       await s.caption(set("'That corner is clean enough.'"), 3.4);
-      drift(s, at.clone().add(v(5, 3.5, 8)), at, 50);
+      // Up, the way the ends come down.
+      await s.shot(at.clone().add(v(0.5, 5.4, 1.1)), at.clone().add(v(0, 0.4, 0)), { fov: 44 });
+      drift(s, at.clone().add(v(0.9, 19, 2.4)), at.clone().add(v(0, 0.4, 0)), 60);
       await s.caption('Then a basket, being put down. Then a pair of very large feet, one at a time.', 4.6);
       await credits(s, game, 'finish');
     },
@@ -169,11 +174,27 @@ export const ends: SceneBook = {
       await s.caption('You ring your bell. It is a small one, and it does not want anything.', 4);
       s.sound('bell-high', hero.pos);
       let i = 0;
+      // One thread each, out from the same hand, as they take hold of it.
+      const held: Entity[] = [],
+        { strokes } = chemistry(game),
+        [a, z] = [new T.Vector3(), new T.Vector3()];
+      s.every(() => {
+        for (const [k, e] of held.entries()) {
+          a.copy(hero.pos).y += 0.75;
+          z.copy(e.pos).y += Math.min(1.5, e.height * 0.5);
+          z.addScaledVector(v(Math.sin(e.yaw), 0, Math.cos(e.yaw)), e.radius * 0.8);
+          // In two, so that it hangs a little.
+          const mid = v((a.x + z.x) / 2, (a.y + z.y) / 2 - 0.16 - 0.05 * Math.sin(game.time * 1.3 + k), (a.z + z.z) / 2);
+          strokes.line(a, mid, 0.05, 'thread', k, saffron, 1, 0);
+          strokes.line(mid, z, 0.05, 'thread', k + 9, saffron, 1, 0);
+        }
+      });
       for (const { who } of helped) {
         const m = spots[i] ?? { at: hero.pos.clone().add(v(Math.sin((i / helped.length) * 6.28) * 6, 0, Math.cos((i / helped.length) * 6.28) * 6)), yaw: 0 };
         i++;
         const e = await guest(s, b, who, m.at, who === 'threes' ? '4' : who === 'madder' ? '3' : undefined);
         face(e, hero.pos);
+        held.push(e);
         if (s.skipped) continue;
         await s.frame(e, 'whole');
         s.sound('talk-' + who, e.pos);
@@ -181,6 +202,7 @@ export const ends: SceneBook = {
       }
       const tall = await guest(s, b, 'snell', hero.pos.clone().add(v(3, 0, 2)), 'bare');
       face(tall, hero.pos);
+      held.push(tall);
       await s.frame([hero, tall], 'whole', { over: 1 });
       await s.say(tall, [S('Four more have hold of it, where you can\'t see. I went round.', 'nod'), S('I have an edge as well. I hope that\'s all right. I took my gloves off.', 'offer')]);
       await s.caption('You can feel which is which. One is wet. One hums. One is as heavy as a house. One keeps asking what happens next.', 6);
@@ -199,16 +221,24 @@ export const ends: SceneBook = {
     after: mind('tie'),
   },
 };
+const saffron = new T.Color(0xf0a63a);
 /** The middle of the square in Selvage, over the fountain. */
 export const square: [number, number, number] = [0, 0, 0];
 
 /** One cracked bell on a thread. */
 function hang(at: T.Vector3) {
   const node = new T.Group(),
-    brass = new T.MeshStandardMaterial({ color: 0xa8854a, roughness: 0.6, metalness: 0.2, flatShading: true }),
+    brass = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }),
     thread = new T.MeshBasicMaterial({ color: 0xf0a63a }),
-    bell = new T.Mesh(new T.LatheGeometry([[0.46, 0], [0.42, 0.06], [0.33, 0.3], [0.27, 0.5], [0.12, 0.62], [0, 0.64]].map(([x, y]) => new T.Vector2(x, y)), 12), brass),
+    shape = new T.LatheGeometry([[0.46, 0], [0.42, 0.06], [0.33, 0.3], [0.27, 0.5], [0.12, 0.62], [0, 0.64]].map(([x, y]) => new T.Vector2(x, y)), 12),
+    bell = new T.Mesh(shape, brass),
     line = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 60, 4).translate(0, 30.6, 0), thread);
+  // The sun is low, and to the south-west, as it always is. The crack is on the other side.
+  const n = shape.attributes.normal,
+    tone = new Float32Array(n.count * 3),
+    c = new T.Color();
+  for (let i = 0; i < n.count; i++) c.setHex(0xd9a850).multiplyScalar(0.42 + 0.62 * Math.max(0, n.getX(i) * -0.55 + n.getY(i) * 0.4 + n.getZ(i) * 0.72)).toArray(tone, i * 3);
+  shape.setAttribute('color', new T.BufferAttribute(tone, 3));
   node.add(bell, line);
   node.position.copy(at);
   return {

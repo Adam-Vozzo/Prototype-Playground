@@ -108,7 +108,7 @@
 /* ---------- who was in it ---------- */
 .ul-credits {
   position: absolute;
-  inset: 0 0 0 auto;
+  inset: calc(var(--bar) + env(safe-area-inset-top)) 0 calc(var(--bar) + env(safe-area-inset-bottom)) auto;
   width: min(100%, 520px);
   overflow: hidden;
   background: linear-gradient(90deg, transparent, rgb(15 12 9 / 0.74) 26%);

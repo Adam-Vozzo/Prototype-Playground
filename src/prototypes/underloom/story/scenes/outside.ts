@@ -183,7 +183,8 @@ export async function outside(s: Stage) {
   s.sound('moment.wind');
   await s.wait(3.2);
   await s.caption('It is a different day.', 3);
-  void s.shot(at(9, 3.4, 27), at(-1, 6.2, 0), { over: 16, fov: 46, drift: new T.Vector3(0.05, 0.02, 0.12) }).catch(() => {});
+  // To one side, because there are names to come.
+  void s.shot(at(9, 3.4, 27), at(innerWidth > innerHeight ? 5 : -1, 6.2, 0), { over: 16, fov: 46, drift: new T.Vector3(0.05, 0.02, 0.12) }).catch(() => {});
   await s.wait(3);
   await s.caption('Quillon has written it down. It says: weather.', 3.6);
   await s.wait(2);
