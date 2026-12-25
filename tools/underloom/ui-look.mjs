@@ -7,7 +7,7 @@
  *   node tools/underloom/ui-look.mjs out/c 1280x720 -1 "basket::@basket"
  *
  * What comes: a prefix for the files; sizes (t: a finger instead of a mouse); how much of the world is known, 0..1, or -1 to leave that alone; then
- * steps, `name::javascript` or `name::key Code`, each with a picture after it. `@book` is a well filled logbook, `@basket` a well filled basket.
+ * steps, `name::javascript` or `name::key Code`, each with a picture after it. `@book` is a well filled logbook, `@basket` a well filled basket; one of them to a run.
  * Whatever a step returns is printed. SAVES=file.json puts those keys into localStorage first; QUERY="title=1&debug=1&halt=1" opens another link.
  * One drawing browser, in the common queue. The game is bundled from the working tree when the command is given.
  */
