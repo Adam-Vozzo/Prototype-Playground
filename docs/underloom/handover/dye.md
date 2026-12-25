@@ -1,0 +1,39 @@
+# The Dyeworks: handover
+
+## What this is
+15 rooms: red burns, blue carries a shock, yellow is slick; `#pumps` opens the boiler side; `#dyer` drains the vats.
+Plan `world/plan/dye.ts`; code `world/regions/dye/*` (soak.ts is the dye rules); checks `tools/underloom/checks/dye.js`. There is no ways/dye.js in the repo.
+Paths are under src/prototypes/underloom/ unless they begin with tools/.
+
+## Where it stands
+I did not run anything here except `room.mjs dye` (nothing wrong). What follows is the builder's last runs, about 14:00 on 25 Dec; the walker has changed since.
+Ways walked, door to door (`checks/through.js`):
+- go: ventfoot (6/6), dryingloft (12/12), weld (dy-4 and dy-7), prentice, sluicehead (dy-17/19), mixing (nearly all pairs, some 90 s detours round to dy-4), woad (dy-5/9), steamlift, tidemark; kermeswall dy-7>dy-8 once, boiler dy-11>dy-10 once.
+- don't: redroom (nothing; "tried six times to get to dy-16"), waxworks (nothing), samplebook (nothing), madder (nothing), kermeswall other pairs ("tried six times to get to dy-7").
+- the whole-game walk (13:00): kermeswall dy-7>dy-8 "nothing called 'latch' in reach"; mixing dy-1>dy-5 gave up; finds not reached: dy-notion-soap (weld), dy-patch-wall (kermes wall), dy-lint-1 (drying loft).
+Dye rules (`checks/dye.js`):
+- pass: red shows, dries, catches, burns off; blue conducts, never dries, tap takes it off; yellow is slick and taps off; pumps start for a blue hero.
+- fail: madder's wax curtain does not come down after the spark finds her; the burning lake shows at most 3 pieces alight (wants more than 5); the "safe" middle of the big stump costs 4 hearts.
+Not tried by anybody that I know of: every room after `#dyer` (tidemark and the mixing doors apart), the boss, the jars part.
+soak.ts had an uncommitted one-word change (`standsIn` exported) made by somebody else tonight; it is theirs.
+
+## What I was in the middle of
+Nothing: I had not started. Next: `dye.js part=wax,lake`, then through.js for the five rooms that walk nothing, then everything with `--query events=pumps,dyer`.
+
+## How to work on it
+- `node tools/underloom/shot.mjs --room dye.madder --script tools/underloom/checks/dye.js --query "part=wax,lake"`
+- `node tools/underloom/shot.mjs --room dye.redroom --script tools/underloom/checks/through.js --query "rooms=dye.redroom,dye.waxworks,dye.madder&knows=running+catch+ladder+wick"` (check each door's `needs` in the plan for the stitches)
+- `node tools/underloom/walk-node.mjs` takes the same --room/--script/--query without a browser.
+- `node tools/underloom/room.mjs dye --brief`
+
+## Learnt the hard way
+- A way written while a run waits in the queue is not in its bundle.
+- dy-18 (to Tidemark Street) is the vat floor: only after `#dyer`; "knows no way to dy-18" without that event is right.
+- The dye on the hero is read inside their own step: measure slipping by pushing them, as dye.js does.
+
+## Against the bar (worst first)
+From the builder's views (untextured or blind-lit, about 14:00):
+1. Flat grey-brown fog over everything; the three colours, which are the region's whole idea, barely read outside their own vat. Several views are a plain grey field.
+2. Rooms are boxes and long halls with vaults; no great object composed from a door except the drying loft's hung bolts, which hang against empty grey.
+3. Doorways and the yard read as white holes (bare background).
+4. No score (docs/underloom/score/dye.md is missing).

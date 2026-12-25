@@ -112,7 +112,7 @@ const shapes: Shapes = {
     m.lamp(0, 34, 0, 0xa8d8cc, 40, 1);
     r.mark('treadler', -2, 0, -8, 0);
     r.mark('stitch', 0, 0.2, 8);
-    r.mark('tr-notion-cushion', -6, 0.3, -12);
+    r.mark('tr-notion-cushion', -8, 0.3, -12);
     r.mark('spawn.arena', inn[0], inn[1], 20, Math.PI);
     for (const [x, z] of [[-17, 10], [17, 10], [-17, -12], [16, -12]]) {
       bubbles(m, r, x, 0, z, 7, 2.6);

@@ -56,10 +56,11 @@ async function fall(d) {
 /** Take the soles, ride down with the air there is, and step out through the floor. */
 async function bell(d) {
   const { g, w, p } = d;
-  if (!(await d.find([w.here.p(-5.2, 12, 0)], 'the bench'))) return false;
+  // Out along the tongue and in at its door. The walker finds no floors of its own on a thing that moves.
+  if (!(await d.to(5, 12, 0)) || !(await d.to(-0.4, 12, 0)) || !(await d.to(-5.2, 12, 0))) return false;
   if (!(await d.until(() => p.has('plumb'), 3))) await d.use('item');
   if (!(await d.until(() => p.has('plumb'), 8, 'the soles'))) return false;
-  if (!(await d.find([w.here.p(-4.6, 12, 1.4)], 'the lever'))) return false;
+  if (!(await d.to(-4.6, 12, 1.4))) return false;
   if (!(await d.use('lever'))) return false;
   if (!(await d.until(() => d.at.y < 3.2, 20, 'the bell to go down'))) return false;
   if (p.breath !== undefined) return d.fail('there is no air in the bell');
