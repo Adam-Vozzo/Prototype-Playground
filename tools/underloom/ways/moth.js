@@ -12,7 +12,7 @@ const swaps = (list) => async (d) => {
   const { g, p } = d;
   for (const [ware, name] of list) {
     const who = g.things.all.find((e) => e.name === name && !e.gone),
-      has = () => g.things.all.filter((e) => e.kind === ware && !e.gone && (!e.carriedBy || e.carriedBy === p)).sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
+      has = () => g.things.all.filter((e) => e.kind === ware && !e.gone && (e.carriedBy ? e.carriedBy === p : d.w.here.box.containsPoint(e.pos))).sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
     if (!who) return d.fail(`${name} isn't there`);
     if (!(await d.until(has, 4, `a ${ware}`))) return false;
     const it = has();
@@ -88,7 +88,7 @@ export default {
     // Between the two sheets under the button that looks back at you.
     '>mo-notion-eye': [[7.1, 0, -10], [7.1, 0, -13.4], fold([5.9, -13.6], [8.4, -13.6], 9.4, [9.5, -14.4]), [9.5, 9.6, -13.6]],
   },
-  'moth.market': { '>mo-pin-market': [swaps([['mushroom', 'Thumb'], ['oil', 'Selvedge Jack'], ['spark', 'The Weigher']]), [6.4, 0, -8.4]] },
+  'moth.market': { '>mo-pin-market': [[-7, 6.4, 8.6], [-12, 4, 3], [-10, 1.6, -3], [-4, 0.2, -4.4], swaps([['mushroom', 'Thumb'], ['oil', 'Selvedge Jack'], ['spark', 'The Weigher']]), [6.4, 0, -8.4]] },
   'moth.gully': {
     'mo-10>mo-16': [...down, ...on, ...over],
     'mo-11>mo-16': [[-8.4, 14, -4.6], [-4.6, 14.4, 2], ...on, ...over],

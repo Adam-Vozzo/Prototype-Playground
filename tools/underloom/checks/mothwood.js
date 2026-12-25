@@ -224,7 +224,7 @@ const scales = async (knows) => {
     ['moonroom', [-6, 1, -15], Math.PI, 12],
   ]) {
     if (!(await start(room, foot))) continue;
-    if (knows) p.stitches.add(knows);
+    if (knows) for (const s of knows.split('+')) p.stitches.add(s);
     const from = p.pos.y,
       floor = w.here.p(0, 0, 0).y;
     let top = from,
