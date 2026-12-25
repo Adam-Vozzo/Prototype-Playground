@@ -6,9 +6,9 @@ Also: plan `world/plan/cards.ts`, sizes `world/plan/places.ts`, pieces `world/ki
 
 ## Where it stands
 **All fifteen rooms stand and their machines run. None of them dances as the score says, none sings.** `node tools/underloom/room.mjs cards` says "Nothing wrong"; 2,800 to 20,000 triangles, 9 to 16 draws a room.
-- *Machines*, measured with checks/cards.js before the Reader: eight drawers climbed at the first try; the light road too; the Press run straight through without a hit; the slide 15.9 s, top 12.8 m/s; the chain 2.7 m/s. After the Reader (`--query after=1`): written, **never run whole**; the chain was started by a blow and ridden.
-- *Walks*: door to door every pair passed once in each room except those listed next. Real roads from the region's three entrances with few stitches: **not finished**.
-- *Mended in the last hour, not run since*: (1) seals in planned arches (ca-9 glass, ca-11 wax or glass, ca-17 thread) did not open to toll or unpick, because `barred` kept an old save's flags; now it asks `game.save` each time. (2) Ways in ways/cards.js ended with a door's name and never walked to it, hence "ca-2 stays shut" from the Ear. (3) In the Index ca-14 or ca-16 to ca-2 missed: a second hoist handle and a way by the foot of the stair. **Run these three first**, commands below. If a seal still won't open to toll, look at `sim/goods/seals.ts` and whether its body sees the ring.
+- *Machines*, measured with checks/cards.js before the Reader: eight drawers climbed at the first try; the light road too; the Press run straight through without a hit; the slide 15.9 s, top 12.8 m/s; the chain 2.7 m/s. After the Reader (`--query after=1`): written, **never run whole**; only the chain was started by a blow and ridden.
+- *Walks*: every pair of doors inside a room passed once, except into ca-2 of the Index from ca-14 and ca-16 (a second hoist handle and a way by the foot of the stair were added, not run since). **The region can be walked from all three ends**, on 25 December after the last change: Ear, Canyon, Index, Press, Chain, Laced Stair, Blanks, Reading with running, catch and toll after #reader (87 s of play); Last Card to the Chute with unpick; and from the Storm Door backwards to the Ear with running and catch only (3 minutes). Nothing walked it from the Ear *before* the Reader since ca-9 and ca-11 were mended.
+- *Mended in the last ten minutes*: the glass, wax and thread in ca-9, ca-11, ca-17 and the glass case in the Index were never added to the world (`seal()` only makes one, it has to go through `r.add`), so they were walls nobody saw. They open now; **nobody has looked at them in a picture**. `regions/dye/moving.ts` `wax()` calls `seal()` the same way and very probably has the same fault.
 - *The walker knows no way to* ca-lint-1 (canyon, by line from the rail), ca-patch-index (glass case, wants toll), ca-notion-tape (yard, on the guillotine), ca-spool-holes (the other card, 'shelf'): meant to need a trick, only the light road was tried by hand.
 - *Never seen*: the Reader's fight inside this room with real input; the Last Card's stitch being taken; the Three's stall and Quillon after #reader; the Beat in any room (shelters are placed); Deckles and Punches moving here (Punches were just landing).
 
@@ -42,6 +42,8 @@ The three composed pictures, the Index first, because it is the hub and every tr
 
 ## Learnt the hard way
 - Entering cards.reading without `events=reader` starts the fight's scene and freezes the walker for the rest of the run. With it, everything stands still until its card is struck (`start` in ways/cards.js does it).
+- `seal()` from sim/goods makes a thing and does not add it: `r.add(seal(...))`. The thread's loose end is at the left foot of the door, and one has to stand by it.
+- The walker's driver cuts a door's name off the end of a way and does not walk there: put `on('ca-2')` before it (ways/cards.js).
 - Never keep `game.save` or its `flags` in a variable: a new game replaces them.
 - Posts of the far view stood in my rooms until each room with a window called `r.outlook()` and far.mjs was run again.
 - Two faces in one plane flicker: pale edges are laid 12 mm above, end faces are left out (`skip`). room.mjs finds most of them.

@@ -196,6 +196,7 @@ const open = (id, sill, mid) => async (d) => {
     hand = id === 'ca-17' ? 'unpick' : p.has('toll') ? 'toll' : 'wick';
   if (done()) return true;
   if (!(await d.find([w.here.p(...sill)], id)) || !p.has(hand)) return d.fail(`${id} wants ${hand}`);
+  await d.reach(w.here.p(...sill), '', null, { near: 0.3, quiet: true, most: 4 });
   d.aim(w.here.p(...mid));
   if (hand === 'unpick') d.press('use');
   else await d.tap(hand);
@@ -219,7 +220,8 @@ export default {
   'cards.index': { 'ca-4>ca-2': foot, 'ca-16>ca-2': foot },
   'cards.press': { '>ca-9': [open('ca-9', [-14, 14, -22.7], [-16, 15.4, -22.7]), 'ca-9'] },
   'cards.blanks': { '>ca-11': [open('ca-11', [-16, 2, -0.7], [-18, 3.4, -0.7]), 'ca-11'] },
-  'cards.lastcard': { '>ca-17': [open('ca-17', [8.4, 0, 5.3], [10, 1.2, 5.3]), 'ca-17'] },
+  // By the loose end of the thread: it hangs at the left foot of the door, and has to be in reach.
+  'cards.lastcard': { '>ca-17': [open('ca-17', [9.1, 0, 4.5], [9.8, 0.4, 4]), (d) => d.find([d.w.here.p(8.4, 0, 5.3)], 'ca-17'), 'ca-17'] },
   'cards.holes': { 'ca-5>ca-8': [(d) => d.find([d.w.here.p(-11.7, 0, 5)], 'the two sheets'), chimney, on('ca-8'), 'ca-8'] },
   'cards.lacestair': {
     'ca-8>ca-10': [...booth, on('ca-10'), 'ca-10'],
