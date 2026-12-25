@@ -41,6 +41,11 @@ async function picture(room, name) {
   out.push({ room, name, note, url });
 }
 async function stand(at, yaw, secs = 0.7) {
+  // A scene keeps the camera to itself; what is wanted here is the room.
+  for (let i = 0; i < 30 && g.director?.on; i++) {
+    g.director.skip();
+    await d.wait(0.4);
+  }
   p.place(at, yaw);
   g.rigging.reset(g);
   await d.wait(secs);
