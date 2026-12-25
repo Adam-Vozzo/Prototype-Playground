@@ -57,8 +57,10 @@ const shapes: Shapes = {
     for (const [x, z, h, y] of [[-3.5, -15, 3.2, 9], [3.5, -14, 2.4, 7.4], [-3, 0, 4.4, 11], [4.4, 2, 2.8, 7], [-4, 9, 3, 7.4], [3.4, 10.6, 4.2, 10.4], [-2.4, 18, 2.6, 6.6], [4, 20, 3.4, 9]]) {
       k.bell(m, x, y, z, h, { mute: true, solid: true, yoke: h * 1.3, rod: 23 - y, tint: shade(k.hue.bell, 0.85 + q() * 0.3) });
       r.mark('bell', x, y - h, z);
+      // An end of it hangs out, for whoever has the face to pull.
+      m.bar([x, y - h, z], [x, 1.5, z], 0.05, deco({ tex: 'wool', tint: 0xe6dcc8 }), 5);
+      m.bar([x, 1.9, z], [x, 1.2, z], 0.12, deco({ tex: 'wool', tint: 0xe6dcc8 }), 6, 0.03);
     }
-    spot(r, 'ha-page-stopped', -11.6, 8.1, -7.4);
     for (const p of [[-8, 9.3, -5.8], [1, 9.3, -9.2], [-3, 11, 0], [3.4, 10.5, 10.6]]) r.mark('perch', p[0], p[1], p[2]);
     // Whose rule it is.
     k.hush(m, 0, 3.4, 25.2, 9, Math.PI);

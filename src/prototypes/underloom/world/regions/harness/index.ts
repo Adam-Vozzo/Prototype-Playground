@@ -1,5 +1,313 @@
-/** What moves, lives and can be used in the region, by room. See "How to build a room" in docs/underloom/engine.md. */
-import type { Lives } from '../../types';
+/** What moves, lives and can be used in the Harness, by room. See "How to build a room" in docs/underloom/engine.md. */
+import * as T from 'three';
+import type { Creature } from '../../../fauna/creature';
+import { noteOf } from '../../../fauna/chorister';
+import { made } from '../../../fauna/fauna';
+import type { Entity } from '../../../game/types';
+import { hand, person, scene } from '../../../story';
+import { boss, bosses, type BossId } from '../../../bosses';
+import type { Lives, Room } from '../../types';
+import { hushing } from './hushing';
+import { breathing, furnish, handle, harp, hungFloor, marks, once, own, plates, SCALE, slippered, slippers, spots, swing, tollGlass, trips, TUNE, type Lift } from './moving';
+import { HARP } from './nave';
+import { boards, k } from './office';
+import { TREADS } from './upper';
 
-const lives: Lives = {};
+const lives: Lives = {
+  async moorhead(r) {
+    furnish(r);
+    await r.life({ perches: spots(r, 'perch') });
+  },
+
+  async narthex(r) {
+    furnish(r);
+    marks(r, 'slippers').forEach((q, i) =>
+      handle(r, 'slippers-' + i, q.at, () => (slippered(r) ? 'Put your boots back on' : 'Put on a pair of slippers'), () => slippers(r, !slippered(r)), undefined, 3),
+    );
+    // The floor is one low bell in slabs, lower to the east.
+    plates(r, (at) => 0.62 - 0.012 * own(r, at)[0]);
+    await r.breath();
+    await person(r, 'threes', r.mark('stall'));
+    await r.life({ walk: spots(r, 'walk'), haunts: [...spots(r, 'walk'), ...spots(r, 'low')] });
+  },
+
+  async nave(r) {
+    furnish(r);
+    const { x, z0, z1, each, gaps, to } = HARP;
+    harp(
+      r,
+      x.flatMap((X) => [
+        { x: X, z0: z0 + 0.4, z1: gaps[0][0] - 0.4, each },
+        { x: X, z0: gaps[0][1] + 0.4, z1: z1 - 0.4, each },
+      ]),
+      { top: to },
+    );
+    // The office's own chair, from the floor to the refectory to the court.
+    r.ride({
+      id: 'chair',
+      at: own(r, r.mark('chair').at),
+      size: [3.2, 3.2],
+      stops: [0, 6, 34],
+      speed: 6,
+      calls: [[-3, 0, -38], [-2.6, 6, -42.6], [-2.6, 34, -42.6]],
+      names: ['Down to the floor', 'To the refectory', 'Up to the court'],
+      build: () => {
+        r.m.box(0, -0.3, 0, 3.2, 0.3, 3.2, boards, '', { ...k.felt });
+        for (const a of [-1, 1]) for (const b of [-1, 1]) r.m.bar([a * 1.5, -0.2, b * 1.5], [0, 5, 0], 0.03, { tint: k.hue.string, solid: false }, 4);
+        r.m.box(0, 4.9, 0, 0.4, 0.4, 0.4, { tex: 'bellmetal', tint: k.hue.bell, solid: false });
+        for (const s of [-1, 1]) r.m.box(0, 0.9, s * 1.55, 3.2, 0.1, 0.1, { ...k.wood, solid: false });
+      },
+    });
+    await r.breath();
+    // Since: the gap in the harp goes up and down like a tide, and one can walk up it to the gallery.
+    once(r, '#provost', () => {
+      for (const [i, X] of [-2, 3.4, 8.8, 13.8].entries()) hungFloor(r, X, 5 + i * 3.4, 12.75, { w: 3.8, d: 4.4, drop: 4.4, top: 47, path: swing(24, i % 2 ? 0.5 : 0), tint: [0x8a5a78, 0x6f7f9a][i % 2] });
+      hungFloor(r, -2, 34, -17, { w: 5, d: 5, drop: 20, top: 47, path: swing(48) });
+    });
+    await r.life({ walk: spots(r, 'walk'), perches: spots(r, 'perch'), haunts: spots(r, 'walk') });
+    onTheOldest(r);
+  },
+
+  async vergers(r) {
+    furnish(r);
+    trips(r);
+    await r.life({ walk: spots(r, 'walk'), haunts: spots(r, 'walk') });
+  },
+
+  async choir(r) {
+    furnish(r);
+    const at = spots(r, 'floor').map((p) => own(r, p)),
+      tints = [0x7a4a6a, 0x9a5a5a, 0x5f7a92, 0x6a8a66],
+      floors: Lift[] = at.map(([x, y, z], i) => hungFloor(r, x, y, z, { drop: 6.5, top: 26.8, tint: tints[i] }));
+    // A note is a string and a string is a floor. The smallest bird has the note they all have in common.
+    r.off(
+      r.game.bus.on('bell', ({ at, source }) => {
+        if (source?.kind !== 'chorister' || !r.box.containsPoint(at)) return;
+        const n = noteOf(source as Creature),
+          hold = r.flag('#provost') ? 2.6 : 8;
+        for (const i of n < floors.length ? [n] : floors.keys()) {
+          floors[i].up(n < floors.length ? hold : hold * 0.6);
+          r.game.fx.burst('ring', r.p(at.x * 0 + spotsOf[i][0], floors[i].y + 0.1, spotsOf[i][2]), { size: 2.2, color: 0xe9d9a8 });
+        }
+      }),
+    );
+    const spotsOf = at;
+    await r.breath();
+    await r.life({ perches: spots(r, 'perch'), haunts: spots(r, 'perch') });
+  },
+
+  async refectory(r) {
+    furnish(r);
+    await person(r, 'hob', r.mark('hob'));
+    r.read('ha-tables', [-4.2, 1.2, 2], { title: 'A Table, Laid', sort: 'FOR FORTY', text: 'Spoons straight, cups upside down against the dust. Nobody has sat. They were waiting for somebody to say the thing one says first, out loud, and then nobody was allowed to.' }, 2.5);
+    // Somebody can say it now.
+    once(r, '#provost', () =>
+      void handle(r, 'grace', [5.4, 0.1, -5.4], 'Say it', () => {
+        r.set('grace');
+        grace(r);
+      }, () => !r.get('grace')),
+    );
+  },
+
+  async bellmaker(r) {
+    furnish(r);
+    r.read('ha-ticket', r.mark('ticket').at.clone().setY(r.mark('ticket').at.y + 0.2), { title: 'A Ticket', sort: 'TO BE CALLED FOR', text: '“One hat, bell, small. Cracked by its owner, who says it was like that. Drilled at both ends and stopped. To be called for.” There is a drawing. It is your hat, with somebody much younger under it.' }, 0.6);
+    await r.life({});
+  },
+
+  async updraft(r) {
+    furnish(r);
+    breathing(r);
+    r.read('ha-pea', r.mark('pea').at.clone().setY(r.mark('pea').at.y + 0.6), { title: 'The Pea', sort: 'AS IN A WHISTLE', tone: 'use', text: 'Felt, the size of a cartwheel, worn flat on top by people who had nowhere else to sit. It goes up when the building breathes out, as far as the ledge, and waits for you to notice the ledge.' }, 1.2);
+    await r.life({ perches: spots(r, 'perch') });
+  },
+
+  async tuning(r) {
+    furnish(r);
+    await hushing(r);
+    await r.life({ counts: { chorister: 2 }, perches: spots(r, 'perch') });
+  },
+
+  async penitents(r) {
+    furnish(r);
+    stair(r);
+    await r.life({ walk: spots(r, 'walk'), haunts: spots(r, 'walk') });
+  },
+
+  async court(r) {
+    furnish(r);
+    await person(r, 'hob', r.mark('hob'));
+    await r.breath();
+    if ((bosses as string[]).includes('provost')) await boss(r, 'provost' as BossId, { item: 'toll', voice: (body) => hand(r, 'provost', body) });
+    else await standIn(r);
+    await r.life({ haunts: spots(r, 'beadle') });
+  },
+
+  async confessional(r) {
+    furnish(r);
+    const snell = await person(r, 'snell', r.mark('snell'));
+    void snell;
+    tollGlass(r, 'box-glass', 'ha-patch-box', 2.1, 1.7, 'A Small Glass Case', 'A patch, folded once, on a cushion that has been folded a great many times. There is no handle, only a small brass cup by the hinge.');
+  },
+
+  async stopped(r) {
+    furnish(r);
+    wool(r);
+    await r.life({ perches: spots(r, 'perch'), haunts: spots(r, 'bell') });
+  },
+
+  gallery(r) {
+    furnish(r);
+    tollGlass(r, 'window-glass', 'ha-temper-window', 2.3, 3, 'The One Pane Left', 'Everybody else’s went. This one has a hum in it, very faint, as if it were trying to remember what it was asked.');
+  },
+
+  cardlock(r) {
+    furnish(r);
+  },
+
+  async crownstair(r) {
+    furnish(r);
+    await person(r, 'pim', r.mark('pim'));
+    await r.life({ perches: spots(r, 'perch') });
+  },
+};
+
+/** The patch goes where the oldest of them goes, which is round and round. */
+function onTheOldest(r: Room) {
+  const patch = r.game.things.all.concat(r.game.things.waiting).find((e) => e.planned === 'ha-patch-nave') ?? (r.game.save.taken['ha-patch-nave'] ? null : r.item('ha-patch-nave', r.p(11, 5.2, 0)));
+  if (!patch) return;
+  const p = new T.Vector3();
+  let old: Creature | null = null;
+  r.every(() => {
+    if (patch.gone) return;
+    old = old && !old.dead && !old.gone ? old : ((r.game.things.all.find((e) => e.kind === 'heddle' && !(e as Creature).dead && r.box.containsPoint(e.pos)) as Creature) ?? null);
+    if (!old) return;
+    (old.rig.rider ?? old.rig.node).getWorldPosition(p);
+    patch.pos.copy(p).y += 0.15;
+    patch.vel.set(0, 0, 0);
+  });
+}
+
+/** A slice of silence, then the thing itself, then every bird there is. */
+function grace(r: Room) {
+  const { sound, fx, ui, bus } = r.game,
+    at = r.p(0, 3, -2);
+  ui?.caption?.('“For what there is, and who there is.”');
+  let t = 0,
+    n = 0;
+  sound.play('bell-mid', at, { gain: 0.6 });
+  r.every((dt) => {
+    if (n < 0) return;
+    t += dt;
+    if (t < 2.4 + n * 0.42) return;
+    if (n === 0) ui?.caption?.(null);
+    if (n >= TUNE.length) return void (n = -1);
+    const s = r.p(-14 + n * 1.6, 1.3, n % 2 ? 2 : -5.4);
+    sound.play('chorister.sing', s, { pitch: SCALE[TUNE[n]], gain: 0.8 });
+    fx.burst('lint', s, { count: 5, color: 0xf2e2b8, speed: 1.4 });
+    if (!n) bus.emit('noise', { at, radius: 20, source: null, kind: 'song' });
+    n++;
+  });
+}
+
+/** One note a step. In order, and not too slowly, they turn out to be a tune. */
+function stair(r: Room) {
+  const tread = (at: T.Vector3) => {
+      const [x, y, z] = own(r, at);
+      return y < 0.3 || y > 16.2 ? -1 : TREADS.findIndex((q) => Math.abs(q.at[1] - y) < 0.25 && Math.abs(q.at[0] - x) < 2.1 && Math.abs(q.at[2] - z) < 2.1);
+    },
+    { sound, fx, game } = { sound: r.game.sound, fx: r.game.fx, game: r.game };
+  let last = -1,
+    when = 0,
+    run = 0,
+    wave = -1;
+  plates(r, (at) => {
+    const i = tread(at);
+    return i < 0 ? 0.6 : 2 * SCALE[TUNE[i % TUNE.length]] * 0.75;
+  }, {
+    far: 16,
+    ring: (at) => {
+      const i = tread(at);
+      if (i < 0 || i === last) return;
+      run = Math.abs(i - last) <= 2 && game.time - when < 1.5 ? run + 1 : 1;
+      last = i;
+      when = game.time;
+      // Something up there joins in, a third above, and then more of them.
+      if (run > 7 || r.flag('#provost')) sound.play('chorister.sing', r.p(0, at.y - r.box.min.y + 8, 0), { pitch: SCALE[(TUNE[i % TUNE.length] + 2) % 5], gain: Math.min(0.9, 0.25 + run * 0.03) });
+      if (run === 18) {
+        wave = 0;
+        if (!r.get('tune')) for (let n = 0; n < 6; n++) r.prop('lint', [Math.sin(n) * 2, 30 + n * 1.5, -1 + Math.cos(n) * 2]);
+        r.set('tune');
+      }
+    },
+  });
+  // Then the stair plays it back.
+  r.every((dt) => {
+    if (wave < 0) return;
+    const was = Math.floor(wave);
+    wave += dt / 0.21;
+    const i = Math.floor(wave);
+    if (i === was) return;
+    if (i >= TREADS.length) return void (wave = -1);
+    const q = TREADS[i].at;
+    sound.play('bell-mid', r.p(...q), { pitch: 1.5 * SCALE[TUNE[i % TUNE.length]], gain: 0.5 });
+    fx.burst('ring', r.p(q[0], q[1] + 0.1, q[2]), { size: 1.6, color: 0xf2dca4 });
+  });
+}
+
+/** Each of them moved a floor once. With the wool out one hears which. */
+function wool(r: Room) {
+  const { sound, fx, bus } = r.game,
+    says = ['bell.selvage', 'bell-low', 'lift.ride', 'water.pump', 'heddle-string', 'loom.start', 'moment.kettle', 'bell-mid'],
+    where = ['Selvage, at the hour when it still had one.', 'The Thrums, a long way under it.', 'The Creel, going up.', 'The Dye Works, filling.', 'The nave next door, before the rule.', 'The Treadle. You can hear feet.', 'Somebody’s kitchen.', 'You don’t know this one. It is above you.'];
+  spots(r, 'bell').forEach((mouth, i) => {
+    const down = mouth.clone().setY(r.box.min.y + 0.1),
+      key = 'wool' + i;
+    const e = handle(r, key, down, 'Pull out the wool', () => {
+      r.set(key);
+      e.gone = true;
+      for (let n = 0; n < 3; n++) fx.burst('lint', mouth.clone().setY(mouth.y - n * 0.8), { count: 14, color: 0xe6dcc8, speed: 1.6 });
+      sound.play('bell-low', mouth, { pitch: 0.8 + 0.09 * i });
+      sound.play(says[i], mouth, { gain: 0.9 });
+      r.game.ui?.toast(where[i]);
+      bus.emit('bell', { at: mouth.clone(), pitch: 0.15 + 0.1 * i, source: null });
+      bus.emit('noise', { at: mouth.clone(), radius: 18, source: null, kind: 'bell' });
+      if (!r.get('letter')) {
+        r.set('letter', i + 1);
+        letter(i);
+      }
+    });
+    if (r.get(key)) e.gone = true;
+  });
+  // The first one had a letter in it. Whichever is the first.
+  const letter = (i: number) => {
+    const at = spots(r, 'bell')[i].clone().setY(r.box.min.y + 0.1);
+    at.x += 1.1;
+    r.item('ha-page-stopped', at);
+  };
+  if (r.get('letter')) letter(r.get('letter') - 1);
+}
+
+/** Until the Provost is there in person: a bell of the right size, that can be spoken to. */
+async function standIn(r: Room) {
+  const q = r.mark('provost'),
+    body = r.m.part(() => {
+      k.bell(r.m, 0, 4.9, 0, 4, { solid: true, tint: 0xc9b27c });
+      r.m.box(0, 0, 0, 1.6, 0.9, 1.6, { ...k.felt, solid: 'cloth' });
+    }, true),
+    e = r.add<Entity>({ ...thingAt(q.at), node: body.node });
+  r.m.place(body, ...own(r, q.at), q.yaw);
+  if (r.flag('#provost')) return void r.item('toll', r.p(0, 0.1, 5));
+  const h = hand(r, 'provost', () => e);
+  handle(r, 'provost', r.p(0, 0, 4.2), 'Speak to the Provost', async () => {
+    await h.before();
+    if (r.flag('#provost')) return;
+    await h.after();
+    if (!r.flag('#provost')) r.done('#provost');
+  }, () => !r.flag('#provost'), 3);
+  once(r, '#provost', () => void r.item('toll', r.p(0, 0.1, 5)));
+}
+const thingAt = (at: T.Vector3) => ({ id: -1, kind: 'provost', tags: new Set() as Entity['tags'], pos: at.clone(), vel: new T.Vector3(), yaw: 0, radius: 2, height: 4.9, node: new T.Object3D(), gone: false, update() {} }) as unknown as Entity;
+
 export default lives;
+void [made, scene];

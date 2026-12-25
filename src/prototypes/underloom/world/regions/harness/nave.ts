@@ -118,7 +118,7 @@ const shapes: Shapes = {
       for (const s of [-1, 1]) m.box(u + s * 1.35, 4, 0.4, 0.3, 4.3, 0.8, timber, 'nb');
       m.box(u, 8.2, 0.4, 3.2, 0.4, 0.9, timber, 'n');
     });
-    r.mark('glass', 14.7, 5, 7, -Math.PI / 2);
+    r.mark('glass', 14.4, 5, 7, -Math.PI / 2);
     spot(r, 'ha-temper-window', 15.1, 5.1, 7);
     rail(m, [[-12.8, 4, 13], [15, 4, 13]]);
     r.mark('look', -9, 4, 8, -2.4);

@@ -38,7 +38,7 @@ const shapes: Shapes = {
       const flat = q.face === 'n',
         put = (from: number, to: number, y: number) => {
           const mid = (from + to) / 2;
-          m.box(flat ? q.at[0] : 16 - mid, y - 0.34, flat ? -16 + mid : q.at[2], flat ? 3.8 : to - from, 0.34, flat ? to - from : 3.8, boards, 'b');
+          m.box(flat ? q.at[0] : 16 - mid, y - 0.34, flat ? -16 + mid : q.at[2], flat ? 3.74 : to - from, 0.34, flat ? to - from : 3.74, boards, 'b');
         };
       if (flat) deck(m, -12.6, -15.4, -8.8, -12.6, 0.001, { open: 'nsew', joist: false, lip: false });
       else deck(m, 13.2, 2.4, 15.4, 6.2, 0.001, { open: 'nsew', joist: false, lip: false });

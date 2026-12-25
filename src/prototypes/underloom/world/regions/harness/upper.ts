@@ -49,7 +49,8 @@ const shapes: Shapes = {
     r.mark('bed', -4.6, 0, 13, Math.PI);
     lampHung(m, r, -4.6, 23.4, 12.4, 19.6, { reach: 8, power: 1.2 });
     m.box(14.4, 0, 3.4, 1.8, 2.6, 2.6, { ...timber, cell: 2 }, 'b');
-    spot(r, 'ha-pocket-tune', 12.6, 14.1, -13.4);
+    r.mark('pocket', 12.6, 14.1, -13.4);
+    for (const [cx, cz, yaw] of [[-12.6, 11.6, 0.2], [-11.2, 12.6, 0.7]]) r.mark('crate', cx, 0, cz, yaw);
     for (const p of [[-9, 23, -1], [6, 23, 6]]) r.mark('perch', p[0], 5, p[2]);
     lampHung(m, r, 6, 23.4, -4, 14, { reach: 14, power: 0.9 });
   },
