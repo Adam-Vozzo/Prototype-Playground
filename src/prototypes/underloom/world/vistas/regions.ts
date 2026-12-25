@@ -45,7 +45,7 @@ class Rooms {
   private atlas: Atlas;
   constructor(atlas: Atlas) {
     this.atlas = atlas;
-    this.all = [...atlas.rooms].map(([id, r]) => {
+    this.all = [...atlas.rooms].filter(([id]) => !id.startsWith('proof.')).map(([id, r]) => {
       const [x, y, z] = r.plan.at!,
         [w, h, d] = r.plan.size!;
       return { id, r, lo: [x - w / 2, y, z - d / 2], hi: [x + w / 2, y + h, z + d / 2], open: !!r.plan.open, sees: !!r.plan.open || outlooks.has(id) };
@@ -238,7 +238,7 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
   b.reseed(23);
   let n = 0;
   for (const x of R.all) {
-    if (x.open || own.has(x.id)) continue;
+    if (x.open || own.has(x.id) || !stuff[x.r.region.id]) continue;
     const region = x.r.region.id,
       [wall, top, bottom] = stuff[region];
     // At the bottom of the lake nobody sees it.

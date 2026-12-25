@@ -1,6 +1,7 @@
 # Underloom tools
 
 - `shot.mjs`: take pictures of the game or drive it from a script without a GPU. The header comment lists the options.
+- `pink.mjs <region>[.room]`: stands in every door and in the middle of a room, with the whole outside round it, and says what is bare below the horizon (the most is 0) and which floor edges look like card. No browser.
 - `look-sheet.mjs`: frames from every area with their light measured against the targets in the art research, and a sheet of every painted texture.
 - `fauna-sheet.mjs` and `folk/sheet.mjs`: contact sheets of an animal or a person in any pose, without loading the game.
 - One folder per modelled character: `paint.py` draws the 256 px atlas, `build.py` makes the GLB with Blender 5.3.
