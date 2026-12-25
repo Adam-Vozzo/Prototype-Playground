@@ -38,6 +38,8 @@ export interface Cell {
   aim?: number | [number, number, number];
 }
 export interface Sheet {
+  /** What to call the picture, when several are asked for at once. */
+  name?: string;
   /** A bare GLB in its saved stance, or a living person. */
   model?: string;
   who?: Who;

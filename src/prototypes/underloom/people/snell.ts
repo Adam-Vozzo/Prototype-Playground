@@ -13,6 +13,9 @@ const TUG = [
   [1, 0.72, 1],
   [0.7, 0.36, 0.8],
 ] as const;
+/** The hat goes first; then eight buttons; and it is off his shoulders at SHED. */
+const HATLESS = 2.2,
+  SHED = HATLESS + 3.9;
 const OFF = TUG.map(([a, b, c]) => a + b * 4 + c);
 
 /** Goes from 0 to 1 at one steady speed, and back: nothing he does is hurried by how it began. */
@@ -28,8 +31,8 @@ const part = (k: number, from: number, to: number) => ease((k - from) / (to - fr
  * Mr Snell. He keeps still. The head finds you and stays on you, the rest of him comes round after it, and he does one thing at a
  * time. Hands folded, elbows out; a bow is from the ankles; he shuts his eyes while a bell rings.
  *
- * Looks: 'tea' (seated, with a cup), 'umbrella', 'bare' (no hat, coat or gloves). Things that stay done until `wear` is
- * called: 'sit' (until 'stand'), 'unglove' (8 s), 'uncoat' (5 s). For a fight: tools/underloom/Snell/build.py lists every part.
+ * Looks: 'tea' (seated, with a cup), 'umbrella', 'bare' (no hat, coat or gloves). What he begins he finishes, whatever is said
+ * meanwhile, and it stays done until `wear` is called: 'sit' (until 'stand'), 'uncoat' (hat and coat, 7 s), 'unglove' (8 s, after the coat). For a fight: tools/underloom/Snell/build.py lists every part.
  */
 export const snell: MakeActing = (fig, look) => {
   const { node, bones: b } = fig;
@@ -48,8 +51,6 @@ export const snell: MakeActing = (fig, look) => {
     tails = new Spring(26, 3.6),
     brim = new Spring(60, 6),
     tapes = new Spring(30, 2.6),
-    ungloving = new Cue(),
-    uncoating = new Cue(),
     pouring = new Cue(),
     folding = new Cue();
   const slow = { hat: new Ramp(), bow: new Ramp(), sit: new Ramp(), open: new Ramp(), measure: new Ramp(), duck: new Ramp(), umb: new Ramp() };
@@ -59,12 +60,14 @@ export const snell: MakeActing = (fig, look) => {
     knee = V(0, 0, 1),
     up = V(0, 1, 0),
     front = V(0, 0, 1),
+    side = V(1, 0, 0),
     lean = V(0, 1, 0);
   let look_ = look ?? 'coat',
     seated = look === 'tea',
     bareL = look === 'bare',
     bareR = look === 'bare',
     coat = look !== 'bare',
+    hatted = look !== 'bare',
     face = 0,
     headY = 0,
     headX = 0,
@@ -73,6 +76,11 @@ export const snell: MakeActing = (fig, look) => {
     sip = 0,
     roof = 0,
     turning = false,
+    /** Seconds into taking them off, and how much his hands are given to it. */
+    coatT = 0,
+    gloveT = 0,
+    coatW = 0,
+    gloveW = 0,
     ducking = false;
   const reachFor = V(0, 0, 0);
   if (seated) slow.sit.k = 1;
@@ -124,12 +132,19 @@ export const snell: MakeActing = (fig, look) => {
       seated = l === 'tea';
       coat = l !== 'bare';
       bareL = bareR = l === 'bare';
-      ungloving.t = uncoating.t = 0;
+      hatted = coat;
+      gloveT = coatT = 0;
     },
     update(m) {
       const { dt, time: t, game: g } = m;
       if (m.as('sit') > 0.5) seated = true;
       if (m.as('stand') > 0.5) seated = false;
+      if (coat && (coatT > 0 || m.as('uncoat') > 0.5)) coatT += dt;
+      else if (coatT > 0) coatT = coatT > SHED + 2 ? 0 : coatT + dt;
+      if (!(bareL && bareR) && !(coatT > 0 && coatT < SHED + 1.6) && (gloveT > 0 || m.as('unglove') > 0.5)) gloveT += dt;
+      else if (bareR && gloveT > 0) gloveT = gloveT > OFF[0] + OFF[1] + 1.4 ? 0 : gloveT + dt;
+      coatW += ((coatT > 0 ? 1 : 0) - coatW) * toward(dt, 5);
+      gloveW += ((gloveT > 0 && gloveT < OFF[0] + OFF[1] ? 1 : 0) - gloveW) * toward(dt, 5);
       const { hat: raise, bow, sit, open: wideOpen, measure: gauge, duck, umb } = slow,
         hatK = raise.step(dt, m.as('hat') > 0.5, 1.5),
         bowK = ease(bow.step(dt, m.as('bow') > 0.5, 1.5)),
@@ -138,11 +153,9 @@ export const snell: MakeActing = (fig, look) => {
         gaugeK = gauge.step(dt, m.as('measure') > 0.5, 1.8, 1),
         umbK = ease(umb.step(dt, look_ === 'umbrella', 1.2)),
         low = part(sitK, 0.28, 0.92),
-        gloveT = ungloving.step(dt, m.as('unglove')),
-        coatT = uncoating.step(dt, m.as('uncoat')),
         pourT = pouring.step(dt, m.as('pour')),
         pour = ease(m.as('pour')),
-        busy = Math.max(sitK, umbK, pour, gaugeK, m.as('unglove'), m.as('uncoat'), openK);
+        busy = Math.max(sitK, umbK, pour, gaugeK, gloveW, coatW, openK);
       jobs.step(m.talk > 0.5 || busy > 0.1 || m.dread > 0.1 ? 0 : dt, 1.6);
       if (m.talk > 0.5 || busy > 0.1) jobs.to('still');
       const idle = (1 - m.talk) * (1 - busy) * (1 - m.dread);
@@ -195,7 +208,7 @@ export const snell: MakeActing = (fig, look) => {
       /* the head finds you, and stays */
       const away = Math.max(-1.1, Math.min(1.1, m.yaw - stance.yaw)),
         // Doing something exact, he looks at it, except when pouring.
-        work = Math.max(gloveT > 0 && gloveT < OFF[0] + OFF[1] ? m.as('unglove') : 0, coatT > 0 && coatT < 2.4 ? m.as('uncoat') : 0, jobs.of('edge') * idle, 0.6 * gaugeK),
+        work = Math.max(gloveW * (1 - 0.7 * m.saying), coatT > HATLESS && coatT < HATLESS + 2.4 ? 0.8 * coatW : 0, jobs.of('edge') * idle, 0.6 * gaugeK),
         sips = sitK > 0.99 ? (sip += dt) % 12 : (sip = 5),
         sipK = part(sips, 0, 1.6) * (1 - part(sips, 3, 4.6)) * low * (1 - m.saying),
         yaw = (away + 0.05 * drift(t * 0.4, 2) * (1 - m.near)) * (1 - work) * (1 - 0.7 * bowK),
@@ -228,12 +241,20 @@ export const snell: MakeActing = (fig, look) => {
       /* hat: soft, and a beat behind him */
       brim.step(dt, 0);
       turn(b.hatTop, -0.12 * brim.x - 0.1 * (headX - pitch) - 0.05 * tilt, 0, 0.05 * brim.x - 0.06 * (headY - yaw));
-      const lift = part(hatK, 0.45, 1),
+      const doff = hatted && coatT > 0 ? coatT : 0,
+        lift = Math.max(part(hatK, 0.45, 1), part(doff, 0.6, 1.2)),
+        lower = part(doff, 1.15, 2),
         settle = jobs.of('hat') * idle;
       b.hat.position.y += 0.19 * lift;
       b.hat.position.z += 0.1 * lift;
       turn(b.hat, 0.32 * lift + 0.04 * brim.x, 0.09 * settle * Math.sin(Math.min(1, jobs.t / 2.6) * Math.PI), 0.12 * lift);
-      if (look_ === 'bare') strip(['hat', 'hatTop']);
+      if (lower > 0) {
+        // Down past his shoulder, and put by.
+        b.hat.position.lerp(to.set(-0.42, -0.95, 0.12), lower);
+        turn(b.hat, 0.2 * lower, 0, 0.5 * lower);
+      }
+      if (doff > 2.05) hatted = false;
+      if (!hatted) strip(['hat', 'hatTop']);
 
       /* legs: shut, until they aren't */
       for (const [i, k] of SIDES.entries()) {
@@ -246,7 +267,7 @@ export const snell: MakeActing = (fig, look) => {
         at.z += 0.36 * out;
         at.y += 0.05 * Math.sin(out * Math.PI);
         at.x += s * (0.52 * openK - 0.006 * out);
-        at.applyAxisAngle(lean.set(1, 0, 0), -tilt);
+        at.applyAxisAngle(side, -tilt);
         knee.set(s * (0.03 + 0.6 * openK), 0.2 * low, 1);
         const q = reach(b.root, b['thigh' + k], b['shin' + k], 0.63, 0.63, at, knee, front);
         o.quaternion.copy(q).invert();
@@ -321,12 +342,12 @@ export const snell: MakeActing = (fig, look) => {
         lapel[0].y = 1.93 - 0.05 * Math.sin(Math.min(1, jobs.t / 3.4) * Math.PI);
         lay(0, lapel, hem, 0.4);
       }
-      if (hatK > 0 || settle > 0.01) {
+      if ((hatK > 0 || doff > 0 || settle > 0.01) && hatted) {
         // Finger and thumb on the brim, right hand, and the hat goes with them.
         spot(b.hat, -0.155, 0.01, 0.03, pinch[0]).add(to.set(-0.06, -0.12, 0.03));
         pinch[0].x *= -1;
         pinch[1].set(-0.35, 1, -0.1);
-        lay(1, pinch, Math.max(part(hatK, 0, 0.42), settle), 0.4);
+        lay(1, pinch, Math.max(part(hatK, 0, 0.42), part(doff, 0, 0.6) * (1 - part(doff, 1.95, 2.1)), settle), 0.4);
         pinch[1].set(-0.15, 1, 0.1);
       }
       if (gaugeK > 0) {
@@ -399,16 +420,16 @@ export const snell: MakeActing = (fig, look) => {
       } else strip(['umb', 'umbTop']);
 
       /* the coat, from the top button down */
-      const armUp = coat ? 0 : m.as('uncoat');
-      if (coatT > 0 && coat) {
-        const k = m.as('uncoat'),
-          n = Math.min(7.999, coatT / 0.3),
+      if (coatT > HATLESS && coat) {
+        const u = coatT - HATLESS,
+          k = coatW * part(u, 0, 0.4),
+          n = Math.min(7.999, u / 0.3),
           y = 2.12 - 0.1 * (Math.floor(n) + ease((n % 1) * 2 - 1)),
-          off = part(coatT, 2.6, 3.9),
-          back = part(coatT, 2.3, 2.8) * (1 - part(coatT, 3.7, 4.3));
+          off = part(u, 2.6, 3.9),
+          back = part(u, 2.3, 2.8);
         lapel[0].set(0.09, y - 0.04, 0.24);
         for (const i of [0, 1]) {
-          lay(i, lapel, k * (1 - part(coatT, 2.3, 2.7)), 0.5 + 0.2 * Math.sin(coatT * 21));
+          lay(i, lapel, k * (1 - part(u, 2.3, 2.7)), 0.5 + 0.2 * Math.sin(u * 21));
           smooth[0].set(0.26, 1.46, -0.16);
           lay(i, smooth, k * back, 0.2);
         }
@@ -430,13 +451,16 @@ export const snell: MakeActing = (fig, look) => {
           b['coatS' + s].position.y -= 0.24 * off;
           b['coatS' + s].position.z -= 0.12 * off;
         }
-        if (coatT > 3.9) coat = false;
+        if (coatT > SHED) coat = false;
       }
       if (!coat) strip(COAT);
-      const carry = armUp * part(coatT, 3.9, 4.5);
+      const carry = coat ? 0 : part(coatT, SHED - 0.1, SHED + 0.3) * (1 - part(coatT, SHED + 1.5, SHED + 1.9));
       if (carry > 0.01) {
+        // Folded, over his arm, and laid beside the hat.
         lay(0, cloth, carry, 0.3);
-        size('folded', carry);
+        smooth[0].set(0.36, 1.3, 0.06);
+        lay(0, smooth, carry * part(coatT, SHED + 0.8, SHED + 1.4), 0.3);
+        size('folded', part(coatT, SHED - 0.1, SHED + 0.3) * (1 - part(coatT, SHED + 1.4, SHED + 1.6)));
       } else strip(['folded']);
       strip(['cloth']);
 
@@ -452,8 +476,8 @@ export const snell: MakeActing = (fig, look) => {
           strip(GLOVE(k));
           continue;
         }
-        if (u <= 0 || !m.as('unglove')) continue;
-        const w = m.as('unglove') * part(u, 0, rise);
+        if (u <= 0) continue;
+        const w = part(u, 0, rise);
         lay(n, tug, w, 0.1);
         const f = Math.min(3.999, Math.max(0, (u - rise) / each)),
           i = ORDER[Math.floor(f)],
@@ -492,7 +516,7 @@ export const snell: MakeActing = (fig, look) => {
         }
       }
       if (gloveT > OFF[0] - 0.2) {
-        limp = m.as('unglove') * part(gloveT, OFF[0] - 0.2, OFF[0]) * (1 - part(gloveT, OFF[0] + OFF[1] + 0.9, OFF[0] + OFF[1] + 1.3));
+        limp = part(gloveT, OFF[0] - 0.2, OFF[0]) * (1 - part(gloveT, OFF[0] + OFF[1] + 0.9, OFF[0] + OFF[1] + 1.3));
         const past = gloveT > OFF[0] + OFF[1],
           k = past ? 'L' : 'R';
         spot(b['hand' + k], past ? -0.03 : 0.03, -0.14, 0, at);

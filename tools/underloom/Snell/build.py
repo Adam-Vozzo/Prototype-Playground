@@ -49,7 +49,7 @@ def bent(p):
 
 
 throat = fig.part("root", sharp=80, soft=bent)
-throat.loft("neck", [(262, 4.6, 5.2, 0, 1), (252, 4.4, 4.8, 0, 3.6), (242, 4.6, 5, 0, 2.6), (232, 5.4, 5.6, 0, -0.4), (224, 6, 6, 0, -2.4), (216, 6.4, 6, 0, -2.6)], 9, vs=[0, 0.15, 0.4, 0.65, 0.9, 1])
+throat.loft("neck", [(262, 4.6, 5.2, 0, 1), (252, 4.4, 4.8, 0, 3.6), (242, 4.6, 5, 0, 2.6), (232, 5.4, 5.6, 0, -0.4), (224, 6, 6, 0, -2.4), (216, 6.4, 6, 0, -2.6)], 8, vs=[0, 0.15, 0.4, 0.65, 0.9, 1])
 ruff = fig.part("root", sharp=60, soft=lambda p: [("neck", 1)])
 ruff.loft("card_hackle", [(232.4, 5.4, 5.6, 0, -0.6), (229, 8.2, 8.6, 0, -0.8), (222.6, 9, 10.4, 0, -1)], 10)
 
@@ -161,9 +161,9 @@ for side, s in (("L", 1), ("R", -1)):
         fig.joint(one, "hand" + side, knuckle, rx(-fan) @ rz(-s * (14 if i else 6)))
         fig.joint(two, one, (0, -a, 0), rz(-s * (22 if i else 10)))
         fig.layer = 0
-        fig.part(one, sharp=60, flip=f).tube("finger", [(0, 0.8, 0, 1.25), (0, -a, 0, 1)], 5, vs=[0, 0.42])
+        fig.part(one, sharp=60, flip=f).tube("finger", [(0, 0.8, 0, 1.25), (0, -a, 0, 1)], 4, vs=[0, 0.42])
         # The last joint is a point, with one flat side.
-        fig.part(two, sharp=60, flip=f).tube("finger", [(0, 0.5, 0, 1), (0, -b * 0.5, 0, 0.8), (-0.3, -b - 0.6, 0, 0.12)], 5, vs=[0.4, 0.65, 1])
+        fig.part(two, sharp=60, flip=f).tube("finger", [(0, 0.5, 0, 1), (0, -b * 0.5, 0, 0.8), (-0.3, -b - 0.6, 0, 0.12)], 4, vs=[0.4, 0.65, 1])
         fig.layer = 1
         fig.joint("g" + one, one)
         fig.joint("g" + two, two)
@@ -308,7 +308,7 @@ def ribs(p, i, t):
 
 dome = [(2, 1.2, 1.2), (-2, 26, 26), (-13, 54, 54), (-31, 74, 74)]
 shade.loft("brolly", dome, 16, warp=lambda p, i, t: ribs(p, i, t) if i == 3 else p, repeat=8, vs=[0, 0.35, 0.7, 1])
-shade.loft("brolly", [(y - 1, a, b, 0, 0, 0.55) for y, a, b in dome[::-1]], 8, warp=lambda p, i, t: (p.x, p.y - 1.5 * (i == 0), p.z), vs=[1, 0.7, 0.35, 0])
+shade.loft("brolly", [(y - 1, a, b, 0, 0, 0.55) for y, a, b in (dome[3], dome[1], dome[0])], 8, warp=lambda p, i, t: (p.x, p.y - 1.5 * (i == 0), p.z), vs=[1, 0.35, 0])
 
 fig.layer += 1
 fig.joint("saucer", "root", (14, 150, 44))
@@ -357,7 +357,6 @@ for name, s in (("stoolA", 1), ("stoolB", -1)):
     for z in (-14 - s, 14 + s):
         bars.tube("wood", [(-s * 19, 32, z, 1.4), (s * 17, -31, z, 1.2)], 4, (None, "steel"))
     bars.tube("wood", [(-s * 19, 32, -17, 1.5), (-s * 19, 32, 17, 1.5)], 4, ("steel", "steel"))
-    bars.tube("wood", [(s * 15, -27, -14, 0.9), (s * 15, -27, 14, 0.9)], 4)
     if s > 0:
         for z in (-16.6, 16.6):
             bars.disc("screw", (0, 0, z), 2, ry(180 if z < 0 else 0), n=6, thick=1)

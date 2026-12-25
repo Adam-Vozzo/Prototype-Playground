@@ -69,5 +69,8 @@ export const bodies: Record<Who, Body> = {
     name: 'Mr Snell', load: get(() => import('../models/Snell.glb?url'), async () => (await import('./snell')).snell),
     radius: 0.4, height: 3, room: 2.2, struck: ['clink', 0.6, 'clink', 0xc3c9ca], turned: 'clink', pogo: false, lift: 1.25,
   },
-  farthing: { ...plain, name: 'Farthing', stand: [0.15, 0x6f6a62], radius: 0.18, height: 0.38, room: 1.6 },
+  farthing: {
+    name: 'Farthing', load: get(() => import('../models/Farthing.glb?url'), async () => (await import('./farthing')).farthing),
+    radius: 0.18, height: 0.38, room: 1.6, struck: ['nib-alarm', 0.8, 'lint', 0x6f6a62], turned: 'none', pogo: true, lift: 1.35,
+  },
 };
