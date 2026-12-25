@@ -80,37 +80,72 @@ export function lid(r: Room, R: number) {
 /* ---------- the herd ---------- */
 /** While it blows the herd keeps to its round, one behind another: down into the wind and home before it. */
 export function herding(r: Room) {
-  const round = spots(r, 'round'),
-    known = new WeakSet<Entity>();
-  if (!round.length || r.flag('#carder')) return;
-  let look = 0,
-    n = 0;
-  const join = (c: Creature) => {
-    known.add(c);
-    // They set off from wherever along it they are.
-    let at = round.reduce((b, p, i) => (p.distanceToSquared(c.pos) < round[b].distanceToSquared(c.pos) ? i : b), 0);
-    const pace = 1.5 + (n++ % 3) * 0.08;
-    let rest = 0;
-    c.behaviours.push({
-      name: 'walking the round',
-      want: () => (r.flag('#carder') || c.game.time < rest ? 0 : 0.4),
-      run(dt) {
-        const to = round[at],
-          went = c.go(to, pace, 1.6, 'walk');
-        c.doing = 'walking the round, with its eyes shut';
-        if (went === 'there') at = (at + 1) % round.length;
-        else if (went === 'lost' || c.stuck > 3) {
-          at = (at + 1) % round.length;
-          rest = c.game.time + 1.5;
-        }
-        void dt;
-      },
-    });
+  const line = spots(r, 'round'),
+    fold = spots(r, 'fleece');
+  if (line.length < 2 || r.flag('#carder')) return;
+  const far = [0];
+  for (let i = 1; i < line.length; i++) far.push(far[i - 1] + line[i].distanceTo(line[i - 1]));
+  const whole = far.at(-1)!,
+    herd: Creature[] = [],
+    GAP = 3.1,
+    /** Where along the round, `s` metres from the fold. */
+    along = (s: number, out: T.Vector3) => {
+      let i = 1;
+      while (i < line.length - 1 && far[i] < s) i++;
+      return out.lerpVectors(line[i - 1], line[i], Math.min(1, Math.max(0, (s - far[i - 1]) / (far[i] - far[i - 1]))));
+    },
+    spot = new Map<Creature, T.Vector3>(),
+    { player } = r.game;
+  let front = -1,
+    wait = 30,
+    look = 0;
+  const place = (c: Creature, i: number) => {
+    const s = front - i * GAP,
+      at = spot.get(c)!;
+    return s < 0 || s > whole ? at.copy(fold[i % fold.length]) : along(s, at);
   };
   r.every((dt) => {
-    if ((look -= dt) > 0) return;
-    look = 1;
-    for (const e of r.game.things.all) if ((e as Partial<Creature>).species === 'fleece' && !known.has(e) && !(e as { sixth?: boolean }).sixth) join(e as Creature);
+    if ((look -= dt) < 0) {
+      look = 1;
+      for (const e of r.game.things.all) {
+        const c = e as Creature & { sixth?: boolean };
+        if (c.species !== 'fleece' || c.sixth || spot.has(c)) continue;
+        spot.set(c, new T.Vector3());
+        // Two may have been put down on the same spot, and then neither can move.
+        const free = fold.filter((f) => herd.every((o) => Math.hypot(o.pos.x - f.x, o.pos.z - f.z) > 2.6));
+        if (herd.some((o) => o.pos.distanceTo(c.pos) < 2.4) && free.length) c.pos.copy(free[0]);
+        herd.push(c);
+        c.behaviours.push({
+          name: 'walking the round',
+          want: () => (r.flag('#carder') ? 0 : front < 0 ? 0.2 : 0.55),
+          run() {
+            const at = place(c, herd.indexOf(c)),
+              off = Math.hypot(at.x - c.pos.x, at.z - c.pos.z);
+            c.doing = front < 0 ? 'resting in the lee, before the next round' : 'walking the round, with its eyes shut';
+            // Always on the move: the place itself walks on in front of it.
+            if (c.go(at, Math.min(2.7, 1.1 + off * 0.45), front < 0 ? 1.4 : 0.5, 'walk') !== 'going') c.play('idle');
+          },
+        });
+      }
+      for (let i = herd.length; i--; ) if (herd[i].gone || herd[i].dead) herd.splice(i, 1);
+    }
+    if (front < 0) {
+      // They don't set off alone if there is anybody to take along.
+      const near = r.game.world?.here?.id === r.id && player.pos.distanceTo(fold[0]) < 15;
+      wait -= dt * (near ? 8 : 1);
+      if (wait < 0 && herd.length) front = 0;
+      return;
+    }
+    // It waits for whoever is a little behind, and not for whoever has other plans.
+    const lag = herd.reduce((m, c, i) => {
+      const off = front - i * GAP < 1 ? 0 : c.pos.distanceTo(place(c, i));
+      return off > 11 ? m : Math.max(m, off);
+    }, 0);
+    front += dt * 1.65 * Math.min(1, Math.max(0, (6 - lag) / 3));
+    if (front > whole + herd.length * GAP) {
+      front = -1;
+      wait = 40;
+    }
   });
 }
 

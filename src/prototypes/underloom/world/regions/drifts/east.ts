@@ -74,6 +74,7 @@ const thicket: Shape = (m, r) => {
 };
 
 /* ---------- The Fleece Walk ---------- */
+const BALES = 9;
 const walk: Shape = (m, r) => {
   const low = after(r) ? 2 : 0,
     wave = swell(r),
@@ -139,9 +140,9 @@ const walk: Shape = (m, r) => {
   portal(m, r, 'dr-5');
   rags(m, r, way, ground, { every: 12, from: 6, off: 2.4, lit: (i) => i % 4 === 2, blow: Math.PI, h: 3.2 });
   r.mark('sixth', 13, ground(13, 30), 30, Math.PI);
-  for (const [x, z, yaw] of [[-13.6, -14, 0], [-9.4, -8, 0.1], [-13, -2, 0], [-9, 5, -0.1], [-12.8, 12, 0], [8, 10, 3.1]] as const) r.mark('fleece', x, ground(x, z), z, yaw);
-  // Things to stand behind: bales off the last cart, one every nine metres, left and right.
-  for (const [x, z, h, yaw] of [[-14.6, -13.6, 2.6, 0.2], [-8.4, -5.4, 2.5, -0.15], [-14.4, 3.2, 2.7, 0.1], [-8.2, 11.6, 2.5, 0.25], [-14, 20.4, 2.6, -0.2]] as const) k.bale(m, x, ground(x, z) - 0.25, z, 3.2, h, 2, { yaw });
+  for (const [x, z, yaw] of [[-9.6, -22.6, 0], [-13.4, -22.4, 0.5], [-8, -26, -0.3], [-13.6, -26.4, 0.1], [-9.4, -29.6, 0], [-13.2, -30, 0.4]] as const) r.mark('fleece', x, ground(x, z), z, yaw);
+  // Things to stand behind, off the back of the last cart as it went: down the wall side, a slide apart.
+  for (let i = 0; i < BALES; i++) k.bale(m, -15, ground(-15, -16.6 + i * 5) - 0.25, -16.6 + i * 5, 2.9, 2.5 + 0.12 * Math.sin(i * 5), 1.8, { yaw: 0.14 * Math.sin(i * 1.7) });
   if (!low) {
     // Out of the horn, down the west side. Nobody on two feet gets on against it; whoever is behind something can.
     m.zone('wind', -11.6, 0, 4, 11.6, 16, 50, { way: [0, 0, -15] });
@@ -149,11 +150,12 @@ const walk: Shape = (m, r) => {
     m.zone('cold', -11.6, 0, 0, 12, 28, 78, { force: 0.8 });
     m.zone('cold', 6.4, 0, 0, 23, 28, 78, { force: 0.45 });
   }
-  r.mark('brazier', -15.6, ground(-15.6, -27.4), -27.4);
-  r.mark('brazier', 0.6, ground(0.6, 36.4), 36.4);
+  // Fires stand well off it: Fleeces bolt from fire.
+  r.mark('brazier', -15.4, ground(-15.4, -36.4), -36.4);
+  r.mark('brazier', -15, ground(-15, 36.6), 36.6);
   r.mark('brazier', 5.4, ground(5.4, -29), -29);
-  // The herd's round: down into the wind, about, and home with it behind them.
-  for (const [x, z] of [[-11, -17], [-11, -4], [-11, 8], [-11, 20], [-8, 29], [1, 31.4], [8.6, 25], [9, 10], [8.4, -6], [7.6, -20], [8.6, -8], [9.4, 14], [6, 30], [-4, 31.4], [-11, 26]] as const) r.mark('round', x, ground(x, z), z);
+  // The herd's round: from the fold in the lee of the end wall down into the wind, about, and home with it behind them.
+  for (const [x, z] of [[-10, -25], [-9.6, -18], [-9.6, 0], [-9.8, 20], [-8, 29], [1, 31.4], [8.6, 25], [9.4, 12], [6.4, 14], [6, 27], [-4, 31.4], [-9.4, 26], [-8.6, 0], [-9, -18], [-11, -25]] as const) r.mark('round', x, ground(x, z), z);
   r.mark('den', 14.6, ground(14.6, 36), 36);
 };
 /* ---------- White Den ---------- */

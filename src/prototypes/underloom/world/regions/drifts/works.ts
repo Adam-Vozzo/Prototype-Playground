@@ -53,11 +53,11 @@ const mill: Shape = (m, r) => {
   // The feeder of the first card, across the way north. What wind there is comes out under it.
   const F: Coat = { ...old, tint: 0x8a7b74 };
   for (const s of [-1, 1]) m.box(-3.7 + s * 2.9, 0, -18.2, 1.2, 4.6, 6.4, F);
-  m.box(-3.7, 1.05, -16.5, 4.6, 3.55, 3, F);
+  m.box(-3.7, 1.05, -16.1, 4.6, 3.55, 2.2, F);
   m.box(-3.7, 4.6, -18.2, 7.2, 0.4, 6.6, F);
   k.roller(m, -3.7, 5.9, -16.6, 1.7, 6.4, { stand: false, wool: true });
   k.belt(m, [[-3.7, 5.2, -15.2], [-3.7, 4.2, -13.6], [-3.7, 2.6, -12.2]], 3.6, { solid: false });
-  if (!low) m.zone('wind', -3.7, 0, -14.4, 3.4, 1.1, 8, { way: [0, 0, 24] });
+  if (!low) m.zone('wind', -3.7, 0, -16, 4.4, 1.1, 2.6, { way: [0, 0, 24] });
   k.stove(m, r, -14.6, 0, 18.6, { pipe: 8.6 });
   k.light(m, r, -4, A + 9, 14, { drop: 4, reach: 14, power: 1.7 });
   k.light(m, r, 12, B + 8.4, -10, { drop: 3, reach: 13, power: 1.5 });
