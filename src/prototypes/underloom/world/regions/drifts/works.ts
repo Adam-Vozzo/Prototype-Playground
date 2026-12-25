@@ -1,0 +1,183 @@
+/** The working floors under all that: the old mill with its attic window, the drum shop, the store with the coats, the picker hall, and a loft of lost things. */
+import type { Shape } from '../../types';
+import {
+  after, boards, c, columns, dark, duct, flight, gallery, girder, hump, iron, k, land, lineShaft, old, portal, pressed, rail, swell, track, turned, windows,
+  type Coat, type Ground, type Mason,
+} from './mill';
+
+const sooty: Coat = { ...old, tint: 0x6e6264 },
+  brown: Coat = { tex: 'brick', tint: 0xa58a7a, solid: 'stone', foot: 0.35 };
+/** A floor of boards on joists, with its thickness and what is under it. */
+function storey(m: Mason, x0: number, x1: number, z0: number, z1: number, y: number, o: { coat?: Coat; joists?: boolean; skip?: string } = {}) {
+  const w = x1 - x0,
+    d = z1 - z0,
+    x = (x0 + x1) / 2,
+    z = (z0 + z1) / 2;
+  m.box(x, y - 0.22, z, w, 0.22, d, { ...sooty, cell: 2.6 }, o.skip ?? '', o.coat ?? { ...boards, tint: 0x9a8c86 });
+  if (o.joists ?? true) c.joists(m, [x0 + 0.3, y - 0.22, z0], [x1 - 0.3, y - 0.22, z0], d, sooty, { every: 2, h: 0.32 });
+}
+
+/* ---------- The Buried Mill ---------- */
+const mill: Shape = (m, r) => {
+  const low = after(r),
+    A = 18,
+    B = 9,
+    heap: Ground = (x, z) => 0.04 + (low ? 1.2 : 3.4) * hump(x, z, 0.5, 0, 15, 16) + (low ? 0.4 : 1.8) * hump(x, z, -17, 3, 9, 18) + 0.7 * hump(x, z, 17, 1, 8, 12);
+  r.floor({ ...boards, tint: 0x94867e });
+  land(m, r, heap, { step: 1.6, coat: (_x, _z, y) => (y < 0.12 ? null : k.floor) });
+  r.walls(brown, { reveal: old });
+  r.ceiling(sooty, { y: 30 });
+  c.joists(m, [-17, 30, -21.3], [17, 30, -21.3], 42.6, sooty, { every: 4, h: 0.5 });
+  for (const z of [-14, 2, 14]) girder(m, [-17.4, 29.4, z], [17.4, 29.4, z], 1.2, { every: 3 });
+  // Three floors, and the hole where the hopper came down through two of them.
+  storey(m, -17.4, 17.4, 5, 21.4, A);
+  storey(m, -17.4, -8.6, -8, 5, A);
+  storey(m, -17.4, 17.4, -21.4, -3, B);
+  storey(m, 7.4, 17.4, -3, 4, B);
+  c.brokenEdge(m, [-8.5, A - 0.015, 5.01], [17.3, A - 0.015, 5.01], { ...boards, tint: 0x9a8c86 }, { reach: 0.9 });
+  c.brokenEdge(m, [7.3, B - 0.015, -3.01], [-17.3, B - 0.015, -3.01], { ...boards, tint: 0x9a8c86 }, { reach: 0.9 });
+  columns(m, r, 0, B - 0.5, { r: 0.3, skip: (x, z) => z === -18 || (x === -8 && z < -8) || (x === 0 && z === -2) });
+  columns(m, r, B, A - 0.5, { r: 0.27, skip: (x, z) => (z > -3 && x < 7) || x > 15 });
+  columns(m, r, A, 28.4, { r: 0.25, skip: (_, z) => z < 5 });
+  // The wind main, through the attic from end to end.
+  duct(m, [[-6, 28, -21.5], [-6, 28, 21.5]], 1.3);
+  // Down.
+  flight(m, [-13, B, -18.2], [-13, A, -7.9], 2.4, { rail: 'r' });
+  flight(m, [10.2, 0, 14], [10.2, B, 3.9], 2.3, { rail: 'l' });
+  // Glass, with the drift against it.
+  for (const s of ['e', 'w'] as const) {
+    for (const [y, h] of [[1.6, 5], [B + 1.4, 5], [A + 1.4, 6]] as const) windows(m, r, s, y, 2.8, h, { packed: low ? 0.08 : y < A ? 0.92 : 0.5, lit: low ? 0.85 : 0.5, tint: low ? 0xe6e2f0 : 0xb9bce0, skip: (z) => (s === 'e' && y < 3 && Math.abs(z - 11.3) < 4) || (y > A && z < 5) });
+  }
+  m.lamp(0, 24, -6, 0xcfd0ee, 26, low ? 1.6 : 1);
+  m.lamp(-12, 4, -2, 0xb4b8e4, 16, 1);
+  // The feeder of the first card, across the way north. What wind there is comes out under it.
+  const F: Coat = { ...old, tint: 0x8a7b74 };
+  for (const s of [-1, 1]) m.box(-3.7 + s * 2.9, 0, -18.2, 1.2, 4.6, 6.4, F);
+  m.box(-3.7, 1.05, -16.5, 4.6, 3.55, 3, F);
+  m.box(-3.7, 4.6, -18.2, 7.2, 0.4, 6.6, F);
+  k.roller(m, -3.7, 5.9, -16.6, 1.7, 6.4, { stand: false, wool: true });
+  k.belt(m, [[-3.7, 5.2, -15.2], [-3.7, 4.2, -13.6], [-3.7, 2.6, -12.2]], 3.6, { solid: false });
+  if (!low) m.zone('wind', -3.7, 0, -14.4, 3.4, 1.1, 8, { way: [0, 0, 24] });
+  k.stove(m, r, -14.6, 0, 18.6, { pipe: 8.6 });
+  k.light(m, r, -4, A + 9, 14, { drop: 4, reach: 14, power: 1.7 });
+  k.light(m, r, 12, B + 8.4, -10, { drop: 3, reach: 13, power: 1.5 });
+  k.light(m, r, -9, 8.4, 11, { drop: 3, reach: 12, power: 1.5 });
+  for (const d of ['dr-6', 'dr-7', 'dr-14']) portal(m, r, d, { lamp: d !== 'dr-7' });
+};
+
+/* ---------- Carding Drums ---------- */
+/** The three drums: how high, how far along, how thick. Their live halves turn; when the wind has stopped they stand in the shape. */
+export const DRUMS = [{ y: 12.1, z: 10.4, R: 3 }, { y: 5.5, z: 1.6, R: 3.4 }, { y: 9.4, z: -8.4, R: 4.4 }] as const;
+const drums: Shape = (m, r) => {
+  const low = after(r),
+    D = 8,
+    wave = swell(r),
+    pit: Ground = (x, z) => 0.6 + 2.4 * hump(x, z, 0, -18, 30, 18) + 1.6 * hump(x, z, -8, 14, 16, 22) + 0.4 * wave(x, z, 8);
+  r.floor({ ...boards, tint: 0x7a6e6c });
+  land(m, r, pit, { step: 2 });
+  r.walls(brown, { reveal: old });
+  r.ceiling(sooty, { y: 19.2 });
+  c.joists(m, [-13, 19.2, -25.3], [13, 19.2, -25.3], 50.6, sooty, { every: 4.4, h: 0.4 });
+  for (const z of [-22, -14, -2, 6, 16]) girder(m, [-13.4, 18.8, z], [13.4, 18.8, z], 1, { every: 2.6 });
+  // In at the top, and down to the working deck.
+  storey(m, -13.4, 13.4, 20.4, 25.4, 14);
+  rail(m, [-13, 14, 20.6], [-1.6, 14, 20.6]);
+  rail(m, [2.2, 14, 20.6], [13, 14, 20.6]);
+  flight(m, [0.3, D, 14.2], [0.3, 14, 20.5], 2.6, { rail: 'lr' });
+  storey(m, -9, 9, 5.4, 15, D);
+  storey(m, -9, 9, -3.6, -2.2, D, { joists: false });
+  storey(m, -13.4, 13.4, -25.4, -13.2, D);
+  gallery(m, [-9, 14, -14.6], [11, 14, -14.6], 2.4, { hold: 'rod', roof: 18.6, rail: 'l', open: [[0, 3], [17, 20]] });
+  flight(m, [-8, D, -24.4], [-8, 14, -15.8], 2.2, { rail: 'l' });
+  // Out of the pit again.
+  flight(m, [-11.4, pit(-11.4, 2), 2], [-11.4, D, 11], 1.9, { rail: 'r' });
+  storey(m, -13.4, -9, 10.8, 13, D, { joists: false });
+  for (const s of [-1, 1])
+    for (const d of DRUMS)
+      // Frames the drums hang in. They are as wide as the hall's walk, so nobody goes round.
+      m.at(s * 8.8, 0, d.z, Math.PI / 2, () => {
+        const w = d.R * 2 + 1.6,
+          top = d.y + d.R * 0.4;
+        m.box(-w / 2 + 0.3, 0, 0, 0.6, top, 0.5, iron);
+        m.box(w / 2 - 0.3, 0, 0, 0.6, top, 0.5, iron);
+        m.box(0, d.y - 0.5, 0, w, 1, 0.6, { ...iron, tint: 0x8a8490 });
+        // Wire guards, so that nobody lost another sleeve.
+        m.box(0, Math.max(5.2, d.y + 0.5), 0, w, 13.4 - Math.max(5.2, d.y + 0.5), 0.12, { tex: 'grate', tint: 0x9a94a2, solid: 'metal' }, 'tbew');
+        turned(m, 0, d.y - 0.6, 0, [[0, 0.9], [1.2, 0.9]], 8, dark);
+      });
+  if (low) for (const d of DRUMS) k.roller(m, 0, d.y, d.z, d.R * 2, 16.4, { stand: false });
+  lineShaft(m, [-11, 16.6, 19], [-11, 16.6, -23], { every: 8.4, roof: 18.8, to: [null, [-10, 12, 10.4], [-10, 6, 1.6], [-10, 10, -8.4], null] });
+  k.light(m, r, 0.3, 18.8, 23, { drop: 1, reach: 12, power: 1.8 });
+  k.light(m, r, 6, 18, -20, { drop: 3, reach: 14, power: 1.8 });
+  k.light(m, r, -10.5, 13, 6, { drop: 1, reach: 14, power: 1.6 });
+  portal(m, r, 'dr-7', { lamp: false });
+  portal(m, r, 'dr-8');
+};
+
+/* ---------- The Needle Room ---------- */
+const needleroom: Shape = (m, r) => {
+  r.floor({ ...boards, tint: 0x9c8a7c });
+  r.walls(brown, { reveal: old });
+  r.ceiling(sooty, { y: 11.2 });
+  c.joists(m, [-11, 11.2, -15.3], [11, 11.2, -15.3], 30.6, sooty, { every: 2.2, h: 0.3 });
+  columns(m, r, 0, 10.8, { r: 0.24, skip: (x, z) => z > 12 && x > 0 && x < 4 });
+  // The notice board: cork, wall to wall. The shop was on the other side of it; the notices were for them.
+  m.box(0, 0, 10, 22.8, 7.4, 0.8, { tex: 'cork', tint: 0xb39a78, solid: 'cork' });
+  m.box(0, 7.4, 10, 22.8, 0.3, 1.1, old);
+  // Crates on the far side: whoever comes that way can climb back.
+  for (const [x, z, w, h] of [[9.6, 13.6, 3, 1.5], [9.9, 11.5, 2, 3], [7.4, 11.5, 2, 4.5], [4.9, 11.5, 2, 6]] as const) m.box(x, 0, z, w, h, 1.9, { ...old, tint: 0x9a8878 }, 'b');
+  // Forty coats, on three rails with two sides.
+  for (const x of [-7, -1, 5]) {
+    m.box(x, 0, -5, 0.3, 3.3, 17, { ...old, tint: 0x85756e });
+    k.hooks(m, [x + 0.16, 2.8, -13.2], [x + 0.16, 2.8, 3.2], { each: 1.5, hold: false });
+    k.hooks(m, [x - 0.16, 2.8, 3.2], [x - 0.16, 2.8, -13.2], { each: 1.7, hold: false });
+  }
+  k.light(m, r, -9.5, 11, 6, { drop: 5, reach: 13, power: 1.8 });
+  k.light(m, r, 8, 11, -8, { drop: 5, reach: 13, power: 1.6 });
+  k.light(m, r, 2, 11, 13.4, { drop: 3, reach: 10, power: 1.5 });
+  portal(m, r, 'dr-8', { lamp: false });
+  portal(m, r, 'dr-9', { lamp: false });
+};
+
+/* ---------- Picker Hall ---------- */
+const pickerhall: Shape = (m, r) => {
+  const wave = swell(r),
+    ground: Ground = pressed((x, z) => 1.1 + 0.9 * wave(x, z, 9) + 1.6 * hump(x, z, 10, 12, 22, 14) + 1.4 * hump(x, z, -14, 12, 14, 20), [track([[-5.7, 0, -15.8], [-5.7, 0.2, -12], [-2, 0.9, -7]], 2.6)], 3);
+  r.floor({ ...boards, tint: 0x7a6e6c });
+  land(m, r, (x, z) => Math.max(0.03, ground(x, z)), { step: 1.9 });
+  r.walls(brown, { reveal: old });
+  r.ceiling(sooty, { y: 47.3 });
+  for (const z of [-10, -2, 6]) girder(m, [-15.4, 46.2, z], [15.4, 46.2, z], 1.4, { every: 2.6 });
+  // The mill's columns, lagged with cork so that nothing should strike a spark off them.
+  for (const [x, z, s, n] of [[-6, -2, 3.2, 5], [2, 6, 3, 4], [10, -10, 3, 3], [10, 6, 3.4, 5], [-6, 6, 2.6, 3], [2, -10, 2.4, 2]] as const) k.corkPillar(m, x, 0, z, s, 45.6, { shelves: n });
+  // The wind main, on its way from the Blow Room.
+  duct(m, [[15.5, 34, -13], [-15.5, 34, -13]], 1.3);
+  // What is left of three floors, round the walls.
+  for (const y of [12, 23, 34]) {
+    storey(m, -15.4, 15.4, 13.4, 15.4, y, { joists: false });
+    storey(m, -15.4, -13.2, -15.4, 13.4, y, { joists: false });
+    for (const z of [-10, -2, 6]) m.box(-14.3, y - 0.9, z, 2.2, 0.68, 0.4, dark);
+  }
+  for (const s of ['w', 's', 'n'] as const) for (const y of [2.6, 14, 25, 36]) windows(m, r, s, y, 2.6, 6, { packed: y < 20 ? 0.9 : 0.4, lit: 0.35 + y * 0.012, tint: 0xc4c4e6, skip: (u) => Math.abs(u) > 13 });
+  gallery(m, [14, 10, -15.2], [14, 10, -9.4], 2.8, { hold: 'left', rail: '' });
+  storey(m, 9.8, 14.8, 11.8, 15.4, 30);
+  for (const y of [8, 20, 32, 42]) m.lamp(0, y, 0, 0xc8c6e8, 24, 0.9);
+  portal(m, r, 'dr-9');
+  portal(m, r, 'dr-10');
+  portal(m, r, 'dr-13');
+};
+
+/* ---------- The Sorting Loft ---------- */
+const sortingloft: Shape = (m, r) => {
+  r.floor({ ...boards, tint: 0xa3917f });
+  r.walls(brown, { reveal: old });
+  r.ceiling(sooty, { y: 11 });
+  c.joists(m, [-11, 11, -11.3], [11, 11, -11.3], 22.6, sooty, { every: 2.2, h: 0.32 });
+  columns(m, r, 0, 10.6, { r: 0.24 });
+  for (const [x, z] of [[-6.4, -2], [3, -2], [-3, 3.5], [6.6, 3.5], [-6.4, 9]] as const) k.finds(m, x, 0, z, { w: 5, rows: 5 });
+  k.light(m, r, -7.7, 10.8, -8, { drop: 4, reach: 13, power: 1.8 });
+  k.light(m, r, 5, 10.8, 5.4, { drop: 4, reach: 13, power: 1.8 });
+  portal(m, r, 'dr-13', { lamp: false });
+};
+
+export default { mill, drums, needleroom, pickerhall, sortingloft };

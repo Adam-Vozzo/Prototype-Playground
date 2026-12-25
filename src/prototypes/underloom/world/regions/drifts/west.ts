@@ -1,0 +1,217 @@
+/** The west end of the mill: the gate the wool came in by, the mixing floor under its hill of lint, and the warm store beneath, where Wray lives. */
+import type { Shape } from '../../types';
+import {
+  after, along, beam, boards, c, chance, column, columns, dark, deco, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, old, paneFor, portal, pressed, rags, smooth, swell, track, turned, wall, windows,
+  type Coat, type Ground, type Mason, type P,
+} from './mill';
+
+const moss: Coat = { tex: 'slab', tint: 0x7f8a72, solid: 'stone', foot: 0.35 },
+  damp: Coat = { tex: 'slab', tint: 0x7d8070, solid: 'stone', foot: 0.55 };
+
+/* ---------- Lint Gate ---------- */
+/** A comb as wide as an arch, points down: how you shut a mill against wool. Runs along x, its back at y. */
+function portcullis(m: Mason, x: number, y: number, z: number, w: number, teeth: number) {
+  m.box(x, y, z, w, 0.7, 0.36, { ...dark, solid: 'metal' });
+  m.box(x, y + 0.7, z, w * 0.96, 0.16, 0.5, deco(iron));
+  const n = Math.round(w / 0.42);
+  for (let i = 0; i < n; i++) {
+    const u = x - w / 2 + ((i + 0.5) / n) * w,
+      bent = i % 9 === 4 ? 0.3 : 0;
+    m.bar([u, y + 0.1, z], [u + bent, y - teeth * (i % 9 === 4 ? 0.7 : 1), z + bent], 0.06, deco({ ...iron, tint: 0xb0aab6 }), 4, 0.02);
+  }
+}
+const lintgate: Shape = (m, r) => {
+  r.daylight();
+  r.outlook();
+  const low = after(r) ? 0.5 : 0,
+    way = track([[-2.4, 0.02, 4], [2, 0.05, 4], [7, 0.12, 2.6], [12, 0.12, 0.7], [18, 0, 0.3]], 2.6),
+    wave = swell(r),
+    ground: Ground = pressed((x, z) => {
+      const side = smooth(4, 15, Math.abs(z - 2)),
+        east = smooth(0, 5, x);
+      return Math.max(0.02, east * (0.5 + side * 3.4 + wave(x, z, 9) * 0.5) - low * side * 2);
+    }, [way], 3);
+  // The yard side: the Thrums' own floor, and roots that came to look and went no further.
+  m.quad([-17.4, 0, 17.4], [0.1, 0, 17.4], [0.1, 0, -17.4], [-17.4, 0, -17.4], moss);
+  m.box(9, 0, 0, 17, 0.01, 34.8, { ...boards, tint: 0x857a78 }, 'bnsew');
+  r.wall('w', damp, { reveal: old });
+  for (const s of ['n', 'e', 's'] as const) r.wall(s, wall, { reveal: old });
+  // The mill's outer wall and its arch.
+  const T = 1.8;
+  m.at(0, 0, 4, Math.PI / 2, () => c.archway(m, 0, 0, 0, 26.8, 27.4, 10, 11.2, T, { ...wall, tint: 0xa9958c }, { ring: { ...old, tex: 'slab', tint: 0xa29a96 }, stones: 13 }));
+  m.box(0, 0, -13.4, T, 27.4, 8, { ...wall, tint: 0xa9958c });
+  m.at(0, 0, 4, Math.PI / 2, () => {
+    portcullis(m, 0, 8.6, -0.1, 9.8, 2.8);
+    for (const s of [-1, 1]) m.bar([s * 3.6, 9.4, -0.1], [s * 3.6, 13, 1.4], 0.06, deco(dark), 5);
+  });
+  // The line.
+  m.box(-0.95, 0, 4, 0.16, 0.03, 10, deco({ tex: 'iron', tint: 0xe8c878 }));
+  // Overhead.
+  m.box(-8.8, 20.4, 0, 16, 0.6, 34.8, { tex: 'plank', tint: 0x5c564e }, 't');
+  c.joists(m, [-16.6, 20.3, -17.2], [-1, 20.3, -17.2], 34.4, { tex: 'plank', tint: 0x544c44 }, { every: 4, h: 0.6 });
+  glazing(m, r, { y: 22, rise: 4.4, x: [0.9, 17.5], missing: (x, z) => x > 6 && x < 14 && z > -6 && z < 6 });
+  for (const z of [-12, -4, 12]) column(m, 8, 0, z, 22, { foot: true });
+  land(m, r, ground, { x: [0.9, 17.4], z: [-17.4, 17.4], step: 1.65, ways: [way] });
+  // A tongue of it through the arch, and no further.
+  const lip = c.spline([[0.9, 0.06, -1], [-1.7, 0.03, 0.6], [-1.3, 0.04, 2.4], [-2.6, 0.03, 4.4], [-1.5, 0.04, 6.4], [-2, 0.03, 8], [0.9, 0.06, 9]], 14) as P[];
+  for (let i = 1; i < lip.length; i++) m.tri([0.9, 0.12, 4], lip[i - 1], lip[i], { ...k.floor, cell: 99, solid: false });
+  // Up to the winch, over the arch, and down on the other side by the wool.
+  flight(m, [15.4, ground(15.4, -15.6), -15.6], [6.4, 6.2, -15.6], 1.9, { rail: 'r', floor: ground });
+  gallery(m, [6.5, 6.2, -15.6], [1, 6.2, -15.6], 2, { hold: 'post', floor: ground, rail: 'r' });
+  flight(m, [2, 6.2, -14.6], [2, 12.6, -4.4], 1.9, { rail: 'r', floor: ground });
+  gallery(m, [2, 12.6, -4.5], [2, 12.6, 14], 2, { hold: 'left', rail: 'r' });
+  // The tally hut, where wool was weighed and people were counted.
+  m.at(12.6, 0, -11.2, 0, () => {
+    m.box(0, 0, 0, 5, 3.2, 4, { ...old, tint: 0x8f8588 }, 'b');
+    k.cap(m, 0, 3.2, 0, 5.5, 4.5, 0.4);
+    k.cornice(m, [-2.7, 3.3, 2.25], [2.7, 3.3, 2.25], { h: 0.7 });
+    m.quad([-0.9, 1.2, 2.02], [1.5, 1.2, 2.02], [1.5, 2.5, 2.02], [-0.9, 2.5, 2.02], { tex: 'frostpane', tint: 0xffc890, glow: 1, solid: false, cell: 3 }, [[0, 0], [2, 0], [2, 1], [0, 1]]);
+    m.lamp(0.3, 1.9, 3.2, 0xffb868, 9, 1.8);
+    r.halo(0.3, 1.9, 2.3, 0xffb060, 1.6, 0.7);
+  });
+  portal(m, r, 'dr-1');
+  portal(m, r, 'dr-road');
+  portal(m, r, 'dr-wool', { tint: 0x7a6a5a });
+  // Wray's wool, waiting for a day without wind.
+  for (const [x, y, z, w, h, d, yaw] of [[-14.8, 0, -7, 2.4, 1.4, 2, 0.1], [-14.6, 1.4, -7.1, 2, 1.2, 1.7, -0.15], [-14.9, 0, -9.6, 2.2, 1.3, 1.9, 0.3], [-11.8, 0, -8, 2, 1.2, 1.7, -0.5], [-15.2, 0, 5, 2.4, 1.4, 2.2, 0.05]] as const) k.bale(m, x, y, z, w, h, d, { yaw });
+  k.dune(m, 13, 0.2, 13, 9, 7, 2.6 - low, { yaw: 0.4 });
+  k.light(m, r, -9, 20, 8, { drop: 7, color: 0xa9d08a, reach: 15, power: 1.7 });
+  k.light(m, r, -9.5, 20, -9, { drop: 9, color: 0xa9d08a, reach: 14, power: 1.5 });
+  m.lamp(4, 9, 3, 0xe6e2f4, 22, 1.4);
+};
+
+/* ---------- First Field ---------- */
+/** The mixing floor: wool was heaped here from the gallery and walked down by hand. Nobody has stopped heaping. */
+const field: Shape = (m, r) => {
+  const low = after(r) ? 2 : 0,
+    down = (p: P): P => [p[0], Math.max(0.03, p[1] - low * smooth(0.2, 3, p[1])), p[2]],
+    wave = swell(r),
+    // The way people walk, the way to the shed, and the gully everybody's sledge has been down.
+    way = track([[-39, 25.2, 2], [-35, 23, 12], [-25, 17.4, 23], [-12, 11.4, 28], [2, 6.4, 24], [14, 3.2, 13], [24, 1.4, 1], [31, 0.5, -14], [37.6, 0.1, -32], [39.3, 0, -43.4]].map((p) => down(p as P)), 2.4),
+    side = track([[24, 1.4, 1], [30, 0.7, 15], [37, 0.2, 25], [43.4, 0, 28.3]].map((p) => down(p as P)), 2.4),
+    gully = track([[-39, 25.2, -1], [-31, 21.4, -4], [-20, 14.6, -7], [-8, 8.4, -7], [6, 3.6, -4], [24, 1.4, 1]].map((p) => down(p as P)), 4.4),
+    // Heaped against the west wall, highest under the gap in the gallery's rail.
+    heap = (x: number, z: number) => 25.4 * (0.5 + 0.5 * Math.exp(-(((z + 0) / 24) ** 2))) * (1 - smooth(-43, 21 + 7 * Math.sin(z / 13), x)),
+    hills = (x: number, z: number) =>
+      4.6 * hump(x, z, 10, -22, 34, 20, 0.1) + 5.4 * hump(x, z, 24, 36, 34, 17) + 3.8 * hump(x, z, 35, 5, 15, 17) + 4 * hump(x, z, -4, -40, 40, 16) + 2.6 * hump(x, z, 42, -14, 10, 26) + 3 * hump(x, z, -6, 42, 40, 12),
+    ground: Ground = pressed((x, z) => {
+      const y = Math.max(heap(x, z) + 0.35 * wave(x, z, 11), 0) + hills(x, z) + 0.7 + 0.55 * wave(x, z, 9);
+      return Math.max(0.03, y - low);
+    }, [gully, way, side], 4);
+
+  r.floor({ ...boards, tint: 0x857a78 });
+  land(m, r, ground, { step: 2.35, ways: [way, side] });
+
+  // The mill: walls, windows, trusses, a column every sixteen metres.
+  r.wall('s', wall, { reveal: old });
+  r.wall('e', wall, { reveal: old });
+  r.wall('w', wall, { reveal: old });
+  r.wall('n', wall, { to: 24.6, reveal: old });
+  windows(m, r, 's', 8, 3.4, 15, { every: 2, packed: low ? 0.12 : 0.34, reach: 0 });
+  windows(m, r, 'e', 7, 3.4, 13, { every: 2, packed: low ? 0.2 : 0.5 });
+  const roof = 29.6,
+    gaps = [paneFor(-36, 25, 2, roof), paneFor(10, 9, -20, roof), paneFor(30, 1, -4, roof), paneFor(-14, 12, 26, roof)];
+  glazing(m, r, { y: roof, rise: 2.2, missing: (x, z) => gaps.some(([a, b]) => Math.abs(x - a) < 5 && Math.abs(z - b) < 6) });
+  columns(m, r, ground, roof - 1.2, { every: 2, r: 0.44 });
+
+  // The drying louvres along the north: some boards left, and the hall beyond.
+  along(m, r, 'n', (long) => {
+    for (let x = -40; x <= 40; x += 8) m.box(x - 2, 24.6, -0.3, 0.6, 5, 0.6, { ...dark });
+    m.box(0, 24.6, -0.3, long * 2, 0.5, 0.7, { ...old, tint: 0xa39890 });
+    m.box(0, 29.2, -0.3, long * 2, 0.5, 0.7, deco(dark));
+    const rnd = chance(m, 1, 2, 3);
+    for (let i = 0; i < 11; i++) {
+      const x = -42 + i * 8 - 2 + 4;
+      if (i === 1 || i === 2 || i === 5) continue;
+      for (let j = 0; j < 6; j++) if (rnd() < 0.82) m.at(x, 25.4 + j * 0.64, -0.3, 0, () => beam(m, [-3.6, 0, 0], [3.6, rnd() < 0.15 ? -0.5 : 0, 0], 0.5, 0.05, { ...deco(old), solid: false }));
+      m.clip(x, 25, -0.3, 7.4, 4.4, 0.3, 'wood');
+    }
+  });
+
+  // Galleries: in from the gate along the west wall, round by the north to the thicket's door. Bits of it have gone.
+  const G = 26;
+  gallery(m, [-42, G, -43], [-42, G, 14], 2.8, { hold: 'right', rail: 'l', open: [[43.6, 48]] });
+  gallery(m, [-40.6, G, -41.8], [32, G, -41.8], 2.4, { hold: 'left', rail: 'r', gaps: [[14, 17.4], [37, 41], [57, 60.6]], open: [[0, 2.4]] });
+  flight(m, [38.8, 24, -41], [32, G, -41.6], 2.2, { rail: 'r' });
+  gallery(m, [38.6, 24, -39.4], [43.4, 24, -39.4], 5.6, { hold: 'left', rail: 'r', open: [[2.2, 5]] });
+  // Down from the gallery into the heap: only its top step shows, until the lint has settled.
+  flight(m, [-36.6, 22.8, 2.6], [-40.6, G, 2.6], 2.6);
+  // And from the bottom of the hall up to that door, for whoever fell.
+  flight(m, [42.2, Math.max(0, ground(42.2, -6) - 0.4), -6], [42.2, 12.4, -22], 2, { rail: 'l', floor: ground });
+  gallery(m, [42.2, 12.4, -22], [42.2, 12.4, -24], 2, { hold: 'right', rail: 'l' });
+  flight(m, [42.2, 12.4, -24], [42.2, 24, -37], 2, { rail: 'l' });
+
+  // What made the hills. The big carding engine, with its workers on its back.
+  k.roller(m, 10, 5.3, -21, 10.5, 15, { stand: false });
+  for (const [a, R] of [[-0.75, 1.5], [-0.25, 1.9], [0.3, 1.5], [0.85, 1.8]] as const) k.roller(m, 10, 5.3 + Math.cos(a) * (5.25 + R / 2 + 0.05), -21 + Math.sin(a) * (5.25 + R / 2 + 0.05), R, 14.2, { stand: false, wool: R > 1.7 });
+  for (const s of [-1, 1]) {
+    m.at(10 + s * 8, 0, -21, Math.PI / 2, () => {
+      turned(m, 0, 0, 0, [[0, 0.1]], 4, deco(dark), { caps: false });
+      c.archway(m, 0, 0, 0, 15, 6.4, 9.6, 5.6, 0.5, { ...iron, tint: 0x6c6876 }, { ring: false, stones: 9 });
+    });
+  }
+  // Its little sister by the way out, and the hopper that fed them both.
+  k.roller(m, 25, 3.75, 35.5, 7.4, 12, { stand: false, yaw: 0.06 });
+  k.roller(m, 25, 8.3, 34.6, 1.8, 11.4, { stand: false, yaw: 0.06, wool: true });
+  hopper(m, -9, 9.5, 14, 7.5, 8.5);
+  lineShaft(m, [10, 21, -40], [10, 21, 42], { every: 8, roof: 29, to: [null, null, [10, 12, -21], null, null, null, null, null, null, [22, 9, 35], null] });
+  // A branch of the wind main, from the shed next door.
+  duct(m, [[43.4, 9, 38], [36, 9.4, 38], [31, 17, 36], [24, 19.4, 30], [2, 19.4, 16], [-7.6, 18.8, 14], [-9, 15.8, 14]], 1);
+
+  // The overseer's cabin, up where he could see everybody.
+  m.at(33, 0, 7, -0.3, () => {
+    for (const [x, z] of [[-2.2, -1.8], [2.2, -1.8], [-2.2, 1.8], [2.2, 1.8]]) m.bar([x, 0.03, z], [x, 6, z], 0.16, dark, 6);
+    m.box(0, 5.6, 0, 6.4, 0.3, 5.4, old);
+    m.box(0, 5.9, -0.6, 5, 2.8, 3.8, { ...old, tint: 0x94898c }, 'b');
+    m.quad([-1.9, 6.7, 1.33], [0.7, 6.7, 1.33], [0.7, 8.1, 1.33], [-1.9, 8.1, 1.33], { tex: 'frostpane', tint: 0xffc890, glow: 1, solid: false, cell: 3 }, [[0, 0], [2, 0], [2, 1], [0, 1]]);
+    m.lamp(-0.6, 7.3, 2.6, 0xffb868, 12, 2);
+    r.halo(-0.6, 7.4, 1.6, 0xffb060, 1.8, 0.7);
+    k.cap(m, 0, 8.7, -0.6, 5.7, 4.6, 0.5);
+  });
+  portal(m, r, 'dr-1');
+  portal(m, r, 'dr-2');
+  portal(m, r, 'dr-3');
+  portal(m, r, 'dr-4');
+  rags(m, r, way, ground, { every: 10, from: 5, lit: (i) => i % 4 === 1, blow: -Math.PI / 2 });
+  rags(m, r, side, ground, { every: 9, from: 5, lit: (i) => i === 1, blow: -Math.PI / 2 });
+  for (const [x, z, yaw] of [[1, -9.5, 0.5], [18.5, -8, -0.4], [16.5, 26, 2.4], [-2, 34, 1.2], [36, -20, 0.1]] as const) r.mark('fleece', x, ground(x, z), z, yaw);
+};
+/** A timber funnel with its mouth at y + h, `w` across. */
+function hopper(m: Mason, x: number, y: number, z: number, w: number, h: number) {
+  const T = y + h,
+    a = w / 2,
+    b = w / 5,
+    coat: Coat = { ...old, tint: 0x8d8078, double: true, cell: 3 };
+  for (let i = 0; i < 4; i++)
+    m.at(x, 0, z, (i * Math.PI) / 2, () => {
+      m.quad([-b, y, b], [b, y, b], [a, T - 1.6, a], [-a, T - 1.6, a], coat);
+      m.box(0, T - 1.6, a - 0.1, w + 0.1, 1.6, 0.22, { ...old, tint: 0x9a8d86 });
+      m.box(0, T - 0.25, a - 0.05, w + 0.3, 0.25, 0.5, { ...old, tint: 0xb0a49e });
+      m.bar([a - 0.2, 0.03, a - 0.2], [a - 0.2, T - 1.5, a - 0.2], 0.14, dark, 5);
+      beam(m, [-a, y + 1, a], [a, T - 2, a], 0.1, 0.16, deco(dark));
+    });
+  k.cap(m, x, T - 1.1, z, w - 0.5, w - 0.5, 0.5);
+}
+/* ---------- Wray's Fold ---------- */
+/** The drying cellar under the mixing floor. The Dyeworks' warmth comes up between its boards, which is why anybody would live here. */
+const fold: Shape = (m, r) => {
+  r.floor({ ...boards, tint: 0xa08c7c });
+  r.walls({ ...wall, tint: 0xb79a86, tex: 'brick' }, { reveal: old });
+  r.ceiling({ ...old, tint: 0x6e6260 }, { y: 11.2 });
+  c.joists(m, [-11.2, 11.2, -11.3], [11.2, 11.2, -11.3], 22.6, { ...old, tint: 0x6a5d58 }, { every: 2.4, h: 0.34 });
+  for (const z of [-4, 4]) girder(m, [-11.4, 10.9, z], [11.4, 10.9, z], 0.8);
+  columns(m, r, 0, 10.2, { r: 0.3 });
+  // The loft you come in by, and down.
+  gallery(m, [-11.35, 6, 9.1], [11.35, 6, 9.1], 4.6, { hold: 'post', rail: 'l', lint: false, open: [[20, 23]] });
+  flight(m, [10.1, 0, -0.8], [10.1, 6, 6.85], 2.2, { rail: 'r' });
+  k.stove(m, r, 5.6, 0, -8.6, { pipe: 10, power: 2.4 });
+  k.light(m, r, -4, 10.6, 0, { drop: 4.2, reach: 14, power: 1.8 });
+  k.light(m, r, 4, 10.6, 6, { drop: 1.4, reach: 11, power: 1.6 });
+  portal(m, r, 'dr-2', { lamp: false });
+  portal(m, r, 'dr-12', { lamp: false });
+  for (const [x, z, yaw] of [[-7, 1.4, 1.1], [-1, -6.4, 2.2]] as const) r.mark('fleece', x, 0, z, yaw);
+  r.mark('person', 3.2, 0, -4.6, 0.4);
+  r.mark('wray', 3.2, 0, -4.6, 0.4);
+};
+
+export default { lintgate, field, fold };

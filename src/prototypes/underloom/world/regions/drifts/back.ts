@@ -1,0 +1,124 @@
+/** The back of the mill: the room the lint comes from, the belt that took the wool away, and the flue the Dyeworks breathes through. */
+import type { Shape } from '../../types';
+import {
+  after, along, beam, boards, c, columns, dark, duct, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, smooth, swell, tau, track, tube, windows,
+  type Coat, type Ground, type P,
+} from './mill';
+
+const thick: Coat = { tex: 'rime', tint: 0xa8958e, solid: 'stone', foot: 0.3 },
+  soot: Coat = { ...old, tint: 0x6e6264 };
+
+/* ---------- The Blow Room ---------- */
+const blowroom: Shape = (m, r) => {
+  const low = after(r),
+    wave = swell(r),
+    ground: Ground = pressed((x, z) => 0.1 + (low ? 0.4 : 1) * 3.2 * smooth(17, 24, Math.hypot(x, z)) + 0.15 * wave(x, z, 7), [track([[-23.8, 0, 21.3], [-19, 0.1, 18], [-12, 0.1, 11]], 3.4), track([[-23.8, 2, 4.3], [-19, 1.2, 4], [-14, 0.1, 3]], 3)], 3);
+  r.floor({ ...boards, tint: 0x8a7d78 });
+  land(m, r, (x, z) => Math.max(0.03, ground(x, z)), { step: 2.1, coat: (x, z) => (Math.hypot(x, z) < 12 ? null : k.floor) });
+  r.walls(thick, { reveal: old, thick: 1 });
+  r.ceiling(soot, { y: 31 });
+  for (const z of [-16, 0, 16]) girder(m, [-23, 30.6, z], [23, 30.6, z], 2, { every: 3.4 });
+  columns(m, r, 0, 28.8, { every: 2, r: 0.5, skip: (_, z) => z === 0 });
+  // Where it all goes out: three mouths, high up.
+  along(m, r, 'n', () => {
+    fan(m, -10, 17, 4.4);
+    fan(m, 10, 17, 4.4);
+  });
+  along(m, r, 's', () => fan(m, 0, 19, 4.4));
+  for (const [x, z] of [[-22, -8], [22, -8], [22, 10]] as const) tube(m, [[x, 0, z], [x, 22, z], [x * 0.7, 27, z], [x * 0.4, 27, z]], 1.1, { ...iron, tint: 0x8d8996, cell: 3 }, { n: 8 });
+  // The wind main starts here, and goes west.
+  duct(m, [[-22.9, 24, 21], [-15, 24, 20], [-6, 25.5, 14], [-2, 26, 6]], 1.3);
+  m.lamp(0, 14, 0, 0xffd0a0, 30, 1.4);
+  m.lamp(-14, 6, 14, 0xe6e0f4, 18, 1);
+  k.light(m, r, -22.6, 6, 17, { kind: 'wall', yaw: Math.PI / 2, reach: 12, power: 1.8 });
+  k.light(m, r, 17, 5, -22.6, { kind: 'wall', yaw: 0, reach: 12, power: 1.6 });
+  portal(m, r, 'dr-10', { lamp: false });
+  portal(m, r, 'dr-11', { lamp: false });
+};
+
+/* ---------- The Roving Belt ---------- */
+const belt: Shape = (m, r) => {
+  const wave = swell(r),
+    ground: Ground = (x, z) => Math.max(0.03, 0.5 + 0.5 * wave(x, z, 9) + 2.4 * hump(x, z, -24, 0, 18, 24) + 1.6 * hump(x, z, 8, 10, 26, 8) - (Math.abs(x + 9) < 3 ? smooth(-6, -10, z) : 0) - smooth(23, 28, x)),
+    road: P[] = [[25, 0.7, 0.3], [16, 2.6, 0.3], [4, 5.8, 0.3], [-10, 9.8, 0.3], [-22, 13.6, 0.3]];
+  r.floor({ ...boards, tint: 0x7a6e6c });
+  land(m, r, ground, { step: 2.2 });
+  r.walls({ ...thick, tint: 0xb09c92 }, { reveal: old });
+  r.ceiling(soot, { y: 43 });
+  for (const x of [-24, -8, 8, 24]) girder(m, [x, 42.6, -11.4], [x, 42.6, 11.4], 1.6, { every: 2.6 });
+  windows(m, r, 's', 18, 3, 16, { every: 2, packed: 0.2 });
+  windows(m, r, 'n', 20, 3, 14, { every: 2, packed: 0.2, skip: (x) => x < 0 });
+  // The road of fleece, on trestles, and the drum it goes over at each end.
+  k.belt(m, road, 7);
+  for (const [x, y] of [[16, 2.6], [4, 5.8], [-10, 9.8], [-20, 13]] as const) {
+    for (const s of [-1, 1]) beam(m, [x, 0.1, 0.3 + s * 4.6], [x, y - 0.5, 0.3 + s * 3.1], 0.4, 0.5, { ...old });
+    beam(m, [x, y - 0.9, -3.7], [x, y - 0.9, 4.3], 0.46, 0.5, { ...old });
+  }
+  k.roller(m, 25.6, 1.3, 0.3, 2.4, 7.6, { yaw: Math.PI / 2, stand: false });
+  k.roller(m, -22.6, 12.2, 0.3, 2.8, 7.6, { yaw: Math.PI / 2, stand: false });
+  // From its head it goes up again, out through the wall and north to the Creel.
+  k.belt(m, [[-22, 16.4, -6.4], [-14, 24, -7.6], [-9, 33, -9], [-7, 41, -10.6]], 4.4, { solid: false, rollers: false });
+  gallery(m, [-29.3, 14, 0.3], [-23.2, 14, 0.3], 9, { hold: 'post', floor: ground, rail: '' });
+  gallery(m, [-26.7, 14, 4.6], [-26.7, 14, 11.3], 3.4, { hold: 'post', floor: ground, rail: 'lr' });
+  // The drive wheel. Cork on its rim, for the grip.
+  m.at(-3, 9.6, 5.6, 0, () => tube(m, c.ring(0, 0, 0, 3.4, { up: true, n: 18 }), 0.34, { tex: 'cork', tint: 0x9d8468, solid: 'cork' }, { n: 6, caps: false }));
+  k.light(m, r, -26.7, 20, 8, { drop: 2, reach: 14, power: 1.8 });
+  k.light(m, r, 22, 10, -6, { drop: 3, reach: 14, power: 1.7 });
+  m.lamp(0, 20, 0, 0xd0cce6, 34, 1.1);
+  for (const d of ['dr-11', 'dr-12', 'cr-belt']) portal(m, r, d, { lamp: d === 'cr-belt' });
+};
+
+/* ---------- The Warm Vent ---------- */
+const vent: Shape = (m, r) => {
+  const Y = 20,
+    R = 4.6,
+    red: Coat = { tex: 'brick', tint: 0xa8685a, solid: 'stone', foot: 0.2 },
+    wave = swell(r),
+    n = 20;
+  // The flue of the Dyeworks' boilers, with one floor of the mill let in round its lip.
+  r.walls(red, { reveal: old });
+  r.floor({ tex: 'slab', tint: 0x7a5a52, solid: 'stone' });
+  r.ceiling(soot, { y: 47 });
+  const lip = (a: number, q: number): P => [Math.sin(a) * q, 0, Math.cos(a) * q],
+    out = (a: number): P => {
+      const s = 13.4 / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a)));
+      return [Math.sin(a) * s, 0, Math.cos(a) * s];
+    },
+    rows = [R, 6.4, 9.6],
+    at = (t: number, j: number): P => {
+      const p = j < 3 ? lip(t, rows[j]) : out(t),
+        y = j === 0 ? 0 : j === 1 ? 0.12 : 0.5 + 0.5 * wave(p[0], p[2], 6) + (j === 3 ? 0.9 : 0),
+        door = 1 - smooth(1.6, 4.5, Math.hypot(p[0] + 13.4, p[2] + 2.7));
+      return [p[0], Y + mix(y, 0, door), p[2]];
+    };
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * tau,
+      b = ((i + 1) / n) * tau,
+      p = lip(a, R),
+      q = lip(b, R),
+      u = out(a),
+      v = out(b);
+    for (let j = 0; j < 3; j++) m.quad(at(a, j), at(a, j + 1), at(b, j + 1), at(b, j), j ? k.floor : { tex: 'slab', tint: 0xa08078, solid: 'stone', cell: 3 });
+    // Its throat, and the vault that carries the floor.
+    m.quad([q[0], Y - 3, q[2]], [p[0], Y - 3, p[2]], [p[0], Y, p[2]], [q[0], Y, q[2]], { ...red, cell: 2 });
+    m.quad([v[0], Y - 7, v[2]], [u[0], Y - 7, u[2]], [p[0], Y - 3, p[2]], [q[0], Y - 3, q[2]], { ...red, cell: 3 });
+  }
+  // Three arms across the hole, high up, and a chain down the middle of it.
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * tau + 0.3;
+    beam(m, [Math.sin(a) * 13.4, Y + 11, Math.cos(a) * 13.4], [0, Y + 9, 0], 0.4, 0.6, { ...old });
+  }
+  tube(m, [[0, Y + 9, 0], [0, 1.2, 0]], 0.09, dark, { n: 5, hold: 'pole' });
+  tube(m, c.ring(0, Y + 1.6, 0, 0.5, { up: true, n: 10 }), 0.08, { ...dark, solid: 'metal' }, { n: 5, caps: false, hold: 'cable' });
+  m.zone('trigger', 0, Y - 2, 0, 27, 6, 27, { id: 'warm' });
+  m.lamp(0, 9, 0, 0xff5a3a, 22, 2.4);
+  m.lamp(0, Y + 1.5, 0, 0xff8a5a, 15, 1.6);
+  r.halo(0, Y - 1, 0, 0xff6a4a, 6, 0.5);
+  k.light(m, r, -10, Y + 6, 6, { drop: 1.5, reach: 12, power: 1.4 });
+  portal(m, r, 'dr-14');
+  portal(m, r, 'dy-vent');
+  for (const [x, z, yaw] of [[7.6, 4.4, -2.1], [-2, 9.6, 3]] as const) r.mark('fleece', x, Y + 0.6, z, yaw);
+  r.mark('stall', -11.4, Y + 1, 9, Math.PI / 2);
+};
+
+export default { blowroom, belt, vent };
