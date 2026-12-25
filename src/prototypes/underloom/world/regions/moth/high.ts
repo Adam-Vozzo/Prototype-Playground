@@ -1,6 +1,6 @@
 /** The west side and the heights: the lantern, the case-makers, the shaft, the moon, the hall and what lives behind it, and the root. */
 import type { Shape } from '../../types';
-import { awake, cap, chimney, cliff, cliffs, draped, fell, glimmer, hem, k, land, leaves, mix, outdoors, pile, post, red, sheet, smooth, stripe, swell, thread, track, tree, type P } from './wood';
+import { awake, cap, chimney, cliff, cliffs, draped, fell, glimmer, hem, hung, k, land, leaves, litter, mix, outdoors, pile, post, red, sheet, shine, smooth, stripe, swell, thread, track, tree, type P } from './wood';
 
 export const high: Record<string, Shape> = {
   /** A bed under a glass bell with a candle in it. */
@@ -11,7 +11,8 @@ export const high: Record<string, Shape> = {
       ground = draped([way], (x, z) => Math.max(0, s(x, z, 6)) * 0.5 * smooth(4.6, 7, Math.hypot(x + 0.6, z + 1.4)), 1.6);
     land(m, r, ground, { ways: [way], step: 1.2 });
     hem(m, r, ground, way.pts, { side: 1.4 });
-    cliffs(m, r, { over: ground, to: 14 });
+    cliffs(m, r, { over: ground });
+    litter(m, r, ground, [way], 9, { free: (x, z) => Math.hypot(x, z + 1.4) > 5.6 && x > -5 });
     for (const [x, z, t] of [[-7.4, 7.4, 1.8], [7.6, -6.4, 2], [-7, -7.6, 1.8]]) tree(m, r, x, ground(x, z), z, t, 13.4, { crown: 9 });
     leaves(m, r, 13, { wide: 10, rise: 1.2 });
     // The bell: a dome with a piece out of it on the side you come from, big enough to walk in by.
@@ -56,8 +57,8 @@ export const high: Record<string, Shape> = {
       ground = (x: number, z: number) => Math.min(mix(raw(x, z), 12, floor(x, z) * (down.at(x, z).off < 1.6 ? 0 : 1)), 12 + 20 * smooth(-3.6, 3, z));
     land(m, r, ground, { ways: [down], step: 1.4, z: [-7.6, 15.45] });
     hem(m, r, ground, down.pts, { side: 1.6 });
-    cliffs(m, r, { over: (x, z) => (z < -8 ? 0 : ground(x, z)), to: 32 }, 'sew');
-    cliff(m, r, 'n', { sheer: true, to: 32 });
+    cliffs(m, r, { over: (x, z) => (z < -8 ? 0 : ground(x, z)), bay: 1.2 }, 'sew');
+    cliff(m, r, 'n', { sheer: true });
     // Behind the lap, a slot between two sheets, down to the way on. Its near side stands six metres over the lap on the left and
     // twelve on the right: too high for one bare wall, but two folds stick out of it like a chimney somebody has cut open.
     const wall = { tex: 'damask', tint: 0xb4c2dc, solid: 'cloth' as const, cell: 2.4 };
@@ -74,6 +75,9 @@ export const high: Record<string, Shape> = {
       k.grubCase(m, r, x, ground(x, z), z, h, { lit: true });
       r.mark('case', x - 1.2, ground(x - 1.2, z + 1), z + 1);
     }
+    litter(m, r, ground, [down], 20, { free: (x, z) => z > -6 && floor(x, z) < 0.3 });
+    hung(m, r, 9, 24, 31, (_x, z) => z > -5);
+    for (const [x, z] of [[4, 2], [-8, 9]]) shine(r, x, ground(x, z), z);
     post(m, r, 14, 24, 6.6, { h: 3 });
     post(m, r, -9.6, ground(-9.6, 8.6), 8.6, { h: 3 });
     post(m, r, 2.6, 12, -5.4, { h: 3.2, reach: 18 });
@@ -94,7 +98,7 @@ export const high: Record<string, Shape> = {
     r.floor({ tex: 'damask', tint: 0x60708c, solid: 'cloth', cell: 4 }, { y: 0.02 });
     // The way in, a web below it for whoever slips, and the thread back up.
     fell(m, [[-6, 16, 9.4], [11.2, 16, 9.4]], 4.4);
-    fell(m, [[9.9, 16, 7.6], [9.9, 16, 3]], 2.8);
+    fell(m, [[9.9, 16.03, 7.6], [9.9, 16.03, 3]], 2.8);
     m.box(0, 8.4, -2, 22.8, 0.2, 18, { tex: 'web', tint: k.hue.silk, solid: 'web', cell: 4 });
     thread(m, -4, 8.7, 16.8, 7, Math.PI);
     // Four pillars of folded linen, each higher than the last. Between each and the side of the shaft is a chimney; its top is where you
@@ -141,7 +145,10 @@ export const high: Record<string, Shape> = {
       ground = draped([way], (x, z) => Math.max(0, s(x, z, 9)) * 0.7 * smooth(13, 17, Math.max(Math.abs(x), Math.abs(z) * 0.62)), 2);
     land(m, r, ground, { ways: [way], step: 2 });
     hem(m, r, ground, way.pts, { side: 1.8 });
-    cliffs(m, r, { over: ground, to: 27 });
+    cliffs(m, r, { over: ground, bay: 1.4 });
+    litter(m, r, ground, [way], 20, { free: (x, z) => Math.abs(x) > 11 || z > 24 });
+    hung(m, r, 8, 18, 26);
+    for (const [x, z] of [[4, -14], [-3, 1], [6, 15], [-4, 23]]) shine(r, x, ground(x, z), z);
     // The minstrels' gallery, and a higher one over the end with a light in it.
     fell(m, [[-15, 14, 20], [-15, 14, -18]], 4);
     thread(m, -12.8, 0.3, 14.7, 6, Math.PI / 2);
@@ -171,9 +178,10 @@ export const high: Record<string, Shape> = {
       ground = draped([way], (x, z) => Math.max(0, s(x, z, 8)) * 0.8 * smooth(9, 15, Math.hypot(x, z)), 2);
     land(m, r, ground, { ways: [way], step: 1.7 });
     hem(m, r, ground, way.pts, { side: 1.8 });
-    cliffs(m, r, { over: ground, to: 16 }, 'w');
-    cliffs(m, r, { over: ground, to: 11 }, 'ns');
-    cliffs(m, r, { over: ground, to: 5 }, 'e');
+    cliffs(m, r, { over: ground, to: 17, bay: 1 }, 'w');
+    cliffs(m, r, { over: ground, to: 12 }, 'ns');
+    cliffs(m, r, { over: ground, to: 6 }, 'e');
+    litter(m, r, ground, [way], 20, { free: (x, z) => Math.hypot(x, z) > 6 && !(x > 3 && z < -9) });
     const ring = 11;
     for (let i = 0; i < ring; i++) {
       const a = (i / ring) * Math.PI * 2 + 0.3,
@@ -201,7 +209,8 @@ export const high: Record<string, Shape> = {
   larder(m, r) {
     outdoors(r);
     r.floor({ tex: 'damask', tint: 0xb2bdd4, solid: 'cloth', cell: 2.4 }, { y: 0.02 });
-    cliffs(m, r, { to: 13 });
+    cliffs(m, r, { bay: 0.8 });
+    hung(m, r, 5, 9, 12);
     for (const [x, z] of [[-7.4, -9], [7.4, -9], [-7.4, 8.4]]) tree(m, r, x, 0, z, 2, 13, { crown: 9 });
     leaves(m, r, 13, { wide: 10, rise: 1.4 });
     post(m, r, 4.6, 0, 8.4, { h: 2.8 });
@@ -225,7 +234,9 @@ export const high: Record<string, Shape> = {
       ground = (x: number, z: number) => mix(raw(x, z), 0, Math.max(floor(x, z) * (down.at(x, z).off < 1.7 ? 0 : 1), smooth(3.4, 1.8, east.at(x, z).off), z > 0 && x > -14 ? 1 : 0));
     land(m, r, ground, { ways: [down, east], step: 1.8, coat: (x, z, _y, lean) => (floor(x, z) > 0.9 ? { tex: 'quilt', tint: 0xd4dbe8, solid: 'cloth', foot: 0 } : lean > 0.7 ? { tex: 'damask', tint: 0x8292ae, solid: 'cloth', foot: 0 } : { tex: 'damask', tint: 0xb6c3d8, solid: 'cloth', foot: 0 }) });
     hem(m, r, ground, down.pts, { side: 1.6 });
-    cliffs(m, r, { over: ground, to: 27 });
+    cliffs(m, r, { over: ground, bay: 1.2 });
+    litter(m, r, ground, [down, east], 14, { free: (x, z) => floor(x, z) < 0.1 });
+    hung(m, r, 9, 17, 25, (x, z) => Math.hypot(x - 1, z - 4) > 10);
     for (const [x, z, t] of [[-20, 15, 3], [20, -20, 3.2], [-20.6, -19, 3], [20.6, 4, 2.6], [-14, 21, 2.6], [4, 21.6, 2.6]]) tree(m, r, x, ground(x, z), z, t, 27 - ground(x, z), { crown: 14 });
     leaves(m, r, 27, { wide: 15, rise: 2, clear: (x, z) => Math.hypot(x - 1, z - 4) < 7 });
     r.mark('tinea', 1, 0.02, 4);
@@ -245,7 +256,7 @@ export const high: Record<string, Shape> = {
     outdoors(r);
     const low = r.flag('#treadler'),
       y = low ? 10 : 21;
-    cliffs(m, r, { deep: 0.9, to: 74 });
+    cliffs(m, r, { deep: 0.9, bay: 1 });
     r.floor({ tex: 'damask', tint: 0x4a5c6c, solid: 'cloth', cell: 4 }, { y: 0.02 });
     // A shelf round the west side at the height of the wood's floor.
     fell(m, [[-13, 32, 13], [-12.6, 32, 6], [-13, 32, -8]], 5);

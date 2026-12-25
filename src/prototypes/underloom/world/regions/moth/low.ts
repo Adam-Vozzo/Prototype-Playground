@@ -1,6 +1,6 @@
 /** The east side of the wood, where one comes in: the hem, the First Fold, the mushroom beds, the market, the gully, the cup and the hole. */
 import type { Shape } from '../../types';
-import { chimney, cliffs, draped, fell, glimmer, hem, k, land, leaves, mix, outdoors, post, red, sheet, smooth, stripe, swell, thread, track, tree, type P } from './wood';
+import { chimney, cliff, cliffs, draped, fell, glimmer, hem, hung, k, land, leaves, litter, marking, mix, onFace, outdoors, post, red, sheet, shine, smooth, stripe, swell, thread, track, tree, web, type P } from './wood';
 
 export const low: Record<string, Shape> = {
   /** The turned edge of the best sheet, pinned to the Post so that it shouldn't slip. Light behind you, dark below. */
@@ -11,15 +11,19 @@ export const low: Record<string, Shape> = {
       ground = draped([way], (x, z) => s(x, z, 8) * 0.7 + (z < -7 ? 1.5 : 0));
     land(m, r, ground, { ways: [way], step: 1.4 });
     hem(m, r, ground, way.pts, { side: 1.5 });
-    cliffs(m, r, { over: ground, to: 20 }, 'nw');
-    cliffs(m, r, { over: ground, to: 9 }, 's');
-    cliffs(m, r, { over: ground, to: 18 }, 'e');
+    cliffs(m, r, { over: ground, to: 21, bay: 1 }, 'nw');
+    cliffs(m, r, { over: ground, to: 10, bay: 1.4 }, 's');
+    cliffs(m, r, { over: ground, to: 19 }, 'e');
     // The running stitches that hold the hem down come up through it as thick as trees.
     for (const [x, z, t] of [[9, 7.4, 1.5], [-10.6, 3, 1.8], [11, -9, 1.7], [-2, -13, 1.6], [12, 12, 1.4], [-11, 13, 1.6]]) tree(m, r, x, ground(x, z), z, t, 23 - ground(x, z) + (x % 3), { crown: 9 });
     post(m, r, -13.2, ground(-13.2, 8), 8, { h: 3 });
     post(m, r, 6.4, ground(6.4, -4.6), -4.6, { h: 2.8, cold: true });
     glimmer(m, 8, 19, 2, 20, 0.7);
     k.nook(m, r, 12, ground(12, 3.6), 3.6, 'mushrooms', { s: 2.2 });
+    litter(m, r, ground, [way], 15);
+    hung(m, r, 4, 16, 20);
+    web(m, [9, 16, 7.4], [12, 17, 12], 4);
+    for (const [x, z] of [[8, -4], [-5, -7], [1, 8]]) shine(r, x, ground(x, z), z);
     r.mark('lure', -4, ground(-4, 9.6), 9.6);
     r.mark('den', -11.5, ground(-11.5, -2), -2);
     r.mark('crumb', 1, ground(1, 6.5), 6.5);
@@ -37,9 +41,12 @@ export const low: Record<string, Shape> = {
     land(m, r, ground, { ways, step: 1.8 });
     hem(m, r, ground, main.pts, { side: 1.7, w: 0.5 });
     hem(m, r, ground, north.pts, { side: 1.4 });
-    cliffs(m, r, { over: ground, deep: 1.1, every: 3.4 }, 'ns');
-    cliffs(m, r, { over: ground, deep: 0.9, to: 34 }, 'e');
-    cliffs(m, r, { over: ground, deep: 0.9, to: 40 }, 'w');
+    cliff(m, r, 'n', { over: ground, deep: 1.1, every: 3.4 });
+    const south2 = cliff(m, r, 's', { over: ground, deep: 0.7, every: 3, bay: 1.6 });
+    cliff(m, r, 'e', { over: ground, deep: 0.9, to: 33, bay: 2 });
+    cliff(m, r, 'w', { over: ground, deep: 0.9, to: 41, bay: 2.4 });
+    // Whose sheet it is, in marking thread, forty metres from end to end. You are half way down before it is a word.
+    marking(m, r, south2, 'BEST 12', -20.5, 32, 1);
     // Along the north sheet, one fold after another, to the candle. You see it all from the door.
     const run: P[][] = [[[24.5, 26, -15.4], [19, 25.3, -15.6], [13, 24.6, -15.4]], [[10.2, 24, -15.6], [4, 23.4, -15.4], [-1.6, 22.8, -15.6]], [[-4.6, 22.2, -15.5], [-10, 21.6, -15.4], [-15, 21, -15.6]], [[-18, 20.6, -15.5], [-25, 20, -15.4], [-35.2, 20, -15.6]]];
     for (const pts of run) {
@@ -51,6 +58,13 @@ export const low: Record<string, Shape> = {
     thread(m, -27.4, ground(-27.4, -13) + 0.2, 20.7, -13.35, 0);
     for (const [x, z, t, tall] of [[30, 6, 3.6, 40], [13, 1, 3.2, 38], [-2, 13, 3.8, 39], [-15, 2, 3, 37], [-31, 12, 3.4, 38], [-29, -8, 2.4, 36], [8, -9, 2.6, 38]]) tree(m, r, x, ground(x, z), z, t, tall - ground(x, z), { crown: 15 });
     leaves(m, r, 41, { wide: 15, rise: 4 });
+    litter(m, r, ground, ways, 36, { free: (x, z) => z > -13 || x < -20 });
+    hung(m, r, 13, 28, 38, (_x, z) => z > -9);
+    web(m, [12, 17.5, 0], [6, 20, -9], 5);
+    web(m, [-29, 14, -7], [-16, 15.4, 1.6], 5);
+    web(m, [-3.4, 18, 12], [-14, 15, 3], 4.4);
+    for (const [x, z] of [[25, -9], [9, 10], [-6, 4], [-23, 6], [-14, -9]]) shine(r, x, ground(x, z), z);
+    r.mist(-14, 0, 0, 44, 6, 34, 0x8fa8c8, 0.012);
     // What lights the way: warm where people have been.
     post(m, r, 23.6, ground(23.6, -10.4), -10.4, { h: 3.4, reach: 18 });
     post(m, r, 11.6, ground(11.6, 13.6), 13.6, { h: 3.2 });
@@ -74,8 +88,8 @@ export const low: Record<string, Shape> = {
   /** Rows. Walk between them and nobody minds. */
   garden(m, r) {
     outdoors(r);
-    const down = track([[22.4, 8, 3.3], [15, 8, 3.6], [10.6, 6.6, 9.6], [3, 4, 13.4], [-6, 1.2, 11], [-8.4, 0.1, 4], [-3.7, 0, -2], [-3.7, 0, -20.4]], 3),
-      west = track([[-3.7, 0, -11], [-12, 0, -12.6], [-22.4, 0, -12.7]], 3),
+    const down = track([[22.4, 8, 3.3], [15, 8, 3.6], [10.6, 6.6, 9.6], [3, 4, 13.4], [-6, 1.2, 11], [-8.4, 0.3, 4], [-3.7, 0.17, -2], [-3.7, 0.17, -17], [-3.7, 0, -19], [-3.7, 0, -20.4]], 3),
+      west = track([[-3.7, 0.17, -11], [-12, 0.17, -12.6], [-19, 0.17, -12.7], [-21, 0, -12.7], [-22.4, 0, -12.7]], 3),
       ways = [down, west],
       s = swell(r),
       rows = [-15.6, -12, -8.4, 1, 4.6, 8.2, 11.8, 15.4],
@@ -91,15 +105,15 @@ export const low: Record<string, Shape> = {
       };
     land(m, r, ground, { ways, step: 1.2 });
     hem(m, r, ground, down.pts, { side: 1.6 });
-    cliffs(m, r, { over: ground, to: 17 }, 'ns');
-    cliffs(m, r, { over: ground, to: 20 }, 'w');
-    cliffs(m, r, { over: ground, to: 14 }, 'e');
+    cliffs(m, r, { over: ground, to: 18, bay: 1.2 }, 'ns');
+    cliffs(m, r, { over: ground, to: 21, bay: 1.4 }, 'w');
+    cliffs(m, r, { over: ground, to: 15 }, 'e');
     let n = 0;
     for (const x of rows)
       for (let z = -15.4; z < -4; z += 2.7) {
         const X = Math.round(x / 3.6) * 3.6;
         if (Math.min(...ways.map((w) => w.at(X, z).off)) < 2.4) continue;
-        const w = 0.7 + ((n * 37) % 10) * 0.09;
+        const w = 0.7 + ((n * 37) % 10) * 0.12;
         k.mushroom(m, n % 4 === 0 ? r : null, X, ground(X, z), z, w, { h: 0.7 + w * 0.5, lit: n % 4 === 0 ? 1 : 0.7, solid: true });
         n++;
       }
@@ -110,6 +124,12 @@ export const low: Record<string, Shape> = {
     post(m, r, -17.8, ground(-17.8, -10.4), -10.4, { h: 3 });
     glimmer(m, 0, 15, -10, 22, 0.8);
     glimmer(m, 0, 15, 10, 20, 0.7);
+    // Between the furrows it stands a hand deep, and every lamp there is has another one under it.
+    r.water(0, 0.09, -11.4, 42.6, 12.4, 0.2, 0x2f4660, { shallow: true });
+    litter(m, r, ground, ways, 20, { free: (_x, z) => z > -1 });
+    hung(m, r, 6, 13, 18);
+    web(m, [-17, 11, 6], [-14, 12, 16], 5);
+    for (const [x, z] of [[-10, -8], [8, -13], [2, 8]]) shine(r, x, ground(x, z), z);
     // The spore: up on a crown you would have to be pulled to.
     k.button(m, -12.6, 11.6, 13.4, 2.8, { thread: red });
     k.trunk(m, -12.6, ground(-12.6, 13.4) - 0.4, 13.6, 1, 11.8 - ground(-12.6, 13.4), {});
@@ -132,7 +152,7 @@ export const low: Record<string, Shape> = {
       ground = (x: number, z: number) => mix(raw(x, z), 0, square(x, z) * (up.at(x, z).off < 2 || down.at(x, z).off < 1.6 ? 0 : 1));
     land(m, r, ground, { ways, step: 1.3, coat: (x, z, _y, lean) => (square(x, z) > 0.8 ? { tex: 'damask', tint: 0xe2d2bc, solid: 'cloth', foot: 0 } : lean > 0.7 ? { tex: 'damask', tint: 0x8f8a96, solid: 'cloth', foot: 0 } : { tex: 'damask', tint: 0xc4bcb8, solid: 'cloth', foot: 0 }) });
     hem(m, r, ground, down.pts, { side: 1.5 });
-    cliffs(m, r, { over: ground, to: 17, tints: [0xa09aa4, 0x9a90a0, 0xaaa09c, 0x8c8aa0] });
+    cliffs(m, r, { over: ground, tints: [0xc8bcc0, 0xbcb0bc, 0xd0c4bc, 0xb0acc0] });
     for (const [x, z, t] of [[-15, -11, 2.6], [11.4, -13, 2.4], [-15, 11, 2.4], [8, 4.4, 2], [15, 13, 2.2]]) tree(m, r, x, ground(x, z), z, t, 16.4 - ground(x, z), { crown: 11, lace: 0x6a5f6c });
     leaves(m, r, 16, { wide: 12, rise: 2.4, tint: 0x665c6c });
     k.button(m, 1.4, 0.02, -5.4, 5.2, { thick: 0.24, thread: red });
@@ -142,6 +162,10 @@ export const low: Record<string, Shape> = {
     for (const [x, y, z] of [[-3, 5.6, -8.6], [5.6, 5.8, -8], [1, 6.2, -2]]) k.lanternPost(m, r, x, y + 9, z, { kind: 'hang', drop: 9, reach: 17, power: 2.4 });
     post(m, r, 2.8, 8, 13.4, { h: 2.8 });
     post(m, r, 12.6, ground(12.6, -8), -8, { h: 2.6 });
+    litter(m, r, ground, ways, 9, { free: (x, z) => square(x, z) < 0.1 });
+    hung(m, r, 5, 11, 15);
+    for (const [x, z] of [[-13, -12.6], [13, -1], [-12.6, 9]]) k.nook(m, r, x, ground(x, z), z, 'mushrooms', { s: 2.4 });
+    for (const [x, z, h] of [[-13, -6.6, 3], [10.4, -13.6, 2.6]]) k.grubCase(m, r, x, ground(x, z), z, h, { lit: true });
     // The Three's stall: three metres of flat floor against the west side.
     r.mark('stall', -8.6, 0, -8, Math.PI / 2 + 0.4);
     r.mark('farthing-in', 3.6, 0, -9.4, 0.2);
@@ -165,9 +189,9 @@ export const low: Record<string, Shape> = {
       ground = draped(ways, (x, z) => s(x, z, 8) * 0.8, 2.6);
     land(m, r, ground, { ways, step: 1.6 });
     hem(m, r, ground, main.pts, { side: 1.6 });
-    cliffs(m, r, { over: ground, to: 26 }, 'nw');
-    cliffs(m, r, { over: ground, to: 26 }, 's');
-    cliffs(m, r, { over: ground, to: 18 }, 'e');
+    cliffs(m, r, { over: ground }, 'ns');
+    cliffs(m, r, { over: ground, bay: 1.8 }, 'w');
+    cliffs(m, r, { over: ground, to: 20, bay: 1.6 }, 'e');
     // One sheet still standing, from side to side: over it with `ladder`, or on the breath that comes up in front of it.
     m.box(5.4, 0, -25.6, 0.9, 9.4, 12.4, { tex: 'damask', tint: 0x9aaac6, solid: 'cloth', cell: 2.4 });
     m.box(11, 0, -19.4, 10.4, 9.4, 0.9, { tex: 'damask', tint: 0x9aaac6, solid: 'cloth', cell: 2.4 });
@@ -188,6 +212,17 @@ export const low: Record<string, Shape> = {
     post(m, r, 13.4, ground(13.4, -24.4), -24.4, { h: 2.6 });
     for (const [x, z] of [[-6, 6], [5, -8], [-3, -17], [-9.6, -24]]) k.mushroom(m, r, x, ground(x, z), z, 1.8, {});
     for (const [x, y, z] of [[2, 24, 12], [2, 20, -6], [-4, 12, -20]]) glimmer(m, x, y, z, 20, 0.7);
+    litter(m, r, ground, ways, 26, { free: (_x, z) => z > -18 });
+    hung(m, r, 8, 17, 24);
+    web(m, [-10, 19, 8], [-1, 21, 14], 4);
+    web(m, [12, 15, -8], [7, 17, -2], 4);
+    for (const [x, z] of [[5, 16], [-3, 1], [6, -9], [-5, -20]]) shine(r, x, ground(x, z), z);
+    // What the lights lead to, on the left. Nothing here was in a hurry.
+    for (let i = 0; i < 9; i++) {
+      const x = -11.6 + ((i * 1.7) % 5) - 1.6,
+        z = -24 + ((i * 2.3) % 6) - 2;
+      m.bar([x, ground(x, z) + 0.12, z], [x + Math.sin(i * 2) * 1.1, ground(x, z) + 0.2, z + Math.cos(i * 2) * 1.1], 0.09, { tex: 'bone', tint: 0xe6dfcc, solid: false, cell: 99 }, 6);
+    }
     r.mark('mo-notion-candle', -12.2, ground(-12.2, -24.6), -24.6);
     r.mark('den', -11.6, ground(-11.6, -22), -22);
     r.mark('den', 13, ground(13, 14), 14);
@@ -204,12 +239,13 @@ export const low: Record<string, Shape> = {
       ground = draped([a], (x, z) => Math.max(0, s(x, z, 7) * 0.4) * smooth(5, 8, Math.hypot(x, z + 2)));
     land(m, r, ground, { ways: [a], step: 1.5, coat: () => null });
     r.floor({ tex: 'damask', tint: 0xb9bfd0, solid: 'cloth', cell: 2.4 }, { y: 0.02 });
-    cliffs(m, r, { to: 13 });
+    cliffs(m, r, { bay: 1 });
     for (const [x, z, t] of [[-9, -9, 2.2], [9, -8.6, 2], [9, 8.4, 2], [-9.4, 1, 1.6]]) tree(m, r, x, 0, z, t, 13, { crown: 9 });
     leaves(m, r, 13, { wide: 11, rise: 1.4 });
     post(m, r, 6.6, 0, -1.4, { h: 2.8 });
     post(m, r, -8.6, 0, 5, { h: 2.8 });
     glimmer(m, 0, 10, -2, 14, 1);
+    litter(m, r, () => 0.02, [a], 9, { free: (x, z) => Math.hypot(x, z + 2) > 5.4 });
     r.mark('cup', 0, 0.05, -2.4);
     r.mark('farthing', 0, 0.05, -2.4, 0);
     r.mark('out', 2, 0.05, 3, 0);
@@ -230,15 +266,29 @@ export const low: Record<string, Shape> = {
     land(m, r, ground, { ways, step: 1.3 });
     hem(m, r, ground, down.pts, { side: 1.4 });
     hem(m, r, ground, east.pts, { side: -1.2 });
-    cliffs(m, r, { over: ground, to: 17 }, 'nw');
-    cliffs(m, r, { over: ground, to: 13 }, 's');
-    cliffs(m, r, { over: ground, to: 12 }, 'e');
+    cliffs(m, r, { over: ground, bay: 1 }, 'nw');
+    cliffs(m, r, { over: ground, to: 15, bay: 1.2 }, 's');
+    const last = cliff(m, r, 'e', { over: ground, to: 16, deep: 0.5 });
+    // The seam: two rows of madder either side of the door and right over it, and the bites that stop there.
+    onFace(m, r, last, (on) => {
+      const [x, wide] = [r.doors['ro-moth']?.at[2] ?? 8.3, 2.5];
+      for (const s of [-1, 1]) for (let i = 0; i < 9; i++) k.stitches(m, on(x + s * wide, 0.4 + i * 0.7, 0.12), on(x + s * wide, 0.8 + i * 0.7, 0.12), 0, { w: 0.9, every: 0.4, hold: false, loose: 0 });
+      for (let i = 0; i < 13; i++) {
+        const a = (i / 12) * Math.PI,
+          p = on(x + Math.cos(a) * (2.9 + (i % 3) * 0.2), 2.6 + Math.sin(a) * (3.4 + (i % 2) * 0.4), 0.1),
+          R = 0.45 + (i % 4) * 0.12;
+        m.poly(Array.from({ length: 9 }, (_, j): P => [p[0] + Math.cos((j / 9) * Math.PI * 2) * R * (1 + (j % 2) * 0.14), p[1] + Math.sin((j / 9) * Math.PI * 2) * R, p[2] + 0.12]), { tint: 0x0a0d16, solid: false, cell: 99 });
+      }
+    });
     for (const [x, z, t] of [[-10, 9.4, 2.4], [10, -8, 2.4], [-4, -9, 2]]) tree(m, r, x, ground(x, z), z, t, 16.6 - ground(x, z), { crown: 10 });
     leaves(m, r, 16.4, { wide: 11, rise: 1.6 });
     post(m, r, -11.4, 14, -3, { h: 2.6, cold: true });
     post(m, r, 4.8, ground(4.8, -9.6), -9.6, { h: 2.8 });
     post(m, r, 11.4, ground(11.4, 5.2), 5.2, { h: 2.8 });
     glimmer(m, 0, 13, 0, 18, 0.8);
+    litter(m, r, ground, ways, 13);
+    hung(m, r, 5, 12, 15.6);
+    for (const [x, z] of [[-6, 6], [8, 3]]) shine(r, x, ground(x, z), z);
     r.mark('mo-page-hole', 11.4, ground(11.4, 10.4), 10.4);
     r.mark('sewn', 13.2, 0, 8.3, -Math.PI / 2);
   },

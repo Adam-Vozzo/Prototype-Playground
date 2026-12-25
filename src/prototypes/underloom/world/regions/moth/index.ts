@@ -1,4 +1,5 @@
 /** The living half of Mothwood. What stands is in shapes.ts; what moves by itself is in things.ts. */
+import { Vector3 } from 'three';
 import { boss, bosses, type BossId } from '../../../bosses';
 import { bed as sow, mushroom } from '../../../fauna/crop';
 import { made } from '../../../fauna/fauna';
@@ -18,6 +19,16 @@ const bed = (r: Room) => {
   r.bed(b.at, { yaw: b.yaw });
 };
 const spots = (r: Room, name: string): V3[] => (r.has(name) ? r.marks(name).map((q) => q.at) : []);
+/** Daylight through the holes: it comes the way the sun does, from the south-west and down, and stands where the shape said. */
+const shafts = (r: Room) => {
+  for (const [n, at] of spots(r, 'shine').entries()) {
+    const long = Math.min(34, r.box.max.y - at.y - 1),
+      from = at.clone().add(new Vector3(-0.32, 1, 0.34).multiplyScalar(long));
+    from.x = Math.max(r.box.min.x + 1, from.x);
+    from.z = Math.min(r.box.max.z - 1, from.z);
+    beam(r, from, at.clone().sub(from), from.distanceTo(at) * 1.02, 1.6 + (n % 3) * 0.9, 0xcfe2f6, 0.2 + (n % 2) * 0.07);
+  }
+};
 /** Whatever the plan has living here, by the marks it left: dens, cases for grubs, somewhere up in the light for moths. */
 const life = (r: Room, more: Parameters<Room['life']>[0] = {}) => {
   const den = spots(r, 'den'),
@@ -30,6 +41,7 @@ const life = (r: Room, more: Parameters<Room['life']>[0] = {}) => {
   const glim = spots(r, 'glim');
   if (glim.length) dens.glim = glim;
   const crumbs = [...spots(r, 'crumb'), ...spots(r, 'lure')];
+  shafts(r);
   return r.life({ dens, haunts: crumbs.length ? crumbs : den, lint: spots(r, 'crumb'), ...(moth.length ? { perches: moth } : {}), ...more });
 };
 /** Tatters with something to do, each by its own mark. Made by hand, not by `life`, so that the right one is behind the right table. */

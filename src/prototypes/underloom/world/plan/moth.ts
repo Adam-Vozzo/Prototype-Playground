@@ -16,23 +16,27 @@ const moth: RegionPlan = {
   rooms: {
     hem: {
       name: 'The Hem', role: 'way', mins: 3, secs: 12,
+      palette: 'mothDusk', palettes: { '#tinea': 'mothWings' },
       idea: 'Stitches the height of a door, coming out one by one. A lamp on a post, and a second lamp further in, moving away at the speed you walk.',
       life: { linkman: 1, nib: 1 },
     },
     firstfold: {
       name: 'First Fold', role: 'test', mins: 5, secs: 18,
+      palette: 'mothDusk', palettes: { '#tinea': 'mothWings' },
       idea: 'Between two sheets of cloth as high as a cathedral. The floor is a slope whichever way you go. Lights at the bottom: two of them are mushrooms.',
       items: [{ id: 'mo-lint-1', kind: 'lint', what: 110, needs: 'bias' }],
       life: { grub: 3, linkman: 1, moth: 2 },
     },
     lantern: {
       name: 'Lantern Hollow', role: 'rest', mins: 5, secs: 10, bed: 'lantern',
+      palette: 'mothWarm',
       idea: 'A bed under a glass bell with a candle in it, and round the glass, all night, wings.',
       items: [{ id: 'mo-page-lantern', kind: 'page', what: 'lantern' }],
       life: { moth: 5 },
     },
     market: {
       name: 'The Tatter Market', role: 'shop', mins: 7, secs: 14,
+      palette: 'mothWarm',
       idea: 'The Tatters trade. They have no words, exact manners, and a price for everything in some other thing. Two Ha\'pennies in a long coat have set up next door and are doing badly.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'mo-pin-market', kind: 'pin', how: 'A swap: three swaps along a chain that starts with a mushroom.' }],
@@ -40,12 +44,14 @@ const moth: RegionPlan = {
     },
     garden: {
       name: 'The Mushroom Beds', role: 'way', mins: 4, secs: 16,
+      palette: 'mothDusk', palettes: { '#tinea': 'mothWings' },
       idea: 'Tatters farming in rows, by the light of the crop. Walk between the rows and they let you. Walk on them.',
       items: [{ id: 'mo-notion-spore', kind: 'notion', what: 'spore', needs: 'catch' }],
       life: { tatter: 4, grub: 2 },
     },
     casemakers: {
       name: 'The Case-Makers', role: 'story', mins: 6, secs: 14, bed: 'cases',
+      palette: 'mothWarm', palettes: { '#tinea': 'mothWings' },
       idea: 'Grubs building houses out of what there is: buttons, bones, bits of Beadle. One is going up the inside of a chimney of folded cloth, wedging, slipping, wedging. You watch until you see how.',
       items: [{ id: 'ladder', kind: 'stitch', what: 'ladder' }],
       life: { grub: 5 },
@@ -53,29 +59,34 @@ const moth: RegionPlan = {
     },
     silkshaft: {
       name: 'The Silk Shaft', role: 'shaft', mins: 5, secs: 18,
+      palette: 'mothDeep', palettes: { '#tinea': 'mothWings' },
       idea: 'Up, wall to wall, with the dark coming up underneath at a walking pace and a light in it that says it only wants to help.',
       life: { linkman: 1, moth: 3 },
     },
     hall: {
       name: 'The Eaten Hall', role: 'way', mins: 5, secs: 18,
+      palette: 'mothDusk', palettes: { '#tinea': 'mothWings' },
       idea: 'A state room woven whole, thrones, windows and guests, all eaten to lace from behind. You can walk through the guests.',
       items: [{ id: 'mo-page-hall', kind: 'page', what: 'hall' }],
       life: { grub: 3, tangle: 1 },
     },
     gully: {
       name: 'Linkman\'s Gully', role: 'fight', mins: 5, secs: 18,
+      palette: 'mothDeep', palettes: { '#tinea': 'mothWings' },
       idea: 'Nine lights on the path. They are all very civil about which way to go. Bones on the left, a bypass on the right, and one of the lights is a real lamp.',
       items: [{ id: 'mo-notion-candle', kind: 'notion', what: 'candle' }],
       life: { linkman: 3, nib: 2 },
     },
     moonroom: {
       name: 'The Moon Room', role: 'vista', open: true, mins: 4, secs: 14, bed: 'moon',
+      palette: 'mothDusk', palettes: { '#tinea': 'mothWings' },
       idea: 'A hole eaten clean through to the outside, round, with light standing in it like a pillar. The moths think it is the moon, and it is the lamp on Selvage\'s heddle.',
       items: [{ id: 'mo-notion-eye', kind: 'notion', what: 'button-eye', needs: 'ladder' }],
       life: { moth: 6 },
     },
     larder: {
       name: 'Mother\'s Larder', role: 'secret', mins: 4, secs: 14,
+      palette: 'mothWarm',
       idea: 'Everything the grubs would not eat, put by neatly: brooches, a wedding, a loom weight on a pole with a grip worn by somebody\'s hand.',
       items: [
         { id: 'head-weight', kind: 'head', what: 'weight', needs: 'bias' },
@@ -84,6 +95,7 @@ const moth: RegionPlan = {
     },
     farthing: {
       name: 'Under the Cup', role: 'story', mins: 5, secs: 12,
+      palette: 'mothWarm',
       idea: 'A teacup upside down, a Tatter on guard, and inside it, furious, a very small person you have met before.',
       items: [{ id: 'mo-pocket-cup', kind: 'pocket', needs: '#farthing' }],
       events: [{ flag: '#farthing', what: 'You get Farthing out: by trade, by stealth or by lifting the cup off with a line and running.', mins: 4 }],
@@ -91,6 +103,7 @@ const moth: RegionPlan = {
     },
     tinea: {
       name: 'Dam Tinea', role: 'boss', mins: 4, secs: 12,
+      palette: 'mothDeep', palettes: { '#tinea': 'mothWings' },
       idea: 'Asleep under a quilt of her own children, white, the size of a house. What she does when she wakes depends on what you are holding.',
       events: [{ flag: '#tinea', what: 'Boss you need not fight: Dam Tinea. Put out every light and sit with her till she wakes, or fight her blind in the dust of her own wings.', needs: 'ladder', mins: 10 }],
       items: [{ id: 'mo-patch-tinea', kind: 'patch', needs: '#tinea' }],
@@ -98,11 +111,13 @@ const moth: RegionPlan = {
     },
     rootdrop: {
       name: 'The Ravelled Root', role: 'shaft', mins: 4, secs: 18,
+      palette: 'mothDeep', palettes: { '#tinea': 'mothWings' },
       idea: 'Where the cloth goes down to water. It has been drinking. Everything drips upward, or seems to.',
       life: { tangle: 2, glim: 4 },
     },
     hole: {
       name: 'The Hole in the Wood', role: 'way', mins: 3, secs: 12,
+      palette: 'mothDusk', palettes: { '#tinea': 'mothWings' },
       idea: 'A door sewn shut in red, by someone who took trouble. The grubs have eaten right up to the stitching, all the way round, and stopped.',
       items: [{ id: 'mo-page-hole', kind: 'page', what: 'hole' }],
     },

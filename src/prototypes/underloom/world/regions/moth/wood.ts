@@ -23,11 +23,11 @@ export const { mix, mixP, shade, dist, tau, tube, deco, chance, spline } = c;
 
 type Side = 'n' | 's' | 'e' | 'w';
 /** Linen by lamplight and by what falls through the leaves: pale, or nobody could find the way. */
-export const pale: Coat = { tex: 'damask', tint: 0xb6c3d8, solid: 'cloth', foot: 0 };
-export const trod: Coat = { tex: 'damask', tint: 0xdbe3ee, solid: 'cloth', foot: 0 };
-export const steep: Coat = { tex: 'damask', tint: 0x8292ae, solid: 'cloth', foot: 0 };
+export const pale: Coat = { tex: 'damask', tint: 0xcfdaeb, solid: 'cloth', foot: 0 };
+export const trod: Coat = { tex: 'damask', tint: 0xf2f6fc, solid: 'cloth', foot: 0 };
+export const steep: Coat = { tex: 'damask', tint: 0xa0b0cc, solid: 'cloth', foot: 0 };
 export const behind: Coat = { tex: 'damask', tint: 0x4c5a76, solid: 'cloth', cell: 9, foot: 0 };
-const cloths = [0x93a4c0, 0x7f90ae, 0x8f8aa8, 0x86a0a8, 0xa3b1c8, 0x7a88a4];
+const cloths = [0xb0c0dc, 0x98a9c8, 0xa9a3c4, 0x9db8c2, 0xc2cfe4, 0x909fbe];
 export const red = 0xb03a32;
 /** Tinea is awake, every case has split, and the wood glows. */
 export const awake = (r: ShapeKit) => r.flag('#tinea');
@@ -182,8 +182,12 @@ export interface CliffOptions {
   /** Sheer: nothing to stand on or catch hold of without a stitch. */
   sheer?: boolean;
   every?: number;
+  /** The whole side comes and goes by this much, slowly, away from doors: no two metres of a wood are in one plane. */
+  bay?: number;
 }
-export function cliff(m: Mason, r: ShapeKit, side: Side, o: CliffOptions = {}) {
+/** How far the face stands into the room at `x` along it (left to right seen from inside) and height `y`. */
+export type Face = { side: Side; out(x: number, y: number): number };
+export function cliff(m: Mason, r: ShapeKit, side: Side, o: CliffOptions = {}): Face {
   const Y = r.plan.at![1],
     top = Math.min(r.h, o.to ?? r.h),
     across = side === 'n' || side === 's',
@@ -215,14 +219,20 @@ export function cliff(m: Mason, r: ShapeKit, side: Side, o: CliffOptions = {}) {
   }
   ys.sort((a, b) => a.y - b.y);
   const seed = side.charCodeAt(0) + Y,
+    ends = o.to !== undefined && o.to < r.h ? 1 : 0,
+    // Where it stops short of the leaves its top edge is no ruler's work.
+    brim = (x: number, y: number) => (ends && y > top - 0.05 ? y + 1.5 * Math.sin(x * 0.37 + seed) * Math.sin(x * 0.11 + 1) - 0.6 : y),
     out = (x: number, q: { y: number; nose: number; n: number }) => {
-      let free = 1;
-      for (const d of doors) free = Math.min(free, smooth(0, 1.7, Math.hypot(Math.max(0, Math.abs(x - d.x) - d.w), Math.max(0, d.y - q.y, q.y - d.y - d.h))));
+      let free = 1,
+        far = 99;
+      for (const d of doors) far = Math.min(far, Math.hypot(Math.max(0, Math.abs(x - d.x) - d.w), Math.max(0, d.y - q.y, q.y - d.y - d.h)));
+      free = smooth(0, 1.7, far);
+      const bay = (o.bay ?? 0) * smooth(1, 7, far) * smooth(top, top - 9, q.y) * (0.5 + 0.5 * Math.sin(x * 0.21 + seed * 1.3 + Math.sin(q.y * 0.13 + seed) * 1.2));
       const own = 0.35 + 0.65 * noise(q.n * 3.1 + seed) * (0.75 + 0.25 * Math.sin(x * 0.31 + q.n * 2.3)) + 0.12 * Math.sin(x * 1.1 + q.n);
-      return free * deep * (0.1 + (o.sheer ? 0.25 : 0.9) * q.nose * own);
+      return bay + free * deep * (0.1 + (o.sheer ? 0.25 : 0.9) * q.nose * own);
     },
     tints = o.tints ?? cloths;
-  r.wall(side, behind, { to: top });
+  r.wall(side, behind, { to: top - ends * 2 });
   m.at(-Math.sin(yaw) * away, 0, -Math.cos(yaw) * away, yaw, () => {
     const room = (x: number): [number, number] => (side === 'n' ? [x, -away + 1] : side === 's' ? [-x, away - 1] : side === 'e' ? [away - 1, x] : [-away + 1, -x]);
     for (let i = 1; i < xs.length; i++) {
@@ -233,10 +243,30 @@ export function cliff(m: Mason, r: ShapeKit, side: Side, o: CliffOptions = {}) {
           my = (a.y + b.y) / 2;
         if (b.y < low || doors.some((d) => x0 >= d.x - d.w - 0.01 && x1 <= d.x + d.w + 0.01 && my > d.y && my < d.y + d.h)) continue;
         const tint = shade(tints[Math.floor(noise(a.n * 7.3 + seed) * tints.length)], (a.nose < 0.1 ? 0.5 : b.nose < 0.1 ? 1.14 : 0.94) * (0.95 + 0.1 * noise(i + a.n * 13)));
-        m.quad([x0, a.y, out(x0, a)], [x1, a.y, out(x1, a)], [x1, b.y, out(x1, b)], [x0, b.y, out(x0, b)], { tex: 'damask', tint, solid: 'cloth', cell: 99 }, [[x0 / 4, a.y / 4], [x1 / 4, a.y / 4], [x1 / 4, b.y / 4], [x0 / 4, b.y / 4]]);
+        m.quad([x0, a.y, out(x0, a)], [x1, a.y, out(x1, a)], [x1, brim(x1, b.y), out(x1, b)], [x0, brim(x0, b.y), out(x0, b)], { tex: 'damask', tint, solid: 'cloth', cell: 99 }, [[x0 / 4, a.y / 4], [x1 / 4, a.y / 4], [x1 / 4, b.y / 4], [x0 / 4, b.y / 4]]);
       }
     }
   });
+  return {
+    side,
+    out(x, y) {
+      const j = Math.max(1, ys.findIndex((q) => q.y >= y)),
+        [a, b] = [ys[j - 1], ys[j] ?? ys[j - 1]],
+        i = Math.max(1, xs.findIndex((q) => q >= x)),
+        [x0, x1] = [xs[i - 1], xs[i]],
+        u = Math.max(0, Math.min(1, (x - x0) / (x1 - x0))),
+        v = b.y > a.y ? Math.max(0, Math.min(1, (y - a.y) / (b.y - a.y))) : 0;
+      // As it was built: flat between one column and the next.
+      return mix(mix(out(x0, a), out(x1, a), u), mix(out(x0, b), out(x1, b), u), v);
+    },
+  };
+}
+/** Work on a face as if it were a sheet of paper: x to the right, y up, `on` gives a point of it `up` metres clear of the cloth. */
+export function onFace(m: Mason, r: ShapeKit, f: Face, build: (on: (x: number, y: number, up?: number) => P) => void) {
+  const across = f.side === 'n' || f.side === 's',
+    away = (across ? r.d : r.w) / 2 - 0.6,
+    yaw = { n: 0, s: Math.PI, e: -Math.PI / 2, w: Math.PI / 2 }[f.side];
+  m.at(-Math.sin(yaw) * away, 0, -Math.cos(yaw) * away, yaw, () => build((x, y, up = 0.06) => [x, y, f.out(x, y) + up]));
 }
 export const cliffs = (m: Mason, r: ShapeKit, o: CliffOptions = {}, sides = 'nsew') => {
   for (const s of sides) cliff(m, r, s as Side, o);
@@ -284,7 +314,21 @@ export function tree(m: Mason, r: ShapeKit, x: number, y: number, z: number, thi
     foot = Math.max(0, y - 0.4);
   x = inside(x, r.w - thick * 2.2);
   z = inside(z, r.d - thick * 2.2);
-  k.trunk(m, x, foot, z, thick, y + h - foot, { tint: o.tint, lean, top: 1.5, flare: 1.9 });
+  const q = chance(m, x, 0, z, 227),
+    tint = o.tint ?? [0xa9b9d6, 0x9fb0cc, 0xb3aecb, 0xa4bcc6][Math.floor(q() * 4)],
+    top = y + h;
+  k.trunk(m, x, foot, z, thick, top - foot, { tint, lean, top: 1.35, flare: 1.9, n: Math.max(6, Math.min(9, Math.round(4 + thick))) });
+  // Boughs: twists of the same cloth, going up and out into the lace.
+  const n = o.crown === 0 ? 0 : thick > 1.8 ? 5 : 3,
+    reach = (o.crown ?? thick * 3.4) * 0.42,
+    turn = q() * tau;
+  for (let i = 0; i < n; i++) {
+    const a = turn + (i / n) * tau + (q() - 0.5) * 0.7,
+      low = top - reach * (0.75 + q() * 0.7),
+      s = thick * 0.3,
+      at = (k2: number, yy: number): P => [inside(x + lean[0] + Math.sin(a) * k2, r.w), yy, inside(z + lean[2] + Math.cos(a) * k2, r.d)];
+    tube(m, spline([at(s, low), at(s + reach * 0.22, low + reach * 0.3), at(reach * 0.75, top - 0.9), at(reach, top - 0.3)], 6), (t) => thick * 0.15 * (1 - t * 0.72), { tex: 'damask', tint: shade(tint, 0.86), solid: false, cell: 99 }, { n: 6, caps: false });
+  }
   if (o.crown !== 0) crown(m, r, x + lean[0], y + h - 0.6, z + lean[2], o.crown ?? thick * 3.4, { tint: o.lace });
 }
 const inside = (v: number, size: number) => Math.max(0.35 - size / 2, Math.min(size / 2 - 0.35, v));
@@ -325,6 +369,85 @@ export function leaves(m: Mason, r: ShapeKit, y: number, o: { n?: number; wide?:
       if (o.clear?.(X, Z)) continue;
       crown(m, r, X, Math.min(r.h - s * 0.12, y + lift), Z, s, { tint: o.tint });
     }
+}
+/* ---------- small things, and light ---------- */
+/** Camphor: white, as big as a boulder to somebody a hand high, and it smells of being kept. */
+export function mothball(m: Mason, x: number, y: number, z: number, w: number) {
+  const R = w / 2;
+  m.lathe(x, y - R * 0.16, z, [[0, R * 0.5], [R * 0.3, R * 0.88], [R, R], [R * 1.6, R * 0.8], [R * 1.92, R * 0.36], [R * 2, 0.02]], w > 1 ? 11 : 8, { tint: 0xeef2f6, solid: w > 0.7 ? 'stone' : false, glow: 0.05, cell: 99 }, false);
+}
+/** What has been left on the ground of a linen wood, off the ways: buttons, camphor, mushrooms, a fold somebody never put back. */
+export function litter(m: Mason, r: ShapeKit, y: Ground, ways: Track[], n: number, o: { free?: (x: number, z: number) => boolean; seed?: number } = {}) {
+  const q = chance(m, r.w, n, r.d, 229 + (o.seed ?? 0));
+  for (let i = 0, tries = 0; i < n && tries < n * 6; tries++) {
+    const x = (q() - 0.5) * (r.w - 4),
+      z = (q() - 0.5) * (r.d - 4),
+      off = Math.min(...ways.map((w) => w.at(x, z).off - w.wide / 2));
+    if (off < 0.9 || o.free?.(x, z) === false) continue;
+    const h = y(x, z),
+      lean = Math.abs(y(x + 0.6, z) - y(x - 0.6, z)) + Math.abs(y(x, z + 0.6) - y(x, z - 0.6));
+    if (lean > 1.5) continue;
+    i++;
+    const kind = q();
+    if (kind < 0.2) mothball(m, x, h, z, 0.5 + q() * q() * 1.7);
+    else if (kind < 0.44) k.button(m, x, h - 0.03, z, 0.5 + q() * 1.5, { tilt: q() < 0.4 ? 0.7 + q() * 0.6 : 0.05, yaw: q() * tau, tint: [0xcabfa6, 0x9aa4b4, 0xa88a74, 0xb98a7c][Math.floor(q() * 4)], thread: q() < 0.4 ? red : undefined });
+    else if (kind < 0.8) for (let j = 0; j < 2; j++) k.mushroom(m, null, x + (q() - 0.5) * 1.4, y(x, z) - 0.05, z + (q() - 0.5) * 1.4, 0.2 + q() * 0.5, { solid: false, lit: 0.85 });
+    else pile(m, x, h + 0.5 + q() * 0.7, z, 1.3 + q() * 1.2, 1.1 + q() * 0.8, Math.max(0, h - 0.4), { yaw: q() * tau });
+  }
+}
+/** Hung in the crowns: cocoons on their threads, some with somebody in. `n` of them between `low` and `high`. */
+export function hung(m: Mason, r: ShapeKit, n: number, low: number, high: number, clear: (x: number, z: number) => boolean = () => true) {
+  const q = chance(m, n, low, high, 233);
+  for (let i = 0, tries = 0; i < n && tries < n * 5; tries++) {
+    const x = (q() - 0.5) * (r.w - 6),
+      z = (q() - 0.5) * (r.d - 6);
+    if (!clear(x, z)) continue;
+    i++;
+    const s = 0.8 + q() * 1.5,
+      y = mix(low, high, q());
+    k.cocoon(m, i % 3 === 0 ? r : null, x, high + 2, z, s, { thread: Math.max(0.5, high + 2 - y - s), lit: i % 3 === 0 });
+  }
+}
+/** Web from one trunk to the next, and what the air has left on it. */
+export const web = (m: Mason, a: P, b: P, h: number) => k.silk(m, a, b, h, { tint: 0xdfeaf4 });
+/** Where light comes through from: `live` stands a shaft in it. The point is where it falls. */
+export const shine = (r: ShapeKit, x: number, y: number, z: number) => r.mark('shine', x, y, z);
+
+const font: Record<string, string[]> = {
+  B: ['1111.', '1...1', '1...1', '1111.', '1...1', '1...1', '1111.'],
+  E: ['11111', '1....', '1....', '1111.', '1....', '1....', '11111'],
+  S: ['.1111', '1....', '1....', '.111.', '....1', '....1', '1111.'],
+  T: ['11111', '..1..', '..1..', '..1..', '..1..', '..1..', '..1..'],
+  1: ['..1..', '.11..', '..1..', '..1..', '..1..', '..1..', '.111.'],
+  2: ['.111.', '1...1', '....1', '...1.', '..1..', '.1...', '11111'],
+};
+/** Marking thread: words in cross-stitch on a face, each cross `s` metres, starting at the top left (x,y). */
+export function marking(m: Mason, r: ShapeKit, f: Face, text: string, x: number, y: number, s: number) {
+  onFace(m, r, f, () => {
+    const q = chance(m, x, y, s, 239);
+    [...text].forEach((ch, n) =>
+      font[ch]?.forEach((row, j) =>
+        [...row].forEach((c1, i) => {
+          if (c1 !== '1' || q() < 0.05) return;
+          const X = x + (n * 6 + i) * s,
+            Yy = y - j * s,
+            e = s * 0.44,
+            // Pulled tight over whatever the cloth does under it.
+            deep = Math.max(...[-1, 0, 1].flatMap((u) => [-1, -0.5, 0, 0.5, 1].map((v) => f.out(X + u * e, Yy + v * e))));
+          for (const k2 of [1, -1]) {
+            // One arm lies over the other, and in by its ends.
+            const up2 = k2 > 0 ? 0.1 : 0.16,
+              t = s * 0.2;
+            const a: P = [X - e, Yy - e * k2, deep + up2],
+              b: P = [X + e, Yy + e * k2, deep + up2],
+              px = -k2 * t * 0.7,
+              py = t * 0.7;
+            m.quad([a[0] - px, a[1] - py, a[2]], [b[0] - px, b[1] - py, b[2]], [b[0] + px, b[1] + py, b[2]], [a[0] + px, a[1] + py, a[2]], { ...deco({ tex: 'twist', uv: 0.8, tint: shade(red, k2 > 0 ? 0.86 : 1.12), double: true }), cell: 99, glow: 0.16 });
+          }
+        }),
+      ),
+    );
+  });
 }
 /** Red thread, stitched up a face that looks along `yaw`: a ladder for anybody. */
 export function thread(m: Mason, x: number, y0: number, y1: number, z: number, yaw: number) {
