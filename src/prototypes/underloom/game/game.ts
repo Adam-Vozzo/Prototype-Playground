@@ -5,7 +5,7 @@ import { Input } from './input';
 import { Registry } from './registry';
 import { Solids } from './solids';
 import { knobs, makeTuning, type Tuned } from './tuning';
-import { fresh, load, store } from './save';
+import { bodyOf, fresh, load, store } from './save';
 import { Light } from '../look/light';
 import { air, setAir } from '../look/materials';
 import { makeSky } from '../look/sky';
@@ -100,7 +100,7 @@ export class Loom implements Game {
       p.food = Math.min(p.foodMax, body.food);
       p.thread = Math.min(p.threadMax, body.thread);
     }
-    if (area || this.save.area === 'sampler') await this.load(area ?? 'sampler', spawn ?? (area ? undefined : this.save.spawn));
+    if (area || this.save.area === 'sampler') await this.load(area ?? 'sampler', spawn ?? (area ? undefined : this.save.station));
     else await this.load('world', spawn ?? `${this.save.bedRoom || this.save.room}:${this.save.spawn}`);
   }
 
@@ -114,22 +114,22 @@ export class Loom implements Game {
     this.mason = null;
     this.solids.clear();
   }
-  private async load(id: AreaId, spawn = 'start') {
+  private async load(id: AreaId, spawn = 'start', opts: Parameters<Game['go']>[2] = {}) {
     this.moving = true;
     // The bench's drawing of the walls is of walls that are about to go.
     this.cheats.showSolids = false;
     this.drawWire();
     if (id === 'sampler') await this.loadSampler(spawn);
-    else await this.loadRoom(id === 'selvage' ? `selvage.town:${spawn}` : spawn);
+    else await this.loadRoom(id === 'selvage' ? `selvage.town:${spawn}` : spawn, opts.patience);
     if (this.signal.aborted) return;
     this.persist();
     this.moving = false;
     this.bus.emit('area', { id: this.area.id });
     if (!this.world) this.sound.area(this.area.ambience);
-    if (!this.director?.on) this.ui.title(this.area.title, this.area.subtitle);
+    if (!this.director?.on && !opts.quiet) this.ui.title(this.area.title, this.area.subtitle);
   }
   /** 'region.room' or 'region.room:where'. The world stays up if it is there already: this is also how you wake after dying. */
-  private async loadRoom(where: string) {
+  private async loadRoom(where: string, patience?: number) {
     let [room, spot = 'start'] = where.split(':');
     if (!this.world) {
       this.empty();
@@ -139,7 +139,7 @@ export class Loom implements Game {
       console.error(`underloom: there is no room '${room}' to go to, so this is Selvage.`);
       [room, spot] = ['selvage.town', 'start'];
     }
-    await this.world.arrive(room, spot);
+    await this.world.arrive(room, spot, patience);
     this.fx.clear();
     this.save.area = 'world';
   }
@@ -161,11 +161,13 @@ export class Loom implements Game {
     this.player.place(at.pos, at.yaw);
     this.rigging.reset(this);
     this.save.area = id;
-    this.save.spawn = spawn;
+    this.save.station = spawn;
   }
-  async go(id: AreaId, spawn = 'start') {
-    if (this.moving) return;
-    await this.ui.fade(() => this.load(id, spawn));
+  /** Resolves true once they are there, false if somebody else was already taking them somewhere. */
+  async go(id: AreaId, spawn = 'start', opts: Parameters<Game['go']>[2] = {}) {
+    if (this.moving) return false;
+    await this.ui.fade(() => this.load(id, spawn, opts), opts.seconds);
+    return true;
   }
   done(flag: string) {
     const f = flagTerm(flag);
@@ -253,7 +255,7 @@ export class Loom implements Game {
     if (this.unpicked) return;
     const p = this.player;
     this.world?.settle();
-    if (p) this.save.body = { hp: Math.max(1, p.hp), food: p.food, thread: p.thread };
+    if (p) this.save.body = bodyOf(p);
     store(this.save);
   }
   /** Start over: everything but the settings. Nothing is saved after this, so reload. */

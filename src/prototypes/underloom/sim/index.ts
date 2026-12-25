@@ -14,13 +14,14 @@ export function startSystems(game: Game): (dt: number) => void {
   const matter = chemistry(game),
     bits = shards(game),
     food = startFood(game),
-    jobs = startCommissions(game);
-  startRest(game);
+    jobs = startCommissions(game),
+    feet = startRest(game);
   fitNotions(game);
   return (dt) => {
     matter.step(dt);
     bits.step(dt);
     food(dt);
     jobs();
+    feet(dt);
   };
 }

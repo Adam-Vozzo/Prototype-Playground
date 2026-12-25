@@ -1,4 +1,4 @@
-import type { Save } from './types';
+import type { Player, Save } from './types';
 import { stitches } from '../world/plan/stitches';
 
 const KEY = 'underloom:v2';
@@ -46,3 +46,5 @@ export function store(s: Save) {
     /* private mode: play on without saving */
   }
 }
+/** The state they are in. The dead are written down as they will wake, so closing the page over a body changes nothing. */
+export const bodyOf = (p: Player): Save['body'] => ({ hp: p.hp > 0 ? p.hp : p.hpMax, food: p.food, thread: p.hp > 0 ? p.thread : Math.max(3, p.thread) });

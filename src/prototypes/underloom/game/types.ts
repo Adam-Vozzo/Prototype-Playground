@@ -64,6 +64,8 @@ export interface Hit {
   dir: V3;
   knock: number; // m/s
   element?: Element;
+  /** Armour doesn't turn it. */
+  pierce?: boolean;
 }
 /** What came of it. `clink` = armour turned it; `parry` = it was deflected and the attacker should stagger. */
 export type HitResult = 'hurt' | 'dead' | 'clink' | 'parry' | 'none';
@@ -636,7 +638,7 @@ export interface Game {
   /** Rooms that come and go round the hero. Null in the Sampler. */
   world: import('../world/stream').World | null;
   /** 'world': `spawn` is a room, and where in it: 'thrums.stair', 'thrums.stair:bed', 'thrums.stair:th-3' (a door), 'selvage.town:gate'. */
-  go(area: AreaId, spawn?: string): Promise<void>;
+  go(area: AreaId, spawn?: string, opts?: { /** No card with the place's name. */ quiet?: boolean; /** Milliseconds to wait for what is seen through its arches. */ patience?: number; seconds?: number }): Promise<boolean>;
   /** Scripted moments (story/director.ts): has the camera after everybody else. While `on`, no Toll begins and no area card shows. */
   director?: { view(camera: import('three').PerspectiveCamera, dt: number): void; step(dt: number): void; readonly on: boolean };
   /** Something has happened for good: '#snarl'. Doors, people and rooms hear of it on the bus as 'flag'. */
@@ -679,6 +681,10 @@ export interface Save {
   /** The world: which room, and which room the last bed is in. */
   room: string;
   bedRoom: string;
+  /** Where in it, when there was no bed: they lay down by something warm. */
+  camp?: { at: [number, number, number]; yaw: number };
+  /** Which of the Sampler's stitches they were last at. */
+  station?: string;
   /** Where the dropped lint lies. */
   knotRoom: string;
   /** Stitches known, and keys carried, by id. */
@@ -692,7 +698,7 @@ export interface Save {
   rooms: Record<string, Record<string, number>>;
   seen: Record<string, number>;
   heads: Record<string, Record<string, number>>;
-  settings: { sound: number; music: number; sensitivity: number; invertY: boolean; shake: boolean; pixels: number; /** Reduced loudness: loud things come down to meet quiet ones. */ soft?: boolean; /** The small map in the corner. Unset: on, except on a phone. */ corner?: boolean };
+  settings: { sound: number; music: number; sensitivity: number; invertY: boolean; shake: boolean; pixels: number; /** Reduced loudness: loud things come down to meet quiet ones. */ soft?: boolean; /** The small map in the corner. Unset: on, except on a phone. */ corner?: boolean; /** Less flashing: white hits are dimmed and nothing blinks. */ dim?: boolean; /** Help in fights. `slow`: warnings last this many times as long (1 .. 2). `hearts`: this many more stitches. */ assist?: { slow?: number; hearts?: number } };
   /** What the map shows. Only ui/known.ts writes it. */
   map?: import('../ui/known').MapSave;
   /** For what people say. Only story/ writes it: how the hero died last, and the last rumour heard. */
@@ -740,4 +746,10 @@ export interface Events {
   mood: { who: Entity; mood: string };
   commission: { id: string; state: 'open' | 'done' | 'paid' };
   talk: { who: Entity; open: boolean };
+  /**
+   * A boss fight (bosses/fight.ts), told again whenever any of it changes. `hp` 0..1 of the whole, `notches`: where in it the phases change.
+   * 'wakes' it has seen you, no readout yet; 'fight'; 'turns' into the next phase; 'open' it is down, hit it; then 'beaten', 'settled' (parted
+   * without killing), or 'lost' (you died). ui/ draws it.
+   */
+  boss: { id: string; name: string; state: 'wakes' | 'fight' | 'turns' | 'open' | 'beaten' | 'settled' | 'lost'; phase: number; hp: number; notches: number[] };
 }
