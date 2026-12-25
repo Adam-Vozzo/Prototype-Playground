@@ -1,0 +1,263 @@
+/** Scenery of the upper Creel: the Turning Stair, Spindle Wood, the High Racks, the Wind Gap, Washing Day and the Rising Room. */
+import type { P } from '../../../areas/mason';
+import type { Shapes } from '../../types';
+import { beam, deco, drape, ledge, railing, sag, tau, tube, turned } from '../../kits/common';
+import { bobbin, bobbinStair, hue, nook, pulley, quills, sheet, shelf, slats, spindle, threads, turnedWood, vent, wood } from '../../kits/creel';
+import { boards, brace, darker, deck, lampHung, lampOn, lines, post, press, spot, stack, tie, uprights, walling, warp } from './scaffold';
+import { LANES, SPINDLES, STAIR, WEB } from './sites';
+
+const W = Math.PI / 2,
+  rail = { style: 'wood', tint: 0x9a7e58 } as const;
+
+const shapes: Shapes = {
+  turning(m, r) {
+    r.floor(boards);
+    r.walls({ ...walling, cell: 4 }, { reveal: boards });
+    r.ceiling({ ...darker(walling), cell: 5 });
+    const { x, z, r: R, high } = STAIR;
+    uprights(m, r, { skip: (a, b) => a === x && b === z });
+    // The upright in the middle is a turned one: everything hangs on it.
+    turned(m, x, 0, z, Array.from({ length: 9 }, (_, i): [number, number] => [(47.4 * i) / 8, 0.75 - i * 0.02]), 10, { ...turnedWood, tint: 0xb89468, cell: 5 }, { caps: false });
+    for (const y of [16, 28, 40]) turned(m, x, y, z, [[0, 0.78], [0.15, 1], [0.45, 1], [0.6, 0.78]], 10, deco({ tex: 'brass', tint: hue.brass }), { caps: false });
+    // Where the thread comes up out of the boards and where it goes over.
+    turned(m, x, 0, z, [[0, R + 1.35], [0.3, R + 1.3], [0.3, R + 1.1], [0.02, R + 1.05]], 28, { ...wood, cell: 99 }, { caps: false });
+    m.poly(Array.from({ length: 24 }, (_, i): P => [x + Math.sin((i / 24) * tau) * (R + 1.05), 0.02, z + Math.cos((i / 24) * tau) * (R + 1.05)]), deco({ tint: 0x1e140c }));
+    tie(m, [-13.4, high + 6.4, z], [13.4, high + 6.4, z], 0.8);
+    pulley(m, x, high + 4, z + 2.6, 4.4, { yaw: 0 });
+    // Storeys: one passes three of them, each with a use, and sees the last one from the next.
+    deck(m, -13.4, -13.4, -3.3, 7, 30, { open: 'wn' });
+    for (const q of [-8, 4]) tie(m, [-13.4, 29.6, q], [-3.4, 29.6, q]);
+    railing(m, [[-3.5, 30, -12.8], [-3.5, 30, -1.6]], rail);
+    deck(m, -13.4, -13.4, 8, -8.6, 6, { open: 'wn' });
+    tie(m, [-13.4, 5.6, -8.6], [13.4, 5.6, -8.6]);
+    deck(m, -13.4, -13.4, -9.5, 13.4, 18, { open: 'wns' });
+    for (const q of [-8, 4]) tie(m, [-13.4, 17.6, q], [-9.6, 17.6, q]);
+    railing(m, [[-9.8, 18, -7], [-9.8, 18, 3]], rail);
+    railing(m, [[-9.8, 18, 5], [-9.8, 18, 13]], rail);
+    railing(m, [[-7, 6, -8.8], [1, 6, -8.8]], rail);
+    railing(m, [[3, 6, -8.8], [7.8, 6, -8.8]], rail);
+    // One pin holds the stair. The shelf with the patch on it wants the other.
+    deck(m, 10.8, 5, 13.4, 11.4, 26.6, { open: 'e' });
+    for (const q of [5.6, 10.8]) brace(m, [11, 26.2, q], [13.2, 22.4, q]);
+    spot(r, 'cr-patch-stair', 12.2, 26.6, 8.4, -W);
+    lampOn(m, r, 13.3, 29.6, 8.2, -W, { reach: 9, power: 1.2 });
+    stack(m, -11.6, 6, 0, 12, 3, { yaw: W, deep: 1.6 });
+    stack(m, 4, 0, -11.8, 16, 1, { deep: 1.4, shelf: 5, each: 1.5, flat: false, stand: 1 });
+    stack(m, 0, 6, -11.8, 14, 7, { deep: 1.4 });
+    slats(m, r, 5, 7, 13.1, 9, 30, { yaw: Math.PI, reach: 20, power: 1.2, gap: 0.24 });
+    lampOn(m, r, 13.3, 4.2, 4, -W, { reach: 11, power: 1.3 });
+    lampOn(m, r, -13.3, 33.6, -4, W, { reach: 13, power: 1.4 });
+    lampHung(m, r, -6, 47.4, -5, 4, { reach: 15, power: 0.9 });
+    warp(m, r, -12, 12, 45.6, 45.6, { n: 20 });
+    nook(m, r, -9.6, 0, 9.4, 'winding', { s: 4 });
+    for (const [a, y, b] of [[-11, 18, 9], [-6, 6, -10.6]]) r.mark('den', a, y, b);
+    r.mark('perch', -13, 42, 8);
+  },
+
+  spindles(m, r) {
+    r.floor(boards);
+    r.walls({ ...walling, cell: 4 }, { reveal: boards });
+    r.ceiling({ ...darker(walling), cell: 5 });
+    uprights(m, r);
+    // The spinning frame: wall to wall, fourteen metres high, and no shelf on it to climb by.
+    press(m, 0, 0, -5, 38.4, 14, 4, { open: 'ew' });
+    for (const s of [-1, 1])
+      for (let i = 0; i < 12; i++) {
+        const X = -17.6 + i * 3.2;
+        turned(m, X, 2.2 + (i % 2) * 5.2, -5 + s * 2.45, [[0, 0.4], [0.1, 0.42], [0.2, 0.16], [3.6, 0.1], [3.7, 0.01]], 6, deco(turnedWood), { caps: false });
+        turned(m, X, 2.6 + (i % 2) * 5.2, -5 + s * 2.45, [[0, 0.2], [0.3, 0.36], [1.9, 0.3], [2.4, 0.12]], 6, deco({ tex: 'wound', tint: i % 5 ? threads[0] : threads[2] }), { caps: false });
+      }
+    for (const [x, z, h, k] of SPINDLES) spindle(m, x, 0, z, h, { tint: threads[k ?? 0], thick: 0.16 + h * 0.012 });
+    for (const [a, b] of WEB) {
+      r.mark('web', ...a);
+      r.mark('web', ...b);
+    }
+    r.mark('spinner', 0, 16.2, 2.8);
+    r.mark('larder', 8.4, 17, 6);
+    // Up to the first line from the floor, on either side.
+    bobbin(m, 15, 0, 7.6, 2.4, { tint: threads[0], wide: 0.5 });
+    bobbin(m, 16.6, 0, 9.4, 1.2, { tint: threads[2], wide: 0.7 });
+    bobbin(m, -10.4, 0, -12, 2.4, { tint: threads[0], wide: 0.5 });
+    bobbin(m, -11.6, 0, -14, 1.2, { tint: threads[2], wide: 0.7 });
+    // A loft beside the web, for whoever climbs a spindle to its end.
+    deck(m, -14, 10.6, -9.6, 14.6, 17);
+    for (const s of [-1, 1]) beam(m, [-11.8 + s * 2, 16.6, 12.6], [-12, 13.4, 14], 0.26, 0.3, deco(post));
+    spot(r, 'cr-notion-bobbin', -11.8, 17, 11.6);
+    lampHung(m, r, -11.8, 35.4, 12.4, 14.4, { reach: 9, power: 1 });
+    // All the thread in here goes up to the roller, and over it to the south.
+    sheet(m, [-18, 34.6, -18], [18, 34.6, -18], [-18, 23.1, 16], [18, 23.1, 16], 26, { bars: false, tint: threads[2] });
+    for (const [x, z, h] of SPINDLES.slice(0, 5)) tube(m, [[x, h - 0.2, z], [x * 0.8, 19.2, 14.6]], 0.02, deco({ tint: threads[0] }), { n: 3, caps: false });
+    lampOn(m, r, 19.3, 4.2, 10.4, -W, { reach: 12, power: 1.3 });
+    lampOn(m, r, -19.3, 6, 6, W, { reach: 13, power: 1 });
+    lampHung(m, r, 0, 35.4, 6, 12, { reach: 18, power: 1.2, size: 1.3 });
+    lampHung(m, r, 4, 35.4, -13, 20, { reach: 17, power: 1.2 });
+    lampOn(m, r, 4, 4.4, -19.3, 0, { reach: 10, power: 1.2 });
+    nook(m, r, -14, 0, 15, 'bobbins', { s: 4 });
+    for (const [x, z] of [[14, -14], [-15, -9], [9, -17]]) r.mark('den', x, 0, z);
+  },
+
+  highracks(m, r) {
+    r.floor({ ...boards, cell: 4 });
+    r.walls({ ...walling, cell: 5 }, { reveal: boards });
+    r.ceiling({ ...darker(walling), cell: 6 });
+    // The southern row of uprights ends in the racks it holds up, which is as well, for the doors are there.
+    uprights(m, r, { skip: (x, z) => z === 16 || (x === -24 && z === 4) });
+    // Three rows of racks, tall as streets. One goes along the tops of them.
+    const top = (x: number, z: number, w: number, h: number) => press(m, x, 0, z, w, h, 2.8, { open: z > 12 ? 's' : '' });
+    top(-10.6, 15.8, 13, 28);
+    top(2.2, 15.8, 5.6, 27);
+    top(11.4, 15.8, 5.6, 26.4);
+    top(20.6, 15.8, 6, 26);
+    // Over the bottom door the row is a bridge, so that one can come out under it.
+    deck(m, 23.8, 14.1, 30.4, 17.4, 26, { open: 'sw' });
+    for (const z of [14.4, 17]) m.box(30.1, 0, z, 0.44, 25.3, 0.44, post, 'tb');
+    top(11, 4, 18, 26.4);
+    top(4, -8, 24, 26);
+    beam(m, [12, 26.2, 14.2], [12, 26.2, 5.6], 1, 0.6, boards);
+    beam(m, [6, 26.1, 2.4], [6, 25.9, -2], 1, 0.6, boards);
+    // The end of the last one sticks out over nothing, and so does Pim.
+    beam(m, [-8, 25.7, -8], [-15.4, 25.7, -8], 1.2, 0.6, boards);
+    beam(m, [-13, 25.8, -8], [-8.2, 21.6, -8], 0.26, 0.3, deco(post));
+    r.mark('pim', -14.4, 26, -8, -W);
+    // From the west end of the first row a stair of bobbins somebody has pinned for good.
+    deck(m, -27.6, 7.8, -17.4, 17.4, 28, { open: 's' });
+    for (const x of [-27, -18]) brace(m, [x, 27.6, 8.2], [x, 21, 17.2]);
+    for (const x of [-27.2, -17.8]) m.box(x, 0, 17, 0.5, 27.7, 0.5, post, 'tb');
+    bobbinStair(m, -24, 6, 4, 21.7, { r: 2.6, rise: 0.9, from: -0.55 });
+    deck(m, -35.4, -15, -20.4, 1, 6, { open: 'w' });
+    m.box(-24, 0, 4, 1.2, 6, 1.2, post, 'tb');
+    for (const x of [-34.6, -28, -21.2]) for (const z of [-14.4, 0.4]) m.box(x, 0, z, 0.5, 5.7, 0.5, post, 'tb');
+    ledge(m, -24, 5.6, 2.6, 5, 0.42, 3.4, wood, { top: boards, lip: false });
+    railing(m, [[-20.6, 6, -14.6], [-20.6, 6, -5]], rail);
+    // Up from the floor to that landing.
+    for (let i = 0; i < 3; i++) bobbin(m, -18.4 + i * 0.2, 0, -8.6 + i * 2.6, 1.6 * (3 - i), { tint: threads[i % 2 ? 2 : 0], wide: [0.24, 0.36, 0.7][i], n: 10 });
+    // The bed is on a shelf, between two bobbins, out of the wind.
+    for (const s of [-1, 1]) bobbin(m, -22.6 + s * 2.6, 28, 15.6, 2.6, { tint: threads[0] });
+    r.mark('bed', -22.6, 28, 15.4, Math.PI);
+    lampHung(m, r, -22.6, 39.4, 14, 8.4, { reach: 13, power: 1.4 });
+    // Hoist rope by the bottom door: eight seconds to the top.
+    tie(m, [18.6, 31.6, 12], [30.6, 31.6, 12], 0.6);
+    for (const x of [18.8, 30.4]) m.box(x, 26, 14.6, 0.4, 5.6, 0.4, post, 'tb');
+    tube(m, [[22, 31, 12.4], [22, 0.3, 12.4]], 0.07, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 6, hold: 'pole' });
+    // Out of the Cards, down three shelves.
+    deck(m, 29.6, -17.4, 35.4, -10, 20, { open: 'en' });
+    for (const z of [-16.6, -10.6]) brace(m, [30, 19.6, z], [35.2, 14, z]);
+    shelf(m, 26.6, 13.4, -15.4, 4.4, 4, { brackets: 2, thick: 0.6 });
+    shelf(m, 31, 7, -15.4, 4.4, 4, { brackets: 2, thick: 0.6 });
+    // The wind comes in where the boards are gone.
+    for (const x of [-18, 6, 26]) slats(m, r, x, 14, -17.1, 9, 22, { reach: 22, power: 1.1, gap: 0.5, every: 1.5 });
+    m.zone('wind', 0, 24, 0, 70, 12, 34, { id: 'gust', way: [0, 0, 5.5] });
+    for (const [x, z] of [[-30, 10], [31, 0], [-6, 0], [24, -4]]) bobbin(m, x, 0, z, 3 + (x & 1), { tint: threads[0] });
+    nook(m, r, 27, 0, 8, 'bobbins', { s: 4.4 });
+    lampOn(m, r, -11.7, 33, 17.3, Math.PI, { reach: 13, power: 1.3 });
+    lampOn(m, r, 22, 30.8, 17.3, Math.PI, { reach: 12, power: 1.2 });
+    lampOn(m, r, -35.3, 10.4, -7, W, { reach: 13, power: 1.3 });
+    lampOn(m, r, 29, 3.8, 17.3, Math.PI, { reach: 11, power: 1.3 });
+    lampHung(m, r, -2, 39.4, -2, 8, { reach: 20, power: 0.8 });
+    warp(m, r, -30, 34, 37.6, 37.6, { n: 34 });
+    for (const [x, z] of [[8, 10], [-8, -13]]) r.mark('den', x, 0, z);
+    for (const [x, y, z] of [[2, 26, -8], [-34, 30, 6], [33, 27, 6]]) r.mark('perch', x, y, z);
+  },
+
+  windgap(m, r) {
+    // The gallery is as high as the room allows: the view of the town starts only where one looks over the roller.
+    const top = r.h - 11.6;
+    r.floor(boards);
+    for (const s of ['n', 'w', 'e'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
+    r.wall('s', { ...walling, cell: 4 }, { to: top });
+    uprights(m, r);
+    // Up the inside of the back wall, to and fro, with nothing to see but boards.
+    const ring: [number, number, number, number][] = [[8, -11.4, 5, 3.6], [0.6, -11.4, 4.4, 3.6], [-6.6, -11.4, 4.4, 3.6], [-11.4, -7, 3.6, 4.4], [-11.4, 0, 3.6, 4.4], [-11.4, 7, 3.6, 4.4]],
+      n = Math.ceil((top - 1) / 2.3);
+    for (let i = 0; i < n; i++) {
+      const k = i % (ring.length * 2 - 2),
+        [x, z, w, d] = ring[k < ring.length ? k : ring.length * 2 - 2 - k],
+        side = w < d;
+      const y = ((i + 1) * top) / (n + 0.6);
+      if (y < 3) press(m, x, 0, z, w, y, d);
+      else shelf(m, x, y, z, side ? d : w, side ? w : d, { yaw: side ? W : 0, brackets: 2, thick: 0.5 });
+    }
+    // The gallery under the missing plank, and what is left of the wall round it.
+    deck(m, -9, 5.6, 13.4, 13.4, top, { open: 'es' });
+    deck(m, -13.4, 9.6, -9, 13.4, top, { open: 'wes' });
+    for (const x of lines(r, 0)) tie(m, [x, top - 0.4, 5.8], [x, top - 0.4, 13.4]);
+    for (const x of [-8, 12.6]) brace(m, [x, top - 0.4, 6], [x, top - 5.6, 13.2]);
+    railing(m, [[-5, top, 5.8], [13, top, 5.8]], rail);
+    for (const [x, w] of [[-12.4, 2], [9.6, 7.6]]) m.box(x, top, 13.2, w, 11.4, 0.3, { ...walling, cell: 3 }, 'b');
+    m.box(-2.6, top + 10.2, 13.22, 17.6, 1.19, 0.24, walling);
+    railing(m, [[-11.2, top, 13], [-4, top, 13]], rail);
+    spot(r, 'cr-page-gap', -7, top, 10.8);
+    spot(r, 'cr-lint-gap', 11.6, top + 8.4, 8.6);
+    shelf(m, 11.6, top + 8.4, 8.6, 3, 3, { yaw: -W, brackets: 2 });
+    lampOn(m, r, 1.2, 3.6, -13.3, 0, { reach: 11, power: 1.2 });
+    lampOn(m, r, 13.3, 4, -3.6, -W, { reach: 10, power: 1.1 });
+    lampOn(m, r, 10, top + 3, 12.9, Math.PI, { reach: 9, power: 1 });
+    bobbin(m, 9.4, 0, 9, 4.4, { tint: threads[0], loose: true });
+    quills(m, 2, 0, 9, { n: 6, wide: 3, size: 1 });
+    r.mark('perch', 5, top + 11.4, 13.2);
+    r.mark('perch', -3, r.h - 2, -12);
+  },
+
+  washing(m, r) {
+    r.floor(boards);
+    r.walls({ ...walling, cell: 4 }, { reveal: boards });
+    r.ceiling({ ...darker(walling), cell: 6 });
+    uprights(m, r);
+    for (const z of lines(r, 2)) tie(m, [-31.4, 22, z], [31.4, 22, z], 0.6);
+    for (const x of lines(r, 0)) tie(m, [x, 10, -15.4], [x, 10, 15.4], 0.5);
+    // The lines: from one end of the room to the other, at three heights. `live` hangs the sleepers on them.
+    for (const [y, z, name] of [[4.4, -8, 'low'], [4.4, 5, 'low'], [8.6, -10.6, 'mid'], [8.6, 1.4, 'mid'], [8.6, 10.6, 'mid'], [14, -5, 'top'], [14, 6, 'top']] as const) {
+      const pts = sag([-31.2, y, z], [31.2, y, z], 0.9, 16);
+      tube(m, pts, 0.05, deco({ tex: 'twist', uv: 0.5, tint: threads[2] }), { n: 5, hold: 'cable' });
+      for (const p of pts) r.mark(`line-${name}`, ...p);
+    }
+    // Sheets hung out to dry since the Reachers: they make the lanes. A slalom for whoever keeps to the ground.
+    for (const [x, z0, z1, tint] of LANES) {
+      tube(m, [[x, 5.2, z0], [x, 5.2, z1]], 0.05, deco({ tex: 'twist', tint: threads[2] }), { n: 4, hold: 'cable' });
+      for (const z of [z0, z1]) m.box(x, 0, z, 0.24, 5.3, 0.24, post, 'b');
+      drape(m, 6, 4, (u, v) => [x + Math.sin(u * 9 + v * 2) * 0.22 * (1.2 - v), 0.12 + v * 5.05, z0 + (z1 - z0) * u], { tex: 'cloth', tint, solid: 'cloth' }, { wide: Math.abs(z1 - z0), high: 5 });
+    }
+    // In the middle of it all, a prop for the lines with a flat top, and somebody asleep on it.
+    m.box(2, 0, -2, 1.3, 7, 1.3, post, 'tb');
+    ledge(m, 2, 7, -2, 2.6, 0.24, 2.6, wood, { top: boards });
+    r.mark('sleeper', 2, 7.24, -2);
+    spot(r, 'cr-pin-wash', -2, 7.2, 1.4);
+    ledge(m, 26, 0, -11, 7, 2.2, 6, { ...wood, cell: 3 }, { top: boards });
+    nook(m, r, -26, 0, -10, 'baskets', { s: 5 });
+    bobbin(m, 27, 2.2, -11.6, 2, { tint: threads[0] });
+    lampOn(m, r, 31.3, 4.4, 5, -W, { reach: 12, power: 1.4 });
+    lampOn(m, r, -9.7, 5.2, 15.3, Math.PI, { reach: 13, power: 1.3 });
+    lampHung(m, r, 14, 31.4, 0, 9, { reach: 20, power: 1, size: 1.3 });
+    lampHung(m, r, -18, 31.4, 0, 9, { reach: 20, power: 1, size: 1.3 });
+    slats(m, r, -31.1, 6, 0, 18, 18, { yaw: W, reach: 22, power: 1.2, gap: 0.3 });
+    warp(m, r, -28, 28, 29.6, 29.6, { n: 30 });
+  },
+
+  flue(m, r) {
+    r.floor(boards);
+    // Eight-sided inside, so that the air goes up it whole. The doors are in the four flat bays.
+    const cell = { ...walling, cell: 6 };
+    r.walls(cell, { reveal: boards });
+    r.ceiling({ ...darker(walling), cell: 6 });
+    uprights(m, r, { skip: (x, z) => Math.hypot(x, z) < 8 });
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const a: P = [sx * 11.4, 0, sz * 8.4],
+        b: P = [sx * 8.4, 0, sz * 11.4],
+        [p, q] = sx * sz > 0 ? [b, a] : [a, b];
+      m.quad([p[0], 0, p[2]], [q[0], 0, q[2]], [q[0], r.h - 0.6, q[2]], [p[0], r.h - 0.6, p[2]], { ...cell, double: true });
+    }
+    // A ledge every storey or so, on a different side each time. Which are ways and which only shelves is for the air to say.
+    for (const [y, x0, z0, x1, z1] of [[20, -11.4, 0.6, -5, 8], [50, -4, 5, 5, 11.4], [34, 5, -4, 11.4, 4], [66, -11.4, -4, -5.4, 4], [80, -4, -11.4, 4, -5.4], [92, 5.4, -4, 11.4, 4]] as const) deck(m, x0, z0, x1, z1, y, { open: x0 < -11 ? 'w' : x1 > 11 ? 'e' : z1 > 11 ? 's' : 'n' });
+    for (let y = 10; y < r.h - 4; y += 12)
+      for (const s of [-1, 1]) {
+        beam(m, [s * 11.3, y, -8.4], [s * 11.3, y, 8.4], 0.24, 0.5, deco(post));
+        beam(m, [-8.4, y, s * 11.3], [8.4, y, s * 11.3], 0.24, 0.5, deco(post));
+      }
+    vent(m, 0, 0, -1, 9, 96);
+    spot(r, 'cr-notion-kite', 0, 80, -9);
+    for (const [y, x, z, yaw] of [[4, 4, 11.3, Math.PI], [24, -11.3, 2, W], [38, 11.3, 0, -W], [54, 4, 11.3, Math.PI], [70, -11.3, 0, W], [84, 3, -11.3, 0], [96, 11.3, 0, -W]] as const) lampOn(m, r, x, y, z, yaw, { reach: 17, power: 1.3 });
+    for (let i = 0; i < 6; i++) r.mark('feather', Math.sin(i * 2.1) * 5, 4 + i * 14, Math.cos(i * 2.1) * 5);
+    for (const [x, y, z] of [[-8, 66, 0], [8, 92, 0]]) r.mark('perch', x, y, z);
+  },
+};
+export default shapes;
