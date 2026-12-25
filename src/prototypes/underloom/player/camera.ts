@@ -339,14 +339,16 @@ export function makeCamera(game: Game): Rigging {
       /* going under something: down with them, and up again once it is through as well */
       stooped = p.height < STAND - 0.1 ? 0 : stooped + dt;
       if (stooped < 1.6 || duck > 0.01) {
-        const over = clearance(g, up, pitch, back);
+        const over = clearance(g, up, pitch, back),
+          // A step before they are under it, so that it is down there by the time it matters.
+          roofed = !stooped && !!g.solids.ray(spot.copy(p.pos).addScaledVector(p.vel, 0.3).setY(p.pos.y + 0.45), UP, STAND - 0.3);
         let low = 0;
-        if (over < back * 0.8)
+        if (roofed || over < back * 0.8)
           for (const b of BOWS) {
             const free = clearance(g, DUCK, b, back);
             if (free > low + 0.3) (low = free), (bow = b);
           }
-        const want = low > over + 0.4 ? 1 : p.move === 'slide' ? 0.55 : 0;
+        const want = (roofed && low > 1) || low > over + 0.4 ? 1 : p.move === 'slide' ? 0.55 : 0;
         duck += (want - duck) * damp(want > duck ? 16 : 5, dt);
         up += (DUCK - up) * duck;
         pitch += (Math.min(pitch, bow) - pitch) * duck;

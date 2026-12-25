@@ -14,6 +14,7 @@ import { CrookHead, unhook } from './hero/crook';
 import { Feather } from './hero/feather';
 import { clamp, damp, MoveBlend, Pose, smooth, UP, wrap } from './hero/pose';
 import { blobShadow, type Blob } from './hero/shadow';
+import { temper } from '../people/figure';
 
 export interface Hero {
   node: T.Object3D;
@@ -66,6 +67,7 @@ export async function makeHero(): Promise<Hero> {
     new Dangle(j.hairL, 0.16, 240, 3, 0.45),
     new Dangle(j.hairR, 0.16, 240, 3, 0.45),
   ];
+  temper(node, skin); // or the sun burns her face out
 
   /* what is remembered between frames */
   const pose = new Pose(),

@@ -167,11 +167,15 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     });
     await s.wait(1.6);
     s.sound('bell-low');
+    // For whoever has the sound off: ten seconds of dark are ten seconds of a broken screen otherwise.
+    void s.caption('A bell, a long way down.', 2.4);
     await s.wait(3.1);
     s.sound('bell-low');
+    void s.caption('It asks again.', 2.4);
     await s.wait(3.1);
     // And a small one, quite close. It is on her head.
     s.sound('bell-high', null, { gain: 0.5 });
+    void s.caption('And a small one. That one is yours.', 1.8);
     await s.wait(1.9);
   }
   async function end(s: Stage) {
