@@ -7,6 +7,7 @@ import * as k from '../../kits/thrums';
 import type { Coat, P } from '../../../areas/mason';
 import type { Mason } from '../../../areas/mason';
 import type { ShapeKit } from '../../types';
+import { laced } from '../../../player/holds';
 
 export { c, k };
 export type { Coat, Mason, P, ShapeKit };
@@ -238,6 +239,7 @@ export function fold(m: Mason, r: ShapeKit, side: Side, x: number, y0: number, y
       m.box(X, y0, deep / 2, 0.9, y1 - y0, deep, { tex: 'weave', tint: c.shade(tint, s < 0 ? 0.92 : 1), solid: 'cloth', cell: 2.5 }, 'n');
       // The turn of the pleat, and what stitched it down.
       c.turned(m, X, y0 + 0.03, deep, [[0, 0.5], [y1 - y0 - 0.12, 0.5]], 8, { tex: 'weave', tint: c.shade(tint, 1.06), solid: false, cell: 2.5 }, { caps: true });
+      laced(m, x + (s * gap) / 2, y0 + 0.5, deep * 0.55, y1 - y0 - 0.9, { yaw: (-s * Math.PI) / 2 });
       for (let y = y0 + 1.4; y < y1 - 0.6; y += 2.6) c.tube(m, [[X - 0.56, y, deep * 0.7], [X, y + 0.1, deep + 0.6], [X + 0.56, y, deep * 0.7]], 0.05, c.deco({ tex: 'twist', tint: k.hue.rust }), { n: 4, caps: false });
     }
   });
@@ -265,7 +267,11 @@ export function well(m: Mason, r: ShapeKit, id: string, h: number, o: { ring?: n
       c.tube(m, [[x - w / 2 - t, yy, 0], [x - w / 2 - t, yy + 0.05, out + t * 0.6], [x - w / 2 - t * 0.6, yy + 0.05, out + t], [x + w / 2 + t * 0.6, yy - 0.04, out + t], [x + w / 2 + t, yy, out + t * 0.6], [x + w / 2 + t, yy + 0.03, 0]], q, c.deco({ tex: 'twist', tint: c.shade(tint, 0.86 + ((i * 5) % 4) * 0.08), cell: 4 }), { n: 6, caps: false });
     }
     // Two stumps to go up between.
-    for (const s of [-1, 1]) m.box(x + s * 2.1, y, out + t + 1.4, 1, h + 0.7, 2, { ...oak, cell: 2 }, 'b');
+    for (const s of [-1, 1]) {
+      m.box(x + s * 2.1, y, out + t + 1.4, 1, h + 0.7, 2, { ...oak, cell: 2 }, 'b');
+      laced(m, x + s * 1.6, y + 0.4, out + t + 1.4, h, { yaw: (-s * Math.PI) / 2 });
+      laced(m, x + s * 1.8, y + 0.4, out * 0.6, h - 0.6, { yaw: (-s * Math.PI) / 2 });
+    }
   });
   const s = Math.sin(d.yaw),
     co = Math.cos(d.yaw),

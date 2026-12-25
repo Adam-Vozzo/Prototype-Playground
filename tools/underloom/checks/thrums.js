@@ -4,7 +4,7 @@
  *   node tools/underloom/shot.mjs --room thrums.heap --script tools/underloom/checks/thrums.js --query part=opening
  *
  * Parts are listed at the bottom. `failed` should say 'nothing'. A route is a list of points in the room's own space; the hero steers for each in
- * turn and jumps when something stands in the way or the ground stops, as somebody would who had never been here. Extra words: 'sprint', 'climb' (up
+ * turn and jumps when something stands in the way or the ground stops, as somebody would who had never been here. Extra words: 'sprint', 'up' (jump for a shelf one could walk under), 'climb' (up
  * a pole to that height, then off towards the next point), 'drop' (let yourself fall), 'dash', 'slide'.
  */
 const p = g.player,
@@ -78,6 +78,7 @@ async function to(x, y, z, how = '', next = null) {
       if (wall && wall.normal.y < 0.5 && at.y > p.pos.y - 0.5) jump = true;
       if (!ground && at.y > p.pos.y - 1.6 && far > 1.2 && !how.includes('drop')) jump = true;
       if (climb && far < 1.6) jump = true;
+      if (how.includes('up') && far < 3.4 && speed > 3) jump = true;
     }
     if (jump && held < -0.1) hold('jump', (held = 0.45));
     held -= 1 / 30;
@@ -132,6 +133,7 @@ async function door(id) {
   const s = Math.sin(d.yaw),
     c = Math.cos(d.yaw);
   await to(d.at[0] + s * 1.6, d.at[1], d.at[2] + c * 1.6);
+  if (!way.clear && way.plan?.kind === 'latch') await use();
   for (let t = 0; t < 14 && !way.clear; t += 1 / 30) await frame();
   if (!way.clear) return failed.push(`${id} stays shut`), false;
   const out = from.p(d.at[0] - s * 2.4, d.at[1], d.at[2] - c * 2.4);
@@ -171,6 +173,73 @@ const until = async (test, most, what) => {
   for (let t = 0; t < most && !test(); t += 1 / 30) await frame();
   if (!test()) failed.push(`waited ${most} s for ${what}`);
 };
+/** Up between two walls `a` and `b` (points at their feet) to a height, then off towards `out`. */
+const fold = (a, b, top, out) => async () => {
+  let to = b,
+    from = a,
+    t = 0;
+  const aim = (q) => {
+    const n = w.here.p(q[0], 0, q[2]);
+    g.rigging.yaw = Math.atan2(n.x - p.pos.x, n.z - p.pos.z);
+    g.input.virtual.y = 1;
+  };
+  const high = () => p.pos.y - w.here.p(0, 0, 0).y;
+  hold('jump');
+  for (; t < 60 && high() < top; t += 1 / 30) {
+    aim(to);
+    if (p.move === 'cling') {
+      [to, from] = [from, to];
+      aim(to);
+      g.input.press('jump', false);
+      await frame();
+      hold('jump');
+    } else if (p.grounded && !(frames % 12)) {
+      g.input.press('jump', false);
+      await frame();
+      hold('jump');
+    }
+    if (p.move === 'ledge' || p.move === 'hang') aim(to);
+    await frame();
+  }
+  aim(out);
+  if (p.move === 'cling') {
+    g.input.press('jump', false);
+    await frame();
+    hold('jump');
+  }
+  for (let i = 0; i < 24 && !(i > 6 && p.grounded); i++) {
+    aim(out);
+    await frame();
+  }
+  g.input.press('jump', false);
+  g.input.virtual.y = 0;
+  if (high() < top - 2) failed.push(`${w.here.id}: the fold ends at ${own()} (${p.move})`);
+};
+/** From ring to ring by a tap of the line, then down at `out`. */
+const lines = (list, out) => async () => {
+  for (const q of list) {
+    const at = w.here.p(...q);
+    let near = 99;
+    for (let i = 0; i < 70; i++) {
+      const eye = g.camera.position;
+      g.rigging.yaw = Math.atan2(at.x - eye.x, at.z - eye.z);
+      g.rigging.pitch = Math.atan2(eye.y - at.y, Math.hypot(at.x - eye.x, at.z - eye.z));
+      if (i === 4) hold('line');
+      if (i === 6) g.input.press('line', false);
+      await frame();
+      near = Math.min(near, p.pos.distanceTo(at));
+      if (i > 8 && near < 2.6 && !p.line) break;
+    }
+    if (near > 3) return void failed.push(`${w.here.id}: ring at ${q} not reached: ${near.toFixed(1)} m, ${own()} (${p.move}), thread ${p.thread}`);
+  }
+  for (let i = 0; i < 60 && !(i > 6 && p.grounded); i++) {
+    const n = w.here.p(...out);
+    g.rigging.yaw = Math.atan2(n.x - p.pos.x, n.z - p.pos.z);
+    g.input.virtual.y = Math.min(1, Math.hypot(n.x - p.pos.x, n.z - p.pos.z) / 2);
+    await frame();
+  }
+  g.input.virtual.y = 0;
+};
 const run = async (room, from, points, knows = '') => (await start(room, from, knows)) && (await go(points));
 
 const heap = [[-4.5, 3.2, 2.4], [-7.4, 4.1, 2.2], [-9.2, 5.3, -0.6], [-8.8, 6.4, -4], [-6.2, 7.3, -6.6], [-0.6, 9.4, -3.6], [5, 5.4, -1], 'th-1'],
@@ -199,7 +268,7 @@ const heap = [[-4.5, 3.2, 2.4], [-7.4, 4.1, 2.2], [-9.2, 5.3, -0.6], [-8.8, 6.4,
   toll = [[13.4, 0, -14.6], [12.6, 1.4, -13.2], [12, 2.7, -10.6], [10.6, 4.5, -7.4], [18, 4.5, -4], [25, 4.5, -4], [31, 7, -2], [37, 10, 0.3]],
   turnY = (a) => (a <= 400 ? ((a - 212) / 188) * 22 : a <= 531 ? 22 + ((a - 400) / 131) * 12 : 34 + ((a - 531) / 179) * 8),
   at = (a, y = Math.max(0, turnY(a))) => [Math.cos((a * Math.PI) / 180) * 18.8, y, -Math.sin((a * Math.PI) / 180) * 18.8],
-  walk = [[-10, 0, 13], ...[216, 236, 256, 270, 295, 320].map((a) => at(a)), at(329, 14.2), at(337, 15.3), ...[347, 370, 392].map((a) => at(a)), [20, 22, -19.7]],
+  walk = [...[216, 236, 256, 270, 295, 320].map((a) => at(a)), at(329, 14.2), at(337, 15.3), ...[347, 370, 392].map((a) => at(a)), [20, 22, -19.7]],
   walk2 = [[20, 22, -19.7], ...[402, 425, 453].map((a) => at(a)), at(462, 27.9), ...[472, 500, 528].map((a) => at(a)), [-20.6, 34, -3.7]],
   walk3 = [[-20.6, 34, -3.7], ...[534, 580, 626, 642, 670, 705].map((a) => at(a)), [20.6, 42, 3.3]];
 
@@ -220,20 +289,34 @@ const parts = {
   },
   tollroad: () => run('tollroad', 'th-5', [...toll, 'th-gate'], 'running'),
   ropewalk: async () => (await run('ropewalk', 'th-8', walk)) && (await go(walk2)) && (await go(walk3)),
-  weights: () => run('weights', 'th-8', [[5, 10, 0.5], [12, 10, 8], [12.6, 10, 15.6], [-3, 0, 15.6], [-12, 0, 12], [4, 0, -2]]),
-  warrens: () => run('warrens', 'th-6', [[-8, 0.6, 11], [-6, 0, 3], [-6, 0, -4], [2, 3.6, -5], [10, 8, -5], [15.6, 8, -0.7], 'th-12']),
+  weights: () => run('weights', 'th-8', [[5, 10, 0.5], [13, 10, 0.5], [13, 10, 8], [12.6, 10, 15.6], [-3, 0, 15.6], [-12, 0, 12], [4, 0, -2]]),
+  warrens: () => run('warrens', 'th-6', [[-8, 0.6, 11], [-6, 1.4, 3], [-6, 0, -2], [2, 3.6, -4], [10, 8, -5], [15.6, 8, -0.7], 'th-12']),
   jawrun: () => run('jawrun', 'th-12', [[-4, 0, 11], [4, 0, 13], [8, 2.2, 16.6], [10, 4.4, 21], [4.4, 6.4, 24.6], [-1.4, 8.4, 24.8], [-6, 10.2, 21.4], [-9.7, 12, 25]]),
   async fringe() {
     return run('fringe', 'th-7', [[-15, 0.4, -0.9], [-4, 2.6, -3], [6, 5.4, -8.6], [15, 8.6, -7], [17.4, 11.2, 2], [12, 14, 11], [2, 16.6, 14.4], [-8, 19, 10], [-9, 20.8, 2], [-1, 22, -3.4], [9, 22.8, -3.4], [16.4, 23.8, 1], [17.6, 25.4, 12], [17.3, 26, 18]]);
   },
-  fringe2: () => run('fringe', [18.3, 0.4, -19], [[17.6, 3, -14], [14.4, 6.6, -10.4], [15, 8.6, -7]]),
+  fringe2: () => run('fringe', [18.3, 0.4, -19], [[17.8, 3.7, -15], [14.6, 7.8, -9.8], [14, 8.3, -7.2]]),
   garden: () => run('garden', 'th-14', [[2, 0, 6], [6, 0, -4], 'th-15']),
   westfray: () => run('westfray', 'th-9', [[4, 0, 1.6], [-2, 0, 3], [-1.7, 0, 16]]),
-  gallery: () => run('gallery', 'th-10', [[-14, 0, 10], [-14, 2.2, 13], [-7, 4.4, 13.4], [-0.4, 6.6, 13.4], [7, 8.8, 13.2], [0, 0, 0]]),
+  gallery: () => run('gallery', 'th-10', [[-14, 0, 6], [-14, 2.2, 13, 'up'], [-7, 4.4, 13.4], [-0.4, 6.6, 13.4], [7, 8.8, 13.2]]),
+  // With the ladder: the folds.
+  up14: () => run('weights', 'th-8', [[13, 10, 0.5], [13, 10, -12], [8, 7.4, -15.6], [3, 7.4, -14.6], [-0.9, 7.4, -14.6], fold([-2.4, 0, -16.4], [0.6, 0, -16.4], 12.2, [-6, 12, -16]), [-5.9, 12, -16], 'th-14'], 'ladder'),
+  up10: () => run('ropewalk', 'th-7', [[19, 42, -1.4], fold([21.8, 0, -3], [21.8, 0, 0.2], 74.3, [20, 74, -7]), [20.6, 74, -7.7], 'th-10'], 'ladder'),
+  up11: () => run('ropewalk', 'th-8', [[-8, 0, 4], [8.3, 0, 12], fold([6.7, 0, 18.4], [9.9, 0, 18.4], 5.6, [8.3, 0, 20]), 'th-11'], 'ladder'),
+  upcr: () => run('gallery', 'th-10', [[14, 0, -8], fold([21.4, 0, -9.6], [21.4, 0, -6.5], 18.4, [20, 18, -13]), [14.3, 18, -13], 'cr-thrums'], 'ladder'),
+  updrop: () => run('longdrop', 'th-17', [[-9.6, 22, -13], fold([-11, 0, -16], [-8.2, 0, -16], 46.3, [-4, 46, -14]), [-2, 46, -14], 'th-11'], 'ladder'),
+  // With the line: the rings.
+  ring14: () => run('weights', 'th-8', [[2, 10, 0.5], lines([[-3.4, 17, -13.6]], [-5.9, 12, -16]), [-5.9, 12, -16], 'th-14'], 'catch'),
+  ring10: () => run('ropewalk', 'th-7', [[17.6, 42, 1], lines([[14.6, 50.4, 4], [13.4, 58.8, -4], [14.6, 67, 3], [15.4, 76.8, -7]], [21, 74, -8]), [20.6, 74, -7.7], 'th-10'], 'catch'),
+  ringbob: () => run('ropewalk', 'th-9', [[-16, 34, -3], lines([[-4.2, 31, 4.4]], [-2, 25.8, 4.6]), [0, 25.8, 5.6]], 'catch'),
+  ring11: () => run('ropewalk', 'th-8', [[-8, 0, 4], [8.3, 0, 11], lines([[8.3, 7.4, 19.8]], [8.3, 0, 21.6]), 'th-11'], 'catch'),
+  ringcr: () => run('gallery', 'th-10', [[-14, 0, 6], [-14, 2.2, 13, 'up'], [-7, 4.4, 13.4], [-0.4, 6.6, 13.4], [7, 8.8, 13.2], lines([[5, 17.8, 4], [12.6, 23, -7.4]], [15, 18, -13]), [14.3, 18, -13], 'cr-thrums'], 'catch'),
+  ringdrop: () => run('longdrop', 'th-17', [[-4, 22, -13], lines([[2, 33, -4], [-4, 44, 3], [-1, 55, -6.6]], [-2, 46, -14]), [-2, 46, -14], 'th-11'], 'catch'),
+  ring18: () => run('longdrop', [6, 0.4, 4], [[7, 0, 6.3], lines([[13.8, 7.6, 6.3]], [16, 0, 6.3]), 'th-18'], 'catch'),
   bellpull: () => run('bellpull', 'th-19', [[0, 0, -2], [4, 0, 2], [0, 0, 7.4], [0.3, 0, -3], [0.3, 2, -8]]),
   pipe: () => run('pipe', 'th-18', [[-16, 0, 0], [0, 0, 0], [20, 0, 0]]),
-  longdrop: () => run('longdrop', 'th-11', [[-1.7, 46, -13], [2, 0, 2, 'drop'], [13, 0, 0], [15.6, 2.2, -6], [15.6, 4.4, -13], [13, 6.6, -15.4], [6.6, 8.8, -15.6], [0.4, 11, -15.6], [-13, 13.2, -15.4], [-15.6, 15.4, -12.6], [-15.6, 17.6, -6.6], [-15.4, 19.8, -13.6], [-9, 22, -14.6], 'th-17']),
-  landing: () => run('landing', 'th-17', [[14, 12, 11], [17, 14, 4.6], [17, 16, -2.4], [17, 18, -9.6], [11, 20, -13], [4.4, 22, -13], [-2.4, 24, -13], [-10.6, 25.4, -13], [-17, 26, -5], [-17, 26, 0.3], 'th-20']),
+  longdrop: () => run('longdrop', 'th-11', [[-1.7, 46, -13], [2, 0, 2, 'drop'], [7, 0, -6], [15.6, 2.2, -6, 'up'], [15.6, 4.4, -13], [9, 6.6, -15.4], [3.2, 8.8, -15.6], [-2.6, 11, -15.6], [-8.6, 13.2, -15.4], [-15.6, 15.4, -13.2], [-15.6, 17.6, -6.6], [-15.4, 19.8, -13.6], [-10.6, 22, -12.8], [-5.4, 22, -12.8], 'th-17']),
+  landing: () => run('landing', 'th-17', [[14, 12, 11], [17, 14, 4.6], [17, 16, -2.4], [17, 18, -9.6], [11, 20, -13], [4.4, 22, -13], [-2.4, 24, -13], [-10.6, 25.4, -13], [-13, 25.4, -12.4], [-17, 26, -10.6], [-17, 26, -5], [-17, 26, 0.3], 'th-20']),
 };
 const part = q.get('part') ?? 'opening';
 const t0 = performance.now();

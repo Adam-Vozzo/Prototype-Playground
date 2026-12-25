@@ -53,7 +53,7 @@ const shapes: Shapes = {
     }
     road(m, fringeRoad, 4.6, { h: 0.6, bands: 5, hung: top, every: 4 });
     const l = r.doors['th-13'].at;
-    road(m, way([[l[0], 0, -22], [l[0], 0.3, -18.6], [17.6, 3, -14], [13.4, 7.2, -9.4]], 2.4), 3.6, { h: 0.5, bands: 4 });
+    road(m, way([[l[0], 0, -22], [l[0], 0.3, -19.4], [17.8, 3.7, -15], [14.2, 8.3, -9.3]], 2.4), 3.6, { h: 0.5, bands: 4 });
     for (const [x, z, h, y] of [[-16, 6, 14, 28], [-17, -9, 18, 29], [-6, -14, 12, 24], [-2, 18, 13, 29], [20, -14, 12, 28], [9, 19.4, 10, 25], [-15, 17, 16, 29.4], [20.4, 9, 9, 21], [3, 4, 11, 19]] as const) k.tassel(m, x, y, z, h, { cord: Math.max(0.5, 30.5 - y), tint: h > 13 ? k.hue.bone : k.hue.cord });
     for (let i = 3; i < fringeRoad.length - 1; i += 6) {
       const p = fringeRoad[i],
@@ -105,11 +105,11 @@ const shapes: Shapes = {
     timbers(m, r, 'nsew', { every: 9.6, rails: [11, 24, 36] });
     lid(m, r, { every: 4 });
     // Balconies: up the south side on foot, then nothing but rings.
-    for (const [side, x, y, w, d] of [['s', 14, 2.2, 6, 4], ['s', 7, 4.4, 5, 4], ['s', 0.4, 6.6, 5, 4], ['s', -7, 8.8, 6, 4.4], ['w', -9, 11, 7, 5]] as const) shelf(m, r, side, x, y, w, d);
+    for (const [side, x, y, w, d] of [['s', 14, 2.2, 6, 4], ['s', 7, 4.4, 5, 4], ['s', 0.4, 6.6, 5, 4], ['s', -7, 8.8, 6, 4.4]] as const) shelf(m, r, side, x, y, w, d);
     shelf(m, r, 'n', n[0] + 2.4, n[1], 12.8, 5);
     fold(m, r, 'e', -8, 0, n[1], { deep: 2.8 });
     shelf(m, r, 'e', 6, 15, 7, 4.6);
-    for (const p of [[-8, 19, 3], [1, 21.4, 0], [10, 23.6, -4], [14, 21.4, 4]] as P[]) {
+    for (const p of [[-7, 20, 1], [5, 17.8, 4], [12.6, 23, -7.4], [18, 24, 5]] as P[]) {
       r.mark('ring', ...p);
       k.cord(m, [p[0], 43, p[2]], [p[0], p[1] + 0.5, p[2]], { r: 0.07, tint: k.hue.old });
     }

@@ -48,7 +48,7 @@ const shapes: Shapes = {
     land('th-10', 8, 5, 'e', -1);
     // Two storeys up: by rings, or from fold to fold.
     fold(m, r, 'e', -1.4, 42, 74, { deep: 3 });
-    marks(r, 'ring', [[14.6, 50.4, 4], [13.4, 58.8, -4], [14.6, 67, 3], [15.4, 76.8, -7], [0, 30.6, 8.8]]);
+    marks(r, 'ring', [[14.6, 50.4, 4], [13.4, 58.8, -4], [14.6, 67, 3], [15.4, 76.8, -7], [-4.2, 31, 4.4]]);
     // The way down is under the bob's shoulder, and somebody has wound a rope round it so that nothing rolls in.
     well(m, r, 'th-11', 5.2, { ring: 7.4 });
     // Cords of the stretches that are gone, with what still hangs in the gaps to go across by.

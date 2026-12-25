@@ -1,5 +1,5 @@
 /** The living half of the Thrums. See docs/underloom/regions.md. */
-import { boss, bosses, type BossId } from '../../../bosses';
+import { boss } from '../../../bosses';
 import { person, scene } from '../../../story';
 import type { V3 } from '../../../game/types';
 import type { Lives, Room } from '../../types';
@@ -7,7 +7,7 @@ import * as k from '../../kits/thrums';
 import type { Coat } from '../../../areas/mason';
 import { cup } from './hub';
 import { lintWall } from './lintwall';
-import { boards, boot, cups, local, loosen, snarlStandIn, swing, thud, unhurried } from './things';
+import { boards, boot, cups, local, loosen, swing, thud, unhurried } from './things';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
@@ -80,9 +80,7 @@ const lives: Lives = {
     const free = () => loosen(r, true);
     if (r.flag('#snarl')) loosen(r, false);
     else r.off(r.game.bus.on('flag', ({ flag }) => /^#?snarl$/.test(flag) && free()));
-    if ((bosses as string[]).includes('snarl')) await boss(r, 'snarl' as BossId, { item: 'running' });
-    else if (r.flag('#snarl')) r.item('running', r.mark('stitch').at);
-    else snarlStandIn(r);
+    await boss(r, 'snarl', { item: 'running' });
     await farthing(r);
   },
   async slipway(r) {

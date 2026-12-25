@@ -1,7 +1,6 @@
 /** What moves in the Thrums besides animals: a boot with somebody in it, boards that give, cups that tip, cords let go by the Snarl. */
 import * as T from 'three';
-import type { Entity, V3 } from '../../../game/types';
-import { thing } from '../../../game/registry';
+import type { V3 } from '../../../game/types';
 import type { Mark, P3, Room } from '../../types';
 import { c, k, type Coat } from './bits';
 
@@ -171,44 +170,6 @@ export function loosen(r: Room, now: boolean) {
       }
     });
   }
-}
-
-/** Until the Snarl itself is there: a knot across the way that comes undone when it has been hit often enough. */
-export function snarlStandIn(r: Room) {
-  const { game: g } = r,
-    at = r.mark('snarl'),
-    part = r.m.part(() => {
-      for (let i = 0; i < 7; i++) c.tube(r.m, c.ring(Math.sin(i) * 0.2, 1.5, Math.cos(i * 2) * 0.2, 1.2 + (i % 3) * 0.12, { n: 14 }).map(([x, y, z]) => new T.Vector3(x, y - 1.5, z).applyEuler(new T.Euler(i * 1.3, i * 0.9, i)).toArray().map((v, j) => v + (j === 1 ? 1.5 : 0)) as P3), 0.26, loose({ tex: 'twist', tint: i % 2 ? k.hue.rust : k.hue.cord, cell: 4 }), { n: 6 });
-    });
-  r.m.place(part, ...local(r, at));
-  let left = 9,
-    shake = 0;
-  const e: Entity = {
-    ...thing('snarl', new T.Group(), ['prop'], at.at),
-    radius: 1.5,
-    height: 3,
-    lockable: true,
-    update(dt) {
-      shake = Math.max(0, shake - dt * 3);
-      part.node.rotation.set(Math.sin(g.time * 40) * shake * 0.08, g.time * 0.15, Math.cos(g.time * 37) * shake * 0.08);
-    },
-    hit(hit) {
-      shake = 1;
-      left -= hit.kind === 'plunge' ? 2 : 1;
-      g.fx.burst('thread', hit.at, { count: 10, color: k.hue.rust });
-      g.sound.play('tangle.hurt', at.at);
-      if (left > 0) return 'hurt';
-      e.gone = true;
-      part.node.removeFromParent();
-      g.fx.burst('thread', at.at.clone().setY(at.at.y + 1.4), { count: 60, speed: 8, color: k.hue.rust });
-      g.sound.play('tangle.death', at.at);
-      r.done('#snarl');
-      r.item('running', r.mark('stitch').at);
-      return 'dead';
-    },
-    scan: () => ({ id: 'snarl', title: 'The Snarl', sort: 'TIED TO ITSELF', tone: 'threat', text: 'Something the size of a cart, tied across the only door. It has hold of one loose end and will not be told.' }),
-  };
-  r.add(e);
 }
 
 /** Thud, from a long way under. It is not the Beat, and it keeps better time. */
