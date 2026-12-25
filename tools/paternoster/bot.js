@@ -42,7 +42,7 @@ const goals = () => {
   const lift = land.props.find((q) => q.kind === 'lift' && q.label);
   return { todo, lift };
 };
-let goal = null, dir = null, think = 0, stuck = 0, lx = 0, lz = 0, strafe = 1, seenTell = new WeakMap(), skip = new Set(), chase = 0, left = new Set(), near = { d: 1e9, t: 0, of: null };
+let goal = null, dir = null, think = 0, stuck = 0, lx = 0, lz = 0, strafe = 1, seenTell = new WeakMap(), skip = new Set(), chase = 0, left = new Set(), near = { d: 1e9, t: 0, of: null }, rest = { x: 0, z: 0, t: 0, a: 0 };
 app.pilot = (dt) => {
   const i = inp();
   if (h.act === 'down' || h.dead) return i;
@@ -95,8 +95,11 @@ app.pilot = (dt) => {
   const v = goal.go(h.x, h.z);
   // getting no nearer for a while means shuffling against something: leave it
   if (goal.key !== (goal.p ?? goal.e) || v.d < near.d - 0.5) { goal.key = goal.p ?? goal.e; near = { d: near.of === goal.key ? Math.min(near.d, v.d) : v.d, t: near.of === goal.key && v.d >= near.d - 0.5 ? near.t : 0, of: goal.key }; }
-  if ((near.t += dt) > 9) { note('no nearer to', goal.p?.kind ?? goal.e.kind + goal.e.id); skip.add(goal.key); goal = null; near = { d: 1e9, t: 0, of: null }; return i; }
+  if ((near.t += dt) > 14) { note('no nearer to', goal.p?.kind ?? goal.e.kind + goal.e.id); skip.add(goal.key); goal = null; near = { d: 1e9, t: 0, of: null }; return i; }
   i.mx = v.x || (goal.x - h.x) / (d || 1); i.mz = v.z || (goal.z - h.z) / (d || 1);
+  // still in the same spot after two seconds: walk off some other way for a moment, as a person would round a table
+  if (Math.hypot(h.x - rest.x, h.z - rest.z) > 0.8) rest = { x: h.x, z: h.z, t: 0, a: rest.a };
+  if ((rest.t += dt) > 2) { if (rest.t - dt <= 2) rest.a += 2.4; i.mx = Math.sin(rest.a); i.mz = Math.cos(rest.a); if (rest.t > 2.8) rest.t = 0; return i; }
   // the field knows walls, not furniture: sidestep what's in the way
   if (stuck > 0.3) { const [x, z] = [i.mx, i.mz], k = Math.floor(stuck / 0.7) % 2 ? 1.6 : -1.6; i.mx = x + z * k; i.mz = z - x * k; }
   if (Math.hypot(h.x - lx, h.z - lz) < 0.01) stuck += dt; else stuck = Math.max(0, stuck - dt * 0.5);

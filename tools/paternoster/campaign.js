@@ -19,7 +19,7 @@ for (let turn = 1; turn <= trip.turns; turn++) {
       const boss = r.log.filter((l) => l.includes('  boss ')), at = (l) => (l ? parseFloat(l) : NaN);
       const items = r.log.filter((l) => /  item  /.test(l));
       const fell = r.log.filter((l) => /  down  /.test(l)).map((l) => Math.round(at(l)));
-      lines.push(`turn ${turn} floor ${f}${go > 1 ? ' try ' + go : ''}: ${r.mode === 'tally' ? 'done' : 'LOST'} ${r.seconds}s kills ${r.kills} fight ${r.fightShare} | downs ${r.downs}${fell.length ? ' at ' + fell : ''} hurt ${r.hurt} ${JSON.stringify(r.byFoe)} | boss ${(at(boss.at(-1)) - at(boss[0])).toFixed(0)}s from ${at(boss[0])} | items ${items.length} first ${at(items[0])} | ${r.volts}V grade ${r.grade} solder ${r.solder} coupons ${r.coupons} | ${r.msPerFrame}ms${r.left.length ? ' left ' + r.left : ''} ${r.log.filter((l) => /stuck|gave up|left behind/.test(l)).join('; ')}`);
+      lines.push(`turn ${turn} floor ${f}${go > 1 ? ' try ' + go : ''}: ${r.mode === 'tally' ? 'done' : 'LOST'} ${r.seconds}s kills ${r.kills} fight ${r.fightShare} | downs ${r.downs}${fell.length ? ' at ' + fell : ''} hurt ${r.hurt} ${JSON.stringify(r.byFoe)} | boss ${(at(boss.at(-1)) - at(boss[0])).toFixed(0)}s from ${at(boss[0])} | items ${items.length} first ${at(items[0])} | ${r.volts}V grade ${r.grade} solder ${r.solder} coupons ${r.coupons} | ${r.msPerFrame}ms${r.left.length ? ' left ' + r.left + ' standing at ' + r.at : ''} ${r.log.filter((l) => /stuck|no nearer|left behind/.test(l)).join('; ')}`);
       if (r.mode === 'tally') { await ride(() => (app.take(2), new Promise((s) => setTimeout(s, 0)))); sim.equip(sim.profile.bag?.at(-1)?.uid); break; }
       p.run(2); await new Promise((r2) => setTimeout(r2, 1700)); p.run(0.5);
       await ride(() => app.go(0));
