@@ -27,7 +27,6 @@ const mordant: Breed = {
     'It was yellow at a funeral.',
     'It keeps to warm water, and to its story.',
   ],
-  cares: { mordant: 0.3 },
   fights: true,
   slow: 50,
   spare: 1,
