@@ -16,7 +16,7 @@ const town = 'selvage.town';
 const at = (m: Mind, r: string) => m.room === r;
 const home = (m: Mind) => m.room === town || !m.room;
 /** Something that happens to the town, remarked on once, there. */
-const news = (id: string, flag: string, say: (m: Mind) => TalkLine[], when?: (m: Mind) => boolean): Exchange => ({ id: 'news.' + id, when: (m) => m.n.is(flag) && home(m) && (!when || when(m)), say });
+const news = (id: string, flag: string, say: (m: Mind) => TalkLine[], when?: (m: Mind) => boolean): Exchange => ({ id: 'news.' + id, when: (m) => (flag[0] === '#' ? m.n.is(flag) : !!m.flag(flag)) && home(m) && (!when || when(m)), say });
 
 /* ------------------------------------------------------------------ Mother Oakum */
 const O = speaker('Mother Oakum');
@@ -75,7 +75,7 @@ const oakum: More = {
       O('What have you got round your wrist? Does it pull?', 'think'),
       O('Eat with the other hand for a bit, then.', 'offer'),
     ]),
-    news('carder', '#carder', () => [
+    news('carder', 'wray.down', () => [
       O("The wind's stopped, over that way. The washing looks as if it's waiting to be told.", 'think'),
       O("There's five hills on the green and one of them has had a cushion. And a woman with paddles, who told my kettle it wanted combing.", 'laugh'),
       O("She's right. I've been meaning to."),
@@ -162,7 +162,7 @@ const quillon: More = {
         Q("I shan't be back at the loft. There's a pair of spectacles on the desk. They're the sixth. I found them. They were yours all along, I think. They're very small.", 'offer', (g) => void (g.save.flags['quillon.stays'] = 1)),
       ],
     },
-    news('carder', '#carder', () => [Q("The wind has stopped. I've had to put weights on nothing, for want of anything to hold down.", 'think'), Q('A Fleece has eaten Thursday the ninth. I have asked for a statement. It was chewing.', 'sad')], (m) => !m.n.is('#caught')),
+    news('carder', 'wray.down', () => [Q("The wind has stopped. I've had to put weights on nothing, for want of anything to hold down.", 'think'), Q('A Fleece has eaten Thursday the ninth. I have asked for a statement. It was chewing.', 'sad')], (m) => !m.n.is('#caught')),
   ],
   asks: [
     {
@@ -174,6 +174,16 @@ const quillon: More = {
     { id: 'home', ask: 'Do you want walking home?', when: (m) => at(m, 'creel.counting'), say: () => [Q('Certainly not. This is an expedition.', 'shake'), Q("There's a hoist, further up, with SELVAGE on it in brass. If you should happen to get it going, I should happen to be in it.", 'nod')] },
     { id: 'snell', ask: 'What have you got on Mr Snell?', when: (m) => m.n.said('snell', 'box') || m.n.said('snell', 'bench') || m.n.said('snell', 'chapel'), say: () => [Q('Nothing against. That is the difficulty.', 'shrug'), Q("I've eleven slips that say he was very kind about it. None of them says what 'it' was.", 'think')] },
     { id: 'truth', ask: 'Look me up again.', when: (m) => m.n.is('#truth') && m.n.met('quillon') > 1, say: () => [Q('Thrum. An end left on the loom when the cloth is cut away. See also Ravel.', 'think'), Q("I'd both of those. I'd them in the same drawer. I had never thought to introduce them.", 'nod')] },
+    {
+      id: 'knots',
+      ask: 'Do you know much about knots?',
+      when: (m) => m.flag('neat.times') > 0 && m.n.hands >= 2,
+      say: () => [
+        Q('I know that you tie a granny. Everything you drop is in a granny. I have it from the floor.', 'nod'),
+        Q("And it comes back in a reef knot, with the ends tucked in. I've a slip for each of them. I have not introduced the slips.", 'think'),
+        Q('Somebody in this town gets up in the night and does that. I went round and looked at everybody\'s hands. I felt very foolish. I should like to say thank you, and I don\'t know which way to face.', 'sad'),
+      ],
+    },
     { id: 'copy', ask: "Aren't you bored, if it is all written down?", when: (m) => at(m, 'cards.copyists'), say: () => [Q('I thought I might be. I read what I was going to have for supper, and then I had it.', 'think'), Q("It was quite nice. It hadn't said that.", 'whisper')] },
   ],
   idle: [['I have a slip here that says to ask the small one. I have no idea what about.']],
@@ -214,7 +224,7 @@ const threes: More = {
       ],
     },
     guise('thrums.ropewalk', () => [T1('Good evening, stranger. We have never met. We are a passing merchant, with a beard.', 'nod'), T3('Which one of us has the beard?'), T1('All of me has the beard.', 'shake')]),
-    guise('drifts.vent', () => [T1('Baa.', 'nod'), T2('Two sheep, coming home late.'), T3('Why am I the back one?'), T1('Baa. We happen to have some notions about our person. We found them in the snow, being sheep.', 'offer')]),
+    guise('drifts.vent', () => [T1('Baa.', 'nod'), T2('Two sheep, coming home late.'), T3('Why am I the back one?'), T1('Baa. We happen to have some notions about our person. We found them in the fluff, being sheep.', 'offer')]),
     guise('creel.lowracks', () => [T1('Do not mind me. I am a large bobbin.', 'whisper'), T1("I'm reduced to clear."), T2("Don't stand on it. It goes round.")]),
     guise('dye.mixing', () => [T1('We are a bolt of cloth. Remaindered.', 'nod'), T3("My feet are yellow. I can't stop them."), T1('Fast colours! Very fast. There goes one now.', 'point')]),
     guise('harness.narthex', () => [T1('HUSH.', 'point'), T1('We are a Beadle, off duty. This is our bell.', 'whisper'), T2("It's a flowerpot. It's got a flower in."), T1('Is that customer wearing the slippers? We sell a better slipper.', 'whisper')]),
@@ -270,7 +280,7 @@ const hob: More = {
       ],
     },
     news('caught', '#caught', () => [H('That comb we are tied to goes up to the Harness. You\'ll be going, I expect.', 'point'), H("I'd come up with you as far as the porch. I'd just want to do the step first. I've been doing this step for a while.", 'sad')]),
-    news('carder', '#carder', () => [H("There's a Fleece asleep across the gate. I've swept round it.", 'nod'), H("It leaned on me. I don't think it noticed I wasn't a wall. It was very nice.")]),
+    news('carder', 'wray.down', () => [H("There's a Fleece asleep across the gate. I've swept round it.", 'nod'), H("It leaned on me. I don't think it noticed I wasn't a wall. It was very nice.")]),
   ],
   asks: [
     {
@@ -290,7 +300,7 @@ const hob: More = {
       ],
     },
     { id: 'altos', ask: 'Who was the meal for?', when: (m) => at(m, ref), say: () => [H('The choir. Somebody had to say grace, and it had to be said out loud, and we had just put up the notice.', 'sad'), H('They sat there with their spoons up for three days. I was on the door. I was the one saying hush.')] },
-    { id: 'door', ask: "How do I get into the Provost's court?", when: (m) => at(m, ref) && !m.n.is('#tuned'), say: () => [H("It's tuned. Four bells, in the Tuning Room, in the right order. It isn't written down. It's hummed.", 'point'), H("There's an old fellow asleep in the corner in there who does it when he turns over. I trained him. I used to have to stand on his feet.", 'laugh')] },
+    { id: 'door', ask: "How do I get into the Provost's court?", when: (m) => at(m, ref) && !m.n.is('#tuned'), say: () => [H("There's a chord holding it. You can't push on a chord. There are four things in the Tuning Room humming it, and you want to hush them.", 'point'), H("Three are things. The fourth is an old colleague, asleep in the corner. He hums when he's on his back. Turn him on his side. He won't wake. I used to do it with my foot.", 'laugh')] },
     { id: 'wants', ask: 'What does the Provost want?', when: (m) => at(m, ref) && !m.n.is('#provost'), say: () => [H('An hour off.', 'nod'), H("It rings the Toll itself, you know. By hand. There's never been a rota. I drew one up once. I was the only name on it.", 'sad')] },
     { id: 'gate-now', ask: 'Who is minding your gate?', when: (m) => !home(m), say: () => [H('I left the lever down where people can reach it, and a note. It says yes.', 'nod')] },
     { id: 'sock', ask: 'Whose sock is that on the clapper?', when: (m) => at(m, court) && !!m.flag('forgiven.provost'), say: () => [H("Oakum's got one of them on her pipe. I had the other one.", 'laugh'), H('It was the left side she was fond of. This is the right.')] },

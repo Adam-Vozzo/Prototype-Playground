@@ -1,3 +1,4 @@
+import { root } from '../game/bus';
 import type { Loom } from '../game/game';
 import type { Game, TalkLine } from '../game/types';
 import { now, type Now } from '../story/now';
@@ -83,6 +84,12 @@ const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eig
 export const count = (n: number) => words[n] ?? String(n);
 export const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${count(n)} times`);
 
+const gifts = new WeakMap<Game, (() => void)[]>();
+/** Something handed over in a conversation that deserves to be looked at properly: it waits until nobody is talking. */
+export function after(g: Game, f: () => void) {
+  g = root(g);
+  gifts.set(g, [...(gifts.get(g) ?? []), f]);
+}
 const bump = (g: Game, key: string) => (g.save.flags[key] = (g.save.flags[key] ?? 0) + 1);
 
 function recall(game: Game, who: Speaker): Mind {
@@ -164,6 +171,9 @@ export function converse(game: Game, who: Speaker, v: Voice): { lines: TalkLine[
     lines,
     after() {
       (game as Loom).persist();
+      const all = gifts.get(root(game));
+      gifts.delete(root(game));
+      for (const f of all ?? []) f();
       m.later?.();
     },
   };

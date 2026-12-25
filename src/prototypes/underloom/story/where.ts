@@ -32,7 +32,7 @@ export const stays: Record<Who, Stay[]> = {
     { room: town, when: () => true, why: 'The gate.' },
   ],
   wray: [
-    { room: 'drifts.fold', when: (n) => !n.is('#carder') || (n.is('#row') && !n.flag('sixth.home')), why: 'She lives there. She goes back if nobody has fetched the sixth.' },
+    { room: 'drifts.fold', when: (n) => !n.flag('wray.down') || (n.is('#row') && !n.flag('sixth.home')), why: 'She lives there. She goes back if nobody has fetched the sixth.' },
     { room: town, when: () => true, why: 'Brought five down to the green, and looks up at the wind.' },
   ],
   pim: [
@@ -101,7 +101,7 @@ export const haunts = (who: Who) => (who === 'threes' ? stalls.map((s) => s.room
 /** The people one can see together at the end of the row, each holding something out: everyone who was helped. */
 export const helped: { who: Who; when(n: Now): boolean; holds: string }[] = [
   { who: 'hob', when: (n) => n.met('hob') > 0, holds: 'the broom, across, for a step' },
-  { who: 'wray', when: (n) => !!n.flag('sixth.home') || n.is('#carder'), holds: 'both cards, held flat' },
+  { who: 'wray', when: (n) => !!n.flag('sixth.home') || !!n.flag('wray.down'), holds: 'both cards, held flat' },
   { who: 'threes', when: () => true, holds: 'the tray' },
   { who: 'pim', when: (n) => !!n.flag('pim.down'), holds: 'the plank' },
   { who: 'madder', when: (n) => n.is('#dyer'), holds: 'one end of an awning' },

@@ -1,11 +1,18 @@
 /** Teasel Wray, who combs. A mole: nearly blind, never whispers, knows every Fleece by its complaint. Wants the sixth one. */
-import { ask, speaker, type Exchange } from '../../people/talk';
+import { after, ask, speaker, type Exchange } from '../../people/talk';
+import { give } from '../../sim/items';
 import type { Part } from './kind';
 
 const W = speaker('Teasel Wray');
 const fold = 'drifts.fold',
   town = 'selvage.town';
 
+/** The long pin out of her own hat. */
+const pin = () => [
+  W("You've nothing to hold on with. Here.", 'comb'),
+  W("That's my hat pin. Throw it at something soft and it'll stay, and then you've somewhere to stand. In stone it only makes a remark."),
+  W("It's a loan. I want it understood that it's a loan.", 'point', (g) => after(g, () => void give(g, { id: 'tacking', kind: 'stitch', what: 'tacking' }))),
+];
 const opens: Exchange[] = [
   {
     id: 'first',
@@ -14,6 +21,16 @@ const opens: Exchange[] = [
       W("Teasel Wray. I comb. That's Bolster you're leaning on. Bolster has cold feet and wants everybody told."),
       W("Take your weight off your front. You walk like something that's coming to eat somebody.", 'point'),
       W("When it blows, get on the side of them that isn't blowing. Low down, hands in. They don't mind. They'll not mention it."),
+      ...(m.n.is('tacking') ? [] : pin()),
+    ],
+  },
+  {
+    id: 'pin-back',
+    // At the wrong moment, and only the once.
+    when: (m) => m.room === town && m.n.is('#caught+tacking') && m.n.hands >= 1 && !m.n.is('#row'),
+    say: () => [
+      W('I could do with that pin back.', 'point'),
+      ask(W("It's a windy hat."), ["I'm still using it.", [W("Are you. What for?", 'hark'), W("Hm. That's more than I did with it. Keep it, then. I've a bit of string.", 'nod')]], ["There isn't any wind.", [W("No. I put my hand up for it out of habit.", 'think'), W("You have it. It's only a hat now.", 'nod')]]),
     ],
   },
   {
@@ -28,9 +45,8 @@ const opens: Exchange[] = [
   },
   {
     id: 'carder',
-    when: (m) => m.n.is('#carder') && m.room === town,
+    when: (m) => m.room === town && !m.n.is('#row'),
     say: () => [
-      W("Wind's stopped. I woke up and thought I'd died, it was that quiet.", 'hark'),
       W("So I brought them down. They've never seen a green. Thursday won't go on it. Thursday thinks it's a trick."),
       W("I'm not stopping. There's five here. I'm only here till they've eaten.", 'comb'),
     ],
@@ -125,7 +141,7 @@ export const wray: Part = {
       ["I'll let you comb.", "You weren't stopping me."],
     ],
     idle: [
-      ["Mrs Nap says there's too much sky. I've told her it's painted."],
+      ["Mrs Nap says there's too much up. I've told her it's only a roof, and it's nailed."],
       ["You can sleep on this one. It's done being cross."],
       ["Somebody's nose is cold. It isn't mine. I've checked all of us."],
       ['I found a boot in Bolster. Left. Small. I put it back, it might be load-bearing.'],

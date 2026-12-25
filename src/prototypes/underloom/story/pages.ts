@@ -117,7 +117,7 @@ So we are not dropping. The heddle is going up. Somebody is lifting it, extremel
     title: 'Count, by Complaint',
     by: 'T. Wray',
     text: `Bolster. Cold feet.
-Mrs Nap. Too much sky.
+Mrs Nap. Too much up.
 Thursday. The others.
 Curd. Nothing. Worry when Curd complains.
 Lamb, who is forty. Draughts, me, being called Lamb.
@@ -378,14 +378,14 @@ Leave it all laid. Somebody might think of a way to say it.`,
 
 I trod on a cat. The cat was in the right.
 
-I have been humming. I got it from the old ringer in the Tuning Room. He does it in his sleep, all four notes, when he turns over, and he turns over if you drop a slipper.
+I have been humming. I got it from the old ringer in the Tuning Room, who does it in his sleep, on his back. I turned him on his side and he stopped, and something in the wall stopped as well. I didn't care for that. I turned him back.
 
 I looked at the loom out of the west window and I was glad it had stopped.
 
 I'm not sorry about that one. I have put it in to be complete.
 
 (In another hand, small and upright) Quite right. S.`,
-    room: 'The sleeping Beadle hums the four bells in order when something soft lands near him.',
+    room: 'The sleeping Beadle hums on his back and stops on his side, and then so does the door of the Court.',
   },
   stopped: {
     title: 'Found in the Wool of a Bell',

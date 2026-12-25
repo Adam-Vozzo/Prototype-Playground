@@ -1,8 +1,9 @@
 import type { Game, ScanCard, TalkLine } from '../game/types';
 import { commissionState, deliverNib, payCommission, progress, takeCommission } from '../sim/commissions';
+import { give } from '../sim/items';
 import { offerFood, rest } from '../sim/rest';
 import { openShop } from '../sim/shop';
-import { converse as talk, count, set, speaker, times, type Exchange, type Mind, type Speaker, type Voice } from './talk';
+import { after, converse as talk, count, set, speaker, times, type Exchange, type Mind, type Speaker, type Voice } from './talk';
 import { now } from '../story/now';
 import type { Part } from '../story/voices/kind';
 import { farthing } from '../story/voices/farthing';
@@ -63,6 +64,7 @@ const oakum: Voice = {
         O("I'm Oakum. That's my back you're warming your hands on. It was a stove before it was me, or the other way about, and I've stopped asking.", 'offer'),
         O("You've a crack in your bell. Nobody here will mention it. I've mentioned it now, so that's done."),
         O("There's soup, which is free, and there's a bed, which costs you four suppers. Lie down on an empty belly and you'll sleep, but nothing will mend.", 'nod'),
+        O("And that's for coming. It's a thimble. It's bent, so it'll fit somebody.", 'offer', (g) => after(g, () => void give(g, { id: 'se-notion-first', kind: 'notion', what: 'thimble' }))),
       ],
     },
     {
@@ -135,12 +137,12 @@ const oakum: Voice = {
     {
       id: 'rattle',
       when: (m) => m.worn >= 4,
-      say: () => [O("You rattle. I heard you from the fountain, and I'm mostly stove."), O('Wear what you like, but get some felt on those boots. Half of what lives out there is only ears with somebody attached.', 'point')],
+      say: () => [O("You rattle. I heard you from the fountain, and I'm mostly stove."), O("You can't wear them all, so wear the ones for where you're going. And get some felt on those boots. Half of what lives out there is only ears with somebody attached.", 'point')],
     },
     {
-      id: 'four-rings',
-      when: (m) => job(m, 'five-bells') === 'paid',
-      say: () => [O("I heard the bells go. All five, and one of them's at the bottom of the air.", 'nod'), O("Hob had two helpings. He never has two. He said it was for the nest.")],
+      id: 'quiet-bell',
+      when: (m) => job(m, 'one-toll-off') === 'paid',
+      say: () => [O("One short, this last time. I count them. The one down in the net held its tongue.", 'nod'), O("Hob had two helpings. He never has two. He said it was for the nest.")],
     },
   ],
   asks: [
@@ -148,7 +150,7 @@ const oakum: Voice = {
       id: 'toll',
       ask: 'What is the Toll?',
       say: () => [
-        O("The bells you get before the reed comes down. The reed's a comb as wide as the sky, and it beats the weave flat. That part's the Beat."),
+        O("The bells you get before the reed comes down. The reed's a comb as wide as the parish, and it beats the weave flat. That part's the Beat."),
         O("You've as long as it takes the bells to get worried. Then it comes, over and over, and whatever isn't under something is cloth.", 'point'),
         O('Under. Not beside. We used to have a bandstand that was beside.', 'sad'),
         O("Selvage is the finished edge, so it goes over the top of us. Stand at the rail and watch, if you like. People bring chairs."),
@@ -326,6 +328,8 @@ const quillon: Voice = {
         Q("Quillon Tace. I keep the book. If a thing is in the book, it happened. If it isn't, it was only said.", 'point'),
         Q("You are carrying a lens. Do you hold it on a thing until the thing has finished? No. Nobody does. They get as far as the title and wander off.", 'think'),
         Q('I have five pairs of spectacles on and I am looking for the sixth. If anything seems clearer than it ought to be, tell me where you were standing.'),
+        Q('Take this. It is a model of the loom, and you may turn it. We are the bit with the light in. I have left off everything I only heard about.', 'offer', (g) => void (g.save.flags['quillon.map'] = 1)),
+        Q('Every region has a board up somewhere, if you look for it. Copy it on, and bring it back dirty.', 'nod'),
       ],
     },
     {
@@ -362,7 +366,7 @@ const quillon: Voice = {
     {
       id: 'worn',
       when: (m) => m.worn >= 3,
-      say: (m) => [Q(`${count(m.worn)[0].toUpperCase() + count(m.worn).slice(1)} notions, worn all at once. Do they get on?`, 'think'), Q("They add up, I'm told. Two of the same is twice the same. It's the only thing in Selvage that does, and it was the Three who worked it out.")],
+      say: (m) => [Q(`${count(m.worn)[0].toUpperCase() + count(m.worn).slice(1)} notions. Do they get on?`, 'think'), Q("There is room on you for three, and more if somebody sews you a pocket. I asked the Three why not more. They said three was plenty for one person, and then looked at each other.")],
     },
     {
       id: 'slept-out',
@@ -495,7 +499,7 @@ const threes: Voice = {
   ],
   idle: [
     ['Fresh notions! They came in this morning. We came in with them. We were carrying them.'],
-    ["We've had our coat cleaned. It took three days. We stood in the river and agreed not to discuss it."],
+    ["We've had our coat cleaned. It took three days. We stood in the runoff and agreed not to discuss it."],
     ['One merchant, established since the coat.'],
     ['We are thinking of growing. Upwards. There has been interest from a fourth party.'],
     ["If you're looking at our moustache, thank you."],
@@ -520,7 +524,7 @@ const threes: Voice = {
         T1('Good evening! We are one merchant.', 'nod'),
         T2('One.'),
         T3('Who is it?'),
-        T1("That was our stomach. We sell notions. Small goods, worn about the person. You wear one, it works. You wear two of the same, it works twice.", 'point'),
+        T1("That was our stomach. We sell notions. Small goods, worn about the person. You wear one, it works. You wear three, they all work, and you jingle.", 'point'),
         T2('It wants to ask if we are Nibs.'),
         T1('Nobody said anything about Nibs.', 'shake'),
         T2('It was about to.'),
@@ -562,9 +566,9 @@ const threes: Voice = {
     {
       id: 'many',
       when: (m) => m.worn >= 5,
-      say: () => [T1("Our best customer! Every one you've got on makes the next one dearer. We call that loyalty.", 'laugh'), T2('We called it something else at first.')],
+      say: () => [T1("Our best customer! You've more notions than you've places to put them. We call that taste.", 'laugh'), T2('We called it something else at first.'), T1('Any of them can be changed over at a bench. We could sell you the bench.', 'offer')],
     },
-    { id: 'bells', when: (m) => job(m, 'five-bells') === 'paid', say: () => [T1("Hob's bells are up over the gate. Very tasteful.", 'nod'), T3('He used to confiscate us.'), T2('One at a time. It took him all day.')] },
+    { id: 'bells', when: (m) => job(m, 'one-toll-off') === 'paid', say: () => [T1("Hob's bells are up over the gate. Very tasteful.", 'nod'), T3('He used to confiscate us.'), T2('One at a time. It took him all day.')] },
   ],
   asks: [
     {
@@ -726,13 +730,13 @@ const hob: Voice = {
   ],
   opens: [
     {
-      id: 'bells-done',
+      id: 'toll-done',
       again: true,
-      when: (m) => job(m, 'five-bells') === 'done',
+      when: (m) => job(m, 'one-toll-off') === 'done',
       say: () => [
-        H('I heard. All of them.', 'nod'),
-        H("I stood here with both hands on my bell, so as not to join in. I didn't want to join in. That's new.", 'think'),
-        H('This is for you. I have put five small ones on a cord over the gate. When the wind does it, it isn\'t anybody\'s fault.', 'offer', (g) => void payCommission(g, 'five-bells')),
+        H('I counted. There was a gap, where it goes.', 'nod'),
+        H('It has never once been late. I dropped it eleven storeys, and it has never once been late.', 'sad'),
+        H("This is for you. I've put five small ones on a cord over the gate. They aren't for anything. If a draught gets into them, that's between them and the draught.", 'offer', (g) => void payCommission(g, 'one-toll-off')),
       ],
     },
     {
@@ -790,24 +794,25 @@ const hob: Voice = {
     {
       id: 'job',
       ask: 'Can I do anything for you?',
-      when: (m) => job(m, 'five-bells') === 'none',
+      when: (m) => job(m, 'one-toll-off') === 'none',
       say: () => [
-        H('Could you ring something for me? There are five bells along the mooring rail. The Sampler has five more, put wherever somebody thought nobody would go.', 'point'),
+        H("There's a bell of mine down in the net, under the east rail. I was carrying four, and then I was carrying three.", 'sad'),
+        H("It still answers. The others go, and it goes, on its side, down there, by itself. It thinks it's on duty.", 'think'),
         offer(
-          H("I can't. If I started, I'm not certain I'd stop. Strike each one once. You needn't say sorry to them.", 'sad'),
-          'five-bells',
-          "I'll ring them.",
+          H('Would you go down as the Toll starts, and keep a hand on it? Only till the ringing stops. I would like it to have one off.', 'offer'),
+          'one-toll-off',
+          "I'll hold it.",
           'Not today.',
-          [H('Any five that belong together. The fourth on the rail went over the side. It is still a bell. It is only further down.', 'point'), H('In there, mind who hears you. Bells are how you call a Beadle. I ought to know.')],
-          [H("They'll keep. That's most of what a bell does.", 'nod')],
+          [H("Flat of the hand. Not hard. It'll push a bit, and then it'll understand.", 'nod'), H("There's a roof over the net. You'll be all right there when the reed comes. I made sure of that much.")],
+          [H("It'll keep. That's what's the matter with it.", 'nod')],
         ),
       ],
     },
     {
       id: 'job-open',
-      ask: 'Which bells were they?',
-      when: (m) => job(m, 'five-bells') === 'open',
-      say: (m) => [H(`I have heard ${progress(m.game, 'five-bells')}. The rail runs along the edge of town. The fourth is in the nets underneath, on its side, still trying.`, 'think')],
+      ask: 'Which bell was it?',
+      when: (m) => job(m, 'one-toll-off') === 'open',
+      say: () => [H('In the east net, below the rail, on its side. Somebody down there has built it a frame. I never found out who.', 'think'), H("Be there when the first one rings. If you're late it will already have started, and it won't like to stop in the middle.")],
     },
     { id: 'inside', ask: "What's in the Sampler?", say: () => inside() },
     {
@@ -881,10 +886,12 @@ function gateAgain(m: Mind): TalkLine[] {
 
 /** Everybody met since, each with a file of their own. */
 const others: Record<Exclude<Speaker, 'oakum' | 'quillon' | 'threes' | 'hob'>, Part> = { wray, pim, madder, snell, farthing, murrey, provost, treadler, reader };
-/** What has happened since comes straight after hello, and before the weather. */
+/** After hello: whatever is the matter this minute, then what has happened since they last saw you, then the rest. */
 function since(v: Voice, m: More): Voice {
-  const i = v.opens.findIndex((x) => x.id === 'first') + 1;
-  return { ...v, opens: [...v.opens.slice(0, i), ...m.opens, ...v.opens.slice(i)], asks: [...m.asks, ...v.asks], services: [...v.services, ...(m.services ?? [])], idle: [...v.idle, ...(m.idle ?? [])] };
+  const i = v.opens.findIndex((x) => x.id === 'first') + 1,
+    now = v.opens.slice(i).filter((x) => x.again),
+    then = v.opens.slice(i).filter((x) => !x.again);
+  return { ...v, opens: [...v.opens.slice(0, i), ...now, ...m.opens, ...then], asks: [...m.asks, ...v.asks], services: [...v.services, ...(m.services ?? [])], idle: [...v.idle, ...(m.idle ?? [])] };
 }
 export const voices: Record<Speaker, Voice> = {
   oakum: since(oakum, more.oakum),
@@ -907,7 +914,7 @@ export const barks: Record<Speaker, Part['barks']> = {
   },
   quillon: {
     pass: ['Small, belled, still out of breath. Good. Consistent.', 'Have you seen a pair of, no. Never mind. You have a hat on.', "Don't tread on March.", 'You were here before. I have it in writing.', 'Read anything?'],
-    toll: ['Forty-one. Forty-two.', 'Mind the slips! Windows! Somebody shut the sky!'],
+    toll: ['Forty-one. Forty-two.', 'Mind the slips! Windows! Somebody shut everything!'],
     struck: ['That was the index!', 'You have struck a public record.', "I shall need a new slip for this. I shall need it from under your boot.", 'Four hundred to four hundred and nine. Gone. Four hundred and ten.'],
     trodden: ['That is not what the head is for.'],
   },
@@ -921,7 +928,7 @@ export const barks: Record<Speaker, Part['barks']> = {
     pass: ['Evening.', 'Mind the wet patch. It isn\'t wet. I only like it.', "You've a good quiet walk.", "Gate's behind me. I'm not in the way, I hope.", 'Hm? No. I thought you were a mouse.'],
     toll: ["That's the bells. You'll be all right in here.", 'It always sounds as if it wants me.'],
     struck: ['B flat.', "Steady. There's eggs.", 'Yes. I did use to do that to people.', "I'll hold it till it stops. There."],
-    trodden: ['They used to need a ladder for that.', "I'm not. I'm retired.", 'You can see the river from there, I believe.'],
+    trodden: ['They used to need a ladder for that.', "I'm not. I'm retired.", 'You can see the baker\'s from there, I believe.'],
   },
 };
 const turnOf: Record<string, number> = {};
@@ -965,7 +972,7 @@ export function card(game: Game, who: Speaker): ScanCard {
       title: 'Sexton Hob',
       sort: 'BEADLE, RETIRED',
       text: 'The same pattern of officer as the ones in the pit, with the plate taken off and a shawl put on. The bell is split from rim to crown and has been darned. Something has laid two eggs on the beam inside. A candle burns behind the slot where the others keep a red light, and he turns his head slowly so as not to put it out.',
-      facts: ['Note: B flat', game.save.flags['gate.sampler'] ? 'Gate: open, he said yes' : 'Gate: shut until asked', paid('five-bells') ? 'Ringing: by proxy, five' : 'Ringing: not any more'],
+      facts: ['Note: B flat', game.save.flags['gate.sampler'] ? 'Gate: open, he said yes' : 'Gate: shut until asked', paid('one-toll-off') ? 'Fourth bell: has had one Toll off' : 'Bells carried: three, formerly four'],
     },
   };
   const page = pages[who];

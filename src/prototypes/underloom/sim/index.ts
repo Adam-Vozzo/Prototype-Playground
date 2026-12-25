@@ -21,7 +21,7 @@ export function startSystems(game: Game): (dt: number) => void {
     matter.step(dt);
     bits.step(dt);
     food(dt);
-    jobs();
+    jobs(dt);
     feet(dt);
   };
 }

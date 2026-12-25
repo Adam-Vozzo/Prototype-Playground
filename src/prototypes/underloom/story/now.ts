@@ -65,5 +65,10 @@ export function keepNotes(game: Game) {
       (game.save.story ??= {}).died = { cause, by: by && by !== who ? by.kind : '', room: game.area.room ?? 'sampler' };
     } else if (by === game.player && who.tags.has('creature')) add('killed.' + who.kind);
   });
+  // Somebody fetches what they dropped, and ties it better. Kept, because somebody else has noticed.
+  game.bus.on('room', () => {
+    if (f['knot.neat'] && !f['neat.now']) add('neat.times');
+    f['neat.now'] = f['knot.neat'] ? 1 : 0;
+  });
   game.bus.on('eat', ({ who, what }) => who === game.player && add('ate.' + what));
 }
