@@ -1,7 +1,7 @@
 /** Scenery of the Crown in and round the hole in its roof: Gutter Run, the Lightning Walk, the King Post, the Weathercock and the Storm Cellar. */
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
-import { b, beam, bears, c, chance, copper, cork, dark, deck, deco, duck, flight, iron, k, lead, masts, mix, pitch, plank, porch, ring, rod, shade, slab, slates, timber, tube, turned, wall, type Coat, type Kit, type Mason, type P } from './roof';
+import { b, beam, bears, c, chance, copper, dark, deck, deco, duck, flight, iron, k, knee, lead, masts, pitch, plank, porch, ring, rod, slab, timber, turned, wall, type Coat, type Kit, type Mason, type P } from './roof';
 
 const W = Math.PI / 2;
 /** A length of gutter. `live` finds it by its two marks and lets the charge run down it. */
@@ -42,17 +42,17 @@ const shapes: Shapes = {
     // Up.
     pitch(m, [16.4, -0.1, -28.7], [16.4, 11.6, -6.4], 7);
     deck(m, 10.6, -6.6, 19.6, -0.8, 11.6);
-    flight(m, [15.6, 11.6, -0.8], [15.6, 22, 17], 2.6, duck, 'l');
+    flight(m, [15.6, 11.6, -0.7], [15.6, 22, 16.7], 2.6, duck, 'l');
     deck(m, 2.2, 16.8, 19.6, 26, 22);
     // Down.
-    run(m, r, [2.4, 21.7, 21.6], [-11.8, 16, 11.2]);
+    run(m, r, [1.9, 21.6, 21.2], [-11.8, 16, 11.2]);
     deck(m, -18.4, 5.6, -13.6, 10.4, 14.8);
     run(m, r, [-15.8, 14.4, 3.2], [-15.2, 7.9, -11.4]);
     deck(m, -17.4, -18.4, -12, -13.8, 7.4);
     run(m, r, [-12.8, 7, -20.4], [-7, 0.9, -29.6]);
     stays(m, [6, 28, 8], [[-13.8, 14.8, 10.2], [-13.8, 14.8, 5.8]]);
     // Past the top.
-    flight(m, [9, 22, 26], [9, 28, 33.8], 2, duck, 'r');
+    flight(m, [9, 22, 25.6], [9, 28, 33.18], 2, duck, 'r');
     deck(m, -4, 33.2, 11, 35.9, 28);
     deck(m, -20, 30.6, -10.4, 36, 28);
     ring(r, -7.2, 34.4, 33.6);
@@ -74,10 +74,10 @@ const shapes: Shapes = {
     masts(m, r);
     porch(m, r, 'kr-4', { side: 1.4 });
     porch(m, r, 'kr-5', { side: 1.4 });
-    deck(m, 8.4, -44, 14, -39.6, 26);
-    deck(m, -6, -44, 3, -39.6, 30);
-    b.bracket(m, 11.2, 25.4, -44, 4, { b: bears, drop: 5 });
-    b.bracket(m, -1.7, 29.4, -44, 4, { b: bears, drop: 5 });
+    deck(m, 8.4, -43.86, 14, -39.6, 26);
+    deck(m, -6, -43.86, 3, -39.6, 30);
+    knee(m, 11.2, 25.38, -43.8, 4, 5);
+    knee(m, -1.7, 29.38, -43.8, 4, 5);
     ring(r, 8.6, 33.1, -35.6);
     // Out, and back. Boards from yard to yard, with a length gone out of each.
     for (const s of [1, -1]) {
@@ -87,11 +87,11 @@ const shapes: Shapes = {
       deck(m, x0, -14.6, x1, -9.4, 22.6);
       plank(m, [x, 23.6, -21.6], [x, 23.3, -19.4], 1.8);
       plank(m, [x, 22.6, -14.4], [x, 22.8, -16], 1.8);
-      plank(m, [x, 22.6, -9.6], [x, 22.4, -7.4], 1.8);
+      plank(m, [x, 22.6, -9.44], [x, 22.4, -7.4], 1.8);
       plank(m, [x, 21.6, -2.4], [x, 21.8, -4], 1.8);
     }
     deck(m, -7.4, -2.6, 7.4, 2.6, 21.6);
-    flight(m, [-4.8, 23.6, -26.8], [-2.6, 30, -39.8], 2, duck, 'l');
+    flight(m, [-4.8, 23.6, -26.98], [-2.6, 30, -39.58], 2, duck, 'l');
     // The spur.
     deck(m, -2.6, 9.6, 2.6, 14.4, 20.6);
     plank(m, [0, 21.6, 2.4], [0, 21.2, 4.6], 1.6);
@@ -145,15 +145,15 @@ const shapes: Shapes = {
       flight(m, [x + dx * 1.5, y, z + dz * 1.5], [x1 - dx * 1.5, up[i + 1], z1 - dz * 1.5], 2.4, duck, 'r');
     });
     // North to the storm door; east to the loft's basket; east to the field; the step up to the Gutters.
-    deck(m, 3.2, -21.4, 9.4, -8.6, 16);
-    plank(m, [8.6, 26, 3.2], [23.3, 26, 3.2], 2.4, { rail: 'r' });
+    deck(m, 3.2, -21.4, 9.4, -8.72, 16);
+    plank(m, [8.6, 26, 3.2], [21.58, 26, 3.2], 2.4, { rail: 'r' });
     deck(m, 21.6, 1.8, 25.8, 4.6, 26);
-    plank(m, [23.6, 26, 1.8], [23.4, 26, -18], 2.4, { rail: 'r' });
+    plank(m, [23.6, 26, 1.78], [23.4, 26, -17.78], 2.4, { rail: 'r' });
     deck(m, 20.8, -22, 25.8, -17.8, 26);
     plank(m, [8.6, 40, 3.2], [19.4, 40, -3], 2.6);
     deck(m, 19, -7.6, 26, -1.8, 40);
     deck(m, 6.6, 18.6, 12, 22, 6);
-    flight(m, [-3.4, 0, 20.2], [6.7, 6, 20.2], 2.4, duck, 'r');
+    flight(m, [-3.5, 0, 20.2], [6.58, 6, 20.2], 2.4, duck, 'r');
     // North wall of the mill, as much of it as there is.
     c.archway(m, 0, 0, 0, 0.01, 0.01, 0.005, 0.005, 0.01, wall);
     m.box(-6, 0, -21.7, 12, 9, 0.6, wall);
@@ -221,7 +221,7 @@ const shapes: Shapes = {
     r.mark('hen', 0, 97, 0);
     hen(m, 0, 102, 0);
     flight(m, [7.2, 97, -1], [12.4, 101.99, -1], 1.6, copper);
-    deck(m, 6.9, -2.2, 8, 0.2, 97);
+    deck(m, 7.02, -2.2, 8, 0.2, 97);
     plank(m, [12.3, 102, -1], [18, 102, -1], 1.4);
     r.mark('patch', 0, 97.2, 4.4);
     r.mark('look', 0, 97.1, -5);
@@ -287,10 +287,5 @@ function hen(m: Mason, x: number, y: number, z: number) {
     }
     for (let i = 0; i < 5; i++) beam(m, [-2.8, 2.6, (i - 2) * 0.5], [-5.6 - (2 - Math.abs(i - 2)) * 0.4, 5.4 + (2 - Math.abs(i - 2)) * 0.9, (i - 2) * 1.1], 0.9, 0.18, coat(0x90b8a4));
   });
-  void mix;
-  void cork;
-  void tube;
-  void slates;
-  void shade;
 }
 export default shapes;

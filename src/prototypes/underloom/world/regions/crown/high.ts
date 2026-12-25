@@ -1,6 +1,6 @@
 /** Scenery of the Crown on what is left of the roof: the Eaves, the Kite Loft, the Slate Field, the Roost and the Sword-Arm. */
 import type { Shapes } from '../../types';
-import { after, b, beam, bears, c, chance, copper, dark, deck, deco, dist, duck, flight, iron, k, lead, mixP, pitch, plank, porch, ring, rod, shade, slab, slates, timber, turned, wall, type Coat, type P } from './roof';
+import { b, beam, bears, c, copper, dark, deck, deco, duck, flight, iron, k, knee, lead, mixP, pitch, porch, ring, rod, shade, slab, slates, timber, turned, wall, type Coat, type P } from './roof';
 
 const W = Math.PI / 2;
 
@@ -11,7 +11,7 @@ const shapes: Shapes = {
    */
   eaves(m, r) {
     porch(m, r, 'kr-stair', { side: 1.4 });
-    porch(m, r, 'kr-4', { side: 1.4, hood: false });
+    porch(m, r, 'kr-4', { side: 1.4, hood: false, high: 0.5 });
     porch(m, r, 'kr-2', { side: 1.4 });
     porch(m, r, 'kr-1', { side: 1.4, coat: wall });
     slab(m, -18, 13, 18, 22, 0, lead, { open: 'swe' });
@@ -22,11 +22,11 @@ const shapes: Shapes = {
     // The ledge at its top, and the mill's own gable behind.
     slab(m, -18, -13.4, 18, -9.4, 16, lead, { open: 'ew' });
     m.box(3, 0, -21.7, 30, 29, 0.6, wall);
-    flight(m, [13.4, 16, -11.4], [13.4, 19.4, -16.6], 2.4, duck, 'l');
-    deck(m, 11.6, -21.4, 17.6, -16.4, 19.4);
-    flight(m, [11.8, 19.4, -20], [-4.4, 30, -20], 2.6, duck, 'r');
-    deck(m, -18, -22, -4.2, -17.8, 30);
-    for (const x of [-16.6, -12, -6]) b.bracket(m, x, 29.4, -21.4, 3, { b: bears, drop: 5 });
+    flight(m, [13.4, 16, -11.2], [13.4, 19.4, -16.38], 2.4, duck, 'l');
+    deck(m, 11.62, -21.3, 17.6, -16.4, 19.4);
+    flight(m, [11.6, 19.4, -20], [-4.18, 30, -20], 2.6, duck, 'r');
+    deck(m, -18, -21.86, -4.2, -17.8, 30);
+    for (const x of [-16.6, -12, -6]) knee(m, x, 29.38, -21.36, 3, 5);
     // The gutter over the walk.
     k.gutter(m, [-14.7, 10, -0.4], [-14.7, 10, 16.6], 2.4, { brackets: 4 });
     b.trestle(m, -14.7, 0, 12.4, 2.4, 2, 9.4, { b: bears });
@@ -58,7 +58,7 @@ const shapes: Shapes = {
     // Pim's shelf, and the ladder to it.
     deck(m, 3.6, -9.4, 9.4, -4.4, 3.4);
     for (const x of [4, 9]) m.box(x, 0, -4.8, 0.3, 2.8, 0.3, timber, 'tb');
-    flight(m, [0.2, 0, -7.6], [3.7, 3.4, -7.6], 1.8);
+    flight(m, [0.1, 0, -7.6], [3.58, 3.4, -7.6], 1.8);
     r.mark('pim', 7, 3.4, -7, -W);
     r.mark('names', -1, 2, -9.3);
     r.mark('lint', 8.4, 0, 7.8);
@@ -127,7 +127,7 @@ const shapes: Shapes = {
     pitch(m, [4, -0.1, -18], [4, 4, -30], 19);
     slab(m, -14, -18, 14, 12, 0, slates, { open: 'ew' });
     // The arm: 6 m wide, 3 thick.
-    const path: P[] = [[-6, 38, -36], [-7, 14, 18], [-7.8, -0.4, 39.6]],
+    const path: P[] = [[-6, 38, -36], [-7, 14, 18], [-7.7, 2.5, 34.6]],
       steel: Coat = { ...iron, tint: 0x7a7f86, cell: 4 };
     for (let i = 1; i < path.length; i++) beam(m, path[i - 1], path[i], 6, 3, steel);
     for (let i = 0; i < 9; i++) {
@@ -138,16 +138,12 @@ const shapes: Shapes = {
     const Y = 28;
     for (const x of [-12, 1]) for (const z of [-24, -8]) beam(m, [x, z < -18 ? 0 : 0, z], [x * 0.96, Y - 0.6, z * 0.96 - 0.6], 0.8, 0.8, timber);
     deck(m, -1.6, -26, 6, -6, Y);
-    let a: P = [10, 0, 9];
-    const turnings: P[] = [[10, 9, -4.4], [10, 9, -7.4], [10, 18.6, -21], [7.4, 18.6, -21], [7.4, 28, -7.4]];
-    flight(m, a, turnings[0], 2.4, duck, 'r');
+    flight(m, [10, 0, 9], [10, 9, -4.2], 2.4, duck, 'r');
     deck(m, 6.1, -8, 11.6, -4.3, 9);
     flight(m, [10, 9, -7.9], [10, 18.6, -21], 2.4, duck, 'r');
-    deck(m, 6.1, -24.4, 11.6, -20.9, 18.6);
+    deck(m, 6.1, -24.4, 11.6, -21.02, 18.6);
     flight(m, [7.3, 18.6, -21], [7.3, 28, -8], 2.2, duck);
-    deck(m, 5.9, -8.1, 8.6, -5.4, 28);
-    a = turnings[1];
-    void a;
+    deck(m, 6.02, -7.98, 8.6, -5.4, 28);
     for (const [x, z] of [[11.4, -8], [11.4, -4.6], [11.4, -21.2], [11.4, -24]] as const) m.box(x, 0, z, 0.36, z < -20 ? 18 : 8.4, 0.36, timber, 'tb');
     r.mark('bed', 3.4, Y, -20, Math.PI);
     k.sail(m, [-1.2, Y + 4.6, -25], [5.6, Y + 4.6, -25], [-1.2, Y + 3.4, -17], [5.6, Y + 3.4, -17]);
@@ -156,8 +152,4 @@ const shapes: Shapes = {
     m.lamp(4, 9, 4, 0xe0e8f0, 26, 0.7);
   },
 };
-void after;
-void chance;
-void dist;
-void plank;
 export default shapes;

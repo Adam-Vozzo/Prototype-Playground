@@ -119,7 +119,8 @@ export function flight(m: Mason, a: P, e: P, w = 2.2, coat: Coat = duck, rail: '
 }
 /** Boards laid from a to e, their top at both points, on two spars. */
 export function plank(m: Mason, a: P, e: P, w = 1.8, o: { rail?: '' | 'l' | 'r' | 'lr' } = {}) {
-  c.ramp(m, a, e, w, 0.14, { ...duck, cell: 3 });
+  // A hair lower than the decks it lies on, or the two flicker.
+  c.ramp(m, [a[0], a[1] - 0.012, a[2]], [e[0], e[1] - 0.012, e[2]], w, 0.14, { ...duck, cell: 3 });
   const l = dist(a, e),
     nx = -(e[2] - a[2]) / Math.hypot(e[0] - a[0], e[2] - a[2] || 1e-6),
     nz = (e[0] - a[0]) / Math.hypot(e[0] - a[0], e[2] - a[2] || 1e-6);
@@ -132,6 +133,13 @@ export function plank(m: Mason, a: P, e: P, w = 1.8, o: { rail?: '' | 'l' | 'r' 
     const p = mixP(a, e, t / l);
     m.at(p[0], p[1] + 0.005, p[2], Math.atan2(e[0] - a[0], e[2] - a[2]), () => tilted(m, 0, 0, 0, 0, -Math.atan2(e[1] - a[1], Math.hypot(e[0] - a[0], e[2] - a[2])), 0, () => m.box(0, 0, 0, w * 0.94, 0.05, 0.1, deco({ ...duck, tint: shade(k.hue.wood, 0.75) }), 'b')));
   }
+}
+/** A knee under a deck, out from a wall facing +z; its flat top at y. */
+export function knee(m: Mason, x: number, y: number, z: number, out: number, drop: number) {
+  const t = Math.max(0.14, out * 0.12);
+  m.box(x, y - drop, z + t / 2, t, drop, t, deco(dark));
+  m.box(x, y - t, z + t + out / 2, t * 0.86, t * 0.94, out, deco(dark));
+  beam(m, [x, y - drop + 0.1, z + t * 0.6], [x, y - t * 0.7, z + out * 0.9], t * 0.74, t * 0.8, deco(dark));
 }
 /** A slope of slates from the line at a (its low edge's middle) to that at e, `w` wide, with a board under it. */
 export function pitch(m: Mason, a: P, e: P, w: number, o: { coat?: Coat; thick?: number } = {}) {
@@ -146,12 +154,13 @@ export function porch(m: Mason, r: Kit, id: string, o: { side?: number; high?: n
     top = o.high ?? 1.1,
     coat = { ...(o.coat ?? timber), cell: 3 };
   m.at(q.at[0], q.at[1], q.at[2], q.yaw, () => {
-    for (const e of [-1, 1]) m.box(e * (q.wide / 2 + s / 2), 0, 0.3, s, q.high + top, 0.6, coat, 'b');
-    m.box(0, q.high, 0.3, q.wide, top, 0.6, coat);
+    // A little in from the face of the box, where floors end: two ends in one plane flicker.
+    for (const e of [-1, 1]) m.box(e * (q.wide / 2 + s / 2), 0, 0.31, s, q.high + top, 0.58, coat, 'b');
+    m.box(0, q.high, 0.31, q.wide, top, 0.58, coat);
     // The sill, and what it lies on.
     const t = Math.min(0.6, q.at[1] + 0.04);
-    m.box(0, 0.012 - t, 0.3, q.wide + s * 2, t, 0.6, { ...coat, foot: 0 }, '', { ...lead, cell: 3 });
-    if (o.pad) m.box(0, 0.006 - t, 0.6 + o.pad / 2, q.wide + s * 2, t, o.pad, { ...coat, foot: 0 }, '', { ...duck, cell: 3 });
+    m.box(0, 0.016 - t, 0.325, q.wide + s * 2 + 0.03, t, 0.57, { ...coat, foot: 0 }, 'b', { ...lead, cell: 3 });
+    if (o.pad) m.box(0, 0.008 - t, 0.6 + o.pad / 2, q.wide + s * 2, t, o.pad, { ...coat, foot: 0 }, '', { ...duck, cell: 3 });
     if (o.hood ?? true) {
       const w = q.wide + s * 2 + 0.6,
         Y = q.high + top;
