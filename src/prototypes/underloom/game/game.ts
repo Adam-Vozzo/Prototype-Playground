@@ -5,7 +5,7 @@ import { Input } from './input';
 import { Registry } from './registry';
 import { Solids } from './solids';
 import { knobs, makeTuning, type Tuned } from './tuning';
-import { bodyOf, fresh, load, store } from './save';
+import { begun, bodyOf, choose, fresh, load, store } from './save';
 import { Light } from '../look/light';
 import { air, setAir } from '../look/materials';
 import { makeSky } from '../look/sky';
@@ -22,6 +22,7 @@ import { disposeModels } from '../fauna/rigs/kit';
 import { makeSound } from '../audio/sound';
 import { makeUi } from '../ui/ui';
 import { flagTerm } from '../world/need';
+import { stitches } from '../world/plan/stitches';
 import { World } from '../world/stream';
 
 const STEP = 1 / 60;
@@ -100,7 +101,11 @@ export class Loom implements Game {
       p.food = Math.min(p.foodMax, body.food);
       p.thread = Math.min(p.threadMax, body.thread);
     }
-    if (area || this.save.area === 'sampler') await this.load(area ?? 'sampler', spawn ?? (area ? undefined : this.save.station));
+    const first = !begun(this.save);
+    // Straight to somewhere by a link, with nothing saved: somebody is trying something out, and wants it to be possible.
+    if (first && area) p.stitches = new Set((this.save.stitches = Object.keys(stitches)));
+    if (first && !area) await this.load('sampler', 'opening');
+    else if (area || this.save.area === 'sampler') await this.load(area ?? 'sampler', spawn ?? (area ? undefined : this.save.station));
     else await this.load('world', spawn ?? `${this.save.bedRoom || this.save.room}:${this.save.spawn}`);
   }
 
@@ -209,6 +214,7 @@ export class Loom implements Game {
     }
     if (h > 0) {
       this.time += h;
+      this.save.played += h;
       air.uTime.value = this.time;
       if (this.world) this.world.step(h);
       else this.area.update?.(h, this);
@@ -264,6 +270,12 @@ export class Loom implements Game {
     this.world?.settle();
     if (p) this.save.body = bodyOf(p);
     store(this.save);
+  }
+  /** Put this game away and open another of the slots, which may be an empty one. Reload after it. */
+  leave(slot: number) {
+    this.persist();
+    this.unpicked = true;
+    choose(slot);
   }
   /** Start over: everything but the settings. Nothing is saved after this, so reload. */
   unpick() {

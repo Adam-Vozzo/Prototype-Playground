@@ -686,6 +686,9 @@ export interface Save {
   log: Record<string, { title: string; sort: string; text: string; tone: string; facts?: string[] }>;
   flags: Record<string, number>;
   commissions: Record<string, 'open' | 'done' | 'paid'>;
+  /** Seconds played, and when last. */
+  played: number;
+  when: number;
   /** The state they were in, so that coming back is neither a meal lost nor a wound healed. */
   body?: { hp: number; food: number; thread: number };
   /** The Nib in their arms: who it is, so the same one is there after a gate or a reload. */

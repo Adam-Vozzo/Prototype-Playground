@@ -2,7 +2,7 @@
 /**
  * Plays with Underloom's interface the way a person would: real keys, real touches, a pretend pad.
  *
- *   node tools/underloom/ui-check.mjs [map|menu|basket|talk|lens|bench|hints|words|trips|pad|touch|sizes|all] [--shots dir]
+ *   node tools/underloom/ui-check.mjs [map|menu|basket|talk|lens|bench|hints|words|trips|slots|pad|touch|sizes|all] [--shots dir]
  *
  * Prints one line per check and exits 1 if any fail. Needs the dev server (UNDERLOOM_URL to point elsewhere).
  * Shares the browser queue with shot.mjs: at most three browsers at once.
@@ -1059,7 +1059,7 @@ async function trips() {
   // it reloads at the plain address, so there's no debug handle to wait for: only the first screen
   const begin = await a.page.waitForFunction(() => /Begin/.test(document.querySelector('.ul-start .is-main')?.textContent ?? ''), null, { timeout: 45000 }).then(() => true, () => false);
   ok('Start over goes back to the first screen, which says Begin', begin);
-  const after = await a.js(() => JSON.parse(localStorage.getItem('underloom:v1') ?? '{}'));
+  const after = await a.js(() => ({ ...JSON.parse(localStorage.getItem('underloom:v2:1') ?? '{}'), settings: JSON.parse(localStorage.getItem('underloom:settings') ?? '{}') }));
   ok('Start over empties the save but keeps settings', !Object.keys(after.log ?? {}).length && !after.lint && after.settings?.sound === 0.3, { log: Object.keys(after.log ?? {}), lint: after.lint, sound: after.settings?.sound });
   await a.ctx.close();
 
@@ -1100,6 +1100,39 @@ async function trips() {
   await b.js(() => window.__loom.run(0.2));
   ok('and coming back makes exactly one', (await b.js(() => document.querySelectorAll('.ul .ul-hud').length)) === 1);
   await b.ctx.close();
+}
+
+/* ---------- games side by side ---------- */
+async function slots() {
+  // Somebody comes back with a game from before there were slots.
+  const a = await open('1280x720', { query: 'title=1&debug=1&halt=1', save: { room: 'thrums.heap', bedRoom: '', spawn: 'start', stitches: ['running'], rooms: { 'thrums.heap': 1 }, events: { '#opened': 1 }, played: 4000, settings: { sound: 0.3 } } });
+  const has = (t) => a.js((t) => [...document.querySelectorAll('.ul-start button')].some((b) => b.checkVisibility() && b.textContent.includes(t)), t);
+  const press = (t) => a.js((t) => [...document.querySelectorAll('.ul-start button')].find((b) => b.checkVisibility() && b.textContent.includes(t)).click(), t);
+  const again = async (t) => {
+    await a.js(() => (window.__loom = undefined));
+    await press(t);
+    await a.page.waitForFunction(() => window.__loom && document.querySelector('.ul-start'), null, { timeout: 60000 });
+    await a.js(() => window.__loom.run(0.1));
+  };
+  const now = () => a.js(() => ({ area: window.__loom.area.id, room: window.__loom.world?.here?.id, stitches: window.__loom.save.stitches.length, sound: window.__loom.save.settings.sound }));
+  ok('an old game goes on where it was', (await has('Continue')) && (await now()).room === 'thrums.heap', await now());
+  await press('Threads');
+  ok('Threads lists three, the first with a room and a time', (await a.js(() => document.querySelectorAll('.ul-slot').length)) === 3 && (await has('1 h 7 min')) && (await has('An empty bobbin')));
+  await a.shoot('desk-threads');
+  await again('An empty bobbin');
+  const first = await now();
+  ok('an empty bobbin begins at the beginning, with nothing', (await has('Begin')) && first.area === 'sampler' && !first.stitches && first.sound === 0.3, first);
+  await a.shoot('desk-begin');
+  await press('Threads');
+  await again('First thread');
+  ok('and the first game is still there', (await now()).room === 'thrums.heap' && (await now()).stitches === 1, await now());
+  await press('Threads');
+  await a.js(() => document.querySelector('.ul-slot [aria-label^="Unpick"]').click());
+  ok('unpicking asks first, with Keep it in hand', (await has("can't be wound up")) || (await a.js(() => document.activeElement.textContent === 'Keep it')));
+  await press('Keep it');
+  await press('Back');
+  ok('Back goes back', await has('Continue'));
+  await a.ctx.close();
 }
 
 /* ---------- a pad ---------- */
@@ -1350,7 +1383,7 @@ async function sizes() {
 }
 
 try {
-  for (const [name, run] of Object.entries({ map, menu, basket, talk, lens, bench, hints, words, trips, pad, touch, sizes })) if (part === 'all' || part === name) await run();
+  for (const [name, run] of Object.entries({ map, menu, basket, talk, lens, bench, hints, words, trips, slots, pad, touch, sizes })) if (part === 'all' || part === name) await run();
 } finally {
   await browser.close();
   drop();

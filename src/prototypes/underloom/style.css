@@ -1049,6 +1049,51 @@
   max-width: 56ch;
   text-wrap: balance;
 }
+.ul-start [hidden] {
+  display: none;
+}
+.ul-shelf-slots {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(560px, 100%);
+}
+.ul-slots {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ul-slot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
+}
+.ul-slot-open {
+  flex: 1 1 260px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 2px 8px;
+  min-height: 60px;
+  text-align: left;
+  text-shadow: none;
+}
+.ul-slot-open .ul-btn-note {
+  flex: 1 0 100%;
+}
+.ul-slot-open.is-on {
+  border-image-source: var(--ul-patch-on);
+  color: #1c1409;
+}
+.ul-slot-ask {
+  flex: 1 1 260px;
+  text-align: left;
+}
 @media (prefers-reduced-motion: no-preference) {
   .ul-start .ul-mark-l {
     animation: ul-sway calc(5.5s + var(--i) * 0.43s) ease-in-out infinite alternate;
