@@ -298,17 +298,21 @@ async function menu() {
   ok('arrow keys move', /Map/.test(await focus()), await focus());
   await key('ArrowDown');
   await key('Enter');
-  ok('Enter opens the logbook, empty and saying what to do', /No slips yet/.test(await js(() => document.querySelector('.ul-leaf').textContent)));
-  await key('ArrowDown');
-  await key('ArrowDown');
-  await key('ArrowDown');
+  ok('Enter opens the logbook', await see('.ul-leaf .ul-log'));
+  await key('Escape');
+  ok('Esc closes the page and gives the focus back to its name', !(await see('.ul-leaf')) && /Logbook/.test(await focus()), await focus());
+  for (let i = 0; i < 6 && !/Settings/.test(await focus()); i++) await key('ArrowDown');
   await key('Enter');
-  ok('Settings open', await see('.ul-leaf-settings .ul-range'));
+  ok('Settings open', await see('.ul-leaf-settings .ul-binds'));
+  await key('BracketRight');
+  ok('] turns to Sound', (await see('.ul-leaf-settings .ul-range')) && /Sound/.test(await js(() => document.querySelector('.ul-tab[aria-selected=true]').textContent)));
   const before = await js(() => window.__loom.save.settings.sound);
-  await page.focus('.ul-leaf-settings .ul-range');
+  await js(() => document.querySelector('.ul-leaf-settings .ul-range').focus());
   await page.keyboard.press('ArrowLeft');
   ok('a slider answers to the keys', (await js(() => window.__loom.save.settings.sound)) < before);
-  await page.click('.ul-seg label:has-text("480")');
+  await key('BracketRight');
+  await key('BracketRight');
+  await js(() => [...document.querySelectorAll('.ul-seg label')].find((l) => /480/.test(l.textContent))?.click());
   ok('sharpness changes at once', (await js(() => window.__loom.save.settings.pixels)) === 480);
   const inside = [];
   for (let i = 0; i < 24; i++) {
@@ -1529,7 +1533,14 @@ async function sizes() {
 }
 
 try {
-  for (const [name, run] of Object.entries({ map, menu, basket, talk, lens, bench, hints, words, trips, slots, prefs, cards, logbook, pad, touch, sizes })) if (part === 'all' || part.split(',').includes(name)) await run();
+  const parts = { map, menu, basket, talk, lens, bench, hints, words, trips, slots, prefs, cards, logbook, pad, touch, sizes };
+  // In the order asked for. One that trips over does not take the rest with it.
+  for (const name of part === 'all' ? Object.keys(parts) : part.split(','))
+    try {
+      await parts[name]();
+    } catch (e) {
+      ok(`${name} got to its end`, false, String(e.stack ?? e).split('\n').slice(0, 4).join(' | '));
+    }
 } finally {
   await browser.close();
 }

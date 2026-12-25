@@ -66,9 +66,6 @@ export function makeChart(atlas: Atlas, laid: Laid) {
     uSew: { value: 0.32 },
   };
 
-  /** How high a room is drawn. Open land gets a hem to stand in, not a box. */
-  const rise = (s: Spot) => (s.open ? Math.min(6, s.size[1]) : s.size[1]);
-
   /* ---------- gauze ---------- */
   const box = new T.InstancedBufferGeometry();
   {
@@ -95,7 +92,7 @@ export function makeChart(atlas: Atlas, laid: Laid) {
     ids.forEach((id, i) => {
       const s = laid.spots.get(id)!;
       min.set([s.at[0] - s.size[0] / 2, s.at[1], s.at[2] - s.size[2] / 2], i * 3);
-      size.set([s.size[0], rise(s), s.size[2]], i * 3);
+      size.set(s.size, i * 3);
       tint.set(tintOf(id).toArray(), i * 3);
       room[i] = i;
     });
@@ -277,12 +274,12 @@ export function makeChart(atlas: Atlas, laid: Laid) {
   /** Twelve edges: the floor first and boldest, then the corners, then the top, thin. Under the sky there is no top. */
   const edges = (s: Spot) => {
     const [x, y, z] = s.at,
-      [w, , d] = s.size,
+      [w, h, d] = s.size,
       x0 = x - w / 2,
       x1 = x + w / 2,
       z0 = z - d / 2,
       z1 = z + d / 2,
-      y1 = y + rise(s);
+      y1 = y + h;
     const rim = (q: number): [P3, P3][] => [
       [[x0, q, z0], [x1, q, z0]],
       [[x1, q, z0], [x1, q, z1]],
