@@ -31,8 +31,6 @@ interface Lesson {
   over?(g: Game, p: Player): boolean;
   /** Can't wait its turn: takes the place of whatever is up. */
   rush?(g: Game, p: Player): boolean;
-  /** Has the floor only until something better comes up, then again when that's done, until it's learned. */
-  idle?: boolean;
   /** Worth saying while something is attacking. Everything else holds its tongue. */
   fight?: boolean;
   /** Show for at least the time it takes to read, at most this long. */
@@ -50,8 +48,6 @@ export function makeHints(host: HTMLElement, game: Game) {
     gap = 3,
     left = 0,
     shownFor = 0,
-    /** The nudge has had its turn, and goes to the back. */
-    nudged = false,
     /** Seconds left of being hunted; lingers so a prompt doesn't pop up between two bites. */
     hunted = 0;
   let now: Lesson | null = null,
@@ -109,15 +105,6 @@ export function makeHints(host: HTMLElement, game: Game) {
       keys: () => [device() === 'keys' ? word('Mouse') : device() === 'pad' ? word('Right stick') : 'Right thumb'],
       when: () => walked > 2,
       done: () => look > 1.2,
-    },
-    {
-      id: 'errand',
-      text: 'Down the lane: odd jobs on the board to the left, Mother Oakum and her soup to the right',
-      when: (g) => g.area.id === 'selvage' && age > 2,
-      done: (g) => did.has('talk') || Object.keys(g.save.commissions).length > 0,
-      over: (g) => g.area.id !== 'selvage',
-      idle: true,
-      stay: Infinity,
     },
     { id: 'jump', text: 'Jump. Hold it to go higher', action: 'jump', when: () => walked > 7, done: () => jumps > 1 },
     { id: 'strike', text: 'Strike. Quick blows run together. Landing them on animals winds you some thread', action: 'strike', when: () => near.hit, rush: () => hunted > 0 && near.threat, fight: true, stay: 9 },
@@ -204,16 +191,13 @@ export function makeHints(host: HTMLElement, game: Game) {
     was = stage(l.id);
     left = l.stay ?? 7;
     shownFor = 0;
-    if (!l.idle) flag(l.id, key.has(l.id) && was < 2 ? 2 : 3);
+    flag(l.id, key.has(l.id) && was < 2 ? 2 : 3);
     write();
     el.classList.add('is-in');
   }
   /** `spent`: it had its say. One cut off before it could be read hasn't been taught, and gets another chance. */
   function end(spent: boolean) {
-    if (now!.idle) {
-      if (spent) flag(now!.id, 1);
-      else if (shownFor > READ) nudged = true;
-    } else if (!spent && shownFor < READ) flag(now!.id, was);
+    if (!spent && shownFor < READ) flag(now!.id, was);
     else if (learned(now!)) flag(now!.id, 1);
     now = null;
     gap = 1.6;
@@ -307,17 +291,13 @@ export function makeHints(host: HTMLElement, game: Game) {
         if (now.over?.(game, p) || (held && now.id !== 'struggle') || (fighting && !now.fight)) end(false);
         else if (left <= 0 || (shownFor > READ && learned(now))) end(true);
         else if (last !== device()) write();
-        // a nudge keeps its place for a good read, then gives it up to any lesson whose moment has come
-        if (!now?.idle || later || shownFor < 6) return;
-        const better = queue.length ? queue.shift()!.l : lessons.find((q) => !q.idle && !taught(q.id) && q.when(game, p) && !learned(q));
-        if (better) start(better);
         return;
       }
       gap -= dt;
       if (later || held || gap > 0) return;
       if (queue.length && !fighting) return start(queue.shift()!.l);
       const can = (q: Lesson) => !taught(q.id) && (q.fight || !fighting) && q.when(game, p);
-      const l = lessons.find((q) => !(q.idle && nudged) && can(q)) ?? lessons.find(can);
+      const l = lessons.find(can);
       if (!l) return;
       if (learned(l)) flag(l.id, 1);
       else start(l);

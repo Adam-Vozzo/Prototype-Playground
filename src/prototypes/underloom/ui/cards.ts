@@ -34,7 +34,7 @@ const idOf = (list: Record<string, { name: string }>, name: string) => Object.ke
 
 export function makeCards(host: HTMLElement, input: Input) {
   const box = h('div', { class: 'ul-got', role: 'status' });
-  host.prepend(box);
+  host.append(box);
   const waiting: Card[] = [];
   let now: Card | null = null,
     left = 0;

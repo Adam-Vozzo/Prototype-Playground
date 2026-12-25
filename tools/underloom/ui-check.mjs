@@ -547,7 +547,7 @@ async function hints() {
       return { g, p: player, run, up, seen, hints };
     }
     // Marks lessons as already known, so only the one in question can speak.
-    const all = ['struggle', 'toll', 'move', 'look', 'errand', 'jump', 'strike', 'wall', 'ledge', 'pole', 'swim', 'plunge', 'glide', 'line', 'line-pin', 'line-pull', 'pin', 'recall', 'mend', 'lock', 'crouch', 'lens', 'eat', 'sleep', 'dash', 'run', 'slide'];
+    const all = ['struggle', 'toll', 'move', 'look', 'jump', 'strike', 'wall', 'ledge', 'pole', 'swim', 'plunge', 'glide', 'line', 'line-pin', 'line-pull', 'pin', 'recall', 'mend', 'lock', 'crouch', 'lens', 'eat', 'sleep', 'dash', 'run', 'slide'];
     const only = (w, id) => all.forEach((k) => k !== id && (w.g.save.flags['hint:' + k] = 1));
     const walk = (w, m) => ((w.p.vel.x = 6), w.run(m / 6), (w.p.vel.x = 0));
     const soft = { surface: 'cork', normal: new V(1, 0, 0) };
@@ -566,7 +566,6 @@ async function hints() {
       swim: [(w) => (w.p.move = 'swim'), (w) => (w.p.move = 'ground')],
       plunge: [(w) => ((w.p.grounded = false), (w.p.move = 'air'), (w.p.pos.y = 3), w.g.things.all.push(thing('drum', 1, 0))), (w) => ((w.p.move = 'plunge'), w.run(0.1), (w.p.move = 'ground'), (w.p.grounded = true))],
       glide: [(w) => ((w.g.solids.ray = () => null), (w.p.grounded = false), (w.p.move = 'air'), (w.p.vel.y = -6)), (w) => ((w.p.move = 'glide'), w.run(0.1), (w.p.move = 'ground'), (w.p.grounded = true))],
-      errand: [(w) => (w.g.area.id = 'selvage'), (w) => w.g.bus.emit('talk', { open: true })],
       line: [(w) => (w.p.reach = { kind: 'anchor', target: thing('ring', 4, 3, ['anchor']), at: new V(4, 3, 0) }), (w) => w.g.bus.emit('line', { kind: 'latch' })],
       'line-pin': [(w) => (w.p.reach = { kind: 'pin' }), (w) => ((w.p.line = { target: thing('pin', 1, 1, ['pin', 'anchor']) }), w.g.bus.emit('line', { kind: 'latch' }), (w.p.line = null))],
       'line-pull': [(w) => (w.g.bus.emit('line', { kind: 'latch' }), (w.p.reach = { kind: 'thing' })), (w) => ((w.p.line = { target: thing('crate', 1, 1, ['prop']) }), w.g.bus.emit('line', { kind: 'latch' }), (w.p.line = null))],
@@ -686,30 +685,6 @@ async function hints() {
     moments.strike[0](wall);
     wall.run(8);
     out.wall = wall.seen;
-
-    // The nudge: up while there's nothing better, out of the way when there is, back after, gone once you've talked.
-    const e = world();
-    only(e, 'errand');
-    delete e.g.save.flags['hint:eat'];
-    e.g.area.id = 'selvage';
-    e.run(12);
-    out.nudge = { idle: e.up() };
-    moments.eat[0](e);
-    e.run(2);
-    out.nudge.better = e.up();
-    e.run(14);
-    out.nudge.back = e.up();
-    e.g.bus.emit('talk', { open: true });
-    e.run(2);
-    out.nudge.talked = e.up();
-    e.run(20);
-    out.nudge.later = e.up();
-    const j = world();
-    only(j, 'errand');
-    j.g.area.id = 'selvage';
-    j.g.save.commissions['live-nib'] = 'open';
-    j.run(12);
-    out.nudge.hasJob = j.up();
     return out;
   });
   for (const line of res.bad) ok(line, false);
@@ -724,13 +699,11 @@ async function hints() {
 
   ok('the line is taught only for what it would take, on screen, by its right name', !res.ring['out of reach'] && !res.ring['off screen'] && /at the cable/.test(res.ring.cable), res.ring);
   ok('nothing is taught about a bell behind a wall', !res.wall.length, res.wall);
-  const n = res.nudge;
-  ok('the nudge towards the board waits its turn and ends with a job or a talk', /board/.test(n.idle) && /tray/.test(n.better) && n.back === n.idle && !n.talked && !n.later && !n.hasJob, n);
 
   // The two the playtest found, in the real game.
   const known = (ids) => o.js((ids) => ids.forEach((k) => (window.__loom.save.flags['hint:' + k] = 1)), ids);
   const says = () => o.js(() => { const e = document.querySelector('.ul-hint'); return e.classList.contains('is-in') && !e.classList.contains('is-off') ? e.textContent : ''; });
-  await known(['move', 'look', 'errand', 'jump', 'line', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep']);
+  await known(['move', 'look', 'jump', 'line', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep']);
   await o.js(() => {
     const g = window.__loom,
       p = g.player;
@@ -802,7 +775,7 @@ async function words() {
   const { js, step } = o;
   await js(() => {
     const g = window.__loom;
-    for (const k of ['move', 'look', 'jump', 'strike', 'line', 'line-pull', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep', 'errand', 'recall']) g.save.flags['hint:' + k] = 1;
+    for (const k of ['move', 'look', 'jump', 'strike', 'line', 'line-pull', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep', 'recall']) g.save.flags['hint:' + k] = 1;
     window.words = (sel) => document.querySelector(sel)?.textContent ?? '';
     window.key = (a, s) => (g.input.press(a), g.run(s), g.input.press(a, false), g.run(0.1));
   });
@@ -950,23 +923,15 @@ async function words() {
   await b.page.click('.ul-start .is-main');
   await b.page.waitForTimeout(400);
   const said = [];
-  for (let i = 0; i < 30 && !said.some((x) => /board/.test(x)); i++) {
+  for (let i = 0; i < 30; i++) {
     await b.step(30);
     const t = await b.js(() => { const e = document.querySelector('.ul-hint'); return e.classList.contains('is-in') && !e.classList.contains('is-off') ? e.textContent : ''; });
     if (t && t !== said.at(-1)) said.push(t);
   }
-  const wait = +(await b.js(() => window.__loom.time)).toFixed(1);
-  ok('standing still after Begin, you are told where to go within 12 s', wait < 12 && said.some((x) => /odd jobs.*Oakum/.test(x)), { seconds: wait, said });
-  await b.shoot('desk-nudge');
-  const where = await b.js(() => {
-    const g = window.__loom,
-      x = (k) => +g.things.all.find((e) => e.kind === k)?.pos.clone().project(g.camera).x.toFixed(2);
-    return { board: x('board'), oakum: x('oakum') };
-  });
-  ok('and the board is on the left, Oakum on the right, as it says', where.board < where.oakum, where);
+  ok('standing still after Begin, keys are taught and nobody says where to go', said.length > 0 && !said.some((x) => /lane|board|left|right,|Oakum/.test(x.replace(/Left thumb|Right thumb/g, ''))), said);
   const loft = await b.js(() => {
     const g = window.__loom;
-    for (const k of ['move', 'look', 'jump', 'strike', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep', 'errand']) g.save.flags['hint:' + k] = 1;
+    for (const k of ['move', 'look', 'jump', 'strike', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep']) g.save.flags['hint:' + k] = 1;
     delete g.save.flags['hint:line'];
     const s = g.area.spawns.loft;
     g.player.place(s.pos, s.yaw);
@@ -1217,7 +1182,7 @@ async function cards() {
     await step(20);
     ok(`${size}: something given shows its picture, name and use`, /Moth Button.*You fall slower.*Worn on the chest/.test(await words('.ul-got.is-in')) && (await see('.ul-got canvas')));
     await shoot(`${size}-got`);
-    await js(() => (window.learned = 0, window.__loom.ui.stitch('catch').then(() => (window.learned = 1))));
+    await js(() => { window.learned = 0; window.__loom.ui.stitch('catch').then(() => (window.learned = 1)); });
     await step(110);
     ok(`${size}: a stitch says what it gives and its key`, /Catch Stitch.*live thread/.test(await words('.ul-got.is-in')) && (await see('.ul-got .ul-cap')), await words('.ul-got'));
     await shoot(`${size}-stitch`);
@@ -1263,7 +1228,8 @@ async function logbook() {
   const tab = (t) => js((t) => [...document.querySelectorAll('.ul-log .ul-tab')].find((b) => b.textContent.startsWith(t)).click(), t);
   const leaf = () => js(() => document.querySelector('.ul-log-slip').textContent);
   await js(() => window.__loom.ui.open('log'));
-  ok('empty shelves say what fills them', /No animals yet/.test(await js(() => document.querySelector('.ul-log-index').textContent)));
+  await tab('Findings');
+  ok('empty shelves say what fills them', /Nothing worked out yet/.test(await js(() => document.querySelector('.ul-log-index').textContent)));
   await js(() => window.__loom.ui.open.call && document.querySelector('.ul-item').click());
   await page.waitForTimeout(260);
   await js(async () => {
@@ -1285,7 +1251,7 @@ async function logbook() {
   ok('a read animal says what it is', /bell/i.test(await leaf()));
   await tab('People');
   await js(() => document.querySelector('.ul-log-line[data-id=hob]').click());
-  ok('somebody met says who they are and where they were last', /Sexton Hob.*A Beadle who stopped.*Last seen: Selvage/.test(await leaf()), await leaf());
+  ok('somebody met says who they are and where they were last', /Sexton Hob.*A Beadle who stopped.*Last seen Selvage/.test(await leaf()), await leaf());
   await js(() => document.querySelector('.ul-log-line[data-id=heard]').click());
   ok('what has been said is written down', /Buried Mill/.test(await leaf()));
   await tab('Pages');

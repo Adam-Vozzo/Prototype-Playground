@@ -307,13 +307,27 @@
 .ul:has(.is-lens) :is(.ul-grab, .ul-title) {
   opacity: 0;
 }
+/* thumbs have the bottom of a phone, so words hang under the instruments: a room's name, then the rest */
+.ul[data-device='touch'] {
+  --under: calc(var(--st) + 70 * var(--px));
+  --named: 0px;
+}
+.ul[data-device='touch']:has(.ul-place.is-in) {
+  --named: calc(12px + 25px * var(--t));
+}
+/* the two buttons between the instruments stand one above the other here */
+@media (max-width: 430px) {
+  .ul[data-device='touch'] {
+    --under: calc(var(--st) + max(70 * var(--px), 112px));
+  }
+}
 .ul[data-device='touch'] .ul-notes {
   bottom: auto;
-  top: calc(var(--st) + 70 * var(--px));
+  top: calc(var(--under) + var(--named));
 }
 /* leave room for the line about what's in your hands */
 .ul[data-device='touch']:has(.ul-carry.is-in) .ul-notes {
-  top: calc(var(--st) + 66 * var(--px) + 36px);
+  top: calc(var(--under) + var(--named) + 32px);
 }
 .ul[data-device='touch'] .ul-grab {
   display: none;
@@ -1675,8 +1689,9 @@
   transition: opacity 400ms var(--ease-out);
 }
 .ul[data-device='touch'] .ul-place {
-  top: calc(var(--st) + 72 * var(--px));
+  top: var(--under);
 }
+.ul[data-device='touch'].has-seam .ul-place,
 .ul:is(.is-busy, .is-scene, .is-quiet) .ul-place {
   opacity: 0;
 }
@@ -1697,11 +1712,15 @@
 .ul-got:empty,
 .ul-got:not(.is-in) {
   position: absolute;
-  bottom: 100%;
+  bottom: 0;
 }
 .ul-got.is-in {
   opacity: 1;
   transform: none;
+}
+/* lessons wait for it, so it can have their place at the bottom */
+.ul-notes:has(.ul-got.is-in) > :is(.ul-hint, .ul-grab) {
+  display: none;
 }
 .ul-got.is-off {
   visibility: hidden;
@@ -1753,14 +1772,13 @@
 .ul.has-seam .ul-notes {
   bottom: calc(var(--sb) + 34px + 24 * var(--px) + 18px * var(--t));
 }
-/* thumbs have the bottom of a phone, so there it hangs under the instruments */
 .ul[data-device='touch'] .ul-seam {
   bottom: auto;
-  top: calc(var(--st) + 66 * var(--px) + 4px);
+  top: var(--under);
 }
 .ul[data-device='touch'].has-seam .ul-notes {
   bottom: auto;
-  top: calc(var(--st) + 96 * var(--px) + 34px);
+  top: calc(var(--under) + 28 * var(--px) + 14px + 22px * var(--t));
 }
 
 /* a bell, on the side it is ringing from */
@@ -2413,6 +2431,10 @@ button.ul-chip:active {
   .ul-leaf-basket .ul-h {
     position: absolute;
     clip-path: inset(50%);
+  }
+  .ul-log {
+    grid-template-columns: calc(186px * var(--t)) minmax(0, 1fr);
+    gap: 6px 16px;
   }
 }
 .ul-basket:is([data-shelf='smock'], [data-shelf='stitches'], [data-shelf='purse']) .ul-basket-say {

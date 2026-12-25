@@ -320,7 +320,7 @@ export function settings(game: Game, refit: () => void): [string, Node[], PageKe
         { icon: RotateCcw },
       );
       return [
-        note('Use any of these. Nothing is kept back from anybody who does, and it says so nowhere.'),
+        note('Use any of these, whenever you like. It is the same game, and it keeps no note of it.'),
         help('Damage taken', 'hurt', 1, [[1, 'All of it'], [0.5, 'Half'], [0.25, 'A quarter']]),
         help('Extra stitches in a big fight', 'hearts', 0, [[0, 'None'], [2, 'Two'], [4, 'Four']]),
         help('Warnings before a blow', 'slow', 1, [[1, 'Usual'], [1.3, 'Longer'], [1.6, 'Longest']]),
