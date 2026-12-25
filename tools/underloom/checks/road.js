@@ -135,7 +135,10 @@ const play = async () => {
       if (journal[k].door) doors++;
       else if (journal[k].kind === 'event' && (!doors || atlas.rooms.get(journal[k].room).plan.role === 'boss')) gain(journal[k]);
     }
-    const way = `${s.room} ${so.from ?? 'start'} > ${s.door}`;
+    const way = `${s.room} ${so.from ?? 'start'} > ${s.door}`,
+      { kind, from } = atlas.doors.get(s.door) ?? {};
+    // The plan lifts a latch in passing, as soon as one is on its side of it, and doesn't say so.
+    if (kind === 'latch' && from !== s.room && journal.slice(0, so.i).some((e) => e.room === from || e.to === from)) g.save.doors[s.door] = 1;
     if (there && !(way in so.walked)) {
       if (!(await be(s.room))) so.missed.push(`${way}: cannot get into the room`);
       else {

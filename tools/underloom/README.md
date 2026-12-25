@@ -1,6 +1,23 @@
 # Underloom tools
 
-- `shot.mjs`: take pictures of the game or drive it from a script without a GPU. The header comment lists the options.
+They run on Windows, macOS and Linux with Node 22.18 or later, from the root of the repo. Those that look at the game need Playwright, which lives in a folder of your own and not in `package.json`:
+
+```bash
+node tools/underloom/browser.mjs --install
+```
+
+```bash
+node tools/underloom/browser.mjs
+```
+
+The second says what they found: scratch folder, how many browsers at once, whether they reach the graphics card, which dev server. All of it can be changed by environment variables, listed at the top of [browser.mjs](browser.mjs). If a dev server for this checkout runs at port 5173 they use it, otherwise they start one of their own. Pictures go well in `out/`, which git ignores.
+
+- `shot.mjs`: take pictures of the game or drive it from a script, with or without a graphics card. The header comment lists the options.
+- `types.mjs [part of a path]`: the type check, in seconds after the first time. `whole.mjs [commit] [--build]`: does a commit compile by itself, without what is only on your disk?
+- `plan.mjs`: plays the plan: can the game be finished, can one get stuck? `room.mjs <region>[.room]`: runs a room's shape without a browser and says what is wrong with it.
+- `album.mjs`, `tour.mjs`, `eye.mjs`, `film.mjs`: several pictures in one run of the browser. `album.mjs` takes what a player sees in each room, unposed.
+- `many.mjs`: several scripts for `shot.mjs` in one.
+- `vite.mjs`: a dev server that doesn't reload the page at every save, for when several work in one checkout: `npx vite --config tools/underloom/vite.mjs`.
 - `pink.mjs <region>[.room]`: stands in every door and in the middle of a room, with the whole outside round it, and says what is bare below the horizon (the most is 0) and which floor edges look like card. No browser.
 - `anatomy/far.mjs [region]`: makes what one sees of the open rooms from elsewhere out of the rooms themselves. Run it when a room's big shapes have changed. No browser, a minute for all.
 - `loose.mjs [region[.room]]`: what hangs in the air, in the rooms (`--in`) and in the land and works round them (`--out`). No browser. Ends with 1 if anything does.
@@ -13,16 +30,18 @@
 Blender runs as a Python module, so no app is needed:
 
 ```bash
-python3 -m venv /tmp/blender && /tmp/blender/bin/pip install bpy==5.3.1 numpy pillow
+python3 -m venv ~/blender && ~/blender/bin/pip install bpy==5.3.1 numpy pillow
 ```
 
 ```bash
-/tmp/blender/bin/python tools/underloom/Ravel/build.py
+~/blender/bin/python tools/underloom/Ravel/build.py
 ```
+
+On Windows: `py -m venv %USERPROFILE%\blender`, and then `%USERPROFILE%\blender\Scripts\pip` and `%USERPROFILE%\blender\Scripts\python`. bpy wants the Python version its page on PyPI names.
 
 ## Checks
 
-These drive the real game in a headless browser. Start the dev server first (`npm run dev`); if it isn't on the default port, say where with `UNDERLOOM_URL`. Up to three browsers run at once and the rest wait their turn.
+These drive the real game in a headless browser, from a bundle of the files as they are when the run starts: what is saved meanwhile doesn't disturb it. Only so many browsers run at once and the rest wait their turn. How long each takes: [handover/engine.md](../../docs/underloom/handover/engine.md).
 
 | Check | Covers |
 | --- | --- |
@@ -34,7 +53,10 @@ These drive the real game in a headless browser. Start the dev server first (`np
 | `checks/saves.js` | Health, food, jobs and the Nib in your arms after a reload (`--visits 4`) |
 | `checks/world.js` | The proof region: every kind of door, a ride, a seal, twice round (`--room proof.porch --visits 2`) |
 | `checks/through.js` | The hero from door to door through any rooms of the game, or along a whole road through it. Its hands and feet are `drive.js`; ways it can't think of are in `ways/<region>.js` |
-| `checks/road.js` | The whole game in the order it is played, and a list of the rooms and doors where that stops (`--room thrums.heap --keep road.json`, again and again: about 25 sittings; `--query seed=3` for somebody more curious) |
+| `checks/road.js` | The whole game in the order it is played, and a list of the rooms and doors where that stops (`--room thrums.heap --keep road.json --visits 30 --lines 300`; `--query seed=3` for somebody more curious) |
+| `checks/way.js` | A few ways or things only, with what the walker tried at each, for mending the road |
+| `checks/rooms.js` | Going through fifty rooms and back: does it give back the memory it took? |
+| `checks/frames.js` | Pictures a second, times, draws and triangles, room by room. Only on a machine with a graphics card |
 | `checks/audio.js` | Every sound is audible, doesn't clip, and ends |
 | `ui-check.mjs` | Menus, talk, Lens, bench, touch, gamepad, and four screen sizes |
 
