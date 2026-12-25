@@ -1,58 +1,109 @@
-/** Every other region from outside. First a plain wall round each closed room, with holes where its doors are; then what each region is made of and stands on. */
+/**
+ * Every other region from outside. A wall round each closed room, with holes where its doors are, is the least there is; over it goes what the region is made of,
+ * and what bears it. Nothing here may stand in a room that can be seen out of: `free` says how much air there is.
+ */
 import type { Atlas, PlacedRoom } from '../atlas';
-import type { Brush, Mat, P3 } from './brush';
+import { members } from '../frame';
+import { ground, LAKE } from '../land';
+import { byte, type Brush, type Mat, type P3 } from './brush';
+import { edge, oak, strap } from './loom';
 
 type Side = 'n' | 's' | 'e' | 'w' | 't' | 'b';
+const SIDES = ['n', 's', 'e', 'w'] as const,
+  YAW = { s: 0, e: Math.PI / 2, n: Math.PI, w: -Math.PI / 2 },
+  LIT = 0xffc67a;
 /** What the rooms of a region are made of: walls, what is overhead, what is underneath. */
 const stuff: Record<string, [wall: Mat, top: Mat, bottom: Mat]> = {
-  selvage: [{ tex: 'timbered', tint: 0xcdb48c }, { tex: 'shingle', tint: 0x8a5f4c }, { tex: 'underboards', tint: 0xa08a70 }],
-  thrums: [{ tex: 'thrum', tint: 0x8d9a78 }, { tex: 'thrum', tint: 0x9db184 }, { tex: 'underboards', tint: 0x7d8468 }],
-  drifts: [{ tex: 'brick', tint: 0xb9aebb }, { tex: 'snowroof', tint: 0xe6e2ee }, { tex: 'underboards', tint: 0x9a92a6 }],
-  creel: [{ tex: 'racked', tint: 0xc09a66 }, { tex: 'dustboard', tint: 0xc8ab7c }, { tex: 'underboards', tint: 0x9a7c54 }],
-  dye: [{ tex: 'vatbrick', tint: 0x7a6260 }, { tex: 'vatbrick', tint: 0x6a5654 }, { tex: 'vatbrick', tint: 0x4a3c3c }],
-  moth: [{ tex: 'damask', tint: 0x8f9cb0 }, { tex: 'quilt', tint: 0xa2a8bc }, { tex: 'damask', tint: 0x5c6880 }],
-  harness: [{ tex: 'boneplaster', tint: 0xd9cdb4 }, { tex: 'greyfelt', tint: 0xa8a294 }, { tex: 'greyfelt', tint: 0x8d8678 }],
-  treadles: [{ tex: 'wetwood', tint: 0x6f7468 }, { tex: 'wetwood', tint: 0x7a8072 }, { tex: 'wetwood', tint: 0x4d524c }],
-  cards: [{ tex: 'tally', tint: 0xd6c49a }, { tex: 'tally', tint: 0xe0d0aa }, { tex: 'dustboard', tint: 0x9a8662 }],
-  crown: [{ tex: 'plank', tint: 0x7f8580 }, { tex: 'shingle', tint: 0x8c98a0 }, { tex: 'underboards', tint: 0x6d726e }],
-  roll: [{ tex: 'weave', tint: 0xb06a52 }, { tex: 'weave', tint: 0xb87a5c }, { tex: 'weave', tint: 0x8c5444 }],
+  selvage: [{ tex: 'plank', tint: 0x9c8263 }, { tex: 'plank', tint: 0xa88f70 }, { tex: 'underboards', tint: 0xa08a70 }],
+  thrums: [{ tex: 'thrum', tint: 0x8d9a78 }, { tex: 'thrum', tint: 0xa3b588 }, { tex: 'thrum', tint: 0x5f6b52 }],
+  drifts: [{ tex: 'brick', tint: 0xb9917a, uv: 5 }, { tex: 'lint', tint: 0xeae4dc, uv: 9 }, { tex: 'brick', tint: 0x8a6f62 }],
+  creel: [{ tex: 'racked', tint: 0xd0a874 }, { tex: 'dustboard', tint: 0xc8ab7c }, { tex: 'underboards', tint: 0x9a7c54 }],
+  dye: [{ tex: 'brick', tint: 0xa9806c, uv: 5 }, { tex: 'shingle', tint: 0x9a7466 }, { tex: 'brick', tint: 0x6a5654 }],
+  moth: [{ tex: 'damask', tint: 0xb9bdb6, uv: 8 }, { tex: 'mossfelt', tint: 0x99a074, uv: 8 }, { tex: 'damask', tint: 0x7c8076 }],
+  harness: [{ tex: 'boneplaster', tint: 0xe2d6bc }, { tex: 'greyfelt', tint: 0xb3ab9a }, { tex: 'greyfelt', tint: 0x8d8678 }],
+  treadles: [{ tex: 'wetwood', tint: 0x857f6c }, { tex: 'wetwood', tint: 0x968f78 }, { tex: 'wetwood', tint: 0x5d5a4c }],
+  cards: [{ tex: 'dustboard', tint: 0xcdb488 }, { tex: 'shingle', tint: 0x8c7f72 }, { tex: 'dustboard', tint: 0x9a8662 }],
+  crown: [{ tex: 'plank', tint: 0x9a968a }, { tex: 'shingle', tint: 0x9aa3a6 }, { tex: 'underboards', tint: 0x8d8c80 }],
+  roll: [{ tex: 'plank', tint: 0x9c7a5e }, { tex: 'plank', tint: 0xa8866a }, { tex: 'plank', tint: 0x7c5f4a }],
   reed: [{ tex: 'girder', tint: 0xb0b4b4 }, { tex: 'girder', tint: 0xc0c4c4 }, { tex: 'girder', tint: 0x8c9090 }],
 };
-/** Rooms that something else is drawn for. */
+/** Rooms that are inside something drawn elsewhere. */
 const own = new Set(['selvage.town', 'roll.outer', 'roll.galleries', 'roll.rubbings', 'roll.before', 'roll.names', 'roll.office', 'roll.core']);
 
-export const boxOf = (r: PlacedRoom): [P3, P3] => {
-  const [x, y, z] = r.plan.at!,
-    [w, h, d] = r.plan.size!;
-  return [[x - w / 2, y, z - d / 2], [x + w / 2, y + h, z + d / 2]];
-};
-/** One side of a room's box, a hand's breadth outside it, with its doors left out. */
-export function face(b: Brush, atlas: Atlas, r: PlacedRoom, side: Side, mat: Mat, out = 0.06) {
-  const [lo, hi] = boxOf(r),
-    o = r.plan.at!,
-    level = side === 't' || side === 'b',
-    a = side === 'e' || side === 'w' ? 2 : 0,
-    u = level ? 2 : 1;
-  let parts: [number, number, number, number][] = [[lo[a], hi[a], lo[u], hi[u]]];
-  for (const d of Object.values(atlas.doorways(r.id))) {
-    if (d.face !== (level ? (side === 't' ? 'up' : 'down') : side)) continue;
-    const h = d.wide / 2 + 0.35,
-      c = o[a] + d.at[level ? 0 : a],
-      v = o[u] + d.at[u],
-      hole = level ? [c - h, c + h, v - h, v + h] : [c - h, c + h, v - 0.3, v + d.high + 0.35];
-    parts = parts.flatMap(([x0, x1, y0, y1]): [number, number, number, number][] => {
-      if (hole[0] >= x1 || hole[1] <= x0 || hole[2] >= y1 || hole[3] <= y0) return [[x0, x1, y0, y1]];
-      const p: [number, number, number, number][] = [];
-      if (hole[0] > x0) p.push([x0, hole[0], y0, y1]);
-      if (hole[1] < x1) p.push([hole[1], x1, y0, y1]);
-      const m0 = Math.max(x0, hole[0]),
-        m1 = Math.min(x1, hole[1]);
-      if (hole[2] > y0) p.push([m0, m1, y0, hole[2]]);
-      if (hole[3] < y1) p.push([m0, m1, hole[3], y1]);
-      return p;
+interface Box {
+  id: string;
+  r: PlacedRoom;
+  lo: P3;
+  hi: P3;
+  open: boolean;
+  /** One looks out of it, so nothing far may stand in it. */
+  sees: boolean;
+}
+type Rect = [a0: number, a1: number, b0: number, b1: number];
+class Rooms {
+  all: Box[];
+  private atlas: Atlas;
+  constructor(atlas: Atlas) {
+    this.atlas = atlas;
+    this.all = [...atlas.rooms].map(([id, r]) => {
+      const [x, y, z] = r.plan.at!,
+        [w, h, d] = r.plan.size!;
+      return { id, r, lo: [x - w / 2, y, z - d / 2], hi: [x + w / 2, y + h, z + d / 2], open: !!r.plan.open, sees: !!r.plan.open || outlooks.has(id) };
     });
   }
-  for (const [p, q, s, t] of parts) {
+  /** One side of a room's box with its doors left out, in the two directions along it. */
+  side(b: Box, side: Side, pad = 0.35): Rect[] {
+    const level = side === 't' || side === 'b',
+      a = side === 'e' || side === 'w' ? 2 : 0,
+      u = level ? 2 : 1,
+      o = b.r.plan.at!;
+    let parts: Rect[] = [[b.lo[a], b.hi[a], b.lo[u], b.hi[u]]];
+    for (const d of Object.values(this.atlas.doorways(b.id))) {
+      if (d.face !== (level ? (side === 't' ? 'up' : 'down') : side)) continue;
+      const h = d.wide / 2 + pad,
+        c = o[a] + d.at[a],
+        v = o[u] + d.at[u],
+        [h0, h1, k0, k1] = level ? [c - h, c + h, v - h, v + h] : [c - h, c + h, v - 0.3, v + d.high + pad];
+      parts = parts.flatMap(([x0, x1, y0, y1]): Rect[] => {
+        if (h0 >= x1 || h1 <= x0 || k0 >= y1 || k1 <= y0) return [[x0, x1, y0, y1]];
+        const p: Rect[] = [],
+          m0 = Math.max(x0, h0),
+          m1 = Math.min(x1, h1);
+        if (h0 > x0) p.push([x0, h0, y0, y1]);
+        if (h1 < x1) p.push([h1, x1, y0, y1]);
+        if (k0 > y0) p.push([m0, m1, y0, k0]);
+        if (k1 < y1) p.push([m0, m1, k1, y1]);
+        return p;
+      });
+    }
+    return parts;
+  }
+  /** Metres of air on that side before the nearest room, or the nearest that one looks out of. */
+  free(b: Box, side: Side, only = false) {
+    const ax = side === 't' || side === 'b' ? 1 : side === 'e' || side === 'w' ? 0 : 2,
+      up = side === 't' || side === 'e' || side === 's',
+      [u, v] = [0, 1, 2].filter((i) => i !== ax);
+    let best = 60;
+    for (const c of this.all) {
+      if (c === b || (only && !c.sees)) continue;
+      if (Math.min(b.hi[u], c.hi[u]) - Math.max(b.lo[u], c.lo[u]) < 0.1 || Math.min(b.hi[v], c.hi[v]) - Math.max(b.lo[v], c.lo[v]) < 0.1) continue;
+      const gap = up ? c.lo[ax] - b.hi[ax] : b.lo[ax] - c.hi[ax];
+      if (gap > -0.01) best = Math.min(best, gap);
+    }
+    return best;
+  }
+  /** Is this point inside a room one looks out of? */
+  within(p: P3, pad = 0) {
+    return this.all.some((c) => c.sees && [0, 1, 2].every((i) => p[i] > c.lo[i] - pad && p[i] < c.hi[i] + pad));
+  }
+}
+/** Closed rooms with a window or a gap. */
+const outlooks = new Set(['thrums.stair', 'creel.hoist', 'creel.flue', 'creel.highracks']);
+
+/** The plain wall. */
+function plain(b: Brush, R: Rooms, x: Box, side: Side, mat: Mat, out = 0.06) {
+  const { lo, hi } = x;
+  for (const [p, q, s, t] of R.side(x, side)) {
     if (side === 's') b.box(p, s, 0, q, t, hi[2] + out, mat, 's');
     if (side === 'n') b.box(p, s, lo[2] - out, q, t, 0, mat, 'n');
     if (side === 'e') b.box(0, s, p, hi[0] + out, t, q, mat, 'e');
@@ -61,17 +112,405 @@ export function face(b: Brush, atlas: Atlas, r: PlacedRoom, side: Side, mat: Mat
     if (side === 'b') b.box(p, lo[1] - out, s, q, 0, t, mat, 'b');
   }
 }
+/** Middle, length and yaw of an upright side, to hang things on. */
+function wallOf(x: Box, side: 'n' | 's' | 'e' | 'w') {
+  const ew = side === 'e' || side === 'w',
+    cx = (x.lo[0] + x.hi[0]) / 2,
+    cz = (x.lo[2] + x.hi[2]) / 2;
+  return { x: side === 'e' ? x.hi[0] : side === 'w' ? x.lo[0] : cx, z: side === 's' ? x.hi[2] : side === 'n' ? x.lo[2] : cz, yaw: YAW[side], w: ew ? x.hi[2] - x.lo[2] : x.hi[0] - x.lo[0], h: x.hi[1] - x.lo[1] };
+}
+/** Is a patch of that wall clear of doors? a, y: middle along it and lower edge, in the wall's own measure. */
+function clear(R: Rooms, x: Box, side: 'n' | 's' | 'e' | 'w', a: number, y: number, w: number, h: number) {
+  const s = wallOf(x, side),
+    ew = side === 'e' || side === 'w',
+    at = (ew ? s.z : s.x) + (side === 's' || side === 'w' ? a : -a);
+  return R.side(x, side, 0.8).some(([p, q, k, l]) => at - w / 2 >= p - 0.01 && at + w / 2 <= q + 0.01 && y >= k - 0.01 && y + h <= l + 0.01);
+}
+const shade = (hex: number, k: number) => byte(hex).reduce((s, c) => (s << 8) | Math.min(255, Math.round(c * k)), 0);
+
+/** The first timber over a box, to hang it from. */
+function over(x: number, z: number, y: number) {
+  let best = 1e9;
+  for (const m of members) if (!m.far && m.sort !== 'post' && x > m.min[0] - 3 && x < m.max[0] + 3 && z > m.min[2] - 3 && z < m.max[2] + 3 && m.min[1] >= y - 0.5) best = Math.min(best, m.min[1]);
+  return best < 1e9 ? best : null;
+}
+
+/* ---------- one way of dressing for each region ---------- */
+
+const green = [0x8d9a78, 0x7c8c66, 0xa3a981, 0x6f7f62, 0x9c8f6c, 0x8a6f58];
+/** Bales of ends: thatched with fringe, tapering away underneath, hung on cords. */
+function bale(b: Brush, R: Rooms, x: Box) {
+  const hang = (side: 'n' | 's' | 'e' | 'w', y: number, h: number, out: number, tint: number, wide = 1) => {
+    const s = wallOf(x, side),
+      k = s.w * wide;
+    b.at(s.x, 0, s.z, s.yaw, () => b.quad([-k / 2, y - h, out * 1.5], [k / 2, y - h, out * 1.5], [k / 2, y, out], [-k / 2, y, out], { tex: 'fringe', tint }, [[0, 0], [k / 5, 0], [k / 5, 1], [0, 1]]));
+  };
+  for (const side of SIDES) {
+    const air = R.free(x, side, true),
+      tall = x.hi[1] - x.lo[1];
+    // Thatch, from the lowest row up, each over the last. Where one looks out at it from close by, or a door is in the way, it stays flat.
+    const rows = Math.min(5, Math.max(2, Math.round(tall / 11)));
+    if (air > 1.5)
+      for (let i = 0; i < rows; i++) {
+        const h = (tall / rows) * 1.35,
+          y = x.lo[1] + (tall * (i + 1)) / rows;
+        if (R.side(x, side).length > 1 && y - h < x.lo[1] + tall * 0.6) continue;
+        hang(side, y, h, 0.25 + i * 0.16, green[Math.floor(b.rand() * green.length)], 1.02);
+      }
+    if (R.free(x, 'b', true) > 12) {
+      hang(side, x.lo[1] + 0.4, Math.min(R.free(x, 'b') - 1, b.pick(9, 17)), 0.1, shade(green[Math.floor(b.rand() * 4)], 0.85));
+      hang(side, x.lo[1] + 0.4, Math.min(R.free(x, 'b') - 1, b.pick(4, 9)), -3, 0x6a6f52, 0.8);
+    }
+  }
+  // Cords up to whatever timber is overhead, or to the floor of the room above.
+  const cx = (x.lo[0] + x.hi[0]) / 2,
+    cz = (x.lo[2] + x.hi[2]) / 2,
+    air = R.free(x, 't');
+  for (const [px, pz] of [[x.lo[0] + 2, x.lo[2] + 2], [x.hi[0] - 2, x.lo[2] + 2], [x.lo[0] + 2, x.hi[2] - 2], [x.hi[0] - 2, x.hi[2] - 2], [cx, cz], [cx - 5, cz + 3]]) {
+    const y = Math.min(over(px, pz, x.hi[1]) ?? 999, x.hi[1] + air);
+    if (y < x.hi[1] + 1 || y > x.hi[1] + 90) continue;
+    b.tube([px, x.hi[1] - 0.5, pz], [px, y + 0.2, pz], 0.42, 0.42, 4, { tex: 'twist', tint: 0xa3946e, uv: 1.6 });
+  }
+}
+/** Something built of upright planks with bands round it. */
+function staves(b: Brush, R: Rooms, x: Box, band: Mat = strap, every = 9) {
+  for (const side of SIDES) {
+    if (R.free(x, side, true) < 0.6) continue;
+    const s = wallOf(x, side);
+    for (let y = x.lo[1] + 3; y < x.hi[1] - 1; y += every) if (clear(R, x, side, 0, y, s.w * 0.98, 0.8)) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2 - 0.3, 0, -0.1, s.w / 2 + 0.3, 0.8, 0.35, band, 'stb'));
+  }
+}
+/** Racks: shelves that stick out, uprights that go on up and down, bobbins between them. */
+function rack(b: Brush, R: Rooms, x: Box) {
+  const wood: Mat = { tex: 'dustboard', tint: 0xb8966a };
+  for (const side of SIDES) {
+    if (R.free(x, side, true) < 1.2) continue;
+    const s = wallOf(x, side);
+    for (let y = x.lo[1]; y <= x.hi[1]; y += 4) if (clear(R, x, side, 0, Math.min(y, x.hi[1] - 0.5), s.w * 0.98, 0.4)) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2 - 0.7, -0.2, 0, s.w / 2 + 0.7, 0.2, 0.75, wood, 'stb'));
+  }
+}
+/** Folded cloth: every fold bulges a little and hangs over the one below. */
+function folds(b: Brush, R: Rooms, x: Box) {
+  const cloths = [0xd9ceb4, 0xb9c0bd, 0xcdb6a0, 0xc3b98f, 0xa9b0ba, 0xc9a08c, 0xe0d8c4],
+    n = Math.max(2, Math.round((x.hi[1] - x.lo[1]) / 5.5)),
+    h = (x.hi[1] - x.lo[1]) / n;
+  for (const side of SIDES) {
+    if (R.free(x, side, true) < 1.6) continue;
+    const s = wallOf(x, side);
+    for (let i = 0; i < n; i++) {
+      const y = x.lo[1] + i * h;
+      if (!clear(R, x, side, 0, y, s.w * 0.98, h)) continue;
+      const m: Mat = { tex: 'damask', tint: cloths[Math.floor(b.rand() * cloths.length)], uv: 7 },
+        o = b.pick(0.7, 1.3),
+        k = s.w / 2 + 0.2;
+      b.at(s.x, y, s.z, s.yaw, () => {
+        b.quad([-k, 0, 0.1], [k, 0, 0.1], [k + 0.5, h * 0.42, o], [-k - 0.5, h * 0.42, o], { ...m, ao: 0.6 });
+        b.quad([-k - 0.5, h * 0.42, o], [k + 0.5, h * 0.42, o], [k, h * 0.98, 0.2], [-k, h * 0.98, 0.2], m);
+      });
+    }
+  }
+}
+/** Rows of windows, wherever a door leaves room for them. */
+function windows(b: Brush, R: Rooms, x: Box, o: { w: number; h: number; every: number; storey: number; from?: number; tex?: Mat['tex']; lit: number; tint?: number; dark?: number; cell?: boolean }) {
+  for (const side of SIDES) {
+    if (R.free(x, side) < 1.5) continue;
+    const s = wallOf(x, side),
+      n = Math.max(1, Math.floor((s.w - 1.5) / o.every));
+    for (let y = x.lo[1] + (o.from ?? 2); y + o.h < x.hi[1] - 0.8; y += o.storey)
+      for (let i = 0; i < n; i++) {
+        const a = ((i + 0.5) / n - 0.5) * (s.w - 1.5),
+          lit = b.rand() < o.lit;
+        if (!clear(R, x, side, a, y, o.w, o.h)) continue;
+        b.at(s.x, 0, s.z, s.yaw, () => b.pane(a, y, 0.08, 0, o.w, o.h, { tex: o.tex ?? 'window', tint: lit ? (o.tint ?? LIT) : (o.dark ?? 0x5c625c), glow: lit ? 0.9 : 0, ao: 0.9 }, undefined, 0.1));
+        if (lit && b.rand() < 0.12) b.at(s.x, 0, s.z, s.yaw, () => b.light(a, y + o.h * 0.5, 1, o.h * 0.9, 0xffb868, 0.3));
+      }
+  }
+}
+/** A pitched roof over the whole box, if nothing stands on it. */
+function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3) {
+  const w = Math.min(x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]),
+    rise = Math.min(R.free(x, 't') - 0.5, w * steep);
+  if (rise > 1.5) b.roof(x.lo[0], x.lo[2], x.hi[0], x.hi[2], x.hi[1] + 0.05, rise, m, gable, undefined, 0.8);
+}
 
 export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Generator<void> {
+  const R = new Rooms(atlas);
+  b.reseed(23);
   let n = 0;
-  for (const [id, r] of atlas.rooms) {
-    if (r.plan.open || own.has(id)) continue;
-    const [wall, top, bottom] = stuff[r.region.id];
-    b.room = of(id);
-    for (const s of 'nsew') face(b, atlas, r, s as Side, wall);
-    face(b, atlas, r, 't', top);
-    face(b, atlas, r, 'b', bottom);
-    if (++n % 6 === 0) yield;
+  for (const x of R.all) {
+    if (x.open || own.has(x.id)) continue;
+    const region = x.r.region.id,
+      [wall, top, bottom] = stuff[region];
+    // At the bottom of the lake nobody sees it.
+    if (x.hi[1] < LAKE + 1) continue;
+    b.room = of(x.id);
+    const brickShaft = ['treadles.windlass', 'thrums.pipe'].includes(x.id),
+      tint = shade(wall.tint, b.pick(0.88, 1.06)),
+      mine: Mat = brickShaft ? { tex: 'brick', tint: 0xa58a72, uv: 5 } : ['thrums.stair', 'thrums.longdrop', 'thrums.landing', 'thrums.ropewalk'].includes(x.id) ? { tex: 'plank', tint: 0x87795e } : { ...wall, tint };
+    for (const s of SIDES) plain(b, R, x, s, mine);
+    plain(b, R, x, 't', top);
+    plain(b, R, x, 'b', bottom);
+    if (region === 'thrums') {
+      if (mine.tex === 'plank' || brickShaft) staves(b, R, x, x.id === 'thrums.ropewalk' ? { tex: 'twist', tint: 0xb09a72, uv: 1.4 } : strap, x.id === 'thrums.ropewalk' ? 6 : 9);
+      if (!brickShaft) bale(b, R, x);
+      else windows(b, R, x, { w: 1.4, h: 2.2, every: 14, storey: 14, lit: 0.6 });
+    } else if (region === 'creel') rack(b, R, x);
+    else if (region === 'moth') folds(b, R, x);
+    else if (region === 'harness') {
+      windows(b, R, x, { w: 1.9, h: 6.4, every: 5.4, storey: 10.5, from: 2.4, tex: 'lancet', lit: 0.6, tint: 0xffd48c, dark: 0x6d7276 });
+      lid(b, R, x, { tex: 'verdigris', tint: 0xaebdac }, wall, 0.34);
+      staves(b, R, x, { tex: 'limewood', tint: 0xb39c78 }, 10.5);
+    } else if (region === 'cards') {
+      windows(b, R, x, { w: 0.7, h: 0.7, every: 1.9, storey: 1.9, from: 3, tex: 'plain', lit: 0.34, tint: 0xfff0cc, dark: 0x6b5a40 });
+      lid(b, R, x, top, wall, 0.3);
+      staves(b, R, x, { tex: 'tally', tint: 0xe2d2aa }, 7);
+    } else if (region === 'drifts' || region === 'dye') {
+      windows(b, R, x, { w: 2.8, h: 5, every: 7, storey: 10, from: 3, lit: region === 'dye' ? 0.45 : 0.12, tint: region === 'dye' ? 0xff8a4a : LIT, dark: 0xb8b9a8 });
+      lid(b, R, x, region === 'dye' ? top : { tex: 'snowroof', tint: 0xefeaf0 }, wall, 0.32);
+    } else if (region === 'selvage' || region === 'roll' || region === 'treadles') {
+      staves(b, R, x);
+      windows(b, R, x, { w: 1.1, h: 1.6, every: 8, storey: 9, lit: 0.6 });
+    }
+    if (++n % 3 === 0) yield;
   }
   b.room = 0;
+  yield* standing(b, R);
+  yield* hanging(b, R);
+  yield* open(b, of);
+}
+
+/** What stands: the Creel's and the Cards' uprights from the ground up, and more racks between them. */
+function* standing(b: Brush, R: Rooms) {
+  const wood: Mat = { tex: 'dustboard', tint: 0xb08d62 },
+    cards = R.all.filter((x) => x.r.region.id === 'creel' || x.r.region.id === 'cards');
+  const uprights: [number, number][] = [];
+  for (let x = -72; x <= 120; x += 12)
+    for (let z = -192; z <= -60; z += 12) {
+      const near = cards.filter((c) => x >= c.lo[0] - 1 && x <= c.hi[0] + 1 && z >= c.lo[2] - 1 && z <= c.hi[2] + 1);
+      if (!near.length) continue;
+      const y1 = Math.max(...near.map((c) => c.hi[1]));
+      let y0 = Math.max(LAKE - 6, ground(x, z) - 2);
+      // It is cut where one can look out: the room there has its own.
+      const cut = R.all.filter((c) => c.sees && x > c.lo[0] - 1 && x < c.hi[0] + 1 && z > c.lo[2] - 1 && z < c.hi[2] + 1).sort((p, q) => p.lo[1] - q.lo[1]);
+      for (const c of [...cut, null]) {
+        const y = c ? c.lo[1] : y1;
+        if (y > y0) b.box(x - 0.55, y0, z - 0.55, x + 0.55, y, z + 0.55, wood, 'nsew');
+        if (c) y0 = c.hi[1];
+      }
+      uprights.push([x, z]);
+    }
+  yield;
+  // Bays of rack that nobody goes into, round the rooms and against the north wall.
+  const taken = (lo: P3, hi: P3) => R.all.some((c) => [0, 1, 2].every((i) => lo[i] < c.hi[i] - 0.1 && hi[i] > c.lo[i] + 0.1));
+  let n = 0;
+  for (let x = -72; x < 132; x += 12)
+    for (let z = -192; z < -72; z += 12)
+      for (let y = -120; y < 84; y += 12) {
+        const back = z < -170;
+        if (b.rand() > (back ? 0.34 : 0.1) * (y < -60 ? 0.5 : 1)) continue;
+        const lo: P3 = [x + 0.4, y, z + 0.4],
+          hi: P3 = [x + 11.6, y + 11.4, z + 11.6];
+        if (taken(lo, hi)) continue;
+        b.box(...lo, ...hi, { tex: 'racked', tint: shade(0xc9a06c, b.pick(0.8, 1.05)) }, 'sew');
+        b.box(lo[0], lo[1], lo[2], hi[0], hi[1], hi[2], wood, 'tb');
+        if (++n % 40 === 0) yield;
+      }
+  // Braces and long shelves tie them to each other and to the wall.
+  for (const [x, z] of uprights) {
+    if (x % 24 || z !== -180) continue;
+    for (const y of [-90, -42, 6, 54]) b.beam([x, y, -201], [x, y, z + 12], 0.7, 0.9, wood);
+  }
+  yield;
+}
+
+/** What hangs: strings from the loom's top to the Harness, and loose ends from every joist and beam to the dark. */
+function* hanging(b: Brush, R: Rooms) {
+  const top = members.filter((m) => m.id.startsWith('top-') || m.id === 'ridge');
+  for (const x of R.all.filter((c) => c.r.region.id === 'harness' && !c.open)) {
+    // From its lid to the beam over it, or on up to the Crown's rafters; and on down through the floor, to nothing in particular.
+    const m = top.find((t) => t.min[1] > x.hi[1] - 6 && t.min[0] < x.hi[0] && t.max[0] > x.lo[0] && t.min[2] < x.hi[2] && t.max[2] > x.lo[2]),
+      y = m ? m.min[1] : 214,
+      air = R.free(x, 'b', true);
+    for (const z of [x.lo[2] + 1, x.hi[2] - 1]) {
+      if (y > x.hi[1] + 1) b.threads([x.lo[0], x.hi[1], z], [x.hi[0], x.hi[1], z], [x.hi[0], y, z], [x.lo[0], y, z], 2.4, 0.2, 0xd9cfb8, 0.95);
+      const low = Math.min(air - 1, 14);
+      if (low > 2) b.threads([x.lo[0], x.lo[1] - low, z], [x.hi[0], x.lo[1] - low, z], [x.hi[0], x.lo[1], z], [x.lo[0], x.lo[1], z], 2.4, 0.16, 0xc9bfa8, 0.7);
+    }
+  }
+  yield;
+  // Tassels.
+  const tail = (x: number, y: number, z: number, l: number) => {
+    let low = l;
+    for (const c of R.all) if (x > c.lo[0] - 1 && x < c.hi[0] + 1 && z > c.lo[2] - 1 && z < c.hi[2] + 1 && c.hi[1] < y + 0.5) low = Math.min(low, y - c.hi[1]);
+    if (low < 3 || R.within([x, y - 1, z], 0.5)) return;
+    const r = b.pick(0.18, 0.55),
+      tint = green[Math.floor(b.rand() * green.length)],
+      m: Mat = { tex: 'twist', tint, uv: 1.5 },
+      sway = b.pick(-1.4, 1.4),
+      knot = low * b.pick(0.55, 0.8);
+    b.tube([x + sway * 0.5, y - knot, z], [x, y, z], r, r, 3, m);
+    b.tube([x + sway, y - low, z + sway], [x + sway * 0.5, y - knot, z], r * 3.4, r * 0.8, 4, { tex: 'thrum', tint });
+  };
+  for (const m of members) {
+    if (!['joist', 'beam'].includes(m.sort) || m.min[1] > 0 || m.id === 'breast') continue;
+    const long = m.along === 'x' ? m.max[0] - m.min[0] : m.max[2] - m.min[2],
+      count = Math.round(long / (m.sort === 'joist' ? 9 : 11));
+    for (let i = 0; i < count; i++) {
+      const t = (i + b.rand()) / count,
+        x = m.along === 'x' ? m.min[0] + long * t : b.pick(m.min[0], m.max[0]),
+        z = m.along === 'z' ? m.min[2] + long * t : b.pick(m.min[2], m.max[2]);
+      if (z < -100 || z > 100) continue;
+      tail(x, m.min[1], z, b.pick(14, 74));
+    }
+    yield;
+  }
+}
+
+/** Rooms without walls, as they look from elsewhere. Each is put away when it is drawn for real. */
+function* open(b: Brush, of: (id: string) => number) {
+  const bundle: Mat = { tex: 'twist', tint: 0xa8764e, uv: 1.8 },
+    wood: Mat = { tex: 'plank', tint: 0x9c8263 };
+  // The Toll Road: bundles lashed across the beam, and the ramp of joist ends to the gate.
+  b.room = of('thrums.tollroad');
+  for (let x = -85; x < -36; x += 2.1) b.tube([x, -19.3, -1.6 - b.rand()], [x + b.pick(-0.3, 0.3), -19.3, 9.6 + b.rand()], 0.95, 0.95, 5, { ...bundle, tint: [0xa8764e, 0x8f6b4c, 0xa88f62, 0x7d7a54][Math.floor(b.rand() * 4)] });
+  b.quad([-37, -19, 11], [-24, -14.2, 11], [-24, -14.2, 5], [-37, -19, 5], wood);
+  b.quad([-37, -19.8, 5], [-24, -15, 5], [-24, -15, 11], [-37, -19.8, 11], { ...wood, ao: 0.6 });
+  b.quad([-37, -19.8, 11], [-24, -15, 11], [-24, -14.2, 11], [-37, -19, 11], wood);
+  for (const x of [-78, -58, -40]) {
+    b.tube([x, -18.6, 9.4], [x, -14.6, 9.4], 0.16, 0.16, 3, oak);
+    b.light(x, -14.4, 9.4, 3, 0xffb45c, 0.8);
+  }
+  // West Fray and Fringe: rags and tassels.
+  b.room = of('thrums.westfray');
+  for (let i = 0; i < 16; i++) {
+    const z = b.pick(6, 42),
+      x = b.pick(-58, -18),
+      h = b.pick(12, 34),
+      w = b.pick(5, 11);
+    b.at(x, 0, z, b.rand() * 6.3, () => {
+      const m: Mat = { tex: i % 3 ? 'fringe' : 'eaten', tint: [0xa8674a, 0x9c8f6c, 0x7f8f6a, 0xb0a07c][i % 4] };
+      for (const f of [0, Math.PI]) b.pane(0, -27 - h, 0, f, w, h, m, [[0, 0], [w / 5, 0], [w / 5, 1], [0, 1]], 0.05);
+    });
+  }
+  b.room = of('thrums.fringe');
+  for (let i = 0; i < 26; i++) {
+    const x = b.pick(34, 74),
+      z = b.pick(12, 52);
+    b.tube([x, -58 + b.rand() * 6, z], [x, -27, z], 1.1, 0.35, 5, { tex: 'thrum', tint: green[i % 4] });
+  }
+  for (let i = 0; i < 8; i++) b.beam([34 + i * 4.8, -56 + i * 2.9, 34 + i * 2.2], [39 + i * 4.8, -53.2 + i * 2.9, 36.2 + i * 2.2], 3.2, 1, bundle);
+  yield;
+  // Nine threads, from the Creel to the west rail.
+  b.room = of('creel.threadbridge');
+  for (let i = 0; i < 9; i++) b.rope([-32, -6 + (i % 3) * 3, -101 + i * 2.2], [-104, -10 + (i % 4) * 2.4, -101 + i * 2.2], 0.5, { tex: 'twist', tint: 0xd8c9a0, uv: 1.6 }, 3 + (i % 3));
+  // The Mooring Head, and the west window's balcony.
+  b.room = of('harness.moorhead');
+  b.box(-26, 107.4, -52, 6, 108.4, -20, { tex: 'limewood', tint: 0xb39c78 });
+  b.threads([-26, 108, -36], [6, 108, -36], [6, 138, -36], [-26, 138, -36], 4, 0.3, 0xd9cfb8, 1);
+  b.room = of('harness.gallery');
+  b.box(10, 103.2, 56, 42, 104.2, 84, { tex: 'limewood', tint: 0xb39c78 });
+  b.box(10, 104, 83.4, 42, 105.4, 84, { tex: 'boneplaster', tint: 0xe2d6bc });
+  b.threads([10, 104, 83], [42, 104, 83], [42, 138, 83], [10, 138, 83], 3, 0.24, 0xd9cfb8, 1);
+  // The Wind Gap: planks with one gone.
+  b.room = of('creel.windgap');
+  for (let i = 0; i < 9; i++) if (i !== 4) b.box(36 + i * 3.1, 34, -54.6, 38.8 + i * 3.1, i % 3 ? 66 : 74, -54, { tex: 'dustboard', tint: shade(0xc8ab7c, b.pick(0.8, 1.05)) }, 'nsewt');
+  b.box(36, 34, -82, 64, 34.5, -54, { tex: 'underboards', tint: 0x9a7c54 }, 'tb');
+  // The Fell: the cloth just made, and the Warp's last ten metres.
+  yield;
+  // The Drifts' roofless floors: trusses over them, panes gone.
+  const iron: Mat = { tex: 'iron', tint: 0x7e7a78 };
+  const trusses = (id: string, x0: number, z0: number, x1: number, z1: number, y: number, rise: number, brick: boolean) => {
+    b.room = of(id);
+    const low = id === 'drifts.field' ? -58 : id === 'drifts.walk' ? -66 : -24;
+    if (brick) {
+      // Its outer walls, open at the top where the windows were.
+      for (const [ax, az, cx, cz] of [[x0, z0, x1, z0], [x1, z1, x0, z1], [x0, z1, x0, z0], [x1, z0, x1, z1]]) {
+        const l = Math.hypot(cx - ax, cz - az),
+          k = Math.round(l / 8);
+        for (let i = 0; i < k; i++) {
+          const p = (t: number): [number, number] => [ax + ((cx - ax) * t) / k, az + ((cz - az) * t) / k],
+            [a, c] = [p(i), p(i + 0.45)],
+            h = low + b.pick(9, 25) * (b.rand() < 0.2 ? 0.4 : 1);
+          b.quad([c[0], low, c[1]], [a[0], low, a[1]], [a[0], h, a[1]], [c[0], h, c[1]], { tex: 'brick', tint: 0xb9917a, uv: 5 });
+          b.quad([a[0], low, a[1]], [c[0], low, c[1]], [c[0], h, c[1]], [a[0], h, a[1]], { tex: 'brick', tint: 0xa98472, uv: 5 });
+        }
+      }
+    }
+    for (let z = z0 + 4; z < z1; z += 16) {
+      const c = (x0 + x1) / 2;
+      b.beam([x0, y, z], [x1, y, z], 0.5, 0.6, iron);
+      b.beam([x0, y, z], [c, y + rise, z], 0.5, 0.6, iron);
+      b.beam([c, y + rise, z], [x1, y, z], 0.5, 0.6, iron);
+      for (const t of [0.25, 0.5, 0.75]) b.beam([x0 + (x1 - x0) * t, y, z], [x0 + (x1 - x0) * t, y + rise * (1 - Math.abs(t * 2 - 1)), z], 0.3, 0.3, iron);
+      for (const x of [x0, x1]) b.box(x - 0.4, low, z - 0.4, x + 0.4, y, z + 0.4, iron, 'nsew');
+    }
+  };
+  trusses('drifts.field', 102, 44, 190, 132, -34, 7, true);
+  trusses('drifts.walk', 190, 100, 226, 180, -42, 4, false);
+  trusses('drifts.whiteout', 222, -36, 270, 12, -7, 6, true);
+  yield;
+  yield* crown(b, of);
+  // The rag of the last row.
+  b.room = 0;
+}
+
+/** The top of the loom, and what is left of the mill's roof on it: from the north wall over the cliff's edge to the Posts, with a hole in the west. */
+function* crown(b: Brush, of: (id: string) => number) {
+  const slate: Mat = { tex: 'shingle', tint: 0x98a0a2, uv: 6 },
+    under: Mat = { tex: 'underboards', tint: 0x9c927e, uv: 5 },
+    wood: Mat = { ...oak, tint: 0xa3927c };
+  b.room = 0;
+  // Trusses on the Posts and on the north wall. East to west, their feet on two long plates.
+  for (const x of [-88, 58]) b.beam([x, 212, -200], [x, 212, 92], 2.6, 2.4, wood, true);
+  for (let z = -190; z <= 88; z += 18) {
+    const cut = z > -112 && z < 10,
+      x0 = cut ? -6 : -88;
+    b.beam([x0, 211, z], [58, 211, z], 1.3, 1.6, wood, true);
+    if (!cut) b.beam([-88, 212, z], [-15, 233, z], 1.1, 1.3, wood);
+    b.beam([cut ? -8 : -15, cut ? 231 : 233, z], [58, 212, z], 1.1, 1.3, wood);
+    for (const x of cut ? [4, 24, 42] : [-60, -36, -15, 4, 24, 42]) b.beam([x, 211, z], [x, 233 - Math.abs(x + 15) * 0.289, z], 0.7, 0.7, wood);
+  }
+  yield;
+  // Slates in bays, some gone. Seen from above and from below.
+  for (let z = -200; z < 90; z += 18)
+    for (const [x0, y0, x1, y1] of [[-90, 212, -52, 222.6], [-52, 222.6, -15, 233.6], [-15, 233.6, 22, 223], [22, 223, 60, 212]]) {
+      const west = x1 <= -15 && z > -114 && z < 8,
+        rag = (x0 === -15 && z > -100 && z < 0) || z > 60;
+      if (west || (rag && b.rand() < 0.45) || b.rand() < 0.08) continue;
+      const c: [P3, P3, P3, P3] = [[x0, y0 + 1, z + 18], [x1, y1 + 1, z + 18], [x1, y1 + 1, z], [x0, y0 + 1, z]];
+      b.quad(...c, slate, [[0, z / 6 + 3], [0, z / 6 + 3], [6, z / 6], [0, z / 6]].map((_, i) => [(i === 0 || i === 3 ? 0 : 6.4), (i < 2 ? z + 18 : z) / 6]) as never);
+      b.quad([x0, y0 + 0.6, z], [x1, y1 + 0.6, z], [x1, y1 + 0.6, z + 18], [x0, y0 + 0.6, z + 18], under);
+    }
+  yield;
+  // The walk along the ridge beam, and the Weathercock's mast in the hole, stayed to the King Post. He is copper, and larger than a barn.
+  b.room = of('crown.weathercock');
+  const mast: Mat = { ...oak, tint: 0x9a8a74 },
+    copper: Mat = { tex: 'verdigris', tint: 0xb8d0b8 },
+    [mx, mz] = [-92, -46];
+  b.lathe(mx, mz, [[148, 2.6], [214, 2], [276, 1]], 8, mast);
+  for (const [x, y, z] of [[-60, 216, -86], [-92, 214, 0], [-120, 150, -206]] as P3[]) b.rope([mx, 262, mz], [x, y, z], 0.3, { tex: 'twist', tint: 0x8c7d62 }, 2);
+  b.at(mx, 276, mz, 0.7, () => {
+    for (const s of [-1, 1]) {
+      const flat = (pts: [number, number][], m: Mat, off = 0.5) => {
+        const c = pts.reduce((q, p) => [q[0] + p[0] / pts.length, q[1] + p[1] / pts.length], [0, 0]);
+        pts.forEach((p, i) => {
+          const q = pts[(i + 1) % pts.length],
+            P: P3 = [p[0], p[1], s * 0.2],
+            Q: P3 = [q[0], q[1], s * 0.2],
+            C: P3 = [c[0], c[1], s * off * 2.4];
+          if (s > 0) b.tri(C, P, Q, m);
+          else b.tri(C, Q, P, m);
+        });
+      };
+      flat([[-7, 4], [-2.5, 1.4], [2.6, 1.6], [6, 5], [6.4, 9.6], [4.2, 9.2], [2, 6.8], [-2, 6.6]], copper, 1.1);
+      flat([[-6.4, 4.4], [-2, 6.2], [-4, 9.4], [-7.4, 13], [-11.4, 13.4], [-9.6, 10.4], [-11.6, 9.2], [-8.8, 7.6], [-10.4, 5.6]], { ...copper, tint: 0xa3c2ae }, 0.4);
+      flat([[4.2, 8.8], [6.5, 9], [8.6, 10.8], [6.6, 11.8], [6.8, 13.8], [5.4, 13], [4.6, 14.2], [4, 12]], { ...copper, tint: 0xc4d8bc }, 0.5);
+    }
+    b.beam([-9, 0, 0], [9, 0, 0], 0.5, 0.5, { tex: 'iron', tint: 0x8a8074 }, true);
+    b.tube([0, -1, 0], [0, 2.4, 0], 0.5, 0.5, 5, { tex: 'iron', tint: 0x8a8074 });
+  });
+  b.room = 0;
+  // The arms' trestles stand on the slates.
+  for (const x of [-9, 37]) for (const [dx, dz] of [[-7, -20], [7, -20], [-7, 22], [7, 22]]) b.beam([x + dx, 214, -10 + dz], [x, 240, -4], 1.4, 1.4, edge, true);
+  yield;
 }
