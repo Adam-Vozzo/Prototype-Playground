@@ -1,7 +1,7 @@
 /** The four Hands: what is said before each fight, in the middle of it, and when they give up what they were holding. */
 import type { Game, TalkLine } from '../../game/types';
 import { ask, speaker } from '../../people/talk';
-import type { Hand } from '../now';
+import { now, type Hand } from '../now';
 import type { SceneBook, SceneDef } from '../scenes';
 import { M, N, P, R } from '../voices/hands';
 import { guest } from './parts';
@@ -27,6 +27,10 @@ const gives = (h: Hand, needs: string, lines: (g: Game) => TalkLine[]): SceneDef
   },
 });
 
+/** They can be come to in any order, so what each can tell you depends on how many have let go before. `n`: how many. */
+const before = (g: Game) => now(g).hands;
+const by = <T>(n: number, first: T, between: T, last: T) => (n === 0 ? first : n === 3 ? last : between);
+
 export const hands: SceneBook = {
   'murrey.before': talk('dye.redroom, coming in. `who`: Master Murrey, with his back to the door, stirring.', () => [
     M("Don't stand there. That's red."),
@@ -38,12 +42,17 @@ export const hands: SceneBook = {
     ),
     M("You'll want it out of me. Everyone wants a thing out. Mind your eyes. It doesn't come out.", 'low'),
   ]),
-  'murrey.after': gives('murrey', 'dye.redroom, beaten.', () => [
+  'murrey.after': gives('murrey', 'dye.redroom, beaten.', (g) => [
     M("That's enough. That's enough stirring.", 'sad'),
     M("Here. It's only thread. It's the best red I ever did, and I sewed a fire shut with it.", 'offer'),
-    M('When a cloth is done it gets cut off, and rolled up, and put in the dark. With everybody in it. Every one there has ever been. There is a gentleman comes and does it.', 'low'),
+    before(g) ? M("You'll have been told, then, what's done with a cloth when it's finished. And who does it. Very civil, they all say.", 'low') : M('When a cloth is done it gets cut off, and rolled up, and put in the dark. With everybody in it. Every one there has ever been. There is a gentleman comes and does it.', 'low'),
     M("Four of us saw the last card coming. We each let go of the one thing we were any good at. I haven't made a colour since."),
-    M("So that's one out, and three in. I'm not telling you off. Somebody should have said, that's all. We were ashamed of it, so nobody did.", 'sad'),
+    by(
+      before(g),
+      M("So that's one out, and three in. I'm not telling you off. Somebody should have said, that's all. We were ashamed of it, so nobody did.", 'sad'),
+      M(before(g) === 1 ? "That's two out, and two in. I did think I'd be the first. I was always the first to be sorry." : "That's three out, and one in. It's a lot to hang on one. I ought to know.", 'sad'),
+      M("And I was the last, was I. You'll feel the floor make its mind up, in a bit. Mind the jars.", 'sad'),
+    ),
     M("The pumps are taking the blue down. You can get along the street now. I'd sooner you didn't tell me.", 'shake'),
   ]),
   'provost.before': talk('harness.court, coming in. `who`: the Provost.', () => [
@@ -91,12 +100,13 @@ export const hands: SceneBook = {
       await s.wait(1.8);
     },
   },
-  'provost.after': gives('provost', 'harness.court, beaten or talked round.', () => [
+  'provost.after': gives('provost', 'harness.court, beaten or talked round.', (g) => [
     P('There.', 'sad'),
     P('We told the strings not to move, and we sewed it down. This is the thread. We are not good at sewing. We have the one arm.', 'offer'),
     P('You will have heard bells, before it comes. That is us. We see it begin, and we ring, and people have as long as it takes to find a shoe.', 'low'),
     P('It was not a threat. We have been told it sounded like one.', 'sad'),
-    P('A finished cloth is cut. We could not stop that. We could make it wait, and we could tell them when to get under the table. That was all we could do.'),
+    P(`${before(g) ? 'You know what is done to a finished cloth. We can hear that you know.' : 'A finished cloth is cut away, with everybody in it.'} We could not stop that. We could make it wait, and we could tell them when to get under the table. That was all we could do.`),
+    ...by(before(g), [P('There are three more like us. They will be just as polite about it.', 'think')], [], [P('We think that was the last of the four. It will begin again now. We should ring, and tell them, and we are about to give you the clapper.', 'think')]),
     P('Take this. It is our clapper. We should like not to have it for a while.', 'offer'),
   ]),
   'treadler.before': {
@@ -127,13 +137,14 @@ export const hands: SceneBook = {
       ]);
     },
   },
-  'treadler.after': gives('treadler', 'treadles.foot, once she has breathed out.', () => [
+  'treadler.after': gives('treadler', 'treadles.foot, once she has breathed out.', (g) => [
     N('OH.', 'laugh'),
     N("Oh, that's better, oh, I've had that in since I don't know when, who's this, who's this on my shoulder.", 'laugh'),
     N("You'll be after the stay, it's under my heel, love, it's only a bit of red, I couldn't see to do it so I sat on it.", 'offer'),
-    N("They cut it, you know, when it's done, the whole cloth, with all of them in it, and I thought, well, it can't be done if I don't get up.", 'sad'),
+    before(g) ? N("You'll know about the cutting, then, if you've been round the others, and I thought, well, it can't be done if I don't get up.", 'sad') : N("They cut it, you know, when it's done, the whole cloth, with all of them in it, and I thought, well, it can't be done if I don't get up.", 'sad'),
     N("I put my foot down. I'd never done that before. I've had a lot of time to think was it the right foot."),
     N("There were gardens. There was a road with gardens. Don't you look, if it's dry down there now. You tell me it was nice.", 'sad'),
+    ...by(before(g), [], [], [N('Are the others all up, then, all of them, oh, then it will be wanting to go, listen, you can hear it wanting.', 'think')]),
   ]),
   'reader.before': talk('cards.reading, coming in. `who`: the Reader. It says things before you do.', () => [
     R('You come in. You look at the cards. You think: how many hands has it got?', 'low'),
@@ -142,12 +153,14 @@ export const hands: SceneBook = {
     R('There is a card I do not read. You have come about that one.', 'low'),
     R('You lift the hook.', 'whisper'),
   ]),
-  'reader.after': gives('reader', 'cards.reading, when it has run out of cards.', () => [
+  'reader.after': gives('reader', 'cards.reading, when it has run out of cards.', (g) => [
     R('You', 'think'),
     R("You. I haven't got the next one.", 'sad'),
     ask(R('What do you do now?', 'whisper'), ['I put the hook down.', [R('Do you? You do. You did it. I saw it happen!', 'think')]], ["I don't know either.", [R("You don't know EITHER?", 'think'), R('Is it always as wide as this?')]]),
     R('Here. This was my stay. I took one card out and put it in a frame, and said we were one short.', 'offer'),
     R("It has one hole in it. It is the shape of a pair of scissors. After that one there aren't any, and I didn't want to be the person who read it out.", 'sad'),
+    ...(before(g) ? [] : [R('They belong to a gentleman. He comes when a cloth is done, and cuts it off, with everybody still on it. I had read that far.', 'sad')]),
+    ...by(before(g), [], [], [R('The others have put theirs down? All three? Then it goes on, now. I would have known that, this morning.', 'think')]),
     R('It is on the wall behind me. You could turn it over. I never did. Is there anything on the back?', 'think'),
   ]),
 };
@@ -162,6 +175,8 @@ export const during: Record<Hand | 'snell', Record<string, string[]>> = {
     half: ["You can rinse. I've tried rinsing."],
     low: ["That's my shirt. I'd forgotten I'd a white shirt."],
     again: ["Back again? It's the red first.", "You came back. You've washed."],
+    bout: ["Stand still. No, don't. That's better."],
+    mix: ["That's a new one. What would you call that?", "Ooh, that's horrible. Hold still."],
   },
   provost: {
     struck: ['That is an A.', 'We heard that.', 'Everybody heard that.'],
@@ -170,6 +185,8 @@ export const during: Record<Hand | 'snell', Record<string, string[]>> = {
     half: ['You have cracked us a little further round. We can hear the wind in it.'],
     low: ['We are so tired of listening.'],
     again: ['We heard you coming back. It was the left boot.', 'You were quieter that time.'],
+    bout: ['(The Provost puts a finger to where a mouth would be, and lifts the other arm.)'],
+    mix: ['(The strings go, one after another. It is very pleased with itself.)'],
   },
   treadler: {
     stamp: ['(She stamps. You feel it in your teeth.)'],
@@ -177,6 +194,8 @@ export const during: Record<Hand | 'snell', Record<string, string[]>> = {
     half: ['(A bubble gets out. She puts a hand over her mouth.)'],
     low: ['(She has gone rather pink.)'],
     again: ['(She sees you, and looks sorry, and lifts her foot.)'],
+    bout: ['Left, and left, and together, mind the glasses.'],
+    mix: ["That's it, that's it, you've got it, round again."],
   },
   reader: {
     jump: ['You jump.', 'You jump again.'],
@@ -189,6 +208,8 @@ export const during: Record<Hand | 'snell', Record<string, string[]>> = {
     half: ['I have nine left.', 'There were more of these.'],
     low: ['I have one left. I am not going to read it. You'],
     again: ['You come in. You have been in before. You look at the door you came in by.'],
+    bout: ["You're going to jump! Are you?"],
+    mix: ['Was that it? Was I close?', "No! Oh, I'd never have got that."],
   },
   snell: {
     struck: ['Thank you. That was very clean.', 'Well placed.', 'Oh, well struck.'],

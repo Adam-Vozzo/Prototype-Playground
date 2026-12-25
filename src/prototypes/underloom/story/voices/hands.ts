@@ -4,6 +4,7 @@
  */
 import type { Game } from '../../game/types';
 import { ask, speaker, type Exchange, type Mind } from '../../people/talk';
+import { bout } from '../bouts';
 import type { Hand } from '../now';
 import type { Part } from './kind';
 
@@ -222,10 +223,14 @@ const readerAsks: Exchange[] = [
   },
 ];
 
-const hand = (line: ReturnType<typeof speaker>, first: Exchange, asks: Exchange[], idle: string[], prompts: string[], leave: [string, string][]): Part['voice'] => ({ line, prompts, leave, idle: idle.map((t) => [t]), opens: [first], asks, services: [] });
+const hand = (who: Hand, line: ReturnType<typeof speaker>, first: Exchange, asks: Exchange[], idle: string[], prompts: string[], leave: [string, string][]): Part['voice'] => {
+  const second = bout(who, line);
+  return { line, prompts, leave, idle: idle.map((t) => [t]), opens: [first, second.open], asks: [second.ask, ...asks], services: [] };
+};
 
 export const murrey: Part = {
   voice: hand(
+    'murrey',
     M,
     { id: 'after', when: (m) => m.n.is('#dyer'), say: () => [M("Sit down if you can find a bit that's dry. That bit isn't.", 'point'), M("It's gone very quiet. I keep reaching for the paddle.")] },
     murreyAsks,
@@ -239,13 +244,14 @@ export const murrey: Part = {
   barks: { pass: ["Mind. That's yellow.", 'Is it still wet? No. Well.'], toll: ["That's her ringing. Get under the copper."], struck: ["That'll bruise blue. Everything does."], trodden: ['Get your boots off my good black.'] },
   card: (n) => ({
     title: 'Master Murrey',
-    sort: 'DYER · THE FIRST HAND',
+    sort: 'DYER · ONE OF FOUR',
     text: 'An old badger who has fallen into, or been splashed by, or had to test, every colour there has ever been, and has come out the far side of them black. His shirt was white. He can tell you what day it was white.',
     facts: ['Colours made: 610', 'Colours missing: one', n.flag('forgiven.murrey') ? 'Street: blue, empty, all well' : 'Street: he will not look'],
   }),
 };
 export const provost: Part = {
   voice: hand(
+    'provost',
     P,
     { id: 'after', when: (m) => m.n.is('#provost'), say: () => [P('Come in. You may walk normally.', 'nod'), P('We can hear you have a stone in your boot.')] },
     provostAsks,
@@ -259,13 +265,14 @@ export const provost: Part = {
   barks: { pass: ['You have a crack. So have we.', 'Mind the strings. No, never mind them. Play something.'], toll: ['That is ours. That is us, that note.'], struck: ['Do not. We are only just quiet.'], trodden: ['It rings better lower down.'] },
   card: (n) => ({
     title: 'The Provost',
-    sort: 'KEEPER OF THE STRINGS · THE SECOND HAND',
+    sort: 'KEEPER OF THE STRINGS · ONE OF FOUR',
     text: 'A bell four metres tall with a chain of office and one long arm inside it. There is a groove worn in the bronze at the height of the hand. It is on the inside, where a hand would have to have been every time.',
     facts: ['Rung by: itself', 'Letters received: 211', n.page('stopped') || n.flag('forgiven.provost') ? 'Letters opened: one' : 'Letters opened: none', n.is('#provost') ? 'Clapper: in your hat' : 'Clapper: in there somewhere'],
   }),
 };
 export const treadler: Part = {
   voice: hand(
+    'treadler',
     N,
     { id: 'after', when: (m) => m.n.is('#treadler'), say: () => [N("Oh, that's better, that's better, I've had that in since before you were born.", 'laugh'), N("Come round here where I can see you, you've got very small cold feet, has nobody told you.", 'point')] },
     treadlerAsks,
@@ -279,13 +286,14 @@ export const treadler: Part = {
   barks: { pass: ['Is that you by my foot?', "Don't get trodden on, love."], toll: ["That'll be them, up there, ringing, well I never."], struck: ['Somebody tickling.'], trodden: ["That's it, climb up."] },
   card: (n) => ({
     title: 'The Treadler',
-    sort: 'KEEPER OF THE PEDALS · THE THIRD HAND',
+    sort: 'KEEPER OF THE PEDALS · ONE OF FOUR',
     text: 'An old woman the size of a house, sitting. Fish have been in and out of the shawl for a long time and she has not liked to disturb them. Her face is round because the cheeks are full.',
     facts: [n.is('#treadler') ? 'Breath: out, at last' : 'Breath: held', 'Feet: two, both cold', 'Flower show: first, twenty-nine times', n.flag('forgiven.treadler') ? 'Foot: up' : 'Foot: down'],
   }),
 };
 export const reader: Part = {
   voice: hand(
+    'reader',
     R,
     { id: 'after', when: (m) => m.n.is('#reader'), say: () => [R('You come in.'), R('No. You came in. You had already done it, and then I saw. Is it always like that?', 'think'), R("It's very quick.")] },
     readerAsks,
@@ -299,7 +307,7 @@ export const reader: Part = {
   barks: { pass: ["Oh! It's you. I didn't know.", 'What is that? Is that yours?'], toll: ['Bells! What are they for? I used to know that.'], struck: ['That hurt. I had no idea it was going to.'], trodden: ['Are you up there? How did you get up there?'] },
   card: (n) => ({
     title: 'The Reader',
-    sort: 'READER OF CARDS · THE FOURTH HAND',
+    sort: 'READER OF CARDS · ONE OF FOUR',
     text: 'Something very thin and very old, all fingers, with a card in each hand and ink to the second knuckle. The eyes go from side to side when it looks at you. When they get to the edge of you they go back and start on the next line down.',
     facts: n.is('#reader') ? ['Knows: what it can see', 'Fears: nothing in particular, which is new', 'Questions asked: rising'] : ['Knows: what you are about to do', 'Questions asked: none', 'Next: you lower the Lens'],
   }),

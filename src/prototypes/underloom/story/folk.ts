@@ -1,5 +1,6 @@
 /** Everybody the hero has met, for the logbook: who they are in a line, and what they want. `said` is added once it is true. */
 import type { Now } from './now';
+import { whereIs } from './where';
 
 export interface Folk {
   name: string;
@@ -16,7 +17,7 @@ export const folk: Record<string, Folk> = {
   quillon: {
     name: 'Quillon Tace',
     line: 'Keeps the book. Five pairs of spectacles, four hands, one of them free.',
-    said: (n) => (n.is('#reader') && n.been('cards') ? 'Is reading to somebody, and doing the voices.' : n.is('#caught') && n.been('cards') ? 'Has taken the bed by the window, and stopped writing things down.' : n.hands > 0 ? 'Sent you to do it. Would like that written down.' : n.been('creel') && !n.is('#caught') ? 'Has gone on an expedition. Two hundred metres, and a bun.' : 'Has never been further than the pump.'),
+    said: (n) => ({ 'cards.reading': 'Is reading to somebody, and doing the voices.', 'cards.copyists': 'Has taken the bed by the window, and stopped writing things down.', 'creel.counting': 'Has gone on an expedition. Two hundred metres, and a bun.' }[whereIs(n, 'quillon') ?? ''] ?? (n.flag('quillon.sent') && n.hands > 0 ? 'Sent you to do it. Would like that written down.' : n.is('#caught') || n.hands ? 'Has never been further than the pump, and has worked something out.' : 'Has written to everybody he knows with a hook.')),
   },
   threes: {
     name: "The Ha'penny Three",
@@ -26,7 +27,7 @@ export const folk: Record<string, Folk> = {
   hob: {
     name: 'Sexton Hob',
     line: 'A Beadle who stopped. Minds the gate, and two eggs.',
-    said: (n) => (n.is('#provost') ? 'Rings the Toll, with his own arm, as if he were knocking on a door.' : n.flag('hob.comes') ? 'Has gone up to the Court, to say what he should have said.' : n.been('harness') ? 'Followed you up, and got as far as the tables.' : 'Left the Harness in the middle of supper, and never said why.'),
+    said: (n) => (n.is('#provost') ? 'Rings the Toll, with his own arm, as if he were knocking on a door.' : n.flag('hob.comes') ? 'Has gone up to the Court, to say what he should have said.' : whereIs(n, 'hob') === 'harness.refectory' ? 'Followed you up, and got as far as the tables.' : 'Left the Harness in the middle of supper, and never said why.'),
   },
   wray: {
     name: 'Teasel Wray',
@@ -36,7 +37,7 @@ export const folk: Record<string, Folk> = {
   pim: {
     name: 'Pim Latchet',
     line: 'Steeplejack. Has been up everything, and never climbed down any of it.',
-    said: (n) => (n.flag('pim.down') ? 'Came down. He went first, so as to see where your feet went.' : n.been('crown') ? 'Is in the loft, with his name on the wall, not crossed off.' : n.is('#caught') ? 'Wants to stand on the top. Of anything, but mostly of this.' : 'Is not stuck. He is having a look at it.'),
+    said: (n) => (n.flag('pim.down') ? 'Came down. He went first, so as to see where your feet went.' : whereIs(n, 'pim') === 'crown.loft' ? 'Is in the loft, with his name on the wall, not crossed off.' : whereIs(n, 'pim') === 'harness.crownstair' ? 'Wants to stand on the top. Of anything, but mostly of this.' : 'Is not stuck. He is having a look at it.'),
   },
   madder: {
     name: 'Madder',
@@ -46,12 +47,12 @@ export const folk: Record<string, Folk> = {
   farthing: {
     name: 'Farthing',
     line: 'A Nib with a notch in the brim. Goes ahead, stops, looks round, and taps a foot.',
-    said: (n) => (n.is('#farthing') ? 'Home. Has the bottom of the coat, and says it is the best bit.' : n.been('drifts') ? "Was going to buy a button. Hasn't come back for supper." : 'Was given a list, and you are on it.'),
+    said: (n) => (n.is('#farthing') ? 'Home. Has the bottom of the coat, and says it is the best bit.' : n.is('#arrived') ? "Was going to buy a button. Hasn't come back for supper." : 'Was given a list, and you are on it.'),
   },
   snell: {
     name: 'Mr Snell',
     line: 'Tall. Folds his hands. Always sorry, and always means it.',
-    said: (n) => (n.is('#finisher') ? 'Has put the scissors down. He is not sure what one does with one\'s hands.' : n.is('#truth') ? 'The Finisher. When a cloth is done, he cuts it. He has waited eleven generations for this one, and has never once raised his voice.' : n.is('#caught') ? 'Knows good cloth. Offers tea.' : 'Cut the thread you were hanging from. Asked first.'),
+    said: (n) => (n.is('#finisher') ? 'Has put the scissors down. He is not sure what one does with one\'s hands.' : n.is('#truth') ? 'The Finisher. When a cloth is done, he cuts it. He has waited eleven generations for this one, and has never once raised his voice.' : n.said('snell', 'bench') ? 'Knows good cloth. Offers tea.' : 'Cut the thread you were on. Asked first.'),
   },
   murrey: { name: 'Master Murrey', line: 'The Dyer. Black, from never throwing a colour away.', said: (n) => (n.flag('forgiven.murrey') ? 'Went in and turned the kettle off. Then he turned it on again.' : 'Will not look at the street.') },
   provost: { name: 'The Provost', line: 'Keeper of the strings. A bell, with one long arm, and nobody in it.', said: (n) => (n.flag('forgiven.provost') ? 'Has opened a letter. It said thank you, near the bottom.' : 'Has two hundred and eleven letters, and thinks they are all the same one.') },

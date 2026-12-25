@@ -96,6 +96,8 @@ export function stay(n: Now, who: Who, room: string): (Stay & { dressed?: string
   if (!here || here.room !== room) return null;
   return { ...here, dressed: typeof here.look === 'function' ? here.look(n) : here.look };
 }
+/** The room somebody is in now. For the Three and anybody who can be waiting in several, null. */
+export const whereIs = (n: Now, who: Who) => (who === 'threes' || several.includes(who) ? null : (stays[who].find((s) => s.when(n))?.room ?? null));
 /** Every room a person can ever be in, for the checks and for whoever builds those rooms. */
 export const haunts = (who: Who) => (who === 'threes' ? stalls.map((s) => s.room) : [...new Set(stays[who].map((s) => s.room))]);
 /** The people one can see together at the end of the row, each holding something out: everyone who was helped. */
