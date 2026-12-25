@@ -18,7 +18,7 @@ export const DRAWER = { w: 3, h: 0.9, long: 3.3 };
 const index: Shapes['index'] = (m, r) => {
   r.floor(parquet);
   const plain = { piers: false, coat: { ...panel, cell: 6 } };
-  for (const s of 'nsew') side(m, r, s as 'n', plain);
+  for (const s of 'nsew') side(m, r, s as 'n', s === 's' ? { ...plain, wins: [{ at: 0, y: 24, w: 4.4, h: 6.4 }, { at: 0, y: 34, w: 4.4, h: 4.2 }] } : plain);
   // The corner with two doors in it, one over the other.
   const nook: Gap[] = [];
   for (const [y, high] of [[0, 4.4], [RING.one, 4.4]]) {
@@ -30,6 +30,8 @@ const index: Shapes['index'] = (m, r) => {
     m.quad([q, y, p], [e, y, p], [e, y + high, p], [q, y + high, p], panel);
     c.lamp(m, r, 18.6, y + 3.9, 18.6, { kind: 'hang', drop: 0.6, color: LAMP, reach: 9, power: 1.2 });
   }
+  // Out over the Harness, south: one window over the other.
+  for (const [y, high] of [[23.6, 7.3], [33.6, 5]]) nook.push(porch(m, r, { face: 's', at: [0, y, 24] }, R, { half: 2.7, high }));
   const up = porch(m, r, 'ca-4', R, { y: RING.two, high: 5.4, floor: false }),
     gaps = [...nook, porch(m, r, 'ca-3', R), up, porch(m, r, 'ca-5', R, { half: 1.8 }), porch(m, r, 'ca-16', R, { half: 1.7 })];
   climb(m, [-10.7, RING.two, 19.3], [-10.7, RING.two + 2, 22.2], 3.7);
@@ -48,8 +50,8 @@ const index: Shapes['index'] = (m, r) => {
     const [x, , z] = at(u / R, R - 0.4);
     return [x, z, u / R + PI];
   };
-  written(m, cards.index.rows, round, 0, tau * R - 1, 25, [1.15, 0.72]);
-  written(m, cards.canyon.rows, round, 0, tau * R - 1, 36.4, [1.15, 0.72]);
+  written(m, cards.index.rows, round, 0.14 * R, (tau - 0.14) * R, 25, [1.15, 0.72]);
+  written(m, cards.canyon.rows, round, 0.14 * R, (tau - 0.14) * R, 36.4, [1.15, 0.72]);
   written(m, cards.press.rows, round, tau * R * 0.02, tau * R * 0.5, 10.6, [1.15, 0.72]);
   // Two galleries. The first has a piece out of it, over the last of the great drawers.
   const last = DRAWERS[7].a;

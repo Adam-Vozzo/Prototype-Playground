@@ -205,11 +205,11 @@ export function deck(m: Mason, x0: number, z0: number, x1: number, z1: number, y
   m.box(x, y - t, z, w, t, d, { ...oak, foot: 0, cell: 3 }, '', o.top ?? parquet);
   // A pale worn edge, laid on.
   for (const s of 'nsew') {
-    if (o.wall?.includes(s)) continue;
+    if (o.wall?.includes(s) || o.rail === '-') continue;
     const [px, pz, pw, pd] = s === 'n' ? [x, z0 + 0.06, w, 0.12] : s === 's' ? [x, z1 - 0.06, w, 0.12] : s === 'w' ? [x0 + 0.06, z, 0.12, d] : [x1 - 0.06, z, 0.12, d];
     m.box(px, y, pz, pw, 0.014, pd, lip, 'b');
   }
-  for (const s of o.rail ?? '') rail(m, s === 'n' ? [x0, y, z0 + 0.12] : s === 's' ? [x0, y, z1 - 0.12] : s === 'w' ? [x0 + 0.12, y, z0] : [x1 - 0.12, y, z0], s === 'n' ? [x1, y, z0 + 0.12] : s === 's' ? [x1, y, z1 - 0.12] : s === 'w' ? [x0 + 0.12, y, z1] : [x1 - 0.12, y, z1]);
+  for (const s of (o.rail ?? '').replace('-', '')) rail(m, s === 'n' ? [x0, y, z0 + 0.12] : s === 's' ? [x0, y, z1 - 0.12] : s === 'w' ? [x0 + 0.12, y, z0] : [x1 - 0.12, y, z0], s === 'n' ? [x1, y, z0 + 0.12] : s === 's' ? [x1, y, z1 - 0.12] : s === 'w' ? [x0 + 0.12, y, z1] : [x1 - 0.12, y, z1]);
   for (const s of o.wall ?? '') {
     const flat = s === 'n' || s === 's',
       long = flat ? w : d,
@@ -236,7 +236,7 @@ export function rail(m: Mason, p: P, q: P) {
   m.at(x, y, z, yaw, () => m.clip(0, 0, 0, l, 1, 0.1, 'metal'));
 }
 /** A stair of card from the middle of its foot to the middle of its head. `slim`: 0.5 m thick, on a string; otherwise solid to where it began. */
-export function climb(m: Mason, p: P, q: P, w: number, o: { slim?: boolean; tint?: number } = {}) {
+export function climb(m: Mason, p: P, q: P, w: number, o: { slim?: boolean; tint?: number; top?: Coat } = {}) {
   const [dx, dy, dz] = [q[0] - p[0], q[1] - p[1], q[2] - p[2]],
     run = Math.hypot(dx, dz),
     n = Math.max(1, Math.ceil(dy / 0.36)),
@@ -246,8 +246,8 @@ export function climb(m: Mason, p: P, q: P, w: number, o: { slim?: boolean; tint
       const h = (dy * (i + 1)) / n,
         d = run / n,
         y0 = o.slim ? Math.max(0, h - 0.62) : 0;
-      m.box(0, y0, -d * (i + 0.5), w, h - y0, d + (o.slim ? 0.04 : 0), { ...pages, foot: 0.15, tint: shade(o.tint ?? k.hue.edge, 0.84 + r() * 0.26) }, o.slim ? '' : 'bn', paper);
-      m.box(0, h, -d * i - 0.05, w * 0.94, 0.012, 0.1, lip, 'b');
+      m.box(0, y0, -d * (i + 0.5), w, h - y0, d + (o.slim ? 0.04 : 0), { ...pages, foot: 0.15, tint: shade(o.tint ?? k.hue.edge, 0.84 + r() * 0.26) }, o.slim ? '' : 'bn', o.top ?? paper);
+      if (!o.top) m.box(0, h, -d * i - 0.05, w * 0.94, 0.012, 0.1, lip, 'b');
     }
     if (o.slim) for (const s of [-1, 1]) beam(m, [s * (w / 2 + 0.08), -0.1, 0], [s * (w / 2 + 0.08), dy - 0.1, -run], 0.14, 0.7, deco(oak));
   });
@@ -302,8 +302,8 @@ export function drum(m: Mason, R: number, y0: number, y1: number, coat: (a: numb
     });
 }
 /** From a round wall to a door in the square one behind it: floor, sides and a lid. Says where the round one has to be left open. */
-export function porch(m: Mason, r: Kit, door: string, R: number, o: { half?: number; high?: number; floor?: boolean; coat?: Coat; y?: number } = {}): Gap {
-  const q = r.doors[door],
+export function porch(m: Mason, r: Kit, door: string | { face: Side; at: P }, R: number, o: { half?: number; high?: number; floor?: boolean; coat?: Coat; y?: number } = {}): Gap {
+  const q = typeof door === 'string' ? r.doors[door] : door,
     ns = q.face === 'n' || q.face === 's',
     s = q.face === 's' || q.face === 'e' ? 1 : -1,
     u = ns ? q.at[0] : q.at[2],

@@ -48,7 +48,7 @@ async function hops(points, r, falls = 6) {
 }
 /** Strike the card on the wall of the room one is in. */
 const strike = async () => {
-  const c = [...g.things].find((e) => e.kind === 'card' && w.here.box.containsPoint(e.pos)),
+  const c = g.things.all.find((e) => e.kind === 'card' && w.here.box.containsPoint(e.pos)),
     at = c.pos.clone(),
     hit = { kind: 'strike', damage: 1, from: p, at, dir: d.w.here.p(0, 0, 1).sub(d.w.here.p(0, 0, 0)), knock: 1 };
   c.hit(hit, g);
@@ -87,6 +87,12 @@ await part('press', async () => {
   const hp = p.hp;
   await d.go([[0, 0, -21], [0, 0, 20]]);
   out.press = { running: spot(), stitches: hp - p.hp, hits };
+  // Under the first of them, for a whole card: it comes down twice.
+  await d.find([w.here.p(0, 0, -17.4)], 'under the first');
+  const was = p.hp;
+  for (let k = 0; k < 2; k++) await d.until(() => (Math.abs(own(d, p.pos).z + 17.4) > 0.5 ? d.lean(w.here.p(0, 0, -17.4), 0.5) : d.still(), false), 4.5);
+  out.press.under = { stitches: was - p.hp, at: spot() };
+  p.hp = hp;
   g.cheats.god = true;
 });
 await part('slide', async () => {

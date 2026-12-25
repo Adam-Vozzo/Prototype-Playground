@@ -21,6 +21,8 @@ export const EAR = {
 export const earAt = (t: number, off = 0): P => at(-t, EAR.R(t) + off, EAR.y(t));
 
 const ear: Shapes['ear'] = (m, r) => {
+  // One sees the Canyon from in here, and what is outside that.
+  r.outlook();
   shell(m, r, { piers: false });
   drum(m, 13.35, 0, 47.4, (_, y) => ({ ...(y > 20 ? paper : panel), tint: y > 20 ? 0xb8a488 : k.hue.black }), [porch(m, r, 'ca-lock', 13.35), porch(m, r, 'ca-1', 13.35, { half: 1.9 })]);
   const half = 2.1,
@@ -160,6 +162,8 @@ const canyon: Shapes['canyon'] = (m, r) => {
   for (const x of [-6, 2, 10, 18]) spill(m, x + 1.6, 0, 12.4 - ((x + 6) % 3), 3.6, 11, PI - 0.5, { power: 0.8 });
   spill(m, 30, 0, 3, 3.4, 7, PI - 0.5, { power: 0.8 });
   board(m, r, cards.canyon, -34.6, 5, 2, PI / 2, 6);
+  // Lamps along the way through, so that the great cards are seen from the door.
+  for (const [x, z, yaw] of [[-27, -14.6, 0.6], [-24.5, 1.5, 2], [-6, 5.4, -1.8], [6, -3, 0.4], [18.6, 4.6, -2]]) c.lamp(m, r, x, 0, z, { kind: 'post', h: 3.4, yaw, color: LAMP, reach: 14, power: 1.7, size: 1.3 });
   // Rock and scraps along the foot.
   k.nook(m, r, -26, 0, 14, 'returns');
   k.nook(m, r, 18, 0, -16, 'returns');

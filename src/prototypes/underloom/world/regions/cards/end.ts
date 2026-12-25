@@ -1,7 +1,7 @@
 /** The Cards, at the far end: the Deckles' yard, the Blanks, the Reading, the Last Card, and the door to the weather. */
 import type { Mason } from '../../../areas/mason';
 import type { Shapes } from '../../types';
-import { b, beam, c, climb, deck, g, glow, hung, iron, k, LAMP, lines, oak, pages, panel, paper, parquet, rail, rock, shade, shell, side, spill, tau, WHITE, type Coat, type P } from './hall';
+import { b, beam, c, climb, deck, g, glow, hung, iron, k, LAMP, lines, oak, pages, panel, parquet, rail, rock, shade, shell, side, spill, tau, WHITE, type Coat, type P } from './hall';
 
 const PI = Math.PI;
 
@@ -47,15 +47,19 @@ const blanks: Shapes['blanks'] = (m, r) => {
   const [x0, x1, z0, z1] = [-r.w / 2 + 0.6, r.w / 2 - 0.6, -r.d / 2 + 0.6, r.d / 2 - 0.6];
   shell(m, r, { floor: clean, coat: clean, piers: false, south: { wins: [{ at: -10, y: 13, w: 3, h: 11 }, { at: 4, y: 13, w: 3, h: 11 }], piers: false } });
   // Nothing on any of it: stacks of the next cloth, up to the ceiling, with a way through.
-  const tall = (x: number, z: number, w: number, d: number, h: number) => k.stack(m, x, 0, z, w, h, d, { tint: 0xfffaf0, slip: 0.1 });
+  const tall = (x: number, z: number, w: number, d: number, h: number) => {
+    k.stack(m, x, 0, z, w, h, d, { tint: 0xfffaf0, slip: 0.1 });
+    // A clean sheet on top of each: there isn't a hole in the room.
+    if (h < 20) m.box(x, h, z, w + 0.3, 0.05, d + 0.3, clean);
+  };
   for (const [x, z, w, d, h] of [
     [-14.6, -9.6, 5, 7.4, 26], [-8.6, -11, 6, 4.6, 24], [-2.4, -10.6, 5.6, 5.4, 26.6], [4, -11.2, 6, 4, 22], [10.4, -10.4, 5.6, 5.6, 26], [15.2, -7, 4, 9, 24],
     [-14.8, 9.4, 4.8, 7.4, 25], [-9, 11, 5.6, 4.4, 12], [-3, 11.2, 5.4, 4.2, 9], [3.6, 11.2, 5.6, 3.8, 12], [9.4, 11.4, 5, 3.4, 25],
     [-6, -1.4, 3.6, 5, 5.2], [6.4, -2.6, 4, 4.4, 3.4],
   ]) tall(x, z, w, d, h);
   // From the red door: two metres down, on card nobody has walked on.
-  deck(m, x0, -3, -13.6, 1.6, 2, { thick: 2, top: clean });
-  climb(m, [-10.4, 0, -0.7], [-13.6, 2, -0.7], 3, { tint: 0xfffaf0 });
+  deck(m, x0, -3, -13.6, 1.6, 2, { thick: 2, top: clean, rail: '-' });
+  climb(m, [-10.4, 0, -0.7], [-13.6, 2, -0.7], 3, { tint: 0xfffaf0, top: clean });
   r.mark('bed', 11.6, 0, 1.4, -PI / 2);
   r.mark('item:ca-page-blanks', -3, 9.1, 10.4);
   r.mark('heart', 0, 1.6, 3);
@@ -138,7 +142,7 @@ const lastcard: Shapes['lastcard'] = (m, r) => {
   // One hole in it, and the lamp behind that. In front it lies on the floor, twice as long.
   const [y0, mid] = [0.8, 0.8 + h * 0.5],
     lit: Coat = { tex: 'plain', tint: WHITE, glow: 1, solid: false, cell: 99, double: true };
-  m.quad([cx - w / 2, y0, cz], [cx + w / 2, y0, cz], [cx + w / 2, y0 + h, cz], [cx - w / 2, y0 + h, cz], { ...paper, cell: 99, tint: 0xfff2d8 });
+  m.quad([cx - w / 2, y0, cz], [cx + w / 2, y0, cz], [cx + w / 2, y0 + h, cz], [cx - w / 2, y0 + h, cz], { tex: 'plain', cell: 99, tint: 0xf4e6c6 });
   m.quad([cx + w / 2, y0, cz - 0.05], [cx - w / 2, y0, cz - 0.05], [cx - w / 2, y0 + h, cz - 0.05], [cx + w / 2, y0 + h, cz - 0.05], { tex: 'plain', tint: 0xf6ecd8, cell: 99 });
   scissors(m, lit, (x, y) => [cx + x, mid + y, cz + 0.03]);
   scissors(m, { ...lit, tint: 0xd8c8a8, glow: 0.5 }, (x, y) => [cx + x, mid + y, cz - 0.08]);
@@ -146,7 +150,7 @@ const lastcard: Shapes['lastcard'] = (m, r) => {
   m.clip(cx, y0, cz, w, h, 0.2, 'wood');
   for (const s of [-1, 1]) c.lamp(m, r, cx + s * 4.6, 5.4, cz + 1.4, { kind: 'post', h: 0.01, color: WHITE, reach: 10, power: 1.4 });
   m.lamp(cx, 5, cz - 4, WHITE, 12, 1.4);
-  r.mark('item:unpick', cx, 0.85, cz + 2.4);
+  r.mark('item:unpick', cx, 0.05, cz + 3.4);
   r.mark('back', cx, 3, cz - 1.2);
   r.mark('sewn', x1, 0, 5.3, -PI / 2);
   m.zone('shelter', 5.4, 0, 6, 8, 6, 7);

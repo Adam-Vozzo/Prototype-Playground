@@ -262,6 +262,9 @@ export function drive(r: Room) {
         r.m.bar([(s * size[0]) / 2, 0, -size[1] / 2], [(s * size[0]) / 2, 2.6, -size[1] / 2], 0.08, { ...iron, solid: false }, 5);
         r.m.bar([(s * size[0]) / 2, 2.6, -size[1] / 2], [0, 3.4, -size[1] / 2], 0.08, { ...iron, solid: false }, 5);
       }
+      // A lamp in each, so that one sees them go by in the dark.
+      r.m.lathe(0, 2.7, -size[1] / 2, [[0, 0.02], [0.08, 0.17], [0.34, 0.17], [0.42, 0.02]], 6, { tex: 'plain', tint: 0xffd08a, glow: 1, solid: false, cell: 99 });
+      r.m.box(0, 3.1, -size[1] / 2, 0.44, 0.08, 0.44, { ...iron, solid: false });
     }, true),
   );
   const put = () => parts.forEach((q, i) => r.m.place(q, ...linkAt(at / LOOP + i / n)));
