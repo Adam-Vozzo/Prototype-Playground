@@ -562,12 +562,14 @@ export async function drive(g, T, opts = {}) {
           return i < 0 ? [] : [i, ...c.nav.columns[c.nodes[i].column].filter((o) => c.nodes[o].wet && Math.abs(c.nodes[o].y - a.y) < 2.4)];
         });
       if (!near.length) return fail(`there is no floor at ${what}`);
+      // Still on the way up: it ends at the surface or under a roof.
+      if (p.move === 'swim') await until(() => p.move !== 'swim' || Math.abs(p.vel.y) < 0.3, 14);
       let start = c.nav.nearest(p.pos);
       if (p.move === 'swim' && !c.nodes[start]?.wet) {
         start = -1;
-        let best = 3;
+        let best = 2.5;
         c.nodes.forEach((n, i) => {
-          const far = n.wet ? Math.hypot(n.x - p.pos.x, n.z - p.pos.z) + Math.abs(n.y - p.pos.y) * 0.5 : 9;
+          const far = n.wet && Math.abs(n.y - p.pos.y) < 1.2 ? Math.hypot(n.x - p.pos.x, n.z - p.pos.z) : 9;
           if (far < best) (best = far), (start = i);
         });
         // Under a roof, or half way down: with the lead on there is always a floor.

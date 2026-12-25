@@ -7,7 +7,7 @@ import type { Done, Job } from './worker';
 
 /** Finished rooms are kept after they have been taken down, up to this many bytes, so that turning back costs next to nothing. */
 const KEEP = 56e6;
-/** A shape that takes longer than this many seconds has lost its way. */
+/** A worker that says nothing for this many seconds has lost its way. */
 const PATIENCE = 25;
 
 interface Bench {
@@ -77,6 +77,7 @@ export class Works {
   }
   private back(b: Bench, d: Done) {
     b.proven = true;
+    if (d.still) return void (b.since = performance.now());
     for (const p of d.paints) {
       const t = adopt(p);
       if (t) this.fresh.push(t);
@@ -157,7 +158,7 @@ export class Works {
   /** Called now and then. A shape that never ends must not hold a door shut for ever. */
   mind() {
     const now = performance.now();
-    for (const b of [...this.benches]) if (b.room && now - b.since > PATIENCE * 1000) this.drop(b, `Its shape had not finished after ${PATIENCE} s, so it was stopped. A loop that never ends?`);
+    for (const b of [...this.benches]) if (b.room && now - b.since > PATIENCE * 1000) this.drop(b, `Nothing was heard of its shape for ${PATIENCE} s, so it was stopped. A loop that never ends?`);
     this.turn();
   }
   private async byHand() {

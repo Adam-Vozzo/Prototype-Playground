@@ -9,6 +9,8 @@ import { known, pixels, type Paint } from '../look/paint';
 export type Job = { job: number; room: string; have: string[]; flags: string[]; blind: boolean } | { job: number; paint: string };
 export interface Done {
   job: number;
+  /** Not done, only getting on with it. */
+  still?: true;
   shaped?: Shaped;
   paints: Paint[];
   error?: string;
@@ -24,8 +26,16 @@ self.onmessage = async ({ data }: MessageEvent<Job>) => {
     }
     else {
       const run = makeShape(data.room, data.flags, data.blind);
-      let step = await run.next();
-      while (!step.done) step = await run.next();
+      let step = await run.next(),
+        said = performance.now();
+      while (!step.done) {
+        // A slow machine is not a lost shape.
+        if (performance.now() - said > 1000) {
+          said = performance.now();
+          send({ job: data.job, paints: [], still: true });
+        }
+        step = await run.next();
+      }
       const shaped = step.value,
         have = new Set(data.have);
       for (const { tex } of shaped.meshes)
