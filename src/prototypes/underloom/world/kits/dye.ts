@@ -8,7 +8,7 @@
  *   pier        0.8-3 m thick               a brick pier with a tidemark of whatever got out
  *   bolt        2-4 m wide, any length      a length of cloth hung over a pole, wet; `stiff` is dry and hard as a door (solid)
  *   boltBridge  3-20 m long                 one that has fallen, stiff, across a gap: walk on it
- *   poles       any w x d                   the drying loft: rails and hooks under a roof, to hang bolts on and swing from
+ *   poles       any w x d                   the drying loft: rails and hooks under a roof, to hang bolts on and swing from; `posts` for a yard
  *   gutter      any line                    a channel in the floor with dye running in it; lights its own edges
  *   duckboards  any line                    slats on short legs over the wet
  *   pipe        any line                    copper, flanged; `valve` adds a wheel, `drip` a drop and a stain
@@ -73,11 +73,15 @@ export function vat(m: Mason, r: Kit | null, x: number, y: number, z: number, w:
   if (kind !== 'brick') for (const t of [0.16, 0.8]) turned(m, x, y + h * t, z, [[0, R * (t < 0.5 ? (1 + bulge * 1.02) * 0.503 : 1.012) + 0.02], [Math.min(0.2, h * 0.07), R * (t < 0.5 ? (1 + bulge * 1.02) * 0.505 : 1.012) + 0.02]], n, deco({ ...ironwork }), { caps: false });
   else for (let i = 0; i < Math.round(w * 1.2); i++) {
     // Runs down the outside where it was stirred too hard.
+    // In the middle of a side and leaning with it; bricks that have drunk dye, so darker than the rest and never lighter.
     const q = chance(m, x, y, z, 121 + i),
-      a = q() * tau,
+      a = ((Math.floor(q() * n) + 0.5) / n) * tau,
       l = h * (0.25 + q() * 0.6),
-      ww = 0.1 + q() * 0.24;
-    m.at(x + Math.sin(a) * (R + 0.035), y + h - 0.14 - l, z + Math.cos(a) * (R + 0.035), a, () => m.poly([[-ww * 0.3, 0, 0.02], [ww * 0.3, 0, 0.02], [ww, l, 0.02], [-ww, l, 0.02]], deco({ tint: shade(d.stain, 0.9 + q() * 0.6) })));
+      ww = 0.1 + q() * 0.2,
+      out = R * Math.cos(Math.PI / n) + 0.025,
+      foot = (R * (bulge - 1) * l) / (h - 0.14);
+    m.at(x + Math.sin(a) * out, y + h - 0.14 - l, z + Math.cos(a) * out, a, () =>
+      m.poly([[-ww * 0.25, 0, foot], [ww * 0.25, 0, foot], [ww * 0.8, l * 0.55, foot * 0.45], [ww, l, 0], [-ww, l, 0], [-ww * 0.7, l * 0.6, foot * 0.4]], deco({ ...c, tint: shade(d.stain, 0.75 + q() * 0.45), foot: 0, cell: 99 })));
   }
   if (o.dry) return;
   const Y = y + h - down,
@@ -180,9 +184,23 @@ export function boltBridge(m: Mason, a: P, b: P, w: number, o: { dye?: Dye; tint
     for (const s of [-1, 1]) m.quad(...((s < 0 ? [at(i, s, -0.16), at(i + 1, s, -0.16), at(i + 1, s, 0), at(i, s, 0)] : [at(i + 1, s, -0.16), at(i, s, -0.16), at(i, s, 0), at(i + 1, s, 0)]) as [P, P, P, P]), { ...c, tint: shade(tint, 1.5) });
   }
 }
-/** Rails along x at y, every `every` metres of d, hung from hooks that go `up`. */
-export function poles(m: Mason, x: number, y: number, z: number, w: number, d: number, o: { every?: number; up?: number; hold?: boolean } = {}) {
-  const n = Math.max(1, Math.round(d / (o.every ?? 3)));
+/** Rails along x at y, every `every` metres of d, hung from hooks that go `up`. Out of doors give `posts`, the height of the ground: a frame to hang from. */
+export function poles(m: Mason, x: number, y: number, z: number, w: number, d: number, o: { every?: number; up?: number; hold?: boolean; posts?: number } = {}) {
+  const n = Math.max(1, Math.round(d / (o.every ?? 3))),
+    top = y + (o.up ?? 2),
+    deep = d / 2 + 0.7;
+  if (o.posts !== undefined)
+    for (const s of [-0.4, 0, 0.4]) {
+      const X = x + s * w,
+        c: Coat = { ...bears.wood, cell: 4 };
+      beam(m, [X, top + 0.12, z - deep], [X, top + 0.12, z + deep], 0.24, 0.3, c);
+      for (const e of [-1, 1]) {
+        const Z = z + e * (deep - 0.3);
+        beam(m, [X, o.posts - 0.3, Z], [X, top, Z], 0.28, 0.28, c);
+        // A brace, so it looks as if it would stand up to a wet cloth in a wind.
+        beam(m, [X, top - 1.5, Z - e * 0.1], [X, top + 0.02, Z - e * 1.5], 0.16, 0.16, deco(c));
+      }
+    }
   for (let i = 0; i <= n; i++) {
     const Z = z + (i / n - 0.5) * d;
     m.bar([x - w / 2, y, Z], [x + w / 2, y, Z], 0.11, { ...bears.wood, cell: 4 }, 7);

@@ -89,7 +89,7 @@ export default {
         m.box(0, -1, 0, 44, 1, 40, g.earth, 'b', { ...k.dry, tint: 0xe8d6c4 });
         g.ruin(m, [22, 0, -20], [22, 0, 20], 11, { holes: 3, grown: true });
         g.ruin(m, [-22, 0, 20], [-22, 0, 4], 2.4, { grown: true });
-        k.poles(m, -4, 7, -4, 22, 18, { hold: true });
+        k.poles(m, -4, 7, -4, 22, 18, { hold: true, up: 1.2, posts: 0 });
         const dyes = ['red', 'red', 'blue', 'red', 'yellow'] as const;
         for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) if (i * 3 + j !== 7) k.bolt(m, -12 + i * 4.2, 7, -11 + j * 6, 2.6, 4 + ((i * 5 + j * 3) % 4) * 0.5, { dye: dyes[i], stiff: (i + j) % 3 === 0 });
         k.vat(m, r, 14, 0, 4, 6, 1.6, { dye: 'red' });
