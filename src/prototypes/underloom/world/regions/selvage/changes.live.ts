@@ -1,13 +1,12 @@
 /**
  * What moves in the town because of what you have done elsewhere (docs/underloom/world.md §6): the thread that runs across the square, the wash
- * and the boats on it, wool on legs, bobbins going up, birds that sing, a fourth hat, and the lean the whole place has at the end.
+ * and the boats on it, wool on legs, bobbins going up, birds that sing, and the lean the whole place has at the end.
  */
 import * as T from 'three';
 import { bridgeY, SUMMIT } from '../../../areas/selvage/heights';
 import { half } from '../../../areas/selvage/hull';
 import { tint, type Kit } from '../../../areas/selvage/kit';
 import type { Coat } from '../../../areas/mason';
-import type { Entity, V3 } from '../../../game/types';
 import { water } from '../../../look/water';
 import { now, person, type Standing } from '../../../story';
 import type { Room } from '../../types';
@@ -37,7 +36,6 @@ export async function goings(r: Room, k: Kit, folk: Record<string, Standing>): P
   if (wet) steps.push(wash(r, k, folk.pim));
   if (r.flag('#caught')) steps.push(hoist(r));
   if (r.flag('#provost')) steps.push(await choir(r));
-  if (r.flag('#farthing')) steps.push(hat(r, folk.threes));
   if (r.flag('#carder') && !wet) await fleeces(r);
   let lean = 0;
   const row = r.flag('#row');
@@ -262,32 +260,4 @@ async function fleeces(r: Room) {
   const home = new T.Box3(r.p(-9.4, -1, 26), r.p(-0.6, 5, 37.2));
   for (const [x, z, yaw] of [[-6.8, 29.4, 0.6], [-3.6, 33, 2.4], [-7, 34.6, -1.1]]) await r.spawn('fleece', r.p(x, 0.1, z), { mood: 'tame', home, den: r.p(-5, 0.1, 31.8), yaw });
   if (game.save.flags['sixth.home']) await r.spawn('fleece', r.p(-3, 0.1, 29), { mood: 'tame', home, den: r.p(-5, 0.1, 31.8), yaw: -0.8 });
-}
-
-/* ------------------------------------------------------------------ 7: the fourth hat */
-/** Farthing's, on top of the others'. It has a notch in it. */
-function hat(r: Room, threes: Standing): (dt: number) => void {
-  const { m } = r,
-    felt: Coat = { tex: 'cloth', double: true, tint: 0x8a5a78, solid: false, cell: 9 },
-    { node } = m.part(() => {
-      m.lathe(0, 0, 0, [[0, 0.2], [0.02, 0.21], [0.035, 0.12], [0.1, 0.1], [0.24, 0.02]], 9, felt, false);
-      m.lathe(0, 0.03, 0, [[0, 0.125], [0.04, 0.12]], 9, { ...felt, tint: 0xe9b44c }, false);
-      m.lathe(0, -0.13, 0, [[0, 0.05], [0.05, 0.11], [0.14, 0.12]], 9, { tex: 'cloth', double: true, tint: 0x6f6a62, solid: false, cell: 9 }, false);
-      for (const s of [-1, 1]) m.box(s * 0.045, -0.05, 0.11, 0.025, 0.035, 0.01, { tex: 'cloth', double: true, tint: 0xfff2c8, glow: 1, solid: false, cell: 9 });
-    });
-  m.group.add(node);
-  const at = new T.Vector3(),
-    box = new T.Box3();
-  let tall = 0;
-  return () => {
-    const e = threes.entity as Entity | null;
-    node.visible = !!e;
-    if (!e) return void (tall = 0);
-    if (!tall) tall = Math.max(1.2, box.setFromObject(e.node).max.y - e.pos.y);
-    const t = r.game.time;
-    // The newest at the top, still learning which way everybody leans.
-    at.copy(e.pos as V3).y += tall + 0.1;
-    node.position.set(at.x + Math.sin(t * 1.4) * 0.03, at.y, at.z + Math.sin(t * 1.9 + 1) * 0.02);
-    node.rotation.set(Math.sin(t * 1.9) * 0.05, e.node.rotation.y, -Math.sin(t * 1.4) * 0.09);
-  };
 }

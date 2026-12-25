@@ -6,6 +6,7 @@ import * as T from 'three';
 import { deco } from './kit';
 import { iron } from './bits';
 import { DECKS } from './mooring';
+import { knocked, port, queue } from './habits';
 import { shuttle } from './shuttle';
 
 export const undercroft: Live = (r) => {
@@ -26,6 +27,7 @@ export const undercroft: Live = (r) => {
     text: 'Holds Selvage to the loom. Nine strands, and a splice every hand who worked here was asked to put a turn in. It has been cut once, by someone who then stood and tied it again.',
     facts: ['It bears a walker. It bears a house.'],
   }, 1.4);
+  port(r, [-23.42, 22.66, 4.3]);
   r.read('se-net', [5, 4, -13], { title: 'Net', sort: 'KEPT UP', text: 'Mended every spring by whoever fell in it that year. The knots are all different and one is a bow.' }, 1.2);
 };
 
@@ -42,12 +44,15 @@ export const berth: Live = (r) => {
   r.prop('bell', [6.4, 0, -14.4], { pitch: 0.7, yaw: 0 });
   r.prop('crate', [11.4, 0, -13], { yaw: 0.4 });
   r.prop('brazier', [-6.4, 0, 2.6]);
+  queue(r, [-11.4, 0, -2.4]);
   if (r.flag('#treadler')) shuttle(r);
 };
 
 export const mooring: Live = (r) => {
   const { game } = r;
   r.item('se-page-mooring', r.mark('page').at);
+  // Knock on the west stave. The button lands clear of every deck, or it could not have fallen all that way.
+  knocked(r, [0.7, 0, 1], DECKS.slice(1), [-4.2, 0, 3.2]);
   for (const q of r.marks('ring')) r.prop('ring', q.at);
   r.read('se-lintel', [3, 4, 4.7], { title: 'The Still Heddle', sort: 'ONE OF 1,296', text: 'The rest go up and down. This one was let go of, the day it all stopped, by a hand that didn’t want to. So it is the one they tied a town to.' }, 1.4);
   r.read('se-view', r.mark('bench').at, { title: 'A Bench', sort: `${DECKS[4] + 270} M UP`, text: 'Somebody carried it here a plank at a time. From it one can see that the weather is quite small, and only over us.' }, 1.1);

@@ -45,7 +45,7 @@ export const town: Shape = (m, r) => {
   stand('hob', [6.6, 0, -27.3], [-15.4, TOP + 0.05, -8.4], -0.35, 1.2);
   stand('wray', [-3.4, 0.04, 29.4], [15.4, 6.05, 38.1], 2.2, -2.6);
   stand('pim', [DRAIN[0], 0.08, DRAIN[2]], undefined, 2.6);
-  stand('madder', [9.6, 0.05, 6.1], [-8.6, TOP + 0.05, -12.4], -1.1, 0.9);
+  stand('madder', [8.45, 0.05, 6.35], [-8.6, TOP + 0.05, -12.4], -1.1, 0.9);
   // The first evening Quillon is out where the bridge stops, looking at something past the Creel.
   r.mark('quillon.out', -0.9, bridgeY(-0.9) + 0.02, -15.3, 2.9);
   // Where the hero can be put.
