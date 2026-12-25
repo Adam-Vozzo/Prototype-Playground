@@ -63,7 +63,7 @@ function plugs(atlas: Atlas, room: PlacedRoom): T.Box3[] {
 const arr = (v: T.Vector3): P3 => [v.x, v.y, v.z];
 
 /** `shape` null: no one has built it yet. Yields now and then, so that it can also be done a little at a time. */
-export function* shapeRoom(atlas: Atlas, id: string, shape: Shape | null, palette: Palette, flags: ReadonlySet<string>): Generator<number, Shaped> {
+export function* shapeRoom(atlas: Atlas, id: string, shape: Shape | null, palette: Palette, flags: ReadonlySet<string>, blind = false): Generator<number, Shaped> {
   const room = atlas.rooms.get(id);
   if (!room) throw new Error(`There is no room ${id}`);
   if (!room.plan.at || !room.plan.size) throw new Error(`${id} has no place in the world yet: give it \`at\` and \`size\` in the plan`);
@@ -116,7 +116,7 @@ export function* shapeRoom(atlas: Atlas, id: string, shape: Shape | null, palett
     roots = MeshBVH.serialize(chunk.bvh, { cloneBuffers: false }).roots as ArrayBuffer[];
   }
   ms.tree = since();
-  const meshes = yield* m.bake();
+  const meshes = blind ? [] : yield* m.bake();
   ms.light = since();
   return {
     id,

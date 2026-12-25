@@ -10,6 +10,7 @@
  * Everything with the same texture is one draw call.
  */
 import * as T from 'three';
+import { blind } from '../game/blind';
 import type { SurfaceName, V3 } from '../game/types';
 import type { Zone } from '../game/solids';
 import { Mover, type Bar, type Solids } from '../game/solids';
@@ -52,6 +53,7 @@ interface Batch {
   sway: boolean;
 }
 const tau = Math.PI * 2;
+const WHITE: [number, number, number] = [1, 1, 1];
 
 /** One draw call's worth of finished scenery, as plain arrays: what a worker hands over. */
 export interface Baked {
@@ -506,13 +508,13 @@ export class Mason {
         p.fromArray(b.pos, i * 3);
         n.fromArray(b.nor, i * 3);
         const k = `${(p.x * 20) | 0},${(p.y * 20) | 0},${(p.z * 20) | 0},${(n.x * 4) | 0},${(n.y * 4) | 0},${(n.z * 4) | 0}`;
-        let l = memo.get(k);
+        let l = blind ? WHITE : memo.get(k);
         if (!l) {
           this.light.bake(p, n, c, rays);
           memo.set(k, (l = [c.r, c.g, c.b]));
         }
         // Paint on a wall, a mat, a kerb's pale lip: these belong to what they lie on, and that never opens up.
-        if (b.thin[i] === 0.5) b.thin[i] = this.solids.distance(p, 0.14) < 0.14 ? 0 : 1;
+        if (b.thin[i] === 0.5 && !blind) b.thin[i] = this.solids.distance(p, 0.14) < 0.14 ? 0 : 1;
         const g = b.glow[i];
         for (let j = 0; j < 3; j++) rgb[i * 3 + j] = b.rgb[i * 3 + j] * (l[j] * (1 - Math.min(1, g)) + g);
         if (!(++done % 64)) yield done / total;

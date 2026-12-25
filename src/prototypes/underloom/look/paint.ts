@@ -8,6 +8,7 @@
  * For signs, posters and other one-offs an area can still draw on a canvas: `recipe('shopsign', () => sheet(...))`.
  */
 import * as T from 'three';
+import { blind } from '../game/blind';
 import { field, random } from './noise';
 import { texels } from './pigments';
 import * as cut from './recipes/cut';
@@ -22,9 +23,9 @@ export type Ink = CanvasRenderingContext2D;
 export function sheet(w: number, h: number, draw: (c: Ink, r: () => number) => void, seed = 7) {
   // In the worker there is no page to make a canvas with.
   const el = typeof document === 'undefined' ? (new OffscreenCanvas(w, h) as unknown as HTMLCanvasElement) : document.createElement('canvas');
-  el.width = w;
-  el.height = h;
-  draw(el.getContext('2d', { willReadFrequently: true })!, random(seed));
+  el.width = blind ? 1 : w;
+  el.height = blind ? 1 : h;
+  if (!blind) draw(el.getContext('2d', { willReadFrequently: true })!, random(seed));
   const t = new T.CanvasTexture(el);
   t.colorSpace = T.SRGBColorSpace;
   t.magFilter = T.NearestFilter;
@@ -100,7 +101,7 @@ export function texture(name: TextureName): T.Texture {
   if (!t) {
     const make = recipes[name];
     if (!make) console.warn('underloom: no texture called', name);
-    t = (make ?? plain)();
+    t = (blind ? plain : (make ?? plain))();
     cache.set(name, t);
   }
   return t;

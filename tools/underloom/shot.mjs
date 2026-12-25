@@ -11,6 +11,12 @@
  *
  * --size 960x540   --spawn name   --lines 540 (internal resolution)   --hud (keep the interface in the picture)
  * With --room, --cam and --look may start with a tilde to count from the room's own middle: --cam ~4,3,8 --look ~0,1,0
+ * --blind draws, paints and lights nothing and leaves out the far view: rooms are only their walls and what lives in them. Starts three times as
+ *   fast and has a queue of its own. On by itself for a --script that asks for no picture (no --out, and no word of the renderer in it or in the
+ *   scripts it imports); --eyes turns it off.
+ * The game is bundled as it is in the working tree when you give the command (bundle.mjs), and not touched by what is saved while you wait
+ *   for your turn; the script itself is read when it runs. --dev takes the modules from the dev server instead, one by one.
+ * --profile says where the processor's time went from opening the page to the end of the script: by file, then by function.
  * --keep file.json begins with the saves of the last run that named the same file, and leaves its own there: for a long check in many short runs.
  * --visits 3 reloads the page and runs the script again, with `visit` counting from 0: for what should outlive a closed tab.
  * --stalls 5 records the script and lists every task that kept the main thread busy for more than 5 ms: time it worked, not time it waited for
@@ -23,6 +29,7 @@
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
+import { bundle, rewrite, serve } from './bundle.mjs';
 import { drop, take } from './queue.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -35,12 +42,25 @@ for (let i = 2; i < process.argv.length; i++) {
 const base = args.base ?? process.env.UNDERLOOM_URL ?? 'http://127.0.0.1:5173/';
 const [w, h] = (args.size ?? '960x540').split('x').map(Number);
 
-await take();
+/** Does a script look at what is drawn, itself or in the ones it imports? */
+const looks = (file, seen = new Set()) => {
+  if (seen.has(file) || !existsSync(file)) return false;
+  seen.add(file);
+  const s = readFileSync(file, 'utf8');
+  if (/\brenderer\b|toDataURL|toBlob|readPixels|\.draw\(|drawing = (true|1)|\.outside\b|getContext|\.fresh\b/.test(s)) return true;
+  return [...s.matchAll(/['"`]\/(tools\/[\w./-]+\.js)['"`]/g)].some(([, f]) => looks(f, seen));
+};
+const blind = !args.eyes && !args.page && !args.out && !args.stalls && (!!args.blind || (!!args.script && !/\bdraw=/.test(args.query ?? '') && !looks(args.script)));
+
+// The game as it is now, not as it will be when it is our turn.
+const dir = args.dev || args.page || args.stalls ? null : await bundle();
+await take(blind);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let bad = 0;
 try {
   const context = await browser.newContext({ viewport: { width: w, height: h }, storageState: args.keep && existsSync(args.keep) ? args.keep : undefined }),
     page = await context.newPage();
+  await serve(context, base, dir);
   page.on('pageerror', (e) => (bad++, console.error('PAGE ERROR', e.message, (e.stack ?? '').split('\n').slice(1, 4).join('\n'))));
   page.on('console', (m) => /error|warning/.test(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && console.error(m.type(), m.text().slice(0, 600)));
   if (args.page) {
@@ -53,6 +73,7 @@ try {
     if (args.spawn) q.set('spawn', args.spawn);
     if (args.room) q.set('room', args.room);
     if (args.door) q.set('door', args.door);
+    if (blind) q.set('blind', '1');
     if (args.query) for (const [k, v] of new URLSearchParams(args.query)) q.set(k, v);
     const boot = async () => {
       await page.goto(`${base}#/underloom?${q}`);
@@ -76,32 +97,37 @@ try {
         });
       });
     };
+    const cdp = args.profile ? await context.newCDPSession(page) : null;
+    if (cdp) await cdp.send('Profiler.enable'), await cdp.send('Profiler.setSamplingInterval', { interval: 500 }), await cdp.send('Profiler.start');
+    const t0 = performance.now();
     await boot();
-    if (args.run) await page.evaluate((s) => new Function('g', `return (async()=>{${s}})()`)(window.__loom), args.run);
+    if (args.profile) console.log(`Ready after ${((performance.now() - t0) / 1000).toFixed(1)} s${blind ? ', blind' : ''}. Processor so far: ${spent()}`);
+    if (args.run) await page.evaluate((s) => new Function('g', `return (async()=>{${s}})()`)(window.__loom), rewrite(args.run));
     for (let visit = 0; args.script && visit < +(args.visits ?? 1); visit++) {
       if (visit) {
         // A long road is walked in turns: whoever is waiting goes in between.
         await page.goto('about:blank');
         drop();
         await new Promise((r) => setTimeout(r, 1500));
-        await take();
+        await take(blind);
         await boot();
       }
       if (args.stalls && !visit) await browser.startTracing(page, { categories: ['toplevel', 'devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing', 'v8'] });
       const out = await page.evaluate(
         async ([s, visit]) => {
-          const T = await import('/node_modules/three/build/three.module.js').catch(() => null);
+          const T = await __import('/node_modules/three/build/three.module.js').catch(() => null);
           // drive.js walks the real hero from door to door: see there.
-          const drive = (opts) => import('/tools/underloom/drive.js').then((m) => m.drive(window.__loom, T, opts));
+          const drive = (opts) => __import('/tools/underloom/drive.js').then((m) => m.drive(window.__loom, T, opts));
           return new Function('g', 'T', 'visit', 'drive', `return (async()=>{${s}})()`)(window.__loom, T, visit, drive);
         },
-        [readFileSync(args.script, 'utf8'), visit],
+        [rewrite(readFileSync(args.script, 'utf8')), visit],
       );
       if (out !== undefined) console.log(typeof out === 'string' ? out : JSON.stringify(out, null, 1));
       if (visit && out === '') break;
       if (args.keep) await context.storageState({ path: args.keep });
       if (args.stalls && !visit) stalls(JSON.parse((await browser.stopTracing()).toString()), args.stalls === true ? 5 : +args.stalls);
     }
+    if (cdp) console.log(`Processor in all: ${spent()}`), shares((await cdp.send('Profiler.stop')).profile);
     if (args.out) {
       const views = args.views ? args.views.split('|').map((v) => v.trim().split('>')) : [[args.cam, args.look]];
       const files = [];
@@ -183,4 +209,35 @@ function stalls({ traceEvents: all }, most) {
         .map((e) => `${e.name}${e.args?.data?.functionName ? ' ' + e.args.data.functionName : ''}${e.args?.data?.url ? ' ' + e.args.data.url.split('/').pop().slice(0, 30) + ':' + (e.args.data.lineNumber ?? '') : ''} ${ms(e.tdur)}`);
     console.log(`  ${ms(t.tdur)} ms (${ms(t.dur)} by the clock)  ${mine.join(', ') || '-'}  | ${parts.join(', ')}`);
   }
+}
+/** Processor time of this run's own processes, by kind. */
+function spent() {
+  const all = execSync('ps -eo pid,ppid,cputimes,args')
+      .toString()
+      .split('\n')
+      .slice(1)
+      .map((l) => l.trim().split(/\s+/)),
+    mine = new Set([String(process.pid)]),
+    by = {};
+  for (let n = 0; n < 6; n++) for (const [p, up] of all) if (mine.has(up)) mine.add(p);
+  for (const [p, , s, ...a] of all) if (mine.has(p) && +s) by[a.join(' ').match(/--type=(\S+)/)?.[1] ?? a[0].split('/').pop()] = +s;
+  return Object.entries(by).map(([k, s]) => `${k} ${s} s`).join(', ');
+}
+/** Working time by file and by function, own time only: what calls them is not to blame for it. */
+function shares({ nodes, samples, timeDeltas }) {
+  const self = new Map(),
+    files = {},
+    each = {};
+  samples.forEach((id, i) => self.set(id, (self.get(id) ?? 0) + timeDeltas[i]));
+  let all = 0;
+  for (const { id, callFrame: c } of nodes) {
+    const t = (self.get(id) ?? 0) / 1000;
+    if (!t || c.functionName === '(idle)') continue;
+    all += t;
+    const f = c.url.replace(/\?.*/, '').replace(/^.*prototypes\/underloom\//, '').replace(/^.*node_modules\//, '') || c.functionName;
+    files[f] = (files[f] ?? 0) + t;
+    each[`${c.functionName || '(nameless)'} ${f}:${c.lineNumber + 1}`] = (each[`${c.functionName || '(nameless)'} ${f}:${c.lineNumber + 1}`] ?? 0) + t;
+  }
+  const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, t]) => `  ${((t / all) * 100).toFixed(1).padStart(5)}%  ${k}`).join('\n');
+  console.log(`${(all / 1000).toFixed(1)} s of work\n${top(files, 24)}\n\n${top(each, 30)}`);
 }

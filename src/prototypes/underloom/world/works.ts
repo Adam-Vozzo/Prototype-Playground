@@ -1,5 +1,6 @@
 /** The workshop: hands rooms to the workers in the order they are wanted, and takes back arrays and painted sheets. */
 import type * as T from 'three';
+import { blind } from '../game/blind';
 import { adopt, painted, textureNames } from '../look/paint';
 import { bytes, type Shaped } from './bake';
 import type { Done, Job } from './worker';
@@ -99,6 +100,7 @@ export class Works {
   }
   /** Paint the rest of the sheets when there is nothing better to do, for the parts of rooms that aren't made in the worker. */
   prepare() {
+    if (blind) return;
     this.paints = textureNames();
     this.turn();
   }
@@ -137,7 +139,7 @@ export class Works {
       if (room) {
         b.room = room;
         b.job = ++this.jobs;
-        b.worker.postMessage({ job: b.job, room, have: painted(), flags: this.flags() } satisfies Job);
+        b.worker.postMessage({ job: b.job, room, have: painted(), flags: this.flags(), blind } satisfies Job);
       } else if (this.paints && !painting) {
         // One at a time: the other hand stays free for a room.
         painting = true;
@@ -164,7 +166,7 @@ export class Works {
     const { makeShape } = await import('./shapes');
     for (let id; !this.closed && (id = this.next()); ) {
       try {
-        const run = makeShape(id, this.flags());
+        const run = makeShape(id, this.flags(), blind);
         let slice = performance.now(),
           step = await run.next();
         while (!step.done) {

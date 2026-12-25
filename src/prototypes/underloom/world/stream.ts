@@ -7,6 +7,7 @@
  *  - Awake: the hero's room and what an open door shows. Everything else is neither drawn nor simulated.
  */
 import * as T from 'three';
+import { blind } from '../game/blind';
 import type { Loom } from '../game/game';
 import type { Area, Entity, Palette, Species, V3 } from '../game/types';
 import { thing } from '../game/registry';
@@ -421,7 +422,7 @@ export class World {
     this.wish();
     this.works.prepare();
     // The first room stands: now there is time for what lies beyond it.
-    if (!this.outside && !this.building)
+    if (!this.outside && !this.building && !blind)
       void import('./vistas').then((v) => {
         if (!this.gone) this.building ??= v.makeOutside(game, this.atlas);
       });

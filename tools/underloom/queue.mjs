@@ -1,7 +1,8 @@
 // At most three browsers at once, whoever starts them, first come first served: `await take()` before you open one, `drop()` when it is closed.
+// Blind ones (shot.mjs --blind) have a place and a queue to themselves, `take(true)`: a short walk doesn't wait behind an album.
 import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 
-const PLACES = 3,
+const PLACES = ['0', '1', '2'],
   dir = '/tmp/underloom-locks';
 let mine = null,
   ticket = null;
@@ -20,21 +21,23 @@ const alive = (pid) => {
     return e.code !== 'ESRCH';
   }
 };
-export async function take() {
+export async function take(blind = false) {
+  const wait = blind ? 'blind-' : 'wait-',
+    places = blind ? ['b'] : PLACES;
   mkdirSync(dir, { recursive: true });
-  ticket = `wait-${Date.now()}-${process.pid}`;
+  ticket = `${wait}${Date.now()}-${process.pid}`;
   writeFileSync(`${dir}/${ticket}`, '');
   for (;;) {
     // Whoever is longest here goes first. Tickets of the dead don't count.
     const first = readdirSync(dir)
-      .filter((f) => f.startsWith('wait-') && (alive(+f.split('-')[2]) || away(f)))
+      .filter((f) => f.startsWith(wait) && (alive(+f.split('-')[2]) || away(f)))
       .sort()[0];
-    for (let i = 0; i < PLACES && first === ticket; i++)
+    for (const i of first === ticket ? places : [])
       try {
         const fd = openSync(`${dir}/${i}`, 'wx');
         writeFileSync(fd, String(process.pid));
         closeSync(fd);
-        mine = String(i);
+        mine = i;
         away(ticket);
         ticket = null;
         return;
@@ -46,7 +49,7 @@ export async function take() {
             return 0;
           }
         })();
-        if (pid && !alive(pid)) away(String(i));
+        if (pid && !alive(pid)) away(i);
       }
     await new Promise((r) => setTimeout(r, 250 + Math.random() * 250));
   }

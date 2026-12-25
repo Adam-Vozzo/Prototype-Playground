@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { Area, AreaId, Cycle, Fx, Game, Player, Save, Sound, Ui, V3 } from './types';
+import { blind } from './blind';
 import { Bus } from './bus';
 import { Input } from './input';
 import { Registry } from './registry';
@@ -60,7 +61,7 @@ export class Loom implements Game {
   proof = false;
   onProgress: ((text: string, done: number) => void) | null = null;
   /** Draw at all? Tests turn this off to run the simulation fast. */
-  drawing = true;
+  drawing = !blind;
   sky = makeSky();
   private stop = 0;
   private tremble = 0;
@@ -246,6 +247,7 @@ export class Loom implements Game {
     if (this.drawing) this.draw();
   }
   draw() {
+    if (blind) throw new Error('This run is blind. Say --eyes to shot.mjs if it needs pictures');
     if (this.moving) return;
     if (this.ui.draw?.(this.renderer)) return;
     this.world?.frame(this.camera);

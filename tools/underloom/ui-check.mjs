@@ -9,6 +9,7 @@
  */
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
+import { bundle, serve } from './bundle.mjs';
 import { take } from './queue.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -24,6 +25,7 @@ const ok = (name, pass, more = '') => {
   console.log(`${pass ? 'ok  ' : 'FAIL'} ${name}${more === '' ? '' : `  (${typeof more === 'string' ? more : JSON.stringify(more)})`}`);
 };
 
+const dir = await bundle();
 await take();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
@@ -37,6 +39,7 @@ async function open(size, { touch = false, query = 'area=selvage&debug=1&halt=1'
     deviceScaleFactor: dpr,
     reducedMotion: reduced ? 'reduce' : 'no-preference',
   });
+  await serve(ctx, base, dir);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => ok('no page error', false, e.message));
   await page.addInitScript((s) => {
@@ -58,7 +61,7 @@ async function open(size, { touch = false, query = 'area=selvage&debug=1&halt=1'
   // Two things to meet: somebody to talk to, and something to read.
   await page.evaluate(async () => {
     const g = window.__loom,
-      { prop } = await import('/src/prototypes/underloom/sim/props.ts');
+      { prop } = await __import('/src/prototypes/underloom/sim/props.ts');
     const at = g.player.pos.clone();
     const yaw = g.player.yaw;
     const e = prop(g, 'bell', at.clone().add({ x: Math.sin(yaw) * 5, y: 0, z: Math.cos(yaw) * 5 }));
@@ -101,7 +104,7 @@ const lines = () => [
 /** Pretend somebody has walked `share` of the world outward from where a game begins: rooms, doors, things left, a pin, the way back. */
 const learnSome = (share) =>
   `(async () => {
-    const g = window.__loom, { atlasOf, knownOf } = await import('/src/prototypes/underloom/ui/known.ts');
+    const g = window.__loom, { atlasOf, knownOf } = await __import('/src/prototypes/underloom/ui/known.ts');
     const a = atlasOf(g), m = knownOf(g), q = ['thrums.heap'], met = new Set(q), via = {};
     for (let i = 0; q.length && i < a.rooms.size * ${share}; i++) {
       const id = q.shift();
@@ -316,7 +319,7 @@ async function menu() {
 }
 /** Halfway through a game, in the basket: patches, notions, heads, a few stitches. */
 const stock = `(async () => {
-  const g = window.__loom, s = g.save, N = await import('/src/prototypes/underloom/sim/notions.ts');
+  const g = window.__loom, s = g.save, N = await __import('/src/prototypes/underloom/sim/notions.ts');
   Object.assign(N.kitOf(g), { patches: 7, spools: 3, tempers: 2, pockets: 2, pins: 1, worn: ['thimble', 'kitetail', 'tape', 'salt'], crooks: ['plain', 'teasel', 'gaff'], crook: 'gaff', pages: ['stair', 'road', 'garden'] });
   s.notions = { thimble: 1, kitetail: 1, tape: 1, salt: 1, cushion: 1, partner: 1, seed: 1, candle: 1, magpie: 1 };
   g.player.stitches.clear();
@@ -501,7 +504,7 @@ async function hints() {
   // Every lesson, against a pretend game, so each moment can be made exactly.
   const o = await open('1280x720');
   const res = await o.js(async () => {
-    const { makeHints } = await import('/src/prototypes/underloom/ui/hints.ts');
+    const { makeHints } = await __import('/src/prototypes/underloom/ui/hints.ts');
     const V = window.__loom.player.pos.constructor;
     // everything in these worlds stands along +x, and so does the camera's gaze
     const camera = window.__loom.camera.clone();
@@ -749,7 +752,7 @@ async function hints() {
 
   const caught = await o.js(async () => {
     const g = window.__loom,
-      { spawn } = await import('/src/prototypes/underloom/fauna/fauna.ts');
+      { spawn } = await __import('/src/prototypes/underloom/fauna/fauna.ts');
     const at = g.player.pos.clone().add({ x: 3, y: 0, z: 0 });
     window.J = await spawn(g, 'shuttlejaw', at);
     g.run(0.1);
@@ -833,7 +836,7 @@ async function words() {
   const carry = await js(async () => {
     const g = window.__loom,
       p = g.player,
-      { prop } = await import('/src/prototypes/underloom/sim/props.ts');
+      { prop } = await __import('/src/prototypes/underloom/sim/props.ts');
     const jar = prop(g, 'oil', p.pos.clone().add({ x: Math.sin(p.yaw) * 1.1, y: 0.1, z: Math.cos(p.yaw) * 1.1 }));
     g.run(0.6);
     window.key('use', 0.1);
@@ -859,7 +862,7 @@ async function words() {
   const nib = await js(async () => {
     const g = window.__loom,
       p = g.player,
-      { spawn } = await import('/src/prototypes/underloom/fauna/fauna.ts');
+      { spawn } = await __import('/src/prototypes/underloom/fauna/fauna.ts');
     p.lint = 0;
     const n = await spawn(g, 'nib', p.pos.clone().add({ x: Math.sin(p.yaw) * 1.1, y: 0.1, z: Math.cos(p.yaw) * 1.1 }), { mood: 'tame' });
     for (let i = 0; i < 30 && p.carrying !== n; i++) {
@@ -905,7 +908,7 @@ async function words() {
     const gap = await t.js(async () => {
       const g = window.__loom,
         p = g.player,
-        { prop } = await import('/src/prototypes/underloom/sim/props.ts');
+        { prop } = await __import('/src/prototypes/underloom/sim/props.ts');
       const jar = prop(g, 'oil', p.pos.clone().add({ x: Math.sin(p.yaw) * 1.1, y: 0.1, z: Math.cos(p.yaw) * 1.1 }));
       g.run(0.6);
       g.input.press('use');
