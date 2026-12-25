@@ -110,16 +110,17 @@ export class Around {
   }
 
   /**
-   * Loose lint deep enough to be under: a 'trigger' zone called 'lint' says where, up to a little over its top, and what is underfoot has
-   * to be soft. Boards laid across it are boards.
+   * Loose lint deep enough to be under: all over the Drifts wherever it lies more than a hand deep on the boards, and elsewhere wherever a
+   * 'trigger' zone called 'lint' says, up to a little over its top. Boards laid across it are boards.
    */
-  lint(at: V3): Zone | null {
-    for (const z of this.game.solids.zones)
-      if (z.kind === 'trigger' && z.id === 'lint' && z.on !== false && at.x > z.box.min.x && at.x < z.box.max.x && at.z > z.box.min.z && at.z < z.box.max.z && at.y > z.box.min.y - 0.1 && at.y < z.box.max.y + 1.4) {
-        const under = this.game.solids.ray(p.copy(at).setY(at.y + 0.35), down, 1.3);
-        if (under && LOOSE.has(under.surface)) return z;
-      }
-    return null;
+  lint(at: V3): boolean {
+    const { solids } = this.game,
+      under = solids.ray(p.copy(at).setY(at.y + 0.35), down, 1.3);
+    if (!under || !LOOSE.has(under.surface)) return false;
+    for (const z of solids.zones)
+      if (z.kind === 'trigger' && z.id === 'lint' && z.on !== false && at.x > z.box.min.x && at.x < z.box.max.x && at.z > z.box.min.z && at.z < z.box.max.z && at.y > z.box.min.y - 0.1 && at.y < z.box.max.y + 1.4) return true;
+    const site = under.surface === 'earth' ? (this.game as Loom).world?.home(at) : null;
+    return !!site && site.placed.region.id === 'drifts' && under.point.y > site.p(0, 0, 0).y + 0.2;
   }
 
   /* ---------- water ---------- */

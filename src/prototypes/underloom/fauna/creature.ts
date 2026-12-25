@@ -188,6 +188,8 @@ export class Creature implements Entity {
   ended: (() => void) | null = null;
   heard: ((n: Events['noise'], loud: number) => void) | null = null;
   slain: (() => void) | null = null;
+  /** A sense of its own, asked five times a second right after eyes: whatever it finds, it writes into `senses`. */
+  feels: (() => void) | null = null;
   /** Ground it keeps to when it has the choice. */
   keeps: ((at: V3) => boolean) | null = null;
   /** A bell was heard. Return true if that is all there is to it; otherwise sleepers wake and a near one stops whatever is mid-leap. */
@@ -203,6 +205,7 @@ export class Creature implements Entity {
   private wish = new T.Vector3();
   /** The last step or two, off the end of the path. */
   private rest: V3 | null = null;
+  private straight: V3 | null = null;
   private shoved = new T.Vector3();
   private speed = 0;
   private moving = false;
@@ -396,6 +399,14 @@ export class Creature implements Entity {
       return 'lost';
     }
     return 'going';
+  }
+  /** Straight at it without asking the way: for the last few metres after something that moves. */
+  chase(to: V3, speed: number, gait: string) {
+    if (this.mode !== 'walk') return;
+    this.gait = gait;
+    this.speed = speed;
+    this.moving = true;
+    this.straight = to;
   }
   /** Extra costs for pathfinding: glare for those who mind it, whatever a behaviour adds. */
   shun: { at: V3; radius: number; weight: number }[] = [];
@@ -857,6 +868,7 @@ export class Creature implements Entity {
     this.look = null;
     this.backwards = false;
     this.rest = null;
+    this.straight = null;
     this.shun.length = 0;
     this.busy -= dt;
     this.hurtFor = Math.max(0, this.hurtFor - dt * this.nature.poise * 0.35);
@@ -873,6 +885,7 @@ export class Creature implements Entity {
       this.thought += 0.2;
       if (this.thought < 0) this.thought = 0.2;
       this.senses.look(0.2);
+      this.feels?.();
       think(this, 0.2);
     }
     if (this.daze > 0) {
@@ -970,7 +983,8 @@ export class Creature implements Entity {
       { body } = this,
       { accel, turn } = this.nature.pace;
     this.wish.set(0, 0, 0);
-    if (this.moving) this.follow();
+    if (this.straight) this.wish.subVectors(this.straight, this.pos).setY(0).normalize();
+    else if (this.moving) this.follow();
     if (this.mode !== 'walk') return;
     // Light things swim, badly. Heavy ones walk along the bottom. Some were born to it.
     const { swims } = this.nature,

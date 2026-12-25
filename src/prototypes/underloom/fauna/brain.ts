@@ -225,13 +225,13 @@ export function sleep(c: Creature, opts: { speed: number; tuck?: boolean; act?: 
 }
 
 /** Go and see what that was. */
-export function investigate(c: Creature, opts: { speed: number; interest: (kind: string) => number; act?: string }): Behaviour {
+export function investigate(c: Creature, opts: { speed: number; interest: (kind: string) => number; act?: string; fit?: (at: V3) => boolean }): Behaviour {
   let at: V3 | null = null,
     looking = 0,
     of = 0;
   const pull = () => {
     const h = c.senses.heard;
-    if (!h || h.when === of) return 0;
+    if (!h || h.when === of || (opts.fit && !opts.fit(h.at))) return 0;
     const age = c.game.time - h.when;
     return h.loud * opts.interest(h.kind) * clamp(1 - age / 9);
   };

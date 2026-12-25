@@ -28,6 +28,7 @@ interface Mood {
   /** Where the lint is that it last was in. */
   left: V3 | null;
 }
+const DOWN = new T.Vector3(0, -1, 0);
 const p = new T.Vector3(),
   way = new T.Vector3();
 
@@ -35,8 +36,7 @@ const p = new T.Vector3(),
 function stir(e: Entity) {
   const v = Math.hypot(e.vel.x, e.vel.z);
   if (v < 0.5) return 0;
-  const weight = clamp(0.55 + (e.mass ?? 30) / 90, 0.6, 1.5);
-  return clamp(v * v * 0.95, 0, 21) * weight;
+  return (2.5 + clamp(v * v * 0.55, 0, 19)) * clamp(0.75 + (e.mass ?? 30) / 120, 0.75, 1.5);
 }
 /** Is there lint at this place that hangs together with where it is? Close enough: any lint will do. */
 const loose = (c: Creature, at: V3) => !!c.around.lint(at);
@@ -96,16 +96,18 @@ function hunt(c: Creature, m: Mood): Behaviour {
       if (prey) c.society.note(`${c.name} felt ${prey.who.name ?? prey.who.kind} walking about`);
     },
     run(dt) {
+      // Sulking, until it has thought of something else.
+      if (phase === 'follow' && (c.game.time < sulk || c.holding())) return c.play('idle');
       if (phase === 'follow') prey = pick() ?? prey;
       if (!prey) return give(3);
       const { ghost, who } = prey;
       c.target = who;
       if (phase === 'windup') {
         c.menace = 1;
-        if (c.actTime < WARN - 0.22 && ghost.visible) aim.copy(ghost.pos).addScaledVector(ghost.vel, 0.24);
-        // Slides along under it until the moment the lint begins to rise.
+        if (c.actTime < WARN - 0.22 && ghost.visible) aim.copy(ghost.pos).addScaledVector(ghost.vel, 0.55);
+        // Slides along under it all the while. Where it comes up is settled a fifth of a second before.
         const d = flat(aim, c.pos);
-        if (c.actTime < WARN * 0.36 && d > 1.3) c.go(aim, SWIM, 1.2, 'windup');
+        if (d > 1.1) c.chase(aim, SWIM * 1.1, 'windup');
         else c.halt();
         c.watch(aim, 1.4);
         c.play('windup', WARN);
@@ -113,8 +115,9 @@ function hunt(c: Creature, m: Mood): Behaviour {
         phase = 'burst';
         m.out = true;
         forward(yawTo(c.pos, aim), way);
-        const far = clamp(d, 0.5, 3.4);
-        c.launch(way.x * far * 2.1, 5.6, way.z * far * 2.1, 0.5);
+        // So that its jaws come down there, not its feet.
+        const far = clamp(d - 0.7, 0.3, 3.3) * 2.9;
+        c.launch(way.x * far, 5.6, way.z * far, 0.5);
         c.play('burst', 0.52, true);
         c.say('ermine.burst', 14, 'lint');
         c.game.fx.burst('lint', p.copy(c.pos).addScaledVector(way, 0.5), { count: 26, speed: 6 });
@@ -124,7 +127,7 @@ function hunt(c: Creature, m: Mood): Behaviour {
       if (phase === 'burst') {
         c.menace = 1;
         c.play('burst');
-        jaws.setFromMatrixPosition(c.rig.mouth.matrixWorld);
+        c.mouth(jaws);
         const e = met || c.actTime < 0.06 ? null : caught();
         if (e) {
           met = true;
@@ -147,7 +150,7 @@ function hunt(c: Creature, m: Mood): Behaviour {
         c.play('recover');
         if (!c.over) return;
         c.game.fx.burst('lint', c.pos, { count: 8, speed: 2 });
-        return give(met ? 1.2 : 0.2);
+        return give(met ? 3.2 : 0.8);
       }
       const d = flat(ghost.pos, c.pos);
       c.look = ghost.pos;
@@ -159,11 +162,12 @@ function hunt(c: Creature, m: Mood): Behaviour {
         if ((asked += dt) < 2.7 + 1.2 * c.needs.hunger) return;
         ghost.certainty = 0.12;
         c.society.note(`${c.name} asked after ${who.name ?? who.kind} and got no answer`);
-        return give(5 + 5 * c.rand());
+        return give(3 + 7 * (1 - c.needs.hunger) + 3 * c.rand());
       }
       c.menace = 0.55 + 0.35 * clamp(1 - d / 8);
-      if (ghost.visible && d < 3.3 && c.society.mayAttack(c, who)) return strike();
-      if (!ghost.visible && d < 2.1) {
+      const moves = ghost.visible && stir(who) > 1;
+      if (moves && d < 2.6 && c.society.mayAttack(c, who)) return strike();
+      if (!moves && d < 2.1) {
         // It was here. It is somewhere here.
         phase = 'peep';
         asked = 0;
@@ -173,7 +177,7 @@ function hunt(c: Creature, m: Mood): Behaviour {
         c.say('ermine.alert', 6, 'lint');
         return;
       }
-      if (!ghost.visible && d < 5) {
+      if (!moves && d < 5) {
         // The last few metres, slowly, and not straight.
         round += dt * 0.9 * side;
         spot.set(ghost.pos.x + Math.sin(round) * d * 0.45, ghost.pos.y, ghost.pos.z + Math.cos(round) * d * 0.45);
@@ -229,6 +233,15 @@ function ashore(c: Creature, m: Mood): Behaviour {
     pause = 0,
     again = 0;
   const nearest = () => {
+    // Round about it first; then wherever the maps say.
+    for (let r = 1.2; r < 14; r += 1.3)
+      for (let k = 0; k < 10; k++) {
+        const a = k * 0.628 + r;
+        p.set(c.pos.x + Math.sin(a) * r, c.pos.y + 0.6, c.pos.z + Math.cos(a) * r);
+        const floor = c.game.solids.ray(p, DOWN, 4)?.point;
+        // In it, not on the edge of it.
+        if (floor && loose(c, floor) && loose(c, floor.clone().addScaledVector(way.set(Math.sin(a), 0, Math.cos(a)), 0.8))) return floor.clone();
+      }
     let best: V3 | null = null,
       d = Infinity;
     for (const z of c.game.solids.zones) {
@@ -241,7 +254,7 @@ function ashore(c: Creature, m: Mood): Behaviour {
   return {
     name: 'out of its depth',
     urgent: true,
-    want: () => (m.home || c.holding() ? 0 : 0.86),
+    want: () => (c.holding() ? 0 : !m.home || (to && c.doing === 'out of its depth' && flat(to, c.pos) > 0.5) ? 0.86 : 0),
     enter() {
       to = nearest() ?? m.left;
       pause = 0.9;
@@ -249,10 +262,10 @@ function ashore(c: Creature, m: Mood): Behaviour {
       c.society.note(`${c.name} is on a floor, and would like it not mentioned`);
     },
     run(dt) {
-      if ((again -= dt) < 0) (again = 4), (to = nearest() ?? m.left);
+      if ((again -= dt) < 0) (again = 4), (to = (m.home && to) || (nearest() ?? m.left));
       // Two strokes and a rest to be ashamed in.
       if ((pause -= dt) > 0 || !to) return c.play('shame');
-      if (c.go(to, ROW, 0.3, 'walk') !== 'going') pause = 1;
+      if (c.go(to, ROW, 0.3, 'walk') !== 'going') (pause = 1), (to = null);
       if (c.rand() < dt * 0.35) pause = 0.7;
     },
   };
@@ -362,7 +375,7 @@ const ermine: Nature = {
   daze: 1.7,
   pace: { walk: 2.4, run: SWIM, accel: 22, turn: 4.2 },
   // It smells what it bumps into.
-  sight: { range: 1.1, cone: -1 },
+  sight: { range: 0.9, cone: -1 },
   hearing: 1.25,
   appetite: 150,
   stamina: 240,
@@ -377,8 +390,7 @@ const ermine: Nature = {
     const rig = c.rig as ErmineRig,
       m: Mood = { rig, home: true, out: false, left: null },
       { height } = rig.size;
-    let feel = 0,
-      wake = 0;
+    let wake = 0;
     c.focus = (v) => v.copy(c.pos).setY(c.pos.y + (rig.sunk > 0.5 && c.act !== 'peep' ? 0.12 : 0.45));
     c.keeps = (at) => !m.home || loose(c, at);
     c.each = (dt) => {
@@ -394,7 +406,7 @@ const ermine: Nature = {
       const v = c.vel.length();
       // A bump in the lint among other bumps, until it goes somewhere.
       c.passing = deep && v < 0.4 && (c.asleep || c.act === 'idle');
-      c.visibility = c.passing ? 0.05 : deep ? 0.25 + 0.5 * clamp(v / 5) : 1;
+      c.visibility = c.passing ? 0.05 : deep ? 0.12 + 0.4 * clamp(v / 6) : 1;
       if (!m.home) c.turnRate = 0.5;
       c.hum('ermine.swim', deep ? clamp(v / SWIM) : 0);
       if (deep && v > 3 && (wake -= dt) < 0) {
@@ -402,23 +414,21 @@ const ermine: Nature = {
         c.game.fx.burst('lint', p.copy(c.pos).addScaledVector(forward(c.yaw, way), 0.7), { count: 2, speed: 1.6 });
       }
 
-      // Its one sense that matters: what the lint tells it.
-      if ((feel -= dt) > 0 || !m.home) return;
-      feel = 0.2;
+    };
+    // Its one sense that matters: what the lint tells it.
+    c.feels = () => {
+      if (!m.home) return;
       for (const e of c.society.bodies) {
         if (e === c || e.gone || e.carriedBy || !e.vel) continue;
-        const reach = stir(e) * (c.asleep ? 0.45 : 1) * (c.game.tuning.life?.senses ?? 1),
+        const reach = stir(e) * (c.asleep ? 0.45 : 0.8 + 0.7 * c.needs.hunger) * (c.game.tuning.life?.senses ?? 1),
           d = flat(e.pos, c.pos);
-        if (!reach || d > reach || !(e as { grounded?: boolean }).grounded || regard(c, e).bond === 'ignores' || !loose(c, e.pos)) continue;
-        c.senses.told(e, e.pos, 1);
-        const g = c.senses.ghosts.get(e.id);
-        if (!g) continue;
-        g.visible = true;
-        g.certainty = 1;
-        g.notice = 1;
-        g.seenAt = c.game.time;
-        g.pos.copy(e.pos);
-        g.vel.copy(e.vel);
+        if (!(e as { grounded?: boolean }).grounded) continue;
+        if (!reach || d > reach || regard(c, e).bond === 'ignores' || !loose(c, e.pos)) {
+          // No more steps: then it is where the last one was.
+          c.senses.ghosts.get(e.id)?.vel.set(0, 0, 0);
+          continue;
+        }
+        c.senses.felt(e);
         if (c.asleep && d < reach * 0.5) c.asleep = false;
       }
     };
@@ -433,7 +443,7 @@ const ermine: Nature = {
       hunt(c, m),
       card(c, m),
       // Things that land in lint make rings in it. A thrown pin is as good as a foot.
-      investigate(c, { speed: 4.5, interest: (kind) => (m.home && /step|land|thud|clink|smash|jump|squeal|bell/.test(kind) ? 0.3 + 0.7 * c.needs.hunger : 0), act: 'peep' }),
+      investigate(c, { speed: 4.5, fit: (at) => loose(c, at), interest: (kind) => (m.home && /step|land|thud|clink|smash|jump|squeal|bell/.test(kind) ? 0.3 + 0.7 * c.needs.hunger : 0), act: 'peep' }),
       drawn(c, { to: 'warmth', pull: 0.3, reach: 20, speed: 2, near: 1.8, act: 'idle', fit: (s) => !s.who || !!(s.who as Partial<Creature>).nature }),
       sleep(c, { speed: 2.4 }),
       wander(c, { speed: 2.6, far: 12, pause: [1.5, 7] }),

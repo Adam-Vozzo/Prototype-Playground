@@ -145,6 +145,16 @@ export class Senses {
     g.seenAt = this.owner.game.time;
   }
 
+  /** Perceived for certain, here and now, by whatever sense. */
+  felt(who: Entity) {
+    const g = this.ghosts.get(who.id) ?? this.ghost(who);
+    g.visible = g.glimpsed = true;
+    g.certainty = g.notice = 1;
+    g.seenAt = this.owner.game.time;
+    g.pos.copy(who.pos);
+    g.vel.copy(who.vel);
+  }
+
   /** Returns how loud it was here, 0 = not heard. */
   hear(n: Events['noise']): number {
     const c = this.owner;
