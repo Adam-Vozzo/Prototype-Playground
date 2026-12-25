@@ -113,7 +113,7 @@ function tall(k: Kit, q: Rim) {
   });
 }
 
-/** Two stout towers on legs over the ends of the arch, and a room between them with a clock that is a button. */
+/** Two stout towers on legs over the ends of the arch, and the sky between them. */
 function gate(k: Kit) {
   const { m } = k,
     stone: Coat = { tex: 'stone', tint: 0xb0a084, uv: 3, cell: 4 },
@@ -136,11 +136,7 @@ function gate(k: Kit) {
         for (const y of [10.6, 13.8, 17]) pane(k, 0, y, yaw < 0 || y > 15, 0.9, 1.6);
       });
   }
-  m.box(x - 0.1, y0 + 0.04, TOLL.z, w - 1.4, 3, 5.88, { tex: 'timbered', tint: 0xd9c49c, uv: 4, cell: 4, solid: 'wood' }, 'nst');
-  m.at(x - 0.1, y0 + 3.04, TOLL.z, 0, () => k.roof(w - 1.4, 5.86, { kind: 'z', rise: 2.2, eave: 0.4, sag: 0.05 }, { tex: 'timbered', tint: 0xd9c49c, uv: 4, cell: 4 }));
-  for (const yaw of [-Math.PI / 2, Math.PI / 2])
-    m.at(x - 0.1 + (Math.sin(yaw) * (w - 1.4)) / 2, y0, TOLL.z, yaw, () => {
-      for (const q of [-1.95, 1.95]) pane(k, q, 0.9, true, 1, 1.5);
-      k.panel(0, 0.5, 2.1, 2.1, 'button', 0.06, { glow: 0.25 });
-    });
+  // Nothing between them but a beam with a lamp on it, and the wood, a long way behind.
+  k.beam([x, y0 + 3.4, TOLL.z - 3], [x, y0 + 3.4, TOLL.z + 3], 0.4, 0.46, { ...oak, cell: 4 });
+  k.lantern(x, y0 + 3.2, TOLL.z, { drop: 0.7, radius: 12, power: 1.4, size: 1.6 });
 }

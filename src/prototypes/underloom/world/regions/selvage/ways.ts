@@ -214,10 +214,10 @@ export function bellnet(k: Kit) {
     m.quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), { tex: 'lace', double: true, tint: 0x9a8a68, solid: 'web', cell: 9 }, [[0, 0], [2, 0], [2, 1], [0, 1]]);
   // Its poles, run out from her side, and the ropes back up to the rail.
   for (const s of [-1, 1]) {
-    k.beam([x - w / 2 - 0.5, y - 0.3, z + (s * d) / 2], [x + w / 2 + 0.05, y + 0.02, z + (s * d) / 2], 0.13, 0.13, { ...oak, cell: 9 });
+    k.beam([x - w / 2 - 0.5, y - 0.3, z + (s * d) / 2], [x + w / 2 + 0.05, y + 0.035, z + (s * d) / 2], 0.13, 0.13, { ...oak, cell: 9 });
     k.cord([x + w / 2, y, z + (s * d) / 2], [half(z + (s * d) / 2) - 0.2, 1, z + (s * d) / 2], 0, 0.03, rope);
   }
-  k.beam([x + w / 2, y, z - d / 2], [x + w / 2, y, z + d / 2], 0.1, 0.1, { ...trim, cell: 9 });
+  k.beam([x + w / 2 - 0.02, y + 0.1, z - d / 2 - 0.1], [x + w / 2 - 0.02, y + 0.1, z + d / 2 + 0.1], 0.09, 0.09, { ...trim, cell: 9 });
   // Somebody has built it a frame, down there, out of a chair.
   for (const s of [-1, 1]) k.beam([x - 0.1, y - 0.5, z - 0.6 + s * 0.52], [x - 0.1, y + 1.2, z - 0.6 + s * 0.36], 0.09, 0.09, trim, 'b');
   k.beam([x - 0.1, y + 1.2, z - 1.1], [x - 0.1, y + 1.2, z - 0.1], 0.11, 0.11, trim);

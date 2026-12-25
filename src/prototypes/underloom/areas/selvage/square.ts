@@ -89,6 +89,19 @@ function fountain(k: Kit) {
       );
     });
   });
+  // Steps up it, pegged in round the west side, with a rope for people who look down. From the top one sees over everybody's roof, all the way round.
+  const N = 14,
+    tread = (i: number): [number, number] => [((222 + i * 11.6) * Math.PI) / 180, 1.22 + (i * 4.24) / (N - 1)],
+    on = (i: number, r: number, up = 0): P => {
+      const [a, y] = tread(i);
+      return [Math.sin(a) * r, y + up, -Math.cos(a) * r];
+    };
+  for (let i = 0; i < N; i++) {
+    const [x, y, z] = on(i, 1.98);
+    m.at(x, y - 0.1, z, Math.PI - tread(i)[0], () => m.box(0, 0, 0, 0.52, 0.1, 1.36, { ...oak, tint: i % 3 ? 0xa08058 : 0x8a6c4a, cell: 9 }));
+  }
+  k.rail([on(1, 2.58), on(5, 2.58), on(9, 2.58), on(13, 2.58)], 0.9, 'rope');
+  for (const [r, h] of [[3.92, 0.3], [3.5, 0.62]]) m.box(Math.sin(3.8) * r, 0, -Math.cos(3.8) * r, 0.9, h, 0.9, { tex: 'slab', tint: tint.pale, foot: 0.3, cell: 9 }, 'b');
   // The loose end of the thread, still going up to wherever it came from.
   k.cord([1.0, 4.1, 0.9], [7.4, 8.6, -12.6], 0.6, 0.045, { tex: 'sv-wound', tint: 0x7fc0ac, uv: 0.6, cell: 9 }, true);
   k.festoon([0.3, 7.2, 0.2], [7.6, 4.3, 3], 0.6, 7, 0.6);

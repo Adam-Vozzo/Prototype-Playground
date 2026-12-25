@@ -152,7 +152,7 @@ function thread(r: Room): (dt: number) => void {
 function wash(r: Room, k: Kit, pim: Standing): (dt: number) => void {
   const { game, m } = r;
   // The sheet itself, cut to the shape of the deck. It isn't deep enough to swim in, and it's cold.
-  water(m, 0, FLOOD, 0, 40, 80, FLOOD, 0x49645c, { shallow: true, murk: 0.55, flow: [0.16, 0.1] });
+  water(m, 0, FLOOD, 0, 40, 80, FLOOD, 0x49645c, { shallow: true, murk: 0.62, flow: [0.16, 0.1], mirror: 0x6d7a6c });
   const mesh = m.group.children[m.group.children.length - 1] as T.Mesh,
     zs = [46, 43, 38, 32, 25, 16, 0, -16, -25, -32, -38, -43, -46],
     verts: number[] = [],

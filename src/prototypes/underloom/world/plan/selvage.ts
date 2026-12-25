@@ -15,7 +15,7 @@ const selvage: RegionPlan = {
   box: { min: [-90, -30, -90], max: [90, 60, 90] },
   rooms: {
     town: {
-      name: 'Selvage', role: 'hub', open: true, mins: 9, secs: 25, bed: 'oakum',
+      name: 'Selvage', role: 'hub', open: true, palette: 'selvageSun', mins: 9, secs: 25, bed: 'oakum',
       idea: 'The market town on a stopped shuttle, moored to one still heddle. The only place in the game that is glad to see you. Within two minutes one person asks one thing of you, about themselves, and points at where it is; you can go at once, and the rest is for whoever stays. It changes eight times.',
       items: [
         { id: 'se-notion-first', kind: 'notion', what: 'thimble', how: 'Oakum\'s, for coming. Quillon hands over the map in the same minute.' },
@@ -34,7 +34,7 @@ const selvage: RegionPlan = {
       idea: 'A platform with a timetable and no trains. When the Treadler lifts her foot the shuttle comes in, on time, eleven generations late.',
     },
     mooring: {
-      name: 'The Mooring', role: 'shaft', open: true, mins: 4, secs: 20,
+      name: 'The Mooring', role: 'shaft', open: true, palette: 'selvageSun', mins: 4, secs: 20,
       idea: 'Up the still heddle by its rings, with the town getting small underneath. You climb past the washing, then past the weather.',
       items: [{ id: 'se-page-mooring', kind: 'page', what: 'mooring', how: 'The harbour-master\'s log, tied to the ring it is about.' }],
     },

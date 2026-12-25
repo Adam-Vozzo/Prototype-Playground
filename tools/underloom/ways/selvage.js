@@ -46,20 +46,24 @@ async function look(d, to, frames) {
   for (let i = 0; i < frames; i++) {
     const eye = d.g.camera.position;
     d.g.rigging.yaw = Math.atan2(to.x - eye.x, to.z - eye.z);
-    d.g.rigging.pitch = Math.atan2(to.y - eye.y, Math.hypot(to.x - eye.x, to.z - eye.z));
+    d.g.rigging.pitch = Math.atan2(eye.y - to.y, Math.hypot(to.x - eye.x, to.z - eye.z));
     await d.frame();
   }
 }
 /** Drawn to a ring, and let go of by it a little above. In the air there is time for one look at the next. */
 const ring = (x, y, z) => async (d) => {
   const { p } = d;
+  // The driver's own aim looks down at what is up, unless told.
+  const was = d.tilt;
+  d.tilt = -1;
   for (let i = 0; i < 3; i++) {
-    await look(d, at(d, x, y, z), p.grounded ? 12 : 8);
+    await look(d, at(d, x, y, z), p.grounded ? 16 : 8);
     const before = d.failed.length;
-    if (await d.line([x, y, z], { hold: false })) return await d.until(() => p.move !== 'swing', 2.4), true;
+    if (await d.line([x, y, z], { hold: false })) return (d.tilt = was), await d.until(() => p.move !== 'swing', 2.4), true;
     if (i < 2 && p.grounded) d.failed.length = before;
-    else return false;
+    else break;
   }
+  d.tilt = was;
   return false;
 };
 const land = (x, y, z, near = 2) => async (d) => {

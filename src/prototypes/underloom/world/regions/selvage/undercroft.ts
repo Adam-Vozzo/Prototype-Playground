@@ -16,14 +16,14 @@ export const undercroft: Shape = (m, r) => {
   r.outlook();
   const d = r.doors;
 
-  // Her flank: strakes and ribs, going away under her where one can't follow.
-  for (let i = 0; i < 5; i++) {
+  // Her flank: strakes and ribs, going away under her where one can't follow. It ends at her own rail: over that is the town, and the sky.
+  for (let i = 0; i < 3; i++) {
     const y = 18.2 + i * 2;
-    for (const [z0, z1] of y > 21.5 && y < 25 ? [[-24, -1.2], [1.8, 24]] : [[-24, 24]])
-      beam(m, [-23.72 + (i ? 0 : -0.1), y + 0.98, z0], [-23.72 + (i ? 0 : -0.1), y + 0.98, z1], 0.4 + (i % 2) * 0.06, 1.94, { ...boards, tint: [0x8a7054, 0x947a5c, 0x7e684e][i % 3], uv: 4 });
+    for (const [z0, z1] of i > 1 ? [[-24, -1.2], [1.8, 24]] : [[-24, 24]])
+      beam(m, [-23.72 + (i ? 0 : -0.1), y + (i > 1 ? 0.46 : 0.98), z0], [-23.72 + (i ? 0 : -0.1), y + (i > 1 ? 0.46 : 0.98), z1], 0.4 + (i % 2) * 0.06, i > 1 ? 0.94 : 1.94, { ...boards, tint: [0x8a7054, 0x947a5c, 0x7e684e][i % 3], uv: 4 });
   }
   for (const z of [-21, -13, -6.4, 7.6, 14.6, 21]) {
-    beam(m, [-23.1, 28, z], [-23.1, 19, z], 0.5, 0.7, timber);
+    beam(m, [-23.1, 23.4, z], [-23.1, 19, z], 0.5, 0.7, timber);
     beam(m, [-23.1, 19.2, z], [-24, 16.4, z], 0.5, 0.6, timber);
   }
   portal(m, d['se-hatch'], timber, { side: 0.35, over: 0.6 });
@@ -34,7 +34,7 @@ export const undercroft: Shape = (m, r) => {
   railing(m, [[-23.2, 22, -6], [-20.6, 22, -6]], { style: 'wood', tint: 0x8a7458 });
   railing(m, [[-14.4, 22, 6.8], [-14.4, 22, 3]], { style: 'wood', tint: 0x8a7458 });
   railing(m, [[-19, 22, 6.8], [-14.4, 22, 6.8]], { style: 'wood', tint: 0x8a7458 });
-  for (const [x, z] of [[-14.6, 6.6], [-14.6, -5.8]]) cable(m, [-23, 27.4, z], [x, 21.8, z], { r: 0.09, sag: 0 });
+  for (const z of [6, 0.4, -5.2]) beam(m, [-23.4, 18.4, z], [-15.4, 21.4, z], 0.3, 0.36, { ...timber, cell: 5 });
   // The winch, painted in the town's green as far as the paint went, and its cable all the way down to the bucket.
   for (const s of [-1, 1]) m.at(-15.6, 22, 0.2 + s * 1.05, 0, () => {
     beam(m, [-0.9, 0, 0], [0, 2.3, 0], 0.2, 0.2, { ...timber, tint: green });
@@ -92,8 +92,8 @@ export const undercroft: Shape = (m, r) => {
   tube(m, ring(eye[0] + 3.4, eye[1] - 0.6, eye[2], 1.9, { n: 14 }), 0.62, hawser, { n: 8, caps: false });
   lashing(m, [14, 8, -13], 9.4, 0.5, [0, 0, 1], { turns: 3 });
   for (const s of [-1, 1]) m.box(-22.9, 20.2, -8.8 + s * 1.7, 1, 2.4, 0.5, iron);
-  tube(m, sag([-23.4, 26.4, 17], [9, 21, 21], 2.2, 14), 1.5, hawser, { n: 10 });
-  tube(m, sag([-23.4, 25.8, -19.6], [9.6, 9.5, -21.6], 1.6, 14), 0.9, hawser, { n: 9 });
+  tube(m, sag([-23.4, 21.6, 17], [9, 19.4, 21], 1.6, 14), 1.5, hawser, { n: 10 });
+  tube(m, sag([-23.4, 21.6, -19.6], [9.6, 9.5, -21.6], 1.6, 14), 0.9, hawser, { n: 9 });
   lashing(m, [14, 8, -21.6], 9.2, 0.4, [0, 0, 1], { turns: 3 });
   joistFloor(m, -16.8, 21.98, -7.2, 2.2, 1.96, { top: boards, lip: false });
   // What catches people. It has a good record.
@@ -104,8 +104,8 @@ export const undercroft: Shape = (m, r) => {
   clutter(m, 21.4, 0, 3.6, 0.3, ['sack', 'sack', 'basket'], {});
   clutter(m, -8.4, 0, 21.6, 2.8, ['basket', 'sack', 'jar'], {});
   clutter(m, -20, 0, 3.4, 1.4, ['crate', 'bucket', 'jar'], {});
-  washing(m, [-14.2, 25, 7], [-22.8, 25.6, 13.4], [0xd8caa8, 0x9a5a44, 0xc9b387, 0x7f8f82, 0xd8caa8]);
-  lamp(m, r, -20.4, 27.4, -4.4, { drop: 1.7, reach: 13, power: 2 });
+  washing(m, [-14.6, 24.3, 6.6], [-23, 23.2, 14.2], [0xd8caa8, 0x9a5a44, 0xc9b387, 0x7f8f82, 0xd8caa8]);
+  lamp(m, r, -20.8, 22, -5.4, { kind: 'post', h: 2.8, yaw: 0.6, reach: 13, power: 2 });
   lamp(m, r, -14.6, 22, 6.6, { kind: 'post', h: 2.6, yaw: Math.PI, reach: 10, power: 1.4 });
   lamp(m, r, -22, 0, 3, { kind: 'post', h: 3, yaw: 1.6, reach: 12, power: 1.8 });
   lamp(m, r, -7, 0, 12.6, { kind: 'post', h: 3, yaw: -1.6, reach: 12, power: 1.6 });
