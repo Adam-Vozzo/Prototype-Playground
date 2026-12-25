@@ -51,26 +51,27 @@ d.press('lens', false);
 
 // The dance: stand in the empty place, turn your back on them all.
 await d.start('roll.rubbings', 'ro-2');
-c = crowd('dance');
+c = [...crowds].find((q) => q.room === w.here.id && q.gap);
 out.dance = { turns: 0 };
-for (let n = 0; n < 24 && !w.here.game?.nothing; n++) {
-  const at = c.gap?.();
-  if (!at || c.won?.()) break;
+for (let n = 0; n < 24 && !c.won(); n++) {
+  const at = c.gap();
   if (p.pos.distanceTo(at) > 1) await d.reach(at.clone(), '', null, { quiet: true, most: 8, near: 0.7 });
   d.still();
   // Outwards: her back to the set.
   await look(at.x > w.here.p(0, 0, 0).x ? Math.PI / 2 : -Math.PI / 2, 1.4);
   out.dance.turns++;
 }
-say(c.won?.(), `the dance was not won in ${out.dance.turns} turns`);
+say(c.won(), `the dance was not won in ${out.dance.turns} turns`);
 await d.wait(0.5);
 say([...g.things.all].some((e) => e.planned === 'ro-notion-partner'), 'the partner is not there');
 
 // The press: stand well clear, then under it when it is up, for a whole stroke: once flattened, and alive.
 await d.start('roll.presser', 'ro-4');
 const hp = p.hp;
+g.cheats.god = false;
 p.place(w.here.p(-7, 5.2, 0.6), 0);
 await d.wait(6);
+g.cheats.god = true;
 out.press = { was: hp, is: p.hp, at: d.at.toArray().map((v) => +v.toFixed(1)) };
 say(p.hp < hp && p.hp > 0, 'the press did nothing, or too much');
 

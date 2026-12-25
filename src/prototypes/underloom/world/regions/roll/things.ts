@@ -172,7 +172,7 @@ const LISTS = [
   ['THE NINTH', '', 'a bell', '', 'under it', 'somebody'],
   ['THE TENTH', '', '', 'Ravel'],
 ];
-const inks = ['#6a3a34', '#3c4c66', '#5c5a34', '#6a3a34', '#4a3a54', '#3c4c66', '#6a3a34', '#5c5a34', '#4a3a54', '#a83228'];
+const inks = ['#5a201c', '#1e2c48', '#3a3814', '#5a201c', '#2c1c38', '#1e2c48', '#5a201c', '#3a3814', '#2c1c38', '#a01c14'];
 /** Ten strips cut from the edges of ten cloths, each worked in its own hand. */
 export function lists(r: Room, at: Mark[]) {
   if (!inBook('selvedges'))
@@ -192,7 +192,7 @@ export function lists(r: Room, at: Mark[]) {
           c.textAlign = 'center';
           text.forEach((s, n) => {
             const last = i === 9 && n === 3;
-            c.font = last ? 'bold 40px Georgia, serif' : n ? `italic ${20 + (i % 3) * 2}px Georgia, serif` : 'bold 14px Georgia, serif';
+            c.font = last ? 'bold 40px Georgia, serif' : n ? `bold ${23 + (i % 3) * 2}px Georgia, serif` : 'bold 15px Georgia, serif';
             c.save();
             c.translate(x + 68, last ? 142 : 30 + n * 30);
             c.rotate((rand() - 0.5) * (last ? 0.12 : 0.05));
@@ -219,8 +219,8 @@ export function lists(r: Room, at: Mark[]) {
     at.forEach((q, i) => {
       const [x, y, z] = local(r, q);
       r.m.at(x, y, z, q.yaw, () => {
-        picture(r, 'selvedges', 2.1, 4.2, [i / 10, (i + 1) / 10], 0, 0.9, 0.06);
-        tube(r.m, [[-1.25, 5.14, 0.08], [1.25, 5.14, 0.08]], 0.07, loose('plain', 0xb99648), { n: 6 });
+        picture(r, 'selvedges', 2.7, 5.4, [i / 10, (i + 1) / 10], 0, 0.5, 0.06);
+        tube(r.m, [[-1.55, 5.94, 0.08], [1.55, 5.94, 0.08]], 0.07, loose('plain', 0xb99648), { n: 6 });
       });
     });
   });
@@ -289,11 +289,11 @@ export function firstCloth(r: Room, at: Mark, up: Mark) {
     [, top] = local(r, up),
     S = 0.95,
     cloth = r.m.part(() => picture(r, 'firstcloth', S, S, [0, 1], 0, -S)),
-    thread = r.m.part(() => tube(r.m, [[S / 2, 0, 0], [S / 2, top - y - S * 0.7, 0]], 0.018, loose('plain', 0xf4e4b0, { glow: 0.8 }), { n: 5 }));
+    thread = r.m.part(() => tube(r.m, [[S / 2, 0, 0], [S / 2, top - y - S * 0.7, 0]], 0.03, loose('plain', 0xf4e4b0, { glow: 0.8 }), { n: 5 }));
   r.m.place(cloth, x, y + S * 0.7, z);
   r.m.place(thread, x, y + S * 0.7, z);
-  cloth.skin.uniforms.uLift.value = 1.7;
-  const lamp = r.m.lamp(x, y + 1.6, z + 2.2, 0xffe2b0, 9, 1.5);
+  cloth.skin.uniforms.uLift.value = 1.05;
+  r.m.lamp(x, y + 1.6, z + 2.2, 0xffe2b0, 8, 0.8);
   let t = 0,
     gone = r.flag('#row') ? 1 : 0;
   r.every((dt) => {
@@ -303,7 +303,6 @@ export function firstCloth(r: Room, at: Mark, up: Mark) {
     if (r.flag('#row') && gone < 1) gone = Math.min(1, gone + dt * 0.4);
     thread.node.visible = gone < 1;
     thread.node.position.y = r.p(0, y + S * 0.7 + gone * gone * 30, 0).y;
-    lamp.power = 1.5;
   });
 }
 

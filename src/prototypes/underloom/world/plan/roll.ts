@@ -15,7 +15,7 @@ const roll: RegionPlan = {
   box: { min: [-150, -230, 90], max: [90, -30, 230] },
   rooms: {
     outer: {
-      name: 'The Outside of It', role: 'way', mins: 4, secs: 14,
+      name: 'The Outside of It', role: 'way', mins: 4, secs: 14, palette: 'roll.out',
       idea: 'In through a red seam and between two layers. On your left, woven, a crowd at a station. On your right the backs of the same people.',
       items: [{ id: 'ro-page-outer', kind: 'page', what: 'outer' }],
       life: { rubbing: 3 },
@@ -46,13 +46,13 @@ const roll: RegionPlan = {
       items: [{ id: 'ro-page-names', kind: 'page', what: 'names' }],
     },
     office: {
-      name: 'Mr Snell\'s Office', role: 'story', mins: 6, secs: 10, bed: 'office',
+      name: 'Mr Snell\'s Office', role: 'story', mins: 6, secs: 10, bed: 'office', palette: 'roll.out',
       idea: 'A desk, a kettle, a coat-stand, two chairs. Mr Snell, Finisher, gets up when you come in. He has your file, and it is empty, and he is delighted.',
       stands: { snell: 'Seated, at his desk.' },
       items: [{ id: 'ro-page-office', kind: 'page', what: 'office' }],
     },
     presser: {
-      name: 'The Pressing Room', role: 'test', mins: 5, secs: 16,
+      name: 'The Pressing Room', role: 'test', mins: 5, secs: 16, palette: 'roll.out',
       idea: 'Rollers, steam, and a very narrow gap, moving. Everything you have learned about being thin.',
       items: [{ id: 'ro-patch-press', kind: 'patch' }],
       life: { bristletail: 2 },

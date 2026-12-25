@@ -47,6 +47,9 @@ export function stroke(r: Room, long: number, o: { loud?: number; at?: V3 } = {}
         g.sound.play('beat', o.at ?? null, { gain: 0.4 * loud, pitch: 0.8 });
         g.shake(0.07 * loud);
       }
+      // What is loose in the air goes with it.
+      const p = g.player.pos;
+      for (const q of [-3, 0, 3]) g.fx.burst('lint', new T.Vector3(p.x + q * 1.4, p.y + 2 + Math.abs(q) * 0.4, p.z - 3), { count: 4, color: 0xffffff, speed: 3, dir: new T.Vector3(0, 0.1, 1) });
       for (const f of blows) f();
     }
     for (const f of each) f(beat.k, dt, u);
