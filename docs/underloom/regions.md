@@ -13,6 +13,7 @@ tell a friend. If a room is done and the idea isn't the first thing you'd say ab
 
 ## What makes a room
 
+- **It holds together.** Before anything else, the six rules in [world.md](world.md) §3, "What holds it up". Platforms in a void are the one thing the owner has told us not to make.
 - **One idea, three beats**: where you can see it and nothing goes wrong; where it costs something; where it is turned round. Twelve seconds to cross once you know it.
 - **A composition from each door**: something near and dark at the side, the thing the room is about in the middle distance, something pale and enormous behind. Light on where you could go. If a picture taken from the doorway isn't worth keeping, change the room.
 - **Up and down.** At least three heights in any room over 20 m. Paths cross over one another, so that you see where you'll be and where you were.

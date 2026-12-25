@@ -19,7 +19,8 @@ Paths are under `src/prototypes/underloom/`. Edit only your own files. Need some
 | `story` | `story/*` (new), `people/*` except models and rigs, `sim/{commissions,shop}.ts` |
 | `cast` | `people/figure.ts`, person models, `tools/underloom/folk` |
 | `audio` | `audio/*` |
-| `look` | `look/*`, `areas/palettes.ts`, `world/vistas.ts`, `world/kits/*` |
+| `look` | `look/*`, `areas/palettes.ts`, `world/kits/*` |
+| `architect` | `world/frame.ts`, `world/vistas.ts`, [anatomy.md](anatomy.md): what holds everything up, and what you see through every opening |
 | `fauna-a` | tangle, ermine, mordant, eel, pike |
 | `fauna-b` | fleece, teasel, quill, spinner, grub, bristletail |
 | `fauna-c` | shears, moth, chorister, kite, scald, filament, glim, kermes |

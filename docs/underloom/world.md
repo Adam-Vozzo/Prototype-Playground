@@ -61,6 +61,47 @@ North is what has not been woven yet, south is what has. East is the mill that f
         north <---------------------------------> south
 ```
 
+### What holds it up
+
+**One building, one machine.** Everything stands inside a single mill hall, about 560 m wide, 400 m deep and 550 m high, with a loom in it. The owner's first note on our first picture was that it looked like
+platforms floating in the sky. It must never look like that again. A player should be able to draw this section from memory after ten hours.
+
+- **The Frame** is the loom itself: four Posts of black oak strapped with iron, floor to roof, and the great beams between them. A Post passes through or beside rooms of several regions and is always the same
+  Post: same grain, same straps, and white numerals painted up it, one every ten metres, that say how high you are.
+- **The Warp** is the threads: thousands of them, from the Creel in the north, over Selvage, through the Harness and the Reed, to the last row in the south. Wherever you can look up in the middle of the world you see
+  it, and it always runs north to south. It is the compass.
+- **The Cloth** comes down from that last row, over the breast beam and round the Roll.
+- **No sky below the Crown.** Where another game has sky, this one has height: walls going up into dusk, the undersides of places you've been, light falling from the roof through threads. The first real sky is on the Crown, after
+  nine hours or so, and the last scene is the first time anyone hangs anything out of doors.
+
+| Region | What it is a part of, and what bears it | Above you | Below you |
+| --- | --- | --- | --- |
+| Selvage | The town at the edge of the cloth: streets of finished cloth stretched over the breast beam's joists, houses pegged to it | The Warp, the Harness hung from the roof | Joists, cellars, the Thrums |
+| Thrums | The cut ends hanging under the town. **Every cord is tied to Selvage's joists.** Roads are bundles lashed along cables slung from Post to Post; halls are hollow knots, stairwells, the bays between beams | The underside of Selvage: joists, cellar floors, drains, washing, lit cracks between boards | Ends tapering away, then the Treadles' water with its lamps |
+| Drifts | The carding mill, a factory built against the east wall. Fields are factory floors under metres of settled lint; hills are buried machines | Iron roof trusses, skylights with panes missing, chimneys | Boards, then the Dyeworks' warmth |
+| Dyeworks | Brick cellars under the Drifts, standing on the ground | Vaults, and the Drifts' floor steaming | Drains, running west into the Treadles |
+| Treadles | The loom pit: the building's floor, flooded. Pedals as long as streets, on one axle between the Posts | The Long Drop, a green star | Stone |
+| Creel | A scaffold of racks against the north wall, storey on storey, holding the bobbins the Warp comes from | The Cards | Selvage's roofs, the Drifts, the ground far down |
+| Cards | The reading gallery on the Creel's shoulders: shelves, drawers, and the chain of cards looped over the beams | The roof | The Creel, straight down between leaves |
+| Harness | Offices hung from the roof beams by the heddle strings, directly over the town | The Crown's beams | Selvage, between your feet |
+| Crown | The top beams of the loom and the slates over them | Sky. The only one | Everything |
+| Reed | A comb as big as a cathedral front, on two sword arms from the Crown, south of the town | Its arms | The last row |
+| Roll | The finished cloth wound on its beam between the two south Posts | The last row, the Reed's edge like a keel | The Treadles |
+| Mothwood | The linen store down the west wall: cloth folded on shelves and forgotten, folds as big as hillsides | Shelves above shelves | Shelves below |
+
+**Six rules for every room**
+
+1. **Show what bears it, both ends of it.** No floor without a beam, cable, wall, rack or ground you can follow with your eye to something fixed. No cord that just goes up into fog.
+2. **It is a part of something**, with a use: the inside of a bobbin, a bay between joists, the top of a beam, a drain. Rooms are enclosed unless there's a reason; from an open one you can see at least three *real* places at their true positions.
+3. **Something under you and something over you**, always. A drop has a bottom you can make out: roofs, water, nets, lamps.
+4. **The same thing from both sides.** Pipes, cables, Posts, drains and beams that go into a wall come out in the next room in the same place, the same size.
+5. **Borders leak.** In the last ten metres before another region its stuff, light and sound have already come through, and yours have got into theirs.
+6. **You can tell the way home**: by the Warp, the numbers on a Post, the light from above, or Selvage itself.
+
+**The test:** show a picture of the room to somebody who knows nothing. Can they say what holds the ground up, what is below it, and what kind of place it belongs to? If not, it isn't finished.
+
+The Frame, the Warp, the walls and the outsides of all twelve regions are real geometry at true positions, seen from every room that can see out: `world/frame.ts` and `world/vistas.ts`, by `architect`.
+
 Three landmarks only, drawn on a layer fog doesn't eat (`world/vistas.ts`): the still heddle, the Weathercock, the drowned lamps. Every region also has one big silhouette of its own, seen
 from where its plan's `sees` says, at its true bearing.
 
