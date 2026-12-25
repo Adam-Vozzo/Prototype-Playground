@@ -168,8 +168,7 @@ const stormdoor: Shapes['stormdoor'] = (m, r) => {
   // Card that has been rained on through a crack for eleven generations: swollen, leaning, sprouting.
   for (const [x, z, w, h, d, lean] of [[-8, -9, 4, 7, 4, 0.06], [-3, -12, 4, 11, 3, -0.03], [-8.6, -2, 3.6, 4.4, 4, 0.08], [9, 2, 3, 6, 5, -0.05], [-2.6, -4.4, 3.4, 2.4, 3, 0.1], [5.6, 7.4, 3, 1.8, 3, 0.1]]) k.stack(m, x, 0, z, w, h, d, { lean, slip: 0.3, tint: 0xc8bca0, n: Math.round(h) });
   r.mark('item:ca-lint-2', -3, 11.1, -12);
-  r.water(1, 0.12, 9, 9, 7, 0.1, 0x8a9088, { shallow: true });
-  r.water(-6, 0.1, 5, 5, 5, 0.1, 0x8a9088, { shallow: true });
+  for (const [x, z, w, d] of [[1.6, 11, 4.6, 2.6], [-1.6, 8.6, 2.6, 2], [3, 7.4, 2.2, 1.6], [-7, 6, 3, 2.4], [6.4, 12.4, 2.2, 1.6]]) r.water(x, 0.05, z, w, d, 0.05, 0x5a5e58, { shallow: true });
   // Rungs of a kind for whoever wants the top of the tallest.
   for (const [x, y, z] of [[-9.4, 15, -4], [0, 16.4, 2], [8, 14.4, -6]]) r.mark('perch', x, y, z);
   m.box(0, 17.4, 2, r.w - 1.4, 0.8, 0.8, oak, 'ew');

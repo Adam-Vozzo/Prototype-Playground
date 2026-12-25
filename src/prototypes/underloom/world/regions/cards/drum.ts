@@ -28,6 +28,8 @@ const index: Shapes['index'] = (m, r) => {
     for (const f of [[[p, q], [q, p], [q, e], [p, e]], [[q, p], [e, p], [e, e], [q, e]]]) m.quad(...(f.map(([x, z]) => [x, y + high, z]) as [P, P, P, P]), { ...oak, foot: 0 });
     m.quad([p, y, e], [p, y, q], [p, y + high, q], [p, y + high, e], panel);
     m.quad([q, y, p], [e, y, p], [e, y + high, p], [q, y + high, p], panel);
+    // Which way: in dots, as everything is here.
+    for (const [i, j] of [[0, 0], [1, 1], [1, -1], [2, 2], [2, -2], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0]]) m.quad([20 + i * 0.3 - 0.09, y + 2 + j * 0.3, 13.23], [20 + i * 0.3 + 0.09, y + 2 + j * 0.3, 13.23], [20 + i * 0.3 + 0.09, y + 2.2 + j * 0.3, 13.23], [20 + i * 0.3 - 0.09, y + 2.2 + j * 0.3, 13.23], { tex: 'plain', tint: WHITE, glow: 1, solid: false, cell: 99 });
     c.lamp(m, r, 18.6, y + 3.9, 18.6, { kind: 'hang', drop: 0.6, color: LAMP, reach: 9, power: 1.2 });
   }
   // Out over the Harness, south: one window over the other.

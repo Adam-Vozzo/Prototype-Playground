@@ -186,9 +186,9 @@ export function reading(r: Room, card: Card, size: [w: number, h: number], o: { 
 
 /** One lock seen from both its rooms: open on one side is open on the other, and in the save. */
 const lock = (r: Room, id: string) => {
-  const f = r.game.save.flags,
+  const { game } = r,
     key = 'cards.' + id;
-  return { gone: () => !!f[key], open: () => ((f[key] = 1), r.game.persist?.()) };
+  return { gone: () => !!game.save.flags[key], open: () => ((game.save.flags[key] = 1), game.persist?.()) };
 };
 /** What stands in a planned doorway: any one of `kinds` undone takes them all down. */
 export function barred(r: Room, door: string, kinds: SealKind[], o: { wide?: number; high?: number; out?: number } = {}) {

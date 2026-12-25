@@ -168,9 +168,43 @@ const outOfBooth = ring([1.3, 40, -12.6], [1.6, 48, -8], [3.4, 0, -3]);
 /* ---------- the Hall of Holes ---------- */
 const chimney = walls([-11.7, 0, 10.6], PI / 2, 13.4, [-11.7, 12, 14.6]);
 /* ---------- the Chain Drive ---------- */
-const up = [board([-2.4, 2, 1.4], [-4.4, 3.2, -4], 1.6, (q) => q.y > 47.6 && q.x < -9), [-13.4, 48, -4], [-14, 48, 4]],
-  // On over the top and down the other side.
-  down = [board([-13.2, 48, -4], [-9.2, 47.8, -4], 1, (q) => q.y < 3), [0, 2, 1]];
+/** Does any link go by? */
+const goes = async (d) => {
+  const at = () => d.g.solids.movers.filter((m) => Math.abs(own(d, m.node.position).z + 4) < 0.1).map((m) => m.node.position.y).join();
+  const was = at();
+  return d.until(() => at() !== was, 3.4);
+};
+/** Since the Reader stopped it stands until its card is struck. */
+const start = async (d) => {
+  if (await goes(d)) return true;
+  if (!(await d.find([d.w.here.p(4.4, 0, 11.6)], 'the card'))) return false;
+  const c = d.g.things.all.find((e) => e.kind === 'card' && d.w.here.box.containsPoint(e.pos)),
+    hit = { kind: 'strike', damage: 1, from: d.p, at: c.pos.clone(), dir: d.w.here.p(0, 0, 1).sub(d.w.here.p(0, 0, 0)), knock: 1 };
+  c.hit(hit, d.g);
+  d.g.bus.emit('hit', { target: c, hit, result: 'clink' });
+  return goes(d);
+};
+const up = [start, board([-2.4, 2, 1.4], [-4.4, 3.2, -4], 1.6, (q) => q.y > 47.6 && q.x < -9), [-13.4, 48, -4], [-14, 48, 4]],
+  ride = board([-13.2, 48, -4], [-9.2, 47.8, -4], 1, (q) => q.y < 3),
+  // On over the top and down the other side; or, if it stands, off the edge.
+  down = [async (d) => ((await goes(d)) ? (await ride(d)) && d.to(0, 2, 1) : d.go([[-13, 48, -2.2], [-10.9, 0, -1.9, 'drop']]))];
+
+/** What hangs in a planned arch and wants a hand: the note for glass, a flame for wax, a tug at the thread. */
+const open = (id, sill, mid) => async (d) => {
+  const { g, p, w } = d,
+    done = () => !!g.save.flags['cards.' + id],
+    hand = id === 'ca-17' ? 'unpick' : p.has('toll') ? 'toll' : 'wick';
+  if (done()) return true;
+  if (!(await d.find([w.here.p(...sill)], id)) || !p.has(hand)) return d.fail(`${id} wants ${hand}`);
+  d.aim(w.here.p(...mid));
+  if (hand === 'unpick') d.press('use');
+  else await d.tap(hand);
+  const ok = await d.until(done, 12);
+  if (hand === 'unpick') d.press('use', false);
+  await d.wait(0.5);
+  return ok || d.fail(`${id} would not open to ${hand}`);
+};
+const wax = [open('ca-11', [12, 0, 1.3], [14, 1.4, 1.3]), 'ca-11'];
 
 export default {
   'cards.canyon': {
@@ -179,17 +213,22 @@ export default {
   },
   // Down the round stair to its foot: what is under it can't be jumped on.
   'cards.index': { 'ca-4>ca-2': [(d) => d.find([d.w.here.p(18.5, 22, -7.5)], 'the foot of the stair'), 'ca-2'] },
+  'cards.press': { '>ca-9': [open('ca-9', [-14, 14, -22.7], [-16, 15.4, -22.7]), 'ca-9'] },
+  'cards.blanks': { '>ca-11': [open('ca-11', [-16, 2, -0.7], [-18, 3.4, -0.7]), 'ca-11'] },
+  'cards.lastcard': { '>ca-17': [open('ca-17', [8.4, 0, 5.3], [10, 1.2, 5.3]), 'ca-17'] },
   'cards.holes': { 'ca-5>ca-8': [(d) => d.find([d.w.here.p(-11.7, 0, 5)], 'the two sheets'), chimney, 'ca-8'] },
   'cards.lacestair': {
     'ca-8>ca-10': [...booth, 'ca-10'],
     'ca-11>ca-10': [...booth, 'ca-10'],
     'ca-10>ca-8': [outOfBooth, 'ca-8'],
-    'ca-10>ca-11': [outOfBooth, 'ca-11'],
+    'ca-10>ca-11': [outOfBooth, ...wax],
+    '>ca-11': wax,
   },
   'cards.chain': {
     'ca-9>ca-15': [...up, 'ca-15'],
     'ca-10>ca-15': [...up, 'ca-15'],
-    'ca-15>ca-9': [...down, 'ca-9'],
+    'ca-15>ca-9': [...down, open('ca-9', [20, 0, 11.3], [22, 1.4, 11.3]), 'ca-9'],
+    '>ca-9': [open('ca-9', [20, 0, 11.3], [22, 1.4, 11.3]), 'ca-9'],
     'ca-15>ca-10': [...down, 'ca-10'],
   },
 };

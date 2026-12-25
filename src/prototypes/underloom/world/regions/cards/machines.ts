@@ -104,11 +104,21 @@ export function stamps(r: Room) {
             from = x + half;
           }
         }
+        // Its lower edge is worn bright, so that one sees it come from across the room.
+        for (const s of [-1, 1]) {
+          let a = -w / 2;
+          for (const x of [...gaps, null]) {
+            const to = x === null ? w / 2 : x - half;
+            r.m.box((a + to) / 2, 0.02, s * (d / 2 + 0.02), to - a, 0.2, 0.05, { tex: 'punched', tint: 0xfff0cc, solid: false, cell: 99, glow: 0.25 }, 'b');
+            if (x !== null) a = x + half;
+          }
+        }
         for (const s of [-1, 1]) r.m.bar([s * 6, h, 0], [s * 6, h + 7, 0], 0.34, { ...iron, solid: false }, 7);
       }, true),
       mover = part.mover as Mover;
     let y = up,
       safe = 0,
+      caught = false,
       down = false;
     const over = () => {
       const [px, , pz] = own(r, p.pos);
@@ -131,13 +141,15 @@ export function stamps(r: Room) {
         // It has got you: a stitch, and out to the nearer side.
         if (safe <= 0) {
           safe = 1.4;
+          caught = true;
           const s = Math.sign(own(r, p.pos)[2] - z) || 1;
           p.hurt({ kind: 'slam', damage: 1, from: null, at: p.pos.clone().setY(p.pos.y + 1), dir: new T.Vector3(0, 0.3, s).normalize(), knock: 9 } as Parameters<typeof p.hurt>[0], game);
           p.vel.set(p.vel.x * 0.3, 4, s * 9);
         }
       }
-      // It never holds anybody under it.
-      mover.solid = !(over() && here(r) && feet < 1.4 && safe > 0);
+      // It never holds anybody under it, nor takes them up with it.
+      if (caught && (!over() || y > feet + 1.9)) caught = false;
+      mover.solid = !caught;
       if (now && !down && y < 0.1) {
         down = true;
         if (here(r)) {
@@ -267,7 +279,31 @@ export function drive(r: Room) {
       r.m.box(0, 3.1, -size[1] / 2, 0.44, 0.08, 0.44, { ...iron, solid: false });
     }, true),
   );
-  const put = () => parts.forEach((q, i) => r.m.place(q, ...linkAt(at / LOOP + i / n)));
+  // The wheels it goes over: one can see one of them, or the other.
+  const wheels = marks(r, 'wheel').map((q) => {
+    const rim = LINK.R - 1.1,
+      part = r.m.part(() => {
+        const wood2 = { ...wood, tint: 0x9a7c58, solid: false as const },
+          metal = { ...iron, tint: 0x8c8070, solid: false as const },
+          p = (a: number, d: number, z = 0): [number, number, number] => [Math.cos(a) * d, Math.sin(a) * d, z];
+        for (let i = 0; i < 24; i++) {
+          const [a, b] = [(i * PI) / 12, ((i + 1) * PI) / 12];
+          for (const z of [-0.5, 0.5]) r.m.bar(p(a, rim, z), p(b, rim, z), 0.24, metal, 5);
+          r.m.bar(p(a, rim, -0.5), p(a, rim, 0.5), 0.1, metal, 4);
+          // Teeth, one to every link of the small chain.
+          r.m.bar(p(a, rim), p(a, rim + 0.9), 0.22, metal, 4, 0.1);
+        }
+        for (let i = 0; i < 8; i++) r.m.bar(p((i * PI) / 4, 1), p((i * PI) / 4, rim), 0.26, wood2, 5, 0.18);
+        for (const [d, w] of [[3.4, 0.16], [1, 0.4]]) for (let i = 0; i < 12; i++) r.m.bar(p((i * PI) / 6, d), p(((i + 1) * PI) / 6, d), w, metal, 5);
+      });
+    r.m.place(part, ...own(r, q.at));
+    return part.node;
+  });
+  const put = () => {
+    parts.forEach((q, i) => r.m.place(q, ...linkAt(at / LOOP + i / n)));
+    // Up on the west side: the top goes east.
+    for (const w of wheels) w.rotation.z = -at / LINK.R;
+  };
   put();
   r.every((dt) => {
     const goes = free(r) ? run : read.on(0),
