@@ -252,15 +252,16 @@ export const high: Record<string, Shape> = {
     k.lanternPost(m, r, -9, ground(-9, 9), 9, { kind: 'post', h: 2.6 });
     r.mark('bed', -10.6, ground(-10.6, 6.6) + 0.05, 6.6, 2.2);
     // An eye on a button, high up a sheer fold.
-    sheet(m, 9, 0, -14.4, 4.4, 9.6, { yaw: Math.PI / 2, thick: 1.2 });
+    sheet(m, 9.5, 0, -14.4, 4.4, 9.6, { yaw: Math.PI / 2, thick: 2.2 });
     sheet(m, 5.3, 0, -14.4, 4.4, 8.6, { yaw: Math.PI / 2, thick: 1.2 });
     chimney(m, [5.9, 0, -13.4], [8.4, 0, -13.4], 8.6);
-    k.button(m, 9.2, 9.6, -14.6, 3, { thread: red });
+    // (Buttons that are solid throw you. This one is only sewn on.)
+    k.button(m, 9.5, 9.62, -14.4, 2.1, { thread: red, solid: false });
     // A second one on its edge behind it, with a light of its own: from the bed it looks as if somebody up there was looking back.
-    k.button(m, 9.3, 9.9, -16, 2.6, { yaw: -0.64, tilt: 1.3, solid: false });
+    k.button(m, 9.6, 9.9, -16.1, 2.6, { yaw: -0.64, tilt: 1.3, solid: false });
     r.halo(9.1, 11.4, -15.2, 0xffe0a8, 3.4, 0.4, 0.2);
     m.lamp(8.6, 11.8, -14, 0xffdca8, 9, 1.3);
-    r.mark('mo-notion-eye', 9.2, 10.1, -14.6);
+    r.mark('mo-notion-eye', 9.5, 10, -14.4);
     for (let i = 0; i < 6; i++) r.mark('moth', Math.sin(i) * 3, 9 + i * 2.4, Math.cos(i) * 3);
   },
 

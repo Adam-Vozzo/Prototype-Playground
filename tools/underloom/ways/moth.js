@@ -86,7 +86,7 @@ export default {
   },
   'moth.moonroom': {
     // Between the two sheets under the button that looks back at you.
-    '>mo-notion-eye': [[7.1, 0, -10], [7.1, 0, -13.4], fold([5.9, -13.6], [8.4, -13.6], 9.4, [9.4, -14.4]), [9.2, 9.9, -14.6]],
+    '>mo-notion-eye': [[7.1, 0, -10], [7.1, 0, -13.4], fold([5.9, -13.6], [8.4, -13.6], 9.4, [9.5, -14.4]), [9.5, 9.6, -13.6]],
   },
   'moth.market': { '>mo-pin-market': [swaps([['mushroom', 'Thumb'], ['oil', 'Selvedge Jack'], ['spark', 'The Weigher']]), [6.4, 0, -8.4]] },
   'moth.gully': {
