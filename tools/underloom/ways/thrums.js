@@ -93,6 +93,9 @@ const up = [
   ],
   outOfPipe = either({ catch: [[16, 0, 6.3], rings([[13.8, 7.6, 6.3]], [7, 0, 6.3])], ladder: [fold([15.6, 4.6], [15.6, 8], 5.6, [8, 6.3])] });
 
+/** Round the lake by the shelves: a jump missed ends in the water, where the driver doesn't know the ground. */
+const quay = [[14, 12, 11], [17, 14, 4.6], [17, 16, -2.4], [17, 18, -9.6], [11, 20, -13], [4.4, 22, -13], [-2.4, 24, -13], [-10.6, 25.4, -13], [-13, 25.4, -12.4], [-17, 26, -10.6], [-17, 26, -5], [-17, 26, 0.3]];
+
 export default {
   'thrums.knot': {
     // Up one cord the Snarl has let go of, and over to the other.
@@ -161,6 +164,7 @@ export default {
   },
   'thrums.landing': {
     // Over the lake: a jump it misses ends in the water, where it doesn't know the ground.
-    '>th-20': [[14, 12, 11], [17, 14, 4.6], [17, 16, -2.4], [17, 18, -9.6], [11, 20, -13], [4.4, 22, -13], [-2.4, 24, -13], [-10.6, 25.4, -13], [-13, 25.4, -12.4], [-17, 26, -10.6], [-17, 26, -5], [-17, 26, 0.3]],
+    // From tr-door it works or not by how high the lake stands: docs/underloom/handover/thrums.md.
+    '>th-20': quay,
   },
 };
