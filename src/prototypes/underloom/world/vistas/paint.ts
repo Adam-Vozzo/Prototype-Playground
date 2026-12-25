@@ -85,7 +85,7 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
         vGlow = misc.z / 255.;
         vec3 N = normalize(nrm.xyz);
         // The sun from the side, the sky from above, and what the land and the water throw back.
-        float key = max(0., dot(N, uSunAt)), open = .5 + .5 * N.y, deep = mix(.6, 1., smoothstep(-150., 10., position.y));
+        float at = dot(N, uSunAt), key = max(max(0., at), -at * misc.w / 255. * .8), open = .5 + .5 * N.y, deep = mix(.6, 1., smoothstep(-150., 10., position.y));
         vec3 lit = mix(uGround * .7, uAmbient, open) * deep * .78 + uSun * key * mix(.7, 1.05, deep);
         lit *= .3 + .7 * nrm.a;
         vLit = lit + uFire * misc.y / 255. * 1.15;

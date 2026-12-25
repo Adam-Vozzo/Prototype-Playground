@@ -4,7 +4,7 @@ import type { Brush, Mat, P3 } from './brush';
 import { oak } from './loom';
 
 const rock = (tint: number, uv = 14): Mat => ({ tex: 'rubble', tint, uv }),
-  grass = (tint: number, uv = 12): Mat => ({ tex: 'mossfelt', tint, uv }),
+  grass = (tint: number, uv = 12): Mat => ({ tex: 'turf', tint, uv }),
   canvas = (tint: number, uv = 16): Mat => ({ tex: 'weave', tint, uv }),
   brick: Mat = { tex: 'brick', tint: 0xb98f74, uv: 5 },
   coping: Mat = { tex: 'rubble', tint: 0xcdbb9c, uv: 6 };
@@ -104,7 +104,7 @@ function* hills(b: Brush) {
       const end = i < 5 || i > run.length - 5,
         stripe = end ? (i % 2 ? 0.5 : 0.18) : i === 5 || i === run.length - 5 ? 0.6 : ((i * 3 + n) % 4) / 14 + 0.1,
         green = mix(0x9da367, 0x93a57c, old);
-      return { tex: d.row < 2 ? 'mossfelt' : 'plain', tint: mix(green, end && i % 2 ? 0xc9a35e : hue, stripe * (1 - old * 0.86)), uv: 26 + d.row * 12, ao: j === 1 || j === steps ? 0.8 : 1 };
+      return { tex: d.row < 3 ? 'turf' : 'plain', tint: mix(green, end && i % 2 ? 0xc9a35e : hue, stripe * (1 - old * 0.86)), uv: 26 + d.row * 12, ao: j === 1 || j === steps ? 0.8 : 1 };
     });
     if (n % 4 === 3) yield;
   }
@@ -115,8 +115,8 @@ function* hills(b: Brush) {
 function* linen(b: Brush) {
   const rise = 7.4,
     zs: number[] = [];
-  for (let z = 182; z >= -190; z -= 15.5) zs.push(z);
-  // Where the slope reaches a height, from the water inwards.
+  for (let z = 213; z >= -205; z -= 15.5) zs.push(z);
+  // Where the slope reaches a height, from the water inwards. Both ends of every fold go into the ground.
   const reach = (y: number, z: number) => {
     let a = -96,
       c = -330;
@@ -125,7 +125,7 @@ function* linen(b: Brush) {
       if (ground(m, z) < y) a = m;
       else c = m;
     }
-    return a;
+    return a - (z > 190 || z < -192 ? 9 : 0);
   };
   const cloths = [0xd9ceb4, 0xb9c0bd, 0xcdb6a0, 0xc3b98f, 0xa9b0ba, 0xc9a08c, 0xe0d8c4, 0x9fa79a];
   for (let n = 0; n < 20; n++) {
@@ -140,7 +140,7 @@ function* linen(b: Brush) {
     }, (i, j) => {
       const c = cloths[(n * 3 + Math.floor((i + n * 2) / 4)) % cloths.length];
       if (j === 4) return grass(mix(0x9a9f72, 0x8f9a66, moss), 10);
-      return { tex: 'damask', tint: mix(c, 0x8c9668, moss * 0.55), uv: 9, ao: j === 1 ? 0.55 : j === 3 ? 1 : 0.85 };
+      return { tex: 'folded', tint: mix(c, 0x8c9668, moss * 0.45), uv: 8, ao: j === 1 ? 0.55 : j === 3 ? 1 : 0.85 };
     });
     // Trees made of the same stuff, on every fold that has light.
     if (n > 1)
@@ -152,15 +152,23 @@ function* linen(b: Brush) {
       }
     yield;
   }
+  // Over the last fold the hill begins.
+  const y = LAKE - 6 + 20 * rise;
+  b.net(zs.length, 3, (i, j) => {
+    const x = reach(y + 3, zs[i]) + 3.4 * swell(zs[i], 740, 19, 20),
+      far = x - 26;
+    return j ? (j === 1 ? [x - 9, Math.max(y, ground(x - 9, zs[i]) + 0.6), zs[i]] : [far, ground(far, zs[i]) - 1, zs[i]]) : [x + 0.4, y - 1, zs[i]];
+  }, () => grass(0x8f9a66, 12));
+  yield;
 }
-const leaves = [0xb4b894, 0xc8c2a2, 0x95a184, 0xa9ad86, 0xb98f6c, 0xd0c8ae];
-function tree(b: Brush, x: number, y: number, z: number, h: number, sides = 5) {
-  // Not where a room looks out.
+const leaves = [0x848c5c, 0x9a9360, 0x6f7f56, 0x8d9a68, 0xa8754c, 0xb09a68, 0x7a7f5a];
+/** Felt, stitched into something like a tree. */
+function tree(b: Brush, x: number, y: number, z: number, h: number, sides = 6) {
   const tint = leaves[Math.floor(b.rand() * leaves.length)],
     lean = b.pick(-0.6, 0.6),
     turn = b.rand() * 6;
   b.tube([x, y - 1, z], [x + lean, y + h * 0.5, z], h * 0.045, h * 0.03, 3, { tex: 'wetwood', tint: 0x7d6a55 });
-  b.lathe(x + lean, z, [[y + h * 0.3, h * 0.1], [y + h * 0.48, h * 0.33], [y + h * 0.76, h * 0.29], [y + h, h * 0.05]], sides, { tex: 'mossfelt', tint, uv: 5 }, turn, b.pick(0.8, 1.2));
+  b.lathe(x + lean, z, [[y + h * 0.26, h * 0.12], [y + h * 0.42, h * 0.34], [y + h * 0.66, h * 0.36], [y + h * 0.88, h * 0.22], [y + h, h * 0.02]], sides, { tex: 'mossfelt', tint, uv: 5, thin: 0.6 }, turn, b.pick(0.8, 1.2));
 }
 
 /** One wall of a brick mass: piers, courses, and a window in every bay of every floor. */
@@ -209,7 +217,7 @@ function* brickwork(b: Brush) {
     for (const s of 'wsn' as unknown as ('w' | 's' | 'n')[]) wall(b, w, s);
     if (w.hi[0] < 120) wall(b, w, 'e');
     const [lo, hi] = [w.lo, w.hi],
-      lid: Mat = w.top === 'yard' ? { tex: 'brick', tint: 0xb3a58c, uv: 6 } : w.top === 'lint' ? { tex: 'lint', tint: 0xeae4dc, uv: 10 } : grass(0x9ca06e);
+      lid: Mat = w.top === 'yard' ? { tex: 'setts', tint: 0xb8aa92, uv: 5 } : w.top === 'lint' ? { tex: 'lint', tint: 0xeae4dc, uv: 10 } : grass(0x9ca06e);
     b.box(lo[0], lo[1], lo[2], hi[0], hi[1], hi[2], lid, 't');
     yield;
   }
@@ -223,8 +231,8 @@ function* brickwork(b: Brush) {
   yield;
   for (const [z, y] of [[-8, -112], [18, -110], [42, -113]] as const) {
     b.rope([92, y, z], [122, y + 3, z + 4], 0.12, { tex: 'twist', tint: 0xa08a70 }, 2);
-    for (let i = 0; i < 5; i++) b.pane(97 + i * 5, y - 7.6 - (i === 2 ? 1 : 0), z + 1.4 + i * 0.6, 0, 3.6, 7, { tex: 'weave', tint: [0xa8402e, 0x35588c, 0xc9a23c, 0xb8553a, 0x4f7a6a][(i + z) % 5 < 0 ? 0 : (i + z) % 5], uv: 4 }, undefined, 0);
-    for (let i = 0; i < 5; i++) b.pane(97 + i * 5, y - 7.6 - (i === 2 ? 1 : 0), z + 1.4 + i * 0.6, Math.PI, 3.6, 7, { tex: 'weave', tint: [0xa8402e, 0x35588c, 0xc9a23c, 0xb8553a, 0x4f7a6a][(i + z) % 5 < 0 ? 0 : (i + z) % 5], uv: 4 }, undefined, 0);
+    for (let i = 0; i < 5; i++) b.pane(97 + i * 5, y - 7.6 - (i === 2 ? 1 : 0), z + 1.4 + i * 0.6, 0, 3.6, 7, { tex: 'weave', tint: [0xa8402e, 0x35588c, 0xc9a23c, 0xb8553a, 0x4f7a6a][(i + z) % 5 < 0 ? 0 : (i + z) % 5], uv: 4, thin: 1 }, undefined, 0);
+    for (let i = 0; i < 5; i++) b.pane(97 + i * 5, y - 7.6 - (i === 2 ? 1 : 0), z + 1.4 + i * 0.6, Math.PI, 3.6, 7, { tex: 'weave', tint: [0xa8402e, 0x35588c, 0xc9a23c, 0xb8553a, 0x4f7a6a][(i + z) % 5 < 0 ? 0 : (i + z) % 5], uv: 4, thin: 1 }, undefined, 0);
   }
   for (const c of chimneys) {
     const m: Mat = { ...brick, tint: 0xb4876c },
@@ -241,7 +249,7 @@ function* brickwork(b: Brush) {
 
 /** What stands of the mill that was round it all. */
 function* remains(b: Brush) {
-  const old: Mat = { ...brick, tint: 0xb79a80 },
+  const old: Mat = { tex: 'ruinbrick', tint: 0xc7ab92, uv: 6 },
     ivy = grass(0x7f8b58, 6);
   /** An arch between two piers: its underside and both its faces. */
   const arch = (p: P3, q: P3, y: number, wide: number, thick: number) => {
@@ -297,7 +305,7 @@ function* remains(b: Brush) {
 
 /** Signs that somebody could go there: a track up the cliff, a jetty with a lamp, a boat, a house on the hill with its window lit, walls between fields. */
 function* walkers(b: Brush) {
-  const path: Mat = { tex: 'rubble', tint: 0xe0cfa6, uv: 5 },
+  const path: Mat = { tex: 'roughway', tint: 0xe4d6b4, uv: 5 },
     wood: Mat = { tex: 'wetwood', tint: 0x9a8a70 };
   const strip = (pts: P3[], w: number, m: Mat) => {
     for (let i = 1; i < pts.length; i++) {

@@ -147,9 +147,9 @@ function* reed(b: Brush) {
 /** The finished cloth: down from the breast beam, and round and round. */
 function* roll(b: Brush) {
   const [x0, x1] = cloth.x,
-    red: Mat = { tex: 'weave', tint: 0xb06a52, uv: 6 },
-    gold: Mat = { tex: 'weave', tint: 0xc9a35e, uv: 6 },
-    blue: Mat = { tex: 'weave', tint: 0x55708a, uv: 6 };
+    red: Mat = { tex: 'damask', tint: 0xb8624a, uv: 7, thin: 1 },
+    gold: Mat = { tex: 'weave', tint: 0xd8b06a, uv: 6, thin: 1 },
+    blue: Mat = { tex: 'damask', tint: 0x55708a, uv: 7, thin: 1 };
   const strips: [number, number, Mat][] = [[x0, -78, gold], [-78, -46, red], [-46, -40, gold], [-40, 10, red], [10, 16, gold], [16, 48, red], [48, x1, gold]];
   const f = cloth.fall;
   for (let i = 1; i < f.length; i++)
@@ -158,7 +158,7 @@ function* roll(b: Brush) {
         [z1, y1] = f[i];
       // Both its sides.
       b.quad([a, y1, z1], [c, y1, z1], [c, y0, z0], [a, y0, z0], m);
-      b.quad([a, y0, z0], [c, y0, z0], [c, y1, z1], [a, y1, z1], { ...m, tint: 0x8d6f60, ao: 0.8 });
+      b.quad([a, y0, z0], [c, y0, z0], [c, y1, z1], [a, y1, z1], { ...m, ao: 0.9 });
     }
   yield;
   // The Roll. The outer turns are only wound over its western half; the rest is lower by twenty metres.

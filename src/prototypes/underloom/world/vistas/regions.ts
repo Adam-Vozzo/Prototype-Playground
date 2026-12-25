@@ -143,7 +143,7 @@ function bale(b: Brush, R: Rooms, x: Box) {
   const hang = (side: 'n' | 's' | 'e' | 'w', y: number, h: number, out: number, tint: number, wide = 1) => {
     const s = wallOf(x, side),
       k = s.w * wide;
-    b.at(s.x, 0, s.z, s.yaw, () => b.quad([-k / 2, y - h, out * 1.5], [k / 2, y - h, out * 1.5], [k / 2, y, out], [-k / 2, y, out], { tex: 'fringe', tint }, [[0, 0], [k / 5, 0], [k / 5, 1], [0, 1]]));
+    b.at(s.x, 0, s.z, s.yaw, () => b.quad([-k / 2, y - h, out * 1.5], [k / 2, y - h, out * 1.5], [k / 2, y, out], [-k / 2, y, out], { tex: 'fringe', tint, thin: 0.7 }, [[0, 0], [k / 5, 0], [k / 5, 1], [0, 1]]));
   };
   for (const side of SIDES) {
     const air = R.free(x, side, true),
@@ -388,7 +388,7 @@ function* open(b: Brush, of: (id: string) => number) {
       h = b.pick(12, 34),
       w = b.pick(5, 11);
     b.at(x, 0, z, b.rand() * 6.3, () => {
-      const m: Mat = { tex: i % 3 ? 'fringe' : 'eaten', tint: [0xa8674a, 0x9c8f6c, 0x7f8f6a, 0xb0a07c][i % 4] };
+      const m: Mat = { tex: i % 3 ? 'fringe' : 'eaten', tint: [0xa8674a, 0x9c8f6c, 0x7f8f6a, 0xb0a07c][i % 4], thin: 1 };
       for (const f of [0, Math.PI]) b.pane(0, -27 - h, 0, f, w, h, m, [[0, 0], [w / 5, 0], [w / 5, 1], [0, 1]], 0.05);
     });
   }
