@@ -93,8 +93,20 @@ const open = (id, how) => async (d) => {
   await how(d);
   return d.until(() => !!d.g.save.doors[id], 8, `${id} to give`);
 };
+/** A curtain of wax a room has hung in an open doorway: flame against it until it's down. */
+const melt = (id) => async (d) => {
+  const { p } = d,
+    near = () => d.g.things.all.filter((e) => !e.gone && e.kind === 'seal').sort((a, b) => flat(a.pos, p.pos) - flat(b.pos, p.pos))[0],
+    wax = near();
+  if (!wax || flat(wax.pos, p.pos) > 7) return d.fail(`no wax hangs at ${id}`);
+  await d.until(() => (d.lean(wax.pos), flat(wax.pos, p.pos) < 1), 5, 'the wax to be in reach');
+  d.still();
+  await burn(d);
+  return d.until(() => wax.gone, 9, `the wax at ${id} to go`);
+};
 const ring = (d) => d.tap('toll'),
-  burn = (d) => d.tap('wick'),
+  // The same button puts it out: it may still be alight from the trial before.
+  burn = async (d) => d.p.flame || d.tap('wick'),
   pull = async (d) => (d.press('use'), await d.wait(6), d.press('use', false));
 
 const trials = {
@@ -132,6 +144,8 @@ const trials = {
   tacking: { has: 'running+tacking', room: 'drifts.needleroom', at: [-3, 0.1, 7.6], go: [pins([-3, 0, 9.6], 7.7)] },
   toll: { has: 'toll', room: 'thrums.westfray', spot: 'th-19', go: [open('th-19', ring), 'th-19'] },
   wick: { has: 'wick', room: 'dye.waxworks', spot: 'dy-14', go: [open('dy-14', burn), 'dy-14'] },
+  wax12: { has: 'running+wick', room: 'dye.madder', spot: 'dy-12', go: [melt('dy-12'), 'dy-12'] },
+  wax15: { has: 'running+catch+wick', room: 'dye.dryingloft', spot: 'dy-15', go: [melt('dy-15'), 'dy-15'] },
   unpick: { has: 'unpick', room: 'moth.hole', spot: 'ro-moth', go: [open('ro-moth', pull), 'ro-moth'] },
   rack: { has: 'running+tacking+bias', room: 'creel.crabshelf', spot: 'cr-4', through: ['cr-14'] },
   stair: { has: 'running+tacking+ladder', room: 'creel.turning', spot: 'cr-3', through: ['cr-5'] },

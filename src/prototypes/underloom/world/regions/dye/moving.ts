@@ -26,7 +26,7 @@ export function handle(r: Room, id: string, at: V3 | P3, label: string, use: () 
 export function wax(r: Room, id: string, at: V3 | P3, yaw: number, wide: number, high: number, then?: () => void) {
   const key = 'wax:' + id;
   if (r.get(key)) return then?.();
-  seal(r.game, 'wax', Array.isArray(at) ? r.p(...at) : at, {
+  r.add(seal(r.game, 'wax', Array.isArray(at) ? r.p(...at) : at, {
     yaw,
     wide,
     high,
@@ -35,7 +35,7 @@ export function wax(r: Room, id: string, at: V3 | P3, yaw: number, wide: number,
       r.set(key);
       then?.();
     },
-  });
+  }));
 }
 /** The curtain across a planned door. */
 export function waxDoor(r: Room, door: string, then?: () => void) {
