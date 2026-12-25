@@ -471,7 +471,7 @@ const plan: BossPlan = {
   phases: [
     {
       says: 'Somebody has come near the egg. It goes up, and the storm goes with it.',
-      hp: 160,
+      hp: 260,
       rest: 1.1,
       moves: {
         bolt: { ...bolt, does: 'The Crook begins to hum, and the hair on your hat stands up. Then it strikes: you, or a better thing if you are beside one.', tell: 1.6, sure: 0.56, recover: 0.7, weight: 1.6 },
@@ -482,7 +482,7 @@ const plan: BossPlan = {
     },
     {
       says: 'It has remembered that there is something on the end of the string.',
-      hp: 180,
+      hp: 270,
       rest: 1,
       moves: {
         swing: { does: 'Hangs there, and swings the key round on the end of its string, twice, at the height of a shin.', tell: 1.4, active: 1.5, recover: 1, harm: 1, danger: [{ kind: 'sweep', long: 7.6, from: 180, to: -360, thick: 1.2, high: 0.9, inner: 5.4 }], answers: ['jump', 'close'], near: 4.6, far: 7.6, weight: 1.4 },
@@ -494,7 +494,7 @@ const plan: BossPlan = {
     },
     {
       says: 'It sits down on what it was sitting on, and it will not be moved. All right: get on.',
-      hp: 200,
+      hp: 300,
       rest: 1,
       moves: {
         lash: { does: 'Brings its tail right round over the slates, bows and all.', tell: 1.15, active: 0.9, recover: 1, harm: 1, danger: [{ kind: 'sweep', long: 11, from: 120, to: -240, thick: 0.7, high: 0.8, inner: 4.4 }], answers: ['jump', 'close'], far: 11 },
