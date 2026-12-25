@@ -12,7 +12,7 @@ import { tones } from './glass';
 
 type Page = 'log' | 'pockets' | 'controls' | 'settings' | 'travel' | 'over';
 
-export function makeMenu(host: HTMLElement, game: Game, desk: Desk) {
+export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: () => void) {
   let open = false,
     page: Page | null = null;
   const list = h('nav', { class: 'ul-menu-list', 'aria-label': 'Menu' }),
@@ -41,6 +41,12 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk) {
     const cards = Object.keys(game.save.log).length;
     const rows = [
       item('Resume', close),
+      game.area.id === 'sampler'
+        ? null
+        : item('Map', () => {
+            close();
+            onmap();
+          }),
       tab('log', 'Logbook', cards ? String(cards) : undefined),
       tab('pockets', 'Pockets'),
       tab('controls', 'Controls'),

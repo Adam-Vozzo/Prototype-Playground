@@ -17,6 +17,8 @@ export interface Layer {
   key?(e: KeyboardEvent): boolean;
   /** Esc, pad B. */
   back(): void;
+  /** Pad Start, when it isn't to close the layer. */
+  menu?(): void;
   /** What to focus when it opens. */
   first?(): HTMLElement | null;
 }

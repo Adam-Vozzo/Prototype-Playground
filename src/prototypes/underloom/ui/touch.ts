@@ -1,5 +1,5 @@
 /** Thumbs. A floating stick on the left, look anywhere on the right, and a cluster of named buttons under the right thumb. */
-import { ArrowUp, ChevronsDown, ChevronsRight, Crosshair, Hand, Menu as MenuIcon, Pin, ScanSearch, Spline, Swords, Wrench, HeartPulse } from 'lucide';
+import { ArrowUp, ChevronsDown, ChevronsRight, Crosshair, Hand, Map as MapIcon, Menu as MenuIcon, Pin, ScanSearch, Spline, Swords, Wrench, HeartPulse } from 'lucide';
 import { h } from '../../../lib/dom';
 import { icon, type IconNode } from '../../../lib/icon';
 import type { Action } from '../game/input';
@@ -9,7 +9,7 @@ import { tapDrops } from './parts';
 const TURN = 0.0062; // radians per pixel of thumb
 const REACH = 50; // stick radius, px
 
-export function makeTouch(host: HTMLElement, game: Game, onmenu: () => void, onbench: () => void) {
+export function makeTouch(host: HTMLElement, game: Game, onmenu: () => void, onbench: () => void, onmap: () => void) {
   const { input } = game,
     v = input.virtual;
   const nub = h('span', { class: 'ul-nub' }),
@@ -170,7 +170,8 @@ export function makeTouch(host: HTMLElement, game: Game, onmenu: () => void, onb
   lock.classList.add('is-maybe');
   const pause = h('button', { type: 'button', class: 'ul-thumb ul-thumb-menu', onclick: onmenu }, icon(MenuIcon, 20) as unknown as Node, h('span', {}, 'Menu'));
   const bench = h('button', { type: 'button', class: 'ul-thumb ul-thumb-bench', onclick: onbench }, icon(Wrench, 20) as unknown as Node, h('span', {}, 'Bench'));
-  top.append(pause, bench);
+  const map = h('button', { type: 'button', class: 'ul-thumb ul-thumb-map', onclick: onmap }, icon(MapIcon, 20) as unknown as Node, h('span', {}, 'Map'));
+  top.append(pause, map, bench);
 
   function letGo() {
     v.down.clear();
@@ -220,6 +221,7 @@ export function makeTouch(host: HTMLElement, game: Game, onmenu: () => void, onb
       // the hero can be made to drop the lens; the button must not go on claiming it's up
       if (lens.getAttribute('aria-pressed') === 'true' && !v.down.has('lens')) lens.setAttribute('aria-pressed', 'false');
       bench.hidden = game.area.id !== 'sampler';
+      map.hidden = !bench.hidden;
     },
     letGo,
     dispose() {

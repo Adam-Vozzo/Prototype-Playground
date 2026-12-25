@@ -10,7 +10,9 @@ import { fontCss } from './fonts';
 import { makeGlass } from './glass';
 import { makeHints } from './hints';
 import { makeHud } from './hud';
+import { makeKnown } from './known';
 import { makeLens } from './lens';
+import { makeMap } from './map/map';
 import { makeMenu } from './menu';
 import { cap, nameOf, padHeld, padNav, steer, tapDrops, type Desk, type Layer, type Nav } from './parts';
 import { ink, surfaces } from './pix';
@@ -49,6 +51,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     game,
     () => !layers.length && menu.show(),
     () => bench.show(),
+    () => !layers.length && map.show(),
   );
   const bench = makeBench(root, game, (open) => {
     root.classList.toggle('has-bench', open);
@@ -186,7 +189,10 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   addEventListener('pointerdown', (e) => e.pointerType === 'touch' && (input.device = 'touch'), { signal: game.signal, capture: true });
   if (matchMedia('(pointer: coarse) and (hover: none)').matches) input.device = 'touch';
 
-  const menu = makeMenu(panels, game, desk),
+  let mapPx = 2;
+  const known = makeKnown(game),
+    map = makeMap(panels, game, desk, known, () => mapPx);
+  const menu = makeMenu(panels, game, desk, () => map.show()),
     talk = makeTalk(panels, game, desk),
     lens = makeLens(glass, lensBox),
     pad = padNav();
@@ -201,6 +207,8 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     const want = Math.max(1, Math.min(3, Math.min(w / 600, t / 340)));
     const px = Math.max(1, Math.round(want * dpr)) / dpr;
     root.style.setProperty('--px', px + 'px');
+    // a phone's map is drawn a little coarser than its instruments, or the thread is too fine to see
+    mapPx = Math.max(px, Math.round(1.5 * dpr) / dpr);
     glass.size(w, t, px);
     hud.scale(px);
     talk.size(Math.min(px, w < 560 || t < 480 ? Math.max(1, Math.round(1.2 * dpr) / dpr) : px));
@@ -208,6 +216,16 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   const watch = new ResizeObserver(fit);
   watch.observe(root);
   fit();
+
+  /* ---------- the map ---------- */
+  const CORNER = { w: 66, h: 50 };
+  /** The small view is for a screen with room to spare; on a phone it has to be asked for. */
+  const cornerOn = () => (game.save.settings.corner ?? input.device !== 'touch') && !bench.open && game.area?.id !== 'sampler';
+  let calm = 1.5;
+  /** The map is laid out while nothing much is happening, so that opening it is instant. */
+  function idle(dt: number) {
+    if (calm > 0 && (calm -= dt) <= 0) map.prepare();
+  }
 
   /* ---------- words that come and go ---------- */
   let cardLeft = 0,
@@ -353,9 +371,18 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
         if (!layers.length) {
           if (bench.open) bench.close(true);
           else if (!fading) menu.show();
-        } else if (top?.pause && input.device === 'pad') top.back();
+        } else if (top?.pause && input.device === 'pad') top.menu ? top.menu() : top.back();
       }
       if (input.pressed('bench') && !busy) bench.show();
+      if (input.pressed('map') && !busy) {
+        // the Sampler is on no map, and what it has instead is a workbench
+        if (game.area.id !== 'sampler') map.show();
+        else if (bench.open) bench.close(true);
+        else bench.show();
+      }
+      known.look(dt);
+      map.update(dt);
+      idle(dt);
       if (top?.pause) game.hitstop(0.03);
       root.dataset.device = input.device;
 
@@ -408,6 +435,8 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       grab.classList.toggle('is-in', unheld > 2.5 && unheld < 9);
     },
 
+    draw: (renderer) => map.draw(renderer),
+
     overlay(renderer) {
       const p = game.player,
         cam = game.camera;
@@ -436,6 +465,11 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
           }
         }
       }
+      if (clear && !p.lens && cornerOn()) {
+        const e = Math.round(14 / glass.px),
+          x = glass.w - CORNER.w - e;
+        map.corner(renderer, { x, y: root.clientHeight / glass.px - e - CORNER.h, ...CORNER }, glass.pen(), glass.px, x, e);
+      }
       if (!clear || p.lens || !p.lock) lockName.classList.remove('is-in');
       glass.end();
       hang(clear && !p.lens && !p.seizedBy);
@@ -446,6 +480,8 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     dispose() {
       watch.disconnect();
       input.release();
+      known.dispose();
+      map.dispose();
       hints.dispose();
       talk.dispose();
       bench.dispose();
