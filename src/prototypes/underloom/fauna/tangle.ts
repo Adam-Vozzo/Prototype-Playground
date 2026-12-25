@@ -137,7 +137,7 @@ function keep(c: Creature, m: Mood): Behaviour {
   return {
     name: 'holding on',
     urgent: true,
-    want: () => (c.holding() ? 0.97 : 0),
+    want: () => (c.holding() ? 0.85 : 0),
     enter() {
       since = 0;
       squeeze = 2.2;
@@ -313,7 +313,10 @@ const tangle: Nature = {
     c.needs.hunger = Math.max(c.needs.hunger, 0.55);
     const { solids } = c.game,
       hangs = c.up.y < 0.5,
-      out = new T.Vector3();
+      out = new T.Vector3(),
+      // The rest of a long one lies about on the floor.
+      drop = Math.min(rig.size.height, (hangs && solids.ray(p.copy(c.root).addScaledVector(c.up, 0.15), c.up, 12)?.distance) || 99);
+    if (hangs) c.height = drop;
 
     /** Something to climb, for as long as it doesn't mind. */
     const climbable = (yes: boolean) => {
@@ -334,7 +337,7 @@ const tangle: Nature = {
       const now = c.game.time,
         full = c.needs.hunger < FULL,
         hero = c.game.player;
-      if (hangs) c.height = c.act === 'cringe' ? rig.size.height * 0.35 : rig.size.height;
+      if (hangs) c.height = c.act === 'cringe' ? drop * 0.35 : drop;
       else c.height = showing() && c.act !== 'cringe' && c.act !== 'slack' && c.act !== 'seen' ? 1.5 * size : 0.3 * size + 0.1;
       rig.fed = clamp((FULL + 0.15 - c.needs.hunger) * 2);
       const water = c.around.pool(c.focus(p));
@@ -368,9 +371,10 @@ const tangle: Nature = {
         for (const e of c.society.bodies) {
           if (e === c || e.gone || e.carriedBy || flat(e.pos, c.root) > 3.2 * size) continue;
           const d = reachOf(m, e, out);
-          if (d > 0.22) continue;
-          if (e.vel.lengthSq() > 0.4) rig.brush(out, e.vel);
-          if (d > 0.12 || full || lash || !wanted(c, e) || (e.hp ?? 0) <= 0) continue;
+          if (d > 0.3) continue;
+          if (d < 0.22 && e.vel.lengthSq() > 0.4) rig.brush(out, e.vel);
+          // Once it is feeling about, near is as good as touching.
+          if (d > (c.act === 'reach' ? 0.28 : 0.12) || full || lash || !wanted(c, e) || (e.hp ?? 0) <= 0) continue;
           m.touch = e;
           m.felt = now;
         }

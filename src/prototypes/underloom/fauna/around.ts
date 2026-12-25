@@ -75,6 +75,7 @@ export class Around {
       const heat = Math.max((e as Partial<Creature>).dead ? 0 : ((e as Partial<Creature>).nature?.warm ?? 0), e.matter?.heat ?? 0);
       if (heat > 0.1 && !fires.includes(e)) this.warm.push({ at: e.pos, power: heat, radius: 2.5 + 2.5 * heat, who: e });
     }
+    if (game.player.flame) this.warm.push({ at: game.player.pos, power: 0.8, radius: 3.2, who: game.player });
     for (const z of game.solids.zones)
       if (z.id === 'warm' && z.on !== false) this.warm.push({ at: z.box.getCenter(new T.Vector3()).setY(z.box.min.y), power: 1, radius: 1 + z.box.getSize(p).length() * 0.5, who: null });
     this.link();

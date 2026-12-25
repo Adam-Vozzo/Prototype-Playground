@@ -580,7 +580,7 @@ export class Creature implements Entity {
     this.root.copy(this.pos);
     this.up.copy(up ?? UP);
     const over = !up && this.nature.rooted === 'over' ? solids.ray(v, UP, this.height + 2.2) : null;
-    if (over && over.normal.y < -0.5 && over.distance > this.height * 0.9) up = DOWN;
+    if (over && over.normal.y < -0.5 && over.distance > this.height * 0.8) up = DOWN;
     let best = up ? 9 : 1.6;
     for (const d of up ? [z.copy(up).negate()] : SIDES) {
       const hit = solids.ray(v, d, best);
@@ -936,7 +936,7 @@ export class Creature implements Entity {
     if (this.rest) this.wish.set(this.rest.x - this.pos.x, 0, this.rest.z - this.pos.z).normalize();
   }
   /** Normal of the ground underfoot. */
-  private readonly slope = new T.Vector3(0, 1, 0);
+  readonly slope = new T.Vector3(0, 1, 0);
   private walking(dt: number) {
     const { solids } = this.game,
       { body } = this,
@@ -1366,6 +1366,8 @@ export class Creature implements Entity {
     }
   }
   dispose() {
+    // Lists of who is about are a moment old: a room thrown away must not leave ghosts in them.
+    this.gone = true;
     this.release(0);
     if (this.carriedBy) {
       const p = this.game.player;

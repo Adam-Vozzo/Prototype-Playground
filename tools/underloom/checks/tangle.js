@@ -17,8 +17,7 @@ const hang = (at, more = {}) => spawn(g, 'tangle', at, { size: 1.1, ...more });
 
 /* A rope until it is leaned on; then half a second of warning; then it holds, hurts a little, and tires. */
 let s = await room();
-const children = g.scene.children.length,
-  bars = g.solids.bars.size;
+const bars = g.solids.bars.size;
 g.cheats.god = false;
 player.hp = player.hpMax;
 player.place(V(0, 0, 5), Math.PI);
@@ -89,6 +88,8 @@ for (const [name, act] of Object.entries(ways)) {
 
 /* Fed, it is a ladder. Hungry again, it is not. */
 s = await room();
+const shown = () => g.scene.children.filter((o) => o.type !== 'Object3D').length, // the hero keeps bare points of its own there
+  children = shown();
 a = await hang(V(0, 0, 0));
 const nib = await spawn(g, 'nib', V(0, 0, 0));
 await holds(nib);
@@ -141,7 +142,7 @@ g.run(0.2);
 for (const c of [...s.creatures]) c.gone = true;
 g.run(0.2);
 expect(g.solids.bars.size === bars, 'it leaves its bar behind');
-out.left = g.scene.children.length - children;
+out.left = shown() - children;
 expect(out.left <= 0, out.left + ' things left in the scene');
 expect(out.msAStep < 0.35, 'too dear: ' + out.msAStep + ' ms');
 return { ok: !failed.length, failed, ...out };
