@@ -40,7 +40,7 @@ export const rigs: Record<Species, RigMaker> = {
   pike: none,
   deckle: none,
   punch: none,
-  kite: none,
+  kite: late(() => import('./kite')),
   filament: none,
   bristletail: none,
   rubbing: none,

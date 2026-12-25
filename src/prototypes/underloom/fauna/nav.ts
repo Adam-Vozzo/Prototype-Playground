@@ -8,7 +8,7 @@
  */
 import * as T from 'three';
 import type { V3 } from '../game/types';
-import { GROUND_Y, type Chunk, type Solids } from '../game/solids';
+import { GROUND_Y, type Chunk, type Mover, type Solids } from '../game/solids';
 import { surfaceNames } from '../game/surfaces';
 
 /** What a kind of animal can fit through and get over. Metres. */
@@ -742,17 +742,17 @@ export class Nav {
 }
 
 /** Bend a wanted flight direction round whatever is in the way. Changes and returns `want` (unit). */
-export function steer(solids: Solids, at: V3, want: V3, look: number): V3 {
-  const hit = solids.ray(at, want, look);
+export function steer(solids: Solids, at: V3, want: V3, look: number, ignore?: Mover): V3 {
+  const hit = solids.ray(at, want, look, ignore);
   if (!hit) return want;
   // Slide along the surface, a little away from it, and favour the way that is open.
   const near = 1 - hit.distance / look;
   a.copy(want).addScaledVector(hit.normal, -want.dot(hit.normal));
   if (a.lengthSq() < 0.05) Math.abs(hit.normal.y) > 0.7 ? a.set(want.z + 0.2, 0, 0.2 - want.x) : a.set(-hit.normal.z, 0.6, hit.normal.x);
   a.normalize().addScaledVector(hit.normal, 0.25 + near * 0.8).normalize();
-  if (!solids.ray(at, a, look * 0.7)) return want.lerp(a, 0.4 + near * 0.6).normalize();
+  if (!solids.ray(at, a, look * 0.7, ignore)) return want.lerp(a, 0.4 + near * 0.6).normalize();
   b.set(-a.x, 0.4, -a.z).addScaledVector(hit.normal, 0.5).normalize();
-  if (!solids.ray(at, b, look * 0.7)) return want.copy(b);
+  if (!solids.ray(at, b, look * 0.7, ignore)) return want.copy(b);
   // Boxed in: straight back off it, and up if there is an up.
   return want.set(hit.normal.x, hit.normal.y < -0.5 ? -0.8 : 0.8, hit.normal.z).normalize();
 }

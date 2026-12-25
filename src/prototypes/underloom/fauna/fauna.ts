@@ -21,6 +21,7 @@ const later: Partial<Record<Species, () => Promise<{ default: Nature }>>> = {
   chorister: () => import('./chorister'),
   scald: () => import('./scald'),
   glim: () => import('./glim'),
+  kite: () => import('./kite'),
   tatter: () => import('./tatter'),
   linkman: () => import('./linkman'),
 };

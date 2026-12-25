@@ -428,7 +428,7 @@ export class Creature implements Entity {
       this.whisker = 0.08;
       this.want.copy(this.detour?.at ?? to).sub(this.pos).normalize();
       v.copy(this.pos).setY(this.pos.y + this.height * 0.5);
-      steer(this.game.solids, v, this.want, Math.min(d, 1.2 + speed * 0.35));
+      steer(this.game.solids, v, this.want, Math.min(d, 1.2 + speed * 0.35), this.ignore.ignore);
     }
     this.wish.copy(this.want).multiplyScalar(Math.min(1, 0.35 + d * 0.5));
     return 'going';
