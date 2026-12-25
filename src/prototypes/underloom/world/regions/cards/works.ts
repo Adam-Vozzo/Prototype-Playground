@@ -129,7 +129,7 @@ const lacestair: Shapes['lacestair'] = (m, r) => {
     m.bar([ax, 45.4, az], [bx, 45.4, bz], 0.08, { ...iron, solid: false }, 5);
     for (let i = ax === bx ? 1 : 0; i <= (ax === bx ? 2 : 3); i++) m.bar([ax + ((bx - ax) * i) / 3, 40, az + ((bz - az) * i) / 3], [ax + ((bx - ax) * i) / 3, 45.4, az + ((bz - az) * i) / 3], 0.05, deco(iron), 4);
   }
-  r.mark('ring', 3.4, 48, -6.4);
+  r.mark('ring', 1.6, 48, -8);
   // Somewhere to get off half way: the reader's own shelf, with a chair.
   deck(m, x0, -2, -9, 9, 22, { wall: 'w', rail: '' });
   k.desk(m, r, -11.8, 22, 6.6, { yaw: PI / 2 });

@@ -133,7 +133,20 @@ export const board = (from, at, r, on, most = 40) => async (d) => {
 };
 /** The same line, from wherever one is just now. */
 const swing = (at, off) => async (d) => {
-  if (!(await d.line(at, { hold: false }))) return false;
+  const was = d.tilt,
+    { g, w } = d,
+    mark = w.here.p(...at);
+  // Up is less: the camera goes under for it. Till it is looking at it.
+  d.tilt = -1;
+  for (let n = 0; n < 45 && !(n > 8 && d.p.reach?.at.distanceTo(mark) < 1); n++) {
+    const eye = g.camera.position;
+    g.rigging.yaw = Math.atan2(mark.x - eye.x, mark.z - eye.z);
+    g.rigging.pitch = -Math.atan2(mark.y - eye.y, Math.hypot(mark.x - eye.x, mark.z - eye.z));
+    await d.frame();
+  }
+  const held = await d.line(at, { hold: false });
+  d.tilt = was;
+  if (!held) return false;
   const goal = d.w.here.p(...off);
   await d.until(() => (d.lean(goal, 1), d.p.move === 'ledge' && d.press('jump', d.time % 0.4 < 0.2), d.p.grounded), 7);
   d.still();
@@ -148,14 +161,16 @@ const over = [
 ];
 /* ---------- the Laced Stair ---------- */
 const booth = [
-  board([1.6, 0, 7.4], [-0.6, 0.5, 4.6], 1.2, (q) => q.y > 37.4),
-  swing([3.4, 48, -6.4], [1.3, 40, -11.4]),
+  board([-0.6, 0, 7.2], [0.7, 0.5, 4.6], 0.9, (q) => q.y > 37.2),
+  swing([1.6, 48, -8], [1.3, 40, -11.4]),
 ];
-const outOfBooth = ring([1.3, 40, -12], [3.4, 48, -6.4], [3.4, 0, -3]);
+const outOfBooth = ring([1.3, 40, -12.6], [1.6, 48, -8], [3.4, 0, -3]);
 /* ---------- the Hall of Holes ---------- */
 const chimney = walls([-11.7, 0, 10.6], PI / 2, 13.4, [-11.7, 12, 14.6]);
 /* ---------- the Chain Drive ---------- */
-const up = [board([-2.4, 2, 1.4], [-4.4, 3.2, -4], 1.6, (q) => q.y > 47.6 && q.x < -9), [-13.4, 48, -4], [-14, 48, 4]];
+const up = [board([-2.4, 2, 1.4], [-4.4, 3.2, -4], 1.6, (q) => q.y > 47.6 && q.x < -9), [-13.4, 48, -4], [-14, 48, 4]],
+  // On over the top and down the other side.
+  down = [board([-13.2, 48, -4], [-9.2, 47.8, -4], 1, (q) => q.y < 3), [0, 2, 1]];
 
 export default {
   'cards.canyon': {
@@ -174,5 +189,7 @@ export default {
   'cards.chain': {
     'ca-9>ca-15': [...up, 'ca-15'],
     'ca-10>ca-15': [...up, 'ca-15'],
+    'ca-15>ca-9': [...down, 'ca-9'],
+    'ca-15>ca-10': [...down, 'ca-10'],
   },
 };

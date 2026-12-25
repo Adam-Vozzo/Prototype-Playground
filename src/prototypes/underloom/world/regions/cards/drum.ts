@@ -1,6 +1,6 @@
 /** The Cards, in the middle: the round Index, the copyists' dormitory in the cliff, and the room that isn't in the Index. */
 import type { Shapes } from '../../types';
-import { arc, at, b, board, c, climb, deco, drum, glow, iron, k, LAMP, lip, mix, oak, pages, panel, paper, parquet, porch, rail, ringDeck, ringStair, rock, shade, shell, side, spill, tau, tube, WHITE, written, type Coat, type Gap, type P } from './hall';
+import { arc, at, b, board, c, chance, climb, deco, drum, glow, iron, k, LAMP, lip, mix, oak, pages, panel, paper, parquet, porch, rail, ringDeck, ringStair, rock, shade, shell, side, spill, tau, tube, WHITE, written, type Coat, type Gap, type P } from './hall';
 import { cards } from './pattern';
 
 const PI = Math.PI,
@@ -137,6 +137,26 @@ const copyists: Shapes['copyists'] = (m, r) => {
     });
   for (const [i, x] of [-11.5, -5.5, 0.5, 6.5, 12.5].entries()) for (const s of [-1, 1]) if (!(i === 0 && s > 0)) bunk(x, s * 8.2, s);
   for (const x of [-8.5, -2.5, 3.5, 9.5]) for (const s of [-1, 1]) m.box(x, 0, s * 10.2, 1.3, 1.5, 1.1, { ...oak, cell: 3 }, 'b');
+  // Ten gowns on ten hooks, the same length to the finger; an eleventh hook. A candle by each bed, burnt down to the same mark.
+  const z1 = r.d / 2 - 0.6;
+  m.box(1.4, 3.3, z1 - 0.1, 27, 0.24, 0.2, deco(oak), 's');
+  for (let i = 0; i < 11; i++) {
+    const x = -11 + i * 2.5;
+    m.bar([x, 3.4, z1 - 0.2], [x, 3.5, z1 - 0.5], 0.05, deco(iron), 4);
+    if (i === 8) continue;
+    m.at(x, 0.9, z1 - 0.42, 0, () => {
+      m.lathe(0, 0, 0, [[0, 0.62], [0.9, 0.44], [1.9, 0.36], [2.3, 0.2], [2.5, 0.05]], 7, { tex: 'felt', tint: 0x8c8296, solid: false, cell: 99 }, false);
+      for (const s of [-1, 1]) m.bar([s * 0.2, 2.1, 0], [s * 0.62, 0.9, 0.05], 0.13, { tex: 'felt', tint: 0x7c7286, solid: false, cell: 99 }, 5);
+    });
+  }
+  for (const [i, x] of [-8.5, -2.5, 3.5, 9.5].entries())
+    for (const s of [-1, 1]) {
+      m.bar([x, 1.5, s * 10.2], [x, 1.86, s * 10.2], 0.09, { tex: 'plain', tint: 0xf0e4c8, solid: false, cell: 99 }, 6);
+      const lit = i === 3 && s < 0;
+      if (!lit) continue;
+      m.lathe(x, 1.86, s * 10.2, [[0, 0.03], [0.08, 0.06], [0.24, 0]], 5, { tex: 'plain', tint: LAMP, glow: 1, solid: false, cell: 99 });
+      m.lamp(x, 2.4, s * 9.7, LAMP, 8, 1.4);
+    }
   // Somebody's stove, still in, and your place beside it.
   c.pillar(m, -13, 0, 9.4, 1.4, 2.2, iron, { n: 8 });
   m.bar([-13, 2.24, 9.4], [-13, 11.6, 9.4], 0.24, deco(iron), 7);
@@ -156,9 +176,22 @@ const copyists: Shapes['copyists'] = (m, r) => {
 
 const misfile: Shapes['misfile'] = (m, r) => {
   // Two walls that belong to other rooms, and what was left between them.
-  shell(m, r, { floor: pages, north: { coat: rock }, west: { coat: { ...iron, tex: 'iron' } }, east: { coat: panel }, south: { coat: panel, shelves: [0, 9] } });
+  shell(m, r, { floor: pages, north: { coat: rock }, west: { coat: { ...iron, tex: 'iron' } }, east: { coat: panel }, south: { coat: panel } });
   for (const [x, z, h, w] of [[-7.4, -7.4, 8, 3], [-3.6, -8, 5.6, 3], [0.4, -8, 9.4, 3], [4.6, -8, 4.2, 3], [-8, -3, 6, 2.4], [-8.2, 1.4, 3.4, 2.4], [-7.6, 6, 7.4, 3]]) k.stack(m, x, 0, z, w, h, 2.4, { slip: 0.3 });
   k.desk(m, r, -1, 0, 1, { yaw: 0.9 });
+  // Everybody who was let off, along the wall, a corner turned down on each.
+  for (let i = 0; i < 9; i++)
+    for (let j = 0; j < 4; j++) {
+      const x = -7.6 + i * 1.86 + chance(m, i, j, 0) * 0.4,
+        y = 1.3 + j * 1.25 + chance(m, i, j, 0, 3) * 0.3,
+        f = 0.3;
+      m.at(x, y, r.d / 2 - 0.68, PI, () => {
+        const face: Coat = { tex: 'punched', tint: shade(0xf2e4c4, 0.86 + 0.2 * chance(m, i, j, 0, 7)), solid: false, cell: 99, double: true };
+        m.poly([[-0.62, 0, 0], [0.62, 0, 0], [0.62, 0.8 - f, 0.02], [0.62 - f, 0.8, 0.02], [-0.62, 0.8, 0]], face);
+        m.poly([[0.62, 0.8 - f, 0.03], [0.62 - f, 0.8, 0.03], [0.62 - f * 0.9, 0.8 - f * 0.9, 0.12]], { tex: 'plain', tint: 0xb89c6c, solid: false, cell: 99, double: true });
+        m.box(0, 0.84, 0, 0.07, 0.07, 0.1, { tex: 'brass', tint: k.hue.brass, solid: false, cell: 99 });
+      });
+    }
   k.cardstair(m, 3, 0, 5.4, 2.4, 2.2, 2.6, { yaw: 1 });
   r.mark('drawer', -3.6, 0, -6);
   r.mark('item:ca-page-misfile', -2.4, 0, -4.4);
