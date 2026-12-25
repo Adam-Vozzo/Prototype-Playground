@@ -52,7 +52,7 @@ export function conveyor(r: Room, q: Run, wide: number, speed: number, tint: num
   return state;
 }
 
-/** A bobbin on rails. Whoever stands on it and walks makes it walk; left alone it goes home. */
+/** A bobbin on rails. Whoever stands on it and walks makes it walk; left alone it goes home. Until somebody has, it rocks a little, to be noticed. */
 export function roller(r: Room, q: Run & { start: number }, tint: number): { along: number; pace: number } {
   const { m } = r,
     a = r.p(...q.a),
@@ -80,18 +80,20 @@ export function roller(r: Room, q: Run & { start: number }, tint: number): { alo
   body.mover!.tick(1 / 60);
   body.mover!.tick(1 / 60);
   let alone = 9,
+    known = r.get('rolled'),
     rumble = 0;
   r.every((dt) => {
     const p = r.game.player,
       on = p.grounded && Math.abs(p.pos.x - at.x) < ROLL_LONG / 2 && Math.abs(p.pos.z - at.z) < ROLL && Math.abs(p.pos.y - at.y - ROLL) < 0.2,
       wish = on ? p.wish.dot(dir) : 0;
     alone = on ? 0 : alone + dt;
-    const want = on ? wish * (r.game.input.held('dash') ? 7.6 : 5) : alone > 5 && Math.abs(state.along - home) > 0.1 ? Math.sign(home - state.along) * 1.6 : 0;
+    if (on && Math.abs(wish) > 0.3 && !known) r.set('rolled', (known = 1));
+    const want = on ? wish * (r.game.input.held('dash') ? 7.6 : 5) : !known && Math.abs(state.along - home) < 1.6 ? Math.sin(r.game.time * 0.9) * 0.9 : alone > 5 && Math.abs(state.along - home) > 0.1 ? Math.sign(home - state.along) * 1.6 : 0;
     state.pace += (want - state.pace) * (1 - Math.exp(-dt * (on ? 3.4 : 1.2)));
     state.along += state.pace * dt;
     const end = state.along < 0 ? 0 : state.along > long ? long : null;
     if (end !== null) {
-      if (Math.abs(state.pace) > 1.5) r.game.sound.play('thud', at, { gain: Math.min(1, Math.abs(state.pace) / 6) });
+      if (Math.abs(state.pace) > 1.5) r.game.sound.play('quill.knock', at, { gain: Math.min(1, Math.abs(state.pace) / 6) });
       state.along = end;
       state.pace *= -0.15;
     }
@@ -103,7 +105,7 @@ export function roller(r: Room, q: Run & { start: number }, tint: number): { alo
     }
     if (Math.abs(state.pace) > 0.6 && (rumble -= Math.abs(state.pace) * dt) < 0) {
       rumble = 1.7;
-      r.game.sound.play('wood-roll', at, { gain: 0.5 });
+      r.game.sound.play('step-wood', at, { gain: 0.6, pitch: 0.55 });
     }
   });
   return state;
@@ -165,7 +167,7 @@ export function stairOnThread(r: Room): { readonly held: boolean; readonly pace:
       on = p.grounded && up > 0.4 && Math.abs(d - R) < size * 0.62 && up < high;
     const was = held;
     held = pinned();
-    if (held && !was) r.game.sound.play('wood-stop', p.pos);
+    if (held && !was) r.game.sound.play('pin-stick', p.pos, { pitch: 0.6 });
     // After the last row everything here is rewound: then it goes up by itself.
     const want = held ? 0 : r.flag('#row') ? -1.5 : on ? Math.min(4.6, Math.max(0, (up - 1.6) * 0.42)) : 0;
     pace = held ? 0 : pace + (want - pace) * (1 - Math.exp(-dt * 5));
@@ -184,7 +186,7 @@ export function stairOnThread(r: Room): { readonly held: boolean; readonly pace:
     set(down);
     if (Math.abs(pace) > 0.3 && (creak -= Math.abs(step)) < 0) {
       creak = rise;
-      r.game.sound.play('wood-creak', p.pos, { gain: 0.4 });
+      r.game.sound.play('quill.knock', p.pos, { gain: 0.4, pitch: 0.7 });
     }
   });
   return {
@@ -265,7 +267,7 @@ export function ropeLadder(r: Room, at: Mark, foot: number, key: string) {
     roll.node.visible = false;
     ladder.node.visible = true;
     m.hold([x, foot + 0.1, z], [x, top + 0.7, z], 'pole');
-    if (!quiet) r.game.sound.play('rope-drop', at.at);
+    if (!quiet) r.game.sound.play('line-latch', at.at, { pitch: 0.7 });
   };
   ladder.node.visible = false;
   if (r.get(key)) return down(true);

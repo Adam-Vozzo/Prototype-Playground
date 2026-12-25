@@ -69,4 +69,4 @@ export const THREADS = { n: 9, apart: 1.5, one: { a: [9, 41.9, 0], b: [-20.6, 27
 /** The hoist: the cage's middle, its side, and where it stops: the Run, Selvage, the head. */
 export const CAGE = { x: 5.3, z: 0.3, size: 3.4, stops: [30, 56, 98] };
 /** The landings of the zigzag: height, and which side of the shaft. An eye hangs over the lip of each. */
-export const LANDINGS: [number, 1 | -1][] = [[39, 1], [48, -1], [56, 1], [66, -1], [77, 1], [88, -1], [98, 1]];
+export const LANDINGS: [number, 1 | -1][] = [[39, 1], [48, -1], [57, 1], [66, -1], [77, 1], [88, -1], [98, 1]];

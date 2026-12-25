@@ -305,6 +305,32 @@ const shapes: Shapes = {
     for (const z of [-8.6, 0.8, 8.6]) m.box(6.7, 0, z, 0.4, 3.4, 0.4, post, 'tb');
     // A chair by a full bobbin, and somebody in it.
     bobbin(m, -5.2, 0, 1.2, 7.6, { tint: threads[0], wide: 0.3, n: 14, full: 1 });
+    const oak = { ...wood, tint: 0x7a5434, cell: 99 },
+      coat = deco({ tex: 'cloth', tint: 0x5c4a3c }),
+      hand = deco({ tint: 0xcdb692 });
+    m.at(-0.6, 0, -1, -W - 0.12, () => {
+      // The chair: four metres to the top of its back, and that is what one sees from the door.
+      m.box(0, 1.5, 0, 1.7, 0.18, 1.6, oak, '');
+      for (const x of [-0.75, 0.75]) for (const z of [-0.7, 0.7]) m.box(x, 0, z, 0.16, z < 0 ? 4.1 : 1.5, 0.16, oak, 'b');
+      for (let i = 0; i < 5; i++) m.box(-0.5 + i * 0.25, 1.7, -0.7, 0.1, 2.2, 0.08, oak, 'tb');
+      m.box(0, 3.8, -0.7, 1.7, 0.3, 0.14, oak);
+      // Sitting as people sit who have only stopped for a minute. Knees together, coat buttoned, chin down.
+      for (const s of [-1, 1]) {
+        beam(m, [s * 0.24, 1.86, -0.3], [s * 0.26, 1.9, 0.95], 0.3, 0.3, coat);
+        beam(m, [s * 0.26, 1.9, 0.95], [s * 0.24, 0.1, 1.05], 0.22, 0.22, coat);
+        m.box(s * 0.24, 0, 1.2, 0.24, 0.14, 0.5, deco({ tint: 0x3a2c22 }), 'b');
+      }
+      beam(m, [0, 1.7, -0.36], [0, 3.2, -0.2], 0.74, 0.42, coat);
+      turned(m, 0, 3.24, -0.02, [[0, 0.1], [0.12, 0.2], [0.34, 0.2], [0.5, 0.08]], 8, hand);
+      turned(m, 0, 3.62, -0.06, [[0, 0.3], [0.04, 0.32], [0.05, 0.2], [0.3, 0.17], [0.32, 0.02]], 9, deco({ tint: 0x4a3a30 }));
+      // One hand in the lap. The other has been out on the thread long enough to wear a groove.
+      beam(m, [-0.42, 3, -0.2], [-0.5, 2.1, 0.2], 0.16, 0.16, coat);
+      beam(m, [-0.5, 2.1, 0.2], [-0.05, 2.06, 0.62], 0.12, 0.12, hand);
+      beam(m, [0.42, 3, -0.2], [0.66, 2.3, 0.7], 0.16, 0.16, coat);
+      beam(m, [0.66, 2.3, 0.7], [0.5, 2.7, 2.1], 0.12, 0.12, coat);
+      for (let i = 0; i < 4; i++) beam(m, [0.46 + i * 0.05, 2.7 - i * 0.03, 2.1], [0.42 + i * 0.07, i ? 2.4 - i * 0.05 : 2.78, i ? 2.36 : 2.9], 0.045, 0.045, hand);
+    });
+    tube(m, [[-4, 2.84, -1.4], [9.6, 3.4, -2.4]], 0.02, deco({ tint: threads[0] }), { n: 3, caps: false });
     lampHung(m, r, 5, 11.4, -4, 2, { reach: 12, power: 0.9 });
     m.lamp(-1, 6, 3, hue.day, 14, 1.4);
     spot(r, 'cr-notion-magpie', -1.6, 0, 3.6);

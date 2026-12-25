@@ -6,7 +6,9 @@
  * Parts are listed at the bottom, by room and the doors they join; several with commas. `failed` should say 'nothing'. A route is a list of
  * points in the room's own space (x east, y up, z south). The hero steers for each in turn and jumps when something stands in the way or the
  * floor stops. Words after a point: 'sprint', 'drop' (let yourself fall), 'climb' (up a pole to that height, then off towards the next point),
- * 'line' (throw the line at this point, be pulled there and thrown on towards the next), 'ride:4' (stay on whatever carries you, and jump 4 m before the point), 'still' (wait), 'hop' (jump first).
+ * 'line' (throw the line at this point, be pulled there and thrown on towards the next), 'ride:4' (stay on whatever carries you, and jump 4 m before the point), 'still' (wait), 'hop' (jump first), 'collar' (a small floor with something in the middle
+ * of it), 'land' (come down there after the line), 'grab' (until hands or feet
+ * have a line or a pole), 'cable' (along the line one is on, to its end).
  */
 const p = g.player,
   w = g.world,
@@ -47,7 +49,7 @@ const wait = async (s) => {
 async function line(at) {
   for (let i = 0; i < 4; i++) {
     steer(at);
-    g.rigging.pitch = -Math.atan2(at.y - p.pos.y - 1.5, Math.hypot(at.x - p.pos.x, at.z - p.pos.z)) * 0.8;
+    g.rigging.pitch = -Math.atan2(at.y - p.pos.y - 1.5, Math.hypot(at.x - p.pos.x, at.z - p.pos.z)) * 0.9;
     await frame();
   }
   g.input.press('line');
@@ -71,6 +73,7 @@ async function to(x, y, z, how = '', next = null) {
     on = next && Array.isArray(next) ? w.here.p(...next) : null;
   if (how.includes('line')) {
     const got = await line(at);
+    if (on) steer(on);
     if (!got) failed.push(`${room}: the line didn't take at ${x},${y},${z} from ${own()}`);
     return got;
   }
@@ -90,6 +93,10 @@ async function to(x, y, z, how = '', next = null) {
     const far = dir.length();
     dir.normalize();
     if (w.here.id !== room) break;
+    if (how.includes('grab') && p.move === 'pole' && time - t0 > 0.3) return still(), true;
+    if (how.includes('cable') && p.move === 'pole' && far < 1.2) return true;
+    if (how.includes('collar') && far < 1.6 && p.grounded && Math.abs(p.pos.y - at.y) < 0.5) break;
+    if (how.includes('land') && far < 1.6 && p.grounded && Math.abs(p.pos.y - at.y) < 0.9) break;
     if (!climb && far < 0.8 && Math.abs(p.pos.y - at.y) < 0.9 && p.grounded) break;
     if (climb && p.pos.y > at.y - 0.25 && p.move === 'pole') {
       if (on) steer(on);
@@ -122,7 +129,8 @@ async function to(x, y, z, how = '', next = null) {
       stuck = 0;
       was.copy(p.pos);
     }
-    if (stuck > (how.includes('ride') ? 0.25 : 0.8) && (p.grounded || p.move === 'pole')) {
+    if (p.move === 'pole' && how.includes('cable') && stuck < 1.5) held = -1;
+    else if (stuck > (how.includes('ride') ? 0.25 : 0.8) && (p.grounded || p.move === 'pole')) {
       g.input.press('jump', !!(held = 0.45));
       stuck = 0;
     }
@@ -321,18 +329,38 @@ const parts = {
   turntoy: () => run('turning', 'cr-3', [[7, 0, 2], [5, 0, 7], () => screw(2, 4, 4.2, 5.2, 25), [-1, 6, -4], [-8, 6, -8]], 'running'),
   turning: () => run('turning', 'cr-3', [[-1.6, 0, 11], () => pin(-4.9, 3.9, 10.6), [5, 0, 7.4], () => screw(2, 4, 4.2, 29.3, 90), [-5.6, 30, 6], [-11.6, 30, -7.7], 'cr-5']),
   chimney: () => run('turning', 'cr-3', [[-7.7, 0, 7], [-7.7, 0, 11.4], () => chimney(-9.3, -6.2, 11, 30.6), [-7.7, 30, 6], 'cr-5'], 'running+ladder'),
-  spindles: () => run('spindles', 'cr-5', [[16.6, 1.2, 9.4], [15, 2.4, 7.6], [13, 2.8, 9.5, 'hop'], [3.5, 5.6, 12, 'cable'], [-6, 8.4, 9, 'cable'], [-13, 11, 2, 'cable'], [-7, 14, -4, 'cable'], [6, 14, -6], [11, 10.2, -14, 'cable'], [3.6, 6.4, -16, 'cable'], [-8, 2.8, -13, 'cable'], [-2, 0, -17, 'drop'], 'cr-6']),
+  spindles: () => run('spindles', 'cr-5', [[16.6, 1.2, 9.4], [15, 2.4, 7.6], [13, 2.5, 9.5, 'collar'], [9.7, 3.8, 10.4, 'hop grab'], [4.8, 5.2, 11.7, 'cable'], [3.5, 5.3, 12, 'collar'], [0.3, 6.6, 11.0, 'hop grab'], [-4.8, 8.0, 9.4, 'cable'], [-6, 8.1, 9, 'collar'], [-8.4, 9.3, 6.6, 'hop grab'], [-12.1, 10.7, 2.9, 'cable'], [-13, 10.7, 2, 'collar'], [-10.4, 12.5, -0.2, 'hop grab'], [-8.0, 13.8, -2.3, 'cable'], [-6, 14, -5, 'hop'], [5, 14, -5.6], [7.9, 12.8, -9.6, 'hop grab'], [10.3, 10.8, -12.9, 'cable'], [11, 9.9, -14, 'collar'], [7.7, 8.5, -14.9, 'hop grab'], [4.9, 7.0, -15.7, 'cable'], [3.6, 6.1, -16, 'collar'], [0.3, 5.4, -15.1, 'hop grab'], [-6.7, 3.2, -13.3, 'cable'], [-2, 0, -17, 'drop'], 'cr-6']),
   crabshelf: () => run('crabshelf', 'cr-4', [[-9.6, 18, 7.6], [0, 15.6, 12.4], [9.6, 13.2, 7.6], [11, 10.8, -4], [4, 8.4, -11.6], [7, 6, -2], [2.6, 3.6, 6.4], [-6, 1.4, 6.4], [-8.4, 0.3, 1], [0, 0, -3]]),
   highracks: () => run('highracks', 'cr-6', [[-11, 28, 15.8], [2.2, 27, 15.8], [11.4, 26.4, 15.8], [20.6, 26, 15.8], 'cr-7']),
   highwest: () => run('highracks', 'cr-6', [[-19, 28, 14], [-24, 28, 9], [-24, 6, 0, 'drop'], [-32, 6, -10], 'cr-8']),
   windgap: () => run('windgap', 'cr-7', [[-6.6, 2.2, -11.4], [0.6, 4.3, -11.4], [8, 6.5, -11.4], [0.6, 8.7, -11.4], [-6.6, 10.9, -11.4], [-11.4, 13, -7], [-11.4, 15.2, 0], [-11.4, 17.4, 7], [-11.4, 19.5, 0], [-11.4, 21.7, -7], [-6.6, 23.9, -11.4], [0.6, 26.1, -11.4], [8, 28.2, -11.4], [0.6, 30.4, -11.4], [-6.6, 32.6, -11.4], [-11.4, 34.8, -7], [-11.4, 36.9, 0], [-11.4, 39.1, 7], [-11, 40.4, 11.4], [2, 40.4, 11]]),
-  washing: () => run('washing', 'cr-8', [[25, 0, 10], [16, 0, 13.6], [6, 0, 13], [-9.7, 0, 13], 'cr-9']),
-  threadbridge: () => run('threadbridge', 'cr-9', [[12, 42, 0], [-22.4, 27, 0, 'cable'], [-31, 24.6, -9.4], [-28, 22, 0], [31, 4, 0, 'cable'], 'cr-10']),
+  washing: () => run('washing', 'cr-8', [[25, 0, 6], [22, 0, 0], [15.6, 0, 0.4], [13, 0, 6.6], [4, 0, 7], [0, 0, -1.4], [-7, 0, -1], [-9.7, 0, 13], 'cr-9']),
+  threadbridge: () => run('threadbridge', 'cr-9', [[12, 42, 0], [5, 40, 0, 'hop grab'], [-19.6, 27.5, 0, 'cable'], [-24, 27, 0, 'hop'], [-31, 22, 0, 'drop'], [-22, 22, 0], [-16, 20.3, 0, 'hop grab'], [29, 4.4, 0, 'cable'], [32, 4, 1], 'cr-10']),
   dowager: async () => ((g.save.events['#dowager'] = true), run('dowager', 'cr-10', [[-19, 0, 10.3], 'cr-11'])),
-  run: () => run('run', 'cr-11', [[6, 16, -2], [-5, 16, 2], [9.4, 27, 7.4, 'line'], [10, 24, 7.6]], late),
-  hoist: () => run('hoist', 'cr-12', [], late),
+  run: () => run('run', 'cr-11', [[6, 16, -2], [1, 16, 4], [9, 26.5, 7.4, 'line'], [10.3, 0, 7.6, 'drop'], [10.3, 0, 11], 'cr-12'], late),
+  // In by the hole in the roof, with a bell and without the stitch that is lying there.
+  runabove: async () => {
+    if (!(await start('run', [4, 57, 6], 'running+bell'))) return;
+    await until(() => p.grounded, 12, 'the floor');
+    await to(-5.6, 16, -0.4);
+    await to(-5.6, 17, -2, 'hop');
+    await wait(2);
+    // It is shown how, and wants to see it done.
+    g.input.press('line');
+    await frame();
+    g.input.press('line', false);
+    await wait(3);
+    if (!p.has?.('catch') && !p.stitches.has('catch')) failed.push('no Catch Stitch');
+    await to(-9.4, 16, -2);
+    await use();
+    await wait(1);
+    if (!g.save.events['#caught']) failed.push('#caught is not set');
+  },
+  hoist: () => run('hoist', 'cr-12', [[-3, 30, -1], ...zigzag(), [2, 98, 5], [5.3, 98, 2.6], [5.3, 98, 0.4], use, () => until(() => own().split(',')[1] < 56.6, 40, 'the town'), use, () => wait(1), 'cr-hoist'], late),
+  windowsill: () => run('windgap', [-10.2, 37.2, 1], [[4.6, 38.4, 7.7, 'line'], [9.6, 32, 6.7, 'land'], [11.6, 32, 7], 'cr-wind'], late),
   flue: () => run('flue', 'cr-15', [[-8, 20, 5], [0, 0, 0, 'drop'], 'cr-16'], late),
 };
+const zigzag = () => [[39, 1], [48, -1], [57, 1], [66, -1], [77, 1], [88, -1], [98, 1]].flatMap(([y, side]) => [[side > 0 ? -4.6 : -0.6, y + 3.8, side * 1.9, 'line'], [-2.6, y, side * 4.6, 'land']]);
 const part = q.get('part') ?? 'beltfoot',
   t0 = performance.now();
 for (const name of part.split(',')) {

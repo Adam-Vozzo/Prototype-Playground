@@ -120,15 +120,15 @@ const shapes: Shapes = {
     deck(m, -13.4, -13.4, 6, 10, y, { open: 'nws' });
     deck(m, 6, -13.4, 13.4, 5.4, y, { open: 'ne' });
     for (const x of [-10, -2]) tie(m, [x, y - 0.4, -13.4], [x, y - 0.4, 10]);
-    const top = 24;
+    const top = 22;
     m.box(6, 0, 7.7, 0.2, top, 4.6, { ...iron, cell: 4 }, 'b');
     m.box(9.7, y - 0.2, 5.4, 7.4, top - y + 0.2, 0.2, { ...iron, cell: 4 }, 'b');
     m.box(9.7, 20, 10, 7.4, top - 20, 0.2, { ...iron, cell: 4 }, 'b');
-    for (const h of [18.6, 23.76]) {
+    for (const h of [18.6, top - 0.24]) {
       m.box(6, h, 7.7, 0.34, 0.3, 4.94, strap);
       m.box(9.7, h + 0.02, 5.4, 7.5, 0.3, 0.36, strap);
     }
-    ringArm(m, r, [13.3, 28, 7.7], [9.4, 27, 7.4]);
+    ringArm(m, r, [13.3, 27.6, 7.7], [9, 26.5, 7.4]);
     tube(m, [[12.9, 25.6, 7.4], [12.9, 0.3, 7.4]], 0.07, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 5, hold: 'pole' });
     // The cloth: from a beam at the top of the room to a roller under the floor. The run is the strip in the middle, and `live` undoes it.
     tube(m, [[-11, 57.4, -13.2], [-11, 57.4, 9.6]], 0.7, { ...turnedWood, tint: 0x8a6a48 }, { n: 10 });
@@ -185,12 +185,13 @@ const shapes: Shapes = {
         [z0, z1] = side > 0 ? [2.6, 7.4] : [-7.4, -2.6];
       deck(m, -7.4, z0, x1, z1, y, { open: side > 0 ? 'ws' : 'wn' });
       for (const x of [-6.6, x1 - 0.8]) brace(m, [x, y - 0.4, side * 2.9], [x, y - 3.8, side * 7.2]);
-      ringArm(m, r, [-7.2, y + 4.8, side * 3], [-2.6, y + 3.8, side * 1.9]);
+      const rx = side > 0 ? -4.6 : -0.6;
+      ringArm(m, r, [-7.2, y + 4.8, side * 3], [rx, y + 3.8, side * 1.9]);
       lampOn(m, r, -7.3, y + 3, side * 5.4, W, { reach: 11, power: 1.2 });
       if (wide) railing(m, [[-7, y, 2.8], [3.2, y, 2.8]], rail);
     }
     // What the cage runs on, and what lets it down.
-    for (const z of [cz - hole - 0.12, cz + hole + 0.12]) m.box(cx, lo - 1.4, z, 0.16, 104 - lo + 1.4, 0.16, { tex: 'iron', tint: 0x9a8468, solid: 'metal', cell: 8 }, 'tb');
+    for (const x of [cx - 1.1, cx + 1.1]) m.box(x, lo - 1.4, cz - hole - 0.12, 0.16, 104 - lo + 1.4, 0.16, { tex: 'iron', tint: 0x9a8468, solid: 'metal', cell: 8 }, 'tb');
     for (const z of [cz - 1.2, cz + 1.2]) tie(m, [-7.4, 105.4, z], [7.32, 105.4, z], 0.7);
     tube(m, [[cx - 1.3, 106.6, cz], [cx + 1.3, 106.6, cz]], 1.1, { tex: 'wound', tint: threads[2], solid: 'cloth' }, { n: 14 });
     for (const x of [cx - 1.5, cx + 1.5]) {

@@ -111,14 +111,14 @@ const lives: Lives = {
       if (next < 2 && doomed < 0 && !r.flag('#dowager')) {
         const free = nine.map((_, i) => i).filter((i) => !cut.some((c) => c.i === i));
         doomed = free[Math.floor(r.rand() * free.length)];
-        r.game.sound.play('thread-sing', r.p(0, 33, (doomed - 4) * THREADS.apart));
+        r.game.sound.play('heddle-string', r.p(0, 33, (doomed - 4) * THREADS.apart), { gain: 0.8 });
       }
       if (doomed >= 0) nine[doomed].forEach((t) => t.shake(Math.max(0, 2 - next)));
       if (next > 0) return;
       if (doomed >= 0) {
         nine[doomed].forEach((t) => t.cut());
         cut.push({ i: doomed, back: 75 });
-        r.game.sound.play('thread-cut', r.p(0, 33, (doomed - 4) * THREADS.apart));
+        r.game.sound.play('line-snap', r.p(0, 33, (doomed - 4) * THREADS.apart));
       }
       doomed = -1;
       next = 28;
@@ -158,7 +158,7 @@ const lives: Lives = {
       if (held() || open >= rows - 2 || (left -= dt) > 0) return;
       put(open++, true);
       left = 0.7 + open * 0.05;
-      r.game.sound.play('stitch-drop', r.p(-11, 15.6 + open * step, -2), { gain: 0.7 });
+      r.game.sound.play('heddle-string', r.p(-11, 15.6 + open * step, -2), { gain: 0.25, pitch: 1.6 });
     });
     await r.breath();
     if (held()) return;
@@ -184,12 +184,16 @@ const lives: Lives = {
       side = z + size / 2 + 1,
       ride = r.ride({
         id: 'cage',
-        at: [x, stops[0], z],
+        at: [x, stops[2], z],
         size: [size, size],
-        stops: stops.map((y) => y - stops[0]),
-        speed: 6,
-        calls: [[x - size / 2 - 0.9, stops[0], z + 1.4], [x - 2.2, stops[1], side], [x - 2.2, stops[2], side]],
-        names: ['Down to the Run', 'Selvage, 1 Floor', 'Up to the head'],
+        // It has stood at the top since before anyone. One has to climb to it once; after that it comes when it's wanted.
+        stops: [0, stops[1] - stops[2], stops[0] - stops[2]],
+        speed: 3.4,
+        calls: [[x - 2.2, stops[2], side], null, [x - size / 2 - 0.9, stops[0], z + 1.4]],
+        names: ['Up to the head', 'Selvage, 1 Floor', 'Down to the Run'],
+        get meet() {
+          return !!r.get('head');
+        },
         build: () => cage(r, size),
       }),
       floor = r.p(0, 0, 0).y,
@@ -202,8 +206,11 @@ const lives: Lives = {
     r.m.place(weight, -5.6, 60, z);
     r.m.place(rope, x, 0, z);
     r.m.place(rope2, -5.6, 0, z);
-    let shown = false;
+    let shown = false,
+      said = 0;
+    ride.locked = !r.get('head');
     r.every(() => {
+      if (ride.locked && r.game.player.grounded && r.game.player.pos.y - floor > stops[2] - 0.5) (ride.locked = false), r.set('head', 1);
       const y = ride.node.position.y - floor,
         w = stops[0] + stops[2] - y;
       weight.node.position.y = floor + w;
@@ -211,6 +218,9 @@ const lives: Lives = {
       rope.node.scale.y = Math.max(0.1, 105.5 - y - 4.1);
       rope2.node.position.y = floor + w + 4.2;
       rope2.node.scale.y = Math.max(0.1, 105.5 - w - 4.2);
+      // Going down, one hears it before one sees it: its bell first, then somebody's kettle, with the smell.
+      if (!ride.moving) said = 0;
+      else if (ride.goal === 1 && ride.stop === 0 && r.game.player.pos.y - floor < [88, 70, -1][said]) r.game.sound.play(['bell.selvage', 'moment.kettle'][said++], r.p(said > 1 ? 14 : 44, 52, 8));
       // The town is drawn only while somebody can look at it through the gaps.
       const want = r.game.player.pos.y - floor > 58 && (ride.moving || shown) && r.game.player.pos.y - floor < 92;
       if (want !== shown) r.show('selvage.town', (shown = want));

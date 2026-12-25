@@ -1,0 +1,153 @@
+/**
+ * Ways through the Creel that the walker in tools/underloom/drive.js can't think of: things that roll under you, a stair that sinks, threads one
+ * runs along, rings, a chimney. Points are in the room's own space. Everything here is real input; `d` is the driver.
+ */
+const DOWN = { x: 0, y: -1, z: 0 },
+  at = (d, x, y, z) => d.w.here.p(x, y, z),
+  flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+/**
+ * Hold on towards a point until `done`. `jump`: press it at once; `leap`: press it when the point is that near; `free`: let go of the stick close by.
+ */
+async function towards(d, to, done, { jump = false, leap = 0, most = 12, free = false } = {}) {
+  let held = jump ? 0.45 : -1,
+    leapt = false;
+  if (jump) d.press('jump');
+  for (let t = 0; t < most; t += 1 / 30) {
+    if (done(t)) return d.still(), true;
+    d.lean(to, free ? Math.min(1, flat(to, d.p.pos)) : 1, false);
+    if (leap && !leapt && d.p.grounded && flat(to, d.p.pos) < leap) (leapt = true), (held = 0.45), d.press('jump');
+    if ((held -= 1 / 30) <= 0) d.press('jump', false);
+    await d.frame();
+  }
+  d.still();
+  d.failed.push(`${d.w.here.id}: wanted ${to.toArray().map((n, i) => +(n - at(d, 0, 0, 0).toArray()[i]).toFixed(1))}, still ${d.p.move} after ${most} s`);
+  return false;
+}
+/** On to what rolls, along with it, and off it at the end by a jump `leap` metres short of the point. */
+const roll = (x, y, z, leap) => (d) => {
+  const to = at(d, x, y, z);
+  return towards(d, to, () => d.p.grounded && flat(to, d.p.pos) < 1.4 && Math.abs(d.p.pos.y - to.y) < 0.6, { leap, most: 16 });
+};
+/** Along a thread from its collar: a jump on to it, a run to its other end, and off on to the next floor. */
+const thread = (a, b, end = 1.2) => [
+  (d) => towards(d, at(d, ...a.map((n, i) => n + ((b[i] - n) * 3.4) / Math.hypot(b[0] - a[0], b[2] - a[2]))), (t) => t > 0.3 && d.p.move === 'pole', { jump: true, most: 3 }),
+  (d) => {
+    const to = at(d, ...b);
+    return towards(d, to, () => flat(to, d.p.pos) < end || (d.p.grounded && d.p.move === 'ground' && flat(to, d.p.pos) < 2.4), { most: 16 });
+  },
+];
+/** Come down somewhere near a point, wherever one was thrown from. */
+const land = (x, y, z, near = 1.8) => (d) => {
+  const to = at(d, x, y, z);
+  return towards(d, to, () => d.p.grounded && flat(to, d.p.pos) < near && Math.abs(d.p.pos.y - to.y) < 0.9, { most: 7, free: true });
+};
+/** Pulled to a ring and thrown on from it. */
+const ring = (x, y, z) => (d) => d.line([x, y, z], { hold: false });
+const pin = (x, y, z) => async (d) => {
+  d.press('aim');
+  for (let i = 0; i < 12; i++) {
+    d.aim(at(d, x, y, z));
+    await d.frame();
+  }
+  d.press('aim', false);
+  await d.wait(0.7);
+  return true;
+};
+/** Up a screw of steps round (cx, cz), whatever is a step higher and a little further round, until `high`. */
+const screw = (cx, cz, R, high, most, step = 0.9) => async (d) => {
+  const { p, g } = d,
+    o = at(d, cx, 0, cz),
+    q = o.clone(),
+    down = o.clone().set(DOWN.x, DOWN.y, DOWN.z);
+  for (let t = 0; t < most; t += 1 / 30) {
+    if (p.pos.y - o.y > high) return d.still(), true;
+    const a = Math.atan2(p.pos.x - o.x, p.pos.z - o.z),
+      seen = [];
+    if (p.grounded)
+      for (let da = 0.2; da < 0.95; da += 0.04) {
+        q.set(o.x + Math.sin(a + da) * R, p.pos.y + 2.4, o.z + Math.cos(a + da) * R);
+        const h = g.solids.ray(q, down, 2.4);
+        if (h && h.point.y > p.pos.y + step * 0.45 && h.point.y < p.pos.y + step * 2.2) seen.push(da);
+      }
+    if (!seen.length) {
+      q.set(o.x + Math.sin(a + 0.1) * R, p.pos.y, o.z + Math.cos(a + 0.1) * R);
+      d.lean(q, p.grounded && Math.abs(flat(p.pos, o) - R) > 0.5 ? 0.5 : 0, false);
+      await d.frame();
+      d.press('jump', false);
+      continue;
+    }
+    const da = seen[Math.floor(seen.length / 2)];
+    q.set(o.x + Math.sin(a + da) * R, p.pos.y, o.z + Math.cos(a + da) * R);
+    d.press('jump');
+    for (let k = 0; k < 0.62; k += 1 / 30, t += 1 / 30) {
+      d.lean(q, Math.min(1, flat(q, p.pos) * 1.4), false);
+      if (k > 0.3) d.press('jump', false);
+      await d.frame();
+      if (k > 0.2 && p.grounded) break;
+    }
+    d.press('jump', false);
+  }
+  d.still();
+  d.failed.push(`${d.w.here.id}: the stair got us to ${(p.pos.y - o.y).toFixed(1)} m of ${high}`);
+  return false;
+};
+/** From one wall to the other, up. */
+const chimney = (x0, x1, z, high) => async (d) => {
+  const { p } = d;
+  let side = 1;
+  for (let t = 0; t < 40; t += 1 / 30) {
+    if (p.pos.y > at(d, 0, high, 0).y) return d.still(), true;
+    d.lean(at(d, side > 0 ? x1 : x0, 0, z), 1, false);
+    if (p.grounded && p.move === 'ground') d.press('jump');
+    if (p.move === 'cling') {
+      side = p.pos.x > at(d, (x0 + x1) / 2, 0, 0).x ? -1 : 1;
+      d.lean(at(d, side > 0 ? x1 : x0, 0, z), 1, false);
+      d.press('jump', false);
+      await d.frame();
+      d.press('jump');
+      for (let i = 0; i < 5; i++) await d.frame();
+    }
+    await d.frame();
+  }
+  d.still();
+  d.failed.push(`${d.w.here.id}: the chimney was too much`);
+  return false;
+};
+const drop = (x, y, z) => [x, y, z, 'drop'];
+
+// The Low Racks: three rolling roads, from the floor by the town's hoist to the gallery.
+const roads = [[2.7, 1.2, 24.6], [0, 2.4, 22.8], roll(0, 4.2, 3.6, 4.7), [0, 4.2, -6], [0, 6.4, -9.8], roll(0, 6.1, -29.4, 3.6), [6, 8.3, -30.4], [1.6, 10.1, -32.4], [0, 12.2, -27.8], roll(0, 14, -4.4, 4.6), [-13, 14, -7.7]],
+  north = [[-8, 0, -20], [-8, 0, 20], ...roads],
+  // Spindle Wood's lines, from collar to collar.
+  L = [[13, 2.8, 9.5], [3.5, 5.6, 12], [-6, 8.4, 9], [-13, 11, 2], [-7, 14.4, -3.2], [6, 14.4, -6.8], [11, 10.2, -14], [3.6, 6.4, -16], [-8, 2.8, -13]],
+  collar = (i) => land(L[i][0], L[i][1] - 0.3, L[i][2], 1.7),
+  zigzag = [[39, 1], [48, -1], [57, 1], [66, -1], [77, 1], [88, -1], [98, 1]].flatMap(([y, s]) => [ring(s > 0 ? -4.6 : -0.6, y + 3.8, s * 1.9), land(-2.6, y, s * 4.6)]),
+  knows = (s) => (d) => d.p.stitches.has(s),
+  either = (s, a, b) => async (d) => d.go(knows(s)(d) ? a : b),
+  // The stair: a pin through its wheel, or the chimney beside it.
+  stair = [either('ladder', [[-7.7, 0, 7], [-7.7, 0, 11.4], chimney(-9.3, -6.2, 11, 30.6), land(-7.7, 30, 6)], [[-1.6, 0, 11], pin(-4.9, 3.9, 10.6), [5, 0, 7.4], screw(2, 4, 4.2, 29.3, 90), land(-5.6, 30, 6)]), [-11.6, 30, -7.7]];
+
+export default {
+  'creel.lowracks': {
+    ...Object.fromEntries(['cr-waiter', 'cr-thrums'].flatMap((a) => [[`${a}>cr-2`, [...roads, [-13.6, 14, -20], 'cr-2']], [`${a}>cr-3`, [...roads, 'cr-3']]])),
+    ...Object.fromEntries(['cr-1', 'cr-4'].flatMap((a) => [[`${a}>cr-2`, [...north, [-13.6, 14, -20], 'cr-2']], [`${a}>cr-3`, [...north, 'cr-3']]])),
+  },
+  'creel.turning': { 'cr-3>cr-5': [...stair, 'cr-5'] },
+  'creel.spindles': {
+    'cr-5>cr-6': [[16.6, 1.2, 9.4], [15, 2.4, 7.6], collar(0), ...thread(L[0], L[1]), collar(1), ...thread(L[1], L[2]), collar(2), ...thread(L[2], L[3]), collar(3), ...thread(L[3], L[4]), land(-6, 14, -5), [5, 14, -5.6], ...thread(L[5], L[6]), collar(6), ...thread(L[6], L[7]), collar(7), ...thread(L[7], L[8]), drop(-2, 0, -17), 'cr-6'],
+  },
+  'creel.windgap': {
+    '>cr-wind': [[-10.2, 36.9, 1], ring(4.6, 38.4, 7.7), land(9.6, 32, 6.7), [11.6, 32, 7], 'cr-wind'],
+  },
+  'creel.threadbridge': {
+    'cr-9>cr-10': [[12, 42, 0], ...thread([8.4, 41.9, 0], [-20.6, 27.1, 0]), land(-24, 27, 0), drop(-31, 22, 0), [-22, 22, 0], ...thread([-20.6, 21.9, 0], [30, 4.1, 0]), land(32, 4, 1), 'cr-10'],
+  },
+  'creel.run': {
+    'cr-11>cr-12': [[6, 16, -2], [1, 16, 4], ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
+    'cr-behind>cr-12': [[1, 16, 4], ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
+  },
+  'creel.hoist': {
+    'cr-12>cr-hoist': [[-3, 30, -1], ...zigzag, [2, 98, 5], [5.3, 98, 0.4], (d) => d.use(), (d) => d.until(() => d.at.y < 56.6, 40, 'the town'), (d) => d.use('latch'), (d) => d.wait(1), 'cr-hoist'],
+  },
+};

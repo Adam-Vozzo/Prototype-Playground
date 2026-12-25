@@ -34,7 +34,7 @@ const shapes: Shapes = {
     for (const x of [-9, -2, 7]) brace(m, [x, 5.6, -2.9], [x, 2.4, -6]);
     for (const x of [-9, -2, 7]) m.box(x, 0, -6.1, 0.5, 5.4, 0.5, post, 'tb');
     deck(m, -13.4, -13.4, -9.5, 13.4, 18, { open: 'wns' });
-    for (const q of [-8, 4]) tie(m, [-13.4, 17.6, q], [-9.6, 17.6, q]);
+    for (const q of [-8, 4]) tie(m, [-13.4, 17.6, q], [-9.75, 17.6, q]);
     railing(m, [[-9.8, 18, -7], [-9.8, 18, 3]], rail);
     railing(m, [[-9.8, 18, 5], [-9.8, 18, 13]], rail);
     railing(m, [[-9, 6, -2.8], [-3.4, 6, -2.8]], rail);
@@ -90,6 +90,11 @@ const shapes: Shapes = {
     for (const [a, b] of WEB) {
       r.mark('web', ...a);
       r.mark('web', ...b);
+    }
+    // Where the way changes lines there is a collar on the spindle, as wide as a cartwheel: a Reacher's idea of a rest.
+    for (const [x, z, y] of [[13, 9.5, 2.5], [3.5, 12, 5.3], [-6, 9, 8.1], [-13, 2, 10.7], [11, -14, 9.9], [3.6, -16, 6.1], [-8, -13, 2.5]]) {
+      turned(m, x, y - 0.6, z, [[0, 0.5], [0.1, 0.62], [0.32, 1.3], [0.6, 1.34]], 12, { ...turnedWood, tint: 0xb89468 });
+      turned(m, x, y - 0.02, z, [[0, 1.34], [0.03, 1.28]], 12, deco({ tint: 0xf4dcae }), { caps: false });
     }
     r.mark('spinner', 0, 16.2, 2.8);
     r.mark('larder', 8.4, 17, 6);
@@ -184,7 +189,9 @@ const shapes: Shapes = {
     r.floor(boards);
     for (const s of ['n', 'w', 'e'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
     r.wall('s', { ...walling, cell: 4 }, { to: top });
-    uprights(m, r);
+    // The one by the window stops under its sill.
+    uprights(m, r, { skip: (x, z) => x === 10 && z === 8 });
+    m.box(10, 0, 8, 0.8, r.doors['cr-wind'].at[1] - 0.3, 0.8, post, 'tb');
     // Up the inside of the back wall, to and fro, with nothing to see but boards.
     const ring: [number, number, number, number][] = [[8, -11.4, 5, 3.6], [0.6, -11.4, 4.4, 3.6], [-6.6, -11.4, 4.4, 3.6], [-11.4, -7, 3.6, 4.4], [-11.4, 0, 3.6, 4.4], [-11.4, 7, 3.6, 4.4]],
       n = Math.ceil((top - 1) / 2.3);
@@ -208,12 +215,12 @@ const shapes: Shapes = {
     railing(m, [[-11.2, top, 13], [-4, top, 13]], rail);
     // A window in the side wall, eight metres under the gallery, left open over nothing. Boards keep it from the well; a ring hangs before it.
     const sill = r.doors['cr-wind'].at[1];
-    deck(m, 10, 5.9, 13.4, 9.6, sill, { open: 'e' });
-    for (const z of [6.4, 9.2]) brace(m, [10.2, sill - 0.4, z], [13.2, sill - 3.8, z]);
-    m.box(11.7, sill, 5.9, 3.4, top - sill - 0.8, 0.2, { ...walling, cell: 3 }, 'tb');
-    m.box(10, sill, 9.5, 0.4, top - sill - 0.8, 0.4, post, 'tb');
-    tube(m, [[2, top - 0.7, 7.7], [2, sill + 6.2, 7.7]], 0.06, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 5 });
-    r.mark('ring', 2, sill + 5.9, 7.7);
+    deck(m, 8.8, 5.9, 13.4, 9.6, sill, { open: 'e' });
+    for (const z of [6.4, 9.2]) brace(m, [9, sill - 0.4, z], [13.2, sill - 3.8, z]);
+    m.box(11.1, sill, 5.9, 4.6, top - sill - 0.8, 0.2, { ...walling, cell: 3 }, 'tb');
+    m.box(9, sill, 9.5, 0.4, top - sill - 0.8, 0.4, post, 'tb');
+    tube(m, [[4.6, top - 0.7, 7.7], [4.6, sill + 6.7, 7.7]], 0.06, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 5 });
+    r.mark('ring', 4.6, sill + 6.4, 7.7);
     lampOn(m, r, 13.3, sill + 3.6, 8.9, -W, { reach: 10, power: 1.2 });
     spot(r, 'cr-page-gap', -7, top, 10.8);
     spot(r, 'cr-lint-gap', 11.6, top + 8.4, 8.6);

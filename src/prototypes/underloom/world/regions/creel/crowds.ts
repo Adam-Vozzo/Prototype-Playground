@@ -124,7 +124,7 @@ export function queue(r: Room) {
         moved = true;
         r.set(key, 1);
         big.gone = true;
-        game.sound.play('wood-knock', big.pos);
+        game.sound.play('quill.knock', big.pos);
         up(false);
       }
     }
@@ -156,7 +156,7 @@ export function queue(r: Room) {
       });
     }
     if (moved && !busy && pole.node.visible) {
-      game.sound.play('wood-knock', r.mark('gaff').at, { gain: 0.8 });
+      game.sound.play('quill.knock', r.mark('gaff').at, { gain: 0.8 });
       loose();
     }
   });
@@ -200,7 +200,7 @@ export function sleepers(r: Room, lines: V3[]) {
       s.away = Math.max(s.away, 5 + r.rand() * 5);
       s.side.set(r.rand() - 0.5, 0, r.rand() - 0.5).multiplyScalar(2);
     });
-    if (some) game.sound.play('snips-flock', at, { gain: Math.min(1, some / 20) });
+    if (some) game.sound.play('snips.alert', at, { gain: Math.min(1, some / 20) });
     return some;
   };
   const off = game.bus.on('noise', (e) => void (r.box.containsPoint(e.at) && wake(e.at, Math.min(9, (e.radius ?? 5) * 0.7))));
