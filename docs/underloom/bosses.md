@@ -61,7 +61,7 @@ A second bout, for the Dowager and the Four (world.md §7). Give the plan `again
 - `after` must return who is left, named `<id>`. One without a `voice` gets a prompt. One with a voice asks in the story's words (`story/bouts.ts`), which calls `offerOf(game)?.begin()`.
 
 ## Done for you, so don't
-Doors, the Toll held off, name and health readout (the `boss` event; `ui` draws it), music phases, getting up after dying with everything reset, slower warnings and extra stitches from the settings, a first showing of each move a quarter slower, pushing the hero out of walls, white flashes never more than three a second (`f.flash`), and no shaking for those who asked for less motion (`f.shake`, `f.still`).
+Doors, the Toll held off, name and health readout (the `boss` event; `ui` draws it), music phases, getting up after dying with everything reset, slower warnings and extra stitches from the settings, a first showing of each move a quarter slower, pushing the hero out of walls, a pale flash when hit, a fifth of the way to white and about twice a second at most (`f.flash`; never call `skin.flash` yourself), and no shaking for those who asked for less motion (`f.shake`, `f.still`).
 
 ## Sounds
 `f.say('name')` plays `boss.<id>.<name>`; names nobody has made yet are silent. You get `wake tell hurt armour down turn end settle squeeze` and one for each move's id without asking. Send `audio` the list with a line on each.

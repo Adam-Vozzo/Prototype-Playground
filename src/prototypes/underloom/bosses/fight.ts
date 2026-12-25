@@ -689,12 +689,15 @@ export class Fight {
     this.tell();
     return 'hurt';
   }
-  /** White for an instant. Three times a second at the most, and dim for those who asked. */
+  /**
+   * Paler for an instant, and never white: they fill half the picture, and one wants to see them most just when they are being hit. (The shader
+   * begins at 0.22 and is all white at 0.55.) Well under three times a second, whatever hits them. The flinch, the stop and the sound say the rest.
+   */
   flash(n: number) {
     const { skin } = this.body.core;
-    if (!skin || this.game.time - this.flashed < 0.33) return;
+    if (!skin || this.game.time - this.flashed < 0.45) return;
     this.flashed = this.game.time;
-    skin.flash(n * (this.game.save.settings.dim ? 0.3 : 1));
+    skin.flash(Math.min(0.34, 0.24 + 0.1 * n) * (this.game.save.settings.dim ? 0.7 : 1));
   }
   private next() {
     if (this.hero.seizedBy === this.body.core) this.hero.letGo();

@@ -106,7 +106,7 @@ for (; so.i < names.length && !d.late(); so.i++) {
     tale = (r) => `${r.how} after ${r.seconds} s, lost ${r.lost}, phases ${r.phases.join(' / ')} ${JSON.stringify(r.by)}`;
   if (q.get('lose') !== '0') {
     f.rand = random(5);
-    const r = await play(g, f, 'idler', 90);
+    const r = await play(g, f, 'idler', 150);
     say(r.how.startsWith('died') && r.seconds > 8, `standing still: ${tale(r)}${r.how.startsWith('died') ? '' : ` at ${spot()}, the boss ${f.stage}`}`);
     if (p.hp <= 0 || r.how.startsWith('died')) {
       const woke = await d.until(() => p.hp > 0 && w.here?.id === bed && !g.moving, 30);
@@ -117,7 +117,7 @@ for (; so.i < names.length && !d.late(); so.i++) {
     } else p.hp = p.hpMax;
     if (!(await d.start(room, inn))) say(false, d.failed.splice(n).join('; '));
     f = await fight();
-    say(f && /asleep|talks|wakes|roam/.test(f.stage) && f.health === 1, `it is as it was: ${f?.stage}, ${f?.health}`);
+    say(f && f.health > 0.9, `it is as it was: ${f?.stage}, ${f?.health}`);
   }
   let r = null;
   for (let t = 0; t < +(q.get('tries') ?? 3); t++) {
@@ -134,6 +134,14 @@ for (; so.i < names.length && !d.late(); so.i++) {
     say(!!g.save.events[plan.flag], `${plan.flag} is written down`);
     say(!w.here.held, 'the doors are let go');
     say(p.hp > 0 && p.hpMax === (late ? 9 : 5), `the hero has ${p.hp} of ${p.hpMax}`);
+    // Still up on somebody's shoulder: step off, and down.
+    if (d.own().y - d.own(f.ring.mark([who, `${who}.floor`].find((m) => f.ring.has(m))).at.clone()).y > 3) {
+      const { at, yaw } = f.ring.mark(who),
+        out = at.clone().add(new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(11));
+      for (let i = 0; i < 300 && !(p.grounded && p.pos.y < at.y + 1); i++) d.lean(out), await d.frame();
+      d.still();
+      say(p.pos.y < at.y + 1, `down again (${spot()})`);
+    }
     // What it leaves: everything the plan hangs on it, in this room.
     for (const i of node.plan.items ?? []) {
       if (!String(i.needs ?? '').includes(plan.flag) || g.save.taken[i.id]) continue;

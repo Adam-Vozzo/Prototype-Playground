@@ -236,6 +236,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       leapt -= 1 / 60;
       return;
     }
+    v.down.delete('aim');
     if (f.open || (target()?.worth ?? 0) > 0.6) return attack();
     // Between moves: stay near enough to come in.
     v.down.clear();
