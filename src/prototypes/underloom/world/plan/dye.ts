@@ -67,6 +67,7 @@ const dye: RegionPlan = {
       name: 'The Steam Lift', role: 'shaft', mins: 4, secs: 16,
       idea: 'Hot breath up a brick shaft every eight seconds. Scalds ride it for pleasure. Stand on one, if you can bear it.',
       life: { scald: 4 },
+      kept: ['scald'],
     },
     boiler: {
       name: 'The Boiler', role: 'story', mins: 5, secs: 12,

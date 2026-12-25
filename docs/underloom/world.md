@@ -76,8 +76,8 @@ platforms floating in the sky. It must never look like that again. A player shou
 
 | Region | What it is a part of, and what bears it | Above you | Below you |
 | --- | --- | --- | --- |
-| Selvage | The town at the edge of the cloth: streets of finished cloth stretched over the breast beam's joists, houses pegged to it | The Warp, the Harness hung from the roof | Joists, cellars, the Thrums |
-| Thrums | The cut ends hanging under the town. **Every cord is tied to Selvage's joists.** Roads are bundles lashed along cables slung from Post to Post; halls are hollow knots, stairwells, the bays between beams | The underside of Selvage: joists, cellar floors, drains, washing, lit cracks between boards | Ends tapering away, then the Treadles' water with its lamps |
+| Selvage | A town built on a stopped shuttle: a wooden hull as long as a street, lying on the threads where it stopped, moored to one still heddle and shored up on the breast beam's joists | The Warp, the Harness hung from the roof | Keel, mooring ropes, joists, cellars, then the Thrums |
+| Thrums | The cut ends hanging under the town. **Every cord is tied to the breast beam's joists or the shuttle's keel.** Roads are bundles lashed along cables slung from Post to Post; halls are hollow knots, stairwells, the bays between beams | The underside of Selvage: the hull's ribs and keel, joists, cellar floors, drains, washing, lit cracks between boards | Ends tapering away, then the Treadles' water with its lamps |
 | Drifts | The carding mill, a factory built against the east wall. Fields are factory floors under metres of settled lint; hills are buried machines | Iron roof trusses, skylights with panes missing, chimneys | Boards, then the Dyeworks' warmth |
 | Dyeworks | Brick cellars under the Drifts, standing on the ground | Vaults, and the Drifts' floor steaming | Drains, running west into the Treadles |
 | Treadles | The loom pit: the building's floor, flooded. Pedals as long as streets, on one axle between the Posts | The Long Drop, a green star | Stone |
@@ -111,7 +111,8 @@ high (Treadles, Cards, Crown in any order), narrow again (Roll, `#row`, Reed).
 ## 4. How hard, how generous
 
 - **A stitch of damage** by default. Two only for a blow shown in glowing red; none of those before the Drifts, and never from standing next to an animal that isn't attacking.
-- **A bed** within 90 seconds of anywhere on known ground, and within 45 of any boss. Dying never costs a meal. Pins come back on every retry.
+- **A bed** within 90 seconds of anywhere on known ground, and within 45 of any boss. Dying never costs a meal. Pins come back on every retry. Dying drops half your lint in a knot where you fell. Fetch it, or leave it: at the next Beat the lodger under Selvage brings
+  it to your bed, tied with a better knot than yours, and nobody ever says who did it. So nobody has to go back to what just killed them.
 - **Cover** from the Beat within 45 seconds' run of any spot on a main route. In the world the calm lasts 12 minutes; no boss starts during a Toll and no Toll starts during a boss.
 - **Every gate is seen before its key**, looks like what it is, and the Lens says in words what kind of thing would open it. You are stopped within two rooms of an entrance, never after a long walk.
 - **One idea per room**: shown safely, then with a price, then turned round; the idea is in the plan. Three things to notice in every room, one of them not needed. No corridor without something in it.

@@ -47,6 +47,8 @@ export interface RoomPlan {
   events?: { flag: string; what: string; needs?: Need; mins?: number }[];
   /** Species that live here, with how many. */
   life?: Record<string, number>;
+  /** Species this room can't do without: always there, and safe from one another, until the hero has once been through. */
+  kept?: string[];
   /** Marks the shape must have because somebody will stand there: mark name, and what kind of spot it has to be. */
   stands?: Record<string, string>;
 }

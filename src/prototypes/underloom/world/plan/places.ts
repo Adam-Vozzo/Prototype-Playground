@@ -51,7 +51,7 @@ export const places: { rooms: Record<string, { at: P3; size: P3 }>; doors: Recor
     'creel.spindles': { at: [12, 36, -62], size: [40, 36, 40] },
     'creel.crabshelf': { at: [112, -26, -68], size: [32, 24, 36] },
     'creel.highracks': { at: [24, 8, -100], size: [72, 40, 36] },
-    'creel.windgap': { at: [50, 34, -68], size: [28, 32, 28] },
+    'creel.windgap': { at: [50, 34, -68], size: [28, 52, 28] },
     'creel.washing': { at: [-44, 14, -120], size: [64, 32, 32] },
     'creel.threadbridge': { at: [-68, -28, -92], size: [72, 48, 24] },
     'creel.dowager': { at: [-10, -24, -78], size: [44, 32, 44] },

@@ -44,6 +44,7 @@ const harness: RegionPlan = {
       idea: 'Small round birds in stalls, beaks shut, looking at you with enormous interest. Startle one and it says its note; the note is a string; the string is a floor.',
       items: [{ id: 'ha-spool-choir', kind: 'spool' }],
       life: { chorister: 8 },
+      kept: ['chorister'],
     },
     refectory: {
       name: 'The Refectory', role: 'rest', mins: 6, secs: 10, bed: 'refectory',
@@ -64,9 +65,9 @@ const harness: RegionPlan = {
     },
     tuning: {
       name: 'The Tuning Room', role: 'test', mins: 6, secs: 14, bed: 'tuning',
-      idea: 'Four bells, four weights, one answer, and a Beadle asleep in the corner who used to do this and hums it when he turns over.',
+      idea: 'The Provost\'s door is held shut by a chord. Four things in the room are humming it. Hush them one at a time, by hand, pin, weight or standing on it; the fourth is a Beadle, asleep, who has to be turned on his side.',
       items: [{ id: 'ha-pocket-tune', kind: 'pocket', needs: '#tuned' }],
-      events: [{ flag: '#tuned', what: 'The four bells rung in the order the sleeper hums. The Provost\'s door is tuned to it.', needs: 'bell', mins: 3 }],
+      events: [{ flag: '#tuned', what: 'Quiet, for the first time in eleven generations, and the door lets go.', needs: 'bell', mins: 3 }],
       life: { beadle: 1, chorister: 2 },
     },
     penitents: {

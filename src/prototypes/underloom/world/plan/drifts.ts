@@ -30,7 +30,7 @@ const drifts: RegionPlan = {
       name: 'Wray\'s Fold', role: 'rest', mins: 6, secs: 12, bed: 'fold',
       idea: 'A hut, a stove, and Teasel Wray, who combs the Fleeces and knows every one by its complaint. She will tell you how to stand on the lee side of an animal.',
       stands: { wray: 'Her own hearth.' },
-      items: [{ id: 'dr-page-wray', kind: 'page', what: 'wray' }],
+      items: [{ id: 'tacking', kind: 'stitch', what: 'tacking', how: 'The pin out of Wray\'s own hat. A loan.' }, { id: 'dr-page-wray', kind: 'page', what: 'wray' }],
       life: { fleece: 2 },
     },
     thicket: {
@@ -44,11 +44,12 @@ const drifts: RegionPlan = {
       idea: 'A wind that takes the thread out of your hands. You cross it in the shelter of the herd, at the speed of the herd, and hope nothing frightens the herd.',
       stands: { sixth: 'Out on the open ground, facing the wind: the sixth Fleece, which goes home when you ring your bell beside it.' },
       life: { fleece: 6, ermine: 1 },
+      kept: ['fleece'],
     },
     ermineden: {
       name: 'White Den', role: 'fight', mins: 4, secs: 14,
       idea: 'The lint moves. A Shuttlejaw gone white, that swims under the surface and comes up where you stop.',
-      items: [{ id: 'dr-notion-thimble', kind: 'notion', what: 'thimble' }],
+      items: [{ id: 'dr-notion-bodkin', kind: 'notion', what: 'bodkin' }],
       life: { ermine: 2 },
     },
     mill: {
@@ -64,8 +65,8 @@ const drifts: RegionPlan = {
     },
     needleroom: {
       name: 'The Needle Room', role: 'story', mins: 4, secs: 12,
-      idea: 'Coat hooks, a clock, forty coats. Two pins in the pocket of the last one, and a cork board that turns out to be the way on.',
-      items: [{ id: 'tacking', kind: 'stitch', what: 'tacking' }],
+      idea: 'Coat hooks, a clock, forty coats. A pin in the pocket of the last one, and a cork board that turns out to be the way on.',
+      items: [{ id: 'dr-pin-coat', kind: 'pin', how: 'In the pocket of the coat on the last hook by the door, which is still waiting for someone.' }],
     },
     pickerhall: {
       name: 'Picker Hall', role: 'test', mins: 5, secs: 18,
@@ -119,8 +120,8 @@ const drifts: RegionPlan = {
     { id: 'dr-8', a: 'drums', b: 'needleroom', kind: 'shutter' },
     { id: 'dr-9', a: 'needleroom', b: 'pickerhall', kind: 'arch', needs: 'tacking', back: '', looks: 'A cork wall.' },
     { id: 'dr-10', a: 'pickerhall', b: 'blowroom', kind: 'shutter', needs: 'tacking' },
-    { id: 'dr-11', a: 'blowroom', b: 'belt', kind: 'seal', needs: '#carder', looks: 'A shutter held down by the wind.' },
-    { id: 'dr-12', a: 'belt', b: 'fold', kind: 'latch', from: 'belt', looks: 'A coal hatch behind Wray\'s stove.' },
+    { id: 'dr-11', a: 'blowroom', b: 'belt', kind: 'latch', from: 'belt', looks: 'A shutter, barred on the far side.' },
+    { id: 'dr-12', a: 'belt', b: 'fold', kind: 'seal', needs: '#carder', looks: 'A coal hatch behind Wray\'s stove, painted shut against the wind. She will open it when there is none.' },
     { id: 'dr-13', a: 'pickerhall', b: 'sortingloft', kind: 'arch', needs: 'tacking+running|catch' },
     { id: 'dr-14', a: 'mill', b: 'vent', kind: 'shutter' },
     { id: 'dr-15', a: 'thicket', b: 'whiteout', kind: 'arch', needs: 'wick', looks: 'The path goes on. Your thread is already stiff, and so is the Nib by the post.' },

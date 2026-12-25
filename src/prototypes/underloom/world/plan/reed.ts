@@ -52,7 +52,7 @@ const reed: RegionPlan = {
   doors: [
     { id: 're-arm', a: 'crown.swordarm', b: 'armfoot', kind: 'lift', needs: '#row', looks: 'The arm. It has not moved while you have been looking. Then, after the Roll, it has.' },
     { id: 're-1', a: 'armfoot', b: 'dents', kind: 'arch' },
-    { id: 're-2', a: 'dents', b: 'batten', kind: 'arch', needs: 'ladder+running' },
+    { id: 're-2', a: 'dents', b: 'batten', kind: 'arch', needs: 'ladder+running+bias' },
     { id: 're-3', a: 'batten', b: 'rowend', kind: 'arch', needs: 'catch+bell' },
     { id: 're-4', a: 'rowend', b: 'shed', kind: 'arch', needs: 'tacking+catch' },
     { id: 're-5', a: 'shed', b: 'fell', kind: 'seal', needs: 'unpick', looks: 'The last knot, in red.' },

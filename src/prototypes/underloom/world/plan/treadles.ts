@@ -113,7 +113,7 @@ const treadles: RegionPlan = {
     },
   },
   doors: [
-    { id: 'tr-door', a: 'thrums.landing', b: 'drygallery', kind: 'arch', needs: 'wick', back: '', looks: 'A plank door at the water\'s edge, webbed over so thick it has a grain.' },
+    { id: 'tr-door', a: 'thrums.landing', b: 'drygallery', kind: 'arch', needs: 'wick|toll', back: '', looks: 'A plank door at the water\'s edge, webbed over so thick it has a grain. Burn it, or ring, and see who comes to answer.' },
     { id: 'tr-1', a: 'drygallery', b: 'windlass', kind: 'arch', needs: 'ladder', back: 'ladder|catch', looks: 'The gallery has fallen in. The wall it was pinned to has not.' },
     { id: 'tr-2', a: 'windlass', b: 'lamproom', kind: 'shutter' },
     { id: 'tr-3', a: 'windlass', b: 'divingbell', kind: 'shutter' },

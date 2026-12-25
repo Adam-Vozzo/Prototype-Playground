@@ -46,7 +46,7 @@ const thrums: RegionPlan = {
     },
     tollroad: {
       name: 'The Toll Road', role: 'vista', open: true, mins: 4, secs: 18,
-      idea: 'The first sky. The reed hangs over it, five hundred metres wide, and under it, lit, very small, there is a town. The road goes to its gate.',
+      idea: 'The first time you see how big it is. Joists overhead with light between them, a Post with numbers on it going down into nothing, the reed hung across the far end like a wall of railings, and under it, lit, very small, a town. The road goes to its gate.',
       items: [{ id: 'th-page-road', kind: 'page', what: 'road' }],
       life: { snips: 2 },
     },

@@ -49,6 +49,7 @@ const moth: RegionPlan = {
       idea: 'Grubs building houses out of what there is: buttons, bones, bits of Beadle. One is going up the inside of a chimney of folded cloth, wedging, slipping, wedging. You watch until you see how.',
       items: [{ id: 'ladder', kind: 'stitch', what: 'ladder' }],
       life: { grub: 5 },
+      kept: ['grub'],
     },
     silkshaft: {
       name: 'The Silk Shaft', role: 'shaft', mins: 5, secs: 18,
@@ -77,7 +78,7 @@ const moth: RegionPlan = {
       name: 'Mother\'s Larder', role: 'secret', mins: 4, secs: 14,
       idea: 'Everything the grubs would not eat, put by neatly: brooches, a wedding, a loom weight on a pole with a grip worn by somebody\'s hand.',
       items: [
-        { id: 'head-weight', kind: 'head', what: 'weight', needs: 'ladder' },
+        { id: 'head-weight', kind: 'head', what: 'weight', needs: 'bias' },
         { id: 'mo-page-larder', kind: 'page', what: 'larder' },
       ],
     },
@@ -121,7 +122,7 @@ const moth: RegionPlan = {
     { id: 'mo-11', a: 'gully', b: 'farthing', kind: 'shutter' },
     { id: 'mo-12', a: 'farthing', b: 'market', kind: 'latch', from: 'farthing' },
     { id: 'mo-13', a: 'moonroom', b: 'lantern', kind: 'latch', from: 'moonroom', looks: 'A thread hanging down the glass from a very long way up.' },
-    { id: 'mo-14', a: 'hall', b: 'larder', kind: 'arch', needs: 'ladder' },
+    { id: 'mo-14', a: 'hall', b: 'larder', kind: 'arch', needs: 'bias', looks: 'A minstrels\' gallery across the hall, higher than the one you are on, with a light in it.' },
     { id: 'mo-15', a: 'tinea', b: 'hole', kind: 'seal', needs: '#tinea', looks: 'She is lying across it.' },
     { id: 'mo-16', a: 'gully', b: 'rootdrop', kind: 'arch', needs: 'ladder|bell' },
     { id: 'mo-17', a: 'hole', b: 'firstfold', kind: 'latch', from: 'hole' },

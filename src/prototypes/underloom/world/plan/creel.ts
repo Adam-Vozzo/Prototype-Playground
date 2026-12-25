@@ -43,6 +43,7 @@ const creel: RegionPlan = {
       idea: 'Upright spindles close as trees, humming. The Spinner lays lines between them, for flies. They will also hold you, and she can tell.',
       items: [{ id: 'cr-notion-bobbin', kind: 'notion', what: 'bobbin' }],
       life: { spinner: 1, nib: 3 },
+      kept: ['spinner'],
     },
     crabshelf: {
       name: 'Vacant Possession', role: 'den', mins: 4, secs: 16,
@@ -121,7 +122,7 @@ const creel: RegionPlan = {
     { id: 'cr-12', a: 'run', b: 'hoist', kind: 'arch', needs: 'catch', back: '' },
     { id: 'cr-hoist', a: 'hoist', b: 'selvage.town', kind: 'latch', from: 'hoist', looks: 'The goods hoist behind the market, stuck at the top since before anyone.' },
     { id: 'cr-13', a: 'highracks', b: 'counting', kind: 'latch', from: 'highracks', looks: 'A rope ladder, rolled up.' },
-    { id: 'cr-14', a: 'crabshelf', b: 'reacher', kind: 'arch', needs: 'catch' },
+    { id: 'cr-14', a: 'crabshelf', b: 'reacher', kind: 'arch', needs: 'bias', looks: 'A chair on the far side of the shaft, two racks up, with its back to you.' },
     { id: 'cr-15', a: 'windgap', b: 'flue', kind: 'arch', needs: 'catch|bell' },
     { id: 'cr-16', a: 'flue', b: 'lowracks', kind: 'drop', looks: 'All the way down, slowly if you have the hat for it.' },
     { id: 'cr-harness', a: 'flue', b: 'harness.stopped', kind: 'shutter', needs: 'bell', back: '', looks: 'The top of the rising air.' },

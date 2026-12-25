@@ -26,12 +26,12 @@ export const stitches: Record<string, StitchPlan> = {
   },
   tacking: {
     name: 'Tacking',
-    gives: 'Two long pins to throw. In soft things they stick, and hold you.',
+    gives: 'A long pin to throw. In soft things it sticks, and holds you. There are more of them about.',
     opens: 'Cork and cloth walls, far-off catches, gears that only need something put through them.',
     fight: 'Hurts from a distance, and nails small things down.',
-    from: 'drifts.needleroom',
-    how: 'In the pocket of a coat on the last hook by the door. The coat is still waiting for someone.',
-    hour: 2.1,
+    from: 'drifts.fold',
+    how: 'Teasel Wray takes the long pin out of her own hat, and tells you it is a loan.',
+    hour: 1.7,
   },
   catch: {
     name: 'Catch Stitch',
@@ -89,11 +89,11 @@ export const stitches: Record<string, StitchPlan> = {
   },
   bias: {
     name: 'On the Bias',
-    gives: 'One more jump, in the air, where there is nothing to jump off.',
-    opens: 'The ledge above the one you could reach, all over the world.',
-    fight: 'Change your mind on the way down.',
+    gives: 'Once in the air, turn: all the speed you have goes the way you point. Fall far and you fly far.',
+    opens: 'Whatever is too far, too high, and has a long drop in front of it.',
+    fight: 'Fall on one thing and arrive at another.',
     from: 'crown.roost',
-    how: 'The Old Kite leaves a feather longer than you are. You cut it on the slant and sew it in your hat.',
+    how: 'The Old Kite leaves a feather longer than you are. Cloth cut on the slant gives. Sewn in your hat, so does the air.',
     hour: 7.9,
   },
   unpick: {
