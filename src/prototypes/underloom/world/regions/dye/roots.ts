@@ -67,10 +67,12 @@ export const madder: Shape = (m, r) => {
   if (low) {
     // A hole somebody has opened, up through the bank to the yard.
     turned(m, 8, 13, 12, [[0, 4.4], [2, 4.2], [10.4, 3.4]], 16, { ...mat, tint: 0xffecd0, glow: 0.8 }, { inner: true, caps: false });
-    for (const [R, y, k] of [[4.7, 13.7, 0.9], [4.5, 12.9, 0.5]] as const) limb(m, Array.from({ length: 13 }, (_, i): P => {
-      const a = (i / 12) * tau;
+    for (const [R0, y, k] of [[4.5, 13.7, 0.9], [4.3, 12.9, 0.5]] as const) limb(m, Array.from({ length: 15 }, (_, i): P => {
+      // Once round and a bit, past its own beginning: no seam.
+      const a = (i / 12) * tau,
+        R = R0 + 0.05 * i;
       return [8 + Math.sin(a) * R, y + 0.7 * Math.sin(a * 2 + y) + 0.3 * lumps(Math.sin(a) * 5, y, Math.cos(a) * 5, 5), 12 + Math.cos(a) * R];
-    }), (_, a) => k * (1 + 0.14 * Math.sin(3 * a)), { ...bark, solid: false }, wood, { n: 7, fine: 2 });
+    }), (t, a) => k * (1 + 0.14 * Math.sin(3 * a)) * Math.min(1, 0.05 + t * 7, 0.05 + (1 - t) * 7), { ...bark, solid: false }, wood, { n: 7, fine: 2 });
     eye(m, r, [4.7, 11.3, 8.7, 15.3], { down: 17, power: 2.4, bars: false });
   }
 

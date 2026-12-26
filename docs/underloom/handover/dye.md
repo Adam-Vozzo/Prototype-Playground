@@ -6,7 +6,7 @@ Plan `world/plan/dye.ts`; code `world/regions/dye/*` (soak.ts is the dye rules);
 Paths are under src/prototypes/underloom/ unless they begin with tools/.
 
 ## The rework (from 26 December)
-One colour to a room, and it gives the light; steam, stone and timber are pewter and linen. **Sluice Head, Tidemark Street, the Red Room, the Mixing Floor and Vent Foot are remade**: one road, from the way in off the Drifts to the way out to the Treadles. Scores in score/dye.md. The other ten are as they were.
+One colour to a room, and it gives the light; steam, stone and timber are pewter and linen. **Sluice Head, Tidemark Street, the Red Room, the Mixing Floor and Vent Foot are remade** (one road, from the way in off the Drifts to the way out to the Treadles), and since then **the Madder, Weld and Woad Vats and the Wax Room**. Scores in score/dye.md. The other six are as they were.
 - `regions/dye/sluice.ts` the shape, `sluicelive.ts` what moves (the fall; after `#dyer` the wheel turns), palette `dyeSluice` (one for before and after).
 - `regions/dye/steam.ts` painted steam for a wall (`steam`, with a room's own `tone(x, y, z)`), and flat shapes standing in it (`shapes`, `arcade`). `on` lays the steam's colour over brick instead.
 - `regions/dye/fall.ts` falling water, for `live`: a line of points down, a width, two colours. It stands still-ish for whoever asked for less motion.
@@ -19,6 +19,15 @@ One colour to a room, and it gives the light; steam, stone and timber are pewter
 - A spill smaller than about 0.86 of its first size no longer covers the scripted hero in Vent Foot, and "blue makes a wire of her" fails (`checks/dye.js`, `part=soak`).
 - Rails: every gallery of these rooms that ended in air has one now, tried by walking a real hero off each edge. Open on purpose: the vat's rim, the lock wall, the quay.
 
+**The four of the third phrase** share no wall, arch or pier with each other or with the five before them; what they share is a tool, `regions/dye/skin.ts`:
+- `skin` lays one smooth painted surface over rows of points; `limb` is a tube whose thickness may change along it and round it; `hollow` is the inside of a room without corners, with its doorways left open. Colour comes from a `Dab`, a function of the place and of which way it faces. Glow has to be high (0.7 to 0.95), or the lamps wash the paint out. `cut` rules a line at a height exactly.
+- A `limb` whose end meets its own beginning shows a tear there. For a ring use `turned`, or let it go past its beginning and thin out.
+- `roots.ts` Madder, `dish.ts` Weld, `cables.ts` Woad, `candle.ts` the Wax Room. Palettes `dyeMadder`, `dyeWeld`, `dyeWoad`, each with a `...Low` for after `#dyer`, and `dyeWax`; the plan names them.
+- What one stands on in the lakes keeps its height when they are drained (Madder 6.7, Woad 7.9), so nothing goes out of reach.
+- The two contacts must stay open at the middle (1.1) and at the cap (2.0): a shock leaves from the middle and needs a clear way, and so does a thrown line. They look solid and are only so at the foot and in a lid between. `dye.js part=pumps` can pass by accident, when the swim before it has charged the hero: put them in the gap blue and uncharged as well.
+- `bolt.ts`: what the Woad Vat does each time the rod lets go. It hangs on `pumps(r, water, flash)`. With less motion or dimmed flashes it swells and fades. To see it standing still, stop the loop while `air.uBolt` is high.
+- Murrey's danger marks are limewash on wet stone (`bosses/murrey.ts`), and the drained Mixing Floor is stained where each colour ran.
+
 | | triangles before / after `#dyer` | draws |
 |---|---|---|
 | Vent Foot | 9,200 | 14 |
@@ -26,16 +35,20 @@ One colour to a room, and it gives the light; steam, stone and timber are pewter
 | Red Room | 14,400 | 13 |
 | Sluice Head | 13,100 | 15 |
 | Tidemark Street | 19,800 | 15 |
+| Madder Vat | 13,300 | 13 |
+| Weld Vat | 9,800 | 10 |
+| Woad Vat | 16,200 | 15 |
+| Wax Room | 18,800 | 9 |
 
 All within a third above the old ones, which was the limit set.
 
 **Walked** (`through.js`): every pair of doors of the five after `#dyer`, and the road dy-1 > dy-18 > dy-19 > dy-17 > dy-16 > dy-1. Start such a run in another region (`--room selvage.town`), or the first room is built before the event has happened. Before `#dyer` every pair one can be asked for, but for the Red Room: Murrey's first scene has a choice in it, the walker can't make one, and stands there. With `g.save.flags['scene.murrey.before'] = 1` it walks all six pairs, so it is the scene and not the room. dy-18 is shut then, and pairs with it fail rightly.
 
 **Weak, or not done:**
-- Through dy-3 (Madder) and dy-5 (Woad) one looks at a brick wall, 8 and 12 metres off: those rooms are next.
-- Things still hang loose in rooms not remade (`loose.mjs`): Drying Loft 8, Madder 3, Weld 3, Woad 3.
+- From the floor by dy-5 the Woad Vat is mostly the side of its barrel, and the Madder Vat by dy-3 mostly its bank of earth: the picture is up on the rim in both.
+- `loose.mjs` says 4 for Woad: the drums afloat in the vat. The Drying Loft's 8 are real.
+- To burn the curtain at dy-12 while red costs most of five hearts, and all of them for whoever stays in the leak. `dye.js part=wax` says so, and it did before the rebuild. So it is with `part=lake`: at most 3 pieces alight at once, where it wants more than 5.
 - Murrey's talk is filmed from behind his back and his portrait is an empty octagon. That is `story/`, not here.
-- In his fight the red danger marks lie on a red floor.
 - Vent Foot's middle gallery is mostly pale steam.
 
 ## Where the rest stands (older than the rework; what it says of the five rooms above is over)

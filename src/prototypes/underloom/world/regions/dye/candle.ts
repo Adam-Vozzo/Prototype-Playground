@@ -190,19 +190,27 @@ export const waxworks: Shape = (m, r) => {
     }
     skin(m, rows, { ...flow, double: true }, free);
   }
-  // Candles for a railing, and wick between them.
-  for (const [a, b] of [[[14.35, 8, 3.2], [14.35, 8, -2.4]], [[14.35, 11, -8.8], [14.35, 11, -14.35]], [[12.9, 11, -14.35], [6.2, 11, -14.35]], [[-0.2, 14, -14.35], [-14.35, 14, -14.35]], [[-14.35, 14, -12.9], [-14.35, 14, -1.6]]] as [P, P][]) {
-    const n = Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.5);
-    for (let i = 0; i <= n; i++) {
-      const [x, y, z] = [mix(a[0], b[0], i / n), a[1], mix(a[2], b[2], i / n)];
-      candle(x, y, z, 0.72 + 0.22 * q(), i % 3 === 1);
-      if (i) for (const h of [0.34, 0.6]) {
-        const [u, w] = [mix(a[0], b[0], (i - 1) / n), mix(a[2], b[2], (i - 1) / n)];
-        m.bar([u, y + h, w], [(x + u) / 2, y + h - 0.09, (z + w) / 2], 0.022, deco({ tex: 'twist', tint: 0xd89868, glow: 0.4 }), 4);
-        m.bar([(x + u) / 2, y + h - 0.09, (z + w) / 2], [x, y + h, z], 0.022, deco({ tex: 'twist', tint: 0xd89868, glow: 0.4 }), 4);
+  // Candles for a railing all the way up, and wick between them. The first steps have none: one hops on there.
+  const way: P[] = [[14.35, 1.1, 13.9], [14.35, 8, 3.4], [14.35, 8, -2.6], [14.35, 11, -8.6], [14.35, 11, -14.35], [6, 11, -14.35], [0, 14, -14.35], [-14.35, 14, -14.35], [-14.35, 14, -1.6], [-17.2, 14, -1.6]];
+  let stood = 0,
+    last: P | null = null;
+  for (let k = 1; k < way.length; k++) {
+    const [a, b] = [way[k - 1], way[k]],
+      n = Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.5);
+    for (let i = k > 1 ? 1 : 0; i <= n; i++) {
+      const [x, y, z]: P = [mix(a[0], b[0], i / n), mix(a[1], b[1], i / n), mix(a[2], b[2], i / n)];
+      candle(x, y, z, 0.72 + 0.22 * q(), stood++ % 3 === 1);
+      if (last) {
+        const [u, v, w] = last;
+        for (const h of [0.34, 0.6]) {
+          const low: P = [(x + u) / 2, (y + v) / 2 + h - 0.09, (z + w) / 2];
+          m.bar([u, v + h, w], low, 0.022, deco({ tex: 'twist', tint: 0xd89868, glow: 0.4 }), 4);
+          m.bar(low, [x, y + h, z], 0.022, deco({ tex: 'twist', tint: 0xd89868, glow: 0.4 }), 4);
+        }
+        m.clip((x + u) / 2, Math.min(y, v), (z + w) / 2, Math.abs(x - u) + 0.1, 0.85 + Math.abs(y - v), Math.abs(z - w) + 0.1, 'stone');
       }
+      last = [x, y, z];
     }
-    m.clip((a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2, Math.abs(b[0] - a[0]) + 0.1, 0.85, Math.abs(b[2] - a[2]) + 0.1, 'stone');
   }
 
   steamMain(m, r, { tex: 'roving', tint: 0xc87c50, glow: 0.4 });

@@ -33,7 +33,7 @@ export const hang = (h: P) => sag(h, collar(h), 1.8 + (h[1] - 13) * 0.5, 7);
 const lead: Coat = { tex: 'leadsheet', solid: 'metal', cell: 99 },
   black: Coat = { tex: 'plain', tint: 0x10141c, solid: false, cell: 99, glow: 0.35 };
 /** Porcelain: skirts on a pin, white on top and blue underneath. The great ones and the small ones alike. */
-const ribs = (m: Mason, x: number, y: number, z: number, h: number, R: number, n: number, tint: number, glow: number, up = true, sides = 14) => {
+const ribs = (m: Mason, x: number, y: number, z: number, h: number, R: number, n: number, tint: number, glow: number, up = true, sides = 14, solid = true) => {
   const rows: P[][] = [],
     put = (at: number, k: number) => rows.push(Array.from({ length: sides }, (_, i): P => [x + Math.sin((i / sides) * tau) * k, y + at, z + Math.cos((i / sides) * tau) * k]));
   for (let i = 0; i < n; i++) {
@@ -45,7 +45,7 @@ const ribs = (m: Mason, x: number, y: number, z: number, h: number, R: number, n
     put(mix(a, b, 0.46), k * 0.94);
     if (i === n - 1) put(b, k * 0.36);
   }
-  skin(m, rows, { tex: 'plain', solid: 'stone', cell: 99 }, (_, q) => [blend(blend(tint, 0x24406c, 0.75), tint, 0.5 + 0.5 * q[1] + 0.22 * q[0]), glow + 0.2], { closed: true });
+  skin(m, rows, { tex: 'plain', solid: solid && 'stone', cell: 99 }, (_, q) => [blend(blend(tint, 0x24406c, 0.75), tint, 0.5 + 0.5 * q[1] + 0.22 * q[0]), glow + 0.2], { closed: true });
 };
 
 export const woad: Shape = (m, r) => {
@@ -141,6 +141,15 @@ export const woad: Shape = (m, r) => {
   flight(m, [-9.3, 0, 19.85], [6.6, RIM, 19.85], 3, { ...step, foot: 0, rail: 'l' });
   shelf(m, [6.6, RIM, 19.85], [11.4, RIM, 19.85], 3, { ...step, foot: 0 });
   shelf(m, [10.2, RIM, 18.2], [10.2, RIM, 11.4], 2.4, step);
+  // Eight metres up: something on both sides to hold on to, as far as the vat. Thin, as the camera looks through it.
+  for (const [a, e, n] of [[[11.3, RIM, 21.2], [11.3, RIM, 11.9], 4], [[6.8, RIM, 18.4], [9.1, RIM, 18.4], 1], [[9.1, RIM, 18.4], [9.1, RIM, 11.9], 3]] as [P, P, number][]) {
+    const at = (t: number, y: number): P => [mix(a[0], e[0], t), RIM + y, mix(a[2], e[2], t)];
+    for (let i = 0; i <= n; i++) {
+      if (i || n > 1) (m.bar(at(i / n, 0), at(i / n, 0.86), 0.022, deco({ tint: 0x1c2430, glow: 0.2 }), 4), m.bar(at(i / n, 0.84), at(i / n, 0.98), 0.07, deco({ tint: 0xe4f0f4, glow: 0.8 }), 6, 0.03));
+      if (i < n) for (const y of [0.42, 0.84]) (m.bar(at(i / n, y), at((i + 0.5) / n, y - 0.08), 0.016, deco({ tint: 0x1c2430, glow: 0.2 }), 3), m.bar(at((i + 0.5) / n, y - 0.08), at((i + 1) / n, y), 0.016, deco({ tint: 0x1c2430, glow: 0.2 }), 3));
+    }
+    m.clip((a[0] + e[0]) / 2, RIM, (a[2] + e[2]) / 2, Math.abs(a[0] - e[0]) + 0.08, 0.9, Math.abs(a[2] - e[2]) + 0.08, 'stone');
+  }
   for (const s of [-1, 1]) for (const z of [17, 12.6]) beam(m, [10.2 + s * 1, RIM - 0.7, z], [10.2 + s * 0.4, z > 15 ? 4.6 : 5.6, z > 15 ? 18.5 : 11.9], 0.24, 0.24, deco({ ...stave, tint: 0x506890, glow: 0.2 }));
   for (let i = 0; i <= 4; i++) ribs(m, -9 + i * 3.9, i * 2.04 + 0.02, 18.2, 0.9, 0.26, 2, pale, shine, true, 7);
   for (const [x, z] of [[11.5, 18.2], [11.5, 11.2]] as const) ribs(m, x, RIM, z, 1, 0.3, 3, pale, shine, true, 8);
@@ -160,13 +169,16 @@ export const woad: Shape = (m, r) => {
   for (const [z, on] of [[1.4, true], [4.6, live]] as const) {
     r.mark('contact', 14.6, 0, z);
     turned(m, 14.6, 0, z, [[0, 0.85], [0.18, 0.8]], 14, { ...lead, tint: 0x7c94b4, glow: 0.3 });
-    ribs(m, 14.6, 0.18, z, 1.6, 0.5, 4, pale, 0.75, true, 12);
-    turned(m, 14.6, 1.78, z, [[0, 0.16], [0.1, 0.34], [0.34, 0.38], [0.52, 0.2]], 12, deco({ ...copper, tint: 0xf0a070, glow: 0.7 }));
+    ribs(m, 14.6, 0.18, z, 1.6, 0.5, 4, pale, 0.75, true, 12, false);
+    // A shock leaves it from the middle and wants a clear way out, and a thrown line one to its cap: solid only below and above that.
+    m.clip(14.6, 0.18, z, 0.76, 0.57, 0.76, 'stone');
+    m.clip(14.6, 1.22, z, 0.6, 0.28, 0.6, 'stone');
+    turned(m, 14.6, 1.78, z, [[0, 0.16], [0.1, 0.34], [0.34, 0.38], [0.52, 0.2]], 12, { ...copper, tint: 0xf0a070, glow: 0.7, solid: false });
     r.halo(14.6, 2.1, z, on ? 0x7cc0ff : 0x4c6c9c, 0.9, on ? 0.6 : 0.25, 0.3);
   }
   // A worn place between them, where people have stood and thought about it.
   m.quad([13.5, 0.015, 4], [15.7, 0.015, 4], [15.7, 0.015, 2], [13.5, 0.015, 2], { tex: 'grate', tint: low ? 0xc8d0d8 : 0x9cb8dc, glow: 0.4, solid: false, cell: 99 });
-  const fat = (pts: P[], R: number) => limb(m, pts, () => R, { ...black, solid: 'cloth' }, (_, n) => [blend(low ? 0x1c2430 : 0x0a0f1a, low ? 0x4c5866 : 0x2c4264, 0.5 + 0.5 * n[1]), 0.55], { n: 7, fine: 3 });
+  const fat = (pts: P[], R: number) => limb(m, pts, () => R, { ...black, solid: 'cloth' }, (_, n) => [blend(low ? 0x1c2430 : 0x0a0f1a, low ? 0x4c5866 : 0x2c4264, 0.5 + 0.5 * n[1]), 0.55], { n: 6, fine: 3 });
   fat([[2, 7.2, -4], [6, 7.9, -1.6], [9.4, 8.6, 0.2], [11.8, 7.6, 1], [12.9, 3.6, 1.2], [13.4, 0.8, 1.3], [14.3, 0.7, 1.4]], 0.24);
   fat([[14.9, 0.7, 4.6], [16.2, 0.5, 4.2], [17.2, 0.3, 2.6], [17.4, 0.9, 0.6], [17.4, 2, -1.5]], 0.24);
   // The oldest and thickest of them all, from the ring to the pump.
@@ -174,7 +186,12 @@ export const woad: Shape = (m, r) => {
   // Slack ones, that have given up and gone in.
   for (const [h, x, z] of [[1, -13, -13], [4, 5.4, -15], [16, -14.4, 2], [13, -10.6, 6.6]] as const) fat([HOOKS[h], [mix(HOOKS[h][0], x, 0.45), 10.6, mix(HOOKS[h][2], z, 0.45)], [x, 8, z], [x + (RX - x) * 0.2, 5.4, z + (RZ - z) * 0.2]].concat(low ? [[x + (RX - x) * 0.3, 0.2, z + (RZ - z) * 0.3], [x + (RX - x) * 0.4, 0.2, z + (RZ - z) * 0.3 + 2]] : []) as P[], 0.17);
   // Coils of it on the floor, and what is left on a hook.
-  for (const [x, z, R, k] of [[-18.6, 13.6, 1.1, 4], [18.6, 11.6, 1.3, 4], [13.2, -17.6, 1, 2]] as const) for (let i = 0; i < k; i++) limb(m, Array.from({ length: 9 }, (_, j): P => [x + Math.sin((j / 8 + 0.25 * Math.sign(x)) * tau) * R * (1 - i * 0.05), 0.15 + i * 0.27, z + Math.cos((j / 8 + 0.25 * Math.sign(x)) * tau) * R * (1 - i * 0.05)]), () => 0.15, { ...black, solid: i === k - 1 ? 'cloth' : false }, (_, n) => [blend(low ? 0x1c2430 : 0x0a0f1a, low ? 0x4c5866 : 0x30486c, 0.5 + 0.5 * n[1]), 0.55], { n: 5, fine: 1 });
+  for (const [x, z, R, k] of [[-18.6, 13.6, 1.1, 4], [18.6, 11.6, 1.3, 4], [13.2, -17.6, 1, 2]] as const) for (let i = 0; i < k; i++) {
+    const at = R * (1 - i * 0.05),
+      tint = low ? [0x3c4854, 0x48545f][i % 2] : [0x1c2a44, 0x263754][i % 2];
+    // Whole rings: an open tube bent round until its ends met showed a tear there.
+    turned(m, x, i * 0.27, z, [[0.02, at + 0.06], [0.15, at + 0.15], [0.27, at + 0.08], [0.3, at - 0.04], [0.2, at - 0.14], [0.05, at - 0.12]], 10, { ...black, tint, glow: 0.45, solid: i === k - 1 ? 'cloth' : false }, { caps: false });
+  }
 
   portal(m, r, 'dy-5', { tint: low ? 0xc8d0d4 : 0x8ca4c4 });
   portal(m, r, 'dy-9', { dye: 'blue' });
