@@ -77,7 +77,7 @@ const drifts: RegionPlan = {
     },
     needleroom: {
       name: 'The Needle Room', role: 'story', mins: 4, secs: 12,
-      palette: 'driftsHearth',
+      palette: 'driftsCoats',
       idea: 'Coat hooks, a clock, forty coats. A pin in the pocket of the last one, and a cork board that turns out to be the way on.',
       items: [{ id: 'dr-pin-coat', kind: 'pin', how: 'In the pocket of the coat on the last hook by the door, which is still waiting for someone.' }],
     },
@@ -90,7 +90,8 @@ const drifts: RegionPlan = {
     },
     blowroom: {
       name: 'The Blow Room', role: 'boss', mins: 3, secs: 12,
-      palette: 'driftsWorks',
+      palette: 'driftsBlow',
+      palettes: { '#carder': 'driftsDone' },
       idea: 'Where the lint comes from. It is still being made, at a tremendous rate, out of the room\'s own walls.',
       events: [{ flag: '#carder', what: 'Boss: the Carder, a combing engine that thinks you are tangled. Pins through its gears stop one arm at a time. When it stops, the wind stops, all over the Drifts.', needs: 'tacking', mins: 9 }],
       items: [{ id: 'dr-patch-blow', kind: 'patch', needs: '#carder' }],

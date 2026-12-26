@@ -5,8 +5,8 @@ import type { Entity, V3 } from '../../../game/types';
 import { thing } from '../../../game/registry';
 import type { P3, Room } from '../../types';
 import { drape } from '../../kits/line';
-import { beam, c, dark, k, old, tube, turned, type Coat } from './mill';
-import { RUN } from './back';
+import { beam, c, dark, k, old, tube, turned, wound, type Coat } from './mill';
+import { FAN, RUN, vanes } from './back';
 import { HOME } from './east';
 import { DRUMS, paddles } from './works';
 
@@ -32,12 +32,27 @@ export function turning(r: Room) {
   DRUMS.forEach((d, i) => {
     const part = r.m.part(() => {
       k.roller(r.m, 0, 0, 0, d.R * 2, 16.4, { stand: false });
+      // Red, and round and round: one can see from the door which way each of them takes one.
+      wound(r.m, d.R, 13, 3 - i * 0.5);
       if (i === 2) paddles(r.m, d.R);
     }, true);
     r.m.place(part, 0, d.y, d.z);
     // The second rolls against you, the third with you.
     const w = [0.55, 0.42, -0.36][i];
     r.every((dt) => void (part.node.rotation.x += w * dt));
+  });
+}
+
+/* ---------- the great fan ---------- */
+/** As slow as something that size goes. It stops when the wind does, wherever it happens to be. */
+export function fanning(r: Room) {
+  const part = r.m.part(() => vanes(r.m), true);
+  r.m.place(part, ...FAN.at);
+  if (r.flag('#carder')) return;
+  let pace = 0.5;
+  r.every((dt) => {
+    if (r.flag('#carder')) pace = Math.max(0, pace - dt * 0.09);
+    part.node.rotation.z -= pace * dt;
   });
 }
 

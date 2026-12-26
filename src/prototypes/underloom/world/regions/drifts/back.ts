@@ -1,40 +1,113 @@
 /** The back of the mill: the room the lint comes from, the belt that took the wool away, and the flue the Dyeworks breathes through. */
 import type { Shape } from '../../types';
 import {
-  after, along, beam, boards, chance, columns, dark, duct, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, smooth, swell, tau, track, tube, turned, warmth, windows,
-  type Coat, type Ground, type P,
+  after, along, beam, boards, chance, columns, dark, deco, duct, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, smooth, swell, tau, thread, track, tube, turned, warmth, windows,
+  type Coat, type Ground, type Mason, type P,
 } from './mill';
 import { bench, cans, mitts, skep } from './dress';
 import * as c from '../../kits/common';
 import * as dye from '../../kits/dye';
 
-const thick: Coat = { tex: 'rime', tint: 0xa8958e, solid: 'stone', foot: 0.3 },
+const thick: Coat = { tex: 'rime', tint: 0x8c828c, solid: 'stone', foot: 0.3 },
   soot: Coat = { ...old, tint: 0x6e6264 };
 
 /* ---------- The Blow Room ---------- */
+/** The great fan: where its hub is in the room, and how long its blades are. */
+export const FAN = { at: [0, 14.2, -22.4], R: 9.2 } as const;
+/** Six of them on a boss. `moving.ts` turns them while there is a wind. */
+export function vanes(m: Mason) {
+  const c0: Coat = { ...dark, tint: 0x3c3a48, solid: false, double: true, cell: 99 };
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * tau,
+      at = (q: number, e: number, z: number): P => [Math.sin(a) * q + Math.cos(a) * e, Math.cos(a) * q - Math.sin(a) * e, z];
+    m.quad(at(0.7, -0.5, -0.22), at(0.7, 0.5, 0.22), at(FAN.R - 0.5, 1.8, 0.45), at(FAN.R - 0.5, -1.5, -0.45), c0);
+    m.bar(at(0.4, 0, 0), at(FAN.R - 0.7, 0.1, 0), 0.12, deco(dark), 5, 0.07);
+  }
+  c.tilted(m, 0, 0, -0.5, 0, Math.PI / 2, 0, () => turned(m, 0, 0, 0, [[0, 1.15], [0.7, 1.05], [1, 0.5]], 12, { ...iron, tint: 0x565260, solid: false }));
+}
 const blowroom: Shape = (m, r) => {
   const low = after(r),
     wave = swell(r),
-    ground: Ground = pressed((x, z) => 0.1 + (low ? 0.4 : 1) * 3.2 * smooth(17, 24, Math.hypot(x, z)) + 0.15 * wave(x, z, 7), [track([[-23.8, 0, 21.3], [-19, 0.1, 18], [-12, 0.1, 11]], 3.4), track([[-23.8, 2, 4.3], [-19, 1.2, 4], [-14, 0.1, 3]], 3)], 3);
+    // In between its own rolls, along the south wall, and only then round to where one sees it.
+    ground: Ground = pressed((x, z) => 0.1 + (low ? 0.4 : 1) * 3.2 * smooth(17, 24, Math.hypot(x, z)) + 0.15 * wave(x, z, 7), [track([[-23.8, 0, 21.3], [-17, 0.12, 20.9], [-9, 0.12, 20.6], [-3, 0.1, 19.4], [-0.6, 0.05, 14]], 3.6), track([[-23.8, 2, 4.3], [-19, 1.2, 4], [-14, 0.1, 3]], 3)], 2.4),
+    // It keeps its own floor clear, as far as its arms go and a bit.
+    rim = 13.3,
+    lies: Ground = (x, z) => {
+      const q = Math.hypot(x, z);
+      return Math.min(Math.max(0.05, ground(x, z)), (q - rim) * 0.16);
+    };
   r.floor({ ...boards, tint: 0x8a7d78 });
-  land(m, r, (x, z) => Math.min(Math.max(0.03, ground(x, z)), (Math.hypot(x, z) - 12.6) * 0.14), { step: 2.1 });
-  r.walls(thick, { reveal: old, thick: 1 });
+  land(m, r, (x, z) => lies(x, z) - 0.6 * (1 - smooth(14.8, 15.8, Math.hypot(x, z))), { step: 2.1 });
+  // The edge of that, round as a plate.
+  {
+    const n = 64,
+      slope = (p: readonly number[], i: 0 | 2) => (lies(p[0] + (i ? 0 : 0.8), p[2] + (i ? 0.8 : 0)) - lies(p[0] - (i ? 0 : 0.8), p[2] - (i ? 0.8 : 0))) / 1.6,
+      up = (p: readonly number[]): P => {
+        const [a, b] = [slope(p, 0), slope(p, 2)],
+          l = Math.hypot(a, 1, b);
+        return [-a / l, 1 / l, -b / l];
+      },
+      rows = [rim - 0.1, 14.3, 15.6, 17.2, 18.4],
+      at = (i: number, j: number): P => {
+        const a = (i / n) * tau,
+          q = rows[j] + (j === 0 ? 0.25 * Math.sin(i * 1.7) + 0.15 * Math.sin(i * 4.1) : 0),
+          [x, z] = [Math.sin(a) * q, Math.cos(a) * q];
+        return [x, j === 0 ? -0.02 : j === 4 ? Math.max(0.02, lies(x, z) - 0.12) : lies(x, z) + 0.05, z];
+      };
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < 4; j++) {
+        const q = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)] as const;
+        m.quad(q[0], q[1], q[2], q[3], { ...k.floor, cell: 99 }, q.map((p) => [p[0] / 4, -p[2] / 4]), { nor: q.map(up) });
+      }
+    // How far it reaches: it has worn that into the boards, one groove for either hand.
+    const worn = (q: number, w: number, tint: number, y: number) => {
+      for (let i = 0; i < n; i++) {
+        const p = (t: number, e: number): P => [Math.sin((t / n) * tau) * e, y, Math.cos((t / n) * tau) * e];
+        m.quad(p(i, q), p(i, q + w), p(i + 1, q + w), p(i + 1, q), { ...boards, tint, solid: false, cell: 99 }, [[0, 0], [0, w / 3], [0.3, w / 3], [0.3, 0]]);
+      }
+    };
+    worn(5.9, 1.5, 0xc4b4a4, 0.02);
+    for (const q of [6.1, 6.6, 7.1]) worn(q, 0.12, 0x54484c, 0.03);
+  }
+  r.walls(thick, { reveal: old });
   r.ceiling(soot, { y: 31 });
   for (const z of [-16, 0, 16]) girder(m, [-23, 30.6, z], [23, 30.6, z], 2, { every: 3.4 });
-  columns(m, r, 0, 28.8, { every: 2, r: 0.5, skip: (_, z) => z === 0 });
-  // Where it all goes out: three mouths, high up.
+  columns(m, r, 0, 28.8, { every: 2, r: 0.5, skip: (x, z) => z === 0 || (x === -6 && z > 0) });
+  // Where it all goes out: one great mouth in the north wall, with the white day behind it. Its blades are in moving.ts.
   along(m, r, 'n', () => {
-    fan(m, -10, 17, 4.4);
-    fan(m, 10, 17, 4.4);
+    const [x, y, R] = [FAN.at[0], FAN.at[1], FAN.R],
+      disc = (q: number, z: number, coat: Coat) => m.poly(Array.from({ length: 28 }, (_, i): P => [x + Math.sin((-i / 28) * tau) * q, y + Math.cos((-i / 28) * tau) * q, z]), coat);
+    disc(R + 0.1, 0.03, { tint: low ? 0xfff0da : 0xdde6ff, glow: 1, solid: false, cell: 99 });
+    tube(m, c.ring(x, y, 0.3, R + 0.35, { up: true, n: 28 }), 0.62, { ...iron, tint: 0x6a6674 }, { n: 7, caps: false });
+    // The guard: four bars one way and two the other.
+    for (const [u, tilt] of [[-0.62, 0], [-0.22, 0], [0.22, 0], [0.62, 0], [-0.4, 1], [0.4, 1]] as const) {
+      const half = Math.sqrt(1 - u * u) * R,
+        a: P = tilt ? [x - half, y + u * R, 1.7] : [x + u * R, y - half, 1.7],
+        b: P = tilt ? [x + half, y + u * R, 1.7] : [x + u * R, y + half, 1.7];
+      m.bar(a, b, 0.09, dark, 5);
+    }
+    tube(m, c.ring(x, y, 1.7, R + 0.1, { up: true, n: 24 }), 0.16, dark, { n: 5, caps: false });
+    for (let i = 0; i < 8; i++) {
+      const [s, q] = [Math.sin((i * tau) / 8) * (R + 0.2), Math.cos((i * tau) / 8) * (R + 0.2)];
+      m.bar([x + s, y + q, 0.1], [x + s * 0.985, y + q * 0.985, 1.7], 0.1, dark, 5);
+    }
+    beam(m, [x - R, y, 0.5], [x + R, y, 0.5], 0.4, 0.5, dark);
+    if (!low) k.cornice(m, [x - 5, y - R + 1.5, 1.8], [x + 5, y - R + 1.5, 1.8], { h: 1.6 });
   });
-  along(m, r, 's', () => fan(m, 0, 19, 4.4));
+  // And one to breathe in by, over the way in, with the evening in it.
+  along(m, r, 's', () => fan(m, 0, 19, 4.4, low ? 0xfff0da : 0xffcf94));
   for (const [x, z] of [[-22, -8], [22, -8], [22, 10]] as const) tube(m, [[x, 0, z], [x, 22, z], [x * 0.7, 27, z], [x * 0.4, 27, z]], 1.1, { ...iron, tint: 0x8d8996, cell: 3 }, { n: 8 });
-  for (const side of ['n', 's'] as const) windows(m, r, side, 21, 2.6, 6.4, { every: 2, packed: 0.35, skip: (u) => (side === 's' ? Math.abs(u) < 6 : Math.abs(Math.abs(u) - 10) < 6) });
+  for (const side of ['n', 's'] as const) windows(m, r, side, 21, 2.6, 6.4, { every: 2, packed: low ? 0.05 : 0.35, lit: 0.9, tint: side === 's' ? 0xffd9a4 : 0xc6d2fa, skip: (u) => (side === 's' ? Math.abs(u) < 6 : Math.abs(u) < 12) });
   // It has never been told to stop, so it hasn't. Nobody took the rolls away, so it stacked them.
   for (const [x, z, h, yaw] of [[21.6, -9.4, 2.1, 1.57], [21.8, -4.6, 2.2, 1.6], [21.6, 0.4, 2, 1.55], [21.7, -7, 2.1, 1.59], [21.6, -2.2, 2, 1.56], [-7.2, -21.6, 2.1, 0.02], [-2.4, -21.8, 2.2, -0.03], [2.4, -21.6, 2, 0.02], [-4.8, -21.7, 2, 0], [0, -21.7, 2.1, 0.02], [-1.6, -18.9, 1.9, 0.12]] as const) {
     const up = [-7, -2.2].includes(z) || [-4.8, 0].includes(x);
     k.lapRoll(m, x, ground(x, z) - 0.35 + (up ? 1.9 : 0), z, h, 4.4, { yaw, tint: up ? 0xe6d8c4 : 0xd0c0aa });
   }
+  // The latest, right across the way in: two high and two deep, and one goes along behind them as behind a wall.
+  for (const [x, y, z, h, yaw] of [[-19.1, 0, 15.5, 2.2, 0.02], [-19, 0, 17.7, 2.2, -0.02], [-19.2, 1.92, 16.6, 2.2, 0.01], [-14.5, 0, 15.6, 2.3, -0.01], [-14.4, 0, 17.8, 2.2, 0.03], [-14.6, 2, 16.7, 2.2, -0.03], [-9.9, 0, 15.8, 2.2, 0.03], [-9.8, 0, 17.9, 2.2, -0.04]] as const)
+    k.lapRoll(m, x, (low ? 0.02 : 0.1) + y, z, h, 4.4, { yaw, tint: y ? 0xfaf2ea : 0xe4dad0, loose: false, tied: true });
+  // Everything red ends here: in under the rollers.
+  if (!low) thread(m, [[-23.4, 0.2, 21.2], [-19, 0.24, 20.4], [-14, 0.24, 21.3], [-9, 0.24, 20.4], [-4, 0.22, 20], [-1.6, 0.16, 16.6], [-0.4, 0.08, 12.6], [0.7, 0.08, 9.4], [-0.2, 0.09, 6.2], [0.1, 0.1, 3.4], [0, 0.3, 2.5]], 0.07, 72);
   // It began with the wool. Then it had the plaster, as high as it could reach, and it has started on the brick.
   for (const [side, u, y, w, h] of [['w', 2, 3.6, 7, 5.6], ['w', -12, 3.2, 8, 6.8], ['s', -9, 3.4, 9, 5.4], ['s', 9, 3.8, 7, 7], ['e', 10, 3.4, 8, 6.2], ['n', 14, 3.6, 7, 6]] as const)
     along(m, r, side, () => {
@@ -52,14 +125,18 @@ const blowroom: Shape = (m, r) => {
     });
   // The wind main starts here, and goes west.
   duct(m, [[-22.9, 24, 21], [-15, 24, 20], [-6, 25.5, 14], [-2, 26, 6]], 1.3);
-  m.lamp(0, 14, 0, 0xffd0a0, 30, 1.4);
-  m.lamp(-14, 6, 14, 0xe6e0f4, 18, 1);
-  k.light(m, r, -22.6, 6, 17, { kind: 'wall', yaw: Math.PI / 2, reach: 12, power: 1.8 });
+  m.lamp(0, 14, -17, low ? 0xffecd0 : 0xccd8ff, 34, 2.6);
+  m.lamp(0, 9, -9, low ? 0xffecd0 : 0xc2d0ff, 18, 1.6);
+  m.lamp(0, 22, 14, 0xffcf98, 22, 1.4);
+  k.light(m, r, -23, 5.6, 18.4, { kind: 'wall', yaw: Math.PI / 2, reach: 11, power: 1.9 });
+  // Over the end of the rolls, where one comes round.
+  k.light(m, r, -6.9, 0.2, 15, { kind: 'post', h: 2.6, yaw: 0.6, reach: 12, power: 2.2 });
   k.light(m, r, 17, 5, -22.6, { kind: 'wall', yaw: 0, reach: 12, power: 1.6 });
-  r.mark('carder', 0, 0.03, 0, Math.PI);
+  // Its back to the day, its face to whoever comes in.
+  r.mark('carder', 0, 0.03, 0, 0);
   r.mark('patch', 0, 0.05, -8);
-  portal(m, r, 'dr-10', { lamp: false, deep: 1 });
-  portal(m, r, 'dr-11', { lamp: false, deep: 1 });
+  portal(m, r, 'dr-10', { lamp: false });
+  portal(m, r, 'dr-11', { lamp: false });
 };
 
 /* ---------- The Roving Belt ---------- */
