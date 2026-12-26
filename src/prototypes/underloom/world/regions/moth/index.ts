@@ -77,6 +77,23 @@ const lid = (r: Room) => {
   r.m.place(over, 0, 0, 0);
 };
 
+/** The bell in the Lantern: there to be bumped into, and to stand on, but it stops no light, so it isn't in the shape either (bell.ts). */
+const glass = (r: Room) => {
+  const R = 4.4,
+    over = r.m.part(() => {
+      for (let i = 0; i < 18; i++) {
+        const a = ((i + 0.5) / 18) * Math.PI * 2,
+          ring = (w: number, build: () => void) => r.m.at(Math.sin(a) * R * w, 0, Math.cos(a) * R * w, a, build);
+        if (i < 1 || i > 3) ring(1, () => r.m.clip(0, 0.16, -0.1, 1.62, 3.3, 0.16, 'glass'));
+        ring(0.94, () => r.m.clip(0, 3.44, -0.1, 1.56, 1.6, 0.2, 'glass'));
+        if (i % 2) ring(0.7, () => r.m.clip(0, 5, -0.2, 2.4, 1.2, 1, 'glass'));
+      }
+      r.m.clip(0, 6.1, 0, 3.6, 0.6, 3.6, 'glass');
+    }, true),
+    [x, , z] = local(r, r.mark('bell'));
+  r.m.place(over, x, 0, z);
+};
+
 const rooms: Lives = {
   async hem(r) {
     r.read('mo-hem', r.p(-10, 10, -7), { title: 'Number 210', sort: 'THE NORTH-WEST POST', text: 'The sheet was pinned to it so that it wouldn’t slip. It has slipped. The numbers go on down.' }, 1.6);
@@ -91,6 +108,7 @@ const rooms: Lives = {
   },
   async lantern(r) {
     bed(r);
+    glass(r);
     lay(r);
     await life(r, { haunts: [r.mark('bell').at.clone().setY(r.mark('bell').at.y + 5)] });
   },

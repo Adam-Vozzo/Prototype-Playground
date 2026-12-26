@@ -4,8 +4,8 @@
  * from end to end, and that is the one loud thing: from the door one sees that there is something, and from half way down it is a word.
  */
 import type { Shape } from '../../types';
-import { blend, drapes, eaten, gather, outside, steps, stitching, WOOL, type Hole } from './coats';
-import { fell, hung, k, land, marking, mix, mothball, outdoors, post, smooth, swell, thread, track, type Coat, type P } from './wood';
+import { blend, drapes, eaten, gather, outside, skin, steps, stitching, WOOL, type Hole } from './coats';
+import { deco, fell, hung, k, land, marking, mix, mothball, outdoors, post, smooth, swell, thread, track, tube, type Coat, type Ground, type Mason, type P } from './wood';
 
 const LINEN = 0x8c96be,
   WORN = 0xd0d2e2,
@@ -16,6 +16,38 @@ const LINEN = 0x8c96be,
 const SPOTS: [number, number, number][] = [[20.6, -5, 1.9], [4.8, 8.6, 1.7], [-5, -1.4, 1.5], [-9.4, 8, 1.3]];
 /** The sun, one step of it. */
 const SUNWARD: P = [-0.62, 0.42, 0.66];
+
+/** A napkin standing by itself over a way, from `a` to `b`: two leaves of it and a crease along the top, damask rose inside. */
+function napkin(m: Mason, ground: Ground, a: [number, number], b: [number, number], half: number, high: number) {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    [dx, dz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
+    [cx, cz] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+    at = (u: number, v: number, off = 0): P => {
+      // Square cloth: where it is highest it reaches out furthest, and its corners drag behind.
+      const w = Math.abs(u),
+        // Past its foot it lies on the ground a little.
+        far = half * w * (1 + 0.1 * Math.sin(v * 5 + u * 2)) + off * smooth(0, 0.2, w),
+        s = v * (l / 2) * (1.24 - 0.3 * w),
+        up = Math.max(0, 1 - w / 0.88),
+        rise = high * up ** 1.3 * (1 + 0.1 * v * v) - 0.35 * Math.exp(-((w / 0.1) ** 2)),
+        [x, z] = [cx + dx * s - dz * far * Math.sign(u), cz + dz * s + dx * far * Math.sign(u)],
+        y = mix(ground(x, z), ground(cx + dx * s, cz + dz * s), up) + rise + 0.1 * smooth(1, 0.8, w) - 0.4 * smooth(0.86, 1, w) + 0.16 * Math.sin(v * 7 + w * 3) * up * (1 - up);
+      return [x, y + off * 0.6, z];
+    },
+    us = [-1, -0.88, -0.74, -0.56, -0.38, -0.2, -0.07, 0, 0.07, 0.2, 0.38, 0.56, 0.74, 0.88, 1],
+    vs = steps(-1, 1, 0.25),
+    uv = (u: number, v: number): [number, number] => [(u * 7) / 2.6, (v * l) / 5.2],
+    cloth: Coat = { tex: 'herringbone', solid: 'cloth', cell: 99 },
+    lit = (u: number, v: number) => Math.exp(-((Math.abs(u) - 0.2) ** 2) / 0.24 - v * v * 0.5);
+  // The lamp shows through it from outside; from inside it is a lampshade.
+  skin(m, (u, v) => at(u, v), us, vs, cloth, { feel: 0.02, uv, flip: true, tint: (u, v) => blend(0xb88aa0, 0xffc4a0, lit(u, v)), glow: (u, v) => 0.1 + 0.42 * lit(u, v) });
+  skin(m, (u, v) => at(u, v, -0.14), us, vs, { ...cloth, solid: false }, { feel: 0.02, uv, tint: (u, v) => blend(0xc86a6a, 0xffb888, lit(u, v)), glow: (u, v) => 0.16 + 0.6 * lit(u, v) });
+  // Its edge, hemmed in red, both ends.
+  for (const v of [-1, 1]) {
+    const edge = us.map((u) => at(u, v * 0.995, 0.02));
+    tube(m, edge, 0.12, deco({ tex: 'twist', tint: 0xf4d8c4, uv: 0.8, glow: 0.15 }), { n: 4, caps: false });
+  }
+}
 
 export const firstfold: Shape = (m, r) => {
   outdoors(r);
@@ -95,7 +127,8 @@ export const firstfold: Shape = (m, r) => {
   r.ceiling(day(0xdce2f6, 1.3), { y: 47.9 });
   const shine = (x: number, z: number) => 0.14 + 0.5 * Math.exp(-((z + 2) ** 2) / 50) + 0.2 * smooth(20, 0, Math.hypot(x + 8, z - 17));
   eaten(m, steps(-35.7, 35.7, 2.7), steps(-17.7, 17.7, 2.4), (x, z) => [x, roof(x, z), z], (x, z) => outside(rent, x, z), () => ({ tex: WOOL, solid: 'cloth', cell: 99 }), (x, z) => [x / 4, z / 4], { tint: (x, z) => blend(0x6e78b8, 0xd8d8ec, shine(x, z)), glow: (x, z) => shine(x, z) * 0.75 });
-  for (const [x, z, waist, crown] of trunks) gather(m, x, ground(x, z) - 0.5, z, roof(x, z) + 0.3, waist, { crown, foot: 2.1, over: ground, lobes: 6, tex: WOOL, uv: 4, tint: (t) => blend(0x3e4478, 0x9ca4d4, smooth(0.05, 1, t)), glow: (t) => 0.3 * smooth(0.6, 1, t) });
+  // The ones near the bottom are nearly black there: what is lit beyond them is seen past them.
+  for (const [x, z, waist, crown] of trunks) gather(m, x, ground(x, z) - 0.5, z, roof(x, z) + 0.3, waist, { crown, foot: 2.1, over: ground, lobes: 6, tex: WOOL, uv: 4, tint: (t) => blend(x < 0 ? 0x23264e : 0x3e4478, 0x9ca4d4, smooth(x < 0 ? 0.2 : 0.05, 1, t)), glow: (t) => 0.3 * smooth(0.6, 1, t) });
 
   // Whose it is.
   marking(m, r, face, 'BEST 12', -20.5, 31.4, 1, 0xf0466e, 0.5);
@@ -114,6 +147,9 @@ export const firstfold: Shape = (m, r) => {
   // And from the bottom, up the thread.
   thread(m, -27.4, ground(-27.4, -13) + 0.2, 20.7, -13.35, 0);
 
+  // Somebody's napkin, folded once and stood over the way north. There is a lamp in it, and it is the only warm thing as big as a house.
+  napkin(m, ground, [-15.4, -6.2], [-9.8, -10.8], 4.3, 8);
+
   /* Light. */
   for (const p of pools) r.mark('ray', p.x, p.y, p.z);
   for (const h of [rent[2], rent[5]]) {
@@ -123,23 +159,24 @@ export const firstfold: Shape = (m, r) => {
   // Warm where people have been.
   post(m, r, 23.6, ground(23.6, -10.4), -10.4, { h: 3.4, reach: 18 });
   post(m, r, 11.6, ground(11.6, 13.6), 13.6, { h: 3.2, power: 2.6 });
-  post(m, r, -20.4, ground(-20.4, 12.6), 12.6, { h: 3.2, power: 2.6 });
-  post(m, r, -33, ground(-33, 2.2), 2.2, { h: 3.2, power: 2.6 });
+  post(m, r, -20.4, ground(-20.4, 12.6), 12.6, { h: 3.2, reach: 18, power: 3.6 });
+  post(m, r, -33, ground(-33, 2.2), 2.2, { h: 3.2, reach: 17, power: 3.4 });
+  // In the napkin.
+  k.lanternPost(m, r, -12.6, ground(-12.6, -8.5) + 8.1, -8.5, { kind: 'hang', drop: 3.4, reach: 21, power: 4 });
   k.lanternPost(m, r, -29.4, 20, -16.6, { kind: 'post', h: 3, reach: 18, power: 2.8 });
   m.lamp(33.4, 30, -13.4, 0xe4e0f8, 13, 1.7);
   m.lamp(-33.6, 3.6, -1, 0xf2e2e6, 12, 1.4);
-  r.mist(-14, 0, 0, 44, 7, 34, 0x98a2d0, 0.01);
+  r.mist(-14, 0, 0, 44, 6, 34, 0x6c74b4, 0.007);
   // Two of the lights at the bottom are mushrooms.
-  for (const [x, z, w] of [[-13, -6.4, 2], [-22, -2, 1.4]]) k.mushroom(m, r, x, ground(x, z), z, w, {});
+  for (const [x, z, w] of [[-19.4, -7.4, 2], [-22, -2, 1.4]]) k.mushroom(m, r, x, ground(x, z), z, w, {});
 
   /* What has been left. */
   for (const [x, z, w, tilt] of [[-16, 6.4, 2, 0.16], [29.4, 0.4, 1.7, 0.2]]) k.button(m, x, ground(x, z) + 0.06, z, w, { tilt, tint: 0xb8b0a4, yaw: x });
   for (const [x, z, w] of [[-20.6, -9.6, 0.9], [-19.6, -10.2, 0.6], [25.6, -9.4, 0.6]]) mothball(m, x, ground(x, z), z, w);
   hung(m, r, 5, 28, 38, (_x, z) => z > -9);
-  // Somebody's lint, on a button sewn to the south sheet, out of reach.
-  k.button(m, 7, 25.4, 15.4, 3, { thread: 0xd8486c });
-  gather(m, 7, ground(7, 15.4) - 0.4, 15.6, 25.7, 0.8, { crown: 1.4, over: ground, tex: WOOL, uv: 4, tint: (t) => blend(0x3e4478, 0x8c94c4, t) });
-  r.mark('mo-lint-1', 7, 25.9, 15.2);
+  // Somebody's lint, on a button sewn to a trunk, higher than anybody jumps and too far from the ledge. Fall off that, and turn it into a flight.
+  k.button(m, -13.2, 11.6, -0.2, 3, { thread: 0xd8486c });
+  r.mark('mo-lint-1', -13, 12.1, -0.5);
   r.mark('den', -30, ground(-30, 8), 8);
   r.mark('lure', -14, ground(-14, -8.6), -8.6);
   r.mark('case', 14, ground(14, -11), -11);

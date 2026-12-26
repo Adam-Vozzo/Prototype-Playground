@@ -1,108 +1,19 @@
 /** The east side of the wood, where one comes in: the hem, the First Fold, the mushroom beds, the market, the gully, the cup and the hole. */
 import type { Shape } from '../../types';
+import { garden } from './beds';
 import { firstfold } from './fold';
 import { coats } from './hem';
-import { awake, chimney, clad, cliff, cliffs, coins, draped, glimmer, hem, hung, k, keep, land, leaves, litter, mix, onFace, outdoors, post, red, sheet, shine, smooth, strand, swell, track, tree, web, type P } from './wood';
+import { market } from './skirt';
+import { awake, chimney, clad, cliff, cliffs, coins, draped, glimmer, hem, hung, k, land, leaves, litter, onFace, outdoors, post, sheet, shine, smooth, swell, track, tree, web, type P } from './wood';
 
 export const low: Record<string, Shape> = {
   hem: coats,
 
   firstfold,
 
-  /** Rows. Walk between them and nobody minds. */
-  garden(m, r) {
-    outdoors(r);
-    const down = track([[22.4, 8, 3.3], [15, 8, 3.6], [10.6, 6.6, 9.6], [3, 4, 13.4], [-6, 1.2, 11], [-8.4, 0.3, 4], [-3.7, 0.17, -2], [-3.7, 0.17, -17], [-3.7, 0, -19], [-3.7, 0, -20.4]], 3),
-      west = track([[-3.7, 0.17, -11], [-12, 0.17, -12.6], [-19, 0.17, -12.7], [-21, 0, -12.7], [-22.4, 0, -12.7]], 3),
-      ways = [down, west],
-      s = swell(r),
-      rows = [-15.6, -12, -8.4, 1, 4.6, 8.2, 11.8, 15.4],
-      raw = draped(ways, (x, z) => s(x, z, 9) * 0.5, 2.4),
-      flat = (x: number, z: number) => smooth(-1, -4, z) * 1 + 0 * x,
-      // The beds: linen drawn up into furrows, running north to south between the two ways out.
-      ground = (x: number, z: number) => {
-        const y = raw(x, z),
-          bed = flat(x, z) * (z < -16.5 ? 0 : 1),
-          near = Math.min(...ways.map((w) => w.at(x, z).off)),
-          ridge = 0.42 * Math.max(0, Math.cos((x / 3.6) * Math.PI * 2)) * smooth(1.8, 3, near);
-        return mix(y, ridge, bed);
-      };
-    land(m, r, ground, { ways, step: 1.2 });
-    hem(m, r, ground, down.pts, { side: 1.6 });
-    const sides = [...cliffs(m, r, { over: ground, to: 18, bay: 1.2 }, 'ns'), cliff(m, r, 'w', { over: ground, to: 21, bay: 1.4 }), cliff(m, r, 'e', { over: ground, to: 15 })];
-    clad(m, r, sides, ground, { top: 16, thin: 0.8 });
-    let n = 0;
-    for (const x of rows)
-      for (let z = -15.6; z < -4; z += 2.3) {
-        const X = Math.round(x / 3.6) * 3.6;
-        if (Math.min(...ways.map((w) => w.at(X, z).off)) < 2) continue;
-        const w = 0.7 + ((n * 37) % 10) * 0.12;
-        k.mushroom(m, n % 4 === 0 ? r : null, X, ground(X, z), z, w, { h: 0.7 + w * 0.5, lit: n % 4 === 0 ? 1 : 0.7, solid: true });
-        n++;
-      }
-    for (const [x, z, t] of [[-17, 6, 3], [13, -5, 2.6], [17, 14, 3], [-14, 16, 2.4], [4, 5.4, 2]]) tree(m, r, x, ground(x, z), z, t, 20 - ground(x, z), { crown: 11 });
-    leaves(m, r, 19.4, { wide: 13, rise: 2.6 });
-    post(m, r, 17.4, 8.1, 6.2, { h: 3 });
-    post(m, r, -6.2, ground(-6.2, -17), -17, { h: 3 });
-    post(m, r, -17.8, ground(-17.8, -10.4), -10.4, { h: 3 });
-    glimmer(m, 0, 15, -10, 22, 0.8);
-    glimmer(m, 0, 15, 10, 20, 0.7);
-    // Between the furrows it stands a hand deep, and every lamp there is has another one under it.
-    r.water(0, 0.09, -11.4, 42.6, 12.4, 0.2, 0x2f4660, { shallow: true });
-    litter(m, r, ground, ways, 20, { free: (_x, z) => z > -1 });
-    hung(m, r, 6, 13, 18);
-    web(m, [-17, 11, 6], [-14, 12, 16], 5);
-    for (const [x, z] of [[-10, -8], [8, -13], [2, 8]]) shine(r, x, ground(x, z), z);
-    for (const [x, z] of [[2, 8], [13, 2], [-14, 10]]) coins(m, ground, x, z, 3.4, 11);
-    // The spore: up on a crown you would have to be pulled to.
-    k.button(m, -12.6, 11.6, 13.4, 2.8, { thread: red });
-    k.trunk(m, -12.6, ground(-12.6, 13.4) - 0.4, 13.6, 1, 11.8 - ground(-12.6, 13.4), {});
-    r.mark('mo-notion-spore', -12.6, 12, 13.4);
-    r.mark('ring', -12.6, 15.4, 13.4);
-    for (const [x, z] of [[10.8, -9], [7.2, -14], [-7.2, -7], [-14.4, -8]]) r.mark('row', x, ground(x, z), z);
-    r.mark('case', -18, ground(-18, 1), 1);
-    r.mark('case', 18, ground(18, -14), -14);
-  },
+  garden,
 
-  /** The one warm place. A square trodden flat among roots, with a button to put things on. */
-  market(m, r) {
-    outdoors(r);
-    const down = track([[0.3, 8, 16.4], [0.2, 8, 11.6], [-7, 6.4, 8.6], [-12, 4, 3], [-10, 1.6, -3], [-4, 0.2, -4.4], [2, 0, -4]], 3),
-      up = track([[0.2, 8, 11.6], [8, 8.6, 11.4], [14, 9.4, 6], [14.6, 10, -4], [15.4, 10, -10.7], [18.4, 10, -10.7]], 2.6),
-      s = swell(r),
-      square = (x: number, z: number) => smooth(12.4, 9.6, Math.hypot((x - 1.4) * 1.0, (z + 5.4) * 1.12)),
-      ways = [down, up],
-      raw = draped(ways, (x, z) => s(x, z, 8) * 0.5, 2.2),
-      ground = (x: number, z: number) => mix(raw(x, z), 0, square(x, z) * Math.min(keep(up, x, z), keep(down, x, z)));
-    land(m, r, ground, { ways, step: 1.3, coat: (x, z, _y, lean) => (square(x, z) > 0.8 ? { tex: 'damask', tint: 0xfff0dc, solid: 'cloth', foot: 0 } : lean > 0.7 ? { tex: 'damask', tint: 0xc4b6b4, solid: 'cloth', foot: 0 } : { tex: 'damask', tint: 0xc4bcb8, solid: 'cloth', foot: 0 }) });
-    hem(m, r, ground, down.pts, { side: 1.5 });
-    clad(m, r, cliffs(m, r, { over: ground, tints: [0xe0d2d0, 0xd2c4cc, 0xe6d8ca, 0xc4bed0] }), ground, { warm: true, top: 13 });
-    for (const [x, z, t] of [[-15, -11, 2.6], [11.4, -13, 2.4], [-15, 11, 2.4], [8, 4.4, 2], [15, 13, 2.2]]) tree(m, r, x, ground(x, z), z, t, 16.4 - ground(x, z), { crown: 11, lace: 0x6a5f6c });
-    leaves(m, r, 16, { wide: 12, rise: 2.4, tint: 0x665c6c });
-    k.button(m, 1.4, 0.02, -5.4, 5.2, { thick: 0.24, thread: red });
-    k.stallTable(m, r, -5.4, 0, -10.4, { yaw: 0.3 });
-    k.stallTable(m, r, 1.6, 0, -11.6, { yaw: 0 });
-    k.stallTable(m, r, 7, 0, -10, { yaw: -0.4 });
-    // Strings of lamps from tree to tree. You see them from the door at the top before you see anything else.
-    for (const [a, b, n] of [[[-14.6, 8.6, -10.6], [1.6, 8.2, -14.4], 9], [[1.6, 8.2, -14.4], [11.2, 8.4, -12.8], 6], [[-14.6, 8.6, -10.6], [-1.4, 9.4, 1.4], 8], [[-1.4, 9.4, 1.4], [8, 10, 4.2], 6], [[11.2, 8.4, -12.8], [8, 10, 4.2], 9]] as [P, P, number][]) strand(m, r, a, b, n);
-    k.trunk(m, 1.6, 0, -14.5, 0.5, 8.6, {});
-    k.trunk(m, -1.4, 0, 1.5, 0.5, 9.8, {});
-    for (const [x, y, z] of [[-3, 5.6, -8.6], [5.6, 5.8, -8], [1, 6.2, -2]]) k.lanternPost(m, r, x, y + 9, z, { kind: 'hang', drop: 9, reach: 17, power: 2.4 });
-    post(m, r, 2.8, 8, 13.4, { h: 2.8 });
-    post(m, r, 12.6, ground(12.6, -8), -8, { h: 2.6 });
-    litter(m, r, ground, ways, 9, { free: (x, z) => square(x, z) < 0.1 });
-    hung(m, r, 5, 11, 15);
-    for (const [x, z] of [[-13, -12.6], [13, -1], [-12.6, 9]]) k.nook(m, r, x, ground(x, z), z, 'mushrooms', { s: 2.4 });
-    // The Three's stall: three metres of flat floor against the west side.
-    r.mark('stall', -8.6, 0, -8, Math.PI / 2 + 0.4);
-    r.mark('farthing-in', 3.6, 0, -9.4, 0.2);
-    r.mark('trader', -5.9, 0, -12, 0.3);
-    r.mark('trader', 1.6, 0, -13.3, 0);
-    r.mark('trader', 7.7, 0, -11.6, -0.4);
-    r.mark('mo-pin-market', 6.4, 1.2, -8.6);
-    r.mark('pin-shown', 6.8, 0.8, -9.3);
-    for (const [x, z] of [[-1.6, -1.6], [5.4, -2.6], [4.6, -8]]) r.mark('goer', x, 0, z);
-  },
+  market,
 
   /** A trough between two folds that slid. Nine lights on the path. */
   gully(m, r) {

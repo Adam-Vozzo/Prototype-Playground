@@ -287,6 +287,27 @@ function heather() {
   seamed(e, 12, 7);
   return e.done(ramps.cloth, ramps.wool);
 }
+/** 3.2 m. Satin quilted in one big diamond a repeat: puckered along its seams, and drawn right in where they cross. */
+function quilting() {
+  const e = new Easel(144, 144, 1229),
+    sheen = e.noise(5, 9),
+    pucker = e.noise(26),
+    fine = e.noise(56);
+  e.each((i, x, y) => {
+    const near = (v: number) => {
+        const f = ((v % 144) + 144) % 144;
+        return Math.min(f, 144 - f) / 144;
+      },
+      [a, b] = [near(x + y), near(x - y)],
+      d = Math.min(a, b),
+      along = d === a ? x : y;
+    e.tone[i] = 0.5 + 0.2 * Math.min(1, d * 3.4) ** 0.6 + sheen[i] * 0.12 + fine[i] * 0.04 + pucker[i] * 0.34 * clamp(1 - d * 7);
+    if (d < 0.012) e.tone[i] = 0.24;
+    else if (d < 0.026 && along % 8 < 5) e.tone[i] += 0.16;
+    if (a + b < 0.09) e.tone[i] = 0.16;
+  });
+  return e.grime(0.05, 3, 2).level(0.6, 0.12).done(ramps.cloth);
+}
 
 export const moth: Sheets = {
   damask: [3, damask],
@@ -303,4 +324,5 @@ export const moth: Sheets = {
   chalkstripe: [3, chalkstripe],
   corduroy: [2, corduroy],
   heather: [3.6, heather],
+  quilting: [3.2, quilting],
 };
