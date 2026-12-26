@@ -22,15 +22,15 @@ const Q = Math.PI / 180,
   steel: Coat = { ...iron, tint: 0xb8c0cc, solid: false, cell: 99 },
   hemp: Coat = { tex: 'twist', tint: 0xd8d4c8, solid: false, uv: 0.4, cell: 99 };
 
-/** A way in: three withies bent over it, and over them a piece of that umbrella. */
-function hoops(m: Mason, r: Kit, id: string) {
+/** A way in: three withies bent over it, each a size larger, so that from the door they are one frame, and over them a piece of that umbrella. */
+function hoops(m: Mason, r: Kit, id: string, wider = 0.34) {
   const q = r.doors[id];
   m.at(q.at[0], q.at[1], q.at[2], q.yaw, () => {
     const w = q.wide / 2 + 0.5,
       h = q.high + 1,
       arc = (d: number, n = 10): P[] => Array.from({ length: n + 1 }, (_, i): P => {
         const a = (i / n) * Math.PI;
-        return [-Math.cos(a) * (w + d * 0.16) * (1 + 0.1 * Math.sin(a)), (h - d * 0.2) * Math.sin(a) ** 0.7 - (i % n ? 0 : 0.5), d + 0.25 * Math.sin(a)];
+        return [-Math.cos(a) * (w + d * wider) * (1 + 0.1 * Math.sin(a)), (h + d * wider * 0.35) * Math.sin(a) ** 0.7 - (i % n ? 0 : 0.5), d + 0.25 * Math.sin(a)];
       }),
       [A, B, C] = [arc(0.3), arc(1.3), arc(2.3)];
     for (const a of [A, B, C]) tube(m, a, 0.13, { ...timber, solid: 'wood', cell: 99 }, { n: 6 });

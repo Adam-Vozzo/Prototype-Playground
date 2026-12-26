@@ -58,9 +58,9 @@ function hull(m: Mason) {
 
 const pane = (m: Mason, X: (y: number) => number, z0: number, z1: number, y0: number, y1: number, tint: number) => m.quad([X(y0), y0, z1], [X(y0), y0, z0], [X(y1), y1, z0], [X(y1), y1, z1], { tex: 'paper', tint, glow: 0.85, solid: false, cell: 99, double: true, uv: 1.5 });
 
-/** Upright, a little askew, its lower end over one's hat. */
+/** Askew, one wing down on the rafter so that it can be got at, and seen from the door at that end. */
 function kite(m: Mason) {
-  const [top, tip, left, right, mid]: P[] = [[1.3, 9.8, -2.6], [2.5, 2.7, -3.2], [-2.6, 6.9, -3.5], [5.5, 7.5, -2.5], [1.6, 7.3, -2.7]],
+  const [top, tip, left, right, mid]: P[] = [[-0.2, 8.7, -2.6], [4, 2.86, -3.2], [-2.5, 4.3, -3.2], [4.6, 8.5, -2.5], [1.2, 6.6, -2.7]],
     // A sail between three corners: `u` along its foot, `v` up to its peak.
     piece = (a: P, b: P, p: P, tint: number, n = 4) => {
       const at = (u: number, v: number): P => [0, 1, 2].map((q) => mix(mix(a[q], b[q], u), p[q], v) + (q === 2 ? 0.75 * Math.sin(u * Math.PI) * Math.sin(Math.min(1, v + 0.12) * Math.PI) : 0)) as P;
@@ -70,7 +70,7 @@ function kite(m: Mason) {
   piece(mid, right, top, 0xff9c14);
   piece(mid, right, tip, 0xffb824);
   // The fourth is only pinned along the top, and hangs down on the rafter.
-  const hang = (u: number, v: number): P => [mix(left[0], mid[0], u) + 0.5 * v * (1 - u), mix(left[1], mid[1], u) - v * (1.5 + 0.5 * u + 0.3 * Math.sin(u * 9)), mix(left[2], mid[2], u) + 0.3 * Math.sin(v * 5 + u * 6) * v];
+  const hang = (u: number, v: number): P => [mix(left[0], mid[0], u) + 0.5 * v * (1 - u), mix(left[1], mid[1], u) - v * (2.5 + 0.9 * u + 0.3 * Math.sin(u * 9)), mix(left[2], mid[2], u) + 0.3 * Math.sin(v * 5 + u * 6) * v];
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) m.quad(hang(i / 4, (j + 1) / 3), hang((i + 1) / 4, (j + 1) / 3), hang((i + 1) / 4, j / 3), hang(i / 4, j / 3), { ...silk, tint: 0xf0a020, glow: 0.7 });
   const spar: Coat = { ...rib, tint: 0xe0b880, solid: false };
   m.bar(tip, [top[0] - 0.06, top[1] + 0.3, top[2]], 0.11, spar, 6);
@@ -80,14 +80,14 @@ function kite(m: Mason) {
   for (const p of [left, right, top, mid]) m.bar([p[0], p[1] - 0.14, p[2]], [p[0], p[1] + 0.14, p[2]], 0.17, { ...hemp, tint: 0xf8ecd0 }, 6);
   for (const [p, x, y, z] of [[left, -7, 7.7, 1.7], [right, 7, 7.7, 1.7], [top, 0.2, 10.8, -4.4]] as const) m.bar(p, [x, y, z], 0.03, hemp, 4);
   // Its tail, with bows, over to the shelf and along the edge of that.
-  const tail = spline([tip, [3, 2, -3.8], [3.4, 2.9, -4.2], [4.2, 3.9, -4.5], [5.6, 3.1, -4.2], [7.6, 3.6, -4.3], [8.8, 2.2, -4]], 18);
+  const tail = spline([tip, [4.2, 2.1, -3.7], [3.7, 2.9, -4.2], [4.2, 3.9, -4.5], [5.6, 3.1, -4.2], [7.6, 3.6, -4.3], [8.8, 2.2, -4]], 18);
   tube(m, tail, 0.03, hemp, { n: 4, caps: false });
   for (let i = 2; i < 18; i += 3) {
     const [x, y, z] = tail[i];
     for (const s of [-1, 1]) m.tri([x, y, z + 0.03], [x + s * 0.4, y - 0.2, z + 0.06], [x + s * 0.36, y + 0.22, z + 0.06], { ...silk, tint: i % 2 ? 0xffb020 : 0xfff0cc, glow: 0.7 });
   }
   // The thread it is being sewn with, and a reel of that, which is what one sits at.
-  tube(m, spline([hang(0.5, 1), [-0.9, 3.6, -1.6], [-0.7, 1.4, 0.8], [0.2, 0.9, 2.8]], 9), 0.025, { ...hemp, tint: 0xffc850 }, { n: 3, caps: false });
+  tube(m, spline([hang(0.5, 1), [-0.9, 1.8, -1.6], [-0.7, 1.1, 0.8], [0.2, 0.9, 2.8]], 9), 0.025, { ...hemp, tint: 0xffc850 }, { n: 3, caps: false });
 }
 
 /** Four hundred, in twenty rows, and a line through all of them but thirty-one. Pim's is the one at the end, on a slant. */

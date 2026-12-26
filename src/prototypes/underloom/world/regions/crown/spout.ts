@@ -231,7 +231,13 @@ export function gutters(m: Mason, r: Kit) {
       q = 1.35 - 0.35 * t + 2.2 * Math.max(0, 0.16 - t) * 6 + 1.6 * Math.max(0, t - 0.86) * 7;
     return [6 + Math.cos(a) * q, 22.5 + t * 6.2 - 14 * Math.max(0, 0.12 - t), 20 - Math.sin(a) * q];
   });
-  tube(m, tail, (t) => 0.42 * (1 - t) + 0.09, { ...green, cell: 99, solid: 'metal' }, { n: 8 });
+  // And over whoever comes up by the gangway, down on to the boards, and curled up there like a fern.
+  const line = [...tail, ...spline([tail[24], [8.8, 28.3, 16.4], [11.3, 26.6, 16.2], [12.9, 23.8, 16.9], [13.4, 22.35, 18.2], [14.7, 22.3, 18.9], [15.8, 22.9, 18.2], [15.5, 24.2, 17.5], [14.4, 24.3, 17.3], [14.1, 23.5, 17.5], [14.8, 23.1, 17.7]], 26).slice(1)];
+  tube(m, line, (t) => 0.42 - 0.1 * t - 0.24 * Math.max(0, t - 0.6) ** 0.8 * 1.7, { ...green, cell: 99, solid: 'metal' }, { n: 8 });
+  for (let i = 27; i < line.length - 8; i += 2) {
+    const [p, q] = [line[i], line[i + 1]];
+    m.bar([p[0], p[1] + 0.2, p[2]], [mix(p[0], q[0], 0.4) + 0.1, p[1] + 0.86, mix(p[2], q[2], 0.4) - 0.1], 0.14, { ...pale, solid: false }, 4, 0.01);
+  }
   for (let i = 2; i < 23; i += 2) {
     const p = tail[i],
       [dx, dz] = [p[0] - 6, p[2] - 20],
@@ -239,9 +245,6 @@ export function gutters(m: Mason, r: Kit) {
       s = 0.42 * (1 - i / 24) + 0.1;
     m.bar([p[0] + (dx / l) * s * 0.7, p[1], p[2] + (dz / l) * s * 0.7], [p[0] + (dx / l) * (s + 0.34), p[1] + 0.3, p[2] + (dz / l) * (s + 0.34)], 0.13, { ...pale, solid: false }, 4, 0.01);
   }
-  const [t0, t1] = [tail[23], tail[24]],
-    out: P = [t1[0] - t0[0], t1[1] - t0[1], t1[2] - t0[2]];
-  for (const s of [-1, 1]) m.tri([t1[0] + out[0] * 1.8, t1[1] + 0.9, t1[2] + out[2] * 1.8], [t1[0], t1[1] + s * 0.7 - 0.1, t1[2]], [t1[0], t1[1], t1[2]], { ...pale, double: true, solid: false });
 
   // Past the top.
   flight(m, [9, 22, 25.6], [9, 28, 33.18], 2, boards, 'r');

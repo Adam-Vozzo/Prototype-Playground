@@ -131,6 +131,30 @@ function loaf(m: Mason, x: number, z: number, dir: number, tint: number) {
   }
 }
 
+/** What the string of a very large kite was wound on. It has run out; the end of it goes to the Roost's door, and through. */
+function reel(m: Mason, x: number, z: number, yaw: number) {
+  const R = 1.75,
+    Y = R + 0.12,
+    red: Coat = { tex: 'limewood', tint: 0xf09078, solid: 'wood', cell: 99 };
+  m.at(x, 0, z, yaw, () => {
+    for (const s of [-1, 1]) {
+      const X = s * 1.25,
+        rim = Array.from({ length: 17 }, (_, i): P => [X, Y + Math.sin((i / 8) * Math.PI) * R, Math.cos((i / 8) * Math.PI) * R]);
+      tube(m, rim, 0.15, red, { n: 6, caps: false });
+      for (let i = 0; i < 4; i++) {
+        const a = 0.35 + (i * Math.PI) / 4;
+        m.bar([X, Y - Math.sin(a) * R, -Math.cos(a) * R], [X, Y + Math.sin(a) * R, Math.cos(a) * R], 0.1, { ...red, tint: 0xf0b088 }, 5);
+      }
+    }
+    m.bar([-1.75, Y, 0], [1.75, Y, 0], 0.17, { ...red, tint: 0xf0b088 }, 7);
+    // What is left on it, thick at one end.
+    for (let i = 0; i < 7; i++) m.bar([-1.1 + i * 0.32, Y, 0], [-0.82 + i * 0.32, Y, 0], 0.86 - i * 0.06, { ...cord, tint: i % 2 ? 0xe8dcc0 : 0xcabb98, solid: 'wood' }, 10);
+    // A handle, for four.
+    m.bar([1.75, Y, 0], [1.75, Y + 0.9, 0.5], 0.09, red, 5);
+    m.bar([1.7, Y + 0.9, 0.5], [2.5, Y + 0.9, 0.5], 0.1, red, 6);
+  });
+}
+
 /** A doorway between two chimneys, that lean together, with a slate across. */
 function flues(m: Mason, r: Kit, id: string) {
   const q = r.doors[id];
@@ -205,6 +229,9 @@ export function field(m: Mason, r: Kit) {
   m.lamp(20, ny + 3, -24, 0xffd8b0, 11, 1.4);
   r.halo(20, ny + 1.4, -25, 0xffd8c0, 3.4, 0.22);
   rod(m, r, RIDGE, hill(RIDGE, -20), -20, 8);
+  // Somebody let go of it, once.
+  reel(m, 21.8, 24.6, 0.5);
+  tube(m, spline([[21.2, 0.9, 25.4], [20.8, 0.1, 27], [22.4, 0.06, 29.4], [19.6, 0.06, 31.4], [17.2, 0.06, 32.6], [15.6, 0.06, 34.4], [15, 0.06, 35.9]], 16), 0.06, { ...cord, tint: 0xf0e4c8 }, { n: 4, caps: false });
   // Slates it has shed, along the foot of the hill.
   const q = chance(m, 0, 0, 14, 61);
   for (let i = 0; i < 12; i++) {
