@@ -102,6 +102,8 @@ export interface Body {
   core: Entity;
   /** Every step, at every stage: put the body where `f.stage`, `f.k`, `f.id` and `f.at` say. */
   update(dt: number): void;
+  /** Hold the pose and clock through a fall. Break off any unfinished attack. */
+  waitsForHero?(dt: number): boolean;
   /** Between moves: move `f.at` to where it wants to be. False: not ready for the next one yet. */
   roam?(dt: number): boolean | void;
   /** Which of these next? Nothing: the fight chooses. */
@@ -426,6 +428,10 @@ export class Fight {
     if (this.shutDown) return;
     const { game, body, hero } = this,
       p = this.now;
+    if ((this.on || this.stage === 'turns') && body.waitsForHero?.(dt)) {
+      if (this.stage === 'warn' || this.stage === 'blow') this.to('roam');
+      return;
+    }
     this.t += dt;
     this.flinch *= Math.exp(-dt * 11);
     if (this.stage === 'lost' && hero.hp > 0 && hero.move !== 'dead') this.reset();

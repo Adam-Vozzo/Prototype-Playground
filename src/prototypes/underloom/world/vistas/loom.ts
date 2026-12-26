@@ -104,7 +104,7 @@ export function* loom(b: Brush, of: (id: string) => number): Generator<void> {
   }
   yield;
   yield* great(b);
-  yield* threads(b, of('reed.shed'));
+  yield* threads(b, of('reed.shed'), of('reed.armfoot+'));
   yield* reed(b, of);
   yield* roll(b);
 }
@@ -130,7 +130,7 @@ function* great(b: Brush) {
 }
 
 /** The Warp, and the heddles that split it: nothing but threads, so they are drawn as threads. */
-function* threads(b: Brush, shed: number) {
+function* threads(b: Brush, shed: number, oiler: number) {
   const [x0, x1] = warp.x,
     pale = 0xe6dcc0;
   // In a few widths, for the darker bands a warp has where the yarn changed.
@@ -149,6 +149,7 @@ function* threads(b: Brush, shed: number) {
           const lo = y0 + (y1 - y0) * (far - z0) / (z1 - z0);
           b.threads([left, hi, near], [right, hi, near], [right, lo, far], [left, lo, far], 1, 0.16, tone, 0.9);
         };
+        b.room = c > -60 && a < 14 && z0 < 76 ? oiler : 0;
         if (c <= 14 || z1 <= 76 || z0 >= 124) draw(a, z0, c, z1);
         else {
           const x = Math.max(14, a), z = Math.max(76, z0), end = Math.min(124, z1);
@@ -160,6 +161,7 @@ function* threads(b: Brush, shed: number) {
           b.room = 0;
         }
       }
+  b.room = 0;
   // Four rows of heddles, wires with an eye, from the frames down to the threads they lift.
   for (const [z, top, low] of [[48, 128, 58], [57, 130, 40], [66, 126, 30], [76, 130, 30]]) {
     // The West Window sits on the last three frames. Their east ends
@@ -167,9 +169,20 @@ function* threads(b: Brush, shed: number) {
     // The first frame meets the floor of the Confessional, then the Nave.
     const bays = z === 48 ? [[x0, 17, top], [17, 41, 126], [41, x1, 107]] : [[x0, 9, top], [9, x1, 107]];
     const iron: Mat = { tex: 'iron', tint: 0x8a8478 };
+    // From directly above, the lowest rail cuts the town in two.
+    // Its opposite number lies flush against the eye of the Shed.
+    b.room = z === 48 ? oiler : z === 76 ? shed : 0;
     b.box(x0, low - 0.7, z - 0.5, x1, low + 0.7, z + 0.5, iron);
+    b.room = 0;
     for (const [i, [a, c, h]] of bays.entries()) {
-      b.threads([a, low, z], [c, low, z], [c, h, z], [a, h, z], 2, 0.13, 0xb9b3a4, 0.8);
+      // The heddles are too dense to see through four at once
+      // from the oiler's high seat. Leave one bay open to the town.
+      if (i === 0) {
+        b.threads([a, low, z], [-44, low, z], [-44, h, z], [a, h, z], 2, 0.13, 0xb9b3a4, 0.8);
+        b.room = oiler;
+      }
+      b.threads([i ? a : -44, low, z], [c, low, z], [c, h, z], [i ? a : -44, h, z], 2, 0.13, 0xb9b3a4, 0.8);
+      b.room = 0;
       b.box(a, h - 0.7, z - 0.5, c, h + 0.7, z + 0.5, iron);
       if (i) b.box(a - 0.5, h + 0.7, z - 0.5, a + 0.5, bays[i - 1][2] - 0.7, z + 0.5, iron);
     }
@@ -228,6 +241,14 @@ function* reed(b: Brush, of: (id: string) => number) {
   }
   b.room = 0;
   yield;
+  // The west end slides through a shoe carried by the south-west
+  // Post. From underneath, the two stays explain the end in the sky.
+  b.box(x0 - 3, 52, z - 9, x0 + 6, 55.4, z + 9, strap);
+  for (const dz of [-8, 8]) {
+    b.box(x0 - 3, 55.4, z + dz - 1, x0 + 6, 68, z + dz + 1, strap);
+    b.beam([-92, dz < 0 ? 53 : 26, 88], [x0 + 1.5, 53.6, z + dz], 4, 4, oak, true);
+  }
+  b.beam([x0 + 1.5, 53.6, z - 8], [x0 + 1.5, 53.6, z + 8], 4, 4, oak, true);
   for (const arm of arms)
     for (let i = 1; i < arm.length; i++) {
       b.beam(arm[i - 1], arm[i], 5.6, 2.8, { ...oak, tint: 0x9a8a76 }, true, [0, 0.2, 1]);

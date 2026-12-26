@@ -69,7 +69,7 @@ export function gallery(m: Mason, x0: number, z0: number, x1: number, z1: number
     else m.box(x + s * w * 0.32, top - t - 0.5, z, 0.42, 0.5, d - 0.3, { ...k.cast, cell: 5 }, 't');
 }
 /** A doorway that stands in the open. */
-export function porch(m: Mason, r: Kit, id: string, o: { side?: number; top?: number; coat?: Coat } = {}) {
+export function porch(m: Mason, r: Pick<Kit, 'doors'>, id: string, o: { side?: number; top?: number; coat?: Coat } = {}) {
   const q = r.doors[id],
     s = o.side ?? 0.8,
     top = o.top ?? 0.9,

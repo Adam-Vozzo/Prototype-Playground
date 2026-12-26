@@ -125,24 +125,54 @@ async function make(f: Fight): Promise<Body> {
     struck: (hit) => void (hit.kind !== 'pin' && ((hurt = true), f.open && f.rand() < 0.35 && f.voice?.says('struck'))),
   });
   core.skin = he.skin;
-  core.focus = (o) => o.copy(pos).setY(f.floor + 1.9);
+  // The locket draws only the speaker's children. His target follows
+  // the fight, but the figure itself is posed in world coordinates.
+  core.node.position.set(0, 0, 0);
+  core.node.add(he.fig.node);
+  core.face = 0.34;
+  core.focus = (o) => sits ? he.fig.bones.head.getWorldPosition(o).setY(o.y - 0.1) : o.copy(pos).setY(f.floor + 1.9);
   // For the scene when it is over. He has a stool with him.
-  let sits = false;
+  let sits = false, grace = 0;
   Object.assign(core, { play: (act: string) => void (act === 'sit' && (sits = true)) });
 
+  // He steps round to face her before he asks her to answer.
+  // On a strip only five metres wide he must pass on the inside.
+  let shown = 0;
+  const looks = new T.Vector3();
   return {
     core,
+    waitsForHero(dt) {
+      // Let the ordinary rescue put her back on the last safe stitch.
+      // The curtain takes another .35 s to clear after the midpoint.
+      if (f.hero.pos.y < f.floor - 1.5 || (grace > 0 && game.ui.busy)) grace = 1.35;
+      else grace = Math.max(0, grace - dt);
+      if (grace > 0) tape.node.visible = false;
+      return grace > 0;
+    },
     roam(dt) {
-      const p = f.hero.pos,
-        to = Math.atan2(p.x - f.at.x, p.z - f.at.z),
-        d = f.apart,
-        go = d > 4.4 ? 2.5 : d < 2.4 ? -2 : 0;
-      f.yaw += clamp(turnTo(f.yaw, to), -4 * dt, 4 * dt);
-      const on = clamp(along(f.at) + (along(p) > along(f.at) ? go : -go) * dt, end(), 9),
-        side = across(f.at) + (clamp(across(p), -1.2, 1.2) - across(f.at)) * damp(0.9, dt);
-      place(f.at, on, side);
+      const p = f.hero.pos, a = along(p), b = across(p);
+      const to = Math.atan2(p.x - f.at.x, p.z - f.at.z);
+      f.yaw += clamp(turnTo(f.yaw, to), -5 * dt, 5 * dt);
+      game.camera.getWorldDirection(looks).setY(0).normalize();
+      const forward = looks.dot(fwd), side = looks.dot(left);
+      const u = along(f.at), x = across(f.at);
+      const goal = clamp(a + forward * 3.6, end(), 9);
+      const passing = Math.abs(forward) > 0.6 && Math.abs(u - a) < 2.3 && (goal - u) * (u - a) < 0;
+      const acrossTo = passing ? (b > 0 ? -1.55 : 1.55) : clamp(b + side * 3.1, -1.65, 1.65);
+      const distance = Math.hypot(goal - u, acrossTo - x);
+      const stride = Math.min(1, clamp(distance * 1.7, 4.4, 8) * dt / Math.max(0.1, distance));
+      place(f.at, mix(u, goal, stride), mix(x, acrossTo, stride));
+      // Give her a moment to see him settle. She can always look
+      // away, so there is an end to his patience.
+      const eye = v.copy(f.at).setY(f.floor + 1.4).project(game.camera);
+      const ahead = (u - a) * forward + (x - b) * side;
+      const beside = f.t > 1.4 && ahead > -0.5;
+      const seen = eye.z < 1 && Math.abs(eye.x) < 0.46 && Math.abs(eye.y) < 0.68 && (ahead > 0.7 || beside);
+      shown = seen ? shown + dt : 0;
+      return shown > 0.16 || f.t > f.now.rest + 3.4;
     },
     warns(id) {
+      shown = 0;
       from = along(f.at);
       flip = f.rand() < 0.5 ? 1 : -1;
       if (id === 'clean') f.voice?.says('open');
@@ -205,8 +235,15 @@ async function make(f: Fight): Promise<Body> {
 
       if (/^nod/.test(id) && (busy || spent)) {
         // From the ankles, all in one piece. It is a bow, and then it is a pair of scissors.
-        if (warn) Object.assign(want, { pitch: -0.32 * p, bill: 0.9 * p, arms: 0.7 * p });
-        else if (blow) [quick, want.pitch, want.bill, want.arms, out] = [40, 1.18, 0, 1, 0.9];
+        if (warn) {
+          // He puts a foot forward for the second bow, then plants it
+          // well before the cut so the dodge still works.
+          if (id === 'nod2' && t < 0.32 && f.apart > 2.1) {
+            v.copy(f.hero.pos).sub(f.at).setY(0).normalize();
+            f.at.addScaledVector(v, dt * 3.6);
+          }
+          Object.assign(want, { pitch: -0.32 * p, bill: 0.9 * p, arms: 0.7 * p });
+        } else if (blow) [quick, want.pitch, want.bill, want.arms, out] = [40, 1.18, 0, 1, 0.9];
         else if (k < 0.72) Object.assign(want, { pitch: 1.22, arms: 0.9 }), (out = 0.9);
       } else if (id === 'stride' && (busy || spent)) {
         if (warn) Object.assign(want, { drop: 0.34 * p, split: 0.3 * p, pitch: 0.12 * p, arms: 0.4 * p });
@@ -223,13 +260,22 @@ async function make(f: Fight): Promise<Body> {
         else if (k < 0.7) Object.assign(want, { pitch: 1.05, neck: 0.4 }), (up = 0);
       } else if (id === 'needle' && busy) {
         const j = clamp((t - (dur - 0.42)) / 0.42);
-        if (warn && j <= 0) Object.assign(want, { drop: 0.5 * p, arms: 0.4 * p, neck: -0.3 * p });
-        else {
+        if (warn && j <= 0) {
+          // A short gathering step as he crouches. Keep the take-off
+          // ahead of her if she runs past. The landing stays where he aimed.
+          game.camera.getWorldDirection(looks).setY(0).normalize();
+          v.copy(f.hero.pos).addScaledVector(looks, 1.5).sub(f.at).setY(0);
+          if (v.dot(looks) > 0 || Math.abs(w.copy(f.at).project(game.camera).x) > 0.42) {
+            f.at.addScaledVector(v, Math.min(1, dt * 5 / Math.max(0.1, v.length())));
+            place(f.at, clamp(along(f.at), end(), 9), clamp(across(f.at), -1.8, 1.8));
+          }
+          Object.assign(want, { drop: 0.5 * p, arms: 0.4 * p, neck: -0.3 * p });
+        } else {
           quick = 20;
           want.arms = 2.2;
           v.copy(f.aim).sub(f.at).setY(0);
           out = warn ? v.length() * ease(j) : 0;
-          up = warn ? Math.sin(j * Math.PI) * 3.4 + 0.6 * (1 - j) : 0;
+          up = warn ? Math.sin(j ** 0.78 * Math.PI) * 1.83 + 0.32 * (1 - j) : 0;
           if (warn) f.omen(f.aim, 1, j);
         }
       } else if (id === 'needle' && spent) {
@@ -282,6 +328,7 @@ async function make(f: Fight): Promise<Body> {
       f.yaw = f.way = home.yaw;
       lunge = high = heat = 0;
       sits = false;
+      shown = grace = 0;
       for (const q of more) q.k = 0;
     },
     dispose() {
@@ -307,7 +354,6 @@ const plan: BossPlan = {
   flag: '#finisher',
   wants: 'He would like to finish, cleanly, and to have it be nobody\'s fault.',
   owns: ['running', 'catch', 'unpick'],
-  eager: ['nod', 'nod2', 'stride', 'round', 'point'],
   wakes: 2.8,
   turns: 2.4,
   ends: 3.2,
@@ -341,7 +387,7 @@ const plan: BossPlan = {
       hp: 190,
       rest: 0.7,
       moves: {
-        clean: { does: 'Opens as far as he goes, and shuts along the whole of the row.', tell: 1.6, active: 0.4, recover: 2.3, harm: 2, danger: [{ kind: 'lane', long: 13, wide: 6, high: 1, grows: true }], answers: ['jump'], far: 13, weight: 1.2 },
+        clean: { does: 'Opens as far as he goes, and shuts along the whole of the row.', tell: 1.6, active: 0.4, recover: 2.3, harm: 2, danger: [{ kind: 'lane', long: 13, wide: 6, high: 1, grows: true }], answers: ['jump'], near: 3, far: 13, weight: 1.2 },
         needle: { ...needle, does: 'As before, sooner.', tell: 0.95, sure: 0.4, recover: 0.5, then: 'round2' },
         round2: { ...round, does: 'And round, from where he lands.', tell: 0.8, recover: 1.6, only: 'then' },
         nod: { ...nod, does: 'He bows.', tell: 0.65, sure: 0.25, recover: 1.3 },
@@ -361,7 +407,8 @@ const plan: BossPlan = {
       { at, yaw } = middle(r, 'snell');
     he.acts.sit = 1;
     r.off(() => he.dispose());
-    return r.add({ ...(thing('scenery', new T.Group(), [], at.clone()) as Entity), name: 'snell', radius: 0.5, height: 2.8, update: (dt: number) => he.step(dt, at, yaw, {}, 8) });
+    return r.add({ ...(thing('scenery', he.fig.node, [], at) as Entity), name: 'snell', yaw, radius: 0.5, height: 2.8,
+      face: 0.34, focus: (o) => he.fig.bones.head.getWorldPosition(o).setY(o.y - 0.1), update: (dt) => he.step(dt, at, yaw, {}, 8) });
   },
 };
 export default plan;

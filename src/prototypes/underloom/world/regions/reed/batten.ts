@@ -40,7 +40,7 @@ export function hinge(m: Mason, a: number, b: number, z: number, last: boolean) 
     m.box(end, 28.06, z - 1.46, 0.4, 0.02, 2.9, lip);
     return;
   }
-  m.bar([b, 27.69, z - 2.81], [b, 27.69, z + 3.32], 0.38, axle, 10);
+  m.bar([b, 27.69, z - 2.81], [b, 27.69, z + 3.32], 0.33, axle, 10);
   for (const s of [-1, 1]) {
     const cheek = (i: number, r: number): P => [b + Math.cos(i * Math.PI / 10) * r, 27.69 + Math.sin(i * Math.PI / 10) * r, z + 2.68 * s];
     for (let i = 0; i < 20; i++) {

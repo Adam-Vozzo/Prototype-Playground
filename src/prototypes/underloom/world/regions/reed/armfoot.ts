@@ -90,7 +90,11 @@ function shelter(m: Mason, r: Kit) {
     turned(m, -11.6, 0, z, [[0, 0.83], [0.24, 0.83], [0.32, 0.52], [h - 0.26, 0.52], [h - 0.25, 0.71], [h, 0.71]], 8, blue, { caps: 'top' });
     turned(m, -11.6, h - 0.21, z, [[0, 0.73], [0.14, 0.73]], 8, brass, { caps: false });
   }
-  rail(m, [-5.2, 6.4, -8.8], [-12.8, 6.4, -8.8]);
+  // An open bay in the north rail. From this seat Selvage is well
+  // below the level of the footboard, beyond four banks of heddles.
+  rail(m, [-5.2, 6.4, -8.8], [-6.1, 6.4, -8.8]);
+  rail(m, [-11, 6.4, -8.8], [-12.8, 6.4, -8.8]);
+  m.box(-8.55, 6.4, -8.87, 4.9, 0.17, 0.2, blue);
   // The take-up drum under the seat. Its studs catch the lantern.
   const p = (i: number, radius: number, x: number): P =>
     [x, 3.01 + radius * Math.cos(i * tau / 24), -5.5 + radius * Math.sin(i * tau / 24)];

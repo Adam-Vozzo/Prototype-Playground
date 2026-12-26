@@ -2,7 +2,7 @@
  * At the high landing a tooth has folded over and been bound off. */
 import { beam, deco, k, shade, tube, type Mason, type P } from './comb';
 
-const white = deco({ tex: 'plain', tint: 0xcaf3ff, glow: 0.88, double: true });
+const white = deco({ tex: 'reediron', tint: 0x91b8cd, glow: 0.32, uv: 0.6, double: true });
 const slate = deco({ tex: 'reedcast', tint: 0x537498, glow: 0.48 });
 export const ice = { ...k.iron, tint: 0xa7c9de, glow: 0.41, cell: 5 };
 
@@ -38,10 +38,6 @@ export function blades(m: Mason, ox: number, z: number) {
     for (const s of [-1, 1]) {
       // Polished edges and the little horizontal cuts left by the warp.
       const f = z + s * 0.71;
-      for (let j = 1; j < top; j += 8) {
-        const high = Math.min(top, j + 8);
-        m.quad([x - 0.12, j, f], [x + 0.12, j, f], [x + 0.12, high, f], [x - 0.12, high, f], white);
-      }
       for (let j = 3; j < top; j += 10) {
         const y = j + 0.4 * Math.cos(i / 3);
         for (const a of [y, y + 0.26]) m.quad([x - 0.29, a, f + s * 0.02], [x + 0.29, a, f + s * 0.02], [x + 0.29, a + 0.081, f + s * 0.02], [x - 0.29, a + 0.081, f + s * 0.02], { ...slate, double: true });
@@ -63,14 +59,14 @@ export function blades(m: Mason, ox: number, z: number) {
         m.quad(base, [x + 0.28 * s, heel[1], z], [knuckle[0] + 0.54 * s, knuckle[1], knuckle[2]], edge,
           { ...white, tint: s < 0 ? 0x9accea : 0x5085ae, glow: s < 0 ? 0.65 : 0.44 });
       }
-      m.bar(base, edge, 0.092, white, 4, 0.154);
+      m.bar(base, edge, 0.043, white, 4, 0.062);
     }
     if (split) {
       // The foot is still wedged in the comb.
       const hook: P[] = [[x, top - 0.2, z], [x, 41.1, z - 1], [x + 0.6, 40.49, z - 2.4], [-2.43, 40.26, z - 2.7]];
-      const ivory = { ...white, tex: 'twist', tint: 0xffd390, glow: 0.85 };
+      const ivory = { ...white, tex: 'twist', tint: 0xffd390, glow: 0.52 };
       for (let j = 1; j < hook.length; j++) beam(m, hook[j - 1], hook[j], 0.91, 0.52, ivory);
-      const tape = deco({ tex: 'twist', uv: 0.43, tint: 0xffbc83, glow: 0.84 });
+      const tape = deco({ tex: 'twist', uv: 0.43, tint: 0xe5a374, glow: 0.42 });
       m.lamp(x, 41.5, z - 2.3, 0xffb577, 5.3, 3.8);
       for (let j = 0; j < 5; j++) m.box(x + 1.7 + j * 0.16, 40, z - 2.7, 0.105, 0.64, 0.99, j % 2 ? slate : tape);
       // The binding runs off the spool and under the broken end.
@@ -96,20 +92,20 @@ export function shoe(m: Mason, a: number, b: number, y: number, z: number, side:
   }
   m.box(x, y - 0.33, d, b - a - 0.17, 0.39, 0.26, slate);
   for (const end of [a, b]) {
-    m.box(end, y - 0.36, z + side * 3.51, 0.14, 0.31, 5.07, white);
-    m.box(end, y - 0.72, d, 0.232, 1.01, 0.346, white);
+    m.box(end, y - 0.36, z + side * 3.51, 0.1, 0.24, 5.07, slate);
+    m.box(end, y - 0.72, d, 0.18, 0.91, 0.29, slate);
   }
-  const light = deco({ tex: 'plain', glow: 1, tint: 0xa6ffff });
-  for (const dz of [2.18, 4.71]) m.box(x, y - 0.95, z + side * dz, b - a - 0.5, 0.57, 0.32, light);
+  const light = deco({ tex: 'twist', glow: 0.48, tint: 0x91c4d4 });
   for (let j = 0; j < 3; j++) {
     const drop = 1.47 + (1 - Math.abs(j - 1)) * 0.83, u = x + (j - 1) * 0.56;
     m.bar([u, y - 0.24, d], [u, y - drop, d], 0.06, slate, 4);
-    m.bar([u, y - drop, d], [u, y - drop - 0.56, d], 0.24, light, 6, 0.078);
+    m.bar([u, y - drop, d], [u, y - drop - 0.56, d], 0.168, light, 6, 0.078);
+    m.bar([u, y - drop, d], [u, y - drop - 0.11, d], 0.115, slate, 6, 0.225);
   }
   m.lamp(x, y - 2.47, d, 0x85e8ff, 7, 2.1);
   for (const p of [a + 0.48, b - 0.48]) {
-    m.box(p, y - 0.28, z + side * 3.54, 0.32, 0.31, 4.77, white);
-    m.bar([p, y - 0.24, d], [p, y - 0.24, d + side * 0.36], 0.25, white, 6);
+    m.box(p, y - 0.28, z + side * 3.54, 0.12, 0.15, 4.77, slate);
+    m.bar([p, y - 0.24, d], [p, y - 0.24, d + side * 0.36], 0.16, white, 6);
   }
   for (let i = Math.ceil((a - 1) / 2.1); 1 + i * 2.1 < b - 1.08; i++) {
     const u = 1.29 + i * 2.1, fall = 2.4 + 1.6 * Math.sin(0.5 * i + y);
@@ -122,9 +118,40 @@ export function shoe(m: Mason, a: number, b: number, y: number, z: number, side:
   }
 }
 
+/** The things left on the outer corners can be picked out from below. */
+export function keepsake(m: Mason, i: number, y: number, z: number, side: number) {
+  const x = [0, -10.35, -20, -18.35, -10, 4.5, 11.45, 16.7][i];
+  const edge = z + side * 5.04, yaw = side > 0 ? Math.PI : 0;
+  switch (i) {
+    case 1: k.nook(m, null, x, y, edge, 'gauge', { yaw: yaw + 0.7 }); break;
+    case 2: k.nook(m, null, x, y, edge, 'ends', { yaw }); break;
+    case 3: {
+      const head: P = [x, y + 3.5, edge];
+      m.bar([x, y, edge], head, 0.1, slate, 6);
+      m.bar(head, [x - 1, y + 3.5, edge], 0.09, slate, 6);
+      k.hook(m, x - 0.84, y + 3.51, edge, 3.2, { swing: -0.08 });
+      break;
+    }
+    case 4: k.guide(m, x, y, edge, 1.56, { yaw: -0.71 }); break;
+    case 5: k.nook(m, null, x, y, edge, 'oiler', { yaw }); break;
+    case 6:
+      for (let j = 0; j < 3; j++) {
+        const foot: P = [x + 0.73 * j, y - 0.04, edge];
+        m.bar(foot, [foot[0], y + 1.95 - j * 0.44, edge], 0.18, slate, 7);
+        m.bar([foot[0], y + 0.11, edge], [foot[0], y + 1.72 - j * 0.44, edge], 0.34,
+          deco({ tex: 'twist', tint: [0xd68e62, 0x8abacc, 0x9a7090][j], glow: 0.34 }), 9);
+      }
+      break;
+    case 7:
+      for (let j = -2; j <= 2; j++)
+        beam(m, [x + j * 0.21, y + 0.23, edge], [x + j * 0.73, y + 2.9 - j * j * 0.28, edge], 0.21, 0.28, white);
+      m.box(x, y - 0.06, edge, 1.46, 0.59, 0.47, slate);
+  }
+}
+
 export function catchCord(m: Mason, px: number, y: number, z: number, dz: number) {
   const x = 1 + 2.1 * Math.round((px - 1) / 2.1);
   tube(m, [[x, y + 0.38, z], [px, y + 0.38, z + dz * 0.84], [px, y + 0.26, z + dz], [px, y - 0.29, z + dz]], 0.16, slate, { n: 5 });
-  m.box(x, y + 0.11, z, 0.74, 0.5, 1.52, white);
+  m.box(x, y + 0.11, z, 0.74, 0.5, 1.52, slate);
   m.box(px, y - 0.13, z + dz, 0.5, 0.21, 0.5, white);
 }

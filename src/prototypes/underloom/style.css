@@ -772,6 +772,16 @@
   background: rgb(15 12 9 / 0.42);
   animation: ul-fade var(--dur-3) var(--ease-out);
 }
+@media (min-width: 900px) {
+  .ul-veil.is-last-row {
+    justify-items: end;
+    padding-right: max(var(--sr), 4vw);
+    background: linear-gradient(90deg, transparent 33%, rgb(15 12 9 / 0.36));
+  }
+  .ul-veil.is-last-row .ul-choose {
+    width: min(560px, 40vw);
+  }
+}
 .ul-veil.is-out {
   opacity: 0;
   transition: opacity var(--dur-2) var(--ease-in);

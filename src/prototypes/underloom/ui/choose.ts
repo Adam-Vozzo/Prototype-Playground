@@ -58,7 +58,7 @@ export function choose(host: HTMLElement, game: Game, desk: Desk, title: string,
         return false;
       },
     };
-    host.append(h('div', { class: 'ul-veil' }, el));
+    host.append(h('div', { class: game.area.room === 'reed.hook' ? 'ul-veil is-last-row' : 'ul-veil' }, el));
     game.sound.play('ui-open');
     desk.open(layer);
     void el.offsetWidth;

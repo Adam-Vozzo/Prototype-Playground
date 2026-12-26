@@ -64,7 +64,7 @@ export const ends: SceneBook = {
       const n = now(b.game),
         gone = missing(n),
         could = canTie(n);
-      if (b.has('hook-cam')) await s.shot(b.at('hook-cam'), b.at('edge'), { over: 1.4, fov: 46 });
+      if (b.has('hook-cam')) await s.shot(b.at('hook-cam'), b.at('hook-view'), { over: 1.4, fov: 57 });
       const pick = await b.game.ui.choose(
         'The last row',
         [
