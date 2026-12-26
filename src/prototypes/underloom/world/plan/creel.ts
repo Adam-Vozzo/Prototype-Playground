@@ -124,7 +124,7 @@ const creel: RegionPlan = {
     { id: 'cr-10', a: 'threadbridge', b: 'dowager', kind: 'shutter' },
     { id: 'cr-11', a: 'dowager', b: 'run', kind: 'seal', needs: '#dowager', looks: 'She is hanging in front of it.' },
     { id: 'cr-12', a: 'run', b: 'hoist', kind: 'arch', needs: 'catch', back: '' },
-    { id: 'cr-hoist', a: 'hoist', b: 'selvage.town', kind: 'latch', from: 'hoist', looks: 'The goods hoist behind the market, stuck at the top since before anyone.' },
+    { id: 'cr-hoist', a: 'hoist', b: 'selvage.town', kind: 'latch', from: 'hoist', looks: 'The goods hoist, at the end of the quay behind the lace gate, stuck at the top since before anyone.' },
     { id: 'cr-13', a: 'highracks', b: 'counting', kind: 'latch', from: 'highracks', looks: 'A rope ladder, rolled up.' },
     { id: 'cr-14', a: 'crabshelf', b: 'reacher', kind: 'arch', needs: 'bias', looks: 'A chair on the far side of the shaft, two racks up, with its back to you.' },
     { id: 'cr-15', a: 'windgap', b: 'flue', kind: 'arch', needs: 'catch|bell' },

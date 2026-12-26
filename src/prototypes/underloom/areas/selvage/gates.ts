@@ -1,4 +1,4 @@
-/** Two gates: lace to the Sampler, and one nobody opens, with the green coming through it. */
+/** Two gates: the lace one, with the goods quay behind it, and one nobody opens, with the green coming through it. */
 import type { ShapeKit } from '../../world/types';
 import type { Coat, P } from '../mason';
 import { tube } from '../../world/kits/line';
@@ -30,8 +30,8 @@ function hoop(k: Kit, x: number, y: number, a: number, b: number, n: number, w: 
 }
 
 export const GATE = { x: 2, z: -30, w: 5, h: 5 };
-/** The gate to the Sampler, without the leaf that goes up and down in it. */
-export function samplerGate(k: Kit) {
+/** The goods gate, without the leaf that goes up and down in it. */
+export function laceGate(k: Kit) {
   const { m } = k,
     { x, z, w, h } = GATE;
   m.at(x, 0, z, 0, () => {
@@ -82,16 +82,7 @@ export function samplerGate(k: Kit) {
 
   });
   watchBox(k);
-  // What he stands on to see to his roof.
-  k.crate(9.35, 0, -29.15, 1.3, 0.1);
-  k.crate(9.35, 1.04, -29.15, 0.85, -0.25);
-  k.barrel(9.3, 0, -28, 1.2, 0.42);
-  // Beyond: the bow, two lamps, and whatever is past them.
-  for (const [q, side] of [[-35.4, 1], [-40.6, -1]] as const) {
-    m.bar([x + side * 1.6, 0, q], [x + side * 1.6, 2.7, q], 0.08, { ...oak, tint: 0x7d6a50 }, 5);
-    k.beam([x + side * 1.6, 2.65, q], [x + side * 1.1, 2.72, q], 0.06, 0.06);
-    k.lantern(x + side * 1.15, 2.7, q, { drop: 0.1, radius: 6.5, power: 0.95 });
-  }
+  // Beyond: three pots that are out of reach, and the quay (world/regions/selvage/quay.ts).
   k.pot(x + 1.6, 0, z - 1.2, 0.5, 0.24);
   k.pot(x + 2.2, 0, z - 1, 0.4, 0.2, 0x7a6a5a);
   k.pot(x + 1.1, 0, z - 0.9, 0.35, 0.17);
@@ -105,7 +96,8 @@ export function gateLeaf(k: Kit) {
   for (const [p, q, r] of [
     [[-a, 0.1, 0], [a, 0.1, 0], 0.07],
     [[-a, h - 0.05, 0], [a, h - 0.05, 0], 0.08],
-    [[-a, 1.3, 0], [a, 1.3, 0], 0.05],
+    [[-a, 1.05, 0], [a, 1.05, 0], 0.05],
+    [[-a, 3.68, 0], [a, 3.68, 0], 0.05],
     [[-a, 0, 0], [-a, h, 0], 0.07],
     [[a, 0, 0], [a, h, 0], 0.07],
   ] as [P, P, number][])
@@ -115,12 +107,12 @@ export function gateLeaf(k: Kit) {
     const q = -a + (2 * a * i) / 11;
     m.bar([q, 0.1, 0], [q, h, 0], 0.035, iron, 4);
   }
+  // Lace over one's head only: what is behind it is what everybody comes to look at.
   m.quad(
-    [-a, 1.35, 0.02], [a, 1.35, 0.02], [a, h - 0.1, 0.02], [-a, h - 0.1, 0.02],
-    { tex: 'lace', tint: 0x3c362f, solid: false, double: true }, [[0, 0], [2, 0], [2, 1.5], [0, 1.5]]
+    [-a, 3.7, 0.02], [a, 3.7, 0.02], [a, h - 0.1, 0.02], [-a, h - 0.1, 0.02],
+    { tex: 'lace', tint: 0x3c362f, solid: false, double: true }, [[0, 0.55], [2, 0.55], [2, 1], [0, 1]]
   );
-  for (const s of [-1, 1])
-    for (const t of [-1, 1]) curl(k, s * 0.75, 2.9, 0.05, 0.62, s > 0 ? Math.PI : 0, s * t * 1.5, 0.05);
+  for (const s of [-1, 1]) for (const t of [0.72, 1.86]) curl(k, s * t, 0.6, 0.05, 0.4, s > 0 ? Math.PI : 0, s * 1.4, 0.04);
   m.clip(0, 0, 0, w, h, 0.16, 'grate');
 }
 

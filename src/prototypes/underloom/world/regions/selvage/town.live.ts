@@ -80,9 +80,10 @@ export const town: Live = async (r) => {
   await nibs(r);
   blind(r);
 
-  let open = game.save.flags['gate.sampler'] ? 1 : 0,
+  // Whoever comes to it from the quay finds it going up: it lets things in, and it was never told about out. From then on it stands open.
+  const opened = () => !!(game.save.flags['gate.goods'] || game.save.flags['gate.sampler']);
+  let open = opened() ? 1 : 0,
     puff = 0,
-    left = false,
     supper = false;
   const base = gate.position.y,
     smoke = new T.Vector3(),
@@ -91,7 +92,6 @@ export const town: Live = async (r) => {
     sill = r.p(GATE.x, 0, GATE.z),
     up = new T.Vector3(0.1, 1, 0.05);
   gate.position.y = base + open * GATE.h;
-  r.onEnter(() => void (left = false));
 
   r.every((dt) => {
     // From one end of town to the other they are a few pixels each, and not worth drawing.
@@ -99,8 +99,14 @@ export const town: Live = async (r) => {
     hung.leaves.update(game, m.group, 0, 0);
     hung.lamps.update(game, m.group, still ? 0.015 : 0.03, 0, changing(dt));
 
-    // Hob says yes once, and after that it is up to the lever.
-    if (game.save.flags['gate.sampler'] && !lever.asked) lever.asked = lever.up = true;
+    const p = game.player.pos,
+      far = sill.z - p.z;
+    if (!lever.up && far > 0.3 && far < 9 && Math.abs(p.x - sill.x) < 5 && Math.abs(p.y - sill.y) < 3) {
+      game.save.flags['gate.goods'] = 1;
+      lever.up = true;
+    }
+    // Once it has been up, it is up to the lever.
+    if (!lever.asked && opened()) lever.asked = lever.up = true;
     const was = open;
     open += Math.min(dt / 2, Math.max(-dt / 1.4, (lever.up ? 1 : 0) - open));
     if (open !== was) {
@@ -108,11 +114,6 @@ export const town: Live = async (r) => {
       gate.position.y = base + ease * (GATE.h - 0.1);
       lever.arm.rotation.x = 0.7 - 1.4 * ease;
       if ((was === 0 || was === 1) && game.time > 1) game.sound.play('gate', smoke.copy(sill).setY(sill.y + 2));
-    }
-    const p = game.player.pos;
-    if (!left && p.z < sill.z - 3.5 && p.z > sill.z - 17 && Math.abs(p.x - sill.x) < 4 && p.y > sill.y - 3 && p.y < sill.y + 8) {
-      left = true;
-      void game.go('sampler');
     }
 
     // Chimneys, and the long kettle.
@@ -229,7 +230,7 @@ function levers(r: Room) {
     m.lathe(0, 1.1, 0, [[0, 0.03], [0.05, 0.085], [0.15, 0.085], [0.2, 0.03]], 7, { ...iron, tint: 0xa8503c });
   }), 5.35, 0.78, -27.7).node;
   const state = { arm, asked: false, up: false };
-  state.asked = state.up = !!game.save.flags['gate.sampler'];
+  state.asked = state.up = !!(game.save.flags['gate.goods'] || game.save.flags['gate.sampler']);
   arm.rotation.x = state.up ? -0.7 : 0.7;
 
   const work = (kind: string, spot: V3, label: () => string, radius: number, use: () => void, ready?: () => boolean) =>

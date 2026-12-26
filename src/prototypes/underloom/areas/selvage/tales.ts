@@ -42,8 +42,13 @@ export const tales: Tale[] = [
   ),
   tale(
     'lace-gate', 'The Lace Gate', 'GATE', [2, 6.4, -30], 1.6, 3,
-    'Wrought in one winter by a smith who had only ever seen lace described. The Sampler is on the other side. One bar was left out on purpose, so that the pots beyond could be watered by a long arm.',
-    ['Keeper: Sexton Hob'], 'use',
+    'Wrought in one winter by a smith who had only ever seen lace described. Goods come in by it, and people go round. One bar was left out on purpose, so that the pots beyond could be watered by a long arm.',
+    ['Keeper: Sexton Hob', 'Opens: from the quay'], 'use',
+  ),
+  tale(
+    'beam', 'The Weighing Beam', 'SCALES', [4.75, 0.24, -36.1], 1.6, 3,
+    'It has weighed the same iron for so long that it no longer comes up to check. The other pan is quite clean. Nobody can reach it from the gate, and everybody in town has been asked.',
+    ['Last weighed: nothing', 'It came to nothing'],
   ),
   tale(
     'number-four', 'Mooring Four', 'MISSING', [18.6, 0.4, -4], 0.6, 1.6,

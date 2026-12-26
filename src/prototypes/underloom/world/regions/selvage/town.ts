@@ -1,5 +1,5 @@
 /** Selvage: the market town on a stopped shuttle, moored to one still heddle. `areas/selvage/*` builds it, quarter by quarter; this puts the quarters together. */
-import { samplerGate, shaftGate } from '../../../areas/selvage/gates';
+import { laceGate, shaftGate } from '../../../areas/selvage/gates';
 import { bridgeY, heights, SEAT, TOP } from '../../../areas/selvage/heights';
 import { heddle, heddleYaw, hull, wire } from '../../../areas/selvage/hull';
 import { rim } from '../../../areas/selvage/rim';
@@ -8,7 +8,8 @@ import { streets } from '../../../areas/selvage/streets';
 import type { P3, Shape } from '../../types';
 import { changes, DRAIN, mood } from './changes';
 import { hands } from './hands';
-import { bellnet, gangway, hatch, mooring, oven, station, threshold } from './ways';
+import { quay } from './quay';
+import { bellnet, hatch, mooring, oven, station, threshold } from './ways';
 
 export const town: Shape = (m, r) => {
   const { k, note } = hands(m, r),
@@ -21,12 +22,12 @@ export const town: Shape = (m, r) => {
   square(k);
   heights(k);
   rim(k);
-  samplerGate(k);
+  laceGate(k);
   shaftGate(k, r);
   oven(k, r);
   station(k, r);
   hatch(k, r);
-  gangway(k, r);
+  quay(k, r);
   mooring(k, r);
   bellnet(k);
   threshold(k);

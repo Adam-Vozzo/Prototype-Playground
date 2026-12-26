@@ -254,7 +254,7 @@ const oakum: Voice = {
       when: (m) => m.flag('met.hob') > 0,
       say: (m) => [
         O('He rang once, indoors, for a good reason, and it split him. I did the stitches. Wool, because it gives.'),
-        m.flag('gate.sampler') ? O("He told people no for forty years, and he's very careful with the other word. I hear you got one out of him. He's been pink about it.", 'laugh') : O("He told people no for forty years, and he's very careful with the other word. If you want the gate, ask him outright. He'll wait to be asked till the pair of you are furniture.", 'point'),
+        m.game.save.doors['cr-hoist'] ? O("He told people no for forty years, and he's very careful with the other word. I hear he's had a delivery. He came all the way down here to tell me, and then he told me it was nothing.", 'laugh') : O("He told people no for forty years, and he's very careful with the other word. So now he has a gate that opens from the wrong side, and a clean step, and nothing ever comes. I send him a dumpling Thursdays, and he signs for it.", 'point'),
       ],
     },
     {
@@ -735,27 +735,9 @@ const threes: Voice = {
 
 /* ------------------------------------------------------------------ Sexton Hob */
 const H = speaker('Sexton Hob');
-const open = (g: Game) => {
-  g.save.flags['gate.sampler'] = 1;
-  g.sound.play('lift', g.player.pos);
-};
-const openGate = (m: Mind): TalkLine[] => [
-  H('Right.', 'nod'),
-  H('There. You asked, I said yes, and nobody had to ring anything.', 'pull', open),
-  {
-    ...H('The lever is yours after this. Mind the step. There isn\'t one, and people look for it.', 'offer'),
-    choices: [
-      {
-        label: 'Go through.',
-        then: () => {
-          m.later = () => void m.game.go('sampler');
-          return [H('Go well. Go quietly, if you can do both.', 'nod')];
-        },
-      },
-      { label: "I'll walk through in a minute.", then: () => [H("Take two. It isn't going anywhere. It's been told.")] },
-    ],
-  },
-];
+/** Has anything come up on the hoist yet? */
+const goods = (m: Mind) => !!m.game.save.doors['cr-hoist'];
+const gateUp = (m: Mind) => !!(m.flag('gate.goods') || m.flag('gate.sampler'));
 const hob: Voice = {
   line: H,
   prompts: ['Was there something?', "I'm listening. I'm better at it now.", 'Take your time.', 'Yes?'],
@@ -791,17 +773,24 @@ const hob: Voice = {
         H('Hob. I was a Beadle. I went about telling people to be quiet, at the top of my voice.', 'sad'),
         // His worry is the same as hers, from the other side.
         ...(m.n.met('wray') || m.flag('wray.down') || m.n.is('#carder') ? [] : [H("I sweep as far as the trapdoor, there, by the blue rope, and back. It used to want it. Nobody has come up through it since the wind, and I don't like how clean it is.", 'point')]),
-        m.flag('gate.sampler')
-          ? H("The gate's up already, I see. I'll say yes anyway. I like to.", 'nod')
-          : {
-              ...H('This is the lace gate. Behind it is the Sampler, where the loom tries things out before it means them. I can open it, if you are asking.', 'point'),
-              choices: [
-                { label: 'Please.', then: () => openGate(m) },
-                { label: "What's in there?", then: () => [...inside(), ...gateAgain(m)] },
-                { label: 'Not yet.', then: () => [H("That's all right. I'll be here. I've a broom.", 'nod')] },
-              ],
-            },
+        ...(gateUp(m)
+          ? [H("The gate's up already, I see. I didn't do it. I had a small speech.", 'nod')]
+          : [H('This is the goods gate. When I stopped being loud they gave me something to look after.', 'point'), H("Things come up from the Creel on the hoist, along the line there, and I let them in. They haven't yet. I keep the step clean, in case it's today.", 'sad')]),
       ],
+    },
+    {
+      id: 'goods',
+      when: (m) => gateUp(m) && goods(m) && inTown(m),
+      say: () => [
+        H('The wheel went round.', 'think'),
+        H("I went over what came. I have you down as one hat, one stick, and one scarf, trailing. You're the first thing on the page.", 'offer'),
+        H("It can stay up now. The lever's yours, if you like levers. I've been listening for that wheel so long that I shall have to learn what to do with my evenings.", 'nod'),
+      ],
+    },
+    {
+      id: 'over',
+      when: (m) => !!m.flag('gate.goods') && !goods(m) && inTown(m),
+      say: () => [H("You came in from the quay. There isn't a way on to the quay.", 'think'), H("I've put 'by hand'. It's still the nearest thing to a delivery we have had.", 'nod')],
     },
     {
       id: 'struck',
@@ -817,13 +806,13 @@ const hob: Voice = {
     },
     {
       id: 'died',
-      when: (m) => m.deaths > 0 && m.been > 0 && inTown(m),
-      say: () => [H("You went out by the gate and you didn't come back by it. I kept the lamp up, in case you were only slow.", 'sad'), H('I would rather you were slow.', 'nod')],
+      when: (m) => m.deaths > 0 && m.met > 0 && inTown(m),
+      say: () => [H("Somebody said you had stopped, out there. I kept the lamp up, in case you were only slow.", 'sad'), H('I would rather you were slow.', 'nod')],
     },
     {
       id: 'violet',
-      when: (m) => m.been > 0,
-      say: () => [H('You came back. I had the kettle ready and I have not got a kettle.', 'laugh'), H('Did you meet the one in the pit? We trained together. He was always going to go far. It was a very short pit then.', 'think')],
+      when: (m) => m.n.beast('beadle') && inTown(m),
+      say: () => [H("You have met one of us. You're putting your feet down differently.", 'think'), H('We trained together, all of them and me. They were always going to go far. It was a very short corridor, then.', 'sad')],
     },
     {
       id: 'felt',
@@ -833,7 +822,7 @@ const hob: Voice = {
     {
       id: 'slept',
       when: (m) => job(m, 'sleep-beat') === 'paid',
-      say: () => [H('You slept in there, with it coming down on the roof.', 'think'), H('I used to be the thing that woke people for that. I am glad it can be done the other way.', 'nod')],
+      say: () => [H('You slept out there, with it coming down on the roof.', 'think'), H('I used to be the thing that woke people for that. I am glad it can be done the other way.', 'nod')],
     },
   ],
   asks: [
@@ -860,11 +849,29 @@ const hob: Voice = {
       when: (m) => job(m, 'one-toll-off') === 'open',
       say: () => [H('In the east net, below the rail, on its side. Somebody down there has built it a frame. I never found out who.', 'think'), H("Take your time with it. It has been on duty since I dropped it.")],
     },
-    { id: 'inside', ask: "What's in the Sampler?", say: () => inside() },
+    {
+      id: 'lever',
+      ask: 'Will you open the gate?',
+      when: (m) => !gateUp(m) && inTown(m),
+      say: () => [
+        H("I'd like to. It won't be opened from here. The lever asks the quay, and the quay has to say there's something in it.", 'think'),
+        H("That's why it stops after a finger's width. That's it listening.", 'nod'),
+      ],
+    },
+    {
+      id: 'hoist',
+      ask: 'What are you waiting for?',
+      when: (m) => !goods(m) && inTown(m),
+      say: () => [
+        H("That wheel. When it goes round there's something on the line.", 'point'),
+        H("The other end is a cage, and it's stopped at the head of the Creel. It would come down if anybody got in. Somebody would have to climb up there first, all the way, only to come home.", 'think'),
+        H("I wouldn't ask it. I only mention it because you did.", 'nod'),
+      ],
+    },
     {
       id: 'past',
       ask: 'How do I get past a Beadle?',
-      when: (m) => m.n.beast('beadle') || m.been > 0,
+      when: (m) => m.n.beast('beadle'),
       say: () => [
         H("Softly. It doesn't hate you. It hears you, and it can't put it down.", 'sad'),
         H('Crouch, and let it go by. Or roll something along the floor, away from where you want to be. I once followed a turnip for a mile.', 'think'),
@@ -914,22 +921,12 @@ const hob: Voice = {
     {
       id: 'speak',
       ask: 'How do the bells know which floor will move?',
-      when: (m) => m.been > 0,
+      when: (m) => m.met > 1,
       say: () => [H("They don't. They're told. It comes up the thread, the way you know somebody's on the stairs.", 'think'), H("Low is a long way off. High is now. If it's every bell at once, it's nothing to do with bells any more, and you want a roof.", 'point')],
     },
   ],
-  services: [{ ask: 'Will you open the gate?', when: (m) => !m.flag('gate.sampler') && inTown(m), say: openGate }],
+  services: [],
 };
-function inside(): TalkLine[] {
-  return [
-    H('You come in at the Hoop. It has a map you can stand on. Then stitches, one for each thing you might have to do.', 'point'),
-    H("There's a Workbench, if you'd like the floor to pull less. A garden, where things burn. And a pit called Cross Stitch, with an old colleague of mine in it. Say good evening quietly."),
-    H("At the far end there's a bell as big as a shed. You can ring it. Nothing comes. I'd like to hear somebody ring one for no reason.", 'nod'),
-  ];
-}
-function gateAgain(m: Mind): TalkLine[] {
-  return [{ ...H('Shall I?', 'offer'), choices: [{ label: 'Please.', then: () => openGate(m) }, { label: 'Not yet.', then: () => [H("That's all right. I'll be here.", 'nod')] }] }];
-}
 
 /** Everybody met since, each with a file of their own. */
 const others: Record<Exclude<Speaker, 'oakum' | 'quillon' | 'threes' | 'hob'>, Part> = { wray, pim, madder, snell, farthing, murrey, provost, treadler, reader };
@@ -1028,7 +1025,7 @@ export function card(game: Game, who: Speaker): ScanCard {
       title: 'Sexton Hob',
       sort: 'BEADLE, RETIRED',
       text: 'The same pattern of officer as the ones in the pit, with the plate taken off and a shawl put on. The bell is split from rim to crown and has been darned. Something has laid two eggs on the beam inside. A candle burns behind the slot where the others keep a red light, and he turns his head slowly so as not to put it out.',
-      facts: ['Note: B flat', game.save.flags['gate.sampler'] ? 'Gate: open, he said yes' : 'Gate: shut until asked', paid('one-toll-off') ? 'Fourth bell: has had a night off' : 'Bells carried: three, formerly four'],
+      facts: ['Note: B flat', game.save.doors['cr-hoist'] ? 'Goods received: one' : 'Goods received: none yet', paid('one-toll-off') ? 'Fourth bell: has had a night off' : 'Bells carried: three, formerly four'],
     },
   };
   const page = pages[who];
