@@ -12,6 +12,7 @@ import { lintWall } from './lintwall';
 import { tail, TIED } from './comb';
 import { CLOCK, NET, sagged } from './well';
 import { ahead, beam, boards, boot, calls, cups, daylit, dusty, local, loosen, motes, outlook, pendulum, sunlit, swing, thud } from './things';
+import { shuttleStop } from '../selvage/stop';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
@@ -207,6 +208,7 @@ const lives: Lives = {
     await r.life({ dens: { nib: dens, shuttlejaw: [r.mark('jaw').at] }, lint: dens, haunts: dens });
   },
   async fringe(r) {
+    shuttleStop(r, [-16.6, -0.02, -2.3], [-18.4, 0, -0.9], Math.PI / 2);
     lay(r, { 'th-lint-2': 'lint' });
     await farthing(r);
     await life(r, { walk: [r.mark('heddle').at, r.marks('nib')[1].at] });
