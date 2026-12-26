@@ -133,7 +133,7 @@ const treadles: RegionPlan = {
   doors: [
     { id: 'tr-door', a: 'thrums.landing', b: 'drygallery', kind: 'arch', looks: 'A plank door at the water\'s edge. No light past it at all, and something in there that has heard you.' },
     { id: 'tr-hole', a: 'thrums.weights', b: 'drygallery', kind: 'drop', looks: 'Boards laid over a hole. Between them, a very long way down, a lamp, and the lamp is under water.' },
-    { id: 'tr-1', a: 'drygallery', b: 'windlass', kind: 'arch', needs: 'ladder|catch', looks: 'The gallery has fallen in. The wall it was pinned to has not.' },
+    { id: 'tr-1', a: 'drygallery', b: 'windlass', kind: 'arch', needs: 'ladder|catch', orBySkill: 'running', looks: 'The gallery has fallen in. The wall it was pinned to has not.' },
     { id: 'tr-2', a: 'windlass', b: 'lamproom', kind: 'shutter' },
     { id: 'tr-3', a: 'windlass', b: 'divingbell', kind: 'shutter' },
     { id: 'tr-4', a: 'divingbell', b: 'firstsump', kind: 'arch', needs: 'plumb' },

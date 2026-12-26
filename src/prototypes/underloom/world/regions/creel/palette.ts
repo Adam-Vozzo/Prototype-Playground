@@ -1,33 +1,46 @@
 import { palettes as shared } from '../../../areas/palettes';
 import type { Palette } from '../../../game/types';
 
-/** The Creel's own air. The shared `creel` is how it looks from other places. */
+/**
+ * The Creel's own air; the shared `creel` is how it looks from other places. All of it is one evening in a very deep cupboard: what is far off goes to
+ * warm rose and pale gold, a rack behind a rack behind a rack, and the shade is plum. Colour is for the thread. Wood keeps quiet.
+ */
 const shade: Palette = {
   ...shared.creel,
-  fog: 0x8a6c46,
-  fogNear: 14,
-  fogFar: 190,
-  ambient: 0xcdb899,
-  ground: 0xb09368,
-  shadow: 0x33241a,
+  fog: 0xb0704e,
+  fogNear: 16,
+  fogFar: 170,
+  haze: 0xe09a70,
+  vista: [18, 260],
+  skyTop: 0xc9a08c,
+  skyLow: 0xf4c694,
+  sun: 0xffd6a0,
+  sunPower: 1.9,
+  ambient: 0xdcbca8,
+  ground: 0xa08088,
+  shadow: 0x2c2036,
+  grade: 0.8,
+  faded: 0.04,
 };
 const palettes: Record<string, Palette> = {
-  /** Where boards are gone and the afternoon gets in. Dust stands in it, so distance is gold instead of brown. */
+  /** Where boards are gone and the afternoon gets in: the haze is the brightest thing there is, and racks stand in it one behind the other. */
   creelSun: {
-    ...shared.creel,
-    fog: 0xd2ab6c,
-    fogNear: 12,
-    fogFar: 170,
-    vista: [20, 760],
-    sun: 0xffd592,
-    sunPower: 3.5,
-    ambient: 0xe4d9c2,
-    ground: 0xd6b680,
-    shadow: 0x57422c,
+    ...shade,
+    fog: 0xe89c68,
+    fogNear: 13,
+    fogFar: 150,
+    haze: 0xf0a878,
+    vista: [13, 210],
+    skyTop: 0xd8ac98,
+    skyLow: 0xf8d09c,
+    sunPower: 3,
+    ambient: 0xe8cab4,
+    ground: 0xb89098,
+    shadow: 0x3a2a44,
   },
-  /** Shut rooms: lamps and boards, and never grey. The haze is the brown of whatever is behind it. */
+  /** Shut rooms: lamps and boards. */
   creelShade: shade,
-  /** The same in a shaft, where the point is how far up it goes. */
-  creelTall: { ...shade, fogNear: 34, fogFar: 460 },
+  /** The same in a shaft, where the point is how far up it goes, and that one can see it. */
+  creelTall: { ...shade, fog: 0xc8845c, fogNear: 20, fogFar: 190, vista: [20, 300], ground: 0xac8a90 },
 };
 export default palettes;

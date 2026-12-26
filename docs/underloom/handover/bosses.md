@@ -23,7 +23,7 @@ Read in this order: [bosses.md](../bosses.md) (how to build one), [score/bosses.
 
 A person will take about twice as long as the script. "Late" was meant to have nine stitches, but the room gave back five, so it is harder than it sounds.
 **Second bouts: none exists.** The framework can do them (`again` on a plan; the Straw Man has one, tried), the words and knots are in `story/bouts.ts`, the flags in the plan (`#dowager-again`, `#dyer-again`, `#provost-again`, `#treadler-again`, `#reader-again`). Until a plan has an `again`, nobody asks. No door needs them.
-**Peaceful endings:** the Treadler's is the ordinary way to win her, and works. Built, but **I have no record of a run that used them**: Tinea in the dark, the Dowager's page (`gap`), Pike's eel, the Kite's chick (`kite:chick`), Hob for the Provost. The Snarl, the Carder, Murrey and the Reader have none. Try these before anybody relies on them.
+**Peaceful endings:** the Treadler's is the ordinary way to win her, and works. Built, but **I have no record of a run that used them**: Tinea in the dark, the Dowager's page (`gap`; since 26 December one shows it to her oneself, or fights), Pike's eel, the Kite's chick (`kite:chick`), Hob for the Provost. The Snarl, the Carder, Murrey and the Reader have none. Try these before anybody relies on them.
 **Broken or missing**
 - Murrey: from the floor of the Red Room the scripted hero can't get back up to dy-13 and dy-16 (stuck at -18.3, 0, -14.8 and 12.4, 0, -19.2), fight or no fight. dy-17, the way on, is fine. It is the room or `ways/dye.js`.
 - Pike: the scripted walk down to its floor complains ("no floor at its floor"), then it fights anyway. The check, not the pool.

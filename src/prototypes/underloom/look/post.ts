@@ -13,9 +13,12 @@ const GHOST = 7;
  */
 export function makePost(renderer: T.WebGLRenderer) {
   // Multisampling smooths the outlines of things and leaves the texels alone. Software renderers can't afford it.
-  const gl = renderer.getContext(),
-    info = gl.getExtension('WEBGL_debug_renderer_info'),
-    soft = /swiftshader|llvmpipe|software/i.test(info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '');
+  const gl = renderer.getContext();
+  let card = String(gl.getParameter(gl.RENDERER));
+  // Only where that name is a blank is the extension asked for: Firefox names the card without it, and complains if it is.
+  const info = card === 'WebKit WebGL' ? gl.getExtension('WEBGL_debug_renderer_info') : null;
+  if (info) card = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  const soft = /swiftshader|llvmpipe|software/i.test(card);
   const samples = soft ? 0 : matchMedia('(pointer: coarse)').matches ? 2 : 4;
   const target = new T.WebGLRenderTarget(4, 4, { samples, type: T.HalfFloatType });
   const small = [0, 1].map(() => new T.WebGLRenderTarget(2, 2, { type: T.HalfFloatType, depthBuffer: false }));

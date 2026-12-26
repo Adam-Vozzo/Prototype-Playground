@@ -5,7 +5,7 @@ import { made } from '../../../fauna/fauna';
 import { person, scene } from '../../../story';
 import { boss, bosses, type BossId } from '../../../bosses';
 import { beam, deco, turned } from '../../kits/common';
-import { hue, threads } from '../../kits/creel';
+import { hue, RED, threads } from '../../kits/creel';
 import { cage, conveyor, furnish, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
 import { basket, feathers, handle, many, queue, sleepers } from './crowds';
 import { BELTS, BELT_WIDE, CAGE, ROADS, THREADS, WEB, WHEEL } from './sites';
@@ -62,7 +62,7 @@ const lives: Lives = {
   },
   async lowracks(r) {
     furnish(r);
-    const [first] = ROADS.map((q, i) => roller(r, q, threads[i === 1 ? 2 : 0]));
+    const [first] = ROADS.map((q) => roller(r, q, RED));
     basket(r, () => first.along / first.long, 'basket', 0.3);
     ropeLadder(r, r.mark('ladder'), 0, 'ladder');
     await r.breath();
@@ -124,7 +124,7 @@ const lives: Lives = {
     furnish(r);
     const nine = Array.from({ length: THREADS.n }, (_, i) => {
       const z = (i - (THREADS.n - 1) / 2) * THREADS.apart;
-      return [THREADS.one, THREADS.two].map((q) => threadOf(r, [q.a[0], q.a[1], z], [q.b[0], q.b[1], z], threads[i === 4 ? 0 : 2]));
+      return [THREADS.one, THREADS.two].map((q) => threadOf(r, [q.a[0], q.a[1], z], [q.b[0], q.b[1], z], i === 4 ? RED : threads[2]));
     });
     // Every half minute she comes by and takes one. It sings before it goes, and the Creel pays out another.
     let next = 14,

@@ -8,7 +8,7 @@ import { SUN, SUN_LATER } from '../../../look/sun';
 import { thing } from '../../../game/registry';
 import type { Mark, Room } from '../../types';
 import { beam, deco, tube, turned } from '../../kits/common';
-import { bobbin, hue, threads, turnedWood, wood } from '../../kits/creel';
+import { bobbin, hue, RED, turnedWood, wood } from '../../kits/creel';
 import { boards, strap } from './scaffold';
 import { GAUGE, ROLL, ROLL_LONG, STAIR, WHEEL, type Run } from './sites';
 
@@ -25,7 +25,7 @@ export function furnish(r: Room) {
 /** The afternoon in the dust, broad where boards are gone and thin where they have only shrunk. Each goes as far as it gets. */
 function sunbeams(r: Room) {
   const down = new T.Vector3(...(r.is('#row') ? SUN_LATER : SUN)).normalize().negate();
-  for (const [name, wide, level] of [['shine', 3.4, 0.2], ['chink', 0.5, 0.34]] as const)
+  for (const [name, wide, level] of [['shine', 3.4, 0.2], ['chink', 0.5, 0.34], ['day', 4.6, 0.42]] as const)
     for (const [i, at] of spots(r, name).entries()) {
       const far = Math.min(46, r.game.solids.ray(at.clone().addScaledVector(down, 0.8), down, 46)?.distance ?? 46);
       if (far < 5) continue;
@@ -154,7 +154,7 @@ export function stairOnThread(r: Room): { readonly held: boolean; readonly pace:
         const a = from + k * turn,
           y = (k + 1) * rise,
           at: P = [Math.sin(a) * R, y, Math.cos(a) * R];
-        bobbin(m, at[0], y - 1.1, at[2], 1.1, { wide: size / 2.2, tint: threads[0], n: 9, solid: true });
+        bobbin(m, at[0], y - 1.1, at[2], 1.1, { wide: size / 2.2, tint: RED, n: 9, solid: true });
         // A short bearing on the shaft and a cantilever under each tread travel with it.
         turned(m, 0, y - 1.39, 0, [[0, 0.83], [0.08, 0.97], [0.44, 0.97], [0.52, 0.83]], 10, strap, { caps: false });
         beam(m, [0, y - 1.24, 0], [at[0], y - 1.24, at[2]], 0.56, 0.39, arm);

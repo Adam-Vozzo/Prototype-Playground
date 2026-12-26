@@ -1,15 +1,36 @@
 /** What moves, lives and can be used in the Cards, by room. See "How to build a room" in docs/underloom/engine.md. */
+import type { Material } from 'three';
+import { shaft } from '../../../look/glow';
+import { falling } from '../../../look/weather';
 import { boss, bosses, type BossId } from '../../../bosses';
 import { hand, person } from '../../../story';
-import type { Lives, Room } from '../../types';
+import type { Lives, P3, Room } from '../../types';
 import { drawers, drive, leaves, light, paternoster, slide, stamps } from './machines';
 import { barred, cased, free, furnish, handle, here, own, spots } from './moving';
 
 const stock = (r: Room) => r.life({ haunts: spots(r, 'haunt'), perches: spots(r, 'perch'), dens: { deckle: spots(r, 'den'), punch: spots(r, 'den'), chorister: spots(r, 'path').slice(0, 4), snips: [] } });
 
+/** Dust from the punches. The bright end of each shaft sits just behind the paper. */
+function paperDust(r: Room, lo: P3, hi: P3, beams: [P3, P3, number, number][]) {
+  const flecks = falling('dust', r.p(...lo), r.p(...hi), { n: r.id === 'cards.ear' ? 280 : 820, color: 0xffebca, size: 1.25 });
+  r.m.group.add(flecks.mesh);
+  r.off(() => { flecks.mesh.removeFromParent(); flecks.dispose(); });
+  for (const [from, to, width, power] of beams) {
+    const at = r.p(...from), along = r.p(...to).sub(at),
+      light = shaft(at, along, along.length(), width, 0xffdfb3, power, 1.3);
+    r.m.group.add(light);
+    r.off(() => {
+      light.removeFromParent();
+      light.geometry.dispose();
+      (light.material as Material).dispose();
+    });
+  }
+}
+
 const lives: Lives = {
   async ear(r) {
     furnish(r);
+    paperDust(r, [-6, 0, -6], [6, 14, 6], [[[0, 8, 0], [0.5, -4, 0.6], 3.1, 0.46]]);
     // Whatever you do on the way in is played back at the heart of it, one card later.
     const { game } = r,
       heart = r.mark('heart').at,
@@ -29,6 +50,12 @@ const lives: Lives = {
   async canyon(r) {
     furnish(r);
     leaves(r);
+    paperDust(r, [-22, 0, -12], [33, 50, 17], [
+      [[-13, 52, 19], [19, 28, -14], 4, 0.24],
+      [[9, 52, 19], [36, 26, -16], 6, 0.38],
+      [[-8, 10, 19], [11, -4, -1], 3.6, 0.32],
+      [[13, 11, 19], [32, -4, -1], 5.2, 0.34],
+    ]);
     const at = own(r, r.mark('hoist').at);
     r.ride({ id: 'hoist', at, size: [3, 3], stops: [0, 41], speed: 8, names: ['Down', 'Up to the rail'], calls: [[at[0] - 2.4, 0, at[2] - 1.6], [at[0] - 3, 41, at[2] + 3.2]] });
     await stock(r);
@@ -63,6 +90,7 @@ const lives: Lives = {
   async holes(r) {
     furnish(r);
     light(r);
+    paperDust(r, [-18, 4, -13], [20, 30, 8], [[[18, 8.6, -6], [1, 30, -6], 3.5, 0.55]]);
   },
 
   async lacestair(r) {

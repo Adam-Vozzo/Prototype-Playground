@@ -17,7 +17,7 @@ export const ROLL_LONG = 3;
 export const GAUGE = 1.7;
 export const ROADS: (Run & { start: number })[] = [
   { a: [0, 0.16, 27], b: [0, 0.16, 7], start: 0.14 },
-  { a: [0, 4.2, -8], b: [0, 4.2, -27], start: 0.09 },
+  { a: [0, 4.2, -8], b: [0, 4.2, -27], start: 0.03 },
   { a: [0, 10, -30], b: [0, 10, -7.6], start: 0.06 },
 ];
 /** The Turning Stair: a helix round the upright at (x, z). `turn` radians and `rise` metres a bobbin. */

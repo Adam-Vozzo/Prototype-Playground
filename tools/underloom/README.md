@@ -17,6 +17,7 @@ The second says what they found: scratch folder, how many browsers at once, whet
 - `plan.mjs`: plays the plan: can the game be finished, can one get stuck? `room.mjs <region>[.room]`: runs a room's shape without a browser and says what is wrong with it.
 - `album.mjs`, `tour.mjs`, `eye.mjs`, `film.mjs`: several pictures in one run of the browser. `album.mjs` takes what a player sees in each room, unposed.
 - `many.mjs`: several scripts for `shot.mjs` in one.
+- `firefox.mjs`: the same places in Firefox and in Chromium side by side, then keys, mouse and a walk in both. Needs Playwright's Firefox too: `npx playwright install firefox` in the folder above.
 - `vite.mjs`: a dev server that doesn't reload the page at every save, for when several work in one checkout: `npx vite --config tools/underloom/vite.mjs`.
 - `pink.mjs <region>[.room]`: stands in every door and in the middle of a room, with the whole outside round it, and says what is bare below the horizon (the most is 0) and which floor edges look like card. No browser.
 - `anatomy/far.mjs [region]`: makes what one sees of the open rooms from elsewhere out of the rooms themselves. Run it when a room's big shapes have changed. No browser, a minute for all.

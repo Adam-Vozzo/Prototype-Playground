@@ -164,7 +164,7 @@ const shapes: Shapes = {
     r.floor({ ...k.rock, tint: 0x9c9a94, cell: 3 });
     for (const s of ['n', 'e', 'w'] as const) r.wall(s, plate);
     torn(m, r, gap, plate, { edge: { tex: 'girder', tint: 0x9a9086, solid: 'metal', cell: 2 }, cords: 3, posts: 1, hang: 1.6, tint: 0x9a8a6c });
-    timbers(m, r, 'nsew', { every: 8.6, rails: [9, 20], coat: { tex: 'girder', tint: 0x8a8480, solid: 'metal', cell: 3 }, skip: (s, x, y) => s === 's' && x > 2 && x < 15 && y !== 9 });
+    timbers(m, r, 'nsew', { every: 8.6, rails: [9, 20], coat: { tex: 'girder', tint: 0x8a8480, solid: 'metal', cell: 3 }, skip: (s, x, y) => (s === 'n' && y === 9) || (s === 's' && x > 2 && x < 15 && y !== 9) });
     lid(m, r, { every: 3.4 });
     bundles(m, r, 8, [0x8a8f90, 0xb88562, 0xa09070], { low: 21.6, long: [1.5, 3], tex: 'twist' });
     m.at(0, 0, -17.44, Math.PI, () => outside(m, 35.8, 0, 27, [[-r.doors['th-14'].at[0], 12, 3, 4]], 0x7a7468));
@@ -183,7 +183,25 @@ const shapes: Shapes = {
     shelf(m, r, 'n', r.doors['th-14'].at[0] - 0.2, 12, 5, 3);
     k.teacup(m, -7.6, 12, -16.2, 1.1, { yaw: 2, fill: 'earth', saucer: true });
     // A long shelf under it, down from the gallery, and a strip of cork between two folds.
-    shelf(m, r, 'n', 2.2, 7.4, 17, 3.4);
+    shelf(m, r, 'n', 4.15, 7.4, 13.1, 4.7);
+    // The north rail tore away with the staging. Its west end is 8.15 across and 1.95 up.
+    m.box(9.45, 8.67, -17.27, 15.9, 0.66, 0.28, { tex: 'girder', tint: 0x8a8480, solid: 'metal', cell: 3 }, 'e');
+    // Leave the slot for the torn ladder by the wall.
+    shelf(m, r, 'n', -14.73, 9.35, 5.46, 4.85, { coat: oak });
+    m.box(-11.275, 8.79, -14.15, 1.45, 0.56, 3.2, oak, 'w', k.floor);
+    c.beam(m, [-13.1, 8.27, -13.2], [-10.65, 8.65, -13.2], 0.35, 0.33, { ...oak, solid: false });
+    c.beam(m, [-10.68, 8.72, -13.2], [-9.9, 6.6, -13.4], 0.28, 0.27, { ...oak, solid: false });
+    // The broken length is still fixed at the lip. Walk back up it after a miss.
+    c.beam(m, [-14.17, -0.035, -14], [-2.4, 7.4, -14], 3.7, 0.48, boards);
+    for (const z of [-15.5, -12.6]) c.beam(m, [-13.5, 0.02, z], [-2.18, 7.07, z], 0.36, 0.46, { ...oak, solid: false });
+    for (const [x, y, sign] of [[-2.4, 7.4, -1], [-10.55, 9.35, 1]]) {
+      for (const [z, reach] of [[-15.1, 0.74], [-14.6, 0.42], [-13.3, 0.68], [-12.95, 0.35]]) {
+        c.beam(m, [x, y - 0.12, z], [x + sign * reach, y - reach * 1.1, z + 0.07], 0.28, 0.14, { ...boards, tint: 0xeac28c, solid: false });
+      }
+    }
+    // A torn sling still hangs from the post end.
+    c.tube(m, [[-11.95, 9.35, -12.67], [-11.93, 9.19, -12.42], [-11.35, 7.6, -12.38], [-10, 7.17, -13.34], [-9.76, 6.22, -13.18]], 0.08, c.deco({ tex: 'twist', tint: 0xe7a34a }), { n: 5 });
+    k.light(m, r, -12.6, 9.35, -13, { kind: 'post' });
     fold(m, r, 'n', -0.9, 7.4, 12, { deep: 2, tall: 1 });
     if (r.flag('#caught')) k.ladder(m, r, -10.4, 0, -17.2, 3, 24);
     onWall(r, m, 'n', () => m.box(-0.9, 7.4, 0.2, 3, 5.6, 0.4, { tex: 'cork', tint: 0xb99a6c, solid: 'cork', cell: 2 }, 'b'));

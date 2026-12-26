@@ -5,32 +5,28 @@ The Creel (15 rooms, racks and bobbins), built, dressed and mostly walkable. Pla
 Code: `world/regions/creel/` (`low.ts`, `high.ts`, `west.ts` shapes, `sites.ts` shared numbers, `index.ts` live). Walker: `tools/underloom/ways/creel.js`; check: `tools/underloom/checks/creel.js`.
 
 ## Where it stands
-`room.mjs creel`: nothing wrong ("look at" notes remain; the missing-way ones are things `ways/creel.js` covers).
-Full walk with `running+catch` (all 15 rooms), then the fixes below re-walked one leg at a time.
+Remade for the smaller hero and for its owner's second look (their pictures 02, 03 and 05 are here; 01, 08, 09 and 10 are `selvage.mooring`, whose guy ropes were moved).
+`room.mjs creel`: 15 rooms, nothing wrong. `through.js` with `running+ladder+plumb+catch+bell+tacking+bias` and `#dowager`: every pair of doors in all 15 rooms goes.
 
-| Room | Goes | Does not, and why |
+What makes the look, and where it is:
+- **Colour is sorted, not sprinkled.** `kept(x, y, z)` in `kept.ts` says what thread is kept at a place of the world: cream, straw, apricot, rose, plum, violet, blue, teal, sage and back. Rooms, kit and far view all ask it. Give nothing on a shelf a colour of its own.
+- **Red carries you.** `RED` is for rolling bobbins, stair bobbins, the one thread of the Bridge and bobbins one is meant to step on. Nothing else.
+- **Undersides.** `deck()` (scaffold) and `shelf()` (kit) have joists, dark boards and hanging ends; the far view's `under()` does the same for closed rooms.
+- **Three groups.** Uprights (`post`) and `ground` are dark, decks and `worn` walks are middle, `day()` (sun in strips on a floor, with its beam) and lamps are bright. `bleached()` leaves dark wood dark.
+- **Doorways.** `doorways(m, r)` lines every one: thread on both sides, a lamp, a pale frame, a runner into the room. `long: { id: 0 }` leaves the runner out where the room lays its own.
+- **Floors** get `worn()` (the floor's own boards, paler, so it lines up with `floor` coats laid at the plain size only), `runner()`, `drift()` (fluff on the right-hand side of a -> b, a's end first), `litter()`.
+- **Board walks** are `gangway()`: joists, pale edges, things hung from it, a strip of cloth.
+- **Haze** is in `palette.ts`; `grade` below about 0.7 makes everything grey.
+
+| Room | Goes | Worth knowing |
 | --- | --- | --- |
-| beltfoot | both ways | |
-| lowracks | every pair | cr-1>cr-2 is flaky: the walker misses the third rolling bobbin and passes on a second run. cr-lint-1 reported out of reach (whole-game walk; not looked into) |
-| counting | both ways | cr-13 latched until opened from the High Racks (meant) |
-| turning | both ways (with tacking or ladder) | |
-| spindles | cr-6>cr-5 fixed and walked; cr-5>cr-6 passed in the builder's last run | cr-notion-bobbin reported out of reach (not looked into) |
-| crabshelf | nothing to walk without bias | with bias, cr-4<>cr-14 does not go: the builder's long fall in `ways/creel.js` ends on a shelf at y 10.9 instead of 5.9. Unfixed |
-| highracks | every pair, chute included | |
-| windgap | wind>7, wind>15, 7<>15; climb now reaches the top shelves (36.9) | cr-7/cr-15 > cr-wind: the ring holds, but the throw off it passes under the window sill and the hero lands at the bottom. cr-page-gap not reached |
-| washing | both ways | cr-pin-wash: "there is no floor" at it (30.8, 0, 9.3). Real fault, unfixed |
-| threadbridge | both ways | |
-| dowager | both ways | fight not retested by me (boss owner) |
-| run | 11<>12 | cr-behind>cr-11 with everything learnt: "stands on nothing" at 6.3,60,6. cr-behind>cr-12 not rechecked |
-| hoist | both ways | |
-| reacher | one door, needs bias | unreachable while crabshelf's fall fails |
-| flue | 15>16, harness>15, harness>16 | up to cr-harness with bell: "gave up" / "tried six times". cr-16>cr-15 not rechecked |
-
-## What I was in the middle of
-1. Window sill (`high.ts` windgap, mark `ring` at 4.6, sill+6.4, 7.7; sill is y 32, deck from x 9.6). Thrown from the shelf at (-10.7, 36.9, 2.3) the hero leaves the swing near (7, 37, 8) and drops almost straight. Something may stop him (post at x 7.4, the boarding at z 5.86), or the throw is too weak. Trace it frame by frame; then either widen the sill deck westwards a metre or two, or move the ring. A ring 1 m nearer the shelves did worse.
-2. Crabshelf's bias fall (needed for the Last Reacher).
-3. The washing pin's floor, then flue up to the Harness.
-4. Items with all stitches: lint, bobbin notion, gap page, gap lint.
+| lowracks | every pair, and cr-lint-1 | a red bobbin to step on before each rolling road |
+| turning | both ways, and cr-patch-stair | off the pinned stair to a lower shelf at 24.2, then up |
+| spindles | both ways | cr-notion-bobbin goes when one comes from cr-6; from cr-5 the walker clings to the tall spindle and doesn't catch its pole |
+| windgap | every pair, and cr-page-gap | cr-lint-gap (needs bias, 8.4 m over the gallery) has never been reached by the walker |
+| washing | both ways, and cr-pin-wash | three bobbins to get up by; the pin itself is taken hanging from the line |
+| crabshelf, reacher | the bias fall goes, both things in the Reacher's room | head-gaff only exists once the queue has moved: not tried |
+| the rest | every pair | |
 
 ## How to work on it
     node tools/underloom/room.mjs creel --brief
@@ -39,16 +35,14 @@ About 150 s once it starts; the browser queue can add many minutes. `rooms=creel
 For one leg, a script with `drive()`, `d.start(room, door)`, `d.walk(to, from)` answers far quicker.
 
 ## Learnt the hard way
+- The Low Racks take 1.5 s to make on a quiet machine and 1.9 on a busy one, nearly all of it rays: three to the sun from every corner that faces it, one to each lamp. Fewer real bobbins (`street(..., real)`) is the lever.
+- Every texture used with `double: true` is one more draw. The bobbins on pegs cost three that way.
 - The walker's own hop from the edge of a shelf fails where a run-up makes it easily (Wind Gap's side shelves). Give it points, not `walk()`.
 - The line reaches 17 m: the Wind Gap ring is about 16.4 m from the only comfortable throw.
 - Spindle tops can be stood on (y 15); a thread ride that ends at a spindle's middle can send the walker up it. Stop short (`thread(a, b, null, 1.9)`).
 - The browser bundles the working tree: somebody else's half-saved file stops every run.
+- `lines()` puts uprights on a grid of the whole region: one stood in the fourth spindle's collar and nobody could get round it. When you move a thing people stand on, look for the post.
+- A step that rolls or a stair on a thread is no floor to the walker. Leave it with `hop()`, go on from a floor that holds still.
 
-## Against the bar (worst first)
-From the builder's last pictures and geometry, not from a fresh look.
-1. Very dark, one brown value: at thumbnail size most rooms can't be read, and the way on is not led by light.
-2. Rooms are tall boxes lined with the same racks; Low Racks, High Racks and Counting look alike.
-3. The Wind Gap climb is shelves stuck to a blank wall, nothing to see but boards: platforms, not things.
-4. Window sill, washing pin and Reacher are promised and cannot be had.
-5. Pleasure: the Low Racks' length with lamps down it, and the rolling bobbin roads.
-No room has a score in `docs/underloom/score/`.
+## Against the bar
+Room by room, worst first, in [score/creel.md](../score/creel.md). By whoever built it, not by somebody else.

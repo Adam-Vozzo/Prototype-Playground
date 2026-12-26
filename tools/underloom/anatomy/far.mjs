@@ -20,7 +20,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..'),
   // Paint of the rooms, and the sheet of the far world nearest to it; '' for what isn't seen from there.
   as = {
     stone: 'rubble', slab: 'setts', rope: 'twist', cloth: 'weave', grass: 'turf', 'sv-town': 'plaster', 'sv-wound': 'tally', 'sv-setts': 'setts', 'sv-cut': 'window', glasslit: 'window', lace: '', crate: 'plank', net: '', numeral: '', threads: '', skein: 'thrum', tuft: 'thrum', frayed: '',
-    rime: 'brick', trodden: 'lint', lap: 'lint', wool: 'lint', wisps: '', coat: '', frostpane: '', daypane: '', wire: '', brass: 'clay', rack: 'dustboard', beech: 'limewood', wound: 'tally', capskin: 'clay', buttonhorn: 'plaster', gill: '', silk: 'weave', suncoin: '',
+    rime: 'brick', trodden: 'lint', lap: 'lint', wool: 'lint', wisps: '', coat: '', frostpane: '', daypane: '', wire: '', brass: 'clay', racked: 'dustboard', rack: 'dustboard', roving: 'limewood', beech: 'limewood', wound: 'tally', capskin: 'clay', buttonhorn: 'plaster', gill: '', silk: 'weave', suncoin: '',
     bellmetal: 'verdigris', hush: '', 'plain': 'plain',
   };
 // What a region's rooms are covered with: sides, lid, floor from below; more than one colour goes by bays.
@@ -28,7 +28,7 @@ const skin = {
   selvage: [['plank', 0x9c8263], ['plank', 0xa88f70], ['underboards', 0xa08a70]],
   thrums: [['thrum', 0x86985e, 0x74904e, 0x9a8a5c], ['turf', 0x9ab05c], ['thrum', 0x5f7048]],
   drifts: [['brick', 0xb9917a], ['lint', 0xeae4dc], ['brick', 0x8a6f62]],
-  creel: [['racked', 0xd0a874, 0xc05a48, 0xb8bcae, 0xd2a040, 0x6f8c9c, 0xc87848], ['dustboard', 0xc8ab7c], ['underboards', 0x9a7c54]],
+  creel: [['spools', 0xffffff], ['plank', 0xd8b492], ['underboards', 0x86685e]],
   dye: [['brick', 0xa9806c], ['shingle', 0x9a7466], ['brick', 0x6a5654]],
   moth: [['damask', 0xb9bdb6, 0xcdb6a0, 0xa9b0ba], ['turf', 0x93a85c], ['damask', 0x7c8076]],
   harness: [['boneplaster', 0xe2d6bc], ['greyfelt', 0xb3ab9a], ['greyfelt', 0x8d8678]],
@@ -88,7 +88,9 @@ function skins(room, meshes, sheetNames) {
             if (hit && hit.face.normal.getComponent(ax) * s < -0.4) backs.push(hit.distance);
           }
           const bay = Math.floor((i * du) / 11.9) * 7 + Math.floor((j * dv) / 7.9) * 3 + ax * 2 + s,
-            tint = tints[((bay % tints.length) + tints.length) % tints.length],
+            // Thread is the colour of the thread that is kept there (world/regions/creel/kept.ts), by bays.
+            q = [0, 0, 0],
+            tint = tex === 'spools' ? ((q[ax] = from), (q[u] = lo[u] + (Math.floor((i * du) / 7.9) + 0.5) * 8), (q[v] = lo[v] + (Math.floor((j * dv) / 7.9) + 0.5) * 8), kept(...q)) : tints[((bay % tints.length) + tints.length) % tints.length],
             deep = backs.length > 1 ? Math.min(...backs) - 0.12 : null;
           if (deep === null) {
             end();
@@ -109,6 +111,7 @@ const vite = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false, watch: null },
 });
 const load = (p) => vite.ssrLoadModule('/src/prototypes/underloom/' + p);
+const { kept } = await load('world/regions/creel/kept.ts');
 const old = existsSync(OUT) ? Object.fromEntries([...readFileSync(OUT, 'utf8').matchAll(/^ {2}'([\w.]+)': '([^']*)',$/gm)].map((m) => [m[1], m[2]])) : {};
 const was = existsSync(OUT) ? [...(/outlooks = new Set\(\[([^\]]*)/.exec(readFileSync(OUT, 'utf8'))?.[1] ?? '').matchAll(/'([\w.]+)'/g)].map((m) => m[1]) : [],
   looks = [];

@@ -27,6 +27,7 @@ export interface Moves {
 }
 
 const STEP = 0.4,
+  SLIDE_KEEP = 0.72, // share of a dash carried into a slide
   HOPS = 2, // up a wall with nothing behind it, before it has to be let go
   HOP = 8.4,
   EYE = 0.8; // chest height for feeling walls
@@ -65,6 +66,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
   const wall = { n: new T.Vector3(), surface: 'stone' as SurfaceName, mover: null as Mover | null, away: 0, grip: 0, hops: HOPS, from: 0, hopped: new T.Vector3(), across: new T.Vector3(), gone: 9 };
   const edge = { lip: new T.Vector3(), n: new T.Vector3(), from: new T.Vector3(), time: 0.3, away: 0, low: false };
   let stride = 0,
+    landedAt = -1,
     falling = 0,
     pressed = 9,
     fresh = false,
@@ -111,6 +113,8 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     if (me.stun <= 0) me.to('air');
   }
   function leap(kind: 'ground' | 'wall' | 'pole' | 'pogo', up: number) {
+    // Catch the first few steps after real contact, including a jump buffered before landing.
+    const hop = kind === 'ground' && p.move === 'ground' && g.time - landedAt <= 0.08 && flat(p.vel) >= me.t.move.run - 0.01;
     if (kind === 'pogo') parts().turn.bounced(me.peak - p.pos.y);
     g.input.consume('jump');
     fresh = false;
@@ -126,7 +130,15 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     g.bus.emit('jump', { at, kind });
     g.sound.play(kind === 'pogo' ? 'pogo' : 'jump', at, { pitch: kind === 'wall' ? 1.08 : 1 });
     if (kind !== 'pogo') g.fx.burst('dust', at, { count: 5, speed: 1.2 });
-    if (kind === 'ground') me.noise(land(p.groundSurface).loud * 0.6 * quiet(), 'jump');
+    if (kind === 'ground') {
+      me.noise(land(p.groundSurface).loud * 0.6 * quiet(), 'jump');
+      // A hop echoes the first leap more softly, even if it kept all the speed.
+      const strength = hop ? 0.6 : flat(p.vel) > me.t.move.sprint + 0.01 ? 1 : 0;
+      if (strength) {
+        me.hero.spring(strength);
+        g.sound.play('jump-thread', at, { gain: strength, pitch: hop ? 1.12 : 1 });
+      }
+    }
   }
   function toss(up: number) {
     if (up > 6) parts().turn.bounced(me.peak - p.pos.y);
@@ -225,6 +237,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
       g.fx.burst('dust', at, { count: 22, speed: 4 });
       return;
     }
+    if (impact > 5) landedAt = g.time;
     g.sound.play(impact > 20 ? 'land-hard' : 'land', at, { gain: clamp(impact / 16, 0.2, 1) * soft });
     g.sound.play(stepSounds[r.surface], at);
     if (impact > 5) g.fx.burst('dust', at, { count: Math.round(clamp(impact, 5, 20)), speed: 1.2 + Math.max(0, impact - 8) * 0.28 });
@@ -241,6 +254,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     toss(9.5);
   }
 
+  const sprinting = () => g.input.held('dash') && ready() && !p.crouch && !p.attack && !p.aiming && p.wish.lengthSq() > 0.25;
   function ground(dt: number) {
     const t = me.t.move,
       i = g.input;
@@ -254,7 +268,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     if (tryDash()) return;
     if (wants('crouch') && flat(p.vel) > t.run * 0.8 && me.knows('running')) return startSlide();
     height(i.held('crouch') && ready());
-    p.sprint = i.held('dash') && ready() && !p.crouch && !p.attack && !p.aiming && p.wish.lengthSq() > 0.25;
+    p.sprint = sprinting();
     const slick = land(p.groundSurface).slick;
     const top = (p.crouch ? t.crouch : p.sprint ? t.sprint : p.aiming ? t.run * 0.6 : t.run) * me.slow * slowed(p);
     d.copy(p.wish).multiplyScalar(ready() ? top : 0);
@@ -411,7 +425,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     g.input.consume('crouch');
     if (flat(p.vel) > 0.5) way.copy(p.vel).setY(0).normalize();
     else ahead(p.yaw, way);
-    slideSpeed = Math.max(flat(p.vel) * (p.move === 'dash' ? 0.72 : 1), me.t.dash.slide);
+    slideSpeed = Math.max(flat(p.vel) * (p.move === 'dash' ? SLIDE_KEEP : 1), me.t.dash.slide);
     p.grounded = true;
     p.sprint = false;
     height(true);
@@ -425,7 +439,9 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     if (wants('jump')) {
       height(false);
       if (p.height === STAND) {
-        p.vel.copy(way).multiplyScalar(Math.max(slideSpeed, me.t.dash.slide) + 0.8);
+        // Keep downhill speed, but don't add the little kick on top of a full dash-slide.
+        const kick = Math.min(Math.max(slideSpeed, me.t.dash.slide), me.t.dash.speed * SLIDE_KEEP) + 0.8;
+        p.vel.copy(way).multiplyScalar(Math.max(slideSpeed, kick));
         return leap('ground', me.t.jump.speed * 0.96);
       }
     }
@@ -902,7 +918,8 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
       p.wallNormal = null;
       p.grounded = true;
       me.since.ground = 0;
-      p.vel.copy(p.wish).multiplyScalar(me.t.move.run * 0.8);
+      p.sprint = sprinting() && !g.input.held('crouch');
+      p.vel.copy(p.wish).multiplyScalar(p.sprint ? me.t.move.sprint * me.slow * slowed(p) : me.t.move.run * 0.8);
       me.to('ground');
       return;
     }
