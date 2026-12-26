@@ -455,7 +455,8 @@ async function make(f: Fight): Promise<Body> {
       }
       if (stage === 'ends' || stage === 'over') {
         // The turns slip off one by one, and the loose end goes up like a lark.
-        [H1, sq, g, fast, o] = [mix(1, 0.6, k), mix(0.8, 0.35, ease(k)), 1.4, 5, 1];
+        const q = stage === 'over' ? 1 : k;
+        [H1, sq, g, fast, o] = [mix(1, 0.6, q), mix(0.8, 0.35, ease(q)), 1.4, 5, 1];
       }
       if (stage !== 'warn' && stage !== 'blow') spin = 0;
       high += (H1 - high) * damp(fast, dt);
@@ -473,8 +474,10 @@ async function make(f: Fight): Promise<Body> {
       node.rotation.set(0, f.yaw + spin, 0);
       const kick = f.flinch * 0.22;
       core.turn(lean + kick * (f.flinchTo.x * Math.sin(f.yaw) + f.flinchTo.z * Math.cos(f.yaw)), 0, side + kick * 0.5);
+      // 0 tied .. 1 undone. Once it is over it stays undone.
+      const loosed = stage === 'over' ? 1.5 : stage === 'ends' ? (f.t / f.plan.ends) * 1.5 : 0;
       turns.forEach((c, i) => {
-        const e = stage === 'ends' || stage === 'over' ? ease(clamp(f.t / f.plan.ends * 1.5 - i * 0.07)) : 0,
+        const e = ease(clamp(loosed - i * 0.07)),
           b = 1 + 0.018 * Math.sin(time * 1.7 + i) + f.flinch * 0.05 * (i % 2 ? 1 : -1) + e * 0.35;
         c.o.position.multiplyScalar(squash);
         c.o.scale.set(b + (1 - squash) * 0.3, squash * (1 - e * 0.8), b + (1 - squash) * 0.3);
@@ -491,6 +494,15 @@ async function make(f: Fight): Promise<Body> {
       const up = clamp(gape * 1.5 - 0.3);
       heart.move(0, mix(mix(0, -0.35, out), 0.36, up), mix(0, -0.75, out * (1 - up)));
       heart.o.scale.setScalar(1 + 0.08 * Math.sin(time * 4));
+      if (loosed) {
+        // The dark in the middle was only the shape of what was tied round it: it goes as they do, and nobody is to see a hole.
+        const q = 1 - 0.94 * ease(clamp(loosed * 1.1));
+        core.o.scale.setScalar(q);
+        for (const o of core.o.children) {
+          o.position.divideScalar(q);
+          o.scale.divideScalar(q);
+        }
+      }
       node.updateMatrixWorld(true);
 
       dirs(f.yaw);
