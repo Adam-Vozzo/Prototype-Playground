@@ -20,9 +20,11 @@ export function portal(m: Mason, q: Doorway, coat: Coat, o: { side?: number; ove
     m.box(0, -0.2, -0.33, q.wide, 0.226, 0.66, { ...(o.sill ?? timber), tint: shade((o.sill ?? timber).tint!, 1.5) }, 'bnsew');
   });
 }
+const oak = timber;
 /** An open wooden stair, seen from below as well: its foot at (x,y,z), going up along -z of the frame. */
-export function steps(m: Mason, x: number, y: number, z: number, yaw: number, w: number, rise: number, run: number, o: { coat?: Coat; rails?: string } = {}) {
+export function steps(m: Mason, x: number, y: number, z: number, yaw: number, w: number, rise: number, run: number, o: { coat?: Coat; rails?: string; frame?: Coat } = {}) {
   const n = Math.max(1, Math.round(rise / 0.36)),
+    timber = o.frame ?? oak,
     c = o.coat ?? boards;
   m.at(x, y, z, yaw, () => {
     for (let i = 0; i < n; i++) m.box(0, ((i + 1) * rise) / n - 0.115, (-(i + 0.5) * run) / n, w, 0.1, run / n + 0.12, { ...c, tint: shade(c.tint!, i % 3 ? 1 : 0.9), cell: 9 });

@@ -11,24 +11,24 @@ import { shuttle } from './shuttle';
 
 export const undercroft: Live = (r) => {
   r.item('se-lint-moor', r.mark('se-lint-moor').at);
-  r.prop('ring', [2, 20.4, -13], {});
+  r.prop('ring', [2, 20.4, -5], {});
   r.prop('ring', [14, 20, -2], {});
-  for (const at of [[-9.6, 0, 18.4], [-20.8, 0, 14.6], [11, 0, -17.6]] as const) r.prop('crate', [...at], { yaw: at[0] });
-  r.prop('lint', [21.6, 0, -4]);
-  r.prop('lint', [22, 0, 2.6]);
+  for (const at of [[-8.8, 0, 20.4], [-16, 0, 21.4], [14, 0, -18.4]] as const) r.prop('crate', [...at], { yaw: at[0] });
+  r.prop('lint', [17.4, 0, -4]);
+  r.prop('lint', [11.8, 0, 0.6]);
   r.read('se-down', r.mark('down').at.clone().add(new T.Vector3(0.6, 1, 0)), {
     title: 'Down',
     sort: '236 M',
     text: 'Decks, then ropes, then green, then something round and very big, then water. A button dropped from here takes seven seconds. The boards round this spot are worn by people finding that out.',
   }, 1.1);
-  r.read('se-hawser', [-3, 18.6, -11.2], {
+  r.read('se-hawser', [-3, 18.4, -5], {
     title: 'Mooring Rope',
     sort: 'NUMBER ONE',
     text: 'Holds Selvage to the loom. Nine strands, and a splice every hand who worked here was asked to put a turn in. It has been cut once, by someone who then stood and tied it again.',
     facts: ['It bears a walker. It bears a house.'],
   }, 1.4);
   port(r, [-23.42, 22.66, 4.3]);
-  r.read('se-net', [5, 4, -13], { title: 'Net', sort: 'KEPT UP', text: 'Mended every spring by whoever fell in it that year. The knots are all different and one is a bow.' }, 1.2);
+  r.read('se-net', [5.2, 2.2, -6], { title: 'Net', sort: 'KEPT UP', text: 'Mended every spring by whoever fell in it that year. The knots are all different and one is a bow.' }, 1.2);
 };
 
 export const berth: Live = (r) => {
