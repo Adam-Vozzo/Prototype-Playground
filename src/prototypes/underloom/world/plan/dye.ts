@@ -16,6 +16,7 @@ const dye: RegionPlan = {
   rooms: {
     ventfoot: {
       name: 'Vent Foot', role: 'way', mins: 3, secs: 12, bed: 'ventfoot',
+      palette: 'dyeVent',
       idea: 'Snow falls down the shaft and never lands. Under it a ring of animals who came for the warm and have been stained by it.',
       life: { mordant: 2, nib: 3 },
     },
@@ -29,7 +30,7 @@ const dye: RegionPlan = {
     },
     mixing: {
       name: 'The Mixing Floor', role: 'hub', mins: 6, secs: 18,
-      palettes: { '#dyer': 'dyeDrained' },
+      palette: 'dyeMixing',
       idea: 'Three gutters meet in one drain: red, blue, yellow. Every door off it is painted, and the paint is an instruction.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'dy-notion-salt', kind: 'notion', what: 'salt', needs: '#dyer' }],
@@ -98,7 +99,7 @@ const dye: RegionPlan = {
     },
     redroom: {
       name: 'The Red Room', role: 'boss', mins: 3, secs: 10,
-      palette: 'dye.red', palettes: { '#dyer': 'dyeDrained' },
+      palette: 'dyeRed', palettes: { '#dyer': 'dyeSluice' },
       idea: 'Master Murrey at his last vat, dyed so many times he has gone black, stirring. He would like to explain, and he will do it while drowning you.',
       events: [{ flag: '#dyer', what: 'Boss and first Hand: Master Murrey. He floods the floor red, then blue, then yellow, and what hurts you hurts him in the wrong colour. Beaten, he gives up his stay and says what it was for: a finished cloth is cut.', needs: 'wick', mins: 12 },
         // asked for, never pressed on you; the prize is a knot, worn on the smock and used at the last row
@@ -107,14 +108,14 @@ const dye: RegionPlan = {
     },
     sluicehead: {
       name: 'Sluice Head', role: 'way', mins: 4, secs: 14,
-      palettes: { '#dyer': 'dyeDrained' },
+      palette: 'dyeSluice',
       idea: 'Where the colours go when they are finished with. A wheel, a gate, and a long wet slope into the dark.',
       items: [{ id: 'dy-lint-2', kind: 'lint', what: 80, needs: 'plumb' }],
       life: { mordant: 1, eel: 1 },
     },
     tidemark: {
       name: 'Tidemark Street', role: 'secret', mins: 5, secs: 16,
-      palette: 'dye.blue', palettes: { '#dyer': 'dyeStreet' },
+      palette: 'dyeStreet',
       idea: 'The dyers\' own street, drowned in woad and now drained: doors, beds, a kettle on, everything the same blue to the same height.',
       items: [
         { id: 'dy-patch-tide', kind: 'patch', needs: '#dyer' },

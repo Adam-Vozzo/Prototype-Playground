@@ -133,11 +133,12 @@ export function vault(m: Mason, x: number, y: number, z: number, cols: number, r
     }), 0.13, deco({ ...c, tint: shade(c.tint!, 1.35) }), { n: 5, caps: false });
   }
 }
-export function pier(m: Mason, x: number, y: number, z: number, t: number, h: number, o: { stain?: Dye; high?: number } = {}) {
-  const c: Coat = { ...brick, cell: 2.5 };
-  m.box(x, y, z, t * 1.24, Math.min(0.7, h * 0.12), t * 1.24, { ...c, tint: shade(hue.brick, 0.9) }, 'b');
+export function pier(m: Mason, x: number, y: number, z: number, t: number, h: number, o: { stain?: Dye; high?: number; coat?: Coat } = {}) {
+  const c: Coat = { ...brick, cell: 2.5, ...o.coat },
+    own = c.tint!;
+  m.box(x, y, z, t * 1.24, Math.min(0.7, h * 0.12), t * 1.24, { ...c, tint: shade(own, 0.9) }, 'b');
   m.box(x, y, z, t, h, t, c, 'tb');
-  m.box(x, y + h - 0.5, z, t * 1.14, 0.2, t * 1.14, { ...c, foot: 0, tint: shade(hue.brick, 1.2) });
+  m.box(x, y + h - 0.5, z, t * 1.14, 0.2, t * 1.14, { ...c, foot: 0, tint: shade(own, 1.2) });
   m.box(x, y + h - 0.3, z, t * 1.3, 0.3, t * 1.3, { ...c, foot: 0 });
   if (o.stain) m.box(x, y, z, t + 0.02, o.high ?? h * 0.3, t + 0.02, { ...c, tint: dyes[o.stain].stain, solid: false }, 'tb');
 }
@@ -150,10 +151,12 @@ export function bolt(m: Mason, x: number, y: number, z: number, w: number, long:
     total = long + back,
     R = 0.14,
     nv = Math.max(6, Math.round(total / 2)),
+    // One row of it always lies on the pole, or it hangs under it in the air.
+    top = Math.max(1, Math.min(nv - 1, Math.round((nv * long) / total))),
     deep = o.stiff ? 0.1 : 0.2;
   m.at(x, y, z, o.yaw ?? 0, () => {
     drape(m, Math.max(3, Math.round(w / 0.8)), nv, (u, v) => {
-      const s = v * total, // from the front hem up, over, and down behind
+      const s = v * nv <= top ? (long * v * nv) / top : long + (back * (v * nv - top)) / (nv - top), // from the front hem up, over, and down behind
         dn = s < long ? long - s : s - long,
         side = s < long ? 1 : -1,
         k = Math.min(1, dn / 3),
@@ -212,8 +215,9 @@ export function poles(m: Mason, x: number, y: number, z: number, w: number, d: n
   }
 }
 /** Channel along floor points: its water lies `down` below them. Leave the floor out under it, or let it stand a hand proud (`kerb`). */
-export function gutter(m: Mason, r: Kit | null, pts: P[], w: number, o: { dye?: Dye; kerb?: number; lit?: number } = {}) {
-  const d = dyes[o.dye ?? 'red'],
+export function gutter(m: Mason, r: Kit | null, pts: P[], w: number, o: { dye?: Dye; kerb?: number; lit?: number; tint?: number; stone?: number } = {}) {
+  const own = dyes[o.dye ?? 'red'],
+    d = o.tint ? { ...own, liquid: o.tint } : own,
     k = o.kerb ?? 0.12,
     lit = o.lit ?? 1;
   for (let i = 1; i < pts.length; i++) {
@@ -222,15 +226,15 @@ export function gutter(m: Mason, r: Kit | null, pts: P[], w: number, o: { dye?: 
       yaw = Math.atan2(b[0] - a[0], b[2] - a[2]);
     // Every other length a hair higher: their ends lie over each other at a corner.
     m.at(a[0], a[1] + (i % 2) * 0.006, a[2], yaw, () => {
-      const e: Coat = { tex: 'slab', tint: 0x8f847c, solid: 'stone', foot: 0, cell: 3 },
+      const e: Coat = { tex: 'slab', tint: o.stone ?? 0x8f847c, solid: 'stone', foot: 0, cell: 3 },
         dy = b[1] - a[1];
       for (const s of [-1, 1]) beam(m, [s * (w / 2 + 0.16), k / 2 - 0.1, -0.05], [s * (w / 2 + 0.16), dy + k / 2 - 0.1, long + 0.05], 0.34, k + 0.2, e, 'b');
-      m.quad([-w / 2, k * 0.3, 0], [-w / 2, dy + k * 0.3, long], [w / 2, dy + k * 0.3, long], [w / 2, k * 0.3, 0], { tint: d.liquid, glow: 0.3 + 0.5 * lit, solid: 'stone', cell: 3 });
+      m.quad([-w / 2, k * 0.3, 0], [-w / 2, dy + k * 0.3, long], [w / 2, dy + k * 0.3, long], [w / 2, k * 0.3, 0], { tint: d.liquid, glow: o.tint ? 0.95 : 0.3 + 0.5 * lit, solid: 'stone', cell: 3 });
       // Light threads that show which way it runs.
       for (let q = 0; q < long / 1.6; q++) {
         const t = (q + ((q * 7) % 5) * 0.14) * 1.6,
           X = (((q * 13) % 7) / 7 - 0.43) * w * 0.8;
-        if (t + 1 < long) m.quad([X - 0.03, k * 0.3 + 0.01 + (dy * t) / long, t], [X - 0.01, k * 0.3 + 0.01 + (dy * (t + 1)) / long, t + 1], [X + 0.02, k * 0.3 + 0.01 + (dy * (t + 1)) / long, t + 1], [X + 0.04, k * 0.3 + 0.01 + (dy * t) / long, t], deco({ tint: shade(d.liquid, 1.7), glow: 0.6 }));
+        if (t + 1 < long) m.quad([X - 0.03, k * 0.3 + 0.01 + (dy * t) / long, t], [X - 0.01, k * 0.3 + 0.01 + (dy * (t + 1)) / long, t + 1], [X + 0.02, k * 0.3 + 0.01 + (dy * (t + 1)) / long, t + 1], [X + 0.04, k * 0.3 + 0.01 + (dy * t) / long, t], deco({ tint: shade(d.liquid, o.tint ? 1.25 : 1.7), glow: o.tint ? 1 : 0.6 }));
       }
       if (lit) for (let q = 0; q < Math.max(1, Math.round(long / 7)); q++) m.lamp(0, 0.7 + (dy * (q + 0.5) * 7) / long, Math.min(long * 0.5, 3.5) + q * 7, d.glow, 5 + w, 0.9 * lit);
     });
