@@ -544,7 +544,7 @@ for (const name of names) {
   const got = (results[name] = { said: [], failed: [], rooms: {} });
   let browser = null;
   try {
-    browser = name === 'firefox' ? handsOff(await playwright().firefox.launch({ headless: true, timeout: 90000 })) : await launch();
+    browser = name === 'firefox' ? handsOff(await playwright().firefox.launch({ headless: true, firefoxUserPrefs: { 'media.volume_scale': '0.0' }, timeout: 90000 })) : await launch();
     got.version = browser.version();
     const probe = await open(browser, got.said, 'probe');
     got.draws = await probe.page.evaluate(() => {
