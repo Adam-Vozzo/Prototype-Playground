@@ -48,6 +48,8 @@ const cards: RegionPlan = {
       name: 'The Hall of Holes', role: 'test', mins: 6, secs: 16,
       idea: 'Light through punched card falls as a floor of white squares, and holds. Turn the lamp, change the card, and lay your own road.',
       items: [{ id: 'ca-spool-holes', kind: 'spool' }],
+      life: { linkman: 1 },
+      staged: [{ who: 'linkman', at: 'waits', does: [{ act: 'wait' }], minds: 10 }],
     },
     lacestair: {
       name: 'The Laced Stair', role: 'shaft', mins: 5, secs: 20, bed: 'laces',
@@ -58,7 +60,11 @@ const cards: RegionPlan = {
       name: 'Deckle Yard', role: 'fight', mins: 5, secs: 16, open: true,
       idea: 'Offcuts, folding themselves up into something with a jaw. Keep walking round them. They only have two sides.',
       items: [{ id: 'ca-notion-tape', kind: 'notion', what: 'tape' }],
-      life: { deckle: 4 },
+      life: { deckle: 4, shuttlejaw: 1, shears: 1 },
+      staged: [
+        { who: 'shuttlejaw', at: 'jaw', does: [{ act: 'eat' }], minds: 12, then: [{ act: 'alert', at: 'hero', for: 0.6 }] },
+        { who: 'shears', at: 'heron', does: [{ act: 'perch', for: 3 }], minds: 6 },
+      ],
     },
     chain: {
       name: 'The Chain Drive', role: 'way', mins: 4, secs: 16,

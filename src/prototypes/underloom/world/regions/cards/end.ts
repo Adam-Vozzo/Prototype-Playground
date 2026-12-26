@@ -1,7 +1,8 @@
 /** The Cards, at the far end: the Deckles' yard, the Blanks, the Reading, the Last Card, and the door to the weather. */
 import type { Mason } from '../../../areas/mason';
 import type { Shapes } from '../../types';
-import { scraps } from './cliffs';
+import { drape } from '../../kits/line';
+import { binding, fallen, heap, scraps } from './cliffs';
 import { b, beam, c, climb, deck, deco, glow, hung, iron, k, LAMP, lines, oak, pages, panel, parquet, rail, rock, shade, shell, side, tau, WHITE, type Coat, type P } from './hall';
 
 const PI = Math.PI;
@@ -43,7 +44,7 @@ const yard: Shapes['yard'] = (m, r) => {
   }
   m.box(2, 7.2, -13, 14.6, 1.4, 1.8, casting);
   m.box(2, 8.6, -13, 3.4, 0.5, 1.8, oak);
-  m.box(-4.4, 3.74, -13, 1.54, 1.68, 2.32, { tex: 'felt', tint: 0x168a7a, glow: 0.42, solid: false });
+  m.box(-4.4, 3.74, -13, 1.54, 1.68, 2.32, { tex: 'felt', tint: 0x1fb9a3, glow: 0.42, solid: false, double: true });
   for (const s of [-1, 1]) {
     const z = -13 + s * 0.16;
     m.quad([-4, 7.22, z], [8, 7.22, z], [8, 4.95, z], [-4, 2.52, z], steel);
@@ -51,7 +52,7 @@ const yard: Shapes['yard'] = (m, r) => {
   }
   m.lamp(1, 5, -9, WHITE, 17, 3.1);
   // Each shaving leaves the bed flat, then winds back on itself.
-  for (const [x, w, d, r0] of [[-2.2, 0.44, 5, 1.4], [-1, 0.72, 8, 1.9], [1, 0.33, 4, 0.85], [4.8, 1, 6, 1.45], [6.3, 0.28, 9, 2.4]]) {
+  for (const [x, w, d, r0] of [[-2.2, 0.44, 2.2, 1.1], [-1, 0.72, 3.4, 1.7], [1, 0.33, 1.7, 0.85], [4.4, 1, 2.4, 1.3], [-3.9, 0.28, 4, 2]]) {
     const ribbon: Coat = { tex: 'rag', glow: 0.61, tint: 0xffe4bc, double: true, solid: false, cell: 99 };
     const cut = (i: number, s: number): P => {
       if (!i) return [x + s * w / 2, 1.34, -13];
@@ -62,7 +63,16 @@ const yard: Shapes['yard'] = (m, r) => {
     for (let i = 0; i < 26; i++) m.quad(cut(i, -1), cut(i, 1), cut(i + 1, 1), cut(i + 1, -1), ribbon);
   }
   r.mark('item:ca-notion-tape', 2, 9.1, -13);
-  for (const [x, z, w, h, d, yaw] of [[-8.7, -12.7, 4, 2.32, 4, 0.1], [-10.1, -17.35, 3.4, 4.7, 3.4, -0.1], [-5.86, -16.82, 3.6, 7.08, 3.44, 0], [-15, 4, 3.4, 1.7, 3, 0.4], [15, -6, 3.2, 2, 3.6, 0.3], [16.4, 6, 3, 3.4, 3, -0.2], [-16.4, -8, 3, 3.2, 4, 0.2]]) k.stack(m, x, 0, z, w, h, d, { yaw });
+  for (const [x, z, w, h, d, yaw] of [[-8.7, -12.7, 4, 2.32, 4, 0.1], [-10.1, -17.35, 3.4, 4.7, 3.4, -0.1], [-5.86, -16.82, 3.6, 7.08, 3.44, 0], [-15.6, 5.4, 3.4, 1.7, 3, 0.4], [15.6, -7.4, 3.2, 2, 3.6, 0.3], [-16.4, -8, 3, 3.2, 4, 0.2]]) k.stack(m, x, 0, z, w, h, d, { yaw });
+  // The tallest of them has gone over, out from the wall between the two doors, and lies across the short way. What it was bound in is still tied to
+  // the knife: the only way past is under that, in the middle of everything.
+  const tips = fallen(m, 8.5, z1, 7);
+  binding(m, 8.5, 7, 1.6, 7.6, tips, [7.7, 8.66, -12.05], 2.8, { tex: 'felt', tint: 0x1fb9a3, glow: 0.42 });
+  // Two sheets to be under when a shadow comes round: one leaning, one laid from stack to stack over the way to the Canyon.
+  const sheet: Coat = { tex: 'punched', tint: 0xf2d6ae, glow: 0.22, solid: 'wood', cell: 99 };
+  drape(m, 6, 5, (u, v) => [-11.9 - 4.5 * v, 0.02 + 4.9 * v - 0.5 * Math.sin(v * PI), -2.9 + 4.6 * u], sheet, { wide: 4.6, high: 6.6 });
+  for (const x of [14.3, 19.7]) k.stack(m, x, 0, 3, 1.9, 3.3, 3.6, { yaw: 0.06 * (x - 17), n: 4, tint: 0xffdfb8 });
+  drape(m, 8, 4, (u, v) => [13.2 + 7.4 * u, 3.4 - 0.3 * Math.sin(u * PI) + 0.14 * Math.sin(v * 4), 5.5 - 5 * v], sheet, { wide: 7.4, high: 5 });
   // The wall is still there behind the last of the stock. The long
   // inside faces of the buttresses mark how far the roof once came.
   for (const [x, z, h, a] of [[-17.5, -17.7, 13.6, 0.32], [17.9, -10.8, 8.4, -0.36], [-18.2, -0.6, 5.9, 1.57]]) {
@@ -71,12 +81,19 @@ const yard: Shapes['yard'] = (m, r) => {
   for (const s of [-1, 1]) for (const z of [-12, -4, 4, 12]) {
     m.box(s * 20.96, 0, z, 0.84, s < 0 ? 13.6 : 10.1, 0.93, { ...chalk, cell: 7 }, 'b');
   }
-  // Offcuts, in drifts.
-  for (const [x, z, w, d, h] of [[-16, 14, 8, 7, 1.1], [17, -16, 8, 8, 1.6], [8, -18, 9, 5, 0.9], [-13, 1, 8, 9, 1.5], [10, 10, 7, 6, 0.5]]) c.bank(m, x, 0, z, w, d, h, { tex: 'rag', tint: 0xffe0b0, glow: 0.48, solid: 'cloth', cell: 3 });
-  for (const [x, z] of [[-14, -2], [12, -12], [14, 1], [-3, -8]]) r.mark('den', x, 0, z);
-  for (const [x, z] of [[0, 8], [-8, 0], [8, 2], [0, -4], [-10, 10], [12, 12]]) r.mark('haunt', x, 0, z);
-  for (const [x, z] of [[-9.7, 21], [19.3, 21]]) c.lamp(m, r, x + 2.4, 4.4, z, { kind: 'wall', yaw: PI, color: LAMP, reach: 10, power: 1.2 });
-  for (const [x, z, a] of [[-7, -8, 0.5], [2, -4, -0.4], [-10, 7, 0.25], [7, 5, 0.86], [10, -18, -0.31], [-3, -1, -0.21], [-10.6, 13.2, 0.42], [6.7, 11, -0.34]]) scraps(m, x, 0, z, a, 14);
+  // Offcuts, blown up against the walls and into the corners.
+  const offcuts: Coat = { tex: 'rag', tint: 0xffe0b0, glow: 0.4, solid: 'cloth', double: true };
+  heap(m, -17.1, 11.4, 8.6, 11, 1.7, offcuts, { walls: 'w' });
+  heap(m, 14.9, -17, 13, 8.8, 2.1, offcuts, { walls: 'ne' });
+  heap(m, -1.6, 5, 6.4, 5, 0.6, offcuts);
+  r.mark('den', -14.9, 0, -0.6);
+  for (const [x, z] of [[0, 8], [-8, 0], [0.5, -4], [-9, 10], [13.4, -5], [16.6, 10]]) r.mark('haunt', x, 0, z);
+  for (const [x, y, z] of [[-2.6, 8.62, -13], [20.7, 10.12, -4], [-20.7, 13.62, 4]]) r.mark('perch', x, y, z);
+  // The first time: one has its head in the paper, the other stands over it on one leg.
+  r.mark('jaw', 1.6, 0.02, -4.6, -0.5);
+  r.mark('heron', -2.6, 8.62, -13, 0.1);
+  for (const [x, z] of [[-7.3, 21], [16.9, 21]]) c.lamp(m, r, x, 4.4, z, { kind: 'wall', yaw: PI, color: LAMP, reach: 10, power: 1.2 });
+  for (const [x, z, a] of [[-7, -8, 0.5], [2, -4, -0.4], [-10, 7, 0.25], [14, -3, 0.86], [-3, -1, -0.21], [-9.6, 13.2, 0.42], [15, 12, -0.34]]) scraps(m, x, 0, z, a, 14);
 };
 
 /* ---------- The Blanks ---------- */

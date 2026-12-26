@@ -171,4 +171,4 @@ First views from the doors, 26 December. The first seven lines describe what pro
 
 ## What isn't true yet
 
-Deckles and Punches have no legs yet, so three Turns above are only written. The entrance now looks down on the Reader. The Yard's drifts still have to learn to stand up.
+Deckles and Punches have no legs yet, so three Turns above are only written. The entrance now looks down on the Reader. The Yard's drifts still have to learn to stand up; until then a Shuttlejaw feeds on them and a Shears stands over it.
