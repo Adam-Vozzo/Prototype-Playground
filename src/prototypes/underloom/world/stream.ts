@@ -72,7 +72,7 @@ export class World {
   private riding: string | null = null;
   /** The rest of the world, seen from far (world/vistas.ts). */
   outside: Outside | null = null;
-  private building: Generator<void, Outside> | null = null;
+  private building: Generator<void, void> | null = null;
   private discardSamples?: () => void;
   private real = '';
   private expected: string | null = null;
@@ -195,12 +195,7 @@ export class World {
   private view() {
     const t = performance.now();
     try {
-      const step = this.building!.next();
-      if (step.done) {
-        const view = step.value;
-        this.building = null;
-        this.prepareView(view);
-      }
+      if (this.building!.next().done) this.building = null;
     } catch (e) {
       console.error('underloom: world/vistas.ts failed, so there is no far view.', e);
       this.building = null;
@@ -225,6 +220,19 @@ export class World {
       geo.dispose();
     }
     return v.makeOutside(this.game, this.atlas, ink);
+  }
+  /** Built, then drawn once out of sight, thing by thing: all at once would hold up the first doorway it is seen through. */
+  private *makeView(making: Generator<void, Outside>): Generator<void, void> {
+    const view = yield* making;
+    this.prepareView(view);
+    for (const o of [...view.group.children]) {
+      yield;
+      if (this.gone) return;
+      const { visible } = o;
+      o.visible = true;
+      this.peek(o);
+      o.visible = visible;
+    }
   }
   private prepareView(view: Outside) {
     this.discardSamples = undefined; // The view now owns the materials.
@@ -440,7 +448,8 @@ export class World {
     await until(() => ready(id), [0, 0.8], 90_000);
     // What can be seen from the first step on. It needn't be there, but it would be a pity.
     await until(() => placed.doors.every((d) => !airy(d) || ready(this.atlas.across(d, id))), [0.8, 1], patience);
-    if (far) this.building = await far;
+    const making = await far;
+    if (making) this.building = this.makeView(making);
     // Where the world outside can be seen, it has to be there at the first look: without it the road hangs over bare sky.
     if (this.sites.get(id)?.far || placed.plan.open) {
       this.works.prepare(); // it is dressed in sheets the workers paint

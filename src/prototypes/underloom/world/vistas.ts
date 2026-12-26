@@ -11,15 +11,22 @@ import { Brush } from './vistas/brush';
 import { land } from './vistas/ground';
 import { loom } from './vistas/loom';
 import { crossings, inks, SHUT, meshes, roomList, sheetsOf } from './vistas/paint';
+import { WIDE } from './vistas/mound';
 import { regions, tidy } from './vistas/regions';
 import { town } from './vistas/town';
 
 /** Every triangle of it, in Node or here. */
 export function* sketch(atlas: Atlas): Generator<void, { brush: Brush; ids: Map<string, number> }> {
   const brush = new Brush(),
-    // `id`: what stands in for a room. `id+`: the outside of an open room's walls. `id!`: land and works that are in the way when one is in it. At most 255.
+    // `id`: what stands in for a room. `id+`: the outside of an open room's walls. `id!`: land and works that are in the way when one is in it. `id?`: the hill, which is in the way of that room's window. At most 255.
     ids = new Map<string, number>(),
-    of = (id: string) => ids.get(id) ?? (ids.size < 255 ? ids.set(id, ids.size + 1).get(id)! : 0);
+    of = (id: string, make = true) => {
+      if (make && !ids.has(id)) {
+        if (ids.size < 255) ids.set(id, ids.size + 1);
+        else console.error(`underloom: no number left for '${id}' in the far view, so it can't be put away`);
+      }
+      return ids.get(id) ?? 0;
+    };
   yield* land(brush);
   const from = brush.index.n;
   yield* loom(brush);
@@ -74,6 +81,11 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, r
         if (box) uRooms.value[uCount.value++] = box;
       }
       seen[ids.get(here.split('.')[0] + '!') ?? 0] = 255;
+      // Out of the great window: no hill, nor the rooms that are inside it.
+      if (rooms.has(WIDE)) {
+        seen[ids.get(WIDE + '?') ?? 0] = 255;
+        for (const [id, room] of atlas.rooms) if (id.startsWith('thrums.') && !room.plan.open) seen[ids.get(id) ?? 0] = 255;
+      }
       seen[0] = 0;
       list.needsUpdate = true;
     },

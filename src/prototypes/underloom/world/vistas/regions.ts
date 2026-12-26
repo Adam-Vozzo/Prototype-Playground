@@ -8,7 +8,7 @@ import { ground, LAKE, swell } from '../land';
 import { byte, sheetNames, type Brush, type Mat, type P3 } from './brush';
 import { edge, oak, strap } from './loom';
 import { tree } from './ground';
-import { mound } from './mound';
+import { mound, WIDE } from './mound';
 import { outlooks, stand } from './stand';
 
 type Side = 'n' | 's' | 'e' | 'w' | 't' | 'b';
@@ -136,11 +136,12 @@ function meets(at: Float32Array, p: number, q: number, s: number, lo: P3, hi: P3
  * Whatever of the land and the works stands inside a room that one looks out of is put away while that room is drawn (it goes under the name `room!`, or `region!`), and what
  * belongs to another room is taken away altogether. Triangles from the `from`th number on, up to `to`.
  */
-export function* tidy(b: Brush, atlas: Atlas, of: (id: string) => number, spans: [from: number, to: number][]): Generator<void> {
-  const rooms = new Rooms(atlas).all.filter((c) => c.sees).map((c) => ({ lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id), of(c.id + '+')], id: c.id })),
+export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) => number, spans: [from: number, to: number][]): Generator<void> {
+  const rooms = new Rooms(atlas).all.filter((c) => c.sees).map((c) => ({ lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id, false), of(c.id + '+', false)], id: c.id })),
     { data: at } = b.pos,
     { data: misc } = b.misc,
     { data: index } = b.index,
+    hill = of(WIDE + '?'),
     /** What was put away, by its number. */
     names = new Map<number, string>();
   const part = new Uint8Array(b.index.n / 3);
@@ -156,6 +157,8 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string) => number, spans:
         y1 = Math.max(at[p + 1], at[q + 1], at[s + 1]),
         z0 = Math.min(at[p + 2], at[q + 2], at[s + 2]),
         z1 = Math.max(at[p + 2], at[q + 2], at[s + 2]);
+      // The hill is made to lie round the rooms (mound.ts). Cut again here it would have gaps along them.
+      if (mine === hill) continue;
       let met = '';
       for (const { lo, hi, own, id } of rooms) {
         if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] - 0.4 || y0 > hi[1] || z1 < lo[2] || z0 > hi[2] || (mine && own.includes(mine))) continue;
@@ -434,7 +437,9 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
     if (++n % 3 === 0) yield;
   }
   b.room = 0;
+  b.room = of(WIDE + '?');
   yield* mound(b, R.all);
+  b.room = 0;
   yield* standing(b, R);
   yield* hanging(b, R);
   yield* open(b, R, of);
