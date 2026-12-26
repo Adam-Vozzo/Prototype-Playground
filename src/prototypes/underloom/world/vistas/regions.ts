@@ -531,6 +531,12 @@ function* standing(b: Brush, R: Rooms) {
 
 /** What hangs: strings from the loom's top to the Harness, and loose ends from every joist and beam to the dark. */
 function* hanging(b: Brush, R: Rooms) {
+  // West Fray's four cables end at the room's edge. Carry them the rest of the way to the two girts.
+  const cord: Mat = { tex: 'twist', tint: 0x7d8468 };
+  for (const x of [-55, -44, -33, -22]) {
+    b.rope([x, -28.65, 7.1], [x, -27.5, 6], 0.3, cord);
+    b.rope([x, -34.6, 43.8], [x, -27.5, 86], 0.3, cord, 1.6);
+  }
   const top = members.filter((m) => m.id.startsWith('top-') || m.id === 'ridge');
   for (const x of R.all.filter((c) => c.r.region.id === 'harness' && !c.open)) {
     // From its lid to the beam over it, or on up to the Crown's rafters; and on down through the floor, to nothing in particular.
