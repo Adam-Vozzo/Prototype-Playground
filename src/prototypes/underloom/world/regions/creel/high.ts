@@ -227,6 +227,8 @@ const shapes: Shapes = {
         const [s, x] = [(i + u) / 5, 13.4 + (i + u) * 0.86];
         return [x, 26.22 - Math.sin(s * Math.PI) ** 0.6 * Math.sin(v * Math.PI) * 0.55, 14.1 - v * 8.6];
       }, { tex: 'cloth', tint: i % 2 ? 0xf6dca8 : 0xf08a3c, solid: 'drum', cell: 9, glow: 0.3 }, { wide: 0.86, high: 8.6 });
+    // Between the two racks on that side it is laced to a plank, which one can step onto as well.
+    beam(m, [14.1, 26.4, 14.45], [17.9, 26.03, 14.45], 0.8, 0.26, boards);
     for (const x of [13.4, 17.7]) tube(m, [[x, 26.23, 14.15], [x, 26.23, 5.45]], 0.07, deco({ tex: 'twist', uv: 0.5, tint: 0xf0dcb0 }), { n: 5 });
     for (let i = 0; i < 9; i++) for (const [z, d] of [[14.06, 0.42], [5.54, -0.42]]) beam(m, [13.5 + i * 0.52, 26.22, z], [13.6 + i * 0.52, 26.44, z + d], 0.05, 0.04, deco({ tex: 'twist', uv: 0.5, tint: 0xf0dcb0 }));
     // The end of the last one sticks out over nothing, and so does Pim.
