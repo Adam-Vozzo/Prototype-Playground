@@ -159,6 +159,11 @@ const over = [
   has('ladder', walls([-20.5, 32, 15.3], 0, 41, [-20.5, 41, 12.2]), ring([-20.5, 32, 15.3], [-20.5, 45.6, 15.3], [-20.5, 41, 12])),
   [-17, 41, 9.4], [0, 41, 9], [20, 41, 9], [29, 41, 9],
 ];
+// The floor map sees the gaps between the leaves in their starting positions.
+// Cross along their sunlit edges so a quarter turn never catches the walker.
+const bed = [[-23.6, 0, 5.8], [-11, 0, 6.6], [12, 0, 7.3], [26, 0, 6.4]];
+const along = (points) => [(d) => d.find([d.w.here.p(...points[0])], 'the sunlit side'), ...points.slice(1)];
+const outOfSlot = (d) => d.at.x < -24 ? d.go(over) : true;
 /* ---------- the Laced Stair ---------- */
 const booth = [
   board([-0.6, 0, 7.2], [0.7, 0.5, 4.6], 0.9, (q) => q.y > 37.2),
@@ -213,9 +218,17 @@ const foot = [(d) => d.find([d.w.here.p(18.5, 22, -7.5)], 'the foot of the stair
 
 export default {
   'cards.canyon': {
-    // The lint is across the canyon, already beyond the two sheets.
-    'ca-1>ca-2': [(d) => d.at.x < -24 ? d.go(over) : true, on('ca-2'), 'ca-2'],
-    'ca-1>ca-7': [...over, on('ca-7'), 'ca-7'],
+    // Take the long glide before riding down. From the Index or Yard,
+    // follow the sunlit edge to the hoist first.
+    '>ca-lint-1': [
+      (d) => d.at.y > 30 ? outOfSlot(d) : d.go(along(bed)),
+      (d) => d.find([d.w.here.p(30.4, 41, 9)], 'the end of the rail'),
+      [30, 31, -15, 'jump sprint glide'],
+    ],
+    'ca-1>ca-2': [outOfSlot, ...along([...bed].reverse()), on('ca-2'), 'ca-2'],
+    'ca-1>ca-7': [outOfSlot, ...along([...bed].reverse()), on('ca-7'), 'ca-7'],
+    'ca-2>ca-1': [...along(bed), on('ca-1'), 'ca-1'],
+    'ca-7>ca-1': [...along(bed), on('ca-1'), 'ca-1'],
   },
   // Down the round stair to its foot: what is under it can't be jumped on.
   'cards.index': { 'ca-4>ca-2': foot, 'ca-16>ca-2': foot },
