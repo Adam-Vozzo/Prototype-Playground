@@ -17,12 +17,11 @@ import { away, likeness, piece, put, Wave } from './bits';
 import type { Zone } from '../game/solids';
 import { clamp, damp, middle, type Body, type BossPlan, type Fight, type Ring } from './fight';
 import { under } from './moves';
-import { cheeksOf, collarOf, eyesOf, headOf } from './treadler-head';
+import { cheeksOf, Clay, collarOf, eyesOf, handOf, headOf, type Slow } from './treadler-head';
 
 /** Hers: both slippers, the ball at the end of the thread, and a line of it round whatever she has knitted. Nothing else down here is so loud. */
 const PINK = 0xff4f6a,
   cloth = (tint: number) => ({ tex: 'stockinet', tint, cell: 6, solid: 'cloth' }) as const satisfies Coat,
-  skin = { tex: 'plain', tint: 0xe6c2b0, glow: 0.3, cell: 99, solid: false } as const satisfies Coat,
   white = { tex: 'roving', tint: 0xfffaf0, glow: 0.3, cell: 99, solid: false } as const satisfies Coat,
   shoe = { tex: 'stockinet', tint: PINK, glow: 0.3, cell: 99, solid: false } as const satisfies Coat,
   iron = { tex: 'treadplate', tint: 0x9aa39c, cell: 4 } as const satisfies Coat,
@@ -67,68 +66,78 @@ const ripples = (m: Mason) =>
 const mix = (a: number, b: number, k: number) => a + (b - a) * k,
   ease = (k: number) => k * k * (3 - 2 * k);
 
-/** Her. What one can stand on is laid down once and doesn't move. Her head, her hand and her left foot do. */
-function woman(ring: Ring, at: V3, yaw: number) {
+/**
+ * Her. What one can stand on is laid down once and doesn't move. Her head, her hand and her left foot do. It is made while the hero is on
+ * the way here, so it is made in small pieces: none of them may be felt.
+ */
+async function woman(ring: Ring, at: V3, yaw: number) {
   const { m } = ring,
+    breath = () => ring.breath?.(),
+    model = async (work: (c: Clay) => Slow) => {
+      const c = new Clay();
+      await c.knead(work(c), ring.breath && (() => ring.breath!()));
+      const part = c.cast(m);
+      await breath();
+      return part;
+    },
+    head = await model((c) => headOf(c, PINK)),
+    eyes = await model(eyesOf),
+    // Holding her breath: two cheeks.
+    cheeks = await model(cheeksOf),
+    hand = await model((c) => handOf(c, [0, 0.42, 0], 1, false)),
+    // One hand in her lap, palm up, and what she has round her neck. The other belongs there as well.
+    lap = await model(function* (c) {
+      yield* handOf(c, [-0.75, 0.28, 1.9], -1, true);
+      yield* collarOf(c, 0, 11.98 - LAP, -1.5, { ...cloth(0xfff4e0), glow: 0.2, solid: false });
+    }),
     /** One round of cloth, from `h0` up to `h1`. What one bumps into leans in as it goes up, so that nobody jumps into the underside of a hem; the hem itself is only to look at. */
     layer = (x: number, z: number, h0: number, h1: number, r: number, tint: number, n: number, hem = tint) => {
       const h = h1 - h0;
       m.lathe(x, h0, z, [[0, r + 0.1], [h, r + 0.02], [h, 0]], n, cloth(tint), false);
       m.lathe(x, h0, z, [[h - 0.26, r + 0.04], [h - 0.2, r + 0.17], [h - 0.02, r + 0.15], [h + 0.015, r + 0.05], [h + 0.015, r - 0.1]], n, { ...cloth(hem), glow: hem === PINK ? 0.4 : 0.2, solid: false }, false);
     },
-    still = [
-      // Skirts, with a hem to each that hangs a little proud.
-      m.part(() => {
-        HEMS.forEach(([r, y], i) => layer(0, 0, i ? HEMS[i - 1][1] : 0, y, r, [0xa4b0d2, 0xbcc6e0, 0xa4b0d2, 0xfff4e0][i], 22, 0xfff4e0));
-      }, true),
-      m.part(() => {
-        // What she has on over it: a bodice, and a shawl that comes down over each arm in three laps, like the skirt, on to the skirt, so that there is no going under it.
-        m.lathe(0, LAP - 0.1, -1.6, [[0, 2], [2, 1.75], [4.2, 1.85], [4.9, 1.5], [5.3, 0.7]], 16, cloth(0xb79ad0), false);
-        for (const s of [-1, 1]) STEPS.forEach(([x, top, z], i) => layer(s * x, z, HEMS[2][1] - 0.1, top, 1.08 + i * 0.05, [0xf4e4cc, 0xfaecd4, 0xfff4e0][i], 14, PINK));
-        m.lathe(0, 11.2, -1.6, [[0, 1.5], [0.5, 1.1], [0.9, 0.75]], 14, cloth(0xfff4e0), false);
-        collarOf(m, 0, 11.98, -1.5, { ...cloth(0xfff4e0), glow: 0.2, solid: false });
-      }, true),
-      // One hand in her lap, palm up. The other belongs there as well.
-      m.part(() => {
-        m.lathe(-0.75, 0, 1.9, [[0, 0.55], [0.3, 0.85], [0.9, 0.8], [1.1, 0.5], [1.1, 0]], 12, skin);
-        for (let i = 0; i < 4; i++) m.bar([-0.2 + i * -0.34, 0.6, 2.4], [-0.1 + i * -0.36, 0.9, 3.2 - Math.abs(i - 1.4) * 0.14], 0.2, skin, 7, 0.17);
-      }),
-      // The board, and the foot that has held it down.
-      m.part(() => {
-        m.box(-1.8, 0, 8, 3, 0.35, 4.6, iron);
-        m.box(1.9, 0, 8, 3, 0.35, 4.6, iron);
-        m.bar([-1.7, 1.2, 5.2], [-1.8, 0.95, 7], 0.62, { ...shoe, solid: 'cloth' }, 9, 0.6);
-        m.bar([-1.8, 1, 6.9], [-1.8, 0.85, 9.3], 0.72, { ...shoe, solid: 'cloth' }, 10, 0.56);
-        m.lathe(-1.8, 1.42, 8.9, [[0, 0.2], [0.18, 0.34], [0.4, 0.28], [0.5, 0]], 9, white);
-      }, true),
-    ],
-    head = piece(m, () => headOf(m, PINK)),
-    eyes = piece(m, () => eyesOf(m)),
-    // Holding her breath: two cheeks.
-    cheeks = piece(m, () => cheeksOf(m)),
-    foot = piece(m, () => {
+    still: ReturnType<Mason['part']>[] = [];
+  for (const build of [
+    // Skirts, with a hem to each that hangs a little proud.
+    () => HEMS.forEach(([r, y], i) => layer(0, 0, i ? HEMS[i - 1][1] : 0, y, r, [0xa4b0d2, 0xbcc6e0, 0xa4b0d2, 0xfff4e0][i], 22, 0xfff4e0)),
+    // What she has on over it: a bodice, and a shawl that comes down over each arm in three laps, like the skirt, on to the skirt, so that there is no going under it.
+    () => {
+      m.lathe(0, LAP - 0.1, -1.6, [[0, 2], [2, 1.75], [4.2, 1.85], [4.9, 1.5], [5.3, 0.7]], 16, cloth(0xb79ad0), false);
+      m.lathe(0, 11.2, -1.6, [[0, 1.5], [0.5, 1.1], [0.9, 0.75]], 14, cloth(0xfff4e0), false);
+      for (const s of [-1, 1]) STEPS.forEach(([x, top, z], i) => layer(s * x, z, HEMS[2][1] - 0.1, top, 1.08 + i * 0.05, [0xf4e4cc, 0xfaecd4, 0xfff4e0][i], 14, PINK));
+    },
+    // The board, and the foot that has held it down.
+    () => {
+      m.box(-1.8, 0, 8, 3, 0.35, 4.6, iron);
+      m.box(1.9, 0, 8, 3, 0.35, 4.6, iron);
+      m.bar([-1.7, 1.2, 5.2], [-1.8, 0.95, 7], 0.62, { ...shoe, solid: 'cloth' }, 9, 0.6);
+      m.bar([-1.8, 1, 6.9], [-1.8, 0.85, 9.3], 0.72, { ...shoe, solid: 'cloth' }, 10, 0.56);
+      m.lathe(-1.8, 1.42, 8.9, [[0, 0.2], [0.18, 0.34], [0.4, 0.28], [0.5, 0]], 9, white);
+    },
+  ]) {
+    still.push(m.part(build, true));
+    await breath();
+  }
+  const foot = piece(m, () => {
       m.bar([0, 0.65, -1.1], [0, 0.5, 1.3], 0.72, shoe, 10, 0.56);
       m.lathe(0, 1.07, 0.9, [[0, 0.2], [0.18, 0.34], [0.4, 0.28], [0.5, 0]], 9, white);
       m.bar([0, 0.8, -1.1], [0, 1.5, -3.2], 0.6, white, 9, 0.62);
     }),
-    hand = piece(m, () => {
-      m.lathe(0, 0, 0, [[0, 0.5], [0.2, 0.82], [0.55, 0.84], [0.8, 0.5], [0.8, 0]], 12, skin);
-      for (let i = 0; i < 4; i++) m.bar([-0.6 + i * 0.4, 0.4, 0.6], [-0.62 + i * 0.41, 0.28, 1.65 - Math.abs(i - 1.4) * 0.14], 0.2, skin, 7, 0.17);
-      m.bar([0.7, 0.4, -0.1], [1.35, 0.35, 0.5], 0.21, skin, 7, 0.18);
-    }),
-    sleeve = piece(m, () => m.bar([0, 0, 0], [0, 0, 1], 0.62, { ...cloth(0xb79ad0), solid: false }, 9, 0.42)),
+    sleeve = piece(m, () => m.bar([0, 0, 0], [0, 0, 1], 0.62, { ...cloth(0xb79ad0), solid: false }, 14, 0.42)),
     all = [head, eyes, cheeks, foot, hand, sleeve],
     elbow = new T.Vector3(),
     wrist = new T.Vector3();
+  still.push(lap);
   for (const q of still) {
     m.place(q, 0, 0, 0);
     q.node.position.copy(at);
     q.node.rotation.set(0, yaw, 0);
     q.node.updateMatrixWorld(true);
   }
+  // It has the light of where it is, not of the floor.
+  lap.node.position.y += LAP;
   // One can't be shown through by the camera: she is what one is climbing.
   for (const q of still) q.skin.uniforms.uThin.value = 0;
-  still[2].node.position.y += LAP - 0.3;
   return {
     still,
     head,
@@ -168,10 +177,10 @@ function woman(ring: Ring, at: V3, yaw: number) {
 }
 const FORE = new T.Vector3(0, 0, 1);
 
-function make(f: Fight): Body {
+async function make(f: Fight): Promise<Body> {
   const { ring, game } = f,
     seat = middle(ring, 'treadler'),
-    she = woman(ring, seat.at, seat.yaw),
+    she = await woman(ring, seat.at, seat.yaw),
     wave = new Wave(ring.m, warn),
     ripple = ripples(ring.m),
     rock = piece(ring.m, () => m3(ring)),
@@ -497,7 +506,7 @@ const plan: BossPlan = {
       },
     },
   ],
-  make: async (f) => make(f),
+  make,
   yard(m, mark) {
     m.box(0, -1, 3, 46, 1, 52, { tex: 'algaetile', tint: 0xa8b4a8, cell: 6 });
     m.zone('water', 0, 0, -0.6, 44, 23, 42, { color: 0x2e8088, clear: 0.72 });
@@ -509,9 +518,9 @@ const plan: BossPlan = {
     mark('treadler', 0, 0, -11, 0);
   },
   /** Both feet up on the board, and her breath let out. */
-  after(r) {
+  async after(r) {
     const { at, yaw } = middle(r, 'treadler'),
-      she = woman(r, at, yaw),
+      she = await woman(r, at, yaw),
       h = new T.Vector3(at.x + 0.95 * Math.cos(yaw) + 2 * Math.sin(yaw), at.y + LAP + 0.1, at.z - 0.95 * Math.sin(yaw) + 2 * Math.cos(yaw));
     let t = 0;
     r.off(() => she.dispose());
