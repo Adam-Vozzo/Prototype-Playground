@@ -568,15 +568,15 @@ const sortingloft: Shape = (m, r) => {
   c.daylight(m, null, -1.2, 10.64, 2.7, 3.6, 3.6, { down: 10, color: 0xffe2b4, power: 2.6, n: 2 });
   m.lamp(-1.2, 2.4, 2.8, 0xffd9a0, 7, 1.4);
   m.lamp(-1.2, 7.4, 2.7, 0xffd090, 15, 2.6);
-  // Two slits in the roof along the way in. The day falls down the front of the inner drawers, and draws a line on the boards at their foot.
+  // Two slits in the roof along the way in. The day falls down the front of the inner drawers, and draws a line on the boards at their foot, and on past the last of them to the table.
   for (const [x, z, w, d] of [[2.6, -1.4, 1.2, 3.6], [-1.3, 6.7, 3.6, 1.2]] as const) c.daylight(m, null, x, 10.64, z, w, d, { down: 9, color: 0xfff0d6, power: 1.7, n: 1 });
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 36; i++) {
     const at = (t: number, off: number, u: number): [P, number, [number, number]] => {
         const [x, z] = coil(t, off);
-        return [[x, 0.025, z], 1.1 * smooth(0.4, 0.55, t) * (1 - 0.8 * u), [x / 2.6, z / 2.6]];
+        return [[x, 0.025, z], 1.3 * smooth(0.4, 0.55, t) * (1 - smooth(1.12, 1.24, t)) * (1 - 0.85 * u), [x / 2.6, z / 2.6]];
       },
-      [t0, t1] = [mix(0.4, 0.99, i / 26), mix(0.4, 0.99, (i + 1) / 26)],
-      q = [at(t0, 0.5, 0), at(t0, 1.5, 1), at(t1, 1.5, 1), at(t1, 0.5, 0)];
+      [t0, t1] = [mix(0.4, 1.24, i / 36), mix(0.4, 1.24, (i + 1) / 36)],
+      q = [at(t0, 0.5, 0), at(t0, 1.9, 1), at(t1, 1.9, 1), at(t1, 0.5, 0)];
     m.quad(q[0][0], q[1][0], q[2][0], q[3][0], { ...boards, tint: 0xffdca0, solid: false, cell: 99, double: true }, q.map((p) => p[2]), { glow: q.map((p) => p[1]) });
   }
   // From the side one comes in on, so that every drawer has its edge and the red one is red.
