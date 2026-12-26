@@ -258,9 +258,13 @@ if (q.get('part') === 'live') {
     for (let k = 0; k < 60 && f.stage !== 'roam' && f.stage !== 'warn'; k++) await live(0.1);
     for (const [ph, { moves }] of plan.phases.entries())
       for (const id of ph ? [] : Object.keys(moves)) {
-        // The game stands still until what went before has died away.
+        // The game stands still until what went before has died away. If something goes on and on, it gets half a second to finish it in.
         let before = 0;
-        for (let t0 = performance.now(), quiet = t0; performance.now() - quiet < 150 && performance.now() - t0 < 5000; await nap()) if ((before = db()) > -58) quiet = performance.now();
+        for (let k = 0; k < 6; k++) {
+          for (let t0 = performance.now(), quiet = t0; performance.now() - quiet < 150 && performance.now() - t0 < 3000; await nap()) if ((before = db()) > -58) quiet = performance.now();
+          if (before <= -58) break;
+          await live(0.5);
+        }
         let first = 0,
           silent = 0,
           most = -99;
