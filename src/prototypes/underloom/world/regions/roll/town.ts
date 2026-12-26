@@ -15,7 +15,6 @@ export const town: Record<string, Shape> = {
    */
   before(m, r) {
     r.daylight();
-    r.outlook();
     const yellow = (glow = 0.7) => deco({ tex: 'plain', tint: 0xffd878, glow }),
       pale = deco({ tex: 'plain', tint: 0xa8b0dc, glow: 0.03 }),
       worn = deco({ tex: 'plain', tint: 0xc4a878, glow: 0.03 });
