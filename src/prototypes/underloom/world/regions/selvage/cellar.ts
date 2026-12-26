@@ -32,7 +32,7 @@ export const cellar: Shape = (m, r) => {
     for (const s of [-1, 1]) {
       m.box(s * 2.5, 0.7, 1.48, 1.2, 1, 0.1, { ...iron, tint: 0x3a332c });
       m.box(s * 2.5, 0.86, 1.55, 0.8, 0.12, 0.04, { tint: 0xff9a4c, glow: 1, solid: false, cell: 99 });
-      m.lamp(s * 2.5, 1.2, 2.3, 0xffa45c, 12, 2.6);
+      m.lamp(s * 2.5, 1.2, 2.3, 0xffa45c, 14, 7);
       r.halo(s * 2.5, 1.1, 1.7, 0xff9a4c, 1.8, 0.7, 0.2);
     }
     tube(m, spline([[2.6, 6.2, 0.9], [2.6, 5.4, 1.7], [5, 5.2, 1.7], [9, 5.3, 1.2]], 8), 0.26, { ...iron, tint: 0x6a5a48 }, { n: 7 });
@@ -41,10 +41,10 @@ export const cellar: Shape = (m, r) => {
   steps(m, 0.3, 0, -7.4, 0, 2.6, 2, 3.1);
 
   // Forty baskets, one after the other round the colours of everybody who was ever cut off, and from dark at the bottom to light at the top. They stand in a
-  // half ring about her table, each with a paper tag, and little lamps along the top shelf look down at them. One place is empty, at the height of one's eyes:
+  // half ring about her table, short of the plain door so that one sees it from there, each with a paper tag, and little lamps along the top shelf look down at them. One place is empty, at the height of one's eyes:
   // that basket is on the table.
   const c = new Color(),
-    bow = { x: 1.5, z: 3.2, r: 9.3, from: -0.56, step: 0.186 },
+    bow = { x: 1.1, z: 3.1, r: 9.2, from: -0.4, step: 0.186 },
     hues = [0.94, 0.015, 0.06, 0.105, 0.22, 0.36, 0.47, 0.555, 0.64, 0.77],
     tiers = [0.3, 1.42, 2.54, 3.66];
   for (const [i, hue] of hues.entries()) {
@@ -73,9 +73,9 @@ export const cellar: Shape = (m, r) => {
   /** What is in it: a heap of ends, and on that a few she has wound. */
   function basket(x: number, y: number, z: number, tint: number, big = 1, turn = 0) {
     const thread = (k: number): Coat => deco({ tex: 'twist', uv: 0.45, tint: shade(tint, k), glow: 0.85, cell: 9 });
-    turned(m, x, y, z, [[0, 0.4 * big], [0.3, 0.56 * big]], 8, { tex: 'twist', uv: 0.4, tint: 0xa88a5c, solid: big !== 1 ? 'wood' : false, cell: 9 }, { caps: false });
-    turned(m, x, y + 0.26, z, [[0, 0.58 * big], [0.2, 0.5 * big], [0.36, 0.14 * big]], 7, thread(0.9));
-    for (const q of [0, 1]) turned(m, x + Math.sin(turn + q * 2.6) * 0.22 * big, y + 0.45, z + Math.cos(turn + q * 2.6) * 0.18 * big, [[0, 0.1 * big], [0.14, 0.23 * big], [0.3, 0.06 * big]], 6, thread(q ? 1.12 : 1.3));
+    turned(m, x, y, z, [[0, 0.4 * big], [0.3, 0.56 * big]], 7, { tex: 'twist', uv: 0.4, tint: 0xa88a5c, solid: big !== 1 ? 'wood' : false, cell: 9 }, { caps: false });
+    turned(m, x, y + 0.26, z, [[0, 0.58 * big], [0.2, 0.5 * big], [0.36, 0.14 * big]], 6, thread(0.9), { caps: false });
+    for (const q of [0, 1]) turned(m, x + Math.sin(turn + q * 2.6) * 0.22 * big, y + 0.45, z + Math.cos(turn + q * 2.6) * 0.18 * big, [[0, 0.1 * big], [0.14, 0.23 * big], [0.3, 0.06 * big]], 5, thread(q ? 1.12 : 1.3), { caps: 'top' });
   }
   // Down the sides nothing but undyed hanks on pegs between the ribs: what there was before there were colours.
   for (const s of [-1, 1]) for (const z of [-8.7, -4.1]) {
@@ -111,12 +111,28 @@ export const cellar: Shape = (m, r) => {
   for (const [i, t] of [0xe9b44c, 0x3f7f78, 0xd8caa8, 0x9a3f34].entries()) turned(m, 2.36 + i * 0.2, 0.81, 1.82, [[0, 0.03], [0.05, 0.085], [0.12, 0.085], [0.17, 0.03]], 7, deco({ tex: 'twist', uv: 0.3, tint: t }));
   lamp(m, r, 3, top - 0.3, 2.1, { drop: 2.5, reach: 15, power: 9 });
   lamp(m, r, -7.6, top - 0.3, 1.4, { drop: 2.2, reach: 12, power: 3 });
-  lamp(m, r, -6.7, 4.4, 13.3, { kind: 'wall', yaw: Math.PI, reach: 9, power: 1.6 });
+  // The way down has its own lamp, low over the door, and a pale floor in front of it where everybody has stood.
+  lamp(m, r, -6.7, 3.9, 13.4, { kind: 'wall', yaw: Math.PI, reach: 11, power: 7, color: 0xffd8a0, size: 1.3 });
+  r.halo(-6.7, 3.4, 12.6, 0xffd8a0, 4.2, 0.4, 0.1);
+  m.box(-6.7, 0, 11.9, 3, 0.03, 1.7, { tex: 'twist', uv: 0.5, tint: 0xf0dcb8, solid: false, cell: 1 }, 'b');
+  // And by the stove what it all begins as: tangle, as it comes in, higher than she is. One thread out of it is already on its way to the table.
+  m.at(-5.4, 0, -8.6, 0.3, () => {
+    for (const [i, [x, y, z, s, t]] of ([[0, 0, 0, 1.75, 0xa8806c], [-1.5, 0, 0.5, 1.1, 0x6f8478], [1.45, 0, 0.55, 1.15, 0xb09a6c], [0.2, 0, 1.3, 1, 0x86708c], [-0.5, 0.95, 0.1, 1.05, 0xc4a884], [0.55, 1.1, -0.1, 0.85, 0x7c8ca0], [0, 1.75, 0, 0.6, 0xb87c70]] as const).entries())
+      turned(m, x, y, z, [[0, s * 0.92], [s * 0.34, s], [s * 0.7, s * 0.72], [s * 0.94, 0.03]], 8, { tex: 'twist', uv: 0.8 + (i % 3) * 0.3, tint: t, solid: 'cloth', cell: 9 }, { caps: false });
+  });
+  lamp(m, r, -5, top - 0.3, -6.6, { drop: 1.9, reach: 11, power: 8 });
+  // On the other side what she cooks on it with: logs for the stove, sawn, and stacked as high as one can reach.
+  for (let row = 0; row < 4; row++) for (let i = 0; i < 6 - row; i++) {
+    const [z, y] = [-11.2 + (i + row / 2) * 0.62, 0.3 + row * 0.53];
+    m.bar([4.6, y, z], [6.5, y, z], 0.3, { tex: 'beech', tint: [0xa07858, 0xb48c68, 0x8c6850][(i + row) % 3], solid: 'wood', cell: 9 }, 6);
+    m.poly([0, 1, 2, 3, 4, 5].map((k): P => [4.59, y + Math.cos((k * Math.PI) / 3) * 0.27, z + Math.sin((k * Math.PI) / 3) * 0.27]), deco({ tex: 'limewood', tint: 0xe8c08c, cell: 9 }));
+  }
   // Kettle, mat, a saucer for whoever comes up the stair.
   turned(m, 3.4, 0.81, 2.5, [[0, 0.12], [0.1, 0.16], [0.2, 0.09], [0.24, 0.02]], 8, deco({ tex: 'girder', tint: 0x8a5a3c }));
   turned(m, -4.6, 0, 12.6, [[0, 0.12], [0.05, 0.2]], 9, deco({ tex: 'plaster', tint: 0xe6dcc0 }), {});
   m.box(-6.7, 0, 13, 2.5, 0.16, 0.26, deco({ tex: 'cloth', tint: 0x8a5a44 }), 'b');
   tube(m, spline([[-5.4, 0.03, 12.9], [-5, 0.03, 11.6], [-3.4, 0.03, 10.4], [-3, 0.03, 8], [-0.6, 0.03, 5], [0.6, 0.04, 3], [2.2, 0.05, 2.3]], 14), 0.022, deco({ tex: 'twist', tint: 0xb03a2c, glow: 0.2 }), { n: 3 });
+  tube(m, spline([[-4.6, 0.6, -6.6], [-3.9, 0.03, -5.4], [-2.4, 0.03, -3.4], [0.6, 0.03, -2], [2, 0.03, 0.2], [2.5, 0.05, 1.5]], 10), 0.022, deco({ tex: 'twist', tint: 0xc4a884, glow: 0.2 }), { n: 3 });
   clutter(m, 9.6, 0, -11.4, -1.4, ['sack', 'sack', 'crate'], {});
 
   // The press. Glass in front, no handle. Small smocks inside, on pegs, all one size.
