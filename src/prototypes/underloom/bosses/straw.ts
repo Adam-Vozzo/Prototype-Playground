@@ -110,7 +110,7 @@ const plan: BossPlan = {
       daze: 2.2,
       moves: {
         chop: { does: 'Raises its arm and brings it down in front.', tell: 0.75, active: 0.12, recover: 1.2, harm: 1, danger: [{ kind: 'lane', long: 3.6, wide: 1, high: 1.6 }], answers: ['beat', 'away', 'behind'], beat: 0.28 },
-        spin: { does: 'Winds up and goes once round at knee height.', tell: 0.8, active: 0.5, recover: 1.1, harm: 1, danger: [{ kind: 'sweep', long: 3.5, from: -90, to: 270, thick: 0.4, low: 0.3, high: 0.9 }], answers: ['away', 'jump'] },
+        spin: { does: 'Winds up and goes once round at knee height.', tell: 0.8, active: 0.5, recover: 1.1, harm: 1, danger: [{ kind: 'sweep', long: 3.5, from: -90, to: 270, thick: 0.4, low: 0.3, high: 0.9 }], answers: ['jump', 'away'] },
         stamp: { does: 'Rises on its post and drops: the floor jumps.', tell: 0.8, active: 0.55, recover: 1.2, harm: 1, danger: [{ kind: 'ring', on: 'it', from: 0.6, to: 7, thick: 0.6, high: 0.5 }], answers: ['jump'] },
       },
     },

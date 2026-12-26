@@ -234,7 +234,6 @@ async function make(f: Fight): Promise<Body> {
       wasHigh = high;
       from.copy(pos);
       if (id === 'pass') round = -round;
-      if (id === 'cut') game.sound.play('shears.whet', pos);
     },
     lands(id) {
       const way = f.way;
