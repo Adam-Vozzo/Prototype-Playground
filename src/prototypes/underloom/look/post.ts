@@ -11,7 +11,6 @@ const GHOST = 7;
 export function ghostMaterial(uMark: T.IUniform) {
   return new T.ShaderMaterial({
     uniforms: { uMark, uLens: air.uLens },
-    vertexColors: true,
     side: T.DoubleSide,
     transparent: true,
     depthWrite: false,

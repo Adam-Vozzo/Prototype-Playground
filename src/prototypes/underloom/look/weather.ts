@@ -115,13 +115,14 @@ export function falling(sort: FallingSort, lo: V3, hi: V3, o: { color?: number; 
       uSort: { value: new T.Vector4(s.size[0] * (o.size ?? 1), s.size[1] * (o.size ?? 1), s.wander * slow, calm ? 0 : (s.wink ?? 0)) },
       uTone: { value: new T.Color(o.color ?? s.tone ?? 0xe8e4e0) },
       uGlow: { value: o.glow ?? s.glow ?? 0 },
+      // What each one looks like. A switch, not a define, so every sort of weather is one program (world/warm.ts).
+      uShape: { value: s.shape },
     },
-    defines: { SHAPE: s.shape },
     side: T.DoubleSide,
     vertexShader: /* glsl */ `
       attribute vec4 aAt, aUv;
       varying vec2 vUv, vAt; varying vec3 vWorld; varying float vShade, vSeed;
-      uniform vec3 uLo, uBox, uWay; uniform vec4 uSort; uniform float uTime;
+      uniform vec3 uLo, uBox, uWay; uniform vec4 uSort; uniform float uTime; uniform int uShape;
       void main(){
         vec3 u = fract(aAt.xyz + uWay * uTime / uBox), p = uLo + u * uBox;
         p.x += sin(uTime * .5 + aAt.w * 40.) * uSort.z; p.z += cos(uTime * .43 + aAt.x * 50.) * uSort.z * .8; p.y += sin(uTime * .37 + aAt.z * 50.) * uSort.z * .4;
@@ -132,35 +133,33 @@ export function falling(sort: FallingSort, lo: V3, hi: V3, o: { color?: number; 
         vShade = mix(.72 + .5 * aAt.y, 1., step(.01, uSort.w));
         vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
         vec2 q = position.xy;
-        #if SHAPE == 2
+        if(uShape == 2){
           // A needle lies along the way it falls and is as thin as a pixel lets it be.
           up = normalize(-uWay); right = normalize(cross(up, p - cameraPosition)); q *= vec2(max(.016, d * .0019), 1.) / vec2(max(s, .001), 1.);
-        #else
+        } else {
           float a = uTime * (aAt.x - .5) * 1.2 + aAt.z * 6.28, sn = sin(a), cs = cos(a);
-          #if SHAPE == 3
-            sn *= .5; cs = sqrt(1. - sn * sn);
-          #endif
+          if(uShape == 3){ sn *= .5; cs = sqrt(1. - sn * sn); }
           q = mat2(cs, sn, -sn, cs) * q;
-        #endif
+        }
         vWorld = p + (right * q.x + up * q.y) * s;
         gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.);
       }`,
     fragmentShader: /* glsl */ `
       varying vec2 vUv, vAt; varying float vShade, vSeed;
-      uniform sampler2D map; uniform vec3 uTone; uniform float uGlow;
+      uniform sampler2D map; uniform vec3 uTone; uniform float uGlow; uniform int uShape;
       ${fogPars}
       void main(){
-        #if SHAPE == 0
+        if(uShape == 0){
           if(texture2D(map, vUv).a < .5) discard;
-        #elif SHAPE == 1
+        } else if(uShape == 1){
           if(length(vAt - .5) > .5) discard;
-        #elif SHAPE == 2
+        } else if(uShape == 2){
           if(abs(vAt.x - .5) > .5 * vAt.y) discard;
-        #else
+        } else {
           // A loose end: one line across the card, curling as it goes.
           float t = vAt.x, y = .5 + sin(t * 7. + vSeed + uTime * .9) * .16 * (.3 + t) + sin(t * 15. + vSeed * 2. - uTime * .6) * .06;
           if(abs(vAt.y - y) > .5 * fwidth(vAt.y) + .012) discard;
-        #endif
+        }
         vec3 c = uTone * vShade;
         gl_FragColor = vec4(mix(airy(c), c, uGlow), 1.);
         #include <colorspace_fragment>
