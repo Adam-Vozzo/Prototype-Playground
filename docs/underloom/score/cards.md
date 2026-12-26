@@ -7,7 +7,7 @@ Then it stops, everywhere, and every machine waits for you to begin.
 
 ## The three pictures
 
-1. **Arrival: the Canyon, from the top of the rail.** One has climbed forty metres of slot between two cards, in the dark. Over the edge: the whole gorge from above, cards edge-on like the gills of something, sun between them in blades, three great leaves turning one after the other, daylight at the far end, and the Creel straight down through the well. Want: the parcel of lint on the one card with nothing leading to it.
+1. **Arrival: the Canyon, from the top of the rail.** Nine metres up a narrow slot, hand over hand, then the whole gorge at once. The stacks sag between their bindings. Three leaves turn below the rail. Follow the green ties to the hoist and look across the gap. One card, with a parcel of lint on it. Can one glide that far?
 2. **Heart: the Index, from the first gallery.** Out of a passage one can touch both sides of, onto a balcony half way up a round cliff of drawers. A ribbon of card as wide as a road comes down through the middle of it, lit from inside, into the thing that reads it. Opposite, drawers come out of the wall one after another, like somebody thinking of a stair.
 3. **Look back: the Last Card, from the stair to the drawer.** One came in by its front, where a pair of scissors is cut in it and lies in light on the floor. From up here one sees its back. It is blank.
 
@@ -33,8 +33,8 @@ Then it stops, everywhere, and every machine waits for you to begin.
 - **Question**: what is on the other side? Then: what turns them?
 - **Steps**: up the slot (climb or ring), quick; along the rail over nothing, slow; down by the hoist, slow; back along the bottom, gate by gate, on the clock.
 - **Turn**: the wall in front of one goes a quarter round and isn't there. The card on the west wall says when.
-- **Rest**: the kerb of the well, with the Creel below and a warm wind up from it.
-- **Leave**: the Index door is the only dark thing in the west wall. From there the three leaves shut behind one, left to right, like pages.
+- **Rest**: the grate of the well, looking down between the bars.
+- **Leave**: at the foot of the west wall, the Index. Look back from the door and watch the leaves turn like pages.
 - Deckle, the first one: hanging among the cards edge-on, so that one has walked past it before it folds. It is here so that one learns to look at things from the side.
 
 ### The Index (plays)
@@ -121,6 +121,28 @@ Then it stops, everywhere, and every machine waits for you to begin.
 
 ### The Storm Door (doesn't know it)
 - **Enter**: wet, grey, loud. **Question**: what is in all this card? **Steps**: round swollen stacks, over puddles. **Turn**: somebody up in the rafters picks a pocket. **Rest**: under the bang of the door, out of the wind. **Leave**: weather, or lamps in the dark.
+
+## What to change, in order
+
+First views from the doors, 26 December. The first two lines describe what prompted the arrival pass.
+
+| Room | First thing to fix | Call |
+| --- | --- | --- |
+| Ear | The floor and the curl wear the same holes. Keep the spiral and let a single lit line run down it. | touch |
+| Canyon | From the rail the eye meets the lid. Let the stacks carry the skyline, with a glint of cloth at the hoist. | remake |
+| Index | The arrow is brighter than anything it points at. Give the drawers a moving ribbon to gather round. | remake |
+| Copyists | The stove sits in a bare hall. Bring the beds close round it and frame Quillon against the window. | touch |
+| Press | The six bright lines have nothing overhead to drive them. Let us see the crank. | remake |
+| Holes | The windows are as bright as the road. Put the light in the lamp and show where the squares fall. | remake |
+| Laced Stair | A floor of parquet hides the first leaf. Cut the rooms open one above the next. | remake |
+| Chain | One sees boards at one's feet before the links. Show both directions of travel from the landing. | remake |
+| Storm Door | The stacks look dry even beside the puddles. Tear the roof and let the weather in. | remake |
+| Yard | The guillotine disappears behind two posts. Let its blade split the courtyard in the first view. | touch |
+| Blanks | A flat patch of white swallows the edges of the stacks. Give the white long, cold shadows. | remake |
+| Reading | The rail and balcony hide the Reader. Aim the entrance down the rows at the lamp. | remake |
+| Last Card | A stair cuts the scissors in two in the first view. Frame them in the dark well. | remake |
+| Chute | An empty landing delays the slide. It could start in the drawer itself. | could be cut or joined |
+| Misfiled | A second floor of boards before the secret. A pocket behind the Index could keep the same folded corners. | could be cut or joined |
 
 ## What isn't true yet
 
