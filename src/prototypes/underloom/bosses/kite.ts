@@ -226,8 +226,9 @@ async function make(f: Fight): Promise<Body> {
   const { ring, game } = f,
     { m } = ring,
     home = middle(ring, 'kite'),
-    it = await its(ring, game.scene as unknown as T.Object3D),
     key = await keyOf(ring),
+    // Last of what takes its time: it hangs in the picture from here on, and only `dispose` takes it out again.
+    it = await its(ring, game.scene as unknown as T.Object3D),
     line = new Cord(m, string, 0.05, 16, 10),
     wave = new Wave(m, plain(0xb9c6d8)),
     hot = new Wave(m, plain(0xcfe8ff, 1)),
