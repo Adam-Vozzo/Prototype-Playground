@@ -849,6 +849,10 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
       q2.copy(lip).addScaledVector(n, -p.radius - 0.08).y += 0.03;
       const tall = s.fits(q2, p.radius, STAND);
       if (!tall && !s.fits(q2, p.radius, LOW)) return null;
+      // A post or a wall thicker than a body has room inside it. Nobody is pulled through its face to get there.
+      const over = q2.sub(p.pos).setY(0),
+        far = over.length();
+      if (far > 0.01 && s.ray(q.copy(p.pos).setY(y + 0.12), over.divideScalar(far), far)) return null;
       return { lip, n, mover: top.mover, low: !tall };
     }
     return null;
