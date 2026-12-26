@@ -39,6 +39,12 @@ Also: plan `world/plan/cards.ts`, sizes `world/plan/places.ts`, pieces `world/ki
 
 Checked all six doors from both sides, walked the upper edges and corners, and crossed the Yard curls 28 times without catching. The curls have no collision.
 
+## The Reader's head and hands, 27 December
+
+- `bosses/reader-head.ts` makes them, `bosses/reader.ts` moves them. The brass funnel sits over its right eye, the left one has dried shut. What is lit is a dome of its own (`lightOf`); the iris slides over it towards the hero (`gaze`), and two lids move by their points (`shutLids`). The eye is wide at the door and in every warning, tired in the last chapter, shut for the flail.
+- A hand has the card by whichever edge its arm comes from. An arm that is too short keeps its card on it, so a card may hang up to half a metre short of where the pose says. Hits don't look at any of this.
+- The blinking goes by the clock. Never ask `f.rand` for something that is only to look at: the fight's dice would fall otherwise.
+
 ## From the machinery to weather and silence, 26 December
 
 - **Holes and the Stair**. The projector is on a fork. Its barrel points at the mirror under the roof, above dark shelves. Keep haze thin here so the steps carry across the whole room. The upper landing of the Stair now has side rails and an open front for the swing.
