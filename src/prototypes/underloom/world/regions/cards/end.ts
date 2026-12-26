@@ -1,76 +1,157 @@
 /** The Cards, at the far end: the Deckles' yard, the Blanks, the Reading, the Last Card, and the door to the weather. */
 import type { Mason } from '../../../areas/mason';
 import type { Shapes } from '../../types';
-import { b, beam, c, climb, deck, g, glow, hung, iron, k, LAMP, lines, oak, pages, panel, parquet, rail, rock, shade, shell, side, spill, tau, WHITE, type Coat, type P } from './hall';
+import { scraps } from './cliffs';
+import { b, beam, c, climb, deck, deco, glow, hung, iron, k, LAMP, lines, oak, pages, panel, parquet, rail, rock, shade, shell, side, spill, tau, WHITE, type Coat, type P } from './hall';
 
 const PI = Math.PI;
 
 /* ---------- Deckle Yard ---------- */
 
 const yard: Shapes['yard'] = (m, r) => {
-  const [x0, x1, z0, z1] = [-r.w / 2 + 0.6, r.w / 2 - 0.6, -r.d / 2 + 0.6, r.d / 2 - 0.6];
-  // The corner of the roof that came off. Lead underfoot, walls to where they broke, and the sun in over the top of them.
-  const lead: Coat = { tex: 'slab', tint: 0xa89c88, solid: 'stone', cell: 3 };
+  const z1 = r.d / 2 - 0.6;
+  // A strip of roof left on the south side. Two long spans let both
+  // entrances see clear across the yard to the knife.
+  const lead: Coat = { tex: 'slab', tint: 0xffe2bc, glow: 0.29, solid: 'stone', cell: 4 },
+    chalk = { ...rock, tint: 0xf9cab0, glow: 0.35, cell: 5 };
   r.floor(lead);
-  side(m, r, 's', { to: 15 });
-  side(m, r, 'e', { to: 9.4, coat: rock });
-  side(m, r, 'n', { to: 11, coat: rock });
-  side(m, r, 'w', { to: 13, coat: rock });
-  // What is left of the rafters on the south side, and a strip of roof one can stand under.
-  for (const [i, x] of lines(r, 0, 2).entries()) {
-    m.box(x, 14.62, z1 - 6.1, 0.8, 0.9, 12 - (i % 3) * 3, oak, '');
-    m.box(x, 0, z1 - 6.4, 0.7, 14.6, 0.7, oak, 'b');
+  side(m, r, 's', { to: 15, piers: false, coat: { ...panel, glow: 0.26 } });
+  for (const [face, to] of [['e', 9.4], ['n', 11], ['w', 13]] as const) side(m, r, face, { to, coat: chalk, piers: false });
+  r.mark('spawn.ca-6', -9.7, 0.02, 19, 2.77);
+  r.mark('spawn.ca-7', 19.3, 0.02, 19, -2.61);
+  for (const x of [-20, 4, 14]) {
+    m.box(x, 0, 15, 0.64, 13.6, 0.64, oak, 'b');
+    for (const s of x === -20 ? [1] : [-1, 1]) beam(m, [x, 9.9, 15], [x + s * 3.2, 13.65, 15], 0.31, 0.42, deco(oak));
   }
-  m.box(-5, 15.5, z1 - 3.4, 33, 0.4, 6.6, { ...oak, tex: 'shingle', tint: 0x8c7f72 }, '');
-  m.zone('shelter', -5, 0, z1 - 3.4, 33, 15, 6.6);
-  // The guillotine: a bed of iron with a blade over it as wide as a cart.
-  m.box(2, 0, -13, 12, 1.3, 6, { ...iron, tint: 0x958a7c }, 'b', lead);
-  for (const s of [-1, 1]) m.box(2 + s * 6.4, 0, -13, 1.1, 8.4, 2.2, { ...iron }, 'b');
-  m.box(2, 7.2, -13, 14.6, 1.4, 1.8, { ...iron }, '');
-  m.box(2, 4.4, -13, 11.4, 2, 0.24, { ...iron, tint: 0xd8d0c0, cell: 99 }, '');
+  m.box(-3, 13.6, 15, 36, 0.76, 0.86, oak);
+  for (let i = 0; i < 10; i++) {
+    const x = -19.6 + i * 3.6, d = [7.8, 10.7, 7, 12, 9.2][i % 5];
+    m.box(x, 14.29, z1 - d / 2, 0.52, 0.6, d, oak);
+    m.box(x, 14.88, z1 - d / 2, 3.61, 0.25, d, { ...oak, tex: 'shingle', tint: 0xb69c89 }, 'ew');
+  }
+  m.zone('shelter', -3, 0, z1 - 3.4, 36, 15, 6.6);
+  // The lower edge is ground at a slant, the width of the stock.
+  const casting = { ...iron, tint: 0x89776b, glow: 0.21 },
+    steel = deco({ ...iron, glow: 0.65, tint: 0xf9f5ec, double: true, cell: 99 });
+  m.box(2, 0, -13, 12, 1.3, 6, casting, 'b', lead);
+  for (const s of [-1, 1]) {
+    const x = 2 + s * 6.4;
+    m.box(x, 0, -13, 1.1, 8.4, 2.2, casting, 'b');
+    m.box(x, 0, -13, 1.86, 0.86, 3.25, casting, 'b');
+    m.box(x, 1, -11.84, 0.34, 6.25, 0.16, steel, 'n');
+    for (const y of [1.48, 6.8, 7.9]) m.bar([x, y, -11.85], [x, y, -11.56], 0.25, deco(casting), 6);
+  }
+  m.box(2, 7.2, -13, 14.6, 1.4, 1.8, casting);
   m.box(2, 8.6, -13, 3.4, 0.5, 1.8, oak);
+  m.box(-4.4, 3.74, -13, 1.54, 1.68, 2.32, { tex: 'felt', tint: 0x168a7a, glow: 0.42, solid: false });
+  for (const s of [-1, 1]) {
+    const z = -13 + s * 0.16;
+    m.quad([-4, 7.22, z], [8, 7.22, z], [8, 4.95, z], [-4, 2.52, z], steel);
+    m.quad([-4, 2.52, z], [8, 4.95, z], [8, 4.48, -13], [-4, 2.05, -13], { ...steel, tex: 'plain', tint: 0xfff2d5, glow: 1 });
+  }
+  m.lamp(1, 5, -9, WHITE, 17, 3.1);
+  // Each shaving leaves the bed flat, then winds back on itself.
+  for (const [x, w, d, r0] of [[-2.2, 0.44, 5, 1.4], [-1, 0.72, 8, 1.9], [1, 0.33, 4, 0.85], [4.8, 1, 6, 1.45], [6.3, 0.28, 9, 2.4]]) {
+    const ribbon: Coat = { tex: 'rag', glow: 0.61, tint: 0xffe4bc, double: true, solid: false, cell: 99 };
+    const cut = (i: number, s: number): P => {
+      if (!i) return [x + s * w / 2, 1.34, -13];
+      if (i === 1) return [x + s * w / 2, 1.34, -9.95];
+      const a = (i - 2) * tau / 18, radius = r0 * (1 - (i - 2) / 36);
+      return [x + (s * 0.5 + a * 0.21) * w, 0.04 + r0 - radius * Math.cos(a), -10 + d + radius * Math.sin(a)];
+    };
+    for (let i = 0; i < 26; i++) m.quad(cut(i, -1), cut(i, 1), cut(i + 1, 1), cut(i + 1, -1), ribbon);
+  }
   r.mark('item:ca-notion-tape', 2, 9.1, -13);
-  for (const [x, z, w, h, d, yaw] of [[-8.6, -15, 4, 2.2, 4, 0.1], [-12.6, -13.4, 3, 4.6, 3.4, -0.1], [-6, -19, 3.6, 6, 3, 0], [-15, 4, 3.4, 1.7, 3, 0.4], [15, -6, 3.2, 2, 3.6, 0.3], [16.4, 6, 3, 3.4, 3, -0.2], [-16.4, -8, 3, 3.2, 4, 0.2]]) k.stack(m, x, 0, z, w, h, d, { yaw });
+  for (const [x, z, w, h, d, yaw] of [[-8.7, -12.7, 4, 2.32, 4, 0.1], [-10.1, -17.35, 3.4, 4.7, 3.4, -0.1], [-5.86, -16.82, 3.6, 7.08, 3.44, 0], [-15, 4, 3.4, 1.7, 3, 0.4], [15, -6, 3.2, 2, 3.6, 0.3], [16.4, 6, 3, 3.4, 3, -0.2], [-16.4, -8, 3, 3.2, 4, 0.2]]) k.stack(m, x, 0, z, w, h, d, { yaw });
+  // The wall is still there behind the last of the stock. The long
+  // inside faces of the buttresses mark how far the roof once came.
+  for (const [x, z, h, a] of [[-17.5, -17.7, 13.6, 0.32], [17.9, -10.8, 8.4, -0.36], [-18.2, -0.6, 5.9, 1.57]]) {
+    k.stack(m, x, 0, z, 4.5, h, 3.8, { n: 4, slip: 0.46, yaw: a, lean: -0.04, tint: 0xffcfab });
+  }
+  for (const s of [-1, 1]) for (const z of [-12, -4, 4, 12]) {
+    m.box(s * 20.96, 0, z, 0.84, s < 0 ? 13.6 : 10.1, 0.93, { ...chalk, cell: 7 }, 'b');
+  }
   // Offcuts, in drifts.
-  for (const [x, z, w, d, h] of [[-16, 14, 8, 7, 1.1], [17, -16, 8, 8, 1.6], [8, -18, 9, 5, 0.9], [-2, 3, 6, 5, 0.35], [10, 10, 7, 6, 0.5]]) c.bank(m, x, 0, z, w, d, h, { tex: 'punched', tint: 0xe6d8b8, solid: 'cloth', cell: 3 });
+  for (const [x, z, w, d, h] of [[-16, 14, 8, 7, 1.1], [17, -16, 8, 8, 1.6], [8, -18, 9, 5, 0.9], [-13, 1, 8, 9, 1.5], [10, 10, 7, 6, 0.5]]) c.bank(m, x, 0, z, w, d, h, { tex: 'rag', tint: 0xffe0b0, glow: 0.48, solid: 'cloth', cell: 3 });
   for (const [x, z] of [[-14, -2], [12, -12], [14, 1], [-3, -8]]) r.mark('den', x, 0, z);
   for (const [x, z] of [[0, 8], [-8, 0], [8, 2], [0, -4], [-10, 10], [12, 12]]) r.mark('haunt', x, 0, z);
   for (const [x, z] of [[-9.7, 21], [19.3, 21]]) c.lamp(m, r, x + 2.4, 4.4, z, { kind: 'wall', yaw: PI, color: LAMP, reach: 10, power: 1.2 });
-  g.tufts(m, 0, 11, z0 + 0.5, 30, 1, 14, {});
-  void x0; void x1;
+  for (const [x, z, a] of [[-7, -8, 0.5], [2, -4, -0.4], [-10, 7, 0.25], [7, 5, 0.86], [10, -18, -0.31], [-3, -1, -0.21], [-10.6, 13.2, 0.42], [6.7, 11, -0.34]]) scraps(m, x, 0, z, a, 14);
 };
 
 /* ---------- The Blanks ---------- */
 
-const clean: Coat = { tex: 'plain', tint: 0xf6efe0, solid: 'wood', cell: 3, foot: 0.1 };
 const blanks: Shapes['blanks'] = (m, r) => {
-  const [x0, x1, z0, z1] = [-r.w / 2 + 0.6, r.w / 2 - 0.6, -r.d / 2 + 0.6, r.d / 2 - 0.6];
-  shell(m, r, { floor: clean, coat: clean, piers: false, south: { wins: [{ at: -10, y: 13, w: 3, h: 11 }, { at: 4, y: 13, w: 3, h: 11 }], piers: false } });
-  // Nothing on any of it: stacks of the next cloth, up to the ceiling, with a way through.
+  const clean: Coat = { tex: 'rag', tint: 0xfff9ed, glow: 0.58, solid: 'wood', cell: 3 },
+    folded = { ...clean, tint: 0xc6d8f4, glow: 0.58 };
+  shell(m, r, {
+    floor: { ...folded, tint: 0xd7e4ff, glow: 0.37 }, coat: folded, piers: false, lid: false,
+    south: { wins: [{ at: -10, y: 13, w: 3, h: 11, open: true }, { at: 4, y: 13, w: 3, h: 11, open: true }] },
+  });
+  for (const x of [-10, 4]) m.clip(x, 13, 13.72, 3, 11, 0.12);
+  r.ceiling(clean);
+  r.mist(0, 0, 0, 38, 28, 30, 0xe2ebff, 0.008);
+  r.mark('spawn.ca-11', -13.82, 2.02, -0.7, 1.46);
+  r.mark('spawn.ca-12', 14.8, 0.02, 8.3, -1.99);
+  // Uncut stock. The edges bow out from the weight on them, but the
+  // outline of every tread is a single solid all the way down.
   const tall = (x: number, z: number, w: number, d: number, h: number) => {
-    k.stack(m, x, 0, z, w, h, d, { tint: 0xfffaf0, slip: 0.1 });
-    // A clean sheet on top of each: there isn't a hole in the room.
-    if (h < 20) m.box(x, h, z, w + 0.3, 0.05, d + 0.3, clean);
+    const n = Math.ceil(h / 0.93);
+    m.clip(x, 0, z, w, h, d, 'wood');
+    for (let i = 0; i < n; i++) {
+      const v = i / n, y = h * v, dy = h / n, phase = x + 0.84 * i;
+      const bow = (h > 10 ? 0.38 : 0.08) * Math.sin(v * PI);
+      const side = { ...pages, tint: i % 4 ? 0xe6edff : 0xfff8f0, glow: 0.5 + 0.36 * v, cell: 99 };
+      m.at(x + bow * Math.sin(phase * 0.33), y, z + bow * Math.cos(phase * 0.46), 0.032 * Math.sin(phase), () => {
+        m.box(0, 0, 0, w - 0.02, dy - 0.044, d - 0.02, deco(side), 't');
+        const lip = 0.17 + 0.16 * Math.sin(phase * 4);
+        m.box(0, dy - 0.044, 0, w + lip, 0.044, d + lip, deco({ ...folded, cell: 99 }), '', deco({ ...clean, cell: 99 }));
+      });
+    }
   };
   for (const [x, z, w, d, h] of [
-    [-14.6, -9.6, 5, 7.4, 26], [-8.6, -11, 6, 4.6, 24], [-2.4, -10.6, 5.6, 5.4, 26.6], [4, -11.2, 6, 4, 22], [10.4, -10.4, 5.6, 5.6, 26], [15.2, -7, 4, 9, 24],
+    [-14.6, -9.2, 5, 7.4, 26], [-8.6, -10.6, 6, 4.6, 24], [-2.4, -10.15, 5.6, 5.4, 26.6], [4, -10.8, 6, 4, 22], [10.4, -10, 5.6, 5.6, 26], [15.2, -7, 4, 9, 24],
     [-14.8, 9.4, 4.8, 7.4, 25], [-9, 11, 5.6, 4.4, 12], [-3, 11.2, 5.4, 4.2, 9], [3.6, 11.2, 5.6, 3.8, 12], [9.4, 11.4, 5, 3.4, 25],
-    [-6, -1.4, 3.6, 5, 5.2], [6.4, -2.6, 4, 4.4, 3.4],
+    [-6, -3.9, 3.6, 3.8, 7.2], [6.4, -3.6, 4, 4.4, 3.4],
   ]) tall(x, z, w, d, h);
   // From the red door: two metres down, on card nobody has walked on.
-  deck(m, x0, -3, -13.6, 1.6, 2, { thick: 2, top: clean, rail: '-' });
-  climb(m, [-10.4, 0, -0.7], [-13.6, 2, -0.7], 3, { tint: 0xfffaf0, top: clean });
+  m.box(-15.5, 0, -0.7, 3.8, 2, 4.6, folded, 'bw', clean);
+  for (let i = 0; i < 6; i++) {
+    const x = -10.4 - (i + 0.5) * 3.2 / 6, h = (i + 1) / 3;
+    m.box(x, 0, -0.7, 3.2 / 6, h, 3, folded, 'bw', { ...clean, glow: 0.36 + 0.03 * i });
+    m.box(x + 0.21, h, -0.7, 0.065, 0.012, 3, deco(folded), 'b');
+  }
+  // Blank sheets laid like slates, closer together under the bed.
+  for (const [i, [x, z, w, d, a]] of [
+    [-9, 1, 4, 4.2, 0.18], [-5.1, 1.4, 4.6, 3, -0.21], [-2, 1.74, 4.2, 3.3, 0.38],
+    [1.4, 2.3, 4.65, 3.3, -0.02], [5, 2, 4.9, 3.3, -0.15], [9.4, 1.3, 5, 4, 0.28],
+    [12, 1.4, 6.2, 5, -0.18], [11.6, 1.4, 5.8, 4.9, 0.06],
+  ].entries()) {
+    m.at(x, 0, z, a, () => {
+      m.box(0, 0, 0, w, 0.007 * (i + 1), d, deco(folded), 'b', deco({ ...clean, glow: 0.38 + 0.04 * i }));
+    });
+  }
   r.mark('bed', 11.6, 0, 1.4, -PI / 2);
   r.mark('item:ca-page-blanks', -3, 9.1, 10.4);
   r.mark('heart', 0, 1.6, 3);
   // The stairs to the page are just less of the next cloth.
   tall(-0.2, 5.8, 2.6, 2.6, 2.4);
   tall(2.8, 7.4, 2.6, 2.6, 4.8);
-  m.box(0, 0, 8.05, 1.9, 6.9, 1.5, clean);
+  tall(0, 8.05, 1.9, 1.5, 6.9);
+  // A marker hangs out of the page stack, just above the last jump.
+  m.box(-3.6, 5.3, 8.76, 0.46, 3.76, 0.05, { tex: 'felt', tint: 0x11796e, glow: 0.36, solid: false });
+  m.box(-3.6, 9.04, 10.2, 0.46, 0.02, 2.88, { tex: 'felt', tint: 0x11796e, glow: 0.36, solid: false });
+  // One sheet slips free and folds over the sleeping place.
+  const leaf = (s: number, t: number): P => [7.6 + t * 9.78, 7.35 + 4.3 * (t - 0.68) ** 2 + 1.2 * s * t, 1.5 + 3.4 * s];
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16, b = (i + 1) / 16;
+    m.quad(leaf(-1, a), leaf(1, a), leaf(1, b), leaf(-1, b), deco({ ...clean, double: true }));
+  }
+  m.bar([7.65, 9.33, -1.9], [7.65, 27.4, -1.9], 0.044, deco(folded), 5);
+  m.bar([7.65, 9.33, 4.9], [7.65, 27.4, 4.9], 0.044, deco(folded), 5);
   for (const [x, y, z, s] of [[-8, 9, 3, 18], [8, 9, 3, 18], [0, 22, 0, 24]]) m.lamp(x, y, z, 0xfffaf0, s, 1.3);
-  c.lamp(m, r, 13.4, 3, 0, { kind: 'hang', drop: 0.8, color: LAMP, reach: 8, power: 1.3 });
+  c.lamp(m, r, 13.4, 7.1, 0, { kind: 'hang', drop: 3.48, size: 2.4, color: 0xffb66d, reach: 10, power: 3.2 });
   m.zone('shelter', 0, 0, 0, r.w - 2, 6, r.d - 2);
-  void x1; void z0; void z1;
 };
 
 /* ---------- The Reading ---------- */
@@ -163,22 +244,45 @@ const lastcard: Shapes['lastcard'] = (m, r) => {
 
 const stormdoor: Shapes['stormdoor'] = (m, r) => {
   const [x0, x1, z0, z1] = [-r.w / 2 + 0.6, r.w / 2 - 0.6, -r.d / 2 + 0.6, r.d / 2 - 0.6];
-  r.daylight();
-  shell(m, r, { south: { wins: [{ at: -8, y: 4, w: 4.4, h: 9 }, { at: 8, y: 4, w: 4.4, h: 9 }, { at: 0.4, y: 9, w: 4.4, h: 7 }] }, west: { wins: [{ at: 8, y: 5, w: 5, h: 8 }] }, east: { shelves: [0, 14] }, north: { shelves: [4, 14] } });
+  const damp = { ...panel, tint: 0x8cacd4, glow: 0.28, cell: 5 };
+  shell(m, r, {
+    lid: false, coat: damp, floor: { ...parquet, tint: 0x819dc7, glow: 0.24 }, piers: false,
+    south: { wins: [-8, 8].map((at) => ({ at, y: 4, w: 4.4, h: 9, open: true })) },
+    west: { wins: [{ at: 8, y: 5, w: 5, h: 8 }] },
+    east: { coat: { tex: 'shelved', solid: 'wood', tint: 0xacc4db, glow: 0.28 } },
+  });
+  for (const x of [-8, 8]) m.clip(x, 4, 15.68, 4.4, 9, 0.12);
+  r.mist(0, 0, 0, 28, 25, 34, 0xa2b2bc, 0.0094);
+  r.mark('spawn.ca-15', 8.3, 0.02, -13.2, -0.34);
+  // The roof broke at the last beam. The rain comes through the split
+  // and blows towards the books.
+  const timber = { ...oak, tint: 0x97a3b7, glow: 0.31 };
+  for (let i = 0; i < 12; i++) {
+    const x = (i - 5.5) * 1.9, d = 20.4 + Math.sin(i * 4.28) * 2;
+    m.box(x, 22.8, z0 + d / 2, 1.9, 0.58, d, timber, 'ew');
+    m.box(x, 22.8, z1 - 1.14, 1.9, 0.58, 2.28, timber, 'ew');
+    if (i % 3 === 1) beam(m, [x, 22.72, z0 + d], [x, 18.3 + 1.6 * Math.cos(i), z0 + d + 2.9], 1.82, 0.23, deco(timber));
+  }
+  for (const x of [-10.6, -5, 3.9, 10.6]) m.box(x, 21.86, 0, 0.53, 0.93, 30.8, timber, 'ns');
+  for (const s of [-1, 1]) {
+    m.box(s * 10.74, 0, 2, 0.83, 17.4, 0.75, timber, 'tb');
+    beam(m, [s * 10.7, 12.1, 2], [s * 5.42, 17.6, 2], 0.49, 0.66, timber);
+  }
   // Card that has been rained on through a crack for eleven generations: swollen, leaning, sprouting.
-  for (const [x, z, w, h, d, lean] of [[-8, -9, 4, 7, 4, 0.06], [-3, -12, 4, 11, 3, -0.03], [-8.6, -2, 3.6, 4.4, 4, 0.08], [9, 2, 3, 6, 5, -0.05], [-2.6, -4.4, 3.4, 2.4, 3, 0.1], [5.6, 7.4, 3, 1.8, 3, 0.1]]) k.stack(m, x, 0, z, w, h, d, { lean, slip: 0.3, tint: 0xc8bca0, n: Math.round(h) });
+  for (const [x, z, w, h, d, lean] of [[-8, -9, 4, 7, 4, 0.06], [-3, -12, 4, 11, 3, -0.03], [-8.6, -2, 3.6, 4.4, 4, 0.08], [9, 2, 3, 6, 5, -0.05], [-2.6, -4.4, 3.4, 2.4, 3, 0.1], [5.6, 7.4, 3, 1.8, 3, 0.1]]) k.stack(m, x, 0, z, w, h, d, { lean: h === 11 ? lean : lean * 2.65, slip: h === 11 ? 0.3 : 0.65, tint: h === 11 ? 0xcccbcd : 0x9abbc9, n: Math.round(h) });
   // A broad binding down the back gives the feet one face to push off.
   // Otherwise a hand catches the third card and pulls one inside the stack.
-  m.box(-3.2, 0, -13.48, 2.36, 11.02, 0.58, { tex: 'felt', tint: 0x94605b, solid: 'wood' }, 'sb');
-  m.box(-3.2, 11.02, -12, 2.36, 0.04, 3.54, c.deco({ tex: 'felt', tint: 0x94605b }), 'b');
+  m.box(-3.2, 0, -13.48, 2.36, 11.02, 0.58, { tex: 'felt', tint: 0x15918a, solid: 'wood' }, 'sb');
+  m.box(-3.2, 11.02, -12, 2.36, 0.04, 3.54, c.deco({ tex: 'felt', tint: 0x15918a }), 'b');
   r.mark('item:ca-lint-2', -3, 11.1, -12);
-  for (const [x, z, w, d] of [[1.6, 11, 4.6, 2.6], [-1.6, 8.6, 2.6, 2], [3, 7.4, 2.2, 1.6], [-7, 6, 3, 2.4], [6.4, 12.4, 2.2, 1.6]]) r.water(x, 0.05, z, w, d, 0.05, 0x5a5e58, { shallow: true });
-  // Rungs of a kind for whoever wants the top of the tallest.
+  for (const [x, z, w, d] of [[1.6, 11, 4.6, 2.6], [-1.6, 8.6, 2.6, 2], [3, 7.4, 2.2, 1.6], [-7, 6, 3, 2.4], [6.4, 12.4, 2.2, 1.6]]) r.water(x, 0.05, z, w, d, 0.05, 0x789bbe, { shallow: true });
+  // Torn corners have washed up against the window wall.
+  for (const [x, z, a] of [[-9, 4, -0.48], [-7, 12, 0.64], [5.8, 11, -0.42], [3.2, 3, 0.18]]) scraps(m, x, 0, z, a, 10);
   for (const [x, y, z] of [[-9.4, 15, -4], [0, 16.4, 2], [8, 14.4, -6]]) r.mark('perch', x, y, z);
   m.box(0, 17.4, 2, r.w - 1.4, 0.8, 0.8, oak, 'ew');
   c.lamp(m, r, 10, 4.2, z0 + 0.1, { kind: 'wall', yaw: 0, color: LAMP, reach: 10, power: 1.3 });
-  m.lamp(0, 7, 11, 0xc8d6e4, 18, 1.5);
-  c.lamp(m, r, 0, 17, -4, { kind: 'hang', drop: 5, color: LAMP, reach: 14, power: 1 });
+  m.lamp(0, 7, 11, 0xb0daff, 18, 3.1);
+  c.lamp(m, r, 0, 17.4, 2, { kind: 'hang', drop: 6, color: 0xc4dfff, reach: 17, power: 1.9 });
   r.mark('bang', 0.3, 0, 14.6, PI);
   m.zone('shelter', 0, 0, -8, 18, 5, 12);
   void x0; void x1; void z1;
