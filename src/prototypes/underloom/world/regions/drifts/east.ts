@@ -142,7 +142,7 @@ const thicket: Shape = (m, r) => {
   r.mark('lintwall', 17.1, Q, 19.4, Math.PI / 2);
   r.mark('patch', 19.9, Q + 0.05, 19.4);
   if (!low) chill(m, r, 0.35);
-  r.mark('brazier', -17.4, ground(-17.4, 19), 19);
+  r.mark('brazier', -18.6, lies(-18.6, 12), 12);
   r.mark('brazier', 12.4, ground(12.4, -8.2), -8.2);
   for (const [x, z] of [[6, 17.6], [-13, 1.6], [4, -0.6], [-4, -8.2], [12.6, -15.4]] as const) r.mark('teasel', x, ground(x, z), z);
   portal(m, r, 'dr-15', { lamp: false });
@@ -351,7 +351,7 @@ const ermineden: Shape = (m, r) => {
   if (!low) wake(m, lies);
   // What was in the bins once, baled, for a cart that hasn't come: along the south side as high as they could throw.
   for (const [x, y, z, w] of [[-5.6, 0, 19.7, 3], [-2.4, 0, 19.9, 3], [0.8, 0, 19.7, 3], [4, 0, 19.9, 3], [7.2, 0, 19.7, 3], [-4, 1, 20, 3], [-0.8, 1, 20.1, 3], [2.4, 1, 20, 3], [5.7, 1, 20.1, 3], [-2.4, 2, 20.2, 3], [0.9, 2, 20.2, 3]] as const)
-    k.bale(m, x, 1.6 + y * 2.05, z, w, 2.05, 2, { yaw: 0.05 * Math.sin(x * 3), ties: 2, cap: y === 2 });
+    k.bale(m, x, (low ? 0 : 1.6) + y * 2.05, z, w, 2.05, 2, { yaw: 0.05 * Math.sin(x * 3), ties: 2, cap: y === 2 });
   c.joists(m, [-21, 19, -21.3], [21, 19, -21.3], 42.6, { ...old, tint: 0x6a6064 }, { every: 4, h: 0.5 });
   for (const z of [-10, 6]) girder(m, [-21.4, 18.5, z], [21.4, 18.5, z], 1.1, { every: 3 });
   columns(m, r, ground, 17.4, { every: 2 });
@@ -366,7 +366,7 @@ const ermineden: Shape = (m, r) => {
   }
   // A rag on a pole at each, dyed as the wool in it was. They are how you say where you are in here.
   for (const [x, z, h, rag] of [[-18.2, 14.4, 2.7, 0x7a8f5a], [-5.4, 12.8, 2.8, 0xc99a3c], [9.2, 15, 3, 0x3f6a8c], [18.4, 8.6, 2.8, 0xb4503c], [8.8, -4.6, 3.1, 0x8a5a86], [-9, -2.4, 2.8, 0xd8cdb4], [-19, -13, 3, 0x4c7a72], [15.6, -13.6, 2.9, 0x6a4a3a]] as const)
-    k.marker(m, r, x, h, z, 2.6, { rag, yaw: x * 0.4 });
+    k.marker(m, r, x, h, z, 2.6, { rag, yaw: x * 0.4, foot: 0.42 });
   // One lid was never put back, and one bin was never emptied.
   c.tilted(m, 13, 2.9, -14.1, 0, -1.15, 0, () => m.box(0, 0, 0, 5.4, 0.16, 2.6, { ...old, tint: 0x9a8a80 }));
   k.lapRoll(m, 4.6, 3.1, -3.6, 1.3, 2.4, { yaw: 0.5 });
@@ -379,7 +379,8 @@ const ermineden: Shape = (m, r) => {
   c.daylight(m, r, -14, 18.9, -8, 4, 5, { down: 15, color: 0xe6e4f6, power: 2 });
   c.daylight(m, r, 7, 18.9, 9, 4, 5, { down: 15, color: 0xe6e4f6, power: 1.7 });
   // Out by the wall, up to where the light is.
-  flight(m, [19.9, 2.4, 6.4], [19.9, 8.4, -1.6], 2, { rail: 'l' });
+  // It goes down to the boards. While the lint lies one gets on at the ninth step.
+  flight(m, low ? [19.9, 0, 9.6] : [19.9, 2.4, 6.4], [19.9, 8.4, -1.6], 2, { rail: 'l' });
   gallery(m, [19.9, 8.4, -1.5], [19.9, 8.4, -21.2], 2.6, { hold: 'right', rail: 'l', gaps: [[7, 10]], open: [[17, 21]] });
   flight(m, [18.4, 8.4, -20.1], [10.6, 14, -20.1], 2.2, { rail: 'l' });
   gallery(m, [10.7, 14, -20.1], [-14.4, 14, -20.1], 2.4, { hold: 'right', rail: 'l', gaps: [[8, 11.2]] });
