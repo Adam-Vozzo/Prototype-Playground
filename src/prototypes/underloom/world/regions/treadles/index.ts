@@ -126,6 +126,9 @@ const lives: Lives = {
   async foot(r) {
     furnish(r, ['tr-notion-cushion']);
     ebb(r, 34);
+    // The day comes down on her in three strips, from where the top of the water is, and the rest of the floor goes without.
+    beams(r, 'day', { long: 41, wide: 7, color: 0xd8f4dc, level: 0.24, lean: [-0.08, -1, 0.02] });
+    beams(r, 'day', { long: 40, wide: 3, color: 0xfff4d0, level: 0.3, lean: [0.13, -1, 0.09] });
     // In at the door one's head would be right in front of her chair: a little to the west, and the two stand side by side.
     glance(r, 'tr-13', Math.PI + 0.42, 0.2);
     if (r.flag('#treadler')) r.item('tr-notion-cushion', r.mark('tr-notion-cushion').at);

@@ -289,10 +289,10 @@ const shapes: Shapes = {
     const lee: P[] = [[9, 0, -4], [2.5, 0, 4], [-6.6, 2.7, -5], [-12.6, 5.4, 3.4]];
     for (const [x, h, z] of lee) m.box(x, h, z, 1.6, 15 - h, 3.4, { ...stone, tint: 0xb0c0b4 }, 'bt');
     // They carried a barrage. Each still has its gate, wound up out of the way on the side it closed, and on the other whatever has come down since.
-    const leaf = (w: number, h: number) => {
-        const red: Coat = { ...iron, tint: 0xff8c44, glow: 0.34, cell: 3 };
+    const leaf = (w: number, h: number, more = 0) => {
+        const red: Coat = { ...iron, tint: 0xffa650, glow: 0.75 + more, cell: 3 };
         m.box(0, 0, 0, w, h, 0.16, red, '');
-        for (const y of [-0.04, h / 2 - 0.15, h - 0.26]) m.box(0, y, 0, w + 0.1, 0.3, 0.4, { ...red, solid: false, tint: 0xd8703c, glow: 0.2 });
+        for (const y of [-0.04, h / 2 - 0.15, h - 0.26]) m.box(0, y, 0, w + 0.1, 0.3, 0.4, { ...red, solid: false, tint: 0xf09448, glow: 0.6 + more });
         for (const x of [-0.5, 0, 0.5]) m.box(x * (w - 0.3), 0, 0, 0.26, h, 0.36, { ...red, solid: false, tint: 0xb05a30 }, 'tb');
       },
       wound = (x: number, y: number, z: number, R: number) => {
@@ -310,6 +310,16 @@ const shapes: Shapes = {
       m.box(x, h, s * 11.1, 0.7, 14 - h, 0.6, { ...stone, solid: false }, 'bt');
       beam(m, [x, 14.6, a - s * 0.6], [x, 14.6, s * 11.3], 0.7, 0.7, { ...iron, cell: 4 });
       for (const e of [-0.28, 0.28]) m.box(x, up + 4.2, mid + e * wide, 0.2, 14.9 - up - 4.2, 0.26, deco({ ...iron, tint: 0xf2d8a0, cell: 99 }), 'b');
+      // And one over the middle, higher, on a beam to the far wall: from the door they hang one behind another, each showing under the last, all the way down.
+      const top = i ? 10 : 10.5,
+        over = -s * 0.9;
+      // The further off, the more it has to shine to be the same orange from there.
+      m.at(x, top, over, W, () => leaf(6.2, 3.4, 0.08 + i * 0.16));
+      beam(m, [x, 15.2, s * 2.2], [x, 15.2, -s * 9.6], 0.6, 0.6, { ...iron, cell: 4 });
+      for (const e of [-2.6, 2.6]) m.box(x, top + 3.4, over + e, 0.2, 15 - top - 3.4, 0.26, deco({ ...iron, tint: 0xf2d8a0, cell: 99 }), 'b');
+      // A lamp to each, low and in front of it, so that it is the gate one sees and not the lamp.
+      m.lamp(x + 2.4, top - 0.6, over, 0xffb070, 8, 3.4 + i * 0.5);
+      m.lamp(x + 2.4, up + 0.4, mid, 0xffb070, 8, 2.8);
       wound(x + 1, 13.2, z, 1.25);
       // Its number, to whoever swims up against it.
       m.at(x + 0.83, h + 6.6, z, W, () => b.numerals(m, 0, 0, 0, 0, i + 1, 1.7, 0xf6ecd0));
@@ -342,11 +352,13 @@ const shapes: Shapes = {
     const [a, e] = [-r.w / 2, r.w / 2],
       n = -r.d / 2,
       t = r.d / 2,
-      hole = r.doors['tr-10'].at[0];
-    flood(m, r, y, { box: [a, 0, n, hole - 3, y, t], way: [S, 0, 0] });
-    flood(m, r, y, { box: [hole - 3, 0, n, hole + 3, y, -4], way: [0.4, 0, -S] });
-    flood(m, r, y, { box: [hole - 3, 0, -4, hole + 3, y, t], way: [0.6, 0, -S * 0.6] });
-    flood(m, r, y, { box: [hole + 3, 0, n, e, y, t] });
+      hole = r.doors['tr-10'].at[0],
+      // It runs, so it is clear.
+      clear_ = { color: 0x1c5450, clear: 0.6 };
+    flood(m, r, y, { ...clear_, box: [a, 0, n, hole - 3, y, t], way: [S, 0, 0] });
+    flood(m, r, y, { ...clear_, box: [hole - 3, 0, n, hole + 3, y, -4], way: [0.4, 0, -S] });
+    flood(m, r, y, { ...clear_, box: [hole - 3, 0, -4, hole + 3, y, t], way: [0.6, 0, -S * 0.6] });
+    flood(m, r, y, { ...clear_, box: [hole + 3, 0, n, e, y, t] });
     r.mark('drain', hole, 1.5, n + 2);
   },
 };
