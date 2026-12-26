@@ -39,8 +39,8 @@ export function skin(m: Mason, nu: number, nv: number, f: (u: number, v: number)
   }
 }
 
-/** One wall of the box, hung with something: doors left out, and a hole if there is one. x along it as `onWall` has it; `out` says how far it stands into the room. */
-export function hung(m: Mason, r: ShapeKit, side: Side, xs: number[], ys: number[], look: (x: number, y: number) => Look, o: { out?: (x: number, y: number) => number; hole?: [x0: number, x1: number, y0: number, y1: number]; coat?: Coat } = {}) {
+/** One wall of the box, hung with something: doors left out, and a hole if there is one. x along it as `onWall` has it; `look` is asked for each corner, and told the middle of the piece it is a corner of; `out` says how far it stands into the room. */
+export function hung(m: Mason, r: ShapeKit, side: Side, xs: number[], ys: number[], look: (x: number, y: number, cx: number, cy: number) => Look, o: { out?: (x: number, y: number) => number; hole?: [x0: number, x1: number, y0: number, y1: number]; coat?: Coat } = {}) {
   onWall(r, m, side, (_, doors) => {
     const open = [...doors.map((d): [number, number, number, number] => [d.x - d.w / 2, d.x + d.w / 2, d.y, d.y + d.h]), ...(o.hole ? [o.hole] : [])],
       cut = (list: number[], more: number[]) => {
@@ -57,7 +57,7 @@ export function hung(m: Mason, r: ShapeKit, side: Side, xs: number[], ys: number
           [x, y] = [(a + b) / 2, (p + q) / 2];
         if (open.some((d) => x > d[0] && x < d[1] && y > d[2] && y < d[3])) continue;
         const four: [number, number][] = [[a, p], [b, p], [b, q], [a, q]],
-          looks = four.map(([x, y]) => look(x, y));
+          looks = four.map(([u, v]) => look(u, v, x, y));
         m.quad(...(four.map(([x, y]): P => [x, y, z(x, y)]) as [P, P, P, P]), { tex: 'roving', solid: false, cell: 99, ...o.coat }, four.map(([x, y]): [number, number] => [x / 3, y / 3]), { tint: looks.map((l) => l[0]), glow: looks.map((l) => l[1]) });
       }
   });
@@ -82,6 +82,10 @@ export interface Drum {
   coat?: Coat;
   /** The inside of the ways through it. */
   jamb: Coat;
+  /** The roll round each of them, if it isn't of the same. */
+  frame?: Coat;
+  /** How much wider they are in here than at the door, to each side. */
+  splay?: number;
 }
 /** A round room in a square box: a wall that goes all the way about, with a way through it to every door. Angles from east by way of north. Gives back where things on it are. */
 export function drum(m: Mason, r: ShapeKit, o: Drum) {
@@ -92,7 +96,7 @@ export function drum(m: Mason, r: ShapeKit, o: Drum) {
       .filter((d) => d.face !== 'up' && d.face !== 'down')
       .map((d) => {
         const q = o.belly(d.at[1]),
-          w = d.wide / 2 + 0.12,
+          w = d.wide / 2 + 0.12 + (o.splay ?? 0),
           angle = (v: number) => (d.face === 'e' ? Math.asin(-v / (o.rz * q)) : d.face === 'w' ? Math.PI - Math.asin(-v / (o.rz * q)) : d.face === 'n' ? Math.acos(v / (o.rx * q)) : -Math.acos(v / (o.rx * q))),
           mid = d.face === 'e' || d.face === 'w' ? d.at[2] : d.at[0],
           [p, s] = [norm(angle(mid - w)), norm(angle(mid + w))],
@@ -100,7 +104,7 @@ export function drum(m: Mason, r: ShapeKit, o: Drum) {
         return { d, lo, hi, y0: d.at[1], y1: d.at[1] + d.high + 0.1 };
       }),
     inside = (a: number, w: { lo: number; hi: number }, e = 0) => [-tau, 0, tau].some((k) => a + k > w.lo - e && a + k < w.hi + e),
-    A = [...steps(0, tau, o.n).slice(0, -1).filter((a) => !ways.some((w) => inside(a, w, 0.05))), ...ways.flatMap((w) => [norm(w.lo), norm(w.hi)])].sort((a, b) => a - b),
+    A = [...steps(0, tau, o.n).slice(0, -1).filter((a) => !ways.some((w) => inside(a, w, 0.05) && !inside(a, w, -0.05))), ...ways.flatMap((w) => [norm(w.lo), norm(w.hi)])].sort((a, b) => a - b),
     cuts = ways.flatMap((w) => [w.y0, w.y1]).filter((y) => y > o.ys[0] + 0.02),
     Y = [...o.ys.filter((y, i) => !i || i === o.ys.length - 1 || !cuts.some((q) => Math.abs(q - y) < 0.4)), ...cuts].sort((a, b) => a - b).filter((v, i, l) => !i || v - l[i - 1] > 0.01),
     W = (o.rx + o.rz) / 2;
@@ -120,13 +124,15 @@ export function drum(m: Mason, r: ShapeKit, o: Drum) {
   const coat: Coat = { ...o.jamb, double: true, cell: 99 };
   for (const { d, lo, hi, y0, y1 } of ways) {
     const wall = (a: number, y: number): P => {
-      const s = at(a, y0);
+      const q = at(a, y0),
+        k = (d.wide / 2 + 0.12) / (d.wide / 2 + 0.12 + (o.splay ?? 0)),
+        s: P = [d.at[0] + (q[0] - d.at[0]) * k, y0, d.at[2] + (q[2] - d.at[2]) * k];
       return d.face === 'e' ? [r.w / 2 - 0.55, y, s[2]] : d.face === 'w' ? [0.55 - r.w / 2, y, s[2]] : d.face === 'n' ? [s[0], y, 0.55 - r.d / 2] : [s[0], y, r.d / 2 - 0.55];
     };
     for (const a of [lo, hi]) m.quad(at(a, y0), wall(a, y0), wall(a, y1), at(a, y1), coat);
     m.quad(at(lo, y1), at(hi, y1), wall(hi, y1), wall(lo, y1), coat);
     // Its frame, on the round: a soft roll of the same.
-    c.tube(m, [at(lo, y0, 0.02), at(lo, y1, 0.02), at((lo * 2 + hi) / 3, y1, 0.02), at((lo + hi * 2) / 3, y1, 0.02), at(hi, y1, 0.02), at(hi, y0, 0.02)], 0.17, { ...o.jamb, solid: false, cell: 99 }, { n: 6 });
+    c.tube(m, [at(lo, y0, 0.02), at(lo, y1, 0.02), at((lo * 2 + hi) / 3, y1, 0.02), at((lo + hi * 2) / 3, y1, 0.02), at(hi, y1, 0.02), at(hi, y0, 0.02)], 0.17, { ...(o.frame ?? o.jamb), solid: false, cell: 99 }, { n: 6 });
   }
   return at;
 }
