@@ -91,6 +91,8 @@ export interface Interact {
   radius: number;
   /** Return false to hide the prompt for now. */
   ready?(): boolean;
+  /** A kindness, and no errand: whatever else one could do here comes first, and so does what is in one's arms. */
+  aside?: boolean;
   use(game: Game): void;
 }
 

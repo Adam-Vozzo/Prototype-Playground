@@ -54,6 +54,12 @@ export function makeHints(host: HTMLElement, game: Game) {
     hunted = 0,
     /** Seconds they have been held. */
     gripped = 0,
+    /** Seconds awake: the dream before the waking doesn't count. */
+    awake = 0,
+    /** Seconds an animal nobody has read yet has been in plain view. */
+    met = 0,
+    /** How far the last mending had come. */
+    sewn = 0,
     /** One of the great ones is up. They aren't animals, and hunt nobody that `survey` can see. */
     bout = false;
   let now: Lesson | null = null,
@@ -63,13 +69,15 @@ export function makeHints(host: HTMLElement, game: Game) {
   const did = new Set<string>();
   /** When each was last shown, by `age`. */
   const since = new Map<string, number>();
-  const near = { shelter: false, soft: false, creature: false, hit: false, threat: false, prowler: false, bounce: false, drop: false };
+  const near = { shelter: false, soft: false, unread: false, hit: false, threat: false, prowler: false, bounce: false, drop: false };
   const at = new T.Vector3(),
     way = new T.Vector3(),
     spot = new T.Vector3(),
     down = new T.Vector3(0, -1, 0);
   const device = () => game.input.device;
   const word = (w: string) => h('kbd', { class: 'ul-cap' }, w);
+
+  const torn = (g: Game, p: Player) => p.hp > 0 && p.hp <= p.hpMax - 2 && p.thread >= g.tuning.combat.mendCost;
 
   // The order is who goes first when two would do.
   const lessons: Lesson[] = [
@@ -88,6 +96,18 @@ export function makeHints(host: HTMLElement, game: Game) {
       rush: (_g, p) => !!p.seizedBy && gripped > SEEN,
       fight: true,
       stay: Infinity,
+    },
+    {
+      // In the middle of the fight that makes it needful, and only while there is the thread for it.
+      id: 'mend',
+      text: () => `Stand still and keep it held to mend: ${game.tuning.combat.mendCost} thread sews up ${game.tuning.combat.mendHeal} stitches`,
+      action: 'mend',
+      when: torn,
+      done: () => did.has('mend'),
+      over: (g, p) => !torn(g, p) && !p.mending,
+      rush: torn,
+      fight: true,
+      stay: 9,
     },
     {
       id: 'move',
@@ -125,10 +145,9 @@ export function makeHints(host: HTMLElement, game: Game) {
       when: (_g, p) => p.pins === 0 && p.has('tacking') && !p.using && !p.carrying,
       stay: 8,
     },
-    { id: 'mend', text: () => `Stand still and keep it held to mend: ${game.tuning.combat.mendCost} thread sews up ${game.tuning.combat.mendHeal} stitches`, action: 'mend', when: (g, p) => p.hp <= p.hpMax - 2 && p.thread >= g.tuning.combat.mendCost, done: (_g, p) => p.hp >= p.hpMax, stay: 9 },
     { id: 'lock', text: 'Face it, and circle it', action: 'lock', when: () => near.threat && did.has('strike'), fight: true },
     { id: 'crouch', text: 'Crouch to be quiet and small. Shade and gauze will hide you', action: 'crouch', when: () => near.prowler, stay: 8 },
-    { id: 'lens', text: 'Hold up the Lens and keep one thing in the middle', action: 'lens', when: () => near.creature && walked > 14, done: () => did.has('scan'), stay: 9 },
+    { id: 'lens', text: 'Hold up the Lens and keep one thing in the middle', action: 'lens', when: () => met > 1.2 && awake > 40 && taught('jump'), done: () => did.has('scan'), stay: 9 },
     { id: 'sleep', text: 'Sleep under the bell to mend and to put your pins back', action: 'use', when: (_g, p) => near.shelter && p.hp < p.hpMax, stay: 8 },
     { id: 'dash', text: 'Dash. You get one in the air, too', action: 'dash', when: (_g, p) => p.has('running') && jumps > 1 && walked > 22 },
     { id: 'run', text: 'Hold to sprint', action: 'dash', when: () => walked > 45 },
@@ -220,7 +239,7 @@ export function makeHints(host: HTMLElement, game: Game) {
 
   /** What's about that a lesson might be for. */
   function survey(p: Player) {
-    near.shelter = near.creature = near.hit = near.threat = near.prowler = near.bounce = false;
+    near.shelter = near.unread = near.hit = near.threat = near.prowler = near.bounce = false;
     for (const e of game.things.all as Beast[]) {
       if (e.gone || e === p || e === p.carrying) continue;
       const d = e.pos.distanceTo(p.pos);
@@ -232,7 +251,7 @@ export function makeHints(host: HTMLElement, game: Game) {
       const alive = e.tags.has('creature') && (e.hp === undefined || e.hp > 0);
       if (flat < 2.6 && e.pos.y < p.pos.y - 0.4 && (alive || e.kind === 'bell' || e.kind === 'drum' || e.tags.has('pin'))) near.bounce = true;
       if (!alive) continue;
-      if (d < 9 && e.scan && plain(e)) near.creature = true;
+      if (d < 9 && e.scan && plain(e) && !game.save.log[e.scan().id]) near.unread = true;
       const after = e.target === p && (e.menace ?? 0) >= 0.4;
       if (after && d < 14) hunted = 1.5;
       if (e.asleep || (!after && (e.scan?.().tone !== 'threat' || !plain(e)))) continue;
@@ -269,6 +288,10 @@ export function makeHints(host: HTMLElement, game: Game) {
       if (!dream) did.add(p.move);
       if (p.attack && p.attack.kind !== 'throw') did.add(p.attack.kind === 'plunge' ? 'plunge' : 'strike');
       if (p.lock) did.add('lock');
+      if (!dream) awake += dt;
+      met = near.unread ? met + dt : 0;
+      if (sewn > 0.9 && !p.mending) did.add('mend');
+      sewn = p.mending ?? 0;
       if (p.crouch) did.add('crouch');
       if (p.sprint) {
         did.add('run');

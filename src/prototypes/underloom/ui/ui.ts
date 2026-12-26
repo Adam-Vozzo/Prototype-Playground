@@ -317,7 +317,9 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
 
   function hang(show: boolean) {
     const e = show ? using : null,
-      label = e?.interact?.label ?? (e ? (e.carry ? 'Pick up' : 'Use') : '');
+      // What pressing would do now, and not what it would do if one had what it takes.
+      does = e?.interact?.ready?.() !== false ? e?.interact?.label : undefined,
+      label = does ?? (e ? (e.carry ? 'Pick up' : 'Use') : '');
     const key = e ? `${e.id}|${label}|${input.device}` : '';
     if (key !== asked) {
       asked = key;
