@@ -13,15 +13,15 @@ const NIGHT = 0x10272a;
 const PINK = HUE.wool,
   CREAM = 0xffeed8;
 
-/** Its left one. Heel at (x, z), toe towards `yaw`, `L` metres long. There is a lamp in it: it has been lived in. */
-function slipper(m: Mason, r: ShapeKit, x: number, z: number, yaw: number, L: number) {
+/** Heel at (x, z), toe towards `yaw`, `L` metres long. There is a lamp in it: it has been lived in. `side` 1 is the left one, -1 the right. */
+export function slipper(m: Mason, r: ShapeKit, x: number, z: number, yaw: number, L: number, side: 1 | -1 = 1) {
   const n = 12,
     k_ = 8,
     felt: Coat = { tex: 'felt', tint: PINK, glow: 0.42, solid: 'cloth', cell: 2 },
     // How wide it is, how high it stands, and which way it bends, from heel (0) to toe (1).
     wide = (t: number) => L * (0.15 + 0.075 * Math.sin(Math.max(0, t - 0.25) * 4.1)) * Math.min(1, Math.sqrt(Math.max(0, 1 - ((t - 0.5) / 0.5) ** 6)) + 0.001),
     high = (t: number) => (t < 0.42 ? L * 0.085 + L * 0.05 * (1 - t / 0.42) ** 2 : L * mix(0.3, 0.13, ((t - 0.42) / 0.58) ** 1.6) * Math.sqrt(Math.max(0.02, 1 - ((t - 0.42) / 0.58) ** 5))),
-    bend = (t: number) => L * 0.07 * Math.sin(t * Math.PI) - L * 0.03 * t,
+    bend = (t: number) => side * (L * 0.07 * Math.sin(t * Math.PI) - L * 0.03 * t),
     at = (t: number, u: number, s = 1): P => {
       const a = Math.PI * (1 - u);
       return [bend(t) + Math.cos(a) * wide(t) * s, 0.35 + Math.sin(a) * high(t) * s, t * L];

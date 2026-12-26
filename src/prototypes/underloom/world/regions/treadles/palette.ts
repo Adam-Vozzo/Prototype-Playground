@@ -38,7 +38,7 @@ const palettes: Record<string, Palette> = {
   /** The Right Treadle: a warm room, and over it green glass with a lake on it. */
   treadsRight: { ...air, fog: 0x14443c, fogNear: 16, fogFar: 130, far: 0x3c7c6c, sun: 0xffe2b0, sunPower: 1.1, ambient: 0x8cb4a4, ground: 0x5c7060, shadow: 0x081410, out: open },
   /** The Foot: after all that, light. Milk, and somebody very large in it. */
-  treadsFoot: { ...air, fog: 0xa4b0a8, fogNear: 6, fogFar: 74, far: 0xb4c0b4, skyTop: 0x9cacA4, skyLow: 0xccd4c4, sun: 0xfff0d0, sunPower: 1.4, ambient: 0xa4b4ac, ground: 0x84908a, shadow: 0x1c2826, out: open },
+  treadsFoot: { ...air, fog: 0xa4b0a8, fogNear: 8, fogFar: 98, far: 0xb4c0b4, skyTop: 0x9cacA4, skyLow: 0xccd4c4, sun: 0xfff0d0, sunPower: 1.4, ambient: 0xa4b4ac, ground: 0x84908a, shadow: 0x1c2826, out: open },
   /** She has lifted her foot: wet floors with the daylight in them, and black where it doesn't reach. */
   treadsDry: { ...air, fog: 0x7c988c, fogNear: 16, fogFar: 170, far: 0xa4bcac, skyTop: 0x5c7c78, skyLow: 0xc8dccc, sun: 0xffe8bc, sunPower: 1.9, ambient: 0x8cacA4, ground: 0x7c8470, shadow: 0x101a18, out: open },
 };
