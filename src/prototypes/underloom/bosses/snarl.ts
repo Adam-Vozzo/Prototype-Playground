@@ -494,6 +494,7 @@ async function make(f: Fight): Promise<Body> {
       const up = clamp(gape * 1.5 - 0.3);
       heart.move(0, mix(mix(0, -0.35, out), 0.36, up), mix(0, -0.75, out * (1 - up)));
       heart.o.scale.setScalar(1 + 0.08 * Math.sin(time * 4));
+      let lump = 1;
       if (loosed) {
         // The dark in the middle was only the shape of what was tied round it: it goes as they do, and nobody is to see a hole.
         const q = 1 - 0.94 * ease(clamp(loosed * 1.1));
@@ -502,6 +503,14 @@ async function make(f: Fight): Promise<Body> {
           o.position.divideScalar(q);
           o.scale.divideScalar(q);
         }
+        // What was tied up in there sinks with the turns and lies among them: the end comes out of the pile, not out of the air over it.
+        node.updateMatrixWorld(true);
+        const sunk = ease(clamp(loosed));
+        v.set(0, 0, 0).applyMatrix4(heart.o.matrixWorld);
+        w.set(f.at.x, f.floor + 0.42, f.at.z);
+        heart.o.position.copy(heart.o.parent!.worldToLocal(v.lerp(w, sunk)));
+        lump = 1 - 0.45 * sunk;
+        heart.o.scale.multiplyScalar(lump);
       }
       node.updateMatrixWorld(true);
 
@@ -522,7 +531,7 @@ async function make(f: Fight): Promise<Body> {
       end.step(dt, R, f.floor + 0.1);
       end.pose();
       // Put away until it is wanted.
-      J('G0').o.scale.setScalar(Math.max(0.02, out));
+      J('G0').o.scale.setScalar(Math.max(0.02, out / lump));
       for (const [i, a] of arms.entries()) {
         reach(i, dt);
         R.setFromMatrixPosition(a.root.o.matrixWorld);

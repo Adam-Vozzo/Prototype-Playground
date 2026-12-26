@@ -49,16 +49,34 @@ async function jump(x, y, z, dx, dz, below) {
   out.push([w.here.id, 'land', d.at.toArray().map((n) => +n.toFixed(1))]);
 }
 await jump(12.1, 13.3, 4, -8, 0, 5);
+// The Stair as somebody walks it who has never been here: up the middle of the carpet, over the board somebody laid where a tread is gone, and on.
+// Every leg has a name, and the first one that isn't reached ends the walk: what comes after it would only say so again.
+const FOOT = [['round the newel', [-5, 0, -10]], ['to the foot of the stair', [-5, 0, 9.5]], ['in front of the first flight', [-10, 0, 9.5]], ['up the first flight', [-10, 8.5, -10]]],
+  ON = [
+    ['the first tread of the second flight', [-5.6, 10.2, -10]],
+    ['the tread before the gap', [-3.2, 11.9, -9.4]],
+    ['over the board', [2.4, 15.3, -8.5]],
+    ['the last tread of the second flight', [5.6, 17, -10]],
+    ['the landing at the window', [10, 17, -10]],
+    ['up the third flight', [10, 25.5, 10]],
+    ['along the south wall', [4, 25.5, 10]],
+    ['up the last flight', [4, 34, -10]],
+  ];
+async function stair(legs) {
+  for (const [name, at] of legs)
+    if (!(await d.go([at]))) return d.fail(`the Stair, ${name}: not reached, came as far as ${d.at.toArray().map((n) => n.toFixed(1)).join(', ')}`);
+  return true;
+}
 for (const how of ['turn back', 'straight on', 'sleep']) {
   await d.start('thrums.stair', 'th-2');
-  await d.go([[-5, 0, -10], [-5, 0, 9.5], [-10, 0, 9.5], [-10, 8.5, -10]]);
+  if (!(await stair(FOOT))) continue;
   const t = d.time, hp = p.hp;
   if (how === 'turn back') {
     await jump(-7.5, 8.6, -7.5, 4, 9, 5);
     await d.door('th-2');
     expect(w.here.id === 'thrums.combings', 'back through the arch');
   } else {
-    await d.go([[10, 17, -10], [10, 25.5, 10], [4, 25.5, 10], [4, 34, -10]]);
+    if (!(await stair(ON))) continue;
     if (how === 'straight on') {
       await d.door('th-3');
       expect(w.here.id === 'thrums.knot', 'into Knot');
