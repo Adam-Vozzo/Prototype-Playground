@@ -362,6 +362,8 @@ export class Fight {
             y = e.pos.y,
             z = e.pos.z;
           where(e.pos).y -= e.height / 2;
+          // So that whoever talks to it, and whoever films it, knows which way it looks.
+          if (e === this.body?.core) e.yaw = this.yaw;
           if (dt > 0) e.vel.set((e.pos.x - x) / dt, (e.pos.y - y) / dt, (e.pos.z - z) / dt).clampLength(0, 30);
           const live = this.stage !== 'over' && (o.live?.() ?? true);
           e.hit = live ? blow : undefined;

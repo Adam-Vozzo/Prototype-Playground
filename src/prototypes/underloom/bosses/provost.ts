@@ -9,7 +9,7 @@ import * as T from 'three';
 import type { Coat } from '../areas/mason';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
-import { away, Cord, piece, put, Wave } from './bits';
+import { away, Cord, likeness, piece, put, Wave } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
 
 const metal = { tex: 'bellmetal', tint: 0xb98f52, cell: 99, solid: false } as const satisfies Coat,
@@ -116,6 +116,9 @@ function make(f: Fight): Body {
     },
   });
   core.skin = b.shell.skin;
+  // The two ear trumpets are the face. Keep both in the close-up.
+  core.face = 1.85;
+  ring.off(likeness(game, () => core, [b.shell]));
   core.focus = (o) => o.copy(mid.position);
   const loud = (id: string) => id === 'hush' || id === 'peal' || id === 'peal2';
 
@@ -333,9 +336,13 @@ const plan: BossPlan = {
       { at, yaw } = middle(r, 'provost');
     let t = 0;
     r.off(() => away(b.shell, b.tongue));
-    return r.add({
+    r.off(likeness(r.game, () => e, [b.shell]));
+    const e: Entity = r.add({
       ...(thing('scenery', new T.Group(), [], at.clone()) as Entity),
       name: 'provost',
+      yaw,
+      face: 1.85,
+      focus: (o) => o.copy(at).setY(at.y + 1.9),
       radius: 1.8,
       height: 3.4,
       update(dt: number) {
@@ -343,6 +350,7 @@ const plan: BossPlan = {
         lean(b, at, 0, yaw, 0.02 * Math.sin(t * 0.8), 0, 0.03 * Math.sin(t * 0.8 - 1));
       },
     });
+    return e;
   },
 };
 export default plan;
