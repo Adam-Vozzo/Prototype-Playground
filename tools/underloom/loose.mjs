@@ -47,7 +47,7 @@ try {
       wrong += tell(id, heaps(tris, 0.35).slice(1).filter((q) => q.flat > 0.6), r.plan.at);
     }
   if (!flags.includes('--in')) {
-    const { sketch } = await load('world/vistas.ts'),
+    const { sketch } = await load('world/vistas/sketch.ts'),
       { sheetNames } = await load('world/vistas/brush.ts'),
       it = sketch(atlas);
     let s = it.next();

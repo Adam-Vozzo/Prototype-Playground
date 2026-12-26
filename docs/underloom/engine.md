@@ -23,6 +23,7 @@ world/regions/<region>/shapes.ts   export default { room: Shape }      may impor
 world/regions/<region>/index.ts    export default { room: Live }       may import anything
 world/kits/*.ts             building pieces for shapes, shared by regions
 world/vistas.ts             each region's landmark as a far silhouette at its true position
+world/vistas/sketcher.ts    draws all of that in a worker of its own, once (sketch.ts); the page only hands it to the card, one list to a picture. No three.js in what it imports
 ```
 
 ## Rules

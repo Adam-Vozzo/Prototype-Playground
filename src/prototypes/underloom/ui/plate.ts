@@ -12,7 +12,7 @@ export const PLATE = { w: 88, h: 66 },
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 /** Cut a plate out of the picture on the canvas. Only just after a frame is drawn is there anything there. */
-export function engrave(from: HTMLCanvasElement, x: number, y: number, w: number, h: number, size = PLATE): string {
+export function engrave(from: CanvasImageSource, x: number, y: number, w: number, h: number, size = PLATE): string {
   const { w: W, h: H } = size;
   // twice as fine as needed, so that thin things survive the shrinking
   const c = Object.assign(document.createElement('canvas'), { width: W * 2, height: H * 2 }).getContext('2d', { willReadFrequently: true })!;
@@ -108,6 +108,17 @@ export function makePress(game: Game) {
     game.bus.on('sleep', () => ask('bed', 1.2)),
     game.bus.on('area', () => (want = want.filter((w) => !w.e))),
   ];
+  /** Kept small on the card now, cut a little later: reading the picture back at once holds up the game until all of it is drawn, 20 ms. */
+  const cut = (key: string, canvas: HTMLCanvasElement, x: number, y: number, w: number, h: number, size = PLATE) => {
+    const at = { resizeWidth: size.w * 2, resizeHeight: size.h * 2, resizeQuality: 'high' } as const;
+    createImageBitmap(canvas, x, y, w, h, at)
+      .then((still) => new Promise<ImageBitmap>((r) => setTimeout(r, 120, still)))
+      .then((still) => {
+        plates()[key] = engrave(still, 0, 0, still.width, still.height, size);
+        still.close();
+      })
+      .catch(() => {});
+  };
   return {
     take(canvas: HTMLCanvasElement, dt: number) {
       const region = hereOf(game)?.split('.')[0];
@@ -119,12 +130,12 @@ export function makePress(game: Game) {
       const { width: W, height: H } = canvas;
       if (w.e) {
         const f = w.e.gone ? null : frameOf(w.e, game.camera, W, H);
-        if (f) plates()[w.key] = engrave(canvas, f.x, f.y, f.w, f.h);
+        if (f) cut(w.key, canvas, f.x, f.y, f.w, f.h);
         else if (w.left > 0) return;
       } else if (game.player.hp > 0) {
         const wide = Math.min(W, (H * VIEW.w) / VIEW.h),
           tall = (wide * VIEW.h) / VIEW.w;
-        plates()[w.key] = engrave(canvas, (W - wide) / 2, (H - tall) / 2, wide, tall, VIEW);
+        cut(w.key, canvas, (W - wide) / 2, (H - tall) / 2, wide, tall, VIEW);
       }
       want.shift();
     },
