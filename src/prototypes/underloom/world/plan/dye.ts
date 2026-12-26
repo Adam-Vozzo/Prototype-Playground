@@ -107,7 +107,7 @@ const dye: RegionPlan = {
     },
     sluicehead: {
       name: 'Sluice Head', role: 'way', mins: 4, secs: 14,
-      palettes: { '#dyer': 'dyeDrained' },
+      palette: 'dyeSluice',
       idea: 'Where the colours go when they are finished with. A wheel, a gate, and a long wet slope into the dark.',
       items: [{ id: 'dy-lint-2', kind: 'lint', what: 80, needs: 'plumb' }],
       life: { mordant: 1, eel: 1 },
