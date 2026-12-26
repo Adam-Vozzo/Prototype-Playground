@@ -124,19 +124,21 @@ function trunk(a: number, y: number, lift = 0): V3 {
   const k = clamp((y - TRUNK[i][0]) / (TRUNK[i + 1][0] - TRUNK[i][0]), 0, 1),
     q = along.getPoint((i + k) / (TRUNK.length - 1)),
     low = 1 - smoothstep(y, 0.9, 1.5),
-    fold = 0.02 * low * Math.sin(a * 9 + y * 2.2) + 0.012 * Math.sin(a * 4 - y * 5);
-  return v3(Math.sin(a) * (q.x + fold + lift), y, Math.cos(a) * (q.y + fold + lift) + q.z);
+    fold = 0.02 * low * Math.sin(a * 9 + y * 2.2) + 0.012 * Math.sin(a * 4 - y * 5),
+    // Under the dye it draws in: when he leans out, his hem mustn't come through the bottom of the vat.
+    hem = lerp(0.42, 1, smoothstep(y, -0.44, -0.02));
+  return v3(Math.sin(a) * (q.x + fold + lift) * hem, y, (Math.cos(a) * (q.y + fold + lift) + q.z) * hem);
 }
 const round = (u: number) => (u - 0.5) * tau;
 /** How far up it has crept: cloth drinks. */
 const crept = (a: number, y: number) => 1 - smoothstep(y + 0.09 * Math.sin(a * 5 + 1) + 0.05 * Math.sin(a * 13), 0.42, 0.98);
 
 export function* trunkOf(m: Dyed): Slow {
-  yield* sheet(m, 44, 24, cloth, (u, v) => trunk(round(u), lerp(-0.55, 1.9, v)), {
+  yield* sheet(m, 44, 24, cloth, (u, v) => trunk(round(u), lerp(-0.42, 1.9, v)), {
     uv: [3, 1.6],
     tint: (u, v) => {
       const a = round(u),
-        y = lerp(-0.55, 1.9, v);
+        y = lerp(-0.42, 1.9, v);
       return m.two(both(COAT, FOLD, 0.5 - 0.5 * Math.sin(a * 9 + y * 2.2)), 0.85 * crept(a, y));
     },
   });
@@ -150,14 +152,14 @@ export function* trunkOf(m: Dyed): Slow {
     cloth,
     (u, v) => {
       const s = u * 2 - 1,
-        y = lerp(-0.4, top(s), v);
+        y = lerp(-0.36, top(s), v);
       return trunk(s * wide(y), y, 0.035 + 0.012 * Math.sin(s * 8 + y));
     },
     {
       uv: [1.6, 1],
       tint: (u, v) => {
         const s = u * 2 - 1,
-          y = lerp(-0.4, top(s), v);
+          y = lerp(-0.36, top(s), v);
         return m.two(both(both(APRON, COAT, 0.35 + 0.35 * Math.sin(s * 8 + y)), HEM, v > 0.95 || Math.abs(s) > 0.95 ? 1 : 0), 0.9 * crept(s * 1.4, y));
       },
     },

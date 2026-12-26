@@ -35,18 +35,21 @@ async function dyer(ring: Ring) {
       for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) m.bar([x * 0.95 - 0.1, 0.24, z * 0.95], [x * 0.95 + 0.1, 0.24, z * 0.95], 0.24, hoop, 10);
     }),
     dye = piece(m, () => round(1.6)),
-    paddle = piece(m, () => {
-      m.bar([0, 0, -1.4], [0, 0, 4.3], 0.075, pole, 7);
+    paddle = piece(m, () => m.bar([0, 0, -1.4], [0, 0, 0], 0.075, pole, 7)),
+    /** From his upper hand down: what is under when he stirs, or it would come out through the bottom of the vat. */
+    blade = piece(m, () => {
+      m.bar([0, 0, 0], [0, 0, 4.3], 0.075, pole, 7);
       m.box(0, -0.06, 5.1, 0.95, 0.12, 1.8, pole);
     }),
     soaked = piece(m, () => m.box(0, -0.08, 5.35, 1, 0.16, 1.36, wet));
   await ring.breath?.();
   const { body, shirt, head, lids, eyes, arms, steeping } = await him(m, ring.breath && (() => ring.breath!())),
     who = [body, shirt, head, lids, ...eyes, ...arms.flatMap((a) => [a.one, a.two, a.hand])],
-    all = [vat, dye, paddle, soaked, ...who];
+    all = [vat, dye, paddle, blade, soaked, ...who];
   const shoulder = new T.Vector3(),
     grip = new T.Vector3(),
     along = new T.Vector3(),
+    end = new T.Vector3(),
     back = new T.Vector3(),
     side = new T.Vector3(),
     turned = new T.Matrix4(),
@@ -125,10 +128,20 @@ async function dyer(ring: Ring) {
       head.node.position.set(0, 1.86, 0.06).applyMatrix4(body.node.matrixWorld);
       head.node.rotation.set(bend * 0.4 + nod, yaw, 0, 'YXZ');
       head.node.updateMatrixWorld(true);
-      point(paddle.node, hold, tip);
-      soaked.node.position.copy(paddle.node.position);
-      soaked.node.quaternion.copy(paddle.node.quaternion);
-      along.copy(tip).sub(hold).normalize();
+      // Either it stands in the vat, or it goes out over the rim: never through the staves.
+      const out = Math.hypot(tip.x - at.x, tip.z - at.z),
+        near = Math.hypot(hold.x - at.x, hold.z - at.z),
+        rim = hold.y - ((hold.y - at.y - 1.56) * Math.max(0, out - near)) / Math.max(0.3, 1.85 - near);
+      end.copy(tip).setY(Math.max(tip.y, mix(tip.y, rim, ease(clamp((out - 1.12) / 0.25)))));
+      point(paddle.node, hold, end);
+      along.copy(end).sub(hold).normalize();
+      const inside = (1 - ease(clamp((out - 1.32) / 0.5))) * (1 - ease(clamp((tip.y - at.y - 1.3) / 1))),
+        deep = clamp((hold.y - at.y - 0.64) / Math.max(0.2, -along.y), 1, 6);
+      for (const p of [blade, soaked]) {
+        p.node.position.copy(paddle.node.position);
+        p.node.quaternion.copy(paddle.node.quaternion);
+        p.node.scale.z = mix(1, deep / 6, inside);
+      }
       arms.forEach((a, i) => {
         shoulder.set(i ? -0.58 : 0.58, 1.42, 0.02).applyMatrix4(body.node.matrixWorld);
         grip.copy(hold).addScaledVector(along, i ? 0.7 : -0.5);
@@ -320,9 +333,11 @@ async function make(f: Fight): Promise<Body> {
         quick = 8,
         nod = 0;
       const a = time * 1.7;
-      at(w, 0.95 + Math.cos(a) * 0.3, Math.sin(a) * 0.5, stage === 'talks' ? 1.55 : 2.55); // Lower while he talks: not in front of his face.
-      v.copy(w);
-      at(v, 0.75 + Math.cos(a) * 0.95, Math.sin(a) * 0.95, -0.2 + 0.9);
+      // While he talks he holds it lower and aslant: not in front of his face, and his hands over the rim.
+      if (stage === 'talks') at(w, 0.95 + Math.cos(a) * 0.08, 0.5 + Math.sin(a) * 0.14, 2.02);
+      else at(w, 0.95 + Math.cos(a) * 0.3, Math.sin(a) * 0.5, 2.55);
+      if (stage === 'talks') at(v, 0.75 + Math.cos(a) * 0.15, -0.35 + Math.sin(a) * 0.25, 0.7);
+      else at(v, 0.62 + Math.cos(a) * 0.28, Math.sin(a) * 0.62, 0.7);
       const grip = w.clone(),
         end = v.clone();
       if ((id === 'slap' || id === 'slap2') && (busy || spent)) {
@@ -364,8 +379,8 @@ async function make(f: Fight): Promise<Body> {
       if (idle) nod = 0.12;
       if (won && stage === 'over') {
         // Leaning on it, and it isn't in front of his face any more.
-        at(grip, 0.92, 0.42, 1.8);
-        at(end, 1, -0.4 + 0.25 * Math.sin(time * 0.6), 0.65);
+        at(grip, 0.92, 0.5, 2.02);
+        at(end, 0.85, -0.35 + 0.2 * Math.sin(time * 0.6), 0.65);
         [lean, nod, quick] = [0.12, SAD(time), 3];
       }
       bow += (nod - bow) * damp(9, dt);
@@ -534,9 +549,9 @@ const plan: BossPlan = {
         t += dt;
         const s = Math.sin(yaw),
           c = Math.cos(yaw);
-        const over = -0.4 + 0.25 * Math.sin(t * 0.6);
-        a.set(at.x + s * 0.92 + c * 0.42, at.y + 1.8, at.z + c * 0.92 - s * 0.42);
-        b.set(at.x + s + c * over, at.y + 0.65, at.z + c - s * over);
+        const over = -0.35 + 0.2 * Math.sin(t * 0.6);
+        a.set(at.x + s * 0.92 + c * 0.5, at.y + 2.02, at.z + c * 0.92 - s * 0.5);
+        b.set(at.x + s * 0.85 + c * over, at.y + 0.65, at.z + c * 0.85 - s * over);
         d.stand(at, yaw, 0, 0.12, a, b, SAD(t));
         const { pos } = r.game.player;
         d.look(dt, pos.distanceTo(at) < 14 ? a.copy(pos).setY(pos.y + 0.9) : null, 0.4, 0);
