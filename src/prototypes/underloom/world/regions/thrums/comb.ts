@@ -17,14 +17,14 @@ const horn: Coat = { tex: 'roving', tint: 0xd8a06a, solid: 'wood', cell: 99, glo
 
 type Ring = [y: number, w: number, d: number, x?: number, z?: number];
 /** A stack of outlines pulled up along y: `w` and `d` across, `p` 2 for an oval up to about 8 for nearly a box. Its paint goes round it. */
-export function loft(m: Mason, rings: Ring[], coat: Coat, o: { p?: number; n?: number; cap?: Coat | false; foot?: boolean; along?: boolean; wob?: number; wave?: number; /** Round to the eye, not in facets. */ soft?: boolean; /** Its colour by ring, 0 the first and 1 the last. */ look?: (t: number, i: number) => number } = {}) {
+export function loft(m: Mason, rings: Ring[], coat: Coat, o: { p?: number; n?: number; cap?: Coat | false; foot?: boolean; along?: boolean; wob?: number; wave?: number; /** Round to the eye, not in facets. */ soft?: boolean; /** Its points as far from each other on a flat side as at a corner. */ even?: boolean; /** Its colour by ring, 0 the first and 1 the last. */ look?: (t: number, i: number) => number } = {}) {
   const [p, n] = [o.p ?? 4, o.n ?? 16],
     size = coat.uv ?? 3,
-    around = (v: number) => Math.sign(v) * Math.abs(v) ** (2 / p),
+    around = (v: number, w: number) => (o.even ? v / (Math.abs(v) ** p + Math.abs(w) ** p) ** (1 / p) : Math.sign(v) * Math.abs(v) ** (2 / p)),
     at = (r: Ring, i: number): P => {
       const a = ((i % n) / n) * TAU + Math.PI / n,
         q = 1 + (o.wob ?? 0) * Math.sin(a * 3 + r[0] * 1.7);
-      return [(r[3] ?? 0) + (around(Math.sin(a)) * r[1] * q) / 2, r[0] + (r !== rings[rings.length - 1] ? (o.wave ?? 0) * Math.sin(a * 2 + rings[0][0] * 2.3) : 0), (r[4] ?? 0) + (around(Math.cos(a)) * r[2] * q) / 2];
+      return [(r[3] ?? 0) + (around(Math.sin(a), Math.cos(a)) * r[1] * q) / 2, r[0] + (r !== rings[rings.length - 1] ? (o.wave ?? 0) * Math.sin(a * 2 + rings[0][0] * 2.3) : 0), (r[4] ?? 0) + (around(Math.cos(a), Math.sin(a)) * r[2] * q) / 2];
     },
     most = rings.reduce((a, b) => (b[1] + b[2] > a[1] + a[2] ? b : a)),
     round = [0];
@@ -122,17 +122,47 @@ function roll(m: Mason, a: P, b: P, R: number, tint: number, o: { ends?: string;
   });
 }
 /** What was combed out and folded away: thick soft layers one on the other, flat on top. x, z the middle. */
-function batts(m: Mason, x: number, y: number, z: number, w: number, h: number, d: number, layers: number, tint: number, under = false) {
+function batts(m: Mason, x: number, y: number, z: number, w: number, h: number, d: number, layers: number, tint: number, under = false, o: { /** A colour for each but the top one, from below, and what is woven into it in bands. */ own?: [plain: number, band: number][]; /** Corded like a parcel, at these x. */ corded?: number[] } = {}) {
   const rnd = c.chance(m, x, y, z, 3),
-    H = h / layers;
+    H = h / layers,
+    sides: number[][] = [];
   for (let i = 0; i < layers; i++) {
     const top = i === layers - 1,
       [ww, dd, X, Z] = [w + (top ? 0 : (rnd() - 0.35) * 0.7), d + (top ? 0 : (rnd() - 0.35) * 0.7), x + (top ? 0 : (rnd() - 0.5) * 0.3), z + (top ? 0 : (rnd() - 0.5) * 0.3)],
       lo = y + i * H,
-      own = blend(tint, c.pick(rnd, WOOL), 0.5),
+      picked = blend(tint, c.pick(rnd, WOOL), 0.5),
+      [own, band] = o.own?.[i] ?? [picked, picked],
       coat = wool(own, { glow: 0.24 }),
       crease = blend(own, 0xb0584c, 0.72);
-    loft(m, [[lo, ww - 0.7, dd - 0.7, X, Z], [lo + H * 0.16, ww - 0.16, dd - 0.16, X, Z], [lo + H * 0.5, ww + 0.1, dd + 0.1, X, Z], [lo + H * 0.84, ww - 0.1, dd - 0.1, X, Z], [lo + H, ww - 0.7, dd - 0.7, X, Z]], coat, { p: 5, n: 32, wob: 0.022, wave: H * 0.09, along: true, soft: true, foot: under, look: (t) => (t === 0 ? crease : t === 1 ? blend(own, 0xffffff, 0.3) : t < 0.3 ? blend(own, crease, 0.35) : own) });
+    const ring = (t: number, more: number): Ring => [lo + H * t, ww + more, dd + more, X, Z];
+    if (!o.own) {
+      loft(m, [ring(0, -0.7), ring(0.16, -0.16), ring(0.5, 0.1), ring(0.84, -0.1), ring(1, -0.7)], coat, { p: 5, n: 32, wob: 0.022, wave: H * 0.09, along: true, soft: true, foot: under, look: (t) => (t === 0 ? crease : t === 1 ? blend(own, 0xffffff, 0.3) : t < 0.3 ? blend(own, crease, 0.35) : own) });
+      continue;
+    }
+    // Folded in two, so that each has a second, shallower line round it, and what it is banded with runs down both halves and doesn't quite meet.
+    const at = [0, 0.1, 0.27, 0.42, 0.5, 0.58, 0.75, 0.92, 1],
+      out = [-0.7, -0.2, 0.1, 0.02, -0.26, 0.02, 0.08, -0.2, -0.7],
+      off = rnd() * 9;
+    loft(m, at.map((t, j) => ring(t, out[j])), coat, {
+      p: 5, n: 64, wob: 0.022, wave: H * 0.09, along: true, soft: true, even: true, foot: under,
+      look: (t, i) => {
+        const j = Math.round(t * 8),
+          a = ((i + 0.5) / 64) * TAU,
+          [q, v] = [Math.sin(a), Math.cos(a)],
+          along = Math.abs(v) > Math.abs(q) ? (q / Math.abs(v)) * ww : (v / Math.abs(q)) * dd, // metres from the middle of its side
+          s = blend(own, band, smooth(0.1, 0.45, Math.sin(along * 1.25 + off + (j > 4 ? 0.4 : 0))));
+        return j === 0 ? crease : j === 4 ? blend(s, crease, 0.75) : j === 8 ? blend(s, top ? 0xffffff : crease, 0.35) : j === 1 ? blend(s, crease, 0.4) : s;
+      },
+    });
+    sides.push([X, Z, ww / 2, dd / 2, lo + H / 2]);
+  }
+  for (const [k, at] of (o.corded ?? []).entries()) {
+    const edge = ([X, Z, a, b, yy]: number[], way: number): P => [at, yy, Z + way * (b * (1 - Math.min(0.96, Math.abs((at - X) / a)) ** 5) ** 0.2 + 0.1)],
+      up = sides.map((s) => edge(s, 1)),
+      last = sides[sides.length - 1],
+      over: P[] = [1, 0.5, 0, -0.5, -1].map((q) => [at + Math.sin(q * 3) * 0.05, y + h + 0.05, last[1] + q * (last[3] - 0.34)]),
+      line: P[] = [[at, y + 0.02, up[0][2] - 0.3], [at, y + H * 0.22, up[0][2]], ...up.slice(0, -1).flatMap((p, i): P[] => [p, [at, (p[1] + up[i + 1][1]) / 2, (p[2] + up[i + 1][2]) / 2 - 0.05]]), up[up.length - 1], [at, y + h - 0.12, up[up.length - 1][2] - 0.14], ...over, edge(last, -1)];
+    for (const s of [-0.09, 0.09]) c.tube(m, line.map((p, i): P => [p[0] + s + Math.sin(i * 1.9 + k + s * 9) * 0.035, p[1], p[2]]), 0.06, { tex: 'twist', tint: 0xb0503c, solid: false, cell: 99, glow: 0.3 }, { n: 5 });
   }
 }
 /** Ribbon along a line, `w` wide, with a pale edge down both sides. `side` is which way its width lies. */
@@ -332,7 +362,7 @@ export function combed(m: Mason, r: ShapeKit) {
   }
 
   /* What it combed out, caught on it: two shelves of it, and a step between. */
-  batts(m, 2.75, 0, -2, 7.7, 4.9, 6.6, 4, 0xfff0c8);
+  batts(m, 2.75, 0, -2, 7.7, 4.9, 6.6, 4, 0xfff0c8, false, { own: [[0xe08a70, 0xf4be80], [0xfcca84, 0xf0a488], [0xf0a898, 0xffdca0], [0xfff0c8, 0xffdca0]], corded: [0.55] });
   batts(m, 10, 0, -4.2, 6.8, 7.6, 11, 6, 0xffdca8);
   batts(m, 5.5, 4.9, -3.6, 2.2, 1.45, 3.3, 1, 0xffb49c);
 

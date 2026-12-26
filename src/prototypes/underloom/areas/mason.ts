@@ -459,6 +459,7 @@ export class Mason {
       skin = new Skin();
     skin.uniforms.uThin.value = solid ? 0 : 1;
     this.skins.push(skin);
+    this.parts.push(node);
     for (const b of cap.batches.values()) {
       const mesh = new T.Mesh(geometry(b, null), skin.material(b.tex === 'plain' ? null : texture(b.tex), { double: b.double, glow: Math.max(...b.glow) }));
       node.add(mesh);
@@ -482,6 +483,7 @@ export class Mason {
     }
   }
   private owners = new Map<Skin, T.Object3D>();
+  private parts: T.Group[] = [];
   /** Put a part into the world. */
   place(part: { node: T.Group; skin: Skin }, x: number, y: number, z: number, yaw = 0) {
     part.node.position.copy(this.world(x, y, z));
@@ -558,12 +560,17 @@ export class Mason {
   }
   dispose() {
     this.group.traverse((o) => {
-      if (o instanceof T.Mesh) {
+      // Snow is points, and a thread a line.
+      if (o instanceof T.Mesh || o instanceof T.Points || o instanceof T.Line) {
         o.geometry.dispose();
+        if (o instanceof T.InstancedMesh) o.dispose();
         for (const m of [o.material].flat()) (m as T.Material).dispose();
       }
     });
     this.group.removeFromParent();
+    // Many a part hangs on some thing or other, and not in the group: a lever, a seal, a limb of an opponent.
+    for (const p of this.parts) for (const o of p.children) if (o instanceof T.Mesh) o.geometry.dispose();
+    this.parts = [];
   }
 }
 export function solidGeometry(c: Collider) {

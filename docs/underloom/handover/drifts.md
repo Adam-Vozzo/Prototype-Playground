@@ -22,6 +22,7 @@ All rooms built and furnished. `room.mjs drifts`: nothing wrong.
 | vent | both ways, both states, 27 December: up by the chain with no stitch of its own; down with catch (the ring) or with ladder (three goes up the wall by the rungs, across to the perch, kick the weight) | Breath with the bell untested |
 | thicket, ermineden, whiteout, walk | all pairs of doors, 26 December (running+tacking+wick) | ermineden 5>16 failed because its way climbed over the stair's own rail; it goes round by the foot now |
 | all, after `#carder` | field, mill, thicket, walk, ermineden: all pairs of doors, 26 December; dr-notion-bodkin taken | the White Den's stair hung 2.4 m up and its bales 1.6 m, so nobody got through; both reach the boards now. Works, White-Out and Blow Room walked since; belt side not |
+| all, each stitch alone | every door and thing once with each stitch the plan promises and no other, 27 December (`checks/needs.js`), also with a jump 0.3 m lower | dr-patch-thicket: dash through the wall of lint. dr-lint-2: over the turning drums and a throw. dr-temper-white: warm by a lamp first |
 
 ## The verdict's twelve mends (`score/drifts-verdict.md`), done 27 December
 - **White-Out**: `closing()` in `moving.ts` hangs a white page behind the Thicket's arch and closes the air before the sill, both ways, also at a dash. `stream.ts` hides the far country while a `blind` cloud is up.

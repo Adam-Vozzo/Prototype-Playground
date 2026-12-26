@@ -213,8 +213,14 @@ const lives: Lives = {
   hoist(r) {
     furnish(r);
     const { x, z, size, stops } = CAGE,
-      side = z + size / 2 + 1,
-      ride = r.ride({
+      side = z + size / 2 + 1;
+    // Whoever comes in from the town steps on to it. A latch lifted by a leap from the landing, and it had never been called: then it has been now.
+    r.onEnter((from) => {
+      if (from !== 'selvage.town') return;
+      r.set('head', 1);
+      ride.locked = false;
+    });
+    const ride = r.ride({
         id: 'cage',
         at: [x, stops[2], z],
         size: [size, size],
@@ -224,7 +230,7 @@ const lives: Lives = {
         calls: [[x - 2.2, stops[2], side], null, [x - size / 2 - 0.9, stops[0], z + 1.4]],
         names: ['Up to the head', 'Selvage, 1 Floor', 'Down to the Run'],
         get meet() {
-          return !!r.get('head');
+          return !!r.get('head') && 'now';
         },
         build: () => cage(r, size),
       }),

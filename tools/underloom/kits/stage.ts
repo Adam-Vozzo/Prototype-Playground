@@ -25,6 +25,7 @@ import { Atlas } from '../../../src/prototypes/underloom/world/atlas';
 import { shapeRoom, type Shaped } from '../../../src/prototypes/underloom/world/bake';
 import { regions } from '../../../src/prototypes/underloom/world/plan';
 import { makeOutside } from '../../../src/prototypes/underloom/world/vistas';
+import { draw } from '../../../src/prototypes/underloom/world/vistas/sketch';
 import type { Outside, P3, RegionPlan, Shape } from '../../../src/prototypes/underloom/world/types';
 
 export interface View {
@@ -102,7 +103,7 @@ let country: Outside | null = null,
 function outside(spot: P3) {
   const atlas = new Atlas(regions);
   if (!country) {
-    const run = makeOutside(null, atlas);
+    const run = makeOutside(null, atlas, draw);
     let step = run.next();
     while (!step.done) step = run.next();
     country = step.value;

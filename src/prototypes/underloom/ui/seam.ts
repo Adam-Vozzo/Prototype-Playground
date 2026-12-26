@@ -13,7 +13,8 @@ const N = 40,
   H = 24,
   MID = 12,
   X0 = 7;
-const LINGER = 0.5;
+const LINGER = 0.5,
+  SHADE = 'rgb(15 12 9 / 0.45)';
 
 export function makeSeam(host: HTMLElement, game: Game) {
   const p = pen(W, H),
@@ -81,6 +82,8 @@ export function makeSeam(host: HTMLElement, game: Game) {
         p.dot(x, edge, x % 3 ? '#5d5140' : '#74664f');
         for (let k = 1; k < 5; k++) p.dot(x, edge + s * k, (x + k) % 2 ? ink.cloth3 : ink.cloth2);
         p.dot(x, edge + s * 5, fray ? ink.cloth3 : ink.void);
+        // Its shadow is painted, not a CSS filter: Chromium builds the shader for one of those the first time it is shown, which stopped every great fight for a tenth of a second.
+        p.dot(x, edge + s * (fray ? 7 : 6), SHADE);
         if (!fray) continue;
         p.dot(x, edge + s * 6, ink.void);
       }
