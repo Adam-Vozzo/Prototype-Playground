@@ -4,7 +4,7 @@ import type { Species } from '../../../game/types';
 import { hand, person } from '../../../story';
 import type { Lives, Room } from '../../types';
 import { iron, oak, tau, tube, turned, type P } from './bed';
-import { beams, crankshaft, divingBell, ebb, flap, follower, furnish, glance, leftPedal, marks, paddles, rightPedal, spots, streams, thud, weights, wick, windlass } from './things';
+import { beams, crankshaft, divingBell, ebb, flap, follower, furnish, glance, leftPedal, marks, paddles, rightPedal, spots, streams, thud, watch, weights, wick, windlass } from './things';
 import { CLIMB } from './street';
 
 /** Whoever the plan has living here, by the marks the shape left with their names. */
@@ -146,7 +146,7 @@ const lives: Lives = {
     furnish(r);
     const { m } = r,
       at = r.mark('lift').at.clone().sub(r.p(0, 0, 0));
-    r.ride({
+    const ride = r.ride({
       id: 'treadwheel',
       at: [at.x, at.y + 0.3, at.z + 0.1],
       size: [6.8, 8.2],
@@ -166,6 +166,11 @@ const lives: Lives = {
         turned(m, 0, 5.3, 0, [[0, 0.5], [0.4, 0.3], [0.9, 0.12]], 8, { ...iron, cell: 99 });
       },
     });
+    watch(r, ride, Math.PI / 2 + 0.12, 0);
+    // Straight ahead, and up.
+    glance(r, 'tr-14', Math.PI / 2, -0.24);
+    r.read('tr-scarf', r.p(8, 3, 0), { title: 'A Scarf', sort: 'ELEVEN PICTURES', text: 'It goes up, and so do you. A foot, a house, a tram, a lamp, two people holding hands. Then water, and after that it is fish for a while.' }, 2.4);
+    r.read('tr-needles', r.p(7, 193.2, 3), { title: 'Two Needles', sort: 'STILL IN IT', text: 'The last picture isn’t done. There is a hat, and most of a face under it. She has had to guess the ears.' }, 2);
     // It gets fainter, and about half way there is one that doesn't come.
     thud(r, () => Math.max(0, 0.8 - (r.game.player.pos.y - r.box.min.y) / 110));
     r.read('tr-wheel', r.p(-1, 3, -1.4), { title: 'A Treadwheel', sort: 'YOU WALK, IT GOES UP', text: 'Built by people who had a lake to walk about on the bottom of and wanted, now and then, to see what was at the top of it.' }, 1.4);

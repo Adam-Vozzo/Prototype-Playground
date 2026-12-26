@@ -30,7 +30,7 @@ const palettes: Record<string, Palette> = {
   /** In the red shade of the Roll. */
   treadsBeam: { ...air, fog: 0x34181a, fogNear: 14, fogFar: 120, far: 0x6c3430, skyTop: 0x1c0e10, skyLow: 0x8c5048, sun: 0xffd0a8, sunPower: 0.9, ambient: 0x9c7c78, ground: 0x64483e, shadow: 0x12080a },
   /** A shaft of planks, brown to the top. */
-  treadsClimb: { ...air, fog: 0x3a3022, fogNear: 14, fogFar: 170, far: 0x54452e, sun: 0xffe0b0, sunPower: 1, ambient: 0x9c8e74, ground: 0x665842, shadow: 0x1c160e },
+  treadsClimb: { ...air, fog: 0x3a3022, fogNear: 14, fogFar: 170, far: 0x54452e, sun: 0xffe0b0, sunPower: 1.2, ambient: 0xb4a488, ground: 0x665842, shadow: 0x1c160e },
   /** Crank Hall: blue black, and copper in it. */
   treadsCrank: { ...air, fog: 0x15303a, fogNear: 18, fogFar: 170, far: 0x2c5460, sunPower: 1, ambient: 0x84acb4, ground: 0x546c6c, shadow: 0x070f12, out: open },
   /** The Left Treadle: what the dyers have let go of for eleven generations. */

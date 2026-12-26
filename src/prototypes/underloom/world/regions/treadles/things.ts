@@ -84,6 +84,19 @@ export function glance(r: Room, door: string, yaw: number, pitch: number) {
     c.pitch += (pitch - c.pitch) * k_;
   });
 }
+/** While `ride` takes the hero up, the picture stays on what there is to see on the way. Once they turn it themselves it is theirs, until the next time. */
+export function watch(r: Room, ride: Ride, yaw: number, pitch: number) {
+  const { rigging: c, input, player: p } = r.game;
+  let theirs = false;
+  r.every((dt) => {
+    if (!ride.moving || !ride.aboard(p.pos)) return void (theirs = false);
+    if (input.look.x || input.look.y) theirs = true;
+    if (theirs) return;
+    const left = Math.atan2(Math.sin(yaw - c.yaw), Math.cos(yaw - c.yaw));
+    c.yaw += Math.sign(left) * Math.min(Math.abs(left) * 1.6, 1.4) * dt;
+    c.pitch += (pitch - c.pitch) * (1 - Math.exp(-dt * 1.4));
+  });
+}
 /** Daylight one can see, standing under every hole it falls through. */
 export function beams(r: Room, mark: string, o: { long: number; wide: number; color: number; level: number; lean?: P3; up?: number }): T.Mesh[] {
   const way = new T.Vector3(...(o.lean ?? [0.08, -1, 0.05]));

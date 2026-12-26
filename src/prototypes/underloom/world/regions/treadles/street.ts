@@ -5,6 +5,20 @@ import { bench, festoon, pillarBox, rose, wool } from './town';
 import { after, b, barrel, beam, brick, bubbles, c, chance, dark, deck, deco, flood, g, HUE, iron, k, knee, level, light, oak, piers, setts, shade, sheen, shelf, silt, slabs, steps, stone, tau, tile, tilted, tube, turned, walling, type Box, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
+/** What is knitted into the scarf in the Climb, a picture to a generation, from the bottom up. The last isn't finished. */
+const KNIT = [
+  '....###.....|....###.....|....###.....|....###.....|....####....|....######..|...########.|...#########|...#########',
+  '.....##.....|....####....|...######...|..########..|.##########.|..#......#..|..#.##...#..|..#.##...#..|..########..',
+  '.....#......|......#.....|############|#.##.##.##.#|#.##.##.##.#|############|############|..##....##..|..##....##..',
+  '.....##.....|...######...|..#......#..|..#..##..#..|..#.####.#..|..#..##..#..|..########..|....####....|...######...',
+  '..##....##..|.####..####.|.####..####.|..##....##..|.####..####.|############|.####..####.|.#..#..#..#.|.#..#..#..#.',
+  '...##.......|..#..#...##.|.#....#.#..#|#......#....|...##.......|..#..#...##.|.#....#.#..#|#......#....|............',
+  '......##....|....####...#|..########.#|.#.#########|############|..########.#|....####...#|......##....|............',
+  '.....#......|.....##.....|.....###....|.....####...|.....#####..|.....#......|############|.##########.|..########..',
+  '....####....|...######...|..##.##.##..|..########..|...######...|....####....|.....##.....|.....##.....|...######...',
+  '.....##.....|....####....|....####....|.....##.....|...######...|..########..|..########..|...######...|..########..',
+  '.....##.....|....####....|....####....|...######...|.##########.|...#.##.#...|...######...|....#..#....|............',
+];
 /** Stops of the treadwheel lift, from the bottom. */
 export const CLIMB = [0, 64, 128, 192];
 
@@ -286,14 +300,64 @@ const shapes: Shapes = {
     }
     light(m, r, -7.4, 0, 3, 3.4, { reach: 14, power: 2.2 });
     light(m, r, 7.4, 0, -7, 3.4, { reach: 14, power: 1.8 });
+    // The scarf. Somebody down there has been at it for eleven generations and has had it hung up out of the wet, as it grew: it goes with one all the way.
+    const S = 18,
+      ROW = 3,
+      // It sways, in straight pieces, so that what is knitted in lies on it.
+      sway = (h: number) => { const k0 = Math.floor((h - 2.6) / ROW + 1e-6), t = (h - 2.6) / ROW - k0, at = (n: number) => [8.75 - Math.sin(n * 0.7) * 0.2, Math.sin(n * 0.26) * 0.5], [p, q] = [at(k0), at(k0 + 1)]; return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; },
+      pink = [0xff5f78, 0xf4e2c0, 0xe0485c, 0xf2b84c, 0xff7f8c, 0x5fa8a0, 0xff5f78, 0xf4e2c0, 0xd84a58, 0xf2b84c, 0xff6f84],
+      face = (z: number, h: number): P => [sway(h)[0], h, z + sway(h)[1]],
+      knit = (tint: number, glow = 0.12): Coat => ({ tex: 'stockinet', tint, glow, solid: false, cell: 6, uv: 1.6 });
+    KNIT.forEach((picture, i) => {
+      const y0 = 2.6 + i * S,
+        last = i === KNIT.length - 1,
+        ground = knit(pink[i]),
+        figure = deco({ ...knit(i % 2 ? 0xa83448 : 0xfff0d4, 0.26), cell: 99 });
+      for (let j = 0; j < (last ? 4 : 6); j++) {
+        const [h0, h1] = [y0 + ROW * j, y0 + ROW * (j + 1)];
+        for (const [a, e] of [[-3.2, 0], [0, 3.2]]) m.quad(face(a, h0), face(e, h0), face(e, h1), face(a, h1), ground);
+      }
+      // A stripe where one leaves off and the next begins.
+      if (!last) for (const [h, w, t] of [[S - 1.1, 0.5, 0xfff0d4], [S - 0.35, 0.5, 0x7c2438]]) {
+        const lift = (p: P): P => [p[0] - 0.05, p[1], p[2]];
+        m.quad(lift(face(-3.2, y0 + h)), lift(face(3.2, y0 + h)), lift(face(3.2, y0 + h + w)), lift(face(-3.2, y0 + h + w)), { ...figure, tint: t });
+      }
+      const rows = picture.split('|');
+      rows.forEach((row, n) => {
+        const u = 0.48,
+          t = 0.92,
+          h = y0 + (last ? 3 : 4) + (rows.length - 1 - n) * t;
+        for (const run of row.matchAll(/#+/g)) {
+          // North is to the left of whoever looks at it.
+          const [a, e] = [-2.88 + run.index * u, -2.88 + (run.index + run[0].length) * u],
+            p = (z: number, y: number): P => { const q = face(z, y); return [q[0] - 0.08, q[1], q[2]]; };
+          m.quad(p(a, h), p(e, h), p(e, h + t), p(a, h + t), figure);
+        }
+      });
+      m.lamp(4.6, y0 + 7, 0.6, [0xffb878, 0xffd0a0, 0xffdcb4, 0xffe6c8][Math.min(3, Math.floor(i / 3))], 14, 3 + i * 0.2);
+    });
+    for (let i = 0; i < 14; i++) {
+      const [x, , z] = face(-3 + i * 0.46, 2.6);
+      m.bar([x, 2.7, z], [x - 0.1, 0.9 + (i % 3) * 0.2, z + Math.sin(i * 2) * 0.12], 0.09, deco({ tex: 'twist', tint: i % 2 ? 0xfff0d4 : 0xff5f78, glow: 0.15, cell: 99 }), 4);
+    }
+    // The needles are still in it, and what is left of the ball is on the landing.
+    const brim = 2.6 + 10 * S + 4 * ROW;
+    for (const [a, e] of [[-5, 4.6], [5.2, -3.4]]) {
+      m.bar([8.4, brim - 0.5 + (a > 0 ? 0.5 : 0), a], [8.5, brim + 0.2, e], 0.13, deco({ ...oak, tint: 0xf0dca8, glow: 0.2, cell: 99 }), 6);
+      turned(m, 8.4, brim - 0.75 + (a > 0 ? 0.5 : 0), a, [[0, 0.1], [0.25, 0.3], [0.5, 0.1]], 8, deco({ tint: 0xf0482e, glow: 0.3, cell: 99 }));
+    }
+    r.mark('needles', 7.4, brim, 1);
     // Ropes and what hangs on them: the weights that make a wheel light enough for one hare.
-    for (const [x, z, h] of [[-8.4, -3, 30], [-8.4, 2.4, 84], [8.4, -2, 52], [8.4, 3, 120], [-8.4, 0, 150]]) {
+    for (const [x, z, h] of [[-8.4, -3, 30], [-8.4, 2.4, 84], [8.4, -7.4, 52], [8.4, 7, 120], [-8.4, 0, 150]]) {
       m.bar([x, h + 2.2, z], [x, 214, z], 0.07, deco({ ...iron, tint: 0xa89878, cell: 99 }), 4);
       turned(m, x, h, z, [[0, 0.5], [0.2, 0.62], [1.6, 0.56], [2, 0.2], [2.3, 0.12]], 10, deco({ ...iron, cell: 99 }));
     }
     for (let h = 32; h < 188; h += 32) c.lamp(m, r, 9.38, h, -5, { kind: 'wall', yaw: -W, color: k.hue.lamp });
     for (const h of [36, 96, 156]) m.lamp(6, h, 6, 0xa8d8cc, 26, 0.7);
-    m.lamp(0, 210, 0, 0xffe0b0, 20, 1);
+    // Day, or as good as: the top is where it gets light.
+    c.daylight(m, null, 0, 215.2, 0, 9, 8, { down: 24, color: 0xfff0d0, power: 9, n: 2 });
+    m.lamp(3, 200, -1, 0xfff0d0, 22, 5);
+    m.lamp(-4, 197, 6, 0xffe6c0, 13, 3);
   },
 };
 export default shapes;
