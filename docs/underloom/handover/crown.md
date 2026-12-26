@@ -2,7 +2,7 @@
 
 ## What this is
 The top of the loom and what is left of the mill's roof: ten rooms, the only weather in the game, the Old Kite, and the leap into the town. Everything in it is walkable; nothing in it has been judged by `look` or `architect`.
-Paths under `src/prototypes/underloom/world/regions/crown/`: `hole.ts` (gutters, walk, arch, weathercock, cellar), `high.ts` (eaves, loft, field, roost, swordarm), `roof.ts` (masts, decks, porches, rods: shared), `storm.ts` (the clock, the gusts, live copper, the Kite's tail),
+Paths under `src/prototypes/underloom/world/regions/crown/`: `hole.ts` (gutters, walk, arch, weathercock, cellar), `eaves.ts` (the Eaves), `high.ts` (loft, field, roost, swordarm), `roof.ts` (masts, decks, porches, rods: shared), `storm.ts` (the clock, the gusts, live copper, the Kite's tail),
 `index.ts` (what lives and happens), `palette.ts` (storm light). Also `world/plan/crown.ts`, `tools/underloom/checks/crown.js`, `tools/underloom/ways/crown.js`, and the score, [score/crown.md](../score/crown.md): the ideas are there, the three pictures first.
 
 ## Where it stands
@@ -12,7 +12,7 @@ Once, with `#kite` set, the bot fell past `kr-stair` in the Harness's tower; on 
 **Lightning, measured:** open lead 1 or 2 hits in 30 s; beside a rod or a live mast none; beside a headless mast 1 in 15 s, and none once a pin is stuck in it; copper 2 in 6 s; loft none. "On wood" also took one, but that was the sixth stroke, which hits anywhere in the open.
 **The Old Kite** (`arenas.js`, who=kite): standing still loses after 23 s, a careful bot wins in 51 to 57 s, it leaves On the Bias, both ways out open, nobody fights on coming back.
 
-- **Eaves**: works. A flat terrace with things on it; the first picture does not exist yet.
+- **Eaves**: remade on 26 December after picture 1: gully, tear, King Post, bright copper to the upper door and the tie beam to the lower; stair on empty windows; the gust with ribbons over a gap of 3.8 m at the top. All twelve ways between its doors walked with only running. Not judged yet.
 - **Loft**: bed, stove, 400 names, Pim, crossing one's name off after the top (the last never tried by hand). A box.
 - **Gutters**: three live copper runs, wooden stages. Works; plain.
 - **Walk**: a gust out (south half) and a side wind (north half). Works.
@@ -28,7 +28,7 @@ Once, with `#kite` set, the bot fell past `kr-stair` in the Harness's tower; on 
 Turning rooms that stand into rooms that lead. I had just changed the light. The region was grey on grey; the thought is that **the cloud sits on the Crown only, and under its edge the whole valley still lies in its gold afternoon**, so masts stand black against somebody else's sun. That is `crown.storm`: one try, one sheet of pictures, better than before, judged by nobody.
 It is still too light overhead and too brown towards the sun; the plan wants slate and clean white. To undo it: `palette: 'crown'` in the plan. The next hour would have been:
 1. **Picture 2, the King Post from the storm door**, because its bones are there: narrow the porch and bend it round the Post, a low hood that frames, a lit lamp and a figure on the stair, a darker lid.
-2. **Picture 1, the Eaves**: the slot between two slate slopes with gold at its end, then the corner. Keep the floors where they are at both ends, so that the ways still walk.
+2. Picture 1, the Eaves: done. The order of the rest is in the score, under "What stands".
 3. **Picture 3, the plank**: what each place in the valley is known by from above. The far view is `world/vistas/*`.
 4. **The Roost silent and dry** until the Kite wakes: no rain mesh there, `weather(r, { clock: false, rain: false })`, and a ring of rain round the edge that closes in. Cheap, and the best idea in the score.
 5. The Loft as the inside of a roof, the Cellar as an upturned hull. Then ribbons that warn of a gust, a second ahead of it.

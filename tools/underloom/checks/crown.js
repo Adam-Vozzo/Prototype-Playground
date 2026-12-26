@@ -108,8 +108,8 @@ if (part.includes('storm')) {
     p.hp = p.hpMax;
     return `${n} in ${seconds} s, ${stood}${n ? `, at ${hurts.join(' ')} of the fifteen` : ''}`;
   };
-  out['open lead, 30 s'] = await stand('crown.eaves', [-6, 0.1, 18], 30);
-  out['by the rod, 30 s'] = await stand('crown.eaves', [14, 0.1, 18], 30);
+  out['open lead, 30 s'] = await stand('crown.eaves', [5, 4.1, 2], 30);
+  out['by the rod, 30 s'] = await stand('crown.eaves', [1.2, 4.1, 6.6], 30);
   out['by a live mast'] = await stand('crown.walk', [4.8, 22.7, -12], 30);
   out['by a dead one'] = await stand('crown.walk', [4.8, 23.7, -24], 15);
   // The same, with a pin left in it.
