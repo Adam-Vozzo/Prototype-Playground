@@ -38,15 +38,20 @@ const palettes: Record<string, Palette> = {
   thrumsTar: room(0xd8945c, 0x8a7084, 0xc4a094, 0x2a1c2c, { fogNear: 18, fogFar: 260, vista: [20, 340], haze: 0xe0a070, out: undefined, skyTop: 0xd4a488, skyLow: 0xf8c888, grade: 0.32, faded: 0.05 }),
 /** Hemp with the evening at its back: honey above, plum where that doesn't reach, and under the floor the green of deep water. */
   thrumsHemp: room(0xd8924c, 0xb0805c, 0xe8b884, 0x34203a, { fogNear: 20, fogFar: 230, sunPower: 2.8, vista: [20, 260], haze: 0xe8a460, out: undefined, skyTop: 0xe0b080, skyLow: 0xf8cc90, grade: 0.32, faded: 0.05, low: { y: 1.5, color: 0x2f9488, thickness: 0.72, soften: 24 } }),
-  thrumsIron: room(0x3c4244, 0xaab4b4, 0xc8d2d0, 0x1c2022),
-  thrumsJars: room(0x4e3c20, 0x8c754c, 0xae9a6c, 0x1e170f),
+  /** Blue hour, and clay. */
+  thrumsIron: room(0x6468a8, 0x6c70a8, 0xb0a8d8, 0x201c40, { fogNear: 16, fogFar: 170, sun: 0xffb880, sunPower: 2, vista: [16, 170], haze: 0xb090b8, out: undefined, skyTop: 0x8080c0, skyLow: 0xffb890, grade: 0.32, faded: 0.05 }),
+  /** Aubergine, and every colour there is, shut in. */
+  thrumsJars: room(0x7c4868, 0x8c5c78, 0xd8a0a0, 0x281430, { fogNear: 12, fogFar: 120, vista: [12, 120], haze: 0xc07880, out: undefined, skyTop: 0xa06888, skyLow: 0xffc090, grade: 0.32, faded: 0.05 }),
   /** From green at the top to nothing at the bottom. */
   thrumsDrop: room(0x2c7058, 0x3c8068, 0xb0e4a0, 0x06201f, { fogNear: 18, fogFar: 210, vista: [18, 210], haze: 0x58a878, out: undefined, skyTop: 0x98d088, skyLow: 0xf0f4b8, sunPower: 2.6, grade: 0.32, faded: 0.05, low: { y: 16, color: 0x0c4c50, thickness: 0.4, soften: 30 } }),
   /** Blue paper, white cups, and green that was not invited. */
-  thrumsCups: room(0x34465c, 0xa4b8c4, 0xd4ecc0, 0x182230, { sunPower: 2.1 }),
+  thrumsCups: room(0x70a8dc, 0x84a8d0, 0xe0f4e0, 0x1c3468, { fogNear: 18, fogFar: 190, sunPower: 2.4, vista: [18, 190], haze: 0xa8d0ec, out: undefined, skyTop: 0x90c4f0, skyLow: 0xfff4d8, grade: 0.32, faded: 0.05 }),
   /** A meadow, indoors: the lightest of them, for the smallest animals. */
-  thrumsMeadow: room(0x6a6838, 0xb0b078, 0xd8dc98, 0x282a16, { sunPower: 2.2 }),
-  thrumsBone: room(0x484656, 0xb4b0be, 0xe2d8ce, 0x201f29, { sunPower: 2.8 }),
+  thrumsMeadow: room(0xe0b878, 0xc0a078, 0xf0e0a8, 0x5c4438, { fogNear: 18, fogFar: 190, sunPower: 2.4, vista: [18, 190], haze: 0xf4d08c, out: undefined, skyTop: 0xf4d8a0, skyLow: 0xfff0c8, grade: 0.32, faded: 0.05 }),
+  /** Shade of a skin with the sun behind it: lilac, and peach where it is thin. */
+  thrumsBone: room(0xa87c98, 0x8c749c, 0xd8b8c8, 0x2c1c38, { fogNear: 18, fogFar: 170, sun: 0xffc888, sunPower: 2.8, vista: [18, 170], haze: 0xe0a08c, out: undefined, skyTop: 0xb890b0, skyLow: 0xffc890, grade: 0.32, faded: 0.05 }),
+  /** Where the cloth stops it is evening one way and night the other. */
+  thrumsRags: { ...out, fog: 0x6c6498, skyTop: 0x38407c, skyLow: 0xd898a4, cloud: 0xb48cac, far: 0x6c6494, sun: 0xffb490, sunPower: 2.2, ambient: 0x9890c8, ground: 0x6c5c88, shadow: 0x1c1838, fogNear: 14, fogFar: 170, vista: [14, 170], grade: 0.32, faded: 0.05, haze: 0xa888b0 },
   /** Old rose, and a window with the white of the Fringe in it. One thing in here is red. */
   thrumsPlush: room(0xd45c44, 0xb85c58, 0xffa884, 0x34142c, { fogNear: 18, fogFar: 210, sun: 0xffd8a8, sunPower: 3.4, vista: [18, 210], haze: 0xf07c58, out: undefined, skyTop: 0xe88864, skyLow: 0xffb888, grade: 0.32, faded: 0.05 }),
   /** Three old colours, cold at one end and warm at the other. */
