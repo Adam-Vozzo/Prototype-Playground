@@ -11,7 +11,7 @@ import { cup } from './pot';
 import { lintWall } from './lintwall';
 import { tail, TIED } from './comb';
 import { CLOCK, NET, sagged } from './well';
-import { ahead, beam, boards, boot, calls, cups, daylit, dusty, glance, local, loosen, motes, outlook, pendulum, sunlit, swing, tarnish, thud } from './things';
+import { ahead, beam, boards, boot, calls, cups, daylit, dusty, glance, HANK, hank, local, loosen, motes, outlook, pendulum, sunlit, swing, tarnish, thud } from './things';
 import { shuttleStop } from '../selvage/stop';
 
 /** The planned things that need nothing but to stand where their mark is. */
@@ -59,11 +59,14 @@ const lives: Lives = {
     beam(r, [-9, 23, 17], [2.6, -1.2, -2], 5, 0xffd08c, 0.42);
     calls(r, [{ at: [11, 13, 2], names: ['creak'], gain: 0.4, pitch: 0.6, far: 46 }, { at: [-8, 5, -14], names: ['cloth'], gain: 0.35, pitch: 0.6, far: 40 }]);
     r.read('th-comb', r.p(-2.9, 6, -5), { title: 'A Comb', sort: 'PROPERTY OF SOMEBODY LARGE', text: 'Horn, one row of teeth, five of them broken off short. By the hair left in it, a redhead.' }, 1.4);
-    await farthing(r);
+    // On the comb's back they stop before what is tied across it, like anybody else.
+    await farthing(r, (i) => i !== 10 || !!r.game.save.flags[HANK] || r.flag('#snarl'));
     await life(r);
     // The Snarl in little: has the hero by the sleeve, and can be talked out of it. Shorter than this it doesn't reach round them, and nobody sees what has them.
     const t = r.mark('tangle').at;
-    if (!r.flag('#snarl')) await r.spawn('tangle', t, { size: 0.8, name: 'Small Bight' });
+    const small = r.flag('#snarl') ? null : await r.spawn('tangle', t, { size: 0.8, name: 'Small Bight' });
+    // It has made itself fast across the way: whoever wants to go on has met one, and struck it, before they come to the big one.
+    hank(r, [12.1, 13.2, 8.35], small);
   },
   async stair(r) {
     bed(r);
