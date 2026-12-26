@@ -1,5 +1,6 @@
 /** What moves, lives and can be used in the Crown, by room. See "How to build a room" in docs/underloom/engine.md. The weather is in storm.ts. */
 import * as T from 'three';
+import { calm } from '../../../look/air';
 import { boss } from '../../../bosses';
 import { thing } from '../../../game/registry';
 import type { Entity, V3 } from '../../../game/types';
@@ -210,8 +211,8 @@ function bottles(r: Room) {
     a = new T.Vector3(),
     b = new T.Vector3();
   let rung = -1;
-  r.read('kr-last', last.clone().setY(last.y + 0.6), { title: 'One Bottle, By Itself', text: 'No date. What is in it is a colour that is nowhere else in the mill, and it is moving, slowly, as if there were a great deal of room in there.' }, 1.2);
-  for (const [x, z] of [[6.4, 7.4], [7.6, 7.9], [-7.4, -7.6], [-6.2, -8]] as const) r.prop('spark', [x, 0, z], { color: 0xb8c8d8 });
+  r.read('kr-last', last.clone().setY(last.y + 0.6), { title: 'One Bottle, By Itself', text: 'No date. What is in it is a colour that is nowhere else in the mill, and it is moving, slowly, as if there were a great deal of room in there.' }, 1.9);
+  for (const [x, z] of [[6.6, 5.2], [7.4, 4.4], [-7, -4.6], [-6, -5.4]] as const) r.prop('spark', [x, 0, z], { color: 0xb8c8d8 });
   r.off(
     game.bus.on('toll', ({ at }) => {
       if (!r.box.containsPoint(at) || rung >= 0) return;
@@ -231,14 +232,26 @@ function bottles(r: Room) {
       a.z += Math.cos(t * 0.33 + i * 2.6) * 0.1;
       strokes.card(a, 0.7 + 0.25 * Math.sin(t * 0.5 + i), 'halo', 0, blue, 0.4, 1);
     }
+    // And what did strike, going on in the big one.
+    if (!calm && t % 3.1 < 0.22) {
+      const big = r.p(3, 0, 1.6),
+        k = Math.floor(t / 3.1) * 2.4;
+      a.set(big.x + Math.sin(k) * 1.2, big.y + 5.2, big.z + Math.cos(k) * 1.2);
+      for (let i = 1; i < 5; i++) {
+        b.set(a.x + Math.sin(k * 3 + i * 2.2) * 0.5, a.y - 0.75, a.z + Math.cos(k * 5 + i * 2.7) * 0.5);
+        strokes.line(a, b, 0.2, 'arc', i + Math.floor(t * 20), blue, 1, 0.9);
+        a.copy(b);
+      }
+      strokes.card(a.set(big.x, big.y + 5, big.z), 5, 'halo', 0, blue, 0.4, 1);
+    }
     if (rung < 0) return;
     const was = rung;
     rung += dt;
     // A hum, a good second to put the bench between you and them, and then all of it at once, to whatever is nearest.
-    if (rung < 1.5) for (let i = 0; i < 6; i++) strokes.card(a.copy(r.p(-10 + ((i * 7.3 + Math.floor(t * 9) * 3.1) % 20), 1 + ((i * 2.7 + Math.floor(t * 7)) % 8), 8.4)), 0.6 + rung, 'halo', 0, blue, 0.5, 1);
+    if (rung < 1.5) for (let i = 0; i < 6; i++) strokes.card(a.copy(r.p(10.6 * Math.cos(i * 1.05 + Math.floor(t * 9)), 0.8 + ((i * 2.7 + Math.floor(t * 7)) % 3.4), 8.6 * Math.sin(i * 1.05 + Math.floor(t * 9)))), 0.6 + rung, 'halo', 0, blue, 0.5, 1);
     if (was < 1.5 && rung >= 1.5) {
       const low = p.crouch && !!r.game.solids.ray(a.copy(p.pos).setY(p.pos.y + 0.5), b.set(0, 1, 0), 2.4);
-      for (const [x, y, z] of [[-6, 3, 7.6], [2, 5, 7.6], [9.6, 4, 3], [-9.6, 3, 3]] as const) discharge(game, r.p(x, y, z), 0.5);
+      for (const [x, y, z] of [[-6, 3, 6.6], [2, 5, 7.6], [9, 4, 3], [-9, 3, 3]] as const) discharge(game, r.p(x, y, z), 0.5);
       if (!low) applyElement(p, 'charge', 1, game);
       fx.burst('spark', p.pos.clone().setY(p.pos.y + 1), { count: 30, speed: 6 });
       sound.play('thunder', p.pos);
