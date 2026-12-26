@@ -126,8 +126,12 @@ export interface Drapes {
   nibbles?: [number, number, number][];
   /** Quilted instead of hung: a diamond this wide, stuffed `deep`, with the seams of the weave `quilting` in its seams. */
   quilt?: number;
+  /** Any other shape cut out of it: how far a point (along, up) is from the edge of that, less than 0 where it is gone. */
+  keep?: (x: number, y: number) => number;
   /** Its corners rounded off by this much, and its top drawn in by as much. */
   round?: number;
+  /** How far it swings in and out under its folds: half a metre, unless something has to fit in front of it. */
+  swing?: number;
 }
 /** How far a quilt stands out at a point of it: 0 where its seams cross. */
 export const puff = (x: number, y: number, wide: number) => {
@@ -164,7 +168,7 @@ export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): Face {
         R = o.round ?? 0,
         bend = (v: number) => R * (1 - Math.sqrt(Math.max(0, 1 - Math.max(0, Math.min(1, v / R + 1)) ** 2)));
       if (o.quilt) return f * (deep * fold(x, y) + Math.min(R * 0.3, bend(Math.abs(x) - half + 0.6)) + bend(y - o.top)) + 0.06;
-      return f * (deep * (0.45 + 0.55 * low) * fold(x, y) + 0.5 * (0.5 + 0.5 * Math.sin(x * 0.31 + seed * 1.7)) * (0.4 + low)) + 0.06;
+      return f * (deep * (0.45 + 0.55 * low) * fold(x, y) + (o.swing ?? 0.5) * (0.5 + 0.5 * Math.sin(x * 0.31 + seed * 1.7)) * (0.4 + low)) + 0.06;
     },
     xs = [...new Set([...steps(-half, half, o.every ?? 0.62).filter((x) => !doors.some((d) => Math.abs(Math.abs(x - d.x) - d.w) < 0.3)), ...doors.flatMap((d) => [d.x - d.w, d.x + d.w])])].sort((a, b) => a - b),
     ys = [...new Set([...steps(-0.2, o.top, o.rows ?? 4).filter((y) => !doors.some((d) => Math.abs(y - d.y) < 0.8 || Math.abs(y - d.y - d.h) < 0.8)), ...doors.flatMap((d) => [d.y, d.y + d.h])])].filter((y) => y >= -0.2 && y <= o.top).sort((a, b) => a - b),
@@ -178,7 +182,7 @@ export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): Face {
       xs,
       ys,
       at,
-      (x, y) => (o.holes ? outside(o.holes, x, y) : 9),
+      (x, y) => Math.min(o.keep?.(x, y) ?? 9, o.holes ? outside(o.holes, x, y) : 9),
       (x, y) => (shut(x, y) || (o.over && y < o.over(...room(x)) - 2.2) ? null : wool(0xffffff, { tex: o.tex ?? WOOL })),
       // Along the cloth, not along the wall: it was woven flat and then hung.
       (x, y) => (o.quilt ? [x / o.quilt, y / o.quilt] : [(x * 1.25) / wide, y / wide]),
@@ -525,9 +529,32 @@ export function coat(m: Mason, x: number, y0: number, z: number, y1: number, o: 
     c.tube(m, c.spline([put(0, up + 0.3, 0.02), put(0.06, mix(up, y1, 0.5), 0.05), put(0, y1 - 0.3, 0.5), put(0, y1 + 0.6, 0), put(0, y1 - 0.3, -0.5), put(-0.04, y1 - 1.4, -0.06)], 12), 0.1, c.deco({ tex: 'twist', tint: 0xd8cce0, uv: 1 }), { n: 5 });
   } else c.tube(m, c.spline([put(0, up - 0.2, 0), put(0, y1 - R - 0.35, 0), put(0, y1 - R, 0.1), put(0, y1 - 0.1, R), put(0, y1 + R, 0.05), put(0, y1 + 0.05, -R), put(0, y1 - 0.35, -R * 0.8)], 12), 0.09, iron, { n: 5 });
 }
-
-/** Running stitches `side` metres to the left of a way, as thick as an arm; and at `loose` ones that have come out as high as a door. */
-export function stitching(m: Mason, y: Ground, pts: P[], o: { side: number; tint: number; loose?: number[]; every?: number; free?: (x: number, z: number) => boolean }) {
+/**
+ * A ground as `land` lays it: flat from one corner of its net to the next. What lies on the ground has to lie on this and not on the hill the net was
+ * drawn over, or it sinks in here and hangs there.
+ */
+export function laid(r: ShapeKit, y: Ground, o: { step: number; x?: [number, number]; z?: [number, number] }): Ground {
+  const [x0, x1] = o.x ?? [-r.w / 2 + 0.55, r.w / 2 - 0.55],
+    [z0, z1] = o.z ?? [-r.d / 2 + 0.55, r.d / 2 - 0.55],
+    nx = Math.max(1, Math.round((x1 - x0) / o.step)),
+    nz = Math.max(1, Math.round((z1 - z0) / o.step)),
+    f = once(y);
+  return (x, z) => {
+    const u = Math.max(0, Math.min(nx - 1e-6, ((x - x0) / (x1 - x0)) * nx)),
+      v = Math.max(0, Math.min(nz - 1e-6, ((z - z0) / (z1 - z0)) * nz)),
+      [i, j] = [Math.floor(u), Math.floor(v)],
+      [s, t] = [u - i, v - j],
+      h = (a: number, b: number) => f(x0 + ((x1 - x0) * (i + a)) / nx, z0 + ((z1 - z0) * (j + b)) / nz),
+      [a, b, e, g] = [h(0, 1), h(1, 1), h(1, 0), h(0, 0)];
+    if (Math.abs(a - e) <= Math.abs(b - g)) return s + t <= 1 ? g + (e - g) * s + (a - g) * t : b + (a - b) * (1 - s) + (e - b) * (1 - t);
+    return s >= t ? g + (e - g) * s + (b - e) * t : g + (a - g) * t + (b - a) * s;
+  };
+}
+/**
+ * A ribbon sewn down along a line: one long stitch after the other, all alike, each coming up out of a hole a needle has made and going down into the
+ * next. `y` is the ground as it is laid. Where one has come out it stands up in a loop.
+ */
+export function stitching(m: Mason, y: Ground, pts: P[], o: { side: number; tint: number; wide?: number; every?: number; glow?: number; hole?: number; loose?: number[]; free?: (x: number, z: number) => boolean }) {
   const long: { p: P; d: P; s: number }[] = [];
   let s = 0;
   for (let i = 1; i < pts.length; i++) {
@@ -537,21 +564,59 @@ export function stitching(m: Mason, y: Ground, pts: P[], o: { side: number; tint
     for (let j = 0; j < n; j++) long.push({ p: c.mixP(a, b, j / n), d: [(b[0] - a[0]) / l, 0, (b[2] - a[2]) / l], s: s + (l * j) / n });
     s += l;
   }
+  // Round a corner it turns by and by, or a stitch there would be torn in two.
+  const turn = long.map((_, i): P => {
+    const [a, b] = [long[Math.max(0, i - 5)].p, long[Math.min(long.length - 1, i + 5)].p],
+      l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
+    return [(b[0] - a[0]) / l, 0, (b[2] - a[2]) / l];
+  });
+  long.forEach((e, i) => (e.d = turn[i]));
   const at = (d: number, up: number, more = 0): P => {
-      const q = long.find((e) => e.s >= d) ?? long[long.length - 1],
-        [X, Z] = [q.p[0] + q.d[2] * (o.side + more), q.p[2] - q.d[0] * (o.side + more)];
+      let i = long.findIndex((e) => e.s >= d);
+      if (i < 0) i = long.length - 1;
+      const [q, w] = [long[i], long[Math.max(0, i - 1)]],
+        t = i ? (d - w.s) / (q.s - w.s || 1) : 0,
+        on = c.mixP(w.p, q.p, t),
+        to = c.mixP(w.d, q.d, t),
+        [X, Z] = [on[0] + to[2] * (o.side + more), on[2] - to[0] * (o.side + more)];
       return [X, y(X, Z) + up, Z];
     },
+    half = (o.wide ?? 0.36) / 2,
+    // As many as go in, and the length made to fit: no odd bit left over at the end.
+    n = Math.max(1, Math.round((s - 0.4) / (o.every ?? 2.2))),
+    step = (s - 0.4) / n,
+    gone = (d: number) => o.free && !o.free(...((p) => [p[0], p[2]] as [number, number])(at(d, 0))),
     thread = c.deco({ tex: 'twist', uv: 0.8, tint: o.tint }),
-    step = o.every ?? 2.1;
-  for (let d = 0.6; d < s - 1; d += step) {
-    if (o.free && !o.free(...((p) => [p[0], p[2]] as [number, number])(at(d + 0.5, 0)))) continue;
-    if (o.loose?.some((l) => Math.abs(l - d) < step * 0.75)) continue;
-    c.tube(m, [at(d, -0.12), at(d + 0.16, 0.07), at(d + 0.94, 0.07), at(d + 1.1, -0.12)], 0.09, thread, { n: 4, caps: false });
-  }
-  for (const [i, d] of (o.loose ?? []).entries()) {
-    const h = 2.1 + (i % 3) * 0.5,
-      out = i % 2 ? 0.5 : 0.1;
-    c.tube(m, c.spline([at(d - 0.5, -0.2), at(d - 0.62, h * 0.55, out * 0.5), at(d - 0.15, h, out), at(d + 0.6, h * 0.86, out * 1.3), at(d + 1.05, h * 0.4, out * 0.6), at(d + 1.1, -0.2)], 12), 0.08, thread, { n: 5, caps: false });
+    band: Coat = { tex: WOOL, tint: o.tint, solid: false, cell: 99 },
+    hole: Coat = { tex: 'plain', tint: o.hole ?? 0x0c0810, solid: false, cell: 99 };
+  for (let k = 0; k < n; k++) {
+    const a = 0.2 + k * step,
+      from = a + 0.28,
+      to = a + step - 0.28;
+    if (gone(from) || gone(to) || gone((from + to) / 2)) continue;
+    // The two holes, a little wider than the ribbon, which ends in the middle of them: it goes in, it doesn't stop before.
+    for (const d of [from, to]) {
+      const R = half * 1.12,
+        rim = (i: number, w: number): P => at(d + Math.cos((i / 8) * Math.PI * 2) * 0.13 * w, 0.03, Math.sin((i / 8) * Math.PI * 2) * R * w);
+      for (let i = 0; i < 8; i += 2) m.quad(at(d, 0.035), rim(i, 1), rim(i + 1, 1), rim(i + 2, 1), hole);
+    }
+    if (o.loose?.some((l) => Math.abs(l - (from + to) / 2) < step / 2)) {
+      const h = 1.7;
+      c.tube(m, c.spline([at(from, -0.1), at(from - 0.05, h * 0.55, 0.1), at(c.mix(from, to, 0.35), h, 0.3), at(c.mix(from, to, 0.75), h * 0.7, 0.3), at(to + 0.05, h * 0.35, 0.1), at(to, -0.1)], 12), half * 0.45, thread, { n: 5, caps: false });
+      continue;
+    }
+    const cuts = steps(from, to, 0.3),
+      row = cuts.map((d) => {
+        const e = Math.min(d - from, to - d),
+          w = half * (0.78 + 0.22 * Math.min(1, e / 0.22)),
+          up = 0.045;
+        return [at(d, up, -w), at(d, up + (e < 0.01 ? 0.005 : 0.05), 0), at(d, up, w)];
+      });
+    for (let i = 1; i < row.length; i++)
+      for (const e of [0, 1]) {
+        const [p, q, u, v] = [row[i - 1][e + 1], row[i - 1][e], row[i][e], row[i][e + 1]],
+          V = [cuts[i - 1] * 1.2, cuts[i] * 1.2];
+        m.quad(p, q, u, v, band, [[e * 0.4 + 0.4, V[0]], [e * 0.4, V[0]], [e * 0.4, V[1]], [e * 0.4 + 0.4, V[1]]], { nor: [0, 1, 2, 3].map(() => [0, 1, 0] as P), tint: [1, 0, 0, 1].map((c2) => c.shade(o.tint, e === c2 ? 0.86 : 1)), glow: [0, 1, 2, 3].map(() => o.glow ?? 0.05) });
+      }
   }
 }
