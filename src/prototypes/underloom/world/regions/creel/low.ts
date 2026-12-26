@@ -5,7 +5,7 @@ import { beam, chance, clutter, deco, ledge, pillar, railing, shade, sign, stair
 import { bobbin, hue, kept, nook, quills, RED, shelf, stood, threads, turnedWood, wood } from '../../kits/creel';
 import { bleached, cracks, day, doorways, drift, DYES, gangway, gapped, ground, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, panels, post, press, rails, ringArm, runner, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { hank, lit, litter, skeins, slung, trolley, worn } from './dress';
-import { BELTS, BELT_WIDE, CRAB, QUEUE, GAUGE, ROADS, type Run } from './sites';
+import { BELTS, BELT_WIDE, CRAB, QUEUE, QUEUE_SIZE, GAUGE, ROADS, type Run } from './sites';
 
 const W = Math.PI / 2;
 const at = (q: Run, t: number): P => [q.a[0] + (q.b[0] - q.a[0]) * t, q.a[1] + (q.b[1] - q.a[1]) * t, q.a[2] + (q.b[2] - q.a[2]) * t];
@@ -53,10 +53,13 @@ function street(m: Mason, x: number, z: number, yaw: number, w: number, rows: nu
         stack(m, 0, 0, 0, long - 0.16, n, { deep });
         for (let j = 0; j < Math.min(n, real); j++)
           for (let i = 0; i < bays * 3; i++) {
-            if (c() < 0.26 + j * 0.16) continue;
+            const gone = c() - j * 0.16;
+            if (gone < 0.26) continue;
+            const tall = 1.5 + c() * 0.9;
+            if (gone < 0.26 + j * 0.12) continue;
             const px = ((i + 0.5) / (bays * 3) - 0.5) * (long - 0.7),
               q = m.world(px, j * 3.2, 0);
-            stood(m, px, j * 3.2 + 0.12, -0.72, 0.42, 1.5 + c() * 0.9, kept(q.x, q.y, q.z), j ? 5 : 6);
+            stood(m, px, j * 3.2 + 0.12, -0.72, 0.42, tall, kept(q.x, q.y, q.z), j ? 5 : 6);
           }
         // Higher up nobody has been for so long that the front of every shelf is still full.
         if (n > real) panels(m, 3.2, () => m.quad([0.08 - long / 2, real * 3.2 + 0.12, -0.5], [long / 2 - 0.08, real * 3.2 + 0.12, -0.5], [long / 2 - 0.08, n * 3.2, -0.5], [0.08 - long / 2, n * 3.2, -0.5], { tex: 'spools', solid: 'wood', cell: 4, glow: 0.3 }));
@@ -99,8 +102,8 @@ function buffer(m: Mason, x: number, y: number, z: number, s: number) {
   m.box(x, y + 0.5, z + s * 0.2, 0.32, 0.09, 0.34, plate, '');
   m.at(x, y + 0.42, z + s * 0.1, s > 0 ? Math.PI : 0, () =>
     tilted(m, 0, 0, 0, 0, Math.PI / 2, 0, () => {
-      turned(m, 0, 0, 0, [[0, 0.3], [0.05, 0.34], [0.26, 0.33], [0.3, 0.25]], 9, deco({ tex: 'wound', tint: RED, uv: 0.8 }), { caps: false });
-      turned(m, 0, 0.27, 0, [[0, 0.34], [0.03, 0.38], [0.1, 0.38], [0.13, 0.33]], 9, deco({ ...turnedWood, tint: 0xf0d4a8 }));
+      turned(m, 0, 0, 0, [[0, 0.3], [0.05, 0.34], [0.3, 0.32]], 7, deco({ tex: 'wound', tint: RED, uv: 0.8 }), { caps: false });
+      turned(m, 0, 0.27, 0, [[0, 0.38], [0.1, 0.38], [0.13, 0.33]], 7, deco({ ...turnedWood, tint: 0xf0d4a8 }));
     }),
   );
 }
@@ -193,12 +196,12 @@ const shapes: Shapes = {
     for (const z of [-28, -16, -4]) tie(m, [-17.4, 13.7, z], [-6, 13.7, z], 0.5);
     for (const x of X) tie(m, [x, 19.4, -35.4], [x, 19.4, 35.4], 0.5);
     // Shelves to the vanishing point. Those within reach are real, the rest are painted on boards that are real.
-    stack(m, -15.4, 0, -22, 26, 4, { yaw: W, deep: 1.9, each: 2.1, full: 0.8, flat: false });
-    street(m, -15.46, 9.4, W, 33, 2, 1.8);
+    stack(m, -15.4, 0, -22, 26, 4, { yaw: W, deep: 1.9, each: 2.5, full: 0.66, flat: false });
+    street(m, -15.46, 9.4, W, 33, 2, 1.8, 1);
     street(m, 15.4, -5.5, -W, 37, 9, 1.9);
-    street(m, 15.4, 24.5, -W, 21, 9, 1.9);
+    street(m, 15.4, 24.5, -W, 21, 9, 1.9, 1);
     // Thread that was being drawn when it stopped: whole hanks of it, slack, from one side of the street to the other and on up to the roof.
-    for (const [a, b, sag_, n] of [[[-17.2, 18.6, 20], [14.9, 23, 13], 5.6, 6], [[14.9, 25, 2], [-5.6, 19.2, -3.8], 1.8, 6], [[-5.6, 28, -15.8], [14.9, 21, -13], 5, 5], [[14.9, 24, -22], [6, 27, -28], 3, 5], [[-17.2, 23, 8], [5.6, 29.6, 31.7], 5, 5]] as [P, P, number, number][]) hank(m, a, b, sag_, n);
+    for (const [a, b, sag_, n] of [[[-17.2, 18.6, 20], [14.9, 23, 13], 5.6, 4], [[14.9, 25, 2], [-5.6, 19.2, -3.8], 1.8, 4], [[-5.6, 28, -15.8], [14.9, 21, -13], 5, 4], [[14.9, 24, -22], [6, 27, -28], 3, 3], [[-17.2, 23, 8], [5.6, 29.6, 31.7], 5, 3]] as [P, P, number, number][]) hank(m, a, b, sag_, n);
     // The gallery the two western doors open on.
     deck(m, -17.4, -35.4, -11.4, 3.6, 14, { open: 'wn' });
     // A ledger runs behind all the knees, with struts back to the west wall.
@@ -294,10 +297,9 @@ const shapes: Shapes = {
     trolley(m, -11.6, 0, 18, 2.9, { load: [DYES[3], DYES[2]] });
     skeins(m, [-6, 7.6, 8.4], [-6, 7.6, 19.6], 8, { long: 2.6 });
     skeins(m, [6, 7.6, -15.6], [6, 7.6, -4.4], 6, { long: 2.2 });
-    for (const [x, z, y, k] of [[-12, 20, 9.4, 1], [12, 8, 11.6, 4], [12, -4, 9, 3], [-1.4, 20, 13, 5]]) slung(m, x, 19.4, z, y, DYES[k], k === 3 ? 'basket' : 'bobbin');
+    for (const [x, z, y, k] of [[-12, 20, 9.4, 1], [12, 8, 11.6, 4], [-1.4, 20, 13, 5]]) slung(m, x, 19.4, z, y, DYES[k], k === 3 ? 'basket' : 'bobbin');
     // Down here the crabs.
     nook(m, r, 11, 0, -14, 'bobbins', { s: 4 });
-    nook(m, r, 10.6, 0, 12, 'bobbins', { s: 3.4, yaw: 2 });
     bobbin(m, -11.4, 0, -2, 3.4, { tint: threads[0], loose: true });
     bobbin(m, 11.6, 0, 1, 3, { tint: threads[2], lie: true, yaw: 1.3, full: 0.5 });
     ledge(m, 13.4, 0, 27.5, 3.6, 6.6, 3, { ...wood, cell: 3 }, { top: boards });
@@ -442,6 +444,16 @@ const shapes: Shapes = {
     lampHung(m, r, 4.6, 8, -11.4, 2.2, { reach: 9, power: 1.3 });
     lampHung(m, r, 9.8, 12.8, 7.4, 2.6, { reach: 11, power: 1.4 });
     worn(m, [[-3.4, -8.6], [8, -8.6], [9.4, -7.2], [9.4, 13]]);
+    // Everybody's place is painted on the boards, down to the smallest, and it has been painted again whenever there was one more.
+    QUEUE.forEach(([x, z], i) => {
+      const R = QUEUE_SIZE[i] * 0.56;
+      for (const [k, up, tint] of [[1, 0.03, 0xf0d8a8], [0.84, 0.037, 0x5c4440]]) m.poly(Array.from({ length: 12 }, (_, j): P => [x + Math.sin((j / 6) * Math.PI) * R * k, up, z + Math.cos((j / 6) * Math.PI) * R * k]), { ...boards, tint, solid: false, cell: 99, glow: 0.12 });
+    });
+    // The cracks in the south wall reach as far as the middle of the floor, for an hour a day. It is that hour.
+    day(m, r, -2.6, 0, 7.6, 3.4, { strips: 4, long: 12, seen: false });
+    day(m, r, 4.2, 0, 3.4, 2, { strips: 2, long: 9, seen: false });
+    litter(m, -3, 0, -1, 3, 8);
+    drift(m, [8, 15.6], [-12, 15.6], 0.45);
     street(m, 13.9, 0, -W, 26, 6, 1.4, 1);
     street(m, 3, -15.9, 0, 20, 6, 1.4, 1);
     warp(m, r, -10, 10, 22.8, 22.8, { n: 16 });

@@ -1,10 +1,10 @@
 /** Scenery of the western Creel: the Thread Bridge, the Dowager's Perch, the Run and the Hoist Head. */
 import type { Shapes } from '../../types';
 import { tau } from '../../kits/line';
-import { beam, clutter, deco, drape, railing, stair, tube, turned } from '../../kits/common';
+import { beam, clutter, deco, drape, railing, shade, stair, tube, turned } from '../../kits/common';
 import { bobbin, hue, nook, pulley, RED, shelf, threads, turnedWood, wood } from '../../kits/creel';
-import { bleached, cracks, doorways, drift, DYES, ground, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, runner, stack, strap, tie, uprights, walling, warp } from './scaffold';
-import { ends, form, lit, litter, scissors, skeins, slung, trolley, worn } from './dress';
+import { bleached, cracks, day, doorways, drift, DYES, ground, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, runner, stack, strap, tie, uprights, walling, warp } from './scaffold';
+import { awning, ends, form, lit, litter, scissors, skeins, slung, streamer, trolley, worn } from './dress';
 import { CAGE, LANDINGS } from './sites';
 
 const W = Math.PI / 2,
@@ -60,6 +60,13 @@ const shapes: Shapes = {
     r.mark('perch', 20, 44, 0);
     racked(m, r, 'n', -35, 35, 0, 40);
     skeins(m, [31, 45, -9.4], [31, 45, -3], 4, { long: 2.6, rod: false });
+    // The way goes over the edge, and so does the cloth: it was one length, and nobody wanted to be the one to cut it.
+    runner(m, [[14, -7.6], [9.1, 0]], 1.5, 0x7e66b4, 42);
+    streamer(m, [[9, 42.06, 0], [8.7, 41, 0], [8.5, 39.4, 0.1], [8.3, 37.8, -0.1], [8.4, 36, 0.1]], 1.3, 0x4a3c74, [0, 0, 1], 2, 0.2);
+    day(m, r, 16.2, 42, 2.2, 5, { seen: false });
+    trolley(m, 18.4, 42, -7.4, 0.5, { load: [DYES[1], DYES[4], DYES[3]] });
+    litter(m, 12.4, 42.04, 4.6, 2, 7);
+    drift(m, [19.9, -10.8], [19.9, 1], 0.4, 42);
     slung(m, 31, 45, 5.6, 37, DYES[3], 'basket');
   },
 
@@ -273,7 +280,12 @@ const shapes: Shapes = {
       const five = (y - lo) % 5 === 0;
       m.quad([e_, y, five ? -2.6 : 1.4], [e_, y, five ? 3.6 : 2.6], [e_, y + (five ? 0.3 : 0.14), five ? 3.6 : 2.6], [e_, y + (five ? 0.3 : 0.14), five ? -2.6 : 1.4], { tex: 'plain', tint: 0xf0d8a8, solid: false, cell: 9, glow: 0.18 });
     }
-    for (const [y, side] of LANDINGS) skeins(m, [-6, y - 0.7, side * 4.6], [1.4, y - 0.7, side * 4.6], 2, { long: 3, rod: false });
+    // Whoever looks up sees undersides all the way: old sheets tied up under each, one colour a storey, with the day coming through them.
+    LANDINGS.forEach(([y, side], i) => {
+      const x1 = stops.includes(y) ? 6.6 : 1.7,
+        tint = [0xe0a044, 0xc8604c, 0x8a5a94, 0x4a78a4, 0x2f8c88, 0x7ca464, 0xe0a044][i];
+      awning(m, -6.4, side > 0 ? 3 : -7.1, x1, side > 0 ? 7.1 : -3, y - 0.86, 1, [tint, shade(tint, 0.78), 0xf6e2ba]);
+    });
     bobbin(m, -5.6, 98, 5.6, 2.2, { tint: threads[0] });
     bobbin(m, -5.6, lo, 5.4, 2.8, { tint: threads[0], loose: true });
     stack(m, -5.6, 56, 6, 2.4, 3, { yaw: Math.PI, deep: 1.2, shelf: 2.6 });
