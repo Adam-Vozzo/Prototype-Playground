@@ -32,6 +32,27 @@ const palettes: Record<string, Palette> = {
     ground: 0xa08e70,
     shadow: 0x3b3835,
   },
+  /** Between the two: under her flank the evening comes up from below. What is under the boards is the brightest thing there, so that everything that hangs stands out against it. */
+  selvageUnder: {
+    ...shared.selvage,
+    fog: 0xf2ac74,
+    fogNear: 16,
+    fogFar: 170,
+    haze: 0xd89aa4,
+    vista: [15, 430],
+    clear: 0.6,
+    relief: 0.5,
+    skyTop: 0x9c90b4,
+    skyLow: 0xffd898,
+    sun: 0xffcb84,
+    sunPower: 3,
+    ambient: 0xecd0c4,
+    ground: 0xd49a90,
+    shadow: 0x34203e,
+    grade: 0.78,
+    faded: 0.03,
+    low: { y: -24, color: 0xffcc88, thickness: 0.8, soften: 60 },
+  },
   /** Behind the stove: brown dusk, dry, and warm at one end. */
   selvageHold: {
     ...shared.selvage,
