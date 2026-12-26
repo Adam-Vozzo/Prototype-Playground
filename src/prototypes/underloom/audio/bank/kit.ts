@@ -23,6 +23,8 @@ export interface Card {
   tell?: boolean;
   /** What a great opponent's warning tells one to do (warn.ts). tools/underloom/listen/fights.mjs holds it against the move. */
   way?: string;
+  /** For a loop that is heard for minutes: how far its loudness, pitch and brightness wander, 0..1, never the same way twice (stray.ts). */
+  stray?: number;
   /** Goes round and round: `make` returns the length of the loop. */
   loop?: boolean;
 }

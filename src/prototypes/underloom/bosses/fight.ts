@@ -10,6 +10,7 @@ import { focusOf, thing } from '../game/registry';
 import type { Entity, Events, Hit, HitResult, Player, Tag, V3 } from '../game/types';
 import type { Mark, P3 } from '../world/types';
 import { blobShadow, type Blob } from '../player/hero/shadow';
+import { landings, type Landing } from './landing';
 import { reachOf, touches, type Legs, type Move, type Phase } from './moves';
 
 /** Where a fight happens. A Room is one, and so is the yard (yard.ts). */
@@ -200,7 +201,8 @@ const SHOWN = 1.25;
 const PATIENCE = 25;
 const chest = new T.Vector3(),
   v = new T.Vector3(),
-  w = new T.Vector3();
+  w = new T.Vector3(),
+  heard = new T.Vector3();
 export const clamp = (n: number, a = 0, b = 1) => (n < a ? a : n > b ? b : n);
 export const damp = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 /** The short way round from one heading to another. */
@@ -408,6 +410,7 @@ export class Fight {
   private to(stage: Stage, dur = Infinity) {
     // Broken off: what was announced isn't coming.
     if (this.stage === 'warn' && stage !== 'blow') this.game.sound.cut?.(this.word(this.id));
+    if (stage !== 'blow') this.sounds = [];
     this.stage = stage;
     this.t = 0;
     this.dur = dur;
@@ -474,10 +477,13 @@ export class Fight {
         if (this.t >= this.dur) {
           this.to('blow', this.move.active);
           this.touched = false;
+          this.sounds = landings(this.plan.id, this.id, this.move);
           body.lands?.(this.id);
+          this.land();
         }
         break;
       case 'blow':
+        this.land();
         this.strikes(dt);
         if (this.stage === 'blow' && this.t >= this.dur) this.after();
         break;
@@ -662,9 +668,25 @@ export class Fight {
     p.launch(v.set(Math.sin(this.way) * 7, 6, Math.cos(this.way) * 7).clone());
     this.after();
   }
+  /** What of this blow has still to be heard. */
+  private sounds: Landing[] = [];
+  /** It comes down, goes by, goes round: heard where and when that is seen. */
+  private land(last = false) {
+    if (!this.sounds.length) return;
+    const k = last ? 1 : this.t / this.dur;
+    this.sounds = this.sounds.filter(({ name, when, where, lasts }) => {
+      if (when > k) return true;
+      const at = where === 'aim' ? w.copy(this.aim) : w.copy(this.at);
+      if (typeof where === 'number') at.x += Math.sin(this.way) * where, (at.z += Math.cos(this.way) * where);
+      at.y = this.floor + 0.2;
+      this.game.sound.play(name, where === 'body' ? this.place : at, { lasts });
+      return false;
+    });
+  }
   /** The blow is over: on to the next in a row, or stuck. */
   private after() {
     const { then, recover } = this.move;
+    this.land(true);
     this.body.spent?.(this.id);
     if (then) return this.begin(then);
     if (!this.ran && !this.again && this.plan.eager?.includes(this.id) && this.rand() < 0.2 * this.hands) {
@@ -843,10 +865,12 @@ export class Fight {
 
   /* ---------- small services ---------- */
 
+  /** Where it is, for a sound that has to come along: a warning goes up with it, or out to one side. */
+  private place = () => focusOf(this.body.core, heard);
   private word = (name: string) => `boss.${this.plan.id}.${name}`;
   /** A sound of its own: 'boss.<id>.<name>'. Names nobody has made yet are silent. `lasts`: seconds, for what has to be as long as something else. */
   say(name: string, pitch = 1, at?: V3, lasts?: number) {
-    this.game.sound.play(this.word(name), at ?? focusOf(this.body.core, w), { pitch, lasts });
+    this.game.sound.play(this.word(name), at ?? (lasts ? this.place : focusOf(this.body.core, w)), { pitch, lasts });
   }
   /** Have they all been made, when were they last asked for, and when did the hero come in? */
   private voiced = false;
@@ -857,7 +881,10 @@ export class Fight {
     const { phases, wakes } = this.plan,
       slow = this.game.save.settings.assist?.slow ?? 1,
       out: { name: string; lasts?: number }[] = [wakes, Math.min(0.8, wakes)].map((lasts) => ({ name: this.word('wake'), lasts }));
-    for (const { moves } of phases) for (const [id, m] of Object.entries(moves)) for (const k of [1, SHOWN]) out.push({ name: this.word(id), lasts: m.tell * k * slow });
+    for (const { moves } of phases) for (const [id, m] of Object.entries(moves)) {
+      for (const k of [1, SHOWN]) out.push({ name: this.word(id), lasts: m.tell * k * slow });
+      out.push(...landings(this.plan.id, id, m));
+    }
     for (const n of ['hurt', 'armour', 'down', 'squeeze', 'turn', 'end', 'settle']) out.push({ name: this.word(n) });
     return out;
   }

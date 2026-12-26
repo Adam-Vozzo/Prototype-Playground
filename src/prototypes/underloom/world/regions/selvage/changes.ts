@@ -52,11 +52,11 @@ function tip(a: number) {
   return new Matrix4().makeRotationZ(a);
 }
 
-/** Four arms on the lamp post in the middle, each pointing at what it says. No distances: somebody used to keep them up to date, and stopped. */
+/** Five arms on the lamp post in the middle, each pointing at what it says; the lowest and bluest at the trapdoor. No distances: somebody used to keep them up to date, and stopped. */
 function fingerpost(k: Kit) {
   const { m } = k;
-  for (const [i, [name, yaw]] of ([['toCreel', Math.PI / 2], ['toWorks', 0.12], ['toMoth', Math.PI + 0.1], ['toDowns', -Math.PI / 2 + 0.08]] as const).entries())
-    m.at(-0.9, 2.35 + i * 0.33, 11.6, yaw, () => {
+  for (const [i, [name, yaw]] of ([['toCreel', Math.PI / 2], ['toWorks', 0.12], ['toMoth', Math.PI + 0.1], ['toDowns', -Math.PI / 2 + 0.08], ['toBelow', 0.87]] as const).entries())
+    m.at(-0.9, i < 4 ? 2.35 + i * 0.33 : 2.02, 11.6, yaw, () => {
       const c: Coat = { tex: 'sv-town', solid: false, double: true, cell: 9 },
         [w, h, d] = [1.45, 0.3, 0.03],
         uv = cell(name);

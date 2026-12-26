@@ -518,9 +518,9 @@ export class Solids {
     const far = len - 0.05,
       hit = this.ray(a, d.divideScalar(len), far);
     if (!hit) return true;
-    // An animal's own hide isn't in the way of its eyes, nor of anybody looking for its middle.
+    // Nobody's own hide is in the way of their eyes, nor of anybody looking for their middle.
     const { mover } = hit;
-    return !!mover && walks(mover) && (mover.holds(a) || mover.holds(b)) && !this.ray(a, d, far, mover);
+    return !!mover && (walks(mover) || !!mover.owner?.tags.has('npc')) && (mover.holds(a) || mover.holds(b)) && !this.ray(a, d, far, mover);
   }
   /** Is there room for a capsule here? */
   fits(pos: V3, r: number, h: number): boolean {

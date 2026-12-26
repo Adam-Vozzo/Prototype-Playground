@@ -538,16 +538,17 @@ export class Kit {
     if (o.step !== false) m.box(x, y, 0.36, w + 0.5, 0.16, 0.56, { tex: 'slab', tint: tint.pale, cell: 4 }, 'nb');
     if (kind === 'doorlit') this.halo(x, y + h * 0.75, 0.12, 0xffa24e, 1.8, 0.3);
     if (o.porch) {
+      // So steep that nobody can stay on it. The storey over it comes out as far as half its depth, and a camera has nowhere to be up there.
       const c: Coat = { tex: 'shingle', tint: tint.roof, solid: 'wood', cell: 4 };
       m.quad(
-        [x - w / 2 - 0.5, y + h + 0.35, 1.05], [x + w / 2 + 0.5, y + h + 0.35, 1.05],
-        [x + w / 2 + 0.4, y + h + 0.95, 0], [x - w / 2 - 0.4, y + h + 0.95, 0], c
+        [x - w / 2 - 0.5, y + h + 0.32, 0.95], [x + w / 2 + 0.5, y + h + 0.32, 0.95],
+        [x + w / 2 + 0.4, y + h + 1.62, 0], [x - w / 2 - 0.4, y + h + 1.62, 0], c
       );
       m.quad(
-        [x + w / 2 + 0.5, y + h + 0.24, 1.05], [x - w / 2 - 0.5, y + h + 0.24, 1.05],
-        [x - w / 2 - 0.4, y + h + 0.84, 0], [x + w / 2 + 0.4, y + h + 0.84, 0], { ...trim, tint: tint.tar }
+        [x + w / 2 + 0.5, y + h + 0.24, 0.95], [x - w / 2 - 0.5, y + h + 0.24, 0.95],
+        [x - w / 2 - 0.4, y + h + 1.5, 0], [x + w / 2 + 0.4, y + h + 1.5, 0], { ...trim, tint: tint.tar }
       );
-      m.box(x, y + h + 0.24, 1.0, w + 1.02, 0.12, 0.1, trim, 'n');
+      m.box(x, y + h + 0.22, 0.9, w + 1.02, 0.12, 0.1, trim, 'n');
       for (const s of [-1, 1]) this.knee(x + s * (w / 2 + 0.3), y + h + 0.3, 0.8, 0.8, 0.12);
     }
   }

@@ -14,6 +14,7 @@ import { Score, type Note, type Now, type Piece } from './score.ts';
 import { bosses } from './scores/bosses.ts';
 import { pieces } from './scores/index.ts';
 import { Shelf } from './shelf.ts';
+import { Stray } from './stray.ts';
 import { spaceOf, type Space } from './space.ts';
 
 /** Voices at once, besides music. Past this the least important gives way. */
@@ -37,6 +38,8 @@ interface Voice {
   rank: number;
   loud: number;
   deck: Deck | null;
+  /** On the move: where it is now, how far it carries, and how loud it would be at arm's length. */
+  goes?: { at: () => V3; reach: number; full: number; pan: StereoPannerNode; low: BiquadFilterNode; send: GainNode };
 }
 interface Going {
   name: string;
@@ -48,6 +51,8 @@ interface Going {
   stopped: boolean;
   /** Out: music's own beds go where the deck goes. */
   deck: Deck | null;
+  /** Its own wind and weather. */
+  stray?: Stray;
   live: { src: AudioBufferSourceNode; gain: GainNode; nodes: AudioNode[]; pan: StereoPannerNode | null; low: BiquadFilterNode | null; send: GainNode } | null;
 }
 interface Deck {
@@ -90,7 +95,7 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
     lastTake = new Map<string, number>(),
     decks: Deck[] = [],
     visits = new Map<string, number>(),
-    late: { name: string; at: V3 | null; opts: PlayOpts; since: number; until: number }[] = [];
+    late: { name: string; at: Going['at']; opts: PlayOpts; since: number; until: number }[] = [];
   const right = new T.Vector3(),
     to = new T.Vector3(),
     ear = new T.Vector3(),
@@ -218,11 +223,13 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
     if (name === 'beat' && o.pitch === 0.5) return { name: 'beat.gather', o: { gain: Math.min(1, (o.gain ?? 0.35) / 0.35), pitch: 1 } };
     return { name, o };
   }
-  function play(asked: string, at: V3 | null | undefined, given: PlayOpts, retry = false, since = 0) {
+  function play(asked: string, from: Going['at'] | undefined, given: PlayOpts, retry = false, since = 0) {
     const { name, o } = translate(asked, given),
       card = shelf.list?.cards[name];
     if (!ctx || !card || sound.muted || (ctx.state !== 'running' && !on)) return;
-    const now = ctx.currentTime;
+    const now = ctx.currentTime,
+      goes = typeof from === 'function',
+      at = from ? where(from) : null;
     if (!retry && now - (last.get(name) ?? -1) < 0.035) return;
     const h = at ? hear(at, card.reach) : { d: 0, gain: 1, pan: 0 },
       loud = (o.gain ?? 1) * h.gain;
@@ -240,7 +247,7 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
     } else buffer = shelf.get(ctx, orderOf(name, (take = takeOf(name, card.takes))), 6 + card.rank);
     if (!buffer) {
       // First time ever: it will be along in a moment, and a moment late is better than not at all.
-      if (!retry) late.push({ name: asked, at: at ? new T.Vector3().copy(at) : null, opts: given, since: now, until: now + (card.tell || card.rank > 6 ? 0.3 : 0.14) });
+      if (!retry) late.push({ name: asked, at: goes ? from : at ? new T.Vector3().copy(at) : null, opts: given, since: now, until: now + (card.tell || card.rank > 6 ? 0.3 : 0.14) });
       else counts.dropped++;
       return;
     }
@@ -262,23 +269,26 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
     let level = loud * (card.loose ? 0.88 + Math.random() * 0.24 : 1);
     if (soft && card.level > -14) level *= 0.5;
     g.gain.value = level;
-    let tail: AudioNode = g;
-    if (h.d > 2 && card.bus !== 'ui') {
-      const f = ctx.createBiquadFilter();
+    let tail: AudioNode = g,
+      low: BiquadFilterNode | null = null,
+      side: StereoPannerNode | null = null,
+      wet: GainNode | null = null;
+    if ((h.d > 2 || goes) && card.bus !== 'ui') {
+      const f = (low = ctx.createBiquadFilter());
       f.type = 'lowpass';
       f.frequency.value = card.bus === 'bell' ? dull(h.d, card.reach) * 1.5 : dull(h.d, card.reach);
       src.connect(f).connect(g);
       nodes.push(f);
     } else src.connect(g);
-    if (Math.abs(h.pan) > 0.02) {
-      const p = ctx.createStereoPanner();
+    if (Math.abs(h.pan) > 0.02 || goes) {
+      const p = (side = ctx.createStereoPanner());
       p.pan.value = h.pan;
       g.connect(p);
       nodes.push((tail = p));
     }
     tail.connect(out);
     if (card.bus !== 'ui') {
-      const s = ctx.createGain();
+      const s = (wet = ctx.createGain());
       s.gain.value = card.bus === 'hero' ? 0.16 : echo(h.d);
       tail.connect(s).connect(fxSend);
       nodes.push(s);
@@ -292,7 +302,7 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
       g.gain.linearRampToValueAtTime(0, now + dur);
     }
     src.start(now + 0.002, gone);
-    voices.push({ name, src, gain: g, nodes, ends: now + dur + 0.05, rank: card.rank, loud: level * 10 ** (card.level / 20), deck: null });
+    voices.push({ name, src, gain: g, nodes, ends: now + dur + 0.05, rank: card.rank, loud: level * 10 ** (card.level / 20), deck: null, goes: goes && low && side && wet && !card.loop ? { at: from, reach: card.reach, full: level / h.gain, pan: side, low, send: wet } : undefined });
     if (card.tell && loud > 0.15) duckTill = Math.max(duckTill, now + dur + 0.08);
     if (HUSH[name]) hushTill = Math.max(hushTill, now + HUSH[name]);
   }
@@ -308,14 +318,15 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
     if (g.live) drop({ src: g.live.src, nodes: g.live.nodes });
     g.live = null;
   }
-  function tend(g: Going, k: number) {
+  function tend(g: Going, k: number, dt: number) {
     const c = ctx!,
       bed = !!g.deck,
       card = bed ? null : shelf.list?.cards[g.name];
     if (!bed && !card) return g.stopped && void loops.delete(g);
     const at = where(g.at),
       h = at ? hear(at, card?.reach ?? 40) : { d: 0, gain: 1, pan: 0 },
-      want = g.stopped ? 0 : g.level * h.gain;
+      want = g.stopped ? 0 : g.level * h.gain,
+      off = card?.stray ? (g.stray ??= new Stray(card.stray)).step(dt) : null;
     g.now += (want - g.now) * k;
     if (g.now < 0.004 && want < 0.004) {
       // Nobody could hear it: it costs nothing.
@@ -342,6 +353,11 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
         pan = c.createStereoPanner();
         src.connect(low).connect(gain).connect(pan);
         nodes.push(low, (tail = pan));
+      } else if (off) {
+        low = c.createBiquadFilter();
+        low.type = 'lowpass';
+        src.connect(low).connect(gain);
+        nodes.push(low);
       } else src.connect(gain);
       tail.connect(g.deck ? g.deck.beds : busOf(card!.bus));
       if (!bed) tail.connect(send).connect(fxSend);
@@ -350,10 +366,10 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
     }
     const l = g.live,
       t = c.currentTime;
-    l.gain.gain.setTargetAtTime(g.now, t, 0.05);
-    l.src.playbackRate.setTargetAtTime(Math.max(0.05, g.pitch), t, 0.06);
+    l.gain.gain.setTargetAtTime(g.now * (off?.level ?? 1), t, 0.05);
+    l.src.playbackRate.setTargetAtTime(Math.max(0.05, g.pitch * (off?.pitch ?? 1)), t, 0.06);
     if (l.pan) l.pan.pan.setTargetAtTime(h.pan, t, 0.05);
-    if (l.low) l.low.frequency.setTargetAtTime(dull(h.d, card?.reach ?? 40), t, 0.08);
+    if (l.low) l.low.frequency.setTargetAtTime(Math.min(off?.tone ?? 15000, at ? dull(h.d, card?.reach ?? 40) : 15000), t, 0.08);
     l.send.gain.setTargetAtTime(at ? echo(h.d) : 0.1, t, 0.1);
   }
 
@@ -565,6 +581,7 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
       const t = ctx.currentTime;
       for (const v of voices)
         if (v.name === name) {
+          v.goes = undefined;
           v.gain.gain.cancelScheduledValues(t);
           v.gain.gain.setTargetAtTime(0, t, 0.015);
           v.ends = Math.min(v.ends, t + 0.09);
@@ -645,6 +662,14 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
       right.setFromMatrixColumn(g.camera.matrixWorld, 0);
 
       for (let i = voices.length - 1; i >= 0; i--) if (t > voices[i].ends) (drop(voices[i]), voices.splice(i, 1));
+      for (const { goes, gain } of voices)
+        if (goes) {
+          const h = hear(goes.at(), goes.reach);
+          gain.gain.setTargetAtTime(goes.full * h.gain, t, 0.03);
+          goes.pan.pan.setTargetAtTime(h.pan, t, 0.03);
+          goes.low.frequency.setTargetAtTime(dull(h.d, goes.reach), t, 0.03);
+          goes.send.gain.setTargetAtTime(echo(h.d), t, 0.03);
+        }
       for (let i = notes.length - 1; i >= 0; i--) if (t > notes[i].ends) (drop(notes[i]), notes.splice(i, 1));
       for (let i = decks.length - 1; i >= 0; i--) if (t > decks[i].ends) bury(decks[i]);
       for (let i = late.length - 1; i >= 0; i--) {
@@ -700,7 +725,7 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
             if (b) b.level = l * d.score.piece.gain;
           }
         }
-      for (const g of [...loops]) tend(g, k);
+      for (const g of [...loops]) tend(g, k, dt);
       settle();
       // The other room's echo has died: stop working it out.
       if (swapped > 0 && t > swapped + 5) ((swapped = -1), verb.disconnect(), verb.connect(rooms[here].in));

@@ -3,14 +3,15 @@
 <html lang="en">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Underloom: the great opponents, to listen to</title>
+<title>Underloom, to listen to</title>
 <style>
   :root { color-scheme: dark; --page: #0d0d0d; --card: #1a1a19; --line: #383835; --ink: #fff; --ink2: #c3c2b7; --ink3: #a3a197; --blow: #eb6834; --sound: #6da7ec; --tune: #c98500; }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 24px clamp(12px, 3vw, 32px) 96px; background: var(--page); color: var(--ink2); font: 15px/1.45 system-ui, sans-serif; touch-action: manipulation; }
   h1, h2, h3 { color: var(--ink); line-height: 1.2; margin: 0; }
   h1 { font-size: 24px; }
-  h2 { font-size: 21px; margin-top: 40px; }
+  h2 { font-size: 21px; margin-top: 40px; scroll-margin-top: 12px; }
+  h2:focus { outline: none; }
   h3 { font-size: 15px; font-weight: 600; margin: 20px 0 8px; }
   p { margin: 8px 0; max-width: 75ch; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
@@ -38,12 +39,13 @@
   .sheet h2 { margin-top: 12px; }
 </style>
 <body>
-  <h1 class="screen">The great opponents, to listen to</h1>
-  <p class="screen">Press a move to hear its warning. The blow lands where the orange begins, and the sound stops just before it. Nothing plays until you press, and nobody had listened to any of this when it was made.</p>
+  <h1 class="screen">Underloom, to listen to</h1>
+  <p class="screen">Press anything to hear it; nothing plays until you do. For a great opponent’s move: first its warning, which stops just before the orange, and then the blow. Nobody had listened to any of this when it was made.</p>
+  <nav class="ways screen" aria-label="Parts of this page"></nav>
   <main></main>
   <div class="bar"><button id="stop" disabled>Stop</button><label><input type="checkbox" id="tune" />With the fight’s music</label><span id="now" role="status">Nothing is playing</span></div>
   <script>
-    const FOES = /*FOES*/ [];
+    const FOES = /*FOES*/ [], EXTRAS = /*EXTRAS*/ [];
     const WAYS = { jump: ['Jump', 'one smooth slide upwards'], duck: ['Duck', 'a slide downwards, fluttering faster and faster'], away: ['Get away', 'knocks on one note, closing up'], behind: ['Get behind it', 'a breath filling'], beat: ['Strike it back', 'a pull, a tock, a shiver: strike after the tock'] },
       LOW = 45, HIGH = 9000,
       sheet = new URLSearchParams(location.hash.slice(1)).get('sheet'),
@@ -111,11 +113,11 @@
       c.strokeStyle = css('--sound');
       c.lineWidth = 2;
       c.beginPath();
-      m.line.forEach((v, i) => c.lineTo(Math.min(W, X(i * 0.01 + 0.025)), Y(v)));
+      m.line.forEach((v, i) => c.lineTo(Math.min(W, X(i * (m.every ?? 0.01) + 0.025)), Y(v)));
       c.stroke();
       c.fillStyle = css('--ink3');
       c.textAlign = 'center';
-      for (let t = 0; t < seconds; t += seconds > 2 ? 0.5 : 0.25) c.fillText(+t.toFixed(2) + (t ? '' : ' s'), Math.max(L + 6, X(t)), H - 2);
+      for (let t = 0; t < seconds; t += seconds > 10 ? 5 : seconds > 4 ? 1 : seconds > 2 ? 0.5 : 0.25) c.fillText(+t.toFixed(2) + (t ? '' : ' s'), Math.max(L + 6, X(t)), H - 2);
       if (head !== null && head < seconds) ((c.fillStyle = css('--ink')), c.fillRect(X(Math.max(0, head)) - 1, 0, 2, up + 52));
     }
 
@@ -159,7 +161,7 @@
       }
       out.connect(ctx.destination);
       const s = ctx.createBufferSource();
-      s.buffer = buffer(m.name + '@' + (m.tell ?? ''), m.tape, 32000);
+      s.buffer = buffer(foe.id + m.name + '@' + (m.tell ?? m.does), m.tape, m.rate ?? 32000);
       s.connect(into);
       s.start(at);
       src.push(s);
@@ -191,8 +193,8 @@
     function tile(m, foe, phase, seconds) {
       const can = el('canvas'),
         paint = (head) => draw(can, m, seconds, phase ? phase.level : null, head),
-        kids = [el('span', { className: 'top' }, el('b', { textContent: m.id }), el('span', { textContent: m.tell ? `${WAYS[m.way][0]}${m.harm > 1 ? ', two hearts' : ''}, ${m.tell} s` : m.does })), can];
-      if (m.tell && !sheet) kids.push(el('span', { className: 'does', textContent: m.does }));
+        kids = [el('span', { className: 'top' }, el('b', { textContent: m.id }), el('span', { textContent: m.tell ? `${WAYS[m.way][0]}${m.harm > 1 ? ', two hearts' : ''}, ${m.tell} s` : m.seconds ? `${m.long.toFixed(m.long > 5 ? 0 : 1)} s` : m.does })), can];
+      if ((m.tell && !sheet) || m.seconds) kids.push(el('span', { className: 'does', textContent: m.does }));
       const b = el(sheet ? 'div' : 'button', { className: 'move' }, ...kids);
       if (!sheet) b.onclick = () => play(m, foe, phase, b, paint);
       all.push(() => paint(null));
@@ -208,15 +210,29 @@
       return k;
     };
     if (sheet) document.body.classList.add('sheet');
-    else main.append(key());
+    const nav = document.querySelector('nav'),
+      head = (text) => {
+        const h = el('h2', { textContent: text, tabIndex: -1 });
+        main.append(h);
+        if (!sheet) nav.append(el('button', { textContent: text, onclick: () => (h.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }), h.focus({ preventScroll: true })) }));
+      };
+    const extra = (e) => {
+      head(e.name);
+      main.append(el('p', { textContent: e.text }));
+      for (const { title, tiles } of e.groups) main.append(el('h3', { textContent: title }), el('div', { className: 'grid' }, ...tiles.map((m) => tile(m, e, null, m.seconds))));
+    };
+    for (const e of EXTRAS) if (sheet ? e.id === sheet : e.id === 'hour') extra(e);
     for (const foe of FOES.filter((f) => !sheet || f.id === sheet)) {
-      main.append(el('h2', { textContent: foe.name + (foe.wet ? ' (as heard under water)' : '') }));
+      head(foe.name + (foe.wet ? ' (as heard under water)' : ''));
       if (sheet) main.append(key());
       foe.phases.forEach((phase, n) => main.append(el('h3', { textContent: `Phase ${n + 1}. ${phase.says}` }), el('div', { className: 'grid' }, ...phase.moves.map((m) => tile(m, foe, phase, foe.longest)))));
       main.append(el('h3', { textContent: 'What else it says' }), el('div', { className: 'grid' }, ...foe.others.map((m) => tile(m, foe, null, 3.3))));
     }
     if (!sheet) {
-      main.append(el('h2', { textContent: 'The same answer, from each of them' }), el('p', { textContent: 'The gesture says what to do; the voice says who it is.' }));
+      main.querySelector('h2 ~ h2')?.after(key());
+      EXTRAS.filter((e) => e.id === 'blows').forEach(extra);
+      head('The same answer, from each of them');
+      main.append(el('p', { textContent: 'The gesture says what to do; the voice says who it is.' }));
       for (const [way, [name, how]] of Object.entries(WAYS)) {
         const row = el('div', { className: 'ways' });
         for (const foe of FOES) for (const id of new Set(foe.phases.flatMap((p) => p.moves.filter((m) => m.way === way).map((m) => m.id)))) {

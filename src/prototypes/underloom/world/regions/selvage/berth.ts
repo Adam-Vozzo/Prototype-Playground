@@ -3,7 +3,9 @@
  * rails in front of them and the evening behind the rails. The track goes level past the quay and then up, through hoop after hoop, each a little smaller than the
  * last, to where the light is another colour. The stair to the same place keeps to the edge. No trains, until there is one.
  */
+import { Color } from 'three';
 import type { Mason } from '../../../areas/mason';
+import { laid } from '../../../look/paint';
 import type { Shape } from '../../types';
 import { bearer, cable, hanger, joistFloor } from '../../kits/bearers';
 import { beam, clutter, deco, lamp, railing, ring, tube, type P } from './kit';
@@ -29,36 +31,62 @@ const MAIN = { x: -8.35, z: -9.55, yaw: 0 },
  * door to the edge, and back; round the fire. And whoever was too small to be worried had a piece of chalk.
  */
 function waited(m: Mason) {
-  /** Rubbed boards along a line, on one half of the quay. They are the same boards, so the seams run on. */
-  const rub = (half: typeof MAIN, pts: [number, number][], w: number, tint: number, up: number, round = false) => {
-    const n = pts.length,
-      side = pts.map(([x, z], i): [P, P] => {
-        const a = pts[round ? (i + n - 1) % n : Math.max(0, i - 1)],
-          b = pts[round ? (i + 1) % n : Math.min(n - 1, i + 1)],
-          l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-          k = (w / 2) * (1 + 0.22 * Math.sin(i * 2.4 + x)),
-          to = (X: number, Z: number): P => (half.yaw ? [half.z - Z, up, X - half.x] : [X - half.x, up, Z - half.z]);
-        return [to(x - ((b[1] - a[1]) / l) * k, z + ((b[0] - a[0]) / l) * k), to(x + ((b[1] - a[1]) / l) * k, z - ((b[0] - a[0]) / l) * k)];
-      });
-    m.at(half.x, 0, half.z, half.yaw, () => {
-      for (let i = 0; i < (round ? n : n - 1); i++) {
-        const [[a, b], [c, d]] = [side[i], side[(i + 1) % n]];
-        m.quad(a, c, d, b, { ...boards, tint, solid: false, cell: 9 });
+  /** How far from a line of points. */
+  const off = (pts: readonly (readonly [number, number])[], x: number, z: number) => {
+    let least = 99;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [[ax, az], [bx, bz]] = [pts[i], pts[i + 1]],
+        [u, v] = [bx - ax, bz - az],
+        t = Math.max(0, Math.min(1, ((x - ax) * u + (z - az) * v) / (u * u + v * v)));
+      least = Math.min(least, Math.hypot(x - ax - u * t, z - az - v * t));
+    }
+    return least;
+  };
+  const soft = (from: number, to: number, d: number) => {
+      const t = Math.max(0, Math.min(1, (d - from) / (to - from)));
+      return 1 - t * t * (3 - 2 * t);
+    },
+    /** Up and down before the bench. By now it is an oval. */
+    [cx, cz] = [-6.6, -6.3],
+    out = [[-12.7, -16], [-12.2, -14.2], [-10.6, -12.6], [-8.2, -11.2], [-5.6, -10], [-3.9, -8.5], [-2.6, -7]] as const,
+    home = [[-12.7, -15.6], [-13, -13], [-12.8, -10], [-13, -7], [-13.1, -3.2], [-13.2, -1.4], [-13.4, 1.1]] as const,
+    /** 0 as it was laid, 1 rubbed pale. */
+    worn = (x: number, z: number) => {
+      const [u, v] = [(x - cx) / 3, (z - cz) / 2],
+        oval = Math.abs(Math.hypot(u, v) - 1) * 2.4 + 0.12 * Math.sin(x * 2.1 + z * 3.3),
+        fire = Math.abs(Math.hypot(x + 10.4, z + 7) - 1.55);
+      return Math.min(1, Math.max(soft(0.15, 0.7, oval), 0.72 * soft(0.15, 0.85, off(out, x, z) + 0.14 * Math.sin(z * 1.9 - x)), 0.6 * soft(0.05, 0.75, off(home, x, z)), 0.6 * soft(0.05, 0.6, fire)));
+    },
+    soot = (x: number, z: number) => soft(0.35, 1.25, Math.hypot(x + 10.4, z + 7) + 0.1 * Math.sin(Math.atan2(x + 10.4, z + 7) * 3));
+  // The sheet the floor is painted with has eight boards to it, and every board has worn at its own pace: soft along the grain, a step at each seam.
+  const sheet = laid('washedoak'),
+    seams = [0, 17, 35, 55, 72, 90, 109, 126].map((k) => (k / 144) * sheet),
+    [old, pale, black, c] = [new Color(), new Color(0xfff0dc), new Color(0x5a4648), new Color()];
+  const rub = (half: typeof MAIN, wide: number, deep: number, tint: number, y: number) =>
+    m.at(half.x, y, half.z, half.yaw, () => {
+      const edges: number[] = [-wide / 2];
+      for (let k = Math.floor(-wide / 2 / sheet); k * sheet < wide / 2; k++) for (const q of seams) if (k * sheet + q > -wide / 2 + 0.05 && k * sheet + q < wide / 2 - 0.05) edges.push(k * sheet + q);
+      edges.push(wide / 2);
+      const n = Math.round(deep / 0.42);
+      for (let i = 0; i + 1 < edges.length; i++) {
+        const chance = Math.abs((Math.sin(i * 12.9898 + wide) * 43.7) % 1),
+          pace = 0.62 + 0.5 * chance,
+          slip = ((chance * 7) % 1) * 0.5 - 0.25,
+          at = (x: number, z: number) => {
+            const [X, Z] = half.yaw ? [half.x + z + slip, half.z - x] : [half.x + x, half.z + z + slip],
+              [w, s] = [Math.min(1, worn(X, Z) * pace), soot(X, Z) * Math.min(1, pace)];
+            return { much: w + s, tint: c.copy(old.setHex(tint)).lerp(pale, w).lerp(black, s).getHex() };
+          };
+        for (let j = 0; j < n; j++) {
+          const [x0, x1, z0, z1] = [edges[i], edges[i + 1], (j / n - 0.5) * deep, ((j + 1) / n - 0.5) * deep],
+            four = [at(x0, z1), at(x1, z1), at(x1, z0), at(x0, z0)];
+          if (four.every((q) => q.much < 0.02)) continue;
+          m.quad([x0, 0.006, z1], [x1, 0.006, z1], [x1, 0.006, z0], [x0, 0.006, z0], { ...boards, tint, solid: false, cell: 9 }, undefined, { tint: four.map((q) => q.tint) });
+        }
       }
     });
-  };
-  const loop = (x: number, z: number, a: number, b: number, n: number): [number, number][] => Array.from({ length: n }, (_, i) => {
-    const w = (i / n) * Math.PI * 2;
-    return [x + Math.sin(w) * a, z + Math.cos(w) * b];
-  });
-  // From the door to the edge, and from the door to the stair.
-  rub(MAIN, [[-12.7, -15.8], [-12.2, -14.2], [-10.6, -12.6], [-8.2, -11.2], [-5.6, -10], [-3.9, -8.5], [-2.9, -7.2]], 1.1, 0xdccabc, 0.011);
-  rub(MAIN, [[-12.7, -15.6], [-13, -13], [-12.8, -10], [-13, -7], [-13.1, -3.2]], 0.8, 0xd4c0b4, 0.005);
-  rub(BENCH, [[-13.1, -3.2], [-13.2, -1.4], [-13.4, 1.1]], 0.8, 0xccb4ac, -0.02);
-  // Up and down. By now it is an oval.
-  const [cx, cz] = [-6.6, -6.3];
-  rub(MAIN, loop(cx, cz, 3, 2, 22), 0.95, 0xdccabc, 0.017, true);
-  rub(MAIN, loop(cx, cz, 3, 2, 22), 0.5, 0xf2e4d2, 0.023, true);
+  rub(MAIN, 14.1, 12.7, 0xac9692, 0);
+  rub(BENCH, 4.3, 8.2, 0xa08a88, -0.03);
   // Where it went through there are new boards on, nailed by whoever was waiting, with what there was.
   for (const [w, wide, tints] of [[0.5, 3, [0x7fa894, 0xe8c088, 0x8a6a78]], [2.75, 2, [0xd8886a, 0xf0dcb8]], [4.35, 4, [0xe8c088, 0x8c94a8, 0xf0dcb8, 0x7fa894]]] as const)
     m.at(cx + Math.sin(w) * 3, 0, cz + Math.cos(w) * 2, w + 0.1, () => tints.forEach((tint, i) => {
@@ -66,9 +94,6 @@ function waited(m: Mason) {
       m.box(x, 0.02, ((i * 7) % 3) * 0.09 - 0.09, 0.31, 0.035, 1.25 + ((i * 5) % 3) * 0.12, { ...boards, tint, solid: false, cell: 9 }, 'b');
       for (const s of [-1, 1]) m.box(x, 0.055, s * 0.5, 0.05, 0.008, 0.05, deco({ ...iron, tint: 0x4a4450, cell: 9 }), 'b');
     }));
-  // The fire has been here as long. Soot, and round it where their feet were.
-  rub(MAIN, loop(-10.4, -7, 1.55, 1.5, 14), 0.5, 0xe2d0c0, 0.029, true);
-  rub(MAIN, loop(-10.4, -7, 0.5, 0.5, 9), 0.95, 0x6a5450, 0.029, true);
   // One to eight, and home. The stone is on five.
   const chalk = deco({ tex: 'plaster', tint: 0xf8f0e0, cell: 9 }),
     s = 0.62;
@@ -105,9 +130,9 @@ export const berth: Shape = (m, r) => {
 
   // The quay. Along the track a white line, for people to stand behind.
   // It ends where the track leaves the ground. The end with the bench was laid later, and the other way.
-  joistFloor(m, MAIN.x, 0, MAIN.z, 14.1, 12.7, { b: frame, top: boards, lip: false });
+  joistFloor(m, MAIN.x, 0, MAIN.z, 14.1, 12.7, { b: frame, top: { ...boards, tint: 0xac9692 }, lip: false });
   skirt(m, MAIN.x, 0, MAIN.z, 14.1, 12.7, { coat, skip: 'n' });
-  joistFloor(m, BENCH.x, -0.03, BENCH.z, 4.3, 8.2, { yaw: BENCH.yaw, b: frame, top: { ...boards, tint: 0xb8a09c }, lip: false, over: 0.03 });
+  joistFloor(m, BENCH.x, -0.03, BENCH.z, 4.3, 8.2, { yaw: BENCH.yaw, b: frame, top: { ...boards, tint: 0xa08a88 }, lip: false, over: 0.03 });
   skirt(m, BENCH.x, 0, BENCH.z + 0.1, 8.3, 4.2, { coat, skip: 'n' });
   waited(m);
   joistFloor(m, -13.38, 0, 2.55, 3.9, 2.9, { b: frame, top: boards });

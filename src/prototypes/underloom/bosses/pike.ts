@@ -292,7 +292,7 @@ async function make(f: Fight): Promise<Body> {
     lands(id) {
       if (id === 'drop') f.shake(0.5, f.aim), game.fx.burst('dust', f.aim, { count: 22, speed: 5 });
       else if (id === 'tail' || id === 'tail2') game.fx.burst('dust', v.copy(f.at).setY(f.floor + 0.2), { count: 18, speed: 5 });
-      else if (id === 'snap' || id === 'gulp') game.sound.play('clink', spots.head.position, { pitch: 0.5 }), f.shake(id === 'gulp' ? 0.6 : 0.25);
+      else if (id === 'snap' || id === 'gulp') f.shake(id === 'gulp' ? 0.6 : 0.25);
     },
     spent(id) {
       f.floor = base;

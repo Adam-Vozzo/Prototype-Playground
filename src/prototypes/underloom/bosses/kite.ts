@@ -9,19 +9,20 @@
  * heard it in the Slate Field), a Small Toll near the Old Kite is all it was waiting for.
  */
 import * as T from 'three';
-import type { Coat, Mason, P } from '../areas/mason';
+import type { Coat, P } from '../areas/mason';
 import type { Joint } from '../fauna/rigs/kit';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
 import { air, calm } from '../look/air';
 import { away, Cord, piece, Rope, Wave } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
+import { model, paint } from './forms';
+import { ball, beak, bow, eyes, feet, glints, keyOf, lids } from './kite-parts';
+import type { Clay, Slow } from './treadler-head';
 import { Under, underMaterial } from './under';
 
 const cloth = (tint: number, more: Coat = {}) => ({ tex: 'stormcloth', tint, cell: 3, solid: false, double: true, ...more }) as const satisfies Coat,
   spar = { tex: 'rainwood', tint: 0xb9a184, cell: 99, solid: false } as const satisfies Coat,
-  brass = { tex: 'plain', tint: 0xe0a83c, cell: 99, solid: false } as const satisfies Coat,
-  iron = { tex: 'plain', tint: 0x3a3f4c, cell: 99, solid: false } as const satisfies Coat,
   plain = (tint: number, glow = 0) => ({ tex: 'plain', tint, cell: 99, solid: false, double: true, glow }) as const satisfies Coat,
   string = { tex: 'twist', tint: 0xe8dcc0, cell: 99, solid: false } as const satisfies Coat;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k,
@@ -38,6 +39,7 @@ const LIES = 1.75,
 const SIDES = [1, -1] as const,
   DOWN = new T.Vector3(0, -1, 0);
 
+type Part = ReturnType<typeof piece>;
 interface Pose {
   lift: number;
   bend: number;
@@ -49,54 +51,43 @@ interface Pose {
 /** Lying down: a tent. */
 const FLAT: Pose = { lift: -0.4, bend: 0.3, pitch: 0, roll: 0, nod: 0.35, look: 0 };
 
-function its(m: Mason, group: T.Object3D) {
-  const frame = new T.Group(),
+async function its(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
+  const { m } = ring,
+    frame = new T.Group(),
     pivot = (at: P, parent: T.Object3D = frame) => {
       const o = new T.Group();
       o.position.set(...at);
       parent.add(o);
       return o;
     },
-    hang = (build: () => void, on: T.Object3D) => {
-      const q = piece(m, build);
+    on = (q: Part, to: T.Object3D) => {
       q.node.position.set(0, 0, 0);
-      on.add(q.node);
+      to.add(q.node);
       return q;
     },
-    eye = (s: number) => {
-      const disc = (y: number, r: number, tint: number, glow = 0) => m.poly(Array.from({ length: 12 }, (_, i): P => [s * 0.62 + Math.cos(i * 0.5236) * r, y, 0.7 + Math.sin(i * 0.5236) * r]), plain(tint, glow));
-      disc(0.04, 0.5, 0xf4efdf);
-      disc(0.06, 0.3, 0xe9a13c);
-      disc(0.08, 0.15, 0x14161e);
-      disc(-0.04, 0.5, 0xf4efdf);
-      disc(-0.06, 0.3, 0xe9a13c);
-      disc(-0.08, 0.15, 0x14161e);
-    };
+    hang = (build: () => void, to: T.Object3D) => on(piece(m, build), to),
+    // What isn't sail (kite-parts.ts), a few milliseconds at a time.
+    sew = async (work: (c: Clay) => Slow, to: T.Object3D) => on(await model(ring, work), to);
+  await paint(ring, ['stormcloth', 'rainwood']);
   // The middle of it, a spine, and a patch or two.
   const middle_ = hang(() => {
     m.poly([[-1, 0, 3], [1, 0, 3], [1, 0, -3.6], [0, 0, -4.6], [-1, 0, -3.6]], cloth(0x6f7f98));
     m.quad([-0.6, 0.03, 0.4], [0.7, 0.03, 0.5], [0.6, 0.03, -1], [-0.7, 0.03, -0.9], cloth(0xc3b48c));
     m.bar([0, 0.06, 4], [0, 0.06, -4.6], 0.12, spar, 6, 0.07);
     m.bar([-1, 0.06, 1.2], [1, 0.06, 1.2], 0.11, spar, 6);
-    // The knot that everything is tied to.
-    m.lathe(0, 0.02, 0.1, [[0, 0.3], [0.2, 0.5], [0.45, 0.34], [0.56, 0]], 9, { ...string, tint: 0xd8402c });
-    // Two feet, like meat hooks.
-    for (const s of SIDES) m.bar([s * 0.6, 0, -0.6], [s * 0.7, -0.9, -0.3], 0.12, iron, 6, 0.09), m.bar([s * 0.7, -0.9, -0.3], [s * 0.72, -1.3, 0.25], 0.1, iron, 6, 0.03), m.bar([s * 0.7, -0.9, -0.3], [s * 0.4, -1.25, -0.5], 0.09, iron, 6, 0.03);
   }, frame);
+  await sew(ball, frame);
+  await sew(feet, frame);
   const neck = pivot([0, 0, 2.9]);
   hang(() => {
     m.poly([[-1, 0, 0], [-1.25, 0, 0.8], [0, 0, 2.6], [1.25, 0, 0.8], [1, 0, 0]], cloth(0x9fb0c4));
-    m.poly([[-0.42, -0.02, 1.6], [0, 0.3, 1.9], [0.42, -0.02, 1.6], [0, -0.25, 3.3]], plain(0xe9b44c));
-    m.poly([[-0.42, -0.02, 1.6], [0, -0.25, 3.3], [0.42, -0.02, 1.6], [0, -0.32, 1.7]], plain(0xb87e2e));
-    for (const s of SIDES) eye(s);
   }, neck);
   // Its lids, for when it sleeps: seen from above, as whoever comes in does.
-  const lids = hang(() => {
-    for (const s of SIDES) {
-      m.poly(Array.from({ length: 10 }, (_, i): P => [s * 0.62 + Math.cos(i * 0.6283) * 0.54, 0.11, 0.7 + Math.sin(i * 0.6283) * 0.54]), cloth(0x8496ac));
-      m.bar([s * 0.62 - 0.42, 0.13, 0.86], [s * 0.62 + 0.42, 0.13, 0.86], 0.05, plain(0x14161e), 4);
-    }
-  }, neck);
+  const shut = await sew(lids, neck);
+  await sew(eyes(1), neck);
+  await sew(glints(1), neck);
+  const below = [await sew(eyes(-1), neck), await sew(glints(-1), neck)];
+  await sew(beak, neck);
   const wings = SIDES.map((s) => {
     const x = (list: [number, number][]): P[] => list.map(([a, z]): P => [s * a, 0, z]),
       inner = pivot([s, 0, 0]),
@@ -118,14 +109,8 @@ function its(m: Mason, group: T.Object3D) {
   const joints = Array.from({ length: 9 }, () => ({ o: new T.Object3D() })) as unknown as Joint[],
     tail = new Rope(joints, 1),
     bits = Array.from({ length: 9 }, () => new Cord(m, string, 0.045, 1, 1)),
-    bows = Array.from({ length: 8 }, (_, i) =>
-      piece(m, () => {
-        const c = plain([0xd8402c, 0xf0e6cc, 0xe9b44c][i % 3]),
-          w = 0.72 - i * 0.03;
-        for (const s of SIDES) m.poly([[0, 0, 0], [s * w, 0.34, 0.05], [s * w * 0.86, 0, 0], [s * w, -0.34, -0.05]], c);
-        m.lathe(0, -0.1, 0, [[0, 0.05], [0.1, 0.12], [0.2, 0.05]], 6, c);
-      }),
-    );
+    bows: Part[] = [];
+  for (let i = 0; i < 8; i++) bows.push(await model(ring, bow([0xd8402c, 0xf0e6cc, 0xe9b44c][i % 3], 0.72 - i * 0.03, i)));
   tail.pull = 7;
   tail.drag = 1.1;
   group.add(frame);
@@ -135,13 +120,15 @@ function its(m: Mason, group: T.Object3D) {
     a = new T.Vector3();
   return {
     frame,
-    lids: lids.node,
+    lids: shut.node,
     tail,
     skin: middle_.skin,
     step(dt: number, at: V3, yaw: number, want: Partial<Pose>, quick: number, floor: number) {
       const d = damp(quick, dt);
       for (const k of Object.keys(now) as (keyof Pose)[]) now[k] += ((want[k] ?? FLAT[k]) - now[k]) * d;
       frame.position.copy(at).y += LIES;
+      // Lying down, the two underneath would look out from under its own head.
+      for (const q of below) q.node.visible = at.y > floor + 1;
       frame.rotation.set(-now.pitch, yaw, now.roll);
       neck.rotation.set(now.nod, now.look, 0);
       for (const w of wings) (w.inner.rotation.z = w.s * now.lift), (w.outer.rotation.z = w.s * now.bend);
@@ -152,7 +139,8 @@ function its(m: Mason, group: T.Object3D) {
       bows.forEach((b, i) => {
         b.node.position.copy(tail.P[i + 1]);
         a.copy(tail.P[i + 1]).sub(tail.P[i]);
-        b.node.rotation.set(0, Math.atan2(a.x, a.z), 0);
+        // None of them hangs as the last one does.
+        b.node.rotation.set(0, Math.atan2(a.x, a.z) + 0.6 * Math.sin(i * 2.3 + 1), 0.4 * Math.cos(i * 1.9), 'YXZ');
       });
     },
     dispose() {
@@ -234,24 +222,12 @@ class Cast {
     this.mesh.material.dispose();
   }
 }
-const theKey = (m: Mason) =>
-  piece(m, () => {
-    // Lying down, its bow towards the string.
-    for (let i = 0; i < 10; i++) {
-      const p = (n: number): P => [Math.cos(n * 0.6283) * 0.42, 0.14, 0.75 + Math.sin(n * 0.6283) * 0.42];
-      m.bar(p(i), p(i + 1), 0.12, brass, 6);
-    }
-    m.bar([0, 0.14, 0.36], [0, 0.14, -1.05], 0.11, brass, 8);
-    m.box(0.26, 0.05, -0.92, 0.42, 0.18, 0.16, brass);
-    m.box(0.22, 0.05, -0.62, 0.34, 0.18, 0.16, brass);
-  });
-
 async function make(f: Fight): Promise<Body> {
   const { ring, game } = f,
     { m } = ring,
     home = middle(ring, 'kite'),
-    it = its(m, game.scene as unknown as T.Object3D),
-    key = theKey(m),
+    it = await its(ring, game.scene as unknown as T.Object3D),
+    key = await keyOf(ring),
     line = new Cord(m, string, 0.05, 16, 10),
     wave = new Wave(m, plain(0xb9c6d8)),
     hot = new Wave(m, plain(0xcfe8ff, 1)),
@@ -664,8 +640,8 @@ const plan: BossPlan = {
     mark('kite', 0, 0, 0, 0.5);
   },
   /** High up, going round, with the string wound in. */
-  after(r: Ring) {
-    const it = its(r.m, r.game.scene as unknown as T.Object3D),
+  async after(r: Ring) {
+    const it = await its(r, r.game.scene as unknown as T.Object3D),
       { at } = middle(r, 'kite'),
       pos = at.clone();
     let a = 0;
