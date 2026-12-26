@@ -594,10 +594,10 @@ export function stitching(m: Mason, y: Ground, pts: P[], o: { side: number; tint
       from = a + 0.28,
       to = a + step - 0.28;
     if (gone(from) || gone(to) || gone((from + to) / 2)) continue;
-    // The two holes, slits as wide as the ribbon.
-    for (const d of [from - 0.05, to + 0.05]) {
-      const R = half * 0.95,
-        rim = (i: number, w: number): P => at(d + Math.cos((i / 8) * Math.PI * 2) * 0.08 * w, 0.03, Math.sin((i / 8) * Math.PI * 2) * R * w);
+    // The two holes, a little wider than the ribbon, which ends in the middle of them: it goes in, it doesn't stop before.
+    for (const d of [from, to]) {
+      const R = half * 1.12,
+        rim = (i: number, w: number): P => at(d + Math.cos((i / 8) * Math.PI * 2) * 0.13 * w, 0.03, Math.sin((i / 8) * Math.PI * 2) * R * w);
       for (let i = 0; i < 8; i += 2) m.quad(at(d, 0.035), rim(i, 1), rim(i + 1, 1), rim(i + 2, 1), hole);
     }
     if (o.loose?.some((l) => Math.abs(l - (from + to) / 2) < step / 2)) {
@@ -608,9 +608,9 @@ export function stitching(m: Mason, y: Ground, pts: P[], o: { side: number; tint
     const cuts = steps(from, to, 0.3),
       row = cuts.map((d) => {
         const e = Math.min(d - from, to - d),
-          w = half * (0.4 + 0.6 * Math.min(1, e / 0.22)),
-          up = e < 0.01 ? -0.02 : 0.045;
-        return [at(d, up, -w), at(d, up + (e < 0.01 ? 0 : 0.05), 0), at(d, up, w)];
+          w = half * (0.78 + 0.22 * Math.min(1, e / 0.22)),
+          up = 0.045;
+        return [at(d, up, -w), at(d, up + (e < 0.01 ? 0.005 : 0.05), 0), at(d, up, w)];
       });
     for (let i = 1; i < row.length; i++)
       for (const e of [0, 1]) {
