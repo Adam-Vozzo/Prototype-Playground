@@ -1,7 +1,7 @@
 /** The back of the mill: the room the lint comes from, the belt that took the wool away, and the flue the Dyeworks breathes through. */
 import type { Shape } from '../../types';
 import {
-  after, along, beam, boards, chance, columns, dark, deco, duct, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, shade, skirt, smooth, swell, tau, thread, track, tube, turned, warmth, windows,
+  after, along, beam, boards, chance, columns, dark, deco, duct, dusk, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, shade, skirt, smooth, swell, tau, thread, track, tube, turned, warmth, windows,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
 import { bench, cans, mitts, skep } from './dress';
@@ -69,6 +69,26 @@ const blowroom: Shape = (m, r) => {
     };
     worn(5.9, 1.5, 0xc4b4a4, 0.02);
     for (const q of [6.1, 6.6, 7.1]) worn(q, 0.12, 0x54484c, 0.03);
+  }
+  if (low) {
+    // Now that it stands still, the great fan lies on the floor as well, as long as an evening, and the Carder across it.
+    const [s, by] = [0.55, 0.62],
+      lit = (x: number, z: number) => {
+        const v = (z - FAN.at[2]) * s - FAN.at[1],
+          q = Math.hypot(x, v),
+          a = ((Math.atan2(x, v) + tau) / (tau / 6)) % 1,
+          off = Math.min(a, 1 - a) * (tau / 6) * q,
+          past = (z - 1.6) * s,
+          body = (z > -1.6 ? 1 : 0) * (1 - smooth(2.1, 2.5, Math.abs(x))) * (1 - smooth(4.3, 5, past)),
+          pipe = (z > -1 ? 1 : 0) * (1 - smooth(0.6, 0.9, Math.abs(x)));
+        return smooth(1, 1.6, q) * (1 - smooth(FAN.R - 0.8, FAN.R - 0.1, q)) * smooth(0.4 + 0.12 * q, 0.75 + 0.13 * q, off) * (1 - Math.max(body, pipe)) * (1 - smooth(rim - 1.4, rim - 0.6, Math.hypot(x, z)));
+      };
+    for (let x = -rim; x < rim; x += by)
+      for (let z = -rim; z < rim; z += by) {
+        const at: [number, number][] = [[x, z + by], [x + by, z + by], [x + by, z], [x, z]],
+          g = at.map(([a, b]) => 1.15 * lit(a, b));
+        if (Math.max(...g) > 0.02) m.quad([at[0][0], 0.045, at[0][1]], [at[1][0], 0.045, at[1][1]], [at[2][0], 0.045, at[2][1]], [at[3][0], 0.045, at[3][1]], { ...boards, tint: 0xffbc74, solid: false, cell: 99 }, at.map(([a, b]) => [a / 3, b / 3]), { glow: g });
+      }
   }
   r.walls(thick, { reveal: old });
   r.ceiling(soot, { y: 31 });
@@ -234,6 +254,8 @@ const belt: Shape = (m, r) => {
   }
   gallery(m, [-29.3, 14, 0.3], [-23.2, 14, 0.3], 9, { hold: 'post', floor: ground, rail: '' });
   gallery(m, [-26.7, 14, 4.6], [-26.7, 14, 11.3], 3.34, { hold: 'post', floor: ground, rail: 'lr' });
+  // And with the lint out of the air there is an evening behind it.
+  if (low) for (const x of [-27.6, -25.9]) dusk(m, [x, 4.9], [x + 0.5, 11], 1.3, 14);
   // What it carried, and where it was put on.
   cans(m, [[26.6, 0.05, -5.4], [25.4, 0.05, -5.9], [27.6, 0.05, -6.3], [26.4, 0.05, -7]]);
   // Whoever came up from the Creel went to look for the end of the road, along under it, and has left a lamp on the way.
@@ -255,6 +277,9 @@ const belt: Shape = (m, r) => {
       });
     tube(m, [mouth, c.mixP(mouth, loops[1], 0.45), ...loops.slice(1)], 0.1, deco({ tex: 'roving', tint: 0xffffff, glow: 0.22, uv: 1 }), { n: 6 });
   }
+  // The longest of them somebody has picked up by its end, and drawn after them to the foot of the road. They stood their lamp there.
+  tube(m, c.spline(([[-6.4, -6.2], [-6.8, -7.4], [-5.4, -8], [-3, -7.5], [-0.4, -7.2], [2.4, -6.6], [5, -7], [8, -6.4], [11, -6.6], [14, -5.9], [16.6, -5.2], [18.4, -4.2], [19, -3.4]] as const).map(([x, z]): P => [x, lies(x, z) + 0.1, z]), 60), 0.11, deco({ tex: 'roving', tint: 0xffffff, glow: 0.22, uv: 1 }), { n: 6 });
+  k.light(m, r, 18.2, lies(18.2, -5.2), -5.2, { kind: 'post', h: 2.4, yaw: -0.5, reach: 11, power: 2.4 });
   k.lapRoll(m, 21, ground(21, -7), -7.6, 1.7, 3, { yaw: 0.3 });
   k.lapRoll(m, 20.4, ground(20.4, -9.4), -9.8, 1.7, 3, { yaw: 0.2 });
   skep(m, -28.4, 14, 5.6, 0.3);
