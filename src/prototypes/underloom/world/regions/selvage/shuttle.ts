@@ -105,6 +105,15 @@ export function shuttle(r: Room) {
     hum = game.sound.loop?.('lift', () => body.node.position, { level: 0 });
   r.off(() => hum?.stop());
   put();
+  /** Whoever comes back finds it standing where they got on. */
+  const home = () => {
+    if (!leaving) return;
+    leaving = false;
+    z = HERE;
+    way = speed = 0;
+    next = (next + 1) % stops.length;
+    put();
+  };
   const go = () => {
     if (way || leaving) return;
     way = 1;
@@ -164,6 +173,8 @@ export function shuttle(r: Room) {
 
   r.every((dt) => {
     hand.rotation.z += (-((next - 2) * Math.PI) / 5 - hand.rotation.z) * Math.min(1, dt * 9);
+    // They have got off, wherever that was. That may be long before `go` is done with everything.
+    if (leaving && !aboard()) home();
     if (!way) return;
     const goal = way > 0 ? GONE : HERE,
       left = Math.abs(goal - z);
@@ -179,13 +190,7 @@ export function shuttle(r: Room) {
     if (way > 0 && z > GONE - 3.4 && !leaving && aboard()) {
       leaving = true;
       const to = stops[next];
-      void game.go('world', `${to.room}:shuttle`, { seconds: 1.4 }).then(() => {
-        leaving = false;
-        z = HERE;
-        way = speed = 0;
-        next = (next + 1) % stops.length;
-        put();
-      });
+      void game.go('world', `${to.room}:shuttle`, { seconds: 1.4 }).then(home);
     }
     if (left > step) return;
     speed = 0;

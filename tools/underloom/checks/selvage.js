@@ -105,12 +105,12 @@ const parts = {
   }],
   /** Out to every one of its stops, and back from each by the bell on the post: by foot, and with the button. */
   back: ['running', ['#arrived', '#treadler'], async (d) => {
-    d.g.save.flags['shuttle.next'] = 0;
     if (!(await d.start('treadles.foot'))) return;
     if (!(await d.start('selvage.berth', 'se-berth'))) return;
     const car = () => d.g.things.all.find((e) => e.kind === 'shuttle'),
       lever = (say) => d.g.things.all.find((e) => e.kind === 'lever' && say.test(e.interact?.label ?? '')),
       near = (at, off) => d.reach(at.clone().add(d.p.pos.clone().sub(at).setY(0).setLength(off)), '', null, { near: 0.3, auto: false, most: 6 }),
+      names = ['the Fringe', 'the Counting House', 'the Mixing Floor', 'the Moon Room', 'the Mooring Head'],
       stops = ['thrums.fringe', 'creel.counting', 'dye.mixing', 'moth.moonroom', 'harness.moorhead'];
     for (const to of stops) {
       let was = 1e9,
@@ -119,7 +119,12 @@ const parts = {
       await d.wait(0.5);
       await board(d, car());
       if (!lever(/^Go to/).interact.ready(d.g)) return d.fail(`nothing to pull in the cabin, for ${to}`);
-      // It turns the dial by itself to the next one, so out and back five times is once round.
+      // It turns the dial by itself to the next one. Whoever rode before may have left it somewhere else.
+      for (let i = 0; i < 5 && !lever(/^Go to/).interact.label.endsWith(names[stops.indexOf(to)]); i++) {
+        await near(lever(/^Turn/).pos, 0.6);
+        await d.tap('use');
+        await d.wait(0.3);
+      }
       await near(lever(/^Go to/).pos, 0.6);
       await d.tap('use');
       if (!(await d.until(() => d.w.here.id !== 'selvage.berth' && !d.g.moving, 150, `the shuttle to get to ${to}`))) return;
