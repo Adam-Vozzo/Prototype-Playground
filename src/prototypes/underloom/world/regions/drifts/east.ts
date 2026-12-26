@@ -1,7 +1,7 @@
 /** The east lofts, held on the same columns: the store where the teasels seeded, the shed the herd walks through, the bins, and the bay nobody reaches the end of. */
 import type { Shape } from '../../types';
 import {
-  after, boards, c, chance, chill, columns, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, portal, pressed, rags, ruin, smooth, swell, tau, track, tube, turned, wall,
+  after, boards, c, chance, chill, columns, deco, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, portal, pressed, rags, ruin, smooth, swell, tau, track, tube, turned, wall,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
 import { cart, rubbed, skep, sprouts, swept, tram } from './dress';
@@ -256,38 +256,99 @@ const ermineden: Shape = (m, r) => {
 /* ---------- White-Out ---------- */
 /** Forty-one rag poles, each to the left of the last, going in and in. In room space, from the door. */
 export const posts: P[] = (() => {
-  const out: P[] = [],
-    R = 20.4,
-    pitch = 7.4;
-  let a = Math.atan2(-17.7, 20.6),
-    rad = R + 3;
-  out.push([-17.7, 0, 20.4]);
+  const out: P[] = [[-17.7, 0, 20.4], [-14.6, 0, 18.2], [-11.4, 0, 16.4]],
+    step = 3.4;
+  let a = Math.atan2(-11.4, 16.4),
+    rad = 16.6;
   while (out.length < 41) {
-    rad = Math.max(1.6, rad - (pitch * 3.9) / (tau * Math.max(3, rad)));
-    a += 3.9 / Math.max(2.4, rad);
-    out.push([Math.sin(a) * Math.min(rad, 21), 0, Math.cos(a) * Math.min(rad, 21)]);
+    // As much further in at every step as brings the last of them to the middle.
+    rad -= 3.2 / rad;
+    a += step / rad;
+    out.push([Math.sin(a) * rad, 0, Math.cos(a) * rad]);
   }
   return out;
 })();
+/** The way the wind goes here: from the lamp to the door. All the rags point home. */
+export const HOME = [-0.6, 0.8] as const;
+/** Lint, and nothing that isn't. */
+const white: Coat = { ...k.floor, tint: 0xf4f2f8 };
+/** Somebody who has only sat down so as not to lose count: against his post, knees up, his hat well down, and forty years of lint in his lap. He faces +z. */
+function sitter(m: Mason, x: number, y: number, z: number, yaw: number) {
+  const coat = deco({ tex: 'cloth', tint: 0x3b3c52 }),
+    wool = deco({ tex: 'cloth', tint: 0xa8402e }),
+    snow = deco(white),
+    skin = deco({ tint: 0xb9a596 });
+  m.at(x, y, z, yaw, () => {
+    turned(m, 0, 0, 0, [[0, 0.3], [0.16, 0.29], [0.36, 0.23], [0.52, 0.2], [0.6, 0.1]], 9, coat);
+    for (const s of [-1, 1]) {
+      // Knees together, boots out, and the hands on top of them.
+      m.bar([s * 0.11, 0.13, 0.08], [s * 0.1, 0.42, 0.4], 0.105, coat, 7, 0.085);
+      m.bar([s * 0.1, 0.42, 0.4], [s * 0.12, 0.05, 0.56], 0.08, coat, 7, 0.07);
+      m.box(s * 0.12, 0, 0.64, 0.13, 0.11, 0.26, deco({ tint: 0x2e2830 }), '');
+      m.bar([s * 0.21, 0.5, 0.04], [s * 0.24, 0.32, 0.26], 0.075, coat, 6, 0.06);
+      m.bar([s * 0.24, 0.32, 0.26], [s * 0.07, 0.45, 0.45], 0.06, coat, 6, 0.05);
+    }
+    // One mitten on, the other off, for whoever comes to find.
+    turned(m, 0.06, 0.42, 0.47, [[0, 0.05], [0.05, 0.075], [0.13, 0.03]], 7, wool);
+    turned(m, -0.06, 0.43, 0.46, [[0, 0.035], [0.04, 0.05], [0.08, 0.02]], 6, skin);
+    turned(m, 0, 0.52, 0.03, [[0, 0.17], [0.07, 0.19], [0.14, 0.14]], 9, wool);
+    turned(m, 0, 0.6, 0.07, [[0, 0.1], [0.08, 0.145], [0.2, 0.14], [0.27, 0.08]], 9, skin);
+    m.bar([0, 0.69, 0.2], [0, 0.66, 0.26], 0.03, skin, 5, 0.018);
+    turned(m, 0, 0.72, 0.06, [[0, 0.17], [0.06, 0.175], [0.16, 0.13], [0.22, 0.05]], 9, wool);
+    // What has come down on him since.
+    turned(m, 0, 0.88, 0.05, [[0, 0.15], [0.05, 0.13], [0.1, 0.05]], 9, snow);
+    turned(m, 0, 0.1, 0.2, [[0, 0.36], [0.1, 0.3], [0.17, 0.12]], 9, snow);
+    for (const s of [-1, 1]) turned(m, s * 0.17, 0.53, -0.02, [[0, 0.11], [0.05, 0.09], [0.09, 0.02]], 7, snow);
+    // The candle, down to the saucer.
+    turned(m, 0.52, 0.02, 0.4, [[0, 0.13], [0.03, 0.15], [0.05, 0.13]], 9, deco({ tex: 'iron', tint: 0x9a8f86 }));
+    turned(m, 0.52, 0.06, 0.4, [[0, 0.07], [0.05, 0.05], [0.055, 0.01]], 7, deco({ tint: 0xeadfb8 }));
+  });
+}
 const whiteout: Shape = (m, r) => {
   const wave = swell(r),
-    ground: Ground = (x, z) => 0.5 + 0.35 * wave(x, z, 8) + (Math.abs(x + 17.7) < 3 && z > 18 ? -0.45 * smooth(18, 22, z) : 0);
+    lane = (x: number, z: number) => (1 - smooth(2.4, 6, Math.abs(x + 17.7))) * smooth(15, 21, z),
+    // No walls that one would see: the white only gets steeper, until there is no going on.
+    ground: Ground = (x, z) => mix(0.55 + 0.35 * wave(x, z, 8) + 2.5 * smooth(18, 23.8, Math.max(Math.abs(x), Math.abs(z))) ** 1.6, 0.05, lane(x, z)),
+    top = (land(m, r, ground, { step: 1.9, coat: () => white }), ground);
   r.floor({ ...boards, tint: 0x857a78 });
-  land(m, r, ground, { step: 2.2 });
-  // The top floor of the highest hall, and nothing on it any more but stumps.
-  for (const s of ['n', 'e', 's', 'w'] as const) ruin(m, r, s, { top: (v) => (s === 's' && v < -10 ? 7 : 4.6) + 1.6 * Math.sin(v / 4 + (s === 'n' ? 2 : 0)), hole: { y: 1.8, w: 3, h: 5, every: 2 }, wool: 0.5 });
-  columns(m, r, ground, (x, z) => 4.5 + 3 * Math.sin(x * 1.3 + z), { every: 2, broken: () => true });
+  for (const s of ['n', 'e', 's', 'w'] as const) ruin(m, r, s, { top: () => 7.6, rough: 0.3, piers: 0, wool: 0.4, coat: { ...white, solid: 'stone' } });
   posts.forEach(([x, , z], i) => {
-    k.marker(m, r, x, ground(x, z), z, 2.4, { yaw: 1.2 + i });
-    r.mark('post', x, ground(x, z), z);
+    // They have been going under for forty years, and the last ones have had most of it.
+    const h = i < 16 ? 2.5 : mix(2.5, 1.25, smooth(16, 40, i));
+    k.marker(m, r, x, top(x, z), z, h, { yaw: Math.atan2(-HOME[1], HOME[0]), rag: 0xb83a26, lit: i === 0 });
+    r.mark('post', x, top(x, z), z);
+    // Nine matches: one struck at every fourth post, and left standing.
+    if (i % 4 === 3 && i < 37) {
+      const [mx, mz] = [x + HOME[1] * 0.7, z - HOME[0] * 0.7],
+        g = top(mx, mz);
+      m.bar([mx, g - 0.1, mz], [mx + 0.06, g + 0.36, mz + 0.03], 0.03, deco({ tex: 'plank', tint: 0xd8bd8c }), 4, 0.03);
+      m.bar([mx + 0.06, g + 0.36, mz + 0.03], [mx + 0.13, g + 0.54, mz - 0.03], 0.034, deco({ tint: 0x1c1820 }), 5, 0.045);
+    }
   });
+  const near = (i: number, by: number): P => {
+      const [p, q] = [posts[i], posts[i - 1]],
+        l = Math.hypot(q[0] - p[0], q[2] - p[2]),
+        [x, z] = [p[0] + ((q[0] - p[0]) / l) * by, p[2] + ((q[2] - p[2]) / l) * by];
+      return [x, top(x, z), z];
+    },
+    seat = near(37, 0.32),
+    yaw = Math.atan2(posts[36][0] - posts[37][0], posts[36][2] - posts[37][2]);
+  sitter(m, seat[0], seat[1] - 0.05, seat[2], yaw);
+  r.mark('sitter', ...near(37, 1.7), yaw);
   chill(m, r, 1);
-  if (!after(r)) m.zone('wind', 0, 0, 0, 47, 12, 47, { way: [-4.6, 0, 2.2] });
-  // Where the forty-first ought to have led.
-  const [ex, , ez] = posts[40];
-  r.mark('lamp', ex * 0.25, ground(ex * 0.25, ez * 0.25), ez * 0.25);
-  for (const [x, z] of [[14, 14], [-14, -13]] as const) r.mark('den', x, ground(x, z), z);
-  r.mark('brazier', -14.6, ground(-14.6, 21), 21);
+  if (!after(r)) m.zone('wind', 0, 0, 0, 47, 12, 47, { way: [HOME[0] * 5, 0, HOME[1] * 5] });
+  // Three posts further on, the lamp. An iron one, taller than all the rags, and out.
+  const [ex, , ez] = near(40, -2),
+    ey = top(ex, ez),
+    dark = deco({ tex: 'iron', tint: 0x3a3642 });
+  m.bar([ex, ey - 0.3, ez], [ex, ey + 2.9, ez], 0.09, { ...dark, solid: 'metal' }, 7, 0.06);
+  turned(m, ex, ey - 0.3, ez, [[0, 1], [0.4, 0.6], [0.55, 0.12]], 10, deco(white), { caps: false });
+  for (const [h, w] of [[2.86, 0.26], [3.5, 0.34]] as const) turned(m, ex, ey + h, ez, [[0, w], [0.07, w * 0.8], [0.12, 0.05]], 6, dark);
+  for (let i = 0; i < 6; i++) m.bar([ex + 0.2 * Math.sin((i * tau) / 6), ey + 2.9, ez + 0.2 * Math.cos((i * tau) / 6)], [ex + 0.26 * Math.sin((i * tau) / 6), ey + 3.52, ez + 0.26 * Math.cos((i * tau) / 6)], 0.018, dark, 3);
+  turned(m, ex, ey + 3.6, ez, [[0, 0.24], [0.1, 0.18], [0.16, 0.04]], 8, deco(white));
+  r.mark('lamp', ex, ey, ez);
+  for (const [x, z] of [[14, 14], [-14, -13]] as const) r.mark('den', x, top(x, z), z);
+  r.mark('brazier', -21, top(-21, 19.6), 19.6);
   portal(m, r, 'dr-15');
 };
 
