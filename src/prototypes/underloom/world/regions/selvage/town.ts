@@ -27,7 +27,7 @@ export const town: Shape = (m, r) => {
   oven(k, r);
   station(k, r);
   hatch(k, r);
-  quay(k, r);
+  quay(k);
   mooring(k, r);
   bellnet(k);
   threshold(k);

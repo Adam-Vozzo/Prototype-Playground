@@ -2,25 +2,24 @@
  * The goods quay: what is behind the lace gate. A fan of boards from the bow's west edge round to the goods hoist, the bank along its outer
  * side, the goods wheel that everybody sees through the bars from the street, and what one weighs and wheels things about with.
  */
-import { Matrix4 } from 'three';
+import { CatmullRomCurve3, Matrix4, Vector3 } from 'three';
 import type { Coat, P } from '../../../areas/mason';
 import { half } from '../../../areas/selvage/hull';
 import { oak, tint, trim, type Kit } from '../../../areas/selvage/kit';
 import { tube } from '../../kits/line';
-import type { ShapeKit } from '../../types';
-import { doorWall } from './ways';
 
 type At = [number, number];
 const board: Coat = { tex: 'plank', tint: tint.board, solid: 'wood', cell: 2.2 },
   iron: Coat = { tex: 'iron', tint: tint.iron, solid: false, cell: 9 },
   /** A curve from a to c that leans towards b. */
   bend = (a: At, b: At, c: At) => (u: number): At => [0, 1].map((i) => a[i] * (1 - u) ** 2 + 2 * b[i] * u * (1 - u) + c[i] * u * u) as At,
-  EDGE = -21.4,
-  south = bend([-16.9, -32], [-17.8, -36.9], [EDGE, -37.5]),
-  north = bend([-9.2, -41.2], [-13.2, -47.4], [EDGE, -41.9]),
+  /** Where the town's box ends: there the boards go on, up to the cage and round it (creel/west.ts). */
+  EDGE = -24,
+  south = bend([-16.9, -32], [-17.4, -37.6], [EDGE, -35.6]),
+  north = bend([-9.2, -41.2], [-13.6, -47.2], [EDGE, -43.8]),
   /** The bank along the outer side: how wide it is, how far round it goes, and how high it is there. Carts go up it from the bow. */
   BANK = 1.7,
-  END = 0.84,
+  END = 0.72,
   HIGH = 0.8,
   rise = (u: number) => HIGH * Math.min(1, u / 0.27);
 /** Between the bank's outer edge and its inner one: a point on the line across the fan. */
@@ -31,6 +30,9 @@ const across = (u: number, off: number): At => {
   return [x + ((a - x) * off) / len, z + ((b - z) * off) / len];
 };
 
+const RED = 0xd0402c,
+  /** A finger above the ship's deck. Not under it: the game knows by somebody's feet which room they are in, and the town begins at nought. */
+  LEVEL = 0.02;
 /** The goods wheel: where its axle is, how wide it is, and the small one over the hoist's door it is roped to. */
 export const WHEEL = { x: 0.6, y: 5.3, z: -42.2, r: 3 };
 export const FAR = { x: -22.4, y: 5.6, z: -39.7, r: 0.7 };
@@ -45,36 +47,37 @@ function plate(k: Kit, a: At, b: At, c: At, d: At, y: [number, number], coat: Co
   k.m.at(a[0], 0, a[1], yaw, () => k.m.quad(own(d, y[0]), own(c, y[1]), own(b, y[1]), own(a, y[0]), coat));
 }
 
-export function quay(k: Kit, r: ShapeKit) {
+export function quay(k: Kit) {
   const { m } = k,
-    q = r.doors['cr-hoist'],
-    n = 9;
-  doorWall(k, q, 4.6, 4.3, { ...board, tint: 0x7a6450 });
+    n = 10;
   // The fan. Every board of it runs from the inside of the bend to the outside, so it is trodden round and not along.
   for (let i = 0; i < n; i++) {
     const [u, v] = [i / n, (i + 1) / n];
-    plate(k, south(u), south(v), north(v), north(u), [-0.02, -0.02], { ...board, uv: 2.4, cell: 2.8, tint: [0x9a8060, 0x8e7354, 0xa3886a][i % 3] });
+    plate(k, south(u), south(v), north(v), north(u), [LEVEL, LEVEL], { ...board, uv: 2.4, cell: 2.8, tint: [0x9a8060, 0x8e7354, 0xa3886a][i % 3] });
     for (const [side, way] of [[south, 1], [north, -1]] as const) {
       const [a, b] = way > 0 ? [side(u), side(v)] : [side(v), side(u)];
-      m.quad([b[0], -0.42, b[1]], [a[0], -0.42, a[1]], [a[0], -0.02, a[1]], [b[0], -0.02, b[1]], { ...trim, solid: false, cell: 9 });
+      m.quad([b[0], -0.42, b[1]], [a[0], -0.42, a[1]], [a[0], LEVEL, a[1]], [b[0], LEVEL, b[1]], { ...trim, solid: false, cell: 9 });
     }
   }
-  const wide = -EDGE + q.at[0];
-  k.deck(EDGE + wide / 2, -0.02, q.at[2], -wide, 4.4);
   bank(k);
-  k.rail([[-17.3, 0, -32.2], ...[0.25, 0.5, 0.75, 1].map((u): P => [south(u)[0], 0, south(u)[1] + 0.12]), [-23.6, 0, -37.4]], 0.95, 'rope');
-  // Over the door: the small wheel in its cheeks, and one word.
-  for (const s of [-1, 1]) k.beam([FAR.x, 4.25, FAR.z + s * 0.3], [FAR.x, FAR.y + 0.3, FAR.z + s * 0.24], 0.16, 0.12, oak);
-  k.beam([-23.7, 4.25, FAR.z], [FAR.x + 0.5, 4.25, FAR.z], 0.9, 0.16, oak);
+  k.rail([[-17.3, 0, -32.2], ...[0.25, 0.5, 0.75, 0.97].map((u): P => [south(u)[0], 0, south(u)[1] - 0.1])], 0.95, 'rope');
+  // Where the cage comes through the boards there is no wall and no door, only two posts and what hangs across them: the small wheel, and one word.
+  for (const s of [-1, 1]) {
+    k.beam([FAR.x, 0, FAR.z + s * 4.1], [FAR.x, 7.1, FAR.z + s * 3.7], 0.42, 0.42, { ...oak, tint: 0x7a5238 });
+    k.beam([FAR.x, 5, FAR.z + s * 3.8], [FAR.x, 6.6, FAR.z + s * 2.2], 0.2, 0.2, trim, 'tb');
+    k.beam([FAR.x, 6.5, FAR.z + s * 0.3], [FAR.x, FAR.y - 0.2, FAR.z + s * 0.24], 0.16, 0.12, oak);
+  }
+  k.beam([FAR.x, 6.6, FAR.z - 4.5], [FAR.x, 6.6, FAR.z + 4.5], 0.36, 0.4, { ...oak, tint: 0x7a5238 });
   hoop(k, FAR.x, FAR.y, FAR.z, FAR.r, 10, 0.08, 0xc8553c);
-  m.at(q.at[0] + 0.3, 0, q.at[2], Math.PI / 2, () => k.fascia(0, 3.42, 'gate', 2.3));
+  m.at(FAR.x + 0.16, 0, FAR.z, Math.PI / 2, () => k.fascia(0, 6.42, 'gate', 2.6));
+  goods(k);
   frame(k);
   scales(k, 4.75, -36.1);
   m.at(-2.9, 0, -34.7, 0.75, () => cart(k));
   // What came last, and never went on: up by the house, and two on the bank.
-  for (const [x, y, z, s, yaw] of [[6.2, 0, -42.6, 1.35, 0.5], [5, 0, -43.7, 1.1, 0.75], [6, 1.08, -42.7, 0.9, 0.2], [-14.7, HIGH, -44.1, 1.05, 0.2]]) k.crate(x, y, z, s, yaw);
+  for (const [x, y, z, s, yaw] of [[6.2, 0, -42.6, 1.35, 0.5], [5, 0, -43.7, 1.1, 0.75], [6, 1.08, -42.7, 0.9, 0.2], [-13.6, HIGH, -43.9, 1.05, 0.2]]) k.crate(x, y, z, s, yaw);
   k.sack(4.3, 0, -42.8, 0.8);
-  for (const [i, u] of [0.6, 0.655, 0.71].entries()) {
+  for (const [i, u] of [0.52, 0.575, 0.63].entries()) {
     const [x, z] = across(u, 0.5);
     m.lathe(x, HIGH, z, [[0, 0.24], [0.06, 0.24], [0.1, 0.12], [0.56, 0.12], [0.6, 0.24], [0.66, 0.24]], 8, { tex: 'plank', tint: [0xb0734c, 0x8a9a86, 0xc9ab7a][i], solid: 'wood', cell: 9 });
   }
@@ -82,6 +85,20 @@ export function quay(k: Kit, r: ShapeKit) {
   k.bench(0.1, 0, -45.6, 2.2, Math.PI);
   corner(k, -1);
   corner(k, 1);
+}
+
+/** The Creel's own things, on this side of nothing: big spools stood about where they were rolled, and its red thread, that has got as far as the bow. */
+function goods(k: Kit) {
+  const { m } = k;
+  for (const [x, z, s, tint] of [[-20.9, -37, 1, 0xc8553c], [-19.7, -36.6, 0.8, 0xd8a848], [-22.6, -43, 1.15, 0x5f9c84]]) {
+    const wood: Coat = { tex: 'plank', tint: 0xb08a5c, solid: 'wood', cell: 9 };
+    k.stood(x, 0, z, [[0, 0.62 * s], [0.14 * s, 0.62 * s]], 12, wood);
+    m.lathe(x, 0.12 * s, z, [[0, 0.44 * s], [0.5 * s, 0.52 * s], [1 * s, 0.44 * s]], 12, { tex: 'sv-wound', tint, solid: 'cloth', cell: 9 }, false);
+    k.stood(x, 1.1 * s, z, [[0, 0.62 * s], [0.14 * s, 0.62 * s]], 12, wood);
+  }
+  const way: At[] = [[-24, -36.7], [-22.6, -37.7], [-21.2, -38.9], [-19.4, -39.1], [-18, -38.1], [-17.4, -39.2], [-18.6, -40.2], [-17.2, -41], [-14.4, -40], [-11, -38.9], [-7.4, -39.4], [-5, -41.2], [-2.6, -40.8], [-1.9, -41.9], [-1.8, -43]];
+  const lie = new CatmullRomCurve3(way.map(([x, z]) => new Vector3(x, LEVEL + 0.045, z))).getPoints(40);
+  tube(m, lie.map((p): P => [p.x, p.y, p.z]), 0.05, { tex: 'rope', tint: RED, solid: false, cell: 9 }, { n: 4 });
 }
 
 /** A platform the height of a cart along the outer side, up from the bow by a slope one can push something up. */
@@ -102,9 +119,9 @@ function bank(k: Kit) {
   }
   const [a, b] = [across(END, BANK), north(END)];
   m.quad([b[0], -0.02, b[1]], [a[0], -0.02, a[1]], [a[0], HIGH, a[1]], [b[0], HIGH, b[1]], face);
-  k.rail([...[0, 0.17, 0.34, 0.51, 0.68, END].map((u): P => [north(u)[0], rise(u), north(u)[1]]), [EDGE, 0, -41.8], [-23.6, 0, -41.8]], 0.95);
+  k.rail([...[0, 0.17, 0.34, 0.51, 0.68, END].map((u): P => [north(u)[0], rise(u), north(u)[1]]), ...[0.86, 0.98].map((u): P => [north(u)[0], 0, north(u)[1] + 0.1])], 0.95);
   // The arm that takes things off the line, and its hook.
-  const [x, z] = across(0.45, 0.7);
+  const [x, z] = across(0.4, 0.7);
   k.beam([x, HIGH, z], [x, 4.5, z], 0.24, 0.24, oak);
   k.beam([x, 4.15, z], [x + 0.9, 4.5, z + 2.5], 0.16, 0.2, oak);
   k.beam([x, 2.9, z], [x + 0.55, 4.3, z + 1.55], 0.12, 0.12, trim, 'tb');
@@ -137,7 +154,7 @@ function frame(k: Kit) {
   for (const t of [-1, 1]) k.beam([x + t * 2, 1.35, z - 0.86], [x + t * 2, 1.35, z + 0.86], 0.14, 0.14, trim, 'tb');
   k.lantern(x + 1.75, 1.3 + 2.2, z + 1.2, { drop: 0.2, radius: 10, power: 1.25 });
   k.beam([x + 0.75, 3.55, z + 0.7], [x + 1.85, 3.52, z + 1.25], 0.07, 0.07);
-  const rope: Coat = { tex: 'rope', tint: tint.rope, cell: 9 };
+  const rope: Coat = { tex: 'rope', tint: RED, cell: 9 };
   k.cord([x, y + 0.62, z], [FAR.x, FAR.y + FAR.r, FAR.z], 0.4, 0.045, rope);
   k.cord([x, y - 0.62, z], [FAR.x, FAR.y - FAR.r, FAR.z], 0.3, 0.045, rope);
 }

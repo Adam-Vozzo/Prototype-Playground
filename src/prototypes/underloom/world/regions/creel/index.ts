@@ -1,5 +1,6 @@
 /** What moves, lives and can be used in the Creel, by room. See "How to build a room" in docs/underloom/engine.md. */
 import * as T from 'three';
+import type { Palette } from '../../../game/types';
 import type { Lives, Room } from '../../types';
 import { made } from '../../../fauna/fauna';
 import { person, scene } from '../../../story';
@@ -9,6 +10,7 @@ import { hue, RED, threads } from '../../kits/creel';
 import { cage, conveyor, furnish, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
 import { basket, feathers, handle, jealous, late, many, queue, sleepers } from './crowds';
 import { BELTS, BELT_WIDE, CAGE, LATE, NEST, ROADS, THREADS, WEB, WHEEL } from './sites';
+import selvage from '../selvage/palette';
 import { shuttleStop } from '../selvage/stop';
 
 const bedAt = (r: Room) => {
@@ -36,6 +38,34 @@ const cards: Record<string, Card[]> = {
 const read = (r: Room) => {
   for (const [id, at, title, sort, text, radius] of cards[r.id.split('.')[1]] ?? []) r.read(id, r.p(...at), { title, sort, text }, radius);
 };
+/** Where the hoist's side is open to the town, the town's air comes in: one is in its light while the cage is still coming down through its roofs. */
+function outdoors(r: Room) {
+  const { game } = r,
+    world = game.world!,
+    base = r.p(0, 0, 0).y,
+    air = { ...selvage.selvageSun, ...selvage.selvageSun.out },
+    [fogNear, fogFar] = air.vista ?? [24, 442],
+    // As world/stream.ts tunes it for the town itself. That hair of `blind` is so that the country behind the roofs is seen through it too.
+    town: Palette = { ...air, hazy: 1, fogNear, fogFar, low: { color: -1, thickness: 0.75, soften: 26, ...air.low, y: base + CAGE.stops[1] + (air.low?.y ?? -7) }, blind: 0.01 };
+  let on = false,
+    since = 9;
+  const lay = (k: number) => {
+    if (k > 0 || on) world.veil(town, k);
+    on = k > 0;
+  };
+  r.every((dt) => {
+    const id = world.here?.id,
+      up = game.player.pos.y - base;
+    since = id === 'selvage.town' ? since + dt : 0;
+    // Down from the roofs, and gone again as soon as the boards under the quay are overhead.
+    if (id === r.id) lay(world.doors.get('cr-hoist')?.ajar ? T.MathUtils.smoothstep(up, 47, 53) * (1 - T.MathUtils.smoothstep(up, 66, 78)) : 0);
+    // In town that air is there of itself, as soon as it has turned.
+    else if (id === 'selvage.town') lay(since < 1.3 && on ? 1 : 0);
+  });
+  r.off(game.bus.on('room', ({ id }) => void (id !== r.id && id !== 'selvage.town' && lay(0))));
+  r.off(() => lay(0));
+}
+
 const lives: Lives = {
   async beltfoot(r) {
     furnish(r);
@@ -214,6 +244,7 @@ const lives: Lives = {
   },
   hoist(r) {
     furnish(r);
+    outdoors(r);
     const { x, z, size, stops } = CAGE,
       side = z + size / 2 + 1;
     // Whoever comes in from the town steps on to it. A latch lifted by a leap from the landing, and it had never been called: then it has been now.
