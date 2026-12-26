@@ -136,7 +136,9 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       root.classList.remove('is-busy');
       ateMenu = true;
       loom.renderer.domElement.focus({ preventScroll: true });
-      if (input.device === 'keys' && !bench.open) input.grab();
+      input.wanted = !bench.open;
+      // One page of a menu closes as the next one opens: wait and see, or the mouse is snatched and given back at every step.
+      setTimeout(() => !game.signal.aborted && !layers.length && !bench.open && input.device === 'keys' && input.grab(), 90);
     },
   };
 
@@ -487,7 +489,8 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       cardLeft -= dt;
       if (cardLeft <= 0) card.classList.remove('is-in');
       unheld = input.device === 'keys' && !input.locked && !busy && !bench.open ? unheld + dt : 0;
-      grab.classList.toggle('is-in', unheld > 2.5 && unheld < 9);
+      // It stays until they have it: without the mouse there is no looking round.
+      grab.classList.toggle('is-in', unheld > (input.refused ? 0.2 : 1.5));
     },
 
     draw: (renderer) => map.draw(renderer),

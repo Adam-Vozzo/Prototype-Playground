@@ -267,7 +267,7 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
 const wide3 = (c: T.Color) => `vec3(${c.toArray().map((n) => n.toFixed(3)).join()})`;
 
 /** Hand the arrays to the card. */
-export function meshes(b: Brush, ink: ReturnType<typeof inks>) {
+export function* meshes(b: Brush, ink: ReturnType<typeof inks>) {
   const group = new T.Group(),
     parts: T.BufferGeometry[] = [];
   const put = (material: T.Material, index: Uint32Array, attributes: Record<string, [T.TypedArray, number, boolean]>, order: number) => {
@@ -288,20 +288,24 @@ export function meshes(b: Brush, ink: ReturnType<typeof inks>) {
     share = { position: [pos, 3, false], uv: [b.uvs.done(), 2, false], nrm: [b.nrm.done(), 4, true], tone: [b.tone.done(), 4, true], misc: [b.misc.done(), 4, false] } as const,
     corners = Object.entries(share).map(([name, [data, size, norm]]) => [name, new T.BufferAttribute(data, size, norm)] as const),
     piece = (i: number) => {
-      const [x, y, z] = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
       return z > 250 ? (x < 0 ? 0 : 1) : x < -105 ? 2 : x > 88 ? 3 : z < -140 ? 4 : y > 62 ? 5 : y < -30 ? 6 : 7;
     },
     count = new Uint32Array(8);
   for (let i = 0; i < all.length; i += 3) count[piece(all[i])] += 3;
+  yield;
   const lists = [...count].map((n) => new Uint32Array(n));
   count.fill(0);
   for (let i = 0; i < all.length; i += 3) {
-    const k = piece(all[i]);
-    lists[k].set([all[i], all[i + 1], all[i + 2]], count[k]);
+    const k = piece(all[i]), list = lists[k], at = count[k];
+    list[at] = all[i];
+    list[at + 1] = all[i + 1];
+    list[at + 2] = all[i + 2];
     count[k] += 3;
   }
   for (const list of lists) {
     if (!list.length) continue;
+    yield;
     const g = new T.BufferGeometry(),
       box = new T.Box3(),
       v = new T.Vector3();

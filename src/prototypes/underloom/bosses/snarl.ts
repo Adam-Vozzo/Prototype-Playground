@@ -38,6 +38,8 @@ async function make(f: Fight): Promise<Body> {
   rig.root.scale.setScalar(S);
   rig.skin.uniforms.uTint.value.setRGB(0.97, 1, 0.9);
   rig.skin.uniforms.uRim.value = 0.45;
+  // When the near turns fill the lens, leave a sightline to the hero inside them.
+  rig.skin.uniforms.uThin.value = 1;
   game.scene.add(rig.node);
   const J = (n: string) => rig.joint(n),
     line = (n: string, k: number) => Array.from({ length: k }, (_, i) => J(n + i)),

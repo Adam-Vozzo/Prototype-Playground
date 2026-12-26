@@ -134,7 +134,7 @@ export function makeHints(host: HTMLElement, game: Game) {
     { id: 'eat', text: 'Food goes in the tray. A night costs the notched part', action: 'use', when: (_g, p) => near.food && p.food < p.foodMax, stay: 8 },
     { id: 'sleep', text: 'Sleep under the bell to mend and to put your pins back', action: 'use', when: (_g, p) => near.shelter && (p.food >= p.foodSleep || p.hp < p.hpMax), stay: 8 },
     { id: 'dash', text: 'Dash. You get one in the air, too', action: 'dash', when: (_g, p) => p.has('running') && jumps > 1 && walked > 22 },
-    { id: 'run', text: 'Keep Dash held to run', action: 'dash', when: () => walked > 45 },
+    { id: 'run', text: 'Hold to sprint', action: 'dash', when: () => walked > 45 },
     { id: 'slide', text: 'Crouch at a run to slide. A jump out of it goes far', action: 'crouch', when: (_g, p) => p.has('running') && !!p.sprint && ran > 1.5 },
   ];
   const key = new Map(lessons.map((l) => [l.id, 'hint:' + l.id]));

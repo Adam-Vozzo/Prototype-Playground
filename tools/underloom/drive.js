@@ -60,11 +60,12 @@ export async function drive(g, T, opts = {}) {
     if (id) rooms[id] = (rooms[id] ?? 0) + 1 / HZ;
     if (p.grounded) last = where();
     // Something has hold of you: struggle.
-    if (p.seizedBy) press('jump', frames % 6 < 3);
+    if (!opts.manual && p.seizedBy) press('jump', frames % 6 < 3);
     // A scene, or somebody talking: on with it.
-    if (g.director?.on) g.director.skip();
-    if (g.ui.talking) press('use', frames % 12 < 3);
+    if (!opts.manual && g.director?.on) g.director.skip();
+    if (!opts.manual && g.ui.talking) press('use', frames % 12 < 3);
     for (const f of d.each) f();
+    if (opts.afterFrame) await opts.afterFrame();
     if (!w.idle) await pause(3);
     else if (!(frames % 20)) await pause();
     else await turn();

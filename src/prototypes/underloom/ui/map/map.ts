@@ -14,6 +14,7 @@ import { FOV, makeChart, type Chart, type Strand, type View } from './chart';
 import { doorArt, mark, pinArt, pinHue, pinWord, put, youAreHere, type Art } from './glyphs';
 import { lay, type Laid } from './lay';
 import { still } from '../still';
+import { axis, thePad } from '../../game/pads';
 
 const BONE = '#e6dcc0',
   DIM = '#a3967a',
@@ -771,10 +772,9 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
   const padWas = new Set<number>();
   /** The sticks, the triggers and the buttons that are not for moving focus. */
   function padHands(dt: number) {
-    const gp = navigator.getGamepads?.().find((g) => g && g.mapping === 'standard');
+    const gp = thePad();
     if (!gp) return;
-    const dead = (v = 0) => (Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82);
-    const [lx, ly, rx, ry] = [0, 1, 2, 3].map((i) => dead(gp.axes[i]));
+    const [lx, ly, rx, ry] = [0, 1, 2, 3].map((i) => axis(gp, i));
     if (rx || ry) turn(rx * dt * 2.4, ry * dt * 1.6);
     if (lx || ly) slide(-lx * dt * 260, -ly * dt * 260);
     const near = (gp.buttons[7]?.value ?? 0) - (gp.buttons[6]?.value ?? 0);
@@ -826,8 +826,8 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
         return true;
       }
       // the left stick moves the picture; only the D-pad and the keys go from room to room
-      const gp = navigator.getGamepads?.().find((g) => g && g.mapping === 'standard');
-      if (gp && ![12, 13, 14, 15].some((b) => gp.buttons[b]?.pressed) && Math.hypot(gp.axes[0] ?? 0, gp.axes[1] ?? 0) > 0.5) return true;
+      const gp = thePad();
+      if (gp && ![12, 13, 14, 15].some((b) => gp.buttons[b]?.pressed) && Math.hypot(axis(gp, 0), axis(gp, 1)) > 0.4) return true;
       step(n);
       return true;
     },

@@ -2,6 +2,7 @@
  * The outside of the whole world, at its true place: the land (world/land.ts), the loom, the town on its shuttle, and every region's rooms from without. Built between frames once the
  * first room stands, drawn in eleven calls at most, shown to rooms that can see out. docs/underloom/anatomy.md says what is where; look/sky.ts draws the sky over it.
  */
+import * as T from 'three';
 import type { Game, Palette } from '../game/types';
 import type { Atlas } from './atlas';
 import type { Outside } from './types';
@@ -28,13 +29,24 @@ export function* sketch(atlas: Atlas): Generator<void, { brush: Brush; ids: Map<
   return { brush, ids };
 }
 
-export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas): Generator<void, Outside> {
+/** Even after asynchronous linking, the first draw reads the shader logs back from the card.
+ * Do that under the loading screen, without waiting for the landscape or its painted sheets. */
+export function samples() {
+  const group = new T.Group(),
+    geo = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute([], 3)),
+    ink = inks(new T.DataArrayTexture(), roomList());
+  for (const m of [ink.solid, ink.halo, ink.veil, ink.lake]) group.add(new T.Mesh(geo, m));
+  return { group, geo, ink };
+}
+
+export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, ready?: ReturnType<typeof inks>): Generator<void, Outside> {
   const { brush, ids } = yield* sketch(atlas),
     map = yield* sheetsOf(),
-    list = roomList(),
-    ink = inks(map, list);
+    list = ready?.uniforms.uReal.value ?? roomList(),
+    ink = ready ?? inks(map, list);
+  ink.uniforms.uSheets.value = map;
   yield;
-  const { group, parts } = meshes(brush, ink),
+  const { group, parts } = yield* meshes(brush, ink),
     seen = list.image.data as Uint8Array;
   return {
     group,

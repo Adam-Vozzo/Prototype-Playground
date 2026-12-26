@@ -402,7 +402,8 @@ const make: RigMaker = async (seed, size = 1) => {
     });
     knot.o.scale.setScalar(Math.max(0.4, pose.get('knot')));
     body.tell(clamp(pose.get('tell')), s.dt);
-    if (rig.prey) mouth.position.copy(node.worldToLocal(a.copy(grip)));
+    // The catch lands on the last frame of the lash, before haul has set the grip.
+    if (rig.prey && (act === 'hold' || act === 'eat')) mouth.position.copy(node.worldToLocal(a.copy(grip)));
     else mouth.position.copy(node.worldToLocal(a.copy(P[N])));
   }
   return rig;

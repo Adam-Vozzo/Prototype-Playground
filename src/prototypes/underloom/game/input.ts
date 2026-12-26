@@ -2,6 +2,8 @@
  * One place for keys, mouse, pad and touch. Everything else asks for actions, never for keys.
  * Touch controls write to `virtual`; see ui/touch.ts.
  */
+import { axis, padsDown, thePad } from './pads';
+
 export type Action =
   | 'jump'
   | 'dash'
@@ -121,7 +123,14 @@ export class Input {
   private dy = 0;
   private canvas: HTMLElement;
   /** The browser wouldn't give us the mouse, so clicks must strike without it. */
-  private refused = false;
+  refused = false;
+  /** Should the game have the mouse? It is asked for again at the next key or click for as long as this is so and it hasn't got it. */
+  wanted = true;
+  private asking = false;
+  private asked = -1e9;
+  /** The mouse's own movement, without the system's acceleration, and without the jumps some browsers make putting the pointer back in the middle. */
+  private plain = true;
+  private polled = 0;
 
   constructor(canvas: HTMLElement, signal: AbortSignal) {
     this.canvas = canvas;
@@ -130,10 +139,12 @@ export class Input {
       'keydown',
       (e) => {
         if (typing(e) || e.metaKey || e.altKey) return;
-        this.device = 'keys';
+        this.hands();
         const onButton = e.target instanceof HTMLButtonElement;
         if (onButton && (e.code === 'Enter' || e.code === 'Space')) return;
         this.raw.add(e.code);
+        // Esc gives the mouse back and must not take it again; nor may a key that opens something.
+        if (!this.locked && this.wanted && !this.blocked && e.code !== 'Escape' && !['menu', 'map', 'bench'].some((a) => keys[a as Action].includes(e.code))) this.grab();
         if (!onButton && ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && !this.blocked)
           e.preventDefault();
       },
@@ -145,7 +156,7 @@ export class Input {
       'pointerdown',
       (e) => {
         if (e.pointerType !== 'mouse') return;
-        this.device = 'keys';
+        this.hands();
         if (!this.locked && !this.blocked) {
           this.grab();
           if (e.button === 0 && !this.refused) return; // the click that takes the mouse isn't an attack
@@ -160,8 +171,12 @@ export class Input {
       'mousemove',
       (e) => {
         if (!this.locked && !(e.buttons & 1 && e.target === canvas)) return;
-        this.dx += e.movementX;
-        this.dy += e.movementY;
+        const { movementX: x, movementY: y } = e;
+        // Only putting the pointer back in the middle moves it a third of the window at once.
+        if (!this.plain && (Math.abs(x) > innerWidth * 0.33 || Math.abs(y) > innerHeight * 0.33)) return;
+        this.dx += x;
+        this.dy += y;
+        if (this.device === 'pad' && Math.abs(this.dx) + Math.abs(this.dy) > 6) this.hands();
       },
       { signal },
     );
@@ -169,10 +184,16 @@ export class Input {
       'pointerlockchange',
       () => {
         this.locked = document.pointerLockElement === canvas;
-        if (this.locked) this.refused = false;
+        this.asking = false;
+        this.dx = this.dy = 0;
+        if (!this.locked) return;
+        this.refused = false;
+        // It came after something had opened over the game: nobody could reach that without the mouse.
+        if (!this.wanted) this.release();
       },
       { signal },
     );
+    document.addEventListener('pointerlockerror', () => this.denied(), { signal });
   }
   /** Use these keys and buttons from now on. Every hint, prompt and list then prints them. */
   bind(b: Binds | undefined) {
@@ -189,17 +210,45 @@ export class Input {
   }
   /** What an action is on as the game was built, for a Reset. */
   static own = own;
-  /** Take the mouse. Must follow a click. */
+  /** The keyboard or the mouse is being used. */
+  private hands() {
+    this.device = 'keys';
+    padsDown();
+  }
+  /** Not allowed here, or not yet: dragging still turns the camera. */
+  private denied() {
+    this.asking = false;
+    this.refused = true;
+  }
+  /** Take the mouse. Should follow a click or a key; if it is refused, the next one asks again. */
   grab() {
     if (this.device === 'touch') return;
-    try {
-      const p = this.canvas.requestPointerLock() as unknown as Promise<void> | undefined;
-      p?.catch?.(() => (this.refused = true));
-    } catch {
-      this.refused = true; // not allowed here: dragging still turns the camera
-    }
+    this.wanted = true;
+    const now = performance.now();
+    if (this.locked || (this.asking && now - this.asked < 1000) || now - this.asked < 250) return;
+    this.asking = true;
+    this.asked = now;
+    const self = this;
+    const ask = (plain: boolean) => {
+      this.plain = false;
+      // A browser that has never heard of this doesn't say so. It just never looks.
+      const how = {
+        get unadjustedMovement() {
+          self.plain = true;
+          return true;
+        },
+      };
+      try {
+        const p = (this.canvas.requestPointerLock as (o?: object) => Promise<void> | undefined).call(this.canvas, plain ? how : undefined);
+        p?.catch?.((e: Error) => (plain && e?.name === 'NotSupportedError' ? ask(false) : this.denied()));
+      } catch {
+        this.denied();
+      }
+    };
+    ask(true);
   }
   release() {
+    this.wanted = false;
     if (document.pointerLockElement === this.canvas) document.exitPointerLock();
   }
 
@@ -208,7 +257,11 @@ export class Input {
     this.clock += dt;
     [this.was, this.now] = [this.now, this.was];
     this.now.clear();
-    const gp = navigator.getGamepads?.().find((g) => g && g.mapping === 'standard') ?? null;
+    const gp = thePad();
+    // The game stood still for a while, loading perhaps: what the mouse did meanwhile was not meant for it.
+    const now = performance.now();
+    if (now - this.polled > 250) this.dx = this.dy = 0;
+    this.polled = now;
     if (this.blocked) this.on.clear();
     for (const a of actions) {
       const pressed = keys[a].some((k) => this.raw.has(k)) || !!(gp && pad[a].some((b) => gp.buttons[b]?.pressed));
@@ -244,8 +297,7 @@ export class Input {
       this.dx = this.dy = this.virtual.lookX = this.virtual.lookY = 0;
     }
     if (gp) {
-      const dead = (v: number) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
-      const [ax, ay, bx, by] = [0, 1, 2, 3].map((i) => dead(gp.axes[i] ?? 0));
+      const [ax, ay, bx, by] = [0, 1, 2, 3].map((i) => axis(gp, i));
       if (ax || ay || bx || by || gp.buttons.some((b) => b.pressed)) this.device = 'pad';
       x += ax;
       y -= ay;

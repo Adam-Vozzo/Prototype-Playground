@@ -118,11 +118,48 @@ export async function graphics(fresh = false) {
   writeFileSync(note(), JSON.stringify({ ...best, wish, headless, at: Date.now() }));
   return best;
 }
-/** A browser, with the card if there is one. A blind run draws nothing and starts quickest in software. */
+/**
+ * The page believes it has the mouse, and the system never hears of it. Without this a browser nobody can see takes the REAL mouse of whoever is
+ * sitting at the computer: what the hand does turns the camera of the test (seen: 556 movements in 8 s), and the pointer is very probably penned into the
+ * hidden window, at the top left of the screen. The owner reported just that while tests ran, and took it for a fault in the game.
+ */
+function pretend() {
+  let held = null;
+  const tell = () => queueMicrotask(() => document.dispatchEvent(new Event('pointerlockchange')));
+  Object.defineProperty(Document.prototype, 'pointerLockElement', { configurable: true, get: () => held });
+  Element.prototype.requestPointerLock = function (how) {
+    void how?.unadjustedMovement;
+    held = this;
+    tell();
+    return Promise.resolve();
+  };
+  Document.prototype.exitPointerLock = function () {
+    if (!held) return;
+    held = null;
+    tell();
+  };
+}
+/** Never open a page in a browser that hasn't been through this, not in a script of your own either. */
+export function handsOff(browser) {
+  const open = browser.newContext.bind(browser);
+  browser.newContext = async (options) => {
+    const context = await open(options);
+    await context.addInitScript(pretend);
+    return context;
+  };
+  browser.newPage = async (options) => {
+    const context = await browser.newContext(options),
+      page = await context.newPage();
+    page.once('close', () => context.close().catch(() => {}));
+    return page;
+  };
+  return browser;
+}
+/** A browser, with the card if there is one. A blind run draws nothing and starts quickest in software. It leaves the real mouse alone. */
 export async function launch({ blind = false } = {}) {
   const { chromium } = playwright();
-  if (blind) return chromium.launch({ headless, args: SOFT });
-  return chromium.launch((await graphics()).options);
+  if (blind) return handsOff(await chromium.launch({ headless, args: SOFT }));
+  return handsOff(await chromium.launch((await graphics()).options));
 }
 
 /* ---------- a dev server ---------- */

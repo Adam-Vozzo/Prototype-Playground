@@ -100,8 +100,12 @@ const shapes: Shapes = {
       W = 4.4;
     // Trestles: a beam from wall to wall under both legs, on props.
     const under = (x: number, y: number) => {
-      m.box(x, y - 1.1, 0, 0.7, 0.8, 22.8, oak, 'ns');
-      for (const z of [-9.6, 9.6]) c.beam(m, [x, y - 1.1, z * 0.7], [x, y - 7, z + Math.sign(z) * 1.6], 0.4, 0.5, { ...oak, solid: false });
+      // Leave a lane for the rising cage, and the drop into the second net.
+      if (x < -10 || x === 0) {
+        m.box(x, y - 1.1, -6.7, 0.7, 0.8, 9.4, oak, 'n');
+        if (x !== 0) m.box(x, y - 1.1, 7, 0.7, 0.8, 8.8, oak, 's');
+      } else m.box(x, y - 1.1, 0, 0.7, 0.8, 22.8, oak, 'ns');
+      for (const z of x === 0 ? [-9.6] : [-9.6, 9.6]) c.beam(m, [x, y - 1.1, z * 0.7], [x, y - 7, z + Math.sign(z) * 1.6], 0.4, 0.5, { ...oak, solid: false });
     };
     const plank = (a: P, b: P, rails = true) => {
       c.ramp(m, a, b, W, 0.62, deck);
@@ -119,7 +123,7 @@ const shapes: Shapes = {
     planks(m, 10.4, 28.3, 0, 4.8, 19, deck);
     plank([8, 28.3, S], [3.6, 27.9, S]);
     plank([-1.6, 27.3, S], [-4.6, 27, S]);
-    planks(m, -9.6, 26, 6.5, 10.2, 9.7, deck, { open: 's' });
+    planks(m, -9.6, 26, 7, 10.2, 8.7, deck, { open: 's' });
     planks(m, -18.4, 26, 7, 7.4, 5, deck);
     c.beam(m, [-4.75, 26.4, S - W / 2], [-4.75, 26.4, S + W / 2], 0.3, 1.2, oak);
     for (const [x, y] of [[-24, 31.6], [-15, 30.8], [-7.6, 29.9], [0, 29.1], [10, 28], [-12.4, 26]] as [number, number][]) under(x, y - (x === -12.4 ? 0 : 0.1));
@@ -141,7 +145,8 @@ const shapes: Shapes = {
     skyhole(m, r, 6, 34.8, 0, 8, 6, 12, { n: 1, power: 1.2 });
     k.light(m, r, 29, 0, -9.6, { kind: 'post' });
     k.light(m, r, out[0] - 2.4, out[1], out[2] - 1.4, { kind: 'post' });
-    for (const p of [[29, 0, -6.7], [26, 0.4, 0.6]] as P[]) r.mark('farthing', ...p);
+    // Beside the cage: keep the handle clear and a floor under Farthing when it goes.
+    for (const p of [[29, 0, -6.7], [26, 0, -2.6]] as P[]) r.mark('farthing', ...p);
   },
 
   /* 80 x 44 x 36, open. The toll beam from the Post to the town; world/frame.ts makes both. Its top is at y 4, z -9..1. */

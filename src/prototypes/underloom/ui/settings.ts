@@ -3,6 +3,7 @@ import { RotateCcw } from 'lucide';
 import { h } from '../../../lib/dom';
 import type { Loom } from '../game/game';
 import { actions, keyName, keys, pad, padName, type Action, type Stay } from '../game/input';
+import { thePad } from '../game/pads';
 import type { Game } from '../game/types';
 import { choice, slider, toggle } from './fields';
 import { button } from './parts';
@@ -93,7 +94,7 @@ export function settings(game: Game, refit: () => void): [string, Node[], PageKe
     let t = performance.now();
     const tick = (now: number) => {
       if (!ask) return;
-      const gp = navigator.getGamepads?.().find((g) => g && g.mapping === 'standard'),
+      const gp = thePad(),
         down = gp ? gp.buttons.findIndex((q) => q.pressed) : -1;
       if (down < 0) ask.clear = true;
       else if (ask.pad && ask.clear) return void give(down);

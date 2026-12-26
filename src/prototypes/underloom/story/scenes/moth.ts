@@ -1,11 +1,12 @@
 /** The Thrums and Mothwood: waking up, and getting Farthing home. */
+import type { Loom } from '../../game/game';
 import type { V3 } from '../../game/types';
 import type { SceneBook } from '../scenes';
 import { face, guest, over, v, walk } from './parts';
 
 export const moth: SceneBook = {
   wake: {
-    needs: "thrums.heap, on: 'enter'. Marks: 'wake', 'wake-cam', 'lookup'; `who`: Farthing, if they are there.",
+    needs: "thrums.heap, on: 'enter'. Marks: 'wake', 'wake-cam', 'lookup', 'ahead' (which way they get up); `who`: Farthing, if they are there.",
     when: (n) => !n.is('#snarl'),
     async run(s, b) {
       const hero = b.game.player,
@@ -23,7 +24,8 @@ export const moth: SceneBook = {
       const nib = b.game.things.near(hero.pos, 9).find((e) => e.kind === 'nib' && !e.gone);
       if (nib) {
         // The picture stays where it is, and the boot goes across it.
-        const turn = hero.yaw + 1;
+        const way = b.has('ahead') ? b.at('ahead').sub(hero.pos) : feet,
+          turn = Math.atan2(way.x, way.z);
         await s.shot(eye, eye.clone().add(v(Math.sin(turn) * 3, 0.28, Math.cos(turn) * 3)), { over: 0.7, fov: 40 });
         await s.wait(2.9);
       }
@@ -32,19 +34,22 @@ export const moth: SceneBook = {
         // Somebody leans in, from beside the hat, with the ceiling behind them.
         const was = f.pos.clone(),
           yaw = f.yaw;
-        const here = hero.pos.clone().addScaledVector(feet, -1).add(v(feet.z * 0.85, 0, -feet.x * 0.85));
+        const here = hero.pos.clone().addScaledVector(feet, -0.42).add(v(0, 0.3, 0));
         // They have somewhere to be, and would be off there.
+        const held = f as { hold?: boolean };
+        held.hold = true;
         const stay = s.every(() => {
           f.pos.copy(here);
-          face(f, hero.pos);
+          face(f, eye);
         });
         const back = () => {
           stay();
+          held.hold = false;
           f.pos.copy(was);
           f.yaw = yaw;
         };
         s.finally(back);
-        await s.shot(eye.clone().addScaledVector(feet, -0.05).setY(hero.pos.y + 0.16), f, { over: 0.6, fov: 54 });
+        await s.shot(hero.pos.clone().addScaledVector(feet, -1.12).add(v(0, 0.4, 0)), here.clone().setY(here.y + f.height * 0.75), { over: 0.6, fov: 56 });
         s.sound('talk-farthing', f.pos);
         await s.wait(1.3);
         (f as { play?(a: string, t: number): void }).play?.('tap', 1.4);
@@ -55,6 +60,22 @@ export const moth: SceneBook = {
       await s.shot(from, hero, { fov: 50 });
       await s.wait(0.5);
       hero.lie?.(false);
+      // They get up facing the way out, not the wall they fell down beside: the first step anybody takes is forward.
+      if (b.has('ahead')) {
+        const to = b.at('ahead').sub(hero.pos),
+          turn = Math.atan2(to.x, to.z) - hero.yaw,
+          by = Math.atan2(Math.sin(turn), Math.cos(turn)),
+          want = hero.yaw + by;
+        const stop = s.every((dt) => {
+          const left = want - hero.yaw;
+          hero.yaw += Math.sign(left) * Math.min(Math.abs(left), dt * 3);
+        });
+        s.finally(() => {
+          stop();
+          hero.yaw = want;
+          (b.game as Loom).rigging.reset(b.game);
+        });
+      }
       await s.wait(1.35);
     },
   },

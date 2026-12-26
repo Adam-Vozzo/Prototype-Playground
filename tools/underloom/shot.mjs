@@ -16,9 +16,11 @@
  *   scripts it imports); --eyes turns it off.
  * The game is bundled as it is in the working tree when you give the command (bundle.mjs), and not touched by what is saved while you wait
  *   for your turn; the script itself is read when it runs. --dev takes the modules from the dev server instead, one by one.
+ * --film dir gives scripts await window.snapshot(name) for a picture including the actual hints and talk.
  * --profile says where the processor's time went from opening the page to the end of the script: by file, then by function.
  * --keep file.json begins with the saves of the last run that named the same file, and leaves its own there: for a long check in many short runs.
  * --visits 3 reloads the page and runs the script again, with `visit` counting from 0: for what should outlive a closed tab.
+ * --resume drops the starting room after the first visit, to wake wherever the save says.
  * --stalls 5 records the script and lists every task that kept the main thread busy for more than 5 ms: time it worked, not time it waited for
  *   a turn or for the software renderer, so the numbers mean something on a crowded machine too.
  * --page "#/characters?name=Vey" opens another prototype.
@@ -48,7 +50,7 @@ const looks = (file, seen = new Set()) => {
   if (/\brenderer\b|toDataURL|toBlob|readPixels|\.draw\(|drawing = (true|1)|\.outside\b|getContext|\.fresh\b/.test(s)) return true;
   return [...s.matchAll(/['"`]\/(tools\/[\w./-]+\.js)['"`]/g)].some(([, f]) => looks(join(root, f), seen));
 };
-const blind = !args.eyes && !args.page && !args.out && !args.stalls && (!!args.blind || (!!args.script && !/\bdraw=/.test(args.query ?? '') && !looks(args.script)));
+const blind = !args.eyes && !args.page && !args.out && !args.film && !args.stalls && (!!args.blind || (!!args.script && !/\bdraw=/.test(args.query ?? '') && !looks(args.script)));
 
 // The game as it is now, not as it will be when it is our turn.
 let dir = args.dev || args.page || args.stalls ? null : await bundle();
@@ -62,6 +64,10 @@ try {
   const context = await browser.newContext({ viewport: { width: w, height: h }, storageState: args.keep && existsSync(args.keep) ? args.keep : undefined }),
     page = await context.newPage();
   await serve(context, base, () => dir);
+  if (args.film) await page.exposeFunction('snapshot', async (name) => {
+    if (!/^[\w-]+$/.test(name)) throw new Error('Bad picture name');
+    await page.screenshot({ path: into(join(args.film, name + '.jpg')), quality: 90 });
+  });
   page.on('pageerror', (e) => (bad++, console.error('PAGE ERROR', e.message, (e.stack ?? '').split('\n').slice(1, 4).join('\n'))));
   page.on('console', (m) => /error|warning/.test(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && console.error(m.type(), m.text().slice(0, 600)));
   if (args.page) {
@@ -94,7 +100,7 @@ try {
         bad = 0;
         await page.goto('about:blank');
       }
-      if (!args.hud) await page.addStyleTag({ content: '.ul > :not(canvas){visibility:hidden!important}' });
+      if (!args.hud && !args.film) await page.addStyleTag({ content: '.ul > :not(canvas){visibility:hidden!important}' });
       await page.evaluate(() => {
         const g = window.__loom;
         g.run(0.1);
@@ -120,6 +126,7 @@ try {
     if (args.run) await page.evaluate((s) => new Function('g', `return (async()=>{${s}})()`)(window.__loom), rewrite(args.run));
     for (let visit = 0; args.script && visit < +(args.visits ?? 1); visit++) {
       if (visit) {
+        if (args.resume) for (const k of ['room', 'area', 'door', 'spawn']) q.delete(k);
         // A long road is walked in turns: whoever is waiting goes in between.
         await page.goto('about:blank');
         drop();

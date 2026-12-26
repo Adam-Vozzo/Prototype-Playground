@@ -779,9 +779,13 @@ async function hints() {
     const s = await open(name === 'touch' ? '390x844' : '1280x720', { ...opts, query: 'debug=1&halt=1&title=1' });
     if (name === 'pad') {
       await s.js(() => {
-        const p = { mapping: 'standard', axes: [0.9, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+        const p = { mapping: 'standard', axes: [0.3, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+        window.P = p;
         navigator.getGamepads = () => [p];
       });
+      await s.step(4);
+      ok('a pad nobody is holding changes nothing', await s.js(() => window.__loom.input.device === 'keys'));
+      await s.js(() => (window.P.axes[0] = 0.95));
       await s.step(4);
     }
     const line = await s.js(() => document.querySelector('.ul-start-keys').textContent);

@@ -4,7 +4,8 @@ import type { Place } from './people';
 
 const HOP = 0.34; // seconds in the air
 const STRIDE = 1.15; // metres a hop, about
-type Acts = Entity & { play?(act: string, seconds?: number): void };
+/** `hold`: a scene has them, and they stand where it puts them. */
+type Acts = Entity & { play?(act: string, seconds?: number): void; hold?: boolean };
 
 /** Takes `e` along `route` as the hero catches up. With nowhere to go they stand where they are and look at you. */
 export function lead(room: Place, e: Entity, route: V3[]) {
@@ -35,7 +36,8 @@ export function lead(room: Place, e: Entity, route: V3[]) {
   e.update = (dt, g) => {
     const hero = g.player,
       far = Math.hypot(hero.pos.x - e.pos.x, hero.pos.z - e.pos.z);
-    if (hop > 0) {
+    if ((e as Acts).hold) hop = 0;
+    else if (hop > 0) {
       hop = Math.max(0, hop - dt);
       const k = 1 - hop / HOP;
       e.pos.lerpVectors(from, to, k);

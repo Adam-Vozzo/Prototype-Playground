@@ -7,7 +7,7 @@ import * as k from '../../kits/thrums';
 import type { Coat } from '../../../areas/mason';
 import { cup } from './hub';
 import { lintWall } from './lintwall';
-import { boards, boot, calls, cups, local, loosen, sunlit, swing, thud, unhurried } from './things';
+import { boards, boot, calls, cups, dusty, local, loosen, outlook, sunlit, swing, thud, unhurried } from './things';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
@@ -40,6 +40,8 @@ const lives: Lives = {
       { spawns } = r.game.area;
     spawns.start = spawns.wake = { pos: w.at.clone(), yaw: w.yaw };
     unhurried(r);
+    dusty(r);
+    outlook(r, [0.4, 9.4, -4.7], [11, 9, 0.3], 7);
     r.read('th-heap', r.mark('summit').at, { title: 'The Heap', sort: 'SWEEPINGS', text: 'Thread ends, some of them years long. All of it came down one hole, and so did you. You were the heaviest.' }, 0.8);
     scene(r, 'wake', { on: 'enter', who: await farthing(r) });
     await boot(r, r.marks('boot'));
@@ -61,7 +63,7 @@ const lives: Lives = {
     lay(r, { 'th-page-stair': 'page' });
     // The first Toll is hers to hear from under a roof, half way up, with a window to see it by. It is over in under a minute.
     r.every(() => {
-      if (r.flag('#firsttoll')) return;
+      if (g.area.room !== r.id || r.flag('#firsttoll')) return;
       const c = g.cycle;
       if (c.phase === 'calm') {
         c.left = Math.max(c.left, 90);
@@ -69,9 +71,8 @@ const lives: Lives = {
           c.call();
           c.left = 24;
         }
-      } else if (c.phase === 'beat' && c.left > 14) c.left = 14;
+      }
     });
-    r.off(g.bus.on('cycle', ({ phase }) => phase === 'hush' && !r.flag('#firsttoll') && r.done('#firsttoll')));
     r.read('th-stair', r.p(-10.2, 0.9, 7.2), { title: 'A Stair', sort: 'JOINERY', text: 'Fifteen inches to the tread, for whoever it was made for. There is a carpet rod missing. There is a person living in the space where it was.' }, 1.2);
     await farthing(r);
     await life(r);
@@ -94,7 +95,7 @@ const lives: Lives = {
       speed: 6,
       lever: [1.2, 1.2],
       calls: [[28.6, 0, 3.4], [-30.4, 32, 3.4]],
-      names: ['Go up', 'Go down'],
+      names: ['Go down', 'Go up'],
       build: () => {
         const wood: Coat = { ...k.wood, solid: 'wood' };
         r.m.box(0, -0.25, 0, 3.2, 0.25, 3.2, wood);

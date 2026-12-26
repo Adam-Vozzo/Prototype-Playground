@@ -33,6 +33,7 @@ class Turning implements Cycle {
   private t = 0;
   private nextBell = 0;
   private bells = 0;
+  private first = false;
   private wave = -1;
   private struck = false;
   private knell = 0;
@@ -64,9 +65,16 @@ class Turning implements Cycle {
       this.reed.hide();
     }
     if (phase === 'toll') {
+      this.first = g.area.room === 'thrums.stair' && !g.save.events['#firsttoll'];
       this.reed.fit(g, g.area);
       if (!g.area.sheltered) g.ui.hint('toll', 'The Toll. Get under something before the reed comes down.');
-      else g.ui.hint('toll-in', 'The Toll. Selvage is sheltered. Go and watch.');
+      else g.ui.hint('toll-in', 'The Toll. The reed is coming down. You are safe under this roof.');
+    }
+    // It follows you through a door. Sleeping through it counts, too.
+    if (this.first && phase === 'beat') this.left = Math.min(this.left, 14);
+    if (this.first && (phase === 'hush' || phase === 'calm')) {
+      this.first = false;
+      if (tell) g.done('#firsttoll');
     }
     if (phase === 'hush') this.comb();
     if (tell) g.bus.emit('cycle', { phase });

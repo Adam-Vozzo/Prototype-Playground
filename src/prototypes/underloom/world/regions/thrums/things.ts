@@ -310,3 +310,42 @@ export function sunlit(r: Room) {
     });
   }
 }
+
+/** On the last of the way up, once: the picture comes round to `to` with whoever is climbing, so that the top is reached looking at it. A hand on the camera has the say. */
+export function outlook(r: Room, from: P3, to: P3, near: number) {
+  const { game: g } = r,
+    [a, b] = [r.p(...from), r.p(...to)];
+  if (r.is('outlook')) return;
+  let own = 0;
+  r.every((dt) => {
+    if (r.is('outlook') || g.player.pos.distanceTo(a) > near || g.player.pos.y < a.y - 3.2) return;
+    own = g.input.look.x || g.input.look.y ? 0.7 : own - dt;
+    const p = g.player.pos,
+      d = Math.atan2(b.x - p.x, b.z - p.z) - g.rigging.yaw,
+      left = Math.atan2(Math.sin(d), Math.cos(d));
+    if (Math.abs(left) < 0.06) return void r.set('outlook');
+    if (own <= 0) g.rigging.yaw += Math.sign(left) * Math.min(Math.abs(left) * 2.6, 1.7) * dt;
+  });
+}
+
+/** The Heap's air: day standing in the dust from the mouth of the bag down to the hollow, and lying in from the cut. */
+export function dusty(r: Room) {
+  // The lamp that throws the pool stands far over the roof and is only there to be painted with.
+  // Nor is the cold one for anybody but the cloth: hats and scarves keep their own colours, in a light with none.
+  for (const l of r.game.light.lamps) if (l.radius > 100 || (l.color.b > l.color.r && l.at.distanceTo(r.p(0, 12, 0)) < 20)) l.on = 0;
+  r.game.light.lamp(r.p(-3, 13, -6), 0xe8dcd4, 18, 1.5);
+  // Whoever stands in the hollow stands in it all the same.
+  r.game.light.lamp(r.p(-4.2, 7.4, 2), 0xffeccc, 8, 1.3);
+  const beam = (from: P3, to: P3, wide: number, color: number, level: number, spread: number) => {
+    const at = r.p(...from),
+      dir = r.p(...to).sub(at),
+      bar = shaft(at, dir, dir.length(), wide, color, level, spread);
+    r.game.scene.add(bar);
+    r.off(() => {
+      bar.removeFromParent();
+      bar.geometry.dispose();
+      (bar.material as T.Material).dispose();
+    });
+  };
+  beam([-4.1, 25, 1.6], [-5.5, 2.4, 1.95], 3.4, 0xffdba2, 0.8, 1.6);
+}

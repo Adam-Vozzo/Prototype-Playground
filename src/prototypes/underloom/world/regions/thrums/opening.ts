@@ -1,59 +1,56 @@
 /** The first three rooms: where the hero wakes, the comb she climbs, and somebody else's stair. */
 import type { Shapes } from '../../types';
+import { bagged } from './bag';
 import { bales, ball, bundles, button, festoon, picture, torn, type Hole } from './dress';
 import { c, dark, flight, k, lid, net, oak, onWall, planks, shelf, skyhole, timbers, windowed, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
+/** Out of the hollow one wakes in and round to the top, the way the boot goes: x, how high, z. */
+const wound: P[] = [[-4.5, 3.2, 2.4], [-7.4, 3.9, 2.2], [-9, 4.8, -0.6], [-8.6, 5.7, -4.2], [-6.9, 6.3, -7.1], [-3.9, 7.1, -6.4], [-1.4, 8.5, -5.4], [0.4, 9.4, -4.7]],
+  /** What stands between that way and the cut, so that one comes upon it: a ridge on the inside of the bend, over a head high. */
+  ridge: P[] = [[-5.2, 8.4, 0], [-5.9, 9.8, -2.4], [-4.4, 10.9, -3.8], [-2.2, 10.4, -3.2]],
+  /** And down from the top to the door, trodden in by whoever comes to look. */
+  down: P[] = [[2.2, 8.5, -3.9], [5.6, 4.9, -1.8], [8.8, 1.3, 0], [10.4, -0.1, 0.3], [12, -0.1, 0.3]];
+/** Nearest point of a line to (x, z): how far off it is and how high the line is there. */
+function beside(line: P[], x: number, z: number) {
+  let near = 1e9,
+    at = 0;
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1], line[i]],
+      vx = b[0] - a[0],
+      vz = b[2] - a[2],
+      t = Math.min(1, Math.max(0, ((x - a[0]) * vx + (z - a[2]) * vz) / (vx * vx + vz * vz))),
+      q = Math.hypot(x - a[0] - vx * t, z - a[2] - vz * t);
+    if (q < near) (near = q), (at = a[1] + (b[1] - a[1]) * t);
+  }
+  return [near, at];
+}
+const ease = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
 /** Height of the great heap at a point of its room: a mound, the hollow she wakes in, and a trench that winds up out of it. */
-const wound: P[] = [[-4.5, 3.2, 2.4], [-7.4, 4.1, 2.2], [-9.2, 5.3, -0.6], [-8.8, 6.4, -4], [-6.2, 7.3, -6.6], [-3, 8.3, -6.4], [-0.6, 9.4, -3.6]];
 export function heapAt(x: number, z: number) {
   const d = Math.hypot(x + 2.5, z * 0.94),
     bump = (Math.sin(x * 1.7 + z * 0.9) + Math.sin(z * 2.3 - x * 0.6)) * 0.12;
   let y = 8 - Math.max(0, d - 4.4) * 0.97 + bump * Math.min(1, Math.max(0, 11 - d) / 3);
   // A cap on the north side, to look round from.
-  const cap = Math.hypot(x + 0.6, z + 3.6);
-  y = Math.max(y, Math.min(9.4, 9.4 - (cap - 1.6) * 0.95));
-  // Out of the sides of the hollow, steep.
-  const cr = Math.hypot(x + 4.5, z - 2.4);
-  y = Math.min(y, 3.2 + Math.max(0, cr - 2) * 2.6);
-  // The trench.
-  let near = 1e9,
-    at = 0;
-  for (let i = 1; i < wound.length; i++) {
-    const [a, b] = [wound[i - 1], wound[i]],
-      vx = b[0] - a[0],
-      vz = b[2] - a[2],
-      t = Math.min(1, Math.max(0, ((x - a[0]) * vx + (z - a[2]) * vz) / (vx * vx + vz * vz))),
-      q = Math.hypot(x - a[0] - vx * t, z - a[2] - vz * t);
-    if (q < near) {
-      near = q;
-      at = a[1] + (b[1] - a[1]) * t;
-    }
-  }
-  const s = Math.min(1, Math.max(0, (near - 1.3) / 1.1));
-  y = at + (y - at) * s * s * (3 - 2 * s);
-  return Math.max(-0.06, y);
+  y = Math.max(y, Math.min(9.4, 9.4 - (Math.hypot(x - 0.4, z + 4.7) - 1.6) * 0.95));
+  const [rn, ry] = beside(ridge, x, z);
+  y = Math.max(y, ry - Math.max(0, rn - 0.5) * 1.9);
+  const [tn, ty] = beside(wound, x, z);
+  // Low in the south east, so that from the door one looks past the top and over the hollow, into the light.
+  y += Math.min(0, 6.3 - Math.max(0, x - 1) * 0.62 + bump - y) * ease(-2.8, -0.8, z) * ease(-0.6, 1.4, x);
+  // It leans on the cloth all the way round the outside of the bend.
+  y = Math.max(y, ty + 0.9 - Math.max(0, tn - 3) * 0.6 - 9 * ease(-0.5, 1.5, x));
+  // Out of the sides of the hollow, steep; longer towards the east, so that one can be looked at from behind.
+  const cr = Math.hypot((x + 2.9) / 1.55, z - 2.5);
+  y = Math.min(y, 3.2 + Math.max(0, cr - 2) * 2.7);
+  const [dn, dy] = beside(down, x, z);
+  y += (dy - y) * (1 - ease(1.2, 2.8, dn));
+  y = ty + (y - ty) * ease(1.25, 2.35, tn);
+  return Math.max(-0.12, y);
 }
 
-/** One blade of a pair of shears, point down: from its tip up `h`, leaning. */
-function blade(m: Mason, x: number, y: number, z: number, yaw: number, h: number) {
-  const steel: Coat = { tex: 'iron', tint: 0xb9c2b4, solid: 'metal', cell: 3 },
-    edge: Coat = { ...steel, tint: 0xe6ecd8 };
-  c.tilted(m, x, y, z, yaw, -0.05, 0.13, () => {
-    const w = h * 0.11,
-      rows: [number, number, number][] = [[0, -0.1, 0.1], [h * 0.12, -w * 0.55, w * 0.3], [h * 0.4, -w * 0.9, w * 0.5], [h * 0.58, -w, w * 0.55], [h * 0.66, -w * 0.8, w * 0.5], [h * 0.72, -w * 0.35, w * 0.45], [h * 0.98, -w * 0.25, w * 0.35]];
-    for (let i = 1; i < rows.length; i++) {
-      const [ya, la, ra] = rows[i - 1],
-        [yb, lb, rb] = rows[i],
-        t = 0.34;
-      m.quad([la, ya, t * 0.3], [ra, ya, t], [rb, yb, t], [lb, yb, t * 0.3], steel);
-      m.quad([ra, ya, -t], [la, ya, -t * 0.3], [lb, yb, -t * 0.3], [rb, yb, -t], steel);
-      m.quad([ra, ya, t], [ra, ya, -t], [rb, yb, -t], [rb, yb, t], steel);
-      m.quad([la, ya, -t * 0.3], [la, ya, t * 0.3], [lb, yb, t * 0.3], [lb, yb, -t * 0.3], edge);
-    }
-    // The pivot.
-    m.with(new Mat().makeRotationX(Math.PI / 2).setPosition(-w * 0.2, h * 0.6, 0.45), () => c.turned(m, 0, 0, 0, [[-0.1, w * 0.3], [0.12, w * 0.3], [0.2, w * 0.2]], 10, { tex: 'brass', tint: 0x9a8f68, solid: false }));
-  });
-}
 import { Matrix4 as Mat } from 'three';
 
 /** Rope wound round a hall, coil on coil: the inside of a knot. Flat to touch. */
@@ -82,39 +79,19 @@ export function windings(m: Mason, r: ShapeKit, sides: string, o: { thick?: numb
 }
 
 const shapes: Shapes = {
-  /* 24 x 28 x 24. The bay under the hole in Selvage where the sweepings go. Out by the east door. */
+  /* 24 x 28 x 24. The bag under the hole in Selvage where the sweepings go: bag.ts. Out through the cut in it, east. */
   heap(m, r) {
-    const D = r.doors['th-1'].at;
-    // Rag: red bales and blue ones, pressed and tied, to the ceiling. One has come out, on the side of the sun.
-    const rag = { tex: 'folded', tint: 0x9a5a4c, solid: 'cloth', cell: 3, foot: 0.4 } as const,
-      hole: Hole = ['w', -11, -3.6, 14, 21.4];
-    r.floor({ ...k.floor, cell: 3 });
-    for (const s of ['n', 's', 'e'] as const) r.wall(s, rag);
-    torn(m, r, hole, rag, { tint: 0xa8705a });
-    bales(m, r, 'nsew', [0xb4574a, 0xb4574a, 0x5d7ea6, 0x5d7ea6, 0x8f3f3c, 0xcdb792], { holes: [hole], h: 2.2 });
-    timbers(m, r, 'nsew', { every: 11, rails: [9, 18], skip: (s, x, y) => s === 'w' && x < -3 && x > -11.2 && y !== 9 });
-    lid(m, r, { every: 3.4 });
-    bundles(m, r, 9, [0xb4574a, 0x5d7ea6, 0xcdb792], { low: 17, keep: (x, z) => Math.hypot(x + 4.2, z - 1.6) < 4.4 });
-    const N = 34;
-    c.lie(m, 0, 0, 22.8, 22.8, N, N, (u, v) => heapAt(u * 11.4, v * 11.4), { ...k.litter, tint: 0xb39c80, solid: 'cloth' });
-    // The hole they all fell through.
-    skyhole(m, r, -4.2, 26.6, 1.6, 5, 5, 23, { n: 3 });
-    // What lies across the way out: over the first, on to the second.
-    k.cord(m, [-11.2, 6.3, -2.7], [-6.1, 6.4, -1.7], { r: 0.5, sag: 0.2, solid: true, tint: 0xb4574a });
-    // Rags on the heap, that it is made of.
-    for (const [x, z, w, d, yaw, tint] of [[-7.8, 7.6, 3.4, 2.4, 0.4, 0xb4574a], [2.4, -7.4, 3, 2.6, 1.2, 0x5d7ea6], [3.4, 3.4, 3.6, 2.2, -0.5, 0xcdb792], [-3.6, 7.8, 2.6, 2.2, 0.9, 0x5d7ea6], [2.6, -1.8, 2.4, 1.8, 0.2, 0x8f3f3c], [7.2, 0.6, 2.8, 2, 0.8, 0x5d7ea6], [-9.4, -7.4, 3, 2.4, 0.1, 0xb4574a]] as const)
-      m.at(x, 0, z, yaw, () => c.lie(m, 0, 0, w, d, 5, 4, (u, v) => (Math.abs(u) + Math.abs(v) > 1.75 ? null : heapAt(x + (Math.cos(yaw) * u * w + Math.sin(yaw) * v * d) / 2, z + (Math.cos(yaw) * v * d - Math.sin(yaw) * u * w) / 2) + 0.07), { tex: 'weave', tint, solid: false, cell: 2, uv: 2, double: true }));
-    blade(m, 7.6, 0.05, -7.4, -0.72, 26.6);
-    k.light(m, r, D[0] - 1.6, 0, D[2] + 2.6, { kind: 'post', power: 2.4, reach: 13 });
-    r.mark('wake', -4.5, 3.3, 2.6, Math.PI * 0.9);
+    bagged(m, r);
+    r.mark('wake', -4.5, 3.3, 2.6, -1.67);
+    r.mark('ahead', -7.4, 4.1, 2.2);
     r.mark('crook', -5.6, 3.3, 1, 0.4);
-    r.mark('wake-cam', -3.4, 4.4, 4.6, 2.6);
+    r.mark('wake-cam', -1.5, 4.7, 3.4, 2.6);
     r.mark('lookup', -4.2, 27, 1.6);
-    r.mark('summit', -0.6, 9.4, -3.6, Math.PI / 2);
-    for (const [x, z] of [[-9, -1], [-6.4, -6.4], [-0.6, -3.6], [4, -1.4], [10.6, 0.3]]) r.mark('farthing', x, heapAt(x, z), z);
+    r.mark('summit', 0.4, 9.4, -4.7, Math.PI * 0.36);
+    for (const [x, z] of [[-9, -1], [-6.7, -6.9], [0.4, -4.7], [4, -2.7], [10.6, 0.3]]) r.mark('farthing', x, heapAt(x, z), z);
     r.mark('nib', 8.6, heapAt(8.6, 4), 4);
     // Where the boot goes: along the trench to the top, and a little way down towards the door.
-    for (const [x, , z] of [...wound, [1.6, 0, -2.6]] as P[]) r.mark('boot', x, heapAt(x, z), z, Math.PI / 2);
+    for (const [x, , z] of [...wound, [2.4, 0, -3.9]] as P[]) r.mark('boot', x, heapAt(x, z), z, Math.PI / 2);
   },
 
   /* 28 x 24 x 40. A comb stood on its back, wedged between the walls. In at the west, z 6.3, y 0. Out at the south, y 12. */

@@ -29,11 +29,10 @@ All ten stitches, four heads, 26 notions and all growth work. `test-underloom-mo
 - The four openings of the last day: they wake on their back (`player.lie(true/false)`), chase their own boot out of the hollow (3.2 s to the top), the camera ducks under beams with them, a hit can take half a stitch (`settings.assist.hurt`).
 
 ## What I was in the middle of
-The first ten minutes with nothing learned, in the real Thrums. Heap and Slipway are done; next, in order:
-1. **The Snarl, once more by eye.** Its hit flash never faded, because nobody called `Skin.light` for bosses. At the time of writing `bosses/fight.ts` still doesn't (only the Dowager and Mr Snell do it themselves), then look at each boss once, their colours change with it.
-2. **Combings: the first animal.** Small Bight is now `size: 0.55` (`world/regions/thrums/index.ts`); play it: lighter than 36 kg it can't take hold of a 34 kg hero, and just lies there.
-3. **Stair**: long and brown, 40 s without a new idea; the camera is often close under the treads.
-4. **The plain moves by hand** (list below), before any new stitch work. Then the wide camera:
+The [walk from Combings to town](firstroad.md) starts with nothing learned. Small Bight takes hold at size 0.55 and every struggle input worked. The Snarl calls `rig.skin.light` itself. The film catches the white hit and its return to rope colour. Check the other bosses separately.
+
+1. **Stair**. The camera is often close under the treads. See whether a first player can spot the reed through the window.
+2. **The plain moves by hand** (list below), before any new stitch work. Then the wide camera:
 
 **The camera on coming out into a wide place** (thought through, nothing built, not yet agreed with architecture or look). Two parts.
 *By itself, everywhere*: each frame one ray of a fan (five across, two up) from the pivot forward, 60 m at most; the slow mean of their lengths is how open it is, 0 to 1. Tight (under 4 m): `back` 5 to 3.8, `up` 1.55 to 1.35. Opening quickly (0.35 more within a second): over 1.8 s, eased, `back` to 6.6, pitch 0.24 to 0.12, so the horizon stands in the upper third and the hero low in the picture. Keep the lens at 60: a wider one makes the far thing small. Coming in is slower than going out.

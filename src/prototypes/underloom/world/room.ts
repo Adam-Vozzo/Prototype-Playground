@@ -319,11 +319,10 @@ export class Site {
   }
   /** Draw it once where nobody sees it, a piece at a time. */
   private *show(): Work {
-    const { game, group } = this,
-      { renderer } = game;
+    const { group } = this;
     group.visible = true;
     group.updateMatrixWorld(true);
-    yield renderer.compileAsync(group, game.camera, game.scene).catch(() => {});
+    yield this.world.compile(group).catch(() => {});
     group.visible = false;
     if (this.gone) return;
     const parts = group.children.slice();

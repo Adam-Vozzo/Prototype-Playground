@@ -19,7 +19,7 @@ interface Card {
 }
 /** Which keys a stitch is worked with. The figure in the air shows the rest. */
 const keysFor: Record<string, string> = {
-  running: '{dash}',
+  running: '{dash} to dash, then {crouch} to slide',
   tacking: 'Hold {aim}, and let go',
   catch: '{line}',
   ladder: '{jump} at a wall, and again off it',
