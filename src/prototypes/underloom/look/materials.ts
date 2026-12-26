@@ -27,8 +27,9 @@ const veilPars = /* glsl */ `
     float len = length(to), along = dot(q, to) / max(len, .01);
     vec3 off = q - to / max(len, .01) * along;
     off.y *= .65; // the hero is taller than wide
-    float tube = smoothstep(.5, .3, length(off)) * smoothstep(-.1, .1, along) * smoothstep(len - .85, len - 1.15, along) * step(len, 11.);
-    float gone = k * max(tube * .84, smoothstep(1.15, .6, length(q)));
+    // As wide as the hero with room round them: a slot no wider than their chest shows a bit of coat and no more.
+    float tube = smoothstep(1.05, .6, length(off)) * smoothstep(-.1, .1, along) * smoothstep(len - .45, len - .8, along) * step(len, 14.);
+    float gone = k * max(tube * .97, smoothstep(1.6, .8, length(q)));
     return gone > grid2(gl_FragCoord.xy * .5) * .25 + grid2(gl_FragCoord.xy) + .03;
   }`;
 

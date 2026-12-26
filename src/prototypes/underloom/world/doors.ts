@@ -293,7 +293,7 @@ export class Door {
     this.game.sound.play('clink', this.shutters[0].mid, { gain: 0.5, pitch: 0.8 });
     this.game.ui.toast(bar === 'latched' ? 'Latched, from the other side.' : (bar !== 'held' && looks) || (bar === 'held' ? 'Not while that is going on.' : bar === 'sealed' ? 'Somebody has sewn it shut.' : 'It gives a little, and then it doesn’t.'));
   }
-  /** What hangs beside it on one room's side: a latch to lift, or something to try. Belongs to the room. */
+  /** What hangs beside it on one room's side: the lever of a latch, or something to try. Belongs to the room. */
   fit(site: Site) {
     const { plan, game } = this,
       k = site.id === plan.a ? 0 : 1,
@@ -331,20 +331,10 @@ export class Door {
       let down = 0;
       lever.node.rotation.y = yawOf(end.face) + Math.PI;
       add({
-        ...thing('latch', lever.node, ['interact'], at),
+        ...thing('latch', lever.node, [], at),
         radius: 0.3,
         height: 1.4,
         skin: lever.skin,
-        interact: {
-          label: 'Lift the latch',
-          radius: 1.7,
-          ready: () => !game.save.doors[plan.id],
-          use: () => {
-            this.unlatch();
-            game.sound.play('door.latch', at);
-            game.shake(0.08);
-          },
-        },
         update(dt) {
           down += ((game.save.doors[plan.id] ? 1 : 0) - down) * (1 - Math.exp(-dt * 9));
           lever.node.position.copy(at).y += up;
@@ -390,6 +380,12 @@ export class Door {
       if (this.seal && (this.seal.t || (near && both && met(plan.needs, (t) => game.player.has(t))))) this.untie(dt);
       // Whatever it wanted a hand for may have come about in some other way.
       else if (near && both && bar === 'sealed' && byHand(plan) && met(plan.needs, (t) => !hands.includes(t) && game.player.has(t))) this.unlatch();
+      // On its own side a latch asks for nothing: it goes up as they come to it, and stays up.
+      else if (near && both && bar === 'latched' && here === plan.from) {
+        this.unlatch();
+        game.sound.play('door.latch', s.mid);
+        game.shake(0.08);
+      }
       s.want = near && both && !this.barred(here) && !this.seal ? 1 : 0;
       s.stuck = near && !both && !bar && !this.dead;
     }

@@ -184,10 +184,8 @@ async function round() {
   await wait(() => false, 0.6);
   await walk(618, 0, 7.4);
   await walk(616, 0, 7.5, 5);
-  if (!g.save.doors['proof-latch']) {
-    await use('latch');
-    expect(g.save.doors['proof-latch'], 'the latch did not stay open');
-  }
+  // It lifts by itself from this side.
+  await wait(() => g.save.doors['proof-latch'], 12);
   await wait(() => w.doors.get('proof-latch').clear, 12);
   await walk(616, 0, 3);
   here('proof.gallery');

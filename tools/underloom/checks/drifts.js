@@ -218,7 +218,7 @@ async function out(id) {
   const d = w.here.doors[id],
     at = [d.at[0] + Math.sin(d.yaw) * 1.6, d.at[1], d.at[2] + Math.cos(d.yaw) * 1.6];
   if (!(await travel(at))) return false;
-  if (d.plan.kind === 'latch' && !g.save.doors[id] && w.here.id.endsWith(d.plan.from)) await use('latch');
+  if (d.plan.kind === 'latch' && !g.save.doors[id] && w.here.id.endsWith(d.plan.from)) for (let i = 0; i < 60; i++) await frame();
   return door(id);
 }
 /** There, on foot. Pushed off the path, one looks again and walks on. */

@@ -836,11 +836,10 @@ export async function drive(g, T, opts = {}) {
     const { plan } = door;
     let bar = door.barred(from.id);
     if (bar === 'latched' && plan.from === from.id) {
-      const latch = g.things.all.find((e) => e.kind === 'latch' && e.planned === id);
-      if (latch && !(await reach(latch.pos, '', null, { near: 1.2, quiet: true, most: 5 }))) log.push(`  ${id}: could not get near the latch`);
-      if (!(await use('latch'))) return false;
-      bar = null;
+      // It lifts by itself for whoever comes to it on its own side.
       await reach(sill(q)[0], '', null, { near: 0.5, quiet: true, most: 5 });
+      for (const t = performance.now(); door.barred(from.id) === 'latched' && performance.now() - t < 45000; ) await frame(), await pause(10);
+      bar = door.barred(from.id);
     }
     if (bar && bar !== 'sealed') return fail(`${id} is ${bar}${plan.needs ? ` (${from.id === plan.a ? plan.needs : (plan.back ?? plan.needs)})` : ''}`);
     // On a machine that is doing ten other things the room behind can take its time. That is not what is being tried here.

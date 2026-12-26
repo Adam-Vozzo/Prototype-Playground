@@ -378,6 +378,16 @@ async function make(f: Fight): Promise<Body> {
         // Her head goes down, and the umbrella goes up.
         act = stage === 'settles' ? 'bow' : k < 0.5 && stage === 'ends' ? 'stagger' : 'bow';
         climb = 3;
+        // Then she has had enough of it, and goes back up to her rail to sleep: nobody is left bowing to an empty room.
+        if (stage !== 'over' || t < 2.2) from.copy(f.at);
+        else {
+          const j = clamp((t - 2.2) / 2.6),
+            q = ease(j);
+          f.at.set(mix(from.x, perch.x, q), f.at.y, mix(from.z, perch.z, q));
+          high = mix(0, perch.y - f.floor, q) + Math.sin(j * Math.PI) * 1.5;
+          f.yaw += turnTo(f.yaw, Math.atan2(...(j < 1 ? [perch.x - from.x, perch.z - from.z] : [mid.at.x - perch.x, mid.at.z - perch.z]) as [number, number])) * damp(4, dt);
+          act = j < 1 ? 'fly' : 'sleep';
+        }
       }
 
       // The red one. It has her, and it has something heavy on the other end.
@@ -404,11 +414,11 @@ async function make(f: Fight): Promise<Body> {
         }
       }
 
-      const flat = !(busy && (id === 'stoop' || id === 'pass')) && stage !== 'asleep' && stage !== 'wakes' && !(cut >= 0 && cut < 0.9);
+      const flat = !(busy && (id === 'stoop' || id === 'pass')) && !(stage === 'over' && t >= 2.2) && stage !== 'asleep' && stage !== 'wakes' && !(cut >= 0 && cut < 0.9);
       if (flat) high += clamp((up - high) * damp(climb, dt) * 1.4, -14 * dt, 14 * dt);
       if (high < 0.04 && up === 0) high = 0;
       lunge = blow && (id === 'cut' || id === 'pass') ? out : lunge + (out - lunge) * damp(blow ? 34 : 9, dt);
-      const ground = high < 0.2;
+      const ground = high < 0.2 || act === 'sleep';
       pos.set(f.at.x + Math.sin(f.way) * lunge, f.floor + high, f.at.z + Math.cos(f.way) * lunge);
       if (!ground && act === 'idle') act = 'fly';
       she.s.look = lost || stage === 'asleep' ? null : v.copy(f.hero.pos).setY(f.hero.pos.y + 1).clone();
