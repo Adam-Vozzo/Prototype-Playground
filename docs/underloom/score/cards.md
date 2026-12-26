@@ -100,7 +100,7 @@ The next four in the order below give the machines two endings. Over the Press t
 ### The Chain Drive (doesn't wait)
 - **Enter**: lamps going by in the dark, up on one side, down on the other.
 - **Question**: where do they go?
-- **Steps**: wait for the two steps it stands still; on; up forty metres, doing nothing; off.
+- **Steps**: it goes on one link and stands one step; on; up past where the oilers live, past the card it is all fed from, past a window; off.
 - **Turn**: over the top: the wheel, the size of a house, a hand's breadth away.
 - **Rest**: the ride itself.
 - **Leave**: the deck, and a door that bangs. Down again is the same dance with the lights coming up.

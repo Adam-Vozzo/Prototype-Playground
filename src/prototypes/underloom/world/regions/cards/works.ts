@@ -1,6 +1,8 @@
 /** The Cards, where the machines are: the Press, the Hall of Holes, the Laced Stair and the Chain Drive. */
+import type { Mason } from '../../../areas/mason';
 import type { Shapes } from '../../types';
-import { around, beam, board, c, climb, deck, deco, iron, k, LAMP, lip, oak, pages, panel, paper, parquet, rail, shell, tau, tube, WHITE, type Coat, type P } from './hall';
+import { drape, spline, tilted } from '../../kits/line';
+import { around, beam, board, c, climb, deck, deco, iron, k, LAMP, lip, mix, oak, pages, panel, paper, parquet, rail, shell, spill, tau, tube, WHITE, type Coat, type Kit, type P } from './hall';
 import { scraps } from './cliffs';
 import { laced } from '../../../player/holds';
 import { cards } from './pattern';
@@ -95,13 +97,16 @@ export const SQUARE = 2.7;
 /** The card the light comes through, under the roof. */
 export const SIEVE = 31;
 
+/** And what gets past the squares to the floor: from the foot of the lamp's stair to under the way out, brighter as it goes. x, z, how bright. */
+export const SPOTS: [x: number, z: number, power: number][] = [[18.4, 9.4, 0.5], [13.4, 6.6, 0.56], [8.2, 4.5, 0.62], [3, 6.2, 0.7], [-1.8, 8.6, 0.78], [-6.6, 8.4, 0.88], [-11.7, 6.4, 1]];
+
 const holes: Shapes['holes'] = (m, r) => {
   const [x0, x1, z0, z1] = [-r.w / 2 + 0.6, r.w / 2 - 0.6, -r.d / 2 + 0.6, r.d / 2 - 0.6];
   // The only light across the room comes from the projecting lamp. The
   // stacks tail off into the shadow beneath the bright road.
   shell(m, r, {
     lid: false, coat: { tex: 'shelved', solid: 'wood', tint: 0x98aad4, glow: 0.22, cell: 5 },
-    floor: { ...parquet, tint: 0x565c75, cell: 4 },
+    floor: { ...parquet, tint: 0x8d9ac6, glow: 0.15, cell: 4 },
   });
   r.ceiling({ ...panel, cell: 9 });
   r.mist(0, -1, 0, 56, 33, 44, 0x576081, 0.0017);
@@ -140,12 +145,21 @@ const holes: Shapes['holes'] = (m, r) => {
   for (const q of [-1, 0, 1]) m.box(21.8, 4.5, 1.8 + q * 1, 1.2, 1.9, 0.1, { ...paper, cell: 99 }, 'b');
   // Under the roof: a card as big as a floor, hung level, and a mirror to throw the light through it.
   for (const z of [-16, 0, 16]) m.box(0, SIEVE - 0.46, z, 46.8, 0.48, 0.42, deco(oak), 'ew');
-  const mask = Object.values(SQUARES).map(([x, , z]) => ({ x0: x - 1.13, x1: x + 1.13, y0: z - 1.13, y1: z + 1.13 }));
+  const mask = [...Object.values(SQUARES).map(([x, , z]) => [x, z, 1.13]), ...SPOTS.map(([x, z]) => [x, z, 0.7])].map(([x, z, q]) => ({ x0: x - q, x1: x + q, y0: z - q, y1: z + q }));
   around(x0 + 2, x1 - 2, z0 + 1, z1 - 1, mask, (a, b, c, d) => {
     m.quad([a, SIEVE, c], [b, SIEVE, c], [b, SIEVE, d], [a, SIEVE, d], { tex: 'punched', tint: 0x838cac, glow: 0.11, solid: false, double: true, cell: 6 });
   });
   for (const [x, , z] of Object.values(SQUARES)) {
     m.box(x, SIEVE + 0.14, z, 2.38, 0.08, 2.38, { tex: 'plain', glow: 1, tint: WHITE, solid: false });
+  }
+  for (const [i, [x, z, power]] of SPOTS.entries()) {
+    m.box(x, SIEVE + 0.14, z, 1.5, 0.08, 1.5, { tex: 'plain', glow: 1, tint: WHITE, solid: false });
+    // Dots on the boards, turned towards the next of them, and what is thrown up from them on the air.
+    const next = SPOTS[i + 1] ?? [-11.7, 12, 1],
+      yaw = Math.atan2(next[0] - x, next[1] - z),
+      long = i === SPOTS.length - 1 ? 4.4 : 3;
+    spill(m, x - Math.sin(yaw) * long / 2, 0.01, z - Math.cos(yaw) * long / 2, 2.2 + 0.12 * i, long, yaw, { power, wide: 1.2 });
+    r.halo(x, 0.5, z, 0xcfe0ff, 3 + 0.3 * i, 0.12 + 0.03 * i, 0.02);
   }
   m.bar([1, 30.8, -6], [1, 29.9, -6], 3.3, deco(iron), 12, 2.6);
   m.bar([1, 29.88, -6], [1, 29.6, -6], 2.6, { tex: 'brass', tint: 0xffdf9c, glow: 0.82, solid: false }, 12, 2.4);
@@ -156,6 +170,12 @@ const holes: Shapes['holes'] = (m, r) => {
   for (const x of [-13.1, -10.3]) m.box(x, 0, 10.6, 0.4, 14.4, 3.8, { ...pages, cell: 3 }, 'b');
   laced(m, -12.9, 0, 10.6, 13.6, { yaw: PI / 2 });
   laced(m, -10.5, 0, 10.6, 13.6, { yaw: -PI / 2 });
+  // What says from the floor which way it is: the cloth off those two, over the edge between them, in the light of the lamp above.
+  const teal: Coat = { tex: 'felt', tint: 0x1fb9a3, glow: 0.46, solid: false, double: false };
+  drape(m, 10, 12, (u, v) => [-11.7 - (u - 0.5) * (5.6 - 0.8 * Math.sin(v * PI)), 4.2 + 7.95 * v + 0.55 * Math.sin(u * PI) * (1 - v) - 0.2, 12.36 + 0.12 * Math.sin(u * 27 + v * 2)], teal, { wide: 6, high: 8 });
+  m.box(-11.7, 11.96, 12.6, 6, 0.16, 0.5, teal, 'b');
+  // Between here and there somebody who had to wait has stood two cards against each other, the way one does.
+  for (const s of [-1, 1]) tilted(m, -10.6 + s * 1.62, -0.05, -2.9 - s * 0.88, 0.5, 0, s * 0.285, () => m.box(0, 0, 0, 0.26, 6.4, 3.9, { ...pages, tint: 0xcfd8f4, glow: 0.3, foot: 0, cell: 3 }, '', paper));
   // A shelf that the other card goes to.
   deck(m, 11.2, 8, 17.2, 13.6, 14, {});
   for (const [x, z] of [[12, 13], [16.4, 13], [12, 8.6], [16.4, 8.6]]) m.box(x, 0, z, 0.5, 13.5, 0.5, { ...oak }, 'tb');
@@ -234,6 +254,14 @@ const lacestair: Shapes['lacestair'] = (m, r) => {
   // This end of the binding comes to the loading place.
   m.box(0, 0.024, 8.73, 1.18, 0.024, 4.86, { tex: 'felt', tint: 0x128a7b, glow: 0.4, solid: false }, 'b');
   m.lamp(0, 4.3, 8.8, WHITE, 11, 2.4);
+  // And this is where it comes from: over the beam under the upper wheel and thirty metres down to there, the one loud thing in a pale room.
+  const fall: P[] = spline([[-4.6, 31.4, 12.1], [-4.7, 24, 11.9], [-4.3, 14, 11.85], [-4.4, 5, 11.6], [-3.9, 1.1, 11.1], [-2.7, 0.1, 10], [-1, 0.05, 9]], 30);
+  drape(m, 8, 30, (u, v) => {
+    const i = Math.round((1 - v) * 30), [x, y, z] = fall[Math.min(i, fall.length - 1)], low = Math.max(0, 1 - y / 5),
+      turn = 0.75 * low + 0.16 * Math.sin(y * 0.33), w = (u - 0.5) * (4.3 - 1.9 * low);
+    return [x - w * Math.cos(turn), y + (0.09 * low + 0.02) * (1 + Math.sin(u * 14)), z + w * Math.sin(turn) + 0.11 * Math.sin(u * 19 + y * 0.2) * (1 - low)];
+  }, { tex: 'felt', tint: 0x1fb9a3, glow: 0.6, double: false }, { wide: 4.3, high: 34 });
+  drape(m, 8, 2, (u, v) => [-4.6 - (u - 0.5) * 4.3, 31.4 + 0.96 * v, 12.1 - 0.02 + 0.11 * Math.sin(u * 19 + 6.3)], { tex: 'felt', tint: 0x1fb9a3, glow: 0.6, double: false }, { wide: 4.3, high: 1 });
   // Leave the front of the landing open for the swing to the ring.
   deck(m, -3.4, z0, 6, -9.2, 40, { wall: 'n', rail: 'ew' });
   m.box(1.6, 48.54, -10.3, 0.46, 0.46, 6.42, timber);
@@ -260,8 +288,11 @@ const lacestair: Shapes['lacestair'] = (m, r) => {
 
 /* ---------- The Chain Drive ---------- */
 
-/** Links on a chain round two wheels in the plane z: up on the west, down on the east. */
-export const LINK = { x: 0, z: -4, R: 10, low: 12, high: 44, n: 11, speed: 2.6, size: [3, 2.8] as [number, number] };
+/**
+ * Links on a chain round two wheels in the plane z: up on the west, down on the east. It moves on by exactly one link at a time, and where one of
+ * them stands (`first`, metres along from the lowest point) the next one will: at the brass plate, at either landing, and level with the way off.
+ */
+export const LINK = { x: 0, z: -4, R: 10, low: 12, high: 44, n: 8, first: 4, size: [3, 2.8] as [number, number] };
 /** Where the k-th part (0..1) of the way round is, from the lowest point, going up on the west side: the floor of the link. */
 export function linkAt(t: number): P {
   const L = LINK,
@@ -282,6 +313,47 @@ export function linkAt(t: number): P {
 }
 export const LOOP = 2 * (LINK.high - LINK.low) + 2 * PI * LINK.R;
 
+/**
+ * What the ride goes by, on the wall one faces: first where the oilers live, level with the first halt; then what the whole library is being fed,
+ * lit from behind; then the cloth off a bale and the day outside.
+ */
+function ascent(m: Mason, r: Kit, z0: number) {
+  const teal: Coat = { tex: 'felt', tint: 0x1fb9a3, glow: 0.42, solid: false, cell: 99, double: false },
+    warm: Coat = { ...panel, tint: 0xffc48a, glow: 0.8, cell: 4 };
+  // Sixteen metres up: a floor on brackets, a papered corner, a table laid for one. The curtain is drawn back on the side one comes past.
+  const [x0, x1, y, z] = [-17.4, -6.4, 15.9, z0 + 4];
+  deck(m, x0, z0, x1, z, y, { wall: 'n', rail: 's' });
+  m.box((x0 + x1) / 2, y, z0 + 0.06, x1 - x0 - 0.3, 4.7, 0.12, warm, 'nb');
+  for (const x of [x0 + 0.2, x1 - 0.2]) {
+    m.box(x, y, z - 0.2, 0.34, 4.8, 0.34, { ...oak, tint: 0xd79b6c, glow: 0.2 }, 'b');
+    m.box(x, y + 4.5, (z0 + z) / 2, 0.3, 0.34, z - z0, deco({ ...oak, tint: 0xd79b6c, glow: 0.2 }));
+  }
+  m.box((x0 + x1) / 2, y + 4.8, z - 0.2, x1 - x0 + 0.3, 0.36, 0.42, deco({ ...oak, tint: 0xd79b6c, glow: 0.24 }));
+  const curtain = (from: number, to: number, tie: number) => drape(m, 9, 7, (u, v) => {
+    const pull = Math.sin(Math.min(1, (1 - v) * 1.6) * PI * 0.5);
+    return [mix(mix(from, to, u), mix(tie - 0.32, tie + 0.32, u), pull * (0.86 - 0.3 * Math.max(0, 0.36 - v))), y + 0.34 + v * 4.3, z - 0.32 + 0.13 * Math.sin(u * 21)];
+  }, teal, { wide: 3, high: 4.4 });
+  curtain(x0 + 0.4, x0 + 3.7, x0 + 0.8);
+  curtain(x1 - 2.6, x1 - 0.4, x1 - 0.8);
+  k.desk(m, r, -11.6, y, z0 + 1.1, {});
+  k.drawers(m, -15.4, y, z0 + 0.12, 2.6, 2.2, { deep: 0.7 });
+  m.lamp(-12, y + 2.4, z0 + 2.6, 0xffb765, 8, 2.4);
+  m.box(-8.4, y + 1.9, z0 + 0.32, 2.4, 0.1, 0.5, deco(oak));
+  for (const [i, h] of [0.5, 0.34, 0.62, 0.44].entries()) m.lathe(-9.3 + i * 0.58, y + 2, z0 + 0.34, [[0, 0.15], [h * 0.7, 0.17], [h, 0.08]], 7, deco({ tex: 'brass', tint: [0xffd18c, 0xdf8f55, 0xffc070, 0xcf9a62][i], glow: 0.4 }));
+  c.lamp(m, r, -11.6, y + 4.6, z0 + 2.2, { kind: 'hang', drop: 1.1, color: 0xffb765, reach: 13, power: 3, size: 2 });
+  // Between the two halts: the card all this is for, as high as a house, and the lamps behind it.
+  board(m, r, { id: 'fed', rows: ['xx.x..xx', '.xxx.xx.', 'x.xx.x.x', '..x.xx.x', 'xxx..x.x', 'x..xx.xx', '.xx.x.x.'] }, -9.4, 23.3, z0 + 0.02, 0, 9.4, { h: 8.2 });
+  // Past the second: a bale undone. It has fallen from the beam past the window, and nobody has taken it in.
+  m.box(-13.4, 47.2, z0 + 0.5, 9, 0.5, 0.6, deco(oak), 'n');
+  for (const [x, w, to, lag] of [[-16.6, 1.7, 33.6, 0], [-9.7, 2.6, 35.2, 2]]) {
+    drape(m, 8, 12, (u, v) => {
+      const down = 1 - v;
+      return [x + (u - 0.5) * w * (1 - 0.3 * Math.sin(down * PI)) + 0.3 * Math.sin(down * 5 + lag) * down, mix(47.9, to, down) + 0.4 * Math.sin(u * 4 + lag) * down, z0 + 0.86 + 0.16 * Math.sin(u * 17 + lag) + 0.3 * down * down];
+    }, teal, { wide: w, high: 13 });
+  }
+  m.lamp(-13, 41, z0 + 2.6, 0xe4f0ff, 15, 3);
+}
+
 const chain: Shapes['chain'] = (m, r) => {
   const [x0, x1, z0, z1] = [-r.w / 2 + 0.6, r.w / 2 - 0.6, -r.d / 2 + 0.6, r.d / 2 - 0.6];
   // High slots put a cool edge on the back of the case. Keep the lamps
@@ -289,8 +361,9 @@ const chain: Shapes['chain'] = (m, r) => {
   shell(m, r, {
     floor: { ...parquet, tint: 0x9b9ab9 }, coat: { ...panel, cell: 5, tint: 0x6c8abf, glow: 0.16 },
     west: { wins: [{ at: 6, y: 20, w: 2.2, h: 10 }, { at: 6, y: 52, w: 2.2, h: 6 }] },
-    south: { shelves: [6, 20] },
+    south: { shelves: [6, 20] }, north: { wins: [{ at: -13.4, y: 36.6, w: 4.2, h: 9.4 }] },
   });
+  ascent(m, r, z0);
   r.mist(0, 0, 0, 46, 60, 32, 0x566ca4, 0.005);
   r.mark('spawn.ca-9', 16.6, 0.02, 9.4, -2.22);
   r.mark('spawn.ca-10', -7.5, 0.02, 9.3, 2.62);

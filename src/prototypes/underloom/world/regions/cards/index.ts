@@ -50,6 +50,8 @@ const lives: Lives = {
   async canyon(r) {
     furnish(r);
     leaves(r);
+    // On the landing behind the Yard's door: a fire to get one's breath back by. What lives in the Yard won't come near it.
+    r.prop('brazier', own(r, r.mark('fire').at));
     paperDust(r, [-22, 0, -12], [33, 50, 17], [
       [[-13, 52, 19], [19, 28, -14], 4, 0.24],
       [[9, 52, 19], [36, 26, -16], 6, 0.38],

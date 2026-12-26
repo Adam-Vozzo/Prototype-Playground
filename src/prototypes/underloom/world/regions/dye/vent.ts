@@ -1,0 +1,141 @@
+/**
+ * Vent Foot: the bottom of a chimney that breathes in snow. It comes down the middle of the room in one white shaft, out of a hole in the roof, and never
+ * lands, as what comes up through the grate to meet it is red and warm; where the two meet the air is rose. Round that, stone as pale as frost, and the
+ * stair to the loft, three flights along the walls beside open arches.
+ *
+ * 32 x 28 x 32. The grate is the middle 8 metres; galleries at 7, 15 and 22.
+ */
+import type { Shape } from '../../types';
+import { blind, colonnade, pale, paving, stone } from './bones';
+import { along, c, d, flight, portal, rail, shade, shelf, tap, tau, type Coat, type P } from './cellar';
+import { arcade, blend, flat, shapes, steam, type Tone } from './steam';
+import { arches } from './top';
+import { ventfootWork } from './work';
+
+const NECK = 5.2;
+/** Frost high up, and rose from the middle of the floor, on whatever it reaches. */
+const tone: Tone = (x, y, z) => {
+  const up = Math.min(1, Math.max(0, y / 22)),
+    // White behind the shaft, and slate blue off in the corners.
+    side = Math.min(1, Math.min(Math.abs(x), Math.abs(z)) / 14),
+    base = blend(blend(0xa9b4b8, 0xe6ebea, Math.min(1, up * 1.5)), 0x7f939e, side * side * 0.75),
+    mid = 1 - Math.min(1, Math.min(Math.abs(x), Math.abs(z)) / 15.4),
+    rose = Math.exp(-((y / 8.5) ** 2)) * (0.35 + 0.65 * mid * mid);
+  const c = blend(blend(base, 0x9aa8b0, Math.max(0, up - 0.75) * 2), 0xf0806c, rose * 0.85);
+  // In the shadow of the first landing.
+  return z < -15 && x < -2.6 && y < 7.3 ? blend(c, 0x4c545c, 0.5) : c;
+};
+export const ventfoot: Shape = (m, r) => {
+  const wall: Coat = { ...stone, tint: 0xc4c8c2, cell: 3 };
+  r.outlook();
+  r.daylight();
+  r.floor({ tex: 'wetcobble', tint: 0xa9b0ae, solid: 'stone', foot: 0, cell: 3.4 });
+  for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...wall, cell: 9 }, { reveal: paving });
+  arches(m, r, 'w', 15.4, 16.6, 28, [{ at: -9, w: 6, h: 8 }, { at: 0, w: 6, h: 8 }, { at: 9, w: 6, h: 8 }], { ...wall, cell: 4 }, 7);
+  // Brick as far as one can touch it, then what the breath has made of it.
+  const near: Coat = { ...stone, solid: false, foot: 0, cell: 99 };
+  for (const [s, top] of [['n', 25.4], ['s', 25.4], ['e', 25.4], ['w', 15]] as const) {
+    // Along the stair the arches begin at the first tread, and there is nothing behind them to touch.
+    const from = s === 'n' ? 6.2 : -15.4;
+    steam(m, r, s, tone, { x0: from, y0: 0.02, y1: 4.2, w: 3.9, h: 2.1, on: near, glow: 0.42 });
+    if (s === 'n') steam(m, r, s, tone, { x1: from, y0: 1.5, y1: 4.2, w: 3.9, h: 2.7 });
+    steam(m, r, s, tone, { y0: 4.2, y1: top, w: 3.9, h: 2 });
+    along(m, r, s, () => m.box((from + 15.4) / 2, 4.1, 0.1, 15.4 - from, 0.24, 0.2, { ...pale, solid: false, cell: 4 }, 'new'));
+  }
+  const dim = (side: 'n' | 's' | 'e' | 'w', k: number) => (u: number, y: number) => {
+      const [x, z] = side === 'n' ? [u, -15.4] : side === 's' ? [-u, 15.4] : side === 'e' ? [15.4, u] : [-15.4, -u];
+      return blend(tone(x, y, z), 0x5a6a72, k);
+    },
+    far = { n: shapes(m, r, 'n'), s: shapes(m, r, 's'), e: shapes(m, r, 'e'), w: shapes(m, r, 'w') };
+  // What one sees through it all: the works going on, bay behind bay.
+  far.e.band(arcade([-14, -8.6, -3.2, 2.2, 7.6, 13], 0.9, 4.2, 12, 16.4), dim('e', 0.16), 5);
+  far.e.band(arcade([-16, -5.6, 4.8, 15.2], 1.7, 4.2, 13.4, 21), dim('e', 0.34), 6);
+  far.n.band(arcade([-14.4, -10.4, -6.4, -2.4], 0.9, 1.5, 3.9, 6.8), 0x5c646a);
+  far.n.band(arcade([-15, -5, 5, 15], 1.5, 11, 15.4, 22.4), dim('n', 0.24), 6);
+  far.s.band(arcade([-14, -4.6, 4.8, 14.2], 1.4, 4.2, 9.4, 14), dim('s', 0.28), 5);
+  far.w.band(arcade([-14.4, -8, -1.6], 1.1, 4.2, 9.2, 12.6), dim('w', 0.24), 5);
+
+  // The flue closes over you like a bottle: eight ribs lean in from the walls to a ring, and in the ring is the white hole.
+  const n = 16,
+    out = (a: number, y: number): P => {
+      const s = 15.4 / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a)));
+      return [Math.sin(a) * s, y, Math.cos(a) * s];
+    },
+    ring = (a: number, R: number, y: number): P => [Math.sin(a) * R, y, Math.cos(a) * R],
+    step = (a: number, t: number): P => {
+      const [o, i] = [out(a, 24.9), ring(a, NECK, 27)],
+        k = Math.sin((t * Math.PI) / 2);
+      return [o[0] + (i[0] - o[0]) * t, 24.9 + 2.1 * k, o[2] + (i[2] - o[2]) * t];
+    };
+  for (let i = 0; i < n; i++) {
+    const [a, e] = [(i / n) * tau + tau / 8, ((i + 1) / n) * tau + tau / 8];
+    for (let j = 0; j < 3; j++) m.quad(step(a, j / 3), step(a, (j + 1) / 3), step(e, (j + 1) / 3), step(e, j / 3), { tex: 'plaster', tint: shade(blend(0xa9b2b6, 0xf2f4f2, (j + 0.6) / 3), 0.96 + (i % 2) * 0.04), solid: 'stone', cell: 3, foot: 0, glow: 0.25 + j * 0.2 });
+    m.quad(ring(a, NECK, 27), ring(a, NECK, 27.36), ring(e, NECK, 27.36), ring(e, NECK, 27), { ...flat(0xf4f6f8, 1) });
+    // The ring itself, standing down out of the vault.
+    for (const [R0, y0, R1, y1] of [[NECK, 27, NECK, 26.3], [NECK, 26.3, NECK + 0.7, 26.3], [NECK + 0.7, 26.3, NECK + 0.7, 27]]) m.quad(ring(a, R0, y0), ring(e, R0, y0), ring(e, R1, y1), ring(a, R1, y1), { ...pale, solid: false, double: true, glow: 0.3, cell: 99 });
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * tau + tau / 16,
+      side: P = [Math.cos(a) * 0.32, 0, -Math.sin(a) * 0.32],
+      go = (t: number, s: number, dn: number): P => {
+        const p = step(a, t);
+        return [p[0] + side[0] * s, p[1] - dn, p[2] + side[2] * s];
+      },
+      k: Coat = { ...stone, tint: 0xa3aaaa, solid: false, double: true, cell: 99, foot: 0, glow: 0.3 };
+    for (let j = 0; j < 3; j++) {
+      const [t, u] = [j / 3, (j + 1) / 3];
+      m.quad(go(t, -1, 0.5), go(t, 1, 0.5), go(u, 1, 0.5), go(u, -1, 0.5), k);
+      for (const s of [-1, 1]) m.quad(go(t, s, 0), go(u, s, 0), go(u, s, 0.5), go(t, s, 0.5), k);
+    }
+  }
+  m.poly(Array.from({ length: n }, (_, i) => ring(-(i / n) * tau, NECK, 27.36)), flat(0xffffff, 1));
+
+  // Under it the grate the warm comes up through, in a kerb of its own, and the ring the lint leaves, which never lands inside it.
+  d.floorGrate(m, r, 0, 0, 0, 8, 8, { power: 2.4 });
+  m.quad([-3.98, 0.03, 3.98], [3.98, 0.03, 3.98], [3.98, 0.03, -3.98], [-3.98, 0.03, -3.98], flat(0xff5232, 1));
+  for (let i = -3; i <= 3; i++) m.box(i, 0.03, 0, 0.14, 0.09, 8, { ...flat(0x6a2a26, 0.4) }, 'nsb');
+  for (const z of [-2, 0, 2]) m.box(0, 0.03, z, 8, 0.07, 0.2, { ...flat(0x6a2a26, 0.4) }, 'ewb');
+  for (const [x, z, w, e] of [[0, -4.35, 9.4, 0.7], [0, 4.35, 9.4, 0.7], [-4.35, 0, 0.7, 8], [4.35, 0, 0.7, 8]] as const) m.box(x, 0, z, w, 0.16, e, { ...pale, tint: 0xd8c8c2, cell: 2 }, 'b');
+  c.turned(m, 0, 0, 0, [[0.015, 11.2], [0.28, 9.6], [0.32, 8.6], [0.03, 7.1]], 24, { tex: 'lint', tint: 0xf4dcda, solid: 'cloth', cell: 2, glow: 0.2 }, { caps: false });
+  m.zone('updraft', 0, 0.3, 0, 7.5, 23, 7.5, { force: 40 });
+
+  /* Round the wall and up: three flights, and the arches on the way. */
+  const o = { coat: { ...stone, cell: 4 }, top: { ...pale, cell: 4 } };
+  flight(m, [11, 0, -13.8], [-2.6, 7, -13.8], 3.1, { ...o, foot: 0, rail: 'l' });
+  shelf(m, [-2.6, 7, -13.8], [-15.4, 7, -13.8], 3.1, { ...o, hold: 'r', rail: '' });
+  flight(m, [-13.8, 7, -12.2], [-13.8, 15, 3], 3.1, { ...o, rail: 'l' });
+  shelf(m, [-13.8, 15, 3], [-13.8, 15, 12.2], 3.1, { ...o, hold: 'r', rail: 'l' });
+  shelf(m, [-15.4, 15, 13.8], [-7, 15, 13.8], 3.1, { ...o, hold: 'r', rail: '' });
+  flight(m, [-7, 15, 13.8], [6.6, 22, 13.8], 3.1, { ...o, rail: 'l' });
+  shelf(m, [6.6, 22, 13.8], [15.4, 22, 13.8], 3.1, { ...o, hold: 'r', rail: 'l' });
+  // Two edges nobody had thought of: where a landing goes past the flight that leaves it.
+  rail(m, [-2.7, 7, -12.35], [-12.15, 7, -12.35]);
+  rail(m, [-12.15, 15, 12.35], [-7.1, 15, 12.35]);
+  colonnade(m, r, 'n', { at: [-15, -10.8, -6.6, -2.4, 1.8, 6], base: (x) => Math.min(7, Math.max(0, ((11 - x) / 13.6) * 7)), tone, far: far.n });
+  colonnade(m, r, 'w', { at: [2.5, 6.6, 10.8, 15], base: (u) => Math.min(15.01, Math.max(7.01, 7.01 + ((12.2 - u) / 15.2) * 8)), tone, far: far.w, high: 3 });
+  colonnade(m, r, 's', { at: [-15, -10.7, -6.4, -2.1, 2.2, 6.5], base: (u) => Math.min(22, Math.max(15, 22 - ((u + 6.6) / 13.6) * 7)), tone, far: far.s, high: 2.75 });
+  // Under the first flight they keep the rakes: three blind arches, the last one low.
+  along(m, r, 'n', () => blind(m, [[-0.6, 1.5, 3.6], [3.4, 1.3, 1.9], [6.9, 0.8, 1]], 3.16));
+
+  /* Light: white from above, red from below, and nothing from the sides. */
+  m.lamp(0, 24, 0, 0xf0f2fa, 34, 3.4);
+  m.lamp(0, 14, 0, 0xf2e6e6, 28, 1.6);
+  m.lamp(0, 2.2, 0, 0xff6a48, 17, 4.6);
+  m.lamp(0, 6.5, 0, 0xff9a86, 22, 1.6);
+  r.halo(0, 1, 0, 0xff7a5c, 9, 0.35, 0.08);
+  r.mist(0, 0.2, 0, 11, 9, 11, 0xff8a74, 0.055);
+  r.mist(0, 7, 0, 10, 20, 10, 0xf6eef0, 0.045);
+  portal(m, r, 'dy-vent', { tint: 0xc8c8c0 });
+  portal(m, r, 'dy-1', { tint: 0xc8c8c0 });
+  portal(m, r, 'dy-2', { tint: 0xe4dfd0 });
+  tap(m, r, 15.3, 0, -7, -Math.PI / 2);
+  r.mark('bed', 11.6, 0.02, 6, -Math.PI / 2);
+  r.mark('yellow', -13.4, 0.02, 3.6);
+  r.mark('red', -8.4, 0.02, 10.4);
+  r.mark('blue', 11, 0.02, -8.4);
+  r.mark('embers', -8.2, 5.2, 11.2);
+  r.mark('wire', 11.4, 2.1, -8.8);
+  for (const [x, z] of [[12, 11], [-11.6, 8], [-4, -9]] as const) r.mark('den', x, 0, z);
+  for (const [x, z] of [[6.4, 5], [-6.8, 4], [-5, -6.6], [7, -5]] as const) r.mark('haunt', x, 0, z);
+  ventfootWork(m, r);
+};

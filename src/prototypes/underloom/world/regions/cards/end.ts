@@ -3,7 +3,7 @@ import type { Mason } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { drape } from '../../kits/line';
 import { binding, fallen, heap, scraps } from './cliffs';
-import { b, beam, c, climb, deck, deco, glow, hung, iron, k, LAMP, lines, oak, pages, panel, parquet, rail, rock, shade, shell, side, tau, WHITE, type Coat, type P } from './hall';
+import { b, beam, c, chance, climb, deck, deco, glow, hung, iron, k, LAMP, lines, oak, pages, panel, parquet, rail, rock, shade, shell, side, spill, tau, WHITE, type Coat, type P } from './hall';
 
 const PI = Math.PI;
 
@@ -13,10 +13,10 @@ const yard: Shapes['yard'] = (m, r) => {
   const z1 = r.d / 2 - 0.6;
   // A strip of roof left on the south side. Two long spans let both
   // entrances see clear across the yard to the knife.
-  const lead: Coat = { tex: 'slab', tint: 0xffe2bc, glow: 0.29, solid: 'stone', cell: 4 },
-    chalk = { ...rock, tint: 0xf9cab0, glow: 0.35, cell: 5 };
+  const lead: Coat = { tex: 'slab', tint: 0xffba9c, glow: 0.42, solid: 'stone', cell: 4 },
+    chalk = { ...rock, tint: 0xff9c80, glow: 0.48, cell: 5 };
   r.floor(lead);
-  side(m, r, 's', { to: 15, piers: false, coat: { ...panel, glow: 0.26 } });
+  side(m, r, 's', { to: 15, piers: false, coat: { ...panel, tint: 0xd9a08e, glow: 0.26 } });
   for (const [face, to] of [['e', 9.4], ['n', 11], ['w', 13]] as const) side(m, r, face, { to, coat: chalk, piers: false });
   r.mark('spawn.ca-6', -9.7, 0.02, 19, 2.77);
   r.mark('spawn.ca-7', 19.3, 0.02, 19, -2.61);
@@ -91,8 +91,35 @@ const yard: Shapes['yard'] = (m, r) => {
   for (const [x, y, z] of [[-2.6, 8.62, -13], [20.7, 10.12, -4], [-20.7, 13.62, 4]]) r.mark('perch', x, y, z);
   // The first time: one has its head in the paper, the other stands over it on one leg.
   r.mark('jaw', 1.6, 0.02, -4.6, -0.5);
+  // It would rather have you than paper, and knows where the way is narrowest: across it under the sail, round, and
+  // back to meet you. Its lunge only takes who comes straight at it.
+  r.mark('gap', 9.4, 0.02, -6.4, -1.3);
+  r.mark('mouth', 8.2, 0.02, -5.8, -1.3);
   r.mark('heron', -2.6, 8.62, -13, 0.1);
-  for (const [x, z] of [[-7.3, 21], [16.9, 21]]) c.lamp(m, r, x, 4.4, z, { kind: 'wall', yaw: PI, color: LAMP, reach: 10, power: 1.2 });
+  // The way on: what is left of the binding makes a porch, with a lamp in it one sees from under the sail, and the light lies out to meet you.
+  const [dx, wall, cloth]: [number, number, Coat] = [r.doors['ca-7'].at[0], z1, { tex: 'felt', tint: 0x1fb9a3, glow: 0.42, solid: false, double: true }];
+  const tent = (u: number, v: number): P => {
+    const s = u * 2 - 1, dip = 0.5 * Math.sin(v * PI);
+    return [dx - 0.55 + s * (2.75 - 0.25 * v), 5.9 - 1.75 * v - dip * (1 - 0.4 * s * s) + 0.05 * Math.sin(u * 23) * v, wall - 0.05 - 4.1 * v];
+  };
+  drape(m, 10, 7, tent, cloth, { wide: 5.5, high: 4.4 });
+  drape(m, 14, 2, (u, v) => {
+    const [px, py, pz] = tent(u, 1);
+    return [px, py - (1 - v) * (0.5 + 0.22 * Math.abs(Math.sin(u * 5 * PI))), pz - 0.06 * (1 - v)];
+  }, { ...cloth, tint: 0x189a8a }, { wide: 5.5, high: 0.7 });
+  for (const s of [-1, 1]) {
+    const [px, py, pz] = tent((s + 1) / 2, 1);
+    m.box(px, 0, pz, 0.2, py + 0.12, 0.2, { ...oak, tint: 0xdba889, glow: 0.2 }, 'b');
+    m.box(px, 0, pz, 0.46, 0.34, 0.46, { ...oak, tint: 0xdba889, glow: 0.2 }, 'b');
+  }
+  c.lamp(m, r, dx - 0.55, 4.9, wall - 2, { kind: 'hang', drop: 1.05, color: LAMP, reach: 13, power: 3.4, size: 2.1 });
+  // Stock nobody came back for, as high as they could reach, and three cards put up on the wall to flatten.
+  for (const [x, z, w, h, d, yaw] of [[14.7, 19.9, 2.6, 3.2, 2.4, 0.08], [13, 17.9, 1.5, 1.4, 1.6, -0.16], [15.7, 17.6, 1.6, 0.9, 1.5, 0.4]]) k.stack(m, x, 0, z, w, h, d, { yaw, tint: 0xffdfb8 });
+  for (const [x, y, w, h, tilt] of [[7.4, 5.4, 3.2, 6.4, 0.03], [11.4, 6.6, 3.2, 5.6, -0.05], [15, 6.2, 2.2, 5, 0.04]]) {
+    m.at(x, y, wall - 0.12, PI, () => m.quad([-w / 2, 0, 0.1 + tilt], [w / 2, 0, 0.1 - tilt], [w / 2 + tilt * 3, h, 0], [-w / 2 + tilt * 3, h, 0], { tex: 'punched', tint: 0xffe6c0, glow: 0.34, solid: false, cell: 99 }));
+    for (const q of [-1, 1]) m.box(x + q * (w / 2 - 0.3), y + h - 0.12, wall - 0.12, 0.2, 0.34, 0.2, deco(iron));
+  }
+  for (const [x, z] of [[-7.3, 21]]) c.lamp(m, r, x, 4.4, z, { kind: 'wall', yaw: PI, color: LAMP, reach: 10, power: 1.2 });
   for (const [x, z, a] of [[-7, -8, 0.5], [2, -4, -0.4], [-10, 7, 0.25], [14, -3, 0.86], [-3, -1, -0.21], [-9.6, 13.2, 0.42], [15, 12, -0.34]]) scraps(m, x, 0, z, a, 14);
 };
 
@@ -277,7 +304,7 @@ const lastcard: Shapes['lastcard'] = (m, r) => {
   // shelves distinguishes the two heights even from the door above.
   const gilt: Coat = { tex: 'brass', tint: 0xffce7c, glow: 0.65, solid: false, cell: 99 };
   shell(m, r, {
-    piers: false, floor: { ...parquet, tint: 0x645d84, glow: 0.17 }, coat: { ...panel, tint: 0x755e80, glow: 0.14 },
+    piers: false, floor: { ...parquet, tint: 0x9c8cc4, glow: 0.24 }, coat: { ...panel, tint: 0x755e80, glow: 0.14 },
     west: { coat: { tex: 'shelved', solid: 'wood', tint: 0x9787a9, glow: 0.23 } },
   });
   r.mist(0, 0, 0, 22, 21, 26, 0x5c526d, 0.005);
@@ -334,7 +361,43 @@ const lastcard: Shapes['lastcard'] = (m, r) => {
   r.mark('back', cx, 3, cz - 1.2);
   r.mark('sewn', x1, 0, 5.3, -PI / 2);
   m.zone('shelter', 5.4, 0, 6, 8, 6, 7);
-  c.lamp(m, r, 9.24, 3.7, 7.24, { kind: 'wall', yaw: -PI / 2, color: WHITE, reach: 6, power: 0.95 });
+  // Every card there was before it, hung up in the order they were read, from the floor to where they stopped: fewer and fewer holes, and then none.
+  const rnd = chance(m, 1, 2, 3, 71),
+    sheet = (x1 + 2.7) / 3,
+    round = (u: number, off: number): [number, number, number] => (u < x1 + 2.7 ? [u - 2.7, z0 + off, 0] : [x1 - off, z0 + u - x1 - 2.7, -PI / 2]);
+  for (let i = 0; i < 6; i++) {
+    const mid = (i + 0.5) * sheet + (i > 2 ? 0.16 : -0.16),
+      [x, z, yaw] = round(mid, 0.1),
+      [foot, head] = [0.5 + 0.3 * rnd(), 15.6 + 0.5 * Math.sin(i * 2.1)],
+      w = sheet - 0.42;
+    m.at(x, 0, z, yaw, () => {
+      const curl = (y: number) => 0.34 * Math.max(0, 1 - (y - foot) / 1.6) ** 2;
+      for (const [a, b] of [[foot, foot + 0.6], [foot + 0.6, foot + 1.6], [foot + 1.6, head]]) m.quad([-w / 2, a, curl(a)], [w / 2, a, curl(a)], [w / 2, b, curl(b)], [-w / 2, b, curl(b)], { tex: 'rag', tint: 0xb89cc8, glow: 0.26 + 0.05 * (i % 3), solid: false, double: true, cell: 99 });
+      m.box(0, head, 0.05, w + 0.12, 0.16, 0.2, deco(oak));
+      for (let row = 0; row < 18; row++)
+        for (let k = 0; k < 7; k++) {
+          const v = row / 18;
+          if (rnd() > 0.62 * (1 - v) ** 1.3 + (row < 1 ? 0.1 : 0)) continue;
+          const [px, py] = [((k + 0.5) / 7 - 0.5) * (w - 0.2), foot + 1.7 + row * 0.72];
+          if (py > head - 0.6) continue;
+          m.poly(Array.from({ length: 8 }, (_, a): P => [px + Math.cos((a * tau) / 8) * 0.17, py + Math.sin((a * tau) / 8) * 0.17, 0.03]), { tex: 'plain', tint: 0xffdfae, glow: 1, solid: false, cell: 99 });
+        }
+    });
+  }
+  for (const [x, z] of [[2, -9.4], [7.4, -7], [7.4, -1]]) m.lamp(x, 4, z, 0xffcf96, 8, 1.5);
+  // Whoever hung the last of them left the ladder where it was.
+  k.ladder(m, 5.1, 0, z0 + 2.3, 7.4, { lean: 1.9 });
+  for (const [x, z, w, h, d, yaw] of [[8, -10, 1.9, 1.5, 1.5, 0.2], [7.9, -7.6, 1.5, 0.7, 1.7, -0.3], [2.6, -10.3, 1.4, 0.5, 1.2, 0.5]]) k.stack(m, x, 0, z, w, h, d, { yaw, tint: 0xf0dcf0 });
+  // The way on is sewn shut, and what has blown in under it from the other side is white, and so is the light.
+  spill(m, x1 - 0.1, 0.01, 5.3, 2.2, 5.2, -PI / 2 - 0.12, { power: 1, wide: 1.5 });
+  const drawn = { tex: 'felt', tint: 0x1fb9a3, glow: 0.46, solid: false, double: false } as const;
+  for (const s of [-1, 1]) drape(m, 6, 9, (u, v) => {
+    const q = s < 0 ? u : 1 - u, tie = 0.55 + 0.45 * Math.abs(Math.cos(Math.min(1, v * 1.35) * PI * 0.62)) ** 1.4;
+    return [x1 - 0.3 - 0.1 * Math.sin(u * 19), 0.16 + 5 * v, 5.3 - s * (q * 1.5 * tie - 2.5)];
+  }, drawn, { wide: 1.6, high: 5 });
+  m.bar([x1 - 0.3, 5.24, 2.6], [x1 - 0.3, 5.24, 8], 0.07, gilt, 6);
+  heap(m, 8.2, 3.2, 2.4, 2, 0.34, { tex: 'rag', tint: 0xfff2dc, glow: 0.6, solid: 'cloth', double: true }, { walls: 'e', cell: 0.4 });
+  c.lamp(m, r, 9.24, 5.9, 5.3, { kind: 'wall', yaw: -PI / 2, color: WHITE, reach: 11, power: 2.6, size: 1.5 });
 };
 
 /* ---------- The Storm Door ---------- */
