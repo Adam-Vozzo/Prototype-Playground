@@ -13,6 +13,7 @@ const soft = { rank: 7, takes: 3 },
 /** A bell's own partials: the hum, the note, the third that is always minor, the fifth, the octave. */
 const lip = [[0.5, 0.5], [1, 0.9], [1.19, 0.45], [1.5, 0.3], [2, 0.5], [2.67, 0.2]] as const;
 const bell: Throat = {
+  press: 2.2,
   slide: (d, t, dur, k, g) => (slide(d, t, dur, (u) => 262 * k(u), g, lip), air(d, t, { f0: 1600 * k(0), f1: 1600 * k(1), q: 3, dur, gain: 0.3, up: 0.03, down: 0.02 })),
   // Struck, and a hand laid on it, or one wouldn't hear the next.
   knock: (d, t, k, g, gap) => (ring(d, t, 'bell', 330 * k, { dur: Math.min(0.4, gap * 0.9 + 0.04), gain: 1.5 * g }), clack(d, t, 780 * k, 0.6 * g, 0.05)),
@@ -34,7 +35,7 @@ const provost = foe('provost', bell, {
   bow: { way: 'behind', long: 1 },
   hush: { way: 'jump', long: 1.05 },
   tongue: { way: 'duck', long: 1 },
-  string: { way: 'away', long: 1.1, k: 1.3, comes: 'along' },
+  string: { way: 'away', long: 1.1, k: 1.2, comes: 'along' },
   roll: { way: 'away', long: 1.25, comes: 'past' },
   peal: { way: 'jump', long: 0.95, k: 1.12 },
   peal2: { way: 'jump', long: 0.8, k: 1.35 },
@@ -43,21 +44,22 @@ const provost = foe('provost', bell, {
   wake: card(-16, (d, long) => (slide(d, 0, long * 0.7, () => 196, (u) => 0.8 * u * u, lip), ring(d, long * 0.7, 'bell', 196, { dur: long * 0.3, gain: 1.6 }), long), { ...once, long: 2.4, reach: 80 }),
   /** The felt on its clapper. */
   hurt: card(-18, (d) => (thud(d, 0, 165, 0.2, 1.1), air(d, 0, { f0: 520, f1: 240, q: 0.6, dur: 0.16, gain: 0.8, attack: 0.008 }), sieve(d, 'lowpass', 800), 0.24), soft),
-  armour: card(-18, (d) => (ring(d, 0, 'bell', 523, { dur: 1, gain: 1.4, loose: 0.004 }), clack(d, 0, 900, 0.4, 0.05), 0.9), soft),
-  down: card(-14, (d) => (ring(d, 0, 'bell', 147, { dur: 0.9, gain: 1.6, loose: 0.01 }), thud(d, 0, 100, 0.4, 1.2), ring(d, 0.22, 'bell', 165, { dur: 0.5, gain: 0.6, dull: 0.2 }), 1), { rank: 8, reach: 70 }),
+  armour: card(-19, (d) => (ring(d, 0, 'bell', 523, { dur: 1, gain: 1.4, loose: 0.004 }), clack(d, 0, 900, 0.4, 0.05), 0.9), soft),
+  down: card(-16, (d) => (ring(d, 0, 'bell', 147, { dur: 0.9, gain: 1.6, loose: 0.01 }), thud(d, 0, 100, 0.4, 1.2), ring(d, 0.22, 'bell', 165, { dur: 0.5, gain: 0.6, dull: 0.2 }), 1), { rank: 8, reach: 70 }),
   turn: card(-15, (d) => ([[0, 262], [0.36, 233], [0.72, 196]].forEach(([t, f]) => ring(d, t, 'bell', f, { dur: 1, gain: 1.3 })), 1.8), { ...once, reach: 80 }),
   /** One, a long way down, with a hand on it; and it listens to that until there is nothing left, and is content. */
   end: card(-24, (d) => (ring(d, 0, 'bell', 131, { dur: 3, gain: 1.4, dull: 0.35 }), air(d, 1.2, { f0: 900, f1: 500, q: 0.8, dur: 1.5, gain: 0.12, up: 0.7, down: 0.7 }), 3.1), once),
   settle: card(-25, (d) => (ring(d, 0, 'bell', 196, { dur: 1.6, gain: 1.2, dull: 0.35 }), 1.6), { ...once, rank: 6 }),
-}, { reach: 65 });
+}, { reach: 65, level: -12 });
 
 /* ---------- the Reader: paper. A card held into a turning wheel has a note, and that is the only one it has ---------- */
 
 const buzz = [[1, 0.6], [2, 0.35], [3, 0.4], [4, 0.35], [5, 0.5], [6, 0.5], [7, 0.4], [9, 0.25], [11, 0.15]] as const;
 const flick = (d: Tape, t: number, g: number) => (air(d, t, { f0: 4200, f1: 1500, q: 0.8, dur: 0.05, gain: g, attack: 0.001 }), clack(d, t, 940, 0.5 * g, 0.05));
 const paper: Throat = {
+  press: 1.8,
   slide: (d, t, dur, k, g) => (slide(d, t, dur, (u) => 165 * k(u), (u) => 0.8 * g(u), buzz), air(d, t, { f0: 2900 * k(0) ** 0.6, f1: 2900 * k(1) ** 0.6, q: 1.1, dur, gain: 0.28, up: 0.02, down: 0.02 })),
-  knock: (d, t, k, g, gap) => (air(d, t, { f0: 3000, f1: 1000, q: 0.7, dur: Math.min(0.07, gap), gain: 1.5 * g, attack: 0.001 }), clack(d, t, 860 * k, 1.1 * g, Math.min(0.11, gap + 0.03)), tone(d, t, { f0: 330 * k, f1: 240 * k, dur: Math.min(0.1, gap), gain: 0.6 * g })),
+  knock: (d, t, k, g, gap) => (air(d, t, { f0: 3000, f1: 1000, q: 0.7, dur: Math.min(0.07, gap), gain: 1.5 * g, attack: 0.001 }), clack(d, t, 860 * k, 1.1 * g, Math.min(0.2, gap + 0.03)), tone(d, t, { f0: 330 * k, f1: 240 * k, dur: Math.min(0.14, gap), gain: 0.9 * g })),
 };
 const reader = foe('reader', paper, {
   low: { way: 'jump', long: 1.05 },
@@ -79,14 +81,14 @@ const reader = foe('reader', paper, {
   }, { ...once, long: 2.4 }),
   hurt: card(-18, (d) => (cloth(d, 0, 0.15, 1.1, 700), thud(d, 0, 230, 0.11, 0.8), sieve(d, 'lowpass', 1700), 0.18), soft),
   /** The edge of a pack, squared. */
-  armour: card(-18, (d) => (clack(d, 0, 1240, 1.6, 0.16), flick(d, 0, 1.2), ring(d, 0, 'plank', 1870, { dur: 0.14, gain: 0.7 }), 0.2), soft),
-  down: card(-15, (d) => (thud(d, 0, 150, 0.22, 0.9), air(d, 0, { f0: 2400, f1: 800, q: 0.6, dur: 0.3, gain: 1 }), grains(d, 0.06, { dur: 0.75, rate: [70, 12], f: [2500, 1700], spread: 0.3, q: 2.5, gain: [0.6, 0.25], len: 0.014, loose: 0.7 }), 0.9), { rank: 8 }),
+  armour: card(-18.5, (d) => (clack(d, 0, 1240, 1.6, 0.16), flick(d, 0, 1.2), ring(d, 0, 'plank', 1870, { dur: 0.14, gain: 0.7 }), 0.2), soft),
+  down: card(-16, (d) => (thud(d, 0, 150, 0.22, 0.9), air(d, 0, { f0: 2400, f1: 800, q: 0.6, dur: 0.3, gain: 1 }), grains(d, 0.06, { dur: 0.75, rate: [70, 12], f: [2500, 1700], spread: 0.3, q: 2.5, gain: [0.6, 0.25], len: 0.014, loose: 0.7 }), 0.9), { rank: 8 }),
   /** It turns the page, and there is another. */
   turn: card(-16, (d) => (sheet(d, 0, 0.5, 1), sheet(d, 0.65, 0.35, 1), slide(d, 0.95, 0.5, (u) => 165 + 80 * u, (u) => 0.6 * u, buzz), flick(d, 1.47, 1.2), 1.6), once),
   /** The last one, laid down, face up. */
   end: card(-25, (d) => (sheet(d, 0, 0.9, 0.7), flick(d, 1.4, 0.8), air(d, 1.42, { f0: 900, f1: 500, q: 0.8, dur: 0.5, gain: 0.3 }), 2), once),
   settle: card(-26, (d) => (flick(d, 0, 0.8), sheet(d, 0.3, 0.5, 0.5), 0.9), { ...once, rank: 6 }),
-}, { level: -12.5 });
+}, { level: -10.5 });
 
 /* ---------- Dam Tinea: a hum, wings, and dust ---------- */
 
@@ -97,17 +99,17 @@ const moth: Throat = {
     air(d, t, { f0: 930 * k(0), f1: 930 * k(1), q: 1.6, dur, gain: 0.6, up: 0.05, down: 0.04 });
   },
   knock(d, t, k, g, gap) {
-    air(d, t, { f0: 760 * k, f1: 210 * k, q: 0.6, dur: Math.min(0.16, gap + 0.03), gain: 1.9 * g, attack: 0.006 });
+    air(d, t, { f0: 1400 * k, f1: 210 * k, q: 0.6, dur: Math.min(0.2, gap + 0.03), gain: 2.1 * g, attack: 0.012 });
     tone(d, t, { f0: 190 * k, f1: 85 * k, dur: Math.min(0.18, gap + 0.04), gain: 1.1 * g, attack: 0.004 });
     // Dust, off both of them.
-    air(d, t + 0.004, { f0: 5200, f1: 3400, q: 0.7, dur: Math.min(0.14, gap), gain: 0.7 * g, attack: 0.012 });
+    air(d, t + 0.004, { f0: 6800, f1: 5200, q: 0.9, dur: Math.min(0.2, gap), gain: 0.5 * g, attack: 0.012 });
   },
   weight: low,
 };
 const tinea = foe('tinea', moth, {
   beat: { way: 'jump', long: 1.1 },
   fan: { way: 'duck', long: 1.15 },
-  feel: { way: 'away', long: 0.95, k: 1.7, comes: 'above' },
+  feel: { way: 'away', long: 0.95, k: 1.5, comes: 'above' },
   rush: { way: 'away', long: 1, comes: 'along' },
   dive: { way: 'away', long: 1.6, k: 0.8, comes: 'above' },
   pass: { way: 'duck', long: 1.3, k: 0.8, far: 3 },
@@ -190,6 +192,7 @@ const kite = foe('kite', storm, {
 const growl = [[1, 0.6], [2, 0.9], [3, 0.5], [4, 0.35], [5, 0.2]] as const;
 const bubbles = (d: Tape, t: number, dur: number, rate: [number, number], g: number) => grains(d, t, { dur, rate, f: [190, 270], spread: 0.35, gain: [g, g * 0.5], len: 0.09, loose: 0.8, sort: 'bubble' });
 const jaw: Throat = {
+  press: 2.1,
   slide(d, t, dur, k, g) {
     slide(d, t, dur, (u) => 92 * k(u), (u) => g(u) * (1 - 0.45 * (0.5 - 0.5 * Math.cos(TAU * 33 * u * dur))), growl);
     strain(d, t, dur, (u) => 210 * k(u) ** 0.8, (u) => 0.7 * g(u), () => 33, 6);
@@ -207,10 +210,10 @@ const pike = foe('pike', jaw, {
   pass: { way: 'away', long: 1.3, k: 1.1, comes: 'past' },
   tail: { way: 'jump', long: 1.2, far: 2.4 },
   // Everything in the water stops, and one stream of bubbles doesn't.
-  rush: { way: 'away', long: 1.5, with: (d, dur) => bubbles(d, 0, dur, [26, 40], 0.17) },
+  rush: { way: 'away', long: 1.5, with: (d, dur) => bubbles(d, 0, dur, [26, 40], 0.12) },
   drop: { way: 'away', long: 1.6, k: 0.75, comes: 'above' },
   gulp: { way: 'away', long: 2.2, k: 1.5, beat: 0.3, heavy: true, with: (d, dur) => rumble(d, 0, { dur, f: 300, gain: 0.3, up: dur * 0.9, down: 0.03, lumps: 6 }) },
-  rush2: { way: 'away', long: 1.15, k: 1.25, with: (d, dur) => bubbles(d, 0, dur, [34, 50], 0.15) },
+  rush2: { way: 'away', long: 1.15, k: 1.25, with: (d, dur) => bubbles(d, 0, dur, [34, 50], 0.09) },
 }, {
   /** The floor of the pool has turned over, and it has an eye. */
   wake: card(-13, (d, long) => (slide(d, 0, long * 0.9, (u) => 58 + 50 * u * u, (u) => 0.4 + 0.6 * u, growl), strain(d, long * 0.2, long * 0.7, (u) => 180 + 80 * u, (u) => 0.6 * u, (u) => 8 + 24 * u, 6), clack(d, long * 0.92, 240, 2, long * 0.07), long), { ...once, long: 2.8, reach: 90 }),
@@ -222,7 +225,7 @@ const pike = foe('pike', jaw, {
   /** It has had enough, in both senses. */
   end: card(-19, (d) => (slide(d, 0, 1.6, (u) => 98 * 0.62 ** u, (u) => 0.8 * Math.sin(Math.PI * Math.sqrt(u)), growl), bubbles(d, 0.6, 2.2, [18, 3], 0.45), clack(d, 1.75, 215, 0.8, 0.2), 3), { ...once, reach: 90 }),
   settle: card(-19, (d) => (slide(d, 0, 0.8, (u) => 92 - 14 * u, (u) => Math.sin(Math.PI * Math.sqrt(u)), growl), bubbles(d, 0.5, 1, [10, 3], 0.4), 1.6), { ...once, rank: 6, reach: 90 }),
-}, { reach: 85, level: -11 });
+}, { reach: 85, level: -9 });
 
 export const foes3: Shelf = {
   ...provost,

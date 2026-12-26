@@ -30,6 +30,8 @@ export interface Throat {
   tock?(d: Tape, t: number, k: number, g: number): void;
   /** Under a blow of two hearts. */
   weight?(d: Tape, t: number, dur: number, g: Curve): void;
+  /** How far its peaks are pushed into the ceiling, for a voice that is all peaks and would drown in its own fight's music. 1 and less: not at all. */
+  press?: number;
 }
 export interface Warn {
   way: Way;
@@ -71,7 +73,7 @@ const between: Record<NonNullable<Warn['comes']>, (d: Tape, t: number, gap: numb
   above: (d, t, gap, _, g) => grains(d, t, { dur: gap, rate: [150, 150], f: [4200, 2600], spread: 0.4, q: 3, gain: [0.5 * g, 0.5 * g], len: 0.012, loose: 0.6 }),
   // One way higher, the other way lower.
   past: (d, t, gap, i, g) => air(d, t, { f0: i % 2 ? 1500 : 480, f1: i % 2 ? 480 : 1500, q: 1.6, dur: gap, gain: 0.42 * g, up: 0.02, down: 0.02 }),
-  below: (d, t, gap, i, g) => grains(d, t, { dur: gap, rate: [60, 60], f: [170 + 14 * i, 210 + 14 * i], spread: 0.2, gain: [0.26 * g, 0.26 * g], len: 0.05, loose: 0.7, sort: 'bubble' }),
+  below: (d, t, gap, i, g) => grains(d, t, { dur: gap, rate: [60, 60], f: [170 + 14 * i, 210 + 14 * i], spread: 0.2, gain: [0.17 * g, 0.17 * g], len: 0.05, loose: 0.7, sort: 'bubble' }),
   spark: (d, t, gap, _, g) => grains(d, t, { dur: gap, rate: [70, 110], f: [5200, 6400], spread: 0.3, q: 5, gain: [0.6 * g, 0.7 * g], len: 0.005, loose: 1 }),
   along: (d, t, gap, _, g) => creak(d, t, { dur: gap, rate: [75, 48], f: [900, 1400, 2100], gain: 0.34 * g, up: 0.02, down: 0.02 }),
 };
@@ -121,7 +123,7 @@ export const gesture = (who: Throat, w: Warn): Card['make'] => (d, long) => {
     who.slide(d, 0, end, (u) => k * near(u), g);
     who.slide(d, 0, end, (u) => k / near(u), g);
   } else {
-    who.slide(d, 0, at - 0.03, () => k, (u) => 0.54 + 0.06 * u);
+    who.slide(d, 0, at - 0.03, () => k, (u) => 0.5 + 0.05 * u);
     now(k, 1.2);
   }
   w.with?.(d, end);

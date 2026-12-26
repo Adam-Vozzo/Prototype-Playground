@@ -20,14 +20,14 @@ const post: Throat = {
 };
 const straw = foe('straw', post, {
   chop: { way: 'beat', long: 0.75, beat: 0.265 },
-  spin: { way: 'jump', long: 0.8 },
-  stamp: { way: 'jump', long: 0.8, k: 0.75 },
+  spin: { way: 'away', long: 0.8, k: 1.2, comes: 'past' },
+  stamp: { way: 'jump', long: 0.8 },
   hop: { way: 'away', long: 0.8, comes: 'above' },
 }, {
   wake: card(-18, (d, long) => (creak(d, 0, { dur: long * 0.8, rate: [9, 40], f: [330, 560, 900], gain: 0.8, up: long * 0.4, down: 0.1 }), clack(d, long * 0.86, 370, 1.2, long * 0.12), long), { ...once, long: 1.5 }),
   hurt: card(-19, (d) => (cloth(d, 0, 0.14, 1, 500), thud(d, 0, 190, 0.1, 0.8), 0.16), soft),
   armour: card(-19, (d) => (clack(d, 0, 820, 1.4, 0.16), clack(d, 0, 1230, 0.6, 0.1), 0.2), soft),
-  down: card(-15, (d) => (clack(d, 0, 260, 1.4, 0.24), clack(d, 0.12, 340, 0.9, 0.16), clack(d, 0.21, 300, 0.5, 0.14), thud(d, 0, 120, 0.25, 0.9), 0.5), { rank: 8 }),
+  down: card(-17, (d) => (clack(d, 0, 260, 1.4, 0.24), clack(d, 0.12, 340, 0.9, 0.16), clack(d, 0.21, 300, 0.5, 0.14), thud(d, 0, 120, 0.25, 0.9), 0.5), { rank: 8 }),
   turn: card(-17, (d) => (creak(d, 0, { dur: 0.7, rate: [50, 12], f: [300, 520, 840], gain: 0.8, up: 0.05, down: 0.2 }), clack(d, 0.74, 330, 1.3, 0.2), 1), once),
   end: card(-24, (d) => (creak(d, 0, { dur: 1.1, rate: [20, 4], f: [260, 430, 700], gain: 0.7, up: 0.1, down: 0.5 }), cloth(d, 0.7, 0.9, 0.5, 420), 1.7), once),
   settle: card(-25, (d) => (clack(d, 0, 330, 0.7, 0.16), cloth(d, 0.2, 0.6, 0.5, 420), 0.9), { ...once, rank: 6 }),
@@ -97,6 +97,7 @@ const carder = foe('carder', engine, {
 
 const old = [[1, 0.8], [1.83, 0.6], [2.71, 0.35]] as const;
 const blunt: Throat = {
+  press: 1.4,
   slide(d, t, dur, k, g) {
     slide(d, t, dur, (u) => 466 * k(u), (u) => 0.8 * g(u), old);
     // It doesn't cut any more, it scrapes.
@@ -140,12 +141,13 @@ const dowager = foe('dowager', blunt, {
   /** She shuts, once, carefully, on nothing; and folds her wings. */
   end: card(-24, (d) => (slide(d, 0, 0.9, (u) => 440 - 90 * u, (u) => 0.5 * Math.sin(Math.PI * u), old), clack(d, 0.95, 420, 0.6, 0.1), ring(d, 0.95, 'blade', 349, { dur: 1.2, gain: 0.6, dull: 0.35 }), cloth(d, 1.5, 0.9, 0.5, 420), 2.7), once),
   settle: card(-25, (d) => (ring(d, 0, 'blade', 349, { dur: 1, gain: 0.6, dull: 0.35 }), cloth(d, 0.4, 0.8, 0.5, 420), 1.5), { ...once, rank: 6 }),
-}, { level: -13 });
+}, { level: -11.5 });
 
 /* ---------- Master Murrey: a paddle, a vat, and somebody up to the waist in it ---------- */
 
 const glug = (d: Tape, t: number, f: number, g: number) => tone(d, t, { f0: f, f1: f * 2, dur: 0.1, gain: g, attack: 0.01 });
 const vat: Throat = {
+  press: 1.4,
   slide(d, t, dur, k, g) {
     slide(d, t, dur, (u) => 147 * k(u), g, [[1, 0.6], [2, 0.15], [3, 0.6], [4, 0.2], [5, 0.4], [7, 0.2]]);
     // It bubbles at the pitch it is at.
@@ -189,7 +191,7 @@ const murrey = foe('murrey', vat, {
   /** Off the boil, and he puts the paddle down across it. */
   end: card(-24, (d) => (grains(d, 0, { dur: 1.9, rate: [34, 3], f: [420, 240], spread: 0.3, gain: [0.5, 0.3], len: 0.07, loose: 1, sort: 'bubble' }), clack(d, 2.05, 262, 0.8, 0.26), clack(d, 2.2, 262, 0.35, 0.2), 2.6), once),
   settle: card(-25, (d) => (clack(d, 0, 262, 0.7, 0.24), grains(d, 0.2, { dur: 1, rate: [14, 4], f: [330, 240], spread: 0.3, gain: [0.5, 0.3], len: 0.07, loose: 1, sort: 'bubble' }), 1.4), { ...once, rank: 6 }),
-}, { level: -11.5 });
+}, { level: -10.5 });
 
 /** With what comes off them and what they go through. */
 export const foes2: Shelf = {

@@ -68,7 +68,16 @@ export function foe(id: string, who: Throat, moves: Record<string, Warn>, words:
     });
   for (const [name, w] of Object.entries(moves)) {
     const card = warns(tuned, w, o);
-    put(name, card, card.make);
+    put(name, card, (d, long) => {
+      const dur = card.make(d, long);
+      if (who.press) {
+        const peak = d.x.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6);
+        for (let i = 0; i < d.x.length; i++) d.x[i] /= peak;
+        // Hardly, where a tock has to stand out over the rest.
+        drive(d, w.beat ? Math.min(who.press, 1.2) : who.press);
+      }
+      return dur;
+    });
   }
   for (const [name, card] of Object.entries(words)) put(name, card, high === 1 ? card.make : (d, long) => card.make({ ...d, sr: d.sr / high }, long * high) / high);
   return out;

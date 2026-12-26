@@ -91,7 +91,7 @@ const blades: Throat = {
     clack(d, t, 820 * k, 0.5 * g, 0.07);
   },
   tock(d, t, k, g) {
-    clack(d, t, 700 * k, 3 * g, 0.1);
+    clack(d, t, 700 * k, 4 * g, 0.13);
     ring(d, t, 'blade', 2300 * k, { dur: 0.16, gain: 1.4 * g });
   },
   weight(d, t, dur, g) {
