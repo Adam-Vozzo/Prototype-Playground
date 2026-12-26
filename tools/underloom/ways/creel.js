@@ -227,7 +227,8 @@ export default {
       'cr-14',
     ],
   },
-  'creel.reacher': { '>cr-14': [walk(4.2, 0, 7), [4.2, 4, -0.5], 'cr-14'] },
+  // Turn onto the gallery before running off the last tread at z = -0.2.
+  'creel.reacher': { '>cr-14': [walk(4.2, 0, 7), [5.1, 3.67, 0.55], [6.8, 4, 0.3], 'cr-14'] },
   // Up the back wall's shelves: to the east end and back, then along the west wall, with a run at each gap.
   'creel.windgap': {
     '>cr-wind': [walk(-6.6, 2.2, -11.4), [0.6, 4.3, -11.4], [8, 6.5, -11.4], [0.6, 8.7, -11.4], [-6.6, 10.9, -11.4], [-11.4, 13, -6], [-11.4, 15.2, -1], [-11.4, 17.4, 6], [-11.4, 19.5, 1], [-11.4, 21.7, -6], [-6.6, 23.9, -11.4], [0.6, 26.1, -11.4], [8, 28.2, -11.4], [0.6, 30.4, -11.4], [-6.6, 32.6, -11.4], [-11.4, 34.8, -6], [-10.7, 36.9, 2.3], ring(4.6, 38.4, 7.7), land(10.8, 32, 8.4), [11.8, 32, 7], 'cr-wind'],
