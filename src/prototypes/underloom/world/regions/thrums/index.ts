@@ -61,7 +61,7 @@ const lives: Lives = {
     lay(r, { 'th-page-stair': 'page' });
     // The first Toll is hers to hear from under a roof, half way up, with a window to see it by. It is over in under a minute.
     r.every(() => {
-      if (r.flag('#firsttoll')) return;
+      if (g.area.room !== r.id || r.flag('#firsttoll')) return;
       const c = g.cycle;
       if (c.phase === 'calm') {
         c.left = Math.max(c.left, 90);
@@ -69,9 +69,8 @@ const lives: Lives = {
           c.call();
           c.left = 24;
         }
-      } else if (c.phase === 'beat' && c.left > 14) c.left = 14;
+      }
     });
-    r.off(g.bus.on('cycle', ({ phase }) => phase === 'hush' && !r.flag('#firsttoll') && r.done('#firsttoll')));
     r.read('th-stair', r.p(-10.2, 0.9, 7.2), { title: 'A Stair', sort: 'JOINERY', text: 'Fifteen inches to the tread, for whoever it was made for. There is a carpet rod missing. There is a person living in the space where it was.' }, 1.2);
     await farthing(r);
     await life(r);
