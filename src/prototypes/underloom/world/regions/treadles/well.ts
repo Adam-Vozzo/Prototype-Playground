@@ -65,6 +65,11 @@ function band(m: Mason, y: number, h: number, coat: Coat) {
     // Not across the door one comes in by.
     if (y > 26 && a[2] > HALF - 0.3 && e[2] > HALF - 0.3) return;
     m.quad(a, e, [e[0], y + h, e[2]], [a[0], y + h, a[2]], coat);
+    if (h < 0.4) return;
+    // The one that hides where two walls meet goes back to them, above and below, or one sees out behind it.
+    const out = (p: P, up: number): P => [p[0] * 1.03, up, p[2] * 1.03];
+    m.quad(out(a, y), out(e, y), e, a, coat);
+    m.quad([a[0], y + h, a[2]], [e[0], y + h, e[2]], out(e, y + h), out(a, y + h), coat);
   });
 }
 /** Brick going in from the walls to one round eye, and the day standing in it. */
@@ -140,7 +145,7 @@ export function well(m: Mason, r: ShapeKit) {
     r.wall(s, dark, { to: RIM, reveal: slabs });
     // Laid by hand where there is no door in it, so that straight and round take the light alike.
     if (s === 's') r.wall(s, low, { from: RIM, to: TIDE, reveal: slabs });
-    else m.at(0, 0, 0, { n: 0, e: -W, w: W }[s], () => m.quad([-HALF, RIM, -HALF], [HALF, RIM, -HALF], [HALF, TIDE, -HALF], [-HALF, TIDE, -HALF], low));
+    else m.at(0, 0, 0, { n: 0, e: -W, w: W }[s], () => m.quad([-HALF, RIM, -HALF], [HALF, RIM, -HALF], [HALF, TIDE + 0.3, -HALF], [-HALF, TIDE + 0.3, -HALF], low));
     r.wall(s, high, { from: TIDE, to: DOME + 0.4, reveal: slabs });
   }
   round(m, low, high);
