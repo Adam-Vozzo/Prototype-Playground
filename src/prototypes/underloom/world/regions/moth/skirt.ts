@@ -142,7 +142,7 @@ export const market: Shape = (m, r) => {
   }
   k.nook(m, r, -13, ground(-13, -12.6), -12.6, 'mushrooms', { s: 2.4 });
   k.nook(m, r, -15, ground(-15, 1), 1, 'mushrooms', { s: 2.4 });
-  hung(m, r, 5, 12, 15.5, (x, z) => from(x, z) > 1.05);
+  hung(m, r, 5, 12, 15.5, roof, (x, z) => from(x, z) > 1.05);
 
   // The Three's stall: three metres of flat floor against the west side.
   r.mark('stall', -8.6, 0, -8, Math.PI / 2 + 0.4);
