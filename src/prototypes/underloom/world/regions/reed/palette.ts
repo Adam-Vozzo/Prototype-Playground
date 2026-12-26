@@ -7,7 +7,7 @@ export default {
   reedOiler: {
     ...palettes.reed,
     low: { y: -90, color: 0x927e86, thickness: 0.35, soften: 110 },
-    clear: 0.72,
+    clear: 0.96,
     relief: 0.74,
     ambient: 0x9ba6bf,
     ground: 0x66596b,
