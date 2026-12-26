@@ -132,6 +132,7 @@ function report(rows, file) {
       if (r.k === 'mark') out.push(`- **${clock(r.t)} THEY SAID: ${r.what}** at ${r.pos.join(', ')}${r.pic ? ` (${r.pic})` : ''}`);
       if (r.k === 'error') out.push(`- ${clock(r.t)} ERROR ${r.what}`);
       if (r.k === 'on') out.push(`- ${clock(r.t)} ${r.what}`);
+      if (r.k === 'mouse') out.push(`- ${clock(r.t)} the mouse is ${r.what}`);
     }
     out.push('');
   }
