@@ -68,7 +68,7 @@ const air = (mid, high, off) => async (d) => {
   return Math.abs(p.pos.y - goal.y) < 1.4 || d.fail(`the air did not get to ${off}`);
 };
 /** Up to a ring, and on. */
-const ring = (foot, at, off) => async (d) => {
+const ring = (foot, at, off, beam = false) => async (d) => {
   for (let i = 0; i < 3; i++) {
     if (!(await d.to(...foot))) return false;
     // Up is less: the camera goes under for it.
@@ -95,6 +95,7 @@ const ring = (foot, at, off) => async (d) => {
     await d.until(() => (d.lean(goal, 1), d.p.move === 'ledge' && d.press('jump', d.time % 0.4 < 0.2), d.p.grounded), 4);
     d.still();
     if (Math.abs(d.p.pos.y - goal.y) < 0.9) return true;
+    if (beam && d.p.grounded && d.at.y > at[1]) return d.to(...off, 'drop');
   }
   return d.fail(`the ring at ${at} did not get to ${off}`);
 };
@@ -150,7 +151,11 @@ export default {
   'crown.gutters': { '>kr-7': [[5, 28, 34.6], [-3, 28, 34.4], (d) => (d.p.has('catch') ? ring([-3, 28, 34], [-7.2, 34.4, 33.6], [-12, 28, 33.6])(d) : d.to(-11.6, 28, 34.4, 'sprint')), 'kr-7'] },
   'crown.arch': { '>kr-3': [(d) => (d.at.y > 5 && d.at.z < 12 ? d.find([d.w.here.p(-5, 0, 20.2)], 'the foot of the stair') : true), [-5, 0, 20.2], [6.4, 6, 20.2], [9.3, 6, 20.2], 'kr-3'] },
   'crown.field': {
-    'kr-8>kr-9': [(d) => (d.p.has('catch') ? ring([0.2, 0, 27], [5, 8.6, 27], [11, 0, 27.6])(d) : d.go([[0.2, 0, 27], [11, 0, 27.6, 'glide']])), 'kr-9'],
+    'kr-8>kr-9': [
+      // The pull can set us down on the timber that carries the ring. Step off it towards the lead.
+      (d) => d.p.has('catch') ? ring([0.2, 0, 27], [5, 8.6, 27], [11, 0, 27.6], true)(d) : d.go([[0.2, 0, 27], [11, 0, 27.6, 'glide']]),
+      'kr-9',
+    ],
     'kr-9>kr-8': [(d) => (d.p.has('catch') ? ring([10, 0, 27], [5, 8.6, 27], [-1, 0, 27])(d) : d.go([[10, 0, 27], [-1, 0, 27, 'glide']])), 'kr-8'],
   },
   'crown.weathercock': {
