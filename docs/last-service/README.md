@@ -16,6 +16,20 @@ On foot, **Space** jumps, **Ctrl** crouches and **G** switches to a chase view. 
 
 On touch, drag on the left to move, farther to boost and on the right to look. Use the lower buttons for actions and the pause menu to read the warrant or switch routes.
 
+### A railway built like a night ferry
+
+[Compare the playable builds](https://adam-vozzo.github.io/Prototype-Playground/last-service-review/) · [Instruments](https://adam-vozzo.github.io/Prototype-Playground/last-service-review/#instruments) · [Ending spoilers](https://adam-vozzo.github.io/Prototype-Playground/last-service-review/#broadcast)
+
+The previous city borrowed its green lighting, orange signage, repeated window grids and institutional posters too heavily from Peripeteia. The new route keeps the fall into bright fog. Its upper districts borrow the shapes of ocean liners, with curved bows, porthole decks and tall stacks. The old ferry posters lead into the glass liner at Dom. Each of its two decks has 23 windows. The three station clocks are stopped at five.
+
+The [Ringwyrm screenshots](https://store.steampowered.com/app/4982940/Ringwyrm/) group the portrait and ammunition in worn corner pieces. Peripeteia's equipment screens recess their controls. The railway instruments use [original generated textures](../../tools/last-service/instruments.py) for enamel, paper stock, inset glass and brass. Run the generator with Python, Pillow and NumPy. Passing an arch drops a semaphore, changes the lights, punches the paper and sounds the confirmation. Reduced motion skips the paper kick and arm travel. The dial tracks velocity, scan progress and coil charge, with a numerical readout alongside.
+
+An independent reviewer called out the radio caption covering the clock, the mirrored baggage counters and a downward camera angle that hid the radio landing deck. The latest pass moved wide-screen announcements below the objective, replaced the west counter with a coffee stall and changed the climb and chase camera over the gap. The two views below use the same assisted route.
+
+| Before the camera change | Earlier climb and level approach |
+| --- | --- |
+| ![Radio deck obscured](../../public/last-service-review/early-flight.webp) | ![Radio mast in sight](../../public/last-service-review/flight.webp) |
+
 ### One commission, four outcomes
 
 The clock advances with the investigation and waits at story beats. There is no real-time failure at five. The clerk gives you a destination and a description. The silent stretch of wet road lets the station announcement take on a second meaning. At Dom, asking a commuter about the operator and scanning a signal have separate purposes. One tells you where to look. The other releases the weapon interlock.
@@ -34,11 +48,11 @@ Each signal arch stamps your warrant once. Fly through all three below the light
 
 Without clearance, taking the chip wakes the inspectors. In scanner mode, track one for 0.52 seconds to jam it for 12 seconds. Watch its amber lens go dark and its body drop. Drawing a pistol gets their attention, but stowing it before firing restores the option to talk. On a phone, drag the Fire button while charging to adjust your aim.
 
-After the encounter the bike becomes an escape route. The detour to the transmitter leaves the road, over the bright void. Giving the chip directly to the clerk saves the trip. Who sits beside you in the closing shot and what the station announces depend on your choices. One warrant is the whole playable story.
+After the encounter the bike becomes an escape route. The detour to the transmitter leaves the road, over the bright void. Giving the chip directly to the clerk saves the trip. Broadcasting lights the windows outward from the relay. The carriage board cycles from the destination to the number of names on file. Who stands beside you in the closing shot and what the station announces depend on your choices. One warrant is the whole playable story.
 
 ### Reference study
 
-- [Peripeteia press images](https://90s.graphics/presskit/), [Steam gallery and Early Access trailer](https://store.steampowered.com/app/1437760/Peripeteia/) and [community captures](https://steamcommunity.com/app/1437760/screenshots/?browsefilter=toprated). The trailer samples move from monitor close-ups in the first seconds to a small human figure beside immense rails around 40 seconds and a shift to rusty orange around 50 seconds. The shift here starts under a green strip light and ends in amber. A repeated poster, hole punch and passenger roll tie the machinery to a single institution. The [city study](city/) compares six camera positions. The gradient view in the comparison uses a free camera. The road, bureau and encounters use gameplay cameras.
+- [Peripeteia press images](https://90s.graphics/presskit/), [Steam gallery and Early Access trailer](https://store.steampowered.com/app/1437760/Peripeteia/) and [community captures](https://steamcommunity.com/app/1437760/screenshots/?browsefilter=toprated). The trailer samples move from monitor close-ups in the first seconds to a small human figure beside immense rails around 40 seconds and a shift to rusty orange around 50 seconds. The [earlier city study](city/) compares six camera positions from development. The gradient view in the comparison uses a free camera. The road, bureau and encounters use gameplay cameras.
 - [Blue Drifter by Sokpop](https://sokpop.itch.io/blue-drifter) and [PC Gamer’s description of recovering the chip](https://www.pcgamer.com/hop-in-your-flying-car-and-hunt-down-bounties-in-blue-drifter/). In the short gameplay loop, the approach takes roughly four seconds, the player is out of the vehicle by seven and looking through a scope by the end. Here the crucial change of pace is dismounting to search on foot. The warrant can be fulfilled without a shot, and getting paid involves deciding what gets erased. These observations come from short clips and sampled trailer frames, not a complete recorded playthrough.
 - The Gloaming cast was rendered separately for comparison. No Gloaming model or texture is loaded into Last Service. External images in the comparison page remain hosted by their respective sources.
 
@@ -73,7 +87,7 @@ npm run dev -- --host 127.0.0.1 --port 5173
 node scripts/test-last-service.cjs
 ```
 
-Set CHROME to a local Chromium executable if needed. The test injects a temporary driver into Vite responses, steers through waypoints, advances time in 40 ms steps and suppresses rendering. It checks all four ending titles, death and checkpoint recovery with reduced motion in a 320 px viewport. It also asserts three stamps, inspector alert state, a successful scanner jam and control bounds. The touch HUD reserves a shared strip for the controls and status, with the prompt above it. Its bounding boxes are checked at ten viewport sizes from 320 × 568 to 1280 × 722.
+Set CHROME to a local Chromium executable if needed. The test injects a temporary driver into Vite responses, steers through waypoints, advances time in 40 ms steps and suppresses rendering. It checks all four ending titles, death and checkpoint recovery with reduced motion in a 320 px viewport. It checks the stamps on the HUD and warrant, the transmitter approach height, the post-broadcast instructions, inspector alert state, a successful scanner jam and control bounds. The touch HUD reserves a shared strip for the controls and status, with the prompt above it. Its bounding boxes are checked at ten viewport sizes from 320 × 568 to 1280 × 722.
 
 ![Touch controls with four active buttons in a 700 by 302 viewport](../../public/last-service-review/touchShort.webp)
 

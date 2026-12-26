@@ -121,10 +121,17 @@ function glazing(random: () => number) {
 
 const vert = `
   varying vec3 p,n,c,edgeDist;
+  #ifdef PROMENADE
+    varying vec2 cabin;
+  #endif
   void main() {
     vec4 pos=instanceMatrix*vec4(position,1.);
     vec3 scale=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
     edgeDist=(.5-abs(position))*scale;
+    #ifdef PROMENADE
+      // Interpolate signed distance first. All vertices lie on the two caps.
+      cabin=vec2(uv.x*floor((scale.x+scale.z)*.74),position.y*scale.y);
+    #endif
     n=normalize(mat3(instanceMatrix)*(normal/scale));p=pos.xyz;c=instanceColor;
     gl_Position=projectionMatrix*viewMatrix*pos;
   }`;
@@ -140,13 +147,13 @@ const haze = `
     float bank=texture2D(stone,vec2(dir.x*.34+dir.z*.17,h*3.7)).r;
     float band=exp(-abs(h-.064-.031*bank)*7.);
     float gleam=pow(max(dot(dir,normalize(vec3(.21,.12,-1.))),0.),10.);
-    vec3 zenith=mix(vec3(.025,.029,.116),vec3(.122,.242,.384),dawn);
-    vec3 vault=mix(zenith,vec3(.234,.528,.62),exp(-max(h,0.)*3.9)*(.47+.75*cloud));
-    vec3 pearl=mix(vec3(.35,.76,.77),vec3(1.,.78,.52),gleam*.77+dawn*.21);
+    vec3 zenith=mix(vec3(.044,.037,.147),vec3(.16,.25,.42),dawn);
+    vec3 vault=mix(zenith,vec3(.35,.41,.68),exp(-max(h,0.)*3.9)*(.47+.75*cloud));
+    vec3 pearl=mix(vec3(.62,.72,.89),vec3(.99,.86,.69),gleam*.77+dawn*.21);
     vault=mix(vault,pearl,band*(.47+.53*bank));
-    vault+=band*gleam*vec3(.54,.24,.14)*(.28+bank);
-    vec3 sea=mix(vec3(.26,.73,.72),vec3(.86,.94,.83),dawn);
-    sea=mix(sea,vec3(.99,.64,.39),smoothstep(.73,1.,dawn));
+    vault+=band*gleam*vec3(.42,.33,.26)*(.28+bank);
+    vec3 sea=mix(vec3(.56,.64,.88),vec3(.92,.87,.86),dawn);
+    sea=mix(sea,vec3(1.,.79,.68),smoothstep(.73,1.,dawn));
     return mix(vault,sea*(.92+.16*cloud),1.-smoothstep(-.43,.025,h));
   }
   vec3 fog(vec3 col,vec3 pos) {
@@ -154,8 +161,8 @@ const haze = `
     vec3 ray=normalize(pos-cameraPosition);
     float ash=1.-exp(-pow(d*(.0034+dawn*.0013),1.7));
     float deep=smoothstep(27.,100.,-pos.y+texture2D(stone,pos.xz*.009).r*29.);
-    vec3 mist=mix(vec3(.26,.73,.72),vec3(.86,.94,.83),min(1.,dawn*1.42));
-    mist=mix(mist,vec3(.91,.59,.29),smoothstep(.72,.99,dawn));
+    vec3 mist=mix(vec3(.56,.64,.88),vec3(.92,.87,.86),min(1.,dawn*1.42));
+    mist=mix(mist,vec3(.91,.73,.65),smoothstep(.72,.99,dawn));
     return mix(mix(col,mist,deep),sky(ray),ash);
   }
 `;
@@ -163,7 +170,15 @@ const frag =
   haze +
   `
   varying vec3 p,n,c,edgeDist;
+  #ifdef PROMENADE
+    varying vec2 cabin;
+  #endif
   uniform sampler2D offices;
+  // Radius of the night relay's call. The streets stay dark on a silent return.
+  uniform float callRadius;
+  float answer(float delay) {
+    return smoothstep(delay,delay+8.,callRadius-distance(p.xz,vec2(144.,-143.)));
+  }
   uniform sampler2D darkness;
   uniform float clock;
   float hash(vec2 q) {return fract(sin(dot(q,vec2(15.73,61.13)))*591.25);}
@@ -190,8 +205,8 @@ const frag =
     float dirt=clamp(.07+.73*a.r+.56*b.g+.27*b.r+.29*a.b,.24,1.5);
     #ifdef DEPTH
       float slit=texture2D(offices,uv/vec2(23.,18.)).r;
-      col=vec3(.05,.105,.088)*dirt*(.6+.4*n.z)+c;
-      if(!up)col+=vec3(.25,.34,.23)*slit*(.16+.6*a.r);
+      col=vec3(.06,.09,.18)*dirt*(.6+.4*n.z)+c;
+      if(!up)col+=vec3(.36,.34,.3)*slit*(.16+.6*a.r);
       else col*=1.6;
     #endif
     #ifdef REED
@@ -200,7 +215,7 @@ const frag =
       float glow=pow(max(0.,dot(normalize(n),normalize(vec3(-.25,.06,1.)))),12.);
       col=c*(.12+.13*dawn+.12*n.y+.094*n.z+.11*n.x+.08*rib+.26*glow)*(.85+.17*dirt);
       col*=dirt*(.43+.66*a.b)*(1.-.59*belt);
-      col+=vec3(.25,.38,.37)*glow*.2;
+      col+=vec3(.35,.39,.49)*glow*.2;
       float rivet=step(.41,abs(fract(atan(n.z,n.x + .00001)*3.82)-.5));
       col+=vec3(.39,.30,.18)*belt*rivet*a.r;
     #endif
@@ -214,15 +229,33 @@ const frag =
       float rib=smoothstep(.44,.47,arch)+.42*smoothstep(.39,.403,arch);
       float wear=.17+.38*a.b+.12*dawn+.21*n.z;
       float flute=.78+.22*sin(cell.x*32.);
-      vec3 frame=vec3(.37,.56,.51)*dirt*wear*flute;
-      vec3 inset=vec3(.045,.096,.128)*(.34+.71*dirt);
+      vec3 frame=vec3(.45,.53,.7)*dirt*wear*flute;
+      vec3 inset=vec3(.033,.05,.13)*(.34+.71*dirt);
       float line=1.-smoothstep(.006,.018,abs(arch-.415));
       vec3 edge=vec3(.59,.52,.31)*line*(.14+.81*a.r)*(.29+.76*b.g);
       float window=texture2D(offices,uv/vec2(38.4,32.)).r;
       float row=hash(vec2(floor(uv.y*.25),floor(metre.x)));
       float intensity=.1+smoothstep(.41,.59,row)*.93;
       vec3 light=mix(c,vec3(1.,.68,.32),.62*smoothstep(.6,1.,dawn))*intensity*window;
+      light+=vec3(.93,.64,.28)*answer(27.*row)*window*(1.26-row);
       col=up?frame:frame*rib+edge+(inset+light*(.83+.38*b.r))*(1.-smoothstep(.35,.39,arch));
+    #endif
+    #ifdef PROMENADE
+      // Each observation deck has its own line of brass-rimmed portholes.
+      float vertical=1.74-abs(cabin.y);
+      float pitch=cabin.x;
+      float rr=length(vec2((fract(pitch)-.5)*2.38,cabin.y));
+      float rim=1.-smoothstep(.045,.09,abs(rr-.685));
+      float sash=1.-smoothstep(.04,.09,abs(vertical-.24));
+      float lit=smoothstep(.18,.57,hash(vec2(floor(pitch),floor((p.y-cabin.y)*.24))));
+      float lambert=.54+.33*n.z-.17*n.x;
+      col=vec3(.077,.12,.245)*dirt*lambert;
+      float brassLight=clamp(.53+.36*cabin.y+.19*b.r,.25,.88);
+      col+=vec3(.88,.71,.42)*(rim*brassLight+sash)*(.18+.61*dirt)*lambert;
+      float blind=smoothstep(.12,.28,cabin.y+.12*lit);
+      vec3 glass=mix(c*(.08+.57*lit),vec3(1.,.82,.48)*(.97-.22*lit),answer(17.*lit));
+      col+=glass*(1.-smoothstep(.53,.59,rr))*(.69+.37*b.g)*(1.-.65*blind);
+      if(up)col=vec3(.08,.083,.13)*dirt;
     #endif
     #ifdef SURFACE
       vec2 tile=uv/vec2(2.45,1.65);
@@ -245,32 +278,41 @@ const frag =
       col=mix(col,col*vec3(.55,.31,.18),stain*.75);
       col*=.66+.56*b.g;
       if(p.z>4.&&p.z<15.&&abs(p.x+10.)<4.7&&p.y<4.5) {
-        col*=vec3(.34,.97,.74);
-        col+=vec3(.009,.148,.045)*exp(-.45*length(p-vec3(-10.,3.,10.)))*dirt;
+        col*=vec3(1.,.86,.75);
+        col+=vec3(.18,.121,.053)*exp(-.45*length(p-vec3(-10.,3.,10.)))*dirt;
       }
       if(p.z< -241.&&abs(p.x)<11.&&p.z> -266.&&p.y<17.) {
-        col*=vec3(.21,.56,.74);
-        col+=vec3(.015,.18,.14)*exp(-.27*length(p-vec3(0.,14.,-252.)))*dirt;
+        col*=vec3(.44,.54,.88);
+        col+=vec3(.061,.1,.23)*exp(-.27*length(p-vec3(0.,14.,-252.)))*dirt;
       }
       if(p.z< -241.&&abs(p.x)<11.&&p.y<17.&&p.z> -266.) {
         float shaft=1.-smoothstep(1.56,2.08,abs(p.z+254.-p.x*.43));
-        col+=vec3(.31,.78,.72)*dirt*shaft*.31;
+        col+=vec3(.52,.65,.97)*dirt*shaft*.31;
         if(p.y<12.1 && abs(p.x)>4. && abs(p.x)<8.){
-          col=mix(col,vec3(.41,.55,.52)*dirt,.23)*(.61+.39*smoothstep(.01,.55,p.y-10.));
+          col=mix(col,vec3(.53,.57,.71)*dirt,.23)*(.61+.39*smoothstep(.01,.55,p.y-10.));
           col*=.54+.46*smoothstep(.02,.095,abs(n.y));
         }
-        col+=vec3(.58,.087,.028)*dirt*exp(-.66*abs(p.z+264.));
+        col+=vec3(.66,.49,.18)*dirt*exp(-.66*abs(p.z+264.));
       }
-      col+=vec3(.44,.104,.04)*exp(-.24*length(p.xy-vec2(-31.,4.)))*a.b;
-      if(p.z< -241.&&abs(p.x)<11.&&p.y<17.)col+=vec3(.52,.092,.04)*exp(-.44*length(p-vec3(0.,13.,-265.)))*a.b;
+      col+=vec3(.54,.46,.29)*exp(-.24*length(p.xy-vec2(-31.,4.)))*a.b;
+      if(p.z< -241.&&abs(p.x)<11.&&p.y<17.)col+=vec3(.71,.52,.21)*exp(-.44*length(p-vec3(0.,13.,-265.)))*a.b;
     #endif
     #ifdef DECK
       vec2 tile=uv/vec2(2.38,2.47);
       bool office=p.x< -5.5&&p.z>=5.&&p.z<15.&&p.x> -14.5;
       bool lobby=p.z< -242.&&abs(p.x)<11.&&p.z> -266.;
       if(lobby||office) {
-        tile=uv*2.;
-        col=mix(vec3(.17,.09,.058),vec3(.58,.56,.44),mod(floor(tile.x)+floor(tile.y),2.));
+        // Overlapping shell fans inlaid in walnut and brass.
+        vec2 q=uv*vec2(.75,1.25);
+        vec2 fan=vec2(fract(q.x+.5*floor(q.y))-.5,fract(q.y));
+        if(length(fan*vec2(1.,.56))>.56)fan=vec2(fract(fan.x)-.5,fan.y-1.);
+        float angle=atan(fan.x,max(.0001,fan.y))*3.5;
+        float ring=length(fan*vec2(1.,.56));
+        float brass=1.-smoothstep(.006,.022,min(abs(ring-.505),abs(ring-.55)));
+        float grain=texture2D(stone,vec2(angle*1.6,ring)).g;
+        col=mix(vec3(.14,.099,.106),vec3(.46,.29,.15),grain+.18*sin(angle*6.28));
+        col=mix(col,vec3(.86,.68,.38),brass*.86);
+        tile=vec2(angle,ring);
       }
       float crack=joint(tile+.034*b.r+.014*b.g);
       float wear=hash(floor(tile));
@@ -279,25 +321,26 @@ const frag =
       float water=texture2D(stone,uv*.12+clock*.018).g;
       float ripple=water*.15+b.g*.46;
       vec2 jitter=vec2(ripple-.31,b.b*.21-.1);
-      vec3 light=vec3(.03,.055,.045);
+      vec3 light=vec3(.041,.057,.137);
       if(p.z> -26.) {
-        light+=lamp(vec3(-15.,10.,-27.),vec3(.95,.24,.093),56.,jitter);
-        light+=lamp(vec3(6.,4.,-3.),vec3(.28,.67,.57),17.,jitter);
-        light+=lamp(vec3(-10.,3.,9.),vec3(.16,.95,.45),19.,jitter);
-        light+=lamp(vec3(-5.,4.,-1.),vec3(.51,.67,.33),14.,jitter);
+        light+=lamp(vec3(-15.,10.,-27.),vec3(.83,.67,.41),56.,jitter);
+        light+=lamp(vec3(6.,4.,-3.),vec3(.32,.47,.91),17.,jitter);
+        light+=lamp(vec3(-10.,3.,9.),vec3(.98,.79,.43),19.,jitter);
+        light+=lamp(vec3(-5.,4.,-1.),vec3(.55,.65,.9),14.,jitter);
       } else if(p.z< -204.) {
-        light+=lamp(vec3(0.,13.,-251.),vec3(.12,.81,.72),68.,jitter);
-        light+=lamp(vec3(2.,17.,-241.),vec3(.82,.24,.065),49.,jitter);
-        light+=lamp(vec3(sign(p.x)*14.,12.,-222.),vec3(.22,.69,.56),31.,jitter);
+        light+=lamp(vec3(-6.,12.6,-233.),vec3(.97,.65,.26),16.,jitter);
+        light+=lamp(vec3(0.,13.,-251.),vec3(.4,.53,.91),68.,jitter);
+        light+=lamp(vec3(2.,17.,-241.),vec3(.85,.74,.49),49.,jitter);
+        light+=lamp(vec3(sign(p.x)*14.,12.,-222.),vec3(.29,.42,.86),31.,jitter);
       } else if(p.x>90.) {
-        light+=lamp(vec3(145.,33.,-150.),vec3(.91,.18,.07),171.,jitter);
-        light+=lamp(vec3(128.,22.,-129.),vec3(.34,.61,.5),62.,jitter);
+        light+=lamp(vec3(145.,33.,-150.),vec3(.89,.67,.29),171.,jitter);
+        light+=lamp(vec3(128.,22.,-129.),vec3(.33,.47,.71),62.,jitter);
       } else {
         float j=floor((-p.z-35.)/20.);
         for(int i=0;i<2;i++){
           float k=j+float(i);
           vec3 post=vec3(32.*sin(3.14159*(k+.5)/9.)+4.*(mod(k,2.)*2.-1.),p.y+6.,-35.-20.*k);
-          light+=lamp(post,vec3(.66,.75,.37),16.,jitter)*smoothstep(0.,15.,19.-abs(p.z-post.z));
+          light+=lamp(post,vec3(.82,.73,.55),16.,jitter)*smoothstep(0.,15.,19.-abs(p.z-post.z));
         }
       }
       float puddle=smoothstep(.51,.79,a.r*.68+drips*.17+b.r*.29);
@@ -313,31 +356,39 @@ const frag =
         vec3 ray=normalize(p-cameraPosition);
         vec2 reflected=p.xz+ray.xz*min(47.,7./max(.08,-ray.y))+jitter*4.;
         float silhouette=texture2D(offices,reflected/vec2(31.,23.)).r;
-        col+=puddle*mix(vec3(.11,.151,.095),mix(vec3(.17,.32,.24),vec3(.38,.18,.061),smoothstep(.72,1.,dawn)),dawn)*(.17+silhouette*2.5);
+        col+=puddle*mix(vec3(.12,.151,.29),mix(vec3(.22,.28,.46),vec3(.45,.29,.21),smoothstep(.72,1.,dawn)),dawn)*(.17+silhouette*2.5);
         col*=.63+.43*drips;
       }
-      if(office||lobby)col*=vec3(.59,1.,1.24);
+      if(office||lobby)col*=vec3(1.,.95,1.1);
+      // Worn boarding stripes converge from the landing pad to the waiting room.
+      if(p.z< -205.&&p.z> -242.&&abs(p.x)<8.){
+        float x=abs(p.x)-mix(2.1,5.9,smoothstep(-239.,-208.,p.z));
+        float rim=1.-smoothstep(.09,.13,abs(x));
+        float check=(1.-smoothstep(.17,.2,abs(x+.39)))*step(.74,fract(p.z*.65));
+        float arrow=step(.87,fract((p.z-abs(p.x)*.77)/4.))*step(abs(p.x),.72);
+        col=mix(col,vec3(.94,.74,.44)*dirt,max(max(rim,check),arrow)*smoothstep(.28,.63,b.g));
+      }
       if(p.z< -25.&&p.z> -205.&&p.x<60.){
         float x=abs(p.x-32.*sin(3.14159*(-p.z-25.)/180.));
         float broken=step(.34,fract(p.z*.19));
         float paint=max((1.-smoothstep(.058,.088,x))*broken,1.-smoothstep(.08,.12,abs(x-5.88)));
-        col=mix(col,vec3(.33,.268,.114)*dirt,paint*smoothstep(.22,.57,b.g));
-        col*=vec3(.81,1.,1.22);
+        col=mix(col,vec3(.54,.464,.33)*dirt,paint*smoothstep(.22,.57,b.g));
+        col*=vec3(.92,1.,1.12);
         col*=.78+.22*smoothstep(.15,.39,abs(x-1.05));
         // Cut into the outer edge, the ceramic tablets of a travelling signal.
         float scale=abs(fract((p.z+x*.68)*.62)-.5);
         float strip=(1.-smoothstep(.19,.24,scale))*smoothstep(4.91,5.,x)*(1.-smoothstep(5.55,5.62,x));
         float pulse=pow(.5+.5*cos((p.z+clock*14.)*.295),8.);
-        vec3 marker=mix(vec3(.59,.124,.034),vec3(1.,.57,.25),pulse);
+        vec3 marker=mix(vec3(.49,.38,.21),vec3(1.,.91,.67),pulse);
         col=mix(col,marker*(.46+.54*dirt),strip)+marker*.18*exp(-2.9*abs(x-5.27))*wet;
       }
       if(lobby && abs(p.x)<2.51 && abs(p.z+249.)<5.4) {
-        // A frayed woven runner, with a broken diamond border.
+        // A frayed woven runner, with a striped border.
         vec2 rug=abs(p.xz-vec2(0.,-249.));
-        float ink=step(.61,abs(fract(rug.x*1.85)-.5)+abs(fract(rug.y*1.85)-.5));
+        float ink=1.-smoothstep(.04,.09,abs(fract(rug.y*1.18+rug.x*.56)-.5));
         float border=min(2.51-rug.x,5.4-rug.y);
         if(border<.36)ink=step(.5,fract(border*9.));
-        vec3 thread=mix(vec3(.31,.039,.026),vec3(.094,.046,.04),ink);
+        vec3 thread=mix(vec3(.085,.122,.26),vec3(.31,.29,.23),ink);
         col=mix(thread,col,smoothstep(.54,.88,b.g*.48+a.r*.42))*dirt*.83;
       }
       if(lobby) {
@@ -348,8 +399,8 @@ const frag =
         float grid=smoothstep(.02,.047,abs(fract(p.x*.37)-.5));
         float direct=projection*bar*grid*(1.-smoothstep(.4,10.,p.x));
         col=col*vec3(.71,.87,.95)*(.53+projection*.58)+
-           direct*vec3(.28,.89,.78)*dirt*(.26+b.g*.23);
-        col+=vec3(.7,.095,.044)*(.1+a.r*.25)*exp(-.56*abs(p.x+b.g*1.4-.7))*smoothstep(-1.,8.,-p.z-252.);
+           direct*vec3(.49,.71,1.)*dirt*(.26+b.g*.23);
+        col+=vec3(.84,.59,.26)*(.1+a.r*.25)*exp(-.56*abs(p.x+b.g*1.4-.7))*smoothstep(-1.,8.,-p.z-252.);
       }
       if(!lobby&&!office&&p.z> -206.&&p.x<80.){
         vec3 sunRay=normalize(cameraPosition-p);
@@ -370,13 +421,14 @@ export function buildCity(scene: T.Scene) {
   const uni = {
     darkness: { value: new T.Texture() },
     dawn: { value: 0 },
+    callRadius: { value: -1 },
     clock: { value: 0 },
     stone: { value: stone(rand) },
     offices: { value: glazing(rand) },
   };
-  scene.fog = new T.FogExp2(0x112017, 0.0061);
-  const hemi = new T.HemisphereLight(0xbdd9ca, 0x544e38, 1.45);
-  const moon = new T.DirectionalLight(0xedffc0, 1.3);
+  scene.fog = new T.FogExp2(0x313860, 0.0061);
+  const hemi = new T.HemisphereLight(0xc1d1ff, 0x604e50, 1.45);
+  const moon = new T.DirectionalLight(0xffedd5, 1.3);
   moon.position.set(-0.7, 0.9, 0.42);
   scene.add(hemi, moon);
   const dome = new T.Mesh(
@@ -400,10 +452,10 @@ export function buildCity(scene: T.Scene) {
     pipes: Batch = [],
     deck: Batch = [],
     distant: Batch = [];
-  const tar = 0x161b19,
-    rust = 0x703423,
-    steel = 0x485241,
-    stoneGrey = 0x626045;
+  const tar = 0x171a2c,
+    rust = 0x765341,
+    steel = 0x4c597a,
+    stoneGrey = 0x6a6b7b;
   function put(group: Batch, color: number) {
     mat.updateMatrix();
     group.push([mat.matrix.clone(), new T.Color(color).convertLinearToSRGB()]);
@@ -490,46 +542,69 @@ export function buildCity(scene: T.Scene) {
     yaw = 0,
     vertical = false,
   ) {
-    const g = art(vertical ? 224 : label.length * 128, vertical ? label.length * 220 : 220);
-    g.lineJoin = 'bevel';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = '900 192px sans-serif';
-    g.shadowColor = '#ff2505';
-    for (let i = 0; i < label.length; i++) {
-      const u = vertical ? 112 : 128 * i + 64,
-        v = vertical ? 220 * i + 120 : 120;
-      g.save();
-      g.translate(u, v);
-      g.scale(vertical ? 1.32 : 0.72, 1.18);
-      for (const [line, blur, ink] of [
-        [17, 48, '#f7301044'],
-        [7, 20, '#ff3e1d'],
-        [3, 7, '#ffd8a2'],
-      ] as const) {
-        g.shadowBlur = blur;
-        g.lineWidth = line;
-        g.strokeStyle = ink;
-        g.strokeText(label[i], 0, 0, 142);
-      }
-      g.restore();
+    // Screen-printed vitreous enamel with countersunk rivets and speed wings.
+    const W = vertical ? 200 : Math.round((200 * w) / h),
+      H = vertical ? Math.round((200 * h) / w) : 200;
+    const g = art(W, H);
+    const navy = '#162444',
+      bone = '#ede1bf',
+      gold = '#c7a16b';
+    const shade = g.createLinearGradient(0, 0, 0, H);
+    shade.addColorStop(0, vertical ? '#b9b7ad' : '#16223b');
+    shade.addColorStop(0.21, vertical ? bone : '#314770');
+    shade.addColorStop(0.94, vertical ? '#c2b394' : '#101934');
+    shade.addColorStop(1, '#4b4140');
+    g.fillStyle = shade;
+    g.fillRect(0, 0, W, H);
+    for (const d of [5, 14, 20]) {
+      g.lineWidth = d === 5 ? 6 : 2;
+      g.strokeStyle = d === 5 ? gold : vertical ? navy : bone;
+      g.strokeRect(d, d, W - 2 * d, H - 2 * d);
     }
-    const neon = new T.Mesh(
-      new T.PlaneGeometry(w, h),
-      new T.MeshBasicMaterial({
-        map: texture(g),
-        blending: T.AdditiveBlending,
-        transparent: true,
-        depthWrite: false,
-      }),
-    );
-    neon.position.set(x, y, z);
-    neon.rotation.y = yaw;
-    scene.add(neon);
+    g.fillStyle = vertical ? navy : bone;
+    g.textBaseline = 'middle';
+    g.textAlign = 'center';
+    g.font = 'bold 132px serif';
+    if (vertical) {
+      const spacing = (H - 124) / label.length;
+      for (let i = 0; i < label.length; i++) g.fillText(label[i], W / 2, 70 + spacing * (i + 0.5), 130);
+    } else {
+      g.fillText(label, W / 2, H * 0.55, W - 206);
+    }
+    for (const dx of [-1, 1])
+      for (const dy of [-1, 1]) {
+        g.save();
+        g.translate(dx === 1 ? 0 : W, dy === 1 ? 0 : H);
+        g.scale(dx, dy);
+        g.fillStyle = gold;
+        g.beginPath();
+        g.arc(34, 34, 6, 0, 2 * pi);
+        g.fill();
+        if (vertical) g.rotate(-pi / 2);
+        for (let i = 0; i < 3; i++)
+          g.fillRect(vertical ? -100 : 35, vertical ? 35 + 11 * i : 96 - 11 * i, 59 - 10 * i, 6);
+        g.restore();
+      }
+    // Keep plaque wear independent of the seed used to lay out the skyline.
+    for (let i = 0; i < 4000; i++) {
+      g.fillStyle = i % 3 ? '#1315292e' : '#fff5d21f';
+      g.fillRect(
+        W * (0.5 + 0.5 * Math.sin(i * 92.1)),
+        H * (0.5 + 0.5 * Math.cos(i * 75.8)),
+        1 + (i % 4),
+        1 + (i % 7),
+      );
+    }
+    const map = texture(g);
+    map.colorSpace = T.SRGBColorSpace;
+    const plaque = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map }));
+    plaque.position.set(x, y, z);
+    plaque.rotation.y = yaw;
+    scene.add(plaque);
   }
-  const copper = 0x508983,
-    ivory = 0xc6cca7,
-    bronze = 0xb58a51;
+  const copper = 0x566a9a,
+    ivory = 0xf5e6c8,
+    bronze = 0xd4ad6d;
   // Below the flood line only the intake pipes remain. Reuse the outer
   // shell, reducing the number of facets on the half-submerged outskirts.
   const reeds: Batch = [];
@@ -554,14 +629,14 @@ export function buildCity(scene: T.Scene) {
         shaft(reeds, x + j * r * 2, z + j * r * 0.5, r * 1.06, h - 1, h + 0.26, bronze);
         if (j === 0 && i % 4 === 0) {
           box(x, h + 6, z, 0.27, 12, 0.27, tar);
-          box(x, h + 12, z, 0.46, 0.54, 0.46, 0xff8242, light);
+          box(x, h + 12, z, 0.46, 0.54, 0.46, 0xffdf99, light);
         }
       }
     }
   }
-  const warm = 0xffdd90,
-    jade = 0x79e7d3,
-    ice = 0x82c8ff;
+  const warm = 0xffe3ad,
+    jade = 0xc3c8ff,
+    ice = 0x94baff;
   // Each register rises from one shared casing, in a different rhythm.
   // The brass lip encloses an open throat lined with black enamel.
   function register(
@@ -586,30 +661,79 @@ export function buildCity(scene: T.Scene) {
       shaft(reeds, X, Z, r * 1.13, H - r * 3.25, H - r * 3.1, bronze);
       if (height > 3) {
         pipe(X, H, Z, X, H + 13 + r, Z, 0.145, tar);
-        box(X, H + 13 + r, Z, 0.53, 0.63, 0.53, 0xff7439, light);
+        box(X, H + 13 + r, Z, 0.53, 0.63, 0.53, 0xffe2aa, light);
       }
     });
   }
+  // Rounded hulls, cantilevered promenade decks and tiered wheelhouses.
+  // The same profile is instanced across the district, including the cornices.
+  const hulls: Batch = [],
+    decks: Batch = [],
+    mouldings: Batch = [];
+  const profile = new T.Shape();
+  profile.moveTo(-0.23, -0.5);
+  profile.lineTo(0.23, -0.5);
+  profile.quadraticCurveTo(0.5, -0.5, 0.5, -0.23);
+  profile.lineTo(0.5, 0.23);
+  profile.quadraticCurveTo(0.5, 0.5, 0.23, 0.5);
+  profile.lineTo(-0.23, 0.5);
+  profile.quadraticCurveTo(-0.5, 0.5, -0.5, 0.23);
+  profile.lineTo(-0.5, -0.23);
+  profile.quadraticCurveTo(-0.5, -0.5, -0.23, -0.5);
+  const shell = new T.ExtrudeGeometry(profile, { bevelEnabled: false, depth: 1, curveSegments: 5 });
+  shell.translate(0, 0, -0.5).rotateX(-pi / 2);
+  // The extruder generates two triangles per side, each in perimeter order.
+  // Derive continuous UVs from the profile so cabins stay round on the bows.
+  const vertices = shell.attributes.position;
+  const start = shell.groups[1].start;
+  let perimeter = 0;
+  for (let i = start; i < vertices.count; i += 6) {
+    const dx = vertices.getX(i + 1) - vertices.getX(i),
+      dz = vertices.getZ(i + 1) - vertices.getZ(i);
+    const distance = Math.hypot(dx, dz);
+    for (const j of [0, 2, 5]) shell.attributes.uv.setX(i + j, perimeter);
+    perimeter += distance;
+    for (const j of [1, 3, 4]) shell.attributes.uv.setX(i + j, perimeter);
+  }
+  for (let i = start; i < vertices.count; i++)
+    shell.attributes.uv.setX(i, shell.attributes.uv.getX(i) / perimeter);
   function tower(x: number, z: number, w: number, d: number, h: number, c: number, detail = true) {
     wall(x, z, w, d, h);
-    box(x, (h - 130) / 2, z, w, h + 130, d, c, panes);
-    const offsets = x < 0 ? [0, 5, 11, 7, 3, 1, -2] : [-1, 1, 2, 4, 8];
-    register(x, z, w, h - 4, h + 6, offsets);
-    if (!detail) return;
-    for (const s of [-1, 1]) {
-      box(x, h - s * 1.4, z, w + 1.4, 0.9, d + 1.4, bronze);
-      for (const t of [-1, 1]) {
-        const X = x + s * (w * 0.5 - 0.99),
-          Z = z + t * (d * 0.5 - 0.94);
-        shaft(reeds, X, Z, 1.62, -88, h + 5, ivory);
-        shaft(reeds, X, Z, 1.8, h + 3, h + 5, bronze);
-      }
-      for (let j = 1; j < d / 9; j++) {
-        const Z = z - d / 2 + j * 9;
-        shaft(reeds, x + s * w * 0.5, Z, 0.58, -86, h, copper);
+    box(x, (h - 130) / 2, z, w, h + 130, d, c, hulls);
+    function gallery(y: number, width: number, depth: number) {
+      box(x, y, z, width, 3.48, depth, c, decks);
+      for (const side of [-1, 1]) {
+        box(x, y + side * 1.95, z, width + 0.98, 0.6, depth + 0.98, ivory, mouldings);
+        box(x, y + side * 2.31, z, width + 0.6, 0.16, depth + 0.6, bronze, mouldings);
       }
     }
-    register(x - Math.sign(x) * w * 0.5, z, d * 0.75, -78, h * 0.56, [-2, 2, 5, 1, -3], true);
+    const tiers = 1 + Math.floor(Math.abs(x) % 3);
+    for (let j = 0; j < tiers; j++) {
+      const f = 1 - j * 0.21;
+      gallery(h + 1.6 + 4.6 * j, w * f + 1, d * f + 1);
+    }
+    const top = h + tiers * 4.6;
+    register(x, z, w * 0.48, top - 1, top + 3, x < 0 ? [0, 2, 4, 1] : [4, 2, -1]);
+    if (!detail) return;
+    // Double bands of ocean-view cabins at the old flood levels.
+    for (let y = h - 15; y > -45; y -= 28) {
+      gallery(y, w + 2.5, d + 2.5);
+      gallery(y - 4.6, w + 1, d + 1);
+    }
+    for (const side of [-1, 1]) {
+      // A stepped central fin contains the lift shaft and rises past the parapet.
+      for (let j = -2; j <= 2; j++) {
+        const crown = h + 6 - Math.abs(j) * 3;
+        const X = x + side * (w * 0.5 + 0.54 - 0.33 * Math.abs(j));
+        const Z = z + j * 1.3;
+        shaft(reeds, X, Z, 0.74, -80, crown, j === 0 ? bronze : ivory);
+        shaft(reeds, X, Z, 0.85, crown - 1, crown, bronze);
+      }
+      const X = x + w * 0.19 * side;
+      pipe(X, top, z, X, top + 17, z, 0.16, steel);
+      box(X, top + 17, z, 0.5, 0.6, 0.5, warm, light);
+      cable(X, top + 15, z, x, top, z + d * 0.32, 2, 0.068);
+    }
   }
   // Stagger the north and south stacks to frame the mist above the line.
   tower(-44, -16, 25, 34, 56, warm);
@@ -638,15 +762,18 @@ export function buildCity(scene: T.Scene) {
       false,
     );
   }
-  box(-30.77, 4, -13, 0.65, 6, 30, 0x492418);
-  sign('NOCNA ZMIANA', -30.36, 4, -13, 29, 5, pi / 2);
+  batch(hulls, 'FACADE', shell);
+  batch(decks, 'PROMENADE', shell);
+  batch(mouldings, 'SURFACE', shell);
+  box(-29.64, 4, -13, 0.65, 6, 30, 0x242540);
+  sign('NOCNA ZMIANA', -29.23, 4, -13, 29, 5, pi / 2);
   box(-30.78, 11, -32.5, 0.8, 47, 6, tar);
-  sign('CENTRALA', -30.3, 11, -32.5, 5.8, 43, pi / 2, true);
-  box(-33, 21, -40.3, 27, 6, 0.5, 0x441d13);
-  sign('ARCHIWUM', -33, 21, -39.87, 26, 6);
-  sign('NADZÓR', 69, 21, -183.3, 17, 6);
-  sign('TELEWIZJA', 38, 7, 46.8, 37, 8, pi);
-  sign('HOTEL', -37.1, 19, -220, 7, 32, pi / 2, true);
+  sign('PRZYSTAŃ', -30.3, 11, -32.5, 5.8, 43, pi / 2, true);
+  box(-35, 21, -38.86, 27, 6, 0.5, 0x22243e);
+  sign('ARCHIWUM', -35, 21, -38.55, 26, 6);
+  sign('PORT', 69, 21, -182.79, 17, 6);
+  sign('ŻEGLUGA', 38, 7, 45.64, 37, 8, pi);
+  sign('HOTEL', -36.14, 19, -220, 7, 32, pi / 2, true);
   // Catenaries, suspended track beds and dropped ceramic insulators.
   for (const [L, R, y, z] of [
     [-32, 36, 31, -18],
@@ -660,7 +787,7 @@ export function buildCity(scene: T.Scene) {
       for (const X of [L, R]) {
         shaft(reeds, X, z, 3.24, -115, y + 24, copper);
         shaft(reeds, X, z, 3.58, y + 21, y + 23, bronze);
-        box(X, y + 24, z, 0.93, 1.18, 0.93, 0xff793c, light);
+        box(X, y + 24, z, 0.93, 1.18, 0.93, 0xffe9b8, light);
       }
     }
     box(mid, y, z, span, 2.2, 4.3, copper);
@@ -675,7 +802,7 @@ export function buildCity(scene: T.Scene) {
           X = L + t * span;
         const len = 20 - 72 * t * (1 - t);
         box(X, y + len * 0.5 + 1, Z, 0.16, len, 0.16, steel);
-        box(X, y - 0.13, Z, 0.65, 0.43, 0.48, j % 3 ? ivory : 0xffb451, j % 3 ? mass : light);
+        box(X, y - 0.13, Z, 0.65, 0.43, 0.48, j % 3 ? ivory : 0xffe8bf, j % 3 ? mass : light);
       }
     }
   }
@@ -689,7 +816,7 @@ export function buildCity(scene: T.Scene) {
     return -100;
   }
   function roof(x: number, h: number, z: number, w: number, d: number) {
-    box(x, h - 0.26, z, w, 0.52, d, 0x374137, deck);
+    box(x, h - 0.26, z, w, 0.52, d, 0x353957, deck);
     box(x, h - 1.3, z, w - 0.5, 1.7, d - 0.5, tar);
     box(x, (h - 144) / 2, z, w - 4, h + 136, d - 4, ice, panes);
     box(x, h - 3, z, w - 2, 2.8, d - 2, steel);
@@ -697,7 +824,7 @@ export function buildCity(scene: T.Scene) {
       for (let p = 1; p < d; p += 2) {
         box(x + s * (w * 0.5 - 0.12), h + 0.31, z - d * 0.5 + p, 0.08, 0.64, 0.08, steel);
         if (p % 12 === 1)
-          box(x + s * (w * 0.5 - 0.12), h + 0.62, z - d * 0.5 + p, 0.16, 0.14, 0.16, 0xf75c29, light);
+          box(x + s * (w * 0.5 - 0.12), h + 0.62, z - d * 0.5 + p, 0.16, 0.14, 0.16, 0xc3d8ff, light);
       }
       for (const y of [0.12, 0.62]) box(x + s * (w * 0.5 - 0.12), h + y, z, 0.11, 0.077, d, steel);
       for (let p = 1; p < w; p += 2) {
@@ -735,7 +862,7 @@ export function buildCity(scene: T.Scene) {
       0,
       1,
     );
-    deck.push([m, new T.Color(0.23, 0.24, 0.19)]);
+    deck.push([m, new T.Color(0.21, 0.23, 0.33)]);
     for (const s of [-1, 1]) {
       for (const k of [0, 1]) {
         const off = s * (7.12 + k * 0.37);
@@ -751,7 +878,7 @@ export function buildCity(scene: T.Scene) {
         );
       }
       box(x + s * 7.11, y - 0.3, z, 0.16, 1.4, 0.18, tar);
-      if (i % 3 === 0) box(x + s * 6.94, y + 0.17, z, 0.16, 0.24, 0.4, 0xffac49, light);
+      if (i % 3 === 0) box(x + s * 6.94, y + 0.17, z, 0.16, 0.24, 0.4, 0xffebb6, light);
     }
     if (i % 10 === 5) {
       const side = i % 20 === 5 ? -1 : 1;
@@ -778,6 +905,7 @@ export function buildCity(scene: T.Scene) {
     box(x, y + 0.3, z, 1.62, 0.12, 0.24, c, light);
     bloom(x, y + 0.12, z, c, 2.4);
   }
+
   // Night office. The broker keeps the intake grille up, the back wall is full of punched cards.
   for (const s of [-1, 1]) {
     solid(-10 + s * 4.5, 0, 10, 0.33, 4.6, 10);
@@ -787,13 +915,13 @@ export function buildCity(scene: T.Scene) {
       pipe(-10 + s * 4.1, 3.5 + j * 0.17, 5, -10 + s * 4.1, 3.5 + j * 0.17, 15, 0.08);
   }
   solid(-10, 0, 15, 9, 4.6, 0.42);
-  solid(-10, 0, 10.3, 4, 1.05, 1, 0x785332);
+  solid(-10, 0, 10.3, 4, 1.05, 1, 0x303756);
   box(-10, 1.06, 10.3, 4.3, 0.09, 1.17, tar);
   box(-10, 4.62, 10, 10.3, 0.34, 12, tar);
   box(-10, 3.98, 4.91, 9.5, 1.5, 0.48, tar);
   sign('BIURO', -10, 4, 4.62, 6, 1.52, pi);
   box(-8.74, 1.41, 10.3, 0.85, 0.61, 0.61, tar);
-  box(-8.74, 1.41, 9.98, 0.64, 0.47, 0.02, 0x48bb6b, light);
+  box(-8.74, 1.41, 9.98, 0.64, 0.47, 0.02, 0xffd79f, light);
   for (let j = 0; j < 12; j++) box(-8.74, 1.2 + j * 0.036, 9.96, 0.62, 0.014, 0.02, tar);
   for (let i = 0; i < 19; i++)
     for (let j = 0; j < 8; j++) {
@@ -802,7 +930,7 @@ export function buildCity(scene: T.Scene) {
       box(x, y, 14.39, 0.42, 0.36, 0.68, rand() > 0.6 ? steel : stoneGrey);
       box(x, y, 14.03, 0.22, 0.046, 0.05, tar);
     }
-  practical(-10.8, 3, 10.52, 0x64ffa4, 12, 8);
+  practical(-10.8, 3, 10.52, 0xffe4af, 12, 8);
   for (const s of [-1, 1]) {
     const x = s * 5.9;
     pipe(x, 0, -3, x, 4.6, -3, 0.09);
@@ -824,13 +952,13 @@ export function buildCity(scene: T.Scene) {
   register(0, -254, 24, 50, 58, [0, 7, 10, 14, 10, 7, 0]);
   for (const sign of [-1, 1]) register(sign * 7, -243, 7, 21, 42, [-1, 5, 0]);
   box(0, 17.36, -254, 24, 0.72, 26, tar);
-  box(0, 18.9, -241.7, 22, 3.8, 0.45, 0x481b0d);
-  sign('SPÓŁDZIELNIA', 0, 19.25, -240.93, 21, 3.57);
+  box(0, 18.9, -241.7, 22, 3.8, 0.45, 0x232942);
+  sign('PORT NOCNY', 0, 19.25, -240.93, 19, 3.34);
   solid(0, 10, -266, 22, 7, 0.8);
   for (const s of [-1, 1]) {
     solid(s * 11, 10, -254, 0.67, 7, 24);
     solid(s * 8, 10, -242, 6, 7, 0.73);
-    box(s * 10.6, 11, -254, 0.24, 2.1, 24, 0x6a3020);
+    box(s * 10.6, 11, -254, 0.24, 2.1, 24, 0x242641);
     for (let j = 0; j < 5; j++) {
       const z = -245 - j * 4.4;
       box(s * 10.4, 11.55, z, 0.26, 3.1, 2, tar);
@@ -848,10 +976,10 @@ export function buildCity(scene: T.Scene) {
     solid(s * 14, 10, -225, 8, 3, 4, tar);
     for (let j = 0; j < 17; j++)
       box(s * 14 - 3.78 + j * 0.47, 13, -225, 0.46, 0.35, 5.7, j % 2 ? rust : stoneGrey);
-    box(s * 14, 11.9, -222.98, 7.4, 1.42, 0.19, ice, light);
+    box(s * 14, 11.9, -222.98, 7.4, 1.42, 0.19, 0xc5a570, light);
     for (let j = 0; j < 24; j++) box(s * 14 - 3.67 + j * 0.32, 11.9, -222.85, 0.13, 1.49, 0.12, tar);
-    bloom(s * 14, 12, -222.53, jade, 6);
-    sign(s === 1 ? 'MIĘSO' : 'KIOSK', s * 14, 13.88, -223, 6.5, 2);
+    bloom(s * 14, 12, -222.53, 0xe5ac62, 6);
+    sign(s === 1 ? 'BAGAŻ' : 'KIOSK', s * 14, 13.88, -223, 6.5, 2);
     for (let j = 0; j < 4; j++)
       pipe(s * (23 + j * 0.61), 14, -235, s * (23 + j * 0.61), 14, -247, 0.27, rust);
     for (let j = 0; j < 6; j++) cable(s * 9, 21, -242, s * 24, 14, -236 - j, 3.5, 0.046);
@@ -861,13 +989,13 @@ export function buildCity(scene: T.Scene) {
       const z = -249 - j * 9;
       pipe(s * 3, 16.9, z, s * 3, 15.93, z, 0.031);
       box(s * 3, 15.9, z, 2.75, 0.21, 0.42, tar);
-      box(s * 3, 15.76, z, 2.43, 0.1, 0.34, 0x55ffab, light);
-      bloom(s * 3, 15.69, z, 0x19f887, 4);
+      box(s * 3, 15.76, z, 2.43, 0.1, 0.34, 0xffe0aa, light);
+      bloom(s * 3, 15.69, z, 0xffd59e, 4);
     }
   }
-  const windowLight = new T.PointLight(0x8dffff, 23, 8);
+  const windowLight = new T.PointLight(0xa4c6ff, 23, 8);
   windowLight.position.set(-3, 13, -252.75);
-  const windowBack = new T.PointLight(0xff3b19, 15, 7);
+  const windowBack = new T.PointLight(0xffc28f, 15, 7);
   windowBack.position.set(1.55, 12.46, -256);
   scene.add(windowLight, windowBack);
   sign('DOM', 0, 15.51, -241.44, 6.5, 2.31);
@@ -882,7 +1010,7 @@ export function buildCity(scene: T.Scene) {
           return [side * radius * Math.cos(angle), 12.96 + (3.62 - 0.4 * m) * Math.sin(angle), z];
         };
         for (let i = 0; i < 11; i++) {
-          pipe(...path(i), ...path(i + 1), m ? 0.069 : 0.177, m ? 0xdc9851 : steel);
+          pipe(...path(i), ...path(i + 1), m ? 0.069 : 0.177, m ? 0xd2b674 : steel);
           if (i % 2 === 0 && m === 0) pipe(...path(i), path(i)[0], 16.6, z, 0.079, tar);
         }
       }
@@ -900,15 +1028,6 @@ export function buildCity(scene: T.Scene) {
       pipe(x, 14.8, -264.6, x, 16, -265.8, 0.075, rust);
     }
     box(s * 6, 11.06, -234, 3.77, 0.12, 1.76, tar);
-    // Wire saplings among the ash and failed horticulture.
-    for (let i = 0; i < 10; i++) {
-      const x = s * 6 + Math.sin(i * 3.6) * 1.56,
-        z = -234 + Math.cos(i * 1.8) * 0.68;
-      const y = 11.3 + (i % 3) * 0.29;
-      pipe(x, 11, z, x + 0.09, y, z, 0.022, tar);
-      for (const k of [-1, 1])
-        pipe(x + 0.05, y - 0.24, z, x + 0.21 * k, y + 0.19, z + 0.1 * k, 0.013, tar);
-    }
   }
   // Parish broadcasting mast and ceramic insulators.
   solid(145, 18, -150, 12, 4, 12, tar);
@@ -947,16 +1066,16 @@ export function buildCity(scene: T.Scene) {
   for (const s of [-1, 1]) {
     const x = 144 + s * 0.94;
     box(x, 19.68, -142.33, 1.68, 1.29, 0.12, tar);
-    box(x, 19.79, -142.25, 1.42, 0.76, 0.07, 0x23522b, light);
+    box(x, 19.79, -142.25, 1.42, 0.76, 0.07, 0x1f314a, light);
     for (let i = 0; i < 39; i++) {
       const h = 0.06 + Math.abs(Math.sin(i * 0.27)) * rand() * 0.5;
-      box(x - 0.66 + i * 0.034, 19.7 + h * 0.28, -142.2, 0.021, h, 0.036, jade, light);
+      box(x - 0.66 + i * 0.034, 19.7 + h * 0.28, -142.2, 0.021, h, 0.036, 0x89bcf6, light);
     }
-    box(x + s * 0.42, 19.79, -142.17, 0.03, 0.77, 0.03, 0xff4912, light);
+    box(x + s * 0.42, 19.79, -142.17, 0.03, 0.77, 0.03, 0xffefa6, light);
     for (let i = 0; i < 6; i++)
       pipe(x - 0.7 + i * 0.26, 19.2, -142.31, x - 0.7 + i * 0.26, 19.2, -142.04, 0.1);
     pipe(x, 20.4, -143, x, 22.4, -143, 0.038);
-    bloom(x, 19.8, -142.11, jade, 2);
+    bloom(x, 19.8, -142.11, 0x89b0ff, 2);
   }
   // Punched ventilation housings with copper feeders, ducts and warning strobes.
   function machine(x: number, y: number, z: number, w: number, h: number, d: number) {
@@ -1071,48 +1190,142 @@ export function buildCity(scene: T.Scene) {
     );
     if (i === 0) box(-11.65, 1.13, 10.21, 0.125, 0.26, 0.125, rust);
   }
-  // Screen-printed civic posters, torn and repeatedly pasted on top of each other.
-  const ads = ['SŁUŻBA', 'GŁOS', 'PRACA'].map((title, i) => {
-    const g = art(384, 640);
-    g.fillStyle = ['#762513', '#254839', '#755726'][i];
-    g.fillRect(0, 0, 384, 640);
-    g.fillStyle = '#161815';
-    for (let j = 0; j < 14; j++) {
-      g.beginPath();
-      g.moveTo(192, 231);
-      g.lineTo(j * 51 - 140, 640);
-      g.lineTo(j * 51 - 111, 640);
-      g.fill();
-    }
-    g.fillStyle = '#b3ab7f';
+  // Night Line lithographs. The same vessel appears on the station glass.
+  // Twenty-three lit saloon windows on each deck foreshadow the passenger roll.
+  function paperMoon(g: CanvasRenderingContext2D, x: number, y: number, r: number, ink: string) {
+    g.fillStyle = ink;
     g.beginPath();
-    g.moveTo(0, 210);
-    g.quadraticCurveTo(192, 59, 384, 210);
-    g.quadraticCurveTo(192, 361, 0, 210);
+    g.arc(x, y, r, 0, 2 * pi);
     g.fill();
-    for (const [r, ink] of [
-      [79, '#101519'],
-      [54, '#823315'],
-      [32, '#111613'],
-    ] as const) {
+  }
+  function nightFerry(g: CanvasRenderingContext2D, x: number, y: number, k: number) {
+    g.save();
+    g.translate(x, y);
+    g.scale(k, k);
+    const ink = '#071a32',
+      buff = '#f8d99f';
+    g.fillStyle = ink;
+    // Fins, funnels and foremast.
+    for (const v of [-128, -40, 48]) {
+      g.save();
+      g.translate(v, -86);
+      g.transform(1, 0, 0.24, 1, 0, 0);
+      g.fillRect(0, -60, 48, 65);
+      g.fillStyle = '#9b4c41';
+      g.fillRect(0, -48, 48, 31);
+      g.fillStyle = buff;
+      g.fillRect(0, -22, 48, 3);
+      g.restore();
+    }
+    g.fillRect(145, -202, 4, 141);
+    g.fillRect(130, -172, 29, 4);
+    g.beginPath();
+    g.moveTo(145, -202);
+    g.lineTo(92, -190);
+    g.lineTo(145, -183);
+    g.fill();
+    for (let j = 0; j < 3; j++) {
       g.fillStyle = ink;
-      g.beginPath();
-      g.arc(192, 210, r, 0, 2 * pi);
-      g.fill();
+      g.fillRect(-194 - j * 18, -96 + j * 23, 360 + j * 33, 26);
+      g.fillStyle = buff;
+      g.fillRect(-194 - j * 18, -96 + j * 23, 360 + j * 33, 5);
+      if (j > 0) for (let i = 0; i < 23; i++) g.fillRect(-178 + 15 * i, -88 + j * 23, 10, 10);
     }
-    g.fillStyle = '#d4b983';
+    g.fillStyle = ink;
+    g.beginPath();
+    g.moveTo(-277, -27);
+    g.lineTo(166, -27);
+    g.lineTo(278, -63);
+    g.lineTo(220, 39);
+    g.lineTo(-228, 39);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#b46040';
+    g.fillRect(-227, 17, 448, 16);
+    g.fillStyle = buff;
     g.textAlign = 'center';
-    g.font = '900 81px sans-serif';
-    g.fillText(title, 192, 81, 352);
-    g.font = '900 42px monospace';
-    g.fillText(['DLA MIASTA', 'JEST JEDEN', 'TO WOLNOŚĆ'][i], 192, 572, 328);
-    g.font = '17px monospace';
-    g.fillText('URZĄD EWIDENCJI   /   19' + (81 + i), 192, 610, 340);
-    for (let k = 0; k < 12000; k++) {
-      g.fillStyle = rand() < 0.3 ? '#dbd3ab39' : '#10110f40';
-      g.fillRect(rand() * 384, rand() * 640, rand() * 5, rand() * 11);
+    g.font = 'bold 16px serif';
+    g.fillText('N  O  C  N  Y', 164, 4);
+    g.restore();
+  }
+  function patina(g: CanvasRenderingContext2D, n: number) {
+    for (let k = 0; k < n; k++) {
+      g.fillStyle = k % 4 === 0 ? '#ffe4a730' : '#0d142732';
+      g.fillRect(rand() * g.canvas.width, rand() * g.canvas.height, rand() * 5, rand() * 9);
     }
-    return new T.MeshBasicMaterial({ map: texture(g), color: 0x807767 });
+  }
+  const ads = ['G D Y N I A', 'B Y T O M', 'H E L'].map((title, i) => {
+    const g = art(384, 640),
+      cream = '#ffe4a2';
+    const sky = g.createLinearGradient(0, 0, 0, 452);
+    sky.addColorStop(0, ['#132044', '#221839', '#0c3039'][i]);
+    sky.addColorStop(1, ['#4cacbb', '#f6a279', '#ebd48f'][i]);
+    g.fillStyle = sky;
+    g.fillRect(0, 0, 384, 640);
+    for (let j = 0; j < 70; j++) paperMoon(g, rand() * 384, rand() * 293, rand() * 1.7, cream);
+    paperMoon(g, 252 - i * 67, 241, 114, cream);
+    // A funicular over the estuary, a packet liner, a lighthouse.
+    if (i === 0) nightFerry(g, 194, 370, 0.69);
+    if (i === 1) {
+      g.fillStyle = '#181939';
+      for (let j = 0; j < 5; j++) {
+        g.fillRect(35 + 72 * j, 278, 12, 142);
+        g.fillRect(30 + 72 * j, 294, 22, 24);
+      }
+      g.fillRect(0, 301, 384, 16);
+      for (let j = 0; j < 3; j++) {
+        const x = 30 + j * 94;
+        g.fillRect(x, 262, 88, 39);
+        g.fillStyle = cream;
+        for (let w = 0; w < 6; w++) g.fillRect(x + 6 + w * 13, 269, 7, 13);
+        g.fillStyle = '#181939';
+      }
+      g.fillRect(270, 194, 29, 77);
+      g.fillRect(282, 157, 5, 49);
+    }
+    if (i === 2) {
+      g.fillStyle = cream;
+      g.beginPath();
+      g.moveTo(243, 182);
+      g.lineTo(0, 135);
+      g.lineTo(0, 216);
+      g.fill();
+      g.fillStyle = '#112037';
+      g.beginPath();
+      g.moveTo(193, 398);
+      g.lineTo(234, 168);
+      g.lineTo(267, 168);
+      g.lineTo(296, 398);
+      g.fill();
+      g.fillRect(214, 194, 66, 10);
+      g.fillRect(222, 161, 54, 8);
+      g.fillStyle = cream;
+      g.fillRect(239, 172, 19, 17);
+      g.fillRect(245, 233, 5, 19);
+    }
+    g.fillStyle = '#122038';
+    g.fillRect(0, 389, 384, 251);
+    for (let w = 0; w < 79; w++) {
+      g.fillStyle = w % 4 ? '#458499' : cream;
+      g.fillRect(rand() * 384, 392 + rand() * 82, rand() * 103, 1 + rand() * 3);
+    }
+    g.textAlign = 'center';
+    g.fillStyle = cream;
+    g.font = '900 67px serif';
+    g.fillText(title, 192, 87, 312);
+    g.font = 'bold 29px monospace';
+    g.fillText(['POCZTOWIEC', 'LINIA NOCNA', 'LATARNIA'][i], 192, 556, 318);
+    g.font = '20px serif';
+    g.fillText('BILET  •  05.00  •  MIEJSCE 06', 192, 593);
+    g.strokeStyle = cream;
+    g.lineWidth = 11;
+    g.strokeRect(7, 7, 370, 626);
+    g.lineWidth = 2;
+    g.strokeRect(20, 20, 344, 600);
+    patina(g, 15700);
+    const map = texture(g);
+    map.colorSpace = T.SRGBColorSpace;
+    return new T.MeshBasicMaterial({ map, color: 0xb3a990 });
   });
   const paperGeo = new T.PlaneGeometry(1, 1);
   function paste(x: number, y: number, z: number, w: number, h: number, a: number, i: number) {
@@ -1126,7 +1339,7 @@ export function buildCity(scene: T.Scene) {
     for (let j = 0; j < 3; j++) {
       paste(s * (6.82 + j * 1.43), 12.1, -241.57, 1.36, 2.29, 0, j + (s === 1 ? 1 : 0));
       if (j === 2) paste(s * 8.84, 12.4, -265.48, 1.89, 3.2, 0, j + 1);
-      paste(-10 + s * 4.09, 2.21, 8 + j * 1.67, 1.26, 1.92, (-s * pi) / 2, j + 2);
+      paste(-10 + s * 4.09, 2.21, 8 + j * 1.67, 1.26, 1.92, (-s * pi) / 2, j + (s > 0 ? 2 : 0));
     }
     paste(s * 17, 3.86, -5.93, 2.23, 3.52, 0, s + 1);
     pipe(s * 17, 2, -6, s * 17, 5.7, -6, 0.09, tar);
@@ -1163,13 +1376,16 @@ export function buildCity(scene: T.Scene) {
     g.fillText(label, width / 2, schedule ? 61 : height * 0.515, width - 105);
     if (schedule) {
       const stops = ['CHORZÓW', 'GLIWICE', 'ZABRZE', 'KATOWICE', 'KRAKÓW', 'LUBLIN', 'WARSZAWA'];
-      const starts = ['00:27', '01:05', '03:14', '05:00', '06:15', '06:44', '07:20'];
+      const starts =
+        label === 'PRZYJAZDY'
+          ? ['00:03', '00:42', '02:50', '04:37', '05:53', '06:20', '06:58']
+          : ['00:27', '01:05', '03:14', '05:00', '06:15', '06:44', '07:20'];
       g.textAlign = 'left';
       g.font = 'bold 43px monospace';
       stops.forEach((stop, i) => {
         const Y = 100 + ((height - 134) * i) / 7;
         const H = (height - 134) / 7 - 5;
-        g.fillStyle = i === 3 ? '#80371c' : '#080b0a';
+        g.fillStyle = i === 3 ? '#36517a' : '#080b17';
         g.fillRect(30, Y, 708, H);
         g.fillStyle = i === 3 ? '#fffebc' : '#afa786';
         g.fillText(starts[i] + '  ' + stop, 48, Y + H / 2);
@@ -1208,10 +1424,15 @@ export function buildCity(scene: T.Scene) {
     paper.rotation.y = a;
     scene.add(paper);
   }
-  const brass = 0xaf8048,
-    ox = 0x577365;
-  plate(-10, 0.64, 9.784, 2.36, 0.48, pi, 'BIURO   •   06', '#e7c88a', '#382113');
-  plate(-13, 2.25, 13.96, 2.06, 2.08, pi, 'ODJAZDY', '#deb86e', '#21251d', true);
+  const brass = 0xe9b76b,
+    ox = 0xb49a65;
+  plate(-10, 0.64, 9.784, 2.36, 0.48, pi, 'BIURO   •   06', '#eed39d', '#171d38');
+  plate(-8.23, 2.25, 13.96, 2.06, 2.08, pi, 'PRZYJAZDY', '#e8d3a8', '#17253b', true);
+  plate(-11.72, 2.25, 13.96, 2.06, 2.08, pi, 'ODJAZDY', '#e8d3a8', '#17253b', true);
+  for (const s of [-1, 1]) {
+    paste(-10 + s * 2.18, 2.22, 11.38, 1.38, 2.3, pi, s < 0 ? 2 : 0);
+    box(-10 + s * 2.18, 2.21, 11.53, 1.54, 2.46, 0.18, brass);
+  }
   // Fluted ticket window with a brass grille and rolled trim. Leave the
   // centre of the frame clear so the clerk's gesture reads from the entrance.
   for (const s of [-1, 1]) {
@@ -1224,9 +1445,9 @@ export function buildCity(scene: T.Scene) {
     }
     for (let j = 0; j < 4; j++) box(x, 0.31 + j * 0.19, 10.3, 0.08, 0.026, 1.12, brass);
     for (let j = 0; j < 9; j++)
-      box(-10 + s * (1.28 + j * 0.082), 0.53, 9.79, 0.045, 0.92, 0.052, 0x765330);
+      box(-10 + s * (1.28 + j * 0.082), 0.53, 9.79, 0.045, 0.92, 0.052, 0xb38b52);
   }
-  for (const y of [0.13, 0.22, 0.95, 1.08, 3.16, 3.24]) pipe(-12, y, 9.756, -8, y, 9.756, 0.031, brass);
+  for (const y of [0.13, 0.22, 0.95, 1.08]) pipe(-12, y, 9.756, -8, y, 9.756, 0.031, brass);
   for (let i = 0; i < 24; i++) {
     const point = (j: number): [number, number, number] => [
       -10 + 1.25 * Math.cos((j * pi) / 24),
@@ -1264,6 +1485,7 @@ export function buildCity(scene: T.Scene) {
     dial.position.set(x, y, z);
     scene.add(dial);
     const other = dial.clone();
+    other.rotation.y = pi;
     other.position.z = z - 0.1;
     scene.add(other);
     // A one-centimetre gap loses depth precision across the 250 m concourse.
@@ -1306,8 +1528,9 @@ export function buildCity(scene: T.Scene) {
   }
   pipe(cx, cy, cz - 4, cx, cy, cz + 3.56, 10, tar);
   clock(cx, cy, cz + 4, 8.8);
-  bloom(cx, cy, cz + 5, 0xff9535, 41);
-  clock(-10, 3.17, 10.15, 0.39);
+  bloom(cx, cy, cz + 5, 0xffdec4, 41);
+  for (const y of [3.15, 3.24]) pipe(-12, y, 10.52, -8, y, 10.52, 0.036, brass);
+  clock(-10, 2.94, 10.15, 0.39);
   // Aluminium roll shutters, peeling painted stall signs and service counters.
   for (const s of [-1, 1]) {
     const base = s * 14;
@@ -1319,8 +1542,8 @@ export function buildCity(scene: T.Scene) {
     for (let j = 0; j < 7; j++) {
       const a = base - 3.3 + j * 1.08;
       pipe(a, 12.85, -222.81, a, 12.41, -221.8, 0.023, brass);
-      box(a, 12.51, -222.43, 0.99, 0.11, 1.16, j % 2 ? 0x992d25 : 0xc2a468);
-      box(a, 12.37, -221.87, 0.984, 0.28, 0.063, j % 2 ? 0x992d25 : 0xc2a468);
+      box(a, 12.51, -222.43, 0.99, 0.11, 1.16, j % 2 ? 0x393455 : 0xc2a468);
+      box(a, 12.37, -221.87, 0.984, 0.28, 0.063, j % 2 ? 0x393455 : 0xc2a468);
     }
     plate(base, 10.58, -222.78, 3.9, 0.58, 0, s > 0 ? 'KARTKI  •  1986' : 'GAZETY  •  BILETY');
     plate(base, 11.93, -222.82, 2.62, 0.57, 0, 'ZAMKNIĘTE', '#f4dab2', '#781b13');
@@ -1346,92 +1569,216 @@ export function buildCity(scene: T.Scene) {
   plate(144, 20.42, -142.32, 2.51, 0.22, 0, 'POLSKIE RADIO   /   06');
   plate(-6.21, 12.34, -265.22, 2.15, 2.94, 0, 'ODJAZDY', '#a89c76', '#201e15', true);
   clock(6.21, 12.58, -265.18, 1.15);
-  // The line marks are cut into a leaded window, lit by the red sun beyond the flats.
-  const g = art(1024, 768);
-  g.fillStyle = '#120c0b';
-  g.fillRect(0, 0, 1024, 768);
-  g.translate(512, 352);
-  const lead = '#130f0e';
-  g.strokeStyle = lead;
-  for (let i = 0; i < 64; i++) {
-    const a = (i * pi) / 32;
-    for (let j = 0; j < 7; j++) {
-      const r = 211 + j * 71,
-        l = r + 71;
-      g.fillStyle = ['#451311', '#6a2b1b', '#a74721', '#613420', '#421d14', '#704326'][
-        (17 * i + j * 7) % 6
-      ];
-      g.beginPath();
-      g.moveTo(r * Math.sin(a), r * Math.cos(a));
-      g.arc(0, 0, l, pi / 2 - a, pi / 2 - a - pi / 32, true);
-      g.arc(0, 0, r, pi / 2 - a - pi / 32, pi / 2 - a);
-      g.closePath();
-      g.fill();
-      g.lineWidth = j === 0 ? 4 : 5;
-      g.stroke();
+  // Left luggage. The cases share brass corner plates, two leather
+  // straps, a paper check and a hand grip secured to riveted sockets.
+  function caseAt(x: number, y: number, z: number, w: number, h: number, d: number, body: number) {
+    box(x, y + h * 0.5, z, w, h, d, body);
+    box(x, y + h * 0.73, z, w + 0.015, 0.029, d + 0.015, 0x291921);
+    for (const side of [-1, 1]) {
+      const a = x + side * w * 0.32;
+      box(a, y + h * 0.5, z, w * 0.075, h + 0.025, d + 0.028, 0x35252b);
+      box(a, y + h * 0.71, z + d * 0.5 + 0.02, 0.073, 0.056, 0.018, brass);
+      const b = x + side * w * 0.483;
+      for (const row of [0.07, 0.93]) {
+        box(b, y + h * row, z, 0.052, h * 0.14, d + 0.03, brass);
+      }
+      pipe(x + 0.09 * side, y + h, z, x + 0.09 * side, y + h + 0.067, z, 0.019, brass);
     }
+    box(x - 0.07, y + h * 0.44, z + d * 0.5 + 0.006, 0.096, 0.117, 0.018, 0xd5bd8b);
+    pipe(x - 0.099, y + h + 0.067, z, x + 0.099, y + h + 0.067, z, 0.021, 0x331d19);
   }
-  function ring(radius: number, col: string) {
-    g.fillStyle = col;
-    g.beginPath();
-    g.arc(0, 0, radius, 0, pi * 2);
-    g.fill();
+  // Ribbed opal sconces, anchored in twin collars of marine brass.
+  function sconce(x: number, y: number, z: number, h: number) {
+    const r = h * 0.084;
+    pipe(x, y - h * 0.55, z, x, y + h * 0.55, z, r, 0x80502e);
+    for (const q of [-1, 1]) {
+      for (let j = 0; j < 3; j++) {
+        const y0 = y + q * h * (0.44 + j * 0.042);
+        pipe(x, y0, z, x, y0 + h * 0.035, z, r * (1.48 - j * 0.18), brass);
+      }
+    }
+    for (let j = 0; j < 8; j++) {
+      const a = j * pi * 0.25;
+      box(x + r * Math.cos(a), y, z + r * Math.sin(a), r * 0.46, h * 0.92, r * 0.46, 0xffdead, light);
+    }
+    bloom(x, y, z, 0xffcd9b, h * 1.98);
   }
-  ring(256, lead);
-  ring(249, '#ffc278');
-  ring(244, lead);
-  for (let i = 0; i < 60; i++) {
-    g.fillStyle = i % 5 ? '#c9824a' : '#f6edbc';
-    g.fillRect(-2, -239, 4, i % 5 ? 11 : 24);
-    g.rotate(pi / 30);
-  }
-  ring(211, '#eff3ae');
-  ring(206, '#ff3606');
-  g.save();
-  g.translate(-14, -17);
-  ring(164, '#1a090a');
-  ring(147, '#3e0c0c');
-  ring(143, '#120f0e');
-  g.restore();
-  for (let i = 0; i <= 8; i++) g.fillRect(-512 + i * 128 - 3, -352, 6, 768);
-  for (let i = 0; i < 8; i++) g.fillRect(-512, -300 + 100 * i, 1024, 4);
   for (const s of [-1, 1]) {
-    const rail = s * 48;
-    g.fillStyle = lead;
-    g.fillRect(rail - 12, -352, 24, 768);
-    g.fillStyle = '#e8bf85';
-    g.fillRect(rail - 2, -352, 4, 768);
-    for (let k = 0; k < 4; k++) {
-      g.beginPath();
-      g.moveTo(rail, 60 - k * 29);
-      g.lineTo(rail + s * 64, -7 - k * 29);
-      g.lineTo(rail + s * 127, -7 - k * 29);
-      g.lineTo(rail + s * 127, 6 - k * 29);
-      g.lineTo(rail + s * 70, 6 - k * 29);
-      g.lineTo(rail, 81 - k * 29);
-      g.fill();
+    const x = -10 + s * 2.28;
+    sconce(x, 2.12, 10.27, 0.98);
+    box(x, 1.4, 10.57, 0.59, 2.8, 0.42, 0x25324a);
+    for (let i = 0; i < 10; i++) {
+      const edgeX = -10 + s * (0.45 + 0.165 * i);
+      pipe(-10 + s * (0.33 + i * 0.025), 3.15, 10.52, edgeX, 4.47, 10.52, 0.026, brass);
+    }
+    pipe(x, 1.47, 10.22, x, 1.47, 10.64, 0.045, brass);
+    pipe(x, 2.68, 10.22, x, 2.68, 10.64, 0.045, brass);
+    const pillar = s * 4.38;
+    for (let k = 0; k < 6; k++) {
+      const a = pillar + s * 0.188 * k;
+      box(a, 13, -265.19, 0.14, 6.6, 0.28, 0x25324a);
+      pipe(a, 11.7, -264.49, a, 14.05 + k * 0.31, -264.49, 0.037, brass);
+    }
+    sconce(s * 5.62, 13.23, -264.34, 1.64);
+    for (const z of [-248, -256, -264]) sconce(s * 9.54, 14.12, z + 0.2, 1.32);
+    // The lost property office is shut. Coffee is still being served across the aisle.
+    if (s === 1) {
+      plate(6, 10.59, -232.96, 3.52, 0.59, 0, 'BAGAŻ  •  06', '#f9dba1', '#202644');
+      for (const x of [4.27, 7.73]) {
+        pipe(x, 11.13, -234.35, x, 12.6, -234.35, 0.056, brass);
+        pipe(x, 11.13, -233.12, x, 12.6, -233.12, 0.056, brass);
+      }
+      box(6, 12.52, -233.7, 3.63, 0.09, 1.4, brass);
+      caseAt(5.23, 12.58, -233.54, 1.41, 0.71, 0.59, 0x713131);
+      caseAt(6.61, 12.58, -233.47, 1.09, 0.56, 0.66, 0x385a56);
+      caseAt(6.52, 13.15, -233.42, 0.77, 0.38, 0.52, 0x91522d);
+      for (let i = 0; i < 3; i++) {
+        const X = 6 * s + (i - 1) * 1.15;
+        caseAt(X, 11.13, -233.63, 0.97, 0.61, 0.48, [0x773942, 0x36405f, 0x8b623d][i]);
+        if (i === 1) caseAt(X + 0.1, 11.74, -233.63, 0.62, 0.36, 0.4, 0x946039);
+      }
+    }
+    caseAt(5.05 * s, 10, -264.06, 1.21, 0.72, 0.57, 0x804335);
+    caseAt(4.85 * s, 10.73, -264.06, 0.7, 0.46, 0.43, 0x414951);
+    caseAt(-10 + s * 3.35, 0, 10.55, 0.84, 0.48, 0.41, s < 0 ? 0x793338 : 0x2b4660);
+    for (let j = 0; j < 4; j++) {
+      const z = -245 - j * 5;
+      // Lit portholes down the gallery.
+      pipe(8.5 * s, 16.7, z, 8.5 * s, 14.86, z, 0.034, brass);
+      pipe(8.5 * s, 14.88, z, 8.5 * s, 14.65, z, 0.26, brass);
+      box(8.5 * s, 14.63, z, 0.36, 0.13, 0.36, 0xffedbb, light);
     }
   }
-  for (let i = 0; i < 46000; i++) {
-    g.fillStyle = i % 3 ? '#100b0c32' : '#ffdb942b';
-    g.fillRect(rand() * 1024 - 512, rand() * 768 - 352, rand() * 6, rand() * 13);
+  // Buffet car counter, with a pair of banded urns and paper cups.
+  for (const x of [-7.86, -4.14]) {
+    pipe(x, 11.1, -234.4, x, 13.14, -234.4, 0.072, brass);
+    pipe(x, 11.1, -233.28, x, 13.14, -233.28, 0.057, brass);
+    pipe(x, 12.3, -233.28, x, 13.17, -234.4, 0.044, brass);
   }
+  for (let j = 0; j < 11; j++) {
+    const x = -7.8 + j * 0.36,
+      c = j % 2 ? 0x92293b : 0xeed094;
+    box(x, 13.18, -234, 0.36, 0.19, 2.28, c);
+    box(x, 12.98, -232.9, 0.36, 0.32, 0.079, c);
+  }
+  plate(-6, 13.27, -232.8, 3.46, 0.68, 0, 'KAWA  •  HERBATA', '#fff2cb', '#632439');
+  plate(-6, 10.56, -232.96, 3.45, 0.66, 0, 'BUFET NOCNY', '#fae0ac', '#632439');
+  box(-6, 12.82, -233.4, 3.62, 0.092, 0.17, 0xffe498, light);
+  bloom(-6, 12.76, -233.2, 0xffcc72, 3.6);
+  for (const x of [-7.33, -6.65]) {
+    pipe(x, 11.12, -233.72, x, 12.02, -233.72, 0.265, 0xb77542);
+    for (const y of [11.18, 11.25, 11.88, 12.01]) pipe(x, y, -233.72, x, y + 0.06, -233.72, 0.28, brass);
+    pipe(x, 12.07, -233.72, x, 12.18, -233.72, 0.064, tar);
+    pipe(x, 11.39, -233.44, x, 11.39, -233.23, 0.047, brass);
+    pipe(x, 11.34, -233.23, x, 11.5, -233.23, 0.043, tar);
+  }
+  for (let j = 0; j < 8; j++) {
+    const x = -6.22 + j * 0.22,
+      z = -233.39 - (j % 2) * 0.21,
+      h = 11.3 + (j % 3) * 0.056;
+    pipe(x, 11.12, z, x, h, z, 0.082, ivory);
+    pipe(x, h - 0.08, z, x, h - 0.04, z, 0.085, 0x89374a);
+    pipe(x, h, z, x, h + 0.008, z, 0.066, tar);
+  }
+  // Before the flood, the rail company sold through tickets to the coast.
+  // A sea crossing on leaded glass over the last waiting room.
+  const g = art(1024, 768);
+  const sky = g.createLinearGradient(0, 0, 0, 768);
+  sky.addColorStop(0, '#111b36');
+  sky.addColorStop(0.56, '#3989ab');
+  sky.addColorStop(0.79, '#ecbd76');
+  sky.addColorStop(1, '#1d324d');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 1024, 768);
+  const goldInk = '#efd39b',
+    lead = '#071328';
+  for (let j = 0; j < 145; j++) paperMoon(g, rand() * 1024, rand() * 481, rand() * 2.8, goldInk);
+  // Radiating amber and silver panes around the moon.
+  for (let i = 0; i < 44; i++) {
+    const a = (i * pi) / 22;
+    g.beginPath();
+    g.moveTo(512, 365);
+    g.arc(512, 365, 770, a, a + pi / 22);
+    g.closePath();
+    g.fillStyle = i % 2 ? '#ffed9d15' : '#00063732';
+    g.fill();
+    g.strokeStyle = '#07132891';
+    g.lineWidth = 3.7;
+    g.stroke();
+  }
+  for (let i = 0; i < 6; i++) {
+    g.beginPath();
+    g.arc(512, 365, 261 + i * 69, 0, pi * 2);
+    g.stroke();
+  }
+  for (const [r, color] of [
+    [239, lead],
+    [234, goldInk],
+    [226, lead],
+    [218, '#42748b'],
+    [201, lead],
+    [195, '#ffe4a4'],
+  ] as const)
+    paperMoon(g, 512, 365, r, color);
+  for (let i = 0; i < 60; i++)
+    paperMoon(
+      g,
+      512 + 209 * Math.sin((i * pi) / 30),
+      365 + 209 * Math.cos((i * pi) / 30),
+      i % 5 ? 2.9 : 6,
+      goldInk,
+    );
+  for (let i = 0; i < 7; i++) {
+    g.fillStyle = '#d08c57';
+    g.fillRect(370 - 7 * i, 365 + i * 15, 284 + 14 * i, i * 1.33);
+  }
+  nightFerry(g, 511, 515, 1.55);
+  for (let j = 0; j < 6; j++)
+    for (let i = -1; i < 10; i++) {
+      g.beginPath();
+      g.arc(i * 128 + (j % 2) * 64, 622 + j * 33, 95, pi, 2 * pi);
+      g.fillStyle = ['#153451', '#225069', '#47798b'][j % 3];
+      g.fill();
+      g.strokeStyle = lead;
+      g.lineWidth = 6;
+      g.stroke();
+      for (let k = 0; k < 3; k++) {
+        g.beginPath();
+        g.arc(i * 128 + (j % 2) * 64, 622 + j * 33, 85 - k * 13, pi, 2 * pi);
+        g.strokeStyle = k === 0 ? goldInk : lead;
+        g.lineWidth = 3;
+        g.stroke();
+      }
+    }
+  g.strokeStyle = lead;
+  g.lineWidth = 27;
+  g.strokeRect(8, 8, 1008, 752);
+  g.strokeStyle = goldInk;
+  g.lineWidth = 5;
+  g.strokeRect(19, 19, 986, 730);
+  for (const x of [88, 206, 818, 936]) {
+    g.fillStyle = lead;
+    g.fillRect(x - 5, 18, 10, 732);
+    g.fillStyle = goldInk;
+    g.fillRect(x - 1, 18, 2, 732);
+  }
+  patina(g, 50000);
   const glass = texture(g);
   glass.colorSpace = T.SRGBColorSpace;
   const windowPane = new T.Mesh(paperGeo, new T.MeshBasicMaterial({ map: glass, fog: false }));
   windowPane.scale.set(8.1, 6.075, 1);
   windowPane.position.set(0, 13.39, -265.43);
   scene.add(windowPane);
-  bloom(0.42, 13.66, -265.12, 0xcf290b, 7);
+  bloom(0.42, 13.66, -265.12, 0x8db3ee, 5);
   for (const s of [-1, 1]) {
     box(s * 3.76, 13.7, -265.31, 0.1, 6.2, 0.18, brass);
     box(s * 4.04, 13.7, -265.28, 0.34, 6.4, 0.3, tar);
     for (let k = 0; k < 9; k++) {
       const z = -257 - k * 0.41;
-      box(s * 10.45, 14.68, z, 0.14, 2.53, 0.34, s < 0 ? 0x8bfce8 : 0x143632, light);
+      box(s * 10.45, 14.68, z, 0.14, 2.53, 0.34, s < 0 ? 0xddebff : 0x394877, light);
     }
   }
-  bloom(-10, 14.21, -258.48, 0x6affdb, 8);
+  bloom(-10, 14.21, -258.48, 0x98bcff, 8);
   // Dust caught by the clerestory. Project the same gaps as the light on the tiles.
   const beam = new T.Mesh(
     new T.PlaneGeometry(1, 1),
@@ -1459,7 +1806,7 @@ export function buildCity(scene: T.Scene) {
         float cone=pow(1.-q.x,1.51)*smoothstep(.0,.21,min(q.y,1.-q.y));
         float gaps=smoothstep(.013,.23,abs(fract(q.y*4.)-.5));
         float dust=texture2D(stone,q*vec2(.072,.63)+clock*.008).r;
-        gl_FragColor=vec4(.42,.97,.86,cone*(.11+.24*dust)*gaps*smoothstep(1.,3.,gl_FragCoord.z/gl_FragCoord.w));
+        gl_FragColor=vec4(.77,.84,.98,cone*(.11+.24*dust)*gaps*smoothstep(1.,3.,gl_FragCoord.z/gl_FragCoord.w));
       }
     `,
     }),
@@ -1480,11 +1827,11 @@ export function buildCity(scene: T.Scene) {
       const z = id ? -256.81 : -246.04,
         y = id ? 11.9 : 11.48;
       box(x, y - 0.48, z, 0.95, 0.77, 0.12, tar);
-      box(x, y - 0.47, z + 0.09, 0.74, 0.5, 0.08, 0x186363, light);
+      box(x, y - 0.47, z + 0.09, 0.74, 0.5, 0.08, 0x293858, light);
       for (let j = 0; j < 8; j++) {
         const X = x - 0.3 + j * 0.085;
         const h = 0.14 + Math.abs(Math.cos(X * 7)) * 0.19;
-        box(X, y - 0.66 + h * 0.5, z + 0.144, 0.046, h, 0.014, j === 4 ? 0xff5229 : 0x95e5ae, light);
+        box(X, y - 0.66 + h * 0.5, z + 0.144, 0.046, h, 0.014, j === 4 ? 0xffd78c : 0x91b3c9, light);
       }
       for (const k of [-1, 1]) {
         pipe(x + k * 0.56, y - 0.18, z, x + k * 0.56, y - 0.8, z, 0.043, brass);
@@ -1496,7 +1843,7 @@ export function buildCity(scene: T.Scene) {
             0.19,
             0.056,
             0.085,
-            i === 3 ? 0xde4e27 : stoneGrey,
+            i === 3 ? 0xffd394 : stoneGrey,
             i === 3 ? light : mass,
           );
       }
@@ -1585,7 +1932,7 @@ export function buildCity(scene: T.Scene) {
            (world.x< -5.5&&world.x> -14.5&&world.z>5.&&world.z<15.&&world.y<4.6))fade=0.;
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
-      fragmentShader: 'varying float fade;void main(){gl_FragColor=vec4(.77,.89,.69,fade*.18);}',
+      fragmentShader: 'varying float fade;void main(){gl_FragColor=vec4(.65,.78,.96,fade*.18);}',
     }),
   );
   rain.frustumCulled = false;
@@ -1598,17 +1945,22 @@ export function buildCity(scene: T.Scene) {
   });
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   rain.visible = !still;
+  let call: number | null = null;
   return {
     blocks,
     floor,
+    broadcast(start: number | null) {
+      call = start;
+    },
     update(_dt: number, t: number, phase: number) {
+      uni.callRadius.value = call === null ? -1 : still ? 1200 : (t - call) * 23;
       uni.clock.value = still ? 0 : t;
       uni.dawn.value = phase;
       hemi.intensity = 1.45 + phase * 0.66;
       moon.color.setRGB(
-        0.85,
-        0.99 - 0.44 * clamp((phase - 0.72) / 0.28, 0, 1),
-        0.59 - 0.36 * clamp((phase - 0.72) / 0.28, 0, 1),
+        0.91,
+        0.88 - 0.13 * clamp((phase - 0.72) / 0.28, 0, 1),
+        0.99 - 0.37 * clamp((phase - 0.72) / 0.28, 0, 1),
       );
     },
   };
