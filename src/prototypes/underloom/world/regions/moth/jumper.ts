@@ -31,7 +31,7 @@ const dish = (m: Parameters<Shape>[0], x: number, y: number, z: number, R: numbe
 function folded(m: Parameters<Shape>[0], x: number, y: number, z: number, w: number, d: number, foot: number, n0: number) {
   const n = Math.max(1, Math.round((y - foot) / 0.86)),
     t = (y - foot) / n,
-    N = 16,
+    N = 12,
     // A square with its corners slept on, `e` metres in.
     rim = (a: number, e: number): [number, number] => {
       const [c, s] = [Math.cos(a), Math.sin(a)];
@@ -64,7 +64,7 @@ function folded(m: Parameters<Shape>[0], x: number, y: number, z: number, w: num
       m.poly(Array.from({ length: N }, (_, k) => ((q): P => [q[0], t - 0.005, q[1]])(rim((-k / N) * tau, 0.24))), { tex: 'stockinet', tint: shade(tint, 0.94), solid: false, cell: 99, uv: 1.6, glow: 0.05 });
       if (!top) return;
       const wool = deco({ tex: 'stockinet', tint: shade(tint, 0.86), uv: 1.6, glow: 0.05 }),
-        rib = deco({ tex: 'corduroy', tint: shade([0xe88878, 0x7898c8, 0xd8a058][n0 % 3], 1), uv: 1, glow: 0.08 }),
+        rib = deco({ tex: 'corduroy', tint: n0 ? [0xe88878, 0x7898c8, 0xd8a058][n0 % 3] : CLIMB, uv: 1, glow: n0 ? 0.08 : 0.5 }),
         k = n0 % 2 ? 1 : -1,
         ring = (R: number, up: number) => Array.from({ length: 13 }, (_, q): P => [Math.cos((q / 12) * tau) * R - k * 0.5, t + up, Math.sin((q / 12) * tau) * R * 0.62 - d * 0.24]);
       tube(m, ring(0.5, 0.05), () => 0.085, rib, { n: 6, caps: false });
@@ -125,7 +125,7 @@ export const casemakers: Shape = (m, r) => {
   stitching(m, laid(r, ground, { step: 1.25, z: [-7.6, 15.45] }), down.pts.filter((p) => p[0] < 13.6 && p[2] > 0.8), { side: 1.5, tint: CLIMB, wide: 0.3, every: 2.4, glow: 0.16, hole: 0x4a4070 });
 
   /* The wall behind the street: the body of it, folded over at the top, in ribs. Behind that a slot goes down to the way on. */
-  const body: Coat = { tex: 'stockinet', tint: 0xccc4dc, solid: 'cloth', cell: 4 },
+  const body: Coat = { tex: 'stockinet', tint: 0xccc4dc, solid: 'cloth', cell: 6 },
     darned = (x: number, y: number) => 1 - Math.hypot((x - DARN.x) / DARN.rx, (y - DARN.y) / DARN.ry);
   m.box(-8, 0, -8.2, 19.4, 18.2, 1.2, body);
   m.box(9.6, 0, -8.2, 15.8, 24.4, 1.2, body);
@@ -165,21 +165,24 @@ export const casemakers: Shape = (m, r) => {
   /* Behind it: down, fold by fold, or up again. */
   r.floor({ tex: 'stockinet', tint: 0xc0b8d8, solid: 'cloth', cell: 3 }, { y: 0.02 });
   for (let i = 0; i < 10; i++) {
-    const [x, y, z] = [14.6 - i * 2.9, 1.7 + i * 1.72, -10.9 - (i % 2) * 2.2],
-      foot = i < 3 ? 0 : i * 1.72 - 3;
-    folded(m, x - (i === 2 ? 0.4 : 0), y, z, 2.7, 3.1, foot, i);
+    // (The first two stand the other way about, so that from the door one sees the first of them, and its cuff.)
+    const [x, y, z] = [14.6 - i * 2.9, 1.7 + i * 1.72, i === 0 ? -13.3 : i === 1 ? -11.2 : -10.9 - (i % 2) * 2.2],
+      foot = i < 3 ? 0 : y - 1.72;
+    if (i) folded(m, x - (i === 2 ? 0.4 : 0), y, z, 2.7, 3.1, foot, i);
+    else m.at(x, 0, z, -Math.PI / 2, () => folded(m, 0, y, 0, 3.1, 2.7, foot, i));
     if (!foot) continue;
     // The upper ones lie on buttons that hang by their thread, like scales.
     dish(m, x, foot - 0.36, z, 1.9, i);
-    for (const e of [-1, 1]) m.bar([x + e * 1.75, foot - 0.2, z + 0.3], [x + e * 0.3, 31, z + 0.1], 0.07, deco({ tex: 'twist', tint: 0xe8d8e0, uv: 0.6, glow: 0.1 }), 5);
+    // Each hangs in a sling of thread, and one sees it go up from there.
+    tube(m, [[x - 1.98, 31, z], [x - 1.98, foot - 0.2, z], [x - 1.3, foot - 0.44, z], [x + 1.3, foot - 0.44, z], [x + 1.98, foot - 0.2, z], [x + 1.98, 31, z]], () => 0.1, deco({ tex: 'twist', tint: 0xffe8d0, uv: 0.6, glow: 0.45 }), { n: 5 });
   }
-  k.lanternPost(m, r, 5.2, 0, -14.4, { kind: 'post', h: 2.8 });
+  k.lanternPost(m, r, 10, 0, -15, { kind: 'post', h: 2.8 });
+  stitching(m, () => 0.04, [[2.6, 0, -13], [5, 0, -13.2], [8.4, 0, -13.7], [12.4, 0, -13.5]], { side: 0, tint: CLIMB, wide: 0.3, every: 2.2, glow: 0.3, hole: 0x4a4070 });
   glimmer(m, 3, 9, -12, 20, 1.7, 0xf4d4c8);
-  // The Case-Makers have been here too: a line of lamps along the way up, and a house or two on the floor of it.
+  // The Case-Makers have been here too: a line of lamps along the way up.
   strand(m, r, [16.6, 7.6, -15.2], [2.6, 14.6, -15.3], 7);
-  cased(m, r, -3.6, 0.02, -14.2, 3.2, 0xd8a890);
   k.nook(m, r, 0.6, 0.02, -14.6, 'mushrooms', { s: 1.8 });
-  k.nook(m, r, -12.4, 0.02, -13.4, 'buttons', { s: 2 });
+  m.lamp(12.2, 3.4, -13.9, 0xffc890, 8, 3);
 
   /* Round it. */
   const dusk = (_x: number, y: number) => blend(0xa8a0cc, 0xf4ecf0, smooth(6, 28, y)),
@@ -232,7 +235,6 @@ export const casemakers: Shape = (m, r) => {
     m.at(x, y, z, 1.3, () => skin(m, (a, b) => [a, b - 1, 0.1 * Math.sin(a * 6 + b * 2)], steps(-0.36, 0.36, 0.24), [0, 0.5, 1], { tex: 'corduroy', solid: false, double: true }, { feel: 0.05, uv: (a, b) => [a, b], tint: () => c, glow: () => 0.1 }));
   }
   k.nook(m, r, 13.6, ground(13.6, -5), -5, 'buttons', { s: 2.4 });
-  k.nook(m, r, -14, ground(-14, 4.4), 4.4, 'cases', { s: 2.2 });
   for (const [x, z] of [[4, 2], [-8, 9]]) shine(r, x, ground(x, z), z);
   plate(m, [2.4, 12.1 + ground(2.4, 8.6) - 12, 8.6], [0.3, 0.94, -0.2], 1.1, { tint: 0xc87a5a });
 

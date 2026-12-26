@@ -352,6 +352,44 @@ export function leader(r: Room, pts: V3[]) {
   });
 }
 
+/** Something with a light of its own swims to where the way goes on under water, goes out by it, and comes back for the next one. */
+export function diver(r: Room, pts: V3[]) {
+  if (pts.length < 2) return;
+  const line = new T.CatmullRomCurve3(pts),
+    p = line.getPointAt(0),
+    q = new T.Vector3(),
+    body = new T.Mesh(new T.OctahedronGeometry(0.42).scale(0.45, 0.6, 1.7), new T.MeshBasicMaterial({ color: 0xffe2a8 })),
+    big = halo(r, p, 0xffc070, 5.4, 1, 0.2),
+    core = halo(r, p, 0xfff0d0, 1.6, 1, 0.1),
+    lamp = r.m.lamp(0, 0, 0, 0xffc070, 11, 2.4);
+  r.game.scene.add(body);
+  r.off(() => {
+    body.removeFromParent();
+    body.geometry.dispose();
+    body.material.dispose();
+  });
+  let t = 0;
+  r.every((dt) => {
+    t = (t + dt / 11) % 1;
+    // It lingers at the door, and it is out while it goes back.
+    const u = Math.min(1, t / 0.82),
+      level = Math.min(1, t * 14) * Math.min(1, (1 - t) * 9);
+    line.getPointAt(1 - (1 - u) ** 1.5, p);
+    line.getPointAt(Math.min(1, 1 - (1 - u) ** 1.5 + 0.02), q);
+    p.y += Math.sin(t * 40) * 0.16;
+    q.y = p.y;
+    body.position.copy(p);
+    if (q.distanceToSquared(p) > 1e-5) body.lookAt(q);
+    body.rotateY(Math.sin(t * 90) * 0.25);
+    body.visible = level > 0.1;
+    for (const h of [big, core]) h.move(p);
+    big.level(level);
+    core.level(level);
+    lamp.at.copy(p);
+    lamp.power = 2.4 * level;
+  });
+}
+
 /** The cloth has been drinking: drops come off the water one by one and go up the ravelled ends, quicker as they go. */
 export function drips(r: Room, n: number, y0: number, y1: number, ends: [number, number][]) {
   const geo = new T.OctahedronGeometry(0.09),
