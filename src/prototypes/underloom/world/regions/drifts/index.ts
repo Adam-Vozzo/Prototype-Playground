@@ -39,6 +39,7 @@ const cards: Record<string, Card[]> = {
   ],
   field: [
     ['dr-hill', [2.4, 4.6, -20.4], 'A Hill', 'IT IS NOT', 'It has rollers on its back and a brass plate under its chin. For forty years the lint came out of the far end and had nowhere else to be.', 3],
+    ['dr-mitten', [8.8, 3.9, -22.4], 'Half a Mitten', 'LEFT HAND', 'Cast on straight from the drum, without winding it off first. It has been started again three times, always a size larger. Whoever it is for is growing.', 1.5],
     ['dr-cabin', [32.4, 6.6, 9], "The Overseer's Cabin", 'LIGHT ON', 'He could see everybody from up there. The window is clean on the inside, as far as an arm goes.', 1.6],
   ],
   walk: [
