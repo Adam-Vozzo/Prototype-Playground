@@ -93,15 +93,23 @@ export function wheel(m: Mason) {
       turned(m, 0, -H - 0.9, 0, [[0, 1.2], [0.25, 1.75], [1.4, 1.75], [1.7, 0.8], [2 * H + 0.1, 0.8], [2 * H + 0.4, 1.75], [2 * H + 1.55, 1.75], [2 * H + 1.8, 1.2]], 12, cast);
       turned(m, 0, -7.8, 0, [[0, 0.62], [15.6, 0.62]], 10, cast);
     });
-    // The frame it hangs in: two legs a side, and a cap over the bearing.
+    // The frame it hangs in: a bridge on each side, as high as the axle, and its feet out past the rim. Whoever walks through goes under the
+    // whole of it, and nothing stands or leans between them and the way on.
     for (const s of [-1, 1]) {
-      const X = s * 6.9;
-      // Two flats each with lacing between, and their feet out past the rim: nobody who walks through has one between them and the way on.
-      for (const q of [-1, 1]) {
-        const foot = q < 0 ? 11.6 : 14.2,
-          leg = (t: number, e: number): P => [X, mix(0.8, low + 0.2, t), q * (mix(0.5, foot, t) + e)];
-        for (const e of [-0.42, 0.42]) beam(m, leg(0, e), leg(1, e), 0.4, 0.16, cast);
-        for (let i = 0; i < 9; i++) beam(m, leg(i / 9, i % 2 ? 0.4 : -0.4), leg((i + 1) / 9, i % 2 ? -0.4 : 0.4), 0.08, 0.14, deco(iron));
+      const X = s * 6.9,
+        far = [-12.2, s < 0 ? 17 : 14.4],
+        top = -1.1,
+        deep = 1.7;
+      for (const e of [0, deep]) beam(m, [X, top - 0.12 - e, far[0]], [X, top - 0.12 - e, far[1]], 0.5, 0.24, cast);
+      const n = Math.round((far[1] - far[0]) / 1.9),
+        on = (i: number, e: number): P => [X, top - 0.2 - e * (deep - 0.16), mix(far[0], far[1], i / n)];
+      for (let i = 0; i < n; i++) beam(m, on(i, i % 2), on(i + 1, (i + 1) % 2), 0.1, 0.16, deco(iron));
+      for (const z of far) {
+        for (const e of [-0.4, 0.4]) beam(m, [X, top - 0.2, z + e], [X, low + 0.2, z + e * 1.5], 0.4, 0.16, cast);
+        for (let i = 0; i < 7; i++) {
+          const y = (t: number) => mix(top - 1.9, low + 0.4, t / 7);
+          beam(m, [X, y(i), z + (i % 2 ? 0.45 : -0.45)], [X, y(i + 1), z + (i % 2 ? -0.45 : 0.45)], 0.08, 0.14, deco(iron));
+        }
       }
       m.box(X, -1.1, 0, 0.9, 2.3, 2.4, cast);
       k.cap(m, X, 1.2, 0, 1.2, 2.6, 0.4);
