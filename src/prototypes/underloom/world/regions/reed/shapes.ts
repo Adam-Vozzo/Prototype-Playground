@@ -1,7 +1,7 @@
 /** Scenery of the region, by room. Runs in the worker. What they are all part of is in comb.ts; what moves, on which stroke, in stroke.ts. */
 import type { Shapes } from '../../types';
 import { bower, hanks, hinge, lower } from './batten';
-import { blades, catchCord, ice, returnWarp, shoe } from './dents';
+import { blades, catchCord, ice, keepsake, returnWarp, shoe } from './dents';
 import { shed } from './shed';
 import { armfoot } from './armfoot';
 import { hoop, plum, weights, yoke } from './rowend';
@@ -27,19 +27,29 @@ const shapes: Shapes = {
     returnWarp(m, 29, 63, z, 16);
     for (const y of [0, 62.8]) k.baulk(m, [-29.6, y + 0.6, z], [29.6, y + 0.6, z], 2.2, { h: 1.2, bolts: 10 });
     swordarm(m, r, 0);
+    // The rest of the shoe either side of the retracting slat.
+    for (const [a, b] of [[-13.6, -3.01], [-1.29, 2]])
+      m.box((a + b) / 2, 37.74, z, b - a, 0.26, 2, ice);
     // In: a landing hung from the doorway's own sill. Then west, and back east under it, a storey lower each time one goes through.
     const steps: [number, number, number, 1 | -1][] = [[-13, -2, 40, -1], [-13, 2, 38, 1], [-24, -10, 33, -1], [-28, -17, 27.6, 1], [-19.6, -7, 22, -1], [-9, 8, 16.6, 1], [5.8, 14, 11.2, -1], [11, 18.4, 5.6, 1]];
     steps.forEach(([x0, x1, y, side], i) => {
-      gallery(m, x0, side > 0 ? S : i ? N - 5 : -17.4, x1, side > 0 ? S + 5 : N, y, { open: i ? '' : 'n', coat: ice });
+      gallery(m, x0, side > 0 ? S : i ? N - 5 : -17.4, x1, side > 0 ? S + 5 : N, y, { open: 'nsew', coat: ice });
       shoe(m, x0, x1, y, z, side);
       // Clamped to the teeth, back and front.
       for (const x of [x0 + 0.8, x1 - 0.8]) beam(m, [x, y - 0.7, z + side * 5.4], [x, y - 3.4, z + side * 0.7], 0.3, 0.4, { ...k.cast, cell: 5 });
-      m.box((x0 + x1) / 2, y - 0.9, z - side * 0.95, x1 - x0, 0.5, 0.35, { ...k.cast, cell: 5 });
+      m.box((x0 + x1) / 2, y - 0.9, z + side * 1.46, x1 - x0, 0.5, 0.35, { ...k.cast, cell: 5 });
       const bulb = i % 2 ? x0 + 0.48 : x1 - 0.48;
-      m.box(bulb, y, z + side * 5.4, 0.24, 1.18, 0.24, { ...ice, solid: false });
-      m.box(bulb, y + 0.96, z + side * 5.4, 0.32, 0.7, 0.32, deco({ tex: 'plain', tint: 0xd5ffff, glow: 1 }));
-      m.lamp(bulb, y + 1.32, z + side * 5.4, 0xbcefff, 9, 2.35);
+      const stem = { ...k.cast, solid: false } as const;
+      m.at(bulb, y, z + side * 5.4, 0, () => {
+        m.bar([0, 0, 0], [0, 0.96, 0], 0.062, stem, 6);
+        m.bar([0, 0.92, 0], [0, 1.07, 0], 0.11, stem, 7, 0.19);
+        m.bar([0, 1.07, 0], [0, 1.47, 0], 0.14, deco({ tex: 'twist', tint: 0xa5d4d5, glow: 0.59 }), 7);
+        m.bar([0, 1.47, 0], [0, 1.64, 0], 0.26, stem, 7, 0.045);
+        for (const s of [-1, 1]) m.box(s * 0.145, 1.06, 0, 0.033, 0.42, 0.034, stem);
+      });
+      m.lamp(bulb, y + 1.26, z + side * 5.4, 0xbcefff, 6, 1.55);
       if (!i) return;
+      keepsake(m, i, y, z, side);
       // Where the way goes through, and a cord there for whoever would rather go back up.
       const [p0, p1, up, on] = steps[i - 1],
         [lo, hi] = [Math.max(x0, p0), Math.min(x1, p1)];
@@ -143,7 +153,7 @@ const shapes: Shapes = {
    */
   shed(m, r) {
     for (const id of ['re-4', 're-5', 're-7']) porch(m, r, id);
-    r.mark('spawn.re-4', -22.4, 18.03, -1.72, 2.42);
+    r.mark('spawn.re-4', -22.4, 18.03, -1.72, 2.67);
     r.mark('spawn.re-5', -5.7, 0.03, 17.5, Math.PI);
     shed(m, r);
     const zs = [-23.4, -16, -8, 0, 8, 16, 23.4],
@@ -154,7 +164,7 @@ const shapes: Shapes = {
       m.quad([-W, -0.35, a], [W, -0.35, a], [W, -0.35, b], [-W, -0.35, b], { ...k.warp, cell: 6 }, [[0, a / 2], [W, a / 2], [W, b / 2], [0, b / 2]]);
     }
     // Down from the row's end: the hooks that lift the threads, one below the other.
-    gallery(m, -25.4, -4.4, -20.6, 1.4, 18, { open: 'w' });
+    gallery(m, -25.4, -4.4, -21.3, 1.4, 18, { open: 'w' });
     for (let i = 0; i < 9; i++) {
       const [x, y, z] = [-22.8 + (i % 2) * 2.2, 16.2 - i * 1.8, -6 - i * 1.9];
       m.box(x, y - 0.4, z, 3, 0.4, 2.2, { ...k.cast, cell: 4 });
@@ -177,6 +187,10 @@ const shapes: Shapes = {
       rows = { ...k.cloth, tint: 0xe9e0cc, cell: 4 };
     r.mark('spawn.re-5', 0, 22.03, -31.1, 0);
     porch(m, r, 're-5');
+    // The two halves of the fixed sill meet under the shutter.
+    // Its visible stone comes up with the sixth pick.
+    const west = r.doors['re-6'];
+    m.at(...west.at, west.yaw, () => m.clip(0, -0.24, 0.31, west.wide, 0.24, 0.62, 'metal'));
     m.box(0, Y - 0.35, -31.7, 9, 0.35, 7.4, rows);
     m.box(0, Y - 0.35, -20.5, W * 2, 0.35, 15, rows);
     // The warp narrows into the strip under his feet. Every other
@@ -208,8 +222,26 @@ const shapes: Shapes = {
 
   /** 32 x 32 x 32. The last row. In at the east. The shears lie on it, and over its south edge the whole cloth goes down to the breast beam. */
   hook(m, r) {
+    r.mark('spawn.re-6', 13.8, 0.04, 0.3, -0.86);
+    const east = r.doors['re-6'];
+    m.at(...east.at, east.yaw, () => m.clip(0, -0.24, 0.31, east.wide, 0.24, 0.62, 'metal'));
     if (r.flag('#finisher')) porch(m, r, 're-6');
     m.box(1, -0.5, -1, 28.8, 0.5, 26, { ...k.cloth, cell: 4 }, '', { ...k.cloth, cell: 4 });
+    // The river on the hanging cloth comes over the lip, turns
+    // east and runs on into the narrow strip she just crossed.
+    const bank = (i: number, across: number): P => {
+      const a = i * Math.PI / 32;
+      return [15.4 - (14.4 - across) * Math.sin(a), 0.027, 7.84 - (7.54 - across) * Math.cos(a)];
+    };
+    const banks = [-1.6, -1.48, -0.48, -0.22, 0.22, 0.48, 1.48, 1.6];
+    for (let i = 0; i < 16; i++) {
+      [0xe3b464, 0x34435c, 0x543648, 0xffb534, 0x543648, 0x34435c, 0xe3b464].forEach((tint, j) => {
+        const a = banks[j], b = banks[j + 1];
+        m.quad(bank(i, a), bank(i + 1, a), bank(i + 1, b), bank(i, b),
+          deco({ tex: 'twist', tint, double: true, glow: j === 3 ? 0.65 : 0.16 }),
+          [[a, i * 2], [a, i * 2 + 2], [b, i * 2 + 2], [b, i * 2]]);
+      });
+    }
     // Its loose edge, to the south, and one thread that isn't tied to anything.
     // The first pick is level with the shears. The rest hangs over the beam.
     const braid = deco({ tex: 'twist', tint: 0xffb534, glow: 0.62 });
@@ -227,7 +259,8 @@ const shapes: Shapes = {
         });
     });
     r.mark('shears', -4.4, 0.3, 6.6, 1.15);
-    r.mark('hook-cam', 5.6, 3.1, 3, 0);
+    r.mark('hook-cam', 0, 10.4, 5.4);
+    r.mark('hook-view', -6.8, -6, 22);
     for (let i = 0; i < 9; i++) {
       const a = 0.9 + (i / 8) * 4.5,
         [x, z] = [1 + Math.sin(a) * 6.6, 4.6 + Math.cos(a) * 6];
