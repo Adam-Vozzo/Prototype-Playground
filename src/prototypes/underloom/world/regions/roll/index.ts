@@ -2,12 +2,14 @@
 import type { Species, V3 } from '../../../game/types';
 import { last, person } from '../../../story';
 import { blind } from '../../../game/blind';
+import { calm } from '../../../look/air';
 import { shaft } from '../../../look/glow';
 import { falling, steam } from '../../../look/weather';
 import type { Lives, Room } from '../../types';
 import { OUTER, outerWall } from './sheet';
 import { station } from './station';
 import { dance, firstCloth, lists, press, ratchet } from './things';
+import { SOUP } from './heart';
 import { ROWS } from './names';
 import { DRY, HOUSES, onBelt, onHouse } from './presser';
 import { byDoors, fronts, kinds, late, onWall, paste, woven, type Folk } from './woven';
@@ -38,16 +40,32 @@ const along = (r: Room, x: number, y: number, z: number, yaw: number, n: number,
   }
   return out;
 };
-/** What comes through one's door on to the high end of the cloth sees the wheel. The picture leans over, once, to where the cloth goes: whoever looks for themselves, or walks on, has it back. */
+/**
+ * Who comes through his door on to the high end of the cloth sees the wheel. The first time the picture leans over to where the cloth goes: whoever looks for themselves, or walks on, has
+ * it back. Once in a game, and never for those who have asked for less movement, on their device or here.
+ */
 function lookDown(r: Room, from: V3, to: V3) {
-  const { input, player, rigging } = r.game;
-  let left = 5;
+  const { input, player, rigging, save } = r.game;
+  if (r.get('leant')) return;
+  const last = player.pos.clone();
+  let left = 5,
+    was = false;
   r.every((dt) => {
-    if (left <= 0) return;
-    const p = player.pos;
-    if (input.look.x || input.look.y || p.distanceTo(from) > 3.4) left = 0;
+    const p = player.pos,
+      far = p.distanceTo(from),
+      here = r.game.world?.here?.id === r.id;
+    // This room goes on while somebody is next door, and stands still while they are further off, so it is at the door that it begins, or where they turn up. Who came in by another has seen
+    // the wheel from below.
+    if (here && (!was || p.distanceTo(last) > 2)) left = far < 8 && !r.get('leant') ? 5 : 0;
+    was = here;
+    last.copy(p);
+    if (!here || left <= 0) return;
+    if (calm || save.settings.still) left = 0;
+    else if (left === 5 && far > 3.4) left = far < 8 ? 5 : 0;
     else {
-      left -= dt;
+      if (left === 5) r.set('leant');
+      left = input.look.x || input.look.y || far > 3.4 ? 0 : left - dt;
+      if (!left) return;
       // A little to one side, or it is behind the hat.
       const d = Math.atan2(to.x - p.x, to.z - p.z) + 0.3 - rigging.yaw;
       rigging.pitch += (0.8 - rigging.pitch) * (1 - Math.exp(-dt * 2.6));
@@ -204,7 +222,7 @@ const rooms: Lives = {
   async before(r) {
     lay(r);
     bed(r);
-    r.read('ro-square', r.p(-6, 1.4, 4), { title: 'Selvage, Before', sort: 'THE SQUARE, IN THREAD', text: 'The same square. The pump is on the other side, and somebody has thought better of that since.' }, 2.4);
+    r.read('ro-square', r.p(-7.4, 1.6, 4.6), { title: 'Selvage, Before', sort: 'THE SQUARE, IN THREAD', text: 'The same square. The pump is on the other side, and somebody has thought better of that since.' }, 2.4);
     await person(r, 'threes', r.mark('stall'));
     await r.breath();
     // The town, up the steps of the picture: a row of fronts to every street, and the far side of the square.
@@ -269,6 +287,10 @@ const rooms: Lives = {
   },
   async stairs(r) {
     r.read('ro-stairs', r.p(0, 9.4, 11), { title: 'The Back Stairs', sort: 'A HUNDRED AND FOUR', text: 'Carpeted, for the quiet. It smells of soup, and the further up the more it smells of it.' }, 1.6);
+    if (!blind) {
+      r.m.group.add(steam(r.p(...SOUP), { high: 3.4, wide: 0.9, color: 0xfff4e4, n: 12, amount: 0.7 }).mesh);
+      r.m.group.add(falling('lint', r.p(-5, 0, -9), r.p(5, 70, 9), { color: 0xffdcb4, n: 160, size: 0.8 }).mesh);
+    }
     const folk: Folk[] = [];
     // They go up when you do.
     for (let y = 9; y < 76; y += 7.5)

@@ -33,7 +33,7 @@ const roll: RegionPlan = {
       life: { rubbing: 6 },
     },
     before: {
-      name: 'Selvage, Before', role: 'story', mins: 7, secs: 20, bed: 'before',
+      name: 'Selvage, Before', role: 'story', mins: 7, secs: 20, bed: 'before', palette: 'rollTown',
       idea: 'The town. The same square, the same stall, the same stove, in thread, in a cloth cut down long before yours. Somebody in it is wearing your hat.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'ro-page-before', kind: 'page', what: 'before' }],
@@ -64,7 +64,7 @@ const roll: RegionPlan = {
       events: [{ flag: '#row', what: 'All four stays are out and the loom has still not moved, because you have been holding a stitch since the Creel. You let go. The loom takes one step. Act three.', needs: '#caught+#truth+#dyer+#provost+#treadler+#reader', mins: 6 }],
     },
     stairs: {
-      name: 'The Back Stairs', role: 'way', mins: 3, secs: 12,
+      name: 'The Back Stairs', role: 'way', mins: 3, secs: 12, palette: 'rollStairs',
       idea: 'Carpeted. A hundred and four steps, up, towards the smell of soup.',
     },
   },

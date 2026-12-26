@@ -1,6 +1,6 @@
 /** The Pressing Room: three in the afternoon, hot. A cloth with a street in it comes in at the top still puffed up, and goes out at the bottom quite flat. */
 import type { Shape } from '../../types';
-import { beam, c, deco, facing, flight, mix, put, slab, spline, tau, tube, type Coat, type P } from './wound';
+import { beam, c, chance, deco, facing, flight, mix, put, slab, spline, tau, tube, type Coat, type P } from './wound';
 
 const PI = Math.PI,
   /** The three lengths of the cloth between their rollers, the lowest first: from its low end to its high one. */
@@ -164,6 +164,20 @@ export const presser: Shape = (m, r) => {
         m.box(s, y + 0.13, 0, w - 0.08, 0.07, 1.42, { ...white, tint: i % 2 ? 0xc8583c : 0xd8b8a0, cell: 2 }, 'bt');
       }
     });
+  // The finished end of it runs out over the floor, and that is the way on to the rest.
+  const out = chance(m, 8, 8, 8, 12),
+    end: [x: number, z: number][] = [[7.7, -10.4], [7.7, -5], [7.6, 1], [7.5, 7], [7.3, 13], [7, 19], [6.4, 21.6], [4.6, 22.5], [0, 22.55], [-4, 22.5], [-9.2, 22.5]];
+  for (let i = 1; i < end.length; i++) {
+    const n = (j: number): [number, number] => {
+        const [p, q] = [end[Math.max(0, j - 1)], end[Math.min(end.length - 1, j + 1)]],
+          l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l];
+      },
+      at = (j: number, w: number): P => [end[j][0] + n(j)[0] * w, 0.03 + (j % 2) * 0.004, end[j][1] + n(j)[1] * w];
+    for (const [a, b, tint] of [[-0.78, -0.56, 0xd8442c], [-0.56, 0.56, out() > 0.5 ? 0xfffaf0 : 0xf4ece0], [0.56, 0.78, 0xd8442c]]) facing(m, [at(i - 1, a), at(i, a), at(i, b), at(i - 1, b)], [end[i][0], 9, end[i][1]], deco({ tex: 'plain', tint, glow: 0.1, cell: 3 }));
+  }
+  c.lamp(m, r, -3.7, 0, 20.6, { kind: 'post', h: 3.6, yaw: 2.6, color: 0xffa850, reach: 15, power: 4, size: 2.2, tint: 0x8c4c3a });
+  r.halo(-3.3, 2.7, 20, 0xffb060, 3.4, 0.7, 0.12);
   // Wet, where it drips.
   for (const [x, z, q] of [[-7, 8, 2], [1.4, -9, 1.7], [0.6, 5, 1.3], [8.2, 6.8, 1.1], [-6, -9, 1.5]] as const) m.poly(Array.from({ length: 13 }, (_, i): P => ((a, s) => [x + Math.cos(a) * s, 0.013, z - Math.sin(a) * s * 0.7])((i / 13) * tau, q * (0.8 + ((i * 5) % 4) * 0.1))), deco({ tex: 'plain', tint: 0xa88c80 }));
 
@@ -175,9 +189,9 @@ export const presser: Shape = (m, r) => {
   }
   for (const [x, y, z, reach, power] of [[0, 14, 19, 22, 1.8], [0, 8, 8, 19, 1.3], [9.4, 4, -12, 12, 1.5], [-4, 3, -10, 13, 1.3], [-4, 11, -12, 14, 1.4], [8.8, 21, 2, 13, 1.6], [-6, 21, 4, 14, 1.4]]) m.lamp(x, y, z, 0xffeede, reach, power);
   // It lies on the floor. Over the cloth the air is clear, or nobody would see what is coming down.
-  r.mist(0, 0, 0, 27, 3.2, 46, 0xfff4ec, 0.045);
+  r.mist(0, 0, 0, 27, 1.5, 46, 0xfff4ec, 0.016);
 
-  r.mark('spawn.ro-4', 9.6, 0.02, -12.6, -0.5);
+  r.mark('spawn.ro-4', 9.6, 0.02, -12.6, -0.4);
   r.mark('spawn.ro-5', 8.3, 18.02, 4, -PI / 2 - 0.12);
   // Where what presses goes up and down: `yaw` along the cloth.
   r.mark('nip', -7, 4.9, 0.6, 0);

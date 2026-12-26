@@ -26,7 +26,7 @@ export const rubbings: Shape = (m, r) => {
 
   // Its sides: curtains, in deep folds. What stops one stands just in front of them.
   const inward = (a: [number, number], b: [number, number]) => ((l) => [-(b[1] - a[1]) / l, (b[0] - a[0]) / l] as const)(Math.hypot(b[0] - a[0], b[1] - a[1])),
-    folds = (a: [number, number], b: [number, number], y0: number, y1: number, o: { gap?: number } = {}) => {
+    folds = (a: [number, number], b: [number, number], y0: number, y1: number, o: { gap?: number; glow?: number } = {}) => {
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
         [nx, nz] = inward(a, b),
         n = Math.max(2, Math.round(l / 0.8)),
@@ -36,7 +36,7 @@ export const rubbings: Shape = (m, r) => {
         for (let j = 1; j < 4; j++) {
           const z = mix(a[1], b[1], (i + 0.5) / n);
           if (o.gap !== undefined && j < 3 && Math.abs(z - o.gap) < 1.75) continue;
-          facing(m, [at(i, ys[j - 1]), at(i + 1, ys[j - 1]), at(i + 1, ys[j]), at(i, ys[j])], eye, { ...cloth, solid: false, tint: j === 1 ? 0xb84c64 : i % 2 ? 0xffa0b0 : 0xe06884, glow: 0.07 });
+          facing(m, [at(i, ys[j - 1]), at(i + 1, ys[j - 1]), at(i + 1, ys[j]), at(i, ys[j])], eye, { ...cloth, solid: false, ...(o.glow ? { tex: 'plain', tint: j === 1 ? 0xb03850 : i % 2 ? 0xf05c74 : 0xb43450 } : { tint: j === 1 ? 0xb84c64 : i % 2 ? 0xffa0b0 : 0xe06884 }), glow: o.glow ?? 0.07 });
         }
       // Bound in gold a foot over the floor and where the tent sits on it.
       tube(m, Array.from({ length: n + 1 }, (_, i): P => ((p) => [p[0] + nx * 0.07, p[1], p[2] + nz * 0.07])(at(i, y1 - 0.02))), 0.1, gold, { n: 5, caps: false });
@@ -50,7 +50,7 @@ export const rubbings: Shape = (m, r) => {
         (wall(0, t(o.gap + 1.5), y0, y1), wall(t(o.gap - 1.5), 1, y0, y1), wall(t(o.gap + 1.5), t(o.gap - 1.5), 3.2, y1));
       }
     };
-  for (let i = 1; i < FOOT.length; i++) folds(FOOT[i - 1], FOOT[i], 0, EAVE + 0.1, i === 3 ? { gap: door } : {});
+  for (let i = 1; i < FOOT.length; i++) folds(FOOT[i - 1], FOOT[i], 0, EAVE + 0.1, i === 3 ? { gap: door } : Math.max(FOOT[i - 1][1], FOOT[i][1]) < -8 ? { glow: 0.17 } : {});
   // The way in, a frame let into them.
   for (const s of [-1, 1]) m.box(-19, 0, door + s * 1.62, 1, 3.4, 0.5, { ...oak, tint: 0xd89c84 }, 'b');
   m.box(-19, 3.1, door, 1.06, 0.45, 3.8, { ...oak, tint: 0xd89c84 });
@@ -134,6 +134,8 @@ export const rubbings: Shape = (m, r) => {
   m.lamp(MID.x, 13, MID.z, 0xffb890, 15, 2);
   // It reaches the curtains on every side.
   for (const [x, z] of [[-14, -11], [14, -11], [-14, 7], [14, 7], [0, -17]]) m.lamp(x, 5.6, z, 0xffb4a0, 11, 1.7);
+  // Footlights, for those who play.
+  for (const x of [-9, 9]) m.lamp(x, 2.4, -17, 0xffb898, 12, 3);
   r.halo(MID.x, 9, MID.z, 0xffcc88, 9, 0.5, 0.06);
 
   // On the floor a rose, as wide as the dance: ring in ring of petals, the innermost the darkest.
