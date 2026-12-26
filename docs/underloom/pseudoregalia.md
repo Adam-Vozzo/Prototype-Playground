@@ -107,11 +107,11 @@ Farthest gap crossed on a bare floor with the real controller and just the dash,
 **What carries into what.** [C]
 
 - Dash into slide starts at 13.7 m/s. The jump above leaves at 13.8 and covers 8.27 m on the flat. It rises only 1.66 m, too little for that last column.
-- Jumping on landing covered 15.37 m in two jumps against 12.98 m for two sprinting jumps. One running jump went 4.1 m, one sprinting jump 6.49 m.
+- At 30 decisions a second, jumping on landing covered 15.37 m in two jumps against 12.98 m for two sprinting jumps. Checking the very first frame of touchdown at 60 Hz instead gives 14.91 m for the pair from a slide, 4 m for one running jump and 6.33 m for one sprinting jump.
 - Sliding out of an ordinary landing starts at 11. Downhill a slide reaches 20.
-- Pulling up leaves at 4.8 m/s. Water takes over half the speed. A fall over 13 m costs a third of a second unless you dash or slide on landing. Falls never hurt.
+- Pulling up leaves at 4.8 m/s, or 9.5 with sprint held into open ground. Water takes over half the speed. A fall over 13 m costs a third of a second unless you dash or slide on landing. Falls never hurt.
 
-**The other stitches (older trials).** Pin (`tacking`): a step in soft walls, about 6.7 m up in four laps. Line (`catch`): 17 m to a ring. Ladder: up between two walls as much as 5 m apart. Bell: sinks at 2.6 m/s. The plunge bounces 2.3 m off animals, bells and pins, and everybody has it: the one way to more height by skill.
+**Other moves.** On the bare course a jump from a pin rose 2.14 m, a chimney 2.6 m wide gave 8.58 m of climb and the bell sank at 2.6 m/s. The line still reaches 17 m. Everyone can plunge off an animal, a bell or a pin. The test enemy gave a bounce to 2.55 m above its top. [C]
 
 ### The gates
 
@@ -174,12 +174,12 @@ Nothing here is a new room, animal or system.
 
 ### 5. Speed that can be seen and heard, and isn't thrown away at ledges
 
-**Change** (`player/moves.ts`): two things.
+**In play.** The bare course above gave the same gap results after the changes.
 
-- A jump that leaves faster than a sprint gets its own sound, a stretch of the coat and a line of thread behind it. A clean hop on landing gets the same, smaller. That teaches the trick without a word.
+- Take off faster than a sprint and the coat stretches, a golden thread trails from the hem and a string twangs. Jump again at running speed or faster within 80 ms of landing and the same cues are smaller. A buffered jump counts.
 - Pulling up on a ledge with sprint held leaves at the sprint's 9.5, not at 4.8.
 
-Keep the limits: about 14 m/s on the flat, 20 downhill, and no way to build beyond that. The rooms are measured by it.
+The slide jump leaves at 11.8 m/s or adds 0.8 m/s to a faster slide, up to 14.48 on the flat. A faster downhill slide keeps its speed up to 20 without adding to it.
 **Size** small. **Risk** medium, because it touches every room. **Check**: the hero's movement checks, the table above again, then the first eight rooms.
 
 ### 6. A second reading of the plan, for the skilful
