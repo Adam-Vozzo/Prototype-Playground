@@ -193,6 +193,8 @@ function batts(m: Mason, x: number, y: number, z: number, w: number, h: number, 
     });
     sides.push([X, Z, ww / 2, dd / 2, lo + H / 2]);
   }
+  // The layers are skins, and between two of them there was room for somebody. What is in the middle is solid, and so dark that a gap is a fold.
+  if (layers > 1) loft(m, [[y, w - 1.24, d - 1.24, x, z], [y + h - H * 0.45, w - 1.24, d - 1.24, x, z]], wool(0x6e3228, { glow: 0.05 }), { p: 5, n: 28, even: true });
   for (const [k, at] of (o.corded ?? []).entries()) {
     const edge = ([X, Z, a, b, yy]: number[], way: number): P => [at, yy, Z + way * (b * (1 - Math.min(0.96, Math.abs((at - X) / a)) ** 5) ** 0.2 + 0.1)],
       up = sides.map((s) => edge(s, 1)),
