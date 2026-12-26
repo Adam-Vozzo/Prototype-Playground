@@ -8,7 +8,7 @@ import type { Coat } from '../../../areas/mason';
 import type { BufferAttribute } from 'three';
 import { Glows } from '../../../look/glow';
 import { cup } from './pot';
-import { lintWall } from './lintwall';
+import { lintWall, stuffed } from './lintwall';
 import { tail, TIED } from './comb';
 import { CLOCK, NET, sagged } from './well';
 import { ahead, beam, boards, boot, calls, cups, daylit, dusty, glance, HANK, hank, local, loosen, motes, outlook, pendulum, sunlit, swing, tarnish, thud } from './things';
@@ -158,8 +158,12 @@ const lives: Lives = {
     // On the turn at the east end: round to the way back, before they run it.
     outlook(r, [10.4, 28.3, 1], [-9.6, 27.5, 6.6], 5, true);
     const [end, more] = r.marks('lintwall');
-    lintWall(r, 'end', end, 5, 3.6);
-    lintWall(r, 'more', more, 5, 3.6);
+    for (const [id, mark] of [['end', end], ['more', more]] as const) {
+      const made = r.get('burst:' + id) ? undefined : await stuffed(r, 5, 3.6);
+      await r.breath();
+      lintWall(r, id, mark, 5, 3.6, undefined, made);
+      await r.breath();
+    }
     await farthing(r);
   },
   async tollroad(r) {
