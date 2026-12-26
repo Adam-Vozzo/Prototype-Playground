@@ -7,6 +7,8 @@
  *   hank     any span       threads in a loose bundle, hanging slack from a to b: the one thing here that curves
  *   ends     any w x h      her calendar: what was cut off, one a day, pinned in rows
  *   slung    any height     a bobbin or a basket in a loop of rope from something overhead
+ *   streamer any line       a strip of cloth tied at one end, free at the other, and the wind in it
+ *   awning   any w x d      old sheets tied up under a floor, to catch what falls through it: hangs in a belly
  */
 import type { Mason, P } from '../../../areas/mason';
 import { laid } from '../../../look/paint';
@@ -82,7 +84,7 @@ export function hank(m: Mason, a: P, b: P, slack: number, n: number) {
       [p, q] = [off(), off()],
       line = sag([a[0] + p[0], a[1] + p[1], a[2] + p[2]], [b[0] + q[0], b[1] + q[1], b[2] + q[2]], slack * (0.82 + c() * 0.4), 9),
       w = m.world(...mixP(a, b, 0.5));
-    tube(m, line, 0.05 + c() * 0.05, deco({ tex: 'wound', uv: 0.6, tint: kept(w.x + i * 2.4, w.y, w.z) }), { n: 4, caps: false });
+    tube(m, line, 0.05 + c() * 0.05, deco({ tex: 'wound', uv: 0.6, tint: kept(w.x + i * 2.4, w.y, w.z) }), { n: 3, caps: false });
   }
   for (const p of [a, b]) turned(m, p[0], p[1] - 0.4, p[2], [[0, 0.24], [0.2, 0.36], [0.6, 0.36], [0.8, 0.24]], 7, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }));
 }
@@ -96,6 +98,23 @@ export function trolley(m: Mason, x: number, y: number, z: number, yaw: number, 
     tube(m, [[-0.72, 1.76, -1.24], [0.72, 1.76, -1.24]], 0.06, deco({ tex: 'beech', tint: hue.beech }), { n: 6 });
     (o.load ?? [DYES[1], DYES[0]]).forEach((tint, i) => bobbin(m, (i % 2 ? 0.3 : -0.28) * (i ? 1 : 0.6), 0.66, 0.75 - i * 0.85, 0.95 - (i % 3) * 0.16, { tint, wide: 0.42, yaw: i * 0.7 }));
   });
+}
+
+/** A strip of cloth from the first point, where it is tied, to the last, which moves by up to `free` (about 0.1 m each); `side` is which way it is wide. */
+export function streamer(m: Mason, line: P[], wide: number, tint: number, side: P, free = 2, glow = 0.3) {
+  const n = line.length - 1,
+    at = (i: number, s: number): P => [0, 1, 2].map((k) => line[i][k] + (side[k] * s * wide * (1 - (i / n) * 0.45)) / 2) as P,
+    v = (i: number) => (i / n) * free;
+  for (let i = 0; i < n; i++) m.quad(at(i, -1), at(i, 1), at(i + 1, 1), at(i + 1, -1), { tex: 'cloth', tint, solid: false, double: true, sway: true, cell: 99, glow }, [[0, v(i)], [0.3, v(i)], [0.3, v(i + 1)], [0, v(i + 1)]]);
+}
+/** Between (x0,z0) and (x1,z1) under a floor, its corners at `y`, `belly` metres deep in the middle, in strips of whatever `tints` there were. */
+export function awning(m: Mason, x0: number, z0: number, x1: number, z1: number, y: number, belly: number, tints: number[]) {
+  const n = Math.max(2, Math.round((x1 - x0) / 1.7)),
+    c = chance(m, x0, y, z0, 57),
+    deep = Array.from({ length: n + 1 }, (_, i) => Math.sin((i / n) * Math.PI) ** 0.7 * belly * (0.75 + c() * 0.4)),
+    at = (i: number, v: number): P => [x0 + ((x1 - x0) * i) / n, y - deep[i] * Math.sin(v * Math.PI) - 0.12 * Math.sin(v * Math.PI), z0 + (z1 - z0) * v];
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < 4; j++) m.quad(at(i, j / 4), at(i + 1, j / 4), at(i + 1, (j + 1) / 4), at(i, (j + 1) / 4), { tex: 'cloth', tint: tints[i % tints.length], solid: false, double: true, cell: 4, glow: 0.45 });
 }
 
 /** Rope from `top` down to a loaded sling at `y`. */
