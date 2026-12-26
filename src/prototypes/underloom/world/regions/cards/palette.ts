@@ -12,11 +12,11 @@ const palettes: Record<string, Palette> = {
   /** The Ear: inside a shell. Apricot where the day comes down it, plum in the turns. */
   cardsEar: light({ fog: 0xb98a80, ambient: 0xb09a98, ground: 0x8c6a6c, shadow: 0x2a1a2c, sun: 0xffe0c0, sunPower: 1.5 }),
   /** The Canyon: a cold bright morning between white cliffs. */
-  cardsCanyon: light({ fog: 0xa9b8b8, ambient: 0xaebcc4, ground: 0x808a94, shadow: 0x1c2634, sun: 0xffebc8, sunPower: 1.9 }),
+  cardsCanyon: light({ fog: 0xb4c4d4, ambient: 0xb6c4d6, ground: 0x8492a8, shadow: 0x18243c, sun: 0xffe6bc, sunPower: 2.1, grade: 0.5 }),
   /** The Press: the colour of something that has been hot all day. */
   cardsPress: light({ fog: 0x9a5c40, ambient: 0xa88672, ground: 0x7c4c3c, shadow: 0x261014, sunPower: 1.5 }),
   /** The Yard: rose stone in the afternoon, lilac in its shade, so that green is the loudest thing there. */
-  cardsYard: light({ fog: 0xd0a09c, ambient: 0xc4aab4, ground: 0xa07e8a, shadow: 0x33203a, sun: 0xffdcc0, sunPower: 2 }),
+  cardsYard: light({ fog: 0xf0b8a0, ambient: 0xe8c4c4, ground: 0xc88e84, shadow: 0x3c1c38, sun: 0xffe0bc, sunPower: 2.6, grade: 0.4 }),
   /** The Hall of Holes: night, and one lamp. */
   cardsHoles: light({ fog: 0x4c5a86, ambient: 0x7c88ac, ground: 0x525c80, shadow: 0x0c1024, sunPower: 1.2 }),
   /** The Laced Stair: linen on a line, and leaves somewhere outside. */

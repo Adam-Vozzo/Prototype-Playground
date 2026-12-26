@@ -62,7 +62,7 @@ const cards: RegionPlan = {
       items: [{ id: 'ca-notion-tape', kind: 'notion', what: 'tape' }],
       life: { deckle: 4, shuttlejaw: 1, shears: 1 },
       staged: [
-        { who: 'shuttlejaw', at: 'jaw', does: [{ act: 'eat' }], minds: 12, then: [{ act: 'alert', at: 'hero', for: 0.6 }] },
+        { who: 'shuttlejaw', at: 'jaw', does: [{ act: 'eat' }], minds: 14, then: [{ act: 'alert', at: 'hero', for: 0.25 }, { to: 'gap', speed: 9 }] },
         { who: 'shears', at: 'heron', does: [{ act: 'perch', for: 3 }], minds: 6 },
       ],
     },

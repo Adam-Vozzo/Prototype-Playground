@@ -13,10 +13,10 @@ const yard: Shapes['yard'] = (m, r) => {
   const z1 = r.d / 2 - 0.6;
   // A strip of roof left on the south side. Two long spans let both
   // entrances see clear across the yard to the knife.
-  const lead: Coat = { tex: 'slab', tint: 0xffe2bc, glow: 0.29, solid: 'stone', cell: 4 },
-    chalk = { ...rock, tint: 0xf9cab0, glow: 0.35, cell: 5 };
+  const lead: Coat = { tex: 'slab', tint: 0xffba9c, glow: 0.42, solid: 'stone', cell: 4 },
+    chalk = { ...rock, tint: 0xff9c80, glow: 0.48, cell: 5 };
   r.floor(lead);
-  side(m, r, 's', { to: 15, piers: false, coat: { ...panel, glow: 0.26 } });
+  side(m, r, 's', { to: 15, piers: false, coat: { ...panel, tint: 0xd9a08e, glow: 0.26 } });
   for (const [face, to] of [['e', 9.4], ['n', 11], ['w', 13]] as const) side(m, r, face, { to, coat: chalk, piers: false });
   r.mark('spawn.ca-6', -9.7, 0.02, 19, 2.77);
   r.mark('spawn.ca-7', 19.3, 0.02, 19, -2.61);
@@ -91,8 +91,33 @@ const yard: Shapes['yard'] = (m, r) => {
   for (const [x, y, z] of [[-2.6, 8.62, -13], [20.7, 10.12, -4], [-20.7, 13.62, 4]]) r.mark('perch', x, y, z);
   // The first time: one has its head in the paper, the other stands over it on one leg.
   r.mark('jaw', 1.6, 0.02, -4.6, -0.5);
+  // It would rather have you than paper, and knows where the way is narrowest: under the sail.
+  r.mark('gap', 10.6, 0.02, -5.4, -1.3);
   r.mark('heron', -2.6, 8.62, -13, 0.1);
-  for (const [x, z] of [[-7.3, 21], [16.9, 21]]) c.lamp(m, r, x, 4.4, z, { kind: 'wall', yaw: PI, color: LAMP, reach: 10, power: 1.2 });
+  // The way on: what is left of the binding makes a porch, with a lamp in it one sees from under the sail, and the light lies out to meet you.
+  const [dx, wall, cloth]: [number, number, Coat] = [r.doors['ca-7'].at[0], z1, { tex: 'felt', tint: 0x1fb9a3, glow: 0.42, solid: false, double: true }];
+  const tent = (u: number, v: number): P => {
+    const s = u * 2 - 1, dip = 0.5 * Math.sin(v * PI);
+    return [dx - 0.55 + s * (2.75 - 0.25 * v), 5.9 - 1.75 * v - dip * (1 - 0.4 * s * s) + 0.05 * Math.sin(u * 23) * v, wall - 0.05 - 4.1 * v];
+  };
+  drape(m, 10, 7, tent, cloth, { wide: 5.5, high: 4.4 });
+  drape(m, 14, 2, (u, v) => {
+    const [px, py, pz] = tent(u, 1);
+    return [px, py - (1 - v) * (0.5 + 0.22 * Math.abs(Math.sin(u * 5 * PI))), pz - 0.06 * (1 - v)];
+  }, { ...cloth, tint: 0x189a8a }, { wide: 5.5, high: 0.7 });
+  for (const s of [-1, 1]) {
+    const [px, py, pz] = tent((s + 1) / 2, 1);
+    m.box(px, 0, pz, 0.2, py + 0.12, 0.2, { ...oak, tint: 0xdba889, glow: 0.2 }, 'b');
+    m.box(px, 0, pz, 0.46, 0.34, 0.46, { ...oak, tint: 0xdba889, glow: 0.2 }, 'b');
+  }
+  c.lamp(m, r, dx - 0.55, 4.9, wall - 2, { kind: 'hang', drop: 1.05, color: LAMP, reach: 13, power: 3.4, size: 2.1 });
+  // Stock nobody came back for, as high as they could reach, and three cards put up on the wall to flatten.
+  for (const [x, z, w, h, d, yaw] of [[14.7, 19.9, 2.6, 3.2, 2.4, 0.08], [13, 17.9, 1.5, 1.4, 1.6, -0.16], [15.7, 17.6, 1.6, 0.9, 1.5, 0.4]]) k.stack(m, x, 0, z, w, h, d, { yaw, tint: 0xffdfb8 });
+  for (const [x, y, w, h, tilt] of [[7.4, 5.4, 3.2, 6.4, 0.03], [11.4, 6.6, 3.2, 5.6, -0.05], [15, 6.2, 2.2, 5, 0.04]]) {
+    m.at(x, y, wall - 0.12, PI, () => m.quad([-w / 2, 0, 0.1 + tilt], [w / 2, 0, 0.1 - tilt], [w / 2 + tilt * 3, h, 0], [-w / 2 + tilt * 3, h, 0], { tex: 'punched', tint: 0xffe6c0, glow: 0.34, solid: false, cell: 99 }));
+    for (const q of [-1, 1]) m.box(x + q * (w / 2 - 0.3), y + h - 0.12, wall - 0.12, 0.2, 0.34, 0.2, deco(iron));
+  }
+  for (const [x, z] of [[-7.3, 21]]) c.lamp(m, r, x, 4.4, z, { kind: 'wall', yaw: PI, color: LAMP, reach: 10, power: 1.2 });
   for (const [x, z, a] of [[-7, -8, 0.5], [2, -4, -0.4], [-10, 7, 0.25], [14, -3, 0.86], [-3, -1, -0.21], [-9.6, 13.2, 0.42], [15, 12, -0.34]]) scraps(m, x, 0, z, a, 14);
 };
 

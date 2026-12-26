@@ -2,7 +2,7 @@
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
 import { at, board, chance, drum, porch, c, deck, deco, hung, iron, k, LAMP, mix, oak, pages, panel, paper, parquet, rock, shade, shell, side, spill, tau, tube, arc, WHITE, beam, type Coat, type P } from './hall';
-import { cliffs, gantry, heap, scraps } from './cliffs';
+import { bowed, cliffs, gantry, heap, runner, scraps } from './cliffs';
 import { cards } from './pattern';
 
 const PI = Math.PI;
@@ -134,7 +134,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   r.mist(0, -1, 0, 78, 49, 48, 0xffd7b9, 0.006);
   // Floor, with a well in it: the Creel, straight down.
   const well = [21, 29, -9, 3];
-  for (const [a, z, p, q] of [[x0, well[0], z0, z1], [well[1], x1, z0, z1], [well[0], well[1], z0, well[2]], [well[0], well[1], well[3], z1]]) m.quad([a, 0, q], [z, 0, q], [z, 0, p], [a, 0, p], { tex: 'plank', tint: 0xedd1b7, glow: 0.095, solid: 'wood', cell: 1.8 });
+  for (const [a, z, p, q] of [[x0, well[0], z0, z1], [well[1], x1, z0, z1], [well[0], well[1], z0, well[2]], [well[0], well[1], well[3], z1]]) m.quad([a, 0, q], [z, 0, q], [z, 0, p], [a, 0, p], { tex: 'plank', tint: 0xdcd6d4, glow: 0.14, solid: 'wood', cell: 1.8 });
   for (const [p, q] of [[[well[0], well[2]], [well[1], well[2]]], [[well[1], well[3]], [well[0], well[3]]], [[well[0], well[3]], [well[0], well[2]]], [[well[1], well[2]], [well[1], well[3]]]]) {
     // Its sides, and a kerb to lean on.
     m.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], 0.55, q[1]], [p[0], 0.55, p[1]], { ...oak, double: true });
@@ -144,7 +144,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   for (const z of [-6, -3, 0]) m.box((well[0] + well[1]) / 2, -0.06, z, well[1] - well[0], 0.16, 0.16, deco(iron));
   // The roof ends over the door. The library is open to the valley from here on.
   side(m, r, 'w', { shelves: [0, 30], coat: { ...panel, tint: 0xc3a6a0, glow: 0.14, cell: 5 } });
-  side(m, r, 'n', { to: 32, piers: false, coat: { ...pages, tint: 0xe3c6a8, glow: 0.12, cell: 4 } });
+  side(m, r, 'n', { to: 32, piers: false, coat: { ...pages, tint: 0xd2d2dc, glow: 0.12, cell: 4 } });
   for (const s of ['s', 'e'] as const) side(m, r, s, { to: 2.8, piers: false, coat: pages });
   m.box(-29.5, 42.8, 13.8, 11.9, 0.48, 11.15, oak);
   // The outer faces of the library. Keep a dash on top of the stacks
@@ -212,7 +212,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   spill(m, 30, 0, 3, 3.4, 7, PI - 0.5, { power: 0.8 });
   board(m, r, cards.canyon, -34.6, 5, 2, PI / 2, 6);
   // Lamps along the way through, so that the great cards are seen from the door.
-  for (const [x, z, yaw] of [[-26.4, -13.6, 0.6], [-24.5, 1.5, 2], [-6, 5.4, -1.8], [6, -3, 0.4], [18.6, 4.6, -2]]) c.lamp(m, r, x, 0, z, { kind: 'post', h: 3.4, yaw, color: LAMP, reach: 14, power: 1.7, size: 1.3 });
+  for (const [x, z, yaw] of [[-26.4, -13.6, 0.6], [-22.4, -1.6, 2], [-6, 5.4, -1.8], [6, -3, 0.4], [18.6, 4.6, -2]]) c.lamp(m, r, x, 0, z, { kind: 'post', h: 3.4, yaw, color: LAMP, reach: 14, power: 1.7, size: 1.3 });
   // A packet has slid off the west shelf. Its leaves have spread out
   // towards the first gate. Pass on either side, or bound across the fold.
   for (const [x, z, w, h, yaw] of [[-32.7, -1.7, 2.6, 3.6, 0.18], [-29.7, -3.2, 4.6, 2.15, 0.56], [-27.4, -4.1, 3.8, 1.1, 0.38], [-25.4, -5, 3.2, 0.51, 0.17], [-33.9, -15.7, 1.4, 0.66, -0.14]]) {
@@ -235,7 +235,13 @@ const canyon: Shapes['canyon'] = (m, r) => {
   for (const [x, z, a, n] of [[-34, -13, -1.3, 14], [-32, -5, 0.6, 13], [-26, -7, -0.47, 9], [-19, 5, 0.32, 12], [-11, 8, 0.2, 9], [2, 4, -0.41, 14], [12, -1, -0.7, 16], [20, 5, -0.32, 14]]) scraps(m, x, 0, z, a, n);
   k.nook(m, r, -34, 0, -6.2, 'returns', { yaw: 1.2 });
   k.nook(m, r, -29.5, 26, -17, 'returns', { yaw: 0.5 });
-  k.nook(m, r, -27, 0, 3, 'returns');
+  k.nook(m, r, -25.4, 0, 8, 'returns', { yaw: 2.9 });
+  // One of the great cards that came down, and stands there with its back up: a gate to walk under. The carpet of the Index comes out to it, so from
+  // anywhere among the leaves there is something ahead, and from there a line to the door.
+  bowed(m, -25.2, 5, PI / 2 + 0.14, { span: 9.4, high: 5.3, deep: 5.4, card: { ...paper, tint: 0xffe9cc, glow: 0.4, cell: 3 }, lining: { tex: 'felt', tint: 0x1fb9a3, glow: 0.5 } });
+  runner(m, [[-11, 0.012, 6.6], [-17.6, 0.012, 6.1], [-24.4, 0.012, 5.6], [-27.8, 0.012, 2.6], [-24.2, 0.012, -1.4], [-23.6, 0.012, -6.4], [-27.4, 0.012, -9.3], [-31.2, 0.012, -13], [-31.7, 0.012, -19.3]], 1.5, { tex: 'felt', tint: 0x1fb9a3, glow: 0.36 }, { tex: 'rag', tint: 0xffe2b6, glow: 0.4 });
+  m.lamp(-25.6, 3.4, 5, 0xffd9a0, 11, 2.6);
+  for (const [x, z, long, yaw] of [[-21.4, 7, 5.4, -1.8], [-23.2, -4.4, 4.4, PI - 0.3], [-28.6, -9.4, 4.8, PI + 0.6]]) spill(m, x, 0.03, z, 2.6, long, yaw, { power: 0.85 });
   k.nook(m, r, 22, 0, -12, 'returns');
   for (const [x, z] of [[-30, -4], [-10, 8], [8, 6], [27, 7]]) r.mark('den', x, 0, z);
   for (const [x, z] of [[-24, -8], [-8, 2], [8, -2], [18, 8]]) r.mark('haunt', x, 0, z);
@@ -244,7 +250,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   c.lamp(m, r, -32, 25.6, -15.6, { kind: 'hang', drop: 5.5, color: LAMP, reach: 15 });
   c.lamp(m, r, -34.86, 28.2, -16, { kind: 'wall', yaw: PI / 2, reach: 11, color: LAMP });
   spill(m, -27, 0, -3, 2.35, 7.8, PI - 0.46, { power: 0.63 });
-  m.zone('shelter', -28, 0, 1, 6, 3, 5);
+  m.zone('shelter', -25.6, 0, 3.4, 5, 3, 7);
 };
 
 /* ---------- The Waste Chute ---------- */
