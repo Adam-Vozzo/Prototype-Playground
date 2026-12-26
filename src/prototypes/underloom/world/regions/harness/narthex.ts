@@ -1,0 +1,182 @@
+/** The Narthex. Some of these boots have been waiting three generations. */
+import type { Shapes } from '../../types';
+import { after, base, beam, boards, bootRows, deck, deco, flight, four, hanging, k, lampHung, lid, onWall, plaster, plate, rail, row, shade, side, spot, tau, timber, tube, turned, type Kit, type Mason, type P } from './office';
+
+const Y = 22, top = 27.4;
+const ash = { ...boards, tint: 0xc0b7c1, glow: 0.22 };
+const silk = deco({ tint: 0xffe7bb, glow: 0.65 });
+const gold = deco({ ...plate, tint: 0xffda8f, glow: 0.58, cell: 99 });
+const berry = 0xe53864;
+
+/** The fork of the lace holds the boots by the backs. Make the two
+ * toes and the dark openings readable from above as well as below. */
+function leftBehind(m: Mason, x: number, y: number, z: number, size: number, yaw: number, tint: number) {
+  m.at(x, y, z, yaw, () => {
+    const point = (u: number, v: number, w: number): P => [u * size, v * size, w * size];
+    const leather = deco({ tex: 'greyfelt', tint, glow: 0.32 });
+    for (const s of [-1, 1]) {
+      const a = 0.137 * s, b = s * 0.053;
+      m.bar(point(0, 0.79, 0), point(a, 0.36, b - 0.065), 0.014 * size, silk, 3);
+      // Soft shaft, turned cuff, hollow top.
+      turned(m, a * size, 0, b * size, [[0, 0.083 * size], [0.38 * size, 0.109 * size]], 5, leather, { caps: 'bottom' });
+      turned(m, a * size, 0, b * size, [[0.35 * size, 0.11 * size], [0.41 * size, 0.128 * size]], 5,
+        deco({ tint: shade(tint, 1.5), glow: 0.43 }), { caps: 'top', cap: deco({ tint: 0x241d35 }) });
+      m.bar(point(a, 0.093, b + 0.02), point(a + s * 0.034, 0.093, b + 0.242), 0.098 * size, leather, 5, 0.084 * size);
+    }
+  });
+}
+
+/** Three curtains of laces. A pair taken away leaves its cord behind. */
+function laces(m: Mason, r: Kit) {
+  const home = after(r);
+  for (const [j, row] of [-5.95, 1.35, 13.91].entries()) {
+    const n = 16;
+    const along = (u: number) => j === 0 ? row + u * 5.55 : row;
+    beam(m, [-8.29, 26.6, along(-0.025)], [12.29, 26.6, along(1.025)], 0.31, 0.32, timber);
+    for (const x of [-7.8, 11.8]) m.box(x, 26.7, along(x < 0 ? 0 : 1), 0.25, 0.7, 0.25, timber, 'tb');
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1), x = -7.8 + u * 19.6, z = along(u), f = i * 7.3 + j * 5.76,
+        y = (j === 0 ? 23.98 - 13 * u * u : j === 1 ? 3.4 + 20.2 * u : 22.9 - 2.8 * Math.sin(u * tau)) + 0.36 * Math.sin(f * 4),
+        h = Math.min(24.3, y), size = 1.14 + 0.68 * (1 + Math.sin(f * 2.52));
+      const knot: P = [x, h + 0.79 * size, z];
+      m.bar(knot, [x, 26.62, z], 0.024, silk, 4);
+      m.bar([x, knot[1] - 0.05, z], [x, knot[1] + 0.13, z], 0.068, gold, 5);
+      if (!home || (j * 3 + i) % 7 === 0)
+        leftBehind(m, x, h, z, size, Math.sin(f * 4.11) * 0.87 + (j === 0 ? -1.07 : j * 2), [0xac6682, 0xa07a61, 0x59628b, 0xcb927a, 0x756695][(i + j) % 5]);
+    }
+  }
+}
+
+/** Gathered wool, looped back with a cord. Width follows the actual
+ * clear opening. Nothing, even the folds, crosses a door. */
+function muffler(m: Mason, r: Kit, id: string) {
+  const q = r.doors[id], entry = id === 'ha-1', high = id === 'ha-2',
+    w = q.wide / 2, h = q.high, t = q.at[1],
+    colour = high ? 0x7772a3 : entry ? 0x706489 : 0x584d6e;
+  onWall(m, r, entry ? 'w' : 'e', () => m.at(q.at[2] * (entry ? -1 : 1), t, 0, 0, () => {
+    const rod = Math.min(5.18, h + 1.37);
+    m.box(0, rod, 0.42, 2 * w + 4.26, 0.19, 0.82, timber, 'n');
+    m.box(0, h + 0.04, 0.08, w * 2 + 0.5, 0.19, 0.25, gold);
+    for (const s of [-1, 1]) {
+      m.box(s * (w + 0.15), 0, 0.1, 0.25, h + 0.05, 0.28, timber, 'nb');
+      const hem = (u: number, v: number): P => {
+        const gather = v < 0.35 ? 0.55 * (1 - v / 0.35) : ((v - 0.35) / 0.65) ** 1.8;
+        return [s * (w + 1.16 + u * 0.74 - (1.05 - u) * gather),
+          0.15 + v * (rod - 0.12) + 0.13 * (1 - v) * Math.sin(u * 18),
+          0.48 + (0.09 + 0.21 * gather) * Math.cos(u * Math.PI * 8) + 0.2 * Math.sin(v * 6)];
+      };
+      for (let i = 0; i < 16; i++) for (let j = 0; j < 9; j++) {
+        const a = i / 16, b = (i + 1) / 16, lo = j / 9, hi = (j + 1) / 9;
+        m.quad(hem(a, lo), hem(b, lo), hem(b, hi), hem(a, hi), deco({ tex: 'greyfelt', tint: shade(colour, i % 4 < 2 ? 1.14 : 0.84), glow: 0.36, double: true }));
+      }
+      tube(m, Array.from({ length: 10 }, (_, i) => hem(0, i / 9)), 0.035, gold, { n: 4, caps: false });
+      const tie: P = [s * (w + 1.1), rod * 0.35, 0.81];
+      m.bar(tie, [s * (w + 2), rod * 0.38, 0.69], 0.05, gold, 5);
+      m.bar(tie, [tie[0], tie[1] - 0.66, 0.87], 0.027, silk, 4);
+      m.bar([tie[0], tie[1] - 0.66, 0.87], [tie[0], tie[1] - 0.9, 0.87], 0.057, gold, 6, 0.13);
+    }
+    k.runner(m, [[0, 0, 0], [0, 0, 2.3]], q.wide, { tint: high ? 0x9e92ae : 0x62516f });
+    lampHung(m, r, 0, rod, 0.54, rod - h - 0.55, { reach: high ? 14 : 9, power: high ? 3.5 : 1.6, size: 1.5 });
+  }));
+}
+
+/** The great brass plates are flush. A boot and a slipper must both
+ * find the same metal surface, including at a seam. */
+function crossing(m: Mason) {
+  deck(m, -8, 4.35, 13.4, 12.25, Y, { open: 'ew', coat: { ...plate, tint: 0x7f6880, glow: 0.23 }, hung: 'ns', each: 5.35, to: top });
+  for (let i = 0; i < 4; i++) {
+    const x = -5.325 + i * 5.35, z = 8.3;
+    const at = (t: number, radius: number): P => [x + Math.sin(t * tau / 32) * radius, Y + 0.021, z + Math.cos(t * tau / 32) * radius * 1.41];
+    for (let j = 0; j < 32; j++) {
+      for (const [a, b, tint] of [[0, 0.47, 0xffdb94], [0.47, 1.95, 0xffd18e], [1.95, 2, 0x80606d], [2, 2.22, 0xffda93], [2.22, 2.36, 0x573f57], [2.36, 2.4, 0xffdb98]]) {
+        const face = deco({ ...plate, cell: 99, tint, glow: (a === 0.47 ? 0.42 : 0.86) + 0.09 * Math.sin(j * tau / 16), double: true });
+        if (!a) m.tri(at(j, 0), at(j, b), at(j + 1, b), face);
+        else m.quad(at(j, a), at(j, b), at(j + 1, b), at(j + 1, a), face);
+      }
+    }
+    for (const s of [-1, 1]) {
+      const edge = z + s * 3.95;
+      // The rim shows the thickness of each casting from below.
+      m.box(x, 21.33, edge, 5.21, 0.66, 0.13, deco({ ...plate, tint: 0xbc8666 }), 't');
+      m.box(x, 21.84, edge, 5.21, 0.06, 0.17, gold);
+      m.box(x, 22, z + s * 3.79, 5.33, 0.026, 0.08, gold, 'b');
+    }
+  }
+}
+
+/** The only strong dye in the room. Both counters have it on the
+ * valance and the mat, and it stops short of the first bell. */
+function slippers(m: Mason, r: Kit) {
+  for (const [x, z, w, a] of [[-17.4, 5.4, 5.6, Math.PI / 2], [-13, 15.4, 7, Math.PI]]) {
+    k.slippers(m, x, Y, z, w, 2.42, { yaw: a });
+    m.at(x, Y, z, a, () => {
+      m.box(0, 2.42, 0.44, w + 0.4, 0.16, 0.9, timber, 'n');
+      const p = (t: number, v: number): P => [(t - 0.5) * w, 2.56 - v * (0.41 + 0.21 * Math.sin(t * 4 * Math.PI) ** 2), 0.884];
+      for (let i = 0; i < 32; i++) {
+        const a = i / 32, b = (i + 1) / 32;
+        m.quad(p(a, 0), p(b, 0), p(b, 1), p(a, 1), deco({ tex: 'felt', tint: berry, glow: 0.79, double: true }));
+        m.bar(p(a, 1), p(b, 1), 0.02, gold, 3);
+      }
+      for (const s of [-1, 1]) m.bar([s * w * 0.42, 2.58, 0.85], [s * w * 0.42, 5.4, 0.85], 0.026, silk, 4);
+      lampHung(m, r, 0, 5.4, 1.45, 2.35, { power: 2.7, reach: 9, size: 1.8 });
+    });
+  }
+  r.mark('slippers', -16, Y, 5.4);
+  r.mark('slippers', -13, Y, 14);
+  r.mark('stall', -12.6, Y, -12.6, Math.PI / 4);
+  k.runner(m, [[-15.18, Y + 0.002, -3.7], [-11, Y, -3.7]], 2.4, { tint: 0x62516f });
+  k.runner(m, [[-11.1, Y + 0.004, -4.9], [-11.1, Y + 0.004, 13.8]], 2.4, { tint: 0x62516f });
+  k.runner(m, [[-16.9, Y + 0.012, 5.4], [-10.4, Y + 0.012, 5.4]], 2.25, { tint: berry });
+  k.runner(m, [[-13, Y + 0.012, 15], [-13, Y + 0.012, 11.4]], 2.25, { tint: berry });
+}
+
+export const narthex: Shapes['narthex'] = (m, r) => {
+  base(m, r, { ...k.floor, tint: 0x9394af, glow: 0.23 });
+  const stone = { ...plaster, tint: 0x8381ae, glow: 0.26, cell: 4 };
+  side(m, r, 'w', { coat: stone, wins: row(r, 'w', { y: 2.4, w: 2.7, h: 16.8, power: 0.55 }) });
+  side(m, r, 's', { coat: stone, wins: row(r, 's', { y: 2.1, w: 3.56, h: 24.3, power: 0.75 }, { from: -7 }) });
+  side(m, r, 'n', { coat: { ...stone, tint: 0x6f709c }, rails: [] });
+  side(m, r, 'e', { coat: { ...stone, tint: 0x787296 }, rails: [] });
+  lid(m, r, { coat: { tint: 0x8883a7, glow: 0.28 } });
+  r.mist(0, 0, 0, 38, 29, 34, 0x7479a6, 0.008);
+  for (const id of ['ha-1', 'ha-2', 'ha-3']) muffler(m, r, id);
+  four(m, r);
+  deck(m, -17.4, -15.4, -9, 2, Y, { open: 'nws', hung: 'e', to: top, coat: ash });
+  deck(m, -17.4, 2, -8, 15.4, Y, { open: 'nsw', coat: ash });
+  deck(m, 13.4, -10.4, 17.4, 15.4, Y, { open: 'se', hung: 'n', to: top, coat: ash });
+  crossing(m);
+  laces(m, r);
+  slippers(m, r);
+  rail(m, [[-9.1, Y, 1.4], [-9.1, Y, -6.6]]);
+  r.mark('spawn.ha-1', -15.44, 22.02, -3.7, 1.04);
+  m.box(2.2, Y - 0.45, -7.4, 22.6, 0.6, 0.6, timber);
+  for (const x of [-3, 2.2, 7.4]) hanging(m, x, Y + 0.1, -7.4, top);
+  flight(m, 13.4, 2, -13.4, 3.6, 20, Math.PI / 2, { pitch: 0.4, foot: 0, coat: ash });
+  // The strings on the stair run up to the sloping stringer. From
+  // the desk they show how to get back up to the slippers.
+  m.box(0.4, 0, -11.42, 18.9, 0.34, 0.39, timber, 'nb');
+  for (let i = 0; i < 30; i++) {
+    const x = -8.65 + i * 0.62, height = 2 + (13.4 - x) * 20 / 22.4;
+    m.bar([x, 0.3, -11.5], [x, height, -11.5], i % 5 ? 0.024 : 0.068, silk, 3);
+    if (!(i % 5)) m.bar([x, height - 0.7, -11.5], [x, height - 0.38, -11.5], 0.14, gold, 5);
+  }
+  m.box(13.7, 0, -4.7, 7.4, 2, 21.4, stone, 'nb', ash);
+  flight(m, 7.3, 0, 1.3, 4, 2, -Math.PI / 2, { foot: 0, coat: ash });
+  k.strings(m, [-7, 0, 2.3], [8, 0, 2.3], 26.65, { each: 0.48, hold: 10, r: 0.024 });
+  r.mark('string', 0.5, 0, 2.3);
+  // A little light on the boots, a great deal on the page.
+  const gone = after(r) ? 0.86 : 0.22;
+  bootRows(m, -9.3, 0, 14.6, 14.4, 1, Math.PI, 1, gone);
+  bootRows(m, 8.7, 0, 14.6, 15, 1, Math.PI, 2, gone);
+  bootRows(m, -3, 0, 5.6, 20, 1, 0, 3, gone);
+  for (const x of [-13, -9]) for (const z of [-3.67, -2.33]) m.box(x, 0, z, 0.28, 1, 0.28, timber, 'tb');
+  m.box(-11, 0.94, -3, 4.6, 0.16, 1.8, timber);
+  spot(r, 'ha-page-narthex', -11.6, 1.15, -3);
+  lampHung(m, r, -11.9, 21.7, -3, 18.5, { reach: 12, power: 3, size: 2 });
+  for (const p of [[-4, 0, 10], [-13, 0, 10], [-13, 0, -9], [3, 0, -8]]) r.mark('low', p[0], p[1], p[2]);
+  for (const p of [[-12, Y, 6], [-4, Y, 9], [9, Y, 9], [-4, Y, 9]]) r.mark('walk', p[0], p[1], p[2]);
+  lampHung(m, r, -5.8, top, -2.24, 3.34, { reach: 14, power: 2.8, size: 2.1 });
+  lampHung(m, r, 8.6, top, 0.42, 11.4, { reach: 16, power: 2.5, size: 2.4 });
+  lampHung(m, r, 0.1, 21.72, 6, 16.72, { reach: 16, power: 2.5, size: 2.4 });
+  for (const x of [-5.325, 10.725]) lampHung(m, r, x, top, 8.3, 2.13, { reach: 10, power: 2.75, size: 2 });
+};

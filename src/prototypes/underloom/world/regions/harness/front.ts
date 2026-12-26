@@ -1,7 +1,8 @@
 /** The way in from the town and the way out to the sky: Mooring Head, the Narthex, the Refectory, the Ringing Lock, the Crown Stair. */
 import type { Shapes } from '../../types';
+import { narthex } from './narthex';
 import { laced } from '../../../player/holds';
-import { NOTE, after, ascent, banner, base, beam, boards, boots, bootRows, chance, cheer, corona, deck, deco, flight, four, furl, k, lampHung, lid, onWall, pennant, plaster, plate, porch, porches, quilt, rail, row, ruleStone, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type Mason, type P } from './office';
+import { NOTE, after, ascent, banner, base, beam, boards, boots, chance, cheer, corona, deck, deco, four, furl, k, lampHung, lid, onWall, pennant, plaster, porch, porches, quilt, rail, row, ruleStone, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type Mason, type P } from './office';
 
 /** Timbers of the Crown's stair: on 12 m of the world, from the mooring's stage to the slates. */
 const tower = (m: Mason, xs: number[], zs: number[], y0: number, y1: number, o: { skip?: (x: number, z: number) => boolean; ties?: number[]; braces?: boolean } = {}) => {
@@ -90,61 +91,7 @@ const shapes: Shapes = {
     }
   },
 
-  narthex(m, r) {
-    base(m, r);
-    const low = { y: 3, w: 3.4, h: 15, power: 0.9 },
-      high = { y: 22.9, w: 2.2, h: 3.9, power: 0.5 };
-    shell(m, r, { w: row(r, 'w', low), s: [...row(r, 's', low), ...row(r, 's', high)] }, { rails: [1.15, 23.15] });
-    lid(m, r);
-    porches(m, r);
-    four(m, r);
-    const Y = 22,
-      top = 27.3;
-    // Up here: where one takes one's boots off.
-    deck(m, -17.4, -15.4, -9, 2, Y, { open: 'nws', hung: 'e', to: top });
-    deck(m, -17.4, 2, -8, 15.4, Y, { open: 'nsew' });
-    // A floor cast like a bell, right across the way. In slippers, or by the beam.
-    deck(m, -8, 2, 13.4, 15.4, Y, { open: 'sew', coat: plate, hung: 'n', to: top });
-    deck(m, 13.4, -10.4, 17.4, 15.4, Y, { open: 'se', hung: 'n', to: top });
-    m.box(2.2, Y - 0.45, -7.4, 22.6, 0.6, 0.6, timber);
-    for (const x of [-3, 2.2, 7.4]) hang(m, x, Y + 0.1, -7.4, top);
-    k.slippers(m, -17.4, Y, 5.4, 5.6, 3.6, { yaw: Math.PI / 2 });
-    k.slippers(m, -13, Y, 15.4, 7, 3.6, { yaw: Math.PI });
-    r.mark('slippers', -16, Y, 5.4);
-    r.mark('slippers', -13, Y, 14);
-    r.mark('stall', -12.6, Y, -12.6, Math.PI / 4);
-    k.runner(m, [[-15, Y, -3.7], [-12.2, Y, -3.7]], 2.4);
-    k.runner(m, [[-11, Y, -4.9], [-11, Y, 9]], 2.4);
-    rail(m, [[-9.1, Y, 1.4], [-9.1, Y, -6.6]]);
-    // Down, along the north wall, to where the boots are.
-    flight(m, 13.4, 2, -13.4, 3.6, 20, Math.PI / 2, { pitch: 0.4, foot: 0 });
-    m.box(13.7, 0, -4.7, 7.4, 2, 21.4, { ...plaster, foot: 0.3 }, 'nb', { ...boards });
-    flight(m, 7.3, 0, 1.3, 4, 2, -Math.PI / 2, { foot: 0 });
-    k.strings(m, [-7, 0, 2.3], [8, 0, 2.3], 21, { each: 1.25, hold: 4, r: 0.03 });
-    r.mark('string', 0.5, 0, 2.3);
-    // There are more boots than slippers. They are all down here, in pairs, by people who meant to be back.
-    // Since: some of them are.
-    const gone = after(r) ? 0.86 : 0.18;
-    bootRows(m, -9.3, 0, 14.6, 14.4, 4, Math.PI, 1, gone);
-    bootRows(m, 8.7, 0, 14.6, 15, 3, Math.PI, 2, gone);
-    bootRows(m, -3, 0, 5.6, 20, 2, 0, 3, after(r) ? 0.95 : 0.4);
-    boots(m, -14.6, Y, -2.2, -1.4, 1.1, 0xc79a6c, 1);
-    boots(m, -13.7, Y, -1.8, 2.2, 0.8, 0x9a8078);
-    for (const [i, x] of [-8.4, 7.6].entries()) banner(m, x, 19.6, 14.7, 2.6, 11, Math.PI, cheer(r, i * 2, k.hue.plum));
-    // Its slabs, ringed like targets for a boot.
-    for (let i = 0; i < 4; i++) for (const z of [5.2, 10.8]) for (const [R, w] of [[2.2, 0.12], [1.3, 0.1]]) {
-      const n = 14,
-        at = (a: number, q: number): P => [-5.2 + i * 5.3 + Math.sin(a) * q, Y + 0.02, z + Math.cos(a) * q];
-      for (let j = 0; j < n; j++) m.quad(at((j / n) * 6.2832, R), at(((j + 1) / n) * 6.2832, R), at(((j + 1) / n) * 6.2832, R - w), at((j / n) * 6.2832, R - w), deco({ tex: 'bellmetal', tint: 0x7c6a44, cell: 99 }));
-    }
-    // A desk for whoever minded them.
-    m.box(-11, 0, -3, 4.6, 1.1, 1.8, { ...timber, cell: 2 }, 'b');
-    spot(r, 'ha-page-narthex', -11.6, 1.15, -3);
-    for (const p of [[-4, 0, 10], [-13, 0, 10], [-13, 0, -9], [3, 0, -8]]) r.mark('low', p[0], p[1], p[2]);
-    for (const p of [[-12, Y, 6], [-4, Y, 9], [9, Y, 9], [-4, Y, 9]]) r.mark('walk', p[0], p[1], p[2]);
-    lampHung(m, r, -13, 27.4, -4, 2.2, { reach: 12, power: 1.1 });
-    lampHung(m, r, 14, 21.2, -4, 12, { reach: 14, power: 1 });
-  },
+  narthex,
 
   refectory(m, r) {
     base(m, r, { ...boards, cell: 1.6 });
@@ -316,10 +263,6 @@ const bell = (m: Mason, x: number, y: number, z: number, bare: boolean) => {
   // Its muffler; and since, that hangs on the post.
   if (bare) return void m.bar([x + 0.8, y + 2.2, z + 0.2], [x + 0.85, y + 0.9, z + 0.24], 0.13, deco({ tex: 'wool', tint: 0xc87f86 }), 6);
   turned(m, x, y + 1.42, z, [[0, 0.5], [0.5, 0.44], [0.8, 0.3]], 9, deco({ tex: 'wool', tint: 0xc87f86 }), { caps: false });
-};
-const hang = (m: Mason, x: number, y: number, z: number, to: number) => {
-  m.bar([x, y - 0.6, z], [x, to, z], 0.045, deco({ tint: k.hue.string }), 4);
-  m.hold([x, y + 0.4, z], [x, to - 0.5, z], 'pole');
 };
 export default shapes;
 export type { Kit };
