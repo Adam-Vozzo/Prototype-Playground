@@ -251,7 +251,7 @@ export function makePost(renderer: T.WebGLRenderer) {
         tint.setHex(pool.color ?? 0x3f5f5c);
         under.set(tint.r, tint.g, tint.b, under.w);
       }
-      under.w += ((pool ? 1 : 0) - under.w) * (1 - Math.exp(-dt * 14));
+      under.w += ((pool ? 1 - (pool.clear ?? 0) : 0) - under.w) * (1 - Math.exp(-dt * 14));
       last.uniforms.hurt.value = hurt * (calm ? 0.5 : 1);
       last.uniforms.frail.value = frail;
       run(last, null);
