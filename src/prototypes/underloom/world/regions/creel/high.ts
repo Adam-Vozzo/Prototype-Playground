@@ -221,6 +221,16 @@ const shapes: Shapes = {
     top(4, -8, 24, 26);
     beam(m, [12, 26.2, 14.2], [12, 26.2, 5.6], 1, 0.6, boards);
     beam(m, [6, 26.1, 2.4], [6, 25.9, -2], 1, 0.6, boards);
+    // Beside the beam somebody has laced a sail from row to row, drum tight. One can walk across. Or not.
+    for (let i = 0; i < 5; i++)
+      drape(m, 2, 6, (u, v) => {
+        const [s, x] = [(i + u) / 5, 13.4 + (i + u) * 0.86];
+        return [x, 26.22 - Math.sin(s * Math.PI) ** 0.6 * Math.sin(v * Math.PI) * 0.55, 14.1 - v * 8.6];
+      }, { tex: 'cloth', tint: i % 2 ? 0xf6dca8 : 0xf08a3c, solid: 'drum', cell: 9, glow: 0.3 }, { wide: 0.86, high: 8.6 });
+    // Between the two racks on that side it is laced to a plank, which one can step onto as well.
+    beam(m, [14.1, 26.4, 14.45], [17.9, 26.03, 14.45], 0.8, 0.26, boards);
+    for (const x of [13.4, 17.7]) tube(m, [[x, 26.23, 14.15], [x, 26.23, 5.45]], 0.07, deco({ tex: 'twist', uv: 0.5, tint: 0xf0dcb0 }), { n: 5 });
+    for (let i = 0; i < 9; i++) for (const [z, d] of [[14.06, 0.42], [5.54, -0.42]]) beam(m, [13.5 + i * 0.52, 26.22, z], [13.6 + i * 0.52, 26.44, z + d], 0.05, 0.04, deco({ tex: 'twist', uv: 0.5, tint: 0xf0dcb0 }));
     // The end of the last one sticks out over nothing, and so does Pim.
     beam(m, [-8, 25.7, -8], [-15.4, 25.7, -8], 1.2, 0.6, boards);
     beam(m, [-13, 25.8, -8], [-8.2, 21.6, -8], 0.26, 0.3, deco(post));
@@ -484,7 +494,7 @@ const shapes: Shapes = {
       }
     }
     // From lane to lane the line has nothing under it but the way through, and hangs there as low as it likes, with whoever sleeps on it. One goes softly.
-    for (const [a, b, low] of [[[20, 5.2, 2], [11, 5.2, 4], 2.3], [[11, 5.2, 4], [-3, 5.2, 1], 2.15], [[-3, 5.2, 1], [-16, 5.2, 6], 2.25]] as [P, P, number][]) {
+    for (const [a, b, low] of [[[31.35, 5.2, -1.4], [20, 5.2, 2], 2.2], [[20, 5.2, 2], [11, 5.2, 4], 2.3], [[11, 5.2, 4], [-3, 5.2, 1], 2.15], [[-3, 5.2, 1], [-16, 5.2, 6], 2.25]] as [P, P, number][]) {
       const pts = sag(a, b, 5.2 - low, 16);
       tube(m, pts, 0.05, deco({ tex: 'twist', uv: 0.5, tint: threads[2] }), { n: 5 });
       for (const p of pts) r.mark('line-near', ...p);

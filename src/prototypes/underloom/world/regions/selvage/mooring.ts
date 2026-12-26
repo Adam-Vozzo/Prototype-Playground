@@ -72,8 +72,10 @@ export const mooring: Shape = (m, r) => {
       const side = X + 8;
       for (const [k, x, z, way] of [[0.28, side, 1, -1], [0.66, side, 1.2, 1], [1 + 1.4 / (next - y), side - 1.1, 1.2, 0]] as const) {
         const at: P = [x, y + (next - y) * k, z];
-        beam(m, [X + out - 0.1, at[1] + 1.1, z], [x, at[1] + 0.95, z], 0.2, 0.26, deco(iron));
-        beam(m, [X + out - 0.1, at[1] - 0.6, z], [X + out + 2.8, at[1] + 1, z], 0.14, 0.16, deco(iron));
+        // Not to stand on: whoever came down on one was left on a stick with nothing under them.
+        const stick = { ...deco(iron), solid: false as const };
+        beam(m, [X + out - 0.1, at[1] + 1.1, z], [x, at[1] + 0.95, z], 0.2, 0.26, stick);
+        beam(m, [X + out - 0.1, at[1] - 0.6, z], [X + out + 2.8, at[1] + 1, z], 0.14, 0.16, stick);
         r.mark('ring', ...at);
         if (way) nest(m, side + 0.4, at[1] - 1.7, 1 + way * 3.6, way, i * 2 + (way > 0 ? 1 : 0), i > 2 ? grey : boards);
       }

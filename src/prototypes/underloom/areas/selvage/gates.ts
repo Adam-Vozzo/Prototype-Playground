@@ -81,6 +81,10 @@ export function samplerGate(k: Kit) {
 
   });
   watchBox(k);
+  // What he stands on to see to his roof.
+  k.crate(9.35, 0, -29.15, 1.3, 0.1);
+  k.crate(9.35, 1.04, -29.15, 0.85, -0.25);
+  k.barrel(9.3, 0, -28, 1.2, 0.42);
   // Beyond: the bow, two lamps, and whatever is past them.
   for (const [q, side] of [[-35.4, 1], [-40.6, -1]] as const) {
     m.bar([x + side * 1.6, 0, q], [x + side * 1.6, 2.7, q], 0.08, { ...oak, tint: 0x7d6a50 }, 5);

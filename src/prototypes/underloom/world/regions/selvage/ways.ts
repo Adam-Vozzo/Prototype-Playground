@@ -147,15 +147,20 @@ export function hatch(k: Kit, r: ShapeKit) {
     m.box(22.98, 0.01, z + s * 2.12, 1.9, 1, 0.1, { ...board, cell: 9 }, 'b');
   }
   m.with(new Matrix4().makeRotationZ(0.225).setPosition(22.75, 3.52, z), () => m.box(0, 0, 0, 2.5, 0.12, 5, { tex: 'shingle', tint: tint.roof, solid: 'wood', cell: 3 }));
-  k.lantern(22.2, 3.2, z, { drop: 0.3, radius: 7.5, power: 1.1 });
-  // The winch, its rope going in at the top of the door.
+  k.lantern(22.2, 3.2, z, { drop: 0.3, radius: 9, power: 1.9 });
+  // Bulbs over the yard, from the gallery to the porch.
+  k.festoon([15.2, 4.75, -21.1], [22, 3.4, z - 2.1], 0.5, 11, 1.7);
+  // The way there, worn pale: slabs from under the house on legs to the door.
+  for (const [x, q, w, yaw] of [[13.2, -25.7, 1.5, 0.2], [14.7, -25, 1.3, 0.5], [15.9, -24, 1.5, 0.7], [17, -22.9, 1.3, 0.75], [18, -21.8, 1.5, 0.9], [18.9, -20.5, 1.4, 0.8], [19.9, -19.4, 1.5, 0.5], [21.1, -18.5, 1.4, 0.3]])
+    m.at(x, 0, q, yaw, () => m.box(0, 0, 0, w, 0.05, 1, { ...slab, tint: 0xe6d0a8, cell: 9 }, 'b'));
+  // The winch, its rope going in at the top of the door. The rope is the blue one that one meets again on the other side.
   m.at(20.6, 0, z + 3.2, 0, () => {
     for (const s of [-1, 1]) k.beam([0, 0, s * 0.7], [0, 1.5, s * 0.6], 0.18, 0.18, oak);
     k.beam([0, 1.3, -1], [0, 1.3, 1], 0.1, 0.1, { tex: 'iron', tint: tint.iron, solid: 'metal' });
-    for (let i = 0; i < 6; i++) k.beam([-0.3, 1.3, -0.45 + i * 0.16], [0.3, 1.3, -0.45 + i * 0.16], 0.18, 0.5, { tex: 'sv-wound', tint: tint.rope, solid: false });
+    for (let i = 0; i < 6; i++) k.beam([-0.3, 1.3, -0.45 + i * 0.16], [0.3, 1.3, -0.45 + i * 0.16], 0.18, 0.5, { tex: 'sv-wound', tint: 0x2f86d6, solid: false });
     m.bar([0, 1.3, 1], [0.35, 1.7, 1], 0.04, { tex: 'iron', tint: tint.iron, solid: false }, 4);
   });
-  m.bar([20.7, 1.5, z + 3], [23.3, 3.2, z + 0.4], 0.03, { tex: 'rope', tint: tint.rope, solid: false }, 4);
+  m.bar([20.7, 1.5, z + 3], [23.3, 3.2, z + 0.4], 0.05, { tex: 'rope', tint: 0x2f86d6, solid: false }, 5);
 }
 
 /** From the goods hoist's cage, along her side to the backs of the market. */
