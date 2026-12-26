@@ -10,14 +10,14 @@
  *   flight    carpeted stairs from a point to a point, closed underneath
  */
 import type { Coat, Kit, Mason, P } from '../../kits/line';
-import { chance, deco, dist, mix, shade, tau, tube } from '../../kits/line';
+import { chance, deco, dist, mix, shade, spline, tau, tube } from '../../kits/line';
 import * as c from '../../kits/common';
 import * as k from '../../kits/roll';
 import type { Doorway } from '../../types';
 
 export { c, k };
 export type { Coat, Kit, Mason, P };
-export { chance, deco, dist, mix, shade, tau, tube };
+export { chance, deco, dist, mix, shade, spline, tau, tube };
 
 /** World metres. The same as `roll` in world/frame.ts. */
 export const AXIS = { y: -102, z: 116 },
