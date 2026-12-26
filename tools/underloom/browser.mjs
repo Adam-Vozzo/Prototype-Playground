@@ -10,13 +10,14 @@
  *   UNDERLOOM_PLAYWRIGHT  a folder with node_modules/playwright in it                       (~/.cache/underloom-playwright)
  *   UNDERLOOM_GPU         0 draws in software, 1 insists on the card; left out, it looks for one and remembers for a week
  *   UNDERLOOM_HEADED      1 opens windows: slower to work beside, and the surest way to the graphics card
- *   UNDERLOOM_BROWSERS    how many browsers that draw may be open at once, and as many blind ones   (half the cores, two to six)
+ *   UNDERLOOM_BROWSERS    how many browsers that draw may be open at once, and as many blind ones   (two)
+ *   UNDERLOOM_CORES       all lets the tools have the whole machine; left out, they keep to half of it and stand back for everybody else
  *   UNDERLOOM_URL         a dev server that is running already                              (http://127.0.0.1:5173/ if it serves this checkout)
  */
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { availableParallelism, homedir, tmpdir } from 'node:os';
+import { availableParallelism, constants, homedir, setPriority, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -35,7 +36,28 @@ export const into = (file) => {
   mkdirSync(dirname(resolve(file)), { recursive: true });
   return file;
 };
-export const places = Math.max(1, +(process.env.UNDERLOOM_BROWSERS || Math.min(6, Math.max(2, availableParallelism() >> 1))));
+/** Two of each, for everybody together. It was half the cores, twice over, and the owner's processor stood at 100 % all day. */
+export const places = Math.max(1, +(process.env.UNDERLOOM_BROWSERS || 2));
+
+/**
+ * Somebody is using this computer. Whatever comes through here keeps to the upper half of the processor and goes behind everything else, and so does
+ * all that it starts: a browser raises its own priority again, but it can't leave the cores it was given.
+ */
+function modest() {
+  if (process.env.UNDERLOOM_CORES) return;
+  process.env.UNDERLOOM_CORES = 'half';
+  try {
+    setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
+    const n = availableParallelism(),
+      half = n >> 1;
+    if (process.platform !== 'win32' || n < 4 || n > 32) return;
+    const mask = (2 ** half - 1) * 2 ** (n - half);
+    execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Process -Id ${process.pid}).ProcessorAffinity = [IntPtr]${mask}`], { stdio: 'ignore', windowsHide: true, timeout: 15000 });
+  } catch {
+    /* then it is only slower for somebody */
+  }
+}
+modest();
 
 /* ---------- Playwright ---------- */
 

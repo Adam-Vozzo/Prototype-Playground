@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { Arm, Cue, drift, Hands, Rota, Stance, stand, turn, type MakeActing, type Pose } from './acting';
 import { ease, reach, Spring, toward } from './figure';
+import { cutOut, dressed } from './snell-body';
 
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const SIDES = ['L', 'R'] as const;
@@ -27,6 +28,9 @@ class Ramp {
 }
 const part = (k: number, from: number, to: number) => ease((k - from) / (to - from));
 
+/** Him, once what he is dressed in has been cut (snell-body.ts). */
+export const ready = async () => (await cutOut(), snell);
+
 /**
  * Mr Snell. He keeps still. The head finds you and stays on you, the rest of him comes round after it, and he does one thing at a
  * time. Hands folded, elbows out; a bow is from the ankles; he shuts his eyes while a bell rings.
@@ -35,6 +39,7 @@ const part = (k: number, from: number, to: number) => ease((k - from) / (to - fr
  * meanwhile, and it stays done until `wear` is called: 'sit' (until 'stand'), 'uncoat' (hat and coat, 7 s), 'unglove' (8 s, after the coat). For a fight: tools/underloom/Snell/build.py lists every part.
  */
 export const snell: MakeActing = (fig, look) => {
+  dressed(fig);
   const { node, bones: b } = fig;
   const arm = (k: 'L' | 'R', s: number) => new Arm(b.root, b['arm' + k], b['fore' + k], b['hand' + k], 0.5, 0.48, V(-s * 0.03, -0.1, 0), V(s, 0, -0.3)),
     hands = new Hands([arm('L', 1), arm('R', -1)]),

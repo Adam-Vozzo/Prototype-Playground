@@ -125,7 +125,8 @@ await jump(4.2, 28, 6.6, -7, 2, 26);
 expect(d.at.y > 22 && await d.go([[2.8, 29.5, 5, 'climb'], [5, 28, 6.6]]), 'out of the second net');
 await d.start('thrums.tollroad', 'th-5');
 const landing = p.hp;
-await jump(14, 0.1, -12.4, 0, 8, 1);
+// Over the rail: between the landing and the beam there is no way down any more.
+await jump(19.4, 0.1, -14.6, 8, 0, 1);
 expect(p.hp === landing - 1 && d.at.z < -12, 'back on the landing after a fall');
 const before = p.hp;
 await jump(18, 4.6, 0, 0, 7, 5);
