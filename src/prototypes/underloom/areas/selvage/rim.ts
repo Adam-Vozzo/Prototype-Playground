@@ -34,9 +34,9 @@ const rows: Rim[] = [
   { side: -1, z: -5.6, w: 6.6, d: 4.3, y: TOP, floors: [2.9, 2.9, 2.7], rise: 4.4, gable: false, color: 0xc99f78, upper: 0xe0d0ac, framed: false },
   // South of the gate, past the gap.
   { side: -1, z: 32.6, w: 7, d: 5, floors: [3.2, 3, 2.9], rise: 4.4, gable: true, open: true, color: 0xd8b890, upper: 0xcdb48c, framed: true },
-  // Down the east side.
+  // Down the east side. The second is on legs: under it one goes from the gate to the yard with the hatch in it, and sees out over her side.
   { side: 1, z: -38, w: 6.6, d: 5, floors: [3.2, 2.9, 2.8], rise: 4, gable: true, color: 0xa9a68c, upper: 0xb9ab8c, framed: false },
-  { side: 1, z: -26.4, w: 7.4, d: 5.4, floors: [3.2, 3, 2.9, 2.8], rise: 4.6, gable: true, color: 0xcdb48c, upper: 0xd8b890, framed: true },
+  { side: 1, z: -26.4, w: 7.4, d: 5.4, floors: [3.7, 3, 2.9, 2.8], rise: 4.6, gable: true, open: true, color: 0xcdb48c, upper: 0xd8b890, framed: true },
   { side: 1, z: -12.2, w: 5.4, d: 5.2, floors: [3.2, 3, 3, 2.9, 2.8], rise: 4.6, gable: true, color: 0xb9ab8c, upper: 0xe0d0ac, framed: true },
   { side: 1, z: 14.1, w: 7.4, d: 5.4, floors: [3.3, 3, 3, 2.9, 2.9], rise: 5, gable: true, open: true, color: 0xd9c49c, upper: 0xc99f78, framed: true },
   { side: 1, z: 21.9, w: 7, d: 5, floors: [3.2, 3, 2.9, 2.8], rise: 4.4, gable: false, color: 0xc99f78, upper: 0xd9c49c, framed: false },
@@ -111,7 +111,7 @@ function tall(k: Kit, q: Rim) {
       k.beam([px - a * 0.05, foot - 1.1, pz], [px - a * 1.1, foot - 0.1, pz], 0.18, 0.18, trim, 'tb');
     }
     m.box(0, foot - 0.26, 0, q.w + 0.06, 0.25, q.d + 0.06, { ...c, tint: tint.board }, '');
-    k.lantern(0, foot - 0.27, 0, { drop: 0.3, radius: 7, power: 0.9 });
+    k.lantern(0, foot - 0.27, 0, { drop: 0.3, radius: foot > 3.5 ? 9 : 7, power: foot > 3.5 ? 1.8 : 0.9 });
   });
 }
 

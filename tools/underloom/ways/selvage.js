@@ -137,5 +137,7 @@ export default {
     ],
     // Off the east side past the nests, then across the foot to the hole.
     'ha-moor>cr-behind': [[10, 88, 7], [6, 88, 1], [15, 0, 1, 'drop'], [8, 0, 10], [-6, 0, 10]],
+    // The same way down, and that is home.
+    'ha-moor>se-mooring': [[10, 88, 7], [6, 88, 1], [15, 0, 1, 'drop'], [12, 0, 12]],
   },
 };
