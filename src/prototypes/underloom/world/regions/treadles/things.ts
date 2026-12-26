@@ -753,7 +753,9 @@ export function rightPedal(r: Room) {
       const c = { ...iron, cell: 4 };
       // Panes of glass as thick as a loaf, set in iron. What is over them is green.
       m.box(0, -0.8, long / 2, wide, 0.8, long, c, '', tread);
-      for (const x of [-24.2, -14.55, -4.85, 4.85, 14.55, 24.2]) m.box(x, -1.5, long / 2, 0.6, 0.72, long * 0.98, { ...c, cell: 6 }, 't');
+      for (const x of [-24.2, -14.55, -4.85, 4.85, 14.55, 24.2]) m.box(x, -1.5, long / 2, 0.6, 0.72, long * 0.98, { ...c, cell: 6, solid: false }, 't');
+      // To a hat afloat its underside is one smooth sheet, as low as the ribs: it slides along that and catches on nothing.
+      m.clip(0, -1.5, long / 2, wide, 0.7, long, 'metal');
       for (let i = 0; i < 5; i++)
         for (let j = 0; j < 3; j++) {
           const [x, z] = [-19.4 + i * 9.7, 4.6 + j * 9];
