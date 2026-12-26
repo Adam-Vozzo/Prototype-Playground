@@ -8,16 +8,20 @@ export const roll: SceneBook = {
     needs: "roll.names, at the end of the list. Mark: 'list', where the last strip hangs (world/regions/roll/things.ts, `lists`), facing out. Sets #truth.",
     async run(s, b) {
       const hero = b.game.player,
-        // The strip is 4.2 m long, and the last name on it 2.8 above the mark.
-        list = b.at('list').add(v(0, 2.8, 0)),
+        // The strip is 3.1 m wide and hangs from 0.8 to 4.9 above the mark: what it is a list of at 4, the last name on it at 2.2.
+        list = b.at('list'),
         out = v(Math.sin(b.yaw('list')), 0, Math.cos(b.yaw('list'))),
-        from = list.clone().addScaledVector(out, 4.4);
-      // Down it, as you would read it: which cloth, and then a gap, and then who.
-      await s.shot(from.clone().add(v(0, 1.5, 0)), list.clone().add(v(0, 1.75, 0)), { fov: 26 });
-      await s.wait(1.3);
-      await s.shot(from, list, { over: 2.8, fov: 24 });
-      s.sound('moment.truth', list);
-      await s.shot(list.clone().addScaledVector(out, 3.6), list, { over: 2.6, fov: 22 });
+        at = (y: number) => list.clone().add(v(0, y, 0)),
+        // So much of it between the bars, from so far, and all of its width in a window of any shape.
+        fov = (high: number, far: number) => (Math.atan(Math.max(high / 0.77, 3.3 / b.game.camera.aspect) / 2 / far) * 360) / Math.PI;
+      // Down it, as you would read it: what is written here, and which cloth, and who. Then both.
+      await s.shot(at(4).addScaledVector(out, 5), at(3.95), { fov: fov(1.9, 5) });
+      await s.wait(1.7);
+      await s.shot(at(2.7).addScaledVector(out, 4.8), at(2.45), { over: 2.2, fov: fov(1.8, 4.8) });
+      s.sound('moment.truth', at(2.4));
+      await s.wait(1.2);
+      await s.shot(at(3.4).addScaledVector(out, 7.4), at(2.85), { over: 2.2, fov: fov(4.5, 7.4) });
+      await s.wait(0.9);
       // The page itself says it. All that is added is that you put your hand up to the knot behind your ear.
       await s.frame(hero, 'face', { over: 0.9 });
       await s.wait(2);

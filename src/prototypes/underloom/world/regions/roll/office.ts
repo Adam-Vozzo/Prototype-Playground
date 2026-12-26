@@ -163,7 +163,8 @@ export const office: Shape = (m, r) => {
 
   r.mark('snell', 4.4, 0.95, Z, -PI / 2);
   r.mark('bed', -6.4, 0, 6.4, PI);
-  put(r, 'ro-page-office', 1, y + 0.02, -0.7);
+  // By the lamp, and not between him and whoever he gets up for.
+  put(r, 'ro-page-office', 0.95, y + 0.02, -3.85);
   c.lamp(m, r, -9.35, 4.6, -0.6, { kind: 'wall', yaw: PI / 2, color: 0xffe2a8, reach: 9, power: 1.2, size: 1.2 });
   // The day, a second time: thrown back by the cloth over his head.
   m.lamp(0, 6.4, 4, 0xfff2d8, 18, 2.4);

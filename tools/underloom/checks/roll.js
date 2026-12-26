@@ -57,8 +57,10 @@ for (let n = 0; n < 24 && !c.won(); n++) {
   const at = c.gap();
   if (p.pos.distanceTo(at) > 1) await d.reach(at.clone(), '', null, { quiet: true, most: 8, near: 0.7 });
   d.still();
-  // Outwards: her back to the set.
-  await look(at.x > w.here.p(0, 0, 0).x ? Math.PI / 2 : -Math.PI / 2, 1.4);
+  // Her back to the set, which bends: whichever way has the fewest of them in it.
+  const before = (yaw) => c.all.filter((o) => ((a) => Math.cos(a) > 0.5)(Math.atan2(o.at.x - at.x, o.at.z - at.z) - yaw)).length,
+    ways = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4);
+  await look(ways.sort((a, b) => before(a) - before(b))[0], 1.4);
   out.dance.turns++;
 }
 say(c.won(), `the dance was not won in ${out.dance.turns} turns`);
