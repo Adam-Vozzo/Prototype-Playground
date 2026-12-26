@@ -52,7 +52,10 @@ It is the reviewer's judgement, and the last lead's, that the premise, the writi
 
 - **Decided: a shorter, excellent game** instead of 14 to 18 hours. How much shorter isn't fixed; the review guesses eight to ten hours. Don't delete anything yet: close off what isn't in the slice, make the slice sing, then propose the cut to them on one page.
 - **Open until they have played: the Beat and hunger.** They are willing to take them out, but want to play the loop first. So the slice has to have both in it, working, and be playable without them too (a switch in the settings or the tuning panel), so that they can compare.
-- **Open until they have compared: which look.** The soft, misty town, or the loud patchwork cloth of the Heap? They asked for side by sides. If there are any in [score/look/](score/look/), ask what they chose; if not, make them first: the same view, dressed both ways.
+- **Asked, not answered yet: which look.** The soft, misty town, or the loud patchwork cloth of the Heap? They were sent [the side by sides](score/look/side-by-side.jpg) on 26 December: the same three views dressed both ways. The reviewer, whoever judged the pictures and the last lead all lean the same way: **soft, with loud cloth kept for what deserves it** (a wall of the Heap, banners, Mothwood, a boss), because soft gives depth, and leaves the yellow scarf, the lamps and the red of danger as the only strong colours. Ask before repainting. What each would cost is below. `node tools/underloom/looks.mjs --out <folder>` makes more.
+  - Soft: mostly shared work, once (palettes, haze, quieter sheets), then a light pass a room. The risk is brown porridge in any room without a real source of light.
+  - Loud: cloth chosen and placed by hand on every room's big faces, 5 to 10 per cent more triangles in view, and new colours for thread, danger and hints.
+  - Either way: daylight under the roofs. Only about 25 of some 110 roofed rooms ask for it (`r.daylight()`), usually one line each, and it is the largest gain there is.
 
 ## How to work now
 
