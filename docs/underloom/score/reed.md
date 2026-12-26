@@ -8,6 +8,18 @@ The last climb, and it goes down. For fifteen hours a thing one could always hea
 
 **What holds it together:** the comb, sixty metres high, and what one sees through it. From the front it is a wall, from the side it is a hundred doors. Through it, always at the same place and always larger, the town, with its lamps lit.
 
+## From the fourteen doorways, in walking order
+
+| Room | Stop for | Colour and shape | What the doors show today |
+| --- | --- | --- | --- |
+| Foot of the Arm | The plate slips away under the oiler’s great pin. | Blue-black oak, a white comb and one gold line round a wheel. | Remake. From the lift the plate disappears into the grey floor. From the teeth the oiler’s shelf looks like a bare table. |
+| Dents | A broken tooth with room to stand and watch the others close. | Milk glass in cold shadow, a zigzag through a fan of blades. | Remake. One end shows the back of a plank, the other a cliff with no hint of the crossings above. |
+| Batten | The last bridge stands on end and gives you the bed. | Warm ash, a long low seesaw with three hinges. | Remake. One way a square wall fills the frame, the other way a lamp hangs against a black underside. The grain changes scale at the bed. |
+| End of the Row | A familiar face over the drop, then an empty place. | Smoke violet, seven hoops like a loose chain. | Remake. The first picture from below is two dark blocks with sky between. The hands and what holds them up are lost. |
+| Shed | The last hammock where the air goes quiet. | Pearl white, two sheets of warp drawn to a point. | Touch. One door shows the whole width of the cloth. The other two look straight into the weave and lose the town. |
+| Fell | Snell folds his coat and the floor starts to grow. | Flax and lampblack, a narrow tongue opening into a wedge. | Touch. The near camera fills with cloth. The western end holds when entered after the win. Switching the flag while standing there beats the row to the lip. |
+| Last Row | The ground under the shears turns out to be everywhere you have walked. | Sunlit parchment with one gold end, a great curved fall. | Remake. The door gives a level beige floor with a dim thread, and no reason to look over the edge. |
+
 ## Phrases
 
 One phrase, once, one way: **invitation** (the arm), **development** (the teeth), **height** (the beam), **twist** (everybody one helped is here), **held breath** (the shed, no sound at all), **the fight**, **the row**. Loud and quiet are the same thing in here: how much of the stroke is left over for oneself. Nothing in the Reed may be a surprise. One has heard it all before, from far off.

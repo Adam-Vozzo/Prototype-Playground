@@ -1,37 +1,12 @@
 /** Scenery of the region, by room. Runs in the worker. What they are all part of is in comb.ts; what moves, on which stroke, in stroke.ts. */
 import type { Shapes } from '../../types';
+import { armfoot } from './armfoot';
 import { beam, c, chance, deco, gallery, k, mixP, plane, porch, row, shade, stay, swordarm, tube, type P } from './comb';
 
 const lamp: (m: Parameters<typeof c.lamp>[0], r: Parameters<typeof c.lamp>[1], x: number, y: number, z: number, h?: number) => void = (m, r, x, y, z, h = 2.4) => c.lamp(m, r, x, y, z, { kind: 'post', h, color: 0xfff0d0, reach: 13, power: 1.6 });
 
 const shapes: Shapes = {
-  /**
-   * 32 x 36 x 32. The elbow of the west arm, and an iron gallery bracketed to it. You step out of the arm's own car at the east, on to a landing that swings;
-   * the way on is south.
-   */
-  armfoot(m, r) {
-    for (const id of ['re-arm', 're-1']) porch(m, r, id);
-    swordarm(m, r, 0);
-    // The elbow's pin, thick as a house.
-    tube(m, [[6.4, 14, -1], [15.6, 14, -1]], 2.4, { ...k.cast, cell: 4 }, { n: 18 });
-    gallery(m, 8.6, -6, 15.4, 3.4, 0, { open: 'e' });
-    gallery(m, -13, -9, 3, 15.4, 0, { open: 's' });
-    // Bracketed to the arm, and stayed from the elbow.
-    k.baulk(m, [-13, 0.42, -9.36], [3, 0.42, -9.36], 0.6, { h: 0.9, bolts: 2 });
-    k.baulk(m, [3, -0.02, 6.4], [9.4, -0.02, 6.4], 1.2, { h: 0.6 });
-    for (const [x, z, y, q] of [[-12.4, 10, 15.4, 0.6], [-12.4, -4, 14.2, -2.6], [2.4, 10, 12.8, 0.8], [2.4, -4, 13, -2.8]] as const) stay(m, [6.3, y, q], [x, 0.1, z], 0.14);
-    // Up to where the oiler sat, and the best view of the town there is.
-    for (let i = 0; i < 4; i++) k.bolt(m, -11.6, 0, 11 - i * 3, 1.3, { out: 1.3 * (i + 1) });
-    gallery(m, -13, -9, -5, -2, 6.4);
-    for (const x of [-12.6, -5.4]) for (const z of [-8.6, -2.4]) m.box(x, 0, z, 0.3, 5.6, 0.3, { ...k.cast, cell: 5 });
-    k.nook(m, r, -10.6, 6.4, -6.4, 'oiler', { yaw: 0.6 });
-    c.railing(m, [[-5.2, 6.4, -8.8], [-12.8, 6.4, -8.8]], { style: 'iron', tint: 0x9aa0a6 });
-    c.railing(m, [[-12.8, 0, 6], [-12.8, 0, 15]], { style: 'iron', tint: 0x9aa0a6 });
-    lamp(m, r, -4.4, 0, 13.6);
-    lamp(m, r, 14, 0, -5);
-    r.mark('plate', 5.8, -0.05, 0.4);
-    m.zone('shelter', -9, 0, -5.5, 8, 5.4, 7);
-  },
+  armfoot,
 
   /**
    * 60 x 64 x 36. The comb, west half: its plane crosses the room from east to west at z -9. In at the north, y 40, behind the teeth. Ledges are clamped to them on

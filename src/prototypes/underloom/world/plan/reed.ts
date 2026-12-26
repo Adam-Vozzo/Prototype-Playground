@@ -15,7 +15,7 @@ const reed: RegionPlan = {
   box: { min: [-90, -30, 90], max: [90, 180, 230] },
   rooms: {
     armfoot: {
-      name: 'Foot of the Arm', role: 'way', open: true, mins: 2, secs: 12,
+      name: 'Foot of the Arm', role: 'way', open: true, mins: 2, secs: 12, palette: 'reedOiler',
       idea: 'You ride the arm down out of the sky on the back-stroke, past every storey you know, and step off before it goes forward.',
     },
     dents: {
