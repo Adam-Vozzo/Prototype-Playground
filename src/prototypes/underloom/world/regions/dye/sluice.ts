@@ -22,6 +22,19 @@ export const QUAY = 7,
   WHEEL = { at: [13.4, 11.7, -5.3] as P, R: 6.5, wide: 2.3, yaw: -1.33, lean: -0.05 };
 
 const RED = d.dyes.red;
+/** Once it runs clear, one sees how high it stood: as red under one ruled line as the street next door is blue. */
+const MARK = LEVEL + 1.3,
+  KEPT = 0xf03a28;
+/** One stretch of it on a wall that faces (nx, nz), out from there by a finger; and the crust it dried to. */
+function kept(m: Mason, [x0, z0]: readonly [number, number], [x1, z1]: readonly [number, number], out = 0.03) {
+  const l = Math.hypot(x1 - x0, z1 - z0),
+    [nx, nz] = [-(z1 - z0) / l, (x1 - x0) / l],
+    p = (x: number, y: number, z: number, o: number): P => [x + nx * o, y, z + nz * o],
+    crust: Coat = { tex: 'plain', tint: 0xffdccc, glow: 0.6, solid: false, cell: 99, foot: 0 };
+  m.quad(p(x0, LEVEL - 0.5, z0, out), p(x1, LEVEL - 0.5, z1, out), p(x1, MARK, z1, out), p(x0, MARK, z0, out), { ...stone, tint: KEPT, solid: false, cell: 3, foot: 0, glow: 0.9 });
+  m.quad(p(x0, MARK - 0.05, z0, out + 0.05), p(x1, MARK - 0.05, z1, out + 0.05), p(x1, MARK + 0.05, z1, out + 0.05), p(x0, MARK + 0.05, z0, out + 0.05), crust);
+  m.quad(p(x0, MARK + 0.05, z0, out + 0.05), p(x1, MARK + 0.05, z1, out + 0.05), p(x1, MARK + 0.05, z1, 0), p(x0, MARK + 0.05, z0, 0), crust);
+}
 
 /** Height of the vault over a line of the floor. */
 const over = (z: number) => (z > -1 ? 9 + 13.9 * Math.sqrt(Math.max(0, 1 - ((z + 1) / 16.4) ** 2)) : 22.9 - 1.1 * ((-1 - z) / 14.4) ** 2);
@@ -139,7 +152,7 @@ function under(m: Mason, x: number, R: number, spring: number, door: boolean) {
 }
 
 /** What carries the stair: brick arches that climb with it, over the water, and the steam showing through. */
-function flying(m: Mason) {
+function flying(m: Mason, clear: boolean) {
   const deck = (x: number) => Math.min(18, QUAY + ((9.4 - x) / 20.4) * 11),
     [near, back] = [-12.16, -15.4],
     legs = [2.6, -4, -10.8, -17.2],
@@ -149,7 +162,8 @@ function flying(m: Mason) {
   legs.forEach((x, i) => {
     const top = deck(x + T_) - 0.6;
     m.box(x, 0, (near + back) / 2, T_ * 2, top, near - back, { ...side, foot: 0.4 }, 'nbt');
-    m.box(x, LEVEL - 0.1, (near + back) / 2, T_ * 2 + 0.06, 0.7, near - back + 0.06, deco({ ...side, tint: RED.stain }), 'nbt');
+    if (clear) (kept(m, [x - T_, near], [x + T_, near]), kept(m, [x + T_, near], [x + T_, back]), kept(m, [x - T_, back], [x - T_, near]));
+    else m.box(x, LEVEL - 0.1, (near + back) / 2, T_ * 2 + 0.06, 0.7, near - back + 0.06, deco({ ...side, tint: RED.stain }), 'nbt');
     face(x - T_, x + T_, top, top);
     const next = legs[i + 1];
     if (next === undefined) return;
@@ -290,10 +304,11 @@ export const sluicehead: Shape = (m, r) => {
   const wall: Coat = { ...stone, tint: 0xacb1ab },
     tide = (x0: number, z0: number, x1: number, z1: number) => {
       // What it has left at the waterline, on anything that stands in it.
+      if (clear) return kept(m, [x0, z0], [x1, z1]);
       const l = Math.hypot(x1 - x0, z1 - z0),
         [nx, nz] = [-(z1 - z0) / l, (x1 - x0) / l],
         o = 0.02;
-      m.quad([x0 + nx * o, LEVEL - 0.4, z0 + nz * o], [x1 + nx * o, LEVEL - 0.4, z1 + nz * o], [x1 + nx * o, LEVEL + 0.62, z1 + nz * o], [x0 + nx * o, LEVEL + 0.62, z0 + nz * o], { ...stone, tint: clear ? 0x8a6a62 : 0x9a4a3c, solid: false, cell: 3, foot: 0 });
+      m.quad([x0 + nx * o, LEVEL - 0.4, z0 + nz * o], [x1 + nx * o, LEVEL - 0.4, z1 + nz * o], [x1 + nx * o, LEVEL + 0.62, z1 + nz * o], [x0 + nx * o, LEVEL + 0.62, z0 + nz * o], { ...stone, tint: 0x9a4a3c, solid: false, cell: 3, foot: 0 });
     };
   m.box(13.7, 0, (S + 15.4) / 2, 19.4, QUAY, 15.4 - S, wall, 'bse', paving);
   m.box(13.7, 0, (N - 15.4) / 2, 19.4, QUAY, 15.4 + N, wall, 'bne', paving);
@@ -301,6 +316,14 @@ export const sluicehead: Shape = (m, r) => {
   tide(4, N, 23.4, N);
   tide(4, -15.4, 4, N);
   tide(4, 5.8, 4, 15.4);
+  if (clear) {
+    // Round the pool as well, up to the way out and on from it.
+    kept(m, [-23.4, 15.4], [-23.4, 7.9], 0.07);
+    kept(m, [-23.4, -7.3], [-23.4, -15.4], 0.07);
+    kept(m, [4, 15.4], [-23.4, 15.4], 0.05);
+    kept(m, [-23.4, -15.4], [4, -15.4], 0.05);
+    kept(m, [23.4, N], [23.4, S], 0.05);
+  }
   // A kerb, so that the edge can be read from anywhere.
   for (const [x, z, w, q] of [[15.6, S + 0.2, 15.6, 0.4], [15.6, N - 0.2, 15.6, 0.4], [4.2, 10.6, 0.4, 9.6]] as const) m.box(x, QUAY - 0.02, z, w, 0.14, q, { ...pale, cell: 3 }, 'b');
   const slope = (z0: number, z1: number) => {
@@ -329,7 +352,7 @@ export const sluicehead: Shape = (m, r) => {
   shelf(m, [-17.4, 18, -13.8], [-11, 18, -13.8], 3.2, { rail: 'r', coat: { ...stone, cell: 4 }, top: pale });
   rail(m, [-17.3, 18, -15.2], [-17.3, 18, -12.42]);
   flight(m, [9.4, QUAY, -13.8], [-11, 18, -13.8], 3.2, { rail: 'l', coat: { ...stone, cell: 4 }, top: pale, thick: 0.5 });
-  flying(m);
+  flying(m, clear);
   m.quad([2.6, QUAY, -12.17], [9.4, QUAY, -12.17], [9.4, QUAY + 0.1, -12.17], [2.6, 10.6, -12.17], { ...stone, tint: 0xb6bbb4, foot: 0 });
   // Along the wall beside it, the pipe that all of this steam is supposed to be in.
   const pipe = (x: number, up = 1.7): P => [x, QUAY + ((9.4 - x) / 20.4) * 11 + up, -15.18];
@@ -357,6 +380,20 @@ export const sluicehead: Shape = (m, r) => {
     mouth(m, 5, 10.4, 1.15, { ...stone, tint: 0x9a9e9a }, 12, 0.3, 0.35);
     // What has run down under it since there was a wall.
     if (!clear) for (const [x, w, y] of [[FALL, 5.4, 5], [FALL - 3.5, 1.2, 8], [FALL + 3.6, 1, 9.2]]) m.quad([x - w * 0.42, y, 0.03], [x + w * 0.46, y, 0.03], [x + w / 2, MOUTH - 2.4, 0.03], [x - w / 2, MOUTH - 2.4, 0.03], { ...stone, tint: 0xa04432, solid: false, foot: 0, cell: 3 });
+    // And all of it since, with the two edges it kept to.
+    else {
+      const [top, foot] = [MOUTH - 1.6, LEVEL - 0.4],
+        [q0, q1] = [4.05, 4.5],
+        red: Coat = { ...stone, solid: false, foot: 0, cell: 3 },
+        crust: Coat = { tex: 'plain', tint: 0xffdccc, glow: 0.6, solid: false, cell: 99, foot: 0 },
+        half = (y: number) => mix(q1, q0, (y - foot) / (top - foot));
+      for (const [y0, y1, k] of [[foot, 8, 1], [8, 11.6, 0.93], [11.6, top, 0.84]] as const) m.quad([FALL - half(y0), y0, 0.05], [FALL + half(y0), y0, 0.05], [FALL + half(y1), y1, 0.05], [FALL - half(y1), y1, 0.05], { ...red, tint: shade(KEPT, k), glow: 0.9 });
+      for (const s of [-1, 1]) {
+        const at = (y: number, o: number): P => [FALL + s * (half(y) + o), y, 0.09],
+          q: P[] = [at(foot, -0.06), at(foot, 0.06), at(top, 0.06), at(top, -0.06)];
+        m.quad(...((s > 0 ? q : [q[1], q[0], q[3], q[2]]) as [P, P, P, P]), crust);
+      }
+    }
   });
   const hole = shapes(m, r, 'e'),
     lit = (q: number, y0: number, y1: number, tint: number) => hole.band([[FALL - q, y1, y1], [FALL - q * 0.8, y0, y1], [FALL + q * 0.8, y0, y1], [FALL + q, y1, y1]], tint);
@@ -430,7 +467,7 @@ export const sluicehead: Shape = (m, r) => {
         rag: Coat = { tex: 'rag', tint: 0xf6eedc, glow: 0.55, solid: false };
       drape(m, 4, 7, (u, v) => cloth((1 - v) * (l - 1.1), u), rag, { wide: w, high: l });
       // It has been let down too far, once.
-      drape(m, 4, 1, (u, v) => cloth(l - 1.1 * v - (v ? 0 : 0.1 * Math.sin(u * 14)), u), { ...rag, tint: clear ? 0xc99a8c : 0xd07058 }, { wide: w, high: 1.1 });
+      drape(m, 4, 1, (u, v) => cloth(l - 1.1 * v - (v ? 0 : 0.1 * Math.sin(u * 14)), u), { ...rag, tint: clear ? 0xf04a34 : 0xd07058, glow: clear ? 0.75 : 0.55 }, { wide: w, high: 1.1 });
     }
   }
   wares(m);

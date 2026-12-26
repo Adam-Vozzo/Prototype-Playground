@@ -100,7 +100,7 @@ export const waxworks: Shape = (m, r) => {
   column(4, 13.6, 1.25, { lean: [0.6, -0.5] });
   column(8.6, 1.2, 0.8, { lean: [0.4, 0.9] });
   // Stubs that were on their way up, and the ends that were on their way down to them.
-  for (const [x, z, R, h, d] of [[-12.6, -1.6, 0.8, 1.9, 12], [6.6, -13, 0.7, 2.6, 13], [10.6, -3.4, 0.55, 1.4, 14.4], [-6.4, 13.6, 0.7, 1.7, 11.4], [-4.8, -12.2, 0.9, 1.2, 16]] as const) {
+  for (const [x, z, R, h, d] of [[-12.6, -1.6, 0.8, 1.9, 12], [6.6, -13, 0.7, 2.6, 13], [12.2, 3.4, 0.55, 1.4, 14.4], [-6.4, 13.6, 0.7, 1.7, 11.4], [-4.8, -12.2, 0.9, 1.2, 16]] as const) {
     column(x, z, R, { to: h });
     limb(m, [[x, crown(x, z) + 0.6, z], [x + 0.1, mix(crown(x, z), d, 0.5), z], [x, d, z]], (t) => (t > 0.97 ? 0.03 : R * (1.1 - 0.8 * t)), { ...wax, solid: false }, free, { n: 8, fine: 3 });
   }
@@ -218,6 +218,12 @@ export const waxworks: Shape = (m, r) => {
   portal(m, r, 'dy-13', { lamp: false, tint: 0xfff0d8 });
   portal(m, r, 'dy-14', { lamp: 9, tint: 0xfff0d8 });
   tap(m, r, -17.3, 0, 9, Math.PI / 2);
+  // It was put in before most of this had run down: the wax has closed over where the pipe leaves the wall, and lies round the basin.
+  const over = (pts: P[], R: (t: number) => number) => limb(m, pts, R, { ...flow, solid: false }, wall, { n: 8, fine: 3, caps: 'b' });
+  over([[-17.6, 7.4, 8.2], [-17.2, 5.4, 8.3], [-17, 4.2, 8.5], [-16.75, 3.6, 8.7], [-16.55, 3.36, 8.95]], (t) => (t > 0.97 ? 0.13 : 0.85 - 0.62 * t ** 1.6));
+  over([[-17.5, 6.6, 10], [-17.15, 4.6, 9.9], [-17, 3, 9.8], [-17.05, 1.6, 9.9], [-16.8, 0.5, 10.2]], (t) => 0.56 + 0.12 * Math.sin(t * 8));
+  for (const [x, y, z, l] of [[-16.72, 3.46, 8.66, 0.9], [-16.86, 3.6, 8.42, 1.4], [-16.62, 3.3, 8.9, 0.5]] as const) limb(m, [[x, y, z], [x, y - l * 0.6, z], [x, y - l, z]], (t) => (t > 0.95 ? 0.02 : 0.11 * (1.1 - 0.6 * t)), { ...flow, solid: false }, free, { n: 5, fine: 2 });
+  over([[-17.6, 0.5, 7.6], [-16.6, 0.12, 7.75], [-15.6, 0.08, 7.8], [-15.2, 0.06, 8.4], [-15.24, 0.08, 9.3], [-15.4, 0.06, 10.1], [-16.4, 0.12, 10.25], [-17.6, 0.5, 10.4]], (t) => 0.3 + 0.07 * Math.sin(t * 19) + 0.2 * Math.abs(2 * t - 1) ** 3);
   r.mark('bed', -8.4, 0.02, -4.4, Math.PI / 2);
   r.mark('wax', 9.6, 0.32, 16.2);
   r.mark('red', 9.4, 0.02, 6);

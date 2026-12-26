@@ -178,23 +178,26 @@ export interface WayOptions {
   rail?: '' | 'l' | 'r' | 'lr';
   /** Which side its wall is on, as you go from a to b: corbels under it. */
   hold?: 'l' | 'r';
+  /** What a light from below leaves along the underside of its rails and its edges. */
+  edge?: number;
 }
 /** The frame of a way from a to b: x across it (right is +), z = 0 at a and towards -z. */
 const frameOf = (m: Mason, a: P, e: P, build: (run: number, rise: number) => void) => m.at(a[0], a[1], a[2], Math.atan2(a[0] - e[0], a[2] - e[2]), () => build(Math.hypot(e[0] - a[0], e[2] - a[2]), e[1] - a[1]));
 /** Two iron rails on posts: stops the hero, costs little. */
-export function rail(m: Mason, a: P, e: P, h = 0.95) {
+export function rail(m: Mason, a: P, e: P, h = 0.95, edge?: number) {
   const n = Math.max(1, Math.round(dist(a, e) / 2.2)),
     up = (p: P, y: number): P => [p[0], p[1] + y, p[2]],
     iron: Coat = { tex: 'iron', tint: 0x6a6460, cell: 6, solid: 'metal' };
   beam(m, up(a, h), up(e, h), 0.09, 0.07, iron, 'ns');
   beam(m, up(a, h * 0.5), up(e, h * 0.5), 0.05, 0.05, iron, 'ns');
+  if (edge) for (const [y, w, k] of [[h - 0.065, 0.1, 1], [h * 0.5 - 0.045, 0.06, 0.7], [0.02, 0.07, 0.85]] as const) beam(m, up(a, y), up(e, y), w, 0.035, deco({ tex: 'plain', tint: shade(edge, k), glow: 0.9 }), 'ns');
   for (let i = 0; i <= n; i++) {
     const p = mixP(a, e, i / n);
     m.box(p[0], p[1], p[2], 0.062, h + (i % 3 ? -0.02 : 0.12), 0.055, deco(iron), 'b');
   }
 }
-const rails = (m: Mason, w: number, run: number, rise: number, which = '') => {
-  for (const [n, s] of [['l', -1], ['r', 1]] as const) if (which.includes(n)) rail(m, [s * (w / 2 - 0.1), 0, -0.1], [s * (w / 2 - 0.1), rise, -run + 0.1]);
+const rails = (m: Mason, w: number, run: number, rise: number, which = '', edge?: number) => {
+  for (const [n, s] of [['l', -1], ['r', 1]] as const) if (which.includes(n)) rail(m, [s * (w / 2 - 0.1), 0, -0.1], [s * (w / 2 - 0.1), rise, -run + 0.1], 0.95, edge);
 };
 /** Level, `w` wide, its top's middle running from a to b. */
 export function shelf(m: Mason, a: P, e: P, w: number, o: WayOptions = {}) {
@@ -203,7 +206,7 @@ export function shelf(m: Mason, a: P, e: P, w: number, o: WayOptions = {}) {
   frameOf(m, a, e, (run) => {
     m.box(0, -t, -run / 2, w, t, run, coat, o.foot === undefined ? '' : 'b', o.top ?? { ...slab, cell: 3 });
     if (o.hold && o.foot === undefined) for (let i = 0, n = Math.max(1, Math.round(run / 4)); i < n; i++) b.corbel(m, ((o.hold === 'r' ? 1 : -1) * w) / 2, -t, -((i + 0.5) * run) / n, w * 0.8, 0.9, { ...brick, cell: 99 }, { yaw: o.hold === 'r' ? -Math.PI / 2 : Math.PI / 2 });
-    rails(m, w, run, 0, o.rail);
+    rails(m, w, run, 0, o.rail, o.edge);
   });
 }
 /** Steps from a (the lower end) to b, `w` wide. */
@@ -224,7 +227,7 @@ export function flight(m: Mason, a: P, e: P, w: number, o: WayOptions = {}) {
     for (const s of [-w / 2, w / 2]) up(s, 0, 0.1, -run, rise - 0.02);
     if (low === null) m.quad([w / 2, skip * rise - t, -run * skip], [-w / 2, skip * rise - t, -run * skip], [-w / 2, rise - t, -run], [w / 2, rise - t, -run], { ...coat, foot: 0 });
     else m.quad([w / 2, low, -run], [-w / 2, low, -run], [-w / 2, rise - 0.02, -run], [w / 2, rise - 0.02, -run], { ...coat, foot: 0 });
-    rails(m, w, run, rise, o.rail);
+    rails(m, w, run, rise, o.rail, o.edge);
   });
 }
 /** Three doors in the mixing floor are painted, and the paint is an instruction. The rest have a stone surround and a lamp. */
@@ -376,7 +379,7 @@ export function clip(r: Kit, line: P[]): P[][] {
 /** Copper, in world metres. From the boiler west under Madder's bed to the wax; and up the lift, along the foot of the wall, to the weld pans and the loft. */
 export const MAIN: P[][] = [
   [[188, -172, 12], [186, -170, 16], [176, -170, 19], [149, -170, 19], [148.4, -164, 19], [142, -164, 19], [140, -164, 21], [140, -159, 28], [140, -159, 74], [134, -159, 88], [106, -159, 88]],
-  [[188, -172, 12], [190, -173, 2], [200.4, -173, -8], [200.4, -173, -15.6], [200.4, -144.4, -15.6], [200.4, -144.4, -11], [196.4, -144.4, -5], [196.4, -140, 4], [196.4, -140, 12], [188, -140, 12], [160, -140, 12], [158, -147.6, 12]],
+  [[188, -172, 12], [190, -173, 2], [200.4, -173, -8], [200.4, -173, -15.6], [200.4, -144.4, -15.6], [196.2, -144.4, -15.6], [196.2, -144.4, -12.6], [196.2, -140, -12.6], [196.4, -140, 12], [188, -140, 12], [146, -140, 12]],
   [[196.4, -140, 11.9], [196.4, -112, 12], [192, -112, 12], [192, -112, 47]],
 ];
 export const R = 0.9;
