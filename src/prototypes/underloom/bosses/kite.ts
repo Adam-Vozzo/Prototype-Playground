@@ -518,7 +518,8 @@ async function make(f: Fight): Promise<Body> {
       for (const [o, y, z] of [[spots.core, -0.75, 0], [spots.knot, 0.35, 0.1], [spots.head, 0, 4]] as const) o.position.set(0, y, z).applyMatrix4(it.frame.matrixWorld), o.updateMatrixWorld();
 
       /* its back, to stand on */
-      lies = clamp(lies + (high < 0.15 && !(busy && id === 'stoop') ? 3.4 : -6) * dt);
+      // Not while it comes over low: it would lift whoever ducks under it up into the blow, and take them along over the rim.
+      lies = clamp(lies + (high < 0.15 && !(busy && /^(stoop|pass|trail)$/.test(id)) ? 3.4 : -6) * dt);
       tent.node.position.set(pos.x, base - 1.95 * (1 - ease(lies)) - (lies > 0 ? 0 : 40), pos.z);
       tent.node.rotation.y = yaw;
 
