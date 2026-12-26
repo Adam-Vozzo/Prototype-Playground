@@ -1,6 +1,7 @@
 /** The west side and the heights: the lantern, the case-makers, the shaft, the moon, the hall and what lives behind it, and the root. */
 import type { Shape } from '../../types';
 import { lantern } from './bell';
+import { tinea } from './fur';
 import { casemakers } from './jumper';
 import { moonroom } from './moon';
 import { silkshaft } from './stocking';
@@ -135,46 +136,7 @@ export const high: Record<string, Shape> = {
     r.mark('mo-page-larder', -5.4, 1.55, -2);
   },
 
-  /** The best quilt, on a terrace of its own. Plain floor: `tinea` is its middle, `lamp` the lights somebody has to put out. */
-  tinea(m, r) {
-    outdoors(r);
-    const down = track([[-24.4, 18, -7.7], [-18.6, 17.8, -9.4], [-15, 15, -17], [-4, 11, -20], [7, 7, -19.6], [16.6, 3, -16], [17, 0.6, -8.4], [12, 0, -3]], 3),
-      s = swell(r),
-      floor = (x: number, z: number) => smooth(19.6, 16.6, Math.hypot(x - 1, (z - 4) * 1.02)),
-      raw = draped([down], (x, z) => s(x, z, 9) * 0.6 + smooth(18, 24, Math.hypot(x, z)) * 1.4, 2.4),
-      east = track([[14, 0, 14], [24.4, 0, 18.3]], 3.4),
-      ground = (x: number, z: number) => mix(raw(x, z), 0, Math.max(floor(x, z) * keep(down, x, z), smooth(3.4, 1.8, east.at(x, z).off), z > 0 && x > -14 ? 1 : 0));
-    land(m, r, ground, { ways: [down, east], step: 1.8, coat: (x, z, _y, lean) => (floor(x, z) > 0.9 && lean < 0.25 ? { tex: 'quilt', tint: 0xd4dbe8, solid: 'cloth', foot: 0 } : lean > 0.7 ? { tex: 'damask', tint: 0x8292ae, solid: 'cloth', foot: 0 } : { tex: 'damask', tint: 0xb6c3d8, solid: 'cloth', foot: 0 }) });
-    hem(m, r, ground, down.pts, { side: 1.6 });
-    clad(m, r, cliffs(m, r, { over: ground, bay: 1.2 }), ground, { top: 24, thin: 0.6 });
-    litter(m, r, ground, [down, east], 14, { free: (x, z) => floor(x, z) < 0.1 });
-    hung(m, r, 9, 17, 25, (x, z) => Math.hypot(x - 1, z - 4) > 10);
-    for (const [x, z, t] of [[-20, 15, 3], [20, -20, 3.2], [-20.6, -19, 3], [20.6, 4, 2.6], [-14, 21, 2.6], [4, 21.6, 2.6]]) tree(m, r, x, ground(x, z), z, t, 27 - ground(x, z), { crown: 14 });
-    leaves(m, r, 27, { wide: 15, rise: 2, clear: (x, z) => Math.hypot(x - 1, z - 4) < 7 });
-    curtain(m, -9, -4.6, -21, 24, 16);
-    curtain(m, 9, 12, -21, 24, 12.6);
-    // What she lies on: a table-mat of lace, laid out flat, and the only whole thing in the room. Her size, for once.
-    for (let i = 0; i < 28; i++) {
-      const at = (j: number, w: number): P => [1 + Math.sin((j / 28) * Math.PI * 2) * w, 0.05, 4 + Math.cos((j / 28) * Math.PI * 2) * w],
-        uv = (q: P): [number, number] => [q[0] / 4, q[2] / 4];
-      for (const [a, b] of [[0.05, 4.4], [4.4, 7.6], [7.6, 9]]) {
-        const out = (j: number) => (b === 9 && j % 2 ? 8.3 : b),
-          v = [at(i, out(i)), at(i + 1, out(i + 1)), at(i + 1, a), at(i, a)];
-        m.quad(v[0], v[1], v[2], v[3], { tex: b === 7.6 ? 'eaten' : 'damask', tint: b === 7.6 ? 0xf2f4fa : 0xdfe5f0, solid: false, double: true, cell: 99, glow: 0.06 }, v.map(uv));
-      }
-    }
-    r.mark('tinea', 1, 0.02, 4, 1.15);
-    r.mark('sit', 8.2, 0.02, 7.2);
-    r.mark('stitch', 1, 0.1, 9);
-    for (const [x, z] of [[10.4, -5.6], [-9, -5], [-9.6, 12], [10, 13.4]]) {
-      // The lamps are put up by whoever puts them out (`snuffer`). Here it is only their place.
-      r.mark('lamp', x, 0.02, z);
-    }
-    post(m, r, -18.4, 17.8, -12, { h: 3 });
-    glimmer(m, 1, 20, 4, 26, 1.3, 0xc8dcf4);
-    r.mark('mo-patch-tinea', 1, 0.1, 9);
-    for (let i = 0; i < 6; i++) r.mark('moth', Math.sin(i * 1.05) * 12, 10 + (i % 3) * 2, 4 + Math.cos(i * 1.05) * 12);
-  },
+  tinea,
 
   /** Where the cloth goes down to water. It has been drinking. */
   rootdrop(m, r) {

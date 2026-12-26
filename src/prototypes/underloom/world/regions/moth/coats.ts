@@ -181,7 +181,7 @@ export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): Face {
       for (let i = 1; i < cuts.length; i++) {
         const [a, b] = [cuts[i - 1], cuts[i]],
           open = doors.filter((d) => Math.abs((a + b) / 2 - d.x) < d.w).sort((p, q) => p.y - q.y);
-        let foot = -1;
+        let foot = 0;
         for (const [y0, y1] of [...open.map((d) => [d.y - 0.02, d.y + d.h + 0.02]), [o.top, o.top]]) {
           if (y0 - foot > 0.1) m.clip((a + b) / 2, foot, -0.31, b - a, y0 - foot, 0.56, 'cloth');
           foot = y1;

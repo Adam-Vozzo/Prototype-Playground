@@ -2,9 +2,10 @@
 import type { Shape } from '../../types';
 import { garden } from './beds';
 import { firstfold } from './fold';
+import { farthing } from './hankie';
 import { coats } from './hem';
 import { market } from './skirt';
-import { awake, chimney, clad, cliff, cliffs, coins, draped, glimmer, hem, hung, k, land, leaves, litter, onFace, outdoors, post, sheet, shine, smooth, swell, track, tree, web, type P } from './wood';
+import { awake, chimney, clad, cliff, cliffs, coins, draped, glimmer, hem, hung, k, land, leaves, litter, onFace, outdoors, post, sheet, shine, swell, track, tree, web, type P } from './wood';
 
 export const low: Record<string, Shape> = {
   hem: coats,
@@ -69,34 +70,7 @@ export const low: Record<string, Shape> = {
     r.mark('crumb', -6, ground(-6, -22), -22);
   },
 
-  /** A cup upside down on its saucer, a guard, and a great deal of muffled language. */
-  farthing(m, r) {
-    outdoors(r);
-    const a = track([[12.4, 0, 0.3], [6, 0, 2], [0, 0, 6.6], [-6, 0, 7.4], [-12.4, 0, 7.3]], 3),
-      s = swell(r),
-      ground = draped([a], (x, z) => Math.max(0, s(x, z, 7) * 0.4) * smooth(5, 8, Math.hypot(x, z + 2)));
-    land(m, r, ground, { ways: [a], step: 1.5, coat: () => null });
-    r.floor({ tex: 'damask', tint: 0xb9bfd0, solid: 'cloth', cell: 2.4 }, { y: 0.02 });
-    clad(m, r, cliffs(m, r, { bay: 1 }), ground, { top: 12 });
-    for (const [x, z, t] of [[-9, -9, 2.2], [9, -8.6, 2], [9.2, 9, 2], [-9.4, 1, 1.6]]) tree(m, r, x, 0.01, z, t, 13, { crown: 9 });
-    leaves(m, r, 13, { wide: 11, rise: 1.4 });
-    post(m, r, 6.6, 0, -1.4, { h: 2.8 });
-    post(m, r, -8.6, 0, 5, { h: 2.8 });
-    glimmer(m, 0, 10, -2, 14, 1);
-    litter(m, r, () => 0.035, [a], 9, { free: (x, z) => Math.hypot(x, z + 2) > 5.4 });
-    // The saucer. Somebody has been round and round on it.
-    m.lathe(0, 0.02, -2.4, [[0, 3.4], [0.06, 4.1], [0.16, 4.6], [0.2, 4.5], [0.1, 3.9], [0.08, 0.05]], 26, { tint: 0xe6e4da, solid: 'stone', cell: 99 });
-    m.lathe(0, 0.11, -2.4, [[0.03, 4.24], [0.075, 4.36]], 26, { tint: 0x4a6a9a, solid: false, cell: 99 }, false);
-    m.lamp(0, 5.4, 2.6, 0xffc890, 12, 1.6);
-    r.mark('cup', 0, 0.12, -2.4);
-    r.mark('farthing', 0, 0.05, -2.4, 0);
-    r.mark('out', 2, 0.05, 3, 0);
-    r.mark('guard', 3.4, 0.05, 1.4, 0.6);
-    r.mark('guard', -4.6, 0.05, 0, -0.8);
-    // Where the cup stood, in the middle of an empty saucer.
-    r.mark('mo-pocket-cup', -0.4, 0.14, -2);
-    for (const [x, z] of [[5, -5], [-5.4, -4.6]]) k.nook(m, r, x, 0, z, 'mushrooms', { s: 1.8 });
-  },
+  farthing,
 
   /** The far corner, where the last sheet is sewn to the one that runs to the Roll. */
   hole(m, r) {
