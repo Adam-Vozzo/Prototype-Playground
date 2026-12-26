@@ -2,6 +2,7 @@
 import { h } from '../../../lib/dom';
 import { icon, type IconNode } from '../../../lib/icon';
 import { glyphs, type Action, type Input } from '../game/input';
+import { axis, thePad } from '../game/pads';
 import type { Player } from '../game/types';
 
 export type Nav = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'prev' | 'next';
@@ -121,7 +122,7 @@ export function padNav() {
     wait = 0;
   const was = new Set<number>();
   return (dt: number): Nav | null => {
-    const gp = navigator.getGamepads?.().find((g) => g && g.mapping === 'standard');
+    const gp = thePad();
     if (!gp) return null;
     const hit = (b: number) => {
       const down = !!gp.buttons[b]?.pressed,
@@ -138,8 +139,8 @@ export function padNav() {
     if (back) return 'back';
     if (prev) return 'prev';
     if (next) return 'next';
-    const x = gp.axes[0] ?? 0,
-      y = gp.axes[1] ?? 0;
+    const x = axis(gp, 0),
+      y = axis(gp, 1);
     const dir: Nav | null =
       gp.buttons[12]?.pressed || y < -0.55 ? 'up' : gp.buttons[13]?.pressed || y > 0.55 ? 'down' : gp.buttons[14]?.pressed || x < -0.55 ? 'left' : gp.buttons[15]?.pressed || x > 0.55 ? 'right' : null;
     if (dir !== last) {
@@ -154,7 +155,7 @@ export function padNav() {
     return null;
   };
 }
-export const padHeld = () => !!navigator.getGamepads?.().some((g) => g && g.mapping === 'standard' && g.buttons.some((b) => b.pressed));
+export const padHeld = () => !!thePad()?.buttons.some((b) => b.pressed);
 
 /** Proper quotation marks: the type draws the straight ones as if they all closed. */
 export const curl = (text: string) => text.replace(/(^|[\s(])"/g, '$1\u201c').replace(/"/g, '\u201d').replace(/(^|[\s(\u201c])'(?=\w)/g, '$1\u2018').replace(/'/g, '\u2019');
