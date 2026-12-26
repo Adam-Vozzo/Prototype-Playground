@@ -6,7 +6,7 @@
  * 32 x 28 x 32. The grate is the middle 8 metres; galleries at 7, 15 and 22.
  */
 import type { Shape } from '../../types';
-import { blind, colonnade, pale, paving, stone } from './bones';
+import { bay, blind, colonnade, pale, paving, stone } from './bones';
 import { along, c, d, flight, portal, rail, shade, shelf, tap, tau, type Coat, type P } from './cellar';
 import { arcade, blend, flat, relief, shapes, steam, type Tone } from './steam';
 import { arches } from './top';
@@ -121,6 +121,7 @@ export const ventfoot: Shape = (m, r) => {
   colonnade(m, r, 'n', { at: [-15, -10.8, -6.6, -2.4, 1.8, 6], base: (x) => Math.min(7, Math.max(0, ((11 - x) / 13.6) * 7)), tone, far: far.n });
   colonnade(m, r, 'w', { at: [2.5, 6.6, 10.8, 15], base: (u) => Math.min(15.01, Math.max(7.01, 7.01 + ((12.2 - u) / 15.2) * 8)), tone, far: far.w, high: 3 });
   colonnade(m, r, 's', { at: [-15, -10.7, -6.4, -2.1, 2.2, 6.5], base: (u) => Math.min(22, Math.max(15, 22 - ((u + 6.6) / 13.6) * 7)), tone, far: far.s, high: 2.75 });
+  bay(m, r, 'dy-2', tone, { to: [6.6, 15.4], ends: 'l' });
   // Under the first flight they keep the rakes: three blind arches, the last one low.
   along(m, r, 'n', () => blind(m, [[-0.6, 1.5, 3.6], [3.4, 1.3, 1.9], [6.9, 0.8, 1]], 3.16));
 

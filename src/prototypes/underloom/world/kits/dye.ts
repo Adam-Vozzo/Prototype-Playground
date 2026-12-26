@@ -393,12 +393,14 @@ export function waxColumn(m: Mason, x: number, y: number, z: number, t: number, 
   }
 }
 /** Lying in the floor; the light under it is part of it. */
-export function floorGrate(m: Mason, r: Kit | null, x: number, y: number, z: number, w: number, d: number, o: { color?: number; power?: number; yaw?: number } = {}) {
+export function floorGrate(m: Mason, r: Kit | null, x: number, y: number, z: number, w: number, d: number, o: { color?: number; power?: number; yaw?: number; out?: boolean } = {}) {
   const color = o.color ?? dyes.red.glow;
   m.at(x, y, z, o.yaw ?? 0, () => {
-    m.quad([-w / 2, 0.015, d / 2], [w / 2, 0.015, d / 2], [w / 2, 0.015, -d / 2], [-w / 2, 0.015, -d / 2], { tint: color, glow: 0.8, cell: 3, solid: 'grate' });
-    m.quad([-w / 2, 0.05, d / 2], [w / 2, 0.05, d / 2], [w / 2, 0.05, -d / 2], [-w / 2, 0.05, -d / 2], { tex: 'grate', tint: 0x4a4442, cell: 3, solid: 'grate' });
+    m.quad([-w / 2, 0.015, d / 2], [w / 2, 0.015, d / 2], [w / 2, 0.015, -d / 2], [-w / 2, 0.015, -d / 2], { ...(o.out ? { tint: 0x2c2428, glow: 0.3 } : { tint: color, glow: 0.8 }), cell: 3, solid: 'grate' });
+    m.quad([-w / 2, 0.05, d / 2], [w / 2, 0.05, d / 2], [w / 2, 0.05, -d / 2], [-w / 2, 0.05, -d / 2], { tex: 'grate', tint: o.out ? 0x6a6e70 : 0x4a4442, cell: 3, solid: 'grate' });
     for (const [a, b] of [[[-1, 1], [1, 1]], [[1, 1], [1, -1]], [[1, -1], [-1, -1]], [[-1, -1], [-1, 1]]]) beam(m, [(a[0] * w) / 2, 0.04, (a[1] * d) / 2], [(b[0] * w) / 2, 0.04, (b[1] * d) / 2], 0.18, 0.12, deco(ironwork));
+    // `out`: whatever shone under it has run off. The same iron, so that a room can go from one to the other in front of one's eyes.
+    if (o.out) return;
     m.lamp(0, 1, 0, color, 6 + Math.max(w, d), o.power ?? 1.3);
     r?.halo?.(0, 0.5, 0, color, Math.max(w, d) * 1.1, 0.2, 0.15);
   });
