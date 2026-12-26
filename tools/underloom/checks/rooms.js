@@ -18,7 +18,8 @@ const w = g.world,
   p = g.player;
 g.drawing = false;
 g.cheats.god = true;
-const said = [],
+const later = [],
+  said = [],
   old = console.error;
 console.error = (...a) => said.push(a.join(' ').split('\n')[0].slice(0, 200));
 const pause = (ms = 0) => new Promise((r) => setTimeout(r, ms));
@@ -33,12 +34,24 @@ const to = async (room, spot = 'start') => {
   await frames(6);
 };
 const base = w.here.id;
-/** At rest in the first room, with everybody else gone. */
+/**
+ * At rest in the first room, with everybody else gone: rooms stay up for 25 seconds of the real clock after they were last needed, and up to eleven at once, so
+ * whoever doesn't take them down counts those, and not what was left behind.
+ */
 async function census() {
   await to(base);
-  for (let t = 0; t < 60 && (w.sites.size > 6 || !w.idle); t++) await frames(30);
+  w.wish = () => (w.wanted = []);
+  // Twice: what was still being made when its room went has to notice first.
+  for (let k = 0; k < 2; k++) {
+    for (const s of [...w.sites.values()]) if (s !== w.here) w.drop(s);
+    await frames(30);
+    await pause(900);
+  }
+  await frames(120);
   g.draw();
   const { geometries, textures } = g.renderer.info.memory;
+  delete w.wish;
+  w.soon();
   return {
     geometries,
     textures,
@@ -53,6 +66,36 @@ async function census() {
     scene: g.scene.children.length,
     megabytes: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6),
   };
+}
+/**
+ * There was no floor inside this door. But nobody can have come in by it if it is still shut from the other side: so once more as it will be then. Open, with
+ * what it needs done, the room made anew, and the hero really coming over the sill from the room behind.
+ */
+async function comingIn(id, door) {
+  const plan = w.atlas.rooms.get(id).doors.find((o) => o.id === door),
+    other = w.atlas.across(plan, id),
+    { doors, events } = g.save;
+  if (!w.stands(other)) return 0;
+  g.save.doors = { ...doors, [door]: 1 };
+  g.save.events = { ...events, ...Object.fromEntries((plan.needs ?? '').split(/[|+]/).map((t) => [t.trim(), 1]).filter(([t]) => t[0] === '#')) };
+  const anew = () => w.sites.get(id) && w.sites.get(id) !== w.here && w.drop(w.sites.get(id));
+  await to(other, door);
+  anew();
+  w.soon();
+  const open = () => w.sites.get(id)?.awake && w.doors.get(door)?.ajar;
+  for (let t = 0; t < 200 && !open(); t++) await frames(6);
+  let fell = 99;
+  if (open()) {
+    const { pos } = w.sites.get(id).area.spawns[door];
+    p.place(pos.clone().add({ x: 0, y: 0.2, z: 0 }), 0);
+    await frames(20);
+    fell = w.here.id === id ? pos.y - p.pos.y : 99;
+  }
+  Object.assign(g.save, { doors, events });
+  await to(base);
+  anew();
+  await to(id);
+  return fell;
 }
 const ids = [...w.atlas.rooms.keys()].filter((id) => !id.startsWith('proof.') && (!only || only.some((o) => id === o || id.startsWith(o + '.')))).filter((_, i) => i % parts === part - 1);
 const before = await census();
@@ -73,6 +116,7 @@ for (const id of ids) {
   seen++;
   slow.push([Math.round(performance.now() - t), id]);
   g.draw();
+  const none = [];
   for (const [door, d] of Object.entries(s.doors)) {
     if (w.sites.get(id) !== s) break;
     p.place(s.area.spawns[door].pos.clone().add({ x: 0, y: 0.2, z: 0 }), 0);
@@ -81,10 +125,15 @@ for (const id of ids) {
     if (w.here !== s) {
       if (d.face !== 'down') out.push(`${id}: at ${door} (${d.face}) the hero ended up in ${w.here.id}`);
       await to(id);
-    } else if (!['up', 'down'].includes(d.face) && p.pos.y < y - 1.2) out.push(`${id}: no floor inside ${door} (${d.face}), fell ${(y - p.pos.y).toFixed(1)} m`);
+    } else if (!['up', 'down'].includes(d.face) && p.pos.y < y - 1.2) none.push([door, y - p.pos.y]);
   }
   if (s.trouble.length) out.push(`${id}: ${s.trouble.map((o) => o.split('\n')[0]).join('; ')}`);
   if (!s.tris) bare++;
+  for (const [door, fell] of none) {
+    const then = await comingIn(id, door);
+    if (then > 1.2) out.push(`${id}: no floor inside ${door} (${s.doors[door].face}), fell ${fell.toFixed(1)} m${then > 90 ? ', and it could not be tried from the other side' : ''}`);
+    else later.push(`${id}: ${door} (${s.doors[door].face}) has its floor only for those who come in by it`);
+  }
 }
 const after = await census();
 console.error = old;
@@ -93,6 +142,7 @@ const left = Object.keys(before).filter((k) => !['textures', 'programs', 'megaby
 for (const k of left) out.push(`left behind: ${k} went from ${before[k]} to ${after[k]}`);
 return {
   failed: out.length ? out : 'nothing',
+  later,
   rooms: `${seen} of ${ids.length}${bare ? `, ${bare} without a shape` : ''}`,
   said: [...new Set(said)].slice(0, 12),
   slowest: slow.sort((a, b) => b[0] - a[0]).slice(0, 5).map(([ms, id]) => `${id} ${ms} ms`),
