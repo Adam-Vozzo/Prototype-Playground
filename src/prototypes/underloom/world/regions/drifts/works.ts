@@ -1,8 +1,8 @@
 /** The working floors under all that: the old mill with its attic window, the drum shop, the store with the coats, the picker hall, and a loft of lost things. */
 import type { Shape } from '../../types';
 import {
-  after, boards, c, columns, dark, deco, duct, flight, gallery, girder, hump, iron, k, land, lineShaft, old, portal, pressed, rail, smooth, swell, track, trail, turned, warmth, windows,
-  type Coat, type Ground, type Mason,
+  after, boards, c, columns, dark, deco, duct, flight, gallery, girder, hump, iron, k, land, lineShaft, old, portal, pressed, rail, smooth, swell, track, trail, tube, turned, warmth, windows,
+  type Coat, type Ground, type Mason, type P,
 } from './mill';
 import { bench, boots, cans, clock, desk, mitts, notices, scales, skep } from './dress';
 
@@ -57,7 +57,12 @@ const mill: Shape = (m, r) => {
   // The feeder of the first card, across the way north. What wind there is comes out under it.
   const F: Coat = { ...old, tint: 0x8a7b74 };
   for (const s of [-1, 1]) m.box(-3.7 + s * 2.9, 0, -18.2, 1.2, 4.6, 6.4, F);
-  m.box(-3.7, 1.05, -16.1, 4.6, 3.55, 2.2, F);
+  // Its throat: two rollers one can lie down under, and wire over them, so that from the drums one sees into the mill and not at the back of a box.
+  for (const [y, z, h] of [[1.58, -15.6, 0.46], [2.1, -16.6, 0.5]] as const) k.roller(m, -3.7, y, z, h * 2, 4.7, { stand: false, wool: true });
+  m.clip(-3.7, 1.05, -16.1, 4.6, 3.55, 1.6, 'metal');
+  m.box(-3.7, 2.5, -16.1, 4.6, 2.1, 0.1, { tex: 'grate', tint: 0x9a94a2, solid: 'metal' }, 'tbew');
+  for (const x of [-4.9, -3.7, -2.5]) m.box(x, 2.45, -16.1, 0.1, 2.15, 0.16, deco(dark), 'tb');
+  m.box(-3.7, 2.45, -16.1, 4.6, 0.14, 0.3, deco(dark));
   m.box(-3.7, 4.6, -18.2, 7.2, 0.4, 6.6, F);
   k.roller(m, -3.7, 5.9, -16.6, 1.7, 6.4, { stand: false, wool: true });
   k.belt(m, [[-3.7, 5.2, -15.2], [-3.7, 4.2, -13.6], [-3.7, 2.6, -12.2]], 3.6, { solid: false });
@@ -66,6 +71,8 @@ const mill: Shape = (m, r) => {
   k.light(m, r, -4, A + 9, 14, { drop: 4, reach: 14, power: 1.7 });
   k.light(m, r, 12, B + 8.4, -10, { drop: 3, reach: 13, power: 1.5 });
   k.light(m, r, -9, 8.4, 11, { drop: 3, reach: 12, power: 1.5 });
+  // Over the feeder's mouth: what one sees of the mill from the drums is lit.
+  k.light(m, r, -3.7, 8.6, -9.4, { drop: 3.4, reach: 13, power: 2 });
   warmth(m, -14.6, 0, 17.4, 6);
   r.mark('bed', -10.4, 0, 19.2, Math.PI);
   // Desks, on the middle floor, where the light was.
@@ -175,7 +182,7 @@ const needleroom: Shape = (m, r) => {
   c.joists(m, [-11, 11.2, -15.3], [11, 11.2, -15.3], 30.6, sooty, { every: 2.2, h: 0.3 });
   columns(m, r, 0, 10.8, { r: 0.24, skip: (x, z) => z > 12 && x > 0 && x < 4 });
   // The notice board: cork, wall to wall. The shop was on the other side of it; the notices were for them.
-  m.box(0, 0, 10, 22.8, 7.4, 0.8, { tex: 'cork', tint: 0xb39a78, solid: 'cork' });
+  m.box(0, 0, 10, 22.8, 7.4, 0.8, { tex: 'cork', tint: 0xcfb48c, solid: 'cork' });
   m.box(0, 7.4, 10, 22.8, 0.3, 1.1, old);
   // Crates on the far side: whoever comes that way can climb back.
   for (const [x, z, w, h] of [[9.6, 13.6, 3, 1.5], [9.9, 11.5, 2, 3], [7.4, 11.5, 2, 4.5], [4.9, 11.5, 2, 6]] as const) m.box(x, 0, z, w, h, 1.9, { ...old, tint: 0x9a8878 }, 'b');
@@ -190,7 +197,24 @@ const needleroom: Shape = (m, r) => {
   }
   k.light(m, r, -9.5, 11, 6, { drop: 5, reach: 13, power: 1.8 });
   k.light(m, r, 8, 11, -8, { drop: 5, reach: 13, power: 1.6 });
-  k.light(m, r, 2, 11, 13.4, { drop: 3, reach: 10, power: 1.5 });
+  k.light(m, r, 0.4, 11, 13, { drop: 4.6, reach: 11, power: 2.4 });
+  // The back of the board, for whoever comes in from the picker: bare cork, with a lamp on it. The shop's own long pins are still in, two by two, up to the
+  // edge, and below them the holes of everybody who went up without.
+  const pin = (x: number, y: number, tint: number, long = 0.62) => {
+    m.bar([x, y, 10.38], [x + 0.03, y + 0.1, 10.4 + long], 0.028, deco({ tex: 'iron', tint: 0xb8b4c0 }), 5, 0.028);
+    turned(m, x + 0.035, y + 0.02 + 0.1, 10.4 + long, [[-0.1, 0.03], [-0.06, 0.1], [0.04, 0.12], [0.1, 0.05]], 8, deco({ tint }));
+  };
+  for (let i = 0; i < 6; i++) {
+    const x = 2.3 + (i % 2 ? 0.34 : -0.34) + 0.18 * Math.sin(i * 2.1),
+      y = 1.15 + i * 1.02;
+    pin(x, y, 0xc23a26);
+    for (const s of [-0.16, 0.16]) for (const h of [0.35, 0.72]) m.box(x * 0.6 + 0.9 + s, y + h, 10.41, 0.09, 0.09, 0.03, deco({ tint: 0x2c2018 }), 'nbtew');
+  }
+  // Somebody's red wool, wound from one to the next.
+  tube(m, [[2.5, 0.1, 11.2], ...Array.from({ length: 6 }, (_, i): P => [2.3 + (i % 2 ? 0.34 : -0.34) + 0.18 * Math.sin(i * 2.1) + 0.02, 1.2 + i * 1.02, 10.72]), [2.3, 7.72, 10.2]], 0.022, deco({ tex: 'twist', tint: 0xc23a26 }), { n: 4, caps: false });
+  // What came down when they did.
+  c.rubble(m, 2.5, 0, 11, 1.1, { tex: 'cork', tint: 0xc9ae88, solid: false }, { n: 9, big: 0.24 });
+  k.hooks(m, [-1.2, 1.9, 10.42], [-3.4, 1.9, 10.42], { each: 0.8, coats: 0.4, hold: false });
   notices(m, 0, 1.1, 9.6, Math.PI, 20, 3.4, 34);
   clock(m, -11.36, 6.2, -5, Math.PI / 2, 0.9);
   // Needles, by the thousand, for putting back what the drums lost: each size on its own stand along the wall.

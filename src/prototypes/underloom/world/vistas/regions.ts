@@ -462,6 +462,27 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       windows(b, R, x, { w: 3.6, h: 7.4, every: 8, storey: 12, from: 2.6, lit: 0.22, tint: 0xffb45c, dark: 0x3c3a52 });
       staves(b, R, x, { tex: 'brick', tint: 0xa07a68, uv: 5 }, 8);
       lid(b, R, x, { tex: 'lint', tint: 0xffffff, uv: 9 }, wall, 0.42);
+      // Snow along the slope of each gable, and the attic's three windows in it, or it is one great dark triangle.
+      const [X, Z] = [x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]],
+        rise = Math.min(R.free(x, 't') - 0.5, Math.min(X, Z) * 0.42);
+      if (rise >= 1.5) {
+        const a = X > Z ? 0 : 2,
+          u = 2 - a,
+          c = (x.lo[u] + x.hi[u]) / 2,
+          half = (x.hi[u] - x.lo[u]) / 2,
+          y = x.hi[1];
+        b.room = 0;
+        for (const s of [-1, 1]) {
+          const at = s < 0 ? x.lo[a] : x.hi[a],
+            p = (q: number, h: number, off: number): P3 => (a === 2 ? [q, h, at + s * off] : [at + s * off, h, q]);
+          for (const e of [-1, 1]) b.beam(p(c + e * (half + 0.6), y - 0.1, 0.55), p(c, y + rise + 0.25, 0.55), 1.1, 1, { tex: 'lint', tint: 0xffffff, uv: 9 });
+          for (const i of [-1, 0, 1]) {
+            const [w, h, off] = [half * 0.13, rise * (i ? 0.3 : 0.44), p(c + i * half * 0.3, y + rise * 0.14, 0)];
+            b.pane(...off, a === 2 ? (s < 0 ? Math.PI : 0) : (s * Math.PI) / 2, w, h, i ? { tex: 'plain', tint: 0x3c3a52 } : { tex: 'plain', tint: 0xffb45c, glow: 0.8 } as Mat);
+          }
+        }
+        b.room = of(x.id);
+      }
     } else if (region === 'dye') {
       windows(b, R, x, { w: 2.8, h: 5, every: 7, storey: 10, from: 3, lit: 0.45, tint: 0xff8a4a, dark: 0xb8b9a8 });
       lid(b, R, x, top, wall, 0.32);
