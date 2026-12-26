@@ -86,6 +86,13 @@ const lives: Lives = {
     await life(r);
   },
   async knot(r) {
+    daylit(r, [0, 11, 2], 0xffd8ac, 40, 1.4);
+    // What one looks through nobody leaves by; and it throws no shadow.
+    const pane = r.m.part(() => r.m.box(0, 0, 0, 9.4, 8.8, 0.2, { tex: 'plain', solid: 'stone', cell: 99 }), true);
+    r.m.place(pane, -8.3, 11.8, 21.7);
+    pane.node.visible = false;
+    motes(r, [-8, 0.5, -16], [14, 17, 18], 220, 0xffd8ac);
+    beam(r, [-13, 21, 27], [7.5, -1.5, -10], 5.4, 0xffc888, 0.34);
     const free = () => loosen(r, true);
     if (r.flag('#snarl')) loosen(r, false);
     else r.off(r.game.bus.on('flag', ({ flag }) => /^#?snarl$/.test(flag) && free()));

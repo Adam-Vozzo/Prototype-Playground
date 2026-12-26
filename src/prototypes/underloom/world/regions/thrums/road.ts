@@ -1,8 +1,8 @@
 /** From the Snarl's hall to the gate of Selvage: Knot Hall, the Slipway, the Toll Road. */
 import type { Shapes } from '../../types';
-import { boards, c, dark, k, marks, onWall, net, oak, planks, road, shelf, timbers, type Mason, type ShapeKit, type Coat, type P } from './bits';
+import { boards, c, dark, k, marks, net, oak, planks, road, timbers, type Mason, type ShapeKit, type Coat, type P } from './bits';
 import { cart, festoon, hull, milestone, outside, perched, thicket, torn, verge, type Hole } from './dress';
-import { windings } from './opening';
+import { coiled } from './knot';
 
 /** A deep timber light well between the trusses. The pale panes stop inside the rebate. */
 function rooflight(m: Mason, r: ShapeKit, x: number, y: number, z: number, depth: number, fall: number) {
@@ -24,77 +24,8 @@ function rooflight(m: Mason, r: ShapeKit, x: number, y: number, z: number, depth
 }
 
 const shapes: Shapes = {
-  /* 44 x 24 x 44. The inside of a knot. In at the south, y 0; out at the west, y 18, by what the Snarl leaves hanging. */
-  knot(m, r) {
-    const out = r.doors['th-4'].at;
-    r.floor({ ...k.floor, cell: 3 });
-    // Inside a knot: brown rope as thick as a bed, course on course, and one loop of it slack, on the side of the sun.
-    const rope: Coat = { tex: 'wetrope', tint: 0x9c7b52, solid: 'cloth', cell: 4, uv: 3, foot: 0.4 },
-      hole: Hole = ['s', 3.6, 13, 11.8, 20.6];
-    for (const s of ['n', 'e', 'w'] as const) r.wall(s, rope);
-    torn(m, r, hole, rope, { edge: { tex: 'twist', tint: 0xb08a5a, solid: 'cloth', cell: 2 }, tint: 0xb98f5c });
-    windings(m, r, 'nsew', { thick: 2.4, tint: 0xb58e5e, holes: [hole], to: 4.68 });
-    // Higher up the courses have slipped, and the weight bows them between the corner posts.
-    for (const side of ['n', 'e', 'w', 's'] as const) onWall(r, m, side, (end, doors) => {
-      for (let i = 0; i < 8; i++) {
-        const y = 5.85 + i * 2.34, dye = [0x896646, 0xb59060, 0xaa784e, 0x95774f][i % 4],
-          gaps = [...doors, ...(side === 's' ? [{ x: 8.3, w: 9.4, y: 11.8, h: 8.8 }] : [])];
-        const cut = gaps.find((g) => g.y - 1.5 < y && y < g.y + g.h + 1.5);
-        for (const [a, b] of cut ? [[-end, cut.x - cut.w / 2 - 0.4], [cut.x + cut.w / 2 + 0.4, end]] : [[-end, end]]) {
-          const points = Array.from({ length: 11 }, (_, j): P => {
-            const t = j / 10, bow = Math.sin(Math.PI * t), wave = Math.sin(6 * t + i * 1.3);
-            return [c.mix(a, b, t), y - bow * (1.6 - 0.65 * wave), 0.28 + bow * (1 + 0.77 * wave)];
-          });
-          c.tube(m, points, 1.39, c.deco({ tex: 'twist', tint: dye, cell: 3 }), { n: 9 });
-        }
-      }
-    });
-    r.ceiling({ ...rope, tint: 0x795b40 });
-    for (const x of [-19.6, -11, -0.7, 8.7, 19.6]) m.box(x, 22.07, 0, 1.1, 1.33, 42.8, { ...dark, solid: false });
-    // What it is tied to: a post in each corner of its ground.
-    const ties: P[] = [[-19.6, 12, -19.6], [19.6, 12, -19.6], [19.6, 12, 12], [-19.6, 12, 12]];
-    for (const [x, y, z] of ties) {
-      m.box(x, 0, z, 1.8, 23.4, 1.8, oak, 'bt');
-      c.tube(m, c.ring(x, y, z, 1.35, { turns: 3, rise: 1, n: 30 }), 0.2, c.deco({ tex: 'twist', tint: k.hue.rust }), { n: 5 });
-      r.mark('snarl-tie', x + (x > 0 ? -1 : 1), y + 0.5, z + (z > 0 ? -1 : 1));
-    }
-    rooflight(m, r, 4, 23.39, -4, 8, 21);
-    // Its ground: a rope let into the floor, trodden flat on the inside; and lamps, which somebody brings when there is something to see.
-    c.tube(m, c.ring(4, 0.02, -4, 14.6, { n: 44 }), 0.3, c.deco({ tex: 'twist', tint: k.hue.rust, cell: 2 }), { n: 6, caps: false });
-    festoon(m, r, [-19.6, 15.4, -19.6], [19.6, 15.4, -19.6], 3.4, 3.6);
-    m.lamp(4, 13, -18, 0xffb060, 20, 1.5);
-    m.lamp(18, 13, 2, 0xffb060, 18, 1.2);
-    m.lamp(-18, 13, -8, 0xffb060, 18, 1.2);
-    for (const [x, z, s, tint] of [[-17, -16.6, 4.6, k.hue.rust], [16.4, 17.4, 4, k.hue.cord], [16.6, -17.4, 3.4, 0xb58e5e], [-2, 19.4, 3, k.hue.rust]] as const) k.coil(m, x, 0, z, s, { tint, high: 4 });
-    for (const [x, z, n] of [[-19, -6, 5], [19.6, -8, 4], [8, 19.6, 5], [-12, -19.4, 5]]) k.tufts(m, x, 0, z, { r: 1.6, n, h: 0.6, tint: 0xb0945e });
-    // To jump from, and to get behind. Outside a ring of 14 m round (4, -4).
-    for (const [x, z] of [[18.8, -13], [-9.8, -13.4], [2.4, 12.2]]) {
-      c.turned(m, x, 0, z, [[0, 1.75], [0.3, 1.5], [1.8, 1.4]], 11, { tex: 'twist', tint: k.hue.cord, solid: 'cloth', cell: 2, uv: 2 }, { cap: { ...k.floor }, caps: 'top' });
-      k.tufts(m, x, 1.8, z, { r: 1, n: 3, h: 0.4 });
-    }
-    for (const [x, z, yaw] of [[17.6, 6, 0.6], [-11.6, 2, 1.4], [11, 12.4, 0.2], [-4, -18.4, 0.1]]) c.tube(m, [[x - Math.cos(yaw) * 2, 0.32, z + Math.sin(yaw) * 2], [x, 0.4, z], [x + Math.cos(yaw) * 2, 0.32, z - Math.sin(yaw) * 2]], 0.52, { tex: 'twist', tint: k.hue.old, solid: 'cloth' }, { n: 8 });
-    // The way out, up in the wall, and one shelf on the way to it that nobody can reach yet.
-    shelf(m, r, 'w', -out[2] + 0.6, out[1], 6.6, 3.8);
-    shelf(m, r, 's', 9.4, 6.4, 6, 3.2);
-    k.braid(m, -21.2, out[1], out[2], 2.6, 3, { yaw: Math.PI / 2 });
-    k.light(m, r, -20.4, out[1] + 3.6, out[2] + 2.4, { drop: 0.8 });
-    // The end of the released line settles into the bight on the floor.
-    k.coil(m, -9.24, 0, 16.8, 1.6, { high: 2, tint: k.hue.rust });
-    for (const x of [-8.6, -15.3]) {
-      const first = x === -8.6, z = first ? 16.8 : 17.2, y = first ? 10.6 : 21.6;
-      c.beam(m, [x, y, z], first ? [x, y - 3.6, 21.4] : [-21.4, y - 1.25, z], 0.51, 0.52, { ...oak, solid: false });
-      k.knot(m, x, y, z, 0.53, k.hue.rust);
-    }
-    r.mark('loose', -8.6, 10.6, 16.8);
-    r.mark('loose', -15.3, 21.6, 17.2);
-    c.beam(m, [-8.6, 10.6, 21.4], [-8.6, 10.6, 16.4], 0.3, 0.3, dark);
-    c.beam(m, [-21.4, 21.7, 17.2], [-14.9, 21.7, 17.2], 0.34, 0.4, dark);
-    k.light(m, r, -15.6, 0, 20, { kind: 'post' });
-    r.mark('snarl', 4, 0, -4, Math.atan2(-22.7, 26));
-    r.mark('stitch', 4, 0, -4);
-    r.mark('snarl-door', out[0] + 1, out[1], out[2], Math.PI / 2);
-    for (const p of [[-18.7, 0, 19], [-9, 0, 15], [-4, 0, 8]] as P[]) r.mark('farthing', ...p);
-  },
+  /* 44 x 24 x 44. In at the south, y 0; out at the west, y 18, by what the Snarl leaves hanging. */
+  knot: coiled,
 
   /* 64 x 36 x 24. A race for shuttles, on trestles. A cage takes you up over all of it from the east door, and then you run it. */
   slipway(m, r) {
