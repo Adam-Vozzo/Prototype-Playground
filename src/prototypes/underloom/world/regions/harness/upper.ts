@@ -214,6 +214,24 @@ const shapes: Shapes = {
     m.lamp(3.4, 3.1, 20.4, 0xff9d83, 7, 1.35);
     m.lamp(0, 14.6, 1, 0xffdc99, 25, 2.2);
     for (const [x, z] of [[-9, -14], [9, -14], [9, 12], [-9, 12]]) r.mark('beadle', x, 0, z);
+    // Years of circling the clapper have worn the stone darkest
+    // under the swinging lip. Let the wear thin out unevenly.
+    const wear = [0, 4.6, 6.9, 8.6, 9.7, 11.4];
+    for (let i = 0; i < 48; i++) {
+      const at = (j: number, band: number): P => {
+        const a = j * Math.PI / 24;
+        const scuff = 0.23 * Math.sin(a * 5) + 0.12 * Math.cos(a * 13) + 0.14 * Math.cos(a * 8);
+        const d = wear[band] + scuff * band * 0.37;
+        return [Math.sin(a) * d, 0.01, 1 + Math.cos(a) * d];
+      };
+      const stone = deco({ ...marble, cell: 2.4, glow: 0.12 });
+      m.tri(at(i, 0), at(i, 1), at(i + 1, 1), { ...stone, tint: 0x948483 });
+      for (let b = 1; b < wear.length - 1; b++) {
+        const worn = [0, 0x887a79, 0x6b6066, 0x8e7971, 0xbfac9e][b];
+        m.quad(at(i, b), at(i, b + 1), at(i + 1, b + 1), at(i + 1, b),
+          { ...stone, tint: shade(worn, 1 + 0.035 * Math.sin(i * 1.7 + b)) });
+      }
+    }
     // The floor is a bell seen from above, let into the stone.
     const bronze = deco({ tex: 'bellmetal', tint: 0x916e55, cell: 99 }),
       flat = (R: number, w: number, n: number) => {
