@@ -1,11 +1,11 @@
 /** One syllable of everybody, and the glass. Words are never spoken; you hear what sort of person it is. */
-import { air, between, bow, creak, grains, pluck, ring, tone, voice } from '../dsp.ts';
+import { air, between, bow, creak, grains, pluck, ring, tone, voice, type Tape } from '../dsp.ts';
 import { card, thread, type Make, type Shelf } from './kit.ts';
 import { paper } from './hero.ts';
 
 /** Base pitch, how far it wanders, size of the mouth, length, roughness. */
 const talk =
-  (f: number, spread: number, size: number, dur: number, rough = 0): Make =>
+  (f: number, spread: number, size: number, dur: number, rough = 0): ((d: Tape) => number) =>
   (d) => {
     const a = f * between(d, 1 - spread, 1 + spread),
       v = between(d, 320, 820) * size,

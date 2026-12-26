@@ -172,8 +172,14 @@ export class Nav {
     const cuts: { y: number; ny: number; surf: number }[][] = this.columns.map(() => []);
     const p = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
     const spikes = surfaceNames.indexOf('spikes');
+    // By the clock, not by the piece: one big floor covers as many columns as five hundred steps of a stair.
+    let since = performance.now();
+    const long = () => performance.now() - since > 2;
     for (let t = 0; t < index.count; t += 3) {
-      if (t % 1500 === 1497) yield;
+      if (t % 48 === 45 && long()) {
+        yield;
+        since = performance.now();
+      }
       for (let k = 0; k < 3; k++) p[k].fromBufferAttribute(pos, index.getX(t + k));
       const [A, B, C] = p;
       const ux = B.x - A.x,
@@ -188,7 +194,11 @@ export class Nav {
         x1 = Math.min(this.nx - 1, Math.floor((Math.max(A.x, B.x, C.x) - ox) / cell)),
         z0 = Math.max(0, Math.ceil((Math.min(A.z, B.z, C.z) - oz) / cell)),
         z1 = Math.min(this.nz - 1, Math.floor((Math.max(A.z, B.z, C.z) - oz) / cell));
-      for (let j = z0; j <= z1; j++)
+      for (let j = z0; j <= z1; j++) {
+        if (x1 - x0 > 24 && long()) {
+          yield;
+          since = performance.now();
+        }
         for (let i = x0; i <= x1; i++) {
           const px = ox + i * cell - A.x,
             pz = oz + j * cell - A.z,
@@ -197,10 +207,14 @@ export class Nav {
           if (u < -1e-5 || v < -1e-5 || u + v > 1 + 1e-5) continue;
           cuts[j * this.nx + i].push({ y: A.y + u * (B.y - A.y) + v * (C.y - A.y), ny, surf: surf.getX(index.getX(t)) });
         }
+      }
     }
     const { min, max } = this.box;
     for (let c = 0; c < cuts.length; c++) {
-      if (c % 200 === 199) yield;
+      if (c % 8 === 7 && long()) {
+        yield;
+        since = performance.now();
+      }
       const list = cuts[c].sort((m, n) => n.y - m.y); // top down
       const x = ox + (c % this.nx) * cell,
         z = oz + ((c / this.nx) | 0) * cell;

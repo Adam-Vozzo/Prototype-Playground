@@ -90,12 +90,12 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
     lastTake = new Map<string, number>(),
     decks: Deck[] = [],
     visits = new Map<string, number>(),
-    late: { name: string; at: V3 | null; opts: PlayOpts; until: number }[] = [];
+    late: { name: string; at: V3 | null; opts: PlayOpts; since: number; until: number }[] = [];
   const right = new T.Vector3(),
     to = new T.Vector3(),
     ear = new T.Vector3(),
     spot = new T.Vector3();
-  type PlayOpts = { gain?: number; pitch?: number };
+  type PlayOpts = { gain?: number; pitch?: number; lasts?: number };
   const has = (f: string) => !!game.save?.events?.[f];
   const counts = { played: 0, dropped: 0, stolen: 0, cost: 0 };
 
@@ -194,7 +194,12 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
     list.splice(w, 1);
     return true;
   }
-  const orderOf = (name: string, take: number): Order => ({ key: `${name}#${take}`, sort: 'sound', name, take });
+  /** `long`: for what is made to measure, to the hundredth of a second. */
+  const orderOf = (name: string, take: number, long = 0): Order => {
+    const ms = Math.round(long * 100) * 10;
+    return { key: `${name}#${take}${ms ? '@' + ms : ''}`, sort: 'sound', name, take, long: ms ? ms / 1000 : undefined };
+  };
+  const measure = (name: string, lasts?: number) => (shelf.list?.cards[name]?.long ? (lasts ?? shelf.list.cards[name].long!) : 0);
   /** Never the same one twice running. */
   function takeOf(name: string, takes: number) {
     if (takes < 2) return 0;
@@ -213,7 +218,7 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
     if (name === 'beat' && o.pitch === 0.5) return { name: 'beat.gather', o: { gain: Math.min(1, (o.gain ?? 0.35) / 0.35), pitch: 1 } };
     return { name, o };
   }
-  function play(asked: string, at: V3 | null | undefined, given: PlayOpts, retry = false) {
+  function play(asked: string, at: V3 | null | undefined, given: PlayOpts, retry = false, since = 0) {
     const { name, o } = translate(asked, given),
       card = shelf.list?.cards[name];
     if (!ctx || !card || sound.muted || (ctx.state !== 'running' && !on)) return;
@@ -223,11 +228,19 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
       loud = (o.gain ?? 1) * h.gain;
     if (loud < 0.012) return;
     last.set(name, now);
-    const take = takeOf(name, card.takes),
-      buffer = shelf.get(ctx, orderOf(name, take), 6 + card.rank);
+    const long = measure(name, o.lasts);
+    let take = 0,
+      buffer: AudioBuffer | null,
+      stretch = 1;
+    if (long) {
+      buffer = shelf.get(ctx, orderOf(name, 0, long), 9 + card.rank);
+      const near = buffer ? 0 : shelf.nearest(name, long);
+      // Nobody knew of this length. Rather a little too high or low than too late.
+      if (near) ((buffer = shelf.get(ctx, orderOf(name, 0, near))), (stretch = near / long));
+    } else buffer = shelf.get(ctx, orderOf(name, (take = takeOf(name, card.takes))), 6 + card.rank);
     if (!buffer) {
       // First time ever: it will be along in a moment, and a moment late is better than not at all.
-      if (!retry) late.push({ name: asked, at: at ? new T.Vector3().copy(at) : null, opts: given, until: now + (card.tell || card.rank > 6 ? 0.3 : 0.14) });
+      if (!retry) late.push({ name: asked, at: at ? new T.Vector3().copy(at) : null, opts: given, since: now, until: now + (card.tell || card.rank > 6 ? 0.3 : 0.14) });
       else counts.dropped++;
       return;
     }
@@ -235,9 +248,11 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
     lastTake.set(name, take);
     counts.played++;
     // Warnings last as long as the player has asked for them to.
-    const slow = card.tell ? (game.save.settings.assist?.slow ?? 1) : 1,
+    const slow = card.tell && !long ? (game.save.settings.assist?.slow ?? 1) : 1,
       bent = 1 + (Math.random() - 0.5) * 2 * card.loose,
-      rate = Math.max(0.1, ((o.pitch ?? 1) * bent) / slow),
+      rate = Math.max(0.1, long ? stretch : ((o.pitch ?? 1) * bent) / slow),
+      // One made to measure ends when it should, so what comes late begins in the middle.
+      gone = long && since ? (now - since) * rate : 0,
       src = ctx.createBufferSource(),
       g = ctx.createGain(),
       out = busOf(card.bus),
@@ -268,7 +283,7 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
       tail.connect(s).connect(fxSend);
       nodes.push(s);
     }
-    const dur = buffer.duration / rate;
+    const dur = (buffer.duration - gone) / rate;
     if (card.loop) {
       // A loop asked for once: a breath of it.
       g.gain.setValueAtTime(0, now);
@@ -276,7 +291,7 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
       g.gain.setValueAtTime(level, now + Math.max(0.15, dur - 0.4));
       g.gain.linearRampToValueAtTime(0, now + dur);
     }
-    src.start(now + 0.002);
+    src.start(now + 0.002, gone);
     voices.push({ name, src, gain: g, nodes, ends: now + dur + 0.05, rank: card.rank, loud: level * 10 ** (card.level / 20), deck: null });
     if (card.tell && loud > 0.15) duckTill = Math.max(duckTill, now + dur + 0.08);
     if (HUSH[name]) hushTill = Math.max(hushTill, now + HUSH[name]);
@@ -526,6 +541,36 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
     play(name, at, opts = {}) {
       play(name, at, opts);
     },
+    ready(wanted) {
+      if (!shelf.list) return false;
+      let all = true;
+      shelf.keep.clear();
+      for (const { name, lasts } of wanted) {
+        const card = shelf.list.cards[name];
+        if (!card) continue;
+        for (let take = 0; take < (card.long ? 1 : card.takes); take++) {
+          const o = orderOf(name, take, measure(name, lasts));
+          shelf.keep.add(o.key);
+          if (shelf.has(o.key)) continue;
+          // Warnings first, and one version of everything before the second of anything. All of it before music.
+          shelf.want(o, 8 + (card.tell ? 1 : 0) - take * 0.1);
+          all = false;
+        }
+      }
+      return all;
+    },
+    cut(name) {
+      for (let i = late.length - 1; i >= 0; i--) if (late[i].name === name) late.splice(i, 1);
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      for (const v of voices)
+        if (v.name === name) {
+          v.gain.gain.cancelScheduledValues(t);
+          v.gain.gain.setTargetAtTime(0, t, 0.015);
+          v.ends = Math.min(v.ends, t + 0.09);
+          duckTill = Math.min(duckTill, t);
+        }
+    },
     layer(name, level, at) {
       const real = LAYERS[name] ?? name;
       let g = layers.get(real);
@@ -606,7 +651,7 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
         const l = late[i],
           name = translate(l.name, l.opts).name;
         if (t > l.until) (late.splice(i, 1), counts.dropped++);
-        else if (shelf.any(name, shelf.list?.cards[name].takes ?? 1, 0) >= 0) (late.splice(i, 1), play(l.name, l.at, l.opts, true));
+        else if (measure(name) ? shelf.nearest(name, 1) : shelf.any(name, shelf.list?.cards[name].takes ?? 1, 0) >= 0) (late.splice(i, 1), play(l.name, l.at, l.opts, true, l.since));
       }
 
       if (!!s.soft !== soft) {

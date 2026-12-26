@@ -1,5 +1,4 @@
 /** What moves, lives and can be used in the Dyeworks, by room. See "How to build a room" in docs/underloom/engine.md. */
-import * as T from 'three';
 import type { BossId } from '../../../bosses/index';
 import { boss, bosses } from '../../../bosses/index';
 import type { V3 } from '../../../game/types';
@@ -8,11 +7,13 @@ import type { Live, Lives, Room } from '../../types';
 import { breath, handle, pools, pumps, spots, wax, waxDoor } from './moving';
 import { bolt } from './bolt';
 import { gutters } from './dress';
+import { drains } from './drain';
 import { fall } from './fall';
-import { KNUCKLES } from './roots';
+import { KNUCKLES, LEAK } from './roots';
 import { sluiceLives } from './sluicelive';
 import { snow } from './snow';
 import { bathe, drip, embers, lake, pot, runs, soak, spill, type Dye } from './soak';
+import { shuttleStop } from '../selvage/stop';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
@@ -64,6 +65,7 @@ const rooms: Lives = {
     await animals(r);
   },
   async mixing(r) {
+    shuttleStop(r, [16.2, 24, -21.6], [18.3, 24, -21.9], -Math.PI / 4);
     if (r.flag('#dyer')) lay(r, { 'dy-notion-salt': 'salt' });
     else for (const [dye, pts] of gutters) runs(r, pts, 0.9, dye);
     if (!r.flag('#dyer')) r.read('dy-plug', [-14, 2, -8.7], { title: 'The Big Vat', sort: 'WORKS', text: 'Three colours up to the brim, and they have not mixed in eleven generations. Somebody has written on it, low down: MIND THE STEP, and then the names of some streets.' }, 4);
@@ -75,11 +77,12 @@ const rooms: Lives = {
     for (const [i, at] of spots(r, 'sparks').entries()) embers(r, at, 9 + i, 2 + i * 2.3, i === 3 ? 6.2 : undefined);
     if (!r.flag('#dyer')) {
       lake(r, [-8.65, 21.4, -12.4, 21.4], 6.2, KNUCKLES);
-      // What the old plug lets by runs down to the wax. Nothing hot falls on it, so far.
-      const leak = r.mark('leak').at,
-        q = r.doors['dy-12'].at,
-        end = r.p(q[0] + 1.3, 0.02, q[2]);
-      for (const k of [0, 0.5, 1]) spill(r, new T.Vector3().lerpVectors(leak, end, k), 'red', 1.5);
+      // What the old plug lets by runs down to the wax: a fuse, and two paces short of where the sparks fall. A jar of the same red in between
+      // joins them, and then one only has to stand somewhere else. It keeps to one side of the doorway, so that whoever has a flame of their own
+      // can hold it to the curtain with dry feet.
+      const [x, z] = LEAK;
+      for (const [X, Z, R] of [[x, z, 1.5], [-17, 4.4, 1.4], [-19, 5.4, 1.2], [-20.75, 5.35, 1.1]] as const) spill(r, r.p(X, 0.02, Z), 'red', R);
+      r.read('dy-fuse', [x, 0.6, z], { title: 'A Red Trickle', sort: 'WORKS', text: 'It has found its own way from the old plug to the wax. NO SPARKS, somebody has chalked beside it. And under that, in another hand: they fall two paces up. Mind where you put a jar down.', facts: ['Red: goes up from a spark', 'Wax: gives way to a fire', 'Stand: elsewhere'] }, 2);
     }
     waxDoor(r, 'dy-12');
     await animals(r);
@@ -132,6 +135,7 @@ const rooms: Lives = {
   async redroom(r) {
     const over = () => r.item('dy-temper-red', r.mark('temper').at);
     if (r.flag('#dyer')) over();
+    drains(r);
     if ((bosses as string[]).includes('murrey')) return void (await boss(r, 'murrey' as BossId, { voice: (body) => hand(r, 'murrey', body) }));
     if (r.flag('#dyer')) return;
     // Until Master Murrey stands here: his drain, which he has not opened in a long time.

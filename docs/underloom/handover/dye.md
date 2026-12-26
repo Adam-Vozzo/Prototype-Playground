@@ -6,7 +6,7 @@ Plan `world/plan/dye.ts`; code `world/regions/dye/*` (soak.ts is the dye rules);
 Paths are under src/prototypes/underloom/ unless they begin with tools/.
 
 ## The rework (from 26 December)
-One colour to a room, and it gives the light; steam, stone and timber are pewter and linen. **Sluice Head, Tidemark Street, the Red Room, the Mixing Floor and Vent Foot are remade** (one road, from the way in off the Drifts to the way out to the Treadles), and since then **the Madder, Weld and Woad Vats and the Wax Room**. Scores in score/dye.md. The other six are as they were.
+One colour to a room, and it gives the light; steam, stone and timber are pewter and linen. **Sluice Head, Tidemark Street, the Red Room, the Mixing Floor and Vent Foot are remade** (one road, from the way in off the Drifts to the way out to the Treadles), and since then **the Madder, Weld and Woad Vats and the Wax Room**. The last phrase took the other six: **the Kermes Wall and the Boiler made again**, the Drying Loft, the Steam Lift, the 'Prentice's Room and the Sample Book touched. Scores of all fifteen in score/dye.md.
 - `regions/dye/sluice.ts` the shape, `sluicelive.ts` what moves (the fall; after `#dyer` the wheel turns), palette `dyeSluice` (one for before and after).
 - `regions/dye/steam.ts` painted steam for a wall (`steam`, with a room's own `tone(x, y, z)`), and flat shapes standing in it (`shapes`, `arcade`). `on` lays the steam's colour over brick instead.
 - `regions/dye/fall.ts` falling water, for `live`: a line of points down, a width, two colours. It stands still-ish for whoever asked for less motion.
@@ -26,32 +26,56 @@ One colour to a room, and it gives the light; steam, stone and timber are pewter
 - What one stands on in the lakes keeps its height when they are drained (Madder 6.7, Woad 7.9), so nothing goes out of reach.
 - The two contacts must stay open at the middle (1.1) and at the cap (2.0): a shock leaves from the middle and needs a clear way, and so does a thrown line. They look solid and are only so at the foot and in a lid between. `dye.js part=pumps` can pass by accident, when the swim before it has charged the hero: put them in the gap blue and uncharged as well.
 - `bolt.ts`: what the Woad Vat does each time the rod lets go. It hangs on `pumps(r, water, flash)`. With less motion or dimmed flashes it swells and fades. To see it standing still, stop the loop while `air.uBolt` is high.
+- `skin.ts` also has `beaten` (hammered facets, for metal: a stretched picture smears) and `bands` for `skin` (hard steps of colour instead of a run).
+
+**The last six:**
+- `chalk.ts` the Kermes Wall. `LEDGES` are the twelve places as they always were; `MORE` goes on past the bridge to the patch. `out(y, z)` is how far the rock stands out, and the beads sit on that. Two ledges over one another: the upper one's lip hangs up to 2.7 below its top, so shift them along the wall, or the way up is shut. After any change walk dy-7 > dy-8 *and* `way.js do=dye.kermeswall:dy-8:dy-patch-wall`.
+- `flame.ts` the Boiler and the Steam Lift. The lift's floor has a throat 6 m deep under the grate, below its own box, into nobody's room; the flame in it is drawn larger than the Boiler's, or it can't be seen from the top.
+- `top.ts` the Drying Loft and the Sample Book, `fire.ts` the 'Prentice's Room. Palettes `dyeKermes`, `dyeLoft`, `dyeLift`, `dyeSoot`, `dyeWhite`. A room with an outlook takes its far haze from `palette.haze`, or from the region, and that is pink.
+- The lint in the loft and the patch on the wall are reached with running alone. The plan still says `needs: 'bias'` and `'bias|bell'`.
+
+**After the eye from outside (score/dye-verdict.md), first gate:**
+- `drain.ts` the Red Room emptying before one's eyes. `red.ts` lays the same stones in the same order before and after `#dyer`, only in other colours; the drain waits for the worker's new shape and takes every corner of every stone from the one colour to the other, each in its own time (`turnOf`). So whatever is built in that room must be built in *both* states: if they no longer match it says so in the console, and nothing drains. Lamps, halos and mist go over with it; the air has `turns: 9` in the plan. What one finds on coming back is made from the same arrays.
+- `borne.ts` what bears the stair in the Steam Lift: `haunch` under a flight, `landing` on its consoles, and `chimney`, the wall. All in the wall's own measure.
+- `bay` in `bones.ts`: the wall round a high door, from pier to pier. Seven doors have one: dy-1, -3, -4 in the Mixing Floor, dy-13, -16 in the Red Room, dy-19 in Sluice Head, dy-2 in Vent Foot. `arch: false` where one of the shell's half piers would cut the relieving arch.
+- `d.floorGrate` takes `out: true`: the same grating with nothing burning under it.
+
+**The curtain at dy-12, and the lake.** Told: a red trickle runs from the old plug to the wax; chalked beside it, *no sparks*, and that they fall two paces up. Done: a jar of madder broken between the two makes them one, and one stands somewhere else; or, with a flame of one's own, one holds it to the curtain from the dry side of the doorway. That costs nothing, eight fresh pages out of eight, down after 9 s. Being red, or alight, and staying in it costs two hearts in four seconds. A burnt trickle comes up again after 11 s. A curtain comes down once to a page, so `part=wax` and `part=flame` are a run each and not in `part=all`. Of the lake, the check was right and the lake wasn't: its pieces lay in squares and the stumps cut them into ponds. They lie like bricks now, and a fire goes across (7 alight at most).
 - Murrey's danger marks are limewash on wet stone (`bosses/murrey.ts`), and the drained Mixing Floor is stained where each colour ran.
 
 | | triangles before / after `#dyer` | draws |
 |---|---|---|
-| Vent Foot | 9,200 | 14 |
-| Mixing Floor | 28,500 | 16 |
-| Red Room | 14,400 | 13 |
+| Vent Foot | 10,100 | 14 |
+| Mixing Floor | 28,700 | 16 |
+| Red Room | 15,000 | 13 |
 | Sluice Head | 13,100 | 15 |
 | Tidemark Street | 19,800 | 15 |
 | Madder Vat | 13,300 | 13 |
 | Weld Vat | 9,800 | 10 |
 | Woad Vat | 16,200 | 15 |
 | Wax Room | 18,800 | 9 |
+| Kermes Wall | 11,400 | 14 |
+| Drying Loft | 16,300 | 14 |
+| Boiler | 12,500 | 10 |
+| Steam Lift | 6,200 | 8 |
+| 'Prentice's Room | 5,400 | 11 |
+| Sample Book | 3,500 | 10 |
 
 All within a third above the old ones, which was the limit set.
 
 **Walked** (`through.js`): every pair of doors of the five after `#dyer`, and the road dy-1 > dy-18 > dy-19 > dy-17 > dy-16 > dy-1. Start such a run in another region (`--room selvage.town`), or the first room is built before the event has happened. Before `#dyer` every pair one can be asked for, but for the Red Room: Murrey's first scene has a choice in it, the walker can't make one, and stands there. With `g.save.flags['scene.murrey.before'] = 1` it walks all six pairs, so it is the scene and not the room. dy-18 is shut then, and pairs with it fail rightly.
 
 **Weak, or not done:**
-- From the floor by dy-5 the Woad Vat is mostly the side of its barrel, and the Madder Vat by dy-3 mostly its bank of earth: the picture is up on the rim in both.
-- `loose.mjs` says 4 for Woad: the drums afloat in the vat. The Drying Loft's 8 are real.
-- To burn the curtain at dy-12 while red costs most of five hearts, and all of them for whoever stays in the leak. `dye.js part=wax` says so, and it did before the rebuild. So it is with `part=lake`: at most 3 pieces alight at once, where it wants more than 5.
+- From the floor by dy-3 the Madder Vat is mostly its bank of earth: the picture is up on the rim.
+- The Kermes Wall from its far corner has the steam main across the middle of the picture. Its three built walls are plain.
+- The Drying Loft's walls are dun, and from the bath that is most of what one sees.
+- The upper gallery of the Boiler is very dark, on purpose; the pot's shoulder is hard to read from there.
+- Steam Lift, 14.4 up: a gap of 2.2 m on the way. Miss it and one is on the floor again.
+- `loose.mjs` says 4 for Woad: the drums afloat in the vat.
 - Murrey's talk is filmed from behind his back and his portrait is an empty octagon. That is `story/`, not here.
 - Vent Foot's middle gallery is mostly pale steam.
 
-## Where the rest stands (older than the rework; what it says of the five rooms above is over)
+## Where the rest stands (older than the rework: all fifteen rooms have changed since, so read it as history)
 I did not run anything here except `room.mjs dye` (nothing wrong). What follows is the builder's last runs, about 14:00 on 25 Dec; the walker has changed since.
 Ways walked, door to door (`checks/through.js`):
 - go: ventfoot (6/6), dryingloft (12/12), weld (dy-4 and dy-7), prentice, sluicehead (dy-17/19), mixing (nearly all pairs, some 90 s detours round to dy-4), woad (dy-5/9), steamlift, tidemark; kermeswall dy-7>dy-8 once, boiler dy-11>dy-10 once.

@@ -80,6 +80,18 @@ export class Shelf {
     for (let i = 0; i < takes; i++) if (this.jars.has(`${name}${gap}${(first + i) % takes}`)) return (first + i) % takes;
     return -1;
   }
+  /** Seconds of the version of it that comes nearest to `long`; 0 if there is none. Keys are 'name#take@milliseconds'. */
+  nearest(name: string, long: number) {
+    let best = 0;
+    for (const k of this.jars.keys())
+      if (k.startsWith(name + '#0@')) {
+        const n = +k.slice(name.length + 3) / 1000;
+        if (!best || Math.abs(n - long) < Math.abs(best - long)) best = n;
+      }
+    return best;
+  }
+  /** What must not be let go of, however long nobody asks for it: the warnings of a fight that is on. */
+  keep = new Set<string>();
   has(key: string) {
     return this.jars.has(key);
   }
@@ -104,7 +116,7 @@ export class Shelf {
     const old = [...this.jars].sort((a, b) => a[1].used - b[1].used);
     for (const [k, j] of old) {
       if (this.bytes < ROOM * 0.85) break;
-      if (k[0] === '~' || j.used > this.clock - 24) continue;
+      if (k[0] === '~' || this.keep.has(k) || j.used > this.clock - 24) continue;
       this.jars.delete(k);
       this.bytes -= j.bytes;
     }

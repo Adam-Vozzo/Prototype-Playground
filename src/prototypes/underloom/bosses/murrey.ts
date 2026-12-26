@@ -99,6 +99,18 @@ function dyer(ring: Ring) {
   };
 }
 
+/** His three pots, set out round him: red, blue, yellow. They stay where they are when it is over. */
+const potCan = (m: Ring['m'], i: number) =>
+    piece(m, () => {
+      m.lathe(0, 0, 0, [[0, 0.42], [0.8, 0.5], [0.8, 0.44], [0.5, 0.42]], 12, hoop);
+      m.lathe(0, 0.7, 0, [[0, 0.44], [0.01, 0]], 12, { ...wet, tint: COLOURS[i] }, false);
+      m.lathe(0, 0.24, 0, [[0, 0.46], [0.26, 0.5]], 12, { ...wet, tint: COLOURS[i] }, false);
+    }),
+  potAt = (ring: Ring, i: number, home: V3) => {
+    const a = 0.6 + (i * Math.PI * 2) / 3;
+    return ring.has('pot') ? ring.marks('pot')[i % ring.marks('pot').length].at.clone() : home.clone().add(new T.Vector3(Math.sin(a) * 9, 0, Math.cos(a) * 9));
+  };
+
 function make(f: Fight): Body {
   const { ring, game } = f,
     { m } = ring,
@@ -124,13 +136,8 @@ function make(f: Fight): Body {
     fwd = new T.Vector3(),
     left = new T.Vector3(),
     pots = [0, 1, 2].map((i) => {
-      const a = 0.6 + (i * Math.PI * 2) / 3,
-        at = ring.has('pot') ? ring.marks('pot')[i % ring.marks('pot').length].at.clone() : home.at.clone().add(new T.Vector3(Math.sin(a) * 9, 0, Math.cos(a) * 9)),
-        can = piece(m, () => {
-          m.lathe(0, 0, 0, [[0, 0.42], [0.8, 0.5], [0.8, 0.44], [0.5, 0.42]], 12, hoop);
-          m.lathe(0, 0.7, 0, [[0, 0.44], [0.01, 0]], 12, { ...wet, tint: COLOURS[i] }, false);
-          m.lathe(0, 0.24, 0, [[0, 0.46], [0.26, 0.5]], 12, { ...wet, tint: COLOURS[i] }, false);
-        });
+      const at = potAt(ring, i, home.at),
+        can = potCan(m, i);
       return { i, at, can, pos: at.clone(), go: new T.Vector3(), back: 0 };
     });
   let time = 0,
@@ -140,6 +147,9 @@ function make(f: Fight): Body {
     rock = 0,
     bend = 0,
     boil = 0,
+    bow = 0,
+    /** He has given up: where he was then, and which colour he was in. */
+    won: { at: V3; yaw: number; colour: number } | null = null,
     first = true;
   film.visible = false;
   m.group.add(film);
@@ -233,11 +243,21 @@ function make(f: Fight): Body {
         if (r0 < 0.5 && run >= 0.5) f.voice?.says(NAMES[colour]);
       } else if (first) d.colour(colour);
       boil = Math.max(0, boil - dt);
-      const deep = idle && stage === 'asleep' ? 0 : dead ? 1 - clamp(k * 1.3) : 1;
+      if (stage === 'ends') won ??= { at: f.at.clone(), yaw: f.yaw, colour };
+      // Once it has run off it doesn't come back for the last word.
+      const deep = stage === 'asleep' || (won && stage === 'talks') ? 0 : dead ? 1 - clamp(k * 1.3) : 1;
       film.position.copy(home.at).setY(f.floor + 0.03);
       film.scale.setScalar(Math.max(0.01, stage === 'wakes' ? ease(k) : run < 1 ? mix(0.82, 1, ease(run)) : stage === 'over' ? 0.01 : deep));
       film.visible = film.scale.x > 0.02;
 
+      if (won && stage === 'over') {
+        // And he goes back to his place, in no hurry, and in the red he began with: there one finds him afterwards.
+        const far = Math.hypot(won.at.x - home.at.x, won.at.z - home.at.z),
+          back = ease(clamp((t - 5.4) / (3 + far * 0.55)));
+        f.at.lerpVectors(won.at, home.at, back);
+        f.yaw = won.yaw + turnTo(won.yaw, home.yaw) * back;
+        d.colour(0, ease(clamp(t / 5)), won.colour);
+      }
       if (busy) f.yaw += turnTo(f.yaw, f.way) * damp(7, dt);
       dirs(busy || spent ? f.way : f.yaw);
       // Idle hands: round and round in the vat.
@@ -288,6 +308,12 @@ function make(f: Fight): Body {
       if (stage === 'down') [to, lean, nod] = [0.12 * Math.sin(time * 9) * (1 - k), 0.45, 0.4];
       if (dead) [lean, nod] = [0.35, 0.5];
       if (idle) nod = 0.12;
+      if (won && stage === 'over') {
+        at(grip, 0.95, 0, 2.5);
+        at(end, 1.1, 0.6 * Math.sin(time * 0.6), 0.7);
+        [lean, nod, quick] = [0.12, 0.1 * Math.sin(time * 0.5), 3];
+      }
+      bow += (nod - bow) * damp(9, dt);
       if (boil > 0 && f.rand() < dt * 30) game.fx.burst('splash', v.copy(f.at).add(w.set((f.rand() - 0.5) * 2, 1.4, (f.rand() - 0.5) * 2)), { count: 2, speed: 3, color: 0x5a3a24 });
       if (first) hold.copy(grip), tip.copy(end);
       first = false;
@@ -296,7 +322,7 @@ function make(f: Fight): Body {
       tip.lerp(end, e);
       rock += (to + f.flinch * 0.03 - rock) * damp(14, dt);
       bend += (lean - bend) * damp(9, dt);
-      d.stand(v.copy(f.at).setY(f.floor), f.yaw, rock, bend, hold, tip, nod);
+      d.stand(v.copy(f.at).setY(f.floor), f.yaw, rock, bend, hold, tip, bow);
       const red = id === 'steam' && warn ? p * 0.7 : 0;
       d.vat.skin.uniforms.uHeat.value += (red - d.vat.skin.uniforms.uHeat.value) * damp(8, dt);
       mid.position.copy(f.at).setY(f.floor + 1.5);
@@ -349,6 +375,7 @@ function make(f: Fight): Body {
       run = 1;
       boil = 0;
       first = true;
+      won = null;
       for (const q of pots) (q.back = 0), q.go.set(0, 0, 0), q.pos.copy(q.at);
     },
     dispose() {
@@ -428,7 +455,13 @@ const plan: BossPlan = {
       b = new T.Vector3();
     d.colour(0);
     let t = 0;
-    r.off(() => away(...d.all));
+    const cans = [0, 1, 2].map((i) => {
+      const can = potCan(r.m, i);
+      can.node.position.copy(potAt(r, i, at));
+      can.node.rotation.y = i;
+      return can;
+    });
+    r.off(() => away(...d.all, ...cans));
     r.off(likeness(r.game, () => e, d.him));
     const e: Entity = r.add({
       ...(thing('scenery', new T.Group(), [], at.clone()) as Entity),

@@ -12,6 +12,8 @@ const PI = Math.PI,
   };
 /** Where the soup is. */
 export const SOUP: P = [3.9, 79.75, 8.1];
+/** Where somebody woven goes up and down, on the long walls: which of them, and how high. Each has a seam to walk on. */
+export const TRACKS: [side: number, y: number][] = Array.from({ length: 18 }, (_, i) => [i % 2 ? 1 : -1, 9 + Math.floor(i / 2) * 7.5 + (i % 2) * 3.4]);
 
 export const heart: Record<string, Shape> = {
   /**
@@ -44,9 +46,9 @@ export const heart: Record<string, Shape> = {
     // The wrong side of a picture: where a colour stops here and goes on over there, its threads simply went across; and not everybody cuts the ends off.
     const q = chance(m, 5, 5, 5, 104),
       dyes = [0xe85c48, 0x6c98d0, 0x98b860, 0xfff0c8, 0xc070a0, 0xffc04c];
-    for (let i = 0; i < 64; i++) {
+    for (let i = 0; i < 56; i++) {
       const side = i % 4,
-        y = 3 + (i / 64) * 78 + q() * 3,
+        y = 3 + (i / 56) * 78 + q() * 3,
         long = 2 + q() * 3.6,
         u = (q() - 0.5) * (side < 2 ? 15 : 7) - long / 2,
         fall = (q() - 0.5) * 2.6,
@@ -63,6 +65,21 @@ export const heart: Record<string, Shape> = {
       if (i % 3) continue;
       const [e, h, w] = [u + long, y + fall - 0.5, 0.9 + q() * 1.7];
       m.quad(on(e - 0.02, h - w, 0.19), on(e + 0.06, h - w, 0.19), on(e + 0.05, h, 0.04), on(e - 0.03, h, 0.04), yarn);
+    }
+
+    // What the people in the wall walk on: a hem, stitched down.
+    for (const [s, y] of TRACKS) {
+      const on = (z: number, h: number, o = 0.018): P => [s * (9.4 - o), y + h, s * z],
+        run = (z0: number, z1: number, h0: number, h1: number, o: number, coat: Coat) => m.quad(on(z0, h0, o), on(z1, h0, o), on(z1, h1, o), on(z0, h1, o), { ...coat, double: true });
+      // As far as a door, and on from the other side of it.
+      const door = Object.values(r.doors).find((d) => d.face === (s < 0 ? 'w' : 'e') && y > d.at[1] - 0.2 && y < d.at[1] + d.high + 0.7),
+        gap = door ? [s * door.at[2] - door.wide / 2 - 0.3, s * door.at[2] + door.wide / 2 + 0.3] : [11.7, 11.7];
+      for (const [a, b] of [[-11.7, gap[0]], [gap[1], 11.7]]) {
+        if (b - a < 0.5) continue;
+        run(a, b, -0.5, -0.02, 0.016, deco({ tex: 'felt', tint: hue(y / 84, 0.5), glow: 0.04, cell: 4 }));
+        run(a, b, -0.06, 0.02, 0.022, deco({ tex: 'plain', tint: 0xffe0a0, glow: 0.24 }));
+      }
+      for (let z = -11.3; z < 11; z += 2.8) if (z + 1.5 < gap[0] || z > gap[1]) run(z, z + 1.5, -0.32, -0.23, 0.022, deco({ tex: 'plain', tint: 0xffe0a0, glow: 0.12 }));
     }
 
     const W = 4,
@@ -102,8 +119,13 @@ export const heart: Record<string, Shape> = {
     const top = lay(0xffe0b8);
     flight(m, [-ix, 75, 7.8], [0, 78, 7.8], 3, { carpet: 1.8, ...step });
     slab(m, 0, 6, 9.4, 9.3, 78, 0.8, { open: 'en', top });
-    flight(m, [2, 78, -1.6], [2, 82, -8.4], 3.6, step);
+    // Out of the cellar one is between two rails, and they go down with one, towards the pot. The girt beside that is not a way.
+    flight(m, [3.3, 78, -1.6], [3.3, 82, -8.4], 3.6, step);
     slab(m, -0.7, -13.4, 4.8, -8.4, 82, 0.8, { open: 'en', top });
+    slab(m, 4.8, -13.4, 7.2, -8.6, 82.03, 0.03, { open: 'ewn', hem: false, top });
+    c.railing(m, [[6.95, 82, -13], [5.25, 82, -8.7], [5.25, 78.1, -1.9]], { ...rail, gap: 3.4 });
+    c.railing(m, [[-0.55, 82, -13.1], [-0.55, 82, -8.6], [1.4, 82, -8.6]], { ...rail, gap: 3.4 });
+    c.railing(m, [[1.4, 82, -8.6], [1.4, 78.1, -1.9]], { ...rail, gap: 3.4, solid: false });
     slab(m, 7.2, -13.4, 9.4, -8.4, 82, 0.8, { open: 'wen', top });
 
     // A landing for each sort of quiet. `side`: against the long wall there; `end`: against the short one. In both x is along it, and z is into the room.
@@ -226,7 +248,7 @@ export const heart: Record<string, Shape> = {
     for (const [x, z, s, tint] of [[-4.6, 1.4, 0.7, 0xffc04c], [-3.4, 2.6, 0.45, 0x6c98d0]]) m.lathe(x, 0, z, [[0, s * 0.3], [s * 0.3, s * 0.86], [s, s], [s * 1.7, s * 0.86], [s * 2, 0]], 9, { tex: 'felt', tint, solid: 'cloth', foot: 0, cell: 3 });
     m.lathe(1.2, 0, -3.4, [[0, 0.5], [0.1, 0.62], [0.6, 0.62], [0.66, 0.68], [0.68, 0.56], [0.1, 0]], 12, copper);
     m.lamp(0, 3, -4, 0xff9c60, 14, 1.6);
-    r.mark('spawn.ro-cellar', 2.1, 82.02, -9.4, 0.1);
+    r.mark('spawn.ro-cellar', 4.9, 82.05, -11.4, -0.28);
     r.mark('spawn.ro-9', -8, 8.02, 8.3, PI / 2 + 0.24);
     r.mark('spawn.ro-10', 7.3, 6.02, 10.2, -PI / 2 - 0.62);
   },

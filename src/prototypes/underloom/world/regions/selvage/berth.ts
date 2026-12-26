@@ -3,6 +3,7 @@
  * rails in front of them and the evening behind the rails. The track goes level past the quay and then up, through hoop after hoop, each a little smaller than the
  * last, to where the light is another colour. The stair to the same place keeps to the edge. No trains, until there is one.
  */
+import type { Mason } from '../../../areas/mason';
 import type { Shape } from '../../types';
 import { bearer, cable, hanger, joistFloor } from '../../kits/bearers';
 import { beam, clutter, deco, lamp, railing, ring, tube, type P } from './kit';
@@ -19,6 +20,80 @@ export const STEEP = (TRACK.high - TRACK.low) / (TRACK.to - TRACK.bend);
 /** Height of the rails at z. */
 export const on = (z: number) => TRACK.low + Math.max(0, z - TRACK.bend) * STEEP;
 
+/** The two halves of the quay: their middles, and which way their boards run. */
+const MAIN = { x: -8.35, z: -9.55, yaw: 0 },
+  BENCH = { x: -11.3, z: -1.05, yaw: Math.PI / 2 };
+
+/**
+ * What eleven generations of waiting do to a floor. Up and down in front of the bench, till the boards were through, and round again over the new ones; from the
+ * door to the edge, and back; round the fire. And whoever was too small to be worried had a piece of chalk.
+ */
+function waited(m: Mason) {
+  /** Rubbed boards along a line, on one half of the quay. They are the same boards, so the seams run on. */
+  const rub = (half: typeof MAIN, pts: [number, number][], w: number, tint: number, up: number, round = false) => {
+    const n = pts.length,
+      side = pts.map(([x, z], i): [P, P] => {
+        const a = pts[round ? (i + n - 1) % n : Math.max(0, i - 1)],
+          b = pts[round ? (i + 1) % n : Math.min(n - 1, i + 1)],
+          l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+          k = (w / 2) * (1 + 0.22 * Math.sin(i * 2.4 + x)),
+          to = (X: number, Z: number): P => (half.yaw ? [half.z - Z, up, X - half.x] : [X - half.x, up, Z - half.z]);
+        return [to(x - ((b[1] - a[1]) / l) * k, z + ((b[0] - a[0]) / l) * k), to(x + ((b[1] - a[1]) / l) * k, z - ((b[0] - a[0]) / l) * k)];
+      });
+    m.at(half.x, 0, half.z, half.yaw, () => {
+      for (let i = 0; i < (round ? n : n - 1); i++) {
+        const [[a, b], [c, d]] = [side[i], side[(i + 1) % n]];
+        m.quad(a, c, d, b, { ...boards, tint, solid: false, cell: 9 });
+      }
+    });
+  };
+  const loop = (x: number, z: number, a: number, b: number, n: number): [number, number][] => Array.from({ length: n }, (_, i) => {
+    const w = (i / n) * Math.PI * 2;
+    return [x + Math.sin(w) * a, z + Math.cos(w) * b];
+  });
+  // From the door to the edge, and from the door to the stair.
+  rub(MAIN, [[-12.7, -15.8], [-12.2, -14.2], [-10.6, -12.6], [-8.2, -11.2], [-5.6, -10], [-3.9, -8.5], [-2.9, -7.2]], 1.1, 0xdccabc, 0.011);
+  rub(MAIN, [[-12.7, -15.6], [-13, -13], [-12.8, -10], [-13, -7], [-13.1, -3.2]], 0.8, 0xd4c0b4, 0.005);
+  rub(BENCH, [[-13.1, -3.2], [-13.2, -1.4], [-13.4, 1.1]], 0.8, 0xccb4ac, -0.02);
+  // Up and down. By now it is an oval.
+  const [cx, cz] = [-6.6, -6.3];
+  rub(MAIN, loop(cx, cz, 3, 2, 22), 0.95, 0xdccabc, 0.017, true);
+  rub(MAIN, loop(cx, cz, 3, 2, 22), 0.5, 0xf2e4d2, 0.023, true);
+  // Where it went through there are new boards on, nailed by whoever was waiting, with what there was.
+  for (const [w, wide, tints] of [[0.5, 3, [0x7fa894, 0xe8c088, 0x8a6a78]], [2.75, 2, [0xd8886a, 0xf0dcb8]], [4.35, 4, [0xe8c088, 0x8c94a8, 0xf0dcb8, 0x7fa894]]] as const)
+    m.at(cx + Math.sin(w) * 3, 0, cz + Math.cos(w) * 2, w + 0.1, () => tints.forEach((tint, i) => {
+      const x = (i - (wide - 1) / 2) * 0.34;
+      m.box(x, 0.02, ((i * 7) % 3) * 0.09 - 0.09, 0.31, 0.035, 1.25 + ((i * 5) % 3) * 0.12, { ...boards, tint, solid: false, cell: 9 }, 'b');
+      for (const s of [-1, 1]) m.box(x, 0.055, s * 0.5, 0.05, 0.008, 0.05, deco({ ...iron, tint: 0x4a4450, cell: 9 }), 'b');
+    }));
+  // The fire has been here as long. Soot, and round it where their feet were.
+  rub(MAIN, loop(-10.4, -7, 1.55, 1.5, 14), 0.5, 0xe2d0c0, 0.029, true);
+  rub(MAIN, loop(-10.4, -7, 0.5, 0.5, 9), 0.95, 0x6a5450, 0.029, true);
+  // One to eight, and home. The stone is on five.
+  const chalk = deco({ tex: 'plaster', tint: 0xf8f0e0, cell: 9 }),
+    s = 0.62;
+  m.at(-9.9, 0, -14.7, -1.95, () => {
+    const line = (x0: number, z0: number, x1: number, z1: number) => {
+      const l = Math.hypot(x1 - x0, z1 - z0),
+        [u, v] = [((z1 - z0) / l) * 0.025, ((x1 - x0) / l) * 0.025];
+      m.quad([x0 - u, 0.02, z0 + v], [x1 - u, 0.02, z1 + v], [x1 + u, 0.02, z1 - v], [x0 + u, 0.02, z0 - v], chalk);
+    };
+    const box = (x: number, row: number, n: number) => {
+      const z = -row * s,
+        [a, b] = [x - s / 2, x + s / 2],
+        o = 0.02 * Math.sin(n * 5);
+      line(a, z + o, b, z);
+      line(b, z, b + o, z - s);
+      line(b, z - s, a, z - s + o);
+      line(a, z - s, a + o, z);
+      const [u, h] = [n / 10, s * 0.62];
+      m.quad([x - h * 0.33, 0.021, z - 0.12], [x + h * 0.33, 0.021, z - 0.12], [x + h * 0.33, 0.021, z - 0.12 - h], [x - h * 0.33, 0.021, z - 0.12 - h], deco({ tex: 'numeral', tint: 0xf8f0e0, cell: 9 }), [[u + 0.002, 0], [u + 0.098, 0], [u + 0.098, 1], [u + 0.002, 1]]);
+    };
+    [[0], [0], [-0.5, 0.5], [0], [-0.5, 0.5], [0]].reduce((n, row, i) => (row.forEach((q, j) => box(q * s, i, n + j)), n + row.length), 1);
+    m.bar([0.16, 0.02, -3.3 * s], [0.16, 0.07, -3.3 * s], 0.08, deco({ tex: 'plain', tint: 0x7fa894, cell: 9 }), 7);
+  });
+}
+
 export const berth: Shape = (m, r) => {
   r.daylight();
   r.outlook();
@@ -29,19 +104,24 @@ export const berth: Shape = (m, r) => {
   portal(m, r.doors['re-7'], oak, { side: 1.2, over: 0.7 });
 
   // The quay. Along the track a white line, for people to stand behind.
-  joistFloor(m, -8.35, 0, -7.4, 14.1, 17, { b: frame, top: boards });
-  skirt(m, -8.35, 0, -7.4, 14.1, 17, { coat, skip: 'n' });
+  // It ends where the track leaves the ground. The end with the bench was laid later, and the other way.
+  joistFloor(m, MAIN.x, 0, MAIN.z, 14.1, 12.7, { b: frame, top: boards, lip: false });
+  skirt(m, MAIN.x, 0, MAIN.z, 14.1, 12.7, { coat, skip: 'n' });
+  joistFloor(m, BENCH.x, -0.03, BENCH.z, 4.3, 8.2, { yaw: BENCH.yaw, b: frame, top: { ...boards, tint: 0xb8a09c }, lip: false, over: 0.03 });
+  skirt(m, BENCH.x, 0, BENCH.z + 0.1, 8.3, 4.2, { coat, skip: 'n' });
+  waited(m);
   joistFloor(m, -13.38, 0, 2.55, 3.9, 2.9, { b: frame, top: boards });
   skirt(m, -13.38, 0, 2.55, 3.9, 2.9, { coat, skip: 'n', h: 0.66 });
-  m.box(-2.3, 0, -7.4, 0.24, 0.012, 16.9, deco({ tex: 'plaster', tint: 0xf4ead2, cell: 3 }), 'b');
+  m.box(-2.3, 0, -9.55, 0.24, 0.012, 12.6, deco({ tex: 'plaster', tint: 0xf4ead2, cell: 3 }), 'b');
   // A plank's width of kerb to step on board from.
   m.box(-1.5, 0, -6.9, 0.5, 0.32, 4.6, { ...boards, tint: 0xe8dcc8 }, 'b');
   for (const [a, b] of [[[-15.2, 24, -12], [-15.2, 0, -14.8]], [[-15.2, 24, -2], [-15.2, 0, 0.6]]] as [P, P][]) cable(m, a, b, { r: 0.12, sag: 0 });
-  for (const z of [-13.4, -7.4, -1.4]) beam(m, [-1.4, -0.75, z], [-7, -3.4, z], 0.34, 0.4, { ...oak, solid: false });
-  beam(m, [-7, -3.4, -15], [-7, -3.4, 1], 0.5, 0.6, { ...oak, solid: false });
-  for (const z of [-13.4, -7.4, -1.4]) beam(m, [-7, -3.4, z], [-15.2, -0.7, z], 0.34, 0.4, { ...oak, solid: false });
+  for (const z of [-13.4, -7.4]) beam(m, [-1.4, -0.75, z], [-7, -3.4, z], 0.34, 0.4, { ...oak, solid: false });
+  beam(m, [-7, -3.4, -15], [-7, -3.4, -4], 0.5, 0.6, { ...oak, solid: false });
+  for (const z of [-13.4, -7.4]) beam(m, [-7, -3.4, z], [-15.2, -0.7, z], 0.34, 0.4, { ...oak, solid: false });
+  for (const z of [-2.4, 0.4]) beam(m, [-7.5, -0.7, z], [-15.2, -3.6, z], 0.3, 0.36, { ...oak, solid: false });
   railing(m, [[-15.3, 0, -15.2], [-15.3, 0, 3.8]], rail);
-  railing(m, [[-11.5, 0, 1.2], [-1.5, 0, 1.2]], rail);
+  railing(m, [[-11.5, 0, 1.2], [-7.1, 0, 1.2], [-7.1, 0, -3.1], [-1.6, 0, -3.1]], rail);
 
   // The track: level beside the quay, on brackets out of it, and then up on sleepers to where the light comes in.
   const { x, low, high, from, bend, to } = TRACK;

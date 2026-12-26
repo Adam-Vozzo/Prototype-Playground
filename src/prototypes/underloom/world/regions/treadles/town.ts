@@ -17,6 +17,9 @@ export function tramcar(m: Mason, r: Kit, x: number, y: number, z: number, o: { 
     m.box(0, 3.36, 0, L * 0.7, 0.24, w * 0.4, cream, 'b', { ...iron, cell: 99 });
     const n = Math.round(L / 1.5);
     for (let i = 0; i <= n; i++) for (const s of [-1, 1]) m.box((i / n - 0.5) * (L - 0.16), 1.74, (s * (w - 0.12)) / 2, 0.14, 1.06, 0.12, cream, 'tb');
+    // Its windows are shut: there is nothing in there for a hero or a camera but the backs of the panes.
+    m.clip(0, 1.74, 0, L - 0.16, 1.04, w - 0.16, 'glass');
+    for (const s of [-1, 1]) for (const e of [-0.36, 0.36]) m.box(s * (L / 2 - 0.01), 1.74, e, 0.1, 1.06, 0.1, deco(cream), 'tb');
     for (const s of [-1, 1]) {
       const tint = o.lit ? k.hue.lamp : 0x3c6a64;
       m.quad([(-L / 2) * s, 1.74, (s * w) / 2 - s * 0.08], [(L / 2) * s, 1.74, (s * w) / 2 - s * 0.08], [(L / 2) * s, 2.78, (s * w) / 2 - s * 0.08], [(-L / 2) * s, 2.78, (s * w) / 2 - s * 0.08], { tint, glow: o.lit ? 0.62 : 0.12, solid: false });

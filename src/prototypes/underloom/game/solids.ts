@@ -59,6 +59,8 @@ export interface Zone {
   on?: boolean;
   /** Water: what the world looks like with your eyes under it. */
   color?: number;
+  /** Water: how clear it is to look through, 0..1. In clear water things near the eye keep their own colours, and it is the room's haze that hides the far ones. */
+  clear?: number;
   /** Wind, water: which way it goes and how fast, m/s. Plain numbers, because a zone may come from the worker. */
   way?: [number, number, number];
   /** Water: what has been dissolved in it. Left out, animals go by `color`. */

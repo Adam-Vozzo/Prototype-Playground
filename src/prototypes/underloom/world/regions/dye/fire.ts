@@ -1,101 +1,38 @@
-/** The warm end: the boiler, the shaft its breath goes up, the room behind it, and what heat has done to the wax. The Red Room, under the red vat, is in red.ts. */
+/** The 'Prentice's Room: brick, whitewashed by somebody who has no colour and has had to do without. The two rooms of the fire are in flame.ts. */
 import type { Shape } from '../../types';
-import { boilerWork, liftWork } from './work';
+import { stone } from './bones';
+import { boiler, steamlift } from './flame';
+import { smooth } from './skin';
+import { blend, steam, type Tone } from './steam';
 import { prenticeDress } from './dress';
-import { brick, c, d, deco, dry, eye, flight, floor, piers, portal, roof, shelf, shell, slab, steamMain, tap, type Coat } from './cellar';
-
-const iron: Coat = { ...d.iron, tint: 0x7a7470, cell: 3 },
-  deck = { coat: iron, top: { tex: 'grate', tint: 0x6e6660, solid: 'metal', cell: 3 } as Coat, thick: 0.24 };
+import { boards, d, flight, portal, roof, shelf, shell, slab, steamMain, tap, type Coat } from './cellar';
 
 /* ---------- The 'Prentice's Room ---------- */
 const prentice: Shape = (m, r) => {
-  const wall: Coat = { ...brick, tint: 0xb49a8c };
-  shell(m, r, { wall, spring: 7, floor: { ...dry, tint: 0xa89a90 } });
-  roof(m, r, 7, { tint: 0xa58c80 });
-  shelf(m, [-7.8, 6, -2.4], [-7.8, 6, 2.4], 3.2, { foot: 0 });
-  flight(m, [-7.8, 0, -9], [-7.8, 6, -2.4], 3.1, { foot: 0 });
-  steamMain(m, r);
-  portal(m, r, 'dy-6');
-  portal(m, r, 'dy-11', { lamp: false });
+  // One coat of it on everything that would hold still: the vault, the stair, the pipe.
+  const wall: Coat = { tex: 'plain', solid: 'stone', tint: 0xe4ceac, glow: 0.35, cell: 4, foot: 0.3 },
+    wash: Coat = { ...slab, tint: 0xfff4e2, glow: 0.35, cell: 3 };
+  shell(m, r, { wall, half: { ...wall, tint: 0xf0dcc4 }, spring: 7, floor: { ...boards, tint: 0xffecd0, glow: 0.35 } });
+  roof(m, r, 7, { coat: { tex: 'plain', solid: false, cell: 99 }, paint: (x, y, z) => ({ tint: blend(0xd8c4a4, 0xf6e4c6, 0.5 + 0.5 * Math.sin(x * 1.7 + z * 1.3 + y)), glow: 0.5 }) });
+  // Brushed on, as high as a broom goes and then higher, and along the floor it ran out.
+  const wash0: Tone = (x, y, z) => blend(blend(0xa87058, 0xdcc6a4, smooth(0.1, 1.5 + 0.7 * Math.sin(x + z), y)), 0xfaeace, smooth(1, 8, y) * 0.6 + 0.14 * Math.sin(x * 2.1 + z * 1.7 + y * 0.9));
+  for (const s of ['n', 's', 'e', 'w'] as const) {
+    steam(m, r, s, wash0, { y0: 0.02, y1: 1.2, w: 2.4, h: 0.6, glow: 0.5, on: { ...stone, solid: false, foot: 0, cell: 99 } });
+    steam(m, r, s, wash0, { y0: 1.2, y1: 11.3, w: 1.9, h: 1.7, glow: 0.7 });
+  }
+  shelf(m, [-7.8, 6, -2.4], [-7.8, 6, 2.4], 3.2, { foot: 0, coat: wall, top: wash });
+  flight(m, [-7.8, 0, -9], [-7.8, 6, -2.4], 3.1, { foot: 0, coat: wall, top: wash });
+  steamMain(m, r, { tex: 'plain', tint: 0xf0dcbc, glow: 0.4 });
+  portal(m, r, 'dy-6', { tint: 0xf0e8da });
+  portal(m, r, 'dy-11', { lamp: false, tint: 0xf0e8da });
   tap(m, r, 0, 0, 9.3, Math.PI);
   r.mark('bed', 5.6, 0.02, 6.6, Math.PI);
   r.mark('madder', 2.4, 0, -4, -Math.PI / 2);
-  m.box(-1.6, 0, -7.4, 2.6, 0.9, 1.3, { ...dry, tex: 'plank', tint: 0xa08a74, solid: 'wood', cell: 99 }, 'b');
+  m.box(-1.6, 0, -7.4, 2.6, 0.9, 1.3, { tex: 'plank', tint: 0xa08a74, solid: 'wood', cell: 99 }, 'b');
   r.mark('page', -1.6, 0.95, -7.4);
   d.light(m, r, 1, 8, 0, { drop: 2.6, reach: 14, power: 2.1 });
   m.lamp(-5, 9, 0, 0xffc890, 9, 1);
   prenticeDress(m, r);
-};
-
-/* ---------- The Steam Lift ---------- */
-const steamlift: Shape = (m, r) => {
-  const wall: Coat = { ...d.wall, tint: 0xa88e82, cell: 3 };
-  shell(m, r, { wall, floor: { ...floor, tint: 0x9a8a80 } });
-  // Round the wall, four sides to a turn, with a bite out of every one where a jet has been at it.
-  const W = 2.7,
-    e = 10;
-  shelf(m, [6, 2, e], [-11.4, 2, e], W, { foot: 0 });
-  flight(m, [-e, 2, 8.4], [-e, 7, -1.6], W, { rail: '' });
-  shelf(m, [-e, 7, -1.6], [-e, 7, -4], W, { hold: 'l' });
-  shelf(m, [-e, 7.8, -6.8], [-e, 7.8, -11.4], W, { hold: 'l' });
-  flight(m, [-8.6, 7.8, -e], [1.6, 13.4, -e], W, {});
-  shelf(m, [4.6, 14.4, -e], [11.4, 14.4, -e], W, { hold: 'l' });
-  flight(m, [e, 14.4, -8.6], [e, 20.4, 2], W, {});
-  shelf(m, [e, 21.2, 4.6], [e, 21.2, 11.4], W, { hold: 'l' });
-  shelf(m, [8.65, 21.2, e], [6.6, 21.2, e], W, { hold: 'l' });
-  flight(m, [6.6, 21.2, e], [-3, 26.8, e], W, {});
-  shelf(m, [-3, 26.8, e], [-11.4, 26.8, e], W, { hold: 'l' });
-  flight(m, [-e, 26.8, 8.6], [-e, 30, 2.6], W, {});
-  shelf(m, [-e, 30, 2.6], [-e, 30, -3], W, { hold: 'l' });
-  // Where the breath comes from, and the lid of the sky far up.
-  d.floorGrate(m, r, 0, 0, 0, 8, 8, { power: 2 });
-  eye(m, r, [-3.5, 3.5, -3.5, 3.5], { y: 55.4, down: 24, power: 1.6 });
-  r.ceiling({ ...brick, tint: 0x8a7066 }, { y: 55.45 });
-  r.mark('breath', 0, 0.4, 0);
-  steamMain(m, r);
-  portal(m, r, 'dy-9');
-  portal(m, r, 'dy-10');
-  for (const [y, k] of [[8, 1], [22, 1], [38, 0.8]] as const) m.lamp(0, y, 0, 0xff9a6a, 17, 1.2 * k);
-  for (const [x, z] of [[4, 4], [-4, 3], [3, -4]] as const) r.mark('den', x, 0, z);
-  for (const [x, y, z] of [[0, 8, 0], [2, 18, 2], [-2, 27, -1]] as const) r.mark('haunt', x, y, z);
-  liftWork(m, r);
-};
-
-/* ---------- The Boiler ---------- */
-const boiler: Shape = (m, r) => {
-  shell(m, r, { spring: 20, wall: { ...d.wall, tint: 0xa88a7a, cell: 3 }, floor: { ...floor, tint: 0x9a8478 } });
-  roof(m, r, 20, { tint: 0x9a7c6e });
-  piers(m, r, 20);
-  // It fills the bay between the piers: a firebox you could keep a cart in, and a dome on it.
-  const [X, Z] = [4, 8],
-    hot: Coat = { ...brick, tint: 0x9a6a58 };
-  for (const [x, z, w, e] of [[-5.6, 0, 1.2, 11], [5.6, 0, 1.2, 11], [0, 5.2, 10, 0.6], [-3.6, -4.8, 2.8, 1.4], [3.6, -4.8, 2.8, 1.4]] as const) m.box(X + x, 0, Z + z, w, 5, e, hot, 'bt');
-  m.box(X, 3.6, Z - 4.8, 4.4, 1.4, 1.4, hot, '');
-  m.box(X, 5, Z, 12.6, 0.7, 11.8, { ...slab, tint: 0xa08678 });
-  c.turned(m, X, 5.7, Z, [[0, 5.2], [2.4, 5.7], [9, 5.7], [12.4, 4.8], [15, 3], [16.4, 1.2], [19, 1.1]], 20, { ...d.copper, tint: 0xb87c58, cell: 2.5 });
-  for (const y of [8.2, 11.6, 14.6]) c.turned(m, X, y, Z, [[0, 5.76], [0.34, 5.8]], 20, deco({ ...d.copper, tint: 0xd8a67e }), { caps: false });
-  r.mark('wick', X, 0.1, Z + 1.6);
-  m.lamp(X, 1.6, Z + 1, 0xffb060, 9, 1.6);
-  m.lamp(X, 2.6, Z - 7.4, 0xffa050, 13, 1.4);
-  r.halo(X, 0.8, Z + 1.6, 0xffb868, 1.4, 0.6, 0.3);
-  // The stokers' gallery, up beside it to where the hole is.
-  flight(m, [-15.9, 0, -13.5], [-15.9, 7.2, -0.8], 2.7, { ...deck, rail: 'l' });
-  shelf(m, [-15.9, 7.2, -0.8], [-15.9, 7.2, 2.1], 2.8, { ...deck, hold: 'r', rail: 'l' });
-  flight(m, [-15.9, 7.2, 2.1], [-15.9, 14.2, 14.5], 2.7, { ...deck, rail: 'l' });
-  shelf(m, [-15.9, 14.2, 14.5], [-15.9, 14.2, 17.4], 2.8, { ...deck });
-  flight(m, [-14.5, 14.2, 15.95], [-7, 18.4, 15.95], 2.8, { ...deck, rail: 'l' });
-  shelf(m, [-5.6, 18.4, 17.4], [-5.6, 18.4, 11.7], 2.8, { ...deck, rail: 'r' });
-  flight(m, [-7, 18.4, 13], [-13.4, 22, 13], 2.6, { ...deck, rail: 'r' });
-  shelf(m, [-15.35, 22, 14.3], [-15.35, 22, 7.8], 3.9, { ...deck, hold: 'l', rail: 'r' });
-  steamMain(m, r);
-  portal(m, r, 'dy-10');
-  portal(m, r, 'dy-11');
-  tap(m, r, -17.3, 0, -6, Math.PI / 2);
-  d.light(m, r, -8, 8, -8, { drop: 2.6, reach: 15 });
-  m.lamp(X, 24, Z, 0xffa468, 20, 0.9);
-  for (const [x, z] of [[-10, 2], [-6, -10], [12, 14]] as const) r.mark('den', x, 0, z);
-  for (const [x, z] of [[-4, 6], [4, -6], [-10, 12]] as const) r.mark('haunt', x, 0, z);
-  boilerWork(m, r);
 };
 
 export default { prentice, steamlift, boiler };

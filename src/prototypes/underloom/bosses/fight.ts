@@ -19,6 +19,8 @@ export interface Ring {
   m: Mason;
   box: T.Box3;
   doors: Record<string, { at: P3 }>;
+  /** In a room that is being made: stop here if this frame has done enough, and go on in the next (Room.breath). */
+  breath?(): Promise<void>;
   p(x: number, y: number, z: number): V3;
   has(name: string): boolean;
   mark(name: string): Mark;
@@ -404,6 +406,8 @@ export class Fight {
     this.game.solids.move(p.pos, v.set(this.at.x - p.pos.x, 0, this.at.z - p.pos.z).multiplyScalar(by / d), p.radius, p.height);
   }
   private to(stage: Stage, dur = Infinity) {
+    // Broken off: what was announced isn't coming.
+    if (this.stage === 'warn' && stage !== 'blow') this.game.sound.cut?.(this.word(this.id));
     this.stage = stage;
     this.t = 0;
     this.dur = dur;
@@ -435,7 +439,7 @@ export class Fight {
     this.t += dt;
     this.flinch *= Math.exp(-dt * 11);
     if (this.stage === 'lost' && hero.hp > 0 && hero.move !== 'dead') this.reset();
-    if (this.stage === 'asleep') this.wait();
+    if (this.stage === 'asleep') this.wait(dt);
     // Up on a ledge with their legs over the side: nobody has to go on being fought from there.
     this.aloft = this.on && hero.grounded && this.above ? this.aloft + dt : this.on && !hero.grounded ? this.aloft : 0;
     if (this.aloft > 10 && !this.again) {
@@ -506,15 +510,22 @@ export class Fight {
     body.update(dt);
   }
   /** Asleep. Silence once somebody is in the room with it, and the fight when they are clear of the door. */
-  private wait() {
+  private wait(dt: number) {
     const { hero, ring } = this;
     const inside = ring.box.containsPoint(hero.pos);
     if (!inside || this.t < 3) this.alone();
+    if (!inside) this.came = this.t;
+    if (!this.voiced && (this.asked -= dt) <= 0) {
+      this.asked = 0.1;
+      this.voiced = this.game.sound.ready?.(this.words()) ?? true;
+    }
     if (this.left || !inside || hero.hp <= 0) return;
     this.music(0);
     if (this.body.sleeps?.()) return;
     if (!hero.grounded || this.above) return;
     for (const d of Object.values(ring.doors)) if (ring.p(...d.at).distanceTo(hero.pos) < 3.2) return;
+    // Its voice first, for two seconds at most: a warning that comes late is worse than none.
+    if (!this.voiced && this.t - this.came < 2) return;
     if (!this.voice || this.again) return this.wake();
     ring.shut?.(true);
     this.talk(this.voice.before(), () => this.wake());
@@ -546,9 +557,10 @@ export class Fight {
     this.lent = game.save.settings.assist?.hearts ?? 0;
     hero.hpMax += this.lent;
     hero.heal(this.lent);
-    this.say('wake', 1);
+    const long = met ? Math.min(0.8, plan.wakes) : plan.wakes;
+    this.say('wake', 1, undefined, long);
     this.follow(9);
-    this.to('wakes', met ? Math.min(0.8, plan.wakes) : plan.wakes);
+    this.to('wakes', long);
   }
   private waits() {
     const { core, offer } = this.body;
@@ -606,8 +618,8 @@ export class Fight {
     this.moves++;
     this.dur0 = this.move.tell * slow;
     this.to('warn', this.dur0);
-    this.say('tell', this.move.harm === 2 ? 0.8 : 1);
-    this.say(id);
+    // One sound for a warning, as long as it, with the kind of answer in its shape: audio/bank/warn.ts.
+    this.say(id, 1, undefined, this.dur0);
     this.body.warns?.(id);
   }
   /** Does it touch the hero in this step? */
@@ -709,7 +721,8 @@ export class Fight {
     this.flinch = Math.max(this.flinch, 0.4 + 0.6 * soft);
     this.flinchTo.copy(hit.dir);
     this.flash(0.35 + 0.65 * soft);
-    if (soft > 0.5) this.say('hurt');
+    // It gives, or it rings: is this the place to hit, and the time?
+    this.say(soft > 0.5 ? 'hurt' : 'armour');
     void e;
   }
   /** Take this off its health. For the boss's own rules as well: a lamp dropped on it, a gear stopped. */
@@ -819,6 +832,8 @@ export class Fight {
     this.last = ['', ''];
     this.strain = this.flinch = this.aloft = 0;
     this.ran = false;
+    this.voiced = false;
+    this.asked = this.came = 0;
     const begun = this.stage !== 'asleep';
     this.to('asleep');
     // Lost, or walked out of: they will ask again.
@@ -828,9 +843,23 @@ export class Fight {
 
   /* ---------- small services ---------- */
 
-  /** A sound of its own: 'boss.<id>.<name>'. Names nobody has made yet are silent. */
-  say(name: string, pitch = 1, at?: V3) {
-    this.game.sound.play(`boss.${this.plan.id}.${name}`, at ?? focusOf(this.body.core, w), { pitch });
+  private word = (name: string) => `boss.${this.plan.id}.${name}`;
+  /** A sound of its own: 'boss.<id>.<name>'. Names nobody has made yet are silent. `lasts`: seconds, for what has to be as long as something else. */
+  say(name: string, pitch = 1, at?: V3, lasts?: number) {
+    this.game.sound.play(this.word(name), at ?? focusOf(this.body.core, w), { pitch, lasts });
+  }
+  /** Have they all been made, when were they last asked for, and when did the hero come in? */
+  private voiced = false;
+  private asked = 0;
+  private came = 0;
+  /** Everything it can say, warnings in both lengths: the first time a move is shown it takes longer. */
+  private words() {
+    const { phases, wakes } = this.plan,
+      slow = this.game.save.settings.assist?.slow ?? 1,
+      out: { name: string; lasts?: number }[] = [wakes, Math.min(0.8, wakes)].map((lasts) => ({ name: this.word('wake'), lasts }));
+    for (const { moves } of phases) for (const [id, m] of Object.entries(moves)) for (const k of [1, SHOWN]) out.push({ name: this.word(id), lasts: m.tell * k * slow });
+    for (const n of ['hurt', 'armour', 'down', 'squeeze', 'turn', 'end', 'settle']) out.push({ name: this.word(n) });
+    return out;
   }
   music(phase: number | null) {
     if (phase === this.tune) return;

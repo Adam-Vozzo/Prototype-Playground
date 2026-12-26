@@ -12,6 +12,7 @@ import { lintWall } from './lintwall';
 import { tail, TIED } from './comb';
 import { CLOCK, NET, sagged } from './well';
 import { ahead, beam, boards, boot, calls, cups, daylit, dusty, glance, local, loosen, motes, outlook, pendulum, sunlit, swing, thud } from './things';
+import { shuttleStop } from '../selvage/stop';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
@@ -209,6 +210,7 @@ const lives: Lives = {
     await r.life({ dens: { nib: dens, shuttlejaw: [r.mark('jaw').at] }, lint: dens, haunts: dens });
   },
   async fringe(r) {
+    shuttleStop(r, [-16.6, -0.02, -2.3], [-18.4, 0, -0.9], Math.PI / 2);
     lay(r, { 'th-lint-2': 'lint' });
     await farthing(r);
     await life(r, { walk: [r.mark('heddle').at, r.marks('nib')[1].at] });
@@ -220,7 +222,8 @@ const lives: Lives = {
     beam(r, [-13.4, 17, 8.6], [7, -1.6, -6.4], 6, 0xffe8b0, 0.42, 1.25);
     beam(r, [-5.4, 31, 6], [1.4, -1.6, 0], 8, 0xf4f8ff, 0.2, 1.3);
     motes(r, [-9, 1, -9], [9, 26, 9], 130, 0xfff4d0);
-    cups(r, Array.from({ length: 11 }, (_, i) => cup(i)));
+    await r.breath();
+    await cups(r, Array.from({ length: 11 }, (_, i) => cup(i)));
     await life(r);
   },
   async jawrun(r) {

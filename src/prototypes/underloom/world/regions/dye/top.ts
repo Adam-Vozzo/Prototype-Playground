@@ -1,8 +1,10 @@
 /** The part of the works that sees the day: the foot of the vent, the drying loft with its broken wall, the book room on its side, and the wall at the back. */
 import type { Shape } from '../../types';
-import { bookWork, kermesWork } from './work';
+import { bookWork } from './work';
+import { skin, smooth } from './skin';
+import { blend, shapes, steam, type Tone } from './steam';
 import { loftDress } from './dress';
-import { along, b, beam, boards, brick, c, d, deco, dry, eye, flight, portal, rail, shade, shelf, shell, slab, steamMain, tap, WALL, type Coat, type Kit, type Mason } from './cellar';
+import { along, beam, boards, c, chance, d, deco, dry, flight, mix, portal, shade, shelf, shell, slab, steamMain, tap, WALL, type Coat, type Kit, type Mason, type P } from './cellar';
 
 /** A wall with tall arches in it from `y` up, open to the west; bars in them, which stop people and let the sun by. `at` in the wall's own x. */
 export function arches(m: Mason, r: Kit, side: 'w' | 'e' | 'n' | 's', from: number, y: number, to: number, holes: { at: number; w: number; h: number }[], coat: Coat, stones?: number) {
@@ -29,11 +31,73 @@ export function arches(m: Mason, r: Kit, side: 'w' | 'e' | 'n' | 's', from: numb
 }
 
 /* ---------- The Drying Loft ---------- */
+/** Linen with the day behind it: cream on a crest, the blue of milk in a fold, and wet along its hem. */
+const LINEN: [number, number] = [0xb09a78, 0xffeec8];
+/** A sail: hung from a pole at `y`, with the wind from the broken side in it. x, z: the middle of its pole. */
+function sail(m: Mason, x: number, y: number, z: number, w: number, long: number, belly: number) {
+  const [nu, nv] = [8, 7],
+    rows = Array.from({ length: nv + 1 }, (_, j) =>
+      Array.from({ length: nu + 1 }, (_, i): P => {
+        const [u, v] = [i / nu - 0.5, 1 - j / nv],
+          full = Math.sin(Math.min(1, v * 1.12) * 2.6) * belly;
+        return [x + u * w * (1 - 0.1 * v) + full * 0.35, y - v * long + 0.35 * Math.cos(u * 5 + x) * v, z - full * (1 - 2.4 * u * u) + Math.sin(u * 19 + x) * 0.24 * (0.3 + v)];
+      }),
+    );
+  skin(m, rows, { tex: 'plain', solid: 'cloth', cell: 99, double: true }, ([a, h], n) => {
+    const v = (y - h) / long;
+    return [blend(LINEN[0], LINEN[1], 0.52 + 0.55 * n[0] * -1 + 0.3 * Math.sin(((a - x) / w) * 19 + x + 1.2) - 0.25 * smooth(0.86, 1, v) + 0.1 * smooth(0.6, 0, v)), 0.8];
+  });
+}
+/** Where the green one goes: from the stair to the high shelf in the far corner. */
+const FROM: P = [-0.3, 10, 19],
+  TO: P = [-11.6, 14, -17.2];
+const green = (m: Mason) => {
+  const n = 24,
+    [dx, dz] = [TO[0] - FROM[0], TO[2] - FROM[2]],
+    l = Math.hypot(dx, dz),
+    [ux, uz] = [dx / l, dz / l],
+    // It lies on the boards at either end before it dips.
+    at = (t: number, k: number): P => {
+      const s = -1.5 + t * (l + 4),
+        q = Math.max(0, Math.min(1, s / l)),
+        e = Math.abs(k) > 2 ? 1.1 + 0.22 * Math.sin(s * 0.55 + k) : 0,
+        a = Math.sign(k) * Math.min(1.72, Math.abs(k) * 0.86) * (1 + (e ? 0.06 : 0));
+      return [FROM[0] + ux * s - uz * a, mix(FROM[1], TO[1], q) + 0.035 - 2.7 * Math.sin(q * Math.PI) - 0.1 * (1 - (a / 1.7) ** 2) * Math.sin(q * Math.PI) - (q > 0 && q < 1 ? e : e * 0.02), FROM[2] + uz * s + ux * a];
+    };
+  skin(m, Array.from({ length: n + 1 }, (_, j) => [-2.5, -2, -1, 0, 1, 2, 2.5].map((k) => at(j / n, k))), { tex: 'plain', solid: 'cloth', cell: 99, double: true }, ([x, , z], nor) => {
+    const t = ((x - FROM[0]) * ux + (z - FROM[2]) * uz) / l,
+      side = Math.abs((x - FROM[0]) * -uz + (z - FROM[2]) * ux) / 1.8;
+    // Yellow vat first, blue vat after; it shows at which end somebody held it.
+    return [blend(blend(0x6fae3c, 0x0f8a62, smooth(0.05, 0.55, t)), 0x0c5e74, 0.6 * smooth(0.6, 1.05, t) + 0.3 * smooth(0.75, 1, side) + 0.25 * (1 - Math.abs(nor[1])) + 0.1 * Math.sin(t * 42)), 0.8];
+  });
+  // Three ropes up to the poles, or nobody would believe it.
+  for (const t of [0.26, 0.5, 0.74]) for (const k of [-2, 2]) {
+    const p = at(t, k);
+    m.bar(p, [p[0] + uz * k * 0.7, 30.5, p[2] - ux * k * 0.7], 0.035, deco({ tex: 'twist', tint: 0xb8a888 }), 4);
+  }
+};
+/** What the air is like in there: milk, and over by the broken wall the sun in it. */
+const milk: Tone = (x, y, z) => blend(blend(0x9c9484, 0xd0c8b0, smooth(0, 22, y)), 0xfaecca, 0.75 * smooth(16, -18, x) + 0.25 * smooth(8, 34, y) + 0.05 * Math.sin(z * 0.5));
+
 const dryingloft: Shape = (m, r) => {
   r.outlook();
   r.daylight();
-  const wall: Coat = { ...brick, tint: 0xa58c80, foot: 0.3 };
-  shell(m, r, { open: 'w', wall, floor: { ...dry, tint: 0x9c8c84 } });
+  const wall: Coat = { tex: 'roving', solid: 'stone', tint: 0xf0d2a4, foot: 0.3, cell: 6, glow: 0.35 },
+    wood: Coat = { ...d.bears.wood, tint: 0xb49c84, cell: 4, glow: 0.12 };
+  r.floor({ ...boards, tint: 0xf6e2c0, cell: 4, glow: 0.3 });
+  for (const s of ['n', 's', 'e'] as const) {
+    r.wall(s, { ...wall, tex: 'plaster', cell: 14 });
+    steam(m, r, s, milk, { y0: 0.02, y1: 35, w: 6.4, h: 4.4, glow: 0.85 });
+    // The sails again, but only their shadows.
+    const at: [number, number, number][] = s === 'e' ? [[-21, 5, 12], [-12.4, 6, 7], [-3.2, 5, 14], [6, 7, 5], [16, 5, 9]] : [[-10, 5.4, 9], [0.4, 6.4, 5], [10.4, 5, 12]];
+    for (const [k, tone] of [[0, 0.16], [1, 0.3]] as const)
+      for (const [u, w, lo] of at) {
+        const [x, e] = [u + k * 1.6, w * (1 - k * 0.24)];
+        shapes(m, r, s, 0.85, 0.03 + k * 0.03 + 0.001 * Math.abs(u)).band([0, 1, 2, 3, 4].map((i): [number, number, number] => [x + (i / 4 - 0.5) * e, lo + k * 1.4 + 0.5 * Math.sin(i * 1.5 + u), 35]), (_a, y) => blend(milk(s === 'e' ? 17 : 0, y, 0), 0x8c7a62, tone), 9);
+      }
+  }
+  // Posts of the mill overhead, all the way down, so that it is not only a wall.
+  for (const z of [-15.6, -9.8, 0]) m.box(17.1, 0, z, 0.6, 35, 0.8, wood, 'be');
   // The west wall came down one night and took its windows with it. The piers are still there, and two ends, and what you can lean on.
   const T = r.h,
     tops: [number, number, number][] = [[-26, -17.4, T], [-17.4, -14.4, 10.1], [-14.4, -11, 6.1], [-11, -4, 2.1], [-4, 1.4, 1.2], [1.4, 5, 2.6], [5, 8.6, 5.2], [8.6, 19, 8.4], [19, 21.6, 15], [21.6, 26, T]],
@@ -52,41 +116,45 @@ const dryingloft: Shape = (m, r) => {
   // What is left of it goes up like a stair for somebody with one more jump in them than you have.
   m.box(-16.71, 0, -15.93, 1.4, 10.07, 2.9, wall, 'b', slab);
   m.box(-16.71, 0, -12.75, 1.4, 6.07, 3.36, wall, 'b', slab);
-  for (const z of [-6, 10]) m.box(-16.6, 0, z, 1.6, 34.4, 2.4, { ...brick, tint: 0xa58c80 }, 'b');
-  for (const [z, y] of [[-15, 0.4], [-9, 0.3], [2, 0.3]] as const) c.rubble(m, -14.6, 0, z, 2.2 + y, { ...brick, cell: 99 }, { n: 7, big: 0.9 });
+  for (const z of [-6, 10]) m.box(-16.6, 0, z, 1.6, 34.4, 2.4, { ...wall }, 'b');
+  for (const [z, y] of [[-15, 0.4], [-9, 0.3], [2, 0.3]] as const) c.rubble(m, -14.6, 0, z, 2.2 + y, { ...wall, cell: 99 }, { n: 7, big: 0.9 });
   // Its roof is the mill's floor, and the drums stand on it.
-  r.ceiling({ ...boards, tint: 0x6e625e }, { y: 35 });
-  for (const z of [-22, -14, -6, 2, 10, 18]) beam(m, [-17.4, 34.3, z], [17.4, 34.3, z], 0.6, 1.4, { ...d.iron, cell: 4 }, 'ns');
-  for (const z of [-17, 1, 19]) d.poles(m, 0, 30.5, z, 26, 8, { every: 4, up: 3.2 });
-  // What hangs there. Dry ones are as hard as doors.
-  const cloths: [x: number, z: number, w: number, long: number, dye: 'red' | 'blue' | 'yellow', stiff?: boolean][] = [
-    [-9, -21, 3.4, 23, 'red'], [-3, -21, 3, 26, 'yellow', true], [4, -17, 3.6, 20, 'blue'], [10, -13, 3.2, 24, 'red', true], [-10, -13, 3, 18, 'blue'],
-    [-6, -3, 3.4, 27, 'yellow'], [1, 1, 3, 22, 'red'], [8, -3, 3.4, 25, 'blue', true], [-11, 5, 3, 15, 'red'], [6, 5, 3.6, 19, 'yellow'],
-    [-7, 15, 3, 21, 'blue', true], [0, 19, 3.6, 24, 'red'], [-10, 23, 3.2, 17, 'yellow'], [7, 15, 3, 16, 'blue'],
-  ];
-  for (const [x, z, w, long, dye, stiff] of cloths) d.bolt(m, x, 30.5, z, w, long, { dye, stiff, pole: false, back: long * 0.7, wet: !stiff });
+  r.ceiling({ ...boards, tint: 0xd0c4b0, cell: 12, glow: 0.35 }, { y: 35 });
+  for (const z of [-22, -14, -6, 2, 10, 18]) beam(m, [-17.4, 34.3, z], [17.4, 34.3, z], 0.6, 1.4, { ...wood, tint: 0xa8988a }, 'ns');
+  for (const z of [-17, 1, 19]) d.poles(m, 0, 30.5, z, 26, 8, { every: 4, up: 4.55 });
+  // What hangs there. All of it was going to be a colour by Friday.
+  for (const [x, z, w, long, belly] of [
+    [5.4, -21, 6, 21, 1.6], [11, -13, 6, 25, 1.4], [2, -13, 5.4, 20, 2], [8.4, -3, 7, 26, 1.8], [-0.2, -3, 5.4, 18.6, 1.5], [12.6, 1, 5, 17, 1.2],
+    [3.6, 5, 7, 24, 2], [-13, -3, 5, 24, 1.4], [-11.4, 5, 6, 23.6, 1.8], [-11, 15, 6.4, 19, 1.5], [6.4, 15, 6, 15.4, 1.5],
+  ] as const) sail(m, x, 30.4, z, w, long, belly);
+  green(m);
   // From the warm door down: timber on brackets, and back again.
-  const wood = { coat: { ...boards, tint: 0x8c7c6e }, top: boards, thick: 0.34 };
-  shelf(m, [15.7, 24, 5], [15.7, 24, 13], 3.4, { ...wood, hold: 'l', rail: 'r' });
-  flight(m, [15.7, 17, 22.2], [15.7, 24, 13], 3.2, { ...wood, rail: 'l' });
-  shelf(m, [17.4, 17, 23.8], [12.6, 17, 23.8], 3.2, { ...wood, hold: 'l' });
-  flight(m, [1.4, 10, 23.8], [12.6, 17, 23.8], 3.1, { ...wood, rail: 'l' });
-  shelf(m, [1.4, 10, 23.8], [-2, 10, 23.8], 3.1, { ...wood, hold: 'l' });
-  shelf(m, [-0.3, 10, 22.3], [-0.3, 10, 19], 3.4, { ...wood });
-  for (const x of [-1.6, 1]) m.box(x, 0, 19.4, 0.4, 9.66, 0.4, { ...d.bears.wood, cell: 4 }, 'bt');
-  flight(m, [12.6, 3, 20.5], [1.4, 10, 20.5], 3, { ...wood, rail: 'r' });
-  shelf(m, [12.6, 3, 20.5], [15.8, 3, 20.5], 3, { ...wood, foot: 0 });
+  const way = { coat: { ...boards, tint: 0xa8947e }, top: { ...boards, tint: 0xfff0cc, glow: 0.4 }, thick: 0.34 };
+  shelf(m, [15.7, 24, 5], [15.7, 24, 13], 3.4, { ...way, hold: 'l', rail: 'r' });
+  flight(m, [15.7, 17, 22.2], [15.7, 24, 13], 3.2, { ...way, rail: 'l' });
+  shelf(m, [17.4, 17, 23.8], [12.6, 17, 23.8], 3.2, { ...way, hold: 'l' });
+  flight(m, [1.4, 10, 23.8], [12.6, 17, 23.8], 3.1, { ...way, rail: 'l' });
+  shelf(m, [1.4, 10, 23.8], [-2, 10, 23.8], 3.1, { ...way, hold: 'l' });
+  shelf(m, [-0.3, 10, 22.3], [-0.3, 10, 19], 3.4, { ...way });
+  for (const x of [-1.6, 1]) m.box(x, 0, 19.4, 0.4, 9.66, 0.4, wood, 'bt');
+  flight(m, [12.6, 3, 20.5], [1.4, 10, 20.5], 3, { ...way, rail: 'r' });
+  shelf(m, [12.6, 3, 20.5], [15.8, 3, 20.5], 3, { ...way, foot: 0 });
   flight(m, [14.2, 0, 14.4], [14.2, 3, 19], 3, { foot: 0 });
   // The mordant bath, smoking, and behind it the porch of the book room.
   const [bx0, bx1, bz0, bz1] = [-14.4, -5, 5.4, 18.6];
-  for (const [x, z, w, e] of [[(bx0 + bx1) / 2 + 0.3, bz0 - 0.3, bx1 - bx0 + 0.6, 0.6], [(bx0 + bx1) / 2 + 0.3, bz1 + 0.3, bx1 - bx0 + 0.6, 0.6], [bx1 + 0.3, (bz0 + bz1) / 2, 0.6, bz1 - bz0], [bx0 - 0.3, (bz0 + bz1) / 2, 0.6, bz1 - bz0]] as const) m.box(x, 0, z, w, 0.8, e, dry, 'b', slab);
-  r.water((bx0 + bx1) / 2, 0.62, (bz0 + bz1) / 2, bx1 - bx0, bz1 - bz0, 0.6, 0x9c8a6a, { murk: 0.95, foam: true, shallow: true, mirror: 0xffcf9a });
+  for (const [x, z, w, e] of [[(bx0 + bx1) / 2 + 0.3, bz0 - 0.3, bx1 - bx0 + 0.6, 0.6], [(bx0 + bx1) / 2 + 0.3, bz1 + 0.3, bx1 - bx0 + 0.6, 0.6], [bx1 + 0.3, (bz0 + bz1) / 2, 0.6, bz1 - bz0], [bx0 - 0.3, (bz0 + bz1) / 2, 0.6, bz1 - bz0]] as const) m.box(x, 0, z, w, 0.8, e, wall, 'b', { ...slab, tint: 0xd8ccba });
+  // Alum and tin and something from a cow: it turns over once an hour, by itself.
+  skin(m, Array.from({ length: 13 }, (_, j) => Array.from({ length: 11 }, (_, i): P => [mix(bx0, bx1, i / 10), 0.62, mix(bz1, bz0, j / 12)])), { tex: 'plain', solid: false, cell: 99 }, ([x, , z]) => {
+    const l = Math.hypot(x + 9.6, z - 12),
+      turn = 0.5 + 0.5 * Math.sin(Math.atan2(x + 9.6, z - 12) * 2 + l * 1.5);
+    return [blend(blend(0xb8a27c, 0xfff4d8, turn), 0xfffbee, Math.exp(-l / 2)), 0.8];
+  });
   m.zone('hurt', (bx0 + bx1) / 2, 0, (bz0 + bz1) / 2, bx1 - bx0, 0.7, bz1 - bz0, { id: 'bath' });
   for (const z of [bz0 - 0.3, bz1 + 0.3]) m.box(-16, 0, z, 2.8, 5.4, 0.6, wall, 'b');
-  m.box(-16, 5.4, 12, 3, 0.5, 14.4, { ...d.wood, tint: 0x7c6c60 });
+  m.box(-16, 5.4, 12, 3, 0.5, 14.4, wood);
   r.mark('ring', -9.6, 6.6, 12);
   m.lamp(-9.6, 3, 12, 0xffd9a4, 11, 1);
-  steamMain(m, r);
+  steamMain(m, r, { tex: 'roving', tint: 0xc0a690, glow: 0.3 });
   for (const id of ['dy-2', 'dy-8', 'dr-warm']) portal(m, r, id);
   portal(m, r, 'dy-15', { lamp: 8 });
   tap(m, r, 17.3, 0, -8, -Math.PI / 2);
@@ -95,13 +163,13 @@ const dryingloft: Shape = (m, r) => {
   r.mark('snell', 3.2, 0.5, -22.6, 0.3);
   // And a roof over it, though there is one. It is for when the reed comes down; so is the place under the stair.
   const lean = { ...boards, tint: 0x82725f };
-  m.quad([-0.6, 2.75, -20.9], [7, 2.75, -20.9], [7, 3.5, -25.4], [-0.6, 3.5, -25.4], { ...lean, solid: 'wood', cell: 3 });
-  m.quad([-0.6, 3.38, -25.4], [7, 3.38, -25.4], [7, 2.63, -20.9], [-0.6, 2.63, -20.9], { ...lean, tint: 0x5e5248, solid: false, cell: 3 });
-  m.box(3.2, 2.58, -20.9, 7.7, 0.2, 0.12, { ...d.bears.wood, cell: 4 });
-  for (const x of [-0.4, 6.8]) m.box(x, 0, -21.05, 0.2, 2.6, 0.2, { ...d.bears.wood, cell: 4 }, 'b');
-  m.zone('shelter', 3.2, 0, -23.2, 7.6, 2.9, 4.8);
+  m.quad([-0.6, 3.15, -20.9], [7, 3.15, -20.9], [7, 3.9, -25.4], [-0.6, 3.9, -25.4], { ...lean, solid: 'wood', cell: 3 });
+  m.quad([-0.6, 3.78, -25.4], [7, 3.78, -25.4], [7, 3.03, -20.9], [-0.6, 3.03, -20.9], { ...lean, tint: 0x5e5248, solid: false, cell: 3 });
+  m.box(3.2, 2.98, -20.9, 7.7, 0.2, 0.12, { ...d.bears.wood, cell: 4 });
+  for (const x of [-0.4, 6.8]) m.box(x, 0, -21.05, 0.2, 3, 0.2, { ...d.bears.wood, cell: 4 }, 'b');
+  m.zone('shelter', 3.2, 0, -23.2, 7.6, 3.3, 4.8);
   m.zone('shelter', 3.4, 0, 21.6, 7.6, 3.4, 5);
-  m.box(-13.4, 13.6, -19.6, 5, 0.4, 5, boards);
+  m.box(-13.4, 13.6, -19.6, 5, 0.4, 5, way.coat, '', way.top);
   for (const x of [-15.4, -11.6]) beam(m, [x, 13.6, -17.4], [x, 9.6, -21.6], 0.3, 0.3, { ...d.bears.wood, cell: 4 });
   r.mark('lint', -13.6, 14.05, -20);
   // Under three wet ones, three pools; and over one of them something that spits, and over another a wire.
@@ -141,6 +209,16 @@ const samplebook: Shape = (m, r) => {
   for (const [side, from, to] of [['n', -9, 9], ['s', -9, 9]] as const) along(m, r, side, () => {
     for (let x = from + 1.5; x < to; x += 3) for (let y = 1; y < 11; y += 3) m.quad([x - 1.35, y, 0.06], [x + 1.35, y, 0.06], [x + 1.35, y + 2.7, 0.06], [x - 1.35, y + 2.7, 0.06], { tex: 'swatches', tint: 0xffffff, solid: false, cell: 3 }, [[0, 0], [1, 0], [1, 1], [0, 1]]);
   });
+  // And the first page of it is on the floor, where whoever comes in can't help reading it: across by kind, and towards the window by how light. One is missing.
+  const hues = [0x8c2430, 0xc0402c, 0xd8762c, 0xdca83a, 0x9aa03c, 0x4c8a4c, 0x2c7c78, 0x34669c, 0x504c90, 0x84467c],
+    q = chance(m, 2, 4, 6, 8);
+  for (let i = 0; i < 16; i++) for (let k = 0; k < hues.length; k++) {
+    const [x, z, a, s] = [1.7 - i * 0.62, -3.3 + k * 0.62, (q() - 0.5) * 0.16, 0.25],
+      none = i === 5 && k === 4,
+      p = (u: number, v: number): P => [x + (u * Math.cos(a) - v * Math.sin(a)) * s, 0.018, z + (u * Math.sin(a) + v * Math.cos(a)) * s],
+      t = i / 15;
+    m.quad(p(-1, 1), p(1, 1), p(1, -1), p(-1, -1), deco({ tint: none ? 0xffffff : t < 0.4 ? blend(shade(hues[k], 0.42), hues[k], t / 0.4) : blend(hues[k], 0xf6ecdc, ((t - 0.4) / 0.6) * 0.86), glow: none ? 0.95 : 0.5 }));
+  }
   m.box(-2, 0, -4.6, 5, 1, 1.6, { ...boards, cell: 99 }, 'b');
   r.mark('spool', -3, 1.05, -4.6);
   r.mark('page', -0.6, 1.05, -4.6);
@@ -151,56 +229,4 @@ const samplebook: Shape = (m, r) => {
   bookWork(m, r);
 };
 
-/* ---------- The Kermes Wall ---------- */
-const kermeswall: Shape = (m, r) => {
-  r.daylight();
-  r.outlook();
-  const wall: Coat = { ...d.wall, tint: 0xac978a, cell: 3 },
-    T = 43.4;
-  shell(m, r, { open: 'w', wall });
-  arches(m, r, 'w', 28.4, 29.4, 44, [{ at: 7.4, w: 9, h: 11.6 }], wall);
-  r.ceiling({ ...boards, tint: 0x6e625e }, { y: T });
-  for (const z of [-12, -4, 4, 12]) beam(m, [-15.4, T - 0.6, z], [15.4, T - 0.6, z], 0.7, 1.3, { ...d.iron, cell: 4 }, 'ns');
-  // The wall that holds the hill back: three buttresses, and courses that stand out where it has bulged.
-  for (const z of [-12, 4]) m.box(14.6, 0, z, 1.8, T - 1.2, 2.4, brick, 'be');
-  const step = (x: number, y: number, z: number, w: number, e: number) => {
-    m.box(x, y - 0.8, z, w, 0.8, e, brick, '', { ...slab, cell: 2.5 });
-    if (y > 3) b.corbel(m, 15.4, y - 0.8, z, 1.4, e * 0.7, { ...brick, cell: 99 }, { yaw: -Math.PI / 2 });
-    else m.box(x + 0.4, 0, z, w - 0.8, y - 0.8, e - 0.8, brick, 'bt');
-  };
-  const ways: [number, number, number, number, number][] = [
-    [11.4, 1.7, 9.8, 5, 4], [12.4, 3.5, 5, 4, 3.6], [12.8, 5.3, 0.4, 4, 3.6], [12.4, 7.1, -4.4, 4.4, 4], [11.2, 8.9, -10.4, 7, 4.6],
-    [12.8, 10.7, -5, 3.6, 3.6], [12.6, 12.5, 0, 4, 3.4], [12.8, 14.3, 5, 3.6, 3.6], [10.8, 16.1, 10.6, 8, 4.6],
-    [12.6, 17.9, 5.2, 3.8, 3.4], [12.8, 19.7, 0.4, 3.8, 3.4], [12, 21.5, -4.6, 5, 4],
-  ];
-  for (const q of ways) step(...q);
-  // Over to the loft's back door, on a truss the whole width of the well.
-  shelf(m, [12.4, 23.4, 0], [12.4, 23.4, 9], 4, { coat: { ...boards, tint: 0x8c7c6e }, top: boards, thick: 0.4 });
-  flight(m, [10.4, 23.4, 7.3], [9.2, 24, 7.3], 3, { coat: boards, top: boards, thick: 0.4 });
-  const over = { coat: { ...boards, tint: 0x8c7c6e }, top: boards, thick: 0.4 };
-  shelf(m, [9.2, 24, 7.3], [-7.4, 24, 7.3], 3, { ...over, rail: 'lr' });
-  // The rail gave out there one morning, and they put the sweepings under it and called it a stair.
-  shelf(m, [-7.4, 24, 7.3], [-15.4, 24, 7.3], 3, { ...over, rail: 'r' });
-  c.turned(m, -11, 0, 10.6, [[0, 2.7], [0.5, 2.3], [1, 1.4], [1.25, 0.3]], 12, { tex: 'lint', tint: 0xd8b0a8, solid: 'cloth', cell: 2 });
-  for (const z of [6, 8.6]) b.truss(m, -3, 23.4, z, 24, 2.4, { yaw: 0 });
-  steamMain(m, r);
-  portal(m, r, 'dy-7');
-  portal(m, r, 'dy-8');
-  tap(m, r, -15.3, 0, -8, Math.PI / 2);
-  r.mark('patch', 11, 31.65, -11);
-  m.box(12.8, 26.8, -5, 3.8, 0.8, 3.6, brick, '', slab);
-  b.corbel(m, 15.4, 26.8, -5, 1.4, 2.5, { ...brick, cell: 99 }, { yaw: -Math.PI / 2 });
-  m.box(11.4, 30.8, -11, 7, 0.8, 4.6, brick, '', slab);
-  b.corbel(m, 15.4, 30.8, -11, 3, 3, { ...brick, cell: 99 }, { yaw: -Math.PI / 2 });
-  r.mark('ring', 8, 30, -3);
-  for (const [x, y, z] of ways) r.mark('kermes', x, y, z);
-  for (const [x, z] of [[-4, -8], [2, 8], [-9, 2]] as const) r.mark('den', x, 0, z);
-  for (const [x, z] of [[4, -2], [-6, 6], [8, 9]] as const) r.mark('haunt', x, 0, z);
-  eye(m, r, [-13.5, -5, -11.5, -0.5], { y: T, down: 40, n: 4 });
-  d.light(m, r, -10, 5.4, -2, { drop: 1.4, reach: 13 });
-  kermesWork(m, r);
-};
-void rail;
-void shade;
-
-export default { dryingloft, samplebook, kermeswall };
+export default { dryingloft, samplebook };

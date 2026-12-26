@@ -1,6 +1,6 @@
 /** Through under the beam from the dance: the town as it was one cloth ago, by night, and in the sky the seam between that cloth and the next. */
 import type { Shape } from '../../types';
-import { beam, c, chance, deco, flight, k, lining, oak, put, slab, tau, tube, type Coat, type P } from './wound';
+import { beam, c, chance, deco, flight, k, lining, oak, put, slab, spline, tau, tube, type Coat, type P } from './wound';
 
 const PI = Math.PI,
   indigo = (tint: number): Coat => ({ tex: 'felt', tint, solid: 'cloth', foot: 0, cell: 5 }),
@@ -15,7 +15,6 @@ export const town: Record<string, Shape> = {
    */
   before(m, r) {
     r.daylight();
-    r.outlook();
     const yellow = (glow = 0.7) => deco({ tex: 'plain', tint: 0xffd878, glow }),
       pale = deco({ tex: 'plain', tint: 0xa8b0dc, glow: 0.03 }),
       worn = deco({ tex: 'plain', tint: 0xc4a878, glow: 0.03 });
@@ -77,27 +76,37 @@ export const town: Record<string, Shape> = {
     slab(m, -1, -23.4, 9.6, -17.4, 24, 0.9, { open: 'n', top: { ...setts, tint: 0xb8b8e8 }, side: indigo(0x7884c0) });
 
     // The square: setts, in rings about the pump, each of them one stitch. Roads come in to it from where one does.
+    // From the dance it bends off under the beam at once, round the outside of the square, to the foot of the stairs.
+    const up = spline([[-7.8, 0, -21], [-7.4, 0, -18.2], [-4.4, 0, -13.4], [1, 0, -7.6], [4.2, 0, -2], [5.3, 0, 3.4], [5.6, 0, 6.6]], 36).map((p): [number, number] => [p[0], p[2]]);
     const [px, pz] = PUMP;
     for (let i = 0; i < 6; i++) {
       const R = 2.5 + i * 1.75,
         n = Math.round(R * 4.4);
       for (let e = 0; e < n; e++) {
         const at = (f: number, s: number): P => [px + Math.cos((f / n) * tau) * s, 0.013, pz - Math.sin((f / n) * tau) * s];
+        // Not into that way.
+        const [ex, , ez] = at(e + 0.5, R);
+        if (up.some(([x, z]) => Math.hypot(x - ex, z - ez) < 2.5)) continue;
         m.quad(at(e + 0.12, R), at(e + 0.12, R + 0.42), at(e + 0.78, R + 0.42), at(e + 0.78, R), (e * 7 + i * 3) % 11 ? pale : worn);
       }
     }
-    for (const way of [[[-7.8, -20.4], [-8, -9]], [[-33.4, -3.6], [-26, 0.6], [-20.4, 2.6]], [[6.2, 9], [4.2, 8.6]], [[-21, 7.6], [-27.4, 12.6]]] as [number, number][][])
+    for (const way of [up, [[-33.4, -3.6], [-26, 0.6], [-20.4, 2.6]], [[-21, 7.6], [-27.4, 12.6]]] as [number, number][][]) {
+      let on = 0;
       for (let j = 1; j < way.length; j++) {
         const [a, b] = [way[j - 1], way[j]],
           l = Math.hypot(b[0] - a[0], b[1] - a[1]),
           [ux, uz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
-        for (let d = 0; d < l - 0.6; d += 1.05)
+        // The next stitch begins where the last left off, round a bend as well.
+        for (; on < l; on += 1.05)
           for (const s of [-1.25, 0, 1.25]) {
-            const at = (e: number, w: number): P => [a[0] + ux * (d + e) - uz * (s + w), 0.013, a[1] + uz * (d + e) + ux * (s + w)],
+            const at = (e: number, w: number): P => [a[0] + ux * (on + e) - uz * (s + w), 0.013, a[1] + uz * (on + e) + ux * (s + w)],
               f = s ? 0 : 0.5;
-            m.quad(at(f, 0.42), at(f + 0.7, 0.42), at(f + 0.7, -0.42), at(f, -0.42), pale);
+            if (on + f + 0.7 > l && j === way.length - 1) continue;
+            m.quad(at(f, 0.42), at(f + 0.7, 0.42), at(f + 0.7, -0.42), at(f, -0.42), way === up && !s ? { ...yellow(0.16), tint: 0xf0cc84 } : pale);
           }
+        on -= l;
       }
+    }
     const lead: Coat = { tex: 'plain', tint: 0x6c78a8, solid: 'metal', foot: 0, cell: 3 };
     m.lathe(px, 0, pz, [[0, 2], [0.2, 2], [0.21, 1.5], [0.4, 1.5], [0.41, 0]], 12, { ...setts, tint: 0xb0b8e8 });
     m.lathe(px, 0.4, pz, [[0, 0.36], [0.2, 0.3], [0.3, 0.2], [1.7, 0.18], [1.8, 0.28], [2, 0.28], [2.14, 0.1], [2.34, 0.12], [2.44, 0]], 9, lead);
@@ -107,7 +116,7 @@ export const town: Record<string, Shape> = {
     m.quad([px + 0.63, 0.92, pz + 0.66], [px + 1.37, 0.92, pz + 0.66], [px + 1.37, 0.92, pz - 0.66], [px + 0.63, 0.92, pz - 0.66], deco({ tex: 'plain', tint: 0x3c5cb0, glow: 0.2 }));
 
     // Lamps, all of them lit, and under each its light, worked in yellow.
-    for (const [x, y, z, yaw, h] of [[-15, 0, -7.4, 0.4, 4], [-22, 0, 11, 2.4, 4], [2.6, 0, -5, -1, 4], [1.4, 0, 14.4, 3.6, 4], [-30, 0, -9.4, 0.7, 4], [15.2, 5, 12.4, -1.8, 3], [20.6, 10, -9.6, -1.2, 3], [25.6, 15, 8.4, -1.8, 3], [30.6, 20.4, -8, -1.4, 3], [0.6, 24, -18.4, -0.8, 2.6]] as const) {
+    for (const [x, y, z, yaw, h] of [[-17.4, 0, -6, 0.4, 4], [-22, 0, 11, 2.4, 4], [7.6, 0, -3.4, -1.2, 4], [1.4, 0, 14.4, 3.6, 4], [-30, 0, -9.4, 0.7, 4], [15.2, 5, 12.4, -1.8, 3], [20.6, 10, -9.6, -1.2, 3], [25.6, 15, 8.4, -1.8, 3], [30.6, 20.4, -8, -1.4, 3], [0.6, 24, -18.4, -0.8, 2.6]] as const) {
       c.lamp(m, r, x, y, z, { kind: 'post', h, yaw, color: 0xffc860, reach: 15, power: 2.6, size: 2, tint: 0x48548c });
       const at = (e: number, s: number): P => [x + Math.sin(yaw) * 0.9 + Math.cos((e / 14) * tau) * s, y + 0.022, z + Math.cos(yaw) * 0.9 - Math.sin((e / 14) * tau) * s];
       if (y < 20) for (let e = 0; e < 14; e += 1) m.quad(at(e + 0.1, 1.25), at(e + 0.1, 1.5), at(e + 0.7, 1.5), at(e + 0.7, 1.25), yellow(0.34));
@@ -123,16 +132,16 @@ export const town: Record<string, Shape> = {
     k.nook(m, r, -33, 0, 17, 'mender', { yaw: 2.4 });
     k.nook(m, r, 32, 5, 10.4, 'cushions');
     k.nook(m, r, 24.4, 10, 9.6, 'mender', { yaw: 2.8 });
-    // Washing, from the beam's straps over to the first street: it is Monday.
-    for (const [x0, z0, x1, z1, y, n] of [[2.4, -9.8, 12.8, -5.4, 7.2, 5], [-20, -9, -8, -9.6, 7.4, 5]] as const) {
+    // Washing, over to the first street, and low along the bend of the way: it is Monday.
+    for (const [x0, z0, x1, z1, y, n] of [[5.4, -10.4, 12.8, -5.4, 7.2, 5], [-15.4, -12.4, -3, -5, 3.7, 7]] as const) {
       const line = (t: number): P => [x0 + (x1 - x0) * t, y - Math.sin(t * PI) * 0.7, z0 + (z1 - z0) * t];
       tube(m, Array.from({ length: 9 }, (_, i) => line(i / 8)), 0.035, pale, { n: 4, caps: false });
       for (const e of [0, 1]) m.bar([line(e)[0], 0, line(e)[2]], [line(e)[0], y + 0.3, line(e)[2]], 0.09, { ...oak, tint: 0x9098c8 }, 6);
       for (let i = 0; i < n; i++) {
         const [a, b] = [line((i + 0.7) / (n + 0.9)), line((i + 1.35) / (n + 0.9))],
-          h = 1 + ((i * 7) % 4) * 0.3,
+          h = (n > 5 ? 1.5 : 1) + ((i * 7) % 4) * 0.3,
           foot = (p: P, o: number): P => [p[0] + o, p[1] - h, p[2] + 0.18];
-        m.quad(foot(a, 0.06), foot(b, -0.04), b, a, deco({ tex: 'plain', tint: [0xe8e4f4, 0xffd890, 0x9cb0ec, 0xe8e4f4, 0xd88c7c][i], glow: 0.05, double: true }));
+        m.quad(foot(a, 0.06), foot(b, -0.04), b, a, deco({ tex: 'plain', tint: [0xe8e4f4, 0xffd890, 0x9cb0ec, 0xe8e4f4, 0xd88c7c][i % 5], glow: 0.05, double: true }));
       }
     }
     // From her door one looks back over all of it.

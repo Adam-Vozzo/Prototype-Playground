@@ -4,7 +4,9 @@ See ../bar.md for what the lines mean, and thrums.md for the model. Coordinates 
 
 **The thought.** Water, and what it weighs. People lived under here with their lamps lit, and nobody has told the lamps. So depth is the point: one looks down through black-green water and it goes on. What is near is lit warm, what is deep is lit too but smaller, and the one loud colour in a room says where one goes.
 
-**What is wrong everywhere.** Under water the whole region is one teal, near and far alike: the air has no dark in it, so no lamp counts. A lamp post stands by nearly every door and is nearly every landmark. The camera hangs so close behind a diver that the hat's bubbles fill a third of the picture; that is shared, and no room can mend it.
+**What was wrong everywhere.** Under water the whole region was one teal, near and far alike; each room has its own water now. A lamp post stood by nearly every door and was nearly every landmark. Bubbles hung before the lens; they fade there since 27 December.
+
+**Closed 27 December.** An outside eye went through all sixteen at both water levels (treadles-verdict.md): keep the descent, ten to mend. The twelve mends are done, and said below under *Closing*.
 
 ## The sixteen, in the order I'd do them
 
@@ -24,7 +26,7 @@ See ../bar.md for what the lines mean, and thrums.md for the model. Coordinates 
 | 12 | Under the Beam | The Roll's red cloth was a brown wall from the beach. Done 27 December, below. | **touched**: light, and the loose turn |
 | 13 | Treaders' Climb | A brown shaft, and 216 m of it. It has its landings still, and a scarf. Done 27 December, below. | **touched** |
 | 14 | Pike Pool | White and clear, as nothing else is. The middle is empty on purpose and stays so; its two ends were done 27 December, below. | **touched** at the ends |
-| 15 | Eel Race | Reads as what it is, a channel with a current, and the line with the corks leads through it. | **leave** |
+| 15 | Eel Race | Read as a channel with a current, but could be taken for the Pike Pool. A barrage of four gates since 27 December, and they burn from one end to the other, below. | **touched** |
 | 16 | Tangle Kelp | The roots, which are the idea, were upright posts in green soup. Done 27 December, below. | **remade** |
 
 ## The Dry Gallery
@@ -64,7 +66,7 @@ One phrase, and each has its own depth of light: day in the top of a bottle; soo
 
 ## The wool: Crank Hall, the Treadles, the Chapel, the Foot
 
-One phrase, and one thread. It comes off the slipper in the First Sump, goes out at the door, up the street of the Crank Hall, down the chapel's tower, up between the pews and under the door that is shut; and when that is open, over the end of a board and down to the other slipper, and to her. So whoever follows it sees the end first and the two things that are wanted for it afterwards. Each room has its own water: blue black, cobalt, jade, plum, milk. **Red is what holds something down**: the chock, the tub, the two weights on the door. Wool is pink.
+One phrase, and one thread. It comes off the slipper in the First Sump, goes out at the door, up the street of the Crank Hall, down the chapel's tower, up between the pews and under the door that is shut; and when that is open, over the end of a board and down to the other slipper, and to her. So whoever follows it sees the end first and the two things that are wanted for it afterwards. Each room has its own water: blue black, cobalt, jade, plum, and at the Foot clear blue-green. **Red is what holds something down**: the chock, the tub, the two weights on the door. Wool is pink.
 
 **Crank Hall** (`deep.ts`, `things.ts`). **Is**: a crankshaft as long as a street, and the street under it.
 - **Enter**: at the foot of the great stair, level with the shaft, which goes off both ways. **Question**: what does it drive? A left sole hangs lit over one door, a right one over the other.
@@ -78,11 +80,11 @@ One phrase, and one thread. It comes off the slipper in the First Sump, goes out
 **The Chapel.** Its tower has two openings at the top now, so that one comes in over the lamps. Each weight has on it whose it is.
 
 **The Foot** (`street.ts`). **Is**: after all that dark, light; and in it, somebody very large in a rocking chair.
-- **Enter**: a board out over the middle, as at a swimming bath, and white below. **Question**: who sits there?
+- **Enter**: a board out over the middle, as at a swimming bath, and a pool of daylight below. **Question**: who sits there?
 - **Turn**: the end of the board, looking down (2.3, 32, 15). **Steps**: one lets oneself fall, thirty-two metres, slowly, past her face. Rings in the floor where her heel comes down.
 - **Rest**: the other slipper, by the west wall. Nobody is in it. The lamp is on.
 - *Low water*: the haze is gone, the floor is a mirror, and she has colours.
-- *Since*: the view at the board comes round so that chair and hero stand side by side, and the ring over the floor is red. *Weak still*: with the water in, everything in it is nearly one grey but for the pink, the red, her face and her hands.
+- *Since*: the view at the board comes round so that chair and hero stand side by side, and the ring over the floor is red.
 
 ## The ways out: Low Road, Under the Beam, the Climb, the Kelp and the Pike's two ends
 
@@ -98,10 +100,33 @@ Four doors out of the drowned part, and each has the colour of where it leads. *
 
 **The Climb** (`street.ts`). **Is**: a scarf as long as the way up, with the whole street knitted into it.
 - **Enter**: a foot, in wool, five metres high, and more of it going up out of sight. **Steps**: the lift goes past eleven pictures: a foot, a house, a tram, a lamp, two people; then water and fish, and fish, for as long as she has been at it. **Turn**: at the top it is still on the needles, and the picture that isn't done is you.
-- *Weak still*: the two landings on the way have a lamp and a view of the scarf and nothing else.
+- **The two landings**: on the first a basket as big as you and a ball of wool for every stripe still to come; on the second the wall they were all measured on, every year. Four of them going up in it, and low down one more, in red, with a hat on.
 
 **Tangle Kelp** (`pools.ts`). **Is**: under a wood, whose roots have grown together into a gate. Strong tea, black roots, the day behind them, and one red-gold light in the gate's shoulder, where a root has wound itself round a room.
 - **Enter**: under a small arch, at the great one. **Leave**: up past the sawn stumps to a ledge.
 - *Weak still*: close to a trunk, looking up at the east side, it is brown on brown.
 
+**Eel Race** (`deep.ts`). **Is**: a barrage with its gates wound up. Four numbered piers, by turns to the left and right, each with an orange gate and a pale wheel on one side and on the other what has come down since: boards, a door, a wheel. A fifth gate lies where it fell. No tram: that is the Pike's.
+
 **The Pike Pool's ends.** Over the bed, in chalk and life-size, him; three rods over the edge, one of them no longer much of a rod. At the other end the Kelp's roots come in round the door and down over the steps.
+
+## Closing
+
+What the outside eye asked for, and what was done:
+- **The Foot, her stamp.** While her foot is up, low red ripples run out over the whole floor, so one knows of it with one's back to her. Then the ridge, at 12 m a second instead of 20: it is past the camera half a second before it is at one's heels.
+- **The Foot, her ear.** The picture and the portrait stand before her face. She has eyes, and they go to one side, and then to the other.
+- **Right Treadle.** Under the raised lid a hat slides on one smooth sheet and catches on nothing.
+- **Left Treadle.** The way they walked is worn bright, up from the hinge and off at two pairs of lamps: to the door and to the sluice. Five plates out of something else. Nothing laid on it is solid: a post in the way of the soles would have spoilt the ropes.
+- **Dry Gallery.** The tram is shut; the lamp by the way home stands in a gap between two houses.
+- **Chapel.** The tower's windows go down far enough for the pews' lamps to be seen from the way in, and the view tips to them. At low water it tips down the inside of the tower.
+- **Pike Pool.** The tram's nose is under a bank of silt, a stone under its other end.
+- **Under the Beam, from the Roll.** The way in goes between turns of cloth, and its floor has come open along the seam: laced in gold, a line of lights let down through it.
+- **Windlass.** One could see out behind the pale band; no longer.
+
+And the last round, the same day:
+- **The Foot.** The water is clear: what is near keeps its own colours, and only the far walls go to blue-green. The day falls in one pool, round her. Pink is hers and nobody else's: both slippers, the hems of her shawl, the tie in her hair. The ripples stay the only red on the floor.
+- **Her head.** White wool, combed back into the bun, with a soft hairline; a round skull, round cheeks, brows that lie on the face, lips. Skirts and shawl are knitted.
+- **Eel Race.** Every pier has a second orange gate wound up over the middle, with a lamp to it, so that one sees them one behind the other into the dark.
+- **The Climb.** A lamp on the wall over the basket.
+
+*Weak still*: from the very threshold of the Eel Race one looks through the Crank Hall's darker water; the gates come out one step in. From the very threshold of the Roll's seam one sees the first of the lights going down, and the rest from three steps on. Her hands and shawl have flat facets beside a smooth head. In the shade of her skirts the hero is dark.

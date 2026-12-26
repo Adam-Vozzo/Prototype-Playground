@@ -24,6 +24,27 @@
   height: calc(var(--bar) + env(safe-area-inset-bottom));
   transform: translateY(101%);
 }
+/* Whoever speaks is drawn on the canvas, under the bar (ui/talk.ts): a window in it, eight-sided like their locket, counted from the bar's lower edge. */
+.has-likeness .ul-scene::after {
+  --x: var(--like-left);
+  --y: calc(100% - var(--like-up) - var(--like-high));
+  --w: var(--like-wide);
+  --h: var(--like-high);
+  clip-path: polygon(
+    evenodd,
+    0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    calc(var(--x) + var(--w) * 0.32) var(--y),
+    calc(var(--x) + var(--w) * 0.68) var(--y),
+    calc(var(--x) + var(--w)) calc(var(--y) + var(--h) * 0.32),
+    calc(var(--x) + var(--w)) calc(var(--y) + var(--h) * 0.68),
+    calc(var(--x) + var(--w) * 0.68) calc(var(--y) + var(--h)),
+    calc(var(--x) + var(--w) * 0.32) calc(var(--y) + var(--h)),
+    var(--x) calc(var(--y) + var(--h) * 0.68),
+    var(--x) calc(var(--y) + var(--h) * 0.32),
+    calc(var(--x) + var(--w) * 0.32) var(--y),
+    0 0
+  );
+}
 .ul-scene.has-bars::before,
 .ul-scene.has-bars::after {
   transform: none;

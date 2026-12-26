@@ -253,10 +253,10 @@ export function frame(m: Mason, r: ShapeKit): void {
   if (done.has(r)) return;
   done.add(r);
   for (const p of here(r)) solid(m, r.plan.at!, p);
-  for (const p of great(r)) long(m, p);
+  for (const p of great(r)) long(m, p, r.plan.size!);
 }
-/** A stretch of a great thing. Its bands sit at whole steps along the thing itself, so that they go on next door. */
-function long(m: Mason, { g, a, b, from }: { g: Great; a: P3; b: P3; from: number }) {
+/** A stretch of a great thing. Its bands sit at whole steps along the thing itself, so that they go on next door; one that would stand further out of the room than the thing itself does is left off. */
+function long(m: Mason, { g, a, b, from }: { g: Great; a: P3; b: P3; from: number }, [w, h, d]: readonly number[]) {
   const v = b.map((q, i) => q - a[i]) as P3,
     l = Math.hypot(...v),
     at = (t: number, s = 0): P3 => [a[0] + (v[0] / l) * t + side[0] * s, a[1] + (v[1] / l) * t, a[2] + (v[2] / l) * t + side[2] * s],
@@ -280,7 +280,8 @@ function long(m: Mason, { g, a, b, from }: { g: Great; a: P3; b: P3; from: numbe
   m.bar(at(0), at(g.id === 'string' && b[1] === 0 ? l + 0.04 : l), g.r, coat, 8);
   if (!g.band) return;
   const [every, r, tex, tint] = g.band;
-  for (let k = Math.ceil(from / every) * every - from; k < l; k += every) if (k > 0.5 && k < l - 0.5) m.bar(at(k - 0.28), at(k + 0.28), r, { tex, tint, solid: false } as Coat, 8);
+  const out = ([x, y, z]: P3) => Math.max(Math.abs(x) - w / 2 + r * Math.hypot(v[1], v[2]) / l, Math.abs(z) - d / 2 + r * Math.hypot(v[0], v[1]) / l, Math.abs(y - h / 2) - h / 2 + r * Math.hypot(v[0], v[2]) / l);
+  for (let k = Math.ceil(from / every) * every - from; k < l; k += every) if (k > 0.5 && k < l - 0.5 && out(at(k)) < g.r) m.bar(at(k - 0.28), at(k + 0.28), r, { tex, tint, solid: false } as Coat, 8);
 }
 /** A member's piece: its outline turned about the way it runs, its straps, and a Post's numbers. */
 function solid(m: Mason, o: P3, p: Piece) {

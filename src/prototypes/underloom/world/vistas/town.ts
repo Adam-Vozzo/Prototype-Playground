@@ -21,7 +21,31 @@ export function* town(b: Brush, of: (id: string) => number): Generator<void> {
   b.room = of('selvage.town');
   yield* hull(b);
   if (!stand['selvage.town']) yield* houses(b);
+  b.room = of('thrums.tollroad');
+  beacon(b);
   b.room = 0;
+}
+
+/**
+ * The gable over the toll gate, glazed, with the lamp of the gate-room under it: the one roof of the town that nothing hangs over, and so the only one
+ * that can be told from the Weathercock, three hundred metres up. From the road one is below it and sees the boards of its eaves.
+ */
+function beacon(b: Brush) {
+  const z = 8.3,
+    slope = [[0, -3.33], [1.55, -5.02], [3.28, -6.17], [4.75, -6.59]],
+    glass: Mat = { tex: 'plain', tint: 0xffd48c, glow: 1 };
+  for (const s of [-1, 1])
+    for (let i = 1; i < slope.length; i++) {
+      const [[a, ya], [c, yc]] = [slope[i - 1], slope[i]],
+        l = Math.hypot(c - a, ya - yc),
+        [ez, ey] = [(c - a) / l, (yc - ya) / l],
+        p = (t: number, x: number): P3 => [x, ya + ey * t + ez * 0.24, z + s * (a + ez * t - ey * 0.24)];
+      const q = [p(i > 1 ? 0.06 : 0.2, -27.15), p(l - 0.06, -27.15), p(l - 0.06, -24.05), p(i > 1 ? 0.06 : 0.2, -24.05)] as const;
+      if (s > 0) b.quad(q[0], q[1], q[2], q[3], glass);
+      else b.quad(q[3], q[2], q[1], q[0], glass);
+    }
+  b.light(-25.6, -2.6, z, 10, 0xffb45c, 0.8);
+  for (const s of [-1, 1]) b.light(-27.2, -6.4, z + s * 4.6, 3, 0xffb45c, 0.8);
 }
 
 function* hull(b: Brush) {
@@ -79,6 +103,14 @@ function* hull(b: Brush) {
         if (s < 0) b.quad(p(z0, k1), p(z1, k1), p(z1, k0), p(z0, k0), m);
         else b.quad(p(z1, k1), p(z0, k1), p(z0, k0), p(z1, k0), m);
       }
+  // And lanterns held out from her west side, where the road comes from: from above they draw the town's edge.
+  for (let z = -40; z < 36; z += 5.4) {
+    if (z > 0 && z < 16) continue;
+    const x = -breadth(z) - 1.3;
+    b.beam([x + 1.4, DECK + 1.6, z], [x - 0.2, DECK + 2.3, z], 0.2, 0.2, oak);
+    b.box(x - 0.4, DECK + 1, z - 0.4, x + 0.4, DECK + 2.1, z + 0.4, { tex: 'plain', tint: LIT, glow: 1 });
+    b.light(x, DECK + 1.6, z, 3.2, 0xffb060, 0.6);
+  }
   // Lamps on short chains under the rim, one for each householder who has been asked to keep the bottom lit.
   for (let z = -40; z < 42; z += 10)
     for (const s of [-1, 1]) {

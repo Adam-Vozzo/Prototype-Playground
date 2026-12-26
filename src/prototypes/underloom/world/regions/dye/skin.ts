@@ -5,6 +5,7 @@
  *   skin     rows of points, bottom to top, each left to right as seen from its front
  *   limb     a tube whose thickness may change along it and round it
  *   hollow   the inside of a room without corners: up its walls and over, with the doorways left open
+ *   beaten   a skin in fields, each with a tone of its own, as if somebody had gone over it with a hammer
  *   lumps    a few sines in each other's way, -1..1: always the same at the same place
  */
 import { laid } from '../../../look/paint';
@@ -22,10 +23,10 @@ export interface SkinOptions {
   /** Where on its sheet a corner lies. Left out: laid on from the side it faces most. */
   uv?: (i: number, j: number) => [number, number];
   cut?: number;
-  /** The sheet runs in rings round this point of the plan, so many times to a turn: a pan somebody has scoured. */
-  round?: [x: number, z: number, times: number];
+  /** One tone from a row to the next, so that they are bands with an edge; along the row it still changes smoothly. */
+  bands?: boolean;
 }
-type Corner = { p: P; n: P; uv: [number, number] };
+type Corner = { p: P; n: P; uv: [number, number]; d?: P };
 const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
   cross = (a: P, b: P): P => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
   unit = (a: P): P => {
@@ -57,7 +58,7 @@ export function skin(m: Mason, rows: P[][], coat: Coat, dab: Dab, o: SkinOptions
     for (let k = 1; k < q.length - 1; k += 2) {
       const f = [q[0], q[k], q[k + 1], q[Math.min(k + 2, q.length - 1)]],
         d = f.map((v) => {
-          const t = dab(v.p, v.n, over);
+          const t = dab(v.d ?? v.p, v.n, over);
           return typeof t === 'number' ? ([t, c.glow ?? 0] as [number, number]) : t;
         });
       m.quad(f[0].p, f[1].p, f[2].p, f[3].p, c, f.map((v) => v.uv), { nor: f.map((v) => v.n), tint: d.map((v) => v[0]), glow: d.map((v) => v[1]) });
@@ -68,20 +69,11 @@ export function skin(m: Mason, rows: P[][], coat: Coat, dab: Dab, o: SkinOptions
       if (o.skip?.(i, j)) continue;
       const ids = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]] as [number, number][];
       let q: Corner[] = ids.map(([a, b]) => ({ p: at(a, b), n: nor[b][o.closed ? a % wide : a], uv: o.uv?.(a, b) ?? [0, 0] }));
+      if (o.bands) q.forEach((v, k) => (v.d = [0, 1, 2].map((n) => (v.p[n] + q[3 - k].p[n]) / 2) as P));
       if (o.flip) q = [q[1], q[0], q[3], q[2]];
       if (!o.uv) {
         const f = cross(sub(q[2].p, q[0].p), sub(q[3].p, q[1].p)).map(Math.abs);
         for (const v of q) v.uv = f[1] > f[0] && f[1] > f[2] ? [v.p[0] / size, -v.p[2] / size] : f[0] > f[2] ? [-v.p[2] / size, v.p[1] / size] : [v.p[0] / size, v.p[1] / size];
-      }
-      if (o.round) {
-        const [cx, cz, times] = o.round;
-        let first: number | null = null;
-        for (const v of q) {
-          let a = Math.atan2(v.p[0] - cx, v.p[2] - cz) / (Math.PI * 2);
-          if (first === null) first = a;
-          a -= Math.round(a - first);
-          v.uv = [Math.hypot(v.p[0] - cx, v.p[2] - cz) / size + v.p[1] / size, a * times];
-        }
       }
       const y = o.cut;
       if (y === undefined) {
@@ -107,6 +99,26 @@ export function skin(m: Mason, rows: P[][], coat: Coat, dab: Dab, o: SkinOptions
       if (high.length > 2) lay(high, true);
     }
 }
+
+/** The same sheet in fields, every one a blow of the hammer: a tone of its own, light along its lower edge and darker to the top, where the next begins. Closed all round. */
+export function beaten(m: Mason, rows: P[][], coat: Coat, dab: Dab, o: { skip?: (i: number, j: number) => boolean; deep?: number } = {}) {
+  const wide = rows[0].length,
+    c: Coat = { cell: 99, foot: 0, ...coat },
+    deep = o.deep ?? 0.1,
+    uv = [[0, 0], [0, 0], [0, 0], [0, 0]] as [number, number][];
+  for (let j = 0; j < rows.length - 1; j++)
+    for (let i = 0; i < wide; i++) {
+      if (o.skip?.(i, j)) continue;
+      const e = (i + 1) % wide,
+        f = [rows[j][i], rows[j][e], rows[j + 1][e], rows[j + 1][i]],
+        n = unit(cross(sub(f[2], f[0]), sub(f[3], f[1]))),
+        own = 1 + Math.sin(i * 12.9 + j * 78.2) * deep * 0.55,
+        got = dab([0, 1, 2].map((k) => f.reduce((sum, p) => sum + p[k] / 4, 0)) as P, n, true),
+        [tint, glow] = typeof got === 'number' ? [got, c.glow ?? 0] : got;
+      m.quad(f[0], f[1], f[2], f[3], c, uv, { nor: [n, n, n, n], tint: [1.1, 0.7, -1.1, -0.7].map((k) => tone(tint, own + k * deep)), glow: [glow, glow, glow, glow] });
+    }
+}
+const tone = (t: number, k: number) => [16, 8, 0].reduce((n, s) => n | (Math.min(255, Math.round(((t >> s) & 255) * k)) << s), 0);
 
 export interface LimbOptions {
   n?: number;
@@ -167,8 +179,8 @@ export interface HollowOptions {
   /** 0..1 for how much of the roof is there: 1 leaves out all that is nearer to the middle. */
   open?: (x: number, z: number) => boolean;
   cut?: number;
-  /** As for `skin`. */
-  scoured?: SkinOptions['round'];
+  /** In fields, no two the same; so much lighter and darker, 0.1 is plenty. */
+  beaten?: number;
   /** How steeply the roof leaves the wall: 0.5 is round, 1 a tent. */
   bend?: number;
 }
@@ -243,19 +255,29 @@ export function hollow(m: Mason, r: Kit, coat: Coat, dab: Dab, o: HollowOptions)
       return [a, top + (o.crown(a, b) - top) * (1 - (1 - t) ** 2) ** bend, b];
     }));
   }
-  const seg = ring.length;
-  skin(m, rows, coat, dab, {
-    closed: true,
-    cut: o.cut,
-    round: o.scoured,
-    skip: (i, j) => {
+  const seg = ring.length,
+    skip = (i: number, j: number) => {
       const [a, b] = [ring[i % seg].p, ring[(i + 1) % seg].p],
         [x, z] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       if (j < ys.length - 1) return hole(x, (ys[j] + ys[j + 1]) / 2, z, -0.01);
-      const q = rows[j][i % seg],
-        w = rows[j + 1][(i + 1) % seg];
-      return !!o.open?.((q[0] + w[0]) / 2, (q[2] + w[2]) / 2);
-    },
-  });
+      // Nor one that would hang there with nothing on either side of it.
+      const gone = (k: number) => {
+        const [q, w] = [rows[j][(k + seg) % seg], rows[j + 1][(k + 1 + seg) % seg]];
+        return !!o.open?.((q[0] + w[0]) / 2, (q[2] + w[2]) / 2);
+      };
+      return gone(i) || (gone(i - 1) && gone(i + 1));
+    };
+  if (!o.beaten) skin(m, rows, coat, dab, { closed: true, cut: o.cut, skip });
+  else {
+    // Pushed about a little, but for the row where the roof begins and whatever frames a door.
+    const loose = rows.map((row, j) => row.map((p, i): P => {
+      if (j === 0 || j === ys.length - 1 || j === rows.length - 1 || (j < ys.length && clear(ring[i].p[0], p[1], ring[i].p[1]) < 0.7)) return p;
+      const k = j < ys.length + 2 ? 1 : 0.45,
+        [a, b] = [Math.sin(i * 7.3 + j * 3.1) * 0.24 * k, Math.sin(i * 4.7 + j * 9.7) * 0.2 * k],
+        [e, f] = [row[(i + 1) % seg], rows[j + 1][i]];
+      return [0, 1, 2].map((v) => p[v] + (e[v] - p[v]) * a + (f[v] - p[v]) * b) as P;
+    }));
+    beaten(m, loose, coat, dab, { skip, deep: o.beaten });
+  }
   return rows;
 }

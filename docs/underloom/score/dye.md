@@ -38,13 +38,13 @@ Judged from four pictures each by the game's own camera (26 December) and the wa
 6. **The Madder Vat.** Red floor, red wall, red air; the lake and its sparks don't stand out. *Remade*, floor and all: roots, and one of them crosses.
 7. **The Weld Vat.** One mustard fog. Easy to walk, and nothing in it to look at. *Remade*: a dish with its lid on. The soap lies in a ladle over it.
 8. **The Woad Vat.** The best idea of the three, and too dark to see it. *Remade*: a tent of cables on one rod, and the rod lets go.
-9. **The Drying Loft.** The only one with a great shape and a distance; its hung bolts stand about like planks, in pink. *Touch*: one green bolt, the others linen. The lint is not reached.
-10. **The Kermes Wall.** A cliff one can't see is a cliff, all charcoal. *Remake*: pale stone, crimson beads. The patch is not reached.
+9. **The Drying Loft.** The only one with a great shape and a distance; its hung bolts stand about like planks, in pink. *Touched*: one green bolt, which one walks on, to the lint; the others linen.
+10. **The Kermes Wall.** A cliff one can't see is a cliff, all charcoal. *Remade*: pale stone, crimson beads, and past the bridge four ledges more, to the patch.
 11. **Vent Foot.** A good round eye over a grey yard; white holes for windows. *Remade*, more than the touch it was down for: the other three had moved away from it.
-12. **The Boiler.** The size is there, the flame isn't: it is lost behind rails. *Touch*: dark everywhere and one flame seen from both doors.
-13. **The Steam Lift.** Brown planks and nothing to say that it breathes. *Touch*: white steam, one green pipe. *Could be joined* to the Boiler: they are one shaft and its stove, and share one idea.
-14. **The 'Prentice's Room.** Kind, brown, readable. *Touch*: white wash over the lot, and it is done.
-15. **The Sample Book.** The warmest and best lit of them. *Leave*, but for the first look, which is at floorboards.
+12. **The Boiler.** The size is there, the flame isn't: it is lost behind rails. *Remade*, nearly: dark everywhere, a pot on four legs, and one flame seen from both doors.
+13. **The Steam Lift.** Brown planks and nothing to say that it breathes. *Touched*: white steam, one green pipe, and the Boiler's flame at the bottom of it: they are one shaft and its stove.
+14. **The 'Prentice's Room.** Kind, brown, readable. *Touched*: whitewash over the lot.
+15. **The Sample Book.** The warmest and best lit of them. *Left*, but for the first look, which was at floorboards.
 
 Nothing has to be cut. If something must be, the Steam Lift is the one nobody would ask after.
 
@@ -56,6 +56,17 @@ Four rooms that share a wall with one another and must not share anything else. 
 - **The Weld Vat** is the inside of a copper dish with the lid on: floor and roof are two smooth curves that nearly touch at the edge, varnished sour yellow; there isn't a corner in it, and one doesn't walk, one *is poured*. Wide and flat, one ring of daylight round the knob.
 - **The Woad Vat** is a tent of cables over black water: every one of them sags to the same rod, and every few seconds it lets go, and for as long as that lasts one sees how big the room is; one *closes a gap*. Tall and dark, and then not.
 - **The Wax Room** is the inside of a candle: walls that have run, thin enough in places to see a flame through, round a well of light; one *burns* the ways open and climbs. A shaft, pale all over, and the only one where the walls give the light.
+
+## The last phrase: the wall, the loft and the fire
+
+One wall is made again; the other five rooms get the one thing their sentence was missing. None of the six may look like its neighbour through a door.
+
+- **The Kermes Wall** is a cliff somebody has put a roof on: chalk from the floor to the rafters, sweating crimson beads, and wherever there is a bead there is something to stand on; one *follows the red up*, and it pales as one goes. No bricks on it anywhere, and no two ledges alike.
+- **The Drying Loft** is a hall full of sails: linen, white, as long as a mill is high; and one bolt has been in two vats and is green, and somebody has slung it from the stair right across the hall. One *walks on it*.
+- **The Boiler** is a chapel of soot with a pot in it as big as the nave, and under the pot, from either door, one flame. It doesn't get lighter anywhere else.
+- **The Steam Lift** is the chimney over that same fire: white, and a white one can't see to the end of; one green pipe goes up it, and far down through the grate is the flame again, no bigger than a spark. One *is breathed out*.
+- **The 'Prentice's Room** is a brick room that somebody without a colour has whitewashed, all of it, pipe and all, up to the bed.
+- **The Sample Book** has its first page on the floor: every colour there is, laid out at the foot of the steps, each no bigger than a hand, and one place empty.
 
 ## Sluice Head
 
@@ -93,6 +104,7 @@ Four rooms that share a wall with one another and must not share anything else. 
 - **Turn:** The light comes from underneath. He has been standing over it for longer than the room has been black.
 - **Rest:** None. The dark behind the piers is the nearest thing to it.
 - **Leave:** Past him.
+- *As he gives up:* ten seconds, and one stands in it. Day comes in under the vaults, and the red goes down the walls in front of it to its line; it runs in along the grooves; and what is left goes down the drain from its edge to its middle. Then he punts himself back to his place on it.
 - *After `#dyer`:* the light has gone down the drain with everything else. A pale room, larger than one thought, with a wine line round it at three metres, and the door to Sluice Head open.
 - *The danger marks* are limewash on wet stone here: the one thing in the room that isn't red.
 
@@ -170,3 +182,69 @@ Four rooms that share a wall with one another and must not share anything else. 
 - **Rest:** A bed at the foot of a column, in the edge of the day.
 - **Leave:** The round door at the top; or out through one of the two one has melted.
 - *After `#dyer`:* the same. No dye gets in.
+
+## The Kermes Wall
+
+*A cliff of chalk with a roof put over it, sweating crimson, and wherever it sweats there is something to stand on.*
+
+- **Enter:** On flat dark ground. Across it the hill comes in through the wall, white, as high as there is room for.
+- **Question:** What is it that is coming out of it?
+- **Steps:** From red to red, there and back across the face, twelve ledges. It gets paler as one goes.
+- **Turn:** The ninth, the big one: the bridge is overhead now, and the floor is a long way down.
+- **Rest:** The deck at the end of the bridge, in the light of the window.
+- **Leave:** Over the bridge to the loft. Or on up past it, four more, for whoever wants what is at the end of the red; and down again all at once, where the rail is gone, into the sweepings.
+
+## The Drying Loft
+
+*A hall full of white sails with nobody to sail it, and one of them, slung right across, is green.*
+
+- **Enter:** Among linen that hangs from further up than one can see. It is bright, and it is quiet, and there is one thing with a colour.
+- **Question:** Does that hold?
+- **Steps:** Up the stair to where it is made fast. Out on to it. It sags to the middle and climbs again.
+- **Turn:** The middle of the cloth, with sails on both sides and the bath under one.
+- **Rest:** Snell's bench.
+- **Leave:** By the warm door on top, in between the last two sails; the others are on the floor, behind.
+
+## The Boiler
+
+*A pot as big as a nave on four bent legs, and under it one flame, and no other light at all.*
+
+- **Enter:** From below, black walls to both sides, and at the end of them the flame. From above, over a grating, and it is straight down.
+- **Question:** All this, on that?
+- **Steps:** Towards it. The legs come past, the belly goes over one's head, and it gets warm.
+- **Turn:** Under the pot. The only thing in the works that has never been let go out, and it is no taller than one's boot.
+- **Rest:** In the ring of its light, among the mugs.
+- **Leave:** Up round the walls on iron, with the flame through the floor all the way.
+
+## The Steam Lift
+
+*The chimney over that same fire: white, and no end to it, with one green pipe going up.*
+
+- **Enter:** Out of the soot into pale stone, and over that into white. One can count the courses, and the hoops with the rust under them, and then one can't any more.
+- **Question:** Where does it go?
+- **Steps:** Round the walls, four sides to a turn, with a bite out of every side. All of it grows out of the wall, on brick. Or wait on the grate for the breath.
+- **Turn:** On the top landing one looks between one's boots, and there is the flame.
+- **Rest:** The corner landings. It can't reach one there.
+- **Leave:** At the top, by the pumps.
+
+## The 'Prentice's Room
+
+*A brick room that somebody with no colour has whitewashed, pipe and all.*
+
+- **Enter:** Out of the noisiest hall in the works, by a stair, into white.
+- **Question:** Who lives like this?
+- **Steps:** Down, and across a swept floor.
+- **Turn:** Madder turns round, and is the same white as the wall.
+- **Rest:** The bed. This is the room that is for it.
+- **Leave:** By the low door, to the Boiler, which is black.
+
+## The Sample Book
+
+*Every colour there is, on the floor, each no bigger than a hand, and one place empty.*
+
+- **Enter:** Through the wax, on the top step. All of them lie at one's feet, dark to light, violet to red.
+- **Question:** Which one is missing?
+- **Steps:** Down on to them, and across, to the book.
+- **Turn:** The white one. It isn't a gap in the floor. It is what they started from.
+- **Rest:** The bench below the shelves, among other people's choices.
+- **Leave:** Back over the colours.

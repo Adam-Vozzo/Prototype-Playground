@@ -325,6 +325,8 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       }
     } else g.run(0.5, step);
     if (n % 20 === 19) await new Promise((r) => setTimeout(r));
+    // The curtain after a fall takes its time by the clock on the wall, and nobody can move before it is up. A player loses half a second by that, not the fight.
+    for (let i = 0; i < 40 && fell > 0 && input.blocked; i++) await new Promise((r) => setTimeout(r, 20));
     died = f.stage === 'lost' || p.hp <= 0;
     if (f.stage === 'over' || died) break;
     if (out.seconds > most) break;

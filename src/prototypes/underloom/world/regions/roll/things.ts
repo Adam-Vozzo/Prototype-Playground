@@ -120,11 +120,9 @@ export function press(r: Room, at: Mark, turn: number, nip: number) {
 export function dance(r: Room, places: Mark[], won: () => void): Crowd {
   const { game: g } = r,
     n = places.length,
-    // Up the one line and down the other, as sets go: 0 is the bottom of the east line, and the gap begins there.
-    west = places.filter((q) => local(r, q)[0] < 0).sort((a, b) => b.at.z - a.at.z),
-    east = places.filter((q) => local(r, q)[0] > 0).sort((a, b) => b.at.z - a.at.z),
-    line = [...east, ...west.reverse()],
-    top = east.length - 1,
+    // Up the one line and down the other, as sets go, and so the marks are made: 0 is the bottom of the first line, and the gap begins there.
+    line = places,
+    top = n / 2 - 1,
     crowd = woven(r, line.slice(1).map((q, i) => ({ at: q.at, yaw: q.yaw, act: 'dance' as const, kind: (i * 3) % 8, size: 1.02 }))),
     at = crowd.all.map((_, i) => i + 1);
   let gap = 0,
@@ -132,8 +130,10 @@ export function dance(r: Room, places: Mark[], won: () => void): Crowd {
     danced = r.get('danced') ? 99 : 0,
     t = 0,
     ring = 0;
-  // Where the empty place is: two footprints in gilt on the floor.
+  // Where the empty place is: two footprints in gilt on the floor, and the floor dark round them, or the rose would shout them down.
   const print = r.m.part(() => {
+    const on = (i: number, R: number, y: number): P => [Math.sin((i / 18) * tau) * R, y, Math.cos((i / 18) * tau) * R];
+    for (let i = 0; i < 18; i++) r.m.tri([0, 0, 0], on(i, 1.5, 0), on(i + 1, 1.5, 0), loose('plain', 0x180c14));
     for (const s of [-1, 1]) r.m.box(s * 0.22, 0, 0, 0.2, 0.02, 0.5, loose('plain', 0xf0c868, { glow: 0.55 }));
     for (let i = 0; i < 20; i++) {
       const a = (i / 20) * tau;
@@ -190,56 +190,97 @@ export function dance(r: Room, places: Mark[], won: () => void): Crowd {
 
 /* ---------- the lists ---------- */
 
+/** What each says. '+': goes on from the line above it. The first and the last also say what the whole of it is a list of. */
 const LISTS = [
-  ['THE FIRST', '', 'none', '', 'It was', 'only small'],
-  ['THE SECOND', '', 'Rag', 'Tuft', 'Odd Length'],
-  ['THE THIRD', '', 'Bit'],
-  ['THE FOURTH', '', 'Shoddy', '& Mungo', '', 'not to be', 'parted'],
-  ['THE FIFTH', '', 'Wisp'],
-  ['THE SIXTH', '', 'Bit', 'again', '', 'another one'],
-  ['THE SEVENTH', '', 'Oddment'],
-  ['THE EIGHTH', '', 'a boy', 'who would', 'not say'],
-  ['THE NINTH', '', 'a bell', '', 'under it', 'somebody'],
-  ['THE TENTH', '', '', 'Ravel'],
-];
+    ['THE FIRST', 'none', 'It was', '+only', '+small'],
+    ['THE SECOND', 'Rag', 'Tuft', 'Odd', '+Length'],
+    ['THE THIRD', 'Bit'],
+    ['THE FOURTH', 'Shoddy', '+& Mungo', 'not to', '+be parted'],
+    ['THE FIFTH', 'Wisp'],
+    ['THE SIXTH', 'Bit', '+again', 'another', '+one'],
+    ['THE SEVENTH', 'Oddment'],
+    ['THE EIGHTH', 'a boy', '+who would', '+not say'],
+    ['THE NINTH', 'a bell', 'under it', '+somebody'],
+    ['THE TENTH', 'Ravel'],
+  ],
+  /** How wide each is on the sheet. The last is wider: it is read from further off. */
+  STRIP = 128,
+  LAST = 192,
+  SHEET = STRIP * 9 + LAST;
 const inks = ['#5a201c', '#1e2c48', '#3a3814', '#5a201c', '#2c1c38', '#1e2c48', '#5a201c', '#3a3814', '#2c1c38', '#a01c14'];
 /** Ten strips cut from the edges of ten cloths, each worked in its own hand. */
 export function lists(r: Room, at: Mark[]) {
   if (!inBook('selvedges'))
     recipe('selvedges', () =>
-      sheet(1280, 256, (c, rand) => {
+      sheet(SHEET, 256, (c, rand) => {
         LISTS.forEach((text, i) => {
-          const x = i * 128;
+          const x = i * STRIP,
+            wide = i === 9 ? LAST : STRIP,
+            // Between the stitches down the one side and the cut on the other.
+            [l, w] = [x + 21, wide - 21 - 9],
+            font = (px: number) => (c.font = `bold ${px}px Georgia, serif`),
+            fit = (lines: string[], px: number) => {
+              while (px > 9 && lines.some((s) => (font(px), c.measureText(s).width > w - 4))) px--;
+              return px;
+            },
+            line = (s: string, y: number, px: number, lean = 0.04) => {
+              font(px);
+              c.save();
+              c.translate(l + w / 2, y);
+              c.rotate((rand() - 0.5) * lean);
+              c.fillText(s, 0, 0);
+              // The small ones doubled, or the bar of an H falls between two stitches.
+              c.lineWidth = px < 30 ? 1.3 : 0.4;
+              c.strokeStyle = inks[i];
+              c.strokeText(s, 0, 0);
+              c.restore();
+            },
+            run = (y: number) => {
+              for (let k = l + 4; k < l + w - 6; k += 8) c.fillRect(k, y, 5, 3);
+            };
           c.fillStyle = ['#d8cbb0', '#cdbf9e', '#c9c0a8', '#d2c6a4', '#cabd9c', '#d6cab0', '#cfc09a', '#c8c0ac', '#d4c8a8', '#ece2c8'][i];
-          c.fillRect(x, 0, 128, 256);
+          c.fillRect(x, 0, wide, 256);
           // The selvedge itself, down one side, and the cut on the other.
           c.fillStyle = inks[i];
           c.fillRect(x + 6, 0, 4, 256);
           for (let y = 0; y < 256; y += 5) c.fillRect(x + 14, y, 3, 2);
           c.fillStyle = 'rgba(60,44,36,.35)';
-          for (let y = 0; y < 256; y += 3) c.fillRect(x + 122 + rand() * 6, y, 6, 3);
+          for (let y = 0; y < 256; y += 3) c.fillRect(x + wide - 6 + rand() * 6, y, 6, 3);
           c.fillStyle = inks[i];
           c.textAlign = 'center';
-          text.forEach((s, n) => {
-            const last = i === 9 && n === 3;
-            c.font = last ? 'bold 40px Georgia, serif' : n ? `bold ${23 + (i % 3) * 2}px Georgia, serif` : 'bold 15px Georgia, serif';
-            c.save();
-            c.translate(x + 68, last ? 142 : 30 + n * 30);
-            c.rotate((rand() - 0.5) * (last ? 0.12 : 0.05));
-            c.fillText(s, 0, 0);
-            c.restore();
-          });
-          if (i === 9) for (let k = 0; k < 13; k++) c.fillRect(x + 30 + k * 6, 156 + (k % 2), 4, 3);
+          const [head, ...rest] = text;
+          if (i === 9) {
+            line('ENDS', 38, 34, 0.02);
+            line('LEFT OVER', 68, fit(['LEFT OVER'], 34), 0.02);
+            run(80);
+            line(head, 112, 21, 0.02);
+            line(rest[0], 180, fit(rest, 60), 0.08);
+            run(196);
+            return;
+          }
+          const words = rest.map((s) => s.replace('+', '')),
+            px = fit(words, 28 - (i % 3)),
+            step = (s: string) => (s[0] === '+' ? px : px + 13);
+          // Low enough to be read from the step it hangs over.
+          let y = i ? 206 - rest.reduce((sum, s) => sum + step(s), 0) : 30;
+          if (!i) {
+            line('ENDS', y, 23, 0.02);
+            line('LEFT OVER', y + 21, fit(['LEFT OVER'], 23), 0.02);
+            run(y + 29);
+            y += 54;
+          }
+          line(head, y, fit([head], 17), 0.02);
+          words.forEach((s, n) => line(s, (y += step(rest[n])), px));
         });
         // Worked, not written: every line of it is stitches.
-        const { data, width, height } = c.getImageData(0, 0, 1280, 256),
+        const { data, width, height } = c.getImageData(0, 0, SHEET, 256),
           img = c.createImageData(width, height);
         for (let y = 0; y < height; y++)
           for (let x = 0; x < width; x++) {
             const p = (y * width + x) * 4,
               q = ((y & ~1) * width + (x & ~1)) * 4,
-              k = ((x >> 1) + (y >> 1)) % 2 ? 0.93 : 1.03;
-            for (let j = 0; j < 3; j++) img.data[p + j] = data[q + j] * k;
+              k = (((x >> 1) + (y >> 1)) % 2 ? 0.93 : 1.03) / 4;
+            for (let j = 0; j < 3; j++) img.data[p + j] = (data[q + j] + data[q + 4 + j] + data[q + width * 4 + j] + data[q + width * 4 + 4 + j]) * k;
             img.data[p + 3] = 255;
           }
         c.putImageData(img, 0, 0);
@@ -249,8 +290,11 @@ export function lists(r: Room, at: Mark[]) {
     at.forEach((q, i) => {
       const [x, y, z] = local(r, q);
       r.m.at(x, y, z, q.yaw, () => {
-        picture(r, 'selvedges', 2.7, 5.4, [i / 10, (i + 1) / 10], 0, 0.5, 0.06);
-        tube(r.m, [[-1.55, 5.94, 0.08], [1.55, 5.94, 0.08]], 0.07, loose('plain', 0xb99648), { n: 6 });
+        // The last hangs lower, clear of the turns that come in over it.
+        const [w, h, y0] = i === 9 ? [3.1, 4.13, 0.8] : [2.7, 5.4, 0.5],
+          u = (i * STRIP) / SHEET;
+        picture(r, 'selvedges', w, h, [u, i === 9 ? 1 : u + STRIP / SHEET], 0, y0, 0.06);
+        tube(r.m, [[-w / 2 - 0.2, y0 + h + 0.04, 0.08], [w / 2 + 0.2, y0 + h + 0.04, 0.08]], 0.07, loose('plain', 0xb99648), { n: 6 });
       });
     });
   });
@@ -322,8 +366,7 @@ export function firstCloth(r: Room, at: Mark, up: Mark) {
     thread = r.m.part(() => tube(r.m, [[S / 2, 0, 0], [S / 2, top - y - S * 0.7, 0]], 0.03, loose('plain', 0xf4e4b0, { glow: 0.8 }), { n: 5 }));
   r.m.place(cloth, x, y + S * 0.7, z);
   r.m.place(thread, x, y + S * 0.7, z);
-  cloth.skin.uniforms.uLift.value = 1.05;
-  r.m.lamp(x, y + 1.6, z + 2.2, 0xffe2b0, 8, 0.8);
+  r.m.lamp(x, y + 1.6, z + 2.2, 0xffe2b0, 8, 0.3);
   // Its face to the way one comes down, and to the door up there.
   const face = -1;
   thread.node.rotation.y = face;
@@ -331,6 +374,8 @@ export function firstCloth(r: Room, at: Mark, up: Mark) {
     gone = r.flag('#row') ? 1 : 0;
   r.every((dt) => {
     t += dt;
+    // White from his door, and up close no whiter than one can read.
+    cloth.skin.uniforms.uLift.value = 0.5 + 0.6 * T.MathUtils.smoothstep(r.game.player.pos.distanceTo(at.at), 5, 18);
     // One corner is held, so it hangs from that one, and turns.
     cloth.node.rotation.set(0, face + Math.sin(t * 0.31) * 0.2, Math.sin(t * 0.9) * 0.03);
     if (r.flag('#row') && gone < 1) gone = Math.min(1, gone + dt * 0.4);

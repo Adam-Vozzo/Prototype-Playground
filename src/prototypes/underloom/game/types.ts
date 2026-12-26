@@ -512,8 +512,15 @@ export interface Fx {
 }
 
 export interface Sound {
-  /** One-shot. Unknown names are ignored, so call it freely. `at` makes it positional. */
-  play(name: string, at?: V3 | null, opts?: { gain?: number; pitch?: number }): void;
+  /**
+   * One-shot. Unknown names are ignored, so call it freely. `at` makes it positional. `lasts`, seconds: for a warning, which has to be exactly as long
+   * as what it warns of. Say beforehand (`ready`) which lengths there will be.
+   */
+  play(name: string, at?: V3 | null, opts?: { gain?: number; pitch?: number; lasts?: number }): void;
+  /** Have these made now, before anything else, and keep them until the next such list. True when every one that exists can be played at once. */
+  ready?(wanted: { name: string; lasts?: number }[]): boolean;
+  /** Stop a one-shot that is no longer true: a warning whose blow won't come. */
+  cut?(name: string): void;
   /** Continuous layers: 'wind','loom','fire'… 0 stops it. */
   layer(name: string, level: number, at?: V3 | null): void;
   /** 0 calm .. 1 hunted; music follows it. */
