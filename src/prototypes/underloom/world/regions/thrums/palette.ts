@@ -33,7 +33,7 @@ const palettes: Record<string, Palette> = {
   /** Hemp at the end of the day: one port open, gold on the boards under it, plum wherever that doesn't reach. */
   thrumsRope: room(0xc07a54, 0x946c70, 0xc89c84, 0x2c1c34, { fogNear: 18, fogFar: 190, vista: [18, 190], haze: 0xdc9c70, out: undefined, skyTop: 0xd89c78, skyLow: 0xf0b27c, grade: 0.32, faded: 0.05 }),
   /** Tar. What is not in the sun is nearly black, and one thing in it is red. */
-  thrumsTar: room(0x3c342e, 0xae9f8c, 0xd6c8b2, 0x1c1713),
+  thrumsTar: room(0xd8945c, 0x8a7084, 0xc4a094, 0x2a1c2c, { fogNear: 18, fogFar: 260, vista: [20, 340], haze: 0xe0a070, out: undefined, skyTop: 0xd4a488, skyLow: 0xf8c888, grade: 0.32, faded: 0.05 }),
   thrumsHemp: room(0x5e5640, 0xaa9a76, 0xe6d6aa, 0x221e17, { fogFar: 420, sunPower: 3 }),
   thrumsIron: room(0x3c4244, 0xaab4b4, 0xc8d2d0, 0x1c2022),
   thrumsJars: room(0x4e3c20, 0x8c754c, 0xae9a6c, 0x1e170f),

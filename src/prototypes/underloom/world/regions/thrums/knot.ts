@@ -5,6 +5,7 @@
  * pennant hung out at the door above, and the two cords of the same stuff that lead there.
  */
 import { Vector3 } from 'three';
+import { flat, silhouettes, type Side } from './air';
 import { blend } from './dress';
 import { c, k, onWall, shelf, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
@@ -14,8 +15,7 @@ export const SIGNAL = 0x27ae9f;
 const CREAM = 0xf6e6c4,
   HEMP = 0xf8c488,
   timber: Coat = { tex: 'plank', tint: 0x8c6864, solid: 'wood', cell: 2, glow: 0.1 },
-  gloom: Coat = { ...timber, tint: 0x5a4450 },
-  flat = (tint: number, glow = 1): Coat => ({ tex: 'plain', tint, glow, solid: false, cell: 99 });
+  gloom: Coat = { ...timber, tint: 0x5a4450 };
 
 /** Thickness of a course, half of it; where the middle of the rope runs, and how round its corners are. */
 const R = 0.8,
@@ -153,31 +153,19 @@ export function coiled(m: Mason, r: ShapeKit) {
     });
 
   /* What else is kept in here, too deep in it to be more than a shape. */
-  type Side = 'n' | 'e' | 'w' | 's';
-  let behind = 0.03;
-  const line = (side: Side, pts: [number, number][], w: number, tint: number) =>
-      onWall(r, m, side, () => {
-        const z = (behind += 0.004),
-          rim = pts.map(([x, y], i): [P, P] => {
-            const [a, b] = [pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]],
-              l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-              [dx, dy] = [(-(b[1] - a[1]) / l) * (w / 2), ((b[0] - a[0]) / l) * (w / 2)];
-            return [[x - dx, y - dy, z], [x + dx, y + dy, z]];
+  const { line, band, round: disc } = silhouettes(m, r),
+    /** Another coil, or a pile of them: courses with round ends. */
+    pile = (side: Side, x: number, top: number, w: number, tint: number, course = 1.7) => {
+      for (let y = top; y > 7; y -= course) {
+        const h = course / 2,
+          end = (s: number) => Array.from({ length: 5 }, (_, i): [number, number, number] => {
+            const a = ((s < 0 ? i : 4 - i) / 4) * (Math.PI / 2);
+            return [x + s * (w / 2 - h + Math.cos(a) * h), y - h - Math.sin(a) * h, y - h + Math.sin(a) * h];
           });
-        for (let i = 1; i < rim.length; i++) m.quad(rim[i - 1][0], rim[i][0], rim[i][1], rim[i - 1][1], { ...flat(tint), double: true });
-      }),
-    /** Another coil, or a pile of them: courses with round sides. */
-    pile = (side: Side, x: number, top: number, w: number, tint: number, course = 1.7) =>
-      onWall(r, m, side, () => {
-        const z = (behind += 0.006),
-          at = (y: number, q: number): [number, number] => [w / 2 - (course / 2) * (1 - Math.sqrt(Math.max(0, 1 - (q * 2 - 1) ** 2))), y - course + q * course],
-          keep = (v: number) => Math.max(-21.38, Math.min(21.38, v));
-        for (let y = top; y > 7; y -= course)
-          for (let i = 0; i < 6; i++) {
-            const [[a, y0], [b, y1]] = [at(y, i / 6), at(y, (i + 1) / 6)];
-            m.quad([keep(x - a), y0, z], [keep(x + a), y0, z], [keep(x + b), y1, z], [keep(x - b), y1, z], flat(blend(tint, 0x2c2132, i ? 0 : 0.28)));
-          }
-      });
+        band(side, [...end(-1), ...end(1)], tint);
+        line(side, [[x - w / 2 + h, y - course], [x + w / 2 - h, y - course]], 0.16, blend(tint, 0x2c2132, 0.3));
+      }
+    };
   // North: a mast going up out of sight, with its shrouds.
   pile('n', 14, 14.6, 11, 0xc98c66);
   pile('n', 4.6, 11.8, 9, 0xa8766a);
@@ -195,10 +183,8 @@ export function coiled(m: Mason, r: ShapeKit) {
   pile('e', -13, 12.8, 10, 0xb67c66);
   pile('e', 12.6, 15.8, 12, 0x86606a);
   for (const x of [-2.2, -1, 0.2, 1.4]) line('e', [[x, 23.4], [x * 0.7, 13.4]], 0.2, 0x5e4656);
-  onWall(r, m, 'e', () => {
-    const z = (behind += 0.01);
-    for (const [y, w, h, tint] of [[13, 1.9, 2.5, 0x664a56], [13, 0.62, 0.62, 0x9a7068]] as const) m.poly(Array.from({ length: 18 }, (_, i): P => [-0.3 + Math.cos((i / 18) * TAU) * w, y + Math.sin((i / 18) * TAU) * h, z + (w < 1 ? 0.01 : 0)]), flat(tint));
-  });
+  disc('e', -0.3, 13, 1.9, 2.5, 0x664a56);
+  disc('e', -0.3, 13, 0.62, 0.62, 0x9a7068);
   line('e', [[-0.3, 10.6], [-0.3, 9.6], [0.5, 8.9], [0.4, 8], [-0.4, 7.7]], 0.42, 0x664a56);
   // West: hanks on pegs, as long as houses.
   pile('w', 16.4, 11.8, 10, 0x7c5a66);
@@ -339,7 +325,7 @@ export function coiled(m: Mason, r: ShapeKit) {
     // Ribs, and the knees that carry the deck over it.
     for (const x of [1.7, 15.2, 21]) {
       m.box(x, 0, 0.24, 0.8, 23.4, 0.48, { ...gloom, foot: 0.3 }, 'btn');
-      m.box(x, 22.6, 4.7, 0.8, 0.8, 9.2, { ...gloom, solid: false }, 'nst');
+      m.box(x, 22.6, 4.7, 0.7, 0.8, 9.2, { ...gloom, solid: false }, 'nst');
       c.beam(m, [x, 19.8, 0.3], [x, 22.7, 2.6], 0.6, 0.7, { ...gloom, solid: false });
     }
   });
@@ -441,6 +427,7 @@ export function coiled(m: Mason, r: ShapeKit) {
   for (const [x, y, z] of [[-34, 48, 72], [-32, 50, 74]]) m.lamp(x, y, z, 0xffc88a, 190, 24);
   m.lamp(7, 3, -6, 0xffa468, 34, 3.4);
   m.lamp(-6, 13, 8, 0xd8949c, 34, 2);
+  m.lamp(-13, 9, 13, 0xe09c84, 18, 1.6);
 
   r.mark('snarl', 4, 0, -4, Math.atan2(-22.7, 26));
   r.mark('stitch', 4, 0, -4);

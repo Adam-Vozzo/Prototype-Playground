@@ -1,126 +1,16 @@
 /** From the Snarl's hall to the gate of Selvage: Knot Hall, the Slipway, the Toll Road. */
 import type { Shapes } from '../../types';
-import { boards, c, dark, k, marks, net, oak, planks, road, timbers, type Mason, type ShapeKit, type Coat, type P } from './bits';
-import { cart, festoon, hull, milestone, outside, perched, thicket, torn, verge, type Hole } from './dress';
+import { boards, c, dark, k, marks, net, oak, planks, road, type Coat, type P } from './bits';
+import { cart, festoon, milestone, outside, perched, thicket, verge } from './dress';
 import { coiled } from './knot';
-
-/** A deep timber light well between the trusses. The pale panes stop inside the rebate. */
-function rooflight(m: Mason, r: ShapeKit, x: number, y: number, z: number, depth: number, fall: number) {
-  const frame: Coat = { ...dark, solid: false }, reveal = { ...oak, tint: 0xb89e69, solid: false } as Coat;
-  for (const s of [-1, 1]) {
-    m.box(x + s * 4, y - 1.22, z, 0.54, 1.22, depth + 1, frame);
-    m.box(x, y - 1.12, z + s * depth / 2, 7.52, 1.12, 0.5, frame, 'ew');
-    m.box(x + s * 3.7, y - 0.87, z, 0.23, 0.84, depth - 0.42, reveal);
-    m.box(x, y - 0.81, z + s * (depth / 2 - 0.3), 7.25, 0.78, 0.19, reveal);
-  }
-  for (const i of [-2, -1, 0, 1, 2]) {
-    const X = x + i * 1.47;
-    m.quad([X - 0.72, y - 0.1, z - depth / 2], [X + 0.72, y - 0.1, z - depth / 2], [X + 0.72, y - 0.1, z + depth / 2], [X - 0.72, y - 0.1, z + depth / 2], { tint: 0xeae6be, glow: i % 2 ? 0.67 : 0.88, solid: false });
-    if (i < 2) m.box(X + 0.735, y - 0.42, z, 0.13, 0.38, depth - 0.48, frame, 'ns');
-  }
-  const n = fall > 15 ? 3 : 1;
-  for (let i = 0; i < n; i++) m.lamp(x, y - 1 - ((fall - 2) * (i + 0.2)) / n, z, 0xdcebc4, 21, 1.2);
-  r.mark('shaft', x, y - 0.6, z);
-}
+import { slip } from './slip';
 
 const shapes: Shapes = {
   /* 44 x 24 x 44. In at the south, y 0; out at the west, y 18, by what the Snarl leaves hanging. */
   knot: coiled,
 
   /* 64 x 36 x 24. A race for shuttles, on trestles. A cage takes you up over all of it from the east door, and then you run it. */
-  slipway(m, r) {
-    const out = r.doors['th-5'].at;
-    // Tarred boards, and the whole south side open between its posts, down where the boats go out.
-    const tar: Coat = { tex: 'drownedoak', tint: 0x6e6058, solid: 'wood', cell: 4, foot: 0.4 },
-      hole: Hole = ['s', -21, 27, 7, 21];
-    r.floor({ tex: 'plank', tint: 0x6a5c4c, solid: 'wood', cell: 4 });
-    for (const s of ['n', 'e', 'w'] as const) r.wall(s, tar);
-    torn(m, r, hole, tar, { edge: { ...tar, cell: 2 }, posts: 5, cords: 9, hang: 2.6, tint: 0x9a8a6c });
-    timbers(m, r, 'nsew', { every: 10, rails: [11, 22], coat: { ...oak, tint: 0x4c4036 }, skip: (s, x, y) => s === 's' && x > -21.6 && x < 27.6 && y !== 22 });
-    r.ceiling({ ...boards, tint: 0x796755 }, { y: 35.4 });
-    for (const x of [-29, -24.7, -15.3, -7, 1.3, 10.7, 20, 29]) m.box(x, 34.39, 0, 1, 1.01, 22.8, { ...dark, solid: false });
-    // What was built here last, and never went out: a shuttle, red below, on its cradles.
-    hull(m, -11, 6.4, 0, 38, 3.4);
-    for (const x of [-25, -18, -11, -4, 3]) {
-      m.box(x, 0, 0, 0.9, 1.1, 9, { ...oak, tint: 0x4c4036 }, 'b');
-      for (const s of [-1, 1]) c.beam(m, [x, 0.9, s * 3.9], [x, 5.6, s * 3.2], 0.6, 0.6, { ...oak, tint: 0x4c4036 });
-      m.box(x, 1.1, 0, 0.8, Math.max(0.4, 2.1 + Math.abs(x + 11) * 0.03), 2.4, oak, 'b');
-    }
-    for (const [x, z, s] of [[-28, 8, 3.2], [20, -8, 2.8], [18, 8.4, 3]] as const) k.nook(m, null, x, 0, z, 'coils', { s });
-    // Red to the waterline and no further: there are three pots of it left, and one that got stood in.
-    c.stain(m, -2, 0.02, 7.6, 3.6, 0x8a3a30, 0.4);
-    c.clutter(m, 0.4, 0, 7.4, 0.3, ['bucket'], { tint: 0xb4483a, n: 4, wide: 2.4 });
-    c.clutter(m, 14, 0, -9.6, 0.2, ['reel', 'basket'], { n: 6, wide: 4 });
-    c.clutter(m, 24, 0, 9.4, 3, ['basket', 'reel'], { n: 5, wide: 3.4 });
-    // Trestles with a plank across, half planed.
-    for (const [x, z, yaw] of [[14.6, -3.6, 0.1], [13.4, 6.8, -0.25]] as const) m.at(x, 0, z, yaw, () => {
-      m.box(0, 1.3, 0, 7, 0.24, 1, { ...boards, cell: 2 });
-      for (const s of [-1, 1]) for (const t of [-1, 1]) c.beam(m, [s * 2.6, 1.3, t * 0.2], [s * 2.6 + s * 0.2, 0, t * 0.75], 0.2, 0.2, c.deco({ tex: 'wetwood', tint: 0x6a5844 }));
-    });
-    m.lamp(20, 6, -8, 0xffb868, 16, 1.5);
-    m.lamp(-2, 6, -8, 0xffb868, 16, 1.4);
-    for (const [x, z] of [[-13.6, -8.4], [8.8, -8.4], [1.4, 9]]) k.light(m, r, x, 34.8, z, { drop: 2 });
-    // Over the east end the town begins: its floor, lying on its own joists (world/frame.ts puts those in).
-    m.box(22.4, 34.01, 0, 18, 0.3, 22.8, { ...boards, tint: 0x5b6350 }, 'ensw');
-    m.box(13.2, 33.6, 0, 0.5, 1.8, 22.8, oak, 'ns');
-    const deck: Coat = { ...boards, cell: 2 },
-      N = -6.6,
-      S = 6.6,
-      W = 4.4;
-    // Trestles: a beam from wall to wall under both legs, on props.
-    const under = (x: number, y: number) => {
-      // Leave a lane for the rising cage, and the drop into the second net.
-      if (x < -10 || x === 0) {
-        m.box(x, y - 1.1, -6.7, 0.7, 0.8, 9.4, oak, 'n');
-        if (x !== 0) m.box(x, y - 1.1, 7, 0.7, 0.8, 8.8, oak, 's');
-      } else m.box(x, y - 1.1, 0, 0.7, 0.8, 22.8, oak, 'ns');
-      for (const z of x === 0 ? [-9.6] : [-9.6, 9.6]) c.beam(m, [x, y - 1.1, z * 0.7], [x, y - 7, z + Math.sign(z) * 1.6], 0.4, 0.5, { ...oak, solid: false });
-    };
-    const plank = (a: P, b: P, rails = true) => {
-      c.ramp(m, a, b, W, 0.62, deck);
-      if (rails) for (const s of [-1, 1]) c.beam(m, [a[0], a[1] + 0.2, a[2] + (s * (W + 0.3)) / 2], [b[0], b[1] + 0.2, b[2] + (s * (W + 0.3)) / 2], 0.3, 0.9, { ...oak, cell: 3 });
-    };
-    // A beam across to get under: one metre, and a cloth on it to the rails.
-    const low = (x: number, y: number, z: number) => {
-      m.box(x, y + 1.02, z, 0.8, 1.5, W + 1.4, { ...oak, cell: 1.5 });
-      for (const s of [-1, 1]) m.box(x, y - 0.3, z + s * (W / 2 + 0.45), 0.8, 1.4, 0.5, oak);
-    };
-    planks(m, -29.7, 32, 0, 3.4, 22.7, deck, { open: 'w' });
-    plank([-28, 32, N], [-14, 30.7, N]);
-    plank([-8.6, 30, N], [8, 28.3, N]);
-    low(-1.4, 29.3, N);
-    planks(m, 10.4, 28.3, 0, 4.8, 19, deck);
-    plank([8, 28.3, S], [3.6, 27.9, S]);
-    plank([-1.6, 27.3, S], [-4.6, 27, S]);
-    planks(m, -9.6, 26, 7, 10.2, 8.7, deck, { open: 's' });
-    planks(m, -18.4, 26, 7, 7.4, 5, deck);
-    c.beam(m, [-4.75, 26.4, S - W / 2], [-4.75, 26.4, S + W / 2], 0.3, 1.2, oak);
-    for (const [x, y] of [[-24, 31.6], [-15, 30.8], [-7.6, 29.9], [0, 29.1], [10, 28], [-12.4, 26]] as [number, number][]) under(x, y - (x === -12.4 ? 0 : 0.1));
-    // Under each gap a net, and a cord to go back up by.
-    net(m, -11.3, 26.6, N, 7, 6.4, 1.2, [[-15, 29.8, N - 3], [-7.6, 29, N - 3], [-7.6, 29, N + 3], [-15, 29.8, N + 3]]);
-    for (const [x, z] of [[-13.2, N + 1.6], [2.8, S - 1.6]]) m.box(x, 34.62, z, 0.48, 0.78, 0.49, { ...oak, solid: false });
-    k.cord(m, [-13.2, 34.8, N + 1.6], [-13.2, 26.4, N + 1.6], { r: 0.1, hold: 'pole', knots: 4 });
-    net(m, 1, 24, S, 7, 6.4, 1.2, [[-3, 26.64, S - 2], [4, 27.36, S - 2], [4, 27.36, S + 2], [-3, 26.64, S + 2]]);
-    k.cord(m, [2.8, 34.8, S - 1.6], [2.8, 23.8, S - 1.6], { r: 0.1, hold: 'pole', knots: 4 });
-    // The cable the cage hangs from.
-    c.beam(m, [-31.4, 34.9, 0.6], [-26, 34.9, 0.6], 0.5, 0.5, dark);
-    m.box(30.4, 0, 0.6, 0.6, 5.4, 0.6, oak, 'b');
-    // One straight line parallel to the two stops, through the iron yoke 2.7 m above the deck.
-    k.cord(m, [30.4, 0.4, 0.6], [-27.1, 35, 0.6], { r: 0.135, tint: k.hue.old });
-    m.box(30.4, 0.08, 0.6, 0.86, 0.76, 0.86, { ...dark, solid: false });
-    c.beam(m, [30.4, 5.26, 0.6], [31.6, 5.26, 0.6], 0.52, 0.45, { ...oak, solid: false });
-    r.mark('cage', 26, 0.35, 0.6);
-    r.mark('cage', -26.6, 32, 0.6);
-    r.mark('lintwall', -4.7, 27, S, -Math.PI / 2);
-    r.mark('lintwall', -14.8, 26, 7, -Math.PI / 2);
-    r.mark('notion', -20, 26, 7);
-    rooflight(m, r, -20, 35.36, 6, 6, 12);
-    rooflight(m, r, 6, 35.36, 0, 6, 12);
-    k.light(m, r, 29, 0, -9.6, { kind: 'post' });
-    k.light(m, r, out[0] - 2.4, out[1], out[2] - 1.4, { kind: 'post' });
-    // Beside the cage: keep the handle clear and a floor under Farthing when it goes.
-    for (const p of [[29, 0, -6.7], [26, 0, -2.6]] as P[]) r.mark('farthing', ...p);
-  },
+  slipway: slip,
 
   /* 80 x 44 x 36, open. The toll beam from the Post to the town; world/frame.ts makes both. Its top is at y 4, z -9..1. */
   tollroad(m, r) {

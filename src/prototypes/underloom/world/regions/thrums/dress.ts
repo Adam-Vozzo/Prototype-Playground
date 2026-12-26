@@ -203,39 +203,6 @@ export function bundles(m: Mason, r: ShapeKit, n: number, tints: number[], o: { 
     else for (const s of [0, 1.57]) m.card(x, top - h, z, 1.5, h, rnd() + s, { tex: 'threads', tint, cell: 99 });
   }
 }
-/** A shuttle on the stocks: a hull `long` metres from tip to tip along x, `R` its half breadth, open on top where the bobbin goes. Its middle at (x, y, z). */
-export function hull(m: Mason, x: number, y: number, z: number, long: number, R: number) {
-  const n = 18,
-    red: Coat = { tex: 'plank', tint: 0xc24a34, solid: 'wood', cell: 3 },
-    tar: Coat = { tex: 'plank', tint: 0x4a4038, solid: 'wood', cell: 3 },
-    at = (t: number, a: number): P => {
-      const q = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t * 2 - 1), 2.6)), 0.8);
-      return [x + (t - 0.5) * long, y + Math.sin(a) * R * 0.92 * q + (1 - q) * R * 0.4, z + Math.cos(a) * R * q];
-    },
-    // Round from the deck's edge, under the keel, to the other edge.
-    rings: [number, Coat][] = [[0.3, tar], [-0.1, tar], [-0.5, red], [-1.05, red], [-Math.PI / 2, red], [-Math.PI + 1.05, red], [-Math.PI + 0.5, red], [-Math.PI + 0.1, tar], [-Math.PI - 0.3, tar]];
-  for (let i = 0; i < n; i++) {
-    const [a, b] = [0.02 + (i / n) * 0.96, 0.02 + ((i + 1) / n) * 0.96];
-    for (let j = 1; j < rings.length; j++) m.quad(at(a, rings[j - 1][0]), at(a, rings[j][0]), at(b, rings[j][0]), at(b, rings[j - 1][0]), rings[j][1]);
-    // The deck, sunk in the middle third for what it carries.
-    const [p, q] = [at(a, 0.3), at(b, 0.3)],
-      [s, t] = [at(a, -Math.PI - 0.3), at(b, -Math.PI - 0.3)],
-      low = i > 4 && i < 13 ? 1.5 : 0.05,
-      dip = (v: P): P => [v[0], v[1] - low, z + (v[2] - z) * (low > 1 ? 0.72 : 1)];
-    m.quad(dip(p), dip(q), dip(t), dip(s), { ...tar, tint: 0x9a7f5a });
-    if (low > 1) {
-      m.quad(p, q, dip(q), dip(p), { ...tar, tint: 0x7a6448 });
-      m.quad(dip(s), dip(t), t, s, { ...tar, tint: 0x7a6448 });
-    }
-  }
-  // White line, iron tips, and what it was to carry.
-  for (const s of [-1, 1]) {
-    c.tube(m, Array.from({ length: 13 }, (_, i) => at(0.06 + (i / 12) * 0.88, s > 0 ? -0.46 : -Math.PI + 0.46)), 0.09, c.deco({ tex: 'plain', tint: 0xe6dcc0 }), { n: 5, caps: false });
-    const e = at(s > 0 ? 0.975 : 0.025, 0);
-    c.tube(m, [[e[0] - s * 1.6, e[1] - 0.05, z], [e[0], e[1], z], [e[0] + s * 0.9, e[1] + 0.05, z]], (t) => c.mix(0.95, 0.06, t), { tex: 'iron', tint: 0xb0a698, solid: false, cell: 2 }, { n: 8 });
-  }
-  c.tube(m, [[x - long * 0.17, y + R * 0.3, z], [x, y + R * 0.3, z], [x + long * 0.17, y + R * 0.3, z]], (t) => R * (0.34 + Math.sin(t * Math.PI) * 0.18), { tex: 'wound', tint: 0xd8c088, solid: 'cloth', cell: 3 }, { n: 10 });
-}
 /** Between two colours. */
 export const blend = (a: number, b: number, t: number) => [16, 8, 0].reduce((n, s) => n | (Math.round(c.mix((a >> s) & 255, (b >> s) & 255, t)) << s), 0);
 /**

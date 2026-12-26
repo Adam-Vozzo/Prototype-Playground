@@ -101,6 +101,14 @@ const lives: Lives = {
   },
   async slipway(r) {
     lay(r, { 'th-notion-felt': 'notion' });
+    daylit(r, [2, 15, 4], 0xffd8ac, 60, 1.5);
+    motes(r, [-26, 2, -8], [22, 32, 10], 320, 0xffd8a8);
+    // Blades of the evening, where a board is missing: one on to the ship, the rest across the run.
+    beam(r, [-19, 25, 24], [9, -1, -8], 6, 0xffc488, 0.3);
+    for (const [x, w] of [[-26, 1.5], [-17, 1.1], [-3, 1.3], [6, 1]]) beam(r, [x - 5, 35.5, 11.6], [x + 9, 24, -12.4], w, 0xffc888, 0.34, 1.2);
+    const pane = r.m.part(() => r.m.box(0, 0, 0, 48, 14, 0.2, { tex: 'plain', solid: 'stone', cell: 99 }), true);
+    r.m.place(pane, -3, 7, 11.75);
+    pane.node.visible = false;
     const [a, b] = r.marks('cage').map((q) => local(r, q));
     r.ride({
       id: 'cage',
@@ -113,9 +121,9 @@ const lives: Lives = {
       names: ['Go down', 'Go up'],
       build: () => {
         const m = r.m,
-          wood: Coat = { ...k.wood, solid: 'wood' },
-          iron: Coat = { tex: 'iron', tint: 0x55493f, solid: false },
-          strut: Coat = { tex: 'wetwood', tint: 0x9d7650, solid: false };
+          wood: Coat = { tex: 'plank', tint: 0xf0c698, solid: 'wood' },
+          iron: Coat = { tex: 'roving', tint: 0x6a5460, solid: false },
+          strut: Coat = { tex: 'plank', tint: 0xc4927c, solid: false };
         m.box(0, -0.25, 0, 3.2, 0.25, 3.2, wood);
         // The sling goes under the floor. A single yoke straddles the running cable.
         for (const s of [-1, 1]) {
