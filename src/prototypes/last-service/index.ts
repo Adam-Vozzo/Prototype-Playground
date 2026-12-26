@@ -33,7 +33,13 @@ Space   Jump / brake       R / C   Fly up / down
 G   Chase view on foot   T   Change route
 P or Esc   Pause      J   Read warrant
 V   Toggle feedback for comparison`;
-const crest = `<svg class="ls-crest" viewBox="0 0 84 56" fill="currentColor" aria-hidden="true"><path d="M16 26a26 26 0 0 1 52 0H47V1H37v25ZM0 29h84v4H0zm9 7h66v3H9zm11 6h44v2H20z"/><path d="M40 4h4l3 23H37zm-4 30h4l-5 20h-9zm8 0h4l10 20h-9z"/></svg>`;
+// Enamel badge above the timetable. The wings repeat the flying station clock.
+const crest = `<svg class="ls-crest" viewBox="0 0 180 58" fill="currentColor" aria-hidden="true">
+ <path d="M0 7H60L72 22H20L13 17H60L56 13H7Zm180 0h-60l-12 15h52l7-5h-47l4-4h49zM25 26h44l3 5H31zm130 0h-44l-3 5h41zM41 35h29l5 5H48zm98 0h-29l-5 5h27z"/>
+ <g fill="none" stroke="currentColor"><circle cx="90" cy="27" r="25" stroke-width="2"/><circle cx="90" cy="27" r="20" stroke-width="3" stroke-dasharray="1.7 3.536"/>
+ <path d="M90 10v17l7 12" stroke-width="3"/></g><circle cx="90" cy="27" r="3.5"/></svg>`;
+const punchStrip = (n: number) =>
+  `<span class="ls-punch" aria-label="${n} of 3 seals">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'cut' : ''}"></i>`).join('')}</span>`;
 export const mount: MountFn = async (container, { signal }) => {
   useStyles(css, signal);
   const el = document.createElement('div');
@@ -52,7 +58,7 @@ export const mount: MountFn = async (container, { signal }) => {
  <div class="ls-prompts"><div class="ls-read"></div><div class="ls-tip"></div></div>
  <div class="ls-strip">
  <div class="ls-left"><img class="ls-face" alt="" src="${portrait}"><div>IRENA <strong>100</strong><i></i><em></em></div></div>
- <div class="ls-right"><b></b><small></small></div>
+ <div class="ls-right"><b></b><small></small><i class="ls-pointer"></i></div>
  <div class="ls-touch" hidden><button>Use</button><button>Scan</button><button>Draw</button><button>Fire</button></div>
  </div></div></div>
  <div hidden class="ls-card"></div>
@@ -129,8 +135,10 @@ export const mount: MountFn = async (container, { signal }) => {
     depthWrite: false,
   });
   const patch = new T.PlaneGeometry(1.42, 0.94);
-  for (const a of [clerk, ...people]) {
-    const shadow = new T.Mesh(patch, shade);
+  const riderShade = new T.Mesh(patch, shade);
+  riderShade.visible = false;
+  for (const a of [rider, clerk, ...people]) {
+    const shadow = a === rider ? riderShade : new T.Mesh(patch, shade);
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.022;
     a.root.add(shadow);
@@ -257,6 +265,7 @@ export const mount: MountFn = async (container, { signal }) => {
   }
   function switchPage(next: Page) {
     page = next;
+    el.dataset.page = next;
     clear();
     audio();
     hud.hidden = page !== 'live';
@@ -292,21 +301,21 @@ export const mount: MountFn = async (container, { signal }) => {
     cam.position.set(v.x + side * 0.4, v.y + h + 0.05, v.z + side * (cam.aspect < 1 ? 1.81 : 1.75));
     const wide = cam.aspect >= 1.22;
     cam.lookAt(v.x - 0.07 * side, v.y + h - (wide ? 0.12 : 0.3), v.z);
-    cam.fov = wide ? (seated ? 41 : 36) : 54;
-    if (wide) cam.rotateY(-Math.atan((seated ? 0.122 : 0.132) * cam.aspect));
+    cam.fov = wide ? (seated ? 44 : 36) : 54;
+    if (wide) cam.rotateY(-Math.atan((seated ? 0.103 : 0.132) * cam.aspect));
     cam.updateProjectionMatrix();
     keyLight.position.set(v.x - 0.72, v.y + 2.05, v.z + side * 1.1);
     keyLight.intensity = 1.3;
-    keyLight.color.setHex(seated ? 0x80ffaf : 0x76bfff);
+    keyLight.color.setHex(seated ? 0xffdfb6 : 0xd4d9ff);
     rim.position.set(v.x + 0.35, v.y + 2, v.z - side * 0.75);
     rim.intensity = 5;
-    rim.color.setHex(seated ? 0x8fbaff : 0x46ff91);
+    rim.color.setHex(seated ? 0x94a6ff : 0xffdfaf);
     gun.update(dt, time, 0, 0, 0, false);
     rider.root.visible = false;
     city.update(dt, time, phase);
     renderer.render(scene, cam);
   }
-  function talk(who: string, line: string, choices: [string, () => void][]) {
+  function talk(who: string, line: string, choices: [string, () => void][], warrant = false) {
     switchPage('talk');
     speaking = who.startsWith('Night clerk')
       ? clerk
@@ -317,7 +326,7 @@ export const mount: MountFn = async (container, { signal }) => {
           : undefined;
     if (speaking) conversation(0.016);
     sound?.cue('radio');
-    card.innerHTML = `<div class="ls-box"><small>${who}</small><p>${line}</p><div class="ls-choices"></div></div>`;
+    card.innerHTML = `<div class="ls-box"><div class="ls-feed">${warrant ? punchStrip(gates.count) : ''}<small>${who}</small><p>${line}</p></div><div class="ls-choices"></div></div>`;
     choices.forEach(([label, fn]) => button($('choices'), label, fn));
     card.querySelector('button')?.focus({ preventScroll: true });
   }
@@ -325,19 +334,23 @@ export const mount: MountFn = async (container, { signal }) => {
     switchPage(which);
     const first = which === 'title';
     layer.innerHTML = first
-      ? `${crest}<h1>Last<span>Service</span></h1><div class="ls-kicker">Bytom &nbsp; / &nbsp; 04:12 &nbsp; / &nbsp; 2097</div>`
+      ? `${crest}<h1>Last<span>Service</span></h1><div class="ls-kicker">Bytom &nbsp;·&nbsp; 04:12 &nbsp;/&nbsp; 2097</div>`
       : `<small>${which === 'end' ? 'Last service   /   05:00' : 'Bytom   /   Night shift'}</small><h2>${title}</h2>${copy ? `<p>${copy}</p>` : ''}`;
+    const consolePanel = document.createElement('div');
+    consolePanel.className = 'ls-console';
+    consolePanel.append(...Array.from(layer.childNodes));
+    layer.append(consolePanel);
     if (which === 'help' || which === 'paused') {
       const n = document.createElement('div');
       n.className = 'ls-note';
       n.textContent = touch
         ? 'Drag left to move and right to look. Use to talk, mount or dismount. Scan Lis to identify her or hold an inspector in view to jam it. Drag on Fire to aim while charging. Release to shoot. Drag farther to boost. Hold Rise or Lower for altitude. Brake over a deck to park.'
         : instructions;
-      layer.append(n);
+      consolePanel.append(n);
     }
     const list = document.createElement('div');
     list.className = 'ls-list';
-    layer.append(list);
+    consolePanel.append(list);
     if (first) {
       button(list, 'Begin shift', () => start(false), true);
       button(list, 'Controls', () => menu('help', 'Field manual'));
@@ -381,6 +394,8 @@ export const mount: MountFn = async (container, { signal }) => {
     firedAtDom = false;
     checkpoint = retry;
     gates.reset(retry);
+    city.broadcast(null);
+    riderShade.visible = false;
     helped = alert = air = riding = drawn = scan = chip.visible = false;
     vel.setScalar(0);
     p.set(retry ? 0 : -10, retry ? 10 : 0, retry ? -218 : 7.1);
@@ -406,10 +421,13 @@ export const mount: MountFn = async (container, { signal }) => {
       'Silesian Transit   /   Recovery 06',
       step === 'office'
         ? 'Report to the clerk at the night window.'
-        : 'Zofia Lis. Signal operator, implant 719. Last seen in the tiled hall behind the market at Dom. Scan for the carrier wave. Payment on delivery of the chip — one seat on the last train.' +
-            (step === 'carrier' || step === 'return'
-              ? ' The transmitter east of Dom can copy the roll before the clerk erases it.'
-              : ''),
+        : step === 'return'
+          ? 'All forty-six names are on the air. Present implant 719 at the Bytom night window to claim your ticket.'
+          : step === 'carrier'
+            ? 'Return implant 719 to the clerk for one seat. He will erase the other names. The transmitter east of Dom can put the roll on the air first.'
+            : step === 'drop'
+              ? 'Collect implant 719 from the waiting hall. Payment at the Bytom night window.'
+              : 'Zofia Lis, switch operator. Look for the glass ship behind Dom market. Scan for implant 719. Payment on delivery of the chip — one seat on the last train.',
       step === 'carrier'
         ? [
             [
@@ -422,6 +440,7 @@ export const mount: MountFn = async (container, { signal }) => {
             ['Close', live],
           ]
         : [['Close', live]],
+      true,
     );
   }
   function accept() {
@@ -564,7 +583,7 @@ export const mount: MountFn = async (container, { signal }) => {
       case 'Ask about Zofia':
         talk(
           'Commuter   /   Dom',
-          '“Red coat. In the hall, under the sign. She told me to keep my ticket, even after they punched a hole through it.”',
+          '“Red coat. Under the glass ship in the waiting hall. She told me to keep my ticket, even after they punched a hole through it.”',
           [['Leave', live]],
         );
         return;
@@ -580,6 +599,7 @@ export const mount: MountFn = async (container, { signal }) => {
               'Go on air',
               () => {
                 air = true;
+                city.broadcast(time);
                 night = 41;
                 step = 'return';
                 live();
@@ -968,6 +988,15 @@ export const mount: MountFn = async (container, { signal }) => {
     cam.getWorldDirection(dir);
     if (step === 'trace' && gates.update(bp, riding, time)) {
       sound?.cue('chip');
+      if (j)
+        $('task').animate(
+          [
+            { transform: 'translateY(-3px)', filter: 'brightness(1.4)' },
+            { transform: 'translateY(1px)', offset: 0.35 },
+            { transform: 'none', filter: 'none' },
+          ],
+          { duration: 160, easing: 'ease-out' },
+        );
       announce(
         gates.count === 3
           ? 'Transit clearance granted. Keep your pistol stowed.'
@@ -1143,7 +1172,7 @@ export const mount: MountFn = async (container, { signal }) => {
     if (tracing && near && riding) return ['Land at the market', 'Dom', market];
     if (tracing && near)
       return [
-        scan ? 'Hold Lis in view' : 'Scan in the tiled hall',
+        scan ? 'Hold Lis in view' : 'Scan by the glass ship',
         'Dom',
         distance(hall) < 10 ? mark.root.position : hall,
       ];
@@ -1166,8 +1195,9 @@ export const mount: MountFn = async (container, { signal }) => {
         new V(32 * Math.sin(s * Math.PI), 10 * s, -25 - 180 * s),
       ];
     }
-    return home ? ['Return to the clerk', 'Bureau', broker] : ['Find the tiled hall', 'Market', market];
+    return home ? ['Return to the clerk', 'Bureau', broker] : ['Find the glass ship', 'Market', market];
   }
+  let lastReceipt = '';
   function hudFrame() {
     const [task, name, dest] = objective();
     const rel = Math.atan2(p.x - dest.x, p.z - dest.z) - angle;
@@ -1182,15 +1212,30 @@ export const mount: MountFn = async (container, { signal }) => {
       ' m' +
       (delta < -0.95 ? '   R' : '');
     const m = Math.floor(12 + night);
-    const label = `<small>04:${m} · ${step === 'trace' ? 'DOM' : step === 'office' ? 'BYTOM' : step === 'carrier' && !touch ? 'T / ROUTE' : '719'}</small>${task}`;
+    const label = `${punchStrip(gates.count)}<small>04:${m} · ${step === 'trace' ? 'DOM' : step === 'office' ? 'BYTOM' : step === 'carrier' && !touch ? 'T / ROUTE' : '719'}</small>${task}`;
     $('left strong').textContent = String(health);
     hud.dataset.alert = String(health < 37);
-    if ($('task').innerHTML !== label) $('task').innerHTML = label;
+    if (lastReceipt !== label) {
+      $('task').innerHTML = label;
+      lastReceipt = label;
+    }
     $('left i').style.transform = 'scaleX(' + health / 100 + ')';
-    $('left em').style.transform =
-      'scaleX(' +
-      (riding ? bike.speed / 23 : drawn ? charge : scan ? Math.min(1, scanTime / 0.78) : 1) +
-      ')';
+    // A live galvanometer. At rest the service battery shows the number of collected seals.
+    const level = clamp(
+      riding
+        ? bike.speed / 23
+        : drawn
+          ? charge
+          : scan
+            ? scanTime / 0.78
+            : step === 'carrier' || step === 'return'
+              ? 1
+              : gates.count / 3,
+      0,
+      1,
+    );
+    $('pointer').style.transform = `rotate(${240 * level - 120}deg)`;
+    $('left em').style.transform = 'scaleX(' + level + ')';
     $('right b').textContent = riding
       ? Math.round(bike.speed * 3.6) + ' KM/H'
       : scan
@@ -1282,6 +1327,8 @@ export const mount: MountFn = async (container, { signal }) => {
   resize();
   function splash() {
     train.update(-1);
+    riderShade.visible = false;
+    city.broadcast(null);
     if (rider.root.parent !== bike.root) {
       bike.root.add(rider.root);
       rider.root.position.setScalar(0);
@@ -1299,7 +1346,7 @@ export const mount: MountFn = async (container, { signal }) => {
     keyLight.position.copy(bp).add(new V(-2, 2.45, -0.64));
     rim.position.copy(bp).add(new V(1, 2.25, -0.6));
     keyLight.color.setHex(0x9ed2de);
-    rim.color.setHex(0x82ffba);
+    rim.color.setHex(0xffd898);
     keyLight.intensity = 3;
     rim.intensity = 7;
     const d = small ? 8 : Math.max(5.2, 8.7 / cam.aspect);
@@ -1327,7 +1374,8 @@ export const mount: MountFn = async (container, { signal }) => {
       trainTime += dt;
       const t = trainTime;
       const x = 0.84 * Math.max(0, t - 3) ** 2;
-      train.update(t);
+      train.update(t, air);
+      riderShade.visible = true;
       rider.root.position.set(1.8 + x, 0.46, 28.35);
       rider.root.rotation.y = 0.16;
       rider.pose(time, 0, 'idle');
@@ -1336,6 +1384,8 @@ export const mount: MountFn = async (container, { signal }) => {
       mark.root.rotation.y = -0.38;
       mark.pose(time, 0, 'idle', true);
       keyLight.position.set(2 + x, 2.7, 26.8);
+      keyLight.color.setHex(0xffdeb0);
+      rim.color.setHex(0x93baff);
       keyLight.intensity = 5;
       rim.position.set(4, 3, 23);
       rim.intensity = 6;
@@ -1370,7 +1420,7 @@ export const mount: MountFn = async (container, { signal }) => {
       simulate(dt);
       clerk.pose(time, 0, 'idle');
       clerk.root.rotation.y = Math.atan2(broker.x - p.x, broker.z - p.z);
-      keyLight.color.setHex(0x9cdab5);
+      keyLight.color.setHex(0xffe1ba);
       rim.color.setHex(0x8fcfe5);
       keyLight.position.copy(eye);
       keyLight.position.y += 0.52;

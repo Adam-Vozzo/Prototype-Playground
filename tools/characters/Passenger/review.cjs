@@ -22,13 +22,25 @@ const { chromium } = require('playwright');
     r.setScissorTest(true);
     const actors = await Promise.all(['civilian', 'traveller', 'guard'].map(loadActor));
     const clay = new T.MeshStandardMaterial({ color: 0xa79681, roughness: 1 });
+    // Inspect the actual exported soles, including the shorter traveller's scale.
+    for (const [i, actor] of actors.slice(0, 2).entries()) {
+      for (let frame = 0; frame <= 72; frame++) {
+        actor.pose((2 * Math.PI * frame) / (72 * (i ? 6.6 : 7.4)), frame ? 1 : 0, 'idle');
+        actor.root.updateMatrixWorld(true);
+        const feet = ['StepL', 'StepR'].map(
+          (name) => new T.Box3().setFromObject(actor.root.getObjectByName(name), true).min.y,
+        );
+        if (Math.abs(Math.min(...feet)) > 0.0001)
+          throw Error('ground contact ' + i + ' ' + frame + ' ' + feet);
+      }
+    }
     window.turn = (mode) => {
       s.overrideMaterial = mode === 'clay' ? clay : null;
       actors.forEach(({ root, pose }, i) => {
         s.add(root);
         for (let j = 0; j < 6; j++) {
           const a = j * Math.PI * 0.4,
-            h = j === 5 ? 0.45 : 1;
+            h = j === 5 ? (i === 2 ? 0.76 : 0.45) : 1;
           const y = j === 5 ? [1.38, 1.26, 1.22][i] : 0.9;
           const c = new T.OrthographicCamera(-h * 0.8125, h * 0.8125, h, -h, 0.01, 8);
           c.position.set(4 * Math.sin(a), y, -4 * Math.cos(a));

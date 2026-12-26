@@ -61,8 +61,28 @@ def emit(name,pivot=(0,0,0)):
  bpy.context.collection.objects.link(o)
  if name=='Coat':
   bpy.context.view_layer.objects.active=o
+  if not tpose:
+   for label,ids in pads.items():
+    vg=o.vertex_groups.new(name=label)
+    vg.add(list(ids),1.0,'REPLACE')
   sub=o.modifiers.new('Tailoring','SUBSURF');sub.levels=1
   bpy.ops.object.modifier_apply(modifier=sub.name)
+  # Fit the subdivided leather pads to opposite sides of the printed
+  # card. Keep a millimetre slot, even where two fingertips meet.
+  if not tpose:
+   from mathutils import Matrix
+   rotation=Matrix.Rotation(pi,3,'Y') @ Matrix.Rotation(.48,3,'X') @ Matrix.Rotation(-.15,3,'Z')
+   for v in o.data.vertices:
+    if not v.groups:continue
+    sign=1 if v.groups[0].group==1 else -1
+    x,z,y=v.co
+    q=rotation.transposed() @ Vector((x-.2,y-1.394,.72-z))
+    if abs(q.x)>.104 or q.y<-.082 or q.y>.05:continue
+    ramp=min(1,max(0,(q.y+.082)/.023))
+    q.z+=sign*ramp*max(0,.00045-sign*q.z)
+    xx,yy,zz=rotation @ q
+    v.co=(xx+.2,.72-zz,yy+1.394)
+   o.vertex_groups.clear()
  V.clear();F.clear();U.clear()
 def cord(k,path,w):
  axis=Vector(path[1])-Vector(path[0])
@@ -76,6 +96,7 @@ rows=loft(0,[(68,29,22,2),(70,29.6,22.6,2),(84,27,22,4),(96,26,23,6),
  (108,27,24,7),(118,29,24,8),(126,31,24,8),(135,32,23,9),(141,31,22,10),
  (146,30,20,11),(150,24,17,12),(153,16,14,13),(154,10,10,14)],
  gap=lambda i,j:6<=i<10 and (4<=j<12 or 20<=j<28))
+pads={}
 for s in (-1,1):
  mid=16+s*8
  # Start at the highest point on the shoulder. Positive X points to viewer left.
@@ -89,27 +110,85 @@ for s in (-1,1):
  if tpose:
   arm=[(32,139,9,11,12),(43,139,9,10,10),(60,139,9,9,9),(67,139,9,8,8),(82,139,9,6,6),(90,139,9,5,5)]
  elif s>0:
-  arm=[(32,137,10,11.9,12),(36,131,12,11,11),(39,121,18,9,10),(39,117,25,9,9),(38,118,32,9,9),(34,123,43,8,8),(29,129,54,6,6),(26,132,60,5,5)]
+  arm=[(32,137,10,11.9,12),(36,131,12,11,11),(39,121,18,9,10),(39,117,25,9,9),(38,118,32,9,9),(34,123,43,8,8),(29,129,54,6,6),(25,129,61,5,5)]
  else:
-  arm=[(32,136,10,12,12),(36,129,10,11,11),(38,114,11,9,9),(38,105,13,9,9),(35,91,18,8,8),(32,81,23,6,6),(31,78,24,5,5)]
+  arm=[(32,136,10,12,12),(36,129,10,11,11),(37,114,9,9,9),(38,107,10,8.2,8.3),(37,104,15,8.44,8.41),(36,96,20,8,8),(34,86,26,6,6),(34,82,28,5,5)]
  sweep(1,[(s*x,y,z,r,h) for x,y,z,r,h in arm],24,border)
  x,y,z,_,_=arm[-1]
  base=Vector((s*x,y,z))
- reach=Vector((s,0,0) if tpose else (-.38,.25,.82) if s>0 else (.19,-.94,.26)).normalized()
- across=Vector((0,0,1) if tpose else (1,0,.45) if s>0 else (0,.27,1)).normalized()
+ reach=Vector((s,0,0) if tpose else (-.38,.25,.82) if s>0 else (.01,-.91,.39)).normalized()
+ across=Vector((0,0,1) if tpose else (1,0,.45) if s>0 else (-.66,.19,.8)).normalized()
  normal=reach.cross(across).normalized()
+ across=normal.cross(reach).normalized()
  def local(a,b=0,c=0):return tuple(base+a*reach+b*across+c*normal)
  sweep(3,[(*local(a),b,c) for a,b,c in [(-5,6.9,6.9),(-4,7,7),(2,6.2,6.2),(3,6,6)]],14,ref=across)
- sweep(7,[(*local(a),b,c) for a,b,c in [(1,4,3),(5,5.6,3),(9,5.4,2.3),(11,4,1.9)]],14,ref=across)
- for j,length in enumerate([6,8,8.7,7.5]):
-  offset=(j-1.5)*2.42
-  sweep(7,[(*local(9+length*f,offset*(1+.2*f),0 if tpose else -f*f*2),r,r) for f,r in [(0,1.3),(.55,1.12),(.91,.98),(1,.54)]],8,ref=across)
- sweep(7,[(*local(a,b,c),r,r) for a,b,c,r in [(3,3,.5,2),(6,5,.8,1.9),(8,7,1,1.55),(11,7.4,1,.75)]],9,ref=across)
- lead=0 if tpose else s*5
- loft(2,[(13,8.3,8.8,lead,s*13),(19,9,9,lead,s*13),(21,9.6,9.4,lead,s*13),(22,8,8,lead,s*13),(25,9,10,lead,s*13),(34,9,9,lead+2,s*12),(38,8.6,8.6,lead+2,s*12),(39,10,10,lead+3,s*12),(46,9.5,10,lead+5,s*12),(54,10,10,lead+4,s*12),(81,12,14,4,s*12)],20)
- loft(7,[(0,8,15,lead+6,s*14),(2,9,16,lead+6,s*14),(3,8,15,lead+6,s*14),(5,9,16,lead+6,s*14),(8,8.6,14,lead+5,s*14),(11,7.6,10,lead+1,s*13),(16,9,10,lead,s*13),(19,10,10,lead,s*13)],20)
- loft(3,[(14,9,10.4,lead,s*13),(17,9.8,10.9,lead,s*13)],20)
- stud(8,s*13,15,lead+10,2.25)
+ sweep(8,[(*local(a),r,r) for a,r in [(1.65,6.28),(2.06,6.28)]],20,ref=across)
+ # Spread the palm and roll the knuckle line. Oppose the thumb when the
+ # ticket is in his right hand. The underside of the paper is at z=70.
+ palmStart=len(V)
+ sweep(11,[(*local(a),b,c) for a,b,c in [(1,3.6,2.9),(4,4.9,3.22),(7,5.45,2.88),(9.5,5.0,2.32),(10.25,4.04,1.7)]],16,ref=across)
+ for j,length in enumerate([5.9,7.48,8.24,7.35]):
+  offset=(j-1.5)*2.4
+  finger=[]
+  for f,r in [(0,1.38),(.23,1.33),(.48,1.18),(.68,1.08),(.88,1.02),(.98,.83),(1.04,.34)]:
+   if tpose:p=local(8.85+length*f,offset*(1+.19*f))
+   elif s>0:
+    # Turn index and middle pads up against the back of the card.
+    p0=Vector(local(8.5,offset))
+    p1=Vector((19.46+offset,136.4+j*.45,67.84+offset*.11))
+    p2=Vector((19.66+offset,138.6+j,70.25+.49*j))
+    p=p0*(1-f)**2+p1*2*f*(1-f)+p2*f*f
+   else:p=local(8.85+length*f-f*f*1.68,offset*(1+.16*f),f*f*(4.15-.51*j))
+   finger.append((*p,r*.89,r))
+  sweep(11,finger,10,ref=across)
+ if s>0 and not tpose:
+  thumb=[(*local(3.1,2.55,.02),2.57),(*local(6,4,.5),2.42),(26.4,132.3,71.53,2.14),(25.63,134.85,72.64,1.95),(24.75,137.53,73.05,1.64),(24.51,138.42,72.88,1.29),(24.37,138.94,72.92,.55)]
+ else:
+  thumb=[(*local(a,b,c),r) for a,b,c,r in [(3,2.72,.28,2.32),(5.56,4.48,.91,2.03),(7.81,6.41,1.49,1.61),(9.88,7.11,1.69,1.31),(11.13,7.46,1.84,.84),(11.4,7.58,1.86,.32)]]
+ if s>0:pads["fingers"]=range(palmStart,len(V))
+ thumbStart=len(V)
+ sweep(11,[(*p,r,r) for *p,r in thumb],12,ref=across)
+ if s>0:pads["thumb"]=range(thumbStart,len(V))
+ # Peg trousers. Offset the knees over the boot lasts, stack two creases
+ # where the wool breaks and tuck the trousers under the leather straps.
+ lead=0 if tpose else s*6.4
+ knee=lead*.8+5
+ loft(2,[(17,6.8,6.9,lead,s*14),(23,7.76,8.46,lead,s*14),(25,9.48,9.61,lead,s*14),
+ (26.7,9.35,9.49,lead+.4,s*14),(27.65,8.18,8.09,lead+.81,s*14),(29.6,9.16,9.2,lead+.8,s*14),
+ (31,8.12,8.05,lead+1,s*14),(36,7.52,7.68,lead+1.9,s*14),(42,7.94,8.47,knee-1,s*13.75),
+ (44,8.57,8.89,knee-1,s*13.74),(45,7.91,8.4,knee,s*13.33),(47,8.52,9.3,knee+1,s*13),(51,8.92,9.52,knee+1,s*13),
+ (56,9.44,10.67,knee,s*13),(68,11.48,12.8,4+lead*.4,s*12.2),(81,11.9,13.1,4,s*12)],24)
+ # The outsole rises between the heel and forefoot. The dyed cap and
+ # welt follow the same surface as the upper.
+ angle=0 if tpose else s*(.25 if s>0 else .39)
+ def last(x,y,z):
+  return (s*14+x*cos(angle)+z*sin(angle),y,lead+z*cos(angle)-x*sin(angle))
+ def shoe(k,levels):
+  rings=[]
+  for station,(y,w,d,z) in enumerate(levels):
+   ring=[]
+   for j in range(28):
+    a=tau*j/28-pi
+    def arc(t):return abs(t)**.76*(1 if t>0 else -1)
+    depth=z+d*arc(cos(a))
+    # The underside rises at the arch. All sole and upper rings share vertices.
+    arch=1.42*max(0,1-abs(depth-4.6)/4.2) if k==13 and station<2 else 0
+    ring.append(point(last(w*arc(sin(a))*(1+.072*cos(a)),y+arch,depth)))
+   rings.append(ring)
+  shell(k,rings)
+ shoe(13,[(0,8.11,15.68,6.2),(.3,8.46,16,6.2),(2.89,8.67,16.19,6.2),
+ (3.72,8.74,16.32,6.2),(4.28,8.57,16.15,6.2),(4.81,8.37,15.9,6.2),
+ (6,8.33,15.94,6.2),(8.7,8.13,15.18,6.2),(10.19,7.59,13.09,4.3),
+ (12.3,7.14,10,1.35),(15.4,7.21,8.27,.2),(17,7.4,8.12,0),(19.32,8.1,8.94,0),(23,8.86,9.36,0)])
+ shoe(3,[(18,8.25,9.03,0),(19,8.49,9.32,0),(22,8.91,9.67,0),(23.21,8.77,9.65,0)])
+ for i in [0,1]:
+  h=18.56+4*i
+  shoe(12,[(h,8.56+i*.4,9.41+i*.33,0),(h+.36,8.56+i*.4,9.41+i*.33,0)])
+ stud(8,*last(0,20.5,9.53),2.01)
+ stud(7,*last(0,20.5,10.8),.94)
+ for j in range(3):
+  y=12.44+j*1.97
+  cord(12,[last(i,y+.12*i,11.97-j*1.13-i*i*.052) for i in [-4,-2,0,2,4]],.34)
 loft(3,[(140,17,16,15),(149,18,16,16),(154,16,15,16)])
 if not block:
  loft(7,[(91,26.8,23.7,5.8),(93,27,24.3,6),(99,27.2,24.4,6),(100,26.5,23,6)])

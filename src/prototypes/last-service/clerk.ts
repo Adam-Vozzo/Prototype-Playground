@@ -8,6 +8,11 @@ export async function clerk() {
   root.traverse((o) => {
     if (o instanceof T.Mesh) {
       const m = o.material as T.MeshStandardMaterial;
+      if (m.map) {
+        m.map.magFilter = T.NearestFilter;
+        m.map.minFilter = T.NearestMipmapLinearFilter;
+        m.map.needsUpdate = true;
+      }
       // The ticket office has several close coloured lamps. Keep the nap of the
       // coat diffuse and let the brass and the eyes carry painted highlights.
       o.material = new T.MeshLambertMaterial({
@@ -74,12 +79,15 @@ export async function clerk() {
           y = base.getY(i),
           z = base.getZ(i);
         const waist = T.MathUtils.smoothstep(y, 0.82, 1.52);
-        const arm = T.MathUtils.smoothstep(-z, 0.33, 0.6) * T.MathUtils.smoothstep(x, 0.06, 0.21);
+        const arm = T.MathUtils.smoothstep(-z, 0.33, 0.6) * T.MathUtils.smoothstep(x, 0.06, 0.125);
+        // Move the two pinching pads and ticket with the same translation.
+        // Fade the torso shear out before the glove so the paper stays in the grip.
+        const shift = T.MathUtils.lerp(waist, 1, arm);
         position.setXYZ(
           i,
-          x + waist * (lean + 0.034),
-          y + arm * 0.036 * offer + waist * x * 0.074,
-          z - waist * lean - arm * 0.045 * offer,
+          x + shift * (lean + 0.034),
+          y + arm * 0.036 * offer + T.MathUtils.lerp(waist * x * 0.074, 0.015, arm),
+          z - shift * lean - arm * 0.045 * offer,
         );
       }
       position.needsUpdate = true;
