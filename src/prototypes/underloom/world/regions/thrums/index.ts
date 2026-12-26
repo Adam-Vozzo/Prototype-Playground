@@ -97,10 +97,23 @@ const lives: Lives = {
       calls: [[28.6, 0, 3.4], [-30.4, 32, 3.4]],
       names: ['Go down', 'Go up'],
       build: () => {
-        const wood: Coat = { ...k.wood, solid: 'wood' };
-        r.m.box(0, -0.25, 0, 3.2, 0.25, 3.2, wood);
-        for (const s of [-1, 1]) for (const t of [-1, 1]) r.m.bar([s * 1.45, 0, t * 1.45], [0, 3.1, 0], 0.05, { ...k.wood, solid: false }, 5);
-        r.m.lathe(0, 2.9, 0, [[0, 0.2], [0.1, 0.3], [0.3, 0.3], [0.4, 0.2]], 8, { tex: 'iron', tint: 0x6a655c, solid: false });
+        const m = r.m,
+          wood: Coat = { ...k.wood, solid: 'wood' },
+          iron: Coat = { tex: 'iron', tint: 0x55493f, solid: false },
+          strut: Coat = { tex: 'wetwood', tint: 0x9d7650, solid: false };
+        m.box(0, -0.25, 0, 3.2, 0.25, 3.2, wood);
+        // The sling goes under the floor. A single yoke straddles the running cable.
+        for (const s of [-1, 1]) {
+          m.box(0, -0.37, s * 1.42, 3.3, 0.18, 0.28, iron);
+          m.box(0, 2.03, s * 1.42, 3.22, 0.22, 0.25, strut);
+          for (const t of [-1, 1]) {
+            m.box(t * 1.44, -0.18, s * 1.42, 0.24, 2.28, 0.24, strut);
+            m.box(t * 1.44, -0.17, s * 1.42, 0.3, 0.53, 0.3, iron);
+            m.bar([t * 1.44, 2.15, s * 1.42], [0, 2.68, 0], 0.115, iron, 6);
+          }
+        }
+        m.bar([-0.51, 3.01, 0], [0.51, 2.39, 0], 0.23, iron, 8);
+        m.bar([0, 2.68, -0.32], [0, 2.68, 0.32], 0.18, strut, 8);
       },
     });
     const [end, more] = r.marks('lintwall');
