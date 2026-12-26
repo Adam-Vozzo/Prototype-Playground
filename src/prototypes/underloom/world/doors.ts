@@ -435,7 +435,7 @@ export class Door {
       else s.want = both && !(bar && (!s.open || bar === 'held')) ? 1 : 0;
       s.stuck = mine && !both && far < 4 && !this.dead;
     } else {
-      const near = mine && far < (s.open ? 4.4 : 3.3);
+      const near = mine && far < (s.open || (plan.stays && !bar) ? (plan.stays ?? 4.4) : 3.3);
       if (this.seal && (this.seal.t || (near && both && met(plan.needs, (t) => game.player.has(t))))) this.untie(dt);
       // Whatever it wanted a hand for may have come about in some other way.
       else if (near && both && bar === 'sealed' && byHand(plan) && met(plan.needs, (t) => !hands.includes(t) && game.player.has(t))) this.unlatch();

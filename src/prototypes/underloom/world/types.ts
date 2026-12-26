@@ -90,6 +90,8 @@ export interface DoorPlan {
   /** Opening, metres. Default 2.6 x 3. */
   wide?: number;
   high?: number;
+  /** Shutter, latch or seal: once it could be opened it stays up while the hero is this near, metres. Default 4.4. For openings that should feel like one. */
+  stays?: number;
   /** To go from a to b, and from b to a when that differs. */
   needs?: Need;
   back?: Need;
