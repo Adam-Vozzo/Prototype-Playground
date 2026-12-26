@@ -3,8 +3,8 @@ import type { P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { beam, chance, deco, drape, ledge, railing, sag, tau, tube, turned } from '../../kits/common';
 import { bobbin, bobbinStair, hue, kept, nook, pulley, quills, RED, sheet, shelf, slats, spindle, threads, turnedWood, vent, wood } from '../../kits/creel';
-import { bleached, cracks, DYES, racked, gapped, rafters, boards, brace, darker, deck, dusty, lampHung, lampOn, lines, post, press, spot, stack, tie, uprights, walling, warp } from './scaffold';
-import { skeins, stub, trolley, worn } from './dress';
+import { bleached, cracks, day, doorways, drift, DYES, ground, racked, gapped, rafters, boards, brace, darker, deck, dusty, lampHung, lampOn, lines, post, press, spot, stack, tie, uprights, walling, warp } from './scaffold';
+import { litter, skeins, stub, trolley, worn } from './dress';
 import { laced } from '../../../player/holds';
 import { LANES, SPINDLES, STAIR, WEB, WHEEL } from './sites';
 
@@ -13,6 +13,7 @@ const W = Math.PI / 2,
 
 const shapes: Shapes = {
   turning(m, r) {
+    doorways(m, r);
     r.floor(boards);
     // The higher one gets, the more of the afternoon comes in.
     for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
@@ -105,6 +106,7 @@ const shapes: Shapes = {
 
   spindles(m, r) {
     bleached(m, 0.7);
+    doorways(m, r);
     r.floor(boards);
     // Low sun through a wood: the whole west side is off, from the height of a door up.
     for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
@@ -162,7 +164,8 @@ const shapes: Shapes = {
 
   highracks(m, r) {
     bleached(m, 0.55);
-    r.floor({ ...boards, cell: 4 });
+    r.floor({ ...ground, cell: 4 });
+    doorways(m, r);
     for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...walling, cell: 5 }, { reveal: boards });
     // The wind comes in where the boards went: at the west end, and through the roof.
     gapped(m, r, 'w', { ...walling, cell: 5 }, -3, 17, 15, r.h, { planks: 5 });
@@ -234,12 +237,18 @@ const shapes: Shapes = {
     racked(m, r, 'n', -35, 28, 0, 12);
     racked(m, r, 'e', -8, 17, 0, 36);
     worn(m, [[25.6, 16.6], [21.6, 9.6], [-4, 9.6], [-15.4, 6.6], [-16.4, -2]]);
+    // What gets in over the boarding at the west end comes down here, behind the first stair.
+    day(m, r, -11.4, 0, -12, 6.4, { from: 41 });
+    for (const [a, b] of [[[2, 5.4], [20, 5.4]], [[-8, -6.6], [16, -6.6]], [[17, 14.4], [-17, 14.4]], [[20, 2.6], [2, 2.6]]] as [[number, number], [number, number]][]) drift(m, a, b, 0.46);
+    litter(m, 14, 0, 9.6, 3.6, 9);
+    litter(m, -10, 0, 8, 3, 7);
     trolley(m, -6.6, 0, 12, 1.4, { load: [DYES[1], DYES[5], DYES[3]] });
     trolley(m, 25, 0, 0, 0.4, { load: [DYES[4]] });
     skeins(m, [-12, 12, 3.6], [-12, 12, -7.6], 7, { long: 3 });
   },
 
   windgap(m, r) {
+    doorways(m, r);
     // The gallery is as high as the room allows: the view of the town starts only where one looks over the roller.
     const top = r.h - 11.6;
     r.floor(boards);
@@ -303,6 +312,7 @@ const shapes: Shapes = {
 
   washing(m, r) {
     bleached(m, 0.5);
+    doorways(m, r);
     r.floor(boards);
     // A drying floor: no roof to speak of, and the south side off from the height of a man on a ladder.
     for (const s of ['n', 'e', 'w'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
@@ -365,6 +375,7 @@ const shapes: Shapes = {
   },
 
   flue(m, r) {
+    doorways(m, r);
     r.floor(boards);
     // Eight-sided inside, so that the air goes up it whole. The doors are in the four flat bays.
     const cell = { ...walling, cell: 6 };
