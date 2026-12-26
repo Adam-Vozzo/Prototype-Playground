@@ -371,6 +371,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
         // the first place is ready
         first = false;
         wait.show(false);
+        rehearsed();
         if (!straight) return start.show();
       }
       card.replaceChildren(h('span', { class: 'ul-title-thread', 'aria-hidden': 'true' }), h('span', { class: 'ul-title-name' }, title), h('span', { class: 'ul-title-sub' }, subtitle));

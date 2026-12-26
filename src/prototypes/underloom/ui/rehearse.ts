@@ -11,9 +11,7 @@ import { icon } from '../../../lib/icon';
 import { makeGlass } from './glass';
 import { ink } from './pix';
 
-/** Long enough for a busy machine to have painted it, s. */
-const UP = 2.5;
-
+/** Returns what takes it away again. Leave it up as long as the loading screen: a busy machine is late with it. */
 export function rehearse(root: HTMLElement) {
   // A pane of its own with one of every mark on it: the game's is wiped too soon.
   const glass = makeGlass(),
@@ -39,6 +37,5 @@ export function rehearse(root: HTMLElement) {
     h('input', { type: 'range', class: 'ul-range', tabindex: '-1' }),
   );
   root.append(el);
-  const away = setTimeout(() => el.remove(), UP * 1000);
-  return () => (clearTimeout(away), el.remove());
+  return () => el.remove();
 }
