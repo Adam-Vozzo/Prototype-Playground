@@ -50,6 +50,8 @@ function landing(m: Mason, r: ShapeKit) {
   }
   verge(m, [11.2, 0, -17.2], [15.5, 0, -17.2], { hang: 0 });
   verge(m, [20.3, 0, -17], [20.3, 0, -12], { out: Math.PI / 2, hang: 0.4 });
+  // A rail on both sides, where there is nothing but air. Over it, for whoever wants to see what is down there.
+  for (const x of [11, 20.34]) c.railing(m, [[x, 0, -16.7], [x, 0.02, -9.2]], { tint: 0xb8a078, gap: 2.4 });
   const spool = (x: number, y: number, z: number, h: number, w: number, dyed = false) => {
     const hub: Coat = { ...boards, tint: 0xbba283, foot: 0, cell: 99, uv: 2.3 };
     c.turned(m, x, y, z, [[0, w], [0.2, w], [0.26, w * 0.78], [h - 0.26, w * 0.78], [h - 0.2, w], [h, w]], 16, hub, { caps: 'top', cap: { ...floor, tint: 0xf4d39e, glow: 0.18 } });
@@ -62,7 +64,15 @@ function landing(m: Mason, r: ShapeKit) {
     c.turned(m, x, y, z, [[h + 0.016, 0.25], [h + 0.017, 0.21]], 12, trim, { caps: 'top' });
   };
   // A bearer across the gap, let into the beam. The stacked pairs stand on these.
-  for (const x of [11.32, 12.68, 14.78, 16.1]) c.beam(m, [x, -0.24, -12.4], [x, -0.24, -8.87], 0.4, 0.47, pale);
+  for (const x of [11.32, 12.68, 14.78, 16.1, 18.4, 19.9]) c.beam(m, [x, -0.24, -12.4], [x, -0.24, -8.87], 0.4, 0.47, pale);
+  // Gangboards over the bearers, from the landing to the beam: nobody who runs in at the door goes down between the two. They are newer than
+  // the floor, and lie the other way about, a little proud of it, no two the same length.
+  for (let i = 0, x = 10.92; x < 20.4; i++) {
+    const w = Math.min(20.52 - x, 0.74 + ((i * 7) % 5) * 0.09), near = -11.52 + ((i * 5) % 4) * 0.09;
+    m.box(x + w / 2, -0.17, (near - 9.02) / 2, w - 0.035, 0.2 + ((i * 3) % 4) * 0.006, near + 9.02 < 0 ? -9.02 - near : 0.1, { ...floor, tint: c.shade(0xc8a878, 0.86 + ((i * 5) % 7) * 0.035), uv: 2.2 }, 'b');
+    for (const z of [-11.2, -9.5]) for (const s of [-0.2, 0.2]) m.box(x + w / 2 + s, 0.03 + ((i * 3) % 4) * 0.006, z, 0.05, 0.012, 0.05, c.deco({ tex: 'iron', tint: 0x4a4038 }), 'b');
+    x += w;
+  }
   spool(12.4, 0, -13.2, 1.4, 1.2);
   for (const x of [12, 15.44]) {
     spool(x, 0, -10.6, 1.4, 1.1);
