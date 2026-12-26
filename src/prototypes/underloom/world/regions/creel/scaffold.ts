@@ -6,16 +6,16 @@ import type { Coat, Mason, P } from '../../../areas/mason';
 import type { ShapeKit } from '../../types';
 import { THICK } from '../../kit';
 import { beam, chance, deco, dist, joists, ledge, shade, tube } from '../../kits/common';
-import { floor, hue, light, rack, sheet, threads, wall, wood } from '../../kits/creel';
+import { floor, hue, kept, light, rack, sheet, threads, wall, wood } from '../../kits/creel';
 
 export const GRID = 12;
-export const post: Coat = { ...wood, tint: 0x9a7c58, cell: 4, foot: 0.4 };
-export const strap = deco({ tex: 'iron', tint: 0x8d7a62 });
+export const post: Coat = { ...wood, tint: 0x94746c, cell: 4, foot: 0.3 };
+export const strap = deco({ tex: 'iron', tint: 0x7c6468 });
 /** Sheet iron: no pin sticks in it and nobody climbs it. Where a wall has to mean no. */
-export const iron: Coat = { tex: 'iron', tint: 0x7f7263, solid: 'metal', cell: 3 };
+export const iron: Coat = { tex: 'iron', tint: 0xd0a898, solid: 'metal', cell: 3, glow: 0.05 };
 export const boards: Coat = { ...floor, cell: 3 };
 /** Boards that have had eleven generations of afternoon. */
-export const walling: Coat = { ...wall, tint: 0xd8bc8e, cell: 3 };
+export const walling: Coat = { ...wall, tint: 0xc8a08c, cell: 3 };
 export const darker = (c: Coat, k = 0.75): Coat => ({ ...c, tint: shade(c.tint ?? 0xffffff, k) });
 
 /** Grid lines that cross this room, in its own space, at least `edge` in from the wall. */
@@ -50,15 +50,30 @@ export function deck(m: Mason, x0: number, z0: number, x1: number, z1: number, y
   const t = o.thick ?? 0.3,
     w = x1 - x0,
     d = z1 - z0;
-  ledge(m, (x0 + x1) / 2, y - t, (z0 + z1) / 2, w, t, d, { ...wood, foot: 0, cell: 3 }, { top: boards, lip: o.lip ?? 0xf4dcae, open: o.open });
+  ledge(m, (x0 + x1) / 2, y - t, (z0 + z1) / 2, w, t, d, { ...wood, tint: 0x8e6e68, foot: 0, cell: 3 }, { top: boards, lip: o.lip ?? 0xffe6bc, open: o.open });
   const edge = { ...post, cell: 6, foot: 0 },
     rim = 0.36;
+  fringe(m, x0, z0, x1, z1, y - t - rim, o.open ?? '');
   for (const [side, x, z, long, across] of [['n', (x0 + x1) / 2, z0 + 0.19, w, 0], ['s', (x0 + x1) / 2, z1 - 0.19, w, 0], ['w', x0 + 0.19, (z0 + z1) / 2, d, 1], ['e', x1 - 0.19, (z0 + z1) / 2, d, 1]] as const)
     if (!o.open?.includes(side)) m.box(x, y - t - rim, z, across ? 0.32 : long - 0.06, rim, across ? long - 0.7 : 0.32, edge, 't');
   if (o.joist === false) return;
   // They run the short way, and stick out a little, as joists do. The kit lays them from the line towards +z (or -x).
   if (w > d) joists(m, [x0 + 0.5, y - t, z0 + 0.1], [x1 - 0.5, y - t, z0 + 0.1], d - 0.2, deco(darker(wood)), { every: 1.8, w: 0.22, h: 0.34 });
   else joists(m, [x1 - 0.1, y - t, z0 + 0.5], [x1 - 0.1, y - t, z1 - 0.5], w - 0.2, deco(darker(wood)), { every: 1.8, w: 0.22, h: 0.34 });
+}
+/** What hangs down from the edges of a floor: ends of thread that were tied to a joist once, a bunch every few metres, no two as long. */
+function fringe(m: Mason, x0: number, z0: number, x1: number, z1: number, y: number, open: string) {
+  const c = chance(m, x0, y, z1, 61);
+  for (const [side, a, b, at] of [['n', x0, x1, z0 + 0.32], ['s', x0, x1, z1 - 0.32], ['w', z0, z1, x0 + 0.32], ['e', z0, z1, x1 - 0.32]] as const) {
+    if (open.includes(side) || b - a < 3) continue;
+    for (let u = a + 0.6 + c() * 2; u < b - 1; u += 1.6 + c() * 3.4) {
+      const w = 0.35 + c() * 0.5,
+        long = 0.7 + c() ** 2 * 2.2,
+        p = (s: number, h: number): P => (side === 'n' || side === 's' ? [u + s, y + h, at] : [at, y + h, u + s]),
+        q = m.world(...p(0, 0));
+      m.quad(p(-w, -long), p(w, -long * (0.8 + c() * 0.3)), p(w, 0.3), p(-w, 0.3), { tex: 'strung', tint: dusty(kept(q.x, q.y - 4, q.z), 0.5), solid: false, double: true, cell: 9 });
+    }
+  }
 }
 /** From the edge of a deck down to the wall it hangs from. */
 export function brace(m: Mason, edge: P, foot: P) {
@@ -126,26 +141,28 @@ export const lampHung = (m: Mason, r: ShapeKit, x: number, y: number, z: number,
 /** Where a planned thing is to lie: `live` puts out whatever has a mark. */
 export const spot = (r: ShapeKit, id: string, x: number, y: number, z: number, yaw = 0) => r.mark(`item:${id}`, x, y, z, yaw);
 /** The same six as the regions round about see from outside (tools/underloom/anatomy/far.mjs). */
-export const DYES = [0xd0a874, 0xc05a48, 0xb8bcae, 0xd2a040, 0x6f8c9c, 0xc87848];
+export const DYES = [0xecd6a4, 0xd69a90, 0xc4ccb8, 0xe0bc78, 0x8ca4b8, 0xa890b4];
 
-/** While `build` runs, every upright quad of painted bobbins falls apart into panels `high` metres tall, and each gets one thread's colour. */
-export function panels(m: Mason, high: number, build: () => void) {
+/** A colour with wood dust on it, `k` of the way to being only that: close by the boards painted between the bobbins must not be purple too. */
+export const dusty = (c: number, k: number) => [16, 8, 0].reduce((s, b) => (s << 8) | Math.round(((c >> b) & 255) * (1 - k) + ((0xe0c4a0 >> b) & 255) * k), 0);
+/** While `build` runs, every upright quad of painted bobbins falls apart into bays of four, `high` metres tall, and each gets the colour of what is kept there. */
+export function panels(m: Mason, high: number, build: () => void, dust = 0) {
   const quad = m.quad.bind(m);
   m.quad = (a, b, c, d, coat, uv) => {
-    if (coat.tex !== 'racked' || uv) return quad(a, b, c, d, coat, uv);
+    if (coat.tex !== 'spools' || uv) return quad(a, b, c, d, coat, uv);
     const wide = Math.hypot(b[0] - a[0], b[2] - a[2]),
       tall = d[1] - a[1],
-      cols = Math.max(1, Math.ceil(wide / 12 - 0.15)),
+      cols = Math.max(1, Math.round(wide / 4)),
       rows = Math.max(1, Math.round(tall / high)),
       at = (u: number, v: number): P => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * u + (d[i] - a[i]) * v) as P;
     for (let j = 0; j < rows; j++)
       for (let i = 0; i < cols; i++) {
         const [u0, u1, v0, v1] = [i / cols, (i + 1) / cols, (j * high) / tall, j === rows - 1 ? 1 : ((j + 1) * high) / tall],
           w = m.world(...at((u0 + u1) / 2, (v0 + v1) / 2)),
-          k = (Math.imul(Math.floor(w.x / 12) + 40, 73856093) ^ Math.imul(Math.floor(w.z / 12) + 40, 19349663) ^ Math.imul(Math.floor(w.y / high) + 40, 83492791)) >>> 5,
-          out = k % 13 === 4,
-          tint = DYES[k % 6];
-        quad(at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), out ? { ...wood, tint: 0x5c4a36, cell: coat.cell, foot: 0 } : { ...coat, tint });
+          n = Math.max(1, Math.round(high / 2.1)) / 2,
+          s = (i + j) % 2 ? 0.5 : 0;
+        // The boards painted on it lie where the boards of the rack are.
+        quad(at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), { ...coat, tint: dusty(kept(w.x, w.y, w.z), dust) }, [[s, 0], [s + 1, 0], [s + 1, n], [s, n]]);
       }
   };
   build();
@@ -160,7 +177,7 @@ export function stack(m: Mason, x: number, y: number, z: number, w: number, rows
 }
 /** A closed press: boards all round with shelves painted on them, so there is nothing to climb, and a floor on top at y + h. */
 export function press(m: Mason, x: number, y: number, z: number, w: number, h: number, d: number, o: { open?: string } = {}) {
-  panels(m, 4.2, () => m.box(x, y, z, w, h - 0.2, d, { tex: 'racked', tint: 0xdcb88c, solid: 'wood', cell: 3 }, 'tb'));
+  panels(m, 4.2, () => m.box(x, y, z, w, h - 0.2, d, { tex: 'spools', tint: 0xffffff, solid: 'wood', cell: 4, glow: 0.12 }, 'tb'), 0.4);
   ledge(m, x, y + h - 0.2, z, w + 0.4, 0.2, d + 0.4, wood, { top: boards, open: o.open });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.box(x + (sx * (w - 0.2)) / 2, y, z + (sz * (d - 0.2)) / 2, 0.36, h - 0.2, 0.36, post, 'tb');
 }
@@ -254,9 +271,9 @@ export function racked(m: Mason, r: ShapeKit, side: Side, a: number, b: number, 
     tall = rows * high,
     frame = deco({ ...post, cell: 6, foot: 0 });
   onWall(m, r, side, () => {
-    panels(m, high, () => m.quad([u0, y0, 0.05], [u1, y0, 0.05], [u1, y0 + tall, 0.05], [u0, y0 + tall, 0.05], { tex: 'racked', solid: false, cell: 4 }));
-    for (let i = 0; i <= n; i++) m.box(u0 + ((u1 - u0) * i) / n, y0, 0.09, 0.42, tall + 0.1, 0.2, frame, 'nb');
-    for (let j = 0; j <= rows; j++) m.box((u0 + u1) / 2, y0 + j * high - 0.09, 0.075, u1 - u0, 0.18, 0.15, frame, 'new');
+    panels(m, high, () => m.quad([u0, y0, 0.05], [u1, y0, 0.05], [u1, y0 + tall, 0.05], [u0, y0 + tall, 0.05], { tex: 'spools', solid: false, cell: 4, glow: 0.2 }));
+    for (let i = 0; i <= n; i++) m.box(u0 + ((u1 - u0) * i) / n, y0, 0.09, 0.36, tall + 0.1, 0.44, frame, 'nb');
+    for (let j = 0; j <= rows; j++) m.box((u0 + u1) / 2, y0 + j * high - 0.09, 0.16, u1 - u0, 0.16, 0.36, frame, 'new');
   });
 }
 /**
@@ -291,7 +308,7 @@ export function cracks(m: Mason, r: ShapeKit, side: Side, a: number, b: number, 
 export function bleached(m: Mason, k = 0.6) {
   const pale = [1, 0.86, 0.6],
     known = new Map<string, number>(),
-    old = new Set(['rack', 'dustboard', 'beech', 'plank']),
+    old = new Set(['roving', 'beech', 'plank']),
     fade = (coat: Coat, much: number): Coat => {
       if (!old.has(coat.tex ?? '') || coat.glow) return coat;
       const tint = coat.tint ?? 0xffffff,

@@ -8,7 +8,7 @@ import { SUN, SUN_LATER } from '../../../look/sun';
 import { thing } from '../../../game/registry';
 import type { Mark, Room } from '../../types';
 import { beam, deco, tube, turned } from '../../kits/common';
-import { bobbin, hue, threads, turnedWood, wood } from '../../kits/creel';
+import { bobbin, hue, RED, turnedWood, wood } from '../../kits/creel';
 import { boards, strap } from './scaffold';
 import { GAUGE, ROLL, ROLL_LONG, STAIR, WHEEL, type Run } from './sites';
 
@@ -154,7 +154,7 @@ export function stairOnThread(r: Room): { readonly held: boolean; readonly pace:
         const a = from + k * turn,
           y = (k + 1) * rise,
           at: P = [Math.sin(a) * R, y, Math.cos(a) * R];
-        bobbin(m, at[0], y - 1.1, at[2], 1.1, { wide: size / 2.2, tint: threads[0], n: 9, solid: true });
+        bobbin(m, at[0], y - 1.1, at[2], 1.1, { wide: size / 2.2, tint: RED, n: 9, solid: true });
         // A short bearing on the shaft and a cantilever under each tread travel with it.
         turned(m, 0, y - 1.39, 0, [[0, 0.83], [0.08, 0.97], [0.44, 0.97], [0.52, 0.83]], 10, strap, { caps: false });
         beam(m, [0, y - 1.24, 0], [at[0], y - 1.24, at[2]], 0.56, 0.39, arm);

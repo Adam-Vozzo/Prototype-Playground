@@ -2,7 +2,7 @@
 import type { Shapes } from '../../types';
 import { tau } from '../../kits/line';
 import { beam, deco, drape, railing, stair, tube, turned } from '../../kits/common';
-import { bobbin, hue, nook, pulley, shelf, threads, turnedWood, wood } from '../../kits/creel';
+import { bobbin, hue, nook, pulley, RED, shelf, threads, turnedWood, wood } from '../../kits/creel';
 import { bleached, cracks, DYES, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { ends, form, lit, litter, scissors, skeins, slung, trolley, worn } from './dress';
 import { CAGE, LANDINGS } from './sites';
@@ -36,6 +36,7 @@ const shapes: Shapes = {
     deck(m, -28, -11.4, -20.6, 8, 27, { open: 'n' });
     deck(m, -34, -11.4, -20.6, 8, 22, { open: 'n' });
     shelf(m, -30.6, 24.6, -9.4, 3.4, 3, { brackets: 2 });
+    bobbin(m, -30.6, 22, -6.4, 1.3, { tint: RED, wide: 0.6 });
     // The rollers they go round stand out from the floors on arms, so that whoever comes up a thread has room to get off it.
     for (const [x, y, s] of [[8.1, 41.9, 1], [-19.8, 27.1, -1], [-19.8, 21.9, -1], [29.2, 4.1, 1]]) {
       tube(m, [[x, y - 0.2, -7], [x, y - 0.2, 7]], 0.16, { ...turnedWood, solid: 'wood' }, { n: 8 });
@@ -80,7 +81,7 @@ const shapes: Shapes = {
     const rim: [number, number][] = [[-q, R], [q, R], [R, q], [R, -q], [q, -R], [-q, -R], [-R, -q], [-R, q]];
     rim.forEach(([x0, z0], i) => {
       const [x1, z1] = rim[(i + 1) % 8];
-      panels(m, 4, () => m.quad([x0, 0, z0], [x1, 0, z1], [x1, H, z1], [x0, H, z0], { tex: 'racked', tint: 0xdcb88c, solid: 'wood', cell: 3 }));
+      panels(m, 4, () => m.quad([x0, 0, z0], [x1, 0, z1], [x1, H, z1], [x0, H, z0], { tex: 'spools', solid: 'wood', cell: 4 }));
       beam(m, [x0, H - 0.02, z0], [x1, H - 0.02, z1], 0.3, 0.28, { ...wood, tint: 0xe0c698 });
     });
     for (const s of [-1, 1]) m.at(s * 16.6, 0, 0, s * W, () => m.at(0, 0, 1.75, Math.PI, () => stair(m, 0, 0, 0, 5, H, 3.4, { ...wood, cell: 3 }, {})));
