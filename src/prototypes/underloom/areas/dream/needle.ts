@@ -1,6 +1,8 @@
 /** The needle one wakes on: as long as a street, its point down in the mist and its eye up in the white, leaning in towards the town's stern. */
 import * as T from 'three';
 import type { Coat, Mason, P } from '../mason';
+import { giants, farCard } from '../../look/horizon';
+import { palettes } from '../palettes';
 import { deck } from './town';
 
 const TIP = new T.Vector3(5, -32, 66).add(deck),
@@ -28,6 +30,13 @@ export function needle(m: Mason) {
         return [Math.sin(a) * r, t, Math.cos(a) * r * deep];
       }),
     skin = (a: P[], b: P[]) => a.forEach((p, i) => m.quad(p, a[(i + 1) % a.length], b[(i + 1) % a.length], b[i], steel));
+  // Others like her have come to rest out there, and a loom that has other business: pale, and only for where one looks when there is no town.
+  for (const [x, y, z, wide, high, draw] of [
+    [20, -70, -230, 250, 190, giants.heddles],
+    [-240, -80, -40, 170, 230, giants.bobbin],
+    [230, -70, -60, 230, 175, giants.heddles],
+  ] as const)
+    m.group.add(farCard({ at: new T.Vector3(x, y, z).add(deck), width: wide, height: high, color: palettes.dream.far, px: 512, fade: 0.35, toward: deck }, draw));
   m.with(space, () => {
     const neck = LONG - 15,
       stops = [0, 5, 12, 22, 34, 50, 66, 80, neck];

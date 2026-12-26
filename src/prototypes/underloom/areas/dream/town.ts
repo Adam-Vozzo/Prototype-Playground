@@ -6,12 +6,14 @@ import * as T from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import type { Game } from '../../game/types';
 import { makeChunk } from '../../game/solids';
+import { air } from '../../look/air';
 import { texture } from '../../look/paint';
 import { texels } from '../../look/pigments';
 import { DREAMT, type Shaped } from '../../world/bake';
 import { places } from '../../world/plan/places';
 import { Works } from '../../world/works';
 import { sceneryMesh, solidGeometry, type Mason } from '../mason';
+import { palettes } from '../palettes';
 
 const TOWN = 'selvage.town';
 /** Where the town's deck is, in the world: x, y, z of its middle. */
@@ -42,13 +44,15 @@ function faint(name: string): T.Texture {
   for (let i = 0; i < data.length; i += 4) sum += data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11;
   const mean = sum / (data.length / 4);
   for (let i = 0; i < data.length; i += 4) {
-    const v = Math.min(255, 240 + (data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11 - mean) * 0.24);
+    // What is a good deal darker than the rest is a line, and is drawn; the rest is hardly there.
+    const by = data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11 - mean,
+      v = Math.min(255, 248 + by * 0.1 - Math.max(0, -by - 22) * 0.9);
     out[i] = out[i + 1] = out[i + 2] = v;
     out[i + 3] = data[i + 3];
   }
   for (const [x, y, wide, high] of words[name] ?? [])
     for (let r = y; r < y + high; r++)
-      for (let c = x; c < x + wide; c++) out.fill(240, ((h - 1 - r) * w + c) * 4, ((h - 1 - r) * w + c) * 4 + 3);
+      for (let c = x; c < x + wide; c++) out.fill(248, ((h - 1 - r) * w + c) * 4, ((h - 1 - r) * w + c) * 4 + 3);
   return texels(out, w, h, false);
 }
 /** Its pixels, bottom row first, however it was painted. */
@@ -62,9 +66,25 @@ function plain(t: T.Texture): { data: Uint8Array | Uint8ClampedArray; width: num
   return { data, width, height };
 }
 
-/** Puts it up. `stand` adds what is solid of it, once the solids of the area itself are in. */
-export function raise(game: Game, m: Mason, s: Shaped) {
-  const maps = new Map<string, T.Texture>();
+/** Order the triangles by how far they are from a place, near ones first, two metres at a time. */
+function inward(index: Uint16Array | Uint32Array, pos: Float32Array, at: T.Vector3) {
+  const n = index.length / 3,
+    far = new Uint8Array(n),
+    first = new Uint32Array(257),
+    was = index.slice();
+  for (let t = 0; t < n; t++) {
+    const i = was[t * 3] * 3;
+    far[t] = Math.min(255, Math.hypot(pos[i] - at.x, pos[i + 1] - at.y, pos[i + 2] - at.z) / 2);
+    first[far[t] + 1]++;
+  }
+  for (let i = 1; i < 257; i++) first[i] += first[i - 1];
+  for (let t = 0; t < n; t++) index.set(was.subarray(t * 3, t * 3 + 3), first[far[t]]++ * 3);
+}
+
+/** Puts it up. `stand` adds what is solid of it, once the solids of the area itself are in. `last`: where it is left standing longest when it comes undone. */
+export function raise(game: Game, m: Mason, s: Shaped, last: T.Vector3) {
+  const maps = new Map<string, T.Texture>(),
+    drawn: { g: T.BufferGeometry; n: number }[] = [];
   for (const b of s.meshes) {
     const mesh = sceneryMesh(b),
       { uniforms } = mesh.material;
@@ -74,6 +94,8 @@ export function raise(game: Game, m: Mason, s: Shaped) {
       game.renderer.initTexture(uniforms.map.value);
     }
     uniforms.uWorn.value = 0;
+    inward(b.index, b.pos, last);
+    drawn.push({ g: mesh.geometry, n: b.index.length });
     m.group.add(mesh);
   }
   return {
@@ -83,6 +105,11 @@ export function raise(game: Game, m: Mason, s: Shaped) {
         { roots, index } = s.solid,
         chunk = makeChunk(g, MeshBVH.deserialize({ version: 1, roots, index, indirectBuffer: null } as unknown as Parameters<typeof MeshBVH.deserialize>[0], g));
       if (chunk) game.solids.addChunk(chunk);
+    },
+    /** 0 whole, 1 gone: the lines come out from the far end, and the mist closes in over the gaps. */
+    undo(k: number) {
+      for (const { g, n } of drawn) g.setDrawRange(0, Math.round((n / 3) * (1 - k) ** 1.5) * 3);
+      air.uFogRange.value.set(palettes.dream.fogNear * (1 - k) + 4 * k, palettes.dream.fogFar * (1 - k) ** 2 + 16);
     },
     dispose() {
       for (const t of maps.values()) t.dispose();
