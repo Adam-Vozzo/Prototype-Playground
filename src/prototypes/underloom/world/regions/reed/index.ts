@@ -1,5 +1,6 @@
 /** What moves in the Reed: all of it, on one stroke (stroke.ts). Its last two rooms and the people at the end of the row are the story's, in story/last.ts. */
 import * as T from 'three';
+import { blind } from '../../../game/blind';
 import type { Species, V3 } from '../../../game/types';
 import { last } from '../../../story';
 import { helped } from '../../../story/where';
@@ -263,6 +264,14 @@ const rooms: Lives = {
     rings(r);
     r.marks('step').forEach((_, i) => step(r, b, i, () => !!helped[i]?.when(now(r.game))));
     await last.rowend(r);
+    // Oakum is visible from the Batten before the player reaches
+    // the hoops. Prepare the figures while the room is still hidden.
+    const world = r.game.world;
+    if (world && !blind) {
+      // They enter the registry on its next update.
+      const helpers = r.game.things.waiting.filter((e) => e.tags.has('npc'));
+      await Promise.all(helpers.map((e) => world.compile(e.node)));
+    }
   },
   async shed(r) {
     // No sound at all. The light goes along the threads instead, once a stroke.
