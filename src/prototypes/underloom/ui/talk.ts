@@ -132,6 +132,7 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
     const e = speaker;
     focusOf(e, at);
     if (!e.focus) at.y = e.pos.y + e.height * 0.8;
+    at.y -= e.crown ?? 0;
     const half = e.face ?? Math.max(0.3, Math.min(0.85, e.radius * 0.95));
     const d = (half * 1.12) / Math.tan((eye.fov * Math.PI) / 360),
       yaw = e.yaw + 0.42;

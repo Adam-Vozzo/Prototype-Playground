@@ -449,9 +449,23 @@ function button(k: Kit, x: number, y: number, z: number, i: number, back: number
     cell: 9,
     uv: 1.4,
   });
-  for (const a of [-0.2, 0.2]) for (const b of [-0.2, 0.2]) m.lathe(
-    x + a, y + 0.002, z + b, [[0, 0.09], [0.004, 0.09]], 6, { tex: 'iron', tint: 0x2c221a, solid: false, cell: 9 }
-  );
+  // Turned, as buttons are: a rim one feels under one's boots, four holes, and the thread it hung on by, each time another.
+  const flat: Coat = { tex: 'iron', solid: false, cell: 9 },
+    n = 12,
+    round = (r: number, up: number, j: number): P => [x + Math.sin((j / n) * tau) * r, y + up, z + Math.cos((j / n) * tau) * r],
+    ring = (r0: number, u0: number, r1: number, u1: number, tint: number) => {
+      for (let j = 0; j < n; j++) m.quad(round(r1, u1, j), round(r1, u1, j + 1), round(r0, u0, j + 1), round(r0, u0, j), { ...flat, tint });
+    };
+  ring(0.5, 0.004, 0.6, 0.05, 0xb89468);
+  ring(0.6, 0.05, 0.75, 0.04, 0xfff0cc);
+  const hole = 0.17,
+    thread: Coat = { tex: 'rope', tint: [0xc06a4c, 0x5f9c8c, 0x8a6a9a][i % 3], solid: false, cell: 9 };
+  for (const a of [-1, 1]) for (const b of [-1, 1]) m.poly(Array.from({ length: 8 }, (_, j): P => [x + a * hole + Math.sin((j / 8) * tau) * 0.1, y + 0.012, z + b * hole + Math.cos((j / 8) * tau) * 0.1]), { ...flat, tint: 0x2c221a });
+  for (const a of [-1, 1]) i % 2
+    ? m.bar([x + a * hole, y + 0.02, z - hole], [x + a * hole, y + 0.02, z + hole], 0.05, thread, 3)
+    : m.bar([x - hole, y + 0.02 + (a > 0 ? 0.02 : 0), z - a * hole], [x + hole, y + 0.02 + (a > 0 ? 0.02 : 0), z + a * hole], 0.05, thread, 3);
+  // One end of it was never cut off.
+  m.bar([x + hole, y - 0.2, z + hole], [x + hole + 0.1, y - 0.85, z + hole + 0.06], 0.022, thread, 3);
   const t = (back - out - 0.25) / back;
   k.beam([x, y - 0.24, z], [x * t, y - 0.3 - out * 0.7, z * t], 0.16, 0.16, trim);
 }

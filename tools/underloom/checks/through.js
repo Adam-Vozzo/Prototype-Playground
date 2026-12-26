@@ -55,6 +55,11 @@ for (const id of mine) {
       await d.wait(0.3);
       const t = d.time;
       if (await d.walk(b.id, a.id)) good.push(`${a.id} > ${b.id} ${Math.round(d.time - t)} s`);
+      else {
+        // A door that waits for something to happen isn't open before it has: say what, so that nobody looks for a fault in the room.
+        const wants = [...new Set((atlas.need(b, id) ?? []).flat().filter((t) => t[0] === '#' && !d.g.save.events[t]))];
+        if (wants.length) d.fail(`${a.id} > ${b.id}: ${b.id} opens at ${wants.join(' or ')}, which hasn't happened here; ask again with events=${[...list('events'), ...wants.map((t) => t.slice(1))].join(',')}`);
+      }
     }
   walked[id] = good.join(', ') || 'nothing';
   for (const t of d.w.here.trouble) d.fail(t);

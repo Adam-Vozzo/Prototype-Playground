@@ -205,7 +205,7 @@ function wash(r: Room, k: Kit, pim: Standing): (dt: number) => void {
     const y = r.p(0, 0, 0).y + FLOOD * level - (level > 0 ? 0 : 0.2);
     for (let i = 0; i < surface.count; i++) surface.setY(i, y);
     surface.needsUpdate = true;
-    for (const e of edges) (e.position.y = FLOOD * (level - 1)), (e.visible = level > 0.5);
+    for (const e of edges) (e.position.y = FLOOD * (level - 1)), (e.visible = level > 0.03);
     for (const z of pools) (z.box.max.y = y), (z.on = level > 0.15);
     if (Math.random() < dt * 5) game.fx.burst('splash', drain, { count: 2, speed: 1.4 });
     if (level > 0) return;

@@ -19,6 +19,8 @@ export interface Body {
   room: number;
   /** How wide and how high nobody gets through them, hero or camera. None: where they are stood has something for it. */
   solid?: [radius: number, height: number];
+  /** Taller above the face than most: how much higher the picture looks while they talk, so that all of the head is in it. */
+  crown?: number;
   /** What a blow lands on: the sound it makes, and what flies off. */
   struck: [sound: string, pitch: number, burst: string, color: number];
   /** How it answers a blow, and whether you can bounce off it. */
@@ -51,7 +53,7 @@ export const bodies: Record<Who, Body> = {
   },
   hob: {
     name: 'Sexton Hob', load: get(() => import('../models/Hob.glb?url'), async () => (await import('./hob')).hob),
-    radius: 0.48, height: 2.3, room: 1.9, solid: [0.5, 2.25], struck: ['bell-low', 0.8, 'dust', 0x9a8c78], turned: 'clink', pogo: true, lift: 1.6,
+    radius: 0.48, height: 2.75, crown: 0.42, room: 1.9, solid: [0.5, 2.25], struck: ['bell-low', 0.8, 'dust', 0x9a8c78], turned: 'clink', pogo: true, lift: 1.6,
   },
   wray: {
     name: 'Teasel Wray', load: get(() => import('../models/Wray.glb?url'), async () => (await import('./wray')).wray),
