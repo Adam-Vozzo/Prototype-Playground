@@ -26,7 +26,7 @@ export const garden: Shape = (m, r) => {
     // Trodden flat where people go, and in front of the doors.
     ground = once((x, z) => {
       // Away from the way it begins to fall at once, so that one sees the rows from the door.
-      const field = smooth(mix(-1, 2.2, smooth(1.6, 4.4, off(x, z))), -4.4, z),
+      const field = smooth(mix(-1, 3.8, smooth(1.6, 4.4, off(x, z))), -4.4, z),
         free = smooth(1.5, 3.2, off(x, z)) * smooth(-19, -16.6, z);
       return mix(raw(x, z), 0, field * smooth(1.2, 2.4, off(x, z))) + rib(x) * free * mix(0.5, 0.85, field);
     }),

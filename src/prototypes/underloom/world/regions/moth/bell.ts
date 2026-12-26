@@ -76,7 +76,7 @@ export const lantern: Shape = (m, r) => {
   m.box(-7.62, 9, -2.7, 3.36, 1, 8.3, { tex: 'corduroy', tint: 0xa8687c, solid: 'cloth', cell: 2 });
   tube(m, spline([[-6, 9.7, -6.7], [-5.86, 9.72, -2.7], [-6, 9.7, 1.3]], 10), () => 0.26, deco({ tex: 'corduroy', tint: 0xc88890, uv: 1.4 }), { n: 6 });
   stripe(m, [[-7.6, 10, -6.4], [-7.6, 10, 1]], -0.9, 0.2);
-  thread(m, -5.5, 0.2, 10.7, -2.7, Math.PI / 2);
+  thread(m, -5.5, 0.2, 10.1, -2.7, Math.PI / 2);
 
   /* The bell: big enough to walk in by, where a piece of it is out. */
   const { R } = BELL,

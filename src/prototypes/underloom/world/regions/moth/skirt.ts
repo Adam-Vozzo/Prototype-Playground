@@ -18,6 +18,8 @@ export const market: Shape = (m, r) => {
     s = swell(r),
     from = (x: number, z: number) => Math.hypot((x - SKIRT.x) / SKIRT.rx, (z - SKIRT.z) / SKIRT.rz),
     square = (x: number, z: number) => smooth(1.2, 1, from(x, z)),
+    // How wide it is at a height: 1 at the hem, hardly anything at the band.
+    wide = (y: number) => 0.13 + 0.87 * Math.cos((Math.PI / 2) * Math.max(0, Math.min(1, y / SKIRT.top)) ** 1.25),
     ways = [down, up],
     raw = draped(ways, (x, z) => s(x, z, 8) * 0.5, 2.2),
     ground = once((x, z) => mix(raw(x, z), 0, square(x, z) * Math.min(keep(up, x, z), keep(down, x, z))));
@@ -25,13 +27,13 @@ export const market: Shape = (m, r) => {
     step: 1.2,
     uv: 2.4,
     dry: true,
-    coat: (x, z) => ({ tex: from(x, z) < 1 ? 'herringbone' : 'heather', solid: 'cloth', foot: 0 }),
-    soft: (x, z, _y, lean) => {
+    coat: (x, z, y) => ({ tex: from(x, z) < wide(y) ? 'herringbone' : 'heather', solid: 'cloth', foot: 0 }),
+    soft: (x, z, y, lean) => {
       const on = smooth(2.6, 0.7, Math.min(down.at(x, z).off, up.at(x, z).off)),
-        inn = smooth(1.04, 0.94, from(x, z)),
+        inn = smooth(1.04, 0.94, from(x, z) / wide(y)),
         // What comes out by the slit lies on the ground there.
         spill = Math.exp(-(((x + 11.4) / 3.4) ** 2) - ((z + 1.6) / 4) ** 2);
-      return { tint: blend(blend(blend(blend(0x4a3a64, 0x261a38, smooth(0.4, 1.4, lean) * 0.7), 0xb898bc, on * 0.75), 0xf0a888, spill * 0.7), 0xeed2c8, inn), glow: 0.1 * inn + 0.16 * spill };
+      return { tint: blend(blend(blend(blend(0x66527e, 0x2c1e40, smooth(0.5, 1.6, lean) * 0.6), 0xb898bc, on * 0.75), 0xf0a888, spill * 0.7), 0xeed2c8, inn), glow: 0.1 * inn + 0.16 * spill };
     },
   });
   stitching(m, ground, down.pts.filter((p) => p[2] < 13), { side: 1.5, tint: 0xd896a6, every: 2.4 });
@@ -49,7 +51,6 @@ export const market: Shape = (m, r) => {
 
   /* The crinoline. */
   const { top, slit } = SKIRT,
-    wide = (y: number) => 0.13 + 0.87 * Math.cos((Math.PI / 2) * Math.max(0, Math.min(1, y / top)) ** 1.25),
     gap = (y: number) => (y < slit ? SKIRT.gap * (1 - Math.max(0, y) / slit) ** 0.5 : 0),
     // Between one hoop and the next it hangs in a little, and in flutes.
     slack = (y: number) => {
@@ -110,9 +111,10 @@ export const market: Shape = (m, r) => {
 
   /* What is under it. */
   k.button(m, 1.4, 0.02, -5.4, 5.2, { thick: 0.24, thread: red });
-  k.stallTable(m, r, -5.4, 0, -10.4, { yaw: 0.3 });
-  k.stallTable(m, r, 1.6, 0, -11.6, { yaw: 0 });
-  k.stallTable(m, r, 7, 0, -10, { yaw: -0.4 });
+  // Low, and far enough off that whoever is behind one sees who has come, and that what is pushed across the mat doesn't end up under it.
+  k.stallTable(m, r, -5.1, -0.26, -9.5, { yaw: 0.3 });
+  k.stallTable(m, r, 1.6, -0.26, -10.7, { yaw: 0 });
+  k.stallTable(m, r, 6.7, -0.26, -9.1, { yaw: -0.4 });
 
   /* And outside. */
   post(m, r, 3.2, 8, 13.2, { h: 2.8 });
@@ -126,7 +128,6 @@ export const market: Shape = (m, r) => {
   }
   k.nook(m, r, -13, ground(-13, -12.6), -12.6, 'mushrooms', { s: 2.4 });
   k.nook(m, r, -12.6, ground(-12.6, 9), 9, 'mushrooms', { s: 2.4 });
-  k.button(m, 5.4, ground(5.4, 8) + 0.05, 8, 1.6, { tilt: 0.2, tint: 0xa8949c });
   hung(m, r, 5, 12, 15.5, (x, z) => from(x, z) > 1.05);
 
   // The Three's stall: three metres of flat floor against the west side.
@@ -135,7 +136,7 @@ export const market: Shape = (m, r) => {
   r.mark('trader', -5.9, 0, -12, 0.3);
   r.mark('trader', 1.6, 0, -13.3, 0);
   r.mark('trader', 7.7, 0, -11.6, -0.4);
-  r.mark('mo-pin-market', 6.4, 1.2, -8.6);
-  r.mark('pin-shown', 6.8, 0.8, -9.3);
+  r.mark('mo-pin-market', 6.4, 0.95, -8.6);
+  r.mark('pin-shown', 6.8, 0.54, -9.3);
   for (const [x, z] of [[-1.6, -1.6], [5.4, -2.6], [4.6, -8]]) r.mark('goer', x, 0, z);
 };
