@@ -1,5 +1,5 @@
 /** What the Treaders left in their streets when the water came: a tram, lanterns on wires, benches, and the iron that carries the shaft. */
-import { beam, deco, iron, k, oak, shade, stone, tilted, turned, type Coat, type Kit, type Mason, type P } from './bed';
+import { beam, deco, HUE, iron, k, oak, shade, stone, tilted, tube, turned, type Coat, type Kit, type Mason, type P } from './bed';
 
 /** A tramcar standing on its rails, along x, `lit` if somebody is still waiting for it to go. */
 export function tramcar(m: Mason, r: Kit, x: number, y: number, z: number, o: { yaw?: number; long?: number; roll?: number; lit?: boolean } = {}) {
@@ -131,3 +131,29 @@ export function reel(m: Mason, x: number, y: number, z: number, s: number, tint:
   turned(m, x, y + s * 0.2, z, [[0, s * 0.36], [s * 0.12, s * 0.42], [s * 0.5, s * 0.42], [s * 0.62, s * 0.36]], 14, { tex: 'twist', tint, solid: 'cloth', cell: s });
   turned(m, x, y + s * 0.82, z, [[0, s * 0.3], [s * 0.06, s * 0.5], [s * 0.2, s * 0.5]], 14, { ...oak, tint: 0xd8c49c, cell: 99 });
 }
+/**
+ * The print of a shoe, `L` long, for a floor or a wall: a heel and a sole, flat. It lies at (x,y,z) with its toe towards `yaw`; `up` stands it against
+ * a wall that faces `yaw`, toe up. `side` 1 is a left one, -1 a right one.
+ */
+export function sole(m: Mason, x: number, y: number, z: number, yaw: number, L: number, side: 1 | -1, coat: Coat, up = false) {
+  const c = deco(coat),
+    n = 12,
+    // Heel, then the sole: how far along, how far over, and half how wide and long.
+    parts: [number, number, number, number][] = [[-0.36, 0.02, 0.115, 0.14], [0.14, -0.03, 0.17, 0.33]],
+    build = () => {
+      for (const [t, over, w, l] of parts) {
+        const at = (i: number): P => {
+          const a = (i / n) * Math.PI * 2,
+            v = Math.sin(a);
+          // Narrower towards the heel, and leaning in at the toe.
+          return [side * L * (over + Math.cos(a) * w * (t > 0 ? 1 + v * 0.24 : 1) - (t > 0 ? v * 0.05 : 0)), 0, -L * (t + v * l)];
+        };
+        const mid: P = [side * L * over, 0, -L * t];
+        for (let i = 0; i < n; i++) side > 0 ? m.tri(mid, at(i), at(i + 1), c) : m.tri(mid, at(i + 1), at(i), c);
+      }
+    };
+  if (up) tilted(m, x, y, z, yaw, Math.PI / 2, 0, build);
+  else tilted(m, x, y, z, yaw + Math.PI, 0, 0, build);
+}
+/** Pink wool, as thick as a leg. It has come off a slipper, and goes from the First Sump to whoever is at the end of it. */
+export const wool = (m: Mason, pts: P[], thick = 0.15) => tube(m, pts, thick, deco({ tex: 'twist', tint: HUE.wool, glow: 0.55, cell: 99 }), { n: 5 });

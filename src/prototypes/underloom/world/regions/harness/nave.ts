@@ -200,12 +200,38 @@ const shapes: Shapes = {
 
   choir(m, r) {
     base(m, r, { ...marble, tint: 0x8b91ae, glow: 0.23 });
-    shell(m, r, { s: row(r, 's', { y: 3, w: 3.4, h: 21, power: 1.3 }, { from: -5 }), e: row(r, 'e', { y: 3, w: 3, h: 21, power: 1 }) },
-      { coat: { ...plaster, tint: 0x8eafc8, glow: 0.32, cell: 4 } });
+    // The walls fold up like two open wings behind the stalls.
+    // The first two stalls carry the tune. After the Court all
+    // the feathers catch the gold and every stall can answer.
+    const sung = r.flag('#provost');
+    shell(m, r, {}, { rails: [], posts: false, coat: { ...boards, tint: 0x7899aa, glow: 0.38, cell: 5 } });
     lid(m, r, { coat: { tint: 0xbfd2df, glow: 0.3 } });
     r.mist(0, 0, 0, 38, 30, 38, 0xa7c4e3, 0.0058);
     r.mark('spawn.ha-4', -15.05, 16.02, 0.3, 1.19);
-    porches(m, r);
+    for (const s of ['s', 'e', 'w'] as const) onWall(m, r, s, () => {
+      for (let i = -7; i <= 7; i++) {
+        if (s === 'w' && Math.abs(i) < 2) continue;
+        const x = i * 2.27, toe = 3 + 10 * (Math.abs(i) / 7) ** 1.8;
+        const feather = (t: number, w: number): P => [
+          x * (0.66 + 0.34 * t) + w * (0.16 + Math.sin(t * 2.17) * 1.08),
+          toe + t * (27.36 - toe), 0.16 + (1 - w * w) * 0.57 + Math.sin(t * Math.PI) * 0.18,
+        ];
+        for (const sign of [-1, 1]) for (let j = 0; j < 5; j++)
+          m.quad(feather(j / 5, 0), feather(j / 5, sign), feather((j + 1) / 5, sign), feather((j + 1) / 5, 0),
+            deco({ tex: 'greyfelt', tint: sign < 0 ? 0xbad8de : 0x729baa, glow: 0.47, double: true }));
+        m.bar(feather(0, 0), feather(1, 0), sung ? 0.14 : 0.07, deco({ tint: sung ? 0xffbb32 : 0xffecbf, glow: sung ? 1 : 0.74 }), 4);
+        if (sung) {
+          for (let j = 0; j < 5; j++) m.bar(feather(j / 5, -1), feather((j + 1) / 5, -1), 0.082, gilt, 4);
+        }
+        if (i % 3 === 0) m.lamp(x * 0.83, toe + 4, 1.6, 0xe2f7ff, 12, 2.35);
+      }
+    });
+    for (const d of Object.values(r.doors)) m.at(...d.at, d.yaw, () => {
+      const a = Array.from({ length: 15 }, (_, j): P => [Math.cos(j * Math.PI / 14) * (d.wide / 2 + 0.22), d.high + Math.sin(j * Math.PI / 14), 0.83]);
+      tube(m, a, 0.18, gilt, { caps: false });
+      for (const end of [a[0], a[14]]) m.bar(end, [end[0], -0.035, end[2]], 0.18, gilt, 6);
+      m.lamp(0, d.high, 1.5, 0xffecb7, 9, 2);
+    });
     const top = 27.38;
     const chalk = { ...boards, tint: 0xd5e8f6, glow: 0.27 };
     // A sweep of yellow beneath the first two birds ends between
@@ -256,12 +282,12 @@ const shapes: Shapes = {
         // Fan of feathers on the roof, readable from across the void.
         for (let j = -4; j <= 4; j++) {
           const tip = (t: number): P => [1.69 * Math.sin(t * 0.28), 2.28 + (j % 2 ? 1.98 : 2.22) * Math.cos(t * 0.28), -0.65];
-          m.tri([0, 2.18, -0.66], tip(j - 0.48), tip(j + 0.48), deco({ tint: i < 2 ? 0xffc02c : j % 2 ? 0x697fa7 : 0x556481, glow: 0.6, double: true }));
+          m.tri([0, 2.18, -0.66], tip(j - 0.48), tip(j + 0.48), deco({ tint: sung || i < 2 ? 0xffc02c : j % 2 ? 0x697fa7 : 0x556481, glow: 0.6, double: true }));
         }
-        const dye = deco({ tex: 'greyfelt', tint: i < 2 ? 0xffbd16 : 0x71819d, glow: 0.72 });
+        const dye = deco({ tex: 'greyfelt', tint: sung || i < 2 ? 0xffbd16 : 0x71819d, glow: 0.72 });
         m.box(0, 0.012, 0.52, 1.6, 0.036, 1.02, dye, 'b');
         m.bar([0, 3.42, -0.37], [0, 26.96 - y, -0.37], 0.04, gilt, 4);
-        if (i < 2) m.box(0, 3.75, -0.37, 0.48, 2, 0.063, dye);
+        if (sung || i < 2) m.box(0, 3.75, -0.37, 0.48, 2, 0.063, dye);
       });
       m.lamp(x + Math.sin(yaw), y + 2.1, z + Math.cos(yaw), 0xffebbb, 6, 1.65);
       const note = deco({ tex: 'greyfelt', tint: NOTE[of[i]], uv: 2 }),
@@ -297,7 +323,7 @@ const shapes: Shapes = {
   gallery(m, r) {
     // Not a wall: the biggest window there is, with nobody left to clean it. East is the nave's flank, north a buttress.
     const silver = { ...plaster, tint: 0x94afc8, glow: 0.24 };
-    r.mist(0, 3, 0, 33, 41, 29, 0xc2dcef, 0.004);
+    r.mist(0, 3, 0, 33, 41, 29, 0x7490ae, 0.0017);
     side(m, r, 'e', { rails: [5.15], coat: silver });
     side(m, r, 'n', { rails: [25.15], coat: silver });
     porches(m, r);
@@ -319,6 +345,35 @@ const shapes: Shapes = {
     arch([-13.6, 27, -11.8], [-13.6, 27, 11.8], 13);
     arch([-13.6, 27, 11.8], [15.2, 27, 11.8], 13);
     beam(m, [-13.6, 27.4, 11.8], [15.2, 27.4, 11.8], 0.7, 0.8, timber);
+    // A broken section of the reed, hoisted against the south arch.
+    // Leave the missing teeth open on the moving comb beyond.
+    const rust = deco({ tex: 'bellmetal', tint: 0xf15514, glow: 0.84 });
+    const steel = deco({ tex: 'iron', tint: 0x333746, glow: 0.29 });
+    const bronze = deco({ tint: 0xffb12d, glow: 0.96 });
+    for (const x of [-11, 2]) {
+      m.bar([x, 27.5, 11.7], [x, 38, 11.7], 0.19, steel, 6);
+      m.bar([x, 37.7, 11.7], [x < 0 ? -7 : 6, 37.7, 11.7], 0.19, steel, 6);
+    }
+    for (const y of [15.3, 28.1, 36.7]) {
+      m.box(-4.5, y, 11.24, 14.4, 0.84, 0.69, rust);
+      m.box(-4.5, y + 0.13, 10.85, 14.48, 0.105, 0.12, bronze);
+      for (const x of [-11, -8, -5, -2, 2]) m.bar([x, y + 0.51, 11], [x, y + 0.51, 10.71], 0.21, bronze, 6);
+    }
+    for (let i = 0; i <= 15; i++) {
+      if (i === 5 || i === 6 || i === 13) continue;
+      const x = -10.8 + 0.84 * i;
+      const start: P = [x, 28.7, 11.24], end: P = [x, 36.8, 11.24];
+      const throat: P = [x + (i === 4 ? 0.56 : i === 7 ? -0.59 : 0), 30.9 + 0.29 * (i % 3), 11.04];
+      for (const a of [start, end]) beam(m, throat, a, 0.23, 0.46, i % 4 ? steel : rust);
+      m.bar(start, [x, 29.47 + 0.14 * (i % 4), 11.19], 0.216, rust, 6);
+      const foot: P = [x, 15.85, 11.24];
+      const knee: P = [x + (i === 7 ? -0.85 : 0), 22 + 0.29 * (i % 4), 10.71];
+      for (const a of [foot, start]) beam(m, knee, a, 0.31, 0.54, i % 3 === 1 ? steel : rust);
+      for (const dy of [-0.54, 0.54]) {
+        m.box(knee[0], knee[1] + dy, 10.68, 0.51, 0.17, 0.68, bronze);
+      }
+    }
+    for (const x of [-9.2, 0.7]) m.lamp(x, 24.5, 9.1, 0xff8328, 9, 3.6);
     // Up inside the jamb to the box.
     flight(m, 12, 4, -8.4, 2.8, 20, Math.PI / 2, { pitch: 0.4, hung: 40 });
     deck(m, -13.4, -13.4, -10.4, -6.8, 24, { open: 'nw', hung: 'e', to: 42 });
@@ -393,13 +448,13 @@ const shapes: Shapes = {
     // Two boxes and a grille.
     const T = -5.4,
       F = -1.2;
-    for (const x of [-4.6, 0, 4.6]) m.box(x, 0, (T + F) / 2 - 0.9, x ? 0.3 : 0.24, x ? 5.4 : 1.5, F - T + 1.8, { ...timber, cell: 2 }, 'b');
+    for (const x of [-4.6, 0, 4.6]) m.box(x, 0, (T + F) / 2 - 0.9, x ? 0.3 : 0.24, x ? 5.4 : 0.81, F - T + 1.8, { ...timber, cell: 2 }, 'b');
     m.box(0, 3, (T + F) / 2 - 0.9, 0.24, 2.4, F - T + 1.8, { ...timber, cell: 2 }, 'b');
     m.box(0, 5.4, (T + F) / 2 - 0.9, 9.9, 0.3, F - T + 2, { ...timber, cell: 2 });
     for (const x of [-4, -0.7, 0.7, 4]) m.box(x, 0, F, 1.1, 4.4, 0.24, { ...timber, cell: 2 }, 'b');
     for (const x of [-2.3, 2.3]) m.box(x, 0, T + 0.1, 3.6, 1, 1, { ...timber, cell: 2 }, 'b', { ...k.felt, tint: k.hue.plum });
-    for (let i = 0; i < 9; i++) m.box(0, 1.5, T - 0.9 + i * 0.55, 0.05, 1.5, 0.06, deco({ tex: 'iron', tint: 0x8c8068 }));
-    r.mark('snell', 2.3, 1, T + 0.3, 0);
+    for (let i = 0; i < 9; i++) m.box(0, 0.81, T - 0.9 + i * 0.55, 0.05, 2.19, 0.06, deco({ tex: 'iron', tint: 0x8c8068 }));
+    r.mark('snell', 0.92, 0, -3.88, 0.84);
     r.mark('seat', -2.3, 1, T + 0.3, 0);
     spot(r, 'ha-page-box', -3.7, 0.1, 3.6);
     // A pair of folded ears. A narrow light behind the grille reaches

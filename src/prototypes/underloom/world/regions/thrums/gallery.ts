@@ -4,7 +4,7 @@
  * rose. The one red thing is the cloth from the Ropewalk, which goes on in here, in the corner the light falls into: that is the way up.
  */
 import { flat, silhouettes } from './air';
-import { blend, dolls, litter } from './dress';
+import { blend, dolls } from './dress';
 import { c, fold, k, marks, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 const CREAM = 0xffe8c4,
@@ -229,7 +229,43 @@ export function gallery(m: Mason, r: ShapeKit) {
       [p0, p1] = [runner[Math.max(0, i - 2)], runner[Math.min(runner.length - 1, i + 1)]];
     for (const [s0, s1, t] of [[-1.9, -1.4, GOLD], [-1.4, 1.4, 0xf8d8c0], [1.4, 1.9, GOLD]] as const) m.quad(side(p, p0, q, s1), side(q, p, p1, s1), side(q, p, p1, s0), side(p, p0, q, s0), { ...cloth, tint: t, glow: 0.22 }, [[(i * l) / 4, 0], [((i + 1) * l) / 4, 0], [((i + 1) * l) / 4, 1], [(i * l) / 4, 1]]);
   }
-  litter(m, [-20, 0, 2], [20, 0, 2], 46, 26, [0xf0e6cc, 0xe8c890, 0xc8d4dc]);
+  // What was thrown when the curtain came down: petals, no bigger than a hand, where nobody walks.
+  const petals = c.chance(m, 6, 1, 6);
+  for (let i = 0; i < 90; i++) {
+    const [x, z, s, t] = [-21 + petals() * 42, 2 + (petals() < 0.5 ? -1 : 1) * (2.4 + petals() * 10), 0.05 + petals() * 0.07, petals() * 6];
+    if (z > -9.4 && z < 15) m.at(x, 0.02 + (x > 1.8 && x < 10.2 ? 2.06 : 0), z, t, () => m.quad([-s, 0.02, s * 0.8], [s * 1.2, 0.05, s * 0.4], [s, 0.01, -s], [-s * 0.6, 0.06, -s * 0.7], { ...flat(c.pick(petals, [0xd8485c, 0xf08c8c, 0xc83c44, 0xffc4a8]), 0.5), double: true }));
+  }
+  // The rail across the floor is dressed for a first night: swags along both its sides, caught up with gold.
+  for (const [x, s] of [[1.95, -1], [10.05, 1]] as const) {
+    const n = 9,
+      [z0, z1] = [-9.4, 15.2],
+      out = x + s * 0.5;
+    c.tube(m, [[out - s * 0.12, 2.1, z0], [out - s * 0.12, 2.1, z1]], 0.1, gilt, { n: 5 });
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [c.mix(z0, z1, i / n), c.mix(z0, z1, (i + 1) / n)],
+        dip = (t: number) => 2 - Math.sin(t * Math.PI) * (0.86 + (i % 2) * 0.12);
+      for (let j = 0; j < 6; j++) {
+        const [t, u] = [j / 6, (j + 1) / 6],
+          p = (t: number, y: number, o: number): P => [out + s * o * Math.sin(t * Math.PI), y, c.mix(a, b, t)];
+        for (const [f, g, k0] of [[0, 0.45, 1], [0.45, 1, 0.8]] as const) {
+          const y = (t: number, f: number) => c.mix(2.06, dip(t), f);
+          m.quad(p(t, y(t, g), 0.16), p(u, y(u, g), 0.16), p(u, y(u, f), 0.05 + f * 0.24), p(t, y(t, f), 0.05 + f * 0.24), { ...cloth, tint: c.shade(0xf09468, k0 * (j % 2 ? 1 : 0.86)), glow: 0.36, double: true }, [[t * 2, g], [u * 2, g], [u * 2, f], [t * 2, f]]);
+        }
+        m.quad(p(t, dip(t) - 0.09, 0.18), p(u, dip(u) - 0.09, 0.18), p(u, dip(u) + 0.03, 0.18), p(t, dip(t) + 0.03, 0.18), { ...gilt, double: true });
+      }
+      if (i) c.turned(m, out + s * 0.08, 1.02, a, [[0, 0.17], [0.62, 0.1], [0.7, 0.15], [0.86, 0.11], [1, 0.03]], 6, gilt, { caps: false });
+    }
+  }
+  // The way in has its frame, or there would be bare wall on both sides of it.
+  onWall(r, m, 'w', () => {
+    const x = -w[2];
+    for (const s of [-1, 1]) {
+      m.box(x + s * 1.72, 0, 0.32, 0.84, 4.1, 0.64, { ...board, tint: 0xd89470, solid: false }, 'nb');
+      m.box(x + s * 1.72, 0, 0.36, 0.94, 0.42, 0.72, { ...board, tint: 0x9c5c50, solid: false }, 'nb');
+    }
+    m.box(x, 3.5, 0.34, 4.5, 0.7, 0.7, { ...board, tint: 0xd89470, solid: false }, 'n');
+    m.box(x, 4.2, 0.36, 4.8, 0.18, 0.84, gilt, 'n');
+  });
 
   // Boxes: up the south side on foot, then nothing but rings.
   for (const [side, x, y, wide, d] of [['s', 14, 2.2, 6, 4], ['s', 7, 4.4, 5, 4], ['s', 0.4, 6.6, 5, 4], ['s', -7, 8.8, 6, 4.4]] as const) box(m, r, side, x, y, wide, d);
@@ -266,8 +302,8 @@ export function gallery(m: Mason, r: ShapeKit) {
   r.halo(21, 15.9, 5, 0xffcf60, 7, 0.7, 0.12);
   m.lamp(0, 32, 0, 0xffc0a0, 30, 1.6);
   k.light(m, r, -18, 0, -4.4, { kind: 'post', power: 2.6 });
-  // And one over the bed, on a gilt arm out of the wall: this corner is somebody's.
-  c.tube(m, c.spline([[-23.3, 5.6, -7], [-22.4, 6.6, -7], [-21, 6.9, -7], [-20.2, 6.5, -7]], 7), 0.09, gilt, { n: 5 });
+  // And one over the bed, let down from the roof on a line, as the rings are: this corner is somebody's.
+  m.bar([-20.2, 6.4, -7], [-20.2, 40.6, -7], 0.06, { ...gilt, tint: 0xffdca0 }, 4);
   k.light(m, r, -20.2, 6.5, -7, { kind: 'hang', drop: 1.2, size: 1.7, power: 6, reach: 17 });
   r.halo(-20.2, 5.3, -7, 0xffc478, 7, 0.45, 0.1);
   k.light(m, r, w[0] + 1.8, 0, w[2] + 2.7, { kind: 'post', power: 2.6 });

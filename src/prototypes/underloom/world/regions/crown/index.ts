@@ -6,7 +6,8 @@ import type { Entity, V3 } from '../../../game/types';
 import { applyElement, chemistry, discharge } from '../../../sim/elements';
 import { kite, person } from '../../../story';
 import type { Lives, P3, Room } from '../../types';
-import { gale, marks, still, tail, weather } from './storm';
+import { gale, marks, ribbons, runnels, still, tail, weather } from './storm';
+import { GULLY, LAUNDER } from './eaves';
 
 const spots = (r: Room, name: string): V3[] => marks(r, name).map((q) => q.at);
 /** Every room begins with this: rings for the line, a bed, and what lies about by its plan. */
@@ -40,16 +41,22 @@ const lifts = (r: Room, ...at: P3[]): V3[] => at.map((p) => r.p(...p));
 const lives: Lives = {
   async eaves(r) {
     furnish(r, { 'kr-page-eaves': 'page' });
-    weather(r, { wet: [{ at: [0, 0.02, 17.5], w: 35, d: 8.6 }, { at: [0, 16.02, -11.4], w: 35, d: 3.6 }] });
+    weather(r, { wet: [{ at: [7, 4.03, 4.4], w: 13, d: 7 }, { at: [8, 16.73, -17.4], w: 17, d: 2.6 }] });
     tail(r);
-    gale(r, [0, 16, -11.4], [36, 7, 6], [-4.2, 0, 0], { every: 6, low: 0.25 });
-    r.read('kr-rain', [6, 1.2, 14], {
+    // Over the tear, at the top: a hand in one's back on the way over, and a hand on one's chest on the way home. The ribbons know a second before.
+    const way: P3 = [-4.2, 0, 0],
+      beat = { every: 6, low: 0.2 };
+    gale(r, [-2.6, 29.4, -19.8], [10.5, 6, 6], way, beat);
+    ribbons(r, spots(r, 'ribbon'), way, beat);
+    runnels(r, [...GULLY], 2.4, 2.4);
+    runnels(r, [...LAUNDER], 1.6, 3.6);
+    r.read('kr-rain', [10.6, 5.2, 6.4], {
       title: still(r) ? 'Outside' : 'Rain',
       sort: 'WEATHER',
       text: still(r) ? 'It has stopped. The slates are drying in patches, the high ones first, and nobody has touched them.' : 'Water, in pieces, from above, and nobody is pouring it. The slates have been told about this, and overlap.',
     });
-    r.read('kr-tally', [16.5, 1.4, 18], { title: 'A Copper Rod', sort: 'IRONWORK', tone: 'use', text: 'Chalked on it, by several hands: five strokes and a gap, five strokes and a gap. In the gaps somebody has drawn a hat.', facts: ['Takes: lightning, if it is taller than you'] });
-    await r.life({ dens: { filament: spots(r, 'rod'), kite: spots(r, 'kite') }, haunts: lifts(r, [-12, 30, -20], [-8, 16, -11.4], [8, 0, 17]) });
+    r.read('kr-tally', r.mark('tally').at, { title: 'A Slate, by the Copper Rod', sort: 'IRONWORK', tone: 'use', text: 'Chalked on it, by several hands: five strokes and a gap, five strokes and a gap. In the gap somebody has drawn a hat.', facts: ['The rod takes: lightning, if it is taller than you'] });
+    await r.life({ dens: { filament: spots(r, 'rod'), kite: spots(r, 'kite') }, haunts: lifts(r, [-12, 30, -19.6], [8, 16.7, -17.4], [3, 4, 3]) });
   },
 
   async loft(r) {
@@ -70,15 +77,19 @@ const lives: Lives = {
 
   async gutters(r) {
     furnish(r, { 'kr-notion-copper': 'spike' });
-    weather(r, { copper: true, wet: [{ at: [15, 11.63, -3.7], w: 8, d: 5 }, { at: [11, 22.03, 21.4], w: 16, d: 8.6 }] });
+    weather(r, { copper: true, wet: [{ at: [15.2, 8.43, -3.7], w: 6, d: 6 }, { at: [11, 22.03, 21.4], w: 16, d: 8.6 }] });
     tail(r);
+    // What goes down it, and out of its mouth.
+    runnels(r, [[-7, 0.95, -29.6], [-12.8, 7.05, -20.4]], 1.7, 4);
+    runnels(r, [[-15.2, 7.95, -11.4], [-15.8, 14.45, 3.2]], 1.7, 4);
+    runnels(r, [[-11.8, 16.05, 11.2], [2, 21.55, 21.5]], 1.7, 3.4);
     r.read('kr-copper', [4, 23.2, 21.2], { title: 'A Gutter', sort: 'COPPER', tone: 'use', text: 'Two metres wide, for the rain there used to be. The riggers went down it sitting. When the masts are struck it hums along its whole length, and then for a moment it is not a gutter.', facts: ['Live when the masts are struck', 'Wood is not'] });
     await r.life({ dens: { filament: spots(r, 'rod') } });
   },
 
   async walk(r) {
     furnish(r, { 'kr-notion-vane': 'vane' });
-    weather(r, { wet: [{ at: [0, 21.63, 0], w: 14, d: 5 }] });
+    weather(r, { wet: [{ at: [0, 21.63, 0], w: 8.6, d: 8.6 }] });
     tail(r);
     // Between the last masts there is nothing but this. It is behind you on the way out.
     gale(r, [0, 15, 24], [26, 18, 32], [0, 0, 6.6], { every: 5, low: 0.35 });
@@ -89,12 +100,12 @@ const lives: Lives = {
 
   async arch(r) {
     furnish(r);
-    weather(r, { wet: [{ at: [0, 0.02, 14], w: 50, d: 14 }, { at: [22.4, 40.03, -4.7], w: 7, d: 5.6 }] });
+    weather(r, { wet: [{ at: [-0.6, 0.02, 15.6], w: 40, d: 11 }, { at: [23, 40, -4.7], w: 4, d: 3.4 }] });
     tail(r);
-    r.read('kr-post', [2, 2, 1.4], { title: 'The King Post', sort: 'TIMBER', text: 'One tree. Everything below hangs from it, so everything below is, in a manner of speaking, still up a tree.' });
+    r.read('kr-post', [2, 1.6, 2.2], { title: 'The King Post', sort: 'TIMBER', text: 'One tree. Everything below hangs from it, so everything below is, in a manner of speaking, still up a tree.' });
     r.read('kr-up', [-13, 1.4, 0], { title: 'Air, Going Up', sort: 'WEATHER', tone: 'use', text: 'All the warm air of the mill leaves by this one bay, and takes loose slates with it, and sets them down again quite gently on the tie at the top.', facts: ['Holds up: a hat, open'] });
     await person(r, 'threes', r.mark('stall'));
-    await r.life({ dens: { kite: spots(r, 'kite') }, perches: spots(r, 'perch'), haunts: lifts(r, [22.5, 40, -4.7], [6.3, 16, -16], [16, 0, 14]) });
+    await r.life({ dens: { kite: spots(r, 'kite') }, perches: spots(r, 'perch'), haunts: lifts(r, [22.5, 40, -4.7], [7.8, 16, -14], [16, 0, 14]) });
   },
 
   weathercock(r) {
@@ -126,7 +137,7 @@ const lives: Lives = {
     weather(r, { wet: [{ at: [-13.5, 0.02, 25], w: 28, d: 20 }, { at: [19.5, 0.02, 30], w: 16, d: 11 }] });
     tail(r);
     chick(r);
-    await r.life({ dens: { kite: spots(r, 'kite') }, haunts: lifts(r, [-7, 16.9, -20], [18, 0, 30], [-18, 0, 26]) });
+    await r.life({ dens: { kite: spots(r, 'kite') }, haunts: lifts(r, [-7, 13.7, -20], [18, 0, 25], [-18, 0, 26]) });
   },
 
   async roost(r) {

@@ -2,33 +2,33 @@
 
 ## What this is
 Nine rooms inside the finished cloth, the last stretch before the end. The score, which is the plan for all of it: `docs/underloom/score/roll.md`. The Reed has its own page, `reed.md`.
-All in `src/prototypes/underloom/world/regions/roll/`: `wound.ts` (building kit: lining, beam, slab, flight, drape, bite), `west.ts` / `town.ts` / `heart.ts` (shapes, run in a worker), `index.ts` (what lives in each room), `woven.ts` (the woven people), `things.ts` (press, dance, lists, first cloth, wheel). Plan: `world/plan/roll.ts`. Check: `tools/underloom/checks/roll.js`. Hints for the walker: `tools/underloom/ways/roll.js`.
+All in `src/prototypes/underloom/world/regions/roll/`: `wound.ts` (building kit: lining, beam, slab, flight, drape, bite), `west.ts` / `town.ts` / `names.ts` / `office.ts` / `core.ts` / `heart.ts` (shapes, run in a worker; `heart.ts` is only the stairs now), `index.ts` (what lives in each room), `woven.ts` (the woven people), `sheet.ts` and `station.ts` (the outer room's two walls as functions, and the picture on them), `palette.ts` (airs), `things.ts` (press, dance, lists, first cloth, wheel). Plan: `world/plan/roll.ts`. Check: `tools/underloom/checks/roll.js`. Hints for the walker: `tools/underloom/ways/roll.js`.
 
 ## Where it stands
-All nine stand and can be played. One of them (the town) is near the bar, one other (the office) is a decent room. The rest stand, no more.
-- **Every door to every other, walked by the real hero** (`through.js`) before the last dressing; walked again after it: before, office, presser. Not again: outer, galleries, rubbings, names, core, stairs (cushions, drapes and nooks were added there, so walk them once).
+All nine stand and can be played. Remade in December 2026, each with its own hour, colour and use of the cloth: outer (dusk), names (night), office (ten in the morning), core (noon). The town is near the bar. Galleries, presser, rubbings and stairs stand, no more.
+- **Every door to every other, walked by the real hero** (`through.js`) before the last dressing; walked again after it: before, office, presser. All walked again in December 2026 after the last four rooms were remade, nothing failed. (The Core's pole at (−14.7, 12, −3.8), which `through.js` couldn't stand on, was the rod of an old drape. It is gone.)
 - **The check passes** (`checks/roll.js`): woven people move when unseen and stand when seen, the dance is won in 4 turns, the press costs one stitch.
 - The scenes in names, office and Core (`story/last.ts`: `last.names`, `last.office`, `last.core`) were run by their author from door to end. `#truth` is set in names, `#row` in the Core.
 
 | Room | Works | Missing |
 | --- | --- | --- |
-| outer | crowd at the station, they come nearer unseen | the slit it should begin with; it is a wide corridor |
+| outer | slit, stair, a station on both walls, the hole where the clock was; the crowd comes nearer unseen | the bench opposite with sandwiches; see below |
 | galleries | climb from the Treadles, running jump to the press | its animals; the shelves are plain ledges |
 | presser | roller, 4.4 s stroke, patch behind it | steam; what is being pressed |
 | rubbings | the dance: look away and the set moves up, find the gap, win `partner` | the room: a box with paper on its walls |
 | before | five streets of lit windows, stall, bed, unpicking the stove | your hat on the child; a chimney smoking in stitches |
-| names | ten lists, the reading, everybody turns round after it | the room: a box, see below |
-| office | desk, files, stove, window, Mr Snell | - |
-| core | sampler with the mistake, the thread, the wheel goes on by one tooth | the size of it is hidden by the mist |
+| names | ten ledges round a pit, the white tape, the reading, the seats filling one by one behind one's back | the steps behind one that stop when one stops |
+| office | the fold, desk, files, stove, window, Mr Snell | the edge of the Reed in the window |
+| core | the loose end as the way down, the hole and its noon, sampler, thread, the wheel goes on by one tooth | the first look from the office shows the shaft and the wheel, not yet the handkerchief |
 | stairs | carpet, portraits, latch | landings for the pots and the wellingtons |
 
 **The Rubbing and the Bristletail do not exist yet.** The plan's `life` asks for them (rubbing 14, bristletail 7) and there is no rig in `fauna/rigs/`. The people you see are `woven.ts`, which are scenery with manners, not animals: they can't stop you, and nothing eats them.
 
 ## What I was in the middle of
 The three pictures, best first, in this order:
-1. **The hall of names, as a theatre.** Tear out the box and the spiral of slabs in `heart.ts` (`names`). Cut the room down through the layers like an open quarry: terraces 1.4 m high (one cloth each), curved in plan, going round three sides, each riser edged in gilt with its list hung on it. In at the bottom, empty and dark. She climbs with her back to the rows, and they fill up behind her: `woven` needs one new thing for that, somebody who isn't there yet and comes while nobody looks (each one already knows how long it hasn't been seen, `seen` in `One`). She reads the last list at the top (`mark('list')`, 1.6 m over the top terrace, keep it: the story uses it), turns round, and every seat is taken, hats off, all looking. Count on 90 to 120 people in one mesh; `woven` makes one draw call per crowd, so that is cheap. A stool of Oakum's at the top.
+1. The hall of names is done (`names.ts`, and `audience()` in `index.ts` for the people). `ROWS` in `names.ts` are the heights they sit at. Keep `mark('list')`: the story's camera reads the cloth from it.
 2. **The dance floor, as a tent.** Both long walls `lining`, the ceiling a cloth swagged up to one candelabra in the middle, a gallery with lookers-on who come forward as one does well, and at the far end the beam, black, with the town's lit windows under it.
-3. **The arrival.** The first 9 m of outer become a slit 2 m wide and 4 high with cloth on both shoulders; then it opens into seven storeys. Move the first of the crowd to the far end of the slit, side on.
+3. The arrival is done. The Post can't be thinned or holed (`world/frame.ts` draws it, the same in every room), so the station uses it: a ticket window on its west face, pegs on its east, and the white line goes round it from the foot of the stair. The way down the well to ro-1 has less in it than there is above; the picture's stitches are 6 cm wide, which one sees with one's nose on it.
 
 Then: steam in the press, the hat, and a light turned down in one window when one looks back from Oakum's stove.
 
@@ -40,6 +40,11 @@ Then: steam in the press, the hat, and a light turned down in one window when on
 - `node tools/underloom/plan.mjs` must say OK after any change in `world/plan/roll.ts`.
 
 ## Learnt the hard way
+- **A fold is only a fold when it is plain.** 'weave' and 'finished' at the scale of a wall read as brick and stone. The office is 'plain' in stripes of light and shade, one stripe to a pleat.
+- **A tape or thread on the floor is `solid: false`**, or the camera trips over it.
+- The scenes `truth` and `core` put their cameras where the marks say: 4.4 m in front of `list`, and at `wheel` + (−7.4, 16.4, −14). Keep both clear.
+- **A picture on a wall** (`station.ts`): the shape builds plain cells from `outerCells`, the live mesh takes the same corners and the same triangles, 16 mm off. Change `sheet.ts` and both follow. Never give it corners of its own, or it dips into the wall where the wall bends.
+- **Doors that are sewn or shut press the camera on to the hat.** Set `spawn.<door>` some metres in, where the camera has room behind her, and turn it to what there is to see.
 - **Everything is measured from one axis** (`AXIS` in wound.ts, y -102, z 116). Ask `axis(r)`; never write the beam's place by hand, or it jumps between rooms.
 - `daylight()` only opens the wall to the sky. What makes a window pale is the palette: rooms with a window use `roll.out`, the others `roll`, whose fog is dark brown. Fog is why galleries and Core look flat; `fogNear` 9 and `fogFar` 100 are in `areas/palettes.ts`, which is the look's file.
 - Woven people are lit by hand, one a frame (`light()` in woven.ts), because they are one mesh. Brightness is capped so that a candle next to somebody doesn't bleach them, and half their colour is taken out, or daylight makes blue trousers scream.
@@ -50,9 +55,9 @@ Then: steam in the press, the hat, and a light turned down in one window when on
 - `last.names` no longer uses `list-top` and `list-cam`. `list`, `cloth` and `wheel` are used.
 
 ## Against the bar, worst first
-1. names and rubbings are boxes. names is where the whole story turns, and it is the plainest room.
+1. rubbings is a box.
 2. No animals, so outer and galleries have no encounter at all.
-3. The arrival has no "tight before wide". One stands in the picture at once.
-4. The Core should be the largest thing one has seen, and one can't see it.
+3. (The arrival is mended.)
+4. The end walls of the Core are very dark, and the floor of the hall of names is large and bare on its west side.
 5. Wood grain and cloth stripes repeat visibly on large walls (press, galleries, stairs).
 6. The four pictures "enter, turn, rest, leave" were never taken for any room here. My pictures were from free cameras. Take them with album.mjs before believing any of this.

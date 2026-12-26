@@ -63,7 +63,7 @@ export const rings = (list, out) => async (d) => {
 /** One way with the ladder, another with the line, a third with whatever there is. */
 const either = (by) => async (d) => d.go(by[Object.keys(by).find((k) => k === 'else' || d.p.has(k))]);
 
-/** The Ropewalk's rope: height by angle, as in world/regions/thrums/hub.ts. */
+/** The Ropewalk's rope: height by angle, as in world/regions/thrums/walk.ts. */
 const turnY = (a) => (a <= 400 ? ((a - 212) / 188) * 22 : a <= 531 ? 22 + ((a - 400) / 131) * 12 : 34 + ((a - 531) / 179) * 8),
   at = (a, y = Math.max(0, turnY(a)), how) => [Math.cos(a * DEG) * 18.8, y, -Math.sin(a * DEG) * 18.8, how],
   // Start the sprint well back from the first break, so the initial dash ends before take-off.
@@ -99,8 +99,13 @@ const quay = [[14, 12, 11], [17, 14, 4.6], [17, 16, -2.4], [17, 18, -9.6], [11, 
 
 export default {
   'thrums.knot': {
-    // Up one cord the Snarl has let go of, and over to the other.
-    'th-3>th-4': [[-9, 0, 13], [-8.6, 9, 16.8, 'climb'], [-9.6, 6.4, 19.6], [-15.3, 19.4, 17.2, 'climb'], [-19, 18, 17.3]],
+    // Up one cord the Snarl has let go of, and over to the other. Until then they are part of the Snarl.
+    'th-3>th-4': [
+      (d) => {
+        if (!d.p.has('#snarl')) return d.fail('the cords come down when the Snarl is caught: add &events=arrived,snarl');
+      },
+      [-9, 0, 13], [-8.6, 9, 16.8, 'climb'], [-9.6, 6.4, 19.6], [-15.3, 19.4, 17.2, 'climb'], [-19, 18, 17.3],
+    ],
   },
   'thrums.ropewalk': {
     'th-hatch>th-6': [...hatch, ...up1],

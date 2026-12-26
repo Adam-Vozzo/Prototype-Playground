@@ -10,24 +10,29 @@ All rooms built and furnished. `room.mjs drifts`: nothing wrong.
 | Room | Last known | Broken or untested |
 | --- | --- | --- |
 | lintgate, field | remade 26 December; all 18 pairs of doors walked, with the wind and after `#carder`, no way of their own needed; dr-lint-1 taken | the first picture after loading straight into lintgate by dr-1 can have the camera inside the hero; going there from the field doesn't |
-| fold | walked | |
+| fold | 2>12, 12>2, 27 December; page taken | |
 | walk | 4>5, 4>6, 5>4, 5>6 passed | walking behind the herd at no stitches (`part=herd`) failed at z -18.8 of 26; the herd was changed afterwards, not retested |
-| mill | all six pairs, with the wind and after `#carder`, 26 December | |
-| drums | all six pairs, both states, 26 December | with the wind the third drum carries you; `room.mjs` therefore says "no way by walking". After `#carder` the drums stand, so there is a stair over them (4.6, 8, 5.6) |
-| needleroom | 8>9 and 9>8, both states, 26 December, with one pin | dr-pin-coat not rechecked |
-| pickerhall | 9>10, 10>9, 13>9, both states, 26 December, with one pin | **9>13 and 10>13: nobody has shown that the way up to the loft door can be done** (no scripted way). 13>10 along the beams falls short; down to the floor and up again works. The quilt not rechecked |
-| blowroom | 10>11, 11>10, both states; the Carder in its real room (`arenas.js`, `who=carder`): all ok, 26 December | |
-| belt | five of six, 26 December | cr-belt>dr-12: the hop at (15.5, 0.8, -2.9) is missed six times |
-| sortingloft | page and Teasel head taken | |
-| vent | | dy-vent>dr-14: no scripted way up the 21 m; breath with the bell untested |
+| mill | all six pairs, with the wind and after `#carder`, 27 December; page taken | |
+| drums | all six pairs, both states, 27 December | with the wind the third drum carries you; `room.mjs` therefore says "no way by walking". After `#carder` the drums stand, so there is a stair over them (4.6, 8, 5.6) |
+| needleroom | 8>9 and 9>8, both states, 27 December, with one pin; dr-pin-coat taken | |
+| pickerhall | all six pairs, 27 December. 10>13 needs `running`; 9>10 and 9>13 need `running` and `tacking` (one pin, for the cork) | The quilt not rechecked |
+| blowroom | 10>11, 11>10, both states; the Carder in its real room (`arenas.js`, `who=carder`): all ok, 27 December | |
+| belt | all six, both states, 27 December | |
+| sortingloft | page and Teasel head taken, 27 December | `checks/drifts.js` part items says "nowhere is there a head-teasel": its walker treads on it on the way to the page |
+| vent | dy-vent>dr-14, by the chain, with no stitch of its own, 27 December | dr-14>dy-vent needs catch or ladder (plan). Breath with the bell untested |
 | thicket, ermineden, whiteout, walk | all pairs of doors, 26 December (running+tacking+wick) | ermineden 5>16 failed because its way climbed over the stair's own rail; it goes round by the foot now |
 | all, after `#carder` | field, mill, thicket, walk, ermineden: all pairs of doors, 26 December; dr-notion-bodkin taken | the White Den's stair hung 2.4 m up and its bales 1.6 m, so nobody got through; both reach the boards now. Works, White-Out and Blow Room walked since; belt side not |
 
+## The verdict's twelve mends (`score/drifts-verdict.md`), done 27 December
+- **White-Out**: `closing()` in `moving.ts` hangs a white page behind the Thicket's arch and closes the air before the sill, both ways, also at a dash. `stream.ts` hides the far country while a `blind` cloud is up.
+- **The Carder** sleeps until both combs and its eye have been in the picture for a third of a second (or it is struck). No time, harm or health changed. Its raised comb hangs before its face until it falls. Once stopped it is solid (`block()`), and the patch lies in front of it: the fight asked for a mark called `dr-patch-blow`, found none, and laid it inside the rollers.
+- **Needle Room**: crates behind the board, where thread and line come over. **Picker Hall**: a great window by the way up, with two sills to climb; a landing with rail and lamp at the loft's door. **Drums**: the first hangs 0.8 m higher, so the camera has room under it. **Mill**: the bob hangs where one sees it from the vent. **Den**: no rail before dr-16. **Belt**: one end of the roving goes to a lamp at the road's foot. **Loft**: two slits in the roof.
+- After `#carder`: a low sun on the boards of the Drums and the Belt, the fan's shadow in the Blow Room (`dusk()` in `mill.ts`).
+
 ## Next
-1. A way to dr-13, or a mend: see Picker Hall above.
-2. Belt cr-belt>dr-12, Vent dy-vent>dr-14.
-3. `checks/drifts.js --query part=herd,items`.
-4. Rooms still to remake: fold, sortingloft (see the score).
+1. The shared camera keeps looking up after one has aimed up (Needle Room, from the pin on: 32 degrees up while one drops), and between two walls 3.9 m apart it has no room behind the hero (Picker Hall, 10, 5, -12).
+2. `checks/drifts.js --query part=herd`.
+3. The quilt in the Picker Hall, and the breath in the Vent with the bell.
 
 ## How to work on it
     node tools/underloom/room.mjs drifts --brief
@@ -51,14 +56,17 @@ A few minutes each once started; the queue can add many more.
 - `r.walls(..., { thick: 1 })` buries whatever `along()` hangs on the wall. The Blow Room's fans and windows were there all along.
 - A standpoint for `eye.mjs` can be under the land: (0, 1, 0) in the Thicket is 3 m below the snow, and shows racks from where nobody can be.
 - The warm door to the Dyeworks (dr-warm) is open from the start.
+- `skirt(m, r)` carries the floor under the walls to where the room's invisible sides are. No further than 0.42 m from the box, or `room.mjs` finds ground behind the wall and looks out from there.
+- A thing let into the ground goes black round its foot: the corners of `land` under it are in its shade, and it seems to hang. Lay it on the ground, or hide the join.
+- In the Vent a long press of jump takes one past the chain. A short one, leaning at it, gets hold of it.
 
 ## Against the bar (worst first)
-From pictures of 26 December.
-1. Fold and Sorting Loft are still dim boxes; the Belt is only a stair.
-2. Drums: from dr-7 it is still a grey drum before a grey wall, with three windows behind.
-3. Mill: the attic floor is half bare boards. Posts stand in the middle of two of its pictures.
-4. Picker Hall: from dr-9 the red thread leaves the picture to the left and the exit is up behind one's shoulder.
-5. Needle Room: from dr-8 the coats are far off, and the board is what one sees.
+From pictures of 27 December.
+1. Sorting Loft, inner turn: a strip of day at the foot of the drawers, but still much brown.
+2. Belt from the Creel's door: the roving leads off to the left, its lamp is out of the picture.
+3. Picker Hall from the loft's door: the light far below is very small.
+4. Needle Room: from dr-8 the coats are far off, and the board is what one sees.
+5. After the Carder the works are by day, evenly lit and a bit flat.
 6. Fleeces indoors and far off read as white eggs.
-7. Best: the First Field from its door, the White-Out, the turn into the Blow Room, the Warm Vent's drying lines.
-The score of the region, room by room, is `docs/underloom/score/drifts.md`. Fold, Belt, Sorting Loft and Vent are still a line each.
+7. Best: the First Field from its door, the Drums, the Mill's clock, the Fold, the Belt's road, the White-Out, the turn into the Blow Room.
+The score of the region, room by room, is `docs/underloom/score/drifts.md`.

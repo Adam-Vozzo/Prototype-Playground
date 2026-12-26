@@ -5,7 +5,7 @@ import { thing } from '../../../game/registry';
 export { TUNE } from './tune';
 import type { Entity, Game, V3 } from '../../../game/types';
 import type { Mark, P3, Room } from '../../types';
-import { boards, deco, k, timber } from './office';
+import { boards, deco, k, timber, turned } from './office';
 
 const v = new T.Vector3();
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -235,6 +235,19 @@ export function hungFloor(r: Room, x: number, y: number, z: number, o: { w?: num
     [w, d] = [o.w ?? 3.6, o.d ?? 3.6],
     slab = m.part(() => {
       m.box(0, -0.28, 0, w, 0.28, d, { ...boards, cell: 2 }, '', { ...boards, cell: 2 });
+      if (r.id === 'harness.choir') {
+        // The note lifts a whole nest, its ribs gathered at a glowing
+        // seed below the woven reed bowl. Keep the full landing.
+        turned(m, 0, -1.94, 0, [[0, 0.32], [0.32, 1.13], [0.88, 1.69], [1.58, 1.84], [1.71, 1.78]], 12,
+          deco({ tex: 'twist', tint: o.tint, glow: 0.45 }));
+        turned(m, 0, -2.66, 0, [[0, 0.07], [0.5, 0.39], [0.92, 0.23]], 8, deco({ tint: 0xffda7c, glow: 0.97 }));
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4, p = (d: number, y: number): P3 => [d * Math.sin(a), y, d * Math.cos(a)];
+          const gold = deco({ tex: 'bellmetal', tint: 0xffdc8c, glow: 0.63 });
+          m.bar(p(0.24, -2.03), p(1.75, -1.1), 0.064, gold, 4);
+          m.bar(p(1.75, -1.1), p(i % 2 ? 2.38 : 1.84, -0.18), 0.064, gold, 4);
+        }
+      }
       for (const s of [-1, 1]) m.box((s * w) / 2 - s * 0.14, -0.52, 0, 0.24, 0.24, d + 0.3, timber);
       m.quad([-w * 0.38, 0.015, d * 0.38], [w * 0.38, 0.015, d * 0.38], [w * 0.38, 0.015, -d * 0.38], [-w * 0.38, 0.015, -d * 0.38], deco({ ...k.felt, tint: o.tint ?? k.hue.plum }));
       for (const a of [-1, 1]) for (const b of [-1, 1]) m.bar([a * (w / 2 - 0.14), 1.2, b * (d / 2)], [a * (w / 2 - 0.14), 1.5, b * (d / 2)], 0.09, deco({ tex: 'bellmetal', tint: k.hue.bell }), 6);
@@ -345,11 +358,33 @@ export function breathing(r: Room) {
       for (let j = 1; j < rows.length; j++) for (let i = 0; i < n; i++) m.quad(rows[j][i], rows[j][(i + 1) % n], rows[j - 1][(i + 1) % n], rows[j - 1][i], { ...k.felt, tint: 0x92c445, glow: 0.78, cell: 3 });
       m.poly(ringOf(R * 0.7, -0.54).reverse(), { ...k.felt, tint: 0x7c3b4a, cell: 3 });
     }, true);
+  // The leather between the ribs bulges into the shaft as the
+  // air goes up. Keep the fixed seam on the brass through the cycle.
+  const folds = m.part(() => {
+    for (const mark of marks(r, 'fold')) {
+      const [x, y, z] = own(r, mark.at);
+      const at = (i: number, t: number): P3 => {
+        const a = i * Math.PI / 16, arch = Math.sin(2 * a);
+        const radius = 7.06 - arch * (t === 0.5 ? 2.15 : 0);
+        return [Math.sign(x) * (4.4 + radius * Math.cos(a)), y + 1.25 * arch - (y === 5 ? 5 : 6) * t, Math.sign(z) * (4.4 + radius * Math.sin(a))];
+      };
+      for (let i = 0; i < 8; i++) for (const t of [0, 0.5])
+        m.quad(at(i, t), at(i + 1, t), at(i + 1, t + 0.5), at(i, t + 0.5),
+          deco({ tex: 'greyfelt', tint: t ? 0x54849a : 0x26385a, glow: 0.33, double: true, uv: 4 }));
+    }
+  }, false);
+  const skin: { at: T.BufferAttribute; of: Float32Array }[] = [];
+  folds.node.traverse(o => {
+    const at = (o as T.Mesh).geometry?.getAttribute('position') as T.BufferAttribute | undefined;
+    if (at) skin.push({ at, of: Float32Array.from(at.array) });
+    o.frustumCulled = false;
+  });
+  m.place(folds, 0, 0, 0);
   // Felt tied to the wall in strips, to show which way it is going. A child did that, to have something to watch.
   const pegs = marks(r, 'strip').map((q) => ({ at: q.at, long: 3.4 + r.rand() * 3, late: r.rand() * 0.8, k: -1, wag: r.rand() * 6 })),
     strips = m.part(() => {
       pegs.forEach((_, i) => {
-        const tint = i >= pegs.length - 2 ? 0xc0f23f : 0x9db5df;
+        const tint = i >= pegs.length - 2 ? 0xc0f23f : 0xffe8af;
         for (let j = 0; j < 6; j++) m.quad([i, -j - 1, -0.17], [i, -j - 1, 0.17], [i, -j, 0.17], [i, -j, -0.17], deco({ tex: 'greyfelt', tint, glow: 0.68, uv: 1, double: true }));
       });
     }, false),
@@ -360,6 +395,15 @@ export function breathing(r: Room) {
     o.frustumCulled = false;
   });
   const flutter = (dt: number, out: boolean) => {
+    const pulse = Math.sin(game.time * Math.PI / OUT);
+    for (const { at, of } of skin) {
+      for (let i = 0; i < at.count; i++) {
+        const a = of[i * 3], b = of[i * 3 + 2];
+        const inset = Math.max(0, 7.06 - Math.hypot(Math.abs(a) - 4.4, Math.abs(b) - 4.4)) * pulse * 0.42;
+        at.setXYZ(i, a - Math.sign(a) * inset, of[i * 3 + 1], b - Math.sign(b) * inset);
+      }
+      at.needsUpdate = true;
+    }
     for (const q of pegs) q.k += ((out ? 1 : -1) - q.k) * (1 - Math.exp(-dt * (2.6 - q.late)));
     for (const { at, of } of cloth) {
       for (let i = 0; i < at.count; i++) {
@@ -367,10 +411,10 @@ export function breathing(r: Room) {
         if (!q) continue;
         // Down against the wall, up against the wall, and between the two straight out of it.
         const s = -of[i * 3 + 1] / 6,
-          turn = (q.k * 0.5 + 0.5) * 2.75 + Math.sin(game.time * 7 + q.wag + s * 5) * 0.16 * s * (q.k > 0 ? 1 : 0.3),
+          turn = 0.54 + (q.k * 0.5 + 0.5) * 2.02 + Math.sin(game.time * 7 + q.wag + s * 5) * 0.16 * s,
           x0 = own(r, q.at),
           wall = Math.abs(x0[0]) > Math.abs(x0[2]),
-          reach = (0.1 + Math.sin(turn)) * s * q.long * 0.7,
+          reach = Math.sin(turn) * s * q.long * 1.15,
           side = of[i * 3 + 2] * (1 - s * 0.78) + s * s * Math.sin(q.wag + game.time * 3 + s * 3) * 0.28;
         at.setXYZ(i, x0[0] + (wall ? -Math.sign(x0[0]) * reach : side), x0[1] - Math.cos(turn) * s * q.long, x0[2] + (wall ? side : -Math.sign(x0[2]) * reach));
       }

@@ -11,7 +11,7 @@ import type { Coat } from '../areas/mason';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
 import { waterSheet } from '../look/water';
-import { away, limb, piece, point, put, Wave } from './bits';
+import { away, likeness, limb, piece, point, put, Wave } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
 
 const COLOURS = [0xc2263a, 0x2f62c4, 0xe9b42c] as const,
@@ -41,7 +41,7 @@ function dyer(ring: Ring) {
       m.lathe(0, 0, 0, [[0, 0.78], [0.5, 0.74], [1.1, 0.6], [1.5, 0.66], [1.75, 0.42], [1.85, 0]], 12, black);
       // The bib, and at the neck a finger's breadth of what the shirt was.
       m.poly([[-0.4, 0.1, 0.78], [0.4, 0.1, 0.78], [0.34, 1.35, 0.68], [-0.34, 1.35, 0.68]], apron);
-      m.lathe(0, 1.72, 0, [[0, 0.4], [0.1, 0.3], [0.16, 0.26]], 10, shirt, false);
+      m.lathe(0, 1.72, 0, [[0, 0.4], [0.1, 0.3], [0.16, 0.26]], 10, { ...shirt, tint: 0xa89c8c }, false);
     }),
     head = piece(m, () => {
       m.lathe(0, 0, 0, [[0, 0.16], [0.1, 0.33], [0.32, 0.4], [0.55, 0.34], [0.68, 0]], 12, black);
@@ -67,6 +67,10 @@ function dyer(ring: Ring) {
     low = new T.Vector3(0, -1, 0);
   return {
     vat,
+    /** What he is known by: all of him that isn't vat. */
+    him: [body, head, ...arms.flatMap((a) => [a.one, a.two])],
+    /** The middle of his face, under the hat and over the beard. */
+    face: (o: V3) => o.set(0, 0.3, 0.2).applyMatrix4(head.node.matrixWorld),
     liquid: dye.skin.uniforms.uTint.value,
     body,
     all,
@@ -104,6 +108,14 @@ function make(f: Fight): Body {
     wave = new Wave(m, wet),
     blob = piece(m, () => m.lathe(0, 0, 0, [[-0.5, 0], [-0.36, 0.4], [0, 0.55], [0.36, 0.4], [0.5, 0]], 10, wet)),
     splash = piece(m, () => m.poly(Array.from({ length: 14 }, (_, i) => [Math.cos(-i * 0.449) * (i % 2 ? 1 : 1.25), 0, Math.sin(-i * 0.449) * (i % 2 ? 1 : 1.25)] as [number, number, number]), wet)),
+    // Where a sample is going to land. The one thing on this floor that is no dye: a ring of limewash on wet black stone.
+    chalk = piece(m, () => {
+      const star = (r: number, y: number, tint: number, glow: number) => m.poly(Array.from({ length: 14 }, (_, i) => [Math.cos(-i * 0.449) * r * (i % 2 ? 1 : 1.25), y, Math.sin(-i * 0.449) * r * (i % 2 ? 1 : 1.25)] as [number, number, number]), { ...wet, tint, glow });
+      star(1.16, 0, 0x0c0a0e, 0);
+      star(1.02, 0.012, 0xd2dc9c, 0.62);
+      star(0.8, 0.024, 0x1c1a20, 0);
+      star(0.3, 0.036, 0xd2dc9c, 0.62);
+    }),
     mid = new T.Object3D(),
     hold = new T.Vector3(),
     tip = new T.Vector3(),
@@ -136,7 +148,10 @@ function make(f: Fight): Body {
     at = (o: V3, on: number, side: number, up: number) => o.copy(f.at).addScaledVector(fwd, on).addScaledVector(left, side).setY(f.floor + up);
   const core = f.part({ name: 'vat', on: mid, radius: 1.5, height: 3, lock: true, wall: 1.75, shade: 2.5, pogo: true });
   core.skin = d.body.skin;
-  core.focus = (o) => o.copy(f.at).setY(f.floor + 2.1);
+  // In a talk one looks him in the face; in the fight, at where to hit him.
+  core.focus = (o) => (f.stage === 'talks' ? d.face(o) : o.copy(f.at).setY(f.floor + 2.1));
+  core.face = 0.85;
+  ring.off(likeness(game, () => core, d.him));
 
   /** It is in. Is it the right one? */
   const mixes = (pot: (typeof pots)[number]) => {
@@ -231,7 +246,7 @@ function make(f: Fight): Body {
         quick = 8,
         nod = 0;
       const a = time * 1.7;
-      at(w, 0.95 + Math.cos(a) * 0.3, Math.sin(a) * 0.5, 2.55);
+      at(w, 0.95 + Math.cos(a) * 0.3, Math.sin(a) * 0.5, stage === 'talks' ? 1.55 : 2.55); // Lower while he talks: not in front of his face.
       v.copy(w);
       at(v, 0.75 + Math.cos(a) * 0.95, Math.sin(a) * 0.95, -0.2 + 0.9);
       const grip = w.clone(),
@@ -294,12 +309,17 @@ function make(f: Fight): Body {
         blob.node.position.lerpVectors(v.copy(f.at).setY(f.floor + 5), f.aim, go).y = f.floor + mix(5, 0.3, go) + Math.sin(go * Math.PI) * 2.4;
         blob.node.scale.setScalar(1 + 0.12 * Math.sin(time * 30));
       }
-      splash.node.visible = id === 'ladle' && (busy || spent);
+      chalk.node.visible = id === 'ladle' && warn;
+      if (chalk.node.visible) {
+        chalk.node.position.copy(f.aim).setY(f.floor + 0.07);
+        chalk.node.scale.set(0.35 + 1.1 * p, 1, 0.35 + 1.1 * p);
+      }
+      splash.node.visible = id === 'ladle' && (blow || spent);
       if (splash.node.visible) {
         splash.node.position.copy(f.aim).setY(f.floor + 0.06);
-        splash.node.scale.setScalar(warn ? 0.35 + 1.1 * p : 1.6 * (spent ? 1 - ease(k) * 0.9 : 1));
+        splash.node.scale.setScalar(1.6 * (spent ? 1 - ease(k) * 0.9 : 1));
       }
-      for (const q of [blob, splash]) q.skin.uniforms.uTint.value.copy(tint.setHex(COLOURS[colour])).multiplyScalar(q === splash && warn ? 0.45 : 1);
+      for (const q of [blob, splash]) q.skin.uniforms.uTint.value.copy(tint.setHex(COLOURS[colour]));
       const ringy = blow && id === 'slop' ? f.move.danger[0] : null;
       if (ringy && ringy.kind === 'ring') wave.set(v.copy(f.at).setY(f.floor), mix(ringy.from, ringy.to, k), ringy.high);
       else wave.hide();
@@ -332,7 +352,7 @@ function make(f: Fight): Body {
       for (const q of pots) (q.back = 0), q.go.set(0, 0, 0), q.pos.copy(q.at);
     },
     dispose() {
-      away(...d.all, blob, splash, ...pots.map((q) => q.can));
+      away(...d.all, blob, splash, chalk, ...pots.map((q) => q.can));
       film.removeFromParent();
       film.geometry.dispose();
       film.material.dispose();
@@ -409,9 +429,13 @@ const plan: BossPlan = {
     d.colour(0);
     let t = 0;
     r.off(() => away(...d.all));
-    return r.add({
+    r.off(likeness(r.game, () => e, d.him));
+    const e: Entity = r.add({
       ...(thing('scenery', new T.Group(), [], at.clone()) as Entity),
       name: 'murrey',
+      yaw,
+      face: 0.85,
+      focus: (o) => d.face(o),
       radius: 1.8,
       height: 3.2,
       update(dt: number) {
@@ -423,6 +447,7 @@ const plan: BossPlan = {
         d.stand(at, yaw, 0, 0.12, a, b, 0.1 * Math.sin(t * 0.5));
       },
     });
+    return e;
   },
 };
 export default plan;

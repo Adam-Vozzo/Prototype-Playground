@@ -25,7 +25,7 @@ const selvage: RegionPlan = {
       events: [{ flag: '#arrived', what: 'You walk in under the toll arch and a loose thread runs across the square after you.', mins: 4 }],
     },
     undercroft: {
-      name: 'The Undercroft', role: 'way', open: true, palette: 'selvageBelow', mins: 3, secs: 12,
+      name: 'The Undercroft', role: 'way', open: true, palette: 'selvageUnder', mins: 3, secs: 12,
       idea: 'Under the shuttle\'s belly, among mooring ropes as thick as houses. A hatch, a winch, and the first look straight down.',
       items: [{ id: 'se-lint-moor', kind: 'lint', what: 40 }],
     },

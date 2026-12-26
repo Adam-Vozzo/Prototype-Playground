@@ -57,7 +57,7 @@ export function halo(r: Room, at: V3, color: number, size: number, level: number
 export function cup(r: Room, at: Mark, o: { w: number; open: boolean; empty?(): boolean; free(): void }) {
   const { game: g } = r,
     R = o.w / 2,
-    part = r.m.part(() => teacup(r.m, 0, o.w * 0.72, R, o.w, { tilt: Math.PI, fill: 'none', tint: 0xe6e4da }), true),
+    part = r.m.part(() => teacup(r.m, 0, o.w * 0.72, R, o.w, { tilt: Math.PI, fill: 'none', tint: 0xfffcf4 }), true),
     p = local(r, at);
   // Its hinge is the far side of the rim.
   r.m.place(part, p[0], p[1], p[2] - R);
@@ -349,6 +349,44 @@ export function leader(r: Room, pts: V3[]) {
     core.level(level);
     lamp.at.copy(p);
     lamp.power = 1.8 * level;
+  });
+}
+
+/** Something with a light of its own swims to where the way goes on under water, goes out by it, and comes back for the next one. */
+export function diver(r: Room, pts: V3[]) {
+  if (pts.length < 2) return;
+  const line = new T.CatmullRomCurve3(pts),
+    p = line.getPointAt(0),
+    q = new T.Vector3(),
+    body = new T.Mesh(new T.OctahedronGeometry(0.42).scale(0.45, 0.6, 1.7), new T.MeshBasicMaterial({ color: 0xffe2a8 })),
+    big = halo(r, p, 0xffc070, 5.4, 1, 0.2),
+    core = halo(r, p, 0xfff0d0, 1.6, 1, 0.1),
+    lamp = r.m.lamp(0, 0, 0, 0xffc070, 11, 2.4);
+  r.game.scene.add(body);
+  r.off(() => {
+    body.removeFromParent();
+    body.geometry.dispose();
+    body.material.dispose();
+  });
+  let t = 0;
+  r.every((dt) => {
+    t = (t + dt / 11) % 1;
+    // It lingers at the door, and it is out while it goes back.
+    const u = Math.min(1, t / 0.82),
+      level = Math.min(1, t * 14) * Math.min(1, (1 - t) * 9);
+    line.getPointAt(1 - (1 - u) ** 1.5, p);
+    line.getPointAt(Math.min(1, 1 - (1 - u) ** 1.5 + 0.02), q);
+    p.y += Math.sin(t * 40) * 0.16;
+    q.y = p.y;
+    body.position.copy(p);
+    if (q.distanceToSquared(p) > 1e-5) body.lookAt(q);
+    body.rotateY(Math.sin(t * 90) * 0.25);
+    body.visible = level > 0.1;
+    for (const h of [big, core]) h.move(p);
+    big.level(level);
+    core.level(level);
+    lamp.at.copy(p);
+    lamp.power = 2.4 * level;
   });
 }
 

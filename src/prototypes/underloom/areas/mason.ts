@@ -321,9 +321,9 @@ export class Mason {
         .addScaledVector(s, q * Math.cos((i * tau) / n))
         .addScaledVector(t, q * Math.sin((i * tau) / n))
         .toArray() as P;
-    for (let i = 0; i < n; i++) this.quad(p(A, r, i + 1), p(A, r, i), p(B, r2, i), p(B, r2, i + 1), coat);
-    this.poly(Array.from({ length: n }, (_, i) => p(B, r2, n - i)), coat);
-    this.poly(Array.from({ length: n }, (_, i) => p(A, r, i)), coat);
+    for (let i = 0; i < n; i++) this.quad(p(A, r, i), p(A, r, i + 1), p(B, r2, i + 1), p(B, r2, i), coat);
+    this.poly(Array.from({ length: n }, (_, i) => p(B, r2, i)), coat);
+    this.poly(Array.from({ length: n }, (_, i) => p(A, r, n - i)), coat);
   }
   /** Sagging cable. Decoration unless `hold`, which makes it something the hero can swing from. */
   cable(a: P, b: P, sag: number, r: number, coat: Coat, hold = false) {
@@ -529,7 +529,8 @@ export class Mason {
         p.fromArray(b.pos, i * 3);
         n.fromArray(b.nor, i * 3);
         const k = `${(p.x * 20) | 0},${(p.y * 20) | 0},${(p.z * 20) | 0},${(n.x * 4) | 0},${(n.y * 4) | 0},${(n.z * 4) | 0}`;
-        let l = blind ? WHITE : memo.get(k);
+        // What shines by itself takes nothing from any lamp.
+        let l = blind || b.glow[i] >= 1 ? WHITE : memo.get(k);
         if (!l) {
           this.light.bake(p, n, c, rays);
           memo.set(k, (l = [c.r, c.g, c.b]));

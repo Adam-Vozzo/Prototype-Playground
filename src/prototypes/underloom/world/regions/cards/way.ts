@@ -1,7 +1,7 @@
 /** The Cards, on the way: The Ear (from the Harness), Pasteboard Canyon, and the Waste Chute (out over the Creel). */
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
-import { at, board, chance, drum, porch, c, deck, deco, hung, iron, k, LAMP, mix, oak, pages, panel, paper, parquet, rock, shade, shell, side, spill, tau, tube, arc, WHITE, beam, type Coat, type P } from './hall';
+import { around, at, board, chance, drum, porch, c, deck, deco, hung, iron, k, LAMP, mix, oak, pages, panel, paper, parquet, rock, shade, shell, side, spill, tau, tube, arc, WHITE, beam, type Coat, type P } from './hall';
 import { bowed, cliffs, gantry, heap, runner, scraps } from './cliffs';
 import { cards } from './pattern';
 
@@ -142,6 +142,8 @@ const canyon: Shapes['canyon'] = (m, r) => {
   }
   for (let x = well[0] + 0.55; x < well[1] - 0.2; x += 0.55) m.box(x, 0.02, (well[2] + well[3]) / 2, 0.08, 0.1, well[3] - well[2], { ...iron, cell: 99 }, 'b');
   for (const z of [-6, -3, 0]) m.box((well[0] + well[1]) / 2, -0.06, z, well[1] - well[0], 0.16, 0.16, deco(iron));
+  // One can stand on it anywhere, also with small feet.
+  m.clip((well[0] + well[1]) / 2, -0.06, (well[2] + well[3]) / 2, well[1] - well[0], 0.17, well[3] - well[2], 'metal');
   // The roof ends over the door. The library is open to the valley from here on.
   side(m, r, 'w', { shelves: [0, 30], coat: { ...panel, tint: 0xc3a6a0, glow: 0.14, cell: 5 } });
   side(m, r, 'n', { to: 32, piers: false, coat: { ...pages, tint: 0xd2d2dc, glow: 0.12, cell: 4 } });
@@ -218,6 +220,25 @@ const canyon: Shapes['canyon'] = (m, r) => {
   for (const [x, z, w, h, yaw] of [[-32.7, -1.7, 2.6, 3.6, 0.18], [-29.7, -3.2, 4.6, 2.15, 0.56], [-27.4, -4.1, 3.8, 1.1, 0.38], [-25.4, -5, 3.2, 0.51, 0.17], [-33.9, -15.7, 1.4, 0.66, -0.14]]) {
     k.stack(m, x, -h * 0.022, z, w, h, 2.08, { yaw, n: 4, lean: 0.26, slip: 0.48, tint: 0xffebca });
     scraps(m, x - 1, 0, z + 1.6, yaw, 6);
+  }
+  // And one to get up on the low sheaf by.
+  k.stack(m, -0.2, 0, 10.9, 2.6, 1.3, 1.7, { yaw: 0.14, n: 4, slip: 0.3, tint: 0xffebca });
+  // Under that landing the wall is packets too, some pushed further in than others, each with its two tapes.
+  const pick = chance(m, -30, 12, -19, 7), way = r.doors['ca-2'],
+    door = { x0: way.at[0] - way.wide / 2 - 0.7, x1: way.at[0] + way.wide / 2 + 0.7, y0: -1, y1: way.at[1] + way.high + 1.6 };
+  for (let y = 0.02, j = 0; y < 23.4; j++) {
+    const h = 3 + pick() * 1.7;
+    for (let x = x0 + 0.05; x < -25.6; ) {
+      const wide = 2.5 + pick() * 2.1, out = 0.22 + 0.72 * pick() + (j < 3 ? 0.16 * (3 - j) : 0);
+      const coat: Coat = { ...pages, tint: shade(0xd8d3dc, 0.78 + pick() * 0.36), glow: 0.13 + 0.05 * pick(), foot: 0.3, cell: 3.4 };
+      around(x, x + wide, y, y + h, [door], (a, b, lo, hi) => {
+        if (b - a < 0.4 || hi - lo < 0.4) return;
+        m.box((a + b) / 2, lo, z0 + out / 2, b - a - 0.09, hi - lo - 0.12, out, coat, 'n');
+        if (b - a > 1.2) for (const q of [0.24, 0.76]) m.box(a + (b - a) * q, lo - 0.012, z0 + out / 2 + 0.03, 0.16, hi - lo - 0.09, out + 0.02, { tex: 'felt', tint: 0x6d5a66, glow: 0.12, solid: false }, 'nb');
+      });
+      x += wide;
+    }
+    y += h;
   }
   // Light the threshold under the Yard landing, well clear of its ladders.
   m.box(-31.7, 5.24, -18.5, 0.18, 0.16, 1.66, oak);

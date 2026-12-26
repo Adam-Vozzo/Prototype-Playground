@@ -166,6 +166,88 @@ function her(m: Mason, group: T.Object3D) {
   };
 }
 
+/**
+ * What she throws on the floor before she comes down on it: as wide as what she will hit, near black, and with an edge.
+ * The dust in the air doesn't lie over it (the shader leaves it out), and what lies on the floor is blown to its rim.
+ * It follows the ground, which goes up at the sides of the round.
+ */
+class Under {
+  private n = 20;
+  private rows = [0, 0.55, 1.06];
+  private spot = new T.BufferAttribute(new Float32Array((1 + this.n * 2) * 3), 3);
+  private ray = new T.Vector3();
+  private mesh: T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+  constructor(private game: Fight['game']) {
+    const g = new T.BufferGeometry(),
+      { n, rows } = this,
+      flat: number[] = [0, 0],
+      index: number[] = [];
+    for (const k of [1, 2]) for (let i = 0; i < n; i++) flat.push(Math.sin((i / n) * Math.PI * 2) * rows[k], Math.cos((i / n) * Math.PI * 2) * rows[k]);
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [1 + i, 1 + ((i + 1) % n)];
+      index.push(0, a, b, a, a + n, b + n, a, b + n, b);
+    }
+    g.setAttribute('position', this.spot);
+    g.setAttribute('flat2', new T.Float32BufferAttribute(flat, 2));
+    g.setIndex(index);
+    this.mesh = new T.Mesh(
+      g,
+      new T.ShaderMaterial({
+        uniforms: { uK: { value: 0 } },
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -8,
+        side: T.DoubleSide,
+        vertexShader: 'attribute vec2 flat2; varying vec2 vP; void main(){ vP = flat2; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
+        fragmentShader: /* glsl */ `
+          varying vec2 vP; uniform float uK;
+          void main(){
+            float r = length(vP), a = atan(vP.x, vP.y);
+            float edge = .95 + .008 * sin(a * 11.);
+            float in1 = 1. - smoothstep(edge - .07, edge, r);
+            float rim = smoothstep(edge - .02, edge, r) * (1. - smoothstep(edge, edge + .09, r));
+            // Never quite shut: folds of the floor go on under it, or it is a hole and not a shadow.
+            float k = max(in1 * mix(.76, .9, uK) * mix(.93, 1., r), rim * .22) * min(1., uK * 9.);
+            if(k < .01) discard;
+            gl_FragColor = vec4(mix(vec3(.5, .4, .7), vec3(.022, .008, .045), in1), k);
+            #include <colorspace_fragment>
+          }`,
+      }),
+    );
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 2;
+    this.mesh.visible = false;
+    game.scene.add(this.mesh);
+  }
+  /** `k` 0..1: how near she is. */
+  set(at: V3, r: number, k: number) {
+    const { n, rows, spot, ray, game } = this,
+      y0 = at.y;
+    for (let j = 0; j < spot.count; j++) {
+      const a = (((j - 1) % n) / n) * Math.PI * 2,
+        l = r * (j ? rows[j <= n ? 1 : 2] : 0),
+        x = at.x + Math.sin(a) * l,
+        z = at.z + Math.cos(a) * l,
+        hit = game.solids.ray(ray.set(x, y0 + 2.4, z), DOWN, 5);
+      spot.setXYZ(j, x, (hit && hit.point.y < y0 + 2 ? hit.point.y : y0) + 0.03, z);
+    }
+    spot.needsUpdate = true;
+    this.mesh.material.uniforms.uK.value = k;
+    this.mesh.visible = true;
+  }
+  hide() {
+    this.mesh.visible = false;
+  }
+  dispose() {
+    this.mesh.removeFromParent();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+  }
+}
+const DOWN = new T.Vector3(0, -1, 0);
+
 async function make(f: Fight): Promise<Body> {
   const { ring, game } = f,
     { m } = ring,
@@ -174,6 +256,7 @@ async function make(f: Fight): Promise<Body> {
     she = her(m, game.scene as unknown as T.Object3D),
     lamps = ring.marks('lamp').map((q) => snuffer(ring as unknown as Room, q, true, () => undefined)),
     wave = new Wave(m, dust),
+    under = new Under(game),
     air: Mist = { box: new T.Box3().setFromCenterAndSize(home.at.clone().setY(home.at.y + 5), new T.Vector3(46, 14, 46)), color: new T.Color(0xc9cbdc), amount: 0 },
     spots = { body: new T.Object3D(), head: new T.Object3D(), tail: new T.Object3D() },
     from = new T.Vector3(),
@@ -378,7 +461,6 @@ async function make(f: Fight): Promise<Body> {
           Object.assign(want, { liftL: 0.9, liftR: 0.9, backL: 0.2, backR: 0.2, bend: 0.3, pitch: -0.3 });
           quick = 14;
         }
-        if (warn) f.omen(f.aim, mix(1, 2.7, clamp(k * 1.2)), k);
       } else if (id === 'dive' && spent) Object.assign(want, { liftL: -0.26 + 0.1 * Math.sin(time * 9), liftR: -0.26 - 0.1 * Math.sin(time * 9), backL: 0.1, backR: 0.1, nod: 0.35, roll: 0.05 * Math.sin(time * 9) }), (up = k > 0.85 ? 5.6 : 0);
       else if (id === 'pass' && busy) {
         out = blow ? 24 * k : -2 * p;
@@ -434,11 +516,14 @@ async function make(f: Fight): Promise<Body> {
         o.updateMatrixWorld();
       }
 
-      /* the dust that comes off her */
-      const wantThick = done || stage === 'asleep' || stage === 'lost' ? 0 : f.phase === 1 ? 0.075 : f.phase === 2 ? 0.035 : 0;
-      thick += (wantThick - thick) * damp(0.9, dt);
+      /* the dust that comes off her. Over the place where she is about to be, her wings keep it away */
+      const falls = busy && id === 'dive';
+      if (falls) under.set(v.copy(f.aim).setY(f.floor), mix(1.5, 2.6, ease(clamp(k * 1.7 + (blow ? 1 : 0)))), blow ? 1 : Math.max(0.02, k));
+      else under.hide();
+      const wantThick = done || stage === 'asleep' || stage === 'lost' ? 0 : f.phase === 1 ? (falls ? 0.03 : 0.075) : f.phase === 2 ? 0.035 : 0;
+      thick += (wantThick - thick) * damp(falls ? 2.6 : 0.9, dt);
       air.amount = thick;
-      if (f.on && flying() && f.rand() < dt * 14) game.fx.burst('lint', v.copy(pos).add(w.set((f.rand() - 0.5) * 9, 0.5, (f.rand() - 0.5) * 4)), { count: 1, speed: 0.6 });
+      if (f.on && flying() && f.rand() < dt * 14 && !falls) game.fx.burst('lint', v.copy(pos).add(w.set((f.rand() - 0.5) * 9, 0.5, (f.rand() - 0.5) * 4)), { count: 1, speed: 0.6 });
       const ringy = blow && /^(beat|beat2|gust)$/.test(id) ? f.move.danger[0] : null;
       if (ringy && ringy.kind === 'ring') wave.set(v.copy(f.at).setY(f.floor), mix(ringy.from, ringy.to, k), ringy.high);
       else wave.hide();
@@ -454,6 +539,7 @@ async function make(f: Fight): Promise<Body> {
     dispose() {
       she.dispose();
       wave.dispose();
+      under.dispose();
       if (mists.includes(air)) mists.splice(mists.indexOf(air), 1);
       for (const o of Object.values(spots)) o.removeFromParent();
     },

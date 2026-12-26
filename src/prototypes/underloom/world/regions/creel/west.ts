@@ -1,14 +1,64 @@
 /** Scenery of the western Creel: the Thread Bridge, the Dowager's Perch, the Run and the Hoist Head. */
+import type { Coat, Mason, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { tau } from '../../kits/line';
-import { beam, clutter, deco, drape, railing, shade, stair, tube, turned } from '../../kits/common';
+import { beam, chance, clutter, deco, drape, railing, sag, shade, sign, stair, tube, turned } from '../../kits/common';
 import { bobbin, hue, nook, pulley, RED, shelf, threads, turnedWood, wood } from '../../kits/creel';
 import { bleached, cracks, day, doorways, drift, DYES, ground, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, runner, stack, strap, tie, uprights, walling, warp } from './scaffold';
-import { awning, ends, form, lit, litter, scissors, skeins, slung, streamer, trolley, worn } from './dress';
+import { awning, ends, form, lit, litter, scissors, skeins, slung, streamer, stub, trolley, worn } from './dress';
 import { CAGE, LANDINGS } from './sites';
 
 const W = Math.PI / 2,
   rail = { style: 'wood', tint: 0x9a7e58 } as const;
+
+/** What the hoist is for, painted by somebody who missed it: the town at night, seen from here, with a rope going down to it. Ten metres by six, bottom middle at (x,y,z). */
+function town(m: Mason, x: number, y: number, z: number, yaw: number) {
+  const c = chance(m, x, y, z, 29),
+    [w, h] = [5, 6.2],
+    ink = (tint: number, glow = 0.3): Coat => deco({ tex: 'plain', tint, glow }),
+    flat = (x0: number, y0: number, x1: number, y1: number, up: number, tint: number, glow?: number) => m.quad([x0, y0, up], [x1, y0, up], [x1, y1, up], [x0, y1, up], ink(tint, glow));
+  m.at(x, y, z, yaw, () => {
+    m.box(0, -0.16, 0.03, w * 2 + 0.5, h + 0.34, 0.06, deco({ ...wood, foot: 0, tint: 0x5a4238 }), 'n');
+    // The sky gets lighter towards the roofs, a brush at a time.
+    [0xc8805c, 0x9c6474, 0x6a5684, 0x47508a, 0x334478, 0x283862].forEach((tint, i) => flat(-w, i ? 1.3 + i * 0.82 : 0, w, i === 5 ? h : 2.12 + i * 0.82, 0.08, tint));
+    // A thimble, for a moon.
+    for (const [x0, x1, y0, y1, tint] of [[2.0, 3.5, 4.1, 4.3, 0xfff0c8], [2.12, 3.38, 4.3, 4.9, 0xfbe2a4], [2.26, 3.24, 4.9, 5.4, 0xfff0c8], [2.5, 3, 5.4, 5.56, 0xfbe2a4]]) flat(x0, y0, x1, y1, 0.1, tint, 0.75);
+    for (let i = 0; i < 16; i++) {
+      const [u, v] = [(c() * 2 - 1) * (w - 0.3), 3.9 + c() * 2.1],
+        s = 0.03 + c() * 0.04;
+      if (u < 1.8 || u > 3.7) flat(u - s, v - s, u + s, v + s, 0.1, 0xffe8b8, 0.9);
+    }
+    // Three streets of it, the nearest the darkest.
+    [[0x8a5a74, 1.7, 1.2], [0x5e4468, 0.9, 1.35], [0x33304e, 0, 1.5]].forEach(([tint, low, wide], row) => {
+      for (let u = -w; u < w - 0.4; ) {
+        const long = Math.min(w - u, wide * (0.7 + c() * 0.6)),
+          top = low + 0.9 + c() * 0.9,
+          up = 0.12 + row * 0.02,
+          mid = u + long * (0.35 + c() * 0.3),
+          roof = top + 0.45 + c() * 0.6;
+        flat(u, 0, u + long, top, up, tint);
+        m.tri([u - 0.02, top, up], [u + long + 0.02, top, up], [mid, roof, up], ink([0xc4684c, 0x8c4a58, 0x4c4468][row]));
+        if (row && c() < 0.6) flat(mid + 0.1, top, mid + 0.26, roof + 0.3, up - 0.005, tint);
+        for (let k = 0; k < 1 + row; k++) {
+          const wx = u + 0.16 + c() * Math.max(0.01, long - 0.5),
+            // Behind another street one sees only the top ones.
+            wy = row < 2 ? top - 0.36 - c() * 0.15 : low + 0.3 + c() * 0.7;
+          if (c() < 0.75) flat(wx, wy, wx + 0.17, wy + 0.24, up + 0.008, [0xffc060, 0xffd890, 0xff9c50][k], 1);
+        }
+        u += long;
+      }
+    });
+    // The rope, the cage on it, and whoever is in it.
+    flat(-2.42, 2.9, -2.38, h, 0.19, 0xf0dcb0, 0.6);
+    flat(-2.72, 2.2, -2.08, 2.9, 0.19, 0x2a2438);
+    flat(-2.64, 2.28, -2.16, 2.8, 0.2, 0xffc060, 1);
+    flat(-2.46, 2.28, -2.34, 2.62, 0.21, 0x2a2438);
+    // The frame.
+    const bar = deco({ ...wood, foot: 0, tint: 0xe8bc80 });
+    for (const s of [-1, 1]) m.box(s * (w + 0.1), -0.2, 0.14, 0.26, h + 0.4, 0.22, bar, 'n');
+    for (const v of [-0.22, h]) m.box(0, v, 0.15, w * 2 + 0.6, 0.24, 0.25, bar, 'n');
+  });
+}
 
 const shapes: Shapes = {
   threadbridge(m, r) {
@@ -65,9 +115,71 @@ const shapes: Shapes = {
     streamer(m, [[9, 42.06, 0], [8.7, 41, 0], [8.5, 39.4, 0.1], [8.3, 37.8, -0.1], [8.4, 36, 0.1]], 1.3, 0x4a3c74, [0, 0, 1], 2, 0.2);
     day(m, r, 16.2, 42, 2.2, 5, { seen: false });
     trolley(m, 18.4, 42, -7.4, 0.5, { load: [DYES[1], DYES[4], DYES[3]] });
-    litter(m, 12.4, 42.04, 4.6, 2, 7);
     drift(m, [19.9, -10.8], [19.9, 1], 0.4, 42);
     slung(m, 31, 45, 5.6, 37, DYES[3], 'basket');
+    // The gate of the bridge: a reel to each thread, over the place where it starts, and the red one over the one that holds.
+    const dark: Coat = { ...post, foot: 0 },
+      cord = deco({ tex: 'twist', uv: 0.5, tint: hue.dust });
+    for (const z of [-7.9, 6.9]) {
+      m.box(9.5, 42, z, 0.44, 5.9, 0.44, post, 'b');
+      beam(m, [9.5, 45.9, z], [9.5, 47.2, z + (z < 0 ? 1.5 : -1.5)], 0.22, 0.24, deco(dark));
+    }
+    m.box(9.5, 47.2, -0.5, 0.4, 0.42, 16.2, dark);
+    for (let i = 0; i < 9; i++) {
+      const z = (i - 4) * 1.5,
+        y = 46.1 - Math.abs(i - 4) * 0.1;
+      tube(m, [[9.5, 47.3, z], [9.5, y + 0.5, z]], 0.025, cord, { n: 4, caps: false });
+      turned(m, 9.5, y - 0.35, z, [[0, 0.25], [0.07, 0.25]], 7, deco({ ...wood, foot: 0, tint: 0xb08860 }));
+      turned(m, 9.5, y - 0.28, z, [[0, 0.14], [0.6, 0.14]], 7, deco({ tex: 'wound', uv: 0.6, tint: i === 4 ? RED : DYES[i % DYES.length], glow: 0.15 }), { caps: false });
+      turned(m, 9.5, y + 0.32, z, [[0, 0.25], [0.07, 0.25]], 7, deco({ ...wood, foot: 0, tint: 0xb08860 }));
+    }
+    // Across the gap two masts with what the dyers had left over, one on each side of the way she flies, and rags on two lines all the way over: so far it is.
+    for (const z of [-9, 7]) {
+      m.box(-27.4, 26.9, z, 0.5, 15.4, 0.5, dark, 'b');
+      turned(m, -27.4, 42.3, z, [[0, 0.2], [0.2, 0.42], [0.5, 0.42], [0.8, 0.1]], 8, deco({ tint: hue.brass }));
+      m.box(-27.4, 40.9, z + (z < 0 ? 2.9 : -2.9), 0.26, 0.26, 6.2, deco(dark));
+      const from: P = [9.5, 47.4, z < 0 ? -7.9 : 6.9],
+        line = sag(from, [-27.4, 41.6, z], 3.4, 14);
+      tube(m, line, 0.05, cord, { n: 3, caps: false });
+      for (let i = 1; i < 13; i++) {
+        const [x, y, q] = line[i],
+          long = 0.9 + ((i * 0.618) % 1) * 1.1;
+        streamer(m, [[x, y, q], [x - 0.1, y - long * 0.5, q + 0.08], [x - 0.4, y - long, q + 0.2]], 0.62, [0x17b0a0, 0xe9c46a, 0xd8694c, 0x7e66b4][i % 4], [1, 0, 0], 2.2, 0.35);
+      }
+    }
+    for (const [z0, z1, long, tint] of [[-8.5, -6.4, 6.6, 0xe07a34], [-6.2, -4.4, 4.8, 0x6a4cc0], [2.6, 4.4, 5.4, 0x0f9c90], [4.6, 6.5, 7.2, 0xf0b030]] as const)
+      drape(m, 3, 5, (u, v) => [-27.2 + Math.sin(u * 5 + v * 4) * 0.2 * (1 - v * 0.8), 40.9 - long * (1 - v), z0 + (z1 - z0) * u], { tex: 'cloth', tint, solid: false, double: true, cell: 5, glow: 0.62 }, { wide: z1 - z0, high: long });
+    // The balcony: who came out here waited, and had something to sit on and a thing or two to put out to dry.
+    // What the nine come off: the reel the whole balcony was built to carry. It is nearly down to the wood, all but the red. It stands back in the corner, for
+    // what one comes out here to is the valley.
+    const [hx, hy] = [18.1, 44.05],
+      along = (z0: number, z1: number, r0: number, c: Coat, caps = false) => tube(m, [[hx, hy, z0], [hx, hy, z1]], r0, c, { n: 12, caps });
+    for (const [z0, z1] of [[2.5, 2.8], [6.2, 6.5]]) along(z0, z1, 1.75, { ...wood, foot: 0, tint: 0xd8a870, solid: 'wood', cell: 3 }, true);
+    for (const [z0, z1, r0, tint] of [[2.8, 3.9, 1.3, RED], [3.9, 5.2, 1.16, 0xe8d0a0], [5.2, 6.2, 0.98, 0xd8b888]] as const) along(z0, z1, r0, { tex: 'wound', uv: 0.6, tint, solid: 'cloth', glow: 0.12 });
+    for (const z of [2.44, 6.56]) for (let i = 0; i < 3; i++) m.at(hx, hy, z, z < 4 ? Math.PI : 0, () => beam(m, [Math.cos((i * Math.PI) / 3) * 1.6, Math.sin((i * Math.PI) / 3) * 1.6, 0.02], [-Math.cos((i * Math.PI) / 3) * 1.6, -Math.sin((i * Math.PI) / 3) * 1.6, 0.02], 0.1, 0.26, deco({ ...wood, foot: 0, tint: 0x8a5c40 })));
+    along(2, 7, 0.17, deco({ tex: 'iron', tint: 0x9a8078 }), true);
+    for (const z of [2.12, 6.86]) for (const s of [-1, 1]) beam(m, [hx + s * 1.5, 42, z], [hx, hy + 0.2, z], 0.26, 0.32, dark);
+    for (const z of [3, 4.5, 6]) beam(m, [hx - 0.5, hy + 1.05, z], [8.1, 42.08, z], 0.06, 0.06, deco({ tex: 'twist', uv: 0.5, tint: threads[2] }));
+    ends(m, 11.6, 42.8, -11.05, 0, 3.4, 2);
+    // The tower's west end is somebody's evening: a sheet against the sun, a rail to lean on, a lamp, and the whole valley to look at.
+    for (const z of [-7.6, 6.6]) {
+      m.box(-33.4, 22, z, 0.26, 4.5, 0.26, dark, 'b');
+      beam(m, [-33.4, 26.4, z], [-28, 26.7, z], 0.2, 0.22, deco(dark));
+    }
+    m.box(-33.42, 26.33, -0.5, 0.16, 0.24, 14.1, deco(dark));
+    m.at(-30.7, 26.3, -0.5, W, () => awning(m, -7, -2.6, 7, 2.6, 0, 0.8, [0xe8d0a0, 0xd8894c, 0xe8d0a0, 0x9a78b8]));
+    // Its edge hangs down in tongues, no two of one cloth: what one looks out under.
+    for (let i = 0; i < 12; i++) {
+      const [z, long] = [-6.9 + i * 1.16, 0.9 + ((i * 0.618) % 1) * 0.7];
+      m.quad([-33.3, 26.4 - long, z + 0.2], [-33.3, 26.4 - long, z + 0.86], [-33.3, 26.4, z + 1.12], [-33.3, 26.4, z], { tex: 'cloth', tint: [0xd8894c, 0x2f9c90, 0xe8c070, 0x7e66b4][(i * 3) % 4], solid: false, double: true, sway: true, cell: 9, glow: 0.4 }, [[0, 1], [0.3, 1], [0.3, 0], [0, 0]]);
+    }
+    railing(m, [[-33.7, 22, -4.6], [-33.7, 22, 7.7], [-28.2, 22, 7.7]], rail);
+    worn(m, [[-21, 0], [-26, 0.4], [-32.4, -0.6]], 22, 2);
+    runner(m, [[-29.6, 1], [-32.8, 0.4]], 1.3, 0x2f7c84, 22);
+    stub(m, -33.2, 22, 4.9, 7);
+    trolley(m, -30, 22, 6, 1.9, { load: [DYES[5]] });
+    lampHung(m, r, -33.2, 26.3, -4.8, 1.2, { reach: 10, power: 1.1 });
+    litter(m, -27, 22.02, 5, 1.8, 5);
   },
 
   dowager(m, r) {
@@ -217,6 +329,82 @@ const shapes: Shapes = {
     drift(m, [-9, -11.5], [4, -11.5], 0.4);
     racked(m, r, 'w', -13, 13, 0, 12, 3);
     racked(m, r, 'e', -13, 5, 0, 12, 3);
+    // The goods shaft has a front: a painted frame, a dial that said where the cage was, and no cage. It went down without anybody and has been boarded up since.
+    const brass = deco({ tex: 'brass', tint: hue.brass }),
+      paint = (tint: number, glow = 0.12): Coat => deco({ tex: 'beech', tint, foot: 0, cell: 4, glow }),
+      flat = (x0: number, y0: number, x1: number, y1: number, z: number, c: Coat) => m.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], c);
+    m.at(9.5, y, 5.29, Math.PI, () => {
+      // Nothing in it but the dark, two rails, and the rope the cage hung on, which ends.
+      flat(-1.9, 0, 1.9, 3.5, 0.02, { tint: 0x120c12, solid: false, cell: 99 });
+      for (const s of [-1, 1]) {
+        flat(s * 1.2 - 0.05, 0, s * 1.2 + 0.05, 3.5, 0.03, deco({ tex: 'iron', tint: 0x5a484c }));
+        m.box(s * 2.02, 0, 0.09, 0.26, 3.74, 0.18, paint(0x2f8c88), 'n');
+      }
+      tube(m, [[0.3, 3.5, 0.06], [0.34, 2.4, 0.06], [0.24, 1.75, 0.06]], 0.045, deco({ tex: 'twist', uv: 0.5, tint: 0xc8a878 }), { n: 5 });
+      m.box(0, 3.5, 0.1, 4.44, 0.27, 0.24, paint(0x2f8c88), 'n');
+      // Boards nailed over it, any that were to hand, a chain, and a notice for those who can't take a hint.
+      for (const [y0, y1, w, tint] of [[0.5, 0.36, 0.34, 0xe0b880], [1.16, 1.42, 0.3, 0xb89068], [2.36, 2.2, 0.36, 0xd8a870], [3.02, 3.14, 0.28, 0xc09468]] as const) {
+        beam(m, [-2.3, y0, 0.24], [2.3, y1, 0.24], 0.07, w, deco({ ...boards, foot: 0, tint }));
+        for (const s of [-1, 1]) for (const q of [-0.07, 0.07]) m.box(s * 2.06, (s < 0 ? y0 : y1) + q - 0.03, 0.29, 0.06, 0.06, 0.04, strap, 'n');
+      }
+      beam(m, [-2.2, 0.2, 0.31], [2.2, 3.3, 0.31], 0.07, 0.32, deco({ ...boards, foot: 0, tint: 0xf0c890 }));
+      tube(m, sag([-2.02, 2.7, 0.38], [2.02, 2.5, 0.38], 0.9, 8), 0.055, deco({ tex: 'iron', tint: 0xa89890 }), { n: 4 });
+      m.box(0.02, 1.42, 0.42, 0.3, 0.32, 0.14, brass, 'n');
+      sign(m, -1.05, 1.62, 0.33, 0.9, 0.62, 0, { tex: 'label', tint: 0xf0dcb0 });
+      // The dial over it: its hand has let go.
+      const n = 14,
+        ring = (i: number, q: number): P => [Math.cos((i / n) * Math.PI) * q, 3.86 + Math.sin((i / n) * Math.PI) * q, 0.05];
+      for (let i = 0; i < n; i++) {
+        m.tri([0, 3.86, 0.05], ring(i, 0.92), ring(i + 1, 0.92), { tint: 0xc8b490, glow: 0.1, solid: false, cell: 99 });
+        m.quad(ring(i, 0.92), ring(i, 1.1), ring(i + 1, 1.1), ring(i + 1, 0.92), brass);
+        if (i % 2) beam(m, [ring(i, 0.68)[0], ring(i, 0.68)[1], 0.07], [ring(i, 0.86)[0], ring(i, 0.86)[1], 0.07], 0.05, 0.03, deco({ tint: 0x4a3028 }));
+      }
+      beam(m, [0, 3.88, 0.24], [0.08, 3.3, 0.24], 0.07, 0.04, deco({ tint: 0x8c2f2a }));
+    });
+    lampOn(m, r, 6.7, y + 4.2, 5.26, Math.PI, { reach: 11, power: 1.4 });
+    // Its side: a hatch somebody tends it through, with the lamp on, what went up in chalk, and three notices about not leaning on it.
+    lit(m, 5.88, y + 1.1, 6.7, -W, 0xc06a58, { w: 1.5, h: 1.7, reach: 9 });
+    m.at(5.88, y, 8.7, -W, () => {
+      flat(-0.85, 0.9, 0.85, 3, 0.03, deco({ tex: 'plain', tint: 0x33393c }));
+      for (const [x, v, w, h] of [[-0.92, 0.84, 0.1, 2.24], [0.82, 0.84, 0.1, 2.24]]) m.box(x + 0.05, v, 0.05, w, h, 0.08, paint(0xe0c08a), 'n');
+      for (const v of [0.82, 2.98]) m.box(0, v, 0.05, 1.9, 0.1, 0.1, paint(0xe0c08a), 'n');
+      // Tallies in fives.
+      for (let j = 0; j < 4; j++)
+        for (let k = 0; k < 3 - (j === 3 ? 1 : 0); k++) {
+          const [u, v] = [-0.68 + k * 0.5, 2.5 - j * 0.46],
+            chalk = deco({ tint: 0xe8e0cc, glow: 0.3 });
+          for (let i = 0; i < 4; i++) flat(u + i * 0.09, v, u + i * 0.09 + 0.025, v + 0.3, 0.045, chalk);
+          m.quad([u - 0.04, v + 0.05, 0.05], [u - 0.02, v + 0.02, 0.05], [u + 0.36, v + 0.25, 0.05], [u + 0.34, v + 0.28, 0.05], chalk);
+        }
+    });
+    for (const [z, v, tint] of [[7.72, 1.9, 0xf0dcb0], [7.68, 1.15, 0xe0b8a0], [5.72, 3.2, 0xf0dcb0]] as const) sign(m, 5.86, y + v, z, 0.5, 0.62, -W, { tex: 'label', tint });
+    // A stripe round the iron at the height of a cart, so that nobody drives into it.
+    for (let i = 0; i < 7; i++) m.at(5.88, y, 5.72 + i * 0.66, -W, () => flat(-0.32, 0.12, 0.32, 0.62, 0.03, deco({ tint: i % 2 ? 0x3c2c30 : 0xd8a03c, glow: 0.1 })));
+    // The loom's beam is what everything waiting for the hoist gets thrown over.
+    for (const [x, wide, drop, tint, bar] of [[4.1, 2.3, 3.1, 0xc06a58, 0xf0d8a0], [1.3, 1.9, 2.3, 0xe8d0a0, 0x4a78a4], [-1.4, 2.4, 3.3, 0x2f8c88, 0xe8c070], [-5.6, 2.1, 2.7, 0xd89a48, 0x8a4a5c], [-8.4, 2.2, 3.2, 0x7e66b4, 0xe8d0a0]] as const) {
+      const hung = (v0: number, v1: number, off: number, c: number) => drape(m, 4, 3, (u, v) => [x + (u - 0.5) * wide * (0.94 + 0.06 * v), 20.06 - drop * (1 - (v0 + (v1 - v0) * v)), 9.82 - off - 0.07 * (1 + Math.sin(u * 9 + x))], { tex: 'cloth', tint: c, solid: false, double: true, cell: 4, glow: 0.4 }, { wide, high: drop * (v1 - v0) });
+      hung(0, 1, 0, tint);
+      for (const v of [0.06, 0.16]) hung(v, v + 0.05, 0.03, bar);
+      m.quad([x - wide / 2, 20.04, 9.8], [x + wide / 2, 20.04, 9.8], [x + wide / 2, 20.04, 11], [x - wide / 2, 20.04, 11], deco({ tex: 'cloth', tint, cell: 4 }));
+    }
+    for (const x of [-3.4, 2.7]) m.box(x, y, 9.94, 0.5, 4.1, 0.16, strap, 's');
+    lampOn(m, r, -3.4, y + 2.5, 9.8, Math.PI, { reach: 11, power: 1.3 });
+    // And behind it two of the long ones, let down from the top to be looked over.
+    for (const [x, wide, from, to, tint] of [[1.8, 3.4, 21.6, 37, 0x4a78a4], [-4.6, 3, 24, 37, 0xd89a48], [9.6, 3.2, 23.4, 37, 0xa85a68]] as const) {
+      drape(m, 5, 6, (u, v) => [x + (u - 0.5) * wide, from + (to - from) * v, 13.2 - Math.sin(u * 8 + v * 3) * 0.12], { tex: 'cloth', tint, solid: false, double: true, cell: 6, glow: 0.34 }, { wide, high: to - from });
+      m.box(x, 37, 13.3, wide + 0.5, 0.2, 0.24, deco({ ...post, foot: 0 }));
+    }
+    // What is next in the queue: bolts of cloth on a cart, and the marks of all the other carts.
+    worn(m, [[12.4, -2.4], [9.8, 1.6], [9.4, 4.8]], y + 0.012, 2.2);
+    worn(m, [[7.4, 4.2], [3.4, 5.6], [-3, 5.4]], y + 0.006, 1.8);
+    trolley(m, 4.2, y, 7.6, 0.2, { load: [DYES[1], DYES[3], DYES[4]] });
+    m.hand(1.2, y, 8.2, 0, () => {
+      for (const [x, v, z, tint] of [[0, 0.2, 0, 0x2f8c88], [0, 0.2, 0.44, 0xc06a58], [0, 0.56, 0.2, 0xe0b04c]] as const) {
+        tube(m, [[x - 0.8, v, z], [x + 0.8, v, z]], 0.2, { tex: 'cloth', tint, solid: 'cloth', cell: 3, glow: 0.12 }, { n: 9 });
+        for (const s of [-0.84, 0.84]) tube(m, [[x + s - 0.06, v, z], [x + s + 0.06, v, z]], 0.07, deco({ ...wood, foot: 0, tint: 0xe8d0a0 }), { n: 6 });
+      }
+    });
+    litter(m, 7, y + 0.02, 2.6, 2, 5);
     // The long tie of the west racks goes through over everybody's head.
     skeins(m, [9, 57, -11], [9, 57, -2], 5, { long: 3.4, rod: false });
     slung(m, 9, 57, 3.4, 43, DYES[1]);
@@ -271,6 +459,10 @@ const shapes: Shapes = {
     lampOn(m, r, -3.7, lo + 4.4, -7.3, 0, { reach: 12, power: 1.3 });
     // Where one waits for it: by its gate, under a lamp, with everything else that is going down.
     lampHung(m, r, cx - 3, lo + 8.4, cz, 4.6, { reach: 13, power: 2, size: 1.4 });
+    // It hangs from an arm out of the first landing.
+    beam(m, [cx - 3, lo + 8.5, 4.6], [cx - 3, lo + 8.5, cz - 0.25], 0.2, 0.22, deco(post));
+    beam(m, [cx - 3, lo + 6.9, 2.75], [cx - 3, lo + 8.36, cz + 0.8], 0.14, 0.16, deco(post));
+    m.box(cx - 3, lo + 6.6, 2.72, 0.3, 2.06, 0.26, deco(post));
     runner(m, [[-6.6, -3], [-2.4, -0.6], [cx - hole - 0.3, cz]], 1.6, 0xe07a5c, lo);
     trolley(m, -0.6, lo, 5, 1.3, { load: [DYES[0], DYES[3], DYES[1]] });
     clutter(m, 3.2, lo, 6, 0.3, ['crate', 'crate', 'basket', 'jar'], { tint: 0xb8905c, wide: 3, n: 6 });
@@ -287,6 +479,12 @@ const shapes: Shapes = {
       awning(m, -6.4, side > 0 ? 3 : -7.1, x1, side > 0 ? 7.1 : -3, y - 0.86, 1, [tint, shade(tint, 0.78), 0xf6e2ba]);
     });
     bobbin(m, -5.6, 98, 5.6, 2.2, { tint: threads[0] });
+    // The head of it. One waits here longest, so there is something to look at, and a bench to look at it from.
+    town(m, 1.2, 98.9, 7.36, Math.PI);
+    lampOn(m, r, 1.2, 106.4, 7.2, Math.PI, { reach: 11, power: 1.7 });
+    runner(m, [[5.2, 2.9], [4.6, 4.4], [2.6, 5.2], [-4, 5.2]], 1.5, 0x4cb0a8, 98);
+    m.box(0.2, 98.42, 3.5, 2.8, 0.12, 0.7, { ...wood, tint: 0xe0b888, cell: 9 }, '', boards);
+    for (const s of [-1, 1]) m.box(0.2 + s * 1.1, 98, 3.5, 0.16, 0.42, 0.56, post, 'tb');
     bobbin(m, -5.6, lo, 5.4, 2.8, { tint: threads[0], loose: true });
     stack(m, -5.6, 56, 6, 2.4, 3, { yaw: Math.PI, deep: 1.2, shelf: 2.6 });
     racked(m, r, 'w', -7, 7, 30, 110);

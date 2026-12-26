@@ -31,7 +31,15 @@ const palettes: Record<string, Palette> = {
   treadsBeam: { ...air, fog: 0x5a4038, fogNear: 14, fogFar: 130, far: 0x745448, sun: 0xffdcb8, sunPower: 1.2, ambient: 0xa8948a, ground: 0x74604e, shadow: 0x231814 },
   /** A shaft of planks, brown to the top. */
   treadsClimb: { ...air, fog: 0x3a3022, fogNear: 14, fogFar: 170, far: 0x54452e, sun: 0xffe0b0, sunPower: 1, ambient: 0x9c8e74, ground: 0x665842, shadow: 0x1c160e },
-  /** She has lifted her foot: silt, puddles, and a lot more air than there was. */
-  treadsDry: { ...air, fog: 0x9c9a80, fogNear: 22, fogFar: 260, far: 0xaaa88c, skyLow: 0xc8c4a4, sun: 0xffeccc, sunPower: 1.5, ambient: 0xa4aa9c, ground: 0x7a7662, shadow: 0x23241c, out: open },
+  /** Crank Hall: blue black, and copper in it. */
+  treadsCrank: { ...air, fog: 0x15303a, fogNear: 18, fogFar: 170, far: 0x2c5460, sunPower: 1, ambient: 0x84acb4, ground: 0x546c6c, shadow: 0x070f12, out: open },
+  /** The Left Treadle: what the dyers have let go of for eleven generations. */
+  treadsLeft: { ...air, fog: 0x1c2c62, fogNear: 14, fogFar: 130, far: 0x3c4c8c, skyLow: 0x7484b4, sunPower: 1.1, ambient: 0x8c9ccc, ground: 0x5c6888, shadow: 0x090c1c, out: open },
+  /** The Right Treadle: a warm room, and over it green glass with a lake on it. */
+  treadsRight: { ...air, fog: 0x14443c, fogNear: 16, fogFar: 130, far: 0x3c7c6c, sun: 0xffe2b0, sunPower: 1.1, ambient: 0x8cb4a4, ground: 0x5c7060, shadow: 0x081410, out: open },
+  /** The Foot: after all that, light. Milk, and somebody very large in it. */
+  treadsFoot: { ...air, fog: 0xa4b0a8, fogNear: 8, fogFar: 98, far: 0xb4c0b4, skyTop: 0x9cacA4, skyLow: 0xccd4c4, sun: 0xfff0d0, sunPower: 1.4, ambient: 0xa4b4ac, ground: 0x84908a, shadow: 0x1c2826, out: open },
+  /** She has lifted her foot: wet floors with the daylight in them, and black where it doesn't reach. */
+  treadsDry: { ...air, fog: 0x7c988c, fogNear: 16, fogFar: 170, far: 0xa4bcac, skyTop: 0x5c7c78, skyLow: 0xc8dccc, sun: 0xffe8bc, sunPower: 1.9, ambient: 0x8cacA4, ground: 0x7c8470, shadow: 0x101a18, out: open },
 };
 export default palettes;

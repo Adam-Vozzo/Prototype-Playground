@@ -48,21 +48,21 @@ const treadles: RegionPlan = {
       life: { glim: 8, eel: 1 },
     },
     crankhall: {
-      palette: 'treadsDeep', palettes: { '#treadler': 'treadsDry' },
+      palette: 'treadsCrank', palettes: { '#treadler': 'treadsDry' },
       name: 'Crank Hall', role: 'hub', mins: 6, secs: 22,
       idea: 'A crankshaft as long as a street, lying in green water, with the lamps lit all the way down it. You walk between its elbows like a mouse in an organ.',
       items: [{ id: 'tr-patch-crank', kind: 'patch', needs: '#treadler' }],
       life: { glim: 10, pike: 1, eel: 2 },
     },
     left: {
-      palette: 'treadsDeep', palettes: { '#treadler': 'treadsDry' },
+      palette: 'treadsLeft', palettes: { '#treadler': 'treadsDry' },
       name: 'The Left Treadle', role: 'test', mins: 5, secs: 18,
       idea: 'A pedal the size of a market square, held down by a chock the size of a cottage. Take it out and stand well clear.',
       events: [{ flag: '#left', what: 'Free the left treadle: cut the chock loose and let the current take it.', needs: 'plumb', mins: 3 }],
       life: { eel: 3 },
     },
     right: {
-      palette: 'treadsDeep', palettes: { '#treadler': 'treadsDry' },
+      palette: 'treadsRight', palettes: { '#treadler': 'treadsDry' },
       name: 'The Right Treadle', role: 'test', mins: 5, secs: 18,
       idea: 'The same pedal, the other way up in your head: full of air, with water for a ceiling, and the chock is overhead.',
       events: [{ flag: '#right', what: 'Free the right treadle: float the chock out on its own air.', needs: 'plumb', mins: 3 }],
@@ -99,7 +99,7 @@ const treadles: RegionPlan = {
       life: { pike: 1, eel: 2 },
     },
     foot: {
-      palette: 'treadsDeep', palettes: { '#treadler': 'treadsDry' },
+      palette: 'treadsFoot', palettes: { '#treadler': 'treadsDry' },
       name: 'The Foot', role: 'boss', mins: 4, secs: 14,
       idea: 'An old woman the size of a house, sitting on the bottom with her hands in her lap and one foot down. She has been holding her breath for eleven generations.',
       events: [{ flag: '#treadler', what: 'Boss and third Hand: the Treadler. She will not hit you; she only stamps, and the water does the rest. You climb her, with a line, to be heard. Gives up a stay, breathes out, and lifts her foot.', needs: 'plumb+#left+#right', mins: 12 },

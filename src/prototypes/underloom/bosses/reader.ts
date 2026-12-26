@@ -11,7 +11,7 @@ import * as T from 'three';
 import type { Coat } from '../areas/mason';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
-import { away, limb, piece, put, Wave } from './bits';
+import { away, likeness, limb, piece, put, Wave } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
 import type { Move } from './moves';
 
@@ -30,12 +30,6 @@ const mix = (a: number, b: number, k: number) => a + (b - a) * k,
 const LINE = 14.4;
 type Did = 'jump' | 'duck' | 'dash' | 'away' | 'close' | 'nothing';
 
-/** What talks is only a place in the air: for the likeness beside the words, show what stands there. */
-function likeness(game: Fight['game'], who: () => Entity | null | undefined, b: ReturnType<typeof reader>) {
-  return game.bus.on('talk', ({ who: e, open }) => {
-    if (e === who()) for (const part of [b.body, b.head, b.lens]) part.node.traverse((o) => (open ? o.layers.enable(3) : o.layers.disable(3)));
-  });
-}
 function reader(ring: Ring) {
   const { m } = ring,
     body = piece(m, () => {
@@ -172,7 +166,7 @@ function make(f: Fight): Body {
   // In a talk one looks it in the face; in the fight, at where to hit it.
   core.focus = (o) => (f.stage === 'talks' ? b.face(o) : o.copy(mid.position).setY(f.floor + 2.4));
   core.face = 0.8;
-  offs.push(likeness(game, () => core, b));
+  offs.push(likeness(game, () => core, [b.body, b.head, b.lens]));
   const dirs = (yaw: number) => (fwd.set(Math.sin(yaw), 0, Math.cos(yaw)), left.set(Math.cos(yaw), 0, -Math.sin(yaw)));
 
   return {
@@ -449,7 +443,7 @@ const plan: BossPlan = {
         b.stand(at, yaw, 0.14 + 0.02 * Math.sin(t * 0.8), 0, 0.2, 0.3 * Math.sin(t * 0.3), hands, 1, tips);
       },
     });
-    r.off(likeness(r.game, () => e, b));
+    r.off(likeness(r.game, () => e, [b.body, b.head, b.lens]));
     return e;
   },
 };

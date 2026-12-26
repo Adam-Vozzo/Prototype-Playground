@@ -134,13 +134,13 @@ Looked at from the doors, 26 December.
 3. **Long Drop**: from the door it is a floor and a green wall; that it is deep shows only once one falls. **Remade** (`drop.ts`): the edge is at the door, and a string of lamps goes down to one that stands in the water.
 4. **Fringe**: was the best line of the lot (a road going off in a bend) in the default green, with moss on what ought to be white. **Remade** (`fringe.ts`), the road kept.
 5. **Gallery**: was red velvet with a grey mossy floor. **Remade** (`gallery.ts`) as a theatre hung with old rose; the sleepers are still small and high.
-6. **West Fray**: three bridges between bare pale boxes, no colour of its own, the lights that walk about in the dark aren't there; under `th-patch-rag` there is no floor. **Remake**, small.
-7. **Weights**: the cords are thin and lost against a busy wall, so one doesn't see that it is all one warp. **Touch**: plain wall in haze, thicker cords, one light; the long shelf and its cork are not to be moved.
-8. **Warrens**: a good hill in a green box, with a post in front of it. **Touch**: walls away behind haze, warm light in the holes.
-9. **Jaw Run**: grey, flat, and the gully can't be read from the door, which is the point of it. **Touch** the shape, **remake** the light.
-10. **Garden**: cups and a meadow, both good; posts and blue paper crowd them. **Touch.**
+6. **West Fray**: three bridges between bare pale boxes, no colour of its own, the lights that walk about in the dark aren't there; under `th-patch-rag` there is no floor. **Remade** (`rags.ts`): rose to blue, three lamps, and a wood with eyes.
+7. **Weights**: the cords are thin and lost against a busy wall, so one doesn't see that it is all one warp. **Remade** (`stones.ts`): one bowl of rings round the cord with nobody on it, against an evening; the long shelf and its cork have not been moved.
+8. **Warrens**: a good hill in a green box, with a post in front of it. **Remade** (`quilt.ts`): the hill is a patchwork quilt, its holes lit.
+9. **Jaw Run**: grey, flat, and the gully can't be read from the door, which is the point of it. **Remade** (`larder.ts`): ribs with the sun through the hide, and the row of bones read from the door.
+10. **Garden**: cups and a meadow, both good; posts and blue paper crowded them. **Remade** (`pot.ts`): all of it is inside a teapot.
 11. **Runoff**: a clear idea and a clear way through. **Remade** (`runoff.ts`) with soft walls, the idea and the way through kept.
-12. **Bell Pull**: one comes in over a dark floor and sees no bell. **Touch** the first look. It *could be joined* to the Weights as an alcove; short as it is, I would keep it.
+12. **Bell Pull**: one comes in over a dark floor and sees no bell. **Remade** (`jars.ts`): a round cupboard of lit jars with a red tassel in the middle. Kept short.
 
 ## Where one goes again
 | With | The other line | Where it is visible the first time |
@@ -151,5 +151,5 @@ Looked at from the doors, 26 December.
 | the red cloth (`#caught`) | Ropewalk, Weights, West Fray, Gallery, Long Drop from the outside | a red thread in every one of the five, always at the edge |
 
 ## Where it stands (25 December)
-Stands: all 18 rooms, every door reached, nothing bare. Dances: none yet. Heap, Combings, Stair, Knot and Slipway were made anew by 26 December; the Ropewalk, the Landing, the Fringe, the Gallery, the Long Drop and the Runoff too; the Toll Road is next. Would I cut a room? No, but **the Bell Pull and the Runoff must stay short**, and the Weights and the Garden may never both be asked for in one visit.
-Order of work: the Toll Road; for the other half see the list above.
+Stands: all 18 rooms, every door reached, nothing bare. Dances: none yet. Heap, Combings, Stair, Knot and Slipway were made anew by 26 December; the Ropewalk, the Landing, the Fringe, the Gallery, the Long Drop and the Runoff too, and the other six by 27 December. Would I cut a room? No, but **the Bell Pull and the Runoff must stay short**, and the Weights and the Garden may never both be asked for in one visit.
+Order of work: what the judge of the whole region says.

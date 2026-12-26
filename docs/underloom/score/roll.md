@@ -8,6 +8,26 @@ A quiet place that is worse than any fight, until one understands it. Nothing in
 
 **What holds it together:** the beam. Black oak, seventeen metres through, strapped with iron every twelve. One hears it before one sees it (it ticks), walks past it in the ballroom, lives beside it in the town, and stands at the end of it in the Core.
 
+## Room by room: what for, what colour, what shape, what is wrong
+
+Looked at from every door, December 2026. Before that all nine were one brown-red room: the same velvet floor, the same striped jambs, the same brown fog. So each gets an air of its own, from the outside in: the further in, the longer ago, and the less day. Palettes are in `regions/roll/palette.ts`. In the order they are to be done.
+
+| | Room | One stops for | Its colour | Its shape | Wrong now | To do |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | The Outside of It | a station woven into a wave of cloth, and the daylight where its clock was | dusk: slate blue and pearl, yellow windows | a slit, then a wave breaking over a platform, closing to a fold at the far end | *was:* a brown corridor with a flat wall of 585 m², first view on to one's own hat. *Now built*, see the handover for what is weak | done, gate one |
+| 2 | The Selvedge List | a white tape, in under the doors, up round the pit, to one name | cold violet, the dead of night, a candle to a cloth | a quarry: ten ledges cut through ten cloths, round a pit, in at the bottom | *was:* a box with ten slabs in it; from ro-6 one saw one's hat. *Now built* | done, gate two |
+| 3 | The Long Dance | two lines with a gap one's own height | wine and rose under candle gold | a tent, swagged up to one great light | a box with paper on its walls; the ceiling is a lid; nothing over one's head | remake |
+| 4 | Bristletail Galleries | holes eaten through forty layers, one behind the other | moss and lichen, silver dust | a gnawed cliff, shelves set back, holes one walks through | plain ledges in fog; from ro-treadles one sees one's hat; no bites worth the name | remake |
+| 5 | The Core | a thing the size of a handkerchief, in the only daylight there is | noon, straight down: black oak, and one white square | the inside of the first turn: a round, dark well, and the loose end of the cloth going down round it as the way | *was:* fog hid the only big thing in it; the handkerchief couldn't be found from the door. *Now built* | done, gate two |
+| 6 | The Pressing Room | a street coming out flat between hot rollers | white steam and rust | a zigzag of cloth, tight as a sail, up to a tall window | the machine reads as three ramps; there is nothing on the cloth and no steam | touch |
+| 7 | The Back Stairs | soup | apricot | a stair round the inside of a chimney, a landing for each sort of quiet | flat fog, a landing like the next one | touch |
+| 8 | Selvage, Before | five streets of lit windows, one above the other | night indigo, lamp yellow | a theatre set, steeper towards the back | near the bar. The first view from ro-6 is a hat, and the ground of the square is bare | touch |
+| 9 | Mr Snell's Office | a man getting up from his desk | ten in the morning: cream, leaf green | one fold of the cloth, pinned up over a carpet like a tent, and a great window | *was:* decent, brown, a shelf one could half climb. *Now built* | done, gate two |
+
+None is to be cut or joined: each has a door that something else needs, and each has one idea the others haven't.
+
+**What the cloth does.** No two rooms do the same with it, or each becomes a woven picture on a wall. The Outside: a picture, and a hole in it. The List: cut through, so that one sees the edges, and the selvedge. The Office: a fold. The Core: a loose end, to walk along. Still free for the others: a stain (the Pressing Room), the back of the weave (the stairs), a swag (the dance), eaten (the galleries), a seam (the town).
+
 ## Phrases
 
 1. **Noticed** (outer, galleries, press or dance). Invitation, development, twist. From the Mothwood it begins with people, from the Treadles with what eats them; either way the second room explains the first. The dance and the press are the two ways on, one for the eyes and one for the feet, and both come out in the town.
@@ -18,7 +38,7 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 
 ## Three pictures
 
-- **Arrival, the outside of it.** One comes through the red seam into a slit two metres wide and four high, cloth on both shoulders. Nine steps on it opens upwards: a cleft between two turns, seven storeys, leaning over one like the inside of a wave. *Near:* the torn lip of the slit, with red ends. *Middle:* the crowd at the station, life size, along the foot of the left wall. *Far:* the cleft bending away under itself, and daylight through one eaten hole. *Wanted and not to be had:* a door high up in the other turn.
+- **Arrival, the outside of it.** One comes through the red seam into a slit two metres wide and four high, cloth on both shoulders. Nine steps on it opens upwards: a cleft between two turns, seven storeys, leaning over one like the inside of a wave. *Near:* the torn lip of the slit, with red ends. *Middle:* the platform far down, and the crowd in front of a train that is late. *Far:* the wave closing over the line, and daylight through the hole where the clock was. The other turn has the same picture from behind. *Wanted and not to be had:* a door high up in the other turn.
 - **Heart, the town before.** One comes out under the beam, in the dark, and there it goes up: five streets of lit windows sewn one above the other, a chimney smoking in chain stitch. *Near:* the beam, black, filling the top left. *Middle:* the square and her stall. *Far:* Oakum's stove at the top, the one light that is not a window.
 - **The look back, the hall of names.** One has climbed it alone, terrace by terrace, reading. One reads the last one. One turns round, and every terrace is full, to the back, and they have taken their hats off. Seen once like this; afterwards they are only ever people.
 
@@ -26,11 +46,11 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 
 ### The Outside of It
 - **Enter:** Dark, a slit between two layers of cloth, the red ends of the seam, warm air.
-- **Question:** Who is that at the end? (A person, side on, life size, waiting.)
-- **Steps:** Slow through the slit. Out into the cleft. Along the platform, past them, and one hears steps. Quick look back. Nothing. Slow again.
+- **Question:** Where does that light come from? (From where the clock was.)
+- **Steps:** Slow through the slit. Out at the head of a stair, with the whole picture below. Down, along the white line, past them, and one hears steps. Quick look back. Nothing. Slow again.
 - **Turn:** They are nearer, and in the wrong order. The one from the end is now the first.
 - **Rest:** The bench at the end of the platform. Sit, look at the wall, and the people on the bench opposite get on with their sandwiches, in the corner of the eye.
-- **Leave:** Down through the eaten hole after something silver, or the shutter with music behind it. Looking back, the whole platform has turned to see one off, and stands still.
+- **Leave:** Along the white line round the Post, up the line past the engine, to the shutter with music behind it; or down the well, to the arches and what was left there, after something silver. Looking back, the whole platform has turned to see one off, and stands still.
 
 ### Bristletail Galleries
 - **Enter:** Shelves of cloth in the mist, round black holes in everything, and chewing.
@@ -67,7 +87,7 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - **Leave:** Unpick the corners of Oakum's stove. Below, all the windows are the right way up, and in one of them a light is turned down.
 
 ### The Selvedge List
-- **Enter:** Cold, high, dark. Terraces cut down through the layers like a quarry, a list hung at every step. Nobody.
+- **Enter:** Cold, high, dark. Ledges cut down through the layers like a quarry, a list hung at every one, a candle to a list. A white tape comes in under the door, with nobody on it yet, lies in a heap, and goes up. Nobody.
 - **Question:** What are they lists of? The first is long. Each is shorter than the last.
 - **Steps:** Up round the terraces, list by list. Ninety names, forty, eleven, three. The steps behind one stop when one stops.
 - **Turn:** The last has one name on it and is in Oakum's hand. Read it. Turn round.
@@ -75,7 +95,7 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - **Leave:** The door with frosted glass, and somebody's shadow in it, getting up. They stand aside in a line all the way to it.
 
 ### Mr Snell's Office
-- **Enter:** Daylight on a carpet, a man at a desk, a kettle.
+- **Enter:** Daylight on a carpet, a man at a desk, a kettle. The cloth is one fold here, drawn aside at the doors with a cord.
 - **Question:** Is this the one?
 - **Steps:** He gets up. One sits, if one likes. He looks one up. There are ten shelves of files and he goes to the right one.
 - **Turn:** The file is empty and he is delighted.
@@ -83,9 +103,9 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - **Leave:** Through the window hangs the edge of the Reed, from below, like the keel of a ship. He has had this view all along.
 
 ### The Core
-- **Enter:** The end of the beam, and in front of it, at the height of one's chest, something the size of a handkerchief.
+- **Enter:** From the office, high up, on the loose end of the cloth itself: a shaft of noon, threads hanging, the wheel. The end goes down round the wall, once, and lies down at something the size of a handkerchief.
 - **Question:** Is that all?
-- **Steps:** Across the floor, forty paces. No sound but the wheel. Read it: the alphabet, a house, a mistake.
+- **Steps:** Down along it, once round. No sound but the wheel. Read it: the alphabet, a house, a mistake.
 - **Turn:** One lets go of the stitch. Nothing. Then, once, the wheel moves by one tooth, and everything one has walked through moves with it.
 - **Rest:** It is over. The thread that went up from the handkerchief is tight and one can hear it hum.
 - **Leave:** The latch to the stairs. The beam ticks from now on in every room.

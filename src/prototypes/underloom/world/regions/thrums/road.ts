@@ -7,8 +7,8 @@ import { slip } from './slip';
 
 const trim: Coat = { ...dark, solid: false }, pale: Coat = { ...oak, solid: false };
 
-/** The yard has put out its canvas to dry. The foot of each length blows out, the head is pegged to the sill. */
-function awning(m: Mason, x: number, end: number, high: number, long: number, out: number, tint: number) {
+/** The yard has put out its canvas to dry. The foot of each length blows out, the head is pegged to the sill. `firm`: one can get at it, so it holds, and it is laced to the wall down both sides. */
+function awning(m: Mason, x: number, end: number, high: number, long: number, out: number, tint: number, firm = false) {
   const n = Math.ceil((end - x) * 4),
     point = (i: number, t: number): P => {
       const u = i / n, a = c.mix(x, end, u),
@@ -22,7 +22,7 @@ function awning(m: Mason, x: number, end: number, high: number, long: number, ou
     for (let j = 1; j < rows.length; j++) {
       const [a, b] = [rows[j - 1], rows[j]],
         hem = j === 6 || j === 8,
-        cloth: Coat = { tex: 'rag', tint: hem ? 0x526458 : tint, cell: 99, solid: false, double: true },
+        cloth: Coat = { tex: 'rag', tint: hem ? 0x526458 : tint, cell: 99, solid: firm && 'cloth', double: true },
         uv = (k: number, v: number): [number, number] => [(k * (end - x)) / n / 2.4, v * long / 2.4];
       m.quad(point(i, b), point(i + 1, b), point(i + 1, a), point(i, a), cloth, [uv(i, b), uv(i + 1, b), uv(i + 1, a), uv(i, a)]);
     }
@@ -30,6 +30,12 @@ function awning(m: Mason, x: number, end: number, high: number, long: number, ou
     m.card(a, b - h, d, 0.46, h + 0.07, i * 0.05, { tex: 'threads', tint, cell: 99 });
     if (i % 4 === 1) m.box(...point(i, 0), 0.11, 0.25, 0.38, pale);
   }
+  if (firm)
+    for (const i of [0, n])
+      for (let j = 1; j < rows.length; j++) {
+        const [p, q] = [point(i, rows[j - 1]), point(i, rows[j])];
+        m.quad([q[0], q[1], -17.3], q, p, [p[0], p[1], -17.3], { tex: 'rag', tint: c.shade(tint, 0.8), cell: 99, solid: 'cloth', double: true }, [[0, q[1] / 2.4], [(q[2] + 17.3) / 2.4, q[1] / 2.4], [(p[2] + 17.3) / 2.4, p[1] / 2.4], [0, p[1] / 2.4]]);
+      }
 }
 
 /** From the landing a loose end leads up over the spools. Its other end is still wound on the last one. */
@@ -178,7 +184,9 @@ const shapes: Shapes = {
       [-5.6, 0.4, 6.1, 4.3, 4.3, 0x9c997a], [0.2, 4.5, 5.4, 3.8, 4.3, 0xb7b191],
       [4.4, 9.7, 5.5, 4, 3.2, 0xcac4a3], [21.1, 27, 5.3, 3.6, 5, 0xc9c6a1],
       [26.8, 32, 5.5, 4.4, 4.5, 0xa79579], [32, 39.4, 6.1, 4.7, 5.4, 0xbcc2a5],
-    ]) awning(m, x, end, y, h, d, tint);
+    ]) awning(m, x, end, y, h, d, tint, x < 10);
+    // Nobody gets down between the yard's wall and the net under the road.
+    m.clip(-1.9, 0.6, -17.4, 24.4, 24, 0.3, 'wood');
     // An upper valance, gathered where the windows need light.
     for (const [x, end, h] of [[-5.6, 2.9, 1.75], [3, 8, 2.1], [8.1, 14.2, 3.1], [14.3, 20.3, 2.55], [20.4, 26, 1.8], [26.1, 33, 2], [33.1, 39.5, 3.55]])
       awning(m, x, end, 9.83, h, 1.35, 0x938d67);

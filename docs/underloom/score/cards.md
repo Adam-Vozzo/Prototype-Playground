@@ -10,7 +10,7 @@ Then it stops, everywhere, and every machine waits for you to begin.
 - **Canyon** — Round a fallen stack at the foot of the shelves, a pool of light picks out the Index door.
 - **Index** — A train of cream cards dips from the roof into the jaws of a brass reader, and with each bite a drawer slides out of the round wall.
 - **Copyists** — Two rows of little shaded lamps light the work of absent hands, all the way to the one copyist still at the window.
-- **Press** — Six iron heads fall the height of a house, and on the way back over them one sees the great shaft that drives them.
+- **Press** — Six hammers in red felt fall the height of a house, and on the way back over them one sees the great shaft that drives them.
 - **Holes** — One lamp throws a stair of white squares across a dark gulf, and the dark climbs the stair one tread behind you.
 - **Laced Stair** — A pair of wheels carries you out of a low sleeping nook into a shaft of open air where laundry lifts in the wind.
 

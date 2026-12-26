@@ -535,9 +535,16 @@ export class World {
   }
   private veiled = 0;
   private cloud: Partial<Palette> = {};
+  /** The air with that cloud in it. */
+  private thick: Palette | null = null;
+  /** What the country outside is seen through. A cloud that is `blind` hides it as well; any other leaves it alone. */
+  private get abroad(): Palette {
+    return this.veiled && this.cloud.blind && this.thick ? this.thick : this.mood;
+  }
   private air() {
     const { veiled: k, mood } = this;
-    this.paint(k ? blend(mood, { ...mood, ...this.cloud }, k * k * (3 - 2 * k)) : mood);
+    this.thick = k ? blend(mood, { ...mood, ...this.cloud }, k * k * (3 - 2 * k)) : mood;
+    this.paint(this.thick);
   }
   /** The car has been set down at its other end, with everybody in it. */
   carry(m: T.Matrix4, riders: Entity[], to: string) {
@@ -654,7 +661,7 @@ export class World {
     const { outside } = this;
     if (!outside) return;
     // In the thick of it there is no country far off, once one is all the way in.
-    if ((this.mood.blind ?? 0) > 0.97) far = false;
+    if ((this.abroad.blind ?? 0) > 0.97) far = false;
     outside.group.visible = far;
     if (!far) return;
     const drawn = [...this.sites.values()].filter((s) => s.group.visible).map((s) => s.id),
@@ -667,7 +674,7 @@ export class World {
   lit(dt: number) {
     for (const s of this.sites.values()) if (s.awake) s.lit(dt);
     // Shown or not: the first picture that has it in it must have today's air as well.
-    this.outside?.update?.(dt, this.game.camera, this.mood);
+    this.outside?.update?.(dt, this.game.camera, this.abroad);
   }
 
   /* ---------- what rooms ask for ---------- */
@@ -750,6 +757,7 @@ function blend(a: Palette, b: Palette, k: number): Palette {
   out.hazy = n(a.hazy ?? 0, b.hazy ?? 0);
   out.relief = n(a.relief ?? 0, b.relief ?? 0);
   out.blind = n(a.blind ?? 0, b.blind ?? 0);
+  out.clear = n(a.clear ?? 0, b.clear ?? 0);
   out.grade = n(a.grade ?? 1, b.grade ?? 1);
   out.sunDir = a.sunDir.map((x, i) => n(x, b.sunDir[i])) as Palette['sunDir'];
   const low = (p: Palette) => p.low ?? { y: -7, color: -1, thickness: 0, soften: 26 },

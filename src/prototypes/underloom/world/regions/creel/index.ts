@@ -35,6 +35,25 @@ const cards: Record<string, Card[]> = {
 const read = (r: Room) => {
   for (const [id, at, title, sort, text, radius] of cards[r.id.split('.')[1]] ?? []) r.read(id, r.p(...at), { title, sort, text }, radius);
 };
+/** Up at the missing plank the picture leans out with whoever stands there, down to the town; from the seat it comes round to it as well. A hand on the camera has the say. */
+function lookDown(r: Room, seat: T.Vector3) {
+  const { input, player, rigging } = r.game,
+    town = new T.Vector3(14, -8, 26),
+    [low, edge] = [seat.y - 4, r.p(0, 0, 8.6).z];
+  let own = 0;
+  r.every((dt) => {
+    own = input.look.x || input.look.y ? 1.6 : own - dt;
+    const p = player.pos;
+    if (own > 0 || p.y < low || p.z < edge || (input.device === 'keys' && input.locked)) return;
+    const near = 1 - T.MathUtils.smoothstep(p.distanceTo(seat), 1.6, 3.4),
+      d = Math.atan2(town.x - p.x, town.z - p.z) - rigging.yaw,
+      left = Math.atan2(Math.sin(d), Math.cos(d));
+    // Whoever walks away from it looks where they go.
+    if (Math.abs(left) > 1.5) return;
+    rigging.pitch += (0.5 + 0.22 * near - rigging.pitch) * (1 - Math.exp(-dt * 1.8));
+    rigging.yaw += left * near * (1 - Math.exp(-dt * 1.4));
+  });
+}
 const lives: Lives = {
   async beltfoot(r) {
     furnish(r);
@@ -99,11 +118,12 @@ const lives: Lives = {
   // Nobody lives here. The height is enough company, and one shouldn't be pecked at while meeting it.
   async windgap(r) {
     furnish(r);
+    lookDown(r, r.mark('seat').at);
     await r.life({ perches: spots(r, 'perch') });
   },
   async washing(r) {
     furnish(r);
-    const all = ['low', 'mid', 'top'].flatMap((name) => {
+    const all = ['low', 'mid', 'top', 'near'].flatMap((name) => {
       const p = spots(r, `line-${name}`),
         out: T.Vector3[] = [];
       p.forEach((a, i) => {

@@ -25,7 +25,8 @@ What makes the look, and where it is:
 | turning | both ways, and cr-patch-stair | off the pinned stair to a lower shelf at 24.2, then up |
 | spindles | both ways | cr-notion-bobbin goes when one comes from cr-6; from cr-5 the walker clings to the tall spindle and doesn't catch its pole |
 | windgap | every pair, and cr-page-gap | cr-lint-gap (needs bias, 8.4 m over the gallery) has never been reached by the walker |
-| washing | both ways, and cr-pin-wash | three bobbins to get up by; the pin itself is taken hanging from the line |
+| washing | both ways, and cr-pin-wash | three bobbins to get up by; the pin itself is taken hanging from the line. `sleepers()`: footsteps wake only those within a third of their loudness, so walking is safe; each woken one wakes its neighbours, and a flock is a noise (`flutter`) |
+| highracks | every pair | the plank over the fallen rack stands in the gusts; its line is solid on the side they blow to |
 | crabshelf, reacher | the bias fall goes, both things in the Reacher's room | head-gaff only exists once the queue has moved: not tried |
 | the rest | every pair | |
 

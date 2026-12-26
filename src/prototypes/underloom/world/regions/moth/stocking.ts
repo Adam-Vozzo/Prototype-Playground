@@ -5,7 +5,7 @@
 import type { Shape } from '../../types';
 import { blend, drapes, eaten, outside, skin, steps, WOOL, type Hole } from './coats';
 import { CLIMB } from './jumper';
-import { awake, cap, chimney, deco, fell, k, mix, outdoors, shade, smooth, thread, tube, wings, type Coat, type P } from './wood';
+import { awake, cap, chimney, deco, fell, k, mix, outdoors, shade, smooth, spline, thread, tube, wings, type Coat, type P } from './wood';
 
 /** How light the silk is, by how high: ink, slate, dove, pearl. */
 const silk = (y: number) => (y < 34 ? blend(0x2c3c78, 0x6484c4, smooth(0, 34, y)) : y < 62 ? blend(0x6484c4, 0xb4c8e8, smooth(34, 62, y)) : blend(0xb4c8e8, 0xe6eefa, smooth(62, 84, y))),
@@ -31,6 +31,31 @@ function ladder(m: Parameters<Shape>[0], y0: number, y1: number, wide: number, b
   for (const s of [-1, 1]) tube(m, steps(0, 1, 0.1).map((t): P => [edge(t, s) + s * 0.04, mix(y0, y1, t), 0.05]), () => 0.09, deco({ tex: 'silk', tint: silk((y0 + y1) / 2), uv: 1 }), { n: 5, caps: false });
 }
 
+/** Half of a fold across and half of it deep: not square, so that there is room to go round it. */
+const A = 2.75,
+  B = 2.2,
+  long = 4 * A + 2 * B;
+/** What one gets one's breath on: from the top of one fold a wide landing, open to the shaft, and round behind the next to the foot of it. As the first of the four has it. */
+function balcony(m: Parameters<Shape>[0], y: number) {
+  const inn: [z: number, x: number][] = [[2.9, 4.5], [1.6, 4], [0, 3.9], [-1.6, 4.4], [-2.7, 5.6], [-3.3, 7.3], [-6, 7.3], [-8.95, 7.3], [-8.95, 2.9], [-11.5, 2.9]],
+    far = 11.5,
+    thick = 0.9,
+    top: Coat = { tex: 'herringbone', tint: blend(silk(y), 0xffffff, 0.6), solid: 'cloth', uv: 2.6, cell: 2.4 },
+    under: Coat = { tex: WOOL, tint: shade(silk(y), 0.8), solid: 'cloth', uv: 4, cell: 5, glow: 0.4 * through(y) };
+  // A lip of it reaches into the mouth of the chimney: whoever comes up lands on that, and nobody steps back into it.
+  m.box(10.2, y - thick, 3.6, 2.6, thick, 1.4, under, 'n', top);
+  for (let i = 1; i < inn.length; i++) {
+    const [[z0, x0], [z1, x1]] = [inn[i - 1], inn[i]];
+    if (z0 !== z1) {
+      m.quad([x0, y, z0], [far, y, z0], [far, y, z1], [x1, y, z1], top);
+      m.quad([x1, y - thick, z1], [far, y - thick, z1], [far, y - thick, z0], [x0, y - thick, z0], under);
+    }
+    m.quad([x1, y - thick, z1], [x0, y - thick, z0], [x0, y, z0], [x1, y, z1], under);
+  }
+  // Its edge is rolled, as at the top of any stocking.
+  tube(m, spline(inn.slice(0, 7).map(([z, x]): P => [x + 0.12, y - 0.42, z]), 14), () => 0.46, deco({ tex: 'silk', tint: blend(silk(y), 0xffffff, 0.35), uv: 1.4, glow: 0.3 * through(y) }), { n: 8 });
+}
+
 export const silkshaft: Shape = (m, r) => {
   outdoors(r);
   const back: Coat = { tex: 'plain', tint: 0x0e1630, solid: 'cloth', cell: 12 };
@@ -50,45 +75,43 @@ export const silkshaft: Shape = (m, r) => {
    */
   const turn = (n: number, x: number, z: number): [number, number] => (n === 0 ? [x, z] : n === 1 ? [z, -x] : n === 2 ? [-x, -z] : [-z, x]);
   TOPS.forEach((top, i) => {
-    const [px, pz] = turn(i, 6.2, 6.1),
+    const [px, pz] = turn(i, 6.2, 5.1),
       foot = i ? TOPS[i - 1] : 16,
       [ax, az] = turn(i, 8.95, 5.8),
       [bx, bz] = turn(i, 11.15, 5.8),
       [sx, sz] = turn(i, 11.4, 5.8),
       on = i % 2,
       body: Coat = { tex: WOOL, tint: shade(silk(foot + 4), 0.8), solid: 'cloth', cell: 9 };
-    m.box(px, 0, pz, 5.5, top, 5.5, body, 'b' + 'enws'[i], { ...shelf(top).coat, cell: 2.8 });
+    m.box(px, 0, pz, on ? 2 * B : 2 * A, top, on ? 2 * A : 2 * B, body, 'b' + 'enws'[i], { ...shelf(top).coat, cell: 2.8 });
     m.box(sx, foot, sz, on ? 5.4 : 0.5, top - foot + 3, on ? 0.5 : 5.4, { ...body, tint: silk((foot + top) / 2) }, 'wsen'[i]);
     // Its folds, all round but where one climbs, and rolled over at the top.
-    const R = 2.75,
-      yaw = i * (Math.PI / 2),
+    const yaw = i * (Math.PI / 2),
       pleat = (s: number) => 0.13 + 0.12 * Math.sin(s * 3.4 + i),
       at = (s: number, y: number): P => {
         // Along three sides, from the back of the chimney round to the front of it.
-        const e = Math.max(0, Math.min(3, (s + 0) / (2 * R))),
-          n = Math.min(2, Math.floor(e)),
-          t = (e - n) * 2 - 1,
-          out = R + pleat(s) * (1 - Math.abs(t) ** 6) * smooth(0, 0.4, Math.min(s, 6 * R - s)),
-          [a, b] = n === 0 ? [-t * R, -out] : n === 1 ? [-out, t * R] : [t * R, out];
+        const n = s < 2 * A ? 0 : s < 2 * (A + B) ? 1 : 2,
+          t = n === 0 ? s / A - 1 : n === 1 ? (s - 2 * A) / B - 1 : Math.min(1, (s - 2 * A - 2 * B) / A - 1),
+          out = (n === 1 ? A : B) + pleat(s) * (1 - Math.abs(t) ** 6) * smooth(0, 0.4, Math.min(s, long - s)),
+          [a, b] = n === 0 ? [-t * A, -out] : n === 1 ? [-out, t * B] : [t * A, out];
         return [px + Math.cos(yaw) * a + Math.sin(yaw) * b, y, pz - Math.sin(yaw) * a + Math.cos(yaw) * b];
       },
       low = Math.max(0, foot - 22);
-    skin(m, at, steps(0, 6 * R, R / 4), [...steps(low, top - 0.5, 5.5), top - 0.02], { tex: WOOL, solid: false }, { feel: 0.05, uv: (s, y) => [s / 4, y / 4], tint: (s, y) => shade(silk(y), 0.72 + 0.5 * (0.5 + 0.5 * Math.sin(s * 3.4 + i))), glow: (_s, y) => through(y) * 0.9 });
+    skin(m, at, [...steps(0, 2 * A, A / 4), ...steps(2 * A, 2 * (A + B), B / 4).slice(1), ...steps(2 * (A + B), long, A / 4).slice(1)], [...steps(low, top - 0.5, 5.5), top - 0.02], { tex: WOOL, solid: false }, { feel: 0.05, uv: (s, y) => [s / 4, y / 4], tint: (s, y) => shade(silk(y), 0.72 + 0.5 * (0.5 + 0.5 * Math.sin(s * 3.4 + i))), glow: (_s, y) => through(y) * 0.9 });
     // The ladders in it: one on either side of whoever is in between, and one to be seen from everywhere.
     const face = (x: number, z: number, y: number, build: () => void) => m.at(x, 0, z, y, build),
       side = (w: number, off: number, y0: number, y1: number) => {
         for (const [a, b] of y0 < foot ? [[y0, foot], [foot, y1]] : [[y0, y1]]) m.quad([off - w / 2, a, 0], [off + w / 2, a, 0], [off + w / 2, b, 0], [off - w / 2, b, 0], { tex: WOOL, tint: silk(b), glow: 0.5 * through(b), solid: 'cloth', uv: 4, cell: a < foot ? 9 : 1.8 });
       };
-    face(ax, az, yaw + Math.PI / 2, () => (side(5.5, -0.3, 0, top), m.at(0, 0, 0.015, 0, () => ladder(m, foot + 0.2, top - 0.3, 2.6, 1.1))));
+    face(ax, az, yaw + Math.PI / 2, () => (side(2 * B, 0.7, 0, top), m.at(0, 0, 0.015, 0, () => ladder(m, foot + 0.2, top - 0.3, 2.6, 1.1))));
     face(bx, bz, yaw - Math.PI / 2, () => (side(5.4, 0, foot, top + 3), m.at(0, 0, 0.015, 0, () => ladder(m, foot + 0.2, top + 2.4, 2.6, 1.1))));
-    const [qx, qz] = turn(i, 6.2 - R - 0.3, 6.1),
-      [vx, vz] = turn(i, 6.4, 6.1 + R + 0.3);
+    const [qx, qz] = turn(i, 6.2 - A - 0.3, 5.1),
+      [vx, vz] = turn(i, 6.4, 5.1 + B + 0.3);
     face(qx, qz, yaw - Math.PI / 2, () => ladder(m, foot + 1, top - 0.8, 1.5));
     face(vx, vz, yaw, () => ladder(m, foot + 0.6, top - 1.2, 1.9));
     chimney(m, [ax, foot, az], [bx, foot, bz], top - foot);
     const [mx, mz] = turn(i, 10, 5.8);
     for (const y of [foot + 3, top - 2]) m.lamp(mx, y, mz, 0x9cf4cc, 13, 3.2);
-    if (i < 3) fell(m, ([[9.9, 2.4], [9.9, -9.9], [3.4, -9.9]] as const).map(([x, z]) => turn(i, x, z)).map(([x, z]): P => [x, top, z]), 2.9, shelf(top));
+    if (i < 3) m.at(0, 0, 0, yaw, () => balcony(m, top));
     const [lx, lz] = turn(i, 4.6, 4.4);
     k.lanternPost(m, r, lx, top, lz, { kind: 'post', h: 2.6, reach: 17, power: 2.4 });
     r.mark('ledge', px, top, pz);
@@ -107,8 +130,14 @@ export const silkshaft: Shape = (m, r) => {
     m.lamp(gx, top + 4, gz, 0xc0d4f4, 13, 1.2);
   });
 
+  // From two of the turns one sees out past the foot of the next ladder: a string of lamps hangs down there, one for every so much one has climbed.
+  for (const [x, z, high, ys] of [[-7.4, -10, 43.2, [27, 21.4, 15.8]], [7.4, 10, 77.2, [61, 52.5, 44, 35.5]]] as const) {
+    m.bar([x, high, z], [x, ys[ys.length - 1] + 0.5, z], 0.05, deco({ tex: 'twist', tint: 0xfff0d8, uv: 0.8, glow: 0.2 }), 4);
+    for (const y of ys) k.lanternPost(m, r, x, y + 0.8, z, { kind: 'hang', drop: 0.8, reach: 9, power: 2 });
+  }
+
   /* The last goes along to the moon; one up from there is the hall's back door. */
-  fell(m, [[-2.8, 78, 9.9], [9.9, 78, 9.9], [9.9, 78, 1.6]], 2.9, shelf(78));
+  fell(m, [[-2.8, 78, 9.5], [9.5, 78, 9.5], [9.5, 78, 1.6]], 3.9, shelf(78));
   fell(m, [[-4.6, 82, 10], [1.4, 82, 10]], 2.9, { thick: 0.5, ...shelf(82) });
   cap(m, r, -4.6, 79.8, 6.6, 2, 78);
   k.lanternPost(m, r, -3.4, 16, 10.6, { kind: 'post', h: 2.8 });

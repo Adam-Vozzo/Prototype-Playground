@@ -31,7 +31,7 @@ const drifts: RegionPlan = {
     },
     fold: {
       name: 'Wray\'s Fold', role: 'rest', mins: 6, secs: 12, bed: 'fold',
-      palette: 'driftsHearth',
+      palette: 'driftsLantern',
       idea: 'A hut, a stove, and Teasel Wray, who combs the Fleeces and knows every one by its complaint. She will tell you how to stand on the lee side of an animal.',
       stands: { wray: 'Her own hearth.' },
       items: [{ id: 'tacking', kind: 'stitch', what: 'tacking', how: 'The pin out of Wray\'s own hat. A loan.' }, { id: 'dr-page-wray', kind: 'page', what: 'wray' }],
@@ -71,7 +71,8 @@ const drifts: RegionPlan = {
     },
     drums: {
       name: 'Carding Drums', role: 'test', mins: 5, secs: 16,
-      palette: 'driftsWorks',
+      palette: 'driftsDrums',
+      palettes: { '#carder': 'driftsDone' },
       idea: 'Rollers with teeth, still turning. Slide under, wait on top, and ride the last one round.',
       items: [{ id: 'dr-lint-2', kind: 'lint', what: 90, needs: 'bias' }],
     },
@@ -98,12 +99,12 @@ const drifts: RegionPlan = {
     },
     belt: {
       name: 'The Roving Belt', role: 'way', mins: 3, secs: 12,
-      palette: 'driftsWorks',
+      palette: 'driftsRoving',
       idea: 'A band of combed fleece as wide as a road, going up into the back of the world. Pin the drive wheel and it runs.',
     },
     sortingloft: {
       name: 'The Sorting Loft', role: 'secret', mins: 4, secs: 14,
-      palette: 'driftsHearth',
+      palette: 'driftsLoft',
       idea: 'Everything pulled out of the lint in forty years, sorted and labelled by someone with time: buttons, teeth, letters, one shoe of every pair.',
       items: [
         { id: 'head-teasel', kind: 'head', what: 'teasel', needs: 'tacking' },

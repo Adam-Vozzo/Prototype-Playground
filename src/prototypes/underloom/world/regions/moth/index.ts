@@ -10,7 +10,7 @@ import { person, scene } from '../../../story';
 import { SUN } from '../../../look/sun';
 import type { Lives, Room } from '../../types';
 import { MOON } from './moon';
-import { beam, climber, cup, drips, leader, local, rising, sleeper, snuffer, swarm } from './things';
+import { beam, climber, cup, drips, diver, leader, local, rising, sleeper, snuffer, swarm } from './things';
 
 /** The planned things that need nothing but to stand where the shape left a mark of the same name. */
 const lay = (r: Room) => {
@@ -188,6 +188,7 @@ const rooms: Lives = {
   },
   async gully(r) {
     lay(r);
+    if (!r.flag('#tinea')) leader(r, r.marks('lead').map((q) => q.at));
     const bones = r.marks('den')[0].at;
     r.read('mo-bones', bones.clone().setY(bones.y + 0.4), { title: 'Bones', sort: 'SMALL, SEVERAL', text: 'They were shown the way. All of them had very good manners, by the look of it: they are lying in a queue.' }, 1.8);
     await life(r);
@@ -250,6 +251,8 @@ const rooms: Lives = {
   async tinea(r) {
     const g = r.game,
       at = r.mark('tinea');
+    // What day there is, comes straight down on her.
+    beam(r, at.at.clone().setY(r.box.max.y - 2.4), new Vector3(0, -1, 0), r.box.max.y - 2.4 - at.at.y, 4.6, 0xeee0ff, 0.3);
     let laid = false;
     const after = () => {
       if (laid) return;
@@ -280,6 +283,8 @@ const rooms: Lives = {
   },
   async rootdrop(r) {
     r.read('mo-drip', r.p(-9.9, 33, 3), { title: 'The Ravelled Root', sort: 'WARP ENDS, LOOSE', text: 'It has been drinking since the wet came up. The drops go the wrong way, and don’t seem to mind.' }, 1.6);
+    // Down there, over the way out.
+    diver(r, r.marks('dive').map((q) => q.at));
     drips(r, 46, r.flag('#treadler') ? 10.1 : 21.1, 70, [[-6, 2], [5, -5], [9, 6], [-3, 10], [2, -2]]);
     await life(r);
   },

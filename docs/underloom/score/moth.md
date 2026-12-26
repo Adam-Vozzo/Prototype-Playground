@@ -6,7 +6,9 @@ A wood of cloth nobody has come back for. One walks through it slowly because it
 
 **The accent is a lining.** Outside everything is good plain cloth, one weave to a garment, that one can read from close by and that is a shape in the haze from afar. Wherever there is a way, some cloth has fallen open and shows what it was lined with: striped, loud, still as bright as on the first day. One lining to a view. The old flower pattern (`damask`) is no longer the skin of the region; it is kept for one cloth in a room, if any.
 
-**No two rooms next to each other are lit alike.** Hem: lavender, day behind it. Fold: day above, dusk below, one warm tent. Lantern: one candle, dark at the edges. Beds: dark above, light from below. Market: dark outside, all light within. Case-Makers: white, blue in the hollows, small warm windows. Silk Shaft: ink at the foot, pearl at the top. Moon Room: black, with one white hole.
+**No two rooms next to each other are lit alike.** Hem: lavender, day behind it. Fold: day above, dusk below, one warm tent. Lantern: one candle, dark at the edges. Beds: dark above, light from below. Market: dark outside, all light within. Case-Makers: white, blue in the hollows, small warm windows. Silk Shaft: ink at the foot, pearl at the top. Moon Room: black, with one white hole. Hall: plum at the door, peach at the other end. Gully: dark green, a slit of day overhead. Cup: white cotton, blue evening between its corners. Larder: ivory, a line of day under the lid. Tinea: violet, straight down from above. Root: plum, and the water lights it. Hole: grey, a sun of holes.
+
+**One loud thing each:** the bride's teal (Hall), a raspberry scarf (Gully), a cobalt border (Cup), a tomato of pins (Larder), violet satin (Tinea), turquoise dye (Root), madder thread (Hole).
 
 **Green is a place to climb.** The darn in the Case-Makers, the ladders in the stocking, the lining by the button eye: the same green each time, on nothing else in those rooms.
 
@@ -24,25 +26,25 @@ A wood of cloth nobody has come back for. One walks through it slowly because it
 
 ## Rooms, in the order I would do them
 
-What is wrong, from four pictures a room on one way through it (from a door, a third, two thirds, looking back), not from playing them. Rooms marked *agreed* were judged by the lead; the others only by the builder. The words in italics are a proposal, not a decision.
+Somebody who hadn't built it walked all of it (`moth-verdict.md`): five rooms to keep, ten to mend, none to redo. All eleven mends are made; what is left is what the builder sees now, and nobody else has looked at the mends.
 
-| Room | What is wrong | |
+| Room | What is still weak | |
 |---|---|---|
-| The Hem | Was: pattern on everything, black slabs beside the doors, red ribbon louder than the room. | *agreed* |
-| First Fold | The bottom has its warm thing now, a napkin stood over the way north. The bank one sees from the gully's door is still blank. | *agreed* |
-| Lantern Hollow | From the door the candle is small. The bed under the bell is green iron, which nobody in this wood wears. | *agreed* |
-| The Tatter Market | The upper way to the cup's door is a dark bank with one lamp. The way in was turned since, so that the bow and its light show from the upper door. | *agreed; the mend waits* |
-| The Mushroom Beds | The hill was lowered since, and the rows show from the high door. After `#tinea` it is greyer, not brighter. | *agreed; the mend waits* |
-| The Case-Makers | The slot behind the chimney is narrow and plain, a stack of folded wool. The square below is wide and a little empty in its middle. | *remade, waits to be judged* |
-| Dam Tinea | She can hardly be told from the wall behind her; a tiled floor that belongs to another house. For the owner's first look at her this matters more than any room but the first three. | *remake the light, touch the shape* |
-| The Eaten Hall | The best idea in the wood (walk through the guests) drawn as large square blocks; pieces of it read as an error. | *remake* |
-| Linkman's Gully | One can't see that there are two ways; the right-hand one ends in a wall of pattern. Too dark to tell a lamp from a liar. | *remake* |
-| The Moon Room | From the latch door one sees the dark side of it: the moon is out of the picture and the door frame fills a third. | *remade, waits to be judged* |
-| The Silk Shaft | A shaft is a shaft: on the ledges at 16, 28 and 62 the wall is close and the picture is mostly cloth. | *remade, waits to be judged* |
-| Under the Cup | A clean, funny picture with a flat floor and bare walls round it. Two faces in one plane at 8.4, 0, 7.3 flicker. | *touch* |
-| Mother's Larder | A corridor of pattern, a window that shows more pattern; the presents are a row of coloured balls. | *could be joined to the hall's gallery* |
-| The Hole in the Wood | Three minutes of slope to a door; the door itself is dark. | *could be cut to the door and the last ten metres* |
-| The Ravelled Root | A water room with a red pole; that everything drips upwards doesn't show in a still. | *leave until the Treadles are settled* |
+| The Hem | | *kept* |
+| First Fold | From the Gully's door one sees one wall of the tent, not its mouth; the bank ahead is still dark. | *mended* |
+| Lantern Hollow | | *kept* |
+| The Tatter Market | Under the bow at the back the bank by the door is as dark as it was. | *mended* |
+| The Mushroom Beds | | *kept* |
+| The Case-Makers | Still the heaviest room to make. From the door below one sees a blank knitted wall, and a green stitch going left. | *mended* |
+| The Silk Shaft | The lamps that say how far one has come stand at the edge of the picture until one turns to the next ladder. | *mended* |
+| The Moon Room | The tops one climbs to are square blocks now. | *mended* |
+| Dam Tinea | Thrown up by a dive, she still fills the whole picture when she lands close by. | *mended* |
+| The Eaten Hall | What one lands on shows from the rim only as a light on the way down, not as a floor. | *mended* |
+| Linkman's Gully | The pocket behind the standing cloth is dark and bare on its left. | *mended* |
+| Under the Cup | | *kept* |
+| Mother's Larder | The two ring boxes are still boxes. | *mended* |
+| The Hole in the Wood | | *kept* |
+| The Ravelled Root | The light under water is seen from the edge of the shelf, not from a step behind it. | *mended* |
 
 ## The Hem
 
@@ -129,3 +131,74 @@ A black velvet cloak hung from wall to wall, and something has eaten one round h
 - **Turn:** From there one sees through the hole: there is somebody's workroom behind it.
 - **Aside:** The green lining between two trunks, for whoever can climb: the eye.
 - **Leave:** The latch door, in the dark behind one's back.
+
+## The Eaten Hall
+
+A wedding on seven hangings, one behind the other like the wings of a theatre. The grubs ate the guests.
+
+- **Enter:** In plum dark. A hole in every hanging, and at the end of them all a light.
+- **Question:** Where is everybody?
+- **Steps:** Through them: a tall hat, a crinoline, two who would rather be alone. Each cloth is thinner and warmer than the last.
+- **Turn:** The last cloth. She is still there, whole. He is the evening, in the shape of a man.
+- **Rest:** The top table, laid for four, candles lit.
+- **Aside:** The gallery, up a thread, up between two folds, off the top and through its floor (`ladder`, `bias`).
+- **Leave:** East, by the lamp.
+
+## Linkman's Gully
+
+Down the inside of a buttoned duffel coat at night. Somebody has laid a scarf.
+
+- **Enter:** On its fringe. Toggles overhead, day in the slit between the two fronts.
+- **Question:** Who put it here? (And: what are those lights?)
+- **Steps:** Down along it, stripe after stripe, in four bends. The lights go another way.
+- **Aside:** After the light: it goes along the scarf with one, and at the second bend it doesn't turn. They lie one behind the other, very politely.
+- **Turn:** The scarf goes straight up a wall, and over. So can one, beside it, with the ladder.
+- **Leave:** Where its fringe points.
+
+## Under the Cup
+
+A handkerchief tied up by its corners to carry a cup in.
+
+- **Enter:** White, and the blue border running up to a knot with a lamp in it.
+- **Question:** What is knocking in there?
+- **Steps:** To the ring of blue stitches somebody has sewn round the saucer.
+- **Leave:** By the other corner, where one sees out at the evening.
+
+## Mother's Larder
+
+A jewel case whose lid doesn't quite shut.
+
+- **Enter:** Under the line of day; it falls on the far end.
+- **Question:** What does one keep like that? (Everything the children would not eat.)
+- **Steps:** Past the pearls in order of size, the wedding under glass, the rings in their rolls.
+- **Turn:** A tomato stuck full of pins, like a crown, and a weight before it.
+- **Leave:** Towards the light.
+
+## Dam Tinea
+
+Somebody's fur coat, thrown down with its lining out: violet satin, and her bed.
+
+- **Enter:** High up, in the fur.
+- **Question:** What is that, down there, in the light?
+- **Steps:** Round the bank, a little lower and a little nearer each time. At the second bend it comes out above her: a wing, asleep.
+- **Turn:** The satin. Every fold of it runs to her.
+- **Leave:** Past her, or by a darkness one makes oneself.
+
+## The Hole in the Wood
+
+Grey flannel, eaten to lace round one door.
+
+- **Enter:** In the grey, with a red thread along the ground.
+- **Question:** What is that light?
+- **Steps:** Down round the slope; the light lies on it in the shape of the holes.
+- **Turn:** A door, sewn shut twice round in red. They ate up to the thread and stopped.
+- **Leave:** North, down the slope; or, once she has called them, through it.
+
+## The Ravelled Root
+
+The fringe of a shawl, in dark water. It drinks.
+
+- **Enter:** On the shawl, which caught here as it went down.
+- **Question:** Why are they brighter at the bottom?
+- **Steps:** Along its border to the end; or off it, and out again by a twisted cord.
+- **Leave:** Down, for whoever can sink.

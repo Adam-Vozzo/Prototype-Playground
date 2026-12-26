@@ -156,7 +156,6 @@ function road(m: Mason, r: ShapeKit) {
         const [p0, q0] = [a + ((b - a) * i) / many, a + ((b - a) * (i + 1)) / many];
         m.quad(v(q0, R - 2.3, -0.08), v(p0, R - 2.3, -0.08), v(p0, R + 2.3, -0.08), v(q0, R + 2.3, -0.08), hid);
         m.quad(v(q, lo, -t), v(p, lo, -t), v(p, lo, 0), v(q, lo, 0), { ...coat, tint: 0xc8a07c, cell: 99 });
-        m.quad(v(p, hi, -t), v(q, hi, -t), v(q, hi, 0), v(p, hi, 0), { ...coat, tint: 0xc8a07c, cell: 99 });
         if (!i) m.quad(v(p, lo, -t), v(p, hi, -t), v(p, hi, 0), v(p, lo, 0), { ...coat, cell: 99, double: true });
         if (i === many - 1) m.quad(v(q, lo, -t), v(q, hi, -t), v(q, hi, 0), v(q, lo, 0), { ...coat, cell: 99, double: true });
       }
@@ -168,8 +167,8 @@ function road(m: Mason, r: ShapeKit) {
       if (top < 1.2) return;
       const foot = at(a, top - 0.95, WALL + 0.2),
         head = at(a, top - 0.28, R - 3.1);
-      m.bar(foot, head, 0.46, peg, 8, 0.36);
-      m.bar(c.mixP(foot, head, 0.95), c.mixP(foot, head, 1.03), 0.52, { ...peg, tint: 0x86685e }, 8, 0.58);
+      m.bar(foot, head, 0.46, peg, 6, 0.36);
+      m.bar(c.mixP(foot, head, 0.95), c.mixP(foot, head, 1.03), 0.52, { ...peg, tint: 0x86685e }, 6, 0.58);
     },
     /** Where it has parted: three strands, each gone thin, and they hang. */
     frayed = (a: number, way: number, y = turnY(a)) => {
@@ -178,7 +177,7 @@ function road(m: Mason, r: ShapeKit) {
         const q = R + (i - 1) * 1.25,
           drop = 2.4 + rnd() * 2.6,
           p = (da: number, h: number, dq = 0): P => at(a + way * da, s.at[1] + h, q + dq);
-        c.tube(m, c.spline([p(-1.5, 0), p(1.4, 0.1), p(3.2, -0.5 - rnd()), p(3.8 + rnd(), -drop * 0.6, (i - 1) * 0.3), p(3.6 + rnd(), -drop, (i - 1) * 0.5)], 7), (t) => 0.68 * (1 - t) ** 0.7 + 0.05, { tex: 'roving', tint: c.shade(ROPE, 0.9 + i * 0.06), solid: false, cell: 99, glow: 0.1 }, { n: 7 });
+        c.tube(m, c.spline([p(-1.5, 0), p(1.4, 0.1), p(3.2, -0.5 - rnd()), p(3.8 + rnd(), -drop * 0.6, (i - 1) * 0.3), p(3.6 + rnd(), -drop, (i - 1) * 0.5)], 5), (t) => 0.68 * (1 - t) ** 0.7 + 0.05, { tex: 'roving', tint: c.shade(ROPE, 0.9 + i * 0.06), solid: false, cell: 99, glow: 0.1 }, { n: 5 });
         m.card(...p(2.8 + rnd(), -drop * 1.15), 1.5, drop * 0.95, a * DEG + i, { tex: 'threads', tint: c.shade(ROPE, 1.1), cell: 99 });
       }
     };
@@ -186,7 +185,7 @@ function road(m: Mason, r: ShapeKit) {
   // Its foot comes up out of the coils on the floor.
   let long = cable(m, [[199, -0.62, 0.5], [204, -0.42, 0.42], [209, -0.24, 0.34]].map(([a, y, B]): Section => ({ at: at(a, y), A: 2.5, B })).concat(under(214)), ROPE, (up) => up > 0.2, { lay: 12 });
   for (const [a, b] of STRETCHES) {
-    const n = Math.max(2, Math.round((b - a) / 3.6));
+    const n = Math.max(2, Math.round((b - a) / 4.6));
     long = cable(m, Array.from({ length: n + 1 }, (_, i) => under(a + ((b - a) * i) / n)), ROPE, (up) => up < 0.86, { long, lay: 12 });
     lay(a, b, turnY);
     const pegs = Math.max(1, Math.round((b - a) / 17));
@@ -212,7 +211,7 @@ function road(m: Mason, r: ShapeKit) {
         m.bar(at(ang, y - 0.1, R - 2.2), at(ang, y + 1.5, R - 2.35), 0.075, peg, 5, 0.05);
         return at(ang, y + 1.46, R - 2.35);
       });
-    for (let i = 1; i <= n; i++) festoon(m, r, posts[i - 1], posts[i], 0.3, 1.7);
+    for (let i = 1; i <= n; i++) festoon(m, r, posts[i - 1], posts[i], 0.3, 2.3);
   }
   for (const a of [236, 296, 372, 428, 500, 560, 612, 676]) m.lamp(...at(a, turnY(a) + 2.4, R - 0.6), 0xffb468, 17, 2.2);
 }
@@ -225,7 +224,7 @@ function hanks(m: Mason) {
     one = (a: number, w: number, y0: number, y1: number, q: number, tint: number, tied: boolean) => {
       const H = y1 - y0,
         round = Math.min(w * 0.5, H * 0.4),
-        rows: number[] = [0, 0.1, 0.36, 1].map((t) => y0 + round * t),
+        rows: number[] = (y0 > 13 ? [0, 0.2, 1] : [0, 0.1, 0.36, 1]).map((t) => y0 + round * t),
         // Its last few metres move in the draught out of the hole. Where they begin, or nowhere.
         loose = H > 11 ? y0 + 5.4 : -99,
         from = loose > 0 ? loose : y0 + round,
@@ -245,8 +244,9 @@ function hanks(m: Mason) {
             out = fat * Math.sqrt(1 - Math.min(1, Math.abs(u)) ** 2 * 0.96) * (0.55 + 0.45 * Math.min(1, half(y) / (w / 2)));
           return at(ang, y, q - out - Math.sin(y * 0.4 + a) * 0.05);
         },
-        // Two legs, and it hangs from its middle.
-        cols: [number, number, number][] = [[-1, -0.6, 0.8], [-0.6, -0.07, 1.02], [-0.07, 0.07, 0.5], [0.07, 0.6, 1.05], [0.6, 1, 0.86]];
+        // Two legs, and it hangs from its middle. High up nobody can tell: there it is three folds, and a storey under that four.
+        cols: [number, number, number][] =
+          y0 > 40 ? [[-1, -0.42, 0.8], [-0.42, 0.42, 1.03], [0.42, 1, 0.86]] : y0 > 13 ? [[-1, -0.6, 0.8], [-0.6, 0, 1.02], [0, 0.6, 0.94], [0.6, 1, 0.86]] : [[-1, -0.6, 0.8], [-0.6, -0.07, 1.02], [-0.07, 0.07, 0.5], [0.07, 0.6, 1.05], [0.6, 1, 0.86]];
       for (let i = 1; i < rows.length; i++) {
         const [lo, hi] = [rows[i - 1], rows[i]],
           mid = (lo + hi) / 2;
@@ -254,7 +254,7 @@ function hanks(m: Mason) {
           const slit = k0 === 0.5,
             // The further up, the more of the evening is in front of it.
             far = Math.min(0.62, 0.1 + Math.max(0, mid) * 0.011),
-            shade = slit ? (i < 4 ? 0.96 : 0.66) : k0 * (i < 3 ? 0.86 : 1),
+            shade = slit ? (i < 4 ? 0.96 : 0.66) : k0 * (i < (y0 > 13 ? 2 : 3) ? 0.86 : 1),
             sway = hi <= loose + 0.01,
             // The wind takes more of it the further down it is.
             [v0, v1] = sway ? [(loose - lo) / 3.4, (loose - hi) / 3.4] : [(lo - from) / 3.4, (hi - from) / 3.4];
@@ -282,7 +282,7 @@ function hanks(m: Mason) {
   for (const y of [77.2, 44.2, 16.5])
     for (let i = 0; i < 48; i++) {
       const [a, b] = [i * 7.5, i * 7.5 + 7.5];
-      if (!gaps.some((g) => g.lo < y + 1 && g.hi > y - 0.3 && [-360, 0].some((o) => b + o > g.a + 1 && a + o < g.b - 1))) c.tube(m, [at(a, y - (i % 2) * 0.14, WALL - 1.22), at(b, y - ((i + 1) % 2) * 0.14, WALL - 1.22)], 0.15, { tex: 'twist', tint: 0xd89c64, solid: false, cell: 99, glow: 0.2 }, { n: 4, caps: false });
+      if (!gaps.some((g) => g.lo < y + 1 && g.hi > y - 0.3 && [-360, 0].some((o) => b + o > g.a + 1 && a + o < g.b - 1))) c.tube(m, [at(a, y - (i % 2) * 0.14, WALL - 1.22), at(b, y - ((i + 1) % 2) * 0.14, WALL - 1.22)], 0.15, { tex: 'twist', tint: 0xd89c64, solid: false, cell: 99, glow: 0.2 }, { n: 3, caps: false });
     }
 }
 
@@ -353,8 +353,8 @@ function ground(m: Mason) {
     for (let i = 0; i < N; i++) {
       const [a, b] = [(i / N) * 360, ((i + 1) / N) * 360],
         [v0, v1] = [(i * TAU * q) / N / 1.5, ((i + 1) * TAU * q) / N / 1.5];
-      for (const [p0, h0, p1, h1, u] of j < 8 ? round3 : round2)
-        m.quad(low(b, h0, q + p0), low(a, h0, q + p0), low(a, h1, q + p1), low(b, h1, q + p1), { tex: 'twist', tint: c.shade(tint, u === 0.34 ? (j < 8 ? 1.06 : 0.92) : 0.74), solid: false, cell: 99, glow: 0.24 }, [[u, v1], [u, v0], [u + 0.36, v0], [u + 0.36, v1]]);
+      for (const [p0, h0, p1, h1, u] of j < 4 ? round3 : round2)
+        m.quad(low(b, h0, q + p0), low(a, h0, q + p0), low(a, h1, q + p1), low(b, h1, q + p1), { tex: 'twist', tint: c.shade(tint, u === 0.34 ? (j < 4 ? 1.06 : 0.92) : 0.74), solid: false, cell: 99, glow: 0.24 }, [[u, v1], [u, v0], [u + 0.36, v0], [u + 0.36, v1]]);
     }
   }
   // Boards beyond it, under the wall and in the corners; and what bears a foot on the coils.
@@ -467,7 +467,7 @@ function pen(m: Mason, r: ShapeKit) {
     out = 3.2,
     t = 0.9,
     w = 3.6,
-    hid: Coat = { tex: 'roving', tint: 0x6c5850, solid: 'cloth', cell: 2 };
+    hid: Coat = { tex: 'roving', tint: 0xb07c54, solid: 'cloth', cell: 2 };
   onWall(r, m, 's', () => {
     const x = -d[0];
     for (const s of [-1, 1]) m.box(x + (s * (w + t)) / 2, 0, out / 2, t, h, out, hid, 'bn');
@@ -475,10 +475,10 @@ function pen(m: Mason, r: ShapeKit) {
     const N = 7;
     for (let i = 0; i < N; i++) {
       const y = ((i + 0.5) * h) / N,
-        q = (h / N) * 0.54,
+        q = (h / N) * 0.6,
         W = w / 2 + t - 0.1;
-      const line = c.spline([[x - W, y, 0.1], [x - W, y, out * 0.6], [x - W + 0.35, y + 0.03, out + t - 0.45], [x - W + 1.3, y, out + t - 0.05], [x + W - 1.3, y, out + t - 0.05], [x + W - 0.35, y - 0.03, out + t - 0.45], [x + W, y, out * 0.6], [x + W, y, 0.1]], 16);
-      c.tube(m, line, q, { tex: 'twist', tint: c.shade(ROPE, 0.9 + ((i * 5) % 4) * 0.05), solid: false, cell: 99, glow: 0.08 }, { n: 7, caps: false });
+      const line = c.spline([[x - W, y, 0.1], [x - W, y, out * 0.6], [x - W + 0.35, y + 0.03, out + t - 0.45], [x - W + 1.3, y, out + t - 0.05], [x + W - 1.3, y, out + t - 0.05], [x + W - 0.35, y - 0.03, out + t - 0.45], [x + W, y, out * 0.6], [x + W, y, 0.1]], 12);
+      c.tube(m, line, q, { tex: 'twist', tint: c.shade(ROPE, 0.9 + ((i * 5) % 4) * 0.05), solid: false, cell: 99, glow: 0.08 }, { n: 6, caps: false });
     }
     for (const s of [-1, 1]) {
       const X = x + s * 2.1,
@@ -636,7 +636,7 @@ function day(m: Mason, r: ShapeKit) {
 function making(m: Mason) {
   const yarn: Coat = { tex: 'twist', tint: 0xffe4b4, solid: false, cell: 99, glow: 0.1 },
     wood: Coat = { ...timber, tint: 0xa88470, solid: false, cell: 3 };
-  for (let i = 0; i < 4; i++) c.tube(m, [-9, -4, 1, 6, 11, 16].map((x, j): P => [x, 1.22 - (j % 5 ? 0.05 + ((i * 3 + j) % 3) * 0.03 : 0), c.mix(-13.6 + i * 0.8, -12.4, j === 5 ? 0.75 : 0)]), 0.13, yarn, { n: 6 });
+  for (let i = 0; i < 4; i++) c.tube(m, [-9, -4, 1, 6, 11, 16].map((x, j): P => [x, 1.22 - (j % 5 ? 0.05 + ((i * 3 + j) % 3) * 0.03 : 0), c.mix(-13.6 + i * 0.8, -12.4, j === 5 ? 0.75 : 0)]), 0.13, yarn, { n: 5 });
   m.clip(3.5, -0.8, -12.4, 25, 2.08, 2.7, 'cloth');
   for (const x of [-9.4, -0.6, 8]) {
     m.box(x, 0.98, -12.4, 0.34, 0.2, 3.6, wood);
@@ -646,7 +646,7 @@ function making(m: Mason) {
   for (const s of [-1, 1]) c.beam(m, [15.6, 0.2, -12.4 + s], [19.4, 0.2, -12.4 + s], 0.2, 0.36, wood);
   c.beam(m, [16.6, 0.5, -12.4], [16.6, 1.7, -12.4], 0.5, 0.5, wood);
   k.coil(m, 18.4, 0.58, -12.4, 1.5, { tint: ROPE });
-  for (const [x, z, s] of [[-19.4, -9.4, 2], [20.4, -8, 1.9], [-19.6, 12.2, 1.7]]) k.coil(m, x, 0, z, s, { tint: HEMP, high: 3 });
+  for (const [x, z, s] of [[-19.4, -9.4, 2], [20.4, -8, 1.9], [-19.6, 12.2, 1.7]]) k.coil(m, x, 0, z, s, { tint: HEMP, high: 2 });
 }
 
 /** The room itself. 48 x 80 x 48. Doors at 0, 22, 34, 42 and 74. */

@@ -55,6 +55,14 @@ export const swell = (r: Kit) => {
   };
 };
 
+/** The floor goes on under the walls, as far as the room's invisible sides (world/hull.ts): nobody slips down between the two. */
+export function skirt(m: Mason, r: Kit) {
+  for (const s of [-1, 1]) {
+    m.clip(s * (r.w / 2 - 0.72), -0.42, 0, 0.56, 0.4, r.d - 0.9);
+    m.clip(0, -0.42, s * (r.d / 2 - 0.72), r.w - 0.9, 0.4, 0.56);
+  }
+}
+
 /* ---------- wind, cold and warmth ---------- */
 /** Somewhere to get warm: animals come to it, and thread softens. */
 export const warmth = (m: Mason, x: number, y: number, z: number, size = 5) => m.zone('trigger', x, y, z, size, 2.6, size, { id: 'warm' });
@@ -122,6 +130,8 @@ export interface LandOptions {
   late?: [number, number][];
   /** Where it lies thinner than this, the floor shows. */
   bare?: number;
+  /** The hill it is part of, where it dips under another sheet: it takes the light as that does. Default itself. */
+  hill?: Ground;
 }
 /** One sheet of lint. A quad a cell, folded along its shorter diagonal. Gives back how high it really lies, between its corners too. */
 export function land(m: Mason, r: Kit, y: Ground, o: LandOptions = {}): Ground {
@@ -141,7 +151,13 @@ export function land(m: Mason, r: Kit, y: Ground, o: LandOptions = {}): Ground {
     uv = (p: P, size: number): [number, number] => [p[0] / size, -p[2] / size];
   // Every corner faces the way the hill does there, or a drift looks like crumpled paper.
   const face = rows.map((row, j) =>
-    row.map((_, i): P => {
+    row.map((at, i): P => {
+      if (o.hill) {
+        const x = (o.hill(at[0] - 1, at[2]) - o.hill(at[0] + 1, at[2])) / 2,
+          z = (o.hill(at[0], at[2] - 1) - o.hill(at[0], at[2] + 1)) / 2,
+          l = Math.hypot(x, 1, z);
+        return [x / l, 1 / l, z / l];
+      }
       const [w, e] = [row[Math.max(0, i - 1)], row[Math.min(nx, i + 1)]],
         [n, f] = [rows[Math.max(0, j - 1)][i], rows[Math.min(nz, j + 1)][i]],
         x = -(e[1] - w[1]) / (e[0] - w[0]),
@@ -390,6 +406,20 @@ export function sunlit(m: Mason, wallX: number, z: number, w: number, y: number,
       m.quad(at(q[1], a), at(q[1], b), at(q[0], b), at(q[0], a), { ...boards, tint, glow, solid: false, cell: 99 }, [[0, 0], [1, 0], [1, 0.4], [0, 0.4]]);
     }
   }
+}
+/** A low sun's light on a floor, once there is no lint in the air: long, two panes wide, and gone at its far end. From, to; `w` across. */
+export function dusk(m: Mason, a: [number, number], b: [number, number], w: number, y: number, tint = 0xffc27a, glow = 0.85) {
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    [ux, uz] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long],
+    n = Math.max(3, Math.round(long / 1.6)),
+    at = (t: number, s: number): P => [a[0] + ux * long * t - uz * s * w, y + 0.024, a[1] + uz * long * t + ux * s * w];
+  for (const [s0, s1] of [[-0.5, -0.05], [0.05, 0.5]] as const)
+    for (let i = 0; i < n; i++) {
+      const [t0, t1] = [(i + 0.04) / n, (i + 0.96) / n],
+        p = [at(t0, s0), at(t1, s0), at(t1, s1), at(t0, s1)],
+        g = (t: number) => glow * (1 - t) ** 0.8;
+      m.quad(p[3], p[2], p[1], p[0], { ...boards, tint, solid: false, cell: 99 }, [[0, 0.4], [1, 0.4], [1, 0], [0, 0]], { glow: [g(t0), g(t1), g(t1), g(t0)] });
+    }
 }
 /** A row of them along a wall, on the bays between columns, leaving doors alone. `from`, `to`, `skip` in room space along that wall. */
 export function windows(m: Mason, r: Kit, side: Side, y: number, w: number, h: number, o: PaneOptions & { from?: number; to?: number; every?: number; skip?: (u: number) => boolean } = {}) {

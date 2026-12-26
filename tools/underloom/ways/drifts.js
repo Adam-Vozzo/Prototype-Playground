@@ -26,7 +26,7 @@ const rest = (at) => (d) => (typeof at === 'string' ? d.walk(at, 'walk') : d.fin
 const lane = [...bales, on(-12.5, 30, 'sprint', 9), on(-8, 33, 'sprint', 9)],
   over = [(d) => d.go(d.g.save.events['#carder'] ? [[4.6, 8, 7], [4.6, 14.5, -5], [4.6, 14, -14.4]] : [[0.3, 8, 14.6], [0.3, 8, 6.2], [0.3, 8.9, 1.6], [0.3, 8, -2.6], drum, [0.3, 14, -14.4]]), rest('dr-8'), 'dr-8'];
 // To the attic: up the stair to the middle floor, round by the desks, and up the steep one.
-const up = [rest([8.8, 9, -2.8]), [-11.2, 9, -17.8], [-12.2, 9.7, -17.6], [-12.4, 14, -12], rest('dr-6'), 'dr-6'];
+const up = [rest([10.2, 0.1, 15.4]), rest([8.8, 9, -2.8]), [-11.2, 9, -17.8], [-12.2, 9.7, -17.6], [-12.4, 14, -12], rest('dr-6'), 'dr-6'];
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** Hold on towards a point until `done`; `jump`: with the button down at the start. */
 async function towards(d, at, done, { jump = false, most = 3 } = {}) {
@@ -136,6 +136,25 @@ const hop = (x, y, z) => async (d) => {
   const to = d.w.here.p(x, y, z);
   return (await towards(d, to, (t) => t > 0.3 && d.p.grounded && Math.abs(d.p.pos.y - to.y) < 0.5 && flat(to, d.p.pos) < 1.2, { jump: true, most: 4 })) || d.fail(`did not get across to ${x},${y},${z}`);
 };
+/** Up the chain over the flue, with nothing but one's hands. */
+const chain = (high) => async (d) => {
+  // The breath under one takes a jump further up than one meant: a short one, straight at it.
+  const by = d.w.here.p(3, 1.6, 0);
+  d.press('jump');
+  for (let t = 0; t < 3 && d.p.move !== 'pole'; t += DT) {
+    if (t > 0.1) d.press('jump', false);
+    d.lean(by, 0.5, false);
+    await d.frame();
+  }
+  if (d.p.move !== 'pole') return d.fail('did not get hold of the chain');
+  const top = d.w.here.p(0, high, 0).y;
+  for (let t = 0; t < 40 && d.p.move === 'pole' && d.p.pos.y < top; t += DT) {
+    d.g.input.virtual.y = 1;
+    await d.frame();
+  }
+  d.still();
+  return d.p.pos.y > top - 0.3 || d.fail(`came off the chain at ${d.at.y.toFixed(1)}`);
+};
 // Out of the pit, by the stair along the far wall.
 const stair = [[9.6, 0.6, -2.4], [11.4, 0.9, -1], [11.4, 8, 11.8]];
 // Up out of the White Den: over the lid of a bin while the lint lies, and round by the foot of the stair when it has gone.
@@ -155,16 +174,22 @@ export default {
     'dr-7>dr-14': [[-3.7, 0, -18.6, 'sprint'], [-3.7, 0, -11, 'slide'], rest('dr-14'), 'dr-14'],
   },
   // The columns are lagged with cork.
-  'drifts.needleroom': { 'dr-8>dr-9': [board, [-2.4, 0, 12.4, 'drop'], rest('dr-9'), 'dr-9'] },
+  'drifts.needleroom': { 'dr-8>dr-9': [board, [-2.4, 4.8, 12.2, 'drop'], [-0.1, 2.9, 12.2, 'drop'], [1.6, 0, 13.6, 'drop'], rest('dr-9'), 'dr-9'] },
   'drifts.pickerhall': {
     '>dr-notion-quilt': [rest([-13.4, 1.3, 6]), hook([-13.4, 1.3, 6], [-7.3, 13.8, 6], [-14.3, 12, 6], 'dash')],
-    // With the ladder, the north side of the cork pillar and the wall form a chimney.
+    // With the ladder, the north side of the cork pillar and the wall form a chimney, as far as the sill of the great window. From there it is two steps.
     'dr-9>dr-10': [
       (d) => d.p.has('ladder')
-        ? d.go([...(d.at.z > 0 ? [[-10, 1.5, -13.6, 'drop']] : []), [9.9, 1.8, -13.6], fold([9.9, -11.5], [9.9, -15.4], 14.5, [13.6, -13]), [13.6, 10, -13]])
+        ? d.go([...(d.at.z > 0 ? [[-10, 1.5, -13.6, 'drop']] : []), [10, 1.8, -13.6], fold([10, -11.5], [10, -15.4], 6.9, [8.5, -14.9]), [8.9, 5.7, -14.8], (d) => d.wait(0.3), hop(11.3, 7.9, -14.8), [11.9, 7.9, -14.7], (d) => d.wait(0.3), hop(13.6, 10, -14)])
         : d.go([cork(10, -10, 1.5, [5.2, 7.3, 9.2]), hop(13.6, 10, -10.6)]),
       rest('dr-10'), 'dr-10',
     ],
+    // Up the cork, and then the long way round: over what is left of the floor on the east side, and up the stair in the south.
+    'dr-9>dr-13': [(d) => d.go([cork(10, -10, 1.5, [5.2, 7.3, 9.2]), hop(13.6, 10, -10.6)]), rest('dr-13'), 'dr-13'],
+  },
+  // A pull on the chain lets the lid down, and then the chain is the way up: by the hands, and off it at the lip.
+  'drifts.vent': {
+    'dy-vent>dr-14': [[-1.2, 0, 0], (d) => d.use(), (d) => d.wait(1.8), [-1.6, 0, 0], chain(22.6), hop(-5.6, 20.2, -1.5), rest('dr-14'), 'dr-14'],
   },
   'drifts.drums': { 'dr-7>dr-8': over, 'dr-warm>dr-8': [...stair, ...over], 'dr-warm>dr-7': [...stair, rest('dr-7'), 'dr-7'] },
 };

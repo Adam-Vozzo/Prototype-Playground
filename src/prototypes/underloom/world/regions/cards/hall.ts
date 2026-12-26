@@ -140,6 +140,8 @@ export function side(m: Mason, r: Kit, face: Side, o: SideOptions = {}) {
         for (let i = 1; i < n; i++) m.box(q.x0 + (q.w * i) / n, q.y, -0.34, 0.07, q.h, 0.09, { ...iron, cell: 99 }, 'tb');
         for (let y = 2.4; y < q.h - 0.6; y += 2.4) m.box(q.u, q.y + y, -0.34, q.w, 0.09, 0.07, deco(iron), 'ew');
       }
+      // A small hero fits between two bars, and there is nothing behind them.
+      m.clip(q.u, q.y, -0.34, q.w, q.h, 0.1, 'metal');
       m.box(q.u, q.y - 0.32, 0.25, q.w + 0.5, 0.3, 0.5, trim, 'n', lip);
       for (const s of [-1, 1]) m.box(q.u + s * (q.w / 2 + 0.14), q.y, 0.05, 0.28, q.h, 0.16, deco(trim), 'nb');
       m.box(q.u, q.y + q.h, 0.07, q.w + 0.8, 0.34, 0.2, deco(trim), 'n');

@@ -15,7 +15,7 @@ const roll: RegionPlan = {
   box: { min: [-150, -230, 90], max: [90, -30, 230] },
   rooms: {
     outer: {
-      name: 'The Outside of It', role: 'way', mins: 4, secs: 14, palette: 'roll.out',
+      name: 'The Outside of It', role: 'way', mins: 4, secs: 14, palette: 'rollOuter',
       idea: 'In through a red seam and between two layers. On your left, woven, a crowd at a station. On your right the backs of the same people.',
       items: [{ id: 'ro-page-outer', kind: 'page', what: 'outer' }],
       life: { rubbing: 3 },
@@ -40,13 +40,13 @@ const roll: RegionPlan = {
       life: { rubbing: 5 },
     },
     names: {
-      name: 'The Selvedge List', role: 'story', mins: 6, secs: 12,
+      name: 'The Selvedge List', role: 'story', mins: 6, secs: 12, palette: 'rollNames',
       idea: 'Down the edge of every cloth the weavers sewed the names of the ends left over. The last list is short. It is one name, in Oakum\'s hand.',
       events: [{ flag: '#truth', what: 'You read it. You are a thrum: the leftover of the cloth before, picked out of the sweepings and knotted together by someone who could not bear waste. That is why no card has you on it, and why you can take things apart.', mins: 4 }],
       items: [{ id: 'ro-page-names', kind: 'page', what: 'names' }],
     },
     office: {
-      name: 'Mr Snell\'s Office', role: 'story', mins: 6, secs: 10, bed: 'office', palette: 'roll.out',
+      name: 'Mr Snell\'s Office', role: 'story', mins: 6, secs: 10, bed: 'office', palette: 'rollOffice',
       idea: 'A desk, a kettle, a coat-stand, two chairs. Mr Snell, Finisher, gets up when you come in. He has your file, and it is empty, and he is delighted.',
       stands: { snell: 'Seated, at his desk.' },
       items: [{ id: 'ro-page-office', kind: 'page', what: 'office' }],
@@ -58,7 +58,7 @@ const roll: RegionPlan = {
       life: { bristletail: 2 },
     },
     core: {
-      name: 'The Core', role: 'story', mins: 5, secs: 12,
+      name: 'The Core', role: 'story', mins: 5, secs: 12, palette: 'rollCore',
       idea: 'The first cloth of all, at the middle, no bigger than a handkerchief. A child\'s practice piece, with a mistake in it. The mistake is alive and lives upstairs.',
       items: [{ id: 'ro-page-core', kind: 'page', what: 'core' }],
       events: [{ flag: '#row', what: 'All four stays are out and the loom has still not moved, because you have been holding a stitch since the Creel. You let go. The loom takes one step. Act three.', needs: '#caught+#truth+#dyer+#provost+#treadler+#reader', mins: 6 }],
