@@ -2,7 +2,7 @@
 import type { Shapes } from '../../types';
 import { narthex } from './narthex';
 import { laced } from '../../../player/holds';
-import { NOTE, after, ascent, banner, base, beam, boards, boots, chance, cheer, corona, deck, deco, four, furl, k, lampHung, lid, onWall, pennant, plaster, porch, porches, quilt, rail, row, ruleStone, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type Mason, type P } from './office';
+import { NOTE, after, ascent, banner, base, beam, boards, boots, chance, cheer, deck, deco, four, furl, k, lampHung, lid, onWall, pennant, plaster, porch, porches, quilt, rail, row, ruleStone, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type Mason, type P } from './office';
 
 /** Timbers of the Crown's stair: on 12 m of the world, from the mooring's stage to the slates. */
 const tower = (m: Mason, xs: number[], zs: number[], y0: number, y1: number, o: { skip?: (x: number, z: number) => boolean; ties?: number[]; braces?: boolean } = {}) => {
@@ -94,9 +94,12 @@ const shapes: Shapes = {
   narthex,
 
   refectory(m, r) {
-    base(m, r, { ...boards, cell: 1.6 });
-    shell(m, r, { w: row(r, 'w', { y: 2.4, w: 3.2, h: 11, power: 1 }), n: row(r, 'n', { y: 4, w: 2.6, h: 8, power: 0.6 }) });
-    lid(m, r);
+    base(m, r, { ...boards, cell: 1.6, tint: 0xb28f80, glow: 0.23 });
+    shell(m, r, { w: row(r, 'w', { y: 2.4, w: 3.2, h: 11, power: 0.9 }), n: row(r, 'n', { y: 4, w: 2.6, h: 8, power: 0.5 }) },
+      { coat: { ...plaster, tint: 0xd7a379, glow: 0.21 } });
+    lid(m, r, { coat: { tint: 0xad7160 } });
+    r.mist(0, 0, 0, 37, 17, 25, 0xe6b384, 0.0036);
+    r.mark('spawn.ha-5', 6.3, 0.02, 9.35, -2.44);
     porches(m, r);
     four(m, r);
     // Two tables, laid. One of the Four goes up through the first, and has been set a place.
@@ -115,8 +118,36 @@ const shapes: Shapes = {
         m.lamp(X, 1.6, Z, 0xffc070, 2.4, 0.25);
       }
     }
-    corona(m, r, -8.4, 7, -1.7, 2.1, 8.4, { reach: 14, power: 1.2 });
-    corona(m, r, 4.4, 7, -1.7, 2.1, 8.4, { reach: 14, power: 1.2 });
+    // Every board is laid, but only the bowl beside Hob is uncovered.
+    // The cloth hangs over his end and folds back on itself.
+    const linen = deco({ tex: 'greyfelt', tint: 0xe63349, double: true, glow: 0.76 });
+    for (let i = 0; i < 10; i++) {
+      const fold = (a: number, b: number): P => [4.85 + 0.035 * Math.cos(a * 2) + b * 0.04, 0.89 - b * (0.71 + 0.1 * Math.cos(a)), 1.48 + a * 0.108];
+      m.quad([3.6, 0.895, 1.48 + i * 0.108], [3.6, 0.895, 1.48 + (i + 1) * 0.108], fold(i + 1, 0), fold(i, 0), linen);
+      m.quad(fold(i, 0), fold(i + 1, 0), fold(i + 1, 1), fold(i, 1), linen);
+    }
+    turned(m, 4.19, 0.9, 2, [[0, 0.16], [0.05, 0.22], [0.23, 0.33], [0.27, 0.36]], 14, deco({ tex: 'plaster', tint: 0xffefe2, glow: 0.77 }),
+      { cap: deco({ tint: 0xd67236, glow: 0.6 }) });
+    for (const [x, z, length] of [[-4.2, 2, 18], [-2, -5.4, 20]]) {
+      // Over the long tables, warm linen sags between the lamp cords.
+      const point = (u: number, side: number): P =>
+        [x + u * length, 5.94 + side * 0.64 - 1.17 * Math.abs(Math.sin(4 * Math.PI * u)) - 0.26 * Math.cos(side * Math.PI), z + side * 1.74];
+      for (let j = 0; j < 40; j++) for (let k = 0; k < 6; k++) {
+        const u = j / 40 - 0.5, a = k / 3 - 1;
+        m.quad(point(u, a), point(u + 0.025, a), point(u + 0.025, a + 1 / 3), point(u, a + 1 / 3),
+          deco({ tex: 'felt', tint: j % 10 ? 0xffebc4 : 0xdfb58d, glow: 0.49, double: true }),
+          [[j / 6, k / 6], [(j + 1) / 6, k / 6], [(j + 1) / 6, (k + 1) / 6], [j / 6, (k + 1) / 6]]);
+      }
+      for (const s of [-1, 1]) {
+        const hem = Array.from({ length: 41 }, (_, j) => point(j / 40 - 0.5, s));
+        tube(m, hem, 0.046, deco({ tint: 0xdba065, glow: 0.56 }), { n: 3, caps: false });
+      }
+      for (let i = -2; i <= 2; i++) {
+        const X = x + i * length / 4;
+        for (const s of [-1, 1]) m.bar(point(i / 4, s), [X, 15.4, z + 1.74 * s], 0.027, deco({ tint: 0xffe6bc }), 4);
+        lampHung(m, r, X, 15.4, z, 12.34, { reach: 7.4, power: 1.84, size: 1.5 });
+      }
+    }
     // Somebody used to read aloud from here while the others ate.
     k.column(m, 14, 0, 6.4, 1, 2.2, { head: false });
     turned(m, 14, 2, 6.4, [[0, 0.6], [0.5, 1.5], [0.7, 1.55]], 8, { ...timber, solid: 'wood', cell: 3 }, { caps: 'top', turn: Math.PI / 8 });
