@@ -29,18 +29,18 @@ One accent: the Old Kite's tail, coral and cream, forty metres up over every roo
 In the order to do it. Seen on 26 December through the game's camera and in the code. "What is wrong" is the worst thing only.
 
 Every room has bones and a colour of its own, and one thing to stop for: the Eaves slate and one line of copper; the King Post oxblood and red rope, a light in the split; Gutter Run verdigris, the beast's head; the Weathercock cream and white, coral knots, the sail; the Walk pale grey boards and a blue umbrella; the Loft warm wood, ribs, a yellow kite; the Slate Field blue-grey slates and pink sleepers. Whoever remakes the next one takes something else.
-Two rooms are still entered through the same brown posts and hood (`porch` in roof.ts) on to flat slates, square to the door: the Roost and the Sword-Arm. Whoever remakes one gives it a way in of its own first.
+Every room now has a way in of its own: the Roost a bower of sticks, the Sword-Arm the two legs of its pivot, the Cellar a copper collar and a brick passage.
 
 1. **Eaves**: remade and judged. The valley under the tear is gold, there are windows in the wall behind the lofts. *Leave.*
 2. **King Post**: remade and judged. A root has since come up through the south floor, before the door of the Walk. *Leave.*
 3. **Weathercock**: remade and judged. Its screens have since got backs: bent battens, patches, light through the cloth. *Leave.*
 4. **Gutters**: remade and judged. The east side has since become the beast's mate, lying down, a round stage and a gangway that swings. Wrong: from the top, looking back north, half the picture is boards.
-5. **Loft**: remade 27 December, to be judged. A boat keel up. Wrong: from the Post's door the bed and a flat floor come first, and the kite is cut off by the lintel.
-6. **Roost**: it rains and blows here before the fight, so nothing is still; and one shelf (23.1, 4.8, -13.5) asks for 2.8 m up. *Touch*: silence, a ring of rain, a step under the shelf.
-7. **Walk**: remade 27 December, to be judged. Wrong: from the Post's door the hoops and a mast stand before the umbrella.
-8. **Cellar**: a box with shelves. *Remake*, but not as a hull any more: the Loft is one. Or *could be joined* to the Loft as what is under its floor, if a room has to go.
-9. **Slate Field**: remade 27 December, to be judged. Wrong: beyond the east loaf, by the bell, it is flat lead again.
-10. **Sword-Arm**: works; one comes in on a bare field of slates and doesn't see that it is an arm, and it doesn't nod. *Touch*, late: its edges. If the region has to be shorter, it *could be joined* to the Roost: one leaves by the arm the Kite sat on anyway.
+5. **Loft**: remade and judged. A boat keel up. From the Post's door a sail of the kite now hangs beside the bed. *Leave.*
+6. **Roost**: remade on 27 December: a nest, still and dry inside a wall of rain.
+7. **Walk**: remade and judged. The first hoop now frames the umbrella. *Leave.*
+8. **Cellar**: remade on 27 December: a vault round one enormous bottle.
+9. **Slate Field**: remade and judged. A string reel as high as a house now stands by the bell in the east. *Leave.*
+10. **Sword-Arm**: remade on 27 December: a harp to walk along, and a bed at the top of it.
 
 ## The rooms
 

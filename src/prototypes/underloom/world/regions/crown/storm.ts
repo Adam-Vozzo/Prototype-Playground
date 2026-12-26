@@ -57,9 +57,18 @@ export function weather(r: Room, o: { rain?: boolean; clock?: boolean; copper?: 
     const rain = falling('rain', r.p(-w / 2, 0, -d / 2), r.p(w / 2, h, d / 2), { thick: 0.34, wind: [2.4, 0.6], color: 0x9aa6b2, size: 2.2 });
     r.m.group.add(rain.mesh);
     r.off(() => rain.dispose());
+    // The storm may end next door, with this room standing ready.
+    const wet = [rain];
+    let left = 1;
+    r.every((dt) => {
+      if (!still(r) || left <= 0) return;
+      left = Math.max(0, left - dt / 5);
+      for (const q of wet) q.level(left);
+    });
     for (const q of o.wet ?? []) {
       const s = splashes(r.p(...q.at), q.w, q.d);
       r.m.group.add(s.mesh);
+      wet.push(s);
       r.off(() => s.dispose());
     }
   }
@@ -159,6 +168,11 @@ export function weather(r: Room, o: { rain?: boolean; clock?: boolean; copper?: 
     told = false;
   };
   r.every((dt) => {
+    if (still(r)) {
+      if (told) quiet();
+      if (flash < 9) (flash = 9), (air.uBolt.value = 0);
+      return;
+    }
     const beat = Math.floor(game.time / EACH),
       n = (beat % SIX) + 1,
       left = EACH - (game.time - beat * EACH);
@@ -253,6 +267,34 @@ function ringed(strokes: { line(a: V3, b: V3, w: number, k: 'thread', f: number,
   }
 }
 
+/**
+ * The Roost before it wakes: rain stands round the nest like a wall and none of it falls inside. `closes` true: now it does. Once the Kite has gone it stops,
+ * everywhere, while one looks on.
+ */
+export function wallOfRain(r: Room, closes: () => boolean) {
+  if (still(r)) return;
+  const [w, h, d] = r.plan.size!,
+    fall = (x0: number, z0: number, x1: number, z1: number, thick: number) => {
+      const q = falling('rain', r.p(x0, 0, z0), r.p(x1, h * 0.8, z1), { thick, wind: [1.2, 0.3], color: 0xb4c0cc, size: 2.2 });
+      r.m.group.add(q.mesh);
+      r.off(() => q.dispose());
+      return q;
+    },
+    round = [fall(-w / 2, -d / 2, w / 2, -19.5, 1.9), fall(-w / 2, 23.5, w / 2, d / 2, 1.9), fall(-w / 2, -20, -17.5, 24, 1.9), fall(24.5, -20, w / 2, 24, 1.9)],
+    inside = fall(-18.5, -20.5, 25.5, 24.5, 0.36);
+  let out = 1,
+    k = 0;
+  inside.level(0);
+  r.every((dt) => {
+    const o = Math.max(0, Math.min(1, out + (still(r) ? -dt / 5 : dt))),
+      n = Math.max(0, Math.min(1, k + (closes() ? dt / 2 : -dt / 2)));
+    if (o === out && n === k) return;
+    [out, k] = [o, n];
+    for (const q of round) q.level(out);
+    inside.level(k * out);
+  });
+}
+
 /** Where the Old Kite sleeps, in the world's own measure. */
 const ROOST = [26, 218.4, -44] as const,
   SPAN = 30,
@@ -268,8 +310,9 @@ export function tail(r: Room, hidden = () => false) {
   if (still(r)) return;
   const { game } = r,
     { strokes } = chemistry(game);
+  if (r.id !== 'crown.roost') sleeper(r);
   r.every(() => {
-    if (hidden() || !r.box.containsPoint(a.copy(game.player.pos).setY(a.y + 0.5))) return;
+    if (still(r) || hidden() || !r.box.containsPoint(a.copy(game.player.pos).setY(a.y + 0.5))) return;
     const t = game.time * (calm ? 0.5 : 1);
     tails.forEach((p, i) => {
       const s = i / SPAN,
@@ -286,6 +329,35 @@ export function tail(r: Room, hidden = () => false) {
         ink = i % 4 ? coral : cream;
       for (const k of [-1, 1]) strokes.raw(p.x - x, p.y - k * 0.62, p.z - z, p.x + x, p.y + k * 0.62, p.z + z, 2.6, 'thread', 0, ink, 1, 0);
     });
+  });
+}
+
+/**
+ * And under the tail its owner: a dark back over the rim of the nest, breathing. Seen from the Eaves on, long before anybody can know what it is. A little larger
+ * than life, which is what anything is that one has not met yet.
+ */
+function sleeper(r: Room) {
+  const { game } = r,
+    dark = { tex: 'stormcloth', tint: 0x46526a, cell: 99, solid: false, double: true } as const,
+    pale = { ...dark, tint: 0x9fb0c4 },
+    S: P3[] = [[0, 7, -0.6], [9.6, 3.6, -2.6], [14.4, 0.2, -4.4], [6.8, 0.5, -8.6], [0, 0.6, -10], [3.6, 3.2, 4.8], [0, 4.2, 5.4]],
+    side = (s: number, i: number): P3 => [S[i][0] * s, S[i][1], S[i][2]],
+    body = r.m.part(() => {
+      for (const s of [-1, 1]) {
+        for (const [i, j, k] of [[0, 1, 3], [1, 2, 3], [0, 3, 4], [0, 5, 1], [0, 6, 5], [5, 2, 1]]) r.m.tri(side(s, i), side(s, j), side(s, k), { ...dark, tint: i ? 0x141a26 : 0x222c3e });
+        r.m.tri(side(s, 6), side(s, 5), [0, 1.4, 10], pale);
+        r.m.bar(side(s, 0), side(s, 1), 0.2, { ...dark, tint: 0xb9a184 }, 4);
+        r.m.bar(side(s, 1), side(s, 2), 0.16, { ...dark, tint: 0xb9a184 }, 4);
+      }
+      r.m.bar(side(1, 6), side(1, 0), 0.22, { ...dark, tint: 0xb9a184 }, 4);
+      r.m.bar([0, 6.6, -0.6], [0, 8, -0.6], 1, { ...dark, tint: 0xd8402c }, 6, 0.3);
+    }),
+    at = r.p(0, 0, 0);
+  r.m.place(body, ROOST[0] - at.x, ROOST[1] - 0.6 - at.y, ROOST[2] - at.z, -2.44);
+  r.every(() => {
+    body.node.visible = !still(r) && r.box.containsPoint(a.copy(game.player.pos).setY(a.y + 0.5));
+    if (!body.node.visible) return;
+    body.node.scale.y = 1 + 0.07 * Math.sin(game.time * (calm ? 0.7 : 1.3));
   });
 }
 
