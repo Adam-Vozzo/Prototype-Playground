@@ -210,7 +210,7 @@ export class World {
   private async warmOutside() {
     const v = await import('./vistas');
     if (this.gone) return null;
-    const drawn = this.works.alone ? undefined : v.sent(this.atlas === everywhere, this.game.signal);
+    const drawn = v.sent(this.atlas === everywhere, this.works.alone, this.game.signal);
     const { group, parts, ink } = v.samples();
     this.discardSamples = () => {
       ink.uniforms.uReal.value.dispose();
@@ -222,7 +222,7 @@ export class World {
     } finally {
       for (const g of parts) g.dispose();
     }
-    return v.makeOutside(this.game, this.atlas, ink, drawn);
+    return v.makeOutside(this.game, this.atlas, drawn, ink);
   }
   /** Built, then drawn once out of sight, thing by thing: all at once would hold up the first doorway it is seen through. */
   private *makeView(making: Generator<void, Outside>): Generator<void, void> {
