@@ -8,6 +8,7 @@ const palettes: Record<string, Palette> = {
   driftsStill: {
     ...air,
     fog: 0xd6cdd6,
+    relief: 0.5,
     fogNear: 22,
     fogFar: 260,
     skyTop: 0x9a96b8,
@@ -19,6 +20,25 @@ const palettes: Record<string, Palette> = {
     ambient: 0xb4b2cc,
     ground: 0x8f88a4,
     shadow: 0x342c42,
+  },
+  /** The arrival: a low sun on snow, and blue in every hollow. Clearer than the other floors, for here one sees how far it goes. */
+  driftsField: {
+    ...air,
+    fog: 0xe0dacf,
+    haze: 0x959bc8,
+    relief: 0.5,
+    fogNear: 18,
+    fogFar: 210,
+    skyTop: 0x8f93bd,
+    skyLow: 0xffe2c6,
+    vista: [50, 1200],
+    far: 0xc4bdd0,
+    sun: 0xffe2bc,
+    sunPower: 2,
+    ambient: 0x8f9ad0,
+    ground: 0x7a7aa6,
+    shadow: 0x2a2a48,
+    faded: 0.2,
   },
   /** Working floors below: brick, iron and boards, with cold light through packed glass. */
   driftsWorks: {

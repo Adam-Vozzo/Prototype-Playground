@@ -752,13 +752,19 @@ export function follower(r: Room) {
     pos = at.clone(),
     trail = parts.map(() => at.clone());
   let yaw = 0,
-    t = 0;
+    t = 0,
+    gone = 0;
   r.every((dt) => {
+    // When the lake runs out it is gone with it, and nobody sees where.
+    if (r.flag('#treadler') && (gone += dt) > 9) {
+      for (const p of parts) p.visible = false;
+      return;
+    }
     t += dt;
     const p = g.player.pos,
-      wet = g.player.move === 'swim',
-      // It goes along beside you, further out, and turns when you turn. If you get in it goes down, to have a look at you from there.
-      to = v.set(clamp(p.x, r.box.min.x + 8, r.box.max.x - 8), at.y - (wet ? 5 : 0), clamp(at.z + Math.sin(t * 0.13) * 2.5, r.box.min.z + 7, r.box.max.z - 7));
+      wet = gone > 0 || g.player.move === 'swim',
+      // It goes along beside you, further out, and turns when you turn. If you get in it goes down, to have a look at you from there: as far as the street lets it.
+      to = v.set(clamp(p.x, r.box.min.x + 14, r.box.max.x - 13), at.y - (wet ? (pos.x > at.x + 7 ? 5 : 1.4) : 0), clamp(at.z + Math.sin(t * 0.13) * 2.5, r.box.min.z + 7.6, r.box.max.z - 8.4));
     w.copy(to).sub(pos);
     const far = Math.hypot(w.x, w.z),
       go = Math.min(far, dt * clamp(far * 0.7, 0.5, 7));
