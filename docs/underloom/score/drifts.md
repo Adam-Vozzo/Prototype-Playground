@@ -17,11 +17,11 @@ See ../bar.md for what the six lines mean, and thrums.md for the model. Coordina
 | 5 | walk | the herd was met behind a column, in grey light | relit and opened 26 December, below |
 | 6 | ermineden | was a white floor in a grey box, and nothing said that something swims | remade 26 December, below |
 | 7 | whiteout | showed the whole loom over a brick fence, and nothing happened in it (the owner's picture) | remade 26 December, below |
-| 8 | drums | the drum is a great object already, but one meets it from behind a rail in the same grey as the wall | touch: light through the teeth |
-| 9 | mill | desks, clock and all are there and cannot be seen; the top floor is empty boards | touch: day through the packed glass, one lamp on one desk |
-| 10 | pickerhall | good going up, blank coming in; four pillars of one brown | touch |
-| 11 | blowroom | the Carder's room looks unfinished without it: a trunk, a plate, a bare floor | leave until the Carder is staged, then remake round it |
-| 12 | needleroom | forty coats make a good room in a bad light; the cork wall doesn't say "way on" | touch: light only |
+| 8 | drums | the drum was met from behind a rail, in the same grey as the wall | opened 26 December, below; still the greyest door |
+| 9 | mill | desks, clock and all were there and could not be seen | relit 26 December, below |
+| 10 | pickerhall | was blank coming in, and nobody with one pin got up it | mended 26 December, below |
+| 11 | blowroom | was a trunk, a plate and a bare floor | remade round the Carder 26 December, below |
+| 12 | needleroom | was forty coats in a bad light; the cork wall did not say "way on" | relit 26 December, below |
 | 13 | belt | two bare walls and a strip; it is only a stair | could be joined: the back half of the Blow Room, seen from there when the wind stops |
 | 14 | sortingloft | shelves in the middle of an empty floor; a collector's room should be tight | touch: draw the walls in by half |
 | 15 | vent | is what it should be: a hole that breathes, animals round it, washing above | leave |
@@ -67,7 +67,8 @@ A thicket that holds on to everything; a shed where one walks in the shelter of 
 - **Steps**: four shelves, each through the gap in a rack of combs, at alternate ends.
 - **Turn**: from the top (15, 8.4, -11) one looks back at it, dark against the sun.
 - **Rest**: the brazier at each end. **Leave**: up, to an arch with white in it and nothing else.
-*Weak*: the comb store in the corner is a box; the shelves from below are long and all one height.
+The racks stand in bays, each a step off the last, with a comb missing here and there; the comb store has a gable.
+*Weak*: from below they are still long.
 
 ### 5. The Fleece Walk
 **Is**: a lane down one side of a row of buried engines and back up the other, in a wind. **Doors**: dr-4 (-18, 8, -23.7), dr-5 (12, 18, -40), dr-6 (2.3, 0, -40).
@@ -83,7 +84,8 @@ A thicket that holds on to everything; a shed where one walks in the shelter of 
 - **Enter**: up a ramp out of the door, blind, and on to the first bin. *Then* one sees it.
 - **Question**: is it still in there? **Turn**: the far bin (-16, 3, -10), and the hole beside it.
 - **Rest**: any lid. **Leave**: round by the east stair, whose foot is in the lint, and along the wall at 14 m, from where one reads the whole wake.
-*Weak*: the first second, in the door, is a bank of lint and no more.
+The wake begins at the door, on the left hand, and leads the eye in.
+*Weak*: at the door the lint is bigger than the wake.
 
 ### 7. White-Out
 **Is**: nothing, and forty-one red rags in it. **Doors**: dr-15 (-17.7, 0, 24).
@@ -92,6 +94,49 @@ A thicket that holds on to everything; a shed where one walks in the shelter of 
 - **Question**: how far does that go?
 - **Steps**: post to post, each to the left of the last. A struck match at every fourth: somebody was counting. From the seventeenth on the posts are going under.
 - **Turn**: the thirty-eighth (-0.3, 0.5, -7.3). The only dark thing in here, sitting against it with his knees up and a red hat, snow in his lap, his candle burnt down.
+- **What happens**, once, with nothing in one's hands: a rag tears off its post and blows past towards the door; and when the hero's bell rings, the bell on the thirty-eighth post answers.
 - **Rest**: three posts on, an iron lamp nobody ever got to light. With a flame one can.
 - **Leave**: the way the rags point.
 *Weak*: without the flame nothing changes at the lamp; its light doesn't reach the door.
+
+## The works: 8 to 12, down the red thread to the machine
+
+Somebody has tied a thread of red wool to a desk in the Mill and gone looking for the end of it. It goes through five rooms and ends under the rollers of the Carder. No arrow, no lamp is as clear as that. When the wind stops, it is gone from the floors: wound up at last. Built 26 December: `works.ts`, `back.ts`.
+
+### 9. The Mill
+**Is**: an office the snow has got into. **Doors**: dr-6 (up), dr-7, dr-14.
+**Big moves**: three north windows 12 m high, drifted shut to half; in the middle one the glass has gone and the lint has come in as a tongue across the floor. Late sun in from the west, across that.
+- **Enter**: boards, three white windows, and a red thread going off to the edge.
+- **Question**: who has gone down there on a piece of wool? **Steps**: along the desks, or straight over the edge and on to the heap.
+- **Turn**: on the heap, looking back up. **Rest**: the one desk with its lamp lit. **Leave**: under the feeder's roller, on one's stomach.
+*Weak*: half the attic is bare boards; posts stand in the middle of it.
+
+### 8. The Drums
+**Is**: three drums, still turning. **Doors**: dr-7 (y 14), dr-8 (y 8), dr-warm (y 0).
+**Big moves**: no rail any more: the first drum is simply there, over a kerb, with the thread wound round it. Three windows in the north to go towards.
+- **Enter**: a wall that moves. **Question**: does one go under it or over? **Steps**: under the first, over the second, and stand on the third: it carries one.
+- **Turn**: the top of the third, for a second, with everything in sight. **Rest**: the warm bank by dr-warm. **Leave**: down past the cans to a shutter.
+*After the Carder*: the drums stand, and somebody has put a stair over them.
+*Weak*: the door is grey on grey.
+
+### 12. The Needle Room
+**Is**: a cloakroom nobody came back to. **Doors**: dr-8, dr-9 (both on the floor, with the board between them).
+**Big moves**: coats in five colours, in rows, each row under its own lamps; a board of cork 7 m high right across, with the thread pinned from notice to notice up it, and a lamp at the top.
+- **Enter**: thread, notices, coats. **Question**: why does nobody fetch them? **Steps**: along a row; up the board: pin, shelf, pin.
+- **Turn**: the paste shelf half way, with the whole room below. **Rest**: a bench. **Leave**: over the top, by the lamp, and down behind.
+*Weak*: from the door the coats are far off.
+
+### 10. The Picker Hall
+**Is**: six trees of cork, 45 m high, in a well of late light. **Doors**: dr-9 (y 0), dr-10 (y 10), dr-13 (y 30).
+**Big moves**: hoops on the pillars, so that one can count how high they are; warm windows south, all the way up; the thread twice and a half round the thickest pillar, and off to a lamp.
+- **Enter**: low, in the drift, with the windows behind the trunks. **Question**: how far up? **Steps**: round the pillar with the thread, two rests on it.
+- **Turn**: on the upper rest, when the lamp by the door comes level. **Rest**: the same. **Leave**: a hum behind the door.
+*Weak*: from the door the thread leaves the picture; one has to look up.
+
+### 11. The Blow Room
+**Is**: where it all comes from. **Doors**: dr-10, dr-11 (let go when it is over).
+**Big moves**: tight first: a lane between the wall and forty years of finished rolls, tied and labelled for collection. Then the end of the rolls, a post with a lamp, and all of it at once: a round floor swept bare by the arms, the machine on it with its back to a fan 18 m across, and white day behind that.
+- **Enter**: rolls, thread, no room to swing anything. **Question**: what makes a floor that clean? **Steps**: along the thread, slower. **Turn**: past the lamp.
+- **The fight**: on the swept floor; the grooves show how far the arms reach. The lint round it is the edge.
+- **Rest**: after. The fan runs down, and for the first time one hears the room. **Leave**: by dr-11.
+*Weak*: with the wind stopped it is a big grey hall again, by day.
