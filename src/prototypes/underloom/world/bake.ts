@@ -116,6 +116,13 @@ export function* shapeRoom(atlas: Atlas, id: string, shape: Shape | null, palett
     roots = MeshBVH.serialize(chunk.bvh, { cloneBuffers: false }).roots as ArrayBuffer[];
   }
   ms.tree = since();
+  // Keep the billboard (including its small step towards the eye) clear of the wall
+  // behind the light, even when seen along the wall. Flush panes need only their bloom.
+  const origin = new T.Vector3(...room.plan.at!);
+  for (const h of r.halos) {
+    const p = new T.Vector3(...h.at).add(origin);
+    h.size = Math.min(h.size, solids.distance(p, h.size * 1.1) * 0.92);
+  }
   const meshes = blind ? [] : yield* m.bake();
   ms.light = since();
   return {
@@ -126,7 +133,7 @@ export function* shapeRoom(atlas: Atlas, id: string, shape: Shape | null, palett
     zones: solids.zones.map(({ box, ...z }) => ({ ...z, min: arr(box.min), max: arr(box.max) })),
     bars: [...solids.bars].map((b) => ({ a: arr(b.a), b: arr(b.b), kind: b.kind })),
     marks: r.marks,
-    halos: r.halos,
+    halos: r.halos.filter((h) => h.size > 0.04),
     waters: r.waters,
     mists: r.mists,
     far: !!room.plan.open || r.far,
