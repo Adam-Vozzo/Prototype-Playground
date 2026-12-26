@@ -189,8 +189,8 @@ const start = async (d) => {
   d.g.bus.emit('hit', { target: c, hit, result: 'clink' });
   return goes(d);
 };
-const up = [start, board([-3.2, 2, -1.34], [-3.4, 2.6, -4], 1, (q) => q.y > 47.6 && q.x < -9), [-13.4, 48, -4], [-14, 48, 4]],
-  ride = board([-13.2, 48, -4], [-9.2, 47.8, -4], 1, (q) => q.y < 3),
+const up = [start, board([-3.2, 2, -1.34], [-3.9, 2.8, -4], 1, (q) => q.y > 47.6 && q.x < -9), [-13.4, 48, -4], [-14, 48, 4]],
+  ride = board([-13.2, 48, -4], [-9.2, 47.8, -4], 1.2, (q) => q.y < 3),
   // On over the top and down the other side; or, if it stands, off the edge.
   down = [async (d) => ((await goes(d)) ? (await ride(d)) && d.to(0, 2, 1) : d.go([[-13, 48, -2.2], [-10.9, 0, -1.9, 'drop']]))];
 

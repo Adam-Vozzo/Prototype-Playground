@@ -9,7 +9,7 @@ import * as T from 'three';
 import type { Coat } from '../areas/mason';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
-import { away, Cord, piece, put, Wave } from './bits';
+import { away, Cord, likeness, piece, put, Wave } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
 
 const metal = { tex: 'bellmetal', tint: 0xb98f52, cell: 99, solid: false } as const satisfies Coat,
@@ -17,7 +17,7 @@ const metal = { tex: 'bellmetal', tint: 0xb98f52, cell: 99, solid: false } as co
   dark = { tex: 'bellmetal', tint: 0x3a2f2c, cell: 99, solid: false } as const satisfies Coat,
   felt = { tex: 'greyfelt', tint: 0xb9b4b8, cell: 99, solid: false } as const satisfies Coat,
   lash = { tex: 'twist', tint: 0xf0e2c0, cell: 99, solid: false } as const satisfies Coat,
-  dust = { tex: 'greyfelt', tint: 0xe8e2da, cell: 99, solid: false } as const satisfies Coat;
+  peal = { tex: 'plain', tint: 0xff432b, glow: 0.95, cell: 99, solid: false } as const satisfies Coat;
 const R = 1.75;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k,
   ease = (k: number) => k * k * (3 - 2 * k);
@@ -68,7 +68,7 @@ function make(f: Fight): Body {
   const { ring, game } = f,
     home = middle(ring, 'provost'),
     b = bell(ring),
-    wave = new Wave(ring.m, dust),
+    wave = new Wave(ring.m, peal),
     string = new Cord(ring.m, lash, 0.09, 24, 24),
     mid = new T.Object3D(),
     from = new T.Vector3(),
@@ -116,7 +116,11 @@ function make(f: Fight): Body {
     },
   });
   core.skin = b.shell.skin;
-  core.focus = (o) => o.copy(mid.position);
+  // The two ear trumpets are the face. Keep both in the close-up.
+  core.face = 2.6;
+  ring.off(likeness(game, () => core, [b.shell]));
+  // The words lie over the foot of the picture: in a talk one looks a little lower, so that it stands above them.
+  core.focus = (o) => (f.stage === 'talks' ? o.copy(mid.position).setY(mid.position.y - 0.1) : o.copy(mid.position));
   const loud = (id: string) => id === 'hush' || id === 'peal' || id === 'peal2';
 
   return {
@@ -333,9 +337,13 @@ const plan: BossPlan = {
       { at, yaw } = middle(r, 'provost');
     let t = 0;
     r.off(() => away(b.shell, b.tongue));
-    return r.add({
+    r.off(likeness(r.game, () => e, [b.shell]));
+    const e: Entity = r.add({
       ...(thing('scenery', new T.Group(), [], at.clone()) as Entity),
       name: 'provost',
+      yaw,
+      face: 2.6,
+      focus: (o) => o.copy(at).setY(at.y + 1.6),
       radius: 1.8,
       height: 3.4,
       update(dt: number) {
@@ -343,6 +351,7 @@ const plan: BossPlan = {
         lean(b, at, 0, yaw, 0.02 * Math.sin(t * 0.8), 0, 0.03 * Math.sin(t * 0.8 - 1));
       },
     });
+    return e;
   },
 };
 export default plan;

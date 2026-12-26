@@ -250,6 +250,8 @@ const rooms: Lives = {
   async tinea(r) {
     const g = r.game,
       at = r.mark('tinea');
+    // What day there is, comes straight down on her.
+    beam(r, at.at.clone().setY(r.box.max.y - 2.4), new Vector3(0, -1, 0), r.box.max.y - 2.4 - at.at.y, 4.6, 0xeee0ff, 0.3);
     let laid = false;
     const after = () => {
       if (laid) return;

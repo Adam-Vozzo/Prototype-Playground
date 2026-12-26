@@ -129,3 +129,56 @@ From the Bell-Maker's one stands on top of it: the whole carousel at one's feet,
 
 ## What to take from this for any encounter
 1. One idea, said in one line, with a turn in it. 2. Each animal has one sense, and the ground answers it. 3. The thing one is afraid of is the best partner. 4. One offered moment, shown by the animal's own habit. 5. A tool from the first half that means the opposite in the second. 6. A place in the very middle where nothing can happen. 7. Noise is an answer, too, and a funny one. 8. A last look back at what one did to them.
+
+---
+
+# An outside eye, 26 December 2026
+
+By somebody who built none of it, written down before reading this page. Real hero, the game's own camera, 1600x900: the main ways walked, well over a hundred standing views, the whole fight, the four voices, and the house again after `#provost`. Beside it thrums.heap, thrums.knot and selvage.town. Every scripted walk got through. Spots are the hero's, in the room's own metres, then where they look.
+
+| Room | | Why | Where |
+| --- | --- | --- | --- |
+| Mooring Head | mend | HUSH and the red knot lead well. All else is one beige; the town is lost in fog; torn triangles and a cut-off pipe hang in the sky. | (12, 1, 4) to (-16, 10, 0); (-14, 1, 2) to (-30, -20, 6) |
+| Narthex | yes | Boots on strings, light through them. Nobody else has this. | (-12, 0, -10) to (18, 4, 2) |
+| String Nave | yes | The region's great picture. The strings shimmer when the camera moves by a hair (five times as much as the town), and the west aisle is a bare wall and benches. | (-9.7, 6, -44) to (10, 10, 30); (0, 0, 20) to (2, 12, -30) |
+| Vergers' Walk | mend | From the door it is a fine picture: a lamp, a dark arcade, the green. But the stair out stands there as dark as the rest, and from the other door one sees a dark wall. | in at ha-3, the stair on the left; in at ha-7 |
+| Choir | mend | Lovely from the door. From the floor it is square trays on strings in the middle of a hall, over nothing. | (14, 0, 14) to (-10, 14, -10) |
+| Refectory | yes | The one real rest. Low cloth, small lamps, one big man with a bowl. | in at ha-5 |
+| Bell-Maker's | mend | The right things in a row. Behind the furnace its bricks vanish and its iron bands stay, hanging. | (9, 0, 10) to (-10, 8, -10) |
+| The Breath | redo | Four flat blue walls and an empty floor. Bits of ribbon stick to nothing. Nothing one sees is a windpipe, or breathes. | (-9, 0, -5) to (9, 10, 6) |
+| Tuning Room | mend | The puzzle reads from the bed's side. From the way in one sees a stair and a blank wall, and when the sleeper is turned nothing in the picture says the door has let go. | in at ha-9; (7.3, 0, -9.8) to (7.4, 0.5, -12.6) |
+| Penitents' Stair | mend | The hanging steps are splendid from below. From the door: an empty floor and a stone block across the middle; the first step is behind the jamb. | in at ha-11 |
+| Provost's Court | mend | See below. | in at ha-12 |
+| Ringing Lock | yes | A copper ear on a door, small, warm, one joke. | (7, 0, 9) to (-8, 4, -10) |
+| Crown Stair | redo | Beige boards on beige boards on a beige sky. The compass shows, the way up doesn't. The plain upright panels look unfinished. | (9, 24, -10) to (-10, 30, 10) |
+| Stopped Bells | yes | Wool in the mouths of bells says it at once. A rope pillar stands in the way as one comes in. | (0, 0, 20) to (0, 10, -20); in at cr-wind |
+| West Window | mend | The reed should be close enough to see rust. It is pale stripes in fog, with no near thing beside it and no colour. | (0, 24, -11) to (-4, 34, 14) |
+| Confessional | mend | Snell stands on the bench, one metre up, with their head out of the picture. The grille never shows a face. | (3, 0, -3) to (-3, 1.5, -4) |
+
+## The Court
+
+- *Start.* The door shows a rope pillar, a stair and windows. The Provost is behind the pillar. When they talk, the camera goes so close that the whole picture is brown bell, for about half of the talk and again at the end.
+- *Middle.* Good. The tilt that shows the clapper is the best move in the house: large, plain, and one knows what to hit. The two trumpet ears give it a face.
+- *End.* The ring one has to jump is grey on a grey floor. My scripted hero never needed the strings that are to be the floor of this fight. After the win the room looks as it did.
+
+## The five worst, in order
+
+1. The talking camera in the Court.
+2. The Breath: an empty box with loose ribbons.
+3. The Crown Stair: no colour, no depth, no visible way.
+4. The Provost hidden from the door, and their ring that can't be told from the floor.
+5. The Choir's trays: "blocky geometry just hanging in the air", in the owner's words.
+
+## The region
+
+**The fear is right: it is one recipe.** Cracked coloured plaster, leaning pale posts, a rail at the waist, tall barred windows, a gabled hood on every door, a grey mat, one wide straight stair. Changing the wall from violet to blue doesn't change the room. Narthex, Nave, Penitents and Stopped Bells are one violet; Breath, Tuning, Court and Choir one blue. The bar rooms differ in their bones: a sack, a ring of rope, a street. Only the Refectory, the Lock and the Narthex do here.
+
+**Rise and rest.** Good as far as the Bell-Maker's: porch, boots, harp, table. After that Breath, Tuning, Penitents and Court are four tall halls of the same weight, and the Crown Stair lets the end fall.
+
+**Colour** is soft, and nowhere too loud. If anything too grey: outdoors there is hardly a dark, and the wood is one beige.
+
+**What it lacks**: a second kind of space (low, round, crooked, narrow) in the upper half; light that falls on the way out; and an *after*. With the rule gone the wool is out of the bells and floors hang in the Nave; otherwise the same views are nearly the same pictures.
+
+**Don't touch**: the Nave through its rings from the Refectory's landing, the Narthex's boots from below, the Refectory's cloth and lamps, the wool in the bells, the red weights in Tuning, the copper ear, the clapper, HUSH with its red knot.
+
+*Not judged*: the second bout, sound, carrying the crates in Tuning by hand (a script put them down), the ways in and out of the Crown, and whether the Vergers are fair.

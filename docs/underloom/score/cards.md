@@ -10,7 +10,7 @@ Then it stops, everywhere, and every machine waits for you to begin.
 - **Canyon** — Round a fallen stack at the foot of the shelves, a pool of light picks out the Index door.
 - **Index** — A train of cream cards dips from the roof into the jaws of a brass reader, and with each bite a drawer slides out of the round wall.
 - **Copyists** — Two rows of little shaded lamps light the work of absent hands, all the way to the one copyist still at the window.
-- **Press** — Six iron heads fall the height of a house, and on the way back over them one sees the great shaft that drives them.
+- **Press** — Six hammers in red felt fall the height of a house, and on the way back over them one sees the great shaft that drives them.
 - **Holes** — One lamp throws a stair of white squares across a dark gulf, and the dark climbs the stair one tread behind you.
 - **Laced Stair** — A pair of wheels carries you out of a low sleeping nook into a shaft of open air where laundry lifts in the wind.
 
@@ -100,7 +100,7 @@ The next four in the order below give the machines two endings. Over the Press t
 ### The Chain Drive (doesn't wait)
 - **Enter**: lamps going by in the dark, up on one side, down on the other.
 - **Question**: where do they go?
-- **Steps**: wait for the two steps it stands still; on; up forty metres, doing nothing; off.
+- **Steps**: it goes on one link and stands one step; on; up past where the oilers live, past the card it is all fed from, past a window; off.
 - **Turn**: over the top: the wheel, the size of a house, a hand's breadth away.
 - **Rest**: the ride itself.
 - **Leave**: the deck, and a door that bangs. Down again is the same dance with the lights coming up.

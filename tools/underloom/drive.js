@@ -63,7 +63,11 @@ export async function drive(g, T, opts = {}) {
     if (!opts.manual && p.seizedBy) press('jump', frames % 6 < 3);
     // A scene, or somebody talking: on with it.
     if (!opts.manual && g.director?.on) g.director.skip();
-    if (!opts.manual && g.ui.talking) press('use', frames % 12 < 3);
+    if (!opts.manual && g.ui.talking) {
+      press('use', frames % 12 < 3);
+      // Asked something: the first answer there is.
+      if (frames % 12 === 6) document.querySelector('.ul-talk .ul-answer')?.click();
+    }
     for (const f of d.each) f();
     if (opts.afterFrame) await opts.afterFrame();
     if (!w.idle) await pause(3);

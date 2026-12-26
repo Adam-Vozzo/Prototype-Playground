@@ -109,6 +109,15 @@ export async function hushing(r: Room) {
     m.place(eye, ...own(r, o.at));
     return { node: eye.node, s: done() ? 0 : 1 };
   });
+  const bolts = [-1, 1].map((side) => {
+    const bolt = m.part(() => {
+      m.box(side * 0.81, 0, 0, 1.6, 1.31, 0.19, deco({ tex: 'iron', tint: 0xab3032, glow: 0.54 }));
+      m.box(side * 0.15, -0.04, 0, 0.19, 1.4, 0.26, deco({ tex: 'bellmetal', tint: 0xffb560, glow: 0.73 }));
+    }, false);
+    m.place(bolt, 7.4, 1.49, -14.69);
+    return { side, node: bolt.node };
+  });
+  let release = done() ? 1 : 0;
   let beat = 0,
     quiet = 0;
   const was = voices.map((o) => o.on());
@@ -125,7 +134,12 @@ export async function hushing(r: Room) {
       o.s += ((voices[i].on() && !done() ? 1 + 0.1 * Math.sin(game.time * 6 + i) : 0.1) - o.s) * (1 - Math.exp(-dt * 7));
       o.node.scale.set(o.s, o.s, 1);
     });
-    if (done()) return;
+    if (done()) {
+      release = Math.min(1, release + dt * 1.35);
+      const travel = 1.7 * release * release * (3 - 2 * release);
+      for (const { node, side } of bolts) node.position.x = q.at.x + side * travel;
+      return;
+    }
     let n = 0;
     voices.forEach((o, i) => {
       const on = o.on();
@@ -148,6 +162,7 @@ export async function hushing(r: Room) {
     quiet = n ? 0 : quiet + dt;
     if (quiet > 1.4) {
       r.done('#tuned');
+      fx.burst('ring', r.p(7.4, 2.15, -14.57), { size: 3.6, color: 0xffcb64 });
       sound.play('bell.unlock', r.mark('sleeper').at);
       game.ui?.toast('Quiet. Somewhere above you a door lets go.', 'good');
       r.item('ha-pocket-tune', r.mark('pocket').at);

@@ -105,7 +105,10 @@ const ascent = (x, z, [y0, y1, y2, y3], from = 1, rope = false, byRing = false) 
   (d) => (d.p.has('catch') ? ring([x - 2.5, y1, z - 4.6], [x - 3.5, y2 + 3.4, z + 0.9], [x - 2.5, y2, z + 3.6])(d) : air([x - 3, y0 + 1, z], y2 + 0.6, [x - 3, y2, z + 3])(d)),
   (d) => {
     const X = x + (rope ? 1 : -2);
-    return d.p.has('ladder') && !(byRing && d.p.has('catch')) ? walls([x + 3.4, y2, z + 1.9], Math.PI / 2, y3 + 0.3, [x + 3, y3, z - 3], Math.PI, [x + 4.2, y2, z - 0.1])(d) : ring([X, y2, z + 3.6], [X, y3 + 2.9, z - 0.9], [X, y3, z - 3.4])(d);
+    // The short top chimney needs the turn a step earlier, while
+    // the second kick still carries us over the lip of the landing.
+    const turnAt = y3 - y2 < 5 ? y3 - 0.55 : y3 + 0.3;
+    return d.p.has('ladder') && !(byRing && d.p.has('catch')) ? walls([x + 3.4, y2, z + 1.9], Math.PI / 2, turnAt, [x + 3, y3, z - 3], Math.PI, [x + 4.2, y2, z - 0.1])(d) : ring([X, y2, z + 3.6], [X, y3 + 2.9, z - 0.9], [X, y3, z - 3.4])(d);
   },
 ];
 /** On the pea, and off it at the ledge. */
@@ -119,7 +122,12 @@ const pea = async (d) => {
   return d.to(-2.7, 22, 9);
 };
 export default {
-  'harness.moorhead': { '>ha-19': [[8, 1, -4], ...ascent(8, -8, [1, 11, 18.4, 24], 1, true), [8.4, 24, -9.9], [8, 27.5, -8, 'climb'], (d) => d.until(() => d.w.here.id !== 'harness.moorhead', 6)] },
+  'harness.moorhead': {
+    '>ha-19': [
+      (d) => d.at.y > 23 ? true : d.go([[8, 1, -4], ...ascent(8, -8, [1, 11, 18.4, 24], 1, true)]),
+      [8.4, 24, -9.9], [8, 27.5, -8, 'climb'], (d) => d.until(() => d.w.here.id !== 'harness.moorhead', 6),
+    ],
+  },
   'harness.crownstair': {
     // Catch leaves us on the west end of the landing. Get past the
     // jamb before turning north, as the ladder already does.
@@ -160,6 +168,7 @@ export default {
     ],
   },
   'harness.updraft': {
+    'ha-8>ha-8': ['ha-8'],
     'ha-10>ha-8': [(d) => (d.p.has('bell') ? air([0, 1, 0], 23.5, [-2.7, 22, 9])(d) : pea(d)), 'ha-8'],
     '>ha-8': [air([0, 1, 0], 23.5, [-2.7, 22, 9]), 'ha-8'],
     '>ha-9': [air([0, 1, 0], 33.5, [-7.8, 32, -8.8]), 'ha-9'],

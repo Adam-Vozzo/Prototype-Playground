@@ -13,7 +13,7 @@ import * as T from 'three';
 import type { Coat } from '../areas/mason';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
-import { away, piece, put, Wave } from './bits';
+import { away, likeness, piece, put, Wave } from './bits';
 import type { Zone } from '../game/solids';
 import { clamp, damp, middle, type Body, type BossPlan, type Fight, type Ring } from './fight';
 import { under } from './moves';
@@ -124,6 +124,10 @@ function woman(ring: Ring, at: V3, yaw: number) {
   return {
     still,
     head,
+    /** What she is known by. */
+    likes: [head, cheeks],
+    /** The middle of her face. */
+    face: (o: V3) => o.set(0, 1.05, 0.9).applyMatrix4(head.node.matrixWorld),
     foot,
     hand,
     /** `lift`: her left foot. `h`: where her right hand is, in the world, and which way its fingers point. */
@@ -206,7 +210,9 @@ function make(f: Fight): Body {
   });
   f.part({ name: 'hand', on: knuckles, radius: 1.1, height: 1.6, live: () => f.id === 'pat' && f.stage === 'warn', soft: () => 0 });
   core.skin = she.head.skin;
-  core.focus = (o) => o.copy(face.position);
+  core.focus = (o) => (f.stage === 'talks' ? she.face(o) : o.copy(face.position));
+  core.face = 1.7;
+  ring.off(likeness(game, () => core, she.likes));
 
   return {
     core,
@@ -476,9 +482,13 @@ const plan: BossPlan = {
       h = new T.Vector3(at.x + 0.95 * Math.cos(yaw) + 2 * Math.sin(yaw), at.y + LAP + 0.1, at.z - 0.95 * Math.sin(yaw) + 2 * Math.cos(yaw));
     let t = 0;
     r.off(() => she.dispose());
-    return r.add({
+    r.off(likeness(r.game, () => e, she.likes));
+    const e: Entity = r.add({
       ...(thing('scenery', new T.Group(), [], at.clone()) as Entity),
       name: 'treadler',
+      yaw,
+      face: 1.7,
+      focus: (o) => she.face(o),
       radius: 6.4,
       height: 14,
       update(dt: number) {
@@ -486,6 +496,7 @@ const plan: BossPlan = {
         she.pose(0.5, h, yaw - 0.9, 0.3 + 0.03 * Math.sin(t * 0.7), 0.05 * Math.sin(t * 0.3), 0.1 * Math.sin(t * 0.7));
       },
     });
+    return e;
   },
 };
 export default plan;

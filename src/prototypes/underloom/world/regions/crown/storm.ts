@@ -293,14 +293,72 @@ export function tail(r: Room, hidden = () => false) {
 export function gale(r: Room, at: P3, size: P3, way: P3, o: { low?: number; every?: number; from?: number } = {}) {
   if (still(r)) return;
   const zone = r.m.zone('wind', ...at, ...size, { way }),
-    full = [...zone.way!] as P3,
-    low = o.low ?? 0.45,
-    each = o.every ?? 5;
+    full = [...zone.way!] as P3;
   r.every(() => {
-    // Up quickly, hold, and die away: long enough to jump on.
-    const t = ((r.game.time + (o.from ?? 0)) % each) / each,
-      k = low + (1 - low) * Math.max(0, Math.min(1, t < 0.5 ? t * 5 - 0.6 : 3.6 - t * 4.4));
+    const k = breath(r.game.time, o);
     zone.way = [full[0] * k, full[1] * k, full[2] * k];
   });
   return zone;
 }
+/** How hard it blows at a time, 0..1: up quickly, hold, and die away: long enough to jump on. */
+function breath(time: number, o: { low?: number; every?: number; from?: number }) {
+  const low = o.low ?? 0.45,
+    each = o.every ?? 5,
+    t = ((time + (o.from ?? 0)) % each) / each;
+  return low + (1 - low) * Math.max(0, Math.min(1, t < 0.5 ? t * 5 - 0.6 : 3.6 - t * 4.4));
+}
+/** Ribbons tied along a line from the first point to the last. They hang, and stand out straight a second before the gust that goes `way` arrives. */
+export function ribbons(r: Room, [from, to]: V3[], way: P3, o: { low?: number; every?: number; from?: number; ahead?: number } = {}) {
+  const { game } = r,
+    { strokes } = chemistry(game),
+    out = new T.Vector3(...way).normalize(),
+    N = 7,
+    list = Array.from({ length: N }, (_, i) => new T.Vector3().lerpVectors(from, to, (i + 0.5) / N));
+  let lift = 0;
+  r.every((dt) => {
+    if (list[0].distanceTo(game.camera.position) > 60) return;
+    const t = game.time,
+      hard = still(r) ? 0.06 : breath(t + (o.ahead ?? 1), o);
+    lift += (hard - lift) * Math.min(1, dt * 5);
+    list.forEach((at, i) => {
+      const long = 1.1 + 0.5 * noise(i, 3) + 0.3,
+        rise = Math.min(1, lift * (1.05 + noise(i, 7) * 0.12));
+      a.copy(at).y -= 0.8 * (1 - ((2 * (i + 0.5)) / N - 1) ** 2) * 0.25;
+      for (let s = 1; s <= 5; s++) {
+        const u = s / 5,
+          // Slack it swings; taut it shivers.
+          flap = Math.sin(t * (calm ? 3 : 5 + 9 * rise) - u * 5 + i * 1.7) * u * (0.1 + 0.05 * rise);
+        b.copy(a).addScaledVector(out, (long / 5) * Math.sin((rise * Math.PI) / 2));
+        b.y -= (long / 5) * Math.cos((rise * Math.PI) / 2) - flap * 0.6;
+        b.z += flap;
+        strokes.line(a, b, 0.3 - 0.1 * u, 'thread', 0, i % 3 === 1 ? coral : cream, 1, 0);
+        a.copy(b);
+      }
+    });
+  });
+}
+/** Rain finding its way down a slope, from the second point to the first, over `wide` metres at `pace` metres a second. */
+export function runnels(r: Room, [foot, head]: P3[], wide: number, pace: number) {
+  if (still(r)) return;
+  const { game } = r,
+    { strokes } = chemistry(game),
+    p = r.p(...head),
+    q = r.p(...foot),
+    long = p.distanceTo(q),
+    down = q.clone().sub(p).divideScalar(long),
+    side = new T.Vector3(-down.z, 0, down.x).normalize(),
+    N = Math.round(long * 1.1);
+  r.every(() => {
+    if (Math.min(p.distanceTo(game.camera.position), q.distanceTo(game.camera.position)) > 34) return;
+    for (let i = 0; i < N; i++) {
+      const trip = (game.time * pace * (0.8 + 0.25 * noise(i, 5)) * (calm ? 0.5 : 1)) / long + i / N,
+        k = trip % 1,
+        lap = Math.floor(trip) * 13 + i,
+        x = noise(lap, 2) * 0.46 * wide;
+      a.copy(p).addScaledVector(down, k * long).addScaledVector(side, x + 0.05 * Math.sin(k * 40 + i)).y += 0.045;
+      b.copy(a).addScaledVector(down, 0.5 + 0.4 * noise(lap, 9));
+      strokes.line(a, b, 0.07, 'thread', 0, glint, 0.55 * Math.sin(k * Math.PI), 0.35);
+    }
+  });
+}
+const glint = new T.Color(0xf6e2bc);

@@ -1,0 +1,27 @@
+import { palettes as shared } from '../../../areas/palettes';
+import type { Palette } from '../../../game/types';
+
+/**
+ * The Library's own air, by room. The shared `cards` is one sepia for everything, and seven rooms of it on the way in were one room. Paper takes the
+ * colour of the light it is in, so here each of them has a light: the paper stays paper, and what is loud in a room is another colour than its air.
+ */
+const base = shared.cards;
+/** `fog` is what the whole picture leans to (look/post.ts), so out of doors it has to be said twice. */
+const light = (own: Partial<Palette>): Palette => ({ ...base, grade: 0.62, faded: 0.12, ...own, out: { ...base.out, ...own } });
+const palettes: Record<string, Palette> = {
+  /** The Ear: inside a shell. Apricot where the day comes down it, plum in the turns. */
+  cardsEar: light({ fog: 0xb98a80, ambient: 0xb09a98, ground: 0x8c6a6c, shadow: 0x2a1a2c, sun: 0xffe0c0, sunPower: 1.5 }),
+  /** The Canyon: a cold bright morning between white cliffs. */
+  cardsCanyon: light({ fog: 0xb4c4d4, ambient: 0xb6c4d6, ground: 0x8492a8, shadow: 0x18243c, sun: 0xffe6bc, sunPower: 2.1, grade: 0.5 }),
+  /** The Press: the colour of something that has been hot all day. */
+  cardsPress: light({ fog: 0x9a5c40, ambient: 0xa88672, ground: 0x7c4c3c, shadow: 0x261014, sunPower: 1.5 }),
+  /** The Yard: rose stone in the afternoon, lilac in its shade, so that green is the loudest thing there. */
+  cardsYard: light({ fog: 0xf0b8a0, ambient: 0xe8c4c4, ground: 0xc88e84, shadow: 0x3c1c38, sun: 0xffe0bc, sunPower: 2.6, grade: 0.4 }),
+  /** The Hall of Holes: night, and one lamp. */
+  cardsHoles: light({ fog: 0x4c5a86, ambient: 0x7c88ac, ground: 0x525c80, shadow: 0x0c1024, sunPower: 1.2 }),
+  /** The Laced Stair: linen on a line, and leaves somewhere outside. */
+  cardsStair: light({ fog: 0xb4bc94, ambient: 0xb8bca2, ground: 0x8a8e72, shadow: 0x1e2820, sun: 0xfff2cc, sunPower: 1.8 }),
+  /** The Last Card: violet, and the lamp behind it. */
+  cardsLast: light({ fog: 0x6a5478, ambient: 0x96849e, ground: 0x66547a, shadow: 0x160e20 }),
+};
+export default palettes;

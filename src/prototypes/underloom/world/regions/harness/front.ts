@@ -91,6 +91,9 @@ const shapes: Shapes = {
     ascent(m, r, 8, -8, [Y, 11, 18.4, 24], laced, { rope: true });
     k.sally(m, 8, 27.95, -8, 5.4);
     r.mark('rope', 8, 23, -8);
+    // A direct start at the hatch belongs on the timber below it.
+    // At the sill height one stands on the floor of the room above.
+    r.mark('spawn.ha-19', 9, 24.03, -11.2, -0.3);
     spot(r, 'ha-lint-1', -12.4, Y + 0.05, 8.4);
     for (const p of [[-11, 14.3, -14.4], [4, 14.3, -14.4]]) r.mark('perch', p[0], p[1], p[2]);
     m.lamp(-10, 5, -8, k.hue.day, 12, 0.4);
@@ -105,12 +108,32 @@ const shapes: Shapes = {
     k.pew(m, 9, Y, 9.9, 4.6, { yaw: Math.PI });
     boots(m, 12.2, Y, 0.9, 1.6, 1, 0xc79a6c, 1);
     boots(m, 12.4, Y, 7.6, 1.5, 0.8, 0x9a8078);
-    // In the wind that hasn't come: flags of all five notes, from the beam to the gable.
-    const line = (t: number): P => [-7 + t * 22.4, 14.6 + t * 5.4 - Math.sin(t * Math.PI) * 2.6, -14.2 + t * 6];
-    tube(m, Array.from({ length: 13 }, (_, i) => line(i / 12)), 0.035, deco({ tint: k.hue.string }), { n: 4, caps: false });
-    for (let i = 1; i < 14; i++) {
-      const [x, y, z] = line(i / 14);
-      m.tri([x - 0.4, y - 0.02, z], [x, y - 1.05, z + 0.12], [x + 0.4, y + 0.06, z], { ...deco({ tex: 'greyfelt', tint: i % 4 ? 0xffdfac : 0xe64826, uv: 1, double: true }), sway: true });
+    // A tarpaulin over the bollards. Its high seam is hauled up to
+    // the tower and the low scallops are tied to the mooring posts.
+    const canvas = deco({ tex: 'greyfelt', tint: 0x52617c, glow: 0.31, double: true });
+    const stay = deco({ tex: 'twist', tint: 0xe7b982, glow: 0.49 });
+    const bays = [-14.4, -8, 0, 7, 9.6];
+    for (const z of bays) {
+      const high: P = [-4, 13.35, z];
+      if (z > -14) m.bar([-14.2, 2.2, Math.min(z, 7)], [-14.2, 9, z], 0.095, stay, 6);
+      if (z === 9.6) {
+        m.bar([-6, 2, z], high, 0.15, stay, 6);
+        m.bar(high, [2, 21, -2], 0.11, stay, 6);
+      }
+    }
+    m.bar([-4, 13.35, -14.4], [-4, 13.35, 9.6], 0.13, stay, 6);
+    for (let j = 1; j < bays.length; j++) {
+      const panel = (i: number, t: number): P => [-14.2 + t * 10.2,
+        9 + 4.35 * t - 0.8 * Math.sin(t * Math.PI) - (1 - t) * 0.91 * Math.sin(i * Math.PI / 8),
+        bays[j - 1] + (bays[j] - bays[j - 1]) * i / 8];
+      for (let i = 0; i < 8; i++) {
+        m.bar(panel(i, 0), panel(i + 1, 0), 0.088, stay, 5);
+        for (let f = 0; f < 4; f++) {
+          const a = f / 4, b = (f + 1) / 4;
+          m.quad(panel(i, a), panel(i + 1, a), panel(i + 1, b), panel(i, b), i === 0 ? { ...canvas, tint: 0x98494a } : canvas);
+          if (!i) m.bar(panel(i, a), panel(i, b), 0.07, stay, 5);
+        }
+      }
     }
   },
 
@@ -294,11 +317,12 @@ const shapes: Shapes = {
   crownstair(m, r) {
     r.outlook();
     r.daylight();
-    r.floor({ ...boards, cell: 2 });
+    r.floor({ ...boards, tint: 0x625766, cell: 2 });
+    r.mist(0, 34, 0, 30, 80, 30, 0x8b9aac, 0.003);
     const xs = [-12, 0, 12];
     tower(m, xs, xs, 0, 79.8, { skip: (x, z) => !x && !z, ties: [12, 44, 56, 68, 78] });
     // Boards where there still are boards: the north side whole, and of the others what the wind has left.
-    side(m, r, 'n', { posts: false, rails: [], coat: { ...boards, cell: 4 } });
+    side(m, r, 'n', { posts: false, rails: [], coat: { ...boards, tint: 0x494359, cell: 4 } });
     porches(m, r);
     for (const s of ['s', 'w', 'e'] as const)
       onWall(m, r, s, () => {
@@ -308,7 +332,10 @@ const shapes: Shapes = {
           for (const u of [-6.7, 6.7]) {
             if (q() < 0.45) continue;
             const y = 3 + i * 8.6 + q() * 2;
-            m.box(u, y, 0, 13, 2.6 + q() * 3.6, 0.16, { ...boards, tint: shade(boards.tint!, 0.8 + q() * 0.3), cell: 5 });
+            const h = 2.6 + q() * 3.6;
+            const coat = { ...boards, tint: shade(0x554a60, 0.8 + q() * 0.3), cell: 6 };
+            m.box(u, y, 0, 13, h, 0.16, coat);
+            beam(m, [u - 5.8, y + 0.24, 0.15], [u + 5.8, y + h - 0.24, 0.15], 0.27, 0.23, deco(coat));
           }
       });
     // What is left of the slates it goes up through.
@@ -371,6 +398,27 @@ const shapes: Shapes = {
           z + (z > 0 ? -1 : 1) * (t + Math.sin(t * 11 + j) * t * 0.85),
         ];
         for (let i = 0; i < 19; i++) m.quad(at(i / 19, -1), at(i / 19, 1), at((i + 1) / 19, 1), at((i + 1) / 19, -1), tie);
+      }
+    }
+    // From the porch look across the shadow to the two lit cheeks
+    // of the chimney. Bind the next lip and the catch in the same silk.
+    const silk = deco({ tex: 'wool', tint: 0xffac1c, glow: 0.98 });
+    for (const [x, y, h] of [[9, 0, 8], [9, 12.8, 24], [-3, 24, 28.7], [-3, 30.2, 38]]) {
+      for (const s of [-1, 1]) {
+        for (const z of [-7.24, -5.06]) m.box(x + s * 1.61, y, z, 0.26, h + 0.22 - y, 0.46, silk, 'tb');
+        for (let v = y + 0.48; v < h - 0.57; v += 1.2) for (const dir of [-1, 1]) {
+          const a = x + s * 1.72;
+          const z = -6.15 + dir * 0.98;
+          m.quad([a, v, z], [a, v + 0.21, z], [a, v + 0.71, -6.15], [a, v + 0.5, -6.15], { ...silk, double: true });
+        }
+        for (const z of [-7.5, -4.8]) m.box(x + s * 1.6, y, z, 0.29, h + 0.26 - y, 0.12, brass, 'tb');
+      }
+      m.lamp(x, h - 1.6, -6.34, 0xffb343, 9, 3.8);
+    }
+    for (const [x, y] of [[6, 8], [-6, 28.7]]) {
+      for (const [z, level] of [[-7.48, y], [-4.52, y === 8 ? 16 : 33.4]]) {
+        m.box(x, level - 0.36, z, 10.88, 0.29, 0.19, silk);
+        m.lamp(x - 3, level + 1.1, z, 0xffd081, 7, 2.7);
       }
     }
     // Leave the windward landings bare. Only the light picks out Pim's place.

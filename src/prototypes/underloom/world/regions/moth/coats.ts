@@ -175,6 +175,19 @@ export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): Face {
     shut = (x: number, y: number) => doors.some((d) => Math.abs(x - d.x) < d.w && y > d.y && y < d.y + d.h);
   if (o.behind) r.wall(side, o.behind, { to: o.top, reveal: wool(c.shade(o.tint(0, 8), 1.1), { cell: 2 }) });
   m.at(-Math.sin(yaw) * away, 0, -Math.cos(yaw) * away, yaw, () => {
+    // Between the cloth and the wall there is nothing one could stand in: not from the room, and not sideways out of a doorway either.
+    if (!o.keep) {
+      const cuts = [...new Set([-half, half, ...doors.flatMap((d) => [d.x - d.w, d.x + d.w])])].sort((a, b) => a - b);
+      for (let i = 1; i < cuts.length; i++) {
+        const [a, b] = [cuts[i - 1], cuts[i]],
+          open = doors.filter((d) => Math.abs((a + b) / 2 - d.x) < d.w).sort((p, q) => p.y - q.y);
+        let foot = 0;
+        for (const [y0, y1] of [...open.map((d) => [d.y - 0.02, d.y + d.h + 0.02]), [o.top, o.top]]) {
+          if (y0 - foot > 0.1) m.clip((a + b) / 2, foot, -0.31, b - a, y0 - foot, 0.56, 'cloth');
+          foot = y1;
+        }
+      }
+    }
     const at = (x: number, y: number): P => [x, y, out(x, y)];
     const wide = o.uv ?? 3;
     eaten(

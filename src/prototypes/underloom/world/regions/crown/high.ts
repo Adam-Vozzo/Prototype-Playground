@@ -1,57 +1,12 @@
-/** Scenery of the Crown on what is left of the roof: the Eaves, the Kite Loft, the Slate Field, the Roost and the Sword-Arm. */
+/** Scenery of the Crown on what is left of the roof: the Eaves (in eaves.ts), the Kite Loft, the Slate Field, the Roost and the Sword-Arm. */
 import type { Shapes } from '../../types';
-import { b, beam, bears, c, chance, copper, dark, deck, deco, duck, flight, iron, k, knee, lead, mixP, pitch, porch, ring, rod, shade, slab, slates, timber, turned, wall, type Coat, type P } from './roof';
+import { b, beam, bears, c, chance, dark, deck, deco, duck, flight, iron, k, lead, mixP, pitch, porch, ring, rod, shade, slab, slates, timber, turned, wall, type Coat, type P } from './roof';
+import { eaves } from './eaves';
 
 const W = Math.PI / 2;
 
 const shapes: Shapes = {
-  /*
-   * 36 x 36 x 44. In from the Crown Stair at the south-east. A parapet walk to the west, slates up to a ledge at y 16, a stair along the mill's gable to
-   * the loft at y 30. The gutter at y 10 takes the rain off the slates and over the parapet, and you with it.
-   */
-  eaves(m, r) {
-    porch(m, r, 'kr-stair', { side: 1.4 });
-    porch(m, r, 'kr-4', { side: 1.4, hood: false, high: 0.5 });
-    porch(m, r, 'kr-2', { side: 1.4 });
-    porch(m, r, 'kr-1', { side: 1.4, coat: wall });
-    slab(m, -18, 13, 18, 22, 0, lead, { open: 'swe' });
-    // The slates, whole in the west; in the east a rafter here and there.
-    pitch(m, [-5, -0.12, 13.2], [-5, 16, -9.6], 26);
-    for (let i = 0; i < 4; i++) beam(m, [10 + i * 2.4, -0.1, 13.2], [10 + i * 2.4, 15.6, -9.6], 0.4, 0.5, { ...timber, cell: 4 });
-    for (const t of [0.25, 0.5, 0.75]) beam(m, [-18, 16 * t - 0.7, 13.2 - 22.8 * t], [18, 16 * t - 0.7, 13.2 - 22.8 * t], 0.4, 0.5, { ...timber, cell: 4 });
-    // The ledge at its top, and the mill's own gable behind.
-    slab(m, -18, -13.4, 18, -9.4, 16, lead, { open: 'ew' });
-    m.box(3, 0, -21.7, 30, 29, 0.6, wall);
-    flight(m, [13.4, 16, -11.2], [13.4, 19.4, -16.38], 2.4, duck, 'l');
-    deck(m, 11.62, -21.3, 17.6, -16.4, 19.4);
-    flight(m, [11.6, 19.4, -20], [-4.18, 30, -20], 2.6, duck, 'r');
-    deck(m, -18, -21.86, -4.2, -17.8, 30);
-    for (const x of [-16.6, -12, -6]) knee(m, x, 29.38, -21.36, 3, 5);
-    // The gutter over the walk.
-    k.gutter(m, [-14.7, 10, -0.4], [-14.7, 10, 16.6], 2.4, { brackets: 4 });
-    b.trestle(m, -14.7, 0, 12.4, 2.4, 2, 9.4, { b: bears });
-    slab(m, -18, 16.4, -11, 22, 10, duck, { open: 'sw' });
-    for (const x of [-17.4, -11.6]) m.box(x, 0, 17.2, 0.5, 9.4, 0.5, timber, 'tb');
-    rod(m, r, 5, 16, -10.4, 9);
-    k.stackpots(m, -8, 7, 1, 5, { deep: 4 });
-    // A lit window in the slates, a sail somebody stretched to keep dry under while they decided, and what they put down.
-    k.dormer(m, r, 1, 5.7, 5.2, 3, { deep: 6 });
-    k.sail(m, [8.6, 3.6, 21.4], [3.4, 3.6, 21.4], [8.6, 2.7, 16.6], [3.4, 2.7, 16.6]);
-    for (const [x, y, z] of [[8.6, 3.6, 21.4], [3.4, 3.6, 21.4], [8.6, 2.7, 16.6], [3.4, 2.7, 16.6]] as const) m.bar([x, 0, z], [x, y + 0.06, z], 0.08, { ...timber, cell: 99 }, 5);
-    m.zone('shelter', 6, 0, 19, 5.2, 3, 4.8);
-    k.nook(m, r, 5.4, 0, 20, 'rope', { yaw: 0.4 });
-    k.nook(m, r, -7, 0, 20, 'slater', { yaw: 2.6 });
-    c.rubble(m, 12, 0, 14.6, 2, { ...slates, cell: 99 }, { n: 9, big: 0.5 });
-    // The parapet, where it has not gone over.
-    for (const [x, w] of [[-6.4, 8.4], [2.4, 7]] as const) m.box(x, 0, 21.7, w, 0.9, 0.5, { ...wall, cell: 3 }, 'b', { ...lead, cell: 3 });
-    b.cable(m, [16.5, 7.2, 18], [5, 24.4, -10.4], { r: 0.05, sag: 0.4, bare: 'ab', hold: false, coat: bears.rope });
-    r.mark('rod', 16.5, 7.4, 18);
-    m.bar([16.5, 0, 18], [16.5, 7.4, 18], 0.09, copper, 6);
-    r.mark('page', 16.4, 0.1, 15);
-    r.mark('kite', -4, 24, 4);
-    for (const p of [[6, 22, -4], [-12, 18, 8]]) r.mark('den', p[0], p[1], p[2]);
-    m.lamp(0, 8, 16, 0xe0e8f0, 22, 0.7);
-  },
+  eaves,
 
   /* 20 x 12 x 20. A hut: stove, bed, a wall of names, a window; and up under the roof a shelf that Pim got on to. */
   loft(m, r) {

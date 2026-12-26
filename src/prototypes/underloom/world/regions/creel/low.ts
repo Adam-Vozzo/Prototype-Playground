@@ -4,7 +4,7 @@ import type { Shapes } from '../../types';
 import { beam, chance, clutter, deco, ledge, pillar, railing, shade, sign, stair, tilted, tube, turned } from '../../kits/common';
 import { bobbin, hue, kept, nook, quills, RED, shelf, stood, threads, turnedWood, wood } from '../../kits/creel';
 import { bleached, cracks, day, doorways, drift, DYES, gangway, gapped, ground, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, panels, post, press, rails, ringArm, runner, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
-import { hank, lit, litter, skeins, slung, trolley, worn } from './dress';
+import { hank, lit, litter, skeins, slung, stub, trolley, worn } from './dress';
 import { BELTS, BELT_WIDE, CRAB, QUEUE, QUEUE_SIZE, GAUGE, ROADS, type Run } from './sites';
 
 const W = Math.PI / 2;
@@ -340,18 +340,75 @@ const shapes: Shapes = {
     m.box(dx, 1.5, 4.4, 6, top - 1.9, 4.8, oak, 't');
     for (const s of [-1, 1]) m.box(dx, 0, 4.4 + s * 2.3, 6, 1.5, 0.2, oak, 'b');
     m.box(-9.2, 0, 4.4, 0.3, 1.5, 4.6, oak, 'b');
-    const drawer = (z: number, y: number, h: number, out: number, wide: number) => {
-      const x0 = -3.4;
+    const drawer = (z: number, y: number, h: number, out: number, wide: number, tint: number) => {
+      const x0 = -3.4,
+        side = { ...oak, tint: 0xa87a50 };
       m.box(x0 + out / 2, y, z, out, 0.14, wide, oak, 'we', { ...boards, tint: 0xb89a70 });
-      for (const s of [-1, 1]) m.box(x0 + out / 2, y, z + (s * wide) / 2, out, h, 0.16, oak, 'bwe');
+      for (const s of [-1, 1]) m.box(x0 + out / 2, y, z + (s * wide) / 2, out, h, 0.16, side, 'bwe');
       m.box(x0 + out, y - 0.05, z, 0.2, h + 0.15, wide + 0.3, oak, '');
+      // What one sees of a drawer from beside it: a worn edge, the tails its front is held by, and a band in the colour of what it is for.
+      for (const s of [-1, 1]) {
+        const w = z + s * (wide / 2 + 0.1),
+          away = s > 0 ? 'new' : 'sew';
+        m.box(x0 + out / 2, y + h - 0.05, w, out - 0.24, 0.07, 0.05, deco({ ...wood, foot: 0, tint: 0xe8c898 }), away);
+        m.box(x0 + out / 2, y + 0.06, w, out - 0.24, 0.13, 0.04, deco({ ...wood, foot: 0, tint, glow: 0.12 }), away);
+        for (let k = 0; k < 2; k++) m.box(x0 + out - 0.23, y + h * (0.36 + k * 0.28), w, 0.22, h * 0.13, 0.045, deco({ ...wood, foot: 0, tint: 0xd8b480 }), away + 'tb');
+      }
+      m.box(x0 + out + 0.115, y + 0.08, z, 0.03, h - 0.12, wide - 0.1, deco({ ...wood, foot: 0, tint, glow: 0.12 }), 'w');
       m.box(x0 + out + 0.16, y + h * 0.35, z, 0.14, 0.2, 0.7, deco({ tex: 'brass', tint: hue.brass }));
     };
-    drawer(4.4, 0.12, 0.62, 4.6, 4);
-    drawer(4.4, 1.4, 0.6, 3, 4);
-    drawer(4.4, 2.85, 0.6, 1.5, 4);
+    drawer(4.4, 0.12, 0.62, 4.6, 4, 0x4f8f8c);
+    drawer(4.4, 1.4, 0.6, 3, 4, 0xc8903c);
+    drawer(4.4, 2.85, 0.6, 1.5, 4, 0xb8604c);
     m.box(-2, 1.5, 4.4, 0.2, 1.4, 3.8, oak, 'b');
-    for (let i = 0; i < 3; i++) m.box(-3.3, 0.25 + i * 1.5, -7.2, 0.2, 1.3, 4.2, oak, 'w');
+    for (let i = 0; i < 3; i++) {
+      m.box(-3.3, 0.25 + i * 1.5, -7.2, 0.2, 1.3, 4.2, oak, 'w');
+      m.box(-3.18, 0.4 + i * 1.5, -7.2, 0.05, 1, 3.8, deco({ ...wood, foot: 0, tint: [0x7a6aa8, 0xb8604c, 0x4f8f8c][i], glow: 0.12 }), 'w');
+      if (i !== 1) m.box(-3.08, 0.8 + i * 1.5, -7.2, 0.14, 0.2, 0.9, deco({ tex: 'brass', tint: hue.brass }));
+    }
+    // It was a good desk. Every end of it is framed and painted, with a foot to it and a turned post at each corner: from down here they are the fronts of houses.
+    const front = (z: number, yaw: number, tints: number[]) =>
+      m.at(dx, 0, z, yaw, () => {
+        const pale = deco({ ...wood, foot: 0, tint: 0xc89868 }),
+          n = tints.length,
+          each = 5.7 / n;
+        m.box(0, 0, 0.06, 5.9, 0.34, 0.12, pale, 'nbew');
+        for (const [v, h] of [[1.42, 0.16], [4.2, 0.26]]) m.box(0, v, 0.05, 5.8, h, 0.1, pale, 'new');
+        for (let i = 0; i <= n; i++) m.box((i - n / 2) * each, 0.34, 0.04, 0.2, 3.86, 0.08, pale, 'ntb');
+        tints.forEach((tint, i) => {
+          const u = (i + 0.5 - n / 2) * each;
+          for (const [v, h] of [[0.42, 0.92], [1.68, 2.42]]) m.box(u, v, 0.02, each - 0.36, h, 0.05, deco({ ...wood, foot: 0, tint, glow: 0.14 }), 'ntbew');
+        });
+      });
+    front(2, Math.PI, [0x4f8f8c, 0xc8903c, 0x4f8f8c]);
+    front(-4.8, 0, [0xb8604c, 0xd8b070, 0xb8604c]);
+    front(6.8, 0, [0xc8903c, 0x4f8f8c, 0xc8903c]);
+    front(-9.6, Math.PI, [0x7a6aa8, 0xd8b070]);
+    for (const z of [2.05, -4.85]) turned(m, -3.4, 0.01, z, [[0, 0.24], [0.32, 0.25], [0.4, 0.13], [1.3, 0.19], [2.6, 0.11], [3.8, 0.2], [4.48, 0.22]], 7, deco({ ...turnedWood, foot: 0, tint: 0xe0b07c }));
+    // Whoever sleeps in the bottom drawer has let a window into the side of it, and another above, for the look of the thing.
+    lit(m, dx, 0.48, 1.94, Math.PI, 0xc06a58, { w: 1.1, h: 0.82, reach: 6 });
+    lit(m, dx - 1.9, 2, 1.94, Math.PI, 0x7e66b4, { w: 1.2, h: 1.6, reach: 8 });
+    // Across from it: the keys to all of it on hooks, and the pages that did not fit in the ledger.
+    m.at(dx, 0, -4.68, 0, () => {
+      m.box(1.6, 2.7, 0.06, 2.3, 0.16, 0.08, deco({ ...wood, foot: 0, tint: 0xe8c898 }), 'n');
+      for (let i = 0; i < 4; i++) {
+        const [u, long] = [0.8 + i * 0.52, 0.34 + ((i * 0.618) % 1) * 0.34],
+          key = deco({ tex: 'brass', tint: i % 3 ? hue.brass : 0xb8a890 });
+        m.box(u, 2.58 - long * 0.1, 0.14, 0.2, 0.14, 0.05, key, 'ntb');
+        m.box(u, 2.58 - long, 0.14, 0.05, long, 0.045, key, 'ntb');
+        m.box(u + 0.06, 2.58 - long, 0.14, 0.12, 0.1, 0.03, key, 'n');
+      }
+      for (const [u, v, tilt, w, h] of [[-2.1, 2.3, 0.05, 0.9, 1.2], [-1, 2.7, -0.06, 0.8, 0.6], [-1.1, 1.8, 0.03, 0.7, 0.8], [0.1, 2, -0.04, 0.8, 1.1]])
+        m.quad([u - w / 2, v - tilt, 0.09], [u + w / 2, v + tilt, 0.11], [u + w / 2 - tilt, v + h + tilt, 0.09], [u - w / 2 - tilt, v + h - tilt, 0.08], { tex: 'tally', tint: 0xf4e4bc, solid: false, cell: 99, glow: 0.2 });
+    });
+    // At the back, under the top of it, somebody counted in wool instead: a hank for each hundred, and a shelf of what was left over.
+    skeins(m, [-9.1, 3.7, -4.2], [-9.1, 3.7, 1.4], 5, { long: 1.6, tints: [0x4f8f8c, 0xc8903c, 0xb8604c, 0x7a6aa8, 0xe8d0a0] });
+    ledge(m, -9.02, 0.86, -1.4, 0.7, 0.09, 4.6, { ...wood, foot: 0, tint: 0xa87a50 }, { top: boards, lip: 0xe8c898 });
+    for (const z of [-3.4, 0.6]) beam(m, [-9.36, 0.3, z], [-8.84, 0.86, z], 0.09, 0.09, wood);
+    for (let i = 0; i < 2; i++) m.hand(-9.1, 0.95, -3 + i * 1.7, 0, () => bobbin(m, 0, 0, 0, 0.42 + ((i * 0.618) % 1) * 0.24, { tint: [0xb8604c, 0xe8d0a0, 0x4f8f8c, 0xc8903c, 0x7a6aa8][i % 5], wide: 0.2, solid: false }));
+    stub(m, -9.1, 0.95, 1, 7);
+    lampHung(m, r, dx, top - 0.42, -1.4, 1.1, { reach: 12, power: 1.5 });
+    runner(m, [[-3.2, -1.2], [-8, -1.6]], 1.7, 0x3f6a94);
     sign(m, -3.2, 1.9, -7.2, 1.2, 0.6, W, { tex: 'label', tint: 0xffffff });
     r.mark('bed', -1.9, 0.26, 4.4, W);
     // On the desk: the ledger, a pen as tall as a mast, an ink bottle, and the lamp the whole room is lit by.

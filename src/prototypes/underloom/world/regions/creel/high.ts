@@ -3,7 +3,7 @@ import type { Coat, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { beam, chance, deco, drape, ledge, railing, sag, shade, sign, tau, tube, turned } from '../../kits/common';
 import { bobbin, bobbinStair, hue, kept, nook, pulley, quills, RED, sheet, shelf, slats, spindle, threads, turnedWood, vent, wood } from '../../kits/creel';
-import { bleached, cracks, day, doorways, drift, DYES, ground, racked, gapped, rafters, boards, brace, darker, deck, lampHung, lampOn, lines, post, press, spot, stack, tie, uprights, walling, runner, panels, warp } from './scaffold';
+import { bleached, cracks, day, doorways, drift, DYES, ground, racked, gapped, rafters, boards, brace, darker, deck, lampHung, lampOn, lines, post, press, spot, stack, tie, uprights, walling, runner, panel, panels, warp } from './scaffold';
 import { hank, litter, skeins, streamer, stub, trolley, worn } from './dress';
 import { laced } from '../../../player/holds';
 import { LANES, SPINDLES, STAIR, WEB, WHEEL } from './sites';
@@ -267,7 +267,10 @@ const shapes: Shapes = {
     const top = r.h - 11.6;
     r.floor(ground);
     for (const s of ['n', 'w', 'e'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
-    r.wall('s', { ...walling, cell: 4 }, { to: top });
+    // Under the gallery's edge a piece of it is out, as wide as the boards that are out up there.
+    const [gone, low] = [[-5.6, 0.75], top - 4.6];
+    r.wall('s', { ...walling, cell: 4 }, { to: low });
+    for (const [a, b] of [[-14, gone[0]], [gone[1], 14]]) panel(m, r, 's', a, b, low, top, { ...walling, cell: 4 });
     // The one by the window stops under its sill.
     uprights(m, r, { skip: (x, z) => x === 10 && z === 8 });
     m.box(10, 0, 8, 0.8, r.doors['cr-wind'].at[1] - 0.3, 0.8, post, 'tb');
@@ -324,14 +327,54 @@ const shapes: Shapes = {
     for (const [k, x, w] of [[0, 8, 7.3], [1, 0.6, 7.2], [2, -6.6, 7]]) shut('n', k, x, w);
     for (const [k, z, w] of [[3, -6.9, 6.6], [4, 0, 6.8], [5, 6.6, 6]]) shut('w', k, z, w);
     // The gallery under the missing plank, and what is left of the wall round it.
-    deck(m, -9, 5.6, 13.4, 13.4, top, { open: 'es' });
+    // Some of its boards went the same way: beside the seat one looks past one's own feet at the roofs.
+    deck(m, -9, 5.6, 13.4, 10.4, top, { open: 'es' });
+    deck(m, -9, 10.4, gone[0], 13.4, top, { open: 'wns' });
+    deck(m, gone[1], 10.4, 13.4, 13.4, top, { open: 'ens' });
+    m.box((gone[0] + gone[1]) / 2, top - 0.66, 10.42, gone[1] - gone[0], 0.65, 0.08, deco({ ...post, foot: 0 }), 'n', deco({ ...wood, tint: 0xffe6bc, foot: 0 }));
     deck(m, -13.4, 9.6, -9, 13.4, top, { open: 'wes' });
-    for (const x of lines(r, 0)) tie(m, [x, top - 0.4, 5.8], [x, top - 0.4, 13.4]);
+    for (const x of lines(r, 0)) tie(m, [x, top - 0.4, 5.8], [x, top - 0.4, x > gone[0] && x < gone[1] ? 10.2 : 13.4]);
     for (const x of [-8, 12.6]) brace(m, [x, top - 0.4, 6], [x, top - 5.6, 13.2]);
     railing(m, [[-5, top, 5.8], [13, top, 5.8]], rail);
     for (const [x, w] of [[-12.4, 2], [9.6, 7.6]]) m.box(x, top, 13.2, w, 11.4, 0.3, { ...walling, cell: 3 }, 'b');
     m.box(-2.6, top + 10.2, 13.22, 17.6, 1.19, 0.24, walling);
-    railing(m, [[-11.2, top, 13], [-4, top, 13]], rail);
+    railing(m, [[-11.2, top, 13], [-5.9, top, 13], [-5.9, top, 10.1], [0.4, top, 10.1]], rail);
+    // The best seat in the house: drawers somebody carried up and stood one on another at the edge, no wider than one person, to see over the roller. From the top one the town is all there is.
+    [[4.95, 1.6, 1.05], [3.3, 1.6, 2.1], [1.6, 1.7, 3.15]].forEach(([x, w, h], i) => {
+      const q = m.world(x, top, 12),
+        coat: Coat = { ...pale, tint: shade(kept(q.x + i * 9, q.y + i * 7, q.z), 0.9), glow: 0.2 };
+      for (let k = 0; k <= i; k++) m.box(x, top + k * 1.05, 12.5, w - k * 0.02 - (i - k) * 0.03, 1.03, 1.5 - (i - k) * 0.04, k % 2 ? { ...wood, foot: 0, tint: 0x9a7458, cell: 3 } : { ...wood, foot: 0, tint: 0xb48c70, cell: 3 }, 'b');
+      ledge(m, x, top + h - 0.07, 12.5, w + 0.06, 0.07, 1.56, { ...wood, foot: 0, tint: 0xb48c70, cell: 3 }, { top: boards, lip: 0xffe6bc });
+      m.box(x, top + h - 0.97, 11.71, w - 0.1, 0.84, 0.07, deco(coat), 's');
+      m.box(x, top + h - 0.6, 11.63, 0.9, 0.11, 0.09, brass);
+      const c = chance(m, x, 3, 1, 5);
+      for (const s of [-0.34, 0.26]) streamer(m, Array.from({ length: 4 }, (_, k): P => [x + s + k * 0.1, top + h - 0.56 - k * (0.2 + c() * 0.09), 11.56 - Math.sin(k + s) * 0.06]), 0.24, s < 0 ? 0x17b0a0 : 0x0f8f94, [1, 0, 0], 1.5, 0.5);
+    });
+    r.mark('seat', 1.6, top + 3.15, 12.6);
+    // Whoever it was came every evening: the boards say so, and the candle.
+    worn(m, [[-11.4, 11.6], [-7.6, 8.8], [1.6, 8.2], [7.2, 9.6], [6.2, 12]], top, 1.9);
+    stub(m, 3.9, top + 2.1, 12.9, 6);
+    skeins(m, [-10.8, top + 1.04, 13], [-6.4, top + 1.04, 13], 5, { long: 0.9, rod: false, tints: [DYES[0], DYES[1], DYES[3]] });
+    trolley(m, 11, top, 7.6, 0.5, { load: [DYES[1], DYES[4], DYES[3]] });
+    bobbin(m, 9.2, top, 11.8, 1, { tint: threads[1], wide: 0.42 });
+    litter(m, 7.4, top, 10.6, 2.2, 6);
+    // Rags on a line over the gap, for the wind: they are the first thing here that moves.
+    tube(m, sag([-11.2, top + 7.4, 12.9], [5.8, top + 8.6, 12.9], 1.5, 10), 0.035, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 4, caps: false });
+    for (let i = 0; i < 9; i++) {
+      const u = (i + 0.6) / 9.6,
+        [x, y, long] = [-11.2 + 17 * u, top + 7.4 + 1.2 * u - 6 * u * (1 - u), 0.8 + ((i * 0.618) % 1) * 0.9];
+      streamer(m, [[x, y, 12.9], [x + 0.06, y - long * 0.4, 12.95], [x + 0.2, y - long, 13.05]], 0.5, [0x17b0a0, 0xe9c46a, 0xd8694c][i % 3], [1, 0, 0], 2.4, 0.5);
+    }
+    // The town is in the middle of its evening. Lamps over its streets, one to a crossing, and what all of them make of the smoke of its stoves.
+    const [ox, oy, oz] = r.plan.at!,
+      lights = chance(m, 1, top, 1, 9);
+    for (let i = 0; i < 22; i++) {
+      const [x, z] = [((i % 3) - 1) * 12 + lights() * 5 - 2.5, -44 + i * 3.8];
+      r.halo(x * (1 - Math.abs(z + 4) / 90) - ox, 2 + lights() * 9 - oy, z - oz, i % 5 ? 0xffb050 : 0xff7a3c, 5 + lights() * 6, 1.5, 0.1);
+    }
+    for (const z of [-30, -6, 20]) r.halo(-ox, 14 - oy, z - oz, 0xff8a38, 44, 0.8, 0.04);
+    // And some of it hangs higher, half way up to whoever is looking.
+    for (const [x, y, z] of [[-26, 18, 46], [-14, 12, 40]]) r.halo(x, y, z, 0xff8a38, 46, 0.7, 0.05);
     // A window in the side wall, eight metres under the gallery, left open over nothing. Boards keep it from the well; a ring hangs before it.
     const sill = r.doors['cr-wind'].at[1];
     deck(m, 8, 5.9, 13.4, 13.4, sill, { open: 'es' });
@@ -348,8 +391,8 @@ const shapes: Shapes = {
     racked(m, r, 's', -13, 13, 0, 12);
     cracks(m, r, 's', -13, 13, 18, top - 2, 9, { power: 1 });
     // What comes in by the gap goes over everybody's head and lands on the racks across from it, near the top. That is where one is going.
-    r.mark('day', -3, top + 7, 12.8);
-    r.mark('day', 3, top + 6, 12.8);
+    // One beam, to the west of the seat: from there nothing may stand before the town.
+    r.mark('day', -9.6, top + 8, 12.8);
     m.lamp(8.6, top - 6, -3.4, hue.day, 17, 2.6);
     spot(r, 'cr-lint-gap', 11.6, top + 8.4, 8.6);
     shelf(m, 11.6, top + 8.4, 8.6, 3, 3, { yaw: -W, brackets: 2 });

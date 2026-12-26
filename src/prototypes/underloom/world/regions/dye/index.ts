@@ -7,6 +7,9 @@ import { hand, person } from '../../../story/index';
 import type { Live, Lives, Room } from '../../types';
 import { breath, handle, pools, pumps, spots, wax, waxDoor } from './moving';
 import { gutters } from './dress';
+import { fall } from './fall';
+import { sluiceLives } from './sluicelive';
+import { snow } from './snow';
 import { bathe, drip, embers, lake, pot, runs, soak, spill, type Dye } from './soak';
 
 /** The planned things that need nothing but to stand where their mark is. */
@@ -23,7 +26,7 @@ const JARS: Record<string, [Dye, number, number, number][]> = {
   kermeswall: [['red', -2.1, 0, 12.4], ['yellow', -6.8, 0, 12.2]],
   waxworks: [['red', 6.5, 0, -12.6], ['red', 7.1, 0, -11.8]],
   boiler: [['red', -7.2, 0, -15.4]],
-  sluicehead: [['blue', 18.1, 7, 10.7], ['yellow', 18.8, 7, 11.4]],
+  sluicehead: [['blue', 18.6, 7, 13.6], ['yellow', 19.3, 7, 14.2]],
   samplebook: [['red', -8.6, 0, -9.6], ['yellow', -7.9, 0, -10], ['blue', -7.2, 0, -9.7]],
 };
 const jars = (r: Room) => {
@@ -45,7 +48,8 @@ const animals = (r: Room, more: Record<string, V3[]> = {}) => {
 const rooms: Lives = {
   async ventfoot(r) {
     bed(r);
-    pools(r);
+    pools(r, 7, 0.86);
+    snow(r, [0, 0, 0], { wide: 4.7, top: 27, low: 1.6 });
     await animals(r);
   },
   async dryingloft(r) {
@@ -137,14 +141,15 @@ const rooms: Lives = {
     }, () => !r.flag('#dyer'), 3);
   },
   async sluicehead(r) {
-    pools(r);
+    pools(r, 3.2, 0.62);
+    sluiceLives(r);
     lay(r, { 'dy-lint-2': 'lint' });
     r.read('dy-wheel', r.mark('wheel').at, { title: 'The Sluice Wheel', sort: 'WORKS', text: 'It turned when the colours were let go, once a week, on a Friday. The Treadles went red, then blue, then yellow, and the eels came up to see.', facts: ['Not turned since'] }, 5);
     await animals(r, { eel: spots(r, 'eel') });
   },
   async tidemark(r) {
     r.read('dy-tags', r.mark('tags').at, { title: 'A Board of Tags', sort: 'NOTICE', text: 'One for everybody in the street, and all of them turned to OUT. Forty-one are brass. The last one is a button, for Mrs Pritchard\'s baby.', facts: ['In: nobody', 'Out: 42'] }, 2.6);
-    if (!r.flag('#dyer')) return;
+    if (!r.flag('#dyer')) return void fall(r, [[5.3, 9.95, 28.2], [5.3, 9.9, 29], [5.3, 9.2, 29.6], [5.3, 6.4, 30], [5.3, 0.1, 30.2]], [1.1, 0, 0], { color: 0x3f86e6, light: 0xcfe6ff, glow: 1.1 });
     lay(r, { 'dy-patch-tide': 'patch', 'dy-page-tide': 'page' });
     r.read('dy-kettle', r.mark('kettle').at, { title: 'A Kettle', sort: 'HOME', text: 'On, and still warm underneath the blue. Number 9. Whoever it was had time to put the lid on the sugar.' }, 2.2);
     await animals(r);
