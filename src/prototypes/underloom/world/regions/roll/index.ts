@@ -2,7 +2,6 @@
 import type { Species, V3 } from '../../../game/types';
 import { last, person } from '../../../story';
 import { blind } from '../../../game/blind';
-import { calm } from '../../../look/air';
 import { shaft } from '../../../look/glow';
 import { falling, steam } from '../../../look/weather';
 import type { Lives, Room } from '../../types';
@@ -40,39 +39,6 @@ const along = (r: Room, x: number, y: number, z: number, yaw: number, n: number,
   }
   return out;
 };
-/**
- * Who comes through his door on to the high end of the cloth sees the wheel. The first time the picture leans over to where the cloth goes: whoever looks for themselves, or walks on, has
- * it back. Once in a game, and never for those who have asked for less movement, on their device or here.
- */
-function lookDown(r: Room, from: V3, to: V3) {
-  const { input, player, rigging, save } = r.game;
-  if (r.get('leant')) return;
-  const last = player.pos.clone();
-  let left = 5,
-    was = false;
-  r.every((dt) => {
-    const p = player.pos,
-      far = p.distanceTo(from),
-      here = r.game.world?.here?.id === r.id;
-    // This room goes on while somebody is next door, and stands still while they are further off, so it is at the door that it begins, or where they turn up. Who came in by another has seen
-    // the wheel from below.
-    if (here && (!was || p.distanceTo(last) > 2)) left = far < 8 && !r.get('leant') ? 5 : 0;
-    was = here;
-    last.copy(p);
-    if (!here || left <= 0) return;
-    if (calm || save.settings.still) left = 0;
-    else if (left === 5 && far > 3.4) left = far < 8 ? 5 : 0;
-    else {
-      if (left === 5) r.set('leant');
-      left = input.look.x || input.look.y || far > 3.4 ? 0 : left - dt;
-      if (!left) return;
-      // A little to one side, or it is behind the hat.
-      const d = Math.atan2(to.x - p.x, to.z - p.z) + 0.3 - rigging.yaw;
-      rigging.pitch += (0.8 - rigging.pitch) * (1 - Math.exp(-dt * 2.6));
-      rigging.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 2));
-    }
-  });
-}
 /** The town in the cloth of the press: on the lengths, through on the under side of them, and on the one that is done. */
 function pressed(r: Room) {
   const all: Parameters<typeof paste>[1] = [];
@@ -279,7 +245,6 @@ const rooms: Lives = {
     ratchet(r, r.mark('wheel'));
     firstCloth(r, r.mark('core'), r.mark('loom'));
     await last.core(r);
-    if (r.has('ledge')) lookDown(r, r.mark('ledge').at, r.mark('core').at);
     if (!blind) r.m.group.add(shaft(r.p(0.3, 27, -4), r.p(0, -1, 0).sub(r.p(0, 0, 0)), 27, 2.6, 0xfff2d8, 0.6, 1.9));
     woven(r, byDoors(r));
     late(r);
