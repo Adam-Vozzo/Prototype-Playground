@@ -4,6 +4,7 @@
  * far a point is from the heap, and the skin where that is nought. Valleys are left round the rooms without walls, and wherever a window looks out (holes.ts).
  */
 import { swell } from '../land';
+import { places } from '../plan/places';
 import type { Brush, Mat, P3 } from './brush';
 import { holes } from './holes';
 
@@ -45,6 +46,10 @@ function fieldOf(all: Room[]) {
         [p0, p1, y0, y1] = z ? [a0, a1, b0, b1] : [b0, b1, a0, a1];
       return [{ z, s, at: (s > 0 ? r.hi : r.lo)[z ? 2 : 0], a: (p0 + p1) / 2, w: (p1 - p0) / 2, b: (y0 + y1) / 2, h: (y1 - y0) / 2 }];
     });
+  // The Slipway's shutter is closed when windows are measured. Leave the landing on
+  // the other side clear too, or the slope from the wall to the floor covers the way back.
+  const [x, y, z] = places.doors['th-5'].at!;
+  views.push({ z: true, s: 1, at: z - CELL, a: x, w: 6, b: y + 2, h: 4 });
   /** Metres further out than its walls: a little from its top down, more below its floor. */
   const spread = (r: { y0: number; y1: number }, y: number) => clamp(r.y1 - y, 0, r.y1 - r.y0) * 0.1 + Math.max(0, r.y0 - y) * RUN;
   const near = (x: number, y: number, z: number) => {
