@@ -47,7 +47,7 @@ Then it stops, everywhere, and every machine waits for you to begin.
 - Deckle, the first one: hanging among the cards edge-on, so that one has walked past it before it folds. It is here so that one learns to look at things from the side.
 
 ### The Index (plays)
-- **Enter**: a passage, an arrow in dots, and past the corner the whole height of it.
+- **Enter**: a strip of teal takes one past a cabinet to a low rail, and over it one sees the whole height of the place.
 - **Question**: do those drawers go all the way up? (And, low down: is that my name?)
 - **Steps**: round the gallery, slow; the hoist or a leap to the floor; then up eight drawers, one a second: quick, quick, quick, quick.
 - **Turn**: the seventh drawer, when the first ones start going in under one's feet.
@@ -56,7 +56,7 @@ Then it stops, everywhere, and every machine waits for you to begin.
 - With the Reader stopped: silence. Strike the card and all eight come out, and stay, for you.
 
 ### The Copyists' Dormitory (hears it through the wall)
-- **Enter**: ten beds, thrown back to the same side. One candle.
+- **Enter**: two lines of light under linen. A glove on every ledger.
 - **Question**: who is that at the window?
 - **Steps**: slow. Under the beds as under tables.
 - **Turn**: ten gowns, eleven hooks. The window sticks, and that isn't on any card.
@@ -103,7 +103,7 @@ Then it stops, everywhere, and every machine waits for you to begin.
 - **Steps**: one jump, then nothing to do for twenty seconds but look out of tall windows.
 - **Turn**: at the wheel, where the leaf goes over and one doesn't have to.
 - **Rest**: the reader's shelf half way, with a chair; the bed at the foot.
-- **Leave**: a red door with thumbs in it.
+- **Leave**: a door sealed in red wax.
 
 ### Misfiled (off the clock: nobody falls a card in here)
 - **Enter**: low, warm, wrong: two walls belonging to other rooms. **Question**: why isn't it in the Index?
@@ -133,7 +133,7 @@ Then it stops, everywhere, and every machine waits for you to begin.
 
 ## What to change, in order
 
-First views from the doors, 26 December. The first two lines describe what prompted the arrival pass.
+First views from the doors, 26 December. The first seven lines describe what prompted the arrival and the walk to the Stair.
 
 | Room | First thing to fix | Call |
 | --- | --- | --- |
