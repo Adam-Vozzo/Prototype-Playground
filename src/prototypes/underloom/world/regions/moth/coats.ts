@@ -126,8 +126,12 @@ export interface Drapes {
   nibbles?: [number, number, number][];
   /** Quilted instead of hung: a diamond this wide, stuffed `deep`, with the seams of the weave `quilting` in its seams. */
   quilt?: number;
+  /** Any other shape cut out of it: how far a point (along, up) is from the edge of that, less than 0 where it is gone. */
+  keep?: (x: number, y: number) => number;
   /** Its corners rounded off by this much, and its top drawn in by as much. */
   round?: number;
+  /** How far it swings in and out under its folds: half a metre, unless something has to fit in front of it. */
+  swing?: number;
 }
 /** How far a quilt stands out at a point of it: 0 where its seams cross. */
 export const puff = (x: number, y: number, wide: number) => {
@@ -164,7 +168,7 @@ export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): Face {
         R = o.round ?? 0,
         bend = (v: number) => R * (1 - Math.sqrt(Math.max(0, 1 - Math.max(0, Math.min(1, v / R + 1)) ** 2)));
       if (o.quilt) return f * (deep * fold(x, y) + Math.min(R * 0.3, bend(Math.abs(x) - half + 0.6)) + bend(y - o.top)) + 0.06;
-      return f * (deep * (0.45 + 0.55 * low) * fold(x, y) + 0.5 * (0.5 + 0.5 * Math.sin(x * 0.31 + seed * 1.7)) * (0.4 + low)) + 0.06;
+      return f * (deep * (0.45 + 0.55 * low) * fold(x, y) + (o.swing ?? 0.5) * (0.5 + 0.5 * Math.sin(x * 0.31 + seed * 1.7)) * (0.4 + low)) + 0.06;
     },
     xs = [...new Set([...steps(-half, half, o.every ?? 0.62).filter((x) => !doors.some((d) => Math.abs(Math.abs(x - d.x) - d.w) < 0.3)), ...doors.flatMap((d) => [d.x - d.w, d.x + d.w])])].sort((a, b) => a - b),
     ys = [...new Set([...steps(-0.2, o.top, o.rows ?? 4).filter((y) => !doors.some((d) => Math.abs(y - d.y) < 0.8 || Math.abs(y - d.y - d.h) < 0.8)), ...doors.flatMap((d) => [d.y, d.y + d.h])])].filter((y) => y >= -0.2 && y <= o.top).sort((a, b) => a - b),
@@ -178,7 +182,7 @@ export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): Face {
       xs,
       ys,
       at,
-      (x, y) => (o.holes ? outside(o.holes, x, y) : 9),
+      (x, y) => Math.min(o.keep?.(x, y) ?? 9, o.holes ? outside(o.holes, x, y) : 9),
       (x, y) => (shut(x, y) || (o.over && y < o.over(...room(x)) - 2.2) ? null : wool(0xffffff, { tex: o.tex ?? WOOL })),
       // Along the cloth, not along the wall: it was woven flat and then hung.
       (x, y) => (o.quilt ? [x / o.quilt, y / o.quilt] : [(x * 1.25) / wide, y / wide]),
@@ -550,7 +554,7 @@ export function laid(r: ShapeKit, y: Ground, o: { step: number; x?: [number, num
  * A ribbon sewn down along a line: one long stitch after the other, all alike, each coming up out of a hole a needle has made and going down into the
  * next. `y` is the ground as it is laid. Where one has come out it stands up in a loop.
  */
-export function stitching(m: Mason, y: Ground, pts: P[], o: { side: number; tint: number; wide?: number; every?: number; glow?: number; loose?: number[]; free?: (x: number, z: number) => boolean }) {
+export function stitching(m: Mason, y: Ground, pts: P[], o: { side: number; tint: number; wide?: number; every?: number; glow?: number; hole?: number; loose?: number[]; free?: (x: number, z: number) => boolean }) {
   const long: { p: P; d: P; s: number }[] = [];
   let s = 0;
   for (let i = 1; i < pts.length; i++) {
@@ -584,7 +588,7 @@ export function stitching(m: Mason, y: Ground, pts: P[], o: { side: number; tint
     gone = (d: number) => o.free && !o.free(...((p) => [p[0], p[2]] as [number, number])(at(d, 0))),
     thread = c.deco({ tex: 'twist', uv: 0.8, tint: o.tint }),
     band: Coat = { tex: WOOL, tint: o.tint, solid: false, cell: 99 },
-    hole: Coat = { tex: 'plain', tint: 0x0c0810, solid: false, cell: 99 };
+    hole: Coat = { tex: 'plain', tint: o.hole ?? 0x0c0810, solid: false, cell: 99 };
   for (let k = 0; k < n; k++) {
     const a = 0.2 + k * step,
       from = a + 0.28,
@@ -593,7 +597,7 @@ export function stitching(m: Mason, y: Ground, pts: P[], o: { side: number; tint
     // The two holes, slits as wide as the ribbon.
     for (const d of [from - 0.05, to + 0.05]) {
       const R = half * 0.95,
-        rim = (i: number, w: number): P => at(d + Math.cos((i / 8) * Math.PI * 2) * 0.11 * w, 0.03, Math.sin((i / 8) * Math.PI * 2) * R * w);
+        rim = (i: number, w: number): P => at(d + Math.cos((i / 8) * Math.PI * 2) * 0.08 * w, 0.03, Math.sin((i / 8) * Math.PI * 2) * R * w);
       for (let i = 0; i < 8; i += 2) m.quad(at(d, 0.035), rim(i, 1), rim(i + 1, 1), rim(i + 2, 1), hole);
     }
     if (o.loose?.some((l) => Math.abs(l - (from + to) / 2) < step / 2)) {
