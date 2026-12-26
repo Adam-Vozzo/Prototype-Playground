@@ -46,6 +46,9 @@ The verdicts above, and then the opening with whoever has the Thrums, from the H
 ## How to work on it
 - `node tools/underloom/album.mjs --out out/x [--quick] room[:in>out] ...`: 30 s for one room on a quiet machine, 12 minutes for sixteen on a full one. `--stitches running+ladder --events snarl+row`. Many rooms in one run.
 - `node tools/underloom/kit-sheet.mjs dye,roll pieces,rooms --cols 3 --out out/x`: a region's pieces and test room; `air rooms` for weather; `later rooms` for changed palettes.
+- **Two styles side by side** (`docs/underloom/score/look/`): `node tools/underloom/looks.mjs --out out/x [--views heap,road,town,gate,top] [--looks now,soft,loud]`, about three minutes for the six.
+- A view more: one line in `VIEWS` in `tools/underloom/looks.js` (room, door, where one stands, what one looks at, in the room's own metres), and a hue for its room in `FAMILY`. A style more: `resheet` (paint), the wrapped `quad` (cloth on faces), `dress` (air and light).
+- None of it reaches a player: the script wraps `Mason.quad` and `Light.bake` in the page and changes nothing on disk. So a style that wins still has to be built, in `areas/palettes.ts`, `look/recipes` and the rooms.
 - `npx tsc --noEmit`, then the album before and after of the same view. Say which of the two is better at 160 pixels in grey.
 
 ## Learnt the hard way
