@@ -29,17 +29,17 @@ interface Rim {
 }
 const rows: Rim[] = [
   // On the terrace, behind Quillon's.
-  { side: -1, z: -20.4, w: 6, d: 4.3, y: TOP, floors: [2.9, 2.8, 2.8], rise: 4.2, gable: true, color: 0xb9ab8c, upper: 0xc99f78, framed: true },
-  { side: -1, z: -13.2, w: 7.4, d: 4.4, y: TOP, floors: [3, 2.9, 2.9, 2.8], rise: 4.6, gable: true, color: 0xcdb48c, upper: 0xd9c49c, framed: true },
-  { side: -1, z: -5.6, w: 6.6, d: 4.3, y: TOP, floors: [2.9, 2.9, 2.7], rise: 4.4, gable: false, color: 0xc99f78, upper: 0xe0d0ac, framed: false },
+  { side: -1, z: -20.4, w: 6, d: 4.3, y: TOP, floors: [2.9, 2.8, 2.8], rise: 4.2, gable: true, color: 0x9db49a, upper: 0xc4cfa4, framed: true },
+  { side: -1, z: -13.2, w: 7.4, d: 4.4, y: TOP, floors: [3, 2.9, 2.9, 2.8], rise: 4.6, gable: true, color: 0xa9c0a0, upper: 0xd8dcb4, framed: true },
+  { side: -1, z: -5.6, w: 6.6, d: 4.3, y: TOP, floors: [2.9, 2.9, 2.7], rise: 4.4, gable: false, color: 0x8fb0a4, upper: 0xc2d2b4, framed: false },
   // South of the gate, past the gap.
-  { side: -1, z: 32.6, w: 7, d: 5, floors: [3.2, 3, 2.9], rise: 4.4, gable: true, open: true, color: 0xd8b890, upper: 0xcdb48c, framed: true },
+  { side: -1, z: 32.6, w: 7, d: 5, floors: [3.2, 3, 2.9], rise: 4.4, gable: true, open: true, color: 0xe0b066, upper: 0xecca90, framed: true },
   // Down the east side. The second is on legs: under it one goes from the gate to the yard with the hatch in it, and sees out over her side.
-  { side: 1, z: -38, w: 6.6, d: 5, floors: [3.2, 2.9, 2.8], rise: 4, gable: true, color: 0xa9a68c, upper: 0xb9ab8c, framed: false },
-  { side: 1, z: -26.4, w: 7.4, d: 5.4, floors: [3.7, 3, 2.9, 2.8], rise: 4.6, gable: true, open: true, color: 0xcdb48c, upper: 0xd8b890, framed: true },
-  { side: 1, z: -12.2, w: 5.4, d: 5.2, floors: [3.2, 3, 3, 2.9, 2.8], rise: 4.6, gable: true, color: 0xb9ab8c, upper: 0xe0d0ac, framed: true },
-  { side: 1, z: 14.1, w: 7.4, d: 5.4, floors: [3.3, 3, 3, 2.9, 2.9], rise: 5, gable: true, open: true, color: 0xd9c49c, upper: 0xc99f78, framed: true },
-  { side: 1, z: 21.9, w: 7, d: 5, floors: [3.2, 3, 2.9, 2.8], rise: 4.4, gable: false, color: 0xc99f78, upper: 0xd9c49c, framed: false },
+  { side: 1, z: -38, w: 6.6, d: 5, floors: [3.2, 2.9, 2.8], rise: 4, gable: true, color: 0xd4b07c, upper: 0xe0c898, framed: false },
+  { side: 1, z: -26.4, w: 7.4, d: 5.4, floors: [3.7, 3, 2.9, 2.8], rise: 4.6, gable: true, open: true, color: 0xd8b888, upper: 0xe6d2a8, framed: true },
+  { side: 1, z: -12.2, w: 5.4, d: 5.2, floors: [3.2, 3, 3, 2.9, 2.8], rise: 4.6, gable: true, color: 0xa094b8, upper: 0xd0c4d0, framed: true },
+  { side: 1, z: 14.1, w: 7.4, d: 5.4, floors: [3.3, 3, 3, 2.9, 2.9], rise: 5, gable: true, open: true, color: 0xdc9c88, upper: 0xecc0a4, framed: true },
+  { side: 1, z: 21.9, w: 7, d: 5, floors: [3.2, 3, 2.9, 2.8], rise: 4.4, gable: false, color: 0xd88e7c, upper: 0xe8b094, framed: false },
 ];
 
 export function rim(k: Kit) {

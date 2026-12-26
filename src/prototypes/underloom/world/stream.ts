@@ -80,7 +80,9 @@ export class World {
   private minded = 0;
   private pumped = 0;
   private from: Palette;
-  private to: Palette;
+  /** Where the air is on its way to, and how much of the way it has come: 0..1. */
+  to: Palette;
+  way = 1;
   private turned = 1;
   private easing = 1.1;
   private timer: ReturnType<typeof setInterval>;
@@ -537,6 +539,7 @@ export class World {
     this.from = this.mood;
     this.to = this.tuned(site);
     this.turned = now ? 1 : 0;
+    this.way = this.turned;
     if (now) this.paint((this.mood = this.to));
   }
   private paint(p: Palette) {
@@ -616,6 +619,7 @@ export class World {
     if (this.turned < 1) {
       this.turned = Math.min(1, this.turned + dt / this.easing);
       const k = this.turned * this.turned * (3 - 2 * this.turned);
+      this.way = k;
       this.mood = this.turned < 1 ? blend(this.from, this.to, k) : this.to;
       this.air();
     }

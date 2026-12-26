@@ -14,8 +14,8 @@ import type { Entity, V3 } from '../game/types';
 import { away, likeness, limb, piece, put, Wave } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
 import type { Move } from './moves';
-import { collarOf, foreOf, gaze, handOf, headOf, irisOf, LENS, lidsOf, lightOf, shineOf, shutLids, upperOf } from './reader-head';
-import { Clay, type Slow } from './treadler-head';
+import { collarOf, foreOf, gaze, handOf, headOf, irisOf, LENS, lidsOf, lightOf, PALM, shineOf, shutLids, upperOf } from './reader-head';
+import { Clay, type Slow } from './clay';
 
 const robe = { tex: 'dyed', tint: 0x8573a0, cell: 99, solid: false } as const satisfies Coat,
   lining = { tex: 'dyed', tint: 0xb4715a, cell: 99, solid: false } as const satisfies Coat,
@@ -30,10 +30,15 @@ const mix = (a: number, b: number, k: number) => a + (b - a) * k,
 const LINE = 14.4;
 /** Every five seconds or so, and now and then twice. Nobody rolls for it: the fight's own dice stay where they are. */
 const blink = (t: number) => (t % 5.3 < 0.13 || (t % 15.9 > 5.5 && t % 15.9 < 5.64) ? 1 : 0);
+/** Where each empty hand is when it has reached for somebody (side, up, on), and which way its back is turned: away from the middle. */
+const GRASP: Record<number, [[number, number, number], [number, number, number]]> = {
+  1: [[-0.1, 2.35, 2.05], [0, 1, 0]],
+  2: [[0.95, 1.75, 2.15], [1, 0.4, 0]],
+  3: [[-0.95, 1.75, 2.15], [-1, 0.4, 0]],
+  4: [[0.6, 0.75, 2.25], [0.6, -1, 0]],
+  5: [[-0.6, 0.75, 2.25], [-0.6, -1, 0]],
+};
 type Did = 'jump' | 'duck' | 'dash' | 'away' | 'close' | 'nothing';
-
-/** How far it is from the wrist to where the fingers have hold of something. */
-const PALM = 0.34;
 
 /** Made while the hero is on the way here, so in small pieces: none of them may be felt. */
 async function reader(ring: Ring) {
@@ -69,6 +74,8 @@ async function reader(ring: Ring) {
         hold: new T.Vector2(),
       };
       arm.full.node.scale.x = arm.bare.node.scale.x = s;
+      arm.full.node.name = arm.bare.node.name = 'hand';
+      arm.card.node.name = 'card';
       return arm;
     },
     arms: Awaited<ReturnType<typeof limbs>>[] = [];
@@ -109,8 +116,8 @@ async function reader(ring: Ring) {
       iris.node.quaternion.premultiply(head.node.quaternion);
       if (Math.abs(shut - lidded) > 0.004) shutLids(lids.node, (lidded = shut));
     },
-    /** `hands`: where each hand is wanted, in the world. `cards`: how many of them have one. */
-    stand(at: V3, yaw: number, bend: number, sway: number, nod: number, look: number, hands: V3[], cards: number, tips: number[]) {
+    /** `hands`: where each hand is wanted, in the world. `cards`: how many of them have one. `backs`: which way the back of an empty one is turned. `aims`: how far it is bent at the wrist, and where to. */
+    stand(at: V3, yaw: number, bend: number, sway: number, nod: number, look: number, hands: V3[], cards: number, tips: number[], backs?: V3[], aims?: V3[]) {
       put(body.node, at, yaw, 0, 0, 0, bend, 0, sway);
       body.node.updateMatrixWorld(true);
       collar.node.position.copy(body.node.position);
@@ -133,7 +140,7 @@ async function reader(ring: Ring) {
         if (full) {
           // It has hold of the card by whichever edge the arm comes from.
           node.updateMatrixWorld(true);
-          on.copy(root).add(a.two.node.position).multiplyScalar(0.5);
+          on.copy(root).lerp(a.two.node.position, 0.75);
           node.worldToLocal(on);
           const x = on.x / 0.42,
             y = (on.y - 0.5) / 0.6 - 0.35,
@@ -158,7 +165,9 @@ async function reader(ring: Ring) {
         else {
           on.set(0, 0, 1).applyQuaternion(a.two.node.quaternion);
           // Palms towards each other, down, and towards itself.
-          out.set(s * Math.cos(yaw) + Math.sin(yaw), 0.6, Math.cos(yaw) - s * Math.sin(yaw));
+          if (aims) on.add(aims[i]).normalize();
+          if (backs) out.copy(backs[i]);
+          else out.set(s * Math.cos(yaw) + Math.sin(yaw), 0.6, Math.cos(yaw) - s * Math.sin(yaw));
           lay(a.bare.node);
         }
       });
@@ -189,6 +198,8 @@ async function make(f: Fight): Promise<Body> {
     mid = new T.Object3D(),
     hands = Array.from({ length: HANDS }, () => new T.Vector3()),
     tips = Array.from({ length: HANDS }, () => 0),
+    backs = hands.map(() => new T.Vector3()),
+    aims = hands.map(() => new T.Vector3()),
     start = new T.Vector3(),
     v = new T.Vector3(),
     w = new T.Vector3(),
@@ -335,6 +346,9 @@ async function make(f: Fight): Promise<Body> {
         lk = 0,
         quick = 7;
       const want = (i: number, side: number, up: number, on: number) => hands[i] && v.copy(f.at).addScaledVector(fwd, on).addScaledVector(left, side).setY(f.floor + up);
+      // Its last card it holds out by itself; the other hand is before its eye.
+      const deals = f.phase === 2 ? 1 : 2,
+        cover: [number, number, number] = [0.6 * look - 0.34, 3.5, 1.42 + 0.05 * Math.sin(time * 2)];
       for (let i = 0; i < HANDS; i++) {
         const s = i % 2 ? -1 : 1,
           r = Math.floor(i / 2);
@@ -342,22 +356,37 @@ async function make(f: Fight): Promise<Body> {
         let side = s * (1.1 + r * 0.42),
           up = 3.9 - r * 0.95 + 0.08 * Math.sin(time * 1.7 + i),
           on = 0.55 + 0.1 * r,
-          tip = 0.05 * Math.sin(time * 2 + i * 1.9);
+          tip = 0.05 * Math.sin(time * 2 + i * 1.9),
+          // Palms towards each other, down, and towards itself.
+          back: [number, number, number] = [s, 0.6, 1],
+          aim = 0;
         if (id === 'low' && busy) [side, up, on] = warn ? [s * (0.8 + r * 0.3), mix(up, 4.3, p), 0.5] : [s * 1.5, 0.5, 0.9];
         else if (id === 'low2' && busy) [side, up, on] = warn ? [s * (0.8 + r * 0.3), mix(up, 4.3, p), 0.5] : [s * 1.5, 0.5, 0.9];
         else if (id === 'pack' && busy) [side, up, on] = warn ? [s * 0.4, mix(up, 4.6, p), 0.7 + r * 0.1] : [s * 0.7, 1, 1.3];
         else if (id === 'row' && busy) [side, up, on] = warn ? [s * 0.5, mix(up, 1, p), mix(on, -0.4, p)] : [s * 0.35, 0.8, 1.9];
         else if ((id === 'fan' || id === 'fence') && busy) {
           const a = f.yaw + (warn ? -0.5 * p : k * Math.PI * 2);
-          if (i < 2) v.set(f.at.x + Math.sin(a) * 1, f.floor + (id === 'fan' ? 1.7 : 0.9), f.at.z + Math.cos(a) * 1);
-        } else if (id === 'grasp' && (busy || (spent && k < 0.6))) [side, up, on] = warn ? [s * (1.5 - r * 0.2), 3.4 - r * 0.5, -0.9 * p] : [s * 0.35, 0.9 + r * 0.4, 2.1];
-        else if (id === 'flail' && busy) [side, up, on] = warn ? [s * 0.5, 4.8, 0.2 - 0.3 * r] : [Math.sin(i * 1.05) * 1.9, 0.5, Math.cos(i * 1.05) * 1.9];
-        else if (id === 'clap' && busy) [side, up, on] = warn ? [s * mix(1, 2.2, p), 2.4, 0.5] : [s * 0.1, 1.6, 1.1];
+          if (i < deals) v.set(f.at.x + Math.sin(a) * (1.2 - i * 0.45), f.floor + (id === 'fan' ? 1.7 : 0.9), f.at.z + Math.cos(a) * (1.2 - i * 0.45));
+          else if (deals < 2 && i < 2) [side, up, on] = cover;
+        } else if (id === 'grasp' && (busy || (spent && k < 0.6))) {
+          // The one with the card keeps it well out of the way. The other five come round you from five sides, as if round a moth.
+          if (i < 1) [side, up, on] = [1.25, 3.7, 0.2];
+          else if (warn) [side, up, on] = [s * (1.5 - r * 0.2), 3.4 - r * 0.5, -0.9 * p];
+          else [[side, up, on], back] = GRASP[i];
+        }
+        else if (id === 'flail' && busy) [side, up, on] = warn ? [s * (0.5 + 0.6 * r), 4.8 - 0.35 * r, 0.45 - 0.4 * r] : [s * Math.sin(0.52 + r * 1.05) * 1.9, 0.5, Math.cos(0.52 + r * 1.05) * 1.9];
+        else if (id === 'clap' && (busy || (spent && k < 0.35))) {
+          // Four of them clap. One has the card, and one is before its eye already.
+          if (i < 2) [side, up, on] = i ? cover : [1.25, 3.7, 0.2];
+          else [[side, up, on], back, aim] = [warn ? [s * mix(1, 2.2, p), 3 - r * 0.6, 0.5] : [s * (spent ? 0.8 : 0.27), 3 - r * 0.8, 1.3], [s, 0, 0], warn ? 0 : 1.6];
+        }
         else if (stage === 'down') [side, up, on, tip] = [s * (0.7 + 0.3 * Math.sin(time * 7 + i)), 0.35 + 0.25 * Math.sin(time * 9 + i * 2), 1.1 + 0.4 * Math.cos(time * 5 + i), 0];
         else if (deaf > 11.5) [side, up, on] = [s * 0.42, 3.5, 0.1];
         else if (dead) [side, up, on] = [s * 0.5, 1.7 - r * 0.2, 0.5];
-        else if (f.phase === 2 && i > 0) [side, up, on] = r === 0 && stage !== 'talks' ? [s * 0.34 + 0.6 * look, 3.5, 1.42 + 0.05 * Math.sin(time * 2)] : [s * (0.9 + 0.1 * r), 2.2 - r * 0.4, 0.7 + 0.1 * Math.sin(time * 6 + i)];
-        if (!((id === 'fan' || id === 'fence') && busy && i < 2)) want(i, side, up, on);
+        else if (f.phase === 2 && i > 0) [side, up, on] = r === 0 && stage !== 'talks' ? cover : [s * (0.9 + 0.1 * r), 2.2 - r * 0.4, 0.7 + 0.1 * Math.sin(time * 6 + i)];
+        if (!((id === 'fan' || id === 'fence') && busy && i < deals)) want(i, side, up, on);
+        aims[i].copy(fwd).multiplyScalar(aim);
+        backs[i].copy(left).multiplyScalar(back[0]).addScaledVector(fwd, back[2]).y = back[1];
         if (first) hands[i].copy(v);
         hands[i].lerp(v, damp(blow ? 34 : quick, dt));
         tips[i] += (tip - tips[i]) * damp(8, dt);
@@ -376,7 +405,7 @@ async function make(f: Fight): Promise<Body> {
       nod += (nd - nod) * d;
       look += (lk - look) * d;
       step += dt;
-      b.stand(v.copy(f.at).setY(f.floor), f.yaw, bend, sway, nod, look, hands, dead ? 1 : cards, tips);
+      b.stand(v.copy(f.at).setY(f.floor), f.yaw, bend, sway, nod, look, hands, dead ? 1 : cards, tips, backs, aims);
       // It has its eye on you, except when it can't bear to.
       const lid = id === 'flail' && busy ? 1 : stage === 'turns' ? 0.5 + 0.5 * Math.sin(time * 14) : dead ? 0.35 : stage === 'asleep' ? -0.2 : stage === 'down' || warn ? -0.16 : f.phase === 2 ? 0.25 : 0;
       shut += (Math.max(lid, blink(time), f.flinch * 0.7) - shut) * damp(26, dt);

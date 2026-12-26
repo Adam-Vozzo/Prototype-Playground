@@ -35,6 +35,9 @@ const HULK = 1.1,
   SEATS = [0.7, -0.7, 0.5, -0.5, 0.95, -0.95, 1.25, -1.25, 1.6, -1.6],
   /** How much further down it looks, to see over one. */
   OVER = [0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84];
+const GAP = 4.5, // metres from wall to wall that can be gone up in leaps
+  SPIN = 3.45, // radians a second it turns at most, to look along between them
+  WIDER = 12; // degrees more it sees while they go up there
 const ROUND = [0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, Math.PI]; // ways to try out of a tight corner
 
 /**
@@ -54,7 +57,8 @@ export function makeCamera(game: Game): Rigging {
     focus = new T.Vector3(), // whoever the picture is shared with
     gaze = new T.Vector3(),
     shove = new T.Vector3(),
-    facade = new T.Vector3(); // the wall they are on, or were on last
+    facade = new T.Vector3(), // the wall they are on, or were on last
+    facing = new T.Vector3(); // the wall the camera stands against
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let boom = 5,
     side = 0.35,
@@ -83,9 +87,12 @@ export function makeCamera(game: Game): Rigging {
     cramped = 0,
     round: number | null = null, // where it is turning, out of a tight corner
     scale = 0, // they are going up a wall, or from one to the other
-    lift = 0, // over them, where there is no room behind them
-    tilt = 0, // looking down at them from there
-    bend = 0, // and further, if they would still be under the edge
+    whirl = 0, // how fast it is turning along between two walls
+    along = false, // that is what it is turning for
+    ahead = 0, // how far round it already stands, before it looks that way
+    tight = false, // it started with its back to the wall they are leaping at
+    spent = false, // it has turned for this climb, and doesn't again
+    open = 0, // and sees wider until they are up
     slack = 1.5, // how far they may jump ahead of it: near as it stands in a tight place, not far, or they go out over the top edge
     offWall = 9, // seconds since they were last on one
     theirs = false, // the hand on the mouse wants it the way it is, for this climb
@@ -254,7 +261,8 @@ export function makeCamera(game: Game): Rigging {
       level = stood = p.pos.y;
       lower = false;
       slack = 1.5;
-      lift = tilt = bend = 0;
+      whirl = ahead = open = 0;
+      along = tight = spent = false;
       boom = (g.tuning as Tuned).camera.back * SIZE;
       home = null;
       fall = lock = grip = aim = talk = show = dread = hang = lying = lead = cramped = flung = scale = hold = 0;
@@ -312,6 +320,7 @@ export function makeCamera(game: Game): Rigging {
       const wall = p.move === 'cling' || p.move === 'ledge' ? p.wallNormal : null;
       offWall = wall ? 0 : p.grounded ? 9 : offWall + dt;
       if (wall) facade.copy(wall);
+      if (offWall > 0.9 && !along) spent = false;
       if (offWall > 0.9) theirs = false;
       else if (turned) theirs = true;
       scale += ((offWall < 0.9 && !foe && !friend && !p.aiming ? 1 : 0) - scale) * damp(6, dt);
@@ -324,12 +333,12 @@ export function makeCamera(game: Game): Rigging {
       // Over a step higher than the one they left, that is their height now: the old one is inside it, and the picture would be of its top.
       slack += (clamp(0.5 * boom - 0.25, 0.1, 1.5) - slack) * damp(14, dt);
       const under = resting ? null : g.solids.ray(spot.copy(p.pos).setY(p.pos.y + 0.4), DOWN, 2.6),
-        low = Math.max(p.pos.y - Math.min(slack, 1.5 - 1.1 * scale) * (1 - lift), under ? Math.min(p.pos.y, p.pos.y + 0.4 - under.distance) : -Infinity);
+        low = Math.max(p.pos.y - Math.min(slack, 1.5 - 1.1 * scale), under ? Math.min(p.pos.y, p.pos.y + 0.4 - under.distance) : -Infinity);
       const want = resting ? p.pos.y - (p.stepped ?? 0) : clamp(level, low, p.pos.y + 0.25);
       level += (want - level) * damp(resting ? 9 : 20, dt);
       at.y += (level - at.y) * damp(resting ? 9 : 16, dt);
       // Never so far behind that the hero leaves the picture.
-      at.y = clamp(at.y, p.pos.y - Math.min(slack + 0.6 * (1 - lift), 2.1 - 1.5 * scale), p.pos.y + 1.2);
+      at.y = clamp(at.y, p.pos.y - Math.min(slack + 0.6, 2.1 - 1.5 * scale), p.pos.y + 1.2);
       const lagX = at.x - p.pos.x,
         lagZ = at.z - p.pos.z,
         lag = Math.hypot(lagX, lagZ);
@@ -381,15 +390,21 @@ export function makeCamera(game: Game): Rigging {
         } else if (home !== null) {
           round = home;
           home = null;
+        } else if (!spent && !along && !p.aiming && !p.grounded && !theirs && idle > (hand ? 0.8 : 0.5) && coming(p)) {
+          // The one time it turns under a hand on the mouse: that lies still, and the hero would be gone behind the lens. A nudge, and it is left alone until they are down.
+          // They are going up between two walls, and here they come at the one it stands against. It turns to look along between them, once, and stays like that for the whole climb.
+          sidle(facing);
+          spent = along;
         } else if (round !== null) {
           const left = turnTo(r.yaw, round),
-            by = left * damp(offWall < 0.9 ? 6.5 : 4, dt);
+            by = along ? (whirl += (clamp(left * 7, -SPIN, SPIN) - whirl) * damp(40, dt)) * dt : left * damp(4, dt);
           r.yaw += by;
-          if (offWall < 0.9) hold -= by;
+          if (offWall < 0.9 || along) hold -= by;
           if (Math.abs(left) < 0.03) round = null;
-        } else if (offWall < 0.9 && !p.aiming && (hand ? idle > 0.8 && !theirs && room(r.yaw, r.pitch, 2.6) < 1.7 * size : idle > 0.5 && room(r.yaw, r.pitch, 2.6) < 2.3)) {
-          // The one time it turns under a hand on the mouse: that lies still, and the hero would be gone behind the lens. A nudge, and it is left alone until they are down.
+        } else if (!spent && offWall < 0.9 && !p.aiming && (hand ? idle > 0.8 && !theirs && room(r.yaw, r.pitch, 2.6) < 1.7 * size : idle > 0.5 && room(r.yaw, r.pitch, 2.6) < 2.3)) {
+          // The same for somebody who is on the wall already, with the camera at their back.
           sidle(facade);
+          spent = along;
         } else if (offWall > 0.9 && idle > (dream && hand ? 4 : flung > 0.2 || dream ? 0.3 : i.device === 'keys' ? 2.5 : 1) && speed > 2 && !p.aiming && (dream || !hand)) {
           // Swing round behind a runner, but not when they run at the camera.
           const gap = turnTo(r.yaw, dream ? leading(p) : headingOf(p.vel));
@@ -422,17 +437,6 @@ export function makeCamera(game: Game): Rigging {
       if (lower) r.pitch += (REST - r.pitch) * damp(3.4, dt);
       const tip = fall * 0.3 * (1 - lock) + (p.move === 'glide' ? 0.08 : 0) - hang * 0.2 + lying * 0.42 - dread * 0.05 - climb * 0.26 - scale * 0.24;
       let pitch = clamp(r.pitch + tip, -1.05, 1.35);
-      // Off one wall and at the camera, which has the other at its back: it goes up over them, and down again once there is room. It never turns for this, and never does it for a plain jump, only for somebody climbing.
-      // A mouse that moves has it at once: all of it stays as far up as it is, and what they do is added, until they are off the walls.
-      const left = turned || theirs;
-      if (!left) {
-        const calmly = p.grounded || !!foe || !!friend || p.aiming,
-          nearing = calmly ? 0 : Math.max(0, -p.vel.x * Math.sin(r.yaw) - p.vel.z * Math.cos(r.yaw)),
-          want = !calmly && offWall < 0.9 ? 1 - T.MathUtils.smoothstep(room(r.yaw, 0, 2.4) - nearing * 0.16, 0.5 * size, 1.5 * size) : 0;
-        lift += (want - lift) * damp(want > lift ? 16 : 6, dt);
-        tilt = Math.max(0, 1.15 - pitch) * lift;
-      }
-      pitch = clamp(pitch + tilt, -1.05, 1.35);
 
       /* where it stands */
       back += (c.aimBack - back) * aim;
@@ -457,7 +461,7 @@ export function makeCamera(game: Game): Rigging {
       lead += (clamp(across * 0.22, -1.8, 1.8) - lead) * damp(3, dt);
       chest.copy(p.pos);
       chest.y += Math.max(0.35, p.height - 0.28);
-      let up = (p.crouch ? c.up * 0.72 : c.up) * (1 - show * (p.move === 'sit' ? 0.55 : 0.12)) * (1 - 0.5 * grip) + 1.1 * size * lift; // held, they are in the middle of it, and so is what has them
+      let up = (p.crouch ? c.up * 0.72 : c.up) * (1 - show * (p.move === 'sit' ? 0.55 : 0.12)) * (1 - 0.5 * grip); // held, they are in the middle of it, and so is what has them
       /* going under something: down with them, and up again once it is through as well */
       stooped = p.height < STAND - 0.1 ? 0 : stooped + dt;
       if (stooped < 1.6 || duck > 0.01) {
@@ -475,7 +479,10 @@ export function makeCamera(game: Game): Rigging {
         up += (DUCK - up) * duck;
         pitch += (Math.min(pitch, bow) - pitch) * duck;
       }
-      behind(r.yaw, pitch, dir);
+      // While it turns along between two walls it goes on ahead, as far as the hero stays in the picture: there is no room to turn first.
+      if (round === null) along = false;
+      ahead += ((along ? further(p, turnTo(r.yaw, round!), pitch, back) : 0) - ahead) * damp(along ? 20 : 8, dt);
+      behind(r.yaw + ahead, pitch, dir);
       g.solids.nudge(pivot.copy(chest), BALL + 0.01);
       reachOut(look.set(at.x, at.y + up + aim * 0.05, at.z));
       reachOut(look.copy(pivot).addScaledVector(right, (side + lead) * (1 - show)));
@@ -498,7 +505,7 @@ export function makeCamera(game: Game): Rigging {
       overs = need > over - 0.02 && need ? 0 : overs + dt;
       if (need > over || overs > 0.5) over += (need - over) * damp(need > over ? 9 : 2, dt);
       pitch = Math.min(1.35, pitch + over);
-      behind(r.yaw, pitch, dir);
+      behind(r.yaw + ahead, pitch, dir);
       let free = g.solids.sweep(pivot, dir, back, BALL);
       // It stays out of water the hero isn't in.
       const pool = dir.y < 0 ? g.solids.zone('water', spot.copy(pivot).addScaledVector(dir, free)) : null;
@@ -510,7 +517,7 @@ export function makeCamera(game: Game): Rigging {
         } else boom += (free - boom) * (dt ? damp(7, dt) : 1);
       } else {
         out += dt;
-        if (out > 0.12 - 0.12 * Math.max(scale, Math.min(1, lift * 4))) boom += (free - boom) * damp(3.2 + aim * 8 + scale * 7 + lift * 12, dt);
+        if (out > 0.12 - 0.12 * scale) boom += (free - boom) * damp(3.2 + aim * 8 + scale * 7, dt);
       }
       // Whatever happens, never inside it.
       const skin = barred ? through(hulk!, r.yaw, pitch, 0.4) : null;
@@ -525,13 +532,7 @@ export function makeCamera(game: Game): Rigging {
       g.camera.position.copy(pivot).addScaledVector(dir, boom);
 
       /* what it looks at */
-      if (!left) {
-        const e = g.camera.position,
-          steep = Math.atan2(e.y - chest.y, Math.max(0.05, Math.hypot(e.x - chest.x, e.z - chest.z))),
-          want = lift > 0.02 ? clamp(steep - T.MathUtils.degToRad(g.camera.fov) * 0.2 - pitch, 0, 1.5 - pitch) : 0;
-        bend += (want - bend) * damp(want > bend ? 30 : 9, dt);
-      }
-      behind(r.yaw, Math.min(1.5, pitch + bend), gaze).negate();
+      behind(r.yaw, pitch, gaze).negate();
       if (dread > 0.01 && !hand) frameBoth(g, 0.5, dread * 0.45, 0);
       if (lock > 0.01 && !(hand && p.seizedBy)) frameBoth(g, 0.5 + 0.5 * (1 - T.MathUtils.smoothstep(boom, 0.8, 2)), lock, 0);
       if (talk > 0.01) frameBoth(g, 0.62, talk, 0.17);
@@ -567,8 +568,11 @@ export function makeCamera(game: Game): Rigging {
       const zoom = c.fov + (calm.matches ? 0 : fast * c.kick * (1 - lock) - (grip * 8 + dread * 5) * narrow) - aim * 9 - (talk * 16 + lock * 10) * narrow;
       fov += (zoom - fov) * damp(fast > 0 ? 9 : 5, dt);
       if (dt === 0) fov = c.fov;
-      const most = 2 * T.MathUtils.radToDeg(Math.atan(Math.tan(T.MathUtils.degToRad(ACROSS + fov - c.fov) / 2) / g.camera.aspect)),
-        seen = Math.min(fov, most);
+      // A hand on the mouse keeps this as it is, too, until they are off the walls.
+      if (!theirs) open = clamp(open + (spent && !calm.matches && !foe && !friend && !p.aiming ? dt / 0.5 : -dt), 0, 1);
+      const wider = WIDER * open * open * (3 - 2 * open);
+      const most = 2 * T.MathUtils.radToDeg(Math.atan(Math.tan(T.MathUtils.degToRad(ACROSS + fov + wider - c.fov) / 2) / g.camera.aspect)),
+        seen = Math.min(fov + wider, most);
       if (Math.abs(g.camera.fov - seen) > 0.01) {
         g.camera.fov = seen;
         g.camera.updateProjectionMatrix();
@@ -601,12 +605,64 @@ export function makeCamera(game: Game): Rigging {
     }
     return shut > 1 ? Math.max(0.45, (near * 0.9) / back) : 1;
   }
+  /** They leap at the camera, with a wall right behind it and another not far before it: up between the two. A jump from the floor counts for somebody who has learned to go from wall to wall. */
+  function coming(p: Game['player']) {
+    const at = -p.vel.x * Math.sin(r.yaw) - p.vel.z * Math.cos(r.yaw);
+    if (at < 1.5 || (offWall > 0.9 && !(p.vel.y > 0 && p.stitches.has('ladder')))) return false;
+    const wall = game.solids.ray(pivot, behind(r.yaw, 0, q), GAP);
+    if (!wall || wall.distance > at * 0.4 + 0.5 || wall.distance + room(r.yaw + Math.PI, 0, GAP) > GAP) return false;
+    if (offWall > 0.9) {
+      // From the floor, only if both go on up: not in a passage with a ceiling, nor over something low.
+      if (game.solids.ray(pivot, UP, 3)) return false;
+      spot.copy(pivot);
+      pivot.y += 2;
+      const high = game.solids.ray(pivot, behind(r.yaw, 0, q), GAP);
+      pivot.copy(spot);
+      if (!high) return false;
+    }
+    facing.copy(wall.normal);
+    tight = wall.distance < 2.1;
+    return true;
+  }
+  /** How far round toward `to` it may stand before it looks that way. */
+  function further(p: Game['player'], to: number, pitch: number, back: number) {
+    let far = 0;
+    for (let n = 1; n <= 12; n++) {
+      const a = (to * n) / 12,
+        free = tight ? 0 : Math.max(0.3, Math.min(boom, room(r.yaw + a, pitch, back)));
+      behind(r.yaw + a, pitch, q);
+      // Right behind them there is a wall: then only on, out of their way.
+      if (tight ? Math.abs(a) < 0.75 : Math.abs(turnTo(r.yaw, Math.atan2(p.pos.x - pivot.x - q.x * free, p.pos.z - pivot.z - q.z * free))) < 0.65) far = a;
+    }
+    return far;
+  }
   /** With their back to another wall there is no standing behind them: look along the two of them, from the side that has room or is nearer. */
   function sidle(n: T.Vector3) {
-    const along = headingOf(n) + Math.PI / 2,
-      worth = (yaw: number) => room(yaw, 0, 3.6) - 0.4 * Math.abs(turnTo(r.yaw, yaw)),
-      best = worth(along) > worth(along + Math.PI) ? along : along + Math.PI;
-    if (Math.abs(turnTo(r.yaw, best)) > 0.1 && room(best, 0, 3.6) > room(r.yaw, r.pitch, 3.6) + 0.3) round = best;
+    const way = headingOf(n) + Math.PI / 2,
+      // Not only from here, but from the other wall and three leaps further up as well: a beam is as good as a wall.
+      over = Math.max(0, room(headingOf(n) + Math.PI, 0, GAP) - 0.4),
+      worth = (yaw: number) => {
+        spot.copy(pivot);
+        let free = room(yaw, 0, 3.6);
+        for (let up = 0; up < 4.5; up += 0.8) {
+          pivot.copy(spot);
+          if (up && game.solids.ray(pivot, UP, up + 0.2)) break;
+          pivot.y += up;
+          free = Math.min(free, room(yaw, 0, 3.6));
+          pivot.addScaledVector(n, over);
+          free = Math.min(free, room(yaw, 0, 3.6));
+        }
+        pivot.copy(spot);
+        return free - 0.4 * Math.abs(turnTo(r.yaw, yaw));
+      },
+      best = worth(way) > worth(way + Math.PI) ? way : way + Math.PI;
+    // Looking along them already, with only a beam in the way: no turning right round for that.
+    const turn = Math.abs(turnTo(r.yaw, best));
+    if (turn > 0.1 && turn < 2.2 && room(best, 0, 3.6) > room(r.yaw, r.pitch, 3.6) + 0.3) {
+      round = best;
+      along = true;
+      whirl = 0;
+    }
   }
   /** Nose to a wall: find the nearest way to turn that has room, or at least more than `now`. */
   function turnOut(now: number) {

@@ -309,7 +309,9 @@ const needleroom: Shape = (m, r) => {
   columns(m, r, 0, 10.8, { r: 0.24, skip: (x, z) => z > 12 && x > 0 && x < 4 });
   // The notice board: cork, wall to wall. The shop was on the other side of it; the notices were for them.
   m.box(0, 0, 10, 22.8, 7.4, 0.8, { tex: 'cork', tint: 0xcfb48c, solid: 'cork' });
-  m.box(0, 7.4, 10, 22.8, 0.3, 1.1, old);
+  // Its capping lies flush, or whoever comes up the face knocks their head on it a hand's breadth from the top. What sticks out is only a bead.
+  m.box(0, 7.4, 10, 22.8, 0.3, 0.8, old);
+  m.box(0, 7.46, 10, 22.76, 0.16, 0.94, { ...old, solid: false });
   // Crates on the far side: whoever comes that way can climb back.
   for (const [x, z, w, h] of [[9.6, 13.6, 3, 1.5], [9.9, 11.5, 2, 3], [7.4, 11.5, 2, 4.5], [4.9, 11.5, 2, 6]] as const) m.box(x, 0, z, w, h, 1.9, { ...old, tint: 0x9a8878 }, 'b');
   // And where the thread goes over, what the shop had by way of stock: one comes down on it, turns to the lamp over the door, and it is two steps to the boards.
@@ -346,14 +348,14 @@ const needleroom: Shape = (m, r) => {
   tube(m, [[2.5, 0.1, 11.2], ...Array.from({ length: 6 }, (_, i): P => [2.3 + (i % 2 ? 0.34 : -0.34) + 0.18 * Math.sin(i * 2.1) + 0.02, 1.2 + i * 1.02, 10.72]), [2.3, 7.72, 10.2]], 0.022, deco({ tex: 'twist', tint: 0xc23a26 }), { n: 4, caps: false });
   // And on this side from notice to notice, round a drawing pin at each, to the one place where it goes over.
   if (!after(r)) {
-    const up: P[] = [[-9.4, 1.5, 9.5], [-8, 2.9, 9.5], [-6.6, 2.3, 9.5], [-5.6, 3.7, 9.5], [-4.7, 4.9, 9.5], [-2.9, 5.3, 9.5], [-2.3, 6.8, 9.5]];
+    const up: P[] = [[-9.4, 1.5, 9.5], [-8, 2.9, 9.5], [-6.9, 2.3, 9.5], [-6.6, 3.9, 9.5], [-5.4, 5, 9.5], [-2.9, 5.3, 9.5], [-2.3, 6.8, 9.5]];
     thread(m, [[-11.9, 0.06, 7.4], [-10.8, 0.06, 8.3], [-9.9, 0.3, 9.3], ...up, [-2.3, 7.74, 9.5], [-1.4, 7.76, 10], [0.6, 7.76, 9.9], [2.3, 7.76, 10.2]], 0.045, 72);
     for (const [x, y] of up) c.tilted(m, x, y, 9.56, 0, -Math.PI / 2, 0, () => turned(m, 0, 0, 0, [[0, 0.1], [0.05, 0.13], [0.09, 0.05]], 8, deco({ tint: 0xc8301e })));
   }
-  // A shelf for the paste pot, half way: one can stand on it and get one's pin back.
-  m.box(-3.6, 4.0, 9.18, 2.4, 0.14, 0.86, { ...old, tint: 0xa08a78 });
-  for (const x of [-4.6, -2.6]) beam(m, [x, 3.3, 9.56], [x, 3.96, 8.86], 0.12, 0.12, deco(old));
-  turned(m, -2.7, 4.14, 9.3, [[0, 0.16], [0.24, 0.19], [0.3, 0.15]], 9, deco({ tex: 'iron', tint: 0x9a8f86 }));
+  // A shelf for the paste pot, half way: one can stand on it and get one's pin back. It hangs to the left of the way up under the thread's end: over it, it would be a roof.
+  m.box(-5.4, 4.0, 9.18, 1.6, 0.14, 0.86, { ...old, tint: 0xa08a78 });
+  for (const x of [-6, -4.8]) beam(m, [x, 3.3, 9.56], [x, 3.96, 8.86], 0.12, 0.12, deco(old));
+  turned(m, -4.95, 4.14, 9.3, [[0, 0.16], [0.24, 0.19], [0.3, 0.15]], 9, deco({ tex: 'iron', tint: 0x9a8f86 }));
   // What came down when they did.
   c.rubble(m, 2.5, 0, 11, 1.1, { tex: 'cork', tint: 0xc9ae88, solid: false }, { n: 9, big: 0.24 });
   k.hooks(m, [-1.2, 1.9, 10.42], [-3.4, 1.9, 10.42], { each: 0.8, coats: 0.4, hold: false });

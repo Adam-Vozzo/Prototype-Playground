@@ -35,10 +35,20 @@ One colour to a room, and it gives the light; steam, stone and timber are pewter
 - The lint in the loft and the patch on the wall are reached with running alone. The plan still says `needs: 'bias'` and `'bias|bell'`.
 
 **After the eye from outside (score/dye-verdict.md), first gate:**
-- `drain.ts` the Red Room emptying before one's eyes. `red.ts` lays the same stones in the same order before and after `#dyer`, only in other colours; the drain waits for the worker's new shape and takes every corner of every stone from the one colour to the other, each in its own time (`turnOf`). So whatever is built in that room must be built in *both* states: if they no longer match it says so in the console, and nothing drains. Lamps, halos and mist go over with it; the air has `turns: 9` in the plan. What one finds on coming back is made from the same arrays.
+- `drain.ts` the Red Room emptying before one's eyes. `red.ts` lays the same stones in the same order before and after `#dyer`, only in other colours; the drain waits for the worker's new shape and takes every corner of every stone from the one colour to the other, each in its own time (`turnOf`). So whatever is built in that room must be built in *both* states: if they no longer match it says so in the console, and nothing drains. Lamps, halos and mist go over with it; the air has `turns: 4.8` in the plan. What one finds on coming back is made from the same arrays.
 - `borne.ts` what bears the stair in the Steam Lift: `haunch` under a flight, `landing` on its consoles, and `chimney`, the wall. All in the wall's own measure.
 - `bay` in `bones.ts`: the wall round a high door, from pier to pier. Seven doors have one: dy-1, -3, -4 in the Mixing Floor, dy-13, -16 in the Red Room, dy-19 in Sluice Head, dy-2 in Vent Foot. `arch: false` where one of the shell's half piers would cut the relieving arch.
 - `d.floorGrate` takes `out: true`: the same grating with nothing burning under it.
+
+**Second gate (the last of the region):**
+- *The drain, measured.* Mean of red over the mean of green and blue, from pictures five times a second: half of it is gone from the air at 3.0 s, the walls 4.4, the floor 8.2, the grate 9.6. None of the four ever gets redder again by more than 0.3 of 255 (before: grate +57.6, floor +39.7 at 6 s). What made it red again was the grading: `look/post.ts` took one colour halfway between the two rooms' fogs; it now grades by both, in their shares. Less motion: three slow fades, air and walls, floor, drain. One may leave by dy-13 or dy-16 at 3 s or at 7 s and come back: it has gone on. Not tried: far away while it still runs, when the stream may make the room anew.
+- *Red comes and goes with one mist only* (`swap` in drain.ts): the shader holds two, other rooms' included, and a pale one with nothing in it took the red one's place.
+- `rail`, `shelf` and `flight` take an `edge`: what a light from below leaves along the underside of a rail. No lamp. The Boiler's gallery uses it, and its pot has the same on its west shoulder; `jambs` in flame.ts is a doorway's inner edge.
+- `fallen` in `cables.ts`: one of the three pieces the tent has lost hangs over the barrel's rim, opposite dy-5. That is what one sees go white from the door. `bolt.ts` draws the whole canvas a second time, added on, and has two live lamps that are off between flashes. The picture at the door goes from 32 to 83 of 255 (it was 42).
+- The lake's fire is drawn by `front` in `soak.ts`, one hedge over all the cells that burn, with a live lamp in the middle of it. Who is burnt, and where, is still up to the cells; their own flames are hidden.
+- `kept` in `sluice.ts`: the red under one ruled line, after `#dyer`. The big mouth has run down the wall in one field with two straight edges.
+- `MAIN` in cellar.ts: from the Steam Lift the steam main now comes into the Kermes Wall in the north-west corner and goes along the west wall, six metres up; in the Weld Vat it goes out through the west wall instead of ending over the dish.
+- The Mixing Floor's stirrers stand on their blades once the vat is empty, on dry stones east of the puddles (a puddle hides the foot, and then it's a board in the air), and lean on the vat's wall.
 
 **The curtain at dy-12, and the lake.** Told: a red trickle runs from the old plug to the wax; chalked beside it, *no sparks*, and that they fall two paces up. Done: a jar of madder broken between the two makes them one, and one stands somewhere else; or, with a flame of one's own, one holds it to the curtain from the dry side of the doorway. That costs nothing, eight fresh pages out of eight, down after 9 s. Being red, or alight, and staying in it costs two hearts in four seconds. A burnt trickle comes up again after 11 s. A curtain comes down once to a page, so `part=wax` and `part=flame` are a run each and not in `part=all`. Of the lake, the check was right and the lake wasn't: its pieces lay in squares and the stumps cut them into ponds. They lie like bricks now, and a fire goes across (7 alight at most).
 - Murrey's danger marks are limewash on wet stone (`bosses/murrey.ts`), and the drained Mixing Floor is stained where each colour ran.
@@ -51,12 +61,12 @@ One colour to a room, and it gives the light; steam, stone and timber are pewter
 | Sluice Head | 13,100 | 15 |
 | Tidemark Street | 19,800 | 15 |
 | Madder Vat | 13,300 | 13 |
-| Weld Vat | 9,800 | 10 |
+| Weld Vat | 10,100 | 10 |
 | Woad Vat | 16,200 | 15 |
-| Wax Room | 18,800 | 9 |
-| Kermes Wall | 11,400 | 14 |
-| Drying Loft | 16,300 | 14 |
-| Boiler | 12,500 | 10 |
+| Wax Room | 19,400 | 9 |
+| Kermes Wall | 11,300 | 14 |
+| Drying Loft | 16,900 | 15 |
+| Boiler | 12,700 | 10 |
 | Steam Lift | 6,200 | 8 |
 | 'Prentice's Room | 5,400 | 11 |
 | Sample Book | 3,500 | 10 |
@@ -67,9 +77,11 @@ All within a third above the old ones, which was the limit set.
 
 **Weak, or not done:**
 - From the floor by dy-3 the Madder Vat is mostly its bank of earth: the picture is up on the rim.
-- The Kermes Wall from its far corner has the steam main across the middle of the picture. Its three built walls are plain.
+- The Kermes Wall's three built walls are plain.
 - The Drying Loft's walls are dun, and from the bath that is most of what one sees.
-- The upper gallery of the Boiler is very dark, on purpose; the pot's shoulder is hard to read from there.
+- The upper gallery of the Boiler is still dark, on purpose; rail, edge and shoulder can be told apart.
+- The lake's fire makes two hedges where a knuckle stands in its way. From the far side, 20 m off, it is still small.
+- In Sluice Head the wheel hides half of the red field from the quay; from the door one sees only the hems and the line far off.
 - Steam Lift, 14.4 up: a gap of 2.2 m on the way. Miss it and one is on the floor again.
 - `loose.mjs` says 4 for Woad: the drums afloat in the vat.
 - Murrey's talk is filmed from behind his back and his portrait is an empty octagon. That is `story/`, not here.

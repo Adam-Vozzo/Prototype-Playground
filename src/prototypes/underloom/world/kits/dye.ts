@@ -429,7 +429,10 @@ export function crane(m: Mason, x: number, y: number, z: number, h: number, o: {
 export const paddle = (m: Mason, x: number, y: number, z: number, long: number, o: { yaw?: number; lean?: number; dye?: Dye } = {}) =>
   tilted(m, x, y, z, o.yaw ?? 0, o.lean ?? 0.3, 0, () => {
     m.box(0, 0, 0, long * 0.16, long * 0.3, 0.1, { ...bears.wood, tint: dyes[o.dye ?? 'red'].stain, cell: 99 });
-    m.bar([0, long * 0.28, 0], [0, long, 0], 0.07, { ...bears.wood, tint: 0xa08c78, cell: 99 }, 6);
+    // The shaft runs on down the blade, and two irons hold the one to the other: without them it is a board in the air.
+    const R = Math.max(0.07, long * 0.0125);
+    m.bar([0, long * 0.04, 0], [0, long, 0], R, { ...bears.wood, tint: 0xa08c78, cell: 99 }, 6, R * 0.8);
+    if (long > 2) for (const y of [0.1, 0.24]) m.box(0, long * y, 0, long * 0.161, long * 0.018, R * 2 + 0.04, deco({ ...bears.iron, cell: 99 }));
     if (long > 2) m.hold([0, long * 0.4, 0], [0, long, 0], 'pole');
   });
 /** Its back to a wall facing +z. */

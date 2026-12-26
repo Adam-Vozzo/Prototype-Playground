@@ -78,7 +78,7 @@ One wall is made again; the other five rooms get the one thing their sentence wa
 - **Turn:** The middle of the bridge: the wheel fills the sky and the fall shines through its spokes. One looks at one's hands, and they are red too.
 - **Rest:** Left of the slope, under the low end of the vault: boots, none of them pairs, linen on a rail, and a tap with a white board behind it. It comes off.
 - **Leave:** At the head of the stair, where the steam is lightest. Looking back there is the whole of it: wheel, slope, red pool, and the green dark one came up out of.
-- *After `#dyer`:* the water comes clear, and the wheel, which has nothing left to do, goes round.
+- *After `#dyer`:* the water comes clear, and the wheel, which has nothing left to do, goes round. On all that stood in it there is red now up to one line, as straight as the blue one next door.
 - *The Mordant* keeps to the quay. It is whatever colour it last slept in.
 
 ## Tidemark Street
@@ -104,7 +104,7 @@ One wall is made again; the other five rooms get the one thing their sentence wa
 - **Turn:** The light comes from underneath. He has been standing over it for longer than the room has been black.
 - **Rest:** None. The dark behind the piers is the nearest thing to it.
 - **Leave:** Past him.
-- *As he gives up:* ten seconds, and one stands in it. Day comes in under the vaults, and the red goes down the walls in front of it to its line; it runs in along the grooves; and what is left goes down the drain from its edge to its middle. Then he punts himself back to his place on it.
+- *As he gives up:* twelve seconds, and one stands in it. The air clears first, from the top; and the red goes down the walls in front of it to its line; it runs in along the grooves; and what is left goes down the drain from its edge to its middle. Then he punts himself back to his place on it.
 - *After `#dyer`:* the light has gone down the drain with everything else. A pale room, larger than one thought, with a wine line round it at three metres, and the door to Sluice Head open.
 - *The danger marks* are limewash on wet stone here: the one thing in the room that isn't red.
 
@@ -162,7 +162,7 @@ One wall is made again; the other five rooms get the one thing their sentence wa
 
 *A tent of cables, every one of them sagging to the same white rod over black water, and every few seconds it lets go.*
 
-- **Enter:** Low down, in the dark, by the side of a barrel as high as a house. Overhead something goes white, and the whole tent is there, and is gone.
+- **Enter:** Low down, in the dark, by the side of a barrel as high as a house. A torn piece of canvas hangs down the staves in front of one. It goes white, and the whole tent is there, and is gone.
 - **Question:** What was that?
 - **Steps:** Follow the porcelain, which is all one can see between two flashes: up the stair to the rim, or round the barrel to the pump.
 - **Turn:** On the rim, when it lets go: rod, cables, water and drums, all of it lit from the one place.

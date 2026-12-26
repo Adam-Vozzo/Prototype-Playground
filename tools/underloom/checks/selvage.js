@@ -34,6 +34,12 @@ const parts = {
     await d.use();
     await d.wait(1);
     if (!d.g.save.taken['se-notion-first']) d.fail('the thimble is not taken');
+    // She has something to say about it. Heard out, or whatever comes next begins in the middle of her talk.
+    // (With --hud off nothing on the screen can have the keys, and she would go on talking for ever: so it is clicked, and the last answer is always the way out.)
+    const leave = () => document.querySelector('.ul-talk .ul-talk-choices:not([hidden]) .ul-answer:last-child, .ul-talk:not(:has(.ul-answer)) .ul-talk-label')?.click();
+    d.each.push(leave);
+    await d.until(() => !d.g.ui.busy, 40, 'Oakum to finish');
+    d.each.splice(d.each.indexOf(leave), 1);
   }],
   /** The fourth bell: over the rail and back. */
   bell: ['running', ['#arrived'], async (d) => {
@@ -57,13 +63,16 @@ const parts = {
     await d.go([[-8, 0, 12.6]]);
     await d.until(() => has(d, '#drained'), 25, 'the wash to go down');
   }],
-  /** The page in the harbour-master's hut, and the lint in the eye of the rope. */
+  /** The lint in the eye of the rope. There is no floor in the eye: one walks out to the end of the rope and off it, through the lint and into the net. */
   below: ['running', ['#arrived'], async (d) => {
     if (!(await d.start('selvage.undercroft', 'se-hatch'))) return;
-    const at = d.w.here.marks?.('se-lint-moor')?.[0]?.at;
-    await d.find([at ?? d.w.here.p(12.4, 5.6, -13)], 'the eye of the rope');
-    await d.wait(0.6);
-    if (!d.g.save.taken['se-lint-moor']) d.fail('the lint in the eye is not taken');
+    const lint = d.g.things.all.find((e) => e.planned === 'se-lint-moor')?.pos.clone();
+    if (!lint) return d.fail('no lint in the eye');
+    if (!(await d.find([d.w.here.p(13.4, 14.6, -6)], 'the end of the rope'))) return;
+    await d.reach(lint.clone().setY(lint.y - 1.9), '', null, { near: 0.3, auto: false, most: 4 });
+    if (!(await d.until(() => d.g.save.taken['se-lint-moor'], 4, 'the lint in the eye'))) return;
+    if (!(await d.until(() => d.p.grounded, 8, 'something to land on'))) return;
+    if (d.at.y < 5) d.fail(`the net has not caught anybody: ${d.at.y.toFixed(1)}`);
   }],
   /**
    * She lifts her foot, one walks home, and from the town one goes out to the Berth: the shuttle comes in, one gets on, and it goes somewhere.

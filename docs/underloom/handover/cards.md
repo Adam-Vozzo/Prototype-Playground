@@ -42,6 +42,7 @@ Checked all six doors from both sides, walked the upper edges and corners, and c
 ## The Reader's head and hands, 27 December
 
 - `bosses/reader-head.ts` makes them, `bosses/reader.ts` moves them. The brass funnel sits over its right eye, the left one has dried shut. What is lit is a dome of its own (`lightOf`); the iris slides over it towards the hero (`gaze`), and two lids move by their points (`shutLids`). The eye is wide at the door and in every warning, tired in the last chapter, shut for the flail.
+- Every hand has a place of its own in every blow of the last chapter: the card is held high and to one side, one hand is before the eye, four clap or reach. `stand(…, backs, aims)` in `reader.ts` says which way the back of an empty hand is turned and how far it is bent at the wrist. No two hands come nearer than 0.15 m, measured along palm and fingers over whole moves.
 - A hand has the card by whichever edge its arm comes from. An arm that is too short keeps its card on it, so a card may hang up to half a metre short of where the pose says. Hits don't look at any of this.
 - The blinking goes by the clock. Never ask `f.rand` for something that is only to look at: the fight's dice would fall otherwise.
 
