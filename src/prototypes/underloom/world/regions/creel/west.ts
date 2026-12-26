@@ -449,19 +449,19 @@ const shapes: Shapes = {
     }
     // One comes in from the town at a run, and the cage has no far side. So at that floor there is a rail round it, on a joist from wall to wall.
     const [gx, gz] = [cx - hole - 0.2, cz + hole + 0.14];
-    beam(m, [gx, 55.6, -7.4], [gx, 55.6, 7.4], 0.22, 0.3, { ...post, foot: 0 });
+    beam(m, [gx, 57.6, -7.4], [gx, 57.6, 7.4], 0.22, 0.3, { ...post, foot: 0 });
     // The quay's own boards, on both sides of the cage.
     deck(m, gx, -4.4, 7.42, cz - hole, stops[1], { open: 'e', joist: false });
     deck(m, gx, gz, 7.42, 5.3, stops[1], { open: 'e', joist: false });
-    railing(m, [[7.3, 56, -4.3], [gx, 56, -4.3], [gx, 56, cz - hole]], { ...rail, h: 1.35 });
-    railing(m, [[gx, 56, gz], [gx, 56, 5.2], [7.3, 56, 5.2]], { ...rail, h: 1.35 });
+    railing(m, [[7.3, 58, -4.3], [gx, 58, -4.3], [gx, 58, cz - hole]], { ...rail, h: 1.35 });
+    railing(m, [[gx, 58, gz], [gx, 58, 5.2], [7.3, 58, 5.2]], { ...rail, h: 1.35 });
     // Behind the cage only a rope, or one would see the town for the first time over a fence.
-    tube(m, [[gx, 57.1, cz - hole], [gx, 56.86, cz], [gx, 57.1, gz]], 0.03, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 4 });
-    m.clip(gx, 56, cz, 0.1, 1.35, hole * 2, 'wood');
-    bobbin(m, 5.2, 56, -3.1, 1.5, { tint: threads[0] });
-    clutter(m, 5.6, 56, 4.3, 0.2, ['crate', 'jar'], { tint: 0xb8905c, wide: 1.6, n: 3 });
+    tube(m, [[gx, 59.1, cz - hole], [gx, 58.86, cz], [gx, 59.1, gz]], 0.03, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 4 });
+    m.clip(gx, 58, cz, 0.1, 1.35, hole * 2, 'wood');
+    bobbin(m, 5.2, 58, -3.1, 1.5, { tint: threads[0] });
+    clutter(m, 5.6, 58, 4.3, 0.2, ['crate', 'jar'], { tint: 0xb8905c, wide: 1.6, n: 3 });
     // A red thread that somebody has let run: up the shaft, over the edge, and away across the quay.
-    tube(m, [[gx + 0.3, 40, 2.9], [gx + 0.36, 55.4, 2.9], [gx + 0.4, 56.14, 2.98], [gx + 0.9, 56.06, 3.2], [5.6, 56.05, 2.7], [6.6, 56.05, 3], [8.1, 56.07, 3.3]], 0.05, deco({ tex: 'twist', tint: RED, uv: 0.5 }), { n: 4 });
+    tube(m, [[gx + 0.3, 40, 2.9], [gx + 0.36, 57.4, 2.9], [gx + 0.4, 58.14, 2.98], [gx + 0.9, 58.06, 3.2], [5.6, 58.05, 2.7], [6.6, 58.05, 3], [8.1, 58.07, 3.3]], 0.05, deco({ tex: 'twist', tint: RED, uv: 0.5 }), { n: 4 });
     // What the cage runs on, and what lets it down.
     for (const x of [cx - 1.1, cx + 1.1]) m.box(x, lo - 1.4, cz - hole - 0.12, 0.16, 104 - lo + 1.4, 0.16, { tex: 'iron', tint: 0x9a8468, solid: 'metal', cell: 8 }, 'tb');
     for (const z of [cz - 1.2, cz + 1.2]) tie(m, [-7.4, 105.4, z], [7.32, 105.4, z], 0.7);
@@ -485,7 +485,7 @@ const shapes: Shapes = {
     clutter(m, 3.2, lo, 6, 0.3, ['crate', 'crate', 'basket', 'jar'], { tint: 0xb8905c, wide: 3, n: 6 });
     racked(m, r, 's', -7, 7, lo, 38, 2.6);
     // On the boards it runs past somebody has painted every metre, and a longer line at every fifth, so that one can see how fast it is going.
-    for (let y = lo + 1; y < 56; y++) {
+    for (let y = lo + 1; y < 58; y++) {
       const five = (y - lo) % 5 === 0;
       m.quad([e_, y, five ? -2.6 : 1.4], [e_, y, five ? 3.6 : 2.6], [e_, y + (five ? 0.3 : 0.14), five ? 3.6 : 2.6], [e_, y + (five ? 0.3 : 0.14), five ? -2.6 : 1.4], { tex: 'plain', tint: 0xf0d8a8, solid: false, cell: 9, glow: 0.18 });
     }

@@ -36,6 +36,8 @@ const ways: [number, number, number][] = [
 ];
 /** And where the goods quay joins her, on the west side of the bow. */
 const QUAY = [-41.5, -32];
+/** How high that quay is over her deck. It goes on over the whole of her bow. */
+export const WHARF = 2;
 export const boards: Coat = { tex: 'plank', tint: 0x9a8264, uv: 3, solid: 'wood', cell: 2.6 };
 
 /** What of the deck lies under the terrace: from and to along z, and how far in. */
@@ -162,8 +164,8 @@ export function heddle(k: Kit) {
   });
   m.at(x, 0, z, heddleYaw, () => k.drip([-1, EYE + 9.2, 0.6], [1.4, EYE + 8.9, 0.6], 5, 'strands', 0xe8dcc0));
   // Four lines from the bow to its foot. They have never been anything but tight.
-  for (const [q, r] of [[-7.4, -42.4], [-11.6, -38.4], [-3.2, -46], [-14.6, -34.6]] as const) {
-    m.bar([q, 0.4, r], [x, EYE - b - 2, z], 0.09, { tex: 'rope', tint: tint.rope, solid: false, cell: 9 }, 5);
-    k.stood(q, 0, r, [[0, 0.3], [0.3, 0.22], [0.7, 0.2], [0.75, 0.34], [0.9, 0.34]], 8, { tex: 'iron', tint: tint.iron, solid: 'metal', cell: 9 });
+  for (const [q, r] of [[-7.4, -42.4], [-11.6, -38.4], [-3.2, -46], [-14.6, -35.4]] as const) {
+    m.bar([q, WHARF + 0.4, r], [x, EYE - b - 2, z], 0.09, { tex: 'rope', tint: tint.rope, solid: false, cell: 9 }, 5);
+    k.stood(q, WHARF, r, [[0, 0.3], [0.3, 0.22], [0.7, 0.2], [0.75, 0.34], [0.9, 0.34]], 8, { tex: 'iron', tint: tint.iron, solid: 'metal', cell: 9 });
   }
 }

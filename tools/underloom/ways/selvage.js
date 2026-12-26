@@ -116,7 +116,7 @@ const roundStave = [[3, 35, 5.2], [-0.4, 35, 5.2]];
 
 /** The lace gate goes up for whoever comes from the quay, and only then is there a way on through it. */
 const home = [
-  [-14, 0, -38.6], [-2.4, 0, -36.4], [2, 0, -33.4],
+  [-18, 2, -39.6], [-12.4, 2, -40.6], [-6, 2, -41.6], [0, 2, -39.4], [1.4, 0, -33],
   async (d) => {
     const up = await d.until(() => d.g.save.flags['gate.goods'], 6, 'the lace gate');
     await d.wait(2.2);
@@ -133,7 +133,7 @@ const out = [
     return await d.wait(2.4), true;
   },
   up([2, 0, -26], 'the lace gate'),
-  [2, 0, -34], [-12, 0, -38.4], [-21, 0, -39.7],
+  [1.4, 0, -33], [0, 2, -39.4], [-6, 2, -41.6], [-12.4, 2, -40.6], [-21, 2, -39.7],
 ];
 
 const all = {

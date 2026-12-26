@@ -71,6 +71,6 @@ export const LANES: [number, number, number, number][] = [[20, 2, 15, 0xe6dcc4],
 /** The Thread Bridge: nine threads, from the rail they start at, over the tower, to the Dowager's door. `z` of each is (i - 4) * apart. */
 export const THREADS = { n: 9, apart: 1.5, one: { a: [8.1, 41.9, 0], b: [-19.8, 27.1, 0] } as Run, two: { a: [-19.8, 21.9, 0], b: [29.2, 4.1, 0] } as Run };
 /** The hoist: the cage's middle, its side, and where it stops: the Run, Selvage, the head. */
-export const CAGE = { x: 5.3, z: 0.3, size: 3.4, stops: [30, 56, 98] };
+export const CAGE = { x: 5.3, z: 0.3, size: 3.4, stops: [30, 58, 98] };
 /** The landings of the zigzag: height, and which side of the shaft. An eye hangs over the lip of each. */
 export const LANDINGS: [number, 1 | -1][] = [[39, 1], [48, -1], [57, 1], [66, -1], [77, 1], [88, -1], [98, 1]];

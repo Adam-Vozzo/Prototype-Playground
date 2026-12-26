@@ -1,7 +1,7 @@
 /** Who lives in the town, what lies about in it, and what is worked by hand. */
 import * as T from 'three';
 import type { Coat, P } from '../../../areas/mason';
-import { GATE, gateLeaf } from '../../../areas/selvage/gates';
+import { GATE, gateLeaf, hinge } from '../../../areas/selvage/gates';
 import { loft, SEAT, SUMMIT, TOP } from '../../../areas/selvage/heights';
 import { wire } from '../../../areas/selvage/hull';
 import { Kit, lampShape, leafShape, tint } from '../../../areas/selvage/kit';
@@ -58,7 +58,10 @@ export const town: Live = async (r) => {
   glows.show(m.group);
   await r.breath();
   const hung = await limbs(r),
-    gate = m.place(m.part(() => gateLeaf(k), true), GATE.x, 0, GATE.z).node,
+    leaves = [-1, 1].map((s) => {
+      const part = m.part(() => gateLeaf(k, s), true);
+      return { s, node: m.place(part, ...hinge(s)).node, mover: part.mover! };
+    }),
     lever = levers(r);
   await r.breath();
   const small = belongings(r);
@@ -80,18 +83,24 @@ export const town: Live = async (r) => {
   await nibs(r);
   blind(r);
 
-  // Whoever comes to it from the quay finds it going up: it lets things in, and it was never told about out. From then on it stands open.
+  // Whoever comes to it from the quay finds it opening: it lets things in, and it was never told about out. From then on it stands open.
   const opened = () => !!(game.save.flags['gate.goods'] || game.save.flags['gate.sampler']);
   let open = opened() ? 1 : 0,
     puff = 0,
     supper = false;
-  const base = gate.position.y,
+  // They swing towards the quay, and are nothing to run into while they do.
+  const swing = (to: number) => {
+      for (const l of leaves) {
+        l.node.rotation.y = -l.s * to * 1.36;
+        l.mover.solid = to === 0 || to === 1;
+      }
+    },
     smoke = new T.Vector3(),
     spout = r.p(13.5, 9.35, -1.3),
     flues = r.marks('flue').map((f) => f.at),
     sill = r.p(GATE.x, 0, GATE.z),
     up = new T.Vector3(0.1, 1, 0.05);
-  gate.position.y = base + open * GATE.h;
+  swing(open);
 
   r.every((dt) => {
     // From one end of town to the other they are a few pixels each, and not worth drawing.
@@ -101,17 +110,17 @@ export const town: Live = async (r) => {
 
     const p = game.player.pos,
       far = sill.z - p.z;
-    if (!lever.up && far > 0.3 && far < 9 && Math.abs(p.x - sill.x) < 5 && Math.abs(p.y - sill.y) < 3) {
+    if (!lever.up && far > 0.3 && far < 13 && Math.abs(p.x - sill.x) < 5 && Math.abs(p.y - sill.y) < 3) {
       game.save.flags['gate.goods'] = 1;
       lever.up = true;
     }
     // Once it has been up, it is up to the lever.
     if (!lever.asked && opened()) lever.asked = lever.up = true;
     const was = open;
-    open += Math.min(dt / 2, Math.max(-dt / 1.4, (lever.up ? 1 : 0) - open));
+    open += Math.min(dt / 3.2, Math.max(-dt / 2.4, (lever.up ? 1 : 0) - open));
     if (open !== was) {
       const ease = open * open * (3 - 2 * open);
-      gate.position.y = base + ease * (GATE.h - 0.1);
+      swing(ease);
       lever.arm.rotation.x = 0.7 - 1.4 * ease;
       if ((was === 0 || was === 1) && game.time > 1) game.sound.play('gate', smoke.copy(sill).setY(sill.y + 2));
     }
@@ -204,7 +213,7 @@ function belongings(r: Room): Entity[] {
   for (const [x, y, z, n] of [
     [11.3, 15, -14.4, 8], // ridge of the drying house
     [-20.4, 0.2, 3.6, 4], // behind the toll house
-    [-5.6, 0.2, -36.4, 6], // the prow, outside the fence
+    [-7, 2.2, -37.6, 6], // up on the wharf, by the cart
     [-21.9, 6.2, 12.3, 4], // over the arch
     [loft.x - 0.8, SUMMIT + 0.3, loft.z + 0.6, 6], // the thimble
     [-15.4, TOP + 0.3, -23.2, 4], // behind the loft
