@@ -5,7 +5,8 @@
  *   part=all      the first five, one after another
  *   part=soak     dye.ventfoot   red dries and catches, blue conducts, yellow has no grip, the tap takes it all off, and what it costs
  *   part=pumps    dye.woad       nothing by itself; a shocked animal only makes them cough; a blue hero starts them, and lives
- *   part=wax      dye.madder     without a flame of your own: red, a spark, a run to the leak, and the curtain is down
+ *   part=wax      dye.madder     a jar of red between spark and leak: the curtain is down and it cost nothing; standing in it costs
+ *   part=flame    dye.madder     a flame of one's own (knows=running+catch+wick), held to the curtain with dry feet: down, and it cost nothing
  *   part=lake     dye.madder     a spark crosses it as a front; the middle of a stump is safe
  *   part=jars     dye.woad       a jar of woad broken in the gap is wire enough; a jar of madder at your feet is all over you
  *   part=things   any            every planned item, bed and reader of every room is there, before and after (&events=dyer,pumps)
@@ -122,23 +123,47 @@ if (parts.includes('jars') && !d.late()) {
     want(on('#pumps'), `a jar of woad in the gap, and nobody near: the pumps start after ${t.toFixed(1)} s`);
   }
 }
-if (parts.includes('wax') && !d.late()) {
+// A room whose curtain is down stays that way for as long as the page does: one run each for this and the next.
+if (parts.includes('flame') && !d.late()) {
+  const down = () => !!g.save.rooms['dye.madder']?.['wax:dy-12'];
   await d.start('dye.madder');
   g.cheats.god = false;
-  const spark = mark('sparks', 0);
-  // Nothing left on her from the room before: blue under red is too wet to burn.
+  await put(at(-20.7, 0.05, 3.5), 0.4);
+  whole();
+  p.yaw = -Math.PI / 2;
+  p.flame = true;
+  let t = 0;
+  for (; !down() && t < 8; t += 0.1) await d.wait(0.1);
+  want(down(), `a flame held to it: down after ${t.toFixed(1)} s`);
+  want(p.hp >= p.hpMax - 1, `and it cost ${p.hpMax - p.hp} (${tint()})`);
+  p.flame = false;
+}
+if (parts.includes('wax') && !d.late()) {
+  const down = () => !!g.save.rooms['dye.madder']?.['wax:dy-12'],
+    again = async () => (delete g.save.rooms['dye.madder']?.['wax:dy-12'], await d.start('selvage.town'), await d.start('dye.madder'), (g.cheats.god = false));
+  // As one is told: a jar between the spark and the leak, and stand somewhere else.
+  await again();
+  await put(at(-8.7, 0.05, -18.8), 0.3);
+  whole();
+  want(!down(), 'left alone, the curtain is up');
+  const jar = g.things.all.find((x) => x.name === 'madder-jar-0' && !x.gone);
+  jar.pos.copy(at(-15.2, 0.4, -0.7));
+  jar.hit({ kind: 'strike', damage: 1, from: p, dir: new T.Vector3(0, -1, 0), at: jar.pos.clone(), knock: 0 }, g);
+  let t = 0;
+  while (!down() && t < 30) (await d.wait(0.1), (t += 0.1));
+  want(down(), `a jar for a fuse: the curtain is down after ${t.toFixed(1)} s`);
+  want(p.hp === p.hpMax, `and it cost ${p.hpMax - p.hp}`);
+  // And whoever brings the fire on their own back, and stays in it, is told that they shouldn't.
+  await again();
   await put(at(-20.4, 0.05, -14), 1.4);
   await put(at(4, 6, 0), 0.5);
-  log.push('from the lake: ' + tint());
   whole();
-  await put(spark.clone().setY(at(0, 0.05, 0).y), 0.2);
-  let t = 0;
-  while (p.matter.heat < 1 && t < 14) (await d.wait(0.1), (t += 0.1));
+  await put(mark('sparks', 0).setY(at(0, 0.05, 0).y), 0.2);
+  for (t = 0; p.matter.heat < 1 && t < 14; t += 0.1) await d.wait(0.1);
   want(t < 13.5, `a spark finds her after ${t.toFixed(1)} s`);
-  await d.go([[-15.4, 0, 3.4]]);
-  await d.wait(9);
-  want(!!g.save.rooms['dye.madder']?.['wax:dy-12'], 'and the curtain is down');
-  want(p.hp > 0, `it cost ${p.hpMax - p.hp} of ${p.hpMax}`);
+  await d.go([[-15.4, 0, 2.6]]);
+  await d.wait(4);
+  want(p.hp < p.hpMax, `standing in it, alight, for 4 s: ${p.hpMax - p.hp} of ${p.hpMax}`);
 }
 if (parts.includes('lake') && !d.late()) {
   await d.start('dye.madder');
