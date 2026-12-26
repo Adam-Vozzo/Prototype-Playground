@@ -9,183 +9,22 @@
  * whoever goes round by the edge, more than 12 m from the middle, and the doors stay open for anybody who has had enough.
  */
 import * as T from 'three';
-import type { Coat, Mason, P } from '../areas/mason';
+import type { Coat } from '../areas/mason';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
 import { mists, type Mist } from '../look/air';
-import { piece } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
 import { under } from './moves';
+import { him } from './pike-body';
 
-const skin = (tint: number, more: Coat = {}) => ({ tex: 'silk', tint, cell: 99, solid: false, ...more }) as const satisfies Coat,
-  back = skin(0x4e5c3c),
-  flank = skin(0x8d9c5e),
-  spot = skin(0xc9cf94),
-  belly = skin(0xded8ba),
-  fin = skin(0xa8643c, { double: true }),
-  palate = skin(0xf2c4b4, { double: true }),
-  tooth = { tex: 'plain', tint: 0xf4efdc, cell: 99, solid: false } as const satisfies Coat,
-  gold = { tex: 'plain', tint: 0xe9b84a, cell: 99, solid: false } as const satisfies Coat,
-  black = { tex: 'plain', tint: 0x14161a, cell: 99, solid: false } as const satisfies Coat;
+const tooth = { tex: 'plain', tint: 0xf4efdc, cell: 99, solid: false } as const satisfies Coat,
+  gold = { tex: 'plain', tint: 0xe9b84a, cell: 99, solid: false } as const satisfies Coat;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k,
   ease = (k: number) => k * k * (3 - 2 * k);
-/** Joints of its back, how far between them, and how high it carries its head. */
-const N = 9,
-  SEG = 0.9,
-  LOW = 1.05,
+/** How high it carries its head. */
+const LOW = 1.05,
   /** Nearer the middle than this, and it wants to know what you taste of. */
   KEEP = 12;
-const SIDES = [1, -1] as const;
-
-/** All of it: a head with jaws, and a body that goes where the head has been. */
-function him(m: Mason, group: T.Object3D) {
-  const head = new T.Group(),
-    jaw = [new T.Group(), new T.Group()],
-    rows: [number, number, number][] = [[0, 0.56, 0.56], [0.9, 0.7, 0.74], [2.2, 0.8, 0.88], [3.6, 0.76, 0.82], [5, 0.54, 0.58], [6.2, 0.28, 0.36], [7, 0.13, 0.26]],
-    n = 12;
-  group.add(head);
-  head.add(...jaw);
-  head.rotation.order = 'YXZ';
-  const hang = (build: () => void, on: T.Object3D) => {
-    const q = piece(m, build);
-    q.node.position.set(0, 0, 0);
-    on.add(q.node);
-    return q;
-  };
-  // A bill, in two halves: the top one flat, the bottom one longer.
-  const bill: [number, number, number][] = [[-0.05, 0.57, 0.56], [0.5, 0.52, 0.42], [1.2, 0.4, 0.24], [1.9, 0.36, 0.15], [2.2, 0.2, 0.05]],
-    half = (up: 1 | -1, long: number) => {
-      const pt = (i: number, a: number): P => {
-        const [z, w, h] = bill[i],
-          t = (a / 6) * Math.PI;
-        return [Math.cos(t) * w, up * Math.sin(t) * h, z * long];
-      };
-      for (let i = 1; i < bill.length; i++) {
-        for (let a = 0; a < 6; a++) {
-          const f: [P, P, P, P] = [pt(i - 1, a), pt(i - 1, a + 1), pt(i, a + 1), pt(i, a)];
-          m.quad(...(up > 0 ? f : ([...f].reverse() as typeof f)), up < 0 ? (a > 0 && a < 5 ? belly : flank) : a > 0 && a < 5 ? back : flank);
-        }
-        const [z0, w0] = bill[i - 1],
-          [z1, w1] = bill[i];
-        m.quad([-w0, up * 0.01, z0 * long], [w0, up * 0.01, z0 * long], [w1, up * 0.01, z1 * long], [-w1, up * 0.01, z1 * long], palate);
-      }
-      for (const s of SIDES)
-        for (let i = 0; i < 7; i++) {
-          const z = 0.5 + i * 0.26,
-            j = bill.findIndex(([q]) => q >= z),
-            [z0, w0] = bill[j - 1],
-            [z1, w1] = bill[j],
-            w = mix(w0, w1, (z - z0) / (z1 - z0)) * 0.9;
-          m.bar([s * w, 0, z * long], [s * w * 0.94, -up * (i % 2 ? 0.17 : 0.27), z * long + 0.03], 0.05, tooth, 4, 0.008);
-        }
-    };
-  const upper = hang(() => {
-    half(1, 1);
-    for (const s of SIDES) {
-      m.lathe(s * 0.45, 0.24, 0.42, [[0, 0.07], [0.05, 0.17], [0.2, 0.2], [0.32, 0.13], [0.36, 0]], 9, gold);
-      m.lathe(s * 0.56, 0.32, 0.47, [[0, 0.03], [0.05, 0.09], [0.14, 0.09], [0.2, 0]], 7, black);
-    }
-  }, jaw[0]);
-  hang(() => half(-1, 1.08), jaw[1]);
-  const body = m.part(() => {
-    const pt = (i: number, a: number): P => {
-      const [s, w, h] = rows[i],
-        t = (a / n) * Math.PI * 2;
-      return [Math.sin(t) * w, Math.cos(t) * h, -s];
-    };
-    for (let i = 1; i < rows.length; i++)
-      for (let a = 0; a < n; a++) {
-        const q = Math.min(a, n - 1 - a);
-        m.quad(pt(i, a), pt(i, a + 1), pt(i - 1, a + 1), pt(i - 1, a), q < 2 ? back : q < 4 ? ((i + q) % 2 ? spot : flank) : belly);
-      }
-    m.poly([[0, 0.5, -4.7], [0, 1.35, -5.5], [0, 1.2, -6.1], [0, 0.3, -6.2]], fin);
-    m.poly([[0, -0.4, -4.9], [0, -1.05, -5.6], [0, -0.95, -6.1], [0, -0.3, -6.2]], fin);
-    m.poly([[0, 0.2, -6.8], [0, 1.1, -8.3], [0, 0.35, -7.8], [0, 0, -7.6]], fin);
-    m.poly([[0, -0.2, -6.8], [0, -1.05, -8.3], [0, -0.35, -7.8], [0, 0, -7.6]], fin);
-    for (const s of SIDES) m.poly([[s * 0.55, -0.35, -0.4], [s * 1.3, -0.7, -1], [s * 1.1, -0.75, -1.4], [s * 0.6, -0.4, -0.9]], fin), m.poly([[s * 0.6, -0.55, -3.4], [s * 1.15, -0.95, -3.9], [s * 0.95, -0.95, -4.3], [s * 0.55, -0.55, -3.9]], fin);
-  });
-  m.place(body, 0, 0, 0);
-  body.node.rotation.set(0, 0, 0);
-  body.node.position.set(0, 0, 0);
-  body.skin.uniforms.uThin.value = 0;
-  const meshes = body.node.children.map((o) => {
-      o.frustumCulled = false;
-      const { geometry: geo } = o as T.Mesh;
-      return { geo, at: (geo.attributes.position.array as Float32Array).slice(), nor: (geo.attributes.normal.array as Float32Array).slice() };
-    }),
-    P = Array.from({ length: N + 1 }, () => new T.Vector3()),
-    line = Array.from({ length: N + 1 }, () => ({ at: new T.Vector3(), on: new T.Vector3(), left: new T.Vector3(), up: new T.Vector3() })),
-    a = new T.Vector3(),
-    c = { at: new T.Vector3(), left: new T.Vector3(), up: new T.Vector3(), on: new T.Vector3() },
-    now = { open: 0, roll: 0 };
-  let fresh = true,
-    wag = 0;
-  return {
-    head,
-    upper,
-    P,
-    now,
-    fresh: () => void (fresh = true),
-    /** `at`: the back of its head. `sway`: metres its tail goes to and fro; `beat`: how fast. */
-    step(dt: number, at: V3, yaw: number, pitch: number, want: { open?: number; roll?: number; sway?: number; beat?: number; curl?: number }, quick: number) {
-      const d = damp(quick, dt);
-      now.open += ((want.open ?? 0) - now.open) * d;
-      now.roll += ((want.roll ?? 0) - now.roll) * damp(5, dt);
-      wag += dt * (want.beat ?? 3);
-      head.position.copy(at);
-      head.rotation.set(-pitch, yaw, now.roll);
-      jaw[0].rotation.x = -now.open * 0.5;
-      jaw[1].rotation.x = now.open * 0.62;
-      head.updateMatrixWorld(true);
-      // The body goes where the head has been.
-      P[0].copy(at);
-      const dirX = Math.sin(yaw),
-        dirZ = Math.cos(yaw);
-      for (let i = 1; i <= N; i++) {
-        if (fresh) P[i].copy(P[i - 1]).add(a.set(-dirX * SEG, 0, -dirZ * SEG));
-        a.copy(P[i]).sub(P[i - 1]);
-        // A neck doesn't bend all at once, and the further back the freer.
-        a.normalize().lerp(c.on.set(-dirX, -pitch * 0.5, -dirZ), i === 1 ? 0.7 : 0.12 / i);
-        if (want.curl) a.add(c.on.set(dirZ, 0, -dirX).multiplyScalar(want.curl * 0.09 * (i / N)));
-        P[i].copy(P[i - 1]).addScaledVector(a.normalize(), SEG);
-      }
-      fresh = false;
-      const sway = want.sway ?? 0.35;
-      for (let i = 0; i <= N; i++) {
-        const l = line[i],
-          to = P[Math.max(0, i - 1)],
-          fro = P[Math.min(N, i + 1)];
-        l.on.copy(to).sub(fro).normalize();
-        l.left.set(l.on.z, 0, -l.on.x).normalize();
-        l.up.crossVectors(l.on, l.left);
-        l.at.copy(P[i]).addScaledVector(l.left, Math.sin(wag - i * 0.62) * sway * (i / N) ** 1.4);
-        if (now.roll) l.left.applyAxisAngle(l.on, now.roll * (1 - (i / N) * 0.5)), l.up.applyAxisAngle(l.on, now.roll * (1 - (i / N) * 0.5));
-      }
-      for (const { geo, at: rest, nor } of meshes) {
-        const p = geo.attributes.position as T.BufferAttribute,
-          q = geo.attributes.normal as T.BufferAttribute;
-        for (let i = 0; i < p.count; i++) {
-          const s = clamp(-rest[i * 3 + 2] / SEG, 0, N - 1e-3),
-            j = Math.floor(s),
-            k = s - j,
-            [l0, l1] = [line[j], line[j + 1]];
-          for (const e of ['at', 'left', 'up', 'on'] as const) c[e].lerpVectors(l0[e], l1[e], k);
-          const over = Math.max(0, -rest[i * 3 + 2] - N * SEG),
-            [x, y] = [rest[i * 3], rest[i * 3 + 1]],
-            [nx, ny, nz] = [nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]];
-          p.setXYZ(i, c.at.x + c.left.x * x + c.up.x * y - c.on.x * over, c.at.y + c.left.y * x + c.up.y * y - c.on.y * over, c.at.z + c.left.z * x + c.up.z * y - c.on.z * over);
-          q.setXYZ(i, c.left.x * nx + c.up.x * ny + c.on.x * nz, c.left.y * nx + c.up.y * ny + c.on.y * nz, c.left.z * nx + c.up.z * ny + c.on.z * nz);
-        }
-        p.needsUpdate = q.needsUpdate = true;
-      }
-    },
-    dispose() {
-      head.removeFromParent();
-      body.node.removeFromParent();
-      for (const { geo } of meshes) geo.dispose();
-    },
-  };
-}
 
 /** The bottom, under its mark. */
 const bottom = (r: Ring) => {
@@ -197,7 +36,7 @@ const bottom = (r: Ring) => {
 async function make(f: Fight): Promise<Body> {
   const { ring, game } = f,
     home = bottom(ring),
-    he = him(ring.m, game.scene as unknown as T.Object3D),
+    he = await him(ring, game.scene as unknown as T.Object3D),
     murk: Mist = { box: ring.box.clone(), color: new T.Color(0x35574f), amount: 0 },
     spots = { head: new T.Object3D(), body: new T.Object3D(), tail: new T.Object3D() },
     pos = new T.Vector3(),
@@ -208,7 +47,8 @@ async function make(f: Fight): Promise<Body> {
     lunge = 0,
     round = 1,
     y = LOW,
-    heat = 0,
+    /** Red to the gills. */
+    red = 0,
     thick = 0,
     /** Seconds that its jaws are still propped. */
     propped = 0,
@@ -413,9 +253,9 @@ async function make(f: Fight): Promise<Body> {
       y += (high - y) * damp(id === 'drop' && busy ? 60 : 3.4, dt);
       lunge = blow ? out : lunge + (out - lunge) * damp(9, dt);
       pos.set(f.at.x + Math.sin(f.way) * lunge, base + y, f.at.z + Math.cos(f.way) * lunge);
-      heat += ((id === 'gulp' && busy ? 0.8 : 0) - heat) * damp(6, dt);
-      he.upper.skin.uniforms.uHeat.value = heat;
-      he.step(dt, pos, yaw, pitch, want, quick);
+      red += ((id === 'gulp' && busy ? 0.7 : 0) - red) * damp(6, dt);
+      want.red = red;
+      he.step(dt, pos, yaw, pitch, Object.assign(want, { floor: base }), quick);
       spots.head.position.set(0, 0, 0.7).applyMatrix4(he.head.matrixWorld);
       spots.body.position.copy(he.P[3]);
       spots.tail.position.copy(he.P[7]);
@@ -431,7 +271,7 @@ async function make(f: Fight): Promise<Body> {
       f.at.copy(home.at);
       f.yaw = f.way = home.yaw;
       y = 3;
-      lunge = heat = propped = 0;
+      lunge = red = propped = 0;
       fed = false;
       he.fresh();
     },
@@ -513,8 +353,8 @@ const plan: BossPlan = {
     mark('pike', 0, 0, -4, 0);
   },
   /** Going round, higher up. It looks, and goes on. */
-  after(r) {
-    const he = him(r.m, r.game.scene as unknown as T.Object3D),
+  async after(r) {
+    const he = await him(r, r.game.scene as unknown as T.Object3D),
       home = bottom(r),
       at = home.at.clone(),
       wide = Math.min(r.box.max.x - r.box.min.x, r.box.max.z - r.box.min.z) / 2 - 5;
