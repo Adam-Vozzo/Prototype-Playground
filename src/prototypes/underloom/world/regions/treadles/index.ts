@@ -99,6 +99,9 @@ const lives: Lives = {
   },
   async chapel(r) {
     wet(r, 0.8);
+    // Full: over the sill, down to their lamps and what is red between them. Run out: down the inside of the tower, by the wool.
+    if (r.flag('#treadler')) glance(r, 'tr-8', Math.PI, 0.95);
+    else glance(r, 'tr-8', 2.5, 0.62);
     weights(r);
     r.read('tr-pews', r.p(9, 2, 1), { title: 'Pews', sort: 'FOR LARGE KNEES', text: 'Eight lamps to a pew and eight pews. All of them are lit and none of them is anybody. The cushions have dents in.' }, 2);
     await person(r, 'snell', r.mark('snell'));
@@ -185,6 +188,8 @@ const lives: Lives = {
     ebb(r);
     // West, up the beach, to what is red.
     glance(r, 'tr-17', -1.2, -0.08);
+    // In from the Roll: along the stitches, and down through where they gape.
+    glance(r, 'ro-treadles', 0, 0.42);
     r.read('tr-roll', r.p(-2, 18, -8), { title: 'A Wall', sort: 'IT IS CLOTH', text: 'It curves away overhead and does not come back. This is only the outside of it. Everything that was ever woven is on the inside, in order, and heavy.' }, 5);
     await life(r);
   },

@@ -218,8 +218,8 @@ function street(m: Mason, r: ShapeKit) {
     m.lamp(x + 0.3, top + 1.4, z, 0xff9a50, 6, 1.6);
     r.halo(x + 0.3, top + 1.1, z, 0xffa860, 1.3, 0.6, 0.3);
   }
-  // Lamps down the middle of it.
-  for (const [x, y, z, p] of [[-16.6, HIGH, -3.2, 2.4], [-1.4, MID, 3, 2.2], [9.4, 0, -3.4, 2], [19.4, 0, 3.4, 2]]) light(m, r, x, y, z, 4.6, { reach: 14, power: p });
+  // Lamps along it. The third stands in a gap between two houses, off the line home: swum past close to, its shade was all one saw.
+  for (const [x, y, z, p] of [[-16.6, HIGH, -3.2, 2.4], [-1.4, MID, 3, 2.2], [8.75, 0, 6.5, 2.2], [19.4, 0, 3.4, 2]]) light(m, r, x, y, z, 4.6, { reach: 14, power: p });
   tramcar(m, r, -4.6, MID + 0.1, 0.4, { yaw: Math.PI + 0.05, lit: true, long: 8.4 });
   for (const [x, h, e] of [[-18.4, 12.6, 1.6], [-7.4, 10.8, 2], [13.4, 9.4, 2.4]]) festoon(m, r, [x, h, -6], [x + e, h - 0.4, 6.8], 6, { sag: 1.1 });
   pillarBox(m, 1, MID, 3.6);

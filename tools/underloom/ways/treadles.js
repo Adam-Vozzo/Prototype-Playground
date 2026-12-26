@@ -125,7 +125,7 @@ export default {
       async (d) => {
         if (surface(d) < 20) return true;
         if (!(await heavy(d))) return false;
-        return d.go([[-13.7, 17.2, 6.3], [-13.7, 0, 3.4, 'drop']]);
+        return d.go([[-13.7, 10.8, 6.3], [-13.7, 0, 3.4, 'drop']]);
       },
       (d) => d.walk('tr-13', 'walk'),
     ],
