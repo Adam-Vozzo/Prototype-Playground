@@ -127,11 +127,19 @@ async function make(f: Fight): Promise<Body> {
   core.skin = he.skin;
   core.focus = (o) => o.copy(pos).setY(f.floor + 1.9);
   // For the scene when it is over. He has a stool with him.
-  let sits = false;
+  let sits = false, grace = 0;
   Object.assign(core, { play: (act: string) => void (act === 'sit' && (sits = true)) });
 
   return {
     core,
+    waitsForHero(dt) {
+      // Let the ordinary rescue put her back on the last safe stitch.
+      // The curtain takes another .35 s to clear after the midpoint.
+      if (f.hero.pos.y < game.area.floor || (grace > 0 && game.ui.busy)) grace = 1.35;
+      else grace = Math.max(0, grace - dt);
+      if (grace > 0) tape.node.visible = false;
+      return grace > 0;
+    },
     roam(dt) {
       const p = f.hero.pos,
         to = Math.atan2(p.x - f.at.x, p.z - f.at.z),
@@ -282,6 +290,7 @@ async function make(f: Fight): Promise<Body> {
       f.yaw = f.way = home.yaw;
       lunge = high = heat = 0;
       sits = false;
+      grace = 0;
       for (const q of more) q.k = 0;
     },
     dispose() {
