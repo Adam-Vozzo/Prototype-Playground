@@ -146,7 +146,7 @@
 <text x="467" y="306" text-anchor="end" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Press</text>
 <text x="479" y="349" text-anchor="end" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Bed</text>
 <path d="M482 346L507 361" stroke="#476573" stroke-width="1" fill="none" />
-<text x="556" y="398" text-anchor="middle" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Selvage, Before</text>
+<text x="556" y="398" text-anchor="middle" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">The square</text>
 <circle cx="502" cy="263" r="9" fill="#192f3c" stroke="#192f3c" stroke-width="1"/>
 <text x="502" y="267" text-anchor="middle" font-size="12" fill="#fcf8ec" font-weight="700" font-family="Segoe UI" letter-spacing="0">B</text>
 <path d="M580 282L603 263" stroke="#476573" stroke-width="1" fill="none" />
