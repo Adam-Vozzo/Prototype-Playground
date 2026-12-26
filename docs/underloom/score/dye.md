@@ -48,6 +48,15 @@ Judged from four pictures each by the game's own camera (26 December) and the wa
 
 Nothing has to be cut. If something must be, the Steam Lift is the one nobody would ask after.
 
+## The third phrase: three vats and the wax
+
+Four rooms that share a wall with one another and must not share anything else. Each is the inside of a different thing, and one does something else in it. No arches, no arcades, no piers: those belong to the road round Sluice Head.
+
+- **The Madder Vat** is a cave of roots: the plant the red was boiled out of comes down through the roof as thick as houses, bends over the lake and drinks; one *crosses*, from knuckle to knuckle, while sparks look for somewhere to fall. Low, warm, earth. The lake is the only light.
+- **The Weld Vat** is the inside of a copper dish with the lid on: floor and roof are two smooth curves that nearly touch at the edge, varnished sour yellow; there isn't a corner in it, and one doesn't walk, one *is poured*. Wide and flat, one ring of daylight round the knob.
+- **The Woad Vat** is a tent of cables over black water: every one of them sags to the same rod, and every few seconds it lets go, and for as long as that lasts one sees how big the room is; one *closes a gap*. Tall and dark, and then not.
+- **The Wax Room** is the inside of a candle: walls that have run, thin enough in places to see a flame through, round a well of light; one *burns* the ways open and climbs. A shaft, pale all over, and the only one where the walls give the light.
+
 ## Sluice Head
 
 *A drain where three colours used to leave, and only the red still does: it falls out of the wall behind a stopped wheel as big as a house, and it is the light of the room.*
