@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { thing } from '../../../game/registry';
 import type { V3 } from '../../../game/types';
+import type { Creature } from '../../../fauna/creature';
 import type { Room } from '../../types';
 import { beam, deco, tau, tube, turned } from '../../kits/common';
 import { bobbin, threads, turnedWood } from '../../kits/creel';
@@ -224,7 +225,108 @@ export function queue(r: Room) {
   }, true);
   r.m.place(walls, 0, 0, 0);
 }
+/**
+ * One who should have been in the queue long ago: out of the hall's south end, past whoever has just come in, and off to Vacant Possession along `way`, never so far
+ * ahead that one loses it. There the shutter is down. It knocks, and looks round, until somebody it opens for comes along. No more of them once the queue has moved.
+ */
+export function late(r: Room, way: [number, number][]) {
+  const { game } = r;
+  if (game.save.taken['head-gaff']) return;
+  const shell = many(r, 1, () => tenant(r.m, 0x2fc4b0)),
+    door = r.game.world?.doors?.get('cr-4'),
+    line = way.map(([x, z]) => r.p(x, 0, z)),
+    upTo = [0];
+  for (let i = 1; i < line.length; i++) upTo.push(upTo[i - 1] + line[i].distanceTo(line[i - 1]));
+  const end = upTo[upTo.length - 1],
+    spot = (s: number, out: V3) => {
+      const i = Math.max(1, upTo.findIndex((u) => u >= Math.min(s, end)));
+      return out.copy(line[i - 1]).lerp(line[i], (Math.min(s, end) - upTo[i - 1]) / (upTo[i] - upTo[i - 1]));
+    },
+    pos = line[0].clone(),
+    ahead = new T.Vector3();
+  let s = 0,
+    pace = 0,
+    yaw = 0,
+    duck = 0,
+    step = 0,
+    knock = 0,
+    fresh = true,
+    size = 1.1;
+  r.onEnter(() => void (fresh = true));
+  r.every((dt) => {
+    if (size <= 0) return;
+    const hero = game.player.pos;
+    if (fresh) {
+      // Whoever comes in by another door meets it further along.
+      fresh = false;
+      let near = Infinity;
+      if (s < end - 2) for (let u = 0; u < end - 8; u += 1.5) if (spot(u, ahead).distanceTo(hero) < near) (near = ahead.distanceTo(hero)), (s = Math.max(0, u + (u < 12 ? 0 : 5)));
+    }
+    const far = spot(s, pos).distanceTo(hero),
+      through = s >= end && !!door?.clear,
+      last = line[line.length - 1],
+      behind = hero.distanceTo(last) < pos.distanceTo(last),
+      want = s >= end ? 0 : far < 6 || behind ? 9 : far < 9 ? 6.2 : far < 13 ? 3.2 : 0;
+    pace += (want - pace) * Math.min(1, dt * 6);
+    s += pace * dt;
+    // In a hurry it doesn't duck. It has only time for that when it stands.
+    const down = pace < 1 && far < 2.6 && !through ? 1 : 0;
+    duck += (down - duck) * Math.min(1, dt * 8);
+    if (through) {
+      s += dt * 7.5;
+      size = s > end + 3.4 ? 0 : 1.1;
+      if (!size) return void shell.hide(0);
+    }
+    spot(s, pos);
+    spot(s + 0.8, ahead).sub(pos).setY(0);
+    if (s >= end - 0.8) ahead.copy(line[line.length - 1]).sub(line[line.length - 2]).setY(0);
+    if (through) pos.addScaledVector(ahead.normalize(), s - end);
+    // Waiting, it looks round to see what keeps them; before the door it looks at the door, and now and then round.
+    const waits = pace < 0.6 && !through,
+      round = waits && (s < end || (game.time * 0.4) % 1 > 0.62);
+    let d = (round ? Math.atan2(hero.x - pos.x, hero.z - pos.z) : Math.atan2(ahead.x, ahead.z)) - yaw;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    yaw += d * Math.min(1, dt * 9);
+    const was = Math.floor(step / Math.PI);
+    step += dt * (through ? 16 : waits ? (round ? 7 : 0) : 6 + pace * 1.7);
+    const hop = Math.abs(Math.sin(step)) * (waits ? 0.1 : 0.17) * (1 - duck);
+    if (Math.floor(step / Math.PI) > was) game.sound.play('step-wood', pos, { gain: 0.35, pitch: 1.7 });
+    if (waits && s >= end && !round && (knock -= dt) < 0) {
+      knock = 1.25;
+      game.sound.play('quill.knock', pos, { gain: 0.9 });
+    }
+    e.set(waits ? 0 : 0.12, yaw, Math.sin(step) * (waits ? 0.05 : 0.13), 'YXZ');
+    shell.put(0, mat.compose(v.copy(pos).setY(pos.y + hop), turn.setFromEuler(e), scale.set(size, size * (1 - 0.18 * duck), size * (1 - 0.3 * duck))));
+    e.order = 'XYZ';
+  });
+}
+
 const mat = new T.Matrix4();
+
+/**
+ * A Snips with a nest. It lets nobody near it: whoever comes within eight metres on the same floor is screamed at and dived at. All it wants is one
+ * snip out of a scarf, though. It has that, or they are gone, and it goes and hangs itself up again.
+ */
+export function jealous(r: Room, nest: V3) {
+  const { game } = r,
+    minds = (c: Creature) => c.species === 'snips' && !c.dead && !!c.den && c.den.distanceTo(nest) < 0.5;
+  let content = 0,
+    look = 0;
+  r.off(game.bus.on('hit', (e) => void (e.target === game.player && e.result === 'hurt' && minds(e.hit.from as Creature) && (content = game.time + 40))));
+  r.every((dt) => {
+    if ((look -= dt) > 0) return;
+    look = 0.2;
+    const hero = game.player.pos,
+      far = hero.distanceTo(nest),
+      near = far < 8 && Math.abs(hero.y - nest.y) < 3.5;
+    for (const e of game.things.all) {
+      const c = e as Creature;
+      if (!e.tags.has('creature') || !minds(c)) continue;
+      if (game.time < content || far > 14) c.opinions.delete(game.player.id);
+      else if (near) c.opinions.set(game.player.id, -0.9);
+    }
+  });
+}
 
 /**
  * Two hundred Snips asleep on a line: folded, all facing south. A noise wakes the ones near it, each of those wakes its neighbours, and so it runs along the
