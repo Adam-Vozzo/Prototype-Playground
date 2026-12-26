@@ -260,13 +260,12 @@ function hanks(m: Mason) {
           pieces = pieces.flatMap(([lo, hi, t]): [number, number, boolean][] => (g.hi <= lo || g.lo >= hi ? [[lo, hi, t]] : [[lo, g.lo - 0.05, false], [g.hi - 0.6 + rnd() * 0.5, hi, t]]));
       for (const [lo, hi, tied] of pieces) if (hi - lo > (tied ? 3.4 : 1.4)) one(a, w, lo, hi, q, tint, tied);
     }
-  // What they are looped over, and the line that keeps them to it.
-  for (const y of [78.3, 45.3, 17.6])
-    for (const [q, h, w, coat] of [[WALL - 0.42, 0, 0.3, { ...peg, tint: blend(OAK, air(y), 0.3) }], [WALL - 1.22, -1.1, 0.15, { tex: 'twist', tint: 0xd89c64, solid: false, cell: 99, glow: 0.2 } as Coat]] as const)
-      for (let i = 0; i < 48; i++) {
-        const [a, b] = [i * 7.5, i * 7.5 + 7.5];
-        if (!gaps.some((g) => g.lo < y && g.hi > y - 1.4 && [-360, 0].some((o) => b + o > g.a + 1 && a + o < g.b - 1))) c.tube(m, [at(a, y + h - (i % 2) * 0.14, q), at(b, y + h - ((i + 1) % 2) * 0.14, q)], w, coat, { n: 4, caps: false });
-      }
+  // The line that keeps them to the wall.
+  for (const y of [77.2, 44.2, 16.5])
+    for (let i = 0; i < 48; i++) {
+      const [a, b] = [i * 7.5, i * 7.5 + 7.5];
+      if (!gaps.some((g) => g.lo < y + 1 && g.hi > y - 0.3 && [-360, 0].some((o) => b + o > g.a + 1 && a + o < g.b - 1))) c.tube(m, [at(a, y - (i % 2) * 0.14, WALL - 1.22), at(b, y - ((i + 1) % 2) * 0.14, WALL - 1.22)], 0.15, { tex: 'twist', tint: 0xd89c64, solid: false, cell: 99, glow: 0.2 }, { n: 4, caps: false });
+    }
 }
 
 /** The wall behind the hemp, round, with its openings; and what is let into it: back to the square of the room, floor, sides and roof. */
@@ -347,6 +346,8 @@ function ground(m: Mason) {
   // Its lip, bound with rope, and its throat.
   c.tube(m, c.ring(0, 0.02, 0, HOLE + 0.05, { n: 48 }), 0.24, { tex: 'twist', tint: HEMP, solid: false, cell: 99, glow: 0.12 }, { n: 6, caps: false });
   for (let j = 0; j < 4; j++) c.turned(m, 0, -1 * (j + 1), 0, [[0, HOLE - 0.3 * (j + 1)], [0.5, HOLE - 0.3 * j - 0.45], [1, HOLE - 0.3 * j]], 40, { tex: 'roving', tint: blend(0xb09478, DEEP, 0.22 * j), solid: false, glow: 0.1 + j * 0.05 }, { inner: true, caps: false });
+  // The lake's north wall stands a little this side of the edge.
+  m.quad([-10, -3.9, -7.1], [10, -3.9, -7.1], [10, -3.9, -10], [-10, -3.9, -10], { ...flat(0x2c6a62, 0.4), double: true });
   // A net over it, so that nobody goes the short way: a line from the lip to the ring, sixteen times, and five round.
   const cord: Coat = { tex: 'twist', tint: 0xf8e2b8, solid: false, cell: 99, glow: 0.3 };
   for (let i = 0; i < 20; i++) m.bar(at(i * 18, 0, HOLE), at(i * 18, -0.1, 1.15), 0.05, cord, 3);
@@ -508,7 +509,11 @@ function mouths(m: Mason, r: ShapeKit) {
   let_in(m, GAPS.fray, { ...dim, tint: 0x4c5064 }, { ...dim, tint: 0x4c5064 });
   panel(m, r, 'w', -3, 9, 33.4, 39.6, () => ({ ...timber, solid: false, tint: 0x7c7c90 }));
   lamp('th-9', 2.6, -2.4, 0x9fb6ff);
-  for (const [s, h, tint] of [[-1, 9, 0x8088a8], [1, 11, 0x9098b4]] as const) k.weave(m, D('th-9')[0] + 1.9 + s * 0.12, 39.6 - h, D('th-9')[2] + s * 3.3, 3, h, { yaw: Math.PI / 2, tint, belly: 0.4, holes: 1, foot: false, solid: false });
+  for (const [dz, wide, long, tint] of [[-4.2, 1.5, 7.4, 0x6c7498], [-2.9, 1.3, 4.6, 0x8890b4], [2.7, 1.2, 5.2, 0x7c84a8], [3.9, 1.6, 8.6, 0x646c90]] as const) {
+    const [x, , z] = D('th-9'),
+      row = (t: number): [P, P] => [[x + 1.7 + Math.sin(t * 5 + dz) * 0.22, 39.4 - t * long, z + dz - (wide / 2) * (1 - t * 0.3)], [x + 1.7 + Math.sin(t * 5 + dz + 0.7) * 0.22, 39.4 - t * long - (t === 1 ? 0.7 : 0), z + dz + (wide / 2) * (1 - t * 0.2)]];
+    for (let i = 0; i < 4; i++) m.quad(row((i + 1) / 4)[1], row((i + 1) / 4)[0], row(i / 4)[0], row(i / 4)[1], { tex: 'roving', tint: c.shade(tint, i % 2 ? 1 : 0.92), glow: 0.2, solid: false, cell: 99, double: true });
+  }
   // The Drifts: white, and it has been blowing in.
   let_in(m, GAPS.fringe, { ...dim, tint: 0xd8c8bc }, { ...dim, tint: 0xc0b0a4 });
   const f = D('th-7');
@@ -627,8 +632,8 @@ export function ropewalk(m: Mason, r: ShapeKit) {
 
   /* Light: what comes up out of the hole, on the point of the bob and the underside of everything; the evening; a little from the roof. */
   m.lamp(0, -3, 0, 0x4fe0c8, 21, 4.6);
-  m.lamp(0, 2.6, 0, 0x48dcc0, 15, 2.6);
-  r.halo(0, 0.6, 0, 0x4fdcc4, 17, 0.42, 0.1);
+  m.lamp(0, 2.6, 0, 0x48dcc0, 17, 5);
+  r.halo(0, 0.6, 0, 0x3fe0c4, 22, 0.75, 0.1);
   // Its own lamps, upside down in black water.
   for (let i = 0; i < 9; i++) r.halo(...at(i * 40 + 13, -24.5, 5.4 + ((i * 5) % 3) * 1.5), 0xffd08c, 1.5 - (i % 3) * 0.3, 0.8, 0.12);
   m.lamp(-14, 27, 4, 0xffc27c, 34, 2.6);

@@ -1,7 +1,7 @@
 # The Thrums (first region)
 
 ## What this is
-Eighteen rooms, the first hours of the game: `src/prototypes/underloom/world/regions/thrums/`. Shapes (pure, run in a worker): `opening.ts` names the first three, which have a file each (`bag.ts` heap, `comb.ts` combings, `well.ts` stair); `road.ts` tollroad, and it names the two before it, `knot.ts` and `slip.ts`; `air.ts` flat shapes in a haze that is a wall; `hub.ts` ropewalk, weights, garden, bell pull, west fray; `east.ts` warrens, fringe, jaw run, gallery; `deep.ts` long drop, landing, runoff. `dress.ts` and `bits.ts` are my own building pieces, `palette.ts` the light of each room, `index.ts` what lives and moves (the live half), `things.ts` its parts, `bag.ts` the Heap, which is the inside of a rag bag.
+Eighteen rooms, the first hours of the game: `src/prototypes/underloom/world/regions/thrums/`. Shapes (pure, run in a worker): `opening.ts` names the first three, which have a file each (`bag.ts` heap, `comb.ts` combings, `well.ts` stair); `road.ts` tollroad, and it names the two before it, `knot.ts` and `slip.ts`; `air.ts` flat shapes in a haze that is a wall; `walk.ts` ropewalk; `hub.ts` weights, garden, bell pull, west fray; `east.ts` warrens, fringe, jaw run, gallery; `deep.ts` long drop, landing, runoff. `dress.ts` and `bits.ts` are my own building pieces, `palette.ts` the light of each room, `index.ts` what lives and moves (the live half), `things.ts` its parts, `bag.ts` the Heap, which is the inside of a rag bag.
 Beside them: `world/plan/thrums.ts` (doors, items, palettes by room), `tools/underloom/ways/thrums.js` (ways the walking driver can't think of), `docs/underloom/score/thrums.md` (the architect's score: first job below).
 
 ## The first five
@@ -19,6 +19,15 @@ All made anew in the soft look. What must stay, and what is weakest in each:
 
 5. **Slipway.** Done anew, 26 December (`slip.ts`). Ribs that meet at a keel, haze between them, the red ship from x -29.5 to 10.5 with its deck at y 9, and the run in pale wood, plank for plank where it was. Must stay: the lane of the lift (z 0.6, from (26, 0.35) to (-26.6, 32)), the drop into both nets, 1.02 m under the yard at x -1.4, the gate's place. Each trestle lies on two ribs (`RIBS`). Weakest: the lift's own posts stand between the camera and whoever rides it; the shapes in the gate are flat, and near enough that one sees it when one goes along the wall; the far east end of the floor is plain.
 
+## The Ropewalk
+Done anew, 26 December (`walk.ts`); all 56 pairs of doors walked by the scripted hero. 44,500 triangles, 15 draws, about 1.5 s.
+- **The hole.** Round, 9.5 m, under the bob, with a net over it that bears (`m.clip`). What one sees through it is the real Drowned Landing, drawn by `r.show('thrums.landing', true)`: whatever is changed there is seen from here. Its box begins 4 m under this floor; the throat between is this room's. The green is `low` in the palette, a lamp, a halo and a `beam` in the live half.
+- **The hemp** hangs on a circle of 22.9; `GAPS` says by angle and height where it opens, and the wall, the line and the alcoves behind follow from that. A new opening is a line in `GAPS` and a `let_in`.
+- **The road.** `turnY`, `R` and `STRETCHES` are what `ways/thrums.js` walks by: change them together. To touch, it is the tops of the boards, a slab under them (follow the boards' own division, or the faces cross and flicker), a belly and two shut ends; the strands are only to look at. The first gap is 7 degrees: at 10 the scripted hero missed it.
+- **Must stay**: the marks at the foot of `ropewalk()`, the decks' sizes, the pen (5.2 m, 3.6 wide inside), the fold at z -1.4 from 42 to 74.
+- **Both windows are painted** on a plane just behind the wall; the outside of the Heap isn't drawn from here. If the holes move: `anatomy/holes.mjs`, or their light on the outside is in the wrong place.
+- **Weakest:** from the bucket the hole itself can't be seen, only its light; the sun lights little but the air; the hemp is stiff and does not move; the lead is plain from close by; the wood round the bed's corner is dark.
+
 After each: four pictures (enter, turn, rest, leave), write the weakest thing down, mend that, then the next room.
 
 ## How the Toll Road got to where it is
@@ -33,15 +42,14 @@ After each: four pictures (enter, turn, rest, leave), write the weakest thing do
 9. Picture at 160 px in grey. If the way on isn't the brightest or the longest line, back to 5.
 
 ## Where it stands
-- **Walkable, all 18**, every door reached (`through.js`, real input; Heap to Toll Road last driven after furnishing). **Finished to the bar: none.** Nearest: Knot, Slipway, Toll Road. Middling: Ropewalk, Weights, Garden, Gallery, Warrens, Jaw Run, Runoff, Long Drop, Landing, Bell Pull. Plainest: West Fray and Fringe (region's default green, no palette of their own; the lights moving in the dark of West Fray aren't built).
+- **Walkable, all 18**, every door reached (`through.js`, real input; Heap to Toll Road last driven after furnishing). **Finished to the bar: none.** Nearest: Knot, Slipway, Toll Road. Middling: Weights, Garden, Gallery, Warrens, Jaw Run, Runoff, Long Drop, Landing, Bell Pull. Plainest: West Fray and Fringe (region's default green, no palette of their own; the lights moving in the dark of West Fray aren't built).
 - `room.mjs`: nothing wrong in 18. `pink.mjs`: nothing bare; thin edges in tollroad 23 m, westfray 20 m (awning at (6, 4.4, 0.6), 0.2 thick, make it 0.6), fringe 4 m, stair 2 m.
-- Ropewalk is at its limits: 43,500 triangles, 16 draws, 1.5 s. Not driven again since the lamps on its handrail (posts aren't solid).
 - **Broken or unproved for the walking driver:** landing tr-door > th-20 (the other five pairs pass; with the lake at 10.5 the quay at 1.5 is under water, with it low a jump at (14, 1.5, 7) falls short: give it two ways by the height of the water, then see whether a person can do it); ropewalk `th-patch-bob` (way: from the road at about (-15.3, 35.3, 5.6) with catch by the ring (-4.2, 31, 4.4) to the bob's cap (0, 25.8, 6.4)); gallery `th-pin-gallery` (needs its way by the rings written down, hoard at (21, 15, 5)); combings `th-lint-1` and stair `th-page-stair` "aren't there" at once on arrival, probably asked before the live half has laid them.
 - **Really broken:** westfray `th-patch-rag` at (-17, 14, 12) has no floor under it. Hang a bale there (`k.fascine` from `cable(-17, 12)`).
 - **Never tried from end to end by me:** the Snarl fight, lifting th-hatch, the dr-road scene, item dy-14, the small Tangle by the Runoff.
 
 ## What I was in the middle of
-Nothing half done in the first five. Next: the Toll Road from its door, then West Fray's lights (Glims at different heights, walking off), then Ropewalk's corners (hanks of hemp, no post seen from top to bottom), then the Gallery.
+Nothing half done in the first five. Next: the Toll Road from its door, then West Fray's lights (Glims at different heights, walking off), then the Gallery.
 
 ## How to work on it
 - `node tools/underloom/room.mjs thrums.heap --out a.png --cam -0.6,11.8,-3.6 --look 12,6,0.3 --wide 480`: mistakes, cost, and an untextured picture without a browser. 4 s. Use it for every big shape. `--flags "#caught"` for later states.

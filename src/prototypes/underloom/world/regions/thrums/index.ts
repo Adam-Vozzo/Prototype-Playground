@@ -185,7 +185,7 @@ const lives: Lives = {
     // Under the net it goes on: the Drowned Landing, as it is, and what turns over down there turns over under one's feet.
     r.show('thrums.landing', true);
     thud(r, 47, [0, -30, 0]);
-    beam(r, [0, -20, 0], [0, 15, 0], 13, 0x58d8c0, 0.6, 0.8);
+    beam(r, [0, -20, 0], [0, 15, 0], 15, 0x40dcc0, 1.1, 0.8);
     // The evening, twice: low across the shaft from the west, and high up from the south.
     beam(r, [-24, 26, 1.6], [6, 6, -24], 9, 0xffc070, 0.55, 1.2);
     beam(r, [-9, 60, 24], [23, 39, -11], 11, 0xffd89a, 0.5, 1.2);
