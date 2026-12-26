@@ -14,6 +14,8 @@ const TAU = Math.PI * 2;
 export const SIGNAL = 0x27ae9f;
 const CREAM = 0xf6e6c4,
   HEMP = 0xf8c488,
+  /** Laid up round the walls it stands in its own shade: it is what the ring is seen against. */
+  LAID = 0xd09a80,
   timber: Coat = { tex: 'plank', tint: 0x8c6864, solid: 'wood', cell: 2, glow: 0.1 },
   gloom: Coat = { ...timber, tint: 0x5a4450 };
 
@@ -27,7 +29,7 @@ const SOUTH = -1.8,
   LEAVE = 2;
 
 /** Three strands, laid up right-handed: the grooves between them are what says rope. `keep` leaves out what nobody sees. */
-export function hawser(m: Mason, pts: P[], r: number, tint: number, o: { lay?: number; turn?: number; keep?: (out: Vector3, i: number) => boolean; glow?: number } = {}) {
+export function hawser(m: Mason, pts: P[], r: number, tint: number, o: { lay?: number; turn?: number; keep?: (out: Vector3, i: number) => boolean; glow?: number; groove?: number } = {}) {
   const V = pts.map((p) => new Vector3(...p)),
     s = new Vector3(),
     d = new Vector3(),
@@ -52,7 +54,7 @@ export function hawser(m: Mason, pts: P[], r: number, tint: number, o: { lay?: n
     };
   });
   const coat: Coat = { tex: 'roving', tint, solid: false, cell: 99, glow: o.glow },
-    deep = { ...coat, tint: c.shade(tint, 0.84) },
+    deep = { ...coat, tint: c.shade(tint, o.groove ?? 0.84) },
     out = new Vector3();
   for (let i = 1; i < rows.length; i++)
     for (let j = 0; j < 12; j++) {
@@ -225,8 +227,9 @@ export function coiled(m: Mason, r: ShapeKit) {
       p = course(j, j % 2 ? 0 : last);
     for (let b = 1; b < 5; b++) put([p[0] + tx * Math.sin((b / 5) * Math.PI) * R, p[1] + R * (1 - Math.cos((b / 5) * Math.PI)), p[2] + tz * Math.sin((b / 5) * Math.PI) * R], s, -1);
   }
-  hawser(m, way, R, HEMP, {
-    glow: 0.1,
+  hawser(m, way, R, LAID, {
+    glow: 0.16,
+    groove: 0.9,
     keep: (o, i) => {
       const s = side[i],
         j = level[i],
@@ -236,7 +239,7 @@ export function coiled(m: Mason, r: ShapeKit) {
       return inward > -0.05 || (o.y > 0.1 && (j === 5 || (j === 4 && (s.x > LEAVE - 3 || s.z > 0))));
     },
   });
-  cut(m, way[0], way[1], R, HEMP);
+  cut(m, way[0], way[1], R, c.shade(LAID, 1.2));
   // Up from the last course, over the beam, through the hall and out.
   const top = way[way.length - 1],
     BEAM: P = [8.8, 19.6, -17.4],
@@ -247,7 +250,7 @@ export function coiled(m: Mason, r: ShapeKit) {
   for (let i = 1; i < steps.length; i++) {
     const [a, b] = [steps[i], steps[i - 1]],
       h = a.x > LEAVE || a.z > 12 ? 7.2 : 8.8;
-    m.quad([a.x, 0, a.z], [b.x, 0, b.z], [b.x, h, b.z], [a.x, h, a.z], { ...flat(0x4a3238, 0.35), double: true });
+    m.quad([a.x, 0, a.z], [b.x, 0, b.z], [b.x, h, b.z], [a.x, h, a.z], { ...flat(0x5e444c, 0.5), double: true });
   }
   const inner = 0.55,
     long = LINE - TURN,

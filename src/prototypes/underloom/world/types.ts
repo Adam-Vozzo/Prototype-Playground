@@ -204,6 +204,8 @@ export interface RideOptions {
   yaw?: number;
   /** Metres per second at the most, default 5. It starts and stops softly by itself. */
   speed?: number;
+  /** How hard it starts and stops: metres per second, each second. Default 1.6. */
+  pull?: number;
   /** Where the handle stands on board (x, z), or false: you start it yourself with `go`. */
   lever?: [number, number];
   levers?: boolean;

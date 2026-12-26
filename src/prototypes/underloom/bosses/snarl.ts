@@ -22,7 +22,7 @@ const S = 1.3,
   END = 0.34 * S,
   /** Middle of the knot above the floor: hanging, up out of reach, and lying. */
   HANG = 2.15,
-  HIGH = 8.6,
+  HIGH = 6.6,
   LIE = 1.22;
 const rust = 0xa85a34,
   hemp = { tex: 'twist', tint: 0x7d8464, solid: false } as const;
@@ -245,8 +245,8 @@ async function make(f: Fight): Promise<Body> {
     dirs(f.yaw);
     if (f.phase === 1 && f.stage !== 'turns') {
       // Hanging down out of the dark, out of reach, and that is how you know where the rest of it is. Pulled in before it drops.
-      const in_ = f.id === 'drop' && f.stage === 'warn' ? 4.5 * ease(clamp(f.k * 2)) : 0;
-      at(H, 0.9 * Math.sin(t), s * 1.5, high - 4.5 + in_ + 0.3 * Math.sin(t * 1.7));
+      const in_ = f.id === 'drop' && f.stage === 'warn' ? 3.8 * ease(clamp(f.k * 2)) : 0;
+      at(H, 0.9 * Math.sin(t), s * 1.5, high - 3.8 + in_ + 0.3 * Math.sin(t * 1.7));
       at(C, 0.4, s * 1.6, high - 1.6 + in_ * 0.7);
     } else {
       at(H, 2.4 + 0.7 * Math.sin(t), s * (1.7 + 0.4 * Math.cos(t * 0.7)), 0.3 + 0.25 * Math.max(0, Math.sin(t * 2)));
@@ -589,7 +589,7 @@ const plan: BossPlan = {
     },
     {
       says: 'It goes up where you can’t follow, and comes down on whatever is under it.',
-      hp: 130,
+      hp: 95,
       rest: 0.7,
       moves: {
         drop: { does: 'Its shadow comes after you and darkens; then it lets go. The floor jumps. It lies in a heap, open at the top.', tell: 1.15, sure: 0.45, active: 0.12, recover: 0, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 1.75, high: 2 }], answers: ['away'], weight: 1.4, then: 'bulge' },
