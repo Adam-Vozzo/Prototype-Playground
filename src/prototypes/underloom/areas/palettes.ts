@@ -69,6 +69,26 @@ const mixed = {
     // The Terrarium's floor is at -14 and has air of its own.
     low: { y: -15, color: 0x716c90, thickness: 0.9, soften: 30 },
   },
+  /** Before anything: the town, dreamt of. Undyed cloth and thick mist, the light from one side, so that there is a dark, a middle and a bright. */
+  dream: {
+    outside: true,
+    fog: 0xf1efeb,
+    fogNear: 22,
+    fogFar: 190,
+    skyTop: 0xfaf9f6,
+    skyLow: 0xf3f0ea,
+    cloud: 0xffffff,
+    far: 0xe3e0e4,
+    sun: 0xfff6e8,
+    sunDir: [0.62, 0.6, 0.42],
+    sunPower: 1.05,
+    ambient: 0xbab6bc,
+    ground: 0xa8a29e,
+    shadow: 0x4a4658,
+    accent: 0xd8922a,
+    // The mist she lies in comes up to her deck.
+    low: { y: -14.6, color: 0xf4f2ee, thickness: 1, soften: 7 },
+  },
   /*
    * The full game's places, after the table in docs/underloom/world.md §8. Out of doors every one is `open`: the valley's one sky seen
    * through the haze of that place. Under a roof a wall gets no sky and no sun: `ground` is the light that fills the room and `ambient`

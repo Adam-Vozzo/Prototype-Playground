@@ -8,12 +8,12 @@ import { clamp, damp, DOWN, flat, headingOf, turnTo, UP, type Me } from './me';
 /**
  * Before: the minute at the very start when Ravel can still do everything, on one key. Hold Jump in the air and the line goes
  * up into the white, where something has the other end; let go and all the swing goes the way you point. It is Catch and the Bias as they
- * really are, except that there is always something up there and nobody can fall. See areas/sampler/opening.ts.
+ * really are, except that there is always something up there and nobody can fall. See areas/dream/opening.ts.
  */
 export interface Flight {
   readonly on: boolean;
-  /** `next`: what is worth flying at now. The line leans that way, less the harder the stick says otherwise. */
-  begin(next: () => V3 | null): void;
+  /** `next`: what is worth flying at now. The line leans that way, less the harder the stick says otherwise. `floor`: where low is. */
+  begin(next: () => V3 | null, floor?: number): void;
   end(): void;
   /** Before the legs move. */
   input(dt: number): void;
@@ -42,7 +42,8 @@ export function makeFlight(me: Me, parts: { line(): Line; moves(): Moves; turn()
     way = new T.Vector3(),
     sky = new T.Vector3(),
     side = new T.Vector3();
-  let next: (() => V3 | null) | null = null;
+  let next: (() => V3 | null) | null = null,
+    ground = 0;
   /** The line is out: 'slack' until the hero starts to come down on it. */
   let state: 'none' | 'slack' | 'taut' = 'none',
     since = 9,
@@ -178,7 +179,7 @@ export function makeFlight(me: Me, parts: { line(): Line; moves(): Moves; turn()
     // Well above what they are flying at, more of it goes along than up.
     if (to) steep = clamp(steep - 0.6 * above(to) + 0.5 * clamp((to.y - p.pos.y - 3) / 10, 0, 1), 0.12, 1.2);
     // From low down it is always enough to see over things again.
-    const low = clamp((9 - p.pos.y) / 8, 0, 1);
+    const low = clamp((9 - p.pos.y + ground) / 8, 0, 1);
     if (low) steep = Math.max(steep, 0.55 + 0.4 * low);
     v = Math.max(v, 16 + 4.5 * low);
     if (to) {
@@ -235,7 +236,7 @@ export function makeFlight(me: Me, parts: { line(): Line; moves(): Moves; turn()
     }
     if (state === 'taut' || !aloft || me.frozen) return;
     // Going this fast, walls and edges are for passing.
-    if (p.vel.length() > 9) me.regrab = Math.max(me.regrab, 0.1);
+    if (p.vel.length() > 9 || throws) me.regrab = Math.max(me.regrab, 0.1);
     if (me.since.ground > me.t.move.coyote && g.input.buffered('jump', 0.15)) {
       g.input.consume('jump');
       return out(false);
@@ -243,7 +244,7 @@ export function makeFlight(me: Me, parts: { line(): Line; moves(): Moves; turn()
     if (g.input.held('jump') && p.vel.y < -1.5 && thrown > 0.4 && me.since.ground > 0.2) return out(false);
     // Nobody is left to fall. The thread finds the hand by itself, a good while after a finger would have.
     const drop = p.pos.y - floorUnder(p.pos, 60);
-    if (drop > 5 && p.vel.y < (drop > 50 && p.pos.y < 6 ? -7 : -17)) out(true);
+    if (drop > 5 && p.vel.y < (drop > 50 && p.pos.y < ground + 6 ? -7 : -17)) out(true);
     // Leaning towards the next thing, in the air as well.
     const to = goal();
     if (to && thrown < 3 && flat(p.vel) > 6) {
@@ -279,8 +280,9 @@ export function makeFlight(me: Me, parts: { line(): Line; moves(): Moves; turn()
     get own() {
       return own;
     },
-    begin(n) {
+    begin(n, floor = 0) {
       next = n;
+      ground = floor;
       throws = own = 0;
       flight.gift = 1;
       state = 'none';

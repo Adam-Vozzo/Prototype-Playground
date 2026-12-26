@@ -250,7 +250,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   /* ---------- the map ---------- */
   const CORNER = { w: 66, h: 50 };
   /** The small view is for a screen with room to spare; on a phone it has to be asked for. */
-  const cornerOn = () => (game.save.settings.corner ?? input.device !== 'touch') && !bench.open && !loom.director?.on && game.area?.id !== 'sampler';
+  const cornerOn = () => (game.save.settings.corner ?? input.device !== 'touch') && !bench.open && !loom.director?.on && game.area?.id !== 'sampler' && game.area?.id !== 'dream';
   let calm = 1.5;
   /** The map is laid out while nothing much is happening, so that opening it is instant. */
   function idle(dt: number) {
@@ -435,8 +435,10 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       }
       if (input.pressed('bench') && !busy) bench.show();
       if (input.pressed('map') && !busy) {
-        // the Sampler is on no map, and what it has instead is a workbench
-        if (game.area.id !== 'sampler') map.show();
+        // the testing floor is on no map, and what it has instead is a workbench. Nor is a dream.
+        const { id } = game.area;
+        if (id !== 'sampler' && id !== 'dream') map.show();
+        else if (id === 'dream');
         else if (bench.open) bench.close(true);
         else bench.show();
       }

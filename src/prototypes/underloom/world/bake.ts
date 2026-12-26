@@ -15,6 +15,9 @@ import { frame } from './frame';
 import type { P3, Shape } from './types';
 import * as T from 'three';
 
+/** Said of a room that is only dreamt of (areas/dream): the same walls in undyed cloth, and no lamp lit. */
+export const DREAMT = '#dreamt';
+
 export interface Shaped {
   id: string;
   meshes: Baked[];
@@ -106,6 +109,10 @@ export function* shapeRoom(atlas: Atlas, id: string, shape: Shape | null, palett
     made = build(null, true);
   }
   const { solids, light, m, r } = made;
+  if (flags.has(DREAMT)) {
+    m.bleach();
+    light.lamps.length = 0;
+  }
   ms.shape = since();
   yield 0;
   const col = m.collider(),
