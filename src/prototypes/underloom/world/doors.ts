@@ -190,6 +190,8 @@ export class Door {
   readonly id: string;
   /** Its two ends. `frame` looks out of that room. */
   readonly ends: { room: string; frame: T.Matrix4; face: Face }[];
+  /** A moving threshold can be absent even while its room is awake. */
+  hidden = false;
   shutters: Shutter[] = [];
   car: Car | null = null;
   /** The way down, when the other end is far away. */
@@ -356,7 +358,7 @@ export class Door {
   update(dt: number) {
     const { world, game, plan } = this,
       [A, B] = this.ends.map((e) => world.sites.get(e.room)),
-      seen = !!(A?.awake || B?.awake),
+      seen = !this.hidden && !!(A?.awake || B?.awake),
       both = !this.dead && !!A?.ready && !!B?.ready;
     if (this.car) return this.car.update(dt, seen);
     if (this.fall) {

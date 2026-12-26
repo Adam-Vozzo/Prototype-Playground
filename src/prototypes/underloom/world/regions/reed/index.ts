@@ -9,6 +9,7 @@ import type { Coat } from '../../kits/line';
 import * as k from '../../kits/reed';
 import { turned } from '../../kits/line';
 import type { Lives, Room } from '../../types';
+import { porch } from './comb';
 import { valley } from './valley';
 import { silks } from './rowend';
 import { ease, LET, local, moving, SHY, stroke, type Beat } from './stroke';
@@ -117,6 +118,57 @@ function gate(r: Room, b: Beat, z: number, x0: number, x1: number, y: number, h:
   });
 }
 
+/** A shoe under the first gap catches anyone walking straight off
+ * the sill. Reach the bottom once and the last slat draws back under
+ * the first cradle, leaving the slot beside the bound tooth open. */
+function shortWay(r: Room) {
+  const m = r.m, foot = r.p(25.6, 0, -5.9);
+  const part = m.part(() => {
+    m.box(0, -0.26, 0, 1.68, 0.26, 2.02, steel);
+    for (const s of [-1, 1]) m.box(s * 0.57, 0, 0, 0.09, 0.024, 1.94, signal);
+  }, true);
+  const set = moving(r, part, -2.15, 38, -9);
+  let open = !!r.get('shortWay');
+  const slide = () => set(-2.15, open ? 37.5 : 38, open ? -6.9 : -9);
+  slide();
+  r.every(() => {
+    if (open || !r.game.player.grounded || r.game.player.pos.distanceToSquared(foot) > 14) return;
+    open = true;
+    r.set('shortWay');
+    slide();
+  });
+}
+
+/** When she stops on a new cradle, look back through the comb at
+ * the next opening. A running landing or a look by hand stays hers. */
+function nextGap(r: Room) {
+  const gaps = r.marks('dent').map(({ at }) => at.clone().setX((Math.floor(at.x / 2.1) + 0.5) * 2.1));
+  const end = r.p(24, 0, -5.9);
+  let to: V3 | undefined, left = 0, hand = 0, down = true;
+  r.onLeave(() => { left = 0; down = true; });
+  r.every((dt) => {
+    const { player: p, rigging, input, area } = r.game;
+    if (area.room !== r.id) return;
+    hand = input.look.x || input.look.y || p.aiming ? 1.2 : hand - dt;
+    if (!down && p.grounded) {
+      const i = gaps.findIndex((g) => Math.abs(p.pos.y - g.y) < 0.25 && Math.abs(p.pos.x - g.x) < 3 && Math.abs(p.pos.z - g.z) < 4.6);
+      if (i >= 0) {
+        to = gaps[i + 1] ?? end;
+        left = 1.08;
+      }
+    }
+    down = p.grounded;
+    if (hand > 0 || !down || p.lock) left = 0;
+    if (!to || left <= 0) return;
+    left -= dt;
+    if (Math.hypot(input.move.x, input.move.y) > 0.2) return;
+    const angle = Math.atan2(to.x - p.pos.x, to.z - p.pos.z) - rigging.yaw;
+    const k = 1 - Math.exp(-dt * 5);
+    rigging.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * k;
+    rigging.pitch += (0.34 - rigging.pitch) * k;
+  });
+}
+
 /** A length of the beam on a hinge at its near end: a floor while the comb stands back, a wall when it has beaten. Whoever is on it slides back to where they were. */
 function board(r: Room, b: Beat, x: number, y: number, z: number, long: number, wide: number, turn: number) {
   const part = r.m.part(() => {
@@ -190,26 +242,39 @@ function step(r: Room, b: Beat, i: number, here: () => boolean) {
 /** The row he was sitting on goes on, west, to its end, a length at a time: nobody has to leave and come back for it. */
 function onward(r: Room) {
   const at = r.marks('on').map((q) => local(r, q)),
-    parts = at.map(([x, y, z]) => {
+    parts = at.map(([x, y, z], i) => {
       const part = r.m.part(() => {
+        if (i === at.length - 1) r.m.at(-x, -y, -z, 0, () => porch(r.m, r, 're-6'));
         r.m.box(0, -0.35, 0, 2.92, 0.35, 3.2, { ...k.cloth, tint: 0xe9e0cc, cell: 4 });
         for (const s of [-1, 1]) r.m.box(0, -0.06, s * 1.6, 2.92, 0.14, 0.14, { tex: 'twist', tint: 0xe9b44c, solid: false, cell: 9 });
       }, true);
-      return { set: moving(r, part, x, -60, z), x, y, z };
+      return { set: moving(r, part, x, -60, z), node: part.node, x, y, z };
     });
   let t = r.flag('#finisher') ? 99 : -1.5;
-  const lay = () => parts.forEach((p, i) => p.set(p.x, t > i * 0.7 ? p.y - 3 * (1 - ease((t - i * 0.7) / 0.6)) : -60, p.z));
+  const lay = () => {
+    parts.forEach((p, i) => {
+      const u = t - i * 0.7;
+      p.node.visible = u > 0;
+      p.set(p.x, u > 0 ? p.y - 3 * (1 - ease(u / 0.6)) : -60, p.z);
+    });
+    const door = r.game.world?.doors.get('re-6');
+    if (door) door.hidden = t < (parts.length - 1) * 0.7 + 0.6;
+  };
   lay();
   // A neighbour can have made the room before the flag arrived.
   // Someone coming back over the last pick needs it underfoot now.
   r.onEnter(() => {
-    if (t < 9 && r.flag('#finisher')) {
-      t = 99;
-      lay();
-    }
+    if (t < 9 && r.flag('#finisher')) t = 99;
+    lay();
   });
   r.every((dt) => {
-    if (t > 9 || !r.flag('#finisher')) return;
+    if (t > 9) return;
+    if (!r.flag('#finisher')) {
+      // It can wake when someone still in the Shed opens the knot.
+      const door = r.game.world?.doors.get('re-6');
+      if (door) door.hidden = true;
+      return;
+    }
     const was = t;
     t += dt;
     for (let i = 0; i < parts.length; i++) if (was < i * 0.7 + 0.5 && t >= i * 0.7 + 0.5) r.game.sound.play('heddle-string', r.p(parts[i].x, parts[i].y, parts[i].z), { gain: 0.6, pitch: 0.8 + i * 0.1 });
@@ -219,7 +284,7 @@ function onward(r: Room) {
 
 /** Give the wheel or high ring the first glance. As soon as
  * the player looks about, leave the camera entirely to them. */
-function glance(r: Room, sill: V3, pitch: number) {
+function glance(r: Room, sill: V3, pitch: number, yaw?: number) {
   let released = true;
   r.onEnter(() => { released = false; });
   r.onLeave(() => { released = true; });
@@ -230,7 +295,12 @@ function glance(r: Room, sill: V3, pitch: number) {
       released = true;
       return;
     }
-    rigging.pitch += (pitch - rigging.pitch) * (1 - Math.exp(-dt * 5));
+    const k = 1 - Math.exp(-dt * 5);
+    rigging.pitch += (pitch - rigging.pitch) * k;
+    if (yaw !== undefined) {
+      const angle = yaw - rigging.yaw;
+      rigging.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * k;
+    }
   });
 }
 
@@ -240,17 +310,30 @@ const rooms: Lives = {
       [x, y, z] = local(r, r.mark('plate'));
     plate(r, b, x, y, z, 5.4, 4.6, 7);
     glance(r, r.p(13, 0, -1), 0.007);
+    const seat = r.p(-9, 6.4, -8.25);
+    let hand = 0;
+    r.every((dt) => {
+      const { player, rigging, input } = r.game;
+      if (input.look.x || input.look.y) hand = 1.35;
+      else hand = Math.max(0, hand - dt);
+      if (hand || !player.grounded || player.pos.distanceToSquared(seat) > 2.3 || Math.cos(rigging.yaw) > -0.5) return;
+      const angle = 2.83 - rigging.yaw, k = 1 - Math.exp(-dt * 3);
+      rigging.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * k;
+      rigging.pitch += (1.19 - rigging.pitch) * k;
+    });
     r.read('re-town', r.p(-9, 8, -8.6), { title: 'The Town', sort: 'ON THE OTHER SIDE OF THE BARS', text: 'Every window in Selvage is lit. Somebody has put a light in yours.' }, 1.6);
     r.read('re-pin', r.p(8.6, 13, 0.6), { title: 'The Elbow', sort: 'ONE PIN', text: 'It has been oiled every day for eleven years, for the sake of one step.' }, 2.4);
   },
   async dents(r) {
     const b = stroke(r, 8.4);
+    shortWay(r);
+    nextGap(r);
     glance(r, r.p(-7.71, 40, -13.72), -0.24);
     glance(r, r.p(27, 0, -6), -0.21);
     // One for each time the way goes through the comb. The mark's own turn says how wide.
     for (const q of r.marks('dent')) {
       const [x, y, z] = local(r, q);
-      gate(r, b, z - 0.95, x - q.yaw / 2, x + q.yaw / 2, y + 0.6, 7);
+      gate(r, b, z - 0.95, x - q.yaw / 2, x + q.yaw / 2, y + 0.6, 8.3);
       await r.breath();
     }
     r.read('re-tooth', r.p(-10, 41.4, -10), { title: 'One Tooth', sort: 'SIXTY METRES', text: 'There is a groove worn in it at the height of every thread that ever went by. Down here the grooves have grooves.' }, 1.4);
@@ -284,7 +367,7 @@ const rooms: Lives = {
     }
   },
   async shed(r) {
-    glance(r, r.p(-22.4, 18, -1.72), 0.54);
+    glance(r, r.p(-22.4, 18, -1.72), 0.56, 2.67);
     glance(r, r.p(-5.7, 0, 17.5), -0.07);
     // No sound at all. The light goes along the threads instead, once a stroke.
     const b = stroke(r, 5.2, { loud: 0 }),
@@ -302,6 +385,7 @@ const rooms: Lives = {
     await last.fell(r);
   },
   async hook(r) {
+    glance(r, r.p(13.8, 0, 0.3), 0.27, -0.86);
     valley(r);
     await last.hook(r);
   },
