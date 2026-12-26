@@ -16,7 +16,7 @@ const shapes: Shapes = {
     r.floor(boards);
     // The higher one gets, the more of the afternoon comes in.
     for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
-    gapped(m, r, 'w', { ...walling, cell: 4 }, -1, 13.2, 17, 45, { planks: 6, rail: 31 });
+    gapped(m, r, 'w', { ...walling, cell: 4 }, -1, 13.2, 17, 45);
     cracks(m, r, 's', -13, 13, 3, 24, 10, { power: 0.9 });
     r.outlook();
     r.daylight();
@@ -28,8 +28,21 @@ const shapes: Shapes = {
     for (const y of [16, 28, 40]) turned(m, x, y, z, [[0, 0.78], [0.15, 1], [0.45, 1], [0.6, 0.78]], 10, deco({ tex: 'brass', tint: hue.brass }), { caps: false });
     // Where the thread comes up out of the boards and where it goes over.
     turned(m, x, 0, z, [[0, R + 1.35], [0.3, R + 1.3], [0.3, R + 1.1], [0.02, R + 1.05]], 28, { ...wood, cell: 99 }, { caps: false });
-    m.poly(Array.from({ length: 24 }, (_, i): P => [x + Math.sin((i / 24) * tau) * (R + 1.05), 0.02, z + Math.cos((i / 24) * tau) * (R + 1.05)]), deco({ tint: 0x1e140c }));
+    // The stair returns under the boards. A slotted iron cover sits flush on the solid floor.
+    const iron = deco({ tex: 'iron', tint: 0x695444 }), bronze = deco({ tex: 'brass', tint: 0xad7d43 });
+    turned(m, x, 0.01, z, [[0, R + 1.09], [0.03, R + 1.09]], 28, deco({ tint: 0x271917 }), { caps: 'top' });
+    for (let i = 0; i < 36; i++) {
+      const at = (u: number, h: number, r: number): P => [x + Math.sin((i + u) * tau / 36) * r, h, z + Math.cos((i + u) * tau / 36) * r];
+      const cap = (a: number, b: number, h: number) => m.quad(at(a, h, 1.4), at(a, h, 5.24), at(b, h, 5.24), at(b, h, 1.4), iron);
+      cap(0.08, 0.92, 0.107);
+      m.quad(at(0.08, 0.107, 1.4), at(0.08, 0.044, 1.4), at(0.08, 0.044, 5.24), at(0.08, 0.107, 5.24), { ...iron, double: true });
+      if (i % 3 === 0) m.quad(at(-0.06, 0.048, 2), at(-0.06, 0.048, 4.8), at(0.06, 0.048, 4.8), at(0.06, 0.048, 2), deco({ tint: 0xde873e, glow: 0.46 }));
+    }
+    for (const radius of [3.4, 5.16]) turned(m, x, 0.055, z, [[0, radius + 0.08], [0.095, radius + 0.08], [0.095, radius - 0.08], [0, radius - 0.08]], 36, bronze, { caps: false });
+    turned(m, x, 0.04, z, [[0, 1.65], [0.16, 1.65], [0.24, 1.32], [0.62, 1.11], [0.7, 1.11], [0.78, 0.72]], 14, iron, { caps: false });
+    m.lamp(x, 1.1, z - 1.9, 0xff994a, 9, 1.3);
     tie(m, [-13.4, high + 6.4, z], [13.4, high + 6.4, z], 0.8);
+    beam(m, [x, high + 6, z], [x, high + 4, z + 2.6], 0.78, 0.74, { ...post, solid: false });
     pulley(m, x, high + 4, z + 2.6, 4.4, { yaw: 0 });
     // Storeys: one passes three of them, each with a use, and sees the last one from the next.
     deck(m, -13.4, -13.4, -3.3, 7.8, 30, { open: 'wn' });
@@ -38,7 +51,10 @@ const shapes: Shapes = {
     deck(m, -13.4, -13.4, 8, -2.6, 6, { open: 'wn' });
     for (const x of [-10, 2]) tie(m, [x, 5.6, -13.4], [x, 5.6, -2.8]);
     for (const x of [-9, -2, 7]) brace(m, [x, 5.6, -2.9], [x, 2.4, -6]);
-    for (const x of [-9, -2, 7]) m.box(x, 0, -6.1, 0.5, 5.4, 0.5, post, 'tb');
+    for (const x of [-9, -2, 7]) {
+      m.box(x, 0, -6.1, 0.5, 5.4, 0.5, post, 'tb');
+      m.box(x, 5.17, -6.1, 0.72, 0.55, 1.4, { ...post, solid: false });
+    }
     deck(m, -13.4, -13.4, -9.42, 13.4, 18, { open: 'wns' });
     for (const q of [-8, 4]) tie(m, [-13.4, 17.6, q], [-9.75, 17.6, q]);
     railing(m, [[-9.8, 18, -7], [-9.8, 18, 3]], rail);
@@ -53,6 +69,7 @@ const shapes: Shapes = {
     m.box((c0 + c1) / 2, 3.4, cz, c1 - c0, 26.6, 0.24, flank, 'b');
     for (let y = 8; y < 30; y += 7) m.box((c0 + c1) / 2, y, cz - 0.02, c1 - c0 + 0.5, 0.4, 0.4, post);
     for (const s of [-0.5, 0.5]) m.quad([-7.75 + s - 0.3, 0.6, 13.3], [-7.75 + s + 0.3, 0.6, 13.3], [-7.75 + s + 0.3, 33, 13.3], [-7.75 + s - 0.3, 33, 13.3], deco({ tex: 'cloth', tint: 0xd8c6a0, double: true }));
+    for (const x of [c0, c1]) m.box(x, 31.12, 13, 0.46, 2.42, 0.79, { ...post, solid: false });
     tube(m, [[-9, 33, 13], [-6.4, 33, 13]], 0.5, { ...turnedWood, solid: 'wood' }, { n: 9 });
     laced(m, c0 + 0.13, 0.4, 10.8, 29.4, { yaw: W });
     laced(m, c1 - 0.13, 0.4, 10.8, 29.4, { yaw: -W });
@@ -90,7 +107,7 @@ const shapes: Shapes = {
     r.floor(boards);
     // Low sun through a wood: the whole west side is off, from the height of a door up.
     for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
-    gapped(m, r, 'w', { ...walling, cell: 4 }, -20, 20, 5, 33, { planks: 9, rail: 19 });
+    gapped(m, r, 'w', { ...walling, cell: 4 }, -20, 20, 5, 33);
     cracks(m, r, 's', -18, 18, 4, 32, 9);
     r.outlook();
     r.daylight();
@@ -98,12 +115,7 @@ const shapes: Shapes = {
     uprights(m, r);
     // The spinning frame: wall to wall, fourteen metres high, and no shelf on it to climb by.
     press(m, 0, 0, -5, 38.4, 14, 4, { open: 'ew' });
-    for (const s of [-1, 1])
-      for (let i = 0; i < 12; i++) {
-        const X = -17.6 + i * 3.2;
-        turned(m, X, 2.2 + (i % 2) * 5.2, -5 + s * 2.45, [[0, 0.4], [0.1, 0.42], [0.2, 0.16], [3.6, 0.1], [3.7, 0.01]], 6, deco(turnedWood), { caps: false });
-        turned(m, X, 2.6 + (i % 2) * 5.2, -5 + s * 2.45, [[0, 0.2], [0.3, 0.36], [1.9, 0.3], [2.4, 0.12]], 6, deco({ tex: 'wound', tint: i % 5 ? threads[0] : threads[2] }), { caps: false });
-      }
+    // The working spindles stand on the floor. Keep the faces of the frame clear behind them.
     for (const [x, z, h, k] of SPINDLES) spindle(m, x, 0, z, h, { tint: threads[k ?? 0], thick: 0.16 + h * 0.012 });
     for (const [a, b] of WEB) {
       r.mark('web', ...a);
@@ -123,12 +135,15 @@ const shapes: Shapes = {
     bobbin(m, -11.6, 0, -14, 1.2, { tint: threads[2], wide: 0.7 });
     // A loft beside the web, for whoever climbs a spindle to its end.
     deck(m, -14, 10.6, -9.6, 14.6, 17);
-    for (const s of [-1, 1]) beam(m, [-11.8 + s * 2, 16.6, 12.6], [-12, 13.4, 14], 0.26, 0.3, deco(post));
+    for (const x of [-13.6, -10]) {
+      m.box(x, 0, 14.15, 0.56, 16.58, 0.56, { ...post, solid: false }, 'b');
+      beam(m, [x, 16.63, 10.9], [x, 13.4, 14.15], 0.38, 0.39, { ...post, solid: false });
+    }
     spot(r, 'cr-notion-bobbin', -11.8, 17, 11.6);
     lampHung(m, r, -11.8, 35.4, 12.4, 14.4, { reach: 9, power: 1 });
-    // All the thread in here goes up to the roller, and over it to the south.
-    sheet(m, [-18, 34.6, -18], [18, 34.6, -18], [-18, 23.1, 16], [18, 23.1, 16], 26, { bars: false, tint: threads[2] });
-    for (const [x, z, h] of SPINDLES.slice(0, 5)) tube(m, [[x, h - 0.2, z], [x * 0.8, 19.2, 14.6]], 0.02, deco({ tint: threads[0] }), { n: 3, caps: false });
+    // The upper sheet runs between rollers seated in the side walls.
+    for (const [y, z] of [[34.6, -18], [23.1, 16]]) m.bar([-19.48, y, z], [19.48, y, z], 0.37, { ...turnedWood, solid: false }, 10);
+    sheet(m, [-18, 34.6, -18], [18, 34.6, -18], [-18, 23.1, 16], [18, 23.1, 16], 26, { bars: false, tint: threads[2], r: 0.055 });
     lampOn(m, r, 19.3, 4.2, 10.4, -W, { reach: 12, power: 1.3 });
     lampOn(m, r, -19.3, 6, 6, W, { reach: 13, power: 1 });
     lampHung(m, r, 0, 35.4, 6, 12, { reach: 18, power: 1.2, size: 1.3 });
@@ -151,7 +166,7 @@ const shapes: Shapes = {
     gapped(m, r, 'w', { ...walling, cell: 5 }, -3, 17, 15, r.h, { planks: 5 });
     r.outlook();
     r.daylight();
-    rafters(m, r, { ...darker(walling), cell: 6 }, 0, { boards: 16 });
+    rafters(m, r, { ...darker(walling), cell: 6 }, 0);
     // The southern row of uprights ends in the racks it holds up, which is as well, for the doors are there.
     uprights(m, r, { skip: (x, z) => z === 16 || (x === -24 && z === 4) });
     // Three rows of racks, tall as streets. One goes along the tops of them.
@@ -287,7 +302,7 @@ const shapes: Shapes = {
     gapped(m, r, 's', { ...walling, cell: 4 }, -32, 32, 7, r.h, { planks: 9 });
     r.outlook();
     r.daylight();
-    rafters(m, r, { ...darker(walling), cell: 6 }, 7, { boards: 10 });
+    rafters(m, r, { ...darker(walling), cell: 6 }, 7);
     uprights(m, r);
     for (const z of lines(r, 2)) tie(m, [-31.4, 22, z], [31.4, 22, z], 0.6);
     for (const x of lines(r, 0)) tie(m, [x, 10, -15.4], [x, 10, 15.4], 0.5);

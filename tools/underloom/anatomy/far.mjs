@@ -16,7 +16,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..'),
   OUT = join(ROOT, 'src/prototypes/underloom/world/vistas/stand.ts'),
   names = process.argv.slice(2),
-  most = { 'selvage.town': 4200,  'drifts.field': 1100, 'selvage.mooring': 900, 'selvage.undercroft': 900 },
+  most = { 'selvage.town': 4200, 'drifts.field': 1100, 'selvage.mooring': 2600, 'selvage.undercroft': 1800, 'selvage.berth': 1400, 'thrums.tollroad': 1500, 'thrums.fringe': 1200, 'thrums.westfray': 1500, 'creel.lowracks': 1400, 'creel.highracks': 1200, 'creel.windgap': 1200, 'creel.washing': 1200, 'creel.threadbridge': 1200 },
   // Paint of the rooms, and the sheet of the far world nearest to it; '' for what isn't seen from there.
   as = {
     stone: 'rubble', slab: 'setts', rope: 'twist', cloth: 'weave', grass: 'turf', 'sv-town': 'plaster', 'sv-wound': 'tally', 'sv-setts': 'setts', 'sv-cut': 'window', glasslit: 'window', lace: '', crate: 'plank', net: '', numeral: '', threads: '', skein: 'thrum', tuft: 'thrum', frayed: '',
@@ -175,6 +175,7 @@ try {
       (pieces.get(r) ?? pieces.set(r, []).get(r)).push(t);
     }
     const sticks = [],
+      cables = [],
       big = [];
     for (const list of pieces.values()) {
       const pts = [...new Set(list.flatMap((t) => t.v))].map((i) => at[i]),
@@ -187,6 +188,8 @@ try {
         [a, b] = [Math.min(...along), Math.max(...along)],
         rgb = [0, 1, 2].map((k) => list.reduce((s, t) => s + t.rgb[k], 0) / list.length);
       if (off < 0.8 && b - a > 3 && off > 0.05) sticks.push({ a: mid.map((v, k) => v + dir[k] * a), b: mid.map((v, k) => v + dir[k] * b), r: off, tex: list[0].tex, rgb, worth: (b - a) * off ** 0.7 });
+      // A long cable with sag won't fit a straight stick. Welding across its width leaves isolated spikes over the cloth it carries.
+      else if (off >= 0.8 && b - a > 15 * off && sheetNames[list[0].tex] === 'twist') cables.push(...list);
       else if (len > 1.5) big.push(...list);
     }
     // Corners in one cell become one, in their middle. The cells grow until it's few enough.
@@ -221,6 +224,11 @@ try {
       }
       spots = [...cells.values()].map((c) => c.p.map((v) => v / c.n));
       if (out.length <= limit) break;
+    }
+    const cableCorners = new Map();
+    for (const t of cables) {
+      for (const i of t.v) if (!cableCorners.has(i)) cableCorners.set(i, spots.push(at[i]) - 1);
+      out.push({ ...t, v: t.v.map((i) => cableCorners.get(i)) });
     }
     let few = sticks.sort((p, q) => q.worth - p.worth).slice(0, Math.round(limit / 9));
     // What has lost its rope or its post on the way here would hang in the air: away with it.

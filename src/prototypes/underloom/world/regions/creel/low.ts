@@ -61,10 +61,14 @@ const shapes: Shapes = {
     sign(m, -9.4, 7.6, -17.36, 1.6, 0.8, 0, { tex: 'label', tint: hue.brass });
     r.mark('hopper', -12.3, 0, -14);
     // The wheel that drives them hangs on the far wall, straight across from the way in.
-    r.mark('wheel', -12.3, 5, 2.6, W);
+    r.mark('wheel', -11.64, 5, 2.6, W);
+    m.bar([-13.3, 5, 2.6], [-11, 5, 2.6], 0.29, strap, 10);
+    m.box(-12.94, 4.64, 2.6, 0.86, 0.72, 6.25, { ...post, solid: false });
+    for (const z of [-0.4, 5.6]) beam(m, [-12.9, 1.6, z], [-12.9, 4.74, 2.6], 0.42, 0.54, { ...post, solid: false });
     m.box(-13.1, 4.2, 2.6, 0.7, 1.6, 1.6, post);
     for (const z of [-0.4, 5.6]) m.box(-13, 0, z, 0.7, 10, 0.5, post, 'b');
     m.box(-13, 9.6, 2.6, 0.7, 0.6, 6.6, post);
+    lampOn(m, r, -12.68, 7.4, -0.4, W, { reach: 10, power: 1.45 });
     stack(m, 11.7, 0, 6.6, 8, 4, { yaw: -W, deep: 1.6, shelf: 2.6 });
     stack(m, -4, 0, 15.6, 15, 4, { yaw: Math.PI, deep: 1.6, shelf: 2.6, flat: false });
     nook(m, r, 6.6, 0, 9.6, 'baskets', { s: 3.2, yaw: 2.6 });
@@ -74,18 +78,18 @@ const shapes: Shapes = {
     lampOn(m, r, -2, 9.2, -9.55, 0, { reach: 12, power: 1.2 });
     lampHung(m, r, 6.3, 23.4, 14.4, 4.6, { reach: 14, power: 1.5 });
     lampHung(m, r, -9, 23.4, 6, 4, { reach: 15, power: 1.1 });
-    lampOn(m, r, -4, 3.4, 13.6, Math.PI, { reach: 9, power: 0.9 });
+    lampOn(m, r, -2, 3.4, 13.61, Math.PI, { reach: 9, power: 0.9 });
     warp(m, r, -7, 9, 21.6, 21.6, { n: 16, tint: 0xe9dcc0 });
     r.mark('den', 12, 0, 13);
     r.mark('den', 3, 0, 14);
     // The racks begin here, and so does the walk to them. Over the belt it is light, for whoever once picked the bits out of it.
     racked(m, r, 'n', -13, 13, 0, 20);
-    racked(m, r, 'w', -17, 17, 0, 20);
+    racked(m, r, 'w', -17, -1, 0, 20);
+    racked(m, r, 'w', 6.2, 17, 0, 20);
     racked(m, r, 'e', -17, -7, 0, 20);
     worn(m, [[12.6, -3.4], [9.4, -6], [8.8, -11.6]]);
     worn(m, [[6.1, 16.6], [4, 14.8], [-9, 14.6]], 12);
     trolley(m, 3.4, 0, -9.6, 1.45, { load: [DYES[2], DYES[2], DYES[1]] });
-    skeins(m, [-2, 8.6, -9.6], [-2, 8.6, 1.6], 7, { long: 2.8 });
     for (const x of [5, -4]) lampHung(m, r, x, 23.4, -12.4, 13.6 - (x < 0 ? 3 : 0), { reach: 12, power: 1.6 });
   },
 
@@ -95,11 +99,11 @@ const shapes: Shapes = {
     // The south end and the south-west side are only boarded as high as somebody could be bothered. Over that it is uprights, and the afternoon.
     const face = { ...walling, cell: 4 };
     for (const s of ['n', 'e'] as const) r.wall(s, face, { reveal: boards });
-    gapped(m, r, 'w', face, 4.4, 36, 7.9, r.h, { planks: 7, rail: 19.7 });
-    gapped(m, r, 's', face, -18, 18, 8.6, r.h, { planks: 4, rail: 19.7 });
+    gapped(m, r, 'w', face, 4.4, 36, 7.9, r.h);
+    gapped(m, r, 's', face, -18, 18, 8.6, r.h);
     r.outlook();
     r.daylight();
-    rafters(m, r, { ...darker(walling), cell: 5 }, 20, { boards: 9 });
+    rafters(m, r, { ...darker(walling), cell: 5 }, 20);
     uprights(m, r);
     const X = lines(r, 0),
       Z = lines(r, 2);
@@ -114,6 +118,9 @@ const shapes: Shapes = {
     stack(m, 15.4, 0, 24.5, 21, 8, { yaw: -W, deep: 1.9 });
     // The gallery the two western doors open on.
     deck(m, -17.4, -35.4, -11.4, 3.6, 14, { open: 'wn' });
+    // A ledger runs behind all the knees, with struts back to the west wall.
+    m.box(-15.23, 9.49, -16, 0.62, 0.65, 37.6, { ...post, solid: false });
+    for (const z of [-33, -24, -13, -1]) beam(m, [-15.23, 9.81, z], [-17.51, 8.3, z], 0.48, 0.54, { ...post, solid: false });
     for (const z of [-34, -28, -22, -16, -10, -4, 2]) brace(m, [-11.7, 13.6, z], [-15.2, 9.8, z]);
     railing(m, [[-11.6, 14, -29.4], [-11.6, 14, -21.6]], { style: 'wood', tint: 0x9a7e58 });
     railing(m, [[-11.6, 14, -18.4], [-11.6, 14, -6.6]], { style: 'wood', tint: 0x9a7e58 });
@@ -135,6 +142,10 @@ const shapes: Shapes = {
     press(m, 6, 6.1, -30.4, 4.2, 2.2, 5.42);
     deck(m, -2.8, -34, 3.9, -30.5, 10.1);
     for (const x of [-2.4, 3.5]) for (const z of [-30.9, -33.6]) m.box(x, 6.1, z, 0.4, 3.7, 0.4, post, 'tb');
+    for (const x of [-2.4, 3.5]) {
+      m.box(x, 5.64, -33.21, 0.49, 0.51, 1.4, { ...post, solid: false });
+      beam(m, [x, 4.45, -33.05], [x, 5.85, -33.75], 0.29, 0.34, { ...post, solid: false });
+    }
     // Third road: back the way one came, over the first two, hung between the uprights.
     for (const [z, to] of [[-28, -28], [-16, -16], [-4, -7.8]]) for (const x of [-6, 6]) tie(m, [x, 9.7, z], [x > 0 ? 0.6 : -0.6, 9.7, to]);
     // The goods chute to the Thrums, bolted to the Post: sheet iron, seventeen metres of it, and the way in is at the top.

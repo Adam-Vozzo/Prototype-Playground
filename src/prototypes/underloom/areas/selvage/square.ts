@@ -389,18 +389,15 @@ function promenade(k: Kit) {
     }
     k.beam([x, 2.72, z - 0.85], [x, 2.72, z + 0.85], 0.22, 0.24, wood);
     m.at(x, 0, z, -Math.PI / 2, () => k.panel(0, 0.09, 0.44, 0.3, 'n' + (i + 1), 0.62));
-    // The mooring itself, over the side and away down.
-    k.cord([x, 2.8, z], [x + 2.3, 0.1, z + 0.4], -0.4, 0.05, { tex: 'rope', tint: tint.rope, cell: 9 });
+    // A cast saddle under the crosspiece. The empty fourth saddle is the only trace of that bell.
+    m.box(x, 2.51, z, 0.29, 0.18, 0.34, { ...trim, solid: false });
   });
   // Number four went over the side in the spring. Its frame has been swept daily since.
-  const [x, , z] = bells[3];
-  m.bar([x, 2.6, z], [x + 0.04, 2.1, z + 0.03], 0.025, { tex: 'rope', tint: tint.rope, solid: false }, 3);
   k.bench(19.8, 0, 5.5, 1.8, Math.PI / 2);
   k.bench(19.8, 0, -2.1, 1.8, Math.PI / 2);
   k.lampPost(19.6, 0, 9.6, 0.9, { radius: 9 });
   k.lampPost(16.2, 0, -7.6, 1.2, { radius: 9 });
   k.tufts([half(8) - 0.7, 0, 9], [half(-8) - 0.7, 0, -9], 9, 0.45);
-  k.festoon([17.2, 4, -5.2], [21.4, 2.9, 7.6], 0.4, 9, 0);
 }
 
 /** The bell-pull: a post, a small bell, a rope with a tassel. Pulling it asks for the Beat. */

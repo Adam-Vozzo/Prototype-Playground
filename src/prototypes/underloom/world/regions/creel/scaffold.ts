@@ -70,11 +70,11 @@ export function warp(m: Mason, r: ShapeKit, x0: number, x1: number, y0: number, 
   sheet(m, [x0, y0, o.z0 ?? -z], [x1, y0, o.z0 ?? -z], [x0, y1, o.z1 ?? z], [x1, y1, o.z1 ?? z], o.n ?? 24, { tint: o.tint ?? threads[2], bars: false, r: 0.03, sag: 0.3 });
 }
 /**
- * What is left of a roof, over the room from z0 to z1: `whole` metres of it from the north end still boarded, then rafters, and the odd board.
+ * What is left of a roof, over the room from z0 to z1: `whole` metres of it from the north end still boarded, then bare rafters.
  * Every rafter lies on a wall at both ends and on whatever uprights are between.
  */
-export function rafters(m: Mason, r: ShapeKit, coat: Coat, whole: number, o: { boards?: number; y?: number } = {}) {
-  const y = o.y ?? r.h - 0.1,
+export function rafters(m: Mason, r: ShapeKit, coat: Coat, whole: number) {
+  const y = r.h - 0.1,
     hx = r.w / 2 - 0.1,
     hz = r.d / 2 - 0.1,
     edge = whole - hz,
@@ -87,7 +87,6 @@ export function rafters(m: Mason, r: ShapeKit, coat: Coat, whole: number, o: { b
       far = whole > 0 ? 0.4 + c() ** 2 * 5 : 0;
     if (far) m.box(x, y - 0.72, edge + far / 2, (hx * 2) / n - 0.05, 0.16, far, { ...coat, cell: 99 }, 'n');
   }
-  for (let i = 0; i < (o.boards ?? 0); i++) m.box((c() - 0.5) * hx * 1.8, y - 0.06, edge + 4 + c() * (hz - edge - 9), 0.9, 0.12, 5 + c() * 5, { ...coat, cell: 99 });
   const main = lines(r, 2, 0.4);
   for (const z of main) if (z > edge - 1) m.box(0, y - 0.9, z, hx * 2, 0.8, 0.44, { ...post, cell: 6 }, 'ew');
   for (const x of lines(r, 0, 0.4)) m.box(x, y - 1.6, 0, 0.44, 0.7, hz * 2, { ...post, cell: 6 }, 'ns');
@@ -111,8 +110,19 @@ export function ringArm(m: Mason, r: ShapeKit, from: P, at: P) {
 /** These are big rooms, and dry wood takes a lot of lamp. */
 const MORE = 1.25;
 /** A lamp and its halo on a bracket out of a wall or a post. */
-export const lampOn = (m: Mason, r: ShapeKit, x: number, y: number, z: number, yaw: number, o: { reach?: number; power?: number; color?: number } = {}) => light(m, r, x, y, z, { kind: 'wall', yaw, reach: (o.reach ?? 11) * 1.1, power: (o.power ?? 1.1) * MORE, color: o.color ?? hue.lamp });
-export const lampHung = (m: Mason, r: ShapeKit, x: number, y: number, z: number, drop: number, o: { reach?: number; power?: number; size?: number; color?: number } = {}) => light(m, r, x, y, z, { drop, reach: (o.reach ?? 13) * 1.1, power: (o.power ?? 1.1) * MORE, size: o.size ?? 1, color: o.color ?? hue.lamp });
+/** A hood and guard outside the glass, so even a lamp against a dark post has a silhouette. */
+function lantern(m: Mason, r: ShapeKit, x: number, y: number, z: number, o: NonNullable<Parameters<typeof light>[5]>) {
+  const [X, Y, Z] = light(m, r, x, y, z, o), s = o.size ?? 1,
+    metal = deco({ tex: 'iron', tint: 0x543d2e });
+  m.lathe(X, Y, Z, [[-0.23 * s, 0.09 * s], [-0.16 * s, 0.19 * s], [-0.093 * s, 0.18 * s]], 8, metal);
+  m.lathe(X, Y, Z, [[0.077 * s, 0.24 * s], [0.13 * s, 0.24 * s], [0.24 * s, 0.08 * s]], 8, metal);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2, dx = Math.cos(a) * 0.155 * s, dz = Math.sin(a) * 0.155 * s;
+    m.bar([X + dx, Y - 0.13 * s, Z + dz], [X + dx, Y + 0.1 * s, Z + dz], 0.023 * s, metal, 4);
+  }
+}
+export const lampOn = (m: Mason, r: ShapeKit, x: number, y: number, z: number, yaw: number, o: { reach?: number; power?: number; color?: number } = {}) => lantern(m, r, x, y, z, { kind: 'wall', yaw, reach: (o.reach ?? 11) * 1.1, power: (o.power ?? 1.1) * MORE, color: o.color ?? hue.lamp });
+export const lampHung = (m: Mason, r: ShapeKit, x: number, y: number, z: number, drop: number, o: { reach?: number; power?: number; size?: number; color?: number } = {}) => lantern(m, r, x, y, z, { drop, reach: (o.reach ?? 13) * 1.1, power: (o.power ?? 1.1) * MORE, size: o.size ?? 1, color: o.color ?? hue.lamp });
 /** Where a planned thing is to lie: `live` puts out whatever has a mark. */
 export const spot = (r: ShapeKit, id: string, x: number, y: number, z: number, yaw = 0) => r.mark(`item:${id}`, x, y, z, yaw);
 /** The same six as the regions round about see from outside (tools/underloom/anatomy/far.mjs). */

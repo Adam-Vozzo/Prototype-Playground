@@ -91,6 +91,18 @@ export function* loom(b: Brush): Generator<void> {
     member(b, m);
     yield;
   }
+  // The whip roll turns in two forks, and those stand on the rails. Without them it was a trunk with sawn ends in the sky.
+  const whip = members.find((m) => m.id === 'whiproll');
+  if (whip) {
+    const [y, z, r] = [(whip.min[1] + whip.max[1]) / 2, (whip.min[2] + whip.max[2]) / 2, (whip.max[1] - whip.min[1]) / 2];
+    for (const [x, s] of [[-91, 1], [61, -1]]) {
+      b.tube([x - s * 2, y, z], [x + s * 6, y, z], r - 0.3, r - 0.3, 10, oak);
+      for (const d of [-1, 1]) b.beam([x, -25, z + d * 11], [x, y + 3, z + d * 2.4], 2.6, 2.6, oak, true);
+      b.beam([x, 14, z - 7], [x, 14, z + 7], 1.6, 2, oak, true);
+      b.beam([x, y - r - 1, z - 4], [x, y - r - 1, z + 4], 3.4, 2, strap, true);
+    }
+  }
+  yield;
   yield* great(b);
   yield* threads(b);
   yield* reed(b);

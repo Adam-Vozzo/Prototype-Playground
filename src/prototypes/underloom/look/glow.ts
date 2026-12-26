@@ -40,7 +40,7 @@ export class Glows {
           void main(){
             float r = length(vP), a = max(0., 1. - r);
             // Two steps of falloff, like a brush worked in layers, and a hot heart.
-            a = a * a * .55 + smoothstep(.62, .1, r) * .22 + smoothstep(.09, .03, r) * .5;
+            a = a * a * .55 + (1. - smoothstep(.1, .62, r)) * .22 + (1. - smoothstep(.03, .09, r)) * .25;
             gl_FragColor = vec4(vInk * a, 1.);
             #include <colorspace_fragment>
           }`,
@@ -120,8 +120,10 @@ export function shaft(at: V3, dir: V3, length: number, width: number, color: num
         void main(){
           // Slats: the light is cut by whatever it came through, in two flat strengths.
           float s = slow(p.x * 5. + uTime * .05) * .6 + slow(p.x * 13. - uTime * .08) * .4;
-          float a = smoothstep(1., .45, abs(p.x)) * (.45 + .3 * step(.42, s) + .25 * step(.6, s));
-          a *= pow(1. - p.y, 1.3) * smoothstep(0., .04, p.y) * size.z * side * (1. - .8 * uLens) * (1. - .9 * uBeat);
+          // With multisampling the pixel centre can lie beyond the end of the strip.
+          // A fractional power there used to leave a dashed white line across the room.
+          float a = (1. - smoothstep(.45, 1., abs(p.x))) * (.45 + .3 * step(.42, s) + .25 * step(.6, s));
+          a *= pow(max(0., 1. - p.y), 1.3) * smoothstep(0., .04, p.y) * size.z * side * (1. - .8 * uLens) * (1. - .9 * uBeat);
           gl_FragColor = vec4(color * a, 1.);
           #include <colorspace_fragment>
         }`,

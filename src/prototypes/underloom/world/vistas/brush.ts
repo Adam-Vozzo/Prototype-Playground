@@ -107,7 +107,7 @@ export class Brush {
   }
 
   /** Corners anticlockwise as seen from the front. */
-  quad(a: P3, b: P3, c: P3, d: P3, m: Mat, uv?: [Q, Q, Q, Q] | null, ao?: [number, number, number, number], smooth?: P3[]) {
+  quad(a: P3, b: P3, c: P3, d: P3, m: Mat, uv?: [Q, Q, Q, Q] | null, ao?: [number, number, number, number], smooth?: P3[], tints?: number[]) {
     const n = cross(sub(c, a), sub(d, b)),
       l = size(n),
       base = this.pos.n / 3,
@@ -128,9 +128,10 @@ export class Brush {
       this.pos.push(p[0], p[1], p[2]);
       this.uvs.push(uv![i][0], uv![i][1]);
       const N = smooth?.[i];
-      if (N) this.nrm.push(N[0] * 127, N[1] * 127, N[2] * 127, (m.ao ?? 1) * 127);
+      if (N) this.nrm.push(N[0] * 127, N[1] * 127, N[2] * 127, (m.ao ?? 1) * (ao?.[i] ?? 1) * 127);
       else this.nrm.push((nx / l) * 127, (n[1] / l) * 127, (nz / l) * 127, (m.ao ?? 1) * (ao?.[i] ?? 1) * 127);
-      this.tone.push(t[0], t[1], t[2], sheet);
+      const own = tints ? byte(tints[i]) : t;
+      this.tone.push(own[0], own[1], own[2], sheet);
       this.misc.push(this.room, (m.warm ?? 0) * 255, (m.glow ?? 0) * 255, (m.thin ?? 0) * 255);
     });
     if (c === d) this.index.push(base, base + 1, base + 2);
