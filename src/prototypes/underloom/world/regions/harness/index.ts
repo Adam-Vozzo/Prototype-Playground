@@ -12,6 +12,7 @@ import { HARP } from './nave';
 import { NOTE, boards, k } from './office';
 import { sunlight } from './sunlight';
 import { TREADS } from './upper';
+import { shuttleStop } from '../selvage/stop';
 
 /** Every room begins with this. */
 const furnish = (r: Room, sun = 0.2) => {
@@ -24,6 +25,7 @@ const ruled = ['harness.narthex', 'harness.nave', 'harness.vergers', 'harness.ch
 
 const lives: Lives = {
   async moorhead(r) {
+    shuttleStop(r, [-8.2, 1, -9.9], [-10.2, 1, -11.6], 0);
     furnish(r);
     await r.life({ perches: spots(r, 'perch') });
   },

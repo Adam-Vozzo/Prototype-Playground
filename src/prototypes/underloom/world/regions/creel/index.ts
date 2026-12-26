@@ -9,6 +9,7 @@ import { hue, RED, threads } from '../../kits/creel';
 import { cage, conveyor, furnish, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
 import { basket, feathers, handle, many, queue, sleepers } from './crowds';
 import { BELTS, BELT_WIDE, CAGE, ROADS, THREADS, WEB, WHEEL } from './sites';
+import { shuttleStop } from '../selvage/stop';
 
 const bedAt = (r: Room) => {
   const q = r.mark('bed');
@@ -89,6 +90,7 @@ const lives: Lives = {
     await r.life({ dens: { quill: spots(r, 'den'), nib: spots(r, 'den') }, haunts: spots(r, 'haunt') });
   },
   async counting(r) {
+    shuttleStop(r, [5.2, 0, 9.1], [7.4, 0, 7.6], -Math.PI / 2);
     furnish(r);
     bedAt(r);
     await person(r, 'quillon', r.mark('quillon'));

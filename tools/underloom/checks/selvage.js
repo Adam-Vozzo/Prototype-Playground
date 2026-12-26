@@ -7,6 +7,11 @@ const q = new URLSearchParams(location.hash.split('?')[1]),
   out = {},
   town = 'selvage.town',
   has = (d, flag) => !!(d.g.save.events?.[flag] || d.g.save.flags[flag]);
+/** Along the stage to beside it, and straight in over the doorstep. */
+const board = async (d, car) => {
+  await d.go([[-3, 0, -6.9]]);
+  await d.reach(car.pos.clone().setY(car.pos.y - 1), '', null, { near: 0.35, auto: false, most: 6 });
+};
 const parts = {
   /** In under the arch, and a loose thread goes past. */
   arrive: ['running', [], async (d) => {
@@ -72,14 +77,69 @@ const parts = {
     if (!car()) return d.fail('no shuttle at the Berth');
     let was = 1e9;
     await d.until(() => { const y = car()?.pos.y ?? 0, still = Math.abs(y - was) < 1e-4 && d.time > 4; was = y; return still; }, 40, 'the shuttle to come in');
-    const at = car().pos.clone().setY(d.w.here.p(0, 0, 0).y);
-    await d.find([at], 'the cabin');
+    await d.find([d.w.here.p(-3, 0, -6.9)], 'the stage');
+    await board(d, car());
     await d.wait(0.5);
     const lever = d.g.things.all.find((e) => e.kind === 'lever' && /^Go to/.test(e.interact?.label ?? ''));
     if (!lever?.interact.ready(d.g)) return d.fail('nothing to pull in the cabin');
     lever.interact.use(d.g);
-    await d.until(() => d.w.here.id !== 'selvage.berth', 40, 'the shuttle to get somewhere');
+    await d.until(() => d.w.here.id !== 'selvage.berth', 150, 'the shuttle to get somewhere');
     d.log.push(`got off at ${d.w.here.id}`);
+  }],
+  /** Down the Mooring the way the rings go up: off a deck to the second nest, to the first, to the deck below. Every leap is one a person makes without a line. */
+  down: ['running', ['#arrived'], async (d) => {
+    const decks = [0, 17, 35, 53, 71, 88];
+    if (!(await d.start('selvage.mooring', [7.2, 88.2, 3.6]))) return;
+    for (let i = 4; i >= 0; i--) {
+      const y = decks[i],
+        s = decks[i + 1] - y;
+      for (const to of [[11.5, y + 0.66 * s - 1.7, 4.6], [11.5, y + 0.28 * s - 1.7, -2.6], [7.4, y, -1.2]]) {
+        await d.go([[...to, 'jump']]);
+        await d.wait(0.3);
+        if (Math.abs(d.at.y - to[1]) > 1) return d.fail(`meant to come down at ${to.map((n) => n.toFixed(1))}`);
+      }
+      // Round to where the next one is seen from.
+      await d.go([[7.2, y, 3.6]]);
+    }
+    d.log.push('down by fifteen leaps');
+  }],
+  /** Out to every one of its stops, and back from each by the bell on the post: by foot, and with the button. */
+  back: ['running', ['#arrived', '#treadler'], async (d) => {
+    if (!(await d.start('treadles.foot'))) return;
+    if (!(await d.start('selvage.berth', 'se-berth'))) return;
+    const car = () => d.g.things.all.find((e) => e.kind === 'shuttle'),
+      lever = (say) => d.g.things.all.find((e) => e.kind === 'lever' && say.test(e.interact?.label ?? '')),
+      near = (at, off) => d.reach(at.clone().add(d.p.pos.clone().sub(at).setY(0).setLength(off)), '', null, { near: 0.3, auto: false, most: 6 }),
+      names = ['the Fringe', 'the Counting House', 'the Mixing Floor', 'the Moon Room', 'the Mooring Head'],
+      stops = ['thrums.fringe', 'creel.counting', 'dye.mixing', 'moth.moonroom', 'harness.moorhead'];
+    for (const to of stops) {
+      let was = 1e9,
+        stood = 0;
+      await d.until(() => { const z = car()?.pos.z ?? 0; stood = Math.abs(z - was) < 1e-4 && lever(/^Go to/) ? stood + 1 : 0; was = z; return stood > 20; }, 40, 'the shuttle to stand');
+      await d.wait(0.5);
+      await board(d, car());
+      if (!lever(/^Go to/).interact.ready(d.g)) return d.fail(`nothing to pull in the cabin, for ${to}`);
+      // It turns the dial by itself to the next one. Whoever rode before may have left it somewhere else.
+      for (let i = 0; i < 5 && !lever(/^Go to/).interact.label.endsWith(names[stops.indexOf(to)]); i++) {
+        await near(lever(/^Turn/).pos, 0.6);
+        await d.tap('use');
+        await d.wait(0.3);
+      }
+      await near(lever(/^Go to/).pos, 0.6);
+      await d.tap('use');
+      if (!(await d.until(() => d.w.here.id !== 'selvage.berth' && !d.g.moving, 150, `the shuttle to get to ${to}`))) return;
+      if (d.w.here.id !== to) return d.fail(`meant to get to ${to} and got to ${d.w.here.id}`);
+      await d.wait(1);
+      const post = d.g.things.all.find((e) => e.kind === 'bell-pull');
+      if (!post) return d.fail(`no post in ${to}`);
+      const far = Math.hypot(post.pos.x - d.p.pos.x, post.pos.z - d.p.pos.z),
+        drop = Math.abs(post.pos.y - d.p.pos.y);
+      if (far > 3.2 || drop > 0.4) d.fail(`${to}: the post is ${far.toFixed(1)} m off, ${drop.toFixed(1)} m up or down`);
+      await near(post.pos, 1);
+      await d.tap('use');
+      if (!(await d.until(() => d.w.here.id === 'selvage.berth' && !d.g.moving, 40, `the bell in ${to} to bring one back`))) return;
+      d.log.push(`${to}: ${far.toFixed(1)} m from the post, and back`);
+    }
   }],
   /** Dies on the still heddle, and wakes up somewhere with a bed in it. */
   die: ['running+ladder', ['#arrived'], async (d) => {

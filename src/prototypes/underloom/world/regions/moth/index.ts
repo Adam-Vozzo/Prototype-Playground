@@ -11,6 +11,7 @@ import { SUN } from '../../../look/sun';
 import type { Lives, Room } from '../../types';
 import { MOON } from './moon';
 import { beam, climber, cup, drips, diver, leader, local, rising, sleeper, snuffer, swarm } from './things';
+import { shuttleStop } from '../selvage/stop';
 
 /** The planned things that need nothing but to stand where the shape left a mark of the same name. */
 const lay = (r: Room) => {
@@ -194,6 +195,7 @@ const rooms: Lives = {
     await life(r);
   },
   async moonroom(r) {
+    shuttleStop(r, [-13.4, 0, -7], [-15.4, 0, -8.6], Math.PI / 2);
     bed(r);
     lay(r);
     // The day comes in by it. Nobody goes out: it is a long way down, and there is nothing to land on.

@@ -12,6 +12,7 @@ import { KNUCKLES, LEAK } from './roots';
 import { sluiceLives } from './sluicelive';
 import { snow } from './snow';
 import { bathe, drip, embers, lake, pot, runs, soak, spill, type Dye } from './soak';
+import { shuttleStop } from '../selvage/stop';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
@@ -63,6 +64,7 @@ const rooms: Lives = {
     await animals(r);
   },
   async mixing(r) {
+    shuttleStop(r, [16.2, 24, -21.6], [18.3, 24, -21.9], -Math.PI / 4);
     if (r.flag('#dyer')) lay(r, { 'dy-notion-salt': 'salt' });
     else for (const [dye, pts] of gutters) runs(r, pts, 0.9, dye);
     if (!r.flag('#dyer')) r.read('dy-plug', [-14, 2, -8.7], { title: 'The Big Vat', sort: 'WORKS', text: 'Three colours up to the brim, and they have not mixed in eleven generations. Somebody has written on it, low down: MIND THE STEP, and then the names of some streets.' }, 4);
