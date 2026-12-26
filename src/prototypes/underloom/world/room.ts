@@ -6,6 +6,7 @@
  * inhabitants are in those lists like anybody's. Moving between the last two is only a matter of handing lists over.
  */
 import * as T from 'three';
+import { blind } from '../game/blind';
 import { MeshBVH } from 'three-mesh-bvh';
 import { Mason, sceneryMesh, solidGeometry } from '../areas/mason';
 import type { Cast, Part } from '../fauna/staging';
@@ -225,7 +226,9 @@ export class Site {
     if (this.chunk && this.creatures().length) yield* societyOf(game).survey(this.box);
     // Ask for every program and send everything to the card now, or the first look through the door would pay for it.
     this.step = 'showing';
-    if (game.drawing) yield* this.show();
+    // A rendering run may draw separately from stepping the simulation.
+    // Its first view of the room still needs the programs and buffers.
+    if (!blind) yield* this.show();
     if (this.gone) return;
     this.m.solids = game.solids;
     this.m.light = game.light;
