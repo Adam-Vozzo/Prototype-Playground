@@ -2,7 +2,7 @@
 import type { Mason } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { scraps } from './cliffs';
-import { b, beam, c, climb, deck, deco, glow, hung, iron, k, LAMP, lines, oak, pages, panel, parquet, rail, rock, shade, shell, side, spill, tau, WHITE, type Coat, type P } from './hall';
+import { b, beam, c, climb, deck, deco, glow, hung, iron, k, LAMP, lines, oak, pages, panel, parquet, rail, rock, shade, shell, side, tau, WHITE, type Coat, type P } from './hall';
 
 const PI = Math.PI;
 
@@ -156,36 +156,87 @@ const blanks: Shapes['blanks'] = (m, r) => {
 
 /* ---------- The Reading ---------- */
 
+/** Flat inlay. Neither a step nor a collision edge under the hero. */
+function circle(m: Mason, x: number, z: number, y: number, radius: number, width: number, coat: Coat) {
+  const n = Math.ceil(radius * 3 + 16);
+  const p = (i: number, r: number): P => [x + Math.sin(i * tau / n) * r, y, z + Math.cos(i * tau / n) * r];
+  for (let i = 0; i < n; i++) m.quad(p(i, radius), p(i + 1, radius), p(i + 1, radius + width), p(i, radius + width), deco({ ...coat, cell: 99, double: true }));
+}
+
 /** The middle of the arena. Fifteen metres clear all round. */
 export const ARENA: P = [4, 0, 4];
 const reading: Shapes['reading'] = (m, r) => {
-  const [x0, x1, z0, z1] = [-r.w / 2 + 0.6, r.w / 2 - 0.6, -r.d / 2 + 0.6, r.d / 2 - 0.6];
+  const x0 = -r.w / 2 + 0.6, z0 = -r.d / 2 + 0.6;
+  // Three rows of listeners. Windows are high behind them, well above
+  // the fight. Every seat faces the one circle of light.
+  const faded = { ...panel, tint: 0x9d6c72, glow: 0.14, cell: 6 },
+    velvet = { ...oak, tint: 0x794747, glow: 0.24, cell: 5 },
+    gold: Coat = { tex: 'brass', tint: 0xffc27f, glow: 0.53, solid: false, cell: 99 };
   shell(m, r, {
-    shelves: [0, 9],
-    south: { wins: [-14, -6, 2, 10, 18].map((x) => ({ at: x, y: 6, w: 5, h: 17 })) },
-    east: { wins: [-4, 4, 12].map((z) => ({ at: z, y: 10, w: 5, h: 13 })), shelves: [0, 9] },
-    west: { shelves: [0, 9] },
+    piers: false, coat: faded, floor: { ...parquet, tint: 0xecbdac, glow: 0.25 },
+    south: { wins: [-11, 4, 16].map((at) => ({ at, y: 23, w: 4, h: 1.3 })) },
+    west: { coat: { tex: 'shelved', tint: 0xc18d8f, glow: 0.18, solid: 'wood', cell: 6 } },
   });
+  r.mist(0, 0, 0, 46, 30, 46, 0x986b77, 0.0038);
+  r.mark('spawn.ca-12', -13.22, 12.02, -13.89, 0.96);
+  r.mark('spawn.ca-13', 15.3, 0.02, -18, -0.48);
+  // The tier boards recede by half a metre per row. Only the edges
+  // and the top corners of the cards catch the lamp.
+  for (const [x, z, yaw, length] of [[0, 21.38, PI, 41.6], [21.38, -0.4, -PI / 2, 39.6], [3.6, -21.38, 0, 30.8]]) {
+    m.at(x, 0, z, yaw, () => {
+      for (let row = 0; row < 3; row++) {
+        const y = 5.42 + row * 5.16, depth = 2.16 - row * 0.54;
+        m.box(0, y - 0.58, depth / 2, length, 0.58, depth, velvet, 'n');
+        m.box(0, y - 0.23, depth, length, 0.068, 0.085, gold, 'n');
+        const n = Math.floor(length / 1.55);
+        for (let i = 0; i < n; i++) {
+          const dx = ((i + 0.5) / n - 0.5) * length, a = i * 7.2 + x + row * 4;
+          const h = 3.2 + 0.58 * Math.sin(a), tilt = 0.22 * Math.sin(a * 0.37);
+          m.at(dx, y, depth - 0.52, -dx * 0.027, () => {
+            m.quad([-0.66, 0, 0], [0.66, 0, 0], [0.66 + tilt, h, 0.12], [-0.66 + tilt, h, 0.12], {
+              tex: 'punched', tint: i % 3 ? 0xc29183 : 0xe5bf9a, glow: 0.15 + 0.04 * (2 - row), solid: false, cell: 99, double: true,
+            });
+          });
+        }
+      }
+      for (let x = -length / 2 + 1; x < length / 2; x += 6.2) {
+        if (yaw === 0 && Math.abs(x + 3.6 - 15.3) < 2) continue;
+        m.box(x, 0, 0.32, 0.58, 21, 0.6, velvet, 'bn');
+        beam(m, [x, 2.9, 0.47], [x, 4.93, 1.93], 0.29, 0.34, deco(velvet));
+      }
+    });
+  }
   // In high up, at the back, as one comes late into a reading; and down the side of it.
   deck(m, x0, z0, -12.4, -13, 12, { wall: 'nw', rail: '' });
-  rail(m, [-12.5, 12, z0], [-12.5, 12, -13]);
-  rail(m, [-17.6, 12, -13.1], [-12.4, 12, -13.1]);
+  rail(m, [-12.5, 12, z0], [-12.5, 12, -15.9]);
+  rail(m, [-17.6, 12, -13.1], [-15.7, 12, -13.1]);
   climb(m, [-19.6, 0, 6.4], [-19.6, 12, -13], 3.4);
   r.mark('reader', ...ARENA, PI);
   r.mark('quillon', -15.2, 12, -17.4, 0.9);
   r.mark('item:ca-pocket-read', ...ARENA);
-  for (const x of [-6, 2, 10]) spill(m, x + 1, 0, 14.6, 4.4, 13, PI - 0.45, { power: 0.8 });
   m.zone('shelter', -19.6, 0, -8, 3.4, 5, 10);
-  // Chairs for forty, stacked: nobody has come for a while. All of it round the edge.
-  for (const [x, z, h] of [[-13.6, 17, 3], [18.6, 18.6, 2.4], [19.4, -13, 3.4], [-12.6, -9.6, 4]]) k.stack(m, x, 0, z, 2.6, h, 2.2, {});
-  k.reader(m, 6, 0, -17.6, 6, { yaw: 0, h: 4 });
-  // The page being read, twelve metres of it, and the lamp behind it.
-  k.screen(m, r, -3.4, 5.4, z0 + 0.4, 9, 7, { throw: 0, power: 2.4 });
-  for (const x of [-2, 10, 18]) glow(m, r, x, 26, 4, 18, 1);
-  m.lamp(4, 12, 6, WHITE, 26, 1.2);
-  c.lamp(m, r, 19.4, 4.4, z0 + 0.1, { kind: 'wall', yaw: 0, color: LAMP, reach: 10, power: 1.3 });
-  c.lamp(m, r, x0 + 0.1, 16, -19.4, { kind: 'wall', yaw: PI / 2, color: LAMP, reach: 11, power: 1.4 });
-  void x1; void z1;
+  // The entire fifteen metre radius remains level. Nothing rises here
+  // until the glass of the pendant, well above a held jump.
+  const [x, , z] = ARENA;
+  // The same boards continue under the pool of light.
+  m.poly(Array.from({ length: 48 }, (_, i): P => [x + Math.sin(i * tau / 48) * 4.42, 0.009, z + Math.cos(i * tau / 48) * 4.42]), deco({ ...parquet, tint: 0xffd597, glow: 0.52, cell: 99 }));
+  for (const radius of [4.46, 4.7, 14.8]) circle(m, x, z, 0.012, radius, 0.059, gold);
+  for (let i = 0; i < 36; i++) {
+    const a = i * tau / 36;
+    m.at(x + Math.sin(a) * 14.43, 0.013, z + Math.cos(a) * 14.43, a, () => {
+      m.box(0, 0, 0, 0.11, 0.01, i % 3 ? 0.26 : 0.6, gold, 'b');
+    });
+  }
+  m.bar([x, 13.2, z], [x, 27.4, z], 0.12, gold, 8);
+  m.lathe(x, 10.4, z, [[0, 3.52], [0.26, 3.52], [0.52, 3.19], [1.66, 2.48], [2.47, 0.68], [3.1, 0.51]], 24, deco(velvet));
+  for (const [y, d] of [[10.4, 3.56], [12.05, 2.52], [13.28, 0.61]]) m.bar([x, y, z], [x, y + 0.12, z], d, gold, 24);
+  m.lathe(x, 9.53, z, [[0, 0.44], [0.18, 1.55], [0.5, 2.64], [0.88, 3.18]], 24, { tex: 'plain', tint: WHITE, glow: 1, solid: false });
+  r.halo(x, 9.8, z, LAMP, 8, 0.42);
+  m.lamp(x, 8.3, z, 0xffe2c1, 19, 4.2);
+  m.lamp(x, 3.6, z, 0xffebc9, 10, 2.6);
+  for (const [dx, dz] of [[9, 9], [-9, -9], [9, -9], [-9, 9]]) m.lamp(x + dx, 7, z + dz, 0xffdbcd, 15, 1.42);
+  c.lamp(m, r, 17.6, 3.7, z0 + 0.1, { kind: 'wall', yaw: 0, color: LAMP, reach: 9, power: 1.2 });
+  c.lamp(m, r, x0 + 0.1, 16, -19.4, { kind: 'wall', yaw: PI / 2, color: LAMP, reach: 10, power: 1.1 });
 };
 
 /* ---------- The Last Card ---------- */
@@ -205,39 +256,68 @@ function scissors(m: Mason, coat: Coat, at: (x: number, y: number) => P) {
 
 const lastcard: Shapes['lastcard'] = (m, r) => {
   const [x0, x1, z0, z1] = [-r.w / 2 + 0.6, r.w / 2 - 0.6, -r.d / 2 + 0.6, r.d / 2 - 0.6];
-  shell(m, r, { north: { coat: rock }, west: { coat: rock, shelves: undefined } });
+  // A dark well under the drawer. A little reflected light on the
+  // shelves distinguishes the two heights even from the door above.
+  const gilt: Coat = { tex: 'brass', tint: 0xffce7c, glow: 0.65, solid: false, cell: 99 };
+  shell(m, r, {
+    piers: false, floor: { ...parquet, tint: 0x645d84, glow: 0.17 }, coat: { ...panel, tint: 0x755e80, glow: 0.14 },
+    west: { coat: { tex: 'shelved', solid: 'wood', tint: 0x9787a9, glow: 0.23 } },
+  });
+  r.mist(0, 0, 0, 22, 21, 26, 0x5c526d, 0.005);
+  r.mark('spawn.ca-13', -1.8, 8.02, 7.77, 2.88);
+  r.mark('spawn.ca-14', -6.8, 14.02, -8.3, 0.64);
+  r.mark('spawn.ca-17', 7.4, 0.02, 4.9, -2.51);
   deck(m, -6.6, 6.6, 1.2, z1, 8, { wall: 's', rail: '' });
-  rail(m, [-6.6, 8, 6.7], [-1, 8, 6.7]);
+  rail(m, [-6.6, 8, 6.7], [-4.35, 8, 6.7]);
   // Down one side to the floor, up the other to the drawer.
   climb(m, [7.6, 0, 9.4], [1.2, 8, 9.4], 3);
   climb(m, [x0 + 1.6, 8, 5.4], [x0 + 1.6, 14, -5.8], 2.6, { slim: true });
   deck(m, x0, 5.4, -6.6, z1, 8, { wall: 'we' });
   deck(m, x0, z0 - 0.05, -3, -5.8, 14, { wall: 'nw', rail: '' });
   rail(m, [-3.1, 14, z0], [-3.1, 14, -5.8]);
-  // It stands by itself, in a frame, with a lamp on each side of it: a hole in the middle, and through the hole the other side.
-  const [cx, cz, w, h] = [2.4, -2, 5, 8];
+  // The runner comes out of the Index. A brass rail catches the lamp
+  // as it goes over the stair nose. The posts stand outside the treads.
+  const runner = { ...gilt, tex: 'felt', tint: 0x158374, glow: 0.42 };
+  for (const [x, z, w, d] of [[-6.7, -9.76, 1.14, 3.28], [-7.25, -7.53, 2.24, 1.18], [-7.8, -6.36, 1.14, 1.16]]) {
+    m.box(x, 14.016, z, w, 0.02, d, runner, 'b');
+  }
+  for (const x of [-8.94, -6.62]) m.box(x, 14.02, -6.21, 0.085, 0.03, 0.82, gilt, 'b');
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) m.bar([-6.55, 13.78 - t * 6, -5.8 + t * 11.2], [-6.55, 14.56 - t * 6, -5.8 + t * 11.2], 0.063, gilt, 5);
+  m.bar([-6.55, 14.56, -5.8], [-6.55, 8.56, 5.4], 0.052, gilt, 6);
+  c.lamp(m, r, -5.93, 19.4, -5.43, { kind: 'hang', drop: 3.6, color: LAMP, reach: 9, power: 2.1, size: 2.35 });
+  // Set the blades high enough to see their tips over the balcony.
+  // The handles of the scissors catch the light from behind.
+  const [cx, cz, w, h] = [2.4, -2, 5, 10.6];
   r.mark('card', cx, 0.8, cz);
   m.box(cx, 0, cz, w + 2.4, 0.8, 3, { ...oak }, 'b', parquet);
   for (const s of [-1, 1]) m.box(cx + s * (w / 2 + 0.2), 0.8, cz, 0.4, h, 0.6, oak, 'b');
   m.box(cx, 0.8 + h, cz, w + 0.8, 0.4, 0.6, oak);
+  for (const radius of [5.92, 6.16]) circle(m, cx, cz, 0.014, radius, 0.055, { ...gilt, glow: 0.38 });
+  for (const s of [-1, 1]) {
+    m.box(cx + s * 2.59, 0.82, cz + 0.31, 0.074, h - 0.06, 0.024, gilt, 'n');
+    for (const y of [0.92, h + 0.35]) m.box(cx + s * 2.7, y, cz, 0.58, 0.39, 0.76, gilt);
+  }
   // One hole in it, and the lamp behind that. In front it lies on the floor, twice as long.
-  const [y0, mid] = [0.8, 0.8 + h * 0.5],
+  const [y0, mid] = [0.8, 6.98],
     lit: Coat = { tex: 'plain', tint: WHITE, glow: 1, solid: false, cell: 99, double: true };
-  m.quad([cx - w / 2, y0, cz], [cx + w / 2, y0, cz], [cx + w / 2, y0 + h, cz], [cx - w / 2, y0 + h, cz], { tex: 'plain', cell: 99, tint: 0xf4e6c6 });
-  m.quad([cx + w / 2, y0, cz - 0.05], [cx - w / 2, y0, cz - 0.05], [cx - w / 2, y0 + h, cz - 0.05], [cx + w / 2, y0 + h, cz - 0.05], { tex: 'plain', tint: 0xf6ecd8, cell: 99 });
-  scissors(m, lit, (x, y) => [cx + x, mid + y, cz + 0.03]);
-  scissors(m, { ...lit, tint: 0xd8c8a8, glow: 0.5 }, (x, y) => [cx + x, mid + y, cz - 0.08]);
-  scissors(m, { ...lit, glow: 0.75 }, (x, y) => [cx - x * 1.25, 0.025, cz + 6.2 - y * 1.7]);
+  const card: Coat = { tex: 'rag', tint: 0xffdcad, glow: 0.37, solid: false, double: true };
+  m.poly([[cx - 2.5, y0, cz], [cx + 2.5, y0, cz], [cx + 2.5, h - 0.17, cz], [cx + 1.53, y0 + h, cz], [cx - 2.5, y0 + h, cz]], card);
+  for (const s of [-1, 1]) {
+    scissors(m, s === 1 ? lit : { ...lit, tint: 0xf6cd93, glow: 0.66 }, (x, y) => [cx + x * 1.36, mid + y * 1.36, cz + s * 0.04]);
+    m.bar([cx, mid, cz + s * 0.05], [cx, mid, cz + s * 0.09], 0.082, gilt, 8);
+  }
+  scissors(m, { ...lit, glow: 0.72 }, (x, y) => [cx - x * 1.36, 0.024, cz + 5.92 - y * 1.83]);
   m.clip(cx, y0, cz, w, h, 0.2, 'wood');
-  for (const s of [-1, 1]) c.lamp(m, r, cx + s * 4.6, 5.4, cz + 1.4, { kind: 'post', h: 0.01, color: WHITE, reach: 10, power: 1.4 });
-  m.lamp(cx, 5, cz - 4, WHITE, 12, 1.4);
+  m.bar([cx, 19.4, cz - 1.67], [cx, mid + 0.4, cz - 1.67], 0.05, gilt, 6);
+  m.lathe(cx, mid - 0.2, cz - 1.67, [[0, 0.13], [0.13, 0.19], [0.53, 0.19], [0.67, 0.1]], 10, gilt);
+  r.halo(cx, mid, cz - 1.67, WHITE, 1.3, 0.28);
+  m.lamp(cx, mid, cz - 1.67, WHITE, 9, 2.6);
+  m.lamp(cx, mid, cz + 1.6, WHITE, 9, 1.45);
   r.mark('item:unpick', cx, 0.05, cz + 3.4);
   r.mark('back', cx, 3, cz - 1.2);
   r.mark('sewn', x1, 0, 5.3, -PI / 2);
   m.zone('shelter', 5.4, 0, 6, 8, 6, 7);
-  k.stack(m, 7, 0, -9, 3, 2.4, 2.6, {});
-  c.lamp(m, r, -6.7, 18.4, z0 + 0.1, { kind: 'wall', yaw: 0, color: LAMP, reach: 10, power: 1.3 });
-  void beam;
+  c.lamp(m, r, 9.24, 3.7, 7.24, { kind: 'wall', yaw: -PI / 2, color: WHITE, reach: 6, power: 0.95 });
 };
 
 /* ---------- The Storm Door ---------- */
