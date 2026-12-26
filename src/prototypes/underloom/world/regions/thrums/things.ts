@@ -310,3 +310,23 @@ export function sunlit(r: Room) {
     });
   }
 }
+
+/** The Heap's air: day standing in the dust from the mouth of the bag down to the hollow, and lying in from the cut. */
+export function dusty(r: Room) {
+  // The lamp that throws the pool stands far over the roof and is only there to be painted with.
+  for (const l of r.game.light.lamps) if (l.radius > 100) l.on = 0;
+  // Whoever stands in the hollow stands in it all the same.
+  r.game.light.lamp(r.p(-4.2, 7.4, 2), 0xffeccc, 8, 1.3);
+  const beam = (from: P3, to: P3, wide: number, color: number, level: number, spread: number) => {
+    const at = r.p(...from),
+      dir = r.p(...to).sub(at),
+      bar = shaft(at, dir, dir.length(), wide, color, level, spread);
+    r.game.scene.add(bar);
+    r.off(() => {
+      bar.removeFromParent();
+      bar.geometry.dispose();
+      (bar.material as T.Material).dispose();
+    });
+  };
+  beam([-4.2, 25, 1.6], [-4.2, 2, 1.8], 4.4, 0xffe6c0, 0.3, 1.5);
+}

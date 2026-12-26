@@ -33,7 +33,7 @@ export const moth: SceneBook = {
         // Somebody leans in, from beside the hat, with the ceiling behind them.
         const was = f.pos.clone(),
           yaw = f.yaw;
-        const here = hero.pos.clone().addScaledVector(feet, -1).add(v(feet.z * 0.85, 0, -feet.x * 0.85));
+        const here = hero.pos.clone().addScaledVector(feet, -0.75).add(v(feet.z * 0.55, 0, -feet.x * 0.55));
         // They have somewhere to be, and would be off there.
         const stay = s.every(() => {
           f.pos.copy(here);
@@ -45,7 +45,7 @@ export const moth: SceneBook = {
           f.yaw = yaw;
         };
         s.finally(back);
-        await s.shot(eye.clone().addScaledVector(feet, -0.05).setY(hero.pos.y + 0.16), f, { over: 0.6, fov: 54 });
+        await s.shot(here.clone().addScaledVector(feet, -0.62).add(v(-feet.z * 0.3, 0.1, feet.x * 0.3)), here.clone().setY(here.y + f.height * 0.8 + 0.12), { over: 0.6, fov: 62 });
         s.sound('talk-farthing', f.pos);
         await s.wait(1.3);
         (f as { play?(a: string, t: number): void }).play?.('tap', 1.4);

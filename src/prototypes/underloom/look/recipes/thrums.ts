@@ -295,6 +295,107 @@ function runoff() {
   return e.grime(0.13, 4).level(0.5, 0.12).done(ramps.stone, [ramps.madder, ramps.woad, ramps.weld]);
 }
 
+/** 3 m. The rag bag: thin plain cloth washed for years. Quiet on purpose, so that light and folds do the talking and not the sheet. */
+function rag() {
+  const e = new Easel(128, 128, 353),
+    { r } = e,
+    slack = e.noise(3),
+    sag = e.noise(7, 5),
+    slub = e.noise(40, 9),
+    thin = e.noise(5);
+  e.each((i, x, y) => {
+    // Threads over and under, one texel each: seen only from close by.
+    e.tone[i] = 0.62 + ((x + y) % 2 ? 0.012 : -0.012) + slub[i] * 0.07 + thin[i] * 0.1;
+    // Soft creases, all falling much the same way.
+    e.z[i] = Math.sin((y / 128) * tau * 3 + slack[i] * 9 + (x / 128) * tau) * 1.1 + sag[i] * 3.4;
+  });
+  // Where it was folded in somebody's drawer.
+  for (const at of [31, 95]) e.rect(0, at, 128, 1, (i) => (e.tone[i] += 0.05)), e.rect(0, at + 1, 128, 1, (i) => (e.tone[i] -= 0.05));
+  for (const at of [47]) e.rect(at, 0, 1, 128, (i) => (e.tone[i] -= 0.045)), e.rect(at + 1, 0, 1, 128, (i) => (e.tone[i] += 0.035));
+  // One darn, by somebody patient.
+  e.rect(84, 58, 13, 11, (i, x, y) => ((e.tone[i] = 0.6 + ((x >> 1) + (y >> 1)) % 2 * 0.09), (e.pig[i] = 0.25)));
+  for (let n = 0; n < 26; n++) e.walk(r() * 128, r() * 128, r() * tau, 4 + r() * 12, 0.7, (i) => (e.tone[i] += 0.055));
+  return e.relief(0.034, 0.022).grime(0.05, 3).level(0.62, 0.062).done(ramps.cloth, ramps.wool);
+}
+/** 3 m. What the heap is under its rags: strips and selvedges torn off and thrown down, as wide as a hand, one over the other. */
+function ragend() {
+  const e = new Easel(128, 128, 359, 0.4),
+    { r } = e,
+    big = e.noise(4);
+  for (let n = 0; n < 330; n++) {
+    let x = r() * 128,
+      y = r() * 128,
+      a = r() * tau;
+    const wide = 2 + ((r() * 4) | 0),
+      len = 14 + r() * 26,
+      bend = (r() - 0.5) * 0.16,
+      tone = 0.5 + (r() - 0.5) * 0.17,
+      up = (n / 330) * 2,
+      dye = r() < 0.16 ? 0.5 : 0;
+    for (let k = 0; k < len; k++) {
+      const [s, c] = [Math.sin(a), Math.cos(a)];
+      for (let j = -1; j <= wide; j += 0.5) {
+        const i = e.at(x - s * j, y + c * j),
+          rim = j < 0 || j > wide - 0.6;
+        if (j < 0) {
+          // Its shadow on what it lies on.
+          if (e.z[i] < up) e.tone[i] -= 0.05;
+          continue;
+        }
+        e.tone[i] = tone + (rim ? -0.07 : 0) + Math.sin((k / len) * 9 + n) * 0.03;
+        e.z[i] = up;
+        e.pig[i] = dye;
+      }
+      a += bend;
+      x += c;
+      y += s;
+    }
+  }
+  e.each((i) => (e.tone[i] += big[i] * 0.12));
+  return e.relief(0.03, 0.03).grime(0.07, 3).level(0.56, 0.06).done(ramps.cloth, ramps.rose);
+}
+/** 2 m by 4, upright. A blade that has been sharpened by hand for longer than it has been lost: drawn steel, scratches the long way, rust from the edge of the paint in. */
+function shear() {
+  const e = new Easel(96, 192, 367),
+    { r } = e,
+    drawn = e.noise(48, 3),
+    broad = e.noise(9, 2),
+    rust = e.noise(4),
+    ragged = e.noise(26);
+  e.each((i) => {
+    e.tone[i] = 0.58 + drawn[i] * 0.16 + broad[i] * 0.2;
+    const k = rust[i] + ragged[i] * 0.45;
+    if (k > 0.33) (e.pig[i] = clamp(k * 1.1)), (e.tone[i] -= 0.05);
+  });
+  for (let n = 0; n < 46; n++) e.walk(r() * 96, r() * 192, 1.57 + (r() - 0.5) * 0.22, 14 + r() * 60, 0.02, (i) => (e.tone[i] += n % 4 ? 0.09 : -0.09));
+  for (let n = 0; n < 9; n++) e.walk(r() * 96, r() * 192, r() * tau, 8 + r() * 16, 0.05, (i) => (e.tone[i] += 0.12));
+  return e.relief(0.05).grime(0.08, 3, 2).level(0.6, 0.1).done(ramps.metal, ramps.rust);
+}
+/** 3 m. The one cloth nobody has washed: turkey red, with a sprig on it in cream, still as it came off the block. */
+function turkey() {
+  const e = new Easel(128, 128, 373),
+    { r } = e,
+    fade = e.noise(4),
+    slub = e.noise(40, 9),
+    sag = e.noise(6, 4);
+  e.each((i, x, y) => {
+    e.tone[i] = 0.47 + ((x + y) % 2 ? 0.014 : -0.014) + slub[i] * 0.08 + fade[i] * 0.14;
+    e.z[i] = Math.sin((y / 128) * tau * 2 + sag[i] * 8) + sag[i] * 2;
+  });
+  for (let k = 0; k < 8; k++) {
+    // Five petals and a leaf, half dropped, and the block never quite hit its mark.
+    const cx = 16 + (k % 4) * 32 + (r() - 0.5) * 2,
+      cy = 32 + (k >> 2) * 64 + ((k % 4) % 2) * 32 + (r() - 0.5) * 2,
+      put = (dx: number, dy: number, q: number) => {
+        for (let b = -q; b <= q; b++) for (let a = -q; a <= q; a++) if (a * a + b * b <= q * q + 0.5) (e.pig[e.at(cx + dx + a, cy + dy + b)] = 1), (e.tone[e.at(cx + dx + a, cy + dy + b)] = 0.76 + (r() - 0.5) * 0.06);
+      };
+    for (let j = 0; j < 5; j++) put(Math.round(Math.sin((j / 5) * tau) * 4.2), Math.round(Math.cos((j / 5) * tau) * 4.2), 2);
+    for (let j = 0; j < 7; j++) put(5 + (j >> 1), 6 + j, j > 3 ? 1 : 0);
+    e.dab(cx, cy, 1.4, 0.3);
+  }
+  return e.relief(0.04, 0.03).grime(0.06, 3).level(0.5, 0.11).done(['#2a0c0c', '#5a1512', '#8f2018', '#bb2f20', '#d4452f', '#e2674a', '#f0a07e'], ramps.wool);
+}
+
 export const thrums: Sheets = {
   twist: [1.2, twist],
   thrum: [3, thrum],
@@ -308,4 +409,8 @@ export const thrums: Sheets = {
   china: [0, china],
   tuft: [0, tuft, true],
   frayed: [0, frayed, true],
+  rag: [3, rag],
+  ragend: [3, ragend],
+  shear: [2, shear],
+  turkey: [3, turkey],
 };

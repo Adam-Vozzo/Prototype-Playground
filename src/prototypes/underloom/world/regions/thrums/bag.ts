@@ -1,7 +1,7 @@
 /**
- * NOT IN USE YET. The Heap as the inside of a rag bag: its neck is tied high above, and somebody has been through the side of it with a pair
- * of shears. Written, type checked, never drawn. What is missing to switch it on is in docs/underloom/handover/thrums.md, under "What I was
- * in the middle of".
+ * The Heap: the inside of a rag bag. Its neck is tied high above, day comes down through it on to the hollow one wakes in, the low sun stands
+ * behind the cloth in the south west like a lamp behind its shade, and somebody has been through the side of it with a pair of shears.
+ * One family of old cloth everywhere, and one loud thing: the red patch beside the cut, which is the way out.
  */
 import { blend } from './dress';
 import { c, k, type Coat, type Mason, type P, type ShapeKit } from './bits';
@@ -13,137 +13,316 @@ const TAU = Math.PI * 2,
     return t * t * (3 - 2 * t);
   };
 /** Half its width by height: full below, drawn together at the cord, and out again above it. */
-const belly: [y: number, r: number][] = [[-0.2, 10.9], [7, 11.15], [12, 10.7], [16, 9], [19, 7.2], [21.6, 5], [23.3, 3.4], [24.2, 2.6], [25.2, 3.2], [26.2, 4], [27.4, 4.7]];
+const belly: [y: number, r: number][] = [[-0.2, 10.75], [6, 11], [11, 10.9], [14.5, 10.1], [17.5, 8.5], [20, 6.3], [22, 4.3], [23.4, 3.1], [24.2, 2.6], [25.2, 3.2], [26.2, 4], [27.4, 4.7]];
 /** Where the neck is, over the floor: over the hollow the hero wakes in. */
 const NECK = [-4.2, 1.6] as const,
   TIE = 24.2,
   /** The cut ends here, under the screw of the shears. */
-  CUT = 17.2;
+  CUT = 18.4,
+  /** The door is a little south of the middle, and so is the foot of the cut. */
+  DOOR = 0.3;
 const wide = (y: number) => {
     const i = Math.max(1, belly.findIndex((q) => q[0] >= y)),
       [[a, p], [b, q]] = [belly[i - 1], belly[i]];
     return c.mix(p, q, (y - a) / (b - a));
   },
-  /** Half the width of the cut: a door's below, then closing. */
-  cut = (y: number) => (y < 3.6 ? 1.65 : y > CUT ? 0 : 1.65 * (1 - (y - 3.6) / (CUT - 3.6)) ** 0.75);
-/** A point of the cloth: `u` once round, from one lip of the cut to the other by way of the south; `off` metres into the room. */
+  /** Half the width of the cut: a door's below, hanging open above it, then closing. */
+  cut = (y: number) => (y > CUT ? 0 : y < 3.4 ? 1.7 : (1.7 + 1.5 * Math.sin(smooth(3.4, 14, y) * Math.PI)) * Math.max(0, 1 - (y - 3.4) / (CUT - 3.4)) ** 0.62);
+/** A point of the cloth: `u` once round, from the south lip of the cut to the north one by way of the south; `off` metres into the room. */
 export function cloth(u: number, y: number, off = 0): P {
-  const r0 = wide(y),
-    deep = c.mix(0.004, 0.2, smooth(12.5, TIE, y)),
-    // Drawn over towards its neck, but never out through the wall of the room.
-    s = Math.min(smooth(8, TIE, y), Math.max(0, 11.3 - r0 * (1 + deep)) / -NECK[0]),
+  const deep = c.mix(0.003, 0.2, smooth(13, TIE, y)),
+    r0 = wide(y),
     a0 = Math.asin(Math.min(1, cut(y) / r0)),
     a = a0 + (TAU - 2 * a0) * u,
-    // It hangs in folds from the cord, and between its seams it is full.
-    r = r0 * (1 + Math.cos(a * 18) * deep - Math.abs(Math.cos(a * 6)) ** 6 * 0.035) - off;
-  return [NECK[0] * s + Math.cos(a) * r, y, NECK[1] * s + Math.sin(a) * r];
+    // Nothing full of rags is round: it bulges where they push, less towards the cut and the neck.
+    lump = (Math.sin(a * 3 + 0.7 + y * 0.12) * 0.022 + Math.sin(a * 5 - y * 0.31) * 0.014) * (1 - smooth(15, 21, y)) * Math.sin(Math.PI * u) ** 0.5,
+    // It hangs in folds from the cord.
+    r = r0 * (1 + lump + Math.cos(a * 18 + Math.sin(a * 2) * 0.7) * deep) - off,
+    // Drawn over towards its neck, but never out through the wall of the room.
+    s = Math.min(smooth(9, TIE, y), Math.max(0, 11.3 - r0 * (1.03 + deep)) / -NECK[0]);
+  return [NECK[0] * s + Math.cos(a) * r, y, NECK[1] * s + DOOR * (1 - smooth(10, 20, y)) * Math.max(0, Math.cos(a)) + Math.sin(a) * r];
 }
-const ROWS = [-0.2, 2.2, 4.5, 6.6, 8.6, 10.6, 12.4, 14.2, 15.8, 17.2, 18.8, 20.4, 21.8, 23.2, TIE, 25.2, 26.2, 27.4],
-  SEAMS = [[4.5, 8.6, 12.4, 15.8, 18.8], [2.2, 6.6, 10.6, 14.2, 17.2]],
-  RAGS = [0xb0584a, 0x4f79ac, 0xdcc698, 0x8a4440, 0xd29a3c, 0x6f8f5c, 0xb8674e, 0x3f5f8c];
-/** The patch that isn't there, panel and rows: what it lets in falls on the top of the heap. */
-export const GAP = { panel: 4, from: 14.2, to: 17.2 };
+const ROWS = [-0.2, 1.4, 3, 4.6, 6.2, 7.8, 9.4, 11, 12.6, 14.2, 15.6, 17, 18.4, 19.6, 20.8, 21.8, 22.8, 23.6, TIE, 25.2, 26.2, 27.4],
+  /** The sun itself, seen through the cloth: how far round and how high. From the hollow it stands over the way out of it. */
+  DISC = { a: 2.8, y: 8.4 },
+  /** Oat, dust rose, and now and then a blue that has forgotten it. */
+RAGS = [0xdcc8a2, 0xcdb48e, 0xc89c90, 0xe0d0b0, 0xc08e86, 0xd2bc9a, 0x9aa6b4, 0xd3aa9c, 0xc8b08c];
+/** South west, where the sun stands: round the bag as `cloth` counts (0 east, a quarter south). */
+const SUNWARD = 2.32;
 
-export function bag(m: Mason, r: ShapeKit) {
-  const N = 72,
-    PANELS = 12,
+function bag(m: Mason, r: ShapeKit) {
+  const N = 120,
+    PANELS = 15,
     rnd = c.chance(m, 3, 0, 7, 11),
-    // What is outside it is daylight, wherever one gets to see any.
-    day: Coat = { tex: 'plain', tint: 0xffd890, glow: 0.8, cell: 99, solid: 'cloth' };
-  r.walls(day);
-  r.ceiling(day);
-  const patches = Array.from({ length: PANELS * 7 }, (_, i) => ({ tint: RAGS[(i * 5 + Math.floor(rnd() * 3)) % RAGS.length], tex: c.pick(rnd, ['folded', 'folded', 'weave', 'wound']), thin: 0.45 + rnd() * 0.55 }));
-  // Beside the cut hangs the one that is redder than all others.
-  patches[(PANELS - 1) * 7 + 2] = { tint: 0xe02a1c, tex: 'weave', thin: 1 };
-  for (let j = 1; j < ROWS.length; j++)
-    for (let i = 0; i < N; i++) {
-      const [y0, y1] = [ROWS[j - 1], ROWS[j]],
-        [u0, u1] = [i / N, (i + 1) / N],
-        panel = Math.floor((i / N) * PANELS),
-        up = SEAMS[panel % 2].filter((q) => q <= y0 + 0.01).length;
-      if (panel === GAP.panel && y0 >= GAP.from - 0.01 && y1 <= GAP.to + 0.01) continue;
-      const p = patches[panel * 7 + up],
-        q = cloth((u0 + u1) / 2, (y0 + y1) / 2),
-        a = Math.atan2(q[2], q[0]),
-        // Low in the south west stands the sun, on the other side of it.
-        sun = Math.max(0, Math.cos(a - 2.32)) ** 1.4 * smooth(1, 9, y0),
-        neck = smooth(18, TIE, y0) * 0.55,
-        lit = Math.min(0.95, (sun * 0.62 + neck) * p.thin),
-        fold = 1 - (Math.cos(((u0 + u1) / 2) * TAU * 18) * 0.5 + 0.5) * smooth(12, 20, y0) * 0.45;
-      m.quad(cloth(u0, y0), cloth(u1, y0), cloth(u1, y1), cloth(u0, y1), { tex: p.tex, tint: c.shade(blend(p.tint, 0xffcf80, lit * 0.45), fold), glow: lit * fold, solid: 'cloth', cell: 99 }, [[u0 * 23, y0 / 3], [u1 * 23, y0 / 3], [u1 * 23, y1 / 3], [u0 * 23, y1 / 3]]);
-    }
-  // Its seams, in thread as thick as an arm: a line to every panel, and stitches over it.
-  const thread = c.deco({ tex: 'twist', tint: 0xf0e2c0 });
-  for (let i = 1; i < PANELS; i++)
-    for (let y = 1.2 + (i % 3) * 0.3; y < 21; y += 1.35) {
-      if ((i === GAP.panel || i === GAP.panel + 1) && y > GAP.from - 0.6 && y < GAP.to) continue;
-      const w = 0.5 / (TAU * wide(y));
-      m.bar(cloth(i / PANELS - w, y - 0.22, 0.05), cloth(i / PANELS + w, y + 0.22, 0.05), 0.085, thread, 4);
-    }
-  // Across, where one patch ends and the next begins; not everywhere, some of it is only tacked.
-  for (let i = 0; i < PANELS; i++)
-    for (const y of SEAMS[i % 2])
-      for (let q = 0; q < 5; q++) {
-        if (rnd() < 0.25 || (i === GAP.panel && y >= GAP.from - 0.1 && y <= GAP.to + 0.1)) continue;
-        const u = (i + (q + 0.5) / 5) / PANELS;
-        m.bar(cloth(u, y - 0.34, 0.05), cloth(u + 0.2 / 60, y + 0.34, 0.05), 0.07, thread, 4);
+    row = (j: number) => ROWS[Math.min(ROWS.length - 1, j)];
+  // What is outside it is daylight, wherever one gets to see any. Not solid: the light comes in through it.
+  const day = (tint: number, more: Coat = {}): Coat => ({ tex: 'plain', tint, glow: 1, cell: 99, solid: false, ...more });
+  // Dimmer at the foot, where the next room begins.
+  r.wall('e', day(0xc8904e, { solid: 'cloth', foot: 0.5, cell: 1 }), { from: 0, to: 3.4, reveal: { tex: 'rag', tint: 0x8c7462, solid: 'cloth' } });
+  r.wall('e', day(0xfad492, { solid: 'cloth', foot: 0.35, cell: 1.2 }), { from: 3.4, to: 13 });
+  r.wall('e', day(0xfad492, { solid: 'cloth' }), { from: 13 });
+  for (const s of ['n', 's', 'w'] as const) r.wall(s, day(0xe8c08a));
+  r.ceiling(day(0xfff0d0));
+  // What stands out there, too bright to be more than a shape: the teeth of a comb.
+  for (let i = 0; i < 8; i++) {
+    const [z, top] = [-4.4 + i * 1.3, 15.5 + (i % 3) * 0.8];
+    m.quad([11.34, 3.1, z + 0.72], [11.34, 3.1, z], [11.34, top, z + 0.22], [11.34, top, z + 0.5], day(0xd2a262, { foot: 0.25, cell: 2 }));
+  }
+
+  // Its patches: tall panels, each pieced at its own heights, all of the same washed-out family.
+  type Patch = { tint: number; tex: string; thin: number; du: number; dv: number; turn: boolean };
+  const patches: Patch[] = [],
+    of: number[][] = [];
+  for (let p = 0; p < PANELS; p++) {
+    of[p] = [];
+    let left = 0;
+    for (let j = 0; j < ROWS.length - 1; j++) {
+      if (left-- <= 0) {
+        patches.push({ tint: c.shade(c.pick(rnd, RAGS), 0.92 + rnd() * 0.14), tex: 'rag', thin: 0.55 + rnd() * 0.45, du: Math.floor(rnd() * 8) / 8, dv: rnd(), turn: rnd() < 0.3 });
+        left = 1 + Math.floor(rnd() * 3);
       }
+      of[p][j] = patches.length - 1;
+    }
+  }
+  // The loud one, and the one it was sewn to: beside the cut, on the south, over one's head as one walks out.
+  const loud: Patch = { tint: 0xffffff, tex: 'turkey', thin: 1, du: 0.1, dv: 0.2, turn: false },
+    blue: Patch = { tint: 0x4a6f9c, tex: 'rag', thin: 1, du: 0.3, dv: 0.5, turn: true };
+  patches.push(loud, blue);
+  for (let j = 2; j < 6; j++) of[0][j] = patches.length - 2;
+  for (let j = 6; j < 8; j++) of[0][j] = patches.length - 1;
+
+  // Twice as many courses as seams, so that light can die away across it.
+  for (let h = 0; h < (ROWS.length - 1) * 2; h++)
+    for (let i = 0; i < N; i++) {
+      const j = (h >> 1) + 1,
+        half = (ROWS[j - 1] + ROWS[j]) / 2,
+        [y0, y1] = h % 2 ? [half, ROWS[j]] : [ROWS[j - 1], half],
+        [u0, u1] = [i / N, (i + 1) / N],
+        p = patches[of[Math.floor((i / N) * PANELS)][j - 1]],
+        mid = cloth((u0 + u1) / 2, (y0 + y1) / 2),
+        a = Math.atan2(mid[2], mid[0]),
+        ym = (y0 + y1) / 2,
+        // All that side of it shines a little, and round the sun it shines a great deal.
+        off = Math.hypot(Math.atan2(Math.sin(a - DISC.a), Math.cos(a - DISC.a)) * 9.5, (ym - DISC.y) * 1.15),
+        disc = 1.9 * Math.exp(-((off / 2.1) ** 2)) + 0.75 * Math.exp(-((off / 4.6) ** 2)) + 0.3 * Math.exp(-((off / 9) ** 2)),
+        sun = Math.max(0, Math.cos(a - SUNWARD)) * smooth(0, 9, ym) * (1 - smooth(18, 23, ym)) * 0.3 + disc,
+        neck = smooth(19, TIE, y0) * 0.62,
+        // Two thicknesses of cloth where it is folded in on itself.
+        fold = 1 - (0.5 + 0.5 * Math.cos(((u0 + u1) / 2) * TAU * 18 + Math.sin(((u0 + u1) / 2) * TAU * 2) * 0.7)) * smooth(13, 20, y0) * 0.5,
+        lit = (sun * (0.35 + 0.65 * p.thin) + neck) * fold,
+        glow = p === loud ? 0.42 : p === blue ? 0.2 : lit,
+        uv = (u: number, y: number): [number, number] => {
+          const [s, t] = [u * 23 + p.du, y / 3 + p.dv];
+          return p.turn ? [t, -s] : [s, t];
+        };
+      m.quad(cloth(u0, y0), cloth(u1, y0), cloth(u1, y1), cloth(u0, y1), { tex: p.tex, tint: p === loud || p === blue ? p.tint : c.shade(blend(p.tint, 0xffcc80, Math.min(0.85, lit * 0.8)), fold), glow, solid: 'cloth', cell: 99 }, [uv(u0, y0), uv(u1, y0), uv(u1, y1), uv(u0, y1)]);
+    }
+
+  // Its seams: thread as thick as a wrist, the colour of the cloth it was meant to match. A run of it here and there, the rest has sunk in.
+  const thread = c.deco({ tex: 'twist', tint: 0xb9a482 }),
+    bright = c.deco({ tex: 'twist', tint: 0xf4e8cc }),
+    stitch = (u: number, y: number, up: number, along: number, coat: Coat, q = 0.05) => {
+      const w = along / 2 / (TAU * wide(y));
+      m.bar(cloth(u - w, y - up / 2, 0.05), cloth(u + w, y + up / 2, 0.05), q, coat, 4);
+    };
+  for (let p = 1; p < PANELS; p++) for (let y = 1 + (p % 3) * 0.3; y < 20; y += 1.1) if ((p === 1 && y < 11.4) || Math.sin(p * 5.1 + y * 0.42) > 0.15) stitch(p / PANELS, y, 0.2, 0.5, p === 1 && y > 2.8 && y < 12.6 ? bright : thread);
+  for (let p = 0; p < PANELS; p++)
+    for (let j = 1; j < ROWS.length - 5; j++) {
+      if (of[p][j] === of[p][j - 1]) continue;
+      const near = p === 0 && j >= 2 && j <= 8;
+      if (!near && rnd() < 0.45) continue;
+      for (let q = 0; q < 7; q++) if (near || rnd() < 0.8) stitch((p + (q + 0.5) / 7) / PANELS, row(j), 0.42, 0.08, near ? bright : thread);
+    }
   // The lips of the cut, frayed.
   for (const u of [0.0001, 0.9999]) {
-    c.tube(m, [0, 2, 3.6, 6, 9, 12, 15, CUT].map((y) => cloth(u, y, 0.04)), 0.12, c.deco({ tex: 'twist', tint: 0xe2c48c }), { n: 5 });
-    for (let y = 4; y < 15; y += 1.1) {
+    c.tube(m, [0, 2, 3.4, 5, 7, 9, 11, 13, 15, 17, CUT].map((y) => cloth(u, y, 0.03)), 0.09, c.deco({ tex: 'twist', tint: 0xd9c096 }), { n: 5 });
+    for (let y = 3.9; y < 16; y += 0.55) {
       const p = cloth(u, y, 0.02);
-      m.bar(p, [p[0] - 0.1, p[1] - 0.5 - rnd() * 0.6, p[2] + (u < 0.5 ? -1 : 1) * (0.2 + rnd() * 0.4)], 0.03, thread, 3);
+      m.bar(p, [p[0] - 0.1, p[1] - 0.35 - rnd() * 0.7, p[2] + (u < 0.5 ? -1 : 1) * (0.15 + rnd() * 0.5)], 0.022, thread, 3);
     }
   }
   // The cord round its neck, and the two ends of it, which don't come down far enough.
   const [X, Z] = NECK,
-    red = c.deco({ tex: 'twist', tint: 0xb8432f });
-  c.tube(m, c.ring(X, TIE - 0.1, Z, 2.35, { turns: 2, rise: 0.5, n: 40 }), 0.26, red, { n: 6 });
-  for (const [dx, dz, low] of [[1.6, 1.2, 14.6], [1.1, 1.9, 16.4]]) {
-    c.tube(m, [[X + dx, TIE, Z + dz], [X + dx * 1.1, 21, Z + dz * 1.1], [X + dx * 0.9, low, Z + dz]], 0.2, red, { n: 6 });
-    k.tassel(m, X + dx * 0.9, low - 1.5, Z + dz, 1.7, { tint: 0xd8543a, solid: false });
+    cord = c.deco({ tex: 'twist', tint: 0xa88468 });
+  c.tube(m, c.ring(X, TIE - 0.2, Z, 2.3, { turns: 2, rise: 0.5, n: 40 }), 0.24, cord, { n: 6 });
+  for (const [dx, dz, low] of [[1.6, 1.2, 16.6], [1.1, 1.9, 18.4]]) {
+    c.tube(m, [[X + dx, TIE, Z + dz], [X + dx * 1.1, 21, Z + dz * 1.1], [X + dx * 0.9, low, Z + dz]], 0.16, cord, { n: 6 });
+    k.fray(m, [X + dx * 0.9, low + 0.1, Z + dz], 0.9, 1.6, 0xb8977a);
   }
 }
+
 /** One blade: planted at `foot`, its cutting edge straight up to the screw, its back turned away to `side` along z. */
-export function blade(m: Mason, foot: P, screw: P, side: -1 | 1) {
-  const steel: Coat = { tex: 'iron', tint: 0xdfe8ea, solid: 'metal', cell: 3 },
-    edge: Coat = { tex: 'plain', tint: 0xf6fbff, glow: 0.42, solid: 'metal', cell: 99 },
+function blade(m: Mason, foot: P, screw: P, side: -1 | 1, o: { most?: number; past?: number; tint?: number; solid?: boolean } = {}) {
+  const tint = o.tint ?? 0xe6eef2,
+    steel: Coat = { tex: 'shear', tint, glow: 0.1, solid: o.solid === false ? false : 'metal', cell: 99 },
+    edge: Coat = { ...steel, tint: c.shade(tint, 1.25), glow: 0.4 },
     L = c.dist(foot, screw),
     d = screw.map((v, i) => (v - foot[i]) / L),
     // Away from the way through, square to its length.
     along = side * d[2],
-    o = [-d[0] * along, -d[1] * along, side - d[2] * along],
-    ol = Math.hypot(...o),
-    out = o.map((v) => v / ol),
+    out0 = [-d[0] * along, -d[1] * along, side - d[2] * along],
+    ol = Math.hypot(...out0),
+    out = out0.map((v) => v / ol),
     n = [d[1] * out[2] - d[2] * out[1], d[2] * out[0] - d[0] * out[2], d[0] * out[1] - d[1] * out[0]],
     at = (t: number, w: number, h: number) => [0, 1, 2].map((i) => foot[i] + d[i] * L * t + out[i] * w + n[i] * h) as unknown as P,
-    W = (t: number) => 0.12 + 2.3 * Math.sin(Math.min(1, t) * 1.5) ** 0.8 * (t > 1 ? 1 - (t - 1) * 1.6 : 1),
-    ts = [0, 0.06, 0.14, 0.26, 0.4, 0.56, 0.72, 0.88, 1, 1.12, 1.24],
-    thick = 0.24,
-    bevel = 0.3;
+    most = o.most ?? 3.1,
+    // From a point, bellied like a leaf, in again to the shank.
+    W = (t: number) => 0.1 + most * Math.sin(Math.min(1, t / 0.8) * 1.5708) ** 0.75 * (t > 0.8 ? 1 - smooth(0.8, 1.05, t) * 0.62 : 1),
+    past = o.past ?? 1.12,
+    ts = Array.from({ length: 19 }, (_, i) => (i / 18) * past),
+    thick = 0.16;
   for (let i = 1; i < ts.length; i++) {
     const [a, b] = [ts[i - 1], ts[i]],
-      [wa, wb] = [W(a), W(b)];
+      [wa, wb] = [W(a), W(b)],
+      // The hollow grind: a bright bevel a hand wide along the edge, then the flat.
+      [ba, bb] = [Math.min(0.5, wa * 0.3), Math.min(0.5, wb * 0.3)],
+      uv = (t: number, w: number): [number, number] => [w / 2, (t * L) / 4];
     for (const s of [-1, 1]) {
-      const face = (p: P, q: P, u: P, v: P, coat: Coat) => (s * side > 0 ? m.quad(p, q, u, v, coat) : m.quad(q, p, v, u, coat)),
-        h = s * thick;
-      face(at(a, wa * bevel, h), at(a, 0, 0), at(b, 0, 0), at(b, wb * bevel, h), edge);
-      face(at(a, wa, h), at(a, wa * bevel, h), at(b, wb * bevel, h), at(b, wb, h), steel);
+      const h = s * thick,
+        face = (w0: number, w1: number, w2: number, w3: number, h0: number, h1: number, coat: Coat) => {
+          // w0,w1 at a from the edge out; w2,w3 at b.
+          const q: [P, [number, number]][] = [[at(a, w0, h0), uv(a, w0)], [at(a, w1, h1), uv(a, w1)], [at(b, w3, h1), uv(b, w3)], [at(b, w2, h0), uv(b, w2)]];
+          if (s * side < 0) q.reverse();
+          if (s * side < 0) q.unshift(q.pop()!);
+          m.quad(q[0][0], q[1][0], q[2][0], q[3][0], coat, [q[0][1], q[1][1], q[2][1], q[3][1]]);
+        };
+      face(0, ba, 0, bb, 0, h, edge);
+      face(ba, wa, bb, wb, h, h * 0.8, steel);
     }
-    const spine: [P, P, P, P] = side > 0 ? [at(a, wa, thick), at(b, wb, thick), at(b, wb, -thick), at(a, wa, -thick)] : [at(b, wb, thick), at(a, wa, thick), at(a, wa, -thick), at(b, wb, -thick)];
-    m.quad(...spine, { ...steel, tint: 0x9aa8ae });
+    const spine: [P, P, P, P] = side > 0 ? [at(a, wa, thick * 0.8), at(b, wb, thick * 0.8), at(b, wb, -thick * 0.8), at(a, wa, -thick * 0.8)] : [at(b, wb, thick * 0.8), at(a, wa, thick * 0.8), at(a, wa, -thick * 0.8), at(b, wb, -thick * 0.8)];
+    m.quad(...spine, { ...steel, tint: c.shade(tint, 0.8) });
   }
 }
-/** The room itself: what `heap` in opening.ts would be. Its marks are the old ones, so the scene, the boot and the Nibs need nothing new. */
+
+const GRID = 46,
+  SIDE = 22.6 / GRID;
+/** The heap as it is drawn: its corners are half a metre apart, and what lies on it lies on those. */
+function laid(x: number, z: number) {
+  const [u, v] = [(x + 11.3) / SIDE, (z + 11.3) / SIDE],
+    [i, j] = [Math.floor(u), Math.floor(v)],
+    [s, t] = [u - i, v - j],
+    h = (a: number, b: number) => heapAt(-11.3 + a * SIDE, -11.3 + b * SIDE),
+    [nw, ne, sw, se] = [h(i, j), h(i + 1, j), h(i, j + 1), h(i + 1, j + 1)];
+  // Along the same diagonal as `mound` folds it.
+  if (Math.abs(sw - ne) <= Math.abs(se - nw)) return s + t < 1 ? nw + (ne - nw) * s + (sw - nw) * t : se + (sw - se) * (1 - s) + (ne - se) * (1 - t);
+  return s > t ? nw + (ne - nw) * s + (se - ne) * t : nw + (se - sw) * s + (sw - nw) * t;
+}
+/** Rags thrown on the heap, each lying the way the ground does, one over the edge of another. Nothing to walk on: they are a finger thick. */
+function rags(m: Mason) {
+  const rnd = c.chance(m, 9, 1, 4, 5);
+  let n = 0;
+  for (let gz = -9.6; gz <= 9.7; gz += 1.3)
+    for (let gx = -9.6; gx <= 9.7; gx += 1.3) {
+      const x = gx + (rnd() - 0.5) * 1.2,
+        z = gz + (rnd() - 0.5) * 1.2;
+      if (Math.hypot(x, z) > 10.1 || rnd() < 0.1) continue;
+      const w = 1.9 + rnd() * 1.9,
+        h = 1.5 + rnd() * 1.4,
+        turn = rnd() * TAU,
+        up = 0.035 + (n++ % 5) * 0.012,
+        tint = c.shade(c.pick(rnd, RAGS), 0.8 + rnd() * 0.24),
+        curl = rnd() < 0.5 ? 0.1 + rnd() * 0.16 : 0.03,
+        wob = rnd() * 9,
+        // Laid out by the length of the cloth and not of the floor under it, or it would be stretched on every slope.
+        walk = (a: number, b: number): [number, number] => {
+          let [px, pz] = [x, z];
+          for (let i = 0; i < 4; i++) {
+            const e = 0.25,
+              gx_ = (heapAt(px + e, pz) - heapAt(px - e, pz)) / (2 * e),
+              gz_ = (heapAt(px, pz + e) - heapAt(px, pz - e)) / (2 * e),
+              g = Math.hypot(gx_, gz_),
+              dx = (Math.cos(turn) * a + Math.sin(turn) * b) / 4,
+              dz = (Math.cos(turn) * b - Math.sin(turn) * a) / 4;
+            if (g < 0.05) (px += dx), (pz += dz);
+            else {
+              const down = (dx * gx_ + dz * gz_) / g,
+                less = down * (1 - 1 / Math.sqrt(1 + g * g));
+              px += dx - (gx_ / g) * less;
+              pz += dz - (gz_ / g) * less;
+            }
+          }
+          return [px, pz];
+        },
+        NU = 7,
+        NV = 6,
+        grid = (grow: number, lift: number): P[][] =>
+          Array.from({ length: NV + 1 }, (_, j) =>
+            Array.from({ length: NU + 1 }, (_, i): P => {
+              const [u, v] = [(i / NU) * 2 - 1, (j / NV) * 2 - 1],
+                torn = Math.sin(i * 2.3 + j * 1.7 + wob) * 0.06,
+                [px, pz] = walk((u * (w + torn + grow)) / 2, (v * (h + torn + grow)) / 2),
+                corner = Math.max(0, u * v * (wob > 4.5 ? 1 : -1)) ** 2 * curl,
+                rumple = Math.sin(u * 5 + wob) * Math.sin(v * 4 + wob * 2) * 0.025;
+              return [px, laid(px, pz) + lift + corner * (lift > 0.03 ? 1 : 0) + rumple, pz];
+            }),
+          ),
+        [du, dv] = [rnd(), rnd()],
+        lay = (g: P[][], coat: Coat) => {
+          for (let j = 0; j < NV; j++)
+            for (let i = 0; i < NU; i++) {
+              const uv = (a: number, b: number): [number, number] => [du + (a * w) / NU / 3, dv - (b * h) / NV / 3];
+              m.quad(g[j + 1][i], g[j + 1][i + 1], g[j][i + 1], g[j][i], coat, [uv(i, j + 1), uv(i + 1, j + 1), uv(i + 1, j), uv(i, j)]);
+            }
+        };
+      const top = grid(0, up + 0.02),
+        // Over the lip of something it would be torn to ribbons: there the heap is bare.
+        fair = top.every((q, j) => q.every((p, i) => (!i || Math.abs(c.dist(p, q[i - 1]) / (w / NU) - 1) < 0.45) && (!j || Math.abs(c.dist(p, top[j - 1][i]) / (h / NV) - 1) < 0.45)));
+      if (!fair) continue;
+      // Its own shadow first, a finger wider than it is.
+      lay(grid(0.09, up * 0.6), { tex: 'ragend', tint: 0x7d685e, solid: false, cell: 99 });
+      lay(top, { tex: 'rag', tint, solid: false, cell: 99 });
+    }
+}
+/** The heap itself: strips and ends, painted from whichever side each piece of it faces, so that no slope is a smear. */
+function mound(m: Mason) {
+  const N = GRID,
+    S = SIDE,
+    at = (i: number, j: number): P => {
+      const [x, z] = [-11.3 + i * S, -11.3 + j * S];
+      return [x, heapAt(x, z), z];
+    },
+    coat: Coat = { tex: 'ragend', tint: 0xb09a80, solid: 'cloth', cell: 99 },
+    tri = (a: P, b: P, d: P) => {
+      const [ux, uy, uz, vx, vy, vz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2], d[0] - a[0], d[1] - a[1], d[2] - a[2]],
+        nx = Math.abs(uy * vz - uz * vy),
+        ny = Math.abs(uz * vx - ux * vz) * 1.15,
+        nz = Math.abs(ux * vy - uy * vx),
+        uv = (p: P): [number, number] => (ny >= nx && ny >= nz ? [p[0] / 3, -p[2] / 3] : nx > nz ? [p[2] / 3, p[1] / 3] : [p[0] / 3, p[1] / 3]);
+      m.quad(a, b, d, d, coat, [uv(a), uv(b), uv(d), uv(d)]);
+    };
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      const x = -11.3 + (i + 0.5) * S,
+        z = -11.3 + (j + 0.5) * S;
+      if (Math.hypot(x, z) > 11.9) continue;
+      const [a, b, e, g] = [at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), at(i, j)];
+      if (Math.abs(a[1] - e[1]) <= Math.abs(b[1] - g[1])) tri(a, b, e), tri(a, e, g);
+      else tri(a, b, g), tri(b, e, g);
+    }
+}
+
+/** The room itself. */
 export function bagged(m: Mason, r: ShapeKit) {
-  r.floor({ ...k.floor, cell: 3 });
+  r.floor({ tex: 'ragend', tint: 0x8f7c68, solid: 'cloth', cell: 3 });
   bag(m, r);
-  c.lie(m, 0, 0, 22.8, 22.8, 34, 34, (u, v) => heapAt(u * 11.4, v * 11.4), { ...k.litter, tint: 0xb39c80, solid: 'cloth' });
-  k.cord(m, [-10.6, 6.3, -2.7], [-6.1, 6.4, -1.7], { r: 0.5, sag: 0.2, solid: true, tint: 0xb4574a });
-  // It stands in its cut: the point in the heap, the edge along the lip, the screw where the cut ends.
-  const foot = cloth(0, 1, 1.1),
-    screw = cloth(0, CUT + 0.6, 0.9);
-  blade(m, [foot[0], heapAt(foot[0], -1.8) - 0.5, -1.8], [screw[0], screw[1], -1.1], -1);
-  c.tube(m, [[screw[0] + 0.3, screw[1] - 0.3, -1.2], [screw[0] - 0.5, screw[1] - 0.4, -1.2]], 0.55, { tex: 'brass', tint: 0xe8b860, solid: false }, { n: 10, caps: true });
+  mound(m);
+  rags(m);
+  // What lies across the way: over the first thing one has to be over.
+  k.cord(m, [-10.7, heapAt(-10.4, -2.6) + 0.2, -2.7], [-6.6, heapAt(-7.6, -1.9) + 0.25, -1.6], { r: 0.42, sag: 0.1, solid: true, tint: 0xb08a7c });
+  // The shears stand in their cut: the point of one blade in the heap, its edge along the lip, the screw where the cut ends. The other is outside.
+  const screw = cloth(0.0001, CUT + 0.3, 0.35),
+    foot: P = [9.6, heapAt(9.6, -2.6) - 0.6, -2.5];
+  blade(m, foot, [screw[0], screw[1], -0.35], -1);
+  c.tube(m, [[screw[0] + 0.5, screw[1], -0.6], [screw[0] - 0.5, screw[1] - 0.2, -0.6]], 0.5, { tex: 'shear', tint: 0xd8a868, solid: false }, { n: 10, caps: true });
+
+  /* The light, in the order one would miss it. */
+  // The sun, behind the cloth: a lamp for the disc and one to each side, and the heap has a sunny side.
+  m.lamp(Math.cos(DISC.a) * 7.6, DISC.y, Math.sin(DISC.a) * 7.6, 0xffc88a, 26, 2);
+  // What little the shade has of its own, cold, on the far side of the ridge.
+  m.lamp(-6.4, 11.5, -7.4, 0x9fb0cc, 10, 0.55);
+  for (const [a, y, power] of [[SUNWARD - 0.75, 11.5, 0.8], [SUNWARD + 0.95, 10, 0.8]]) m.lamp(Math.cos(a) * 7.4, y, Math.sin(a) * 7.4, 0xffc286, 15, power);
+  // The day through the mouth. It stands far above, so that the neck cuts it to a shaft and it lands as a pool. `far`: not for anything that moves.
+  m.lamp(-4.2, 62, 1.6, 0xfff0d2, 160, 13);
+  // The day through the cut, along the slope.
+  for (const [y, power] of [[2.4, 1], [6.5, 1.5], [11.5, 1.3]]) m.lamp(11.25, y, DOOR, 0xffe6bc, 17, power);
 }
