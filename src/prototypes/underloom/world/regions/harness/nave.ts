@@ -326,33 +326,36 @@ const shapes: Shapes = {
     // The glazing bars are still there. Across the gap the two fans
     // almost meet, leaving the swing of the rope clear in the middle.
     const lead = deco({ tex: 'iron', tint: 0x617899, glow: 0.26 });
-    const ice = deco({ tint: 0xd2ecff, glow: 0.84 });
+    const jamb = -14.24;
     for (const s of [-1, 1]) {
       for (let i = 0; i < 6; i++) {
         const top = 5 + i * 0.94, start = 5 + i * 2.5;
         const fan = Array.from({ length: 12 }, (_, j): P => {
           const t = j / 11;
-          return [-13.44, start + t * (27 - start), s * (11.64 - Math.sin(t * Math.PI * 0.5) * (11.64 - top))];
+          return [jamb, start + t * (27 - start), s * (11.64 - Math.sin(t * Math.PI * 0.5) * (11.64 - top))];
         });
         tube(m, fan, 0.116, lead, { n: 5, caps: false });
-        for (const j of [4, 9]) {
-          const [x, y, z] = fan[j];
-          turned(m, x, y - 0.63, z, [[0, 0.055], [0.63, 0.29], [1.26, 0.055]], 5, ice, { caps: false });
-        }
         const h = 26.8 + 12.9 * Math.sqrt(1 - (top / 11.8) ** 1.9);
-        m.bar(fan[11], [-13.44, h, s * top], 0.102, lead, 5);
+        m.bar(fan[11], [jamb, h, s * top], 0.102, lead, 5);
       }
     }
-    beam(m, [-13.44, 27, -11.8], [-13.44, 27, 11.8], 0.31, 0.42, lead);
+    beam(m, [jamb, 27, -11.8], [jamb, 27, 11.8], 0.31, 0.42, lead);
     // A rope under the arch, to be on when the reed goes by.
     k.sally(m, -12.6, 38, 1, 33);
     r.mark('rope', -12.6, 6, 1);
-    // The one pane left.
-    const blueGlass = deco({ tint: 0x098bff, glow: 0.83, double: true });
-    for (const s of [-1, 1]) for (const i of [0, 1, 2]) {
-      const z = 7 + s * (1.31 + i * 0.12), y = 4.77 + i * 1.52;
-      m.tri([15.29, y, z], [15.19, y + 2.6, z + s * 0.38], [15.27, y + 1.06, z + s * 1.32], blueGlass);
+    // A half-round fanlight over the last pane. Its sill is the
+    // existing lintel. Keep the blue within the leading.
+    const blueGlass = deco({ tint: 0x2464c1, glow: 0.68, double: true });
+    const rim = Array.from({ length: 17 }, (_, i): P => {
+      const a = i * Math.PI / 16;
+      return [14.91, 8.57 + 1.52 * Math.sin(a), 7 + 1.5 * Math.cos(a)];
+    });
+    const hub: P = [14.91, 8.57, 7];
+    for (let i = 1; i < rim.length; i++) {
+      m.tri(hub, rim[i - 1], rim[i], i % 8 < 4 ? blueGlass : { ...blueGlass, tint: 0x478ed4 });
+      if (i < 16 && i % 4 === 0) m.bar(hub, rim[i], 0.048, lead, 5);
     }
+    tube(m, rim, 0.09, lead, { n: 5, caps: false });
     m.lamp(13, 6, 7, 0x399aff, 12, 3.1);
     onWall(m, r, 'e', () => {
       const u = along('e', 0, 7);
@@ -411,17 +414,27 @@ const shapes: Shapes = {
       for (const s of [-1, 1]) m.bar([x + s * 2.13, 0.1, F + 0.21], [x + s * 2.13, 3.32, F + 0.21], 0.082, brass, 5);
       m.lamp(x, 2.84, -3.5, 0xffb581, 5.9, 2.5);
     }
-    for (const x of [-2.41, 2.69]) m.bar([x, 0.2, F + 0.05], [x, 4.4, F + 0.05], 0.065, deco({ tint: 0xff356a, glow: 1 }), 6);
     // Something behind a glass with no handle.
     r.mark('glass', 5.6, 1, 4.4, -Math.PI / 2);
     m.box(6.7, 0, 4.4, 1.4, 1, 2.2, { ...timber, cell: 2 }, 'b');
     spot(r, 'ha-patch-box', 6.7, 1.1, 4.4);
     k.sconce(m, r, 0, 4.6, F + 0.14, 0, { reach: 9 });
-    // Curtains, half drawn. One of them has just stopped moving.
-    for (const [x0, w, tint] of [[-3.5, 1.1, 0xc6285a], [1.2, 1.5, 0xc6285a]] as const) for (let i = 0; i < 4; i++) {
-      const [a, b] = [x0 + (i * w) / 4, x0 + ((i + 1) * w) / 4],
-        z = (n: number) => F - 0.02 + (n % 2) * 0.16;
-      m.quad([a, 0.2, z(i)], [b, 0.2, z(i + 1)], [b, 4.4, z(i + 1)], [a, 4.4, z(i)], deco({ tex: 'greyfelt', tint, double: true, uv: 2 }));
+    // Half-drawn velvet. The last pleat rolls back to show its
+    // warmer lining. The weighted hem follows each fold.
+    for (const [x, width] of [[-3.5, 1.1], [1.2, 1.5]]) {
+      const fold = (i: number, t: number): P => {
+        const q = i / 12, wave = q * 5 * Math.PI;
+        return [x + width * q + t * t * q * 0.16,
+          4.4 - t * (4.22 + 0.063 * Math.sin(wave)),
+          F + 0.09 + (0.115 + 0.093 * t) * Math.sin(wave + 0.7 * t)];
+      };
+      const velvet = deco({ tex: 'greyfelt', double: true, uv: 1.4 });
+      for (let i = 0; i < 12; i++) {
+        const tint = i >= 10 ? 0xea7782 : [0x9c234e, 0xbe305a, 0x892144, 0x68183b][i % 4];
+        for (const [a, b] of [[0, 0.48], [0.48, 0.95], [0.95, 1]])
+          m.quad(fold(i, a), fold(i + 1, a), fold(i + 1, b), fold(i, b),
+            { ...velvet, tint: b === 1 ? 0xd05b71 : tint, glow: i >= 10 ? 0.39 : 0.18 });
+      }
     }
     quilt(m, 7.72, 9.6, 0, 6, 4.4, -Math.PI / 2, undefined, 1);
     quilt(m, -7.72, 8.6, 4, 5, 5, Math.PI / 2, 0xa8a0a4, 2);
