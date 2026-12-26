@@ -127,6 +127,10 @@ class Rooms {
     }
     return Math.min(x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]) > 5 ? x : null;
   }
+  /** Is this point inside any room? */
+  filled(p: P3) {
+    return this.all.some((c) => [0, 1, 2].every((i) => p[i] > c.lo[i] && p[i] < c.hi[i]));
+  }
   /** Is this point inside a room one looks out of? */
   within(p: P3, pad = 0) {
     return this.all.some((c) => c.sees && [0, 1, 2].every((i) => p[i] > c.lo[i] - pad && p[i] < c.hi[i] + pad));
@@ -461,18 +465,20 @@ function folds(b: Brush, R: Rooms, x: Box) {
   }
 }
 /** Rows of windows, wherever a door leaves room for them. */
-function windows(b: Brush, R: Rooms, x: Box, o: { w: number; h: number; every: number; storey: number; from?: number; tex?: Mat['tex']; lit: number; tint?: number; dark?: number; cell?: boolean }) {
+function windows(b: Brush, R: Rooms, x: Box, o: { w: number; h: number; every: number; storey: number; from?: number; tex?: Mat['tex']; lit: number; tint?: number; dark?: number; cell?: boolean; beside?: boolean }) {
   for (const side of SIDES) {
-    if (R.free(x, side) < 1.5) continue;
+    // Where another room stands against a part of it, the rest may still have some. Those are lit by their place: what is drawn after them keeps its chances.
+    const part = R.free(x, side) < 1.5;
+    if (part && !o.beside) continue;
     const s = wallOf(x, side),
       n = Math.max(1, Math.floor((s.w - 1.5) / o.every));
     for (let y = x.lo[1] + (o.from ?? 2); y + o.h < x.hi[1] - 0.8; y += o.storey)
       for (let i = 0; i < n; i++) {
         const a = ((i + 0.5) / n - 0.5) * (s.w - 1.5),
-          lit = b.rand() < o.lit;
-        if (!clear(R, x, side, a, y, o.w, o.h)) continue;
+          lit = part ? ((i * 7 + Math.round(y) * 3) % 10) / 10 < o.lit : b.rand() < o.lit;
+        if (!clear(R, x, side, a, y, o.w, o.h) || (part && [0.2, o.h - 0.2].some((h) => R.filled([s.x + Math.sin(s.yaw) * 1.4 + Math.cos(s.yaw) * a, y + h, s.z + Math.cos(s.yaw) * 1.4 - Math.sin(s.yaw) * a])))) continue;
         b.at(s.x, 0, s.z, s.yaw, () => b.pane(a, y, 0.08, 0, o.w, o.h, { tex: o.tex ?? 'window', tint: lit ? (o.tint ?? LIT) : (o.dark ?? 0x5c625c), glow: lit ? 0.9 : 0, ao: 0.9 }, undefined, 0.1));
-        if (lit && b.rand() < 0.12) b.at(s.x, 0, s.z, s.yaw, () => b.light(a, y + o.h * 0.5, 1, o.h * 0.9, 0xffb868, 0.3));
+        if (lit && !part && b.rand() < 0.12) b.at(s.x, 0, s.z, s.yaw, () => b.light(a, y + o.h * 0.5, 1, o.h * 0.9, 0xffb868, 0.3));
       }
   }
 }
@@ -524,7 +530,7 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       crest(b, R, x, top, true);
     }
     else if (region === 'harness') {
-      windows(b, R, x, { w: 1.9, h: 6.4, every: 5.4, storey: 10.5, from: 2.4, tex: 'lancet', lit: 0.6, tint: 0xffd48c, dark: 0x6d7276 });
+      windows(b, R, x, { w: 1.9, h: 6.4, every: 5.4, storey: 10.5, from: 2.4, tex: 'lancet', lit: 0.6, tint: 0xffd48c, dark: 0x6d7276, beside: true });
       lid(b, R, x, { tex: 'verdigris', tint: 0xaebdac }, wall, 0.34);
       staves(b, R, x, { tex: 'limewood', tint: 0xb39c78 }, 10.5);
       keel(b, R, x, bottom);
@@ -877,9 +883,16 @@ function* crown(b: Brush, of: (id: string) => number) {
   for (const [x0, z0, x1, z1] of [[-2, -74, 49, -64.2], [18.2, -64.2, 49, -35.8], [-2, -35.8, 49, -18.1]]) floor(x0, z0, x1, z1, 215.94);
   for (const [x, z0] of [[-1, -35], [10, -35], [T, -75], [36, -75], [48.4, -75]]) timber([x, 214.8, z0], [x, 214.8, -18.4], 1, 1);
   for (const [z, x0] of ties) if (z > -80 && z < -15) for (const x of [-1, 10, T, 36, 48.4]) if (x >= x0 && !(x < T && z < -40)) timber([x, TOP, z], [x, 214.3, z], 0.8, 0.8);
+  // The far end of the rafter that split (frame.ts) hangs from the first tie of the south.
+  one(() => {
+    b.tube([-56, TIE, 8.6], [-56, 196, 8.1], 0.12, 0.12, 5, shoe);
+    b.box(-56.9, 195.2, 7.8, -55.1, 196.8, 8.5, shoe);
+    b.box(-57, TIE - 1.05, 7.9, -55, TOP + 0.2, 10.1, shoe);
+  });
   // The last ledge of it, before the Sword-Arm, and a sole for that one's legs.
   for (const x of [-0.4, 3.4, 7.2]) timber([x, TOP, -18.5], [x, 215.1, -18.5], 0.5, 0.6);
-  timber([-19, 211.2, -16.6], [-6, 211.2, -16.6], 2, 1.5);
+  timber([-17.4, 211.2, -16.8], [0, 211.2, -16.8], 2, 1.5);
+  one(() => b.box(-17.7, 210.2, -18, -16.2, 212.05, -15.6, shoe));
   yield;
   // The walk along the ridge beam, and the Weathercock's mast in the hole, stayed to the King Post. He is copper, and larger than a barn.
   b.room = of('crown.weathercock');
