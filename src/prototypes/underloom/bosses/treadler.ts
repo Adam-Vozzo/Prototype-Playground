@@ -17,11 +17,14 @@ import { away, likeness, piece, put, Wave } from './bits';
 import type { Zone } from '../game/solids';
 import { clamp, damp, middle, type Body, type BossPlan, type Fight, type Ring } from './fight';
 import { under } from './moves';
+import { cheeksOf, collarOf, eyesOf, headOf } from './treadler-head';
 
-const cloth = (tint: number) => ({ tex: 'silk', tint, cell: 6, solid: 'cloth' }) as const satisfies Coat,
-  skin = { tex: 'plain', tint: 0xd9b8a6, cell: 99, solid: false } as const satisfies Coat,
-  white = { tex: 'greyfelt', tint: 0xf4f2ee, cell: 99, solid: false } as const satisfies Coat,
-  shoe = { tex: 'greyfelt', tint: 0xb06a70, cell: 99, solid: false } as const satisfies Coat,
+/** Hers: both slippers, the ball at the end of the thread, and a line of it round whatever she has knitted. Nothing else down here is so loud. */
+const PINK = 0xff4f6a,
+  cloth = (tint: number) => ({ tex: 'stockinet', tint, cell: 6, solid: 'cloth' }) as const satisfies Coat,
+  skin = { tex: 'plain', tint: 0xe6c2b0, glow: 0.3, cell: 99, solid: false } as const satisfies Coat,
+  white = { tex: 'roving', tint: 0xfffaf0, glow: 0.3, cell: 99, solid: false } as const satisfies Coat,
+  shoe = { tex: 'stockinet', tint: PINK, glow: 0.3, cell: 99, solid: false } as const satisfies Coat,
   iron = { tex: 'treadplate', tint: 0x9aa39c, cell: 4 } as const satisfies Coat,
   stone = { tex: 'quaystone', tint: 0x9aa79c, cell: 99, solid: false } as const satisfies Coat,
   foam = { tex: 'plain', tint: 0xcfe6de, cell: 99, solid: false } as const satisfies Coat,
@@ -68,21 +71,22 @@ const mix = (a: number, b: number, k: number) => a + (b - a) * k,
 function woman(ring: Ring, at: V3, yaw: number) {
   const { m } = ring,
     /** One round of cloth, from `h0` up to `h1`. What one bumps into leans in as it goes up, so that nobody jumps into the underside of a hem; the hem itself is only to look at. */
-    layer = (x: number, z: number, h0: number, h1: number, r: number, tint: number, n: number) => {
+    layer = (x: number, z: number, h0: number, h1: number, r: number, tint: number, n: number, hem = tint) => {
       const h = h1 - h0;
       m.lathe(x, h0, z, [[0, r + 0.1], [h, r + 0.02], [h, 0]], n, cloth(tint), false);
-      m.lathe(x, h0, z, [[h - 0.26, r + 0.04], [h - 0.2, r + 0.17], [h - 0.02, r + 0.15], [h + 0.015, r + 0.05], [h + 0.015, r - 0.1]], n, { ...cloth(tint), solid: false }, false);
+      m.lathe(x, h0, z, [[h - 0.26, r + 0.04], [h - 0.2, r + 0.17], [h - 0.02, r + 0.15], [h + 0.015, r + 0.05], [h + 0.015, r - 0.1]], n, { ...cloth(hem), glow: hem === PINK ? 0.4 : 0.2, solid: false }, false);
     },
     still = [
       // Skirts, with a hem to each that hangs a little proud.
       m.part(() => {
-        HEMS.forEach(([r, y], i) => layer(0, 0, i ? HEMS[i - 1][1] : 0, y, r, [0x7f98b8, 0x93abc6, 0x7f98b8, 0xf0ebe0][i], 22));
+        HEMS.forEach(([r, y], i) => layer(0, 0, i ? HEMS[i - 1][1] : 0, y, r, [0xa4b0d2, 0xbcc6e0, 0xa4b0d2, 0xfff4e0][i], 22, 0xfff4e0));
       }, true),
       m.part(() => {
         // What she has on over it: a bodice, and a shawl that comes down over each arm in three laps, like the skirt, on to the skirt, so that there is no going under it.
-        m.lathe(0, LAP - 0.1, -1.6, [[0, 2], [2, 1.75], [4.2, 1.85], [4.9, 1.5], [5.3, 0.7]], 16, cloth(0xa87a88), false);
-        for (const s of [-1, 1]) STEPS.forEach(([x, top, z], i) => layer(s * x, z, HEMS[2][1] - 0.1, top, 1.08 + i * 0.05, [0xa87a88, 0xd8a684, 0xe8bc94][i], 14));
-        m.lathe(0, 11.2, -1.6, [[0, 1.5], [0.5, 1.1], [0.9, 0.75]], 14, cloth(0xe8bc94), false);
+        m.lathe(0, LAP - 0.1, -1.6, [[0, 2], [2, 1.75], [4.2, 1.85], [4.9, 1.5], [5.3, 0.7]], 16, cloth(0xb79ad0), false);
+        for (const s of [-1, 1]) STEPS.forEach(([x, top, z], i) => layer(s * x, z, HEMS[2][1] - 0.1, top, 1.08 + i * 0.05, [0xf4e4cc, 0xfaecd4, 0xfff4e0][i], 14, PINK));
+        m.lathe(0, 11.2, -1.6, [[0, 1.5], [0.5, 1.1], [0.9, 0.75]], 14, cloth(0xfff4e0), false);
+        collarOf(m, 0, 11.98, -1.5, { ...cloth(0xfff4e0), glow: 0.2, solid: false });
       }, true),
       // One hand in her lap, palm up. The other belongs there as well.
       m.part(() => {
@@ -98,28 +102,10 @@ function woman(ring: Ring, at: V3, yaw: number) {
         m.lathe(-1.8, 1.42, 8.9, [[0, 0.2], [0.18, 0.34], [0.4, 0.28], [0.5, 0]], 9, white);
       }, true),
     ],
-    head = piece(m, () => {
-      m.lathe(0, 0, 0, [[0, 0.5], [0.35, 1.05], [1, 1.32], [1.75, 1.2], [2.35, 0.7], [2.5, 0]], 16, skin);
-      // A bun, a parting, two ears, one with a finger's width of cotton in it.
-      m.lathe(0, 0.95, -0.16, [[0, 1.4], [0.8, 1.36], [1.45, 0.85], [1.65, 0]], 16, white, false);
-      m.lathe(0, 2.35, -0.7, [[0, 0.5], [0.35, 0.72], [0.8, 0.5], [0.95, 0]], 12, white);
-      for (const s of [-1, 1]) {
-        m.box(s * 1.36, 0.8, 0, 0.22, 0.72, 0.5, skin);
-        // Round eyes, and a brow to each.
-        m.lathe(s * 0.47, 1.12, 1, [[0, 0], [0.05, 0.17], [0.2, 0.26], [0.35, 0.17], [0.4, 0]], 10, { ...skin, tint: 0xfbf6ea, glow: 0.25 });
-        m.box(s * 0.47, 1.6, 1.08, 0.5, 0.09, 0.2, { ...white, tint: 0xc8c4bc });
-      }
-      m.box(-1.5, 1.02, 0.05, 0.2, 0.26, 0.26, white);
-      m.bar([0, 1.1, 1.18], [0, 0.78, 1.46], 0.2, skin, 7, 0.24);
-      m.box(0, 0.42, 1.12, 0.5, 0.06, 0.14, { ...skin, tint: 0x8a4a4a });
-    }),
-    eyes = piece(m, () => {
-      for (const s of [-1, 1]) m.lathe(s * 0.47, 1.2, 1.15, [[0, 0], [0.03, 0.09], [0.12, 0.14], [0.21, 0.09], [0.24, 0]], 8, { ...skin, tint: 0x2c3440 });
-    }),
+    head = piece(m, () => headOf(m, PINK)),
+    eyes = piece(m, () => eyesOf(m)),
     // Holding her breath: two cheeks.
-    cheeks = piece(m, () => {
-      for (const s of [-1, 1]) m.lathe(s * 0.72, 0.28, 0.72, [[0, 0], [0.08, 0.34], [0.36, 0.5], [0.64, 0.34], [0.72, 0]], 10, { ...skin, tint: 0xe0a094 });
-    }),
+    cheeks = piece(m, () => cheeksOf(m)),
     foot = piece(m, () => {
       m.bar([0, 0.65, -1.1], [0, 0.5, 1.3], 0.72, shoe, 10, 0.56);
       m.lathe(0, 1.07, 0.9, [[0, 0.2], [0.18, 0.34], [0.4, 0.28], [0.5, 0]], 9, white);
@@ -130,7 +116,7 @@ function woman(ring: Ring, at: V3, yaw: number) {
       for (let i = 0; i < 4; i++) m.bar([-0.6 + i * 0.4, 0.4, 0.6], [-0.62 + i * 0.41, 0.28, 1.65 - Math.abs(i - 1.4) * 0.14], 0.2, skin, 7, 0.17);
       m.bar([0.7, 0.4, -0.1], [1.35, 0.35, 0.5], 0.21, skin, 7, 0.18);
     }),
-    sleeve = piece(m, () => m.bar([0, 0, 0], [0, 0, 1], 0.62, { ...cloth(0xa87a88), solid: false }, 9, 0.42)),
+    sleeve = piece(m, () => m.bar([0, 0, 0], [0, 0, 1], 0.62, { ...cloth(0xb79ad0), solid: false }, 9, 0.42)),
     all = [head, eyes, cheeks, foot, hand, sleeve],
     elbow = new T.Vector3(),
     wrist = new T.Vector3();
@@ -514,7 +500,7 @@ const plan: BossPlan = {
   make: async (f) => make(f),
   yard(m, mark) {
     m.box(0, -1, 3, 46, 1, 52, { tex: 'algaetile', tint: 0xa8b4a8, cell: 6 });
-    m.zone('water', 0, 0, -0.6, 44, 23, 42, { color: 0x4f8a80 });
+    m.zone('water', 0, 0, -0.6, 44, 23, 42, { color: 0x2e8088, clear: 0.72 });
     for (const [x, z] of [[-17, 7], [17, 7], [-17, -14], [17, -14]]) {
       m.zone('air', x, 0, z, 2.6, 7, 2.6);
       m.lathe(x, 0, z, [[0, 0.5], [0.12, 0.42], [0.16, 0.2]], 10, { ...iron, tint: 0xe9b84a });

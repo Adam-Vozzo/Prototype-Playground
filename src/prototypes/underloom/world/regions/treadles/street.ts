@@ -150,7 +150,10 @@ const shapes: Shapes = {
     c.daylight(m, null, -2, 42.3, -5, 9, 8, { down: 40, color: 0xfff4d8, power: 4, n: 1 });
     // Over her and before her, and not at her face: close by, light like that leaves nothing of it.
     m.lamp(-2, 7, 7, 0xfff0d0, 20, 2.8);
-    m.lamp(-2, 27, 9, 0xfff0d0, 22, 2.2);
+    m.lamp(-2, 22, 1, 0xffecd0, 24, 4.6);
+    // And on the floor all round her, so that she sits in a pool of it and the walls don't.
+    for (const [x, z] of [[-13, -2], [9, -2], [-9, 9], [5, 9]]) m.lamp(x, 5, z, 0xfff0d0, 15, 3.4);
+    r.mark('day', -2, 39.8, -4);
     // Her chair. It is behind her and over her, black, and leans.
     const wood: Coat = { ...oak, tint: 0x6c4c40, solid: 'wood', cell: 4 },
       cx = -2;
@@ -179,7 +182,7 @@ const shapes: Shapes = {
       r.mark('air', x, 0, z);
     }
     if (after(r)) sheen(r, [[-25.3, -23.3, 25.3, 23.3, 0]]);
-    flood(m, r, y, { color: HUE.foot, murk: 0.05, mirror: 0xc0ccc4 });
+    flood(m, r, y, { color: HUE.foot, clear: 0.72, murk: 0.05, mirror: 0xc0ccc4 });
   },
 
   /*
