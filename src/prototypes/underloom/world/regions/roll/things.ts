@@ -366,8 +366,7 @@ export function firstCloth(r: Room, at: Mark, up: Mark) {
     thread = r.m.part(() => tube(r.m, [[S / 2, 0, 0], [S / 2, top - y - S * 0.7, 0]], 0.03, loose('plain', 0xf4e4b0, { glow: 0.8 }), { n: 5 }));
   r.m.place(cloth, x, y + S * 0.7, z);
   r.m.place(thread, x, y + S * 0.7, z);
-  cloth.skin.uniforms.uLift.value = 1.05;
-  r.m.lamp(x, y + 1.6, z + 2.2, 0xffe2b0, 8, 0.8);
+  r.m.lamp(x, y + 1.6, z + 2.2, 0xffe2b0, 8, 0.3);
   // Its face to the way one comes down, and to the door up there.
   const face = -1;
   thread.node.rotation.y = face;
@@ -375,6 +374,8 @@ export function firstCloth(r: Room, at: Mark, up: Mark) {
     gone = r.flag('#row') ? 1 : 0;
   r.every((dt) => {
     t += dt;
+    // White from his door, and up close no whiter than one can read.
+    cloth.skin.uniforms.uLift.value = 0.5 + 0.6 * T.MathUtils.smoothstep(r.game.player.pos.distanceTo(at.at), 5, 18);
     // One corner is held, so it hangs from that one, and turns.
     cloth.node.rotation.set(0, face + Math.sin(t * 0.31) * 0.2, Math.sin(t * 0.9) * 0.03);
     if (r.flag('#row') && gone < 1) gone = Math.min(1, gone + dt * 0.4);
