@@ -134,7 +134,8 @@ export function arch(m: Mason, r: Kit) {
   round(m, X, 0.2, Z, 3.6, 12.4, { n: 28, thick: 0.24, coat: steps, ribs: 10, rim: iron, lip: 0.05 });
   slab(m, -22, 9, 20.6, 21.96, 0, { ...steps, tint: 0xc08a72 }, { open: 'ewn' });
   // The other end of the red rope, from the lower door to the foot of the stair.
-  tube(m, spline([[15.6, 0.07, 20.6], [14.6, 0.07, 15.4], [11, 0.07, 12.4], [7.6, 0.1, 10.6], [7.4, 0.29, 8], [10, 0.29, 3.8], [9.8, 0.29, -2.6], [7.2, 0.29, -5.6]], 22), 0.08, red, { n: 5 });
+  tube(m, spline([[15.6, 0.07, 20.6], [11.4, 0.07, 18.4], [5.6, 0.07, 15.8], [3.4, 0.1, 12.6], [3.8, 0.29, 9.6], [8, 0.29, 8.4], [11.6, 0.29, 3.8], [9.8, 0.29, -2.6], [7.2, 0.29, -5.6]], 22), 0.08, red, { n: 5 });
+  root(m);
   for (const z of [11.4, 20]) beam(m, [-23, -0.46, z], [21.6, -0.46, z], 0.8, 0.84, { ...dark, solid: 'wood' });
   // Its two ends have a sill one feels before one is over it.
   for (const x of [-21.9, 20.5]) beam(m, [x, 0.12, 9.1], [x, 0.12, 21.8], 0.4, 0.5, bark);
@@ -188,7 +189,7 @@ export function arch(m: Mason, r: Kit) {
     m.box(x, 0.1, z, 0.9, 0.42, 0.9, { ...iron, cell: 99 }, 'b');
   }
   k.nook(m, r, 11, 0.2, 2.6, 'rope', { s: 2.4, yaw: 0.8 });
-  k.nook(m, r, 18.2, 0, 14.6, 'bell', { yaw: -0.6 });
+  k.nook(m, r, 19, 0, 17.6, 'bell', { yaw: -1.1 });
   k.nook(m, r, -4, 0, 12.6, 'slater', { yaw: 1.9 });
   c.clutter(m, 9.6, 0.2, -7.6, 0.5, ['crate', 'crate', 'bucket', 'reel'], { n: 5 });
   k.stackpots(m, -19.6, 0, 11, 6, { yaw: Math.PI / 2 });
@@ -205,6 +206,26 @@ export function arch(m: Mason, r: Kit) {
   r.mark('kite', 14, 46, 10);
   r.mark('perch', 24.4, 1.7, -2);
   r.mark('perch', -24.4, 1.7, -2);
+}
+/**
+ * Across the south floor, between its doors and the tree: one root of it that didn't stay under the boards. It came up through them, and they lie on its back
+ * and against it, every which way. West of it one walks past; it can be climbed as well.
+ */
+function root(m: Mason) {
+  const line = spline([at(330, 2.6, 2.6), [7.4, 1.5, 3.6], [9.6, 0.55, 7.4], [11.2, 1.5, 10.6], [13.7, 2.05, 12.6], [16.2, 1.15, 13.4], [18.2, -0.2, 14.8]], 18),
+    r = (t: number) => 0.92 - 0.5 * t;
+  tube(m, line, r, { ...bark, solid: 'wood' }, { n: 9 });
+  // Two that leave it, and go down between the boards again.
+  tube(m, spline([[11.4, 1.5, 10.8], [10.2, 1.5, 12.6], [8.3, 0.9, 14], [6.6, -0.15, 14.4]], 9), (t) => 0.46 - 0.3 * t, { ...bark, solid: 'wood' }, { n: 7 });
+  tube(m, spline([[14.6, 1.8, 12.9], [14.8, 1.7, 14.6], [13.6, 0.7, 16], [13.3, -0.1, 17.2]], 8), (t) => 0.34 - 0.22 * t, { ...bark, solid: 'wood' }, { n: 7 });
+  // The boards it lifted: each still fast at one end.
+  const board = (x: number, z: number, yaw: number, long: number, up: number, tint: number) => {
+    const [dx, dz] = [Math.sin(yaw), Math.cos(yaw)];
+    beam(m, [x, 0.06, z], [x + dx * long, up, z + dz * long], 0.66, 0.13, { ...steps, tint, cell: 99 });
+  };
+  for (const [x, z, yaw, long, up, tint] of [[9.3, 14.9, 2.72, 3.4, 1.9, 0xd8a688], [12.2, 15.7, 3.05, 3.1, 2.5, 0xb87c64], [15.7, 16, 3.32, 2.7, 1.9, 0xe0b090], [16.9, 15.8, 3.6, 2.4, 1.3, 0xa86c58], [15.9, 10.4, -0.5, 2.5, 1.7, 0xc89478], [12.9, 9.7, 0.2, 2.6, 2.3, 0xd8a688]] as const) board(x, z, yaw, long, up, tint);
+  // Splinters, where they broke.
+  for (const [x, z, a] of [[10.7, 13.6, 0.3], [13.9, 14.6, 1.9], [16.4, 12, 4], [12, 11.5, 5.2]] as const) for (let i = 0; i < 3; i++) m.bar([x + i * 0.22, 0, z], [x + i * 0.22 + Math.sin(a + i) * 0.4, 0.7 + (i % 2) * 0.4, z + Math.cos(a + i) * 0.4], 0.09, { ...heart, solid: false, cell: 99 }, 4, 0.01);
 }
 /** Cloth between four corners, sagging, each on a pole. */
 function awning(m: Mason, [a, e, f, g]: P[]) {
