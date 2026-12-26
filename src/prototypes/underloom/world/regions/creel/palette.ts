@@ -40,6 +40,8 @@ const palettes: Record<string, Palette> = {
   },
   /** Shut rooms: lamps and boards. */
   creelShade: shade,
+  /** At the missing plank: the air of the whole hall, clear as far as the town and thick behind it, so that the one thing one can make out down there is where one lives. */
+  creelGap: { ...shade, fog: 0xc8845c, haze: 0xb98a92, fogNear: 20, fogFar: 190, vista: [90, 700], clear: 0.93, relief: 0.4, ground: 0xac8a90, low: { y: 6, color: 0x4a3250, thickness: 0.78, soften: 74 } },
   /** The same in a shaft, where the point is how far up it goes, and that one can see it. */
   creelTall: { ...shade, fog: 0xc8845c, fogNear: 20, fogFar: 190, vista: [20, 300], ground: 0xac8a90 },
 };
