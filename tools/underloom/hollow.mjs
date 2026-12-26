@@ -5,7 +5,7 @@
  *   node tools/underloom/hollow.mjs 0 200      numbers 0 to 199. The same number always gives the same room
  *
  * `gap`: looks out of a room that ended nowhere, of 35,000 for every room; `pin`: the same, but the looks beside it did hit something.
- * A few in a million are left, where a folded wall leans into a steep vault. `stray`: a surface that stands in the open, or in the rock.
+ * Four in a million are left, most where a folded wall leans into a steep vault. `stray`: a surface that stands in the open, or in the rock.
  * Run it after every change to hollow.ts. For a real room there is room.mjs.
  */
 import { tmpdir } from 'node:os';
@@ -77,7 +77,15 @@ for (let n = from; n < to; n++) {
     wall: R() < 0.5 ? undefined : [[R(-0.5, 0.8), -1], [0, 2], [R(-0.6, 1.4), up]],
     bulge: R() < 0.5 ? undefined : (s, y, long) => 0.3 * Math.cos((s / long) * TAU * 7) * (1 + 0.05 * y),
   });
-  if (R() < 0.7) h.space({ line: line(R(-7, 7), R(-7, 7), R(3, 7)), floor: R(0, 6), roof: R(12, 20) });
+  if (R() < 0.7) {
+    const [r, low, high] = [R(3, 7), R(0, 6), R(12, 20)];
+    h.space({
+      line: line(R(-7, 7), R(-7, 7), r),
+      wall: [[0, low], [R(-0.4, 0.4), low + 4], [R(0, r * 0.35), high]],
+      roof: R() < 0.5 ? high : (_x, _z, d) => high - 2 + vault(d, r, 5),
+      bulge: R() < 0.5 ? undefined : (s, _y, long) => 0.35 * Math.cos((s / long) * TAU * 6),
+    });
+  }
   if (R() < 0.7) h.mass({ line: line(R(-4, 4), R(-4, 4), R(1.5, 3.5)), from: -1.5, to: R() < 0.5 ? R(1, 18) : (_x, _z, d) => 3 + d });
   if (R() < 0.6) h.way({ path: [[-9, R() < 0.5 ? 0 : 0.5, R(-6, 6)], [0, 0, R(-3, 3)], [9, 0, R(-6, 6)]], wide: [R(2, 4), R(2, 5)], high: R(3, 5), section: ['arch', 'tent', 'box', 'round'][Math.floor(R(0, 4))] });
   for (const { id, at, face } of Object.values(doors)) {

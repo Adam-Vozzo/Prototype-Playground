@@ -194,4 +194,6 @@ staged: [
   how many old doors? How many ways are open at each point? How many hours, by region? With `--space`: do boxes overlap, do doors lie on shared faces?
 - `node tools/underloom/room.mjs <region>[.room]`: runs shapes without a browser. Triangles, textures, time, is each doorway clear and does it have a
   floor, does anything leave the box, can a walker get from door to door.
+- `node tools/underloom/shapes.mjs <region> --out a.png`: its rooms from above, to one scale, and in words how much of each runs along its box and how
+  level it is. To look with, not to pass.
 - `shot.mjs --room region.room [--door id]`: pictures and scripts in the running game. `r.walk` helpers drive the real hero.

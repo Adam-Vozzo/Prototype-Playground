@@ -96,12 +96,12 @@ export class Line {
       }),
     );
   }
-  /** How far inside (negative: outside) a place is, and at what part of the line that was measured. */
-  near(x: number, z: number): { d: number; i: number; k: number } {
+  /** How far inside (negative: outside) a place is, after which dot that was measured, and how many metres along from there. */
+  near(x: number, z: number): { d: number; i: number; along: number } {
     let best = Infinity,
       at = 0,
       odd = false;
-    const { dots, flat } = this;
+    const { flat } = this;
     // Asked some hundred thousand times for a room, so plain numbers in a row: x, z, and the way to the next with its square.
     for (let i = 0, j = 0; j < flat.length; i++, j += 5) {
       const px = x - flat[j],
@@ -120,15 +120,15 @@ export class Line {
       if (pz < 0 !== pz - ez < 0 && px < (pz / ez) * ex) odd = !odd;
     }
     best = Math.sqrt(best);
-    const a = dots[at],
-      b = dots[(at + 1) % dots.length],
-      d = odd ? best : -best,
+    const j = at * 5;
+    return { d: odd ? best : -best, i: at, along: ((x - flat[j]) * flat[j + 2] + (z - flat[j + 1]) * flat[j + 3]) / Math.sqrt(flat[j + 4]) };
+  }
+  /** Between a dot and the next: how long it is, and by how much its two ends move along it for every metre inwards. */
+  edge(i: number): [long: number, from: number, to: number] {
+    const [a, b] = [this.dots[i], this.dots[(i + 1) % this.dots.length]],
       long = Math.hypot(b.x - a.x, b.z - a.z),
-      [ex, ez] = [(b.x - a.x) / long, (b.z - a.z) / long],
-      // Further in, a piece of the wall is as much shorter as its corners take off it.
-      [from, to] = [(a.mx * ex + a.mz * ez) * d, long + (b.mx * ex + b.mz * ez) * d],
-      k = to - from > 1e-3 ? clamp(((x - a.x) * ex + (z - a.z) * ez - from) / (to - from), 0, 1) : 0.5;
-    return { d, i: at, k };
+      [ex, ez] = [(b.x - a.x) / long, (b.z - a.z) / long];
+    return [long, a.mx * ex + a.mz * ez, b.mx * ex + b.mz * ez];
   }
   /** The place `s` metres along it, `inn` metres in, and which way is in. */
   at(s: number, inn = 0): { x: number; z: number; nx: number; nz: number } {
@@ -301,7 +301,7 @@ interface Piece {
 
 type Bulge = (s: number, y: number) => number;
 type Profile = [inn: number, y: number][];
-type Inn = (at: { i: number; k: number }, y: number) => number;
+type Inn = (at: { i: number; along: number }, y: number) => number;
 
 /** The heights of a floor or a roof as they are built: known at the corners of a grid, and straight in between. */
 class Lay {
@@ -779,7 +779,7 @@ export class Hollow {
               const q = line.dots[(i + 1) % line.dots.length];
               // Between two dots a roof may well be higher than over both.
               for (const k of h.level ? [0] : [0, 0.25, 0.5, 0.75]) {
-                const a = inn({ i, k }, y);
+                const a = inn({ i, along: k * line.edge(i)[0] }, y);
                 v = up * Math.max(up * v, up * h.height(mix(p.x + p.mx * a, q.x + q.mx * a, k), mix(p.z + p.mz * a, q.z + q.mz * a, k)));
               }
               return v;
@@ -939,17 +939,24 @@ function profile(line: Line, wall: Profile, bulge: Bulge | undefined): Inn {
     [i1, y1] = wall[wall.length - 1],
     n = line.dots.length;
   rows.push({ i: i1, y: y1 });
-  const more = bulge && rows.map((q) => line.dots.map((d) => bulge(d.s, q.y)));
-  return ({ i: dot, k }, y) => {
+  const more = bulge && rows.map((q) => line.dots.map((d) => q.i + bulge(d.s, q.y))),
+    edges = line.dots.map((_, i) => line.edge(i));
+  return ({ i: dot, along }, y) => {
     let j = 1;
     while (j < rows.length - 1 && rows[j].y < y) j++;
     const [a, b] = [rows[j - 1], rows[j]],
       t = b.y === a.y ? 1 : clamp((y - a.y) / (b.y - a.y), 0, 1),
       next = (dot + 1) % n;
     if (!more) return mix(a.i, b.i, t);
-    // Folded from its foot on the left to its top on the right, as it is drawn.
-    const [p, q, c, d] = [more[j - 1][dot], more[j - 1][next], more[j][next], more[j][dot]];
-    return mix(a.i, b.i, t) + (k > t ? p + k * (q - p) + t * (c - q) : p + t * (d - p) + k * (c - d));
+    // The four corners of the piece of wall that is there: how far in, and how far along. It is folded from its foot on the left to its top on
+    // the right, as it is drawn, and on either side of the fold a plane goes through three of them.
+    const [p, q, c, d] = [more[j - 1][dot], more[j - 1][next], more[j][next], more[j][dot]],
+      [long, from, to] = edges[dot],
+      [P, Q, C, D] = [from * p, long + to * q, long + to * c, from * d],
+      k = (along - P - t * (C - Q)) / Math.max(1e-3, Q - P);
+    if (k >= t) return p + Math.min(k, 1) * (q - p) + t * (c - q);
+    const o = (along - P - t * (D - P)) / Math.max(1e-3, C - D);
+    return p + t * (d - p) + clamp(o, 0, t) * (c - d);
   };
 }
 /** Every section has as many points as every other, evenly along it, so that any can turn into any. */
@@ -1147,20 +1154,20 @@ function clipped(c: Face['c'], g: (p: P, n: P) => number): Face['c'][] {
     }
     const area = (l: Dot2[]) => l.reduce((v, a, i) => v + a.u * l[(i + 1) % l.length].v - a.v * l[(i + 1) % l.length].u, 0),
       outer = loops.filter((l) => area(l) > 0);
-    // A hole is joined to what is round it by a cut there and back.
-    for (const hole of loops.filter((l) => area(l) < 0)) {
-      let best = Infinity,
-        pick: [Dot2[], number, number] | null = null;
-      for (const l of outer)
-        l.forEach((a, i) =>
-          hole.forEach((b, j) => {
-            const q = Math.hypot((a.u - b.u) * U, (a.v - b.v) * V);
-            if (q < best) [best, pick] = [q, [l, i, j]];
-          }),
-        );
-      if (!pick) continue;
-      const [l, i, j] = pick as [Dot2[], number, number];
+    // A hole is joined to what is round it by a cut there and back, the shortest that crosses nothing. One no larger than a hand is filled:
+    // that is two floors a millimetre apart.
+    const holes = loops.filter((l) => area(l) * U * V < -0.08),
+      apart = (a: Dot2, b: Dot2, p: Dot2, q: Dot2) => cross2(a, b, p) * cross2(a, b, q) >= 0 || cross2(p, q, a) * cross2(p, q, b) >= 0;
+    while (holes.length) {
+      const sides = [...outer, ...holes].flatMap((l) => l.map((a, i): [Dot2, Dot2] => [a, l[(i + 1) % l.length]])),
+        tries: { q: number; hole: Dot2[]; l: Dot2[]; i: number; j: number }[] = [];
+      for (const hole of holes) for (const l of outer) l.forEach((a, i) => hole.forEach((b, j) => tries.push({ q: Math.hypot((a.u - b.u) * U, (a.v - b.v) * V), hole, l, i, j })));
+      tries.sort((a, b) => a.q - b.q);
+      const best = tries.find(({ hole, l, i, j }) => sides.every(([p, q]) => apart(l[i], hole[j], p, q))) ?? tries[0];
+      if (!best) break;
+      const { hole, l, i, j } = best;
       l.splice(i + 1, 0, ...hole.slice(j), ...hole.slice(0, j + 1), l[i]);
+      holes.splice(holes.indexOf(hole), 1);
     }
     const out: Face['c'][] = [];
     for (const loop of outer) {
