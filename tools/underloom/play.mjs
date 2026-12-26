@@ -3,6 +3,7 @@
  * A copy of the game for a person to play, and a notebook that writes itself while they do.
  *
  *   node tools/underloom/play.mjs                 builds the game as it is now and serves that copy: http://127.0.0.1:5190/#/underloom?debug=1&title=1
+ *   node tools/underloom/play.mjs --from HEAD     the same of a commit, without what is only on the disk: for when others are at work in the checkout
  *   node tools/underloom/play.mjs --keep          serves the copy that is there already
  *   node tools/underloom/play.mjs --report [file] what the last game (or that one) says, room by room
  *
@@ -10,7 +11,7 @@
  * published site. The notebook (play-notes.js) goes into the page on its way out of here, and writes to out/play/notes/<when>.jsonl on this machine.
  */
 import { execSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { root } from './browser.mjs';
@@ -30,7 +31,18 @@ if (args.includes('--report')) {
   process.exit(0);
 }
 
-if (!args.includes('--keep') || !existsSync(join(site, 'index.html'))) execSync(`npx vite build --outDir "${site}" --emptyOutDir --logLevel error`, { cwd: root, stdio: 'inherit' });
+if (!args.includes('--keep') || !existsSync(join(site, 'index.html'))) {
+  let from = root;
+  if (value('--from')) {
+    // Inside the checkout, so that it finds node_modules above it.
+    from = join(home, 'src');
+    rmSync(from, { recursive: true, force: true });
+    mkdirSync(from, { recursive: true });
+    execSync(`git archive --format=tar -o "${join(home, 'src.tar')}" ${value('--from')}`, { cwd: root, stdio: 'inherit' });
+    execSync('tar -xf ../src.tar', { cwd: from, stdio: 'inherit' });
+  }
+  execSync(`npx vite build --outDir "${site}" --emptyOutDir --logLevel error`, { cwd: from, stdio: 'inherit' });
+}
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
 createServer((q, a) => {
@@ -71,9 +83,9 @@ createServer((q, a) => {
 
 /* ---------- reading it back ---------- */
 
-const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 function report(rows, file) {
-  const out = [`# ${file}`, ''],
+  const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`,
+    out = [`# ${file}`, ''],
     seen = rows.filter((r) => r.k === 'at');
   // One line a stay, not a room: coming back is worth knowing.
   const stays = [];
