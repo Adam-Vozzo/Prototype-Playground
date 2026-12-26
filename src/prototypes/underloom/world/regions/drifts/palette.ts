@@ -68,6 +68,21 @@ const palettes: Record<string, Palette> = {
     ground: 0x7d6a62,
     shadow: 0x2e2224,
   },
+  /** Under a roof on the upper floor: the snow keeps what light there is, and everything that isn't snow goes blue. */
+  driftsDen: {
+    ...air,
+    fog: 0x80809e,
+    fogNear: 16,
+    fogFar: 190,
+    skyTop: 0x5f6284,
+    skyLow: 0xb5b4cc,
+    far: 0x80809e,
+    sun: 0xffe2bc,
+    sunPower: 0.8,
+    ambient: 0x969eca,
+    ground: 0x6a6e96,
+    shadow: 0x24223a,
+  },
   /** Over the flue: red from below, and steam. */
   driftsVent: {
     ...air,

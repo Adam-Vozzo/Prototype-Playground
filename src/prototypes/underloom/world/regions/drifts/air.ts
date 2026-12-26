@@ -22,7 +22,7 @@ type Beam = [at: P3, long: number, wide: number, level: number];
 const blows: Record<string, Air[]> = {
   lintgate: [{ lo: [-1.6, 0.2, -1.4], hi: [17.4, 4.4, 9], wind: [-5.4, 0.9], n: 260, size: 0.8 }],
   field: [{ lo: [-42, 1, -43], hi: [43, 26, 43], wind: [-3.8, 0.7], n: 1200, size: 2 }],
-  thicket: [{ lo: [-21, 0, -21], hi: [21, 14, 21], wind: [-1.4, 0.4], n: 420, size: 1.7 }],
+  thicket: [{ lo: [-21, 0, -21], hi: [21, 14, 21], wind: [-0.9, 1.1], n: 420, size: 1.7 }],
   // In the lane it goes past you flat; on the way back it comes with you.
   walk: [{ lo: [-17.2, 2, -34], hi: [-5.8, 13, 32], wind: [0, -12], n: 900, size: 1.7 }, { lo: [1.5, 0, -38], hi: [17.2, 12, 36], wind: [0, -3.2], n: 420, size: 1.8 }],
   whiteout: [{ lo: [-23, 0, -23], hi: [23, 9, 23], wind: [3.2, -2.2], n: 900, size: 1.7 }],
@@ -48,7 +48,7 @@ const gold = 0xffeccb,
   };
 const beams: Record<string, Beam[]> = {
     mill: [[[-17.2, 24.5, 8], 24, 2.6, 0.12], [[-17.2, 14.5, -8], 20, 2.4, 0.08]],
-    ermineden: [[[-14, 18.8, -8], 18, 3.6, 0.16], [[7, 18.8, 9], 18, 3.6, 0.13]],
+    ermineden: [[[-14, 18.8, -8], 18, 3.6, 0.16], [[7, 18.8, 9], 18, 3.6, 0.13], [[-21.6, 12.4, 10], 25, 3, 0.16], [[-21.6, 12.4, 2], 25, 3, 0.16], [[-21.6, 12.4, 18], 25, 3, 0.12]],
     pickerhall: [[[-15, 41, 6], 32, 2.4, 0.12], [[-15, 41, -2], 32, 2.4, 0.09]],
     belt: [[[8, 32, 11.4], 30, 2.8, 0.12], [[-8, 32, 11.4], 30, 2.8, 0.1]],
   },
@@ -72,7 +72,7 @@ export function weather(r: Room) {
     const wind = still ? (settles[id] ? a.wind : undefined) : a.wind;
     add(falling(a.sort ?? 'lint', r.p(...a.lo), r.p(...a.hi), { n: a.n, wind, size: a.size, color: a.color ?? 0xf0ecee }).mesh);
   }
-  for (const [at, long, wide, level] of (still ? clear[id] : beams[id]) ?? []) add(shaft(r.p(...at), id === 'ermineden' ? drop : down, long, wide, still ? 0xffdfae : 0xdcdcf4, level, 1.5));
+  for (const [at, long, wide, level] of (still ? clear[id] : beams[id]) ?? []) add(shaft(r.p(...at), id === 'ermineden' && at[1] > 15 ? drop : down, long, wide, still || (id === 'ermineden' && at[1] < 15) ? 0xffdfae : 0xdcdcf4, level, 1.5));
   // The mill breathes out here.
   if (id === 'vent') add(steam(r.p(0, 2, 0), { high: 34, wide: 8, color: 0xe8b8a4, n: 26, amount: 0.7 }).mesh);
 }
