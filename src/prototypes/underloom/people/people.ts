@@ -143,6 +143,12 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
       const hero = g.player,
         flat = Math.hypot(hero.pos.x - e.pos.x, hero.pos.z - e.pos.z) - e.radius,
         level = Math.abs(hero.pos.y - e.pos.y) < 4;
+      // Nobody stays on anybody's head: not even on the very point of it, where it slopes to no side at all.
+      if (part.solid && e.interact && hero.grounded && flat < 0 && hero.pos.y > e.pos.y + part.solid[1] * 0.6) {
+        to.set(hero.pos.x - e.pos.x, 0, hero.pos.z - e.pos.z);
+        if (to.lengthSq() < 1e-4) to.set(Math.sin(e.yaw), 0, Math.cos(e.yaw));
+        hero.pos.addScaledVector(to.normalize(), dt * 2.4);
+      }
       const act = g.ui.act?.who === who ? g.ui.act : null;
       if (flat > 45 && !act) {
         // Nobody can see them breathe from there.

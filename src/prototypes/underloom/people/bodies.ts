@@ -57,9 +57,10 @@ export const bodies: Record<Who, Body> = {
     name: 'Teasel Wray', load: get(() => import('../models/Wray.glb?url'), async () => (await import('./wray')).wray),
     radius: 0.55, height: 1.25, room: 1.8, solid: [0.52, 1.15], struck: ['talk-wray', 0.8, 'lint', 0xd9d2c2], turned: 'none', pogo: true, lift: 1.15,
   },
+  // Narrower than he looks: he sits out on a rack a metre and a half wide, and one has to get by.
   pim: {
     name: 'Pim Latchet', load: get(() => import('../models/Pim.glb?url'), async () => (await import('./pim')).pim),
-    radius: 0.5, height: 1.35, room: 1.8, solid: [0.46, 1.25], struck: ['talk-pim', 1.3, 'dust', 0xb39a72], turned: 'none', pogo: true, lift: 1.25,
+    radius: 0.5, height: 1.35, room: 1.8, solid: [0.32, 1.25], struck: ['talk-pim', 1.3, 'dust', 0xb39a72], turned: 'none', pogo: true, lift: 1.25,
   },
   madder: {
     name: 'Madder', load: get(() => import('../models/Madder.glb?url'), async () => (await import('./madder')).madder),
