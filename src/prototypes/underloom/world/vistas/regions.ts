@@ -44,6 +44,18 @@ interface Box {
   sees: boolean;
 }
 type Rect = [a0: number, a1: number, b0: number, b1: number];
+/** What is left of a piece of wall when a hole is taken out of it. */
+function less([x0, x1, y0, y1]: Rect, [h0, h1, k0, k1]: Rect): Rect[] {
+  if (h0 >= x1 || h1 <= x0 || k0 >= y1 || k1 <= y0) return [[x0, x1, y0, y1]];
+  const p: Rect[] = [],
+    m0 = Math.max(x0, h0),
+    m1 = Math.min(x1, h1);
+  if (h0 > x0) p.push([x0, h0, y0, y1]);
+  if (h1 < x1) p.push([h1, x1, y0, y1]);
+  if (k0 > y0) p.push([m0, m1, y0, k0]);
+  if (k1 < y1) p.push([m0, m1, k1, y1]);
+  return p;
+}
 class Rooms {
   all: Box[];
   private atlas: Atlas;
@@ -68,19 +80,17 @@ class Rooms {
         c = o[a] + d.at[a],
         v = o[u] + d.at[u],
         [h0, h1, k0, k1] = level ? [c - h, c + h, v - h, v + h] : [c - h, c + h, v - 0.3, v + d.high + pad];
-      parts = parts.flatMap(([x0, x1, y0, y1]): Rect[] => {
-        if (h0 >= x1 || h1 <= x0 || k0 >= y1 || k1 <= y0) return [[x0, x1, y0, y1]];
-        const p: Rect[] = [],
-          m0 = Math.max(x0, h0),
-          m1 = Math.min(x1, h1);
-        if (h0 > x0) p.push([x0, h0, y0, y1]);
-        if (h1 < x1) p.push([h1, x1, y0, y1]);
-        if (k0 > y0) p.push([m0, m1, y0, k0]);
-        if (k1 < y1) p.push([m0, m1, k1, y1]);
-        return p;
-      });
+      parts = parts.flatMap((p) => less(p, [h0, h1, k0, k1]));
     }
     return parts;
+  }
+  /** Its doors on one upright side, in the world: where along it, and how high. */
+  doors(b: Box, side: Side, pad = 0.4): Rect[] {
+    const a = side === 'e' || side === 'w' ? 2 : 0,
+      o = b.r.plan.at!;
+    return Object.values(this.atlas.doorways(b.id))
+      .filter((d) => d.face === side)
+      .map((d) => [o[a] + d.at[a] - d.wide / 2 - pad, o[a] + d.at[a] + d.wide / 2 + pad, o[1] + d.at[1] - 0.3, o[1] + d.at[1] + d.high + pad]);
   }
   /** Metres of air on that side before the nearest room, or the nearest that one looks out of. */
   free(b: Box, side: Side, only = false) {
@@ -566,7 +576,8 @@ function* hanging(b: Brush, R: Rooms) {
 
 /** Rooms without walls, as they look from elsewhere: made from the rooms themselves by tools/underloom/anatomy/far.mjs. Each is put away when it is drawn for real. */
 function* open(b: Brush, R: Rooms, of: (id: string) => number) {
-  for (const { id, r } of R.all) {
+  for (const box of R.all) {
+    const { id, r } = box;
     if (!stand[id]) continue;
     b.room = of(id);
     const raw = atob(stand[id]),
@@ -607,9 +618,23 @@ function* open(b: Brush, R: Rooms, of: (id: string) => number) {
       }
     }
     for (let n = 0; n < sticks; n++, i += 9) b.tube(spot(i), spot(i + 3), w[i + 6] / 100, w[i + 6] / 100, 4, paint(i + 7), 0.785);
-    // The outside of its walls stays when one looks at the real room from without.
-    b.room = of(id + '+');
-    for (let n = 0; n < panels; n++, i += 9) b.box(...spot(i + 1), ...spot(i + 4), paint(i + 7), 'webtns'[w[i]]);
+    // The outside of its walls stays when one looks at the real room from without. All but its doors: those are looked through, and the wall would stand right behind them.
+    for (let n = 0; n < panels; n++, i += 9) {
+      const side = 'webtns'[w[i]] as Side,
+        [lo, hi, m] = [spot(i + 1), spot(i + 4), paint(i + 7)],
+        a = side === 'e' || side === 'w' ? 2 : 0,
+        piece = ([p, q, k, l]: Rect) => (a ? b.box(lo[0], k, p, hi[0], l, q, m, side) : b.box(p, k, lo[2], q, l, hi[2], m, side)),
+        whole: Rect = [lo[a], hi[a], lo[1], hi[1]],
+        doors = side === 't' || side === 'b' ? [] : R.doors(box, side).filter(([p, q, k, l]) => p < whole[1] && q > whole[0] && k < whole[3] && l > whole[2]);
+      b.room = of(id + '+');
+      if (!doors.length) {
+        b.box(...lo, ...hi, m, side);
+        continue;
+      }
+      doors.reduce<Rect[]>((parts, d) => parts.flatMap((p) => less(p, d)), [whole]).forEach(piece);
+      b.room = of(id);
+      for (const [p, q, k, l] of doors) piece([Math.max(p, whole[0]), Math.min(q, whole[1]), Math.max(k, whole[2]), Math.min(l, whole[3])]);
+    }
     b.room = of(id);
     for (let n = 0; n < lamps; n++, i += 6) b.light(...spot(i), Math.min(4.5, w[i + 3] / 220), paint(i + 4).tint, 0.75);
     yield;
