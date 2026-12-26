@@ -24,6 +24,10 @@ The last climb, and it goes down. For fifteen hours a thing one could always hea
 
 The oiler’s drum shows between the stays as the lift opens. Gold joins across the sliding shoe. In the Dents the same thread picks out the open slit in the ice-blue teeth. A snapped blade is bound down beside a spool. On the Batten, gold turns upright with each of the three bridges. The bed sits in a shell of bent beech. Seven violet hoops follow, one beyond another, with a short gold edge on the step each friend holds out. Where a friend is missing the step still comes, and goes sooner.
 
+## At the last gate
+
+Above the first crossing the teeth turn outwards. Light hangs under each cradle. The Batten has loose hanks beyond the outer edge. Oakum stands nearer the side of the seventh hoop. The two white sheets meet at a little lit town above the way home. At the Fell the warp draws into the strip under Snell’s feet. The gold thread crosses the hem onto the last four metres of walking ground. Look down with it to find the town again and the places you saw on the way there.
+
 ## Phrases
 
 One phrase, once, one way: **invitation** (the arm), **development** (the teeth), **height** (the beam), **twist** (everybody one helped is here), **held breath** (the shed, no sound at all), **the fight**, **the row**. Loud and quiet are the same thing in here: how much of the stroke is left over for oneself. Nothing in the Reed may be a surprise. One has heard it all before, from far off.

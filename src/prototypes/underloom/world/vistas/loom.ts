@@ -104,7 +104,7 @@ export function* loom(b: Brush, of: (id: string) => number): Generator<void> {
   }
   yield;
   yield* great(b);
-  yield* threads(b);
+  yield* threads(b, of('reed.shed'));
   yield* reed(b, of);
   yield* roll(b);
 }
@@ -130,7 +130,7 @@ function* great(b: Brush) {
 }
 
 /** The Warp, and the heddles that split it: nothing but threads, so they are drawn as threads. */
-function* threads(b: Brush) {
+function* threads(b: Brush, shed: number) {
   const [x0, x1] = warp.x,
     pale = 0xe6dcc0;
   // In a few widths, for the darker bands a warp has where the yarn changed.
@@ -142,7 +142,23 @@ function* threads(b: Brush) {
           [z1, y1] = line[i],
           [a, tone] = bands[j - 1],
           c = bands[j][0];
-        b.threads([a, y0, z0], [c, y0, z0], [c, y1, z1], [a, y1, z1], 1, 0.16, tone, 0.9);
+        // The distant warp runs through the top landing and both
+        // thresholds of the Shed. Its own warp takes over there.
+        const draw = (left: number, near: number, right: number, far: number) => {
+          const hi = y0 + (y1 - y0) * (near - z0) / (z1 - z0);
+          const lo = y0 + (y1 - y0) * (far - z0) / (z1 - z0);
+          b.threads([left, hi, near], [right, hi, near], [right, lo, far], [left, lo, far], 1, 0.16, tone, 0.9);
+        };
+        if (c <= 14 || z1 <= 76 || z0 >= 124) draw(a, z0, c, z1);
+        else {
+          const x = Math.max(14, a), z = Math.max(76, z0), end = Math.min(124, z1);
+          if (a < x) draw(a, z0, x, z1);
+          if (z0 < z) draw(x, z0, c, z);
+          if (z1 > end) draw(x, end, c, z1);
+          b.room = shed;
+          draw(x, z, c, end);
+          b.room = 0;
+        }
       }
   // Four rows of heddles, wires with an eye, from the frames down to the threads they lift.
   for (const [z, top, low] of [[48, 128, 58], [57, 130, 40], [66, 126, 30], [76, 130, 30]]) {

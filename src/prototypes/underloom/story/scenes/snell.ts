@@ -44,7 +44,10 @@ export const snell: SceneBook = {
       await s.frame(e, 'whole', { over: 0.8 });
       await s.wait(4.6);
       let no = false;
-      await s.frame(e, 'face');
+      // He bows when he asks. Leave room below him and to one side
+      // for the full sweep of the beak.
+      const front = v(Math.sin(e.yaw), 0, Math.cos(e.yaw));
+      await s.shot(e.pos.clone().addScaledVector(front, 3.55).add(v(front.z * 1.46, 2.35, -front.x * 1.46)), e.pos.clone().add(v(0, 2.06, 0)), { fov: 41 });
       await s.say(e, [
         ...was,
         S('I said something to you when we first met, and I did not give you time to answer. I have been sorry about it ever since. I should like to ask you again.', 'fold'),
@@ -57,7 +60,6 @@ export const snell: SceneBook = {
       ]);
       if (no) f['snell.minded'] = 1;
       // The gloves, one finger at a time. It is the only thing to look at, so look at it.
-      const front = v(Math.sin(e.yaw), 0, Math.cos(e.yaw));
       if (bare < 14) await s.shot(e.pos.clone().addScaledVector(front, 1.9).add(v(front.z * 0.7, 1.75, -front.x * 0.7)), e.pos.clone().add(v(0, 1.5, 0)), { over: 0.9, fov: 38, drift: v(0, 0.02, 0) });
       await s.until(() => bare > 14.6, 14);
       await s.frame(e, 'whole', { over: 0.8 });
