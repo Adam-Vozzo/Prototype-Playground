@@ -94,12 +94,22 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
     linger = 2.5 + Math.min(9, c.text.length * 0.032);
     refresh = 0;
   }
+  /** The brass and the handle, for the screen as it is now: 30 ms, so not while somebody is raising it. */
+  function prepare() {
+    const key = `${glass.w}x${glass.h}`;
+    if (key === painted) return;
+    painted = key;
+    glass.drawFrame(frame, glass.w, glass.h);
+    frame.style.width = glass.w * glass.px + 'px';
+    frame.style.height = glass.h * glass.px + 'px';
+  }
   function hide() {
     shown = null;
     slip.classList.remove('is-in');
   }
 
   return {
+    prepare,
     get up() {
       return up;
     },
@@ -199,13 +209,7 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
     },
     draw(game: Game) {
       if (!up && lift <= 0) return;
-      const key = `${glass.w}x${glass.h}`;
-      if (key !== painted) {
-        painted = key;
-        glass.drawFrame(frame, glass.w, glass.h);
-        frame.style.width = glass.w * glass.px + 'px';
-        frame.style.height = glass.h * glass.px + 'px';
-      }
+      prepare();
       if (!up) return;
       const cam = game.camera;
       for (const f of found.values()) {

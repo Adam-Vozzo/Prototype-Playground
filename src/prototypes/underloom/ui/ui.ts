@@ -21,6 +21,7 @@ import { makeMenu, type Page } from './menu';
 import { makePress } from './plate';
 import { cap, nameOf, padHeld, padNav, steer, tapDrops, type Desk, type Layer, type Nav } from './parts';
 import { ink, surfaces } from './pix';
+import { rehearse } from './rehearse';
 import { makeRinging } from './ringing';
 import { makeSeam } from './seam';
 import { cameFor } from './saves';
@@ -254,7 +255,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   let calm = 1.5;
   /** The map is laid out while nothing much is happening, so that opening it is instant. */
   function idle(dt: number) {
-    if (calm > 0 && (calm -= dt) <= 0) map.prepare();
+    if (calm > 0 && (calm -= dt) <= 0) map.prepare(), lens.prepare();
   }
 
   /* ---------- words that come and go ---------- */
@@ -296,6 +297,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     news.el.classList.add('is-in');
   }
   wait.show(true);
+  const rehearsed = rehearse(root);
   loom.onProgress = (text, done) => wait.say(text, done);
   /** When something was last pressed, for `calm`. */
   let pressed = 0;
@@ -503,6 +505,8 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     draw: (renderer) => map.draw(renderer),
     warm(renderer) {
       map.prepare();
+      lens.prepare();
+      press.warm(renderer.domElement);
       talk.warm(renderer);
     },
     /** A map board has been read: its whole region, in outline, shown as it is copied down. */
@@ -561,6 +565,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       map.dispose();
       hints.dispose();
       offPage();
+      rehearsed();
       ringing.dispose();
       seam.dispose();
       frost.dispose();
