@@ -4,7 +4,7 @@ import type { Species } from '../../../game/types';
 import { hand, person } from '../../../story';
 import type { Lives, Room } from '../../types';
 import { iron, oak, tau, tube, turned, type P } from './bed';
-import { crankshaft, divingBell, ebb, flap, follower, furnish, leftPedal, marks, paddles, rightPedal, spots, streams, thud, weights, wick, windlass } from './things';
+import { crankshaft, divingBell, ebb, flap, follower, furnish, glance, leftPedal, marks, paddles, rightPedal, spots, streams, thud, weights, wick, windlass } from './things';
 import { CLIMB } from './street';
 
 /** Whoever the plan has living here, by the marks the shape left with their names. */
@@ -75,6 +75,8 @@ const lives: Lives = {
   async left(r) {
     furnish(r);
     leftPedal(r);
+    // Down the line of lanterns, to what is red at the end of it.
+    if (!r.flag('#left')) glance(r, 'tr-6', 2.2, 0.12);
     ebb(r);
     thud(r);
     streams(r);
@@ -83,6 +85,8 @@ const lives: Lives = {
   async right(r) {
     furnish(r);
     rightPedal(r);
+    // Up, to where the light comes from.
+    if (!r.flag('#right')) glance(r, 'tr-7', -0.24, -0.04);
     ebb(r);
     thud(r);
     await life(r);
@@ -114,6 +118,8 @@ const lives: Lives = {
   async foot(r) {
     furnish(r, ['tr-notion-cushion']);
     ebb(r, 34);
+    // In at the door one's head would be right in front of her chair: a little to the west, and the two stand side by side.
+    glance(r, 'tr-13', Math.PI + 0.42, 0.2);
     if (r.flag('#treadler')) r.item('tr-notion-cushion', r.mark('tr-notion-cushion').at);
     if ((bosses as string[]).includes('treadler')) await boss(r, 'treadler' as BossId, { voice: (body) => hand(r, 'treadler', body) });
     // The chapel is still full. A little of it comes in whenever that door is up.

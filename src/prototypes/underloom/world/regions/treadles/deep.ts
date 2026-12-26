@@ -2,7 +2,7 @@
 import type { Shapes } from '../../types';
 import { sump } from './sump';
 import { bench, cradle, festoon, guide, pillarBox, sole, tramcar, wool } from './town';
-import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, HUE, iron, k, level, light, lines, piers, setts, shade, silt, slabs, steps, stone, tile, turned, walling, type Box, type Coat, type P } from './bed';
+import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, HUE, iron, k, level, light, lines, piers, setts, shade, silt, slabs, steps, stone, tile, tube, turned, walling, type Box, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
 /** Where the left pedal hangs and how it lies: jammed down, and let go. */
@@ -45,9 +45,16 @@ const shapes: Shapes = {
     // The tram.
     const T = 20,
       tram: Coat = { ...stone, tint: 0xb4beae, cell: 4 };
-    arches(m, [15.6, T, 46], [15.6, T, -44], 4.6, T, 15, tram);
-    deck(m, -3.4, -51.4, 17.9, -44, T, 1.4, tram, 'n');
-    for (const x of [-2.4, 6]) m.box(x, 0, -45.4, 1.6, T - 1.4, 1.6, tram, 'tb');
+    arches(m, [15.6, T, 46], [15.6, T, -29], 4.6, T, 15, tram);
+    // Its last bay is a trestle, on legs one can see between: whoever comes in from the north looks straight down the street.
+    deck(m, 13.3, -44, 17.9, -29, T, 0.9, tram, 's');
+    deck(m, -3.4, -51.4, 17.9, -44, T, 0.9, tram, 'n');
+    const leg: Coat = { ...iron, solid: 'metal', cell: 4 };
+    for (const [x, over] of [[-2.6, 1.6], [6.2, 1.8], [17.2, 0]]) {
+      beam(m, [x + over, 0, -44.6], [x, T - 0.8, -44.6], 0.5, 0.6, leg);
+      beam(m, [x + over * 0.4, T * 0.6, -44.6], [x + 3.4 * (x > 9 ? -1 : 1), T - 0.8, -44.6], 0.3, 0.4, leg);
+    }
+    for (const x of [13.7, 17.5]) beam(m, [x, 10, -30.8], [x, T - 0.8, -40], 0.4, 0.6, leg);
     for (const s of [-0.7, 0.7]) beam(m, [15.6 + s, T + 0.05, 45], [15.6 + s, T + 0.05, -47], 0.12, 0.14, deco({ ...iron, tint: shade(k.hue.iron, 1.4) }));
     tramcar(m, r, 15.6, T + 0.16, 30, { yaw: W, lit: true });
     bench(m, 13.9, T, 20, W);
@@ -78,8 +85,11 @@ const shapes: Shapes = {
     wool(m, [[-21.4, 4.16, 10], [-19, 4.16, 10.8], [-17.2, 4.16, 9.6], [-16.2, 3.8, 9.2], [-15.2, 1.4, 8.6], [-13.8, 0.16, 7.6], [-10, 0.16, 5], [-7.4, 0.28, 1], [-7.8, 0.28, -4], [-6, 0.28, -9], [-6.8, 0.28, -15], [-5.2, 0.28, -21], [-6.4, 0.28, -27], [-6, 0.28, -32], [-2.6, 0.28, -34.4], [1.4, 0.16, -34], [5.4, 0.16, -36.6], [7.6, 0.16, -41], [10.6, 0.16, -43.4], [12.6, 0.16, -46.6], [14, 0.16, -49], [14.2, 0.16, -51.9]]);
     deck(m, -21.4, s[2] - 3, -16.6, s[2] + 3, s[1], s[1], stone, 'wb');
     steps(m, -19, 0, s[2] - 9.8, 3, s[1], 0, { run: 0.6, base: 0 });
-    deck(m, -21.4, e[2] - 3, -16.6, e[2] + 3, e[1], e[1], stone, 'wb');
-    steps(m, -19, 0, e[2] - 16.2, 3, e[1], 0, { run: 0.6, base: 0 });
+    // The way out to the race hangs on the wall, on two posts, and the stair to it is open underneath: from the door to the Right Treadle one looks through.
+    deck(m, -21.4, e[2] - 3, -18, e[2] + 3, e[1], 0.8, stone, 'w');
+    for (const z of [-2.2, 2.2]) b.corbel(m, -21.38, e[1] - 0.8, e[2] + z, 2.6, 1, stone, { yaw: W });
+    steps(m, -19.9, 0, e[2] - 16.2, 2.8, e[1], 0, { run: 0.6 });
+    for (const [z, h] of [[-9.4, 3], [-5.4, 5.6]]) m.box(-19.9, 0, e[2] + z, 0.8, h, 0.8, stone, 'tb');
     // Fronts along the west side, between the doors.
     for (const [z, w, h] of [[-44, 7, 13], [-36.4, 6, 11], [-28.6, 7, 14], [-20.4, 6.4, 12], [-12.4, 6, 11], [16.6, 5, 12]]) k.house(m, r, -17.4, 0, z, w, h, { yaw: W, deep: 4, lit: 0.45 });
     for (const [x, z, yaw] of [[-10.4, -20, W], [-10.4, 3.6, W], [6.6, 14, -W], [6.6, -29, -W]]) bench(m, x, 0, z, yaw);
@@ -150,6 +160,10 @@ const shapes: Shapes = {
     r.mark('tether', -12, 0, 0);
     r.mark('tether', 0, 0, 0);
     light(m, r, -18.4, door[1], 2.2, 3, { reach: 14, power: 2.2 });
+    // Lamps under the edge of the pedal, which is strung with lanterns (`live` has it): one long line from over the door down to what holds it, and red at the end of it.
+    if (!after(r) && !r.flag('#left')) for (const [z, h] of [[6, 21.6], [-2, 18.6], [-10, 15.6]]) m.lamp(-15.6, h, z, 0xffc890, 12, 2.6);
+    light(m, r, -18.5, 12.4, -11.6, 3, { reach: 14, power: 3 });
+    m.lamp(-16.2, 18.6, -11, 0xff8a60, 13, 3);
     light(m, r, 5, 12.4, -21.8, 3.4, { reach: 15, power: 2.2 });
     light(m, r, 15, sluice[1], sluice[2] - 1.8, 3.2, { reach: 15, power: 2 });
     for (const [x, z] of [[-14, 6], [0, 12], [-6, -8]]) light(m, r, x, 0, z, 5.4, { reach: 16, power: 2 });
@@ -194,7 +208,7 @@ const shapes: Shapes = {
     for (const x of [-16.6, -12.6]) m.box(x, Y, 16.2, 1, 6.4, 1, stone, 'tb');
     // A floor in the air, where they sat and waited for their shift. Steps out of the water at the east.
     deck(m, -12, -9, 13, 16, 9.6, 9.6, stone, 'b');
-    deck(m, 13, -16.4, 25.4, -11, 4, 4, stone, 'eb');
+    deck(m, 13, -19.4, 25.4, -11, 4, 4, stone, 'enb');
     steps(m, 21, 4, -11, 4, 9.6, 0, { run: 0.55, base: 0 });
     deck(m, 13, -2.2, 25.4, 6, 9.6, 1, stone, 'ew');
     m.box(24, 0, 4, 2, 8.6, 2, stone, 'tb');
@@ -214,9 +228,18 @@ const shapes: Shapes = {
     k.nook(m, r, 10, 9.6, 12, 'pump', { yaw: -W });
     for (const [x, z] of [[-10, 13], [11, -7], [11, 13]]) light(m, r, x, 9.6, z, 4, { reach: 17, power: 2.2 });
     light(m, r, 23.8, 4, -12, 3, { reach: 12, power: 2 });
+    // From the door: the pipe that feeds the wheel, in red, up the wall one comes in by, over the stair like a gate, and on to the lid. It is the whole room in one line.
+    const feed: Coat = { ...iron, tint: 0xf0482e, glow: 0.42, solid: false, cell: 99 };
+    tube(m, [[25, 5.6, -19.6], [24.9, 5.7, -17], [24.9, 6, -13.4], [24.8, 7.6, -11], [24.7, 12.4, -9.8], [23.8, 13.6, -9.2], [18, 13.9, -9], [9, 14.1, -8.9], [4.8, 14.6, -8.6], [4, 15.8, -8.1], [4, 17.4, -7.6], [4, 17.8, -6.6]], 0.26, feed, { n: 7 });
+    for (const [x, h, z] of [[4, 16.4, -7.9]]) turned(m, x, h - 0.2, z, [[0, 0.36], [0.4, 0.36]], 9, feed);
+    for (const x of [21.6, 13.2]) m.bar([x, 13.9, -9.1], [x, 21.2, -9.1], 0.07, deco(iron), 5);
+    // The day comes down on the stair.
+    if (!loose) for (const [h, z, p] of [[14, -4, 3.4], [9.6, -8, 3]]) m.lamp(19.4, h, z, 0x7cf0d0, 13, p);
+    light(m, r, 14, 9.6, -1.2, 3.4, { reach: 14, power: 2.6 });
     // Under each round of glass its own patch of green day.
-    if (!loose) for (const [x, z] of [[-9.7, -3], [0, 6], [9.7, -3], [9.7, 6], [-9.7, 6]]) {
-      m.lamp(x, 17, z, 0x6fe0c4, 13, 2);
+    if (!loose) for (const [x, z] of [[-9.7, -3], [0, 6], [9.7, -3], [9.7, 6], [-9.7, 6], [19.4, -3]]) {
+      m.lamp(x, 17, z, 0x6fe0c4, 13, x > 15 ? 3.4 : 2);
+      r.mark('day', x, 21, z);
       turned(m, x, 9.62, z, [[0, 2.1], [0.01, 2.1]], 16, { ...slabs, tint: 0xa8f0dc, glow: 0.1, solid: false, cell: 99 });
     }
     r.mark('pedal', ...RIGHT.hinge);

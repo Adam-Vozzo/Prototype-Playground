@@ -131,8 +131,10 @@ const shapes: Shapes = {
     for (const [x, z] of [[-23, -20], [-23, 20], [23, 20]]) light(m, r, x, 0, z, 7, { reach: 24, power: 2.6 });
     r.mark('treadler', -2, 0, -8, 0);
     // The one place on the bottom that the day gets to: they kept the shaft swept, so that she could see to count.
-    c.daylight(m, null, -2, 42.3, -5, 9, 8, { down: 40, color: 0xfff4d8, power: 7, n: 5 });
-    m.lamp(-2, 9, 6, 0xfff0d0, 20, 3);
+    c.daylight(m, null, -2, 42.3, -5, 9, 8, { down: 40, color: 0xfff4d8, power: 4, n: 1 });
+    // Over her and before her, and not at her face: close by, light like that leaves nothing of it.
+    m.lamp(-2, 7, 7, 0xfff0d0, 20, 2.8);
+    m.lamp(-2, 27, 9, 0xfff0d0, 22, 2.2);
     // Her chair. It is behind her and over her, black, and leans.
     const wood: Coat = { ...oak, tint: 0x6c4c40, solid: 'wood', cell: 4 },
       cx = -2;
