@@ -152,14 +152,14 @@ export function walk(m: Mason, r: Kit) {
   round(m, 0, 21.6, 0, 0.5, 6.4, { n: 22, coat: pale, under, ribs: 8, lip: 0.06, straight: true });
   rope(m, Array.from({ length: 11 }, (_, i): P => [Math.cos((-60 + i * 14) * Q) * 6.2, 21.6, -Math.sin((-60 + i * 14) * Q) * 6.2]), 0xd8d4c8);
   // Back: in the lee.
-  for (const [z, y, R] of [[-24, 23.6, 4.8], [-12, 22.6, 4.3]]) {
+  for (const [z, y, R] of [[-24, 23.6, 5.3], [-12, 22.6, 4.9]]) {
     round(m, 0, y, z, 0.5, R, { from: 74 * Q, to: 286 * Q, n: 11, coat: pale, under, ribs: 5, lip: 0.06 });
     for (const a of [110, 180, 250]) m.bar([Math.cos(a * Q) * 0.4, y - 3.8, z - Math.sin(a * Q) * 0.4], [Math.cos(a * Q) * (R - 0.6), y - 0.4, z - Math.sin(a * Q) * (R - 0.6)], 0.13, { ...dark, solid: false, cell: 99 }, 5);
   }
   way(m, [[-3.4, 23.58, -26.6], [-5.8, 25, -30.4], [-5.9, 27.6, -35.4], [-3.6, 29.96, -39.8]], [2.8, 2, 2, 3], { coat: pale, under, rail: 'l', n: 12, thick: 0.12, tint: 0xd8d4c8 });
   tube(m, [[0, 35.8, -36], [-5, 28, -36.2]], 0.05, hemp, { n: 4, caps: false });
   // South: round one, round the other.
-  const path = way(m, [[1.4, 21.56, 6], [2.9, 20.95, 9.2], [2.5, 20.6, 12.4], [0.2, 21.1, 16.4], [-2.2, 22, 20], [-2.5, 22.6, 23.8], [-1.3, 22.8, 26.6]], [2.4, 2, 2.6, 1.8, 1.8, 2.8, 1.4], { coat: pale, under, rail: 'r', n: 18, thick: 0.12, tint: 0xd8d4c8 });
+  const path = way(m, [[1.4, 21.56, 6], [2.9, 20.95, 9.2], [2.5, 20.6, 12.4], [0.2, 21.1, 16.4], [-2, 22.6, 19.6], [-2.5, 23.6, 22.8], [-1.2, 24.5, 25.8]], [2.4, 2, 2.6, 1.8, 1.8, 2.8, 1.4], { coat: pale, under, rail: 'r', n: 18, thick: 0.12, tint: 0xd8d4c8 });
   for (const [i, z] of [[5, 12], [8, 12], [12, 24], [15, 24]]) tube(m, [[0, path[i][1] + 8, z], [path[i][0], path[i][1], path[i][2]]], 0.045, hemp, { n: 4, caps: false });
   vane(m, r);
 
