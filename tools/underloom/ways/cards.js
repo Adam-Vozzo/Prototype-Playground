@@ -231,7 +231,7 @@ export default {
     'ca-7>ca-1': [...along(bed), on('ca-1'), 'ca-1'],
   },
   // Down the round stair to its foot: what is under it can't be jumped on.
-  'cards.index': { 'ca-4>ca-2': foot, 'ca-16>ca-2': foot },
+  'cards.index': { 'ca-4>ca-2': foot, 'ca-16>ca-2': foot, 'ca-16>ca-3': [foot[0], on('ca-3'), 'ca-3'] },
   'cards.press': { '>ca-9': [open('ca-9', [-14, 14, -22.7], [-16, 15.4, -22.7]), 'ca-9'] },
   'cards.stormdoor': {
     // Between the tallest stack and the wall behind it.
