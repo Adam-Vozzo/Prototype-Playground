@@ -11,6 +11,7 @@
  *   bench     2-9 m   to sit on while you pull them on
  *   notices   a wall  papers with a pin through each, and paler squares where one came off
  *   clock     1.2 m   stopped when the loom did
+ *   dial      9 m     the face of the turret clock, milk glass in iron, wherever it has got to
  *   desk      2.6 m   with the ledger open, a stool pushed back, and the lamp that was not turned down
  *   tram      a road  rails on sleepers along the floor, that the carts ran on before the lint; what lies over it is not its business
  *   sprouts   a bed   what forty years of seed does in the first week without wind
@@ -177,6 +178,60 @@ export function clock(m: Mason, x: number, y: number, z: number, yaw: number, R 
   m.at(x, y, z, yaw, () => {
     for (const [a, l, t] of [[-1.05, 0.8, 0.035], [2.05, 0.52, 0.05]] as const) m.bar([0, 0, 0.2], [Math.sin(a) * R * l, Math.cos(a) * R * l, 0.2], t, { ...dark, solid: false }, 4);
   });
+}
+/**
+ * The mill's own clock, out of the turret: a skeleton of iron with milk glass in it, `R` to the rim, and the day comes through. In its own frame, face to +z,
+ * middle at 0. `out`: which panes have gone (0 is the first after twelve; 12 and up are the inner ones). It says what all of them say.
+ */
+export function dial(m: Mason, R: number, tint: number, out: number[] = []) {
+  const bone: Coat = { ...dark, tint: 0x34323e, cell: 99 },
+    pen: Coat = { ...bone, solid: false },
+    on = (a: number, q: number, z = 0): P => [Math.sin(a) * q, Math.cos(a) * q, z],
+    step = tau / 12,
+    mid = R * 0.6;
+  const hoop = (q: number, r: number, n: number) => tube(m, Array.from({ length: n + 1 }, (_, i) => on((i / n) * tau, q)), r, { ...bone, uv: 2 }, { n: 5, caps: false });
+  hoop(R, 0.26, 24);
+  hoop(mid, 0.1, 24);
+  for (let i = 0; i < 12; i++) {
+    const a = i * step,
+      b = a + step,
+      h = a + step / 2,
+      // Brighter to the middle, where the dirt of forty years has not got to.
+      milk: Coat = { tex: 'plain', tint, glow: 0.8, solid: 'metal', double: true, cell: 99 };
+    if (!out.includes(i)) for (const [p, q] of [[a, h], [h, b]] as const) m.quad(on(p, R - 0.1), on(p, mid), on(q, mid), on(q, R - 0.1), milk, undefined, { glow: [0.55, 0.82, 0.82, 0.55] });
+    if (!out.includes(12 + i)) m.quad(on(a, mid), on(a, 0.3), on(b, 0.3), on(b, mid), milk, undefined, { glow: [0.86, 1, 1, 0.86] });
+    beam(m, on(a, 0.5, -0.06), on(a, R, -0.06), 0.09, 0.12, pen);
+    if (out.includes(i)) continue;
+    // Its numeral, in strokes, feet to the middle.
+    const [n, x, v] = [[0, 2, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [4, 0, 0], [0, 0, 1], [1, 0, 1], [2, 0, 1], [3, 0, 1], [1, 1, 0], [0, 1, 0], [1, 1, 0]][i],
+      marks = [...Array(v).fill('v'), ...Array(x).fill('x'), ...Array(n).fill('i')],
+      wide = marks.reduce((s, k) => s + (k === 'i' ? 0.3 : 0.62), 0);
+    let u = -wide / 2;
+    const at = (s: number, q: number): P => {
+      const p = on(a, mid + 0.22 + q * (R - mid - 0.62), 0.07);
+      return [p[0] + Math.cos(a) * s, p[1] - Math.sin(a) * s, p[2]];
+    };
+    for (const k of marks) {
+      const w = k === 'i' ? 0.3 : 0.62;
+      if (k === 'i') beam(m, at(u + 0.15, 0), at(u + 0.15, 1), 0.13, 0.13, pen, 'b');
+      else {
+        beam(m, at(u + (k === 'v' ? w / 2 : 0.08), 0), at(u + w - 0.08, 1), 0.07, 0.1, pen, 'b');
+        beam(m, at(u + (k === 'v' ? w / 2 : w - 0.08), 0), at(u + 0.08, 1), 0.14, 0.12, pen, 'b');
+      }
+      u += w;
+    }
+  }
+  // Ten to four.
+  for (const [a, l, w, z] of [[(5 / 6) * tau, 0.93, 0.34, 0.36], [(3.83 / 12) * tau, 0.62, 0.5, 0.28]] as const) {
+    const p = (q: number, s: number): P => {
+      const e = on(a, q * R, z);
+      return [e[0] + Math.cos(a) * s * w, e[1] - Math.sin(a) * s * w, z];
+    };
+    const steel: Coat = { ...pen, tex: 'plain', tint: 0x24222c, double: true };
+    m.quad(p(-0.18, -0.5), p(-0.18, 0.5), p(l * 0.7, 1), p(l * 0.7, -1), steel);
+    m.tri(p(l * 0.7, -1), p(l * 0.7, 1), p(l, 0), steel);
+  }
+  c.tilted(m, 0, 0, -0.3, 0, Math.PI / 2, 0, () => turned(m, 0, 0, 0, [[0, 0.5], [0.6, 0.5], [0.78, 0.3]], 10, { ...pen, tint: 0xb08c4a }));
 }
 export function desk(m: Mason, x: number, y: number, z: number, yaw: number) {
   const r = chance(m, x, y, z);
