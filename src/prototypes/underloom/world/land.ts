@@ -82,6 +82,18 @@ export const downs: Down[] = (() => {
   return out;
 })();
 
+/** West of the wooded slope, behind the fields: rolls that lie the other way, north and south, higher the further off (and some to the north), so that whoever stands on the Crown sees hills there and not the end of the land. */
+export const west: Down[] = (
+  [
+    [-1040, -150, -960, 130, 58, 58, 2], [-860, -760, -980, -330, 74, 80, 2],
+    [-1240, -520, -1420, 60, 96, 112, 4], [-1500, -1180, -1250, -700, 104, 128, 4],
+    [-1760, -420, -1980, 130, 140, 176, 6], [-2160, -1900, -1880, -760, 170, 196, 6],
+    [-2700, -1080, -3060, 20, 230, 262, 8], [-3000, -3000, -2900, -1500, 280, 300, 8],
+    [-640, -1010, -200, -930, 86, 96, 4], [-980, -1700, -120, -1840, 150, 170, 6], [60, -1420, 780, -1300, 120, 130, 5], [-1900, -3000, -420, -2760, 260, 250, 8],
+    [-60, -2500, 1300, -2700, 230, 220, 8],
+  ] as const
+).map(([x0, z0, x1, z1, r, h, row]) => ({ a: [x0, z0], b: [x1, z1], r, h, row }));
+
 /** Brick: solid masses of the works on the east bank, one above another. `front`: what their walls have in them; `red`: how many have a fire behind. */
 export interface Mass {
   name: string;

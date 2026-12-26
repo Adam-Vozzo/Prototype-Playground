@@ -1,5 +1,5 @@
 /** The far land: cliff, banks, folded linen, brick works, ruins and the Downs. What is where: world/land.ts. */
-import { chimneys, downs, edge, foot, ground, LAKE, northWall, river, rim, ruins, swell, viaduct, walls, works, type Mass } from '../land';
+import { chimneys, downs, edge, foot, ground, LAKE, northWall, river, rim, ruins, swell, viaduct, walls, west, works, type Mass } from '../land';
 import type { Brush, Mat, P3 } from './brush';
 import { oak } from './loom';
 
@@ -20,6 +20,7 @@ export function* land(b: Brush): Generator<void> {
   yield* cliff(b);
   yield* hills(b);
   yield* linen(b);
+  yield* fields(b);
   yield* brickwork(b);
   yield* remains(b);
   yield* walkers(b);
@@ -32,7 +33,9 @@ const covered = (x: number, z: number, y: number) => (x < -106 && x > -304 && z 
 function* country(b: Brush) {
   const xs = [-4200, -3000, -2100, -1500, -1100, -840, -680, -560, -480, -420, -375, -345, -318, -300, -256, -212, -176, -150, -130, -112, -96, -76, -56, -36, -16, 4, 24, 44, 64, 84, 100, 126, 160, 190, 215, 240, 262, 284, 306, 326, 350, 385, 430, 490, 570, 690, 860, 1150, 1600, 2300, 3200, 4200],
     zs = [4200, 3000, 2300, 1800, 1400, 1100, 880, 720, 600, 500, 420, 355, 305, 265, 232, 206, 186, 160, 130, 100, 70, 40, 10, -20, -50, -80, -110, -140, -165, -188];
-  b.net(xs.length, zs.length + 1, (i, j) => {
+  b.net(xs.length, zs.length + 2, (i, j) => {
+    // The last row lies under the cliff, whose foot isn't as straight as this.
+    if (j > zs.length) return [xs[i], Math.min(ground(xs[i], foot(xs[i])), rim(xs[i]) - 3), edge(xs[i]) - 24];
     const z = j < zs.length ? zs[j] : foot(xs[i]);
     return [xs[i], ground(xs[i], Math.max(z, edge(xs[i]) + 1)), z];
   }, (_i, _j, [x, y, z]) => {
@@ -60,13 +63,18 @@ function* country(b: Brush) {
 function* cliff(b: Brush) {
   const xs: number[] = [];
   for (let x = -700; x <= 760; x += Math.abs(x) < 330 ? 15 : 40) xs.push(x);
+  // And on to both ends of the land, lower and lower: where it stopped there was a slit in the ground as far as the horizon.
+  xs.unshift(-4200, -3000, -2100, -1500, -1100, -840);
+  xs.push(860, 1150, 1600, 2300, 3200, 4200);
   // Beds: each stands back from the one below and hangs over it a little.
   const n = 9,
     prof: [t: number, back: number][] = [[0, 0]];
   for (let k = 0; k < n; k++) prof.push([(k + 0.86) / n, (k + 0.12) / n], [(k + 1) / n, (k + 1) / n]);
-  b.net(xs.length, prof.length, (i, j) => {
-    const x = xs[i],
-      [t, back] = prof[j],
+  b.net(xs.length, prof.length + 1, (i, j) => {
+    const x = xs[i];
+    // And in under the grass at the top.
+    if (j === prof.length) return [x, rim(x) - 0.8, edge(x) - 16];
+    const [t, back] = prof[j],
       low = Math.min(ground(x, foot(x)), LAKE + 30) - 14,
       high = rim(x),
       k = Math.floor((j + 1) / 2),
@@ -76,12 +84,43 @@ function* cliff(b: Brush) {
   yield;
 }
 
+/** Behind the wood on the west slope: fields in all the colours of a quilt, and hedges along their seams. */
+function* fields(b: Brush) {
+  const cloth = [0xc4ac5c, 0x86a052, 0xb98a54, 0x6f9054, 0xd4c284, 0x9a7850, 0x9ab06a];
+  for (let i = 0; i < 9; i++) {
+    for (let j = 0; j < 7; j++) {
+      const at = (u: number, v: number): P3 => {
+          const x = -372 - (i + u) * 58 - 9 * swell(0, (j + v) * 66, 70, i + (u > 0.5 ? 1 : 0)),
+            z = 190 - (j + v) * 58 + 8 * swell((i + u) * 58, 0, 60, j + (v > 0.5 ? 1 : 0));
+          return [x, ground(x, z) + 1.4, z];
+        },
+        tint = cloth[(i * 3 + j * 5 + ((i * j) % 4)) % cloth.length],
+        m: Mat = { tex: 'plain', tint, uv: 12 };
+      if (at(0.5, 0.5)[2] < -178) continue;
+      for (const [u, v] of [[0.03, 0.03], [0.5, 0.03], [0.03, 0.5], [0.5, 0.5]]) b.quad(at(u, v), at(u, v + 0.47), at(u + 0.47, v + 0.47), at(u + 0.47, v), m);
+      // A hedge along some of the seams, and here and there a tree that was left in it.
+      if ((i + j * 2) % 3) {
+        const [p, q] = (i + j) % 2 ? [at(0, 0), at(1, 0)] : [at(0, 0), at(0, 1)];
+        b.beam(p, q, 3, 5, { tex: 'mossfelt', tint: 0x64803f });
+        for (let k = 0; k < 2; k++) {
+          const t = b.rand();
+          tree(b, p[0] + (q[0] - p[0]) * t, p[1] - 1, p[2] + (q[2] - p[2]) * t, b.pick(12, 24), 5);
+        }
+      }
+    }
+    if (i % 3 === 2) yield;
+  }
+  yield;
+}
+
 /** The Downs. Nobody says what they are, but look at their ends. */
 function* hills(b: Brush) {
   const run = [0, 0.012, 0.03, 0.06, 0.12, 0.24, 0.42, 0.6, 0.78, 0.88, 0.94, 0.97, 0.988, 1],
     fat = [0.02, 0.42, 0.72, 0.92, 1, 1, 1, 1, 1, 1, 0.92, 0.72, 0.42, 0.02],
+    // Those in the west are seen from above and from the side, against the sky: older, and slumped at both ends.
+    slack = [0, 0.03, 0.08, 0.15, 0.24, 0.35, 0.46, 0.57, 0.68, 0.78, 0.86, 0.93, 0.975, 1],
     band = [0xb5654a, 0xc9a35e, 0x7a8a72, 0xb87a5c, 0x8f7f9a, 0xc2a878];
-  for (const [n, d] of downs.entries()) {
+  for (const [n, d] of [...downs, ...west].entries()) {
     const [ax, az] = d.a,
       [bx, bz] = d.b,
       // West to east, so that it is seen from above.
@@ -91,17 +130,20 @@ function* hills(b: Brush) {
       nz = (x1 - x0) / l,
       steps = d.row < 5 ? 8 : 6,
       old = Math.min(1, d.row / 3.2),
-      hue = band[(n * 5) % band.length];
+      hue = band[(n * 5) % band.length],
+      low = n >= downs.length,
+      at = low ? slack : run,
+      full = low ? slack.map((t) => 0.02 + 0.98 * Math.sin(Math.PI * t ** (0.8 + (n % 3) * 0.25)) ** 0.8) : fat;
     b.net(run.length, steps + 1, (i, j) => {
       const g = (j / steps) * Math.PI,
-        x = x0 + (x1 - x0) * run[i],
-        z = z0 + (z1 - z0) * run[i],
-        q = Math.cos(g) * d.r * (0.35 + 0.65 * fat[i]),
+        x = x0 + (x1 - x0) * at[i],
+        z = z0 + (z1 - z0) * at[i],
+        q = Math.cos(g) * d.r * (0.35 + 0.65 * full[i]),
         px = x + nx * q,
         pz = z + nz * q;
-      return [px, ground(px, pz) - 3 + Math.sin(g) * d.h * fat[i] * (1 + 0.035 * swell(px, pz, d.r * 0.9, n)), pz];
+      return [px, ground(px, pz) - 3 + Math.sin(g) * d.h * full[i] * (1 + 0.035 * swell(px, pz, d.r * 0.9, n)), pz];
     }, (i, j) => {
-      const end = i < 5 || i > run.length - 5,
+      const end = !low && (i < 5 || i > run.length - 5),
         stripe = end ? (i % 2 ? 0.5 : 0.18) : i === 5 || i === run.length - 5 ? 0.6 : ((i * 3 + n) % 4) / 14 + 0.1,
         green = mix(0x9aae58, 0x8fae78, old);
       return { tex: d.row < 3 ? 'turf' : 'plain', tint: mix(green, end && i % 2 ? 0xc9a35e : hue, stripe * (1 - old * 0.86)), uv: 26 + d.row * 12, ao: j === 1 || j === steps ? 0.8 : 1 };
