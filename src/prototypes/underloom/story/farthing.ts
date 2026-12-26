@@ -61,6 +61,8 @@ export function lead(room: Place, e: Entity, route: V3[], { from: start, go }: {
   // The one there was goes in the same moment.
   if (last && last.e !== e) last.e.gone = true;
   led.set(root(game), me);
+  // A room that has been taken down is not to be kept for its guide's sake.
+  room.off(() => void (led.get(root(game)) === me && led.delete(root(game))));
   // From outside they go to whatever part of the way is nearest, and on from there.
   let at = start ? way.reduce((n, p, i) => (p.distanceTo(start) < way[n].distanceTo(start) ? i : n), 0) : reached(room, route.length),
     /** Told to wait; and told to go, which they do whether the hero is there or not. */

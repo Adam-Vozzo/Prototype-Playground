@@ -36,8 +36,12 @@ export function sent(proof: boolean, alone: boolean, signal: AbortSignal): Promi
   if (alone) return here();
   return new Promise((done, lost) => {
     let worker: Worker | undefined;
-    const broke = (why: unknown) => {
+    const end = () => {
       worker?.terminate();
+      signal.removeEventListener('abort', end);
+    };
+    const broke = (why: unknown) => {
+      end();
       console.warn('underloom: the far view is made between pictures, not in a worker.', why);
       here().then(done, lost);
     };
@@ -48,11 +52,11 @@ export function sent(proof: boolean, alone: boolean, signal: AbortSignal): Promi
     }
     worker.onmessage = ({ data }: MessageEvent<Sketched>) => {
       if ('error' in data) return broke(data.error);
-      worker!.terminate();
+      end();
       done(data.drawn);
     };
     worker.onerror = (e) => (e.preventDefault(), broke(e.message));
-    signal.addEventListener('abort', () => worker!.terminate(), { once: true });
+    signal.addEventListener('abort', end, { once: true });
     worker.postMessage({ proof });
   });
 }

@@ -233,7 +233,8 @@ export function late(r: Room, way: [number, number][]) {
   const { game } = r;
   if (game.save.taken['head-gaff']) return;
   const shell = many(r, 1, () => tenant(r.m, 0x2fc4b0)),
-    door = r.game.world?.doors?.get('cr-4'),
+    // Hung only after the rooms are made.
+    open = () => !!game.world?.doors?.get('cr-4')?.clear,
     line = way.map(([x, z]) => r.p(x, 0, z)),
     upTo = [0];
   for (let i = 1; i < line.length; i++) upTo.push(upTo[i - 1] + line[i].distanceTo(line[i - 1]));
@@ -263,7 +264,7 @@ export function late(r: Room, way: [number, number][]) {
       if (s < end - 2) for (let u = 0; u < end - 8; u += 1.5) if (spot(u, ahead).distanceTo(hero) < near) (near = ahead.distanceTo(hero)), (s = Math.max(0, u + (u < 12 ? 0 : 5)));
     }
     const far = spot(s, pos).distanceTo(hero),
-      through = s >= end && !!door?.clear,
+      through = s >= end && open(),
       last = line[line.length - 1],
       behind = hero.distanceTo(last) < pos.distanceTo(last),
       want = s >= end ? 0 : far < 6 || behind ? 9 : far < 9 ? 6.2 : far < 13 ? 3.2 : 0;
@@ -312,7 +313,7 @@ export function jealous(r: Room, nest: V3) {
     minds = (c: Creature) => c.species === 'snips' && !c.dead && !!c.den && c.den.distanceTo(nest) < 0.5;
   let content = 0,
     look = 0;
-  r.off(game.bus.on('hit', (e) => void (e.target === game.player && e.result === 'hurt' && minds(e.hit.from as Creature) && (content = game.time + 40))));
+  r.off(game.bus.on('hit', (e) => void (e.target === game.player && e.result === 'hurt' && !!e.hit.from && minds(e.hit.from as Creature) && (content = game.time + 40))));
   r.every((dt) => {
     if ((look -= dt) > 0) return;
     look = 0.2;
