@@ -42,6 +42,12 @@ export interface Coat {
   /** Moves in the wind; the top of the card (v=1) moves most. */
   sway?: boolean;
 }
+/** What a face of `quad` has at each of its four corners, in the order of the corners. */
+export interface Soft {
+  nor?: P[];
+  tint?: number[];
+  glow?: number[];
+}
 interface Batch {
   pos: number[];
   nor: number[];
@@ -171,8 +177,9 @@ export class Mason {
   /**
    * Four corners, anticlockwise seen from the front, starting bottom left.
    * `uv` gives the corner UVs if the texture should fit the face instead of tiling.
+   * `soft` says at each corner which way the whole shape faces there, what colour it is and how it glows: cloth in many pieces that is to look like one.
    */
-  quad(a: P, b: P, c: P, d: P, coat: Coat, uv?: [number, number][]) {
+  quad(a: P, b: P, c: P, d: P, coat: Coat, uv?: [number, number][], soft?: Soft) {
     const L = [a, b, c, d].map((p) => new T.Vector3(...p));
     const W = L.map((p) => p.clone().applyMatrix4(this.frame));
     const e1 = L[1].clone().sub(L[0]),
@@ -197,6 +204,9 @@ export class Mason {
     const p = new T.Vector3(),
       q = new T.Vector3(),
       w = new T.Vector3();
+    const nors = soft?.nor?.map((v) => new T.Vector3(...v).transformDirection(this.frame)),
+      tints = soft?.tint?.map((v) => new T.Color(v)),
+      weigh = (s: number, t: number, of: (k: number) => number) => ((1 - s) * of(0) + s * of(1)) * (1 - t) + ((1 - s) * of(3) + s * of(2)) * t;
     for (let j = 0; j <= nv; j++)
       for (let i = 0; i <= nu; i++) {
         const s = i / nu,
@@ -206,15 +216,19 @@ export class Mason {
         p.lerp(q, t);
         w.copy(p).applyMatrix4(this.frame);
         out.pos.push(w.x, w.y, w.z);
-        out.nor.push(nw.x, nw.y, nw.z);
+        if (nors) {
+          q.set(weigh(s, t, (k) => nors[k].x), weigh(s, t, (k) => nors[k].y), weigh(s, t, (k) => nors[k].z)).normalize();
+          out.nor.push(q.x, q.y, q.z);
+        } else out.nor.push(nw.x, nw.y, nw.z);
         if (uv) {
           const lo = [uv[0][0] + (uv[1][0] - uv[0][0]) * s, uv[0][1] + (uv[1][1] - uv[0][1]) * s],
             hi = [uv[3][0] + (uv[2][0] - uv[3][0]) * s, uv[3][1] + (uv[2][1] - uv[3][1]) * s];
           out.uv.push(lo[0] + (hi[0] - lo[0]) * t, lo[1] + (hi[1] - lo[1]) * t);
         } else out.uv.push(p.dot(u) / size, p.dot(v) / size);
         const shade = !flat && coat.foot ? 1 - coat.foot * (1 - t) ** 2 : 1;
-        out.rgb.push(tint.r * shade, tint.g * shade, tint.b * shade);
-        out.glow.push(coat.glow ?? 0);
+        if (tints) out.rgb.push(weigh(s, t, (k) => tints[k].r) * shade, weigh(s, t, (k) => tints[k].g) * shade, weigh(s, t, (k) => tints[k].b) * shade);
+        else out.rgb.push(tint.r * shade, tint.g * shade, tint.b * shade);
+        out.glow.push(soft?.glow ? weigh(s, t, (k) => soft.glow![k]) : (coat.glow ?? 0));
         out.thin.push(thin);
       }
     for (let j = 0; j < nv; j++)

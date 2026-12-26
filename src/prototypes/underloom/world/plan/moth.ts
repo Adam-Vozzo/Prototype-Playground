@@ -16,13 +16,13 @@ const moth: RegionPlan = {
   rooms: {
     hem: {
       name: 'The Hem', role: 'way', mins: 3, secs: 12,
-      palette: 'mothDusk', palettes: { '#tinea': 'mothWings' },
+      palette: 'mothCoats', palettes: { '#tinea': 'mothWings' },
       idea: 'Stitches the height of a door, coming out one by one. A lamp on a post, and a second lamp further in, moving away at the speed you walk.',
       life: { linkman: 1, nib: 1 },
     },
     firstfold: {
       name: 'First Fold', role: 'test', mins: 5, secs: 18,
-      palette: 'mothDusk', palettes: { '#tinea': 'mothWings' },
+      palette: 'mothFold', palettes: { '#tinea': 'mothWings' },
       idea: 'Between two sheets of cloth as high as a cathedral. The floor is a slope whichever way you go. Lights at the bottom: two of them are mushrooms.',
       items: [{ id: 'mo-lint-1', kind: 'lint', what: 110, needs: 'bias' }],
       life: { grub: 3, linkman: 1, moth: 2 },

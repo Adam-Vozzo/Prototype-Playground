@@ -7,6 +7,7 @@ import type { Creature } from '../../../fauna/creature';
 import { post, stall, ware, type Swap } from '../../../fauna/trade';
 import type { Entity, Species, V3 } from '../../../game/types';
 import { person, scene } from '../../../story';
+import { SUN } from '../../../look/sun';
 import type { Lives, Room } from '../../types';
 import { beam, climber, cup, drips, leader, local, rising, sleeper, snuffer, swarm } from './things';
 
@@ -28,6 +29,13 @@ const shafts = (r: Room) => {
     from.z = Math.min(r.box.max.z - 1, from.z);
     beam(r, from, at.clone().sub(from), from.distanceTo(at) * 1.02, 1.6 + (n % 3) * 0.9, 0xcfe2f6, 0.2 + (n % 2) * 0.07);
   }
+  // Where the shape has cut a real hole for it: straight back from the pool to the south side or the roof, the way the sun does stand.
+  const sun = new Vector3(...SUN).normalize();
+  for (const [n, at] of spots(r, 'ray').entries()) {
+    const long = Math.min((r.box.max.z - 0.9 - at.z) / sun.z, (r.box.max.y - 1.5 - at.y) / sun.y, (at.x - r.box.min.x - 0.7) / -sun.x);
+    beam(r, at.clone().addScaledVector(sun, long), sun.clone().negate(), long, 1.5 + (n % 2) * 0.5, 0xffeed2, 0.34);
+  }
+  for (const at of spots(r, 'fall')) beam(r, at.clone().setY(r.box.max.y - 1.8), new Vector3(0, -1, 0), r.box.max.y - 1.8 - at.y, 1.5, 0xdfe2f6, 0.24);
 };
 /** Whatever the plan has living here, by the marks it left: dens, cases for grubs, somewhere up in the light for moths. */
 const life = (r: Room, more: Parameters<Room['life']>[0] = {}) => {
@@ -72,6 +80,7 @@ const lid = (r: Room) => {
 const rooms: Lives = {
   async hem(r) {
     r.read('mo-hem', r.p(-10, 10, -7), { title: 'Number 210', sort: 'THE NORTH-WEST POST', text: 'The sheet was pinned to it so that it wouldn’t slip. It has slipped. The numbers go on down.' }, 1.6);
+    sow(r.game, spots(r, 'crop'), r.rand);
     if (!r.flag('#tinea')) leader(r, r.marks('lead').map((q) => q.at));
     await life(r);
   },
