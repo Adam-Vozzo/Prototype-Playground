@@ -14,7 +14,7 @@ What makes 156 rooms one world without loading screens, and everything that chec
 - All tools ran from a clean clone with nothing of this machine's, on Linux, with Playwright fetched by `browser.mjs --install`. **On Windows and macOS nobody has tried them**: paths, processes and lock files were written with them in mind.
 - **A small leak, not found yet:** `rooms.js` through 13 rooms and back leaves 194 geometries, through 52 rooms 338, from 142 at the start. Objects in the scene and memory of our own don't grow. Either models kept on purpose, or about four per room that nobody disposes of.
 - **Never measured: a real graphics card, a phone, memory over an evening.** Everything here was drawn in software, at a picture every second or two.
-- Last results, 26 December: `world.js --visits 2` and `saves.js --visits 4` nothing failed; `ui-check.mjs menu,lens,touch` 54 of 54; `plan.mjs` OK; `whole.mjs --build` passes. Not run since the last changes: `ui-check.mjs all`, `systems`, `ecology`, `people`, `audio`.
+- Last results, 26 December, after all changes: `ui-check.mjs`, every part, 342 of 342; `systems` 30 of 30; `people` 0 wrong of 19; `audio` 71 fine; `ecology` ran through, the animals eat, breed, hunt and sleep; `world.js --visits 2` and `saves.js --visits 4` nothing failed; `plan.mjs` OK; `whole.mjs --build` passes. **Fails:** `teasel.js` (a Teasel no longer rides a Fleece; why isn't known).
 
 ## What I was in the middle of
 
