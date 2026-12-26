@@ -5,7 +5,9 @@ import type { V3 } from '../../../game/types';
 import type { Lives, Room } from '../../types';
 import * as k from '../../kits/thrums';
 import type { Coat } from '../../../areas/mason';
-import { cup } from './hub';
+import type { BufferAttribute } from 'three';
+import { Glows } from '../../../look/glow';
+import { cup } from './pot';
 import { lintWall } from './lintwall';
 import { tail, TIED } from './comb';
 import { CLOCK, NET, sagged } from './well';
@@ -198,6 +200,9 @@ const lives: Lives = {
   async warrens(r) {
     lay(r, { 'th-pocket-warren': 'pocket' });
     await farthing(r);
+    // The day through the window, over the first hill and on to the foot of the shelf.
+    beam(r, [-2, 14.4, 19.5], [4, -1.6, -8], 9, 0xffdc98, 0.36, 1.3);
+    motes(r, [-12, 1, -10], [12, 13, 16], 150, 0xffecc0);
     const dens = spots(r, 'den');
     await r.life({ dens: { nib: dens, shuttlejaw: [r.mark('jaw').at] }, lint: dens, haunts: dens });
   },
@@ -209,11 +214,18 @@ const lives: Lives = {
   async garden(r) {
     lay(r, { 'th-spool-garden': 'spool', 'th-page-garden': 'page' });
     rings(r);
+    // One from where it's poured, one from where it's filled.
+    beam(r, [-13.4, 17, 8.6], [7, -1.6, -6.4], 6, 0xffe8b0, 0.42, 1.25);
+    beam(r, [-5.4, 31, 6], [1.4, -1.6, 0], 8, 0xf4f8ff, 0.2, 1.3);
+    motes(r, [-9, 1, -9], [9, 26, 9], 130, 0xfff4d0);
     cups(r, Array.from({ length: 11 }, (_, i) => cup(i)));
     await life(r);
   },
   async jawrun(r) {
     lay(r, { 'th-temper-den': 'temper' });
+    // Where the skin is thin, between two ribs and the next two.
+    for (const [z, w] of [[-10.8, 2.6], [-5.4, 3.4], [0, 3]]) beam(r, [-13.6, 12.6, z], [6.6, -1.6, z - 3], w, 0xffc078, 0.3, 1.3);
+    motes(r, [-8, 0.5, -14], [9, 12, 8], 90, 0xffd8a8);
     // Swinging, so not long ago; over your head, so not yours.
     const d = r.doors['th-12'].at;
     swing(r, [d[0] + 4.4, 6.4, d[2] - 1.6], 0.4, () => {
@@ -226,6 +238,27 @@ const lives: Lives = {
   },
   async westfray(r) {
     lay(r, { 'th-lint-3': 'lint', 'th-patch-rag': 'patch' });
+    motes(r, [-20, -4, -14], [20, 20, 16], 130, 0xe0c4e8);
+    // They keep to ways of their own out there, at different heights, and they stop.
+    const walk = [[-33, 3.5, 15, 4, 2], [-43, 9, 23, 7, 1.8], [-36, 23, -3, 7, 1.9], [-32, 6, -26, 4, 1.6]] as const,
+      lights = new Glows();
+    for (const [x, y, z, , size] of walk) lights.add(r.p(x, y, z), 0xb4f0ff, size, 0.95, 0.2);
+    lights.show(r.m.group);
+    const at = lights.mesh.geometry.getAttribute('aAt') as BufferAttribute;
+    let t = 0;
+    r.every((dt) => {
+      t += dt;
+      walk.forEach(([x, y, z, far], i) => {
+        // A dozen steps, and a while of standing there.
+        const s = t * 0.11 + i * 1.7,
+          go = Math.min(1, (s % 1) * 1.6),
+          u = Math.floor(s) + go * go * (3 - 2 * go),
+          p = r.p(x + Math.cos(u * 0.9) * 2, y + (go < 1 ? Math.abs(Math.sin(s * 34)) * 0.2 : 0), z + Math.sin(u * 1.3) * far);
+        at.setXYZ(i, p.x, p.y, p.z);
+      });
+      at.needsUpdate = true;
+    });
+    r.off(() => (lights.mesh.removeFromParent(), lights.mesh.geometry.dispose()));
     await life(r);
   },
   async gallery(r) {
@@ -239,6 +272,9 @@ const lives: Lives = {
     bed(r);
     lay(r, { 'th-page-weights': 'page' });
     rings(r);
+    // The last of the evening goes as far as the cord that has nobody on it.
+    beam(r, [-21, 12.4, 5], [6, -1.6, -2.4], 6.5, 0xffa468, 0.42, 1.2);
+    motes(r, [-14, 0.5, -12], [12, 16, 14], 120, 0xffc8a0);
     const c = r.mark('cord212').at;
     r.read('th-212', c.clone().setY(c.y + 1.4), { title: 'Cord 212', sort: 'WARP, ONE END', text: 'No weight, no name and nobody. It is as tight as the rest. Plucked, it takes a moment to answer, as if it had to put something down.' }, 0.7);
     if (r.has('boards')) boards(r, r.mark('boards'), 3, 3.6);
