@@ -9,47 +9,17 @@ import * as T from 'three';
 import type { Coat } from '../areas/mason';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
-import { away, Cord, likeness, piece, put, Wave } from './bits';
-import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
+import { away, Cord, likeness, put, Wave } from './bits';
+import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight } from './fight';
+import { bellOf } from './provost-bell';
 
-const metal = { tex: 'bellmetal', tint: 0xb98f52, cell: 99, solid: false } as const satisfies Coat,
-  pale = { tex: 'bellmetal', tint: 0xe6cb8c, cell: 99, solid: false } as const satisfies Coat,
-  dark = { tex: 'bellmetal', tint: 0x3a2f2c, cell: 99, solid: false } as const satisfies Coat,
-  felt = { tex: 'greyfelt', tint: 0xb9b4b8, cell: 99, solid: false } as const satisfies Coat,
-  lash = { tex: 'twist', tint: 0xf0e2c0, cell: 99, solid: false } as const satisfies Coat,
+const lash = { tex: 'twist', tint: 0xf0e2c0, cell: 99, solid: false } as const satisfies Coat,
   peal = { tex: 'plain', tint: 0xff432b, glow: 0.95, cell: 99, solid: false } as const satisfies Coat;
 const R = 1.75;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k,
   ease = (k: number) => k * k * (3 - 2 * k);
 
-/** The bell with its two ears, and its tongue. Both stand at the middle of its mouth. */
-function bell(ring: Ring) {
-  const { m } = ring,
-    shell = piece(m, () => {
-      m.lathe(0, 0, 0, [[0, 1.55], [0, R], [0.3, 1.72], [0.7, 1.46], [1.6, 1.16], [2.6, 1], [3.1, 0.9], [3.35, 0.55], [3.4, 0]], 20, metal, false);
-      // Inside. It is dark in there and has a wind in it.
-      m.lathe(0, 0, 0, [[3, 0], [2.9, 0.7], [1.6, 1], [0.7, 1.3], [0, 1.55]], 16, dark, false);
-      for (const [y, r] of [[0.34, 1.75], [0.82, 1.46], [2.5, 1.06], [2.72, 1.04]]) m.lathe(0, y, 0, [[0, r - 0.06], [0, r + 0.03], [0.1, r + 0.03], [0.1, r - 0.06]], 20, pale, false);
-      // Its crown, by which it isn't hung.
-      for (const a of [0, 1, 2]) m.at(0, 3.3, 0, (a * Math.PI) / 3, () => (m.bar([-0.42, 0, 0], [-0.3, 0.55, 0], 0.11, pale, 6), m.bar([-0.3, 0.55, 0], [0.3, 0.55, 0], 0.11, pale, 6), m.bar([0.3, 0.55, 0], [0.42, 0, 0], 0.11, pale, 6)));
-      // Two ears, for listening down.
-      for (const s of [-1, 1]) {
-        m.bar([s * 0.9, 2.3, 0.2], [s * 1.5, 2.75, 0.5], 0.13, pale, 8, 0.2);
-        m.bar([s * 1.5, 2.75, 0.5], [s * 1.95, 3.35, 0.95], 0.2, pale, 10, 0.52);
-        m.bar([s * 1.9, 3.29, 0.9], [s * 1.95, 3.35, 0.95], 0.44, dark, 10, 0.44);
-      }
-      // A mouth's worth of felt, tied on by somebody who meant it kindly. And the crack.
-      m.lathe(0, 1.15, 0, [[0, 1.36], [0.05, 1.42], [0.42, 1.3], [0.46, 1.22]], 14, felt, false);
-      const crack: [number, number, number][] = [[0.42, 0.05, 1.7], [0.3, 0.6, 1.52], [0.5, 1.0, 1.32], [0.38, 1.7, 1.12], [0.46, 2.2, 1.0]];
-      for (let i = 0; i < 4; i++) m.bar(crack[i], crack[i + 1], 0.05, { ...dark, tex: 'plain', tint: 0x140d0c }, 4);
-    }),
-    tongue = piece(m, () => {
-      m.bar([0, 0, 0], [0, -2.3, 0], 0.09, dark, 6);
-      m.lathe(0, -2.75, 0, [[0, 0], [0, 0.2], [0.2, 0.42], [0.55, 0.34], [0.72, 0.1]], 10, pale);
-    });
-  return { shell, tongue };
-}
-type Bell = ReturnType<typeof bell>;
+type Bell = Awaited<ReturnType<typeof bellOf>>;
 const euler = new T.Euler(0, 0, 0, 'YXZ'),
   hang = new T.Vector3(),
   over = new T.Quaternion();
@@ -64,10 +34,10 @@ function lean(b: Bell, at: V3, high: number, yaw: number, pitch: number, roll: n
   b.tongue.node.quaternion.copy(b.shell.node.quaternion).multiply(over.setFromEuler(euler.set(clamp(-pitch - swing, -0.42, 0.42), 0, clamp(-roll, -0.42, 0.42))));
 }
 
-function make(f: Fight): Body {
+async function make(f: Fight): Promise<Body> {
   const { ring, game } = f,
     home = middle(ring, 'provost'),
-    b = bell(ring),
+    b = await bellOf(ring),
     wave = new Wave(ring.m, peal),
     string = new Cord(ring.m, lash, 0.09, 24, 24),
     mid = new T.Object3D(),
@@ -327,13 +297,13 @@ const plan: BossPlan = {
       },
     },
   ],
-  make: async (f) => make(f),
+  make,
   yard(m, mark) {
     m.box(0, -1, 3, 46, 1, 52, { tex: 'palemarble', tint: 0xcfc8c0, cell: 6 });
     mark('provost', 0, 0, 0, 0);
   },
-  after(r) {
-    const b = bell(r),
+  async after(r) {
+    const b = await bellOf(r),
       { at, yaw } = middle(r, 'provost');
     let t = 0;
     r.off(() => away(b.shell, b.tongue));
