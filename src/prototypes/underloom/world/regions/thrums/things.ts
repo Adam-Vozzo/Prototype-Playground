@@ -322,6 +322,30 @@ export function outlook(r: Room, from: P3, to: P3, near: number, shy = false) {
   });
 }
 
+/** Who comes in by `door` from outside, into a pen with its way out overhead, has the picture tipped up to it, once each time. Not while they look round for themselves; and the first they do of that ends it. */
+export function glance(r: Room, door: string, tilt = -1) {
+  const { game: g } = r,
+    { at, yaw } = r.doors[door],
+    d = r.p(...at),
+    [nx, nz] = [Math.sin(yaw), Math.cos(yaw)];
+  let came = false,
+    began = false,
+    still = 0;
+  r.every((dt) => {
+    const { pos } = g.player,
+      deep = (pos.x - d.x) * nx + (pos.z - d.z) * nz,
+      off = Math.abs((pos.x - d.x) * nz - (pos.z - d.z) * nx);
+    still = g.input.look.x || g.input.look.y ? 0 : still + dt;
+    if (off > 2.4 || deep < -4 || deep > 5 || Math.abs(pos.y - d.y) > 1.4) return void (came = began = false);
+    if (deep < 0) return void ([came, began] = [true, false]);
+    if (began && !still) came = began = false;
+    if (!came || deep < 0.7 || still < 0.35) return;
+    began = true;
+    g.rigging.pitch += (tilt - g.rigging.pitch) * (1 - Math.exp(-dt * 3.4));
+    if (g.rigging.pitch < tilt + 0.02) came = began = false;
+  });
+}
+
 /** While `ride` takes the hero along, the picture comes round to where it is going. Once they turn it themselves it is theirs, until the next time. */
 export function ahead(r: Room, ride: Ride) {
   const { game: g } = r;

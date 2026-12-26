@@ -437,17 +437,36 @@ function bob(m: Mason) {
 }
 
 /** Boards let into the wall in front of a door, on pegs: from x0 to x1 and z0 to z1, their top at y. `open`: the side towards the shaft. */
-function deck(m: Mason, x0: number, x1: number, z0: number, z1: number, y: number, open: 'e' | 'w') {
+function deck(m: Mason, x0: number, x1: number, z0: number, z1: number, y: number, open: 'e' | 'w', net?: [number, number, number, number]) {
   const wide = 1.05,
     n = Math.round((z1 - z0) / wide),
     d = (z1 - z0) / n,
     out = open === 'w' ? x0 : x1,
     s = open === 'w' ? -1 : 1;
-  m.box((x0 + x1) / 2, y - 0.5, (z0 + z1) / 2, x1 - x0 - 0.12, 0.48, z1 - z0 - 0.12, { ...timber, tint: 0x7c6058, cell: 3 });
+  const under = (a: number, b: number, e: number, f: number) => m.box((a + b) / 2, y - 0.5, (e + f) / 2, b - a, 0.48, f - e, { ...timber, tint: 0x7c6058, cell: 3 }),
+    [X0, X1, Z0, Z1] = [x0 + 0.06, x1 - 0.06, z0 + 0.06, z1 - 0.06];
+  if (!net) under(X0, X1, Z0, Z1);
+  else {
+    // The hatch the bob was let down by: a net over it now, and all the way down under one's soles.
+    const [a, b, e, f] = net;
+    under(X0, X1, Z0, e);
+    under(X0, X1, f, Z1);
+    under(X0, a, e, f);
+    under(b, X1, e, f);
+    m.clip((a + b) / 2, y - 0.3, (e + f) / 2, b - a, 0.28, f - e, 'wood');
+    const cord: Coat = { tex: 'twist', tint: 0xffd890, solid: false, cell: 99, glow: 0.3 },
+      sag = (x: number, z: number) => y - 0.05 - 0.1 * Math.sin(((x - a) / (b - a)) * Math.PI) * Math.sin(((z - e) / (f - e)) * Math.PI);
+    for (const [from, to, line] of [[a, b, (v: number, t: number): P => [v, sag(v, c.mix(e, f, t)), c.mix(e, f, t)]], [e, f, (v: number, t: number): P => [c.mix(a, b, t), sag(c.mix(a, b, t), v), v]]] as const) {
+      const k = Math.round((to - from) / 0.62);
+      for (let i = 1; i < k; i++) c.tube(m, [0, 0.25, 0.5, 0.75, 1].map((t) => line(c.mix(from, to, i / k), t)), 0.045, cord, { n: 4, caps: false });
+    }
+    c.tube(m, [[a, y + 0.02, e], [b, y + 0.02, e], [b, y + 0.02, f], [a, y + 0.02, f], [a, y + 0.02, e]], 0.11, { ...cord, tint: ROPE }, { n: 6, caps: false });
+  }
   for (let i = 0; i < n; i++) {
     const e = ((i * 5) % 3) * 0.13,
       [a, b] = open === 'w' ? [x0 - e, x1] : [x0, x1 + e];
-    m.box((a + b) / 2, y - 0.14, z0 + (i + 0.5) * d, b - a, 0.14, d - 0.05, { ...pale, tint: c.shade(pale.tint!, 0.84 + ((i * 7) % 5) * 0.035), solid: false }, 'b');
+    const z = z0 + (i + 0.5) * d;
+    for (const [f, t] of net && z > net[2] && z < net[3] ? [[a, net[0] + 0.04], [net[1] - 0.04, b]] : [[a, b]]) m.box((f + t) / 2, y - 0.14, z, t - f, 0.14, d - 0.05, { ...pale, tint: c.shade(pale.tint!, 0.84 + ((i * 7) % 5) * 0.035), solid: false }, 'b');
   }
   // Two or three pegs carry it, with a knee under each.
   const p = Math.max(2, Math.round((z1 - z0) / 4));
@@ -663,7 +682,7 @@ export function ropewalk(m: Mason, r: ShapeKit) {
   deck(m, 14, 23.4, -23.3, -14.5, D('th-6')[1], 'w');
   deck(m, -23.4, -16.4, D('th-9')[2] - 3, D('th-9')[2] + 3, D('th-9')[1], 'e');
   deck(m, 16.4, 23.4, D('th-7')[2] - 7, D('th-7')[2] + 3, D('th-7')[1], 'w');
-  deck(m, 18.4, 23.4, D('th-10')[2] - 5, D('th-10')[2] + 3, D('th-10')[1], 'w');
+  deck(m, 18.4, 23.4, D('th-10')[2] - 5, D('th-10')[2] + 3, D('th-10')[1], 'w', [19.2, 22.9, D('th-10')[2] - 2, D('th-10')[2] + 1]);
   red(m, r);
   pen(m, r);
   mouths(m, r);

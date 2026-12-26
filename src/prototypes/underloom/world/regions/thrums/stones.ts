@@ -186,7 +186,7 @@ export function weights(m: Mason, r: ShapeKit) {
   for (const [x, z] of [[-6, 15.6], [-15.8, 4], [-15.8, -6]]) m.lamp(x, 0.9, z, 0xff9c48, 7, 2.2);
   // Whoever sleeps here has hung up a few of their own, small ones, across the corner over the bed, with a light at each end; and there is something to put one's feet on.
   {
-    const line = (t: number): P => [c.mix(-17, -9.6, t), 4.9 - Math.sin(t * Math.PI) * 1, c.mix(9.4, 17, t)];
+    const line = (t: number): P => [c.mix(-16.5, -9.6, t), 5 - Math.sin(t * Math.PI) * 1.05, c.mix(9.4, 16.5, t)];
     c.tube(m, steps(0, 1, 14).map(line), 0.035, { tex: 'twist', tint: 0xffd8a8, solid: false, cell: 99, glow: 0.4 }, { n: 4 });
     for (const [i, tint] of [0xffa468, 0xf4c458, 0xff7c54, 0x8cc8d8, 0xffb87c, 0xf46c5c, 0xf4d490].entries()) {
       const [x, y, z] = line((i + 1) / 8),
@@ -195,12 +195,29 @@ export function weights(m: Mason, r: ShapeKit) {
       m.bar([x, y, z], [x, y - l, z], 0.018, flat(0xffd8a8, 0.4), 3);
       m.at(x, y - l - s * 0.5, z, -Math.PI / 4, () => c.tube(m, c.ring(0, 0, 0, s * 0.36, { up: true, n: 9 }), s * 0.17, { tex: 'clay', tint, solid: false, cell: 99, glow: 0.42 }, { n: 5, caps: false }));
     }
-    for (const t of [0.02, 0.98]) {
-      const [x, y, z] = line(t);
-      m.bar([x, y, z], t < 0.5 ? [-17.5, y + 0.12, z] : [x, y + 0.12, 17.5], 0.07, { ...oak, solid: false }, 5);
-      c.turned(m, x, y - 0.7, z, [[0, 0.1], [0.08, 0.2], [0.4, 0.2], [0.5, 0.08]], 7, flat(0xffc868, 1.1), { caps: 'top' });
-      r.halo(x, y - 0.45, z, 0xffb050, 3, 0.6, 0.06);
-      m.lamp(x + (t < 0.5 ? 0.9 : 0), y - 0.6, z - (t < 0.5 ? 0 : 0.9), 0xffa858, 7, 2.6);
+    // Either end is a post against the wall, with a peg through it: the line is wound on the peg, and further out on it hangs the lamp by its own loop.
+    const iron: Coat = { ...flat(0x3c3450, 0.2), solid: false };
+    for (const [x, z, nx, nz] of [[-17.05, 9.4, 1, 0], [-9.6, 17.05, 0, -1]] as const) {
+      const y = 5,
+        at = (out: number, up: number, side = 0): P => [x + nx * out + nz * side, y + up, z + nz * out + nx * side];
+      m.box(x, 0, z, 0.46, 5.5, 0.46, { ...wood, tint: 0xc8906c, cell: 2, foot: 0.4 }, 'b');
+      m.box(x, 5.5, z, 0.62, 0.16, 0.62, { ...wood, solid: false }, '');
+      m.box(x, 0, z, 0.66, 0.34, 0.66, { ...wood, tint: 0xa87460, solid: false }, 'b');
+      m.bar(at(-0.1, -0.03), at(1.25, 0.1), 0.085, { ...wood, solid: false, cell: 99, glow: 0.3 }, 6);
+      c.turned(m, ...at(1.25, -0.03), [[0, 0.06], [0.12, 0.15], [0.26, 0.06]], 6, { ...wood, solid: false, cell: 99, glow: 0.3 }, { caps: true });
+      for (let i = 0; i < 4; i++) {
+        const o = 0.42 + i * 0.075;
+        c.tube(m, Array.from({ length: 8 }, (_, j): P => at(o + j * 0.01, 0.02 + Math.cos((j / 7) * Math.PI * 2) * 0.12, Math.sin((j / 7) * Math.PI * 2) * 0.12)), 0.042, { tex: 'twist', tint: 0xffd8a8, solid: false, cell: 99, glow: 0.4 }, { n: 4, caps: false });
+      }
+      // Its loop: over the peg, and down either side to the bail.
+      c.tube(m, [at(0.98, -0.42), at(0.98, -0.2, 0.09), at(0.98, 0.08, 0.13), at(0.98, 0.2, 0), at(0.98, 0.08, -0.13), at(0.98, -0.2, -0.09), at(0.98, -0.42)], 0.034, { tex: 'twist', tint: 0xffe0b0, solid: false, cell: 99, glow: 0.5 }, { n: 4, caps: false });
+      c.tube(m, [at(0.98, -0.74, 0.17), at(0.98, -0.5, 0.13), at(0.98, -0.4), at(0.98, -0.5, -0.13), at(0.98, -0.74, -0.17)], 0.026, iron, { n: 4, caps: false });
+      const [lx, ly, lz] = at(0.98, -1.26);
+      c.turned(m, lx, ly, lz, [[0, 0.1], [0.08, 0.2], [0.4, 0.2], [0.5, 0.1]], 7, flat(0xffc868, 1.1), { caps: 'top' });
+      c.turned(m, lx, ly + 0.46, lz, [[0, 0.24], [0.08, 0.2], [0.18, 0.06]], 7, iron, { caps: true });
+      c.turned(m, lx, ly - 0.06, lz, [[0, 0.16], [0.08, 0.24]], 7, iron, { caps: true });
+      r.halo(lx, ly + 0.25, lz, 0xffb050, 3, 0.6, 0.06);
+      m.lamp(lx + nx * 0.4, ly + 0.2, lz + nz * 0.4, 0xffa858, 7, 2.6);
     }
     // A plaited mat, round after round.
     for (const [q0, q1, tint] of [[0, 0.5, 0xf47c5c], [0.5, 0.95, 0xffd8a0], [0.95, 1.4, 0xd8586c], [1.4, 1.8, 0xf4b078]] as const)

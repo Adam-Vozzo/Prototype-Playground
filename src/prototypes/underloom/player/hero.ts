@@ -92,6 +92,7 @@ export async function makeHero(): Promise<Hero> {
     size = SIZE,
     flame = false;
   const lastPos = new T.Vector3(),
+    aboard = new T.Vector3(),
     /** How far the last frame went: on a fast lift that is far every time, and no jolt. */
     lastGo = new T.Vector3(),
     lastVel = new T.Vector3(),
@@ -217,6 +218,8 @@ export async function makeHero(): Promise<Hero> {
 
     /* where: smooth over snaps to walls, bars and lips, but not over being put somewhere else */
     a.copy(p.pos).y -= p.stepped ?? 0;
+    // A fast lift goes further in one step than anybody stumbles: count from where its floor has taken them.
+    if (gait.on) lastPos.copy(aboard).applyMatrix4(gait.on.matrix);
     const flew = a.distanceTo(lastPos),
       far = !started || flew > 2.2,
       go = b.copy(a).sub(lastPos),
@@ -267,6 +270,7 @@ export async function makeHero(): Promise<Hero> {
     const walking = p.move === 'ground' || (p.move === 'stagger' && p.grounded);
     if (walking && !p.seizedBy) gait.update(dt, p, g.solids, size);
     else gait.lose();
+    if (gait.on) aboard.copy(lastPos).applyMatrix4(gait.on.inverse);
 
     /* the pose */
     const now = cue(s);

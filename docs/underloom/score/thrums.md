@@ -42,14 +42,14 @@ Quiet, busy, quiet, loud, fast, wide. No two rooms are quiet in the same way: th
 - *Sound of its own*: cloth creaking. *For the hands*: rags that can be pulled out of the wall, with a different one behind.
 
 ### 2. Combings
-**Is**: the inside of a broken comb, in a drift of undyed wool with the day in it. **Doors**: th-1 (-14, 0, 6.3), th-2 (9.3, 12, 20). Built 26 December: `comb.ts`.
-**Big moves**: the comb broke in two. Five stubs and a row of teeth stand along z -5; *the other half fell across the room*. Its back is the beam one walks (12.1, 13.2), its teeth reach out west and are the ceiling, and the sun from the high south-west falls between them in bars on the floor. No wall anywhere: rolls of combed wool lie against the edges two and three deep, and behind them is gold haze with shapes in it (hills of wool; the bag one came out of, with its cut; the house the way out is a door of). **The one loud thing** is a blue ribbon tied to a hat pin that is stuck in the wool: it comes down over both wads to the floor, so it lies on the whole way up.
+**Is**: the inside of a broken comb, in a drift of undyed wool with the day in it. **Doors**: th-1 (-14, 0, 6.3), th-2 (9.3, 12, 20). Built 26 December, and again on the 27th: `comb.ts`, `fleece.ts`.
+**Big moves**: one is *inside the fleece*. Locks of undyed wool hang all round and close overhead, and there is one parting, high in the south-west, that the day falls through. The comb broke in two in there. Five stubs and a row of teeth stand along z -5; *the other half fell across the room*. Its back is the beam one walks (12.1, 13.2) and its teeth reach out west over one's head. **The one loud thing** is a blue ribbon tied to a hat pin that is stuck in the wool: it comes down over both wads to the floor, so it lies on the whole way up.
 - **Enter**: a low dark mouth, then light lying on a white floor, and a blue ribbon coming down a cliff of wool.
 - **Question**: what is it tied to?
 - **Steps**: stub, stub, stub, stub; slow round the first wad; one big jump to the second; hand over hand up the rope beside the ribbon; then narrow and careful along the comb's back.
 - **Turn**: two ropes. The one at (10, -1.4) is a rope. The one lying on the comb's back at (12.1, 13.2, 7.4) shuts its hand on your sleeve.
 - **Rest**: the end of the one long tooth at z 9.4, far out over the room, where a bit of lint sits. In front of one hangs the bag of the Heap, as big as a hill, lit from inside at its cut.
-- **Leave**: along the back to a door in the side of a house with lamps in its windows. Over the shoulder: the comb, the bow, and one's own way drawn under them.
+- **Leave**: along the back to somebody's porch, let into the wool, with a lit window beside its door. Over the shoulder: the comb, the bow, and one's own way drawn under them.
 - *Moves*: the short end of the ribbon; lint sinking through the light. *Sound of its own*: horn giving a little, far overhead.
 - **Encounter, Small Bight (Tangle, the first)**. *Here so that one learns that a rope can be lying the wrong way round, and that whoever holds on can be made to let go.* Seen first from the second wad, from below, where it can't reach: a Nib runs along the comb's back, sits down on it, is closed up in it, and is put out again as too small. **Loud**: hit the knot in the middle while it pulls. **Quiet**: ring, and it drops what it holds; or go round it, out along one tooth, over two gaps, back in. **Ground**: the teeth. It never leaves its coil. Beaten, it hangs down to the floor and is the short way up from then on. It feels for what moves and hangs loose: whoever crouches and keeps still while it does so is let go of as well, and that is the Snarl's quiet answer, learnt here for nothing.
 - *Coming back with the dash*: tooth to tooth, straight across from th-1's wool to the far lamp, in six beats.
@@ -136,9 +136,9 @@ Looked at from the doors, 26 December.
 5. **Gallery**: was red velvet with a grey mossy floor. **Remade** (`gallery.ts`) as a theatre hung with old rose; the sleepers are still small and high.
 6. **West Fray**: three bridges between bare pale boxes, no colour of its own, the lights that walk about in the dark aren't there; under `th-patch-rag` there is no floor. **Remade** (`rags.ts`): rose to blue, three lamps, and a wood with eyes.
 7. **Weights**: the cords are thin and lost against a busy wall, so one doesn't see that it is all one warp. **Remade** (`stones.ts`): one bowl of rings round the cord with nobody on it, against an evening; the long shelf and its cork have not been moved.
-8. **Warrens**: a good hill in a green box, with a post in front of it. **Remade** (`quilt.ts`): the hill is a patchwork quilt, its holes lit.
-9. **Jaw Run**: grey, flat, and the gully can't be read from the door, which is the point of it. **Remade** (`larder.ts`): ribs with the sun through the hide, and the row of bones read from the door.
-10. **Garden**: cups and a meadow, both good; posts and blue paper crowded them. **Remade** (`pot.ts`): all of it is inside a teapot.
+8. **Warrens**: a good hill in a green box, with a post in front of it. **Remade** (`quilt.ts`): the hill is a patchwork quilt, its holes lit. Then it was too loud: worn to honey and rose, one red hem, at the hunter's.
+9. **Jaw Run**: grey, flat, and the gully can't be read from the door, which is the point of it. **Remade** (`larder.ts`): ribs with the sun through the hide, and the row of bones read from the door. The shelves are carried by ribs as well.
+10. **Garden**: cups and a meadow, both good; posts and blue paper crowded them. **Remade** (`pot.ts`): all of it is inside a teapot. Poppies only about the first cup, on a quiet lawn.
 11. **Runoff**: a clear idea and a clear way through. **Remade** (`runoff.ts`) with soft walls, the idea and the way through kept.
 12. **Bell Pull**: one comes in over a dark floor and sees no bell. **Remade** (`jars.ts`): a round cupboard of lit jars with a red tassel in the middle. Kept short.
 

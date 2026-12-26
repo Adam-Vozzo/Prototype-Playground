@@ -22,10 +22,12 @@ export function warrenAt(x: number, z: number) {
   return Math.max(0.02, y);
 }
 const PATCH = [0xffcc48, 0xa8d458, 0xff9c84, 0xffecac, 0x78cca0, 0xffb048, 0xc4e86c, 0x9cc0ff, 0xffb888],
-  RED = 0xf4442c,
   honey: Coat = { tex: 'plank', tint: 0xf4c890, solid: 'wood', cell: 2.4, glow: 0.14 },
   /** Which piece of cloth it is, always the same for the same place. */
-  piece = (i: number, j: number) => PATCH[((((i * 5 + j * 3 + ((i * j) % 4) * 2) % 9) + 9) % 9)];
+  piece = (i: number, j: number) => PATCH[((((i * 5 + j * 3 + ((i * j) % 4) * 2) % 9) + 9) % 9)],
+  /** Slept under for years: the hills and the walls are all honey and rose and dry sage, so that a lamp, a front door and a red hem are what one sees. */
+  WORN = [0xf0a838, 0xd89c50, 0xe88860, 0xf4c878, 0xc8a850, 0xe0984c, 0xe4a070, 0xdc8478, 0xeca47c],
+  worn = (i: number, j: number) => WORN[((((i * 5 + j * 3 + ((i * j) % 4) * 2) % 9) + 9) % 9)];
 
 function ground(m: Mason) {
   const N = 36,
@@ -45,20 +47,20 @@ function ground(m: Mason) {
     for (let j = 0; j < N; j++) {
       const [pi, pj] = [i >> 1, j >> 1],
         // The piece about the big hole is another colour from all the rest.
-        tint = pi === 12 && (pj === 1 || pj === 2) ? 0xff8468 : piece(pi, pj),
+        tint = pi === 12 && (pj === 1 || pj === 2) ? 0xd07048 : worn(pi, pj),
         four: [number, number][] = [[i, j + 1], [i + 1, j + 1], [i + 1, j], [i, j]],
         pts = four.map(([a, b]) => at(a, b)) as [P, P, P, P];
       m.quad(...pts, { tex: 'roving', solid: 'cloth', cell: 99 }, four.map(([a, b]): [number, number] => [(a * S) / 3, (-b * S) / 3]), {
         nor: pts.map(nor),
         // Drawn in where it is sewn.
         tint: four.map(([a, b]) => c.shade(tint, a % 2 && b % 2 ? 1.12 : a % 2 || b % 2 ? 0.86 : 0.72)),
-        glow: pts.map(([, y]) => 0.5 + Math.min(0.2, y * 0.03)),
+        glow: pts.map(([, y]) => 0.36 + Math.min(0.16, y * 0.03)),
       });
       // Big stitches, by somebody with small hands.
       if (pts[0][0] > 8 && pts[0][2] < 1) continue;
-      const thread: Coat = { ...flat(0xffe8c0, 0.5) },
+      const thread: Coat = { ...flat(c.shade(blend(tint, 0xffd8a0, 0.25), 0.9), 0.3) },
         lift = (p: P, q: P, t: number, side: P): P => [c.mix(p[0], q[0], t) + side[0], c.mix(p[1], q[1], t) + 0.035, c.mix(p[2], q[2], t) + side[2]];
-      for (const t of [0.2, 0.7]) {
+      for (const t of [0.45]) {
         // Across the seam, as one sews two pieces together.
         if (i % 2 === 0 && i) m.quad(lift(pts[3], pts[0], t + 0.05, [-0.13, 0, 0]), lift(pts[3], pts[0], t + 0.1, [0.13, 0, 0]), lift(pts[3], pts[0], t + 0.05, [0.13, 0, 0]), lift(pts[3], pts[0], t, [-0.13, 0, 0]), thread);
         if (j % 2 === 0 && j) m.quad(lift(pts[3], pts[2], t, [0, 0, 0.13]), lift(pts[3], pts[2], t + 0.05, [0, 0, 0.13]), lift(pts[3], pts[2], t + 0.1, [0, 0, -0.13]), lift(pts[3], pts[2], t + 0.05, [0, 0, -0.13]), thread);
@@ -77,14 +79,14 @@ function tent(m: Mason, r: ShapeKit) {
     look = (o: number) => (x: number, y: number, cx: number, cy: number): Look => {
       const p = puff(x, y),
         day = Math.max(0, y / 20);
-      return [c.shade(blend(piece(Math.floor(cx / S) + o, Math.floor(cy / HIGH) + o * 2), 0xfff0c8, day * 0.16), 0.76 + p * 0.3), 0.44 + p * 0.14 + day * 0.2];
+      return [c.shade(blend(worn(Math.floor(cx / S) + o, Math.floor(cy / HIGH) + o * 2), 0xfff0c8, day * 0.16), 0.7 + p * 0.26), 0.36 + p * 0.12 + day * 0.24];
     },
     /** Sewn crosswise, as big as the pieces are: `at` gives a place on it, a little in front. */
     sewn = (at: (a: number, b: number) => P, ends: number, seams: number[], open: (a: number, b: number) => boolean) => {
       for (const s of seams)
-        for (let t = -ends + 0.7; t < ends - 0.4; t += 1.45) {
+        for (let t = -ends + 0.7; t < ends - 0.4; t += 2.1) {
           if (open(s, t)) continue;
-          m.quad(at(s - 0.42, t - 0.24), at(s + 0.42, t + 0.06), at(s + 0.42, t + 0.24), at(s - 0.42, t - 0.06), flat(0xffecc8, 0.62));
+          m.quad(at(s - 0.42, t - 0.24), at(s + 0.42, t + 0.06), at(s + 0.42, t + 0.24), at(s - 0.42, t - 0.06), flat(0xd89c68, 0.26));
         }
     };
   for (const [o, s] of (['n', 'e', 's', 'w'] as const).entries()) {
@@ -98,7 +100,7 @@ function tent(m: Mason, r: ShapeKit) {
       sewn((a, b) => [a, b, 0.1], 19, [-2, -1, 0, 1, 2].map((i) => i * S), open);
       // The other way they lean the other way, so as to be seen from their front.
       for (const y of [HIGH, HIGH * 2])
-        for (let x = -16.8; x < 17; x += 1.45) if (!open(x, y)) m.quad([x - 0.06, y - 0.42, 0.1], [x + 0.12, y - 0.42, 0.1], [x + 0.36, y + 0.42, 0.1], [x + 0.18, y + 0.42, 0.1], flat(0xffecc8, 0.62));
+        for (let x = -16.8; x < 17; x += 2.1) if (!open(x, y)) m.quad([x - 0.06, y - 0.42, 0.135], [x + 0.12, y - 0.42, 0.135], [x + 0.36, y + 0.42, 0.135], [x + 0.18, y + 0.42, 0.135], flat(0xd89c68, 0.26));
     });
   }
   onWall(r, m, 's', () => {
@@ -125,7 +127,7 @@ function tent(m: Mason, r: ShapeKit) {
   for (let i = 0; i < N; i++)
     for (let j = 0; j < N; j++) {
       const four: [number, number][] = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]],
-        tint = piece(Math.floor(i / 3) + 2, Math.floor(j / 3) + 5),
+        tint = worn(Math.floor(i / 3) + 2, Math.floor(j / 3) + 5),
         mid = (a: number, b: number) => (a % 3 && b % 3 ? 1 : a % 3 || b % 3 ? 0.88 : 0.78);
       m.quad(...(four.map(([a, b]) => over(a, b)) as [P, P, P, P]), { tex: 'roving', solid: false, cell: 99 }, four.map(([a, b]): [number, number] => [a * 0.7, b * 0.7]), { tint: four.map(([a, b]) => c.shade(blend(tint, 0xfff0c4, 0.26), mid(a, b))), glow: four.map(([a, b]) => 0.5 + mid(a, b) * 0.34) });
     }
@@ -137,10 +139,10 @@ function home(m: Mason, r: ShapeKit, x: number, y: number, z: number, s: number,
   m.at(x, y, z, yaw, () => {
     const disc = (R: number, o: number, h = 0): P[] => Array.from({ length: 11 }, (_, i): P => [Math.sin((-i / 11) * Math.PI * 2) * R, s * 0.45 + h + Math.cos((-i / 11) * Math.PI * 2) * R, o]);
     m.poly(disc(s * 0.5, 0.05), flat(lit ? 0xb4582c : 0x5c3038, lit ? 0.7 : 0.4));
-    if (lit) m.poly(disc(s * 0.32, 0.07, -s * 0.06), flat(0xffb448, 1.1));
+    if (lit) m.poly(disc(s * 0.32, 0.07, -s * 0.06), flat(0xffc058, 1.7));
     c.tube(m, c.ring(0, s * 0.45, 0.06, s * 0.54, { up: true, n: 13 }), s * 0.14, { tex: 'roving', tint, solid: false, cell: 99, glow: 0.34 }, { n: 5, caps: false });
   });
-  if (lit) r.halo(x + Math.sin(yaw) * 0.3, y + s * 0.45, z + Math.cos(yaw) * 0.3, 0xffb050, s * 2.4, 0.5, 0.1);
+  if (lit) r.halo(x + Math.sin(yaw) * 0.3, y + s * 0.45, z + Math.cos(yaw) * 0.3, 0xffb050, s * 3.2, 0.8, 0.12);
 }
 
 /** 36 x 20 x 36. In at the west, y 0; out at the east, y 8. */
@@ -153,8 +155,12 @@ export function warrens(m: Mason, r: ShapeKit) {
   m.box(13, 7.38, -8.5, 8.8, 0.62, 17.7, honey, 'en');
   for (let i = 0; i < 14; i++) m.box(12.96, 7.9, -17.35 + (i + 0.5) * 1.264, 8.96 + ((i * 5) % 3) * 0.05, 0.115, 1.2, { ...honey, tint: c.shade(0xffe0ac, 0.9 + ((i * 7) % 5) * 0.03), solid: false, cell: 99 }, 'be');
   m.box(8.5, 5.4, -5.4, 0.4, 2.2, 11.6, { ...honey, tint: 0xc89474 }, 'tb');
-  m.box(8.9, 0.95, -14.2, 0.9, 6.65, 6.3, { tex: 'roving', tint: 0xff8468, solid: 'cloth', cell: 2, glow: 0.24 }, 'n');
-  c.tube(m, [[8.4, 0.02, -15.4], [8.3, 0.9, -15.2], [8.35, 1.2, -14], [8.3, 0.9, -12.8], [8.4, 0.02, -12.6]], 0.26, { tex: 'roving', tint: RED, solid: false, cell: 99, glow: 0.4 }, { n: 7 });
+  m.box(8.9, 0.95, -14.2, 0.9, 6.65, 6.3, { tex: 'roving', tint: 0xa8604c, solid: 'cloth', cell: 2, glow: 0.2 }, 'n');
+  // Its hem: the one red thing in here, piped in cream, and lit from the lair behind it.
+  const hem = (R: number, x: number): P[] => Array.from({ length: 13 }, (_, i): P => [x, Math.max(0.02, 1.18 * R * Math.sin((i / 12) * Math.PI) ** 0.8), -14 - 1.36 * R * Math.cos((i / 12) * Math.PI)]);
+  c.tube(m, hem(1, 8.36), 0.27, { tex: 'roving', tint: 0xff5030, solid: false, cell: 99, glow: 1.15 }, { n: 7 });
+  c.tube(m, hem(1.17, 8.24), 0.05, { tex: 'plain', tint: 0xffe8b8, solid: false, cell: 99, glow: 1 }, { n: 5 });
+  r.halo(8.1, 0.9, -14, 0xff5030, 4.6, 0.4, 0.1);
   for (const z of [-11, -5.4, 0.2]) m.box(16, 0, z, 0.8, 7.6, 0.8, { ...honey, tint: 0xb48468 }, 'bt');
   // A valance along its edge, in points.
   for (let i = 0; i < 9; i++) {
@@ -175,7 +181,7 @@ export function warrens(m: Mason, r: ShapeKit) {
   r.mark('jaw', 3, warrenAt(3, -14), -14, -1);
   k.light(m, r, -15, 0, 11, { kind: 'post', tint: 0x8c6c5c });
   k.light(m, r, 16.4, 8, -3.6, { kind: 'post', tint: 0x8c6c5c });
-  for (const [x, z] of [[-12.4, 11.6], [-6.4, 8.8], [1.6, 7], [-6.4, -1.8]] as const) k.light(m, r, x, warrenAt(x, z), z, { kind: 'post', h: 1.1, size: 0.6, tint: 0x8c6c5c, color: 0xffb050, power: 1.6, reach: 7 });
+  for (const [x, z] of [[-12.4, 11.6], [-6.4, 8.8], [1.6, 7], [-6.4, -1.8]] as const) k.light(m, r, x, warrenAt(x, z), z, { kind: 'post', h: 1.1, size: 0.6, tint: 0x8c6c5c, color: 0xffb050, power: 2.6, reach: 8 });
   m.lamp(-4, 16, 0, 0xfff0c8, 28, 3);
   m.lamp(2, 11, 13, 0xffe8b4, 22, 3);
   m.lamp(6.8, 1.2, -14, 0xff9050, 6, 2.4);

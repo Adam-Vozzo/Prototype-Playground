@@ -23,7 +23,7 @@ import { glimMaterial } from '../fauna/rigs/glim';
 import { shadowMaterial } from '../fauna/rigs/shears';
 import { fanMaterial } from '../fauna/rigs/verger';
 import { barsMaterial } from './regions/harness/sunlight';
-import { underMaterial } from '../bosses/tinea';
+import { underMaterial } from '../bosses/under';
 import { fall } from './regions/dye/fall';
 import { snow } from './regions/dye/snow';
 import type { Room } from './types';
