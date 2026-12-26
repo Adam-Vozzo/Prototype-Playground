@@ -63,6 +63,13 @@ export interface ShellOptions {
   /** What those are of. */
   half?: Coat;
 }
+/** How high the vaults are over a point of the floor: flat over a pier, then up. */
+const vault = (r: Kit, spring: number, crown = r.h - WALL - 0.05) => {
+  const f = (a: number) => Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(a) / (1 - PIER / BAY)) ** 2)),
+    u = (v: number) => ((((v - FIRST) % BAY) + BAY) % BAY) / (BAY / 2) - 1,
+    [X, , Z] = r.plan.at!;
+  return (x: number, z: number) => spring + (crown - spring) * Math.max(f(u(x + X)), f(u(z + Z)));
+};
 export function shell(m: Mason, r: Kit, o: ShellOptions = {}) {
   const wall = o.wall ?? { ...d.wall, cell: 3 };
   if (o.floor !== false) r.floor(o.floor ?? floor);
@@ -81,7 +88,11 @@ export function shell(m: Mason, r: Kit, o: ShellOptions = {}) {
           if (q.at[1] - 0.6 > y + 1) m.box(u, y, 0.25, PIER - 0.3, q.at[1] - 0.6 - y, 0.5, o.half ?? brick, 'nb');
           y = q.at[1] + q.high + 0.5;
         }
-        if (o.spring! > y + 1) m.box(u, y, 0.25, PIER - 0.3, o.spring! - y, 0.5, o.half ?? brick, y ? 'n' : 'nb');
+        // Up to the vault it holds: where the wall stands between two rows of piers that passes well over the springing.
+        const deep = (ns ? r.d : r.w) / 2 - WALL,
+          at = s === 'n' || s === 'w' ? -deep : deep,
+          top = o.half ? vault(r, o.spring!)(ns ? v : at, ns ? at : v) : o.spring!;
+        if (top > y + 1) m.box(u, y, 0.25, PIER - 0.3, top - y, 0.5, o.half ?? brick, y ? 'n' : 'nb');
       }
     });
   }
@@ -105,10 +116,7 @@ export function roof(m: Mason, r: Kit, spring: number, o: { crown?: number; hole
     x1 = r.w / 2 - WALL,
     z1 = r.d / 2 - WALL,
     holes = o.holes ?? [],
-    // Flat over a pier, then up.
-    f = (a: number) => Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(a) / (1 - PIER / BAY)) ** 2)),
-    u = (v: number) => ((((v - FIRST) % BAY) + BAY) % BAY) / (BAY / 2) - 1,
-    H = (x: number, z: number) => spring + (crown - spring) * Math.max(f(u(x + X)), f(u(z + Z))),
+    H = vault(r, spring, crown),
     cuts = (at: number, half: number, more: number[]) => {
       const out = [-half, half, ...more.filter((v) => Math.abs(v) < half)];
       for (let at0 = Math.floor((at - half - FIRST) / BAY) * BAY + FIRST - at; at0 < half; at0 += BAY)
