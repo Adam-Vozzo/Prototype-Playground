@@ -291,7 +291,7 @@ export function nest(m: Mason, x: number, y: number, z: number, w: number, o: { 
 export function nook(m: Mason, r: Kit | null, x: number, y: number, z: number, kind: 'slater' | 'rope' | 'bell', o: { yaw?: number; s?: number } = {}) {
   const s = o.s ?? 1.6,
     c = chance(m, x, y, z, 199);
-  m.at(x, y, z, o.yaw ?? c() * tau, () => {
+  m.hand(x, y, z, o.yaw ?? c() * tau, () => {
     if (kind === 'slater') {
       for (let i = 0; i < 7; i++) m.box(-s * 0.4 + (c() - 0.5) * 0.08, i * 0.07, (c() - 0.5) * 0.08, 0.8, 0.06, 0.6, { ...floor, tint: shade(hue.slate, 0.8 + c() * 0.4), cell: 99 }, 'b');
       for (let i = 0; i < 4; i++) tilted(m, -s * 0.4 + 0.6 + i * 0.09, 0, 0, Math.PI / 2, -0.3 - i * 0.03, 0, () => m.box(0, 0, 0, 0.6, 0.8, 0.04, { ...floor, solid: false, cell: 99 }, 'b'));

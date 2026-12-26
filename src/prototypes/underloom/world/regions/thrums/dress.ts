@@ -76,8 +76,8 @@ export function figures(m: Mason, n: string, x: number, y: number, z: number, h:
 }
 /** A milestone: an old spool on end with a number on it, and a lamp bracket nobody lights. */
 export function milestone(m: Mason, x: number, y: number, z: number, n: string, yaw: number) {
-  c.turned(m, x, y, z, [[0, 0.52], [0.16, 0.52], [0.24, 0.34], [1.3, 0.34], [1.38, 0.52], [1.54, 0.5]], 10, { tex: 'wetwood', tint: 0xb3ad92, solid: 'wood', cell: 2, uv: 2 }, { cap: { ...k.floor, solid: 'wood' }, caps: 'top' });
-  m.at(x, y, z, yaw, () => figures(m, n, 0, 0.36, 0.34, 0.84, 0, 0x3c3a30));
+  c.turned(m, x, y, z, [[0, 0.42], [0.13, 0.42], [0.2, 0.28], [1.04, 0.28], [1.1, 0.42], [1.24, 0.4]], 10, { tex: 'wetwood', tint: 0xb3ad92, solid: 'wood', cell: 2, uv: 2 }, { cap: { ...k.floor, solid: 'wood' }, caps: 'top' });
+  m.at(x, y, z, yaw, () => figures(m, n, 0, 0.29, 0.28, 0.67, 0, 0x3c3a30));
   k.tufts(m, x, y, z, { r: 0.7, n: 4, h: 0.35 });
 }
 /** The outside of a neighbouring hall: weatherboards on posts, moss, and loose ends down it. In the frame it is built in: x along, +z out of it. */
@@ -342,7 +342,7 @@ export function perched(m: Mason, r: ShapeKit, x: number, y: number, z: number, 
     pane([-w * 0.36, h * 0.36, Z], [-w * 0.04, h * 0.36, Z], [-w * 0.04, h * 0.76, Z], [-w * 0.36, h * 0.76, Z]);
     m.box(-w * 0.2, h * 0.36, Z, 0.09, h * 0.4, 0.06, trim);
     m.box(-w * 0.2, h * 0.54, Z, w * 0.34, 0.09, 0.06, trim);
-    m.quad([w * 0.12, 0.02, Z], [w * 0.36, 0.02, Z], [w * 0.36, h * 0.66, Z], [w * 0.12, h * 0.66, Z], { ...trim, tint: 0x3c5a56 });
+    m.quad([w * 0.12, 0.02, Z], [w * 0.32, 0.02, Z], [w * 0.32, h * 0.48, Z], [w * 0.12, h * 0.48, Z], { ...trim, tint: 0x3c5a56 });
     for (const s of [-1, 1]) {
       const X = s * (w / 2 + 0.03),
         [p, q] = s > 0 ? [d * 0.68, d * 0.3] : [d * 0.3, d * 0.68];
@@ -356,7 +356,7 @@ export function perched(m: Mason, r: ShapeKit, x: number, y: number, z: number, 
 export function cart(m: Mason, x: number, y: number, z: number, yaw: number) {
   const wood: Coat = { tex: 'wetwood', tint: 0xa98a5c, solid: 'wood', cell: 1.6 },
     iron = c.deco({ tex: 'iron', tint: 0x7a6858 });
-  m.at(x, y, z, yaw, () => {
+  m.hand(x, y, z, yaw, () => {
     c.beam(m, [1.7, 1.12, 0], [-1.2, 0.86, 0], 2, 0.16, wood);
     for (const s of [-1, 1]) {
       c.beam(m, [1.7, 1, s * 0.86], [-3, 0.1, s * 0.62], 0.13, 0.15, { ...wood, solid: false });

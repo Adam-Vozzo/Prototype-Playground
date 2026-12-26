@@ -273,7 +273,7 @@ export function candelabra(m: Mason, r: Kit | null, x: number, y: number, z: num
 export function nook(m: Mason, r: Kit | null, x: number, y: number, z: number, kind: 'mender' | 'cushions' | 'frames', o: { yaw?: number; s?: number } = {}) {
   const s = o.s ?? 1.6,
     c = chance(m, x, y, z, 233);
-  m.at(x, y, z, o.yaw ?? c() * tau, () => {
+  m.hand(x, y, z, o.yaw ?? c() * tau, () => {
     if (kind === 'mender') {
       // A stool, a hoop with the work in it, a basket of ends.
       turned(m, -s * 0.5, 0, 0.3, [[0, 0.24], [0.06, 0.06], [0.42, 0.06], [0.46, 0.28], [0.56, 0.27]], 9, oak, { cap: { ...floor } });

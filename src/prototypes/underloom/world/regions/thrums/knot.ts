@@ -123,7 +123,7 @@ export function coiled(m: Mason, r: ShapeKit) {
   r.outlook();
   r.daylight();
   // Boards, scrubbed by somebody and then danced on.
-  r.floor({ tex: 'plank', tint: 0xe8c4ac, solid: 'wood', uv: 5, cell: 1.2 });
+  r.floor({ tex: 'plank', tint: 0xe8c4ac, solid: 'wood', uv: 3.8, cell: 1.2 });
 
   /* The day out there: a dusk with dust in it, gold where the port throws the sun, and dark long before the roof. */
   const haze = (x: number, y: number, z: number): number => {

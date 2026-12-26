@@ -470,7 +470,7 @@ export function nook(m: Mason, r: Kit | null, x: number, y: number, z: number, k
   const s = o.s ?? 3,
     c = chance(m, x, y, z, 167),
     dye = o.dye ?? 'red';
-  m.at(x, y, z, o.yaw ?? 0, () => {
+  m.hand(x, y, z, o.yaw ?? 0, () => {
     if (kind === 'jars') {
       jars(m, r, 0, 0, -s * 0.3, s * 0.8, { rows: 2, dyes: o.dye ? [dye] : undefined });
       for (let i = 0; i < 4; i++) turned(m, (c() - 0.5) * s, 0, s * (0.1 + c() * 0.3), [[0, 0.16], [0.18, 0.22], [0.44, 0.18], [0.5, 0.2]], 9, { tex: 'plaster', uv: 1, tint: 0xa89c90, cell: 99, solid: false }, { cap: deco({ tint: dyes[dye].liquid, glow: 0.5 }) });

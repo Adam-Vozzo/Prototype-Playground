@@ -406,7 +406,7 @@ export function combed(m: Mason, r: ShapeKit) {
   ball(m, -5.6, 0, 13.8, 1, 0xe9d3a8);
   ball(m, 4.9, 4.9, 0.2, 0.55, 0xb7b0bc);
   // A chair, a basket, a lamp: as big as whoever it is, beside what they are winding from.
-  c.tilted(m, -6.4, 0.05, 11.9, 2.5, 0, 0, () => {
+  m.hand(-6.4, 0.05, 11.9, 2.5, () => {
     const wood: Coat = { tex: 'wetwood', tint: 0x9a6a50, solid: false, cell: 99 };
     for (const [x, z] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) m.box(x, 0, z, 0.08, z < 0 ? 1.5 : 0.6, 0.08, wood);
     m.box(0, 0.56, 0, 0.76, 0.09, 0.74, wood);

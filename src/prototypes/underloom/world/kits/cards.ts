@@ -257,7 +257,7 @@ export function cardstair(m: Mason, x: number, y: number, z: number, w: number, 
 export function nook(m: Mason, r: Kit | null, x: number, y: number, z: number, kind: 'returns' | 'clerk' | 'wax', o: { yaw?: number; s?: number } = {}) {
   const s = o.s ?? 1.6,
     c = chance(m, x, y, z, 173);
-  m.at(x, y, z, o.yaw ?? c() * tau, () => {
+  m.hand(x, y, z, o.yaw ?? c() * tau, () => {
     if (kind === 'returns') {
       for (const [px, pz, h] of [[-s * 0.7, 0, 1.5], [0, -s * 0.3, 0.8], [s * 0.6, 0.2, 1.1], [s * 0.1, s * 0.7, 0.35]]) stack(m, px, 0, pz, 0.8, h, 0.6, { yaw: c() * 3, slip: 0.12, n: Math.ceil(h / 0.4) });
       for (let i = 0; i < 5; i++) decal(m, (c() - 0.5) * s * 2.4, i * 0.004, s * 0.6 + (c() - 0.5) * s, 0.9, 0.44, c() * 3, { tex: 'punched', tint: hue.card });

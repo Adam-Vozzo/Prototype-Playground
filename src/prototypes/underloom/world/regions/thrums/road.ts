@@ -34,7 +34,7 @@ function awning(m: Mason, x: number, end: number, high: number, long: number, ou
 
 /** From the landing a loose end leads up over the spools. Its other end is still wound on the last one. */
 function landing(m: Mason, r: ShapeKit) {
-  const floor: Coat = { tex: 'plank', tint: 0xad9681, solid: 'wood', cell: 1.2, uv: 3.8 };
+  const floor: Coat = { tex: 'plank', tint: 0xad9681, solid: 'wood', cell: 1.2, uv: 3 };
   m.box(15.7, -0.59, -14.6, 9.6, 0.59, 5.68, { ...oak, tint: 0x5c4e42 }, 'b', floor);
   m.box(17.3, -0.23, -17.7, 3.3, 0.24, 0.62, floor, 'b');
   for (const x of [11.28, 20.1]) {

@@ -287,7 +287,7 @@ export const weeds = (m: Mason, a: P, b: P, h: number, o: { gaps?: number } = {}
 export function nook(m: Mason, r: Kit | null, x: number, y: number, z: number, kind: 'landing' | 'waiting' | 'pump', o: { yaw?: number; s?: number } = {}) {
   const s = o.s ?? 1.6,
     c = chance(m, x, y, z, 137);
-  m.at(x, y, z, o.yaw ?? c() * tau, () => {
+  m.hand(x, y, z, o.yaw ?? c() * tau, () => {
     if (kind === 'landing') {
       bollard(m, -s * 0.5, 0, 0.2, 0.55);
       clutter(m, s * 0.4, 0, -0.2, 0.4, ['crate', 'basket', 'bucket'], { n: 4, tint: 0xa0a890 });

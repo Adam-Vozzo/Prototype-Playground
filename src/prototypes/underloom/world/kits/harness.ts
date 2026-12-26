@@ -305,7 +305,7 @@ export function nook(m: Mason, r: Kit | null, x: number, y: number, z: number, k
   const s = o.s ?? 3,
     c = chance(m, x, y, z, 51),
     book = (tint: number) => deco({ tex: 'plaster', tint });
-  m.at(x, y, z, o.yaw ?? 0, () => {
+  m.hand(x, y, z, o.yaw ?? 0, () => {
     if (kind === 'pews') {
       pew(m, 0, 0, -s * 0.22, s * 0.8);
       pew(m, 0.1, 0, s * 0.26, s * 0.74, { yaw: 0.06 });

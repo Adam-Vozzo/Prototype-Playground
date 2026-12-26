@@ -5,7 +5,7 @@
 import * as T from 'three';
 import type { Coat, Mason, P } from '../../areas/mason';
 import type { Bar } from '../../game/solids';
-import { metres } from '../../look/paint';
+import { laid } from '../../look/paint';
 import { random } from '../../look/noise';
 import type { ShapeKit } from '../types';
 
@@ -68,7 +68,7 @@ export interface TubeOpts {
 export function tube(m: Mason, pts: P[], r: number | ((t: number) => number), coat: Coat, o: TubeOpts = {}) {
   const n = o.n ?? 6,
     rad = typeof r === 'number' ? () => r : r,
-    size = coat.uv ?? metres[coat.tex ?? ''] ?? 3,
+    size = coat.uv ?? laid(coat.tex),
     big = Math.max(rad(0), rad(0.5), rad(1)),
     round = Math.max(1, Math.round((tau * big) / size)),
     c: Coat = { cell: 99, solid: false, ...coat };
@@ -123,7 +123,7 @@ export interface TurnOpts {
 /** A turned shape, rows of [height, radius] from the bottom up. Like Mason's lathe, but the paint goes round it whole. */
 export function turned(m: Mason, x: number, y: number, z: number, rows: [number, number][], n: number, coat: Coat, o: TurnOpts = {}) {
   const c: Coat = { cell: 99, ...coat },
-    size = coat.uv ?? metres[coat.tex ?? ''] ?? 3,
+    size = coat.uv ?? laid(coat.tex),
     most = Math.max(...rows.map((q) => q[1])),
     round = o.fit ?? Math.max(1, Math.round((tau * most) / size)),
     p = (i: number, h: number, r: number): P => [x + r * Math.sin((i / n) * tau + (o.turn ?? 0)), y + h, z + r * Math.cos((i / n) * tau + (o.turn ?? 0))];
@@ -159,7 +159,7 @@ export function lie(m: Mason, x: number, z: number, w: number, d: number, nx: nu
       return y === null ? null : [x + (u * w) / 2, y, z + (v * d) / 2];
     },
     c: Coat = { cell: 99, ...coat },
-    s = coat.uv ?? metres[coat.tex ?? ''] ?? 3,
+    s = coat.uv ?? laid(coat.tex),
     uv = (p: P): [number, number] => [p[0] / s, -p[2] / s];
   for (let j = 0; j < nz; j++)
     for (let i = 0; i < nx; i++) {
@@ -181,7 +181,7 @@ export function lie(m: Mason, x: number, z: number, w: number, d: number, nx: nu
 /** Cloth: a grid of nu by nv between u 0..1 (left to right) and v 0..1 (bottom to top), placed by `f`. Seen from both sides. */
 export function drape(m: Mason, nu: number, nv: number, f: (u: number, v: number) => P, coat: Coat, o: { wide: number; high: number; fit?: boolean }) {
   const c: Coat = { cell: 99, solid: false, double: true, ...coat },
-    s = coat.uv ?? metres[coat.tex ?? ''] ?? 3,
+    s = coat.uv ?? laid(coat.tex),
     k: [number, number] = o.fit ? [1, 1] : [o.wide / s, o.high / s];
   for (let j = 0; j < nv; j++)
     for (let i = 0; i < nu; i++) {
