@@ -27,17 +27,22 @@
  *   punch       tick tick tick, and a stamp drawn up  0.60     kite        a rope hums, stops, the sail cracks   0.75
  *   filament    three zaps, each longer               0.55     bristletail a file, there and back                0.55
  *   rubbing     half a step behind you, a breath in   0.70     nib         stamps twice, tiny                    0.30
+ *
+ * The great opponents are `boss.<id>.*` in foes.ts: .wake .hurt .armour .down .turn .end .settle and one warning to a move, named after the move and as long as it.
+ * Their gestures mean the same whoever makes them (warn.ts): a slide up, jump; a fluttering slide down, duck; knocks closing up, get away; a breath filling,
+ * get behind it; a tock and a shiver, strike now. So far: the Snarl, Mr Snell, the Treadler. The rest say nothing yet: tools/underloom/checks/voices.js lists what.
  */
 import { fauna1 } from './fauna1.ts';
 import { fauna2 } from './fauna2.ts';
 import { fauna3 } from './fauna3.ts';
+import { foes } from './foes.ts';
 import { heroBank } from './hero.ts';
 import { lifeBank } from './life.ts';
 import { peopleBank, uiBank } from './people.ts';
 import { worldBank } from './world.ts';
 import type { Shelf } from './kit.ts';
 
-export const bank: Shelf = { ...heroBank, ...fauna1, ...fauna2, ...fauna3, ...worldBank, ...lifeBank, ...peopleBank, ...uiBank };
+export const bank: Shelf = { ...heroBank, ...fauna1, ...fauna2, ...fauna3, ...foes, ...worldBank, ...lifeBank, ...peopleBank, ...uiBank };
 /** What the prototype called some of them. */
 for (const [was, now] of Object.entries({
   'nib-squeak': 'nib.idle', 'nib-alarm': 'nib.alert', 'jaw-hiss': 'shuttlejaw.alert', 'jaw-open': 'shuttlejaw.tell', 'jaw-bite': 'shuttlejaw.bite', 'jaw-roar': 'shuttlejaw.roar',
