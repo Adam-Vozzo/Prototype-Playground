@@ -24,7 +24,7 @@ const drum = async (d) => {
 /** The rest by a way of its own: to a door, or to a point of the room. */
 const rest = (at) => (d) => (typeof at === 'string' ? d.walk(at, 'walk') : d.find([d.w.here.p(...at)], at.join(', ')));
 const lane = [...bales, on(-12.5, 30, 'sprint', 9), on(-8, 33, 'sprint', 9)],
-  over = [[0.3, 8, 14.6], [0.3, 8, 6.2], [0.3, 8.9, 1.6], [0.3, 8, -2.6], drum, [0.3, 14, -14.4], rest('dr-8'), 'dr-8'];
+  over = [(d) => d.go(d.g.save.events['#carder'] ? [[4.6, 8, 7], [4.6, 14.5, -5], [4.6, 14, -14.4]] : [[0.3, 8, 14.6], [0.3, 8, 6.2], [0.3, 8.9, 1.6], [0.3, 8, -2.6], drum, [0.3, 14, -14.4]]), rest('dr-8'), 'dr-8'];
 // To the attic: up the stair to the middle floor, round by the desks, and up the steep one.
 const up = [rest([8.8, 9, -2.8]), [-11.2, 9, -17.8], [-12.2, 9.7, -17.6], [-12.4, 14, -12], rest('dr-6'), 'dr-6'];
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -41,48 +41,64 @@ async function towards(d, at, done, { jump = false, most = 3 } = {}) {
   d.still();
   return false;
 }
-/** Up a face of cork: three pins from `foot`, thrown at `spots`, then from hand to hand, and from the last of them on to `top`. World points. */
-async function pinned(d, foot, spots, top) {
+/**
+ * Up a face of cork with one pin, which is all that a hero is sure to have here: throw it over where one stands, up to it, off it on to the next place
+ * to stand, and call it back by reaching for it. `steps`: where to throw, and where that leads to. World points.
+ */
+async function pinned(d, foot, steps) {
   const { p, w, g } = d,
-    y0 = w.here.p(0, 0, 0).y;
+    y0 = w.here.p(0, 0, 0).y,
+    stuck = () => g.things.all.find((e) => !e.gone && e.state === 'stuck' && e.tags?.has('pin') && e.bar);
   if (!(await d.find([foot], 'the foot of the cork'))) return false;
   const was = d.tilt;
-  d.tilt = -1;
-  for (const at of spots) {
-    d.press('aim');
-    for (let i = 0; i < 18; i++) d.aim(at), await d.frame();
-    d.press('aim', false);
-    await d.wait(0.6);
-  }
-  d.tilt = was;
-  g.rigging.pitch = 0.2;
-  const bars = g.things.all.filter((e) => e.tags?.has('pin') && e.bar).map((e) => e.bar).sort((a, b) => a.a.y - b.a.y);
-  d.log.push(`  ${bars.length} pins in the cork at ${bars.map((b) => (b.a.y - y0).toFixed(1))}, its top at ${(top.y - y0).toFixed(1)}`);
-  if (bars.length < spots.length) return d.fail('a pin did not hold');
-  for (const b of bars) {
+  for (const [at, top] of steps) {
+    d.tilt = -1;
+    for (let go = 0; go < 3; go++) {
+      d.press('aim');
+      // The first reach calls the pin back, and only the next throws it.
+      for (let i = 0; i < 24; i++) d.aim(at), await d.frame();
+      const empty = p.pins < 1;
+      d.press('aim', false);
+      await d.wait(0.7);
+      if (!empty && stuck()) break;
+    }
+    d.tilt = was;
+    g.rigging.pitch = 0.2;
+    const bars = g.things.all.filter((e) => !e.gone && e.state === 'stuck' && e.tags?.has('pin') && e.bar).map((e) => e.bar),
+      b = bars.sort((q, r) => q.a.distanceTo(at) - r.a.distanceTo(at))[0];
+    d.log.push(`  a pin in the cork at ${b ? (b.a.y - y0).toFixed(1) : 'no height'}, meant for ${(at.y - y0).toFixed(1)}`);
+    if (!b) return d.fail('the pin did not hold');
     const under = b.a.clone().lerp(b.b, 0.6);
     let held = false;
     for (let go = 0; go < 3 && !held; go++) {
-      if (p.grounded) await towards(d, under, () => flat(under, p.pos) < 0.25, { most: 4 });
+      if (p.grounded) await towards(d, under, () => flat(under, p.pos) < 0.25, { most: 2 });
       held = await towards(d, under, (t) => t > 0.15 && p.move === 'pole', { jump: true, most: 1.8 });
     }
     if (!held) return d.fail(`missed the pin at ${(b.a.y - y0).toFixed(1)}`);
     await d.wait(0.25);
+    let there = false;
+    for (let go = 0; go < 3 && !there; go++) there = await towards(d, top, () => p.grounded && p.pos.y > top.y - 0.4, { jump: true, most: 3 });
+    if (!there) return d.fail(`did not get from the pin to ${(top.y - y0).toFixed(1)}`);
+    await d.wait(0.3);
   }
-  for (let go = 0; go < 3; go++) if (await towards(d, top, () => p.grounded && p.pos.y > top.y - 0.4, { jump: true, most: 3 })) return true;
-  return d.fail('did not get from the last pin to the top');
+  return true;
 }
-/** Up a pillar of cork to the shelf at about `top`. */
-const cork = (cx, cz, R, top) => async (d) => {
+/** Up a pillar of cork with one pin, to the lowest of its shelves, and then by those: `ups` are their heights. */
+const cork = (cx, cz, R, ups) => async (d) => {
   const on = (a, q, y) => d.w.here.p(cx + Math.sin(a) * q, y, cz + Math.cos(a) * q),
-    seen = [];
-  for (let a = 0; a < 6.28; a += 0.08) {
-    const hit = d.g.solids.ray(on(a, R + 0.6, top + 1.6), { x: 0, y: -1, z: 0 }, 2.6);
-    if (hit) seen.push([a, top + 1.6 - hit.distance]);
-  }
-  if (!seen.length) return d.fail(`no shelf near ${top}`);
-  const [mid, shelf] = seen[Math.floor(seen.length / 2)];
-  return pinned(d, on(mid - 1.35, R + 2.6, 1.6), [[1.75, 4.5], [1.35, 2.5], [0.95, 0.5]].map(([a, y]) => on(mid - a, R * 0.96, shelf - y)), on(mid, R + 0.5, shelf));
+    shelves = ups.map((up) => {
+      const seen = [];
+      for (let a = -Math.PI; a < Math.PI; a += 0.08) {
+        const hit = d.g.solids.ray(on(a, R + 0.6, up + 0.9), { x: 0, y: -1, z: 0 }, 1.6);
+        if (hit) seen.push([a, up + 0.9 - hit.distance]);
+      }
+      return seen[Math.floor(seen.length / 2)];
+    });
+  if (shelves.some((s) => !s)) return d.fail(`no shelf at one of ${ups}`);
+  const [[mid, low], ...more] = shelves;
+  if (!(await pinned(d, on(mid - 0.6, R + 2.6, 1.6), [[on(mid - 1.2, R * 0.96, low - 0.4), on(mid - 0.2, R + 0.5, low)]]))) return false;
+  for (const [a, y] of more) if (!(await d.find([on(a, R + 0.5, y)], `the shelf at ${y.toFixed(1)}`))) return false;
+  return true;
 };
 /** Put one pin high in the cork and use it as a ring. Jump from the hanging pin towards the lip. */
 const hook = (foot, aim, top, how = '') => async (d) => {
@@ -113,7 +129,7 @@ const hook = (foot, aim, top, how = '') => async (d) => {
 const board = (d) => {
   if (d.p.has('catch')) return hook([-3.4, 0, 6.4], [-3.4, 7.35, 9.58], [-3.4, 7.7, 10])(d);
   const at = (x, y, z) => d.w.here.p(x, y, z);
-  return pinned(d, at(-3.4, 0, 6.4), [at(-4, 3.3, 9.58), at(-3.4, 5.3, 9.58), at(-2.8, 7.1, 9.58)], at(-2.8, 7.7, 10));
+  return pinned(d, at(-4.8, 0, 6.6), [[at(-5.2, 3.4, 9.58), at(-4.1, 4.14, 9.2)], [at(-2.9, 7.15, 9.58), at(-2.4, 7.7, 10)]]);
 };
 /** A jump to a place not far off. */
 const hop = (x, y, z) => async (d) => {
@@ -146,7 +162,7 @@ export default {
     'dr-9>dr-10': [
       (d) => d.p.has('ladder')
         ? d.go([...(d.at.z > 0 ? [[-10, 1.5, -13.6, 'drop']] : []), [9.9, 1.8, -13.6], fold([9.9, -11.5], [9.9, -15.4], 14.5, [13.6, -13]), [13.6, 10, -13]])
-        : d.go([cork(10, -10, 1.5, 9.1), hop(13.6, 10, -10.6)]),
+        : d.go([cork(10, -10, 1.5, [5.2, 7.3, 9.2]), hop(13.6, 10, -10.6)]),
       rest('dr-10'), 'dr-10',
     ],
   },
