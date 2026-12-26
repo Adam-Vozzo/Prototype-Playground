@@ -10,7 +10,7 @@
  *   nibble   a hole no bigger than a fist, with light in it
  *   stitching  running stitches along a way, and the ones that have come out
  */
-import { c, mix, smooth, type Coat, type Ground, type Mason, type P, type ShapeKit } from './wood';
+import { c, mix, smooth, type Coat, type Face, type Ground, type Mason, type P, type ShapeKit } from './wood';
 
 const tau = Math.PI * 2;
 /** Which way a surface faces at (u, v): u to the right, v up, seen from its front. */
@@ -115,8 +115,8 @@ export interface Drapes {
   /** Nibbled right through here and there, by day: [x, y, size]. */
   nibbles?: [number, number, number][];
 }
-/** Returns where its face is: metres along, height, metres clear of it. */
-export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): (x: number, y: number, up?: number) => P {
+/** Returns its face, for whoever wants to work on it: how far it stands out at a point, metres along (left to right) and up. */
+export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): Face {
   const across = side === 'n' || side === 's',
     half = (across ? r.w : r.d) / 2,
     away = (across ? r.d : r.w) / 2 - 0.6,
@@ -147,10 +147,6 @@ export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): (x: number
     ys = [...new Set([...steps(-0.2, o.top, o.rows ?? 4).filter((y) => !doors.some((d) => Math.abs(y - d.y) < 0.8 || Math.abs(y - d.y - d.h) < 0.8)), ...doors.flatMap((d) => [d.y, d.y + d.h])])].filter((y) => y >= -0.2 && y <= o.top).sort((a, b) => a - b),
     shut = (x: number, y: number) => doors.some((d) => Math.abs(x - d.x) < d.w && y > d.y && y < d.y + d.h);
   if (o.behind) r.wall(side, o.behind, { to: o.top, reveal: wool(c.shade(o.tint(0, 8), 1.1), { cell: 2 }) });
-  const place = (x: number, y: number, up = 0): P => {
-    const z = -away + out(x, y) + up;
-    return side === 'n' ? [x, y, z] : side === 's' ? [-x, y, -z] : side === 'e' ? [-z, y, x] : [z, y, -x];
-  };
   m.at(-Math.sin(yaw) * away, 0, -Math.cos(yaw) * away, yaw, () => {
     const at = (x: number, y: number): P => [x, y, out(x, y)];
     const wide = o.uv ?? 3;
@@ -171,7 +167,7 @@ export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): (x: number
       const foot = Math.max(-0.2, d.y - 1.6);
       for (const s of [-1, 1]) {
         const X = (y: number) => d.x + s * (d.w + 0.28 + 0.5 * smooth(d.y + d.h * 0.45, d.y + d.h + 1.6, y) * 0.4 + 0.3 * smooth(d.y + 1.6, d.y - 0.6, y));
-        for (const [e, w] of [[-0.12, 0.2], [0.2, 0.27]]) {
+        for (const [e, w] of [[-0.13, 0.2], [0.23, 0.27]]) {
           const pts = [foot, d.y + 0.9, d.y + d.h * 0.45, d.y + d.h * 0.8, d.y + d.h + 1.2].map((y): P => [X(y) + s * e, y, 0.4 + w * 0.5]);
           c.tube(m, c.spline(pts, 6), (t) => w * (0.8 + 0.7 * (1 - Math.sin(Math.min(1, t * 1.15) * Math.PI)) ** 1.5), wool(c.shade(o.tint(d.x + s * d.w, d.y + 2), 0.9 + w), { tex: o.tex ?? WOOL, uv: wide, glow: 0.05 }), { n: 6, caps: false });
         }
@@ -179,7 +175,7 @@ export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): (x: number
     }
     for (const [i, [x, y, s]] of (o.nibbles ?? []).entries()) if (!shut(x, y)) nibble(m, (a, b, up) => { const p = at(x + a, y + b); return [p[0], p[1], p[2] + up]; }, s, i);
   });
-  return place;
+  return { side, out };
 }
 /** A small hole and the day in it, `s` metres from the middle to the edge. `on` gives a point of the cloth, right and up from its middle and clear of it. */
 export function nibble(m: Mason, on: (x: number, y: number, up: number) => P, s: number, n = 0, tint = 0xfff4e6) {
@@ -196,7 +192,7 @@ export function nibble(m: Mason, on: (x: number, y: number, up: number) => P, s:
 }
 
 /** Cloth drawn together: a flare at its foot, a waist, and out again as wide as `crown` at y1. */
-export function gather(m: Mason, x: number, y0: number, z: number, y1: number, waist: number, o: { crown?: number; tint: (t: number) => number; glow?: (t: number) => number; lobes?: number; lean?: [number, number]; foot?: number; tex?: Coat['tex']; uv?: number }) {
+export function gather(m: Mason, x: number, y0: number, z: number, y1: number, waist: number, o: { crown?: number; tint: (t: number) => number; glow?: (t: number) => number; lobes?: number; lean?: [number, number]; foot?: number; tex?: Coat['tex']; uv?: number; over?: Ground }) {
   const q = c.chance(m, x, y0, z, 311),
     lobes = o.lobes ?? (waist > 1 ? 9 : 6),
     fine = 3,
@@ -214,7 +210,9 @@ export function gather(m: Mason, x: number, y0: number, z: number, y1: number, w
         lobe = Math.cos((i / fine) * tau),
         n = Math.floor(((i + fine / 2) % seg) / fine),
         w = rad(t) * (1 + lobe * 0.17 * amp[n] * (1 - 0.35 * smooth(0.7, 1, t)));
-      return [x + Math.sin(a) * w + (o.lean?.[0] ?? 0) * Math.sin(t * Math.PI), y0 + t * H, z + Math.cos(a) * w + (o.lean?.[1] ?? 0) * Math.sin(t * Math.PI)];
+      const [X, Z] = [x + Math.sin(a) * w + (o.lean?.[0] ?? 0) * Math.sin(t * Math.PI), z + Math.cos(a) * w + (o.lean?.[1] ?? 0) * Math.sin(t * Math.PI)];
+      // Its foot lies on the ground all round, whichever way that slopes.
+      return [X, y0 + t * H + (o.over ? (o.over(X, Z) - 0.35 - y0) * Math.max(0, 1 - (t * H) / 5) : 0), Z];
     },
     wide = o.uv ?? 3,
     round = Math.max(1, Math.round((tau * waist) / wide));

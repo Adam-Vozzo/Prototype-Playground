@@ -127,14 +127,14 @@ export function coats(m: Mason, r: ShapeKit) {
       return { tex: WOOL, tint: blend(DUSK, 0xc8c0d8, lit), glow: lit * 0.8, solid: 'cloth', cell: 99 };
     },
   );
-  for (const [x, z, waist, crown] of trunks) gather(m, x, ground(x, z) - 0.4, z, roof(x, z) + 0.3, waist, { crown, foot: 2.3, tex: 'chalkstripe', uv: 2.6, tint: (t) => blend(0x4a4270, DUSK, smooth(0.15, 1, t)), glow: (t) => 0.3 * smooth(0.6, 1, t) });
+  for (const [x, z, waist, crown] of trunks) gather(m, x, ground(x, z) - 0.4, z, roof(x, z) + 0.3, waist, { crown, foot: 2.3, over: ground, tex: 'chalkstripe', uv: 2.6, tint: (t) => blend(0x4a4270, DUSK, smooth(0.15, 1, t)), glow: (t) => 0.3 * smooth(0.6, 1, t) });
 
   /* The coats. */
   const loud = -4;
   // The one to go through: herringbone, and that lining.
   coat(m, loud, 0.62, POLE.z, POLE.y, { yaw: Math.PI / 2, tint: 0x46467e, trim: 0x8484b8, tex: 'herringbone', uv: 2.4, lining, over: ground, vent: 1.15, belt: 0.5, sway: 0.3, thin: (t, a) => 0.3 * smooth(0.5, 1, a) * smooth(0.95, 0.5, t), nibbles: 3, drag: { s: 1, to: [loud - 0.3, ground(loud - 0.3, 5), 5] } });
   // One at the end of the pole, turned to the room, over the door.
-  coat(m, -13.1, 5.8, POLE.z - 0.2, POLE.y, { yaw: Math.PI - 0.25, tint: 0x6a5470, trim: 0x8a7090, tex: 'chalkstripe', uv: 2.4, lining: quiet, open: 1.2, sway: -0.2, nibbles: 2, size: 0.85, wide: 2.3 });
+  coat(m, -13.1, 5.8, POLE.z - 0.2, POLE.y, { yaw: Math.PI - 0.25, tint: 0x6a5470, trim: 0x8a7090, tex: 'chalkstripe', uv: 2.4, lining: quiet, open: 1.2, sway: -0.2, nibbles: 1, size: 0.85, wide: 2.3 });
   // And a child's, all buttoned up but for the button that has come off.
   const small = [9.4, 8.9] as const;
   coat(m, small[0], 4.3, small[1], POLE.y, { yaw: -Math.PI * 0.75, tint: 0x669aa0, trim: 0x88b8b4, tex: 'corduroy', uv: 1.8, lining: quiet, size: 0.8, open: 0.3, wide: 2.5, pocket: -1, lost: 1, nibbles: 2, drag: { s: 1, to: [6.9, ground(6.9, 11.2), 11.2] } });

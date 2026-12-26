@@ -24,6 +24,26 @@ const palettes: Record<string, Palette> = {
     grade: 0.6,
     faded: 0.1,
   },
+  /** Between the two halves of a folded sheet: linen, bluer than the coats, day along the top and dusk in the crease. */
+  mothFold: {
+    ...air,
+    vista: [8, 170],
+    fog: 0x7680c4,
+    haze: 0x98a2d0,
+    fogNear: 9,
+    fogFar: 120,
+    skyTop: 0xaab4d8,
+    skyLow: 0xeae6e6,
+    cloud: 0xdedcea,
+    far: 0x7c86b4,
+    sun: 0xfff0d6,
+    sunPower: 2.1,
+    ambient: 0xb2bcee,
+    ground: 0x8c94c4,
+    shadow: 0x222648,
+    grade: 0.7,
+    faded: 0.1,
+  },
   /** Under the leaves, near the east side. Dusk, but you can read the ground to the next lamp and a little past it. */
   mothDusk: {
     ...air,

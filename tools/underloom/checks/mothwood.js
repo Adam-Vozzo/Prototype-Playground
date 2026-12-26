@@ -213,8 +213,8 @@ const hem = [[9.5, 13.9, -1], [4, 12.4, -7.6], [-3.6, 9.8, -8.8], [-7.6, 7.4, -3
   cases = [[12, 24, 9.2], [5, 21.8, 12.4], [-6, 18.8, 11.6], [-12.4, 15.8, 6], [-9, 12.6, 0], [-3, 12, 0.6], [-1.4, 12, -5.2]];
 const scales = async (knows) => {
   for (const [room, foot, yaw, most] of [
-    ['firstfold', [9, 16, 13.4], 0, 25],
-    ['firstfold', [2, 8, -12], Math.PI, 20],
+    ['firstfold', [9, 20, 13.4], 0, 25],
+    ['firstfold', [2, 11, -12], Math.PI, 20],
     ['garden', [-10.6, 0, 13], 0, 11],
     ['garden', [16, 1, -17], Math.PI, 14],
     ['hall', [-15, 0, -4], -Math.PI / 2, 13],
@@ -255,7 +255,7 @@ const parts = {
   valley: () => run('firstfold', 'mo-1', [...valley, 'mo-3']),
   back: () => run('firstfold', 'mo-3', [...[...valley].reverse(), 'mo-1']),
   gullyway: () => run('firstfold', 'mo-3', [[-24, 1.2, 3], [-17, 1, -5], [-9, 0.3, -11.6], 'mo-10']),
-  thread: () => run('firstfold', [-26, 1.4, -8], [[-27.4, 20.4, -12.9, 'climb'], [-27.4, 20, -15.6]]),
+  thread: () => run('firstfold', [-26, 3, -8], [[-27.4, 20.4, -12.9, 'climb'], [-27.4, 20, -15.6]]),
   market: async () => (await run('garden', 'mo-3', [...beds, [-3.7, 0, -11], 'mo-4'])) && (await go([[0.2, 8, 11.6], [-7, 6.4, 8.6], [-12, 4, 3], [-10, 1.6, -3], [-4, 0.2, -4.4], [2, 0, -2]])),
   cases: async () => (await run('garden', 'mo-3', [...beds, [-3.7, 0, -11], [-12, 0, -12.6], 'mo-5'])) && (await go(cases)),
   casesback: () => run('casemakers', [0, 12, 0], [...[...cases].reverse(), 'mo-5']),
