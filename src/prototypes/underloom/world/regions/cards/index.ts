@@ -113,7 +113,7 @@ const lives: Lives = {
   },
 
   misfile(r) {
-    furnish(r);
+    furnish(r, { quiet: true });
     r.read('misfile.drawer', r.mark('drawer').at, { title: 'Not in the Index', sort: 'PLACE', text: 'Every card in here has one corner turned down, softly, by a thumb. These are the ones that were read, and then not read out.' }, 1.6);
   },
 
@@ -174,6 +174,9 @@ const lives: Lives = {
   chute(r) {
     furnish(r);
     slide(r);
+    const dots = falling('dust', r.p(-11, 0, -10), r.p(13, 61, 10), { n: 480, size: 3.1, color: 0xffefcb, wind: [0.52, 0.3] });
+    r.m.group.add(dots.mesh);
+    r.off(() => { dots.mesh.removeFromParent(); dots.dispose(); });
     const at = own(r, r.mark('hoist').at);
     r.ride({ id: 'bucket', at, size: [2.2, 2.4], stops: [0, 56], speed: 11, names: ['Down, the slow way', 'Up to the ledge'], calls: [[at[0] + 1.9, 0, at[2] + 1.4], [at[0] + 0.4, 56, at[2] - 2.6]] });
   },

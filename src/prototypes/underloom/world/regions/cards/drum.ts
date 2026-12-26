@@ -266,29 +266,70 @@ const copyists: Shapes['copyists'] = (m, r) => {
 
 const misfile: Shapes['misfile'] = (m, r) => {
   // Two walls that belong to other rooms, and what was left between them.
-  shell(m, r, { floor: pages, north: { coat: rock }, west: { coat: { ...iron, tex: 'iron' } }, east: { coat: panel }, south: { coat: panel } });
-  for (const [x, z, h, w] of [[-7.4, -7.4, 8, 3], [-3.6, -8, 5.6, 3], [0.4, -8, 9.4, 3], [4.6, -8, 4.2, 3], [-8, -3, 6, 2.4], [-8.2, 1.4, 3.4, 2.4], [-7.6, 6, 7.4, 3]]) k.stack(m, x, 0, z, w, h, 2.4, { slip: 0.3 });
-  k.desk(m, r, -1, 0, 1, { yaw: 0.9 });
-  // Everybody who was let off, along the wall, a corner turned down on each.
-  for (let i = 0; i < 9; i++)
-    for (let j = 0; j < 4; j++) {
-      const x = -7.6 + i * 1.86 + chance(m, i, j, 0)() * 0.4,
-        y = 1.3 + j * 1.25 + chance(m, i, j, 0, 3)() * 0.3,
-        f = 0.3;
-      m.at(x, y, r.d / 2 - 0.68, PI, () => {
-        const face: Coat = { tex: 'punched', tint: shade(0xf2e4c4, 0.86 + 0.2 * chance(m, i, j, 0, 7)()), solid: false, cell: 99, double: true };
-        m.poly([[-0.62, 0, 0], [0.62, 0, 0], [0.62, 0.8 - f, 0.02], [0.62 - f, 0.8, 0.02], [-0.62, 0.8, 0]], face);
-        m.poly([[0.62, 0.8 - f, 0.03], [0.62 - f, 0.8, 0.03], [0.62 - f * 0.9, 0.8 - f * 0.9, 0.12]], { tex: 'plain', tint: 0xb89c6c, solid: false, cell: 99, double: true });
-        m.box(0, 0.84, 0, 0.07, 0.07, 0.1, { tex: 'brass', tint: k.hue.brass, solid: false, cell: 99 });
+  shell(m, r, {
+    floor: { ...parquet, tint: 0xe2b795, glow: 0.22 }, coat: { ...panel, tint: 0xbba18b, glow: 0.26 },
+    north: { coat: { ...rock, tint: 0xf1bd9d, glow: 0.3 } }, west: { coat: { ...iron, tint: 0x967c6c, glow: 0.26 } }, piers: false,
+  });
+  r.mist(0, 0, 0, 22, 13, 22, 0xffc698, 0.004);
+  r.mark('spawn.ca-16', 6.62, 0.02, 0.35, -1.16);
+  for (const [x, z, h, w] of [[-7.4, -7.4, 8, 3], [-3.6, -8, 5.6, 3], [0.4, -8, 8.4, 3], [4.6, -8, 4.2, 3], [-8, -3, 6, 2.4]]) {
+    k.stack(m, x, 0, z, w, h, 2.4, { slip: 0.37, lean: 0.056, tint: 0xffdbab });
+  }
+  // One corner turned over with a thumb. Against the soft green backing
+  // even the bottom row stands out, between the backs of the packets.
+  const pin = deco({ tex: 'brass', tint: 0xffb454, glow: 0.68, cell: 99 });
+  m.box(0, 0.34, 9.25, 18.3, 10.26, 0.22, { tex: 'felt', tint: 0x546858, solid: 'cloth', glow: 0.31 }, 's');
+  for (let row = 0; row < 8; row++) {
+    for (let i = 0; i < 12; i++) {
+      const rnd = chance(m, i, row, 0, 7);
+      const x = -8.25 + i * 1.5 + rnd() * 0.08, y = 0.72 + row * 1.22 + rnd() * 0.17;
+      const face: Coat = { tex: 'punched', tint: shade(0xffe6bf, 0.85 + rnd() * 0.24), glow: 0.35, solid: false, cell: 99, double: true };
+      m.at(x, y, 9.06, PI, () => {
+        const f = 0.38 + 0.2 * rnd(), bow = rnd() * 0.2;
+        m.poly([[-0.63, 0, bow], [0.63, 0, bow], [0.63, 0.89 - f, 0.04], [0.63 - f, 0.89, 0], [-0.63, 0.89, 0]], face);
+        m.poly([[0.63, 0.89 - f, 0.04], [0.63 - f, 0.89, 0], [0.63 - f, 0.89 - f, 0.22]], { ...face, tex: 'plain', tint: 0xffcc78, glow: 0.83 });
+        m.quad([-0.06, 0.7, 0.07], [0.06, 0.7, 0.07], [0.06, 0.82, 0.07], [-0.06, 0.82, 0.07], { ...pin, double: true });
       });
     }
-  k.cardstair(m, 3, 0, 5.4, 2.4, 2.2, 2.6, { yaw: 1 });
+  }
+  for (const [x, z, h, a] of [[2.1, 5.5, 2.04, 0.14], [-1.04, 6.53, 3.9, -0.18], [-4.3, 5.85, 5.7, 0.14], [-7.6, 6, 7.4, 0]]) {
+    k.stack(m, x, 0, z, 2.73, h, 2.88, { yaw: a, n: 4, slip: 0.19, tint: 0xffdda9 });
+  }
+  // The last batch is still on the wire. The loose corners have lifted
+  // off the paper, showing the gold inside the fold.
+  const wire = (t: number): P => [t * 18.82 - 9.41, 8.95 - 2.8 * Math.sin(t * PI), 2.1 + 0.59 * Math.sin(t * PI)];
+  tube(m, Array.from({ length: 17 }, (_, i) => wire(i / 16)), 0.033, pin, { n: 4 });
+  for (let i = 1; i < 16; i++) {
+    const [x, y, z] = wire(i / 16);
+    const face: Coat = { tex: 'punched', tint: 0xffe6c0, glow: 0.56, solid: false, double: true, cell: 99 };
+    m.at(x, y, z, 0.48 * Math.sin(i * 7), () => {
+      const a = 0.19 * Math.sin(i * 4.2);
+      m.poly([[-0.48, 0, 0], [0.48, 0, 0], [0.48, -0.8, a], [0.04, -1.24, a], [-0.48, -1.24, a]], face);
+      m.poly([[0.48, -0.8, a], [0.04, -1.24, a], [0.04, -0.8, a - 0.21]], { ...face, tex: 'plain', tint: 0xffc372, glow: 0.86 });
+      m.box(0, -0.18, 0, 0.067, 0.27, 0.13, pin);
+    });
+  }
+  // A scatter of the small copies left at the reader's feet.
+  for (let i = 0; i < 21; i++) {
+    const x = 0.34 + Math.sin(i * 1.6) * 2.28, z = 1.3 + Math.cos(i * 0.86) * 1.6;
+    m.at(x, 0.009 + i * 0.002, z, i * 0.68, () => {
+      m.quad([-0.37, 0, 0.22], [0.37, 0, 0.22], [0.37, 0, -0.22], [-0.37, 0, -0.22], deco({ tex: 'register', tint: 0xffdbb1, glow: 0.41 }));
+    });
+  }
+  // The lamp hangs directly above the open register.
+  k.desk(m, r, -3.2, 0, 0.86, { yaw: 1.48, lit: false });
+  m.bar([-3.2, 4, 0.86], [-3.2, 11.42, 0.86], 0.04, pin, 5);
+  m.lathe(-3.2, 3.36, 0.86, [[0, 1.26], [0.14, 1.27], [0.64, 0.69], [0.82, 0.22]], 16, deco({ tex: 'felt', tint: 0x43955d, glow: 0.74 }));
+  m.bar([-3.2, 3.32, 0.86], [-3.2, 3.41, 0.86], 1.29, pin, 16);
+  m.bar([-3.2, 3.26, 0.86], [-3.2, 3.32, 0.86], 1.18, deco({ tex: 'plain', tint: LAMP, glow: 1 }), 16);
+  r.halo(-3.2, 3.2, 0.86, LAMP, 3, 0.5);
+  m.lamp(-3.2, 2.65, 0.86, LAMP, 10, 3.3);
+  m.lamp(3, 5, 6.8, LAMP, 12, 2.4);
   r.mark('drawer', -3.6, 0, -6);
   m.zone('shelter', 0, 0, 0, r.w - 2, 8, r.d - 2);
   r.mark('item:ca-page-misfile', -2.4, 0, -4.4);
   r.mark('item:ca-pin-misfile', -7.6, 7.5, 6);
   k.nook(m, r, 4.6, 0, -3.4, 'returns');
-  c.lamp(m, r, -1, 9.6, 0, { kind: 'hang', drop: 3, color: LAMP, reach: 12, power: 1.5 });
 };
 
 const round: Shapes = { index, copyists, misfile };
