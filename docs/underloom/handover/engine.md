@@ -10,14 +10,15 @@ What makes 156 rooms one world without loading screens, and everything that chec
 
 ## Where it stands
 
-- Works: the hero walks 253 of 272 ways through 144 rooms by itself without one room complaining ([road.md](road.md)). Doors, lifts, drops, saves in the proof region.
+- Works: the hero walks 254 of 272 ways through 144 rooms by itself without one room complaining ([road.md](road.md)). Doors, lifts, drops, saves in the proof region.
 - All tools ran from a clean clone with nothing of this machine's, on Linux, with Playwright fetched by `browser.mjs --install`. **On Windows and macOS nobody has tried them**: paths, processes and lock files were written with them in mind.
+- **A small leak, not found yet:** `rooms.js` through 13 rooms and back leaves 194 geometries, through 52 rooms 338, from 142 at the start. Objects in the scene and memory of our own don't grow. Either models kept on purpose, or about four per room that nobody disposes of.
 - **Never measured: a real graphics card, a phone, memory over an evening.** Everything here was drawn in software, at a picture every second or two.
 - Last results, 26 December: `world.js --visits 2` and `saves.js --visits 4` nothing failed; `ui-check.mjs menu,lens,touch` 54 of 54; `plan.mjs` OK; `whole.mjs --build` passes. Not run since the last changes: `ui-check.mjs all`, `systems`, `ecology`, `people`, `audio`.
 
 ## What I was in the middle of
 
-The last 19 ways of the road, then memory over a long game, then speed on a real machine. On the new machine I would turn that round, as the first hour can change plans:
+The last 18 ways of the road, then memory over a long game, then speed on a real machine. On the new machine I would turn that round, as the first hour can change plans:
 
 1. Play it in Chrome for twenty minutes: `npm run dev`, `#/underloom?debug=1`. **B** opens the workbench, which shows pictures a second and draws.
 2. `checks/frames.js` for the largest room of every region, in the window's real size.
@@ -42,7 +43,7 @@ First once: `node tools/underloom/browser.mjs --install`, then `node tools/under
 | How fast is it? | `shot.mjs --eyes --size 1920x1080 --lines 1080 --room selvage.town --script tools/underloom/checks/frames.js` | 10 s a room |
 | Where does a hitch come from? | `shot.mjs --eyes --room thrums.heap --script <what to do> --stalls 5` | 1 min |
 | Which of our functions cost most? | the same with `--profile` | 1 min |
-| Do rooms give their memory back? | `shot.mjs --room selvage.undercroft --lines 90 --script tools/underloom/checks/rooms.js --query "part=1/4"` | 5 min |
+| Do rooms give their memory back? | `shot.mjs --room selvage.undercroft --lines 90 --script tools/underloom/checks/rooms.js --query "part=1/3&budget=240"` | 90 s |
 | Doors, rides, saves, twice round | `shot.mjs --room proof.porch --script tools/underloom/checks/world.js --visits 2` | 1 min |
 | Menus, talk, touch, pad | `ui-check.mjs menu,lens` or `all` | 1 min a part |
 | Moves; growing | `scripts/test-underloom-move.mjs`, `scripts/test-underloom-grow.mjs` (not in tools) | 2 min |
@@ -61,4 +62,4 @@ A script for `shot.mjs` is the body of a function that has `g` (the game), `T` (
 
 ## Against the bar
 
-1. Nobody has seen it run fast, so nobody knows whether it feels good. 2. One can be made to wait at a door: several rooms take over 1.5 s to make (`room.mjs` says which). 3. 19 ways and 32 things the walker can't get to. 4. `drive.js` is over a thousand lines and hard to change without breaking somebody's way.
+1. Nobody has seen it run fast, so nobody knows whether it feels good. 2. One can be made to wait at a door: several rooms take over 1.5 s to make (`room.mjs` says which). 3. 18 ways and 32 things the walker can't get to. 4. `drive.js` is over a thousand lines and hard to change without breaking somebody's way.

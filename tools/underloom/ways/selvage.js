@@ -20,13 +20,24 @@ const lift = (i) => async (d) => {
       d.press('jump', false);
       for (let k = 0; k < 60; k++) {
         d.lean(at(d, 3, 0, half(i)), 1, false);
+        // Still on a stave: leaning along it only slides down it. Off, and across.
+        if (p.move === 'cling') {
+          d.press('jump', false);
+          await d.frame();
+          d.press('jump');
+        }
         await d.frame();
         if (p.grounded && p.pos.y - y0 > high - 0.4) return d.still(), true;
       }
       if (p.pos.y - y0 < high - 1) continue;
     }
     d.lean(at(d, side > 0 ? 4.2 : 1.8, 0, z), 1, false);
-    if (p.grounded && p.move === 'ground') d.press('jump');
+    if (p.grounded && p.move === 'ground') {
+      // Let go first: a jump that has been held since the last one is no jump.
+      d.press('jump', false);
+      await d.frame();
+      d.press('jump');
+    }
     if (p.move === 'cling') {
       side = p.pos.x > at(d, 3, 0, 0).x ? -1 : 1;
       d.lean(at(d, side > 0 ? 4.2 : 1.8, 0, z), 1, false);

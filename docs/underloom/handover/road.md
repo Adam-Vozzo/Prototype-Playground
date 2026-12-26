@@ -6,21 +6,20 @@ A test hero plays the whole game on foot, room after room, in the order the plan
 
 ## Where it stands (25 December, commit bce325d)
 
-**It gets from the first bed to the last room.** 426 steps, 144 of the 156 rooms, none missing, none complaining. **253 of 272 ways through rooms walked, 54 minutes on foot; 81 of 113 things picked up.** After a failure it is set down behind the door and goes on. So these are the places where a person might be stuck too, or where only the walker is. Nobody has yet gone through them by hand.
+**It gets from the first bed to the last room.** 426 steps, 144 of the 156 rooms, none missing, none complaining. **254 of 272 ways through rooms walked, 54 minutes on foot; 81 of 113 things picked up.** After a failure it is set down behind the door and goes on. So these are the places where a person might be stuck too, or where only the walker is. Nobody has yet gone through them by hand.
 
 Ways it could not go. *Room* means I think the room is at fault, *walker* that a person probably manages, *?* that I don't know.
 
 | Room | Way | What happens | |
 | --- | --- | --- | --- |
-| selvage.town | cr-hoist, or se-stove, to se-mooring | finds nothing it can stand on nearer than -15.6, 24.9, -44.6: how does one get up to the mooring from the streets? | ? |
-| selvage.mooring | se-mooring to ha-moor | the lift it should take is at the other end when it comes, and it doesn't call it. The way up to the Harness, so look here first | walker |
+| selvage.town | cr-hoist, or se-stove, to se-mooring | finds nothing it can stand on nearer than -15.6, 24.9, -44.6: how does one get up to the mooring from the streets? It is the way from the town to the Harness: **look here first** | ? |
 | selvage.mooring | ha-moor to cr-behind | stands on something the check doesn't take for floor, at 9.9, 66, 1 | walker |
 | treadles.firstsump | tr-5 to tr-4 | under water, after the lead: nothing to stand on above -4.9, 17.2, -9.4 | ? |
 | treadles.windlass | tr-3 to tr-1 | swims in the doorway and doesn't get through | room |
 | thrums.landing | tr-door to th-20 | hangs on the wall below the latch, can't reach it (-18.3, 26, 1.3) | ? |
 | cards.blanks | ca-12 to ca-11 | jumps at the door and slips off the step before it | ? |
 | creel.run | cr-behind to cr-11 | as at the mooring, at 6.2, 60, 6 | walker |
-| creel.lowracks | cr-3 to cr-thrums | the shutter never lifts, though it has the Ladder Stitch. From the Thrums' side it does | room |
+| creel.lowracks | cr-3 to cr-thrums | the door is at the foot of an iron chute that is open only at the top, 17 m up, by the rings beside it. The way written down is older than the chute and stops at its grating | walker |
 | drifts.drums | dr-7 to dr-8 | stands still at 0.3, 8, 10.9, 4.7 m short. By itself, fresh, the same way goes: something that has happened by then changes the room | room |
 | drifts.pickerhall | dr-9 to dr-10 | pins thrown up the wall, and not from the last one to the top | walker |
 | dye.kermeswall | dy-7 to dy-8 | slides down the wall under the latch | ? |
@@ -40,7 +39,7 @@ Things it could not reach:
 
 ## What I was in the middle of
 
-Making the last 19 ways go, in the order they matter to somebody playing: the mooring, `tacking`, the four in the Dyeworks, the Crown stair, then the rest. At each: first `way.js` with `tell=1`, then stand there yourself (`#/underloom?room=dye.mixing&door=dy-1&debug=1`). If you get through, write the way down in `ways/<region>.js`. If you don't, the room is wrong, and that is what the road is for.
+Making the last 18 ways go, in the order they matter to somebody playing: the town up to the mooring, `tacking`, the four in the Dyeworks, the Crown stair, then the rest. At each: first `way.js` with `tell=1`, then stand there yourself (`#/underloom?room=dye.mixing&door=dy-1&debug=1`). If you get through, write the way down in `ways/<region>.js`. If you don't, the room is wrong, and that is what the road is for.
 
 ## How to work on it
 
