@@ -145,10 +145,32 @@ function screens(m: Mason, x: number, z: number, y0: number, y1: number, yaw = 0
         n = Math.round(h / 4);
       m.box(X, y0, 0, 0.36, h, w, { ...cloth, tint: 0xe4d2b0, glow: 0.14, cell: 3, uv: 1.4, solid: 'wood' });
       for (const e of [-1, 1]) m.bar([X, y0 - 0.6, e * (w / 2 + 0.06)], [X, y0 + h + 0.5, e * (w / 2 + 0.06)], 0.24, { ...spar, cell: 99, solid: false }, 7, 0.2);
-      // Its back is battened, and every batten is tied.
+      // Behind the flat of it the canvas is a sail: three widths, full of wind between one batten and the next, and the sun comes through.
+      const N = n * 3,
+        belly = (u: number, v: number): P => {
+          const bay = Math.abs(Math.sin(v * n * Math.PI));
+          return [X + s * (0.2 + Math.sin(u * Math.PI) ** 0.8 * (0.34 + 0.62 * bay ** 0.7)), y0 + 0.1 + (h - 0.2) * v, (u - 0.5) * w];
+        };
+      for (let i = 0; i < 6; i++)
+        for (let j = 0; j < N; j++) {
+          const q = [belly(i / 6, j / N), belly((i + 1) / 6, j / N), belly((i + 1) / 6, (j + 1) / N), belly(i / 6, (j + 1) / N)] as [P, P, P, P],
+            lit = [0xc89858, 0xf6d694, 0xfff0c8, 0xfff0c8, 0xf6d694, 0xc89858];
+          m.quad(q[0], q[1], q[2], q[3], { ...cloth, double: true, tint: [0xffffff, 0xf4e2c4, 0xfff2d8][i >> 1], glow: 0.62 }, [[i / 4, j / 3], [(i + 1) / 4, j / 3], [(i + 1) / 4, (j + 1) / 3], [i / 4, (j + 1) / 3]], { tint: [lit[i], lit[(i + 1) % 6], lit[(i + 1) % 6], lit[i]] });
+        }
+      for (const u of [1 / 3, 2 / 3]) tube(m, Array.from({ length: N + 1 }, (_, j) => belly(u, j / N)).map((p): P => [p[0] + s * 0.02, p[1], p[2]]), 0.045, knot, { n: 4 });
+      // Where it has been mended: squares of what there was, sewn on with red.
+      for (const [u, v, d, tint] of [[0.2, 0.17, 0.5, 0xd8784a], [0.7, 0.39, 0.62, 0x9ab0a8], [0.42, 0.6, 0.46, 0xe8c25a], [0.74, 0.84, 0.54, 0xc86a58]] as const) {
+        const at = (a: number, b: number, up = 0.05): P => {
+          const p = belly(u + ((a - 0.5) * d) / w, v + ((b - 0.5) * d * 1.2) / h);
+          return [p[0] + s * up, p[1], p[2]];
+        };
+        for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) m.quad(at(a / 2, b / 2), at((a + 1) / 2, b / 2), at((a + 1) / 2, (b + 1) / 2), at(a / 2, (b + 1) / 2), { ...cloth, double: true, tint, glow: 0.4 });
+        tube(m, [at(0, 0), at(0.5, 0), at(1, 0), at(1, 0.5), at(1, 1), at(0.5, 1), at(0, 1), at(0, 0.5), at(0, 0)], 0.035, knot, { n: 4, caps: false });
+      }
+      // Bent battens over that, and every one is tied.
       for (let i = 0; i <= n; i++) {
-        const y = y0 + 0.4 + ((h - 0.7) * i) / n;
-        m.bar([X + s * 0.26, y, -w / 2 - 0.4], [X + s * 0.26, y, w / 2 + 0.4], 0.09, { ...spar, cell: 99, solid: false }, 5);
+        const y = y0 + 0.1 + ((h - 0.2) * i) / n;
+        tube(m, [[X + s * 0.24, y, -w / 2 - 0.4], [X + s * 0.56, y, -w * 0.25], [X + s * 0.66, y, 0], [X + s * 0.56, y, w * 0.25], [X + s * 0.24, y, w / 2 + 0.4]], 0.09, { ...spar, cell: 99, solid: false }, { n: 5 });
         for (const e of [-1, 1]) m.bar([X, y - 0.13, e * (w / 2 + 0.06)], [X, y + 0.13, e * (w / 2 + 0.06)], 0.33, knot, 7);
       }
       laced(m, s * (g / 2), y0 + 1, 0, y1 - y0 - 1.6, { yaw: (-s * Math.PI) / 2 });

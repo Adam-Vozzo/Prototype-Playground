@@ -3,15 +3,15 @@
  * troughs between ribs, laid from yard to yard, and at the bottom it lies with its chin on the boards and its mouth open. One comes out of that, sitting.
  * What is bright in it is the channel, which is worn, and live when the masts are struck. The round stages in between are wood, and aren't.
  *
- *   east     up: a slope of green copper that swings up like a skirt, a lit dormer in it; a landing (11.6); steps on a truss; the top (22)
+ *   east     up: over the back of another, that sleeps; a round stage at its shoulder (8.4); a gangway that swings out and in again; the top (22)
  *   west     down: the back. (2,21.5,21.5) to (-11.8,16,11.2), a stage, to (-15.2,7.9,-11.4), a stage, to (-7,0.9,-29.6)
  *   south    past the top, along the last yard, the hatch of the Storm Cellar (28)
  */
+import * as T from 'three';
 import { beam, c, copper, dark, deck, deco, duck, flight, iron, k, masts, mix, porch, ring, slab, slates, tilted, timber, tube, type Coat, type Kit, type Mason, type P } from './roof';
-import { arbor, rope, round, scales, spline } from './turns';
+import { arbor, rope, round, scales, spline, way } from './turns';
 
-const W = Math.PI / 2,
-  GREEN = 0x9adcc4,
+const GREEN = 0x9adcc4,
   green: Coat = { ...copper, tint: GREEN, cell: 3 },
   pale: Coat = { ...copper, tint: 0xd2f4e4, cell: 99 },
   deep: Coat = { ...copper, tint: 0x55796c, cell: 99 },
@@ -121,6 +121,55 @@ function head(m: Mason, a: P, e: P) {
     tube(m, spline([[long - 2, 0.34, -1.6], [long + 0.5, 0.2, -1.4], [long + 1, 0.02, 0], [long + 0.5, 0.2, 1.4], [long - 2, 0.34, 1.6]], 10), 0.16, { ...pale, solid: false }, { n: 6 });
   });
 }
+/**
+ * The other one, a third smaller: from the door one sees that it is somebody. Its tail lies on the boards; its back goes up between spine and flank like a hill
+ * one can walk on; one wing stands open over it; its neck comes round from the shoulder, and its head lies along its side and looks at who comes in.
+ */
+function mate(m: Mason) {
+  const J = 11,
+    z = (t: number) => mix(-28.9, -7, t),
+    cx = (t: number) => 16.9 - 1.6 * t + 0.7 * Math.sin(t * Math.PI),
+    half = (t: number) => mix(1.7, 4.3, Math.sin((Math.min(1, t * 1.12) * Math.PI) / 2)) * (t > 0.9 ? 0.96 : 1),
+    y = (t: number) => 8.5 * (0.56 * t + 0.44 * t * t) - 0.16,
+    on = (u: number, t: number, out = 0): P => [Math.min(19.92, cx(t) + u * (half(t) + out)), Math.max(-0.34, y(t) - mix(0.7, 2.3, t) * Math.abs(u) ** 2.8 + out), z(t)],
+    U = [-1, -0.82, -0.5, 0, 0.5, 0.82, 1];
+  scales(m, Array.from({ length: J + 1 }, (_, j) => [...U].reverse().map((u) => on(u, j / J))), { ...green, solid: slates.solid }, { thick: 0.24, under: deep, edge: pale });
+  // Ribs under its hide, seen on the flanks.
+  for (let j = 1; j < J; j += 2) for (const s of [-1, 1]) tube(m, [on(s * 0.62, j / J, 0.02), on(s * 0.86, j / J, 0.05), on(s, j / J, 0.04), [on(s, j / J)[0] - s * 0.5, Math.max(-0.4, on(s, j / J)[1] - 1), z(j / J) + 0.4]].map((p) => [Math.min(19.9, p[0]), p[1], p[2]] as P), (t) => 0.17 - 0.08 * t, { ...pale, solid: false }, { n: 5 });
+  // Its spine, a little to one side, so that there is a path beside it.
+  for (let i = 0; i < 13; i++) {
+    const t = 0.03 + i * 0.075,
+      p = on(-0.5, t),
+      h = 0.5 + 1.15 * Math.sin(Math.min(1, t * 1.1) * Math.PI * 0.8);
+m.bar([p[0], p[1] - 0.15, p[2]], [p[0] - 0.15, p[1] + h, p[2] - 0.5 * h], 0.2 + 0.16 * h, { ...pale, solid: false, tint: i % 2 ? 0xe4f4d8 : 0xc4ecd8 }, 4, 0.02);
+  }
+  // Its tail, on the boards.
+  const tail = spline([[16.6, 0.1, -27.6], [14.9, 0.3, -29], [12.6, 0.28, -29.6], [11.3, 0.24, -31.6], [12.3, 0.2, -33.4], [13.7, 0.2, -33]], 14);
+  tube(m, tail, (t) => 0.62 * (1 - t) ** 0.8 + 0.08, { ...green, cell: 99, solid: 'metal' }, { n: 8 });
+  m.tri([13.5, 0.2, -32.4], [15, 0.55, -32.9], [13.5, 0.3, -33.7], { ...pale, double: true, solid: false });
+  // The wing: up from the shoulder to a wrist, and four fingers from there with skin between them.
+  const shoulder: P = [11.6, 6.6, -8.6],
+    wrist: P = [8.8, 13.6, -11.4],
+    tips: P[] = [[-1.6, 13.4, -15.4], [-0.6, 9, -14.2], [2.6, 6.2, -12.4], [7, 5, -10.4]],
+    skin = (a: P, e: P, f: P) => {
+      // Between two fingers it hangs in a curve; both sides are seen.
+      const n = 4,
+        g = (v: number, u: number): P => [0, 1, 2].map((q) => mix(a[q], mix(e[q], f[q], u), v) + (q === 1 ? 0.9 * Math.sin(u * Math.PI) * v * v : q === 2 ? 0.5 * Math.sin(u * Math.PI) * v : 0)) as P;
+      for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) m.quad(g(j / n, i / n), g(j / n, (i + 1) / n), g((j + 1) / n, (i + 1) / n), g((j + 1) / n, i / n), { ...green, tint: 0x8ff0cc, double: true, solid: false, cell: 99, glow: 0.22 });
+      for (let i = 0; i < n; i++) m.quad(g(0.75, i / n), g(0.75, (i + 1) / n), g(1, (i + 1) / n), g(1, i / n), { ...green, tint: 0xb8ffe0, double: true, solid: false, cell: 99, glow: 0.3 });
+    };
+  tube(m, spline([shoulder, [11, 10.4, -9], wrist], 5), (t) => 0.5 - 0.2 * t, { ...green, tint: 0xb8f4dc, solid: false, cell: 99 }, { n: 7 });
+  m.bar(wrist, [9.3, 15.1, -11.8], 0.2, { ...pale, solid: false }, 6, 0.02);
+  tips.forEach((p, i) => {
+    tube(m, spline([wrist, [mix(wrist[0], p[0], 0.5), mix(wrist[1], p[1], 0.5) + 1.3 - i * 0.3, mix(wrist[2], p[2], 0.5)], p], 5), (t) => 0.2 - 0.15 * t, { ...pale, solid: false }, { n: 5 });
+    skin(wrist, p, tips[i + 1] ?? [10.6, 6.2, -8.8]);
+  });
+  // The neck, and the head at the end of it.
+  tube(m, spline([[14.4, 5.6, -7], [11.6, 7.6, -7.2], [9, 8.2, -9], [7.9, 6.3, -11.6], [8.4, 3.5, -13.4], [9, 2.7, -16.4]], 13), (t) => 1.7 - 0.7 * t, { ...green, cell: 99, solid: 'metal' }, { n: 10 });
+  const nape = spline([[12.6, 8.2, -7.2], [9.6, 9.6, -8.6], [7.6, 8.1, -11.2], [7.9, 5.3, -13]], 7);
+  nape.forEach((p, i) => m.bar([p[0], p[1] - 0.5, p[2]], [p[0] - 0.2, p[1] + 0.55, p[2] + 0.5 - i * 0.06], 0.3, { ...pale, solid: false }, 4, 0.02));
+  m.with(new T.Matrix4().makeTranslation(9, 1, -14.6).scale(new T.Vector3(0.62, 0.62, 0.62)), () => head(m, [0, 0.8, 0], [2.4, -0.2, -9.8]));
+}
 /** A disc looking along +z. */
 function turnedZ(m: Mason, r: number, out: number, coat: Coat) {
   m.bar([0, 0, 0.02 - r * 0.2], [0, 0, out], r, coat, 10);
@@ -132,41 +181,34 @@ export function gutters(m: Mason, r: Kit) {
   arbor(m, r, 'kr-2', { cloth: 0x4fa08a, lash: 0xe8c890, wood: timber });
   arbor(m, r, 'kr-3', { cloth: 0x4fa08a, lash: 0xe8c890, wood: timber });
   porch(m, r, 'kr-7', { side: 1.2, hood: false, coat: iron });
-  slab(m, 10.4, -35.96, 19.96, -28.4, 0, { ...green, tint: 0x86b8a6 }, { open: 'n', lip: 0xc8ecdc });
+  slab(m, 10.4, -35.96, 19.96, -28.4, 0, boards, { open: 'n' });
   slab(m, -10.4, -35.96, 3.4, -30.6, 0, boards, { open: 'n' });
 
-  // Up: a slope that swings, with a curled edge, and the light of a window in it.
-  const J = 9,
-    I = 5,
-    y = (t: number) => 11.7 * (0.74 * t + 0.26 * t * t) - 0.1,
-    skirt = Array.from({ length: J + 1 }, (_, j) =>
-      Array.from({ length: I + 1 }, (_, i): P => {
-        const t = j / J,
-          x0 = 10.2 + 2.6 * Math.sin((t * Math.PI) / 2);
-        return i ? [mix(x0 + 0.7, 19.94, (i - 1) / (I - 1)), y(t) + (i === I ? 0.9 : 0), mix(-28.7, -6.3, t)] : [x0, y(t) + 0.62 - (j % 2) * 0.24, mix(-28.7, -6.3, t)];
-      }),
-    );
-  scales(m, skirt.map((q) => [...q].reverse()), { ...green, solid: slates.solid }, { thick: 0.26, under: deep, edge: pale });
-  tube(m, skirt.map((q) => q[0]), 0.13, { ...pale, solid: false }, { n: 6 });
-  for (let j = 1; j < J; j += 2) {
-    const [p, q] = [skirt[j][0], skirt[j][1]];
-    tube(m, [[q[0] + 1.6, q[1] - 0.4, q[2]], [q[0], q[1] - 0.42, q[2]], [p[0] - 0.12, p[1] - 0.2, p[2]], [p[0] - 0.3, p[1] + 0.5, p[2] + 0.4]], (t) => 0.17 - 0.13 * t, { ...pale, solid: false }, { n: 5 });
-  }
+  // Up: over the other one, that lies on the yards asleep with its head laid back along its side. One walks up its back, past its spine.
+  mate(m);
   beam(m, [6.4, -0.1, -28], [19.4, -0.1, -27.3], 0.4, 0.4, deco(dark));
-  beam(m, [6, 2.9, -16], [18, 4.5, -17], 0.36, 0.4, deco(dark));
-  beam(m, [6, 6, -4.2], [18, 9.3, -7.7], 0.36, 0.4, deco(dark));
-  k.dormer(m, r, 13.6, 3.9, -19.8, 2.8, { deep: 5, yaw: Math.PI });
-  k.stackpots(m, 19, 7, -13, 5, { deep: 3, yaw: W });
-  deck(m, 10.6, -6.6, 19.6, -0.8, 11.6, { coat: boards });
-  flight(m, [15.6, 11.6, -0.7], [15.6, 22, 16.7], 2.6, boards, 'l');
-  // What carries the steps: two bent timbers from landing to landing, tied to the mast beside them.
-  for (const x of [14.5, 16.7]) {
-    const bow = spline([[x, 10.9, -3.4], [x, 12.1, 5], [x, 16.2, 13], [x, 21.3, 19.6]], 8);
-    tube(m, bow, 0.2, { ...timber, solid: false }, { n: 6 });
-    for (const i of [2, 4, 6]) m.bar(bow[i], [x, 11.6 + ((bow[i][2] + 0.7) * 10.4) / 17.4 - 0.3, bow[i][2] - 0.3], 0.1, deco(dark), 5);
+  beam(m, [6, 0.6, -16], [18.6, 1.7, -16.6], 0.36, 0.4, deco(dark));
+  beam(m, [6, 5.4, -4.2], [17.6, 7.4, -5.6], 0.36, 0.4, deco(dark));
+  // Its shoulder: a round stage. And from that a gangway that swings out over the drop and in again under the top.
+  const stage: P = [15.2, 8.4, -3.7];
+  round(m, ...stage, 0, 4.5, { n: 16, coat: boards, under: dark, rim: { ...pale }, ribs: 7, lip: 0.06, straight: true });
+  const up: P[] = [[16.6, 8.36, 0.3], [18, 11.4, 5.2], [17.5, 15.3, 10.6], [14.4, 18.8, 14.6], [10.4, 21.95, 17.2]],
+    went = way(m, up, [3, 2.5, 2.4, 2.4, 3.4], { coat: boards, under: dark, rail: 'l', tint: 0xe8c890, n: 18, thick: 0.18 });
+  // Laths across it, for wet boots.
+  for (let i = 0; i < went.length - 1; i++)
+    for (const t of [0.25, 0.75]) {
+      const [a, e] = [went[i], went[i + 1]],
+        p = [0, 1, 2].map((q) => mix(a[q], e[q], t)) as P,
+        l = Math.hypot(e[0] - a[0], e[2] - a[2]),
+        [x, z] = [(-(e[2] - a[2]) / l) * 1.02, ((e[0] - a[0]) / l) * 1.02];
+      m.bar([p[0] - x, p[1] + 0.02, p[2] - z], [p[0] + x, p[1] + 0.02, p[2] + z], 0.06, deco({ ...dark, tint: 0x6e5c4c }), 4);
+    }
+  // It leans on the mast beside it by three props, and hangs from that by three ropes.
+  for (const [i, y] of [[5, 5], [9, 8.6], [13, 12.4]]) {
+    const p = went[i];
+    beam(m, [6, y, 8], [p[0] - 0.2, p[1] - 0.5, p[2]], 0.28, 0.34, deco(dark));
+    tube(m, [[6, y + 17, 8], [p[0], p[1] + 0.1, p[2]]], 0.05, { tex: 'twist', tint: 0xd8c8a0, solid: false, uv: 0.4 }, { n: 4, caps: false });
   }
-  beam(m, [6, 10.8, 8], [16.9, 14.2, 8.9], 0.34, 0.4, dark);
-  beam(m, [6, 6.6, 8], [12.6, 12.6, 8.5], 0.26, 0.3, deco(dark));
   deck(m, 2.2, 16.8, 19.6, 26, 22, { coat: boards });
 
   // Down.
@@ -210,11 +252,11 @@ export function gutters(m: Mason, r: Kit) {
   for (const [a, e] of [[[6, 33, 32], [-5.3, 34.6, 33.6]], [[-16.7, 33, 35.6], [-9, 34.6, 33.6]]] as [P, P][]) tube(m, [a, e], 0.07, { tex: 'twist', tint: 0xd8c8a0, solid: false, uv: 0.4 }, { n: 5 });
   r.mark('spike', 17.6, 28, 31.4);
   k.nook(m, r, 5, 22, 24.6, 'rope', { yaw: 2.9 });
-  k.nook(m, r, 12.2, 11.6, -5, 'slater', { yaw: 0.6 });
+  k.nook(m, r, 12.4, 8.4, -3.4, 'slater', { yaw: 0.6 });
   rope(m, [[2.4, 22, 25.8], [4, 22, 25.8], [5.6, 22, 25.8], [7.4, 22, 25.8]], 0xe8c890);
   rope(m, [[19.4, 22, 17], [19.4, 22, 20], [19.4, 22, 23], [19.4, 22, 25.8]], 0xe8c890);
-  rope(m, [[10.8, 11.6, -6.4], [10.8, 11.6, -4.5], [10.8, 11.6, -2.8], [10.8, 11.6, -1]], 0xe8c890);
-  c.lamp(m, r, 11, 13.6, -0.95, { kind: 'wall', color: k.hue.glow, reach: 9, power: 1.3 });
+  rope(m, Array.from({ length: 7 }, (_, i): P => [15.2 + Math.cos(2.2 + i * 0.4) * 4.35, 8.4, -3.7 - Math.sin(2.2 + i * 0.4) * 4.35]), 0xe8c890);
+  c.lamp(m, r, 18.7, 8.4, -2, { kind: 'post', h: 2.2, color: k.hue.glow, reach: 9, power: 1.3 });
   c.stain(m, 17.6, 28.02, 31.4, 2.6, 0x2a2624);
   deck(m, 14.4, 29.6, 19.6, 33.6, 28);
   r.mark('den', 0, 24, -6);
