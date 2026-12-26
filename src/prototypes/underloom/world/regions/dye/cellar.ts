@@ -11,6 +11,7 @@
  *   shelf      a walkway with a thick edge, on corbels or on a wall of its own; `flight` the same with steps
  */
 import type { Coat, Kit, Mason, P } from '../../kits/line';
+import { laid } from '../../../look/paint';
 import { beam, chance, deco, dist, drape, mix, mixP, shade, tau, tube, turned } from '../../kits/line';
 import * as c from '../../kits/common';
 import * as b from '../../kits/bearers';
@@ -127,6 +128,13 @@ export function roof(m: Mason, r: Kit, spring: number, o: { crown?: number; hole
     zs = cuts(Z, z1, holes.flatMap((q) => [q[2], q[3]])),
     coat: Coat = { ...brick, tint: o.tint ?? shade(d.hue.brick, 0.84), foot: 0, ...o.coat },
     gone = (i: number, j: number) => i < 0 || j < 0 || i >= xs.length - 1 || j >= zs.length - 1 || holes.some((q) => inside(q, (xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2));
+  const size = laid(coat.tex),
+    flatX = -X + FIRST,
+    flatZ = -Z + FIRST,
+    // How long the curve is up to each cut, along a line that goes over the piers.
+    long = (at: number[], h: (v: number) => number) => at.reduce<number[]>((out, v, i) => [...out, i ? out[i - 1] + Math.hypot(v - at[i - 1], h(v) - h(at[i - 1])) : 0], []),
+    runX = long(xs, (v) => H(v, flatZ)),
+    runZ = long(zs, (v) => H(flatX, v));
   for (let i = 0; i < xs.length - 1; i++)
     for (let j = 0; j < zs.length - 1; j++) {
       const [a, e] = [xs[i], xs[i + 1]],
@@ -140,10 +148,10 @@ export function roof(m: Mason, r: Kit, spring: number, o: { crown?: number; hole
         if (!gone(i, j + 1)) up([e, 0, s], [a, 0, s]);
         continue;
       }
-      // Where it comes down on a pier it is a wall, and its bricks lie like a wall's.
+      // The bricks go up the curve as they would go up a wall: as far along it as it is long.
       const sx = Math.abs(H(e, (n + s) / 2) - H(a, (n + s) / 2)) / (e - a),
         sz = Math.abs(H((a + e) / 2, s) - H((a + e) / 2, n)) / (s - n);
-      m.quad([a, H(a, n), n], [e, H(e, n), n], [e, H(e, s), s], [a, H(a, s), s], { ...coat, tint: shade(coat.tint!, 0.92 + (((i * 7 + j * 3) % 5) / 5) * 0.16), ...o.paint?.((a + e) / 2, H((a + e) / 2, (n + s) / 2), (n + s) / 2) }, [[a, n], [e, n], [e, s], [a, s]].map(([p, q]) => (Math.max(sx, sz) < 0.9 ? [p / 2, q / 2] : [(sx > sz ? q : p) / 2, H(p, q) / 2]) as [number, number]));
+      m.quad([a, H(a, n), n], [e, H(e, n), n], [e, H(e, s), s], [a, H(a, s), s], { ...coat, tint: shade(coat.tint!, 0.92 + (((i * 7 + j * 3) % 5) / 5) * 0.16), ...o.paint?.((a + e) / 2, H((a + e) / 2, (n + s) / 2), (n + s) / 2) }, [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([p, q]) => (sx > sz ? [zs[q] / size, runX[p] / size] : [xs[p] / size, runZ[q] / size]) as [number, number]));
     }
   // Ribs across each bay, where the vaults meet.
   if (o.ribs ?? true) for (const cx of lines(X + BAY / 2, r.w / 2 + BAY)) for (const cz of lines(Z + BAY / 2, r.d / 2 + BAY)) for (const s of [1, -1]) {
