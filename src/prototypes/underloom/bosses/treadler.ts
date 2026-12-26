@@ -15,9 +15,10 @@ import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
 import { away, likeness, piece, put, Wave } from './bits';
 import type { Zone } from '../game/solids';
+import { Clay, type Slow } from './clay';
 import { clamp, damp, middle, type Body, type BossPlan, type Fight, type Ring } from './fight';
 import { under } from './moves';
-import { cheeksOf, Clay, collarOf, eyesOf, handOf, headOf, type Slow } from './treadler-head';
+import { cheeksOf, collarOf, eyesOf, handOf, headOf } from './treadler-head';
 
 /** Hers: both slippers, the ball at the end of the thread, and a line of it round whatever she has knitted. Nothing else down here is so loud. */
 const PINK = 0xff4f6a,
