@@ -23,6 +23,7 @@ import { glimMaterial } from '../fauna/rigs/glim';
 import { shadowMaterial } from '../fauna/rigs/shears';
 import { fanMaterial } from '../fauna/rigs/verger';
 import { barsMaterial } from './regions/harness/sunlight';
+import { underMaterial } from '../bosses/tinea';
 import { fall } from './regions/dye/fall';
 import { snow } from './regions/dye/snow';
 import type { Room } from './types';
@@ -77,6 +78,8 @@ function samples(game: Loom): T.Object3D[] {
   add(tri(baked), flat(both));
   add(tri(baked), flat({ ...both, vertexColors: true }));
   add(tri(baked), flat({ ...both, transparent: true, depthWrite: false, fog: false }));
+  // The one-sided sort of that, which the cloth in the Dyeworks lights up in.
+  add(tri(baked), flat({ transparent: true, depthWrite: false, fog: false }));
   out.push(new T.InstancedMesh(tri(baked), flat({}), 1), new T.InstancedMesh(tri(baked), flat(both), 1));
   // Whether there are normals to read is part of what gets built, even for a colour that never looks at them.
   add(tri({ position: f(3) }), flat(both));
@@ -102,6 +105,7 @@ function samples(game: Loom): T.Object3D[] {
   add(tri({ position: f(3), aFar: f(1) }), fanMaterial(new T.Color()));
   add(tri({ position: f(3), aFrom: f(4), aSize: f(3) }), barsMaterial({ value: 1 }));
   add(tri(baked), clothMaterial(map, { value: 0 }));
+  add(tri({ position: f(3), flat2: f(2) }), underMaterial());
   // Falls and snow in the Dyeworks. They only ask a room where its points are and what to hang from.
   const nowhere = { p: (x: number, y: number, z: number) => new T.Vector3(x, y, z), m: { group: new T.Group() } } as unknown as Room;
   out.push(fall(nowhere, [[0, 1, 0], [0, 0, 0]], [1, 0, 0], { color: 0, light: 0 }), snow(nowhere, [0, 0, 0], { wide: 1, top: 1, low: 0, n: 1 }));
