@@ -43,7 +43,8 @@ async function make(f: Fight): Promise<Body> {
     from = new T.Vector3(),
     v = new T.Vector3(),
     w = new T.Vector3(),
-    w4 = new T.Matrix4();
+    w4 = new T.Matrix4(),
+    landing = new T.Vector3();
   let time = 0,
     lunge = 0,
     round = 1,
@@ -232,7 +233,7 @@ async function make(f: Fight): Promise<Body> {
           f.yaw = yaw += turnTo(f.yaw, Math.atan2(f.hero.pos.x - from.x, f.hero.pos.z - from.z)) * damp(2, dt);
         } else (f.at.set(f.aim.x, f.at.y, f.aim.z)), (high = warn ? mix(8.4, 2.1, j * j) : 1.9), (pitch = -1.35), (want.open = j < 0.8 && warn ? 0.9 : 0), (want.beat = 18);
         y = high;
-        if (warn) f.omen(f.aim, mix(0.8, 1.7, clamp(k * 1.2)), k);
+        if (warn) f.omen(f.aim, mix(0.8, 1.7, clamp(k * 1.2)), k), (want.blows = landing.copy(f.aim).setY(base));
       } else if (id === 'drop' && spent) (high = k < 0.75 ? 1.8 : LOW), (pitch = k < 0.75 ? -1.3 : 0), Object.assign(want, { sway: 0.7, beat: 15 }); // Its nose is in a drain.
       else if (id === 'rise' && busy) {
         // Whatever floats is food, or was. From underneath, like a cork.

@@ -241,8 +241,11 @@ function* finsOf(m: Clay): Slow {
   }
 }
 
-/** What there is to be seen of him in the murk, when that is all there is: an eye, the red through his gills, and a string of air. */
-const BEADS = 22,
+/** What there is to be seen of him in the murk, when that is all there is: an eye, his gills, and a string of air. Red says strike here, or mind yourself: the gills are only red before a blow. */
+const BEADS = 30,
+  SLOWS = 2.2,
+  PALE = new T.Color(0xd4e4a0),
+  ANGRY = new T.Color(0xff1206),
   SLITS = SIDES.flatMap((s) => [0.95, 1.4, 1.85].map((a) => hull(s * a, gill(a) + 0.03, 0.2)));
 
 const put = (to: Float32Array, e: number, a: V3, b: V3, k: number) => {
@@ -279,7 +282,7 @@ export async function him(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
     [throat] = [signs.add(v3(), 0xff1a08, 3.4, 0, 0)],
     looks = SIDES.map((s) => signs.add(v3(), s > 0 ? 0xe6f08c : 0x8fb8ac, s > 0 ? 0.8 : 0.6, 0, 0)),
     slits = SLITS.map(() => signs.add(v3(), 0xff1206, 1.05, 0, 0)),
-    beads = Array.from({ length: BEADS }, (_, i) => ({ at: v3(0, -1e3), age: 9, n: signs.add(v3(0, -1e3), 0xcfeee6, 0.3 + 0.16 * Math.abs(Math.sin(i * 7.3)), 0, 0) }));
+    beads = Array.from({ length: BEADS }, (_, i) => ({ at: v3(0, -1e3), way: v3(), age: 9, n: signs.add(v3(0, -1e3), 0xcfeee6, 0.3 + 0.16 * Math.abs(Math.sin(i * 7.3)), 0, 0) }));
   signs.show(new T.Group());
   body.node.removeFromParent();
   group.add(head, signs.mesh);
@@ -310,6 +313,8 @@ export async function him(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
     /** How far each jaw is turned from shut. */
     gape = [0, 0],
     spots = signs.mesh.geometry.getAttribute('aAt') as T.InstancedBufferAttribute,
+    inks = signs.mesh.geometry.getAttribute('aInk') as T.InstancedBufferAttribute,
+    ink = new T.Color(),
     /** Where something that was modelled on his back is now. Only after `line` is. */
     onHim = (p: V3, to: V3) => {
       const s = clamp(-p.z / SEG, 0, N - 1e-3),
@@ -321,6 +326,7 @@ export async function him(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
   let fresh = true,
     wag = 0,
     breath = 0,
+    angry = 0,
     bead = 0,
     stretched = [-1, -1];
   const stretch = () => {
@@ -346,8 +352,8 @@ export async function him(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
     P,
     now,
     fresh: () => void (fresh = true),
-    /** `at`: the back of its head. `sway`: metres its tail goes to and fro; `beat`: how fast; `red`: how much more than usual there is to be seen in its throat. `floor`: what its chin can't go through. `hid`: how little there is to be seen of it, 0..1; `tells`: how near it is to a blow; `off`: how far the eye is that looks at it; `unseen`: none of it is in the picture. */
-    step(dt: number, at: V3, yaw: number, pitch: number, want: { open?: number; roll?: number; sway?: number; beat?: number; curl?: number; red?: number; floor?: number; hid?: number; tells?: number; off?: number; unseen?: boolean }, quick: number) {
+    /** `at`: the back of its head. `sway`: metres its tail goes to and fro; `beat`: how fast; `red`: how much more than usual there is to be seen in its throat. `floor`: what its chin can't go through. `hid`: how little there is to be seen of it, 0..1; `tells`: how near it is to a blow; `off`: how far the eye is that looks at it; `unseen`: none of it is in the picture; `blows`: where it blows its bubbles to, instead of letting them go up. */
+    step(dt: number, at: V3, yaw: number, pitch: number, want: { open?: number; roll?: number; sway?: number; beat?: number; curl?: number; red?: number; floor?: number; hid?: number; tells?: number; off?: number; unseen?: boolean; blows?: V3 }, quick: number) {
       const d = damp(quick, dt);
       now.open += ((want.open ?? 0) - now.open) * d;
       now.roll += ((want.roll ?? 0) - now.roll) * damp(5, dt);
@@ -404,26 +410,35 @@ export async function him(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
       }
       // It breathes, and quicker before a blow.
       breath += dt * (1.8 + 9 * tells);
+      angry += ((tells > 0 ? 1 : 0) - angry) * damp(tells > 0 ? 14 : 5, dt);
+      ink.lerpColors(PALE, ANGRY, angry);
       for (const [i, n] of slits.entries()) {
         onHim(SLITS[i], a);
         spots.setXYZW(n, a.x, a.y, a.z, 0.38 + 0.36 * off);
-        signs.level(n, hid * far * (0.6 + 1.1 * tells) * (0.8 + 0.2 * Math.sin(breath - (i % 3) * 0.7)));
+        inks.setXYZ(n, ink.r, ink.g, ink.b);
+        // Pale, they are less than the eye, or one couldn't say which end is which.
+        signs.level(n, hid * far * lerp(0.2, 0.6 + 1.1 * tells, angry) * (0.8 + 0.2 * Math.sin(breath - (i % 3) * 0.7)));
       }
       // Out of the corner of its mouth, up, and left behind where it has been.
-      if ((bead -= dt * hid * (5 + 9 * tells)) < 0 && hid > 0.05) {
+      if ((bead -= dt * hid * (want.blows ? 20 : 5 + 9 * tells)) < 0 && hid > 0.05) {
         bead = 1;
         const old = beads.reduce((o, q) => (q.age > o.age ? q : o));
         old.age = 0;
         old.at.set(0.35 * Math.sin(wag * 5), 0.25, 0.9).applyMatrix4(head.matrixWorld);
+        old.way.set(0, 1.2, 0);
+        // As far as that and no further: the water takes it out of them.
+        if (want.blows) old.way.copy(want.blows).sub(old.at).add(b.set(0.7 * Math.sin(wag * 11), 0.3, 0.7 * Math.cos(wag * 13))).multiplyScalar(SLOWS);
       }
       for (const [i, b] of beads.entries()) {
         if (b.age > 3) continue;
         b.age += dt;
-        b.at.y += dt * (1.1 + 0.05 * (i % 7));
+        b.way.multiplyScalar(1 - damp(SLOWS, dt));
+        b.way.y += (1.1 + 0.05 * (i % 7)) * damp(SLOWS, dt);
+        b.at.addScaledVector(b.way, dt);
         spots.setXYZ(b.n, b.at.x + 0.09 * Math.sin(b.age * 5 + i), b.at.y, b.at.z + 0.09 * Math.cos(b.age * 4 + i));
         signs.level(b.n, hid * 0.45 * far * smoothstep(b.age, 0, 0.15) * (1 - smoothstep(b.age, 1.4, 2.6)));
       }
-      spots.needsUpdate = true;
+      spots.needsUpdate = inks.needsUpdate = true;
       signs.mesh.visible = hid > 0.02 || now.red > 0.02;
       // Whoever can't see it doesn't need it bent.
       if (want.unseen) return;
