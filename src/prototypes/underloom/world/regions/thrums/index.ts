@@ -11,7 +11,7 @@ import { cup } from './pot';
 import { lintWall } from './lintwall';
 import { tail, TIED } from './comb';
 import { CLOCK, NET, sagged } from './well';
-import { ahead, beam, boards, boot, calls, cups, daylit, dusty, glance, local, loosen, motes, outlook, pendulum, sunlit, swing, thud } from './things';
+import { ahead, beam, boards, boot, calls, cups, daylit, dusty, glance, local, loosen, motes, outlook, pendulum, sunlit, swing, tarnish, thud } from './things';
 import { shuttleStop } from '../selvage/stop';
 
 /** The planned things that need nothing but to stand where their mark is. */
@@ -27,9 +27,8 @@ const rings = (r: Room) => {
 };
 const spots = (r: Room, name: string): V3[] => (r.has(name) ? r.marks(name).map((q) => q.at) : []);
 /** Farthing, going ahead by the marks they left themselves. */
-const farthing = async (r: Room) => {
-  const f = r.marks('farthing');
-  return person(r, 'farthing', f[0], { route: f.slice(1) });
+const farthing = async (r: Room, go?: (i: number) => boolean, f = r.marks('farthing')) => {
+  return person(r, 'farthing', f[0], { route: f.slice(1), go });
 };
 /** Nibs by their marks, with something growing there to eat, and Snips where there is something to hang from. */
 const life = (r: Room, more: Parameters<Room['life']>[0] = {}) => {
@@ -98,12 +97,18 @@ const lives: Lives = {
     pane.node.visible = false;
     motes(r, [-8, 0.5, -16], [14, 17, 18], 220, 0xffd8ac);
     beam(r, [-13, 21, 27], [7.5, -1.5, -10], 5.4, 0xffc888, 0.34);
-    const free = () => void loosen(r, true);
+    const free = () => {
+      void loosen(r, true);
+      tarnish(r);
+    };
     await r.breath();
     if (r.flag('#snarl')) await loosen(r, false);
     else r.off(r.game.bus.on('flag', ({ flag }) => /^#?snarl$/.test(flag) && free()));
     await boss(r, 'snarl', { item: 'running' });
-    await farthing(r);
+    // As far as the ring until it is over, and then at once to the cord it has let go of.
+    const way = r.marks('farthing');
+    if (r.flag('#snarl')) way[2] = way[3];
+    await farthing(r, (i) => i < 2 || r.flag('#snarl'), way);
   },
   async slipway(r) {
     lay(r, { 'th-notion-felt': 'notion' });

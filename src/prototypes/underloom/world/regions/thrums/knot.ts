@@ -435,5 +435,6 @@ export function coiled(m: Mason, r: ShapeKit) {
   r.mark('snarl', 4, 0, -4, Math.atan2(-22.7, 26));
   r.mark('stitch', 4, 0, -4);
   r.mark('snarl-door', out[0] + 1, out[1], out[2], Math.PI / 2);
-  for (const p of [[-18.7, 0, 19], [-9, 0, 15], [-4, 0, 8]] as P[]) r.mark('farthing', ...p);
+  // To the ring, and no further while somebody is busy in it; then to the foot of the first cord, up it and over to the second, as one goes.
+  for (const p of [[-18.7, 0, 19], [-9, 0, 15], [-4, 0, 8], [-10, 0, 16], [-8.9, 8.8, 16.9], [-9.8, 6.4, 19.4], [-15, 8, 17.4], [-15.1, 19.4, 17.3], [-18.6, 18, 17.4]] as P[]) r.mark('farthing', ...p);
 }

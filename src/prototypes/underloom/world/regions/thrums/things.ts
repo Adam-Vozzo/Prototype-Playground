@@ -265,6 +265,33 @@ export async function loosen(r: Room, now: boolean) {
   }
 }
 
+/**
+ * What the Snarl held on to is a stitch now, and lies on the floor: the end that stands up out of the heap is only rope, and goes the colour of it.
+ * Gold means that there is something to be had. Everything of the Snarl's that hangs from its heart and nothing else is that end.
+ */
+export function tarnish(r: Room) {
+  const ends: { colour: T.BufferAttribute; was: Float32Array }[] = [];
+  r.game.scene.traverse((o) => {
+    const mesh = o as T.SkinnedMesh;
+    if (!mesh.isSkinnedMesh || !mesh.skeleton.bones.some((b) => b.name === 'G0')) return;
+    const { skinIndex, color } = mesh.geometry.attributes as Record<string, T.BufferAttribute>;
+    for (let i = 0; i < skinIndex.count; i++) if (!/^(G\d|Heart|Core)$/.test(mesh.skeleton.bones[skinIndex.getX(i)].name)) return;
+    ends.push({ colour: color, was: Float32Array.from({ length: color.count * 3 }, (_, i) => color.getComponent((i / 3) | 0, i % 3)) });
+  });
+  const gold = new T.Color(0xffb629),
+    hemp = new T.Color(0x8c8272),
+    dull = [hemp.r / gold.r, hemp.g / gold.g, hemp.b / gold.b];
+  let t = 0;
+  r.every((dt) => {
+    if (t >= 1) return;
+    t = Math.min(1, t + dt / 2.4);
+    for (const { colour, was } of ends) {
+      for (let i = 0; i < colour.count; i++) for (let k = 0; k < 3; k++) colour.setComponent(i, k, was[i * 3 + k] * (1 + (dull[k] - 1) * ease(t)));
+      colour.needsUpdate = true;
+    }
+  });
+}
+
 /** Thud, from a long way under. It is not the Beat, and it keeps better time. */
 export function thud(r: Room, each: number, at: P3) {
   let left = each * 0.4;
