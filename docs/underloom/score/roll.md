@@ -105,7 +105,7 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - **Leave:** Through the window hangs the edge of the Reed, from below, like the keel of a ship. He has had this view all along.
 
 ### The Core
-- **Enter:** From the office, high up, on the loose end of the cloth itself: a shaft of noon, threads hanging, the wheel. The end runs straight on from the door, then goes down round the wall, once, and lies down at something the size of a handkerchief.
+- **Enter:** From the office, high up, on the loose end of the cloth itself: a shaft of noon, threads hanging, the wheel. The end bears away to the right, goes down round the room, and comes up some steps of folded cloth to something the size of a handkerchief. That one has seen from the door, small and white, at the foot of the light.
 - **Question:** Is that all?
 - **Steps:** Down along it, once round. No sound but the wheel. Read it: the alphabet, a house, a mistake.
 - **Turn:** One lets go of the stitch. Nothing. Then, once, the wheel moves by one tooth, and everything one has walked through moves with it.
