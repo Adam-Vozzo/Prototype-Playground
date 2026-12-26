@@ -52,7 +52,7 @@ const shapes: Shapes = {
     beam(m, [-15.2, 13.4, -14.4], [15, 13.4, -14.4], 1.2, 1.3, timber);
     k.strings(m, [-6, Y, -14.4], [0.6, Y, -14.4], 11.6, { each: 1.1, r: 0.03, rails: false });
     // The front of the building: a gable, a door, and the rule.
-    side(m, r, 'e', { to: 17, posts: false, rails: [] });
+    side(m, r, 'e', { to: 17, posts: false, rails: [], coat: { ...plaster, tint: 0x88758f, glow: 0.26 } });
     porch(m, r, 'ha-1');
     onWall(m, r, 'e', () => {
       m.poly([[-15.4, 17, 0], [15.4, 17, 0], [4.3, 25.4, 0]], { ...plaster, cell: 4 });
@@ -62,6 +62,29 @@ const shapes: Shapes = {
       k.lancet(m, null, 0.7, 9.6, 0.04, 2, 6, { sill: true, pool: 0, power: 0.6 });
     });
     ruleStone(m, r, 14.9, 6, 4.3, 8, -Math.PI / 2);
+    // One vermilion line keeps the porch fast. Two turns around the
+    // eye, and the free end winds down the post to the mooring cleat.
+    const braid = deco({ tex: 'twist', tint: 0xef3820, glow: 0.67 });
+    const ferrule = deco({ tex: 'bellmetal', tint: 0xd1a468, glow: 0.38 });
+    m.at(14.28, 12.52, 4.3, -Math.PI / 2, () => {
+      const hoop = Array.from({ length: 41 }, (_, i): P => [2.14 * Math.sin(i * Math.PI / 20), 2.14 * Math.cos(i * Math.PI / 20), 0]);
+      tube(m, hoop, 0.34, ferrule, { n: 8, caps: false });
+      m.bar([0, 0, -1.16], [0, 0, 0.14], 0.48, ferrule, 10);
+      for (const s of [-1, 1]) {
+        const cord = Array.from({ length: 49 }, (_, i): P => {
+          const t = i * Math.PI / 24;
+          return [s * (1.95 + 2.69 * Math.cos(t)), 1.38 * Math.sin(t), 0.38 + s * 0.31 * Math.sin(t * 2)];
+        });
+        tube(m, cord, 0.265, braid, { n: 6 });
+      }
+    });
+    const mooring = Array.from({ length: 25 }, (_, i): P => {
+      const t = i / 24;
+      return [13.9 - 2.9 * t, 12.5 - 15 * t + 4.8 * t * t, 4.3 + 5.84 * t];
+    });
+    tube(m, mooring, 0.22, braid, { n: 7 });
+    tube(m, Array.from({ length: 33 }, (_, i): P => [11 + 0.54 * Math.sin(i * Math.PI / 8), 2.35 - i * 0.032, 9.6 + 0.54 * Math.cos(i * Math.PI / 8)]), 0.21, braid, { n: 6 });
+    m.lamp(12.5, 8.4, 4.3, 0xffac70, 14, 2.1);
     // The feet of the Crown's stair, and a way up it that nobody recommends.
     tower(m, [2, 14], [-14, -2], Y, 28, { ties: [11.4, 21, 27.6], skip: (x, z) => x === 14 && z === -2 });
     m.box(14.6, Y, -2, 1.4, 27, 1, { ...timber, cell: 5 }, 'tb');
@@ -87,7 +110,7 @@ const shapes: Shapes = {
     tube(m, Array.from({ length: 13 }, (_, i) => line(i / 12)), 0.035, deco({ tint: k.hue.string }), { n: 4, caps: false });
     for (let i = 1; i < 14; i++) {
       const [x, y, z] = line(i / 14);
-      m.tri([x - 0.4, y - 0.02, z], [x, y - 1.05, z + 0.12], [x + 0.4, y + 0.06, z], { ...deco({ tex: 'greyfelt', tint: NOTE[i % 5], uv: 1, double: true }), sway: true });
+      m.tri([x - 0.4, y - 0.02, z], [x, y - 1.05, z + 0.12], [x + 0.4, y + 0.06, z], { ...deco({ tex: 'greyfelt', tint: i % 4 ? 0xffdfac : 0xe64826, uv: 1, double: true }), sway: true });
     }
   },
 
@@ -198,8 +221,9 @@ const shapes: Shapes = {
   },
 
   cardlock(m, r) {
-    base(m, r, { ...boards, cell: 1.6 });
-    shell(m, r, { w: row(r, 'w', { y: 1.4, w: 3.6, h: 10, power: 1 }), e: [{ at: -4, y: 1.4, w: 3.6, h: 10, power: 0.6 }] });
+    base(m, r, { ...boards, tint: 0x815e50, cell: 1.6 });
+    shell(m, r, { w: row(r, 'w', { y: 1.4, w: 3.6, h: 10, power: 0.36 }), e: [{ at: -4, y: 1.4, w: 3.6, h: 10, power: 0.4 }] },
+      { coat: { ...plaster, tint: 0x463638, glow: 0.18 } });
     lid(m, r);
     porches(m, r, ['ca-lock']);
     // A door with no handle, and a bell for an ear.
@@ -208,6 +232,29 @@ const shapes: Shapes = {
     r.mark('ear', -2.4, 3.6, -11);
     r.mark('bed', 7.2, 0, -8.6, -Math.PI / 2);
     lampHung(m, r, 6.6, 15.4, -8.4, 11.4, { reach: 9, power: 1.2 });
+    // An ear of copper pipe. Follow it from the little bell round
+    // the locked card and into the alcove over the bed.
+    const copper = deco({ tex: 'bellmetal', tint: 0xff8f43, glow: 0.79 });
+    const arc = Array.from({ length: 29 }, (_, j): P => {
+      const t = j * Math.PI / 28;
+      return [1.3 - 3.7 * Math.cos(t), 4.65 + 6.24 * Math.sin(t), -10.83 + 0.38 * Math.sin(t)];
+    });
+    tube(m, arc, 0.21, copper, { n: 7 });
+    const mouth = Array.from({ length: 18 }, (_, j): P => {
+      const a = j * Math.PI / 17;
+      return [5 + 4.03 * Math.sin(a * 0.55), 4.65 - 1.42 * Math.sin(a), -10.83 + 2.85 * (1 - Math.cos(a))];
+    });
+    tube(m, mouth, 0.21, copper, { n: 7 });
+    const [X, Y, Z] = mouth[17];
+    m.bar([X, Y, Z], [X - 1.4, Y - 0.8, Z], 0.23, copper, 10, 0.93);
+    m.bar([X - 1.39, Y - 0.79, Z], [X - 1.43, Y - 0.82, Z], 0.78, deco({ tint: 0x4e2420 }), 10);
+    for (const j of [4, 14, 24]) {
+      const [x, y, z] = arc[j];
+      m.bar([x, y, z], [x, y, -11.47], 0.15, deco(timber), 5);
+      m.lamp(x, y - 0.42, z + 0.3, 0xff9247, 8, 2.24);
+    }
+    k.runner(m, [[1.3, 0, -8.4], [1.3, 0, 8.2]], 2.35, { tint: 0xa0553b });
+    k.runner(m, [[2.475, 0, -7.4], [7.3, 0, -7.4]], 1.97, { tint: 0xa0553b });
     // Nobody is to make a noise at the ear by accident.
     quilt(m, -7, 11, -11.7, 5, furl(r, 6.6), 0, undefined, 1);
     quilt(m, 6.2, 13.4, -11.7, 6, furl(r, 6), 0, undefined, 2);
@@ -300,6 +347,24 @@ const shapes: Shapes = {
       m.bar([x * 0.96, y, z * 0.96], [x, y, z], 0.05, deco(timber), 4);
       pennant(m, x * 0.98, y, z * 0.98, 2.2 + (i % 3) * 0.6, x > 0 ? Math.PI - 0.5 : 0.5, NOTE[i % 5]);
     }
+    // Higher up, the mooring ties have frayed into long streaming
+    // ends. Each is still hitched round a cross timber.
+    for (const [x, y, z, side] of [[-12, 44, 0, 1], [12, 44, 12, -1], [0, 56, 12, -1], [12, 68, 0, -1], [-12, 56, -12, 1]]) {
+      for (let j = 0; j < 3; j++) {
+        const tie = deco({ tex: 'greyfelt', tint: j === 0 ? 0xffa500 : 0xffde90, glow: j === 0 ? 0.87 : 0.52, double: true });
+        const at = (t: number, e: number): P => [
+          x + side * (0.44 + 0.87 * j + t * (3.7 + 2 * j) + 1.16 * Math.sin(t * Math.PI * 2) + e * 0.32 * (1 - 0.78 * t)),
+          y - t * (11 + 2.2 * j) + 0.34 * e * t,
+          z + (z > 0 ? -1 : 1) * (t + Math.sin(t * 11 + j) * t * 0.85),
+        ];
+        for (let i = 0; i < 19; i++) m.quad(at(i / 19, -1), at(i / 19, 1), at((i + 1) / 19, 1), at((i + 1) / 19, -1), tie);
+      }
+    }
+    // Three hems mark the landings around Pim's tea.
+    for (const [x, y, z] of [[-9.2, 38, -10.4], [3.8, 40.4, -10.3], [10.3, 34, 9.3]]) {
+      m.box(x, y + 0.02, z, 3.6, 0.03, 0.48, deco({ tint: 0xffb317, glow: 0.83 }));
+    }
+    m.lamp(3.8, 42.5, -10.4, 0xffc976, 12, 2.1);
     // Pim's: a seat, a box to put one's feet on, and tea for nobody else.
     k.pew(m, 5.2, 40.4, -12.6, 1.7, { kneeler: false });
     m.box(2.6, 40.4, -12.8, 0.8, 0.5, 0.6, { tex: 'crate', tint: 0xa89070, solid: 'wood', cell: 2 }, 'b');
