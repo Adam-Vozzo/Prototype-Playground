@@ -13,7 +13,7 @@ export const undercroft: Live = (r) => {
   r.item('se-lint-moor', r.mark('se-lint-moor').at);
   r.prop('ring', [2, 20.4, -5], {});
   r.prop('ring', [14, 20, -2], {});
-  for (const at of [[-8.8, 0, 20.4], [-16, 0, 21.4], [14, 0, -18.4]] as const) r.prop('crate', [...at], { yaw: at[0] });
+  for (const at of [[-8.8, 0, 20.4], [-16, 0, 21.4], [12.4, 0, -11.8]] as const) r.prop('crate', [...at], { yaw: at[0] });
   r.prop('lint', [17.4, 0, -4]);
   r.prop('lint', [11.8, 0, 0.6]);
   r.read('se-down', r.mark('down').at.clone().add(new T.Vector3(0.6, 1, 0)), {
