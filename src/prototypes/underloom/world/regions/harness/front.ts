@@ -235,21 +235,34 @@ const shapes: Shapes = {
     // An ear of copper pipe. Follow it from the little bell round
     // the locked card and into the alcove over the bed.
     const copper = deco({ tex: 'bellmetal', tint: 0xff8f43, glow: 0.79 });
-    const arc = Array.from({ length: 29 }, (_, j): P => {
-      const t = j * Math.PI / 28;
-      return [1.3 - 3.7 * Math.cos(t), 4.65 + 6.24 * Math.sin(t), -10.83 + 0.38 * Math.sin(t)];
-    });
-    tube(m, arc, 0.21, copper, { n: 7 });
-    const mouth = Array.from({ length: 18 }, (_, j): P => {
-      const a = j * Math.PI / 17;
-      return [5 + 4.03 * Math.sin(a * 0.55), 4.65 - 1.42 * Math.sin(a), -10.83 + 2.85 * (1 - Math.cos(a))];
-    });
-    tube(m, mouth, 0.21, copper, { n: 7 });
-    const [X, Y, Z] = mouth[17];
-    m.bar([X, Y, Z], [X - 1.4, Y - 0.8, Z], 0.23, copper, 10, 0.93);
-    m.bar([X - 1.39, Y - 0.79, Z], [X - 1.43, Y - 0.82, Z], 0.78, deco({ tint: 0x4e2420 }), 10);
-    for (const j of [4, 14, 24]) {
-      const [x, y, z] = arc[j];
+    r.mark('spawn.ha-15', 7.4, 0.04, 9.3, -2.82);
+    // Carry one cross-section round the ear and flare it towards
+    // the listener. Adjacent curves share the tangent at each join.
+    const pipe: P[] = [[-2.4, 4.65, -10.83]];
+    function bend(b: P, c: P, end: P, count: number) {
+      const a = pipe[pipe.length - 1];
+      for (let i = 1; i <= count; i++) {
+        const t = i / count, u = 1 - t;
+        const at = (j: number) => a[j] * u ** 3 + 3 * b[j] * t * u * u + 3 * c[j] * t * t * u + end[j] * t ** 3;
+        pipe.push([at(0), at(1), at(2)]);
+      }
+    }
+    bend([-3.6, 8.3, -10.72], [-2.2, 11.2, -10.5], [1, 11.2, -10.5], 12);
+    bend([4.2, 11.2, -10.5], [4.38, 8.1, -10.86], [4.72, 5.94, -10.65], 12);
+    bend([5.06, 3.78, -10.44], [6.4, 3.06, -10.4], [7.84, 3.48, -9], 9);
+    bend([9.28, 3.9, -7.6], [8.38, 6.78, -7.2], [6.98, 6.14, -6.16], 10);
+    bend([6.28, 5.82, -5.64], [6.16, 5.31, -4.68], [5.92, 4.86, -3.68], 6);
+    tube(m, pipe, t => 0.21 + 1.07 * Math.max(0, (t * 49 - 43) / 6) ** 2, copper, { n: 10, caps: false });
+    // Curl the lip back inside the trumpet. Leave the throat in shadow.
+    const [X, Y, Z] = pipe[pipe.length - 1];
+    const mouth = (d: number): P => [X - d * 0.24, Y - d * 0.45, Z + d];
+    tube(m, [mouth(-0.08), mouth(0), mouth(0.085), mouth(0.12)], t => [1.24, 1.37, 1.33, 1.15][Math.round(t * 3)],
+      deco({ tex: 'bellmetal', tint: 0xffbb60, glow: 0.68, double: true }), { n: 10, caps: false });
+    tube(m, [mouth(0.12), mouth(-0.25), mouth(-0.64), mouth(-1.06)], t => 0.22 + 0.93 * (1 - t) ** 2,
+      deco({ tex: 'bellmetal', tint: 0x7e321d, glow: 0.12, double: true }), { n: 10, caps: false });
+    m.bar(mouth(-1.07), mouth(-1.01), 0.24, deco({ tint: 0x381b21 }), 10);
+    for (const j of [4, 12, 21]) {
+      const [x, y, z] = pipe[j];
       m.bar([x, y, z], [x, y, -11.47], 0.15, deco(timber), 5);
       m.lamp(x, y - 0.42, z + 0.3, 0xff9247, 8, 2.24);
     }
@@ -349,7 +362,7 @@ const shapes: Shapes = {
     }
     // Higher up, the mooring ties have frayed into long streaming
     // ends. Each is still hitched round a cross timber.
-    for (const [x, y, z, side] of [[-12, 44, 0, 1], [12, 44, 12, -1], [0, 56, 12, -1], [12, 68, 0, -1], [-12, 56, -12, 1]]) {
+    for (const [x, y, z, side] of [[-12, 44, 0, 1], [0, 44, 12, -1], [12, 56, 12, -1], [12, 68, 0, -1], [-12, 56, -12, 1]]) {
       for (let j = 0; j < 3; j++) {
         const tie = deco({ tex: 'greyfelt', tint: j === 0 ? 0xffa500 : 0xffde90, glow: j === 0 ? 0.87 : 0.52, double: true });
         const at = (t: number, e: number): P => [
@@ -360,10 +373,7 @@ const shapes: Shapes = {
         for (let i = 0; i < 19; i++) m.quad(at(i / 19, -1), at(i / 19, 1), at((i + 1) / 19, 1), at((i + 1) / 19, -1), tie);
       }
     }
-    // Three hems mark the landings around Pim's tea.
-    for (const [x, y, z] of [[-9.2, 38, -10.4], [3.8, 40.4, -10.3], [10.3, 34, 9.3]]) {
-      m.box(x, y + 0.02, z, 3.6, 0.03, 0.48, deco({ tint: 0xffb317, glow: 0.83 }));
-    }
+    // Leave the windward landings bare. Only the light picks out Pim's place.
     m.lamp(3.8, 42.5, -10.4, 0xffc976, 12, 2.1);
     // Pim's: a seat, a box to put one's feet on, and tea for nobody else.
     k.pew(m, 5.2, 40.4, -12.6, 1.7, { kneeler: false });
