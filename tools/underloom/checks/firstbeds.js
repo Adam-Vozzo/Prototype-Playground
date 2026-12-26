@@ -39,7 +39,6 @@ if (visit < rooms.length) {
   }
   if (visit === 1) {
     await d.start(rooms[visit], 'stair');
-    p.food = p.foodMax;
     await d.tap('use');
     for (let n = 0; !g.save.flags.nights && n < 120; n++) {
       await d.frame();

@@ -30,7 +30,7 @@ export async function pen(g: Loom, opts: { half?: number; high?: number; build?:
   }
   opts.build?.(m);
   await m.finish();
-  g.area = { ...g.area, sheltered: true, calm: 0, floor: -14, update: undefined, dispose: undefined, bounds: new T.Box3(V(-half, -2, -half), V(half, high, half)) };
+  g.area = { ...g.area, sheltered: true, floor: -14, update: undefined, dispose: undefined, bounds: new T.Box3(V(-half, -2, -half), V(half, high, half)) };
   g.solids.tick(1 / 60);
   g.bus.emit('area', { id: 'sampler' }); // fires out, bells quiet
   return societyOf(g);

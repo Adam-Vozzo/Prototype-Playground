@@ -451,7 +451,10 @@ async function lens() {
   await page.keyboard.up('KeyQ');
   await step(4);
   ok('the lens comes down and the slip lingers', !(await see('.is-lens .ul-lens')) && (await see('.ul-slip.is-in')));
-  // how long a reading takes, for a thing and for an animal: the lens is held on it with nothing else about
+  // Only time the test bell. A passer-by can otherwise take the lens for a reading of its own.
+  await js(() => {
+    for (const e of window.__loom.things.all) if (e !== window.E && e.scan) e.scan = undefined;
+  });
   for (const [what, want] of [
     ['thing', 0.8],
     ['creature', 1.8],
@@ -530,7 +533,7 @@ async function hints() {
       const on = {};
       const player = {
         pos: new V(), vel: new V(), yaw: 0, move: 'ground', moveTime: 9, grounded: true, wallNormal: null, attack: null, aiming: false, lock: null, line: null, pole: null, reach: null, using: null,
-        carrying: null, crouch: false, sprint: false, seizedBy: null, hp: 5, hpMax: 5, thread: 9, food: 3, foodMax: 8, foodSleep: 4, pins: 3, pinsMax: 3, stitches: new Set(['running', 'tacking', 'bell', 'catch']), has(k) { return this.stitches.has(k); },
+        carrying: null, crouch: false, sprint: false, seizedBy: null, hp: 5, hpMax: 5, thread: 9, pins: 3, pinsMax: 3, stitches: new Set(['running', 'tacking', 'bell', 'catch']), has(k) { return this.stitches.has(k); },
       };
       const g = {
         player,
@@ -541,7 +544,6 @@ async function hints() {
         things: { all: [player] },
         solids: { sight: () => true, ray: (from, dir) => (dir.y < 0 ? { surface: 'stone', normal: new V(0, 1, 0) } : null) },
         tuning: window.__loom.tuning,
-        cycle: { phase: 'calm' },
         area: { id: 'sampler', sheltered: false },
       };
       const host = document.createElement('div'),
@@ -559,7 +561,7 @@ async function hints() {
       return { g, p: player, run, up, seen, hints };
     }
     // Marks lessons as already known, so only the one in question can speak.
-    const all = ['struggle', 'toll', 'move', 'look', 'jump', 'strike', 'wall', 'ledge', 'pole', 'swim', 'plunge', 'glide', 'line', 'line-pin', 'line-pull', 'pin', 'recall', 'mend', 'lock', 'crouch', 'lens', 'eat', 'sleep', 'dash', 'run', 'slide'];
+    const all = ['struggle', 'move', 'look', 'jump', 'strike', 'wall', 'ledge', 'pole', 'swim', 'plunge', 'glide', 'line', 'line-pin', 'line-pull', 'pin', 'recall', 'mend', 'lock', 'crouch', 'lens', 'sleep', 'dash', 'run', 'slide'];
     const only = (w, id) => all.forEach((k) => k !== id && (w.g.save.flags['hint:' + k] = 1));
     const walk = (w, m) => ((w.p.vel.x = 6), w.run(m / 6), (w.p.vel.x = 0));
     const soft = { surface: 'cork', normal: new V(1, 0, 0) };
@@ -567,7 +569,6 @@ async function hints() {
     // id: [make its moment, unmake it]
     const moments = {
       struggle: [(w) => (w.p.seizedBy = beast(1)), (w) => (w.p.seizedBy = null)],
-      toll: [(w) => (w.g.cycle.phase = 'toll'), (w) => (w.g.cycle.phase = 'calm')],
       move: [() => {}, (w) => walk(w, 4)],
       look: [(w) => walk(w, 2.5), (w) => ((w.g.input.look.x = 0.3), w.run(1), (w.g.input.look.x = 0))],
       jump: [(w) => walk(w, 8), (w) => (jump(w), jump(w))],
@@ -587,8 +588,7 @@ async function hints() {
       lock: [(w) => ((w.p.attack = { kind: 'slash1' }), w.run(0.1), (w.p.attack = null), w.g.things.all.push(beast(5))), (w) => ((w.p.lock = w.g.things.all[1]), w.run(0.1), (w.p.lock = null))],
       crouch: [(w) => w.g.things.all.push(beast(12)), (w) => ((w.p.crouch = true), w.run(0.1), (w.p.crouch = false))],
       lens: [(w) => (walk(w, 15), w.g.things.all.push(thing('nib', 5, 0, ['creature'], { scan: () => ({ tone: 'alive' }) }))), (w) => w.g.bus.emit('scan', {})],
-      eat: [(w) => w.g.things.all.push(thing('crumb', 1, 0, ['food'])), (w) => w.g.bus.emit('eat', { who: w.p })],
-      sleep: [(w) => ((w.p.food = 5), w.g.things.all.push(thing('shelter', 3, 0, ['shelter']))), (w) => w.g.bus.emit('sleep', {})],
+      sleep: [(w) => ((w.p.hp = 4), w.g.things.all.push(thing('shelter', 3, 0, ['shelter']))), (w) => w.g.bus.emit('sleep', {})],
       dash: [(w) => (jump(w), jump(w), walk(w, 23)), (w) => w.g.bus.emit('dash', {})],
       run: [(w) => (w.g.bus.emit('dash', {}), walk(w, 46)), (w) => ((w.p.sprint = true), w.run(0.1), (w.p.sprint = false))],
       slide: [(w) => (w.p.sprint = true), (w) => ((w.p.sprint = false), (w.p.move = 'slide'), w.run(0.1), (w.p.move = 'ground'))],
@@ -627,14 +627,14 @@ async function hints() {
 
     // Undone, a lesson goes by itself; many moments at once still speak one at a time.
     const busy = world();
-    for (const k of ['strike', 'line', 'eat', 'mend', 'crouch', 'lens']) moments[k][0](busy);
+    for (const k of ['strike', 'line', 'sleep', 'mend', 'crouch', 'lens']) moments[k][0](busy);
     busy.run(150);
     out.crowd = { shown: busy.seen.length, different: new Set(busy.seen).size, up: !!busy.up() };
 
     // Being hunted: only what helps in a fight, and a prompt that was up gets out of the way and comes back later.
     const f = world();
-    only(f, 'eat');
-    moments.eat[0](f);
+    only(f, 'sleep');
+    moments.sleep[0](f);
     f.run(4);
     const b = beast(6, { target: f.p, menace: 0.9 });
     const before = f.up();
@@ -649,8 +649,8 @@ async function hints() {
     // Strike pushes in when something is after you.
     const r = world();
     only(r, 'strike');
-    delete r.g.save.flags['hint:eat'];
-    moments.eat[0](r);
+    delete r.g.save.flags['hint:sleep'];
+    moments.sleep[0](r);
     r.run(4);
     r.g.things.all.push(beast(6, { target: r.p, menace: 0.9 }));
     r.run(0.4);
@@ -668,16 +668,7 @@ async function hints() {
     s.run(0.04);
     out.blink = { soon, gone: !s.up(), again: !s.g.save.flags['hint:struggle'] };
 
-    // The clock also asks for a Toll hint by the same name; and a hint nobody could show goes stale.
-    const t = world();
-    only(t, 'toll');
-    t.run(4);
-    t.g.cycle.phase = 'toll';
-    t.hints.show('toll', 'The Toll, again.');
-    t.run(14);
-    t.g.cycle.phase = 'calm';
-    t.run(20);
-    out.toll = t.seen;
+    // A hint nobody could show goes stale.
     const q = world();
     only(q, '');
     q.hints.show('late', 'About right now.');
@@ -715,7 +706,6 @@ async function hints() {
   ok('a fight clears a prompt that is no help, which comes back after', !!res.fight.before && !res.fight.during && res.fight.after === res.fight.before, res.fight);
   ok('being attacked brings the strike lesson at once', /Strike/.test(res.rush), res.rush);
   ok('caught for a blink: prompt at once, gone at once, not counted', /Caught/.test(res.blink.soon) && res.blink.gone && res.blink.again, res.blink);
-  ok('the Toll is taught once', res.toll.length === 1, res.toll);
   ok('a hint whose moment has passed is dropped', !res.stale.length, res.stale);
 
   ok('the line is taught only for what it would take, on screen, by its right name', !res.ring['out of reach'] && !res.ring['off screen'] && /at the cable/.test(res.ring.cable), res.ring);
@@ -724,7 +714,7 @@ async function hints() {
   // The two the playtest found, in the real game.
   const known = (ids) => o.js((ids) => ids.forEach((k) => (window.__loom.save.flags['hint:' + k] = 1)), ids);
   const says = () => o.js(() => { const e = document.querySelector('.ul-hint'); return e.classList.contains('is-in') && !e.classList.contains('is-off') ? e.textContent : ''; });
-  await known(['move', 'look', 'jump', 'line', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep']);
+  await known(['move', 'look', 'jump', 'line', 'lens', 'crouch', 'dash', 'pin', 'sleep']);
   await o.js(() => {
     const g = window.__loom,
       p = g.player;
@@ -800,7 +790,7 @@ async function words() {
   const { js, step } = o;
   await js(() => {
     const g = window.__loom;
-    for (const k of ['move', 'look', 'jump', 'strike', 'line', 'line-pull', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep', 'recall']) g.save.flags['hint:' + k] = 1;
+    for (const k of ['move', 'look', 'jump', 'strike', 'line', 'line-pull', 'lens', 'crouch', 'dash', 'pin', 'sleep', 'recall']) g.save.flags['hint:' + k] = 1;
     window.words = (sel) => document.querySelector(sel)?.textContent ?? '';
     window.key = (a, s) => (g.input.press(a), g.run(s), g.input.press(a, false), g.run(0.1));
   });

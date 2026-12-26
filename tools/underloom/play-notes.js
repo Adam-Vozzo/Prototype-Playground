@@ -46,7 +46,6 @@ function hook(g) {
   on('talk', (e) => say('on', { what: `${e.open ? 'talks to' : 'done with'} ${e.who?.name ?? e.who?.kind}` }));
   on('death', (e) => e.who === g.player && say('on', { what: `DIED, ${e.cause}${e.by ? ', by ' + (e.by.name ?? e.by.kind) : ''}` }));
   on('hit', (e) => e.target === g.player && say('on', { what: `hurt by ${e.hit.by?.name ?? e.hit.by?.kind ?? e.hit.kind}, ${g.player.hp} left` }));
-  on('cycle', (e) => say('on', { what: `the loom: ${e.phase}` }));
   on('boss', (e) => e.state !== 'fight' && say('on', { what: `${e.name}: ${e.state} ${e.phase}` }));
   on('sleep', () => say('on', { what: 'slept' }));
   on('scan', (e) => e.first && say('on', { what: `read ${e.card?.title}` }));

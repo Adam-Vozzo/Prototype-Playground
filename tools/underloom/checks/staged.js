@@ -25,12 +25,12 @@ p.place(V(0, 0.05, 300), Math.PI);
 const played = [];
 const w = await ecosystem(g, { counts: { nib: 0 }, bounds: g.area.bounds, dens: { nib: [V(12, 0.05, 12)] }, still: true, staged: parts.map(cast), played: (c) => played.push(c.part.at) });
 const who = (at) => s.creatures.find((c) => c.trailhead.distanceTo(marks[at][0]) < 0.3);
-const [jaw, food, bed] = ['jaw', 'nib', 'bed'].map(who);
-expect(jaw && food && bed, 'not everybody is where their part begins');
+const [jaw, prey, bed] = ['jaw', 'nib', 'bed'].map(who);
+expect(jaw && prey && bed, 'not everybody is where their part begins');
 
 /* Nobody has come yet: they are at it already, and it doesn't move on. */
 g.run(8, () => p.pos.z < 200 && p.place(V(0, 0.05, 300), 0));
-out.waiting = [jaw, food, bed].map((c) => c.act + ' ' + c.doing);
+out.waiting = [jaw, prey, bed].map((c) => c.act + ' ' + c.doing);
 expect(jaw.pos.distanceTo(marks.jaw[0]) < 0.6 && bed.act === 'sleep' && bed.asleep, 'they began without the hero');
 
 /* He stands in the door. */
@@ -41,7 +41,7 @@ let t = 0,
   noticed = false;
 for (; t < 30 && !jaw.meals; t += DT) {
   g.run(DT);
-  told ||= jaw.menace > 0.5 && jaw.target === food;
+  told ||= jaw.menace > 0.5 && jaw.target === prey;
   noticed ||= jaw.target === p || jaw.known.some((k) => k.who === p && k.ghost.visible);
 }
 eaten = t;

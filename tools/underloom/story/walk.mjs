@@ -47,21 +47,18 @@ let converse;
 /** Extra things that may be true at any time: what they carry, how they are, what they've done. Each is tried by itself and in pairs. */
 export const moods = [
   ['plain', () => {}],
-  ['hungry', (s, o) => (o.body.food = 1)],
-  ['full', (s, o) => (o.body.food = 6)],
   ['hurt', (s, o) => (o.body.hp = 1)],
   ['cold', (s, o) => (o.body.cold = 0.8)],
   ['rich', (s, o) => ((s.lint = 400), (o.body.lint = 400))],
   ['carrying a Nib', (s, o) => (o.arms = { kind: 'nib', hp: 1, vel: { set() {} }, pos: {} })],
   ['carrying a neighbour', (s, o) => (o.arms = { kind: 'nib', hp: 1, resident: true, name: 'Dot', vel: { set() {} } })],
   ['struck them', (s, o, who) => (s.flags['hit.' + who] = (s.flags['forgave.' + who] ?? 0) + 1)],
-  ['during the Toll', (s, o) => (o.phase = 'toll')],
-  ...['bite', 'fall', 'beat', 'burn', 'shock', 'cut', 'crush', 'drown', 'cold'].map((c) => ['died of ' + c, (s) => ((s.flags.deaths = (s.flags.deaths ?? 0) + 1), (s.flags['death.' + c] = 1), (s.story = { died: { cause: c, by: { bite: 'shuttlejaw', cut: 'shears', crush: 'fleece' }[c] ?? '', room: 'drifts.walk' } }))]),
+  ...['bite', 'fall', 'burn', 'shock', 'cut', 'crush', 'drown', 'cold'].map((c) => ['died of ' + c, (s) => ((s.flags.deaths = (s.flags.deaths ?? 0) + 1), (s.flags['death.' + c] = 1), (s.story = { died: { cause: c, by: { bite: 'shuttlejaw', cut: 'shears', crush: 'fleece' }[c] ?? '', room: 'drifts.walk' } }))]),
   ['died a lot', (s) => ((s.flags.deaths = 9), (s.flags['death.fall'] = 4))],
   ['been to the Sampler', (s) => ((s.flags['been.sampler'] = 2), (s.flags['gate.sampler'] = 1))],
   ['read a great deal', (s) => { for (let i = 0; i < 22; i++) s.log['x' + i] = {}; }],
   ['many notions', (s) => Object.assign(s.notions, { felt: 1, button: 1, thimble: 1, bobbin: 1, wax: 1, chalk: 1 })],
-  ['ate Nibs', (s) => (s.flags['killed.nib'] = 11)],
+  ['killed Nibs', (s) => (s.flags['killed.nib'] = 11)],
   ['killed Fleeces', (s) => (s.flags['killed.fleece'] = 3)],
   ['slept', (s) => (s.flags.nights = 3)],
 ];
@@ -78,7 +75,7 @@ export function everything({ each, only, tries = 2, skips = [[], ['Harness', 'th
           if (skip.includes(path[n][0])) continue;
           for (let t = 0; t < tries; t++) {
             const s = saveAt(n, skip),
-              o = { reads, body: {}, arms: null, phase: 'calm' };
+              o = { reads, body: {}, arms: null };
             extra?.(s, n, t);
             if (!there(make(s, room), who, room)) break;
             const list = t === 0 ? [moods[0]] : [moods[Math.floor(rnd() * moods.length)], moods[Math.floor(rnd() * moods.length)]];
@@ -125,7 +122,7 @@ export function playthrough(n, { each, reads = new Set(), skips = [] } = {}) {
       for (const room of roomsOf(who)) {
         if (rnd() < 0.2) continue;
         for (let v = 1 + Math.floor(rnd() * 5); v > 0; v--) {
-          const o = { reads, body: {}, arms: null, phase: 'calm' };
+          const o = { reads, body: {}, arms: null };
           if (rnd() < 0.35) moods[Math.floor(rnd() * moods.length)][1](s, o, who);
           const game = make(s, room, o);
           if (!there(game, who, room)) break;

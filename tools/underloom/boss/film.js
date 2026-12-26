@@ -10,7 +10,7 @@
 const q = new URLSearchParams(location.hash.split('?')[1]), who = q.get('who'), room = q.get('real'), door = q.get('at'), kit = (q.get('knows') ?? 'running').split(/[+ ]/);
 const { fightOf } = await import('/src/prototypes/underloom/bosses/index.ts'), { play } = await import('/src/prototypes/underloom/bosses/bot.ts'), { random } = await import('/src/prototypes/underloom/look/paint.ts');
 const d = await drive({ god: false, budget: 900 }), { p } = d;
-Object.assign(g.save, { events: { '#opened': 1, '#tuned': 1, '#firsttoll': 1 }, taken: {} });
+Object.assign(g.save, { events: { '#opened': 1, '#tuned': 1 }, taken: {} });
 p.lent = false; p.stitches = new Set(kit.filter((k) => k !== '-')); p.hpMax = p.hp = +(q.get('hp') ?? 5);
 const N = +(q.get('n') ?? 24), cols = +(q.get('cols') ?? 4), W = 480, H = 270, every = +(q.get('every') ?? 3), from = +(q.get('from') ?? 0);
 const c = document.createElement('canvas'); c.width = W * cols; c.height = H * Math.ceil(N / cols); const x = c.getContext('2d'); let n = 0, t = 0, next = from;

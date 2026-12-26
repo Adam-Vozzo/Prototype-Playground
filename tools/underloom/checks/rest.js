@@ -4,14 +4,12 @@
  *
  *   node tools/underloom/shot.mjs --query proof=1 --visits 2 --script tools/underloom/checks/rest.js
  *   ... --query "proof=1&part=2", 3 and 4, one visit each:
- *           the awkward places: during a Toll, in a boss's room, on a lift; in a doorway, over water, behind a door that shuts; left
- *           lying while a Beat goes over
+ *           the awkward places: in a boss's room, on a lift; in a doorway, over water, behind a door that shuts; left lying overnight
  *
  * `failed` should say 'nothing'. `control` is the longest time from the blow to being able to move, in seconds, as a player would feel it:
  * the fall and the fades as they are written, plus the real time it took to have the room there.
  */
 const p = g.player,
-  w = g.world,
   failed = [],
   told = [];
 const expect = (ok, what) => void (ok || failed.push(what));
@@ -48,8 +46,7 @@ const title = () => document.querySelector('.ul-title-name')?.textContent + ' / 
 let control = 0;
 /** One blow, and everything after it until the hero can be moved again. */
 async function die(kind = 'bite') {
-  const lint = p.lint,
-    food = p.food;
+  const lint = p.lint;
   p.pins = Math.max(0, p.pins - 1);
   g.input.virtual.y = 0;
   let loaded = 0,
@@ -71,7 +68,7 @@ async function die(kind = 'bite') {
   expect(up, 'never woke');
   // Lying there, the pause of the blow, the fade out as measured with what was behind it, the fade in.
   control = Math.max(control, 1.25 + 0.25 + (loaded - began) / 1000 + 0.24);
-  expect(p.hp === p.hpMax && p.pins === p.pinsMax && p.food === food, `woke with ${p.hp}/${p.hpMax} health, ${p.pins}/${p.pinsMax} pins, ${p.food} food instead of ${food}`);
+  expect(p.hp === p.hpMax && p.pins === p.pinsMax, `woke with ${p.hp}/${p.hpMax} health, ${p.pins}/${p.pinsMax} pins`);
   expect(p.lint === lint - Math.floor(lint / 2), `had ${lint} lint, woke with ${p.lint}`);
   await wait(() => p.grounded && p.move === 'ground', 3);
   await wait(() => false, 0.3);
@@ -109,9 +106,9 @@ if (!visit) {
   await g.go('world', 'proof.porch:start');
   await wait(() => !g.ui.busy && p.grounded, 5);
 }
+const w = g.world;
 if (part === 1 && visit === 0) {
   // Sleep in the bed, by its own prompt.
-  p.food = 6;
   p.hp = 2;
   p.pins = 0;
   const bed = g.things.all.find((e) => e.planned === 'porch');
@@ -119,7 +116,7 @@ if (part === 1 && visit === 0) {
   await walk(597.6, 0.2, 0, 6);
   bed.interact.use(g);
   expect(await wait(() => p.hp === p.hpMax && !g.ui.busy, 12), 'slept and did not mend');
-  expect(g.save.bedRoom === 'proof.porch' && g.save.spawn === 'porch' && p.food === 2, `the bed was not noted: ${g.save.bedRoom}:${g.save.spawn}`);
+  expect(g.save.bedRoom === 'proof.porch' && g.save.spawn === 'porch', `the bed was not noted: ${g.save.bedRoom}:${g.save.spawn}`);
   // Out through two doors, and die in the open.
   await walk(612, 0, 0);
   await walk(620, 0, -3);
@@ -174,7 +171,6 @@ if (part === 1 && visit === 0) {
   // Sleeping rough, as beside a Fleece.
   await g.go('world', 'proof.yard:proof-shutter');
   await walk(624, 0, -12);
-  p.food = 6;
   const { rest } = await import('/src/prototypes/underloom/sim/rest.ts');
   let ok = null;
   const lay = p.pos.clone();
@@ -194,19 +190,6 @@ const go = async (where) => {
 };
 if (part > 1) Object.assign(g.save, { bedRoom: 'proof.porch', spawn: 'porch' });
 if (part === 2) {
-  // In the middle of a Beat, out of doors.
-  await go('proof.yard:proof-shutter');
-  await walk(626, 0, -12);
-  purse(20);
-  g.cycle.call();
-  await wait(() => g.cycle.phase === 'beat', 60);
-  const left = await wait(() => p.hp <= 0, 60);
-  expect(left, 'stood out in the Beat and lived');
-  await wait(() => p.hp > 0 && !g.ui.busy, 30);
-  expect(g.cycle.phase === 'calm' && g.cycle.left > 100, `woke with the cycle at ${g.cycle.phase}, ${g.cycle.left}`);
-  here('proof.porch');
-  lies('proof.yard', 'pressed flat');
-  told.push(title());
   // Killed by whatever lives in a boss's room: it lies outside, unless the thing is dead already.
   const loft = w.atlas.rooms.get('proof.loft').plan;
   loft.role = 'boss';
@@ -301,42 +284,20 @@ if (part === 3) {
   g.unpick();
 }
 if (part === 4) {
-  // Left lying while a Beat goes over: it is by the bed next time, and nobody sees it move.
+  // Left lying all day, it stays put until the hero sleeps.
   const f = g.save.flags,
     foot = () => knot()?.pos.distanceTo(w.sites.get('proof.porch').area.spawns.porch.pos) ?? 99;
-  const beat = async () => {
-    g.cheats.god = true;
-    g.cycle.call();
-    for (const phase of ['toll', 'beat', 'hush']) {
-      expect(await wait(() => g.cycle.phase === phase, 3), `the Beat stuck before ${phase}`);
-      g.cycle.left = 0.1;
-    }
-    await wait(() => g.cycle.phase === 'calm', 3);
-    g.cheats.god = false;
-  };
   await go('proof.yard:proof-shutter');
   await walk(626, 0, -12);
   purse(30);
   await die();
-  lies('proof.yard', 'before the Beat');
-  await beat();
-  expect(g.save.knotRoom === 'proof.yard' && f['knot.due'], 'it was fetched into a room they were standing in');
   await go('proof.loft:start');
-  await wait(() => g.save.knotRoom === 'proof.porch', 3);
+  w.life.update(480);
+  await wait(() => false, 3);
   await go('proof.porch:proof-arch');
-  lies('proof.porch', 'after the Beat');
-  expect(foot() < 3 && f['knot.neat'], `it should be at the foot of the bed, and is ${foot()} m off`);
-  await fetch('after the Beat');
-  // The same, broke: dying again must not lose it. And asleep, which is a Beat too.
-  await go('proof.yard:proof-shutter');
-  await walk(626, 0, -12);
-  purse(24);
-  await die();
   lies('proof.yard', 'before sleeping');
-  p.food = 9;
   g.things.all.find((e) => e.planned === 'porch').interact.use(g);
-  await wait(() => g.ui.busy, 2);
-  await wait(() => !g.ui.busy, 8);
+  expect(await wait(() => f.nights === 1, 20), 'the night did not end');
   lies('proof.porch', 'after sleeping');
   expect(foot() < 3 && f['knot.neat'], `after sleeping it is ${foot()} m from the bed`);
   await go('proof.yard:proof-shutter');

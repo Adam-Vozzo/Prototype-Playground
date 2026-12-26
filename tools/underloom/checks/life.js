@@ -1,9 +1,9 @@
 /**
- * The head counts, without a browser: hundreds of Beats over the whole plan.
+ * The head counts, without a browser: hundreds of steps over the whole plan.
  *
- *   node tools/underloom/checks/life.js [--beats 200] [--runs 6] [--room thrums.warrens]
+ *   node tools/underloom/checks/life.js [--steps 200] [--runs 6] [--room thrums.warrens]
  *
- * Left alone: no kind dies out, none overruns. A room emptied: how much its neighbours feel it, and how many Beats until it is itself
+ * Left alone: no kind dies out, none overruns. A room emptied: how much its neighbours feel it, and how many steps until it is itself
  * again. Its hunters killed: how the hunted do. The room in the running game is checks/life-room.js.
  */
 import { dirname, join } from 'node:path';
@@ -19,7 +19,7 @@ const { regions } = await load('world/plan/index.ts');
 const { beat, meant: belongs, hardness } = await load('world/life.ts');
 const { web } = await load('fauna/web.ts');
 const atlas = new Atlas(regions),
-  BEATS = +opt('beats', 200),
+  STEPS = +opt('steps', opt('beats', 200)),
   RUNS = +opt('runs', 6),
   failed = [];
 const expect = (ok, what) => void (ok || failed.push(what));
@@ -59,7 +59,7 @@ for (let run = 0; run < RUNS; run++) {
   const heads = {},
     // Half of the time as planned, half with all four Hands gone and strangers about.
     g = ground(run + 1, { hands: run % 2 ? 4 : 1 });
-  for (let b = 0; b < BEATS; b++) {
+  for (let b = 0; b < STEPS; b++) {
     stir(heads);
     const t = performance.now();
     beat(heads, g);
@@ -118,13 +118,13 @@ function emptied(id, runs = 200) {
     }
     back += (done || 40) / runs;
   }
-  return { room: id, had, 'beats till 3/4 back': round(back), back: curve.slice(0, 10).map((n) => round(n)).join(' '), 'next door had': hadNext, 'next door': beside.slice(0, 10).map((n) => round(n)).join(' ') };
+  return { room: id, had, 'steps till 3/4 back': round(back), back: curve.slice(0, 10).map((n) => round(n)).join(' '), 'next door had': hadNext, 'next door': beside.slice(0, 10).map((n) => round(n)).join(' ') };
 }
 const empties = (opt('room') ? [opt('room')] : alive.filter((r) => r.plan.role !== 'boss' && sum(r.plan.life) >= 3).map((r) => r.id)).map((id) => emptied(id, opt('room') ? 400 : 60));
 const mean = (l) => l.reduce((a, n) => a + n, 0) / l.length;
-const slow = empties.map((e) => e['beats till 3/4 back']);
-expect(mean(slow) > 2 && mean(slow) < 9, `an emptied room takes ${round(mean(slow))} Beats on average`);
-for (const e of empties) expect(e['beats till 3/4 back'] < 16, `${e.room} takes ${e['beats till 3/4 back']} Beats to come back`);
+const slow = empties.map((e) => e['steps till 3/4 back']);
+expect(mean(slow) > 2 && mean(slow) < 9, `an emptied room takes ${round(mean(slow))} steps on average`);
+for (const e of empties) expect(e['steps till 3/4 back'] < 16, `${e.room} takes ${e['steps till 3/4 back']} steps to come back`);
 const felt = empties.filter((e) => e['next door had']).map((e) => Math.min(...e['next door'].split(' ').map(Number)) / e['next door had']);
 
 /* ---- its hunters killed ---- */
@@ -174,14 +174,14 @@ if (args.includes('--table')) console.table(Object.values(hours));
 
 /* ---- one player ---- */
 {
-  // Forty rooms seen, one of them emptied every other Beat.
+  // Forty rooms seen, one of them emptied every other step.
   const heads = {},
     seen = new Set(alive.slice(0, 40).map((r) => r.id)),
     g = ground(77, { seen: (id) => seen.has(id) }),
     list = [...seen];
   let strange = 0,
     spent = 0;
-  for (let b = 0; b < BEATS; b++) {
+  for (let b = 0; b < STEPS; b++) {
     if (b % 2) heads[list[(g.rand() * list.length) | 0]] = {};
     for (const id of list) if (b % 2 && heads[id] && !Object.keys(heads[id]).length) heads[id] = Object.fromEntries(Object.keys(plan(id)).map((s) => [s, 0]));
     const t = performance.now();
@@ -190,7 +190,7 @@ if (args.includes('--table')) console.table(Object.values(hours));
     for (const id of Object.keys(heads)) if (!seen.has(id)) for (const s of Object.keys(heads[id])) if (!(s in plan(id))) strange++;
   }
   expect(!strange, 'strangers in rooms nobody has looked at yet');
-  console.log(JSON.stringify({ failed: failed.length ? [...new Set(failed)] : 'nothing', 'ms a Beat, all rooms': round(worst, 2), 'the first': round(most, 2), 'for one player': round(spent, 2), 'fullest room': full, 'emptied: Beats till 3/4 back': { average: round(mean(slow)), least: Math.min(...slow), most: Math.max(...slow) }, 'next door, at the lowest': round(mean(felt), 2), 'save, bytes': JSON.stringify(heads).length, 'rooms in it': Object.keys(heads).length }, null, 1));
+  console.log(JSON.stringify({ failed: failed.length ? [...new Set(failed)] : 'nothing', 'ms a step, all rooms': round(worst, 2), 'the first': round(most, 2), 'for one player': round(spent, 2), 'fullest room': full, 'emptied: steps till 3/4 back': { average: round(mean(slow)), least: Math.min(...slow), most: Math.max(...slow) }, 'next door, at the lowest': round(mean(felt), 2), 'save, bytes': JSON.stringify(heads).length, 'rooms in it': Object.keys(heads).length }, null, 1));
 }
 if (args.includes('--table') || opt('room')) {
   console.table(empties);

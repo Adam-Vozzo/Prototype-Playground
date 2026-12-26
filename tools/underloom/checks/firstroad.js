@@ -10,7 +10,7 @@ p.lent = false;
 p.stitches.clear();
 g.save.stitches = [];
 await d.wait(60);
-expect(p.hp === p.hpMax && g.cycle.phase === 'calm', 'a quiet minute at the foot of the comb');
+expect(p.hp === p.hpMax, 'a quiet minute at the foot of the comb');
 // Breaking free hits the Tangle. Let it finish one hold before the last escape kills it.
 for (const how of ['wait', 'jump', 'strike', 'dash', 'use', 'line', 'aim', 'crouch', 'mend', 'lock', 'stick']) {
   put(12.1, 13.3, 7.1);
@@ -49,36 +49,31 @@ async function jump(x, y, z, dx, dz, below) {
   out.push([w.here.id, 'land', d.at.toArray().map((n) => +n.toFixed(1))]);
 }
 await jump(12.1, 13.3, 4, -8, 0, 5);
-for (const how of ['turn back', 'straight on', 'in the middle', 'sleep']) {
-  delete g.save.events['#firsttoll'];
+for (const how of ['turn back', 'straight on', 'sleep']) {
   await d.start('thrums.stair', 'th-2');
   await d.go([[-5, 0, -10], [-5, 0, 9.5], [-10, 0, 9.5], [-10, 8.5, -10]]);
-  expect(g.cycle.phase === 'toll' && g.cycle.left <= 24, 'first warning');
   const t = d.time, hp = p.hp;
   if (how === 'turn back') {
     await jump(-7.5, 8.6, -7.5, 4, 9, 5);
     await d.door('th-2');
     expect(w.here.id === 'thrums.combings', 'back through the arch');
-  } else if (how === 'in the middle') put(0, 0.1, 0);
-  else {
+  } else {
     await d.go([[10, 17, -10], [10, 25.5, 10], [4, 25.5, 10], [4, 34, -10]]);
     if (how === 'straight on') {
       await d.door('th-3');
-      expect(w.here.id === 'thrums.knot' && g.cycle.phase === 'toll', 'into Knot before the Beat');
+      expect(w.here.id === 'thrums.knot', 'into Knot');
     } else {
       await d.go([[2.6, 34, -10.6]]);
-      p.food = p.foodMax;
       await d.tap('use');
       // The fade runs on the page clock. Don't set out again in the middle of it.
       for (let n = 0; !g.save.flags.nights && n < 120; n++) {
         await d.frame();
         await new Promise((r) => setTimeout(r, 25));
       }
-      expect(g.save.flags.nights && g.save.bedRoom === 'thrums.stair' && p.hp === p.hpMax && p.food < p.foodMax, 'rest and mend');
+      expect(g.save.flags.nights && g.save.bedRoom === 'thrums.stair' && p.hp === p.hpMax, 'rest and mend');
     }
   }
-  expect(await d.until(() => g.cycle.phase === 'calm', 55), 'quiet again');
-  expect(g.save.events['#firsttoll'] && d.time - t < 60 && p.hp >= hp, how);
+  expect(p.hp >= hp, how);
   out.push([how, +(d.time - t).toFixed(1), p.hp, w.here.id]);
 }
 p.stitches.add('running');
@@ -117,13 +112,6 @@ expect(p.hp === landing - 1 && d.at.z < -12, 'back on the landing after a fall')
 const before = p.hp;
 await jump(18, 4.6, 0, 0, 7, 5);
 expect(p.hp < before && p.hp > 0 && d.at.y > 4, 'back on the beam after a fall');
-put(7, 4.6, -4);
-await d.wait(0.5);
-const hp = p.hp;
-expect(!g.cycle.covered(p.pos), 'under open sky');
-g.cycle.call();
-expect(await d.until(() => p.hp < hp, g.tuning.toll.warn + 4) && g.cycle.phase === 'beat', 'the reed strikes in the open');
-out.push(['under open sky', hp, p.hp]);
 await d.start('selvage.town', 'th-gate');
 await jump(0, 5.3, -15, 0, 8, 3);
 return d.report({ out });
