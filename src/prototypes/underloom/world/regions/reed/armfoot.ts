@@ -2,7 +2,7 @@
  * of a great rocking wheel. Its throw is one stroke of the Reed. */
 import { beam, c, deco, gallery, k, swordarm, tau, tube, turned, type Kit, type Mason, type P } from './comb';
 
-const blue = { ...k.cast, tint: 0x546480, glow: 0.3, cell: 4 };
+const blue = { ...k.cast, tint: 0x94afce, glow: 0.51, cell: 4 };
 const enamel = deco({ tex: 'reediron', tint: 0xeee9d2, glow: 0.64 });
 const brass = deco({ tex: 'bellmetal', tint: 0xe8b478, glow: 0.49, double: true });
 const night = deco({ tex: 'blackoak', tint: 0x635167, glow: 0.32 });
@@ -109,7 +109,7 @@ function shelter(m: Mason, r: Kit) {
 export function armfoot(m: Mason, r: Kit) {
   gates(m, r);
   swordarm(m, r, 0);
-  r.mark('spawn.re-arm', 13.27, 0.03, -1.18, -1.43);
+  r.mark('spawn.re-arm', 11.34, 0.03, -2.58, -1.17);
   r.mark('spawn.re-1', 0.3, 0.03, 13.55, 2.76);
   const deck = { ...blue, tex: 'washedoak', tint: 0x686882, glow: 0.28, cell: 3 };
   gallery(m, 8.6, -6, 15.4, 3.4, 0, { open: 'e', coat: deck });
@@ -145,7 +145,7 @@ export function armfoot(m: Mason, r: Kit) {
   m.box(2.86, -1.18, 6.42, 0.72, 0.86, 1.1, blue);
   // Four stays meet the fixed axle behind the wheel.
   tube(m, [[5.1, 14, -1], [15.6, 14, -1]], 2.4, { ...blue, cell: 4 }, { n: 18 });
-  for (const [x, z, y, q] of [[-12.4, 10, 15.4, 0.6], [-12.4, -4, 14.2, -2.6], [2.4, 10, 12.8, 0.8], [2.4, -4, 13, -2.8]]) {
+  for (const [x, z, y, q] of [[-12.4, 10, 15.4, 0.6], [-12.4, -4, 14.2, -2.6], [2.4, 10, 12.8, 0.8], [2.4, -7.65, 13, -2.8]]) {
     m.bar([6.3, y, q], [x, 0.1, z], 0.138, { ...blue, cell: 8 }, 6);
     turned(m, x, 0, z, [[0, 0.42], [0.2, 0.41], [0.5, 0.22]], 6, brass);
   }

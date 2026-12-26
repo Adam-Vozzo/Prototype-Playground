@@ -19,17 +19,17 @@ const reed: RegionPlan = {
       idea: 'You ride the arm down out of the sky on the back-stroke, past every storey you know, and step off before it goes forward.',
     },
     dents: {
-      name: 'The Dents', role: 'test', open: true, mins: 5, secs: 20,
+      name: 'The Dents', role: 'test', open: true, mins: 5, secs: 20, palette: 'reedDents',
       idea: 'Teeth of iron sixty metres high, a body\'s width apart, with threads between them. In, through, and out on the count of six.',
       life: { filament: 3 },
     },
     batten: {
-      name: 'The Batten', role: 'test', open: true, mins: 5, secs: 20, bed: 'batten',
+      name: 'The Batten', role: 'test', open: true, mins: 5, secs: 20, bed: 'batten', palette: 'reedBatten',
       idea: 'The beam the teeth are set in, swinging. For half of every stroke the wall is the floor.',
       life: { shuttlejaw: 1, kite: 1 },
     },
     rowend: {
-      name: 'The End of the Row', role: 'test', open: true, mins: 5, secs: 18,
+      name: 'The End of the Row', role: 'test', open: true, mins: 5, secs: 18, palette: 'reedChain',
       idea: 'Everyone you helped, one at a time, holding something for you for exactly one stroke.',
     },
     shed: {
