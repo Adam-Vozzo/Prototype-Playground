@@ -6,8 +6,10 @@ import type { V3 } from '../../../game/types';
 import { hand, person } from '../../../story/index';
 import type { Live, Lives, Room } from '../../types';
 import { breath, handle, pools, pumps, spots, wax, waxDoor } from './moving';
+import { bolt } from './bolt';
 import { gutters } from './dress';
 import { fall } from './fall';
+import { KNUCKLES } from './roots';
 import { sluiceLives } from './sluicelive';
 import { snow } from './snow';
 import { bathe, drip, embers, lake, pot, runs, soak, spill, type Dye } from './soak';
@@ -72,7 +74,7 @@ const rooms: Lives = {
     lay(r, { 'dy-notion-snuff': 'snuff' });
     for (const [i, at] of spots(r, 'sparks').entries()) embers(r, at, 9 + i, 2 + i * 2.3, i === 3 ? 6.2 : undefined);
     if (!r.flag('#dyer')) {
-      lake(r, [-8.65, 21.4, -12.4, 21.4], 6.2, [[1, -8, 3.4], [6, -8, 4.4], [11, -4, 2.8], [15.6, 1, 3.2], [10.6, 4.4, 2.6], [6, 8, 5.4]]);
+      lake(r, [-8.65, 21.4, -12.4, 21.4], 6.2, KNUCKLES);
       // What the old plug lets by runs down to the wax. Nothing hot falls on it, so far.
       const leak = r.mark('leak').at,
         q = r.doors['dy-12'].at,
@@ -90,7 +92,7 @@ const rooms: Lives = {
   },
   async woad(r) {
     lay(r, { 'dy-notion-eyelet': 'eyelet' });
-    pumps(r, r.p(0, 7.6, 0).y);
+    pumps(r, r.p(0, 7.6, 0).y, r.flag('#pumps') ? undefined : bolt(r));
     const [one, two] = spots(r, 'contact');
     // They like it by the pump. It is warm there, and every so often one of them finds out why.
     await animals(r, { glim: spots(r, 'glim'), haunt: [one.clone().lerp(two, 0.5)] });

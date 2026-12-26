@@ -1,6 +1,6 @@
 /** The warm end: the boiler, the shaft its breath goes up, the room behind it, and what heat has done to the wax. The Red Room, under the red vat, is in red.ts. */
 import type { Shape } from '../../types';
-import { boilerWork, liftWork, waxWork } from './work';
+import { boilerWork, liftWork } from './work';
 import { prenticeDress } from './dress';
 import { brick, c, d, deco, dry, eye, flight, floor, piers, portal, roof, shelf, shell, slab, steamMain, tap, type Coat } from './cellar';
 
@@ -98,44 +98,4 @@ const boiler: Shape = (m, r) => {
   boilerWork(m, r);
 };
 
-/* ---------- The Wax Room ---------- */
-const waxworks: Shape = (m, r) => {
-  const wax: Coat = { tex: 'runwax', tint: 0xd8cca8, solid: 'stone', cell: 3, foot: 0.2 };
-  shell(m, r, { spring: 15, wall: { ...brick, tint: 0xb09c8a }, floor: { ...dry, tint: 0xbcae98 } });
-  roof(m, r, 15, { holes: [[-13, -7, 1, 7]], tint: 0xa8947e });
-  eye(m, r, [-13, -7, 1, 7], { down: 20 });
-  piers(m, r, 15);
-  for (const [x, z] of [[-2, -12], [14, 4]] as const) d.waxCurtain(m, x, 1, z + 1.3, 2.6, 13, { solid: false, n: 3 });
-  for (const [x, z, t] of [[-8, -10, 1.8], [6, -7, 1.4], [-11, 11, 2], [5, 14, 1.6], [9, -14, 1.2]] as const) d.waxColumn(m, x, 0, z, t, 14.6);
-  // The pan the main keeps warm.
-  d.vat(m, r, -1, 0, 8, 8, 3.2, { kind: 'copper', dye: 0xeadfbe, down: 0.4, lit: 0.5 });
-  // Down from the red vat's side, and up to the round door.
-  shelf(m, [15.8, 8, 3.4], [15.8, 8, -2.6], 3.2, { hold: 'r', rail: 'l' });
-  flight(m, [15.8, 0, 15.6], [15.8, 8, 3.4], 3.2, { foot: 0, rail: 'l' });
-  flight(m, [15.8, 8, -2.6], [15.8, 11, -8.6], 3.2, { rail: 'l' });
-  shelf(m, [15.8, 11, -8.6], [15.8, 11, -17.4], 3.2, { hold: 'r', rail: '' });
-  shelf(m, [14.2, 11, -15.8], [6, 11, -15.8], 3.2, { hold: 'r', rail: 'l' });
-  flight(m, [6, 11, -15.8], [0, 14, -15.8], 3.2, { rail: 'l' });
-  shelf(m, [0, 14, -15.8], [-17.4, 14, -15.8], 3.2, { hold: 'r', rail: '' });
-  shelf(m, [-15.8, 14, -14.2], [-15.8, 14, -1.4], 3.2, { hold: 'r', rail: 'l' });
-  steamMain(m, r);
-  portal(m, r, 'dy-12', { lamp: false });
-  portal(m, r, 'dy-13');
-  portal(m, r, 'dy-14', { lamp: 9 });
-  tap(m, r, -17.3, 0, 9, Math.PI / 2);
-  r.mark('bed', -8.4, 0.02, -4.4, Math.PI / 2);
-  r.mark('wax', 9.6, 0.32, 16.2);
-  r.mark('red', 9.4, 0.02, 6);
-  r.mark('yellow', 11.6, 0.02, 11);
-  r.mark('blue', -8, 0.02, 4.4);
-  r.mark('embers', 9, 6.4, 6.6);
-  r.mark('wire', -8.6, 2.1, 4.6);
-  m.box(9.6, 0, 16.4, 5, 0.3, 2, wax, 'b');
-  d.light(m, r, -6, 9, -3, { drop: 2.6, reach: 15, power: 2 });
-  d.light(m, r, 9, 7, 8, { drop: 2.6, reach: 14 });
-  for (const [x, y, z] of [[-10, 5, 4], [2, 9, 0], [8, 6, -4]] as const) r.mark('den', x, y, z);
-  for (const [x, z] of [[-9, 4], [4, 0], [8, 10]] as const) r.mark('haunt', x, 0, z);
-  waxWork(m, r);
-};
-
-export default { prentice, steamlift, boiler, waxworks };
+export default { prentice, steamlift, boiler };

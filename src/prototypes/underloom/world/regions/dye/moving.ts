@@ -89,9 +89,9 @@ export function breath(r: Room, at: V3, size: [w: number, h: number, d: number],
  * The pumps. A lead has come off over the vat, and every few seconds it lets go into the water; a pipe brings that out to a contact by the pump, and
  * three metres on is the other contact, and nothing between them. The rules of matter do the rest: a shock leaps from the first to whatever will
  * carry it, a pin, a wet line, a jar of rain on the floor, a crate that has been in the vat, or you, if you are blue. If what it reached is
- * touching the second as well, the pumps start. An animal in the gap is thrown clear, and the pump coughs once: that is all the telling there is.
+ * touching the second as well, the pumps start. `flash`: what the room does each time. An animal in the gap is thrown clear, and the pump coughs once: that is all the telling there is.
  */
-export function pumps(r: Room, water: number) {
+export function pumps(r: Room, water: number, flash: () => void = () => {}) {
   const { game: g } = r,
     [one, two] = spots(r, 'contact'),
     wire = r.mark('spark').at,
@@ -123,6 +123,7 @@ export function pumps(r: Room, water: number) {
     // It has nothing against anybody: it holds its breath for somebody who couldn't take another.
     on: () => !done() && !(g.player.hp <= 1 && g.player.pos.distanceTo(one) < 7),
     then() {
+      flash();
       applyElement(rod, 'charge', 1, g);
       applyElement(live, 'charge', 1, g);
       check = 0.32;

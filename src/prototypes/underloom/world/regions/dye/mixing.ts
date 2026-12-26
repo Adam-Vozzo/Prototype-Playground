@@ -7,8 +7,8 @@
  */
 import type { Shape } from '../../types';
 import { blind, colonnade, pale, stone } from './bones';
-import { d, drained, eye, flight, floor, launder, piers, portal, rail, roof, shelf, shell, steamMain, tap, tub, type Coat, type Dye, type Side } from './cellar';
-import { mixingDress, RIBBON } from './dress';
+import { d, drained, eye, flight, floor, launder, piers, portal, rail, roof, shelf, shell, shade, steamMain, tap, tub, type Coat, type Dye, type Mason, type P, type Side } from './cellar';
+import { gutters, mixingDress, PLUM, RIBBON } from './dress';
 import { arcade, blend, shapes, steam, type Tone } from './steam';
 
 const RIM = 7,
@@ -16,6 +16,44 @@ const RIM = 7,
 /** Three colours that lie side by side in it and won't be one. */
 const bands = [['blue', -23.4, -7], ['yellow', -7, 9], ['red', 9, 23.4]] as const satisfies readonly (readonly [Dye, number, number])[];
 const over = (z: number) => RIBBON[z < -7 ? 'blue' : z < 9 ? 'yellow' : 'red'];
+
+const FLOOR = 0xaeb2ae;
+/** What the floor remembers: how far each of them got when the vat was let go, darkest where it stood last, and round the drain what they came to. */
+function stained(m: Mason) {
+  const S = 0.8,
+    uv = 2.4,
+    // The same every time, and never straight.
+    rough = (x: number, z: number) => Math.sin(x * 0.9 + z * 0.37) * 0.5 + Math.sin(z * 1.3 - x * 0.6 + 2) * 0.35 + Math.sin((x + z) * 2.3) * 0.18,
+    lines = gutters.map(([dye, pts]) => ({ dye, pts: dye === 'red' ? [[2.2, 0, 15.6] as P, ...pts] : dye === 'yellow' ? [[22.4, 0, 11.4] as P, ...pts] : pts })),
+    off = (x: number, z: number, pts: P[]) =>
+      Math.min(...pts.slice(1).map((e, i) => {
+        const a = pts[i],
+          [dx, dz] = [e[0] - a[0], e[2] - a[2]],
+          t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz)));
+        return Math.hypot(x - a[0] - dx * t, z - a[2] - dz * t);
+      })),
+    at = (x: number, z: number): [tint: number, k: number] => {
+      let tint = FLOOR,
+        most = 0;
+      for (const { dye, pts } of lines) {
+        const q = 1 - off(x, z, pts) / (4.6 + rough(x, z) * 1.5);
+        if (q <= 0) continue;
+        const k = Math.min(1, 0.4 + q * 0.95);
+        tint = blend(tint, shade(RIBBON[dye], 0.94), k);
+        most = Math.max(most, k);
+      }
+      const q = 1 - Math.hypot(x - 14, z - 2) / (6 + rough(z, x));
+      if (q > 0) (tint = blend(tint, PLUM, Math.min(1, 0.25 + q * 1.6))), (most = 1);
+      return [tint, most];
+    };
+  for (let x = -4; x < 27.3; x += S)
+    for (let z = -23.2; z < 23.3; z += S) {
+      const q = [[x, z + S], [x + S, z + S], [x + S, z], [x, z]] as const,
+        c = q.map(([a, b]) => at(a, b));
+      if (c.every(([, k]) => !k)) continue;
+      m.quad(...(q.map(([a, b]) => [Math.min(a, 27.35), 0.012, Math.min(b, 23.35)]) as [P, P, P, P]), { ...floor, solid: false, cell: 99, tint: FLOOR, glow: 0.1 }, q.map(([a, b]) => [a / uv, -b / uv] as [number, number]), { tint: c.map(([t]) => t) });
+    }
+}
 
 export const mixing: Shape = (m, r) => {
   const low = drained(r);
@@ -30,7 +68,7 @@ export const mixing: Shape = (m, r) => {
     return blend(air, over(z), vat);
   };
   const near: Coat = { ...stone, solid: false, foot: 0, cell: 99 };
-  shell(m, r, { spring: 22, half: { ...stone, tint: 0xb8beb8, glow: 0.35, foot: 0, cell: 4 }, wall: { ...stone, cell: 9 }, floor: { ...floor, tint: 0xaeb2ae, cell: 3 } });
+  shell(m, r, { spring: 22, half: { ...stone, tint: 0xb8beb8, glow: 0.35, foot: 0, cell: 4 }, wall: { ...stone, cell: 9 }, floor: { ...floor, tint: FLOOR, cell: 3 } });
   const far = {} as Record<Side, ReturnType<typeof shapes>>,
     E = 26.8,
     [N, S] = [23.4, 23.4];
@@ -104,6 +142,7 @@ export const mixing: Shape = (m, r) => {
   colonnade(m, r, 'n', { at: [22, 26.8], base: () => 24, tone, far: far.n, high: 3 });
   colonnade(m, r, 's', { at: [-26.8, -22.6, -18.4], base: () => 14, tone, far: far.s, high: 3.2 });
 
+  if (low) stained(m);
   steamMain(m, r);
   for (const [id, dye] of [['dy-3', 'red'], ['dy-4', 'yellow'], ['dy-5', 'blue']] as const) portal(m, r, id, { dye });
   for (const id of ['dy-1', 'dy-6', 'dy-16', 'dy-18']) portal(m, r, id, { lamp: id !== 'dy-18', tint: 0xc8c8c0 });
