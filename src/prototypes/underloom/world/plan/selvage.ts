@@ -18,6 +18,8 @@ const selvage: RegionPlan = {
       name: 'Selvage', role: 'hub', open: true, palette: 'selvageSun', mins: 9, secs: 25, bed: 'oakum',
       idea: 'The market town on a stopped shuttle, moored to one still heddle. The only place in the game that is glad to see you. Within two minutes one person asks one thing of you, about themselves, and points at where it is; you can go at once, and the rest is for whoever stays. It changes eight times.',
       items: [
+        { id: 'se-lint-basin', kind: 'lint', what: 6, how: 'On the boards by the basin, a few steps off the way in.' },
+        { id: 'se-lint-post', kind: 'lint', what: 6, how: 'On the square, by the post with the arms.' },
         { id: 'se-notion-first', kind: 'notion', what: 'thimble', how: 'Oakum\'s, for coming. Quillon hands over the map in the same minute.' },
         { id: 'se-patch-roof', kind: 'patch', needs: 'catch', how: 'On the thimble roof over Quillon\'s loft, by the lamp rings.' },
         { id: 'se-spool-kettle', kind: 'spool', needs: 'bell', how: 'Up the steam from Oakum\'s kettle, as high as it goes.' },

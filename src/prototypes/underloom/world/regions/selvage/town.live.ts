@@ -65,6 +65,9 @@ export const town: Live = async (r) => {
   for (const t of tales) r.add<Entity>({ ...thing('tale', new T.Object3D(), [], r.p(...t.at)), radius: t.r, height: t.h, scan: () => t.card, update() {} });
   for (const q of r.marks('ring')) small.push(prop(game, 'ring', q.at));
   r.item('se-notion-first', [10.6, 0.95, 1.9]);
+  // Beside the way from the gate to the stall, for whoever looks about: together a little more than the cheapest thing on the tray.
+  r.item('se-lint-basin', [-12.6, 0.7, 16.4]);
+  r.item('se-lint-post', [-3.4, 0.8, 8.2]);
   r.item('se-patch-roof', [loft.x + 0.4, SUMMIT + 0.5, loft.z + 0.2]);
   // It rides on the steam from the long kettle, as high as an open hat is carried (`updraft` in town.ts).
   const riding = r.item('se-spool-kettle', [13.2, 17.4, 0.2]),
