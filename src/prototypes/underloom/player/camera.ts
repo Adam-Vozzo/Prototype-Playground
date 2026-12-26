@@ -51,12 +51,15 @@ export function makeCamera(game: Game): Rigging {
     spot = new T.Vector3(),
     focus = new T.Vector3(), // whoever the picture is shared with
     gaze = new T.Vector3(),
-    shove = new T.Vector3();
+    shove = new T.Vector3(),
+    facade = new T.Vector3(); // the wall they are on, or were on last
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let boom = 5,
     side = 0.35,
     level = 0, // the height it holds while the hero hops
     fall = 0,
+    stood = 0, // the height they last stood at
+    lower = false, // looking up no longer: coming down with them
     fov = 60,
     idle = 9, // seconds since the player last turned it
     out = 9, // seconds since a wall last pulled it in
@@ -78,6 +81,7 @@ export function makeCamera(game: Game): Rigging {
     round: number | null = null, // where it is turning, out of a tight corner
     scale = 0, // they are going up a wall, or from one to the other
     offWall = 9, // seconds since they were last on one
+    theirs = false, // the hand on the mouse wants it the way it is, for this climb
     mine = 0, // the yaw it left, to see whether somebody else has had hold of it
     hold = 0, // what to add to the yaw for the stick to go on meaning what it did
     hang = 0,
@@ -198,7 +202,8 @@ export function makeCamera(game: Game): Rigging {
     stick(x, y) {
       const len = Math.hypot(x, y);
       // Let go, pointed somewhere new, or turned by hand: from here on it is read by the picture there is now.
-      if (r.yaw !== mine || len < 0.25 || x * pushed.x + y * pushed.y < len * 0.8) hold = 0;
+      // Not between two walls: there it is to and fro, and each way means the wall it meant at the foot of them.
+      if (r.yaw !== mine || (offWall > 0.9 && (len < 0.25 || x * pushed.x + y * pushed.y < len * 0.8))) hold = 0;
       if (!hold) (pushed.x = len ? x / len : 0), (pushed.y = len ? y / len : 0);
       return hold;
     },
@@ -222,11 +227,13 @@ export function makeCamera(game: Game): Rigging {
       r.yaw = p.yaw;
       r.pitch = REST;
       at.copy(p.pos);
-      level = p.pos.y;
+      level = stood = p.pos.y;
+      lower = false;
       boom = (g.tuning as Tuned).camera.back * SIZE;
       home = null;
       fall = lock = grip = aim = talk = show = dread = hang = lying = lead = cramped = flung = scale = hold = 0;
       offWall = stooped = 9;
+      theirs = false;
       duck = over = aloft = loom = sunk = 0;
       overs = 9;
       wary = paired = round = hulk = null;
@@ -240,7 +247,7 @@ export function makeCamera(game: Game): Rigging {
         c = sized((g.tuning as Tuned).camera, size),
         i = g.input,
         speed = flat(p.vel),
-        /** Somebody has a hand on the mouse: then the picture never turns unless they turn it, or lock on to something. */
+        /** Somebody has a hand on the mouse: then the picture never turns unless they turn it, or lock on to something; but see `sidle`. */
         hand = i.device === 'keys' && i.locked;
       time += dt;
 
@@ -248,7 +255,7 @@ export function makeCamera(game: Game): Rigging {
       const turned = Math.abs(i.look.x) + Math.abs(i.look.y) > 1e-4;
       idle = turned ? 0 : idle + dt;
       if (turned || r.yaw !== mine) round = null;
-      if (turned || p.aiming) hold = 0;
+      if ((turned && offWall > 0.9) || p.aiming) hold = 0;
       const slower = 1 - 0.45 * aim;
       r.yaw -= i.look.x * slower;
       r.pitch = clamp(r.pitch + i.look.y * slower, -1.05, 1.3);
@@ -278,6 +285,9 @@ export function makeCamera(game: Game): Rigging {
       /* on a wall, and on the way across to the next one */
       const wall = p.move === 'cling' || p.move === 'ledge' ? p.wallNormal : null;
       offWall = wall ? 0 : p.grounded ? 9 : offWall + dt;
+      if (wall) facade.copy(wall);
+      if (offWall > 0.9) theirs = false;
+      else if (turned) theirs = true;
       scale += ((offWall < 0.9 && !foe && !friend && !p.aiming ? 1 : 0) - scale) * damp(6, dt);
 
       /* following */
@@ -349,8 +359,9 @@ export function makeCamera(game: Game): Rigging {
           r.yaw += by;
           if (offWall < 0.9) hold -= by;
           if (Math.abs(left) < 0.03) round = null;
-        } else if (wall && !hand && idle > 0.5 && !p.aiming && room(r.yaw, r.pitch, 2.6) < 2.3) {
-          sidle(wall);
+        } else if (offWall < 0.9 && !p.aiming && (hand ? idle > 0.8 && !theirs && room(r.yaw, r.pitch, 2.6) < 1.7 * size : idle > 0.5 && room(r.yaw, r.pitch, 2.6) < 2.3)) {
+          // The one time it turns under a hand on the mouse: that lies still, and the hero would be gone behind the lens. A nudge, and it is left alone until they are down.
+          sidle(facade);
         } else if (offWall > 0.9 && idle > (dream && hand ? 4 : flung > 0.2 || dream ? 0.3 : i.device === 'keys' ? 2.5 : 1) && speed > 2 && !p.aiming && (dream || !hand)) {
           // Swing round behind a runner, but not when they run at the camera.
           const gap = turnTo(r.yaw, dream ? leading(p) : headingOf(p.vel));
@@ -375,6 +386,12 @@ export function makeCamera(game: Game): Rigging {
       const climb = flung * clamp(p.vel.y / 16, -0.6, 1);
       // Over whoever is lying on the floor.
       lying += ((p.move === 'dead' ? 1 : 0) - lying) * damp(2.2, dt);
+      // They looked up to aim or to see the way, and now they drop, further than from a hop. If the mouse lies still, down it comes, softly;
+      // whoever moves it has it at once.
+      if (resting) stood = p.pos.y;
+      if (!resting && p.vel.y < 0 && p.pos.y < stood - 0.6 && idle > 0.6 && r.pitch < REST - 0.1) lower = true;
+      if (idle < 0.6 || foe || friend || p.aiming || r.pitch > REST - 0.03) lower = false;
+      if (lower) r.pitch += (REST - r.pitch) * damp(3.4, dt);
       const tip = fall * 0.3 * (1 - lock) + (p.move === 'glide' ? 0.08 : 0) - hang * 0.2 + lying * 0.42 - dread * 0.05 - climb * 0.26 - scale * 0.24;
       let pitch = clamp(r.pitch + tip, -1.05, 1.35);
 
@@ -453,7 +470,7 @@ export function makeCamera(game: Game): Rigging {
         } else boom += (free - boom) * (dt ? damp(7, dt) : 1);
       } else {
         out += dt;
-        if (out > 0.12) boom += (free - boom) * damp(3.2 + aim * 8, dt);
+        if (out > 0.12 - 0.12 * scale) boom += (free - boom) * damp(3.2 + aim * 8 + scale * 7, dt);
       }
       // Whatever happens, never inside it.
       const skin = barred ? through(hulk!, r.yaw, pitch, 0.4) : null;
