@@ -5,8 +5,8 @@
  */
 import type { Coat, Mason } from '../../../areas/mason';
 import type { Shape } from '../../types';
-import { cable, hanger, joistFloor, lashing, net } from '../../kits/bearers';
-import { beam, clutter, deco, lamp, laced, railing, tube, type P } from './kit';
+import { cable, hanger, joistFloor, net } from '../../kits/bearers';
+import { beam, clutter, deco, lamp, laced, railing, type P } from './kit';
 import { boards, skirt, green, iron, portal, timber, washing } from './bits';
 
 /** The staves' middle, and half the space between them. */
@@ -99,21 +99,23 @@ export const mooring: Shape = (m, r) => {
   railing(m, [[17.2, 0, -5.4], [17.2, 0, 17]], { style: 'wood', tint: 0x8a7458 });
   for (const [x, z] of [[-14.6, 1.4], [-14.6, 14.6], [16.8, 17], [16.8, -5]]) cable(m, [X + Math.sign(x) * (gap + thick), 30, Z + Math.sign(z - 5) * 2], [x, 0, z], { r: 0.14, sag: 0.6, hold: 'pole' });
 
-  // From the top deck over to the Harness: a gangway on two rods, one string of theirs tied to it, felt round the last of the iron.
+  // At the top two cantilevers from the staves pick up the hangers of the gangway.
+  const girder = { ...iron, solid: false as const };
+  for (const [x, root] of [[8.6, 0.9], [13.8, 5]]) {
+    beam(m, [root, 95.6, 4], [x, 95.6, 12], 0.54, 0.64, girder);
+    beam(m, [root, 91.3, 4], [x, 95.4, 12], 0.33, 0.41, girder);
+  }
   joistFloor(m, 11.22, 87.98, 11.95, 5.4, 11.9, { top: grey });
   skirt(m, 11.22, 87.95, 11.95, 5.4, 11.9, { skip: 'n' });
   railing(m, [[8.4, 88, 6.4], [8.4, 88, 17.6]], { style: 'iron', tint: 0x7c766c });
   railing(m, [[14, 88, 4.8], [14, 88, 15]], { style: 'iron', tint: 0x7c766c });
   for (const s of [8.6, 13.8]) hanger(m, [s, 96, 12], [s, 88, 12]);
   for (const s of [-1, 1]) for (let i = 0; i < 6; i++) m.box(X + s * (gap + thick / 2), 82 + i, Z, thick + 0.3 + (i % 2) * 0.06, 0.94, deep + 0.3, { tex: 'cloth', tint: [0x8a8078, 0x968c80][i % 2], solid: 'cloth', cell: 9 });
-  tube(m, [[13.6, 96, 6], [13.6, 90.4, 5.2], [8, 89.2, 2]], 0.05, deco({ tex: 'twist', tint: 0xf0ead8 }), { n: 5 });
 
   // First lift: washing. It gets the best wind in the valley, when there is one.
   const line = [0xd8caa8, 0x9a5a44, 0xe6dcc0, 0x7f8f82, 0xc9b387, 0x8a5a44, 0xd8d0b8];
-  washing(m, [X - 6.2, 20.2, Z + 4.8], [-15.4, 21.6, 12], line, 1.3);
-  washing(m, [X + 6.2, 14.6, Z - 4], [16.6, 11.4, 8], [...line].reverse(), 1.2);
-  washing(m, [X - 5.8, 12.4, Z + 3], [-13.6, 8.4, 13.6], line, 1.1);
-  washing(m, [X + 2.4, 90.6, Z + 4.8], [8.4, 89.4, 6.4], [0xd8caa8, 0x9a5a44, 0xe6dcc0], 1);
+  for (const x of [-3, 9]) m.box(x, 17, 5.78, 0.23, 3.35, 0.23, { ...timber, solid: false }, 'b');
+  washing(m, [-3, 20.2, 5.78], [9, 20.2, 5.78], line, 1.2);
 
   // Second deck: the harbour-master's hut, no bigger than he needed.
   m.at(X - 4.3, DECKS[2], Z - 2.6, 0, () => {
@@ -133,6 +135,12 @@ export const mooring: Shape = (m, r) => {
   // Third and fourth: the weather. It hangs about here, two hundred metres over the sill, and goes nowhere, like everything else.
   r.mist(0, 44, 0, 34, 19, 34, 0xd9d2c4, 0.14);
   m.zone('wind', 0, 56, 0, 36, 13, 36, { way: [-3.2, 0, 0.6] });
+  // A pair of derricks take the far corners of the rescue net. The short stays hang from the deck.
+  for (const [x, foot] of [[-13, -3], [4, 3]]) {
+    beam(m, [foot, 52.53, 5.8], [x, 52, 14], 0.44, 0.56, girder);
+    beam(m, [x, 52, 14], [X + (x < 0 ? -1.75 : 1.75), 60, 4], 0.26, 0.32, girder);
+    m.box(foot, 50.84, 5.8, 0.43, 1.86, 0.51, girder);
+  }
   net(m, X - 6, DECKS[3] - 5, Z + 9, 7, 6, { sag: 0.6, to: [[X - 6, 51, 5.8], [X, 51, 5.8], [-13, 52, 14], [4, 52, 14]] });
   cable(m, [X - 2.3, 58, Z], [-18, 40, 14], { r: 0.2, sag: 0.5, hold: 'cable' });
   cable(m, [X + 2.3, 62, Z - 2.2], [18, 47, -15], { r: 0.2, sag: 0.5, hold: 'cable' });
@@ -141,7 +149,6 @@ export const mooring: Shape = (m, r) => {
   for (const s of [-1.2, 1.2]) m.box(X - 5.2, DECKS[4], Z + 1 + s, 0.5, 0.42, 0.12, deco(timber), 'tb');
   r.mark('bench', X - 5.2, DECKS[4] + 0.52, Z + 1, -Math.PI / 2);
 
-  for (const s of [-1, 1]) lashing(m, [X, 14, Z + s * 3.6], 1.4, 0.14, [1, 0, 0], { turns: 4, tint: 0xb09a74 });
   clutter(m, 14.6, 0, 3, -1.2, ['basket', 'crate', 'basket'], {});
   clutter(m, -12.6, 0, 4, 0.8, ['basket', 'crate'], {});
   lamp(m, r, 11, 0, 14.6, { kind: 'post', h: 3, yaw: -1, reach: 12, power: 1.8 });

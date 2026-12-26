@@ -68,6 +68,16 @@ export const undercroft: Shape = (m, r) => {
   joistFloor(m, 15.5, 0, -2, 17, 44, { top: { ...boards, tint: 0x98866a } });
   // The rail bears on four transverse timbers. Each pair of rods picks up one floor beam.
   const oak = { ...timber, solid: false as const }, shoe = { ...iron, solid: false as const };
+  // The stair hangers pick up two spars at the stern. Stays run back to the last rib.
+  for (const [y, z, end] of [[16.2, 20.95, -14.7], [8.2, 21.2, 0.66]]) {
+    beam(m, [-23.43, y, z], [end, y, z], 0.54, 0.62, oak);
+    beam(m, [-23.24, 19.66, 21], [end - 0.34, y, z], 0.37, 0.41, oak);
+  }
+  for (const x of [-21, -14.5, -6.6]) beam(m, [x, 8.12, 21.2], [x, 8, 22.58], 0.4, 0.42, oak);
+  for (const z of [-12.6, 5]) {
+    m.box(-23.41, 0, z, 0.58, 19.3, 0.66, oak, 'b');
+    beam(m, [-23.4, 4.35, z], [-21.6, 0, z], 0.37, 0.46, oak);
+  }
   for (const z of [-20, -9, 4, 15]) {
     m.box(14, 3.56, z, 9.4, 0.46, 0.62, oak);
     m.box(15.5, -0.634, z, 17.34, 0.5, 0.64, oak);
@@ -91,8 +101,20 @@ export const undercroft: Shape = (m, r) => {
   }
   for (const [x, z, w] of [[15.5, 19.94, 17], [-15, -12.94, 18]]) {
     m.box(x, -0.65, z, w, 0.73, 0.46, oak);
-    for (const sign of [-1, 1]) m.box(x + sign * (w / 2 - 1), -0.634, z, 0.45, 0.89, 0.57, shoe);
+    for (let i = -1; i <= 1; i++) {
+      const xx = x + i * (w / 2 - 1);
+      m.box(xx, -0.59, z, 0.54, 1.41, 0.52, oak);
+      m.box(xx, 0.52, z, 0.63, 0.2, 0.61, shoe);
+      if (i < 1) tube(m, sag([xx, 0.59, z], [xx + w / 2 - 1, 0.59, z], 0.32, 8), 0.115, { ...hawser, solid: false }, { n: 6 });
+    }
   }
+  // The west hatch is the end of a covered passage.
+  for (const s of [-1, 1]) {
+    m.box(-23.74, 0, -1 + s * 4.65, 0.44, 3.65, 5.3, { ...boards, solid: false }, 'b');
+    m.box(-23.43, 0, -1 + s * 7.15, 0.7, 4.02, 0.57, oak, 'b');
+  }
+  m.box(-23.62, 3.59, -1, 1.03, 0.53, 15.3, oak);
+  lamp(m, r, -23.41, 2.67, -2.75, { kind: 'wall', yaw: Math.PI / 2, reach: 9, power: 1.2 });
   // The spare hawsers are laid flat between the pairs of rods.
   for (const [x, z] of [[16.2, 15], [18.7, -9], [9.4, -20], [-8, -11.8]]) {
     tube(m, ring(x, 0.11, z, 0.92, { n: 40, turns: 3, rise: 0.56 }), 0.115, { ...hawser, solid: false }, { n: 6 });

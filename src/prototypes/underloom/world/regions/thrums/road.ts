@@ -167,8 +167,9 @@ const shapes: Shapes = {
     for (const [x, y] of [[-24, 31.6], [-15, 30.8], [-7.6, 29.9], [0, 29.1], [10, 28], [-12.4, 26]] as [number, number][]) under(x, y - (x === -12.4 ? 0 : 0.1));
     // Under each gap a net, and a cord to go back up by.
     net(m, -11.3, 26.6, N, 7, 6.4, 1.2, [[-15, 29.8, N - 3], [-7.6, 29, N - 3], [-7.6, 29, N + 3], [-15, 29.8, N + 3]]);
+    for (const [x, z] of [[-13.2, N + 1.6], [2.8, S - 1.6]]) m.box(x, 34.62, z, 0.48, 0.78, 0.49, { ...oak, solid: false });
     k.cord(m, [-13.2, 34.8, N + 1.6], [-13.2, 26.4, N + 1.6], { r: 0.1, hold: 'pole', knots: 4 });
-    net(m, 1, 24, S, 7, 6.4, 1.2, [[-3, 26.4, S - 3], [4, 27, S - 3], [4, 27, S + 3], [-3, 26.4, S + 3]]);
+    net(m, 1, 24, S, 7, 6.4, 1.2, [[-3, 26.64, S - 2], [4, 27.36, S - 2], [4, 27.36, S + 2], [-3, 26.64, S + 2]]);
     k.cord(m, [2.8, 34.8, S - 1.6], [2.8, 23.8, S - 1.6], { r: 0.1, hold: 'pole', knots: 4 });
     // The cable the cage hangs from.
     c.beam(m, [-31.4, 34.9, 0.6], [-26, 34.9, 0.6], 0.5, 0.5, dark);
@@ -351,7 +352,11 @@ const shapes: Shapes = {
     k.light(m, r, -20.2, 10, -1.6, { kind: 'post', h: 1.8 });
     r.mark('page', -20.8, 10, -4);
     marks(r, 'perch', [[17.4, TOP + 2.7, -1.7], [23.4, TOP + 3, -5.6]]);
-    // Under both sides something to fall into.
+    // Under both sides something to fall into. The outer corners come back to the beam on outriggers.
+    for (const x of [-11, 15]) {
+      c.beam(m, [x, 3.62, 0.78], [x, 2.58, 17], 0.47, 0.58, tar);
+      k.cord(m, [x, 2.6, 17], [x < 0 ? -17.6 : 9, 8.86, 0.3], { r: 0.12, tint: k.hue.old });
+    }
     net(m, 2, 1.6, 6.6, 26, 9.4, 1.2, [[-11, TOP - 0.4, 1], [15, TOP - 0.4, 1], [15, 2.6, 17], [-11, 2.6, 17]]);
     net(m, -2, 1.6, -13.4, 24, 7.6, 1.2, [[-14, 2.6, -17.6], [10, 2.6, -17.6], [10, TOP - 0.4, -9], [-14, TOP - 0.4, -9]]);
     for (const [x, z] of [[8, 1.6], [-6, 1.6], [-9, -9.8]]) {
@@ -399,7 +404,12 @@ const shapes: Shapes = {
       const [a, b] = [dry[i + 1], dry[i + 2]].map((p): P => [c.mix(dry[i + 1][0], p[0], 0.8), p[1], c.mix(dry[i + 1][2], p[2], 0.8)]);
       m.quad([a[0], a[1] - 1.5 - (i % 3) * 0.4, a[2] + 0.2], [b[0], b[1] - 1.5 - (i % 2) * 0.5, b[2] + 0.2], b, a, { tex: 'weave', tint, solid: false, double: true, cell: 1.4 });
     }
-    // On the rail, which goes on south to the other Post: a winch house, with somebody's lamp.
+    // A winch house on two sleepers let into the Post, carried at the far end by stays.
+    m.box(-28, -0.5, 14.7, 7.38, 0.78, 0.48, tar);
+    for (const x of [-31.46, -24.54]) {
+      m.box(x, -0.61, 8.3, 1.08, 0.55, 13, tar);
+      k.cord(m, [x, 26.2, 1.85], [x, 0.12, 14.7], { r: 0.16, tint: k.hue.old });
+    }
     perched(m, r, -28, 0.36, 9.6, 0, { w: 5.4, d: 5, h: 4.2, tint: 0xa98c5e, roof: 0x55707c, stands: true });
     // A line of lamps along the south side, all the way to the gate.
     const post = (x: number, y: number, z: number, h: number) => (m.box(x, y, z, 0.34, h, 0.34, dark, 'b'), [x, y + h - 0.1, z] as P),
