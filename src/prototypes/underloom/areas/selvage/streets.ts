@@ -19,7 +19,7 @@ export function streets(k: Kit) {
 }
 
 /** What the town paints its walls with: whatever was left over from the dyeing, and a great deal of lime. */
-export const wash = { cream: 0xead6b2, rose: 0xd8a192, sage: 0xb4bd98, ochre: 0xe0b574, blue: 0xa4b0c0, plum: 0xa890ac };
+export const wash = { cream: 0xead6b2, rose: 0xdc9682, sage: 0xaabf90, honey: 0xdcb880, plum: 0xa286b0 };
 
 /** Rows of [z, left, right, worn]: the street wanders, because the houses were here first. `worn` is where feet go. */
 const way: [number, number, number, number][] = [
@@ -150,7 +150,7 @@ function eastRow(k: Kit) {
   const { m } = k;
   // The tall one by the arch is being mended, slowly, by people who like the view from the scaffold.
   k.house({
-    x: 11.1, z: 22.5, yaw: east, w: 6, d: 5.6, floors: [2.9, 2.8], jetty: 0.7, color: wash.ochre, upper: wash.cream, lean: [1, -0.8], crook: [[-0.05, 0], [0.06, 0.05]], splay: true,
+    x: 11.1, z: 22.5, shutter: 0x5f9478, yaw: east, w: 6, d: 5.6, floors: [2.9, 2.8], jetty: 0.7, color: wash.plum, upper: wash.cream, lean: [1, -0.8], crook: [[-0.05, 0], [0.06, 0.05]], splay: true,
     roof: { kind: 'z', rise: 3.2, sag: 0.12, coat: { tex: 'shingle', tint: 0x7d9a86, solid: 'stone' } },
     face: (f, side, w) => {
       if (side === 's' && !f) {
@@ -190,7 +190,7 @@ function eastRow(k: Kit) {
   k.crate(7.35, 0, 24.9, 0.95);
 
   k.house({
-    x: 11, z: 16.5, yaw: east, w: 5.7, d: 5.4, floors: [3, 1.45], jetty: 0.5, color: wash.rose, upper: wash.cream, lean: [-0.8, 0.6], crook: [[0.05, 0.02], [-0.07, 0.06]],
+    x: 11, z: 16.5, shutter: 0x6f9c98, yaw: east, w: 5.7, d: 5.4, floors: [3, 1.45], jetty: 0.5, color: wash.rose, upper: wash.cream, lean: [-0.8, 0.6], crook: [[0.05, 0.02], [-0.07, 0.06]],
     roof: { kind: 'x', rise: 2.3, coat: { tex: 'shingle', tint: 0x7fa894, solid: 'metal' } },
     face: (f, side) => {
       if (side === 's' && !f) {
@@ -232,7 +232,7 @@ function chimney(k: Kit, h: number) {
 function westRow(k: Kit) {
   const { m } = k;
   k.house({
-    x: -3.4, z: 20.4, yaw: west, w: 9.6, d: 6.6, floors: [3.1, 2.8], jetty: 0.8, color: wash.sage, upper: wash.cream, lean: [0.8, 0.4], crook: [[0.03, 0.01], [-0.06, 0.05]], splay: true,
+    x: -3.4, z: 20.4, shutter: 0x8e6c94, yaw: west, w: 9.6, d: 6.6, floors: [3.1, 2.8], jetty: 0.8, color: wash.sage, upper: wash.cream, lean: [0.8, 0.4], crook: [[0.03, 0.01], [-0.06, 0.05]], splay: true,
     roof: { kind: 'x', rise: 2.9, sag: 0.4, coat: { tex: 'shingle', tint: 0xa8705c, solid: 'stone' } },
     face: (f, side) => {
       if (side === 's' && !f) {
@@ -279,7 +279,7 @@ function westRow(k: Kit) {
 
   // The first house one meets. Its blind side is to the gate, so somebody has painted on it where to go; its long side is the alley.
   k.house({
-    x: -13.3, z: 8.2, yaw: west, w: 6.4, d: 8.4, floors: [3, 1.7], jetty: 0.5, color: wash.rose, upper: wash.cream, lean: [0.6, -0.5], crook: [[0.05, 0.02], [-0.11, 0.04]], splay: true,
+    x: -13.3, z: 8.2, shutter: 0x5f9c94, yaw: west, w: 6.4, d: 8.4, floors: [3, 1.7], jetty: 0.5, color: wash.rose, upper: wash.cream, lean: [0.6, -0.5], crook: [[0.05, 0.02], [-0.11, 0.04]], splay: true,
     roof: { kind: 'z', rise: 2.9, sag: 0.34, eave: 0.75, coat: { tex: 'shingle', tint: 0x9a6a62, solid: 'metal' } },
     face: (f, side) => {
       if (side === 's' && !f) {
@@ -362,7 +362,7 @@ function dryingHouse(k: Kit) {
   k.house({
     x: 11.3, z: -14.4, yaw: east, w: 10.4, d: 6.4, floors: [
       4.6, 2.9, 2.6
-    ], jetty: 0.55, color: wash.blue, upper: wash.cream, tex: ['sv-wash', 'sv-wash', 'plank'], lean: [0.8, 1], crook: [[0, 0], [0.04, 0.02], [-0.05, 0.03]],
+    ], jetty: 0.55, shutter: 0x6f9c98, color: wash.honey, upper: wash.cream, tex: ['sv-wash', 'sv-wash', 'plank'], lean: [0.8, 1], crook: [[0, 0], [0.04, 0.02], [-0.05, 0.03]],
     roof: { kind: 'x', rise: 3, sag: 0.45 },
     face: (f, side, w) => {
       if (side === 's' && !f) {

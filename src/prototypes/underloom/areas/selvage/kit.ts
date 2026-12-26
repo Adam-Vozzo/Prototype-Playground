@@ -13,7 +13,7 @@ import { tube } from '../../world/kits/line';
 import { cell, cut, muralShape, shape } from './paint';
 
 const deg = Math.PI / 180;
-const shutters = [0x7fae9c, 0xb0604a, 0xc49a54, 0x7f93a8, 0x8fa06a];
+const shutters = [0x6fb29a, 0x9a7088, 0xc89a4c, 0x7690a8, 0x8ca860];
 export const tint = {
   oak: 0x62484e,
   tar: 0x44323c,
@@ -40,7 +40,7 @@ const glass: Coat = { tex: 'sv-town', solid: false, double: true, cell: 9 };
 const cloth: Coat = { tex: 'sv-cut', glow: 0.3, solid: false, double: true, sway: true, cell: 9 };
 
 /** What falls on a thing in these streets, taken over all of them. */
-const air = new T.Color(1.02, 0.54, 0.35);
+const air = new T.Color(0.86, 0.53, 0.42);
 /**
  * For wire, brackets and cord: nobody sees which side of them is lit, yet each of their corners asks the sky, the sun and every lamp
  * about. So their light is painted on with their colour. `k`: more of it, right under a lamp.
@@ -105,6 +105,8 @@ interface House {
   jetty?: number;
   color: number;
   upper?: number;
+  /** What colour its shutters are. Left out: any. */
+  shutter?: number;
   /** Texture of each storey; plaster unless you say. */
   tex?: string[];
   /** Height of the rough stone foot. */
@@ -246,7 +248,8 @@ export class Kit {
 
   /* ---------- houses ---------- */
   house(o: House) {
-    this.shutter = shutters[(this.r() * shutters.length) | 0];
+    const any = shutters[(this.r() * shutters.length) | 0];
+    this.shutter = o.shutter ?? any;
     const m = this.m,
       jet = o.jetty ?? 0,
       crook = o.crook ?? [],
