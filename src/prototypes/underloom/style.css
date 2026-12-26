@@ -1382,6 +1382,18 @@
   transition: transform var(--dur-3) var(--ease-out);
 }
 
+/* What is shown once behind the loading screen (ui/rehearse.ts): there, but too faint to see. */
+.ul-rehearsal {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ul .ul-rehearsal > * {
+  opacity: 0.004;
+  transition: none;
+}
+
 /* ---------- pause ---------- */
 .ul-menu {
   position: absolute;

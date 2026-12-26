@@ -326,6 +326,8 @@ export default {
         return !!h || d.at.y < 40;
       },
       (d) => d.until(() => d.at.y < 30.6, 40, 'the bottom'),
+      // Before the door first: straight from the cage one comes at it from the side, and against its post.
+      [-3.7, 30, -5],
       'cr-12',
     ],
     'cr-12>cr-hoist': [[-3, 30, -1], ...zigzag, [2, 98, 5], [5.3, 98, 0.4], (d) => d.use(), (d) => d.until(() => d.at.y < 56.6, 40, 'the town'), (d) => d.wait(2), 'cr-hoist'],
