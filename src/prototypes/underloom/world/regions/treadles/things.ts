@@ -138,7 +138,9 @@ function bubbling(r: Room) {
           a = i * 2.4 + t * 1.6,
           s = 0.1 + 0.3 * (((i * 7) % 5) / 5) * (0.5 + u * 0.7);
         v.set(q.at.x + Math.sin(a) * 0.3 * (0.3 + u), q.at.y + u * high, q.at.z + Math.cos(a * 1.3) * 0.3 * (0.3 + u));
-        strokes.card(v, s, 'bubble', u > 0.96 ? 1 : 0, silver, 0.9, 0.35);
+        // None of them hangs before the lens.
+        const seen = T.MathUtils.smoothstep(v.distanceTo(g.camera.position), 1.4, 3.6);
+        if (seen > 0) strokes.card(v, s, 'bubble', u > 0.96 ? 1 : 0, silver, 0.9 * seen, 0.35);
       }
     }
   });
