@@ -38,7 +38,7 @@ for (let i = 0; i < posts; i++) m.clip(X, (rise * i) / posts, (-run * (i + 0.5))
     }
   });
 }
-/** Loose end over a line: washing, a rag, a sign of the town. Hangs from the points between a and b. */
+/** Loose end over a line: washing, a rag, a sign of the town. Hangs from the points between a and b. The wind takes a cloth by its v squared: 0 at the line, 1 at the hem, or it flies about the whole room. */
 export function washing(m: Mason, a: P, b: P, tints: readonly number[], h = 0.9) {
   m.bar(a, b, 0.018, deco({ tex: 'twist', tint: 0x9c8c70 }), 3);
   const n = tints.length;
@@ -46,7 +46,7 @@ export function washing(m: Mason, a: P, b: P, tints: readonly number[], h = 0.9)
     const at = (k: number, y: number): P => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - y, a[2] + (b[2] - a[2]) * k],
       [k0, k1] = [(i + 0.14) / n, (i + 0.86) / n],
       long = h * (0.7 + ((i * 7) % 5) * 0.12);
-    m.quad(at(k0, long), at(k1, long), at(k1, 0), at(k0, 0), { tex: 'cloth', tint: t, double: true, sway: true, solid: false, cell: 0.6 });
+    m.quad(at(k0, long), at(k1, long), at(k1, 0), at(k0, 0), { tex: 'cloth', tint: t, double: true, sway: true, solid: false, cell: 9 }, [[0, 1], [0.8, 1], [0.8, 0], [0, 0]]);
   });
 }
 

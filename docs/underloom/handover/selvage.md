@@ -12,8 +12,8 @@ through.js `rooms=selvage&knows=running+catch&events=arrived` (last session):
 - The town's idea: leaning, mended cottages on a ship, and a red line of flags strung from the gate to Oakum's kettle (`LINE` in `areas/selvage/streets.ts`). Red is only for that. Every wire ends on something; keep it so.
 - Things people handle there are 0.8 of what the calls say (`HAND` in `areas/selvage/kit.ts`). Houses and doors aren't.
 - Oakum's red sail has to stay higher than 3.2 m over the street, or the walker takes it for a step.
-- undercroft: all walk except th-hatch > se-hatch and dr-wool > se-hatch (walker fails on the pole at -6.4, 0, -6).
-- berth and cellar: all walk. mooring: se-mooring > ha-moor walks (32 s); **ha-moor > se-mooring fails** (stops at 8.6, 35.9, 5.9 on the way down).
+- undercroft (27 Dec, shape made anew): every door to every other. Blue is the winch's line and nothing else, on both sides of the hatch. What is left to do there is in `docs/underloom/score/selvage.md`.
+- berth and cellar: all walk. mooring: se-mooring > ha-moor walks (32 s), ha-moor > se-mooring by jumping off the east side (`ways/selvage.js`, 10 s); the way down by the rings and nests is still not found by the walker.
 - Not run: `ladder` alone (the ladder climb in `ways/selvage.js` is untested this session), `running` alone, `checks/selvage.js`.
 - Habits (seen working, hits applied by script): knocking the west stave at the foot of the mooring drops a button from the top; knocking the port in the undercroft gets food; the berth queue comes out when you stand still. The blind on the town wall was already in; not re-tested.
 - Madder stands clear of the crate and talks (pictured and tried, with `#dyer`). The extra hat over Farthing is removed.
@@ -21,7 +21,7 @@ through.js `rooms=selvage&knows=running+catch&events=arrived` (last session):
 - `room.mjs` "look at": town takes about 1.75 s to make (aim 1.5), nearly all of it light; open ground gaps and see-through-ground notes in town, undercroft, berth, mooring, unexamined.
 
 ## What I was in the middle of
-Next: (1) the town's back corners: behind the east row (20, -20) and under the west houses' jetties (-11, 10) are still dull; (2) ha-moor > se-mooring; (3) the undercroft pole; (4) repeat with `knows=running+ladder`.
+Next, in the order of `docs/underloom/score/selvage.md`: berth, cellar, mooring, then the dull place under the town's west jetties (-11, 0, 10); and repeat with `knows=running+ladder`.
 
 ## How to work on it
     node tools/underloom/room.mjs selvage --brief
@@ -30,6 +30,7 @@ Next: (1) the town's back corners: behind the east row (20, -20) and under the w
 
 ## Learnt the hard way
 - Town room space = old area space; its world origin is 0, -14, -4.
+- `sway` moves a point by its v squared. A quad with `sway` and no uv of its own gets metres for v and flies about the whole room: this happened to every line of washing in the undercroft and at the mooring.
 - People load late and only when the story says (Madder needs `#dyer`): wait in real time for them in scripts.
 - `shot.mjs --views` with several cameras crashes (`unlinkSync` not imported); the numbered PNGs are still written.
 

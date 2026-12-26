@@ -268,7 +268,7 @@ export const undercroft: Shape = (m, r) => {
   clutter(m, 21.4, 0, 3.6, 0.3, ['sack', 'sack', 'basket'], {});
   clutter(m, -8.4, 0, 21.6, 2.8, ['basket', 'sack', 'jar'], {});
   clutter(m, -20, 0, 3.4, 1.4, ['crate', 'bucket', 'jar'], {});
-  washing(m, [-14.6, 24.3, 6.6], [-23, 23.2, 14.2], [0xd8caa8, 0x9a5a44, 0xc9b387, 0x7f8f82, 0xd8caa8]);
+  washing(m, [-14.6, 24.3, 6.6], [-23, 23.2, 14.2], [0xf0e0bc, 0xd8a468, 0xe2cfa0, 0x9ca892, 0xf0e0bc]);
   lamp(m, r, -20.8, 22, -5.4, { kind: 'post', h: 2.8, yaw: 0.6, reach: 13, power: 2 });
   lamp(m, r, -14.6, 22, 6.6, { kind: 'post', h: 2.6, yaw: Math.PI, reach: 10, power: 1.4 });
   lamp(m, r, -17.4, 0, 12.4, { kind: 'post', h: 3, yaw: 1.6, reach: 12, power: 1.8 });
