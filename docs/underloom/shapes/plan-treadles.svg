@@ -118,7 +118,7 @@
 <g transform="translate(516 262) scale(2)">
 <title>Crank Hall</title>
 <path d="M0 0H44V104H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
-<path d="M0 0H44V104H0V86L4 81L0 76V70L6 68L0 67V58L6 53L0 48V40L5 34L0 30Z" stroke="#af3927" stroke-width="0.95" fill="#f6b791" />
+<path d="M0 0H44V104H0Z" stroke="#af3927" stroke-width="0.95" fill="#f6b791" />
 <path d="M22 1V99" stroke="#476573" stroke-width="3.6" fill="none" />
 <rect x="16" y="16" width="12" height="4" fill="#476573" stroke="none" stroke-width="0.6"/>
 <circle cx="22" cy="18" r="2.8" fill="#fcf8ec" stroke="#476573" stroke-width="0.7"/>
@@ -129,11 +129,15 @@
 <rect x="16" y="88" width="12" height="4" fill="#476573" stroke="none" stroke-width="0.6"/>
 <circle cx="22" cy="90" r="2.8" fill="#fcf8ec" stroke="#476573" stroke-width="0.7"/>
 <path d="M36 98V5H22V0M38 98V3H24V0" stroke="#4d707a" stroke-width="0.65" fill="none" />
-<rect x="1" y="3" width="5" height="5" fill="#476573" stroke="none" stroke-width="0.6"/>
-<rect x="1" y="10" width="5" height="5" fill="#476573" stroke="none" stroke-width="0.6"/>
-<rect x="1" y="17" width="5" height="5" fill="#476573" stroke="none" stroke-width="0.6"/>
-<rect x="1" y="24" width="5" height="5" fill="#476573" stroke="none" stroke-width="0.6"/>
-<rect x="1" y="31" width="5" height="5" fill="#476573" stroke="none" stroke-width="0.6"/>
+<rect x="1" y="5.5" width="4" height="5" fill="#476573" stroke="none" stroke-width="0.6"/>
+<rect x="1" y="13.1" width="4" height="5" fill="#476573" stroke="none" stroke-width="0.6"/>
+<rect x="1" y="20.9" width="4" height="5" fill="#476573" stroke="none" stroke-width="0.6"/>
+<rect x="1" y="29.1" width="4" height="5" fill="#476573" stroke="none" stroke-width="0.6"/>
+<rect x="1" y="37.1" width="4" height="5" fill="#476573" stroke="none" stroke-width="0.6"/>
+<rect x="1" y="66.1" width="4" height="5" fill="#476573" stroke="none" stroke-width="0.6"/>
+<path d="M0 58H10L4 66H0Z" stroke="#af3927" stroke-width="0.85" fill="#fcf8ec" />
+<path d="M.6 59.3H5.4V65.3H.6Z" stroke="#4d707a" stroke-width="0.5" fill="none" stroke-dasharray="1 1"/>
+<path d="M1.5 59V53H4.5V59" stroke="#4d707a" stroke-width="0.65" fill="none" />
 <path d="M0 62L8 60L16 52L16 21L36 4V0 M0 92L7 89L14 78L44 78 M14 78L3 104" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
 <path d="M0 62L8 60L16 52L16 21L36 4V0 M0 92L7 89L14 78L44 78 M14 78L3 104" stroke="#af3927" stroke-width="1.15" fill="none" />
 <path d="M22 0V4H37V98" stroke="#fcf8ec" stroke-width="2.45" fill="none" stroke-dasharray="1.3 2.1"/>
@@ -146,8 +150,10 @@
 <g transform="translate(444 350) scale(2)">
 <title>First Sump</title>
 <path d="M0 0H36V36H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
-<path d="M0 0H23V3H36V24L29 26L34 30V36H0Z" stroke="#af3927" stroke-width="0.95" fill="#f6b791" />
-<path d="M6 0V8H20V0M0 14H8V25H0 M8 25H11V36 M26 36V26H36" stroke="#4d707a" stroke-width="0.65" fill="none" />
+<path d="M0 0H36V36H0Z" stroke="#af3927" stroke-width="0.95" fill="#f6b791" />
+<path d="M6 0V8H21V0M0 14H8V25H0 M8 25H12V36 M26 36V26H36" stroke="#4d707a" stroke-width="0.65" fill="none" />
+<path d="M29 21L36 23V26H29Z" stroke="#af3927" stroke-width="0.85" fill="#fcf8ec" />
+<path d="M29 21H36V26" stroke="#4d707a" stroke-width="0.55" fill="none" stroke-dasharray="1 1"/>
 <rect x="11" y="20" width="9" height="4" fill="#476573" stroke="none" stroke-width="0.6"/>
 <path d="M13 0Q20 10 19 21L36 18" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
 <path d="M13 0Q20 10 19 21L36 18" stroke="#af3927" stroke-width="1.15" fill="none" />
