@@ -405,10 +405,13 @@ function keel(b: Brush, R: Rooms, whole: Box, felt: Mat) {
   }
 }
 function rack(b: Brush, R: Rooms, x: Box) {
-  const wood: Mat = { tex: 'plank', tint: 0xc09c84 };
+  const pale: Mat = { tex: 'plank', tint: 0xc09c84 };
   for (const side of SIDES) {
     if (R.free(x, side, true) < 1.2) continue;
-    const s = wallOf(x, side),
+    // Behind the great wheel (regions/selvage/quay.live.ts) every drawer is shut and tarred against the damp: one calm dark thing for it to stand out from.
+    const shut = x.id === 'creel.dowager' && side === 's',
+      wood: Mat = shut ? { tex: 'plank', tint: 0x5a4a50 } : pale,
+      s = wallOf(x, side),
       n = Math.max(1, Math.round(s.w / 7)),
       bay = s.w / n;
     for (let y = x.lo[1]; y <= x.hi[1]; y += 4) {
@@ -420,7 +423,9 @@ function rack(b: Brush, R: Rooms, x: Box) {
         if (!clear(R, x, side, at, y, bay, 3.9)) continue;
         const none = b.rand() < 0.13;
         b.at(s.x, y, s.z, s.yaw, () => {
-          b.pane(at, 0.2, 0.12, 0, bay, 3.6, none ? { tex: 'plank', tint: 0x5a443e, ao: 0.5 } : { tex: 'spools', tint: kept(s.x + Math.cos(s.yaw) * at, y, s.z - Math.sin(s.yaw) * at) }, undefined, 0.02);
+          b.pane(at, shut ? 0 : 0.2, shut ? 0.45 : 0.12, 0, bay, shut ? 4 : 3.6, none ? { tex: 'plank', tint: shut ? 0x4a3c42 : 0x5a443e, ao: 0.5 } : { tex: 'spools', tint: shut ? [0x6a5a68, 0x5e5060, 0x74626c][(i + Math.round(y)) % 3] : kept(s.x + Math.cos(s.yaw) * at, y, s.z - Math.sin(s.yaw) * at) }, undefined, 0.02);
+          // A door in this wall breaks the long shelves: here each drawer has its own.
+          if (shut && !whole) b.box(at - bay / 2, -0.2, 0, at + bay / 2, 0.2, 0.75, wood, 'stb');
           if (i) b.box(at - bay / 2 - 0.16, 0, 0, at - bay / 2 + 0.16, 4, 0.5, wood, 'sew');
           if (none && b.rand() < 0.3) b.light(at + 1, 1.4, 0.8, 2.6, 0xffc070, 0.8);
         });
