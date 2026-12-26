@@ -100,7 +100,7 @@ function tent(m: Mason, r: ShapeKit) {
       sewn((a, b) => [a, b, 0.1], 19, [-2, -1, 0, 1, 2].map((i) => i * S), open);
       // The other way they lean the other way, so as to be seen from their front.
       for (const y of [HIGH, HIGH * 2])
-        for (let x = -16.8; x < 17; x += 2.1) if (!open(x, y)) m.quad([x - 0.06, y - 0.42, 0.1], [x + 0.12, y - 0.42, 0.1], [x + 0.36, y + 0.42, 0.1], [x + 0.18, y + 0.42, 0.1], flat(0xd89c68, 0.26));
+        for (let x = -16.8; x < 17; x += 2.1) if (!open(x, y)) m.quad([x - 0.06, y - 0.42, 0.135], [x + 0.12, y - 0.42, 0.135], [x + 0.36, y + 0.42, 0.135], [x + 0.18, y + 0.42, 0.135], flat(0xd89c68, 0.26));
     });
   }
   onWall(r, m, 's', () => {
