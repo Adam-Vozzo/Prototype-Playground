@@ -135,7 +135,8 @@ const blowroom: Shape = (m, r) => {
   k.light(m, r, 17, 5, -22.6, { kind: 'wall', yaw: 0, reach: 12, power: 1.6 });
   // Its back to the day, its face to whoever comes in.
   r.mark('carder', 0, 0.03, 0, 0);
-  r.mark('patch', 0, 0.05, -8);
+  // In front of it, clear of its hands. The fight asks for the patch by its own name, and found only the middle of the machine.
+  for (const name of ['patch', 'dr-patch-blow']) r.mark(name, 0, 0.05, 6.8);
   portal(m, r, 'dr-10', { lamp: false });
   portal(m, r, 'dr-11', { lamp: false });
 };
