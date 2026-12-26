@@ -2,8 +2,9 @@
  * Under the shuttle's flank, on the side the sun has left: three rafts hung in the air by the town's mooring ropes, and between them a long way down.
  * They are three things: the end of a reel, with the hole in its middle for a well; a raft of logs under the rail; and a hatch cover at the foot of the stair.
  * One comes in at the hatch, 22 m up, on a plank with air on both sides of it. Beside it her first mooring rope goes out, as thick as a house, and one can walk
- * on it: down to the rail and a jump into the net. Or down the stair. What is blue is the winch's line, and it goes where one is going: off the drum, over the
- * wheel on the jib, straight down into the middle of the well, and along to the wheel over the bucket's door.
+ * on it: down to the rail and a jump into the net. Or down the stair. What is blue is the winch's line, and it goes where one is going, on foot: off the drum,
+ * over the head of the stair, down along its rail, flight by flight, over the planks to the reel, and along to the wheel over the bucket's door. (It once went
+ * over the edge and straight down into the well. People who were told to follow it did.)
  */
 import type { Shape } from '../../types';
 import { bearer, cable, hanger, joistFloor, net } from '../../kits/bearers';
@@ -117,31 +118,46 @@ export const undercroft: Shape = (m, r) => {
   gang(m, [-21.9, 22, -0.7], [-21.9, 22.5, -2.9], 1, {});
   skirt(m, -21.1, 22, 4.3, 4.6, 5.4, { skip: 'wn', coat: { ...timber, cell: 5 } });
   skirt(m, -21.6, 22, 0.35, 3.7, 2.5, { skip: 'wsn', coat: { ...timber, cell: 5 } });
-  railing(m, [[-19, 22, 6.8], [-19, 22, 1.8]], rail);
+  // A rail wherever one could walk on without a thought. Who wants to leap climbs over it; beside the plank to the rope there is none.
+  railing(m, [[-21.2, 22, -0.82], [-19.9, 22, -0.82], [-19.9, 22, 1.68], [-19, 22, 1.8], [-19, 22, 6.8]], rail);
   for (const [z, x] of [[6, -19.4], [2.4, -19.4], [0.2, -20.4]]) beam(m, [-23.4, 18.6, z], [x, 21.4, z], 0.3, 0.36, { ...timber, cell: 5 });
-  // The winch, painted in the town's green as far as the paint went.
-  const drum = [-20.2, 23.9, 4.4] as const;
+  // The winch, painted in the town's green as far as the paint went, back against her side: from the hatch to the stair nothing is in the way.
+  const drum = [-22.72, 23.5, 5.6] as const;
   for (const s of [-1, 1]) m.at(drum[0], 22, drum[2] + s * 1.05, 0, () => {
-    beam(m, [-0.9, 0, 0], [0, 2.3, 0], 0.2, 0.2, { ...timber, tint: green });
-    beam(m, [0.9, 0, 0], [0, 2.3, 0], 0.2, 0.2, { ...timber, tint: green });
+    beam(m, [-0.6, 0, 0], [0, 1.9, 0], 0.2, 0.2, { ...timber, tint: green });
+    beam(m, [0.6, 0, 0], [0, 1.9, 0], 0.2, 0.2, { ...timber, tint: green });
   });
   m.at(...drum, 0, () => {
     m.bar([0, 0, -1.4], [0, 0, 1.4], 0.08, iron, 6);
     m.bar([0, 0, -0.84], [0, 0, 0.84], 0.36, { ...timber, solid: 'wood' }, 9);
     for (let i = 0; i < 9; i++) tube(m, ring(0, 0, (i - 4) * 0.17, 0.43, { up: true, n: 10 }), 0.085, { tex: 'twist', tint: blue, glow: 0.3, solid: false }, { n: 5, caps: false });
-    m.bar([0, 0, 1.4], [0.5, -0.5, 1.4], 0.05, deco(iron), 5);
-    m.bar([0.5, -0.5, 1.4], [0.5, -0.5, 1.75], 0.05, deco(iron), 5);
+    m.bar([0, 0, 1.4], [0.4, -0.5, 1.4], 0.05, deco(iron), 5);
+    m.bar([0.4, -0.5, 1.4], [0.4, -0.5, 1.75], 0.05, deco(iron), 5);
   });
-  // Its line: over the jib's wheel, straight down into the middle of the well, round the wheel under the shears, and along to the door the bucket hangs behind.
-  const jib: P = [reel.x + 0.62, 25.6, reel.z],
-    foot: P = [reel.x, 4.7, reel.z],
+  // Its line. It comes in from the town over the hatch, lies on the rail one is looking at, and turns with it to the drum. From there it goes the way one walks: through a gallows over the head of the stair, down on the
+  // rail to the half-way floor, down on the next, through a second gallows, down to the hatch cover, along the planks' hand-rope, up to the wheel under the
+  // shears, and to the door the bucket hangs behind.
+  const foot: P = [reel.x, 4.7, reel.z],
     over: P = [-22.7, 4.75, -1],
-    line = { tex: 'twist', tint: blue, glow: 0.3, solid: false } as const;
-  for (const z of [2, 6.2]) beam(m, [-19, 22, z], [jib[0], jib[1] + 0.1, jib[2]], 0.24, 0.3, timber);
-  m.bar([-23.3, 25, 2.8], jib, 0.05, deco(iron), 4);
-  wheel(m, ...jib, 0.62, Math.PI / 2 - 0.4);
-  tube(m, [[drum[0], drum[1] + 0.43, drum[2] - 0.5], [jib[0] - 0.4, jib[1] + 0.52, jib[2]]], 0.07, line, { n: 5 });
-  tube(m, [[reel.x + 0.62, jib[1] - 0.5, jib[2]], [foot[0] + 0.62, foot[1] + 0.1, foot[2]]], 0.07, line, { n: 5 });
+    line = { tex: 'twist', tint: blue, glow: 0.3, solid: false } as const,
+    laid = (...pts: P[]) => {
+      for (let i = 1; i < pts.length; i++) tube(m, [pts[i - 1], pts[i]], 0.085, line, { n: 5 });
+    },
+    pale = 0xe8ece0,
+    gallows = (a: P, b: P, h: number, lampAt: P) => {
+      for (const [x, y, z] of [a, b]) m.box(x, y - 0.3, z, 0.24, h + 0.5, 0.24, { ...timber, tint: pale }, 'b');
+      beam(m, [a[0], a[1] + h, a[2]], [b[0], b[1] + h, b[2]], 0.22, 0.26, { ...timber, tint: pale, solid: false });
+      lamp(m, r, ...lampAt, { drop: 0.5, reach: 10, power: 1.9 });
+    };
+  gallows([-21.98, 22, 7], [-19.2, 22, 7], 2.7, [-20.6, 24.6, 7]);
+  wheel(m, -19.35, 24.2, 7.02, 0.34, Math.PI / 2);
+  laid([-23.5, 25, 1.5], [-19.95, 23.3, 1.66], [-19.05, 22.86, 1.82], [-19.05, 22.84, 6.72], [-19.2, 24.62, 6.72], [-21.98, 24.6, 6.72], [drum[0] - 0.1, drum[1] + 0.5, drum[2] - 0.5]);
+  m.box(-19.95, 22, 1.66, 0.16, 1.36, 0.16, { ...timber, solid: false }, 'b');
+  laid([drum[0], drum[1] + 0.5, drum[2] + 0.5], [-21.98, 24.5, 6.86], [-19.35, 24.55, 6.86], [-19.35, 23.25, 7.1], [-19.35, 15.2, 18.05], [-16.8, 15.12, 18.1], [-14.25, 15.22, 18.15], [-3.2, 7.22, 18.15], [-3.14, 8.55, 16.75], [-3.14, 8.55, 14.2], [-3.2, 7.22, 14.15], [-11.4, 1.18, 14.15], [-11.45, 0.98, 13.9]);
+  laid(...sag([-11.45, 0.98, 13.9], [-11.45, 0.98, reel.z + reel.out - 0.3], 0.1, 4), [foot[0] + 0.3, foot[1] + 0.55, foot[2] + 0.3]);
+  gallows([-3.14, 6, 14.02], [-3.14, 6, 16.78], 2.75, [-3.14, 8.7, 15.4]);
+  for (const x of [-16.8, -14.3]) m.box(x, 14, 18.12, 0.14, 1.16, 0.14, { ...timber, solid: false }, 'b');
+  m.clip(-16.9, 14, 18.12, 4.9, 1.1, 0.08, 'cloth');
   // The shears: three legs astride the hole.
   for (const w of [0.5, 0.5 + 2.1, 0.5 + 4.2]) beam(m, [reel.x + Math.sin(w) * 4.5, 0, reel.z + Math.cos(w) * 4.5], [foot[0] + Math.sin(w) * 0.12, 6, foot[2] + Math.cos(w) * 0.12], 0.28, 0.32, timber);
   m.box(foot[0], 5.4, foot[2], 0.5, 0.4, 0.5, shoe);
@@ -159,7 +175,7 @@ export const undercroft: Shape = (m, r) => {
   steps(m, -11.4, 0, 15.4, -Math.PI / 2, 2.4, 6, 8.3, { coat: boards, frame: timber });
   for (const x of [-22.4, -15]) hanger(m, [x, 16.2, 20.95], [x, 13.7, 20.4]);
   for (const x of [-2.6, 0.4]) hanger(m, [x, 8.2, 21.2], [x, 5.7, 20.4]);
-  for (const x of [-3, 0.6]) cable(m, [x, 16, 21], [x, 5.8, 14.4], { r: 0.07, sag: 0 });
+  for (const x of [0.6]) cable(m, [x, 16, 21], [x, 5.8, 14.4], { r: 0.07, sag: 0 });
   // Its hangers pick up two spars at the stern. Stays run back to the last rib.
   for (const [y, z, end] of [[16.2, 20.95, -14.7], [8.2, 21.2, 0.66]]) {
     beam(m, [-23.43, y, z], [end, y, z], 0.54, 0.62, oak);
@@ -312,8 +328,7 @@ export const undercroft: Shape = (m, r) => {
   strands(m, [23.3, 3.6, 1.2], [23.3, 3.6, -3.2], 2.6, { tex: 'cloth', tint: 0xe8e0cc, sway: true });
   tube(m, ring(19.2, 0.13, -14.6, 0.92, { n: 40, turns: 3, rise: 0.56 }), 0.115, { ...hawser, solid: false }, { n: 6 });
   clutter(m, -15.9, 0, 23, 0.8, ['basket', 'sack', 'jar'], {});
-  clutter(m, -22.9, 22, 6.2, 0.4, ['bucket', 'jar'], {});
-  lamp(m, r, -19.3, 22, 6.5, { kind: 'post', h: 2.6, yaw: Math.PI, reach: 10, power: 1.6 });
+  clutter(m, -22.9, 22, 2.5, 0.4, ['bucket', 'jar'], {});
   lamp(m, r, -16.2, 0, 14.6, { kind: 'post', h: 3, yaw: 0.6, reach: 12, power: 1.8 });
   lamp(m, r, 10.6, 4, 1.4, { drop: 1, reach: 14, power: 3 });
   lamp(m, r, 16.4, 4, -17.6, { drop: 1, reach: 14, power: 3, color: 0xffb878 });
