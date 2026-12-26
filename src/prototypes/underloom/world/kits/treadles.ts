@@ -318,7 +318,7 @@ export function nook(m: Mason, r: Kit | null, x: number, y: number, z: number, k
       tube(m, spline([[0, 1, 0.1], [0, 1.06, 0.5], [0, 0.8, 0.62]], 6), 0.07, iron, { n: 6 });
       tube(m, spline([[0, 1.36, -0.05], [0.1, 1.6, -0.5], [0.16, 1.1, -1]], 8), 0.035, deco(iron), { n: 5 });
       turned(m, 0, 0, 0.66, [[0, 0.24], [0.36, 0.3]], 9, { ...oak, tint: 0xc0b496 }, { caps: 'bottom' });
-      ledge(m, s * 0.8, 0, -0.3, 1, 0.5, 0.8, { ...floor, cell: 99 });
+      ledge(m, s * 0.8, 0, -0.3, 1, 0.5, 0.8, { ...floor, cell: 99 }, { lip: false });
       lamp(m, r, s * 0.8, 0.5, -0.3, { kind: 'post', h: 0.5, size: 0.7, reach: 6, color: hue.lamp });
     }
   });
