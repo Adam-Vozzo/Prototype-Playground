@@ -20,17 +20,24 @@ const palettes: Record<string, Palette> = {
     grade: 0.72,
     faded: 0.04,
   },
-  /** Under her belly, and out on the platform: the same sun, and a good deal of it coming back up off the pale air below, so that timber stays timber. */
+  /** Out on the platform, just after sunset: violet, with the last of the warm along the bottom of the sky, and the lamps already lit. */
   selvageBelow: {
     ...shared.selvage,
-    fog: 0xd0bc94,
+    fog: 0xe8b8b0,
     fogNear: 14,
     fogFar: 170,
-    sun: 0xffd292,
-    sunPower: 2.3,
-    ambient: 0xa8b2ba,
-    ground: 0xa08e70,
-    shadow: 0x3b3835,
+    haze: 0xae96bc,
+    relief: 0.5,
+    skyTop: 0x8a86b4,
+    skyLow: 0xffba90,
+    cloud: 0xf0c4c0,
+    sun: 0xffc0a0,
+    sunPower: 1.9,
+    ambient: 0xc0b8d0,
+    ground: 0xa892a8,
+    shadow: 0x2a2440,
+    grade: 0.35,
+    faded: 0.03,
   },
   /** The side the sun has left. Up there it is evening; here the light comes from below, off the green of the Thrums, pale and cool, and everything that hangs stands out against it. */
   selvageUnder: {

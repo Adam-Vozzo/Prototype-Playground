@@ -41,9 +41,9 @@ export const berth: Live = (r) => {
     facts: ['Please have your button ready'],
   }, 1.2);
   r.read('se-bench', r.mark('bench').at, { title: 'Bench', sort: 'WAITING', text: 'Worn in five places. Whoever sat in the middle one was a good deal smaller than the rest, and swung their feet.' }, 1);
-  r.prop('bell', [6.4, 0, -14.4], { pitch: 0.7, yaw: 0 });
-  r.prop('crate', [11.4, 0, -13], { yaw: 0.4 });
-  r.prop('brazier', [-6.4, 0, 2.6]);
+  r.prop('bell', [-4, 0, -14.4], { pitch: 0.7, yaw: 0 });
+  r.prop('crate', [-14.2, 0, -5.6], { yaw: 0.4 });
+  r.prop('brazier', [-10.4, 0, -7]);
   queue(r, [-11.4, 0, -2.4]);
   if (r.flag('#treadler')) shuttle(r);
 };
