@@ -28,7 +28,14 @@ Also: plan `world/plan/cards.ts`, sizes `world/plan/places.ts`, pieces `world/ki
 - **Holes**. Instead of the two pale leaning cards: the box a card was held against to see whether it was cut right, left on.
 - **Yard**. The Shuttlejaw eats south of the way, and crosses it in front of whoever comes (mark `cut`) before it goes on to `gap` and `mouth`. At a sprint it crosses about 5 m ahead, and one passes 1.2 m from it while it turns: free 4 of 4. Jog down the middle: caught 4 of 4. With a sidestep free 3 of 4, the fourth by its second lunge. `minds` 11.6 was found by trying: at 11 and at 12.5 half of the joggers get through.
 - **Faults of scale**. Every window made by `side` has a clip across it now, bars or not. The grating in the Canyon has one too. Lower steps up to the white page and to the low sheaf in the Canyon. The Canyon's north wall under the Yard's landing is packets.
-- Weakest now: the long flat walls of the Index and the Press; the side of the Press's stair, nine metres of one paper.
+
+## The Index's wall, 27 December
+
+- **What has happened is taken out.** From a thread over the floor (284°) to a broad place under the roof (222°) the drawers are gone and light comes through (`river` in `drum.ts`: where, how wide; `missing` cuts it). Each is a hole of its own with four sides and a back, 0.43 by 0.27 m and 0.36 deep, exactly over the painted drawer, so what is left between two is the wall itself. A clip lies over them: nobody gets in, nor does a camera. Some still have a card standing in them, a few are dark, some at the edge are half out (never where one walks).
+- **Its loudness**: warm, the card stays the only white. Do not make it paler.
+- **It lies on things** (`lain`): strips as wide as a drawer on both galleries, and along the rail. The two lamps for it are the wall lamps that hung there, taken off the wall; there are still 23.
+- Whoever moves a door or a great drawer: `missing` keeps clear of both by itself.
+- The ladder and the four drawers on the first gallery are solid and leave two metres to the rail.
 
 ## The Reader and the way out, 26 December
 
