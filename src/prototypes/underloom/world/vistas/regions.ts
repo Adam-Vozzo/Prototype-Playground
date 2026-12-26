@@ -149,7 +149,7 @@ function meets(at: Float32Array, p: number, q: number, s: number, lo: P3, hi: P3
  */
 export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) => number, spans: [from: number, to: number][], doorways = false): Generator<void> {
   const R = new Rooms(atlas),
-    rooms = R.all.filter((c) => c.sees && !doorways).map((c) => ({ lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id, false), of(c.id + '+', false)], id: c.id, door: false })),
+    rooms = R.all.filter(() => !doorways).map((c) => ({ sees: c.sees, lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id, false), of(c.id + '+', false)], id: c.id, door: false })),
     { data: at } = b.pos,
     { data: misc } = b.misc,
     { data: index } = b.index,
@@ -162,7 +162,7 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
       for (const [p, q, k, l] of R.doors(c, side, 0)) {
         const ew = side === 'e' || side === 'w',
           at = side === 's' ? c.hi[2] : side === 'n' ? c.lo[2] : side === 'e' ? c.hi[0] : c.lo[0];
-        rooms.push({ lo: ew ? [at - 0.9, k + 0.5, p] : [p, k + 0.5, at - 0.9], hi: ew ? [at + 0.9, l, q] : [q, l, at + 0.9], own: [], id: c.id, door: true });
+        rooms.push({ sees: true, lo: ew ? [at - 0.9, k + 0.5, p] : [p, k + 0.5, at - 0.9], hi: ew ? [at + 0.9, l, q] : [q, l, at + 0.9], own: [], id: c.id, door: true });
       }
   const part = new Uint8Array(b.index.n / 3);
   for (const [from, to] of b.things) part.fill(1, from / 3, to / 3);
@@ -180,8 +180,9 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
       // The hill is made to lie round the rooms (mound.ts). Cut again here it would have gaps along them.
       if (mine === hill) continue;
       let met = '';
-      for (const { lo, hi, own, id, door } of rooms) {
-        if (door && mine) continue;
+      for (const { lo, hi, own, id, door, sees } of rooms) {
+        // From a room without a view of its own one still sees through the next. No other room's roof may stand in it.
+        if (sees ? door && mine : !mine) continue;
         if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] - 0.4 || y0 > hi[1] || z1 < lo[2] || z0 > hi[2] || (mine && own.includes(mine))) continue;
         // The roof of a room below, which is this one's floor, goes too. A beam under it stays.
         if (!meets(at, p, q, s, mine ? [lo[0], lo[1] - 0.4, lo[2]] : lo, hi)) continue;

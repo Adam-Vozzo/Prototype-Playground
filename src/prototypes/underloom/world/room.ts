@@ -15,7 +15,7 @@ import type { Creature } from '../fauna/creature';
 import { societyOf } from '../fauna/society';
 import type { Loom } from '../game/game';
 import { Registry, thing } from '../game/registry';
-import { makeChunk, Solids, type Bar, type Chunk, type Mover, type Zone } from '../game/solids';
+import { makeChunk, Solids, type Bar, type Chunk, type Mover, type Pane, type Zone } from '../game/solids';
 import type { Area, Entity, Palette, ScanCard, Spawn, Species, V3 } from '../game/types';
 import type { Mist } from '../look/air';
 import { mists } from '../look/air';
@@ -29,6 +29,7 @@ import { prop, type PropKind, type PropOptions } from '../sim/props';
 import { furnish } from '../sim/rest';
 import { itemEntity } from '../sim/items';
 import type { PlacedRoom } from './atlas';
+import { hull } from './hull';
 import type { Shaped } from './bake';
 import { seedOf } from './kit';
 import { flagTerm } from './need';
@@ -74,6 +75,8 @@ export class Site {
   /** What went wrong while it was made. */
   trouble: string[] = [];
   chunk: Chunk | null = null;
+  /** Keeps bodies in, where a wall doesn't (hull.ts). */
+  private panes: Pane[];
   /** The game as the room's builder sees it. */
   window: Loom;
   /** While it is being made these are the room's alone; asleep, they hold what it will bring back. */
@@ -106,6 +109,7 @@ export class Site {
       [w, h, d] = placed.plan.size!;
     this.box = new T.Box3(new T.Vector3(x - w / 2, y, z - d / 2), new T.Vector3(x + w / 2, y + h, z + d / 2));
     this.doors = world.atlas.doorways(placed.id);
+    this.panes = hull(world.atlas, placed, this.doors);
     this.palette = this.paletteNow();
     this.light = new Light(this.solids);
     this.light.set(this.palette);
@@ -482,6 +486,7 @@ export class Site {
     this.group.visible = true;
     if (!this.group.parent) scene.add(this.group);
     if (this.chunk) solids.addChunk(this.chunk);
+    solids.panes.push(...this.panes);
     solids.movers.push(...this.movers);
     for (const m of this.movers) m.tick(1 / 60);
     for (const b of this.bars) solids.bars.add(b);
@@ -510,6 +515,7 @@ export class Site {
     const { game, world } = this,
       { solids, light } = game;
     if (this.chunk) solids.chunks = solids.chunks.filter((c) => c !== this.chunk);
+    solids.panes = solids.panes.filter((p) => !this.panes.includes(p));
     // What it brought and still has, and what has come to be here since.
     const mid = new T.Vector3(),
       crowd = (this.crowd = game.things.take((e) => world.belongs(e) === this)),
