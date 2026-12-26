@@ -11,7 +11,7 @@ import { cup } from './pot';
 import { lintWall } from './lintwall';
 import { tail, TIED } from './comb';
 import { CLOCK, NET, sagged } from './well';
-import { ahead, beam, boards, boot, calls, cups, daylit, dusty, local, loosen, motes, outlook, pendulum, sunlit, swing, thud } from './things';
+import { ahead, beam, boards, boot, calls, cups, daylit, dusty, glance, local, loosen, motes, outlook, pendulum, sunlit, swing, thud } from './things';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
@@ -174,6 +174,8 @@ const lives: Lives = {
     lay(r, { 'th-patch-bob': 'patch' });
     rings(r);
     r.read('th-bob', r.p(0, 8, 6), { title: 'The Plumb-bob', sort: 'LEAD, FORTY TONS', text: 'Hung to find out which way is down. It has been pointing at the same brass ring in the floor for longer than there have been stairs to it. It is a finger and a half out.' }, 3);
+    // Up out of the Long Drop one stands in a pen: the way on is overhead.
+    glance(r, 'th-11');
     // Each road has a sound at the end of it. Nobody says which.
     const past = (id: string, names: string[], more = {}) => ({ at: r.doors[id].at, names, ...more });
     calls(r, [
@@ -304,6 +306,8 @@ const lives: Lives = {
     await r.life({ dens: { mordant: [r.mark('mordant').at] }, haunts: [r.mark('tangle').at, r.mark('mordant').at] });
   },
   async longdrop(r) {
+    // From the drain as well: past the rungs, up to the lamps and the day.
+    glance(r, 'th-18');
     lay(r, { 'th-notion-button': 'notion' });
     rings(r);
     thud(r, 58, [0, 0.4, 0]);
