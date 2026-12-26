@@ -117,10 +117,10 @@ function make(f: Fight): Body {
   });
   core.skin = b.shell.skin;
   // The two ear trumpets are the face. Keep both in the close-up.
-  core.face = 2.2;
+  core.face = 2.6;
   ring.off(likeness(game, () => core, [b.shell]));
   // The words lie over the foot of the picture: in a talk one looks a little lower, so that it stands above them.
-  core.focus = (o) => (f.stage === 'talks' ? o.copy(mid.position).setY(mid.position.y - 0.4) : o.copy(mid.position));
+  core.focus = (o) => (f.stage === 'talks' ? o.copy(mid.position).setY(mid.position.y - 0.1) : o.copy(mid.position));
   const loud = (id: string) => id === 'hush' || id === 'peal' || id === 'peal2';
 
   return {
@@ -342,8 +342,8 @@ const plan: BossPlan = {
       ...(thing('scenery', new T.Group(), [], at.clone()) as Entity),
       name: 'provost',
       yaw,
-      face: 2.2,
-      focus: (o) => o.copy(at).setY(at.y + 1.3),
+      face: 2.6,
+      focus: (o) => o.copy(at).setY(at.y + 1.6),
       radius: 1.8,
       height: 3.4,
       update(dt: number) {
