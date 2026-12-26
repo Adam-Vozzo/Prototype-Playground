@@ -1,7 +1,8 @@
 /**
  * How it starts. Ten seconds of dark and a bell; then the Sampler under a white sky, a needle to stand on, and a thread strung with bells
- * going away through the air. One key does everything (player/flight.ts). The bells play the tune that is everywhere in the valley short of
- * one note, and here it has all of them, until the last one, which hangs at the top of the best jump there is.
+ * through the air: once round everything, and then out to the bobbin it comes from, which has been coming nearer all the while (goal.ts).
+ * Three quarters of a minute for whoever flies well. One key does everything (player/flight.ts). The bells play the tune that is everywhere
+ * in the valley short of one note, and here it has all of them, until the last one, which hangs at the top of the best jump there is.
  */
 import * as T from 'three';
 import type { Area, Game, V3 } from '../../game/types';
@@ -16,23 +17,32 @@ import type { Stage } from '../../story/director';
 import { palettes } from '../palettes';
 import { dreamt } from './dream';
 import { needleFrame, onNeedle } from './frame';
+import { near as wound } from './goal';
 import type { Yard } from './kit';
 
-/** The way the thread goes: down off the needle, once round everything there is, and up. */
+/** The way the thread goes: down off the needle, once round everything there is, and then straight across it and out into the white, to where it comes from (goal.ts). */
 const way: P[] = [
   [-12, 34, -58], [14, 21, -50], [41, 21, -41], [63, 26, -16], [52, 18, 15], [27, 22, 38], [2, 17, 42], [-26, 19, 42], [-50, 17, 26],
-  [-55, 23, -8], [-45, 31, -37], [-19, 30, -45], [2, 22, -20], [17, 18, 5], [3, 25, 28], [-24, 33, 15], [-29, 43, -14], [0, 53, -29],
-  [28, 61, -8], [22, 71, 22], [-6, 80, 28], [-20, 82, 4], [0, 74, -16], [20, 52, -2], [17, 30, 24], [-4, 23, 38],
+  [-55, 23, -8], [-45, 31, -37], [-19, 32, -45], [10, 30, -38], [40, 30, -26], [70, 34, -26], [98, 38, -42], [122, 38, -34], [142, 42, -20],
+  [163, 48, -34], [172, 54, -60], [182, 60, -84],
 ];
 /** Six to the tune, so that the last is the last note of it. */
-const BELLS = 36;
+const BELLS = 30;
 /** Where that one hangs: from the bell before, this far on and up. */
-const LAST = [-15, 40, -4] as const;
+const LAST = [31, 38, -12] as const;
 /** Semitones under or over the bell as it was cast, tune by tune. */
-const KEYS = [-12, -12, -7, -7, 0, 0];
+const KEYS = [-12, -7, -7, 0, 0];
+/** Where the thread runs on to the great bobbin, past the last bell. */
+const WOUND = new T.Vector3(wound.x - 64, 118, wound.z + 24);
 const NEAR = 5.5,
+  /** Seconds of standing about after which one is called, and called again. */
+  CALL = 15,
+  /** Seconds from the first throw to the last bell, flown well. */
+  WELL = 38,
+  /** Seconds of it altogether, standing about and all: then somebody comes for the thread in any case. */
+  ENOUGH = 100,
   /** Seconds in the air after which the next good throw is the last, wherever it is. */
-  LONG = 105;
+  LONG = 62;
 /** As far up as the picture looks past somebody standing, radians. */
 const LOW = -0.42;
 const SAFFRON = new T.Color(0xd8922a),
@@ -49,7 +59,7 @@ interface Ringer {
 
 export async function opening(game: Game, m: Mason): Promise<Area> {
   const y: Yard = { game, m, spawns: {}, every: [], off: [], small: [] };
-  dreamt(y);
+  const come = dreamt(y);
   // Nobody lives here yet.
   for (const e of game.things.all) if (e.tags.has('creature')) e.gone = true;
 
@@ -79,10 +89,13 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
   let phase: 'wait' | 'dark' | 'fly' | 'snip' | 'over' = 'wait',
     at = 0,
     flown = 0,
+    stood = 0, // seconds on some ledge since the first throw
     still = 0,
+    tugged = 9, // seconds since the thread was pulled at the other end
     told = 0,
     thrown = 0,
     lately = 0, // seconds since the last bell
+    met = 0, // how far the great bobbin has come, 0..1
     cut = false;
   // Nothing to count and one key to press, so no instruments, and one button for a thumb.
   const closed = new AbortController(),
@@ -104,16 +117,18 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
       p = game.player,
       hand = q.copy(p.pos).setY(p.pos.y + 0.7);
     // From the hand to the next bell, and from bell to bell, as far as the white lets it be seen.
-    for (let i = at; i < Math.min(BELLS, at + 9); i++) {
+    for (let i = at; i < Math.min(BELLS + 1, at + 9); i++) {
       const from = i ? bells[i - 1].at : root,
-        to = bells[i].at,
+        to = bells[i]?.at ?? WOUND,
         n = 7,
-        sag = i === BELLS - 1 ? 0 : 1.1;
+        sag = i === BELLS - 1 ? 0 : 1.1,
+        // Somebody at the other end: it runs down the thread to whoever has been standing about.
+        pull = i <= at + 1 ? Math.exp(-tugged * 2.4) * 0.9 : 0;
       for (let k = 0; k < n; k++) {
         const u = k / n,
           v = (k + 1) / n;
-        a.lerpVectors(from, to, u).y -= sag * 4 * u * (1 - u) + Math.sin(game.time * 1.3 + i + u * 5) * 0.12 * u * (1 - u) * 4;
-        b.lerpVectors(from, to, v).y -= sag * 4 * v * (1 - v) + Math.sin(game.time * 1.3 + i + v * 5) * 0.12 * v * (1 - v) * 4;
+        a.lerpVectors(from, to, u).y -= sag * 4 * u * (1 - u) + (Math.sin(game.time * 1.3 + i + u * 5) * 0.12 + Math.sin(tugged * 21 + u * 9) * pull) * u * (1 - u) * 4;
+        b.lerpVectors(from, to, v).y -= sag * 4 * v * (1 - v) + (Math.sin(game.time * 1.3 + i + v * 5) * 0.12 + Math.sin(tugged * 21 + v * 9) * pull) * v * (1 - v) * 4;
         strokes.line(a, b, i <= at + 1 ? 0.2 : 0.12, 'thread', 0, SAFFRON, 0.95 * Math.min(1, (at + 9 - i) / 4), 0);
       }
     }
@@ -144,6 +159,16 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     game.sound.play('hero.gather', r.at, { gain: 0.6 });
     game.fx.burst('notion', r.at, { count: 7, color: 0xe9b44c, speed: 4 });
     game.fx.burst('ring', r.at, { count: 1, size: 1.4 });
+  }
+
+  /** The next bell, by itself and not loud: come on. */
+  function call() {
+    const r = bells[at];
+    r.rung = tugged = 0;
+    game.sound.play('bell-high', r.at, { pitch: 2 ** ((KEYS[Math.floor(at / 6)] + TUNE[at % 6] - 5) / 12), gain: 0.8 });
+    game.sound.play('line-latch', game.player.pos, { pitch: 0.7, gain: 0.4 });
+    game.fx.burst('ring', r.at, { count: 1, size: 2.2 });
+    game.fx.burst('notion', r.at, { count: 3, color: 0xe9b44c, speed: 2 });
   }
 
   /* ---------- what happens ---------- */
@@ -258,6 +283,9 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
         const k = Math.exp(-r.rung * 1.5);
         r.mesh.rotation.set(Math.sin(g.time * 0.9 + r.at.x) * 0.06 + Math.sin(r.rung * 9) * 0.75 * k, 0, Math.cos(g.time * 0.7 + r.at.z) * 0.05 + Math.cos(r.rung * 8) * 0.4 * k);
       }
+      // It comes while one isn't looking: from the third bell to the turn at the wall.
+      met += (T.MathUtils.smoothstep(at, 2, 13) - met) * Math.min(1, dt * 0.8);
+      come(met);
       draw(dt);
       if (phase === 'wait') {
         p.thread = p.threadMax;
@@ -288,7 +316,9 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
   function fly(dt: number, g: Game) {
     const p = g.player,
       flight = p.flight!;
-    if (flight.throws) flown += dt;
+    tugged += dt;
+    if (flight.throws && p.grounded) stood += dt;
+    else if (flight.throws) flown += dt;
     p.hp = p.hpMax;
     // Standing, the picture goes wherever it is turned; but under one's own boots there is only needle, and it comes gently up from there again.
     const { rigging } = g as Loom;
@@ -296,11 +326,13 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     g.sound.layer('wind', Math.min(1, 0.2 + p.vel.length() / 32));
     /* bells */
     const chest = a.copy(p.pos).setY(p.pos.y + 0.7),
-      // Whoever goes round and round one gets it all the same, before it stops being fun.
-      near = NEAR + 3 * Math.max(0, lately - 1.6);
+      // Who has fallen behind the tune needn't come as close to any of them,
+      behind = Math.min(9, Math.max(0, (flown / WELL) * (BELLS - 2) - at - 2) * 1.6),
+      // and whoever goes round and round one gets it all the same, before it stops being fun.
+      near = NEAR + behind + 3 * Math.max(0, lately - 1.6);
     lately = flight.throws ? lately + dt : 0;
     for (let i = at; i < Math.min(BELLS - 1, at + 4); i++)
-      if (chest.distanceTo(bells[i].at) < (i === at ? near : NEAR)) {
+      if (chest.distanceTo(bells[i].at) < (i === at ? near : NEAR + behind)) {
         // Any that were passed by go off quietly by themselves, to keep the tune.
         for (; at < i; at++) ring(at, false);
         ring(at++, true);
@@ -309,8 +341,11 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     // Gone past: the next one is nearer than this one and the way on is that way.
     if (at < BELLS - 2 && chest.distanceTo(bells[at + 1].at) < chest.distanceTo(bells[at].at) - 4) ring(at++, false);
     /* a key, for somebody who has stood there a good while, or been carried by the thread and never asked it to */
-    still = p.grounded && flight.throws === 0 ? still + dt : 0;
-    if (told === 0 && still > 7) {
+    const was = still;
+    still = p.grounded ? still + dt : 0;
+    // Whoever stands and waits, wherever it is, is called: by the bell that is next, and along the thread.
+    if (Math.floor(still / CALL) > Math.floor(was / CALL)) call();
+    if (told === 0 && still > 7 && flight.own === 0) {
       told = 1;
       g.ui.hint('opening-jump', 'Jump', 'jump');
     }
@@ -324,7 +359,7 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     if (due && flight.gift === 1.5) thrown = flight.throws + 1;
     if (thrown && flight.throws >= thrown && p.vel.y > 0 && p.vel.y < 17) void finish();
     // Somebody who would rather stand about than be thrown: it is taken off them all the same.
-    else if (flown > LONG + 25 || (due && p.grounded && still > 8)) void finish();
+    else if (flown > LONG + 14 || flown + stood > ENOUGH || (due && p.grounded && still > 8)) void finish();
   }
   return area;
 }

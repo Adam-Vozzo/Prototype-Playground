@@ -6,7 +6,7 @@ import type { Turn } from './turn';
 import { clamp, damp, DOWN, flat, headingOf, turnTo, UP, type Me } from './me';
 
 /**
- * Before: the minute and a half at the very start when Ravel can still do everything, on one key. Hold Jump in the air and the line goes
+ * Before: the minute at the very start when Ravel can still do everything, on one key. Hold Jump in the air and the line goes
  * up into the white, where something has the other end; let go and all the swing goes the way you point. It is Catch and the Bias as they
  * really are, except that there is always something up there and nobody can fall. See areas/sampler/opening.ts.
  */

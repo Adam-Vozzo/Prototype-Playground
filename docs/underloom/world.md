@@ -43,7 +43,7 @@ cloth is cut. The thing that kills you every ten minutes is the loom trying to f
 cloth is rolled; in the sweepings something with a bell on its head sits up. **Tie off** (needs Farthing home, all four Hands forgiven, and Pim, Madder and Wray in Selvage): everyone
 holds an end, Ravel ties the edge, the whole cloth is taken down *uncut* and hung out of doors. First wind. First weather in Selvage. Credits over washing on a line.
 
-**Opening:** ten seconds of dark and a bell; then the Sampler, under a white sky, with three stitches in your hands on one or two keys, and no explanation: ninety seconds of flying, and it is snipped off in the middle of the best jump. A tall figure with folded
+**Opening:** ten seconds of dark and a bell; then the Sampler, under a white sky, with three stitches in your hands on one or two keys, and no explanation: three quarters of a minute of flying, towards the great bobbin the thread comes from, and it is snipped off in the middle of the best jump. A tall figure with folded
 hands says "I am so sorry. Would you mind?" You wake in the Heap with nothing but a Nib trying your boot on. In town Oakum asks who cut you, and that is how he gets a name.
 
 **The first hour, and where people stop playing.** Not at the first boss (about 5 in 100, on Steam's own figures for *Hollow Knight* and *Dark Souls*) but on the way to the next goal after it, where those two and *Tunic* lose up to a quarter. So:
