@@ -1,15 +1,17 @@
 /** Scenery of the upper Creel: the Turning Stair, Spindle Wood, the High Racks, the Wind Gap, Washing Day and the Rising Room. */
 import type { Coat, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
-import { beam, chance, deco, drape, ledge, railing, sag, shade, sign, tau, tube, turned } from '../../kits/common';
+import { beam, chance, deco, drape, ledge, railing, sag, shade, sign, tau, tilted, tube, turned } from '../../kits/common';
 import { bobbin, bobbinStair, hue, kept, nook, pulley, quills, RED, sheet, shelf, slats, spindle, threads, turnedWood, vent, wood } from '../../kits/creel';
-import { bleached, cracks, day, doorways, drift, DYES, ground, racked, gapped, rafters, boards, brace, darker, deck, lampHung, lampOn, lines, post, press, spot, stack, tie, uprights, walling, runner, panel, panels, warp } from './scaffold';
-import { hank, litter, skeins, streamer, stub, trolley, worn } from './dress';
+import { bleached, cracks, day, doorways, drift, DYES, ground, racked, gapped, rafters, boards, brace, darker, deck, lampHung, lampOn, lines, post, press, spot, stack, tie, uprights, walling, runner, gangway, panel, panels, warp } from './scaffold';
+import { hank, lit, litter, skeins, streamer, stub, trolley, worn } from './dress';
 import { laced } from '../../../player/holds';
 import { LANES, SPINDLES, STAIR, WEB, WHEEL } from './sites';
 
 const W = Math.PI / 2,
-  rail = { style: 'wood', tint: 0x9a7e58 } as const;
+  rail = { style: 'wood', tint: 0x9a7e58 } as const,
+  /** What was in the rack that fell. */
+  SPILT = [0xf0b0a0, 0xe8ae50, 0x74aca4, 0xb088b8, 0x7c9cc4, 0xf0dcb0];
 
 const shapes: Shapes = {
   turning(m, r) {
@@ -191,7 +193,25 @@ const shapes: Shapes = {
     // Three rows of racks, tall as streets. One goes along the tops of them.
     const top = (x: number, z: number, w: number, h: number) => press(m, x, 0, z, w, h, 2.8, { open: z > 12 ? 's' : '' });
     top(-10.6, 15.8, 13, 28);
-    top(2.2, 15.8, 5.6, 27);
+    // The one between these two has come down. It leans over the street with its head against the next row, and what was in it lies where it rolled. So
+    // along the tops one crosses on what somebody laid over it, and down below one goes underneath.
+    tilted(m, 2.2, 0, 14.4, 0, -0.343, 0, () => {
+      press(m, 0, 0, 1.4, 5.6, 27, 2.8);
+      m.box(0, -0.16, 1.4, 5.9, 0.24, 3.1, { ...post, solid: false });
+    });
+    gangway(m, [-4.6, 27.96, 14.7], [3, 26.42, 5], 2, { cloth: 0xd8745c, hung: false });
+    {
+      // A line to hold on to, on the side where it is furthest down.
+      const post_ = (t: number): P => [-4.6 + 7.6 * t - 0.86, 28 - 1.54 * t, 14.7 - 9.7 * t - 0.68];
+      for (const t of [0.05, 0.35, 0.65, 0.95]) {
+        const [x, y, z] = post_(t);
+        m.box(x, y - 0.3, z, 0.14, 1.36, 0.14, deco({ ...wood, tint: 0xe8c898, foot: 0 }));
+        if (t > 0.1) tube(m, sag([post_(t - 0.3)[0], post_(t - 0.3)[1] + 0.98, post_(t - 0.3)[2]], [x, y + 0.98, z], 0.2, 5), 0.05, deco({ tex: 'twist', uv: 0.5, tint: 0xf0d090, glow: 0.2 }), { n: 4 });
+      }
+    }
+    for (const [x, z, s, yaw, k] of [[-1.6, 7.2, 2.5, 0.5, 1], [5.4, 11.7, 2, 2.2, 4], [7.2, 6.8, 1.5, 1.2, 0], [0.8, 11.9, 1.5, 2.7, 5], [-3.4, 12.4, 1.2, 0.2, 3]]) bobbin(m, x, 0, z, s, { tint: SPILT[k], lie: true, yaw, n: 9, full: 1 });
+    for (const [x, z, x1, z1, k] of [[-1.6, 6, -9, 12.4, 1], [5.4, 10.8, 16, 7, 4], [7.2, 6.2, -5, 6, 0], [0.8, 11, 9, 13, 5]])
+      tube(m, Array.from({ length: 13 }, (_, i): P => [x + ((x1 - x) * i) / 12, 0.07, z + ((z1 - z) * i) / 12 + Math.sin(i * 1.1 + k) * 0.6 * Math.min(1, i / 3)]), 0.07, deco({ tex: 'twist', uv: 0.5, tint: SPILT[k], glow: 0.2 }), { n: 4 });
     top(11.4, 15.8, 5.6, 26.4);
     top(20.6, 15.8, 6, 26);
     // Over the bottom door the row is a bridge, so that one can come out under it.
@@ -246,16 +266,22 @@ const shapes: Shapes = {
     lampOn(m, r, 29, 3.8, 17.3, Math.PI, { reach: 11, power: 1.3 });
     lampHung(m, r, -2, 39.4, -2, 8, { reach: 20, power: 0.8 });
     warp(m, r, -30, 34, 37.6, 37.6, { n: 34 });
-    for (const [x, z] of [[8, 10], [-8, -13]]) r.mark('den', x, 0, z);
-    for (const [x, y, z] of [[2, 26, -8], [-34, 30, 6], [33, 27, 6]]) r.mark('perch', x, y, z);
+    // On the right hand of whoever comes along the tops: more of the same, up to where nobody can reach, and two people who live in it all the same.
+    racked(m, r, 's', -17, -5.4, 31.4, 39);
+    racked(m, r, 's', 5.4, 17, 29.6, 38);
+    for (const [x, y, k] of [[-2.8, 29.6, 1], [2.6, 27.4, 5], [1.2, 19, 2], [3, 10.6, 3]]) lit(m, x, y, 17.4, Math.PI, DYES[k]);
+    skeins(m, [5.6, 33, 5.2], [18.4, 33, 5.2], 8, { long: 2.8, tints: SPILT });
+    lampHung(m, r, 3.6, 39.4, 3.4, 8.6, { reach: 13, power: 1.7 });
+    lampOn(m, r, 5.35, 5, 14.9, -W, { reach: 11, power: 1.6 });
+    // One comes out of the gap behind the fallen one, the snips sit where the plank goes over.
+    for (const [x, z] of [[-2.4, 15.8], [-8, -13]]) r.mark('den', x, 0, z);
+    for (const [x, y, z] of [[7, 26.4, 3.4], [-34, 30, 6], [33, 27, 6]]) r.mark('perch', x, y, z);
     racked(m, r, 'n', -35, 28, 0, 12);
     racked(m, r, 'e', -8, 17, 0, 36);
-    worn(m, [[25.6, 16.6], [21.6, 9.6], [-4, 9.6], [-15.4, 6.6], [-16.4, -2]]);
+    worn(m, [[25.6, 16.6], [21.6, 9.6], [9.4, 9.4], [3.2, 7.4], [-3.6, 9.8], [-15.4, 6.6], [-16.4, -2]]);
     // What gets in over the boarding at the west end comes down here, behind the first stair.
     day(m, r, -11.4, 0, -12, 6.4, { from: 41 });
     for (const [a, b] of [[[2, 5.4], [20, 5.4]], [[-8, -6.6], [16, -6.6]], [[17, 14.4], [-17, 14.4]], [[20, 2.6], [2, 2.6]]] as [[number, number], [number, number]][]) drift(m, a, b, 0.46);
-    litter(m, 14, 0, 9.6, 3.6, 9);
-    litter(m, -10, 0, 8, 3, 7);
     trolley(m, -6.6, 0, 12, 1.4, { load: [DYES[1], DYES[5], DYES[3]] });
     trolley(m, 25, 0, 0, 0.4, { load: [DYES[4]] });
     skeins(m, [-12, 12, 3.6], [-12, 12, -7.6], 7, { long: 3 });
