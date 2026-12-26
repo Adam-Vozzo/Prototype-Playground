@@ -27,14 +27,17 @@ export interface SteamOptions {
   /** Not bare air but this, with the steam's colour on it. */
   on?: Coat;
 }
+/** The doorways in a wall, in its own measure. Whatever is painted there has to leave them open, or a door opens on paint. */
+const ways = (r: Kit, side: Side) =>
+  Object.values(r.doors).filter((q) => q.face === side).map((q) => {
+    const u = onWall(side, q.at[0], q.at[2]);
+    return [u - q.wide / 2, u + q.wide / 2, q.at[1], q.at[1] + q.high];
+  });
 /** One wall's worth of it, with the doorways left open. */
 export function steam(m: Mason, r: Kit, side: Side, tone: Tone, o: SteamOptions) {
   const ns = side === 'n' || side === 's',
     deep = (ns ? r.d : r.w) / 2 - 0.6,
-    holes = Object.values(r.doors).filter((q) => q.face === side).map((q) => {
-      const u = onWall(side, q.at[0], q.at[2]);
-      return [u - q.wide / 2, u + q.wide / 2, q.at[1], q.at[1] + q.high];
-    }),
+    holes = ways(r, side),
     cuts = (a: number, b: number, each: number, more: number[]) => {
       const n = Math.max(1, Math.round((b - a) / each)),
         out = more.filter((v) => v > a && v < b);
@@ -61,11 +64,34 @@ type Q = [x: number, y: number];
 /** Shapes on that wall, in its own measure; what is painted later lies in front. */
 export function shapes(m: Mason, r: Kit, side: Side, glow = 1, from = 0.03) {
   let z = from;
+  const holes = ways(r, side);
+  /** The same piece without the doorways in it. Every piece has upright sides: left from `a` to `d`, right from `b` to `c`. */
+  const open = (a: Q, b: Q, c: Q, d: Q, lay: (a: Q, b: Q, c: Q, d: Q) => void, i = 0) => {
+    const q = holes[i];
+    if (!q) return lay(a, b, c, d);
+    const at = (x: number, low: boolean): Q => {
+        const t = (x - a[0]) / (b[0] - a[0]);
+        return low ? [x, a[1] + (b[1] - a[1]) * t] : [x, d[1] + (c[1] - d[1]) * t];
+      },
+      next = (x0: number, x1: number, y0 = -99, y1 = 99) => {
+        if (x1 - x0 < 1e-3) return;
+        const [p, u, v, w] = [at(x0, true), at(x1, true), at(x1, false), at(x0, false)],
+          in_ = ([x, y]: Q): Q => [x, Math.min(y1, Math.max(y0, y))],
+          k = [in_(p), in_(u), in_(v), in_(w)] as const;
+        if (k[3][1] - k[0][1] > 1e-3 || k[2][1] - k[1][1] > 1e-3) open(...k, lay, i + 1);
+      };
+    if (b[0] <= q[0] || a[0] >= q[1] || Math.max(c[1], d[1]) <= q[2] || Math.min(a[1], b[1]) >= q[3]) return open(a, b, c, d, lay, i + 1);
+    const [l, h] = [Math.max(a[0], q[0]), Math.min(b[0], q[1])];
+    next(a[0], l);
+    next(l, h, -99, q[2]);
+    next(l, h, q[3], 99);
+    next(h, b[0]);
+  };
   const put = (tint: number | ((x: number, y: number) => number), build: (quad: (a: Q, b: Q, c: Q, d: Q) => void) => void) =>
     along(m, r, side, (half) => {
       z += 0.005;
       const p = ([x, y]: Q): P => [Math.max(-half, Math.min(half, x)), Math.max(0.02, Math.min(r.h - 0.62, y)), z];
-      build((a, b, c, d) => m.quad(p(a), p(b), p(c), p(d), { ...flat(typeof tint === 'number' ? tint : tint((a[0] + c[0]) / 2, (a[1] + c[1]) / 2), glow), double: true }));
+      build((a, b, c, d) => open(a, b, c, d, (a, b, c, d) => m.quad(p(a), p(b), p(c), p(d), { ...flat(typeof tint === 'number' ? tint : tint((a[0] + c[0]) / 2, (a[1] + c[1]) / 2), glow), double: true })));
     });
   return {
     /** At each x from where to where it reaches; `rows` high if its tint changes on the way up. */

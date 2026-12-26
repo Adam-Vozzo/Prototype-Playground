@@ -7,7 +7,7 @@
  * 48 x 24 x 32. Quay 7, water 5.2. The race is z -10 .. 0.8, the landing north of it. The vault springs from the south wall at 9 and goes over at 22.9.
  */
 import * as T from 'three';
-import type { Shape } from '../../types';
+import type { Shape, ShapeKit } from '../../types';
 import { along, beam, brick as raw, chance, d, deco, drained, drape, flight, mix, portal, rail, shade, shelf, tap, tau, tube, turned, type Coat, type Mason, type P } from './cellar';
 import { arcade, blend, flat, shapes, steam, type Tone } from './steam';
 
@@ -16,9 +16,9 @@ export const QUAY = 7,
   /** Where the race runs, and the middle of what falls into it. */
   RACE = [-10, 0.8] as const,
   FALL = -2.6,
-  MOUTH = 14.8,
+  MOUTH = 16.9,
   /** The wheel: its middle, its size, and how it stands across the race. */
-  WHEEL = { at: [13.4, 11, -4.6] as P, R: 6.5, wide: 2.3, yaw: -1.33, lean: -0.05 };
+  WHEEL = { at: [13.4, 11.7, -5.3] as P, R: 6.5, wide: 2.3, yaw: -1.33, lean: -0.05 };
 
 const stone: Coat = { ...raw, tint: 0xbcc1ba, cell: 2.4, foot: 0.25, glow: 0.12 },
   paving: Coat = { tex: 'slab', tint: 0xa7adaa, solid: 'stone', cell: 2, foot: 0 },
@@ -36,7 +36,7 @@ const toneOf = (clear: boolean): Tone => (x, y, z) => {
   const up = Math.min(1, Math.max(0, (y - 5) / 16)),
     base = up < 0.55 ? blend(0x92a09c, 0xdce0d4, up / 0.55) : blend(0xdce0d4, 0xacb6b0, (up - 0.55) / 0.45),
     out = Math.exp(-((Math.hypot((x + 14.7) * 0.62, y - 19.6, (z + 15.4) * 0.6) / 6.2) ** 2)),
-    lit = Math.exp(-((Math.hypot((x - 24) * 0.75, (y - 9.5) * 0.85, z - FALL) / 10.5) ** 2)),
+    lit = Math.exp(-((Math.hypot((x - 24) * 0.75, (y - 11) * 0.8, z - FALL) / 10.5) ** 2)),
     west = Math.min(1, Math.max(0, (-x - 13) / 11)) * (1 - out);
   return blend(blend(blend(base, 0x3a5054, west * 0.7), clear ? 0xd2dcd6 : 0xf07a58, lit * 0.95), 0xfff6e2, out);
 };
@@ -173,6 +173,63 @@ function flying(m: Mason) {
   });
 }
 
+/**
+ * What the stair climbs along: one was meant to look out between piers here. A wall to lean on and slim brick arches that go up with the treads,
+ * still brick at arm's length and steam by the time they reach overhead; through them the next row of the same, and through that the one behind it.
+ */
+function loggia(m: Mason, r: ShapeKit, tone: Tone, far: ReturnType<typeof shapes>) {
+  const base = (x: number) => Math.min(18, QUAY + Math.max(0, (9.4 - x) / 20.4) * 11),
+    at = Array.from({ length: 9 }, (_, i) => -11.9 + i * 3.4),
+    row = (off: number, thick: number, spring: number, top: number): [number, number, number][] => {
+      const out: [number, number, number][] = [];
+      for (let i = 0; i < 8; i++) {
+        const [a, b] = [at[i] + off + thick / 2, at[i] + off + 3.4 - thick / 2];
+        if (b > 15.4) break;
+        out.push([a - thick, base(a - thick) - 0.2, base(a - thick) + top]);
+        for (let k = 0; k <= 6; k++) {
+          const t = k / 6,
+            x = mix(a, b, t);
+          if (!k) out.push([a - 0.001, base(a) - 0.2, base(a) + top]);
+          out.push([x, base(x) + spring + Math.sqrt(1 - (2 * t - 1) ** 2) * ((b - a) / 2), base(x) + top]);
+        }
+        out.push([b + 0.001, base(b) - 0.2, base(b) + top]);
+      }
+      return out;
+    },
+    pale = (k: number) => (x: number, y: number) => blend(tone(x, y, -15.4), 0x4a5a60, k);
+  far.band(row(1.95, 0.3, 1.5, 2.9), pale(0.2), 3);
+  far.band(row(1.1, 0.42, 1.75, 3.3), pale(0.38), 3.4);
+  along(m, r, 'n', () => {
+    const tint = (x: number, up: number) => blend(0xa2a8a2, tone(x, base(x) + up, -15.4), Math.min(1, Math.max(0, (up - 0.4) / 3.6)) * 0.8),
+      bit = (x: number, up: number): Coat => ({ ...stone, tint: tint(x, up), glow: 0.12 + Math.min(0.6, up * 0.17), solid: false, cell: 99, foot: 0 }),
+      [T_, Z] = [0.3, 0.12];
+    at.forEach((x, i) => {
+      const y = base(x);
+      for (const [lo, hi] of [[-0.6, 1.1], [1.1, 2.1]] as const) m.box(x, y + lo, Z / 2, T_ * 2, hi - lo, Z, bit(x, (lo + hi) / 2), 'nbt');
+      m.box(x, y + 2.1, 0.09, T_ * 2 + 0.16, 0.16, 0.18, { ...bit(x, 1.6), tex: 'slab' }, 'n');
+      if (i === at.length - 1) return;
+      const [a, b] = [x + T_, x + 3.4 - T_],
+        up = (k: number): [number, number] => {
+          const t = k / 6,
+            q = mix(a, b, t);
+          return [q, base(q) + 2.26 + Math.sqrt(1 - (2 * t - 1) ** 2) * 1.15];
+        };
+      for (let k = 0; k < 6; k++) {
+        const [[p, yp], [q, yq]] = [up(k), up(k + 1)];
+        m.quad([p, yp, Z], [q, yq, Z], [q, base(q) + 3.75, Z], [p, base(p) + 3.75, Z], bit(p, 3.1));
+        m.quad([p, yp, 0], [q, yq, 0], [q, yq, Z], [p, yp, Z], bit(p, 1.4));
+      }
+      m.quad([x - T_, y + 2.26, Z], [x + T_, y + 2.26, Z], [x + T_, base(x + T_) + 3.75, Z], [x - T_, base(x - T_) + 3.75, Z], bit(x, 3.1));
+      // The wall one leans on, with its coping.
+      m.quad([a, base(a) - 0.6, 0.08], [b, base(b) - 0.6, 0.08], [b, base(b) + 0.85, 0.08], [a, base(a) + 0.85, 0.08], bit(x, 0.4));
+      beam(m, [a, base(a) + 0.9, 0.08], [b, base(b) + 0.9, 0.08], 0.16, 0.12, { ...bit(x, 0.7), tex: 'slab' }, 'ns');
+    });
+    // On the landing it goes on as far as the corner.
+    m.box(19.5, QUAY, 0.04, 7.8, 0.85, 0.08, { ...bit(18, 0.4), cell: 4 }, 'nb');
+    m.box(19.5, QUAY + 0.84, 0.08, 7.8, 0.12, 0.16, { ...bit(18, 0.7), tex: 'slab' }, 'n');
+  });
+}
+
 /** The low bridge across the race, in front of the fall. */
 function bridge(m: Mason) {
   const [n, s] = RACE,
@@ -247,23 +304,25 @@ export const sluicehead: Shape = (m, r) => {
   for (const s of ['n', 's', 'e', 'w'] as const) r.wall(s, { ...stone, tint: s === 'e' ? 0xa8aba6 : 0xb4bab4, cell: s === 'e' ? 2.4 : 5 }, { reveal: paving });
   r.ceiling({ ...flat(0x6c7476, 0.5), solid: 'stone' });
   vault(m, tone);
-  steam(m, r, 'n', tone, { y0: 7, y1: 22.6, w: 1.7, h: 0.8 });
+  steam(m, r, 'n', tone, { y0: 7, y1: 22.6, w: 2.1, h: 1.05 });
   // By the fall one still sees the bricks, and that they are red with it.
-  steam(m, r, 'e', tone, { y0: 7, y1: 22.6, w: 1.6, h: 1.1, glow: 0.72, on: { ...stone, solid: false, foot: 0, cell: 99 } });
-  steam(m, r, 'w', tone, { y0: 5.4, y1: 23, x0: -15.2, x1: 15.2, w: 3 });
+  steam(m, r, 'e', tone, { y0: 7, y1: 22.6, w: 2.2, h: 1.35, glow: 0.72, on: { ...stone, solid: false, foot: 0, cell: 99 } });
+  steam(m, r, 'w', tone, { y0: 5.4, y1: 23, x0: -15.2, x1: 15.2, w: 3, h: 1.05 });
 
   /* In the steam: more of the works than anybody has counted, going away. */
   const dim = (k: number) => (x: number, y: number) => blend(tone(x, y, -15.4), 0x44545a, k),
     far = shapes(m, r, 'n');
-  far.band(arcade([-20, -14.7, -9.4, -1.4, 6.6, 12, 17.4], 1.2, 6, 11.8, 16.2), dim(0.16), 2.4);
-  far.band(arcade([-28, -12, 4, 20], 2.2, 6, 13.6, 23), dim(0.34), 2.4);
+  far.band(arcade([-20, -14.7, -9.4, -1.4, 6.6, 12, 17.4], 1.2, 6, 11.8, 16.2), dim(0.16), 3.6);
+  far.band(arcade([-28, -12, 4, 20], 2.2, 6, 13.6, 23), dim(0.34), 3.6);
+
+  loggia(m, r, tone, far);
 
   /* The way out to the Treadles: ring in ring, into green dark. */
   const out = shapes(m, r, 'w'),
     dusk = (k: number) => (u: number, y: number) => blend(tone(-23.4, y, -u), 0x33474c, k);
   for (const s of [-1, 1]) {
-    out.band(arcade(s < 0 ? [-15.6, -11.4, -7.2] : [7.2, 11.4, 15.6], 0.9, 5, 12.4, 15.4), dusk(0.22), 2.4);
-    out.band(arcade(s < 0 ? [-17, -9.4] : [9.4, 17], 1.6, 5, 10, 14.4), dusk(0.42), 2.4);
+    out.band(arcade(s < 0 ? [-15.6, -11.4, -7.2] : [7.2, 11.4, 15.6], 0.9, 5, 12.4, 15.4), dusk(0.22), 3.6);
+    out.band(arcade(s < 0 ? [-17, -9.4] : [9.4, 17], 1.6, 5, 10, 14.4), dusk(0.42), 3.6);
   }
   for (const [R, tint] of [[6.4, 0x4c6164], [5.5, 0x3d5357], [4.6, 0x2f454a], [3.7, 0x22373d], [2.8, 0x172a31]] as const) out.round(-0.3, 4.2 + (6.4 - R) * 0.3, R, R, tint, 14);
   along(m, r, 'w', () => {
@@ -366,17 +425,20 @@ export const sluicehead: Shape = (m, r) => {
   /* The wheel, and what holds it. */
   if (!clear) m.with(wheelFrame(), () => greatWheel(m, RED.stain));
   m.at(WHEEL.at[0], 0, WHEEL.at[2], WHEEL.yaw, () => {
-    const y = WHEEL.at[1];
+    const y = WHEEL.at[1],
+      BALK = 8.75;
     for (const s of [-1, 1]) {
       const z = s * 1.95;
-      // One balk from quay to landing, and a post under each end of it: nothing stands in the water, so nothing stands before the fall.
-      m.box(0, y - 0.95, z, 14.2, 0.62, 0.62, { ...timber, cell: 3 });
+      // One balk from quay to landing, and a post under each end of it: nothing stands in the water, so nothing stands before the fall, and from the pool the bridge hides the balk.
+      m.box(0, BALK, z, 14.2, 0.62, 0.62, { ...timber, cell: 3 });
       for (const f of [-6.5, 6.6]) {
-        m.box(f, QUAY, z, 0.62, y - 0.95 - QUAY, 0.62, { ...timber, cell: 2 }, 'tb');
+        m.box(f, QUAY, z, 0.62, BALK - QUAY, 0.62, { ...timber, cell: 2 }, 'tb');
         m.box(f, QUAY, z, 0.95, 0.3, 0.95, { ...stone, cell: 99 }, 'b');
-        beam(m, [f, y - 2.4, z], [f - Math.sign(f) * 1.5, y - 0.9, z], 0.32, 0.36, deco(timber));
+        beam(m, [f, BALK - 1.1, z], [f - Math.sign(f) * 1.2, BALK + 0.05, z], 0.3, 0.34, deco(timber));
       }
-      m.box(0, y - 0.38, z, 1.5, 0.3, 0.75, { ...iron, solid: false });
+      // The bearing stands on a chair of its own, so that the balk can lie low and leave the fall alone.
+      for (const f of [-1, 1]) beam(m, [f * 1.15, BALK + 0.62, z], [f * 0.32, y - 0.3, z], 0.34, 0.4, { ...timber, solid: false });
+      m.box(0, y - 0.38, z, 1.2, 0.3, 0.75, { ...iron, solid: false });
       m.bar([0, y, z - 0.45], [0, y, z + 0.45], 0.42, { ...iron, tint: 0x747a7c }, 9);
     }
   });
