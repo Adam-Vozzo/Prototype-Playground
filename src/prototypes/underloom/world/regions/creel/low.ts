@@ -569,7 +569,8 @@ const shapes: Shapes = {
     lampHung(m, r, 0, 23.2, 0, 4, { reach: 19, power: 1.3, size: 1.6 });
     lampOn(m, r, -15.3, 20.6, 13, W, { reach: 11, power: 1.4 });
     lampOn(m, r, 13.9, 8, -4, -W, { reach: 12, power: 1.1 });
-    lampOn(m, r, 6, 3.4, 17.3, Math.PI, { reach: 11, power: 1 });
+    lampOn(m, r, 6, 3.4, 17.3, Math.PI, { reach: 13, power: 2 });
+    lampHung(m, r, 7.6, 23.2, 10.4, 18.4, { reach: 11, power: 1.7 });
     // One hangs over the best shell alone, low, so that nobody in the queue can think of anything else.
     lampHung(m, r, -7.2, 23.2, -8.2, 18.2, { reach: 9, power: 2.6, size: 1.3 });
     lampHung(m, r, 0, 23.2, 0.4, 14.6, { reach: 17, power: 1.6, size: 1.3 });
@@ -584,6 +585,7 @@ const shapes: Shapes = {
     // The cracks in the south wall reach as far as the middle of the floor, for an hour a day. It is that hour.
     day(m, r, -2.6, 0, 7.6, 3.4, { strips: 4, long: 12, seen: false });
     day(m, r, 4.2, 0, 3.4, 2, { strips: 2, long: 9, seen: false });
+    day(m, r, 4.6, 0, 11.6, 3, { strips: 3, long: 6, seen: false });
     litter(m, -3, 0, -1, 3, 8);
     drift(m, [8, 15.6], [-12, 15.6], 0.45);
     street(m, 13.9, 0, -W, 26, 6, 1.4, 1);
