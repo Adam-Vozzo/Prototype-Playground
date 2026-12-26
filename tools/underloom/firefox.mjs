@@ -14,6 +14,8 @@
  * --walk "to=thrums.stair,th-3&knows=running"
  * --freeze            instead of all that: how long the first loading takes, and every freeze on the way from the first flight to the town,
  *                     flown and then walked (films/opening.js) at the pace of somebody playing, with what was going on in each
+ * --script f.js      instead of all that: a script as for shot.mjs (g, T, visit, drive) in each browser, after one another, and what it returns.
+ *                     --query "a=1&b=2" for more in the address. It should keep the screen's own time if it is to say anything about speed
  *
  * For each picture: <name>.jpg has Firefox left, Chromium middle, and where they differ (six times as bright) right.
  * Each browser is opened once, one after the other. Math.random is seeded in the page, so animals and motes fall alike; the workers keep their own.
@@ -538,6 +540,24 @@ async function freezes(browser, got) {
   }
 }
 
+async function told(browser, name, got) {
+  const { context, page } = await open(browser, got.said, 'script');
+  try {
+    await arrive(page, `debug=1&halt=1&pixels=${height}&room=${rooms[0]}${args.query ? `&${args.query}` : ''}`);
+    got.script = await page.evaluate(async (s) => {
+      const g = window.__loom,
+        T = await __import('/node_modules/three/build/three.module.js'),
+        drive = (opts) => __import('/tools/underloom/drive.js').then((m) => m.drive(g, T, opts));
+      return new Function('g', 'T', 'visit', 'drive', `return (async()=>{${s}})()`)(g, T, 0, drive);
+    }, rewrite(readFileSync(resolve(args.script), 'utf8')));
+    console.log(`${name}:`, got.script);
+  } catch (e) {
+    got.failed.push(`script: ${e.message}`);
+  } finally {
+    await context.close();
+  }
+}
+
 const results = {};
 for (const name of names) {
   await take();
@@ -555,6 +575,7 @@ for (const name of names) {
     if (!got.draws) throw new Error(`${name} cannot make a WebGL 2 picture here`);
     console.log(`${name} ${got.version}, ${got.draws.card}`);
     if (args.freeze) await freezes(browser, got);
+    else if (args.script) await told(browser, name, got);
     else {
       await pictures(browser, name, got);
       if (!args['no-screens']) await screens(browser, name, got);
@@ -573,7 +594,7 @@ for (const name of names) {
 
 /* ---------- side by side ---------- */
 
-if (names.length === 2 && !args.freeze) {
+if (names.length === 2 && !args.freeze && !args.script) {
   const taken = [...rooms, ...(args['no-screens'] ? [] : ['title', 'hud', 'map', 'menu', 'settings'])],
     differ = {},
     small = [];
