@@ -34,7 +34,7 @@ const selvage: RegionPlan = {
       idea: 'A platform with a timetable and no trains. When the Treadler lifts her foot the shuttle comes in, on time, eleven generations late.',
     },
     mooring: {
-      name: 'The Mooring', role: 'shaft', open: true, palette: 'selvageSun', mins: 4, secs: 20,
+      name: 'The Mooring', role: 'shaft', open: true, palette: 'selvageHigh', mins: 4, secs: 20,
       idea: 'Up the still heddle by its rings, with the town getting small underneath. You climb past the washing, then past the weather.',
       items: [{ id: 'se-page-mooring', kind: 'page', what: 'mooring', how: 'The harbour-master\'s log, tied to the ring it is about.' }],
     },

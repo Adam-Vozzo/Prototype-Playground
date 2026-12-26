@@ -52,7 +52,7 @@ export const mooring: Live = (r) => {
   const { game } = r;
   r.item('se-page-mooring', r.mark('page').at);
   // Knock on the west stave. The button lands clear of every deck, or it could not have fallen all that way.
-  knocked(r, [0.7, 0, 1], DECKS.slice(1), [-4.2, 0, 3.2]);
+  knocked(r, [0.7, 0, 1], DECKS.slice(1), [-4.4, 0, 3.2]);
   for (const q of r.marks('ring')) r.prop('ring', q.at);
   r.read('se-lintel', [3, 4, 4.7], { title: 'The Still Heddle', sort: 'ONE OF 1,296', text: 'The rest go up and down. This one was let go of, the day it all stopped, by a hand that didn’t want to. So it is the one they tied a town to.' }, 1.4);
   r.read('se-view', r.mark('bench').at, { title: 'A Bench', sort: `${DECKS[4] + 270} M UP`, text: 'Somebody carried it here a plank at a time. From it one can see that the weather is quite small, and only over us.' }, 1.1);
@@ -77,7 +77,7 @@ export const mooring: Live = (r) => {
     t += dt;
     rag.visible = t < 7;
     const up = t * t * 0.9 + t * 1.4;
-    rag.position.set(hole.x - 2.4 + Math.sin(t * 2.1) * 0.8 - t * 0.5, hole.y - 5 + up, hole.z + Math.cos(t * 2.1) * 0.8 + 2.2 * Math.min(1, t));
+    rag.position.set(hole.x + Math.sin(t * 2.1) * 0.7 - Math.max(0, t - 2.2) * 1.1, hole.y - 5 + up, hole.z + Math.cos(t * 2.1) * 0.7 + Math.max(0, t - 2.2) * 0.4);
     rag.rotation.set(0, t * 3, Math.sin(t * 5) * 0.4);
     if (t > 7) t = -2;
   });
