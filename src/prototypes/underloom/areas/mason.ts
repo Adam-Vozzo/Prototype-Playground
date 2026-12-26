@@ -170,9 +170,10 @@ export class Mason {
   }
   /**
    * Four corners, anticlockwise seen from the front, starting bottom left.
-   * `uv` gives the corner UVs if the texture should fit the face instead of tiling.
+   * `uv` gives the corner UVs if the texture should fit the face instead of tiling. `round` gives each corner a way it faces of its own
+   * (unit length), for ground and other soft things made of many quads: light runs over the seams.
    */
-  quad(a: P, b: P, c: P, d: P, coat: Coat, uv?: [number, number][]) {
+  quad(a: P, b: P, c: P, d: P, coat: Coat, uv?: [number, number][], round?: [P, P, P, P]) {
     const L = [a, b, c, d].map((p) => new T.Vector3(...p));
     const W = L.map((p) => p.clone().applyMatrix4(this.frame));
     const e1 = L[1].clone().sub(L[0]),
@@ -196,11 +197,13 @@ export class Mason {
       thin = lu * lv > 5 && !out.double && !this.slight ? 0 : this.thinness(coat);
     const p = new T.Vector3(),
       q = new T.Vector3(),
-      w = new T.Vector3();
+      w = new T.Vector3(),
+      faces = round?.map((r) => new T.Vector3(...r).transformDirection(this.frame));
     for (let j = 0; j <= nv; j++)
       for (let i = 0; i <= nu; i++) {
         const s = i / nu,
           t = j / nv;
+        if (faces) nw.lerpVectors(faces[0], faces[1], s).lerp(q.lerpVectors(faces[3], faces[2], s), t).normalize();
         p.lerpVectors(L[0], L[1], s);
         q.lerpVectors(L[3], L[2], s);
         p.lerp(q, t);
