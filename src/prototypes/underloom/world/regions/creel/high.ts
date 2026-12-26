@@ -477,11 +477,23 @@ const shapes: Shapes = {
             const t = Math.max(0, Math.min(1, (i + u * 1.06 - 0.03) / n));
             return [x + Math.sin(t * 9 + v * 2) * 0.22 * (1.2 - v) + (i % 2 ? 0.03 : -0.03) + out, low + v * (5.17 - low - Math.sin(u * Math.PI) * 0.2), z0 + (z1 - z0) * t];
           },
-          size = { wide: 3.4, high: 5 };
+          // Woven small: a sheet is looked at from a step away here.
+          size = { wide: 6.8, high: 10 };
         drape(m, 4, 3, put, { tex: 'cloth', tint: own, solid: 'cloth', glow: dyed ? 0.14 : 0.5 }, size);
         if (!dyed) for (const [v0, high, k] of [[0.05, 0.07, 1], [0.16, 0.025, 1], [0.84, 0.04, 0]]) for (const s of [-1, 1]) drape(m, 4, 1, (u, v) => put(u, v0 + v * high, s * 0.06), deco({ tex: 'cloth', tint: k ? 0x9a6284 : 0x7c88a4, double: true }), size);
       }
     }
+    // From lane to lane the line has nothing under it but the way through, and hangs there as low as it likes, with whoever sleeps on it. One goes softly.
+    for (const [a, b, low] of [[[20, 5.2, 2], [11, 5.2, 4], 2.3], [[11, 5.2, 4], [-3, 5.2, 1], 2.15], [[-3, 5.2, 1], [-16, 5.2, 6], 2.25]] as [P, P, number][]) {
+      const pts = sag(a, b, 5.2 - low, 16);
+      tube(m, pts, 0.05, deco({ tex: 'twist', uv: 0.5, tint: threads[2] }), { n: 5 });
+      for (const p of pts) r.mark('line-near', ...p);
+      // Somebody's rags, to see it by.
+      for (const t of [2, 14]) drape(m, 1, 2, (u, v) => [pts[t][0] + (u - 0.5) * 0.7, pts[t][1] - 1.1 * (1 - v), pts[t][2] + (0.5 - u) * 0.2], deco({ tex: 'cloth', tint: t > 8 ? 0xe0a044 : 0xc8604c, double: true, glow: 0.2 }), { wide: 0.7, high: 1.1 });
+    }
+    // To the lines above the lanes it is a long stretch from here, so there is something to put a foot on.
+    ledge(m, -15.9, 6.4, -10.9, 1.5, 0.2, 1.3, wood, { top: boards });
+    beam(m, [-15.9, 6.4, -10.4], [-15.9, 5.4, -11.7], 0.18, 0.2, deco(post));
     // In the middle of it all, a prop for the lines with a flat top, and somebody asleep on it.
     m.box(2, 0, -2, 1.3, 7, 1.3, post, 'tb');
     ledge(m, 2, 7, -2, 2.6, 0.24, 2.6, wood, { top: boards });

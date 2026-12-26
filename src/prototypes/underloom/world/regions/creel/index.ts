@@ -123,7 +123,7 @@ const lives: Lives = {
   },
   async washing(r) {
     furnish(r);
-    const all = ['low', 'mid', 'top'].flatMap((name) => {
+    const all = ['low', 'mid', 'top', 'near'].flatMap((name) => {
       const p = spots(r, `line-${name}`),
         out: T.Vector3[] = [];
       p.forEach((a, i) => {
