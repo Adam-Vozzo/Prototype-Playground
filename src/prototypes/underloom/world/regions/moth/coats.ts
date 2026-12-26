@@ -90,6 +90,16 @@ export function eaten(m: Mason, us: number[], vs: number[], at: (u: number, v: n
       }
     }
 }
+/** A ground that is asked for the same corners again and again, and works each of them out once. */
+export const once = (f: Ground): Ground => {
+  const known = new Map<number, number>();
+  return (x, z) => {
+    const key = Math.round(x * 500) * 200003 + Math.round(z * 500);
+    let y = known.get(key);
+    if (y === undefined) known.set(key, (y = f(x, z)));
+    return y;
+  };
+};
 export const steps = (a: number, b: number, every: number) => {
   const n = Math.max(1, Math.round((b - a) / every));
   return Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n));
@@ -114,7 +124,16 @@ export interface Drapes {
   rows?: number;
   /** Nibbled right through here and there, by day: [x, y, size]. */
   nibbles?: [number, number, number][];
+  /** Quilted instead of hung: a diamond this wide, stuffed `deep`, with the seams of the weave `quilting` in its seams. */
+  quilt?: number;
+  /** Its corners rounded off by this much, and its top drawn in by as much. */
+  round?: number;
 }
+/** How far a quilt stands out at a point of it: 0 where its seams cross. */
+export const puff = (x: number, y: number, wide: number) => {
+  const near = (v: number) => Math.abs(v - Math.round(v)) * 2;
+  return Math.min(1, near((x + y) / wide) * near((x - y) / wide) * 1.6) ** 0.55;
+};
 /** Returns its face, for whoever wants to work on it: how far it stands out at a point, metres along (left to right) and up. */
 export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): Face {
   const across = side === 'n' || side === 's',
@@ -134,13 +153,17 @@ export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): Face {
     },
     // Folds of no even width: 0 in the valley, 1 on the ridge.
     fold = (x: number, y: number) => {
+      if (o.quilt) return puff(x, y, o.quilt);
       const s = x * 2.1 + Math.sin(x * 0.43 + seed) * 2.2 + Math.sin(y * 0.09 + x * 0.2) * 0.5;
       return 0.5 + 0.42 * Math.sin(s) + 0.14 * Math.sin(s * 2 + 1);
     },
     out = (x: number, y: number) => {
       // A slow swing under them, and more of both the further down it hangs.
       const f = free(x, y),
-        low = 1 - y / o.top;
+        low = 1 - y / o.top,
+        R = o.round ?? 0,
+        bend = (v: number) => R * (1 - Math.sqrt(Math.max(0, 1 - Math.max(0, Math.min(1, v / R + 1)) ** 2)));
+      if (o.quilt) return f * (deep * fold(x, y) + Math.min(R * 0.3, bend(Math.abs(x) - half + 0.6)) + bend(y - o.top)) + 0.06;
       return f * (deep * (0.45 + 0.55 * low) * fold(x, y) + 0.5 * (0.5 + 0.5 * Math.sin(x * 0.31 + seed * 1.7)) * (0.4 + low)) + 0.06;
     },
     xs = [...new Set([...steps(-half, half, o.every ?? 0.62).filter((x) => !doors.some((d) => Math.abs(Math.abs(x - d.x) - d.w) < 0.3)), ...doors.flatMap((d) => [d.x - d.w, d.x + d.w])])].sort((a, b) => a - b),
@@ -158,7 +181,7 @@ export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): Face {
       (x, y) => (o.holes ? outside(o.holes, x, y) : 9),
       (x, y) => (shut(x, y) || (o.over && y < o.over(...room(x)) - 2.2) ? null : wool(0xffffff, { tex: o.tex ?? WOOL })),
       // Along the cloth, not along the wall: it was woven flat and then hung.
-      (x, y) => [(x * 1.25) / wide, y / wide],
+      (x, y) => (o.quilt ? [x / o.quilt, y / o.quilt] : [(x * 1.25) / wide, y / wide]),
       // Deep in a fold it is dark, on the back of one it isn't.
       { tint: (x, y) => c.shade(o.tint(x, y), 0.72 + 0.42 * fold(x, y)), glow: (x, y) => (o.glow?.(x, y) ?? 0) * (0.8 + 0.3 * fold(x, y)) },
     );
