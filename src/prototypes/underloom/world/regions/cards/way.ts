@@ -234,7 +234,8 @@ const canyon: Shapes['canyon'] = (m, r) => {
   // Draughts through the open leaves carry the offcuts to the shelves.
   for (const [x, z, a, n] of [[-34, -13, -1.3, 14], [-32, -5, 0.6, 13], [-26, -7, -0.47, 9], [-19, 5, 0.32, 12], [-11, 8, 0.2, 9], [2, 4, -0.41, 14], [12, -1, -0.7, 16], [20, 5, -0.32, 14]]) scraps(m, x, 0, z, a, n);
   k.nook(m, r, -34, 0, -6.2, 'returns', { yaw: 1.2 });
-  k.nook(m, r, -29.5, 26, -17, 'returns', { yaw: 0.5 });
+  k.nook(m, r, -29.2, 26, -16.6, 'returns', { yaw: 0.5 });
+  r.mark('fire', -34.4, 26, -17.9);
   k.nook(m, r, -25.4, 0, 8, 'returns', { yaw: 2.9 });
   // One of the great cards that came down, and stands there with its back up: a gate to walk under. The carpet of the Index comes out to it, so from
   // anywhere among the leaves there is something ahead, and from there a line to the door.
