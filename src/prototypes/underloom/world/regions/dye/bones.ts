@@ -93,6 +93,63 @@ export function colonnade(m: Mason, r: Kit, side: Side, o: Colonnade) {
   });
 }
 
+/**
+ * The wall a high door is in: brick from pier to pier, as far as one sees of it with one's back to the rail, with a relieving arch over the lintel and a
+ * course of stone along the top. Without it the frame stands in white air and the lamp hangs on nothing. `to`: from where to where, in the wall's measure;
+ * where a colonnade goes on, its last pier covers the edge, and on the sides named in `ends` it gets a pier of its own.
+ */
+export function bay(m: Mason, r: Kit, id: string, tone: Tone, o: { to: [number, number]; ends?: '' | 'l' | 'r' | 'lr'; tint?: number; high?: number; haze?: number; arch?: boolean }) {
+  const q = r.doors[id],
+    side = q.face as Side,
+    u = side === 'n' ? q.at[0] : side === 's' ? -q.at[0] : side === 'e' ? q.at[2] : -q.at[2],
+    y0 = q.at[1],
+    top = Math.min(r.h - 0.66 - y0, o.high ?? 5.7),
+    Z = 0.1,
+    near = o.tint ?? 0xa2a8a2,
+    haze = o.haze ?? 0.62;
+  along(m, r, side, (half) => {
+    const [a, b] = [Math.max(-half, o.to[0]), Math.min(half, o.to[1])],
+      [p, e, over] = [u - q.wide / 2, u + q.wide / 2, q.high + 0.06],
+      tint = (x: number, y: number) => {
+        const [X, Zz] = place(r, side, x);
+        return blend(near, tone(X, y0 + y, Zz), smooth01((y - 1) / (top - 1)) * haze);
+      },
+      glow = (y: number) => 0.12 + 0.36 * smooth01((y - 1) / (top - 1)),
+      face = (x0: number, x1: number, lo: number, hi: number) => {
+        if (x1 - x0 < 0.05) return;
+        m.quad([x0, y0 + lo, Z], [x1, y0 + lo, Z], [x1, y0 + hi, Z], [x0, y0 + hi, Z], { ...stone, solid: false, foot: 0, cell: 3 }, undefined, { tint: [tint(x0, lo), tint(x1, lo), tint(x1, hi), tint(x0, hi)], glow: [glow(lo), glow(lo), glow(hi), glow(hi)] });
+      };
+    for (const [x0, x1] of [[a, p], [e, b]]) (face(x0, x1, y0 > 0.7 ? -0.7 : 0.01, 1), face(x0, x1, 1, over));
+    face(a, b, over, top);
+    // It carries the wall over the door, so that the lintel doesn't have to.
+    const R = q.wide / 2 + 0.75,
+      n = 9,
+      up = q.high + 0.62,
+      on = (i: number, k: number, z: number): P => {
+        const t = Math.PI * (0.14 + (0.72 * i) / n);
+        return [u - Math.cos(t) * k, y0 + up + (Math.sin(t) - Math.sin(Math.PI * 0.14)) * k * 0.82, z];
+      };
+    if ((o.arch ?? true) && up + R * 0.62 + 0.4 < top)
+      for (let i = 0; i < n; i++) {
+        const c: Coat = { ...raw, tex: 'slab', tint: blend(shade(near, 1.02 + (i % 3) * 0.07), tint(u, up + 1), 0.4), solid: false, cell: 99, foot: 0, glow: 0.2 };
+        m.quad(on(i, R, Z + 0.09), on(i + 0.94, R, Z + 0.09), on(i + 0.94, R + 0.42, Z + 0.09), on(i, R + 0.42, Z + 0.09), c);
+        m.quad(on(i, R, Z), on(i + 0.94, R, Z), on(i + 0.94, R, Z + 0.09), on(i, R, Z + 0.09), { ...c, tint: shade(c.tint!, 0.7) });
+      }
+    const cap = (x: number, y: number, w: number, h: number, deep: number) => m.box(x, y0 + y, deep / 2, w, h, deep, { ...stone, tex: 'slab', tint: tint(x, y), glow: glow(y), solid: false, cell: 99, foot: 0 }, 'n');
+    cap((a + b) / 2, top - 0.26, b - a, 0.24, 0.26);
+    for (const [k, x] of [['l', a + 0.3], ['r', b - 0.3]] as const) {
+      if (!o.ends?.includes(k)) continue;
+      const lo = y0 > 0.7 ? -0.7 : 0;
+      for (const [s, t] of [[lo, 1.6], [1.6, 3.5], [3.5, top - 0.26]] as const) m.box(x, y0 + s, 0.13, 0.6, t - s, 0.26, { ...stone, tint: tint(x, (s + t) / 2), glow: glow((s + t) / 2), solid: false, cell: 99, foot: 0 }, 'nbt');
+      cap(x, 3.4, 0.76, 0.18, 0.34);
+    }
+  });
+}
+const smooth01 = (t: number) => {
+  const k = Math.min(1, Math.max(0, t));
+  return k * k * (3 - 2 * k);
+};
+
 /** Arches in a wall with nothing behind them, `[middle, half its width, where it springs]`, on a face at `z` in the frame one is in: so that no wall is only a wall. */
 export function blind(m: Mason, at: readonly (readonly [x: number, R: number, y: number])[], z: number, o: { tint?: number; dark?: number } = {}) {
   const k: Coat = { ...raw, tint: o.tint ?? 0xb4b9b4, solid: false, cell: 99, foot: 0, glow: 0.05 },

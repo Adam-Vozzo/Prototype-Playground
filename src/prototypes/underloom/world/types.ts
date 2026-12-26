@@ -45,6 +45,8 @@ export interface RoomPlan {
   palette?: string;
   /** Another palette once an event has happened: { '#carder': 'driftsStill' }. The last one that has, wins. The room is made again for it. */
   palettes?: Record<string, string>;
+  /** Seconds the air takes from the one to the other while the hero stands in it; 5 if it doesn't say. */
+  turns?: number;
   items?: ItemPlan[];
   /** Set for good when done here: a boss beaten, a machine moved. */
   events?: { flag: string; what: string; needs?: Need; mins?: number }[];

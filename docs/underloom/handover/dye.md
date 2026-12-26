@@ -34,14 +34,20 @@ One colour to a room, and it gives the light; steam, stone and timber are pewter
 - `top.ts` the Drying Loft and the Sample Book, `fire.ts` the 'Prentice's Room. Palettes `dyeKermes`, `dyeLoft`, `dyeLift`, `dyeSoot`, `dyeWhite`. A room with an outlook takes its far haze from `palette.haze`, or from the region, and that is pink.
 - The lint in the loft and the patch on the wall are reached with running alone. The plan still says `needs: 'bias'` and `'bias|bell'`.
 
+**After the eye from outside (score/dye-verdict.md), first gate:**
+- `drain.ts` the Red Room emptying before one's eyes. `red.ts` lays the same stones in the same order before and after `#dyer`, only in other colours; the drain waits for the worker's new shape and takes every corner of every stone from the one colour to the other, each in its own time (`turnOf`). So whatever is built in that room must be built in *both* states: if they no longer match it says so in the console, and nothing drains. Lamps, halos and mist go over with it; the air has `turns: 9` in the plan. What one finds on coming back is made from the same arrays.
+- `borne.ts` what bears the stair in the Steam Lift: `haunch` under a flight, `landing` on its consoles, and `chimney`, the wall. All in the wall's own measure.
+- `bay` in `bones.ts`: the wall round a high door, from pier to pier. Seven doors have one: dy-1, -3, -4 in the Mixing Floor, dy-13, -16 in the Red Room, dy-19 in Sluice Head, dy-2 in Vent Foot. `arch: false` where one of the shell's half piers would cut the relieving arch.
+- `d.floorGrate` takes `out: true`: the same grating with nothing burning under it.
+
 **The curtain at dy-12, and the lake.** Told: a red trickle runs from the old plug to the wax; chalked beside it, *no sparks*, and that they fall two paces up. Done: a jar of madder broken between the two makes them one, and one stands somewhere else; or, with a flame of one's own, one holds it to the curtain from the dry side of the doorway. That costs nothing, eight fresh pages out of eight, down after 9 s. Being red, or alight, and staying in it costs two hearts in four seconds. A burnt trickle comes up again after 11 s. A curtain comes down once to a page, so `part=wax` and `part=flame` are a run each and not in `part=all`. Of the lake, the check was right and the lake wasn't: its pieces lay in squares and the stumps cut them into ponds. They lie like bricks now, and a fire goes across (7 alight at most).
 - Murrey's danger marks are limewash on wet stone (`bosses/murrey.ts`), and the drained Mixing Floor is stained where each colour ran.
 
 | | triangles before / after `#dyer` | draws |
 |---|---|---|
-| Vent Foot | 9,200 | 14 |
-| Mixing Floor | 28,500 | 16 |
-| Red Room | 14,400 | 13 |
+| Vent Foot | 10,100 | 14 |
+| Mixing Floor | 28,700 | 16 |
+| Red Room | 15,000 | 13 |
 | Sluice Head | 13,100 | 15 |
 | Tidemark Street | 19,800 | 15 |
 | Madder Vat | 13,300 | 13 |
@@ -51,7 +57,7 @@ One colour to a room, and it gives the light; steam, stone and timber are pewter
 | Kermes Wall | 11,400 | 14 |
 | Drying Loft | 16,300 | 14 |
 | Boiler | 12,500 | 10 |
-| Steam Lift | 4,700 | 8 |
+| Steam Lift | 6,200 | 8 |
 | 'Prentice's Room | 5,400 | 11 |
 | Sample Book | 3,500 | 10 |
 
