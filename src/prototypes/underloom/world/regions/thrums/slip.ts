@@ -8,7 +8,8 @@ import { flat, silhouettes } from './air';
 import { SIGNAL } from './knot';
 import { baulk, c, k, net, onWall, planks, windowed, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
-const TAR = 0x5c4650,
+const TAU = Math.PI * 2,
+  TAR = 0x5c4650,
   HEMP = 0xf8c488,
   CREAM = 0xf6e6c4,
   tar: Coat = { tex: 'roving', tint: TAR, solid: 'wood', cell: 2.4, glow: 0.08 },
@@ -65,8 +66,49 @@ function ship(m: Mason, x: number, y: number, long: number, R: number) {
     const e = at(s > 0 ? 0.985 : 0.015, 0);
     c.tube(m, [[e[0] - s * 2.4, e[1] - 0.12, 0], [e[0] - s * 1, e[1] - 0.03, 0], [e[0] + s * 1.3, e[1] + 0.1, 0]], (t) => c.mix(1.35, 0.1, t ** 1.4), { tex: 'roving', tint: 0xc8aca0, solid: false, cell: 99 }, { n: 12 });
   }
-  // Wound, and never unwound.
-  c.tube(m, Array.from({ length: 9 }, (_, i): P => [x + (i / 8 - 0.5) * long * 0.42, y + R * 0.24, 0]), (t) => R * (0.24 + Math.sin(t * Math.PI) * 0.24), { tex: 'roving', tint: 0xf4dcb4, solid: 'cloth', cell: 1.5 }, { n: 14 });
+  // Wound, and never unwound: turn beside turn on its spindle, with the last of the red at one end, and the loose end left hanging out.
+  {
+    const [half, Y, n] = [long * 0.193, y + R * 0.24, 14],
+      turns = 0.42,
+      full = (u: number) => R * (0.2 + Math.max(0, 1 - Math.abs(u) ** 3) * 0.28) * Math.min(1, (1 - Math.abs(u)) * 9 + 0.35),
+      stops = [-1, -0.985, -0.955, ...Array.from({ length: 57 }, (_, i) => -0.93 + (i * 1.86) / 56), 0.955, 0.985, 1],
+      // It climbs round as it goes along.
+      lift = (u: number, a: number) => Math.cos(((u * half) / turns + a / TAU) * TAU),
+      pt = (u: number, a: number): P => {
+        const q = full(u) * (1 + 0.022 * lift(u, a));
+        return [x + u * half, Y + Math.sin(a) * q, Math.cos(a) * q];
+      },
+      hue = (u: number, a: number) => c.shade(u > 0.52 && u < 0.74 ? 0xd85038 : blend(0xf4dcb4, 0xe0b488, 0.5 + 0.5 * Math.sin(u * 9 + 1)), lift(u, a) < 0 ? 0.62 : 1),
+      out = (u: number, a: number): P => {
+        const l = full(Math.min(1, u + 0.01)) - full(Math.max(-1, u - 0.01)),
+          q = -l / (0.02 * half),
+          k = Math.hypot(1, q);
+        return [q / k, Math.sin(a) / k, Math.cos(a) / k];
+      };
+    for (let i = 1; i < stops.length; i++)
+      for (let k0 = 0; k0 < n; k0++) {
+        const [u, v] = [stops[i - 1], stops[i]],
+          [a, b] = [(k0 / n) * TAU, ((k0 + 1) / n) * TAU],
+          four = [[u, b], [v, b], [v, a], [u, a]] as const;
+        const [p0, p1, p2, p3] = four.map(([s, w]) => pt(s, w));
+        m.quad(p0, p1, p2, p3, { tex: 'roving', tint: 0xf4dcb4, solid: 'cloth', cell: 99 }, four.map(([s, w]): [number, number] => [w * 0.8, s * half * 0.5]) as [[number, number], [number, number], [number, number], [number, number]], { nor: four.map(([s, w]) => out(s, w)), tint: four.map(([s, w]) => hue(s, w)) });
+      }
+    // The spindle's two ends: a collar, a neck, a knob.
+    for (const e of [-1, 1]) {
+      const knob = [[-0.3, 0.6], [0.12, 0.66], [0.2, 0.92], [0.42, 0.92], [0.5, 0.5], [1.15, 0.4], [1.3, 0.54], [1.5, 0.5], [1.6, 0.2]];
+      for (let i = 1; i < knob.length; i++) {
+        const [[a, p], [b, q]] = [knob[i - 1], knob[i]];
+        for (let f = 0; f < 12; f++) {
+          const on = (d: number, rad: number, w: number): P => [x + e * (half + d), Y + Math.sin((w / 12) * TAU) * rad, Math.cos((w / 12) * TAU) * rad * e];
+          m.quad(on(a, p, f), on(b, q, f), on(b, q, f + 1), on(a, p, f + 1), { ...sawn, tex: 'roving', tint: i % 2 ? 0xc08860 : 0xd8a070, solid: false, cell: 99 });
+        }
+      }
+    }
+    // From the last turn over the side, and down to the floor.
+    const from = pt(0.6, 0.5),
+      rim = at(0.64, 0.32);
+    c.tube(m, c.spline([from, [from[0] + 1.2, from[1] + 0.15, c.mix(from[2], rim[2], 0.5)], [rim[0], rim[1] + 0.12, rim[2] + 0.1], [rim[0] + 0.3, y - 1.4, rim[2] + 0.5], [rim[0] + 0.1, y - 3.4, rim[2] + 0.4]], 18), 0.09, { tex: 'twist', tint: 0xd85038, solid: false, cell: 99 }, { n: 5 });
+  }
   return at;
 }
 
