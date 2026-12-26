@@ -191,7 +191,7 @@ function belongings(r: Room): Entity[] {
     [-21.9, 6.2, 12.3, 4], // over the arch
     [loft.x - 0.8, SUMMIT + 0.3, loft.z + 0.6, 6], // the thimble
     [-15.4, TOP + 0.3, -23.2, 4], // behind the loft
-    [5.7, 0.3, 44.6, 5], // by the wood beside the oven
+    [4.8, 0.3, 45, 5], // by the wood beside the oven
     [17.8, 12.3, 26.2, 5], // half way to the Berth
     [15.4, 0.2, 18.4, 4], // behind the tall houses, by the wood
   ])
