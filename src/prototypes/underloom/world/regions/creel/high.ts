@@ -199,14 +199,14 @@ const shapes: Shapes = {
       press(m, 0, 0, 1.4, 5.6, 27, 2.8);
       m.box(0, -0.16, 1.4, 5.9, 0.24, 3.1, { ...post, solid: false });
     });
-    gangway(m, [-4.6, 27.96, 14.7], [3, 26.42, 5], 2, { cloth: 0xd8745c, hung: false });
+    gangway(m, [-4.6, 27.96, 14.7], [3, 26.42, 5], 2.2, { cloth: 0xd8745c, hung: false });
     {
-      // A line to hold on to, on the side where it is furthest down.
-      const post_ = (t: number): P => [-4.6 + 7.6 * t - 0.86, 28 - 1.54 * t, 14.7 - 9.7 * t - 0.68];
-      for (const t of [0.05, 0.35, 0.65, 0.95]) {
+      // A line on the side the wind blows to. It holds.
+      const post_ = (t: number): P => [-4.6 + 7.6 * t + 0.8, 28 - 1.54 * t, 14.7 - 9.7 * t + 0.62];
+      for (const t of [0.05, 0.33, 0.61, 0.89]) {
         const [x, y, z] = post_(t);
         m.box(x, y - 0.3, z, 0.14, 1.36, 0.14, deco({ ...wood, tint: 0xe8c898, foot: 0 }));
-        if (t > 0.1) tube(m, sag([post_(t - 0.3)[0], post_(t - 0.3)[1] + 0.98, post_(t - 0.3)[2]], [x, y + 0.98, z], 0.2, 5), 0.05, deco({ tex: 'twist', uv: 0.5, tint: 0xf0d090, glow: 0.2 }), { n: 4 });
+        if (t > 0.1) tube(m, sag([post_(t - 0.28)[0], post_(t - 0.28)[1] + 0.98, post_(t - 0.28)[2]], [x, y + 0.98, z], 0.2, 5), 0.06, { tex: 'twist', uv: 0.5, tint: 0xf0d090, glow: 0.2, solid: 'cloth' }, { n: 4 });
       }
     }
     for (const [x, z, s, yaw, k] of [[-1.6, 7.2, 2.5, 0.5, 1], [5.4, 11.7, 2, 2.2, 4], [7.2, 6.8, 1.5, 1.2, 0], [0.8, 11.9, 1.5, 2.7, 5], [-3.4, 12.4, 1.2, 0.2, 3]]) bobbin(m, x, 0, z, s, { tint: SPILT[k], lie: true, yaw, n: 9, full: 1 });
