@@ -1,6 +1,6 @@
 /** The Narthex. Some of these boots have been waiting three generations. */
 import type { Shapes } from '../../types';
-import { after, base, beam, boards, bootRows, deck, deco, flight, four, hanging, k, lampHung, lid, onWall, plaster, plate, rail, row, shade, side, spot, tau, timber, tube, turned, type Kit, type Mason, type P } from './office';
+import { after, base, beam, boards, boots, bootRows, deck, deco, flight, four, hanging, k, lampHung, lid, onWall, plaster, plate, rail, row, shade, side, spot, tau, timber, tube, turned, type Kit, type Mason, type P } from './office';
 
 const Y = 22, top = 27.4;
 const ash = { ...boards, tint: 0xc0b7c1, glow: 0.22 };
@@ -65,11 +65,11 @@ function muffler(m: Mason, r: Kit, id: string) {
           0.15 + v * (rod - 0.12) + 0.13 * (1 - v) * Math.sin(u * 18),
           0.48 + (0.09 + 0.21 * gather) * Math.cos(u * Math.PI * 8) + 0.2 * Math.sin(v * 6)];
       };
-      for (let i = 0; i < 16; i++) for (let j = 0; j < 9; j++) {
-        const a = i / 16, b = (i + 1) / 16, lo = j / 9, hi = (j + 1) / 9;
+      for (let i = 0; i < 16; i++) for (let j = 0; j < 7; j++) {
+        const a = i / 16, b = (i + 1) / 16, lo = j / 7, hi = (j + 1) / 7;
         m.quad(hem(a, lo), hem(b, lo), hem(b, hi), hem(a, hi), deco({ tex: 'greyfelt', tint: shade(colour, i % 4 < 2 ? 1.14 : 0.84), glow: 0.36, double: true }));
       }
-      tube(m, Array.from({ length: 10 }, (_, i) => hem(0, i / 9)), 0.035, gold, { n: 4, caps: false });
+      tube(m, Array.from({ length: 8 }, (_, i) => hem(0, i / 7)), 0.035, gold, { n: 4, caps: false });
       const tie: P = [s * (w + 1.1), rod * 0.35, 0.81];
       m.bar(tie, [s * (w + 2), rod * 0.38, 0.69], 0.05, gold, 5);
       m.bar(tie, [tie[0], tie[1] - 0.66, 0.87], 0.027, silk, 4);
@@ -121,17 +121,20 @@ function slippers(m: Mason, r: Kit) {
       lampHung(m, r, 0, 5.4, 1.45, 2.35, { power: 2.7, reach: 9, size: 1.8 });
     });
   }
+  // One edge is tucked under the box, the other sewn onto the runner.
+  for (const x of [-16.86, -12.47]) m.box(x, Y + 0.044, 5.4, 0.048, 0.006, 4.85, silk, 'b');
+  for (const z of [13.95, 14.91]) m.box(-13, Y + 0.044, z, 6.52, 0.006, 0.048, silk, 'b');
   r.mark('slippers', -16, Y, 5.4);
   r.mark('slippers', -13, Y, 14);
   r.mark('stall', -12.6, Y, -12.6, Math.PI / 4);
   k.runner(m, [[-15.18, Y + 0.002, -3.7], [-11, Y, -3.7]], 2.4, { tint: 0x62516f });
   k.runner(m, [[-11.1, Y + 0.004, -4.9], [-11.1, Y + 0.004, 13.8]], 2.4, { tint: 0x62516f });
-  k.runner(m, [[-16.9, Y + 0.012, 5.4], [-10.4, Y + 0.012, 5.4]], 2.25, { tint: berry });
-  k.runner(m, [[-13, Y + 0.012, 15], [-13, Y + 0.012, 11.4]], 2.25, { tint: berry });
+  k.runner(m, [[-17.05, Y + 0.012, 5.4], [-12.3, Y + 0.012, 5.4]], 4.85, { tint: berry });
+  k.runner(m, [[-13, Y + 0.012, 15.05], [-13, Y + 0.012, 13.8]], 6.52, { tint: berry });
 }
 
 export const narthex: Shapes['narthex'] = (m, r) => {
-  base(m, r, { ...k.floor, tint: 0x9394af, glow: 0.23 });
+  base(m, r, { ...k.floor, tint: 0x828099, glow: 0.21 });
   const stone = { ...plaster, tint: 0x8381ae, glow: 0.26, cell: 4 };
   side(m, r, 'w', { coat: stone, wins: row(r, 'w', { y: 2.4, w: 2.7, h: 16.8, power: 0.55 }) });
   side(m, r, 's', { coat: stone, wins: row(r, 's', { y: 2.1, w: 3.56, h: 24.3, power: 0.75 }, { from: -7 }) });
@@ -166,9 +169,35 @@ export const narthex: Shapes['narthex'] = (m, r) => {
   r.mark('string', 0.5, 0, 2.3);
   // A little light on the boots, a great deal on the page.
   const gone = after(r) ? 0.86 : 0.22;
-  bootRows(m, -9.3, 0, 14.6, 14.4, 1, Math.PI, 1, gone);
-  bootRows(m, 8.7, 0, 14.6, 15, 1, Math.PI, 2, gone);
-  bootRows(m, -3, 0, 5.6, 20, 1, 0, 3, gone);
+  bootRows(m, -9.3, 0, 14.6, 10, 1, Math.PI, 1, gone);
+  bootRows(m, 8.7, 0, 14.6, 10, 1, Math.PI, 2, gone);
+  // The discarded laces spill off the heap and curl across the tiles.
+  for (const [x, z, a] of [[7.9, -2.35, 0.42], [-5.5, -3.4, -0.5], [-1, 4.9, 2.9]]) {
+    m.at(x, 0, z, a, () => {
+      for (let i = 0; i < (after(r) ? 1 : 6); i++) {
+        const phi = i * 2.4, radius = i < 4 ? 0.61 : 0.24;
+        boots(m, radius * Math.cos(phi), i < 4 ? 0 : 0.28, radius * Math.sin(phi), phi, 1.59 + i * 0.16, i % 2 ? 0xa67872 : 0x695874, 1);
+      }
+      const cord = Array.from({ length: 25 }, (_, i): P => {
+        const t = i / 24;
+        return [0.2 + t * 2 + Math.sin(t * 14) * 1.18, 0.049 + 0.41 * (1 - t) ** 7, 0.14 + 1.4 * t - Math.cos(t * 14) * 0.81];
+      });
+      tube(m, cord, 0.043, deco({ tex: 'twist', tint: 0xffdda8, glow: 0.34 }), { n: 3, caps: false });
+    });
+  }
+  // Bundles caught on the great cord beside the landing steps.
+  for (const [x, z, a] of [[11.26, -3.17, -0.3], [12.34, -2.78, 0.55]]) {
+    m.at(x, 2, z, a, () => {
+      for (let i = 0; i < 4; i++) boots(m, i % 2 * 0.57, i > 1 ? 0.553 : 0, i * 0.08, a + i * 1.2, 1.75 + 0.036 * i, i % 2 ? 0x805069 : 0xa9846a);
+    });
+  }
+  tube(m, Array.from({ length: 34 }, (_, i): P => {
+    const a = i * 0.51, radius = 1.03 + 0.0014 * i * i;
+    return [12 + Math.min(radius, 1.85) * Math.cos(a), 2.08 + Math.max(0, 1.26 - i * 0.06), -4 + radius * Math.sin(a)];
+  }), 0.066, deco({ tex: 'twist', tint: 0xe4c199, glow: 0.32 }), { n: 4 });
+  // A broken stripe of light from the high panes to the keeper's desk.
+  for (const [x, z] of [[5.8, 0.5], [0.8, -0.65], [-7.6, -1.5]]) m.lamp(x, 1.8, z, k.hue.day, 8, 3.6);
+  m.lamp(11, 3.5, -1.3, k.hue.day, 7, 2.3);
   for (const x of [-13, -9]) for (const z of [-3.67, -2.33]) m.box(x, 0, z, 0.28, 1, 0.28, timber, 'tb');
   m.box(-11, 0.94, -3, 4.6, 0.16, 1.8, timber);
   spot(r, 'ha-page-narthex', -11.6, 1.15, -3);

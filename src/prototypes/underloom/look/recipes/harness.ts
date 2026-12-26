@@ -151,6 +151,14 @@ function limewood() {
   });
   return e.relief(0.07).grime(0.1, 3).level(0.72, 0.09).done(ramps.wood, ramps.chalk);
 }
+/** Long boards in the offices. One thin lime wash across the grain,
+ * leaving the joints legible in the half light. */
+function washedOak() {
+  const e = new Easel(144, 144, 6431);
+  boards(e, [17, 18, 20, 17, 18, 19, 17, 18], true, 0.13, 0.062);
+  e.each((i) => (e.pig[i] = 0.5));
+  return e.relief(0.028).grime(0.03, 4).level(0.76, 0.039).done(ramps.wood, ramps.chalk, 32);
+}
 /** Fitted. One tall light: three panes across, a pointed head, plain glass of slightly different whites. Use with a glow. */
 function lancet() {
   const e = new Easel(48, 160, 643, 0.9),
@@ -215,6 +223,7 @@ export const harness: Sheets = {
   heald: [1.5, heald, true],
   bellmetal: [2, bellmetal],
   limewood: [2, limewood],
+  washedoak: [4.8, washedOak],
   lancet: [0, lancet],
   hush: [0, hush],
   cubby: [0.8, cubby],
