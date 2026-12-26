@@ -228,6 +228,14 @@ function* reed(b: Brush, of: (id: string) => number) {
   }
   b.room = 0;
   yield;
+  // The west end slides through a shoe carried by the south-west
+  // Post. From underneath, the two stays explain the end in the sky.
+  b.box(x0 - 3, 52, z - 9, x0 + 6, 55.4, z + 9, strap);
+  for (const dz of [-8, 8]) {
+    b.box(x0 - 3, 55.4, z + dz - 1, x0 + 6, 68, z + dz + 1, strap);
+    b.beam([-92, dz < 0 ? 53 : 26, 88], [x0 + 1.5, 53.6, z + dz], 4, 4, oak, true);
+  }
+  b.beam([x0 + 1.5, 53.6, z - 8], [x0 + 1.5, 53.6, z + 8], 4, 4, oak, true);
   for (const arm of arms)
     for (let i = 1; i < arm.length; i++) {
       b.beam(arm[i - 1], arm[i], 5.6, 2.8, { ...oak, tint: 0x9a8a76 }, true, [0, 0.2, 1]);
