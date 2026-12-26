@@ -92,7 +92,7 @@ What was mended outside this folder for it: the Snarl's swing and drop throw a h
 
 ## Against the bar, worst first
 1. Knot: the Snarl isn't in the first picture, and its skin has bigger pixels than anything near it.
-2. The push-off between two walls: between straight walls the hero stays in the picture now, because the camera goes up over them and looks down (`lift` in `player/camera.ts`). It does so only while the mouse lies still. Between skew walls 5 to 12 frames of about 50 still have the hero behind a wall, and in the Drifts' picker hall 10 of 124.
+2. The push-off between two walls: once they are climbing between straight walls the hero stays in the picture, because the camera goes up over them and looks down (`lift` in `player/camera.ts`), only while the mouse lies still. The first jump from the floor towards the camera still goes through the lens for 6 to 8 frames: the picture isn't tipped for a plain jump. Between skew walls 5 to 12 frames in a climb have the hero behind a wall. The tip is steep (68°) and quick (about 550° a second for a tenth of a second). Half as steep and at the pace of a hand it loses the hero under the lower edge for 7 frames: tried, with less height, and with a start while they still hang on the wall.
 3. Heap: the way round in the shade is dark and plain; what else is weak is under its heading above.
 5. (Done: West Fray has a light and colours of its own.)
 6. No room has its rest: seats are there, best views from them aren't checked.
