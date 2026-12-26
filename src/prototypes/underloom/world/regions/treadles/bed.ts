@@ -72,6 +72,12 @@ export function without(box: Box, holes: Box[]): Box[] {
   return all;
 }
 export const DEEP = 0x2c5a55;
+/** What colour the water is, room by room: with one's eyes in it, it is most of what one sees. And the wool that goes through it. */
+export const HUE = { crank: 0x12343e, left: 0x1c2c74, right: 0x0c4c42, chapel: 0x3a2446, foot: 0x8f9c98, wool: 0xff4f6a };
+/** What a drained floor keeps: a skin of water, `[x0, z0, x1, z1, y]`, that nobody can swim in, with the light in it. */
+export function sheen(r: Kit, list: [number, number, number, number, number][], color = 0x3c5850, mirror = 0x86a898) {
+  for (const [x0, z0, x1, z1, y] of list) r.water((x0 + x1) / 2, y + 0.035, (z0 + z1) / 2, x1 - x0, z1 - z0, 0.03, color, { shallow: true, murk: 0, mirror, flow: [0.03, 0.02] });
+}
 export interface Flood {
   box?: Box;
   holes?: Box[];
@@ -79,6 +85,7 @@ export interface Flood {
   way?: P;
   color?: number;
   murk?: number;
+  mirror?: number;
   /** No sheet on top: it goes up to a roof. */
   sheet?: boolean;
 }
@@ -88,7 +95,7 @@ export function flood(m: Mason, r: Kit, y: number, o: Flood = {}) {
   const box = o.box ?? [-r.w / 2, 0, -r.d / 2, r.w / 2, y, r.d / 2],
     color = o.color ?? DEEP;
   for (const q of without(box, o.holes ?? [])) m.zone('water', (q[0] + q[3]) / 2, q[1], (q[2] + q[5]) / 2, q[3] - q[0], q[4] - q[1], q[5] - q[2], { color, ...(o.way ? { way: o.way } : {}) });
-  const look = { shallow: true, murk: o.murk ?? 0.35, mirror: 0x2e5a52, flow: (o.way ? [o.way[0], o.way[2]] : [0.05, 0.03]) as [number, number] };
+  const look = { shallow: true, murk: o.murk ?? 0.35, mirror: o.mirror ?? 0x2e5a52, flow: (o.way ? [o.way[0], o.way[2]] : [0.05, 0.03]) as [number, number] };
   if (o.sheet ?? true) r.water((box[0] + box[3]) / 2, box[4], (box[2] + box[5]) / 2, box[3] - box[0] - 1.1, box[5] - box[2] - 1.1, 0.1, color, look);
   for (const h of o.holes ?? []) r.water((h[0] + h[3]) / 2, h[1], (h[2] + h[5]) / 2, h[3] - h[0], h[5] - h[2], 0.1, color, look);
 }

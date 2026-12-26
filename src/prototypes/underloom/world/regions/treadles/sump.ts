@@ -3,14 +3,14 @@
  * six lamps, one to a step, a line from each to the next, and at the bottom, where whoever it was went on in one of them, a slipper.
  */
 import type { ShapeKit } from '../../types';
-import { guide } from './town';
-import { barrel, b, bubbles, c, dark, deco, flood, k, level, light, mix, piers, silt, slabs, stone, tile, tube, turned, walling, type Coat, type Mason, type P } from './bed';
+import { guide, sole, wool } from './town';
+import { after, barrel, b, bubbles, c, dark, deco, flood, HUE, k, level, light, mix, piers, sheen, silt, slabs, stone, tile, tube, turned, walling, type Coat, type Mason, type P } from './bed';
 
 const W = Math.PI / 2;
 /** Black, with some green in it. */
 const NIGHT = 0x10272a;
 /** The one loud thing. */
-const PINK = 0xff4f6a,
+const PINK = HUE.wool,
   CREAM = 0xffeed8;
 
 /** Its left one. Heel at (x, z), toe towards `yaw`, `L` metres long. There is a lamp in it: it has been lived in. */
@@ -111,10 +111,10 @@ export function sump(m: Mason, r: ShapeKit) {
   slipper(m, r, -4.4, 4.6, 1.75, 10.4);
   m.lamp(1, 7, 4, 0xffe0c4, 15, 3.6);
   // Its bobble has come undone. The wool is caught on the first step, and goes from in front of the door over the edge and all the way down to it.
-  const wool = deco({ tex: 'twist', tint: PINK, glow: 0.55, cell: 99 }),
-    run: P[] = [[-6.6, 24.16, -13], [-5.4, 24.16, -13.8], [-4.2, 24.16, -13.4], [-4.4, 24.16, -12.3], [-5.6, 24.16, -12.5], [-5.2, 24.16, -13.2], [-3.2, 24.16, -12.6], [-1.6, 24.16, -11.2], [-0.8, 24.16, -10.2], [-0.5, 23.7, -9.4], [-0.3, 20, -8.6], [0, 15.6, -7], [0.4, 11, -4.2], [0.9, 7.4, -0.6], [1.3, 5.4, 2.6], [1.4, 4.9, 4]];
-  tube(m, run, 0.15, wool, { n: 5 });
-  turned(m, -7.1, 23.98, -12.8, [[0, 0.3], [0.25, 0.62], [0.65, 0.7], [1.05, 0.5], [1.25, 0.1]], 9, wool);
+  wool(m, [[-6.6, 24.16, -13], [-5.4, 24.16, -13.8], [-4.2, 24.16, -13.4], [-4.4, 24.16, -12.3], [-5.6, 24.16, -12.5], [-5.2, 24.16, -13.2], [-3.2, 24.16, -12.6], [-1.6, 24.16, -11.2], [-0.8, 24.16, -10.2], [-0.5, 23.7, -9.4], [-0.3, 20, -8.6], [0, 15.6, -7], [0.4, 11, -4.2], [0.9, 7.4, -0.6], [1.3, 5.4, 2.6], [1.4, 4.9, 4]]);
+  // And on, out at the door.
+  wool(m, [[1.4, 4.9, 4], [3, 4, 3], [4.6, 1.2, 1.6], [6.4, 0.16, 0.9], [9, 0.16, 1.6], [11, 0.16, 0.6], [13, 0.16, -0.4], [15, 0.16, 0.6], [18.2, 0.16, 0.3]]);
+  turned(m, -7.1, 23.98, -12.8, [[0, 0.3], [0.25, 0.62], [0.65, 0.7], [1.05, 0.5], [1.25, 0.1]], 9, deco({ tex: 'twist', tint: PINK, glow: 0.55, cell: 99 }));
   m.lamp(-3, 25.6, -11.6, 0xffb0a8, 8, 1.6);
   r.halo(-0.6, 23.6, -9.6, PINK, 2.6, 0.35);
   for (const [a, e, h] of [[[-12, 23.4, -9.6], [3, 23.4, -9.6], 5], [[-17, 11.4, 17.3], [-6, 11.4, 17.3], 4]] as [P, P, number][]) k.weeds(m, a, e, h);
@@ -134,4 +134,14 @@ export function sump(m: Mason, r: ShapeKit) {
   r.mark('eel', 2, 9, 2);
   for (const [x, h, z] of [[0, 19, -4], [-6, 14, 2], [6, 7, -6], [3, 5, 6]]) r.mark('glim', x, h, z);
   flood(m, r, y, { color: NIGHT, murk: 0.03 });
+  if (!after(r)) return;
+  // Low water. The first two steps stand out of it, wet, and on the wall by the door is what was under the weed: how tall they were, year by year.
+  sheen(r, [[-11.8, -17.2, 2.8, -10.2, 24], [-17.2, -17.2, -12.2, -4.2, 20]]);
+  for (let i = 0; i < 7; i++) {
+    const h = 24.8 + i * 0.36,
+      long = i % 3 ? 1.1 : 1.8;
+    m.quad([0.2, h, -17.36], [0.2 + long, h, -17.36], [0.2 + long, h + 0.07, -17.36], [0.2, h + 0.07, -17.36], deco({ tint: i === 6 ? PINK : 0xf4ecd0, glow: 0.4 }));
+    b.numerals(m, 2.4, h - 0.1, -17.34, 0, 3 + i * 2, 0.3, 0xf4ecd0);
+  }
+  for (const [i, x] of [-0.9, 0].entries()) sole(m, 0.4 + x * 1.1, 24.02, -16, Math.PI, 1.5, i ? -1 : 1, { tint: 0x2c3c38 });
 }

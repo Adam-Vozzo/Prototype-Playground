@@ -4,8 +4,8 @@
  * away, and the tall house stands with its feet in the last of them and keeps one window lit over the water. That is the way on.
  */
 import type { ShapeKit } from '../../types';
-import { bench, festoon, pillarBox, tramcar } from './town';
-import { b, beam, brick, c, dark, deck, deco, flood, g, iron, k, knee, level, light, mix, oak, setts, slabs, steps, stone, tube, type Coat, type Mason, type P } from './bed';
+import { bench, festoon, pillarBox, sole, tramcar } from './town';
+import { after, b, beam, brick, c, dark, deck, deco, flood, g, iron, k, knee, level, light, mix, oak, setts, sheen, slabs, steps, stone, tube, type Coat, type Mason, type P } from './bed';
 
 const W = Math.PI / 2;
 /** The walk. */
@@ -226,6 +226,23 @@ function street(m: Mason, r: ShapeKit) {
   bench(m, -9.4, MID, -4.9, 0);
   bench(m, 15, 0.1, 5.6, Math.PI);
   k.boat(m, 23, 0.7, -0.6, 5, { yaw: 0.5, roll: 0.5, tint: 0x9c8a68 });
+  if (!after(r)) return;
+  // Low water: the top of the street stands out of it, wet, and in the middle of the road is what their children were doing when it came. Each square is two of you.
+  sheen(r, [[-29.2, -3.2, -14.2, 3.2, HIGH]]);
+  const chalk = deco({ tint: 0xf6ecd0, glow: 0.42 }),
+    line = (x0: number, z0: number, x1: number, z1: number) => m.quad([x0, HIGH + 0.06, z1], [x1, HIGH + 0.06, z1], [x1, HIGH + 0.06, z0], [x0, HIGH + 0.06, z0], chalk),
+    S = 1.7;
+  let x = -16.4,
+    n = 1;
+  for (const two of [0, 0, 1, 0, 1, 0]) {
+    for (const z of two ? [-S / 2, S / 2] : [0]) {
+      for (const e of [-1, 1]) line(x - S, z + (e * S) / 2 - 0.05, x, z + (e * S) / 2 + 0.05);
+      for (const e of [x - S, x]) line(e - 0.05, z - S / 2, e + 0.05, z + S / 2);
+      c.tilted(m, x - S / 2 + 0.4, HIGH + 0.06, z, W, -W, 0, () => b.numerals(m, 0, 0, 0, 0, n++, 0.9, 0xf6ecd0));
+    }
+    x -= S + 0.12;
+  }
+  sole(m, -16, HIGH + 0.05, 1.9, -W, 1, 1, { tint: 0xf6ecd0, glow: 0.3 });
 }
 
 /* ---------- the walk, and the stair up to the door ---------- */

@@ -2,8 +2,8 @@
 import type { Shapes } from '../../types';
 import { drygallery } from './gallery';
 import { well } from './well';
-import { bench, helmet } from './town';
-import { after, barrel, beam, brick, c, dark, deck, deco, iron, k, knee, level, light, oak, piers, slabs, steps, stone, tile, tube, turned, walling, type Coat, type P } from './bed';
+import { bench, helmet, sole } from './town';
+import { after, barrel, beam, brick, c, dark, deck, deco, iron, k, knee, level, light, oak, piers, sheen, slabs, steps, stone, tile, tube, turned, walling, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
 /** Middle of the diving bell where it hangs, and how far down it goes. */
@@ -129,7 +129,18 @@ const shapes: Shapes = {
     r.mark('bell', bx, by, BELL.at[2]);
     r.mark('plumb', bx - 2.4, by + 0.7, 0);
     r.mark('water', 0, y, 0);
-    if (after(r)) return;
+    if (after(r)) {
+      // Low water: a wet floor, and across it from the row of soles to the stair the prints of the pair that isn't there. Somebody small went beside.
+      sheen(r, [[-13.3, -13.3, 13.3, 13.3, 0]]);
+      for (let i = 0; i < 9; i++) {
+        const u = i / 8,
+          a = -1.15 + u * 1.9,
+          [x, z] = [-9 + u * 9.6 - Math.sin(u * Math.PI) * 2.2, 5 + Math.sin(u * 1.5) * 5.6 - (1 - u) * 4];
+        sole(m, x + (i % 2 ? 0.6 : -0.6) * Math.cos(a), 0.05, z - (i % 2 ? 0.6 : -0.6) * Math.sin(a), a + 0.5, 1.9, i % 2 ? 1 : -1, { tint: 0xe0c070, glow: 0.24 });
+        for (const e of [0, 0.5]) sole(m, x + 1.9 + e * 0.4, 0.05, z - 0.8 + e * 1.6, a + 0.5, 0.42, e ? 1 : -1, { tint: 0xe0c070, glow: 0.24 });
+      }
+      return;
+    }
     // The water itself is made in `live`, as the bell takes its air down through it. Only what you see of it from above is here.
   },
 };
