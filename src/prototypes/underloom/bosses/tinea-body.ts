@@ -107,16 +107,35 @@ const round = (t: number, a: number) => {
 };
 const ringed = (z: number) => smoothstep(-z, 0.5, 1.2) * smoothstep(Math.sin(z * 7 + 1.6), 0.1, 0.9);
 function* torso(c: Clay): Slow {
-  yield* sheet(c, 22, 30, hair, (u, v) => round(v, -u * tau), {
-    uv: [4, 2.4],
-    tint: (u, v) => {
-      const { x: z } = LINE.getPoint(v);
-      return mixed(mixed(WORN, DUSK, 0.65 + 0.35 * ringed(z)), SOOT, 0.6 * smoothstep(-Math.cos(u * tau), 0.2, 1));
-    },
-  });
-  // Her coat, from the tail forwards, each row over the roots of the last.
+  // From the front to the back, and her skin last: what is hidden is then not painted first, and it is mostly her face that one sees.
+  // The ruff: eight rows of it. The hindmost lie back over her shoulders, and the first stands straight up round her face.
+  const ruff = function* (): Iterable<Tuft> {
+    // Under her chin and up behind her ears, if she had any: what is seen when she lets her head hang.
+    for (let i = 0; i < 4; i++)
+      for (let k = 0; k < 40; k++) {
+        const a = ((k + i * 0.5) / 40) * tau,
+          n = v3(Math.sin(a), Math.cos(a), 0);
+        yield { p: n.clone().multiplyScalar(0.98 - 0.14 * i).add(v3(0, 0.05, 2.02 + i * 0.12)), n, on: v3(0, 0, 1), up: 1, wide: 0.18, long: 0.62 - 0.05 * i, root: mixed(DUSK, WORN, 0.4), tip: mixed(PALE, WORN, 0.2), fine: 5 };
+      }
+    for (let i = 7; i >= 0; i--) {
+      // Behind it is only bulk. In front, round her face, it is down.
+      const fine = i > 3 ? 7 : 0,
+        many = fine ? 58 : 46;
+      for (let k = 0; k < many; k++) {
+        const a = ((k + i * 0.5 + 0.4 * luck(k * 3 + i)) / many) * tau,
+          j = i / 7,
+          n = v3(Math.sin(a), Math.cos(a) * 0.95, 0),
+          low = smoothstep(-n.y, 0.4, 0.9);
+        // Open at the chest: that is where it is red.
+        if (low > 0.55 && i < 5) continue;
+        yield { p: n.clone().multiplyScalar(1.5 - 0.48 * j ** 1.4).add(v3(0, 0.08, 0.8 + j * 1.35)), n, on: v3(0, 0, i > 6 ? 1 : -1), up: lerp(0.55, 1.35, Math.min(1, j * 1.15)), wide: fine ? 0.2 : 0.22, long: (0.95 + 0.3 * Math.sin(j * Math.PI)) * (1 - 0.42 * low), root: mixed(DUSK, fine ? WORN : SOOT, 0.4), tip: mixed(PALE, 0xffffff, 0.5), fine };
+      }
+    }
+  };
+  yield* tufts(c, ruff());
+  // Her coat, each row over the roots of the one behind it.
   const rows = function* (): Iterable<Tuft> {
-    for (let i = 0; i < 30; i++) {
+    for (let i = 29; i >= 0; i--) {
       const t = 0.02 + (i / 29) * 0.92,
         { x: z, y: r } = LINE.getPoint(t),
         many = Math.max(5, Math.round((r * tau) / 0.17));
@@ -138,31 +157,13 @@ function* torso(c: Clay): Slow {
     }
   };
   yield* tufts(c, rows());
-  // The ruff: eight rows of it. The hindmost lie back over her shoulders, and the first stands straight up round her face.
-  const ruff = function* (): Iterable<Tuft> {
-    for (let i = 0; i < 8; i++) {
-      // Behind it is only bulk. In front, round her face, it is down.
-      const fine = i > 3 ? 7 : 0,
-        many = fine ? 58 : 46;
-      for (let k = 0; k < many; k++) {
-        const a = ((k + i * 0.5 + 0.4 * luck(k * 3 + i)) / many) * tau,
-          j = i / 7,
-          n = v3(Math.sin(a), Math.cos(a) * 0.95, 0),
-          low = smoothstep(-n.y, 0.4, 0.9);
-        // Open at the chest: that is where it is red.
-        if (low > 0.55 && i < 5) continue;
-        yield { p: n.clone().multiplyScalar(1.5 - 0.48 * j ** 1.4).add(v3(0, 0.08, 0.8 + j * 1.35)), n, on: v3(0, 0, i > 6 ? 1 : -1), up: lerp(0.55, 1.35, Math.min(1, j * 1.15)), wide: fine ? 0.2 : 0.22, long: (0.95 + 0.3 * Math.sin(j * Math.PI)) * (1 - 0.42 * low), root: mixed(DUSK, fine ? WORN : SOOT, 0.4), tip: mixed(PALE, 0xffffff, 0.5), fine };
-      }
-    }
-    // Under her chin and up behind her ears, if she had any: what is seen when she lets her head hang.
-    for (let i = 0; i < 4; i++)
-      for (let k = 0; k < 40; k++) {
-        const a = ((k + i * 0.5) / 40) * tau,
-          n = v3(Math.sin(a), Math.cos(a), 0);
-        yield { p: n.clone().multiplyScalar(0.98 - 0.14 * i).add(v3(0, 0.05, 2.02 + i * 0.12)), n, on: v3(0, 0, 1), up: 1, wide: 0.18, long: 0.62 - 0.05 * i, root: mixed(DUSK, WORN, 0.4), tip: mixed(PALE, WORN, 0.2), fine: 5 };
-      }
-  };
-  yield* tufts(c, ruff());
+  yield* sheet(c, 22, 30, hair, (u, v) => round(v, -u * tau), {
+    uv: [4, 2.4],
+    tint: (u, v) => {
+      const { x: z } = LINE.getPoint(v);
+      return mixed(mixed(WORN, DUSK, 0.65 + 0.35 * ringed(z)), SOOT, 0.6 * smoothstep(-Math.cos(u * tau), 0.2, 1));
+    },
+  });
   for (const s of SIDES) for (const [z, on, far] of [[1.5, 0.9, 1.7], [0.4, 0.1, 2.2], [-0.6, -0.9, 2]]) yield* leg(c, v3(s, -0.5, z), v3(s * far, 0, z + on * 0.5), v3(s * (far + 0.25), -LIES + 0.05, z + on), s);
 }
 /** What is under her: dark like the rest while she lies on it. When she means it, it is what one sees of her, and it is red from inside, through the hair. */
@@ -446,6 +447,9 @@ export async function bodyOf(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D
     combs.push(comb);
     wings.push({ s, fore, tip, hind });
   }
+  // She fills half the picture, one layer of hair over the other. So she is drawn before the room is, and her face before the rest of her: what is behind it then costs nothing.
+  frame.traverse((o) => (o.renderOrder = -1));
+  face.node.traverse((o) => (o.renderOrder = -2));
   group.add(frame);
   const shine = glints.node.children[0] as T.Mesh,
     light = shine.geometry.getAttribute('position') as T.BufferAttribute,
