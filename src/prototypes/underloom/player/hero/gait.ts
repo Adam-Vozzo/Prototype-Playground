@@ -52,16 +52,17 @@ export class Gait {
     at.y = h && h.normal.y > 0.5 ? h.point.y : base;
     return at;
   }
-  update(dt: number, p: Player, solids: Solids) {
+  /** `size`: legs so much shorter go a little less far each step, and take more of them. */
+  update(dt: number, p: Player, solids: Solids, size = 1) {
     const flat = Math.hypot(p.vel.x, p.vel.z);
     this.speed = flat;
     this.pace += (flat - this.pace) * (1 - Math.exp(-dt * 13));
     this.moving += (smooth(flat, 0.25, 1.1) - this.moving) * (1 - Math.exp(-dt * 16));
     if (flat > 0.2) this.dir.set(p.vel.x / flat, 0, p.vel.z / flat);
     const low = p.crouch ? 0.8 : 1;
-    const stride = (0.42 + 0.27 * flat + 0.006 * flat * flat) * low;
+    const stride = (0.42 + 0.27 * flat + 0.006 * flat * flat) * low * Math.sqrt(size);
     // A foot can only stay down for as long as the leg reaches it.
-    const reach = Math.min(0.58, stride * lerp(0.62, 0.26, clamp((flat - 1.2) / 5))) / 2;
+    const reach = Math.min(0.58 * size, stride * lerp(0.62, 0.26, clamp((flat - 1.2) / 5))) / 2;
     this.duty = (2 * reach) / stride;
     const walking = flat > 0.45;
     if (walking) {
@@ -74,9 +75,9 @@ export class Gait {
     for (let i = 0; i < 2; i++) {
       const f = this.feet[i],
         s = i ? -1 : 1,
-        wide = p.crouch ? 0.11 : lerp(0.082, 0.05, clamp((flat - 2) / 5));
+        wide = (p.crouch ? 0.11 : lerp(0.082, 0.05, clamp((flat - 2) / 5))) * size;
       if (this.stale) {
-        this.floor(solids, f.at.copy(p.pos).addScaledVector(this.side, s * 0.085), p.pos.y);
+        this.floor(solids, f.at.copy(p.pos).addScaledVector(this.side, s * 0.085 * size), p.pos.y);
         f.yaw = p.yaw;
         f.pitch = f.lift = 0;
         f.planted = true;
@@ -121,8 +122,8 @@ export class Gait {
       const other = this.feet[1 - i];
       this.goal
         .copy(p.pos)
-        .addScaledVector(this.side, s * (p.crouch ? 0.12 : 0.09))
-        .addScaledVector(this.o.crossVectors(this.side, UP), s * (p.crouch ? -0.09 : -0.045));
+        .addScaledVector(this.side, s * (p.crouch ? 0.12 : 0.09) * size)
+        .addScaledVector(this.o.crossVectors(this.side, UP), s * (p.crouch ? -0.09 : -0.045) * size);
       const toe = p.yaw + s * 0.22;
       if (!f.planted && f.step < 0) {
         f.step = 0.06;
@@ -131,7 +132,7 @@ export class Gait {
         f.planted = true;
       }
       const far = Math.hypot(this.goal.x - f.at.x, this.goal.z - f.at.z);
-      if (f.step < 0 && other.step < 0 && (far > 0.15 || Math.abs(wrap(toe - f.yaw)) > 0.6)) {
+      if (f.step < 0 && other.step < 0 && (far > 0.15 * size || Math.abs(wrap(toe - f.yaw)) > 0.6)) {
         f.step = 0;
         f.from.subVectors(f.at, p.pos);
         f.fromYaw = f.yaw;

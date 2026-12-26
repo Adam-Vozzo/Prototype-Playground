@@ -39,6 +39,8 @@ export class Ribbon {
   private vel: T.Vector3[];
   private wide: T.Vector3[];
   private gap: number;
+  /** Of the whole hero. */
+  size = 1;
   private fresh = true;
 
   /** `top` is the first point at rest in the model's own space; the ribbon hangs straight down from it. */
@@ -64,7 +66,8 @@ export class Ribbon {
   }
   /** `knot` is where it is tied, `out` the way it leaves, `left` across the body; all in the world. */
   update(s: Surroundings, knot: T.Vector3, out: T.Vector3, left: T.Vector3) {
-    const { at, was, vel, wide, gap } = this,
+    const { at, was, vel, wide, size } = this,
+      gap = this.gap * size,
       n = at.length,
       dt = Math.min(s.dt, 1 / 30);
     if (this.fresh) {
@@ -121,12 +124,13 @@ export class Ribbon {
       if (across.lengthSq() < 0.02) across.copy(wide[i]).addScaledVector(along, -wide[i].dot(along));
       wide[i].lerp(across.normalize(), damp(14, dt)).addScaledVector(along, -wide[i].dot(along)).normalize();
       thin.crossVectors(wide[i], along);
-      this.bones[i].matrixWorld.copy(m.makeBasis(wide[i], along, thin)).setPosition(at[i]);
+      this.bones[i].matrixWorld.copy(m.makeBasis(wide[i], along, thin)).scale(grown.setScalar(size)).setPosition(at[i]);
     }
   }
 }
 
-const anchor = new T.Vector3(),
+const grown = new T.Vector3(),
+  anchor = new T.Vector3(),
   want = new T.Vector3(),
   turn = new T.Quaternion(),
   DOWN = new T.Vector3(0, -1, 0);
@@ -204,10 +208,10 @@ export class Skirt {
     return [[this.panels[i % PANELS].joint, 1 - k], [this.panels[(i + 1) % PANELS].joint, k]];
   };
   /** `legs` point from hip to knee and `flow` is the air going past, both in the hips' space. */
-  update(dt: number, legs: readonly T.Vector3[], flow: T.Vector3, time: number, floor: number) {
+  update(dt: number, legs: readonly T.Vector3[], flow: T.Vector3, time: number, floor: number, size = 1) {
     this.hips.getWorldQuaternion(turn);
     const up = across.copy(UP).applyQuaternion(turn.invert()),
-      high = this.hips.getWorldPosition(held).y - floor;
+      high = (this.hips.getWorldPosition(held).y - floor) / size;
     for (const p of this.panels) {
       // The highest the thighs hold this side of the cloth.
       let least = -0.16;

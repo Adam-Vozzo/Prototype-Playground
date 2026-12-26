@@ -1,7 +1,9 @@
 import * as T from 'three';
 import { focusOf } from '../game/registry';
 import type { Entity, Game, Player } from '../game/types';
+import { sizeOf } from '../ui/prefs';
 import { Skin } from '../look/materials';
+import { HANG, REACH } from './me';
 import { act, cue, seam, type Scene } from './hero/acting';
 import { Body } from './hero/body';
 import { Dangle, Ribbon, Skirt, type Surroundings } from './hero/cloth';
@@ -82,6 +84,10 @@ export async function makeHero(): Promise<Hero> {
     giving = 0,
     spin = 0,
     started = false,
+    /** How big the body is drawn, 1 = as built. */
+    size = 1,
+    /** Hung up by the hands, a smaller body hangs higher. */
+    hung = 0,
     flame = false;
   const lastPos = new T.Vector3(),
     lastVel = new T.Vector3(),
@@ -101,11 +107,11 @@ export async function makeHero(): Promise<Hero> {
     lit: 9,
     still: 0,
     lead: 0,
-    near: (world, out) => out.copy(world).sub(node.position).applyAxisAngle(UP, -yaw),
+    near: (world, out) => out.copy(world).sub(node.position).applyAxisAngle(UP, -yaw).divideScalar(size),
     ground(x, z) {
-      a.set(x, 0, z).applyAxisAngle(UP, yaw).add(node.position).y += 0.4;
+      a.set(x * size, 0, z * size).applyAxisAngle(UP, yaw).add(node.position).y += 0.4;
       const hit = game!.solids.ray(a, DOWN, 0.75);
-      return hit && hit.normal.y > 0.5 ? hit.point.y - node.position.y : 0;
+      return hit && hit.normal.y > 0.5 ? (hit.point.y - node.position.y) / size : 0;
     },
   };
   const air: Surroundings = {
@@ -215,7 +221,12 @@ export async function makeHero(): Promise<Hero> {
       lastVel.copy(p.vel);
       was = '';
     }
-    node.position.copy(slip.step(a, jolt, 0.035, dt));
+    size = sizeOf(g.save.settings);
+    node.scale.setScalar(size);
+    for (const t of tails) t.size = size;
+    const hands = p.move === 'ledge' ? HANG * (1 - smooth(p.ledge?.climb ?? 0)) : p.move === 'pole' && p.pole?.stance === 'hang' ? REACH : 0;
+    hung += (hands * (1 - size) - hung) * (far ? 1 : damp(22, dt));
+    node.position.copy(slip.step(a, jolt, 0.035, dt)).y += hung;
     const before = yaw;
     spin += wrap(p.yaw - spin);
     yaw = veer.step(b.set(0, spin, 0), Math.abs(spin - lastYaw) > 0.5, 0.045, dt).y;
@@ -245,7 +256,7 @@ export async function makeHero(): Promise<Hero> {
     s.give = give;
 
     const walking = p.move === 'ground' || (p.move === 'stagger' && p.grounded);
-    if (walking && !p.seizedBy) gait.update(dt, p, g.solids);
+    if (walking && !p.seizedBy) gait.update(dt, p, g.solids, size);
     else gait.lose();
 
     /* the pose */
@@ -263,11 +274,13 @@ export async function makeHero(): Promise<Hero> {
     node.updateMatrixWorld(true);
     loose(dt, p, g);
     const flat = p.move === 'dead' ? smooth(p.moveTime, 0.2, 0.6) : 0;
-    shadow?.update(p.pos, 0.27 + flat * 0.1, g.solids, yaw, 1 + flat * 0.8);
+    shadow?.update(p.pos, (0.27 + flat * 0.1) * size, g.solids, yaw, 1 + flat * 0.8);
   }
   let lastYaw = 0;
   function loose(dt: number, p: Player, g: Game) {
     air.dt = dt;
+    air.girth = 0.172 * size;
+    air.brim = 0.2 * size;
     air.time = s.time;
     const gust = 0.5 + 0.5 * Math.sin(s.time * 0.37 + p.pos.x * 0.06 - p.pos.z * 0.05);
     air.wind.set(Math.sin(s.time * 1.1 + p.pos.x) * 0.7 * gust, 0, Math.cos(s.time * 0.8) * 0.5 * gust);
@@ -296,7 +309,7 @@ export async function makeHero(): Promise<Hero> {
       b.subVectors(air.low, lastHips).divideScalar(-dt).clampLength(0, 30).add(air.wind);
       j.hips.getWorldQuaternion(turn);
       flow.lerp(b.applyQuaternion(turn.invert()), damp(16, dt));
-      skirt.update(dt, figure.thighs, flow, s.time, air.floor);
+      skirt.update(dt, figure.thighs, flow, s.time, air.floor, size);
     }
     lastHips.copy(air.low);
     // The hem and the hair moved after the matrices were made.

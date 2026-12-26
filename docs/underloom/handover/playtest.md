@@ -7,6 +7,9 @@ They pressed none of the keys for bored, lost, lovely or broken, so ask.
 
 **What they said:** the mouse gets stuck, turns by itself, or is trapped at the top left of the screen; "the world looks totally broken".
 
+**What they said afterwards,** having seen the new Heap: it "looks good". The scale of the world "might be a bit too small overall, like the rooms themselves".
+And: "I really like the depth, like i kept exploring and it kept going deeper and deeper [...] that was a cool vibe". So the depth is the thing to protect.
+
 ## The opening, by the clock
 
 | Where | How long | What happened | What it suggests |
@@ -39,5 +42,9 @@ Two causes, and a third that is a guess.
    The picture turned by itself near walls, near anything hostile and in the dream, with a hand on the mouse.
 3. Whether anything of it is left on their own machine, only they can say.
 
-"Totally broken" hasn't been seen by anybody else. What was found and mended: open places shown before the land beyond them was there, so that the Toll Road hung
+## "Broken"
+
+It means faults of shape one can point at. Their example: from the stairs of the Dry Gallery the lake was a stack of torn grey slabs. Those were the lake's
+mirror images of its buildings, painted however steeply one looked down; now only a flat look finds them (`world/vistas/paint.ts`). Look for the like in every
+room before showing it. Before that example came, these were found and mended: open places shown before the land beyond them was there, so that the Toll Road hung
 over bare sky; and on a screen wider than 16:9 the walls at both edges were pulled out into slabs (`ACROSS` in `player/camera.ts`).

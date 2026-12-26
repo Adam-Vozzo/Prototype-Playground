@@ -40,7 +40,7 @@ It is the reviewer's judgement, and the last lead's, that the premise, the writi
 2. **The look is chosen: soft, with loud accents** ([bar.md](bar.md) §1). Make one room in it, the Heap, and show it to them before repainting the rest.
 3. **Freeze.** No new rooms, species, systems. What isn't in the slice stays as it is, behind its doors.
 4. **The slice**: Heap, Combings, Stair, Knot, Slipway, Toll Road, the town, and the Drifts as far as Wray. About twenty rooms. Work through it by [score/thrums.md](score/thrums.md) and [handover/thrums.md](handover/thrums.md), one room at a time, until each one sings. They disagree in two places (Knot Hall's shape, the Stair's walls); the builder walked it, so try theirs first.
-   - The **Heap** is the inside of a rag bag now (`world/regions/thrums/bag.ts`), and waits for the owner's word. Nothing else is repainted before they have seen it.
+   - The **Heap** is the inside of a rag bag now (`world/regions/thrums/bag.ts`), and the owner says it looks good: the look may go on to the next rooms.
    - Then the **Toll Road from its door**. The posed views are good; coming in, one looks at a beam. Halve it, and let one come upon the view.
    - Then **Knot Hall and the Snarl**, as the model of a fight with phrases instead of dice.
    - Three stagings by hand: the Nib with the boot, the first Tangle, the Snarl.
@@ -51,6 +51,7 @@ It is the reviewer's judgement, and the last lead's, that the premise, the writi
 ## What the owner has decided, and what is open (26 December)
 
 - **Decided: a shorter, excellent game** instead of 14 to 18 hours. How much shorter isn't fixed; the review guesses eight to ten hours. Don't delete anything yet: close off what isn't in the slice, make the slice sing, then propose the cut to them on one page.
+- **Bigger, and as deep as it is.** They found the rooms too small, and loved that it "kept going deeper and deeper". For now the hero is drawn at four fifths, and the camera stands as much nearer (`sizeOf` in `ui/prefs.ts`; Settings, Screen, "Size of the world": as it was, bigger, biggest). Rooms, jumps, reach and the solid body are as they were, so every way still holds. `player.height` and distances in the hero's own space are of the full size: scale what is drawn on or by the hero. Which of the three they keep is open.
 - **Open until they have played: the Beat and hunger.** They are willing to take them out, but want to play the loop first. So the slice has to have both in it, working, and be playable without them too (a switch in the settings or the tuning panel), so that they can compare.
 - **Decided: soft, with loud accents.** The town's misty way everywhere, strong cloth only on what deserves a look. Their choice, from [the side by sides](score/look/side-by-side.jpg); what it means for a room is at the top of [bar.md](bar.md) §1. The Heap keeps some loud cloth and wakes one up with it; the valley beyond it is soft. Show them the first two or three rooms in it before you carry it further.
   - Soft: mostly shared work, once (palettes, haze, quieter sheets), then a light pass a room. The risk is brown porridge in any room without a real source of light.
