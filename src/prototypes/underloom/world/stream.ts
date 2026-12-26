@@ -745,6 +745,7 @@ function blend(a: Palette, b: Palette, k: number): Palette {
   for (const key of ['fogNear', 'fogFar', 'sunPower'] as const) out[key] = n(a[key], b[key]);
   out.haze = mix(a.haze ?? a.fog, b.haze ?? b.fog);
   out.hazy = n(a.hazy ?? 0, b.hazy ?? 0);
+  out.relief = n(a.relief ?? 0, b.relief ?? 0);
   out.grade = n(a.grade ?? 1, b.grade ?? 1);
   out.sunDir = a.sunDir.map((x, i) => n(x, b.sunDir[i])) as Palette['sunDir'];
   const low = (p: Palette) => p.low ?? { y: -7, color: -1, thickness: 0, soften: 26 },
