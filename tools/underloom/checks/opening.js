@@ -53,11 +53,11 @@ for (const how of ['thumb', 'hold', 'walk']) {
   if (how === 'thumb') check('dark before it, s', from ?? 0, 9, 13);
   check(`${how}: ends in the Heap`, went?.[1] === 'thrums.heap');
   check(`${how}: seconds from the first light to the Heap`, t - (from ?? t), 45, { thumb: 65, hold: 95, walk: 125 }[how]);
-  check(`${how}: bells rung of 29`, rung, { thumb: 25, hold: 17, walk: 10 }[how], 29);
-  check(`${how}: never higher than the way goes, m`, high, 0, 115);
+  check(`${how}: bells rung of 30`, rung, { thumb: 25, hold: 17, walk: 10 }[how], 30);
+  check(`${how}: never higher than the way goes, m`, high, 0, 32);
   if (how === 'walk') break;
   g.go = home;
   delete g.save.events['#opened'];
-  await g.go('sampler', 'opening');
+  await g.go('dream', 'opening');
 }
 return out;
