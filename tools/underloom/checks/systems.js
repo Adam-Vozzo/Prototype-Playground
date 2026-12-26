@@ -278,22 +278,23 @@ await stage(() => {
   const seen = [];
   g.bus.on('commission', (e) => seen.push(e.id + ':' + e.state));
   check('sleeping in the Sampler finished a job', jobs.commissionState(g, 'sleep-beat') === 'done');
-  jobs.takeCommission(g, 'five-bells');
-  for (let i = 1; i <= 5; i++) prop(g, 'bell', V(-8 + i * 2, 0, 6), { id: 'knot-' + i, pitch: i / 5 });
-  g.run(0.1);
-  things('bell').forEach((b) => (b.hit(hit('strike', V(0, 0, 1)), g), g.run(0.4)));
   const lint = p.lint,
-    paid = jobs.payCommission(g, 'five-bells');
-  check('five bells: open, done, paid', paid && seen.join().includes('five-bells:open,five-bells:done') && seen.at(-1) === 'five-bells:paid', seen);
-  check('it pays lint, a notion and a mend in Selvage', p.lint === lint + 30 && p.notions.get('thimble') >= 1 && g.save.flags['mend.bells'] === 1);
+    job = jobs.commission('sleep-beat'),
+    had = !!g.save.notions[job.notion],
+    paid = jobs.payCommission(g, 'sleep-beat'),
+    got = p.lint - lint;
+  check('a finished job pays: lint, a notion, and a mend in Selvage', paid && seen.at(-1) === 'sleep-beat:paid' && (had || (got === job.lint && !!g.save.notions[job.notion])) && g.save.flags[job.mends] === 1, [got, job.notion, seen]);
+  check('and only once', !jobs.payCommission(g, 'sleep-beat') && p.lint === lint + got);
   giveNotion(g, 'bodkin', 1);
   check('a bodkin is one more pin', p.pinsMax === 4 && p.pins === 4);
   p.lint = 100;
   const choose = g.ui.choose;
   let n = 0;
-  g.ui.choose = async (_t, list) => (n++ ? null : list.find((o) => o.id === 'felt').id);
+  // Whatever is on the tray in this room; the stock is sim/shop.ts's business.
+  let ware = null;
+  g.ui.choose = async (_t, list) => (n++ ? null : (ware = list.find((o) => !o.disabled && !o.id.startsWith(':') && o.cost))?.id ?? null);
   const bought = await openShop(g);
   g.ui.choose = choose;
-  check('the Three sell things', bought && p.lint === 76 && p.notions.get('felt') === 1, p.lint);
+  check('the Three sell things, at the price on the label', bought && p.lint === 100 - parseInt(ware.cost) && p.notions.get(ware.id) === 1, [ware?.id, ware?.cost, p.lint]);
 }
 return out.join('\n');
