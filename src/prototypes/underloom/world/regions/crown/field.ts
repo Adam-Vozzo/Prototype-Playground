@@ -212,7 +212,7 @@ export function field(m: Mason, r: Kit) {
       z = foot(x) + 0.5 + q() * 2.4;
     m.at(x, 0.02 + i * 0.013, z, q() * 6, () => m.box(0, 0, 0, 0.7, 0.07, 0.5, { ...slates, tint: 0x9aa6c0, cell: 99 }, 'b'));
   }
-  for (const [x, z, yaw] of [[-23, 1, 0.3], [6, -4, 2.4], [-22, 27, 1], [12, -14, 4]] as const) r.mark('kite', x, z > 14 ? 0.1 : hill(x, z) + 0.1, z, yaw);
+  for (const [x, z, yaw] of [[-25, 5, 0.3], [6, -4, 2.4], [-22, 27, 1], [12, -14, 4]] as const) r.mark('kite', x, z > 14 ? 0.1 : hill(x, z) + 0.1, z, yaw);
   r.mark('chick', 20, ny + 0.65, -25);
   r.mark('lint', 24.6, hill(24.6, -30) + 0.1, -30);
   m.lamp(0, 14, 20, 0xe0e8f0, 34, 0.6);
