@@ -15,18 +15,27 @@ import { away, limb, piece, put, Wave } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
 import type { Move } from './moves';
 
-const robe = { tex: 'dyed', tint: 0x4d4660, cell: 99, solid: false } as const satisfies Coat,
-  lining = { tex: 'dyed', tint: 0x9b6b52, cell: 99, solid: false } as const satisfies Coat,
-  bone = { tex: 'plain', tint: 0xdcc9b0, cell: 99, solid: false } as const satisfies Coat,
+const robe = { tex: 'dyed', tint: 0x8573a0, cell: 99, solid: false } as const satisfies Coat,
+  lining = { tex: 'dyed', tint: 0xb4715a, cell: 99, solid: false } as const satisfies Coat,
+  // The great lamp hangs right over it: anything paler and the face is a second lamp.
+  bone = { tex: 'plain', tint: 0x9c8a76, cell: 99, solid: false } as const satisfies Coat,
   brass = { tex: 'bellmetal', tint: 0xd8b063, cell: 99, solid: false } as const satisfies Coat,
-  card = { tex: 'punched', tint: 0xf2e6c8, cell: 99, solid: false, double: true } as const satisfies Coat;
+  card = { tex: 'punched', tint: 0xb9a888, cell: 99, solid: false, double: true } as const satisfies Coat;
 const HANDS = 6,
   L1 = 1.15,
   L2 = 1.25;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k,
   ease = (k: number) => k * k * (3 - 2 * k);
+/** The brass line on the floor. It begins to read when somebody steps over it. */
+const LINE = 14.4;
 type Did = 'jump' | 'duck' | 'dash' | 'away' | 'close' | 'nothing';
 
+/** What talks is only a place in the air: for the likeness beside the words, show what stands there. */
+function likeness(game: Fight['game'], who: () => Entity | null | undefined, b: ReturnType<typeof reader>) {
+  return game.bus.on('talk', ({ who: e, open }) => {
+    if (e === who()) for (const part of [b.body, b.head, b.lens]) part.node.traverse((o) => (open ? o.layers.enable(3) : o.layers.disable(3)));
+  });
+}
 function reader(ring: Ring) {
   const { m } = ring,
     body = piece(m, () => {
@@ -68,6 +77,8 @@ function reader(ring: Ring) {
     lens,
     arms,
     all,
+    /** The middle of its head, bowed or not. */
+    face: (o: V3) => o.set(0, 0.42, 0.34).applyMatrix4(head.node.matrixWorld),
     /** `to(i, out)`: where each hand is wanted, in the world. `cards`: how many of them have one. */
     stand(at: V3, yaw: number, bend: number, sway: number, nod: number, look: number, hands: V3[], cards: number, tips: number[]) {
       put(body.node, at, yaw, 0, 0, 0, bend, 0, sway);
@@ -155,13 +166,19 @@ function make(f: Fight): Body {
       game.sound.play('card-flip', hands[cards]);
     }
   };
-  const core = f.part({ name: 'gown', on: mid, radius: 0.62, height: 3.5, lock: true, wall: 0.8, pogo: true, shade: 1.3 });
+  // As wide as it looks, or the picture is taken from inside the gown.
+  const core = f.part({ name: 'gown', on: mid, radius: 1.1, height: 3.5, lock: true, wall: 0.8, pogo: true, shade: 1.3 });
   core.skin = b.body.skin;
-  core.focus = (o) => o.copy(mid.position).setY(f.floor + 2.4);
+  // In a talk one looks it in the face; in the fight, at where to hit it.
+  core.focus = (o) => (f.stage === 'talks' ? b.face(o) : o.copy(mid.position).setY(f.floor + 2.4));
+  core.face = 0.8;
+  offs.push(likeness(game, () => core, b));
   const dirs = (yaw: number) => (fwd.set(Math.sin(yaw), 0, Math.cos(yaw)), left.set(Math.cos(yaw), 0, -Math.sin(yaw)));
 
   return {
     core,
+    // Not half way down the stair. It has all the time there is.
+    sleeps: () => f.apart > LINE || f.hero.pos.y > f.floor + 1,
     roam(dt) {
       const p = f.hero.pos,
         d = f.apart,
@@ -230,6 +247,9 @@ function make(f: Fight): Body {
     },
     update(dt) {
       time += dt;
+      // It has been watching since the door.
+      if (f.stage === 'asleep' || f.stage === 'talks') f.yaw += clamp(turnTo(f.yaw, Math.atan2(f.hero.pos.x - f.at.x, f.hero.pos.z - f.at.z)), -1.6 * dt, 1.6 * dt);
+      core.yaw = f.yaw;
       deaf = Math.max(0, deaf - dt);
       const { stage, id, k, t, dur } = f,
         warn = stage === 'warn',
@@ -409,11 +429,14 @@ const plan: BossPlan = {
       tips = Array.from({ length: HANDS }, () => 0);
     let t = 0;
     r.off(() => away(...b.all));
-    return r.add({
+    const e: Entity = r.add({
       ...(thing('scenery', new T.Group(), [], at.clone()) as Entity),
       name: 'reader',
       radius: 0.9,
       height: 3.6,
+      yaw,
+      face: 0.8,
+      focus: (o) => b.face(o),
       update(dt: number) {
         t += dt;
         hands.forEach((h, i) => {
@@ -426,6 +449,8 @@ const plan: BossPlan = {
         b.stand(at, yaw, 0.14 + 0.02 * Math.sin(t * 0.8), 0, 0.2, 0.3 * Math.sin(t * 0.3), hands, 1, tips);
       },
     });
+    r.off(likeness(r.game, () => e, b));
+    return e;
   },
 };
 export default plan;

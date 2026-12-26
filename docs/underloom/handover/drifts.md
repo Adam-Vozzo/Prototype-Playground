@@ -20,8 +20,8 @@ All rooms built and furnished. `room.mjs drifts`: nothing wrong (three rooms' fl
 | blowroom, belt | | not rechecked |
 | sortingloft | page and Teasel head taken | |
 | vent | | walking to the lid from dr-14 found no way (items run); breath with the bell untested |
-| thicket, ermineden, whiteout | visited | ermineden 5>16 once failed at a hop at (19.4, 5, 3); thicket not rechecked |
-| all, after `#carder` | started | walk, thicket, mill, ermineden never tested with the wind stopped |
+| thicket, ermineden, whiteout, walk | all pairs of doors, 26 December (running+tacking+wick) | ermineden 5>16 failed because its way climbed over the stair's own rail; it goes round by the foot now |
+| all, after `#carder` | field, mill, thicket, walk, ermineden: all pairs of doors, 26 December; dr-notion-bodkin taken | the White Den's stair hung 2.4 m up and its bales 1.6 m, so nobody got through; both reach the boards now. Works, belt side and White-Out not walked with the wind stopped |
 
 **Walked 25 December, 23:41 to 23:47** (`through.js`, three parts, with running and catch only). Right between their open doors: lintgate, thicket, mill (all six pairs), field (all twelve), fold, ermineden (5 and 16 both ways), belt but for one landing. Picker Hall 13>9 and Needleroom 9>8 pass. Stuck:
 - belt: after `cr-belt`, the hop at (14.2, 3.6, -3.4) back to dr-12.
@@ -44,6 +44,8 @@ A few minutes each once started; the queue can add many more.
 - `gallery()` and `trail()` in `mill.ts` are offset by a few mm on purpose (flicker). `k.cap` already hangs wisps on its edges; do not add a cornice on the same line.
 - Snow is soft because its corners are rounded: `land`, `k.soft` (and `m.quad`'s last argument). A flat quad of lint next to them looks like paper.
 - The screen's grade pulls every colour near the palette's `fog` into it. A pink or lilac fog ate the red wheel; a pale cream one leaves red and blue alone. The blue belongs in `haze`.
+- `blind: 1` in a palette turns off the far country, the clouds, the sun and an open room's far haze (White-Out). Its fog, `skyTop`, `skyLow`, `cloud` and `low.color` must then all be one colour, or an edge shows.
+- A normal worked out from two points either side runs off the end of `(1 - t * t) ** 1.4` and comes out white, unlit: clamp it.
 - `relief` in a palette gives far things a lit and a shaded side. `r.mist` far outside a room (see `field`) hides where they end.
 - Anything of the far view that stands in a room is put away, but not the part of it above the room's box: two chimneys left their tops in the sky.
 - `--events` only shows in the pictures of rooms made after it: start the tour in another region.
@@ -53,8 +55,8 @@ A few minutes each once started; the queue can add many more.
 From the builder's pictures, taken before tonight.
 1. Indoor rooms (fold, mill, needleroom, sorting loft) are dim brick boxes; the sorting loft is a floor and a bare wall.
 2. Blow Room, Belt and Picker Hall read as empty haze or one large bare wall; no great object, no sense of the way on.
-3. Fleeces indoors and far off read as white eggs. Ermine den's flag and mound look like placeholders.
+3. Fleeces indoors and far off read as white eggs. 
 4. Mound and floor textures show large square steps close up (thicket).
-5. White-Out shows the whole loom instead of nothing, and nothing happens in it (the owner, 26 December). Why, and what it needs from shared files: `docs/underloom/score/drifts.md`.
+5. White-Out: put right 26 December (`blind` in its palette). Nobody has walked it by post alone yet.
 6. Where it was a pleasure: the First Field from its door, the Warm Vent's drying lines.
 The score of the region, room by room, is `docs/underloom/score/drifts.md`. Lint Gate and First Field are written out; the rest are a line each.

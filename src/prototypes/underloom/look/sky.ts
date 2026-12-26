@@ -9,7 +9,7 @@ import { air, nearAir, skyPars } from './air';
  * Land is not painted here: the haze is plain from +4 degrees down, and world/land.ts fades into it.
  */
 export function makeSky() {
-  const u = { ...air, uCloud: { value: new T.Color() }, uShade: { value: new T.Color() }, uTurn: { value: 0 }, uLoose: { value: 0 } };
+  const u = { ...air, uCloud: { value: new T.Color() }, uShade: { value: new T.Color() }, uTurn: { value: 0 }, uLoose: { value: 0 }, uBlind: { value: 0 } };
   const mesh = new T.Mesh(
     new T.SphereGeometry(400, 32, 16),
     new T.ShaderMaterial({
@@ -27,7 +27,7 @@ export function makeSky() {
       fragmentShader: /* glsl */ `
         varying vec3 d;
         uniform vec3 uCloud, uShade;
-        uniform float uTurn, uLoose;
+        uniform float uTurn, uLoose, uBlind;
         ${skyPars}
         float wash(vec2 p){
           return airNoise(p) * .52 + airNoise(p * 2.13 + 7.7) * .27 + airNoise(p * 4.6 + 3.1) * .14 + airNoise(p * 11.) * .07;
@@ -85,7 +85,10 @@ export function makeSky() {
             vec3 stopped = uLoose < 1. ? combed(c, v, s * s * s) : c;
             c = uLoose > 0. ? mix(stopped, loose(c, v), uLoose) : stopped;
           }
-          gl_FragColor = vec4(beaten(drained(misted(c, v, 400.)), v, 400.), 1.);
+          c = misted(c, v, 400.);
+          // In the thick of it there is neither cloud nor sun, nor the haze of a place further on.
+          if(uBlind > 0.) c = mix(c, skyTone(v), uBlind);
+          gl_FragColor = vec4(beaten(drained(c), v, 400.), 1.);
           #include <colorspace_fragment>
         }`,
     }),
@@ -98,6 +101,7 @@ export function makeSky() {
     /** `weather` false: keep the clouds where they are and only colour them. */
     set(p: Palette, weather = true) {
       u.uLoose.value = p.outside ? 1 : 0;
+      u.uBlind.value = p.blind ?? 0;
       u.uCloud.value.setHex(p.cloud);
       u.uShade.value.setHex(p.skyTop).lerp(new T.Color(p.skyLow), 0.25);
       // Each place with weather gets its own piece of it.

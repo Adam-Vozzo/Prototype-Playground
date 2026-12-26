@@ -13,10 +13,10 @@ See ../bar.md for what the six lines mean, and thrums.md for the model. Coordina
 | 1 | lintgate | was a brick hall with a fence of teeth across it; both halves equally high, so nothing opened | remade 26 December, below |
 | 2 | field | from the door one saw roof struts; its machine was too small to be a hill | remade 26 December, below |
 | 3 | fold | the warmest room of the region is its darkest: one comes in on an empty loft, and Wray is a grey dot by a grey wall. No fire to be seen from the door | remake |
-| 4 | thicket | many thin things and no big one; the way out is a hole in the same wall as everything else. A column ends in the air by dr-3 | touch: one burr as big as a house, and light behind it |
-| 5 | walk | the herd is the best thing in the region, and it is met behind a column, against a grey wall | touch: clear the door's view, lay the herd against the sky |
-| 6 | ermineden | a white floor in a grey box, and boxes to stand on; nothing says that something swims | remake: the bins as islands, the wake as the great object |
-| 7 | whiteout | meant to be nothing at all, and shows the whole loom, flat and grey, over a brick fence (the owner's picture). Then nothing happens in it. See below | remake its air, then touch |
+| 4 | thicket | was many thin things and no big one | remade 26 December, below |
+| 5 | walk | the herd was met behind a column, in grey light | relit and opened 26 December, below |
+| 6 | ermineden | was a white floor in a grey box, and nothing said that something swims | remade 26 December, below |
+| 7 | whiteout | showed the whole loom over a brick fence, and nothing happened in it (the owner's picture) | remade 26 December, below |
 | 8 | drums | the drum is a great object already, but one meets it from behind a rail in the same grey as the wall | touch: light through the teeth |
 | 9 | mill | desks, clock and all are there and cannot be seen; the top floor is empty boards | touch: day through the packed glass, one lamp on one desk |
 | 10 | pickerhall | good going up, blank coming in; four pillars of one brown | touch |
@@ -27,8 +27,6 @@ See ../bar.md for what the six lines mean, and thrums.md for the model. Coordina
 | 15 | vent | is what it should be: a hole that breathes, animals round it, washing above | leave |
 
 If one has to go, it is the Belt. None of the others does what another does.
-
-**White-Out, for whoever takes it.** Two things put the loom in there, both outside the region's own files: `world/stream.ts` gives every open room the far haze whatever its palette says (so its fog, which ends at 19 m, is never used), and the far view is drawn with that haze of its own. With the first put right (`palette.hazy ??`), the room itself goes white as it should and the loom still hangs there; it needs a palette's word for "no far view" as well. After that it already has its reason to be there, unseen: forty-one posts, and at the last of them a lamp somebody never got to light. It should be the only thing in the white that isn't white, and one should see it from the door, tiny.
 
 ## The arrival: 1 and 2, one move
 
@@ -54,4 +52,46 @@ Tight, green, low; then a white throat one can touch both sides of; then a last 
 - **Rest**: the brazier under the cabin (32.6, 1, 11), or the sleeping Fleeces on the shoulder of the hill (-10, 12, 19).
 - **Leave**: two swept floors with a broom at each: dr-2 behind the buried roof, dr-4 under the mittens. dr-3 one sees from the start and reaches along the north gallery, over three gaps.
 *Backwards*: from dr-4 the loom stands over the hill in its own dust, and the gatehouse has its lamps on. *After the Carder*: two metres lower, rails and green in the hollows; the wheel stays as it was.
-*Weak*: the first ten metres of the gallery to dr-3 have nothing to do on them; the drum from inside is bare boards; the mill's big house in the distance is plain close to.
+In the drum, out of the wind: a reel to sit on, and half a mitten somebody knits straight off it.
+*Weak*: the first ten metres of the gallery to dr-3 have nothing to do on them; the mill's big house in the distance is plain close to.
+
+## The upper floors: 4 to 7, out of the lee and into nothing
+
+A thicket that holds on to everything; a shed where one walks in the shelter of something bigger; a floor that isn't one; and past the last fire, nothing at all. Built 26 December: `east.ts`.
+
+### 4. Teasel Thicket
+**Is**: a hill of combs with one teasel on it as big as a house. **Doors**: dr-3 (-22, 0, 16.3), dr-15 (16.3, 10, -22), dr-16 (12.3, 0.2, 22, from the White Den).
+**Big moves**: the giant (10.4, 1, 9), 12 m high, its head an egg of hooks in a crown of thorns, against open sky because the east wall is down to eight metres behind it. Red wool from the wheel next door hangs on it and wants to go on.
+- **Enter**: over the drift, and there is the head, with the flag standing out from it. Everything else is a small one of those.
+- **Question**: why is it so quiet? (It has caught the wind as well.)
+- **Steps**: four shelves, each through the gap in a rack of combs, at alternate ends.
+- **Turn**: from the top (15, 8.4, -11) one looks back at it, dark against the sun.
+- **Rest**: the brazier at each end. **Leave**: up, to an arch with white in it and nothing else.
+*Weak*: the comb store in the corner is a box; the shelves from below are long and all one height.
+
+### 5. The Fleece Walk
+**Is**: a lane down one side of a row of buried engines and back up the other, in a wind. **Doors**: dr-4 (-18, 8, -23.7), dr-5 (12, 18, -40), dr-6 (2.3, 0, -40).
+**Big moves**: the west wall is down to as high as nobody gets over, so that the low sun lies along the whole lane and stands on the bales; one pier of it still holds the main to the field. The horn at the lane's end (-11, 10, 31) has a guard across it, and red rags tied to that stand straight out.
+- **Enter**: six backs the size of carts, a hero's length from the door, with nothing in front of them.
+- **Question**: where are they going? **Steps**: at their pace, from lee to lee. **Turn**: round the nose of the last engine (-1, 3.2, 33), when the wind lets go and comes along.
+- **Rest**: the fire by the attic window (5.4, 0.4, -29). **Leave**: down through the window, or up the long gallery with the whole shed below.
+*Weak*: once the herd has gone round, the door looks at a white wall. Drums that stand in the packed lint leave a dark smear on it.
+
+### 6. The White Den
+**Is**: a store under a white sea, and something has just swum through it. **Doors**: dr-5 (-15.7, 0, 22), dr-16 (-11.7, 14, -22).
+**Big moves**: the wake: one raised back of lint, crust standing in plates along it, 55 m long, in past the first bin, between all the others and down a hole by the one with the tools. The bins are islands with their colour on a board all round. Late sun through five west windows across the floor; everything that isn't snow is blue. Bales to the height somebody could throw, south.
+- **Enter**: up a ramp out of the door, blind, and on to the first bin. *Then* one sees it.
+- **Question**: is it still in there? **Turn**: the far bin (-16, 3, -10), and the hole beside it.
+- **Rest**: any lid. **Leave**: round by the east stair, whose foot is in the lint, and along the wall at 14 m, from where one reads the whole wake.
+*Weak*: the first second, in the door, is a bank of lint and no more.
+
+### 7. White-Out
+**Is**: nothing, and forty-one red rags in it. **Doors**: dr-15 (-17.7, 0, 24).
+**Big moves**: its own air (`blind` in the palette: no country far off, no cloud, no sun). No walls to be seen: the white gets steeper until there is no going on. Every rag blows towards the door.
+- **Enter**: a door frame round a white page with one red rag on it, and the next one fainter.
+- **Question**: how far does that go?
+- **Steps**: post to post, each to the left of the last. A struck match at every fourth: somebody was counting. From the seventeenth on the posts are going under.
+- **Turn**: the thirty-eighth (-0.3, 0.5, -7.3). The only dark thing in here, sitting against it with his knees up and a red hat, snow in his lap, his candle burnt down.
+- **Rest**: three posts on, an iron lamp nobody ever got to light. With a flame one can.
+- **Leave**: the way the rags point.
+*Weak*: without the flame nothing changes at the lamp; its light doesn't reach the door.

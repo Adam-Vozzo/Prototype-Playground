@@ -122,8 +122,12 @@ const hop = (x, y, z) => async (d) => {
 };
 // Out of the pit, by the stair along the far wall.
 const stair = [[9.6, 0.6, -2.4], [11.4, 0.9, -1], [11.4, 8, 11.8]];
+// Up out of the White Den: over the lid of a bin while the lint lies, and round by the foot of the stair when it has gone.
+const den = (d) => d.go(d.g.save.events['#carder'] ? [[-9.4, 0, 17], [12, 0.3, 17], [19.9, 0.2, 11.4]] : [[4, 2.2, 9.6], [11.2, 2.1, 8.8], [12.4, 2.8, 8.6], [18, 2.8, 8.2], [19.9, 2.3, 7.9]]);
+// And down again. With nothing soft left below, by the stairs.
+const down = (d) => d.go(d.g.save.events['#carder'] ? [[9.8, 14, -19.9], [18.6, 8.4, -19.6], [19.4, 8.4, -8], [19.9, 8.4, -2.4], [19.9, 0.2, 11.4], [12, 0.3, 17], [-9.4, 0, 17], rest('dr-5'), 'dr-5'] : [rest('dr-5'), 'dr-5']);
 export default {
-  'drifts.ermineden': { 'dr-5>dr-16': [[4, 2.2, 9.6], [11.2, 2.1, 8.8], [12.4, 2.8, 8.6], [18.4, 2.8, 4.8], [19.2, 3.7, 4.4], [19.2, 8.4, -8], [19.2, 8.4, -16.4], rest('dr-16'), 'dr-16'] },
+  'drifts.ermineden': { 'dr-16>dr-5': [down], 'dr-5>dr-16': [den, [19.9, 8.4, -3], [19.2, 8.4, -8], [19.2, 8.4, -16.4], rest('dr-16'), 'dr-16'] },
   'drifts.walk': { 'dr-4>dr-6': [...lane, rest('dr-6'), 'dr-6'], 'dr-4>dr-5': [...lane, rest('dr-5'), 'dr-5'],
     // Down beside the mill's window, and home with the wind behind you.
     'dr-5>dr-4': [[12, 18, -36.9], [11.2, 0.4, -33.6, 'drop'], rest('dr-4'), 'dr-4'] },
