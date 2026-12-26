@@ -140,13 +140,17 @@ export function makeRide(r: Host, o: RideOptions): Ride {
   });
   // It isn't at the bottom when you come in at the top.
   r.onEnter(() => {
-    if (ride.locked || ride.moving || o.meet === false) return;
+    const now = o.meet === 'now';
+    if (ride.locked || (ride.moving && !now) || o.meet === false) return;
     const { pos } = game.player,
       near = spots.reduce((best, s, i) => (s.distanceToSquared(pos) < spots[best].distanceToSquared(pos) - 1 ? i : best), stop);
-    if (near === stop || ride.aboard(pos)) return;
+    if ((near === stop && !ride.moving) || ride.aboard(pos)) return;
     // Out of sight it may as well have been there all along.
-    if (at.distanceTo(pos) > 26) {
+    if (now || at.distanceTo(pos) > 26) {
       at.copy(spots[near]);
+      pace = held = 0;
+      hum?.stop();
+      hum = null;
       settle();
       r.set(key, (stop = goal = near));
     } else ride.go(near);

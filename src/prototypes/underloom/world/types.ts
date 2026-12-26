@@ -217,8 +217,8 @@ export interface RideOptions {
   calls?: (P3 | null)[];
   /** What the handle on board says when that stop is next. */
   names?: string[];
-  /** Should it come to the stop the hero arrives by? Default yes. */
-  meet?: boolean;
+  /** Should it come to the stop the hero arrives by? Default yes. 'now': it is the floor behind a door, so it stands there at once, wherever it was. */
+  meet?: boolean | 'now';
   sounds?: { start?: string; stop?: string; going?: string };
 }
 export interface Ride {
