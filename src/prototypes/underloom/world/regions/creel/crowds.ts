@@ -141,7 +141,7 @@ export function queue(r: Room) {
         r.m.bar([x - 0.12, 0, 0], [x + 0.12, 0, 0], 0.14, shoe, 8);
       }
     }),
-    best = r.m.part(() => bobbin(r.m, 0, 0, 0, 2.2, { tint: threads[2], wide: 0.44, n: 11, full: 0.6, solid: false }), true),
+    best = r.m.part(() => bobbin(r.m, 0, 0, 0, 2.2, { tint: 0xffc02e, wide: 0.44, n: 11, full: 0.6, solid: false }), true),
     at = spots(r, 'queue'),
     head = r.mark('best').at,
     key = 'moved';

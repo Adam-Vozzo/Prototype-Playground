@@ -73,20 +73,20 @@ function pegged(m: Mason, x: number, y: number, z: number, R: number, l: number,
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 2,
         b = ((i + 1) / n) * 2;
-      m.quad(p(i, r, z1), p(i, r, z0), p(i + 1, r, z0), p(i + 1, r, z1), { ...c, double: true }, [[a, 0], [a, l / 1.2], [b, l / 1.2], [b, 0]]);
+      m.quad(p(i + 1, r, z1), p(i + 1, r, z0), p(i, r, z0), p(i, r, z1), c, [[b, 0], [b, l / 1.2], [a, l / 1.2], [a, 0]]);
     }
-  m.poly(Array.from({ length: n }, (_, i) => p(n - i, R, z)), { ...w, double: true });
-  m.poly(Array.from({ length: 5 }, (_, i): P => [x + Math.sin((-i / 5) * tau) * R * 0.24, y + Math.cos((-i / 5) * tau) * R * 0.24, z + 0.012]), deco({ tint: 0x1c120a, double: true }));
+  m.poly(Array.from({ length: n }, (_, i) => p(n - i, R, z)), w);
+  m.poly(Array.from({ length: 5 }, (_, i): P => [x + Math.sin((-i / 5) * tau) * R * 0.24, y + Math.cos((-i / 5) * tau) * R * 0.24, z + 0.012]), deco({ tint: 0x1c120a }));
   if (solid) m.clip(x, y - R * 0.8, z - l / 2, R * 1.5, R * 1.6, l, 'cloth');
 }
 /** The same standing up, so that its thread shows. 70 triangles. */
-export function stood(m: Mason, x: number, y: number, z: number, R: number, h: number, tint: number, n = 7) {
+export function stood(m: Mason, x: number, y: number, z: number, R: number, h: number, tint: number, n = 7, solid = true) {
   const w = deco({ tex: 'beech', tint: hue.beech }),
     e = h * 0.09;
   turned(m, x, y, z, [[0, R], [e, R]], n, w, { caps: 'top' });
   turned(m, x, y + e, z, [[0, R * 0.5], [h * 0.08, R * 0.82], [h * 0.74, R * 0.82], [h * 0.82, R * 0.5]], n, deco({ tex: 'wound', tint, uv: 0.8, glow: 0.25 }), { caps: false });
   turned(m, x, y + h - e, z, [[0, R], [e, R]], n, w);
-  m.clip(x, y, z, R * 1.5, h, R * 1.5, 'cloth');
+  if (solid) m.clip(x, y, z, R * 1.5, h, R * 1.5, 'cloth');
 }
 /** Bottom middle of its open front at (x,y,z), going back (-z) by `deep`. */
 export function rack(m: Mason, x: number, y: number, z: number, w: number, h: number, o: { yaw?: number; deep?: number; shelf?: number; each?: number; full?: number; flat?: boolean; back?: boolean; stand?: number; lit?: number } = {}) {

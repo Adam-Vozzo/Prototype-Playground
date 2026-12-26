@@ -8,33 +8,52 @@
  *   ends     any w x h      her calendar: what was cut off, one a day, pinned in rows
  *   slung    any height     a bobbin or a basket in a loop of rope from something overhead
  */
-import type { Coat, Mason, P } from '../../../areas/mason';
+import type { Mason, P } from '../../../areas/mason';
+import { laid } from '../../../look/paint';
 import { chance, deco, mixP, pick, sag, shade, tube, turned } from '../../kits/common';
 import { bobbin, hue, kept, wood } from '../../kits/creel';
 import { boards, DYES, strap } from './scaffold';
 
-/** From point to point on the floor at `y`. Boards of their own lengths, so that its edge is as ragged as a real one. */
+/** Where each of the nine boards of the sheet `plank` begins, of its width. */
+const SEAMS = [0, 15, 28, 45, 59, 71, 87, 100, 115, 128].map((n) => n / 128);
+/**
+ * From point to point on the floor at `y`, `wide` metres of it trodden pale. It is the floor's own boards that are paler, each as far as it was walked on,
+ * so its edge runs in steps along the seams whichever way the path goes.
+ */
 export function worn(m: Mason, line: [number, number][], y = 0, wide = 2.4) {
-  const lanes = Math.max(3, Math.round(wide / 0.56)),
-    w = wide / lanes;
-  line.slice(1).forEach(([x1, z1], n) => {
-    const [x0, z0] = line[n],
-      long = Math.hypot(x1 - x0, z1 - z0),
-      c = chance(m, x0, y, z0, n);
-    m.at(x0, y + 0.018 + (n % 3) * 0.004, z0, Math.atan2(x1 - x0, z1 - z0), () => {
-      for (let i = 0; i < lanes; i++) {
-        const x = (i + 0.5 - lanes / 2) * w,
-          mid = 1 - Math.abs(x) / (wide / 2),
-          pale: Coat = { ...boards, tint: shade(0xffe4b4, 0.88 + 0.2 * mid), solid: false, cell: 4, glow: 0.07 };
-        for (let s = -c() * 1.5; s < long; ) {
-          const q = 2.2 + c() * 2.6,
-            [a, b] = [Math.max(0, s), Math.min(long, s + q - 0.03)];
-          if (b - a > 0.3 && c() < 0.45 + mid * 1.4) m.quad([x - w / 2, 0, b], [x + w / 2 - 0.02, 0, b], [x + w / 2 - 0.02, 0, a], [x - w / 2, 0, a], pale);
-          s += q;
+  const size = laid('plank'),
+    c = chance(m, line[0][0], y, line[0][1], 31),
+    off = (x: number, z: number) =>
+      Math.min(
+        ...line.slice(1).map(([x1, z1], i) => {
+          const [x0, z0] = line[i],
+            [dx, dz] = [x1 - x0, z1 - z0],
+            t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz)));
+          return Math.hypot(x - x0 - dx * t, z - z0 - dz * t);
+        }),
+      ),
+    [xs, zs] = [line.map((p) => p[0]), line.map((p) => p[1])],
+    [x0, x1, z0, z1] = [Math.min(...xs) - wide / 2, Math.max(...xs) + wide / 2, Math.min(...zs) - wide / 2, Math.max(...zs) + wide / 2];
+  for (let n = Math.floor(x0 / size); n * size < x1; n++)
+    for (let k = 0; k < 9; k++) {
+      const [a, b] = [(n + SEAMS[k]) * size, (n + SEAMS[k + 1]) * size],
+        x = (a + b) / 2;
+      if (x < x0 || x > x1) continue;
+      // Along the board: where it goes under the path, and where it comes out.
+      let from: number | null = null;
+      const slack = wide / 2 + (c() - 0.5) * 0.7,
+        end = () => (c() - 0.5) * 0.9;
+      for (let z = z0; z <= z1 + 0.5; z += 0.5) {
+        const on = z <= z1 && off(x, z) < slack;
+        if (on && from === null) from = z + end();
+        else if (!on && from !== null) {
+          const to = Math.max(from + 0.5, z - 0.5 + end()),
+            mid = 1 - Math.min(1, off(x, (from + to) / 2) / (wide / 2));
+          m.quad([a + 0.02, y + 0.018, to], [b - 0.01, y + 0.018, to], [b - 0.01, y + 0.018, from], [a + 0.02, y + 0.018, from], { ...boards, tint: shade(0xffdca8, 0.86 + 0.16 * mid + (c() - 0.5) * 0.14), solid: false, cell: 5, glow: 0.07 });
+          from = null;
         }
       }
-    });
-  });
+    }
 }
 
 /** `n` hanks over a rod from a to b, which is their own if `rod`. They hang as long as they like. */
@@ -141,7 +160,7 @@ export function litter(m: Mason, x: number, y: number, z: number, wide: number, 
       q = Math.sqrt(c()) * wide,
       s = 0.5 + c() * 0.7;
     m.at(x + Math.sin(a) * q, y + 0.03 + i * 0.003, z + Math.cos(a) * q, c() * 6, () =>
-      m.quad([-s, 0, s * 0.5], [s, 0, s * 0.5], [s, 0, -s * 0.5], [-s, 0, -s * 0.5], { tex: 'strung', tint: pick(c, [...DYES, 0xa83a34]), solid: false, cell: 99 }),
+      m.quad([-s, 0, s * 0.5], [s, 0, s * 0.5], [s, 0, -s * 0.5], [-s, 0, -s * 0.5], { tex: 'strung', tint: pick(c, DYES), solid: false, cell: 99 }),
     );
   }
 }
