@@ -4,11 +4,11 @@ A wood of cloth nobody has come back for. One walks through it slowly because it
 
 **The one step the whole dance is made of:** *a light, and somebody else holding it.* First a lamp that keeps its distance, then a candle one may keep, then nine that are lying, then none at all.
 
-**The accent is a lining.** Outside everything is plain wool, ink to lavender. Wherever there is a way, some cloth has fallen open and shows what it was lined with: striped, loud, still as bright as on the first day. One lining to a view. The old flower pattern (`damask`) is no longer the skin of the region; it is kept for one cloth in a room, if any.
+**The accent is a lining.** Outside everything is good plain cloth, one weave to a garment, that one can read from close by and that is a shape in the haze from afar. Wherever there is a way, some cloth has fallen open and shows what it was lined with: striped, loud, still as bright as on the first day. One lining to a view. The old flower pattern (`damask`) is no longer the skin of the region; it is kept for one cloth in a room, if any.
 
 **Light** comes from two places only: lamps somebody lit (warm), and holes somebody ate (pearl). A small hole is a star, a large one is a shaft that lands on the way.
 
-**What it is built of** (`world/regions/moth/coats.ts`): `drapes` for sides, `gather` for trunks, `eaten` for anything with real holes, `coat`, `nibble`, `stitching`. Textures `roving` for all of it.
+**What it is built of** (`world/regions/moth/coats.ts`): `drapes` for sides, `gather` for trunks, `eaten` for anything with real holes, `coat`, `plate`, `nibble`, `stitching`. Weaves: `herringbone`, `chalkstripe`, `corduroy`, `heather`, and `roving` for what is thin and far.
 
 ## Phrases
 
@@ -25,7 +25,7 @@ What is wrong, from four pictures a room on one way through it (from a door, a t
 | Room | What is wrong | |
 |---|---|---|
 | The Hem | Was: pattern on everything, black slabs beside the doors, red ribbon louder than the room. | *remade, waits to be judged* |
-| First Fold | Same pattern on 40 m of wall, so the cathedral has no size; the bank of the way stands up like a box in front of the camera; its west side is the black slab one sees beside the hem's door. | *remake* |
+| First Fold | Same pattern on 40 m of wall, so the cathedral has no size; the bank of the way stands up like a box in front of the camera; its west side is the black slab one sees beside the hem's door. | *begun: linen, the word readable from the door; the bottom is still dull* |
 | Lantern Hollow | The glass bell is a good thing, but the red ribbon, the caps and the orange door are all as loud as it. The ledge above is a bare shelf. | *touch* (one light, plain cloth, the bell alone) |
 | The Tatter Market | From the door one sees strings of lamps and none of the market: the bank hides it. The lamps are good. | *remake the way in, touch the rest* |
 | The Mushroom Beds | White polygons for water, a camphor ball like a boulder in the first view, caps lit all alike. The rows are a real idea and can't be seen from the door. | *remake* |
@@ -44,9 +44,20 @@ What is wrong, from four pictures a room on one way through it (from a door, a t
 
 - **Enter:** By a parted curtain, high up. A pole as thick as a tree, and on it, lower than one's feet, somebody's coats.
 - **Question:** Whose size is that? (And then: is that light walking?)
-- **Steps:** Slow along the shelf with the coats on one's left. Round the great gather, past the Post and its lamp. Down, slower, through a shaft of sun. Turn west, and there it hangs open.
-- **Turn:** The way goes in at the front of the coat. Striped lining on both sides, a lamp where the heart would be, and out by the vent at its back.
-- **Rest:** The button under the last loose stitch, in the pool the sun makes, with the coats in front of one.
-- **Leave:** Between two more coats, plain ones, towards the pale door. Over the shoulder the lining is a thin red line in the dark.
-- *The hasty way:* step off the shelf. It is steep cloth all the way down and lands before the coat.
+- **Steps:** Slow along the shelf, a small coat close below on one's left and the big one beyond it. Round the great gather to the Post, its lamp and the mushrooms in the pool of day. Down, slower, through a shaft of sun.
+- **Aside:** At the bend at the bottom, a child's coat with its sleeve on the ground, one button missing (it lies on the way), and somebody knitted looking out of the pocket.
+- **Turn:** West, and there it hangs open: collar, lapels, a row of buttons as big as plates. The way goes in at its front, striped lining on both sides, a lamp where the heart would be, and out by the vent at its back.
+- **Leave:** Towards the pale door. Over the shoulder it is a coat again: half a belt, two buttons, its tails turned back on the lining.
+- *The hasty way:* step off the shelf. It is steep cloth all the way down and lands before the coat. What one misses is the Post and the mushrooms.
 - *After `#tinea`:* the same room; the lamp that walked is gone.
+
+## First Fold
+
+The inside of a tablecloth folded in two and hung up: one walks down between its halves, from the day at the edge to the dusk in the crease.
+
+- **Enter:** At the open edge, high up. On the south half, with the sun behind it, marking thread in stitches as big as a door: a B, an E.
+- **Question:** What does it say?
+- **Steps:** Down in three bends, from one pool of day to the next, each a little smaller. The quick ones go straight on, along the north half, from fold to fold.
+- **Turn:** From the ledge, or by looking back from the second bend: BEST 12. It is somebody's tablecloth.
+- **Rest:** The lamp at the bottom, where four ways part.
+- **Leave:** By the candle above, or the pale door in the crease.
