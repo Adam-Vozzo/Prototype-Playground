@@ -205,7 +205,8 @@ const shapes: Shapes = {
       panels(m, 4, () => m.quad([x0, 0, z0], [x1, 0, z1], [x1, H, z1], [x0, H, z0], { tex: 'spools', solid: 'wood', cell: 4 }));
       beam(m, [x0, H - 0.02, z0], [x1, H - 0.02, z1], 0.3, 0.28, { ...wood, tint: 0xe0c698 });
     });
-    for (const s of [-1, 1]) m.at(s * 16.6, 0, 0, s * W, () => m.at(0, 0, 1.75, Math.PI, () => stair(m, 0, 0, 0, 5, H, 3.4, { ...wood, cell: 3 }, {})));
+    // One stair up to it from either side; the eastern one between the feet of her rail.
+    for (const [s, z, wide] of [[-1, 0, 5], [1, 4.2, 3.8]]) m.at(s * 18.4, 0, z, s * W, () => stair(m, 0, 0, 0, wide, H, 3.4, { ...wood, cell: 3 }, {}));
     // Her rail, and what holds the threads up at either end.
     for (const z of [-9, 0, 9]) m.box(16.6, 0, z, 0.6, 12, 0.6, post, 'b');
     tube(m, [[16.6, 12.2, -10.4], [16.6, 12.2, 10.4]], 0.3, { ...turnedWood, solid: 'wood', tint: 0x6e4a34 }, { n: 9 });
