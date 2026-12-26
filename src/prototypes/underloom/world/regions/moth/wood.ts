@@ -111,6 +111,8 @@ export interface LandOptions {
   /** Metres of its texture, and whether it is all one colour: the wet has got into the old linen, but not into wool. */
   uv?: number;
   dry?: boolean;
+  /** Colour and glow at a point: then it is drawn as one soft thing, and `coat` only says what it is made of. */
+  soft?: (x: number, z: number, y: number, lean: number) => { tint: number; glow?: number };
 }
 /** One sheet. A quad a cell, folded along its shorter diagonal; steep cells darker, trodden ones pale. */
 export function land(m: Mason, r: ShapeKit, y: Ground, o: LandOptions = {}) {
@@ -143,7 +145,12 @@ export function land(m: Mason, r: ShapeKit, y: Ground, o: LandOptions = {}) {
       // Mapped from above, or along the face where it is steep, so the weave never smears.
       const uv = (p: P): [number, number] => (lean > 1.1 ? [(p[0] + p[2]) / wide, p[1] / wide] : [p[0] / wide, -p[2] / wide]);
       const wet = coat === trod ? 0.5 : 0.5 + 0.5 * Math.sin(mx * 0.23 + Math.sin(mz * 0.31) * 1.7) * Math.cos(mz * 0.19 + 1);
-      m.quad(q[0], q[1], q[2], q[3], { cell: 99, ...coat, tint: o.dry ? coat.tint : stain(coat.tint ?? 0xffffff, wet) }, q.map(uv));
+      const look = o.soft && q.map((p) => {
+        const [gx, gz] = [(y(p[0] + 0.3, p[2]) - y(p[0] - 0.3, p[2])) / 0.6, (y(p[0], p[2] + 0.3) - y(p[0], p[2] - 0.3)) / 0.6],
+          l = Math.hypot(gx, 1, gz);
+        return { nor: [-gx / l, 1 / l, -gz / l] as P, ...o.soft!(p[0], p[2], p[1], Math.hypot(gx, gz)) };
+      });
+      m.quad(q[0], q[1], q[2], q[3], { cell: 99, ...coat, tint: o.dry ? coat.tint : stain(coat.tint ?? 0xffffff, wet) }, q.map(uv), look && { nor: look.map((e) => e.nor), tint: look.map((e) => e.tint), glow: look.map((e) => e.glow ?? 0) });
     }
 }
 /** The red double stripe, laid along a line `side` metres to the left of a way (negative: right). */

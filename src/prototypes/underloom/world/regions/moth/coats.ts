@@ -1,17 +1,47 @@
 /**
- * The quiet cloth of Mothwood: big plain pieces, so that one patterned one is loud. Everything here is brushed wool with nothing on it; what is to
- * be seen is how it hangs, where it is thin and what comes through.
+ * The quiet cloth of Mothwood: a giant's clothes, one plain weave to a garment, so that one patterned lining is loud. Near things show how they
+ * are woven and sewn; far ones are a shape in the haze.
  *
+ *   skin     a surface with corners that know which way the whole of it faces, so that it is cloth and not tiles
  *   eaten    a sheet with real holes in it, their edges cut along a line and not along the cells
  *   drapes   one side of a room, hung from top to bottom in deep folds, parted at its doors
  *   gather   a trunk: cloth drawn together into a column, that opens again under the roof of a room
- *   coat     somebody's, on its hanger, twelve metres long: open in front and vented behind, so there is a way through it
+ *   coat     somebody's, on its hanger: collar, lapels, sleeves, half belt, pockets, and buttons as big as plates
  *   nibble   a hole no bigger than a fist, with light in it
  *   stitching  running stitches along a way, and the ones that have come out
  */
 import { c, mix, smooth, type Coat, type Ground, type Mason, type P, type ShapeKit } from './wood';
 
 const tau = Math.PI * 2;
+/** Which way a surface faces at (u, v): u to the right, v up, seen from its front. */
+const facing = (at: (u: number, v: number) => P, u: number, v: number, e: number, flip = false): P => {
+  const [a, b, g, h] = [at(u - e, v), at(u + e, v), at(u, v - e), at(u, v + e)],
+    [x, y, z] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+    [X, Y, Z] = [h[0] - g[0], h[1] - g[1], h[2] - g[2]],
+    n: P = [y * Z - z * Y, z * X - x * Z, x * Y - y * X],
+    l = (Math.hypot(...n) || 1) * (flip ? -1 : 1);
+  return [n[0] / l, n[1] / l, n[2] / l];
+};
+export interface SkinOptions {
+  tint?: (u: number, v: number) => number;
+  glow?: (u: number, v: number) => number;
+  uv?: (u: number, v: number) => [number, number];
+  /** Seen from the other side: u runs to the left. */
+  flip?: boolean;
+  /** How far apart to feel for the slope, in u and v. */
+  feel?: number;
+}
+/** A piece of cloth over a grid of (u, v), as smooth as what it is drawn from. */
+export function skin(m: Mason, at: (u: number, v: number) => P, us: number[], vs: number[], paint: Coat, o: SkinOptions = {}) {
+  const uv = o.uv ?? ((u: number, v: number): [number, number] => [u, v]),
+    pts = vs.map((v) => us.map((u) => ({ p: at(u, v), n: facing(at, u, v, o.feel ?? 0.01, o.flip), t: o.tint?.(u, v) ?? paint.tint ?? 0xffffff, g: o.glow?.(u, v) ?? paint.glow ?? 0, uv: uv(u, v) })));
+  for (let j = 1; j < vs.length; j++)
+    for (let i = 1; i < us.length; i++) {
+      const q = [pts[j - 1][i - 1], pts[j - 1][i], pts[j][i], pts[j][i - 1]];
+      if (o.flip) (q[0] = pts[j - 1][i]), (q[1] = pts[j - 1][i - 1]), (q[2] = pts[j][i - 1]), (q[3] = pts[j][i]);
+      m.quad(q[0].p, q[1].p, q[2].p, q[3].p, { cell: 99, ...paint }, q.map((e) => e.uv), { nor: q.map((e) => e.n), tint: q.map((e) => e.t), glow: q.map((e) => e.g) });
+    }
+}
 export type Hole = { u: number; v: number; r: number };
 /** What it is all made of. */
 export const WOOL = 'roving' as const;
@@ -32,7 +62,7 @@ export function outside(holes: readonly Hole[], u: number, v: number) {
   return far;
 }
 /** A grid of cloth, `at` its corners; where `keep` is below nought there is none. Seen from the side on which u goes right and v up. */
-export function eaten(m: Mason, us: number[], vs: number[], at: (u: number, v: number) => P, keep: (u: number, v: number) => number, coat: (u: number, v: number, near: number, v0: number, v1: number) => Coat | null, uv: (u: number, v: number) => [number, number] = (u, v) => [u / 3, v / 3]) {
+export function eaten(m: Mason, us: number[], vs: number[], at: (u: number, v: number) => P, keep: (u: number, v: number) => number, coat: (u: number, v: number, near: number, v0: number, v1: number) => Coat | null, uv: (u: number, v: number) => [number, number] = (u, v) => [u / 3, v / 3], soft?: { tint: (u: number, v: number) => number; glow: (u: number, v: number) => number }) {
   type C = [u: number, v: number, k: number];
   const rows = vs.map((v) => us.map((u): C => [u, v, keep(u, v)]));
   for (let j = 1; j < vs.length; j++)
@@ -56,12 +86,10 @@ export function eaten(m: Mason, us: number[], vs: number[], at: (u: number, v: n
       }
       for (let n = 1; n < ring.length - 1; n += 2) {
         const f = [ring[0], ring[n], ring[n + 1], ring[Math.min(n + 2, ring.length - 1)]];
-        m.quad(at(f[0][0], f[0][1]), at(f[1][0], f[1][1]), at(f[2][0], f[2][1]), at(f[3][0], f[3][1]), paint, f.map((p) => uv(p[0], p[1])));
+        m.quad(at(f[0][0], f[0][1]), at(f[1][0], f[1][1]), at(f[2][0], f[2][1]), at(f[3][0], f[3][1]), paint, f.map((p) => uv(p[0], p[1])), { nor: f.map((p) => facing(at, p[0], p[1], 0.12)), ...(soft && { tint: f.map((p) => soft.tint(p[0], p[1])), glow: f.map((p) => soft.glow(p[0], p[1])) }) });
       }
     }
 }
-/** How light a tint is, as the bake reckons it. */
-const light = (hex: number) => [16, 8, 0].reduce((v, s, i) => v + ((((hex >> s) & 255) / 255) ** 2.2) * [0.3, 0.59, 0.11][i], 0.002);
 export const steps = (a: number, b: number, every: number) => {
   const n = Math.max(1, Math.round((b - a) / every));
   return Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n));
@@ -72,8 +100,11 @@ export interface Drapes {
   top: number;
   /** Colour by how far along (left to right, seen from inside) and how high. */
   tint: (x: number, y: number) => number;
-  /** How much it shines, by how far along alone. */
-  glow?: (x: number) => number;
+  /** How much it shines by itself, with the day behind it. */
+  glow?: (x: number, y: number) => number;
+  /** Its weave, and metres of that. */
+  tex?: Coat['tex'];
+  uv?: number;
   over?: Ground;
   deep?: number;
   holes?: Hole[];
@@ -122,14 +153,19 @@ export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): (x: number
   };
   m.at(-Math.sin(yaw) * away, 0, -Math.cos(yaw) * away, yaw, () => {
     const at = (x: number, y: number): P => [x, y, out(x, y)];
-    eaten(m, xs, ys, at, (x, y) => (o.holes ? outside(o.holes, x, y) : 9), (x, y, near, y0, y1) => {
-      if (shut(x, y) || (o.over && y < o.over(...room(x)) - 2.2)) return null;
-      // One shine for a whole breadth of it, and from course to course the paint runs on without a step, or it would be a wall of tiles.
-      const edge = near < 0.55 ? 0.08 : 0,
-        f = 0.86 + 0.24 * fold(x, y),
-        [low, high] = [o.tint(x, y0), o.tint(x, y1)];
-      return wool(c.shade(high, f + edge), { glow: (o.glow?.(x) ?? 0) * (0.85 + 0.25 * f) + edge, foot: 1 - light(low) / light(high) });
-    });
+    const wide = o.uv ?? 3;
+    eaten(
+      m,
+      xs,
+      ys,
+      at,
+      (x, y) => (o.holes ? outside(o.holes, x, y) : 9),
+      (x, y) => (shut(x, y) || (o.over && y < o.over(...room(x)) - 2.2) ? null : wool(0xffffff, { tex: o.tex ?? WOOL })),
+      // Along the cloth, not along the wall: it was woven flat and then hung.
+      (x, y) => [(x * 1.25) / wide, y / wide],
+      // Deep in a fold it is dark, on the back of one it isn't.
+      { tint: (x, y) => c.shade(o.tint(x, y), 0.72 + 0.42 * fold(x, y)), glow: (x, y) => (o.glow?.(x, y) ?? 0) * (0.8 + 0.3 * fold(x, y)) },
+    );
     for (const d of doors) {
       // Drawn aside, and it hangs over: a roll of it down either side.
       const foot = Math.max(-0.2, d.y - 1.6);
@@ -137,7 +173,7 @@ export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): (x: number
         const X = (y: number) => d.x + s * (d.w + 0.28 + 0.5 * smooth(d.y + d.h * 0.45, d.y + d.h + 1.6, y) * 0.4 + 0.3 * smooth(d.y + 1.6, d.y - 0.6, y));
         for (const [e, w] of [[-0.12, 0.2], [0.2, 0.27]]) {
           const pts = [foot, d.y + 0.9, d.y + d.h * 0.45, d.y + d.h * 0.8, d.y + d.h + 1.2].map((y): P => [X(y) + s * e, y, 0.4 + w * 0.5]);
-          c.tube(m, c.spline(pts, 6), (t) => w * (0.8 + 0.7 * (1 - Math.sin(Math.min(1, t * 1.15) * Math.PI)) ** 1.5), wool(c.shade(o.tint(d.x + s * d.w, d.y + 2), 0.9 + w), { glow: 0.05 }), { n: 6, caps: false });
+          c.tube(m, c.spline(pts, 6), (t) => w * (0.8 + 0.7 * (1 - Math.sin(Math.min(1, t * 1.15) * Math.PI)) ** 1.5), wool(c.shade(o.tint(d.x + s * d.w, d.y + 2), 0.9 + w), { tex: o.tex ?? WOOL, uv: wide, glow: 0.05 }), { n: 6, caps: false });
         }
       }
     }
@@ -160,10 +196,10 @@ export function nibble(m: Mason, on: (x: number, y: number, up: number) => P, s:
 }
 
 /** Cloth drawn together: a flare at its foot, a waist, and out again as wide as `crown` at y1. */
-export function gather(m: Mason, x: number, y0: number, z: number, y1: number, waist: number, o: { crown?: number; tint: (t: number) => number; glow?: (t: number) => number; lobes?: number; lean?: [number, number]; foot?: number }) {
+export function gather(m: Mason, x: number, y0: number, z: number, y1: number, waist: number, o: { crown?: number; tint: (t: number) => number; glow?: (t: number) => number; lobes?: number; lean?: [number, number]; foot?: number; tex?: Coat['tex']; uv?: number }) {
   const q = c.chance(m, x, y0, z, 311),
     lobes = o.lobes ?? (waist > 1 ? 9 : 6),
-    fine = waist > 1 ? 4 : 3,
+    fine = 3,
     seg = lobes * fine,
     crown = o.crown ?? waist * 4,
     foot = o.foot ?? 2.1,
@@ -180,116 +216,288 @@ export function gather(m: Mason, x: number, y0: number, z: number, y1: number, w
         w = rad(t) * (1 + lobe * 0.17 * amp[n] * (1 - 0.35 * smooth(0.7, 1, t)));
       return [x + Math.sin(a) * w + (o.lean?.[0] ?? 0) * Math.sin(t * Math.PI), y0 + t * H, z + Math.cos(a) * w + (o.lean?.[1] ?? 0) * Math.sin(t * Math.PI)];
     },
-    round = Math.max(2, Math.round((tau * waist) / 3));
-  for (let j = 1; j < ts.length; j++)
-    for (let i = 0; i < seg; i++) {
-      const t = (ts[j - 1] + ts[j]) / 2,
-        inn = Math.cos(((i + 0.5) / fine) * tau);
-      m.quad(at(i, ts[j - 1]), at(i + 1, ts[j - 1]), at(i + 1, ts[j]), at(i, ts[j]), wool(c.shade(o.tint(t), 1 + inn * 0.13), { glow: o.glow?.(t) }), [[(i / seg) * round, (ts[j - 1] * H) / 3], [((i + 1) / seg) * round, (ts[j - 1] * H) / 3], [((i + 1) / seg) * round, (ts[j] * H) / 3], [(i / seg) * round, (ts[j] * H) / 3]]);
-    }
+    wide = o.uv ?? 3,
+    round = Math.max(1, Math.round((tau * waist) / wide));
+  skin(m, at, Array.from({ length: seg + 1 }, (_, i) => i), ts, wool(0xffffff, { tex: o.tex ?? WOOL }), {
+    feel: 0.02,
+    tint: (i, t) => c.shade(o.tint(t), 0.86 + 0.24 * Math.cos((i / fine) * tau)),
+    glow: (_, t) => o.glow?.(t) ?? 0,
+    uv: (i, t) => [(i / seg) * round, (t * H) / wide],
+  });
 }
 
 export interface CoatOptions {
   /** Which way its front looks. */
   yaw: number;
   tint: number;
+  /** Its weave, and metres of that. */
+  tex: Coat['tex'];
+  uv?: number;
   lining: Coat;
-  /** Half its width at the hem, and at the shoulder. */
+  /** What its collar, belt and flaps are: the same cloth, a little lighter or darker. */
+  trim?: number;
+  /** Who wore it: 1 is twelve metres of somebody. */
+  size?: number;
+  /** Half its width at the hem. */
   wide?: number;
-  /** Half its opening at the hem. */
+  /** Half its opening at the hem. A shut one is buttoned from the chest down. */
   open?: number;
+  /** Half the vent at its back, at the hem. */
+  vent?: number;
+  /** How high its half belt sits, 0..1. */
+  belt?: number;
   over?: Ground;
-  /** Light through its back, by height 0..1 and how far round 0 (front edge) .. 1 (back seam). */
+  /** Light through it, by height 0..1 and how far round 0 (front edge) .. 1 (back seam). */
   thin?: (t: number, a: number) => number;
   nibbles?: number;
   sway?: number;
-  sleeves?: boolean;
+  /** One sleeve hangs to the ground: which (1 left, -1 right, as one looks at its back), and where its cuff has come to lie. */
+  drag?: { s: 1 | -1; to: P };
+  /** Somebody looks out of a pocket: which side. */
+  pocket?: 1 | -1;
+  /** This button is missing, counted from below. */
+  lost?: number;
 }
+/** A button, `n` the way it faces: a rim, a face let into it, and holes if it is to be looked at. */
+export function plate(m: Mason, p: P, n: P, R: number, o: { tint?: number; holes?: boolean; thick?: number; tex?: Coat['tex'] } = {}) {
+  const N = o.holes === false ? 7 : 10,
+    l = Math.hypot(n[0], n[2]) || 1,
+    [rx, rz] = [n[2] / l, -n[0] / l],
+    u: P = [n[1] * rz, n[2] * rx - n[0] * rz, -n[1] * rx],
+    thick = o.thick ?? R * 0.26,
+    on = (x: number, y: number, z: number): P => [p[0] + rx * x + u[0] * y + n[0] * z, p[1] + u[1] * y + n[1] * z, p[2] + rz * x + u[2] * y + n[2] * z],
+    ring = (r: number, z: number) => Array.from({ length: N + 1 }, (_, i) => on(Math.cos((i / N) * tau) * r, Math.sin((i / N) * tau) * r, z)),
+    horn = c.deco({ tex: o.tex ?? 'buttonhorn', tint: o.tint ?? 0xc8b8a0, uv: 1 }),
+    rows = [ring(R, 0), ring(R * 0.9, thick), ring(R * 0.7, thick * 0.66)];
+  for (let j = 1; j < rows.length; j++) for (let i = 0; i < N; i++) m.quad(rows[j - 1][i], rows[j - 1][i + 1], rows[j][i + 1], rows[j][i], { ...horn, tint: c.shade(horn.tint!, [1, 0.6][j - 1]) });
+  m.poly(rows[2].slice(0, N), horn);
+  if (o.holes !== false)
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const [x, y, s] = [a * R * 0.2, b * R * 0.2, R * 0.1];
+      m.quad(on(x - s, y - s, thick * 0.7), on(x + s, y - s, thick * 0.7), on(x + s, y + s, thick * 0.7), on(x - s, y + s, thick * 0.7), { ...horn, tint: 0x2a2430 });
+    }
+}
+/** A pipe of cloth along points, `r` thick by how far along it is. */
+function pipe(m: Mason, pts: P[], r: (t: number) => number, n: number, paint: Coat, o: { inside?: boolean; tint?: (t: number) => number; uv?: number } = {}) {
+  const N = pts.length - 1,
+    // One direction carried along, so that the weave doesn't twist.
+    side: P[] = [];
+  let s: P = [1, 0, 0];
+  for (let i = 0; i <= N; i++) {
+    const [a, b] = [pts[Math.max(0, i - 1)], pts[Math.min(N, i + 1)]],
+      d: P = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+      l = Math.hypot(...d) || 1,
+      k = (s[0] * d[0] + s[1] * d[1] + s[2] * d[2]) / (l * l),
+      q: P = [s[0] - d[0] * k, s[1] - d[1] * k, s[2] - d[2] * k],
+      w = Math.hypot(...q) || 1;
+    side.push((s = [q[0] / w, q[1] / w, q[2] / w]));
+  }
+  const long = pts.reduce((v, p, i) => (i ? v + c.dist(p, pts[i - 1]) : 0), 0),
+    at = (u: number, t: number): P => {
+      const k = Math.max(0, Math.min(N, t * N)),
+        i = Math.min(N - 1, Math.floor(k)),
+        p = c.mixP(pts[i], pts[i + 1], k - i),
+        d = c.mixP(pts[Math.max(0, i - 1)], pts[Math.min(N, i + 2)], 0),
+        e = pts[Math.min(N, i + 2)],
+        f: P = [e[0] - d[0], e[1] - d[1], e[2] - d[2]],
+        l = Math.hypot(...f) || 1,
+        x = c.mixP(side[i], side[i + 1], k - i),
+        y: P = [(f[1] * x[2] - f[2] * x[1]) / l, (f[2] * x[0] - f[0] * x[2]) / l, (f[0] * x[1] - f[1] * x[0]) / l],
+        [cs, sn, w] = [Math.cos(u * tau), Math.sin(u * tau), r(t)];
+      return [p[0] + (x[0] * cs + y[0] * sn) * w, p[1] + (x[1] * cs + y[1] * sn) * w, p[2] + (x[2] * cs + y[2] * sn) * w];
+    },
+    wide = o.uv ?? 3,
+    round = Math.max(1, Math.round((tau * r(0.5)) / wide));
+  skin(m, at, steps(0, 1, 1 / n), steps(0, 1, 1 / N), paint, { flip: o.inside, feel: 0.02, tint: o.tint && ((_, t) => o.tint!(t)), uv: (u, t) => [u * round, (t * long) / wide] });
+}
+/** Somebody's who was small: knitted, with button eyes, and long looked for. It looks out along +z. */
+function toy(m: Mason, s: number) {
+  const wool: Coat = c.deco({ tex: 'heather', tint: 0xe6c4a8, uv: 2, glow: 0.22 });
+  m.lathe(0, -0.7 * s, 0, [[0, 0.5 * s], [0.5 * s, 0.62 * s], [0.9 * s, 0.6 * s], [1.2 * s, 0.42 * s], [1.36 * s, 0.05 * s]], 9, wool, false);
+  for (const k of [-1, 1]) {
+    plate(m, [k * 0.52 * s, 0.55 * s, 0], [k * 0.2, 0.05, 0.97], 0.36 * s, { tint: 0xe6c4a8, holes: false, tex: 'heather', thick: 0.12 * s });
+    plate(m, [k * 0.24 * s, 0.1 * s, 0.54 * s], [k * 0.3, 0.1, 0.95], 0.13 * s, { tint: 0x241c26, holes: false });
+    // Where its eye catches the light.
+    m.quad([k * 0.24 * s, 0.13 * s, 0.6 * s], [(k * 0.24 + 0.05) * s, 0.13 * s, 0.6 * s], [(k * 0.24 + 0.05) * s, 0.18 * s, 0.6 * s], [k * 0.24 * s, 0.18 * s, 0.6 * s], c.deco({ tex: 'buttonhorn', tint: 0xffffff, glow: 0.9 }));
+    // A paw over the edge.
+    m.lathe(k * 0.52 * s, -0.68 * s, 0.42 * s, [[0, 0.12 * s], [0.14 * s, 0.19 * s], [0.3 * s, 0.05 * s]], 6, wool, false);
+  }
+  plate(m, [0, -0.12 * s, 0.6 * s], [0, 0.1, 0.99], 0.09 * s, { tint: 0x6a3440, holes: false });
+}
+/** Between the points of a line [t, value], evenly bent. */
+const along = (pts: [number, number][]) => (t: number) => {
+  let i = 1;
+  while (i < pts.length - 1 && pts[i][0] < t) i++;
+  return mix(pts[i - 1][1], pts[i][1], smooth(0, 1, (t - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0])));
+};
 /** On a hanger over a pole at (x, y1, z), its hem at y0. */
 export function coat(m: Mason, x: number, y0: number, z: number, y1: number, o: CoatOptions) {
   const q = c.chance(m, x, y0, z, 313),
+    k = o.size ?? 1,
     H = y1 - 2.1 - y0,
-    W0 = o.wide ?? 3.1,
+    W0 = o.wide ?? 3.1 * k,
     open = o.open ?? 1.9,
+    shutUp = open < 0.6,
+    waist = o.belt ?? 0.6,
+    slit = 0.32,
+    trim = o.trim ?? c.shade(o.tint, 1.3),
+    size = o.uv ?? 2.6,
     [sn, cs] = [Math.sin(o.yaw), Math.cos(o.yaw)],
     put = (a: number, y: number, b: number): P => {
       // It has swung a little, and stayed so.
       const lean = (o.sway ?? 0) * (1 - (y - y0) / H);
       return [x + a * cs + (b + lean) * sn, y, z - a * sn + (b + lean) * cs];
     },
-    wide = (t: number) => (t <= 1 ? mix(W0, 2.35, smooth(0, 0.8, t)) : mix(2.35, 0.62, ((t - 1) / 0.08) ** 0.8)),
-    deep = (t: number) => (t <= 1 ? mix(W0 * 0.62, 0.85, smooth(0, 0.85, t)) : mix(0.85, 0.5, (t - 1) / 0.08)),
-    front = (t: number) => mix(open, 0.42, Math.min(1, t / 0.9) ** 0.75),
-    back = (t: number) => (t < 0.46 ? 1.75 * (1 - t / 0.46) ** 0.6 : 0),
-    // The first row is its hem, turned up and paler.
-    ts = [0, 0.028, 0.2, 0.36, 0.52, 0.68, 0.84, 0.94, 1, 1.03, 1.08],
-    N = 10,
-    pleat = q() * tau;
-  for (const s of [-1, 1]) {
-    const at = (i: number, t: number, off = 0): P => {
-        const [w, d] = [wide(t), deep(t)],
-          a0 = Math.asin(Math.min(0.96, front(t) / w)),
-          a1 = Math.PI - Math.asin(Math.min(0.96, back(t) / w)),
-          a = mix(a0, a1, i / N),
-          fold = 1 + 0.12 * Math.sin(i * 2.05 + pleat + t) * (1.1 - Math.min(1, t)),
-          p = put(s * Math.sin(a) * (w * fold + off), y0 + t * H, Math.cos(a) * (d * fold + off));
-        // Over rising ground it is held up, or the hill would come up through it.
-        if (o.over && t < 0.5) p[1] = Math.max(p[1], o.over(p[0], p[2]) + 0.22 + t * H * 0.6);
-        return p;
-      },
-      face = (a: P, b: P, d: P, e: P, coat: Coat, uv: [number, number][]) => (s > 0 ? m.quad(a, b, d, e, coat, uv) : m.quad(b, a, e, d, coat, [uv[1], uv[0], uv[3], uv[2]]));
-    for (let j = 1; j < ts.length; j++)
-      for (let i = 1; i <= N; i++) {
-        const [t0, t1] = [ts[j - 1], ts[j]],
-          uv = (n: number, t: number): [number, number] => [(n / N) * 2.4 * s, (t * H) / 3],
-          thin = o.thin?.((t0 + t1) / 2, (i - 0.5) / N) ?? 0,
-          tint = c.shade(j === 1 ? blend(o.tint, 0xb0b0f4, 0.35) : o.tint, 1 + 0.12 * Math.sin(i * 2.05 + pleat));
-        face(at(i - 1, t0), at(i, t0), at(i, t1), at(i - 1, t1), wool(tint, { glow: thin * 0.5 }), [uv(i - 1, t0), uv(i, t0), uv(i, t1), uv(i - 1, t1)]);
-        face(at(i, t0, -0.07), at(i - 1, t0, -0.07), at(i - 1, t1, -0.07), at(i, t1, -0.07), { cell: 99, ...o.lining, solid: false, glow: (o.lining.glow ?? 0) + thin }, [uv(i, t0), uv(i - 1, t0), uv(i - 1, t1), uv(i, t1)]);
+    // Hem, waist, chest, shoulder, neck.
+    wide = along([[0, W0], [0.58, 2 * k], [0.82, 2.2 * k], [1, 2.42 * k], [1.03, 1.9 * k], [1.08, 0.72 * k]]),
+    deep = along([[0, W0 * 0.6], [0.58, 0.86 * k], [0.8, 1.02 * k], [1, 0.66 * k], [1.08, 0.58 * k]]),
+    front = (h: number, t = Math.max(0, h)) => (shutUp ? mix(open, 0.05, smooth(0, 0.5, t)) + 0.55 * k * smooth(0.6, 1.02, t) : mix(open, 0.42, Math.min(1, t / 0.9) ** 0.75)),
+    back = (t: number) => (t < slit ? (o.vent ?? 0) * (1 - Math.max(0, t) / slit) ** 0.3 : 0),
+    ts = [0, 0.09, 0.24, 0.4, 0.55, 0.7, 0.85, 0.95, 1, 1.03, 1.08],
+    N = 8,
+    turn = q() * tau,
+    cloth = (tint: number, more: Coat = {}): Coat => ({ tex: o.tex, tint, solid: 'cloth', cell: 99, ...more });
+  // Where on it: `s` its side, a from the front edge (0) round to the back seam (1), t from the hem to the shoulder.
+  const at = (s: number, a: number, t: number, off = 0): P => {
+      const [w, d] = [wide(t), deep(t)],
+        a0 = Math.asin(Math.min(0.96, front(t) / w)),
+        a1 = Math.PI - Math.asin(Math.min(0.96, back(t) / w)),
+        r = mix(a0, a1, a),
+        // It hangs in flutes from the waist down, and lies flat over the chest.
+        fold = 1 + 0.13 * Math.sin(a * 17 + turn) * smooth(0.62, 0.05, t),
+        p = put(s * Math.sin(r) * (w * fold + off), y0 + t * H, Math.cos(r) * (d * fold + off));
+      // Over rising ground it is held up, or the hill would come up through it.
+      if (o.over && t < 0.5) p[1] = Math.max(p[1], o.over(p[0], p[2]) + 0.22 + t * H * 0.6);
+      return p;
+    },
+    out = (s: number, a: number, t: number): P => facing((u, v) => at(s, u, v), a, t, 0.01, s < 0),
+    // Metres round it, near enough, so that the weave runs true from the collar to the hem.
+    round = (a: number, t: number) => a * (wide(t) + deep(t)) * 1.45,
+    /** A piece sewn on: corners in metres from a point of it, right and up. */
+    patch = (s: number, a: number, t: number, us: number[], vs: number[], off: (u: number, v: number) => number, paint: Coat) => {
+      const per = round(1, t);
+      skin(m, (u, v) => at(s, a + u / per, t + v / H, off(u, v)), us, vs, { cell: 99, solid: false, ...paint }, { flip: s < 0, feel: 0.05, uv: (u, v) => [u / size, v / size] });
+    },
+    /** Running stitches from one point of it to another, `side` of which there is a little of. */
+    sewn = (s: number, a: [number, number], b: [number, number], every = 0.55, up = 0.05) => {
+      const [p, e] = [at(s, ...a), at(s, ...b)],
+        n = Math.max(1, Math.round(c.dist(p, e) / every)),
+        flat = Math.abs(b[1] - a[1]) * H < c.dist(p, e) * 0.5;
+      for (let i = 0; i < n; i++) {
+        const on = (f: number, w: number) => at(s, mix(a[0], b[0], f) + (flat ? 0 : w / round(1, a[1])), mix(a[1], b[1], f) + (flat ? w / H : 0), up),
+          [f, g] = [(i + 0.2) / n, (i + 0.78) / n],
+          c4 = flat ? [on(f, -0.045), on(g, -0.045), on(g, 0.045), on(f, 0.045)] : [on(f, -0.045), on(f, 0.045), on(g, 0.045), on(g, -0.045)];
+        if (s < 0) c4.reverse();
+        m.quad(c4[0], c4[1], c4[2], c4[3], c.deco({ tex: 'twist', tint: 0xd8cce0, uv: 1, glow: 0.12 }));
       }
-    // The front edge turned back over the chest, so that the lining looks out.
-    const lap = [0.5, 0.62, 0.74, 0.86, 0.97, 1.05];
-    for (let j = 1; j < lap.length; j++) {
-      const w = (t: number) => 2.1 * Math.sin(Math.min(1, (t - 0.5) / 0.42) * 1.5) * (t > 1 ? 0.7 : 1),
-        e = (t: number, k2: number) => at(k2 * w(t), t, 0.12 + 0.1 * k2);
-      face(e(lap[j - 1], 0), e(lap[j - 1], 1), e(lap[j], 1), e(lap[j], 0), { cell: 99, ...o.lining, solid: false }, [[0, lap[j - 1] * 4], [0.4, lap[j - 1] * 4], [0.4, lap[j] * 4], [0, lap[j] * 4]]);
+    };
+  for (const s of [-1, 1]) {
+    const glow = (a: number, t: number) => o.thin?.(t, a) ?? 0;
+    skin(m, (a, t) => at(s, a, t), steps(0, 1, 1 / N), ts, cloth(o.tint), {
+      flip: s < 0,
+      tint: (a, t) => c.shade(o.tint, (0.9 + 0.2 * Math.sin(a * 17 + turn) * smooth(0.62, 0.05, t)) * mix(0.86, 1.06, smooth(0, 0.9, t))),
+      glow: (a, t) => glow(a, t) * 0.4,
+      uv: (a, t) => [(s * round(a, t)) / size, (t * H) / size],
+    });
+    skin(m, (a, t) => at(s, a, t, -0.08), steps(0, 1, 1 / 6), ts.filter((_, i) => i !== 1 && i !== 9), { ...o.lining, solid: false }, { flip: s > 0, glow: (a, t) => (o.lining.glow ?? 0) + glow(a, t), uv: (a, t) => [a * 2.4 * s, (t * H) / 3] });
+    // Its hem, turned up and sewn; and down the front the same.
+    skin(m, (a, v) => at(s, a, v / H, 0.05), steps(0, 1, 1 / N), [0, 0.42], cloth(c.shade(trim, 0.94), { solid: false }), { flip: s < 0, uv: (a, v) => [(s * round(a, 0)) / size, v / size] });
+    for (let i = 0; i < 3; i++) sewn(s, [i / 3, 0.56 / H], [(i + 1) / 3, 0.56 / H]);
+    sewn(s, [0.045, 0.08], [0.045, 0.3]);
+    sewn(s, [0.045, 0.3], [0.045, 0.56]);
+
+    // Its tails buttoned back either side of the vent, so that one sees what it is lined with.
+    if ((o.vent ?? 0) > 1) {
+      const tail = (t: number) => (1.7 * k * (1 - Math.max(0, t) / slit)) / round(1, 0);
+      skin(m, (u, t) => at(s, 1 - (1 - u) * tail(t), t, 0.12 + 0.1 * Math.sin(u * 3)), [0, 0.5, 1], [0, slit * 0.4, slit * 0.75, slit * 0.97].map((t) => t + 0.004), { ...o.lining, solid: false, cell: 99 }, { flip: s < 0, feel: 0.02, uv: (u, t) => [u * 0.6, (t * H) / 3] });
+      plate(m, at(s, 1 - tail(0.04) * 0.9, 0.05, 0.2), out(s, 1 - tail(0.04) * 0.9, 0.05), 0.26 * k, { holes: false });
     }
-    if (o.sleeves ?? true) {
-      const sh = y0 + H;
-      const pts = [put(s * 2.3, sh - 0.1, 0), put(s * 2.72, sh - 0.8, 0.05), put(s * 3.06, sh - H * 0.28, 0.2), put(s * 3.2, sh - H * 0.55, 0.5)];
-      c.tube(m, c.spline(pts, 9), (t) => mix(0.62, 0.82, t) * Math.min(1, 0.35 + t * 5) * (1 + 0.06 * Math.sin(t * 17)), wool(c.shade(o.tint, 0.94), { solid: false }), { n: 8, caps: false });
-      // One can see up it.
-      c.tube(m, [pts[3], mixed(pts[3], pts[2], 0.25)], (t) => 0.78 - t * 0.5, { ...o.lining, solid: false, double: false }, { n: 8, caps: false });
+
+    // The front turned back over the chest, cut to a point, and the collar over it.
+    const from = shutUp ? 0.62 : 0.52,
+      lap = along([[from, 0.02], [mix(from, 0.88, 0.5), 0.8 * k], [0.88, 1.5 * k]]);
+    skin(m, (u, t) => at(s, (u * lap(t)) / round(1, t), t, 0.1 + 0.16 * Math.sin(u * 2.6)), [0, 0.5, 1], [from, mix(from, 0.88, 0.35), mix(from, 0.88, 0.7), 0.88], cloth(trim, { solid: false }), { flip: s < 0, feel: 0.02, uv: (u, t) => [(u * lap(t)) / size, (t * H) / size] });
+    if (o.lining.tex === 'paper') skin(m, (u, t) => at(s, (lap(t) * 1.02 + u) / round(1, t), t, 0.08), [0, 0.12], [mix(from, 0.88, 0.2), mix(from, 0.88, 0.6), 0.88], { ...o.lining, solid: false, cell: 99 }, { flip: s < 0, uv: (u, t) => [u, t * 4] });
+    const wing = along([[0.885, 1.35 * k], [0.93, 1.5 * k], [1.02, 1.1 * k], [1.08, 0.9 * k]]);
+    skin(m, (u, t) => at(s, mix(0.02, wing(t) / round(1, Math.min(t, 0.98)), u), t, 0.2 + 0.1 * u), [0, 0.5, 1], [0.885, 0.94, 1.01, 1.075], cloth(c.shade(trim, 0.82), { solid: false }), { flip: s < 0, feel: 0.02, uv: (u, t) => [(u * 1.4) / size, (t * H) / size] });
+
+    // Sleeves, set in at the shoulder. One has been pulled down as far as it goes.
+    const sh = y0 + H,
+      mine = o.drag?.s === s ? o.drag.to : null,
+      top: P[] = [put(s * 1.95 * k, sh - 0.35 * k, 0), put(s * 2.55 * k, sh - 0.75 * k, 0.02), put(s * 2.95 * k, sh - 2 * k, 0.12)],
+      pts = c.spline(mine ? [...top, c.mixP(put(s * 3.2 * k, sh - 4.6 * k, 0.3), mine, 0.15), c.mixP([mine[0], mine[1] + 2.6, mine[2]], put(s * 3.2 * k, sh - 4.6 * k, 0.3), 0.25), [mine[0] - (mine[0] - x) * 0.06, mine[1] + 0.85, mine[2] - (mine[2] - z) * 0.06], [mine[0] + (mine[0] - x) * 0.22, mine[1] + 0.62, mine[2] + (mine[2] - z) * 0.22]] : [...top, put(s * 3.2 * k, sh - 4.2 * k, 0.35), put(s * 3.26 * k, sh - 6.4 * k, 0.75)], mine ? 15 : 9),
+      thick = (t: number) => k * mix(0.8, 0.66, smooth(0.1, 0.8, t)) * Math.min(1, 0.45 + t * 5) * (1 + (mine ? 0.07 : 0.035) * Math.sin(t * (mine ? 44 : 26))),
+      end = pts.length - 1,
+      cuff = [c.mixP(pts[end], pts[end - 1], 0.95), c.mixP(pts[end], pts[end - 1], 0.45), pts[end]];
+    pipe(m, pts, thick, 9, cloth(c.shade(o.tint, 0.96), { solid: false }), { uv: size, tint: (t) => c.shade(o.tint, mix(1.06, 0.84, t)) });
+    pipe(m, cuff, () => 0.78 * k, 9, cloth(trim, { solid: false }), { uv: size });
+    // One can see up it.
+    pipe(m, [cuff[2], cuff[1], cuff[0]], (t) => k * mix(0.77, 0.4, t), 9, { ...o.lining, solid: false, cell: 99 }, { inside: true });
+    {
+      const [a, b] = [cuff[1], put(0, cuff[1][1], 0)],
+        l = Math.hypot(a[0] - b[0], a[2] - b[2]) || 1,
+        n: P = mine ? [0, 0.96, 0.28] : [(a[0] - b[0]) / l, 0, (a[2] - b[2]) / l];
+      plate(m, [a[0] + n[0] * 0.77 * k, a[1] + n[1] * 0.77 * k, a[2] + n[2] * 0.77 * k], n, 0.26 * k, { holes: false });
     }
-    // Horn buttons down one side, and what is left of the thread down the other.
-    for (let i = 0; i < 3; i++) {
-      const t = 0.14 + i * 0.16,
-        p = at(1.1, t, 0.1),
-        n = at(1.1, t, 0.3);
-      if (s < 0) c.tube(m, [p, n], (v) => 0.36 * (1 - v * 0.12), c.deco({ tex: 'buttonhorn', tint: 0xb8a890, uv: 0.8 }), { n: 7 });
+
+    // Behind: half a belt, with a button at its end; half way round, a pocket with a flap.
+    const belt = 0.55 * k;
+    patch(s, 1, waist, [-1.7 * k, -0.85 * k, 0], [-belt / 2, belt / 2], () => 0.14, cloth(trim));
+    plate(m, at(s, 1 - (1.35 * k) / round(1, waist), waist, 0.16), out(s, 1 - (1.35 * k) / round(1, waist), waist), 0.42 * k);
+    sewn(s, [0.985, waist + 0.04], [0.985, 0.95], 0.7);
+    const pa = 0.3,
+      pt = shutUp ? 0.3 : 0.4,
+      pw = 0.95 * k;
+    if (o.pocket === s) {
+      const sag = (u: number, v: number) => 0.08 + 0.75 * k * smooth(-1.7 * k, 0, v) * Math.cos(Math.min(1, Math.abs(u) / (pw * 1.15)) * 1.5);
+      patch(s, pa, pt, [-pw * 1.15, -pw * 0.5, pw * 0.5, pw * 1.15], [-1.75 * k, -1.1 * k, -0.5 * k, 0], sag, cloth(c.shade(o.tint, 1.12)));
+      patch(s, pa, pt, [-pw * 1.17, -pw * 0.5, pw * 0.5, pw * 1.17], [-0.34 * k, 0.04], (u, v) => sag(u, v) + 0.05, cloth(trim));
+      const p = at(s, pa, pt + 0.12 / H, 0.36 * k),
+        n = out(s, pa, pt);
+      m.at(p[0], p[1] + 0.5 * k, p[2], Math.atan2(n[0], n[2]), () => toy(m, 0.95 * k));
+    } else {
+      patch(s, pa, pt, [-pw, 0, pw], [-1.7 * k, 0], () => 0.05, cloth(c.shade(o.tint, 1.1)));
+      patch(s, pa, pt, [-pw * 1.1, 0, pw * 1.1], [-0.55 * k, 0.2 * k], (_, v) => 0.2 - v * 0.12, cloth(trim));
+      plate(m, at(s, pa, pt - (0.3 * k) / H, 0.24), out(s, pa, pt), 0.24 * k, { holes: false });
+    }
+    // Buttons as big as plates down one front, and down the other the holes for them.
+    for (let i = 0; i < 4; i++) {
+      const t = shutUp ? 0.1 + i * 0.155 : 0.1 + i * 0.13,
+        a = (0.42 * k) / round(1, t);
+      if (s > 0) {
+        if (o.lost === i) c.tube(m, [at(s, a, t, 0.02), at(s, a, t - 0.04, 0.2), at(s, a + 0.02, t - 0.1, 0.12)], 0.045, c.deco({ tex: 'twist', tint: 0xd8cce0, uv: 1 }), { n: 4 });
+        else plate(m, at(s, a, t, 0.05), out(s, a, t), 0.46 * k);
+      } else if (!shutUp) sewn(s, [a * 0.6, t], [a * 2, t], 0.3);
     }
     for (let i = 0; i < (o.nibbles ?? 0); i++) {
-      const [n, t] = [4 + Math.floor(q() * 7), 0.2 + q() * 0.68],
+      const [a, t] = [0.4 + q() * 0.55, 0.14 + q() * 0.7],
         h = q() * 9;
-      nibble(m, (a, b, up) => (s > 0 ? at(n + a / 0.55, t + b / H, up) : at(n - a / 0.55, t + b / H, up)), 0.12 + q() * q() * 0.2, h);
+      nibble(m, (u, v, up) => at(s, a + (s * u) / round(1, t), t + v / H, up), (0.12 + q() * q() * 0.2) * k, h);
     }
   }
-  // Its collar, standing up behind.
-  const ring = (y: number, w: number, f: number) => Array.from({ length: 9 }, (_, i): P => put(Math.sin(mix(0.9, tau - 0.9, i / 8)) * w, y - f * Math.cos(mix(0.9, tau - 0.9, i / 8)) * 0.4, Math.cos(mix(0.9, tau - 0.9, i / 8)) * w * 0.8)),
-    [lo, hi] = [ring(y0 + H * 1.06, 0.72, 0), ring(y0 + H * 1.06 + 0.85, 0.95, 0.5)];
-  for (let i = 1; i < 9; i++) {
-    m.quad(lo[i - 1], lo[i], hi[i], hi[i - 1], wool(c.shade(o.tint, 1.08), { solid: false }));
-    m.quad(lo[i], lo[i - 1], hi[i - 1], hi[i], { cell: 99, ...o.lining, solid: false });
-  }
+  // Its collar goes round behind and falls over the shoulders.
+  const nape = y0 + H * 1.08 + 0.42 * k;
+  skin(
+    m,
+    (u, v) => {
+      const a = mix(0.95, tau - 0.95, u),
+        [sa, ca] = [Math.sin(a), Math.cos(a)],
+        low = (0.55 + 0.75 * ca * ca * (ca < 0 ? 1 : 0.6)) * k,
+        r = v < 1 ? mix(1.42, 0.92, v) : 0.92 - 0.12 * (v - 1);
+      return put(sa * r * k * 1.02, v < 1 ? mix(nape - low, nape, Math.max(0, v) ** 0.7) : nape - (v - 1) * 0.6 * k, ca * r * k * 0.86);
+    },
+    steps(0, 1, 1 / 10),
+    [0, 0.45, 0.85, 1, 2],
+    cloth(c.shade(trim, 0.82), { solid: false }),
+    { feel: 0.02, uv: (u, v) => [(u * 5) / size, v / size] },
+  );
   // The hanger, and its hook over the pole.
-  const y = y0 + H + 0.35,
-    wood = c.deco({ tex: 'limewood', tint: 0xa88a68 });
-  c.tube(m, c.spline([put(-2.1, y - 0.55, 0), put(-1, y + 0.05, 0), put(0, y + 0.3, 0), put(1, y + 0.05, 0), put(2.1, y - 0.55, 0)], 7), 0.2, wood, { n: 5 });
-  const up = y + 0.4,
+  const y = y0 + H + 0.35 * k,
+    iron = c.deco({ tex: 'girder', tint: 0x8a90a4 }),
+    up = y + 0.4 * k,
     R = 0.56;
-  c.tube(m, c.spline([put(0, up - 0.2, 0), put(0, y1 - R - 0.35, 0), put(0, y1 - R, 0.1), put(0, y1 - 0.1, R), put(0, y1 + R, 0.05), put(0, y1 + 0.05, -R), put(0, y1 - 0.35, -R * 0.8)], 12), 0.09, c.deco({ tex: 'girder', tint: 0x8a90a4 }), { n: 5 });
+  c.tube(m, c.spline([put(0, up - 0.2, 0), put(0, y1 - R - 0.35, 0), put(0, y1 - R, 0.1), put(0, y1 - 0.1, R), put(0, y1 + R, 0.05), put(0, y1 + 0.05, -R), put(0, y1 - 0.35, -R * 0.8)], 12), 0.09, iron, { n: 5 });
 }
-const mixed = (a: P, b: P, t: number): P => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 
 /** Running stitches `side` metres to the left of a way, as thick as an arm; and at `loose` ones that have come out as high as a door. */
 export function stitching(m: Mason, y: Ground, pts: P[], o: { side: number; tint: number; loose?: number[]; every?: number; free?: (x: number, z: number) => boolean }) {

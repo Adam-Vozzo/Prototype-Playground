@@ -80,6 +80,7 @@ const lid = (r: Room) => {
 const rooms: Lives = {
   async hem(r) {
     r.read('mo-hem', r.p(-10, 10, -7), { title: 'Number 210', sort: 'THE NORTH-WEST POST', text: 'The sheet was pinned to it so that it wouldn’t slip. It has slipped. The numbers go on down.' }, 1.6);
+    sow(r.game, spots(r, 'crop'), r.rand);
     if (!r.flag('#tinea')) leader(r, r.marks('lead').map((q) => q.at));
     await life(r);
   },
