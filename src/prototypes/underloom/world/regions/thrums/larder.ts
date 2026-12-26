@@ -87,16 +87,44 @@ export function jawrun(m: Mason, r: ShapeKit) {
       const e = 3.6 * smooth(6.6, 12.4, x + Math.sin(z * 0.4) * 1.2) * smooth(24, 18, z),
         w = 2.6 * smooth(-7.6, -12.6, x + Math.sin(z * 0.5)) * (Math.abs(z - 11.3) < 4 ? 0 : 1) * smooth(18, 14, z),
         s = 1.9 * smooth(2.6, 0.6, Math.hypot(x + 1, Math.max(0, Math.abs(z + 2) - 7) * 0.8));
-      return Math.max(e, w, s) + 0.03 + Math.max(0, Math.sin(x * 1.3 + z)) * 0.06;
+      return Math.max(e, w, s) + 0.05 + Math.max(0, Math.sin(x * 1.3 + z)) * 0.06;
     },
     X = (u: number) => (u * 2 - 1) * 13.4,
-    Z = (v: number) => (1 - v * 2) * 27.4;
-  skin(m, 26, 40, (u, v) => [X(u), bank(X(u), Z(v)), Z(v)], (u, v) => {
+    Z = (v: number) => (1 - v * 2) * 27.4,
+    // Its rounds: in by the door, along the row to the bed, back on the far side of the clods, and over to the foot of the shelves.
+    rounds: [number, number][] = [[-13.4, 11.3], [-7.4, 10.6], [-4.6, 7.4], [-4.7, -1], [-4.3, -9], [-0.4, -16], [0, -22.6], [0.6, -16], [4.4, -9], [5, -1], [4.2, 7.4], [6.6, 12.4], [8, 14]],
+    near = (x: number, z: number) => {
+      let best = 99;
+      for (let i = 1; i < rounds.length; i++) {
+        const [[px, pz], [qx, qz]] = [rounds[i - 1], rounds[i]],
+          t = Math.min(1, Math.max(0, ((x - px) * (qx - px) + (z - pz) * (qz - pz)) / ((qx - px) ** 2 + (qz - pz) ** 2)));
+        best = Math.min(best, Math.hypot(x - px - t * (qx - px), z - pz - t * (qz - pz)));
+      }
+      // From the row across to the shelves' foot as well.
+      return Math.min(best, Math.abs(z - 11.2 - Math.sin(x * 0.4) * 0.5) + (x < -7 || x > 6 ? 9 : 0));
+    };  skin(m, 34, 56, (u, v) => [X(u), bank(X(u), Z(v)), Z(v)], (u, v) => {
     const y = bank(X(u), Z(v)),
       // The sun lies across it as far as the den.
       lit = Math.abs(Math.sin(((Z(v) + X(u) * 0.5 - FIRST) / EACH) * Math.PI)) * smooth(-6, 4, X(u));
-    return [blend(blend(0xe4c0c8, 0xffd4b0, smooth(0, 2.4, y)), 0xffdc84, lit * 0.6), 0.4 + lit * 0.26];
+    // Trodden dark, and hard at its edge; the banks are what the sun has.
+    const way = smooth(2, 1.35, near(X(u), Z(v))) * smooth(1, 0.4, y);
+    return [blend(blend(blend(0xe4c0c8, 0xffdcb8, smooth(0, 1.6, y)), 0xffdc84, lit * 0.6), 0xa4685c, way * 0.9), 0.42 + lit * 0.24 * (1 - way) - way * 0.06];
   }, { solid: 'cloth' });
+  // Three toes and a heel, over and over: whoever lives here goes the same way every time.
+  for (let i = 1; i < rounds.length; i++) {
+    const [[px, pz], [qx, qz]] = [rounds[i - 1], rounds[i]],
+      l = Math.hypot(qx - px, qz - pz),
+      a = Math.atan2(qx - px, qz - pz);
+    for (let d = 0.6, n = i; d < l; d += 1.35, n++) {
+      const s = n % 2 ? 0.5 : -0.5,
+        [x, z] = [c.mix(px, qx, d / l) + Math.cos(a) * s, c.mix(pz, qz, d / l) - Math.sin(a) * s],
+        y = bank(x, z);
+      if (y > 0.4 || (z < -20 && i > 6)) continue;
+      m.at(x, y + 0.05, z, a, () => {
+        for (const [tx, tz, w, h] of [[0, -0.12, 0.2, 0.2], [-0.24, 0.26, 0.09, 0.22], [0, 0.36, 0.1, 0.26], [0.24, 0.26, 0.09, 0.22]]) m.quad([tx - w, 0, tz], [tx, 0, tz + h], [tx + w, 0, tz], [tx, 0, tz - h], flat(0x6c3c44, 0.3));
+      });
+    }
+  }
   // Sorted by size, smallest to the door. The place for the next one is ready.
   const size = (i: number) => 0.34 + i * i * 0.0135,
     place = (i: number) => 7.4 - i * 0.62 - i * i * 0.03,

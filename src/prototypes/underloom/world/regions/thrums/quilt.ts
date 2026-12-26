@@ -22,7 +22,6 @@ export function warrenAt(x: number, z: number) {
   return Math.max(0.02, y);
 }
 const PATCH = [0xffcc48, 0xa8d458, 0xff9c84, 0xffecac, 0x78cca0, 0xffb048, 0xc4e86c, 0x9cc0ff, 0xffb888],
-  SEAM = 0xb87850,
   RED = 0xf4442c,
   honey: Coat = { tex: 'plank', tint: 0xf4c890, solid: 'wood', cell: 2.4, glow: 0.14 },
   /** Which piece of cloth it is, always the same for the same place. */
@@ -70,20 +69,37 @@ function ground(m: Mason) {
 /** The quilt from inside: puffed between its seams, and paler where there is less of it. */
 function tent(m: Mason, r: ShapeKit) {
   const hid = hidden(0xb89468),
-    S = 4.36,
-    puff = (a: number, b: number) => Math.sqrt(Math.abs(Math.sin((a * Math.PI) / S) * Math.sin((b * Math.PI) / S))),
+    // Six pieces to a wall, three high, each of one cloth to its very edge: from over there that is what one sees.
+    S = 34.88 / 6,
+    HIGH = 19.2 / 3,
+    puff = (a: number, b: number) => Math.sqrt(Math.abs(Math.sin((a * Math.PI) / S) * Math.sin((b * Math.PI) / HIGH))),
     gap: [number, number, number, number] = [-11, 6, 7.4, 16],
-    look = (o: number) => (x: number, y: number): Look => {
+    look = (o: number) => (x: number, y: number, cx: number, cy: number): Look => {
       const p = puff(x, y),
         day = Math.max(0, y / 20);
-      return [blend(blend(SEAM, piece(Math.floor(x / S) + o, Math.floor(y / S) + o), 0.25 + p * 0.75), 0xfff0c8, day * 0.2), 0.42 + p * 0.14 + day * 0.24];
+      return [c.shade(blend(piece(Math.floor(cx / S) + o, Math.floor(cy / HIGH) + o * 2), 0xfff0c8, day * 0.16), 0.76 + p * 0.3), 0.44 + p * 0.14 + day * 0.2];
+    },
+    /** Sewn crosswise, as big as the pieces are: `at` gives a place on it, a little in front. */
+    sewn = (at: (a: number, b: number) => P, ends: number, seams: number[], open: (a: number, b: number) => boolean) => {
+      for (const s of seams)
+        for (let t = -ends + 0.7; t < ends - 0.4; t += 1.45) {
+          if (open(s, t)) continue;
+          m.quad(at(s - 0.42, t - 0.24), at(s + 0.42, t + 0.06), at(s + 0.42, t + 0.24), at(s - 0.42, t - 0.06), flat(0xffecc8, 0.62));
+        }
     };
   for (const [o, s] of (['n', 'e', 's', 'w'] as const).entries()) {
     if (s === 's') {
       r.wall(s, hid, { to: gap[2] });
       r.wall(s, hid, { from: gap[3] });
     } else r.wall(s, hid, { reveal: honey });
-    hung(m, r, s, steps(-17.44, 17.44, 24), steps(0, 19.2, 13), look(o * 3), { out: (x, y) => puff(x, y) * 0.55 * Math.min(1, y / 3), ...(s === 's' && { hole: gap }) });
+    hung(m, r, s, steps(-17.44, 17.44, 18), steps(0, 19.2, 9), look(o * 3), { out: (x, y) => puff(x, y) * 0.55 * Math.min(1, y / 3), ...(s === 's' && { hole: gap }) });
+    onWall(r, m, s, (_, doors) => {
+      const open = (x: number, y: number) => doors.some((d) => Math.abs(x - d.x) < d.w / 2 + 1 && y > d.y - 0.8 && y < d.y + d.h + 0.9) || (s === 's' && x > gap[0] - 1 && x < gap[1] + 1 && y > gap[2] - 0.9 && y < gap[3] + 0.9) || y < 0.4 || y > 18.6;
+      sewn((a, b) => [a, b, 0.1], 19, [-2, -1, 0, 1, 2].map((i) => i * S), open);
+      // The other way they lean the other way, so as to be seen from their front.
+      for (const y of [HIGH, HIGH * 2])
+        for (let x = -16.8; x < 17; x += 1.45) if (!open(x, y)) m.quad([x - 0.06, y - 0.42, 0.1], [x + 0.12, y - 0.42, 0.1], [x + 0.36, y + 0.42, 0.1], [x + 0.18, y + 0.42, 0.1], flat(0xffecc8, 0.62));
+    });
   }
   onWall(r, m, 's', () => {
     for (const [a, b] of [[-18, gap[0]], [gap[1], 18]]) m.quad([a, gap[2], 0], [b, gap[2], 0], [b, gap[3], 0], [a, gap[3], 0], hid);
@@ -101,16 +117,17 @@ function tent(m: Mason, r: ShapeKit) {
   far.band('s', [[-11, 7.4, 9.4], [-7, 7.4, 10.6], [-3, 7.4, 9.6], [1, 7.4, 10.2], [6, 7.4, 9]], 0xd8dca8);
   far.band('s', [[-11, 7.4, 8.4], [-5, 7.4, 8.9], [0, 7.4, 8.6], [6, 7.4, 9.4]], 0xb4cc98);
   // Overhead it sags between the walls, and the day comes through.
-  const N = 16,
+  const N = 18,
     over = (i: number, j: number): P => {
       const [x, z] = [-17.5 + (i * 35) / N, -17.5 + (j * 35) / N];
-      return [x, 19.2 - 1.6 * (1 - (x / 17.5) ** 2) * (1 - (z / 17.5) ** 2) - puff(x, z) * 0.4, z];
+      return [x, 19.2 - 1.6 * (1 - (x / 17.5) ** 2) * (1 - (z / 17.5) ** 2) - Math.sqrt(Math.abs(Math.sin((i * Math.PI) / 3) * Math.sin((j * Math.PI) / 3))) * 0.5, z];
     };
   for (let i = 0; i < N; i++)
     for (let j = 0; j < N; j++) {
       const four: [number, number][] = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]],
-        tint = piece((i >> 1) + 2, (j >> 1) + 5);
-      m.quad(...(four.map(([a, b]) => over(a, b)) as [P, P, P, P]), { tex: 'roving', solid: false, cell: 99 }, four.map(([a, b]): [number, number] => [a * 0.7, b * 0.7]), { tint: four.map(([a, b]) => blend(blend(SEAM, tint, a % 2 && b % 2 ? 1 : 0.55), 0xfff0c4, 0.35)), glow: four.map(([a, b]) => (a % 2 && b % 2 ? 0.95 : 0.66)) });
+        tint = piece(Math.floor(i / 3) + 2, Math.floor(j / 3) + 5),
+        mid = (a: number, b: number) => (a % 3 && b % 3 ? 1 : a % 3 || b % 3 ? 0.88 : 0.78);
+      m.quad(...(four.map(([a, b]) => over(a, b)) as [P, P, P, P]), { tex: 'roving', solid: false, cell: 99 }, four.map(([a, b]): [number, number] => [a * 0.7, b * 0.7]), { tint: four.map(([a, b]) => c.shade(blend(tint, 0xfff0c4, 0.26), mid(a, b))), glow: four.map(([a, b]) => 0.5 + mid(a, b) * 0.34) });
     }
   r.ceiling(hid);
 }
