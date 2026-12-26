@@ -2,14 +2,19 @@
 
 ## What this is
 The wood off the town and the Thrums, made of a giant's clothes: lamps, moths, Tinea the boss.
-**All fifteen rooms have been remade**, each one piece of clothing in plain cloth with one loud thing in it: read `docs/underloom/score/moth.md` first (idea, order, what is wrong in each room).
+**All fifteen rooms have been remade and judged**, each one piece of clothing in plain cloth with one loud thing in it: read `docs/underloom/score/moth.md` first (idea, order, what is wrong in each room).
 Files: `src/prototypes/underloom/world/regions/moth/` (`hem.ts`, `fold.ts`, `bell.ts` the Lantern, `beds.ts` the Mushroom Beds, `skirt.ts` the Market, `jumper.ts` the Case-Makers, `stocking.ts` the Silk Shaft, `moon.ts` the Moon Room, `feast.ts` the Hall, `scarf.ts` the Gully, `hankie.ts` Under the Cup, `casket.ts` the Larder, `fur.ts` Dam Tinea, `flannel.ts` the Hole, `fringe.ts` the Root, `coats.ts`, `low.ts`, `high.ts`, `wood.ts`, `index.ts`, `things.ts`, `palette.ts`), plan `world/plan/moth.ts`,
 walker hints `tools/underloom/ways/moth.js`, region check `tools/underloom/checks/mothwood.js` (`checks/moth.js` is the Moth animal, not the region).
 
 ## Where it stands
-**The first eight are agreed to** (Hem, First Fold, Lantern, Beds, Market, Case-Makers, Silk Shaft, Moon Room; small mends since). **Hall, Gully, Cup, Larder, Tinea, Root and Hole are remade and wait to be judged.**
-- Last round, all of it checked at the end: `through.js` both ways through every door of every room (`running+ladder+bias+plumb`), every part of `mothwood.js`, `room.mjs` for all fifteen, also after `#tinea`: nothing wrong.
-- Triangles / draws: Case-Makers 39926 / 15 (1.4 s to make), Hall 31840 / 9, Tinea 26108 / 7, Larder 25818 / 9, Gully 18910 / 11, Root 12500 / 6, Hole 12166 / 5, Cup 9336 / 9, First Fold 20310 / 13 (0.8 to 1.0 s).
+**The region is closed.** Walked by somebody else (`docs/underloom/score/moth-verdict.md`): five rooms kept, ten mended since, none redone. Nobody has judged the mends.
+- Checked at the end: `through.js` both ways through every door (`running+ladder+bias+plumb`), also with `events=%23tinea` (the `#` must be written so, or no event happens); the parts of `mothwood.js` for every room touched; `room.mjs` for all fifteen, also after `#tinea`; her fight, won unhurt by the careful bot; the build.
+- Triangles / draws: Case-Makers 31554 / 14 (0.86 to 1.65 s to make, on a machine that was fully busy; 12% fewer rays than before), Hall 32502 / 9, Tinea 26136 / 7, Shaft 24230 / 10, Market 24556 / 14, Fold 20522 / 13, Gully 18910 / 11, Larder 17686 / 9 (was 25818), Root 12500 / 6, Moon Room 12090 / 5.
+- **A rolled edge must not stand higher than what one stands on.** The hero was up to the hips in one at the Button Eye. A button there is only sewn on; a flat `m.clip` carries the feet.
+- Tinea's shadow is her own now (`Under` in `bosses/tinea.ts`), not `f.omen`: as wide as what the dive hits, with an edge, not dimmed by dust, and it follows the ground. The dust thins while she dives.
+- Lights that move: `leader` (Hem, and the Gully down to the bones; marks `lead`), `diver` (Root, down to the exit; marks `dive`). Both in `things.ts`.
+- The high road past Tinea has a bend more, at (-0.4, 9.5, -14.4). No fur grows between it and her.
+- The first two piles of the Case-Makers' stair changed places in depth: tops at (14.6, 1.7, -13.3) and (11.7, 3.4, -11.2).
 - `drapes` puts an invisible solid between the cloth and the wall, so that nobody drops in there. Not where it is given `keep`.
 - Way to the Larder: thread to the west gallery, chimney to 28.4, off the top past the glass, `bias` without a stick up through the hole at the FRONT of the gallery floor. It was the room: the hole lay too far back and the roof cloth hung into the corner.
 - `mothwood.js` parts `moon`, `hole` and `cup` were wrong, not the rooms: latches lift by themselves, and Farthing is there only after `#arrived`.
@@ -23,7 +28,7 @@ walker hints `tools/underloom/ways/moth.js`, region check `tools/underloom/check
 - Pieces added since: `drapes` with `quilt` and `round` (stuffed diamonds, rounded corners; weave `quilting`), `puff`, `once` (a ground that remembers its corners: halves the time of a room with ways), `coat` with `drop` (let down on a cord).
 - **A solid stops lamplight, glass as well.** The bell in the Lantern is therefore put up in `index.ts` (`glass`), not in the shape. The walker's map doesn't know it: `ways/moth.js` goes round.
 - Tatters look over their tables: the eye is at about 0.8, so a table top of 0.7 blinds whoever is behind it, and then they offer nothing. They stand 0.26 deep in the cloth now and 2.5 m off.
-- Numbers (triangles, before in brackets): Hem 16540, Fold 23000 (37410), Lantern 12420 (9430), Beds 22270 (27510), Market 23864 (22440), Case-Makers 23770 (24580), Silk Shaft 22580 (22010), Moon Room 11634 (15720); 5 to 14 draws. The Market takes about 0.9 to 1.2 s to make, by how busy the machine is.
+- Numbers of an earlier round (triangles, before in brackets): Hem 16540, Fold 23000 (37410), Lantern 12420 (9430), Beds 22270 (27510), Market 23864 (22440), Case-Makers 23770 (24580), Silk Shaft 22580 (22010), Moon Room 11634 (15720); 5 to 14 draws. The Market takes about 0.9 to 1.2 s to make, by how busy the machine is.
 - What lies on the ground must be laid on `laid(...)`, not on the ground's own function, or it sinks in and comes out as scraps. `stitching` ends each stitch in the middle of its hole for the same reason.
 - The moon is a real hole. What keeps the hero from jumping out is an invisible solid put up in `index.ts` (`r.m.clip`), because a solid in the shape would stop the light.
 - Checked: all door pairs of these five with `running`, also after `#tinea`; `mothwood.js` lantern, valley, back, gullyway, thread, market, trade, scale, scaleup; the finds `mo-lint-1` (`running+bias`), `mo-pin-market`, `mo-page-lantern`, `mo-notion-spore` (`catch`). Upper floors looked at every 0.4 m for holes: none.
@@ -35,7 +40,8 @@ The Larder has only one door; the Root's lower one needs `plumb`.
 - engine's road log earlier listed `mo-pin-market` ("it isn't there"), `mo-notion-eye` and `mo-pocket-cup` as out of reach; ways/moth.js has entries for pin and eye since. Not re-confirmed on the road.
 
 ## What is next
-Somebody who did not build it looks at all fifteen in one go. Then what they find; the table in the score says what the builder thinks weak. Still open: `through.js rooms=moth` with `knows=running` and `running+catch` for the rooms the plan lets you into without the ladder.
+Nothing here but what the owner finds. The table in the score says what is still weak. Never run: `through.js rooms=moth` with `knows=running` alone or `running+catch`, for the rooms the plan lets you into without the ladder.
+The critic saw two test runs go wrong that passed on fresh starts (a Button Eye run ended in the Lantern, a forced jump to the Beds after the fight stalled). Cause unknown.
 
 ## How to work on it
     node tools/underloom/room.mjs moth --brief
@@ -49,4 +55,4 @@ Somebody who did not build it looks at all fifteen in one go. Then what they fin
 - The market pin is a three-swap chain (mushroom, oil, spark); `swaps()` in `ways/moth.js` does it.
 
 ## Against the bar (docs/underloom/bar.md)
-All rooms were looked at from their doors for the score page; the judgement is in its table. Nobody but the builder has looked at the last seven yet.
+The verdict on all fifteen is `docs/underloom/score/moth-verdict.md`; what is weak after the mends is in the table of the score, by the builder's own eye.

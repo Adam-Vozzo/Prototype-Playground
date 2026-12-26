@@ -26,25 +26,25 @@ A wood of cloth nobody has come back for. One walks through it slowly because it
 
 ## Rooms, in the order I would do them
 
-What is wrong, from four pictures a room on one way through it (from a door, a third, two thirds, looking back), not from playing them. Rooms marked *agreed* were judged by the lead; the others only by the builder. The words in italics are a proposal, not a decision.
+Somebody who hadn't built it walked all of it (`moth-verdict.md`): five rooms to keep, ten to mend, none to redo. All eleven mends are made; what is left is what the builder sees now, and nobody else has looked at the mends.
 
-| Room | What is wrong | |
+| Room | What is still weak | |
 |---|---|---|
-| The Hem | Was: pattern on everything, black slabs beside the doors, red ribbon louder than the room. | *agreed* |
-| First Fold | The bottom has its warm thing now, a napkin stood over the way north. The bank one sees from the gully's door is still blank. | *agreed* |
-| Lantern Hollow | From the door the candle is small. The bed under the bell is green iron, which nobody in this wood wears. | *agreed* |
-| The Tatter Market | The upper way to the cup's door is a dark bank with one lamp. The way in was turned since, so that the bow and its light show from the upper door. | *agreed; the mend waits* |
-| The Mushroom Beds | The hill was lowered since, and the rows show from the high door. After `#tinea` it is greyer, not brighter. | *agreed; the mend waits* |
-| The Case-Makers | The square has a ball of green wool in its middle and the stair is piles of folded jumpers; the heaviest room to make (1.4 s). | *agreed; the mends wait* |
-| The Silk Shaft | Room to land and turn on the ledges now. | *agreed; the mend waits* |
-| The Moon Room | The moon shows from the latch door since. | *agreed; the mend waits* |
-| Dam Tinea | From the high door one sees fur and hardly her. The far corners are plain cloth. | *remade, waits to be judged* |
-| The Eaten Hall | From the door the bride is a spot of light in a dark wood of cloth; the first two hangings are close and brown. She is only plain from the fifth on. | *remade, waits to be judged* |
-| Linkman's Gully | The pocket behind the standing cloth is dark and bare on its left. | *remade, waits to be judged* |
-| Under the Cup | The floor between the cup and the doors is wide and quiet. | *remade, waits to be judged* |
-| Mother's Larder | The two ring boxes are still boxes. | *remade, waits to be judged* |
-| The Hole in the Wood | The sun of holes is seen from the first bend; the first ten metres before it are plain. | *remade, waits to be judged* |
-| The Ravelled Root | The shelf is a straight edge, and from it the water is far below. That the drops go upwards still doesn't show in a still. | *remade, waits to be judged* |
+| The Hem | | *kept* |
+| First Fold | From the Gully's door one sees one wall of the tent, not its mouth; the bank ahead is still dark. | *mended* |
+| Lantern Hollow | | *kept* |
+| The Tatter Market | Under the bow at the back the bank by the door is as dark as it was. | *mended* |
+| The Mushroom Beds | | *kept* |
+| The Case-Makers | Still the heaviest room to make. From the door below one sees a blank knitted wall, and a green stitch going left. | *mended* |
+| The Silk Shaft | The lamps that say how far one has come stand at the edge of the picture until one turns to the next ladder. | *mended* |
+| The Moon Room | The tops one climbs to are square blocks now. | *mended* |
+| Dam Tinea | Thrown up by a dive, she still fills the whole picture when she lands close by. | *mended* |
+| The Eaten Hall | What one lands on shows from the rim only as a light on the way down, not as a floor. | *mended* |
+| Linkman's Gully | The pocket behind the standing cloth is dark and bare on its left. | *mended* |
+| Under the Cup | | *kept* |
+| Mother's Larder | The two ring boxes are still boxes. | *mended* |
+| The Hole in the Wood | | *kept* |
+| The Ravelled Root | The light under water is seen from the edge of the shelf, not from a step behind it. | *mended* |
 
 ## The Hem
 
@@ -151,7 +151,7 @@ Down the inside of a buttoned duffel coat at night. Somebody has laid a scarf.
 - **Enter:** On its fringe. Toggles overhead, day in the slit between the two fronts.
 - **Question:** Who put it here? (And: what are those lights?)
 - **Steps:** Down along it, stripe after stripe, in four bends. The lights go another way.
-- **Aside:** After the lights: they lie one behind the other, very politely.
+- **Aside:** After the light: it goes along the scarf with one, and at the second bend it doesn't turn. They lie one behind the other, very politely.
 - **Turn:** The scarf goes straight up a wall, and over. So can one, beside it, with the ladder.
 - **Leave:** Where its fringe points.
 
@@ -180,7 +180,7 @@ Somebody's fur coat, thrown down with its lining out: violet satin, and her bed.
 
 - **Enter:** High up, in the fur.
 - **Question:** What is that, down there, in the light?
-- **Steps:** Round the bank, a little lower and a little nearer each time.
+- **Steps:** Round the bank, a little lower and a little nearer each time. At the second bend it comes out above her: a wing, asleep.
 - **Turn:** The satin. Every fold of it runs to her.
 - **Leave:** Past her, or by a darkness one makes oneself.
 

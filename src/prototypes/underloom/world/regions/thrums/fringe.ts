@@ -166,7 +166,7 @@ function cloth(m: Mason) {
       y = sheet(x, z),
       long = Math.min(room(x, y, z, 1.6) * 0.86, 4.5 + rnd() * 5 + (i % 3 === 0 ? 9 : 0) + (i % 7 === 0 ? 6 : 0));
     if (long < 1.6 || (x > 3 && x < 13 && long < 3)) continue;
-    blown(m, [x, y, z], long, 0.9 + rnd() * 0.9, c.shade(c.pick(rnd, [CREAM, CREAM, LILAC, 0xffccb0]), 0.9 + rnd() * 0.12), { turn: (rnd() - 0.5) * 0.9 });
+    blown(m, [x, y, z], long, 0.9 + rnd() * 0.9, c.shade(c.pick(rnd, [CREAM, blend(LILAC, PLUM, 0.4), blend(LILAC, SLATE, 0.4), 0xffccb0]), 0.9 + rnd() * 0.12), { turn: (rnd() - 0.5) * 0.9 });
   }
   // Where the road goes through under the beam, somebody has hung out red: from half way down one sees where one is going.
   for (const [z, long, w, x] of [[-7.6, 13, 2.6, 3.1], [-9.3, 10.4, 2.2, 3.35], [0.7, 14, 2.6, 3.1], [2.5, 11, 2.2, 3.35]]) blown(m, [x, 28.4, z], long, w, z === -9.3 || z === 2.5 ? c.shade(LOUD, 0.82) : LOUD, { turn: Math.PI / 2, wind: 0.13, n: 4 });
@@ -202,8 +202,8 @@ export function fringe(m: Mason, r: ShapeKit) {
   braid(m, r, SIDE, 3.6, { bands: 6 });
   hung(m);
   // Seven that were finished properly, and are the last. Two come down over the road, and it is still in their lee.
-  // Three were dyed before that: near, dark, and the rest is paler for it.
-  for (const [x, y, z, h, tint] of [[6.6, 25, -10.2, 14, CREAM], [-14.4, 27.6, 4.6, 14.5, PLUM], [-16.6, 27.8, -10, 19, CREAM], [-5, 27.6, -15, 15, LILAC], [20.2, 27.4, -12.4, 13, CREAM], [-3.4, 27.8, 18.4, 13, SLATE], [4.6, 24.6, 5.4, 15, PLUM], [21, 27.8, 9.4, 11, CREAM]] as const) {
+  // Three were dyed before that: near, dark, and the rest is paler for it. It has come off on the ones behind them.
+  for (const [x, y, z, h, tint] of [[6.6, 25, -10.2, 14, blend(CREAM, PLUM, 0.34)], [-14.4, 27.6, 4.6, 14.5, PLUM], [-16.6, 27.8, -10, 19, blend(LILAC, SLATE, 0.55)], [-5, 27.6, -15, 15, blend(LILAC, PLUM, 0.55)], [20.2, 27.4, -12.4, 13, blend(LILAC, PLUM, 0.36)], [-3.4, 27.8, 18.4, 13, SLATE], [4.6, 24.6, 5.4, 15, PLUM], [21, 27.8, 9.4, 11, blend(CREAM, SLATE, 0.3)]] as const) {
     const cord = Math.max(0.4, 28.6 - y);
     tassel(m, x, y, z, Math.min(h, room(x, y, z, 1) + (z > 0 && x < -10 ? 9 : 0)), tint, { cord });
   }

@@ -11,7 +11,7 @@ One accent: the Old Kite's tail, coral and cream, forty metres up over every roo
 
 ## The three pictures
 
-1. **Arrival: the Eaves, at the corner of the gully** (built 26 December; the copper runs left of the Post, to the upper door, and the valley under the hole is still blue haze and not gold). Out of the dark stair one comes into a slot between two slate slopes, two metres wide, water running down both, five metres high on the left so that nothing is seen. Gold light lies on the wet lead at its far end. Round the corner to the left the
+1. **Arrival: the Eaves, at the corner of the gully** (built 26 December; the copper runs left of the Post, to the upper door). Out of the dark stair one comes into a slot between two slate slopes, two metres wide, water running down both, five metres high on the left so that nothing is seen. Gold light lies on the wet lead at its far end. Round the corner to the left the
    roof is torn open like a book. Near: the broken rafters, black. Middle: the King Post, with a lit window in its stair, and a stroke going down the mast beside it. Far: the hole in the roof, and through it the valley, lit. The way on is the copper gutter, a line of gold straight at the Post. Wanted and out of reach: the hen, very small.
 2. **Heart: the King Post, from the storm door's porch, looking south.** The bones are there: come in at height, the Post on the right taller than the picture, its stair winding, seven masts going away into the light. It lacks something near that frames (the hood of the door, low), a person or a lamp on the stair for size, less floor
    (the porch is an empty road of planks: narrow it, let it bend round the Post), and darkness overhead.
@@ -28,12 +28,13 @@ One accent: the Old Kite's tail, coral and cream, forty metres up over every roo
 
 In the order to do it. Seen on 26 December through the game's camera and in the code. "What is wrong" is the worst thing only.
 
-One thing is wrong with nearly all of them: seven of the ten are entered through the same two brown posts and hood (`porch` in roof.ts) on to the same flat boards or lead, square to the door. Whoever remakes a room gives it a way in of its own first; the Eaves still have the old one at the loft's door.
+Every room has bones and a colour of its own, and one thing to stop for: the Eaves slate and one line of copper; the King Post oxblood and red rope, a light in the split; Gutter Run verdigris, the beast's head; the Weathercock cream and white, coral knots, the sail. Whoever remakes the next one takes something else.
+Four rooms are still entered through the same two brown posts and hood (`porch` in roof.ts) on to flat boards or lead, square to the door. Whoever remakes one gives it a way in of its own first.
 
-1. **Eaves**: remade; to be judged. Wrong: the country under the tear is one flat blue haze, where picture 1 wants a lit valley. *Leave*, once it is judged.
-2. **King Post**: the first thing seen from the Cards is an empty road of planks, and the slab it lies on is as thin as a finger at its east edge, which the Eaves now look at. *Remake* its porch and floor (picture 2); leave the Post, the stair and the warm bay.
-3. **Weathercock**: its stages are platforms on strings, the plainest case of slabs in the air we have. *Remake* the stages as tops, cradles and a furled sail; leave the hen, the boots, the leap.
-4. **Gutters**: slate plane, lead plane, wooden stages, some of them held by nothing; the same three things three times. *Remake* the carrying (one big valley between two roofs that leans), keep the three runs and their timing.
+1. **Eaves**: remade and judged. The valley under the tear is gold, there are windows in the wall behind the lofts. *Leave.*
+2. **King Post**: remade 27 December, to be judged. Wrong: from the Walk's door the floor is still half the picture, though a rope leads over it.
+3. **Weathercock**: remade 27 December, to be judged. Wrong: the screens are flat and square, and from their backs they are a grey wall.
+4. **Gutters**: remade 27 December, to be judged. Wrong: up the east side it is slope, deck, steps, deck; the beast is all on the west.
 5. **Loft**: a box with a pitched lid; the window's bars stand far enough apart to walk at. *Remake* as the inside of a roof; it is small, and cheap.
 6. **Roost**: it rains and blows here before the fight, so nothing is still; and one shelf (23.1, 4.8, -13.5) asks for 2.8 m up. *Touch*: silence, a ring of rain, a step under the shelf.
 7. **Walk**: masts and planks do what the score says; one step of 2.84 m at (-4.3, 33.6, -36) on the way back to the Eaves is over what a main way may ask. *Touch*: that step, and the undersides of the decks.
@@ -60,12 +61,12 @@ One thing is wrong with nearly all of them: seven of the ten are entered through
 - **Leave**: the riggers papered over the window, on the side with the view. Look through the hole: the way on, framed.
 
 ### Gutter Run (turns the iron into the floor)
-- **Enter**: slates up to the left, and overhead something green that hums.
+- **Enter**: a green roof that swings up like a skirt, a lit window in it; or, by the other door, a head of green copper with its mouth open. (Built.)
 - **Question**: why is there a wooden stage in the middle of a gutter?
 - **Steps**: up, slow, on slates and stairs; then slide, stop on wood, count, slide, stop, slide. Long, long, long.
 - **Turn**: the first stroke seen from on wood: the whole length one has just come down lights up.
 - **Rest**: the wooden stages, each a rigger's corner.
-- **Leave**: out of the last run on to boards with speed left over. Past the top, one more hop to a hatch that hums.
+- **Leave**: out of its mouth on to boards with speed left over. Past the top, one more hop to a hatch that hums.
 
 ### The Lightning Walk (trust it, then don't)
 - **Enter**: masts in a row like a street, and planks between them with lengths missing.
@@ -76,7 +77,7 @@ One thing is wrong with nearly all of them: seven of the ten are entered through
 - **Leave**: the flight up to the Post. Behind, one's own pins, being struck.
 
 ### The King Post (heart, hub)
-- **Enter**: picture 2 from the Cards; from below, its foot, as wide as a house.
+- **Enter**: picture 2 from the Cards; from below, its foot, as wide as a house, and its roots over the floor. It has split, there is light in the split, and somebody has laced it up. (Built.)
 - **Question**: what is it holding up? Everything.
 - **Steps**: round and round it, a quarter at a time, the picture turning with one; or straight up in the warm bay with an open hat; or by the stick of a Kite, if one can wait.
 - **Turn**: at the seventh corner one comes out above the roof, and the tail is there, over the Field.
@@ -110,7 +111,7 @@ One thing is wrong with nearly all of them: seven of the ten are entered through
 ### The Weathercock (over it)
 - **Enter**: one mast, going into cloud.
 - **Question**: how high? One saw this from the first road.
-- **Steps**: three breaths. Boards and rings; then the longest drop on the roof, on purpose, and a turn; then rings to the top. Its stages are platforms on strings: make them what riggers use, tops, cradles, a furled sail, a crow's nest.
+- **Steps**: three breaths. Boards and rings; then the longest drop on the roof, on purpose, and a turn; then rings to the top. What one stands on is what riggers use: tops, cradles, yards with the sail rolled up under them, a cloth in a hoop to fall on, a crow's nest. (Built.)
 - **Turn**: she is a hen.
 - **Rest**: under her, out of the wind. Down is everywhere one has been, and it would fit in a drawer.
 - **Leave**: thirty-one pairs of boots. HOLD YOUR HAT OPEN AND THEY PUT THE KETTLE ON WHEN THEY SEE YOU.

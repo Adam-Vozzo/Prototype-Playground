@@ -55,6 +55,20 @@ const palettes: Record<string, Palette> = {
     ground: 0x7d7894,
     shadow: 0x211e34,
   },
+  /** Between the drums: iron as dark as it gets, and the day at the end of it. */
+  driftsDrums: {
+    ...air,
+    fog: 0x565c86,
+    fogNear: 22,
+    fogFar: 260,
+    skyTop: 0x34365a,
+    skyLow: 0xaab2dc,
+    far: 0x565c86,
+    sunPower: 0.6,
+    ambient: 0x7c84b4,
+    ground: 0x4c4a66,
+    shadow: 0x141226,
+  },
   /** Among the coats: lamps, and plum dark between them. */
   driftsCoats: {
     ...air,
@@ -98,19 +112,47 @@ const palettes: Record<string, Palette> = {
     ground: 0x8a7a80,
     shadow: 0x30263a,
   },
-  /** Rooms with a stove and somebody in them. */
-  driftsHearth: {
+  /** Between two white walls that hang: as light as it gets indoors. */
+  driftsRoving: {
     ...air,
-    fog: 0x96807a,
-    fogNear: 12,
-    fogFar: 110,
-    skyTop: 0x6f5d58,
-    skyLow: 0xb09a8e,
-    far: 0x96807a,
-    sunPower: 0.7,
-    ambient: 0xa3928a,
-    ground: 0x7d6a62,
-    shadow: 0x2e2224,
+    fog: 0xaab0d8,
+    fogNear: 20,
+    fogFar: 170,
+    skyTop: 0x74789e,
+    skyLow: 0xd8dcf4,
+    far: 0xaab0d8,
+    sunPower: 0.8,
+    ambient: 0xb0b4dc,
+    ground: 0x8a86a8,
+    shadow: 0x24223a,
+  },
+  /** Up under the roof on a late afternoon, with everything put away. */
+  driftsLoft: {
+    ...air,
+    fog: 0xb8967c,
+    fogNear: 16,
+    fogFar: 130,
+    skyTop: 0x8a6c5c,
+    skyLow: 0xe0c0a0,
+    far: 0xb8967c,
+    sunPower: 0.8,
+    ambient: 0xc8b2a6,
+    ground: 0x9a8272,
+    shadow: 0x34262a,
+  },
+  /** A cellar with one light in it, and somebody lives in that. */
+  driftsLantern: {
+    ...air,
+    fog: 0x5c4648,
+    fogNear: 14,
+    fogFar: 120,
+    skyTop: 0x2e2428,
+    skyLow: 0x8a6a58,
+    far: 0x5c4648,
+    sunPower: 0.4,
+    ambient: 0x988692,
+    ground: 0x72585a,
+    shadow: 0x1c1418,
   },
   /** Under a roof on the upper floor: the snow keeps what light there is, and everything that isn't snow goes blue. */
   driftsDen: {
@@ -127,19 +169,19 @@ const palettes: Record<string, Palette> = {
     ground: 0x6a6e96,
     shadow: 0x24223a,
   },
-  /** Over the flue: red from below, and steam. */
+  /** Over the flue: red from below, day from above, and plum between them. */
   driftsVent: {
     ...air,
-    fog: 0xa07c78,
-    fogNear: 8,
-    fogFar: 95,
-    skyTop: 0x75595e,
-    skyLow: 0xb9908a,
-    far: 0xa07c78,
+    fog: 0x584a66,
+    fogNear: 14,
+    fogFar: 150,
+    skyTop: 0x40384e,
+    skyLow: 0xb0a4bc,
+    far: 0x584a66,
     sunPower: 0.7,
-    ambient: 0xa48e92,
-    ground: 0x8a5f58,
-    shadow: 0x321a1e,
+    ambient: 0x9a96be,
+    ground: 0xa84a3c,
+    shadow: 0x24162a,
   },
   /** No ground, no roof, no edges. */
   driftsWhite: {

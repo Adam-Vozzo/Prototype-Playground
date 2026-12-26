@@ -84,7 +84,7 @@ const thrums: RegionPlan = {
       life: { shuttlejaw: 1, nib: 3 },
     },
     westfray: {
-      name: 'The West Fray', role: 'vista', open: true, mins: 3, secs: 14,
+      name: 'The West Fray', role: 'vista', palette: 'thrumsRags', open: true, mins: 3, secs: 14,
       idea: 'The cloth ends in rags, and past the rags there are lights moving, slowly, at different heights. Everything that lives here faces the other way.',
       items: [
         { id: 'th-lint-3', kind: 'lint', what: 30 },

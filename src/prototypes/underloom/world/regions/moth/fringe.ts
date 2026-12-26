@@ -121,6 +121,7 @@ export const rootdrop: Shape = (m, r) => {
   m.lamp(2, y + 4, 2, 0x50f0e0, 24, 1.8);
   r.mist(0, y, 0, 30, 9, 30, 0x70d8d8, 0.01);
   for (const [x, z] of [[4, 4], [-4, -6], [8, 10], [-8, 8]]) r.mark('glim', x, y - 3, z);
+  for (const [x, h, z] of [[7.6, 0.88, -1.4], [11.8, 0.82, 3], [12.8, 0.64, 8], [13, 0.36, 12.4], [13.3, 0.13, 15.2]]) r.mark('dive', x, y * h, z);
   r.mark('den', 7, 30.7, -13);
   r.mark('den', -13, 32, 12);
 };

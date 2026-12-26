@@ -4,7 +4,7 @@
  */
 import type { Shape } from '../../types';
 import { blend, drapes, puff, skin, steps, WOOL } from './coats';
-import { deco, k, land, mix, onFace, outdoors, post, shade, smooth, spline, tau, tube, type Coat, type Mason, type P } from './wood';
+import { deco, k, land, mix, outdoors, post, shade, smooth, spline, tau, tube, type Coat, type Mason, type P } from './wood';
 
 const IVORY = 0xfff0d8,
   BLUSH = 0xe8b0a4,
@@ -89,25 +89,16 @@ export const larder: Shape = (m, r) => {
     },
   });
 
-  /* The case: buttoned satin, a gilt rim, and the lid. */
+  /* The case: quilted satin, a gilt rim, and the lid. */
   const lit = (y: number) => smooth(1, RIM, y),
     back: Coat = { tex: 'plain', tint: 0x7c4c5c, solid: 'cloth', cell: 12 };
   for (const e of ['n', 's', 'e', 'w'] as const) {
-    const f = drapes(m, r, e, { top: RIM, behind: back, tex: WOOL, uv: 3, quilt: Q, deep: 0.62, round: 1, every: Q / 6, rows: Q / 6, tint: (_x, y) => blend(BLUSH, IVORY, 0.35 + 0.65 * lit(y)), glow: (_x, y) => 0.12 + 0.22 * lit(y) }),
-      half = (e === 'n' || e === 's' ? r.w : r.d) / 2 - 1;
-    onFace(m, r, f, (on) => {
-      for (let i = -9; i <= 9; i++)
-        for (let j = 1; j < 9; j++) {
-          const [x, y] = [(i * Q) / 2, (j * Q) / 2];
-          if ((i + j) % 2 || Math.abs(x) > half || y > RIM - 0.8 || (e === 's' && Math.abs(x + 2.3) < 2.6 && y < 4.6)) continue;
-          m.poly(Array.from({ length: 7 }, (_, n) => on(x + Math.cos((n / 7) * tau) * 0.15, y + Math.sin((n / 7) * tau) * 0.15, 0.16)), deco({ tint: 0xfff8f0, glow: 0.3 }));
-        }
-    });
+    drapes(m, r, e, { top: RIM, behind: back, tex: WOOL, uv: 3, quilt: Q, deep: 0.62, round: 1, every: Q / 4, rows: Q / 4, tint: (_x, y) => blend(BLUSH, IVORY, 0.35 + 0.65 * lit(y)), glow: (_x, y) => 0.12 + 0.22 * lit(y) });
   }
   tube(m, [[-9.3, RIM, -11.3], [9.3, RIM, -11.3], [9.3, RIM, 11.3], [-9.3, RIM, 11.3], [-9.3, RIM, -11.3]], () => 0.3, { tint: GOLD, solid: false, cell: 99, glow: 0.2 }, { n: 7, caps: false });
   const day = (y: number) => 1.5 - 0.05 * (y - RIM);
   for (const [a, b] of [[[-9.62, 11.62], [-9.62, -11.62]], [[9.62, -11.62], [9.62, 11.62]], [[9.62, 11.62], [-9.62, 11.62]]] as const) m.quad([a[0], RIM - 0.6, a[1]], [b[0], RIM - 0.6, b[1]], [b[0], 15.6, b[1]], [a[0], 15.6, a[1]], { tex: 'plain', solid: 'cloth', cell: 99 }, undefined, { tint: [0xffe0b8, 0xffe0b8, 0xfff4e4, 0xfff4e4], glow: [day(RIM), day(RIM), day(15), day(15)] });
-  skin(m, (x, z) => [x, lidAt(z) - 0.75 * puff(x, z, Q) * smooth(9.6, 8.2, Math.abs(x)) * smooth(11.6, 10.4, Math.abs(z)), z], steps(-9.5, 9.5, Q / 5), steps(-11.6, 11.2, Q / 5), satin, { feel: 0.05, uv: (x, z) => [x / 3, z / 3], tint: (x, z) => blend(shade(BLUSH, 0.74 + 0.4 * puff(x, z, Q)), IVORY, smooth(-6, 11, z) * 0.7), glow: (x, z) => 0.05 + 0.3 * smooth(-4, 11, z) * (0.5 + 0.5 * puff(x, z, Q)) });
+  skin(m, (x, z) => [x, lidAt(z) - 0.75 * puff(x, z, Q) * smooth(9.6, 8.2, Math.abs(x)) * smooth(11.6, 10.4, Math.abs(z)), z], steps(-9.5, 9.5, Q / 4), steps(-11.6, 11.2, Q / 4), satin, { feel: 0.05, uv: (x, z) => [x / 3, z / 3], tint: (x, z) => blend(shade(BLUSH, 0.74 + 0.4 * puff(x, z, Q)), IVORY, smooth(-6, 11, z) * 0.7), glow: (x, z) => 0.05 + 0.3 * smooth(-4, 11, z) * (0.5 + 0.5 * puff(x, z, Q)) });
   tube(m, [[-9.4, lidAt(-11.3), -11.3], [-9.4, lidAt(11.2), 11.2], [9.4, lidAt(11.2), 11.2], [9.4, lidAt(-11.3), -11.3]], () => 0.26, { tint: GOLD, solid: false, cell: 99, glow: 0.2 }, { n: 7 });
   // Two stays that ought to let it down.
   for (const x of [-8.9, 8.9]) m.bar([x, RIM, 1], [x, lidAt(5.4) - 0.2, 5.4], 0.09, deco({ tint: GOLD, glow: 0.14 }), 6);

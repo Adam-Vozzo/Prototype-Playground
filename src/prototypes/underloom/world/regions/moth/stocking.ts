@@ -130,6 +130,12 @@ export const silkshaft: Shape = (m, r) => {
     m.lamp(gx, top + 4, gz, 0xc0d4f4, 13, 1.2);
   });
 
+  // From two of the turns one sees out past the foot of the next ladder: a string of lamps hangs down there, one for every so much one has climbed.
+  for (const [x, z, high, ys] of [[-7.4, -10, 43.2, [27, 21.4, 15.8]], [7.4, 10, 77.2, [61, 52.5, 44, 35.5]]] as const) {
+    m.bar([x, high, z], [x, ys[ys.length - 1] + 0.5, z], 0.05, deco({ tex: 'twist', tint: 0xfff0d8, uv: 0.8, glow: 0.2 }), 4);
+    for (const y of ys) k.lanternPost(m, r, x, y + 0.8, z, { kind: 'hang', drop: 0.8, reach: 9, power: 2 });
+  }
+
   /* The last goes along to the moon; one up from there is the hall's back door. */
   fell(m, [[-2.8, 78, 9.5], [9.5, 78, 9.5], [9.5, 78, 1.6]], 3.9, shelf(78));
   fell(m, [[-4.6, 82, 10], [1.4, 82, 10]], 2.9, { thick: 0.5, ...shelf(82) });

@@ -31,7 +31,8 @@ export function turning(r: Room) {
   if (r.flag('#carder')) return;
   DRUMS.forEach((d, i) => {
     const part = r.m.part(() => {
-      k.roller(r.m, 0, 0, 0, d.R * 2, 16.4, { stand: false });
+      // The first is all teeth. By the second there is a fleece on it, white all the way round.
+      k.roller(r.m, 0, 0, 0, d.R * 2, 16.4, { stand: false, wool: i > 0 });
       // Red, and round and round: one can see from the door which way each of them takes one.
       wound(r.m, d.R, 13, 3 - i * 0.5);
       if (i === 2) paddles(r.m, d.R);

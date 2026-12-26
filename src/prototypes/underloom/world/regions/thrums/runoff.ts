@@ -138,9 +138,37 @@ export function runoff(m: Mason, r: ShapeKit) {
   post(m);
   const e = r.doors['dy-14'];
   end(m, X1 - 0.06, 1, { z: e.at[2], y: e.at[1], wide: e.wide, high: e.high }, [0xffc468, 0xf0a860, 0xdc8c68, 0xc07874], 0.62);
-  end(m, X0 + 0.06, -1, { z: w[2], y: w[1], wide: r.doors['th-18'].wide, high: r.doors['th-18'].high }, [0x7c94b0, 0x5c7090, 0x50587c, 0x584c68], 0.34);
+  end(m, X0 + 0.06, -1, { z: w[2], y: w[1], wide: r.doors['th-18'].wide, high: r.doors['th-18'].high }, [0x8cf0dc, 0x58b8c4, 0x4c84b4, 0x5c5c94], 0.62);
   m.box(w[0] + 3, 0, w[2], 5, 2, 5, stone, 'bw');
   m.at(w[0] + 5.5, 0, w[2], Math.PI / 2, () => c.stair(m, 0, 0, 2.4, 3, 2, 2.4, stone));
+  // Set in it, small stones and wet, each with the colour of whichever stream ran over it last: the nearer the water, the more.
+  const rnd = c.chance(m, 7, 7, 3),
+    pave = (x0: number, x1: number, z0: number, z1: number, y: number, by: (x: number, z: number) => [number, number]) => {
+      const rows = Math.round((z1 - z0) / 0.62);
+      for (let j = 0; j < rows; j++)
+        for (let x = x0 - rnd() * 0.7; x < x1; ) {
+          const long = 0.62 + rnd() * 0.5,
+            [a, b] = [Math.max(x0, x) + 0.03, Math.min(x1, x + long) - 0.03],
+            [p, q] = [c.mix(z0, z1, j / rows) + 0.03, c.mix(z0, z1, (j + 1) / rows) - 0.03];
+          x += long;
+          if (b - a < 0.15) continue;
+          const [t, much] = by((a + b) / 2, (p + q) / 2),
+            h = y + 0.025 + rnd() * 0.03,
+            wet = rnd() < 0.3;
+          m.quad([a, h, q], [b, h + 0.01, q], [b, h, p], [a, h + 0.012, p], { tex: 'roving', tint: c.shade(blend(blend(0xa88c98, 0xf0c8a8, warm((a + b) / 2)), t, much), wet ? 1.12 : 0.8 + rnd() * 0.24), solid: false, cell: 99, glow: (wet ? 0.5 : 0.26) + warm(a) * 0.16 }, [[a / 2, q / 2], [b / 2, q / 2], [b / 2, p / 2], [a / 2, p / 2]]);
+        }
+    },
+    // Along the wall the yellow has run down on to it; along the stream, whichever comes by that side.
+    side = (s: number) => (x: number, z: number): [number, number] => {
+      const from = Math.abs(z) - 3.4,
+        near = Math.max(0, 1 - from / 1.7),
+        far = Math.max(0, (from - 1.9) / 1.6) * (0.5 + 0.5 * Math.sin(x * 0.9 + s)),
+        run = Math.sin(x * 0.37 + s * 2) + Math.sin(x * 0.9 + s) * 0.5;
+      return near > far ? [run > 0.7 ? BLUE : s < 0 ? YELLOW : RED, near * 0.62 * (0.6 + 0.4 * Math.sin(x * 1.7 + z * 2))] : [YELLOW, far * 0.5];
+    };
+  for (const s of [-1, 1]) pave(-16.9, 22.9, s < 0 ? -7.1 : 3.5, s < 0 ? -3.5 : 7.1, 0.7, side(s));
+  // In front of the steps, where the three run out over the floor and get lost.
+  pave(-17.2, -16.9, -3.2, 3.2, 0, () => [BLUE, 0.3]);
   // A walk on either side, worn round, and between them what still comes down.
   for (const s of [-1, 1]) {
     m.box(3, 0, s * 5.35, 40, 0.7, 4.1, { ...stone, tint: 0xf0ccb8 }, 'b');
@@ -159,7 +187,8 @@ export function runoff(m: Mason, r: ShapeKit) {
     }
   }
   for (const [x, z] of [[-6, 0], [8, 0]]) k.light(m, r, x, 9.8, z, { drop: 2.2, size: 1.5, power: 3.4, reach: 14 });
-  m.lamp(-19, 5, 0, 0x7cb4c8, 13, 2.2);
+  m.lamp(-19.6, 4.6, 0, 0x64e0d0, 17, 5);
+  r.halo(-22.6, 3.8, w[2], 0x60e4d0, 11, 0.55, 0.1);
   // Wax, which has come under the door and made itself comfortable. It is still warm, and that is the light in here.
   const wax = (x: number, z: number, y: number, R: number, h: number) => c.turned(m, x, y, z, [[0, R * 1.25], [h * 0.06, R * 1.02], [h * 0.3, R * 0.84], [h * 0.62, R * 0.62], [h * 0.86, R * 0.36], [h, R * 0.08]], 10, { tex: 'plain', tint: 0xffb450, glow: 0.75, solid: false, cell: 99 }, { caps: false });
   for (const [x, z, y, R, h] of [[22.3, -3.4, 0.7, 1.3, 1.9], [21.2, -5, 0.7, 0.8, 0.9], [22.2, 4.4, 0.7, 1.4, 2.6], [20.4, 5.6, 0.7, 0.6, 0.6], [22.9, -1.7, 0, 0.7, 2.6], [22.9, 2.3, 0, 0.6, 2.2], [19.4, -5.8, 0.7, 0.45, 0.4], [19, 4.2, 0.7, 0.5, 0.35]] as const) wax(x, z, y, R, h);

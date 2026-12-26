@@ -1,7 +1,7 @@
 /** The east lofts, held on the same columns: the store where the teasels seeded, the shed the herd walks through, the bins, and the bay nobody reaches the end of. */
 import type { Shape } from '../../types';
 import {
-  after, boards, c, chance, chill, columns, deco, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, portal, pressed, rags, ruin, smooth, swell, tau, track, tube, turned, wall, windows,
+  after, boards, c, chance, chill, columns, deco, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, portal, pressed, rags, ruin, skirt, smooth, swell, tau, track, tube, turned, wall, windows,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
 import { beam, drape } from '../../kits/line';
@@ -358,7 +358,7 @@ const walk: Shape = (m, r) => {
 /* ---------- White Den ---------- */
 const bin: Coat = { ...old, tint: 0xb09c8c, foot: 0.3 };
 /** Where the thing under the lint has just been: in past the first bin, between all the others, and down by the last one, where the tools are. */
-const WAKE: P[] = [[-11.6, 0, 18.4], [-14.6, 0, 15.6], [-16, 0, 11.8], [-13.6, 0, 7.6], [-9.4, 0, 5.6], [-5.4, 0, 4.6], [-1.4, 0, 3.4], [0.6, 0, 0.2], [0, 0, -4.6], [-1.6, 0, -8.8], [-5.6, 0, -11.4], [-9.4, 0, -13.2], [-10.8, 0, -16.6]];
+const WAKE: P[] = [[-9, 0, 13.6], [-12.2, 0, 13.5], [-15.2, 0, 11.9], [-15.9, 0, 9.3], [-13.4, 0, 6.9], [-9.4, 0, 5.6], [-5.4, 0, 4.6], [-1.4, 0, 3.4], [0.6, 0, 0.2], [0, 0, -4.6], [-1.6, 0, -8.8], [-5.6, 0, -11.4], [-9.4, 0, -13.2], [-10.8, 0, -16.6]];
 /** It lifts the lint in one long back, higher the nearer to it, and leaves the crust in plates along both sides. */
 function wake(m: Mason, top: Ground) {
   const n = 74,
@@ -371,9 +371,11 @@ function wake(m: Mason, top: Ground) {
       return [(b[2] - a[2]) / l, -(b[0] - a[0]) / l];
     },
     high = (i: number) => (0.62 + 0.44 * (i / n)) * smooth(0, 5, i) * smooth(n, n - 3, i) * (1 + 0.12 * Math.sin(i * 1.3)),
+    // Thin where it began: from the door it lies there like a line of writing.
+    wide = (i: number) => mix(0.4, 1, smooth(0, 26, i)),
     at = (i: number, e: number): P => {
       const [sx, sz] = side(i),
-        [x, z] = [pts[i][0] + sx * e, pts[i][2] + sz * e],
+        [x, z] = [pts[i][0] + sx * e * wide(i), pts[i][2] + sz * e * wide(i)],
         t = Math.abs(e) / 1.75;
       return [x, top(x, z) + high(i) * Math.max(0, 1 - t * t) ** 1.4 - (t > 0.99 ? 0.1 : 0), z];
     },
@@ -386,7 +388,7 @@ function wake(m: Mason, top: Ground) {
   for (let i = 0; i < n; i++)
     for (let j = 1; j < across.length; j++) {
       const [e, f] = [across[j - 1], across[j]];
-      m.quad(at(i, f), at(i, e), at(i + 1, e), at(i + 1, f), { ...k.floor, tint: 0xfaf8ff, cell: 99 }, undefined, { nor: [face(i, f), face(i, e), face(i + 1, e), face(i + 1, f)] });
+      m.quad(at(i, f), at(i, e), at(i + 1, e), at(i + 1, f), { ...k.floor, tint: 0xfaf8ff, cell: 99 }, undefined, { nor: [face(i, f), face(i, e), face(i + 1, e), face(i + 1, f)], tint: [f, e, e, f].map((q) => (Math.abs(q) > 1.5 ? 0x9298c8 : Math.abs(q) > 0.9 ? 0xc8c8ea : 0xffffff)) });
     }
   // Plates of crust, stood on edge.
   for (let i = 5; i < n - 1; i++)
@@ -413,8 +415,10 @@ const ermineden: Shape = (m, r) => {
     ground: Ground = (x, z) =>
       low
         ? 0.05 + 0.5 * hump(x, z, 18, 18, 14, 14) + 0.4 * hump(x, z, -20, -4, 10, 20)
-        : mix(lint(x, z), 0.04 + 2.3 * Math.max(0, Math.min(1, (20.4 - z) / 24)) ** 0.7, (1 - smooth(4.4, 9.4, Math.abs(x + 15.4))) * smooth(-7, 1, z));
+        : // And inside the door there are bare boards, as far as a door swings.
+          mix(mix(lint(x, z), 0.3 + 2.1 * Math.max(0, Math.min(1, (17 - z) / 21)) ** 0.8, (1 - smooth(4.4, 9.4, Math.abs(x + 15.4))) * smooth(-7, 1, z)), -0.14, (1 - smooth(3.2, 6, Math.abs(x + 15.6))) * smooth(15.4, 17.6, z));
   r.floor({ ...boards, tint: 0x8b807c });
+  skirt(m, r);
   const lies = land(m, r, ground, { step: 1.9 });
   r.walls({ ...wall, tint: 0x9d8a86 }, { reveal: old });
   r.ceiling({ ...old, tint: 0x6e6468 }, { y: 19 });
@@ -464,8 +468,10 @@ const ermineden: Shape = (m, r) => {
   r.mark('brazier', -20, ground(-20, 5.6), 5.6);
   for (const [x, z] of [[17, -17], [-19, 0], [1, 5]] as const) r.mark('den', x, ground(x, z), z);
   for (const [x, z] of [[-10, 7], [1, 6], [11, 9], [10, -6], [0, -9], [-11, -13]] as const) r.mark('haunt', x, ground(x, z), z);
-  portal(m, r, 'dr-5');
+  portal(m, r, 'dr-5', { lamp: false });
   portal(m, r, 'dr-16');
+  // Low, and from the one side: it is what one sees a back by.
+  if (!low) m.lamp(-20.4, 3, 9, 0xffd2a0, 9, 2), m.lamp(-15, 6, 15, 0xb8c4ff, 12, 1.4);
   m.lamp(0, 9, 0, 0xc8c4e0, 26, 0.9);
 };
 

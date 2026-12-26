@@ -11,7 +11,8 @@ const LINEN = 0x8c96be,
   WORN = 0xd0d2e2,
   DEEP = 0x3c4270,
   PEARL = 0xfbe6c8,
-  DAY = 0xfff2dc;
+  DAY = 0xfff2dc,
+  LOUD = 0xf0466e;
 /** Where the day is to lie: on the way, one after another, down to the bottom. [x, z, size] */
 const SPOTS: [number, number, number][] = [[20.6, -5, 1.9], [4.8, 8.6, 1.7], [-5, -1.4, 1.5], [-9.4, 8, 1.3]];
 /** The sun, one step of it. */
@@ -91,11 +92,14 @@ export const firstfold: Shape = (m, r) => {
       return { tint: blend(blend(blend(blend(DEEP, LINEN, 0.45 + (0.4 * y) / 26), DEEP, smooth(0.4, 1.6, lean) * 0.55), WORN, on * 0.62), DAY, p * 0.85), glow: p * 0.4 };
     },
   });
+  // (What one steps on at the north door: the ground stops a hand short of the sill.)
+  m.box(-3.7, -0.22, -17.4, 4.6, 0.2, 1.4, { tex: 'herringbone', tint: DEEP, solid: false, uv: 1.7, cell: 99 });
   // The same thread as in the Hem goes on, and where it goes there is a way.
   const free = (x: number, z: number) => Math.abs(x) < 34.6 && Math.abs(z) < 16.6;
   const lies = laid(r, ground, { step: 1.6 });
   stitching(m, lies, main.pts, { side: 1.5, tint: 0xd896a6, loose: [13, 40, 71], every: 2.4, free });
-  stitching(m, lies, north.pts, { side: 1.3, tint: 0xd896a6, every: 2.4, free });
+  // (Lit, so that whoever comes in by the north sees where the next one is; and up on the ledge, for whoever comes out of the Hollow.)
+  stitching(m, lies, north.pts, { side: 1.3, tint: LOUD, every: 2.4, free, glow: 0.42 });
 
   /* The two halves of it, and the ends. */
   const back: Coat = { tex: 'plain', tint: 0x2a2c48, solid: 'cloth', cell: 40 },
@@ -122,7 +126,7 @@ export const firstfold: Shape = (m, r) => {
   });
   for (const side of ['e', 'w'] as const) drapes(m, r, side, { ...half, tint: high, glow: (_, y) => 0.04 + 0.26 * smooth(14, 44, y), deep: 1.2, every: 1.9, rows: 6.6 });
   // Where the two edges of it come together overhead, they don't quite.
-  const trunks: [x: number, z: number, waist: number, crown: number][] = [[30, 6, 1.9, 4.6], [13, 1, 1.7, 7], [-15, 2, 1.6, 7], [-31, 11, 1.8, 5], [-29, -8, 1.3, 5], [8, -9, 1.4, 6]],
+  const trunks: [x: number, z: number, waist: number, crown: number][] = [[30, 6, 1.9, 4.6], [13, 1, 1.7, 7], [-15, 2, 1.6, 7], [-32.9, 14, 1.2, 2.5], [-32.9, -9.2, 1.1, 2.8], [8, -9, 1.4, 6]],
     rent: Hole[] = [-29, -21, -13.4, -4, 4, 12.6, 21, 29].map((u, i) => ({ u, v: -2 + 2.4 * Math.sin(i * 2.1), r: 2.6 + (i % 3) * 0.7 })),
     roof = (x: number, z: number) => 41 + 5.4 * Math.exp(-((z + 2) ** 2) / 60) - trunks.reduce((a, [X, Z, , w]) => a + 2.4 * Math.exp(-(((x - X) ** 2 + (z - Z) ** 2) / (w * w))), 0) + 0.6 * Math.sin(x * 0.5 + z * 0.3);
   r.ceiling(day(0xdce2f6, 1.3), { y: 47.9 });
@@ -132,7 +136,7 @@ export const firstfold: Shape = (m, r) => {
   for (const [x, z, waist, crown] of trunks) gather(m, x, ground(x, z) - 0.5, z, roof(x, z) + 0.3, waist, { crown, foot: 2.1, over: ground, lobes: 6, tex: WOOL, uv: 4, tint: (t) => blend(x < 0 ? 0x23264e : 0x3e4478, 0x9ca4d4, smooth(x < 0 ? 0.2 : 0.05, 1, t)), glow: (t) => 0.3 * smooth(0.6, 1, t) });
 
   // Whose it is.
-  marking(m, r, face, 'BEST 12', -20.5, 31.4, 1, 0xf0466e, 0.5);
+  marking(m, r, face, 'BEST 12', -20.5, 31.4, 1, LOUD, 0.5);
 
   // Along the north half, one fold after another, to the candle. You see it all from the door.
   const run: P[][] = [[[24.5, 26, -15.4], [19, 25.3, -15.6], [13, 24.6, -15.4]], [[10.2, 24, -15.6], [4, 23.4, -15.4], [-1.6, 22.8, -15.6]], [[-4.6, 22.2, -15.5], [-10, 21.6, -15.4], [-15, 21, -15.6]], [[-18, 20.6, -15.5], [-25, 20, -15.4], [-35.2, 20, -15.6]]];
@@ -145,9 +149,10 @@ export const firstfold: Shape = (m, r) => {
   }
   // And from the bottom, up the thread.
   thread(m, -27.4, ground(-27.4, -13) + 0.2, 20.7, -13.35, 0);
+  stitching(m, () => 20.06, [[-31.7, 20, -15.6], [-30.4, 20, -14.7], [-26, 20, -14.7], [-20, 20, -14.9]], { side: 0, tint: LOUD, every: 2.2, glow: 0.42 });
 
   // Somebody's napkin, folded once and stood over the way north. There is a lamp in it, and it is the only warm thing as big as a house.
-  napkin(m, ground, [-15.4, -6.2], [-9.8, -10.8], 4.3, 8);
+  napkin(m, ground, [-12.6, -8.5], [-7, -12.9], 3.7, 7.6);
 
   /* Light. */
   for (const p of pools) r.mark('ray', p.x, p.y, p.z);
@@ -161,7 +166,7 @@ export const firstfold: Shape = (m, r) => {
   post(m, r, -20.4, ground(-20.4, 12.6), 12.6, { h: 3.2, reach: 18, power: 3.6 });
   post(m, r, -33, ground(-33, 2.2), 2.2, { h: 3.2, reach: 17, power: 3.4 });
   // In the napkin.
-  k.lanternPost(m, r, -12.6, ground(-12.6, -8.5) + 8.1, -8.5, { kind: 'hang', drop: 3.4, reach: 21, power: 4 });
+  k.lanternPost(m, r, -9.8, ground(-9.8, -10.7) + 7.7, -10.7, { kind: 'hang', drop: 3.4, reach: 21, power: 4 });
   k.lanternPost(m, r, -29.4, 20, -16.6, { kind: 'post', h: 3, reach: 18, power: 2.8 });
   m.lamp(33.4, 30, -13.4, 0xe4e0f8, 13, 1.7);
   m.lamp(-33.6, 3.6, -1, 0xf2e2e6, 12, 1.4);
@@ -177,7 +182,7 @@ export const firstfold: Shape = (m, r) => {
   k.button(m, -13.2, 11.6, -0.2, 3, { thread: 0xd8486c });
   r.mark('mo-lint-1', -13, 12.1, -0.5);
   r.mark('den', -30, ground(-30, 8), 8);
-  r.mark('lure', -14, ground(-14, -8.6), -8.6);
+  r.mark('lure', -11, ground(-11, -9.7), -9.7);
   r.mark('case', 14, ground(14, -11), -11);
   r.mark('case', -8, ground(-8, 13), 13);
   r.mark('moth', -30, 24, -12);

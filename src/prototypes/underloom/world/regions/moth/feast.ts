@@ -101,6 +101,14 @@ function galleries(m: Mason, r: ShapeKit) {
   m.box(-15.4, 21, -25.2, 4, 1, 4.4, wool(0x9c6c84));
   // (The hole is at the front: whoever falls past the panes and turns on the bias comes up through it.)
   m.box(-11.9, 21, -26.6, 3, 1, 1.6, wool(0x9c6c84));
+  // Its edge is hemmed, and a lamp stands under it, on what one lands on: that is the way out, and it goes down.
+  tube(m, [[-13.3, 22.02, -22.98], [-13.3, 22.02, -25.7], [-10.5, 22.02, -25.7], [-10.5, 22.02, -22.98]], () => 0.17, deco({ tex: 'twist', tint: blend(ROSE, 0xffffff, 0.35), uv: 0.8, glow: 0.9 }), { n: 6 });
+  stitching(m, () => 22.03, [[-9.7, 22, -27.2], [-9.9, 22, -26.7], [-11.9, 22, -26.5], [-11.9, 22, -25.7]], { side: 0, tint: ROSE, every: 1.5, glow: 0.7, hole: 0x2c1a34 });
+  m.lamp(-11.9, 19.6, -24.4, 0xffc090, 9, 2);
+  k.lanternPost(m, r, -14.6, 21, -23.5, { kind: 'hang', drop: 1.7, reach: 12, power: 3 });
+  k.lanternPost(m, r, -13.4, 0, -25.4, { kind: 'post', h: 3, reach: 14, power: 3.2 });
+  m.lathe(-11.9, 0.01, -24.4, [[0, 1.75], [0.05, 1.8], [0.11, 1.7], [0.13, 0.02]], 16, deco({ tex: WOOL, tint: 0xffd0c0, uv: 2, glow: 0.55 }));
+  for (const e of [-1, 1]) stitching(m, () => 0.15, [[-12.9, 0, -24.4 - e], [-10.9, 0, -24.4 + e]], { side: 0, tint: ROSE, every: 1.2, wide: 0.5, glow: 0.5, hole: 0x2c1a34 });
   m.box(-10.9, 31.2, -25.2, 13, 0.7, 4.4, wool(0x6c4668));
   m.quad([-17.4, 22, -22.96], [-4.4, 22, -22.96], [-4.4, 31.2, -22.96], [-17.4, 31.2, -22.96], pane);
   m.quad([-4.36, 22, -22.96], [-4.36, 22, -27.4], [-4.36, 31.2, -27.4], [-4.36, 31.2, -22.96], pane);

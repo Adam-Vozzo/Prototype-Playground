@@ -79,7 +79,17 @@ async function left(d) {
   if (ropes().length !== 2) return d.fail(`there are ${ropes().length} ropes`);
   while (ropes().length) {
     const e = ropes()[0];
-    if (!(await d.find([e.pos.clone().add(new T.Vector3(0, 0.4, 1))], 'a rope'))) return false;
+    // Along over the pedal, and down on to it beside the rope with the lead on.
+      if (p.deep) await d.tap('crouch');
+    // On the side that is towards the middle: the pedal ends a couple of metres past each.
+    const by = e.pos.clone().add(new T.Vector3(e.pos.x > w.here.p(-6, 0, 0).x ? -1.4 : 1.4, 0, 1.2));
+    for (let i = 0; i < 260 && Math.hypot(by.x - p.pos.x, by.z - p.pos.z) > 0.6; i++) {
+      d.lean(by, 1);
+      await d.wait(0.1);
+    }
+    d.still();
+    if (!p.deep) await d.tap('crouch');
+    if (!(await d.until(() => p.grounded, 12, 'the pedal'))) return false;
     for (let i = 0; i < 12 && !e.gone; i++) {
       d.lean(e.pos, 0.3);
       await d.tap('strike', 0.05);
@@ -97,7 +107,7 @@ async function left(d) {
 /** Air into the tub, and out before the ceiling comes down to meet it. */
 async function right(d) {
   const { g, w } = d;
-  if (!(await d.find([w.here.p(4, 17.6, -5)], 'the vent'))) return false;
+  if (!(await d.find([w.here.p(3.4, 17.6, -3.6)], 'the vent'))) return false;
   d.log.push(`water under the lid at ${tide(d, 10, 0.3, 8)}`);
   if (!(await d.use('lever'))) return false;
   await d.wait(34);

@@ -1,0 +1,33 @@
+import { palettes } from '../../../areas/palettes';
+import type { Palette } from '../../../game/types';
+
+/** Down to Selvage from the oiler's rail. The mist lies below
+ * the roofs here. The decks high overhead still go blue with distance. */
+export default {
+  reedOiler: {
+    ...palettes.reed,
+    low: { y: -90, color: 0x927e86, thickness: 0.35, soften: 110 },
+    clear: 0.72,
+    relief: 0.74,
+    ambient: 0x9ba6bf,
+    ground: 0x66596b,
+  },
+  reedDents: {
+    ...palettes.reed,
+    ambient: 0x96b6c9, ground: 0x485875, sun: 0xf2ffff,
+    fog: 0xc3e2ea, skyTop: 0x839bc0, fogFar: 112, relief: 0.77,
+    low: { y: -26, color: 0x8caabc, thickness: 0.75, soften: 60 },
+  },
+  reedBatten: {
+    ...palettes.reed,
+    ambient: 0xccac9d, ground: 0x785362, sun: 0xffe3ae,
+    fog: 0xecd1b2, skyTop: 0xb4929a, fogFar: 135, clear: 0.65,
+    low: { y: -32, color: 0xcf8b72, thickness: 0.64, soften: 74 },
+  },
+  reedChain: {
+    ...palettes.reed,
+    ambient: 0xb4a4cf, ground: 0x694c74, sun: 0xffeee4,
+    fog: 0xc1adc6, skyTop: 0x827da1, fogFar: 128, relief: 0.66,
+    low: { y: -38, color: 0x896990, thickness: 0.72, soften: 82 },
+  },
+} satisfies Record<string, Palette>;

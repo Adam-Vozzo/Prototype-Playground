@@ -21,7 +21,7 @@ const board: Coat = { tex: 'plank', tint: 0xfff0c4, solid: 'wood', cell: 3, glow
   pale: Coat = { tex: 'twist', tint: 0xf0f0b8, solid: false, cell: 99, glow: 0.4 };
 
 /** How the thread looks, by height. It is the light that goes, not the colour. */
-const TONE: [number, number][] = [[0, 0x1c5a64], [10, 0x20706c], [22, 0x2c8c70], [36, 0x4cac74], [52, 0x84c878], [70, 0xc0e08c], [88, 0xf0f4b4]];
+const TONE: [number, number][] = [[0, 0x247880], [10, 0x2c9488], [22, 0x3cac84], [36, 0x60c484], [52, 0x90d47c], [70, 0xc0e08c], [88, 0xf0f4b4]];
 const tone = (y: number) => {
   const i = Math.max(1, TONE.findIndex(([h]) => h >= y)),
     [[a, p], [b, q]] = [TONE[i - 1], TONE[i]];
@@ -218,6 +218,14 @@ function perch(m: Mason, r: ShapeKit, side: Hole['side'], x: number, y: number, 
   onWall(r, m, side, () => {
     m.box(x, y - 0.42, d / 2, w, 0.42, d, board, 'n');
     m.box(x, y - 0.5, d + 0.05, w + 0.1, 0.3, 0.16, { ...board, tint: 0xfffce0, solid: false, glow: 0.5 }, 'n');
+    // Tied down with what was left of the thread, three turns at a time, and trodden pale in the middle.
+    const ties = Math.max(2, Math.round(d / 2.4));
+    for (let i = 0; i < ties; i++)
+      for (let j = 0; j < 3; j++) {
+        const z = c.mix(0.7, d - 0.6, i / (ties - 1)) + (j - 1) * 0.17;
+        c.tube(m, [[x - w / 2 - 0.05, y - 0.5, z], [x - w / 2 - 0.05, y + 0.04, z], [x + w / 2 + 0.05, y + 0.04, z], [x + w / 2 + 0.05, y - 0.5, z], [x - w / 2 - 0.05, y - 0.5, z]], 0.085, { tex: 'twist', tint: c.shade(blend(tone(y + 8), 0x2c8c70, 0.4), 0.9 + j * 0.08), solid: false, cell: 99, glow: 0.3 }, { n: 5, caps: false });
+      }
+    m.quad([x - w * 0.24, y + 0.012, d - 0.1], [x + w * 0.2, y + 0.012, d - 0.1], [x + w * 0.27, y + 0.012, 0.1], [x - w * 0.28, y + 0.012, 0.1], { tex: 'roving', tint: 0xfff4d0, solid: false, cell: 99, glow: 0.55 });
     for (const s of w > 7 ? [-1, 0, 1] : [-1, 1]) {
       const X = x + s * (w / 2 - 0.7);
       c.tube(m, c.spline([[X, y - 0.62, d - 0.3], [X, y - 0.8, d * 0.5], [X, y - 1.4, d * 0.2], [X, y - 2.7, 0.1]], 7), (t) => 0.2 + t * 0.12, wood, { n: 6 });
@@ -227,6 +235,34 @@ function perch(m: Mason, r: ShapeKit, side: Hole['side'], x: number, y: number, 
     const [X, Z] = put(side, x + o.lamp * (w / 2 - 0.4), 0.9);
     k.light(m, r, X, y, Z, { kind: 'post', h: 2.2, size: 1.1, color: 0xffd48c, power: 2.2, reach: 9 });
   }
+}
+
+/** What stands in front of the way out is two spools of the same thread; the pen behind them is what was wound off a third, orange where the light of the drain gets at it. */
+function spools(m: Mason, r: ShapeKit, z: number) {
+  onWall(r, m, 'e', () => {
+    // As thrums/bits.ts `well` puts its stumps: 1 by 2 and 5.9 high, 2.1 either side.
+    const [out, h] = [5.5, 5.9],
+      oval = (x: number, y: number, a: number, b: number): P[] =>
+        Array.from({ length: 13 }, (_, i): P => {
+          const t = (i / 12) * Math.PI * 2,
+            f = (v: number) => Math.sign(v) * Math.abs(v) ** 0.6;
+          return [x + f(Math.cos(t)) * a, y + (i / 12) * 0.5, out + f(Math.sin(t)) * b];
+        });
+    for (const s of [-1, 1]) {
+      const x = z + s * 2.1;
+      for (let i = 0; i < 9; i++) c.tube(m, oval(x + s * 0.12, 0.62 + i * 0.52, 0.54, 1.14), 0.29, { tex: 'roving', tint: c.shade(blend(0x3cac84, 0xf08c3c, s > 0 ? 0.16 : 0.3), 0.86 + ((i * 5) % 4) * 0.07), solid: false, cell: 99, glow: 0.3 }, { n: 6, caps: false });
+      // Their cheeks, turned and pale.
+      for (const y of [0.02, h - 0.42]) {
+        const ring = oval(x + s * 0.12, y, 0.84, 1.5).map(([a, , b]): P => [a, y, b]);
+        for (let i = 1; i < ring.length; i++) m.quad(ring[i], ring[i - 1], [ring[i - 1][0], y + 0.44, ring[i - 1][2]], [ring[i][0], y + 0.44, ring[i][2]], { ...board, solid: false, tint: 0xf0c890, cell: 99, double: true });
+        m.poly(ring.slice(1).reverse().map(([a, , b]): P => [a, y + 0.44, b]), { ...board, solid: false, tint: 0xffe0a8, cell: 99, double: true });
+      }
+    }
+    // The rim of the pen: rolled over, fat, and lit from inside.
+    const W = 2.7,
+      D = 4.1;
+    c.tube(m, [[z - W, 5.2, 0], [z - W, 5.2, D - 0.7], [z - W + 0.7, 5.2, D], [z + W - 0.7, 5.2, D], [z + W, 5.2, D - 0.7], [z + W, 5.2, 0]], 0.46, { tex: 'roving', tint: 0xf4a458, solid: false, cell: 99, glow: 0.5 }, { n: 8, caps: false });
+  });
 }
 
 /** 36 x 88 x 36. In at the north, y 46; to the Landing at the north, y 22; to the drain at the east, y 0. */
@@ -276,10 +312,11 @@ export function longdrop(m: Mason, r: ShapeKit) {
   m.lamp(-4.4, 34.8, -15, 0xffd9a0, 8, 3);
   marks(r, 'perch', [[-2.4, 44.6, -13], [6.6, 29, 16]]);
   marks(r, 'tangle', [[-16.9, 36, 4], [16.9, 14, 9]]);
-  // The bottom: a hand's breadth of black water over old stone, and all the lamps again in it.
+  // The bottom: a finger's breadth of black water over old stone, and all the lamps again in it.
   r.floor({ tex: 'quaystone', tint: 0x3c9c98, solid: 'stone', cell: 3, glow: 0.12 });
-  r.water(0, 0.35, 0, 34.8, 34.8, 0.35, 0x0a4c50, { shallow: true, mirror: 0x2c9488 });
+  r.water(0, 0.12, 0, 34.8, 34.8, 0.12, 0x0a4c50, { shallow: true, mirror: 0x2c9488 });
   well(m, r, 'th-18', 5.2, { tint: 0xd8b468 });
+  spools(m, r, p[2]);
   r.mark('spare', p[0], p[1], p[2]);
   // Out of the drain comes the warm of the wax at its other end.
   m.lamp(p[0] - 1.6, 2, p[2], 0xff9c3c, 13, 6);

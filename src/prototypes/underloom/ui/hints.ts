@@ -49,7 +49,9 @@ export function makeHints(host: HTMLElement, game: Game) {
     left = 0,
     shownFor = 0,
     /** Seconds left of being hunted; lingers so a prompt doesn't pop up between two bites. */
-    hunted = 0;
+    hunted = 0,
+    /** One of the great ones is up. They aren't animals, and hunt nobody that `survey` can see. */
+    bout = false;
   let now: Lesson | null = null,
     was = 0;
   const queue: { l: Lesson; left: number }[] = [];
@@ -150,6 +152,9 @@ export function makeHints(host: HTMLElement, game: Game) {
       if (e.kind === 'throw') did.add('pin');
       if (e.kind === 'recall') did.add('recall');
     }),
+    game.bus.on('boss', (e) => void (bout = e.state !== 'beaten' && e.state !== 'settled' && e.state !== 'lost')),
+    game.bus.on('area', () => void (bout = false)),
+    game.bus.on('room', () => void (bout = false)),
     game.bus.on('talk', () => did.add('talk')),
     game.bus.on('scan', () => did.add('scan')),
     game.bus.on('sleep', () => did.add('sleep')),
@@ -266,7 +271,7 @@ export function makeHints(host: HTMLElement, game: Game) {
         survey(p);
       }
       const held = !!p.seizedBy,
-        fighting = held || hunted > 0;
+        fighting = held || bout || hunted > 0;
       const pressing = !!now?.rush?.(game, p);
       for (const l of lessons) {
         if (l === now) {

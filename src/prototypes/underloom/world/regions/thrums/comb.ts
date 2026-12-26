@@ -72,9 +72,13 @@ function tooth(m: Mason, a: P, b: P, w: number, h: number, coat: Coat, kept = 1)
 }
 /** A roll of combed wool: fat, slumped where it lies, wound up from one edge, so that its ends are a spiral. */
 function roll(m: Mason, a: P, b: P, R: number, tint: number, o: { ends?: string; solid?: false; sag?: number } = {}) {
+  const rnd = c.chance(m, ...a, 5),
+    // Against the day, not through it. Its ends come in first: pushed back point by point they would fold over each other, and smear.
+    keep = R * 1.12,
+    inside = (p: P): P => [Math.max(keep - 13.38, Math.min(13.38 - keep, p[0])), p[1], Math.max(keep - 19.38, Math.min(19.38 - keep, p[2]))];
+  [a, b] = [inside(a), inside(b)];
   const long = c.dist(a, b),
     n = Math.max(3, Math.round(long / 1.7)),
-    rnd = c.chance(m, ...a, 5),
     [wob, phase] = [0.12 + rnd() * 0.12, rnd() * 9],
     pts: P[] = [],
     rad: number[] = [],
@@ -83,11 +87,7 @@ function roll(m: Mason, a: P, b: P, R: number, tint: number, o: { ends?: string;
         s = Math.sin(t * 5 + phase) * R * wob * 0.6;
       p[1] -= (o.sag ?? 0.12) * R * 4 * t * (1 - t);
       Math.abs(b[0] - a[0]) > Math.abs(b[2] - a[2]) ? (p[2] += s) : (p[0] += s);
-      // Against the day, not through it.
-      const keep = R * 1.12;
-      p[0] = Math.max(keep - 13.38, Math.min(13.38 - keep, p[0]));
-      p[2] = Math.max(keep - 19.38, Math.min(19.38 - keep, p[2]));
-      pts.push(p), rad.push(r);
+      pts.push(inside(p)), rad.push(r);
     },
     e = (R * 0.22) / long;
   put(0, R * 0.8);

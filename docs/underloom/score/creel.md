@@ -7,18 +7,18 @@ What is wrong and what to do, in the order I would do it. Judged from pictures a
 | --- | --- | --- | --- |
 | 1 | dowager | The finest cloth in the place has no colour of its own and no light on it; the fight's marks and floor are right. | touch (marks and floor stay) |
 | 2 | turning | The red stair is the best thing in the region and still stands in a brown box; the runners and the dark floor help, the south wall does not. | touch |
-| 3 | windgap | The gallery has a hole in its boards and a seat of three drawers at the edge: from the seat the town lies underfoot with all its lamps. From the page's end of the gallery, looking level, one still sees only a few of them. Whoever jumps from the seat into the hole falls to the floor of the room. | judge |
-| 4 | flue | Ribbons stand up from the grating and show the air. Over their ends it is still a dark pipe for seventy metres. | touch |
+| 3 | windgap | Where one comes up the gallery's floor is a net: the town's lamps glow through it, and from the seat they lie open. Level, over the roller, one still sees only a few. Whoever jumps from the seat into the hole falls to the floor of the room. | judge |
+| 4 | flue | Six hoops of lamps, a colour each, with ribbons standing up from them, and thread on the slanting sides. From a landing one sees the next hoop and the ends of the last ribbons, seldom two hoops at once. The south and west sides are boards. | judge |
 | 5 | reacher | Small, quiet, right. One lamp too few on the hands. | touch |
-| 6 | beltfoot | Has its fluff, its walk and its light. The two belts read as one from the door on the gallery. | touch |
-| 7 | threadbridge | A gate of nine reels, two masts and their rags across the gap, a porch at the far end, and a valley with a viaduct behind it. The balcony's boards are still bare in the middle. | judge |
-| 8 | crabshelf | Places for the queue painted on the boards, strips of sun across them. The north-east corner is dim. | leave |
-| 9 | hoist | Old sheets under every landing, a colour a storey. | leave |
+| 6 | beltfoot | Scales as high as a house with a load of fleece, sun on the floor, five sacks and three windows over the way out. The scales do nothing. The north end of the floor is still only boards. | judge |
+| 7 | threadbridge | A gate of nine reels, two masts, a porch at the far end, and the great reel on its trestles in the balcony's back corner, out of the valley's way. | judge |
+| 8 | crabshelf | The carpet is whole and runs on into the walk down; five cords on bobbins fill the floor. One runs through the cords, only the bobbins stop one. The deck by the door is plain, the south-east corner dark. | judge |
+| 9 | hoist | The town at night, painted on the wall where one waits, with a bench before it. Its moon is over the picture unless one looks up. | judge |
 | 10 | spindles | A wood in leaf, with the sun on its floor. North of the frame it is only lamps. | leave |
-| 11 | washing | Whites and colours, turn about, and a walk round the end of every lane. In the shade the whites are grey. | leave |
-| 12 | run | The goods shaft has doors, a dial and a hatch; the beam is hung with cloth. The doors are barred and never open. The wall between them and the seal is plain boards. | judge |
-| 13 | counting | The desk is framed and painted at every end and has a home under it. The room's own walls are still one grey, and the drawers' insides plain. | judge |
-| 14 | highracks | Three streets, a bed in the wind, the sun behind the first stair. The top of the rows is empty for forty metres. | leave |
+| 11 | washing | A line of sleepers is the first thing one sees from the east door, and three more hang low from lane to lane. Slowly or crouching one wakes nobody; running, they go up in a flock, and the second time soon after wakes the Shears, if it is near her. She was seen to wake, not to strike. | judge |
+| 12 | run | The goods shaft is boarded up and chained, its cage gone, the rope broken. The hatch is a window. The wall between it and the seal is plain boards. | judge |
+| 13 | counting | Each wall has a painted dado of its own, over it the tallies. The boards above are still one brown, the drawers' insides plain. | judge |
+| 14 | highracks | One rack has fallen across the street: one goes over it on a plank with a line to hold, and under it between what rolled out. Half way along the tops an orange sail is laced from row to row: one can walk it, or jump on it and be thrown. | judge |
 | 15 | lowracks | Dark uprights, a pale walk, sun in strips, colour on the shelves. | leave |
 
 **Could be cut or joined:** `flue` is still the room one would miss least; its ways could leave from the Wind Gap.
@@ -36,6 +36,6 @@ Walked with the real hero through every room; looked level, up, down and back at
 Also: hoist, bare wall at the head (2,98,5, south); crabshelf, the green carpet is torn open at its first bend (-12,18,9).
 **Yes as they are:** turning, spindles, dowager, reacher. The rest: mend.
 
-## Mended after it, first phrase
+## Mended after it
 
-windgap, threadbridge, run and counting, for the same eye to look at again. From the Wind Gap the outsides of the Turning Stair and the Spindle Wood are put away (`AWAY`, `world/vistas/regions.ts`): they stood before the town. How far a room sees into the country is `clear` in its palette. Not begun: beltfoot, crabshelf, highracks, washing, hoist, flue.
+First windgap, threadbridge, run and counting, then beltfoot, crabshelf, highracks, washing, hoist and flue: for the same eye to look at again. From the Wind Gap the outsides of the Turning Stair and the Spindle Wood are put away (`AWAY`, `world/vistas/regions.ts`): they stood before the town. How far a room sees into the country is `clear` in its palette.

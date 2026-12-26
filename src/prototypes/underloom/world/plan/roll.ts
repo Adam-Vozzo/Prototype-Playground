@@ -15,7 +15,7 @@ const roll: RegionPlan = {
   box: { min: [-150, -230, 90], max: [90, -30, 230] },
   rooms: {
     outer: {
-      name: 'The Outside of It', role: 'way', mins: 4, secs: 14, palette: 'roll.out',
+      name: 'The Outside of It', role: 'way', mins: 4, secs: 14, palette: 'rollOuter',
       idea: 'In through a red seam and between two layers. On your left, woven, a crowd at a station. On your right the backs of the same people.',
       items: [{ id: 'ro-page-outer', kind: 'page', what: 'outer' }],
       life: { rubbing: 3 },

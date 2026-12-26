@@ -19,13 +19,22 @@ const held = frames.flatMap(([x, y, z], i) => {
 const back = [6, 5, 4, 3, 2, 1, 0].flatMap((i) => {
   const [x, y, z] = frames[i],
     [a, b, c] = i ? starts[i] : [30, 18, 11.4];
-  return [beat(6.2, 0.1, 0.17, i * 0.5), [(a + x) / 2, (b + y) / 2, (c + z) / 2, 'jump'], [a, b, c, 'jump']];
+  // Walk to the lip before jumping up. Jumping from the middle
+  // carries the player straight into the face of the next tread.
+  const how = i >= 4 ? '' : 'jump';
+  return [beat(6.2, 0.04, 0.08, i * 0.5), [(a + x) / 2, (b + y) / 2, (c + z) / 2, how], [a, b, c, how]];
 });
 
 export default {
+  // The two ends of the gold stripe line up in the first half of
+  // the stroke. Stand on fixed iron until the shoe has come back.
+  'reed.armfoot': {
+    're-arm>re-1': [[10, 0, 0.4], beat(10, 0, 0.23), [0.3, 0, 0.4], [0.3, 0, 14.4], 're-1'],
+    're-1>re-arm': [[0.3, 0, 0.4], beat(10, 0, 0.23), [10, 0, 0.4], [14.4, 0, -1], 're-arm'],
+  },
   'reed.batten': {
     're-2>re-3': [
-      [-34, 28, 10.4],
+      [-30, 28, 10.4],
       ...board(0, -27.4, -14),
       ...board(1, -9.8, 3),
       ...board(2, 7.8, 21),
@@ -34,7 +43,7 @@ export default {
       [25, 28, -0.4],
       [15, 14, -2.5, 'jump'],
       [8, 14, -2.5],
-      rings([[-3.6, 21, -3.6]], [-12, 11, -4.5]),
+      rings([[-1.2, 21, -3.6]], [-12, 11, -4.5]),
       [-20, 11, -4.5],
       [-28, 0, -10, 'jump'],
       're-3',
@@ -44,7 +53,7 @@ export default {
       [-26.7, 13, -9.7, 'climb'],
       [-22.6, 11, -5],
       [-8.8, 11, -4.5],
-      rings([[-3.6, 21, -3.6]], [8.6, 14, -2.5]),
+      rings([[-1.2, 21, -3.6]], [8.6, 14, -2.5]),
       [19.6, 14, -2.5],
       ...[4, 3, 2, 1, 0].map((i) => [21.6, 25.4 - i * 2.6, 0.6 - (i % 2) * 2.6, 'jump']),
       [25.4, 28, 0.6, 'jump'],
@@ -57,7 +66,7 @@ export default {
     ],
   },
   'reed.rowend': {
-    're-3>re-4': [[29.4, 18, 11.4], ...held, [3, 6.4, -8.4], rings([[9, 13, -8], [16.2, 12.4, -5]], [29.6, 0, -1]), 're-4'],
-    're-4>re-3': [[27.6, 0, -1], rings([[16.2, 12.4, -5], [9, 13, -8]], [1.4, 6.4, -10]), ...back, 're-3'],
+    're-3>re-4': [[29.4, 18, 11.4], ...held, [3, 6.4, -8.4], rings([[9, 13, -8], [16.2, 12.4, -5]], [29.6, 0, -1]), [30, 0, -1], 're-4'],
+    're-4>re-3': [[27.6, 0, -1], rings([[16.2, 12.4, -5], [9, 13, -8]], [1.4, 6.4, -10]), [1.4, 6.4, -10], ...back, 're-3'],
   },
 };

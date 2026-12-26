@@ -103,6 +103,16 @@ export const market: Shape = (m, r) => {
   for (let i = 0; i < 6; i++) tube(m, [band((i / 6) * tau, 14.3), [SKIRT.x + Math.cos((i / 6) * tau) * 0.5, 16.6, SKIRT.z + Math.sin((i / 6) * tau) * 0.5], [SKIRT.x, roof(SKIRT.x, SKIRT.z) + 0.2, SKIRT.z]], () => 0.07, deco({ tex: 'twist', tint: 0xf0c8b0, uv: 0.8 }), { n: 4 });
   for (const i of [1, 4]) tube(m, spline([band((i / 6) * tau, 14.2), [band((i / 6) * tau, 0)[0] * 1.3 - SKIRT.x * 0.3, 12.8, band((i / 6) * tau, 0)[2] * 1.3 - SKIRT.z * 0.3]], 4), () => 0.07, ribbon, { n: 4 });
 
+  // Another at the back, for whoever comes from the Cup: one end of it runs off along the skirt, downhill, the way round to the front.
+  const tied = at(0.585, 10.9, 0.3),
+    ends = [[0.6, 10.2], [0.63, 9.1], [0.66, 8.5], [0.69, 7.4], [0.72, 6.9], [0.75, 5.8], [0.78, 5.2], [0.81, 4]] as const;
+  m.at(tied[0], tied[1], tied[2], Math.PI / 2 + 0.36, () => {
+    for (const e of [-1, 1]) tube(m, spline([[0, 0, 0], [e * 0.9, 0.75, 0.2], [e * 1.9, 0.7, 0.1], [e * 1.8, -0.2, 0.15], [e * 0.8, -0.3, 0.2], [0, 0, 0.05]], 14), (t) => 0.13 + 0.16 * Math.sin(t * Math.PI), ribbon, { n: 5 });
+    tube(m, spline([[0, 0, 0.1], [0.4, -0.8, 0.4], [0.5, -1.7, 0.7]], 6), (t) => 0.12 + 0.12 * t, ribbon, { n: 5 });
+    m.lathe(0, -0.34, 0.1, [[0, 0.1], [0.15, 0.34], [0.5, 0.34], [0.66, 0.1]], 8, ribbon);
+  });
+  tube(m, spline([tied, ...ends.map(([u, y]) => at(u, y, 0.3))], 26), (t) => 0.13 + 0.17 * t, ribbon, { n: 5 });
+
   /* Lamps, on its hoops from one end to the other. */
   for (const [y, n] of [[5.5, 20], [8.1, 12]])
     for (let i = 0; i < n; i++) {
