@@ -19,6 +19,7 @@ export interface Rigging {
   shift(m: T.Matrix4, turn: number): void;
 }
 
+const DOWN = new T.Vector3(0, -1, 0);
 const BALL = 0.2; // the camera is a ball this big, so the near plane never reaches a wall
 const REST = 0.24; // pitch it settles to by itself
 const APART = 0.22; // radians between the hero and a foe on screen, so a hat never hides a jaw
@@ -242,7 +243,10 @@ export function makeCamera(game: Game): Rigging {
       at.x += (p.pos.x - at.x) * k;
       at.z += (p.pos.z - at.z) * k;
       const resting = p.grounded || p.move === 'ledge' || p.move === 'cling' || p.move === 'pole' || p.move === 'swim';
-      const want = resting ? p.pos.y - (p.stepped ?? 0) : clamp(level, p.pos.y - 1.5 + 1.1 * scale, p.pos.y + 0.25);
+      // Over a step higher than the one they left, that is their height now: the old one is inside it, and the picture would be of its top.
+      const under = resting ? null : g.solids.ray(spot.copy(p.pos).setY(p.pos.y + 0.4), DOWN, 2.6),
+        low = Math.max(p.pos.y - 1.5 + 1.1 * scale, under ? Math.min(p.pos.y, p.pos.y + 0.4 - under.distance) : -Infinity);
+      const want = resting ? p.pos.y - (p.stepped ?? 0) : clamp(level, low, p.pos.y + 0.25);
       level += (want - level) * damp(resting ? 9 : 20, dt);
       at.y += (level - at.y) * damp(resting ? 9 : 16, dt);
       // Never so far behind that the hero leaves the picture.

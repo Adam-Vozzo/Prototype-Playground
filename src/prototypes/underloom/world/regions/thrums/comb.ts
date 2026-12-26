@@ -133,7 +133,7 @@ function ribbon(m: Mason, pts: P[], w: number, side: P, tint: number, edge: numb
 }
 
 /** The short end of the ribbon, from where it is tied (`TIED`, in the room) down. */
-export const TIED: P = [9.6, 14.95, -1.3];
+export const TIED: P = [10.4, 14.95, -1.3];
 export function tail(m: Mason) {
   ribbon(m, Array.from({ length: 9 }, (_, i): P => [Math.sin(i * 0.9) * 0.2, -i * 0.42, i * 0.13]), 1.05, [0.25, 0, 0.95], 0x2f74c0, 0xfff1d4);
 }
@@ -198,6 +198,16 @@ export function combed(m: Mason, r: ShapeKit) {
     };
   // Hills of wool, and more hills.
   for (const [side, x, w, h, tint] of [['n', -8, 9, 13, 0xb48a80], ['n', 2, 10, 16.5, 0xae847c], ['n', 11, 7, 12, 0xb88e80], ['e', -12, 9, 12, 0xc09070], ['e', 3, 11, 10.6, 0xcc9664], ['e', 14, 8, 13, 0xd49a60], ['w', 13, 9, 11, 0xba8c78]] as const) shape(side, 0, h, round(x, 0, w, h), tint);
+  // More of it behind the comb's back, higher than one walks there.
+  shape('e', 0, 21, round(-10, 2, 10, 19), 0xba8c6c);
+  shape('e', 0, 17.5, round(-1, 2, 7, 15.5), 0xb08264);
+  // Somebody's chest of drawers, beside the way out.
+  shape('e', 0, 18.4, steady(3.6, 16.6), 0xc08a5c);
+  shape('e', 18.4, 19.2, steady(3, 17.2), 0xa87450);
+  for (const y of [1.2, 5.4, 9.6, 13.8]) {
+    shape('e', y, y + 3.7, steady(4.4, 15.8), 0xb07c54);
+    for (const z of [7.2, 13]) shape('e', y + 1.5, y + 2.2, steady(z - 0.35, z + 0.35), 0xf0c890);
+  }
   // The house the way out is a door of, with somebody in.
   shape('s', 0, 17.4, steady(-20, -1), 0xd89a5c);
   shape('s', 17.4, 21.6, (y) => [-20, -((y - 17.4) / 4.2) * 3.4], 0xc88a54);
@@ -271,7 +281,7 @@ export function combed(m: Mason, r: ShapeKit) {
   /* And what lies round the outside, in waves. */
   const low: [P, P, number, string?][] = [
     // Beside the door and over it: one comes in under them.
-    [[-12.9, 1.1, -2.2], [-12.7, 1.1, 3.5], 1.05, 'a'],
+    [[-12.5, 1.98, -2.2], [-12.4, 1.98, 3.2], 2, 'a'],
     [[-12.6, 2, 10.4], [-8.2, 1.9, 11.2], 1.9, 'b'],
     [[-12.4, 5.6, 1.2], [-12.2, 5.4, 11.6], 1.65, 'a'],
     // South west, three high.
@@ -318,7 +328,7 @@ export function combed(m: Mason, r: ShapeKit) {
     fluff([x - w / 2, y, z + d / 2 - 0.3], [x + w / 2 - 0.4, y, z + d / 2 - 0.3], 0.45);
     fluff([x - w / 2 + 0.3, y, z - d / 2], [x - w / 2 + 0.3, y, z + d / 2], 0.45);
   }
-  for (const [a, b] of [[[-1.6, 0, 1.6], [6.8, 0, 1.7]], [[-9.8, 0, 9.1], [-8, 0, 10]], [[-9.2, 0, 14.2], [4, 0, 14.8]], [[10.3, 0, 2.6], [10.3, 0, 14]], [[-11.5, 0, -2], [-11.5, 0, 3.4]]] as [P, P][]) fluff(a, b, 0.4, 1.3);
+  for (const [a, b] of [[[-1.6, 0, 1.6], [6.8, 0, 1.7]], [[-9.8, 0, 9.1], [-8, 0, 10]], [[-9.2, 0, 14.2], [4, 0, 14.8]], [[10.3, 0, 2.6], [10.3, 0, 14]], [[-10.6, 0, -2], [-10.6, 0, 3]]] as [P, P][]) fluff(a, b, 0.4, 1.3);
   // Four hairs of whoever it belonged to.
   for (const [a, b, e] of [[[-0.9, 3, -5.9], [3.4, 12.2, -4.1], [9, 9, -5.9]], [[2.8, 14, -5.9], [6, 9.4, -4], [13, 15, -5.8]], [[7, 12.8, 5.8], [3.6, 9.7, 7.6], [0.4, 10.6, 11.4]], [[4.6, 12.4, -13.8], [1.8, 9.6, -9], [5.6, 11.9, -7]]] as [P, P, P][]) c.tube(m, c.spline([a, b, e], 14), 0.035, { tex: 'plain', tint: 0xc05a2c, solid: false, cell: 99, glow: 0.3 }, { n: 3 });
 
@@ -336,8 +346,9 @@ export function combed(m: Mason, r: ShapeKit) {
       return [X + 0.1, Y + Math.sin(t * TAU) * -0.95 + q * 0.5, Z + s * (0.15 + q ** 0.8 * (s < 0 ? 2.9 : 2.5))];
     }), 1.1, [1, 0, 0], B, cream);
   }
+  // Both hang behind the rope as one comes to it, or whoever climbs would be hidden.
   // One end is short, and never quite still: that is `tail`, in `live`. The other has come down all the way one goes up, and lies on the floor there.
-  ribbon(m, [...c.spline([[X, Y - 0.2, Z - 0.3], [X - 0.3, Y - 2.6, Z - 0.2], [X - 0.2, 9.6, Z + 0.3], [X - 0.9, 7.85, Z + 1.1], [7.4, 7.72, -0.1], [6.6, 7.4, 0], [6.35, 6.3, 0.05], [6.1, 5.2, 0.1], [5.2, 4.98, 0.1], [3.6, 4.98, 0.05]], 34)], 1.05, [0.1, 0, 0.99], B, cream);
+  ribbon(m, [...c.spline([[X + 0.2, Y - 0.2, Z - 0.3], [X + 1.05, Y - 1.8, Z - 0.2], [X + 1.1, 9.8, Z + 0.3], [X + 0.6, 7.95, Z + 0.7], [X - 0.6, 7.72, Z + 1.2], [7.4, 7.72, -0.1], [6.6, 7.4, 0], [6.35, 6.3, 0.05], [6.1, 5.2, 0.1], [5.2, 4.98, 0.1], [3.6, 4.98, 0.05]], 34)], 1.05, [0.1, 0, 0.99], B, cream);
   ribbon(m, c.spline([[4, 4.99, -0.3], [3.6, 5, 0.4], [3.4, 4.75, 1.2], [3.3, 3.6, 1.62], [3.1, 2, 1.6], [2.9, 0.6, 1.7], [2.4, 0.12, 2.9], [1.6, 0.1, 4.4]], 24), 1.05, [0.99, 0, 0.12], B, cream);
   loft(m, [[Y - 0.6, 0.5, 0.7, X, Z], [Y - 0.3, 0.95, 1.1, X, Z], [Y + 0.3, 0.95, 1.1, X, Z], [Y + 0.6, 0.5, 0.7, X, Z]], { tex: 'rag', tint: 0x3f86d0, solid: false, double: true, cell: 99, glow: 0.5 }, { p: 3, n: 10 });
 
@@ -348,6 +359,13 @@ export function combed(m: Mason, r: ShapeKit) {
       wood: Coat = { tex: 'wetwood', tint: 0xa88868, solid: false, cell: 2 };
     for (const s of [-1, 1]) m.box(d.x + s * (d.w / 2 + 0.4), d.y, 0.15, 0.8, d.h + 0.2, 0.5, wood, 'nb');
     m.box(d.x, d.y + d.h + 0.1, 0.2, d.w + 2.2, 0.7, 0.7, wood, 'n');
+    // Its eaves, out over whoever stands there: dark against the pale of the house, on three brackets.
+    const dark: Coat = { ...wood, tint: 0x6e5444, double: true },
+      [y, l, e] = [d.y + d.h + 2.6, Math.max(-13.3, d.x - 6.5), Math.min(13.3, d.x + 6.5)];
+    m.quad([l, y - 1.2, 3.6], [e, y - 1.2, 3.6], [e, y + 0.9, 0], [l, y + 0.9, 0], dark);
+    m.quad([l, y - 1.45, 3.6], [e, y - 1.45, 3.6], [e, y - 1.2, 3.6], [l, y - 1.2, 3.6], { ...dark, tint: 0x8a6a54 });
+    m.quad([l, y - 1.45, 3.6], [l, y + 0.6, 0], [e, y + 0.6, 0], [e, y - 1.45, 3.6], { ...dark, tint: 0x5a4438 });
+    for (const x of [l + 0.6, d.x - d.w / 2 - 1.3, d.x + d.w / 2 + 1.3, e - 0.6]) c.beam(m, [x, y - 2.4, 0.1], [x, y - 1.1, 3], 0.26, 0.3, dark);
   });
 
   /* Somebody works here. */
