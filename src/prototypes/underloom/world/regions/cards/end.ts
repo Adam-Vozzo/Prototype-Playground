@@ -90,9 +90,10 @@ const yard: Shapes['yard'] = (m, r) => {
   for (const [x, z] of [[0, 8], [-8, 0], [0.5, -4], [-9, 10], [13.4, -5], [16.6, 10]]) r.mark('haunt', x, 0, z);
   for (const [x, y, z] of [[-2.6, 8.62, -13], [20.7, 10.12, -4], [-20.7, 13.62, 4]]) r.mark('perch', x, y, z);
   // The first time: one has its head in the paper, the other stands over it on one leg.
-  r.mark('jaw', 1.6, 0.02, -4.6, -0.5);
-  // It would rather have you than paper, and knows where the way is narrowest: across it under the sail, round, and
-  // back to meet you. Its lunge only takes who comes straight at it.
+  r.mark('jaw', 2, 0.02, 1.2, -0.9);
+  // It would rather have you than paper: right across in front of you, a look over its shoulder, and on to where the way is narrowest, under the
+  // sail and back to meet you. Its lunge only takes who comes straight at it; whoever runs flat out is past before it has turned.
+  r.mark('cut', 4.4, 0.02, -5.6, 2.6);
   r.mark('gap', 9.4, 0.02, -6.4, -1.3);
   r.mark('mouth', 8.2, 0.02, -5.8, -1.3);
   r.mark('heron', -2.6, 8.62, -13, 0.1);
@@ -132,7 +133,6 @@ const blanks: Shapes['blanks'] = (m, r) => {
     floor: { ...folded, tint: 0xd7e4ff, glow: 0.37 }, coat: folded, piers: false, lid: false,
     south: { wins: [{ at: -10, y: 13, w: 3, h: 11, open: true }, { at: 4, y: 13, w: 3, h: 11, open: true }] },
   });
-  for (const x of [-10, 4]) m.clip(x, 13, 13.72, 3, 11, 0.12);
   r.ceiling(clean);
   r.mist(0, 0, 0, 38, 28, 30, 0xe2ebff, 0.008);
   r.mark('spawn.ca-11', -13.82, 2.02, -0.7, 1.46);
@@ -179,7 +179,9 @@ const blanks: Shapes['blanks'] = (m, r) => {
   r.mark('item:ca-page-blanks', -3, 9.1, 10.4);
   r.mark('heart', 0, 1.6, 3);
   // The stairs to the page are just less of the next cloth.
+  tall(-2.3, 5.1, 1.7, 1.9, 1.2);
   tall(-0.2, 5.8, 2.6, 2.6, 2.4);
+  tall(1.55, 5.2, 1.3, 1.7, 3.6);
   tall(2.8, 7.4, 2.6, 2.6, 4.8);
   tall(0, 8.05, 1.9, 1.5, 6.9);
   // A marker hangs out of the page stack, just above the last jump.
