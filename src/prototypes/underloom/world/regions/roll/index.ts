@@ -170,7 +170,7 @@ const rooms: Lives = {
   async rubbings(r) {
     const won = () => r.item('ro-notion-partner', r.mark('ro-notion-partner').at);
     if (r.get('danced')) won();
-    r.read('ro-set', r.p(3.4, 1, 9), { title: 'The Long Dance', sort: 'TWO LINES OF SIX', tone: 'use', text: 'Eleven of them. There is a place chalked in gilt at the bottom of the set, and nobody in it. They won’t go on while they are looked at.' }, 1.6);
+    r.read('ro-set', r.marks('place')[0].at.clone().setY(r.p(0, 1, 0).y), { title: 'The Long Dance', sort: 'TWO LINES OF SIX', tone: 'use', text: 'Eleven of them. There is a place chalked in gilt at the bottom of the set, and nobody in it. They won’t go on while they are looked at.' }, 1.6);
     await r.breath();
     dance(r, r.marks('place'), won);
     // Out there is the town, and it is evening in it.

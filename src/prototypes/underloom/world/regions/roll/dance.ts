@@ -20,7 +20,7 @@ export const rubbings: Shape = (m, r) => {
     eye: P = [MID.x, 4, MID.z],
     door = Object.values(r.doors).find((d) => d.face === 'w')!.at[2];
   r.walls({ ...cloth, tint: 0x4c1c2c }, { reveal: { ...k.edge, tint: 0xd89098 } });
-  r.floor({ ...cloth, tint: 0xf0a4a8 });
+  r.floor({ ...cloth, tint: 0xc08c98 });
   r.ceiling({ tex: 'plain', tint: 0x14080c, solid: 'cloth', foot: 0, cell: 8 });
   beam(m, r);
 
@@ -144,7 +144,7 @@ export const rubbings: Shape = (m, r) => {
       line = [p(0, r0), p(-w * 0.8, mix(r0, r1, 0.4)), p(-w, mix(r0, r1, 0.72)), p(-w * 0.45, mix(r0, r1, 0.96)), p(0, r1 * 0.965), p(w * 0.45, mix(r0, r1, 0.96)), p(w, mix(r0, r1, 0.72)), p(w * 0.8, mix(r0, r1, 0.4))];
     for (let i = 1; i < 7; i++) m.tri(line[0], line[i], line[i + 1], felt(tint));
   };
-  const leaves = [[9.8, 5.4, 12, 0x9c3450], [8.4, 3.8, 12, 0xd8687c], [6.2, 2.4, 10, 0x8c2844], [4.4, 1.2, 8, 0xf0a0a0], [2.6, 0, 6, 0xa83450]] as const;
+  const leaves = [[9.8, 5.4, 12, 0x683040], [8.4, 3.8, 12, 0x8c4858], [6.2, 2.4, 10, 0x5c2438], [4.4, 1.2, 8, 0xa87478], [2.6, 0, 6, 0x702c40]] as const;
   leaves.forEach(([r1, r0, n, tint], j) => {
     for (let i = 0; i < n; i++) petal(((i + (j % 2) / 2) / n) * tau, (PI / n) * 0.96, r0, r1, 0.014 + j * 0.008, tint);
   });
@@ -153,7 +153,7 @@ export const rubbings: Shape = (m, r) => {
       p = (e: number, q: number): P => [MID.x + Math.cos((e / n) * tau) * q, y, MID.z - Math.sin((e / n) * tau) * q];
     for (let e = 0; e < n; e++) m.quad(p(e, q0), p(e, q1), p(e + 1, q1), p(e + 1, q0), coat);
   };
-  (hoop(10.3, 10.55, 0.014, deco({ tex: 'plain', tint: 0xf0c070, glow: 0.2 })), hoop(13, 13.9, 0.014, felt(0xa83c58)), hoop(14.15, 14.3, 0.014, deco({ tex: 'plain', tint: 0xf0c070, glow: 0.16 })));
+  (hoop(10.3, 10.55, 0.014, deco({ tex: 'plain', tint: 0xf0c070, glow: 0.2 })), hoop(13, 13.9, 0.014, felt(0x6c3040)), hoop(14.15, 14.3, 0.014, deco({ tex: 'plain', tint: 0xf0c070, glow: 0.16 })));
 
   // The band's end: a step up, their stands, a drum.
   slab(m, -6, -20.6, 6, -16.8, 0.8, 0.8, { open: 'n', top: { ...cloth, tint: 0xc4707c } });
@@ -174,10 +174,20 @@ export const rubbings: Shape = (m, r) => {
   // Light from the street, on the top step.
   m.lamp(0.3, 5, 19, 0xffc070, 9, 1.8);
 
-  r.mark('spawn.ro-2', -14.6, 0.02, 1.2, PI / 2 + 0.2);
+  r.mark('spawn.ro-2', -16.4, 0.02, -1.7, PI / 2);
   r.mark('spawn.ro-3', 0.3, 2.02, 17.2, PI);
-  // The set: two lines of six, facing, from the band's end down to the steps.
-  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) r.mark('place', s * 3.4, 0, -11 + i * 4, s * -0.85);
+  // The set: two lines of six, facing. From the band's end it comes down the room and bends round to whoever stands in the door from the station: one looks up between them, and the place
+  // that is free is the nearest of all. In the order they go round in: up the one line, and down the other.
+  const mid = spline([[0.6, 0, -12.2], [0.2, 0, -6.6], [-2, 0, -2.6], [-6, 0, -1.7], [-10.4, 0, -1.7]], 60),
+    place = (i: number, s: number) => {
+      const j = i * 12,
+        [a, b] = [mid[Math.max(0, j - 1)], mid[Math.min(60, j + 1)]],
+        l = Math.hypot(b[0] - a[0], b[2] - a[2]),
+        [dx, dz] = [(b[0] - a[0]) / l, (b[2] - a[2]) / l];
+      r.mark('place', mid[j][0] + dz * 2.9 * s, 0, mid[j][2] - dx * 2.9 * s, Math.atan2(dx, dz) - s * 0.85);
+    };
+  for (let i = 5; i >= 0; i--) place(i, 1);
+  for (let i = 0; i < 6; i++) place(i, -1);
   r.mark('band', 0, 0.8, -17, 0);
   put(r, 'ro-notion-partner', 0, 0.2, -14.4);
   for (const [x, z] of [[-14, -8], [14, -8], [-14, 6], [14, 6], [-10, 0], [10, 0]]) r.mark('rubbing', x, 0, z);

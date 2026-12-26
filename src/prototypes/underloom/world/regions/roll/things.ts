@@ -120,11 +120,9 @@ export function press(r: Room, at: Mark, turn: number, nip: number) {
 export function dance(r: Room, places: Mark[], won: () => void): Crowd {
   const { game: g } = r,
     n = places.length,
-    // Up the one line and down the other, as sets go: 0 is the bottom of the east line, and the gap begins there.
-    west = places.filter((q) => local(r, q)[0] < 0).sort((a, b) => b.at.z - a.at.z),
-    east = places.filter((q) => local(r, q)[0] > 0).sort((a, b) => b.at.z - a.at.z),
-    line = [...east, ...west.reverse()],
-    top = east.length - 1,
+    // Up the one line and down the other, as sets go, and so the marks are made: 0 is the bottom of the first line, and the gap begins there.
+    line = places,
+    top = n / 2 - 1,
     crowd = woven(r, line.slice(1).map((q, i) => ({ at: q.at, yaw: q.yaw, act: 'dance' as const, kind: (i * 3) % 8, size: 1.02 }))),
     at = crowd.all.map((_, i) => i + 1);
   let gap = 0,
@@ -132,8 +130,10 @@ export function dance(r: Room, places: Mark[], won: () => void): Crowd {
     danced = r.get('danced') ? 99 : 0,
     t = 0,
     ring = 0;
-  // Where the empty place is: two footprints in gilt on the floor.
+  // Where the empty place is: two footprints in gilt on the floor, and the floor dark round them, or the rose would shout them down.
   const print = r.m.part(() => {
+    const on = (i: number, R: number, y: number): P => [Math.sin((i / 18) * tau) * R, y, Math.cos((i / 18) * tau) * R];
+    for (let i = 0; i < 18; i++) r.m.tri([0, 0, 0], on(i, 1.5, 0), on(i + 1, 1.5, 0), loose('plain', 0x180c14));
     for (const s of [-1, 1]) r.m.box(s * 0.22, 0, 0, 0.2, 0.02, 0.5, loose('plain', 0xf0c868, { glow: 0.55 }));
     for (let i = 0; i < 20; i++) {
       const a = (i / 20) * tau;
