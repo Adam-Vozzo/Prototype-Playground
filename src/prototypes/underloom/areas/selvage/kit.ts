@@ -39,6 +39,18 @@ export const trim: Coat = { ...oak, solid: false };
 const glass: Coat = { tex: 'sv-town', solid: false, double: true, cell: 9 };
 const cloth: Coat = { tex: 'sv-cut', glow: 0.3, solid: false, double: true, sway: true, cell: 9 };
 
+/** What falls on a thing in these streets, taken over all of them. */
+const air = new T.Color(1.02, 0.54, 0.35);
+/**
+ * For wire, brackets and cord: nobody sees which side of them is lit, yet each of their corners asks the sky, the sun and every lamp
+ * about. So their light is painted on with their colour. `k`: more of it, right under a lamp.
+ */
+export function drawn(c: Coat, k = 1): Coat {
+  const t = new T.Color(c.tint ?? 0xffffff),
+    g = c.glow ?? 0;
+  return { ...c, tint: t.setRGB(...([t.r * (air.r * k * (1 - g) + g), t.g * (air.g * k * (1 - g) + g), t.b * (air.b * k * (1 - g) + g)].map((v) => Math.min(1, v)) as P)).getHex(), glow: 1 };
+}
+
 /* ---------- what the Kit leaves for others ---------- */
 
 /**
@@ -161,6 +173,7 @@ export class Kit {
     const { m } = this,
       n = Math.max(2, Math.min(8, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 1.6 + sag * 2))),
       len = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1,
+      c: Coat = drawn({ solid: false, cell: 9, ...coat }),
       [sx, sz] = [(-(b[2] - a[2]) / len) * r, ((b[0] - a[0]) / len) * r],
       at = (t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t],
       ring = (t: number): P[] => {
@@ -170,7 +183,7 @@ export class Kit {
     for (let i = 0; i < n; i++) {
       const p = ring(i / n),
         q = ring((i + 1) / n);
-      for (let j = 0; j < 3; j++) m.quad(p[j], p[(j + 1) % 3], q[(j + 1) % 3], q[j], { solid: false, cell: 9, ...coat });
+      for (let j = 0; j < 3; j++) m.quad(p[j], p[(j + 1) % 3], q[(j + 1) % 3], q[j], c);
       if (hold) m.hold(at(i / n), at((i + 1) / n), 'cable');
     }
   }
@@ -450,7 +463,7 @@ export class Kit {
       // Each hangs by a loop and has turned its own way, so that they are flags from under the line as well as from beside it.
       m.at(...p(t), go + (i % 2 ? 0.75 : -0.95), () => m.quad([0.05, -s, 0.08], [0.05, -s, 0.08], [w, -0.02, 0], [-w, -0.02, 0], red, [[0.5, 0], [0.5, 0], [1, 1], [0, 1]]));
     }
-    for (const q of [a, b]) m.lathe(q[0], q[1] - 0.09, q[2], [[0, 0.05], [0.05, 0.1], [0.14, 0.1], [0.19, 0.05]], 6, { tex: 'rope', tint: 0xa8452f, solid: false, cell: 9 });
+    for (const q of [a, b]) m.lathe(q[0], q[1] - 0.09, q[2], [[0, 0.05], [0.05, 0.1], [0.14, 0.1], [0.19, 0.05]], 6, drawn({ tex: 'rope', tint: 0xa8452f, solid: false, cell: 9 }));
   }
   /** Window with frame and sill. `lit` kinds: lit, home, reader, shop. */
   window(x: number, y: number, w: number, h: number, kind = 'dark', o: { shutters?: boolean; box?: boolean; hood?: boolean; cast?: number } = {}) {
@@ -543,14 +556,14 @@ export class Kit {
     const m = this.m,
       h = w * 0.27,
       c: Coat = { ...glass, double: true };
-    this.beam([x, y + h + 0.16, 0], [x, y + h + 0.16, out + w + 0.1], 0.07, 0.07, { tex: 'iron', tint: tint.iron, solid: false });
+    this.beam([x, y + h + 0.16, 0], [x, y + h + 0.16, out + w + 0.1], 0.07, 0.07, drawn({ tex: 'iron', tint: tint.iron, solid: false }));
     for (const [z0, z1, dx] of [
       [out, out + w, 0.035],
       [out + w, out, -0.035],
     ])
       m.quad([x + dx, y, z1], [x + dx, y, z0], [x + dx, y + h, z0], [x + dx, y + h, z1], c, cell(name));
     for (const z of [out + 0.15, out + w - 0.15]) m.bar(
-      [x, y + h, z], [x, y + h + 0.16, z], 0.02, { tex: 'iron', tint: 0x2a241e, solid: false }, 3
+      [x, y + h, z], [x, y + h + 0.16, z], 0.02, drawn({ tex: 'iron', tint: 0x2a241e, solid: false }), 3
     );
   }
   /** Board flat over a shop. */
@@ -596,9 +609,9 @@ export class Kit {
       const q = x + (s * w) / 2;
       this.beam(
         [q, y - drop - 1.1, 0.03], [q, y - drop - 0.03, out - 0.05], 0.05, 0.05,
-        { tex: 'iron', tint: tint.iron, solid: false }, 'tb'
+        drawn({ tex: 'iron', tint: tint.iron, solid: false }), 'tb'
       );
-      this.beam([q, y, 0], [q, y - drop, out], 0.05, 0.05, { tex: 'iron', tint: tint.iron, solid: false }, 'tb');
+      this.beam([q, y, 0], [q, y - drop, out], 0.05, 0.05, drawn({ tex: 'iron', tint: tint.iron, solid: false }), 'tb');
     }
     this.beam([x - w / 2, y - drop, out], [x + w / 2, y - drop, out], 0.06, 0.06, trim, 'tb');
   }
@@ -635,14 +648,14 @@ export class Kit {
       p(i / n, h), p((i + 1) / n, h), p((i + 1) / n, 0), p(i / n, 0), cloth, uv
     );
   }
-  /** Bell-shaped lamp on `drop` metres of chain. Lights the walls, glows, and swings. */
-  lantern(x: number, y: number, z: number, o: { drop?: number; radius?: number; power?: number; size?: number; color?: number } = {}) {
+  /** Bell-shaped lamp on `drop` metres of chain. Lights the walls, glows, and swings. `lone: false`: it hangs beside another, and that one throws the light of both. */
+  lantern(x: number, y: number, z: number, o: { drop?: number; radius?: number; power?: number; size?: number; color?: number; lone?: boolean } = {}) {
     const m = this.m,
       drop = o.drop ?? 0.3,
       s = (o.size ?? 1) * HAND,
       color = o.color ?? tint.lamp;
     this.hooks.lamp(m, x, y, z, drop, s, this.r() * 9);
-    this.light(x, y - drop - 0.36 * s, z, color, o.radius ?? 7, o.power ?? 1);
+    if (o.lone !== false) this.light(x, y - drop - 0.36 * s, z, color, o.radius ?? 7, o.power ?? 1);
     return this.halo(x, y - drop - 0.36 * s, z, color, 2.4 * s, 0.62 * Math.min(1, 0.4 + 0.65 * (o.power ?? 1)));
   }
   /** Iron lamp post: a crochet hook stuck in the deck with a bell on it. */
@@ -656,7 +669,7 @@ export class Kit {
         [0, 0.4, 0], [0, h - 0.5, 0], [0, h - 0.08, 0.12], [0, h + 0.14, 0.42], [0, h + 0.06, 0.74], [0, h - 0.16, 0.8]
       ];
       m.bar(pts[0], pts[1], 0.075, c, 5, 0.06);
-      tube(m, pts.slice(1), 0.057, c, { n: 4 });
+      tube(m, pts.slice(1), 0.057, drawn(c, 1.25), { n: 4 });
       m.hold([0, 0.6, 0], [0, h - 0.4, 0], 'pole');
       this.lantern(0, h - 0.14, 0.8, { drop: 0.12, radius: o.radius ?? 8.5, power: o.power ?? 1.15, size: 1.15 });
     });
@@ -664,7 +677,7 @@ export class Kit {
   /** Lamp on a wall bracket, in a face frame. */
   wallLamp(x: number, y: number, o: { out?: number; radius?: number; power?: number } = {}) {
     const out = o.out ?? 0.6,
-      c: Coat = { tex: 'iron', tint: 0x6a6258, solid: false, cell: 9 };
+      c = drawn({ tex: 'iron', tint: 0x6a6258, solid: false, cell: 9 }, 1.4);
     this.beam([x, y, 0], [x, y + 0.08, out], 0.05, 0.05, c);
     this.beam([x, y - 0.35, 0], [x, y + 0.04, out * 0.6], 0.04, 0.04, c, 'tb');
     this.lantern(x, y + 0.05, out, { drop: 0.1, radius: o.radius ?? 7, power: o.power ?? 1, size: 0.9 });
