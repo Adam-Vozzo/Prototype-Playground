@@ -1,6 +1,8 @@
 /** The Cards, where the machines are: the Press, the Hall of Holes, the Laced Stair and the Chain Drive. */
+import type { Mason } from '../../../areas/mason';
 import type { Shapes } from '../../types';
-import { around, beam, board, c, climb, deck, deco, iron, k, LAMP, lip, oak, pages, panel, paper, parquet, rail, shell, tau, tube, WHITE, type Coat, type P } from './hall';
+import { drape } from '../../kits/line';
+import { around, beam, board, c, climb, deck, deco, iron, k, LAMP, lip, mix, oak, pages, panel, paper, parquet, rail, shell, tau, tube, WHITE, type Coat, type Kit, type P } from './hall';
 import { scraps } from './cliffs';
 import { laced } from '../../../player/holds';
 import { cards } from './pattern';
@@ -260,8 +262,11 @@ const lacestair: Shapes['lacestair'] = (m, r) => {
 
 /* ---------- The Chain Drive ---------- */
 
-/** Links on a chain round two wheels in the plane z: up on the west, down on the east. */
-export const LINK = { x: 0, z: -4, R: 10, low: 12, high: 44, n: 11, speed: 2.6, size: [3, 2.8] as [number, number] };
+/**
+ * Links on a chain round two wheels in the plane z: up on the west, down on the east. It moves on by exactly one link at a time, and where one of
+ * them stands (`first`, metres along from the lowest point) the next one will: at the brass plate, at either landing, and level with the way off.
+ */
+export const LINK = { x: 0, z: -4, R: 10, low: 12, high: 44, n: 8, first: 4, size: [3, 2.8] as [number, number] };
 /** Where the k-th part (0..1) of the way round is, from the lowest point, going up on the west side: the floor of the link. */
 export function linkAt(t: number): P {
   const L = LINK,
@@ -282,6 +287,47 @@ export function linkAt(t: number): P {
 }
 export const LOOP = 2 * (LINK.high - LINK.low) + 2 * PI * LINK.R;
 
+/**
+ * What the ride goes by, on the wall one faces: first where the oilers live, level with the first halt; then what the whole library is being fed,
+ * lit from behind; then the cloth off a bale and the day outside.
+ */
+function ascent(m: Mason, r: Kit, z0: number) {
+  const teal: Coat = { tex: 'felt', tint: 0x1fb9a3, glow: 0.42, solid: false, cell: 99, double: false },
+    warm: Coat = { ...panel, tint: 0xffc48a, glow: 0.8, cell: 4 };
+  // Sixteen metres up: a floor on brackets, a papered corner, a table laid for one. The curtain is drawn back on the side one comes past.
+  const [x0, x1, y, z] = [-17.4, -6.4, 15.9, z0 + 4];
+  deck(m, x0, z0, x1, z, y, { wall: 'n', rail: 's' });
+  m.box((x0 + x1) / 2, y, z0 + 0.06, x1 - x0 - 0.3, 4.7, 0.12, warm, 'nb');
+  for (const x of [x0 + 0.2, x1 - 0.2]) {
+    m.box(x, y, z - 0.2, 0.34, 4.8, 0.34, { ...oak, tint: 0xd79b6c, glow: 0.2 }, 'b');
+    m.box(x, y + 4.5, (z0 + z) / 2, 0.3, 0.34, z - z0, deco({ ...oak, tint: 0xd79b6c, glow: 0.2 }));
+  }
+  m.box((x0 + x1) / 2, y + 4.8, z - 0.2, x1 - x0 + 0.3, 0.36, 0.42, deco({ ...oak, tint: 0xd79b6c, glow: 0.24 }));
+  const curtain = (from: number, to: number, tie: number) => drape(m, 9, 7, (u, v) => {
+    const pull = Math.sin(Math.min(1, (1 - v) * 1.6) * PI * 0.5);
+    return [mix(mix(from, to, u), mix(tie - 0.32, tie + 0.32, u), pull * (0.86 - 0.3 * Math.max(0, 0.36 - v))), y + 0.34 + v * 4.3, z - 0.32 + 0.13 * Math.sin(u * 21)];
+  }, teal, { wide: 3, high: 4.4 });
+  curtain(x0 + 0.4, x0 + 3.7, x0 + 0.8);
+  curtain(x1 - 2.6, x1 - 0.4, x1 - 0.8);
+  k.desk(m, r, -11.6, y, z0 + 1.1, {});
+  k.drawers(m, -15.4, y, z0 + 0.12, 2.6, 2.2, { deep: 0.7 });
+  m.lamp(-12, y + 2.4, z0 + 2.6, 0xffb765, 8, 2.4);
+  m.box(-8.4, y + 1.9, z0 + 0.32, 2.4, 0.1, 0.5, deco(oak));
+  for (const [i, h] of [0.5, 0.34, 0.62, 0.44].entries()) m.lathe(-9.3 + i * 0.58, y + 2, z0 + 0.34, [[0, 0.15], [h * 0.7, 0.17], [h, 0.08]], 7, deco({ tex: 'brass', tint: [0xffd18c, 0xdf8f55, 0xffc070, 0xcf9a62][i], glow: 0.4 }));
+  c.lamp(m, r, -11.6, y + 4.6, z0 + 2.2, { kind: 'hang', drop: 1.1, color: 0xffb765, reach: 13, power: 3, size: 2 });
+  // Between the two halts: the card all this is for, as high as a house, and the lamps behind it.
+  board(m, r, { id: 'fed', rows: ['xx.x..xx', '.xxx.xx.', 'x.xx.x.x', '..x.xx.x', 'xxx..x.x', 'x..xx.xx', '.xx.x.x.'] }, -9.4, 23.3, z0 + 0.02, 0, 9.4, { h: 8.2 });
+  // Past the second: a bale undone. It has fallen from the beam past the window, and nobody has taken it in.
+  m.box(-13.4, 47.2, z0 + 0.5, 9, 0.5, 0.6, deco(oak), 'n');
+  for (const [x, w, to, lag] of [[-16.6, 1.7, 33.6, 0], [-9.7, 2.6, 35.2, 2]]) {
+    drape(m, 8, 12, (u, v) => {
+      const down = 1 - v;
+      return [x + (u - 0.5) * w * (1 - 0.3 * Math.sin(down * PI)) + 0.3 * Math.sin(down * 5 + lag) * down, mix(47.9, to, down) + 0.4 * Math.sin(u * 4 + lag) * down, z0 + 0.86 + 0.16 * Math.sin(u * 17 + lag) + 0.3 * down * down];
+    }, teal, { wide: w, high: 13 });
+  }
+  m.lamp(-13, 41, z0 + 2.6, 0xe4f0ff, 15, 3);
+}
+
 const chain: Shapes['chain'] = (m, r) => {
   const [x0, x1, z0, z1] = [-r.w / 2 + 0.6, r.w / 2 - 0.6, -r.d / 2 + 0.6, r.d / 2 - 0.6];
   // High slots put a cool edge on the back of the case. Keep the lamps
@@ -289,8 +335,9 @@ const chain: Shapes['chain'] = (m, r) => {
   shell(m, r, {
     floor: { ...parquet, tint: 0x9b9ab9 }, coat: { ...panel, cell: 5, tint: 0x6c8abf, glow: 0.16 },
     west: { wins: [{ at: 6, y: 20, w: 2.2, h: 10 }, { at: 6, y: 52, w: 2.2, h: 6 }] },
-    south: { shelves: [6, 20] },
+    south: { shelves: [6, 20] }, north: { wins: [{ at: -13.4, y: 36.6, w: 4.2, h: 9.4 }] },
   });
+  ascent(m, r, z0);
   r.mist(0, 0, 0, 46, 60, 32, 0x566ca4, 0.005);
   r.mark('spawn.ca-9', 16.6, 0.02, 9.4, -2.22);
   r.mark('spawn.ca-10', -7.5, 0.02, 9.3, 2.62);

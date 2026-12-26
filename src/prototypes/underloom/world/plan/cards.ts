@@ -15,12 +15,12 @@ const cards: RegionPlan = {
   box: { min: [-90, 120, -260], max: [90, 240, -90] },
   rooms: {
     ear: {
-      name: 'The Ear', role: 'way', mins: 3, secs: 12,
+      name: 'The Ear', role: 'way', palette: 'cardsEar', mins: 3, secs: 12,
       idea: 'A spiral made of card, that you walk into the way a sound does. Whatever you do on the way in, you hear it played back further on.',
       life: { chorister: 1 },
     },
     canyon: {
-      name: 'Pasteboard Canyon', role: 'way', mins: 5, secs: 20,
+      name: 'Pasteboard Canyon', role: 'way', palette: 'cardsCanyon', mins: 5, secs: 20,
       idea: 'Cards forty metres tall, hung edge-on. From in front, walls; from the side, nothing at all. The same is true of what lives here.',
       items: [{ id: 'ca-lint-1', kind: 'lint', what: 90, needs: 'bias|bell' }],
       life: { deckle: 2 },
@@ -39,25 +39,25 @@ const cards: RegionPlan = {
       items: [{ id: 'ca-page-copy', kind: 'page', what: 'copyists' }],
     },
     press: {
-      name: 'The Press', role: 'test', mins: 5, secs: 16,
+      name: 'The Press', role: 'test', palette: 'cardsPress', mins: 5, secs: 16,
       idea: 'A floor that is stamped, in rows, to a card you can read on the wall if you stop and read it.',
       items: [{ id: 'ca-notion-metro', kind: 'notion', what: 'metronome' }],
       life: { punch: 4 },
     },
     holes: {
-      name: 'The Hall of Holes', role: 'test', mins: 6, secs: 16,
+      name: 'The Hall of Holes', role: 'test', palette: 'cardsHoles', mins: 6, secs: 16,
       idea: 'Light through punched card falls as a floor of white squares, and holds. Turn the lamp, change the card, and lay your own road.',
       items: [{ id: 'ca-spool-holes', kind: 'spool' }],
       life: { linkman: 1 },
       staged: [{ who: 'linkman', at: 'waits', does: [{ act: 'wait' }], minds: 10 }],
     },
     lacestair: {
-      name: 'The Laced Stair', role: 'shaft', mins: 5, secs: 20, bed: 'laces',
+      name: 'The Laced Stair', role: 'shaft', palette: 'cardsStair', mins: 5, secs: 20, bed: 'laces',
       idea: 'Cards laced edge to edge, passing up through the roof one leaf at a time. Step on as they come by; they are not going to wait.',
       life: { deckle: 1, punch: 1 },
     },
     yard: {
-      name: 'Deckle Yard', role: 'fight', mins: 5, secs: 16, open: true,
+      name: 'Deckle Yard', role: 'fight', palette: 'cardsYard', mins: 5, secs: 16, open: true,
       idea: 'Offcuts, folding themselves up into something with a jaw. Keep walking round them. They only have two sides.',
       items: [{ id: 'ca-notion-tape', kind: 'notion', what: 'tape' }],
       life: { deckle: 4, shuttlejaw: 1, shears: 1 },
@@ -94,7 +94,7 @@ const cards: RegionPlan = {
       items: [{ id: 'ca-pocket-read', kind: 'pocket', needs: '#reader' }],
     },
     lastcard: {
-      name: 'The Last Card', role: 'story', mins: 5, secs: 10,
+      name: 'The Last Card', role: 'story', palette: 'cardsLast', mins: 5, secs: 10,
       idea: 'One card, in a frame. It has a single hole in it, in the middle, the shape of a pair of scissors. The back is blank, and nobody had looked.',
       items: [{ id: 'unpick', kind: 'stitch', what: 'unpick', needs: '#reader' }],
     },

@@ -351,11 +351,15 @@ export function paternoster(r: Room) {
 /* ---------- the Chain Drive ---------- */
 
 export function drive(r: Room) {
-  const { n, size, speed } = LINK,
-    read = reading(r, cards.chain, [5, 3], { pace: 1 });
-  // Afterwards it stands where it is, and goes from one blow to the next.
-  let at = r.game.time * speed * 0.75,
-    pace = 0,
+  const { n, size } = LINK,
+    read = reading(r, cards.chain, [5, 3], { pace: 1 }),
+    // Three columns to go one link further, one to stand; soft at either end, so that nobody is thrown off.
+    [going, soft] = [3, 0.34],
+    top = 1 / (going - soft),
+    far = (u: number) => (u <= 0 ? 0 : u < soft ? (top * u * u) / (2 * soft) : u > going - soft ? 1 - (top * (going - u) ** 2) / (2 * soft) : top * (u - soft / 2));
+  // `at` is in links. Afterwards it stands, and goes from one blow to the next, and always stops where one can get on.
+  let at = Math.floor(r.game.time / STEP / 4),
+    into = 0,
     run = r.get('run') > 0;
   r.off(
     r.game.bus.on('hit', ({ target }) => {
@@ -398,19 +402,19 @@ export function drive(r: Room) {
     return part.node;
   });
   const put = () => {
-    parts.forEach((q, i) => r.m.place(q, ...linkAt(at / LOOP + i / n)));
+    const s = LINK.first + ((at + far(into)) * LOOP) / n;
+    parts.forEach((q, i) => r.m.place(q, ...linkAt(s / LOOP + i / n)));
     // Up on the west side: the top goes east.
-    for (const w of wheels) w.rotation.z = -at / LINK.R;
+    for (const w of wheels) w.rotation.z = -s / LINK.R;
   };
   put();
   r.every((dt) => {
-    const goes = free(r) ? run : read.on(0),
-      was = pace;
-    pace = near(pace, goes ? speed : 0, dt * 5);
-    if (pace && !was && here(r)) r.game.sound.play('lift.start', marks(r, 'wheel')[0].at, { gain: 0.6, pitch: 0.7 });
-    if (!pace) return;
-    at += pace * dt;
-    put();
+    const was = into;
+    if (!free(r)) into = read.on(0) ? read.t % 4 : 0;
+    else if (into > 0 || run) into += dt / STEP;
+    if (into >= going || (was > 0 && !into)) (at++, (into = free(r) ? -1 : 0));
+    if (into > 0 && was <= 0 && here(r)) r.game.sound.play('lift.start', marks(r, 'wheel')[0].at, { gain: 0.6, pitch: 0.7 });
+    if (into !== was) put();
   });
 }
 
