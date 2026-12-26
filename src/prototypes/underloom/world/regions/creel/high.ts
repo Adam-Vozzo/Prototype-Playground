@@ -270,7 +270,7 @@ const shapes: Shapes = {
     // Under the gallery's edge a piece of it is out, as wide as the boards that are out up there.
     const [gone, low] = [[-5.6, 0.75], top - 4.6];
     r.wall('s', { ...walling, cell: 4 }, { to: low });
-    for (const [a, b] of [[-14, gone[0]], [gone[1], 14]]) panel(m, r, 's', a, b, low, top, { ...walling, cell: 4 });
+    for (const [a, b] of [[-14, -13.2], [gone[1], 14]]) panel(m, r, 's', a, b, low, top, { ...walling, cell: 4 });
     // The one by the window stops under its sill.
     uprights(m, r, { skip: (x, z) => x === 10 && z === 8 });
     m.box(10, 0, 8, 0.8, r.doors['cr-wind'].at[1] - 0.3, 0.8, post, 'tb');
@@ -329,11 +329,16 @@ const shapes: Shapes = {
     // The gallery under the missing plank, and what is left of the wall round it.
     // Some of its boards went the same way: beside the seat one looks past one's own feet at the roofs.
     deck(m, -9, 5.6, 13.4, 10.4, top, { open: 'es' });
-    deck(m, -9, 10.4, gone[0], 13.4, top, { open: 'wns' });
     deck(m, gone[1], 10.4, 13.4, 13.4, top, { open: 'ens' });
     m.box((gone[0] + gone[1]) / 2, top - 0.66, 10.42, gone[1] - gone[0], 0.65, 0.08, deco({ ...post, foot: 0 }), 'n', deco({ ...wood, tint: 0xffe6bc, foot: 0 }));
-    deck(m, -13.4, 9.6, -9, 13.4, top, { open: 'wes' });
-    for (const x of lines(r, 0)) tie(m, [x, top - 0.4, 5.8], [x, top - 0.4, x > gone[0] && x < gone[1] ? 10.2 : 13.4]);
+    deck(m, -13.4, 9.6, -9, 10.4, top, { open: 'wes', joist: false });
+    // Where one comes up it is a net that goes on from the boards, as over a hold: one stands on it, and the town is under one's shoes.
+    const mesh = { tex: 'net', tint: 0xf0d8a8, cell: 3, double: true } as const,
+      cord = deco({ tex: 'twist', uv: 0.5, tint: 0xd8b888 });
+    m.quad([-13.4, top - 0.02, 13.3], [gone[0], top - 0.02, 13.3], [gone[0], top - 0.02, 10.38], [-13.4, top - 0.02, 10.38], { ...mesh, solid: 'cloth' });
+    for (const [a, b] of [[[-13.4, 13.3], [gone[0], 13.3]], [[gone[0], 13.3], [gone[0], 10.4]]]) beam(m, [a[0], top - 0.2, a[1]], [b[0], top - 0.2, b[1]], 0.22, 0.24, { ...post, foot: 0 });
+    for (let i = 0; i < 8; i++) for (const z of [10.42, 13.2]) turned(m, -12.8 + i, top - 0.2, z, [[0, 0.09], [0.26, 0.09]], 5, cord, { caps: false });
+    for (const x of lines(r, 0)) tie(m, [x, top - 0.4, 5.8], [x, top - 0.4, x < gone[1] ? 10.2 : 13.4]);
     for (const x of [-8, 12.6]) brace(m, [x, top - 0.4, 6], [x, top - 5.6, 13.2]);
     railing(m, [[-5, top, 5.8], [13, top, 5.8]], rail);
     for (const [x, w] of [[-12.4, 2], [9.6, 7.6]]) m.box(x, top, 13.2, w, 11.4, 0.3, { ...walling, cell: 3 }, 'b');
@@ -352,9 +357,8 @@ const shapes: Shapes = {
     });
     r.mark('seat', 1.6, top + 3.15, 12.6);
     // Whoever it was came every evening: the boards say so, and the candle.
-    worn(m, [[-11.4, 11.6], [-7.6, 8.8], [1.6, 8.2], [7.2, 9.6], [6.2, 12]], top, 1.9);
+    worn(m, [[-8.2, 8.7], [-4.6, 8.2], [1.6, 8.2], [7.2, 9.6], [6.2, 12]], top, 1.9);
     stub(m, 3.9, top + 2.1, 12.9, 6);
-    skeins(m, [-10.8, top + 1.04, 13], [-6.4, top + 1.04, 13], 5, { long: 0.9, rod: false, tints: [DYES[0], DYES[1], DYES[3]] });
     trolley(m, 11, top, 7.6, 0.5, { load: [DYES[1], DYES[4], DYES[3]] });
     bobbin(m, 9.2, top, 11.8, 1, { tint: threads[1], wide: 0.42 });
     litter(m, 7.4, top, 10.6, 2.2, 6);
