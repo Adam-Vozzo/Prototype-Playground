@@ -159,6 +159,11 @@ const over = [
   has('ladder', walls([-20.5, 32, 15.3], 0, 41, [-20.5, 41, 12.2]), ring([-20.5, 32, 15.3], [-20.5, 45.6, 15.3], [-20.5, 41, 12])),
   [-17, 41, 9.4], [0, 41, 9], [20, 41, 9], [29, 41, 9],
 ];
+// The floor map sees the gaps between the leaves in their starting positions.
+// Cross along their sunlit edges so a quarter turn never catches the walker.
+const bed = [[-23.6, 0, 5.8], [-11, 0, 6.6], [12, 0, 7.3], [26, 0, 6.4]];
+const along = (points) => [(d) => d.find([d.w.here.p(...points[0])], 'the sunlit side'), ...points.slice(1)];
+const outOfSlot = (d) => d.at.x < -24 ? d.go(over) : true;
 /* ---------- the Laced Stair ---------- */
 const booth = [
   board([-0.6, 0, 7.2], [0.7, 0.5, 4.6], 0.9, (q) => q.y > 37.2),
@@ -184,7 +189,7 @@ const start = async (d) => {
   d.g.bus.emit('hit', { target: c, hit, result: 'clink' });
   return goes(d);
 };
-const up = [start, board([-2.4, 2, 1.4], [-4.4, 3.2, -4], 1.6, (q) => q.y > 47.6 && q.x < -9), [-13.4, 48, -4], [-14, 48, 4]],
+const up = [start, board([-3.2, 2, -1.34], [-3.4, 2.6, -4], 1, (q) => q.y > 47.6 && q.x < -9), [-13.4, 48, -4], [-14, 48, 4]],
   ride = board([-13.2, 48, -4], [-9.2, 47.8, -4], 1, (q) => q.y < 3),
   // On over the top and down the other side; or, if it stands, off the edge.
   down = [async (d) => ((await goes(d)) ? (await ride(d)) && d.to(0, 2, 1) : d.go([[-13, 48, -2.2], [-10.9, 0, -1.9, 'drop']]))];
@@ -209,20 +214,31 @@ const wax = [open('ca-11', [12, 0, 1.3], [14, 1.4, 1.3]), 'ca-11'];
 
 /** The rest of the way to a door on foot. The driver cuts a door's name off the end of a way, so the name alone does not walk there. */
 const on = (id) => (d) => d.walk(id);
-const foot = [(d) => d.find([d.w.here.p(18.5, 22, -7.5)], 'the foot of the stair'), on('ca-2'), 'ca-2'];
+const downStair = (id) => [(d) => d.find([d.w.here.p(18.5, 22, -7.5)], 'the foot of the stair'), on(id), id];
 
 export default {
   'cards.canyon': {
-    // The lint is across the canyon, already beyond the two sheets.
-    'ca-1>ca-2': [(d) => d.at.x < -24 ? d.go(over) : true, on('ca-2'), 'ca-2'],
-    'ca-1>ca-7': [...over, on('ca-7'), 'ca-7'],
+    // Take the long glide before riding down. From the Index or Yard,
+    // follow the sunlit edge to the hoist first.
+    '>ca-lint-1': [
+      (d) => d.at.y > 30 ? outOfSlot(d) : d.go(along(bed)),
+      (d) => d.find([d.w.here.p(30.4, 41, 9)], 'the end of the rail'),
+      [30, 31, -15, 'jump sprint glide'],
+    ],
+    'ca-1>ca-2': [outOfSlot, ...along([...bed].reverse()), on('ca-2'), 'ca-2'],
+    'ca-1>ca-7': [outOfSlot, ...along([...bed].reverse()), on('ca-7'), 'ca-7'],
+    'ca-2>ca-1': [...along(bed), on('ca-1'), 'ca-1'],
+    'ca-7>ca-1': [...along(bed), on('ca-1'), 'ca-1'],
   },
   // Down the round stair to its foot: what is under it can't be jumped on.
-  'cards.index': { 'ca-4>ca-2': foot, 'ca-16>ca-2': foot },
+  'cards.index': { 'ca-4>ca-2': downStair('ca-2'), 'ca-16>ca-2': downStair('ca-2'), 'ca-16>ca-3': downStair('ca-3') },
   'cards.press': { '>ca-9': [open('ca-9', [-14, 14, -22.7], [-16, 15.4, -22.7]), 'ca-9'] },
+  'cards.yard': {
+    '>ca-notion-tape': [[-8.7, 0, -9.6], [-8.7, 2.32, -12.7], [-10.1, 4.7, -17.35], [-5.86, 7.08, -16.82], [-4.4, 8.6, -13], [2, 9.1, -13]],
+  },
   'cards.stormdoor': {
     // Between the tallest stack and the wall behind it.
-    '>ca-lint-2': [[1, 0, -14.4], walls([-3, 0, -14.4], 0, 11, [-3, 11, -12])],
+    '>ca-lint-2': [[1, 0, -14.5], (d) => d.reach(d.w.here.p(-3.2, 0, -14.5), '', null, { near: 0.16 }), walls([-3.2, 0, -14.5], 0, 11, [-3, 11, -12]), [-3, 11, -12]],
     'ca-15>kr-storm': [(d) => d.at.y > 5 ? d.to(1, 0, -8, 'drop') : true, [2, 0, -8], [2, 0, 3], [0.3, 0, 14]],
   },
   'cards.blanks': {

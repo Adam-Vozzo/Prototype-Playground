@@ -19,19 +19,24 @@
  *   vent        2-6 m                       a grating in the floor with warm air in it (a zone of lift)
  *   gap         1-3 m                       a missing plank: a view slot in a wall, bright
  *
- * Coats: `floor`, `wall`, `wood`, `turnedWood`. Textures: beech wound tally dustboard rack racked strung feather label.
+ * Coats: `floor`, `wall`, `wood`, `turnedWood`. Colours: `threads`, `RED` for what carries one, `kept(x, y, z)` for what stands on a shelf at that place of the world.
+ * Textures: beech wound tally dustboard rack racked spools strung feather label.
  * See them: tools/underloom/kit-sheet.mjs creel pieces
  */
 import { beam, chance, deco, dist, mix, mixP, pick, ring, sag, shade, sign, spline, tau, tilted, tube, turned, type Coat, type Kit, type Mason, type P } from './line';
 import { clutter, lamp, ledge } from './common';
+import { kept } from '../regions/creel/kept';
 export { deco, shade } from './line';
+export { kept };
 
-/** The five colours of thread here, most used first. */
-export const threads = [0xa83a34, 0xc79a4a, 0xd9c69a, 0x7c8060, 0x5d4552];
-export const hue = { beech: 0xd8bf9a, rack: 0xa38d70, dark: 0x64543f, dust: 0xd8c29c, brass: 0xc09a58, lamp: 0xffc36a, day: 0xffd896 };
-export const floor: Coat = { tex: 'dustboard', tint: 0xc8b496, solid: 'wood' };
-export const wall: Coat = { tex: 'rack', tint: 0x98836a, solid: 'wood', foot: 0.4 };
-export const wood: Coat = { tex: 'rack', tint: hue.rack, solid: 'wood', foot: 0.3 };
+/** The colours of thread here. None of them is loud: that is for `RED`. */
+export const threads = [0xc99088, 0xdcb878, 0xeadfc0, 0x9cb09c, 0x8c80a4];
+/** What carries one: the bobbins that roll, the ones that are a stair, the thread that will be the last. Nothing else in the Creel is red. */
+export const RED = 0xe62a0c;
+export const hue = { beech: 0xe8cfae, rack: 0xb08c74, dark: 0x5a4650, dust: 0xd8c29c, brass: 0xc09a58, lamp: 0xffc36a, day: 0xffd896 };
+export const floor: Coat = { tex: 'plank', tint: 0xf2cfa8, solid: 'wood' };
+export const wall: Coat = { tex: 'plank', tint: 0xb08e7c, solid: 'wood', foot: 0.4 };
+export const wood: Coat = { tex: 'roving', tint: hue.rack, solid: 'wood', foot: 0.3 };
 export const turnedWood: Coat = { tex: 'beech', tint: hue.beech, solid: 'wood' };
 
 /** Foot at (x,y,z), or the middle of its underside when it lies along x. `full` 0..1 how much thread is left. */
@@ -68,20 +73,20 @@ function pegged(m: Mason, x: number, y: number, z: number, R: number, l: number,
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 2,
         b = ((i + 1) / n) * 2;
-      m.quad(p(i, r, z1), p(i, r, z0), p(i + 1, r, z0), p(i + 1, r, z1), { ...c, double: true }, [[a, 0], [a, l / 1.2], [b, l / 1.2], [b, 0]]);
+      m.quad(p(i + 1, r, z1), p(i + 1, r, z0), p(i, r, z0), p(i, r, z1), c, [[b, 0], [b, l / 1.2], [a, l / 1.2], [a, 0]]);
     }
-  m.poly(Array.from({ length: n }, (_, i) => p(n - i, R, z)), { ...w, double: true });
-  m.poly(Array.from({ length: 5 }, (_, i): P => [x + Math.sin((-i / 5) * tau) * R * 0.24, y + Math.cos((-i / 5) * tau) * R * 0.24, z + 0.012]), deco({ tint: 0x1c120a, double: true }));
+  m.poly(Array.from({ length: n }, (_, i) => p(n - i, R, z)), w);
+  m.poly(Array.from({ length: 5 }, (_, i): P => [x + Math.sin((-i / 5) * tau) * R * 0.24, y + Math.cos((-i / 5) * tau) * R * 0.24, z + 0.012]), deco({ tint: 0x1c120a }));
   if (solid) m.clip(x, y - R * 0.8, z - l / 2, R * 1.5, R * 1.6, l, 'cloth');
 }
 /** The same standing up, so that its thread shows. 70 triangles. */
-function stood(m: Mason, x: number, y: number, z: number, R: number, h: number, tint: number) {
+export function stood(m: Mason, x: number, y: number, z: number, R: number, h: number, tint: number, n = 7, solid = true) {
   const w = deco({ tex: 'beech', tint: hue.beech }),
     e = h * 0.09;
-  turned(m, x, y, z, [[0, R], [e, R]], 8, w, { caps: 'top' });
-  turned(m, x, y + e, z, [[0, R * 0.5], [h * 0.08, R * 0.82], [h * 0.74, R * 0.82], [h * 0.82, R * 0.5]], 8, deco({ tex: 'wound', tint, uv: 0.8 }), { caps: false });
-  turned(m, x, y + h - e, z, [[0, R], [e, R]], 8, w);
-  m.clip(x, y, z, R * 1.5, h, R * 1.5, 'cloth');
+  turned(m, x, y, z, [[0, R], [e, R]], n, w, { caps: 'top' });
+  turned(m, x, y + e, z, [[0, R * 0.5], [h * 0.08, R * 0.82], [h * 0.74, R * 0.82], [h * 0.82, R * 0.5]], n, deco({ tex: 'wound', tint, uv: 0.8, glow: 0.25 }), { caps: false });
+  turned(m, x, y + h - e, z, [[0, R], [e, R]], n, w);
+  if (solid) m.clip(x, y, z, R * 1.5, h, R * 1.5, 'cloth');
 }
 /** Bottom middle of its open front at (x,y,z), going back (-z) by `deep`. */
 export function rack(m: Mason, x: number, y: number, z: number, w: number, h: number, o: { yaw?: number; deep?: number; shelf?: number; each?: number; full?: number; flat?: boolean; back?: boolean; stand?: number; lit?: number } = {}) {
@@ -97,7 +102,7 @@ export function rack(m: Mason, x: number, y: number, z: number, w: number, h: nu
     hid = (o.back ?? true) ? 'n' : '';
   m.at(x, y, z, o.yaw ?? 0, () => {
     for (let i = 0; i <= bays; i++) m.box((i / bays - 0.5) * w, 0, -deep / 2, 0.24, h - 0.015, deep, { ...wood, cell: 4 }, 'b' + hid);
-    if (o.back ?? true) m.quad([-w / 2, 0, -deep], [w / 2, 0, -deep], [w / 2, h, -deep], [-w / 2, h, -deep], o.flat ? { tex: 'racked', tint: 0xdcb88c, solid: 'wood', cell: 4, glow: 0.3 } : { ...dark, tint: shade(hue.dark, 0.7), foot: 0 });
+    if (o.back ?? true) m.quad([-w / 2, 0, -deep], [w / 2, 0, -deep], [w / 2, h, -deep], [-w / 2, h, -deep], o.flat ? { tex: 'spools', tint: 0xffffff, solid: 'wood', cell: 4, glow: 0.12 } : { ...dark, tint: shade(hue.dark, 0.7), foot: 0 });
     for (let j = 0; j <= rows; j++) {
       const yy = Math.min(h - 0.12, j * sh);
       m.box(0, yy, -deep / 2 + 0.05, w, 0.12, deep + 0.1, { ...wood, cell: 3, foot: 0 }, (j ? '' : 'b') + hid, { ...floor, cell: 3 });
@@ -120,7 +125,8 @@ export function rack(m: Mason, x: number, y: number, z: number, w: number, h: nu
         }
         // Not through an upright.
         if (Math.abs((((px / w + 0.5) * bays + 0.5) % 1) - 0.5) * (w / bays) < R * 0.4 && bays > 1) continue;
-        const tint = r() < 0.5 ? threads[0] : pick(r, threads);
+        const w0 = m.world(px, yy, 0),
+          tint = kept(w0.x, w0.y, w0.z);
         if (r() < (o.stand ?? 0.62)) stood(m, px, yy + 0.13, -0.2 - R - r() * 0.2, R, Math.min(sh * 0.74, R * 2.7), tint);
         else pegged(m, px, yy + 0.12 + R, -0.12 - r() * 0.2, R, deep * 0.7, tint, true);
       }
@@ -180,7 +186,7 @@ export function bobbinStair(m: Mason, x: number, y: number, z: number, up: numbe
     const a = (o.from ?? 0) + i * (o.turn ?? 0.72),
       p: P = [x + Math.sin(a) * R, y + (i + 1) * rise, z + Math.cos(a) * R];
     line.push([p[0], p[1] - 0.5, p[2]]);
-    bobbin(m, p[0], p[1] - 1.1, p[2], 1.1, { wide: s / 2.2, tint: i % 4 === 3 ? pick(r, threads) : threads[0], n: 10, full: 0.6 + r() * 0.3, solid: true });
+    bobbin(m, p[0], p[1] - 1.1, p[2], 1.1, { wide: s / 2.2, tint: RED, n: 10, full: 0.6 + r() * 0.3, solid: true });
     beam(m, [x, p[1] - 0.6, z], [p[0], p[1] - 0.6, p[2]], 0.09, 0.09, deco(wood));
   }
   if (line.length > 2) tube(m, spline(line, n * 2), 0.035, deco({ tex: 'twist', uv: 0.5, tint: 0xe9b44c }), { n: 4 });
@@ -189,7 +195,10 @@ export function bobbinStair(m: Mason, x: number, y: number, z: number, up: numbe
 export function shelf(m: Mason, x: number, y: number, z: number, w: number, d: number, o: { yaw?: number; brackets?: number; hung?: number; thick?: number } = {}) {
   const t = o.thick ?? 0.22;
   m.at(x, y, z, o.yaw ?? 0, () => {
-    ledge(m, 0, -t, 0, w, t, d, { ...wood, foot: 0 }, { top: { ...floor, cell: 2 }, lip: 0xf4dcae });
+    ledge(m, 0, -t, 0, w, t, d, { ...wood, foot: 0 }, { top: { ...floor, cell: 2 }, lip: 0xf4dcae, under: false });
+    // One is mostly under it, looking for the next: boards laid across, and what they are nailed to.
+    m.box(0, -t - 0.03, 0, w - 0.08, 0.03, d - 0.08, { ...deco(floor), tint: shade(floor.tint!, 0.62), foot: 0 }, 'tnsew');
+    for (const q of d > 2.6 ? [-0.36, 0, 0.36] : [-0.32, 0.32]) m.box(0, -t - 0.2, q * d, w - 0.24, 0.18, 0.2, { ...deco(wood), tint: shade(wood.tint!, 0.8), foot: 0 }, 't');
     const n = o.brackets ?? Math.max(2, Math.round(w / 2.4));
     if (o.hung) for (const sx of [-1, 1]) for (const sz of [-1, 1]) tube(m, [[sx * w * 0.44, -t, sz * d * 0.4], [sx * w * 0.44, o.hung, sz * d * 0.4]], 0.045, deco({ tex: 'twist', tint: hue.dust }), { n: 4, hold: 'pole' });
     else for (let i = 0; i < n; i++) {
@@ -339,7 +348,7 @@ export function gap(m: Mason, x: number, y: number, z: number, w: number, h: num
 export function nook(m: Mason, r: Kit | null, x: number, y: number, z: number, kind: 'bobbins' | 'bench' | 'baskets' | 'winding', o: { s?: number; yaw?: number } = {}) {
   const s = o.s ?? 3,
     c = chance(m, x, y, z, 51);
-  m.at(x, y, z, o.yaw ?? 0, () => {
+  m.hand(x, y, z, o.yaw ?? 0, () => {
     if (kind === 'bobbins') {
       bobbin(m, -s * 0.22, 0, 0, s * 0.62, { tint: threads[0] });
       bobbin(m, s * 0.14, 0, -s * 0.2, s * 0.4, { tint: pick(c, threads), loose: true });

@@ -56,7 +56,9 @@ export async function boss(r: Room | Ring, id: BossId, opts: BossOptions = {}): 
       if (opts.item && !lies(opts.item)) lay(opts.item);
       for (const it of ring.plan?.items ?? []) if (it.id !== opts.item && it.needs === plan.flag && !lies(it.id)) lay(it.id, it.kind);
     };
-  if (ring.flag(plan.flag)) {
+  // Until 26 December she let anybody by who had the book in their pocket, without a word. They are owed the choice.
+  const owed = id === 'dowager' && ring.flag(plan.flag + '-settled') && !ring.get('shown.' + id);
+  if (ring.flag(plan.flag) && !owed) {
     if (opts.item) lay(opts.item);
     await stay(ring, plan, opts);
     return null;

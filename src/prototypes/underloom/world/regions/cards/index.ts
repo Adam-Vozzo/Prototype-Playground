@@ -1,15 +1,36 @@
 /** What moves, lives and can be used in the Cards, by room. See "How to build a room" in docs/underloom/engine.md. */
+import type { Material } from 'three';
+import { shaft } from '../../../look/glow';
+import { falling, splashes } from '../../../look/weather';
 import { boss, bosses, type BossId } from '../../../bosses';
 import { hand, person } from '../../../story';
-import type { Lives, Room } from '../../types';
+import type { Lives, P3, Room } from '../../types';
 import { drawers, drive, leaves, light, paternoster, slide, stamps } from './machines';
 import { barred, cased, free, furnish, handle, here, own, spots } from './moving';
 
 const stock = (r: Room) => r.life({ haunts: spots(r, 'haunt'), perches: spots(r, 'perch'), dens: { deckle: spots(r, 'den'), punch: spots(r, 'den'), chorister: spots(r, 'path').slice(0, 4), snips: [] } });
 
+/** Dust from the punches. The bright end of each shaft sits just behind the paper. */
+function paperDust(r: Room, lo: P3, hi: P3, beams: [P3, P3, number, number][]) {
+  const flecks = falling('dust', r.p(...lo), r.p(...hi), { n: r.id === 'cards.ear' ? 280 : 820, color: 0xffebca, size: 1.25 });
+  r.m.group.add(flecks.mesh);
+  r.off(() => { flecks.mesh.removeFromParent(); flecks.dispose(); });
+  for (const [from, to, width, power] of beams) {
+    const at = r.p(...from), along = r.p(...to).sub(at),
+      light = shaft(at, along, along.length(), width, 0xffdfb3, power, 1.3);
+    r.m.group.add(light);
+    r.off(() => {
+      light.removeFromParent();
+      light.geometry.dispose();
+      (light.material as Material).dispose();
+    });
+  }
+}
+
 const lives: Lives = {
   async ear(r) {
     furnish(r);
+    paperDust(r, [-6, 0, -6], [6, 14, 6], [[[0, 8, 0], [0.5, -4, 0.6], 3.1, 0.46]]);
     // Whatever you do on the way in is played back at the heart of it, one card later.
     const { game } = r,
       heart = r.mark('heart').at,
@@ -29,6 +50,12 @@ const lives: Lives = {
   async canyon(r) {
     furnish(r);
     leaves(r);
+    paperDust(r, [-22, 0, -12], [33, 50, 17], [
+      [[-13, 52, 19], [19, 28, -14], 4, 0.24],
+      [[9, 52, 19], [36, 26, -16], 6, 0.38],
+      [[-8, 10, 19], [11, -4, -1], 3.6, 0.32],
+      [[13, 11, 19], [32, -4, -1], 5.2, 0.34],
+    ]);
     const at = own(r, r.mark('hoist').at);
     r.ride({ id: 'hoist', at, size: [3, 3], stops: [0, 41], speed: 8, names: ['Down', 'Up to the rail'], calls: [[at[0] - 2.4, 0, at[2] - 1.6], [at[0] - 3, 41, at[2] + 3.2]] });
     await stock(r);
@@ -63,6 +90,7 @@ const lives: Lives = {
   async holes(r) {
     furnish(r);
     light(r);
+    paperDust(r, [-18, 4, -13], [20, 30, 8], [[[18, 8.6, -6], [1, 30, -6], 3.5, 0.55]]);
   },
 
   async lacestair(r) {
@@ -85,12 +113,12 @@ const lives: Lives = {
   },
 
   misfile(r) {
-    furnish(r);
+    furnish(r, { quiet: true });
     r.read('misfile.drawer', r.mark('drawer').at, { title: 'Not in the Index', sort: 'PLACE', text: 'Every card in here has one corner turned down, softly, by a thumb. These are the ones that were read, and then not read out.' }, 1.6);
   },
 
   blanks(r) {
-    furnish(r);
+    furnish(r, { quiet: true });
     barred(r, 'ca-11', ['wax', 'glass']);
     const at = r.mark('heart').at;
     let t = 0;
@@ -119,11 +147,25 @@ const lives: Lives = {
 
   async stormdoor(r) {
     furnish(r);
+    const rain = falling('rain', r.p(-9, 0, 6), r.p(10, 23, 13), { n: 540, wind: [4, -3], color: 0xc4deff, size: 2.1 });
+    const spray = splashes(r.p(1.6, 0.08, 11), 4.6, 2.6, { n: 26, color: 0xc4deff });
+    for (const patch of [rain, spray]) {
+      r.m.group.add(patch.mesh);
+      r.off(() => { patch.mesh.removeFromParent(); patch.dispose(); });
+    }
+    const shutter = r.m.part(() => {
+      for (let i = 0; i < 5; i++) r.m.box(i * 0.87 + 0.43, 0, 0, 0.82, 8.96, 0.14, { tex: 'rack', tint: 0x8c9aab, glow: 0.25, solid: false });
+      for (const y of [0.6, 7.9]) r.m.box(2.15, y, -0.13, 4.34, 0.45, 0.16, { tex: 'iron', tint: 0x7186a6, solid: false });
+    });
+    r.m.place(shutter, -10.2, 4, 15.2);
     const at = r.mark('bang').at;
     let t = 3;
     r.every((dt) => {
-      if ((t -= dt) > 0) return;
-      t = 4.5;
+      t -= dt;
+      // A slow intake, a long pause in the wind and a short hard return.
+      shutter.node.rotation.y = 1.22 * Math.min(1, Math.max(0, t / 0.37), (4.5 - t) / 2.6);
+      if (t > 0) return;
+      t += 4.5;
       if (here(r)) r.game.sound.play('door.shutter-down', at, { gain: 0.35, pitch: 0.8 });
     });
     await stock(r);
@@ -132,6 +174,9 @@ const lives: Lives = {
   chute(r) {
     furnish(r);
     slide(r);
+    const dots = falling('dust', r.p(-11, 0, -10), r.p(13, 61, 10), { n: 480, size: 3.1, color: 0xffefcb, wind: [0.52, 0.3] });
+    r.m.group.add(dots.mesh);
+    r.off(() => { dots.mesh.removeFromParent(); dots.dispose(); });
     const at = own(r, r.mark('hoist').at);
     r.ride({ id: 'bucket', at, size: [2.2, 2.4], stops: [0, 56], speed: 11, names: ['Down, the slow way', 'Up to the ledge'], calls: [[at[0] + 1.9, 0, at[2] + 1.4], [at[0] + 0.4, 56, at[2] - 2.6]] });
   },

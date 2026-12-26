@@ -15,7 +15,7 @@ const treadles: RegionPlan = {
   box: { min: [-90, -250, -90], max: [90, -130, 90] },
   rooms: {
     drygallery: {
-      palette: 'treadsLake',
+      palette: 'treadsGallery',
       name: 'The Dry Gallery', role: 'way', mins: 4, secs: 16,
       idea: 'A plank walk pinned to the wall a hand\'s breadth over the water, all webs and old lamps. Light them as you go; something underneath is keeping level with you.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
@@ -23,25 +23,25 @@ const treadles: RegionPlan = {
       life: { spinner: 1, glim: 5 },
     },
     windlass: {
-      palette: 'treadsLake',
+      palette: 'treadsWell',
       name: 'The Windlass', role: 'test', mins: 5, secs: 16,
       idea: 'A pump-shaft with no ladder and four landings, each with its own pump, each pump moving the water somewhere you would rather it was not.',
       life: { nib: 3, eel: 1 },
     },
     lamproom: {
-      palette: 'treadsLamp',
+      palette: 'treadsSoot',
       name: 'The Lamp Room', role: 'rest', mins: 5, secs: 10, bed: 'lamproom',
       idea: 'A wall of numbered hooks. A lamp gone from a hook is a treader gone below. All the hooks are empty but yours.',
       items: [{ id: 'tr-page-lamps', kind: 'page', what: 'lamps' }],
     },
     divingbell: {
-      palette: 'treadsLake', palettes: { '#treadler': 'treadsDry' },
+      palette: 'treadsBell', palettes: { '#treadler': 'treadsDry' },
       name: 'The Diving Bell', role: 'story', mins: 5, secs: 12,
       idea: 'It is your hat, eight metres tall. Inside it there is air, a bench, and lead soles in a row, smallest last.',
       items: [{ id: 'plumb', kind: 'stitch', what: 'plumb' }],
     },
     firstsump: {
-      palette: 'treadsDeep', palettes: { '#treadler': 'treadsDry' },
+      palette: 'treadsNight', palettes: { '#treadler': 'treadsDry' },
       name: 'First Sump', role: 'test', mins: 5, secs: 16,
       idea: 'The bottom step, and the next one. Sixty breaths in the bell, and a column of bubbles wherever somebody thought of you.',
       items: [{ id: 'tr-spool-sump', kind: 'spool', needs: 'plumb' }],
@@ -133,7 +133,7 @@ const treadles: RegionPlan = {
   doors: [
     { id: 'tr-door', a: 'thrums.landing', b: 'drygallery', kind: 'arch', looks: 'A plank door at the water\'s edge. No light past it at all, and something in there that has heard you.' },
     { id: 'tr-hole', a: 'thrums.weights', b: 'drygallery', kind: 'drop', looks: 'Boards laid over a hole. Between them, a very long way down, a lamp, and the lamp is under water.' },
-    { id: 'tr-1', a: 'drygallery', b: 'windlass', kind: 'arch', needs: 'ladder|catch', looks: 'The gallery has fallen in. The wall it was pinned to has not.' },
+    { id: 'tr-1', a: 'drygallery', b: 'windlass', kind: 'arch', needs: 'ladder|catch', orBySkill: 'running', looks: 'The gallery has fallen in. The wall it was pinned to has not.' },
     { id: 'tr-2', a: 'windlass', b: 'lamproom', kind: 'shutter' },
     { id: 'tr-3', a: 'windlass', b: 'divingbell', kind: 'shutter' },
     { id: 'tr-4', a: 'divingbell', b: 'firstsump', kind: 'arch', needs: 'plumb' },

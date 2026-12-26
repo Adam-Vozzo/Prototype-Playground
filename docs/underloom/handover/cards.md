@@ -1,30 +1,61 @@
 # Handover: cards (the Card Library, 15 rooms)
 
 ## What this is
-The clockwork region: rooms run on punched cards one can read. Everything is in `src/prototypes/underloom/world/regions/cards/`: `pattern.ts` (the clock and the cards), `hall.ts` (building pieces), `way.ts` `drum.ts` `works.ts` `end.ts` (shapes, by room), `machines.ts` (what moves), `moving.ts` (rings, items, the falling card, the card on the wall that is read and can be struck, seals), `index.ts` (live half of each room).
+The clockwork region: rooms run on punched cards one can read. Everything is in `src/prototypes/underloom/world/regions/cards/`: `pattern.ts` (the clock and the cards), `hall.ts` (building pieces), `cliffs.ts` (the stacks, skyline and rigging of the Canyon), `way.ts` `drum.ts` `works.ts` `end.ts` (shapes, by room), `machines.ts` (what moves), `moving.ts` (rings, items, the falling card, the card on the wall that is read and can be struck, seals), `index.ts` (live half of each room).
 Also: plan `world/plan/cards.ts`, sizes `world/plan/places.ts`, pieces `world/kits/cards.ts`, score `docs/underloom/score/cards.md` (**read it first**: phrases, pictures, six lines a room), walker's ways `tools/underloom/ways/cards.js`, machines' check `tools/underloom/checks/cards.js`, far view `world/vistas/stand.ts`.
 
-## Where it stands
+## The Reader and the way out, 26 December
+
+- **Last Card**. Look through ca-14 from the Index. The lamp picks out the turn in the runner and the brass stair nosings. From the other balcony the scissors stand against the card above Unpick.
+- **Reading**. Three tiers of punched cards face the lamp. Keep a radius of 15 m around (4, 4) clear to 6 m high. The inlay lies flat. The walker lost once, woke in the Blanks, won on the next try and returned through both doors without restarting the fight.
+- **Misfiled**. The folded corners lead down to the green shade. Four stacks take you to the pin. No falling card here.
+- **Chute**. The silver tray follows the old slide. The walking check cannot climb back from the Creel. The walker took the bucket up and went out through ca-17.
+
+Checked all six doors from both sides, walked the upper edges and corners, and crossed the Yard curls 28 times without catching. The curls have no collision.
+
+## From the machinery to weather and silence, 26 December
+
+- **Holes and the Stair**. The projector is on a fork. Its barrel points at the mirror under the roof, above dark shelves. Keep haze thin here so the steps carry across the whole room. The upper landing of the Stair now has side rails and an open front for the swing.
+- **Yard**. Both doors look past the two spans to the sloping knife. The three stacks on its left take you to the tape. The curls off the bed are thin enough to walk through. The distant Yard in `stand.ts` has been remade.
+- **Chain**. The bronze teeth turn with the carriages. Load at the brass plate on the left of the dais. Jumping from the foot of the steps misses the link. The timer and the two blows after the Reader work as before.
+- **Storm Door**. Rain comes through the last bay. The loose shutter on the left shares the timer of the bang. Climb the binding behind the tall stack for the lint.
+- **Blanks**. Follow the sheets to the sleeping place or the hanging tape to the page. Each stack has one solid under its slipping edges. Keep the side of the top step clear for the last jump.
+
+The walker takes the round stair from Misfiled to the Copyists in 28 seconds. It reached the tape, lint and page and passed fifteen doors both ways. Looked through 22 open doorways from 2.6 m inside. From the Index the landing beyond ca-14 is visible but the turn to the stair is dark. Take that view again when working on the Last Card.
+
+## The walk to the Stair, 26 December
+
+The packet at the west end of the Canyon has slipped off the shelves. There is a short way over it or a walk round, with a lantern at the shutter. The stacks are warmer and there is haze along the bed. The grate still gives little away.
+
+- **Index**. Look down from the end of the teal runner. The two lengths of card feed through the reader on the same tick as the eight drawers. The clock and the stop after the Reader come from `reading()`. There is a stair around the catalogue, and a second way up by the hoist at the north wall. The high and low doors share the same corner.
+- **Copyists**. Follow the lamps along the runner. There is a writing glove on each register. The bed is to the right of the door, Quillon by the window.
+- **Press**. The pistons slide into sleeves, with the drive just past each bearing. From the return gallery you see all six wheels turn together. The punches still take their timings and their gaps from the same card.
+- **Holes**. The only day in here is made by a lamp. The holes in the mask, the white steps and their shafts use the same positions. The other card still leads to the shelf. This room no longer has windows, so it comes off the list in `stand.ts`.
+- **Laced Stair**. From the middle shelf look across the two runs of the lift into the washing. The wheels and the pivots of the cards now meet, at the speed of the lift. There is a bed under the low gallery. Keep the space above the wheel clear for the swing to the upper landing.
+
+Walked through all thirteen doors in both directions, including the return from Copyists, the Yard latch and the seals. The eight drawers and the eight squares each went in one try with `checks/cards.js`. The hero ran straight across the Press without a hit, then lost one stitch waiting under a head. From the Chain into the Press the camera looks down at the gallery before it shows the drive.
+
+## Arrival, 26 December
+
+Follow the lit row round the Ear, under the great horn and out onto the shelf. The nine-second echo is unchanged. In the Canyon climb the lacing or take the ring. Stop at the first lamp on the rail and look along the bindings towards the hoist. From the far end, a running jump with sprint and glide reaches the lint. The walker now knows this way.
+
+The turning cards clear the bed by 90 cm. Wait, crouch, or go round their sunlit ends. Keep the south side clear for the walk back. The grate is still hard to see through even after the lantern went in. The Deckle encounter and an answering rhythm in the Ear are still ideas.
+
+The other change is at the Storm Door. From the Chain the walker can now reach the lint and go on to the Crown. The door was also walked the other way.
+
+## Previous checks, 25 December
 **All fifteen rooms stand and their machines run. None of them dances as the score says, none sings.** `node tools/underloom/room.mjs cards` says "Nothing wrong"; 2,800 to 20,000 triangles, 9 to 16 draws a room.
 - *Machines*, measured with checks/cards.js before the Reader: eight drawers climbed at the first try; the light road too; the Press run straight through without a hit; the slide 15.9 s, top 12.8 m/s; the chain 2.7 m/s. After the Reader (`--query after=1`): written, **never run whole**; only the chain was started by a blow and ridden.
 - *Walks*: every pair of doors inside a room passed once, except in the Index: from ca-14 up to ca-2, ca-3, ca-4 and ca-16, and from ca-16 to ca-2 (a second hoist handle and a way by the foot of the stair were added since, and not run). **Three real roads through the region were walked** on 25 December (the third before the seals were mended; it passes none): Ear, Canyon, Index, Press, Chain, Laced Stair, Blanks, Reading with running, catch and toll after #reader (105 s of play); Last Card to the Chute with unpick; and from the Storm Door backwards to the Ear with running and catch only (3 minutes). Nothing walked it from the Ear *before* the Reader since ca-9 and ca-11 were mended.
 - *Mended in the last ten minutes*: the glass, wax and thread in ca-9, ca-11, ca-17 and the glass case in the Index were never added to the world (`seal()` only makes one, it has to go through `r.add`), so they were walls nobody saw. They open now; **nobody has looked at them in a picture**. `regions/dye/moving.ts` `wax()` calls `seal()` the same way and very probably has the same fault.
-- *The walker knows no way to* ca-lint-1 (canyon, by line from the rail), ca-patch-index (glass case, wants toll), ca-notion-tape (yard, on the guillotine), ca-spool-holes (the other card, 'shelf'): meant to need a trick, only the light road was tried by hand.
+- *The walker knows no way to* ca-patch-index (glass case, wants toll), ca-notion-tape (yard, on the guillotine), ca-spool-holes (the other card, 'shelf'): meant to need a trick, only the light road was tried by hand.
 - *Never seen*: the Reader's fight inside this room with real input; the Last Card's stitch being taken; the Three's stall and Quillon after #reader; the Beat in any room (shelters are placed); Deckles and Punches moving here (Punches were just landing).
 
-## What I was in the middle of
-The three composed pictures, the Index first, because it is the hub and every trip crosses it. Nothing of this is built. In order:
-1. **Index: a ribbon and a tower.** Today: a drum of drawers with an empty flat floor and lit holes all round it like wallpaper. Build a tower of drawers and card in the middle, radius 5, stepped in, a stair round it, its top at y 12 with the reader on it (axis about y 15.5). A chain of cards 5 m wide comes out of a slot high in the south wall (azimuth 15°, y 36; 0 is south, 90 east), over the left shoulder of whoever stands in the ca-2 corner, dips through the reader, and rises away to a slot high in the north wall (azimuth 195°, y 33). Every step of the clock (9/8 s) it moves on by one card in 0.35 s, with a clack: the whole region's gear, in the hub. Do it as one InstancedMesh of about 60 cards with a copy of the part's material whose vertex shader also multiplies `instanceMatrix`; moving by exactly one card and starting again is seamless if all cards are alike. Still solid boxes along it, so that after #reader, when it stands, it is a road up.
-   **Break the roof**: `daylight()`, no lid between azimuths 240° and 325° beyond r 10, no wall there above y 33, the square corner behind it open, fallen boards and drawers on the upper gallery below. The sun stands at (-0.62, 0.42, 0.66), so it comes over that corner, falls on the upper face of the rising strand and on the north-east wall at y 13 to 24. Through the hole one sees the Chain Drive's tower, which one will stand in. Then take away the ceiling lamp (power 1.7, it flattens everything) and all `written()` rows but one, and keep lamps only at doors, reader and stall. Put one to eight lit dots on the fronts of the eight great drawers, so that the stair can be counted from the far side.
-2. **Canyon, from the top of the rail** (hero at -20.5, 41, 12, looking east). Today: a hall with cards in it. Hang twenty flats like stage wings along both long walls, each at another depth, length and slant, so that no wall is ever seen; let fallen cards make slopes and terraces along both sides with a dry bed winding between them to the well; take the east wall out altogether (parapet, unseen barrier), so that the last cards stand black against the sky; open a slit in the roof on the south side. Lamp posts stay: they are the scale. A shaft of sun on the lone card with the lint.
-3. **Last Card, from the upper stair**: make the back of the card the biggest dark shape in the room, a line of light round its edge, the scissors of light on the floor beyond it, and the lit seam of the drawer above.
-4. Then a walk with the game's camera, four pictures a room (`album.mjs`), weakest first: chain, chute, stormdoor, press.
+## Pictures still to build
+1. **Last Card, from the upper stair**: make the back of the card the biggest dark shape in the room, a line of light round its edge, the scissors of light on the floor beyond it, and the lit seam of the drawer above.
+2. Then a walk with the game's camera, four pictures a room (`album.mjs`), weakest first: chain, chute, stormdoor.
 
 ### Shapes and dance for the others (nothing of this is built, unless it says so)
-- **Ear**: a shell of card already bends out of sight; lower the wall at the start so that one can't see over it, and let the horn's light grow as one goes down. Echo after nine seconds works. Dance: whoever rings or stamps at the heart should hear their own rhythm played back; build on it with a door that answers.
-- **Press**: the floor should be the bed of a machine: a frame of iron over it with six heads on one crankshaft that one sees turning, trenches between the rows, the board readable from the door. Light only from under the heads: the bright edge (built) and a red-hot card slot. The gallery back over it is the second look.
-- **Hall of Holes**: one lamp like a sun at one's elbow (built) and nothing else lit. Drop the floor by 12 m so that the squares cross a gulf; shelves as cliffs either side; the whole beam seen in the air, with the card's shadow walking along it.
-- **Laced Stair**: leaves pass up through floors, a hole after a hole; make each storey another room one looks into for four seconds (a desk, a bed, somebody's coat), so the ride is a film strip. Tall window on the one side only.
 - **Chain Drive**: dark, one great wheel at the top (it turns, built), lamps on every link (built), a second wheel in water at the foot. Ropes, governors and a pendulum between; the walls never seen. The pause of two steps is the breath; the climax is going over the wheel.
 - **Deckle Yard**: a courtyard of offcuts with the sky, a guillotine as big as a house in the middle to circle (built small). The drifts are the Deckles; first one stands up edge-on. No clock here.
 - **Dormitory**: vault cut in the rock instead of a hall, beds in niches, the warm stove, one big window with real weather. Ten gowns, eleven hooks (built). Leave it quiet.
@@ -52,7 +83,7 @@ The three composed pictures, the Index first, because it is the hub and every tr
 - A mover coming down on the hero carried them up on its back: stamps are not solid while somebody is caught (`caught` in machines.ts).
 - Rows in `cards.*` drive the wall picture and the machine together. Change them only there.
 
-## Against the bar (worst first)
+## Against the bar before the two passes, 25 December
 1. Most rooms are halls with things on the floor: one counts four walls and a lid from the door (press, chain, holes, stormdoor, chute).
 2. Light is even and brown. Nothing is really dark or really bright, except the lit holes, and those are everywhere.
 3. No composed picture. From the ca-2 door of the Index one sees a corridor.

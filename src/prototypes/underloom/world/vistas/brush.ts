@@ -5,7 +5,7 @@ type Q = [number, number];
 
 /** Sheets the far world is painted with, in the order they lie in its texture. Metres one sheet covers; 0 for those fitted to a shape. The last ones have holes in them. */
 export const sheets = {
-  plain: 3, blackoak: 4, girder: 2, underboards: 3, plank: 3, wetwood: 3, brick: 4, vatbrick: 4, timbered: 4, plaster: 4, shingle: 4, snowroof: 4, iron: 3, corrugate: 3, twist: 1.2, thrum: 3, weave: 4, damask: 4, quilt: 4, racked: 4,
+  plain: 3, blackoak: 4, girder: 2, underboards: 3, plank: 3, wetwood: 3, brick: 4, vatbrick: 4, timbered: 4, plaster: 4, shingle: 4, snowroof: 4, iron: 3, corrugate: 3, twist: 1.2, thrum: 3, weave: 4, damask: 4, quilt: 4, spools: 4,
   dustboard: 3, rubble: 3, mossfelt: 3, turf: 4, setts: 3, ruinbrick: 4, bankearth: 4, folded: 4, roughway: 4, tally: 2, strungwall: 3, boneplaster: 4, limewood: 3, greyfelt: 3, lint: 4, verdigris: 3, clay: 2, lancet: 0, window: 0, swatches: 0,
   numeral: 0, fringe: 0, crackboards: 3, eaten: 3,
 } as const;

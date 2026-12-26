@@ -26,7 +26,7 @@ const HUSH: Record<string, number> = { 'get.stitch': 4.6, 'moment.snip': 2.4, 'm
 /** The world used to call these by other names. */
 const LAYERS: Record<string, string> = { beat: 'beat.drone' };
 /** Ready before the first tap: what a hero does in the first ten seconds. */
-const FIRST = 'step-thread step-wood step-cloth step-stone jump land swing hit dash splash hurt hero.mend mend ui-move ui-open ui-close ui-ok ui-no pickup-lint door.shutter-up door.shutter-down nib.idle nib.alert nib.tell nib.hurt nib.death'.split(' ');
+const FIRST = 'step-thread step-wood step-cloth step-stone jump jump-thread land swing hit dash splash hurt hero.mend mend ui-move ui-open ui-close ui-ok ui-no pickup-lint door.shutter-up door.shutter-down nib.idle nib.alert nib.tell nib.hurt nib.death'.split(' ');
 
 interface Voice {
   name: string;
@@ -113,6 +113,9 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
       f.type = 'lowpass';
       f.frequency.value = 20000;
       f.Q.value = 0.4;
+      // Always two channels: panned and unpanned sounds meet here, and a filter that changes its count can click (Firefox says so).
+      f.channelCount = 2;
+      f.channelCountMode = 'explicit';
       return f;
     };
     master = gain(1);

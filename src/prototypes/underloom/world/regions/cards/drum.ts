@@ -1,6 +1,6 @@
 /** The Cards, in the middle: the round Index, the copyists' dormitory in the cliff, and the room that isn't in the Index. */
 import type { Shapes } from '../../types';
-import { arc, at, b, board, c, chance, climb, deco, drum, glow, iron, k, LAMP, lip, mix, oak, pages, panel, paper, parquet, porch, rail, ringDeck, ringStair, rock, shade, shell, side, spill, tau, tube, WHITE, written, type Coat, type Gap, type P } from './hall';
+import { beam, at, board, c, chance, climb, deco, drum, iron, k, LAMP, mix, oak, pages, panel, paper, parquet, porch, ringDeck, ringStair, rock, shade, shell, side, tau, tube, WHITE, type Coat, type Gap, type P } from './hall';
 import { cards } from './pattern';
 
 const PI = Math.PI,
@@ -9,6 +9,7 @@ const PI = Math.PI,
 /* ---------- The Index ---------- */
 
 export const R = 22;
+export const FEED = { yaw: 2.04, rise: 20.7, run: 14.55, y: 15.6 };
 /** Inner edge of both galleries, and their heights. */
 export const RING = { r0: 18.4, one: 22, two: 32 };
 /** The great drawers that go in and out, from the floor to the first gallery: angle and top. Eight, to the card on the reader's desk. */
@@ -16,8 +17,12 @@ export const DRAWERS = Array.from({ length: 8 }, (_, i) => ({ a: (196 + i * 9.4)
 export const DRAWER = { w: 3, h: 0.9, long: 3.3 };
 
 const index: Shapes['index'] = (m, r) => {
-  r.floor(parquet);
-  const plain = { piers: false, coat: { ...panel, cell: 6 } };
+  r.floor({ ...parquet, glow: 0.1, tint: 0xffdcae });
+  r.mist(0, -1, 0, 54, 49, 54, 0xffc297, 0.0047);
+  // The short angled passage opens onto the whole reader.
+  r.mark('spawn.ca-2', 19.7, 22.03, 20.8, -2.34);
+  r.mark('spawn.ca-16', -19.1, 32.03, -2.3, 1.77);
+  const plain = { piers: false, coat: { ...panel, glow: 0.16, cell: 6 } };
   for (const s of 'nsew') side(m, r, s as 'n', s === 's' ? { ...plain, wins: [{ at: 0, y: 24, w: 4.4, h: 6.4 }, { at: 0, y: 34, w: 4.4, h: 4.2 }] } : plain);
   // The corner with two doors in it, one over the other.
   const nook: Gap[] = [];
@@ -28,9 +33,14 @@ const index: Shapes['index'] = (m, r) => {
     for (const f of [[[p, q], [q, p], [q, e], [p, e]], [[q, p], [e, p], [e, e], [q, e]]]) m.quad(...(f.map(([x, z]) => [x, y + high, z]) as [P, P, P, P]), { ...oak, foot: 0 });
     m.quad([p, y, e], [p, y, q], [p, y + high, q], [p, y + high, e], panel);
     m.quad([q, y, p], [e, y, p], [e, y + high, p], [q, y + high, p], panel);
-    // Which way: in dots, as everything is here.
-    for (const [i, j] of [[0, 0], [1, 1], [1, -1], [2, 2], [2, -2], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0]]) m.quad([20 + i * 0.3 - 0.09, y + 2 + j * 0.3, 13.23], [20 + i * 0.3 + 0.09, y + 2 + j * 0.3, 13.23], [20 + i * 0.3 + 0.09, y + 2.2 + j * 0.3, 13.23], [20 + i * 0.3 - 0.09, y + 2.2 + j * 0.3, 13.23], { tex: 'plain', tint: WHITE, glow: 1, solid: false, cell: 99 });
-    c.lamp(m, r, 18.6, y + 3.9, 18.6, { kind: 'hang', drop: 0.6, color: LAMP, reach: 9, power: 1.2 });
+    m.at(17, y, 17, 0.78, () => {
+      for (const x of [-0.72, 0, 0.72]) {
+        m.box(x, 0.025, 0, x ? 0.12 : 1.2, 0.018, 9.36, { tex: 'felt', tint: x === 0 ? 0x167d77 : 0xdfb387, glow: 0.34, solid: false }, 'b');
+      }
+    });
+    k.drawers(m, 20.54, y, 13.24, 4.42, 3, { deep: 0.78, size: 1.6 });
+    k.stack(m, 14.14, y, 21.4, 1.55, 1.65, 2.1, { n: 4, lean: 0.16, tint: 0xffddb3 });
+    c.lamp(m, r, 18.6, y + 4.4, 18.6, { kind: 'hang', drop: 1.05, color: LAMP, reach: 11, power: 3 });
   }
   // Out over the Harness, south: one window over the other.
   for (const [y, high] of [[23.6, 7.3], [33.6, 5]]) nook.push(porch(m, r, { face: 's', at: [0, y, 24] }, R, { half: 2.7, high }));
@@ -40,24 +50,30 @@ const index: Shapes['index'] = (m, r) => {
   m.box(-10.7, RING.two, 22.8, 3.7, 2, 1.2, pages, '', paper);
   // Millions of drawers. The tile is exactly a panel wide.
   const face: Coat = { tex: 'drawers', tint: 0xe8d4b8, uv: (2 * R * Math.sin(PI / 24)) / 3, solid: 'wood', foot: 0.1, cell: 3 };
-  drum(m, R, 0, 39.4, (_, y) => ({ ...face, tint: y > 33 ? 0xa8967e : 0xe8d4b8 }), gaps);
+  drum(m, R, 0, 39.4, (_, y) => ({ ...face, tint: y > 33 ? 0xe0b79a : 0xffe3bf, glow: 0.23 }), gaps);
   for (let i = 0; i < 24; i++) {
     const a = (i * tau) / 24;
     if (gaps.some((q) => [-tau, 0, tau].some((s) => a > q.a0 + s - 0.02 && a < q.a1 + s + 0.02))) continue;
     const [x, , z] = at(a, R - 0.12);
     m.at(x, 0, z, a + PI, () => m.box(0, 0, 0, 0.5, 39.4, 0.34, deco({ ...oak }), 'nbt'));
   }
-  // The wall itself is a card: a line of it is lit between the galleries, and one above, and goes round and round.
-  const round = (u: number): [number, number, number] => {
-    const [x, , z] = at(u / R, R - 0.4);
-    return [x, z, u / R + PI];
-  };
-  written(m, cards.index.rows, round, 0.14 * R, (tau - 0.14) * R, 25, [1.15, 0.72]);
-  written(m, cards.canyon.rows, round, 0.14 * R, (tau - 0.14) * R, 36.4, [1.15, 0.72]);
-  written(m, cards.press.rows, round, tau * R * 0.02, tau * R * 0.5, 10.6, [1.15, 0.72]);
+  // Mark the levels with binding boards and brass, leaving the drawers dark
+  // between them. Above, the roof is open over the machine.
+  for (const y of [21.4, 31.4, 39.1]) {
+    tube(m, Array.from({ length: 25 }, (_, i) => at((i * tau) / 24, R - 0.3, y)), 0.21, deco({ ...oak, tint: 0xffcb84, glow: 0.25 }), { n: 4 });
+  }
   // Two galleries. The first has a piece out of it, over the last of the great drawers.
   const last = DRAWERS[7].a;
-  ringDeck(m, last + 5 * deg, last - 5 * deg + tau, RING.r0, R, RING.one, { open: [[PI - 0.16 + tau, PI + 0.16 + tau], [90 * deg + tau, 106 * deg + tau], [last, last + 12 * deg]] });
+  ringDeck(m, last + 5 * deg, last - 5 * deg + tau, RING.r0, R, RING.one, { open: [[38 * deg + tau, 51 * deg + tau], [PI - 0.16 + tau, PI + 0.16 + tau], [90 * deg + tau, 106 * deg + tau], [last, last + 12 * deg]] });
+  // The low brass rail gives a clear view over the feed rollers.
+  const span = tau - 10 * deg, bay = span / Math.round(span / 0.26);
+  for (let i = 0; i < 10; i++) {
+    const a = last + 5 * deg + (8 + i / 5) * bay, b = a + bay / 5;
+    const trim: Coat = { tex: 'brass', tint: 0xffc582, glow: 0.36, solid: 'metal', cell: 99 };
+    if (!(i % 2)) m.bar(at(a, 18.55, 22), at(a, 18.55, 22.73), 0.048, trim, 5);
+    if (i === 9) m.bar(at(b, 18.55, 22), at(b, 18.55, 22.73), 0.048, trim, 5);
+    m.bar(at(a, 18.55, 22.72), at(b, 18.55, 22.72), 0.07, trim, 5);
+  }
   ringDeck(m, 0, tau, RING.r0, R, RING.two, { open: [[PI - 0.16, PI + 0.16], [46 * deg, 60 * deg]] });
   ringStair(m, 104 * deg, 52 * deg, 15.4, 18.35, RING.one, RING.two);
   for (const t of [0.15, 0.4, 0.65, 0.9]) {
@@ -74,16 +90,12 @@ const index: Shapes['index'] = (m, r) => {
       for (const s of [-1, 1]) m.box(s * (DRAWER.w / 2 + 0.2), -0.2, 0.05, 0.22, DRAWER.h + 0.4, 0.22, deco(oak), 'n');
     });
   }
-  // A lid with holes in it: a lamp the size of a pond behind card.
-  m.poly(Array.from({ length: 24 }, (_, i) => at((-i * tau) / 24, R, 39.32)), { ...k.wood, cell: 5 });
-  m.poly(Array.from({ length: 16 }, (_, i) => at((-i * tau) / 16, 8, 39.3)), { tex: 'dotlight', tint: k.hue.white, glow: 1, solid: false, cell: 99, uv: 5 });
-  for (const q of [8, 14]) tube(m, Array.from({ length: 25 }, (_, i) => at((i * tau) / 24, q, 39.1)), 0.34, deco(oak), { n: 5 });
-  m.lamp(0, 34, 0, WHITE, 30, 1.7);
-  r.ceiling(oak);
-  for (let i = 0; i < 8; i++) {
-    const a = ((i + 0.5) * tau) / 8;
-    spill(m, Math.sin(a) * 5.4, 0, Math.cos(a) * 5.4, 3.4, 5.4, a, { power: 0.75, wide: 1.9 });
+  for (let i = 0; i < 24; i++) {
+    const a = i * tau / 24, b = (i + 1) * tau / 24;
+    m.quad(at(a, 22, 39.36), at(b, 22, 39.36), at(b, 11.5, 39.36), at(a, 11.5, 39.36), { ...oak, double: true });
+    if (i % 2 === 0) beam(m, at(a, 22, 38.7), at(a, 11.44, 38.7), 0.62, 0.9, oak);
   }
+  tube(m, Array.from({ length: 25 }, (_, i) => at((i * tau) / 24, 11.5, 38.65)), 0.5, deco(oak), { n: 6 });
   r.mark('shaft', 0, 39, 0);
   // The hoist, for whoever has a trolley.
   r.mark('hoist', 0, 0, -16.5);
@@ -91,10 +103,54 @@ const index: Shapes['index'] = (m, r) => {
   m.bar([2.3, 1.05, -14.8], [2.3, 1.35, -14.5], 0.05, deco(iron), 5);
   m.box(2.3, 1.32, -14.46, 0.16, 0.16, 0.16, { tex: 'plain', tint: k.hue.wax, solid: false, cell: 99 });
   for (const s of [-1, 1]) m.box(s * 1.9, 0, -17.9, 0.26, 39.3, 0.26, { ...oak, cell: 6 }, 'tb');
-  // In the middle: what reads out where things are, and the card it goes by.
-  arc(m, 0, tau / 4, 0.01, 4.6, 0, 0.35, pages, paper);
-  for (let i = 1; i < 4; i++) arc(m, (i * tau) / 4, ((i + 1) * tau) / 4, 0.01, 4.6, 0, 0.35, pages, paper);
-  k.reader(m, 0, 0.35, 0, 4.4, { yaw: 0.5, h: 3 });
+  // The catalogue winds up around a core of drawers to the feed rollers.
+  const cabinet = { tex: 'drawers', tint: 0xffcf99, glow: 0.25, uv: 3, cell: 3, solid: 'wood' } as const;
+  const binding = { ...oak, tint: 0xe5aa69, glow: 0.33 };
+  m.lathe(0, 0, 0, [[0, 4.9], [0.56, 4.9], [0.7, 4.4]], 20, binding, false);
+  m.lathe(0, 0.7, 0, [[0, 4.4], [10.86, 4.4]], 20, cabinet, false);
+  m.lathe(0, 11.56, 0, [[0, 4.4], [0.2, 5.25]], 20, binding, false);
+  // More drawers than the wall can hold, with leaves caught in their mouths.
+  for (let i = 0; i < 20; i++) {
+    const a = i * tau / 20;
+    m.at(...at(a, 4.39), a, () => {
+      m.box(0, 0.64, 0, 0.12, 10.92, 0.12, { ...binding, solid: false }, 'nbt');
+      for (const j of [0, 1, 2]) {
+        const y = 0.92 + (j * 7 + (i * 3 + 2 * j) % 6) * 0.51, depth = 0.32 + 0.11 * ((i + j) % 4);
+        m.at(0.36 + 0.66 * (j % 2), y, -0.04, PI / 20, () => {
+          m.box(0, 0, depth / 2, 0.61, 0.36, depth, { ...binding, solid: false, cell: 99 }, 'n', { ...paper, glow: 0.32, solid: false });
+          m.box(0, -0.04, depth, 0.66, 0.46, 0.078, { ...oak, glow: 0.22, solid: false });
+          m.box(0, 0.12, depth + 0.045, 0.28, 0.12, 0.04, { tex: 'brass', glow: 0.68, tint: LAMP, solid: false });
+        });
+      }
+    });
+  }
+  m.lathe(0, 11.76, 0, [[0, 5.25], [0.41, 5.25]], 20, oak);
+  ringStair(m, -0.45, tau - 0.45, 4.27, 6.5, 0.26, 12.2);
+  for (let i = 0; i < 12; i++) {
+    const a = (i + 0.5) * tau / 12 - 0.45, y = (i + 0.5) * 12.2 / 12;
+    if (i > 1) beam(m, at(a, 4.2, y - 2.3), at(a, 6.1, y - 0.37), 0.28, 0.23, deco(oak));
+    if (i % 3 === 0) {
+      const [x, , z] = at(a, 4.43);
+      c.lamp(m, r, x, y + 2.6, z, { kind: 'wall', yaw: a, color: LAMP, reach: 10, power: 2.6 });
+    }
+  }
+  k.reader(m, 0, 12.2, 0, 6.2, { yaw: FEED.yaw, h: 3.4 });
+  m.at(0, 0, 0, FEED.yaw, () => {
+    for (const s of [-1, 1]) {
+      m.box(0, 36, s * 14.7, 7.2, 3.4, 3.9, { ...oak, glow: 0.14 }, 't');
+      m.box(0, 35.7, s * 14.55, 6.8, 0.35, 3.5, { ...iron, glow: 0.18 });
+      for (const u of [-1, 1]) {
+        beam(m, [3.18 * u, 15.5, 0], [3.18 * u, 36.3, s * 14.6], 0.28, 0.38, deco({ ...oak, tint: 0xffcb8f, glow: 0.34 }));
+        m.bar([u * 3.12, 15.5, 0], [u * 3.12, 36.5, s * 14.6], 0.08, deco(iron), 5);
+      }
+    }
+    m.bar([-4.1, 15.6, 0], [4.1, 15.6, 0], 1.02, { tex: 'brass', glow: 0.35, tint: 0xf7b461, solid: false }, 12);
+  });
+  m.lamp(0, 19.2, 0, WHITE, 26, 3.4);
+  m.lamp(4.1, 16.7, 5, 0xffce85, 12, 3.2);
+  r.halo(3.54, 15.6, 1.84, LAMP, 3.1, 0.5);
+  m.lamp(-11.5, 14, -9, LAMP, 18, 2.5);
+  m.lamp(8, 29, 12, WHITE, 19, 2.5);
   board(m, r, cards.index, ...(at(222 * deg, 13, 0.7) as P), 222 * deg + PI, 5.2, { h: 4.4 });
   for (const [a, d] of [[20, 12], [70, 15], [150, 13], [330, 14]]) {
     const [x, , z] = at(a * deg, d);
@@ -124,15 +180,32 @@ const index: Shapes['index'] = (m, r) => {
   for (const a of [30, 110, 290]) r.mark('den', ...at(a * deg, 14, 0));
   for (const a of [0, 60, 130, 210, 300]) r.mark('haunt', ...at(a * deg, 10, 0));
   m.zone('shelter', 0, 0, 0, 40, 4, 40);
-  void b; void rail; void shade; void lip;
 };
 
 /* ---------- The Copyists' Dormitory ---------- */
 
 const copyists: Shapes['copyists'] = (m, r) => {
-  shell(m, r, { shelves: undefined, north: { coat: rock }, south: { coat: rock }, east: { coat: rock, wins: [{ at: 0, y: 1.6, w: 7, h: 6.4 }] } });
+  const chalk = { ...rock, tint: 0xddbaa0, glow: 0.14 };
+  shell(m, r, { lid: false, piers: false, floor: { ...parquet, tint: 0xf3c798, glow: 0.13 }, north: { coat: chalk }, south: { coat: chalk }, east: { coat: chalk, wins: [{ at: 0, y: 1.6, w: 7, h: 6.4, open: true }] } });
+  r.mist(0, -1, 0, 40, 13, 32, 0xffc692, 0.007);
+  // Shallow vault of stretched linen above the beds.
+  const roof = (x: number, j: number): P => [x, 4.2 + 4.5 * Math.sin(j * PI / 10), 11.4 * (j / 5 - 1)];
+  for (let j = 0; j < 10; j++) {
+    m.quad(roof(-17.4, j), roof(17.4, j), roof(17.4, j + 1), roof(-17.4, j + 1), { tex: 'felt', tint: 0xffdcb9, glow: 0.18, solid: 'cloth', double: true, cell: 4 });
+    for (const x of [-14, -8.5, -2.5, 3.5, 9.5, 15.5]) beam(m, roof(x, j), roof(x, j + 1), 0.22, 0.27, deco(oak), 'ns');
+  }
+  for (const s of [-1, 1]) {
+    m.box(0, 4, s * 11.16, 34.8, 0.42, 0.52, oak);
+    m.box(-1.5, 0.02, s * 2.4, 28, 0.026, 0.21, { tex: 'felt', tint: 0xf4bf82, glow: 0.25, solid: false }, 'b');
+  }
+  m.box(-1.5, 0.008, 0, 28, 0.018, 4.6, { tex: 'felt', tint: 0xb3695f, glow: 0.21, solid: false, cell: 2 }, 'b');
+  m.clip(17.52, 1.6, 0, 0.18, 6.4, 7);
+  for (const z of [-2.4, 0, 2.4]) m.box(17.38, 1.6, z, 0.22, 6.4, 0.14, oak, 'bt');
+  m.box(17.38, 6.2, 0, 0.24, 0.12, 7, oak);
+  m.lamp(14, 4, 0, WHITE, 13, 3.2);
+  r.halo(16.8, 4.7, 0, WHITE, 6.2, 0.45);
   // Beds for people three times your size: a floor of its own at the height of a mattress, and room to live underneath.
-  const bunk = (x: number, z: number, s: number, tint = 0xe2d6c0) =>
+  const bunk = (x: number, z: number, s: number, tint = 0xffe2bd) =>
     m.at(x, 0, z, s > 0 ? PI : 0, () => {
       m.box(0, 1, 0, 3, 0.3, 5.6, { ...oak, cell: 3 });
       for (const a of [-1, 1]) for (const q of [-1, 1]) m.box(a * 1.36, 0, q * 2.66, 0.26, q < 0 ? 3 : 1.9, 0.26, { ...oak, cell: 6 }, 'b');
@@ -140,11 +213,10 @@ const copyists: Shapes['copyists'] = (m, r) => {
       m.box(0, 1.3, 0.1, 2.8, 0.34, 5.2, { tex: 'felt', tint, solid: 'cloth', cell: 3 }, 'b');
       m.box(0, 1.64, -1.8, 1.9, 0.26, 0.9, { tex: 'felt', tint: 0xf2ead8, solid: 'cloth', cell: 99 }, 'b');
       // Thrown back to the left, all of them.
-      m.box(-0.7, 1.64, 1.5, 1.7, 0.2, 1.7, { tex: 'felt', tint: shade(tint, 0.8), solid: 'cloth', cell: 99 }, 'b');
+      m.box(-0.7, 1.64, 1.5, 1.7, 0.2, 1.7, { tex: 'felt', tint: 0xba7168, glow: 0.26, solid: 'cloth', cell: 99 }, 'b');
     });
   for (const [i, x] of [-11.5, -5.5, 0.5, 6.5, 12.5].entries()) for (const s of [-1, 1]) if (!(i === 0 && s > 0)) bunk(x, s * 8.2, s);
-  for (const x of [-8.5, -2.5, 3.5, 9.5]) for (const s of [-1, 1]) m.box(x, 0, s * 10.2, 1.3, 1.5, 1.1, { ...oak, cell: 3 }, 'b');
-  // Ten gowns on ten hooks, the same length to the finger; an eleventh hook. A candle by each bed, burnt down to the same mark.
+  // Ten gowns on ten hooks, the same length to the finger. An eleventh hook.
   const z1 = r.d / 2 - 0.6;
   m.box(1.4, 3.3, z1 - 0.1, 27, 0.24, 0.2, deco(oak), 's');
   for (let i = 0; i < 11; i++) {
@@ -156,17 +228,27 @@ const copyists: Shapes['copyists'] = (m, r) => {
       for (const s of [-1, 1]) m.bar([s * 0.2, 2.1, 0], [s * 0.62, 0.9, 0.05], 0.13, { tex: 'felt', tint: 0x7c7286, solid: false, cell: 99 }, 5);
     });
   }
-  for (const [i, x] of [-8.5, -2.5, 3.5, 9.5].entries())
-    for (const s of [-1, 1]) {
-      m.bar([x, 1.5, s * 10.2], [x, 1.86, s * 10.2], 0.09, { tex: 'plain', tint: 0xf0e4c8, solid: false, cell: 99 }, 6);
-      const lit = i === 3 && s < 0;
-      if (!lit) continue;
-      m.lathe(x, 1.86, s * 10.2, [[0, 0.03], [0.08, 0.06], [0.24, 0]], 5, { tex: 'plain', tint: LAMP, glow: 1, solid: false, cell: 99 });
-      m.lamp(x, 2.4, s * 9.7, LAMP, 8, 1.4);
+  // A glove laid open beside the ledger at each writing stand. The lamps
+  // have all been pulled down to the same height by the last shift.
+  for (const x of [-8.5, -2.5, 3.5, 9.5]) for (const s of [-1, 1]) {
+    const z = s * 4.48;
+    m.box(x, 0, z, 1.22, 0.79, 0.92, { tex: 'drawers', tint: 0xffcd94, glow: 0.21, solid: 'wood', cell: 99 }, 'b');
+    m.box(x, 0.79, z, 1.46, 0.09, 1.03, oak, 'b');
+    m.box(x - 0.19, 0.88, z, 0.74, 0.048, 0.52, { tex: 'register', glow: 0.44, tint: WHITE, solid: false }, 'b');
+    const glove = { tex: 'plain', tint: 0xb57652, solid: false, glow: 0.23 } as const;
+    m.box(x - 0.17, 0.93, z, 0.17, 0.025, 0.19, glove, 'b');
+    for (let j = 0; j < 5; j++) {
+      const u = j - 2, a = x - 0.17 + u * 0.038;
+      m.bar([a, 0.94, z], [a + 0.018 * u, 0.94, z + s * (0.24 - 0.022 * u * u)], 0.022, glove, 3);
     }
+    m.bar([x + 0.44, 0.88, z], [x + 0.44, 1.64, z], 0.04, deco(iron), 5);
+    m.lathe(x + 0.44, 1.46, z, [[0, 0.34], [0.34, 0.16]], 8, { tex: 'plain', tint: 0xffc989, glow: 1, solid: false });
+    m.lamp(x + 0.24, 1.42, z - s * 0.24, 0xffcd88, 7.6, 3.4);
+    r.halo(x + 0.38, 1.48, z, LAMP, 2.5, 0.8, 0.05);
+  }
   // Somebody's stove, still in, and your place beside it.
   c.pillar(m, -13, 0, 9.4, 1.4, 2.2, iron, { n: 8 });
-  m.bar([-13, 2.24, 9.4], [-13, 11.6, 9.4], 0.24, deco(iron), 7);
+  m.bar([-13, 2.24, 9.4], [-13, 6.5, 9.4], 0.24, deco(iron), 7);
   m.lamp(-12.2, 1.4, 7.8, 0xffb060, 10, 1.8);
   r.halo(-12.5, 1, 8.5, 0xffb060, 1.4, 0.6, 0.2);
   r.mark('bed', -9.6, 0, 7.6, PI);
@@ -176,7 +258,7 @@ const copyists: Shapes['copyists'] = (m, r) => {
   k.desk(m, r, 15.6, 0, -3.4, { yaw: -PI / 2 });
   climb(m, [10.4, 0, 0], [13, 1.2, 0], 0.01 + 1.6);
   m.box(14.6, 0, 0, 3.2, 1.2, 1.7, pages, 'b', paper);
-  for (const x of [-10, 0, 10]) glow(m, r, x, 11, 0, 12, 1);
+  m.lamp(-9, 2.6, 6.3, 0xffb874, 9, 2.5);
   m.zone('shelter', 0, 0, 0, r.w - 2, 8, r.d - 2);
 };
 
@@ -184,29 +266,70 @@ const copyists: Shapes['copyists'] = (m, r) => {
 
 const misfile: Shapes['misfile'] = (m, r) => {
   // Two walls that belong to other rooms, and what was left between them.
-  shell(m, r, { floor: pages, north: { coat: rock }, west: { coat: { ...iron, tex: 'iron' } }, east: { coat: panel }, south: { coat: panel } });
-  for (const [x, z, h, w] of [[-7.4, -7.4, 8, 3], [-3.6, -8, 5.6, 3], [0.4, -8, 9.4, 3], [4.6, -8, 4.2, 3], [-8, -3, 6, 2.4], [-8.2, 1.4, 3.4, 2.4], [-7.6, 6, 7.4, 3]]) k.stack(m, x, 0, z, w, h, 2.4, { slip: 0.3 });
-  k.desk(m, r, -1, 0, 1, { yaw: 0.9 });
-  // Everybody who was let off, along the wall, a corner turned down on each.
-  for (let i = 0; i < 9; i++)
-    for (let j = 0; j < 4; j++) {
-      const x = -7.6 + i * 1.86 + chance(m, i, j, 0)() * 0.4,
-        y = 1.3 + j * 1.25 + chance(m, i, j, 0, 3)() * 0.3,
-        f = 0.3;
-      m.at(x, y, r.d / 2 - 0.68, PI, () => {
-        const face: Coat = { tex: 'punched', tint: shade(0xf2e4c4, 0.86 + 0.2 * chance(m, i, j, 0, 7)()), solid: false, cell: 99, double: true };
-        m.poly([[-0.62, 0, 0], [0.62, 0, 0], [0.62, 0.8 - f, 0.02], [0.62 - f, 0.8, 0.02], [-0.62, 0.8, 0]], face);
-        m.poly([[0.62, 0.8 - f, 0.03], [0.62 - f, 0.8, 0.03], [0.62 - f * 0.9, 0.8 - f * 0.9, 0.12]], { tex: 'plain', tint: 0xb89c6c, solid: false, cell: 99, double: true });
-        m.box(0, 0.84, 0, 0.07, 0.07, 0.1, { tex: 'brass', tint: k.hue.brass, solid: false, cell: 99 });
+  shell(m, r, {
+    floor: { ...parquet, tint: 0xe2b795, glow: 0.22 }, coat: { ...panel, tint: 0xbba18b, glow: 0.26 },
+    north: { coat: { ...rock, tint: 0xf1bd9d, glow: 0.3 } }, west: { coat: { ...iron, tint: 0x967c6c, glow: 0.26 } }, piers: false,
+  });
+  r.mist(0, 0, 0, 22, 13, 22, 0xffc698, 0.004);
+  r.mark('spawn.ca-16', 6.62, 0.02, 0.35, -1.16);
+  for (const [x, z, h, w] of [[-7.4, -7.4, 8, 3], [-3.6, -8, 5.6, 3], [0.4, -8, 8.4, 3], [4.6, -8, 4.2, 3], [-8, -3, 6, 2.4]]) {
+    k.stack(m, x, 0, z, w, h, 2.4, { slip: 0.37, lean: 0.056, tint: 0xffdbab });
+  }
+  // One corner turned over with a thumb. Against the soft green backing
+  // even the bottom row stands out, between the backs of the packets.
+  const pin = deco({ tex: 'brass', tint: 0xffb454, glow: 0.68, cell: 99 });
+  m.box(0, 0.34, 9.25, 18.3, 10.26, 0.22, { tex: 'felt', tint: 0x546858, solid: 'cloth', glow: 0.31 }, 's');
+  for (let row = 0; row < 8; row++) {
+    for (let i = 0; i < 12; i++) {
+      const rnd = chance(m, i, row, 0, 7);
+      const x = -8.25 + i * 1.5 + rnd() * 0.08, y = 0.72 + row * 1.22 + rnd() * 0.17;
+      const face: Coat = { tex: 'punched', tint: shade(0xffe6bf, 0.85 + rnd() * 0.24), glow: 0.35, solid: false, cell: 99, double: true };
+      m.at(x, y, 9.06, PI, () => {
+        const f = 0.38 + 0.2 * rnd(), bow = rnd() * 0.2;
+        m.poly([[-0.63, 0, bow], [0.63, 0, bow], [0.63, 0.89 - f, 0.04], [0.63 - f, 0.89, 0], [-0.63, 0.89, 0]], face);
+        m.poly([[0.63, 0.89 - f, 0.04], [0.63 - f, 0.89, 0], [0.63 - f, 0.89 - f, 0.22]], { ...face, tex: 'plain', tint: 0xffcc78, glow: 0.83 });
+        m.quad([-0.06, 0.7, 0.07], [0.06, 0.7, 0.07], [0.06, 0.82, 0.07], [-0.06, 0.82, 0.07], { ...pin, double: true });
       });
     }
-  k.cardstair(m, 3, 0, 5.4, 2.4, 2.2, 2.6, { yaw: 1 });
+  }
+  for (const [x, z, h, a] of [[2.1, 5.5, 2.04, 0.14], [-1.04, 6.53, 3.9, -0.18], [-4.3, 5.85, 5.7, 0.14], [-7.6, 6, 7.4, 0]]) {
+    k.stack(m, x, 0, z, 2.73, h, 2.88, { yaw: a, n: 4, slip: 0.19, tint: 0xffdda9 });
+  }
+  // The last batch is still on the wire. The loose corners have lifted
+  // off the paper, showing the gold inside the fold.
+  const wire = (t: number): P => [t * 18.82 - 9.41, 8.95 - 2.8 * Math.sin(t * PI), 2.1 + 0.59 * Math.sin(t * PI)];
+  tube(m, Array.from({ length: 17 }, (_, i) => wire(i / 16)), 0.033, pin, { n: 4 });
+  for (let i = 1; i < 16; i++) {
+    const [x, y, z] = wire(i / 16);
+    const face: Coat = { tex: 'punched', tint: 0xffe6c0, glow: 0.56, solid: false, double: true, cell: 99 };
+    m.at(x, y, z, 0.48 * Math.sin(i * 7), () => {
+      const a = 0.19 * Math.sin(i * 4.2);
+      m.poly([[-0.48, 0, 0], [0.48, 0, 0], [0.48, -0.8, a], [0.04, -1.24, a], [-0.48, -1.24, a]], face);
+      m.poly([[0.48, -0.8, a], [0.04, -1.24, a], [0.04, -0.8, a - 0.21]], { ...face, tex: 'plain', tint: 0xffc372, glow: 0.86 });
+      m.box(0, -0.18, 0, 0.067, 0.27, 0.13, pin);
+    });
+  }
+  // A scatter of the small copies left at the reader's feet.
+  for (let i = 0; i < 21; i++) {
+    const x = 0.34 + Math.sin(i * 1.6) * 2.28, z = 1.3 + Math.cos(i * 0.86) * 1.6;
+    m.at(x, 0.009 + i * 0.002, z, i * 0.68, () => {
+      m.quad([-0.37, 0, 0.22], [0.37, 0, 0.22], [0.37, 0, -0.22], [-0.37, 0, -0.22], deco({ tex: 'register', tint: 0xffdbb1, glow: 0.41 }));
+    });
+  }
+  // The lamp hangs directly above the open register.
+  k.desk(m, r, -3.2, 0, 0.86, { yaw: 1.48, lit: false });
+  m.bar([-3.2, 4, 0.86], [-3.2, 11.42, 0.86], 0.04, pin, 5);
+  m.lathe(-3.2, 3.36, 0.86, [[0, 1.26], [0.14, 1.27], [0.64, 0.69], [0.82, 0.22]], 16, deco({ tex: 'felt', tint: 0x43955d, glow: 0.74 }));
+  m.bar([-3.2, 3.32, 0.86], [-3.2, 3.41, 0.86], 1.29, pin, 16);
+  m.bar([-3.2, 3.26, 0.86], [-3.2, 3.32, 0.86], 1.18, deco({ tex: 'plain', tint: LAMP, glow: 1 }), 16);
+  r.halo(-3.2, 3.2, 0.86, LAMP, 3, 0.5);
+  m.lamp(-3.2, 2.65, 0.86, LAMP, 10, 3.3);
+  m.lamp(3, 5, 6.8, LAMP, 12, 2.4);
   r.mark('drawer', -3.6, 0, -6);
   m.zone('shelter', 0, 0, 0, r.w - 2, 8, r.d - 2);
   r.mark('item:ca-page-misfile', -2.4, 0, -4.4);
   r.mark('item:ca-pin-misfile', -7.6, 7.5, 6);
   k.nook(m, r, 4.6, 0, -3.4, 'returns');
-  c.lamp(m, r, -1, 9.6, 0, { kind: 'hang', drop: 3, color: LAMP, reach: 12, power: 1.5 });
 };
 
 const round: Shapes = { index, copyists, misfile };

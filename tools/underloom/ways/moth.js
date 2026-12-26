@@ -7,10 +7,10 @@ const down = [[0.3, 20, 26.6], [6.6, 18, 19], [2.4, 16, 10], [-4.6, 14.4, 2]],
   // One sheet across the end: up beside it with the ladder, or on the breath with a bell.
   over = [[0.6, 0, -25], [3.9, 0, -29.2], fold([2.85, -29.4], [4.95, -29.4], 9.4, [5.4, -29.4]), [7.2, 0, -27, 'drop'], 'mo-16'],
   back = [[12, 0, -25], [7.2, 0, -29.2], fold([8.45, -29.4], [5.85, -29.4], 9.4, [5.4, -29.4]), [1, 0, -26, 'drop'], ...[...on].reverse()];
-/** A chain of swaps: [what you give, to whom]. The first is picked up where it grows, the rest are what the one before gave. */
+/** A chain of swaps: [what you give, to whom, which way their table looks]. The first is picked up where it grows, the rest are what the one before gave. */
 const swaps = (list) => async (d) => {
   const { g, p } = d;
-  for (const [ware, name] of list) {
+  for (const [ware, name, yaw] of list) {
     const who = g.things.all.find((e) => e.name === name && !e.gone),
       has = () => g.things.all.filter((e) => e.kind === ware && !e.gone && (e.carriedBy ? e.carriedBy === p : d.w.here.box.containsPoint(e.pos))).sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
     if (!who) return d.fail(`${name} isn't there`);
@@ -24,8 +24,8 @@ const swaps = (list) => async (d) => {
       if (!(await d.until(() => p.carrying === it, 2, `${ware} in hand`))) return false;
     }
     const front = who.pos.clone();
-    front.x += Math.sin(who.yaw) * 2.6;
-    front.z += Math.cos(who.yaw) * 2.6;
+    front.x += Math.sin(yaw) * 1.4;
+    front.z += Math.cos(yaw) * 1.4;
     if (!(await d.find([front], name))) return false;
     d.still();
     if (!(await d.until(() => who.interact?.ready?.(g) !== false && who.interact?.label.startsWith('Swap'), 14, `${name} to offer (${who.interact?.label})`))) return false;
@@ -59,7 +59,44 @@ const eave = [[-6.6, 78, 5], [-4.6, 79.8, 6.6], [-4.6, 82, 9.8], [-1.7, 82, 10],
   // Off the balcony, into the web, and up the thread to the door.
   fall = [[0, 8.6, 0, 'drop'], [1.4, 8.7, 5.4], [1.4, 16.4, 6.8, 'climb'], [1, 16, 9.6], 'mo-6'];
 
+const DT = 1 / 30;
+/** On the Bias: off the edge, fall that many metres, and turn all of it towards the far side. The hat, for whoever has one, makes up what is missing. */
+const bias = (from, off, fall) => async (d) => {
+  if (!(await d.to(...from))) return false;
+  const { g, w, p } = d,
+    goal = w.here.p(...off),
+    y0 = p.pos.y,
+    was = d.tilt;
+  let turned = 0,
+    low = y0,
+    high = -99;
+  for (let t = 0; t < 14 && !(p.grounded && y0 - low > 1) && !(p.pos.y > low + 25); t += DT) {
+    const left = d.lean(goal, turned ? 1 : 0.45, !!turned);
+    g.rigging.pitch = 0.24;
+    low = Math.min(low, p.pos.y);
+    if (!turned && y0 - p.pos.y > fall) turned = t;
+    if (turned) high = Math.max(high, p.pos.y);
+    // Pressed once for the turn; then held, coming down, if there is some way still to go.
+    d.press('jump', turned ? t - turned < 0.1 || (p.vel.y < 0 && left > 1.5) : false);
+    await d.frame();
+  }
+  d.press('jump', false);
+  d.still();
+  d.tilt = was;
+  d.log.push(`    bias: fell ${(y0 - low).toFixed(1)}, came up to ${(high - y0).toFixed(1)}`);
+// A button gives, and throws one up again: over it is on it.
+  return Math.hypot(p.pos.x - goal.x, p.pos.z - goal.z) < 1.6 && p.pos.y > goal.y - 1 || d.fail(`fell short of ${off}, at ${d.at.toArray().map((v) => v.toFixed(1))}`);
+};
+
 export default {
+  'moth.firstfold': {
+    // Off the ledge the thread goes up to, down nearly to the ground, and all of it across to the button on the trunk.
+    '>mo-lint-1': [[-10, 21.6, -15.2], bias([-10, 21.6, -14.2], [-13, 11.9, -0.6], 9)],
+  },
+  'moth.lantern': {
+    // Round the bell and not through it: its glass isn't on the map. Then up the front of the pocket.
+    'mo-2>mo-13': [[5.6, 0, 5], [0, 0.3, 4.9], [-4.4, 0.3, 2.6], [-5.2, 0.2, -1], [-5.2, 0.2, -2.7], [-5.5, 10, -2.7, 'climb'], [-7.6, 10, -2.7], 'mo-13'],
+  },
   'moth.casemakers': {
     'mo-5>mo-6': [
       // After taking the ladder we're already down on the lap, beside the chimney.
@@ -95,7 +132,7 @@ export default {
       }
     }, [-0.4, 0.1, -2]],
   },
-  'moth.market': { '>mo-pin-market': [[-7, 6.4, 8.6], [-12, 4, 3], [-10, 1.6, -3], [-4, 0.2, -4.4], swaps([['mushroom', 'Thumb'], ['oil', 'Selvedge Jack'], ['spark', 'The Weigher']]), [6.4, 0, -8.4]] },
+  'moth.market': { '>mo-pin-market': [[-7, 6.4, 8.6], [-12, 4, 3], [-10, 1.6, -3], [-4, 0.2, -4.4], swaps([['mushroom', 'Thumb', 0.3], ['oil', 'Selvedge Jack', 0.12], ['spark', 'The Weigher', -0.4]]), [6.2, 0, -7.2]] },
   'moth.gully': {
     'mo-10>mo-16': [...down, ...on, ...over],
     'mo-11>mo-16': [[-8.4, 14, -4.6], [-4.6, 14.4, 2], ...on, ...over],

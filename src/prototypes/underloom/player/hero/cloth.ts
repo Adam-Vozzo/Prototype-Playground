@@ -208,7 +208,7 @@ export class Skirt {
     return [[this.panels[i % PANELS].joint, 1 - k], [this.panels[(i + 1) % PANELS].joint, k]];
   };
   /** `legs` point from hip to knee and `flow` is the air going past, both in the hips' space. */
-  update(dt: number, legs: readonly T.Vector3[], flow: T.Vector3, time: number, floor: number, size = 1) {
+  update(dt: number, legs: readonly T.Vector3[], flow: T.Vector3, time: number, floor: number, size = 1, spring = 0) {
     this.hips.getWorldQuaternion(turn);
     const up = across.copy(UP).applyQuaternion(turn.invert()),
       high = (this.hips.getWorldPosition(held).y - floor) / size;
@@ -247,6 +247,7 @@ export class Skirt {
         if (under > 0) p.a += Math.min(0.5, under / HEM.long);
       }
       p.a = Math.min(p.a, 1.9);
+      p.joint.scale.y = 1 + 0.2 * spring;
       p.joint.quaternion.setFromAxisAngle(p.axis, p.a);
     }
   }

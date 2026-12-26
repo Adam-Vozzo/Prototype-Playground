@@ -1,12 +1,14 @@
 /** The machines of the Cards, one a room: the leaves of the Canyon, the drawers of the Index, the stamps, the light, the leaves of the stair, the chain, the slide. */
 import * as T from 'three';
+import { shaft } from '../../../look/glow';
 import type { Mover } from '../../../game/solids';
 import type { Room } from '../../types';
-import { DRAWER, DRAWERS, R as WALL } from './drum';
+import { drape } from '../../kits/line';
+import { FEED, DRAWER, DRAWERS, R as WALL } from './drum';
 import { clamp, free, handle, here, marks, once, own, reading, soft, type Reading } from './moving';
 import { cards, COLS, lights, STEP } from './pattern';
 import { LEAVES } from './way';
-import { LEAF, LINK, linkAt, LOOP, SQUARE, SQUARES, STAMP } from './works';
+import { LEAF, LINK, linkAt, LOOP, SIEVE, SQUARE, SQUARES, STAMP } from './works';
 
 const PI = Math.PI,
   HALF = PI / 2;
@@ -24,11 +26,23 @@ const near = (x: number, to: number, step: number) => (Math.abs(to - x) <= step 
 /** Three cards as big as houses, that turn a quarter for as long as there is a hole. */
 export function leaves(r: Room) {
   const read = reading(r, cards.canyon, [6, 6]),
-    TOP = 40.4;
+    TOP = 37.52;
   LEAVES.at.forEach(([x, z], i) => {
     const part = r.m.part(() => {
-      r.m.box(0, 0, 0, LEAVES.w, LEAVES.h, 0.34, { ...card, solid: 'wood' }, '', edge);
-      r.m.bar([0, LEAVES.h, 0], [0, LEAVES.h + 1.4, 0], 0.2, { ...iron, solid: false }, 6);
+      // A low crawl under a closed leaf, or wait for the punch to let you
+      // through. The edge strips and two large fields turn with the card.
+      const { w, h } = LEAVES, half = w / 2,
+        face = { tex: 'rag', tint: [0xf5d7b8, 0xcab4ad, 0xf2dfc7][i], solid: false, double: true, glow: 0.08, cell: 4 } as const;
+      r.m.clip(0, 0, 0, w, h, 0.28, 'wood');
+      for (const s of [-1, 1]) {
+        r.m.box(s * (half - 0.23), 0, 0, 0.46, h, 0.32, { ...edge, tint: 0xb58367, solid: false });
+        r.m.box(0, s > 0 ? h - 0.28 : 0, 0, w - 0.92, 0.28, 0.31, { ...edge, solid: false });
+      }
+      for (const [a, b, punched] of [[0.28, 1.3, 0], [1.3, 4.3, 1], [4.3, 8, 0], [8, 21, 1], [21, 24, 0], [24, 34, 1], [34, h - 0.28, 0]]) {
+        const u = half - 0.46;
+        r.m.quad([-u, a, 0], [u, a, 0], [u, b, 0], [-u, b, 0], punched ? { ...face, tex: 'punchhole', uv: 8.5 } : face);
+      }
+      r.m.bar([0, h, 0], [0, h + 2.86, 0], 0.23, { ...iron, solid: false }, 6);
     }, true);
     let turn = read.on(i) ? 1 : 0;
     const put = () => r.m.place(part, x, TOP - LEAVES.h, z, soft(turn) * HALF);
@@ -47,14 +61,41 @@ export function leaves(r: Room) {
 
 /* ---------- the Index ---------- */
 
+/** Two lengths of the same continuous belt. Slide by one card on each
+ * tick, resetting inside the roller below and the two housings above. */
+function feed(r: Room, read: Reading) {
+  const { rise, run, yaw, y } = FEED, count = 11;
+  for (const s of [-1, 1]) {
+    const belt = r.m.part(() => {
+      for (let i = 0; i < count; i++) {
+        const point = (u: number, t: number): [number, number, number] => [u, rise * (i + t) / count, s * run * (i + t) / count];
+        for (const [a, b] of [[-2.9, -2.5], [-2.5, 2.5], [2.5, 2.9]]) {
+          const binding = a !== -2.5;
+          r.m.quad(point(a, 0.01), point(b, 0.01), point(b, 0.99), point(a, 0.99),
+            { tex: binding ? 'plain' : 'punched', tint: binding ? 0xc48949 : 0xffdfa3, glow: binding ? 0.26 : 0.6, solid: false, double: true, cell: 99 },
+            [[0, 0], [0.5, 0], [0.5, 0.22], [0, 0.22]]);
+        }
+      }
+    });
+    r.m.place(belt, 0, y, 0, yaw);
+    const origin = belt.node.position.clone(), step = new T.Vector3(0, rise / count, s * run / count).applyQuaternion(belt.node.quaternion);
+    r.every(() => {
+      const slide = s * (soft(Math.min(1, (read.t % 1) * 3)) - 0.5);
+      belt.node.position.copy(origin).addScaledVector(step, slide);
+    });
+  }
+}
+
 export function drawers(r: Room) {
   const read = reading(r, cards.index, [5.2, 4.4]),
     { w, h, long } = DRAWER;
+  feed(r, read);
   let all = r.get('drawers') > 0;
   DRAWERS.forEach((d, i) => {
     const part = r.m.part(() => {
       r.m.box(0, -h, 0, w, h, long, { ...wood, solid: 'wood' }, '', { tex: 'cardedge', tint: 0xe8d6b2, cell: 2 });
       r.m.box(0, -h - 0.02, -long / 2 - 0.05, w + 0.2, h + 0.06, 0.14, { tex: 'drawers', tint: 0xe8d4b8, cell: 99, solid: 'wood' });
+      for (let j = 0; j <= i; j++) r.m.box((j - i / 2) * 0.29, -0.27, -long / 2 - 0.134, 0.14, 0.14, 0.03, { tex: 'plain', glow: 1, tint: 0xffdda6, solid: false });
       r.m.box(0, -h * 0.6, -long / 2 - 0.2, 0.7, 0.14, 0.2, { ...brass, solid: false });
     }, true);
     const shut = WALL + long / 2 + 0.1,
@@ -90,11 +131,32 @@ export function stamps(r: Room) {
     { x: sx, w, d, h, up, half, z: rows, holes } = STAMP,
     { game } = r,
     p = game.player;
+  // All six eccentrics share an axle. They turn a quarter circle per
+  // column so the keyways come back to the same place when the card stops.
+  const drive = r.m.part(() => {
+    const rim = { ...brass, tint: 0xf7b761, glow: 0.34, solid: false } as const;
+    for (const row of rows) {
+      const z = row + 1.24; // just past the bearing, clear of the piston sleeves
+      const point = (i: number, radius: number, depth: number): [number, number, number] =>
+        [Math.cos(i * PI / 10) * radius, Math.sin(i * PI / 10) * radius, z + depth];
+      for (let j = 0; j < 20; j++) {
+        const q = j < 6 ? 1.34 : 2.2;
+        for (const f of [-0.34, 0.34]) r.m.quad(point(j, q, f), point(j, 2.76, f), point(j + 1, 2.76, f), point(j + 1, q, f), { ...rim, double: true });
+        r.m.quad(point(j, 2.76, -0.34), point(j + 1, 2.76, -0.34), point(j + 1, 2.76, 0.34), point(j, 2.76, 0.34), { ...iron, tint: 0x997865, glow: 0.21, solid: false, double: true });
+        r.m.quad(point(j, q, -0.34), point(j + 1, q, -0.34), point(j + 1, q, 0.34), point(j, q, 0.34), { ...rim, double: true });
+        if (j === 0 || j === 6) r.m.quad(point(j, 1.34, -0.34), point(j, 2.2, -0.34), point(j, 2.2, 0.34), point(j, 1.34, 0.34), { ...rim, double: true });
+        if (j % 4 === 0) r.m.bar([0, 0, z], point(j, 2.48, 0), 0.2, rim, 5);
+      }
+      r.m.bar([1, 1.55, z - 0.5], [1, 1.55, z + 0.5], 0.29, { ...iron, solid: false }, 8);
+    }
+  });
+  r.m.place(drive, sx, 14.2, 0);
+  r.every(() => { drive.node.rotation.z = -read.t * PI / 2; });
   // What each does just now: 1 is down. And how long since it got somebody.
   rows.forEach((z, i) => {
     const gaps = [...holes[i]].sort((a, b) => a - b),
       part = r.m.part(() => {
-        const body = { ...iron, tint: 0x8c8070, solid: 'metal' as const };
+        const body = { ...iron, tint: 0xad9481, glow: 0.18, solid: 'metal' as const };
         let from = -w / 2;
         for (const x of [...gaps, null]) {
           const to = x === null ? w / 2 : x - half;
@@ -109,11 +171,15 @@ export function stamps(r: Room) {
           let a = -w / 2;
           for (const x of [...gaps, null]) {
             const to = x === null ? w / 2 : x - half;
-            r.m.box((a + to) / 2, 0.02, s * (d / 2 + 0.02), to - a, 0.2, 0.05, { tex: 'punched', tint: 0xfff0cc, solid: false, cell: 99, glow: 0.25 }, 'b');
+            r.m.box((a + to) / 2, 0.02, s * (d / 2 + 0.02), to - a, 0.2, 0.05, { tex: 'brass', tint: 0xffbd74, solid: false, cell: 99, glow: 0.84 }, 'b');
             if (x !== null) a = x + half;
           }
         }
-        for (const s of [-1, 1]) r.m.bar([s * 6, h, 0], [s * 6, h + 7, 0], 0.34, { ...iron, solid: false }, 7);
+        for (const s of [-1, 1]) {
+          r.m.bar([s * 3.1, h, 0], [s * 3.1, h + 7, 0], 0.46, { ...brass, glow: 0.28, solid: false }, 9);
+          r.m.box(s * 3.1, h, 0, 1.64, 0.39, 2.4, body);
+          for (let j = -5; j <= 5; j++) r.m.bar([j * 2, h * 0.67, s * d / 2], [j * 2, h * 0.67, s * (d / 2 + 0.07)], 0.119, { ...brass, solid: false, glow: 0.36 }, 5);
+        }
       }, true),
       mover = part.mover as Mover;
     let y = up,
@@ -175,18 +241,16 @@ export function light(r: Room) {
     since = -9;
   const parts = Object.entries(SQUARES).map(([id, at]) => {
     const part = r.m.part(() => {
-        r.m.box(0, -0.12, 0, SQUARE, 0.12, SQUARE, { tex: 'plain', tint: 0xfff6e0, glow: 0.9, solid: 'glass', cell: 99 }, '');
-        // The beam it is the end of.
-        for (const s of [-1, 1]) for (const [a, b] of [[s, -1], [1, s]] as const) void a, void b;
-      }, true),
-      beam = r.m.part(() => {
-        const q = SQUARE * 0.42,
-          top = 30.6 - at[1],
-          face = { tex: 'plain', tint: 0xfff0d0, glow: 0.35, solid: false, double: true, cell: 99 } as const;
-        for (const [ax, az, bx, bz] of [[-q, -q, q, -q], [q, -q, q, q], [q, q, -q, q], [-q, q, -q, -q]]) for (const [px, pz] of [[ax, az]]) r.m.bar([px, 0, pz], [px * 0.5, top, pz * 0.5], 0.012, face, 3), void bx, void bz;
-      });
+      r.m.box(0, -0.12, 0, SQUARE, 0.12, SQUARE, { tex: 'plain', tint: 0xfff6e0, glow: 0.9, solid: 'glass', cell: 99 });
+    }, true);
     r.m.place(part, ...at);
-    r.m.place(beam, ...at);
+    const beam = shaft(r.p(...at), new T.Vector3(0, 1, 0), SIEVE - at[1], SQUARE * 1.25, 0xffebb6, 0.36, 0.84);
+    r.m.group.add(beam);
+    r.off(() => {
+      beam.removeFromParent();
+      beam.geometry.dispose();
+      (beam.material as T.Material).dispose();
+    });
     return { id, at, part, beam, on: -1 };
   });
   const seat = r.mark('lamp').at;
@@ -205,7 +269,7 @@ export function light(r: Room) {
       }
       if (q.on >= 0 && here(r)) game.sound.play(on ? 'level' : 'wick', r.p(...q.at), { gain: 0.25, pitch: 1 + i * 0.08 });
       q.on = on;
-      q.part.node.visible = q.beam.node.visible = !!on;
+      q.part.node.visible = q.beam.visible = !!on;
       (q.part.mover as Mover).solid = !!on;
     }
   });
@@ -242,11 +306,44 @@ export function paternoster(r: Room) {
     all = 2 * (top - low - 2 * R) + 2 * PI * R;
   const parts = Array.from({ length: n }, () =>
     r.m.part(() => {
-      r.m.box(0, -0.22, 0, size[0], 0.22, size[1], { ...card, solid: 'wood' }, '', edge);
+      r.m.box(0, -0.22, 0, size[0], 0.22, size[1], { ...card, glow: 0.45, solid: 'wood' }, '', { ...edge, glow: 0.34 });
       for (const s of [-1, 1]) r.m.bar([0, -0.1, (s * size[1]) / 2], [0, -0.1, s * (size[1] / 2 + 0.4)], 0.1, { ...brass, solid: false }, 6);
     }, true),
   );
-  const put = () => parts.forEach((q, i) => r.m.place(q, ...leafAt((r.game.time * speed) / all + i / n)));
+  const wheels = [low + R - 0.1, top - R - 0.1].map((y) => {
+    const wheel = r.m.part(() => {
+      const ash = { ...wood, glow: 0.24, tint: 0xe2b87a, solid: false } as const;
+      for (const z of [-2, 2]) {
+        for (let i = 0; i < 10; i++) r.m.bar([0, 0, z], [Math.cos(i * PI / 5) * R, Math.sin(i * PI / 5) * R, z], 0.19, ash, 6, 0.094);
+        r.m.bar([0, 0, z - 0.34], [0, 0, z + 0.34], 0.85, { ...brass, glow: 0.32, solid: false }, 12);
+      }
+    });
+    return r.m.place(wheel, 0, y, LEAF.z).node;
+  });
+  // Several sizes of linen pinned to the same sagging line. Sway the line's
+  // contents around the pins, leaving the line itself fixed in the frame.
+  const washing = [12.4, 25.5, 40.8, 55].map((y, i) => {
+    const wash = r.m.part(() => {
+      const sag = (x: number) => 0.012 * (x * x - 166.41);
+      for (let j = 0; j < 12; j++) {
+        const a = -12.9 + j * 2.15, b = a + 2.15;
+        r.m.bar([a, sag(a), 0], [b, sag(b), 0], 0.053, { ...wood, solid: false }, 4);
+      }
+      for (const [j, x] of [-10, -6.4, -3.4, 2, 6, 10].entries()) {
+        const w = [3.6, 2, 2.48, 3.5, 2.54, 2.6][j], h = 2.3 + 1.1 * ((i + j) % 3);
+        drape(r.m, 7, 6, (u, v) => {
+          const a = x + (u - 0.5) * w;
+          return [a + v * 0.37, sag(a) - v * (h + 0.22 * Math.sin(8 * u)), -v * (0.34 * Math.sin(12 * u + v) + v * 0.8) - 0.7 * Math.sin(v * PI)];
+        }, { tex: 'rag', glow: 0.49, tint: [0xffebce, 0xf8c49f, 0xfff1d7, 0xf7dec7][(j + i) % 4] }, { wide: w, high: h });
+      }
+    });
+    return r.m.place(wash, 0, y, 12.54).node;
+  });
+  const put = () => {
+    parts.forEach((q, i) => r.m.place(q, ...leafAt((r.game.time * speed) / all + i / n)));
+    for (const wheel of wheels) wheel.rotation.z = -r.game.time * speed / R;
+    washing.forEach((q, i) => { q.rotation.x = 0.18 + 0.088 * Math.sin(r.game.time * 1.32 + i); });
+  };
   put();
   r.every(put);
 }
@@ -274,8 +371,9 @@ export function drive(r: Room) {
         r.m.bar([(s * size[0]) / 2, 0, -size[1] / 2], [(s * size[0]) / 2, 2.6, -size[1] / 2], 0.08, { ...iron, solid: false }, 5);
         r.m.bar([(s * size[0]) / 2, 2.6, -size[1] / 2], [0, 3.4, -size[1] / 2], 0.08, { ...iron, solid: false }, 5);
       }
+      r.m.bar([0, -0.16, -2.88], [0, -0.16, -1.26], 0.23, { ...iron, solid: false }, 6);
       // A lamp in each, so that one sees them go by in the dark.
-      r.m.lathe(0, 2.7, -size[1] / 2, [[0, 0.02], [0.08, 0.17], [0.34, 0.17], [0.42, 0.02]], 6, { tex: 'plain', tint: 0xffd08a, glow: 1, solid: false, cell: 99 });
+      r.m.lathe(0, 2.7, -size[1] / 2, [[0, 0.02], [0.08, 0.29], [0.34, 0.29], [0.42, 0.02]], 6, { tex: 'plain', tint: 0xffb951, glow: 1, solid: false, cell: 99 });
       r.m.box(0, 3.1, -size[1] / 2, 0.44, 0.08, 0.44, { ...iron, solid: false });
     }, true),
   );
@@ -283,15 +381,15 @@ export function drive(r: Room) {
   const wheels = marks(r, 'wheel').map((q) => {
     const rim = LINK.R - 1.1,
       part = r.m.part(() => {
-        const wood2 = { ...wood, tint: 0x9a7c58, solid: false as const },
-          metal = { ...iron, tint: 0x8c8070, solid: false as const },
+        const wood2 = { ...wood, tint: 0xd78958, glow: 0.38, solid: false as const },
+          metal = { ...iron, tint: 0xffce88, glow: 0.58, solid: false as const },
           p = (a: number, d: number, z = 0): [number, number, number] => [Math.cos(a) * d, Math.sin(a) * d, z];
         for (let i = 0; i < 24; i++) {
           const [a, b] = [(i * PI) / 12, ((i + 1) * PI) / 12];
           for (const z of [-0.5, 0.5]) r.m.bar(p(a, rim, z), p(b, rim, z), 0.24, metal, 5);
           r.m.bar(p(a, rim, -0.5), p(a, rim, 0.5), 0.1, metal, 4);
           // Teeth, one to every link of the small chain.
-          r.m.bar(p(a, rim), p(a, rim + 0.9), 0.22, metal, 4, 0.1);
+          r.m.bar(p(a, rim), p(a, rim + 1.1), 0.45, metal, 5, 0.32);
         }
         for (let i = 0; i < 8; i++) r.m.bar(p((i * PI) / 4, 1), p((i * PI) / 4, rim), 0.26, wood2, 5, 0.18);
         for (const [d, w] of [[3.4, 0.16], [1, 0.4]]) for (let i = 0; i < 12; i++) r.m.bar(p((i * PI) / 6, d), p(((i + 1) * PI) / 6, d), w, metal, 5);

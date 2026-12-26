@@ -1,10 +1,10 @@
 /** Scenery of the western Creel: the Thread Bridge, the Dowager's Perch, the Run and the Hoist Head. */
 import type { Shapes } from '../../types';
 import { tau } from '../../kits/line';
-import { beam, deco, drape, railing, stair, tube, turned } from '../../kits/common';
-import { bobbin, hue, nook, pulley, shelf, threads, turnedWood, wood } from '../../kits/creel';
-import { bleached, cracks, DYES, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, stack, strap, tie, uprights, walling, warp } from './scaffold';
-import { ends, form, lit, litter, scissors, skeins, slung, trolley, worn } from './dress';
+import { beam, clutter, deco, drape, railing, shade, stair, tube, turned } from '../../kits/common';
+import { bobbin, hue, nook, pulley, RED, shelf, threads, turnedWood, wood } from '../../kits/creel';
+import { bleached, cracks, day, doorways, drift, DYES, ground, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, runner, stack, strap, tie, uprights, walling, warp } from './scaffold';
+import { awning, ends, form, lit, litter, scissors, skeins, slung, streamer, trolley, worn } from './dress';
 import { CAGE, LANDINGS } from './sites';
 
 const W = Math.PI / 2,
@@ -13,6 +13,7 @@ const W = Math.PI / 2,
 const shapes: Shapes = {
   threadbridge(m, r) {
     bleached(m, 0.4);
+    doorways(m, r);
     // The west face of the scaffold, seen from outside for once. Only its north wall and the Perch's are ours; the rest is the hall.
     r.wall('n', { ...walling, cell: 5 }, { reveal: boards });
     r.wall('e', { ...walling, cell: 5 }, { to: 36, reveal: boards });
@@ -36,6 +37,7 @@ const shapes: Shapes = {
     deck(m, -28, -11.4, -20.6, 8, 27, { open: 'n' });
     deck(m, -34, -11.4, -20.6, 8, 22, { open: 'n' });
     shelf(m, -30.6, 24.6, -9.4, 3.4, 3, { brackets: 2 });
+    bobbin(m, -30.6, 22, -6.4, 1.3, { tint: RED, wide: 0.6 });
     // The rollers they go round stand out from the floors on arms, so that whoever comes up a thread has room to get off it.
     for (const [x, y, s] of [[8.1, 41.9, 1], [-19.8, 27.1, -1], [-19.8, 21.9, -1], [29.2, 4.1, 1]]) {
       tube(m, [[x, y - 0.2, -7], [x, y - 0.2, 7]], 0.16, { ...turnedWood, solid: 'wood' }, { n: 8 });
@@ -58,10 +60,18 @@ const shapes: Shapes = {
     r.mark('perch', 20, 44, 0);
     racked(m, r, 'n', -35, 35, 0, 40);
     skeins(m, [31, 45, -9.4], [31, 45, -3], 4, { long: 2.6, rod: false });
+    // The way goes over the edge, and so does the cloth: it was one length, and nobody wanted to be the one to cut it.
+    runner(m, [[14, -7.6], [9.1, 0]], 1.5, 0x7e66b4, 42);
+    streamer(m, [[9, 42.06, 0], [8.7, 41, 0], [8.5, 39.4, 0.1], [8.3, 37.8, -0.1], [8.4, 36, 0.1]], 1.3, 0x4a3c74, [0, 0, 1], 2, 0.2);
+    day(m, r, 16.2, 42, 2.2, 5, { seen: false });
+    trolley(m, 18.4, 42, -7.4, 0.5, { load: [DYES[1], DYES[4], DYES[3]] });
+    litter(m, 12.4, 42.04, 4.6, 2, 7);
+    drift(m, [19.9, -10.8], [19.9, 1], 0.4, 42);
     slung(m, 31, 45, 5.6, 37, DYES[3], 'basket');
   },
 
   dowager(m, r) {
+    doorways(m, r);
     r.floor(boards);
     for (const s of ['n', 'e', 'w'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
     // She has the whole of the south to look at, and the sun to see loose ends by.
@@ -80,7 +90,7 @@ const shapes: Shapes = {
     const rim: [number, number][] = [[-q, R], [q, R], [R, q], [R, -q], [q, -R], [-q, -R], [-R, -q], [-R, q]];
     rim.forEach(([x0, z0], i) => {
       const [x1, z1] = rim[(i + 1) % 8];
-      panels(m, 4, () => m.quad([x0, 0, z0], [x1, 0, z1], [x1, H, z1], [x0, H, z0], { tex: 'racked', tint: 0xdcb88c, solid: 'wood', cell: 3 }));
+      panels(m, 4, () => m.quad([x0, 0, z0], [x1, 0, z1], [x1, H, z1], [x0, H, z0], { tex: 'spools', solid: 'wood', cell: 4 }));
       beam(m, [x0, H - 0.02, z0], [x1, H - 0.02, z1], 0.3, 0.28, { ...wood, tint: 0xe0c698 });
     });
     for (const s of [-1, 1]) m.at(s * 16.6, 0, 0, s * W, () => m.at(0, 0, 1.75, Math.PI, () => stair(m, 0, 0, 0, 5, H, 3.4, { ...wood, cell: 3 }, {})));
@@ -134,7 +144,8 @@ const shapes: Shapes = {
   },
 
   run(m, r) {
-    r.floor(boards);
+    doorways(m, r);
+    r.floor(ground);
     r.walls({ ...walling, cell: 5 }, { reveal: boards });
     r.ceiling({ ...darker(walling), cell: 6 });
     cracks(m, r, 'n', -9, 13, 19, 56, 8, { power: 0.8 });
@@ -156,7 +167,19 @@ const shapes: Shapes = {
     tube(m, [[12.9, 25.6, 7.4], [12.9, 0.3, 7.4]], 0.07, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 5, hold: 'pole' });
     // The cloth: from a beam at the top of the room to a roller under the floor. The run is the strip in the middle, and `live` undoes it.
     tube(m, [[-11, 57.4, -13.2], [-11, 57.4, 9.6]], 0.7, { ...turnedWood, tint: 0x8a6a48 }, { n: 10 });
-    for (const [z0, z1] of [[-12.6, -3.2], [-0.8, 9]]) drape(m, 5, 12, (u, v) => [-11 + Math.sin(u * 5 + v * 9) * 0.16, 15.4 + v * 42, z0 + (z1 - z0) * u], { tex: 'cloth', tint: 0xe2d4b4, solid: 'cloth', cell: 6 }, { wide: z1 - z0, high: 42 });
+    for (const [z0, z1] of [[-12.6, -3.2], [-0.8, 9]]) drape(m, 5, 12, (u, v) => [-11 + Math.sin(u * 5 + v * 9) * 0.16, 15.4 + v * 42, z0 + (z1 - z0) * u], { tex: 'cloth', tint: 0xf2e2bc, solid: 'cloth', cell: 6, glow: 0.3 }, { wide: z1 - z0, high: 42 });
+    // What is woven in it, either side of the plain strip that is coming undone: bars, and a row of eyes between them.
+    for (const [z0, z1] of [[-12.4, -4], [0, 8.8]])
+      for (let j = 0; j < 7; j++) {
+        const y0 = 18.4 + j * 5.8,
+          put = (v0: number, v1: number, a: number, b: number, tint: number) => m.quad([-10.78, v0, (a + b) / 2], [-10.78, (v0 + v1) / 2, a], [-10.78, v1, (a + b) / 2], [-10.78, (v0 + v1) / 2, b], { tex: 'cloth', tint, solid: false, cell: 9, glow: 0.3 });
+        for (const [v, h, tint] of [[0, 0.5, 0x3f7f8a], [0.7, 0.22, 0xc8803c]]) m.quad([-10.8, y0 + v, z1], [-10.8, y0 + v, z0], [-10.8, y0 + v + h, z0], [-10.8, y0 + v + h, z1], { tex: 'cloth', tint, solid: false, cell: 9, glow: 0.3 });
+        for (let i = 0; i < 4; i++) {
+          const a = z0 + ((z1 - z0) * (i + 0.1)) / 4,
+            b = z0 + ((z1 - z0) * (i + 0.9)) / 4;
+          put(y0 + 1.7, y0 + 5, a, b, j % 2 ? 0xb86a5c : 0x5c7f9c);
+        }
+      }
     m.quad([-13.2, y, 9.6], [-13.2, y, -13], [-13.2, 58, -13], [-13.2, 58, 9.6], { tint: hue.day, glow: 0.7, solid: 'wood', cell: 99 });
     for (const h of [20, 32, 44]) m.lamp(-8, h, -2, hue.day, 20, 1.3);
     r.mark('run', -11, 15.6, -2);
@@ -184,15 +207,27 @@ const shapes: Shapes = {
     racked(m, r, 'n', -9, 13, 0, 12);
     worn(m, [[12.7, -1.7], [3, -2], [-5, -2]], y);
     trolley(m, 2.6, y, -10.4, 1.2, { load: [DYES[2], DYES[0]] });
+    // Under that floor the finished lengths hang, dyed, to be fetched: the hall below is walked through between them.
+    const lengths: [number, number, number, number, number][] = [[-9.4, -5.6, 7.4, 4, 0x2f8c88], [-3.6, -2.2, 6.2, 5.6, 0xd89a48], [1.6, -7.4, 5.4, 6.4, 0x8a5a94], [-7.6, 5.6, 5.8, 5.2, 0xc06a58], [0.2, 4.4, 5, 7.4, 0x4a78a4]];
+    for (const [x, z, wide, foot, tint] of lengths)
+      drape(m, 6, 6, (u, v) => [x + Math.sin(u * 7 + z) * 0.34 * (1.2 - v * 0.7), foot + v * (y - 0.9 - foot), z + (u - 0.5) * wide], { tex: 'cloth', tint, solid: false, double: true, cell: 6, glow: 0.12 }, { wide, high: y - foot });
+    lampHung(m, r, 3.4, y - 0.7, 0.4, 7.2, { reach: 15, power: 1.7, size: 1.3 });
+    lampHung(m, r, -6.4, y - 0.7, 1.2, 8.4, { reach: 14, power: 1.5, size: 1.3 });
+    worn(m, [[10.3, 12], [10, 4], [4, -1], [-6, 0]]);
+    drift(m, [-9, -11.5], [4, -11.5], 0.4);
+    racked(m, r, 'w', -13, 13, 0, 12, 3);
+    racked(m, r, 'e', -13, 5, 0, 12, 3);
     // The long tie of the west racks goes through over everybody's head.
     skeins(m, [9, 57, -11], [9, 57, -2], 5, { long: 3.4, rod: false });
     slung(m, 9, 57, 3.4, 43, DYES[1]);
   },
 
   hoist(m, r) {
+    doorways(m, r);
     const { x: cx, z: cz, size, stops } = CAGE,
       lo = stops[0],
       hole = size / 2 + 0.08,
+      e_ = 7.38,
       face = { ...walling, cell: 5 };
     // The shaft goes on down to the Thrums, but not for us: boards under the bottom stop.
     for (const s of ['n', 's', 'w'] as const) r.wall(s, face, { from: lo - 1.4, reveal: boards });
@@ -234,6 +269,23 @@ const shapes: Shapes = {
     tube(m, [[cx - 1.4, 107.6, cz], [-5.6, 107.4, cz]], 0.06, deco({ tex: 'twist', tint: hue.dust }), { n: 4 });
     lampHung(m, r, 0, 111.4, 5, 7, { reach: 15, power: 1.4 });
     lampOn(m, r, -3.7, lo + 4.4, -7.3, 0, { reach: 12, power: 1.3 });
+    // Where one waits for it: by its gate, under a lamp, with everything else that is going down.
+    lampHung(m, r, cx - 3, lo + 8.4, cz, 4.6, { reach: 13, power: 2, size: 1.4 });
+    runner(m, [[-6.6, -3], [-2.4, -0.6], [cx - hole - 0.3, cz]], 1.6, 0xe07a5c, lo);
+    trolley(m, -0.6, lo, 5, 1.3, { load: [DYES[0], DYES[3], DYES[1]] });
+    clutter(m, 3.2, lo, 6, 0.3, ['crate', 'crate', 'basket', 'jar'], { tint: 0xb8905c, wide: 3, n: 6 });
+    racked(m, r, 's', -7, 7, lo, 38, 2.6);
+    // On the boards it runs past somebody has painted every metre, and a longer line at every fifth, so that one can see how fast it is going.
+    for (let y = lo + 1; y < 61; y++) {
+      const five = (y - lo) % 5 === 0;
+      m.quad([e_, y, five ? -2.6 : 1.4], [e_, y, five ? 3.6 : 2.6], [e_, y + (five ? 0.3 : 0.14), five ? 3.6 : 2.6], [e_, y + (five ? 0.3 : 0.14), five ? -2.6 : 1.4], { tex: 'plain', tint: 0xf0d8a8, solid: false, cell: 9, glow: 0.18 });
+    }
+    // Whoever looks up sees undersides all the way: old sheets tied up under each, one colour a storey, with the day coming through them.
+    LANDINGS.forEach(([y, side], i) => {
+      const x1 = stops.includes(y) ? 6.6 : 1.7,
+        tint = [0xe0a044, 0xc8604c, 0x8a5a94, 0x4a78a4, 0x2f8c88, 0x7ca464, 0xe0a044][i];
+      awning(m, -6.4, side > 0 ? 3 : -7.1, x1, side > 0 ? 7.1 : -3, y - 0.86, 1, [tint, shade(tint, 0.78), 0xf6e2ba]);
+    });
     bobbin(m, -5.6, 98, 5.6, 2.2, { tint: threads[0] });
     bobbin(m, -5.6, lo, 5.4, 2.8, { tint: threads[0], loose: true });
     stack(m, -5.6, 56, 6, 2.4, 3, { yaw: Math.PI, deep: 1.2, shelf: 2.6 });

@@ -496,6 +496,14 @@ export class Site {
     this.crowd = [];
     furnish(this);
   }
+  /** Awake means solid. If ever the floor has gone from under a room in use, it is put back and said aloud. */
+  stand() {
+    const { chunk } = this,
+      { solids } = this.game;
+    if (!chunk || solids.chunks.includes(chunk)) return;
+    solids.addChunk(chunk);
+    this.fail('floor', 'it was awake without anything to stand on');
+  }
   sleep() {
     if (!this.awake) return;
     this.awake = false;

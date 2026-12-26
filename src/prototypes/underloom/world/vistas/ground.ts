@@ -41,7 +41,7 @@ function* country(b: Brush) {
     const far = Math.hypot(x, z),
       k = (swell(x, z, 60, 3) + 1) / 2;
     // The east bank under the mill is under its lint as well; the west is woods and rough grass.
-    if (x > 200 && z < 210 && far < 760) return { tex: 'lint', tint: mix(0xe6dfd6, 0xb9b48e, Math.min(1, Math.max(0, (far - 330) / 330) + k * 0.25)), uv: 14 };
+    if (x > 200 && z < 210 && far < 760) return { tex: 'lint', tint: mix(0xf4f1f4, 0xc4c2a4, Math.min(1, Math.max(0, (far - 420) / 330) + k * 0.16)), uv: 14 };
     return grass(mix(mix(0x93a852, 0xb8a85e, k), 0x9db27c, Math.min(1, far / 2600)), far > 700 ? 40 : 14);
   });
   yield;

@@ -91,6 +91,8 @@ export interface DoorPlan {
   /** To go from a to b, and from b to a when that differs. */
   needs?: Need;
   back?: Need;
+  /** Planning only. An alternative to 'needs' for skilled players. Explicit 'back' and one-way drops still hold. */
+  orBySkill?: Need;
   /** Latch: the room it is opened from. */
   from?: string;
   /** What the obstacle is, as the player sees it. */

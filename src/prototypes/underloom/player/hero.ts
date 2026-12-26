@@ -2,6 +2,7 @@ import * as T from 'three';
 import { focusOf } from '../game/registry';
 import type { Entity, Game, Player } from '../game/types';
 import { Skin } from '../look/materials';
+import { chemistry } from '../sim/elements';
 import { SIZE } from './me';
 import { act, cue, seam, type Scene } from './hero/acting';
 import { Body } from './hero/body';
@@ -25,10 +26,13 @@ export interface Hero {
   /** The bell: its middle, at the brim. */
   hat: T.Object3D;
   skin: Skin;
+  /** Pull the hem taut on a fast take-off. */
+  spring(strength: number): void;
   /** Call once a step, after everything about the player is settled. */
   update(dt: number, p: Player, game: Game): void;
   dispose(): void;
 }
+const SAFFRON = new T.Color(0xffca5c);
 const DOWN = new T.Vector3(0, -1, 0);
 const a = new T.Vector3(),
   b = new T.Vector3(),
@@ -81,6 +85,7 @@ export async function makeHero(): Promise<Hero> {
     yaw = 0,
     give = 0,
     giving = 0,
+    spring = 0,
     spin = 0,
     started = false,
     /** How big the body is drawn, 1 = as built. */
@@ -90,6 +95,10 @@ export async function makeHero(): Promise<Hero> {
     lastVel = new T.Vector3(),
     lastHips = new T.Vector3();
   const stops: (() => void)[] = [];
+  // A few recent positions of the fringe, including the run-up so the first frame has a tail.
+  const fringe = tails[0].bones[tails[0].bones.length - 1],
+    path = Array.from({ length: 9 }, () => new T.Vector3());
+  let sample = 0;
 
   const s: Scene = {
     p: null as unknown as Player,
@@ -211,6 +220,8 @@ export async function makeHero(): Promise<Hero> {
       jolt = !far && flew > p.vel.length() * dt * 1.6 + 0.12;
     lastPos.copy(a);
     if (far) {
+      sample = 0;
+      spring = 0;
       slip.snap();
       veer.snap();
       figure.snap();
@@ -303,7 +314,28 @@ export async function makeHero(): Promise<Hero> {
       b.subVectors(air.low, lastHips).divideScalar(-dt).clampLength(0, 30).add(air.wind);
       j.hips.getWorldQuaternion(turn);
       flow.lerp(b.applyQuaternion(turn.invert()), damp(16, dt));
-      skirt.update(dt, figure.thighs, flow, s.time, air.floor, size);
+      a.setFromMatrixPosition(fringe.matrixWorld);
+      if (!sample) for (const q of path) q.copy(a);
+      if (s.time >= sample) {
+        path.unshift(path.pop()!.copy(a));
+        sample = s.time + 0.016;
+      }
+      skirt.update(dt, figure.thighs, flow, s.time, air.floor, size, spring);
+      if (spring > 0) {
+        const { strokes } = chemistry(g);
+        // Wind the loose end back in, fading and tapering towards its tip.
+        for (let i = 0; i < path.length; i++) {
+          const k = spring - i / (path.length + 1);
+          if (k <= 0) break;
+          b.copy(path[i]);
+          const curl = 0.095 * (1 - k) * Math.sin(0.9 * i + s.time * 22);
+          b.x += Math.cos(yaw) * curl;
+          b.z -= Math.sin(yaw) * curl;
+          if (a.distanceToSquared(b) > 0.0001) strokes.line(a, b, 0.012 + 0.095 * k, 'thread', 0, SAFFRON, Math.sqrt(k), 0.35);
+          a.copy(b);
+        }
+        spring = Math.max(0, spring - dt * 3);
+      }
     }
     lastHips.copy(air.low);
     // The hem and the hair moved after the matrices were made.
@@ -316,6 +348,9 @@ export async function makeHero(): Promise<Hero> {
     hand: figure.palm,
     hat: j.hat,
     skin,
+    spring(strength) {
+      spring = strength;
+    },
     update,
     dispose() {
       for (const stop of stops) stop();
