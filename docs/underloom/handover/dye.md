@@ -2,10 +2,19 @@
 
 ## What this is
 15 rooms: red burns, blue carries a shock, yellow is slick; `#pumps` opens the boiler side; `#dyer` drains the vats.
-Plan `world/plan/dye.ts`; code `world/regions/dye/*` (soak.ts is the dye rules); checks `tools/underloom/checks/dye.js`. There is no ways/dye.js in the repo.
+Plan `world/plan/dye.ts`; code `world/regions/dye/*` (soak.ts is the dye rules); checks `tools/underloom/checks/dye.js`. Ways: `tools/underloom/ways/dye.js`. Which colour belongs to which room, and what each still needs: [score/dye.md](../score/dye.md).
 Paths are under src/prototypes/underloom/ unless they begin with tools/.
 
-## Where it stands
+## The rework (from 26 December)
+One colour to a room, and it gives the light; steam, stone and timber are pewter and linen. **Sluice Head is remade** and is the model for the rest:
+- `regions/dye/sluice.ts` the shape, `sluicelive.ts` what moves (the fall; after `#dyer` the wheel turns), palette `dyeSluice` (one for before and after).
+- `regions/dye/steam.ts` painted steam for a wall (`steam`, with a room's own `tone(x, y, z)`), and flat shapes standing in it (`shapes`, `arcade`). `on` lays the steam's colour over brick instead.
+- `regions/dye/fall.ts` falling water, for `live`: a line of points down, a width, two colours. It stands still-ish for whoever asked for less motion.
+- `pools(r, drop, size)` takes a size: the spills are accents now.
+- The hero comes in red from the pool; the tap is left of the slope, before the sparks. Walked with the scripted hero, all six pairs of doors, before and after `#dyer`.
+- Room to spare: about 13,100 triangles, 15 draws, 15 lamps. A third above the old one, which was the limit set.
+
+## Where the rest stands
 I did not run anything here except `room.mjs dye` (nothing wrong). What follows is the builder's last runs, about 14:00 on 25 Dec; the walker has changed since.
 Ways walked, door to door (`checks/through.js`):
 - go: ventfoot (6/6), dryingloft (12/12), weld (dy-4 and dy-7), prentice, sluicehead (dy-17/19), mixing (nearly all pairs, some 90 s detours round to dy-4), woad (dy-5/9), steamlift, tidemark; kermeswall dy-7>dy-8 once, boiler dy-11>dy-10 once.
@@ -38,4 +47,3 @@ From the builder's views (untextured or blind-lit, about 14:00):
 1. Flat grey-brown fog over everything; the three colours, which are the region's whole idea, barely read outside their own vat. Several views are a plain grey field.
 2. Rooms are boxes and long halls with vaults; no great object composed from a door except the drying loft's hung bolts, which hang against empty grey.
 3. Doorways and the yard read as white holes (bare background).
-4. No score (docs/underloom/score/dye.md is missing).
