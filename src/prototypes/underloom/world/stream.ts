@@ -646,7 +646,7 @@ export class World {
         if (s.ready && s.placed.plan.open && !seen.has(s) && s.box.distanceToPoint(camera.position) < 120 && this.frustum.intersectsBox(s.box)) s.awake ? seen.add(s) : pictures.add(s.id);
     let far = false;
     for (const s of this.sites.values()) {
-      if (s.awake) s.group.visible = seen.has(s);
+      if (s.awake) s.group.visible = seen.has(s) || pictures.has(s.id);
       else s.glimpse(pictures.has(s.id));
       if (s.group.visible && s.far) far = true;
     }
@@ -658,7 +658,7 @@ export class World {
       key = here.id + '|' + drawn.sort().join();
     if (key !== this.real) {
       this.real = key;
-      outside.real(new Set(drawn), here.id);
+      outside.real(new Set(drawn), here.id, pictures);
     }
   }
   lit(dt: number) {

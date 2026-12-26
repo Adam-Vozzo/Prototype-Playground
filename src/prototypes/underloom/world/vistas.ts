@@ -58,7 +58,7 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, r
     seen = list.image.data as Uint8Array;
   return {
     group,
-    real(rooms, here) {
+    real(rooms, here, glimpsed) {
       seen.fill(0);
       const { uRooms, uCount, uShutLow, uShutHigh, uShut } = ink.uniforms;
       uCount.value = 0;
@@ -67,7 +67,7 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, r
         const n = ids.get(id),
           room = atlas.rooms.get(id);
         // Others that are closed keep their outside on: one looks at it, or through its door.
-        if (n && (id === here || room?.plan.open)) seen[n] = 255;
+        if (n && (id === here || room?.plan.open || glimpsed?.has(id))) seen[n] = 255;
         if (id === here) seen[ids.get(id + '+') ?? 0] = 255;
         seen[ids.get(id + '!') ?? 0] = 255;
         // Through an open arch the next room has its own water too, even when the pumps have drained it.
