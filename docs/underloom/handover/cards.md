@@ -4,6 +4,15 @@
 The clockwork region: rooms run on punched cards one can read. Everything is in `src/prototypes/underloom/world/regions/cards/`: `pattern.ts` (the clock and the cards), `hall.ts` (building pieces), `cliffs.ts` (the stacks, skyline and rigging of the Canyon), `way.ts` `drum.ts` `works.ts` `end.ts` (shapes, by room), `machines.ts` (what moves), `moving.ts` (rings, items, the falling card, the card on the wall that is read and can be struck, seals), `index.ts` (live half of each room).
 Also: plan `world/plan/cards.ts`, sizes `world/plan/places.ts`, pieces `world/kits/cards.ts`, score `docs/underloom/score/cards.md` (**read it first**: phrases, pictures, six lines a room), walker's ways `tools/underloom/ways/cards.js`, machines' check `tools/underloom/checks/cards.js`, far view `world/vistas/stand.ts`.
 
+## The Reader and the way out, 26 December
+
+- **Last Card**. Look through ca-14 from the Index. The lamp picks out the turn in the runner and the brass stair nosings. From the other balcony the scissors stand against the card above Unpick.
+- **Reading**. Three tiers of punched cards face the lamp. Keep a radius of 15 m around (4, 4) clear to 6 m high. The inlay lies flat. The walker lost once, woke in the Blanks, won on the next try and returned through both doors without restarting the fight.
+- **Misfiled**. The folded corners lead down to the green shade. Four stacks take you to the pin. No falling card here.
+- **Chute**. The silver tray follows the old slide. The walking check cannot climb back from the Creel. The walker took the bucket up and went out through ca-17.
+
+Checked all six doors from both sides, walked the upper edges and corners, and crossed the Yard curls 28 times without catching. The curls have no collision.
+
 ## From the machinery to weather and silence, 26 December
 
 - **Holes and the Stair**. The projector is on a fork. Its barrel points at the mirror under the roof, above dark shelves. Keep haze thin here so the steps carry across the whole room. The upper landing of the Stair now has side rails and an open front for the swing.

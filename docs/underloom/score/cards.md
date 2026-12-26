@@ -23,6 +23,13 @@ The next four in the order below give the machines two endings. Over the Press t
 - **Storm Door** - Cold rain blows under a ragged roof and every few seconds a loose shutter bangs against its frame.
 - **Blanks** - A cleft between banks of unprinted ivory opens into a pool of light where a bed waits.
 
+## What the Reader leaves
+
+- **Last Card** - A brass line curls out of the open drawer at ca-14 and takes you round a dark well to the one pair of scissors shining in the card.
+- **Reading** - Tier on tier of silent cards faces a single lamp above the Reader, with the whole circle of floor left clear.
+- **Misfiled** - The corners of a hundred reprieves turn down towards a desk under a green shade.
+- **Waste Chute** - A silver shaving runs from the drawer to the flap, shedding white dots as it goes.
+
 ## The three pictures
 
 1. **Arrival: the Canyon, from the top of the rail.** Nine metres up a narrow slot, hand over hand, then the whole gorge at once. The stacks sag between their bindings. Three leaves turn below the rail. Follow the green ties to the hoist and look across the gap. One card, with a parcel of lint on it. Can one glide that far?
@@ -164,4 +171,4 @@ First views from the doors, 26 December. The first seven lines describe what pro
 
 ## What isn't true yet
 
-Deckles and Punches have no legs yet, so three Turns above are only written. The Reading's camera and the yard's drifts standing up are to be built with them.
+Deckles and Punches have no legs yet, so three Turns above are only written. The entrance now looks down on the Reader. The Yard's drifts still have to learn to stand up.
