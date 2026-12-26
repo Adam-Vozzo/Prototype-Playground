@@ -28,8 +28,8 @@ const palettes: Record<string, Palette> = {
   thrumsFringe: { ...out, fog: 0xffeeda, skyTop: 0x84b0ec, skyLow: 0xfff0dc, cloud: 0xfffaf0, far: 0xe8dce0, sun: 0xffecd0, sunPower: 3, ambient: 0xf0eaf0, ground: 0xe4c8b8, shadow: 0x5c4a68, fogNear: 10, fogFar: 120, vista: [8, 120], grade: 0.32, faded: 0.05, haze: 0xffeedc, low: { y: 1, color: 0xfff6ee, thickness: 0.7, soften: 34 } },
   /** Old cloth with the sun behind it. Shade is cool and deep, so that the light has something to be warm against; the dust in it is rose. */
   thrumsRag: room(0x8a6c66, 0x4a4654, 0x625e6a, 0x1b1a26, { fogNear: 7, fogFar: 130, skyTop: 0x8a6f5e, skyLow: 0xb8906c, grade: 0.32, faded: 0.05 }),
-  /** Undyed wool with the day in it: the light room after the dim one. Shade is rose going to violet, never brown. */
-  thrumsStraw: room(0xdca46c, 0xb08c94, 0xd0b0aa, 0x3a2840, { fogNear: 9, fogFar: 105, skyTop: 0xe8b684, skyLow: 0xf6c488, grade: 0.32, faded: 0.05 }),
+  /** Undyed wool with the day in it: the light room after the dim one. Shade is rose, never brown. `grade` high: whatever is near its own honey is drawn to that, and at 0.32 that was to grey. */
+  thrumsStraw: room(0xdca46c, 0xb08c94, 0xd0b0aa, 0x3c2636, { fogNear: 14, fogFar: 125, skyTop: 0xe8b684, skyLow: 0xf6c488, grade: 0.72, faded: 0.05 }),
   /** One great window in a papered house, large and still: what it reaches is cream, and the shade is rose. */
   thrumsStone: room(0xdaa468, 0xa68688, 0xd2b09c, 0x342838, { fogNear: 15, fogFar: 150, vista: [11, 110], haze: 0xe0b48c, out: undefined, skyTop: 0xecc484, skyLow: 0xf8cc88, grade: 0.32, faded: 0.05 }),
   /** Hemp at the end of the day: one port open, gold on the boards under it, plum wherever that doesn't reach. */

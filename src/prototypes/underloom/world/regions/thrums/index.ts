@@ -61,9 +61,9 @@ const lives: Lives = {
     r.read('th-comb', r.p(-2.9, 6, -5), { title: 'A Comb', sort: 'PROPERTY OF SOMEBODY LARGE', text: 'Horn, one row of teeth, five of them broken off short. By the hair left in it, a redhead.' }, 1.4);
     await farthing(r);
     await life(r);
-    // The Snarl in little: has the hero by the sleeve, and can be talked out of it.
+    // The Snarl in little: has the hero by the sleeve, and can be talked out of it. Shorter than this it doesn't reach round them, and nobody sees what has them.
     const t = r.mark('tangle').at;
-    if (!r.flag('#snarl')) await r.spawn('tangle', t, { size: 0.55, name: 'Small Bight' });
+    if (!r.flag('#snarl')) await r.spawn('tangle', t, { size: 0.8, name: 'Small Bight' });
   },
   async stair(r) {
     bed(r);
