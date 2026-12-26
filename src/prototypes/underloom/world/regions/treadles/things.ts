@@ -12,7 +12,8 @@ import { water, watersOf } from '../../../look/water';
 import type { Mark, P3, Ride, Room } from '../../types';
 import { deco, DEEP, iron, k, LEVEL, oak, shade, stone, tau, tilted, tube, turned, without, type Box, type Coat, type P } from './bed';
 import { CRANK, LEFT, RIGHT } from './deep';
-import { BELL, STOPS } from './shore';
+import { BELL } from './shore';
+import { GREEN, STOPS } from './well';
 
 const v = new T.Vector3(),
   w = new T.Vector3();
@@ -128,14 +129,14 @@ export interface Pool {
   zones: Zone[];
 }
 /** Water with one surface that can go up and down, over several boxes of floor. `sheets`: what is drawn of it, x0, z0, x1, z1. */
-export function pool(r: Room, y: number, boxes: Box[], sheets: [number, number, number, number][], o: { color?: number; murk?: number } = {}): Pool {
+export function pool(r: Room, y: number, boxes: Box[], sheets: [number, number, number, number][], o: { color?: number; murk?: number; mirror?: number } = {}): Pool {
   const { m } = r,
     color = o.color ?? DEEP,
     floor = r.p(0, 0, 0).y,
     zones = boxes.map((q) => m.zone('water', (q[0] + q[3]) / 2, q[1], (q[2] + q[5]) / 2, q[3] - q[0], q[4] - q[1], q[5] - q[2], { color })),
     drawn = sheets.map(([x0, z0, x1, z1]) => {
       const n = m.group.children.length;
-      water(m, (x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0, z1 - z0, 0.1, color, { shallow: true, murk: o.murk ?? 0.35, mirror: 0x2e5a52, flow: [0.05, 0.03] });
+      water(m, (x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0, z1 - z0, 0.1, color, { shallow: true, murk: o.murk ?? 0.35, mirror: o.mirror ?? 0x2e5a52, flow: [0.05, 0.03] });
       return m.group.children[n];
     }),
     p: Pool = {
@@ -223,7 +224,7 @@ export function windlass(r: Room) {
     out = ['tr-2', 'tr-3'].map((d) => r.doors[d]),
     at = r.p(0, 0, 0);
   let stop = r.get('stop');
-  const p = pool(r, STOPS[stop], [[-W / 2, 0, -D / 2, W / 2, STOPS[0], D / 2]], [[-W / 2 + 0.55, -D / 2 + 0.55, W / 2 - 0.55, D / 2 - 0.55]], { murk: 0.3 });
+  const p = pool(r, STOPS[stop], [[-W / 2, 0, -D / 2, W / 2, STOPS[0], D / 2]], [[-W / 2 + 0.55, -D / 2 + 0.55, W / 2 - 0.55, D / 2 - 0.55]], { color: GREEN, murk: 0.03, mirror: 0x24503c });
   let y = STOPS[stop],
     told = 0;
   const go = (to: number) => {

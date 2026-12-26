@@ -9,6 +9,8 @@ const palettes: Record<string, Palette> = {
   treadsLake: { ...air, fog: 0x34564f, fogNear: 14, fogFar: 150, far: 0x4c746a, sunPower: 1.1, ambient: 0x7fa8a2, ground: 0x47655c, shadow: 0x101c1a, out: open },
   /** The Dry Gallery: one great light at the far end and nothing by the door. What is black stays black, so that the lamps under it show. */
   treadsGallery: { ...air, fog: 0x1f3d38, fogNear: 16, fogFar: 170, far: 0x4c746a, sunPower: 1.4, ambient: 0x86aca4, ground: 0x3c5a52, shadow: 0x0a1514, out: open },
+  /** The Windlass: a well with the day in the top of it. Bottle green, and the shallowest light under the lake. */
+  treadsWell: { ...air, fog: 0x1d3a28, fogNear: 14, fogFar: 130, far: 0x3c6448, sunPower: 1.2, ambient: 0x8cb098, ground: 0x46604c, shadow: 0x08140c, out: open },
   /** The halls under water. Black-green, a long way to see, and lit by whoever lived there. */
   treadsDeep: { ...air, fog: 0x28504e, fogNear: 18, fogFar: 200, far: 0x366660, sunPower: 1.2, ambient: 0x8cb8b0, ground: 0x5c7a6c, shadow: 0x0d1817, out: open },
   /** Small rooms with a lamp and somebody's things in them. */

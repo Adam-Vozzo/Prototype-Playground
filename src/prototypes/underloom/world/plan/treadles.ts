@@ -23,7 +23,7 @@ const treadles: RegionPlan = {
       life: { spinner: 1, glim: 5 },
     },
     windlass: {
-      palette: 'treadsLake',
+      palette: 'treadsWell',
       name: 'The Windlass', role: 'test', mins: 5, secs: 16,
       idea: 'A pump-shaft with no ladder and four landings, each with its own pump, each pump moving the water somewhere you would rather it was not.',
       life: { nib: 3, eel: 1 },
