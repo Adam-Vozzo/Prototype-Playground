@@ -183,7 +183,7 @@ export interface Outside {
   /** Always in the scene, in world coordinates. Shown while any room that is being drawn can see out. */
   group: T.Object3D;
   /** The rooms that are being drawn themselves, and the one the hero is in: leave your stand-ins for those out. Called when that changes. */
-  real(rooms: ReadonlySet<string>, here: string): void;
+  real(rooms: ReadonlySet<string>, here: string, glimpsed?: ReadonlySet<string>): void;
   /** Once a frame while it is shown. `mood` is the palette of the moment. */
   update?(dt: number, camera: T.PerspectiveCamera, mood: Palette): void;
   dispose(): void;
