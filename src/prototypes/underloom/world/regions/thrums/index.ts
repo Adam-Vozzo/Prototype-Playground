@@ -277,6 +277,10 @@ const lives: Lives = {
     bed(r);
     lay(r, { 'th-lint-4': 'lint' });
     r.read('th-water', r.p(2, 11.4, -4), { title: 'The Rest of the Stair', sort: 'UNDER WATER', text: 'It goes on down. Somebody is keeping the lamps lit along it, one a landing, and has got as far as the ninth.' }, 1.4);
+    // Through the net, in one piece and in three.
+    beam(r, [4, 36, -8], [4, 2, -7], 13, 0x9cf4d4, 0.7, 1.1);
+    for (const [x, z, X, Z, w] of [[1, -10, -1.4, -5, 1.6], [6.4, -5.6, 8, -1.4, 2.2], [3.6, -4, 3, 0.4, 1.2]]) beam(r, [x, 36, z], [X, 3, Z], w, 0xd8ffe4, 0.8, 1.2);
+    motes(r, [-3, 12, -14], [11, 31, -1], 110, 0xd4ffe6);
     await life(r, { haunts: spots(r, 'glim') });
   },
 };

@@ -1,8 +1,10 @@
 /** The east side: the Warrens, Jawrun, the Fringe, the Snip Gallery. */
-import { bales, bundles, dolls, litter, torn, type Hole } from './dress';
+import { bales, bundles, torn, type Hole } from './dress';
 import { frame } from '../../frame';
 import type { Shapes } from '../../types';
-import { c, dark, fold, k, lid, oak, onWall, planks, road, shelf, skyhole, timbers, way, type Coat, type P } from './bits';
+import { fringe } from './fringe';
+import { gallery } from './gallery';
+import { c, dark, k, lid, oak, onWall, planks, skyhole, timbers, type Coat } from './bits';
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
@@ -16,9 +18,6 @@ export function warrenAt(x: number, z: number) {
   y = Math.max(y, 8 * smooth(-4.4, 8.6, x) * smooth(4.6, 1.4, z) * smooth(-13.4, -9, z));
   return Math.max(0.02, y);
 }
-/** The Fringe's road, from the shaft up to the Drifts. */
-export const fringeRoad = way([[-22, 0, -0.7], [-15, 0.4, -0.9], [-4, 2.6, -3], [6, 5.4, -8.6], [15, 8.6, -7], [17.4, 11.2, 2], [12, 14, 11], [2, 16.6, 14.4], [-8, 19, 10], [-9, 20.8, 2], [-1, 22, -3.4], [9, 22.8, -3.4], [16.4, 23.8, 1], [17.6, 25.4, 12], [17.3, 26, 22]], 3);
-
 const shapes: Shapes = {
   /* 36 x 20 x 36. Nibs live here, round the foot of the north-east Post. In at the west, y 0; out at the east, y 8. */
   warrens(m, r) {
@@ -57,36 +56,8 @@ const shapes: Shapes = {
     for (const p of [[-15.4, 14.3], [-8, 11], [-6, 1], [0, -4], [5, -4], [10, -3], [15.6, -0.7]] as [number, number][]) r.mark('farthing', p[0], p[0] > 8 ? 8 : warrenAt(...p), p[1]);
   },
 
-  /* 44 x 32 x 44, open. The last tassels, and a lit road that winds up through them to the white. */
-  fringe(m, r) {
-    frame(m, r);
-    // From the cables, or from the road's own underside where it goes over itself.
-    const top = (x: number, z: number, y: number) => {
-      const over = fringeRoad.filter((p) => p[1] > y + 4 && Math.hypot(p[0] - x, p[2] - z) < 3.6).sort((a, b) => a[1] - b[1])[0];
-      return over ? over[1] - 0.8 : x > 3.6 && x < 12.4 ? 26 : 30.5;
-    };
-    // Cables from the east rail to the shaft's outside and to the Drifts.
-    for (const z of [-15, -3, 9, 18]) {
-      k.cord(m, [4, 30, z], [-22, 31.4, z + 1], { r: 0.26, sag: 1.4, tint: k.hue.old });
-      k.cord(m, [12, 30, z], [22, 31.6, z - 1], { r: 0.26, sag: 0.4, tint: k.hue.old });
-    }
-    road(m, fringeRoad, 4.6, { h: 0.6, bands: 5, hung: top, every: 4 });
-    const l = r.doors['th-13'].at;
-    road(m, way([[l[0], 0, -22], [l[0], 0.3, -19.4], [17.8, 3.7, -15], [14.2, 8.3, -9.3]], 2.4), 3.6, { h: 0.5, bands: 4 });
-    for (const [x, z, h, y] of [[-16, 6, 14, 28], [-17, -9, 18, 29], [-6, -14, 12, 24], [-2, 18, 13, 29], [20, -14, 12, 28], [9, 19.4, 10, 25], [-15, 17, 16, 29.4], [20.4, 9, 9, 21], [3, 4, 11, 19]] as const) k.tassel(m, x, y, z, h, { cord: Math.max(0.5, 30.5 - y), tint: h > 13 ? k.hue.bone : k.hue.cord });
-    for (let i = 3; i < fringeRoad.length - 1; i += 6) {
-      const p = fringeRoad[i],
-        q = fringeRoad[i + 1],
-        d = Math.hypot(q[0] - p[0], q[2] - p[2]);
-      k.light(m, r, p[0] - ((q[2] - p[2]) / d) * 2, p[1], p[2] + ((q[0] - p[0]) / d) * 2, { kind: 'post' });
-    }
-    // Two places to stand under, on the way: a tassel's head come down over the road, and the road over itself.
-    m.zone('shelter', 6, 5, -8.6, 8, 4, 6);
-    r.mark('lint', -16, 0.6, -0.9);
-    r.mark('heddle', ...fringeRoad[Math.round(fringeRoad.length * 0.72)]);
-    fringeRoad.forEach((p, i) => i % 3 === 1 && r.mark('farthing', ...p));
-    for (const i of [6, 12, 20]) r.mark('nib', ...fringeRoad[i]);
-  },
+  /* 44 x 32 x 44, open: see fringe.ts. */
+  fringe,
 
   /* 28 x 20 x 56. A gully with a Shuttlejaw in it. In at the west, z 11, y 0; its den is at the north end; out at the south, y 12. */
   jawrun(m, r) {
@@ -130,40 +101,8 @@ const shapes: Shapes = {
     k.light(m, r, -11.6, 0, 8, { kind: 'post' });
   },
 
-  /* 48 x 44 x 32. Snips asleep over a drop, and rings to cross by. In at the west, y 0; on to the Creel at the north, y 18. */
-  gallery(m, r) {
-    frame(m, r);
-    const n = r.doors['cr-thrums'].at;
-    r.floor({ ...k.floor, cell: 4 });
-    // Curtains, floor to roof, and nothing left whole that hangs in reach of a beak.
-    const plush: Coat = { tex: 'velvet', tint: 0xc8b0b8, solid: 'cloth', cell: 6 },
-      gap: Hole = ['s', -2, 14, 13, 25];
-    for (const s of ['n', 'e', 'w'] as const) r.wall(s, plush);
-    torn(m, r, gap, plush, { edge: { ...plush, cell: 3 }, tint: 0xb07a80, cords: 5, posts: 1, hang: 4 });
-    timbers(m, r, 'nsew', { every: 9.6, rails: [11, 24, 36], skip: (s, x, y) => s === 's' && x > -3 && x < 15 && y !== 11 && y !== 36 });
-    lid(m, r, { every: 4 });
-    dolls(m, [-23, 24, -6], [-4, 33, -15], 0xf0e6cc);
-    dolls(m, [23, 30, -10], [4, 26, -15], 0xe8c890, { h: 1.7 });
-    dolls(m, [-23, 15, 10], [-9, 19, 15], 0xc8d4dc, { h: 1.1 });
-    dolls(m, [-23, 36, 2], [23, 34, 9], 0xf0e6cc, { h: 1.5, sag: 4 });
-    litter(m, [-20, 0, 2], [20, 0, 2], 60, 26, [0xf0e6cc, 0xe8c890, 0xc8d4dc, 0xb8626a]);
-    // Balconies: up the south side on foot, then nothing but rings.
-    for (const [side, x, y, w, d] of [['s', 14, 2.2, 6, 4], ['s', 7, 4.4, 5, 4], ['s', 0.4, 6.6, 5, 4], ['s', -7, 8.8, 6, 4.4]] as const) shelf(m, r, side, x, y, w, d);
-    shelf(m, r, 'n', n[0] + 2.4, n[1], 12.8, 5);
-    fold(m, r, 'e', -8, 0, n[1], { deep: 2.8, tall: 1 });
-    shelf(m, r, 'e', 6, 15, 7, 4.6);
-    for (const p of [[-7, 20, 1], [5, 17.8, 4], [12.6, 23, -7.4], [18, 24, 5]] as P[]) {
-      r.mark('ring', ...p);
-      k.cord(m, [p[0], 43, p[2]], [p[0], p[1] + 0.5, p[2]], { r: 0.07, tint: k.hue.old });
-    }
-    if (r.flag('#caught')) k.ladder(m, r, 8.2, 0, -15.2, 3, 23);
-    r.mark('hoard', 21, 15, 5);
-    r.mark('bed', -20, 0, -7, Math.PI / 2);
-    for (const p of [[-14, 30, -2], [-2, 33, 6], [6, 32, -6], [15, 34, 3], [2, 35, 0]] as P[]) r.mark('perch', ...p);
-    skyhole(m, r, 6, 42.6, 0, 10, 8, 40, { n: 4, power: 2 });
-    k.light(m, r, -18, 0, -10, { kind: 'post' });
-    k.light(m, r, n[0] - 3, n[1], n[2] + 4.4, { kind: 'post' });
-  },
+  /* 48 x 44 x 32. Snips asleep over a drop, and rings to cross by: see gallery.ts. */
+  gallery,
 };
 export default shapes;
 const _: Coat = dark;

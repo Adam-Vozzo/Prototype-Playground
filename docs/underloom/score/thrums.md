@@ -130,10 +130,10 @@ Quiet, busy, quiet, loud, fast, wide. No two rooms are quiet in the same way: th
 Looked at from the doors, 26 December.
 
 1. **Ropewalk**: was a square brown hall with a blotchy floor, green rails and a road in pieces on fifty metres of string. **Remade** (`walk.ts`).
-2. **Landing**: dark green all over, the lake is a grey strip, the way up is shelves on bare walls; and one now looks down into it from the Ropewalk. **Remake.** The hole in its ceiling has to be seen from below too, and there must be lamps under the water.
+2. **Landing**: dark green all over, the lake is a grey strip, the way up is shelves on bare walls; and one now looks down into it from the Ropewalk. The hole in its ceiling had to be seen from below too, and there had to be lamps under the water. **Remade** (`landing.ts`).
 3. **Long Drop**: from the door it is a floor and a green wall; that it is deep shows only once one falls. **Remake**, with its edge at the door and light at the bottom.
-4. **Fringe**: the best line of the lot (a road going off in a bend) in the default green, with moss on what ought to be white. **Remake** the light and the stuffs, keep the road.
-5. **Gallery**: red velvet with a grey mossy floor and nothing asleep in sight of the door. **Remake.**
+4. **Fringe**: was the best line of the lot (a road going off in a bend) in the default green, with moss on what ought to be white. **Remade** (`fringe.ts`), the road kept.
+5. **Gallery**: was red velvet with a grey mossy floor. **Remade** (`gallery.ts`) as a theatre hung with old rose; the sleepers are still small and high.
 6. **West Fray**: three bridges between bare pale boxes, no colour of its own, the lights that walk about in the dark aren't there; under `th-patch-rag` there is no floor. **Remake**, small.
 7. **Weights**: the cords are thin and lost against a busy wall, so one doesn't see that it is all one warp. **Touch**: plain wall in haze, thicker cords, one light; the long shelf and its cork are not to be moved.
 8. **Warrens**: a good hill in a green box, with a post in front of it. **Touch**: walls away behind haze, warm light in the holes.
@@ -151,5 +151,5 @@ Looked at from the doors, 26 December.
 | the red cloth (`#caught`) | Ropewalk, Weights, West Fray, Gallery, Long Drop from the outside | a red thread in every one of the five, always at the edge |
 
 ## Where it stands (25 December)
-Stands: all 18 rooms, every door reached, nothing bare. Dances: none yet. Heap, Combings, Stair, Knot and Slipway were made anew by 26 December; the Ropewalk too; the Toll Road is next. Would I cut a room? No, but **the Bell Pull and the Runoff must stay short**, and the Weights and the Garden may never both be asked for in one visit.
+Stands: all 18 rooms, every door reached, nothing bare. Dances: none yet. Heap, Combings, Stair, Knot and Slipway were made anew by 26 December; the Ropewalk, the Landing, the Fringe and the Gallery too; the Toll Road is next. Would I cut a room? No, but **the Bell Pull and the Runoff must stay short**, and the Weights and the Garden may never both be asked for in one visit.
 Order of work: the Toll Road; for the other half see the list above.

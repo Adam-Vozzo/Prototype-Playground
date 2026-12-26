@@ -24,6 +24,8 @@ const { thrums: out } = shared,
 const palettes: Record<string, Palette> = {
   /** The Toll Road and what hangs over it: the wood with the evening in it. Shade stays green, so the sun has something to be gold against. */
   thrumsRoad: { ...out, fog: 0xc6bc84, skyTop: 0xa3a985, skyLow: 0xebd79e, cloud: 0xf2e6bc, far: 0xdccf98, sun: 0xffe0a0, sunPower: 2.9, ambient: 0xa4cbb0, ground: 0x8d9a68, shadow: 0x1c2c22, fogNear: 16, fogFar: 250, low: { y: -10, color: 0x97a880, thickness: 0.45, soften: 60 } },
+  /** The edge of the cloth: cream where the sun is, lilac where it isn't, and past the last thread white. It leads over to the Drifts. */
+  thrumsFringe: { ...out, fog: 0xffeeda, skyTop: 0x84b0ec, skyLow: 0xfff0dc, cloud: 0xfffaf0, far: 0xe8dce0, sun: 0xffecd0, sunPower: 3, ambient: 0xf0eaf0, ground: 0xe4c8b8, shadow: 0x5c4a68, fogNear: 10, fogFar: 120, vista: [8, 120], grade: 0.32, faded: 0.05, haze: 0xffeedc, low: { y: 1, color: 0xfff6ee, thickness: 0.7, soften: 34 } },
   /** Old cloth with the sun behind it. Shade is cool and deep, so that the light has something to be warm against; the dust in it is rose. */
   thrumsRag: room(0x8a6c66, 0x4a4654, 0x625e6a, 0x1b1a26, { fogNear: 7, fogFar: 130, skyTop: 0x8a6f5e, skyLow: 0xb8906c, grade: 0.32, faded: 0.05 }),
   /** Undyed wool with the day in it: the light room after the dim one. Shade is rose going to violet, never brown. */
@@ -45,8 +47,10 @@ const palettes: Record<string, Palette> = {
   /** A meadow, indoors: the lightest of them, for the smallest animals. */
   thrumsMeadow: room(0x6a6838, 0xb0b078, 0xd8dc98, 0x282a16, { sunPower: 2.2 }),
   thrumsBone: room(0x484656, 0xb4b0be, 0xe2d8ce, 0x201f29, { sunPower: 2.8 }),
-  thrumsPlush: room(0x46303a, 0xa88690, 0xc8a8a8, 0x24171d, { sunPower: 2.1 }),
+  /** Old rose, and a window with the white of the Fringe in it. One thing in here is red. */
+  thrumsPlush: room(0xd45c44, 0xb85c58, 0xffa884, 0x34142c, { fogNear: 18, fogFar: 210, sun: 0xffd8a8, sunPower: 3.4, vista: [18, 210], haze: 0xf07c58, out: undefined, skyTop: 0xe88864, skyLow: 0xffb888, grade: 0.32, faded: 0.05 }),
   thrumsDyes: room(0x33222e, 0xa08894, 0xc0a4a0, 0x1c1219),
-  thrumsWater: room(0x16262a, 0x648083, 0x88a6a2, 0x0e1618),
+  /** Green light through a net, on water. Nothing in it is warm but the lamps. */
+  thrumsWater: room(0x219078, 0x3c9480, 0x84dcb8, 0x062c2c, { fogNear: 12, fogFar: 170, vista: [12, 170], haze: 0x48c09c, out: undefined, skyTop: 0x38a488, skyLow: 0x88ecc4, grade: 0.32, faded: 0.05 }),
 };
 export default palettes;
