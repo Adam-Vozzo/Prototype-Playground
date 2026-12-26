@@ -266,21 +266,23 @@ export function pot(r: Room, id: string, at: V3, dye: Dye) {
     e = r.prop(dye === 'blue' ? 'water' : 'oil', at, { id, color: dyes[dye].cloth }),
     [title, text, facts] = CARDS[dye];
   e.scan = () => ({ id: `dye-${dye}`, title, sort: 'GOODS', tone: 'use', text, facts });
-  let fresh: V3 | null = null;
+  let fresh: V3 | null = null,
+    look = 0;
   r.off(
     g.bus.on('break', ({ what, at: mid }) => {
       if (what !== e) return;
       fresh = mid.clone();
+      look = 1;
       for (const t of g.things.near(mid, 1.9)) if (t !== e && takes(t)) put(g, t, dye, 0.7);
       g.fx.burst('splash', mid, { count: 22, speed: 5, color: dyes[dye].liquid });
     }),
   );
   // The pool is there a moment later.
-  r.every(() => {
+  r.every((dt) => {
     if (!fresh) return;
     const mid = fresh;
-    fresh = null;
-    for (const t of g.things.near(mid, 7)) if ('liquid' in t && !(t as unknown as Puddle).lasting && Math.hypot(t.pos.x - mid.x, t.pos.z - mid.z) < 1.2 && !pools.some((w) => w.e === t)) return adopt(r, t, dye, t.radius);
+    if ((look -= dt) < 0) fresh = null;
+    for (const t of g.things.near(mid, 7)) if ('liquid' in t && !(t as unknown as Puddle).lasting && Math.hypot(t.pos.x - mid.x, t.pos.z - mid.z) < 1.2 && !pools.some((w) => w.e === t)) return (fresh = null), adopt(r, t, dye, t.radius);
   });
   return e;
 }
@@ -335,8 +337,10 @@ export function runs(r: Room, pts: readonly (readonly number[])[], w: number, dy
 export function lake(r: Room, [x0, x1, z0, z1]: [number, number, number, number], level: number, dry: [number, number, number][]) {
   const STEP = 4.1,
     R = 1.75;
-  for (let x = x0 + R; x < x1; x += STEP)
-    for (let z = z0 + R; z < z1; z += STEP) {
+  // Row by row, every other one half a step along, so that each has six neighbours: in a square pattern what stands in the lake cut it into ponds,
+  // and a fire in one of them never got to the next.
+  for (let z = z0 + R, row = 0; z < z1; z += STEP * 0.87, row++)
+    for (let x = x0 + R + (row % 2) * STEP * 0.5; x < x1; x += STEP) {
       if (dry.some(([a, b, w]) => Math.max(Math.abs(x - a), Math.abs(z - b)) < w / 2 + 1.3)) continue;
       let back = 0;
       const e: Matterful = r.add({
@@ -344,7 +348,7 @@ export function lake(r: Room, [x0, x1, z0, z1]: [number, number, number, number]
         radius: R,
         height: 0.12,
         matter: clean(),
-        traits: { flammable: 1.9 },
+        traits: { flammable: 2.4 },
         blaze: 1.25,
         burnt() {
           e.traits = undefined;
@@ -352,7 +356,7 @@ export function lake(r: Room, [x0, x1, z0, z1]: [number, number, number, number]
         },
         update(dt: number) {
           if (back <= 0 || (back -= dt) > 0) return;
-          e.traits = { flammable: 1.9 };
+          e.traits = { flammable: 2.4 };
           e.matter = clean();
         },
       } as unknown as Entity) as Matterful;

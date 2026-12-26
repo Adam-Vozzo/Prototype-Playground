@@ -22,7 +22,7 @@ const dye: RegionPlan = {
     },
     dryingloft: {
       name: 'The Drying Loft', role: 'vista', mins: 4, secs: 16,
-      open: true, palette: 'dye.yard',
+      open: true, palette: 'dyeLoft',
       idea: 'Bolts of cloth forty metres long hung wet from the roof and dried as hard as doors. Cut one down and it is a bridge.',
       stands: { snell: 'Seated, on his bench.' },
       items: [{ id: 'dy-lint-1', kind: 'lint', what: 100, needs: 'bias' }],
@@ -59,25 +59,28 @@ const dye: RegionPlan = {
     },
     kermeswall: {
       name: 'The Kermes Wall', role: 'den', mins: 4, secs: 14,
+      palette: 'dyeKermes',
       idea: 'A cliff of small round animals sitting still. Pop one: food, dye and a smell that brings whatever eats them. The Mordants graze it in shifts.',
       items: [{ id: 'dy-patch-wall', kind: 'patch', needs: 'bias|bell' }],
       life: { kermes: 8, mordant: 2, tangle: 1 },
     },
     prentice: {
       name: 'The \'Prentice\'s Room', role: 'rest', mins: 6, secs: 10, bed: 'prentice',
-      palette: 'dyeHome',
+      palette: 'dyeWhite',
       idea: 'Madder, who fell in the wrong vat at nine years old and has no colour at all, and is the only one who still sweeps. They would like to be any colour. They are not fussy.',
       stands: { madder: 'Where they can see the door.' },
       items: [{ id: 'dy-page-prentice', kind: 'page', what: 'prentice' }],
     },
     steamlift: {
       name: 'The Steam Lift', role: 'shaft', mins: 4, secs: 16,
+      palette: 'dyeLift',
       idea: 'Hot breath up a brick shaft every eight seconds. Scalds ride it for pleasure. Stand on one, if you can bear it.',
       life: { scald: 4 },
       kept: ['scald'],
     },
     boiler: {
       name: 'The Boiler', role: 'story', mins: 5, secs: 12,
+      palette: 'dyeSoot',
       idea: 'As big as a chapel, and somebody has kept it in for eleven generations at a flame the size of your thumb.',
       items: [{ id: 'wick', kind: 'stitch', what: 'wick' }],
       life: { scald: 2 },

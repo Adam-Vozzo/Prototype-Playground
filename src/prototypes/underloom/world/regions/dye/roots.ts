@@ -10,6 +10,8 @@ import { c, chance, deco, drained, eye, flight, portal, shade, shelf, slab, tap,
 import { hollow, limb, lumps, skin, smooth, type Dab } from './skin';
 import { blend } from './steam';
 
+/** Where the plug lets by: x, z of the first of the red pools on the way to the wax. */
+export const LEAK = [-15.4, 2.4] as const;
 export const LEVEL = 6.2;
 const RIM = 7,
   TOP = 6.7,
@@ -182,7 +184,7 @@ export const madder: Shape = (m, r) => {
     r.halo(x, y, z, 0xff9a48, 0.7, 0.6, 0.3);
     r.mark('sparks', x, x > 10 ? 12 : 6.6, z);
   }
-  r.mark('leak', -16.4, 0.02, 4);
+  r.mark('leak', LEAK[0], 0.02, LEAK[1]);
   for (const [x, z] of [[-16, 15], [-18, -8], [10, -18.6]] as const) r.mark('den', x, 0, z);
   for (const [x, z] of [[-14, 8], [-16, -4], [0, -18]] as const) r.mark('haunt', x, 0, z);
   // Root goes in by the basket: cut to length on the bench, and as red inside as this.

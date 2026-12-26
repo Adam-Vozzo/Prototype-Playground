@@ -24,6 +24,8 @@ export const HOOKS: P[] = [
   [16, 13.6, 21], [7, 15, 21.2], [-2, 14, 21.2], [-11, 15.2, 21.2], [-19.4, 13, 21],
   [-21.2, 14.6, 12], [-21.2, 15.4, 3], [-21.2, 14.2, -7],
 ];
+/** The lead that comes over the rim to where one comes in, and ends at the stair. */
+export const OVER: P[] = [[RX - 0.9, RY - 0.2, RZ + 1], [-5, 13.4, 3.4], [-8.6, 8.9, 11], [-8.9, 6.4, 12.9], [-7.6, 4.2, 15.2], [-5.7, 3.5, 17.4], [-5.1, 2.8, 18.2]];
 const collar = ([x, , z]: P): P => {
   const l = Math.hypot(x - RX, z - RZ);
   return [RX + ((x - RX) / l) * 1.3, RY, RZ + ((z - RZ) / l) * 1.3];
@@ -83,7 +85,7 @@ export const woad: Shape = (m, r) => {
     const h = HOOKS[i],
       side = Math.abs(h[0]) > Math.abs(h[2]) ? [Math.sign(h[0]), 0] : [0, Math.sign(h[2])],
       at = (y: number, k: number, u = 0): P => [Math.max(-21.36, Math.min(21.36, h[0] + side[0] * 2)) - side[0] * k + side[1] * u, y, Math.max(-21.36, Math.min(21.36, h[2] + side[1] * 2)) - side[1] * k + side[0] * u];
-    ribs(m, at(0, 0.5)[0], h[1] - 0.8, at(0, 0.5)[2], 1.5, 0.55, 2, pale, shine, true, 7);
+    ribs(m, at(0, 0.5)[0], h[1] - 0.8, at(0, 0.5)[2], 1.5, 0.55, 2, pale, shine, true, 5);
     const door = Object.values(r.doors).some((d) => Math.hypot(d.at[0] - h[0], d.at[2] - h[2]) < 3.4);
     limb(m, [at(h[1] - 0.8, 0.4), at(h[1] - 3.4, 0.2, 0.3), at(door ? 7.4 : 5, 0.2, -0.2), at(door ? 6 : 0, 0.2, 0.2)], () => 0.16, black, () => [low ? 0x44505e : 0x121a28, 0.5], { n: 4, fine: 1 });
   });
@@ -98,7 +100,9 @@ export const woad: Shape = (m, r) => {
 
   /* The barrel. */
   const stave: Coat = { tex: 'stave', solid: 'wood', cell: 99 },
-    wood: Dab = ([, y, z], n) => [blend(low ? 0x90a0b4 : 0x344c74, low ? 0xf0ece0 : 0x9cc0f0, 0.2 + 0.45 * (y / RIM) + 0.25 * n[2] + (z > 10 ? 0.1 : 0)), low ? 0.75 : 0.7];
+    // Where the lead comes over the rim it brings some of the light with it.
+    spilt = (x: number, y: number, z: number) => (low || z < 10 ? 0 : Math.exp(-Math.abs(x + 8.6) / 3.4) * smooth(1.5, RIM, y)),
+    wood: Dab = ([x, y, z], n) => [blend(blend(low ? 0x90a0b4 : 0x344c74, low ? 0xf0ece0 : 0x9cc0f0, 0.2 + 0.45 * (y / RIM) + 0.25 * n[2] + (z > 10 ? 0.1 : 0)), 0xc4ecff, 0.85 * spilt(x, y, z)), (low ? 0.75 : 0.7) + 0.25 * spilt(x, y, z)];
   tub(m, r, { in: inner, sides: 'se', rim: RIM, level: LEVEL, dye: 'blue', bare: true, coat: { ...stave, tint: low ? 0xb0bcc4 : 0x587098, cell: 6, glow: 0.3, foot: 0 }, over: { tex: 'plank', tint: low ? 0xfff0dc : 0xc0d8f8, solid: 'wood', cell: 5, glow: 0.55 }, gate: { side: 's', at: -4, w: 4, h: 3.8 } });
   if (!low) r.water(-6.2, LEVEL, -6.2, 30.4, 30.4, LEVEL, 0x163a66, { murk: 0.96, dye: 'blue', mirror: 0x3f7cc8, glow: 0.42 });
   else {
@@ -121,7 +125,7 @@ export const woad: Shape = (m, r) => {
   skin(m, ys.map((y) => face.map(([x, z, a, e]): P => [x + a * belly(x, y, z), y, z + e * belly(x, y, z)])), stave, wood, { skip: (i, j) => i === 6 && j < 3, uv: (i, j) => [i * 1.7, ys[j] / 1.7] });
   for (const y of [1.7, 4.4, 7.4]) {
     const hoop = face.map(([x, z, a, e]): P => [x + a * (belly(x, y, z) + 0.02), y, z + e * (belly(x, y, z) + 0.02)]);
-    for (const part of y < 4 ? [hoop.slice(0, 7), hoop.slice(7)] : [hoop]) limb(m, part, () => 0.13, { ...lead, solid: false, tex: 'plain' }, (_, n) => [blend(low ? 0x2c3440 : 0x0e1522, low ? 0x6c7884 : 0x3c5478, 0.5 + 0.5 * n[1]), 0.6], { n: 5, fine: 1 });
+    for (const part of y < 4 ? [hoop.slice(0, 7), hoop.slice(7)] : [hoop]) limb(m, part, () => 0.13, { ...lead, solid: false, tex: 'plain' }, (_, n) => [blend(low ? 0x2c3440 : 0x0e1522, low ? 0x6c7884 : 0x3c5478, 0.5 + 0.5 * n[1]), 0.6], { n: 4, fine: 1 });
   }
 
   /* What stands in the water: drums the cable came on, one on another. */
@@ -183,6 +187,11 @@ export const woad: Shape = (m, r) => {
   fat([[14.9, 0.7, 4.6], [16.2, 0.5, 4.2], [17.2, 0.3, 2.6], [17.4, 0.9, 0.6], [17.4, 2, -1.5]], 0.24);
   // The oldest and thickest of them all, from the ring to the pump.
   fat([[RX + 1.2, RY - 0.2, RZ], [6, 16, -6.2], [12, 13.4, -5], [16, 13, -4.2], [17.4, 12.6, -4]], 0.42);
+  // And one to the south, over the rim, down in front of whoever comes in, and on to the porcelain of the stair: what is up there, shown at the door.
+  limb(m, OVER, () => 0.2, { ...black, solid: false }, (_, n) => [blend(low ? 0x1c2430 : 0x0a0f1a, low ? 0x4c5866 : 0x3c5c8c, 0.5 + 0.5 * n[1]), 0.6], { n: 5, fine: 2, caps: 'b' });
+  ribs(m, -8.6, RIM, 11, 1.7, 0.75, 3, pale, 0.78, true, 9, false);
+  ribs(m, -8.8, 5.1, 13.3, 1.9, 0.62, 3, pale, 0.78, false, 9, false);
+  r.halo(-8.6, RIM + 1, 11.2, low ? 0xfff4dc : 0x8cc8ff, 2.6, low ? 0.2 : 0.5, 0.3);
   // Slack ones, that have given up and gone in.
   for (const [h, x, z] of [[1, -13, -13], [4, 5.4, -15], [16, -14.4, 2], [13, -10.6, 6.6]] as const) fat([HOOKS[h], [mix(HOOKS[h][0], x, 0.45), 10.6, mix(HOOKS[h][2], z, 0.45)], [x, 8, z], [x + (RX - x) * 0.2, 5.4, z + (RZ - z) * 0.2]].concat(low ? [[x + (RX - x) * 0.3, 0.2, z + (RZ - z) * 0.3], [x + (RX - x) * 0.4, 0.2, z + (RZ - z) * 0.3 + 2]] : []) as P[], 0.17);
   // Coils of it on the floor, and what is left on a hook.
@@ -211,7 +220,7 @@ export const woad: Shape = (m, r) => {
   const cool = low ? 0xf0f0e4 : 0x9cc4ff;
   m.lamp(RX, 15, RZ, cool, 30, low ? 2.4 : 1.8);
   m.lamp(14.6, 3.4, 3, low ? 0xf0f0e4 : 0xb4d8ff, 10, 1.8);
-  m.lamp(-12, 5, 16, cool, 14, 1.5);
+  m.lamp(-9.4, 7.4, 13.8, cool, 13, 3.4);
   m.lamp(2, 8, 16, cool, 13, 1.4);
   m.lamp(16, 6, -14, cool, 14, 1.4);
   m.lamp(16, 7, 14, cool, 13, 1.2);

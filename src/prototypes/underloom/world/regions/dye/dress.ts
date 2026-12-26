@@ -173,7 +173,7 @@ export function prenticeDress(m: Mason, r: ShapeKit) {
     r.mark('drip', x, 0.4, z);
   }
   // A rug, and an apron drying that has had a much more interesting time than anybody.
-  m.quad([-0.8, 0.022, 3], [3.6, 0.022, 3], [3.6, 0.022, -2.2], [-0.8, 0.022, -2.2], { tex: 'dyed', tint: 0xb89c84, cell: 2, solid: 'cloth' });
+  m.quad([-0.8, 0.022, 3], [3.6, 0.022, 3], [3.6, 0.022, -2.2], [-0.8, 0.022, -2.2], { tex: 'rag', tint: 0xeadcc4, cell: 2, solid: 'cloth', glow: 0.3 });
   m.quad([-0.5, 0.03, 2.7], [3.3, 0.03, 2.7], [3.3, 0.03, 2.3], [-0.5, 0.03, 2.3], deco({ tex: 'dyed', tint: 0xb0503e, cell: 2 }));
   m.quad([-0.5, 0.03, -1.5], [3.3, 0.03, -1.5], [3.3, 0.03, -1.9], [-0.5, 0.03, -1.9], deco({ tex: 'dyed', tint: 0x52789e, cell: 2 }));
 }
@@ -201,8 +201,8 @@ export function stains(m: Mason, at: readonly (readonly [x: number, z: number, d
   });
 }
 /** A tenter: a fence of rails with a hook every hand, and wet cloth hung on it by its edges until it learns to be flat. */
-function tenter(m: Mason, x: number, z: number, long: number, yaw: number, cloth: (Dye | null)[]) {
-  const wood: Coat = { ...plank, tint: 0x94806c, solid: 'wood' };
+function tenter(m: Mason, x: number, z: number, long: number, yaw: number, cloth: (0 | 1)[]) {
+  const wood: Coat = { ...plank, tint: 0xa8927a, solid: 'wood' };
   m.at(x, 0, z, yaw, () => {
     const n = cloth.length,
       w = long / n;
@@ -212,19 +212,18 @@ function tenter(m: Mason, x: number, z: number, long: number, yaw: number, cloth
       beam(m, [X, 0, 0.9], [X, 1.7, 0.05], 0.1, 0.1, deco(wood));
     }
     for (const y of [0.42, 2.3]) m.box(0, y, 0, long, 0.12, 0.1, wood);
-    cloth.forEach((dye, i) => {
+    cloth.forEach((on, i) => {
       const X = -long / 2 + (i + 0.5) * w;
-      if (dye) m.quad([X - w / 2 + 0.14, 0.5, 0.06], [X + w / 2 - 0.14, 0.5, 0.06], [X + w / 2 - 0.14, 2.32, 0.06], [X - w / 2 + 0.14, 2.32, 0.06], { tex: 'dyed', tint: d.dyes[dye].cloth, solid: 'cloth', cell: 2, double: true });
+      if (on) m.quad([X - w / 2 + 0.14, 0.5, 0.06], [X + w / 2 - 0.14, 0.5, 0.06], [X + w / 2 - 0.14, 2.32, 0.06], [X - w / 2 + 0.14, 2.32, 0.06], { tex: 'rag', tint: 0xf0e6d0, solid: 'cloth', cell: 2, double: true, glow: 0.45 });
       for (let k = 0; k < 9; k++) for (const y of [0.52, 2.27]) m.box(X + ((k + 0.5) / 9 - 0.5) * (w - 0.3), y, 0.08, 0.025, 0.06, 0.05, deco(iron));
     });
   });
 }
 export function loftDress(m: Mason, r: ShapeKit) {
   // They stand edge to the sun, so that it goes down the lanes between them.
-  tenter(m, 5.6, -8.6, 12, 0.62, ['yellow', 'yellow', 'red', null]);
-  tenter(m, -1.6, -9.6, 12, 0.62, ['blue', null, 'blue', 'red']);
-  tenter(m, 11.6, -4.2, 9, 0.62, ['blue', 'yellow', 'yellow']);
-  stains(m, [[4, -17, 'blue', 1.8], [-10, -13, 'blue', 1.6], [-6, -3, 'yellow', 1.8], [1, 1, 'red', 2], [-11, 4.4, 'red', 1.2], [6, 5, 'yellow', 2], [0, 19, 'red', 1.7], [-9, -20, 'red', 1.7], [7, 15, 'blue', 1.5], [-3, 21, 'yellow', 1.3]]);
+  tenter(m, 5.6, -8.6, 12, 0.62, [1, 1, 1, 0]);
+  tenter(m, -1.6, -9.6, 12, 0.62, [1, 0, 1, 1]);
+  tenter(m, 11.6, -4.2, 9, 0.62, [1, 1, 1]);
   d.nook(m, r, 13.4, 0, 3.4, 'hanks', { yaw: 0.9 });
   d.nook(m, r, -4.4, 0, 1.6, 'barrels', { yaw: 0.4, dye: 'yellow' });
   // The winch the poles come down by, with its handle worn thin in the middle.
