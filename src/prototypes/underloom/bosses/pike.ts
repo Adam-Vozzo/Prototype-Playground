@@ -42,7 +42,8 @@ async function make(f: Fight): Promise<Body> {
     pos = new T.Vector3(),
     from = new T.Vector3(),
     v = new T.Vector3(),
-    w = new T.Vector3();
+    w = new T.Vector3(),
+    w4 = new T.Matrix4();
   let time = 0,
     lunge = 0,
     round = 1,
@@ -56,7 +57,15 @@ async function make(f: Fight): Promise<Body> {
     turned = 0,
     /** How far up it was that the hero floated. */
     top = 0;
-  const base = home.at.y;
+  const base = home.at.y,
+    ball = new T.Sphere(v, 14),
+    seen = new T.Frustum(),
+    /** Anywhere near the picture: with room for its whole length whichever way it lies, and for the camera turning since the last one. */
+    inView = () => {
+      const { camera } = game;
+      ball.center.copy(pos);
+      return seen.setFromProjectionMatrix(w4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsSphere(ball);
+    };
   mists.push(murk);
   game.scene.add(...Object.values(spots));
   /** Not into the tiles. */
@@ -255,7 +264,7 @@ async function make(f: Fight): Promise<Body> {
       pos.set(f.at.x + Math.sin(f.way) * lunge, base + y, f.at.z + Math.cos(f.way) * lunge);
       red += ((id === 'gulp' && busy ? 0.7 : 0) - red) * damp(6, dt);
       want.red = red;
-      he.step(dt, pos, yaw, pitch, Object.assign(want, { floor: base }), quick);
+      he.step(dt, pos, yaw, pitch, Object.assign(want, { floor: base, hid: clamp(thick / 0.09), tells: warn ? 0.35 + 0.65 * ease(k) : blow ? 1 : 0, off: game.camera.position.distanceTo(pos), unseen: !inView() }), quick);
       spots.head.position.set(0, 0, 0.7).applyMatrix4(he.head.matrixWorld);
       spots.body.position.copy(he.P[3]);
       spots.tail.position.copy(he.P[7]);

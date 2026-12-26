@@ -9,7 +9,7 @@
 import * as T from 'three';
 import type { Coat } from '../areas/mason';
 import type { V3 } from '../game/types';
-import { glow } from '../look/glow';
+import { Glows } from '../look/glow';
 import { clamp, damp, type Ring } from './fight';
 import { hump, mixed, model, sheet, strand, tau, v3, type Slow } from './forms';
 import type { Clay } from './clay';
@@ -36,6 +36,9 @@ const BONE = 0xf2e8cc,
 /** Joints of its back, and how far between them. */
 export const N = 9,
   SEG = 0.9;
+/** Places along his back that are worked out for each picture: so many to a metre, and as far as his tail goes. */
+const FINE = 30,
+  PLACES = 9 * FINE;
 const SIDES = [1, -1] as const;
 /** Always the same roughness. */
 const rough = (a: number, b: number) => 0.5 + 0.25 * Math.sin(a * 3.7 + 2.1 * Math.sin(b * 2.9)) + 0.25 * Math.sin(b * 5.3 + 1.7 * Math.sin(a * 4.1));
@@ -183,11 +186,13 @@ function hull(a: number, s: number, lift = 0) {
   return v3(Math.sin(a) * (w + out), c * (h + out), -s);
 }
 function* trunkOf(m: Clay): Slow {
-  yield* sheet(m, 40, 62, hide, (u, v) => hull((0.5 - u) * tau, v * 7), {
+  // Rings close together as far as the ribs go, and further apart down the tail.
+  const back = (v: number) => 7 * (0.72 * v + 0.28 * v * v);
+  yield* sheet(m, 40, 50, hide, (u, v) => hull((0.5 - u) * tau, back(v)), {
     uv: [2.4, 3.4],
     tint: (u, v) => {
       const a = (0.5 - u) * tau,
-        s = v * 7,
+        s = back(v),
         d = Math.abs(a),
         edge = gill(a) - s,
         // Pale marks in slanting rows, as every pike has; most of his have run together.
@@ -236,6 +241,16 @@ function* finsOf(m: Clay): Slow {
   }
 }
 
+/** What there is to be seen of him in the murk, when that is all there is: an eye, the red through his gills, and a string of air. */
+const BEADS = 22,
+  SLITS = SIDES.flatMap((s) => [0.95, 1.4, 1.85].map((a) => hull(s * a, gill(a) + 0.03, 0.2)));
+
+const put = (to: Float32Array, e: number, a: V3, b: V3, k: number) => {
+  to[e] = a.x + (b.x - a.x) * k;
+  to[e + 1] = a.y + (b.y - a.y) * k;
+  to[e + 2] = a.z + (b.z - a.z) * k;
+};
+
 /** All of it: a head with jaws, and a body that goes where the head has been. Made while somebody is on the way there, so a little at a time. */
 export async function him(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
   const head = new T.Group(),
@@ -259,10 +274,15 @@ export async function him(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
       for (const s of SIDES) yield* sheet(c, 8, 8, plain, (u, v) => v3(s * 0.5, (v - 0.5) * 0.02, u * 0.7), { tint: (u, v) => mixed(mixed(0x5a2418, FLANK, Math.abs(v - 0.5) * 2.4), 0x2a100c, 0.5 * Math.sin(u * 22) ** 2) });
     }),
     body = await hang(new T.Group(), trunkOf, finsOf),
-    /** What of the light in his throat gets out into the water. */
-    halo = glow(v3(), 0xff5a30, 3.4, 0);
+    /** None of this is dimmed by mist, as nothing that shines by itself is. One draw. First what of the light in his throat gets out into the water. */
+    signs = new Glows(),
+    [throat] = [signs.add(v3(), 0xff1a08, 3.4, 0, 0)],
+    looks = SIDES.map((s) => signs.add(v3(), s > 0 ? 0xe6f08c : 0x8fb8ac, s > 0 ? 0.8 : 0.6, 0, 0)),
+    slits = SLITS.map(() => signs.add(v3(), 0xff1206, 1.05, 0, 0)),
+    beads = Array.from({ length: BEADS }, (_, i) => ({ at: v3(0, -1e3), age: 9, n: signs.add(v3(0, -1e3), 0xcfeee6, 0.3 + 0.16 * Math.abs(Math.sin(i * 7.3)), 0, 0) }));
+  signs.show(new T.Group());
   body.node.removeFromParent();
-  group.add(head, halo);
+  group.add(head, signs.mesh);
   ring.m.group.add(body.node);
   const parts = [upper, lower, eyes, ...red, cheek, body];
   for (const q of [upper, lower, body, cheek]) [q.skin.uniforms.uRim.value, q.skin.uniforms.uLift.value] = [0.5, 1.4];
@@ -270,31 +290,38 @@ export async function him(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
     rest = geos(body.node).map((geo) => {
       const at = (geo.attributes.position.array as Float32Array).slice(),
         nor = (geo.attributes.normal.array as Float32Array).slice(),
-        /** Every place along him that something was modelled at, once. */
-        places: number[] = [],
-        seen = new Map<number, number>(),
+        /** Which of `frame` it is bent by. */
         which = new Uint16Array(at.length / 3);
       for (let i = 0; i < which.length; i++) {
-        const s = Math.round(-at[i * 3 + 2] * 30) / 30;
-        let n = seen.get(s);
-        if (n === undefined) seen.set(s, (n = places.push(s) - 1));
-        which[i] = n;
+        which[i] = clamp(Math.round(-at[i * 3 + 2] * FINE), 0, PLACES - 1);
         // From here on, how far it is off that place.
-        at[i * 3 + 2] += s;
+        at[i * 3 + 2] += which[i] / FINE;
       }
-      return { geo, at, nor, places, which, frame: new Float32Array(places.length * 12) };
+      return { geo, at, nor, which };
     }),
+    /** For every place along his back: where it is, and which way left, up and on are there. */
+    frame = new Float32Array(PLACES * 12),
     cheeks = geos(cheek.node)[0],
     P = Array.from({ length: N + 1 }, () => new T.Vector3()),
     line = Array.from({ length: N + 1 }, () => ({ at: new T.Vector3(), on: new T.Vector3(), left: new T.Vector3(), up: new T.Vector3() })),
     a = new T.Vector3(),
-    c = { at: new T.Vector3(), left: new T.Vector3(), up: new T.Vector3(), on: new T.Vector3() },
+    b = new T.Vector3(),
     now = { open: 0, roll: 0, red: 0 },
     /** How far each jaw is turned from shut. */
     gape = [0, 0],
-    haze = halo.geometry.attributes as Record<string, T.InstancedBufferAttribute>;
+    spots = signs.mesh.geometry.getAttribute('aAt') as T.InstancedBufferAttribute,
+    /** Where something that was modelled on his back is now. Only after `line` is. */
+    onHim = (p: V3, to: V3) => {
+      const s = clamp(-p.z / SEG, 0, N - 1e-3),
+        l = line[Math.floor(s)],
+        o = line[Math.floor(s) + 1],
+        k = s % 1;
+      return to.lerpVectors(l.at, o.at, k).addScaledVector(l.left, p.x).addScaledVector(l.up, p.y);
+    };
   let fresh = true,
     wag = 0,
+    breath = 0,
+    bead = 0,
     stretched = [-1, -1];
   const stretch = () => {
     if (Math.abs(gape[0] - stretched[0]) + Math.abs(gape[1] - stretched[1]) < 0.004) return;
@@ -319,8 +346,8 @@ export async function him(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
     P,
     now,
     fresh: () => void (fresh = true),
-    /** `at`: the back of its head. `sway`: metres its tail goes to and fro; `beat`: how fast; `red`: how much more than usual there is to be seen in its throat. `floor`: what its chin can't go through. */
-    step(dt: number, at: V3, yaw: number, pitch: number, want: { open?: number; roll?: number; sway?: number; beat?: number; curl?: number; red?: number; floor?: number }, quick: number) {
+    /** `at`: the back of its head. `sway`: metres its tail goes to and fro; `beat`: how fast; `red`: how much more than usual there is to be seen in its throat. `floor`: what its chin can't go through. `hid`: how little there is to be seen of it, 0..1; `tells`: how near it is to a blow; `off`: how far the eye is that looks at it; `unseen`: none of it is in the picture. */
+    step(dt: number, at: V3, yaw: number, pitch: number, want: { open?: number; roll?: number; sway?: number; beat?: number; curl?: number; red?: number; floor?: number; hid?: number; tells?: number; off?: number; unseen?: boolean }, quick: number) {
       const d = damp(quick, dt);
       now.open += ((want.open ?? 0) - now.open) * d;
       now.roll += ((want.roll ?? 0) - now.roll) * damp(5, dt);
@@ -339,9 +366,7 @@ export async function him(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
       for (const q of red) q.skin.uniforms.uTint.value.setScalar(0.1 + 0.95 * now.red);
       for (const q of parts) if (q !== upper) q.skin.uniforms.uFlash.value = upper.skin.uniforms.uFlash.value;
       a.set(0, -0.05, 0.75).applyMatrix4(head.matrixWorld);
-      haze.aAt.setXYZ(0, a.x, a.y, a.z).needsUpdate = true;
-      haze.aInk.setW(0, 0.42 * now.red).needsUpdate = true;
-      halo.visible = now.red > 0.02;
+      spots.setXYZ(throat, a.x, a.y, a.z);
       // The body goes where the head has been.
       P[0].copy(at);
       const dirX = Math.sin(yaw),
@@ -350,8 +375,8 @@ export async function him(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
         if (fresh) P[i].copy(P[i - 1]).add(a.set(-dirX * SEG, 0, -dirZ * SEG));
         a.copy(P[i]).sub(P[i - 1]);
         // A neck doesn't bend all at once, and the further back the freer.
-        a.normalize().lerp(c.on.set(-dirX, -pitch * 0.5, -dirZ), i === 1 ? 0.7 : 0.12 / i);
-        if (want.curl) a.add(c.on.set(dirZ, 0, -dirX).multiplyScalar(want.curl * 0.09 * (i / N)));
+        a.normalize().lerp(b.set(-dirX, -pitch * 0.5, -dirZ), i === 1 ? 0.7 : 0.12 / i);
+        if (want.curl) a.add(b.set(dirZ, 0, -dirX).multiplyScalar(want.curl * 0.09 * (i / N)));
         P[i].copy(P[i - 1]).addScaledVector(a.normalize(), SEG);
       }
       fresh = false;
@@ -366,19 +391,57 @@ export async function him(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
         l.at.copy(P[i]).addScaledVector(l.left, Math.sin(wag - i * 0.62) * sway * (i / N) ** 1.4);
         if (now.roll) l.left.applyAxisAngle(l.on, now.roll * (1 - (i / N) * 0.5)), l.up.applyAxisAngle(l.on, now.roll * (1 - (i / N) * 0.5));
       }
-      for (const { geo, at: from, nor, places, which, frame } of rest) {
-        places.forEach((far, n) => {
-          const s = clamp(far / SEG, 0, N - 1e-3),
-            j = Math.floor(s),
-            k = s - j,
-            [l0, l1] = [line[j], line[j + 1]];
-          for (const e of ['at', 'left', 'up', 'on'] as const) c[e].lerpVectors(l0[e], l1[e], k);
-          c.at.addScaledVector(c.on, -Math.max(0, far - N * SEG));
-          c.at.toArray(frame, n * 12);
-          c.left.toArray(frame, n * 12 + 3);
-          c.up.toArray(frame, n * 12 + 6);
-          c.on.toArray(frame, n * 12 + 9);
-        });
+      const hid = want.hid ?? 0,
+        tells = want.tells ?? 0,
+        // The further off, the more it takes to be seen.
+        off = smoothstep(want.off ?? 0, 3, 13),
+        far = 0.35 + 1.75 * off;
+      signs.level(throat, (0.42 + 0.5 * hid) * now.red);
+      for (const [i, n] of looks.entries()) {
+        a.copy(EYE(SIDES[i])).addScaledVector(LOOK(SIDES[i]), 0.16).applyMatrix4(jaw[0].matrixWorld);
+        spots.setXYZW(n, a.x, a.y, a.z, 0.28 + 0.3 * off);
+        signs.level(n, hid * far * (0.7 + 0.8 * tells) * (i ? 0.5 : 1));
+      }
+      // It breathes, and quicker before a blow.
+      breath += dt * (1.8 + 9 * tells);
+      for (const [i, n] of slits.entries()) {
+        onHim(SLITS[i], a);
+        spots.setXYZW(n, a.x, a.y, a.z, 0.38 + 0.36 * off);
+        signs.level(n, hid * far * (0.6 + 1.1 * tells) * (0.8 + 0.2 * Math.sin(breath - (i % 3) * 0.7)));
+      }
+      // Out of the corner of its mouth, up, and left behind where it has been.
+      if ((bead -= dt * hid * (5 + 9 * tells)) < 0 && hid > 0.05) {
+        bead = 1;
+        const old = beads.reduce((o, q) => (q.age > o.age ? q : o));
+        old.age = 0;
+        old.at.set(0.35 * Math.sin(wag * 5), 0.25, 0.9).applyMatrix4(head.matrixWorld);
+      }
+      for (const [i, b] of beads.entries()) {
+        if (b.age > 3) continue;
+        b.age += dt;
+        b.at.y += dt * (1.1 + 0.05 * (i % 7));
+        spots.setXYZ(b.n, b.at.x + 0.09 * Math.sin(b.age * 5 + i), b.at.y, b.at.z + 0.09 * Math.cos(b.age * 4 + i));
+        signs.level(b.n, hid * 0.45 * far * smoothstep(b.age, 0, 0.15) * (1 - smoothstep(b.age, 1.4, 2.6)));
+      }
+      spots.needsUpdate = true;
+      signs.mesh.visible = hid > 0.02 || now.red > 0.02;
+      // Whoever can't see it doesn't need it bent.
+      if (want.unseen) return;
+      for (let n = 0; n < PLACES; n++) {
+        const s = n / FINE / SEG,
+          j = Math.min(N - 1, Math.floor(s)),
+          k = Math.min(1, s - j),
+          over = Math.max(0, s - N) * SEG,
+          l = line[j],
+          o = line[j + 1],
+          e = n * 12;
+        put(frame, e, l.at, o.at, k);
+        put(frame, e + 3, l.left, o.left, k);
+        put(frame, e + 6, l.up, o.up, k);
+        put(frame, e + 9, l.on, o.on, k);
+        for (let i = 0; i < 3; i++) frame[e + i] -= frame[e + 9 + i] * over;
+      }
+      for (const { geo, at: from, nor, which } of rest) {
         const p = geo.attributes.position.array as Float32Array,
           q = geo.attributes.normal.array as Float32Array;
         for (let i = 0; i < which.length; i++) {
@@ -407,7 +470,8 @@ export async function him(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
       }
     },
     dispose() {
-      for (const o of [head, halo, body.node]) o.removeFromParent();
+      for (const o of [head, signs.mesh, body.node]) o.removeFromParent();
+      signs.mesh.geometry.dispose();
       for (const q of parts) for (const g of geos(q.node)) g.dispose();
     },
   };
