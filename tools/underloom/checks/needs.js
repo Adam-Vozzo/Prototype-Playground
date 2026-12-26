@@ -95,10 +95,13 @@ async function go(j, has, timid = false) {
   // A room that something has happened in, or that was made for somebody else, is made again: out of it, and back in when it has gone.
   const now = JSON.stringify([has, g.save.events, g.save.doors, g.save.rooms, g.save.taken]),
     again = g.world.here?.id === j.id && now !== made;
+  // A knot that has been undone here stays undone as long as its door stands, whatever the save says: for whoever could undo it, it is open.
+  const undone = [...atlas.doors.values()].filter((o) => o.kind === 'seal' && g.save.doors[o.id] && readNeed(o.needs)?.some((all) => all.every((t) => has.includes(t))));
   for (const [k, was] of Object.entries(bare)) {
     for (const x of Object.keys(g.save[k])) delete g.save[k][x];
     Object.assign(g.save[k], structuredClone(was));
   }
+  for (const o of undone) g.save.doors[o.id] = 1;
   // The driver plans with the body as it is, and keeps well below what that can do.
   Object.assign(g.tuning.jump, jump);
   g.tuning.line.range = range;

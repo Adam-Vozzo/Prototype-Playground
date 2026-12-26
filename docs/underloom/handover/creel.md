@@ -17,7 +17,8 @@ What makes the look, and where it is:
 - **Floors** get `worn()` (the floor's own boards, paler, so it lines up with `floor` coats laid at the plain size only), `runner()`, `drift()` (fluff on the right-hand side of a -> b, a's end first), `litter()`.
 - **Board walks** are `gangway()`: joists, pale edges, things hung from it, a strip of cloth.
 - **Cloth that moves** is `streamer()` (dress): tied at its first point, and the wind has the rest. `awning()` is old sheets under a floor, for undersides one stands right below.
-- **Haze** is in `palette.ts`; `grade` below about 0.7 makes everything grey.
+- **Haze** is in `palette.ts`; `grade` below about 0.7 makes everything grey. Everything near the haze's hue is drawn into it (look/post.ts): an orange haze over brown boards is one brown. `creelLow` and `creelFoot`, the first two halls, have a rose one, so that boards, threads and red stay apart.
+- **The way on** in the Low Racks is `redline()` (low.ts). **The late crab** is `late()` (crowds.ts), its way `LATE` (sites.ts); it keeps six to thirteen metres ahead, waits, and is gone for good once the queue has moved (`head-gaff`).
 - **The Dowager** wears what her daughters don't (`bosses/dowager-dress.ts`, hung on the bones of the rig they share): powder on her face, blades that shine only where they are ground, and a violet bow, her one loud thing. She is repainted darker and colder on a copy of the model. Her eyes look half to the front, ringed in violet, and the bow hangs low enough to leave them alone. Knocked down, she lets her neck down so that her head lies in the picture. In the fight the picture is held higher as long as her head is up (`core.focus`), or one never sees it.
 
 | Room | Goes | Worth knowing |

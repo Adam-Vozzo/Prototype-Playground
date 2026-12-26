@@ -65,8 +65,13 @@ export const town: Live = async (r) => {
   for (const t of tales) r.add<Entity>({ ...thing('tale', new T.Object3D(), [], r.p(...t.at)), radius: t.r, height: t.h, scan: () => t.card, update() {} });
   for (const q of r.marks('ring')) small.push(prop(game, 'ring', q.at));
   r.item('se-notion-first', [10.6, 0.95, 1.9]);
+  // Beside the way from the gate to the stall, for whoever looks about: together a little more than the cheapest thing on the tray.
+  r.item('se-lint-basin', [-12.6, 0.7, 16.4]);
+  r.item('se-lint-post', [-3.4, 0.8, 8.2]);
   r.item('se-patch-roof', [loft.x + 0.4, SUMMIT + 0.5, loft.z + 0.2]);
-  r.item('se-spool-kettle', [wire[0], SEAT + 18.9, wire[1]]);
+  // It rides on the steam from the long kettle, as high as an open hat is carried (`updraft` in town.ts).
+  const riding = r.item('se-spool-kettle', [13.2, 17.4, 0.2]),
+    ride = r.p(13.2, 17.4, 0.2);
   r.bed([13.9, 2.6, 5.3], { yaw: Math.PI / 2, out: [9.6, 0.1, 2.2], look: false });
   await r.breath();
 
@@ -116,6 +121,17 @@ export const town: Live = async (r) => {
       puff = 0.12;
       const at = Math.random() < 0.5 ? spout : flues[Math.floor(Math.random() * flues.length)];
       if (at.distanceToSquared(game.camera.position) < 48 * 48) game.fx.steam(smoke.copy(at), up, at === spout ? 2.2 : 1.1);
+      // The steam goes on up to where it carries one, wider and wider, and past the spool that lies on it.
+      for (let i = 0; i < 2 && ride.distanceToSquared(game.camera.position) < 48 * 48; i++) {
+        const h = Math.random(),
+          off = () => (Math.random() - 0.5) * (0.5 + h);
+        smoke.copy(spout).lerp(ride, h);
+        game.fx.steam(smoke.set(smoke.x + off(), smoke.y, smoke.z + off()), up, 2 + 1.4 * h);
+      }
+    }
+    if (riding && !riding.gone) {
+      const t = game.time;
+      riding.pos.set(ride.x + 0.28 * Math.sin(t * 0.7), ride.y + 0.3 * Math.sin(t * 1.15), ride.z + 0.24 * Math.cos(t * 0.53));
     }
     repaired(dt);
     // Oakum's Nib comes back every morning. It isn't the same one, but nobody says so.
@@ -191,7 +207,7 @@ function belongings(r: Room): Entity[] {
     [-21.9, 6.2, 12.3, 4], // over the arch
     [loft.x - 0.8, SUMMIT + 0.3, loft.z + 0.6, 6], // the thimble
     [-15.4, TOP + 0.3, -23.2, 4], // behind the loft
-    [5.7, 0.3, 44.6, 5], // by the wood beside the oven
+    [4.8, 0.3, 45, 5], // by the wood beside the oven
     [17.8, 12.3, 26.2, 5], // half way to the Berth
     [15.4, 0.2, 18.4, 4], // behind the tall houses, by the wood
   ])

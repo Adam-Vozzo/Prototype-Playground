@@ -20,6 +20,10 @@ export const ROADS: (Run & { start: number })[] = [
   { a: [0, 4.2, -8], b: [0, 4.2, -27], start: 0.03 },
   { a: [0, 10, -30], b: [0, 10, -7.6], start: 0.06 },
 ];
+/** The way of the crab that is late, across the floor of the Low Racks: by the east like everybody, so that whoever goes that way has it before their eyes and whoever stands between the presses sees it go by. */
+export const LATE: [number, number][] = [[4.6, 26], [8, 20], [8.4, -5], [7.6, -11], [8.2, -20.4], [13, -25.6], [16.4, -26.7]];
+/** The Low Racks: a Snips' nest, on the first press. */
+export const NEST: P = [-3.9, 4.2, -5];
 /** The Turning Stair: a helix round the upright at (x, z). `turn` radians and `rise` metres a bobbin. */
 export const STAIR = { x: 2, z: 4, r: 4.2, turn: 0.5, rise: 0.9, size: 1.8, from: 1.108, low: -1.8, high: 36 };
 /** The wheel the stair's belt goes over, beside the foot of it: its middle, its radius. It turns about x. A pin through it holds the stair. */

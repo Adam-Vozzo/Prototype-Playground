@@ -334,15 +334,17 @@ const shapes: Shapes = {
             const y = 3 + i * 8.6 + q() * 2;
             const h = 2.6 + q() * 3.6;
             const coat = { ...boards, tint: shade(0x554a60, 0.8 + q() * 0.3), cell: 6 };
-            m.box(u, y, 0, 13, h, 0.16, coat);
-            beam(m, [u - 5.8, y + 0.24, 0.15], [u + 5.8, y + h - 0.24, 0.15], 0.27, 0.23, deco(coat));
+            // On the posts, whose faces are 0.9 in from the wall's line.
+            m.box(u, y, 0.82, 13, h, 0.16, coat);
+            beam(m, [u - 5.8, y + 0.24, 0.97], [u + 5.8, y + h - 0.24, 0.97], 0.27, 0.23, deco(coat));
           }
       });
     // What is left of the slates it goes up through.
     for (const [x0, z0, x1, z1] of [[-13.4, -13.4, 13.4, -4], [-13.4, -4, -3, 13.4], [6, -4, 13.4, 13.4]]) deck(m, x0, z0, x1, z1, 79.9, { lip: false, joist: false });
     // The hole out of the window, and the rope in it.
-    beam(m, [-11.6, 8, 6], [-0.4, 8, 6], 0.4, 0.5, timber);
-    beam(m, [-6, 8, 0], [-6, 8, 12], 0.3, 0.4, timber);
+    for (const x of [-12, 0]) beam(m, [x, 7.6, 0], [x, 7.6, 12], 0.4, 0.4, timber);
+    beam(m, [-12, 8, 6], [0, 8, 6], 0.4, 0.5, timber);
+    beam(m, [-6, 8, 4.4], [-6, 8, 7.6], 0.3, 0.4, timber);
     k.sally(m, -6, 7.8, 6, 7.7);
     rail(m, [[-7.8, 0, 4], [-7.8, 0, 8]], false);
     // The same brass wind rose as the one over the exit, seen through

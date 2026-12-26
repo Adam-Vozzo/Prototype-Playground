@@ -23,7 +23,7 @@ export function cup(i: number): [number, number, number, number] {
   const a = i * 0.92 + 0.5,
     q = 6.6 - (i % 2) * 0.8;
   // The smaller ones hang higher by what they are lower: from rim to rim it is the same everywhere, and no more than hands reach.
-  return [Math.sin(a) * q, 0.9 + i * 2.15 + (i % 3) * 0.25, Math.cos(a) * q, 4.2 - (i % 3) * 0.35];
+  return [Math.sin(a) * q, 0.9 + i * 2.08 + (i % 3) * 0.144, Math.cos(a) * q, 4.2 - (i % 3) * 0.2];
 }
 /** Angles the two doors take up, for what is painted low. */
 const ways: [number, number][] = [[4.72, 5.1], [0.2, 0.62]];

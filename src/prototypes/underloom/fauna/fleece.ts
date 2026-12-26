@@ -4,6 +4,7 @@
  */
 import * as T from 'three';
 import type { Entity, V3 } from '../game/types';
+import type { Light } from '../look/light';
 import { Mover } from '../game/solids';
 import { prop } from '../sim/props';
 import { pickup } from '../sim/goods/pickup';
@@ -24,6 +25,36 @@ const HILL = [
   [-1.3, -1.6, 1.62, 1.6, -2.65],
 ];
 const MIDDLE = 1.9;
+
+/**
+ * White wool in full sun is past the lightest a screen can show, and a whole hill of it is one glare without a lock in it. So the
+ * strongest light is eased down to just over FULL, and what comes from all round gives way to what comes from one side: the
+ * shapes are in the difference between the two. In any light under FULL nothing changes.
+ */
+const FULL = 1.02,
+  OVER = 0.42, // how much further the sun may take it
+  ROUND = 0.58; // the most that comes from all round then
+const lum = (c: T.Color) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+const skies = new WeakMap<Light, Light>();
+function eased(sky: Light) {
+  let soft = skies.get(sky);
+  if (!soft) {
+    soft = Object.create(sky) as Light;
+    soft.at = (p, round, key, dir) => {
+      sky.at(p, round, key, dir);
+      const all = lum(round),
+        side = lum(key),
+        over = all + side - FULL;
+      if (over <= 0) return;
+      const most = FULL + OVER * (1 - Math.exp(-over / OVER)),
+        left = Math.min(all, T.MathUtils.lerp(all, ROUND, T.MathUtils.smoothstep(over, 0, 0.6)), most);
+      round.multiplyScalar(left / all);
+      key.multiplyScalar((most - left) / Math.max(side, 1e-3));
+    };
+    skies.set(sky, soft);
+  }
+  return soft;
+}
 
 /** What a herd knows together. */
 interface Flock {
@@ -547,7 +578,7 @@ const fleece: Nature = {
     // The light on it is felt for from above the hump: from inside its own wool everything is dark.
     const { skin } = c.rig,
       light = skin.light.bind(skin);
-    skin.light = (sky, at, dt) => light(sky, at.setY(c.pos.y + c.height + 0.3), dt);
+    skin.light = (sky, at, dt) => light(eased(sky), at.setY(c.pos.y + c.height + 0.3), dt);
     let mover: Mover | null = null;
     const hill = new T.Object3D(),
       back = c.rig.rider!;

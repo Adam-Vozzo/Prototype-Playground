@@ -128,7 +128,7 @@ export const tinea: Shape = (m, r) => {
   for (const [x, z, waist, crown] of trunks) gather(m, x, ground(x, z) - 0.5, z, roof(x, z) + 0.3, waist, { crown, foot: 2.2, over: ground, lobes: 7, tex: WOOL, uv: 3, tint: (t) => blend(x > -13 && z > 0 ? 0x4a2494 : 0x46323c, 0x745c7c, t), glow: (t) => 0.03 + 0.06 * t });
 
   /* Her children, on the great pole and under the roof. */
-  for (const [i, [x, long]] of ([[-15, 4], [-10.4, 6.6], [-3, 3.4], [2.6, 7.4], [9, 4.6], [15, 6]] as const).entries()) k.cocoon(m, i % 2 ? r : null, x, 23.2, -21 + 0.4 * Math.sin(i * 2), awake(r) ? 0.9 : 1.6 + (i % 3) * 0.5, { thread: long, lit: i % 2 === 1 });
+  for (const [i, [x, long]] of ([[-15, 4], [-10.4, 6.6], [-3, 3.4], [2.6, 7.4], [9, 4.6], [15, 6]] as const).entries()) k.cocoon(m, i % 2 ? r : null, x, 23.8, -21 + 0.4 * Math.sin(i * 2), awake(r) ? 0.9 : 1.6 + (i % 3) * 0.5, { thread: long + 0.6, lit: i % 2 === 1 });
   for (const [i, [x, z, y]] of ([[-13, 4, 14], [-9, 15.6, 16], [12, 17, 15], [16, -5, 17], [-6, -9, 18]] as const).entries()) {
     k.cocoon(m, i % 2 ? null : r, x, roof(x, z), z, awake(r) ? 0.9 : 1.9 - (i % 2) * 0.5, { thread: roof(x, z) - y, lit: i % 2 === 0 });
     if (awake(r)) wings(m, x, y, z, 1.1, { yaw: i * 2, open: 0.6 });

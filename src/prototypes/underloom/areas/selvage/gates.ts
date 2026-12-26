@@ -42,7 +42,7 @@ export function samplerGate(k: Kit) {
       m.box(px, 0, 0, 2.3, 0.35, 2.3, stone, 'b');
       m.lathe(
         px, 0.35, 0, [[0, 1.08], [0.3, 1.0], [2.6, 0.74], [4.2, 0.66], [4.8, 0.5], [5.1, 0.24]], 10,
-        { ...stone, tex: 'stone' }
+        { ...stone, tex: 'stone' }, false
       );
       m.lathe(px, 0.75, 0, [[0, 0.99], [0.16, 0.97]], 10, { tex: 'iron', tint: tint.brass, solid: false, cell: 9 }, false);
       m.lathe(
@@ -158,7 +158,7 @@ function watchBox(k: Kit) {
       for (let i = 0; i < w * 3; i++)
         m.lathe(
           x - w / 2 + 0.2 + i * 0.32, y + 0.05, -0.42, [[0, 0.07], [k.pick(0.1, 0.24), 0.08], [0.27, 0.04]], 6,
-          { tex: 'sv-wash', tint: [0x8fa08e, 0xb0805c, 0xc7b48c][i % 3], solid: false, cell: 9 }
+          { tex: 'sv-wash', tint: [0x8fa08e, 0xb0805c, 0xc7b48c][i % 3], solid: false, cell: 9 }, false
         );
     }
   });
