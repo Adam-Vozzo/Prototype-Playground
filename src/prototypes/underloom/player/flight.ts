@@ -12,8 +12,8 @@ import { clamp, damp, DOWN, flat, headingOf, turnTo, UP, type Me } from './me';
  */
 export interface Flight {
   readonly on: boolean;
-  /** `next`: what is worth flying at now. The line leans that way, less the harder the stick says otherwise. `floor`: where low is. */
-  begin(next: () => V3 | null, floor?: number): void;
+  /** `next`: what is worth flying at now. The line leans that way, less the harder the stick says otherwise. `floor`: where low is. `close`: that one hangs between walls, so the thread leads right up to it. */
+  begin(next: () => V3 | null, floor?: number, close?: () => boolean): void;
   end(): void;
   /** Before the legs move. */
   input(dt: number): void;
@@ -43,7 +43,8 @@ export function makeFlight(me: Me, parts: { line(): Line; moves(): Moves; turn()
     sky = new T.Vector3(),
     side = new T.Vector3();
   let next: (() => V3 | null) | null = null,
-    ground = 0;
+    ground = 0,
+    close: (() => boolean) | undefined;
   /** The line is out: 'slack' until the hero starts to come down on it. */
   let state: 'none' | 'slack' | 'taut' = 'none',
     since = 9,
@@ -118,8 +119,39 @@ export function makeFlight(me: Me, parts: { line(): Line; moves(): Moves; turn()
     g.fx.burst('thread', q.copy(p.pos).addScaledVector(UP, HAND), { count: 5, color: 0xe9b44c, speed: 2 });
     lend();
   }
+  /** Between walls there is no room for a swing: 0..1, how much she is only led along the thread to the next bell, as long as it can be seen from here. */
+  function led() {
+    const to = close?.() ? goal() : null;
+    if (!to) return 0;
+    q.copy(to).sub(p.pos).y -= 0.7;
+    const far = q.length();
+    if (far > 30 || q.dot(p.vel) < 0 || !g.solids.sight(side.copy(p.pos).setY(p.pos.y + 0.7), to)) return 0;
+    return 1 - T.MathUtils.smoothstep(far, 20, 30);
+  }
+  /** `q` is the way to it, from led(). The key is a push. */
+  function lead(k: number, dt: number) {
+    const far = q.length();
+    let fast = clamp(p.vel.length(), 11, 15.5);
+    if (g.input.buffered('jump', 0.15)) {
+      g.input.consume('jump');
+      own++;
+      fast = Math.min(20, fast + 4);
+      g.sound.play('line-fire', p.pos, { gain: 0.5 });
+    }
+    p.vel.lerp(q.multiplyScalar(fast / Math.max(far, 0.1)), damp(9 * k, dt)).setLength(fast);
+    thrown = Math.max(thrown, 0.2);
+    me.regrab = Math.max(me.regrab, 0.1);
+  }
   function swing(dt: number) {
     since += dt;
+    if (led() > 0.3) {
+      state = 'none';
+      thrown = 0;
+      throws++;
+      byItself = false;
+      parts.line().lend(null);
+      return me.to('air');
+    }
     /* round it goes: as fast as the fall makes it, and a push from nobody when it is slow */
     speed += (-WEIGHT * Math.sin(slope) + 17 * Math.max(0, 1 - speed / 27)) * dt;
     speed = clamp(speed, 9.5, 30);
@@ -222,6 +254,8 @@ export function makeFlight(me: Me, parts: { line(): Line; moves(): Moves; turn()
     // Thrown off it, seized, set down somewhere else: it has let go.
     if (state === 'taut' && p.move !== 'swing') state = 'none';
     const aloft = !p.grounded && (p.move === 'air' || p.move === 'glide');
+    // Going this fast, walls and edges are for passing.
+    if (p.vel.length() > 9 || throws) me.regrab = Math.max(me.regrab, 0.1);
     if (state === 'slack') {
       since += dt;
       if (!aloft) {
@@ -235,8 +269,8 @@ export function makeFlight(me: Me, parts: { line(): Line; moves(): Moves; turn()
       return lend();
     }
     if (state === 'taut' || !aloft || me.frozen) return;
-    // Going this fast, walls and edges are for passing.
-    if (p.vel.length() > 9 || throws) me.regrab = Math.max(me.regrab, 0.1);
+    const along = led();
+    if (along > 0) return lead(along, dt);
     if (me.since.ground > me.t.move.coyote && g.input.buffered('jump', 0.15)) {
       g.input.consume('jump');
       return out(false);
@@ -280,8 +314,9 @@ export function makeFlight(me: Me, parts: { line(): Line; moves(): Moves; turn()
     get own() {
       return own;
     },
-    begin(n, floor = 0) {
+    begin(n, floor = 0, tight) {
       next = n;
+      close = tight;
       ground = floor;
       throws = own = 0;
       flight.gift = 1;

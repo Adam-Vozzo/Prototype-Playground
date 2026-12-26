@@ -48,7 +48,7 @@ export interface Soft {
   tint?: number[];
   glow?: number[];
 }
-interface Batch {
+export interface Batch {
   pos: number[];
   nor: number[];
   uv: number[];
@@ -510,17 +510,9 @@ export class Mason {
     }
     for (const b of step.value) this.group.add(sceneryMesh(b));
   }
-  /** Undyed and not coloured in: every coat keeps how light it is, and half of that. Nothing shines. */
-  bleach() {
-    for (const b of this.batches.values()) {
-      for (let i = 0; i < b.rgb.length; i += 3) {
-        const k = 0.44 + 0.62 * Math.sqrt(Math.min(1, b.rgb[i] * 0.3 + b.rgb[i + 1] * 0.59 + b.rgb[i + 2] * 0.11));
-        b.rgb[i] = k;
-        b.rgb[i + 1] = k * 0.99;
-        b.rgb[i + 2] = k * 0.985;
-      }
-      b.glow.fill(0);
-    }
+  /** Lay other colours on what is built, before its light is baked in. */
+  dye(over: (b: Batch) => void) {
+    for (const b of this.batches.values()) over(b);
   }
   /** Everything solid so far. */
   collider(): Collider {

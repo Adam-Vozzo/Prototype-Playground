@@ -69,25 +69,27 @@ const mixed = {
     // The Terrarium's floor is at -14 and has air of its own.
     low: { y: -15, color: 0x716c90, thickness: 0.9, soften: 30 },
   },
-  /** Before anything: the town, dreamt of. Undyed cloth and thick mist, the light from one side, so that there is a dark, a middle and a bright. */
+  /** Before anything: the town, dreamt of. Linen and thick mist, a hair warm; what stands in it is drawn on it (areas/dream/linen.ts). */
   dream: {
     outside: true,
-    fog: 0xf1efeb,
-    fogNear: 22,
-    fogFar: 190,
-    skyTop: 0xfaf9f6,
-    skyLow: 0xf3f0ea,
-    cloud: 0xffffff,
-    far: 0xe3e0e4,
-    sun: 0xfff6e8,
-    sunDir: [0.62, 0.6, 0.42],
-    sunPower: 1.05,
-    ambient: 0xbab6bc,
-    ground: 0xa8a29e,
-    shadow: 0x4a4658,
+    fog: 0xf9f3e7,
+    fogNear: 20,
+    fogFar: 200,
+    skyTop: 0xfffbf2,
+    skyLow: 0xfcf6ea,
+    cloud: 0xfffcf2,
+    far: 0xe6dfd2,
+    sun: 0xfff3dc,
+    sunDir: [0.62, 0.62, 0.42],
+    sunPower: 0.9,
+    ambient: 0xb4aca2,
+    ground: 0x9c9288,
+    shadow: 0x6e5c48,
     accent: 0xd8922a,
+    grade: 0.8,
+    faded: 0,
     // The mist she lies in comes up to her deck.
-    low: { y: -14.6, color: 0xf4f2ee, thickness: 1, soften: 7 },
+    low: { y: -14.6, color: 0xfaf4e6, thickness: 1, soften: 7 },
   },
   /*
    * The full game's places, after the table in docs/underloom/world.md §8. Out of doors every one is `open`: the valley's one sky seen

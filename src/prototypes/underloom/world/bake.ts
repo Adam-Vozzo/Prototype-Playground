@@ -7,6 +7,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { Matrix4 } from 'three';
 import { Mason, solidGeometry, type Baked, type Collider } from '../areas/mason';
 import { makeChunk, Solids, type Bar, type Zone } from '../game/solids';
+import { undyed } from '../areas/dream/linen';
 import type { Palette } from '../game/types';
 import { Light } from '../look/light';
 import type { Atlas, PlacedRoom } from './atlas';
@@ -110,7 +111,7 @@ export function* shapeRoom(atlas: Atlas, id: string, shape: Shape | null, palett
   }
   const { solids, light, m, r } = made;
   if (flags.has(DREAMT)) {
-    m.bleach();
+    m.dye(undyed);
     light.lamps.length = 0;
   }
   ms.shape = since();
