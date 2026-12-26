@@ -371,8 +371,9 @@ export function drive(r: Room) {
         r.m.bar([(s * size[0]) / 2, 0, -size[1] / 2], [(s * size[0]) / 2, 2.6, -size[1] / 2], 0.08, { ...iron, solid: false }, 5);
         r.m.bar([(s * size[0]) / 2, 2.6, -size[1] / 2], [0, 3.4, -size[1] / 2], 0.08, { ...iron, solid: false }, 5);
       }
+      r.m.bar([0, -0.16, -2.88], [0, -0.16, -1.26], 0.23, { ...iron, solid: false }, 6);
       // A lamp in each, so that one sees them go by in the dark.
-      r.m.lathe(0, 2.7, -size[1] / 2, [[0, 0.02], [0.08, 0.17], [0.34, 0.17], [0.42, 0.02]], 6, { tex: 'plain', tint: 0xffd08a, glow: 1, solid: false, cell: 99 });
+      r.m.lathe(0, 2.7, -size[1] / 2, [[0, 0.02], [0.08, 0.29], [0.34, 0.29], [0.42, 0.02]], 6, { tex: 'plain', tint: 0xffb951, glow: 1, solid: false, cell: 99 });
       r.m.box(0, 3.1, -size[1] / 2, 0.44, 0.08, 0.44, { ...iron, solid: false });
     }, true),
   );
@@ -380,15 +381,15 @@ export function drive(r: Room) {
   const wheels = marks(r, 'wheel').map((q) => {
     const rim = LINK.R - 1.1,
       part = r.m.part(() => {
-        const wood2 = { ...wood, tint: 0x9a7c58, solid: false as const },
-          metal = { ...iron, tint: 0x8c8070, solid: false as const },
+        const wood2 = { ...wood, tint: 0xd78958, glow: 0.38, solid: false as const },
+          metal = { ...iron, tint: 0xffce88, glow: 0.58, solid: false as const },
           p = (a: number, d: number, z = 0): [number, number, number] => [Math.cos(a) * d, Math.sin(a) * d, z];
         for (let i = 0; i < 24; i++) {
           const [a, b] = [(i * PI) / 12, ((i + 1) * PI) / 12];
           for (const z of [-0.5, 0.5]) r.m.bar(p(a, rim, z), p(b, rim, z), 0.24, metal, 5);
           r.m.bar(p(a, rim, -0.5), p(a, rim, 0.5), 0.1, metal, 4);
           // Teeth, one to every link of the small chain.
-          r.m.bar(p(a, rim), p(a, rim + 0.9), 0.22, metal, 4, 0.1);
+          r.m.bar(p(a, rim), p(a, rim + 1.1), 0.45, metal, 5, 0.32);
         }
         for (let i = 0; i < 8; i++) r.m.bar(p((i * PI) / 4, 1), p((i * PI) / 4, rim), 0.26, wood2, 5, 0.18);
         for (const [d, w] of [[3.4, 0.16], [1, 0.4]]) for (let i = 0; i < 12; i++) r.m.bar(p((i * PI) / 6, d), p(((i + 1) * PI) / 6, d), w, metal, 5);

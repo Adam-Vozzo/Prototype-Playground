@@ -1,6 +1,6 @@
 /** The Cards, where the machines are: the Press, the Hall of Holes, the Laced Stair and the Chain Drive. */
 import type { Shapes } from '../../types';
-import { around, beam, board, c, climb, deck, deco, iron, k, LAMP, lip, oak, pages, panel, paper, parquet, rail, shell, spill, tau, tube, WHITE, type Coat, type P } from './hall';
+import { around, beam, board, c, climb, deck, deco, iron, k, LAMP, lip, oak, pages, panel, paper, parquet, rail, shell, tau, tube, WHITE, type Coat, type P } from './hall';
 import { scraps } from './cliffs';
 import { laced } from '../../../player/holds';
 import { cards } from './pattern';
@@ -280,11 +280,17 @@ export const LOOP = 2 * (LINK.high - LINK.low) + 2 * PI * LINK.R;
 
 const chain: Shapes['chain'] = (m, r) => {
   const [x0, x1, z0, z1] = [-r.w / 2 + 0.6, r.w / 2 - 0.6, -r.d / 2 + 0.6, r.d / 2 - 0.6];
+  // High slots put a cool edge on the back of the case. Keep the lamps
+  // moving against an unbroken dark wall.
   shell(m, r, {
-    north: { wins: [[-14, 10, 16], [14, 10, 16], [-14, 34, 16], [14, 34, 16]].map(([x, y, h]) => ({ at: x, y, w: 5, h })) },
-    west: { wins: [{ at: 6, y: 20, w: 5, h: 10 }, { at: 6, y: 50.6, w: 5, h: 6 }] },
+    floor: { ...parquet, tint: 0x9b9ab9 }, coat: { ...panel, cell: 5, tint: 0x6c8abf, glow: 0.16 },
+    west: { wins: [{ at: 6, y: 20, w: 2.2, h: 10 }, { at: 6, y: 52, w: 2.2, h: 6 }] },
     south: { shelves: [6, 20] },
   });
+  r.mist(0, 0, 0, 46, 60, 32, 0x566ca4, 0.005);
+  r.mark('spawn.ca-9', 16.6, 0.02, 9.4, -2.22);
+  r.mark('spawn.ca-10', -7.5, 0.02, 9.3, 2.62);
+  r.mark('spawn.ca-15', -17.7, 48.02, 11.5, 2.64);
   // The case: trusses over it, and two uprights either side that carry the axles.
   for (const y of [LINK.low, LINK.high])
     for (const q of [z0 + 0.9, LINK.z + 3.1]) {
@@ -293,20 +299,36 @@ const chain: Shapes['chain'] = (m, r) => {
   for (const q of [z0 + 0.9, LINK.z + 3.1]) m.box(0, 0, q, 1.5, 59, 0.8, { ...oak, cell: 6 }, 'tb');
   m.bar([0, LINK.low, z0 + 0.4], [0, LINK.low, LINK.z + 3.4], 0.5, deco(iron), 8);
   m.bar([0, LINK.high, z0 + 0.4], [0, LINK.high, LINK.z + 3.4], 0.5, deco(iron), 8);
-  for (const s of [-1, 1]) m.bar([s * LINK.R, LINK.low, z0 + 2], [s * LINK.R, LINK.high, z0 + 2], 0.12, deco(iron), 5);
+  // The pins on the backs of the carriages ride between the strands.
+  const z = LINK.z - 2.9, chain = deco({ ...iron, tint: 0xf1b979, glow: 0.54, cell: 99 });
+  for (const s of [-1, 1]) {
+    const x = s * LINK.R;
+    for (const t of [-0.22, 0.22]) {
+      m.bar([x, LINK.low, z + t], [x, LINK.high, z + t], 0.13, chain, 6);
+      for (let i = 0; i < 16; i++) {
+        const point = (j: number): P => [LINK.R * Math.cos(j * PI / 16), (s < 0 ? LINK.low : LINK.high) + s * LINK.R * Math.sin(j * PI / 16), z + t];
+        m.bar(point(i), point(i + 1), 0.13, chain, 5);
+      }
+    }
+    for (let y = LINK.low; y <= LINK.high; y += 1.6) m.bar([x, y, z - 0.32], [x, y, z + 0.32], 0.21, chain, 6);
+  }
   for (const y of [22, 34]) m.box(0, y, z0 + 0.9, LINK.R * 2 + 2, 0.8, 0.6, { ...oak }, '');
-  r.mark('wheel', 0, LINK.low, z0 + 2.4);
-  r.mark('wheel', 0, LINK.high, z0 + 2.4);
+  for (const y of [LINK.low, LINK.high]) {
+    r.mark('wheel', 0, y, z);
+    for (const x of [-9, 9]) m.lamp(x, y, z + 3, 0xffc887, 13, 2.1);
+  }
   // Where one steps in: a dais along the bottom of the loop, a step lower than the links.
   deck(m, -6, -1.9, 6, 2.6, 2, { thick: 2 });
   climb(m, [0, 0, 6], [0, 2, 2.6], 4);
+  // A worn brass plate beside the first rising link.
+  m.box(-3.2, 2.02, -1.1, 2.9, 0.028, 1.46, { tex: 'brass', tint: 0xffc779, glow: 0.65, solid: false }, 'b');
+  for (const x of [-4.36, -2.04]) for (const z of [-1.6, -0.58]) m.bar([x, 2.04, z], [x, 2.09, z], 0.12, deco(iron), 6);
   // Off again at the top, on the west side, and round to the door.
   deck(m, -16.6, -7.4, -11.9, z1, 48, { rail: '' });
   deck(m, x0, -1.2, -16.6, z1, 48, { wall: 'w' });
   rail(m, [-11.95, 48, -1.6], [-11.95, 48, z1]);
   rail(m, [-16.6, 48, -7.3], [-11.95, 48, -7.3]);
   for (const [x, z] of [[-12.6, 12], [-12.6, 2], [-16.2, -6.6]]) m.bar([x, 47.6, z], [x, 59.4, z], 0.09, deco(iron), 5);
-  for (const x of [-14, 13]) spill(m, x, 0, -11.6, 4, 10, 0.3, { power: 0.6 });
   // For whoever had to oil it: three ladders, and two landings to be out of breath on.
   k.ladder(m, -18.8, 0, -4.2, 16.7, { yaw: PI, lean: 2.8 });
   deck(m, x0, -1.2, -16, 8, 16, { wall: 'w', rail: 'e' });
