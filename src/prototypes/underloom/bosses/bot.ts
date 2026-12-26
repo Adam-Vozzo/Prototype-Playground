@@ -30,7 +30,7 @@ const place = new Vector3(),
   DOWN = new Vector3(0, -1, 0);
 const ROUND = Array.from({ length: 12 }, (_, i) => (i / 12) * Math.PI * 2);
 
-export async function play(g: Loom & { run(s: number, each?: () => void): void }, f: Fight, style: Style, most = 300, each?: () => void): Promise<Result> {
+export async function play(g: Loom & { run(s: number, each?: () => void): void }, f: Fight, style: Style, most = 300, each?: () => void, film?: () => Promise<void>): Promise<Result> {
   const { input, player: p, rigging } = g,
     out: Result = { style, won: false, how: 'time ran out', seconds: 0, lost: 0, by: {}, phases: [], open: 0, mended: 0, downs: 0 },
     v = input.virtual;
@@ -278,7 +278,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       // Somebody is speaking: hear them out, and say the first thing there is to say.
       v.down.clear();
       v.x = v.y = 0;
-      if (++heard % 50 === 0) {
+      if (!film && ++heard % 50 === 0) {
         const seen = (q: string) => [...document.querySelectorAll<HTMLElement>(q)].find((o) => !o.closest('[hidden]'));
         (seen('.ul-answer') ?? seen('.ul-talk-more'))?.click();
       }
@@ -318,7 +318,12 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     each?.();
   };
   for (let n = 0; n < most * 2; n++) {
-    g.run(0.5, step);
+    if (film) {
+      for (let i = 0; i < 30; i++) {
+        g.run(1 / 60, step);
+        await film();
+      }
+    } else g.run(0.5, step);
     if (n % 20 === 19) await new Promise((r) => setTimeout(r));
     died = f.stage === 'lost' || p.hp <= 0;
     if (f.stage === 'over' || died) break;
