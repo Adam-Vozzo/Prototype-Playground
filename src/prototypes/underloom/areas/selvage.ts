@@ -18,6 +18,5 @@ export const build: AreaBuilder = async (_game, m) => {
     spawns: { start: at(4, 22, Math.PI), gate: at(2, -30, 0), oakum: at(9.4, -3.4, Math.PI / 2), loft: at(-12, -12, Math.PI), eyelet: at(-16, -40, 0) },
     floor: -30,
     bounds: new T.Box3(new T.Vector3(-24, -20, -52), new T.Vector3(24, 34, 44)),
-    calm: 0,
   } as never;
 };

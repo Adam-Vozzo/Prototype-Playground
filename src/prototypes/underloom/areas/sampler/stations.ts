@@ -13,5 +13,5 @@ export const stations: Station[] = [
   { id: 'cross', name: 'Cross Stitch', blurb: 'The pit. Strike a bell and see what comes.' },
   { id: 'knot', name: 'Knot Garden', blurb: 'Fire, water, oil and spark, and things to try them on.' },
   { id: 'terrarium', name: 'The Terrarium', blurb: 'Animals getting on with it. Watch from the walk above.' },
-  { id: 'beat', name: 'The Beat Bell', blurb: 'Calls the Toll. Know where you will hide first.' },
+  { id: 'beat', name: 'The Big Bell', blurb: 'Strike it as hard as you like. There is a cot beside it.' },
 ];

@@ -5,7 +5,7 @@ const fleece: Breed = {
   many: 'Fleeces',
   sort: 'GRAZER · WARM',
   tone: 'alive',
-  text: 'Three and a half metres of wool with a face at one end. It lies in the drift until the drift gets up. Nobody has worked out whether the Fleeces make the snow here or the snow makes the Fleeces, and the Fleeces were asked. Before the Beat they stand in a ring with their faces inward, and there is always room in the middle.',
+  text: 'Three and a half metres of wool with a face at one end. It lies in the drift until the drift gets up. Nobody has worked out whether the Fleeces make the snow here or the snow makes the Fleeces, and the Fleeces were asked. At night they stand in a ring with their faces inward, and there is always room in the middle.',
   diet: ['lint'],
   dread: ['fire', 'a fright in the herd'],
   weak: 'fire',

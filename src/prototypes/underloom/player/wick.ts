@@ -136,8 +136,8 @@ export function makeWick(me: Me): Wick {
     if (!p.flame) return;
     /* what puts it out */
     if (p.deep || p.move === 'swim' || (p.matter?.wet ?? 0) > 0.45 || g.solids.zone('water', where(q))) return out('wet');
-    const blown = me.flow.length() > GALE ? 1 : g.cycle.force > 0.6 && !g.cycle.covered(p.pos) ? 1.4 : 0;
-    gutter = clamp(gutter + (blown && !me.notion('candle') ? blown : -2) * dt, 0, 1);
+    const blown = me.flow.length() > GALE;
+    gutter = clamp(gutter + (blown && !me.notion('candle') ? 1 : -2) * dt, 0, 1);
     if (gutter > 0.55) return out('wind');
     /* what it does to what it is held against: things, not neighbours */
     if ((tick -= dt) > 0) return;

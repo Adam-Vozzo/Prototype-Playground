@@ -124,16 +124,13 @@ export function shelter(game: Game, at: V3, yaw = 0, id = 'shelter'): Den {
   if (building(game)) light.lamp(hearth, 0xffcf90, 7, 0.7).on = 0;
   const lamp = Object.assign(light.lamp(hearth, 0xffcf90, 6, 0.8), { live: true });
   e.interact = {
-    get label() {
-      return game.player.food >= game.player.foodSleep ? `Sleep (${game.player.foodSleep} food)` : 'Sleep hungry';
-    },
+    label: 'Sleep',
     radius: 1.7,
     use: (g) => void rest(g, e.bed, { id, yaw, out: e.step }),
   };
   e.scan = () =>
     card('shelter', "Diver's Bell", 'REFUGE', 'lore', 'Bell-divers worked the drowned storeys out of these, four to a bell, three to come home. It has kept out worse than weather. The quilt is dry.', [
-      `Sleep: ${game.player.foodSleep} food`,
-      'Safe from: the Beat',
+      'Sleep: mends everything',
       'Fits: one, and somebody small',
     ]);
   const t0 = Math.random() * 9;

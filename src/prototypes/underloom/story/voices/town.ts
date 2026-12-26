@@ -39,7 +39,7 @@ const oakum: More = {
           ['You made me.', [O("Made's a big word. You were all there. You'd only come apart.", 'shake')]],
         ),
         O("I do a double knot because my hands aren't what they were. That's all that is. That lump behind your ear.", 'nod'),
-        ask(O('Sit. It gets a skin on it.'), ['Why did you?', [O('You were warm.')]], ['Were there others?', [O("There's always ends.", 'nod'), O("One of them's about. It had that hat before you. It doesn't like a fuss made. It likes to count.", 'whisper')]], ['(Eat the soup.)', [O("That's right.", 'nod', (g) => g.player.feed(3))]]),
+        ask(O('Sit. It gets a skin on it.'), ['Why did you?', [O('You were warm.')]], ['Were there others?', [O("There's always ends.", 'nod'), O("One of them's about. It had that hat before you. It doesn't like a fuss made. It likes to count.", 'whisper')]], ['(Eat the soup.)', [O("That's right.", 'nod', (g) => g.player.heal(3))]]),
         O("I always say I'll not do another.", 'laugh'),
       ],
     },

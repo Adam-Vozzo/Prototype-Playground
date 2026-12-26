@@ -57,7 +57,7 @@ export function makeHints(host: HTMLElement, game: Game) {
   const did = new Set<string>();
   /** When each was last shown, by `age`. */
   const since = new Map<string, number>();
-  const near = { food: false, shelter: false, soft: false, creature: false, hit: false, threat: false, prowler: false, bounce: false, drop: false };
+  const near = { shelter: false, soft: false, creature: false, hit: false, threat: false, prowler: false, bounce: false, drop: false };
   const at = new T.Vector3(),
     way = new T.Vector3(),
     spot = new T.Vector3(),
@@ -81,15 +81,6 @@ export function makeHints(host: HTMLElement, game: Game) {
       rush: (_g, p) => !!p.seizedBy,
       fight: true,
       stay: Infinity,
-    },
-    {
-      id: 'toll',
-      text: 'The Toll. Get under something solid before the bell stops',
-      when: (g) => g.cycle.phase === 'toll' && !g.area.sheltered,
-      over: (g) => g.cycle.phase !== 'toll',
-      rush: (g) => g.cycle.phase === 'toll' && !g.area.sheltered,
-      fight: true,
-      stay: 12,
     },
     {
       id: 'move',
@@ -131,8 +122,7 @@ export function makeHints(host: HTMLElement, game: Game) {
     { id: 'lock', text: 'Face it, and circle it', action: 'lock', when: () => near.threat && did.has('strike'), fight: true },
     { id: 'crouch', text: 'Crouch to be quiet and small. Shade and gauze will hide you', action: 'crouch', when: () => near.prowler, stay: 8 },
     { id: 'lens', text: 'Hold up the Lens and keep one thing in the middle', action: 'lens', when: () => near.creature && walked > 14, done: () => did.has('scan'), stay: 9 },
-    { id: 'eat', text: 'Food goes in the tray. A night costs the notched part', action: 'use', when: (_g, p) => near.food && p.food < p.foodMax, stay: 8 },
-    { id: 'sleep', text: 'Sleep under the bell to mend and to put your pins back', action: 'use', when: (_g, p) => near.shelter && (p.food >= p.foodSleep || p.hp < p.hpMax), stay: 8 },
+    { id: 'sleep', text: 'Sleep under the bell to mend and to put your pins back', action: 'use', when: (_g, p) => near.shelter && p.hp < p.hpMax, stay: 8 },
     { id: 'dash', text: 'Dash. You get one in the air, too', action: 'dash', when: (_g, p) => p.has('running') && jumps > 1 && walked > 22 },
     { id: 'run', text: 'Hold to sprint', action: 'dash', when: () => walked > 45 },
     { id: 'slide', text: 'Crouch at a run to slide. A jump out of it goes far', action: 'crouch', when: (_g, p) => p.has('running') && !!p.sprint && ran > 1.5 },
@@ -162,7 +152,6 @@ export function makeHints(host: HTMLElement, game: Game) {
     }),
     game.bus.on('talk', () => did.add('talk')),
     game.bus.on('scan', () => did.add('scan')),
-    game.bus.on('eat', (e) => e.who === game.player && did.add('eat')),
     game.bus.on('sleep', () => did.add('sleep')),
   );
   const el = h('p', { class: 'ul-hint', role: 'status' });
@@ -177,7 +166,7 @@ export function makeHints(host: HTMLElement, game: Game) {
     const name = l.action && !l.keys && last === 'touch' ? (caps[0] as HTMLElement).textContent + '. ' : '';
     if (name && text.startsWith(name)) text = text.slice(name.length);
     el.replaceChildren(h('span', { class: 'ul-hint-keys' }, ...caps), h('span', {}, text));
-    el.classList.toggle('is-hot', l.id === 'toll' || l.id === 'struggle');
+    el.classList.toggle('is-hot', l.id === 'struggle');
   }
   const flag = (id: string, n: number) => {
     if (n) game.save.flags['hint:' + id] = n;
@@ -220,14 +209,13 @@ export function makeHints(host: HTMLElement, game: Game) {
 
   /** What's about that a lesson might be for. */
   function survey(p: Player) {
-    near.food = near.shelter = near.creature = near.hit = near.threat = near.prowler = near.bounce = false;
+    near.shelter = near.creature = near.hit = near.threat = near.prowler = near.bounce = false;
     for (const e of game.things.all as Beast[]) {
       if (e.gone || e === p || e === p.carrying) continue;
       const d = e.pos.distanceTo(p.pos);
       if (d > 20) continue;
       const flat = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z);
       const level = Math.abs(e.pos.y - p.pos.y) < 3;
-      if (d < 2.5 && (e.tags.has('food') || e.nourish)) near.food = true;
       if (d < 5 && e.tags.has('shelter')) near.shelter = true;
       if (d < 3.5 && level && (e.kind === 'bell' || e.kind === 'target') && plain(e)) near.hit = true;
       const alive = e.tags.has('creature') && (e.hp === undefined || e.hp > 0);

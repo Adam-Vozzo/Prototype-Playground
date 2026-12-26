@@ -5,7 +5,7 @@
  */
 import * as T from 'three';
 import type { V3 } from '../game/types';
-import { dread, panic, shelter, type Behaviour } from './brain';
+import { dread, panic, type Behaviour } from './brain';
 import { Creature, type Nature } from './creature';
 import { flat } from './society';
 
@@ -345,7 +345,7 @@ const chorister: Nature = {
       if ((r.source as Partial<Creature> | null)?.species !== 'chorister' && r.loud > 0.4 && c.rand() < 0.6) jump(r.at, up());
       return true;
     };
-    return [panic(c), burst(c, air), shelter(c, { speed: 5, resting: 'sleep' }), flee(c), choir(c), peck(c), perch(c, air)];
+    return [panic(c), burst(c, air), flee(c), choir(c), peck(c), perch(c, air)];
   },
 };
 export default chorister;

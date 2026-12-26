@@ -95,11 +95,11 @@ export const hob: MakeActing = (fig, look) => {
       jobs.step(m.talk > 0.5 ? 0 : dt, 1.8);
       if (m.talk > 0.5) jobs.to('listen');
       const sitting = jobs.now === 'sit',
-        sweep = jobs.of('sweep') * (1 - m.talk) * (1 - m.dread) * (1 - 0.8 * m.near),
+        sweep = jobs.of('sweep') * (1 - m.talk) * (1 - 0.8 * m.near),
         listen = jobs.of('listen') * (1 - m.near);
       sat += ((sitting ? 1 : 0) - sat) * toward(dt, 1.5);
-      // Two knuckles on his own rim, and then the hand open beside it, to feel it go. For the real Toll, one for every beat.
-      const ring = Math.max(jobs.of('ring') * (1 - m.talk), m.as('ring'), office ? m.dread : 0),
+      // Two knuckles on his own rim, and then the hand open beside it, to feel it go.
+      const ring = Math.max(jobs.of('ring') * (1 - m.talk), m.as('ring')),
         beat = jobs.now === 'ring' ? jobs.t : t % 9,
         knock = ring * Math.max(pulse(beat, 1.7, 0.28), pulse(beat, 3.1, 0.28));
       if (knock > 0.8 !== rapped) {
@@ -117,7 +117,6 @@ export const hob: MakeActing = (fig, look) => {
         thread.v += 6;
         sink.v += 1.2;
       }
-      if (m.blow) swingZ.v += 1.4;
 
       /* feet first: he backs onto the stool a step at a time */
       for (const [i, f] of feet.entries()) {
@@ -135,9 +134,9 @@ export const hob: MakeActing = (fig, look) => {
       stroke += dt * 2.5 * sweep;
       const push = Math.sin(stroke),
         sway = 0.03 * drift(t * 0.8) * (1 - sat) + 0.045 * push * sweep;
-      const lean = 0.12 + 0.2 * sweep + 0.1 * listen + 0.08 * m.talk + 0.12 * m.dread + 0.1 * sat,
+      const lean = 0.12 + 0.2 * sweep + 0.1 * listen + 0.08 * m.talk + 0.1 * sat,
         breath = Math.sin(t * 1.3);
-      b.hips.position.set(sway + (local[0].x + local[1].x) * 0.35, 0.92 - 0.04 * sweep - sink.step(dt) - 0.04 * m.dread, (local[0].z + local[1].z) * 0.3 - lean * 0.16);
+      b.hips.position.set(sway + (local[0].x + local[1].x) * 0.35, 0.92 - 0.04 * sweep - sink.step(dt), (local[0].z + local[1].z) * 0.3 - lean * 0.16);
       b.hips.position.lerp(SEAT, sat);
       turn(b.hips, lean * 0.45, 0.16 * push * sweep, -sway * 0.8);
       turn(b.chest, lean * 0.55, 0.26 * push * sweep + m.yaw * 0.18, sway * 0.6);
@@ -150,7 +149,7 @@ export const hob: MakeActing = (fig, look) => {
         swingZ.v *= 1 - toward(dt, 9);
       }
       const yaw = Math.max(-1, Math.min(1, m.yaw)) + 0.5 * listen + 0.25 * drift(t, 3) * (1 - m.near) * (1 - sweep) + 0.2 * push * sweep,
-        tilt = m.tilt * 0.9 + 0.32 * sweep + 0.2 * sat * (1 - m.near) + 0.12 * m.dread + 0.12 * m.as('sad');
+        tilt = m.tilt * 0.9 + 0.32 * sweep + 0.2 * sat * (1 - m.near) + 0.12 * m.as('sad');
       headYaw += (yaw - headYaw) * toward(dt, 3.4);
       headTilt += (tilt - headTilt) * toward(dt, 3.4);
       const cock = 0.32 * Math.max(listen, ring * ease((beat - 3.8) * 1.5)) + 0.16 * m.talk * drift(t * 1.4, 5) + 0.2 * m.as('think') - 0.1 * m.as('sad') + 0.09 * m.as('shrug');
@@ -168,7 +167,7 @@ export const hob: MakeActing = (fig, look) => {
       b.rope.rotation.set(-headTilt + rope.step(dt, -sx * 1.4), 0, -cock + 0.03 * Math.sin(t * 0.9));
       turn(b.needle, thread.step(dt, -sx) * 0.6 + 0.05 * Math.sin(t * 1.6), 0, 0.06 * Math.sin(t * 1.1) - cock);
       // The candle leans when he speaks, and he cups it from the reed.
-      lit += (1 - 0.5 * m.dread * (0.5 + 0.5 * Math.sin(t * 3)) - lit) * toward(dt, 4);
+      lit += (1 - lit) * toward(dt, 4);
       const flame = lit * (0.94 + 0.06 * Math.sin(t * 8.3) + 0.04 * Math.sin(t * 13.7));
       b.slit.scale.y = Math.max(0.05, (0.85 + 0.45 * m.saying * (0.5 + 0.5 * Math.sin(t * 10.5)) + 0.25 * m.as('laugh')) * (1 - 0.85 * m.shut));
       if (office) b.flame.scale.setScalar(1e-4);
@@ -209,7 +208,7 @@ export const hob: MakeActing = (fig, look) => {
       left.keep();
       const say = m.saying * Math.sin(t * 3.6),
         point = Math.max(m.as('point'), pull * 0.4),
-        cup = Math.max(hush, listen, m.dread * 0.7 * (1 - m.talk));
+        cup = Math.max(hush, listen);
       at.set(0.5, 0.62, 0.16)
         .lerp(to.set(0.34, 0.78, 0.02), sat)
         .lerp(to.set(0.42, 1.04 + 0.05 * say, 0.76), Math.max(0.7 * m.talk, m.as('offer')))

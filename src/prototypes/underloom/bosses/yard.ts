@@ -57,7 +57,6 @@ export async function yard(g: Loom, id: BossId, seen = false, over = false) {
   g.area = {
     ...was,
     sheltered: true,
-    calm: 480,
     floor: -14,
     stations: [{ id: 'porch', label: plan.name }],
     spawns: { ...was.spawns, porch: { pos: new T.Vector3(0, 0, HALF + 5), yaw: Math.PI } },

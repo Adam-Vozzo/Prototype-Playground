@@ -156,9 +156,9 @@ export const snell: MakeActing = (fig, look) => {
         pourT = pouring.step(dt, m.as('pour')),
         pour = ease(m.as('pour')),
         busy = Math.max(sitK, umbK, pour, gaugeK, gloveW, coatW, openK);
-      jobs.step(m.talk > 0.5 || busy > 0.1 || m.dread > 0.1 ? 0 : dt, 1.6);
+      jobs.step(m.talk > 0.5 || busy > 0.1 ? 0 : dt, 1.6);
       if (m.talk > 0.5 || busy > 0.1) jobs.to('still');
-      const idle = (1 - m.talk) * (1 - busy) * (1 - m.dread);
+      const idle = (1 - m.talk) * (1 - busy);
 
       /* he comes round at one speed, head first, and never turns his back */
       const want = Math.max(-1.4, Math.min(1.4, m.yaw)) * (1 - low);
@@ -177,7 +177,6 @@ export const snell: MakeActing = (fig, look) => {
         tapes.v += 2;
         blink = 0.9;
       }
-      if (m.blow) brim.v += 0.5;
       // Ducks for every doorway, including those that are high enough.
       if (stance.speed > 0.25 && (roof -= dt) < 0) {
         const s = Math.sin(node.rotation.y + stance.yaw),
@@ -212,7 +211,7 @@ export const snell: MakeActing = (fig, look) => {
         sips = sitK > 0.99 ? (sip += dt) % 12 : (sip = 5),
         sipK = part(sips, 0, 1.6) * (1 - part(sips, 3, 4.6)) * low * (1 - m.saying),
         yaw = (away + 0.05 * drift(t * 0.4, 2) * (1 - m.near)) * (1 - work) * (1 - 0.7 * bowK),
-        pitch = m.tilt * 0.62 * (1 - work) + 0.42 * work + 0.3 * bowK + 0.3 * sad + 0.24 * m.dread - 0.1 * laugh - 0.08 * m.as('think') + 0.12 * m.as('fold') + 0.05 * (1 - m.near) + 0.4 * sipK - 0.12 * openK;
+        pitch = m.tilt * 0.62 * (1 - work) + 0.42 * work + 0.3 * bowK + 0.3 * sad - 0.1 * laugh - 0.08 * m.as('think') + 0.12 * m.as('fold') + 0.05 * (1 - m.near) + 0.4 * sipK - 0.12 * openK;
       headY += (yaw - headY) * toward(dt, 3.2);
       headX += (pitch - headX) * toward(dt, 3.2);
       const crane = 0.12 * near + 0.2 * whisper + 0.24 * dip + 0.16 * sipK + 0.1 * bowK;
@@ -232,7 +231,7 @@ export const snell: MakeActing = (fig, look) => {
       /* eyes: heavy, and shut for as long as a bell is ringing */
       if ((blink -= dt) < 0) blink = 5 + Math.random() * 6;
       const wink = blink < 0.55 ? Math.sin((blink / 0.55) * Math.PI) : 0;
-      lid += (Math.max(m.dread > 0.3 ? 1 : 0, wink > 0.35 ? 1 : 0, bowK * 0.8, laugh * 0.85, sipK * 0.9, 0.5 * sad, 0.4 * work) - lid) * toward(dt, 9);
+      lid += (Math.max(wink > 0.35 ? 1 : 0, bowK * 0.8, laugh * 0.85, sipK * 0.9, 0.5 * sad, 0.4 * work) - lid) * toward(dt, 9);
       for (const [i, k] of SIDES.entries()) {
         turn(b['lid' + k], 1.15 * lid - 0.22 * near * (1 - lid) - 0.1 * openK);
         turn(b['eye' + k], 0.16 * near, (i ? 1 : -1) * 0.22 * near);

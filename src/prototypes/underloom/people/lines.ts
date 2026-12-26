@@ -1,7 +1,7 @@
 import type { Game, ScanCard, TalkLine } from '../game/types';
 import { commissionState, deliverNib, payCommission, progress, takeCommission } from '../sim/commissions';
 import { give } from '../sim/items';
-import { offerFood, rest } from '../sim/rest';
+import { rest } from '../sim/rest';
 import { advice, openShop } from '../sim/shop';
 import { after, ask, converse as talk, count, set, speaker, times, type Exchange, type Mind, type Speaker, type Voice } from './talk';
 import { now } from '../story/now';
@@ -36,6 +36,12 @@ const offer = (l: TalkLine, id: string, yes: string, no: string, taken: TalkLine
 
 /* ------------------------------------------------------------------ Mother Oakum */
 const O = speaker('Mother Oakum');
+/** A bowl of it puts a stitch in, and there is always more. */
+const soup = (g: Game) => {
+  g.player.heal(1);
+  g.save.flags.soup = (g.save.flags.soup ?? 0) + 1;
+  g.sound.play('eat', g.player.pos);
+};
 const oakum: Voice = {
   line: O,
   prompts: ['What will it be?', 'Well? The pot can hear you too.', 'Go on. I turn slowly, but I do turn.', "Ask. I've nowhere to be. I've checked."],
@@ -89,7 +95,7 @@ const oakum: Voice = {
       when: (m) => m.met > 0,
       say: () => [
         O("You've a crack in your bell. Nobody here will mention it. I've mentioned it now, so that's done."),
-        O("There's soup, which is free, and there's a bed, which costs you four suppers. Lie down on an empty belly and you'll sleep, but nothing will mend.", 'nod'),
+        O("There's soup, and there's a bed. Both are free. You'll get up from the bed with all your stitches in, and from the soup with a button in your teeth.", 'nod'),
       ],
     },
     {
@@ -141,14 +147,7 @@ const oakum: Voice = {
       when: (m) => m.sore,
       say: () => [O("That was my back. It's cast iron, so I expect it hurt you more. Show me your hook.", 'offer'), O("It's not bent. You were lucky, and I was asleep. Now. Were you wanting something, or was that it?")],
     },
-    {
-      id: 'reed',
-      again: true,
-      when: (m) => m.tolling,
-      say: () => [O("Listen to it. No, don't listen to it. Eat.", 'offer')],
-    },
     { id: 'hurt', again: true, when: (m) => m.hurt, say: () => [O("You're coming undone at the side. Stand still and sew it, or lie down and I'll look the other way.", 'point')] },
-    { id: 'hungry', again: true, when: (m) => m.hungry && m.met % 2 === 1, say: () => [O('Your stomach introduced itself before you did. Sit.', 'laugh')] },
     {
       id: 'violet',
       when: (m) => m.been > 0,
@@ -167,7 +166,7 @@ const oakum: Voice = {
     {
       id: 'quiet-bell',
       when: (m) => job(m, 'one-toll-off') === 'paid',
-      say: () => [O("One short, this last time. I count them. The one down in the net held its tongue.", 'nod'), O("Hob had two helpings. He never has two. He said it was for the nest.")],
+      say: () => [O("One short, last night. I count them, in bed. The one down in the net held its tongue.", 'nod'), O("Hob had two helpings. He never has two. He said it was for the nest.")],
     },
   ],
   asks: [
@@ -181,10 +180,10 @@ const oakum: Voice = {
       id: 'toll',
       ask: 'What is the Toll?',
       say: () => [
-        O("The bells you get before the reed comes down. The reed's a comb as wide as the parish, and it beats the weave flat. That part's the Beat."),
-        O("You've as long as it takes the bells to get worried. Then it comes, over and over, and whatever isn't under something is cloth.", 'point'),
-        O('Under. Not beside. We used to have a bandstand that was beside.', 'sad'),
-        O("Selvage is the finished edge, so it goes over the top of us. Stand at the rail and watch, if you like. People bring chairs."),
+        O("The bells you get at night, before the reed comes down. The reed's a comb as wide as the parish, and it beats the weave flat. That part's the Beat."),
+        O("You'll be asleep. Everybody is. It comes over and over, and whatever was left out isn't there in the morning, or it's cloth.", 'point'),
+        O('We used to have a bandstand that was left out.', 'sad'),
+        O("Selvage is the finished edge, so it goes over the top of us. You'll see where it's been. There's new lint down."),
       ],
     },
     {
@@ -298,15 +297,14 @@ const oakum: Voice = {
   ],
   services: [
     {
-      ask: (m) => (m.hungry ? 'Is there any soup?' : 'Just a drop of soup.'),
+      ask: 'Is there any soup?',
       say(m) {
-        if (m.game.player.food >= m.game.player.foodMax) return [O("You're full. I can hear it going round in you. Come back when you echo.", 'shake')];
         const lines = [
-          m.n.is('#treadler') && !m.flag('oakum.lit') ? O("It's cold, and there's a boat in it. It's still soup.", 'offer', (g) => void offerFood(g)) : O("Blow on it. It's older than you.", 'offer', (g) => void offerFood(g)),
-          O('Two ladles. The second one is the good one, so eat the first one first.', 'offer', (g) => void offerFood(g)),
-          O("There. If you find the button, it's lucky, and I want it back.", 'offer', (g) => void offerFood(g)),
+          m.n.is('#treadler') && !m.flag('oakum.lit') ? O("It's cold, and there's a boat in it. It's still soup.", 'offer', soup) : O("Blow on it. It's older than you.", 'offer', soup),
+          O('Two ladles. The second one is the good one, so eat the first one first.', 'offer', soup),
+          O("There. If you find the button, it's lucky, and I want it back.", 'offer', soup),
         ];
-        return [lines[m.game.player.food % lines.length]];
+        return [lines[m.flag('soup') % lines.length]];
       },
     },
     {
@@ -316,7 +314,7 @@ const oakum: Voice = {
           const bed = m.game.area.spawns.oakum;
           void rest(m.game, bed?.pos, { id: 'oakum', yaw: bed?.yaw });
         };
-        return [O(m.hungry ? "You may, but you've not eaten enough to do anything with it. Lie down by the warm side." : 'By the warm side. If you wake up and I\'ve moved, I haven\'t.', 'nod')];
+        return [O('By the warm side. If you wake up and I\'ve moved, I haven\'t.', 'nod')];
       },
     },
   ],
@@ -377,7 +375,6 @@ const quillon: Voice = {
       when: (m) => m.sore,
       say: () => [Q('Slips four hundred to four hundred and nine are now on the floor. You have mixed up a shipwreck and a recipe.', 'shake'), Q('It may be the better account. That is not the point. Hold this end.', 'offer')],
     },
-    { id: 'reed', again: true, when: (m) => m.tolling, say: () => [Q("Forty-one. Forty-two. Don't talk, I'm counting it. Forty-", 'point'), Q('You see. Now it was forty-three or it wasn\'t.', 'sad')] },
     {
       id: 'nib',
       again: true,
@@ -588,7 +585,6 @@ const threes: Voice = {
       when: (m) => m.sore,
       say: () => [T1('We were struck. We felt it as one.', 'sad'), T3("I didn't feel anything."), T1('We felt it as an average.', 'nod')],
     },
-    { id: 'reed', again: true, when: (m) => m.tolling, say: () => [T1('Closed! Closed until it stops. We are going under.', 'shake'), T3("I'm already under.")] },
     {
       id: 'wearing',
       when: (m) => m.worn > 0 && m.met > 0,
@@ -640,13 +636,13 @@ const threes: Voice = {
       when: (m) => job(m, 'sleep-beat') === 'none',
       say: () => [
         T1('We have a wager on. We, one merchant, wish to know if a person can sleep one night in the Sampler.', 'think'),
-        T3('With the reed coming down.'),
+        T3('With the reed coming down on the roof.'),
         offer(
           T1('There are cots there. They have a roof. Whoever put up the roof is not available for comment. Would you try it? We have money on it, with ourself.', 'offer'),
           'sleep-beat',
           'I could do with a lie-down.',
           'You try it.',
-          [T1('Take your supper with you, or it won\'t count. Four pips of it. A body with nothing in it only lies there.', 'point'), T2('Good luck. I mean that. I have a button on it.')],
+          [T1('All night, or it won\'t count. Lying there with your eyes shut is not sleeping. We have looked into it.', 'point'), T2('Good luck. I mean that. I have a button on it.')],
           [T1('We did. We ran out of blanket at the middle.', 'shrug')],
         ),
       ],
@@ -811,7 +807,6 @@ const hob: Voice = {
       when: (m) => m.sore,
       say: () => [H('That was a B flat. It used to be an A.', 'think'), H("I don't mind. But there are eggs in here, and they were asleep.", 'point')],
     },
-    { id: 'reed', again: true, when: (m) => m.tolling, say: () => [H('There it goes. I still want to stand to attention.', 'sad'), H("It isn't cross. I used to think it was cross.")] },
     {
       id: 'nib',
       again: true,
@@ -848,11 +843,11 @@ const hob: Voice = {
         H("There's a bell of mine down in the net, under the east rail. I was carrying four, and then I was carrying three.", 'sad'),
         H("It still answers. The others go, and it goes, on its side, down there, by itself. It thinks it's on duty.", 'think'),
         offer(
-          H('Would you go down as the Toll starts, and keep a hand on it? Only till the ringing stops. I would like it to have one off.', 'offer'),
+          H('Would you go down and keep a hand on it, for a bit? Only so it knows it can stop. I would like it to have a night off.', 'offer'),
           'one-toll-off',
           "I'll hold it.",
           'Not today.',
-          [H("Flat of the hand. Not hard. It'll push a bit, and then it'll understand.", 'nod'), H("There's a roof over the net. You'll be all right there when the reed comes. I made sure of that much.")],
+          [H("Flat of the hand. Not hard. It'll push a bit, and then it'll understand.", 'nod'), H("There's a way down by the rail. I made sure of that much.")],
           [H("It'll keep. That's what's the matter with it.", 'nod')],
         ),
       ],
@@ -861,7 +856,7 @@ const hob: Voice = {
       id: 'job-open',
       ask: 'Which bell was it?',
       when: (m) => job(m, 'one-toll-off') === 'open',
-      say: () => [H('In the east net, below the rail, on its side. Somebody down there has built it a frame. I never found out who.', 'think'), H("Be there when the first one rings. If you're late it will already have started, and it won't like to stop in the middle.")],
+      say: () => [H('In the east net, below the rail, on its side. Somebody down there has built it a frame. I never found out who.', 'think'), H("Take your time with it. It has been on duty since I dropped it.")],
     },
     { id: 'inside', ask: "What's in the Sampler?", say: () => inside() },
     {
@@ -927,7 +922,7 @@ function inside(): TalkLine[] {
   return [
     H('You come in at the Hoop. It has a map you can stand on. Then stitches, one for each thing you might have to do.', 'point'),
     H("There's a Workbench, if you'd like the floor to pull less. A garden, where things burn. And a pit called Cross Stitch, with an old colleague of mine in it. Say good evening quietly."),
-    H("At the far end there's a bell that calls the reed. Don't ring it to find out what it does. That is what it does.", 'shake'),
+    H("At the far end there's a bell as big as a shed. You can ring it. Nothing comes. I'd like to hear somebody ring one for no reason.", 'nod'),
   ];
 }
 function gateAgain(m: Mind): TalkLine[] {
@@ -960,30 +955,26 @@ const tells: Speaker[] = ['oakum', 'quillon', 'threes', 'hob', 'wray', 'pim', 'm
 export const converse = (game: Game, who: Speaker) => talk(game, who, voices[who], { strange, rumour: tells.includes(who) ? (g) => (lost(g) ? (hear(g)?.text ?? null) : null) : undefined });
 
 /* ------------------------------------------------------------------ said in passing */
-type Moment = 'pass' | 'toll' | 'struck' | 'trodden';
+type Moment = 'pass' | 'struck' | 'trodden';
 export const barks: Record<Speaker, Part['barks']> = {
   ...(Object.fromEntries(Object.entries(others).map(([k, p]) => [k, p.barks])) as Record<keyof typeof others, Part['barks']>),
   oakum: {
     pass: ['Mind the pot.', 'You\'re thin. I can say that, I\'m a stove.', 'Soup. It isn\'t a question.', 'In or out. You\'re letting the evening in.', 'Wipe your feet. Or wipe somebody\'s.'],
-    toll: ['Lids on! Everything with a lid, put it on!', 'There goes the first. Come away from the rail, or bring me a chair.'],
     struck: ['That\'s my BACK.', 'Knock again and see who answers.', 'You\'ll put me out, and then where will you be? Cold.', 'I have cooked bigger than you.'],
     trodden: ['I am not a step.', 'Off. The kettle was there first.', 'If you must stand on me, stir something.'],
   },
   quillon: {
     pass: ['Small, belled, still out of breath. Good. Consistent.', 'Have you seen a pair of, no. Never mind. You have a hat on.', "Don't tread on March.", 'You were here before. I have it in writing.', 'Read anything?'],
-    toll: ['Forty-one. Forty-two.', 'Mind the slips! Windows! Somebody shut everything!'],
     struck: ['That was the index!', 'You have struck a public record.', "I shall need a new slip for this. I shall need it from under your boot.", 'Four hundred to four hundred and nine. Gone. Four hundred and ten.'],
     trodden: ['That is not what the head is for.'],
   },
   threes: {
     pass: ['Notions! Get them while we are upright!', 'Psst. Not you, middle. You, customer.', 'One merchant, no waiting!', 'Try the felt. We are standing on some.', 'Look taller. Look TALLER.'],
-    toll: ['Closing! Everyone hold on to everyone! To myself!', 'Knees. Whose knees are those?'],
     struck: ['Ow. Ow. Ow.', 'We will be writing to ourself about this!', 'Assault! On one person!', "Don't fall. If one goes, we're a crowd."],
     trodden: ['Now we are FOUR.', 'The hat! The hat has a hat on!', 'Who is that? Which of us is that?'],
   },
   hob: {
     pass: ['Evening.', 'Mind the wet patch. It isn\'t wet. I only like it.', "You've a good quiet walk.", "Gate's behind me. I'm not in the way, I hope.", 'Hm? No. I thought you were a mouse.'],
-    toll: ["That's the bells. You'll be all right in here.", 'It always sounds as if it wants me.'],
     struck: ['B flat.', "Steady. There's eggs.", 'Yes. I did use to do that to people.', "I'll hold it till it stops. There."],
     trodden: ['They used to need a ladder for that.', "I'm not. I'm retired.", 'You can see the baker\'s from there, I believe.'],
   },
@@ -1035,7 +1026,7 @@ export function card(game: Game, who: Speaker): ScanCard {
       title: 'Sexton Hob',
       sort: 'BEADLE, RETIRED',
       text: 'The same pattern of officer as the ones in the pit, with the plate taken off and a shawl put on. The bell is split from rim to crown and has been darned. Something has laid two eggs on the beam inside. A candle burns behind the slot where the others keep a red light, and he turns his head slowly so as not to put it out.',
-      facts: ['Note: B flat', game.save.flags['gate.sampler'] ? 'Gate: open, he said yes' : 'Gate: shut until asked', paid('one-toll-off') ? 'Fourth bell: has had one Toll off' : 'Bells carried: three, formerly four'],
+      facts: ['Note: B flat', game.save.flags['gate.sampler'] ? 'Gate: open, he said yes' : 'Gate: shut until asked', paid('one-toll-off') ? 'Fourth bell: has had a night off' : 'Bells carried: three, formerly four'],
     },
   };
   const page = pages[who];

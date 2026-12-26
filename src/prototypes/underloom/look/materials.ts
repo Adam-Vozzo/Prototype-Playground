@@ -41,7 +41,7 @@ export function worldMaterial(map: T.Texture | null, opts: { glow?: boolean; dou
     vertexColors: true,
     vertexShader: /* glsl */ `
       varying vec3 vCol; varying vec2 vUv; varying vec3 vWorld; varying vec3 vN;
-      uniform float uTime, uBeat;
+      uniform float uTime;
       #ifdef THIN
         attribute float thin; varying float vThin;
       #endif
@@ -53,12 +53,11 @@ export function worldMaterial(map: T.Texture | null, opts: { glow?: boolean; dou
         vN = mat3(modelMatrix) * normal;
         vec4 w = modelMatrix * vec4(position, 1.);
         #ifdef SWAY
-          // Roots stay put. A slow lean for the wind, a quick shiver for the leaf, and the Beat flattens everything.
+          // Roots stay put. A slow lean for the wind, a quick shiver for the leaf.
           float k = uv.y * uv.y, a = uTime * 1.1 + w.x * .5 + w.z * .33;
           float gust = .5 + .5 * sin(uTime * .37 + w.x * .06 - w.z * .05);
           w.x += (sin(a) * .07 * gust + sin(uTime * 5.3 + w.z * 3.1) * .012) * k;
-          w.z += (cos(a * .83 + 1.) * .055 * gust + uBeat * .12) * k;
-          w.y -= uBeat * .16 * k;
+          w.z += (cos(a * .83 + 1.) * .055 * gust) * k;
         #endif
         vWorld = w.xyz;
         gl_Position = projectionMatrix * viewMatrix * w;

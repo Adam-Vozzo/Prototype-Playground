@@ -1,6 +1,6 @@
 /**
  * The shuttle (docs/underloom/world.md §6). After `#treadler` it comes in at the Berth, on time. You step aboard, turn the dial to one of its
- * stops, push the handle, and go up the track into the light with the valley in the windows. After `#row` it goes by itself, one stop a Beat.
+ * stops, push the handle, and go up the track into the light with the valley in the windows.
  *
  * A room where it stops puts up its post: `shuttleStop(room, [x, y, z], yaw)` in its `live`. Ringing there brings you back to the Berth.
  */
@@ -87,8 +87,6 @@ export function shuttle(r: Room) {
     speed = 0,
     /** -1 coming in, 1 going out, 0 standing. */
     way = first ? -1 : 0,
-    ringing = 0,
-    beat = game.cycle.phase,
     leaving = false,
     next = Math.max(0, Math.min(stops.length - 1, flags['shuttle.next'] ?? 0));
   const at = (dx: number, y: number, dz: number) => r.p(TRACK.x + dx, pose(z).y + y, z + dz),
@@ -163,11 +161,6 @@ export function shuttle(r: Room) {
   }
 
   r.every((dt) => {
-    const was = beat;
-    beat = game.cycle.phase;
-    // After the row it keeps its own hours: one stop to a Beat, whoever is aboard.
-    if (r.flag('#row') && was === 'beat' && beat !== 'beat' && aboard()) ringing = 2.2;
-    if (ringing > 0 && (ringing -= dt) <= 0) go();
     hand.rotation.z += (-((next - 2) * Math.PI) / 5 - hand.rotation.z) * Math.min(1, dt * 9);
     if (!way) return;
     const goal = way > 0 ? GONE : HERE,

@@ -16,7 +16,6 @@ const opens: Exchange[] = [
       F('(It goes to the way out, and turns round, and waits.)', 'tap'),
     ],
   },
-  { id: 'sulk', again: true, when: (m) => (m.flag('farthing.sulk') ?? 0) > m.flag('nights'), say: () => [F('(Farthing has their back to you. You go round to the front. Farthing has their back to you.)', 'turn')] },
   {
     // The last they are seen of, before the town. What happens next is somebody else's worry.
     id: 'other-side',
@@ -44,7 +43,7 @@ export const farthing: Part = {
     asks,
     services: [],
   },
-  barks: { pass: ['(A foot, tapping.)', '(A look.)', '(A sniff.)'], toll: ['(They are under something already.)'], struck: ['(They kick you back. It is a good kick, for the size.)'], trodden: ['(They walk about, with you on them, to make a point.)'] },
+  barks: { pass: ['(A foot, tapping.)', '(A look.)', '(A sniff.)'], struck: ['(They kick you back. It is a good kick, for the size.)'], trodden: ['(They walk about, with you on them, to make a point.)'] },
   card: (n) => ({
     title: 'Farthing',
     sort: 'PREY · LINT GRAZER · ON AN ERRAND',

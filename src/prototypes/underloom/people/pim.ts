@@ -97,9 +97,9 @@ export const pim: MakeActing = (fig, look) => {
         stuck = sat && !wet ? 1 : 0;
       jobs.step(m.talk > 0.5 ? 0 : dt, 3.4);
       if (m.talk > 0.5) jobs.to('look');
-      const job = (k: Parameters<typeof jobs.of>[0]) => jobs.of(k) * alone * up * (1 - m.dread),
+      const job = (k: Parameters<typeof jobs.of>[0]) => jobs.of(k) * alone * up,
         lean = Math.max(job('lean'), m.as('lean') * up),
-        cling = Math.max(m.as('cling'), m.dread * 0.9) * up,
+        cling = m.as('cling') * up,
         spitT = spits.step(dt, Math.max(m.as('spit'), jobs.now === 'spit' ? job('spit') : 0)),
         spit = Math.max(m.as('spit'), job('spit')),
         knot = job('knot'),
@@ -110,7 +110,6 @@ export const pim: MakeActing = (fig, look) => {
         flinch.v += 5;
         plank.v += 7;
       }
-      if (m.blow) plank.v += 2;
       const back = flinch.step(dt),
         breath = Math.sin(t * 2.1),
         // Lying, or out of breath: with Pim it is the same muscle.

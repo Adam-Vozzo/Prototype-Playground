@@ -76,7 +76,6 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
     duckTill = 0,
     hushTill = 0,
     under = 0,
-    clearIn = -1,
     soft: boolean | undefined;
   let master: GainNode, squash: DynamicsCompressorNode, trim: GainNode, fx: GainNode, fxSend: GainNode, sink: BiquadFilterNode, sinkSend: BiquadFilterNode, bells: GainNode, glass: GainNode, tune: GainNode, tuneSend: GainNode, duck: GainNode, verb: GainNode;
   const rooms: { conv: ConvolverNode; in: GainNode; out: GainNode; space: Space | null }[] = [];
@@ -207,8 +206,7 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
     return t;
   }
   function translate(name: string, o: PlayOpts) {
-    // One bell for the Toll, far or near; and the Beat calls itself, once as it draws breath.
-    if (name === 'toll') return { name: (o.gain ?? 1) < 0.8 ? 'bell.toll-far' : 'bell.toll-near', o: { gain: Math.min(1, 0.5 + (o.gain ?? 1) * 0.6), pitch: o.pitch } };
+    // A blow calls itself, once as it draws breath.
     if (name === 'beat' && o.pitch === 0.5) return { name: 'beat.gather', o: { gain: Math.min(1, (o.gain ?? 0.35) / 0.35), pitch: 1 } };
     return { name, o };
   }
@@ -593,7 +591,6 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
         c = ctx,
         t = c.currentTime,
         s = g.save.settings,
-        press = g.cycle.force,
         k = 1 - Math.exp(-dt * 6),
         p = g.player;
       ear.setFromMatrixPosition(g.camera.matrixWorld);
@@ -623,7 +620,7 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
       fxSend.gain.setTargetAtTime(vol * 0.62, t, 0.06);
       bells.gain.setTargetAtTime(vol * (s.bells ?? 1), t, 0.05);
       glass.gain.setTargetAtTime(vol * (s.taps ?? 1), t, 0.05);
-      const music = (s.music / START.music) * (1 - press * 0.85) * hush;
+      const music = (s.music / START.music) * hush;
       tune.gain.setTargetAtTime(music, t, hush < 1 ? 0.08 : 0.25);
       tuneSend.gain.setTargetAtTime(music * 0.8, t, hush < 1 ? 0.08 : 0.25);
       duck.gain.setTargetAtTime(t < duckTill ? DUCK : 1, t, t < duckTill ? 0.03 : 0.3);
@@ -644,8 +641,6 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
 
       const v = p.vel.length();
       sound.layer('rush', p.grounded || wet ? 0 : Math.min(1, Math.max(0, v - 8) / 16));
-      sound.layer('beat', press);
-      if (clearIn > 0 && (clearIn -= dt) <= 0) play('bell.clear', null, { gain: 0.9 });
 
       conduct();
       if (on || c.state === 'running')
@@ -654,7 +649,7 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
           for (const [n, l] of Object.entries(d.score.beds())) {
             let b = d.loops.get(n);
             if (!b && l > 0) d.loops.set(n, (b = going(n, null, 0, 1, d)));
-            if (b) b.level = l * d.score.piece.gain * (1 - press * 0.7);
+            if (b) b.level = l * d.score.piece.gain;
           }
         }
       for (const g of [...loops]) tend(g, k);
@@ -662,7 +657,7 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
       // The other room's echo has died: stop working it out.
       if (swapped > 0 && t > swapped + 5) ((swapped = -1), verb.disconnect(), verb.connect(rooms[here].in));
 
-      const l = life.step(dt, region, { phase: g.cycle.phase, hunter: hunter(dt), open, shut: under > 0.5 || !!boss || g.ui?.busy === true }, now);
+      const l = life.step(dt, region, { hunter: hunter(dt), open, shut: under > 0.5 || !!boss || g.ui?.busy === true }, now);
       if (l) {
         const a = Math.random() * Math.PI * 2;
         spot.set(ear.x + Math.cos(a) * l.far, ear.y + (Math.random() - 0.2) * l.far * 0.5, ear.z + Math.sin(a) * l.far);
@@ -701,11 +696,6 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
   game.bus.on('bell', ({ at, pitch, source }) => {
     if (source?.kind === 'chorister') return;
     play(pitch < 0.33 ? 'bell-low' : pitch < 0.67 ? 'bell-mid' : 'bell-high', at, { pitch: 2 ** (((pitch * 3) % 1) * 0.9) });
-  });
-  // Somebody has to say that it is over.
-  game.bus.on('cycle', ({ phase: ph }) => {
-    if (ph === 'hush') clearIn = 2.6;
-    if (ph === 'toll' || ph === 'beat') clearIn = -1;
   });
   // The first things needed, before anybody has touched anything.
   shelf.opened = (list) => {

@@ -45,7 +45,6 @@ export const build: AreaBuilder = async (game, m, _breath, spawn?: string) => {
     floor: -26,
     // Animals keep to the pit and the Terrarium.
     bounds: new T.Box3(new T.Vector3(-17, -19, -23), new T.Vector3(59, 5, 25)),
-    calm: 480,
     ambience: 'sampler',
     update(dt, g) {
       for (const f of y.every) f(dt, g);

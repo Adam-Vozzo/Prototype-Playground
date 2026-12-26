@@ -65,9 +65,6 @@ export async function makePlayer(game: Game): Promise<Player> {
     hpMax: 5,
     thread: 4,
     threadMax: 9,
-    food: 2,
-    foodMax: 7,
-    foodSleep: 4,
     pins: 0,
     pinsMax: 0,
     notions: new Map(),
@@ -86,9 +83,6 @@ export async function makePlayer(game: Game): Promise<Player> {
     hurt: (hit) => combat.hurt(hit),
     heal(n) {
       p.hp = Math.min(p.hpMax, p.hp + n);
-    },
-    feed(n) {
-      p.food = Math.min(p.foodMax, p.food + n);
     },
     place(pos, yaw) {
       if (p.seizedBy) combat.free(false);

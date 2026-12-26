@@ -7,7 +7,7 @@
  */
 import * as T from 'three';
 import type { Entity, V3 } from '../game/types';
-import { panic, shelter, sleep, wander, type Behaviour, type Known } from './brain';
+import { panic, sleep, wander, type Behaviour, type Known } from './brain';
 import { Creature, type Nature } from './creature';
 import { Lantern } from './lantern';
 import type { Path } from './nav';
@@ -476,7 +476,6 @@ const linkman: Nature = {
       panic(c),
       undone(c, mind),
       reap(c, mind),
-      shelter(c, { speed: 3.4, resting: 'sleep' }),
       haul(c),
       vanish(c, mind),
       stalk(c, mind),

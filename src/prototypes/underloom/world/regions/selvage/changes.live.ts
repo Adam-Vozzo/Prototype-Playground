@@ -246,9 +246,7 @@ async function choir(r: Room): Promise<(dt: number) => void> {
   r.onLeave(() => song?.level(0));
   let loud = 0;
   return (dt) => {
-    // They stop for the Toll, like everybody, and start again a bit early.
-    const { phase } = game.cycle;
-    loud += ((phase === 'calm' || phase === 'hush' ? 0.85 : 0) - loud) * Math.min(1, dt * 0.7);
+    loud += (0.85 - loud) * Math.min(1, dt * 0.7);
     song?.level(loud);
   };
 }

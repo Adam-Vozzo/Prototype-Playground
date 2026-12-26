@@ -50,7 +50,7 @@ export function makePost(renderer: T.WebGLRenderer) {
     uniform sampler2D t, bloom;
     uniform vec3 family, dark;
     uniform vec4 under;
-    uniform float hurt, frail, flash, lens, wide, now, heat;
+    uniform float hurt, frail, lens, wide, now, heat;
     vec3 out_(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, vec3(.0031308)), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
     float lum(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
     float rough(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -88,8 +88,6 @@ export function makePost(renderer: T.WebGLRenderer) {
         c = mix(c, dark * .5, in_ * frail * (.62 + .12 * sin(now * 3.4)));
         c = mix(c, vec3(l), frail * .22);
       }
-      // The reed strikes: bone light, with whatever is dark still standing in it.
-      c = mix(c, vec3(.902, .863, .753) * (.72 + .28 * smoothstep(.02, .3, l)), flash);
       // Half a step of noise so long skies don't band on 8-bit screens. Too small to see.
       c += (rough(gl_FragCoord.xy) - .5) / 255.;
       gl_FragColor = vec4(c, 1.);
@@ -101,7 +99,6 @@ export function makePost(renderer: T.WebGLRenderer) {
       dark: { value: new T.Vector3() },
       hurt: { value: 0 },
       frail: { value: 0 },
-      flash: { value: 0 },
       under: { value: new T.Vector4() },
       lens: air.uLens,
       wide: { value: 1.78 },
@@ -173,10 +170,7 @@ export function makePost(renderer: T.WebGLRenderer) {
 
   let hurt = 0,
     frail = 0,
-    flash = 0,
-    since = 99,
     clock = 0,
-    drawn = 0,
     tuned: unknown = null,
     deaf: (() => void) | null = null;
   const family = last.uniforms.family.value as T.Vector3,
@@ -218,15 +212,6 @@ export function makePost(renderer: T.WebGLRenderer) {
       const dt = Math.min(0.1, Math.max(0, game.time - clock));
       clock = game.time;
       hurt *= Math.exp(-dt * 3.2);
-      // One soft flash for every blow (they come 2.75 s apart), brightest on its first frame. By drawn time, not game
-      // time, so a hit-stop can't hold it.
-      const now = performance.now(),
-        struck = game.cycle.since;
-      flash *= Math.exp(-Math.min(0.1, (now - drawn) / 1000) * 15);
-      if (flash < 0.01) flash = 0;
-      if (struck < since && struck < 0.05 && !calm && !game.area?.sheltered) flash = 0.62;
-      since = struck;
-      drawn = now;
       const p = game.player,
         want = !p || p.hp > 2 ? 0 : p.hp > 1 ? 0.35 : 1;
       frail += (want - frail) * (1 - Math.exp(-dt * 3));
@@ -252,7 +237,6 @@ export function makePost(renderer: T.WebGLRenderer) {
       under.w += ((pool ? 1 : 0) - under.w) * (1 - Math.exp(-dt * 14));
       last.uniforms.hurt.value = hurt * (calm ? 0.5 : 1);
       last.uniforms.frail.value = frail;
-      last.uniforms.flash.value = flash;
       run(last, null);
     },
     /** 0..1 red edge after a blow. Blows on the hero set it by themselves. */

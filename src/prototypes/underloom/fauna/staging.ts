@@ -2,7 +2,7 @@
  * The first visit to a room is staged: who is where, doing what, when the hero first lays eyes on it. Afterwards they are animals like any
  * other. The parts are written in the plan (`staged`, world/plan/*.ts) by whoever writes the room's score; this plays them.
  *
- * Nothing here is a cutscene. A part is one more behaviour, wanted more than most: fire, a predator and the Beat still come first, and an
+ * Nothing here is a cutscene. A part is one more behaviour, wanted more than most: fire and a predator still come first, and an
  * animal with a part is only too taken up with it to notice the hero until they are near, loud or rude.
  */
 import * as T from 'three';

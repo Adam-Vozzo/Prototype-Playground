@@ -149,7 +149,6 @@ export class Site {
       floor: box.min.y - 5,
       bounds: box,
       sheltered: quiet || !plan.open,
-      calm: this.game.tuning.toll.calm,
       ambience: region.music,
     };
   }

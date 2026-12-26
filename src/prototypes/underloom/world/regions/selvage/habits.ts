@@ -263,7 +263,7 @@ export function port(r: Room, at: P) {
     // One each. It rolls off by itself, the plate is held at an angle.
     if (open === 1 && !given) {
       given = true;
-      pickup(game, 'food', r.p(at[0] + 0.7, at[1] + 0.1, at[2]));
+      pickup(game, 'bun', r.p(at[0] + 0.7, at[1] + 0.1, at[2]));
       game.sound.play('cloth', q, { gain: 0.4 });
     }
     lid.rotation.y = open * 2.2;

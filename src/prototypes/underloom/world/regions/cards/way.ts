@@ -172,7 +172,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   for (const [x, z] of [[-30, -4], [-10, 8], [8, 6], [27, 7]]) r.mark('den', x, 0, z);
   for (const [x, z] of [[-24, -8], [-8, 2], [8, -2], [18, 8]]) r.mark('haunt', x, 0, z);
   for (const [x, y, z, reach] of [[-30, 9, -6, 16], [-30, 24, 0, 16]]) glow(m, r, x, y, z, reach, 1);
-  // Shelter from the Beat: a long desk against the north wall, and a stack one can creep behind.
+  // A long desk against the north wall, and a stack one can creep behind.
   m.box(-20, 2.6, -17.6, 9, 0.6, 3.4, oak, '', parquet);
   for (const x of [-24.2, -20, -15.8]) k.pilaster(m, x, 0, -16.6, 0.7, 2.6);
   m.zone('shelter', -20, 0, -17.6, 9, 2.6, 3.4);

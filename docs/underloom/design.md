@@ -3,19 +3,19 @@
 A third-person 3D platformer and immersive sim. You are small, the building is enormous, and the animals have their own business.
 Research: [research-systems.md](research-systems.md) (mechanics, numbers) and [research-art.md](research-art.md) (style rules, palettes, do-not-copy list).
 
-**Where the ideas come from.** Rain World: food, shelter, a deadly weather clock, prey and predators that don't care about you, thrown spears that
+**Where the ideas come from.** Rain World: prey and predators that don't care about you, thrown spears that
 become poles. Metroid Prime: lock-on, a lens that reads the world, gates you learn to open, named rooms. Silksong: a quick hero who heals and attacks
 from one pool of thread, bounces off what they strike, and takes odd jobs from a board. Style: Ringwyrm's low-poly forms, painted grime and one-colour
 fog. The lilt: Straftat's slabs that are ten times too big, Silksong's lace and arcs, Qud's exact and strange sentences, Risk of Rain 2's items you wear.
 
 ## 1. The place
 
-A city-machine hangs inside a loom too large to see whole. Its lower storeys have drowned. Threads are road, power and scripture; bells say which
-floor is about to move. Every so often the reed comes down and beats the weave flat: **the Toll** rings a warning, then **the Beat** presses everything
-that isn't under cover. Every animal knows this. Dens empty and fill by it.
+A city-machine hangs inside a loom too large to see whole. Its lower storeys have drowned. Threads are road, power and scripture. At night,
+while everybody sleeps, the reed comes down and beats the weave flat. (It used to do so by day too, with bells before it and a run for cover, and the hero
+went hungry. The owner had both taken out: [owner.md](owner.md) 14.)
 
 - **Selvage** (hub, `selvage`): the finished edge of the cloth, the one place that doesn't fray. A market town built on a stopped shuttle the size of
-  a street, moored against one enormous still heddle. Sepia, stoves, laundry, low bells. Sheltered from the Beat, which you watch pass outside.
+  a street, moored against one enormous still heddle. Sepia, stoves, laundry, low bells.
 - **The Sampler** (testing space, `sampler`): in needlework, a sampler is where you practise stitches. A row of calibration slabs under violet haze,
   each a "stitch" that tests one thing. In the fiction it's where the loom tries out ideas before it weaves them, animals included.
 - **The Shaft**: the wild. Not built yet; glimpsed through a gate in Selvage as green fog.
@@ -43,7 +43,7 @@ the heel. Must not resemble Hornet: no horns, no mask, no red cloak, no needle.
 | Lock | Tab / R3 | Face and circle one target. |
 | Crouch | C / L3 | Quiet, small, hides in shade and gauze. |
 
-Health is 5 **stitches**. Thread 0 to 9. Food in pips: a sleep costs 4, and sleeping hungry doesn't mend you.
+Health is 5 **stitches**. Thread 0 to 9. Sleep is free and mends everything; a bun or Oakum's soup mends one.
 
 ## 3. The animals (`fauna/`)
 
@@ -103,7 +103,7 @@ Sampler* (the Three). Each pays lint and a notion, and changes something you can
 
 ## 6. Screen, sound, feel
 
-- Empty centre. Two small instruments in the lower corners: left stitches and food, right thread and pins. Words are bone; live thread is saffron.
+- Empty centre. Two small instruments in the lower corners: left stitches, right thread and pins. Words are bone; live thread is saffron.
 - One bone-white arc per strike, hit-stop, a white flash on what was hit. Saffron always means *thread you can use*. Glowing red always means *about to hurt you*.
 - A blob shadow is always under the hero: it's the jump guide.
 - Sound is synthesised: bells, plucked thread, reed chatter, felt thumps. Bells are how the world talks.

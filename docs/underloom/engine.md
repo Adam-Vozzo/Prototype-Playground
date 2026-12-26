@@ -135,7 +135,7 @@ Three games side by side (`game/save.ts`), chosen on the first screen under Thre
 
 ## Life when you're not there
 
-Each room keeps a head count per species in the save. Every Beat (and every sleep) the counts take one step: grazers breed towards what the room can
+Each room keeps a head count per species in the save. Every sleep, and every eight minutes awake, the counts take one step: grazers breed towards what the room can
 feed, hunters eat, the hungry walk through a door, and an empty niche is refilled slowly from next door. What you killed or freed is felt there and
 in the rooms beside it. When a room is made, `r.life()` puts in what the count says.
 
@@ -159,7 +159,7 @@ staged: [
 - `who` is one of `life`, not one more; it is there even if the numbers say it has been eaten. `at`, `to` and `cue` are marks of the shape, and `room.mjs` asks for them.
 - `does`: steps, one after another. `to` a mark, at `speed`; `act` of its rig, for so many seconds (`for`), turned `at` a mark, a species or `'hero'`; `say` a sound; `hunts` a species: its own brain has it until it has eaten. A last step without `for` goes on.
 - The curtain: before it, everybody is already at their first step. It rises when the hero can see them (or is within 9 m), or with `cue: ['door', 6]` when they are so near that mark.
-- It ends when the hero comes nearer than `minds` (7 m; less in the dark or on tiptoe), hurts it or is loud. Then come the steps of `then`, and it is an animal like any other. Fire, whatever it fears badly and the Beat go before its part.
+- It ends when the hero comes nearer than `minds` (7 m; less in the dark or on tiptoe), hurts it or is loud. Then come the steps of `then`, and it is an animal like any other. Fire, whatever it fears badly go before its part.
 - Until it ends, no other animal touches it, and it doesn't notice the hero. Each part is played once per save, and counts as played only if the hero saw it.
 
 

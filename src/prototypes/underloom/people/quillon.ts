@@ -61,15 +61,14 @@ export const quillon: MakeActing = (fig) => {
         feel[0].v += 14;
         feel[1].v += 11;
       }
-      if (m.blow) slips.v += 2;
       const back = flinch.step(dt, m.cross > 0.5 ? 0.5 : 0),
         flutter = slips.step(dt);
 
       // Weight goes from one stick to the other like somebody waiting for a kettle.
       const sway = drift(t * 0.9) * 0.022,
-        bow = 0.05 + 0.16 * m.talk + 0.1 * m.near - 0.3 * back + 0.05 * m.dread;
+        bow = 0.05 + 0.16 * m.talk + 0.1 * m.near - 0.3 * back;
       b.hips.position.x += sway;
-      b.hips.position.y -= 0.02 + 0.012 * Math.abs(drift(t * 0.9)) + 0.05 * m.dread;
+      b.hips.position.y -= 0.02 + 0.012 * Math.abs(drift(t * 0.9));
       turn(b.hips, bow * 0.3, 0.05 * drift(t, 3) + m.yaw * 0.1, -sway * 0.8);
       turn(b.waist, bow * 0.4, m.yaw * 0.1);
       turn(b.chest, bow * 0.5 + 0.01 * Math.sin(t * 1.4), m.yaw * 0.12, 0.05 * m.as('shrug') * Math.sin(t * 2));
@@ -90,8 +89,8 @@ export const quillon: MakeActing = (fig) => {
       fingers.set(-0.12, 0.12, 1);
       thumb.set(1, 0, 0);
       low.L.put(at.copy(book).add(to.set(0.1, -0.065, -0.12)), fingers, thumb);
-      // He writes when you speak, when you stop, and when you leave. The pause at the Toll is for the count.
-      const speed = 1 + 0.8 * m.talk - 0.85 * m.dread * (0.5 + 0.5 * Math.sin(t * 1.3));
+      // He writes when you speak, when you stop, and when you leave.
+      const speed = 1 + 0.8 * m.talk;
       if (dip > 0) dip -= dt;
       else {
         along += (dt / LINE) * speed;
@@ -147,7 +146,7 @@ export const quillon: MakeActing = (fig) => {
       const read = (1 - m.near) * (1 - peer),
         glance = m.talk * (Math.sin(t * 0.53) > 0.72 ? 1 : 0);
       const yaw = Math.max(-1.1, Math.min(1.1, m.yaw)) * (1 - glance) - 0.12 * read + 0.35 * hunt * Math.sin(t * 1.3),
-        tilt = m.tilt * (1 - glance) + (0.42 + 0.04 * Math.sin(along * 12)) * Math.max(read * (1 - hunt), glance) - 0.3 * peer - 0.35 * m.dread * (1 - m.talk);
+        tilt = m.tilt * (1 - glance) + (0.42 + 0.04 * Math.sin(along * 12)) * Math.max(read * (1 - hunt), glance) - 0.3 * peer;
       const bob = m.saying * (0.035 * Math.sin(t * 6.1) + 0.02 * Math.sin(t * 13));
       headYaw += (yaw - headYaw) * toward(dt, 5);
       headTilt += (tilt - headTilt) * toward(dt, 5);
@@ -164,7 +163,7 @@ export const quillon: MakeActing = (fig) => {
       turn(b.lidR, lids + 0.3 * peer);
       // One feeler is always listening to you. The other is broken and has its own views.
       const ear = -0.18 * m.near * Math.sign(m.yaw || 1);
-      turn(b.feelL, -0.3 * m.cross - 0.25 * m.dread * Math.sin(t * 9) + feel[0].step(dt) * 0.06 + 0.06 * drift(t * 2, 1), 0, ear + 0.05 * drift(t * 1.7, 2) - 0.2 * m.cross);
+      turn(b.feelL, -0.3 * m.cross + feel[0].step(dt) * 0.06 + 0.06 * drift(t * 2, 1), 0, ear + 0.05 * drift(t * 1.7, 2) - 0.2 * m.cross);
       turn(b.feelR, 0.1 * drift(t * 1.6, 4) + feel[1].step(dt) * 0.07, 0, 0.12 * drift(t * 2.3, 5) + 0.3 * m.cross);
     },
   };

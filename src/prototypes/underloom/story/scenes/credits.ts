@@ -8,7 +8,6 @@ export interface Row {
   role: string;
   names: string[];
 }
-const total = (r: Record<string, number>, sort: string) => Object.entries(r).reduce((n, [k, v]) => n + (k.startsWith(sort) ? v : 0), 0);
 const some = (n: number, one: string, many: string) => (n === 1 ? one : many.replace('#', String(n)));
 
 export function rows(n: Now, end: 'hold' | 'finish' | 'tie'): Row[] {
@@ -35,7 +34,6 @@ export function rows(n: Now, end: 'hold' | 'finish' | 'tie'): Row[] {
     some(f.deaths ?? 0, 'died once', (f.deaths ?? 0) === 0 ? 'never died, and nobody will believe you' : 'died # times, and got up'),
     Object.values(n.save.commissions).filter((x) => x === 'paid').length > 0 && some(Object.values(n.save.commissions).filter((x) => x === 'paid').length, 'did somebody a favour', 'did people # favours'),
     (n.save.kit?.pages.length ?? 0) > 0 && some(n.save.kit!.pages.length, "read one thing that wasn't yours", "read # things that weren't yours"),
-    total(f, 'ate.') > 0 && some(total(f, 'ate.'), 'ate once', 'ate # things, not all of them food'),
   );
   add('Still to be collected', n.save.lint > 0 && `${n.save.lint} lint`, 'one bowl, washed');
   if (end === 'hold') add('Held by', 'you');

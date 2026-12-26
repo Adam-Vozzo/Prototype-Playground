@@ -6,7 +6,7 @@
  */
 import { Vector3 } from 'three';
 import type { Entity, V3 } from '../game/types';
-import { dread, foremost, home, panic, shelter, sleep, wander, type Behaviour, type Known } from './brain';
+import { dread, foremost, home, panic, sleep, wander, type Behaviour, type Known } from './brain';
 import { Creature, type Nature } from './creature';
 import type { Mushroom } from './crop';
 import { opine, opinion, regard } from './relations';
@@ -540,7 +540,7 @@ function work(c: Creature): Behaviour {
   return {
     name: 'working',
     want() {
-      if (stallOf(c) || postOf(c) || c.game.cycle.phase !== 'calm') return 0;
+      if (stallOf(c) || postOf(c)) return 0;
       if (c.holding()) return 0.42;
       if (to || crop) return 0.24;
       if ((look -= 0.2) > 0) return 0;
@@ -673,7 +673,6 @@ const tatter: Nature = {
     };
     return [
       panic(c),
-      shelter(c, { speed: 3.6, resting: 'cower' }),
       flee(c),
       fight(c),
       listen(c),

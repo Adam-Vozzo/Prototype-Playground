@@ -19,7 +19,6 @@ const leaves = (place: string) => (g: Game) => void (g.save.flags['snell.' + pla
 const told = (answer: string) => (g: Game) => void (g.save.flags['snell.answer.' + answer] = 1);
 const tea = (g: Game) => {
   g.sound.play('moment.tea', g.player.pos);
-  g.player.feed(1);
   g.player.heal(1);
   if (g.player.cold !== undefined) g.player.cold = 0;
   g.save.flags['snell.tea'] = (g.save.flags['snell.tea'] ?? 0) + 1;
@@ -258,7 +257,6 @@ export const snell: Part = {
   },
   barks: {
     pass: ['Good evening.', 'Please. After you.', 'Mind your head. No. Mind mine.'],
-    toll: ['There they go. She has a very good arm, for a bell.', "I'll wait with you, if you'd like somebody to."],
     struck: ['Quite right.', "I don't mind. I should think it's a relief.", 'That was well placed. Do it again, if it helps.'],
     trodden: ["You're very welcome up there. What can you see?"],
   },

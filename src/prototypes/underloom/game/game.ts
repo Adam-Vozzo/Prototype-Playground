@@ -1,5 +1,5 @@
 import * as T from 'three';
-import type { Area, AreaId, Cycle, Fx, Game, Player, Save, Sound, Ui, V3 } from './types';
+import type { Area, AreaId, Fx, Game, Player, Save, Sound, Ui, V3 } from './types';
 import { blind } from './blind';
 import { Bus } from './bus';
 import { Input } from './input';
@@ -17,7 +17,6 @@ import { Mason } from '../areas/mason';
 import { areas } from '../areas';
 import { makePlayer } from '../player/player';
 import { makeCamera, type Rigging } from '../player/camera';
-import { makeCycle } from '../sim/cycle';
 import { startSystems } from '../sim';
 import { disposeModels } from '../fauna/rigs/kit';
 import { makeSound } from '../audio/sound';
@@ -40,7 +39,6 @@ export class Loom implements Game {
   bus = new Bus();
   player!: Player;
   area!: Area;
-  cycle: Cycle;
   fx: Fx & { clear(): void; dispose(): void };
   sound: Sound;
   ui: Ui;
@@ -83,7 +81,6 @@ export class Loom implements Game {
     this.post = makePost(this.renderer);
     this.fx = makeFx(this.scene, this.light);
     this.scene.add(this.sky.mesh);
-    this.cycle = makeCycle(this);
     this.sound = makeSound(this);
     this.ui = makeUi(root, this);
     this.rigging = makeCamera(this);
@@ -99,7 +96,6 @@ export class Loom implements Game {
       p = this.player;
     if (body) {
       p.hp = Math.min(p.hpMax, body.hp);
-      p.food = Math.min(p.foodMax, body.food);
       p.thread = Math.min(p.threadMax, body.thread);
     }
     const first = !begun(this.save);
@@ -222,7 +218,6 @@ export class Loom implements Game {
       if (this.world) this.world.step(h);
       else this.area.update?.(h, this);
       this.solids.tick(h);
-      this.cycle.update(h, this);
       this.things.update(h, this);
       this.systems(h);
     }
@@ -236,7 +231,6 @@ export class Loom implements Game {
     this.director?.view(this.camera, dt);
     if (this.world) this.world.lit(dt);
     else this.mason?.lightParts(dt);
-    air.uBeat.value = this.cycle.force;
     air.uLens.value += ((this.player.lens ? 1 : 0) - air.uLens.value) * (1 - Math.exp(-dt * 12));
   }
   frame(elapsed: number) {

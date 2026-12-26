@@ -132,62 +132,6 @@ export function panic(c: Creature): Behaviour {
   };
 }
 
-/** Is it time to get under something, and how badly? */
-export function shelter(c: Creature, opts: { speed: number; tuck?: boolean; resting: string }): Behaviour {
-  let place: V3 | null = null,
-    settled = false;
-  const { game } = c;
-  const choose = () => {
-    let best: V3 | null = c.den,
-      score = c.den ? c.den.distanceTo(c.pos) * 0.8 : Infinity;
-    for (const z of game.solids.zones) {
-      if (z.kind !== 'shelter' || z.on === false) continue;
-      const p = z.box.getCenter(c.pos.clone()).setY(z.box.min.y + 0.05);
-      const d = p.distanceTo(c.pos);
-      // Someone else's hole is a poor choice, but better than none.
-      if (d + 6 < score) {
-        score = d + 6;
-        best = p;
-      }
-    }
-    return best;
-  };
-  return {
-    name: 'getting under cover',
-    want() {
-      const { phase, left } = game.cycle;
-      if (phase === 'calm' || game.area.sheltered) return 0;
-      const safe = game.cycle.covered(c.pos);
-      if (phase === 'hush') return safe && settled ? 0.5 * clamp(left / 6) : 0;
-      if (phase === 'beat') return 0.96;
-      const d = c.den ? c.den.distanceTo(c.pos) : 20,
-        margin = (d / opts.speed) * 1.5 + 6 + 10 * c.self.temper.nervous;
-      return left > margin ? 0.2 : 0.94;
-    },
-    enter() {
-      place = choose();
-      settled = false;
-    },
-    run() {
-      if (!place) {
-        place = c.nav?.any(c.body, c.rand, c.home, (p) => game.cycle.covered(p), c.pos) ?? null;
-        if (!place) return void c.play('alert');
-      }
-      if (settled) {
-        c.doing = 'waiting out the Beat';
-        c.tucked = !!opts.tuck;
-        return void c.play(opts.resting);
-      }
-      const went = c.go(place, opts.speed, 0.45, 'run');
-      if (went === 'there' || (game.cycle.covered(c.pos) && flat(place, c.pos) < 1)) settled = true;
-      else if (went === 'lost') place = c.nav?.any(c.body, c.rand, c.home, (p) => game.cycle.covered(p), c.pos) ?? place;
-    },
-    leave() {
-      c.tucked = false;
-    },
-  };
-}
-
 /** Go home and sleep. */
 export function sleep(c: Creature, opts: { speed: number; tuck?: boolean; act?: string; at?: () => V3 | null }): Behaviour {
   let down = false;

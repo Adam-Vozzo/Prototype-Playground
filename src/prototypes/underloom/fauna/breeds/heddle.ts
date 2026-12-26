@@ -5,7 +5,7 @@ const heddle: Breed = {
   many: 'Heddles',
   sort: 'GIANT · GENTLE',
   tone: 'alive',
-  text: 'Six metres of harp on four stilts. It combs lint out of the air and lets most of it fall, and a good part of the parish eats what it drops. It has never hurried. It does not mind being climbed. When the Beat comes it kneels, and there is room underneath for nine Nibs, or one of you.',
+  text: 'Six metres of harp on four stilts. It combs lint out of the air and lets most of it fall, and a good part of the parish eats what it drops. It has never hurried. It does not mind being climbed. At night, when the reed comes down, it kneels, and there is room underneath for nine Nibs.',
   diet: ['dust'],
   dread: [],
   names: ['Grandmother Interval', 'The Long Afternoon', 'Slowly', 'Opus Nine', 'Mild Augusta', 'The Tuesday Heddle'],

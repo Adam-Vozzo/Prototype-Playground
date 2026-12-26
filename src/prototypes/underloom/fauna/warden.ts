@@ -17,7 +17,7 @@ export interface EcosystemOptions {
   counts: Partial<Record<Species, number>>;
   /** Home range: they don't leave it of their own will. Default: the whole area. */
   bounds?: T.Box3;
-  /** Floor points where they sleep, hide and raise young. Each becomes a small 'shelter' zone, for them and for you. */
+  /** Floor points where they sleep, hide and raise young. */
   dens?: Partial<Record<Species, V3[]>>;
   /** Hook points for Snips, on ceilings and under lips. */
   perches?: V3[];
@@ -59,13 +59,6 @@ export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<War
     grow = 4,
     settled = false;
   const p = new T.Vector3();
-
-  for (const list of Object.values(opts.dens ?? {}))
-    for (const den of list ?? []) {
-      if (game.solids.zone('shelter', p.copy(den).setY(den.y + 0.2))) continue;
-      const box = new T.Box3(new T.Vector3(den.x - 0.8, den.y - 0.4, den.z - 0.8), new T.Vector3(den.x + 0.8, den.y + 1.6, den.z + 0.8));
-      game.solids.zones.push({ kind: 'shelter', box, on: true, id: 'den' });
-    }
 
   /** The den of a kind with the fewest calling it home. */
   const vacancy = (s: Species) => {
@@ -158,7 +151,6 @@ export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<War
           if (at) void make(s, at, null);
         }
       }
-      if (game.cycle.phase === 'beat') return;
       for (const s of kinds) {
         const want = opts.counts[s]!,
           n = count(s);

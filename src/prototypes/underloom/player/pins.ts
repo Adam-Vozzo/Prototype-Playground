@@ -351,7 +351,7 @@ export function makePins(
       }
     }
     function tumble(dt: number) {
-      // Something (the Beat, say) has knocked it off its rest.
+      // Something has knocked it off its rest.
       if (still >= 0.4 && e.vel.lengthSq() > 1) still = 0;
       if (still < 0.4) {
         e.vel.y -= 30 * dt;

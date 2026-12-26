@@ -561,7 +561,7 @@ export class Kit {
       p(i / n, h), p((i + 1) / n, h), p((i + 1) / n, 0), p(i / n, 0), cloth, uv
     );
   }
-  /** Bell-shaped lamp on `drop` metres of chain. Lights the walls, glows, and swings when the Beat comes. */
+  /** Bell-shaped lamp on `drop` metres of chain. Lights the walls, glows, and swings. */
   lantern(x: number, y: number, z: number, o: { drop?: number; radius?: number; power?: number; size?: number; color?: number } = {}) {
     const m = this.m,
       drop = o.drop ?? 0.3,

@@ -141,7 +141,7 @@ function workbench(y: Yard) {
   m.lathe(x + 1.8, 0.94, z - 0.3, [[0, 0.16], [0.07, 0.16], [0.09, 0.09], [0.5, 0.09], [0.52, 0.16], [0.6, 0.16]], 8, { tex: 'plank', tint: 0xb08a60, uv: 1, solid: false });
   m.lathe(x + 1.8, 1.04, z - 0.3, [[0, 0.13], [0.2, 0.15], [0.4, 0.13]], 8, { tex: 'sm-twist', tint: hue.patina, uv: 0.4, solid: false }, false);
   m.box(x + 1.05, 0.94, z + 0.4, 1.1, 0.03, 0.75, { tex: 'cloth', tint: 0xd8cdb8, uv: 1.5, solid: false });
-  // Awning on four needles, which also keeps off the Beat.
+  // Awning on four needles.
   for (const a of [-3.2, 3.2]) for (const b of [-2, 2]) m.bar([x + a, 0, z + b], [x + a * 0.96, 3.7 + (b < 0 ? 0.5 : 0), z + b * 0.96], 0.1, { tex: 'sm-steel', tint: 0xa8a4b4, uv: 3, cell: 2, solid: 'metal' }, 6, 0.07);
   m.quad([x - 3.4, 3.62, z + 2.5], [x + 3.4, 3.62, z + 2.5], [x + 3.4, 4.25, z - 2.3], [x - 3.4, 4.25, z - 2.3], { tex: 'awning', tint: 0xb9a9b0, uv: 2, solid: 'cloth', cell: 2 });
   m.quad([x - 3.4, 4.2, z - 2.3], [x + 3.4, 4.2, z - 2.3], [x + 3.4, 3.56, z + 2.5], [x - 3.4, 3.56, z + 2.5], { tex: 'awning', tint: 0x8d7f8a, uv: 2, solid: 'cloth', cell: 2 });

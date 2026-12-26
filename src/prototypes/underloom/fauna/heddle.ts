@@ -1,11 +1,10 @@
 /**
  * Heddle: a harp on stilts, six metres tall and in no hurry. Walks from one combing place to the next, combs lint out of
- * the air and lets it fall, which is what the Nibs live on. Minds nobody; steps on things. When the Beat comes it kneels,
- * and whatever is underneath it is under cover.
+ * the air and lets it fall, which is what the Nibs live on. Minds nobody; steps on things.
  */
 import * as T from 'three';
 import type { Entity, V3 } from '../game/types';
-import { Mover, type Zone } from '../game/solids';
+import { Mover } from '../game/solids';
 import { prop } from '../sim/props';
 import { panic, type Behaviour } from './brain';
 import type { Creature, Nature } from './creature';
@@ -83,25 +82,6 @@ function twang(c: Creature, gain: number) {
   c.game.sound.play('heddle-string', c.rig.strings?.[i] ? c.rig.strings[i].getWorldPosition(new T.Vector3()) : c.pos, { gain, pitch: 0.6 + i * 0.11 });
 }
 
-function kneel(c: Creature, down: { k: number }): Behaviour {
-  return {
-    name: 'kneeling',
-    want() {
-      const { phase, left } = c.game.cycle;
-      if (c.game.area.sheltered) return 0;
-      if (phase === 'beat' || (phase === 'toll' && left < 11)) return 0.9;
-      return down.k > 0.5 && phase === 'hush' && left > 3 ? 0.9 : 0;
-    },
-    enter() {
-      c.say('heddle-string', 20, 'groan');
-    },
-    run() {
-      c.play('kneel');
-      c.doing = 'kneeling, for the ones underneath';
-    },
-  };
-}
-
 export const heddle: Nature = {
   species: 'heddle',
   body: { radius: 1.1, height: 5.6, step: 0.45, up: 0, across: 0, drop: 0, climb: false, wade: 4 },
@@ -122,7 +102,6 @@ export const heddle: Nature = {
       { solids } = game;
     c.tags.add('anchor');
     c.immovable = true;
-    const down = { k: 0 };
 
     // The deck: something to land on. It follows the rig's own back.
     const back = c.rig.rider ?? c.rig.node;
@@ -133,8 +112,6 @@ export const heddle: Nature = {
     mover.owner = c;
     slab.dispose();
     c.ignoring(mover);
-    const cover: Zone = { kind: 'shelter', box: new T.Box3(), on: false, id: 'heddle' };
-    solids.zones.push(cover);
 
     /** One foot comes down. Whatever was there finds out. */
     const stomp = (at: V3) => {
@@ -152,17 +129,9 @@ export const heddle: Nature = {
     c.rig.onStep = (_i, at) => stomp(at);
 
     c.each = (dt) => {
-      const kneeling = c.current?.name === 'kneeling';
-      down.k += ((kneeling ? 1 : 0) - down.k) * (1 - Math.exp(-dt * 0.9));
       back.updateWorldMatrix(true, false);
       deck.position.setFromMatrixPosition(back.matrixWorld);
       deck.rotation.y = c.yaw;
-      const safe = down.k > 0.6;
-      if (safe && !cover.on) {
-        cover.box.min.set(c.pos.x - 2, c.pos.y - 0.5, c.pos.z - 2);
-        cover.box.max.set(c.pos.x + 2, c.pos.y + 3, c.pos.z + 2);
-      }
-      cover.on = safe && !c.dead;
       if (c.vel.lengthSq() > 0.1 && c.rand() < dt * 0.35) twang(c, 0.35);
     };
     // Where a line or an eye finds it: the edge of the deck on your side, so its own back isn't in the way. Stays put
@@ -184,15 +153,13 @@ export const heddle: Nature = {
     };
     c.ended = () => {
       solids.removeMover(mover);
-      solids.zones = solids.zones.filter((z) => z !== cover);
       mover.bvh.geometry.dispose();
     };
     c.slain = () => {
       mover.solid = false;
-      cover.on = false;
       c.tags.delete('anchor');
     };
-    return [panic(c), kneel(c, down), leaveIt(c), comb(c)];
+    return [panic(c), leaveIt(c), comb(c)];
   },
 };
 

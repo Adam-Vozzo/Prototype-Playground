@@ -63,7 +63,7 @@ export const threes: MakeActing = (fig, look) => {
     hop = new Spring(260, 15);
   const world = new T.Vector3();
   /** What the fourth is doing, whatever the rest are: holding their chin up. */
-  const proud = { dt: 0, time: 0, yaw: 0, tilt: 0, near: 0, talk: 0, saying: 0, as: (k: string) => (k === 'crown' ? 1 : 0), cross: 0, struck: false, dread: 0, blow: false, shut: 0 };
+  const proud = { dt: 0, time: 0, yaw: 0, tilt: 0, near: 0, talk: 0, saying: 0, as: (k: string) => (k === 'crown' ? 1 : 0), cross: 0, struck: false, shut: 0 };
   let greeted = false,
     wave = 0,
     headYaw = 0,
@@ -97,7 +97,6 @@ export const threes: MakeActing = (fig, look) => {
           l.z.v += (Math.random() - 0.5) * (3 + i);
         }
       }
-      if (m.blow) hop.v -= 0.7;
       // Up goes the hat for company, and the glove on its stick, which is the best of the hands.
       if (m.near > 0.6 && !greeted) {
         greeted = true;
@@ -112,7 +111,7 @@ export const threes: MakeActing = (fig, look) => {
       const a = drift(t * fast, 1) * wob,
         c = drift(t * fast * 1.2, 2) * wob;
       const bounce = low * m.saying * 0.02 * Math.abs(Math.sin(t * 11)) + 0.012 * row * Math.abs(Math.sin(t * 13));
-      const drop = hop.step(dt, -0.05 * m.dread - 0.012 * low);
+      const drop = hop.step(dt, -0.012 * low);
       b.low.position.y += drop + bounce + 0.004 * Math.sin(t * 2.1);
       // The coat only stretches below the gap: what is above is faces.
       long += (longs[heads] - long) * toward(dt, 5);
@@ -130,22 +129,22 @@ export const threes: MakeActing = (fig, look) => {
       /* top */
       const down = Math.max(mid, low, jobs.of('argue') * (Math.sin(t * 1.7) > -0.2 ? 1 : 0), steal * ease((jobs.t - 3) * 3));
       const yaw = Math.max(-1.2, Math.min(1.2, m.yaw * (1 - 0.7 * down) + 0.35 * drift(t, 3) * (1 - m.near) + 0.2 * jobs.of('argue') * Math.sin(t * 7))),
-        tilt = m.tilt * (1 - down) + 0.62 * down - 0.25 * m.dread * (1 - m.talk);
+        tilt = m.tilt * (1 - down) + 0.62 * down;
       headYaw += (yaw - headYaw) * toward(dt, 8);
       headTilt += (tilt - headTilt) * toward(dt, 8);
       const chat = m.saying * says;
-      b.head.position.y += -0.075 * Math.max(m.dread * (1 - m.talk), m.cross * 0.5) + 0.006 * chat * Math.sin(t * 15) + 0.008 * Math.sin(t * 2.1 + 1);
+      b.head.position.y += -0.0375 * m.cross + 0.006 * chat * Math.sin(t * 15) + 0.008 * Math.sin(t * 2.1 + 1);
       turn(b.head, headTilt * 0.8 + chat * 0.06 * Math.sin(t * 9.3) + 0.12 * m.as('nod') * Math.sin(t * 8), headYaw * 0.85, 0.07 * drift(t * 1.4, 4) + 0.12 * m.as('think') + 0.1 * m.as('whisper'));
       turn(b.thimble, -0.03 + 0.12 * m.cross + 0.04 * chat * Math.sin(t * 9.3 + 1), 0, 0.02 * Math.sin(t * 2.7));
-      b.thimble.position.y -= 0.022 * m.cross + 0.02 * m.dread;
+      b.thimble.position.y -= 0.022 * m.cross;
       const air = Math.max(-0.004, hat.step(dt));
       b.bowler.position.y += air;
       turn(b.bowler, -air * 2.2 + 0.05 * Math.sin(t * 3.1) * (row + m.saying * 0.4), 0, air * 3.4);
       // Off a brush, and stuck on with hope: it lags.
       turn(b.tache, 0.1 * chat * Math.sin(t * 15), 0.05 * chat * Math.sin(t * 7), 0.09 * chat * Math.sin(t * 12) + 0.16 * m.cross + 0.04 * drift(t, 7));
-      const prick = ears.step(dt, 0.5 * m.cross + 0.25 * m.dread * Math.sin(t * 17)),
+      const prick = ears.step(dt, 0.5 * m.cross),
         wink = Math.max(Math.sin(t * 0.9 + 2) > 0.985 ? 1 : 0, m.cross > 0.6 ? 1 : 0),
-        wring = Math.max(m.near * 0.4, m.talk, m.dread);
+        wring = Math.max(m.near * 0.4, m.talk);
       for (const [i, side] of (['L', 'R'] as const).entries()) {
         const s = i ? -1 : 1,
           flick = pulse((t + i * 2.3) % 5.7, 0.2, 0.16);
@@ -161,7 +160,7 @@ export const threes: MakeActing = (fig, look) => {
 
       /* middle: watches you, then the tray, then you */
       const eye = steal * (Math.sin(jobs.t * 2.2) > 0.1 ? 1 : 0),
-        shy = Math.max(m.dread * 0.7, m.cross) * 0.05;
+        shy = m.cross * 0.05;
       peekYaw += (Math.max(-0.7, Math.min(0.7, m.yaw)) * (1 - eye) + 0.25 * drift(t * 1.3, 9) * (1 - m.near) - peekYaw) * toward(dt, 7);
       peekTilt += ((m.tilt * 0.7 - 0.5 * jobs.of('argue')) * (1 - eye) + 0.5 * eye - peekTilt) * toward(dt, 7);
       b.peek.position.z += 0.028 * mid + 0.012 * steal - shy;
@@ -184,11 +183,10 @@ export const threes: MakeActing = (fig, look) => {
       turn(b.tray, 0.02 * Math.sin(t * 2.1) + 0.05 * low * m.saying * Math.sin(t * 11), 0, 0.02 * drift(t, 12) + 0.04 * row * Math.sin(t * 13));
 
       /* bottom */
-      stamp = low > 0.5 || jobs.now === 'argue' || m.dread > 0.5 ? stamp + dt : 0;
+      stamp = low > 0.5 || jobs.now === 'argue' ? stamp + dt : 0;
       for (const [i, side] of (['L', 'R'] as const).entries()) {
-        const up = stamp ? Math.max(0, Math.sin(stamp * (m.dread > 0.5 ? 16 : 9) + i * Math.PI)) : 0;
-        b['foot' + side].position.y += 0.022 * up * (m.dread > 0.5 ? 0.4 : 1);
-        b['foot' + side].position.x += m.dread * Math.sin(t * 21) * 0.008;
+        const up = stamp ? Math.max(0, Math.sin(stamp * 9 + i * Math.PI)) : 0;
+        b['foot' + side].position.y += 0.022 * up;
         turn(b['foot' + side], -0.25 * up, 0.08 * drift(t * 0.8, 14 + i));
         turn(b['toe' + side], -0.25 * up - 0.3 * pulse((t + i * 1.4) % 4.4, 0.4, 0.3));
       }
@@ -201,7 +199,7 @@ export const threes: MakeActing = (fig, look) => {
       b.crown.scale.setScalar(fourth ? 1 : 1e-4);
       if (crew) crew.fig.node.visible = !!fourth;
       if (fourth) {
-        const p = Object.assign(proud, { dt, time: t, game: g, yaw: m.yaw - headYaw * 0.85, near: m.near, dread: m.dread, shut: m.shut, struck: m.struck, cross: m.cross });
+        const p = Object.assign(proud, { dt, time: t, game: g, yaw: m.yaw - headYaw * 0.85, near: m.near, shut: m.shut, struck: m.struck, cross: m.cross });
         fourth.fig.reset();
         fourth.act.update(p);
         fourth.skin.light((g as Loom).light, fig.node.position, dt);

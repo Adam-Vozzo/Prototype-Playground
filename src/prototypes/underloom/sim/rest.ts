@@ -1,7 +1,7 @@
 /**
  * Beds, knots and dying. A bed is a room and a place in it (`save.bedRoom`, `save.spawn`), and that is where you wake, whether you
  * slept, died or closed the page. Dying leaves half your lint in a knot (`save.knotRoom`) on the last good ground you stood on; it is
- * laid again whenever its room is put up. Once a Beat has gone over it, it is at the foot of your bed instead, tied by somebody who can
+ * laid again whenever its room is put up. Once a night has gone over it, it is at the foot of your bed instead, tied by somebody who can
  * tie knots: nobody should have to go back to what has just killed them. Who does that is never said.
  * Everything about a death is written down the moment it happens, not when you wake.
  */
@@ -15,13 +15,11 @@ import { Skin } from '../look/materials';
 import type { Site } from '../world/room';
 import { flagTerm, met } from '../world/need';
 import { epitaph, morning } from '../story/epitaphs';
-import { dawn } from './cycle';
+import { comb } from './comb';
 import { chemistry } from './elements';
 import { card, dress, goods } from './goods/base';
 import { shape, type Finish } from './goods/carve';
 import { payLint } from './purse';
-
-export { offerFood } from './food';
 
 export interface RestOptions {
   /** Which bed, so a death or a reload can find it again. Left out: you lay down where you were, and wake there. */
@@ -50,26 +48,12 @@ function keptOf(game: Game): Kept {
 const CAMP = 'camp';
 let asleep = false;
 
-const hungry: [string, string] = ['You lay down hungry', 'Your body had a look round for something to mend you with, and found the cupboard bare.'];
-
-/** Sleep: costs food, mends, brings the pins home, saves, and lets the Beat go over. Resolves true if it did any good. */
+/** Sleep: mends, brings the pins home and saves. The reed comes down in the night, and nobody is up to see it. Resolves false if there was no sleeping just now. */
 export async function rest(game: Game, at?: V3, opts: RestOptions = {}): Promise<boolean> {
   game = root(game);
   const p = game.player,
     loom = game as Loom;
   if (asleep || p.hp <= 0) return false;
-  const fed = p.food >= p.foodSleep;
-  if (!fed) {
-    const go = await game.ui.choose(
-      'You are too hungry to mend',
-      [
-        { id: 'sleep', label: 'Sleep anyway', detail: 'The Beat will pass over. Nothing will heal.' },
-        { id: 'stay', label: 'Go and find something', detail: `A night costs ${p.foodSleep} food. You have ${p.food}.` },
-      ],
-      'Nibs, buns, and whatever Mother Oakum has on.',
-    );
-    if (go !== 'sleep' || p.hp <= 0) return false;
-  }
   asleep = true;
   p.freeze(true);
   const bed = (at ?? p.pos).clone(),
@@ -77,29 +61,26 @@ export async function rest(game: Game, at?: V3, opts: RestOptions = {}): Promise
   game.sound.play('sleep', bed);
   try {
     await game.ui.fade(() => {
-      if (fed) {
-        p.food -= p.foodSleep;
-        p.heal(p.hpMax);
-        p.thread = Math.max(p.thread, Math.ceil(p.threadMax / 2));
-      }
+      p.heal(p.hpMax);
+      p.thread = Math.max(p.thread, Math.ceil(p.threadMax / 2));
       recall(game);
       dry(game);
       p.place(opts.out ?? bed, yaw);
       loom.rigging.reset(game);
-      dawn(game);
+      comb(game);
       remember(game, opts.id, opts.out ?? bed, yaw);
       // Told while it is dark, so that whoever moved about in the night has done it by the time you look.
-      game.bus.emit('sleep', { at: bed, ok: fed });
+      game.bus.emit('sleep', { at: bed });
     }, 0.8);
   } finally {
     p.freeze(false);
     asleep = false;
   }
-  const [title, line] = fed ? morning(game) : hungry;
+  const [title, line] = morning(game);
   game.save.flags.nights = (game.save.flags.nights ?? 0) + 1;
   loom.persist();
   game.ui.title(title, line);
-  return fed;
+  return true;
 }
 /** Pins come home, wherever they were left. */
 function recall(game: Game) {
@@ -219,7 +200,7 @@ function lay(game: Game, n: number, room: string, at: V3 | null, neat = false) {
 function bring(game: Game, n = game.save.flags['knot.n'] ?? 0) {
   lay(game, n, game.save.bedRoom || game.save.room, null, true);
 }
-/** A Beat has gone over it: it is fetched as soon as nobody would see it go or come. In the dark is as good as any time. */
+/** A night has gone over it: it is fetched as soon as nobody would see it go or come. In the dark is as good as any time. */
 function fetched(game: Game, dark = false) {
   const { save, world } = game,
     { flags } = save;
@@ -230,7 +211,7 @@ function fetched(game: Game, dark = false) {
   };
   if (dark || !(seen(save.knotRoom) || seen(save.bedRoom || save.room))) bring(game);
 }
-/** Lying out there when a Beat comes down. */
+/** Lying out there overnight. */
 function overdue(game: Game) {
   const { flags, knotRoom } = game.save;
   if (flags['knot.n'] && !flags['knot.neat'] && knotRoom && knotRoom !== 'sampler') flags['knot.due'] = 1;
@@ -383,20 +364,15 @@ function nearest(area: Area, fell: V3): Spawn | null {
 export function startRest(game: Game): (dt: number) => void {
   const loom = game as Loom,
     k = keptOf(game);
-  /** What the Toll had left to run when they fell. */
-  let clock = 0,
-    look = 0;
+  let look = 0;
   /** Whole again, at the bed, in the dark. From here on they can die again. */
   const wake = () => {
     const p = game.player,
-      { cause, left, where } = k.dying!,
-      calm = game.cycle.phase === 'calm' && clock > 0;
+      { cause, left, where } = k.dying!;
     p.heal(p.hpMax);
     p.thread = Math.max(p.thread, 3);
     dry(game);
     recall(game);
-    // The world hasn't waited, but nobody is woken by a bell for something they slept through.
-    if (calm && Number.isFinite(game.cycle.left)) game.cycle.left = Math.min(game.cycle.left, Math.max(150, clock));
     fetched(game, true);
     k.steps = [];
     k.dying = null;
@@ -406,7 +382,6 @@ export function startRest(game: Game): (dt: number) => void {
   async function die(cause: HitKind) {
     const area = game.area,
       { save } = game;
-    clock = game.cycle.phase === 'calm' ? game.cycle.left : 0;
     const dropped = dropKnot(game),
       at = save.knotRoom,
       { 'knot.n': n = 0, 'knot.y': y } = save.flags;
@@ -423,7 +398,6 @@ export function startRest(game: Game): (dt: number) => void {
       await game.ui.fade(() => {
         const spawn = nearest(area, game.player.pos) ?? k.mat ?? area.spawns.start;
         game.player.place(spawn.pos, spawn.yaw);
-        dawn(game, false);
         wake();
         loom.rigging.reset(game);
         untangle(game);
@@ -443,7 +417,6 @@ export function startRest(game: Game): (dt: number) => void {
     mind(game);
   });
   game.bus.on('flag', () => mind(game));
-  game.bus.on('cycle', ({ phase }) => phase === 'hush' && overdue(game));
   game.bus.on('sleep', () => {
     overdue(game);
     fetched(game, true);

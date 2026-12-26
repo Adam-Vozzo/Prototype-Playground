@@ -4,7 +4,7 @@ import { air, calm } from './air';
 
 /**
  * Halos round lamps, lit windows and floating things. Everything put into one `Glows` is a single draw. They flicker
- * by themselves, stand a little in front of what is behind them, and go out with distance, the Lens and the Beat.
+ * by themselves, stand a little in front of what is behind them, and go out with distance and the Lens.
  */
 export class Glows {
   readonly mesh: T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial>;
@@ -22,7 +22,7 @@ export class Glows {
         blending: T.AdditiveBlending,
         vertexShader: /* glsl */ `
           attribute vec4 aAt, aInk; attribute float aWaver;
-          uniform float uTime, uLens, uBeat; uniform vec2 uFogRange;
+          uniform float uTime, uLens; uniform vec2 uFogRange;
           varying vec2 vP; varying vec3 vInk;
           void main(){
             vP = position.xy;
@@ -32,7 +32,7 @@ export class Glows {
             v.xyz *= 1. - min(.5, aAt.w * .35 / max(d, .01));
             v.xy += position.xy * aAt.w;
             float live = 1. + aWaver * (sin(uTime * 7.3 + id) * sin(uTime * 3.1 + id) - .5 * step(.93, sin(uTime * 1.7 + id * 5.)));
-            vInk = aInk.rgb * aInk.a * live * (1. - .7 * uLens) * (1. - .35 * uBeat) * exp(-d / uFogRange.y * 1.6) * smoothstep(aAt.w * .4, aAt.w * 1.8, d);
+            vInk = aInk.rgb * aInk.a * live * (1. - .7 * uLens) * exp(-d / uFogRange.y * 1.6) * smoothstep(aAt.w * .4, aAt.w * 1.8, d);
             gl_Position = projectionMatrix * v;
           }`,
         fragmentShader: /* glsl */ `
@@ -114,7 +114,7 @@ export function shaft(at: V3, dir: V3, length: number, width: number, color: num
           gl_Position = projectionMatrix * viewMatrix * vec4(mid + out_ * position.x * wide, 1.);
         }`,
       fragmentShader: /* glsl */ `
-        uniform vec3 color, size, along; uniform float uTime, uLens, uBeat; varying vec3 p; varying float side;
+        uniform vec3 color, size, along; uniform float uTime, uLens; varying vec3 p; varying float side;
         float hash(float n){ return fract(sin(n * 127.1) * 43758.5); }
         float slow(float x){ float i = floor(x), f = fract(x); return mix(hash(i), hash(i + 1.), f * f * (3. - 2. * f)); }
         void main(){
@@ -123,7 +123,7 @@ export function shaft(at: V3, dir: V3, length: number, width: number, color: num
           // With multisampling the pixel centre can lie beyond the end of the strip.
           // A fractional power there used to leave a dashed white line across the room.
           float a = (1. - smoothstep(.45, 1., abs(p.x))) * (.45 + .3 * step(.42, s) + .25 * step(.6, s));
-          a *= pow(max(0., 1. - p.y), 1.3) * smoothstep(0., .04, p.y) * size.z * side * (1. - .8 * uLens) * (1. - .9 * uBeat);
+          a *= pow(max(0., 1. - p.y), 1.3) * smoothstep(0., .04, p.y) * size.z * side * (1. - .8 * uLens);
           gl_FragColor = vec4(color * a, 1.);
           #include <colorspace_fragment>
         }`,

@@ -1,8 +1,8 @@
-/** The Beat bell: strike it and the Toll starts. Round it, three ways to be under something when the reed comes down. */
+/** The big bell, and a cot beside it to sleep in. */
 import * as T from 'three';
 import type { Coat } from '../mason';
 import { shelter } from '../../sim/props';
-import { banner, bell, facing, floorWord, hang, hue, seam, slab, thread, v3, wallRuler, type Yard } from './kit';
+import { banner, bell, facing, hang, hue, seam, slab, thread, v3, wallRuler, type Yard } from './kit';
 import * as plan from './plan';
 
 export function beat(y: Yard) {
@@ -31,32 +31,19 @@ export function beat(y: Yard) {
   m.lathe(x, 7.96, z, [[0, 1.5], [0.9, 0.5], [1.3, 0.12], [2.2, 0.04]], 6, { tex: 'verdigris', tint: 0x7fa598, uv: 2, solid: 'metal' });
   m.bar([x, 7.2, z], [x, 5.1, z], 0.09, { tex: 'sm-twist', tint: hue.dye, uv: 0.5 }, 5);
   bell(y, v3(x, 5.2, z), { id: 'beat-bell', size: 3.3, pitch: 0.02, yaw: 0.4, drop: 0.1 }, () => {
-    if (game.cycle.phase === 'calm') {
-      game.cycle.call();
-      game.shake(0.5, v3(x, 3, z));
-      game.ui.toast('The Toll. Find something to stand under.', 'bad');
-    } else game.ui.toast('It has already heard you.');
+    game.shake(0.5, v3(x, 3, z));
   });
-  // A kerb of numerals round it: seconds of warning, laid out like a sundial.
-  const warn = 40;
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + Math.PI;
-    floorWord(m, String(((i + 1) * warn) / 8), x + Math.sin(a) * 3.9, 0, z + Math.cos(a) * 3.9, 0.42, a, hue.ox);
-  }
-
-  // One: a proper shelter.
+  // Somewhere to sleep.
   shelter(game, v3(24.4, 0, 47.6), facing(24.4, 47.6, 18, 51), 'sampler-shelter');
-  // Two: a slab somebody propped against another slab.
+  // A slab somebody propped against another slab.
   m.with(new T.Matrix4().makeRotationY(-0.5).setPosition(23.6, 0, 54.6), () => {
     m.with(new T.Matrix4().makeRotationZ(0.62).setPosition(-2.6, 0.1, 0), () => m.box(3.1, 0, 0, 7.2, 0.5, 4.2, { tex: 'sm-wall', tint: 0xc4bcc8, uv: 8, cell: 2 }));
     m.box(2.6, 0, 0, 0.7, 3.9, 3.6, { tex: 'sm-wall', tint: 0xa39cac, uv: 8, cell: 2, foot: 0.5 }, 'b');
-    m.zone('shelter', 0.9, 0, 0, 3.4, 2.4, 3.6);
     wallRuler(m, [2.24, 0, 1.82], [1, 0], 3.5);
   });
-  // Three: under the bench-high table by the seam, on your stomach.
+  // A bench-high table by the seam.
   m.box(11.6, 1.02, 55.6, 3.4, 0.3, 2.2, { tex: 'sm-wall', tint: 0xcfc8d0, uv: 8, cell: 2 });
   for (const a of [-1.4, 1.4]) m.box(11.6 + a, 0, 55.6, 0.4, 1.02, 1.8, { tex: 'sm-wall', tint: 0x9d95a6, uv: 8, cell: 2, foot: 0.5 }, 'b');
-  m.zone('shelter', 11.6, 0, 55.6, 2.6, 1.05, 2);
   banner(m, 'beat', 25.4, 2.6, 56.3, 4.4, facing(25.4, 56.3, 0, 40), 2.6);
   thread(m, [v3(17.5, 7.9, 52), v3(12, 6.6, 47), v3(6.6, 9.8, 56)], 0.05, { tint: hue.bone }, 4);
 }

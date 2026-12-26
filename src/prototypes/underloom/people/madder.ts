@@ -147,7 +147,7 @@ export const madder: MakeActing = (fig, look) => {
     wear,
     update(m) {
       const { dt, time: t, game: g } = m,
-        alone = (1 - m.talk) * (1 - m.dread);
+        alone = 1 - m.talk;
       jobs.step(m.talk > 0.5 ? 0 : dt, 3.6);
       if (m.talk > 0.5) jobs.to('stand');
       const bare = stage === 3 ? 1 : 0,
@@ -180,9 +180,9 @@ export const madder: MakeActing = (fig, look) => {
         shift = 0.022 * Math.sin(t * 0.45);
 
       b.hips.position.x += shift - 0.02 * match;
-      b.hips.position.y += -0.03 * mop - 0.05 * Math.max(0, flat) - 0.03 * sad - 0.02 * m.dread + 0.012 * laugh * Math.abs(Math.sin(t * 9));
+      b.hips.position.y += -0.03 * mop - 0.05 * Math.max(0, flat) - 0.03 * sad + 0.012 * laugh * Math.abs(Math.sin(t * 9));
       turn(b.hips, 0.16 * mop, 0.16 * mop * push, shift * 1.4);
-      turn(b.chest, 0.05 + 0.2 * mop + 0.1 * sad + 0.12 * m.dread - 0.16 * flat + 0.1 * reachUp + 0.03 * laugh * Math.sin(t * 9), 0.2 * mop * push + 0.8 * back + 0.12 * match, -shift * 1.6 + 0.05 * m.as('shrug') * Math.sin(t * 4));
+      turn(b.chest, 0.05 + 0.2 * mop + 0.1 * sad - 0.16 * flat + 0.1 * reachUp + 0.03 * laugh * Math.sin(t * 9), 0.2 * mop * push + 0.8 * back + 0.12 * match, -shift * 1.6 + 0.05 * m.as('shrug') * Math.sin(t * 4));
       b.chest.scale.setScalar(1 + 0.01 * breath);
       const lag = skirt.step(dt, 0.12 * mop * push);
       turn(b.hem, 0.05 * lag - 0.1 * mop, 0, 0.35 * lag);
@@ -191,7 +191,7 @@ export const madder: MakeActing = (fig, look) => {
       const aside = m.yaw - stance.yaw,
         seen = pulse(jobs.now === 'match' ? jobs.t % 2.4 : (t * 0.9) % 2.4, 0.7, 0.8),
         yaw = Math.max(-0.8, Math.min(0.8, aside)) * (1 - match * 0.7) * (1 - mop * 0.6) + 0.95 * back + (0.3 * drift(t * 0.9, 1) + 0.2 * mop * push) * (1 - m.near) - 0.3 * match * seen,
-        tilt = m.tilt * 0.55 * (1 - mop) + 0.34 * mop + 0.12 * back + 0.3 * sad + 0.16 * match * (seen - 0.4) + 0.5 * reachUp * (1 - ease(letT - 1)) + 0.2 * m.dread - 0.12 * laugh - 0.1 * m.as('think') - 0.1 * taste;
+        tilt = m.tilt * 0.55 * (1 - mop) + 0.34 * mop + 0.12 * back + 0.3 * sad + 0.16 * match * (seen - 0.4) + 0.5 * reachUp * (1 - ease(letT - 1)) - 0.12 * laugh - 0.1 * m.as('think') - 0.1 * taste;
       headY += (yaw - headY) * toward(dt, 6);
       headX += (tilt - headX) * toward(dt, 6);
       turn(
@@ -203,7 +203,7 @@ export const madder: MakeActing = (fig, look) => {
       // Shut, when they remember.
       const chew = taste * pulse(jobs.t, 1.9, 1) * Math.sin(t * 10);
       turn(b.jaw, m.saying * (0.1 + 0.22 * Math.abs(Math.sin(t * 9.7))) + 0.34 * laugh * (0.6 + 0.4 * Math.sin(t * 9)) + 0.16 * taste * pulse(jobs.t, 1.1, 0.4) + 0.05 * Math.abs(chew));
-      const alarm = 0.3 * m.near + 0.5 * m.cross + 0.3 * m.dread;
+      const alarm = 0.3 * m.near + 0.5 * m.cross;
       for (const [i, k] of SIDES.entries()) {
         turn(b['lid' + k], Math.max(1.35 * m.shut, 0.5 * laugh + 0.35 * sad + 0.6 * taste * pulse(jobs.t, 2, 0.8) - 0.3 * alarm));
         turn(b['eye' + k], 0.1 * mop + 0.05 * drift(t * 1.7), Math.max(-0.35, Math.min(0.35, headY * 0.3 + (i ? 0.26 : -0.26) * m.near)));

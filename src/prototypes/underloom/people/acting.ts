@@ -20,9 +20,6 @@ export interface Moment {
   /** 1 on being struck, 0 a few seconds later. `struck` is true for one frame. */
   cross: number;
   struck: boolean;
-  /** 0..1 the Toll or the Beat is going on outside. `blow`: the reed has just come down. */
-  dread: number;
-  blow: boolean;
   /** 0..1 eyelids. */
   shut: number;
 }

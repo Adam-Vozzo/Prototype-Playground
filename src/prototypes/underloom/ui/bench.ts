@@ -1,5 +1,5 @@
 /** The workbench: change how everything feels while you play. Sits beside the game and never stops it. */
-import { Bird, ClipboardCopy, Eraser, Heart, RotateCcw, X, Bell } from 'lucide';
+import { Bird, ClipboardCopy, Eraser, Heart, RotateCcw, X } from 'lucide';
 import * as T from 'three';
 import { h } from '../../../lib/dom';
 import { setBusy } from '../../../lib/feedback';
@@ -20,7 +20,6 @@ const groups: Record<string, string> = {
   combat: 'Fighting',
   camera: 'Camera',
   life: 'Animals',
-  toll: 'The Toll',
 };
 
 /** Open the panel from anywhere that has the game. */
@@ -192,14 +191,9 @@ export function makeBench(host: HTMLElement, game: Game, changed: (open: boolean
               const p = game.player;
               p.hp = p.hpMax;
               p.thread = p.threadMax;
-              p.food = p.foodMax;
               p.pins = p.pinsMax;
-              say.textContent = 'Sewn up, wound, fed and pinned.';
+              say.textContent = 'Sewn up, wound and pinned.';
             }, { icon: Heart }),
-            button('Call the Toll', () => {
-              game.cycle.call();
-              say.textContent = 'The Toll is on its way.';
-            }, { icon: Bell }),
           ),
         ),
         section(

@@ -809,20 +809,7 @@ export class Creature implements Entity {
     this.nourish = this.nature.nourish;
     this.carry = this.mass < 30;
     const by = hit.from;
-    if (this.nourish) {
-      this.tags.add('food');
-      this.interact = {
-        label: `Eat what is left of ${this.name}`,
-        radius: 1.4,
-        ready: () => !this.carriedBy && !this.gone,
-        use: (g) => {
-          g.player.feed(this.nourish);
-          g.sound.play('eat', this.pos);
-          g.bus.emit('eat', { who: g.player, what: this.species, pips: this.nourish });
-          this.gone = true;
-        },
-      };
-    } else this.interact = undefined;
+    this.interact = undefined;
     game.sound.play(this.nature.voice.death, this.pos, { pitch: this.self.pitch });
     game.fx.burst(this.nourish ? 'lint' : 'dust', this.focus(v), { count: 14 });
     const { kills } = this.society.tally,
