@@ -137,7 +137,6 @@ async function make(f: Fight): Promise<Body> {
       from.copy(f.at);
       f.floor = base;
       if (id === 'rise') (f.floor = f.hero.pos.y - 0.6), (top = f.floor - base);
-      if (/^rush/.test(id)) game.sound.play('hero.under', spots.head.position);
     },
     lands(id) {
       if (id === 'drop') f.shake(0.5, f.aim), game.fx.burst('dust', f.aim, { count: 22, speed: 5 });

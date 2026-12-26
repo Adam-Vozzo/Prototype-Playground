@@ -10,7 +10,7 @@ import { focusOf, thing } from '../game/registry';
 import type { Entity, Events, Hit, HitResult, Player, Tag, V3 } from '../game/types';
 import type { Mark, P3 } from '../world/types';
 import { blobShadow, type Blob } from '../player/hero/shadow';
-import { landings, type Landing } from './landing';
+import { alsoOf, landings, type Landing } from './landing';
 import { reachOf, touches, type Legs, type Move, type Phase } from './moves';
 
 /** Where a fight happens. A Room is one, and so is the yard (yard.ts). */
@@ -886,6 +886,7 @@ export class Fight {
       out.push(...landings(this.plan.id, id, m));
     }
     for (const n of ['hurt', 'armour', 'down', 'squeeze', 'turn', 'end', 'settle']) out.push({ name: this.word(n) });
+    for (const name of alsoOf(this.plan.id)) out.push({ name });
     return out;
   }
   music(phase: number | null) {
