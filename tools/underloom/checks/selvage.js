@@ -60,10 +60,16 @@ const parts = {
     await d.wait(0.6);
     if (!d.g.save.taken['se-lint-moor']) d.fail('the lint in the eye is not taken');
   }],
-  /** The shuttle comes in, one gets on, and it goes somewhere. */
+  /**
+   * She lifts her foot, one walks home, and from the town one goes out to the Berth: the shuttle comes in, one gets on, and it goes somewhere.
+   * It has to begin down there. A Berth that is standing when it happens stays as it was until nobody can see it, and nobody can be in the town just then.
+   */
   shuttle: ['running', ['#arrived', '#treadler'], async (d) => {
-    if (!(await d.start('selvage.berth', 'se-berth'))) return;
+    if (!(await d.start('treadles.foot'))) return;
+    if (!(await d.start('selvage.town', 'se-berth'))) return;
+    if (!(await d.through(['selvage.berth']))) return;
     const car = () => d.g.things.all.find((e) => e.kind === 'shuttle');
+    if (!car()) return d.fail('no shuttle at the Berth');
     let was = 1e9;
     await d.until(() => { const y = car()?.pos.y ?? 0, still = Math.abs(y - was) < 1e-4 && d.time > 4; was = y; return still; }, 40, 'the shuttle to come in');
     const at = car().pos.clone().setY(d.w.here.p(0, 0, 0).y);
