@@ -7,7 +7,7 @@
 import * as T from 'three';
 import type { Coat, Mason } from '../areas/mason';
 import { mixed, sheet, strand, v3 } from './reader-head';
-import { Clay, type Slow } from './treadler-head';
+import { Clay, type Slow } from './clay';
 
 const { lerp, smoothstep } = T.MathUtils,
   tau = Math.PI * 2;

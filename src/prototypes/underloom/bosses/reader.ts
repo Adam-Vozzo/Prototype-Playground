@@ -15,7 +15,7 @@ import { away, likeness, limb, piece, put, Wave } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
 import type { Move } from './moves';
 import { collarOf, foreOf, gaze, handOf, headOf, irisOf, LENS, lidsOf, lightOf, PALM, shineOf, shutLids, upperOf } from './reader-head';
-import { Clay, type Slow } from './treadler-head';
+import { Clay, type Slow } from './clay';
 
 const robe = { tex: 'dyed', tint: 0x8573a0, cell: 99, solid: false } as const satisfies Coat,
   lining = { tex: 'dyed', tint: 0xb4715a, cell: 99, solid: false } as const satisfies Coat,

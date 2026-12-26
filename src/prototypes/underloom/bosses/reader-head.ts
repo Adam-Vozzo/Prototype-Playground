@@ -9,7 +9,7 @@
 import * as T from 'three';
 import type { Coat, P } from '../areas/mason';
 import type { V3 } from '../game/types';
-import type { Clay, Slow } from './treadler-head';
+import type { Clay, Slow } from './clay';
 
 const { clamp, lerp, smoothstep } = T.MathUtils,
   tau = Math.PI * 2;

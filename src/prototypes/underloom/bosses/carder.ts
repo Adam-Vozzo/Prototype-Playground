@@ -12,7 +12,7 @@ import { glow } from '../look/glow';
 import { away, limb, piece, pinsIn, Wave } from './bits';
 import { clamp, damp, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
 import { egg, mixed, sheet, strand, turned, v3 } from './reader-head';
-import { Clay, type Slow } from './treadler-head';
+import { Clay, type Slow } from './clay';
 
 // Four things, and one can tell which is which from across the room: black iron, old wood, white wool, and what turns, which is brass with red lead on it.
 const iron = { tex: 'reediron', tint: 0x5e667c, cell: 99, solid: false } as const satisfies Coat,
