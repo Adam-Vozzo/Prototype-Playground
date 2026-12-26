@@ -69,7 +69,7 @@ const creel: RegionPlan = {
       life: { snips: 6, shears: 1 },
     },
     threadbridge: {
-      name: 'The Thread Bridge', role: 'test', palette: 'creelSun', open: true, mins: 4, secs: 16,
+      name: 'The Thread Bridge', role: 'test', palette: 'creelWest', open: true, mins: 4, secs: 16,
       idea: 'Nine threads side by side over nothing. The Dowager flies the length of it every half minute and takes one with her.',
       life: { shears: 1 },
     },

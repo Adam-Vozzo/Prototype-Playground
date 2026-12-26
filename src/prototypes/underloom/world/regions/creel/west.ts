@@ -1,10 +1,11 @@
 /** Scenery of the western Creel: the Thread Bridge, the Dowager's Perch, the Run and the Hoist Head. */
+import type { Coat, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { tau } from '../../kits/line';
-import { beam, clutter, deco, drape, railing, shade, stair, tube, turned } from '../../kits/common';
+import { beam, clutter, deco, drape, railing, sag, shade, stair, tube, turned } from '../../kits/common';
 import { bobbin, hue, nook, pulley, RED, shelf, threads, turnedWood, wood } from '../../kits/creel';
 import { bleached, cracks, day, doorways, drift, DYES, ground, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, runner, stack, strap, tie, uprights, walling, warp } from './scaffold';
-import { awning, ends, form, lit, litter, scissors, skeins, slung, streamer, trolley, worn } from './dress';
+import { awning, ends, form, lit, litter, scissors, skeins, slung, streamer, stub, trolley, worn } from './dress';
 import { CAGE, LANDINGS } from './sites';
 
 const W = Math.PI / 2,
@@ -68,6 +69,65 @@ const shapes: Shapes = {
     litter(m, 12.4, 42.04, 4.6, 2, 7);
     drift(m, [19.9, -10.8], [19.9, 1], 0.4, 42);
     slung(m, 31, 45, 5.6, 37, DYES[3], 'basket');
+    // The gate of the bridge: a reel to each thread, over the place where it starts, and the red one over the one that holds.
+    const dark: Coat = { ...post, foot: 0 },
+      cord = deco({ tex: 'twist', uv: 0.5, tint: hue.dust });
+    for (const z of [-7.9, 6.9]) {
+      m.box(9.5, 42, z, 0.44, 5.9, 0.44, post, 'b');
+      beam(m, [9.5, 45.9, z], [9.5, 47.2, z + (z < 0 ? 1.5 : -1.5)], 0.22, 0.24, deco(dark));
+    }
+    m.box(9.5, 47.2, -0.5, 0.4, 0.42, 16.2, dark);
+    for (let i = 0; i < 9; i++) {
+      const z = (i - 4) * 1.5,
+        y = 46.1 - Math.abs(i - 4) * 0.1;
+      tube(m, [[9.5, 47.3, z], [9.5, y + 0.5, z]], 0.025, cord, { n: 4, caps: false });
+      m.at(9.5, y - 0.35, z, 0, () => bobbin(m, 0, 0, 0, 0.8, { tint: i === 4 ? RED : DYES[i % DYES.length], wide: 0.24, solid: false }));
+    }
+    lampOn(m, r, 9.72, 45, 6.9, W, { reach: 11, power: 1.2 });
+    // Across the gap two masts with what the dyers had left over, one on each side of the way she flies, and rags on two lines all the way over: so far it is.
+    for (const z of [-9, 7]) {
+      m.box(-27.4, 26.9, z, 0.5, 15.4, 0.5, dark, 'b');
+      turned(m, -27.4, 42.3, z, [[0, 0.2], [0.2, 0.42], [0.5, 0.42], [0.8, 0.1]], 8, deco({ tex: 'brass', tint: hue.brass }));
+      m.box(-27.4, 40.9, z + (z < 0 ? 2.9 : -2.9), 0.26, 0.26, 6.2, deco(dark));
+      const from: P = [9.5, 47.4, z < 0 ? -7.9 : 6.9],
+        line = sag(from, [-27.4, 41.6, z], 3.4, 16);
+      tube(m, line, 0.04, cord, { n: 4, caps: false });
+      for (let i = 1; i < 15; i++) {
+        const [x, y, q] = line[i],
+          long = 0.9 + ((i * 0.618) % 1) * 1.1;
+        streamer(m, [[x, y, q], [x - 0.1, y - long * 0.5, q + 0.08], [x - 0.4, y - long, q + 0.2]], 0.62, [0x17b0a0, 0xe9c46a, 0xd8694c, 0x7e66b4][i % 4], [1, 0, 0], 2.2, 0.35);
+      }
+    }
+    for (const [z0, z1, long, tint] of [[-8.5, -6.4, 6.6, 0xe07a34], [-6.2, -4.4, 4.8, 0x6a4cc0], [2.6, 4.4, 5.4, 0x0f9c90], [4.6, 6.5, 7.2, 0xf0b030]] as const)
+      drape(m, 3, 5, (u, v) => [-27.2 + Math.sin(u * 5 + v * 4) * 0.2 * (1 - v * 0.8), 40.9 - long * (1 - v), z0 + (z1 - z0) * u], { tex: 'cloth', tint, solid: false, double: true, cell: 5, glow: 0.62 }, { wide: z1 - z0, high: long });
+    // The balcony: who came out here waited, and had something to sit on and a thing or two to put out to dry.
+    worn(m, [[14.2, -10], [13, -4], [10, 0]], 42, 2);
+    skeins(m, [11, 43.05, 7.2], [19.4, 43.05, 7.2], 8, { long: 1.1, rod: false });
+    ends(m, 11.6, 42.8, -11.05, 0, 3.4, 2);
+    m.hand(11.6, 42, 5.4, 0.3, () => bobbin(m, 0, 0, 0, 0.55, { tint: DYES[4], wide: 0.4 }));
+    stub(m, 18.8, 42, 5.6, 6);
+    // The tower's west end is somebody's evening: a sheet against the sun, a rail to lean on, a lamp, and the whole valley to look at.
+    for (const z of [-7.6, 6.6]) {
+      m.box(-33.4, 22, z, 0.26, 4.5, 0.26, dark, 'b');
+      beam(m, [-33.4, 26.4, z], [-28, 26.7, z], 0.2, 0.22, deco(dark));
+    }
+    m.box(-33.4, 26.3, -0.5, 0.22, 0.24, 14.4, deco(dark));
+    m.at(-30.7, 26.3, -0.5, W, () => awning(m, -7, -2.6, 7, 2.6, 0, 0.8, [0xe8d0a0, 0xd8894c, 0xe8d0a0, 0x9a78b8]));
+    // Its edge hangs down in tongues, no two of one cloth: what one looks out under.
+    for (let i = 0; i < 12; i++) {
+      const [z, long] = [-6.9 + i * 1.16, 0.9 + ((i * 0.618) % 1) * 0.7];
+      m.quad([-33.3, 26.4 - long, z + 0.2], [-33.3, 26.4 - long, z + 0.86], [-33.3, 26.4, z + 1.12], [-33.3, 26.4, z], { tex: 'cloth', tint: [0xd8894c, 0x2f9c90, 0xe8c070, 0x7e66b4][(i * 3) % 4], solid: false, double: true, sway: true, cell: 9, glow: 0.4 }, [[0, 1], [0.3, 1], [0.3, 0], [0, 0]]);
+    }
+    railing(m, [[-33.7, 22, -4.6], [-33.7, 22, 7.7], [-28.2, 22, 7.7]], rail);
+    skeins(m, [-33.7, 23.05, 3], [-33.7, 23.05, 7.2], 4, { long: 1.2, rod: false });
+    worn(m, [[-21, 0], [-26, 0.4], [-32.4, -0.6]], 22, 2);
+    runner(m, [[-29.6, 1], [-32.8, 0.4]], 1.3, 0x2f7c84, 22);
+    m.hand(-32.4, 22, 3.6, 0.4, () => bobbin(m, 0, 0, 0, 0.6, { tint: DYES[1], wide: 0.42 }));
+    stub(m, -33.2, 22, 4.9, 7);
+    trolley(m, -30, 22, 6, 1.9, { load: [DYES[0], DYES[5]] });
+    lampHung(m, r, -33.2, 26.3, -4.8, 1.2, { reach: 10, power: 1.1 });
+    litter(m, -27, 22.02, 5, 1.8, 5);
+    drift(m, [-33, -11], [-27, -11], 0.4, 22);
   },
 
   dowager(m, r) {

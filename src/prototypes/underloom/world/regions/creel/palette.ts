@@ -22,22 +22,25 @@ const shade: Palette = {
   grade: 0.8,
   faded: 0.04,
 };
+/** Where boards are gone and the afternoon gets in: the haze is the brightest thing there is, and racks stand in it one behind the other. */
+const day: Palette = {
+  ...shade,
+  fog: 0xe89c68,
+  fogNear: 13,
+  fogFar: 150,
+  haze: 0xf0a878,
+  vista: [13, 210],
+  skyTop: 0xd8ac98,
+  skyLow: 0xf8d09c,
+  sunPower: 3,
+  ambient: 0xe8cab4,
+  ground: 0xb89098,
+  shadow: 0x3a2a44,
+};
 const palettes: Record<string, Palette> = {
-  /** Where boards are gone and the afternoon gets in: the haze is the brightest thing there is, and racks stand in it one behind the other. */
-  creelSun: {
-    ...shade,
-    fog: 0xe89c68,
-    fogNear: 13,
-    fogFar: 150,
-    haze: 0xf0a878,
-    vista: [13, 210],
-    skyTop: 0xd8ac98,
-    skyLow: 0xf8d09c,
-    sunPower: 3,
-    ambient: 0xe8cab4,
-    ground: 0xb89098,
-    shadow: 0x3a2a44,
-  },
+  creelSun: day,
+  /** Out on the west face there is a whole country to look at, valley behind valley, and the haze lies in the valleys. */
+  creelWest: { ...day, haze: 0xd8967c, vista: [40, 760], clear: 0.92, relief: 0.9, ground: 0x8e6a80, low: { y: -56, color: 0xf0b48c, thickness: 0.7, soften: 70 } },
   /** Shut rooms: lamps and boards. */
   creelShade: shade,
   /** At the missing plank: the air of the whole hall, clear as far as the town and thick behind it, so that the one thing one can make out down there is where one lives. */
