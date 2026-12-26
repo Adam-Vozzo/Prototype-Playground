@@ -150,7 +150,7 @@ function* threads(b: Brush) {
     // step down under its sill to clear the opening at ha-17.
     // The first frame meets the floor of the Confessional, then the Nave.
     const bays = z === 48 ? [[x0, 17, top], [17, 41, 126], [41, x1, 107]] : [[x0, 9, top], [9, x1, 107]];
-    const iron = { tex: 'iron', tint: 0x8a8478 };
+    const iron: Mat = { tex: 'iron', tint: 0x8a8478 };
     b.box(x0, low - 0.7, z - 0.5, x1, low + 0.7, z + 0.5, iron);
     for (const [i, [a, c, h]] of bays.entries()) {
       b.threads([a, low, z], [c, low, z], [c, h, z], [a, h, z], 2, 0.13, 0xb9b3a4, 0.8);
