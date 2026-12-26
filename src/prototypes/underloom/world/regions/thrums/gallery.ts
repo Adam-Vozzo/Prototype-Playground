@@ -58,7 +58,7 @@ function curtain(m: Mason, line: P[], y0: number, y1: number, o: { gaps?: Gap[];
     for (const [lo, hi, hung] of parts) {
       if (hi - lo < 0.4) continue;
       // In tiers, each hung over the head of the one below it and hemmed with braid: all round the room at the same heights.
-      const cuts = [lo, ...TIERS.filter((v) => v > lo + 1.6 && v < hi - 1.6), hi];
+      const cuts = [lo, ...TIERS.filter((v) => !o.plain && v > lo + 1.6 && v < hi - 1.6), hi];
       for (let j = 0; j + 1 < cuts.length; j++) {
         const [a, b] = [cuts[j], cuts[j + 1]],
           hem = !o.plain && a > 1 && b - a > 3,
@@ -73,6 +73,9 @@ function curtain(m: Mason, line: P[], y0: number, y1: number, o: { gaps?: Gap[];
           if (!hem) continue;
           const [f, g] = [p(u, a, 0.05), p(u + 1, a, 0.05)];
           m.quad(g, f, [f[0], f[1] + 0.42, f[2]], [g[0], g[1] + 0.42, g[2]], { ...gilt, tint: c.shade(blend(GOLD, t, 0.3), k0), glow: 0.36 });
+          // From right under it one looks up into the lining.
+          const [wf, wg] = [u, u + 1].map((v) => at(s0 + (s3 - s0) * [0, 0.34, 0.68, 1][v], 0, a));
+          m.quad(wg, wf, p(u, a), p(u + 1, a), { ...cloth, tint: c.shade(t, 0.5), glow: 0.3 });
         }
       }
       const p = (u: number): P => at(s0 + ((s3 - s0) * u) / 3, 0.2 + 0.7 * fat[i] * (u % 3 ? 1 : 0.3), lo);
@@ -113,7 +116,7 @@ function sheets(m: Mason) {
   // The Post, as a pair of curtains nobody ever drew: against the north wall, and up through the roof.
   curtain(m, [[-0.5, 0, -15.4], [-0.5, 0, -9.7], [12.3, 0, -9.7], [12.3, 0, -10.2]].reverse() as P[], 0.02, 43, { deep: 0.6, each: 1.9, tint: (y) => blend(tone(y), 0x5c2848, 0.3) });
   curtain(m, [[12.3, 0, -10], [12.3, 0, -15.4]].reverse() as P[], 0.02, 17.2, { deep: 0.4, tint: (y) => blend(tone(y), 0x5c2848, 0.3) });
-  curtain(m, [[12.3, 0, -10], [12.3, 0, -15.4]].reverse() as P[], 18.05, 43, { plain: true, deep: 0.4, tint: (y) => blend(tone(y), 0x5c2848, 0.3) });
+  curtain(m, [[12.3, 0, -8.9], [12.3, 0, -15.4]].reverse() as P[], 18.05, 43, { plain: true, deep: 0.4, tint: (y) => blend(tone(y), 0x5c2848, 0.3) });
   // What one climbs is the rail itself, not its cover. It lies across the floor from wall to wall, as high as two of us, and the beam along the north, three times that.
   for (const [x0, x1, z0, z1, y, top] of [[1.8, 10.2, -9.6, 15.4, 2.05, 0xf0b090], [-23.4, -0.4, -15.4, -10.8, 6.05, 0xc86c68]] as const) m.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], { ...cloth, tint: top, cell: 6, glow: 0.24, uv: 3 });
   curtain(m, [[1.95, 0, 15.4], [1.95, 0, -9.6]], 0.02, 2.05, { thin: true, deep: 0.3, each: 1.3, tint: () => 0xc05060 });
