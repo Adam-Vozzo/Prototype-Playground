@@ -43,7 +43,7 @@ const HAIR: Coat = { tex: WOOL, solid: false, cell: 99, double: true },
 
 export const tinea: Shape = (m, r) => {
   outdoors(r);
-  const down = track([[-24.4, 18, -7.7], [-18.6, 17.8, -9.4], [-15, 15, -17], [-4, 11, -20], [7, 7, -19.6], [16.6, 3, -16], [17, 0.6, -8.4], [12, 0, -3]], 3),
+  const down = track([[-24.4, 18, -7.7], [-18.6, 17.8, -9.4], [-15, 15, -17], [-4, 11, -20], [-0.4, 9.5, -14.4], [7, 7, -19.6], [16.6, 3, -16], [17, 0.6, -8.4], [12, 0, -3]], 3),
     east = track([[14, 0, 14], [24.4, 0, 18.3]], 3.4),
     s = swell(r),
     from = (x: number, z: number) => Math.hypot(x - BED.x, z - BED.z),
@@ -104,6 +104,8 @@ export const tinea: Shape = (m, r) => {
     const [x, z] = [(q() - 0.5) * 45, (q() - 0.5) * 45],
       e = satin(x, z),
       w = off(x, z);
+    // From the bend above her nothing stands between.
+    if (z < 0 && z > -16 && Math.abs(x + 0.4) < 2.2 + (z + 16) * 0.12) continue;
     if (e > 0.86 || w < 2 || (e < 0.02 && q() < 0.45)) continue;
     locks.push([x, z, (0.8 + q() * 0.9) * smooth(1.6, 3.4, w) + 0.3]);
   }
@@ -144,7 +146,7 @@ export const tinea: Shape = (m, r) => {
   r.mark('sit', 8.2, 0.02, 7.2);
   r.mark('stitch', 1, 0.1, 9);
   // The lamps are put up by whoever puts them out (`snuffer`). Here it is only their place.
-  for (const [x, z] of [[10.4, -5.6], [-9, -5], [-9.6, 12], [10, 13.4]]) r.mark('lamp', x, 0.02, z);
+  for (const [x, z] of [[7, -8.8], [-9, -5], [-9.6, 12], [10, 13.4]]) r.mark('lamp', x, 0.02, z);
   r.mark('mo-patch-tinea', 1, 0.1, 9);
   for (let i = 0; i < 6; i++) r.mark('moth', Math.sin(i * 1.05) * 12, 10 + (i % 3) * 2, 4 + Math.cos(i * 1.05) * 12);
 };

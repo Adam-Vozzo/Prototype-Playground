@@ -212,6 +212,8 @@ export const gully: Shape = (m, r) => {
     for (const d of [0.28, 0.44]) tube(m, [-0.34, 0, 0.34].map((e): P => [x - d + e * 0.72, y + 0.1 + 0.12 * (1 - Math.abs(e) * 2.6), z - d - e * 0.6]), () => 0.045, bone, { n: 5 });
     tube(m, [[x - 0.2, y + 0.08, z - 0.22], [x - 0.6, y + 0.08, z - 0.66]], () => 0.05, bone, { n: 5 });
   }
+  // And the light that goes there: along the scarf with you as far as its second bend, and there it doesn't turn.
+  for (const [x, z] of [[5.8, 16.6], [2.4, 10], [-1.4, 5.6], [-5.4, 0.6], [-7, -5.4], [-7.6, -11.6], [-8.8, -17], [-11.4, -21.4]]) r.mark('lead', x, ground(x, z), z);
   r.mark('mo-notion-candle', -12.2, ground(-12.2, -24.6), -24.6);
   r.mark('den', -11.6, ground(-11.6, -22), -22);
   r.mark('den', 13, ground(13, 14), 14);
