@@ -231,7 +231,10 @@ export function field(m: Mason, r: Kit) {
   rod(m, r, RIDGE, hill(RIDGE, -20), -20, 8);
   // Somebody let go of it, once.
   reel(m, 21.8, 24.6, 0.5);
-  tube(m, spline([[21.2, 0.9, 25.4], [20.8, 0.1, 27], [22.4, 0.06, 29.4], [19.6, 0.06, 31.4], [17.2, 0.06, 32.6], [15.6, 0.06, 34.4], [15, 0.06, 35.9]], 16), 0.06, { ...cord, tint: 0xf0e4c8 }, { n: 4, caps: false });
+  // Its end lies where one lands who has come by the ring, and shows the way round the back of the sleeper: past the reel, and out by the door.
+  const string: Coat = { ...cord, tint: 0xfff4dc, glow: 0.3 };
+  tube(m, spline([[9.7, -0.9, 23.5], [10, 0.09, 23.7], [11.6, 0.09, 24.1], [13.4, 0.09, 23.5], [15.6, 0.09, 24.2], [17.8, 0.09, 24], [19.4, 0.09, 25], [20.4, 0.4, 25.6], [21, 1.05, 25.2]], 22), 0.1, string, { n: 5, caps: false });
+  tube(m, spline([[21.2, 0.9, 25.4], [20.3, 0.12, 26.8], [20.9, 0.09, 29], [19.9, 0.09, 31.2], [17.4, 0.09, 32.7], [15.7, 0.09, 34.4], [15.2, 0.09, 35.9]], 16), 0.1, string, { n: 5, caps: false });
   // Slates it has shed, along the foot of the hill.
   const q = chance(m, 0, 0, 14, 61);
   for (let i = 0; i < 12; i++) {

@@ -122,7 +122,7 @@ export const west: Record<string, Shape> = {
           const [a, b] = [walk[Math.max(0, n - 1)], walk[Math.min(walk.length - 1, n + 1)]], l = Math.hypot(b[0] - a[0], b[2] - a[2]), c = n === i ? q : p;
           return [c[0] - ((b[2] - a[2]) / l) * w, level + 0.016, c[2] + ((b[0] - a[0]) / l) * w];
         };
-      if (i % 4 !== 3) m.quad(side(i - 1, 0.24), side(i, 0.24), side(i, -0.24), side(i - 1, -0.24), deco({ ...k.cloth, tint: 0xfff4e0, glow: 0.34, uv: 1.5, cell: 99 }));
+      if (i % 4 !== 3) m.quad(side(i - 1, 0.3), side(i, 0.3), side(i, -0.3), side(i - 1, -0.3), deco({ ...k.cloth, tint: 0xfff8ec, glow: 0.85, uv: 1.5, cell: 99 }));
     }
     // What the back of a picture is: ends, left long, and threads that took the short way from one thing to the next.
     for (let i = 0, c = chance(m, 4, 5, 6, 88); i < 44; i++) {
@@ -136,7 +136,7 @@ export const west: Record<string, Shape> = {
     c.railing(m, [[-20.5, deck, 3.5], [6, deck, 3.5], [6, deck, 11.2]], { style: 'cord', h: 1.1 });
     // The Post had to be got round, so the station has made something of it: where one asks. The blind is down and the light is on.
     m.at(9.96, deck, -3.9, -PI / 2, () => {
-      const wood: Coat = { ...oak, tint: 0xe0b48c }, glass = deco({ tex: 'plain', tint: 0xffcf8a, glow: 0.95 });
+      const wood: Coat = { ...oak, tint: 0xe0b48c }, glass = deco({ tex: 'plain', tint: 0xffdc9c, glow: 1 });
       m.box(0, 0, 0.36, 3.3, 1.02, 0.72, wood, 'b');
       m.box(0, 1.02, 0.44, 3.6, 0.1, 1.02, { ...oak, tint: 0xffd8b0 });
       for (const x of [-1.55, 0, 1.55]) m.box(x, 1.12, 0.32, 0.2, 1.66, 0.64, wood, 'tb');
@@ -148,13 +148,26 @@ export const west: Record<string, Shape> = {
         for (let i = -2; i <= 2; i++) m.bar([x + i * 0.24, 1.12, 0.46], [x + i * 0.24, 1.92, 0.46], 0.02, deco(k.gilt), 4);
       }
       m.box(0, 2.78, 0.44, 3.7, 0.16, 1, wood);
-      m.quad([-1.95, 2.94, 0.98], [1.95, 2.94, 0.98], [1.7, 3.5, 0.03], [-1.7, 3.5, 0.03], { ...k.edge, tint: 0xd89890, foot: 0, cell: 2 });
-      for (const q of [-1, 1]) m.tri([q * 1.95, 2.94, 0.98], [q * 1.7, 3.5, 0.03], [q * 1.95, 2.94, 0.03], { ...oak, double: true });
+      // Its light on the boards.
+      const pool = (i: number, q: number): P => [Math.cos((i / 18) * tau) * 3.1 * q, 0.032 + (1 - q) * 0.03, 2.8 - Math.sin((i / 18) * tau) * 2 * q];
+      for (const [q, tint, glow] of [[1, 0xe0b078, 0.3], [0.72, 0xffd090, 0.5]] as const) m.poly(Array.from({ length: 18 }, (_, i) => pool(i, q)), deco({ ...k.cloth, tint, glow, cell: 99 }));
+      // Its awning, out over whoever waits, lit from under, and along the edge a row of bulbs: from the stairs this is what there is to go to.
+      const N = 11,
+        W = 3.1,
+        on = (i: number, t: number, drop = 0): P => [mix(-W, W, i / N) * (1 - 0.1 * (1 - t)), 4.7 - 1.15 * t - 0.12 * Math.sin(t * PI) - drop, 0.06 + 3 * t];
+      for (let i = 0; i < N; i++) {
+        const stripe: Coat = { tex: 'plain', tint: i % 2 ? 0xb8483c : 0xffe6bc, glow: i % 2 ? 0.2 : 0.42, solid: 'cloth', foot: 0, double: true, cell: 9 };
+        for (const [a, b] of [[0, 0.5], [0.5, 1]]) m.quad(on(i, b), on(i + 1, b), on(i + 1, a), on(i, a), stripe);
+        m.poly([on(i, 1), on(i, 1, 0.3), on(i + 0.5, 1, 0.46), on(i + 1, 1, 0.3), on(i + 1, 1)], deco(stripe));
+        if (i % 2 === 0) m.lathe(...on(i + 0.5, 1, 0.76), [[0, 0], [0.12, 0.15], [0.26, 0.1], [0.32, 0]], 6, deco({ tex: 'plain', tint: 0xffecc0, glow: 1 }), false);
+      }
+      for (const s of [-1, 1]) (m.bar([s * 2.7, 2.7, 0.05], on(s < 0 ? 0.4 : N - 0.4, 0.94, 0.06), 0.05, deco(iron), 5), m.bar(on(s < 0 ? 0.4 : N - 0.4, 0, 0.06), on(s < 0 ? 0.4 : N - 0.4, 1, 0.06), 0.05, deco(iron), 5));
       // A bell to ring, and what the last one who did has left.
       m.lathe(0.9, 1.12, 0.78, [[0, 0.13], [0.03, 0.13], [0.09, 0.1], [0.13, 0.03], [0.17, 0.025], [0.18, 0]], 10, deco({ ...k.gilt, uv: 0.4 }));
       m.at(-0.8, 1.13, 0.74, 0.3, () => m.box(0, 0, 0, 0.3, 0.03, 0.16, deco({ tex: 'plain', tint: 0xffecc8 })));
     });
-    m.lamp(8.3, deck + 2.1, -4, 0xffc880, 8, 1.6);
+    m.lamp(7.6, deck + 1.5, -4, 0xffc070, 9, 4.2);
+    r.halo(9.2, deck + 2, -3.9, 0xffc070, 8, 0.8, 0.03);
     c.lamp(m, r, 22.05, deck + 2.9, -2.6, { kind: 'wall', yaw: PI / 2, color: 0xffdca4, reach: 9, power: 1.8 });
     // And round at the back, what nobody has come back for.
     m.box(22.09, deck + 1.72, 0.6, 0.14, 0.2, 5, { ...oak, tint: 0xe0b48c });
@@ -168,7 +181,8 @@ export const west: Record<string, Shape> = {
     for (const [x, z, yaw] of [[-13, 1.9, PI], [-1.4, 1.9, PI], [24.6, -8.6, 0.6], [27.4, 4, -1.9]] as const) c.lamp(m, r, x, deck, z, { kind: 'post', h: 3.6, yaw, color: 0xffdca4, reach: 13, power: 2, size: 1.3 });
     for (const [x, z, yaw] of [[-7.4, -3.4, 0.4], [6.4, 4.6, 2.4]] as const) c.lamp(m, r, x, 0, z, { kind: 'post', h: 3.6, yaw, color: 0xffdca4, reach: 14, power: 2.2, size: 1.3 });
     for (const [x, y, z, s] of [[25, 0, 9.4, 2]] as const) k.candelabra(m, r, x, y, z, s, { reach: 15, power: 2.2 });
-    m.lamp(hx + 1, hy - 3, -3, 0xdce8ff, 16, 1.9);
+    // Not as far as the number on the Post, which would have all of it.
+    m.lamp(hx, hy - 7, -3, 0xdce8ff, 8, 1.6);
     m.lamp(-24.5, 28.9, slit.z, 0xd8e0f4, 9, 2.2);
     m.lamp(-16, 20, 2, 0xc4d2ee, 15, 1.5);
     // What the day does on the boards, through that hole.
@@ -201,11 +215,12 @@ export const west: Record<string, Shape> = {
       [8.4, deck, 8.9, 1.9, 1.3, 1.2, 1.5, 0xc4a8c4], [8.2, deck, 7.2, 1.2, 0.7, 0.9, 1.2, 0xffd4c0], [27.6, deck, -5.6, 1.5, 0.9, 1, -0.7, 0x9db0d8],
       [-5.7, deck, 1.6, 1.4, 0.9, 0.9, 0.3, 0xffd4c0], [-5.6, deck + 0.9, 1.6, 0.9, 0.45, 0.6, -0.1, 0xb8c8a8], [-1.6, deck, -9.6, 1.3, 0.8, 0.8, -0.2, 0x9db0d8], [8.7, deck, -0.7, 1.6, 1, 1, 1.4, 0xb8c8a8],
     ] as const) trunk(x, y, z, w, h, d, yaw, tint);
-    for (const [x, z, yaw] of [[25.2, 6.9, PI + 0.42], [-8.4, 1.7, PI - 0.08]] as const)
+    // As high as the back of one's knees.
+    for (const [x, z, yaw] of [[25.3, 3.7, 0.1], [-8.4, 1.7, PI - 0.08]] as const)
       m.at(x, deck, z, yaw, () => {
-        for (const s of [-1, 1]) (m.box(s * 1.5, 0, 0, 0.2, 0.74, 0.9, iron, 'b'), m.box(s * 1.5, 0.84, -0.42, 0.14, 0.9, 0.14, deco(iron), 'b'));
-        m.box(0, 0.74, 0, 3.6, 0.1, 1, { ...oak, tint: 0xe0b890 });
-        for (const y of [1.1, 1.45]) m.box(0, y, -0.44, 3.5, 0.24, 0.08, { ...oak, tint: 0xe0b890 });
+        for (const s of [-1, 1]) (m.box(s * 1.05, 0, 0, 0.12, 0.31, 0.48, iron, 'b'), m.box(s * 1.05, 0.38, -0.23, 0.08, 0.52, 0.08, deco(iron), 'b'));
+        m.box(0, 0.31, 0, 2.5, 0.07, 0.56, { ...oak, tint: 0xe0b890 });
+        for (const y of [0.5, 0.72]) m.box(0, y, -0.16, 2.44, 0.14, 0.05, { ...oak, tint: 0xe0b890 });
       });
     // Down below is what was left behind by those whose train did come.
     for (const [x, y, z, w, h, d, yaw, tint] of [
@@ -213,7 +228,7 @@ export const west: Record<string, Shape> = {
       [-1.2, 0, -7.6, 2.6, 1.4, 1.5, -0.15, 0xb8c8a8], [-1, 1.4, -7.7, 1.7, 1.2, 1.2, 0.15, 0x9db0d8], [1.2, 0, -7.2, 1.5, 1, 1.1, 0.4, 0xffd4c0],
       [5.2, 0, 2.7, 1.9, 1.3, 1.3, 1.4, 0xc4a8c4], [-19.6, 0, -6.4, 2.6, 1.6, 1.7, 0.7, 0xffd4c0], [-19.4, 1.6, -6.3, 1.6, 0.9, 1.1, 0.4, 0x9db0d8],
     ] as const) trunk(x, y, z, w, h, d, yaw, tint);
-    r.mark('bench', 25.2, deck, 6.9);
+    r.mark('bench', 25.3, deck, 3.7);
     // Under it, along the back of the picture, the folds nobody has put away.
     k.layers(m, [24.6, 0, 10.55], [-23, 0, 10.55], 2, 0.6, 0.4, { loose: 0.5, top: { ...k.floor, tint: 0xa79aa8 } });
 

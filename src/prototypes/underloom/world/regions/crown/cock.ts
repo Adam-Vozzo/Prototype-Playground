@@ -234,7 +234,9 @@ export function weathercock(m: Mason, r: Kit) {
   for (const u of [0, 1]) hung(m, 54 + u * 5, [high(u, 0)]);
   // The crow's nest.
   top(m, 97, 0, 360, 7, 0, [[24, 154], [206, 338]]);
-  turned(m, 0, 97, 0, [[0, 1.4], [1.4, 1.1], [3.4, 0.5], [4.6, 0.4]], 10, iron);
+  turned(m, 0, 97, 0, [[0, 1.4], [1.4, 1.1], [3.2, 0.62], [4.1, 0.6]], 10, iron, { caps: false });
+  // She turns on a dish with a collar, and her belly is let into it.
+  turned(m, -0.3, 101.05, 0, [[0, 0.7], [0.45, 2], [0.62, 2.3], [1.15, 2.3], [1.3, 2.1]], 12, { ...iron, cell: 99 });
   r.mark('hen', 0, 97, 0);
   hen(m, 0, 102, 0);
   flight(m, [7.02, 97.04, -1], [12.4, 101.99, -1], 1.6, copper);

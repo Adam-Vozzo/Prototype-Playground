@@ -38,26 +38,28 @@ const shapes: Shapes = {
     barrel(m, r, 'x', 21.3, 23.4);
     // The tower.
     const t: Coat = { ...stone, tint: 0xb8c4b4 },
-      [x0, x1, z0, z1] = [q[0] - 3.6, q[0] + 3.6, 6.2, 13.4];
+      [x0, x1, z0, z1] = [q[0] - 3.6, q[0] + 3.6, 6.2, 13.4],
+      // How high its two windows begin: low enough to see down through them on to the pews from where one comes in.
+      sill = 10.8;
     m.box(x0, 0, (z0 + 0.4 + z1) / 2, 0.79, 23.2, z1 - z0 - 0.4, t, 'bn');
-    m.box(x1, 0, (z0 + 0.4 + z1) / 2, 0.79, 17.2, z1 - z0 - 0.4, t, 'bn');
-    for (const [z, d] of [[z0 + 0.8, 0.8], [z1 - 0.7, 1.4]]) m.box(x1, 17.2, z, 0.79, 5.76, d, t, 'b');
+    m.box(x1, 0, (z0 + 0.4 + z1) / 2, 0.79, sill, z1 - z0 - 0.4, t, 'bn');
+    for (const [z, d] of [[z0 + 0.8, 0.8], [z1 - 0.7, 1.4]]) m.box(x1, sill, z, 0.79, 22.96 - sill, d, t, 'b');
     m.box(x1, 22.1, (z0 + z1) / 2, 0.75, 0.83, z1 - z0 - 1.4, t, 'ns');
-    c.archway(m, (x0 + x1) / 2, 0, z0, x1 - x0, 17.2, 4, 4.6, 0.8, t);
+    c.archway(m, (x0 + x1) / 2, 0, z0, x1 - x0, sill, 4, 4.6, 0.8, t);
     // Over that it is open to the nave: from the door one sees the window, and all of their lamps. When the nave has run out a leaded light holds what is left in here.
-    c.archway(m, (x0 + x1) / 2, 17.2, z0, x1 - x0, 5.8, 5.4, 4.9, 0.8, t);
+    c.archway(m, (x0 + x1) / 2, sill, z0, x1 - x0, 23 - sill, 5.4, 22.1 - sill, 0.8, t);
     if (dry) {
-      m.box(x1 - 0.1, 17.1, (z0 + z1) / 2, 0.2, 5.2, z1 - z0 - 1, { ...tile, tint: 0xa088b8, glow: 0.5, solid: 'glass', cell: 2 }, '');
-      m.box((x0 + x1) / 2, 17.1, z0 + 0.1, 5.8, 5.2, 0.2, { ...tile, tint: 0xa088b8, glow: 0.5, solid: 'glass', cell: 2 }, '');
-      for (let i = -2; i <= 2; i++) m.bar([(x0 + x1) / 2 + i * 1.1, 17.1, z0 - 0.04], [(x0 + x1) / 2 + i * 1.1, 22.2, z0 - 0.04], 0.06, deco(iron), 4);
-      for (let i = 1; i < 5; i++) m.bar([x0 + 0.9, 17.2 + i, z0 - 0.04], [x1 - 0.9, 17.2 + i, z0 - 0.04], 0.06, deco(iron), 4);
+      m.box(x1 - 0.1, sill - 0.1, (z0 + z1) / 2, 0.2, 22.3 - sill + 0.1, z1 - z0 - 1, { ...tile, tint: 0xa088b8, glow: 0.5, solid: 'glass', cell: 2 }, '');
+      m.box((x0 + x1) / 2, sill - 0.1, z0 + 0.1, 5.8, 22.3 - sill + 0.1, 0.2, { ...tile, tint: 0xa088b8, glow: 0.5, solid: 'glass', cell: 2 }, '');
+      for (let i = -2; i <= 2; i++) m.bar([(x0 + x1) / 2 + i * 1.1, sill, z0 - 0.04], [(x0 + x1) / 2 + i * 1.1, 22.2, z0 - 0.04], 0.06, deco(iron), 4);
+      for (let i = 1; i < 11; i++) m.bar([x0 + 0.9, sill + i, z0 - 0.04], [x1 - 0.9, sill + i, z0 - 0.04], 0.06, deco(iron), 4);
     }
     // The wool, down the tower and up the middle, and under the door.
-    wool(m, [[q[0], q[1] + 0.16, 13.9], [q[0] + 0.6, q[1] + 0.16, 11.6], [q[0] - 0.4, q[1] + 0.16, 10], [q[0], q[1] - 0.4, 9.2], [q[0] + 0.1, 9, 8.7], [q[0], 0.5, 8.2], [q[0] + 0.3, 0.16, 6.4], [q[0] + 1.4, 0.16, 4.8], [-8, 0.16, 4.2], [-3, 0.16, 4.8], [-0.4, 0.16, 3], [0.7, 0.16, 0], [-0.2, 0.16, -3], [0.5, 0.16, -6.4], [0, 0.46, -8.8], [0.4, 0.46, -11], [0.3, 0.2, -14.2]]);
+    wool(m, [[q[0], q[1] + 0.16, 13.9], [q[0] + 0.6, q[1] + 0.16, 11.6], [q[0] - 0.4, q[1] + 0.16, 10.9], [q[0], q[1] - 0.4, 10.1], [q[0] + 0.1, 9, 8.7], [q[0], 0.5, 8.2], [q[0] + 0.3, 0.16, 6.4], [q[0] + 1.4, 0.16, 4.8], [-8, 0.16, 4.2], [-3, 0.16, 4.8], [-0.4, 0.16, 3], [0.7, 0.16, 0], [-0.2, 0.16, -3], [0.5, 0.16, -6.4], [0, 0.46, -8.8], [0.4, 0.46, -11], [0.3, 0.2, -14.2]]);
     for (const s of [-1, 1]) m.lamp(north[0] + s * 3.4, 3.4, -8.4, 0xffd0a0, 11, 3);
-    deck(m, x0 + 0.4, 9.8, x1 - 0.4, z1, q[1], 1, stone, 'swe');
+    deck(m, x0 + 0.4, 10.6, x1 - 0.4, z1, q[1], 1, stone, 'swe');
     for (const [x, h] of [[x0 + 1.9, 13.6], [x1 - 1.9, 9.2], [x0 + 1.9, 4.8]]) deck(m, x - 1.5, 9.4, x + 1.5, z1, h, 0.8, stone, 's');
-    light(m, r, q[0] + 2.6, q[1], 10.3, 2.4, { reach: 10, power: 1.8 });
+    light(m, r, q[0] + 2.6, q[1], 11.2, 2.4, { reach: 10, power: 1.8 });
     // Pews for people with very large knees, five rows each side of a way up the middle.
     for (let i = 0; i < 4; i++)
       for (const s of [-1, 1]) {
@@ -297,6 +299,37 @@ const shapes: Shapes = {
       light(m, r, i === 1 ? -6 : 6, h, -8.4, 3, { reach: 15, power: 2 });
       r.mark('stop', 0, h, -7.4, 0);
       r.mark('thud', 0, h, -8);
+    }
+    // The first: where whoever knits it sits, now that it is as long as this. A stool, a basket, a ball for every stripe there is still to do.
+    {
+      const h = CLIMB[1],
+        yarn = [0xff5f78, 0xf2b84c, 0xf4e2c0, 0x5fa8a0, 0xe0485c];
+      turned(m, 4.4, h, -7.6, [[0, 1.1], [0.24, 1.24], [0.9, 1.36], [1, 1.3]], 11, { tex: 'drownedoak', tint: 0xe0b878, solid: 'wood', cell: 99 }, { caps: 'bottom' });
+      for (const [i, [x, y, z, R]] of [[3.9, 1, -7.8, 0.52], [4.9, 1, -7.3, 0.56], [4.5, 1.05, -8.3, 0.46], [4.4, 1.62, -7.6, 0.5], [2.5, 0, -6.2, 0.48], [6.1, 0, -8.4, 0.6]].entries())
+        turned(m, x, h + y, z, [[0, R * 0.4], [R * 0.35, R * 0.92], [R, R], [R * 1.65, R * 0.8], [R * 2, R * 0.2]], 8, deco({ tex: 'stockinet', tint: yarn[i % 5], glow: 0.14, cell: 99 }));
+      tube(m, [[2.5, h + 0.1, -5.7], [3.2, h + 0.04, -5.3], [4.4, h + 0.04, -5.6], [5.2, h + 0.04, -5.1]], 0.06, deco({ tex: 'twist', tint: 0xff5f78, glow: 0.2, cell: 99 }), { n: 4 });
+      turned(m, 1.8, h, -8.1, [[0, 0.5], [0.12, 0.2], [1, 0.16], [1.1, 0.72], [1.24, 0.72]], 10, { ...oak, tint: 0xe0c898, cell: 99 });
+      m.lamp(3, h + 2.6, -5.4, 0xffdca0, 9, 2.4);
+      m.bar([4.9, h + 1.2, -7.8], [6.3, h + 3, -8.6], 0.07, deco({ ...oak, tint: 0xf0dca8, glow: 0.2, cell: 99 }), 5);
+      m.bar([5, h + 1.2, -7.6], [7, h + 2.6, -8.3], 0.07, deco({ ...oak, tint: 0xf0dca8, glow: 0.2, cell: 99 }), 5);
+    }
+    // The second: the wall they were all measured on, every year, and what the last of them were going to take up with them.
+    {
+      const h = CLIMB[2],
+        z = -9.32,
+        chalk = deco({ tint: 0x3c5a58, cell: 99 });
+      m.box(-3.4, h + 0.05, z + 0.05, 2.4, 6.6, 0.16, deco({ ...oak, tint: 0xf6ecd0, glow: 0.12, cell: 99 }), 'b');
+      for (let i = 1; i <= 12; i++) m.box(-4.4 + (i % 2 ? 0.1 : 0.2), h + i * 0.5, z + 0.16, i % 2 ? 0.4 : 0.7, 0.06, 0.04, chalk);
+      // Four of them going up; and one, low down and newer, in red, with a hat on.
+      for (const [i, top] of [2.1, 3.3, 4.4, 5.9].entries()) for (const [n, f] of [0.62, 0.78, 0.9, 1].entries()) m.box(-3.4 + i * 0.44, h + top * f, z + 0.16, 0.3, 0.07 + (n === 3 ? 0.06 : 0), 0.04, deco({ tint: [0xc8703c, 0x3c7c74, 0x8c5a84, 0x4c6c9c][i], glow: 0.1, cell: 99 }));
+      m.box(-2.9, h + 1.08, z + 0.17, 1.1, 0.08, 0.04, deco({ tint: 0xff3a2c, glow: 0.4, cell: 99 }));
+      m.box(-2.9, h + 1.16, z + 0.17, 0.5, 0.36, 0.04, deco({ tint: 0xff3a2c, glow: 0.4, cell: 99 }));
+      for (const [x, y, d, w, t, tint] of [[3.6, 0, -8.3, 2.6, 0.9, 0xd0704c], [3.8, 0.9, -8.2, 2, 0.7, 0x74a498], [1.5, 0, -8.5, 1.3, 1.5, 0xe0b064]]) {
+        m.box(x, h + y, d, w, t, 1.3, { ...oak, tint, cell: 99 }, 'b');
+        for (const e of [-0.3, 0.3]) m.box(x + e * w, h + y, d, 0.14, t + 0.03, 1.34, deco({ tint: 0x4c3c2c, cell: 99 }), 'b');
+      }
+      m.lamp(-1.6, h + 3.4, -6.2, 0xffdca0, 10, 2.6);
+      turned(m, 3.8, h + 1.6, -8.2, [[0, 0.62], [0.06, 0.6], [0.08, 0.32], [0.46, 0.28], [0.52, 0]], 10, deco({ tex: 'greyfelt', tint: 0x7c8c74, cell: 99 }));
     }
     light(m, r, -7.4, 0, 3, 3.4, { reach: 14, power: 2.2 });
     light(m, r, 7.4, 0, -7, 3.4, { reach: 14, power: 1.8 });

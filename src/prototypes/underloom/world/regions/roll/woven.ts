@@ -256,6 +256,15 @@ export function woven(r: Room, folk: (Folk | null | false | undefined)[]): Crowd
   const square = (o: One) => {
     o.normal.set(Math.sin(o.yaw), 0, Math.cos(o.yaw));
     o.right.crossVectors(up, o.normal);
+    // They are in the wall: where that has a doorway in it they turn round.
+    for (const d of Object.values(r.doors)) {
+      const by = v.copy(r.p(...d.at)).sub(o.at);
+      if (d.face === 'up' || d.face === 'down' || Math.abs(by.dot(o.normal)) > 1.5 || by.y > 2 || by.y < -d.high) continue;
+      const s = by.dot(o.right),
+        free = Math.max(0, Math.abs(s) - d.wide / 2 - 0.5);
+      if (s > 0) o.go = [o.go[0], Math.min(o.go[1], free)];
+      else o.go = [Math.max(o.go[0], -free), o.go[1]];
+    }
   };
   all.forEach(square);
   crowds.add(crowd);

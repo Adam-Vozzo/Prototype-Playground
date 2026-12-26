@@ -408,6 +408,8 @@ function gable(m: Mason, r: Kit) {
 
 /** The mill's last corner: two doors, one over the other, and the copper and the beam that go to them. */
 function corner(m: Mason, r: Kit) {
+  // By the upper one: clear of its walls and turned to where the copper begins.
+  r.mark('spawn.kr-2', -15, 10.02, 16.6, 1.86);
   const at = launder(m),
     ends: [P, P] = [[0.1, LEADS - 0.02, 8.1], [-11.9, 0.5, 17.9]],
     [a, e] = ends;
