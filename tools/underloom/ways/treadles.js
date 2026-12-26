@@ -37,6 +37,24 @@ const surface = (d) => {
   const z = d.g.solids.zone('water', d.w.here.p(0, 0.2, 0));
   return z ? z.box.max.y - d.w.here.p(0, 0, 0).y : 0;
 };
+/** The lead back on, and down to whatever is underneath. */
+const heavy = async (d) => {
+  if (d.p.grounded) return true;
+  if (!d.p.deep) await d.tap('crouch');
+  return d.until(() => d.p.grounded, 12, 'something to stand on');
+};
+/** Afloat, as deep as the water lets one, to over (x, z) of the room. */
+const adrift = (x, z) => async (d) => {
+  if (d.p.deep) await d.tap('crouch');
+  for (let i = 0; i < 260; i++) {
+    const to = d.w.here.p(x, d.at.y, z).setY(d.p.pos.y);
+    if (Math.hypot(to.x - d.p.pos.x, to.z - d.p.pos.z) < 0.7) return d.still(), true;
+    d.lean(to, 1);
+    await d.wait(0.1);
+  }
+  d.still();
+  return d.fail(`could not float to ${x}, ${z}`);
+};
 const stands = (n) => (d) => d.until(() => Math.abs(surface(d) - STOPS[n]) < 0.3, 14, `the water to stand at ${STOPS[n]}`);
 /** From the top landing to the floor, a landing at a time, on the lake. */
 const edges = [[-6, 7.6], [7.6, 5.6], [5.4, -7.6], [-7.6, -2.6]];
@@ -98,6 +116,43 @@ export default {
         return d.until(() => d.p.grounded, 5, 'the floor beneath the bell');
       },
       [1.3, 0, 12],
+    ],
+  },
+  'treadles.chapel': {
+    // In at the top of the tower there is a window to the nave: with the soles on, a hop on to its sill, and down behind the last pew. When the nave has run
+    // out there is glass in it, and one goes down inside.
+    'tr-8>tr-13': [
+      async (d) => {
+        if (surface(d) < 20) return true;
+        if (!(await heavy(d))) return false;
+        return d.go([[-13.7, 17.2, 6.3], [-13.7, 0, 3.4, 'drop']]);
+      },
+      (d) => d.walk('tr-13', 'walk'),
+    ],
+    // The tower is full whatever the nave is: in at its foot, let go of the lead, and up.
+    'tr-13>tr-8': [
+      (d) => d.find([d.w.here.p(-13.7, 0, 7.6)], 'the foot of the tower'),
+      async (d) => {
+        if (d.p.deep) await d.tap('crouch');
+        return d.until(() => d.at.y > 18.4, 20, 'the top of the tower');
+      },
+      adrift(-13.7, 11.2),
+      heavy,
+      'tr-8',
+    ],
+  },
+  'treadles.left': {
+    // Off the pedal, once it has come up: it moves, so the walker finds no floor on it. Afloat to the sluice, round the chock, and down.
+    '>dy-sluice': [async (d) => (d.at.y > 20 && d.at.x < 10 ? (await adrift(4, -16.5)(d)) && (await adrift(17.5, -16.5)(d)) && (await adrift(17.5, -8.4)(d)) && heavy(d) : true), (d) => d.walk('dy-sluice', 'walk')],
+  },
+  'treadles.right': {
+    // Low water: up under the lifted lid, over the pavement to the corner, and up the wall there by three ledges.
+    'tr-7>tr-17': [
+      async (d) => {
+        if (!d.g.save.events['#treadler']) return d.walk('tr-17', 'walk');
+        for (const [x, z] of [[21, -4], [8, 6], [0, 13], [-15, 14], [-21.4, 14], [-22, 17.5]]) if (!(await adrift(x, z)(d))) return false;
+        return d.go([[-24.2, 24.9, 17.5], [-24.2, 26.8, 15.1], [-24.2, 28.6, 12.6], [-23.4, 30, 16.4], 'tr-17']);
+      },
     ],
   },
   'treadles.climb': {

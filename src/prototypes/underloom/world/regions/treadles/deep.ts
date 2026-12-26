@@ -202,7 +202,7 @@ const shapes: Shapes = {
     steps(m, -16.7, 0, 2, 3, 9.6, W, { run: 0.17, base: 0 });
     light(m, r, -20, 0, 8.6, 4, { reach: 13, power: 2 });
     // The vent under the lid: a tower of steps to it, and a wheel.
-    for (const [x, z, w, h] of [[-8, 4, 6, 2], [-8, -3, 6, 4], [-2, -5, 6, 6], [4, -5, 6, 8]]) c.ledge(m, x, 9.6, z, w, h, 5, stone, { top: slabs, under: false });
+    for (const [x, z, w, h, d] of [[-8, 4, 6, 2, 5], [-8, -2, 6, 4, 7], [-2, -5, 6, 6, 5], [4, -5, 6, 8, 5]]) c.ledge(m, x, 9.6, z, w, h, d, stone, { top: slabs, under: false });
     r.mark('vent', 4, 17.6, -5, Math.PI);
     m.lamp(4, 19.6, -4.4, k.hue.lamp, 10, 3.4);
     r.halo(4, 19.2, -5.4, k.hue.lamp, 2.4, 0.3);
@@ -225,6 +225,11 @@ const shapes: Shapes = {
     const q = r.doors['tr-17'].at;
     deck(m, -25.4, 15.4, -17.8, 19.4, q[1], 1, stone, 'sw');
     light(m, r, -18.6, q[1], 18.6, 3, { reach: 14, power: 2.2 });
+    // For when the water doesn't reach it any more: three stones in the corner, from the surface up.
+    for (const [h, z] of [[24.9, 17.5], [26.8, 15.1], [28.6, 12.6]]) {
+      m.box(-24.2, h - 0.6, z, 2.4, 0.6, 2.2, { ...skirt, tint: 0xe4ecd4 }, 'w', slabs);
+      b.corbel(m, -25.38, h - 0.6, z, 1.8, 1.4, stone, { yaw: W });
+    }
     for (const x of [-8, 6, 20]) k.house(m, r, x, Y, 18.2, 6.4, 8.6, { yaw: Math.PI, deep: 1.2, lit: 0.6 });
     bubbles(m, r, -21.6, 0, 15, 30, 3);
     for (const [x, h, z] of [[-4, 27, 4], [12, 28, -4], [-14, 26, 0], [0, 30, 10]]) r.mark('glim', x, h, z);
