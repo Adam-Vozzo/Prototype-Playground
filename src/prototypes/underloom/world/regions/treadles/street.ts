@@ -182,7 +182,7 @@ const shapes: Shapes = {
       r.mark('air', x, 0, z);
     }
     if (after(r)) sheen(r, [[-25.3, -23.3, 25.3, 23.3, 0]]);
-    flood(m, r, y, { color: HUE.foot, clear: 0.72, murk: 0.05, mirror: 0x86a898 });
+    flood(m, r, y, { color: HUE.foot, clear: 0.85, murk: 0.05, mirror: 0x86a898 });
   },
 
   /*
