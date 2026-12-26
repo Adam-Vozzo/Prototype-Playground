@@ -28,6 +28,11 @@ const words = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'e
 const upper = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 let last: Shelf = 'stitches';
 
+/** Everything in it drawn once, behind the loading screen, so that opening it the first time is no slower than the second. */
+export function unpack() {
+  drawSmock({ patches: 0, spools: 0, temper: 0, pockets: 0, pins: 0, worn: [], room: 0, head: 'plain' });
+  for (const id of [null, ...Object.keys(stitches)]) motif(id);
+}
 export function basket(game: Game): [string, Node[], PageKeys] {
   const canvas = document.createElement('canvas');
   const tally = h('dl', { class: 'ul-tally' }),

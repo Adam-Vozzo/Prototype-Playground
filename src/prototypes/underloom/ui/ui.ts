@@ -6,6 +6,7 @@ import type { Entity, Game, Ui } from '../game/types';
 import type { Loom } from '../game/game';
 import { current } from '../game/save';
 import { pages } from '../story/pages';
+import { unpack } from './basket';
 import { makeBench } from './bench';
 import { makeCards } from './cards';
 import { choose } from './choose';
@@ -508,6 +509,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       map.prepare();
       lens.prepare();
       press.warm(renderer.domElement);
+      unpack();
       talk.warm(renderer);
     },
     /** A map board has been read: its whole region, in outline, shown as it is copied down. */
