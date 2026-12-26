@@ -4,6 +4,16 @@
 The clockwork region: rooms run on punched cards one can read. Everything is in `src/prototypes/underloom/world/regions/cards/`: `pattern.ts` (the clock and the cards), `hall.ts` (building pieces), `cliffs.ts` (the stacks, skyline and rigging of the Canyon), `way.ts` `drum.ts` `works.ts` `end.ts` (shapes, by room), `machines.ts` (what moves), `moving.ts` (rings, items, the falling card, the card on the wall that is read and can be struck, seals), `index.ts` (live half of each room).
 Also: plan `world/plan/cards.ts`, sizes `world/plan/places.ts`, pieces `world/kits/cards.ts`, score `docs/underloom/score/cards.md` (**read it first**: phrases, pictures, six lines a room), walker's ways `tools/underloom/ways/cards.js`, machines' check `tools/underloom/checks/cards.js`, far view `world/vistas/stand.ts`.
 
+## From the machinery to weather and silence, 26 December
+
+- **Holes and the Stair**. The projector is on a fork. Its barrel points at the mirror under the roof, above dark shelves. Keep haze thin here so the steps carry across the whole room. The upper landing of the Stair now has side rails and an open front for the swing.
+- **Yard**. Both doors look past the two spans to the sloping knife. The three stacks on its left take you to the tape. The curls off the bed are thin enough to walk through. The distant Yard in `stand.ts` has been remade.
+- **Chain**. The bronze teeth turn with the carriages. Load at the brass plate on the left of the dais. Jumping from the foot of the steps misses the link. The timer and the two blows after the Reader work as before.
+- **Storm Door**. Rain comes through the last bay. The loose shutter on the left shares the timer of the bang. Climb the binding behind the tall stack for the lint.
+- **Blanks**. Follow the sheets to the sleeping place or the hanging tape to the page. Each stack has one solid under its slipping edges. Keep the side of the top step clear for the last jump.
+
+The walker takes the round stair from Misfiled to the Copyists in 28 seconds. It reached the tape, lint and page and passed fifteen doors both ways. Looked through 22 open doorways from 2.6 m inside. From the Index the landing beyond ca-14 is visible but the turn to the stair is dark. Take that view again when working on the Last Card.
+
 ## The walk to the Stair, 26 December
 
 The packet at the west end of the Canyon has slipped off the shelves. There is a short way over it or a walk round, with a lantern at the shutter. The stacks are warmer and there is haze along the bed. The grate still gives little away.
@@ -12,9 +22,9 @@ The packet at the west end of the Canyon has slipped off the shelves. There is a
 - **Copyists**. Follow the lamps along the runner. There is a writing glove on each register. The bed is to the right of the door, Quillon by the window.
 - **Press**. The pistons slide into sleeves, with the drive just past each bearing. From the return gallery you see all six wheels turn together. The punches still take their timings and their gaps from the same card.
 - **Holes**. The only day in here is made by a lamp. The holes in the mask, the white steps and their shafts use the same positions. The other card still leads to the shelf. This room no longer has windows, so it comes off the list in `stand.ts`.
-- **Laced Stair**. From the middle shelf look across the two runs of the lift into the washing. The wheels and the pivots of the cards now meet, at the speed of the lift. There is a bed under the low gallery. Keep the space above the wheel clear for the swing to the glass landing.
+- **Laced Stair**. From the middle shelf look across the two runs of the lift into the washing. The wheels and the pivots of the cards now meet, at the speed of the lift. There is a bed under the low gallery. Keep the space above the wheel clear for the swing to the upper landing.
 
-Walked through all thirteen doors in both directions, including the return from Copyists, the Yard latch and the seals. The eight drawers and the eight squares each went in one try with `checks/cards.js`. The hero ran straight across the Press without a hit, then lost one stitch waiting under a head. The longest detour was from Misfiled to the Copyists, where the walker tried the hoist three times. From the Chain into the Press the camera looks down at the gallery before it shows the drive. The glass landing at the top of the Stair still obscures the far wall.
+Walked through all thirteen doors in both directions, including the return from Copyists, the Yard latch and the seals. The eight drawers and the eight squares each went in one try with `checks/cards.js`. The hero ran straight across the Press without a hit, then lost one stitch waiting under a head. From the Chain into the Press the camera looks down at the gallery before it shows the drive.
 
 ## Arrival, 26 December
 
