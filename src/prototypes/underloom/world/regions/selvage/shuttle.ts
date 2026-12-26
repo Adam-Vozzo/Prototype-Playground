@@ -2,13 +2,13 @@
  * The shuttle (docs/underloom/world.md §6). After `#treadler` it comes in at the Berth, on time. You step aboard, turn the dial to one of its
  * stops, push the handle, and go up the track into the light with the valley in the windows.
  *
- * A room where it stops puts up its post: `shuttleStop(room, [x, y, z], yaw)` in its `live`. Ringing there brings you back to the Berth.
+ * A room where it stops puts up its post (./stop.ts), and one gets off beside it. Ringing there brings one back to the Berth.
  */
 import * as T from 'three';
 import type { Coat, P } from '../../../areas/mason';
 import { thing } from '../../../game/registry';
 import type { Entity } from '../../../game/types';
-import type { P3, Room } from '../../types';
+import type { Room } from '../../types';
 import { beam, deco } from './kit';
 import { STEEP, TRACK } from './berth';
 import { green, iron, timber } from './bits';
@@ -41,6 +41,8 @@ function cabin(r: Room) {
     wood: Coat = { ...timber, tint: 0x9c7450, cell: 9 },
     paint: Coat = { ...wood, tint: green };
   m.box(0, -0.12, 0, w, 0.12, d, wood);
+  // The doorstep, over the cradle's rail. Without it one goes down between the stage and the car.
+  m.box(-1.3, -0.15, 0, 0.5, 0.1, 2.2, { ...wood, tint: 0xc4a070 });
   m.box(0, h, 0, w + 0.3, 0.1, d + 0.4, { ...paint, tint: 0xb0553c });
   for (const s of [-1, 1]) {
     for (const z of [-1, 1]) m.box((s * (w - 0.1)) / 2, 0, (z * (d - 0.1)) / 2, 0.1, h, 0.1, wood, 'tb');
@@ -177,7 +179,7 @@ export function shuttle(r: Room) {
     if (way > 0 && z > GONE - 3.4 && !leaving && aboard()) {
       leaving = true;
       const to = stops[next];
-      void game.go('world', to.room, { seconds: 1.4 }).then(() => {
+      void game.go('world', `${to.room}:shuttle`, { seconds: 1.4 }).then(() => {
         leaving = false;
         z = HERE;
         way = speed = 0;
@@ -192,34 +194,4 @@ export function shuttle(r: Room) {
     // Nobody stayed on: it's back before you have finished waving.
     way = way > 0 && !leaving ? -1 : 0;
   });
-}
-
-/** Its post at one of the other stops, with a bell on it. Nothing at all before `#treadler`. */
-export function shuttleStop(r: Room, at: P3, yaw = 0) {
-  if (!r.flag('#treadler')) return;
-  const { game, m } = r,
-    part = m.part(() => {
-      m.box(0, 0, 0, 0.5, 0.16, 0.5, { tex: 'iron', tint: 0x4a4540, solid: 'metal', cell: 9 }, 'b');
-      m.box(0, 0, 0, 0.14, 2.7, 0.14, { ...timber, tint: green, cell: 9 }, 'b');
-      for (const s of [-1, 1]) m.poly([[s * 0.95, 2.45, s * 0.05], [s * 0.5, 2.68, s * 0.05], [-s * 0.5, 2.68, s * 0.05], [-s * 0.95, 2.45, s * 0.05], [-s * 0.5, 2.22, s * 0.05], [s * 0.5, 2.22, s * 0.05]].slice().reverse() as P[], deco({ ...timber, tint: 0xb48a58 }));
-      m.lathe(0.36, 1.5, 0, [[0, 0.15], [0.05, 0.12], [0.16, 0.09], [0.22, 0.02]], 8, brass);
-      m.bar([0, 1.74, 0], [0.38, 1.74, 0], 0.03, { ...iron, solid: false, cell: 9 }, 4);
-    }, true);
-  m.place(part, ...at, yaw);
-  const e: Entity = {
-    ...thing('bell-pull', part.node, ['interact'], r.p(...at)),
-    radius: 0.4,
-    height: 2.6,
-    interact: {
-      label: 'Ring for the shuttle',
-      radius: 1.7,
-      use: () => {
-        game.sound.play('shuttle.arrive', e.pos);
-        void game.go('world', 'selvage.berth:shuttle', { seconds: 1.4 });
-      },
-    },
-    scan: () => ({ id: 'se-stop', kind: 'stop', title: 'Shuttle Stop', sort: 'IN SERVICE', tone: 'use' as const, text: 'A post, a bell, and a patch of ground worn by feet that gave up and walked.' }),
-    update() {},
-  };
-  r.add(e);
 }
