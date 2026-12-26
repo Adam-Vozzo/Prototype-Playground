@@ -5,15 +5,19 @@
 import type { Coat, Mason, P } from '../../../areas/mason';
 import type { ShapeKit } from '../../types';
 import { THICK } from '../../kit';
-import { beam, chance, deco, dist, joists, ledge, shade, tube } from '../../kits/common';
-import { floor, hue, kept, light, rack, sheet, threads, wall, wood } from '../../kits/creel';
+import { beam, chance, deco, dist, joists, ledge, ramp, shade, tube } from '../../kits/common';
+import { floor, hue, kept, light, rack, sheet, stood, threads, wall, wood } from '../../kits/creel';
+import { SUN } from '../../../look/sun';
 
 export const GRID = 12;
-export const post: Coat = { ...wood, tint: 0x94746c, cell: 4, foot: 0.3 };
+/** The darkest wood there is here: what stands up is a line against the haze, and stays one from near by. */
+export const post: Coat = { ...wood, tint: 0x5e4446, cell: 4, foot: 0.3 };
 export const strap = deco({ tex: 'iron', tint: 0x7c6468 });
 /** Sheet iron: no pin sticks in it and nobody climbs it. Where a wall has to mean no. */
 export const iron: Coat = { tex: 'iron', tint: 0xd0a898, solid: 'metal', cell: 3, glow: 0.05 };
 export const boards: Coat = { ...floor, cell: 3 };
+/** The ground of a room: darker than any deck or path on it. */
+export const ground: Coat = { ...floor, tint: 0x9c7468, cell: 3 };
 /** Boards that have had eleven generations of afternoon. */
 export const walling: Coat = { ...wall, tint: 0xc8a08c, cell: 3 };
 export const darker = (c: Coat, k = 0.75): Coat => ({ ...c, tint: shade(c.tint ?? 0xffffff, k) });
@@ -50,7 +54,7 @@ export function deck(m: Mason, x0: number, z0: number, x1: number, z1: number, y
   const t = o.thick ?? 0.3,
     w = x1 - x0,
     d = z1 - z0;
-  ledge(m, (x0 + x1) / 2, y - t, (z0 + z1) / 2, w, t, d, { ...wood, tint: 0x8e6e68, foot: 0, cell: 3 }, { top: boards, lip: o.lip ?? 0xffe6bc, open: o.open });
+  ledge(m, (x0 + x1) / 2, y - t, (z0 + z1) / 2, w, t, d, { ...wood, tint: 0x6a4e50, foot: 0, cell: 3 }, { top: boards, lip: o.lip ?? 0xffe6bc, open: o.open });
   const edge = { ...post, cell: 6, foot: 0 },
     rim = 0.36;
   fringe(m, x0, z0, x1, z1, y - t - rim, o.open ?? '');
@@ -74,6 +78,167 @@ function fringe(m: Mason, x0: number, z0: number, x1: number, z1: number, y: num
       m.quad(p(-w, -long), p(w, -long * (0.8 + c() * 0.3)), p(w, 0.3), p(-w, 0.3), { tex: 'strung', tint: dusty(kept(q.x, q.y - 4, q.z), 0.5), solid: false, double: true, cell: 9 });
     }
   }
+}
+/**
+ * What every doorway here is lined with, `skip` aside: thread on both sides as one goes through, a lamp over the sill, a pale frame round it with a few reels
+ * on top, and a runner that comes out of it into the room, `long` metres. Seen from behind the hero this is the first picture of any room.
+ */
+export function doorways(m: Mason, r: ShapeKit, o: { skip?: string[]; long?: Record<string, number> } = {}) {
+  const frame = deco({ ...wood, tint: 0xf0d0a0, foot: 0, glow: 0.12 });
+  for (const q of Object.values(r.doors)) {
+    if (q.face === 'up' || q.face === 'down' || o.skip?.includes(q.id)) continue;
+    const { wide: w, high: h } = q,
+      long = o.long?.[q.id] ?? 3.6;
+    m.at(...q.at, q.yaw, () => {
+      const c = chance(m, 1, 0, 1, 83),
+        up = Math.max(1, Math.round((h - 0.2) / 2.1)) / 2;
+      for (const s of [-1, 1]) {
+        const x = s * (w / 2 - 0.02),
+          [z0, z1] = s < 0 ? [THICK - 0.04, 0.05] : [0.05, THICK - 0.04],
+          u = 0.03 + Math.floor(c() * 6) * 0.125,
+          p = m.world(x, h / 2, 0);
+        m.quad([x, 0.1, z0], [x, 0.1, z1], [x, h - 0.1, z1], [x, h - 0.1, z0], { tex: 'spools', tint: kept(p.x + s * 9, p.y, p.z), solid: false, cell: 99, glow: 0.42 }, [[u, 0], [u + 0.13, 0], [u + 0.13, up], [u, up]]);
+        m.box(s * (w / 2 + 0.135), 0, THICK + 0.145, 0.26, h, 0.26, frame, 'nb');
+      }
+      m.box(0, h, THICK + 0.19, w + 0.8, 0.26, 0.34, frame, 'n');
+      m.small(() => {
+        for (const k of [-0.32, 0.14, 0.36]) {
+          const p = m.world(k * 20, h, 0);
+          if (c() < 0.75) stood(m, k * w, h + 0.26, THICK + 0.18, 0.15, 0.34 + c() * 0.2, kept(p.x, p.y, p.z), 6, false);
+        }
+      });
+      light(m, r, 0, h, THICK * 0.72, { drop: 0.42, reach: 6.5, power: 1.5, size: 0.62, color: hue.lamp });
+      // Every other one has ends of thread hung in it, long at the sides and tied up in the middle, against the draught.
+      if (c() < 0.5) {
+        const z = THICK - 0.06;
+        for (const s of [-1, 1])
+          for (let i = 0; i < 3; i++) {
+            const [a, b] = [s * (w / 2 - 0.03 - i * 0.26), s * (w / 2 - 0.31 - i * 0.26)],
+              long = [1.5, 0.95, 0.5][i] * (0.85 + c() * 0.3),
+              q = m.world(a + i * 7, h, 0);
+            if (Math.abs(b) < 0.25) break;
+            const [l, k] = s < 0 ? [a, b] : [b, a];
+            m.quad([l, h - long, z], [k, h - long, z], [k, h, z], [l, h, z], { tex: 'strung', tint: dusty(kept(q.x, q.y, q.z), 0.3), solid: false, double: true, cell: 9, glow: 0.1, uv: 0.9 });
+          }
+      }
+      if (long > 0) runner(m, [[0, 0.03], [(c() - 0.5) * 0.3, long]], Math.min(1.3, w - 0.5), kept(q.at[0] * 3, q.at[1], q.at[2] * 2));
+    });
+  }
+}
+/** A strip of cloth on the floor from point to point, for feet: dark, with a pale edge, and not quite flat any more. */
+export function runner(m: Mason, line: [number, number][], wide: number, tint: number, y = 0) {
+  const c = chance(m, line[0][0], y, line[0][1], 87),
+    // No two were woven by the same hand: an edge down both sides, a bar every so often, or a bar at the end.
+    sort = Math.floor(c() * 3),
+    cloth = (k: number): Coat => ({ tex: 'cloth', tint: k ? 0xe8cfa4 : shade(tint, 0.62), solid: false, cell: 2 });
+  line.slice(1).forEach(([x1, z1], i) => {
+    const [x0, z0] = line[i],
+      long = Math.hypot(x1 - x0, z1 - z0),
+      n = Math.max(1, Math.round(long / 0.9));
+    m.at(x0, y + 0.05 + i * 0.006, z0, Math.atan2(x1 - x0, z1 - z0), () => {
+      const row = Array.from({ length: n + 1 }, (_, j) => ({ z: (long * j) / n, h: j % n ? c() * 0.05 : 0, s: (c() - 0.5) * 0.1 }));
+      for (let j = 0; j < n; j++) {
+        const [a, b] = [row[j], row[j + 1]],
+          put = (u: number, v: number, up: number, k: number) => m.quad([b.s + u, b.h + up, b.z], [b.s + v, b.h + up, b.z], [a.s + v, a.h + up, a.z], [a.s + u, a.h + up, a.z], cloth(k));
+        put(-wide / 2, wide / 2, 0, 0);
+        if (!sort) for (const s of [-1, 1]) put(s * wide * 0.4 - 0.045, s * wide * 0.4 + 0.045, 0.012, 1);
+        else if (sort === 1 ? j % 2 : j === n - 1 || !j) {
+          const at = (t: number, u: number): P => [a.s + (b.s - a.s) * t + u, a.h + (b.h - a.h) * t + 0.012, a.z + (b.z - a.z) * t];
+          for (const t of sort === 1 ? [0.42] : [0.3, 0.5, 0.7]) m.quad(at(t + 0.1, -wide / 2), at(t + 0.1, wide / 2), at(t, wide / 2), at(t, -wide / 2), cloth(1));
+        }
+      }
+    });
+  });
+}
+/**
+ * A board walk that goes up or down from a to b: pale edges, a strip of `cloth` down the middle, and an underside that is something, for it is seen from below
+ * by everybody who isn't on it. Joists stick out of it, and what people had no more use for hangs off them.
+ */
+export function gangway(m: Mason, a: P, b: P, wide: number, o: { cloth?: number; hung?: boolean } = {}) {
+  ramp(m, a, b, wide, 0.3, { ...boards, cell: 3 });
+  const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+    long = Math.hypot(dx, dz),
+    [nx, nz] = [dz / long, -dx / long],
+    c = chance(m, ...a, 91),
+    at = (t: number, s: number, y: number): P => [a[0] + dx * t + nx * s, a[1] + dy * t + y, a[2] + dz * t + nz * s],
+    dark = deco({ ...post, foot: 0 }),
+    lip = deco({ ...wood, foot: 0, tint: 0xe8c898, glow: 0.05 });
+  for (const s of [-1, 1]) {
+    beam(m, at(0, s * (wide / 2 + 0.05), 0.02), at(1, s * (wide / 2 + 0.05), 0.02), 0.12, 0.2, lip);
+    beam(m, at(0, s * (wide / 2 - 0.45), -0.46), at(1, s * (wide / 2 - 0.45), -0.46), 0.2, 0.34, dark);
+  }
+  const n = Math.max(2, Math.round(long / 1.5));
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n,
+      out = wide / 2 + 0.12 + c() * 0.3;
+    beam(m, at(t, -out, -0.34), at(t, out, -0.34), 0.17, 0.17, deco({ ...wood, foot: 0, tint: 0x9a7460 }));
+    if (o.hung !== false && c() < 0.34 && a[1] + dy * t > 4) {
+      const s = (c() < 0.5 ? -1 : 1) * (wide / 2 - 0.1 + c() * 0.3),
+        p = at(t, s, 0),
+        drop = 0.9 + c() * 1.3,
+        q = m.world(p[0] * 3, p[1], p[2] * 3);
+      tube(m, [[p[0], p[1] - 0.3, p[2]], [p[0], p[1] - drop, p[2]]], 0.02, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 3 });
+      stood(m, p[0], p[1] - drop - 0.5, p[2], 0.17 + c() * 0.08, 0.52, kept(q.x, q.y, q.z), 6, false);
+    }
+  }
+  if (o.cloth === undefined) return;
+  const strip = (s0: number, s1: number, up: number, tint: number) => m.quad(at(1, s0, up), at(1, s1, up), at(0, s1, up), at(0, s0, up), { tex: 'cloth', tint, solid: false, cell: 2 });
+  strip(-0.75, 0.75, 0.03, o.cloth);
+  for (const s of [-1, 1]) strip(s * 0.62 - 0.05, s * 0.62 + 0.05, 0.042, 0xe8cfa4);
+}
+/** Fluff that has blown up against the foot of something, from a to b, on the side of one's right hand: `high` at its best. */
+export function drift(m: Mason, a: [number, number], b: [number, number], high = 0.4, y = 0) {
+  const c = chance(m, a[0], y, a[1], 89),
+    long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  m.at(a[0], y, a[1], Math.atan2(-(b[1] - a[1]), b[0] - a[0]), () => {
+    for (let u = c() * 2.5; u < long; ) {
+      const w = Math.min(1.2 + c() * 3.4, long - u + 0.4),
+        h = high * (0.45 + c() * 0.65),
+        d = 0.6 + h * (1.6 + c()),
+        n = Math.max(5, Math.round(w / 0.55)),
+        warm = c();
+      // Highest in the middle and against what stopped it, run out to nothing in front.
+      const at = (i: number): [P, P, P] => {
+        const t = i / n,
+          k = Math.sin(t * Math.PI) ** 0.6 * (0.8 + 0.2 * Math.sin(t * 9 + warm * 6)),
+          x = u + w * t;
+        return [[x, h * k, -0.05], [x + (c() - 0.5) * 0.2, h * k * 0.8, d * k * 0.4], [x, 0.012, d * k * (0.85 + c() * 0.3) + 0.02]];
+      };
+      let p = at(0);
+      for (let i = 1; i <= n; i++) {
+        const q = at(i),
+          coat: Coat = { tex: 'lint', tint: warm < 0.5 ? 0xd8b898 : 0xc4a09c, solid: false, cell: 99, uv: 1.2 };
+        for (const k of [0, 1]) m.quad(p[k + 1], q[k + 1], q[k], p[k], coat);
+        p = q;
+      }
+      u += w + c() ** 2 * 7;
+    }
+  });
+}
+/**
+ * The afternoon itself, where it comes down: the floor at (x,y,z) lit by what gets in over `wide` metres, cut into strips by whatever stands in the opening,
+ * the light that comes up off it, and (mark 'day') the beam it is the end of. It lies the way the sun has lain for as long as there have been boards.
+ */
+export function day(m: Mason, r: ShapeKit, x: number, y: number, z: number, wide: number, o: { long?: number; from?: number; strips?: number; seen?: boolean } = {}) {
+  const flat = Math.hypot(SUN[0], SUN[2]),
+    [ax, az] = [-SUN[0] / flat, -SUN[2] / flat],
+    long = o.long ?? wide * 1.7,
+    n = o.strips ?? Math.max(2, Math.round(wide / 1.9)),
+    c = chance(m, x, y, z, 97),
+    at = (u: number, v: number, h: number): P => [x + az * u + ax * v, y + h, z - ax * u + az * v];
+  let u = -wide / 2;
+  for (let i = 0; i < n; i++) {
+    const w = (wide / n) * (0.55 + c() * 0.35),
+      [v0, v1] = [-long / 2 - c() * long * 0.2, long / 2 + (c() - 0.4) * long * 0.3];
+    // Twice, the second a little smaller: a half shadow, as wide as the sun.
+    for (const [k, e] of [[0, 0], [1, 0.14]] as const)
+      m.quad(at(u + w - e, v0 + e * 2, 0.026 + k * 0.006 + (i % 2) * 0.002), at(u + e, v0 + e * 2, 0.026 + k * 0.006 + (i % 2) * 0.002), at(u + e, v1 - e * 2, 0.026 + k * 0.006 + (i % 2) * 0.002), at(u + w - e, v1 - e * 2, 0.026 + k * 0.006 + (i % 2) * 0.002), { ...floor, tint: k ? 0xffdc9c : 0xf4b878, solid: false, cell: 4, glow: k ? 1.75 : 1.05 });
+    u += wide / n;
+  }
+  m.lamp(...at(0, 0, 1.6), hue.day, wide + 6, 1.7);
+  if (o.seen === false) return;
+  const t = o.from ?? 30;
+  r.mark('day', x + SUN[0] * t, y + SUN[1] * t, z + SUN[2] * t);
 }
 /** From the edge of a deck down to the wall it hangs from. */
 export function brace(m: Mason, edge: P, foot: P) {
@@ -317,7 +482,9 @@ export function bleached(m: Mason, k = 0.6) {
       if (to === undefined) {
         // Painted wood stays painted: only what is brown goes pale.
         const [r, g, b] = [tint >> 16, (tint >> 8) & 255, tint & 255],
-          brown = Math.min(1, Math.max(0, 1 - (r - g - 40) / 40)) * much,
+          // What was dark to begin with keeps it: black oak, and a floor under eleven generations of boots.
+          dark = Math.min(1, Math.max(0, ((r * 0.3 + g * 0.59 + b * 0.11) / 255 - 0.52) / 0.12)),
+          brown = Math.min(1, Math.max(0, 1 - (r - g - 40) / 40)) * much * dark,
           mix = (v: number, p: number) => Math.round(v + (p * 255 - v) * brown);
         known.set(key, (to = (mix(r, pale[0]) << 16) | (mix(g, pale[1]) << 8) | mix(b, pale[2])));
       }

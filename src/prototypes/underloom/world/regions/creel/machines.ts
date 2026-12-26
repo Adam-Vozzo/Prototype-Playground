@@ -25,7 +25,7 @@ export function furnish(r: Room) {
 /** The afternoon in the dust, broad where boards are gone and thin where they have only shrunk. Each goes as far as it gets. */
 function sunbeams(r: Room) {
   const down = new T.Vector3(...(r.is('#row') ? SUN_LATER : SUN)).normalize().negate();
-  for (const [name, wide, level] of [['shine', 3.4, 0.2], ['chink', 0.5, 0.34]] as const)
+  for (const [name, wide, level] of [['shine', 3.4, 0.2], ['chink', 0.5, 0.34], ['day', 4.6, 0.42]] as const)
     for (const [i, at] of spots(r, name).entries()) {
       const far = Math.min(46, r.game.solids.ray(at.clone().addScaledVector(down, 0.8), down, 46)?.distance ?? 46);
       if (far < 5) continue;

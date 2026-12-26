@@ -5,7 +5,15 @@
 Plan `world/plan/harness.ts`; code `world/regions/harness/*`; check `tools/underloom/checks/harness.js`; ways `tools/underloom/ways/harness.js`.
 Paths are under src/prototypes/underloom/ unless they begin with tools/.
 
-## Where it stands
+## Narthex, 26 December
+
+The [score](../score/harness.md) orders the sixteen rooms from town. Only the Narthex has had this pass. It lives in `narthex.ts`, called by `front.ts`. Three rows of boots hang from the rafters over a deep cloakroom. After the Provost there are mostly empty cords. Raspberry marks the slippers. The four great ovals on the bridge have no collision of their own. The deck under them must stay metal. The walker crossed it with thirteen rings in boots and none in slippers. The thin beam across the well is the other way.
+
+Checked all three doors from 2.6 m on either side, walked through both ways, fetched the page and walked the edges of the two landings, the bridge and the beam. The north stair occupies part of the lower landing. Its solid starts at height 2. The beam's **top** is at 22.15.
+
+Before this pass, the three climbs through ha-19 all worked. With catch and bell the next door failed in `outCB` at `harness.crownstair 7.2, 24.4, -13.2: could not get through ha-18`. Check again at the Crown Stair. At the West Window, ha-17 is half covered by the hung floor from the Gallery side. Look back through it from the Confessional too.
+
+## Earlier checks
 I ran only `room.mjs harness`. The last builder reported every way in walked without failure except ha-19 (the climb up the outside to the Crown; needs any two of ladder, bell, catch).
 - ways by ring were all broken for one reason (an inner `from` hid the parameter in `ring`), fixed and committed by the coordinator (c8dda5b). ha-19 has NOT been re-run since: do that before changing any room.
 - whole-game walk (13:00): nave ha-16>ha-14 "latched" (right: the latch opens from the court). Finds not reached: ha-spool-choir, ha-lint-2 (updraft), ha-notion-chalk (penitents), ha-page-stopped ("isn't there"), ha-patch-nave ("no floor"), ha-temper-window (gallery).
@@ -39,4 +47,4 @@ From the builder's textured views at about 14:00, not from the hero's camera:
 3. The hanging strings are flat white bars that blow out and hide the room behind them.
 4. Through the windows and in the open rooms there is bare white, no far view.
 5. HUSH and HUM in block letters look like placeholders.
-6. Good starts: the bells, the laid table, shafts of light from the lancets. No score file.
+6. Good starts: the bells, the laid table, shafts of light from the lancets. The score was added later.

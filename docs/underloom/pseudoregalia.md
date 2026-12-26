@@ -8,13 +8,13 @@
 
 **It works because the game doesn't mind.** Arriving early is never punished and never commented on. In the year after release the developer gave one of the players' tricks its own animation, and capped another until you own the upgrade it belongs to, with its own colour and sound. The complaints are about something else: no map at first, halls that look alike, long walks back.
 
-**Underloom is closer to this than its plan says.** An ordinary door never asks whether you have a tool; only the shape of the room does. The room trials below used the old body. The bare course has since been run again with the 1.08 m hero.
+**Underloom is closer to this than its plan says.** An ordinary door never asks whether you have a tool; only the shape of the room does. We ran the bare course and walked the four shortcuts with the 1.08 m hero.
 
-- **Three were open in those trials** — from the Weights to the Garden, up the Turning Stair, and past the fallen gallery in the Dry Gallery. Two of them are good shortcuts nobody planned. One is just a leak.
+- **Four ways open early.** Hop up the Turning Stair, go over the Dry Gallery roof, jump the broken staging in the Weights or cross from the hanging cradle at the mooring. [C]
 - **Width is soft, height is hard.** A sprinting jump from the lip crosses 7 m with a catch. Chaining the moves crosses 13.5 m. Even a full jump barely gets hands onto a ledge 3 m up. So a way that skill should open has to be a **gap**, not a wall.
 - **The best prize is one obstacle away.** Whoever gets from the town roof to the mooring can drop straight to the line (`catch`), unhurt, hours early. That is where the handover wants it.
 
-**Do:** make the mooring a gap for good hands, keep the two good shortcuts, mend the leak, let speed be seen and heard, and make sure nobody who is early gets stuck. **Don't:** copy the missing map, the counted keys, or tricks that need a perfect frame, and don't loosen the first three quarters of an hour.
+**Keep** the four shortcuts, the small cues for speed and the ways back after a miss. **Don't:** copy the missing map, the counted keys, or tricks that need a perfect frame, and don't loosen the first three quarters of an hour.
 
 ## 1. How Pseudoregalia does it
 
@@ -115,7 +115,7 @@ Farthest gap crossed on a bare floor with the real controller and just the dash,
 
 ### The gates
 
-These are the original room trials, before the change of scale. A script drove the hero in the room with **only the dash**. The ordinary climb to the mooring has since been repaired.
+A script drove the hero with **only the dash**. The four rows in bold have been walked again at the new scale. The rest are from the original survey.
 
 | Way | What stops you | Kind | Early today? | If somebody does |
 | --- | --- | --- | --- | --- |
@@ -124,14 +124,14 @@ These are the original room trials, before the change of scale. A script drove t
 | Slipway | gaps of 5.4 and 5.2 m, a low beam, a lint wall | gaps soft, lint hard | everybody has the dash here | – |
 | Toll Road to the town | nothing, by design | open | – | – |
 | Town to the Ropewalk, to the Low Racks | a lift that comes with arriving; a lift | open | – | – |
-| **Town to the mooring** | from the seat in the wire 4.2 m to a bar, then 4.9 m to the door | **hard**: height | no: 1,838 tries, none got up | drops to the line; see change 1 |
+| **Town to the mooring** | a torn gangway at the eye | **soft** | **yes**, from the hanging cradle | drop into the Run, take the line and ride the hoist home |
 | Ropewalk to Gallery and Creel | 32 m up | hard: height | no | – |
 | Ropewalk to Long Drop | a rope fence 5.6 m high | hard: height | not tried | the way home from below is unproven |
-| **Weights to the Garden** | a shelf 4.6 m up | meant soft, **leaks** | **yes**, two running jumps (24 of 24, 40 of 40), by a beam on the wall | nothing: the Garden lets you down to the Stair (walked) |
+| **Weights to the Garden** | broken staging under the door | **soft** | **yes**, with speed or the air dash | down to the Stair or back to the Weights (walked) |
 | Weights to the Dry Gallery | loose boards | open drop | – | home is through the Landing |
 | **Dry Gallery to the Windlass** | the walk has fallen in; 7.6 m up between two piers | **soft** by accident | **yes**, from the top landing over the railing on to the roof, down to the broken walk, in at the window | a bed, and the lead soles (`plumb`), planned for about 5:30 |
 | Bell Pull, West Fray | wants the toll | hard, tool | no | – |
-| **Turning Stair to Spindle Wood** | the stair sinks under you | **soft** by accident | **yes**: walking fails, hopping climbs 30 m in 12 s | Spindle Wood, the High Racks, the Dowager without pin or ladder |
+| **Turning Stair to Spindle Wood** | the stair sinks under you | **soft** by accident | **yes**, hopping up the steps (26 s door to door) | Spindle Wood, the High Racks, the Dowager without pin or ladder |
 | Dowager's door to the Run | sealed until she is beaten | hard, story | no | – |
 | Low Racks to Gallery | a chute 17 m high | hard: height | no | – |
 
@@ -141,42 +141,33 @@ The ordinary plan still counts those ways as needing pin, line or ladder. The se
 
 ## 3. What to change, best first
 
-Nothing here is a new room, animal or system.
+The changes use the existing rooms, animals and movement.
 
 ### 1. The mooring: a gap for good hands, and the line hours early
 
-**Keep the repaired plain climb.** The dimensions below were proposed for the old jump and need a room trial with the new one.
-**Change** (`mooring` in `selvage/ways.ts`): lower the first bar so that its top is 3.1 m over the seat; anybody can pull up. Beside the door hang one crow's nest, the kind the mooring already uses, long enough for a run-up of 5 m. From it to the door's landing: **a gap of 8 m, 2 m up**. A sprinting jump falls a metre and a half short. A dash in the air, or dash, slide, jump, just makes it. With line or ladder it is easy.
-**What it gives**: the hole at the mooring's foot drops into the Run. We walked in with the dash only: a stagger, no harm, and the line taken off its stand.
-**Must be safe**: after a miss, back on a roof, not at the last bed. The line taken before the Dowager: the town's lines ask for `#caught` and not for her, which reads right, but nobody has heard it. The way home by the hoist opens on the town and closes the loop; not yet walked in this order.
-**Size** medium: one piece of one room, and its ways. **Risk** medium: the script and people must see where to go. **Check**: twenty tries each by sprint alone (none may pass) and by dash, slide, jump (some must); then a person; then walk Run, hoist, town.
+**In play.** Up to the seat by the usual route. The three rings and their boards still lead up to the door. Without the line, jump sideways from the seat onto the striped sail. Run up it, pull onto the hanging cradle and turn back towards the red scrap. The jump to the second board is **7.9 m across at the centre, 2 m up**. The board sits at an angle, a little nearer on the left. From there one plain jump reaches the landing.
+
+Twenty tries each with the new body. Sprint alone 0, dash then slide and jump 9, sprint and dash in the air 20. Adding the air dash to a slide jump worked even 2.6 m back. Every miss in these trials landed on the sail, including the fast ones under the board. A missed sprint took two seconds to walk and pull back up. [C]
 
 ### 2. The Turning Stair: keep it, and tune it by hand
 
-**Now** it is the best soft gate in the game and nobody planned it. Seven of ten steady ways of hopping got a script to the top. The pin still makes it easy.
-**Change** (`stairOnThread` in `creel/machines.ts`): perhaps only the two numbers for how fast it sinks (at most 4.6 m/s) and how soon it answers. Aim: somebody who sees that it sinks gets up at the third or fourth try. Let the creak rise with the sinking, so one hears that hopping helps.
-**Must be safe**: everything after it, for somebody without pin or ladder. The plan says the Dowager needs one of them. Either she can be fought without, or it must be plain that she can't be yet, with the way back open.
-**Size** small, plus the Dowager check. **Risk** low for the stair, unknown for her. **Check**: a person first; then the script from Spindle Wood to her door and back with the dash only.
+**Observed.** The sinking stair still works. With only the dash the walker hopped from step to step and went from the Low Racks door to Spindle Wood in 26 seconds. Coming down took eight seconds. See the Perch below for the way back. [C]
 
 ### 3. The Dry Gallery: make the way over the roof an intended one
 
-**Now** ordinary jumps do it, if one thinks of it. That is a reward for looking, and it should stay easy.
-**Change** (`drygallery` in `treadles/shore.ts`): no new measurements. Leave the railing broken where one goes over, and light the window so that it can be seen from up there. Then take it seriously: finish what one meets behind it.
-**Must be safe**: the Windlass, Lamp Room and Diving Bell with the dash only, and the lead soles hours early. The way home was the worry: from the Landing's quay up the shelves to the Weights every jump passes with the dash only, tried one at a time. Not proven with the lake at its other height.
-**Size** small. **Risk** low. **Check**: walk window to Diving Bell and home, with the lake high and low.
+**Observed.** At the top landing go over the railing opposite the slate roof. Drop from the far left corner to the broken walk and dash through the window. Seven seconds from door to door in one run. Both lake heights worked going in and coming home. The rail is still intact. [C]
 
 ### 4. The Weights: turn the leak into a gate
 
-**Originally** two plain jumps went round the cork strip. Recheck the proposed dimensions below against the smaller jump.
-**Change** (`weights` in `thrums/hub.ts`): end the long shelf at the cork (its west end from −6.3 to −2.4), and start the wall beam again only at −10.4. That leaves **a gap of 8 m, 1.9 m up**, then an easy pull to the door. The pin on the cork stays the plain way.
-**Must be safe**: nothing new; the Garden only leads down and home.
-**Size** small: a shelf and a beam. **Risk** low. **Check**: sprint alone must fail, dash, slide, jump must pass sometimes, pin, ladder and line must still pass.
+**In play.** The north shelf ends at −2.4 and the broken beam starts again at −10.55. That is **8.15 m across and 1.95 m up**. Aim for the light, then turn back to pull up to the door. Miss and the fallen length leads straight back to the shelf (two seconds from a missed sprint).
+
+Twenty tries each at 30 decisions a second, varying take-off from half a metre early to 1.21 m late, as at the mooring. Sprint alone 0, dash then slide and jump 12, sprint and dash in the air 19. Allowing for the reach of the hands, the farthest sprint was about a metre short. With both the slide jump and the air dash, taking off **2.95 m early** worked. The pin in the cork, the line and the ladder all reached the Garden too. [C]
 
 ### 5. Speed that can be seen and heard, and isn't thrown away at ledges
 
 **In play.** The bare course above gave the same gap results after the changes.
 
-- Take off faster than a sprint and the coat stretches, a golden thread trails from the hem and a string twangs. Jump again at running speed or faster within 80 ms of landing and the same cues are smaller. A buffered jump counts.
+- Take off faster than a sprint and the coat stretches, a golden thread traces the scarf tip’s path for a third of a second and a string twangs. Jump again at running speed or faster within 80 ms of landing and the same cues are smaller. A buffered jump counts.
 - Pulling up on a ledge with sprint held leaves at the sprint's 9.5, not at 4.8.
 
 The slide jump leaves at 11.8 m/s or adds 0.8 m/s to a faster slide, up to 14.48 on the flat. A faster downhill slide keeps its speed up to 20 without adding to it.
@@ -186,14 +177,34 @@ The slide jump leaves at 11.8 m/s or adds 0.8 m/s to a faster slide, up to 14.48
 
 **In the plan.** `node tools/underloom/plan.mjs` checks the ending, getting stuck and getting home twice. On the second pass `orBySkill: 'running'` lets a player with the dash cross the four obstacles and take the one-way drop from the mooring into the Run without the bell. Explicit return requirements still hold. This changes no door in the game. Both readings pass. [C]
 
-The tool also compares the rooms reached with the Snarl beaten, the dash, arrival in town and any latches opened from the right side. It stops before any other prize, including the line. **Twelve early rooms to walk** on this plan, with exits and beds still to check in play.
+The tool also compares the rooms reached with the Snarl beaten, the dash, arrival in town and any latches opened from the right side. It stops before any other prize, including the line.
 
-- Mooring and Run. The hoist requires taking the line first.
-- Garden.
-- Spindle Wood, High Racks, Wind Gap, Washing Day, Thread Bridge and the Dowager’s Perch. Her seal still holds.
-- Windlass, Lamp Room and Diving Bell.
+#### Twelve early arrivals, walked with the dash [C]
 
-For each arrival, check the way out, the closest bed and whether anyone assumes you already have a tool.
+These are linked stretches of play, starting at the incoming door for each test. The walker steered at 30 Hz with damage disabled for the routes. Beds mean the walker reached the bedside. No tools were granted after arrival. The two pickups below were taken in play.
+
+| Arrival | Way out | Bed reached |
+| --- | --- | --- |
+| Mooring | Back through the arch into town, or drop into the Run | Oakum’s |
+| Run | Take the line from its stand. Catch the loose stitch at the cloth, use the ring over the shaft and ride the goods hoist home. One way, before the Dowager | Oakum’s |
+| Hanging Garden | Drop to the Dripping Stair, or return through the arch and descend to the Ropewalk | Dripping Stair |
+| Spindle Wood | Follow the threads to the High Racks. Coming back, drop south off the spinning frame and walk back to the Turning Stair | High Racks |
+| High Racks | Open the rope ladder to the Counting House from above | High Racks and Counting House |
+| Wind Gap | Back through the same arch | High Racks |
+| Washing Day | Back through the shutter | High Racks |
+| Thread Bridge | Ride both threads back towards Washing Day. Jump onto the small north shelf between the two west decks | Perch or High Racks |
+| Dowager’s Perch | Turn back to Thread Bridge before the fight | Perch |
+| Windlass | Down by the wheels to the Lamp Room. The bottom wheel brings the water back up for the return | Lamp Room |
+| Lamp Room | Return to the Windlass, then up to the Dry Gallery | Lamp Room |
+| Diving Bell | Back through the shutter and up the Windlass. From the Dry Gallery climb to the Landing and take the lift to the Weights | Lamp Room and Drowned Landing |
+
+**The Dowager can be beaten early.** In the arena check with damage on and only the dash, standing still meant death after 16.9 seconds. The hero woke at the Perch bed and the doors reopened. The careful fighter won in 84.3 seconds and left by both doors, including the seal into the Run. The plan still asks for pin or ladder to win. The seal itself still asks for the Dowager.
+
+Two written return paths missed with the smaller body. The walker caught the wrong thread in Spindle Wood and could not find the intermediate shelf on Thread Bridge. The alternatives in the table passed. The rooms and their usual scripts were left alone.
+
+The lake was tried high and low. The walker left the Diving Bell with the dash alone, then on separate visits took the lead soles at both heights. **Jump back over the hole** in the bell floor after taking them. Walking straight back drops through it.
+
+Pim’s greeting in the High Racks assumes no tool. The hat scene and town news ask for the caught stitch, independent of the Dowager. The Eyelet by the town seat describes charged pins even if the player has none. It does not require them to continue.
 
 ## 4. What wouldn't suit Underloom
 
@@ -207,7 +218,6 @@ For each arrival, check the way out, the closest bed and whether anyone assumes 
 ## 5. What we couldn't make sure of
 
 - **A person's hands.** Every try was a script's, thirty decisions a second. "Just possible" has to be felt. The table's farthest figures needed exact timing.
-- The original room trials used 2b1bf58 and two rooms still being edited that day. The new jump measurements are dated separately above.
-- **Not walked**: the Windlass and beyond with the dash only; the Dowager without pin or ladder; the Run to the hoist after taking the line early. The scene there needs a real page.
+- The original survey used 2b1bf58. The new room tests ran through a37656b on the movement branch. The Turning Stair and Dry Gallery are being rebuilt, so those routes need another walk after the rebuilds.
 - The speedrunners' own site (pseudo-speed.run) didn't answer; the Fandom wiki and Backloggd refuse automatic readers and were left alone. No videos were watched. So the tricks are as the Steam guides tell them.
 - Our counts are of the randomizer's rules, which are its authors' judgement, not the game itself.

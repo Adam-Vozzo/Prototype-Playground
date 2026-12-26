@@ -23,6 +23,7 @@ const drifts: RegionPlan = {
     },
     field: {
       name: 'First Field', role: 'vista', open: true, mins: 5, secs: 20,
+      palette: 'driftsField',
       palettes: { '#carder': 'driftsStill' },
       idea: 'A field of lint to the horizon, with chimneys sticking out of it. The big soft shapes are asleep. When one of them gets up they all get up, and walk to the same wall.',
       items: [{ id: 'dr-lint-1', kind: 'lint', what: 35 }],

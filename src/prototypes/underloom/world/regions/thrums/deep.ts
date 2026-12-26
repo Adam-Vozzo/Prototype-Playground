@@ -1,8 +1,9 @@
 /** What is under it all: the Long Drop, the Drowned Landing, the Pipe. */
 import { frame } from '../../frame';
 import type { Shapes } from '../../types';
-import { boards, c, fold, k, lid, marks, shelf, skyhole, timbers, well, type Coat, type P } from './bits';
+import { c, fold, k, lid, marks, shelf, skyhole, timbers, well, type Coat, type P } from './bits';
 import { bales, bundles, torn, type Hole } from './dress';
+import { landing } from './landing';
 
 const shapes: Shapes = {
   /* 36 x 88 x 36. Straight down. In at the north, y 46; to the landing at the north, y 22; to the pipe at the east, y 0. */
@@ -46,38 +47,8 @@ const shapes: Shapes = {
     m.lamp(0, 6, 0, 0x9ab890, 18, 0.7);
   },
 
-  /* 40 x 32 x 32. The stair's bottom step, and black water, and the stair going on down under it. Doors at y 12; the latch at the west, y 26. */
-  landing(m, r) {
-    r.floor({ ...k.rock, cell: 4 });
-    // Quay stone, and one hole in the west where the wall has slid into the water, with the evening in it.
-    const quay: Coat = { tex: 'quaystone', tint: 0xa8b0ac, solid: 'stone', cell: 3.4, foot: 0.4 };
-    for (const s of ['n', 's', 'e'] as const) r.wall(s, quay);
-    torn(m, r, ['w', -13.4, -3.4, 13.8, 22.4], quay, { edge: { tex: 'gablestone', tint: 0xa8aca4, solid: 'stone', cell: 2 }, cords: 2, tint: 0x8fa06a });
-    lid(m, r, { along: 'x', every: 3.6 });
-    bundles(m, r, 9, [0x8fa06a, 0xb88562, 0xc8c0a0], { low: 26.6, long: [1.5, 3] });
-    const stone: Coat = { ...k.rock, cell: 2 },
-      s = r.doors['th-17'].at,
-      t = r.doors['tr-door'].at,
-      up = r.doors['th-20'].at;
-    // Dry ground: a quay round the south and west.
-    m.box(5, 0, 11.4, 28.8, 12, 8, stone, 'bes', { ...k.floor, cell: 2 });
-    m.box(-14.4, 0, 0, 10, 12, 30.8, stone, 'bnsw', { ...k.floor, cell: 2 });
-    // The stair: it came down from the west once; seven more steps go on down to the east.
-    for (let i = 0; i < 7; i++) c.ledge(m, -7.7 + i * 3.4, 0, -4.6, 3.4, 10.5 - i * 1.5, 15.6, { ...boards, foot: 0, cell: 1.7 }, { under: false });
-    // Up to the latch, round by the east and north: what is left of the flight above.
-    for (const [side, x, y, w] of [['e', 4.6, 14, 5], ['e', -2.4, 16, 5], ['e', -9.6, 18, 5.4], ['n', 11, 20, 5], ['n', 4.4, 22, 5], ['n', -2.4, 24, 5]] as const) shelf(m, r, side, x, y, w, 4.4, { strut: 2 });
-    shelf(m, r, 'n', -10.6, 25.4, 6, 4.4, { strut: 2 });
-    shelf(m, r, 'w', 5.4, 26, 14, 4.2, { strut: 2 });
-    r.water(0, 11.3, 0, 38.8, 30.8, 11.3, 0x16241f, { mirror: 0x33463f });
-    r.mark('bed', 14.6, 12, 12, -Math.PI / 2);
-    r.mark('lint', 17.6, 1.6, -4);
-    r.mark('glim', 0, 5, -4);
-    k.light(m, r, s[0] - 3, 12, s[2] - 3, { kind: 'post' });
-    k.light(m, r, up[0] + 3, up[1], up[2] - 2, { kind: 'post' });
-    m.lamp(16, 4, -4, 0xffd08a, 12, 1);
-    m.lamp(-8, 20, 0, 0xdcebc4, 16, 0.7);
-    r.mark('door', ...(t as P));
-  },
+  /* 40 x 32 x 32. What the Ropewalk looks down into: see landing.ts. */
+  landing,
 
   /* 48 x 12 x 16. A culvert, stained red over blue over yellow. In at the west, y 2; stopped with wax at the east, y 0. */
   pipe(m, r) {

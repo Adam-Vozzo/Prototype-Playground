@@ -113,6 +113,9 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
       f.type = 'lowpass';
       f.frequency.value = 20000;
       f.Q.value = 0.4;
+      // Always two channels: panned and unpanned sounds meet here, and a filter that changes its count can click (Firefox says so).
+      f.channelCount = 2;
+      f.channelCountMode = 'explicit';
       return f;
     };
     master = gain(1);

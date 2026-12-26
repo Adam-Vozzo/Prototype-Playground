@@ -105,8 +105,9 @@ export const works: Mass[] = [
 ];
 /** Chimneys: x, z, foot, top, half their width at the foot, and what comes out. */
 export const chimneys: { x: number; z: number; y0: number; y1: number; r: number; out?: 'red' | 'lint' | 'steam'; square?: boolean }[] = [
-  { x: 110, z: 124, y0: -60, y1: -8, r: 1.6, square: true },
-  { x: 182, z: 50, y0: -40, y1: -4, r: 1.4, square: true },
+  // Behind the First Field's south wall, and Wray's own, up through the snow behind its north wall. Neither in the field: only their tops would be left hanging there.
+  { x: 124, z: 137.4, y0: -60, y1: -10, r: 1.6, square: true },
+  { x: 184, z: 40.6, y0: -52.2, y1: -18, r: 1.3, square: true, out: 'steam' },
   { x: 238, z: 100, y0: -52, y1: 6, r: 2.3, out: 'red' },
   { x: 300, z: 4, y0: -48, y1: 2, r: 2.6, out: 'lint' },
   { x: 116, z: -30, y0: -131, y1: -46, r: 3.4, out: 'red' },

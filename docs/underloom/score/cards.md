@@ -5,6 +5,31 @@ What the clock does is the dance: the Ear and the Canyon **teach** it, the Index
 **don't wait** for it, the Deckles and the storm **don't know** it, the Dormitory hears it through a wall, and in the Blanks it is **silent**. In the Reading it is about you.
 Then it stops, everywhere, and every machine waits for you to begin.
 
+## From the Canyon to the Laced Stair
+
+- **Canyon** — Round a fallen stack at the foot of the shelves, a pool of light picks out the Index door.
+- **Index** — A train of cream cards dips from the roof into the jaws of a brass reader, and with each bite a drawer slides out of the round wall.
+- **Copyists** — Two rows of little shaded lamps light the work of absent hands, all the way to the one copyist still at the window.
+- **Press** — Six iron heads fall the height of a house, and on the way back over them one sees the great shaft that drives them.
+- **Holes** — One lamp throws a stair of white squares across a dark gulf, and the dark climbs the stair one tread behind you.
+- **Laced Stair** — A pair of wheels carries you out of a low sleeping nook into a shaft of open air where laundry lifts in the wind.
+
+## What happens after the Press
+
+The next four in the order below give the machines two endings. Over the Press the short way home crosses the Yard. Take the Chain up for weather or come off at the foot and go through the Stair into silence.
+
+- **Deckle Yard** - In a sun-bleached yard long curls of cut paper spill off a steel blade, and the binding on its counterweight points to the tape.
+- **Chain Drive** - A chain of amber lamps climbs a pair of wheels half lost in blue-black shadow, and vanishes again at your feet.
+- **Storm Door** - Cold rain blows under a ragged roof and every few seconds a loose shutter bangs against its frame.
+- **Blanks** - A cleft between banks of unprinted ivory opens into a pool of light where a bed waits.
+
+## What the Reader leaves
+
+- **Last Card** - A brass line curls out of the open drawer at ca-14 and takes you round a dark well to the one pair of scissors shining in the card.
+- **Reading** - Tier on tier of silent cards faces a single lamp above the Reader, with the whole circle of floor left clear.
+- **Misfiled** - The corners of a hundred reprieves turn down towards a desk under a green shade.
+- **Waste Chute** - A silver shaving runs from the drawer to the flap, shedding white dots as it goes.
+
 ## The three pictures
 
 1. **Arrival: the Canyon, from the top of the rail.** Nine metres up a narrow slot, hand over hand, then the whole gorge at once. The stacks sag between their bindings. Three leaves turn below the rail. Follow the green ties to the hoist and look across the gap. One card, with a parcel of lint on it. Can one glide that far?
@@ -38,7 +63,7 @@ Then it stops, everywhere, and every machine waits for you to begin.
 - Deckle, the first one: hanging among the cards edge-on, so that one has walked past it before it folds. It is here so that one learns to look at things from the side.
 
 ### The Index (plays)
-- **Enter**: a passage, an arrow in dots, and past the corner the whole height of it.
+- **Enter**: a strip of teal takes one past a cabinet to a low rail, and over it one sees the whole height of the place.
 - **Question**: do those drawers go all the way up? (And, low down: is that my name?)
 - **Steps**: round the gallery, slow; the hoist or a leap to the floor; then up eight drawers, one a second: quick, quick, quick, quick.
 - **Turn**: the seventh drawer, when the first ones start going in under one's feet.
@@ -47,7 +72,7 @@ Then it stops, everywhere, and every machine waits for you to begin.
 - With the Reader stopped: silence. Strike the card and all eight come out, and stay, for you.
 
 ### The Copyists' Dormitory (hears it through the wall)
-- **Enter**: ten beds, thrown back to the same side. One candle.
+- **Enter**: two lines of light under linen. A glove on every ledger.
 - **Question**: who is that at the window?
 - **Steps**: slow. Under the beds as under tables.
 - **Turn**: ten gowns, eleven hooks. The window sticks, and that isn't on any card.
@@ -94,7 +119,7 @@ Then it stops, everywhere, and every machine waits for you to begin.
 - **Steps**: one jump, then nothing to do for twenty seconds but look out of tall windows.
 - **Turn**: at the wheel, where the leaf goes over and one doesn't have to.
 - **Rest**: the reader's shelf half way, with a chair; the bed at the foot.
-- **Leave**: a red door with thumbs in it.
+- **Leave**: a door sealed in red wax.
 
 ### Misfiled (off the clock: nobody falls a card in here)
 - **Enter**: low, warm, wrong: two walls belonging to other rooms. **Question**: why isn't it in the Index?
@@ -124,7 +149,7 @@ Then it stops, everywhere, and every machine waits for you to begin.
 
 ## What to change, in order
 
-First views from the doors, 26 December. The first two lines describe what prompted the arrival pass.
+First views from the doors, 26 December. The first seven lines describe what prompted the arrival and the walk to the Stair.
 
 | Room | First thing to fix | Call |
 | --- | --- | --- |
@@ -146,4 +171,4 @@ First views from the doors, 26 December. The first two lines describe what promp
 
 ## What isn't true yet
 
-Deckles and Punches have no legs yet, so three Turns above are only written. The Reading's camera and the yard's drifts standing up are to be built with them.
+Deckles and Punches have no legs yet, so three Turns above are only written. The entrance now looks down on the Reader. The Yard's drifts still have to learn to stand up.

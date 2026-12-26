@@ -24,6 +24,13 @@ async function piers(d) {
   d.still();
   return own().y > 22.7 || d.fail('not up between the piers');
 }
+/** Through the gap in the landing's rail, down the tall house's roof to the piece of walk that held, and in at the lit window. */
+const overRoof = async (d) =>
+  (await d.find([d.w.here.p(24.4, 28, 1)], 'the gap in the rail')) &&
+  (await d.to(24, 25.5, -4.4, 'jump')) &&
+  (await d.to(20.3, 26.7, -9.8)) &&
+  (await d.to(15, 23.2, -10.2, 'jump')) &&
+  d.to(22.2, 21.3, -7.8, 'dash');
 const WHEELS = [[-3, 26, 10.4], [11, 19.5, 5.6], [5.4, 13, -11], [-11, 6.5, -2.6], [-10.4, 0, -1.2]],
   STOPS = [25, 18.5, 12, 5.5, 0];
 const surface = (d) => {
@@ -56,11 +63,15 @@ const up = [wheel(WHEELS[4], 'the wheel at the bottom'), [-5, 24.4, 4, 'swim'], 
 
 export default {
   'treadles.drygallery': {
-    // Between the two piers, and along the piece of walk that held to the window. With a line, by the eyes.
+    // Between the two piers, and along the piece of walk that held to the window. With a line, by the eyes. With neither, from the landing over the rail.
     '>tr-1': [
-      (d) => d.find([d.w.here.p(9, 15.7, -8.2)], 'the end of the walk'),
       async (d) => {
-        if (!d.p.has('ladder')) return rings([[14, 24.6, -6.4], [18.8, 25.2, -7.4]], [22.4, 21.2, -7.5])(d);
+        const inside = d.at.x > 21.2 && d.at.y < 24 && d.at.z < -4.4 && d.at.y > 15.8;
+        if (inside) return true;
+        const climbs = d.p.has('ladder');
+        if (!climbs && !d.p.has('catch')) return overRoof(d);
+        if (!(await d.find([d.w.here.p(9, 15.7, -8.2)], 'the end of the walk'))) return false;
+        if (!climbs) return rings([[14, 24.6, -6.4], [17.6, 23.2, -7.5]], [22.4, 21.2, -7.5])(d);
         return (await piers(d)) && (await d.to(15.4, 23.2, -10)) && d.to(22.2, 21.3, -7.8, 'dash');
       },
       'tr-1',
@@ -77,7 +88,8 @@ export default {
     'tr-3>tr-4': [
       async (d) => {
         if (d.at.x > 0 && !(await d.go([[9, 12, 0], [0, 12, 0]]))) return false;
-        if (!(await d.to(-3, 7.7, 0, 'drop swim'))) return false;
+        // Down with the bell already? Then one is in its hole, and only has to sink out of it.
+        if (d.at.y > 5 && !(await d.to(-3, 7.7, 0, 'drop swim'))) return false;
         if (!(await d.until(() => d.p.move === 'swim' || d.p.grounded, 2, 'water or floor'))) return false;
         if (!d.p.grounded) await d.tap('crouch');
         return d.until(() => d.p.grounded, 5, 'the floor beneath the bell');

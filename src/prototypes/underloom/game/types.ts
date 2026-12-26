@@ -420,6 +420,8 @@ export interface Palette {
   haze?: number;
   /** 0 the plain fog of a room .. 1 that haze. The world sets it (world/stream.ts): 1 in rooms without walls. */
   hazy?: number;
+  /** How much light and shade that haze leaves on what stands in it, 0 none (a cut-out) .. 1. */
+  relief?: number;
   /** Flat silhouettes on the horizon, slightly lighter or darker than the fog. */
   far: number;
   sun: number;

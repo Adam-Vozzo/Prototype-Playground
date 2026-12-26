@@ -20,7 +20,7 @@ interface Air {
 type Beam = [at: P3, long: number, wide: number, level: number];
 
 const blows: Record<string, Air[]> = {
-  lintgate: [{ lo: [0.8, 0, -16.5], hi: [17.4, 17, 16.5], wind: [-2.4, 0.2], n: 300, size: 1.7 }],
+  lintgate: [{ lo: [-1.6, 0.2, -1.4], hi: [17.4, 4.4, 9], wind: [-5.4, 0.9], n: 260, size: 0.8 }],
   field: [{ lo: [-42, 1, -43], hi: [43, 26, 43], wind: [-3.8, 0.7], n: 1200, size: 2 }],
   thicket: [{ lo: [-21, 0, -21], hi: [21, 14, 21], wind: [-1.4, 0.4], n: 420, size: 1.7 }],
   // In the lane it goes past you flat; on the way back it comes with you.
@@ -39,7 +39,7 @@ const blows: Record<string, Air[]> = {
 /** When it has stopped: what is still up there comes down, for days, a flake at a time, with the sun on it. */
 const gold = 0xffeccb,
   settles: Record<string, Air[]> = {
-    lintgate: [{ lo: [0.8, 0, -16.5], hi: [17.4, 17, 16.5], n: 90, color: gold }],
+    lintgate: [{ lo: [0.8, 0.2, -1.4], hi: [17.4, 4.4, 9], n: 60, color: gold }],
     field: [{ lo: [-42, 1, -43], hi: [43, 26, 43], wind: [0.12, 0.05], n: 700, size: 2, color: gold }],
     thicket: [{ lo: [-21, 0, -21], hi: [21, 14, 21], n: 160, size: 1.2, color: gold }],
     walk: [{ lo: [-17.2, 0, -38], hi: [17.2, 14, 36], wind: [0, 0.1], n: 460, size: 1.9, color: gold }],
@@ -47,15 +47,12 @@ const gold = 0xffeccb,
     blowroom: [{ lo: [-22, 1, -22], hi: [22, 26, 22], n: 160, color: gold }],
   };
 const beams: Record<string, Beam[]> = {
-    lintgate: [[[-0.5, 13, 9], 17, 3, 0.1]],
     mill: [[[-17.2, 24.5, 8], 24, 2.6, 0.12], [[-17.2, 14.5, -8], 20, 2.4, 0.08]],
     ermineden: [[[-14, 18.8, -8], 18, 3.6, 0.16], [[7, 18.8, 9], 18, 3.6, 0.13]],
     pickerhall: [[[-15, 41, 6], 32, 2.4, 0.12], [[-15, 41, -2], 32, 2.4, 0.09]],
     belt: [[[8, 32, 11.4], 30, 2.8, 0.12], [[-8, 32, 11.4], 30, 2.8, 0.1]],
   },
   clear: Record<string, Beam[]> = {
-    lintgate: [[[-0.5, 13, 9], 19, 3.4, 0.2]],
-    field: [[[-43, 30, 24], 46, 4.4, 0.2], [[-43, 30, 8], 46, 4.4, 0.17], [[-43, 30, -8], 40, 4.4, 0.15], [[-6, 20, 43], 38, 5, 0.17], [[14, 19, 43], 38, 5, 0.15]],
     walk: [[[-17.4, 20, 10], 36, 3.4, 0.2], [[-17.4, 20, -6], 34, 3.4, 0.17], [[-4, 13, 39], 26, 4, 0.18]],
     thicket: [[[-21, 15, 8], 30, 3, 0.17]],
     mill: [[[-17.2, 24.5, 16], 34, 3, 0.26], [[-17.2, 24.5, 8], 34, 3, 0.26], [[-17.2, 24.5, 0], 30, 3, 0.22], [[-17.2, 14.5, -8], 22, 2.6, 0.2], [[-17.2, 6, 8], 14, 2.6, 0.2]],
