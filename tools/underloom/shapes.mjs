@@ -133,21 +133,24 @@ function survey(room, doors, solids) {
       const [x, z] = [(u + 0.5) / PX, (v + 0.5) / PX],
         i = Math.min(nx - 1, Math.floor((x / w) * nx)),
         k = Math.min(nz - 1, Math.floor((z / d) * nz));
-      for (let j = ny - 1; j >= 0; j--) {
-        if (!air[at(i, j, k)]) continue;
-        const from = mid(i, j, k);
-        if (!clear(from, p.set(ox - w / 2 + x, from.y, oz - d / 2 + z))) continue;
-        const g = solids.ray(p, DOWN, h + 2);
-        // A roof beam or the top of a wall is no ground. Nor is a cloud, but it has something under it further down.
-        if (!g || (j > 0 && air[at(i, j - 1, k)] && p.y - g.point.y > h / ny && !air[at(i, Math.max(0, Math.floor(((g.point.y - oy) / h) * ny)), k)])) break;
-        const y = g.point.y - oy,
-          name = Math.round(y);
-        ground[v * W + u] = y;
-        levels.set(name, (levels.get(name) ?? 0) + 1);
-        all++;
-        [lo, hi] = [Math.min(lo, y), Math.max(hi, y)];
-        break;
-      }
+      // From the air of its own square, or where that is rock, from the next one's.
+      const from = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [i + a, k + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < nx && b < nz);
+      let g = null;
+      for (let j = ny - 1; j >= 0 && !g; j--)
+        for (const [a, b] of from) {
+          if (!air[at(a, j, b)]) continue;
+          const c = mid(a, j, b);
+          if (!clear(c, p.set(ox - w / 2 + x, c.y, oz - d / 2 + z))) continue;
+          g = solids.ray(p, DOWN, h + 2);
+          break;
+        }
+      if (!g) continue;
+      const y = g.point.y - oy,
+        name = Math.round(y);
+      ground[v * W + u] = y;
+      levels.set(name, (levels.get(name) ?? 0) + 1);
+      all++;
+      [lo, hi] = [Math.min(lo, y), Math.max(hi, y)];
     }
   return {
     size: `${w} x ${h} x ${d}`,
