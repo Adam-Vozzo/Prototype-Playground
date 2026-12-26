@@ -3,6 +3,7 @@
  * as the house, and a red carpet that goes to the top. The second flight climbs straight at the window and the third crosses it, so that
  * whoever is under a step when the bell has gone sees what it was for.
  */
+import { Matrix4 } from 'three';
 import { blend, picture } from './dress';
 import { loft } from './comb';
 import { c, k, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
@@ -123,6 +124,23 @@ function panels(m: Mason, x0: number, x1: number, y0: number, y1: number, z: num
     const f = ring(0.24, 0.05);
     m.quad(f[0], f[1], f[2], f[3], { ...g, tint: c.shade(coat.tint!, 0.97) });
   }
+}
+/** Round a door in a wall's frame: blocks at its feet, two boards a side with a step between them, a head with a shelf on it. */
+function cased(m: Mason, d: { x: number; y: number; w: number; h: number }, coat: Coat) {
+  const g: Coat = { ...coat, solid: false, foot: 0, cell: 2 },
+    dim = { ...g, tint: c.shade(coat.tint!, 0.82) };
+  for (const q of [-1, 1]) {
+    const x = d.x + (q * d.w) / 2;
+    m.box(x + q * 0.12, d.y + 0.55, 0.17, 0.2, d.h - 0.45, 0.34, dim, 'nb');
+    m.box(x + q * 0.38, d.y + 0.55, 0.21, 0.34, d.h - 0.45, 0.42, g, 'nb');
+    m.box(x + q * 0.6, d.y + 0.55, 0.17, 0.1, d.h - 0.45, 0.34, dim, 'nb');
+    m.box(x + q * 0.34, d.y, 0.24, 0.66, 0.55, 0.48, { ...g, tint: c.shade(coat.tint!, 0.92) }, 'nb');
+  }
+  const top = d.y + d.h + 0.04;
+  m.box(d.x, top, 0.18, d.w + 1.24, 0.12, 0.36, dim, 'n');
+  m.box(d.x, top + 0.12, 0.2, d.w + 1.3, 0.36, 0.4, g, 'n');
+  m.box(d.x, top + 0.48, 0.25, d.w + 1.5, 0.08, 0.5, dim, 'n');
+  m.box(d.x, top + 0.56, 0.31, d.w + 1.7, 0.12, 0.62, g, 'n');
 }
 /**
  * One flight, with nothing between its treads but the day: thick boards on two bearers that run underneath, and the carpet over their noses.
@@ -264,19 +282,31 @@ export function stairwell(m: Mason, r: ShapeKit) {
 
   /* Its skirting, higher than a door for the likes of her: along the floor, and up beside every flight. */
   const board: Coat = { ...white, foot: 0.35 };
+  // Panels on it, a plinth at its foot that boots have been at, and a hollow under its rail.
+  const dado = (x: number, half: number) => {
+    panels(m, x - half + 0.03, x + half - 0.03, 0, 2.7, 0.2, white, { wide: 2.3, foot: 0.75 });
+    m.box(x, 0, 0.17, half * 2 - 0.03, 0.4, 0.34, { ...white, tint: 0xb09c88, foot: 0.4, solid: false }, 'nbt');
+    m.quad([x - half, 0.4, 0.34], [x + half, 0.4, 0.34], [x + half, 0.5, 0.26], [x - half, 0.5, 0.26], { ...white, solid: false });
+    m.quad([x - half, 2.56, 0.262], [x + half, 2.56, 0.262], [x + half, 2.7, 0.3], [x - half, 2.7, 0.3], { ...white, tint: 0xb4a088, solid: false });
+  };
   for (const s of ['n', 's', 'e', 'w'] as const)
     onWall(r, m, s, (long, doors) => {
       let a = -long;
       for (const d of [...doors.filter((q) => q.y < 3).sort((p, q) => p.x - q.x), { x: 1e3, w: 0 }]) {
         const b = Math.min(long, d.x - d.w / 2 - 0.1);
-        if (b - a > 0.4 && !(s === 'e')) m.box((a + b) / 2, 0, 0.1, b - a - (s === 'w' ? 0.7 : 0), 2.7, 0.2, board, 'nb'), m.box((a + b) / 2, 2.7, 0.14, b - a - (s === 'w' ? 0.7 : 0), 0.22, 0.32, { ...board, foot: 0 }, 'nb');
+        if (b - a > 0.4 && !(s === 'e')) m.box((a + b) / 2, 0, 0.1, b - a - (s === 'w' ? 0.7 : 0), 2.7, 0.2, board, 'nb'), m.box((a + b) / 2, 2.7, 0.14, b - a - (s === 'w' ? 0.7 : 0), 0.22, 0.32, { ...board, foot: 0 }, 'nb'), dado((a + b) / 2, (b - a) / 2 - (s === 'w' ? 0.35 : 0));
         a = d.x + d.w / 2 + 0.1;
       }
+      for (const d of doors) if (d.y < 0.5) cased(m, d, board);
     });
   for (const [s, y0] of [['w', 0], ['n', 8.5]] as const)
     onWall(r, m, s, () => {
       const f = (x: number, h: number, z: number): P => [x, y0 + ((x + 7) / 14) * 8.5 + h, z];
       m.quad(f(-6.6, 0.2, 0.24), f(7, 0.2, 0.24), f(7, 3, 0.24), f(-6.6, 3, 0.24), { ...board, solid: false });
+      m.with(new Matrix4().set(1, 0, 0, 0, 8.5 / 14, 1, 0, y0 + 4.25, 0, 0, 1, 0, 0, 0, 0, 1), () => {
+        panels(m, -6.6, 7, 0.2, 3, 0.265, white, { wide: 2.3, foot: 0.4 });
+        m.quad([-6.6, 2.86, 0.327], [7, 2.86, 0.327], [7, 3, 0.34], [-6.6, 3, 0.34], { ...white, tint: 0xb4a088, solid: false });
+      });
       m.quad(f(-6.6, 3, 0.34), f(7, 3, 0.34), f(7, 3.24, 0.34), f(-6.6, 3.24, 0.34), { ...board, foot: 0, solid: false });
       m.quad(f(-6.6, 3.24, 0.34), f(7, 3.24, 0.34), f(7, 3.24, 0), f(-6.6, 3.24, 0), { ...board, foot: 0, solid: false });
     });
@@ -428,15 +458,12 @@ export function stairwell(m: Mason, r: ShapeKit) {
         const to = Math.min(b, d.x - d.w / 2 - 0.5);
         if (to - from > 0.4) {
           m.box((from + to) / 2, y, 0.08, to - from, 2.3, 0.16, { ...board, solid: false }, 'nb');
+          panels(m, from + 0.03, to - 0.03, y, y + 2.3, 0.16, white, { wide: 1.9, foot: 0.5, rail: 0.26 });
           m.box((from + to) / 2, y + 2.3, 0.14, to - from, 0.24, 0.32, { ...board, foot: 0, solid: false }, 'n');
         }
         from = d.x + d.w / 2 + 0.5;
       }
-      for (const d of stop) {
-        const h = (d as { h: number }).h;
-        for (const q of [-1, 1]) m.box(d.x + q * (d.w / 2 + 0.26), y, 0.13, 0.5, h + 0.1, 0.26, { ...board, solid: false }, 'nb');
-        m.box(d.x, y + h + 0.1, 0.18, d.w + 1.5, 0.55, 0.36, { ...board, foot: 0, solid: false }, 'n');
-      }
+      for (const d of stop) cased(m, d, board);
     });
 
   // What catches one: string, tied by somebody who has seen it needed. One can look through it.
