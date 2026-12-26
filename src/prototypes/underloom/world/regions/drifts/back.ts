@@ -114,7 +114,8 @@ const vent: Shape = (m, r) => {
     R = 4.6,
     red: Coat = { tex: 'brick', tint: 0xa8685a, solid: 'stone', foot: 0.2 },
     wave = swell(r),
-    n = 20;
+    // A multiple of eight, so that a spoke runs into each corner: with twenty the floor went straight across them and left four holes.
+    n = 24;
   // The flue of the Dyeworks' boilers, with one floor of the mill let in round its lip.
   r.walls(red, { reveal: old });
   r.floor({ tex: 'slab', tint: 0x7a5a52, solid: 'stone' });
