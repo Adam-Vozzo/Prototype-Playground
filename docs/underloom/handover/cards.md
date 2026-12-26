@@ -7,10 +7,20 @@ Also: plan `world/plan/cards.ts`, sizes `world/plan/places.ts`, pieces `world/ki
 ## After the critic's walk, first part, 26 December
 
 - **Reading**. The talk begins on stepping over the brass line, no longer on the stair. First over the hero's shoulder, then the face among its cards; the portrait beside the words is its own. The camera keeps out of the gown in the fight.
-- **Yard**. A stack as high as a house has gone over between the two doors (`fallen` in `cliffs.ts`), so the way from one to the other goes round it, through the middle, under the green cloth it was bound in (`binding`). Its sides are closed with clips, or one could hop into the slots. A Shuttlejaw has its head in the offcuts, a Shears stands on the knife: both staged for the first visit (`staged` in the plan; marks `jaw`, `heron`). Under the cloth, the leaning sheet and the sheet over the two stacks the Shears can't stoop: it needs about 5.4 m of air. Whoever only runs gets through unhurt with both behind them.
+- **Yard**. A stack as high as a house has gone over between the two doors (`fallen` in `cliffs.ts`), so the way from one to the other goes round it, through the middle, under the green cloth it was bound in (`binding`). Its sides are closed with clips, or one could hop into the slots. A Shuttlejaw has its head in the offcuts, a Shears stands on the knife: both staged for the first visit (`staged` in the plan; marks `jaw`, `heron`). Under the cloth, the leaning sheet and the sheet over the two stacks the Shears can't stoop: it needs about 5.4 m of air.
 - **Holes**. A Linkman waits on the dark floor (mark `waits`) and leads to the corner behind the pier (`den`). He is civil until one is in that corner or close enough to touch.
 - **Chute**. One great heap in the far corner and a small one (`heap` in `cliffs.ts`: goes into the floor along its edge, stays high where it has a wall). The dots lie on its height. Nothing near the cage and the door.
 - Deckles and Punches still have no body and are not to be seen. The Snips in the Chain and the Storm Door cut lines and steal, they don't bite the hero.
+
+## After the critic's walk, second part, 26 December
+
+- **Light by room**. `regions/cards/palette.ts`, named in the plan: Ear plum, Canyon cool grey, Press copper, Yard rose, Holes blue, Stair sage, Last Card violet. The Index and the rest keep the shared `cards`. What says where to go is the same green cloth everywhere.
+- **Chain**. It moves on by exactly one link and stands one step (`xxx.xxx.`, `LINK.n` 8, `LINK.first`), so a link always halts at the brass plate, at 16 m, at 32 m and beside the upper deck. The ride is 12.9 s, was 25; the longest wait 3.4 s, was 6.8. After the Reader a blow stops it at the next halt, not between. `ascent` in `works.ts` is what one passes.
+- **Canyon**. A card stands with its back up over the way in from the leaves (`bowed` in `cliffs.ts`), and the Index's carpet comes out to it (`runner`). Both keep clear of the turning card at (-14, -4), which sweeps 8 m.
+- **Yard**. When one comes within 13 m the Shuttlejaw runs for mark `gap`, under the cloth, and waits there. Measured at a jog in a straight line: it lunges every time and comes within a metre; it caught 2 of 4 (1 of 4 with the start a little different). One sidestep is enough. Whoever sprints gets by with its jaws open beside them. A roll of card across the gap was tried and taken out: it climbs over that and misses more. Nothing follows into the Canyon.
+- **Holes**. `SPOTS` in `works.ts`: light on the floor from the foot of the lamp's stair to under the way out. No `m.lamp` there: the Linkman keeps away from real lamps.
+- **Last Card**. All the cards before it hang on the north and east walls, with fewer holes the higher one looks. Curtains, light and paper at the sewn door.
+- Weakest now: the Press is the same room in another colour. The Stair still opens between two dark stacks and its green cloth is pale in the haze.
 
 ## The Reader and the way out, 26 December
 
