@@ -129,10 +129,17 @@ export function westfray(m: Mason, r: ShapeKit) {
   way([[10, 0, 0.8], [4, 0, 1.6], [-2, 0, 2]], 5, 0xf4ccc0, { h: 0.5, hung, every: 2, bands: 4 });
   way([[s[0], -0.02, s[2] - 0.1], [s[0], -0.02, 14], [s[0] - 0.2, -0.02, 8], [-2, -0.02, 3.6]], 4.4, 0xe8c0c8, { h: 0.45, hung, every: 2, bands: 4 });
   way([[-4, -0.04, 2], [-7.2, -0.04, 0], [-8.6, -0.04, -1.2]], 4, 0xb48cbc, { h: 0.5, bands: 3 });
-  way([[w[0] + 0.1, 0, w[2]], [-18.4, 0, w[2]]], 4.4, 0x5c68a4, { h: 0.45, bands: 3 });
+  way([[w[0] + 0.1, 0, w[2]], [-18.4, 0, w[2]]], 4.4, 0xb4c8ff, { h: 0.45, bands: 3, top: { tex: 'roving', tint: 0xb4d0ff, glow: 0.56, solid: 'cloth' } });
+  // Its near edge is the palest thing out there: that is what one jumps for. What light there is comes off the lights beyond.
+  c.tube(m, [[-18.42, 0.02, w[2] - 2.3], [-18.36, 0.06, w[2]], [-18.42, 0.02, w[2] + 2.3]], 0.17, { tex: 'twist', tint: 0xe4f8ff, solid: false, cell: 99, glow: 0.95 }, { n: 6 });
+  for (let i = 0; i < 9; i++) {
+    const z = w[2] - 2.2 + i * 0.49;
+    m.quad([-18.22, -1.5 - (i % 3) * 0.3, z], [-18.22, -1.5 - (i % 3) * 0.3, z + 0.49], [-18.22, 0, z + 0.49], [-18.22, 0, z], { tex: 'threads', tint: 0xd0ecff, solid: false, double: true, sway: true, cell: 99, glow: 0.8 }, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+  }
+  m.lamp(-19.6, 2.4, w[2], 0xa8dcff, 9, 2.6);
   // Rag by rag towards the lights, each darker than the last.
-  way([[-10.7, 0.12, -1.6], [-13, 0.05, -2.6]], 3.4, 0x947cb8, { h: 0.4, hung, every: 1, bands: 2, cords: 1 });
-  way([[-15, 0.16, -4], [-16.6, 0.1, -4.8]], 3, 0x7470b0, { h: 0.4, hung, every: 1, bands: 2, cords: 1 });
+  way([[-10.7, 0.12, -1.6], [-13, 0.05, -2.6]], 3.4, 0xac90d8, { h: 0.4, hung, every: 1, bands: 2, cords: 1 });
+  way([[-15, 0.16, -4], [-16.6, 0.1, -4.8]], 3, 0x9c98e4, { h: 0.4, hung, every: 1, bands: 2, cords: 1 });
   for (let i = 0; i < tops.length; i += 2) {
     const [[lx, lz], [rx, rz]] = [tops[i], tops[i + 1]],
       q = 0.5 / Math.hypot(rx - lx, rz - lz);

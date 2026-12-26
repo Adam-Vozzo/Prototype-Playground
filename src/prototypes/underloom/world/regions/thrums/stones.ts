@@ -184,6 +184,31 @@ export function weights(m: Mason, r: ShapeKit) {
     if (i % 3 === 0) r.halo(x, h + 0.1, z, 0xffa040, 1.7, 0.5, 0.16);
   }
   for (const [x, z] of [[-6, 15.6], [-15.8, 4], [-15.8, -6]]) m.lamp(x, 0.9, z, 0xff9c48, 7, 2.2);
+  // Whoever sleeps here has hung up a few of their own, small ones, across the corner over the bed, with a light at each end; and there is something to put one's feet on.
+  {
+    const line = (t: number): P => [c.mix(-17, -9.6, t), 4.9 - Math.sin(t * Math.PI) * 1, c.mix(9.4, 17, t)];
+    c.tube(m, steps(0, 1, 14).map(line), 0.035, { tex: 'twist', tint: 0xffd8a8, solid: false, cell: 99, glow: 0.4 }, { n: 4 });
+    for (const [i, tint] of [0xffa468, 0xf4c458, 0xff7c54, 0x8cc8d8, 0xffb87c, 0xf46c5c, 0xf4d490].entries()) {
+      const [x, y, z] = line((i + 1) / 8),
+        l = 0.34 + ((i * 3) % 4) * 0.13,
+        s = 0.42 + ((i * 5) % 3) * 0.08;
+      m.bar([x, y, z], [x, y - l, z], 0.018, flat(0xffd8a8, 0.4), 3);
+      m.at(x, y - l - s * 0.5, z, -Math.PI / 4, () => c.tube(m, c.ring(0, 0, 0, s * 0.36, { up: true, n: 9 }), s * 0.17, { tex: 'clay', tint, solid: false, cell: 99, glow: 0.42 }, { n: 5, caps: false }));
+    }
+    for (const t of [0.02, 0.98]) {
+      const [x, y, z] = line(t);
+      m.bar([x, y, z], t < 0.5 ? [-17.5, y + 0.12, z] : [x, y + 0.12, 17.5], 0.07, { ...oak, solid: false }, 5);
+      c.turned(m, x, y - 0.7, z, [[0, 0.1], [0.08, 0.2], [0.4, 0.2], [0.5, 0.08]], 7, flat(0xffc868, 1.1), { caps: 'top' });
+      r.halo(x, y - 0.45, z, 0xffb050, 3, 0.6, 0.06);
+      m.lamp(x + (t < 0.5 ? 0.9 : 0), y - 0.6, z - (t < 0.5 ? 0 : 0.9), 0xffa858, 7, 2.6);
+    }
+    // A plaited mat, round after round.
+    for (const [q0, q1, tint] of [[0, 0.5, 0xf47c5c], [0.5, 0.95, 0xffd8a0], [0.95, 1.4, 0xd8586c], [1.4, 1.8, 0xf4b078]] as const)
+      for (let i = 0; i < 16; i++) {
+        const v = (n: number, q: number): P => [-10.6 + Math.cos((n / 8) * Math.PI) * q, 0.07, 13.4 - Math.sin((n / 8) * Math.PI) * q];
+        m.quad(v(i, q0), v(i, q1), v(i + 1, q1), v(i + 1, q0), { tex: 'roving', tint: c.shade(tint, i % 2 ? 1 : 0.9), solid: false, cell: 99, glow: 0.42 }, [[0, q0], [0, q1], [0.4, q1], [0.4, q0]]);
+      }
+  }
   // Under the gallery, where the lift comes up.
   k.light(m, r, 14, 9, 5.4, { drop: 3, size: 1.3, color: 0xffb868, power: 3.6, reach: 12, tint: 0x4c4468 });
   m.lamp(-14, 8.6, 0, 0xffa468, 22, 5);
