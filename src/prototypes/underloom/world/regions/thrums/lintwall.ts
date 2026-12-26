@@ -11,21 +11,59 @@ export function lintWall(r: Room, id: string, mark: Mark, w: number, h: number, 
     at = mark.at,
     n = new T.Vector3(Math.sin(mark.yaw), 0, Math.cos(mark.yaw)),
     part = r.m.part(() => {
-      const c: Coat = { tex: 'roving', tint: 0xc8a090, solid: 'cloth', cell: 1 };
-      r.m.box(0, 0, 0, w, h, 0.9, c, 'b');
-      // Stuffed: it bulges out of both sides, and over the top.
-      const puff = (x: number, y: number, q: number, s: number) => {
-        const tint = [0xe8ccb4, 0xdcbca8, 0xdcb8ac, 0xf0d8c0][Math.floor(r.rand() * 4)],
-          at = (i: number, j: number): [number, number, number] => {
-            const [a, up] = [(i / 9) * Math.PI * 2, (j / 3) * (Math.PI / 2)];
-            return [x + Math.cos(a) * Math.cos(up) * q * s, Math.max(0.01, y + Math.sin(a) * Math.cos(up) * q * 0.86), s * (0.4 + Math.sin(up) * q * 0.55)];
+      const c: Coat = { tex: 'roving', tint: 0xb89080, solid: false, cell: 99 };
+      r.m.clip(0, 0, 0, w, h, 0.9, 'cloth');
+      r.m.box(0, 0, 0, w - 0.3, h - 0.2, 0.7, { ...c, tint: 0x8c6860 }, 'b');
+      // Stuffed: tufts of it stand out on every side, over the top and round the ends, and no two are of the same coat.
+      const tuft = (x: number, y: number, z: number, way: [number, number, number], q: number, deep: number) => {
+        const n = new T.Vector3(...way).normalize(),
+          u = new T.Vector3(0, 1, 0).cross(n).lengthSq() < 0.01 ? new T.Vector3(1, 0, 0) : new T.Vector3(0, 1, 0).cross(n).normalize(),
+          v = n.clone().cross(u),
+          own = [0xead0ba, 0xdcc0ac, 0xd8b6aa, 0xf0deca, 0xcab4b0][Math.floor(r.rand() * 5)],
+          tint = new T.Color(own),
+          [turn, odd] = [r.rand() * 6, r.rand() * 9],
+          far = (a: number) => q * (1 + 0.08 * Math.sin(a * 2 + odd) + 0.05 * Math.sin(a * 3 + odd * 2)),
+          at = (i: number, j: number) => {
+            const [a, up] = [(i / 13) * Math.PI * 2, (j / 4) * (Math.PI / 2)],
+              [flat, high] = [Math.cos(up) * far(a), Math.sin(up)],
+              // Across it and along it, as its hairs lie: they bend over with it.
+              [across, along] = [Math.cos(a + turn) * flat, Math.sin(a + turn) * flat],
+              p = new T.Vector3(x, y, z).addScaledVector(u, Math.cos(a) * flat * 1.15).addScaledVector(v, Math.sin(a) * flat).addScaledVector(n, high * deep - 0.06),
+              // Dark where it goes in, and here and there along a parting.
+              k = (0.4 + 0.6 * Math.min(1, high * 1.4)) * (0.9 + 0.1 * Math.sin(across * 7 + along * 2 + odd));
+            return { p: [p.x, Math.max(0.01, p.y), p.z] as [number, number, number], n: n.clone().multiplyScalar(0.35 + high).addScaledVector(u, Math.cos(a) * Math.cos(up)).addScaledVector(v, Math.sin(a) * Math.cos(up)).normalize().toArray() as [number, number, number], t: tint.clone().multiplyScalar(k).getHex(), uv: [across * 0.55 + Math.sin(along * 2.2) * 0.12 + odd, along * 0.4 + odd] as [number, number] };
           };
-        for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) r.m.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), { ...c, tint, solid: false, cell: 99 });
+        for (let i = 0; i < 13; i++)
+          for (let j = 0; j < 4; j++) {
+            const four = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+            r.m.quad(four[0].p, four[1].p, four[2].p, four[3].p, c, [four[0].uv, four[1].uv, four[2].uv, four[3].uv], { nor: four.map((f) => f.n), tint: four.map((f) => f.t) });
+          }
+        return own;
       };
-      const [nx, ny] = [Math.round(w / 0.95), Math.round(h / 0.85)];
+      // Hairs off every one of them, or it would be a wall of stones.
+      const hair = (x: number, y: number, z: number, s: number, yaw: number, tint: number) => r.m.card(x, y, z, s * 2.4, s, yaw, { tex: 'fluff', tint, solid: false, cell: 99 });
+      const [nx, ny] = [Math.round(w / 0.95), Math.round(h / 0.85)],
+        some = (k: number) => (r.rand() - 0.5) * k;
       for (const s of [-1, 1])
         for (let j = 0; j < ny; j++)
-          for (let i = 0; i < nx; i++) puff(((i + 0.5 + (j % 2 ? 0.25 : -0.25)) / nx - 0.5) * w + (r.rand() - 0.5) * 0.2, ((j + 0.5) / ny) * h + (r.rand() - 0.5) * 0.16, 0.62 + r.rand() * 0.16, s);
+          for (let i = 0; i < nx; i++) {
+            const [x, y, q] = [((i + 0.5 + (j % 2 ? 0.25 : -0.25)) / nx - 0.5) * w * 0.94 + some(0.24), ((j + 0.5) / ny) * h + some(0.2), 0.62 + r.rand() * 0.2];
+            const own = tuft(x, y, s * 0.38, [some(0.5), some(0.4), s], q, 0.42 + r.rand() * 0.2);
+            // From behind its upper rim, so that they stand up between it and the next.
+            for (const k of [-0.42, 0.42]) hair(x + k * q, y + q * 0.36, s * (0.62 + r.rand() * 0.08), 0.46 + r.rand() * 0.16, some(0.7), own);
+          }
+      for (const s of [-1, 1])
+        for (let j = 0; j < ny; j++) {
+          const y = ((j + 0.5) / ny) * h + some(0.2);
+          const own = tuft(s * (w / 2 - 0.34), y, some(0.1), [s, some(0.4), some(0.3)], 0.5 + r.rand() * 0.08, 0.5 + r.rand() * 0.1);
+          hair(s * (w / 2 + 0.12), y + 0.25, some(0.2), 0.45 + r.rand() * 0.15, Math.PI / 2 + some(0.6), own);
+          hair(s * (w / 2 + 0.05), y - 0.05, some(0.3), 0.4 + r.rand() * 0.15, some(0.5), own);
+        }
+      for (let i = 0; i < nx; i++) {
+        const x = ((i + 0.5) / nx - 0.5) * w * 0.94 + some(0.2);
+        const own = tuft(x, h - 0.1, some(0.16), [some(0.4), 1, some(0.4)], 0.5 + r.rand() * 0.12, 0.36 + r.rand() * 0.16);
+        for (const z of [-0.3, 0.3]) hair(x + some(0.3), h + 0.12, z, 0.5 + r.rand() * 0.2, some(0.6), own);
+      }
     }, true);
   r.m.place(part, at.x - o.x, at.y - o.y, at.z - o.z, mark.yaw);
   let give = 0,
