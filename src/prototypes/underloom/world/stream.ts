@@ -441,6 +441,15 @@ export class World {
     // What can be seen from the first step on. It needn't be there, but it would be a pity.
     await until(() => placed.doors.every((d) => !airy(d) || ready(this.atlas.across(d, id))), [0.8, 1], patience);
     if (far) this.building = await far;
+    // Where the world outside can be seen, it has to be there at the first look: without it the road hangs over bare sky.
+    if (this.sites.get(id)?.far || placed.plan.open) {
+      this.works.prepare(); // it is dressed in sheets the workers paint
+      const all = () => {
+        for (const t = performance.now(); this.building && performance.now() - t < 30; ) this.view();
+        return !this.building;
+      };
+      await until(all, [0.9, 1], 10_000);
+    }
     this.hurry = false;
     this.bound = null;
     if (this.gone || game.signal.aborted) return;
