@@ -135,6 +135,13 @@ const hop = (i) => async (d) => {
 const quay = [[14, 12, 11], [17, 14, 4.6], [17, 16, -2.4], [17, 18, -9.6], [11, 20, -13], [4.4, 22, -13], [-2.4, 24, -13], [-10.6, 25.4, -13], [-13, 25.4, -12.4], [-17, 26, -10.6], [-17, 26, -5], [-17, 26, 0.3]];
 
 export default {
+  'thrums.combings': {
+    // Up the broken teeth and the blankets, by the rope to the back of the comb, and along that. By itself it would climb the folds of the blankets.
+    'th-1>th-2': [
+      [-9.2, 0, 1.5], [-10.4, 0, -2.4], [-12.2, 1.1, -5], [-10.5, 2.3, -5], [-8.6, 3.6, -5], [-4.9, 4.9, -5], [0.2, 4.9, -3], [3.6, 4.9, -3.4], [5.5, 6.35, -3.4], [9.2, 7.6, -1.8],
+      [10, 12.6, -1.4, 'climb'], [10.75, 11.85, 0.7], [12.1, 13.2, 3.4], [12.1, 13.2, 16.6],
+    ],
+  },
   'thrums.knot': {
     // Up one cord the Snarl has let go of, and over to the other. Until then they are part of the Snarl.
     'th-3>th-4': [
