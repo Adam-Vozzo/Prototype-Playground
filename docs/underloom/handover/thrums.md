@@ -66,7 +66,7 @@ After each: four pictures (enter, turn, rest, leave), write the weakest thing do
 ## Where it stands
 - **Walkable, all 18**, every door reached (`through.js`, real input; Heap to Toll Road last driven after furnishing). **Finished to the bar: none.** Nearest: Knot, Slipway, Toll Road. Made anew and waiting to be judged: all of the other half (Ropewalk, Landing, Fringe, Gallery, Long Drop, Runoff, Weights, Garden, Bell Pull, West Fray, Warrens, Jaw Run).
 - `room.mjs`: nothing wrong in 18. `pink.mjs`: nothing bare; thin edges in tollroad 23 m, westfray 20 m (awning at (6, 4.4, 0.6), 0.2 thick, make it 0.6), fringe 4 m, stair 2 m.
-- **Broken or unproved for the walking driver:** ropewalk `th-patch-bob` (way: from the road at about (-15.3, 35.3, 5.6) with catch by the ring (-4.2, 31, 4.4) to the bob's cap (0, 25.8, 6.4)); gallery `th-pin-gallery` (needs its way by the rings written down, hoard at (21, 15, 5)); combings `th-lint-1` and stair `th-page-stair` "aren't there" at once on arrival, probably asked before the live half has laid them.
+- **Every door and thing, once with each stitch the plan promises and no other** (`checks/needs.js`, 27 December): all go, also with a jump 0.3 m lower, but `th-spool-garden`: the rims of cups 2 to 3, 5 to 6 and 8 to 9 in the Garden are 2.85 m apart (the others 2.1), and catch alone has 0.1 m to spare there. Put the cups in even steps of 2.15 (`cup(i)`).
 - **Never tried from end to end by me:** the Snarl fight, lifting th-hatch, the dr-road scene, item dy-14, the small Tangle by the Runoff.
 
 ## What I was in the middle of
