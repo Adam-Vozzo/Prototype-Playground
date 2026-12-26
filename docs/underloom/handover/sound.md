@@ -6,9 +6,12 @@
 
 **How to work on it.** `node tools/underloom/listen.mjs bank` lists every sound with length and loudness; `node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/audio.js` puts all of them through the game's own player into a file nobody hears and checks that they can be heard, don't clip and end; with `--query part=wind`, that five minutes of the opening's wind never repeat.
 
-**The great opponents.** Until 27 December none of them made a sound of its own: `boss.<id>.*` was asked for and didn't exist. Now the Snarl, Mr Snell and the Treadler have voices (`audio/bank/foes.ts`); the other nine are still silent. A warning is one sound, named after the move (`boss.<id>.tell` is no longer asked for), made at the exact length of that move and cut off if the move is. Its gesture says what to do, the same for everybody (`audio/bank/warn.ts`): a slide up, jump; a fluttering slide down, duck; knocks closing up, get away; a breath, get behind; a tock, strike now. To give the next one a voice: a `Throat`, a table of its moves, and the eight other words. `Fight` asks for all of them as soon as its room stands, and doesn't wake anybody until they are there (two seconds at most).
+**The great opponents** all have a voice since 27 December: `boss.<id>.*`, twelve times. **To change what one of them is like, change its line in `audio/bank/dials.ts`** (higher or lower, louder, darker, rougher), run `listen.mjs fights` and press the buttons. What it is made of is its `Throat` in `foes.ts` (Snarl, Snell, Treadler), `foes2.ts` (Straw Man, Carder, Dowager, Murrey) or `foes3.ts` (Provost, Reader, Tinea, Kite, Pike).
 
-* `node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/voices.js --query "who=snarl"`: is anything asked for that nobody has made? With `part=loud`: 6 dB over music and room at 10 m, nothing clips, nothing lasts too long. With `part=ready`: is it all there in time, and what does that cost?
+A warning is one sound, named after the move (`boss.<id>.tell` is no longer asked for), made at the exact length of that move and cut off if the move is. Its gesture says what to do, the same for everybody (`audio/bank/warn.ts`): a slide up, jump; a fluttering slide down, duck; knocks closing up, get away; a breath, get behind; two notes meeting, come in close; a pull and a tock, strike now. A move that costs two hearts is an octave lower, with weight. One name has one gesture, so a move must have the same first answer in every phase. Nothing else may sound like a warning while one lasts: a noise that belongs to it goes into it (`with`), it isn't played on top by the body. `Fight` asks for all of them as soon as its room stands, and doesn't wake anybody until they are there (two seconds at most). A sound the body plays by itself stands in `also` in `bosses/landing.ts`, so that it is ready too.
+
+* `node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/voices.js --query "who=snarl"`: is anything asked for that nobody has made? With `part=loud`: 6 dB over music and room at 10 m, nothing clips, nothing lasts too long. With `part=ready`: is it all there in time, and what does that cost? With `slow=1.6`: does it still fit when the player has asked for longer warnings?
+* `node tools/underloom/firefox.mjs --only firefox --check tools/underloom/checks/voices.js --query part=live`: does a warning reach the loudspeaker in Firefox, and how soon? (`part=loud` needs Chromium.)
 * `node tools/underloom/listen.mjs fights`: a page to listen to and a sheet of pictures for each, in `out/fights/`, with the small sounds of the first hour and all the blows besides; fails if a warning's shape doesn't fit the move's first answer.
 * `audio/synth.ts` and `audio/music.ts` are what the game sounded like before the bank. Nothing uses them any more; they can go.
 
@@ -18,12 +21,6 @@
 
 **Sounds that go on for minutes** may have a `stray` on their card (`audio/stray.ts`): the strip that goes round is even, and gusts, brightness and pitch are made up as it goes, so there is nothing to learn. So far only `wind`.
 
-**Still silent** (asked for, not made), found by writing down every name in scripted fights and on the way from the opening to the town, and by reading the code for the rest:
-
-| Where | Names |
-|---|---|
-| Straw Man, Carder, Dowager, Provost, Murrey, Reader, Tinea, Kite, Pike | `boss.<id>.` `wake` `hurt` `armour` `down` `turn` `end` `settle`, and every move's own name |
-| in those fights besides | `carder.draw` `carder.arm-off` `shears.whet` `card-flip` `crate-smash` `line-taut` |
-| a scene in the Drifts, a machine in the Cards | `crate-break` `level` |
+**Still silent:** no name that the game asks for, as far as scripted fights, the way from the opening to the town and a reading of the code show. The second bouts don't exist yet; the plan wants the Provost's to be without any sound, and as things are its warnings would sound there too.
 
 **Never done:** nobody has *listened*. Every judgement so far is from numbers and curves. On a machine with speakers that is the first thing: play the opening with your eyes shut. Then: does every region have one sound of its own that one would know blind? Does the Beat, which people must dance to, feel like a pulse? Is there silence anywhere?

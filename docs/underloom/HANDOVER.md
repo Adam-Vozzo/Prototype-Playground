@@ -27,7 +27,7 @@ A room goes through three states: it stands, it dances, it sings (bar.md). **All
 | Ways | `plan.mjs` says nobody can get stuck; every room's doors are walked by a script; whoever gets somewhere early can get out again | a person, beyond the town and what lies near it |
 | The first hour | from waking to the trapdoor a script that follows only what it sees arrives; doors on the way hold nothing up; it runs in Firefox | the owner hasn't said whether the start feels slow |
 | Opponents | all twelve can be won in their real rooms by a script; the Treadler, the Reader, the Provost and the Old Kite have bodies one can look at close by | the others are being remade or mended one at a time; second bouts aren't built |
-| Sound | every blow is heard where it lands; three opponents have warnings that say what to do | the other nine; **no person has listened to any of it** |
+| Sound | every blow is heard where it lands; all twelve opponents have warnings that say what to do | **no person has listened to any of it** |
 | Story | opening, people, errands, three endings, credits | nobody has read it from end to end while playing |
 
 ## What to do, in order
