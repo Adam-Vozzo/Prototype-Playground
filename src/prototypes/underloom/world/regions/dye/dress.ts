@@ -41,6 +41,8 @@ export function mixingDress(m: Mason, r: ShapeKit) {
     const dye = z < -7 ? 'blue' : z < 9 ? 'yellow' : 'red';
     d.paddle(m, -9.4, low ? 1.2 : 3.6, z, 11, { yaw: Math.PI / 2, lean: low ? 0.62 : 0.5, dye });
     turned(m, -3.2, 11.3, z, [[0, 0.5], [0.6, 0.5]], 10, deco(iron));
+    // The arm it goes round on.
+    m.bar([-3.2, 11.6, z], low ? [-3.15, 9.7, z] : [-5.3, 11.4, z], 0.11, iron, 6);
   }
   m.bar([-3.2, 11.6, -17.4], [-3.2, 11.6, 19], 0.16, shaft, 8);
   // Work: racks of jars, skeins to dry, a crane with the next bale on it, and the barrels everybody stands on to see in.

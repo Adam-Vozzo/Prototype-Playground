@@ -51,8 +51,8 @@ export const redroom: Shape = (m, r) => {
   for (const s of ['n', 'w'] as const) far[s].band(arcade([-23, -13, -3, 7, 17], 1.7, 3, 6.6, 11), dim(s, 0.36), 4);
 
   // The vaults go up out of the light, and the four piers stand in front of it.
-  roof(m, r, 15.4, { coat: { ...stone, tint: dark(0xaab0aa, 0.7), foot: 0, cell: 4 }, paint: (x, y, z) => ({ tint: blend(tone(x, y - 3, z), dark(0xb4bab4, 0.8), 0.35), glow: low ? 0.5 : 0.35 }) });
-  piers(m, r, 15.4, () => 0, { coat: { ...stone, tint: dark(0xa8aea8, 0.62), glow: low ? 0.12 : 0 } });
+  const vault = roof(m, r, 15.4, { coat: { ...stone, tint: dark(0xaab0aa, 0.7), foot: 0, cell: 4 }, paint: (x, y, z) => ({ tint: blend(tone(x, y - 3, z), dark(0xb4bab4, 0.8), 0.35), glow: low ? 0.5 : 0.35 }) });
+  piers(m, r, 15.4, () => 0, { coat: { ...stone, tint: dark(0xc4c8c2, 0.42), glow: low ? 0.12 : 0.03 } });
 
   /* In at the top, and down along two walls to a floor with nothing on it. */
   const o = { coat: { ...stone, tint: dark(0xbcc1ba), cell: 4 }, top: { ...pale, tint: dark(0xc3c6bf, 0.4), cell: 4 } };
@@ -107,5 +107,5 @@ export const redroom: Shape = (m, r) => {
     r.halo(X, 0.4, Z, RED, 6, 0.2, 0.06);
     r.mist(X, 0.1, Z, 26, 8, 26, 0xff4a30, 0.012);
   }
-  redWork(m, r);
+  redWork(m, r, vault);
 };

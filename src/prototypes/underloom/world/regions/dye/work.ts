@@ -148,9 +148,17 @@ export function waxWork(m: Mason, r: ShapeKit) {
   void r;
 }
 /** The Red Room: everything hangs high or stands by the walls, because of what goes on in the middle. */
-export function redWork(m: Mason, r: ShapeKit) {
+export function redWork(m: Mason, r: ShapeKit, vault: (x: number, z: number) => number) {
   const low = drained(r);
-  for (const [x, z, long, w] of [[-10, -4, 6.4, 3], [-10, 6, 5.4, 2.4], [6, -6, 5.8, 3], [6, 7, 7, 2.4], [-2, 13, 6, 3.4], [-2, -13, 5.2, 2.8]] as const) d.bolt(m, x, 16.4, z, w, long, { dye: 'red', yaw: x === -2 ? 0 : Math.PI / 2, tint: low ? 0xe4dccf : shade(0x4c1a20, 0.8 + (long % 1) * 0.4), wet: true, back: long * 0.7 });
+  for (const [x, z, long, w] of [[-10, -4, 6.4, 3], [-10, 6, 5.4, 2.4], [6, -6, 5.8, 3], [6, 7, 7, 2.4], [-2, 13, 6, 3.4], [-2, -13, 5.2, 2.8]] as const) {
+    const along = x === -2;
+    d.bolt(m, x, 16.4, z, w, long, { dye: 'red', yaw: along ? 0 : Math.PI / 2, tint: low ? 0xe4dccf : shade(0x4c1a20, 0.8 + (long % 1) * 0.4), wet: true, back: long * 0.7 });
+    // Every pole on two irons out of the vault.
+    for (const s of [-1, 1]) {
+      const [a, e] = along ? [x + s * (w / 2 + 0.3), z] : [x, z + s * (w / 2 + 0.3)];
+      if (vault(a, e) > 16.6) m.bar([a, 16.4, e], [a, vault(a, e) + 0.1, e], 0.05, iron, 5);
+    }
+  }
   // Aprons on pegs, one for each of the prentices she used to have, and one peg lower than the rest.
   along(m, r, 'e', () => {
     for (let i = 0; i < 9; i++) {

@@ -48,7 +48,7 @@ const animals = (r: Room, more: Record<string, V3[]> = {}) => {
 const rooms: Lives = {
   async ventfoot(r) {
     bed(r);
-    pools(r, 7, 0.72);
+    pools(r, 7, 0.86);
     snow(r, [0, 0, 0], { wide: 4.7, top: 27, low: 1.6 });
     await animals(r);
   },

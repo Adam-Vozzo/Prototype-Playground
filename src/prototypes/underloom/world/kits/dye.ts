@@ -151,10 +151,12 @@ export function bolt(m: Mason, x: number, y: number, z: number, w: number, long:
     total = long + back,
     R = 0.14,
     nv = Math.max(6, Math.round(total / 2)),
+    // One row of it always lies on the pole, or it hangs under it in the air.
+    top = Math.max(1, Math.min(nv - 1, Math.round((nv * long) / total))),
     deep = o.stiff ? 0.1 : 0.2;
   m.at(x, y, z, o.yaw ?? 0, () => {
     drape(m, Math.max(3, Math.round(w / 0.8)), nv, (u, v) => {
-      const s = v * total, // from the front hem up, over, and down behind
+      const s = v * nv <= top ? (long * v * nv) / top : long + (back * (v * nv - top)) / (nv - top), // from the front hem up, over, and down behind
         dn = s < long ? long - s : s - long,
         side = s < long ? 1 : -1,
         k = Math.min(1, dn / 3),
