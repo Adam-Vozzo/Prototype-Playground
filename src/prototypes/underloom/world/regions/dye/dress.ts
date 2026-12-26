@@ -40,8 +40,9 @@ export function mixingDress(m: Mason, r: ShapeKit) {
     beam(m, [-3.02, 7, z + 1.1], [-3.02, 11.5, z], 0.34, 0.34, { ...d.bears.wood, cell: 4 });
     const dye = z < -7 ? 'blue' : z < 9 ? 'yellow' : 'red';
     // With the vat empty they have gone down on their blades and lean there, as oars do against a boathouse.
-    d.paddle(m, low ? -7.3 : -9.4, low ? 0.03 : 3.6, z, 11, { yaw: Math.PI / 2, lean: low ? 0.385 : 0.5, dye });
-    if (low) m.box(-7.12, 0, z, 0.34, 0.16, 2.3, { ...d.bears.wood, cell: 4 }, 'b');
+    d.paddle(m, low ? -5.5 : -9.4, low ? 0.03 : 3.6, z, 11, { yaw: Math.PI / 2, lean: low ? 0.238 : 0.5, dye });
+    // On the dry stones, clear of the puddles, and a sill in front of the foot so that it can't slide.
+    if (low) m.box(-5.73, 0, z, 0.34, 0.24, 2.6, { ...d.bears.wood, cell: 4 }, 'b');
     turned(m, -3.2, 11.3, z, [[0, 0.5], [0.6, 0.5]], 10, deco(iron));
     // The arm it goes round on.
     m.bar([-3.2, 11.6, z], low ? [-3.15, 9.7, z] : [-5.3, 11.4, z], 0.11, iron, 6);
