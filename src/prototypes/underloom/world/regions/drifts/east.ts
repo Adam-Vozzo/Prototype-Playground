@@ -319,7 +319,7 @@ function wake(m: Mason, top: Ground) {
   for (let i = 0; i < n; i++)
     for (let j = 1; j < across.length; j++) {
       const [e, f] = [across[j - 1], across[j]];
-      m.quad(at(i, f), at(i, e), at(i + 1, e), at(i + 1, f), { ...k.floor, tint: 0xfaf8ff, cell: 99 }, undefined, [face(i, f), face(i, e), face(i + 1, e), face(i + 1, f)]);
+      m.quad(at(i, f), at(i, e), at(i + 1, e), at(i + 1, f), { ...k.floor, tint: 0xfaf8ff, cell: 99 }, undefined, { nor: [face(i, f), face(i, e), face(i + 1, e), face(i + 1, f)] });
     }
   // Plates of crust, stood on edge.
   for (let i = 5; i < n - 1; i++)
