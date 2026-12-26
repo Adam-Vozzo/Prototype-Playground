@@ -146,9 +146,18 @@ function* threads(b: Brush) {
       }
   // Four rows of heddles, wires with an eye, from the frames down to the threads they lift.
   for (const [z, top, low] of [[48, 128, 58], [57, 130, 40], [66, 126, 30], [76, 130, 30]]) {
-    b.threads([x0, low, z], [x1, low, z], [x1, top, z], [x0, top, z], 2, 0.13, 0xb9b3a4, 0.8);
-    for (const h of [low, top]) b.box(x0, h - 0.7, z - 0.5, x1, h + 0.7, z + 0.5, { tex: 'iron', tint: 0x8a8478 });
-    for (const x of [x0 + 8, -30, 14, x1 - 8]) b.tube([x, top, z], [x, 138.4, z], 0.22, 0.22, 4, strap);
+    // The West Window sits on the last three frames. Their east ends
+    // step down under its sill to clear the opening at ha-17.
+    // The first frame meets the floor of the Confessional, then the Nave.
+    const bays = z === 48 ? [[x0, 17, top], [17, 41, 126], [41, x1, 107]] : [[x0, 9, top], [9, x1, 107]];
+    const iron = { tex: 'iron', tint: 0x8a8478 };
+    b.box(x0, low - 0.7, z - 0.5, x1, low + 0.7, z + 0.5, iron);
+    for (const [i, [a, c, h]] of bays.entries()) {
+      b.threads([a, low, z], [c, low, z], [c, h, z], [a, h, z], 2, 0.13, 0xb9b3a4, 0.8);
+      b.box(a, h - 0.7, z - 0.5, c, h + 0.7, z + 0.5, iron);
+      if (i) b.box(a - 0.5, h + 0.7, z - 0.5, a + 0.5, bays[i - 1][2] - 0.7, z + 0.5, iron);
+    }
+    for (const x of [x0 + 8, -30, 8]) b.tube([x, top, z], [x, 138.4, z], 0.22, 0.22, 4, strap);
   }
   yield;
 }
