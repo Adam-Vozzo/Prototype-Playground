@@ -66,7 +66,37 @@ export const undercroft: Shape = (m, r) => {
   for (const x of [-21, -14.5, -6.6]) hanger(m, [x, 8, 22.4], [x, 0, 23.4]);
   for (const z of [-12.6, 5]) hanger(m, [-23.4, 16.6, z], [-23.4, 0, z]);
   joistFloor(m, 15.5, 0, -2, 17, 44, { top: { ...boards, tint: 0x98866a } });
-  for (const z of [-20, -9, 4, 15]) for (const x of [10.6, 17.4]) hanger(m, [x, 4, z], [x, 0, z], { r: 0.06 });
+  // The rail bears on four transverse timbers. Each pair of rods picks up one floor beam.
+  const oak = { ...timber, solid: false as const }, shoe = { ...iron, solid: false as const };
+  for (const z of [-20, -9, 4, 15]) {
+    m.box(14, 3.56, z, 9.4, 0.46, 0.62, oak);
+    m.box(15.5, -0.634, z, 17.34, 0.5, 0.64, oak);
+    for (const x of [10.6, 17.4]) {
+      hanger(m, [x, 4, z], [x, 0, z], { r: 0.105, clamp: 0.61 });
+      for (const y of [-0.03, 3.28]) m.box(x, y, z, 0.68, 0.34, 0.59, shoe, 'b');
+      for (const sign of [-1, 1]) beam(m, [x, 2.58, z], [x + sign * 1.14, 3.68, z], 0.28, 0.32, oak);
+    }
+  }
+  // Tarred gunwales and heavy rope fenders. Leave the bridge, the broken bridge and every door open.
+  for (const [x, a, b] of [[7, -24, 20], [-6, -13, 24]]) {
+    m.box(x, -0.62, (a + b) / 2, 0.35, 0.57, b - a, oak);
+    for (const z of [a + 0.7, -3, 1, 8.2, 11, b - 0.7]) {
+      m.box(x, -0.634, z, 0.45, 1.28, 0.51, oak);
+      m.box(x, 0.37, z, 0.51, 0.14, 0.56, shoe);
+      tube(m, ring(x, 0.09, z, 0.4, { n: 20, turns: 2, rise: 0.22 }), 0.085, { ...hawser, solid: false }, { n: 5 });
+    }
+    for (const [lo, hi] of [[a + 0.7, -3], [1, 8.2], [11, b - 0.7]]) {
+      tube(m, sag([x, 0.41, lo], [x, 0.41, hi], 0.24, 10), 0.083, { ...hawser, solid: false }, { n: 5 });
+    }
+  }
+  for (const [x, z, w] of [[15.5, 19.94, 17], [-15, -12.94, 18]]) {
+    m.box(x, -0.65, z, w, 0.73, 0.46, oak);
+    for (const sign of [-1, 1]) m.box(x + sign * (w / 2 - 1), -0.634, z, 0.45, 0.89, 0.57, shoe);
+  }
+  // The spare hawsers are laid flat between the pairs of rods.
+  for (const [x, z] of [[16.2, 15], [18.7, -9], [9.4, -20], [-8, -11.8]]) {
+    tube(m, ring(x, 0.11, z, 0.92, { n: 40, turns: 3, rise: 0.56 }), 0.115, { ...hawser, solid: false }, { n: 6 });
+  }
   portal(m, d['th-hatch'], timber, { side: 0.8, over: 0.8 });
   portal(m, d['cr-waiter'], timber, { side: 0.8, over: 0.8 });
   portal(m, d['dr-wool'], timber, { side: 0.8, over: 0.8 });
@@ -79,6 +109,10 @@ export const undercroft: Shape = (m, r) => {
     beam(m, [a[0] + 0.04, a[1] - 0.05, a[2]], [b[0] - 0.04, b[1] - 0.05, b[2]], 2.2, 0.1, { ...boards, tint: i % 3 ? boards.tint : 0x8e7a5e, cell: 9 });
   }
   for (const s of [-1.1, 1.1]) {
+    for (const x of [-6.1, 7.1]) {
+      m.box(x, -0.37, -1 + s, 0.3, 1.54, 0.3, oak);
+      m.box(x, 0.88, -1 + s, 0.38, 0.2, 0.38, shoe);
+    }
     tube(m, slack.map(([x, y, z]): P => [x, y - 0.12, z + s]), 0.09, deco({ ...hawser, solid: false }), { n: 5, caps: false });
     tube(m, slack.map(([x, y, z]): P => [x, y + 0.95 - (Math.abs(x) < 4 ? 0.12 : 0), z + s]), 0.05, deco({ ...hawser, solid: false }), { n: 4, caps: false });
     for (let i = 1; i < slack.length - 1; i += 2) m.bar([slack[i][0], slack[i][1], slack[i][2] + s], [slack[i][0], slack[i][1] + 0.85, slack[i][2] + s], 0.03, deco({ ...hawser, solid: false }), 3);
