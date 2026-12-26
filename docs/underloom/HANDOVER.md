@@ -25,7 +25,7 @@ A room goes through three states: it stands, it dances, it sings (bar.md). **All
 | | Stands | Not yet |
 | --- | --- | --- |
 | Rooms | all 156, streamed, with doors, items, beds | none signed off; about twenty near the look |
-| Ways, walked by a scripted hero | Thrums, Mothwood, Crown, Roll; most of the Creel, Drifts, Harness and Dyeworks; the whole road in [road.md](handover/road.md) | the Treadles (half never walked), town to the Harness climb, and the stuck places listed on each region's page |
+| Ways, walked by a scripted hero | from the first bed to the last room: 144 rooms, 254 of 272 ways, 54 minutes on foot without stopping, fights or talk ([road.md](handover/road.md)) | 18 ways, first the climb from the town to the mooring; 32 of 113 things to pick up; `tacking`, which is given in talk; a person, anywhere |
 | Bosses | eleven, each won in its real room by a script | no rhythm (moves are drawn by lot); peaceful endings untried; second bouts not built |
 | Animals | about twenty-two kinds, with behaviour | seven are words only; no first meeting is staged anywhere |
 | Story | opening, people, errands, three endings, credits | the scenes after each great fight have never been watched |
