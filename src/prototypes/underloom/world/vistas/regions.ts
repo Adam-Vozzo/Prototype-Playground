@@ -191,16 +191,16 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string) => number, spans:
   }
 }
 
-/** The plain wall. */
-function plain(b: Brush, R: Rooms, x: Box, side: Side, mat: Mat, out = 0.06) {
+/** Meet on the box edges. Pushing each face out on its own leaves a slit of sky at every corner. */
+function plain(b: Brush, R: Rooms, x: Box, side: Side, mat: Mat) {
   const { lo, hi } = x;
   for (const [p, q, s, t] of R.side(x, side)) {
-    if (side === 's') b.box(p, s, 0, q, t, hi[2] + out, mat, 's');
-    if (side === 'n') b.box(p, s, lo[2] - out, q, t, 0, mat, 'n');
-    if (side === 'e') b.box(0, s, p, hi[0] + out, t, q, mat, 'e');
-    if (side === 'w') b.box(lo[0] - out, s, p, 0, t, q, mat, 'w');
-    if (side === 't') b.box(p, 0, s, q, hi[1] + out, t, mat, 't');
-    if (side === 'b') b.box(p, lo[1] - out, s, q, 0, t, mat, 'b');
+    if (side === 's') b.box(p, s, 0, q, t, hi[2], mat, 's');
+    if (side === 'n') b.box(p, s, lo[2], q, t, 0, mat, 'n');
+    if (side === 'e') b.box(0, s, p, hi[0], t, q, mat, 'e');
+    if (side === 'w') b.box(lo[0], s, p, 0, t, q, mat, 'w');
+    if (side === 't') b.box(p, 0, s, q, hi[1], t, mat, 't');
+    if (side === 'b') b.box(p, lo[1], s, q, 0, t, mat, 'b');
   }
 }
 /** Middle, length and yaw of an upright side, to hang things on. */
