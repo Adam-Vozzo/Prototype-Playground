@@ -1,0 +1,162 @@
+/** What moves, lives and can be used in the Dyeworks, by room. See "How to build a room" in docs/underloom/engine.md. */
+import * as T from 'three';
+import type { BossId } from '../../../bosses/index';
+import { boss, bosses } from '../../../bosses/index';
+import type { V3 } from '../../../game/types';
+import { hand, person } from '../../../story/index';
+import type { Live, Lives, Room } from '../../types';
+import { breath, handle, pools, pumps, spots, wax, waxDoor } from './moving';
+import { gutters } from './dress';
+import { bathe, drip, embers, lake, pot, runs, soak, spill, type Dye } from './soak';
+
+/** The planned things that need nothing but to stand where their mark is. */
+const lay = (r: Room, items: Record<string, string>) => {
+  for (const [id, mark] of Object.entries(items)) r.item(id, r.mark(mark).at);
+};
+/** Jars with something in them, where somebody put them down. They are the answer to more than one question. */
+const JARS: Record<string, [Dye, number, number, number][]> = {
+  dryingloft: [['yellow', 5.7, 0, -23.8], ['blue', 6.2, 0, -23.1]],
+  mixing: [['red', 24.4, 0, 12.3], ['yellow', 24.6, 0, 14.4], ['blue', 24.6, 0, 4.4], ['red', 8.6, 0, 21.4]],
+  madder: [['red', -20.2, 0, 14.2], ['red', -19.4, 0, 14.6]],
+  weld: [['yellow', -22.4, 0, -4.4], ['yellow', -22.3, 0, -5.2]],
+  woad: [['blue', 20, 0, 9], ['blue', 20.2, 0, 9.9]],
+  kermeswall: [['red', -2.1, 0, 12.4], ['yellow', -6.8, 0, 12.2]],
+  waxworks: [['red', 6.5, 0, -12.6], ['red', 7.1, 0, -11.8]],
+  boiler: [['red', -7.2, 0, -15.4]],
+  sluicehead: [['blue', 18.1, 7, 10.7], ['yellow', 18.8, 7, 11.4]],
+  samplebook: [['red', -8.6, 0, -9.6], ['yellow', -7.9, 0, -10], ['blue', -7.2, 0, -9.7]],
+};
+const jars = (r: Room) => {
+  const room = r.id.split('.')[1];
+  for (const [i, [dye, x, y, z]] of (JARS[room] ?? []).entries()) pot(r, `${room}-jar-${i}`, r.p(x, y + 0.25, z), dye);
+};
+const bed = (r: Room) => {
+  const b = r.mark('bed');
+  r.bed(b.at, { yaw: b.yaw });
+};
+/** Last in every room, as it is the slowest: each kind to its own marks. */
+const animals = (r: Room, more: Record<string, V3[]> = {}) => {
+  const dens: Record<string, V3[]> = {},
+    den = spots(r, 'den');
+  for (const s of Object.keys(r.plan.life ?? {})) dens[s] = more[s] ?? den;
+  return r.life({ dens, haunts: [...spots(r, 'haunt'), ...(more.haunt ?? [])] });
+};
+
+const rooms: Lives = {
+  async ventfoot(r) {
+    bed(r);
+    pools(r);
+    await animals(r);
+  },
+  async dryingloft(r) {
+    pools(r);
+    lay(r, { 'dy-lint-1': 'lint' });
+    r.prop('ring', r.mark('ring').at);
+    waxDoor(r, 'dy-15');
+    r.read('dy-bath', [-9.6, 1, 5], { title: 'Mordant Bath', sort: 'WORKS', tone: 'threat', text: 'Alum, tin, and something from a cow. It is what makes a colour hold on. It would hold on to you too.', facts: ['Smokes: always', 'Over it: a ring'] }, 3);
+    await person(r, 'snell', r.mark('snell'));
+    await animals(r);
+  },
+  async mixing(r) {
+    if (r.flag('#dyer')) lay(r, { 'dy-notion-salt': 'salt' });
+    else for (const [dye, pts] of gutters) runs(r, pts, 0.9, dye);
+    if (!r.flag('#dyer')) r.read('dy-plug', [-14, 2, -8.7], { title: 'The Big Vat', sort: 'WORKS', text: 'Three colours up to the brim, and they have not mixed in eleven generations. Somebody has written on it, low down: MIND THE STEP, and then the names of some streets.' }, 4);
+    await person(r, 'threes', r.mark('stall'));
+    await animals(r);
+  },
+  async madder(r) {
+    lay(r, { 'dy-notion-snuff': 'snuff' });
+    for (const [i, at] of spots(r, 'sparks').entries()) embers(r, at, 9 + i, 2 + i * 2.3, i === 3 ? 6.2 : undefined);
+    if (!r.flag('#dyer')) {
+      lake(r, [-8.65, 21.4, -12.4, 21.4], 6.2, [[1, -8, 3.4], [6, -8, 4.4], [11, -4, 2.8], [15.6, 1, 3.2], [10.6, 4.4, 2.6], [6, 8, 5.4]]);
+      // What the old plug lets by runs down to the wax. Nothing hot falls on it, so far.
+      const leak = r.mark('leak').at,
+        q = r.doors['dy-12'].at,
+        end = r.p(q[0] + 1.3, 0.02, q[2]);
+      for (const k of [0, 0.5, 1]) spill(r, new T.Vector3().lerpVectors(leak, end, k), 'red', 1.5);
+    }
+    waxDoor(r, 'dy-12');
+    await animals(r);
+  },
+  async weld(r) {
+    lay(r, { 'dy-notion-soap': 'soap' });
+    r.prop('ring', r.mark('ring').at);
+    if (!r.flag('#dyer')) bathe(r, [-18, 23.4, -14, 19.4], 5.2, 'yellow');
+    await animals(r);
+  },
+  async woad(r) {
+    lay(r, { 'dy-notion-eyelet': 'eyelet' });
+    pumps(r, r.p(0, 7.6, 0).y);
+    const [one, two] = spots(r, 'contact');
+    // They like it by the pump. It is warm there, and every so often one of them finds out why.
+    await animals(r, { glim: spots(r, 'glim'), haunt: [one.clone().lerp(two, 0.5)] });
+  },
+  async kermeswall(r) {
+    lay(r, { 'dy-patch-wall': 'patch' });
+    r.prop('ring', r.mark('ring').at);
+    await animals(r, { kermes: spots(r, 'kermes') });
+  },
+  async prentice(r) {
+    bed(r);
+    lay(r, { 'dy-page-prentice': 'page' });
+    for (const [i, at] of spots(r, 'drip').entries()) drip(r, at, 6, (['red', 'yellow', 'blue'] as const)[i], 1.4);
+    await person(r, 'madder', r.mark('madder'));
+  },
+  async steamlift(r) {
+    breath(r, r.mark('breath').at, [7, 34, 7]);
+    await animals(r, { scald: spots(r, 'haunt') });
+  },
+  async boiler(r) {
+    lay(r, { wick: 'wick' });
+    await animals(r);
+  },
+  async waxworks(r) {
+    bed(r);
+    pools(r);
+    // The other sides of two doors, for whoever comes the other way: once it is down it is down on both.
+    const cake = r.mark('wax').at;
+    if (r.get('wax:cake')) r.item('dy-notion-wax', cake);
+    else wax(r, 'cake', cake.clone().setZ(cake.z - 0.7), Math.PI, 2, 1.7, () => void r.item('dy-notion-wax', cake));
+    await animals(r);
+  },
+  async samplebook(r) {
+    lay(r, { 'dy-spool-white': 'spool', 'dy-page-sample': 'page' });
+    r.read('dy-pin', r.mark('pin').at, { title: 'A Pin', sort: 'SWATCH', text: 'It has a label and no cloth: "the colour of what is outside". The next page has been left blank, in case.' }, 2.4);
+  },
+  async redroom(r) {
+    const over = () => r.item('dy-temper-red', r.mark('temper').at);
+    if (r.flag('#dyer')) over();
+    if ((bosses as string[]).includes('murrey')) return void (await boss(r, 'murrey' as BossId, { voice: (body) => hand(r, 'murrey', body) }));
+    if (r.flag('#dyer')) return;
+    // Until Master Murrey stands here: his drain, which he has not opened in a long time.
+    handle(r, 'dyer-drain', r.mark('murrey').at, 'Open the drain', () => {
+      r.game.shake(0.7);
+      r.game.sound.play('water.down', r.mark('murrey').at);
+      r.done('#dyer');
+      over();
+    }, () => !r.flag('#dyer'), 3);
+  },
+  async sluicehead(r) {
+    pools(r);
+    lay(r, { 'dy-lint-2': 'lint' });
+    r.read('dy-wheel', r.mark('wheel').at, { title: 'The Sluice Wheel', sort: 'WORKS', text: 'It turned when the colours were let go, once a week, on a Friday. The Treadles went red, then blue, then yellow, and the eels came up to see.', facts: ['Not turned since'] }, 5);
+    await animals(r, { eel: spots(r, 'eel') });
+  },
+  async tidemark(r) {
+    r.read('dy-tags', r.mark('tags').at, { title: 'A Board of Tags', sort: 'NOTICE', text: 'One for everybody in the street, and all of them turned to OUT. Forty-one are brass. The last one is a button, for Mrs Pritchard\'s baby.', facts: ['In: nobody', 'Out: 42'] }, 2.6);
+    if (!r.flag('#dyer')) return;
+    lay(r, { 'dy-patch-tide': 'patch', 'dy-page-tide': 'page' });
+    r.read('dy-kettle', r.mark('kettle').at, { title: 'A Kettle', sort: 'HOME', text: 'On, and still warm underneath the blue. Number 9. Whoever it was had time to put the lid on the sugar.' }, 2.2);
+    await animals(r);
+  },
+};
+/** Colour is matter in every one of them. */
+const wet =
+  (live: Live): Live =>
+  (r) => {
+    soak(r);
+    jars(r);
+    return live(r);
+  };
+const lives: Lives = Object.fromEntries(Object.entries(rooms).map(([id, live]) => [id, wet(live)]));
+export default lives;

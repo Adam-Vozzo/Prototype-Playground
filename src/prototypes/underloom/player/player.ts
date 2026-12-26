@@ -6,13 +6,26 @@ import { thing } from '../game/registry';
 import { shake } from '../sim/elements';
 import { SURFACES } from '../game/surfaces';
 import { makeHero } from './hero';
+import { RISE } from './hero/acting';
 import { makeBars } from './bars';
 import { makeCombat } from './combat';
+import { makeDeep } from './deep';
 import { makeEyes } from './eyes';
+import { makeFlight } from './flight';
 import { makeHands } from './hands';
+import { makeLesson } from './lesson';
 import { makeLine } from './line';
 import { makeMoves } from './moves';
 import { makePins } from './pins';
+import { makeToll } from './toll';
+import { makeTurn } from './turn';
+import { makeTricks } from './tricks';
+import { makeUnpick } from './unpick';
+import { headOf } from './heads';
+import { makeWeather } from './weather';
+import { makeWick } from './wick';
+import { fitNotions } from '../sim/notions';
+import { met } from '../world/need';
 import { damp, DOWN, massOf, STAND, turnTo, UP, type Me } from './me';
 
 /**
@@ -55,10 +68,15 @@ export async function makePlayer(game: Game): Promise<Player> {
     food: 2,
     foodMax: 7,
     foodSleep: 4,
-    pins: 3,
-    pinsMax: 3,
-    notions: new Map(Object.entries(game.save.notions)),
+    pins: 0,
+    pinsMax: 0,
+    notions: new Map(),
     lint: game.save.lint,
+    stitches: new Set(game.save.stitches ?? []),
+    has: (need) => met(need, (id) => (id[0] === '#' ? !!game.save.events?.[id] : me.knows(id) || !!game.save.keys?.includes(id) || !!game.save.kit?.crooks.includes(id))),
+    lent: false,
+    crook: 'plain',
+    fumble: null,
     matter: { wet: 0, heat: 0, charge: 0, snared: 0 },
     traits: { flammable: 3 },
     mass: 34,
@@ -75,30 +93,55 @@ export async function makePlayer(game: Game): Promise<Player> {
     place(pos, yaw) {
       if (p.seizedBy) combat.free(false);
       me.drop();
+      unpick.stop();
       line.release();
       moves.fall();
       p.pos.copy(pos);
       p.vel.set(0, 0, 0);
       p.yaw = yaw;
+      p.lain = null;
       p.attack = null;
       p.lock = null;
       p.height = STAND;
-      p.crouch = p.sprint = false;
+      p.crouch = p.sprint = p.deep = false;
       p.stepped = 0;
       me.stun = 0;
       me.regrab = 0;
+      me.flung = 0;
+      p.turn = null;
       me.peak = pos.y;
       me.safe.pos.copy(pos);
       me.safe.yaw = yaw;
       me.to('air');
       hero.node.position.copy(pos);
     },
+    shift(m, turn) {
+      const { y } = p.pos,
+        speed = p.vel.length();
+      line.release();
+      p.pos.applyMatrix4(m);
+      p.vel.transformDirection(m).multiplyScalar(speed);
+      p.yaw += turn;
+      me.peak += p.pos.y - y;
+      me.safe.pos.copy(p.pos);
+      me.safe.yaw = p.yaw;
+      hero.node.position.copy(p.pos);
+    },
     freeze(on) {
-      me.frozen = on;
+      held = on;
+      me.frozen = on || lesson.busy();
       if (on) {
         pins.lower();
         p.mending = 0;
       }
+    },
+    lie(on) {
+      if (on) {
+        me.drop();
+        p.lain = -1;
+        p.attack = null;
+        p.vel.set(0, 0, 0);
+      } else if ((p.lain ?? 0) < 0) up();
     },
     launch(v) {
       line.release();
@@ -112,6 +155,10 @@ export async function makePlayer(game: Game): Promise<Player> {
     dispose() {
       line.dispose();
       pins.dispose();
+      lesson.dispose();
+      deep.dispose();
+      weather.dispose();
+      wick.dispose();
       hero.dispose();
     },
   };
@@ -125,7 +172,8 @@ export async function makePlayer(game: Game): Promise<Player> {
     lastWall: new T.Vector3(0, 0, 1),
     ride: null,
     rising: false,
-    airJumps: 0,
+    turns: 0,
+    flung: 0,
     airDash: true,
     peak: 0,
     carried: 0,
@@ -134,16 +182,26 @@ export async function makePlayer(game: Game): Promise<Player> {
     frozen: false,
     slow: 1,
     safe: { pos: new T.Vector3(), yaw: 0 },
+    flow: new T.Vector3(),
     to(move) {
       if (p.move === move) return;
       p.move = move;
       p.moveTime = 0;
     },
     notion: (id) => p.notions.get(id) ?? 0,
+    knows: (id) => !!p.lent || p.stitches.has(id),
+    fumble(id, to = null) {
+      // Once is a try; mashing it shouldn't make a rattle.
+      if (p.fumble && p.fumble.t < 0.3) return;
+      p.fumble = { id, t: 0, to: to?.clone() ?? null };
+      g.sound.play('hero.fumble', p.pos);
+      me.noise(2, 'fumble');
+    },
     face(yaw, dt, rate = me.t.move.turn) {
       p.yaw += turnTo(p.yaw, yaw) * damp(rate, dt);
     },
     noise(radius, kind) {
+      if (me.notion('muffle') && /swing|clink|plunge/.test(kind)) return;
       if (radius > 0.4) g.bus.emit('noise', { at: p.pos.clone(), radius, source: p, kind });
     },
     drop() {
@@ -152,12 +210,38 @@ export async function makePlayer(game: Game): Promise<Player> {
       p.mending = 0;
     },
   };
+  let held = false;
+  /** Up off the floor: the hat needs a hand, and a shake shows whether all of it is still on. */
+  function up() {
+    p.lain = 0;
+    g.sound.play('step-cloth', p.pos, { gain: 0.8, pitch: 0.8 });
+  }
+  function rising(dt: number) {
+    if (p.lain == null) return;
+    if (p.lain < 0) return void (held || up());
+    const was = p.lain;
+    p.lain += dt;
+    if (was < 0.62 && p.lain >= 0.62) g.sound.play('bell-low', p.pos, { gain: 0.12, pitch: 2.4 });
+    if (was < 1 && p.lain >= 1) g.sound.play('step-cloth', p.pos, { gain: 0.6 });
+    // In a hurry: the last of it is only standing up straight.
+    if (p.lain > RISE || (p.lain > 1.1 && !held && Math.hypot(g.input.move.x, g.input.move.y) > 0.3)) p.lain = null;
+  }
+  const lesson = makeLesson(me);
   const eyes = makeEyes(me);
-  const moves = makeMoves(me, () => ({ bars, combat, line }));
+  const moves = makeMoves(me, () => ({ bars, combat, deep, line, turn }));
+  const turn = makeTurn(me, { combat: () => combat });
+  const deep = makeDeep(me);
+  const weather = makeWeather(me);
   const bars = makeBars(me, () => moves);
-  const pins = makePins(me, { eyes: () => eyes, bars: () => bars, combat: () => combat });
+  const pins = makePins(me, { eyes: () => eyes, bars: () => bars, combat: () => combat, tricks: () => tricks });
+  const tricks = makeTricks(me, { pins: () => pins, head: () => headOf(p.crook) });
+  const toll = makeToll(me, () => pins);
+  const wick = makeWick(me);
+  const unpick = makeUnpick(me);
   const hands = makeHands(me, () => pins.recallAll());
   const combat = makeCombat(me, {
+    wick: () => wick,
+    tricks: () => tricks,
     moves: () => moves,
     bars: () => bars,
     hands: () => hands,
@@ -172,11 +256,20 @@ export async function makePlayer(game: Game): Promise<Player> {
     hands: () => hands,
   });
 
+  // Everything is lent in the Sampler, and handed back at the gate.
+  g.bus.on('area', ({ id }) => {
+    p.lent = id === 'sampler';
+    fitNotions(g);
+    p.pins = p.pinsMax;
+  });
+
+  p.flight = makeFlight(me, { line: () => line, moves: () => moves, turn: () => turn });
+
   let safeWait = 0,
     lost = 0;
   /** Remember good ground to come back to: still, level, wide enough and not about to hurt. */
   function remember(dt: number) {
-    const good = p.move === 'ground' && !me.ride && p.groundNormal.y > 0.86 && !SURFACES[p.groundSurface].hurt && me.since.hit > 0.8;
+    const good = p.move === 'ground' && !p.deep && !me.ride && p.groundNormal.y > 0.86 && !SURFACES[p.groundSurface].hurt && me.since.hit > 0.8;
     safeWait = good ? safeWait + dt : 0;
     if (safeWait < 0.25) return;
     safeWait = 0;
@@ -242,13 +335,19 @@ export async function makePlayer(game: Game): Promise<Player> {
     me.carried = Math.max(0, me.carried - dt);
     me.stun = Math.max(0, me.stun - dt);
     me.regrab = Math.max(0, me.regrab - dt);
+    if (p.fumble && (p.fumble.t += dt) > 0.6) p.fumble = null;
+    if (p.scrabble !== undefined && (p.scrabble += dt) > 0.6) p.scrabble = undefined;
+    lesson.update(dt);
+    rising(dt);
+    me.frozen = held || lesson.busy() || p.lain != null;
 
     /* which way */
     me.view = g.rigging.yaw + facing(dt);
     const { x, y } = i.move,
-      sin = Math.sin(me.view),
-      cos = Math.cos(me.view);
-    if (me.frozen || p.move === 'dead' || (p.mending ?? 0) > 0) p.wish.set(0, 0, 0);
+      up = me.view + g.rigging.stick(x, y),
+      sin = Math.sin(up),
+      cos = Math.cos(up);
+    if (me.frozen || p.move === 'dead' || (p.mending ?? 0) > 0 || p.unpicking) p.wish.set(0, 0, 0);
     else p.wish.set(sin * y - cos * x, 0, cos * y + sin * x);
     p.lens = i.held('lens') && !me.frozen && p.move !== 'dead' && !p.seizedBy;
 
@@ -260,19 +359,26 @@ export async function makePlayer(game: Game): Promise<Player> {
       combat.held(dt);
     } else {
       /* what slows the legs */
-      const wading = g.solids.zone('water', mid.copy(p.pos).setY(p.pos.y + 0.2));
+      const wading = !p.deep && g.solids.zone('water', mid.copy(p.pos).setY(p.pos.y + 0.2));
       me.slow = wading ? 0.72 : 1;
       if (p.carrying) me.slow *= massOf(p.carrying) > 12 ? 0.75 : 0.92;
       if (p.attack && p.grounded && p.attack.t < p.attack.dur * 0.75) me.slow *= 0.5;
       if (p.lens) me.slow *= 0.6;
 
+      weather.update(dt);
       eyes.update(dt);
-      hands.update(dt);
+      unpick.input(dt);
+      if (!p.unpicking) hands.update(dt);
+      toll.input(dt);
+      wick.input(dt);
       line.input(dt);
       pins.input(dt);
       combat.input(dt);
+      p.flight?.input(dt);
       moves.update(dt);
+      turn.update(dt);
       combat.update(dt);
+      tricks.update(dt);
       hands.hold();
       const zone = g.solids.zone('hurt', mid.copy(p.pos).setY(p.pos.y + 0.4));
       if (zone) combat.hurt({ kind: 'burn', damage: Math.max(1, Math.round((zone.force ?? 1) * 0.6)), from: null, at: mid.clone(), dir: UP.clone(), knock: 6 });
@@ -280,6 +386,7 @@ export async function makePlayer(game: Game): Promise<Player> {
       remember(dt);
     }
     bars.spring(dt);
+    deep.breathe(dt);
     rescue(dt);
 
     hero.skin.light(g.light, mid.copy(p.pos).setY(p.pos.y + 0.8), dt);
@@ -287,6 +394,14 @@ export async function makePlayer(game: Game): Promise<Player> {
     hero.update(dt, p, g);
     line.draw();
     pins.draw();
+    deep.draw(dt);
+    weather.draw(dt);
+    turn.draw(dt);
+    toll.draw();
+    wick.draw(dt);
+    unpick.draw(dt);
+    tricks.draw(dt);
+    lesson.draw(dt);
   }
   return p;
 }

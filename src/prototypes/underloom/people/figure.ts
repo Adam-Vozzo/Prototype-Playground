@@ -19,6 +19,26 @@ export interface Figure {
   reset(): void;
   dispose(): void;
 }
+/** The most light anybody is seen by, shade and sun together. Above it pale cloth burns out to nothing, and takes the face with it. */
+const FULL = 1.22,
+  EASY = 0.75;
+const lum = (c: T.Color) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+/** The sun out there is four times the shade, and people are lifted for dark rooms. Take the sun down for them, and leave the shade as it is. */
+export function temper(node: T.Object3D, skin: Skin) {
+  const { uKey, uAmbient, uLift } = skin.uniforms,
+    mine = { value: new T.Color() };
+  node.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return;
+    (o.material as T.ShaderMaterial).uniforms.uKey = mine;
+    o.onBeforeRender = () => {
+      const k = lum(uKey.value) * uLift.value,
+        shade = lum(uAmbient.value) * uLift.value,
+        all = k + shade,
+        seen = all > EASY ? EASY + (FULL - EASY) * (1 - Math.exp((EASY - all) / (FULL - EASY))) : all;
+      mine.value.copy(uKey.value).multiplyScalar(Math.max(0.25, (seen - shade) / Math.max(k, 1e-3)));
+    };
+  });
+}
 /** `posed`: rest in the stance saved in the file, for figures that mostly sit in it, instead of with every bone unturned. */
 export async function loadFigure(url: string, skin: Skin, posed = false): Promise<Figure> {
   let file = files.get(url);
@@ -29,6 +49,7 @@ export async function loadFigure(url: string, skin: Skin, posed = false): Promis
   }
   const node = clone((await file).scene);
   skin.dress(node);
+  temper(node, skin);
   const bones: Bones = {};
   const rest: { o: T.Object3D; p: V3; q: T.Quaternion }[] = [];
   const own: T.Skeleton[] = [];
@@ -94,10 +115,10 @@ export function aim(down: V3, front: V3, out: T.Quaternion) {
 }
 /**
  * Bend a two-part limb so its end meets `target` (in `space`). `bend` is the way the joint sticks out: forward for
- * knees, back for elbows. `front` 1 when the limb's own front faces the bend, -1 when it faces away.
+ * knees, back for elbows. `front` 1 when the limb's own front faces the bend, -1 when it faces away, or somewhere to face.
  * Returns the lower part's rotation in `space`.
  */
-export function reach(space: T.Object3D, upper: T.Object3D, lower: T.Object3D, a: number, b: number, target: V3, bend: V3, front: 1 | -1) {
+export function reach(space: T.Object3D, upper: T.Object3D, lower: T.Object3D, a: number, b: number, target: V3, bend: V3, front: 1 | -1 | V3) {
   frame(upper.parent!, space, m).decompose(junk, q0, side);
   from.copy(upper.position).applyMatrix4(m);
   dir.copy(target).sub(from);
@@ -107,7 +128,8 @@ export function reach(space: T.Object3D, upper: T.Object3D, lower: T.Object3D, a
   const c = Math.min(1, Math.max(-1, (a * a + d * d - b * b) / (2 * a * d)));
   seg.copy(dir).multiplyScalar(c).addScaledVector(side, Math.sqrt(1 - c * c));
   knee.copy(seg).multiplyScalar(a);
-  side.multiplyScalar(front);
+  if (typeof front === 'number') side.multiplyScalar(front);
+  else side.copy(front);
   aim(seg, side, q1);
   seg.copy(dir).multiplyScalar(d).sub(knee);
   aim(seg, side, q2);
@@ -180,6 +202,11 @@ export class Foot {
     this.at.lerpVectors(this.a, this.b, k);
     this.at.y += Math.sin(this.t * Math.PI) * this.lift;
     return this.t >= 1;
+  }
+  /** Lift it now, whether or not it has been left behind. */
+  nudge() {
+    this.t = 0;
+    this.a.copy(this.at);
   }
   /** Its place in the owner's space. */
   local(node: T.Object3D, out: V3) {

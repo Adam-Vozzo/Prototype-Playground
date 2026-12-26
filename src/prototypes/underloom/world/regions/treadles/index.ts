@@ -1,0 +1,170 @@
+/** The living half of the Treadles. What stands is in shore, deep, street and pools; what moves by itself is in things. */
+import { boss, bosses, type BossId } from '../../../bosses';
+import type { Species } from '../../../game/types';
+import { hand, person } from '../../../story';
+import type { Lives, Room } from '../../types';
+import { iron, oak, tau, tube, turned, type P } from './bed';
+import { crankshaft, divingBell, ebb, flap, follower, furnish, leftPedal, marks, paddles, rightPedal, spots, streams, thud, weights, wick, windlass } from './things';
+import { CLIMB } from './street';
+
+/** Whoever the plan has living here, by the marks the shape left with their names. */
+const life = (r: Room, more: Parameters<Room['life']>[0] = {}) => {
+  const dens: Partial<Record<Species, ReturnType<typeof spots>>> = {};
+  for (const s of Object.keys(r.plan.life ?? {}) as Species[]) {
+    const at = spots(r, s === 'bristletail' ? 'den' : s);
+    if (at.length) dens[s] = at;
+  }
+  const nibs = spots(r, 'nib');
+  return r.life({ dens, ...(nibs.length ? { lint: nibs, haunts: nibs } : {}), ...more });
+};
+/** Rooms with water in them that goes down. */
+const wet = (r: Room, loud = 1) => {
+  furnish(r);
+  ebb(r);
+  thud(r, () => (r.flag('#treadler') ? 0.4 : loud));
+};
+
+const lives: Lives = {
+  async drygallery(r) {
+    wet(r, 0.5);
+    marks(r, 'wick').forEach((q, i) => wick(r, q, i));
+    follower(r);
+    r.read('tr-gallery', r.p(-0.6, 17, 5.6), { title: 'The Landing Stage', sort: 'UP TO THE THRUMS', text: 'Three lamps, one above the other, all the way to the door. Somebody goes round and fills them. The street underneath has not had anybody in it for eleven generations and is lit as well.' }, 1.2);
+    r.read('tr-breach', r.p(16, 18, -10.6), { title: 'A Gap', sort: 'JOINERY', text: 'The gallery has fallen in. The wall it was pinned to has not. There are two piers near enough together to put a boot on each, and further along, eyes.' }, 1.6);
+    await person(r, 'threes', r.mark('stall'));
+    await life(r);
+  },
+  async windlass(r) {
+    furnish(r);
+    windlass(r);
+    thud(r, 0.6);
+    r.read('tr-drum', r.p(0, 46, 0), { title: 'The Windlass', sort: 'PUMP HOUSE', text: 'Four people could hold the lake up between them, one to a landing, if none of them wanted to go anywhere.' }, 4);
+    await life(r);
+  },
+  async lamproom(r) {
+    furnish(r);
+    thud(r, 0.5);
+    r.read('tr-hooks', r.p(-9, 5, -2), { title: 'Sixty-four Hooks', sort: 'NUMBERED', text: r.flag('#treadler') ? 'You counted them again. It is still sixty-four, and they are still all out. But you can hear them moving about down there.' : 'One to a treader. You take your lamp when you go below and put it back when you come up. They are all out.' }, 3);
+    r.read('tr-hook-you', r.mark('hook').at, { title: 'A Small One', sort: 'SIXTY-FIVE', text: 'It is not in the row. It has been put up beside the others, lower down, by somebody guessing your height. It is lit.' }, 0.4);
+  },
+  async divingbell(r) {
+    furnish(r, ['plumb']);
+    thud(r, 0.7);
+    const bell = divingBell(r),
+      item = r.item('plumb', r.mark('plumb').at);
+    // Not without the soles: it would only be a long way to go to look at a floor.
+    r.every(() => (bell.locked = !!item && !item.gone));
+    r.read('tr-bell', r.p(-3, 16, 0), { title: 'A Hat', sort: 'BRASS', text: 'It is your hat, eight metres tall, and it has a dent in the same place.' }, 2.4);
+    r.read('tr-soles', r.p(-11.6, 0.8, -2), { title: 'Lead Soles', sort: 'IN A ROW, SMALLEST LAST', text: 'Seven pairs. There is a gap at the end about as wide as you.' }, 1.4);
+    await life(r);
+  },
+  async firstsump(r) {
+    wet(r);
+    streams(r);
+    await life(r);
+  },
+  async crankhall(r) {
+    wet(r);
+    crankshaft(r);
+    paddles(r, 'tr-patch-crank');
+    flap(r);
+    r.read('tr-shaft', r.p(0, 13, -22), { title: 'The Crankshaft', sort: 'ONE CASTING', text: r.flag('#treadler') ? 'Once a minute, all the way round, with somebody’s bedspread on the third elbow.' : 'It has not turned since the Treaders lived here. There are lamps hung on it at the height people used to be.' }, 3);
+    await life(r);
+  },
+  async left(r) {
+    furnish(r);
+    leftPedal(r);
+    ebb(r);
+    thud(r);
+    streams(r);
+    await life(r);
+  },
+  async right(r) {
+    furnish(r);
+    rightPedal(r);
+    ebb(r);
+    thud(r);
+    await life(r);
+  },
+  async eelrace(r) {
+    furnish(r);
+    streams(r);
+    thud(r, () => (r.flag('#treadler') ? 0.3 : 0.7));
+    await life(r);
+  },
+  async chapel(r) {
+    wet(r, 0.8);
+    weights(r);
+    r.read('tr-pews', r.p(9, 2, 1), { title: 'Pews', sort: 'FOR LARGE KNEES', text: 'Eight lamps to a pew and eight pews. All of them are lit and none of them is anybody. The cushions have dents in.' }, 2);
+    await person(r, 'snell', r.mark('snell'));
+    await life(r);
+  },
+  async kelp(r) {
+    furnish(r);
+    r.read('tr-roots', r.p(-6, 9, -8), { title: 'Roots', sort: 'MOSTLY', text: 'Mothwood is standing on the other end of these. Most of them are roots.' }, 2);
+    await life(r);
+  },
+  async pikepool(r) {
+    furnish(r, ['tr-patch-pike']);
+    if ((bosses as string[]).includes('pike')) await boss(r, 'pike' as BossId, { item: 'tr-patch-pike' });
+    else if (r.flag('#pike')) r.item('tr-patch-pike', r.mark('tr-patch-pike').at);
+    await life(r);
+  },
+  async foot(r) {
+    furnish(r, ['tr-notion-cushion']);
+    ebb(r, 34);
+    if (r.flag('#treadler')) r.item('tr-notion-cushion', r.mark('tr-notion-cushion').at);
+    if ((bosses as string[]).includes('treadler')) await boss(r, 'treadler' as BossId, { voice: (body) => hand(r, 'treadler', body) });
+    // The chapel is still full. A little of it comes in whenever that door is up.
+    const d = r.doors['tr-13'];
+    let drip = 0;
+    r.every((dt) => {
+      if (!r.flag('#treadler') || (drip -= dt) > 0) return;
+      drip = 0.2;
+      r.game.fx.burst('splash', r.p(d.at[0] + (Math.random() - 0.5) * 2, d.at[1] + 0.1, d.at[2] - 0.8), { count: 2, speed: 1.6 });
+    });
+  },
+  async lowroad(r) {
+    furnish(r);
+    ebb(r);
+    thud(r, () => (r.flag('#treadler') ? 0.3 : 0.6));
+    r.read('tr-gardens', r.p(-11, 0.8, -6), { title: 'Everlastings', sort: 'DEAD, IN ROWS', text: 'They want a dry summer and got a lake. All along the road, both sides, every garden the same flower. It must have been a competition.' }, 2);
+    r.read('tr-no4', r.p(8, 5, -11), { title: 'Number 4', sort: 'NO FRONT TO IT', text: 'Three shelves, and nothing on the lower two. Whoever lived here was reaching up, at the end, and held a jar over something for as long as it took.' }, 1.6);
+    if (r.flag('#treadler')) await life(r);
+  },
+  async climb(r) {
+    furnish(r);
+    const { m } = r,
+      at = r.mark('lift').at.clone().sub(r.p(0, 0, 0));
+    r.ride({
+      id: 'treadwheel',
+      at: [at.x, at.y + 0.3, at.z + 0.1],
+      size: [6.8, 8.2],
+      stops: [...CLIMB],
+      speed: 11,
+      lever: [2.6, -3],
+      calls: [[-3.6, 0, 4.6], [3, CLIMB[1], -6.4], [-3, CLIMB[2], -6.4], [6.4, CLIMB[3], 5.8]],
+      names: ['The bottom', 'The first ledge', 'The second ledge', 'Selvage'],
+      build() {
+        m.box(0, -0.3, 0, 6.8, 0.3, 8.2, { ...oak, tint: 0xd0d6c4, cell: 3 });
+        for (const x of [-3.2, 3.2]) for (const z of [-3.8, 3.8]) m.box(x, 0, z, 0.24, 5, 0.24, { ...oak, cell: 4 }, 'b');
+        for (const z of [-3.8, 3.8]) m.box(0, 5, z, 6.8, 0.3, 0.4, { ...oak, cell: 4 });
+        // The wheel one walks in, at the back of it, and the rope drum it turns.
+        const R = 2.1;
+        for (const x of [-2.9, -1.3]) tube(m, Array.from({ length: 17 }, (_, i): P => [x, 2.35 + Math.cos((i / 16) * tau) * R, -1.4 + Math.sin((i / 16) * tau) * R]), 0.1, { ...iron, solid: false }, { n: 5, caps: false });
+        for (let i = 0; i < 16; i++) m.box(-2.1, 2.35 + Math.cos((i / 16) * tau) * R - 0.05, -1.4 + Math.sin((i / 16) * tau) * R, 1.6, 0.1, 0.3, { ...oak, solid: false, cell: 99 });
+        turned(m, 0, 5.3, 0, [[0, 0.5], [0.4, 0.3], [0.9, 0.12]], 8, { ...iron, cell: 99 });
+      },
+    });
+    // It gets fainter, and about half way there is one that doesn't come.
+    thud(r, () => Math.max(0, 0.8 - (r.game.player.pos.y - r.box.min.y) / 110));
+    r.read('tr-wheel', r.p(-1, 3, -1.4), { title: 'A Treadwheel', sort: 'YOU WALK, IT GOES UP', text: 'Built by people who had a lake to walk about on the bottom of and wanted, now and then, to see what was at the top of it.' }, 1.4);
+  },
+  async underbeam(r) {
+    furnish(r);
+    ebb(r);
+    r.read('tr-roll', r.p(-2, 18, -8), { title: 'A Wall', sort: 'IT IS CLOTH', text: 'It curves away overhead and does not come back. This is only the outside of it. Everything that was ever woven is on the inside, in order, and heavy.' }, 5);
+    await life(r);
+  },
+};
+export default lives;

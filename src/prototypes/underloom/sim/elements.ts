@@ -7,6 +7,7 @@ import * as T from 'three';
 import type { Element, Entity, Game, Hit, HitKind, V3 } from '../game/types';
 import type { Zone } from '../game/solids';
 import type { Loom } from '../game/game';
+import { root } from '../game/bus';
 import type { Lamp } from '../look/light';
 import { thing } from '../game/registry';
 import { Skin } from '../look/materials';
@@ -430,9 +431,13 @@ class Chemistry {
       // Water doesn't look wet, it looks like water.
       if (e.skin && 'liquid' in e) e.skin.uniforms.uWet.value = 0;
     }
-    for (const f of [...this.fires.values()]) this.burn(f);
+    for (const f of this.awake()) this.burn(f);
     this.lamps();
     if ((this.crackle -= TICK) <= 0) this.noise();
+  }
+  /** Fires in rooms nobody can see into stand still. */
+  awake() {
+    return [...this.fires.values()].filter((f) => !f.e.asleep);
   }
   private burn(f: Fire) {
     const g = this.game,
@@ -471,7 +476,7 @@ class Chemistry {
   /** Give the biggest fires a light. Neighbouring flames share one. */
   private lamps() {
     const lit: Fire[] = [];
-    for (const f of [...this.fires.values()].sort((a, b) => b.size - a.size)) {
+    for (const f of this.awake().sort((a, b) => b.size - a.size)) {
       const near = lit.find((l) => l.e.pos.distanceToSquared(f.e.pos) < 3.2);
       if (!near && lit.length < LIMIT.lamps) {
         lit.push(f);
@@ -487,7 +492,7 @@ class Chemistry {
       heard: V3[] = [];
     let near = Infinity,
       where: V3 | null = null;
-    for (const f of this.fires.values()) {
+    for (const f of this.awake()) {
       const d = f.e.pos.distanceTo(g.player.pos);
       if (d < near) {
         near = d;
@@ -505,7 +510,7 @@ class Chemistry {
   private draw(dt: number) {
     const s = this.strokes,
       t = this.game.time;
-    for (const f of this.fires.values()) {
+    for (const f of this.awake()) {
       const e = f.e;
       if (e.gone) continue;
       const fade = Math.min(1, f.left / 0.8),
@@ -630,6 +635,7 @@ function spread(geo: T.BufferGeometry, g: Game, at: V3, radius: number): boolean
 
 const worlds = new WeakMap<Game, Chemistry>();
 export function chemistry(game: Game): Chemistry {
+  game = root(game);
   let c = worlds.get(game);
   if (!c) {
     worlds.set(game, (c = new Chemistry(game)));
@@ -672,7 +678,7 @@ export const slowed = (e: Entity) => (e.matter ? (1 - 0.62 * e.matter.snared) * 
 /** Closest thing on fire, hearths included. */
 export function nearestFire(game: Game, at: V3, r: number): Entity | null {
   let best: Entity | null = null;
-  for (const f of chemistry(game).fires.values()) {
+  for (const f of chemistry(game).awake()) {
     const d = f.e.pos.distanceTo(at);
     if (d < r && !f.e.gone) {
       best = f.e;

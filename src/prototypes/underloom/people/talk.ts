@@ -1,17 +1,30 @@
+import { root } from '../game/bus';
 import type { Loom } from '../game/game';
 import type { Game, TalkLine } from '../game/types';
+import { now, type Now } from '../story/now';
+import { untrue } from '../story/truth';
 
-export type Who = 'oakum' | 'quillon' | 'threes' | 'hob';
+export type Who = 'oakum' | 'quillon' | 'threes' | 'hob' | 'wray' | 'pim' | 'madder' | 'snell' | 'farthing';
+/** Everybody with something to say. The Hands bring their own bodies: whoever builds the fight makes them. */
+export type Speaker = Who | 'murrey' | 'provost' | 'treadler' | 'reader';
 
 /** What a person can bring to mind about you while you stand there. */
 export interface Mind {
   game: Game;
+  /** The story so far: what has happened, where they've been, who they've met. */
+  n: Now;
+  /** Which room this is, 'dye.dryingloft'. In the Sampler, ''. */
+  room: string;
+  /** What killed them last, and whose doing it was: a species, or ''. */
+  died: { cause: string; by: string; room: string } | null;
+  /** What is in their arms: a species, or a prop's kind, or ''. */
+  arms: string;
   flag(name: string): number;
   /** Times you've spoken before this. */
   met: number;
   hungry: boolean;
   hurt: boolean;
-  /** Notions worn, all told, and things read through the Lens. */
+  /** Notions owned, and things read through the Lens. */
   worn: number;
   read: number;
   lint: number;
@@ -59,23 +72,43 @@ export interface Voice {
 
 /** Written with plain quotation marks, printed with proper ones. */
 export const set = (text: string) => text.replace(/(^|[\s(])'/g, '$1‘').replace(/'/g, '’');
-const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-export const count = (n: number) => words[n] ?? String(n);
+/** Everything somebody says, with their name on it. `manner` is how they carry themselves when a line doesn't say. */
+export const speaker =
+  (who: string, manner?: string) =>
+  (text: string, act?: string, run?: (g: Game) => void): TalkLine => ({ who: set(who), text: set(text), act: act ?? manner, run });
+/** A line with answers under it: [what you say, what they say back]. */
+export const ask = (l: TalkLine, ...answers: [label: string, then: TalkLine[] | (() => TalkLine[])][]): TalkLine => ({
+  ...l,
+  choices: answers.map(([label, then]) => ({ label: set(label), then: () => (typeof then === 'function' ? then() : then) })),
+});
+const words = 'no one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '),
+  tens = '  twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+export const count = (n: number) => words[n] ?? (n < 100 ? tens[Math.floor(n / 10)] + (n % 10 ? '-' + words[n % 10] : '') : String(n));
 export const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${count(n)} times`);
 
+const gifts = new WeakMap<Game, (() => void)[]>();
+/** Something handed over in a conversation that deserves to be looked at properly: it waits until nobody is talking. */
+export function after(g: Game, f: () => void) {
+  g = root(g);
+  gifts.set(g, [...(gifts.get(g) ?? []), f]);
+}
 const bump = (g: Game, key: string) => (g.save.flags[key] = (g.save.flags[key] ?? 0) + 1);
 
-function recall(game: Game, who: Who): Mind {
+function recall(game: Game, who: Speaker): Mind {
   const p = game.player,
     f = game.save.flags,
     held = p.carrying;
   return {
     game,
+    n: now(game),
+    room: game.area.room ?? '',
+    died: game.save.story?.died ?? null,
+    arms: held && !held.gone ? held.kind : '',
     flag: (k) => f[k] ?? 0,
     met: f['met.' + who] ?? 0,
     hungry: p.food < p.foodSleep,
     hurt: p.hp <= 2,
-    worn: [...p.notions.values()].reduce((a, b) => a + b, 0),
+    worn: Object.values(game.save.notions).filter(Boolean).length,
     read: Object.keys(game.save.log).length,
     lint: p.lint,
     deaths: f.deaths ?? 0,
@@ -89,11 +122,25 @@ function recall(game: Game, who: Who): Mind {
 }
 
 /** Everything a conversation needs, built for this moment. Call `after` when it closes. */
-export function converse(game: Game, who: Who, v: Voice): { lines: TalkLine[]; after(): void } {
+export interface Extras {
+  /** What else they say to somebody who has come early, or late (story/strangers.ts). */
+  strange?(n: Now, who: string, room: string): TalkLine[];
+  /** Somewhere they've heard about, if the hero has had nothing new for a while (story/rumours.ts). */
+  rumour?(game: Game): string | null;
+}
+export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}): { lines: TalkLine[]; after(): void } {
   const m = recall(game, who),
     f = game.save.flags,
     key = (x: Exchange) => `said.${who}.${x.id}`;
   const due = (x: Exchange) => (x.again || !f[key(x)]) && (!x.when || x.when(m));
+  /** Those of these that are still so. */
+  const still = <X>(list: X[], text: (x: X) => string[], label = false) => {
+    const so = list.filter((x) => !text(x).some((t) => untrue(t, m.n, { who, room: m.room, label })));
+    return so.length ? so : list;
+  };
+  const leave = still(v.leave, (l) => l),
+    prompts = still(v.prompts, (t) => [t]),
+    idle = still(v.idle, (l) => l);
   const tell = (x: Exchange) => {
     f[key(x)] = 1;
     return x.say(m);
@@ -107,11 +154,11 @@ export function converse(game: Game, who: Who, v: Voice): { lines: TalkLine[]; a
     };
     const first = offered();
     if (!first.services.length && !first.asks.length) return [];
-    const [bye, back] = v.leave[(m.met + turns) % v.leave.length];
+    const [bye, back] = leave[(m.met + turns) % leave.length];
     let made: TalkLine['choices'];
     return [
       {
-        ...v.line(v.prompts[(m.met + turns++) % v.prompts.length]),
+        ...v.line(prompts[(m.met + turns++) % prompts.length]),
         get choices() {
           if (made) return made;
           Object.assign(m, recall(game, who), { met: m.met, later: m.later });
@@ -131,15 +178,26 @@ export function converse(game: Game, who: Who, v: Voice): { lines: TalkLine[]; a
     if (tail?.choices) return [...lines.slice(0, -1), { ...tail, choices: tail.choices.map((c) => ({ label: set(c.label), then: () => follow(c.then() ?? []) })) }];
     return m.later ? lines : [...lines, ...questions()];
   }
+  /** With a word on top about somebody who has come early, or late. */
+  const greet = (x: Exchange) => {
+    const l = tell(x),
+      more = extras.strange?.(m.n, who, m.room) ?? [],
+      at = l[l.length - 1]?.choices ? l.length - 1 : l.length;
+    return [...l.slice(0, at), ...more, ...l.slice(at)];
+  };
   const open = v.opens.find(due),
-    lines = follow(open ? tell(open) : v.idle[(f['idle.' + who] ?? 0) % v.idle.length].map((t) => v.line(t)));
-  if (!open) bump(game, 'idle.' + who);
+    news = open ? null : (extras.rumour?.(game) ?? null),
+    lines = follow(news ? [v.line(news)] : open ? greet(open) : idle[(f['idle.' + who] ?? 0) % idle.length].map((t) => v.line(t)));
+  if (!open && !news) bump(game, 'idle.' + who);
   bump(game, 'met.' + who);
   f['forgave.' + who] = f['hit.' + who] ?? 0;
   return {
     lines,
     after() {
       (game as Loom).persist();
+      const all = gifts.get(root(game));
+      gifts.delete(root(game));
+      for (const f of all ?? []) f();
       m.later?.();
     },
   };

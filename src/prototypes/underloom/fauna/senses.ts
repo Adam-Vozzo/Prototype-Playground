@@ -70,7 +70,7 @@ export class Senses {
         to.copy(spot).sub(eye);
         const range = sight.range * keen * (c.tucked ? 0.2 : 1),
           d = to.length();
-        if (d > range || (e as Partial<Creature>).tucked) continue;
+        if (d > range || (e as Partial<Creature>).tucked || (c.rapt !== null && d > c.rapt && e === game.player)) continue;
         const r = regard(c, e);
         if (r.bond === 'ignores') continue;
         const old = this.ghosts.get(e.id);
@@ -145,6 +145,18 @@ export class Senses {
     g.seenAt = this.owner.game.time;
   }
 
+  /** Perceived for certain, here and now, by whatever sense. */
+  felt(who: Entity) {
+    const { rapt, game, pos } = this.owner;
+    if (rapt !== null && who === game.player && who.pos.distanceTo(pos) > rapt) return;
+    const g = this.ghosts.get(who.id) ?? this.ghost(who);
+    g.visible = g.glimpsed = true;
+    g.certainty = g.notice = 1;
+    g.seenAt = this.owner.game.time;
+    g.pos.copy(who.pos);
+    g.vel.copy(who.vel);
+  }
+
   /** Returns how loud it was here, 0 = not heard. */
   hear(n: Events['noise']): number {
     const c = this.owner;
@@ -158,7 +170,7 @@ export class Senses {
     if (loud <= 0) return 0;
     if (!this.heard || loud >= this.heard.loud * 0.8 || c.game.time - this.heard.when > 4)
       this.heard = { at: n.at.clone(), loud, kind: n.kind, source: n.source, when: c.game.time };
-    if (n.source) {
+    if (n.source && !(c.rapt !== null && n.source === c.game.player && loud < 0.45)) {
       const r = regard(c, n.source);
       if (r.bond !== 'ignores' && r.bond !== 'tolerates') {
         // A sound says roughly where, never exactly.
@@ -175,7 +187,7 @@ export class Senses {
   missed(g: Ghost) {
     g.certainty -= 0.3;
     const c = this.owner,
-      next = c.nav?.stroll(g.pos, 2 + c.rand() * 4, c.nature.body, c.rand);
+      next = c.stroll(g.pos, 2 + c.rand() * 4);
     if (next) g.pos.copy(next);
   }
 }

@@ -38,6 +38,14 @@ def rz(t):
     return Matrix.Rotation(radians(t), 3, "Z")
 
 
+def facing(down, front):
+    """World frame whose -Y runs along `down` and whose +Z leans to `front`."""
+    y = -V(down).normalized()
+    z = V(front)
+    z = (z - y * z.dot(y)).normalized()
+    return Matrix((y.cross(z), y, z)).transposed()
+
+
 def lerp(a, b, t):
     return a + (b - a) * t
 
@@ -76,6 +84,7 @@ class Part:
     def __init__(self, figure, joint, at, turn, sharp, flip, ao, soft):
         self.figure, self.joint, self.at, self.turn = figure, joint, V(at), turn
         self.sharp, self.flip, self.ao, self.soft = sharp, flip, ao, soft
+        self.layer = figure.layer
         self.faces = []  # (points, uvs, lights, tile)
 
     def sub(self, at=(0, 0, 0), turn=I3):
@@ -251,11 +260,20 @@ class Figure:
         self.sheet = self.folder.parent / atlas / f"{atlas}.png"
         self.tiles = json.loads((self.sheet.parent / "palette.json").read_text())
         self.joints, self.parts = {}, []
+        # What the parts made from here on are: 0 the body, 1 what can be taken off it (which casts no shade on the
+        # body beneath), 2 and up for loose things, shaded by nothing but themselves.
+        self.layer = 0
+        # Told to the game with the model: `node.userData` there.
+        self.extras = {}
 
     def joint(self, name, parent=None, at=(0, 0, 0), pose=I3):
         assert name not in self.joints, name
         self.joints[name] = Joint(name, self.joints[parent] if parent else None, at, pose, len(self.joints))
         return name
+
+    def limb(self, name, parent, at, down, front=(0, 0, 1)):
+        """A joint posed by where it points in the world, for figures whose resting stance is worth baking."""
+        return self.joint(name, parent, at, self.joints[parent].turn.inverted() @ facing(down, front))
 
     def part(self, joint, at=(0, 0, 0), turn=I3, sharp=30, flip=False, ao=1.0, soft=None):
         """sharp: faces meeting at less than this many degrees share a smooth normal. flip mirrors left to right.
@@ -270,7 +288,7 @@ class Figure:
 
     def finish(self, reach=34, rays=40, dark=0.34, tint=(1.0, 0.93, 0.88), floor=26):
         """reach: how far (cm) a surface feels its neighbours. floor: height of the shade gathered at the feet."""
-        corners, faces, solid = [], [], []
+        corners, faces, solid = [], [], {}
         for part in self.parts:
             j = part.joint
             for pts, uv, light, tile in part.faces:
@@ -287,9 +305,11 @@ class Figure:
                     corners.append([p, nrm, t, k, tile, part, area])
                 faces.append(range(base, base + len(world)))
                 if not tile.startswith(("glow", "card")):
-                    solid.append([base + i for i in range(len(world))])
+                    solid.setdefault(part.layer, []).append([base + i for i in range(len(world))])
         self.normals(corners)
-        tree = BVHTree.FromPolygons([c[0] for c in corners], solid)
+        layers = {part.layer for part in self.parts}
+        spots = [c[0] for c in corners]
+        trees = {k: BVHTree.FromPolygons(spots, [f for n, own in solid.items() if n == k or n < k < 2 for f in own]) for k in layers}
         fan = []
         for i in range(rays):
             y = 1 - (i + 0.5) / rays
@@ -298,13 +318,13 @@ class Figure:
             fan.append(V((cos(a) * r, y, sin(a) * r)))
         memo = {}
 
-        def open_sky(p, n):
-            key = (*(round(q, 1) for q in p), *(round(q, 1) for q in n))
+        def open_sky(p, n, layer):
+            key = (layer, *(round(q, 1) for q in p), *(round(q, 1) for q in n))
             if key not in memo:
                 turn = V((0, 1, 0)).rotation_difference(n)
                 total = got = 0
                 for d in fan:
-                    hit = tree.ray_cast(p + n * 0.8, turn @ d, reach)[3]
+                    hit = trees[layer].ray_cast(p + n * 0.8, turn @ d, reach)[3]
                     got += d.y * (1 if hit is None else (hit / reach) ** 0.75)
                     total += d.y
                 memo[key] = got / total
@@ -315,12 +335,12 @@ class Figure:
             if tile.startswith("glow"):
                 c[3] = (k, k, k)
                 continue
-            o = open_sky(p, n)
+            o = open_sky(p, n, part.layer)
             if tile.startswith("card"):
-                o = max(o, open_sky(p, -n)) * 0.5 + 0.5
+                o = max(o, open_sky(p, -n, part.layer)) * 0.5 + 0.5
             v = 1 - (1 - (dark + (1 - dark) * o)) * part.ao
             v *= 0.9 + 0.1 * n.y
-            if floor:
+            if floor and part.layer < 2:
                 v *= 1 - 0.3 * max(0, 1 - p.y / floor) ** 1.5
             shade = max(0.0, min(1.0, v))
             c[3] = tuple(min(1, k * shade * lerp(tint[i], 1, shade)) for i in range(3))
@@ -458,7 +478,7 @@ class Figure:
             "extensionsUsed": ["KHR_mesh_quantization"],
             "extensionsRequired": ["KHR_mesh_quantization"],
             "scene": 0,
-            "scenes": [{"nodes": roots}],
+            "scenes": [{"nodes": roots, **({"extras": self.extras} if self.extras else {})}],
             "nodes": nodes,
             "meshes": meshes,
             "materials": materials,

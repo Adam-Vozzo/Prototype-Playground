@@ -1,21 +1,34 @@
-import type { AreaId, Palette } from '../game/types';
+import type { Palette } from '../game/types';
+import { SUN, SUN_LATER } from '../look/sun';
+
+/** The one sky over the valley, before any haze: dusty blue overhead, cream clouds, gold low down. */
+const SKY = { top: 0x8d9fa8, low: 0xeddcb8, cloud: 0xf8e9cb, sun: 0xffd8a2 };
+const mix = (a: number, b: number, k: number) => [16, 8, 0].reduce((n, s) => n | (Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * k) << s), 0);
+/** That sky through a place's own haze. `thick`: how much of it is haze, 0..1. `vista`: fog in rooms that see far. */
+function open(fog: number, thick: number, vista: [number, number]) {
+  return {
+    fog,
+    vista,
+    skyTop: mix(SKY.top, mix(fog, 0x5c6a70, 0.3), thick),
+    skyLow: mix(SKY.low, mix(fog, 0xffffff, 0.3), thick * 0.7),
+    cloud: mix(SKY.cloud, mix(fog, 0xffffff, 0.45), thick * 0.6),
+    far: mix(fog, 0xffffff, 0.15),
+    sun: mix(SKY.sun, mix(fog, 0xffffff, 0.4), thick * 0.3),
+    sunDir: SUN,
+  };
+}
 
 /** Zone palettes from docs/underloom/research-art.md. One hue family owns each place. */
-export const palettes: Record<AreaId | 'shaft', Palette> = {
+const mixed = {
   /** Hub. Sepia, late, warm stoves. The shade is cool so lamplight has something to be warm against. */
   selvage: {
-    fog: 0xbcab90,
+    ...open(0xcab795, 0.45, [70, 1500]),
     fogNear: 10,
-    fogFar: 130,
-    skyTop: 0x8f806c,
-    skyLow: 0xc8b89c,
-    cloud: 0xdccfb0,
+    fogFar: 150,
     far: 0xf6eed8,
-    sun: 0xf6dfba,
-    sunDir: [-0.55, 0.62, 0.45],
-    sunPower: 0.94,
-    ambient: 0xa7afa1,
-    ground: 0x555447,
+    sunPower: 1.48,
+    ambient: 0x8fa3b8,
+    ground: 0x5a5648,
     shadow: 0x222826,
     accent: 0x2f6b5e,
   },
@@ -38,6 +51,7 @@ export const palettes: Record<AreaId | 'shaft', Palette> = {
   },
   /** Testing space. Violet haze, bone light. */
   sampler: {
+    outside: true,
     fog: 0x9f9ab8,
     fogNear: 17,
     fogFar: 176,
@@ -55,6 +69,337 @@ export const palettes: Record<AreaId | 'shaft', Palette> = {
     // The Terrarium's floor is at -14 and has air of its own.
     low: { y: -15, color: 0x716c90, thickness: 0.9, soften: 30 },
   },
-};
+  /*
+   * The full game's places, after the table in docs/underloom/world.md §8. Out of doors every one is `open`: the valley's one sky seen
+   * through the haze of that place. Under a roof a wall gets no sky and no sun: `ground` is the light that fills the room and `ambient`
+   * what faces up, so those two are the mood indoors and lamps do the rest; `out` is the daylight beyond a window.
+   * `low.y` counts from the bottom of the room.
+   */
+  /** A green forest upside down, lit from its sides: gold-green air, and the bottom fades off into the lake. */
+  thrums: {
+    ...open(0xa8b48a, 0.62, [50, 1100]),
+    fogNear: 9,
+    fogFar: 140,
+    sunPower: 1.43,
+    ambient: 0x85a89a,
+    ground: 0x66785a,
+    shadow: 0x17211a,
+    accent: 0xa8562f,
+    low: { y: -10, color: 0x7f9478, thickness: 0.5, soften: 60 },
+  },
+  /** White going to lilac, no edges. Shadows are lilac, never grey. */
+  drifts: {
+    ...open(0xd9d3da, 0.78, [55, 1200]),
+    fogNear: 6,
+    fogFar: 130,
+    sun: 0xffe9d0,
+    sunPower: 1.28,
+    ambient: 0xa5a8d0,
+    ground: 0x8984a2,
+    shadow: 0x2e2a3e,
+    accent: 0xb08c60,
+    faded: 0.2,
+  },
+  /** Dry amber with dust standing in it. Browner in the shade and yellower in the light than Selvage. */
+  creel: {
+    ...open(0xc7a877, 0.6, [70, 1500]),
+    fogNear: 8,
+    fogFar: 130,
+    sunPower: 1.54,
+    ambient: 0x969da2,
+    ground: 0x7a6848,
+    shadow: 0x1e1610,
+    accent: 0x8c2f2c,
+  },
+  /** Black rooms lit from the floor. What colour there is comes up out of the vats. */
+  dye: {
+    fog: 0x2e272c,
+    fogNear: 5,
+    fogFar: 66,
+    skyTop: 0x0f0c10,
+    skyLow: 0x40343a,
+    cloud: 0x54464a,
+    far: 0x4b3e44,
+    sun: 0xf2cfa4,
+    sunDir: SUN,
+    sunPower: 0.9,
+    ambient: 0x3a3338,
+    ground: 0x6c5a58,
+    shadow: 0x110c11,
+    accent: 0xb23a2c,
+    out: open(0xb9a79a, 0.45, [45, 1000]),
+  },
+  'dye.red': {
+    fog: 0x542b25,
+    fogNear: 4,
+    fogFar: 60,
+    skyTop: 0x170a0b,
+    skyLow: 0x7a3022,
+    cloud: 0x9c4a32,
+    far: 0x74301f,
+    sun: 0xf0b090,
+    sunDir: SUN,
+    sunPower: 0.8,
+    ambient: 0x634340,
+    ground: 0xb26c58,
+    shadow: 0x18090a,
+    accent: 0xd0432a,
+    out: open(0xb99a88, 0.5, [45, 1000]),
+  },
+  'dye.blue': {
+    fog: 0x2a3b56,
+    fogNear: 4,
+    fogFar: 60,
+    skyTop: 0x090d19,
+    skyLow: 0x31507c,
+    cloud: 0x4b6d98,
+    far: 0x3a5884,
+    sun: 0xe6d6c0,
+    sunDir: SUN,
+    sunPower: 0.8,
+    ambient: 0x374866,
+    ground: 0x6c89b4,
+    shadow: 0x090c17,
+    accent: 0x4f86c8,
+    out: open(0x9fa8b0, 0.5, [45, 1000]),
+  },
+  'dye.yellow': {
+    fog: 0x5a5232,
+    fogNear: 4,
+    fogFar: 60,
+    skyTop: 0x17130a,
+    skyLow: 0x857a48,
+    cloud: 0xab9640,
+    far: 0x766c44,
+    sun: 0xf6dca0,
+    sunDir: SUN,
+    sunPower: 0.8,
+    ambient: 0x5e584a,
+    ground: 0xaa9e6c,
+    shadow: 0x161108,
+    accent: 0xc9b03a,
+    out: open(0xc0b083, 0.5, [45, 1000]),
+  },
+  /** The Dyeworks out of doors: drying lofts and yards over the gorge, cloth of three colours in plain daylight. */
+  'dye.yard': {
+    ...open(0xbfab98, 0.42, [45, 1000]),
+    fogNear: 9,
+    fogFar: 140,
+    sunPower: 1.48,
+    ambient: 0xafb8d2,
+    ground: 0x7f7068,
+    shadow: 0x110c11,
+    accent: 0xb23a2c,
+  },
+  /** Under a canopy of lace: blue shade, small cold lights, and stars of late sun where there is a hole. */
+  moth: {
+    ...open(0x6f8390, 0.75, [6, 260]),
+    fogNear: 5,
+    fogFar: 90,
+    skyTop: 0x4d6372,
+    skyLow: 0xa9b3a6,
+    cloud: 0xc9ccb8,
+    sunPower: 1.5,
+    ambient: 0xacbfde,
+    ground: 0x8092b2,
+    shadow: 0x182034,
+    accent: 0xd17b3c,
+    faded: 0.25,
+    low: { y: -7, color: 0x3d4f62, thickness: 0.6, soften: 26 },
+  },
+  /** After #tinea: the wood glows, and there are wings in it. */
+  'moth.glow': {
+    ...open(0x9fb0ac, 0.7, [45, 1000]),
+    fogNear: 6,
+    fogFar: 110,
+    sunPower: 1.47,
+    ambient: 0x7f9cac,
+    ground: 0x5f747c,
+    shadow: 0x131c26,
+    accent: 0xe08c46,
+    faded: 0.25,
+  },
+  /** Bone and pale gold: the lightest place indoors. */
+  harness: {
+    ...open(0xdccfae, 0.5, [80, 1700]),
+    fogNear: 10,
+    fogFar: 160,
+    sunPower: 1.54,
+    ambient: 0xb2babf,
+    ground: 0x978d79,
+    shadow: 0x37322c,
+    accent: 0x7b7b80,
+  },
+  /** The lake shore: teal haze over water, landing stages, and a street of lamps underneath. */
+  treadles: {
+    ...open(0x8ba69a, 0.66, [40, 700]),
+    fogNear: 7,
+    fogFar: 110,
+    sunPower: 1.31,
+    ambient: 0x74a09e,
+    ground: 0x4f665f,
+    shadow: 0x14211d,
+    accent: 0xf2cf6a,
+    low: { y: -8, color: 0x48665f, thickness: 0.6, soften: 30 },
+  },
+  /** Drains, cellars and the street under the water. Green-black above, teal below, and lamps. */
+  'treadles.deep': {
+    fog: 0x1f403e,
+    fogNear: 3,
+    fogFar: 58,
+    skyTop: 0x08100f,
+    skyLow: 0x2d5f59,
+    cloud: 0x3f7a70,
+    far: 0x34665f,
+    sun: 0xcfe0b4,
+    sunDir: SUN,
+    sunPower: 0.7,
+    ambient: 0x41685f,
+    ground: 0x2f504a,
+    shadow: 0x060d0c,
+    accent: 0xf2cf6a,
+    faded: 0,
+    out: open(0x7f9a8e, 0.66, [40, 700]),
+  },
+  /** The water has gone down: silt, and a lot more air than there was. */
+  'treadles.dry': {
+    ...open(0xa7ab98, 0.55, [50, 900]),
+    fogNear: 9,
+    fogFar: 150,
+    sunPower: 1.43,
+    ambient: 0x8ba4a4,
+    ground: 0x62695a,
+    shadow: 0x151d1a,
+    accent: 0xf2cf6a,
+  },
+  /** Sepia black, and white light in rows of dots. */
+  cards: {
+    fog: 0x4a3c2d,
+    fogNear: 5,
+    fogFar: 120,
+    skyTop: 0x1c150e,
+    skyLow: 0x50412f,
+    cloud: 0xf0e8d6,
+    far: 0x574634,
+    sun: 0xfff0d2,
+    sunDir: SUN,
+    sunPower: 1.3,
+    ambient: 0x9a866c,
+    ground: 0x6e5c47,
+    shadow: 0x16100b,
+    accent: 0xa5281f,
+    faded: 0.25,
+    out: open(0xcdb893, 0.4, [80, 1700]),
+  },
+  /** Slate and clean white. The only place with weather, and it means it. */
+  crown: {
+    outside: true,
+    fog: 0x929da8,
+    fogNear: 12,
+    fogFar: 210,
+    vista: [80, 1700],
+    skyTop: 0x4f5965,
+    skyLow: 0xc6ced4,
+    cloud: 0xe6eaec,
+    far: 0x7c8894,
+    sun: 0xf1eee6,
+    sunDir: SUN,
+    sunPower: 1,
+    ambient: 0xb0bdcd,
+    ground: 0x737f8d,
+    shadow: 0x232a34,
+    accent: 0x4f9380,
+    faded: 0,
+  },
+  /** After #kite: the storm has been let go, and it is the same afternoon up here as everywhere. */
+  'crown.clear': {
+    ...open(0xccd0cc, 0.3, [80, 1900]),
+    fogNear: 24,
+    fogFar: 320,
+    sunPower: 1.66,
+    ambient: 0x94a9be,
+    ground: 0x666b70,
+    shadow: 0x262d36,
+    accent: 0x57a08a,
+    faded: 0,
+  },
+  /** Inside the finished cloth. Warm brown leaning to rose, and gilt. Redder than the Creel, softer than the Cards. */
+  roll: {
+    fog: 0x7a5a45,
+    fogNear: 9,
+    fogFar: 100,
+    skyTop: 0x2e1d15,
+    skyLow: 0xa67e60,
+    cloud: 0xc99a78,
+    far: 0x8f6c55,
+    sun: 0xf8d49a,
+    sunDir: SUN,
+    sunPower: 1,
+    ambient: 0xb4967f,
+    ground: 0x7a6050,
+    shadow: 0x1e1210,
+    accent: 0xbd7f7c,
+    faded: 0,
+    out: open(0xd2b594, 0.5, [55, 1200]),
+  },
+  /** On top of it, and the Downs behind: the one place where the cloth goes on being finished. */
+  'roll.out': {
+    ...open(0xd6bf9c, 0.42, [60, 1500]),
+    fogNear: 14,
+    fogFar: 200,
+    sunPower: 1.56,
+    ambient: 0x99a2b4,
+    ground: 0x7a6256,
+    shadow: 0x1a0e0d,
+    accent: 0xbd7f7c,
+  },
+  /** Iron against glare. Nothing in it has a colour except the thread. */
+  reed: {
+    ...open(0xdfd8c8, 0.55, [80, 1700]),
+    fogNear: 9,
+    fogFar: 170,
+    skyTop: 0x9da2a8,
+    sun: 0xffeed0,
+    sunPower: 1.73,
+    ambient: 0x8496aa,
+    ground: 0x51555a,
+    shadow: 0x15171b,
+    accent: 0xe9b44c,
+  },
+  /** Selvage flooded: stoves out, everyone upstairs. */
+  'selvage.dark': {
+    fog: 0x7d8478,
+    fogNear: 8,
+    fogFar: 96,
+    skyTop: 0x5c6662,
+    skyLow: 0xa6a894,
+    cloud: 0xb3b2a0,
+    far: 0x7d877e,
+    sun: 0xd8c8a4,
+    sunDir: SUN,
+    sunPower: 0.6,
+    ambient: 0x69756f,
+    ground: 0x3c4542,
+    shadow: 0x141a1a,
+    accent: 0x2f6b5e,
+  },
+  /** Selvage after #row: four degrees out of true, and the sun has gone on by a hand. */
+  'selvage.tilt': {
+    ...open(0xd6c09a, 0.45, [70, 1500]),
+    fogNear: 8,
+    fogFar: 140,
+    far: 0xfdf6e6,
+    sun: 0xffc988,
+    sunDir: SUN_LATER,
+    sunPower: 1.66,
+    ambient: 0x8f9fb4,
+    ground: 0x564e42,
+    shadow: 0x1f1f24,
+    accent: 0x2f6b5e,
+  },
+} satisfies Record<string, Palette>;
+export const palettes: Record<keyof typeof mixed, Palette> = mixed;
+/** The same palette once #row has let the sun go on: lower, redder, a hand further west. Beside every old shadow lies a strip that never faded. */
+export const later = (p: Palette): Palette => (p.sunDir === SUN ? { ...p, sunDir: SUN_LATER, sun: mix(p.sun, 0xffb468, 0.4), fog: mix(p.fog, 0xf0c48c, 0.14), skyLow: mix(p.skyLow, 0xffce92, 0.3), out: p.out && later({ ...p, ...p.out, out: undefined }) } : p);
 /** Same meaning everywhere: thread you can climb, swing or use; danger; safety and speech. */
 export const signal = { thread: 0xe9b44c, threat: 0xd9482b, safe: 0xe6dcc0 };

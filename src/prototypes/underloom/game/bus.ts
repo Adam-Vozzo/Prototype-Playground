@@ -1,6 +1,12 @@
-import type { Events } from './types';
+import type { Events, Game } from './types';
 
 type Fn<K extends keyof Events> = (e: Events[K]) => void;
+
+/**
+ * While a room is being put together its builder sees the game through a window of the room's own (world/room.ts). What is
+ * kept once per game is kept under the game itself.
+ */
+export const root = (game: Game): Game => game.root ?? game;
 
 /** Typed events. `on` returns an unsubscribe function; area-scoped listeners go through `scope()`. */
 export class Bus {

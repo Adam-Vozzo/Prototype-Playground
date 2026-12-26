@@ -5,8 +5,9 @@ import type { Loom } from '../../game/game';
 import type { Zone } from '../../game/solids';
 import { Skin } from '../../look/materials';
 import { chemistry } from '../elements';
-import { commissions, commissionState, payCommission, progress, takeCommission } from '../commissions';
+import { commission, commissionState, onBoard, payCommission, progress, rewardOf, SLIPS, takeCommission, waiting } from '../commissions';
 import { rest } from '../rest';
+import { set } from '../../people/talk';
 import { card, dress, goods } from './base';
 import { shape, type Finish, type P } from './carve';
 import { building, solidFor } from './fixed';
@@ -195,7 +196,8 @@ export function board(game: Game, at: V3, yaw = 0): Entity {
     [0.33, 1.45, 0.055],
     [0.7, 1.18, 0.06],
   ];
-  const slips = commissions.map((_, i) => {
+  // Four hands, and the same four again when those have been taken down.
+  const slips = Array.from({ length: SLIPS }, (_, i) => {
     const s = dress(
       shape('slip' + i, (c) => {
         const paper: Finish = { tile: 'notes', part: [(i % 2) * 0.5, (i >> 1) * 0.5, 0.5, 0.5], fit: true };
@@ -215,12 +217,15 @@ export function board(game: Game, at: V3, yaw = 0): Entity {
   e.height = 2.2;
   e.matter = undefined;
   e.interact = { label: 'Read the board', radius: 1.7, use: (g) => void read(g) };
-  e.scan = () => card('board', 'Odd Jobs', 'NOTICE', 'lore', 'Four slips, four hands. Under them are the corners of every slip there has ever been, and the pins are never short.', commissions.map((j) => `${j.title}: ${word[commissionState(game, j.id)]}`));
+  e.scan = () => card('board', 'Odd Jobs', 'NOTICE', 'lore', 'A few slips, each in a different hand. Under them are the corners of every slip there has ever been, and the pins are never short.', onBoard(game).slice(0, 5).map((j) => `${j.title}: ${word[commissionState(game, j.id)]}`));
   const block = new T.BoxGeometry(2, 1.4, 0.16).translate(0, 0.7, 0);
   const off = solidFor(game, e, node, block);
+  let up: number = SLIPS,
+    look = 0;
   e.update = (dt, g) => {
+    if ((look -= dt) < 0) (look = 1.5), (up = waiting(g).length);
     slips.forEach((s, i) => {
-      s.visible = commissionState(g, commissions[i].id) !== 'paid';
+      s.visible = i < up;
       s.rotation.x = 0.03 + 0.03 * Math.sin(g.time * 1.7 + i * 2);
     });
     e.lit(dt);
@@ -234,24 +239,30 @@ export function board(game: Game, at: V3, yaw = 0): Entity {
 const word = { none: 'wanted', open: 'taken', done: 'ready to collect', paid: 'settled' };
 
 async function read(game: Game) {
+  let note = 'Signed slips, pinned up by whoever needed them. The reward is honest and so is the handwriting.';
   for (;;) {
-    const pick = await game.ui.choose(
-      'Odd jobs',
-      commissions.map((j) => {
-        const state = commissionState(game, j.id);
-        return {
-          id: j.id,
-          label: j.title,
-          detail: state === 'none' ? `${j.ask} Pays ${j.reward}.` : state === 'open' ? `${progress(game, j.id)}. ${j.who} pays ${j.reward}.` : state === 'done' ? `Done. Collect ${j.reward}.` : 'Settled, with thanks.',
-          cost: state === 'none' ? 'Take it' : state === 'done' ? 'Collect' : word[state],
-          disabled: state === 'open' || state === 'paid',
-        };
-      }),
-      'Signed slips, pinned up by whoever needed them. The reward is honest and so is the handwriting.',
-    );
+    const list = onBoard(game),
+      pick = await game.ui.choose(
+        'Odd jobs',
+        list.map((j) => {
+          const state = commissionState(game, j.id),
+            pays = rewardOf(game, j.id);
+          return {
+            id: j.id,
+            label: j.title,
+            detail: state === 'none' ? `${j.ask} Pays ${pays}. ${j.who}.` : state === 'open' ? `${progress(game, j.id)}. ${j.who} pays ${pays}.` : `Done. Collect ${pays}.`,
+            cost: state === 'none' ? 'Take it' : state === 'done' ? 'Collect' : word[state],
+            disabled: state === 'open',
+          };
+        }),
+        list.length ? note : 'Nothing today. Somebody has written "thank you" on the wood.',
+      );
     const state = pick && commissionState(game, pick);
-    if (state === 'done') payCommission(game, pick!);
-    else if (state === 'none') takeCommission(game, pick!);
+    if (state === 'done') {
+      payCommission(game, pick!);
+      // Whoever it was has written on the back.
+      note = `On the back: “${set(commission(pick!).thanks)}” ${commission(pick!).who}.`;
+    } else if (state === 'none') takeCommission(game, pick!);
     else return;
   }
 }

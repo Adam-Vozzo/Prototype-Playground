@@ -12,6 +12,8 @@ export interface WaterLook {
   flow?: [number, number];
   /** What it mirrors, where the sky's own colour is wrong for it: under trees, indoors. */
   mirror?: number;
+  /** 0..1 light of its own, for dye: it keeps its colour in a black cellar. */
+  glow?: number;
   /** Skip the swimmable zone: a gutter, a trough. */
   shallow?: boolean;
 }
@@ -41,6 +43,7 @@ export function water(m: Mason, x: number, y: number, z: number, w: number, d: n
         ...air,
         color: { value: new T.Color(color) },
         lit,
+        glow: { value: look.glow ?? 0 },
         // Alpha is how much of the sky it replaces: what is left still moves and brightens with the time.
         mirror: { value: new T.Vector4(...new T.Color(look.mirror ?? 0).toArray(), look.mirror === undefined ? 0 : 0.85) },
         run: { value: new T.Vector4(flow[0], flow[1], look.murk ?? 0.5, look.foam ? 1 : 0) },
@@ -48,9 +51,9 @@ export function water(m: Mason, x: number, y: number, z: number, w: number, d: n
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
-      vertexShader: `varying vec3 vWorld; void main(){ vWorld = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
+      vertexShader: `varying vec3 vWorld; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */ `
-        uniform vec3 color, lit; uniform vec4 run, mirror;
+        uniform vec3 color, lit; uniform float glow; uniform vec4 run, mirror;
         ${fogPars}
         void main(){
           vec3 to = vWorld - cameraPosition;
@@ -68,7 +71,7 @@ export function water(m: Mason, x: number, y: number, z: number, w: number, d: n
           float some = smoothstep(.08, .1, k) * .16 + smoothstep(.26, .28, k) * .22 + smoothstep(.5, .53, k) * .3;
           vec3 sky = skyTone(normalize(vec3(v.x, abs(v.y) + .12, v.z) + vec3(chop - .5, 0., fine - .5) * .3));
           sky = mix(sky, mirror.rgb, mirror.a) * mix(vec3(1.), lit, .6);
-          vec3 deep = color * lit;
+          vec3 deep = color * max(lit, vec3(glow * 1.3));
           vec3 c = mix(deep * (.62 + .16 * smoothstep(.47, .5, h)), sky, some * (under ? .5 : 1.));
           // Glints: the line where two swells pass through each other.
           float line = 1. - smoothstep(.0, .035 + .02 * graze, abs(swell - chop));
@@ -94,3 +97,14 @@ export function water(m: Mason, x: number, y: number, z: number, w: number, d: n
   m.group.add(mesh);
   return zone;
 }
+
+/** Every sheet of water in a room's group, in the order its shape asked for them. */
+export const watersOf = (group: T.Object3D) => {
+  const all: T.Object3D[] = [];
+  group.traverse((o) => o.name === 'water' && all.push(o));
+  return all;
+};
+/** Lift or sink a sheet `by` metres from where the shape put it. The zone to swim in is the caller's to move with it. */
+export const shiftWater = (sheet: T.Object3D, by: number) => {
+  sheet.position.y = by;
+};

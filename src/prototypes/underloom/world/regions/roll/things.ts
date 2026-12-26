@@ -1,0 +1,355 @@
+/** What moves in the Roll besides the people in it: the press, the dance, the lists, the first cloth, and the wheel that lets the beam go round by one tooth. */
+import * as T from 'three';
+import { known as inBook, recipe, sheet } from '../../../look/paint';
+import type { Coat, P } from '../../kits/line';
+import { beam, tau, tube } from '../../kits/line';
+import type { Mark, P3, Room } from '../../types';
+import { woven, type Crowd } from './woven';
+
+/** A mark in the room's own numbers. */
+export function local(r: Room, m: Mark): P3 {
+  const o = r.p(0, 0, 0);
+  return [m.at.x - o.x, m.at.y - o.y, m.at.z - o.z];
+}
+const loose = (tex: string, tint = 0xffffff, more: Coat = {}): Coat => ({ tex: tex as Coat['tex'], tint, solid: false, cell: 99, ...more });
+/** Something drawn by hand on a sheet of its own, laid on a quad: wide, high, standing on y 0, facing south. */
+const picture = (r: Room, name: string, w: number, h: number, u: [number, number] = [0, 1], x = 0, y = 0, z = 0) =>
+  r.m.quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], loose(name, 0xffffff, { double: true }), [[u[0], 0], [u[1], 0], [u[1], 1], [u[0], 1]]);
+
+/* ---------- the press ---------- */
+
+const STROKE = 4.4,
+  /** Up, a shiver, down, held, up again: seconds from the start of a stroke. */
+  UP = 2.6,
+  SHIVER = 0.55,
+  DROP = 0.3,
+  HELD = 0.45;
+/**
+ * A roller as thick as a barrel, on a yoke, that comes down on the cloth and lifts. One can always see it think. Its foot stays high enough to lie down under,
+ * which is a way through as well.
+ */
+export function press(r: Room, at: Mark, turn: number) {
+  const { game: g, m } = r,
+    R = 0.85,
+    LOW = 0.62,
+    HIGH = 3.3,
+    [x, y, z] = local(r, at),
+    part = m.part(() => {
+      tube(m, [[-3.3, R, 0], [3.3, R, 0]], R, { tex: 'velvet', tint: 0xb06a5c, solid: 'cloth', cell: 2 }, { n: 14 });
+      for (const s of [-1, 1]) {
+        tube(m, [[s * 3.3, R, 0], [s * 3.62, R, 0]], R * 1.12, { tex: 'reediron', tint: 0xcdbfae, solid: 'metal', cell: 2 }, { n: 14 });
+        m.box(s * 3.72, R, 0, 0.24, 6.5, 0.4, { tex: 'reediron', tint: 0xa89c8e, solid: 'metal', cell: 3 });
+      }
+    }, true);
+  m.place(part, x, y, z);
+  const base = part.node.position.y;
+  let t = turn * STROKE,
+    hit = false;
+  part.node.position.y = base + HIGH;
+  r.every((dt) => {
+    const was = t;
+    t = (t + dt) % STROKE;
+    let h = HIGH;
+    if (t < UP) h = HIGH;
+    else if (t < UP + SHIVER) h = HIGH + Math.sin(t * 60) * 0.035 + 0.12;
+    else if (t < UP + SHIVER + DROP) h = HIGH + (LOW - HIGH) * ((t - UP - SHIVER) / DROP) ** 2;
+    else if (t < UP + SHIVER + DROP + HELD) h = LOW;
+    else {
+      const u = (t - UP - SHIVER - DROP - HELD) / (STROKE - UP - SHIVER - DROP - HELD);
+      h = LOW + (HIGH - LOW) * u * u * (3 - 2 * u);
+    }
+    part.node.position.y = base + h;
+    const passed = (q: number) => was < q && t >= q;
+    if (passed(UP)) g.sound.play('chain', at.at, { gain: 0.35, pitch: 0.8 });
+    if (passed(UP + SHIVER)) hit = false;
+    if (passed(UP + SHIVER + DROP)) {
+      g.sound.play('steam', at.at, { gain: 0.8 });
+      g.sound.play('land-hard', at.at, { gain: 0.6, pitch: 0.7 });
+      g.shake(0.12, at.at);
+      for (const s of [-1, 1]) g.fx.burst('dust', r.p(x + s * 2, y + 0.4, z), { count: 7, speed: 2.2, color: 0xf6ead8 });
+    }
+    // Whoever stands under it is flattened, a little, and put out on the side they were nearer.
+    if (hit || t < UP + SHIVER || t > UP + SHIVER + DROP + 0.08) return;
+    const p = g.player.pos,
+      dx = p.x - at.at.x,
+      dz = p.z - at.at.z,
+      foot = base + h - p.y;
+    if (Math.abs(dx) > 3.5 || Math.abs(dz) > R + 0.3 || foot > 1.35 || foot < -0.6 || g.player.move === 'slide') return;
+    hit = true;
+    const s = Math.sign(dz) || 1;
+    g.player.hurt({ kind: 'slam', damage: 1, from: null, at: p.clone(), dir: new T.Vector3(0, 0.2, s).normalize(), knock: 9 }, g);
+  });
+}
+
+/* ---------- the dance ---------- */
+
+/**
+ * Two lines of six, and one place too many. When nobody looks they all move up one, and the empty place with them. Be in it when they do, and you have been
+ * danced one place up the room; at the top somebody is waiting. They are paper as dancers go, but the floor knows the tune.
+ */
+export function dance(r: Room, places: Mark[], won: () => void): Crowd {
+  const { game: g } = r,
+    n = places.length,
+    // Up the one line and down the other, as sets go: 0 is the bottom of the east line, and the gap begins there.
+    west = places.filter((q) => local(r, q)[0] < 0).sort((a, b) => b.at.z - a.at.z),
+    east = places.filter((q) => local(r, q)[0] > 0).sort((a, b) => b.at.z - a.at.z),
+    line = [...east, ...west.reverse()],
+    top = east.length - 1,
+    crowd = woven(r, line.slice(1).map((q, i) => ({ at: q.at, yaw: q.yaw, act: 'dance' as const, kind: (i * 3) % 8, size: 1.02 }))),
+    at = crowd.all.map((_, i) => i + 1);
+  let gap = 0,
+    unseen = 0,
+    danced = r.get('danced') ? 99 : 0,
+    t = 0,
+    ring = 0;
+  // Where the empty place is: two footprints in gilt on the floor.
+  const print = r.m.part(() => {
+    for (const s of [-1, 1]) r.m.box(s * 0.22, 0, 0, 0.2, 0.02, 0.5, loose('plain', 0xf0c868, { glow: 0.55 }));
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * tau;
+      r.m.box(Math.sin(a) * 0.9, 0, Math.cos(a) * 0.9, 0.16, 0.02, 0.16, loose('plain', 0xf0c868, { glow: 0.45 }));
+    }
+  });
+  const stand = () => {
+    const [x, y, z] = local(r, line[gap]);
+    r.m.place(print, x, y + 0.012, z, line[gap].yaw);
+  };
+  stand();
+  /** Everybody goes on to the next place but one that is free: the one behind the gap steps into it, and so on down the line. */
+  const move = (nobody: boolean) => {
+    const you = g.player.pos.distanceTo(line[gap].at) < 1.7;
+    gap = (gap + 1) % n;
+    const from = at.map((q) => q);
+    from.forEach((q, i) => {
+      // Whoever stood where the gap now is goes back into the place it left: to the eye, the set has moved up one.
+      if (q === gap) at[i] = (gap + n - 1) % n;
+      crowd.put(crowd.all[i], line[at[i]].at, line[at[i]].yaw);
+    });
+    stand();
+    g.sound.play('step-cloth', line[gap].at, { gain: 0.5, pitch: 0.8 });
+    if (nobody || danced > 50) return;
+    if (!you) return void (danced = gap === 0 ? 0 : danced);
+    danced++;
+    ring = 1;
+    g.sound.play('bell-mid', line[gap].at, { gain: 0.45, pitch: [1, 1.125, 1.25, 1.5, 1.667, 2][Math.min(5, danced)] });
+    g.fx.burst('ring', line[gap].at.clone().setY(line[gap].at.y + 0.1), { size: 2, color: 0xf0c868 });
+    if (gap >= top || danced >= top) {
+      danced = 99;
+      r.set('danced');
+      g.sound.play('chorister.sing', line[top].at, { gain: 0.6 });
+      won();
+    }
+  };
+  r.every((dt) => {
+    t += dt;
+    ring = Math.max(0, ring - dt);
+    const lens = !!g.player.lens,
+      seen = crowd.all.filter((o) => crowd.seen(o)).length;
+    // With three or fewer of them in sight they think it safe. Through the Lens they keep time, and nobody is asked.
+    unseen = lens || seen <= 3 ? unseen + dt : 0;
+    if (unseen > (lens ? 1.5 : 0.7)) {
+      unseen = lens ? 0 : -0.5;
+      move(lens);
+    }
+    print.node.position.y = line[gap].at.y + 0.012 + Math.sin(t * 2) * 0.006;
+  });
+  crowd.gap = () => line[gap].at;
+  crowd.won = () => danced > 50;
+  return crowd;
+}
+
+/* ---------- the lists ---------- */
+
+const LISTS = [
+  ['THE FIRST', '', 'none', '', 'It was', 'only small'],
+  ['THE SECOND', '', 'Rag', 'Tuft', 'Odd Length'],
+  ['THE THIRD', '', 'Bit'],
+  ['THE FOURTH', '', 'Shoddy', '& Mungo', '', 'not to be', 'parted'],
+  ['THE FIFTH', '', 'Wisp'],
+  ['THE SIXTH', '', 'Bit', 'again', '', 'another one'],
+  ['THE SEVENTH', '', 'Oddment'],
+  ['THE EIGHTH', '', 'a boy', 'who would', 'not say'],
+  ['THE NINTH', '', 'a bell', '', 'under it', 'somebody'],
+  ['THE TENTH', '', '', 'Ravel'],
+];
+const inks = ['#5a201c', '#1e2c48', '#3a3814', '#5a201c', '#2c1c38', '#1e2c48', '#5a201c', '#3a3814', '#2c1c38', '#a01c14'];
+/** Ten strips cut from the edges of ten cloths, each worked in its own hand. */
+export function lists(r: Room, at: Mark[]) {
+  if (!inBook('selvedges'))
+    recipe('selvedges', () =>
+      sheet(1280, 256, (c, rand) => {
+        LISTS.forEach((text, i) => {
+          const x = i * 128;
+          c.fillStyle = ['#d8cbb0', '#cdbf9e', '#c9c0a8', '#d2c6a4', '#cabd9c', '#d6cab0', '#cfc09a', '#c8c0ac', '#d4c8a8', '#ece2c8'][i];
+          c.fillRect(x, 0, 128, 256);
+          // The selvedge itself, down one side, and the cut on the other.
+          c.fillStyle = inks[i];
+          c.fillRect(x + 6, 0, 4, 256);
+          for (let y = 0; y < 256; y += 5) c.fillRect(x + 14, y, 3, 2);
+          c.fillStyle = 'rgba(60,44,36,.35)';
+          for (let y = 0; y < 256; y += 3) c.fillRect(x + 122 + rand() * 6, y, 6, 3);
+          c.fillStyle = inks[i];
+          c.textAlign = 'center';
+          text.forEach((s, n) => {
+            const last = i === 9 && n === 3;
+            c.font = last ? 'bold 40px Georgia, serif' : n ? `bold ${23 + (i % 3) * 2}px Georgia, serif` : 'bold 15px Georgia, serif';
+            c.save();
+            c.translate(x + 68, last ? 142 : 30 + n * 30);
+            c.rotate((rand() - 0.5) * (last ? 0.12 : 0.05));
+            c.fillText(s, 0, 0);
+            c.restore();
+          });
+          if (i === 9) for (let k = 0; k < 13; k++) c.fillRect(x + 30 + k * 6, 156 + (k % 2), 4, 3);
+        });
+        // Worked, not written: every line of it is stitches.
+        const { data, width, height } = c.getImageData(0, 0, 1280, 256),
+          img = c.createImageData(width, height);
+        for (let y = 0; y < height; y++)
+          for (let x = 0; x < width; x++) {
+            const p = (y * width + x) * 4,
+              q = ((y & ~1) * width + (x & ~1)) * 4,
+              k = ((x >> 1) + (y >> 1)) % 2 ? 0.93 : 1.03;
+            for (let j = 0; j < 3; j++) img.data[p + j] = data[q + j] * k;
+            img.data[p + 3] = 255;
+          }
+        c.putImageData(img, 0, 0);
+      }),
+    );
+  const part = r.m.part(() => {
+    at.forEach((q, i) => {
+      const [x, y, z] = local(r, q);
+      r.m.at(x, y, z, q.yaw, () => {
+        picture(r, 'selvedges', 2.7, 5.4, [i / 10, (i + 1) / 10], 0, 0.5, 0.06);
+        tube(r.m, [[-1.55, 5.94, 0.08], [1.55, 5.94, 0.08]], 0.07, loose('plain', 0xb99648), { n: 6 });
+      });
+    });
+  });
+  r.m.place(part, 0, 0, 0);
+}
+
+/* ---------- the first cloth, and what holds everything up ---------- */
+
+export function firstCloth(r: Room, at: Mark, up: Mark) {
+  if (!inBook('firstcloth'))
+    recipe('firstcloth', () =>
+      sheet(128, 128, (c, rand) => {
+        c.fillStyle = '#e6dcc2';
+        c.fillRect(0, 0, 128, 128);
+        c.strokeStyle = '#9c4038';
+        c.lineWidth = 2;
+        c.strokeRect(5, 4, 117, 121);
+        c.textAlign = 'center';
+        const row = (s: string, y: number, tone: string) => {
+          c.fillStyle = tone;
+          [...s].forEach((ch, i) => {
+            c.font = `bold ${11 + Math.round(rand() * 3)}px Georgia, serif`;
+            c.fillText(ch, 14 + (i * 100) / Math.max(1, s.length - 1), y + rand() * 4 - 2);
+          });
+        };
+        row('ABCDEFGHIKL', 20, '#3c4c66');
+        row('MNOPQRSTUW', 35, '#6a3a34');
+        row('1234578', 50, '#5c5a34');
+        // She ran out of room, and put the house on the tortoise.
+        c.fillStyle = '#6c7446';
+        c.beginPath();
+        c.ellipse(62, 106, 36, 17, 0, Math.PI, 0);
+        c.fill();
+        c.fillRect(24, 104, 78, 5);
+        c.fillStyle = '#8a8c54';
+        c.fillRect(98, 96, 15, 10);
+        for (const x of [32, 52, 72, 88]) c.fillRect(x, 108, 7, 9);
+        c.fillStyle = '#2c211d';
+        c.fillRect(107, 99, 2, 2);
+        c.fillStyle = '#9c4038';
+        c.fillRect(46, 66, 34, 24);
+        c.beginPath();
+        c.moveTo(41, 67);
+        c.lineTo(62, 54);
+        c.lineTo(85, 67);
+        c.fill();
+        c.fillStyle = '#e9c86c';
+        c.fillRect(52, 72, 7, 7);
+        c.fillStyle = '#4a3a34';
+        c.fillRect(67, 76, 8, 14);
+        c.fillRect(74, 52, 5, 10);
+        c.fillStyle = '#4a4e58';
+        c.fillRect(52, 84, 8, 5);
+        const img = c.getImageData(0, 0, 128, 128);
+        for (let y = 127; y >= 0; y--)
+          for (let x = 127; x >= 0; x--) {
+            const p = (y * 128 + x) * 4,
+              q = ((y & ~1) * 128 + (x & ~1)) * 4,
+              k = ((x >> 1) + (y >> 1)) % 2 ? 0.94 : 1.03;
+            for (let j = 0; j < 3; j++) img.data[p + j] = img.data[q + j] * k;
+          }
+        c.putImageData(img, 0, 0);
+      }),
+    );
+  const [x, y, z] = local(r, at),
+    [, top] = local(r, up),
+    S = 0.95,
+    cloth = r.m.part(() => picture(r, 'firstcloth', S, S, [0, 1], 0, -S)),
+    thread = r.m.part(() => tube(r.m, [[S / 2, 0, 0], [S / 2, top - y - S * 0.7, 0]], 0.03, loose('plain', 0xf4e4b0, { glow: 0.8 }), { n: 5 }));
+  r.m.place(cloth, x, y + S * 0.7, z);
+  r.m.place(thread, x, y + S * 0.7, z);
+  cloth.skin.uniforms.uLift.value = 1.05;
+  r.m.lamp(x, y + 1.6, z + 2.2, 0xffe2b0, 8, 0.8);
+  let t = 0,
+    gone = r.flag('#row') ? 1 : 0;
+  r.every((dt) => {
+    t += dt;
+    // One corner is held, so it hangs from that one, and turns.
+    cloth.node.rotation.set(0, Math.sin(t * 0.31) * 0.28, Math.sin(t * 0.9) * 0.03);
+    if (r.flag('#row') && gone < 1) gone = Math.min(1, gone + dt * 0.4);
+    thread.node.visible = gone < 1;
+    thread.node.position.y = r.p(0, y + S * 0.7 + gone * gone * 30, 0).y;
+  });
+}
+
+/** The great ratchet on the beam's axis. When the loom takes its step it goes round by one tooth, and that is all that has moved here for as long as anybody knows. */
+export function ratchet(r: Room, at: Mark) {
+  const { m, game: g } = r,
+    [x, y, z] = local(r, at),
+    R = 13 - y,
+    N = 40,
+    iron = loose('reediron', 0x9a8c7c, { cell: 4 }),
+    // Only a third of it is ever above the floor.
+    wheel = m.part(() => {
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * tau,
+          b = ((i + 1) / N) * tau,
+          at2 = (q: number, s: number): P => [0, Math.cos(q) * s, Math.sin(q) * s];
+        beam(m, at2(a, R - 0.7), at2(b, R - 0.7), 1.1, 1.4, iron);
+        beam(m, at2(a, R - 0.1), at2(a + (tau / N) * 0.75, R + 0.85), 0.9, 0.5, { ...iron, tint: 0xb8a890 });
+        if (i % 5 === 0) beam(m, at2(a, 0), at2(a, R - 1), 0.8, 0.9, { ...loose('blackoak', 0xa89a84, { cell: 4 }) });
+      }
+    }),
+    pawl = m.part(() => {
+      beam(m, [0, 0, 0], [0, -0.4, 5.2], 0.9, 0.9, iron);
+      tube(m, [[-0.8, 0, 0], [0.8, 0, 0]], 0.6, { ...iron, tint: 0xc8b698 }, { n: 10 });
+    });
+  m.place(wheel, x, y, z);
+  m.place(pawl, x, 14.6, z - 4.6);
+  let turn = r.flag('#row') ? 1 : 0;
+  const set = () => {
+    // It creeps, sticks, and then goes all at once.
+    const u = turn < 0.55 ? turn * 0.12 : 0.066 + 0.934 * Math.min(1, ((turn - 0.55) / 0.2) ** 2);
+    wheel.node.rotation.x = u * (tau / N);
+    pawl.node.rotation.x = -Math.sin(Math.min(1, u) * Math.PI) * 0.22;
+  };
+  set();
+  r.every((dt) => {
+    if (!r.flag('#row') || turn >= 1) return;
+    const was = turn;
+    turn = Math.min(1, turn + dt / 4.5);
+    set();
+    if (was < 0.1 && turn >= 0.1) g.sound.play('creak', at.at.clone().setY(r.box.min.y + 8), { gain: 1, pitch: 0.5 });
+    if (turn < 0.55) g.shake(0.05 + turn * 0.12);
+    if (was < 0.75 && turn >= 0.75) {
+      g.sound.play('beat', null, { gain: 1, pitch: 0.4 });
+      g.sound.play('bell-low', null, { gain: 0.9, pitch: 0.5 });
+      g.shake(1);
+      for (let i = 0; i < 6; i++) g.fx.burst('dust', r.p(Math.sin(i * 2.1) * 10, 24, Math.cos(i * 2.1) * 10), { count: 12, speed: 1.5, color: 0xe8d8b8 });
+    }
+  });
+}

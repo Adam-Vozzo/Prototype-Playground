@@ -1,0 +1,225 @@
+/**
+ * What people and animals have left lying about in the mill, and what they have worn away.
+ *
+ *   cart      3.4 m   the wool cart, on two wheels as tall as a man, shafts down
+ *   skep      1.6 m   a wicker basket on castors, for carrying fleece about; `full` heaps it
+ *   swept     2-4 m   boards somebody sweeps every morning, the ridge it makes, and the broom
+ *   rubbed    column  a band polished by passing Fleeces, with their wool caught on it
+ *   mitts     line    knitted things pegged out to dry between two points
+ *   cans      1.2 m   tins as high as a chest, that the rope of combed wool coils down into; `from` hangs the rope of each one
+ *   boots     a row   under coats: one pair each, none of them put straight
+ *   bench     2-9 m   to sit on while you pull them on
+ *   notices   a wall  papers with a pin through each, and paler squares where one came off
+ *   clock     1.2 m   stopped when the loom did
+ *   desk      2.6 m   with the ledger open, a stool pushed back, and the lamp that was not turned down
+ *   tram      a road  rails on sleepers along the floor, that the carts ran on before the lint; what lies over it is not its business
+ *   sprouts   a bed   what forty years of seed does in the first week without wind
+ *   scales    2.6 m   a beam with two pans: wool in one, somebody's idea of a pound in the other
+ */
+import { beam, c, chance, dark, dist, k, mixP, old, tau, tube, turned, type Coat, type Mason, type P } from './mill';
+
+const spoke: Coat = { ...old, tint: 0x9a8472, solid: 'wood' },
+  wicker: Coat = { tex: 'wool', tint: 0xb08a58, solid: 'wood' };
+
+function wheel(m: Mason, x: number, y: number, z: number, R: number, n = 14) {
+  const rim: P[] = Array.from({ length: n + 1 }, (_, i) => [x, y + Math.cos((i / n) * tau) * R, z + Math.sin((i / n) * tau) * R]);
+  tube(m, rim, 0.09, { ...dark, solid: false, uv: 1 }, { n: 4, caps: false });
+  tube(m, rim.map((q) => [q[0], y + (q[1] - y) * 0.92, z + (q[2] - z) * 0.92] as P), 0.1, { ...spoke, solid: false, uv: 1 }, { n: 4, caps: false });
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI + 0.2;
+    beam(m, [x, y + Math.cos(a) * R * 0.9, z + Math.sin(a) * R * 0.9], [x, y - Math.cos(a) * R * 0.9, z - Math.sin(a) * R * 0.9], 0.08, 0.1, { ...spoke, solid: false });
+  }
+  m.box(x, y - 0.18, z, 0.44, 0.36, 0.36, { ...spoke, tint: 0x7d6a5c, solid: false });
+}
+/** Its bed is 1.1 m up; `nose` tips it forward on to its shafts. Runs along z, shafts to +z. */
+export function cart(m: Mason, x: number, y: number, z: number, yaw: number, o: { nose?: number; load?: number } = {}) {
+  c.tilted(m, x, y, z, yaw, o.nose ?? 0.16, 0, () => {
+    for (const s of [-1, 1]) {
+      wheel(m, s * 1.25, 0.95, 0, 0.98);
+      m.box(s * 0.86, 1.3, 0, 0.1, 0.75, 3.1, { ...spoke, tint: 0x8c5a4a });
+      beam(m, [s * 0.62, 1.08, 1.5], [s * 0.5, 0.95, 4], 0.11, 0.13, spoke);
+    }
+    m.box(0, 1.02, 0, 1.8, 0.16, 3.2, spoke);
+    m.box(0, 1.18, -1.55, 1.7, 0.6, 0.1, { ...spoke, tint: 0x8c5a4a });
+    beam(m, [-1.3, 0.95, 0], [1.3, 0.95, 0], 0.14, 0.14, dark);
+    for (let i = 0; i < (o.load ?? 1); i++) k.bale(m, 0.05, 1.18 + (i > 1 ? 0.9 : 0), -0.75 + (i % 2) * 1.35, 1.5, 0.9, 1.2, { yaw: 0.06 * (i % 2 ? 1 : -1) });
+  });
+}
+export function skep(m: Mason, x: number, y: number, z: number, yaw = 0, full = true) {
+  m.at(x, y, z, yaw, () => {
+    turned(m, 0, 0.14, 0, [[0, 0.62], [0.5, 0.72], [0.95, 0.78], [1, 0.84], [1.06, 0.78]], 9, wicker, { caps: false });
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) m.box(a * 0.42, 0, b * 0.42, 0.14, 0.16, 0.14, { ...dark, solid: false }, 't');
+    if (full) turned(m, 0, 0.8, 0, [[0, 0.62], [0.3, 0.64], [0.6, 0.38], [0.68, 0.02]], 8, { ...k.floor, tint: 0xe9dcc4 }, { caps: false });
+    else turned(m, 0, 0.84, 0, [[0, 0.66], [0.06, 0.4], [0.02, 0.02]], 8, { ...k.floor, tint: 0xe9dcc4 }, { caps: false });
+  });
+}
+/** A piece of bare floor w by d, level at `y`. The broom leans on whatever is `lean` from its middle. */
+export function swept(m: Mason, x: number, y: number, z: number, w: number, d: number, yaw: number, lean: P) {
+  const r = chance(m, x, y, z);
+  m.at(x, y, z, yaw, () => {
+    m.box(0, 0, 0, w, 0.05, d, { tex: 'plank', tint: 0xb9a690, solid: 'wood', foot: 0 }, 'b');
+    // What was swept, along two sides of it.
+    for (const s of [-1, 1])
+      for (let i = 0; i < 5; i++) {
+        const u = ((i + 0.5) / 5 - 0.5) * d;
+        m.box(s * (w / 2 + 0.22), -0.1, u, 0.5, 0.3 + r() * 0.2, d / 5, { ...k.floor, solid: false, cell: 3 }, 'b');
+      }
+  });
+  const [a, b, e] = lean;
+  m.bar([a, b, e], [a + (x - a) * 0.12, y + 0.3, e + (z - e) * 0.12], 0.035, { ...spoke, solid: false }, 5);
+  m.at(a + (x - a) * 0.12, y + 0.04, e + (z - e) * 0.12, yaw, () => m.box(0, 0, 0, 0.5, 0.3, 0.16, { tex: 'wool', tint: 0xb59a62, solid: false }, 'b'));
+}
+/** What a column looks like where something woolly has leant on it for forty years. `y` is the ground. */
+export function rubbed(m: Mason, x: number, y: number, z: number, R: number) {
+  const r = chance(m, x, y, z);
+  turned(m, x, y + 0.7, z, [[0, R * 1.02], [0.2, R * 1.05], [1.5, R * 1.05], [1.7, R * 1.02]], 8, { tex: 'iron', tint: 0xcfc8cc, solid: false }, { caps: false });
+  for (let i = 0; i < 4; i++) {
+    const a = r() * tau;
+    m.card(x + Math.sin(a) * (R + 0.06), y + 0.6 + r() * 1.4, z + Math.cos(a) * (R + 0.06), 0.7, 0.5, a, { tex: 'wisps', tint: 0xe9dcc4, cell: 99 });
+  }
+}
+const yarns = [0xb4503c, 0x3f5f8c, 0xd2a03a, 0x6d8b64, 0xa8648a];
+export function mitts(m: Mason, a: P, b: P, n = 5) {
+  const r = chance(m, ...a),
+    L = dist(a, b),
+    yaw = Math.atan2(-(b[2] - a[2]), b[0] - a[0]),
+    at = (t: number): P => {
+      const p = mixP(a, b, t);
+      return [p[0], p[1] - Math.sin(t * Math.PI) * L * 0.05, p[2]];
+    };
+  tube(m, [0, 0.25, 0.5, 0.75, 1].map(at), 0.018, { tex: 'plain', tint: 0xcabf9f, solid: false, uv: 1 }, { n: 4, caps: false });
+  for (let i = 0; i < n; i++) {
+    const p = at((i + 0.7) / (n + 0.4)),
+      h = 0.42 + r() * 0.5;
+    m.at(p[0], p[1] - h, p[2], yaw, () => m.box(0, 0, 0, h * 0.55, h, 0.07, { tex: 'wool', tint: yarns[(i * 2 + Math.floor(r() * 2)) % 5], solid: false, cell: 0.7 }));
+  }
+}
+export function scales(m: Mason, x: number, y: number, z: number, yaw: number) {
+  m.at(x, y, z, yaw, () => {
+    m.box(0, 0, 0, 0.9, 0.2, 0.9, old);
+    m.box(0, 0.2, 0, 0.22, 2.5, 0.22, dark);
+    beam(m, [-1.5, 2.45, 0], [1.5, 2.85, 0], 0.1, 0.14, { ...dark, tint: 0xb08c60 });
+    for (const [u, v, d] of [[-1.45, 2.4, 1.9], [1.45, 2.78, 1.7]] as const) {
+      for (const q of [-0.45, 0.45]) m.bar([u, v, 0], [u + q, v - d + 0.1, 0], 0.02, { ...dark, solid: false }, 4);
+      turned(m, u, v - d, 0, [[0, 0.3], [0.05, 0.56], [0.14, 0.62]], 9, { ...dark, tint: 0xb08c60 }, { caps: true });
+    }
+    k.bale(m, -1.45, 0.62, 0, 0.8, 0.55, 0.7, { yaw: 0.3 });
+    turned(m, 1.45, 1.2, 0, [[0, 0.18], [0.3, 0.2], [0.36, 0.08], [0.46, 0.1]], 7, dark);
+  });
+}
+
+/** `at`: where each stands. */
+export function cans(m: Mason, at: P[], o: { from?: P; spill?: number } = {}) {
+  at.forEach(([x, y, z], i) => {
+    const r = chance(m, x, y, z),
+      R = 0.42 + r() * 0.05,
+      h = 1.15 + r() * 0.1;
+    turned(m, x, y, z, [[0, R], [0.05, R + 0.03], [0.1, R], [h - 0.06, R], [h, R + 0.04], [h - 0.12, R - 0.06]], 9, { ...dark, tint: [0x8f9aa0, 0x9a8a78, 0x7e8a86][i % 3] }, { caps: false });
+    turned(m, x, y + h - 0.16, z, [[0, R - 0.02], [0.2, R - 0.12], [0.24, 0.05]], 8, { ...k.floor, tint: 0xf0e6d4 }, { caps: false });
+    if (!o.from) return;
+    const p: P[] = [];
+    for (let j = 0; j <= 8; j++) {
+      const u = j / 8,
+        q = mixP([o.from[0] + (x - o.from[0]) * 0.3, o.from[1], o.from[2] + (z - o.from[2]) * 0.3], [x, y + h, z], u);
+      p.push([q[0], q[1] - Math.sin(u * Math.PI) * 0.7, q[2]]);
+    }
+    tube(m, p, 0.055, { tex: 'wool', tint: 0xf0e6d4, solid: false, uv: 1 }, { n: 5, caps: false });
+  });
+}
+const leather = [0x5a4338, 0x6e5a48, 0x4a4650, 0x7a4a3c];
+/** Along the wall from a to b, toes to the left of that. `odd`: one of each pair is somewhere else. */
+export function boots(m: Mason, a: P, b: P, n: number, odd = false) {
+  const r = chance(m, ...a),
+    yaw = Math.atan2(-(b[2] - a[2]), b[0] - a[0]),
+    L = dist(a, b);
+  m.at(...a, yaw, () => {
+    for (let i = 0; i < n; i++) {
+      const x = ((i + 0.5) / n) * L,
+        coat: Coat = { ...dark, tex: 'plain', tint: leather[Math.floor(r() * 4)], solid: false };
+      for (const s of odd ? [0] : [-1, 1])
+        m.at(x + s * 0.15, 0, 0.2 + r() * 0.16, (r() - 0.5) * 0.8, () => {
+          m.box(0, 0, 0.06, 0.19, 0.15, 0.42, coat, 'b');
+          m.box(0, 0.15, -0.05, 0.18, 0.32 + r() * 0.1, 0.2, coat, 'b');
+        });
+    }
+  });
+}
+export function bench(m: Mason, a: P, b: P) {
+  const L = dist(a, b),
+    yaw = Math.atan2(-(b[2] - a[2]), b[0] - a[0]),
+    n = Math.max(2, Math.round(L / 2.4) + 1);
+  m.at(...a, yaw, () => {
+    m.box(L / 2, 0.42, 0, L, 0.07, 0.42, { ...old, tint: 0xa8937e, foot: 0 });
+    for (let i = 0; i < n; i++) m.box(0.2 + (i / (n - 1)) * (L - 0.4), 0, 0, 0.09, 0.42, 0.36, { ...old, tint: 0x85705f }, 'tb');
+  });
+}
+/** On a wall standing at (x,y,z) and facing `yaw`, w wide and h high, from y up. */
+export function notices(m: Mason, x: number, y: number, z: number, yaw: number, w: number, h: number, n: number) {
+  const r = chance(m, x, y, z);
+  m.at(x, y, z, yaw, () => {
+    for (let i = 0; i < n; i++) {
+      const s = 0.26 + r() * 0.3,
+        gone = r() < 0.2,
+        u = (((i + 0.2 + r() * 0.6) / n) - 0.5) * w,
+        v = r() * (h - 0.6);
+      c.tilted(m, u, v, 0.02 + (i % 5) * 0.012, 0, 0, gone ? 0 : (r() - 0.5) * 0.24, () => {
+        m.quad([-s / 2, 0, 0], [s / 2, 0, 0], [s / 2, s * 1.4, 0], [-s / 2, s * 1.4, 0], { tex: 'plain', tint: gone ? 0xc9b48e : [0xe9dfc6, 0xdccfae, 0xe4d9d0][i % 3], solid: false });
+        if (!gone) m.box(0, s * 1.28, 0.02, 0.05, 0.05, 0.05, { ...dark, tint: 0xb4503c, solid: false });
+      });
+    }
+  });
+}
+export function clock(m: Mason, x: number, y: number, z: number, yaw: number, R = 0.6) {
+  c.tilted(m, x, y, z, yaw, Math.PI / 2, 0, () => {
+    turned(m, 0, 0, 0, [[0, R + 0.08], [0.2, R + 0.08], [0.24, R], [0.16, R - 0.04]], 16, { ...dark, tint: 0x8c6a4a, solid: false }, { caps: false });
+    turned(m, 0, 0.12, 0, [[0, R], [0.02, 0.01]], 16, { tex: 'plain', tint: 0xe9dfc6, solid: false }, { caps: false });
+  });
+  // Ten to four, or thereabouts, in every room.
+  m.at(x, y, z, yaw, () => {
+    for (const [a, l, t] of [[-1.05, 0.8, 0.035], [2.05, 0.52, 0.05]] as const) m.bar([0, 0, 0.2], [Math.sin(a) * R * l, Math.cos(a) * R * l, 0.2], t, { ...dark, solid: false }, 4);
+  });
+}
+export function desk(m: Mason, x: number, y: number, z: number, yaw: number) {
+  const r = chance(m, x, y, z);
+  m.at(x, y, z, yaw, () => {
+    m.box(0, 0.72, 0, 2.6, 0.1, 1.3, { ...old, tint: 0xa38c78 });
+    for (const s of [-1, 1]) m.box(s * 1.05, 0, 0, 0.36, 0.72, 1.1, { ...old, tint: 0x8d7768 }, 'tb');
+    for (const s of [-1, 1]) c.tilted(m, -0.3 + s * 0.21, 0.84, 0.1, 0, 0, s * 0.1, () => m.box(0, 0, 0, 0.42, 0.03, 0.56, { tex: 'plain', tint: 0xe9dfc6, solid: false }, 'b'));
+    m.box(0.8, 0.82, -0.2, 0.44, 0.1 + r() * 0.2, 0.32, { tex: 'plain', tint: 0x8c5a48, solid: false }, 'b');
+    turned(m, 0.35, 0.82, -0.36, [[0, 0.07], [0.1, 0.07], [0.13, 0.03]], 7, dark, { caps: false });
+    // The stool, where it was pushed back to.
+    m.at(-0.5 + r(), 0, 1.2 + r() * 0.5, r() * 3, () => {
+      turned(m, 0, 0.5, 0, [[0, 0.24], [0.07, 0.24]], 8, { ...old, tint: 0x9a8472 });
+      for (let i = 0; i < 3; i++) m.bar([Math.sin(i * 2.1) * 0.12, 0.5, Math.cos(i * 2.1) * 0.12], [Math.sin(i * 2.1) * 0.24, 0, Math.cos(i * 2.1) * 0.24], 0.03, { ...spoke, solid: false }, 4);
+    });
+  });
+}
+
+export function tram(m: Mason, pts: P[], o: { gauge?: number } = {}) {
+  const g = (o.gauge ?? 2.5) / 2;
+  let odd = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1], pts[i]],
+      L = dist(a, b),
+      yaw = Math.atan2(b[0] - a[0], b[2] - a[2]),
+      n = Math.max(1, Math.round(L / 1.15));
+    m.at(a[0], a[1], a[2], yaw, () => {
+      for (const s of [-1, 1]) m.box(s * g, 0.06 + (i % 2) * 0.007, L / 2, 0.11, 0.1, L + 0.1, { ...dark, tint: 0xa09aa6, foot: 0 }, 'b');
+      for (let j = 0; j < n; j++) m.box(0, 0.01, ((j + 0.5) / n) * L, g * 2 + 0.9, 0.055 + (odd++ % 2) * 0.004, 0.34, { ...old, tint: 0x6e5e54, foot: 0 }, 'b');
+    });
+  }
+}
+/** `y` is the ground. Green first, at the edges; then the teasels, which had been waiting. */
+export function sprouts(m: Mason, at: [number, number, number][], y: (x: number, z: number) => number) {
+  for (const [x, z, n] of at) {
+    const r = chance(m, x, 0, z);
+    for (let i = 0; i < n; i++) {
+      const a = r() * tau,
+        q = Math.sqrt(r()) * (1 + n * 0.16),
+        [u, v] = [x + Math.sin(a) * q, z + Math.cos(a) * q],
+        tall = r() < 0.3,
+        h = tall ? 0.8 + r() * 0.5 : 0.35 + r() * 0.3;
+      for (const t of [0, 1.5]) m.card(u, y(u, v) - 0.04, v, h * (tall ? 0.9 : 1.6), h, a + t, { tex: tall ? 'meadowstalk' : 'grass', tint: tall ? 0xd8c4dc : 0xb9cf8a, glow: 0.12, sway: true });
+    }
+  }
+}

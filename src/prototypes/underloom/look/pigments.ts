@@ -14,6 +14,22 @@ export const ramps = {
   bone: ['#3d332d', '#6d5f51', '#9b8a75', '#c0af96', '#d8cab0', '#e9dfc8', '#f8f2e0'],
   ink: ['#0e0c0f', '#1a171b', '#29262a', '#3c383a', '#55504e', '#746d66', '#989083'],
   rust: ['#221817', '#3d2a24', '#614538', '#825f4c', '#9e7b63', '#b99c81', '#d2bda3'],
+  // The three dyes. Muted: the light in their rooms does the shouting.
+  madder: ['#200f10', '#43191a', '#6e2b27', '#934239', '#b2645a', '#cb8f82', '#e4bfae'],
+  woad: ['#0f131d', '#1c283b', '#2f435f', '#486485', '#6d89a6', '#9db2c5', '#cfdae0'],
+  weld: ['#1f1a0f', '#403617', '#6b5c24', '#938138', '#b5a45b', '#d0c48c', '#ebe3bf'],
+  /** Snow that is lint: lilac where it is deep in shade, never quite white. */
+  lint: ['#4a4560', '#726d8a', '#9a96b0', '#bab7ca', '#d3d1dc', '#e6e4e9', '#f6f4f3'],
+  wool: ['#2c231d', '#4f3f33', '#76604c', '#9b8166', '#bba283', '#d7c3a4', '#efe3cc'],
+  sand: ['#3b2c1c', '#604a30', '#8b6e47', '#b09062', '#cbae7f', '#e0c99f', '#f3e5c6'],
+  amber: ['#2a1a10', '#553016', '#8c5420', '#c07f33', '#e5ab53', '#f7d387', '#fff2c6'],
+  slate: ['#16191e', '#2a2f37', '#434b55', '#606a75', '#828c96', '#a9b2b9', '#d8dee0'],
+  verdigris: ['#16211e', '#27403a', '#3d6459', '#5a8a7a', '#82ab99', '#acc9b8', '#dcebdd'],
+  gilt: ['#2b1c10', '#5a3c1c', '#8d6530', '#ba8e48', '#d9b46c', '#f0d79a', '#fdf3cf'],
+  rose: ['#241313', '#472626', '#6f403d', '#97625a', '#b98a7c', '#d5b3a2', '#efdccb'],
+  marble: ['#54504a', '#7f7a70', '#a59f93', '#c4beb0', '#dad5c8', '#ebe7dc', '#fbf9f2'],
+  night: ['#0a0d15', '#151b29', '#242e42', '#3a475f', '#586781', '#8290a6', '#bcc7d3'],
+  gill: ['#2a1712', '#58301e', '#8e4f2b', '#bf7640', '#dd9d62', '#f0c592', '#fcebcf'],
 } satisfies Record<string, Ramp>;
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -27,8 +43,8 @@ export function mix(ramp: Ramp, n: number) {
   });
 }
 /** Nearest up close, mipmapped far away, repeating. `data` starts at the bottom row. */
-export function texels(data: Uint8Array, w: number, h: number): T.DataTexture {
-  bleed(data, w, h);
+export function texels(data: Uint8Array, w: number, h: number, raw = true): T.DataTexture {
+  if (raw) bleed(data, w, h);
   const t = new T.DataTexture(data, w, h, T.RGBAFormat);
   t.colorSpace = T.SRGBColorSpace;
   t.magFilter = T.NearestFilter;

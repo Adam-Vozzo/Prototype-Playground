@@ -8,7 +8,7 @@ import type { V3 } from '../game/types';
 import { air, fogPars } from '../look/materials';
 import { field, random, sheet, type Ink } from '../look/paint';
 
-export type Frame = 'flame' | 'puff' | 'arc' | 'streak' | 'halo' | 'lint' | 'ember' | 'thread';
+export type Frame = 'flame' | 'puff' | 'arc' | 'streak' | 'halo' | 'lint' | 'ember' | 'thread' | 'bubble' | 'feather';
 const MAX = 640;
 /** Pixel rectangles in the 256 px sheet: x, y, w, h, how many frames sit side by side. */
 const cells: Record<Frame, [number, number, number, number, number]> = {
@@ -20,6 +20,8 @@ const cells: Record<Frame, [number, number, number, number, number]> = {
   ember: [96, 128, 8, 8, 1],
   halo: [128, 128, 64, 64, 1],
   lint: [0, 192, 32, 32, 4],
+  bubble: [192, 128, 16, 16, 2],
+  feather: [224, 128, 16, 32, 1],
 };
 
 export class Strokes {
@@ -185,6 +187,9 @@ function paint() {
       for (let i = 0; i <= 10; i++) g.addColorStop(i / 10, `rgba(255,255,255,${0.85 * (1 - i / 10) ** 2.6})`);
       c.fillStyle = g;
       c.fillRect(128, 128, 64, 64);
+      bubble(c, 192, 128, false);
+      bubble(c, 208, 128, true);
+      feather(c, 224, 128);
       for (let i = 0; i < 4; i++) tuft(c, i * 32, 192, random(71 + i));
     },
     5,
@@ -224,6 +229,38 @@ function fire(c: Ink) {
         c.fillStyle = inks[Math.min(4, Math.floor((v - 0.2) * 6))];
         c.fillRect(f * W + x, y, 1, 1);
       }
+  }
+}
+/** A ring with a bright corner; and the same one bursting. */
+function bubble(c: Ink, x: number, y: number, burst: boolean) {
+  for (let j = 0; j < 16; j++)
+    for (let i = 0; i < 16; i++) {
+      const d = Math.hypot(i - 7.5, j - 7.5),
+        a = Math.atan2(j - 7.5, i - 7.5);
+      let k = 0;
+      if (burst) k = d > 5.2 && d < 7.9 && Math.sin(a * 5) > 0.35 ? 0.9 : 0;
+      else if (d < 7.2) k = d > 5.6 ? 0.8 : Math.hypot(i - 4.8, j - 4.8) < 1.7 ? 1 : 0.2 + (j > 10 ? 0.18 : 0);
+      if (!k) continue;
+      c.fillStyle = `rgba(255,255,255,${k})`;
+      c.fillRect(x + i, y + j, 1, 1);
+    }
+}
+/** One small feather, quill down. */
+function feather(c: Ink, x: number, y: number) {
+  for (let j = 0; j < 32; j++) {
+    const k = j / 25,
+      w = j < 26 ? Math.round(5.6 * Math.sin(Math.min(1, 0.12 + k) * Math.PI) ** 0.7) : 0;
+    for (let i = -w; i <= w; i++) {
+      // Barbs lie up and outward, with a split or two.
+      if ((j + Math.abs(i) * 2) % 11 === 0 && Math.abs(i) > 1) continue;
+      const v = i === 0 ? 178 : (j + Math.abs(i)) % 3 ? 255 : 226;
+      c.fillStyle = `rgba(${v},${v},${v},1)`;
+      c.fillRect(x + 8 + i, y + j, 1, 1);
+    }
+    if (j >= 26) {
+      c.fillStyle = 'rgba(178,178,178,1)';
+      c.fillRect(x + 8, y + j, 1, 1);
+    }
   }
 }
 /** A lump of cloud: lit from above, three values, crumbs round the edge. */

@@ -35,6 +35,14 @@ export const air = {
   uFront: { value: new T.Vector4(0, 0, 0, 1e4) },
   /** How solid that wall is, how thick the air is once it has arrived, and the heading its pattern is centred on. */
   uDust: { value: new T.Vector3(0, 0, 0) },
+  /** 0..1 lightning, now. */
+  uBolt: { value: 0 },
+  /** 0..1 the picture wavers as over a kiln (post.ts). */
+  uKiln: { value: 0 },
+  /** How golden the haze is towards the sun: 0 where nobody sees out .. 1 in the open. */
+  uGold: { value: 0 },
+  /** Sunlight has bleached everything but what stands in the shade. How bright a wall's light is there, and in the full sun; how much it takes. */
+  uBleach: { value: new T.Vector3(1, 2, 0) },
   /** 0..1 the Lens: the world drops to one hue so scannable things stand out. */
   uLens: { value: 0 },
   /** The nearest burning things: position and reach, then colour. */
@@ -68,6 +76,10 @@ export function nearAir(eye: T.Vector3) {
 export function setAir(p: Palette) {
   mists.length = 0;
   air.uDust.value.set(0, 0, 0);
+  tintAir(p);
+}
+/** Its colours and depths alone: walking from one room into another. */
+export function tintAir(p: Palette) {
   air.uFog.value.setHex(p.fog);
   air.uFogHigh.value.setHex(p.skyTop);
   air.uSkyLow.value.setHex(p.skyLow);
@@ -79,12 +91,24 @@ export function setAir(p: Palette) {
   air.uLow.value.set(l.y, l.thickness, l.soften);
   if (l.color < 0) air.uLowTone.value.copy(air.uFog.value).lerp(air.uFogHigh.value, 0.55).multiplyScalar(0.72);
   else air.uLowTone.value.setHex(l.color);
+  const open = 1 - Math.min(1, Math.max(0, (130 - p.fogFar) / 90));
+  air.uGold.value = open;
+  // Between the brightest shade and half the sun.
+  const shade = lum(new T.Color(p.ambient)) * 1.02,
+    sun = lum(air.uSunGlow.value) * p.sunPower;
+  air.uBleach.value.set(shade, shade + sun * 0.62, p.faded ?? 0.42);
+  tones.forEach((u, i) => bare[i].copy(u.value));
 }
+const lum = (c: T.Color) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+const tones = [air.uFog, air.uSkyLow, air.uFogHigh, air.uLowTone, air.uSunGlow],
+  bare = tones.map(() => new T.Color());
+/** Darken all of it: 0 as the palette has it .. 1 black. For weather that only one place has. */
+export const dimAir = (k: number) => tones.forEach((u, i) => u.value.copy(bare[i]).multiplyScalar(1 - k));
 
 /** `skyTone(v)`: the bare sky in a direction, before clouds. Fog fades to exactly this, so nothing far away has an edge. */
 export const skyPars = /* glsl */ `
   uniform vec3 uFog, uFogHigh, uSkyLow, uSunGlow, uSunDir, uLowTone, uLow;
-  uniform float uTime, uBeat, uLens;
+  uniform float uTime, uBeat, uLens, uBolt, uGold;
   uniform vec4 uFront; uniform vec3 uDust;
   float airHash(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.3); }
   float airNoise(vec2 p){
@@ -92,12 +116,17 @@ export const skyPars = /* glsl */ `
     f = f * f * (3. - 2. * f);
     return mix(mix(airHash(i), airHash(i + vec2(1, 0)), f.x), mix(airHash(i + vec2(0, 1)), airHash(i + vec2(1, 1)), f.x), f.y);
   }
+  /** Plain haze from a few degrees over the horizon all the way down: land fades into it and leaves no edge. */
   vec3 skyTone(vec3 v){
-    vec3 c = mix(uFog, uSkyLow, smoothstep(.02, .17, v.y));
-    c = mix(c, uFogHigh, smoothstep(.12, .85, v.y));
-    c = mix(c, uLowTone, smoothstep(-.06, -.55, v.y) * uLow.y);
-    float s = max(0., dot(v, uSunDir));
-    return c + uSunGlow * (s * s * s * s * .07);
+    float s = dot(v, uSunDir) * .5 + .5, low = smoothstep(.75, .05, v.y);
+    // One hour of the day in every place: gold where the sun stands, and the far side of the sky cooler for it.
+    vec3 near = mix(uFog, uSkyLow, .55 * s * s) + uSunGlow * (s * s * s * s * .1);
+    near = mix(near, near * vec3(.9, .95, 1.04), (1. - s) * .8);
+    vec3 fog = mix(uFog, near, uGold);
+    vec3 c = mix(fog, mix(uSkyLow, fog, .2), smoothstep(.07, .26, v.y));
+    c = mix(c, uFogHigh, smoothstep(.16, .9, v.y));
+    c = mix(c, uLowTone, smoothstep(-.06, -.55, v.y) * uLow.y * (1. - uGold));
+    return c + uSunGlow * (pow(s, 10.) * low * .12 * uGold);
   }
   uniform vec4 uMistLow[${MISTS}]; uniform vec3 uMistHigh[${MISTS}], uMistTone[${MISTS}];
   /** What the boxes of mist do to a colour d metres away along v. */
@@ -161,10 +190,15 @@ export const fogPars = /* glsl */ `
   ${skyPars}
   varying vec3 vWorld;
   vec3 airy(vec3 c){
+    c *= 1. + uBolt * .9;
     vec3 to = vWorld - cameraPosition;
     float d = length(to);
     vec3 v = to / max(d, .001);
-    float f = 1. - exp(-pow(max(0., d - uFogRange.x) / (uFogRange.y - uFogRange.x) * 1.7, 1.25));
+    // The far country is squeezed together, or hills three kilometres off would be nothing but haze.
+    float r = d < 250. ? d : 250. * (1. + log(d / 250.));
+    // Out of doors it is thinner towards the sun, so that hills and the great Roll stand up dark against the light.
+    r /= 1. + .5 * uGold * smoothstep(.72, .97, dot(v, uSunDir) / max(.2, length(uSunDir.xz)));
+    float f = 1. - exp(-pow(max(0., r - uFogRange.x) / (uFogRange.y - uFogRange.x) * 1.7, 1.25));
     vec3 far = skyTone(v);
     // Shadows go first: distance lifts the darks before it touches the lights.
     float l = dot(c, vec3(.3, .59, .11)), g = dot(far, vec3(.3, .59, .11));

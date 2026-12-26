@@ -8,6 +8,7 @@ import { Skin, worldMaterial } from '../look/materials';
 import type { Bars } from './bars';
 import type { Combat } from './combat';
 import type { Eyes } from './eyes';
+import type { Tricks } from './tricks';
 import { clamp, damp, flat, headingOf, UP, type Me } from './me';
 
 /** The three long pins: thrown, they are spears; stuck, they are poles. */
@@ -16,8 +17,8 @@ export interface Pins {
   input(dt: number): void;
   /** Bring one back. */
   recall(pin: Entity): void;
-  /** Bring them all back. False if none were out. */
-  recallAll(): boolean;
+  /** Bring them all back. False if none were out. `sharp`: through whoever is in the way. */
+  recallAll(sharp?: boolean): boolean;
   /** The pole a stuck pin makes, if it is one just now. */
   barOf(pin: Entity): Bar | null;
   /** Pin in the hand and the mark where it would land. After the hero is posed. */
@@ -30,6 +31,8 @@ type State = 'fly' | 'stuck' | 'flesh' | 'loose' | 'back';
 interface Pin extends Entity {
   state: State;
   bar: Bar | null;
+  /** It cuts on the way home. */
+  sharp?: boolean;
   recall(): void;
 }
 
@@ -73,7 +76,7 @@ const Z = new T.Vector3(0, 0, 1);
 
 export function makePins(
   me: Me,
-  parts: { eyes(): Eyes; bars(): Bars; combat(): Combat },
+  parts: { eyes(): Eyes; bars(): Bars; combat(): Combat; tricks(): Tricks },
 ): Pins {
   const { p, g } = me;
   const out: Pin[] = [];
@@ -97,7 +100,8 @@ export function makePins(
   let count = 0,
     held = 0,
     wait = 0,
-    thrown = false;
+    thrown = false,
+    called = false; // one is on its way because the hand went up empty
   const mark = { on: false, at: new T.Vector3(), out: new T.Vector3(), long: 0 };
   const from = new T.Vector3(),
     q = new T.Vector3(),
@@ -132,6 +136,7 @@ export function makePins(
       mover: Mover | null = null,
       host: Entity | null = null,
       warm = 0;
+    const cut = new Set<Entity>();
     const la = new T.Vector3(),
       lb = new T.Vector3(),
       tip = new T.Vector3().copy(start),
@@ -283,7 +288,7 @@ export function makePins(
       }
       if (meat) {
         const at = tip.clone().addScaledVector(v, when);
-        const r = parts.combat().strike(meat, 'pin', me.t.pin.damage, v, me.t.combat.knock * 0.6, at, 1);
+        const r = parts.combat().strike(meat, 'pin', me.t.pin.damage * parts.tricks().worth(meat, 'pin', 1), v, me.t.combat.knock * 0.6, at, 1);
         if (r !== 'none') {
           charge(meat);
           if (r === 'hurt' && (meat.tags.has('creature') || meat.traits?.soft)) {
@@ -383,6 +388,14 @@ export function makePins(
         e.gone = true;
         return true;
       }
+      if (e.sharp || me.notion('cushion'))
+        for (const o of g.things.near(tip, 0.35 + speed * dt)) {
+          if (cut.has(o) || o === p || o.gone || !o.hit || !o.tags.has('creature')) continue;
+          cut.add(o);
+          v.copy(q).normalize();
+          const r = parts.combat().strike(o, 'pin', me.t.pin.damage, v, 2, tip.clone(), 0.6);
+          if (r !== 'none') charge(o);
+        }
       tip.addScaledVector(q.divideScalar(far), speed * dt);
       // Head first, spinning.
       back.lerp(q, damp(14, dt)).normalize();
@@ -404,10 +417,8 @@ export function makePins(
     thrown = true;
     wait = 0.26;
     if (p.pins <= 0) {
-      // Empty hands: the one furthest from use comes back instead.
-      const old = out.find((o) => o.state !== 'back' && o.state !== 'fly');
-      if (old) old.recall();
-      else g.sound.play('ui-no');
+      // Nothing in the hand and nothing coming to it. Not the one underfoot: Crouch lets go of that.
+      if (!called) g.sound.play('ui-no');
       return;
     }
     shoulder(from);
@@ -426,6 +437,17 @@ export function makePins(
     g.bus.emit('pin', { at: from.clone(), kind: 'throw' });
     me.noise(4, 'throw');
   }
+  /**
+   * An empty hand going up brings one home at once, so that a single pin is a ladder: off it, hand up, look, let go. The one they are
+   * standing on stays until they have left it.
+   */
+  function call() {
+    if (called || p.pins > 0) return;
+    const old = out.find((o) => o.state !== 'back' && o.state !== 'fly' && !(p.move === 'pole' && p.pole?.a.equals(o.bar?.a ?? UP)));
+    if (!old) return;
+    called = true;
+    old.recall();
+  }
   function input(dt: number) {
     const i = g.input;
     wait -= dt;
@@ -438,7 +460,7 @@ export function makePins(
     }
     if (!want) {
       held = 0;
-      thrown = false;
+      thrown = called = false;
       return;
     }
     if (!can || i.pressed('dash')) {
@@ -449,8 +471,14 @@ export function makePins(
       return;
     }
     if (held < 0) return;
+    if (!me.knows('tacking')) {
+      // To the shoulder, where pins would be.
+      if (i.pressed('aim')) me.fumble('tacking');
+      return;
+    }
     held += dt;
     p.aiming = true;
+    call();
     if (i.buffered('strike', 0.2) && wait <= 0) {
       i.consume('strike');
       launch();
@@ -491,17 +519,15 @@ export function makePins(
     ghost.scale.set(Math.max(1, far * 0.12), Math.max(1, far * 0.12), me.t.pin.out);
   }
 
-  // A new area starts with every pin in hand.
-  g.bus.on('area', () => {
-    p.pins = p.pinsMax;
-  });
-
   return {
     input,
     recall: (e) => (e as Pin).recall?.(),
-    recallAll() {
+    recallAll(sharp = false) {
       const all = out.filter((o) => o.state !== 'back');
-      for (const o of all) o.recall();
+      for (const o of all) {
+        o.sharp ||= sharp;
+        o.recall();
+      }
       return all.length > 0;
     },
     barOf: (e) => (e as Pin).bar ?? null,

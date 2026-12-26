@@ -26,7 +26,6 @@ const prepare = {
   paternoster: click('Start'),
   'pixel-room': (p) => p.getByText('How it’s drawn').click({ timeout: 30000 }),
   stillwater: (p) => p.mouse.click(400, 300),
-  underloom: click('Begin'),
   carve: click('Play with keys or mouse'),
   'wiki-chat': click('Sloth'),
   'swing-synth': async (p) => {
@@ -39,6 +38,8 @@ const prepare = {
     }
   },
 };
+// Where to open one that has somewhere better to be than its title card.
+const open = { underloom: '?room=selvage.town&door=start' };
 const settle = { 'paddle-bounce': 700, 'swing-synth': 100, 'wiki-chat': 20000 };
 
 const slugs = process.argv.slice(2).length ? process.argv.slice(2) : readdirSync(dir);
@@ -55,7 +56,7 @@ for (const slug of slugs) {
   // Fetch articles from Playwright's side, which trusts the machine's extra CAs (the browser may not).
   await page.route('https://*.wikipedia.org/**', async (route) => route.fulfill({ response: await route.fetch() }));
   try {
-    await page.goto(`${base}#/${slug}`);
+    await page.goto(`${base}#/${slug}${open[slug] ?? ''}`);
     await page.waitForSelector('.host-status', { state: 'detached', timeout: 90000 });
     await page.waitForTimeout(6000);
     if (prepare[slug]) {

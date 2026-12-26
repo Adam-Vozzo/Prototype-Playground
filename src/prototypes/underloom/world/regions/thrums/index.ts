@@ -1,0 +1,221 @@
+/** The living half of the Thrums. See docs/underloom/regions.md. */
+import { boss } from '../../../bosses';
+import { person, scene } from '../../../story';
+import type { V3 } from '../../../game/types';
+import type { Lives, Room } from '../../types';
+import * as k from '../../kits/thrums';
+import type { Coat } from '../../../areas/mason';
+import { cup } from './hub';
+import { lintWall } from './lintwall';
+import { boards, boot, calls, cups, local, loosen, sunlit, swing, thud, unhurried } from './things';
+
+/** The planned things that need nothing but to stand where their mark is. */
+const lay = (r: Room, items: Record<string, string>) => {
+  for (const [id, mark] of Object.entries(items)) r.item(id, r.mark(mark).at);
+};
+const bed = (r: Room) => {
+  const b = r.mark('bed');
+  r.bed(b.at, { yaw: b.yaw });
+};
+const rings = (r: Room) => {
+  for (const q of r.marks('ring')) r.prop('ring', q.at);
+};
+const spots = (r: Room, name: string): V3[] => (r.has(name) ? r.marks(name).map((q) => q.at) : []);
+/** Farthing, going ahead by the marks they left themselves. */
+const farthing = async (r: Room) => {
+  const f = r.marks('farthing');
+  return person(r, 'farthing', f[0], { route: f.slice(1) });
+};
+/** Nibs by their marks, with something growing there to eat, and Snips where there is something to hang from. */
+const life = (r: Room, more: Parameters<Room['life']>[0] = {}) => {
+  const nibs = spots(r, 'nib'),
+    perches = spots(r, 'perch');
+  return r.life({ ...(nibs.length ? { dens: { nib: nibs }, lint: nibs, haunts: nibs } : {}), ...(perches.length ? { perches } : {}), ...more });
+};
+
+const lives: Lives = {
+  async heap(r) {
+    // Where the game begins: on your back, in the hollow under the hole.
+    const w = r.mark('wake'),
+      { spawns } = r.game.area;
+    spawns.start = spawns.wake = { pos: w.at.clone(), yaw: w.yaw };
+    unhurried(r);
+    r.read('th-heap', r.mark('summit').at, { title: 'The Heap', sort: 'SWEEPINGS', text: 'Thread ends, some of them years long. All of it came down one hole, and so did you. You were the heaviest.' }, 0.8);
+    scene(r, 'wake', { on: 'enter', who: await farthing(r) });
+    await boot(r, r.marks('boot'));
+    await life(r, { counts: { nib: 1 } });
+  },
+  async combings(r) {
+    lay(r, { 'th-lint-1': 'lint' });
+    unhurried(r);
+    r.read('th-comb', r.p(-2.9, 6, -5), { title: 'A Comb', sort: 'PROPERTY OF SOMEBODY LARGE', text: 'Horn, one row of teeth, five of them broken off short. By the hair left in it, a redhead.' }, 1.4);
+    await farthing(r);
+    await life(r);
+    // The Snarl in little: has the hero by the sleeve, and can be talked out of it.
+    const t = r.mark('tangle').at;
+    if (!r.flag('#snarl')) await r.spawn('tangle', t, { size: 0.55, name: 'Small Bight' });
+  },
+  async stair(r) {
+    const { game: g } = r;
+    bed(r);
+    lay(r, { 'th-page-stair': 'page' });
+    // The first Toll is hers to hear from under a roof, half way up, with a window to see it by. It is over in under a minute.
+    r.every(() => {
+      if (r.flag('#firsttoll')) return;
+      const c = g.cycle;
+      if (c.phase === 'calm') {
+        c.left = Math.max(c.left, 90);
+        if (g.player.grounded && g.player.pos.y > r.p(0, 8, 0).y) {
+          c.call();
+          c.left = 24;
+        }
+      } else if (c.phase === 'beat' && c.left > 14) c.left = 14;
+    });
+    r.off(g.bus.on('cycle', ({ phase }) => phase === 'hush' && !r.flag('#firsttoll') && r.done('#firsttoll')));
+    r.read('th-stair', r.p(-10.2, 0.9, 7.2), { title: 'A Stair', sort: 'JOINERY', text: 'Fifteen inches to the tread, for whoever it was made for. There is a carpet rod missing. There is a person living in the space where it was.' }, 1.2);
+    await farthing(r);
+    await life(r);
+  },
+  async knot(r) {
+    const free = () => loosen(r, true);
+    if (r.flag('#snarl')) loosen(r, false);
+    else r.off(r.game.bus.on('flag', ({ flag }) => /^#?snarl$/.test(flag) && free()));
+    await boss(r, 'snarl', { item: 'running' });
+    await farthing(r);
+  },
+  async slipway(r) {
+    lay(r, { 'th-notion-felt': 'notion' });
+    const [a, b] = r.marks('cage').map((q) => local(r, q));
+    r.ride({
+      id: 'cage',
+      at: a,
+      size: [3.2, 3.2],
+      stops: [a, b],
+      speed: 6,
+      lever: [1.2, 1.2],
+      calls: [[28.6, 0, 3.4], [-30.4, 32, 3.4]],
+      names: ['Go up', 'Go down'],
+      build: () => {
+        const wood: Coat = { ...k.wood, solid: 'wood' };
+        r.m.box(0, -0.25, 0, 3.2, 0.25, 3.2, wood);
+        for (const s of [-1, 1]) for (const t of [-1, 1]) r.m.bar([s * 1.45, 0, t * 1.45], [0, 3.1, 0], 0.05, { ...k.wood, solid: false }, 5);
+        r.m.lathe(0, 2.9, 0, [[0, 0.2], [0.1, 0.3], [0.3, 0.3], [0.4, 0.2]], 8, { tex: 'iron', tint: 0x6a655c, solid: false });
+      },
+    });
+    const [end, more] = r.marks('lintwall');
+    lintWall(r, 'end', end, 5, 3.6);
+    lintWall(r, 'more', more, 5, 3.6);
+    await farthing(r);
+  },
+  async tollroad(r) {
+    lay(r, { 'th-page-road': 'page' });
+    r.read('th-board', r.mark('board').at.clone().setY(r.mark('board').at.y + 1.3), { title: 'The Toll Box', sort: 'SHUT', text: 'A brass plate, polished this morning. A table of charges, which starts with one button. Nobody in it. Somebody has left a button on the sill, in case.' }, 0.9);
+    await farthing(r);
+    await life(r);
+  },
+  async ropewalk(r) {
+    bed(r);
+    lay(r, { 'th-patch-bob': 'patch' });
+    rings(r);
+    r.read('th-bob', r.p(0, 8, 6), { title: 'The Plumb-bob', sort: 'LEAD, FORTY TONS', text: 'Hung to find out which way is down. It has been pointing at the same brass ring in the floor for longer than there have been stairs to it. It is a finger and a half out.' }, 3);
+    // Each road has a sound at the end of it. Nobody says which.
+    const past = (id: string, names: string[], more = {}) => ({ at: r.doors[id].at, names, ...more });
+    calls(r, [
+      past('th-8', ['clink'], { gain: 0.35, pitch: 0.6 }),
+      past('th-6', ['nib.idle', 'nib-squeak'], { gain: 0.5 }),
+      past('th-9', ['life.moth.0', 'life.moth.1', 'life.moth.2']),
+      past('th-7', ['life.drifts.0', 'life.drifts.1', 'life.drifts.2']),
+      past('th-10', ['life.creel.0', 'life.creel.1', 'life.creel.2'], { far: 60 }),
+      past('th-11', ['beat'], { gain: 0.3, pitch: 0.4, far: 26 }),
+    ]);
+    await person(r, 'threes', r.mark('stall'));
+    await farthing(r);
+    await life(r);
+  },
+  async warrens(r) {
+    lay(r, { 'th-pocket-warren': 'pocket' });
+    await farthing(r);
+    const dens = spots(r, 'den');
+    await r.life({ dens: { nib: dens, shuttlejaw: [r.mark('jaw').at] }, lint: dens, haunts: dens });
+  },
+  async fringe(r) {
+    lay(r, { 'th-lint-2': 'lint' });
+    await farthing(r);
+    await life(r, { walk: [r.mark('heddle').at, r.marks('nib')[1].at] });
+  },
+  async garden(r) {
+    lay(r, { 'th-spool-garden': 'spool', 'th-page-garden': 'page' });
+    rings(r);
+    cups(r, Array.from({ length: 11 }, (_, i) => cup(i)));
+    await life(r);
+  },
+  async jawrun(r) {
+    lay(r, { 'th-temper-den': 'temper' });
+    // Swinging, so not long ago; over your head, so not yours.
+    const d = r.doors['th-12'].at;
+    swing(r, [d[0] + 4.4, 6.4, d[2] - 1.6], 0.4, () => {
+      const bone: Coat = { tex: 'bone', tint: 0xd8d0ae, solid: false };
+      r.m.bar([0, 0, 0], [0, -2, 0], 0.03, { ...bone, tex: 'twist', tint: k.hue.rust }, 4);
+      r.m.bar([-0.16, -2, 0], [0.12, -3.3, 0], 0.07, bone, 6, 0.06);
+      for (const [x, y] of [[-0.24, -1.98], [-0.08, -1.94], [0.06, -3.36], [0.2, -3.32]]) r.m.lathe(x, y - 0.1, 0, [[0, 0.03], [0.05, 0.11], [0.15, 0.11], [0.2, 0.03]], 6, bone);
+    });
+    await r.life({ dens: { shuttlejaw: [r.mark('den').at], nib: spots(r, 'nib') }, haunts: spots(r, 'walk'), lint: spots(r, 'nib') });
+  },
+  async westfray(r) {
+    lay(r, { 'th-lint-3': 'lint', 'th-patch-rag': 'patch' });
+    await life(r);
+  },
+  async gallery(r) {
+    bed(r);
+    lay(r, { 'th-pin-gallery': 'hoard' });
+    rings(r);
+    r.read('th-hoard', r.mark('hoard').at.clone().setY(r.mark('hoard').at.y + 0.3), { title: 'A Hoard', sort: 'SORTED BY SHINE', text: 'Eleven spoons, the lid of something, half a pair of spectacles, and a space kept clear for whatever you have in your hand.' }, 0.7);
+    await life(r);
+  },
+  async weights(r) {
+    bed(r);
+    lay(r, { 'th-page-weights': 'page' });
+    rings(r);
+    const c = r.mark('cord212').at;
+    r.read('th-212', c.clone().setY(c.y + 1.4), { title: 'Cord 212', sort: 'WARP, ONE END', text: 'No weight, no name and nobody. It is as tight as the rest. Plucked, it takes a moment to answer, as if it had to put something down.' }, 0.7);
+    if (r.has('boards')) boards(r, r.mark('boards'), 3, 3.6);
+    await life(r, { walk: [r.mark('heddle').at, r.marks('nib')[1].at] });
+  },
+  async bellpull(r) {
+    lay(r, { 'th-notion-whistle': 'notion', 'th-page-jars': 'page' });
+    const { game: g } = r;
+    r.read('th-gap', r.mark('gap').at, { title: 'No Number 11', sort: 'A SPACE ON A SHELF', text: 'Jars either side of it, 10 and 12. The dust is as thick here as anywhere. Whatever stood here was taken a long time ago, or was never quiet enough to keep.' }, 0.6);
+    // A market day in four seconds.
+    const all = ['bell-high', 'talk-oakum', 'shuttle.leave', 'talk-hob', 'snips-snip', 'fleece.bleat', 'bell.beadle', 'talk-quillon', 'shuttle.arrive', 'moment.kettle', 'talk-madder', 'bell-mid'];
+    let due: number[] = [];
+    r.off(g.bus.on('toll', ({ at }) => r.box.containsPoint(at) && !due.length && void (due = all.map((_, i) => 0.25 + i * 0.3 + r.rand() * 0.2))));
+    r.every((dt) => {
+      due.forEach((t, i) => {
+        if (t > 0 && t <= dt) {
+          const p = r.p((r.rand() - 0.5) * 16, 2 + r.rand() * 6, 8 - r.rand() * 12);
+          g.sound.play(all[i], p, { gain: 0.8 });
+          g.fx.burst('ring', p, { count: 1 });
+        }
+        due[i] -= dt;
+      });
+      if (due.length && due.every((t) => t <= 0)) due = [];
+    });
+  },
+  async pipe(r) {
+    await r.life({ dens: { mordant: [r.mark('mordant').at] }, haunts: [r.mark('tangle').at, r.mark('mordant').at] });
+  },
+  async longdrop(r) {
+    lay(r, { 'th-notion-button': 'notion' });
+    rings(r);
+    thud(r, 58, [0, 0.4, 0]);
+    await life(r, { haunts: spots(r, 'tangle') });
+  },
+  async landing(r) {
+    bed(r);
+    lay(r, { 'th-lint-4': 'lint' });
+    r.read('th-water', r.p(2, 11.4, -4), { title: 'The Rest of the Stair', sort: 'UNDER WATER', text: 'It goes on down. Somebody is keeping the lamps lit along it, one a landing, and has got as far as the ninth.' }, 1.4);
+    await life(r, { haunts: spots(r, 'glim') });
+  },
+};
+/** And the sun, wherever a wall is torn. */
+export default Object.fromEntries(Object.entries(lives).map(([id, live]): [string, Lives[string]] => [id, (r) => (sunlit(r), live(r))])) as Lives;

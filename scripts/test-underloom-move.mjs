@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const run = () =>
-  execFileSync('node', [root + 'tools/underloom/shot.mjs', '--area', 'sampler', '--script', root + 'tools/underloom/checks/move.js'], {
+  execFileSync(process.execPath, [root + 'tools/underloom/shot.mjs', '--area', 'sampler', '--script', root + 'tools/underloom/checks/move.js'], {
     encoding: 'utf8',
     maxBuffer: 1 << 26,
     stdio: ['ignore', 'pipe', 'inherit'],

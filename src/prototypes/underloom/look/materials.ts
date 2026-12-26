@@ -67,7 +67,7 @@ export function worldMaterial(map: T.Texture | null, opts: { glow?: boolean; dou
       varying vec3 vCol; varying vec2 vUv; varying vec3 vN;
       uniform sampler2D map;
       uniform vec4 uLive[${LIVE}];
-      uniform vec3 uLiveTone[${LIVE}];
+      uniform vec3 uLiveTone[${LIVE}], uBleach;
       ${fogPars}
       #ifdef MAP
         ${cutPars}
@@ -94,6 +94,9 @@ export function worldMaterial(map: T.Texture | null, opts: { glow?: boolean; dou
             own *= .84 + .32 * worn;
           #endif
         #endif
+        // Eleven generations of the same afternoon: what the sun reaches has faded, and only the shade has kept its colour.
+        float sun = smoothstep(uBleach.x, uBleach.y, dot(lit, vec3(.3, .59, .11))) * uBleach.z;
+        own = mix(own, vec3(dot(own, vec3(.3, .59, .11))) * vec3(1.06, 1.03, .96) + .035, sun);
         vec3 c = own * lit;
         // Fires started since the walls were painted. Slots fill from the front, so the first empty one ends it.
         for(int i = 0; i < ${LIVE}; i++){

@@ -49,7 +49,7 @@ const sorts: Record<string, [Sort, number][]> = {
     [{ row: 'star', size: [0.12, 0.3], life: [0.3, 0.8], speed: 2.6, lift: 1, drag: 3, glow: 1.6, color: 0xfff0cc }, 0.5],
   ],
 };
-export function makeFx(scene: T.Scene, light?: Light): Fx & { dispose(): void } {
+export function makeFx(scene: T.Scene, light?: Light): Fx & { clear(): void; dispose(): void } {
   const bits = new Bits(scene),
     sweeps = new Sweeps(scene),
     marks = new Marks(scene),
@@ -144,10 +144,13 @@ export function makeFx(scene: T.Scene, light?: Light): Fx & { dispose(): void } 
         place = g.area.palette;
         motes.set(place);
         haze.setHex(place.cloud).multiplyScalar(0.72);
-        bits.clear();
-        marks.clear();
-        sweeps.clear();
-        ribbons.clear();
+        // Unless it is only the next room.
+        if (!g.world) {
+          bits.clear();
+          marks.clear();
+          sweeps.clear();
+          ribbons.clear();
+        }
       }
       motes.update(dt);
       blast.update(dt);
@@ -155,6 +158,9 @@ export function makeFx(scene: T.Scene, light?: Light): Fx & { dispose(): void } 
       sweeps.update(dt);
       marks.update(dt);
       ribbons.update(dt, g.camera.position);
+    },
+    clear() {
+      for (const x of [bits, marks, sweeps, ribbons]) x.clear();
     },
     dispose() {
       for (const x of [bits, sweeps, marks, ribbons, motes]) x.dispose();

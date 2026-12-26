@@ -1,0 +1,235 @@
+/** Selvage from outside: a town built up on a stopped shuttle. Hull, ribs and keel below, house fronts and lit windows above, a thimble on the highest roof. */
+import type { Brush, Mat, P3 } from './brush';
+import { edge, oak, strap } from './loom';
+import { stand } from './stand';
+
+/** Height of the deck, and half the shuttle's width along its length: a long boat, pointed at both ends. */
+export const DECK = -14;
+const MID = -4,
+  HALF = 48;
+export const breadth = (z: number) => 24 * Math.max(0.06, 1 - Math.abs((z - MID) / (HALF + 1.4)) ** 3.1);
+const stations = [-52, -47, -41, -33, -23, -12, 0, 12, 22, 31, 38, 44];
+/** Half a rib: how far out, as a share of the breadth there, and how high. */
+const section: [out: number, y: number][] = [[1, DECK + 1.4], [1, DECK - 0.6], [0.93, -16.4], [0.66, -18.7], [0.24, -19.8], [0.06, -20]];
+
+const LIT = 0xffc67a,
+  walls = [0xd9c49c, 0xcdb48c, 0xb9ab8c, 0xd8b890, 0xa9a68c, 0xc99f78, 0xe0d0ac],
+  tiles = [0x9a6a52, 0x8a5f4c, 0x7c6a5c, 0xa0765a, 0x6f6e66];
+
+export function* town(b: Brush, of: (id: string) => number): Generator<void> {
+  b.reseed(41);
+  b.room = of('selvage.town');
+  yield* hull(b);
+  if (!stand['selvage.town']) yield* houses(b);
+  b.room = 0;
+}
+
+function* hull(b: Brush) {
+  const side: Mat = { tex: 'plank', tint: 0x86705a },
+    low: Mat = { tex: 'plank', tint: 0x6d5a48, ao: 0.75 },
+    at = (z: number, i: number, s: number): P3 => [s * section[i][0] * breadth(z), section[i][1], z];
+  for (const s of [-1, 1])
+    for (let j = 1; j < stations.length; j++) {
+      const z0 = stations[j - 1],
+        z1 = stations[j];
+      for (let i = 1; i < section.length; i++) {
+        const m = i < 3 ? side : low,
+          l = i * 1.1,
+          c = [at(z0, i, s), at(z1, i, s), at(z1, i - 1, s), at(z0, i - 1, s)],
+          t = [[z0 / 3, l], [z1 / 3, l], [z1 / 3, l + 0.9], [z0 / 3, l + 0.9]] as [number, number][];
+        if (s < 0) b.quad(c[0], c[1], c[2], c[3], m, t as never);
+        else b.quad(c[1], c[0], c[3], c[2], m, [t[1], t[0], t[3], t[2]]);
+      }
+      // Two bands of iron along her side.
+      for (const [y, h] of [[DECK - 0.5, 0.5], [DECK + 1, 0.5]]) {
+        const a: P3 = [s * (breadth(z0) + 0.16), y, z0],
+          d: P3 = [s * (breadth(z1) + 0.16), y, z1];
+        if (s < 0) b.quad(a, d, [d[0], y + h, z1], [a[0], y + h, z0], strap);
+        else b.quad(d, a, [a[0], y + h, z0], [d[0], y + h, z1], strap);
+      }
+    }
+  yield;
+  // Ribs outside the planks, every eight metres, and the keel between the two middle joists.
+  for (let z = -48; z <= 42; z += 7.5)
+    for (const s of [-1, 1])
+      for (let i = 2; i < section.length - 1; i++) {
+        const p = at(z, i, s),
+          q = at(z, i + 1, s);
+        b.beam([p[0] + s * 0.12, p[1] - 0.12, z], [q[0], q[1] - 0.12, z], 1, 0.7, i % 2 ? oak : edge, false, [0, 0, 1]);
+      }
+  b.box(-1.5, -22.4, -50, 1.5, -19.4, 42.5, oak, 'nsewb');
+  b.box(-1.7, -22.7, -50.4, 1.7, -22.2, 43, strap);
+  for (let z = -45; z < 42; z += 15) b.box(-1.7, -22.5, z, 1.7, -19.6, z + 1.2, strap, 'nsewb');
+  yield;
+  // Light comes down between her boards, where they have shrunk.
+  for (let j = 1; j < stations.length - 1; j++)
+    for (const s of [-1, 1])
+      for (const i of [3, 4]) {
+        if (b.rand() < 0.42) continue;
+        const z0 = stations[j - 1] + 1.2,
+          z1 = stations[j] - 1.2,
+          k0 = b.pick(0.1, 0.6),
+          k1 = k0 + 0.012,
+          p = (z: number, k: number): P3 => {
+            const a = at(z, i, s),
+              c = at(z, i + 1, s);
+            return [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k - 0.05, z];
+          },
+          m: Mat = { tex: 'plain', tint: 0xffc070, glow: 1 };
+        if (s < 0) b.quad(p(z0, k1), p(z1, k1), p(z1, k0), p(z0, k0), m);
+        else b.quad(p(z1, k1), p(z0, k1), p(z0, k0), p(z1, k0), m);
+      }
+  // Lamps on short chains under the rim, one for each householder who has been asked to keep the bottom lit.
+  for (let z = -40; z < 42; z += 10)
+    for (const s of [-1, 1]) {
+      const x = s * (breadth(z) * 0.95 + 0.6),
+        y = -17.6 - b.rand() * 2;
+      b.tube([x, -15, z], [x, y, z], 0.05, 0.05, 3, strap);
+      b.box(x - 0.22, y - 0.55, z - 0.22, x + 0.22, y, z + 0.22, { tex: 'plain', tint: LIT, glow: 1 });
+      b.light(x, y - 0.3, z, 2.6, 0xffb060, 0.55);
+    }
+  yield;
+}
+
+interface House {
+  w: number;
+  d: number;
+  /** Top of the walls and of the roof, above its own foot. */
+  h: number;
+  rise: number;
+  /** Ridge towards the street, so that its gable looks out. */
+  gable: boolean;
+  foot?: number;
+}
+/** One house. Its front faces out from (x, z) along yaw. */
+function house(b: Brush, x: number, y: number, z: number, yaw: number, o: House) {
+  const wall: Mat = { tex: b.rand() < 0.62 ? 'timbered' : 'plaster', tint: walls[Math.floor(b.rand() * walls.length)], warm: 0.1 },
+    roof: Mat = { tex: 'shingle', tint: tiles[Math.floor(b.rand() * tiles.length)] },
+    stone: Mat = { tex: 'brick', tint: 0x9c8f7c },
+    { w, d, h } = o;
+  b.at(x, y, z, yaw, () => {
+    // Every storey sticks out a little over the one below, on brackets.
+    let y0 = 0,
+      out = 0;
+    const tall = Math.max(1, Math.round(h / 3.1)),
+      step = h / tall;
+    for (let i = 0; i < tall; i++) {
+      const top = y0 + step;
+      b.box(-w / 2 - (i ? 0.12 : 0), y0, -d, w / 2 + (i ? 0.12 : 0), top, out, i ? wall : stone, i ? 'nsewb' : 'nsew');
+      const n = Math.max(1, Math.floor(w / 2.5));
+      for (let k = 0; k < n; k++) {
+        if (b.rand() < 0.16) continue;
+        const lit = b.rand() < 0.52,
+          cx = ((k + 0.5) / n - 0.5) * (w - 0.8);
+        b.pane(cx, y0 + step * 0.26, out, 0, 1.05, 1.5, { tex: 'window', tint: lit ? LIT : 0x6f7a78, glow: lit ? 0.85 : 0, warm: lit ? 0.5 : 0 }, undefined, 0.06);
+        if (lit && b.rand() < 0.3) b.light(cx, y0 + step * 0.45, out + 0.5, 1.7, 0xffb060, 0.32);
+      }
+      // And one or two in each side.
+      for (const s of [-1, 1])
+        if (b.rand() < 0.6) {
+          const lit = b.rand() < 0.5;
+          b.pane(s * (w / 2 + 0.12), y0 + step * 0.26, -d * b.pick(0.25, 0.6), (s * Math.PI) / 2, 1, 1.4, { tex: 'window', tint: lit ? LIT : 0x6f7a78, glow: lit ? 0.85 : 0 }, undefined, 0.06);
+        }
+      y0 = top;
+      if (i < tall - 1) out += i ? 0.35 : 0.6;
+    }
+    const r = b.pick(0.7, 1) * o.rise;
+    b.roof(-w / 2 - 0.12, -d, w / 2 + 0.12, out, h, r, roof, wall, o.gable ? 'z' : 'x', 0.55);
+    if (o.gable) b.pane(0, h + r * 0.18, out, 0, 0.8, 1.1, { tex: 'window', tint: LIT, glow: 0.8 }, undefined, 0.06);
+    // A chimney, leaning.
+    const cx = b.pick(-w * 0.32, w * 0.32),
+      cz = -d * b.pick(0.35, 0.7);
+    b.box(cx - 0.5, h, cz - 0.4, cx + 0.5, h + r + 1.6, cz + 0.4, { ...stone, tint: 0xa07a64 }, 'nsewt');
+    b.box(cx - 0.28, h + r + 1.6, cz - 0.24, cx + 0.28, h + r + 2.5, cz + 0.24, { tex: 'clay', tint: 0xb8754e }, 'nsewt');
+    if (b.rand() < 0.6) b.smoke.push(b.out([cx, h + r + 2.6, cz]));
+  });
+}
+
+function* houses(b: Brush) {
+  // Round the rim, their backs to the town and their best windows to the view.
+  for (const s of [-1, 1]) {
+    let z = 39;
+    while (z > -46) {
+      const w = b.pick(6.4, 10),
+        c = z - w / 2,
+        x = breadth(c) - 0.2,
+        lean = Math.atan2(breadth(c + 3) - breadth(c - 3), 6);
+      // The toll arch has its own two towers.
+      if (s < 0 && c < 15.5 + w / 2 && c > 1 - w / 2) {
+        z = 1;
+        continue;
+      }
+      if (x > 6) {
+        const d = Math.min(x * 0.8, b.pick(7, 9.5)),
+          centre = 1 - Math.abs(c - MID) / HALF;
+        house(b, s * x, DECK + 0.4, c, s * (Math.PI / 2 + lean), { w: w - 0.5, d, h: 6.2 + b.rand() * 5 + centre * 9, rise: b.pick(3.4, 5.4), gable: b.rand() < 0.62 });
+      }
+      z -= w;
+      if (b.rand() < 0.2) z -= 2;
+      yield;
+    }
+  }
+  gate(b);
+  yield;
+  // Behind them, higher, the middle of the town.
+  for (const [x, z, w, d, h, turn] of [
+    [-9, 30, 8, 8, 17, 0], [8, 27, 9, 8, 21, 1], [-11, -10, 9, 9, 24, 1], [10, 6, 8, 9, 27, 0], [9, -12, 10, 9, 25, 1], [-9, 16, 8, 8, 25, 0], [0, -30, 9, 9, 22, 1], [-10, -27, 7, 8, 18, 0], [11, -28, 7, 8, 20, 0], [1, 19, 8, 8, 28, 1], [-1, -41, 8, 8, 14, 0], [0, 37, 7, 8, 13, 1],
+  ] as const) {
+    house(b, x, DECK, z + d / 2, 0, { w, d, h, rise: b.pick(4, 6), gable: !!turn });
+    yield;
+  }
+  tower(b);
+  yield;
+  // Washing and ropes between the roofs, and a string of lamps the length of the town.
+  const cloths = [0xc9bfa4, 0xa8562f, 0x5f7f8c, 0xd8cdb2, 0x8c3f3a, 0x7d8f62];
+  for (const [p, q] of [[[-20, 8, 26], [-15, 11, -4]], [[20, 7, 28], [16, 12, -4]], [[-21, 2, -20], [-12, 9, -40]]] as [P3, P3][]) {
+    b.rope(p, q, 0.05, { tex: 'twist', tint: 0xb09a78 }, 1.6);
+    for (let i = 1; i < 9; i++) {
+      const t = i / 9 + b.rand() * 0.04,
+        x = p[0] + (q[0] - p[0]) * t,
+        z = p[2] + (q[2] - p[2]) * t,
+        y = p[1] + (q[1] - p[1]) * t - 1.6 * 4 * t * (1 - t);
+      const m: Mat = { tex: 'quilt', tint: cloths[i % cloths.length] },
+        h = b.pick(1.2, 2);
+      for (const yaw of [Math.PI / 2, -Math.PI / 2]) b.pane(x, y - h, z, yaw, b.pick(1, 1.5), h, m, undefined, 0.02);
+    }
+  }
+  yield;
+}
+
+/** Two stout towers and a room over the way in, with a lamp that is never let go out. */
+function gate(b: Brush) {
+  const stone: Mat = { tex: 'brick', tint: 0xb0a084, warm: 0.12 },
+    roof: Mat = { tex: 'verdigris', tint: 0x9fb8a4 };
+  for (const [z0, z1] of [[1.6, 5.8], [10.8, 15]]) {
+    b.box(-24.6, DECK - 1, z0, -16, 6, z1, stone, 'nsewb');
+    b.box(-25, 6, z0 - 0.4, -15.6, 7, z1 + 0.4, { ...stone, tint: 0xc4b698 });
+    b.roof(-24.6, z0, -16, z1, 7, 5, roof, stone, 'x', 0.7);
+    for (const y of [-8, -3.4, 1.4]) b.pane(-24.6, y, (z0 + z1) / 2, -Math.PI / 2, 0.9, 1.7, { tex: 'window', tint: LIT, glow: 0.9 });
+  }
+  // The room over the arch, on the towers.
+  b.box(-24.3, DECK + 5.4, 5.8, -16, 2, 10.8, { tex: 'timbered', tint: 0xd9c49c, warm: 0.2 }, 'sewntb');
+  b.roof(-24.3, 5.8, -16, 10.8, 2, 3.4, { tex: 'shingle', tint: 0x9a6a52 }, { tex: 'timbered', tint: 0xd9c49c }, 'x', 0.5);
+  for (const z of [6.9, 8.3, 9.7]) b.pane(-24.3, -5.6, z, -Math.PI / 2, 1, 1.7, { tex: 'window', tint: LIT, glow: 1 });
+  b.beam([-24.6, DECK + 5.2, 5.8], [-24.6, DECK + 5.2, 10.8], 0.7, 0.7, oak, true);
+  b.pane(-24.4, -3, 8.3, -Math.PI / 2, 2.4, 2.4, { tex: 'clay', tint: 0xf0e2bc, glow: 0.4 });
+  b.light(-25.4, DECK + 4.8, 8.3, 5, 0xffb45c, 0.8);
+  // The light from the street lies on the inside of the arch.
+  b.quad([-18, DECK, 5.8], [-18, DECK, 10.8], [-18, DECK + 5.4, 10.8], [-18, DECK + 5.4, 5.8], { tex: 'plaster', tint: 0xffc67a, glow: 0.55 });
+}
+
+/** Quillon's tower. The roof is a thimble; its previous owner has not come back for it. */
+function tower(b: Brush) {
+  const stone: Mat = { tex: 'brick', tint: 0xc4b392 },
+    brass: Mat = { tex: 'verdigris', tint: 0xe0c070 },
+    x = -12.6,
+    z = -22.4,
+    top = 17;
+  b.lathe(x, z, [[DECK, 4.6], [top - 2, 4], [top - 1.6, 4.8], [top, 4.8]], 10, stone);
+  for (let i = 0; i < 10; i++) {
+    const g = ((i + 0.5) / 10) * Math.PI * 2;
+    for (const y of i % 2 ? [-2, 5, 11] : [1.5, 8, 11]) b.pane(x + Math.sin(g) * 4.05, y, z + Math.cos(g) * 4.05, g, 0.9, y === 11 ? 2.4 : 1.5, { tex: 'window', tint: LIT, glow: 0.95 }, undefined, 0.35);
+  }
+  b.lathe(x, z, [[top, 5.4], [top + 0.5, 5.6], [top + 1, 5.2], [top + 5.4, 4.3], [top + 7.4, 3.2], [top + 8.4, 1.6], [top + 8.7, 0]], 14, { ...brass, uv: 1.5 });
+  b.light(x, top - 3, z, 7, 0xffb45c, 0.5);
+}

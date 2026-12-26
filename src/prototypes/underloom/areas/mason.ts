@@ -10,11 +10,13 @@
  * Everything with the same texture is one draw call.
  */
 import * as T from 'three';
+import { blind } from '../game/blind';
 import type { SurfaceName, V3 } from '../game/types';
 import type { Zone } from '../game/solids';
 import { Mover, type Bar, type Solids } from '../game/solids';
 import { surfaceNames } from '../game/surfaces';
 import { sphere, type Lamp, type Light } from '../look/light';
+import type { Mist } from '../look/air';
 import { Skin, worldMaterial } from '../look/materials';
 import { cutouts, metres, texture, type TextureName } from '../look/paint';
 
@@ -51,12 +53,34 @@ interface Batch {
   sway: boolean;
 }
 const tau = Math.PI * 2;
+const WHITE: [number, number, number] = [1, 1, 1];
+
+/** One draw call's worth of finished scenery, as plain arrays: what a worker hands over. */
+export interface Baked {
+  tex: string;
+  double: boolean;
+  sway: boolean;
+  pos: Float32Array;
+  nor: Float32Array;
+  uv: Float32Array;
+  rgb: Float32Array;
+  thin: Float32Array | null;
+  index: Uint16Array | Uint32Array;
+}
+/** The solid half. */
+export interface Collider {
+  pos: Float32Array;
+  surf: Uint8Array;
+  index: Uint32Array;
+}
 
 export class Mason {
   /** Put meshes you make yourself in here. */
   group = new T.Group();
   solids: Solids;
   light: Light;
+  /** A room's own mists; null means the whole game's. See look/mist.ts. */
+  mists: Mist[] | null = null;
   private batches = new Map<string, Batch>();
   private cPos: number[] = [];
   private cIdx: number[] = [];
@@ -71,6 +95,14 @@ export class Mason {
   }
 
   /* ---- frames ---- */
+  /** Work in this frame from now on: a room's own space. */
+  rebase(m: T.Matrix4) {
+    this.stack = [m];
+  }
+  /** Is there scenery nobody has asked to be finished? */
+  get stray() {
+    return this.batches.size > 0;
+  }
   get frame() {
     return this.stack[this.stack.length - 1];
   }
@@ -377,11 +409,12 @@ export class Mason {
   lamp(x: number, y: number, z: number, color: number, radius: number, power = 1): Lamp {
     return this.light.lamp(this.world(x, y, z), color, radius, power);
   }
-  /** Axis-aligned rule volume, given like a box: centre-bottom and size. */
+  /** Axis-aligned rule volume, given like a box: centre-bottom and size. `way` is given in this frame too. */
   zone(kind: Zone['kind'], x: number, y: number, z: number, w: number, h: number, d: number, more: Partial<Zone> = {}): Zone {
     const box = new T.Box3();
     for (const i of [-0.5, 0.5]) for (const j of [0, 1]) for (const k of [-0.5, 0.5]) box.expandByPoint(this.world(x + w * i, y + h * j, z + d * k));
     const zone: Zone = { kind, box, on: true, ...more };
+    if (more.way) zone.way = new T.Vector3(...more.way).transformDirection(this.frame).multiplyScalar(Math.hypot(...more.way)).toArray();
     this.solids.zones.push(zone);
     return zone;
   }
@@ -393,6 +426,7 @@ export class Mason {
    *   lift.node.position.set(...)  // move it in area.update; riders are carried
    */
   part(build: () => void, solid = false): { node: T.Group; skin: Skin; mover: Mover | null } {
+    if (typeof document === 'undefined') throw new Error('m.part() makes something that moves, and a shape is only what stands still. Do it in `live`.');
     const cap = { batches: new Map<string, Batch>(), pos: [] as number[], idx: [] as number[], surf: [] as number[] };
     const outer = this.capture;
     this.capture = cap;
@@ -437,20 +471,35 @@ export class Mason {
   }
 
   /* ---- finish ---- */
-  /** Hand over collision, bake light and make the meshes. Yields so a loading line can animate. */
-  async finish(progress?: (done: number) => void) {
-    const col = new T.BufferGeometry();
-    col.setAttribute('position', new T.Float32BufferAttribute(this.cPos, 3));
-    col.setAttribute('surf', new T.BufferAttribute(new Uint8Array(this.cSurf), 1));
-    col.setIndex(this.cIdx);
-    this.solids.setStatic(col);
+  /** Hand over collision, bake light and make the meshes. Yields every `budget` milliseconds so a loading line can animate. */
+  async finish(progress?: (done: number) => void, budget = 24) {
+    this.solids.setStatic(solidGeometry(this.collider()));
+    const bake = this.bake();
+    let slice = performance.now(),
+      step = bake.next();
+    while (!step.done) {
+      if (performance.now() - slice > budget) {
+        progress?.(step.value);
+        await new Promise((r) => setTimeout(r));
+        slice = performance.now();
+      }
+      step = bake.next();
+    }
+    for (const b of step.value) this.group.add(sceneryMesh(b));
+  }
+  /** Everything solid so far. */
+  collider(): Collider {
+    return { pos: new Float32Array(this.cPos), surf: new Uint8Array(this.cSurf), index: new Uint32Array(this.cIdx) };
+  }
+  /** Light every corner, against the solids that are in place now. Yields how far along it is, 0..1, every few dozen corners. */
+  *bake(): Generator<number, Baked[]> {
+    const out: Baked[] = [];
     const rays = sphere(14);
     const c = new T.Color(),
       p = new T.Vector3(),
       n = new T.Vector3();
     const total = [...this.batches.values()].reduce((s, b) => s + b.pos.length / 3, 0);
-    let done = 0,
-      slice = performance.now();
+    let done = 0;
     // Same place, same normal, same light: big levels share most of their corners.
     const memo = new Map<string, [number, number, number]>();
     for (const b of this.batches.values()) {
@@ -459,29 +508,31 @@ export class Mason {
         p.fromArray(b.pos, i * 3);
         n.fromArray(b.nor, i * 3);
         const k = `${(p.x * 20) | 0},${(p.y * 20) | 0},${(p.z * 20) | 0},${(n.x * 4) | 0},${(n.y * 4) | 0},${(n.z * 4) | 0}`;
-        let l = memo.get(k);
+        let l = blind ? WHITE : memo.get(k);
         if (!l) {
           this.light.bake(p, n, c, rays);
           memo.set(k, (l = [c.r, c.g, c.b]));
         }
         // Paint on a wall, a mat, a kerb's pale lip: these belong to what they lie on, and that never opens up.
-        if (b.thin[i] === 0.5) b.thin[i] = this.solids.distance(p, 0.14) < 0.14 ? 0 : 1;
+        if (b.thin[i] === 0.5 && !blind) b.thin[i] = this.solids.distance(p, 0.14) < 0.14 ? 0 : 1;
         const g = b.glow[i];
         for (let j = 0; j < 3; j++) rgb[i * 3 + j] = b.rgb[i * 3 + j] * (l[j] * (1 - Math.min(1, g)) + g);
-        if (!(++done % 64) && performance.now() - slice > 24) {
-          progress?.(done / total);
-          await new Promise((r) => setTimeout(r));
-          slice = performance.now();
-        }
+        if (!(++done % 64)) yield done / total;
       }
-      const geo = geometry(b, rgb),
-        thin = b.thin.some((v) => v > 0);
-      if (thin) geo.setAttribute('thin', new T.Float32BufferAttribute(b.thin, 1));
-      const mesh = new T.Mesh(geo, worldMaterial(b.tex === 'plain' ? null : texture(b.tex), { double: b.double, sway: b.sway, thin }));
-      mesh.name = 'scenery:' + b.tex;
-      this.group.add(mesh);
+      out.push({
+        tex: b.tex,
+        double: b.double,
+        sway: b.sway,
+        pos: new Float32Array(b.pos),
+        nor: new Float32Array(b.nor),
+        uv: new Float32Array(b.uv),
+        rgb,
+        thin: b.thin.some((v) => v > 0) ? new Float32Array(b.thin) : null,
+        index: b.pos.length / 3 > 65535 ? new Uint32Array(b.index) : new Uint16Array(b.index),
+      });
     }
     this.batches.clear();
+    return out;
   }
   dispose() {
     this.group.traverse((o) => {
@@ -492,6 +543,25 @@ export class Mason {
     });
     this.group.removeFromParent();
   }
+}
+export function solidGeometry(c: Collider) {
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(c.pos, 3));
+  g.setAttribute('surf', new T.BufferAttribute(c.surf, 1));
+  g.setIndex(new T.BufferAttribute(c.index, 1));
+  return g;
+}
+export function sceneryMesh(b: Baked): T.Mesh<T.BufferGeometry, T.ShaderMaterial> {
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(b.pos, 3));
+  g.setAttribute('normal', new T.BufferAttribute(b.nor, 3));
+  g.setAttribute('uv', new T.BufferAttribute(b.uv, 2));
+  g.setAttribute('color', new T.BufferAttribute(b.rgb, 3));
+  if (b.thin) g.setAttribute('thin', new T.BufferAttribute(b.thin, 1));
+  g.setIndex(new T.BufferAttribute(b.index, 1));
+  const mesh = new T.Mesh(g, worldMaterial(b.tex === 'plain' ? null : texture(b.tex), { double: b.double, sway: b.sway, thin: !!b.thin }));
+  mesh.name = 'scenery:' + b.tex;
+  return mesh;
 }
 function geometry(b: Batch, rgb: Float32Array | null) {
   const g = new T.BufferGeometry();

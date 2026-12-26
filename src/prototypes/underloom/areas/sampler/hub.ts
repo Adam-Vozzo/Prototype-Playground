@@ -176,7 +176,7 @@ function notionWall(y: Yard) {
     let n = 0;
     for (const id of Object.keys(notions)) {
       const k = game.save.flags[lent + id] ?? 0;
-      if (k > 0) giveNotion(game, id, -Math.min(k, game.player.notions.get(id) ?? 0), true);
+      if (k > 0) giveNotion(game, id, -Math.min(k, game.save.notions[id] ?? 0), true);
       n += k;
       delete game.save.flags[lent + id];
     }
@@ -188,7 +188,7 @@ function notionWall(y: Yard) {
   m.box(x, 0.5, z, long, 3.2, 0.24, { tex: 'cork', tint: 0xd8bc9c, uv: 1.5, cell: 1.6, solid: 'cork' });
   for (const [a, b, w, h] of [[0, 3.7, long + 0.5, 0.22], [0, 0.3, long + 0.5, 0.22]]) m.box(x + a, b, z, w, h, 0.36, { tex: 'plank', tint: hue.timber, uv: 3, cell: 3, solid: 'wood' });
   for (const s of [-1, 0, 1]) m.box(x + s * (long / 2 + 0.1), 0, z, 0.22, 4, 0.38, { tex: 'plank', tint: hue.timber, uv: 3, cell: 3, solid: 'wood' }, 'b');
-  const ids = Object.keys(notions);
+  const ids = Object.keys(wares);
   ids.forEach((id, i) => {
     const px = x + long / 2 - 0.95 - (i % 5) * 2.6 - (i >= 5 ? 0.3 : 0),
       py = i < 5 ? 2.35 : 0.95,

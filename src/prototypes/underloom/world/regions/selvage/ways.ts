@@ -1,0 +1,240 @@
+/** How one leaves the town by other ways than the toll gate: the oven at the stern, the stair to the Berth, the hatch, the hoist's gangway, the ledge up at the mooring. */
+import { Matrix4 } from 'three';
+import type { Coat, P } from '../../../areas/mason';
+import { oak, tint, trim, type Kit } from '../../../areas/selvage/kit';
+import { TOLL } from '../../../areas/selvage/streets';
+import { skirt } from './bits';
+import { EYE, half, wire } from '../../../areas/selvage/hull';
+import type { Doorway, ShapeKit } from '../../types';
+
+const board: Coat = { tex: 'plank', tint: tint.board, solid: 'wood', cell: 2.2 },
+  brick: Coat = { tex: 'stone', tint: 0xa8806a, foot: 0.45, cell: 1.8 },
+  slab: Coat = { tex: 'slab', tint: tint.pale, cell: 2 };
+/** The face the doorway is in, x along it, z out of the room, from the outer edge of the box. */
+const yaws = { n: Math.PI, s: 0, e: Math.PI / 2, w: -Math.PI / 2, up: 0, down: 0 };
+
+/** A piece of wall with the doorway in it and a sill, standing on the box's own edge. `w` wide, `h` high over the sill. */
+export function doorWall(k: Kit, q: Doorway, w: number, h: number, coat: Coat, inner = coat, off = 0) {
+  const { m } = k;
+  m.at(q.at[0], q.at[1], q.at[2], yaws[q.face], () => {
+    m.at(off, 0, 0, 0, () => k.wall(w, h, 0.6, [{ x: -off, w: q.wide, y: 0, h: q.high }], coat, inner, true));
+    m.quad([-q.wide / 2, 0.034, 0], [q.wide / 2, 0.034, 0], [q.wide / 2, 0.034, -0.7], [-q.wide / 2, 0.034, -0.7], { ...slab, foot: 0 });
+  });
+}
+
+/** An open wooden stair from `a` (its foot) `n` treads along z, with a rail on each side. */
+function flight(k: Kit, x: number, y: number, z: number, way: 1 | -1, n: number, rise: number, run: number, w: number) {
+  const { m } = k,
+    top = y + n * rise,
+    end = z + way * n * run;
+  for (let i = 0; i < n; i++) m.box(x, y + (i + 1) * rise - 0.135, z + way * (i + 0.5) * run, w, 0.12, run + 0.1, { ...board, tint: i % 3 ? tint.board : 0x9a8062, cell: 9 });
+  for (const s of [-1, 1]) {
+    k.beam([x + (s * w) / 2, y + 0.02, z], [x + (s * w) / 2, top - 0.1, end], 0.12, 0.34, trim, 'tb');
+    k.rail([[x + (s * w) / 2, y + rise, z + way * 0.2], [x + (s * w) / 2, top, end]], 0.95);
+  }
+}
+
+/** The way up to the Berth: a loading stage in three flights at the south-east quarter, on posts, with a view that gets better. */
+export function station(k: Kit, r: ShapeKit) {
+  const { m } = k,
+    q = r.doors['se-berth'],
+    H = q.at[1],
+    lift = H / 3,
+    n = 20;
+  flight(k, 12, 0, 27.4, 1, n, lift / n, 0.48, 1.9);
+  k.deck(14, lift, 38.1, 6, 2.2);
+  k.rail([[11, lift, 37.1], [11, lift, 39.1], [16.9, lift, 39.1], [16.9, lift, 37.1]]);
+  flight(k, 15.8, lift, 37, -1, n, lift / n, 0.48, 1.9);
+  k.deck(17.8, lift * 2, 26.3, 6, 2.2);
+  k.rail([[14.8, lift * 2, 27.3], [14.8, lift * 2, 25.3], [20.7, lift * 2, 25.3], [20.7, lift * 2, 27.3]]);
+  flight(k, 19.7, lift * 2, 27.4, 1, n, lift / n, 0.48, 1.9);
+  k.deck(20.6, H, 42.2, 4.4, 10.2);
+  k.rail([[18.45, H, 37.2], [18.45, H, 47.2]]);
+  k.rail([[20.7, H, 37.15], [22.75, H, 37.15], [22.75, H, 47.2]]);
+  // Rims, so that what one walks on is as thick from below as it feels from above.
+  for (const [x, y, z, w, d] of [[14, lift, 38.1, 6, 2.2], [17.8, lift * 2, 26.3, 6, 2.2], [20.6, H, 42.2, 4.4, 10.2]]) skirt(m, x, y - 0.17, z, w, d, { h: 0.5, out: 0.02, coat: { tex: 'plank', tint: tint.oak } });
+  // Posts on the deck, or on bearers that reach out over the side.
+  const post = (x: number, z: number, y: number) => k.beam([x, 0, z], [x, y - 0.06, z], 0.34, 0.34, { ...oak, foot: 0.3 }, 'b');
+  for (const [z, hs] of [[26.6, [lift * 2, H - 5, H - 5]], [37.4, [lift, H, H]]] as const) {
+    k.beam([8.5, -0.02, z], [21.2, -0.02, z], 0.4, 0.36, oak);
+    ([[13.9, hs[0]], [17.7, hs[1]], [20.8, hs[2]]] as const).forEach(([x, y]) => post(x, z, y));
+  }
+  for (const [a, b] of [[[13.9, 0.4, 26.6], [13.9, lift - 0.4, 37.4]], [[17.7, lift + 0.4, 37.4], [17.7, lift * 2 - 0.3, 26.6]], [[20.8, 1, 37.4], [20.8, lift * 1.7, 26.6]], [[13.9, 0.6, 37.4], [20.8, lift * 1.4, 37.4]], [[20.8, lift * 1.5, 37.4], [17.7, lift * 2.6, 37.4]]] as [P, P][])
+    k.beam(a, b, 0.18, 0.2, trim);
+  // The last ten metres hang out past her stern on two struts and a stay.
+  for (const s of [-1, 1]) k.beam([20.6 + s * 0.6, H - 7.5, 37.5], [20.6 + s * 1.8, H - 0.3, 46.4], 0.26, 0.3, oak);
+  k.beam([20.8, H, 37.4], [20.8, H + 5, 37.4], 0.26, 0.26, oak);
+  for (const s of [-1, 1]) m.bar([20.8, H + 4.8, 37.4], [20.6 + s * 2.1, H, 46.6], 0.06, { tex: 'iron', tint: tint.iron, solid: false, cell: 9 }, 4);
+  doorWall(k, q, 4.8, 4.2, { ...board, tint: 0x7d6a50 }, undefined, -0.3);
+  k.lantern(20.6, H + 4.4, 38, { drop: 0.4, radius: 9, power: 1.2 });
+  k.lantern(19.2, H + 3.6, 46.9, { drop: 0.3, radius: 7, power: 1 });
+  k.lantern(13.9, lift + 3, 37.4, { drop: 0.3, radius: 8, power: 1 });
+  k.lantern(17.7, lift * 2 + 3, 26.6, { drop: 0.3, radius: 8, power: 1 });
+  for (const [x, y, z] of [[13.9, lift, 37.4], [17.7, lift * 2, 26.6]]) k.beam([x, y, z], [x, y + 3.1, z], 0.2, 0.2, oak);
+  // A gate with nothing to say but where it goes, and a bench for those who came early.
+  for (const s of [-1, 1]) k.beam([12 + s * 1.3, 0, 26.9], [12 + s * 1.3, 3.2, 26.9], 0.2, 0.2, oak);
+  k.beam([10.3, 3.2, 26.9], [13.7, 3.2, 26.9], 0.22, 0.26, oak);
+  m.at(12, 0, 26.8, Math.PI, () => k.fascia(0, 2.5, 'town', 2.2));
+  k.bench(8.7, 0, 30.4, 1.9, -Math.PI / 2);
+  r.mark('stage', 20.6, H, 41, Math.PI);
+}
+
+/** Behind her last house: the town's one oven. Everybody's bread goes in at the front. What is behind it is Oakum's business. */
+export function oven(k: Kit, r: ShapeKit) {
+  const { m } = k,
+    q = r.doors['se-stove'],
+    x = q.at[0],
+    wall: Coat = { tex: 'plaster', tint: 0xb98f6c, foot: 0.55, cell: 1.9 },
+    inn: Coat = { tex: 'plaster', tint: 0x6f563f, foot: 0.5, cell: 1.5 },
+    w = 8.6,
+    z0 = 39.4,
+    z1 = 48,
+    h = 4.6;
+  m.box(x, 0, (z0 + z1) / 2, w - 0.2, 0.06, z1 - z0 - 0.3, { ...slab, tint: 0x9a8468, cell: 1.4 }, 'b');
+  doorWall(k, q, w, h, brick, brick);
+  m.at(x, 0, z0, Math.PI, () => {
+    k.wall(w, h, 0.4, [{ x: 0, w: 3, y: 0, h: 3 }, { x: 3, w: 1.3, y: 1.1, h: 1.3 }, { x: -3, w: 1.3, y: 1.1, h: 1.3 }], wall, inn, true);
+    for (const s of [-1, 1]) {
+      k.beam([s * 1.6, 0, 0.06], [s * 1.55, 3, 0.06], 0.3, 0.3, oak);
+      k.panel(s * 3, 1.1, 1.3, 1.3, s > 0 ? 'home' : 'shop', -0.12, { double: true, glow: 0.85, solid: 'glass' });
+      k.halo(s * 3, 1.7, -0.05, 0xffa24e, 2.8, 0.33);
+    }
+    k.beam([-2.2, 3.14, 0.08], [2.2, 3.16, 0.08], 0.34, 0.36, trim);
+    k.sign(-2.1, 2.9, 'stove', 1.6);
+    k.wallLamp(2.2, 2.8, { radius: 8, power: 1.1 });
+    m.box(3.1, 0, 0.6, 1.8, 0.42, 0.5, { ...oak, tint: tint.board, cell: 9 }, 'b');
+    k.boots(3.4, 0.42, 0.6, 0.2);
+  });
+  for (const s of [-1, 1]) m.at(x + (s * w) / 2, 0, (z0 + z1) / 2, (s * Math.PI) / 2, () => {
+    k.wall(z1 - z0, h, 0.4, [{ x: s * 1.6, w: 1.1, y: 1.2, h: 1.2 }], wall, inn, true);
+    k.panel(s * 1.6, 1.2, 1.1, 1.2, 'lit', -0.12, { double: true, glow: 0.85, solid: 'glass' });
+  });
+  m.at(x, h, (z0 + z1) / 2, 0, () => k.roof(w, z1 - z0 - 1, { kind: 'z', rise: 3, eave: 0.45, sag: 0.1, coat: { tex: 'shingle', tint: 0xa8684c, solid: 'stone' } }, wall));
+  for (const z of [41, 43.6]) k.beam([x - w / 2 + 0.1, h - 0.1, z], [x + w / 2 - 0.1, h - 0.1, z], 0.24, 0.3, oak);
+  // The oven itself, as deep as a cart: its mouth is the size of a door, because it is one.
+  m.arch(x, 0, 46.2, 6.2, 4.3, 2.9, 3.2, 2.4, { ...brick, tint: 0x9a6c56, solid: 'stone' }, 8);
+  m.at(x, 0, 45, Math.PI, () => {
+    k.beam([-1.9, 3.42, 0.06], [1.9, 3.42, 0.06], 0.2, 0.24, { tex: 'iron', tint: tint.iron, solid: false });
+    for (const s of [-1, 1]) m.box(s * 2.3, 0, 0.35, 1.2, 0.8, 0.7, { ...brick, tint: 0x9a6c56 }, 'b', slab);
+  });
+  k.light(x, 1.1, 45.6, 0xff8a3c, 8, 2.2);
+  k.halo(x, 1.1, 46.6, 0xff8a3c, 4.5, 0.4, 0.16);
+  // Its chimney is the tallest she has.
+  m.box(x + 2, 4.3, 46.6, 1.5, 8.2, 1.4, { tex: 'stone', tint: 0xa07a62, uv: 1.3, foot: 0.3, cell: 3 }, 'b');
+  m.box(x + 2, 12.4, 46.6, 1.8, 0.2, 1.7, { ...slab, cell: 9 });
+  for (const s of [-0.35, 0.35]) m.lathe(x + 2 + s, 12.6, 46.6, [[0, 0.24], [0.8, 0.18], [0.9, 0.26]], 7, { tex: 'plaster', tint: tint.rust, solid: false, cell: 9 });
+  r.mark('flue', x + 2, 13.6, 46.6);
+  k.table(x - 2.6, 0.06, 42.6, 2.2, 1.2, 0.1);
+  k.table(x + 2.9, 0.06, 42.2, 1.6, 1, -0.05);
+  for (let i = 0; i < 5; i++) m.lathe(x - 3.4 + i * 0.4, 0.86, 42.6 + (i % 2) * 0.3, [[0, 0.16], [0.1, 0.19], [0.2, 0.1]], 7, { tex: 'cloth', double: true, tint: 0xc99a5c, solid: false, cell: 9 }, false);
+  k.sack(x + 3.6, 0.06, 41, 0.7);
+  k.sack(x + 3.5, 0.06, 43.4, 0.6);
+  k.barrel(x - 3.6, 0.06, 41, 1, 0.38);
+  k.lantern(x, h - 0.25, 42.3, { drop: 0.7, radius: 8, power: 0.7 });
+}
+
+/** A trapdoor by a winch, or so everybody calls it. The trap was let into the side when they got tired of lifting it. */
+export function hatch(k: Kit, r: ShapeKit) {
+  const { m } = k,
+    q = r.doors['se-hatch'],
+    z = q.at[2],
+    x0 = half(z) - 0.4;
+  m.box((x0 + 24) / 2, -0.31, z, 24 - x0, 0.3, 4.4, board);
+  doorWall(k, q, 4.4, 3.6, { ...board, tint: 0x7a6450 });
+  for (const s of [-1, 1]) {
+    k.beam([22, 0, z + s * 2.1], [22, 3.3, z + s * 2.1], 0.2, 0.2, oak);
+    k.beam([22, 3.3, z + s * 2.1], [24, 3.7, z + s * 2.1], 0.16, 0.18, oak);
+    m.box(22.98, 0.01, z + s * 2.12, 1.9, 1, 0.1, { ...board, cell: 9 }, 'b');
+  }
+  m.with(new Matrix4().makeRotationZ(0.225).setPosition(22.75, 3.52, z), () => m.box(0, 0, 0, 2.5, 0.12, 5, { tex: 'shingle', tint: tint.roof, solid: 'wood', cell: 3 }));
+  k.lantern(22.2, 3.2, z, { drop: 0.3, radius: 7.5, power: 1.1 });
+  // The winch, its rope going in at the top of the door.
+  m.at(20.6, 0, z + 3.2, 0, () => {
+    for (const s of [-1, 1]) k.beam([0, 0, s * 0.7], [0, 1.5, s * 0.6], 0.18, 0.18, oak);
+    k.beam([0, 1.3, -1], [0, 1.3, 1], 0.1, 0.1, { tex: 'iron', tint: tint.iron, solid: 'metal' });
+    for (let i = 0; i < 6; i++) k.beam([-0.3, 1.3, -0.45 + i * 0.16], [0.3, 1.3, -0.45 + i * 0.16], 0.18, 0.5, { tex: 'sv-wound', tint: tint.rope, solid: false });
+    m.bar([0, 1.3, 1], [0.35, 1.7, 1], 0.04, { tex: 'iron', tint: tint.iron, solid: false }, 4);
+  });
+  m.bar([20.7, 1.5, z + 3], [23.3, 3.2, z + 0.4], 0.03, { tex: 'rope', tint: tint.rope, solid: false }, 4);
+}
+
+/** From the goods hoist's cage, along her side to the backs of the market. */
+export function gangway(k: Kit, r: ShapeKit) {
+  const { m } = k,
+    q = r.doors['cr-hoist'],
+    z = q.at[2];
+  doorWall(k, q, 4.2, 4, { ...board, tint: 0x7a6450 });
+  k.deck(-22, 0, z, 4, 4.2);
+  k.deck(-21.9, -0.03, z + 6.6, 2.4, 9);
+  k.deck(-20.6, 0.015, -28.4, 5.2, 3);
+  k.rail([[-20, 0, z - 2], [-20, 0, z + 2], [-20.65, 0, z + 2.2], [-20.65, 0, -30.1], [-18.4, 0, -30.1]], 0.95, 'rope');
+  k.rail([[-23.15, 0, z + 2.2], [-23.15, 0, -26.9], [-20.8, 0, -26.8]], 0.95, 'rope');
+  // What the hoist brought up last, and when anybody last signed for it.
+  k.crate(-21, 0, z - 1.5, 0.9);
+  k.crate(-21.1, 0.9, z - 1.5, 0.6);
+  for (let i = 0; i < 4; i++) m.lathe(-22.5 + i * 0.45, 0, z + 1.6 - (i % 2) * 0.3, [[0, 0.2], [0.05, 0.2], [0.08, 0.1], [0.5, 0.1], [0.53, 0.2], [0.58, 0.2]], 8, { tex: 'plank', tint: [0xb0734c, 0x8a9a86, 0xc9ab7a][i % 3], solid: 'wood', cell: 9 });
+  k.lantern(-22, 3.7, z + 0.2, { drop: 0.3, radius: 8, power: 1 });
+  k.beam([-23.4, 3.8, z + 0.2], [-21.9, 3.75, z + 0.2], 0.1, 0.12, trim);
+}
+
+/** Up beside the eye: the ledge the rings lead to. Two staves stand close under it, close enough for a back and two feet. */
+export function mooring(k: Kit, r: ShapeKit) {
+  const { m } = k,
+    q = r.doors['se-mooring'],
+    [x, y] = q.at,
+    bone: Coat = { tex: 'plaster', tint: 0xeadfc4, uv: 5, cell: 3, solid: 'metal' };
+  doorWall(k, q, 4.6, 4, { tex: 'plank', tint: 0x8a7458, solid: 'wood' });
+  k.deck(x, y, -45.9, 4.6, 3.6);
+  k.rail([[x - 2.2, y, -47.2], [x - 2.2, y, -44.2]], 0.9, 'rope');
+  k.rail([[x + 2.2, y, -47.2], [x + 2.2, y, -45.4]], 0.9, 'rope');
+  for (const s of [-1, 1]) m.box(x + s * 1.5, EYE - 10.4, -43.7, 0.5, y - EYE + 11.6 + (s < 0 ? 1 : 0), 1.7, bone);
+  // Bars between them, too far apart for a ladder.
+  for (const h of [EYE - 10.2, EYE - 4]) m.box(x, h, -43.9, 2.6, 0.3, 1.2, bone);
+  for (const s of [-1, 1]) k.beam([x + s * 2, y - 0.3, -47.6], [x + s * 1.6, y - 4, -44.4], 0.2, 0.24, oak);
+  k.lantern(x + 1.6, y + 3.4, -46.6, { drop: 0.3, radius: 9, power: 1.1 });
+  k.beam([x + 1.6, y + 3.4, -47.4], [x + 1.6, y + 3.45, -46.4], 0.1, 0.1, trim);
+  // Rings for a line, the first four metres over the seat.
+  const [wx, wz] = wire;
+  r.mark('ring', wx - 0.8, EYE - 4.6, wz + 0.4);
+  r.mark('ring', wx - 2, EYE + 0.4, wz - 0.3);
+  r.mark('ring', x + 0.4, y + 4.4, -45.2);
+}
+
+/** The net under the east rail, between two tall houses. Things that go over the side go in it, and one of them was a bell. */
+export const NET: P = [22.9, -0.08, -18.8];
+export function bellnet(k: Kit) {
+  const { m } = k,
+    [x, y, z] = NET,
+    [w, d, n] = [2.1, 5, 4],
+    at = (i: number, j: number): P => {
+      const [u, v] = [(i / n) * 2 - 1, (j / n) * 2 - 1];
+      return [x + (u * w) / 2, y - 0.42 * (1 - u * u) * (1 - v * v), z + (v * d) / 2];
+    },
+    rope: Coat = { tex: 'rope', tint: tint.rope, solid: false, cell: 9 };
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++)
+    m.quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), { tex: 'lace', double: true, tint: 0x9a8a68, solid: 'web', cell: 9 }, [[0, 0], [2, 0], [2, 1], [0, 1]]);
+  // Its poles, run out from her side, and the ropes back up to the rail.
+  for (const s of [-1, 1]) {
+    k.beam([x - w / 2 - 0.5, y - 0.3, z + (s * d) / 2], [x + w / 2 + 0.05, y + 0.035, z + (s * d) / 2], 0.13, 0.13, { ...oak, cell: 9 });
+    k.cord([x + w / 2, y, z + (s * d) / 2], [half(z + (s * d) / 2) - 0.2, 1, z + (s * d) / 2], 0, 0.03, rope);
+  }
+  k.beam([x + w / 2 - 0.02, y + 0.1, z - d / 2 - 0.1], [x + w / 2 - 0.02, y + 0.1, z + d / 2 + 0.1], 0.09, 0.09, { ...trim, cell: 9 });
+  // Somebody has built it a frame, down there, out of a chair.
+  for (const s of [-1, 1]) k.beam([x - 0.1, y - 0.5, z - 0.6 + s * 0.52], [x - 0.1, y + 1.2, z - 0.6 + s * 0.36], 0.09, 0.09, trim, 'b');
+  k.beam([x - 0.1, y + 1.2, z - 1.1], [x - 0.1, y + 1.2, z - 0.1], 0.11, 0.11, trim);
+}
+
+/** What the Toll Road leaves on the mat: rust-red ends off its bundles, swept to the side, a little of its green light, and the last of its rope made fast to something of the town's. */
+export function threshold(k: Kit) {
+  const { m } = k,
+    { x, z } = TOLL,
+    red: Coat = { tex: 'cloth', double: true, tint: 0x8e3f2c, solid: false, cell: 9 };
+  for (const [dx, dz, a, l] of [[1, -1.75, 0.3, 0.5], [1.25, -1.5, 1.4, 0.36], [0.85, -1.4, 2.4, 0.42], [1.1, 1.72, 0.9, 0.46], [1.5, 1.6, 2, 0.3]]) {
+    const y = 0.09 + (a > 2 ? 0.12 : 0);
+    m.bar([x + dx - Math.cos(a) * l * 0.5, y, z + dz - Math.sin(a) * l * 0.5], [x + dx + Math.cos(a) * l * 0.5, y, z + dz + Math.sin(a) * l * 0.5], 0.075, { ...red, tint: a > 1 ? 0x8e3f2c : 0xa8553a }, 5);
+  }
+  m.lamp(x - 1.2, 0.8, z, 0x9fd8a8, 5, 0.9);
+  m.lathe(x + 1.9, 0, z + 2.05, [[0, 0.16], [0.5, 0.13], [0.56, 0.2], [0.66, 0.18], [0.7, 0]], 7, { tex: 'iron', tint: tint.iron, solid: 'metal', cell: 9 }, false);
+  k.cord([x - 2, 0.2, z + 1.2], [x + 1.75, 0.45, z + 2], 0.2, 0.05, { tex: 'rope', tint: 0x9a5a40, cell: 9 });
+  for (const y of [0.24, 0.33, 0.42]) m.lathe(x + 1.9, y, z + 2.05, [[0, 0.17], [0.045, 0.2], [0.09, 0.17]], 7, { tex: 'rope', tint: 0x9a5a40, solid: false, cell: 9 }, false);
+}

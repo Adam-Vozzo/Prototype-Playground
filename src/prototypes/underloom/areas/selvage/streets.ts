@@ -1,4 +1,4 @@
-/** The street, its houses, the arch at the stern, the drying house and the yard behind. */
+/** The street, its houses, the toll gate in the west side, the drying house and the yard behind. */
 import * as T from 'three';
 import type { Coat, P } from '../mason';
 import { half } from './hull';
@@ -19,7 +19,8 @@ export function streets(k: Kit) {
 
 /** Rows of [z, left, right, worn]: the street wanders, because the houses were here first. `worn` is where feet go. */
 const way: [number, number, number, number][] = [
-  [34, 1.4, 6.6, 4],
+  [39.4, -2.6, 7.2, 2.3],
+  [34, 0.2, 7, 3],
   [29, 0.9, 7.1, 4],
   [25, 1.3, 6.4, 3.9],
   [19, 1.4, 6.2, 3.8],
@@ -64,34 +65,20 @@ function paving(k: Kit) {
       }
     }
   }
-  // Gutters and grime where people walk least.
-  const grime = (x: number, z: number, w: number, d: number, yaw = 0) =>
-    m.at(x, 0.066, z, yaw, () =>
-      m.quad([-w / 2, 0, d / 2], [w / 2, 0, d / 2], [w / 2, 0, -d / 2], [-w / 2, 0, -d / 2], { tex: 'stain', tint: 0x9c8b70, solid: false, cell: 9 }, [
-        [0, 0],
-        [1, 0],
-        [1, 1],
-        [0, 1],
-      ]),
-    );
-  for (const [x, z, w, d, a] of [
-    [5.4, 21, 2.2, 3, 0.4],
-    [1.8, 17, 1.6, 2.6, 2],
-    [-3.4, 3.2, 2.6, 2.2, 1],
-    [5.6, -3, 2.4, 3, 0.2],
-    [-0.8, -12.4, 1.8, 2.6, 1.7],
-    [5.8, -17, 2, 3, 0],
-    [2.5, -25, 3, 2.4, 0.8],
-  ])
-    grime(x, z, w, d, a);
 }
 
-/** The toll arch at the stern. You come in under it. */
+/** The toll gate in her west side, where the road comes on board. You come in under it. The way in is at z 12.3. */
+export const TOLL = { x: -21.9, z: 12.3 };
 function arch(k: Kit) {
   const { m } = k,
     stone: Coat = { tex: 'stone', tint: 0x9c8a6e, foot: 0.5, cell: 1.8 },
     H = 5.4;
-  m.at(4, 0, 27.6, 0, () => {
+  // The wall the shutter hangs in, flush with the end of the road.
+  m.at(-24, 0, TOLL.z, -Math.PI / 2, () => {
+    k.wall(13, 7.2, 0.6, [{ x: 0, w: 2.6, y: 0, h: 3 }], stone, stone, true);
+    m.box(0, -0.2, -1.1, 6.6, 0.25, 2.2, { tex: 'slab', tint: tint.pale, cell: 1.6 }, 'b');
+  });
+  m.at(TOLL.x, 0, TOLL.z, -Math.PI / 2, () => {
     m.arch(0, 0, 0, 13, H, 6.4, 4.7, 3, stone, 8);
     for (const s of [-1, 1]) m.box(s * 3.18, 0, 0, 0.12, 1.52, 3.2, { ...stone, tint: 0xa89678, foot: 0.35, cell: 0.75 }, 'b');
     // Ring stones, proud of the wall, on both faces.
@@ -121,7 +108,7 @@ function arch(k: Kit) {
       }
     // Toll hut. Nobody has paid since the shuttle stopped.
     k.house({
-      x: -3.1, y: H + 0.24, z: 0.1, yaw: Math.PI, w: 2.3, d: 1.9, floors: [2], color: 0xa77b5c, tex: ['tar'], plinth: 0, lean: [1.5, -3],
+      x: -3.1, y: H + 0.24, z: 0.1, yaw: Math.PI, w: 2.3, d: 1.9, floors: [2], color: 0xa77b5c, tex: ['plank'], plinth: 0, lean: [1.5, -3],
       roof: { kind: 'z', rise: 1.25, eave: 0.35, sag: 0.05 },
       face: (_f, side) => {
         if (side === 's') k.window(0, 0.7, 0.75, 0.85, 'reader');
@@ -147,12 +134,12 @@ function arch(k: Kit) {
     });
     k.lantern(0, 4.66, 0, { drop: 0.35, radius: 9, power: 1.25, size: 1.25 });
   });
-  k.crate(-1.7, 0, 30.2, 0.95);
-  k.crate(-0.7, 0, 30.4, 0.8);
-  k.crate(-1.4, 0.95, 30.3, 0.7);
-  k.barrel(8.9, 0, 30, 1.05, 0.4);
-  k.sack(8.2, 0, 30.6, 0.6);
-  k.sack(8.9, 0, 31.1, 0.5);
+  k.crate(-19.3, 0, 18.3, 0.95);
+  k.crate(-18.4, 0, 18.7, 0.8);
+  k.crate(-19.2, 0.95, 18.3, 0.7);
+  k.barrel(-19.2, 0, 7.2, 1.05, 0.4);
+  k.sack(-19.4, 0, 6.3, 0.6);
+  k.sack(-18.8, 0, 5.7, 0.5);
 }
 
 function eastRow(k: Kit) {
@@ -160,7 +147,7 @@ function eastRow(k: Kit) {
   // The tall one by the arch is being mended, slowly, by people who like the view from the scaffold.
   k.house({
     x: 11.1, z: 22.5, yaw: east, w: 6, d: 5.6, floors: [2.9, 2.8], jetty: 0.7, color: tint.ochre, upper: tint.lime, lean: [1.2, -1.4],
-    roof: { kind: 'z', rise: 3.2, sag: 0.12, coat: { tex: 'tile', tint: 0x7d9a86, solid: 'stone' } },
+    roof: { kind: 'z', rise: 3.2, sag: 0.12, coat: { tex: 'shingle', tint: 0x7d9a86, solid: 'stone' } },
     face: (f, side, w) => {
       if (side === 's' && !f) {
         k.window(1.05, 0.95, 2.2, 1.25, 'shop', { cast: 4.5 });
@@ -194,7 +181,7 @@ function eastRow(k: Kit) {
 
   k.house({
     x: 11, z: 16.5, yaw: east, w: 5.7, d: 5.4, floors: [3, 1.45], jetty: 0.5, color: tint.rose, upper: 0xc4a888, lean: [-1.5, 1.1],
-    roof: { kind: 'x', rise: 2.3, coat: { tex: 'corrugate', tint: 0x7fa894, solid: 'metal' } },
+    roof: { kind: 'x', rise: 2.3, coat: { tex: 'shingle', tint: 0x7fa894, solid: 'metal' } },
     face: (f, side) => {
       if (side === 's' && !f) {
         k.door(1.5, 'doorlit', { porch: true });
@@ -227,7 +214,7 @@ function chimney(k: Kit, h: number) {
   m.box(0, -1.2, 0, 0.8, h + 0.4, 0.7, { tex: 'stone', tint: 0xa07a62, uv: 1.3, cell: 9, foot: 0.3 }, 'b');
   m.box(0, h - 0.8, 0, 0.96, 0.14, 0.86, { tex: 'slab', tint: tint.pale, cell: 9 });
   for (const x of [-0.2, 0.2]) m.lathe(
-    x, h - 0.66, 0, [[0, 0.13], [0.42, 0.1], [0.46, 0.14]], 6, { tex: 'earth', tint: tint.rust, solid: false, cell: 9 }
+    x, h - 0.66, 0, [[0, 0.13], [0.42, 0.1], [0.46, 0.14]], 6, { tex: 'plaster', tint: tint.rust, solid: false, cell: 9 }
   );
   k.flues.push(m.world(0, h, 0));
 }
@@ -235,8 +222,8 @@ function chimney(k: Kit, h: number) {
 function westRow(k: Kit) {
   const { m } = k;
   k.house({
-    x: -3.4, z: 20.4, yaw: west, w: 9.6, d: 6.6, floors: [3.1, 2.8], jetty: 0.8, color: 0xb39d7c, upper: 0xcab795, tex: ['plaster', 'timbered'], lean: [1.4, 0.7],
-    roof: { kind: 'x', rise: 2.9, sag: 0.26, coat: { tex: 'tile', tint: 0xa8684c, solid: 'stone' } },
+    x: -3.4, z: 20.4, yaw: west, w: 9.6, d: 6.6, floors: [3.1, 2.8], jetty: 0.8, color: 0xb39d7c, upper: 0xcab795, tex: ['plaster', 'plaster'], lean: [1.4, 0.7],
+    roof: { kind: 'x', rise: 2.9, sag: 0.26, coat: { tex: 'shingle', tint: 0xa8684c, solid: 'stone' } },
     face: (f, side) => {
       if (side === 's' && !f) {
         k.door(-3.4, 'door');
@@ -276,7 +263,7 @@ function westRow(k: Kit) {
 
   k.house({
     x: -13.3, z: 8.2, yaw: west, w: 6.4, d: 8.4, floors: [3, 1.4], jetty: 0.5, color: 0xa8977a, upper: tint.lime, lean: [0.9, -1.2],
-    roof: { kind: 'z', rise: 2.7, sag: 0.2, coat: { tex: 'corrugate', tint: 0x9a6a50, solid: 'metal' } },
+    roof: { kind: 'z', rise: 2.7, sag: 0.2, coat: { tex: 'shingle', tint: 0x9a6a50, solid: 'metal' } },
     face: (f, side) => {
       if (side === 's' && !f) {
         k.door(-1.6, 'doorlit', { porch: true });
@@ -367,10 +354,10 @@ function dryingHouse(k: Kit) {
       0, 0, 0, [[0, 0.55], [0.16, 0.66], [0.7, 0.86], [0.74, 0.92]], 9,
       { tex: 'verdigris', tint: 0x8aa08e, solid: 'metal', cell: 9 }, false
     );
-    m.lathe(0, 0.5, 0, [[0, 0.74], [0.001, 0.01]], 9, { tint: 0x5d6656, solid: 'cloth', cell: 9 }, false);
+    m.lathe(0, 0.5, 0, [[0, 0.74], [0.001, 0.01]], 9, { tex: 'iron', tint: 0x5d6656, solid: 'cloth', cell: 9 }, false);
     m.lathe(
       0.2, 0.5, 0.1, [[0, 0.32], [0.04, 0.3], [0.05, 0.17], [0.24, 0.13], [0.25, 0.02]], 8,
-      { tex: 'felt', tint: 0x4a3a30, solid: false, double: true, cell: 9 }
+      { tex: 'cloth', tint: 0x4a3a30, solid: false, double: true, cell: 9 }
     );
   });
   k.beam([10.4, 12.7, -13.4], [10.4, 12.7, -10], 0.14, 0.14, trim);
@@ -386,6 +373,8 @@ function dryingHouse(k: Kit) {
   );
 }
 
+/** Where the Nibs live, who come and go. */
+export const hutch: P = [-18, 0, 21.4];
 /** Behind the west houses: washing, beds of moss, the Eye. */
 function yard(k: Kit) {
   const { m } = k;
@@ -394,8 +383,8 @@ function yard(k: Kit) {
     lay = (a: P, b: P, c: P, d: P) => m.quad(
       a, b, c, d, setts, [a, b, c, d].map(([x, , z]): [number, number] => [(z - 13.4) / 6.4 + 0.5, x / 3.2])
     );
-  lay([-7.6, 0.04, 15.2], [0.5, 0.05, 15.2], [0.2, 0.05, 11.8], [-7.6, 0.04, 11.8]);
-  lay([-16.8, 0.04, 15.2], [-7.6, 0.04, 15.2], [-7.6, 0.04, 11.8], [-17.4, 0.04, 11.8]);
+  lay([-7.6, 0.04, 15.2], [0.5, 0.034, 15.2], [0.2, 0.034, 11.8], [-7.6, 0.04, 11.8]);
+  lay([-20.6, 0.04, 15.4], [-7.6, 0.04, 15.2], [-7.6, 0.04, 11.8], [-20.6, 0.04, 11.4]);
   k.washing([-7.2, 4, 23.6], [-14.2, 3.4, 25.2], 0.45, ['sheet', 'shirt', 'socks', '', 'greensheet', 'apron']);
   k.washing([-7.1, 3.7, 16.2], [-15.6, 3.3, 16.6], 0.5, ['combis', '', 'rustshirt', 'towel', 'sheet', '', 'socks']);
   for (const [x, z, h] of [
@@ -414,12 +403,12 @@ function yard(k: Kit) {
   ]) {
     m.box(
       x, 0, z, w, 0.45, d, { ...oak, tint: tint.board, foot: 0.4, cell: 9 }, 'b',
-      { tex: 'moss', tint: 0x74724e, solid: 'earth', cell: 1.4 }
+      { tex: 'cloth', double: true, tint: 0x74724e, solid: 'earth', cell: 1.4 }
     );
     k.tufts([x - w / 2 + 0.2, 0.44, z], [x + w / 2 - 0.2, 0.44, z], 5, 0.7, 0x858a5a);
   }
   // Hutch for Nibs, who come and go.
-  m.at(-15.6, 0, 13.6, 0.5, () => m.small(() => {
+  m.at(...hutch, 0.9, () => m.small(() => {
     m.box(0, 0.12, 0, 2.2, 0.95, 1.3, { tex: 'plank', tint: tint.rust, solid: 'wood', foot: 0.4, cell: 9 }, 'b');
     m.at(
       0, 1.07, 0, 0,
@@ -427,7 +416,7 @@ function yard(k: Kit) {
     );
     for (const x of [-0.55, 0.55]) m.with(new T.Matrix4().makeRotationX(Math.PI / 2).setPosition(
       x, 0.52, 0.66
-    ), () => m.lathe(0, 0, 0, [[0, 0.3], [0.05, 0.27]], 9, { tint: 0x1c1512, solid: false, cell: 9 }));
+    ), () => m.lathe(0, 0, 0, [[0, 0.3], [0.05, 0.27]], 9, { tex: 'iron', tint: 0x1c1512, solid: false, cell: 9 }));
   }));
   k.crate(-8.1, 0, 23.2, 0.95);
   k.crate(-8.2, 0.95, 23.1, 0.7);
@@ -440,17 +429,16 @@ function yard(k: Kit) {
 
 /** Everything strung across the gap between the rows. */
 function overhead(k: Kit) {
-  const { m } = k;
   k.washing([0.9, 6.6, 18.4], [7.9, 6.2, 17.6], 0.7, ['shirt', 'sheet', '', 'socks', 'rustshirt', 'towel']);
   k.strip([0.9, 5.3, 23.6], [6.3, 5.6, 22.8], 0.5, 'bunting', 0.55, 3);
   k.festoon([0.8, 5.4, 15.6], [8.3, 4.5, 13.9], 0.75, 9, 0.85);
   k.festoon([7.4, 4.6, -7.9], [-2.5, 4.4, -11.2], 0.8, 10, 0.9);
   k.strip([7.4, 6, 14.6], [-8.4, 5.6, 6.4], 0.9, 'bunting', 0.6, 7);
-  const wireCoat: Coat = { tint: 0x2f2820, cell: 9, solid: false };
+  const wireCoat: Coat = { tex: 'iron', tint: 0x2f2820, cell: 9, solid: false };
   for (const [a, b, s] of [
     [[4.2, 7.6, 25], [-9.6, 14.6, -15], 2.2],
     [[-9.6, 14.2, -15.6], [7, 12, -10], 1.2],
     [[11, 9.2, 22], [11.2, 12.8, -9], 1.6],
   ] as [P, P, number][])
-    m.cable(a, b, s, 0.035, wireCoat);
+    k.cord(a, b, s, 0.035, wireCoat);
 }

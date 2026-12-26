@@ -2,57 +2,23 @@
 /**
  * Plays with Underloom's interface the way a person would: real keys, real touches, a pretend pad.
  *
- *   node tools/underloom/ui-check.mjs [menu|talk|lens|bench|hints|words|trips|pad|touch|sizes|all] [--shots dir]
+ *   node tools/underloom/ui-check.mjs [map|menu|basket|talk|lens|bench|hints|words|trips|slots|prefs|cards|logbook|pad|touch|sizes|all] [--shots dir] [--size 320x568,360x640]
+ *   (several at once with commas: slots,prefs)
  *
- * Prints one line per check and exits 1 if any fail. Needs the dev server (UNDERLOOM_URL to point elsewhere).
- * Shares the browser queue with shot.mjs: at most three browsers at once.
+ * Prints one line per check and exits 1 if any fail. Needs Playwright: node tools/underloom/browser.mjs --install
+ * Shares the browser queue with shot.mjs (queue.mjs).
  */
-import { createRequire } from 'node:module';
-import { mkdirSync, openSync, closeSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
-const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
+import { mkdirSync } from 'node:fs';
+import { launch, server } from './browser.mjs';
+import { bundle, serve } from './bundle.mjs';
+import { take } from './queue.mjs';
 
 const part = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'all';
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
+/** `--size 320x568,360x640`: only those, for the `sizes` part. */
+const only = process.argv.includes('--size') ? process.argv[process.argv.indexOf('--size') + 1] : null;
 if (shots) mkdirSync(shots, { recursive: true });
-const base = process.env.UNDERLOOM_URL ?? 'http://127.0.0.1:5173/';
-
-const locks = '/tmp/underloom-locks';
-mkdirSync(locks, { recursive: true });
-let mine = null;
-async function take() {
-  for (;;) {
-    for (let i = 0; i < 3; i++) {
-      const f = `${locks}/${i}`;
-      try {
-        const fd = openSync(f, 'wx');
-        writeFileSync(fd, String(process.pid));
-        closeSync(fd);
-        mine = f;
-        return;
-      } catch {
-        try {
-          process.kill(+readFileSync(f, 'utf8'), 0);
-        } catch (e) {
-          if (e.code === 'ESRCH')
-            try {
-              unlinkSync(f);
-            } catch {}
-        }
-      }
-    }
-    await new Promise((r) => setTimeout(r, 400 + Math.random() * 400));
-  }
-}
-const drop = () => {
-  if (mine)
-    try {
-      unlinkSync(mine);
-    } catch {}
-  mine = null;
-};
-process.on('exit', drop);
-for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
+const base = await server();
 
 let bad = 0;
 const ok = (name, pass, more = '') => {
@@ -60,8 +26,9 @@ const ok = (name, pass, more = '') => {
   console.log(`${pass ? 'ok  ' : 'FAIL'} ${name}${more === '' ? '' : `  (${typeof more === 'string' ? more : JSON.stringify(more)})`}`);
 };
 
+const dir = await bundle();
 await take();
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await launch();
 
 /** A page with the game stopped; `step(n)` moves it on. */
 async function open(size, { touch = false, query = 'area=selvage&debug=1&halt=1', dpr = 1, save = null, reduced = false } = {}) {
@@ -73,10 +40,11 @@ async function open(size, { touch = false, query = 'area=selvage&debug=1&halt=1'
     deviceScaleFactor: dpr,
     reducedMotion: reduced ? 'reduce' : 'no-preference',
   });
+  await serve(ctx, base, () => dir);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => ok('no page error', false, e.message));
   await page.addInitScript((s) => {
-    if (s && !localStorage.getItem('underloom:v1')) localStorage.setItem('underloom:v1', JSON.stringify(s));
+    if (s && !localStorage.getItem('underloom:v2')) localStorage.setItem('underloom:v2', JSON.stringify(s));
   }, save);
   for (let tries = 0; ; tries++) {
     await page.goto(`${base}#/underloom?${query}`);
@@ -84,15 +52,17 @@ async function open(size, { touch = false, query = 'area=selvage&debug=1&halt=1'
     const wrong = await page.evaluate(() => (window.__loom ? '' : document.querySelector('.host-status').textContent));
     if (!wrong) break;
     console.log(`     the page would not start: ${wrong.slice(0, 160)}`);
-    if (tries) throw new Error('gave up on the page');
-    await page.waitForTimeout(15000);
+    if (tries > 4) throw new Error('gave up on the page');
+    await page.waitForTimeout(8000);
     await page.reload();
   }
+  // somebody else's half-done file is not our business
+  await page.addStyleTag({ content: 'vite-error-overlay { display: none !important }' });
   await page.evaluate(() => window.__loom.run(0.2));
   // Two things to meet: somebody to talk to, and something to read.
   await page.evaluate(async () => {
     const g = window.__loom,
-      { prop } = await import('/src/prototypes/underloom/sim/props.ts');
+      { prop } = await __import('/src/prototypes/underloom/sim/props.ts');
     const at = g.player.pos.clone();
     const yaw = g.player.yaw;
     const e = prop(g, 'bell', at.clone().add({ x: Math.sin(yaw) * 5, y: 0, z: Math.cos(yaw) * 5 }));
@@ -127,10 +97,35 @@ const lines = () => [
     text: 'Then somebody asked me to open it.',
     choices: [
       { label: 'Open it', then: () => void (window.picked = 'open') },
-      { label: 'What is past it?', then: () => ((window.picked = 'ask'), [{ who: 'Sexton Hob', text: 'More of it.' }]) },
+      { label: 'What is past it?', then: () => ((window.picked = 'ask'), (window.__loom.player.lint += 3), [{ who: 'Sexton Hob', text: 'More of it.' }]) },
     ],
   },
 ];
+
+/** Pretend somebody has walked `share` of the world outward from where a game begins: rooms, doors, things left, a pin, the way back. */
+const learnSome = (share) =>
+  `(async () => {
+    const g = window.__loom, { atlasOf, knownOf } = await __import('/src/prototypes/underloom/ui/known.ts');
+    const a = atlasOf(g), m = knownOf(g), q = ['thrums.heap'], met = new Set(q), via = {};
+    for (let i = 0; q.length && i < a.rooms.size * ${share}; i++) {
+      const id = q.shift();
+      m.rooms[id] = 2;
+      for (const d of a.rooms.get(id).doors) {
+        const to = a.across(d, id), n = [...d.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 1009, 7) % 6;
+        if (met.has(to)) continue;
+        if (!n) { m.doors[d.id] = d.kind === 'seal' ? 2 : 1; continue; }
+        met.add(to); via[to] = [d.id, id]; q.push(to);
+      }
+    }
+    for (const d of a.doors.values()) if (m.rooms[d.a] === 2 && m.rooms[d.b] === 2) m.doors[d.id] = 3; else if ((m.rooms[d.a] === 2 || m.rooms[d.b] === 2) && !m.doors[d.id]) m.doors[d.id] = 1;
+    for (const r of a.rooms.values()) if (!m.rooms[r.id] && r.region.id === 'thrums' && r.plan.role !== 'secret') m.rooms[r.id] = 1;
+    for (const r of a.rooms.values()) if (m.rooms[r.id] === 2) for (const i of (r.plan.items ?? []).slice(0, 1)) m.items[i.id] = r.plan.at ?? [0, 0, 0];
+    m.rooms['selvage.town'] = 2;
+    m.people.hob = { room: 'selvage.town', at: [4, -14, 0], name: 'Sexton Hob' };
+    window.K = { a, m };
+    g.run(1.8);
+    return Object.keys(m.rooms).length;
+  })()`;
 
 /* ---------- keyboard and mouse ---------- */
 function keys({ page, step, js }) {
@@ -142,6 +137,151 @@ function keys({ page, step, js }) {
   };
   const focus = () => js(() => document.activeElement?.textContent ?? '');
   return { key, focus };
+}
+async function map() {
+  const o = await open('1280x720'),
+    { page, step, see, js, shoot, ctx } = o,
+    { key } = keys(o);
+  await js(learnSome(0.45));
+  const title = () => js(() => document.querySelector('.ul-map-title').textContent),
+    name = () => js(() => document.querySelector('.ul-map-card:not([hidden]) .ul-map-name')?.textContent ?? ''),
+    lines = (sel) => js((q) => [...document.querySelectorAll(q)].map((e) => e.textContent), sel);
+  // The first look, timed without the game's own step: laying out, words and picture.
+  // The middle one of three, as other people's work on the same machine comes and goes.
+  const opens = [];
+  for (let i = 0; i < 3; i++) {
+    if (i) {
+      await key('KeyM');
+      await page.waitForTimeout(260);
+      await step(4);
+    }
+    opens.push(await js(first));
+  }
+  const ms = opens.sort((a, b) => a - b)[1];
+  function first() {
+    const g = window.__loom,
+      step = g.ui.update.bind(g.ui);
+    let t = 0;
+    g.ui.update = (...a) => {
+      const q = performance.now();
+      step(...a);
+      t += performance.now() - q;
+    };
+    g.input.press('map');
+    g.run(0.016);
+    g.input.press('map', false);
+    g.ui.update = step;
+    const q = performance.now();
+    g.ui.draw(g.renderer);
+    return Math.round(t + performance.now() - q);
+  }
+  ok('the map opens in under 100 ms, even with no graphics card', (await see('.ul-map.is-in')) && ms < 100, ms + ' ms');
+  ok('on the room you are in, which is chosen', (await title()) === 'Selvage' && (await name()) === 'Selvage', await name());
+  const t0 = await js(() => window.__loom.time);
+  await step(30);
+  const t1 = await js(() => window.__loom.time);
+  ok('time stops behind it', t1 - t0 < 0.01, [t0, t1]);
+  await shoot('map-place');
+  const seen = new Set([await name()]);
+  for (const k of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight']) {
+    await key(k, 12);
+    seen.add(await name());
+  }
+  ok('arrows go from room to room', seen.size >= 3, [...seen]);
+  const doors = await lines('.ul-map-door-to');
+  ok('a room lists the ways out you have seen, and only the names of rooms you know', doors.length > 0 && (await js(() => [...document.querySelectorAll('.ul-map-door.is-loose .ul-map-door-to, .ul-map-door.is-stopped .ul-map-door-to')].every((e) => /Not tried yet|It stopped you/.test(e.textContent)))), doors);
+  await key('KeyX');
+  ok('X sticks a pin in, with four shapes to choose from', (await js(() => window.K.m.pins.length)) === 1 && (await js(() => document.querySelectorAll('.ul-map-pin').length)) === 4);
+  await js(() => document.querySelectorAll('.ul-map-pin')[3].click());
+  ok('and it changes shape', (await js(() => window.K.m.pins[0].shape)) === 'cross');
+  await js(() => document.querySelector('.ul-map-surface').focus());
+  await key('KeyX');
+  ok('X again takes it out', (await js(() => window.K.m.pins.length)) === 0);
+  await js(() => (window.K.m.pins = Object.keys(window.K.m.rooms).filter((r) => r !== 'selvage.town').slice(0, 6).map((room) => ({ room, at: [0, 0, 0], shape: 'ball' }))));
+  await key('KeyC');
+  await key('KeyX');
+  ok('there are six pins and no more, and it says so', (await js(() => window.K.m.pins.length)) === 6 && /All 6 pins/.test(await js(() => document.querySelector('.ul-map-sub').textContent)));
+  await js(() => (window.K.m.pins = []));
+  await key('KeyV', 40);
+  await js(() => window.__loom.draw());
+  ok('V shows the whole loom, a name to every place you have been', (await title()) === 'The whole loom' && (await lines('.ul-map-region')).length >= 6, await lines('.ul-map-region'));
+  ok('no name sits on another', await js(() => {
+    const r = [...document.querySelectorAll('.ul-map-region')].map((e) => e.getBoundingClientRect());
+    return r.every((a, i) => r.slice(i + 1).every((b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top + 8 || b.bottom <= a.top + 8));
+  }));
+  await shoot('map-whole');
+  await js(() => [...document.querySelectorAll('.ul-map-region')].find((e) => /Thrums/.test(e.textContent)).click());
+  await step(40);
+  ok('a name takes you to its place', (await title()) === 'The Thrums', await title());
+  await key('KeyL', 40);
+  ok('L says so when there are no loose ends', /Loose ends/.test(await name()) && !(await lines('.ul-map-card .ul-map-door')).length);
+  await key('Escape');
+  await key('KeyV', 40);
+  await js(() => [...document.querySelectorAll('.ul-map-region')].find((e) => /Mothwood/.test(e.textContent)).click());
+  await step(40);
+  await key('KeyL', 40);
+  const ends = await lines('.ul-map-card .ul-map-door');
+  ok('and lists them where there are', ends.length > 0, ends);
+  await shoot('map-ends');
+  await key('Escape');
+  await key('KeyK');
+  ok('K explains the marks', await see('.ul-map-key'));
+  await key('Escape');
+  ok('Esc puts the marks away first', !(await see('.ul-map-key')) && (await see('.ul-map.is-in')));
+  // turning, by hand and by key
+  const yaw = () => js(() => window.__loom.ui.map().yaw);
+  const y0 = await yaw();
+  await page.mouse.move(500, 400);
+  await page.mouse.down();
+  await page.mouse.move(620, 410, { steps: 4 });
+  await page.mouse.up();
+  ok('dragging turns it, and is not a click', Math.abs((await yaw()) - y0) > 0.3, (await yaw()) - y0);
+  await page.keyboard.down('KeyQ');
+  await step(20);
+  await page.keyboard.up('KeyQ');
+  const y1 = await yaw();
+  await step(10);
+  ok('Q turns it for as long as it is held', y1 !== y0 && (await yaw()) === y1);
+  const d0 = await js(() => window.__loom.ui.map().dist);
+  await page.mouse.wheel(0, -400);
+  await page.waitForTimeout(80);
+  ok('the wheel brings it closer', (await js(() => window.__loom.ui.map().dist)) < d0);
+  await key('KeyM');
+  await page.waitForTimeout(260);
+  await step(4);
+  ok('M closes it, and the game hears keys again', !(await see('.ul-map')) && !(await js(() => window.__loom.input.blocked)));
+  // the board
+  const told = await js(() => {
+    const g = window.__loom,
+      n = Object.keys(window.K.m.rooms).length;
+    g.ui.board('crown');
+    g.run(0.05);
+    return [n, Object.keys(window.K.m.rooms).length, Object.values(window.K.m.rooms).filter((v) => v === 1).length];
+  });
+  ok('reading a board adds its rooms in outline', told[1] > told[0] && (await title()) === 'The Crown', told);
+  await step(100);
+  await shoot('map-board');
+  await key('KeyM');
+  await ctx.close();
+
+  // fingers
+  const t = await open('390x844', { touch: true, dpr: 2 });
+  await t.js(learnSome(0.45));
+  await t.js(() => (window.__loom.input.device = 'touch'));
+  await t.step(3);
+  await t.page.tap('.ul-thumb-map');
+  await t.step(20);
+  ok('touch: the Map button opens it', await t.see('.ul-map.is-in'));
+  const cdp = await t.ctx.newCDPSession(t.page);
+  const touches = async (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+  const far = await t.js(() => window.__loom.ui.map().dist);
+  await touches('touchStart', [150, 250], [240, 250]);
+  for (let i = 1; i <= 5; i++) await touches('touchMove', [150 - i * 12, 250], [240 + i * 12, 250]);
+  await touches('touchEnd');
+  ok('touch: two fingers bring it closer', (await t.js(() => window.__loom.ui.map().dist)) < far * 0.8);
+  await t.step(20);
+  await t.shoot('map-phone');
+  await t.ctx.close();
 }
 async function menu() {
   const o = await open('1280x720'),
@@ -155,19 +295,24 @@ async function menu() {
   await step(30);
   ok('time stops behind the menu', (await js(() => window.__loom.time)) - t0 < 0.01);
   await key('ArrowDown');
-  ok('arrow keys move', /Logbook/.test(await focus()), await focus());
-  await key('Enter');
-  ok('Enter opens the logbook, empty and saying what to do', /No slips yet/.test(await js(() => document.querySelector('.ul-leaf').textContent)));
-  await key('ArrowDown');
-  await key('ArrowDown');
+  ok('arrow keys move', /Map/.test(await focus()), await focus());
   await key('ArrowDown');
   await key('Enter');
-  ok('Settings open', await see('.ul-leaf-settings .ul-range'));
+  ok('Enter opens the logbook', await see('.ul-leaf .ul-log'));
+  await key('Escape');
+  ok('Esc closes the page and gives the focus back to its name', !(await see('.ul-leaf')) && /Logbook/.test(await focus()), await focus());
+  for (let i = 0; i < 6 && !/Settings/.test(await focus()); i++) await key('ArrowDown');
+  await key('Enter');
+  ok('Settings open', await see('.ul-leaf-settings .ul-binds'));
+  await key('BracketRight');
+  ok('] turns to Sound', (await see('.ul-leaf-settings .ul-range')) && /Sound/.test(await js(() => document.querySelector('.ul-tab[aria-selected=true]').textContent)));
   const before = await js(() => window.__loom.save.settings.sound);
-  await page.focus('.ul-leaf-settings .ul-range');
+  await js(() => document.querySelector('.ul-leaf-settings .ul-range').focus());
   await page.keyboard.press('ArrowLeft');
   ok('a slider answers to the keys', (await js(() => window.__loom.save.settings.sound)) < before);
-  await page.click('.ul-seg label:has-text("480")');
+  await key('BracketRight');
+  await key('BracketRight');
+  await js(() => [...document.querySelectorAll('.ul-seg label')].find((l) => /480/.test(l.textContent))?.click());
   ok('sharpness changes at once', (await js(() => window.__loom.save.settings.pixels)) === 480);
   const inside = [];
   for (let i = 0; i < 24; i++) {
@@ -181,6 +326,57 @@ async function menu() {
   await page.waitForTimeout(260);
   await step(3);
   ok('Esc again resumes, and the game hears keys again', !(await see('.ul-menu')) && !(await js(() => window.__loom.input.blocked)));
+  await ctx.close();
+}
+/** Halfway through a game, in the basket: patches, notions, heads, a few stitches. */
+const stock = `(async () => {
+  const g = window.__loom, s = g.save, N = await __import('/src/prototypes/underloom/sim/notions.ts');
+  Object.assign(N.kitOf(g), { patches: 7, spools: 3, tempers: 2, pockets: 2, pins: 1, worn: ['thimble', 'kitetail', 'tape', 'salt'], crooks: ['plain', 'teasel', 'gaff'], crook: 'gaff', pages: ['stair', 'road', 'garden'] });
+  s.notions = { thimble: 1, kitetail: 1, tape: 1, salt: 1, cushion: 1, partner: 1, seed: 1, candle: 1, magpie: 1 };
+  g.player.stitches.clear();
+  s.stitches = ['running', 'tacking', 'bell', 'catch', 'toll'];
+  for (const i of s.stitches) g.player.stitches.add(i);
+  g.player.crook = 'gaff';
+  g.player.lint = 148;
+  N.fitNotions(g);
+  g.run(0.05);
+})()`;
+/* ---------- the sewing basket ---------- */
+async function basket() {
+  const o = await open('1280x720'),
+    { page, step, see, js, ctx, shoot } = o,
+    { key, focus } = keys(o);
+  await js(stock);
+  await js(() => window.__loom.ui.open('basket'));
+  await step(4);
+  ok('the basket opens on the stitches, smock beside them', (await see('.ul-hoops li')) && (await see('.ul-smock-pic')), await js(() => document.querySelectorAll('.ul-hoops li').length));
+  ok('every stitch says which keys work it', await js(() => [...document.querySelectorAll('.ul-hoops li')].every((l) => l.querySelector('.ul-cap')) && document.querySelector('.ul-hoop-how .ul-cap').textContent === 'Shift'));
+  await shoot('basket-stitches');
+  await key('BracketRight');
+  ok('] turns to the next shelf', await js(() => document.querySelector('.ul-tab[aria-selected=true]').textContent === 'Notions' && document.querySelectorAll('.ul-notion.is-worn').length === 4));
+  ok('one pocket free, and it says so', await js(() => /Room for one more/.test(document.querySelector('.ul-shelf').textContent)));
+  await page.click('.ul-notion[data-id="seed"]');
+  await step(2);
+  ok('a notion goes on, keeps the focus and is sewn on the smock', (await js(() => window.__loom.player.notions.has('seed') && document.querySelectorAll('.ul-notion.is-worn').length === 5)) && /Sprouting/.test(await focus()));
+  await page.click('.ul-notion[data-id="magpie"]');
+  await step(2);
+  ok('with every pocket taken it asks what comes off', /Choose what comes off/.test(await js(() => document.querySelector('.ul-basket-say').textContent)) && (await see('.ul-notions.is-swapping')));
+  await shoot('basket-swap');
+  await key('Escape');
+  ok('Esc leaves it as it was', (await see('.ul-basket')) && !(await see('.ul-notions.is-swapping')) && !(await js(() => window.__loom.player.notions.has('magpie'))));
+  await page.click('.ul-notion[data-id="magpie"]');
+  await page.click('.ul-notion[data-id="tape"]');
+  await step(2);
+  ok('or it is swapped in one go', await js(() => window.__loom.player.notions.has('magpie') && !window.__loom.player.notions.has('tape')));
+  await key('BracketRight');
+  await page.click('.ul-head[data-id="teasel"]');
+  ok('another head goes on the Crook', await js(() => window.__loom.player.crook === 'teasel' && document.querySelector('.ul-head[aria-checked=true]').dataset.id === 'teasel'));
+  await shoot('basket-crook');
+  await key('Escape');
+  await key('Escape');
+  await page.waitForTimeout(260);
+  await step(3);
+  ok('and closes', !(await see('.ul-menu')));
   await ctx.close();
 }
 async function talk() {
@@ -205,7 +401,9 @@ async function talk() {
   await key('Digit2', 1);
   ok('number keys answer', (await js(() => window.picked)) === 'ask');
   ok('"Go on" is back, with focus, while the reply types', (await see('.ul-talk-more')) && (await js(() => document.activeElement === document.querySelector('.ul-talk-more') && document.querySelector('.ul-coming').textContent !== '')));
+  ok('what it came to is said in figures', (await js(() => document.querySelector('.ul-talk-sum').textContent)) === 'You got 3 lint.');
   await step(40);
+  await shoot('desk-talk-sum');
   await key('Enter', 1);
   await key('Enter', 1);
   await step(4);
@@ -319,7 +517,7 @@ async function hints() {
   // Every lesson, against a pretend game, so each moment can be made exactly.
   const o = await open('1280x720');
   const res = await o.js(async () => {
-    const { makeHints } = await import('/src/prototypes/underloom/ui/hints.ts');
+    const { makeHints } = await __import('/src/prototypes/underloom/ui/hints.ts');
     const V = window.__loom.player.pos.constructor;
     // everything in these worlds stands along +x, and so does the camera's gaze
     const camera = window.__loom.camera.clone();
@@ -332,7 +530,7 @@ async function hints() {
       const on = {};
       const player = {
         pos: new V(), vel: new V(), yaw: 0, move: 'ground', moveTime: 9, grounded: true, wallNormal: null, attack: null, aiming: false, lock: null, line: null, pole: null, reach: null, using: null,
-        carrying: null, crouch: false, sprint: false, seizedBy: null, hp: 5, hpMax: 5, thread: 9, food: 3, foodMax: 8, foodSleep: 4, pins: 3, pinsMax: 3,
+        carrying: null, crouch: false, sprint: false, seizedBy: null, hp: 5, hpMax: 5, thread: 9, food: 3, foodMax: 8, foodSleep: 4, pins: 3, pinsMax: 3, stitches: new Set(['running', 'tacking', 'bell', 'catch']), has(k) { return this.stitches.has(k); },
       };
       const g = {
         player,
@@ -361,7 +559,7 @@ async function hints() {
       return { g, p: player, run, up, seen, hints };
     }
     // Marks lessons as already known, so only the one in question can speak.
-    const all = ['struggle', 'toll', 'move', 'look', 'errand', 'jump', 'strike', 'wall', 'ledge', 'pole', 'swim', 'plunge', 'glide', 'line', 'line-pin', 'line-pull', 'pin', 'recall', 'mend', 'lock', 'crouch', 'lens', 'eat', 'sleep', 'dash', 'run', 'slide'];
+    const all = ['struggle', 'toll', 'move', 'look', 'jump', 'strike', 'wall', 'ledge', 'pole', 'swim', 'plunge', 'glide', 'line', 'line-pin', 'line-pull', 'pin', 'recall', 'mend', 'lock', 'crouch', 'lens', 'eat', 'sleep', 'dash', 'run', 'slide'];
     const only = (w, id) => all.forEach((k) => k !== id && (w.g.save.flags['hint:' + k] = 1));
     const walk = (w, m) => ((w.p.vel.x = 6), w.run(m / 6), (w.p.vel.x = 0));
     const soft = { surface: 'cork', normal: new V(1, 0, 0) };
@@ -380,7 +578,6 @@ async function hints() {
       swim: [(w) => (w.p.move = 'swim'), (w) => (w.p.move = 'ground')],
       plunge: [(w) => ((w.p.grounded = false), (w.p.move = 'air'), (w.p.pos.y = 3), w.g.things.all.push(thing('drum', 1, 0))), (w) => ((w.p.move = 'plunge'), w.run(0.1), (w.p.move = 'ground'), (w.p.grounded = true))],
       glide: [(w) => ((w.g.solids.ray = () => null), (w.p.grounded = false), (w.p.move = 'air'), (w.p.vel.y = -6)), (w) => ((w.p.move = 'glide'), w.run(0.1), (w.p.move = 'ground'), (w.p.grounded = true))],
-      errand: [(w) => (w.g.area.id = 'selvage'), (w) => w.g.bus.emit('talk', { open: true })],
       line: [(w) => (w.p.reach = { kind: 'anchor', target: thing('ring', 4, 3, ['anchor']), at: new V(4, 3, 0) }), (w) => w.g.bus.emit('line', { kind: 'latch' })],
       'line-pin': [(w) => (w.p.reach = { kind: 'pin' }), (w) => ((w.p.line = { target: thing('pin', 1, 1, ['pin', 'anchor']) }), w.g.bus.emit('line', { kind: 'latch' }), (w.p.line = null))],
       'line-pull': [(w) => (w.g.bus.emit('line', { kind: 'latch' }), (w.p.reach = { kind: 'thing' })), (w) => ((w.p.line = { target: thing('crate', 1, 1, ['prop']) }), w.g.bus.emit('line', { kind: 'latch' }), (w.p.line = null))],
@@ -417,6 +614,15 @@ async function hints() {
         w.run(12);
         if (w.seen.length > 1) bad.push(`${device} ${id}: taught twice`);
       }
+    // Somebody with no stitches at all is told about none of them.
+    for (const id of ['dash', 'slide', 'pin', 'recall', 'glide']) {
+      const w = world();
+      only(w, id);
+      w.p.stitches.clear();
+      moments[id][0](w);
+      w.run(5);
+      if (w.seen.length) bad.push(`${id}: taught before the stitch is known`);
+    }
     const out = { n: all.length, bad, say };
 
     // Undone, a lesson goes by itself; many moments at once still speak one at a time.
@@ -500,30 +706,6 @@ async function hints() {
     moments.strike[0](wall);
     wall.run(8);
     out.wall = wall.seen;
-
-    // The nudge: up while there's nothing better, out of the way when there is, back after, gone once you've talked.
-    const e = world();
-    only(e, 'errand');
-    delete e.g.save.flags['hint:eat'];
-    e.g.area.id = 'selvage';
-    e.run(12);
-    out.nudge = { idle: e.up() };
-    moments.eat[0](e);
-    e.run(2);
-    out.nudge.better = e.up();
-    e.run(14);
-    out.nudge.back = e.up();
-    e.g.bus.emit('talk', { open: true });
-    e.run(2);
-    out.nudge.talked = e.up();
-    e.run(20);
-    out.nudge.later = e.up();
-    const j = world();
-    only(j, 'errand');
-    j.g.area.id = 'selvage';
-    j.g.save.commissions['live-nib'] = 'open';
-    j.run(12);
-    out.nudge.hasJob = j.up();
     return out;
   });
   for (const line of res.bad) ok(line, false);
@@ -538,13 +720,11 @@ async function hints() {
 
   ok('the line is taught only for what it would take, on screen, by its right name', !res.ring['out of reach'] && !res.ring['off screen'] && /at the cable/.test(res.ring.cable), res.ring);
   ok('nothing is taught about a bell behind a wall', !res.wall.length, res.wall);
-  const n = res.nudge;
-  ok('the nudge towards the board waits its turn and ends with a job or a talk', /board/.test(n.idle) && /tray/.test(n.better) && n.back === n.idle && !n.talked && !n.later && !n.hasJob, n);
 
   // The two the playtest found, in the real game.
   const known = (ids) => o.js((ids) => ids.forEach((k) => (window.__loom.save.flags['hint:' + k] = 1)), ids);
   const says = () => o.js(() => { const e = document.querySelector('.ul-hint'); return e.classList.contains('is-in') && !e.classList.contains('is-off') ? e.textContent : ''; });
-  await known(['move', 'look', 'errand', 'jump', 'line', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep']);
+  await known(['move', 'look', 'jump', 'line', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep']);
   await o.js(() => {
     const g = window.__loom,
       p = g.player;
@@ -552,7 +732,7 @@ async function hints() {
   });
   for (let i = 0; i < 40 && !(await says()); i++) await o.step(15);
   const told = await says();
-  ok('beside a real bell, a keyboard player is told to strike', /^ClickStrike/.test(told), told);
+  ok('beside a real bell, a keyboard player is told to strike', /^ClickStrike/.test(told), told || 'nothing said');
   await o.shoot('desk-hint-strike');
   await o.step(110);
   // the first click only takes the mouse
@@ -567,7 +747,7 @@ async function hints() {
 
   const caught = await o.js(async () => {
     const g = window.__loom,
-      { spawn } = await import('/src/prototypes/underloom/fauna/fauna.ts');
+      { spawn } = await __import('/src/prototypes/underloom/fauna/fauna.ts');
     const at = g.player.pos.clone().add({ x: 3, y: 0, z: 0 });
     window.J = await spawn(g, 'shuttlejaw', at);
     g.run(0.1);
@@ -616,7 +796,7 @@ async function words() {
   const { js, step } = o;
   await js(() => {
     const g = window.__loom;
-    for (const k of ['move', 'look', 'jump', 'strike', 'line', 'line-pull', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep', 'errand', 'recall']) g.save.flags['hint:' + k] = 1;
+    for (const k of ['move', 'look', 'jump', 'strike', 'line', 'line-pull', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep', 'recall']) g.save.flags['hint:' + k] = 1;
     window.words = (sel) => document.querySelector(sel)?.textContent ?? '';
     window.key = (a, s) => (g.input.press(a), g.run(s), g.input.press(a, false), g.run(0.1));
   });
@@ -651,7 +831,7 @@ async function words() {
   const carry = await js(async () => {
     const g = window.__loom,
       p = g.player,
-      { prop } = await import('/src/prototypes/underloom/sim/props.ts');
+      { prop } = await __import('/src/prototypes/underloom/sim/props.ts');
     const jar = prop(g, 'oil', p.pos.clone().add({ x: Math.sin(p.yaw) * 1.1, y: 0.1, z: Math.cos(p.yaw) * 1.1 }));
     g.run(0.6);
     window.key('use', 0.1);
@@ -677,7 +857,7 @@ async function words() {
   const nib = await js(async () => {
     const g = window.__loom,
       p = g.player,
-      { spawn } = await import('/src/prototypes/underloom/fauna/fauna.ts');
+      { spawn } = await __import('/src/prototypes/underloom/fauna/fauna.ts');
     p.lint = 0;
     const n = await spawn(g, 'nib', p.pos.clone().add({ x: Math.sin(p.yaw) * 1.1, y: 0.1, z: Math.cos(p.yaw) * 1.1 }), { mood: 'tame' });
     for (let i = 0; i < 30 && p.carrying !== n; i++) {
@@ -723,7 +903,7 @@ async function words() {
     const gap = await t.js(async () => {
       const g = window.__loom,
         p = g.player,
-        { prop } = await import('/src/prototypes/underloom/sim/props.ts');
+        { prop } = await __import('/src/prototypes/underloom/sim/props.ts');
       const jar = prop(g, 'oil', p.pos.clone().add({ x: Math.sin(p.yaw) * 1.1, y: 0.1, z: Math.cos(p.yaw) * 1.1 }));
       g.run(0.6);
       g.input.press('use');
@@ -764,47 +944,20 @@ async function words() {
   await b.page.click('.ul-start .is-main');
   await b.page.waitForTimeout(400);
   const said = [];
-  for (let i = 0; i < 30 && !said.some((x) => /board/.test(x)); i++) {
+  for (let i = 0; i < 30; i++) {
     await b.step(30);
     const t = await b.js(() => { const e = document.querySelector('.ul-hint'); return e.classList.contains('is-in') && !e.classList.contains('is-off') ? e.textContent : ''; });
     if (t && t !== said.at(-1)) said.push(t);
   }
-  const wait = +(await b.js(() => window.__loom.time)).toFixed(1);
-  ok('standing still after Begin, you are told where to go within 12 s', wait < 12 && said.some((x) => /odd jobs.*Oakum/.test(x)), { seconds: wait, said });
-  await b.shoot('desk-nudge');
-  const where = await b.js(() => {
-    const g = window.__loom,
-      x = (k) => +g.things.all.find((e) => e.kind === k)?.pos.clone().project(g.camera).x.toFixed(2);
-    return { board: x('board'), oakum: x('oakum') };
-  });
-  ok('and the board is on the left, Oakum on the right, as it says', where.board < where.oakum, where);
-  const loft = await b.js(() => {
-    const g = window.__loom;
-    for (const k of ['move', 'look', 'jump', 'strike', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep', 'errand']) g.save.flags['hint:' + k] = 1;
-    delete g.save.flags['hint:line'];
-    const s = g.area.spawns.loft;
-    g.player.place(s.pos, s.yaw);
-    const out = { said: 0, unseen: 0 };
-    for (let i = 0; i < 80; i++) {
-      g.player.yaw = i * 0.3;
-      g.rigging.yaw = i * 0.3;
-      g.run(0.25);
-      const e = document.querySelector('.ul-hint');
-      if (!e.classList.contains('is-in') || !/Throw your line/.test(e.textContent) || out.said) continue;
-      out.said++;
-      if (g.player.reach?.kind !== 'anchor') out.unseen++;
-    }
-    return out;
-  });
-  ok("in Quillon's loft the line is not taught without a ring to throw it at", !loft.unseen, loft);
+  ok('standing still after Begin, keys are taught and nobody says where to go', said.length > 0 && !said.some((x) => /lane|board|left|right,|Oakum/.test(x.replace(/Left thumb|Right thumb/g, ''))), said);
   await b.ctx.close();
 }
 
-/* ---------- arriving, travelling, starting over, leaving ---------- */
+/* ---------- arriving, travelling, leaving ---------- */
 async function trips() {
   const save = { lint: 12, flags: { 'hint:move': 1 }, log: { nib: { title: 'Nib', sort: 'PREY', tone: 'alive', text: 'Small.' } }, settings: { sound: 0.3 } };
   const a = await open('1280x720', { query: 'area=sampler&debug=1&halt=1&title=1', save });
-  ok('a saved game offers Continue', /Continue/.test(await a.js(() => document.querySelector('.ul-start .is-main').textContent)));
+  ok('a saved game offers Continue', /Continue/.test(await a.js(() => document.querySelector('.ul-save-open.is-on').textContent)));
   await a.page.keyboard.press('Enter');
   await a.page.waitForTimeout(500);
   await a.step(4);
@@ -835,14 +988,6 @@ async function trips() {
   await a.step(30);
   const far = await a.js((from) => Math.hypot(...window.__loom.player.pos.toArray().map((v, i) => v - from[i])), from);
   ok('Travel goes there and hands back control', far > 5 && !(await a.js(() => window.__loom.ui.busy)), { label: label.slice(0, 40), metres: Math.round(far) });
-  await press('Escape');
-  await a.js(() => [...document.querySelectorAll('.ul-item')].find((b) => b.textContent.startsWith('Start over')).click());
-  await a.js(() => [...document.querySelectorAll('.ul-leaf button')].find((b) => /Unpick/.test(b.textContent)).click());
-  // it reloads at the plain address, so there's no debug handle to wait for: only the first screen
-  const begin = await a.page.waitForFunction(() => /Begin/.test(document.querySelector('.ul-start .is-main')?.textContent ?? ''), null, { timeout: 45000 }).then(() => true, () => false);
-  ok('Start over goes back to the first screen, which says Begin', begin);
-  const after = await a.js(() => JSON.parse(localStorage.getItem('underloom:v1') ?? '{}'));
-  ok('Start over empties the save but keeps settings', !Object.keys(after.log ?? {}).length && !after.lint && after.settings?.sound === 0.3, { log: Object.keys(after.log ?? {}), lint: after.lint, sound: after.settings?.sound });
   await a.ctx.close();
 
   const b = await open('1280x720', { reduced: true });
@@ -884,6 +1029,246 @@ async function trips() {
   await b.ctx.close();
 }
 
+/* ---------- games side by side ---------- */
+async function slots() {
+  // Somebody comes back with a game from before there were slots.
+  const a = await open('1280x720', { query: 'title=1&debug=1&halt=1', save: { room: 'thrums.heap', bedRoom: '', spawn: 'start', stitches: ['running'], rooms: { 'thrums.heap': 1 }, events: { '#opened': 1 }, played: 4000, settings: { sound: 0.3 } } });
+  const { js, shoot } = a;
+  /** What each of the three places says. */
+  const cards = () => js(() => [...document.querySelectorAll('.ul-save')].map((c) => c.textContent.replace(/\u00a0/g, ' ')));
+  const press = (n, t) => js(([n, t]) => [...document.querySelectorAll('.ul-save')][n].querySelectorAll('button').forEach((b) => b.textContent.includes(t) && b.click()), [n, t]);
+  const kept = (n) => js((n) => JSON.parse(localStorage.getItem('underloom:v2:' + n) ?? 'null'), n);
+  /** Something that puts the game up again: wait until the new one is there. */
+  const over = async (doing, query) => {
+    await js(() => (window.__loom.old = 1));
+    await doing();
+    // only a page asked for with `debug` has a handle; the game keeps that in its own links
+    await a.page.waitForFunction(() => window.__loom && !window.__loom.old, null, { timeout: 60000 });
+    await a.page.addStyleTag({ content: 'vite-error-overlay { display: none !important }' });
+    await js(() => window.__loom.run(0.1));
+  };
+  const now = () => js(() => ({ room: window.__loom.world?.here?.id ?? window.__loom.area.id, stitches: window.__loom.save.stitches.length, sound: window.__loom.save.settings.sound, title: !!document.querySelector('.ul-start') }));
+
+  let c = await cards();
+  ok('three places side by side, the first with where, how long and how far', c.length === 3 && /Continue.*1 h 6 min, 1 stitch/.test(c[0]) && c.slice(1).every((t) => /New game/.test(t)), c);
+  ok('the last one played has the focus', await js(() => document.activeElement.closest('.ul-save') === document.querySelector('.ul-save')));
+  await press(0, 'Copy');
+  c = await cards();
+  ok('Copy fills the next empty place', /1 stitch/.test(c[1]) && (await kept(2)).stitches.length === 1, c);
+  await press(1, 'Delete');
+  c = await cards();
+  ok('Delete asks a second question, with Keep it in hand', /Delete this game\?/.test(c[1]) && (await js(() => document.activeElement.textContent)) === 'Keep it' && !!(await kept(2)), c[1]);
+  await a.page.keyboard.press('Escape');
+  c = await cards();
+  ok('Esc keeps it', /Continue/.test(c[1]) && (await js(() => /Delete/.test(document.activeElement.textContent))), c[1]);
+  await press(1, 'Delete');
+  await press(1, 'Delete it');
+  ok('deleted, it is gone, and Undo is in hand', !(await kept(2)) && (await js(() => document.activeElement.textContent)) === 'Undo');
+  await press(1, 'Undo');
+  ok('and Undo brings it back', (await kept(2))?.stitches.length === 1 && /Continue/.test((await cards())[1]));
+
+  // the one behind this very screen
+  await press(0, 'Delete');
+  await over(() => press(0, 'Delete it'));
+  c = await cards();
+  ok('the game behind the title can be deleted too', !(await kept(1)) && /New game.*Deleted just now/.test(c[0]) && /Continue/.test(c[1]), c);
+  await press(0, 'Undo');
+  ok('and brought back', (await kept(1))?.stitches.length === 1, await cards());
+
+  await over(() => press(2, 'New game'));
+  const third = await now();
+  ok('New game goes straight in, with nothing, and keeps the settings', !third.title && !third.stitches && third.sound === 0.3, third);
+  ok('leaving the others alone', (await kept(1))?.stitches.length === 1 && (await kept(2))?.stitches.length === 1);
+  await js(() => window.__loom.ui.open());
+  await over(() => js(() => [...document.querySelectorAll('.ul-item')].find((b) => /[Ll]eave$/.test(b.textContent)).click()));
+  ok('Save and leave comes back to the title', (await now()).title);
+  await over(() => press(0, 'Continue'));
+  const back = await now();
+  ok('and the first goes on where it was', !back.title && back.room === 'thrums.heap' && back.stitches === 1, back);
+
+  await js(() => window.__loom.ui.open());
+  await over(() => js(() => [...document.querySelectorAll('.ul-item')].find((b) => /[Ll]eave$/.test(b.textContent)).click()));
+  const was = JSON.stringify((await kept(1)).stitches);
+  await over(() => js(() => [...document.querySelectorAll('.ul-start-row button')].find((b) => b.textContent === 'Practise').click()));
+  const sampler = await now();
+  await js(() => (window.__loom.save.lint = 99, window.__loom.persist()));
+  ok('Practise is the Sampler, and writes nothing down', sampler.room === 'sampler' && !sampler.title && JSON.stringify((await kept(1)).stitches) === was && (await kept(1)).lint !== 99, sampler);
+  await shoot('desk-practise');
+  await a.ctx.close();
+}
+
+/* ---------- settings ---------- */
+async function prefs() {
+  const { page, step, js, ctx, shoot } = await open('1280x720');
+  const tab = (t) => js((t) => [...document.querySelectorAll('.ul-tab')].find((b) => b.textContent.startsWith(t)).click(), t);
+  const set = () => js(() => window.__loom.save.settings);
+  const news = () => js(() => document.querySelector('.ul-set-news').textContent);
+  await js(() => window.__loom.ui.open('settings'));
+  await tab('Controls');
+  await page.click('[data-ask="jump-key"]');
+  ok('a key asks for another', /Press a key/.test(await js(() => document.querySelector('[data-ask="jump-key"]').textContent)));
+  await page.keyboard.press('KeyR');
+  ok('and takes it; whoever had it gets the old one', /Jump is R\. Mend had it, and has Space now/.test(await news()), await news());
+  ok('the focus stays on it', (await js(() => document.activeElement.dataset.ask)) === 'jump-key');
+  await page.click('[data-ask="dash-key"]');
+  await page.keyboard.press('KeyW');
+  ok('walking keys are refused, and it goes on asking', /for walking/.test(await news()) && /Press a key/.test(await js(() => document.querySelector('[data-ask="dash-key"]').textContent)));
+  await page.keyboard.press('Escape');
+  ok('Esc leaves it as it was, and the page open', /Shift/.test(await js(() => document.querySelector('[data-ask="dash-key"]').textContent)) && (await js(() => !!document.querySelector('.ul-set'))));
+  await page.waitForTimeout(300);
+  await page.click('[data-ask="line-key"]');
+  await page.click('[data-ask="line-key"]', { button: 'middle' });
+  ok('a mouse button will do', /Line is Middle-click/.test(await news()), await news());
+  await js(() => {
+    const p = { mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    window.P = p;
+    navigator.getGamepads = () => [p];
+  });
+  await page.waitForTimeout(300);
+  await js(() => document.querySelector('[data-ask="jump-pad"]').click());
+  await page.waitForTimeout(120);
+  await js(() => (window.P.buttons[9].pressed = true));
+  await page.waitForTimeout(150);
+  await step(2);
+  await js(() => (window.P.buttons[9].pressed = false));
+  await step(3);
+  ok('even Start can be given on a pad, without closing the menu', /Jump is Start\. Menu had it, and has A now/.test(await news()) && (await js(() => !!document.querySelector('.ul-set'))), await news());
+  await shoot('desk-binds');
+  await js(() => [...document.querySelectorAll('.ul-set .ul-btn')].find((b) => b.textContent === 'Put them all back').click());
+  ok('and all put back', (await js(() => document.querySelector('[data-ask="jump-key"]').textContent)) === 'Space' && !(await set()).binds.keys, (await set()).binds);
+
+  await tab('Sound');
+  const drag = (label, v) => js(([l, v]) => {
+    const f = [...document.querySelectorAll('.ul-field')].find((f) => f.textContent.startsWith(l)).querySelector('input');
+    f.value = v;
+    f.dispatchEvent(new Event('input'));
+  }, [label, v]);
+  await drag('Bells', 0.1);
+  ok('bells turned down are drawn, and that cannot be switched off', await js(() => { const t = [...document.querySelectorAll('.ul-toggle')].find((t) => /Show bells/.test(t.textContent)); return t.disabled && t.getAttribute('aria-checked') === 'true'; }));
+  await shoot('desk-sound');
+  await tab('Screen');
+  const t0 = await js(() => getComputedStyle(document.querySelector('.ul-tab')).fontSize);
+  await js(() => [...document.querySelectorAll('.ul-seg label')].find((l) => l.textContent === 'Largest').querySelector('input').click());
+  ok('the words grow at once', parseFloat(await js(() => getComputedStyle(document.querySelector('.ul-tab')).fontSize)) > parseFloat(t0) * 1.3);
+  await js(() => [...document.querySelectorAll('.ul-toggle')].find((t) => t.textContent.startsWith('Less movement')).click());
+  ok('less movement holds for the style sheets as well', await js(() => getComputedStyle(document.querySelector('.ul-leaf')).animationName === 'none'));
+  await js(() => document.querySelector('.ul-item').click());
+  await page.waitForTimeout(260);
+  await step(4);
+  await js(() => {
+    const g = window.__loom, p = g.player;
+    g.bus.emit('bell', { at: p.pos.clone().add({ x: Math.cos(g.rigging.yaw) * -9, y: 1, z: Math.sin(g.rigging.yaw) * 9 }), pitch: 0.5, source: null });
+    g.bus.emit('bell', { at: p.pos.clone().add({ x: Math.cos(g.rigging.yaw) * 9, y: 1, z: Math.sin(g.rigging.yaw) * -9 }), pitch: 0.5, source: window.E });
+    g.bus.emit('bell', { at: p.pos.clone(), pitch: 0.5, source: p });
+  });
+  await step(6);
+  const xs = await js(() => [...document.querySelectorAll('.ul-ring')].map((r) => Math.round(r.getBoundingClientRect().x)));
+  ok('a bell shows at the side it rings from; your own does not', xs.length === 2 && Math.min(...xs) < 300 && Math.max(...xs) > 900, xs);
+  await shoot('desk-ringing');
+  await step(200);
+  ok('and goes', !(await js(() => document.querySelectorAll('.ul-ring').length)));
+  await ctx.close();
+}
+
+/* ---------- given things, stitches, rooms, a big fight ---------- */
+async function cards() {
+  for (const size of ['1280x720', '390x844']) {
+    const { step, see, js, ctx, shoot } = await open(size, { touch: size === '390x844', dpr: size === '390x844' ? 2 : 1 });
+    const words = (s) => js((s) => document.querySelector(s).textContent, s);
+    await step(260);
+    await js(() => window.__loom.ui.place('The Long Drop'));
+    await step(4);
+    ok(`${size}: a room says its name`, (await words('.ul-place.is-in')) === 'The Long Drop');
+    await shoot(`${size}-place`);
+    await js(() => window.__loom.ui.got({ kind: 'notion', name: 'Moth Button', line: 'You fall slower under the bell, with one hand free to strike and throw', how: 'Worn on the chest.' }));
+    await step(20);
+    ok(`${size}: something given shows its picture, name and use`, /Moth Button.*You fall slower.*Worn on the chest/.test(await words('.ul-got.is-in')) && (await see('.ul-got canvas')));
+    await shoot(`${size}-got`);
+    await js(() => { window.learned = 0; window.__loom.ui.stitch('catch').then(() => (window.learned = 1)); });
+    await step(110);
+    ok(`${size}: a stitch says what it gives and its key`, /Catch Stitch.*live thread/.test(await words('.ul-got.is-in')) && (await see('.ul-got .ul-cap')), await words('.ul-got'));
+    await shoot(`${size}-stitch`);
+    await step(620);
+    ok(`${size}: and is over when it has been read`, (await js(() => window.learned)) === 1 && !(await js(() => document.querySelector('.ul-got').classList.contains('is-in'))));
+    const boss = (state, hp, phase = 0) => js(([state, hp, phase]) => window.__loom.bus.emit('boss', { id: 'snarl', name: 'The Snarl', state, phase, hp, notches: [0.66, 0.33] }), [state, hp, phase]);
+    await boss('wakes', 1);
+    await step(4);
+    ok(`${size}: nothing is read out before the fight`, !(await js(() => document.querySelector('.ul-seam').classList.contains('is-in'))));
+    await boss('fight', 1);
+    await step(70);
+    ok(`${size}: then the seam is there, with a name`, (await js(() => document.querySelector('.ul-seam').classList.contains('is-in'))) && (await words('.ul-seam-name')) === 'The Snarl');
+    await boss('fight', 0.8);
+    await step(3);
+    await shoot(`${size}-seam-hit`);
+    await boss('open', 0.45, 1);
+    await step(50);
+    await shoot(`${size}-seam-open`);
+    const over = await js(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect(), a = box('.ul-seam');
+      return ['.ul-inst-l', '.ul-inst-r', '.ul-touch-top', '.ul-notes'].filter((s) => { const b = box(s); return b.width && b.height && a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1; });
+    });
+    ok(`${size}: over nothing else`, !over.length, over);
+    await boss('settled', 0.12, 2);
+    await step(40);
+    await shoot(`${size}-seam-settled`);
+    await step(140);
+    ok(`${size}: and is put away after`, !(await js(() => document.querySelector('.ul-seam').classList.contains('is-in'))));
+    await js(() => window.__loom.ui.title('Twenty-five. Whoever does you up has got it down to four minutes', '14 lint is tied in a knot where you fell'));
+    await step(20);
+    await shoot(`${size}-woken`);
+    await js(() => { const p = window.__loom.player; Object.defineProperty(p, 'cold', { get: () => 0.85, set() {}, configurable: true }); });
+    await step(320);
+    await shoot(`${size}-cold`);
+    ok(`${size}: cold is on the glass`, await js(() => document.querySelector('.ul-frost').classList.contains('is-in')));
+    await ctx.close();
+  }
+}
+
+/* ---------- the logbook ---------- */
+async function logbook() {
+  const { page, js, ctx, shoot } = await open('1280x720');
+  const tab = (t) => js((t) => [...document.querySelectorAll('.ul-log .ul-tab')].find((b) => b.textContent.startsWith(t)).click(), t);
+  const leaf = () => js(() => document.querySelector('.ul-log-slip').textContent);
+  await js(() => window.__loom.ui.open('log'));
+  await tab('Findings');
+  ok('empty shelves say what fills them', /Nothing worked out yet/.test(await js(() => document.querySelector('.ul-log-index').textContent)));
+  await js(() => window.__loom.ui.open.call && document.querySelector('.ul-item').click());
+  await page.waitForTimeout(260);
+  await js(async () => {
+    const g = window.__loom, s = g.save, B = '/src/prototypes/underloom/';
+    const { cardOf } = await __import(B + 'fauna/cards.ts'), { knownOf } = await __import(B + 'ui/known.ts'), { kitOf } = await __import(B + 'sim/notions.ts');
+    for (const a of ['nib', 'snips', 'beadle']) s.log[a] = cardOf(a);
+    const m = knownOf(g);
+    m.animals = { pike: 1 };
+    m.people.hob = { room: 'selvage.town', at: [0, 0, 0], name: 'Sexton Hob' };
+    kitOf(g).pages = ['stair', 'road'];
+    s.events['#caught'] = 1;
+    s.flags['heard:drifts.mill'] = 1;
+    g.run(0.1);
+    g.ui.open('log');
+  });
+  await tab('Animals');
+  ok('animals read and animals only seen are kept apart', /Nib/.test(await js(() => document.querySelector('.ul-log-index').textContent)) && (await js(() => document.querySelectorAll('.ul-log-line.is-dim').length)) === 1);
+  await js(() => document.querySelector('.ul-log-line[data-id=beadle]').click());
+  ok('a read animal says what it is', /bell/i.test(await leaf()));
+  await tab('People');
+  await js(() => document.querySelector('.ul-log-line[data-id=hob]').click());
+  ok('somebody met says who they are and where they were last', /Sexton Hob.*A Beadle who stopped.*Last seen Selvage/.test(await leaf()), await leaf());
+  await js(() => document.querySelector('.ul-log-line[data-id=heard]').click());
+  ok('what has been said is written down', /Buried Mill/.test(await leaf()));
+  await tab('Pages');
+  const n = () => js(() => document.querySelector('.ul-log .ul-tab.is-pages .ul-tab-new').textContent);
+  const n0 = await n();
+  await js(() => document.querySelectorAll('.ul-log-line')[1].click());
+  ok('a page read is no longer new', n0 === '2' && (await n()) === '1', [n0, await n()]);
+  await tab('Findings');
+  ok('what it comes to is there once it has happened', /saffron/.test(await leaf()));
+  await shoot('desk-findings');
+  await page.keyboard.press('BracketRight');
+  ok('] turns to the next shelf', (await js(() => document.querySelector('.ul-log .ul-tab[aria-selected=true]').textContent)).startsWith('Animals'));
+  await ctx.close();
+}
+
 /* ---------- a pad ---------- */
 async function pad() {
   const { page, step, see, js, ctx } = await open('1280x720');
@@ -901,11 +1286,11 @@ async function pad() {
   await tap(9);
   ok('Start opens the menu', await see('.ul-menu.is-in'));
   await tap(13);
-  ok('D-pad moves', /Logbook/.test(await js(() => document.activeElement.textContent)));
+  ok('D-pad moves', /Map/.test(await js(() => document.activeElement.textContent)));
   await js(() => (window.P.axes[1] = 0.9));
   await step(60);
   await js(() => (window.P.axes[1] = 0));
-  ok('holding the stick repeats', !/Logbook|Pockets/.test(await js(() => document.activeElement.textContent)), await js(() => document.activeElement.textContent));
+  ok('holding the stick repeats', !/Map|Logbook|Sewing/.test(await js(() => document.activeElement.textContent)), await js(() => document.activeElement.textContent));
   await tap(1);
   await page.waitForTimeout(260);
   await step(4);
@@ -975,6 +1360,19 @@ async function touch() {
     ok(`${size}: a very quick tap still jumps`, (await js(() => window.jumps)) === 2, await js(() => window.jumps));
     await step(60);
 
+    // the two stitches with a thumb of their own
+    await js(() => { window.rung = 0; window.__loom.bus.on('toll', () => window.rung++); });
+    for (const [name, ...at] of [['toll', ...(await mid('.ul-thumb-toll'))], ['wick', ...(await mid('.ul-thumb-wick'))]]) {
+      const lit = await js(() => !!window.__loom.player.flame);
+      await down(9, ...at);
+      await step(4);
+      await up(9);
+      await step(40);
+      if (name === 'toll') ok(`${size}: Bell rings your own bell`, (await js(() => window.rung)) >= 1, await js(() => window.rung));
+      else ok(`${size}: Lamp lights the Crook, or puts it out`, (await js(() => !!window.__loom.player.flame)) !== lit);
+      await step(60);
+    }
+
     // aim a pin: hold, drag, let go
     const [px, py] = await mid('.ul-thumb-aim');
     await down(5, px, py);
@@ -1006,7 +1404,7 @@ async function touch() {
     await step(3);
     ok(`${size}: Menu opens`, await see('.ul-menu.is-in'));
     ok(`${size}: thumbs are put away behind it`, !(await see('.ul-touch')));
-    await page.tap('.ul-item:has-text("Controls")');
+    await page.tap('.ul-item:has-text("Settings")');
     await step(2);
     ok(`${size}: Controls describe thumbs`, /thumb/.test(await js(() => document.querySelector('.ul-leaf').textContent)));
     await shoot(`touch-${size}-controls`);
@@ -1043,13 +1441,16 @@ async function sizes() {
     ),
     flags: { 'hint:move': 1 },
   };
-  for (const [size, finger] of [
+  for (const [size, finger, text] of [
     ['1280x720', false],
     ['844x390', true],
     ['390x844', true],
-    ['320x640', true],
+    ['320x568', true],
+    ['360x640', true, 1.4],
+    ['2560x1440', false],
   ]) {
-    const { page, step, js, ctx, shoot } = await open(size, { touch: finger, dpr: finger ? 2 : 1, save, query: 'debug=1&halt=1&title=1' });
+    if (only && !only.split(',').includes(size)) continue;
+    const { page, step, js, ctx, shoot } = await open(size, { touch: finger, dpr: finger ? 2 : 1, save: { ...save, settings: { text } }, query: 'debug=1&halt=1&title=1' });
     const least = finger ? 40 : 24;
     const audit = async (where) => {
       await page.waitForTimeout(300);
@@ -1071,9 +1472,10 @@ async function sizes() {
             y = r.y + r.height / 2;
           if (y > 0 && y < H && x > 0 && x < W) {
             const t = document.elementFromPoint(x, y);
-            const scroller = e.closest('.ul-leaf-body, .ul-log-index, .ul-bench-scroll, .ul-menu-side, .ul-rows');
+            const scroller = e.closest('.ul-leaf-body, .ul-log-index, .ul-log-slip, .ul-set, .ul-bench-scroll, .ul-menu-side, .ul-rows, .ul-shelf, .ul-tabs, .ul-start');
             const s = scroller?.getBoundingClientRect();
-            if (t && !box.contains(t) && !t.contains(box) && !(s && (y < s.top || y > s.bottom))) hits.push(`${name} under ${t.className || t.tagName}`);
+            // (the workbench is for whoever makes this, and may sit under a scene's own button)
+            if (t && !t.closest('.ul-scene') && !box.contains(t) && !t.contains(box) && !(s && (y < s.top || y > s.bottom))) hits.push(`${name} under ${t.className || t.tagName}`);
           }
         }
         // panels must fit the screen, and the last thing in each scroller must be reachable
@@ -1082,7 +1484,7 @@ async function sizes() {
           const r = e.getBoundingClientRect();
           if (r.top < -1 || r.bottom > H + 1) out.push(`${e.className} runs ${Math.round(Math.max(-r.top, r.bottom - H))} px off the screen`);
         }
-        for (const s of document.querySelectorAll('.ul-rows, .ul-leaf-body, .ul-bench-scroll, .ul-log-index, .ul-log-slip, .ul-menu-side')) {
+        for (const s of document.querySelectorAll('.ul-rows, .ul-shelf, .ul-set, .ul-leaf-body, .ul-bench-scroll, .ul-log-index, .ul-log-slip, .ul-menu-side')) {
           if (!s.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || s.scrollHeight <= s.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(s).overflowY)) continue;
           const was = s.scrollTop;
           s.scrollTop = 1e6;
@@ -1093,12 +1495,16 @@ async function sizes() {
         const wide = [...document.querySelectorAll('.ul :is(section, aside, .ul-leaf-body, .ul-menu-side)')].filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1).map((e) => e.className);
         return { n: all.length, small, out, hits, wide };
       }, least);
-      ok(`${size} ${where}: ${r.n} targets ≥ ${least} px, none clipped, covered or scrolling sideways`, !r.small.length && !r.out.length && !r.hits.length && !r.wide.length, r.small.length + r.out.length + r.hits.length + r.wide.length ? r : '');
-      await shoot(`size-${size}-${where.replace(/\W+/g, '-')}`);
+      ok(`${size}${text ? ' large type' : ''} ${where}: ${r.n} targets ≥ ${least} px, none clipped, covered or scrolling sideways`, !r.small.length && !r.out.length && !r.hits.length && !r.wide.length, r.small.length + r.out.length + r.hits.length + r.wide.length ? r : '');
+      await shoot(`size-${size}${text ? '-large' : ''}-${where.replace(/\W+/g, '-')}`);
     };
     await step(4);
+    await js(stock);
     await audit('first screen');
-    await page.click('.ul-start .is-main');
+    await js(() => document.querySelector('.ul-save .is-delete').click());
+    await audit('first screen, asked');
+    await js(() => document.querySelector('.ul-save .is-keep').click());
+    await page.click('.ul-save-open.is-on');
     await page.waitForTimeout(450);
     await step(240);
     await audit('playing');
@@ -1107,9 +1513,11 @@ async function sizes() {
     await js(() => window.__loom.input.press('menu', false));
     await step(2);
     await audit('menu');
-    for (const name of ['Logbook', 'Pockets', 'Controls', 'Settings', 'Start over']) {
+    for (const name of ['Logbook', 'Sewing basket', 'Settings']) {
       await js((n) => [...document.querySelectorAll('.ul-item')].find((b) => b.textContent.startsWith(n)).click(), name);
       await audit(name);
+      for (const shelf of ({ 'Sewing basket': ['Smock', 'Notions', 'Crook', 'Purse'], Settings: ['Sound', 'Camera', 'Screen', 'Help', 'Controls'], Logbook: ['Things', 'Places', 'People', 'Pages', 'Findings', 'Animals'] })[name])
+        if (await js((n) => { const b = [...document.querySelectorAll('.ul-tab')].find((b) => b.firstElementChild.textContent === n); if (b.offsetParent) b.click(); return !!b.offsetParent; }, shelf)) await audit(`${name}, ${shelf}`);
       await js(() => document.querySelector('.ul-leaf-back').click());
     }
     await js(() => document.querySelector('.ul-item').click());
@@ -1127,10 +1535,16 @@ async function sizes() {
 }
 
 try {
-  for (const [name, run] of Object.entries({ menu, talk, lens, bench, hints, words, trips, pad, touch, sizes })) if (part === 'all' || part === name) await run();
+  const parts = { map, menu, basket, talk, lens, bench, hints, words, trips, slots, prefs, cards, logbook, pad, touch, sizes };
+  // In the order asked for. One that trips over does not take the rest with it.
+  for (const name of part === 'all' ? Object.keys(parts) : part.split(','))
+    try {
+      await parts[name]();
+    } catch (e) {
+      ok(`${name} got to its end`, false, String(e.stack ?? e).split('\n').slice(0, 4).join(' | '));
+    }
 } finally {
   await browser.close();
-  drop();
 }
 console.log(bad ? `${bad} failed` : 'all good');
 process.exit(bad ? 1 : 0);

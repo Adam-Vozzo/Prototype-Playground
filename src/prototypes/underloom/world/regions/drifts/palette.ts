@@ -1,0 +1,81 @@
+import type { Palette } from '../../../game/types';
+import { SUN } from '../../../look/sun';
+
+const air = { sun: 0xfdf1e4, sunDir: SUN, cloud: 0xf0ecee, accent: 0xb08c60 };
+/** The Drifts' own air, beside the shared `drifts`, which is the open floors while the wind blows. */
+const palettes: Record<string, Palette> = {
+  /** The open floors when it has stopped: you can see to the other end for the first time, and the sun gets in. */
+  driftsStill: {
+    ...air,
+    fog: 0xd6cdd6,
+    fogNear: 22,
+    fogFar: 260,
+    skyTop: 0x9a96b8,
+    skyLow: 0xf0e2dc,
+    vista: [90, 1800],
+    far: 0xc6bccb,
+    sun: 0xffe6c4,
+    sunPower: 1.16,
+    ambient: 0xb4b2cc,
+    ground: 0x8f88a4,
+    shadow: 0x342c42,
+  },
+  /** Working floors below: brick, iron and boards, with cold light through packed glass. */
+  driftsWorks: {
+    ...air,
+    fog: 0x8a849c,
+    fogNear: 9,
+    fogFar: 120,
+    skyTop: 0x6b667f,
+    skyLow: 0xa9a3b8,
+    far: 0x8a849c,
+    sunPower: 0.7,
+    ambient: 0x9a95ac,
+    ground: 0x716b80,
+    shadow: 0x292433,
+  },
+  /** Rooms with a stove and somebody in them. */
+  driftsHearth: {
+    ...air,
+    fog: 0x96807a,
+    fogNear: 12,
+    fogFar: 110,
+    skyTop: 0x6f5d58,
+    skyLow: 0xb09a8e,
+    far: 0x96807a,
+    sunPower: 0.7,
+    ambient: 0xa3928a,
+    ground: 0x7d6a62,
+    shadow: 0x2e2224,
+  },
+  /** Over the flue: red from below, and steam. */
+  driftsVent: {
+    ...air,
+    fog: 0xa07c78,
+    fogNear: 8,
+    fogFar: 95,
+    skyTop: 0x75595e,
+    skyLow: 0xb9908a,
+    far: 0xa07c78,
+    sunPower: 0.7,
+    ambient: 0xa48e92,
+    ground: 0x8a5f58,
+    shadow: 0x321a1e,
+  },
+  /** No ground, no roof, no edges. */
+  driftsWhite: {
+    ...air,
+    fog: 0xdbd9e6,
+    fogNear: 1.5,
+    fogFar: 19,
+    skyTop: 0xd2d0df,
+    skyLow: 0xe2e0ea,
+    vista: [2, 24],
+    far: 0xdbd9e6,
+    sunPower: 0.35,
+    ambient: 0xc9c7da,
+    ground: 0xb7b4cb,
+    shadow: 0x6a667c,
+  },
+};
+export default palettes;

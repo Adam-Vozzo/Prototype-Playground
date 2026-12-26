@@ -6,12 +6,9 @@
  * y up and z out of it. Windows, doors, awnings and shelves are all placed in that frame.
  */
 import * as T from 'three';
-import type { Game, V3 } from '../../game/types';
-import type { Loom } from '../../game/game';
+import type { V3 } from '../../game/types';
 import type { Coat, Mason, P } from '../mason';
-import { Glows } from '../../look/glow';
-import { worldMaterial } from '../../look/materials';
-import { random, texture } from '../../look/paint';
+import { random } from '../../look/noise';
 import { cell, cut, shape } from './paint';
 
 const deg = Math.PI / 180;
@@ -36,117 +33,35 @@ export const tint = {
 };
 export const oak: Coat = { tex: 'plank', tint: tint.oak, solid: 'wood', uv: 2, cell: 4 };
 export const trim: Coat = { ...oak, solid: false };
-const glass: Coat = { tex: 'sv-town', solid: false, cell: 9 };
+const glass: Coat = { tex: 'sv-town', solid: false, double: true, cell: 9 };
 const cloth: Coat = { tex: 'sv-cut', glow: 0.3, solid: false, double: true, sway: true, cell: 9 };
 
-/* ---------- things that move without being entities ---------- */
+/* ---------- what the Kit leaves for others ---------- */
 
-interface Limb {
-  at: V3;
-  rest: T.Quaternion;
-  /** Hinged leaves turn about their own y by `open` when the town is calm. Lamps have none and swing. */
-  open: number;
-  phase: number;
-  first: number;
-  count: number;
-  glow: number[];
-}
 /**
- * One mesh for every lamp, another for every shutter. They are a few dozen verts each, so moving them on the
- * CPU costs less than a draw call apiece. Lit once from the bake, on the first frame after the walls are done.
+ * Lamps swing and shutters shut, so the town's scenery only says where they hang; `limbs.ts` draws them, where there is a game. The
+ * same goes for the glow round a lamp. Positions are in the Mason's frame of the moment.
  */
-export class Limbs {
-  private rest: number[] = [];
-  private uv: number[] = [];
-  private rgb: number[] = [];
-  private index: number[] = [];
-  private limbs: Limb[] = [];
-  private mesh: T.Mesh | null = null;
-  constructor(private tex: string) {}
-
-  /** `build` draws the thing round its own hook or hinge. Only this batch's texture is kept. */
-  add(m: Mason, x: number, y: number, z: number, open: number, build: () => void, phase = 0) {
-    const part = m.part(build);
-    const first = this.rest.length / 3,
-      glow: number[] = [];
-    part.node.traverse((o) => {
-      if (!(o instanceof T.Mesh)) return;
-      const g = o.geometry as T.BufferGeometry,
-        base = this.rest.length / 3;
-      const shine = (o.material as T.ShaderMaterial).uniforms.uGlow.value as number;
-      this.rest.push(...g.getAttribute('position').array);
-      this.uv.push(...g.getAttribute('uv').array);
-      this.rgb.push(...g.getAttribute('color').array);
-      for (const i of g.index!.array) this.index.push(base + i);
-      for (let i = 0; i < g.getAttribute('position').count; i++) glow.push(shine);
-      g.dispose();
-    });
-    part.skin.dispose();
-    this.limbs.push({
-      at: m.world(x, y, z),
-      rest: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(m.frame)),
-      open,
-      phase,
-      first,
-      count: this.rest.length / 3 - first,
-      glow,
-    });
-  }
-  private start(game: Game, parent: T.Object3D) {
-    const g = new T.BufferGeometry(),
-      light = (game as Loom).light,
-      c = new T.Color(),
-      n = new T.Vector3(),
-      rays = [new T.Vector3(0, 1, 0), new T.Vector3(0.7, 0.4, 0.6), new T.Vector3(-0.7, 0.4, 0.6), new T.Vector3(0, 0.4, -0.9)];
-    for (const l of this.limbs) {
-      n.set(0, l.open ? 0.3 : 1, l.open ? 1 : 0).applyQuaternion(l.rest).normalize();
-      light.bake(l.open ? l.at.clone().addScaledVector(n, 0.2) : l.at, n, c, rays);
-      for (let i = 0; i < l.count; i++) {
-        const k = (l.first + i) * 3,
-          s = l.glow[i];
-        for (const [j, v] of [c.r, c.g, c.b].entries()) this.rgb[k + j] *= v * (1 - s) + s;
-      }
-    }
-    g.setAttribute('position', new T.Float32BufferAttribute(this.rest.slice(), 3).setUsage(T.DynamicDrawUsage));
-    g.setAttribute('normal', new T.Float32BufferAttribute(new Float32Array(this.rest.length), 3));
-    g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2));
-    g.setAttribute('color', new T.Float32BufferAttribute(this.rgb, 3));
-    // A lamp can hang in front of the camera; a door leaf is part of a wall.
-    const thin = new Float32Array(this.rest.length / 3);
-    for (const l of this.limbs) if (!l.open) thin.fill(1, l.first, l.first + l.count);
-    g.setAttribute('thin', new T.BufferAttribute(thin, 1));
-    g.setIndex(this.index);
-    this.mesh = new T.Mesh(g, worldMaterial(texture(this.tex), { double: true, thin: true }));
-    this.mesh.frustumCulled = false;
-    this.mesh.name = 'limbs:' + this.tex;
-    parent.add(this.mesh);
-  }
-  private q = new T.Quaternion();
-  private e = new T.Euler();
-  private last = -1;
-  /** `sway` is how hard lamps swing in radians; `shut` 0..1 closes the leaves. */
-  update(game: Game, parent: T.Object3D, sway: number, shut: number) {
-    if (!this.mesh) this.start(game, parent);
-    if (this.limbs[0]?.open && Math.abs(shut - this.last) < 0.001) return;
-    this.last = shut;
-    const at = this.mesh!.geometry.getAttribute('position') as T.BufferAttribute,
-      out = at.array as Float32Array,
-      v = new T.Vector3(),
-      t = game.time;
-    for (const l of this.limbs) {
-      if (l.open) {
-        // Leaves don't all shut together: somebody always notices late.
-        const late = Math.min(1, Math.max(0, shut * 1.6 - (l.phase % 1) * 0.6));
-        this.e.set(0, l.open * (1 - late) + Math.sin(t * 9 + l.phase * 9) * 0.05 * late * (1 - late) * 4, 0);
-      } else this.e.set(Math.sin(t * 1.7 + l.phase) * sway, 0, Math.cos(t * 1.45 + l.phase * 1.7) * sway * 0.8);
-      this.q.setFromEuler(this.e).premultiply(l.rest);
-      for (let i = l.first; i < l.first + l.count; i++) {
-        v.set(this.rest[i * 3], this.rest[i * 3 + 1], this.rest[i * 3 + 2]).applyQuaternion(this.q).add(l.at);
-        v.toArray(out, i * 3);
-      }
-    }
-    at.needsUpdate = true;
-  }
+export interface Hooks {
+  lamp(m: Mason, x: number, y: number, z: number, drop: number, size: number, phase: number): void;
+  leaf(m: Mason, x: number, y: number, z: number, open: number, w: number, h: number, color: number, phase: number): void;
+  /** Returns its number, for `level`. */
+  halo(m: Mason, x: number, y: number, z: number, color: number, size: number, level?: number, waver?: number): number;
+}
+/** Bell-shaped lamp on its chain, hanging from the frame's origin. */
+export function lampShape(m: Mason, drop: number, s: number, out = false) {
+  const cap: Coat = { tex: 'verdigris', tint: 0x55776a, solid: false, cell: 9 },
+    globe: Coat = out ? { ...cap, tint: 0x4c5048 } : { ...cap, tint: 0xffe9b4, glow: 1 };
+  if (drop > 0.05) m.bar([0, 0, 0], [0, -drop, 0], 0.02, { ...cap, tint: 0x2f2a24 }, 3);
+  m.lathe(0, -drop - 0.3 * s, 0, [[0, 0.24 * s], [0.07 * s, 0.17 * s], [0.22 * s, 0.13 * s], [0.31 * s, 0.03 * s]], 7, cap, false);
+  m.lathe(0, -drop - 0.46 * s, 0, [[0, 0.05 * s], [0.06 * s, 0.13 * s], [0.18 * s, 0.13 * s]], 6, globe, false);
+  m.lathe(0, -drop - 0.46 * s, 0, [[0, 0.0], [0.002, 0.05 * s]], 6, globe, false);
+}
+/** One leaf of a pair of shutters, hinged at the frame's origin. `w` is signed: which way it reaches. */
+export function leafShape(m: Mason, w: number, h: number, color: number) {
+  const c: Coat = { tex: 'sv-town', tint: color, solid: false, cell: 9, double: true },
+    uv = cell('shutter');
+  for (const z of [0.02, -0.02]) m.quad([0, 0, z], [w, 0, z], [w, h, z], [0, h, z], c, uv);
 }
 
 export type Side = 's' | 'n' | 'e' | 'w';
@@ -177,6 +92,8 @@ interface House {
   plinth?: number;
   lean?: [number, number];
   roof: Roof;
+  /** Seen from a street away: bigger patches of light on it, and no brackets under its storeys. */
+  broad?: boolean;
   /** Dress a wall. The frame's origin is its bottom middle, z out. */
   face?(floor: number, side: Side, w: number, h: number): void;
   /** Dress the triangle under the roof; origin at the middle of its base. */
@@ -185,17 +102,31 @@ interface House {
 
 export class Kit {
   readonly r = random(4127);
-  readonly lamps = new Limbs('verdigris');
-  readonly leaves = new Limbs('sv-town');
-  readonly halos = new Glows();
   /** What colour this household painted its shutters. */
   private shutter = shutters[0];
   /** Tops of chimneys, for smoke. */
   readonly flues: V3[] = [];
+  /** Below this height in the world every lamp and stove is out: the water has been in. */
+  drowned = -Infinity;
+  /** The colours of the awnings' stripes, once somebody has dyed them. */
+  dyes: number[] | null = null;
   constructor(
-    readonly game: Game,
     readonly m: Mason,
+    readonly hooks: Hooks,
   ) {}
+  /** The glow you see in the air round a light. */
+  halo(x: number, y: number, z: number, color: number, size: number, level = 0.6, waver?: number) {
+    if (this.out(x, y, z)) return -1;
+    return this.hooks.halo(this.m, x, y, z, color, size, level, waver);
+  }
+  /** Is a light here under the tide mark? */
+  out(x: number, y: number, z: number) {
+    return this.m.world(x, y, z).y < this.drowned;
+  }
+  /** A light, unless the water got to it. */
+  light(x: number, y: number, z: number, color: number, radius: number, power: number) {
+    if (!this.out(x, y, z)) this.m.lamp(x, y, z, color, radius, power);
+  }
   /** Between a and b. */
   pick(a: number, b: number) {
     return a + (b - a) * this.r();
@@ -213,6 +144,24 @@ export class Kit {
     side.normalize();
     const up = side.clone().cross(v);
     this.m.with(new T.Matrix4().makeBasis(side, v, up).setPosition(A), () => this.m.box(0, 0, 0, w, len, h, coat, skip));
+  }
+  /** A line that sags: three sides, no ends, few enough corners to have hundreds of. `hold`: one can hang on it. */
+  cord(a: P, b: P, sag: number, r: number, coat: Coat, hold = false) {
+    const { m } = this,
+      n = Math.max(2, Math.min(8, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 1.6 + sag * 2))),
+      len = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1,
+      [sx, sz] = [(-(b[2] - a[2]) / len) * r, ((b[0] - a[0]) / len) * r],
+      at = (t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t],
+      ring = (t: number): P[] => {
+        const [x, y, z] = at(t);
+        return [[x, y + r * 1.1, z], [x + sx, y - r * 0.6, z + sz], [x - sx, y - r * 0.6, z - sz]];
+      };
+    for (let i = 0; i < n; i++) {
+      const p = ring(i / n),
+        q = ring((i + 1) / n);
+      for (let j = 0; j < 3; j++) m.quad(p[j], p[(j + 1) % 3], q[(j + 1) % 3], q[j], { solid: false, cell: 9, ...coat });
+      if (hold) m.hold(at(i / n), at((i + 1) / n), 'cable');
+    }
   }
   /** Frame at a, x running level towards b. */
   along(a: P, b: P, build: (length: number) => void) {
@@ -260,7 +209,15 @@ export class Kit {
       x = b;
     }
     pane(x, w / 2, 0, h);
-    if (top) m.quad([-w / 2, h, 0], [w / 2, h, 0], [w / 2, h, -t], [-w / 2, h, -t], out);
+    // Two walls share the square at their corner: the one across lies a finger lower.
+    const y = h - this.across() * 0.014;
+    if (top) m.quad([-w / 2, y, 0], [w / 2, y, 0], [w / 2, y, -t], [-w / 2, y, -t], out);
+  }
+
+  /** 1 while the frame is turned a quarter round, else 0. For telling two things apart that meet at a corner. */
+  across() {
+    const e = this.m.frame.elements;
+    return Math.abs(e[8]) > Math.abs(e[10]) ? 1 : 0;
   }
 
   /* ---------- houses ---------- */
@@ -281,9 +238,9 @@ export class Kit {
             tex,
             tint: i && o.upper ? o.upper : o.color,
             foot: i ? 0.3 : 0.55,
-            cell: 2.2,
+            cell: o.broad ? 4 : 2.2,
             uv: tex === 'plaster' || tex === 'timbered' ? 4 : 3,
-            solid: tex === 'tar' || tex === 'plank' ? 'wood' : 'stone',
+            solid: tex === 'plank' || tex === 'plank' ? 'wood' : 'stone',
           };
           // Sink the ground floor a little so a lean never shows daylight under a wall.
           m.box(0, i ? y : -0.3, z, o.w, i ? h : h + 0.3, d, coat, i && jet ? 't' : 'tb', undefined);
@@ -291,7 +248,7 @@ export class Kit {
             const c: Coat = { ...trim, foot: 0 };
             this.beam([-o.w / 2 - 0.06, y + 0.06, z + d / 2 + 0.02], [o.w / 2 + 0.06, y + 0.06, z + d / 2 + 0.02], 0.2, 0.2, c);
             const n = Math.max(2, Math.round(o.w / 1.5));
-            m.at(0, 0, o.d / 2 + jet * (i - 1), 0, () => {
+            if (!o.broad) m.at(0, 0, o.d / 2 + jet * (i - 1), 0, () => {
               for (let k = 0; k <= n; k++) this.knee(-o.w / 2 + 0.16 + (k * (o.w - 0.32)) / n, y, jet, 0.75);
             });
           }
@@ -305,7 +262,7 @@ export class Kit {
           for (const [side, sx, sz, yaw, w] of sides) m.at(sx, y, sz, yaw, () => o.face?.(i, side, w, h));
           if (!i && o.plinth !== 0) {
             const p = o.plinth ?? 0.7;
-            m.box(0, -0.3, 0, o.w + 0.16, p + 0.3, o.d + 0.16, { tex: 'rubble', tint: tint.stone, foot: 0.45, cell: 2.4 }, 'b');
+            m.box(0, -0.3, 0, o.w + 0.16, p + 0.3, o.d + 0.16, { tex: 'stone', tint: tint.stone, foot: 0.45, cell: 2.4 }, 'b');
           }
           y += h;
         });
@@ -372,7 +329,7 @@ export class Kit {
     m.at(0, 0, 0, turn, () => {
       const g = 0.4,
         slope = o.rise / half,
-        n = 4,
+        n = sag > 0.11 ? 4 : 2,
         t = 0.15;
       const ridge = (i: number): number => o.rise - sag * 4 * (i / n) * (1 - i / n);
       const foot = (i: number): number => -e * slope - sag * 0.6 * 4 * (i / n) * (1 - i / n);
@@ -413,6 +370,7 @@ export class Kit {
   /* ---------- openings, in a face frame ---------- */
   /** A picture from the atlas, flat on the wall. */
   panel(x: number, y: number, w: number, h: number, name: string, out = 0.03, more: Coat = {}) {
+    if (more.glow && this.out(x, y, 0)) [name, more] = [name === 'shelf' ? name : 'dark', { ...more, glow: 0.05 }];
     this.m.quad(
       [x - w / 2, y, out], [x + w / 2, y, out], [x + w / 2, y + h, out], [x - w / 2, y + h, out], { ...glass, ...more },
       cell(name)
@@ -441,23 +399,18 @@ export class Kit {
     if (o.box) {
       m.box(
         x, y - 0.34, 0.24, w * 0.94, 0.22, 0.26, { ...trim, tint: tint.rust }, 'nb',
-        { tex: 'moss', tint: 0x6d6a4a, solid: false }
+        { tex: 'cloth', double: true, tint: 0x6d6a4a, solid: false }
       );
       m.card(x, y - 0.14, 0.24, w * 0.9, 0.4, 0, { tex: 'grass', tint: 0x7d8258, sway: true });
     }
     if (o.shutters)
       for (const s of [-1, 1]) {
         const k = w / 2;
-        this.leaves.add(m, x + s * k, y - 0.02, 0.12, s * 2.75, () => {
-          const c: Coat = { tex: 'sv-town', tint: this.shutter, solid: false, cell: 9, double: true };
-          const uv = cell('shutter');
-          m.quad([0, 0, 0.02], [-s * k, 0, 0.02], [-s * k, h + 0.04, 0.02], [0, h + 0.04, 0.02], c, uv);
-          m.quad([0, 0, -0.02], [-s * k, 0, -0.02], [-s * k, h + 0.04, -0.02], [0, h + 0.04, -0.02], c, uv);
-        }, this.r());
+        this.hooks.leaf(m, x + s * k, y - 0.02, 0.12, s * 2.75, -s * k, h + 0.04, this.shutter, this.r());
       }
     if (lit) {
-      this.halos.add(m.world(x, y + h * 0.45, 0.04), 0xffa24e, Math.max(w, h) * 2.4, 0.34);
-      if (o.cast) m.lamp(x, y + h * 0.4, 0.7, 0xff9d4c, o.cast, 0.8);
+      this.halo(x, y + h * 0.45, 0.04, 0xffa24e, Math.max(w, h) * 2.4, 0.34);
+      if (o.cast) this.light(x, y + h * 0.4, 0.7, 0xff9d4c, o.cast, 0.8);
     }
   }
   /** Round button window. */
@@ -480,10 +433,10 @@ export class Kit {
       );
       m.quad(
         at(i, r + 0.14, 0), at(i, r, 0.16), at(i + 1, r, 0.16), at(i + 1, r + 0.14, 0),
-        { tex: 'brass', tint: tint.brass, solid: false }
+        { tex: 'iron', tint: tint.brass, solid: false }
       );
     }
-    this.halos.add(m.world(x, y, 0.1), 0xffa24e, r * 3.4, 0.32);
+    this.halo(x, y, 0.1, 0xffa24e, r * 3.4, 0.32);
   }
   door(x: number, kind = 'door', o: { w?: number; h?: number; step?: boolean; porch?: boolean; y?: number } = {}) {
     const m = this.m,
@@ -496,7 +449,7 @@ export class Kit {
     );
     this.beam([x - w / 2 - 0.2, y + h + 0.09, 0.09], [x + w / 2 + 0.2, y + h + 0.09, 0.09], 0.2, 0.2, trim);
     if (o.step !== false) m.box(x, y, 0.36, w + 0.5, 0.16, 0.56, { tex: 'slab', tint: tint.pale, cell: 4 }, 'nb');
-    if (kind === 'doorlit') this.halos.add(m.world(x, y + h * 0.75, 0.12), 0xffa24e, 1.8, 0.3);
+    if (kind === 'doorlit') this.halo(x, y + h * 0.75, 0.12, 0xffa24e, 1.8, 0.3);
     if (o.porch) {
       const c: Coat = { tex: 'shingle', tint: tint.roof, solid: 'wood', cell: 4 };
       m.quad(
@@ -523,7 +476,7 @@ export class Kit {
     ])
       m.quad([x + dx, y, z1], [x + dx, y, z0], [x + dx, y + h, z0], [x + dx, y + h, z1], c, cell(name));
     for (const z of [out + 0.15, out + w - 0.15]) m.bar(
-      [x, y + h, z], [x, y + h + 0.16, z], 0.02, { tint: 0x2a241e, solid: false }, 3
+      [x, y + h, z], [x, y + h + 0.16, z], 0.02, { tex: 'iron', tint: 0x2a241e, solid: false }, 3
     );
   }
   /** Board flat over a shop. */
@@ -541,19 +494,14 @@ export class Kit {
       [x - w / 2, y - h, out + 0.05], [x + w / 2, y - h, out + 0.05], [x + w / 2, y, out], [x - w / 2, y, out],
       { ...glass, double: true }, cell(name)
     );
-    m.quad([x - w / 2, y - h - 0.22, out + 0.06], [x + w / 2, y - h - 0.22, out + 0.06], [x + w / 2, y - h, out + 0.05], [x - w / 2, y - h, out + 0.05], { tex: 'fringe', tint: 0xb9a57c, solid: false, double: true }, [
-      [0, 0],
-      [w * 2, 0],
-      [w * 2, 1],
-      [0, 1],
-    ]);
   }
   /** Striped cloth on a frame. It is a drum skin: land on it and it throws you back. */
   awning(x: number, y: number, w: number, out: number, drop: number, color: number, bounce = true) {
     const m = this.m,
-      n = Math.max(2, Math.round(w / 1.3)),
-      c: Coat = { tex: 'awning', tint: color, solid: bounce ? 'drum' : 'cloth', double: true, uv: 2 };
+      n = Math.max(3, Math.round(w / 0.9)),
+      dye: Coat = { tex: 'cloth', tint: color, solid: bounce ? 'drum' : 'cloth', double: true, uv: 2 };
     for (let i = 0; i < n; i++) {
+      const c: Coat = this.dyes ? { ...dye, tint: this.dyes[(i + (color & 7)) % this.dyes.length] } : i % 2 ? { ...dye, tint: 0xd8c8a4 } : dye;
       const a = x - w / 2 + (w * i) / n,
         b = a + w / n,
         mid = (a + b) / 2,
@@ -568,12 +516,7 @@ export class Kit {
         m.quad(half(p, kp), half(q, kq), top(q), top(p), c);
         m.quad(low(p, kp * 0.5), low(q, kq * 0.5), half(q, kq), half(p, kp), c);
       }
-      m.quad([a, y - drop - 0.24, out + 0.02], [b, y - drop - 0.24, out + 0.02], [b, y - drop + 0.02, out], [a, y - drop + 0.02, out], { tex: 'fringe', tint: color, solid: false, double: true }, [
-        [0, 0],
-        [(w / n) * 2, 0],
-        [(w / n) * 2, 1],
-        [0, 1],
-      ]);
+      m.quad([a, y - drop - 0.2, out + 0.02], [b, y - drop - 0.2, out + 0.02], [b, y - drop + 0.02, out], [a, y - drop + 0.02, out], { ...c, solid: false });
     }
     for (const s of [-1, 1]) {
       const q = x + (s * w) / 2;
@@ -590,7 +533,7 @@ export class Kit {
   /** Washing on a line you can swing from. Names are pictures in the cut-out atlas; '' leaves a gap. */
   washing(a: P, b: P, sag: number, items: string[], hold = true) {
     const m = this.m;
-    m.cable(a, b, sag, 0.025, { tex: 'rope', tint: tint.rope, cell: 9 }, hold);
+    this.cord(a, b, sag, 0.025, { tex: 'rope', tint: tint.rope, cell: 9 }, hold);
     const len = Math.hypot(b[0] - a[0], b[2] - a[2]),
       yaw = Math.atan2(-(b[2] - a[2]), b[0] - a[0]);
     items.forEach((name, i) => {
@@ -615,7 +558,7 @@ export class Kit {
         a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t) - dy, a[2] + (b[2] - a[2]) * t
       ];
     for (let i = 0; i < n; i++) m.quad(
-      p(i / n, h), p((i + 1) / n, h), p((i + 1) / n, 0), p(i / n, 0), { ...cloth, sway: name !== 'papers' }, uv
+      p(i / n, h), p((i + 1) / n, h), p((i + 1) / n, 0), p(i / n, 0), cloth, uv
     );
   }
   /** Bell-shaped lamp on `drop` metres of chain. Lights the walls, glows, and swings when the Beat comes. */
@@ -624,19 +567,9 @@ export class Kit {
       drop = o.drop ?? 0.3,
       s = o.size ?? 1,
       color = o.color ?? tint.lamp;
-    this.lamps.add(m, x, y, z, 0, () => {
-      const cap: Coat = { tex: 'verdigris', tint: 0x55776a, solid: false, cell: 9 },
-        globe: Coat = { ...cap, tint: 0xffe9b4, glow: 1 };
-      if (drop > 0.05) m.bar([0, 0, 0], [0, -drop, 0], 0.02, { ...cap, tint: 0x2f2a24 }, 3);
-      m.lathe(
-        0, -drop - 0.3 * s, 0, [[0, 0.24 * s], [0.07 * s, 0.17 * s], [0.22 * s, 0.13 * s], [0.31 * s, 0.03 * s]], 7,
-        cap, false
-      );
-      m.lathe(0, -drop - 0.46 * s, 0, [[0, 0.05 * s], [0.06 * s, 0.13 * s], [0.18 * s, 0.13 * s]], 6, globe, false);
-      m.lathe(0, -drop - 0.46 * s, 0, [[0, 0.0], [0.002, 0.05 * s]], 6, globe, false);
-    }, this.r() * 9);
-    m.lamp(x, y - drop - 0.36 * s, z, color, o.radius ?? 7, o.power ?? 1);
-    return this.halos.add(m.world(x, y - drop - 0.36 * s, z), color, 2.1 * s, 0.62 * Math.min(1, 0.4 + 0.65 * (o.power ?? 1)));
+    this.hooks.lamp(m, x, y, z, drop, s, this.r() * 9);
+    this.light(x, y - drop - 0.36 * s, z, color, o.radius ?? 7, o.power ?? 1);
+    return this.halo(x, y - drop - 0.36 * s, z, color, 2.1 * s, 0.62 * Math.min(1, 0.4 + 0.65 * (o.power ?? 1)));
   }
   /** Iron lamp post: a crochet hook stuck in the deck with a bell on it. */
   lampPost(x: number, y: number, z: number, yaw: number, o: { h?: number; radius?: number; power?: number } = {}) {
@@ -664,7 +597,7 @@ export class Kit {
   /** String of small bulbs. Real light comes from one lamp in the middle, if any. */
   festoon(a: P, b: P, sag: number, n: number, power = 0.7) {
     const m = this.m;
-    m.cable(a, b, sag, 0.018, { tint: 0x2f2820, cell: 9 });
+    this.cord(a, b, sag, 0.018, { tex: 'iron', tint: 0x2f2820, cell: 9 });
     const halo: number[] = [];
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n,
@@ -672,12 +605,12 @@ export class Kit {
         y = a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t) - 0.16,
         z = a[2] + (b[2] - a[2]) * t;
       m.lathe(
-        x, y - 0.1, z, [[0, 0.03], [0.07, 0.09], [0.16, 0.03]], 5, { tint: 0xffe2a4, glow: 1, solid: false, cell: 9 },
+        x, y - 0.1, z, [[0, 0.03], [0.07, 0.09], [0.16, 0.03]], 4, { tex: 'iron', tint: 0xffe2a4, glow: 1, solid: false, cell: 9 },
         false
       );
-      halo.push(this.halos.add(m.world(x, y, z), tint.lamp, 0.95, 0.5));
+      halo.push(this.halo(x, y, z, tint.lamp, 0.95, 0.5));
     }
-    if (power) m.lamp((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag - 0.2, (a[2] + b[2]) / 2, tint.lamp, 7.5, power);
+    if (power) this.light((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag - 0.2, (a[2] + b[2]) / 2, tint.lamp, 7.5, power);
     return halo;
   }
 
@@ -696,7 +629,7 @@ export class Kit {
     const m = this.m;
     for (let i = 1; i < pts.length; i++)
       this.along(pts[i - 1], pts[i], (len) => {
-        const n = Math.max(1, Math.round(len / 1.7)),
+        const n = Math.max(1, Math.round(len / 2.2)),
           dy = pts[i][1] - pts[i - 1][1],
           at = (t: number, y: number): P => [len * t, dy * t + y, 0];
         const c: Coat = kind === 'lace' ? { tex: 'iron', tint: 0x5a534a, solid: false, cell: 9 } : trim;
@@ -705,7 +638,7 @@ export class Kit {
           this.beam(at(k / n, -0.05), [len * (k / n) + lean, dy * (k / n) + h + 0.06, lean], 0.1, 0.1, c, 'b');
         }
         if (kind === 'rope') {
-          for (const y of [h * 0.92, h * 0.5]) for (let k = 0; k < n; k++) m.cable(
+          for (const y of [h * 0.92, h * 0.5]) for (let k = 0; k < n; k++) this.cord(
             at(k / n, y), at((k + 1) / n, y), 0.09, 0.028, { tex: 'rope', tint: tint.rope, cell: 9 }
           );
         } else {
@@ -752,7 +685,7 @@ export class Kit {
   /* ---------- clutter ---------- */
   crate(x: number, y: number, z: number, s = 0.9, yaw = this.pick(-0.3, 0.3)) {
     this.m.at(x, y, z, yaw, () => {
-      const c: Coat = { tex: 'sv-town', solid: 'wood', cell: 9, foot: 0.35 },
+      const c: Coat = { tex: 'sv-town', solid: 'wood', double: true, cell: 9, foot: 0.35 },
         k = s / 2,
         uv = cell('crate');
       for (let i = 0; i < 4; i++) this.m.at(
@@ -775,7 +708,7 @@ export class Kit {
     const m = this.m;
     m.lathe(
       x, y, z, [[0, r * 0.7], [h * 0.8, r], [h * 0.82, r * 1.14], [h, r * 1.14]], 7,
-      { tex: 'earth', tint: color, solid: 'stone', cell: 9 }
+      { tex: 'plaster', tint: color, solid: 'stone', cell: 9 }
     );
     if (leaf) for (const a of [0.3, 1.9]) m.card(
       x, y + h * 0.94, z, r * 3.4, h * this.pick(1, 1.7), a, { tex: 'grass', tint: 0x7f8559, sway: true }
@@ -783,12 +716,12 @@ export class Kit {
   }
   bucket(x: number, y: number, z: number, r = 0.17) {
     this.m.lathe(x, y, z, [[0, r * 0.8], [r * 1.8, r]], 7, { tex: 'plank', tint: tint.pale, uv: 1, solid: false, foot: 0.4 });
-    this.m.lathe(x, y + r * 1.62, z, [[0, r * 0.94], [0.001, 0.01]], 7, { tint: 0x3a3a30, solid: false }, false);
+    this.m.lathe(x, y + r * 1.62, z, [[0, r * 0.94], [0.001, 0.01]], 7, { tex: 'iron', tint: 0x3a3a30, solid: false }, false);
   }
   sack(x: number, y: number, z: number, s = 0.5) {
     this.m.lathe(
       x, y, z, [[0, s * 0.42], [s * 0.4, s * 0.56], [s * 0.86, s * 0.4], [s, s * 0.14], [s * 1.18, s * 0.24]], 7,
-      { tex: 'cloth', tint: 0xa8946c, uv: 1, solid: 'cloth', foot: 0.4 }
+      { tex: 'cloth', double: true, tint: 0xa8946c, uv: 1, solid: 'cloth', foot: 0.4 }
     );
   }
   boots(x: number, y: number, z: number, yaw = 0) {
@@ -840,7 +773,7 @@ export class Kit {
     for (let i = 0; i < n; i++) {
       const p = (t: number, dy: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - dy, a[2] + (b[2] - a[2]) * t];
       this.m.quad(
-        p(i / n, h), p((i + 1) / n, h), p((i + 1) / n, 0), p(i / n, 0), { ...cloth, sway: false, tint: color },
+        p(i / n, h), p((i + 1) / n, h), p((i + 1) / n, 0), p(i / n, 0), { ...cloth, tint: color },
         cut(name)
       );
     }

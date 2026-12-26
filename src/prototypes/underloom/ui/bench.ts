@@ -8,10 +8,10 @@ import type { Game, Knob, Species } from '../game/types';
 import type { Loom } from '../game/game';
 import { makeTuning } from '../game/tuning';
 import { giveNotion, notions } from '../sim/notions';
-import { slider, toggle } from './menu';
+import { slider, toggle } from './fields';
 import { button, clean } from './parts';
 
-const names: Record<Species, string> = { nib: 'Nib', shuttlejaw: 'Shuttlejaw', snips: 'Snips', heddle: 'Heddle', beadle: 'Beadle' };
+const names: Partial<Record<Species, string>> = { nib: 'Nib', shuttlejaw: 'Shuttlejaw', snips: 'Snips', heddle: 'Heddle', beadle: 'Beadle' };
 const groups: Record<string, string> = {
   move: 'Running',
   jump: 'Jumping',
@@ -141,7 +141,7 @@ export function makeBench(host: HTMLElement, game: Game, changed: (open: boolean
 
     const say = h('p', { class: 'ul-note', role: 'status' });
     const animals = (Object.keys(names) as Species[]).map((s) => {
-      const b = button(names[s], async () => {
+      const b = button(names[s]!, async () => {
         setBusy(b, true);
         try {
           await spawn(game, s, ahead(s === 'heddle' ? 9 : 5));

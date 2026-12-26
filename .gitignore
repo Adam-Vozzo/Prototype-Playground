@@ -5,3 +5,6 @@ dist
 __pycache__
 *.pyc
 docs/ecosystem-world/captures/
+out/
+road.json
+road.txt

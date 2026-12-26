@@ -27,7 +27,10 @@ export interface Me {
   ride: Mover | null;
   /** Rising on a jump whose height the player still controls. */
   rising: boolean;
-  airJumps: number;
+  /** Turns on the bias left before the next foothold: player/turn.ts. */
+  turns: number;
+  /** Speed the last of them went off at, until it is only a run again; 0 when it is. */
+  flung: number;
   airDash: boolean;
   /** Highest point since leaving the ground. */
   peak: number;
@@ -41,8 +44,14 @@ export interface Me {
   /** Speed multiplier while attacking, carrying, wading... rebuilt every step. */
   slow: number;
   safe: { pos: V3; yaw: number };
+  /** The wind here, or the current, m/s: player/weather.ts, with what is worn already allowed for. */
+  flow: V3;
   to(move: Move): void;
   notion(id: string): number;
+  /** Has this stitch been learned? The ids are in world/plan/stitches.ts. */
+  knows(id: string): boolean;
+  /** Tried something not learned yet: the hand goes to where it would be, and finds nothing. */
+  fumble(id: string, to?: V3 | null): void;
   /** Turn the body toward a heading. */
   face(yaw: number, dt: number, rate?: number): void;
   noise(radius: number, kind: string): void;

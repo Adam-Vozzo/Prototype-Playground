@@ -1,0 +1,128 @@
+import type { RegionPlan } from '../types';
+
+const cards: RegionPlan = {
+  id: 'cards',
+  title: 'The Cards',
+  subtitle: 'What happens next',
+  palette: 'cards',
+  music: 'cards',
+  tint: 0xd8c39a,
+  rule: 'It is written down. Rooms run on punched cards: what moved once will move again in the same order, and a hole is always for something.',
+  was: 'Copyists, who punched what the Reader read, and were the only people in the world never surprised. They went home on the day there was one card left. The Deckles were the margins.',
+  mood: 'A card falling, somewhere, about every nine seconds. Sepia black, and white light in rows of dots.',
+  flip: '#reader: the pattern stops being read. In index, canyon, holes, press and chain the platforms, presses and light bridges come off their beat and obey you instead: strike a card and it plays.',
+  sees: ['canyon: the Creel, straight down between the leaves', 'stormdoor: the Crown and its weather, south', 'index: the Harness\'s windows, south and up'],
+  box: { min: [-90, 120, -260], max: [90, 240, -90] },
+  rooms: {
+    ear: {
+      name: 'The Ear', role: 'way', mins: 3, secs: 12,
+      idea: 'A spiral made of card, that you walk into the way a sound does. Whatever you do on the way in, you hear it played back further on.',
+      life: { chorister: 1 },
+    },
+    canyon: {
+      name: 'Pasteboard Canyon', role: 'way', mins: 5, secs: 20,
+      idea: 'Cards forty metres tall, hung edge-on. From in front, walls; from the side, nothing at all. The same is true of what lives here.',
+      items: [{ id: 'ca-lint-1', kind: 'lint', what: 90, needs: 'bias|bell' }],
+      life: { deckle: 2 },
+    },
+    index: {
+      name: 'The Index', role: 'hub', mins: 6, secs: 18,
+      idea: 'A round room of small drawers, millions. Everything is in it under what it will do. The drawer with your name is there, and empty, and very slightly open.',
+      stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
+      items: [{ id: 'ca-patch-index', kind: 'patch', needs: 'toll' }],
+      life: { punch: 2 },
+    },
+    copyists: {
+      name: 'The Copyists\' Dormitory', role: 'rest', mins: 6, secs: 10, bed: 'copyists',
+      idea: 'Identical beds, identically unmade. Quillon has taken the one by the window and has stopped writing things down, because it already is.',
+      stands: { quillon: 'By the window.' },
+      items: [{ id: 'ca-page-copy', kind: 'page', what: 'copyists' }],
+    },
+    press: {
+      name: 'The Press', role: 'test', mins: 5, secs: 16,
+      idea: 'A floor that is stamped, in rows, to a card you can read on the wall if you stop and read it.',
+      items: [{ id: 'ca-notion-metro', kind: 'notion', what: 'metronome' }],
+      life: { punch: 4 },
+    },
+    holes: {
+      name: 'The Hall of Holes', role: 'test', mins: 6, secs: 16,
+      idea: 'Light through punched card falls as a floor of white squares, and holds. Turn the lamp, change the card, and lay your own road.',
+      items: [{ id: 'ca-spool-holes', kind: 'spool' }],
+    },
+    lacestair: {
+      name: 'The Laced Stair', role: 'shaft', mins: 5, secs: 20, bed: 'laces',
+      idea: 'Cards laced edge to edge, passing up through the roof one leaf at a time. Step on as they come by; they are not going to wait.',
+      life: { deckle: 1, punch: 1 },
+    },
+    yard: {
+      name: 'Deckle Yard', role: 'fight', mins: 5, secs: 16, open: true,
+      idea: 'Offcuts, folding themselves up into something with a jaw. Keep walking round them. They only have two sides.',
+      items: [{ id: 'ca-notion-tape', kind: 'notion', what: 'tape' }],
+      life: { deckle: 4 },
+    },
+    chain: {
+      name: 'The Chain Drive', role: 'way', mins: 4, secs: 16,
+      idea: 'What turns the cards: a chain with links you can stand in, going round a wheel you cannot see the top of.',
+      life: { punch: 2, snips: 2 },
+    },
+    misfile: {
+      name: 'Misfiled', role: 'secret', mins: 4, secs: 12,
+      idea: 'A room that is not in the index. In it, everyone who was let off: cards with a corner turned down, by somebody who was sorry.',
+      items: [
+        { id: 'ca-pin-misfile', kind: 'pin', needs: '#reader' },
+        { id: 'ca-page-misfile', kind: 'page', what: 'misfile', needs: '#reader' },
+      ],
+    },
+    blanks: {
+      name: 'The Blanks', role: 'story', mins: 5, secs: 12, bed: 'blanks',
+      idea: 'White card to the ceiling, never punched. This is what was coming. You can hear your own heart, and it isn\'t on any of them.',
+      items: [{ id: 'ca-page-blanks', kind: 'page', what: 'blanks' }],
+    },
+    reading: {
+      name: 'The Reading', role: 'boss', mins: 3, secs: 10,
+      idea: 'Something thin and very old with a card in each of its hands, reading you out loud half a second before you do it.',
+      stands: { quillon: 'Near the way in, out of the fight.' },
+      events: [{ flag: '#reader', what: 'Boss and fourth Hand: the Reader. It answers whatever you did last time, so never do anything twice. When it runs out of cards it has to look at you. Gives up a stay, and is frightened, and then not.', needs: 'catch|bell|toll', mins: 12 },
+        // asked for, never pressed on you; the prize is a knot, worn on the smock and used at the last row
+        { flag: '#reader-again', what: 'The Reader has thrown the cards away and wants to be surprised. It learns nothing and guesses everything, and it laughs when it is wrong.', needs: '#reader+unpick', mins: 9 }],
+      items: [{ id: 'ca-pocket-read', kind: 'pocket', needs: '#reader' }],
+    },
+    lastcard: {
+      name: 'The Last Card', role: 'story', mins: 5, secs: 10,
+      idea: 'One card, in a frame. It has a single hole in it, in the middle, the shape of a pair of scissors. The back is blank, and nobody had looked.',
+      items: [{ id: 'unpick', kind: 'stitch', what: 'unpick', needs: '#reader' }],
+    },
+    stormdoor: {
+      name: 'The Storm Door', role: 'way', mins: 3, secs: 12,
+      idea: 'Cards swollen with damp and a door that bangs. On the other side of it there is, of all things, weather.',
+      items: [{ id: 'ca-lint-2', kind: 'lint', what: 110 }],
+      life: { snips: 2 },
+    },
+    chute: {
+      name: 'The Waste Chute', role: 'way', mins: 3, secs: 12,
+      idea: 'Where the holes went. A slide of white dots, three hundred metres long, out over the Creel. You come out like confetti.',
+    },
+  },
+  doors: [
+    { id: 'ca-lock', a: 'harness.cardlock', b: 'ear', kind: 'seal', needs: 'toll', looks: 'A door with no handle and a bell for an ear.' },
+    { id: 'ca-1', a: 'ear', b: 'canyon', kind: 'arch', needs: 'ladder|catch', back: '', looks: 'Two cards face to face, forty metres up, and the way on is over the top.' },
+    { id: 'ca-2', a: 'canyon', b: 'index', kind: 'shutter' },
+    { id: 'ca-3', a: 'index', b: 'copyists', kind: 'shutter' },
+    { id: 'ca-4', a: 'index', b: 'press', kind: 'shutter' },
+    { id: 'ca-5', a: 'index', b: 'holes', kind: 'shutter' },
+    { id: 'ca-6', a: 'press', b: 'yard', kind: 'arch' },
+    { id: 'ca-7', a: 'yard', b: 'canyon', kind: 'latch', from: 'yard' },
+    { id: 'ca-8', a: 'holes', b: 'lacestair', kind: 'arch', needs: 'ladder|bell' },
+    { id: 'ca-9', a: 'press', b: 'chain', kind: 'shutter', needs: 'toll', looks: 'A glass inspection door, wired.' },
+    { id: 'ca-10', a: 'chain', b: 'lacestair', kind: 'arch', needs: 'catch' },
+    { id: 'ca-11', a: 'lacestair', b: 'blanks', kind: 'arch', needs: 'wick|toll', looks: 'A glass door sealed with the copyists\' red wax, a hand thick, with every one of their thumbs in it. Wax melts, and glass breaks for the right note.' },
+    { id: 'ca-12', a: 'blanks', b: 'reading', kind: 'shutter', looks: 'A white door. It opens as you decide to open it.' },
+    { id: 'ca-13', a: 'reading', b: 'lastcard', kind: 'seal', needs: '#reader' },
+    { id: 'ca-14', a: 'lastcard', b: 'index', kind: 'latch', from: 'lastcard', looks: 'The drawer with your name on it.' },
+    { id: 'ca-15', a: 'chain', b: 'stormdoor', kind: 'shutter' },
+    { id: 'ca-16', a: 'index', b: 'misfile', kind: 'seal', needs: 'unpick', looks: 'A stretch of drawers sewn over in red.' },
+    { id: 'ca-17', a: 'lastcard', b: 'chute', kind: 'arch', needs: 'unpick', back: '' },
+    { id: 'ca-chute', a: 'chute', b: 'creel.highracks', kind: 'drop', looks: 'A flap in the ceiling that sometimes drops a white dot on your head.' },
+  ],
+};
+export default cards;

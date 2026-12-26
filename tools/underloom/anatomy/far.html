@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- The outside of the world by itself, without the game: what world/vistas.ts makes, in front of look/sky.ts.
+     node tools/underloom/shot.mjs --page "tools/underloom/anatomy/far.html#cam=-64,-14,10&look=0,0,0&mood=thrums" --wait 9000 then --out a.png
+     cam, look: world metres; several with |. real: rooms to leave out, by comma, the first is the hero's. fog: near,far. pink: paint the background pink. fov. -->
+<meta charset="utf-8" />
+<style>html,body{margin:0;background:#111;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%;image-rendering:pixelated}pre{position:fixed;left:4px;bottom:2px;margin:0;font:11px monospace;color:#fff}</style>
+<canvas></canvas>
+<pre></pre>
+<script type="module">
+  import * as T from 'three';
+  import { regions } from '/src/prototypes/underloom/world/plan/index.ts';
+  import { Atlas } from '/src/prototypes/underloom/world/atlas.ts';
+  import { makeOutside, sketch } from '/src/prototypes/underloom/world/vistas.ts';
+  import { palettes } from '/src/prototypes/underloom/areas/palettes.ts';
+  import { air, setAir } from '/src/prototypes/underloom/look/air.ts';
+  import { makeSky } from '/src/prototypes/underloom/look/sky.ts';
+  import { texture } from '/src/prototypes/underloom/look/paint.ts';
+  import { sheetNames } from '/src/prototypes/underloom/world/vistas/brush.ts';
+  const q = new URLSearchParams(location.hash.slice(1)),
+    say = document.querySelector('pre'),
+    cams = (q.get('cam') ?? '-64,-14,10').split('|'),
+    looks = (q.get('look') ?? '0,0,0').split('|'),
+    W = +(q.get('w') ?? 960), H = +(q.get('h') ?? 540),
+    cols = cams.length > 1 ? 2 : 1, rows = Math.ceil(cams.length / cols),
+    mood = palettes[q.get('mood') ?? 'thrums'],
+    fog = (q.get('fog') ?? '').split(',').map(Number);
+  onerror = (e) => (say.textContent += e);
+  onunhandledrejection = (e) => (say.textContent += e.reason?.stack ?? e.reason);
+  for (const n of sheetNames) texture(n);
+  const canvas = document.querySelector('canvas'),
+    r = new T.WebGLRenderer({ canvas, preserveDrawingBuffer: true, antialias: false }),
+    scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(+(q.get('fov') ?? 60), W / H, 0.08, 900),
+    atlas = new Atlas(regions);
+  r.setSize(W * cols, H * rows, false);
+  r.info.autoReset = false;
+  setAir(mood);
+  air.uFogRange.value.set(fog[0] || (mood.vista ?? [20, 620])[0], fog[1] || (mood.vista ?? [20, 620])[1]);
+  air.uLow.value.y *= 0.2;
+  const sky = makeSky();
+  sky.set?.(mood);
+  scene.add(sky.mesh ?? sky);
+  let t = performance.now(), worst = 0, steps = 0, all = 0;
+  const g = makeOutside(null, atlas);
+  let s;
+  do { const a = performance.now(); s = g.next(); const d = performance.now() - a; worst = Math.max(worst, d); all += d; steps++; } while (!s.done);
+  const o = s.value;
+  scene.add(o.group);
+  const real = (q.get('real') ?? '').split(',').filter(Boolean);
+  o.real(new Set(real), real[0] ?? '');
+  o.update(0, camera, mood);
+  r.setScissorTest(true);
+  r.autoClear = false;
+  air.uTime.value = 3;
+  cams.forEach((c, i) => {
+    camera.position.fromArray(c.split(',').map(Number));
+    camera.lookAt(...(looks[i] ?? looks[0]).split(',').map(Number));
+    camera.updateMatrixWorld();
+    sky.update(camera);
+    const x = (i % cols) * W, y = (rows - 1 - ((i / cols) | 0)) * H;
+    r.setViewport(x, y, W, H);
+    r.setScissor(x, y, W, H);
+    r.setClearColor(0xff30c0);
+    r.clear();
+    if (q.has('pink')) (sky.mesh ?? sky).visible = false;
+    r.render(scene, camera);
+  });
+  say.textContent += `${r.info.render.triangles / cams.length} triangles, ${r.info.render.calls / cams.length} draws; built in ${all.toFixed(0)} ms, ${steps} steps, worst ${worst.toFixed(1)}`;
+</script>

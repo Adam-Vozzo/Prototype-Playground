@@ -1,0 +1,545 @@
+/**
+ * The Old Kite: a storm with a tail. It has hold of something in both feet, and it thinks that it is an egg. There is still a string on it,
+ * with a brass key on the end, and nobody holding.
+ *
+ * Arena: open slates, level, 18 m from middle to edge, nothing over it for 26 m. The arm it sits on lies flush with them.
+ *   'kite'   where it sits, its head the way it faces
+ * The lightning goes for the hero, unless the hero is standing by a better thing: the key, and then it goes up the string. When the Kite sits
+ * down at last, the best thing to be standing on is the Kite. Its chick can end this: once `save.flags['kite:chick']` is set (somebody has
+ * heard it in the Slate Field), a Small Toll near the Old Kite is all it was waiting for.
+ */
+import * as T from 'three';
+import type { Coat, Mason, P } from '../areas/mason';
+import type { Joint } from '../fauna/rigs/kit';
+import { thing } from '../game/registry';
+import type { Entity, V3 } from '../game/types';
+import { air, calm } from '../look/air';
+import { away, Cord, piece, Rope, Wave } from './bits';
+import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
+
+const cloth = (tint: number, more: Coat = {}) => ({ tex: 'stormcloth', tint, cell: 3, solid: false, double: true, ...more }) as const satisfies Coat,
+  spar = { tex: 'rainwood', tint: 0xb9a184, cell: 99, solid: false } as const satisfies Coat,
+  brass = { tex: 'plain', tint: 0xe0a83c, cell: 99, solid: false } as const satisfies Coat,
+  iron = { tex: 'plain', tint: 0x3a3f4c, cell: 99, solid: false } as const satisfies Coat,
+  plain = (tint: number, glow = 0) => ({ tex: 'plain', tint, cell: 99, solid: false, double: true, glow }) as const satisfies Coat,
+  string = { tex: 'twist', tint: 0xe8dcc0, cell: 99, solid: false } as const satisfies Coat;
+const mix = (a: number, b: number, k: number) => a + (b - a) * k,
+  ease = (k: number) => k * k * (3 - 2 * k);
+/** Its back above the slates when it lies on them, how wide the tent of it is, how high it flies and how far from the middle. */
+const LIES = 1.75,
+  TENT = 5.4,
+  FLIES = 8,
+  ROUND = 9;
+const SIDES = [1, -1] as const;
+
+interface Pose {
+  lift: number;
+  bend: number;
+  pitch: number;
+  roll: number;
+  nod: number;
+  look: number;
+}
+/** Lying down: a tent. */
+const FLAT: Pose = { lift: -0.4, bend: 0.3, pitch: 0, roll: 0, nod: 0.35, look: 0 };
+
+function its(m: Mason, group: T.Object3D) {
+  const frame = new T.Group(),
+    pivot = (at: P, parent: T.Object3D = frame) => {
+      const o = new T.Group();
+      o.position.set(...at);
+      parent.add(o);
+      return o;
+    },
+    hang = (build: () => void, on: T.Object3D) => {
+      const q = piece(m, build);
+      q.node.position.set(0, 0, 0);
+      on.add(q.node);
+      return q;
+    },
+    eye = (s: number) => {
+      const disc = (y: number, r: number, tint: number, glow = 0) => m.poly(Array.from({ length: 12 }, (_, i): P => [s * 0.62 + Math.cos(i * 0.5236) * r, y, 0.7 + Math.sin(i * 0.5236) * r]), plain(tint, glow));
+      disc(0.04, 0.5, 0xf4efdf);
+      disc(0.06, 0.3, 0xe9a13c);
+      disc(0.08, 0.15, 0x14161e);
+      disc(-0.04, 0.5, 0xf4efdf);
+      disc(-0.06, 0.3, 0xe9a13c);
+      disc(-0.08, 0.15, 0x14161e);
+    };
+  // The middle of it, a spine, and a patch or two.
+  const middle_ = hang(() => {
+    m.poly([[-1, 0, 3], [1, 0, 3], [1, 0, -3.6], [0, 0, -4.6], [-1, 0, -3.6]], cloth(0x6f7f98));
+    m.quad([-0.6, 0.03, 0.4], [0.7, 0.03, 0.5], [0.6, 0.03, -1], [-0.7, 0.03, -0.9], cloth(0xc3b48c));
+    m.bar([0, 0.06, 4], [0, 0.06, -4.6], 0.12, spar, 6, 0.07);
+    m.bar([-1, 0.06, 1.2], [1, 0.06, 1.2], 0.11, spar, 6);
+    // The knot that everything is tied to.
+    m.lathe(0, 0.02, 0.1, [[0, 0.3], [0.2, 0.5], [0.45, 0.34], [0.56, 0]], 9, { ...string, tint: 0xd8402c });
+    // Two feet, like meat hooks.
+    for (const s of SIDES) m.bar([s * 0.6, 0, -0.6], [s * 0.7, -0.9, -0.3], 0.12, iron, 6, 0.09), m.bar([s * 0.7, -0.9, -0.3], [s * 0.72, -1.3, 0.25], 0.1, iron, 6, 0.03), m.bar([s * 0.7, -0.9, -0.3], [s * 0.4, -1.25, -0.5], 0.09, iron, 6, 0.03);
+  }, frame);
+  const neck = pivot([0, 0, 2.9]);
+  hang(() => {
+    m.poly([[-1, 0, 0], [-1.25, 0, 0.8], [0, 0, 2.6], [1.25, 0, 0.8], [1, 0, 0]], cloth(0x9fb0c4));
+    m.poly([[-0.42, -0.02, 1.6], [0, 0.3, 1.9], [0.42, -0.02, 1.6], [0, -0.25, 3.3]], plain(0xe9b44c));
+    m.poly([[-0.42, -0.02, 1.6], [0, -0.25, 3.3], [0.42, -0.02, 1.6], [0, -0.32, 1.7]], plain(0xb87e2e));
+    for (const s of SIDES) eye(s);
+  }, neck);
+  const wings = SIDES.map((s) => {
+    const x = (list: [number, number][]): P[] => list.map(([a, z]): P => [s * a, 0, z]),
+      inner = pivot([s, 0, 0]),
+      outer = pivot([s * 3, 0, 0], inner);
+    hang(() => {
+      m.poly(x([[0, 3], [3, 1.7], [3, -2], [0, -3.6]]), cloth(0x59677f));
+      m.poly(x([[1.1, 1.3], [2.5, 0.9], [2.4, -0.9], [1, -0.7]]).map(([a, , z]): P => [a, 0.03, z]), cloth(0x8c6a6a));
+      m.bar([0, 0.05, 1.2], [s * 3, 0.05, 0.6], 0.1, spar, 6, 0.08);
+      m.bar([0, 0.05, 3], [s * 3, 0.05, 1.7], 0.07, spar, 5);
+    }, inner);
+    hang(() => {
+      m.poly(x([[0, 1.7], [3.4, -0.5], [2.6, -1.5], [2, -1.2], [1.2, -2.3], [0, -2]]), cloth(0x76869e));
+      m.bar([0, 0.05, 0.6], [s * 3.3, 0.05, -0.5], 0.08, spar, 6, 0.04);
+      m.bar([0, 0.05, 1.7], [s * 3.4, 0.05, -0.5], 0.07, spar, 5, 0.04);
+    }, outer);
+    return { s, inner, outer };
+  });
+  // A tail with bows on, as anybody would draw it.
+  const joints = Array.from({ length: 9 }, () => ({ o: new T.Object3D() })) as unknown as Joint[],
+    tail = new Rope(joints, 1),
+    bits = Array.from({ length: 9 }, () => new Cord(m, string, 0.045, 1, 1)),
+    bows = Array.from({ length: 8 }, (_, i) =>
+      piece(m, () => {
+        const c = plain([0xd8402c, 0xf0e6cc, 0xe9b44c][i % 3]),
+          w = 0.72 - i * 0.03;
+        for (const s of SIDES) m.poly([[0, 0, 0], [s * w, 0.34, 0.05], [s * w * 0.86, 0, 0], [s * w, -0.34, -0.05]], c);
+        m.lathe(0, -0.1, 0, [[0, 0.05], [0.1, 0.12], [0.2, 0.05]], 6, c);
+      }),
+    );
+  tail.pull = 7;
+  tail.drag = 1.1;
+  group.add(frame);
+  frame.rotation.order = 'YXZ';
+  const now: Pose = { ...FLAT },
+    root = new T.Vector3(),
+    a = new T.Vector3();
+  return {
+    frame,
+    tail,
+    skin: middle_.skin,
+    step(dt: number, at: V3, yaw: number, want: Partial<Pose>, quick: number, floor: number) {
+      const d = damp(quick, dt);
+      for (const k of Object.keys(now) as (keyof Pose)[]) now[k] += ((want[k] ?? FLAT[k]) - now[k]) * d;
+      frame.position.copy(at).y += LIES;
+      frame.rotation.set(-now.pitch, yaw, now.roll);
+      neck.rotation.set(now.nod, now.look, 0);
+      for (const w of wings) (w.inner.rotation.z = w.s * now.lift), (w.outer.rotation.z = w.s * now.bend);
+      frame.updateMatrixWorld(true);
+      root.set(0, 0, -4.5).applyMatrix4(frame.matrixWorld);
+      tail.step(dt, root, floor + 0.12);
+      bits.forEach((c, i) => c.set(tail.P[i], tail.P[i + 1]));
+      bows.forEach((b, i) => {
+        b.node.position.copy(tail.P[i + 1]);
+        a.copy(tail.P[i + 1]).sub(tail.P[i]);
+        b.node.rotation.set(0, Math.atan2(a.x, a.z), 0);
+      });
+    },
+    dispose() {
+      frame.removeFromParent();
+      away(...bows);
+      for (const c of bits) c.dispose();
+    },
+  };
+}
+const theKey = (m: Mason) =>
+  piece(m, () => {
+    // Lying down, its bow towards the string.
+    for (let i = 0; i < 10; i++) {
+      const p = (n: number): P => [Math.cos(n * 0.6283) * 0.42, 0.14, 0.75 + Math.sin(n * 0.6283) * 0.42];
+      m.bar(p(i), p(i + 1), 0.12, brass, 6);
+    }
+    m.bar([0, 0.14, 0.36], [0, 0.14, -1.05], 0.11, brass, 8);
+    m.box(0.26, 0.05, -0.92, 0.42, 0.18, 0.16, brass);
+    m.box(0.22, 0.05, -0.62, 0.34, 0.18, 0.16, brass);
+  });
+
+async function make(f: Fight): Promise<Body> {
+  const { ring, game } = f,
+    { m } = ring,
+    home = middle(ring, 'kite'),
+    it = its(m, game.scene as unknown as T.Object3D),
+    key = theKey(m),
+    line = new Cord(m, string, 0.05, 16, 10),
+    wave = new Wave(m, plain(0xb9c6d8)),
+    hot = new Wave(m, plain(0xcfe8ff, 1)),
+    // What there is to walk on when it is down.
+    tent = m.part(() => m.lathe(0, 0, 0, [[0, TENT], [0.1, TENT], [LIES - 0.06, 1.15], [LIES - 0.02, 0]], 12, { tex: 'stormcloth', tint: 0x59677f, cell: 3, solid: 'cloth' }), true),
+    bolts = [0, 1].map((n) =>
+      piece(m, () => {
+        let x = 0,
+          z = 0;
+        for (let i = 0; i < 13; i++) {
+          const y = i * 2,
+            u = Math.sin(i * 2.3 + n * 4) * 0.7 + Math.sin(i * 5.1 + n) * 0.4,
+            w = Math.cos(i * 1.9 + n * 2) * 0.6;
+          m.bar([x, y, z], [u, y + 2, w], 0.12 + i * 0.012, plain(0xf2f8ff, 1), 5);
+          if (i % 4 === 2) m.bar([u, y + 2, w], [u + (n ? 1.6 : -1.4), y + 0.6, w + 1], 0.06, plain(0xbfe0ff, 1), 4, 0.01);
+          [x, z] = [u, w];
+        }
+      }),
+    ),
+    spots = { core: new T.Object3D(), knot: new T.Object3D(), head: new T.Object3D() },
+    pos = new T.Vector3(),
+    from = new T.Vector3(),
+    keyAt = new T.Vector3(),
+    v = new T.Vector3(),
+    w = new T.Vector3();
+  m.place(tent, 0, 0, 0);
+  tent.node.rotation.set(0, 0, 0);
+  let time = 0,
+    high = 0,
+    wasHigh = 0,
+    out = 0,
+    round = 1,
+    /** 0..1 lying on the slates, so that it can be walked on. */
+    lies = 1,
+    flash = 9,
+    listens = 0,
+    lit = false,
+    base = f.floor;
+  game.scene.add(...Object.values(spots));
+  const sits = () => f.phase === 2,
+    /** Is the hero on its back? */
+    aboard = () => lies > 0.9 && f.hero.pos.y > base + 0.35 && Math.hypot(f.hero.pos.x - pos.x, f.hero.pos.z - pos.z) < TENT,
+    /** How high the tent of it is, so far from its middle. */
+    tentAt = (r: number) => (LIES - 0.05) * clamp((TENT - r) / (TENT - 1.15)),
+    struckIt = () => {
+      // Up the string, or straight in at the knot. Its own lightning.
+      game.fx.burst('spark', v.copy(pos).setY(pos.y + LIES), { count: 40, speed: 11 });
+      f.shake(1);
+      game.hitstop(0.12);
+      f.wound(50);
+      f.down(sits() ? 4 : 5.4);
+    };
+  const core = f.part({ name: 'body', on: spots.core, radius: 1.5, height: 1.5, lock: true, pogo: true, shade: 3.4 });
+  core.skin = it.skin;
+  core.focus = (o) => o.copy(spots.core.position).setY(Math.min(spots.core.position.y, base + 5));
+  f.part({ name: 'knot', on: spots.knot, radius: 0.5, height: 0.9, pogo: true, live: () => high < 1, soft: () => (f.open ? 1 : 0.75) });
+  f.part({ name: 'head', on: spots.head, radius: 0.9, height: 1.2, pogo: true, live: () => high < 1, soft: () => (f.open ? 1 : 0.4) });
+  const offs = game.bus.on('toll', ({ at, call }) => {
+    if (!call || at.distanceTo(pos) > 26) return;
+    // It has been waiting for that note for a long time.
+    if (game.save.flags['kite:chick'] && (f.on || f.stage === 'asleep')) f.hear(), f.stage === 'asleep' && f.settle();
+    else listens = 1.6;
+  });
+
+  return {
+    core,
+    /** By the key, for the bots; and there they wait for the lightning to make up its mind. */
+    stand: (o) => (sits() ? null : o.copy(keyAt).setY(base)),
+    baits: (id) => /^bolt/.test(id) && !sits() && f.stage === 'warn',
+    roam(dt) {
+      if (sits()) {
+        f.yaw += clamp(turnTo(f.yaw, Math.atan2(f.hero.pos.x - f.at.x, f.hero.pos.z - f.at.z)), -0.5 * dt, 0.5 * dt) * (aboard() ? 0 : 1);
+        return lies > 0.9;
+      }
+      const a = Math.atan2(f.at.x - home.at.x, f.at.z - home.at.z) + round * 0.7 * dt;
+      v.set(home.at.x + Math.sin(a) * ROUND, 0, home.at.z + Math.cos(a) * ROUND).sub(f.at).setY(0);
+      const step = Math.min(v.length(), 8 * dt);
+      if (step > 1e-4) f.at.addScaledVector(v.normalize(), step);
+      f.yaw += turnTo(f.yaw, a + (round * Math.PI) / 2) * damp(3, dt);
+      return high > FLIES - 2.5;
+    },
+    next(could) {
+      if (!sits()) return null;
+      const fit = could.filter((id) => (aboard() ? id !== 'lash' : id !== 'shrug' && id !== 'clap') && id !== f.id);
+      return fit.length ? fit[Math.floor(f.rand() * fit.length)] : null;
+    },
+    warns(id) {
+      from.copy(pos);
+      wasHigh = high;
+      // On the slates or on its back: a ridge is as high as it is from where one stands.
+      f.floor = aboard() ? f.hero.pos.y : base;
+      if (id === 'pass' || id === 'trail') round = -round;
+    },
+    lands(id) {
+      if (/^bolt/.test(id)) {
+        flash = 0;
+        bolts.forEach((b) => (b.node.position.copy(f.aim).setY(base), b.node.rotation.set(0, f.rand() * 6.28, 0)));
+        game.sound.play('thunder', f.aim);
+        f.shake(0.6, f.aim);
+        game.fx.burst('spark', v.copy(f.aim).setY(base + 0.3), { count: 22, speed: 8 });
+        if (sits() ? Math.hypot(f.aim.x - pos.x, f.aim.z - pos.z) < TENT - 0.6 : Math.hypot(f.aim.x - keyAt.x, f.aim.z - keyAt.z) < 2.7) struckIt();
+      } else if (id === 'stoop') f.shake(0.6, f.aim), game.fx.burst('dust', f.aim, { count: 22, speed: 7 });
+      else if (id === 'clap') f.shake(0.5), game.fx.burst('lint', v.copy(pos).setY(pos.y + 3), { count: 16, speed: 7 });
+      else if (id === 'peck') game.fx.burst('dust', v.copy(f.aim).setY(f.floor), { count: 8, speed: 3 });
+    },
+    spent(id) {
+      if (id === 'stoop') f.at.set(f.aim.x, f.at.y, f.aim.z);
+      if (id === 'pass' || id === 'trail') {
+        f.within(f.at.set(f.at.x + Math.sin(f.way) * 26, f.at.y, f.at.z + Math.cos(f.way) * 26), ROUND);
+        out = 0;
+      }
+    },
+    turns(phase) {
+      from.copy(pos);
+      round = f.rand() < 0.5 ? 1 : -1;
+      f.floor = base;
+      if (phase === 1) game.sound.play('line-taut', keyAt);
+    },
+    update(dt) {
+      time += dt;
+      const { stage, id, k, t, dur } = f,
+        warn = stage === 'warn',
+        blow = stage === 'blow',
+        busy = warn || blow,
+        spent = stage === 'spent',
+        p = ease(clamp(k * 1.4)),
+        gone = /^(ends|settles|over)$/.test(stage),
+        want: Partial<Pose> = {};
+      let quick = 7,
+        up = gone ? 30 : stage === 'asleep' || stage === 'down' || sits() ? 0 : FLIES,
+        climb = 1.7,
+        yaw = f.yaw,
+        glide = false;
+      if (stage !== 'warn' && stage !== 'blow') f.floor = base;
+      out = 0;
+
+      if (stage === 'asleep') Object.assign(want, { nod: 0.5, lift: -0.42, bend: 0.32, roll: 0.012 * Math.sin(time * 0.9) });
+      else if (stage === 'wakes') {
+        // Its head goes round first, all the way, to see who has the string.
+        if (k < 0.35) (up = 0), Object.assign(want, { nod: -0.2, look: Math.sin(k * 17) * 0.8 });
+        else (glide = true), (climb = 2.6);
+      } else if (id === 'stoop' && busy) {
+        const sure = f.move.sure ?? 0.5,
+          j = clamp((t - (dur - sure)) / sure);
+        if (warn && j <= 0) {
+          const q = ease(clamp(t / (dur - sure) / 0.85));
+          v.lerpVectors(from, f.aim, q);
+          f.at.set(v.x, f.at.y, v.z);
+          high = mix(wasHigh, FLIES + 2, q);
+          f.yaw += turnTo(f.yaw, Math.atan2(f.hero.pos.x - from.x, f.hero.pos.z - from.z)) * damp(3, dt);
+          f.way = f.yaw;
+          Object.assign(want, { lift: 0.25, bend: 0.2, pitch: 0.4 * q, nod: 0.5 });
+        } else {
+          f.at.set(f.aim.x, f.at.y, f.aim.z);
+          high = warn ? (FLIES + 2) * (1 - j * j) : 0;
+          quick = 16;
+          Object.assign(want, { lift: 0.75, bend: 0.4, pitch: 0.1, nod: 0.3 });
+        }
+        if (warn) f.omen(f.aim, mix(1, 2.6, clamp(k * 1.2)), k);
+      } else if (id === 'stoop' && spent) {
+        // Both feet through the slates.
+        if (k < 0.82) (up = 0), Object.assign(want, { roll: 0.06 * Math.sin(time * 17), nod: 0.1 });
+      } else if ((id === 'pass' || id === 'trail') && busy) {
+        out = blow ? 26 * k : -2 * p;
+        const flat = id === 'pass',
+          low = flat ? -0.3 : 3.2,
+          // Down to the height of a hat, and flat; or up on its tail.
+          poise = flat ? 2.1 : 5.4;
+        high = warn ? mix(wasHigh, poise, p) : k < 0.2 ? mix(poise, low, ease(k / 0.2)) : k < 0.75 ? low : mix(low, 6, ease((k - 0.75) / 0.25));
+        f.yaw += turnTo(f.yaw, f.way) * damp(7, dt);
+        yaw = f.yaw;
+        Object.assign(want, flat || blow ? { lift: 0.04, bend: 0.02, nod: 0.05, pitch: warn ? 0.12 * p : 0 } : { lift: 0.5 * p, bend: 0.35, nod: 0.5 * p, pitch: -0.42 * p });
+      } else if (id === 'swing' && (busy || spent)) {
+        // Hangs there and swings what is on the end of the string.
+        up = 5.6;
+        climb = 4;
+        Object.assign(want, { lift: 0.2 + 0.06 * Math.sin(time * 9), bend: 0.15, pitch: 0.25, roll: 0.14 * Math.sin(time * 6) });
+      } else if (/^bolt/.test(id) && busy && !sits()) (glide = true), (want.pitch = 0.2);
+
+      if (sits() && !gone && stage !== 'turns') {
+        if (stage === 'roam' || spent) Object.assign(want, { roll: 0.015 * Math.sin(time * 1.4), nod: 0.2 });
+        if (id === 'clap' && busy) (quick = blow ? 30 : 8), Object.assign(want, warn ? { lift: 1.15 * p - 0.4 * (1 - p), bend: 0.25, nod: 0.3 } : { lift: 1.52, bend: 0.1, nod: 0.3 });
+        else if (id === 'shrug' && busy) (quick = 20), Object.assign(want, warn ? { roll: 0.05 * Math.sin(time * 32) * p, pitch: -0.04 * p, nod: 0.6 * p } : { pitch: 0.05, nod: -0.3 });
+        else if (id === 'peck' && busy) {
+          // Its head comes round over its own shoulder.
+          const side = clamp(turnTo(f.yaw, Math.atan2(f.aim.x - pos.x, f.aim.z - pos.z)), -2.5, 2.5);
+          quick = blow ? 30 : 9;
+          Object.assign(want, { look: side, nod: warn ? -0.9 * p : 0.55 });
+        } else if (/^bolt/.test(id) && busy) want.nod = -0.5;
+      }
+      if (stage === 'down') {
+        climb = 7;
+        Object.assign(want, { roll: 0.1 * Math.sin(time * 9) * (1 - k), nod: 0.5, lift: -0.38 });
+      }
+      if (stage === 'turns') {
+        if (sits()) {
+          // Back to what it was sitting on.
+          const j = ease(clamp(k * 1.3));
+          f.at.lerpVectors(v.set(from.x, 0, from.z), home.at, j).y = base;
+          up = k < 0.6 ? 3 : 0;
+          climb = 5;
+          f.yaw += turnTo(f.yaw, home.yaw) * damp(3, dt);
+        }
+        glide = true;
+      }
+      if (gone) (glide = true), (climb = stage === 'ends' ? 0.9 : 0.7), (f.yaw += dt * 0.4), f.within(f.at.set(f.at.x + Math.sin(f.yaw) * 5 * dt, f.at.y, f.at.z + Math.cos(f.yaw) * 5 * dt), 14), (yaw = f.yaw);
+      if ((stage === 'roam' && !sits()) || glide || (stage === 'spent' && !sits() && id !== 'stoop' && id !== 'swing')) Object.assign(want, { lift: 0.1 + 0.07 * Math.sin(time * 2.1), bend: 0.12 + 0.1 * Math.sin(time * 2.1 - 1), roll: -round * 0.16, nod: 0.15, look: listens > 0 ? Math.sin(time * 3) * 0.4 : -0.4 * round, pitch: 0.05 * Math.sin(time * 1.3) });
+      listens -= dt;
+
+      if (!(busy && (id === 'stoop' || id === 'pass' || id === 'trail')) && stage !== 'asleep') high += clamp((up - high) * damp(climb, dt) * 1.4, -15 * dt, 8 * dt);
+      if (Math.abs(high) < 0.05 && !up) high = 0;
+      pos.set(f.at.x + Math.sin(f.way) * out, base + high, f.at.z + Math.cos(f.way) * out);
+      it.tail.loose();
+      if (sits() && id === 'lash' && (busy || spent)) {
+        // All of it, round over the slates, bows and all.
+        const a = f.way + ((warn ? 120 * p : blow ? mix(120, -240, k) : -240) * Math.PI) / 180;
+        for (let i = 1; i <= it.tail.n; i++) it.tail.want(i, v.set(pos.x + Math.sin(a) * (3 + i * 0.86), base + 0.35 + (warn ? 0.9 * p * (i / 9) : 0), pos.z + Math.cos(a) * (3 + i * 0.86)), blow ? 900 : 120);
+      } else if (id === 'trail' && busy) {
+        // The bows scrape to and fro on the slates before they come.
+        for (let i = 4; i <= it.tail.n; i++) {
+          const far = 3.2 + i * 0.86,
+            side = warn ? Math.sin(time * 8 - i * 0.5) * 1.5 * p * (i / it.tail.n) : 0;
+          it.tail.want(i, v.set(pos.x - Math.sin(yaw) * far + Math.cos(yaw) * side, base + 0.3, pos.z - Math.cos(yaw) * far - Math.sin(yaw) * side), 160);
+        }
+        if (warn && f.rand() < dt * 26) game.fx.burst('dust', it.tail.P[it.tail.n], { count: 1, speed: 1.5 });
+      } else if (id === 'pass' && busy) it.tail.want(it.tail.n, v.set(pos.x - Math.sin(yaw) * 12, pos.y + 0.6, pos.z - Math.cos(yaw) * 12), 60);
+      else if (high > 4 && !busy) it.tail.want(it.tail.n, v.copy(pos).add(w.set(-Math.sin(yaw) * 12, -2.6 + Math.sin(time * 2) * 0.8, -Math.cos(yaw) * 12)), 6);
+      it.step(dt, pos, yaw, want, quick, base);
+      for (const [o, y, z] of [[spots.core, -0.75, 0], [spots.knot, 0.35, 0.1], [spots.head, 0, 4]] as const) o.position.set(0, y, z).applyMatrix4(it.frame.matrixWorld), o.updateMatrixWorld();
+
+      /* its back, to stand on */
+      lies = clamp(lies + (high < 0.15 && !(busy && id === 'stoop') ? 3.4 : -6) * dt);
+      tent.node.position.set(pos.x, base - 1.95 * (1 - ease(lies)) - (lies > 0 ? 0 : 40), pos.z);
+      tent.node.rotation.y = yaw;
+
+      /* the string, and what is on it */
+      if (id === 'swing' && (busy || spent)) {
+        const a = f.way + ((warn ? mix(0, 180, p) : blow ? mix(180, -360, k) : 0) * Math.PI) / 180,
+          r = warn ? mix(Math.min(7, Math.hypot(keyAt.x - f.at.x, keyAt.z - f.at.z)), 7, p) : 7;
+        if (busy) keyAt.set(f.at.x + Math.sin(a) * r, base + (warn ? 0.45 * p : 0.45), f.at.z + Math.cos(a) * r), key.node.rotation.set(0, Math.atan2(f.at.x - keyAt.x, f.at.z - keyAt.z), 0);
+        else keyAt.y = Math.max(base, keyAt.y - dt * 3);
+      } else {
+        v.set(pos.x - keyAt.x, 0, pos.z - keyAt.z);
+        const d = v.length();
+        // It drags. It isn't in a hurry, and it stops for the lightning.
+        if (d > 6 && !sits() && !gone && stage !== 'asleep' && !/^bolt/.test(id)) f.within(keyAt.addScaledVector(v.normalize(), Math.min(d - 6, 2.2 * dt)), 13), (key.node.rotation.y += turnTo(key.node.rotation.y, Math.atan2(v.x, v.z)) * damp(3, dt));
+        if (!gone) keyAt.y = base + (d > 6 && f.on && !sits() ? 0.05 * Math.abs(Math.sin(time * 7)) : 0);
+        else keyAt.lerp(w.copy(pos).setY(pos.y - 7), damp(1.4, dt));
+      }
+      key.node.position.copy(keyAt);
+      line.set(v.set(0, -0.2, 0.6).applyMatrix4(it.frame.matrixWorld), w.set(Math.sin(key.node.rotation.y) * 1.1, 0.14, Math.cos(key.node.rotation.y) * 1.1).add(keyAt), high > 3 ? 0.5 : -0.4);
+
+      /* lightning */
+      flash += dt;
+      const on = flash < (calm ? 0.35 : 0.2);
+      bolts[0].node.visible = on && (calm || flash < 0.09);
+      bolts[1].node.visible = on && !calm && flash >= 0.09;
+      const dim = calm || game.save.settings.dim;
+      if (flash < 0.6) (lit = true), (air.uBolt.value = (dim ? 0.2 : 0.9) * Math.max(0, 1 - flash / 0.5));
+      else if (lit) (lit = false), (air.uBolt.value = 0);
+      if (/^bolt/.test(id) && warn) {
+        // Everything that is metal begins to hum. The Crook most.
+        const d = f.move.danger[0],
+          r = d.kind === 'disc' ? d.r : 2;
+        hot.set(v.copy(f.aim).setY(f.floor + 0.02), r * mix(1.7, 1, p), 0.1 + 0.12 * k);
+        if (f.rand() < dt * mix(10, 46, k)) game.fx.burst('spark', v.copy(f.hero.pos).setY(f.hero.pos.y + 1.4 + f.rand() * 0.5), { count: 1, speed: 2.4 });
+        if (!sits() && Math.hypot(f.aim.x - keyAt.x, f.aim.z - keyAt.z) < 2.7 && f.rand() < dt * 40) game.fx.burst('spark', v.copy(keyAt).setY(base + 0.4), { count: 2, speed: 3 });
+      } else hot.hide();
+      const ringy = blow && id === 'shrug' ? f.move.danger[0] : null;
+      if (ringy && ringy.kind === 'ring') {
+        const r = mix(ringy.from, ringy.to, k);
+        wave.set(v.copy(pos).setY(base + tentAt(r)), r, 0.5);
+      } else wave.hide();
+    },
+    reset() {
+      base = home.at.y;
+      f.floor = base;
+      f.at.copy(home.at);
+      f.yaw = f.way = home.yaw;
+      high = out = 0;
+      lies = 1;
+      keyAt.set(home.at.x + Math.sin(home.yaw + 0.6) * 7.5, base, home.at.z + Math.cos(home.yaw + 0.6) * 7.5);
+      key.node.rotation.set(0, home.yaw + 0.6 + Math.PI, 0);
+      it.tail.loose(true);
+    },
+    dispose() {
+      offs();
+      it.dispose();
+      away(key, tent, ...bolts);
+      if (tent.mover) game.solids.removeMover(tent.mover);
+      line.dispose();
+      wave.dispose();
+      hot.dispose();
+      if (lit) air.uBolt.value = 0;
+      for (const o of Object.values(spots)) o.removeFromParent();
+    },
+  };
+}
+
+const bolt = { active: 0.1, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'aim' as const, r: 2.1, high: 30 }], answers: ['away' as const] },
+  stoop = { active: 0.16, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'aim' as const, r: 2.3, high: 2.6 }], answers: ['away' as const] },
+  pass = { active: 1.1, harm: 1 as const, danger: [{ kind: 'lane' as const, long: 26, wide: 12, low: 0.95, high: 3.4, grows: true }], answers: ['duck' as const], near: 4 };
+const plan: BossPlan = {
+  id: 'kite',
+  name: 'The Old Kite',
+  flag: '#kite',
+  wants: 'It wants what it is sitting on to hatch, and whoever let go of the string to come back.',
+  // A bell or a line, and which isn't known. Neither may be needed.
+  owns: ['ladder'],
+  eager: ['trail', 'pass', 'peck', 'lash', 'shrug'],
+  level: 30,
+  wakes: 3,
+  turns: 2,
+  ends: 3.4,
+  palette: 'crown',
+  phases: [
+    {
+      says: 'Somebody has come near the egg. It goes up, and the storm goes with it.',
+      hp: 260,
+      rest: 1.1,
+      moves: {
+        bolt: { ...bolt, does: 'The Crook begins to hum, and the hair on your hat stands up. Then it strikes: you, or a better thing if you are beside one.', tell: 1.6, sure: 0.56, recover: 0.7, weight: 1.6 },
+        stoop: { ...stoop, does: 'Its shadow finds you, and it comes down on it, feet first. They go through the slates.', tell: 1.5, sure: 0.52, recover: 2.3 },
+        pass: { ...pass, does: 'Comes over flat, from one side of the roof to the other.', tell: 1.25, recover: 0.7 },
+        trail: { does: 'Comes over higher, and all of its tail comes along the slates behind it.', tell: 1.2, sure: 0.3, active: 1.1, recover: 0.7, harm: 1, danger: [{ kind: 'lane', long: 26, wide: 3, high: 0.8, grows: true }], answers: ['jump', 'away'], near: 3 },
+      },
+    },
+    {
+      says: 'It has remembered that there is something on the end of the string.',
+      hp: 270,
+      rest: 1,
+      moves: {
+        swing: { does: 'Hangs there, and swings the key round on the end of its string, twice, at the height of a shin.', tell: 1.4, active: 1.5, recover: 1, harm: 1, danger: [{ kind: 'sweep', long: 7.6, from: 180, to: -360, thick: 1.2, high: 0.9, inner: 5.4 }], answers: ['jump', 'close'], near: 4.6, far: 7.6, weight: 1.4 },
+        bolt: { ...bolt, does: 'One,', tell: 1.3, sure: 0.52, recover: 0.5, then: 'bolt2', weight: 1.5 },
+        bolt2: { ...bolt, does: 'and one where you went.', tell: 0.95, sure: 0.52, recover: 0.8, only: 'then' },
+        stoop: { ...stoop, does: 'As before, sooner.', tell: 1.25, sure: 0.5, recover: 2.1 },
+        pass: { ...pass, does: 'As before, sooner.', tell: 1.05, recover: 0.6 },
+      },
+    },
+    {
+      says: 'It sits down on what it was sitting on, and it will not be moved. All right: get on.',
+      hp: 300,
+      rest: 1,
+      moves: {
+        lash: { does: 'Brings its tail right round over the slates, bows and all.', tell: 1.15, active: 0.9, recover: 1, harm: 1, danger: [{ kind: 'sweep', long: 11, from: 120, to: -240, thick: 0.7, high: 0.8, inner: 4.4 }], answers: ['jump', 'close'], far: 11 },
+        shrug: { does: 'Shivers, and a ridge goes out from the knot to the hem.', tell: 1, active: 0.6, recover: 1, harm: 1, danger: [{ kind: 'ring', on: 'it', from: 0, to: 5.4, thick: 0.4, high: 0.6 }], answers: ['jump'], far: 5.4 },
+        clap: { does: 'Up go both wings, and meet, a little way over its own back.', tell: 1.4, active: 0.2, recover: 1.2, harm: 1, danger: [{ kind: 'disc', on: 'it', r: 3.3, low: 0.95, high: 7 }], answers: ['duck', 'away'], far: 3.6 },
+        peck: { does: 'Puts its head round over its own shoulder to see what is tickling.', tell: 1, sure: 0.36, active: 0.14, recover: 1.1, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 1, high: 2.4 }], answers: ['away'], far: 7 },
+        bolt: { ...bolt, does: 'It is still the tallest thing on the roof, and you are standing on it.', tell: 1.35, sure: 0.52, recover: 0.9, weight: 1.3 },
+      },
+    },
+  ],
+  make,
+  yard(m, mark) {
+    m.box(0, -1, 3, 44, 1, 50, { tex: 'slates', tint: 0xb7c0cc, cell: 5, solid: 'stone' });
+    mark('kite', 0, 0, 0, 0.5);
+  },
+  /** High up, going round, with the string wound in. */
+  after(r: Ring) {
+    const it = its(r.m, r.game.scene as unknown as T.Object3D),
+      { at } = middle(r, 'kite'),
+      pos = at.clone();
+    let a = 0;
+    r.off(() => it.dispose());
+    return r.add({
+      ...(thing('scenery', new T.Group(), [], pos) as Entity),
+      name: 'kite',
+      update(dt: number) {
+        a += dt * 0.22;
+        pos.set(at.x + Math.sin(a) * 15, at.y + 21 + 2 * Math.sin(a * 0.7), at.z + Math.cos(a) * 15);
+        it.tail.want(it.tail.n, new T.Vector3(pos.x - Math.sin(a + Math.PI / 2) * 12, pos.y - 2, pos.z - Math.cos(a + Math.PI / 2) * 12), 6);
+        it.step(dt, pos, a + Math.PI / 2, { lift: 0.1 + 0.07 * Math.sin(a * 9), bend: 0.12, roll: -0.18, nod: 0.1 }, 6, at.y - 40);
+      },
+    });
+  },
+};
+export default plan;

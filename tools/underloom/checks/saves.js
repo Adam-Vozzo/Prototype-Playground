@@ -24,7 +24,7 @@ const hold = (e) => {
   g.run(0.1);
 };
 const card = (id) => ({ id, title: id, sort: 'TEST', tone: 'use', text: '' });
-const read = (id) => g.bus.emit('scan', { card: card(id), first: true });
+const read = (id) => g.bus.emit('scan', { card: card(id), first: true, target: { kind: id, name: id, tags: new Set(['creature']), pos: p.pos.clone(), id: 0 } });
 const readings = () => g.save.flags['job.three-readings'] ?? 0;
 
 if (visit === 0) {

@@ -13,6 +13,9 @@ export type Action =
   | 'lock'
   | 'crouch'
   | 'mend'
+  | 'toll' // ring your own bell, once known
+  | 'wick' // light or put out the lamp on the Crook, once known
+  | 'map'
   | 'menu'
   | 'bench'; // Sampler workbench panel
 
@@ -27,10 +30,13 @@ export const keys: Record<Action, string[]> = {
   lock: ['Tab', 'Mouse1'],
   crouch: ['KeyC', 'ControlLeft'],
   mend: ['KeyR'],
+  toll: ['KeyT'],
+  wick: ['KeyG'],
+  map: ['KeyM'],
   menu: ['Escape', 'KeyP'],
   bench: ['Backquote', 'KeyB'],
 };
-/** What to print in hints. Pad glyphs follow the standard mapping. */
+/** What to print in hints. Pad glyphs follow the standard mapping. `Input.bind` rewrites these when somebody changes a key. */
 export const glyphs: Record<Action, { key: string; pad: string }> = {
   jump: { key: 'Space', pad: 'A' },
   dash: { key: 'Shift', pad: 'B' },
@@ -42,10 +48,13 @@ export const glyphs: Record<Action, { key: string; pad: string }> = {
   lock: { key: 'Tab', pad: 'R3' },
   crouch: { key: 'C', pad: 'L3' },
   mend: { key: 'R', pad: 'D-pad up' },
+  toll: { key: 'T', pad: 'D-pad down' },
+  wick: { key: 'G', pad: 'D-pad left' },
+  map: { key: 'M', pad: 'Back' },
   menu: { key: 'Esc', pad: 'Start' },
   bench: { key: 'B', pad: 'Back' },
 };
-const pad: Partial<Record<Action, number[]>> = {
+export const pad: Record<Action, number[]> = {
   jump: [0],
   dash: [1],
   strike: [2, 7],
@@ -56,10 +65,33 @@ const pad: Partial<Record<Action, number[]>> = {
   lock: [11],
   crouch: [10],
   mend: [12],
+  toll: [13],
+  wick: [14],
+  map: [8],
   menu: [9],
-  bench: [8],
+  bench: [], // where there is a workbench there is no map, so Back opens it: see ui/ui.ts
 };
-const actions = Object.keys(keys) as Action[];
+export const actions = Object.keys(keys) as Action[];
+const own = { keys: structuredClone(keys), pad: structuredClone(pad), glyphs: structuredClone(glyphs) };
+
+/** Your own keys and buttons, and which actions stay on after one press. Lives in the settings; absent = as built. */
+export interface Binds {
+  keys?: Partial<Record<Action, string[]>>;
+  pad?: Partial<Record<Action, number[]>>;
+  stay?: Partial<Record<Stay, boolean>>;
+}
+/** Actions that can be held, or pressed once to stay on. */
+export type Stay = 'crouch' | 'lens' | 'aim' | 'dash';
+
+const PAD = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right', 'Home'];
+const KEY: Record<string, string> = {
+  Mouse0: 'Click', Mouse1: 'Middle-click', Mouse2: 'Right-click', Mouse3: 'Mouse 4', Mouse4: 'Mouse 5',
+  ShiftLeft: 'Shift', ShiftRight: 'Right Shift', ControlLeft: 'Ctrl', ControlRight: 'Right Ctrl', Escape: 'Esc', Backquote: '`',
+  ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']',
+  Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', CapsLock: 'Caps',
+};
+export const padName = (b: number) => PAD[b] ?? 'Button ' + (b + 1);
+export const keyName = (code: string) => KEY[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad(.+)/, 'Num $1');
 
 export class Input {
   /** -1..1, x right, y forward. */
@@ -80,6 +112,11 @@ export class Input {
   private was = new Set<Action>();
   private at = new Map<Action, number>();
   private clock = 0;
+  private stay: Partial<Record<Stay, boolean>> = {};
+  /** For actions that stay on: which are on, and which keys were down last time. */
+  private on = new Set<Action>();
+  private pushed = new Set<Action>();
+  private idle = 0;
   private dx = 0;
   private dy = 0;
   private canvas: HTMLElement;
@@ -137,6 +174,21 @@ export class Input {
       { signal },
     );
   }
+  /** Use these keys and buttons from now on. Every hint, prompt and list then prints them. */
+  bind(b: Binds | undefined) {
+    this.stay = b?.stay ?? {};
+    this.on.clear();
+    for (const a of actions) {
+      const k = b?.keys?.[a],
+        p = b?.pad?.[a];
+      keys[a] = k?.length ? [...k] : [...own.keys[a]];
+      pad[a] = p ? [...p] : [...own.pad[a]];
+      glyphs[a].key = k?.length ? keyName(k[0]) : own.glyphs[a].key;
+      glyphs[a].pad = p ? (p.length ? padName(p[0]) : 'none') : own.glyphs[a].pad;
+    }
+  }
+  /** What an action is on as the game was built, for a Reset. */
+  static own = own;
   /** Take the mouse. Must follow a click. */
   grab() {
     if (this.device === 'touch') return;
@@ -157,11 +209,24 @@ export class Input {
     [this.was, this.now] = [this.now, this.was];
     this.now.clear();
     const gp = navigator.getGamepads?.().find((g) => g && g.mapping === 'standard') ?? null;
+    if (this.blocked) this.on.clear();
     for (const a of actions) {
-      const down =
-        keys[a].some((k) => this.raw.has(k)) ||
-        this.virtual.down.has(a) ||
-        (gp && pad[a]?.some((b) => gp.buttons[b]?.pressed));
+      const pressed = keys[a].some((k) => this.raw.has(k)) || !!(gp && pad[a].some((b) => gp.buttons[b]?.pressed));
+      let on = pressed;
+      if (this.stay[a as Stay] && !this.blocked) {
+        const edge = pressed && !this.pushed.has(a);
+        if (a === 'dash') {
+          // a press is still a dash; what stays on is the running, until you stand still
+          if (edge) this.on.add(a);
+          on = this.on.has(a) && !(edge && this.was.has(a));
+        } else {
+          if (edge && !this.on.delete(a)) this.on.add(a);
+          on = this.on.has(a);
+        }
+      }
+      if (pressed) this.pushed.add(a);
+      else this.pushed.delete(a);
+      const down = on || this.virtual.down.has(a);
       if (down && (!this.blocked || a === 'menu')) {
         this.now.add(a);
         if (!this.was.has(a)) this.at.set(a, this.clock);
@@ -188,6 +253,8 @@ export class Input {
       ly += by * Math.abs(by) * 2.4 * dt * this.sensitivity;
     }
     const len = Math.hypot(x, y);
+    this.idle = len > 0.2 ? 0 : this.idle + dt;
+    if (this.idle > 0.25) this.on.delete('dash');
     this.move.x = this.blocked ? 0 : len > 1 ? x / len : x;
     this.move.y = this.blocked ? 0 : len > 1 ? y / len : y;
     this.look.x = this.blocked ? 0 : lx;

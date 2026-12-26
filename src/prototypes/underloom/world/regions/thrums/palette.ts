@@ -1,0 +1,49 @@
+import { palettes as shared } from '../../../areas/palettes';
+import type { Palette } from '../../../game/types';
+
+/**
+ * Every shut room here is packed with something else, and its light is what that throws back: `ground` fills the room, `ambient` lies on what faces up.
+ * Air is thin indoors and darker than the walls, so that a shaft can be seen from end to end; through a gap it is the forest's own gold.
+ */
+const { thrums: out } = shared,
+  room = (fog: number, ground: number, ambient: number, shadow: number, more: Partial<Palette> = {}): Palette => ({
+    ...out,
+    fog,
+    far: fog,
+    fogNear: 30,
+    fogFar: 340,
+    ground,
+    ambient,
+    shadow,
+    sunPower: 1.7,
+    low: undefined,
+    out: { fog: out.fog, far: out.far },
+    vista: [70, 1100],
+    ...more,
+  });
+const palettes: Record<string, Palette> = {
+  /** The Toll Road and what hangs over it: the wood with the evening in it. Shade stays green, so the sun has something to be gold against. */
+  thrumsRoad: { ...out, fog: 0xc6bc84, skyTop: 0xa3a985, skyLow: 0xebd79e, cloud: 0xf2e6bc, far: 0xdccf98, sun: 0xffe0a0, sunPower: 2.9, ambient: 0xa4cbb0, ground: 0x8d9a68, shadow: 0x1c2c22, fogNear: 16, fogFar: 250, low: { y: -10, color: 0x97a880, thickness: 0.45, soften: 60 } },
+  /** Red and blue rag, and the sun on the top of it. */
+  thrumsRag: room(0x4a3d38, 0x8c7a66, 0xa89c84, 0x231b1d),
+  thrumsStraw: room(0x5c4c2c, 0xaa9668, 0xd2be8a, 0x261e12),
+  /** Stone, moss and an outdoor sort of light. */
+  thrumsStone: room(0x545646, 0xc8c4a8, 0xece8cc, 0x24251f, { sunPower: 2.5 }),
+  thrumsRope: room(0x4a3a22, 0xa0815c, 0xcab080, 0x20170f),
+  /** Tar. What is not in the sun is nearly black, and one thing in it is red. */
+  thrumsTar: room(0x3c342e, 0xae9f8c, 0xd6c8b2, 0x1c1713),
+  thrumsHemp: room(0x5e5640, 0xaa9a76, 0xe6d6aa, 0x221e17, { fogFar: 420, sunPower: 3 }),
+  thrumsIron: room(0x3c4244, 0xaab4b4, 0xc8d2d0, 0x1c2022),
+  thrumsJars: room(0x4e3c20, 0x8c754c, 0xae9a6c, 0x1e170f),
+  /** From green at the top to nothing at the bottom. */
+  thrumsDrop: room(0x1d2a22, 0x74896f, 0x98b298, 0x0f1612, { fogFar: 420, low: { y: 26, color: 0x101a16, thickness: 0.7, soften: 30 } }),
+  /** Blue paper, white cups, and green that was not invited. */
+  thrumsCups: room(0x34465c, 0xa4b8c4, 0xd4ecc0, 0x182230, { sunPower: 2.1 }),
+  /** A meadow, indoors: the lightest of them, for the smallest animals. */
+  thrumsMeadow: room(0x6a6838, 0xb0b078, 0xd8dc98, 0x282a16, { sunPower: 2.2 }),
+  thrumsBone: room(0x484656, 0xb4b0be, 0xe2d8ce, 0x201f29, { sunPower: 2.8 }),
+  thrumsPlush: room(0x46303a, 0xa88690, 0xc8a8a8, 0x24171d, { sunPower: 2.1 }),
+  thrumsDyes: room(0x33222e, 0xa08894, 0xc0a4a0, 0x1c1219),
+  thrumsWater: room(0x16262a, 0x648083, 0x88a6a2, 0x0e1618),
+};
+export default palettes;

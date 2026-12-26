@@ -8,20 +8,24 @@
  * For signs, posters and other one-offs an area can still draw on a canvas: `recipe('shopsign', () => sheet(...))`.
  */
 import * as T from 'three';
+import { blind } from '../game/blind';
 import { field, random } from './noise';
+import { texels } from './pigments';
 import * as cut from './recipes/cut';
 import * as fitted from './recipes/fitted';
 import * as matter from './recipes/matter';
 import * as walls from './recipes/walls';
+import { regional } from './recipes/regions';
 
 export { field, random };
 export type Ink = CanvasRenderingContext2D;
 /** Draw a texture by hand on a canvas. */
 export function sheet(w: number, h: number, draw: (c: Ink, r: () => number) => void, seed = 7) {
-  const el = document.createElement('canvas');
-  el.width = w;
-  el.height = h;
-  draw(el.getContext('2d', { willReadFrequently: true })!, random(seed));
+  // In the worker there is no page to make a canvas with.
+  const el = typeof document === 'undefined' ? (new OffscreenCanvas(w, h) as unknown as HTMLCanvasElement) : document.createElement('canvas');
+  el.width = blind ? 1 : w;
+  el.height = blind ? 1 : h;
+  if (!blind) draw(el.getContext('2d', { willReadFrequently: true })!, random(seed));
   const t = new T.CanvasTexture(el);
   t.colorSpace = T.SRGBColorSpace;
   t.magFilter = T.NearestFilter;
@@ -55,6 +59,7 @@ function plain() {
   return t;
 }
 const recipes: Record<string, () => T.Texture> = { plain, ...walls, ...matter, ...cut, ...fitted };
+for (const [name, [, paint]] of Object.entries(regional)) recipes[name] = paint;
 /** The size a sheet was painted for, metres per tile. Anything not listed is 3. Fitted sheets take corner UVs instead. */
 export const metres: Record<string, number> = {
   brick: 2,
@@ -78,8 +83,10 @@ export const metres: Record<string, number> = {
   lace: 2,
   net: 1.5,
 };
+for (const [name, [size]] of Object.entries(regional)) if (size) metres[name] = size;
 /** Sheets with holes in: drawn from both sides, and nothing to stand on unless the coat says so. */
 export const cutouts = new Set<string>(['grate', 'lace', 'threads', 'fringe', 'net', 'web', 'grass', 'reed', 'leaf', 'stain', 'glasspane']);
+for (const [name, [, , holes]] of Object.entries(regional)) if (holes) cutouts.add(name);
 
 const cache = new Map<string, T.Texture>();
 export type TextureName =
@@ -94,15 +101,47 @@ export function texture(name: TextureName): T.Texture {
   if (!t) {
     const make = recipes[name];
     if (!make) console.warn('underloom: no texture called', name);
-    t = (make ?? plain)();
+    t = (blind ? plain : (make ?? plain))();
     cache.set(name, t);
   }
   return t;
 }
+/** A finished sheet as plain numbers, bottom row first: how the worker hands one over. */
+export interface Paint {
+  name: string;
+  w: number;
+  h: number;
+  data: Uint8Array;
+}
+export function pixels(name: string): Paint {
+  const t = texture(name);
+  // Painted once and given away, not kept.
+  cache.delete(name);
+  if (t instanceof T.DataTexture) {
+    const { data, width, height } = t.image as { data: Uint8Array; width: number; height: number };
+    return { name, w: width, h: height, data };
+  }
+  const el = t.image as OffscreenCanvas,
+    { width: w, height: h } = el,
+    from = (el.getContext('2d') as OffscreenCanvasRenderingContext2D).getImageData(0, 0, w, h).data,
+    data = new Uint8Array(from.length);
+  for (let y = 0; y < h; y++) data.set(from.subarray(y * w * 4, (y + 1) * w * 4), (h - 1 - y) * w * 4);
+  return { name, w, h, data };
+}
+/** Take over a sheet painted elsewhere. Returns it if it is new here, so that it can be sent to the card in a quiet moment. */
+export function adopt(p: Paint): T.Texture | null {
+  if (cache.has(p.name)) return null;
+  const t = p.w === 1 ? plain() : texels(p.data, p.w, p.h, false);
+  cache.set(p.name, t);
+  return t;
+}
+export const painted = () => [...cache.keys()];
 /** Add a texture from an area file: `recipe('shopsign', () => sheet(...))`. */
 export function recipe(name: string, make: () => T.Texture) {
   recipes[name] = make;
 }
+/** Can it be painted here? Some areas bring recipes of their own, which only the page has loaded. */
+export const known = (name: string) => name in recipes;
 export const textureNames = () => Object.keys(recipes);
 export function disposeTextures() {
   cache.forEach((t) => t.dispose());

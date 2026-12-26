@@ -5,11 +5,11 @@ import type { Entity, Game, TalkLine } from '../game/types';
 import { focusOf } from '../game/registry';
 import { air } from '../look/materials';
 import { ink, pen } from './pix';
-import { button, cap, steer, type Desk, type Layer, type Nav } from './parts';
+import { button, cap, curl, steer, type Desk, type Layer, type Nav } from './parts';
+import { still } from './still';
 
 const FACE = 68; // locket opening, texels
 const RIM = 7;
-const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** The locket's rim. The middle is left open: the likeness is drawn on the game canvas underneath. */
 function locket(canvas: HTMLCanvasElement) {
@@ -53,8 +53,20 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
     aloud = h('span', { class: 'ul-hear', role: 'status' }),
     words = h('p', { class: 'ul-talk-text' }, said, coming, aloud),
     choices = h('div', { class: 'ul-talk-choices', role: 'group', 'aria-label': 'Answers' });
+  /** What the last thing said came to, in plain figures: people here do not always mention it. */
+  const sum = h('p', { class: 'ul-talk-sum', role: 'status' });
+  const purse = () => ({ lint: game.player.lint, pins: game.player.pinsMax });
+  // counted when a talk opens: there is no hero yet while this is being made
+  let had = { lint: 0, pins: 0 };
+  function reckon() {
+    const now = purse(),
+      say = (n: number, what: string) => (n > 0 ? `You got ${n} ${what}.` : n < 0 ? `You gave ${-n} ${what}.` : ''),
+      pins = now.pins - had.pins;
+    sum.textContent = [say(now.lint - had.lint, 'lint'), say(pins, Math.abs(pins) === 1 ? 'pin' : 'pins')].filter(Boolean).join(' ');
+    had = now;
+  }
   const more = button('Go on', () => press(), { class: 'ul-talk-more' });
-  const body = h('div', { class: 'ul-talk-body' }, who, words, choices, h('div', { class: 'ul-talk-foot' }, more));
+  const body = h('div', { class: 'ul-talk-body' }, who, words, choices, h('div', { class: 'ul-talk-foot' }, sum, more));
   const el = h('section', { class: 'ul-talk', role: 'dialog', 'aria-modal': 'true' }, hole, h('div', { class: 'ul-talk-label' }, body));
 
   let line: TalkLine | null = null,
@@ -148,6 +160,7 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
   function next() {
     const l = queue.shift();
     if (!l) return close();
+    l.text = curl(l.text);
     line = l;
     typed = still.matches ? l.text.length : 0;
     pause = 0;
@@ -163,6 +176,7 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
     more.focus({ preventScroll: true });
     if (typed >= l.text.length) finished();
     l.run?.(game);
+    reckon();
   }
   function draw() {
     const n = Math.floor(typed);
@@ -280,6 +294,7 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
       if (speaker) close();
       if (!lines.length) return;
       speaker = e;
+      had = purse();
       queue = [...lines];
       layer3(e, true);
       const name = lines[0].who;

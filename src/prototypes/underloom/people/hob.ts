@@ -1,25 +1,61 @@
 import * as T from 'three';
-import { Arm, drift, Rota, stand, turn, type MakeActing } from './acting';
-import { ease, Foot, reach, Spring, toward } from './figure';
+import { Arm, drift, paints, repaint, Rota, stand, turn, type MakeActing } from './acting';
+import { ease, Foot, pulse, reach, Spring, toward } from './figure';
 
 const FRONT = new T.Vector3(0, 0, 1),
   /** Where the hips go on the stool, and the broom's joint above the floor when its twigs touch. */
   SEAT = new T.Vector3(0.3, 0.6, -0.74),
   TWIGS = 0.4;
 
-/** Sexton Hob: sweeps, listens at the gate, sits down when nobody is by. Rings when struck, and holds his bell still after. */
-export const hob: MakeActing = (fig) => {
+/** Forty years of green off the bell, and daylight behind the split where he used to keep a candle. */
+const polished = (from: T.Texture, tiles: Record<string, [number, number, number, number]>) =>
+  repaint(from, (px, wide) => {
+    for (const [name, [x0, y0, w, h]] of Object.entries(tiles))
+      for (let y = y0; y < y0 + h; y++)
+        for (let x = x0; x < x0 + w; x++) {
+          const i = (y * wide + x) * 4,
+            v = ((px[i] * 0.4 + px[i + 1] * 0.45 + px[i + 2] * 0.15) / 255) ** 0.62;
+          // Bronze by how light it was: brown in the letters, straw on the mouldings, and the streaks rubbed nearly out.
+          const k = name.startsWith('glow') ? [0.92 * v, 0.95 * v, 0.9 * v] : [0.12 + 0.98 * v, 0.07 + 0.9 * v, 0.02 + 0.7 * v];
+          for (let c = 0; c < 3; c++) px[i + c] = Math.min(255, k[c] * 255);
+        }
+  });
+
+/**
+ * Sexton Hob: sweeps, listens at the gate, sits down when nobody is by. Rings when struck, and holds his bell still after.
+ * Look 'provost': no candle, the bell cleaned, and he neither sweeps nor sits: he raps it himself, twice, and listens to how long it lasts.
+ */
+export const hob: MakeActing = (fig, look) => {
   const { node, bones: b } = fig;
   const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
   for (const o of [b.pole, b.footL, b.footR]) node.add(o);
   const right = new Arm(node, b.armR, b.foreR, b.handR, 0.52, 0.56, V(0.065, -0.24, 0), V(-0.75, -0.2, -0.7)),
     left = new Arm(node, b.armL, b.foreL, b.handL, 0.52, 0.56, V(-0.065, -0.24, 0), V(0.75, -0.2, -0.7));
-  const jobs = new Rota<'sweep' | 'listen' | 'sit'>([
-    ['sweep', 15],
-    ['listen', 9],
-    ['sweep', 11],
-    ['sit', 20],
-  ]);
+  const mats = paints(node),
+    dull = mats[0]?.uniforms.map.value as T.Texture | undefined;
+  let office = false,
+    bright: T.Texture | undefined;
+  type Job = 'sweep' | 'listen' | 'sit' | 'ring';
+  const usual = new Rota<Job>([
+      ['sweep', 15],
+      ['listen', 9],
+      ['sweep', 11],
+      ['sit', 20],
+    ]),
+    duty = new Rota<Job>([
+      ['listen', 7],
+      ['ring', 9],
+      ['listen', 12],
+      ['ring', 9],
+    ]);
+  let jobs = usual;
+  const wear = (l?: string) => {
+    office = l === 'provost';
+    jobs = office ? duty : usual;
+    if (office && dull) bright ??= polished(dull, node.userData as Record<string, [number, number, number, number]>);
+    for (const m of mats) m.uniforms.map.value = office ? bright : dull;
+  };
+  wear(look);
   const homes = [V(0.17, 0, 0.02), V(-0.17, 0, 0.02)],
     feet = homes.map((h) => new Foot(h.clone(), 0.55, 0.09, 0.55)),
     calm = V(0, 0, 0),
@@ -44,9 +80,11 @@ export const hob: MakeActing = (fig) => {
     headYaw = 0,
     headTilt = 0,
     lit = 1,
-    swish = 0;
+    swish = 0,
+    rapped = false;
 
   return {
+    wear,
     face: b.bell,
     at: V(0, -0.34, 0.3),
     half: 0.5,
@@ -60,6 +98,18 @@ export const hob: MakeActing = (fig) => {
         sweep = jobs.of('sweep') * (1 - m.talk) * (1 - m.dread) * (1 - 0.8 * m.near),
         listen = jobs.of('listen') * (1 - m.near);
       sat += ((sitting ? 1 : 0) - sat) * toward(dt, 1.5);
+      // Two knuckles on his own rim, and then the hand open beside it, to feel it go. For the real Toll, one for every beat.
+      const ring = Math.max(jobs.of('ring') * (1 - m.talk), m.as('ring'), office ? m.dread : 0),
+        beat = jobs.now === 'ring' ? jobs.t : t % 9,
+        knock = ring * Math.max(pulse(beat, 1.7, 0.28), pulse(beat, 3.1, 0.28));
+      if (knock > 0.8 !== rapped) {
+        rapped = !rapped;
+        if (rapped) {
+          swingZ.v -= 2.2;
+          thread.v += 2;
+          if (g.player.pos.distanceToSquared(node.position) < 500) g.sound.play('bell-low', b.bell.getWorldPosition(to), { gain: 0.3, pitch: 1 });
+        }
+      }
 
       if (m.struck) {
         swingX.v += 6;
@@ -103,7 +153,7 @@ export const hob: MakeActing = (fig) => {
         tilt = m.tilt * 0.9 + 0.32 * sweep + 0.2 * sat * (1 - m.near) + 0.12 * m.dread + 0.12 * m.as('sad');
       headYaw += (yaw - headYaw) * toward(dt, 3.4);
       headTilt += (tilt - headTilt) * toward(dt, 3.4);
-      const cock = 0.32 * listen + 0.16 * m.talk * drift(t * 1.4, 5) + 0.2 * m.as('think') - 0.1 * m.as('sad') + 0.09 * m.as('shrug');
+      const cock = 0.32 * Math.max(listen, ring * ease((beat - 3.8) * 1.5)) + 0.16 * m.talk * drift(t * 1.4, 5) + 0.2 * m.as('think') - 0.1 * m.as('sad') + 0.09 * m.as('shrug');
       b.neck.quaternion.identity();
       turn(
         b.neck,
@@ -121,7 +171,8 @@ export const hob: MakeActing = (fig) => {
       lit += (1 - 0.5 * m.dread * (0.5 + 0.5 * Math.sin(t * 3)) - lit) * toward(dt, 4);
       const flame = lit * (0.94 + 0.06 * Math.sin(t * 8.3) + 0.04 * Math.sin(t * 13.7));
       b.slit.scale.y = Math.max(0.05, (0.85 + 0.45 * m.saying * (0.5 + 0.5 * Math.sin(t * 10.5)) + 0.25 * m.as('laugh')) * (1 - 0.85 * m.shut));
-      b.flame.scale.set(1, flame / Math.max(0.3, b.slit.scale.y), 1);
+      if (office) b.flame.scale.setScalar(1e-4);
+      else b.flame.scale.set(1, flame / Math.max(0.3, b.slit.scale.y), 1);
       turn(b.flame, 0, 0, 0.14 * m.saying * Math.sin(t * 9) + 0.05 * Math.sin(t * 2.3));
 
       for (const [i, side] of (['L', 'R'] as const).entries()) {
@@ -165,9 +216,18 @@ export const hob: MakeActing = (fig) => {
         .lerp(to.set(0.5, 1.42, 0.8), point)
         .lerp(to.set(0.88, 1.16, 0.44), m.as('shrug'))
         .lerp(to.set(0.6, 1.62, 0.2), cup);
+      if (ring > 0.01) {
+        // Beside the rim, back a little, and on it.
+        const still = ease((beat - 3.7) * 1.5);
+        at.lerp(to.set(0.62 - 0.1 * knock - 0.02 * still, 1.5 + 0.1 * still, 0.36), ring);
+      }
       const open = Math.max(m.as('offer'), m.as('shrug'), 0.5 * m.talk);
       fingers.set(0.05, -1, 0.1).lerp(to.set(-0.1, -0.1, 1), Math.max(open, point)).lerp(to.set(-0.35, 1, 0.1), cup);
       thumb.set(0, 0.1, 1).lerp(to.set(1, 0.3, 0.2), open).lerp(to.set(-0.2, 1, 0), point).lerp(to.set(-1, 0, 0.4), cup);
+      if (ring > 0.01) {
+        fingers.lerp(to.set(-0.5, 0.85, 0.1), ring);
+        thumb.lerp(to.set(-0.7, 0.2, 0.7), ring);
+      }
       left.put(at, fingers.normalize(), thumb.normalize());
       left.mix(1 - ease(sweep * 1.6));
       b.gripL.rotation.set(0, 0, -(0.3 + 0.8 * sweep - 0.2 * open));

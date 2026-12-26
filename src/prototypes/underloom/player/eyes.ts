@@ -216,7 +216,10 @@ export function makeEyes(me: Me): Eyes {
   function update(dt: number) {
     look();
     locking(dt);
-    if (tick++ % 3 === 0) find();
+    if (tick++ % 3 === 0) {
+      if (me.knows('catch')) find();
+      else p.reach = null;
+    }
     if (tick % 4 === 0) seen();
   }
   return e;

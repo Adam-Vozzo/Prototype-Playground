@@ -4,29 +4,43 @@ import { h } from '../../../lib/dom';
 import type { Action } from '../game/input';
 import type { Entity, Game, Ui } from '../game/types';
 import type { Loom } from '../game/game';
+import { current } from '../game/save';
+import { pages } from '../story/pages';
 import { makeBench } from './bench';
+import { makeCards } from './cards';
 import { choose } from './choose';
 import { fontCss } from './fonts';
+import { makeFrost } from './frost';
 import { makeGlass } from './glass';
 import { makeHints } from './hints';
 import { makeHud } from './hud';
+import { knownOf, makeKnown } from './known';
 import { makeLens } from './lens';
-import { makeMenu } from './menu';
+import { makeMap } from './map/map';
+import { makeMenu, type Page } from './menu';
+import { makePress } from './plate';
 import { cap, nameOf, padHeld, padNav, steer, tapDrops, type Desk, type Layer, type Nav } from './parts';
 import { ink, surfaces } from './pix';
+import { makeRinging } from './ringing';
+import { makeSeam } from './seam';
+import { cameFor } from './saves';
+import { applyPrefs } from './settings';
 import { makeStart, makeWait } from './start';
 import { makeTalk } from './talk';
 import { makeTouch } from './touch';
 
-/** Test pages and direct links to a place skip the first screen. */
+/** Test pages and direct links to a place skip the first screen. So does a game picked on it. */
 function straightIn() {
   const q = new URLSearchParams(location.hash.split('?')[1] ?? location.search);
-  return !q.has('title') && (q.has('debug') || q.has('area'));
+  return !q.has('title') && (q.has('debug') || q.has('area') || q.has('room') || q.has('play'));
 }
 
 export function makeUi(root: HTMLElement, game: Game): Ui {
   const { input } = game,
-    loom = game as Loom;
+    loom = game as Loom,
+    straight = straightIn();
+  // Practising is written down nowhere: the game that is open stays as it is.
+  if (cameFor() === 'practise') loom.leave(current());
   root.append(h('style', {}, fontCss));
   for (const [k, v] of Object.entries(surfaces())) root.style.setProperty(k, v);
 
@@ -49,6 +63,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     game,
     () => !layers.length && menu.show(),
     () => bench.show(),
+    () => !layers.length && map.show(),
   );
   const bench = makeBench(root, game, (open) => {
     root.classList.toggle('has-bench', open);
@@ -58,6 +73,17 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   root.append(notes, panels, curtain);
   notes.append(toasts);
   const hints = makeHints(notes, game);
+  const cards = makeCards(notes, input),
+    seam = makeSeam(root, game),
+    frost = makeFrost(lensBox),
+    whisper = h('p', { class: 'ul-place', role: 'status' });
+  root.append(whisper);
+  // A page goes straight into the book, and says so.
+  const offPage = game.bus.on('item', ({ kind, what }) => {
+    const page = kind === 'page' && pages[what];
+    if (page) cards.got({ kind: 'page', name: page.title, line: page.by || 'Somebody wrote this down.', how: 'Read it in the logbook, under Pages.' });
+  });
+  const ringing = makeRinging(root, game);
   notes.append(grab);
   const wait = makeWait(root);
 
@@ -78,6 +104,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       layers.at(-1)?.el.setAttribute('inert', '');
       if (!layers.length) letMouseGo();
       layers.push(layer);
+      if (layer.pause) game.hitstop(0.05);
       back.push(document.activeElement);
       input.blocked = true;
       root.classList.add('is-busy');
@@ -186,11 +213,15 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   addEventListener('pointerdown', (e) => e.pointerType === 'touch' && (input.device = 'touch'), { signal: game.signal, capture: true });
   if (matchMedia('(pointer: coarse) and (hover: none)').matches) input.device = 'touch';
 
-  const menu = makeMenu(panels, game, desk),
+  let mapPx = 2;
+  const known = makeKnown(game),
+    press = makePress(game),
+    map = makeMap(panels, game, desk, known, () => mapPx);
+  const menu = makeMenu(panels, game, desk, (region) => map.show({ region }), fit),
     talk = makeTalk(panels, game, desk),
     lens = makeLens(glass, lensBox),
     pad = padNav();
-  const start = makeStart(panels, game, desk, () => ui.title(game.area.title, game.area.subtitle));
+  const start = makeStart(panels, game, desk, () => ui.title(game.area.title, game.area.subtitle), () => menu.show('settings', true));
 
   /* ---------- size ---------- */
   function fit() {
@@ -201,16 +232,34 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     const want = Math.max(1, Math.min(3, Math.min(w / 600, t / 340)));
     const px = Math.max(1, Math.round(want * dpr)) / dpr;
     root.style.setProperty('--px', px + 'px');
+    // type grows with a big screen, more slowly than the screen does, and with what was asked for
+    root.style.setProperty('--t', (Math.max(1, Math.min(w / 1600, t / 900)) ** 0.7 * (game.save?.settings.text ?? 1)).toFixed(3));
+    // a phone's map is drawn a little coarser than its instruments, or the thread is too fine to see
+    mapPx = Math.max(px, Math.round(1.5 * dpr) / dpr);
     glass.size(w, t, px);
     hud.scale(px);
+    seam.scale(px);
     talk.size(Math.min(px, w < 560 || t < 480 ? Math.max(1, Math.round(1.2 * dpr) / dpr) : px));
   }
   const watch = new ResizeObserver(fit);
   watch.observe(root);
   fit();
 
+  /* ---------- the map ---------- */
+  const CORNER = { w: 66, h: 50 };
+  /** The small view is for a screen with room to spare; on a phone it has to be asked for. */
+  const cornerOn = () => (game.save.settings.corner ?? input.device !== 'touch') && !bench.open && !loom.director?.on && game.area?.id !== 'sampler';
+  let calm = 1.5;
+  /** The map is laid out while nothing much is happening, so that opening it is instant. */
+  function idle(dt: number) {
+    if (calm > 0 && (calm -= dt) <= 0) map.prepare();
+  }
+
   /* ---------- words that come and go ---------- */
-  let cardLeft = 0,
+  /** Places named since the page was opened: coming back to one, its card is small. */
+  const titled = new Set<string>();
+  let placeLeft = 0,
+    cardLeft = 0,
     /** Where the title card ends, px from the top: prompts stay below it while it's up. */
     cardFoot = 0,
     first = true;
@@ -252,6 +301,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     using: Entity | null = null,
     carried = '',
     clock = 0,
+    drawn = 0,
     unheld = 0,
     lockT = 0,
     lockWas: Entity | null = null,
@@ -280,7 +330,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     prompt.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
   }
 
-  const ui: Ui = {
+  const ui: Ui & { map(): ReturnType<typeof map.state>; open(page?: Page): void } = {
     get busy() {
       return layers.length > 0 || fading > 0;
     },
@@ -295,18 +345,34 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       if (news?.text === text) news.age = 0;
       else if (!waiting.some((n) => n.text === text)) waiting.push({ text, kind, age: 0 });
     },
+    /** The name of a room, for a moment. Nothing at all while something bigger is being said. */
+    place(name) {
+      placeLeft = 0;
+      if (first || cardLeft > 0 || seam.on || game.area?.title === name) return;
+      whisper.textContent = name;
+      whisper.classList.add('is-in');
+      placeLeft = 2.6;
+    },
+    got: (item) => cards.got(item),
+    stitch: (id) => cards.stitch(id),
     title(title, subtitle) {
       if (first) {
         // the first place is ready
         first = false;
         wait.show(false);
-        if (!straightIn()) return start.show();
+        if (!straight) return start.show();
       }
       card.replaceChildren(h('span', { class: 'ul-title-thread', 'aria-hidden': 'true' }), h('span', { class: 'ul-title-name' }, title), h('span', { class: 'ul-title-sub' }, subtitle));
+      // the first sight of somewhere is worth more room than the tenth; a sentence, on waking, is read rather than looked at
+      card.classList.toggle('is-said', title.length > 28);
+      card.classList.toggle('is-known', titled.has(title) || !!knownOf(game).titled?.[title]);
+      titled.add(title);
+      if (title.length <= 28) (knownOf(game).titled ??= {})[title] = 1;
+      whisper.classList.remove('is-in');
       card.classList.remove('is-in');
       void card.offsetWidth;
       card.classList.add('is-in');
-      cardLeft = 3.6;
+      cardLeft = title.length > 28 ? 5 : 3.6;
       cardFoot = (card.lastElementChild as HTMLElement).getBoundingClientRect().bottom - root.getBoundingClientRect().top;
     },
     talk: (e, lines) => talk.talk(e, lines),
@@ -336,6 +402,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     },
 
     update(dt) {
+      if (!clock) applyPrefs(game);
       clock += dt;
       const p = game.player,
         top = layers.at(-1),
@@ -353,9 +420,18 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
         if (!layers.length) {
           if (bench.open) bench.close(true);
           else if (!fading) menu.show();
-        } else if (top?.pause && input.device === 'pad') top.back();
+        } else if (top?.pause && input.device === 'pad') top.menu ? top.menu() : top.back();
       }
       if (input.pressed('bench') && !busy) bench.show();
+      if (input.pressed('map') && !busy) {
+        // the Sampler is on no map, and what it has instead is a workbench
+        if (game.area.id !== 'sampler') map.show();
+        else if (bench.open) bench.close(true);
+        else bench.show();
+      }
+      known.look(dt);
+      map.update(dt);
+      idle(dt);
       if (top?.pause) game.hitstop(0.03);
       root.dataset.device = input.device;
 
@@ -371,7 +447,13 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       root.classList.toggle('is-quiet', quiet);
       hud.update(dt, game);
       lens.update(dt, game, !busy);
-      hints.update(dt, quiet, cardLeft > 0.6 || lens.up);
+      hints.update(dt, quiet, cardLeft > 0.6 || lens.up || cards.up);
+      ringing.update(dt);
+      seam.update(dt, busy);
+      frost.update(p.cold ?? 0);
+      cards.update(dt, busy || !!loom.director?.on);
+      root.classList.toggle('has-seam', seam.on);
+      if (placeLeft > 0 && (placeLeft -= dt) <= 0) whisper.classList.remove('is-in');
 
       using = p.using && p.using !== p.carrying ? p.using : null;
       const what = p.carrying ? (p.carrying.scan?.().title ?? nameOf(p.carrying.kind)) : '';
@@ -408,11 +490,20 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       grab.classList.toggle('is-in', unheld > 2.5 && unheld < 9);
     },
 
+    draw: (renderer) => map.draw(renderer),
+    /** A map board has been read: its whole region, in outline, shown as it is copied down. */
+    board: (region: string) => map.show({ board: region }),
+    /** For tools/underloom/ui-check.mjs. */
+    map: () => map.state(),
+    open: (page) => menu.show(page),
+
     overlay(renderer) {
       const p = game.player,
         cam = game.camera;
       glass.begin();
       const clear = !ui.busy;
+      if (clear && game.area) press.take(loom.renderer.domElement, Math.min(0.1, clock - drawn));
+      drawn = clock;
       if (clear) {
         lens.draw(game);
         if (!p.lens) {
@@ -436,6 +527,11 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
           }
         }
       }
+      if (clear && !p.lens && cornerOn()) {
+        const e = Math.round(14 / glass.px),
+          x = glass.w - CORNER.w - e;
+        map.corner(renderer, { x, y: root.clientHeight / glass.px - e - CORNER.h, ...CORNER }, glass.pen(), glass.px, x, e);
+      }
       if (!clear || p.lens || !p.lock) lockName.classList.remove('is-in');
       glass.end();
       hang(clear && !p.lens && !p.seizedBy);
@@ -446,7 +542,15 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     dispose() {
       watch.disconnect();
       input.release();
+      known.dispose();
+      press.dispose();
+      map.dispose();
       hints.dispose();
+      offPage();
+      ringing.dispose();
+      seam.dispose();
+      frost.dispose();
+      whisper.remove();
       talk.dispose();
       bench.dispose();
       touch.dispose();

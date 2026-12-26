@@ -1,0 +1,306 @@
+/**
+ * The weather of the Crown, while there is any. One clock for all of it: a stroke every EACH seconds, five for the iron and the sixth for whoever
+ * is up here. The sixth looks for something taller first: a live mast or a rod close by, a pin left standing, or a roof. A second and a half before,
+ * the Crook hums, a thread of light says who it is going to be, and a ring on the ground says where; half a second before, it has made up its mind.
+ *
+ *   weather(r, { rain, clock, copper })   `clock: false`: only rain. `copper`: gutters between the marks 'run.a' and 'run.b' are live at every stroke
+ *   gale(r, at, size, way, o)      a wind that comes and goes, so that one can wait for it and lean
+ */
+import * as T from 'three';
+import { applyElement, chemistry } from '../../../sim/elements';
+import { air, calm } from '../../../look/air';
+import { calmDown, falling, splashes } from '../../../look/weather';
+import type { Entity, V3 } from '../../../game/types';
+import type { Mark, P3, Room } from '../../types';
+import { MASTS, MASTX } from './roof';
+
+export const EACH = 2.5,
+  SIX = 6;
+/** How near something taller has to be, metres on the level; how near a stroke is too near; and how long before it one is told, and it stops looking. */
+const COVER = 6,
+  HURTS = 1.9,
+  TELLS = 1.5,
+  SURE = 0.55;
+export const marks = (r: Room, name: string): Mark[] => (r.has(name) ? r.marks(name) : []);
+/** 'all is still': the one who brought it has gone. */
+export const still = (r: Room) => r.flag('#kite');
+
+interface Rod {
+  tip: V3;
+  /** Where its iron ends, for the light to run down. */
+  foot: number;
+  near: number;
+}
+const ink = new T.Color(0xeaf4ff),
+  hot = new T.Color(0xbfe0ff),
+  warn = new T.Color(0xffe2a0),
+  a = new T.Vector3(),
+  b = new T.Vector3(),
+  c = new T.Vector3(),
+  UP = new T.Vector3(0, 1, 0);
+const flat = (p: V3, q: V3) => Math.hypot(p.x - q.x, p.z - q.z),
+  noise = (i: number, k: number) => {
+    const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+    return (s - Math.floor(s)) * 2 - 1;
+  };
+
+export interface Weather {
+  /** Which of the six comes next, 1 to 6, and how many seconds are left to it. */
+  readonly next: { n: number; left: number };
+}
+export function weather(r: Room, o: { rain?: boolean; clock?: boolean; copper?: boolean; rods?: { tip: P3; near?: number }[]; wet?: { at: P3; w: number; d: number }[] } = {}): Weather | null {
+  if (still(r)) return null;
+  const { game } = r,
+    hero = game.player,
+    [w, h, d] = r.plan.size!;
+  if (o.rain ?? true) {
+    const rain = falling('rain', r.p(-w / 2, 0, -d / 2), r.p(w / 2, h, d / 2), { thick: 0.34, wind: [2.4, 0.6], color: 0x9aa6b2, size: 2.2 });
+    r.m.group.add(rain.mesh);
+    r.off(() => rain.dispose());
+    for (const q of o.wet ?? []) {
+      const s = splashes(r.p(...q.at), q.w, q.d);
+      r.m.group.add(s.mesh);
+      r.off(() => s.dispose());
+    }
+  }
+  if (o.clock === false) return null;
+  const rods: Rod[] = [
+    ...marks(r, 'rod').map((q) => ({ tip: q.at.clone(), foot: q.at.y - 6, near: COVER })),
+    ...(o.rods ?? []).map((q) => ({ tip: r.p(...q.tip), foot: r.p(...q.tip).y - 5, near: q.near ?? COVER })),
+  ];
+  // Every mast that is anywhere near, whichever room its head is in. A mark on one of them is the same rod.
+  for (const m of MASTS) {
+    if (!m.live) continue;
+    const tip = new T.Vector3(MASTX, m.top + 3.4, m.z);
+    if (Math.max(r.box.min.x - tip.x, tip.x - r.box.max.x, r.box.min.z - tip.z, tip.z - r.box.max.z) > 26) continue;
+    const same = rods.find((q) => q.tip.distanceTo(tip) < 1);
+    if (same) same.foot = 148;
+    else rods.push({ tip, foot: 148, near: COVER });
+  }
+  rods.sort((p, q) => p.tip.z - q.tip.z);
+  const runs = o.copper ? marks(r, 'run.a').map((q, i) => ({ a: q.at.clone(), b: marks(r, 'run.b')[i].at.clone(), wide: q.yaw })) : [];
+
+  /** A stroke being drawn. */
+  const seen: { from: V3; to: V3; foot: number; t: number; wide: number; seed: number }[] = [];
+  let flash = 9,
+    bright = 0,
+    was = -1,
+    hum: { stop(): void; level(k: number): void } | null | undefined = null,
+    told = false;
+  const aim = new T.Vector3();
+  const now = { n: 1, left: EACH };
+
+  /** What it would rather have than you: the tallest thing within reach that is taller than your hat. */
+  function better(): { tip: V3; foot: number; pin?: Entity } | null {
+    let best: { tip: V3; foot: number; pin?: Entity } | null = null;
+    for (const q of rods) if (q.tip.y > aim.y + 1.8 && flat(q.tip, aim) < q.near && (!best || q.tip.y > best.tip.y)) best = q;
+    if (best) return best;
+    for (const e of game.things.near(aim, COVER + 1, 'pin')) {
+      if ((e as Entity & { state?: string }).state !== 'stuck' || e.gone || e.pos.y < aim.y + 0.4) continue;
+      if (!best || e.pos.y > best.tip.y) best = { tip: e.pos.clone(), foot: e.pos.y - 3, pin: e };
+    }
+    if (best) return best;
+    // A roof. A canvas one will do.
+    c.copy(aim).addScaledVector(UP, 1.7);
+    const over = game.solids.ray(c, UP, 14);
+    if (over) return { tip: over.point.clone(), foot: over.point.y };
+    if (game.solids.zone('shelter', a.copy(aim).addScaledVector(UP, 0.8))) return { tip: a.copy(aim).addScaledVector(UP, 4).clone(), foot: aim.y + 4 };
+    return null;
+  }
+  function strike(tip: V3, foot: number, power: number) {
+    const far = hero.pos.distanceTo(tip);
+    seen.push({ from: tip.clone().add(new T.Vector3(noise(was, 1) * 9, 46, noise(was, 2) * 9)), to: tip.clone(), foot, t: 0, wide: 0.7 + far * 0.012, seed: was });
+    if (seen.length > 3) seen.shift();
+    flash = 0;
+    bright = power * Math.max(0.35, 1 - far / 90);
+    game.sound.play('shock', tip, { pitch: 0.5, gain: 0.5 + power * 0.5 });
+    game.sound.play('thunder', tip, { gain: 0.3 + power * 0.7 });
+    if (far < 40) game.fx.burst('spark', tip, { count: power > 0.6 ? 26 : 10, speed: 6 });
+  }
+  function sixth() {
+    const other = better();
+    if (other) {
+      strike(other.tip, other.foot, 0.7);
+      game.fx.burst('spark', other.tip, { count: 18, speed: 5 });
+      if (other.pin) {
+        applyElement(other.pin, 'charge', 1, game);
+        game.ui.hint('crown:pin', 'It took the pin. Leave one standing near you, higher than your hat, and the sixth is for that');
+      }
+      return;
+    }
+    strike(aim, aim.y, 1);
+    game.shake(0.5, aim);
+    const p = hero.pos;
+    if (flat(p, aim) < HURTS && p.y > aim.y - 1.5 && p.y < aim.y + 7) {
+      applyElement(hero, 'charge', 1, game);
+      game.ui.hint('crown:six', 'Five for the iron, one for you. When the Crook hums, stand by something taller, or don’t be there');
+    }
+  }
+  /** On copper, with the masts just struck. */
+  function underfoot() {
+    if (!hero.grounded) return;
+    const p = hero.pos;
+    for (const q of runs) {
+      b.subVectors(q.b, q.a);
+      const l = b.lengthSq(),
+        t = a.subVectors(p, q.a).dot(b) / l;
+      if (t < -0.02 || t > 1.02) continue;
+      c.copy(q.a).addScaledVector(b, t);
+      if (flat(c, p) > q.wide / 2 + 0.1 || Math.abs(c.y - p.y) > 0.8) continue;
+      applyElement(hero, 'charge', 1, game);
+      game.ui.hint('crown:copper', 'Copper is live when the masts are struck. Wood is not, and neither is the air');
+      return;
+    }
+  }
+
+  const quiet = () => {
+    hum?.stop();
+    hum = null;
+    told = false;
+  };
+  r.every((dt) => {
+    const beat = Math.floor(game.time / EACH),
+      n = (beat % SIX) + 1,
+      left = EACH - (game.time - beat * EACH);
+    now.n = n;
+    now.left = left;
+    const { strokes } = chemistry(game),
+      here = r.box.containsPoint(a.copy(hero.pos).setY(hero.pos.y + 0.5)) && hero.hp > 0;
+    if (here) {
+      /* being told */
+      if (n === SIX && left < TELLS && !game.ui.busy) {
+        if (left > SURE || !told) aim.copy(hero.pos), (aim.y = ground(hero.pos));
+        if (!told) {
+          told = true;
+          hum = game.sound.loop?.('beat.drone', () => hero.pos, { level: 0 });
+          game.sound.play('eel.charge', hero.pos, { pitch: 0.7 });
+        }
+        const k = 1 - left / TELLS,
+          other = better(),
+          to = other?.tip ?? b.copy(aim).setY(aim.y + 1.6);
+        hum?.level(k);
+        // Who it is going to be: a thread of light, from the cloud down.
+        strokes.line(c.copy(to).setY(to.y + 34), to, 0.05 + 0.1 * k, 'thread', 0, warn, 0.2 + 0.6 * k, 1);
+        strokes.card(to, 0.7 + k * 1.1, 'halo', 0, warn, 0.25 + 0.45 * k, 1);
+        if (!other) ringed(strokes, aim, HURTS, 0.25 + 0.65 * k);
+        if (!calm && Math.random() < dt * 18 * k) game.fx.burst('spark', a.copy(hero.pos).setY(hero.pos.y + 1.5), { count: 1, speed: 1.5 });
+      } else if (told && n === SIX && left >= TELLS) quiet();
+      /* the copper filling up */
+      if (runs.length && left < 0.8) {
+        const k = 1 - left / 0.8;
+        for (const q of runs)
+          for (let i = 0; i < 5; i++) {
+            const t = (i + 0.5 + 0.5 * noise(i, Math.floor(game.time * 14))) / 5,
+              s = i % 2 ? 1 : -1;
+            b.subVectors(q.b, q.a);
+            c.set(-b.z, 0, b.x).normalize().multiplyScalar((s * q.wide) / 2);
+            a.copy(q.a).addScaledVector(b, t).add(c).y += 0.36;
+            strokes.line(a, c.copy(a).addScaledVector(b, 0.07), 0.12 + 0.14 * k, 'arc', Math.floor(game.time * 20) + i, hot, 0.3 + 0.7 * k, 0.8);
+          }
+      }
+    } else if (told) quiet();
+    /* the stroke */
+    if (beat !== was) {
+      const first = was < 0;
+      was = beat;
+      if (here && !first) {
+        const past = ((beat - 1) % SIX) + 1;
+        if (past === SIX) {
+          if (told) sixth();
+        } else if (rods.length) {
+          const q = rods[(past - 1) % rods.length];
+          strike(q.tip, q.foot, 0.4);
+        } else strike(r.p((past - 3) * 16, h * 0.7, -d), r.p(0, h * 0.7, 0).y, 0.25);
+        if (runs.length) underfoot();
+      }
+      quiet();
+    }
+    /* what is seen of it */
+    for (const s of seen) {
+      if ((s.t += dt) > 0.3) continue;
+      const fade = 1 - s.t / 0.3,
+        frame = calm ? 0 : Math.floor(s.t * 24);
+      let last = a.copy(s.from);
+      for (let i = 1; i <= 12; i++) {
+        const k = i / 12,
+          bend = 2.6 * Math.sin(k * Math.PI);
+        b.lerpVectors(s.from, s.to, k);
+        b.x += noise(i, s.seed + frame) * bend;
+        b.z += noise(i + 40, s.seed + frame) * bend;
+        strokes.line(last, b, s.wide * (1.5 - k * 0.5), 'arc', i + frame, ink, fade, 0.9);
+        last = a.copy(b);
+      }
+      if (s.foot < s.to.y - 1) strokes.line(s.to, c.copy(s.to).setY(s.foot), s.wide * 0.4, 'arc', frame, hot, fade * 0.8, 0.9);
+      strokes.card(s.to, 5 + s.wide * 3, 'halo', 0, ink, 0.5 * fade, 1);
+    }
+    // One flash for a stroke, never two; and for whoever would rather not, only the sixth, as a slow faint swell.
+    if (here || flash < 1) {
+      flash += dt;
+      air.uBolt.value = calm ? (bright > 0.6 ? Math.max(0, Math.sin(Math.min(1, flash / 1.6) * Math.PI)) * 0.15 : 0) : Math.max(0, 1 - flash / 0.32) * bright * 0.7;
+    }
+  });
+  const ground = (p: V3) => game.solids.ray(c.copy(p).setY(p.y + 0.4), DOWN, 24)?.point.y ?? p.y;
+  r.onLeave(() => (quiet(), calmDown()));
+  r.off(() => (quiet(), calmDown()));
+  return { next: now };
+}
+const DOWN = new T.Vector3(0, -1, 0);
+/** A ring of thread on the ground. */
+function ringed(strokes: { line(a: V3, b: V3, w: number, k: 'thread', f: number, c: T.Color, al?: number, add?: number): void }, at: V3, R: number, alpha: number) {
+  for (let i = 0; i < 18; i++) {
+    const [p, q] = [i, i + 0.7].map((j) => (j / 18) * Math.PI * 2);
+    strokes.line(a.set(at.x + Math.cos(p) * R, at.y + 0.06, at.z + Math.sin(p) * R), b.set(at.x + Math.cos(q) * R, at.y + 0.06, at.z + Math.sin(q) * R), 0.09, 'thread', 0, warn, alpha, 1);
+  }
+}
+
+/** Where the Old Kite sleeps, in the world's own measure. */
+const ROOST = [26, 218.4, -44] as const,
+  SPAN = 30,
+  coral = new T.Color(0xd4583f),
+  cream = new T.Color(0xf4e2b4),
+  cord = new T.Color(0x6a5648),
+  tails = Array.from({ length: SPAN + 1 }, () => new T.Vector3());
+/**
+ * What can be seen of the Old Kite from the other side of the roof: the tail it has let go of, forty metres up in the wind, and the only warm colour
+ * there is up here. Drawn by whichever room the hero is in. It goes when the Kite does. `hidden`: not just now.
+ */
+export function tail(r: Room, hidden = () => false) {
+  if (still(r)) return;
+  const { game } = r,
+    { strokes } = chemistry(game);
+  r.every(() => {
+    if (hidden() || !r.box.containsPoint(a.copy(game.player.pos).setY(a.y + 0.5))) return;
+    const t = game.time * (calm ? 0.5 : 1);
+    tails.forEach((p, i) => {
+      const s = i / SPAN,
+        way = 3.4 * s * Math.sin(t * 1.3 - s * 8);
+      p.set(ROOST[0] + 26 * Math.pow(s, 1.3) + way * 0.4, ROOST[1] + 46 * Math.pow(s, 0.85) + 1.6 * s * Math.sin(t * 1.9 - s * 11), ROOST[2] + 13 * s + way);
+      if (!i) return;
+      strokes.line(tails[i - 1], p, 0.6, 'thread', 0, cord, 1, 0);
+      if (i % 2) return;
+      // A bow: two strips that cross, and flap.
+      const q = t * 2.2 - s * 9,
+        wide = 1.5 + 0.35 * Math.sin(q * 1.7),
+        x = Math.cos(0.5 * Math.sin(q)) * wide,
+        z = Math.sin(0.5 * Math.sin(q)) * wide,
+        ink = i % 4 ? coral : cream;
+      for (const k of [-1, 1]) strokes.raw(p.x - x, p.y - k * 0.62, p.z - z, p.x + x, p.y + k * 0.62, p.z + z, 2.6, 'thread', 0, ink, 1, 0);
+    });
+  });
+}
+
+/** A wind that breathes: `low` of its strength between gusts, all of it at the top of one, `every` seconds apart. Always from the same side. */
+export function gale(r: Room, at: P3, size: P3, way: P3, o: { low?: number; every?: number; from?: number } = {}) {
+  if (still(r)) return;
+  const zone = r.m.zone('wind', ...at, ...size, { way }),
+    full = [...zone.way!] as P3,
+    low = o.low ?? 0.45,
+    each = o.every ?? 5;
+  r.every(() => {
+    // Up quickly, hold, and die away: long enough to jump on.
+    const t = ((r.game.time + (o.from ?? 0)) % each) / each,
+      k = low + (1 - low) * Math.max(0, Math.min(1, t < 0.5 ? t * 5 - 0.6 : 3.6 - t * 4.4));
+    zone.way = [full[0] * k, full[1] * k, full[2] * k];
+  });
+  return zone;
+}

@@ -1,82 +1,30 @@
-import type { Game } from '../game/types';
+import { startStory } from '../story';
+import type { Events, Game } from '../game/types';
 import type { Creature } from '../fauna/creature';
 import type { Self } from '../fauna/names';
 import type { Loom } from '../game/game';
+import { now } from '../story/now';
+import { errands, type Case, type Errand } from './errands';
 import { giveNotion, notions } from './notions';
 import { spawn } from '../fauna/fauna';
 import { payLint } from './purse';
 
-export interface Commission {
-  id: string;
-  title: string;
-  who: string;
-  /** What the slip on the board says. */
-  ask: string;
-  need: number;
-  unit: string;
-  lint: number;
-  notion: string;
-  reward: string;
-  /** Said to the hero when the condition is met. */
-  met: string;
-  /** save.flags key set when it is paid: something in Selvage changes for good. */
-  mends: string;
-}
 export type CommissionState = 'none' | 'open' | 'done' | 'paid';
+export interface Commission extends Errand {
+  /** What it pays, in a sentence. */
+  reward: string;
+}
+const a = (name: string) => (/s$/.test(name) ? name : `a ${name}`);
+const pay = (e: Errand, owned = false) => [e.lint + (owned ? made(e) : 0) ? `${e.lint + (owned ? made(e) : 0)} lint` : '', e.notion && !owned ? a(notions[e.notion].name) : ''].filter(Boolean).join(' and ') || 'nothing, and says so';
+/** What a notion comes to in lint, for somebody who has one. */
+const made = (e: Errand) => (e.notion ? Math.round(notions[e.notion].price / 2) : 0);
 
 /** Odd jobs from Selvage's board. */
-export const commissions: Commission[] = [
-  {
-    id: 'live-nib',
-    title: 'A live Nib, unharmed',
-    who: 'Mother Oakum',
-    ask: 'Carry one up from the Sampler with all its feet on. It is for company, not for soup. I have been asked twice about the soup.',
-    need: 1,
-    unit: 'Nib',
-    lint: 25,
-    notion: 'felt',
-    met: "Oakum has her Nib. She'll want to settle up.",
-    mends: 'mend.nib',
-  },
-  {
-    id: 'three-readings',
-    title: 'Three readings',
-    who: 'Quillon Tace',
-    ask: 'Look at three things through the Lens until they have finished being looked at. Any three. I will know if two of them are the same.',
-    need: 3,
-    unit: 'readings',
-    lint: 20,
-    notion: 'button-eye',
-    met: 'Three readings taken. Quillon is waiting.',
-    mends: 'mend.lenses',
-  },
-  {
-    id: 'five-bells',
-    title: 'Ring the five bells',
-    who: 'Sexton Hob',
-    ask: "Five hang along the mooring rail and five more, numbered, about the Sampler, wherever somebody thought nobody would go. Strike every bell of one set, once each, and don't apologise.",
-    need: 5,
-    unit: 'bells',
-    lint: 30,
-    notion: 'thimble',
-    met: 'All five have answered. Tell Hob.',
-    mends: 'mend.bells',
-  },
-  {
-    id: 'sleep-beat',
-    title: 'Sleep one night in the Sampler',
-    who: "The Ha'penny Three",
-    ask: 'We, one merchant, wish to know whether it can be done. We have a bet on it, with ourself. Bring your own supper.',
-    need: 1,
-    unit: 'night',
-    lint: 35,
-    notion: 'bobbin',
-    met: 'You slept in the Sampler and got up again. The Three owe you.',
-    mends: 'mend.flag',
-  },
-].map((c) => ({ ...c, reward: `${c.lint} lint and ${/s$/.test(notions[c.notion].name) ? '' : 'a '}${notions[c.notion].name}` }));
+export const commissions: Commission[] = errands.map((e) => ({ ...e, reward: pay(e) }));
 const byId = new Map(commissions.map((c) => [c.id, c]));
 export const commission = (id: string) => byId.get(id)!;
+/** The same, once they own the thing. */
+export const rewardOf = (game: Game, id: string) => pay(commission(id), !!commission(id).notion && !!game.save.notions[commission(id).notion!]);
 
 export const commissionState = (game: Game, id: string): CommissionState => game.save.commissions[id] ?? 'none';
 const count = (game: Game, id: string) => game.save.flags['job.' + id] ?? 0;
@@ -94,15 +42,29 @@ export function takeCommission(game: Game, id: string) {
   if (!byId.has(id) || commissionState(game, id) !== 'none') return;
   set(game, id, 'open');
   game.ui.toast('Taken: ' + commission(id).title, 'good');
-  if (id === 'five-bells') countBells(game);
 }
+/** What is pinned up now: whatever is owed you, what you've taken on, and at most four that nobody has. The newest go over the others. */
+export const SLIPS = 4;
+export function waiting(game: Game): Commission[] {
+  const n = now(game),
+    f = game.save.flags,
+    up = commissions.filter((c) => n.job(c.id) === 'none' && (!c.when || c.when(n))),
+    fresh = up.filter((c) => !f['slip.' + c.id]);
+  if (fresh.length) {
+    const batch = (f['slips'] = (f['slips'] ?? 0) + 1);
+    for (const c of fresh) f['slip.' + c.id] = batch;
+  }
+  return up.sort((x, y) => f['slip.' + y.id] - f['slip.' + x.id]).slice(0, SLIPS);
+}
+export const onBoard = (game: Game): Commission[] => [...commissions.filter((c) => commissionState(game, c.id) === 'done'), ...commissions.filter((c) => commissionState(game, c.id) === 'open'), ...waiting(game)];
 /** Lint, a notion, and something in Selvage put right. False if there is nothing to collect. */
 export function payCommission(game: Game, id: string): boolean {
   if (!byId.has(id) || commissionState(game, id) !== 'done') return false;
   const c = commission(id);
   game.save.flags[c.mends] = 1;
-  payLint(game, c.lint);
-  giveNotion(game, c.notion);
+  const owned = !!c.notion && !!game.save.notions[c.notion];
+  payLint(game, c.lint + (owned ? made(c) : 0));
+  if (c.notion && !owned) giveNotion(game, c.notion);
   set(game, id, 'paid');
   return true;
 }
@@ -120,12 +82,6 @@ function advance(game: Game, id: string, n = count(game, id) + 1) {
     game.ui.toast(progress(game, id));
   }
 }
-/** Two sets of five hang in the world, and either will do. Bells rung before anyone asked still count. */
-function countBells(game: Game) {
-  const rung = (set: string) => [1, 2, 3, 4, 5].filter((i) => game.save.flags[`${set}-${i}`]).length;
-  advance(game, 'five-bells', Math.max(rung('mooring'), rung('knot')));
-}
-
 const inHand = (game: Game) => {
   const e = game.player.carrying as Creature | null;
   return e && !e.gone && e.kind === 'nib' && (e.hp ?? 1) > 0 ? e : null;
@@ -147,30 +103,39 @@ export function deliverNib(game: Game): boolean {
 }
 
 /** Listens for the things the jobs ask for. Returns the per-step part. */
-export function startCommissions(game: Game): () => void {
+export function startCommissions(game: Game): (dt: number) => void {
+  startStory(game);
   // A Nib in the arms when an area is thrown away, at a gate or by leaving the game, has to be made again.
   let neighbour = '';
-  game.bus.on('scan', ({ card }) => {
-    if (commissionState(game, 'three-readings') !== 'open' || game.save.flags['reading:' + card.id]) return;
-    game.save.flags['reading:' + card.id] = 1;
-    advance(game, 'three-readings');
-  });
-  game.bus.on('bell', ({ source }) => {
-    const id = source?.name;
-    if (!id || !/^(knot|mooring)-[1-5]$/.test(id) || game.save.flags[id]) return;
-    game.save.flags[id] = 1;
-    countBells(game);
-  });
-  game.bus.on('sleep', ({ ok }) => {
-    if (ok && game.area.id === 'sampler') advance(game, 'sleep-beat');
-  });
+  const cases = new Map<string, Case>();
+  const caseOf = (e: Errand): Case => {
+    let c = cases.get(e.id);
+    if (!c)
+      cases.set(e.id, (c = {
+        game,
+        get room() {
+          return game.area.room ?? game.area.id;
+        },
+        advance: (n) => advance(game, e.id, n),
+        get: (k) => game.save.flags[`job.${e.id}.${k}`] ?? 0,
+        set: (k, v) => void (game.save.flags[`job.${e.id}.${k}`] = v),
+        tell: (text, tone) => game.ui.toast(text, tone),
+      }));
+    return c;
+  };
+  const isOpen = (e: Errand) => commissionState(game, e.id) === 'open';
+  for (const name of new Set(errands.flatMap((e) => Object.keys(e.on ?? {}) as (keyof Events)[])))
+    game.bus.on(name, (e) => {
+      for (const job of errands) if (job.on?.[name] && isOpen(job)) (job.on[name] as (e: unknown, c: Case) => void)(e, caseOf(job));
+    });
   game.bus.on('area', () => {
     const self = game.save.arms as Self | null | undefined;
     if (self) void bring(game, self);
     else if (neighbour) game.ui.toast(`${neighbour} got down at the gate and went home.`);
     neighbour = '';
   });
-  return () => {
+  return (dt) => {
+    for (const e of errands) if (e.step && isOpen(e)) e.step(dt, caseOf(e));
     const nib = inHand(game);
     game.save.arms = nib && !nib.resident ? nib.self : null;
     neighbour = nib?.resident ? nib.name! : '';

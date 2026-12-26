@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { MeshBVH, type ExtendedTriangle } from 'three-mesh-bvh';
+import { MeshBVH, type ExtendedTriangle, SAH } from 'three-mesh-bvh';
 import type { Entity, SurfaceName, V3 } from './types';
 import { surfaceNames } from './surfaces';
 
@@ -49,15 +49,19 @@ export interface Bar {
 
 /** A box (optionally turned around Y) that does something to what is inside. */
 export interface Zone {
-  kind: 'water' | 'updraft' | 'shelter' | 'shade' | 'hurt' | 'trigger';
+  kind: 'water' | 'updraft' | 'shelter' | 'shade' | 'hurt' | 'trigger' | 'wind' | 'cold' | 'air';
   box: T.Box3;
-  /** Water: surface is box.max.y. Updraft: m/s^2 up. Hurt: damage per second. */
+  /** Water: surface is box.max.y. Updraft: m/s^2 up. Hurt: damage per second. Cold: 0..1, how stiff thread gets. Air: breath, under water. */
   force?: number;
   id?: string;
   /** Turned on or off by switches. */
   on?: boolean;
   /** Water: what the world looks like with your eyes under it. */
   color?: number;
+  /** Wind, water: which way it goes and how fast, m/s. Plain numbers, because a zone may come from the worker. */
+  way?: [number, number, number];
+  /** Water: what has been dissolved in it. Left out, animals go by `color`. */
+  dye?: 'red' | 'blue' | 'yellow';
 }
 
 /** A solid that moves: lifts, bells, doors. Move `node`, and call nothing: solids.tick() does the rest. */
@@ -101,6 +105,10 @@ export class Mover {
     this.dt = Math.max(dt, 1e-4);
     this.read();
   }
+  /** Is this point inside its box? The box, not the skin: near enough for telling whose hide a line starts or ends under. */
+  holds(p: V3): boolean {
+    return this.local.distanceToPoint(tmpA.copy(p).applyMatrix4(this.inverse)) < 0.01;
+  }
   /** How fast the point of the solid now at `p` is moving. */
   velocityAt(p: V3, out: V3): V3 {
     const was = tmpA.copy(p).applyMatrix4(this.inverse).applyMatrix4(this.previous);
@@ -135,25 +143,53 @@ interface Deepest {
   mover: Mover | null;
 }
 
+/** Everything in one place that never moves: a whole area, or one room of the world. */
+export interface Chunk {
+  /** `position`, `index` and `surf` (surface index per vertex), in the world's own space. */
+  geometry: T.BufferGeometry;
+  bvh: MeshBVH;
+  surf: Uint8Array;
+  bounds: T.Box3;
+}
+/** `ready`: the tree, when a worker has already built it. */
+export function makeChunk(geometry: T.BufferGeometry, ready?: MeshBVH): Chunk | null {
+  // Nothing solid at all has no tree.
+  if (!ready && !geometry.getAttribute('position')?.count) return null;
+  // Slower to build and much quicker to ask: the light of a big room asks half a million times.
+  const bvh = ready ?? new MeshBVH(geometry, { strategy: SAH, targetLeafSize: 5 }),
+    bounds = bvh.getBoundingBox(new T.Box3());
+  return { geometry, bvh, surf: geometry.getAttribute('surf').array as Uint8Array, bounds };
+}
+
 export class Solids {
-  private bvh: MeshBVH | null = null;
-  private surf: Uint8Array = new Uint8Array(0);
-  geometry: T.BufferGeometry | null = null;
+  /** While true, queries see only what doesn't walk about: for maps, which outlive the animal that stood there. */
+  still = false;
+  chunks: Chunk[] = [];
   movers: Mover[] = [];
   bars = new Set<Bar>();
   zones: Zone[] = [];
+  /** The first of the fixed solids; null while a place is still being put together. */
+  get geometry(): T.BufferGeometry | null {
+    return this.chunks[0]?.geometry ?? null;
+  }
 
-  /** Mason calls this once per area. Needs `position`, `index` and `surf` (surface index per vertex). */
+  /** An area that is loaded whole: this is all of it. */
   setStatic(geo: T.BufferGeometry) {
-    this.geometry?.dispose();
-    this.geometry = geo;
-    this.bvh = new MeshBVH(geo);
-    this.surf = geo.getAttribute('surf').array as Uint8Array;
+    for (const c of this.chunks) c.geometry.dispose();
+    const c = makeChunk(geo);
+    this.chunks = c ? [c] : [];
+  }
+  addChunk(c: Chunk) {
+    this.chunks.push(c);
+    return c;
+  }
+  removeChunk(c: Chunk) {
+    this.chunks = this.chunks.filter((o) => o !== c);
+    c.geometry.dispose();
   }
   clear() {
-    this.geometry?.dispose();
-    this.geometry = null;
-    this.bvh = null;
+    for (const c of this.chunks) c.geometry.dispose();
+    this.chunks = [];
     this.movers = [];
     this.bars.clear();
     this.zones = [];
@@ -205,14 +241,12 @@ export class Solids {
       let hit = false;
       a.set(pos.x, pos.y + r, pos.z);
       b.set(pos.x, pos.y + Math.max(r, h - r), pos.z);
-      if (this.bvh) {
-        this.deepest(this.bvh, a, b, r, this.surf, best, null);
-        hit = best.depth > 1e-4;
-      }
+      reachBox.makeEmpty().expandByPoint(a).expandByPoint(b).expandByScalar(r);
+      for (const c of this.chunks) if (c.bounds.intersectsBox(reachBox)) this.deepest(c.bvh, a, b, r, c.surf, best, null);
+      hit = best.depth > 1e-4;
       for (const m of this.movers) {
-        if (!m.solid || m === ignore) continue;
-        box.makeEmpty().expandByPoint(a).expandByPoint(b).expandByScalar(r);
-        if (!m.bounds.intersectsBox(box)) continue;
+        if (!m.solid || m === ignore || (this.still && walks(m))) continue;
+        if (!m.bounds.intersectsBox(reachBox)) continue;
         const before = best.depth;
         this.deepest(m.bvh, la.copy(a).applyMatrix4(m.inverse), lb.copy(b).applyMatrix4(m.inverse), r, m.surface, best, m);
         if (best.depth > before) {
@@ -320,10 +354,15 @@ export class Solids {
   reach(from: V3, dir: V3, far: number, normal?: V3): number {
     ray.origin.copy(from);
     ray.direction.copy(dir);
-    const hit = this.bvh?.raycastFirst(ray, T.DoubleSide, 0, far);
-    if (!hit) return -1;
-    if (normal && normal.copy(hit.face!.normal).dot(dir) > 0) normal.negate();
-    return hit.distance;
+    let best = -1;
+    for (const c of this.chunks) {
+      if (this.chunks.length > 1 && !meets(c.bounds, ray, best < 0 ? far : best)) continue;
+      const hit = c.bvh.raycastFirst(ray, T.DoubleSide, 0, best < 0 ? far : best);
+      if (!hit) continue;
+      best = hit.distance;
+      if (normal && normal.copy(hit.face!.normal).dot(dir) > 0) normal.negate();
+    }
+    return best;
   }
   /** First solid along a ray. `dir` must be unit length. */
   ray(from: V3, dir: V3, far: number, ignore?: Mover): RayHit | null {
@@ -352,12 +391,14 @@ export class Solids {
         mover: m,
       };
     };
-    if (this.bvh) cast(this.bvh, this.surf, null);
+    ray.origin.copy(from);
+    ray.direction.copy(dir);
+    for (const c of this.chunks) if (this.chunks.length < 2 || meets(c.bounds, ray, reachOf(best, far))) cast(c.bvh, c.surf, null);
     for (const m of this.movers) {
-      if (!m.solid || m === ignore) continue;
+      if (!m.solid || m === ignore || (this.still && walks(m))) continue;
       ray.origin.copy(from);
       ray.direction.copy(dir);
-      if (!m.bounds.containsPoint(from) && !ray.intersectBox(m.bounds, tmpA)) continue;
+      if (!meets(m.bounds, ray, reachOf(best, far))) continue;
       cast(m.bvh, m.surface, m);
     }
     return best;
@@ -367,7 +408,7 @@ export class Solids {
     let best = far;
     const q = tmpA,
       hit = nearest;
-    if (this.bvh && this.bvh.closestPointToPoint(p, hit, 0, best)) best = Math.min(best, hit.distance);
+    for (const c of this.chunks) if (c.bounds.distanceToPoint(p) < best && c.bvh.closestPointToPoint(p, hit, 0, best)) best = Math.min(best, hit.distance);
     for (const m of this.movers) {
       if (!m.solid || m.bounds.distanceToPoint(p) >= best) continue;
       if (m.bvh.closestPointToPoint(q.copy(p).applyMatrix4(m.inverse), hit, 0, best)) best = Math.min(best, hit.distance);
@@ -407,11 +448,10 @@ export class Solids {
     };
     o.copy(from);
     d.copy(dir);
-    if (this.bvh) cast(this.bvh);
+    reachBox.makeEmpty().expandByPoint(from).expandByPoint(end.copy(from).addScaledVector(dir, far)).expandByScalar(r);
+    for (const c of this.chunks) if (c.bounds.intersectsBox(reachBox)) cast(c.bvh);
     for (const m of this.movers) {
-      if (!m.solid) continue;
-      box.makeEmpty().expandByPoint(from).expandByPoint(end.copy(from).addScaledVector(dir, best)).expandByScalar(r);
-      if (!m.bounds.intersectsBox(box)) continue;
+      if (!m.solid || !m.bounds.intersectsBox(reachBox)) continue;
       o.copy(from).applyMatrix4(m.inverse);
       d.copy(dir).transformDirection(m.inverse);
       cast(m.bvh);
@@ -422,7 +462,13 @@ export class Solids {
   sight(a: V3, b: V3): boolean {
     const d = b.clone().sub(a),
       len = d.length();
-    return len < 1e-3 || !this.ray(a, d.divideScalar(len), len - 0.05);
+    if (len < 1e-3) return true;
+    const far = len - 0.05,
+      hit = this.ray(a, d.divideScalar(len), far);
+    if (!hit) return true;
+    // An animal's own hide isn't in the way of its eyes, nor of anybody looking for its middle.
+    const { mover } = hit;
+    return !!mover && walks(mover) && (mover.holds(a) || mover.holds(b)) && !this.ray(a, d, far, mover);
   }
   /** Is there room for a capsule here? */
   fits(pos: V3, r: number, h: number): boolean {
@@ -454,8 +500,31 @@ export class Solids {
     return best;
   }
 }
-const tmpC = new T.Vector3();
+const tmpC = new T.Vector3(),
+  reachBox = new T.Box3();
+const reachOf = (hit: RayHit | null, far: number) => (hit ? hit.distance : far);
+/** Does the ray touch the box before it has gone `far`? */
+function meets(b: T.Box3, r: T.Ray, far: number): boolean {
+  let lo = 0,
+    hi = far;
+  for (const k of AXES) {
+    const o = r.origin[k],
+      v = r.direction[k];
+    if (Math.abs(v) < 1e-9) {
+      if (o < b.min[k] || o > b.max[k]) return false;
+      continue;
+    }
+    const s = (b.min[k] - o) / v,
+      t = (b.max[k] - o) / v;
+    lo = Math.max(lo, Math.min(s, t));
+    hi = Math.min(hi, Math.max(s, t));
+    if (lo > hi + 1e-6) return false;
+  }
+  return true;
+}
+const AXES = ['x', 'y', 'z'] as const;
 const nearest = { point: new T.Vector3(), distance: 0, faceIndex: 0 };
 const down = up.clone().negate();
 // Four feelers near the rim: turned 45 degrees they would miss a step met square on, so there are eight.
 const probes = [[0, 0], ...Array.from({ length: 8 }, (_, i) => [Math.sin((i * Math.PI) / 4) * 0.8, Math.cos((i * Math.PI) / 4) * 0.8])];
+const walks = (m: Mover) => !!m.owner?.tags.has('creature');

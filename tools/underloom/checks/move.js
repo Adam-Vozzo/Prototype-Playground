@@ -51,6 +51,15 @@ g.scene.add(m.group);
 await m.finish();
 g.solids.tick(1 / 60);
 
+/** Own these stitches and no others. The Sampler lends them all; most of these checks want all but the turn in the air, which would answer first. */
+const { stitches } = await import(src + 'world/plan/stitches.ts');
+const own = (...ids) => {
+  p.lent = false;
+  p.stitches = new Set(ids);
+};
+const most = Object.keys(stitches).filter((s) => s !== 'bias');
+own(...most);
+
 const stop = () => {
   i.virtual.x = i.virtual.y = 0;
   i.virtual.down.clear();
@@ -722,20 +731,29 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   wear('wax', 1);
   check('wax lengthens the dash, times', dashed() / plain, 1.08, 1.3);
   wear('wax', 0);
-  const high = () => {
+  const high = (again = 1) => {
     at(0, 0, -40);
     let top = 0;
+    const rise = (s) => until(s, () => false, () => (top = Math.max(top, p.pos.y)));
     i.press('jump');
-    g.run(0.35);
+    rise(0.35);
     i.press('jump', false);
-    g.run(0.03);
-    tap('jump', 0.3);
+    for (let n = 0; n < again; n++) {
+      rise(0.03);
+      i.press('jump');
+      rise(0.3);
+      i.press('jump', false);
+    }
     until(1.5, () => p.grounded, () => (top = Math.max(top, p.pos.y)));
     return top;
   };
   const once = high();
+  own(...most, 'bias');
+  const twice = high();
+  check('a turn at the top of a plain jump adds, m', twice - once, 1, 1.5);
   wear('chalk', 1);
-  check('chalk adds a jump, m', high() - once, 1, 3);
+  check('chalk gives a second turn, m', high(2) - twice, 0.9, 1.6);
+  own(...most);
   wear('chalk', 0);
   const fall = () => {
     at(0, 24, -40, 0, 0);
@@ -791,7 +809,12 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   g.run(0.8);
   check('dives, m down', 3 - p.pos.y, 1.6, 3.1);
   stop();
-  g.run(1.5);
+  g.run(0.4);
+  i.press('jump'); // held past the top of the hop, it takes the lead off
+  g.run(2.4);
+  stop();
+  g.run(0.2);
+  check('and holding jump brings you up', p.move === 'swim' && !p.deep ? 3 - p.pos.y : 9, 0.7, 0.95);
   tap('jump', 0.3);
   let top = p.pos.y;
   until(1, () => p.vel.y < 0, () => (top = Math.max(top, p.pos.y)));

@@ -1,0 +1,297 @@
+/** What moves, lives and can be used in the Crown, by room. See "How to build a room" in docs/underloom/engine.md. The weather is in storm.ts. */
+import * as T from 'three';
+import { boss } from '../../../bosses';
+import { thing } from '../../../game/registry';
+import type { Entity, V3 } from '../../../game/types';
+import { applyElement, chemistry, discharge } from '../../../sim/elements';
+import { kite, person } from '../../../story';
+import type { Lives, P3, Room } from '../../types';
+import { gale, marks, still, tail, weather } from './storm';
+
+const spots = (r: Room, name: string): V3[] => marks(r, name).map((q) => q.at);
+/** Every room begins with this: rings for the line, a bed, and what lies about by its plan. */
+function furnish(r: Room, items: Record<string, string> = {}) {
+  for (const q of marks(r, 'ring')) r.prop('ring', q.at, { drop: q.yaw });
+  if (r.has('bed')) r.bed(r.mark('bed').at, { yaw: r.mark('bed').yaw });
+  for (const [id, at] of Object.entries(items)) r.item(id, r.mark(at).at);
+}
+/** Something to press `use` at. */
+function handle(r: Room, id: string, at: V3, label: () => string, use: () => void, radius = 2.2) {
+  return r.add({
+    ...thing('lever', new T.Group(), ['interact'], at.clone()),
+    planned: id,
+    radius: 0.3,
+    height: 1,
+    interact: {
+      get label() {
+        return label();
+      },
+      radius,
+      ready: () => true,
+      use,
+    },
+    update() {},
+  } as unknown as Entity);
+}
+const dist = (a: V3, b: V3) => a.distanceTo(b);
+/** Where a Kite takes whoever has hold of its stick, the best place first: there it waits a moment for them to let go. */
+const lifts = (r: Room, ...at: P3[]): V3[] => at.map((p) => r.p(...p));
+
+const lives: Lives = {
+  async eaves(r) {
+    furnish(r, { 'kr-page-eaves': 'page' });
+    weather(r, { wet: [{ at: [0, 0.02, 17.5], w: 35, d: 8.6 }, { at: [0, 16.02, -11.4], w: 35, d: 3.6 }] });
+    tail(r);
+    gale(r, [0, 16, -11.4], [36, 7, 6], [-4.2, 0, 0], { every: 6, low: 0.25 });
+    r.read('kr-rain', [6, 1.2, 14], {
+      title: still(r) ? 'Outside' : 'Rain',
+      sort: 'WEATHER',
+      text: still(r) ? 'It has stopped. The slates are drying in patches, the high ones first, and nobody has touched them.' : 'Water, in pieces, from above, and nobody is pouring it. The slates have been told about this, and overlap.',
+    });
+    r.read('kr-tally', [16.5, 1.4, 18], { title: 'A Copper Rod', sort: 'IRONWORK', tone: 'use', text: 'Chalked on it, by several hands: five strokes and a gap, five strokes and a gap. In the gaps somebody has drawn a hat.', facts: ['Takes: lightning, if it is taller than you'] });
+    await r.life({ dens: { filament: spots(r, 'rod'), kite: spots(r, 'kite') }, haunts: lifts(r, [-12, 30, -20], [-8, 16, -11.4], [8, 0, 17]) });
+  },
+
+  async loft(r) {
+    furnish(r, { 'kr-lint-1': 'lint' });
+    names(r);
+    r.read('kr-window', r.mark('window').at, { title: 'A Window', text: 'The riggers papered over it, twice, on the side with the view. Somebody has since made a hole the size of one eye.' });
+    // Wet through, by a stove.
+    const { player: p, fx } = r.game,
+      stove = r.p(5, 1, 2.4);
+    let t = 0;
+    r.every((dt) => {
+      if (dist(p.pos, stove) > 3.4 || (t += dt) < 0.5) return;
+      t = 0;
+      if (r.game.time % 60 < 20) fx.burst('lint', p.pos.clone().setY(p.pos.y + 1.4), { count: 1, speed: 0.4, color: 0xe8eef2 });
+    });
+    await person(r, 'pim', r.mark('pim'));
+  },
+
+  async gutters(r) {
+    furnish(r, { 'kr-notion-copper': 'spike' });
+    weather(r, { copper: true, wet: [{ at: [15, 11.63, -3.7], w: 8, d: 5 }, { at: [11, 22.03, 21.4], w: 16, d: 8.6 }] });
+    tail(r);
+    r.read('kr-copper', [4, 23.2, 21.2], { title: 'A Gutter', sort: 'COPPER', tone: 'use', text: 'Two metres wide, for the rain there used to be. The riggers went down it sitting. When the masts are struck it hums along its whole length, and then for a moment it is not a gutter.', facts: ['Live when the masts are struck', 'Wood is not'] });
+    await r.life({ dens: { filament: spots(r, 'rod') } });
+  },
+
+  async walk(r) {
+    furnish(r, { 'kr-notion-vane': 'vane' });
+    weather(r, { wet: [{ at: [0, 21.63, 0], w: 14, d: 5 }] });
+    tail(r);
+    // Between the last masts there is nothing but this. It is behind you on the way out.
+    gale(r, [0, 15, 24], [26, 18, 32], [0, 0, 6.6], { every: 5, low: 0.35 });
+    gale(r, [0, 15, -16], [26, 18, 44], [-2.9, 0, 0], { every: 7, low: 0.4 });
+    r.read('kr-dead', [2.4, 24.8, -24], { title: 'A Mast Without Its Head', sort: 'IRONWORK', tone: 'use', text: 'The ball came off this one, and the lightning has not looked at it since. There are holes in the wood at head height. They are about as wide as a pin.', facts: ['Takes: a pin', 'Then it takes lightning'] });
+    await r.life({ dens: { filament: spots(r, 'den'), kite: spots(r, 'kite') }, haunts: lifts(r, [0, 24.6, 35], [-1.7, 30, -41.6], [11.2, 26, -41.6]) });
+  },
+
+  async arch(r) {
+    furnish(r);
+    weather(r, { wet: [{ at: [0, 0.02, 14], w: 50, d: 14 }, { at: [22.4, 40.03, -4.7], w: 7, d: 5.6 }] });
+    tail(r);
+    r.read('kr-post', [2, 2, 1.4], { title: 'The King Post', sort: 'TIMBER', text: 'One tree. Everything below hangs from it, so everything below is, in a manner of speaking, still up a tree.' });
+    r.read('kr-up', [-13, 1.4, 0], { title: 'Air, Going Up', sort: 'WEATHER', tone: 'use', text: 'All the warm air of the mill leaves by this one bay, and takes loose slates with it, and sets them down again quite gently on the tie at the top.', facts: ['Holds up: a hat, open'] });
+    await person(r, 'threes', r.mark('stall'));
+    await r.life({ dens: { kite: spots(r, 'kite') }, perches: spots(r, 'perch'), haunts: lifts(r, [22.5, 40, -4.7], [6.3, 16, -16], [16, 0, 14]) });
+  },
+
+  weathercock(r) {
+    furnish(r, { 'kr-patch-cock': 'patch' });
+    weather(r, { rods: [{ tip: [2.8, 111.4, 0], near: 9 }] });
+    tail(r);
+    // From the long side to the far stage: it goes your way, now and then.
+    gale(r, [3, 52, 0], [30, 22, 30], [6.4, 0, 2.6], { every: 5, low: 0.2 });
+    gale(r, [6, 96, 0], [24, 14, 26], [4.6, 0, 0], { every: 7 });
+    hen(r);
+    r.read('kr-look', r.mark('look').at.clone().setY(r.mark('look').at.y + 1.3), { title: 'Down', text: 'That is everywhere you have been. It looks as if it would fit in a drawer.' });
+    r.read('kr-boots', r.p(12.6, 102.2, -1), {
+      title: 'Thirty-One Pairs of Boots',
+      text: 'Along a plank that goes nowhere, side by side, toes out. Nobody is in them. In the last pair is a note: IT IS QUICKER. HOLD YOUR HAT OPEN AND THEY PUT THE KETTLE ON WHEN THEY SEE YOU.',
+      facts: ['Below: the town'],
+    });
+    const { player: p, save } = r.game;
+    r.every(() => void (p.pos.y > r.box.min.y + 96 && r.box.containsPoint(p.pos) && !save.flags['crown:top'] && (save.flags['crown:top'] = 1)));
+  },
+
+  async cellar(r) {
+    furnish(r, { 'kr-temper-bottle': 'temper', 'kr-page-bottle': 'page' });
+    bottles(r);
+    await r.life({ dens: { filament: spots(r, 'den') } });
+  },
+
+  async field(r) {
+    furnish(r, { 'kr-lint-2': 'lint' });
+    weather(r, { wet: [{ at: [-13.5, 0.02, 25], w: 28, d: 20 }, { at: [19.5, 0.02, 30], w: 16, d: 11 }] });
+    tail(r);
+    chick(r);
+    await r.life({ dens: { kite: spots(r, 'kite') }, haunts: lifts(r, [-7, 16.9, -20], [18, 0, 30], [-18, 0, 26]) });
+  },
+
+  async roost(r) {
+    furnish(r);
+    // The Kite has its own lightning, and one clock at a time is enough to count.
+    weather(r, { clock: false });
+    r.read('kr-arm', [1, 1, 22], { title: 'The End of an Arm', sort: 'IRONWORK', text: 'The reed hangs from the other end of this. It is meant to swing. It has been sat on.' });
+    await old(r);
+  },
+
+  async swordarm(r) {
+    furnish(r);
+    weather(r, { wet: [{ at: [0, 0.02, -3], w: 27, d: 28 }] });
+    tail(r);
+    r.read('kr-sword', [-3.2, 14, 14], { title: 'The Sword-Arm', sort: 'IRONWORK', text: 'Two hundred metres of beam, with the reed on the end of it. Everybody below calls what it does the Beat. Up here it only nods.' });
+    r.read('kr-corner', [3.4, 29, -18], { title: 'A Bed, Made', text: 'Somebody has carried a bed up here, and made it, and turned down one corner. The crease has been ironed.' });
+  },
+};
+export default lives;
+
+/** Four hundred names. One writes one's own on the way up and crosses it off coming down. */
+function names(r: Room) {
+  const at = r.mark('names').at,
+    { sound, fx, ui, save, player } = r.game;
+  r.read('kr-names', at, { title: 'Four Hundred Names', text: 'Written going up, crossed off coming down. Thirty-one are not crossed off. They are all in the same hand as somebody in a hurry, and none of them looks worried.' });
+  handle(
+    r,
+    'names',
+    at.clone().setY(at.y - 1),
+    () => (!r.get('name') ? 'Write your name on the wall' : save.flags['crown:top'] && r.get('name') < 2 ? 'Cross your name off' : 'Look for your name'),
+    () => {
+      const has = r.get('name');
+      sound.play('scan', at, { pitch: 0.7 });
+      fx.burst('dust', at, { count: 6, speed: 1 });
+      if (!has) {
+        r.set('name', 1);
+        ui.toast('RAVEL. It leans a little. There was not much room left, next to PIM.');
+      } else if (has < 2 && save.flags['crown:top']) {
+        r.set('name', 2);
+        player.lint += 31;
+        sound.play('get.lint', at);
+        ui.toast('Crossed off. Behind the board: thirty-one lint, one from each of somebody.', 'good');
+      } else ui.toast(has > 1 ? 'RAVEL, with a line through it. You came down.' : 'RAVEL, not crossed off. You are still up here.');
+    },
+  );
+}
+
+/** She is copper, larger than a barn, and can be knocked at. */
+function hen(r: Room) {
+  const at = r.p(0, 101, 0),
+    { sound, fx } = r.game;
+  let n = 0;
+  const her = r.read('kr-hen', at, { title: 'The Weathercock', sort: 'COPPER', text: 'It is a hen. She is sitting, and she has been sitting for as long as anybody has looked up here to see which way to go. There is a dent beside her where someone has checked for an egg.' }, 3);
+  her.height = 9;
+  her.radius = 3.1;
+  her.hit = (h) => {
+    const low = [1, 0.84, 1.12][n++ % 3];
+    sound.play('hero.toll', h.at, { pitch: 0.32 * low, gain: 0.9 });
+    fx.burst('ring', h.at, { size: 2.4, color: 0xb8d4c0 });
+    r.game.bus.emit('noise', { at, radius: 40, source: r.game.player, kind: 'bell' });
+    return 'clink';
+  };
+}
+
+/** Four hundred bottles on one note, and one that never struck. Ring, and they all answer. */
+function bottles(r: Room) {
+  const { game } = r,
+    { sound, fx, player: p } = game,
+    last = r.mark('last').at,
+    blue = new T.Color(0xc4dcff),
+    a = new T.Vector3(),
+    b = new T.Vector3();
+  let rung = -1;
+  r.read('kr-last', last.clone().setY(last.y + 0.6), { title: 'One Bottle, By Itself', text: 'No date. What is in it is a colour that is nowhere else in the mill, and it is moving, slowly, as if there were a great deal of room in there.' }, 1.2);
+  for (const [x, z] of [[6.4, 7.4], [7.6, 7.9], [-7.4, -7.6], [-6.2, -8]] as const) r.prop('spark', [x, 0, z], { color: 0xb8c8d8 });
+  r.off(
+    game.bus.on('toll', ({ at }) => {
+      if (!r.box.containsPoint(at) || rung >= 0) return;
+      rung = 0;
+      sound.play('eel.charge', p.pos, { pitch: 1.4 });
+      game.ui.hint('crown:bottles', 'Every bottle in the room has started to hum');
+    }),
+  );
+  r.every((dt) => {
+    const { strokes } = chemistry(game),
+      t = game.time;
+    // What never struck: three slow veils of it, going round.
+    for (let i = 0; i < 3; i++) {
+      a.copy(last);
+      a.x += Math.sin(t * 0.4 + i * 2.1) * 0.12;
+      a.y += 0.55 + Math.sin(t * 0.27 + i * 1.7) * 0.2;
+      a.z += Math.cos(t * 0.33 + i * 2.6) * 0.1;
+      strokes.card(a, 0.7 + 0.25 * Math.sin(t * 0.5 + i), 'halo', 0, blue, 0.4, 1);
+    }
+    if (rung < 0) return;
+    const was = rung;
+    rung += dt;
+    // A hum, a good second to put the bench between you and them, and then all of it at once, to whatever is nearest.
+    if (rung < 1.5) for (let i = 0; i < 6; i++) strokes.card(a.copy(r.p(-10 + ((i * 7.3 + Math.floor(t * 9) * 3.1) % 20), 1 + ((i * 2.7 + Math.floor(t * 7)) % 8), 8.4)), 0.6 + rung, 'halo', 0, blue, 0.5, 1);
+    if (was < 1.5 && rung >= 1.5) {
+      const low = p.crouch && !!r.game.solids.ray(a.copy(p.pos).setY(p.pos.y + 0.5), b.set(0, 1, 0), 2.4);
+      for (const [x, y, z] of [[-6, 3, 7.6], [2, 5, 7.6], [9.6, 4, 3], [-9.6, 3, 3]] as const) discharge(game, r.p(x, y, z), 0.5);
+      if (!low) applyElement(p, 'charge', 1, game);
+      fx.burst('spark', p.pos.clone().setY(p.pos.y + 1), { count: 30, speed: 6 });
+      sound.play('thunder', p.pos);
+      if (!r.get('rang')) game.ui.toast('It said not to.');
+      r.set('rang', r.get('rang') + 1);
+    }
+    if (rung > 4) rung = -1;
+  });
+}
+
+/** The Old Kite's own, asleep where the slates are darkest. Hear it once, and you know what to ring. */
+function chick(r: Room) {
+  if (still(r)) {
+    r.read('kr-chick', r.mark('chick').at.clone(), { title: 'A Dry Patch', text: 'The size of a tablecloth, and still warm. There are two strings leading away from it, a thick one and a thin one.' });
+    return;
+  }
+  const { game } = r,
+    { sound, player: p, save } = game,
+    at = r.mark('chick').at,
+    body = r.m.part(() => {
+      // Folded, like a napkin that has been given a string.
+      const cloth = { tex: 'stormcloth', tint: 0xd8c0a8, cell: 1.4, solid: false, double: true } as const,
+        q: P3[] = [[-0.9, 0.1, 0], [0, 0.62, -0.5], [1, 0.12, 0], [0, 0.16, 0.9]];
+      r.m.quad(q[0], q[3], [0, 0.5, 0.1], q[1], cloth);
+      r.m.quad(q[3], q[2], q[1], [0, 0.5, 0.1], { ...cloth, tint: 0xc89a88 });
+      for (let i = 0; i < 4; i++) r.m.box(-0.2 + Math.sin(i * 1.3) * 0.24, 0.05, 1.1 + i * 0.36, 0.26, 0.03, 0.12, { tint: i % 2 ? 0xc65a4a : 0xe8d8b0, cell: 99, solid: false });
+    });
+  r.m.place(body, ...(at.clone().sub(r.p(0, 0, 0)).toArray() as P3), 0.5);
+  r.read('kr-chick', at, { title: 'A Small Kite, Asleep', sort: 'DRIFTER · HAS A SHORT STRING', tone: 'alive', text: 'It is folded in four and it sings in its sleep, one note, over and over, an octave above somebody. It has been told to stay where it was put.', facts: save.flags['kite:chick'] ? ['You know the note'] : ['Stand still and listen'] });
+  let t = 0,
+    near = 0;
+  const heard = () => {
+    if (save.flags['kite:chick']) return;
+    save.flags['kite:chick'] = 1;
+    sound.play('kite.cry', at, { pitch: 2 });
+    game.fx.burst('ring', at.clone().setY(at.y + 0.8), { size: 1.6, color: 0xf0d8c0 });
+    game.ui.toast('One note, over and over. Your bell has it nearly right by itself.', 'good');
+  };
+  r.every((dt) => {
+    const d = dist(p.pos, at),
+      breath = 0.5 + 0.5 * Math.sin(game.time * 1.7);
+    body.node.scale.set(1, 0.9 + 0.16 * breath, 1);
+    if (d > 26) return;
+    if ((t += dt) > 2.8) {
+      t = 0;
+      sound.play('kite.cry', at, { pitch: 2, gain: 0.5 });
+      game.fx.burst('ring', at.clone().setY(at.y + 0.8), { size: 0.7, color: 0xf0d8c0 });
+    }
+    near = d < 7 && Math.hypot(p.vel.x, p.vel.z) < 0.6 ? near + dt : 0;
+    if (near > 1.6) heard();
+  });
+  r.off(game.bus.on('toll', ({ at: from }) => from.distanceTo(at) < 16 && heard()));
+}
+
+/**
+ * The Old Kite has the whole roof to itself until the loom has moved. After that nobody needs the arm from under it, so it lets you walk past,
+ * and only minds if you come up to it.
+ */
+async function old(r: Room) {
+  let fight: Awaited<ReturnType<typeof boss>> = null;
+  const near = new T.Box3().setFromCenterAndSize(r.mark('kite').at.clone().setY(r.box.min.y + 6), new T.Vector3(24, 14, 26)),
+    ring: Room = Object.create(r, { box: { get: () => (r.flag('#row') && !fight?.on ? near : r.box) } });
+  fight = await boss(ring, 'kite', { item: 'bias' });
+  kite(r, fight);
+  tail(r, () => !!fight && (fight.on || fight.stage !== 'asleep'));
+}

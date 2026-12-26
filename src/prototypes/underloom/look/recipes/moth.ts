@@ -1,0 +1,224 @@
+/** Mothwood: good cloth, eaten; what grows on it; what the grubs would not eat. */
+import { Easel } from '../easel';
+import { clamp } from '../noise';
+import { ramps } from '../pigments';
+import type { Sheets } from './strokes';
+
+const tau = Math.PI * 2;
+
+/** Damask ornament in a repeat of p texels: 1 on the figure, 0 on the ground. */
+const figure = (x: number, y: number, p: number) => {
+  const X = ((x + (Math.floor(y / p) % 2) * (p / 2)) % p) / p - 0.5,
+    Y = (y % p) / p - 0.5,
+    u = Math.abs(X),
+    q = Math.hypot(u * 1.5, Y),
+    a = Math.atan2(Y, u),
+    petal = 0.3 + 0.11 * Math.cos(a * 6);
+  if (q < 0.07) return 0;
+  if (q < petal && Math.abs(q - petal + 0.07) > 0.025) return 1;
+  // Leaves curling off to the sides.
+  if (Math.abs(Math.hypot(u - 0.36, Y - 0.34) - 0.1) < 0.034 && Y < 0.42) return 1;
+  if (Math.abs(Math.hypot(u - 0.4, Y + 0.32) - 0.08) < 0.03) return 1;
+  return 0;
+};
+function cloth(holes: boolean) {
+  const e = new Easel(144, 144, holes ? 709 : 701),
+    { r } = e,
+    fold = e.noise(5, 2),
+    warp = e.noise(60, 8),
+    fade = e.noise(3),
+    eat = e.noise(7),
+    nib = e.noise(30);
+  if (holes) e.solid.fill(1);
+  e.each((i, x, y) => {
+    // Worn off in places, so that it is a pattern somebody wove and not a wallpaper.
+    const f = fade[i] > -0.2 ? figure(x, y, 72) : 0;
+    e.tone[i] = 0.5 + f * 0.11 + warp[i] * 0.1 + fold[i] * 0.3 + (y % 2 ? 0.02 : -0.02) + fade[i] * 0.12;
+    e.pig[i] = f ? 0.4 : 0;
+    const k = eat[i] + nib[i] * 0.34;
+    if (k > (holes ? 0.31 : 0.42)) {
+      if (holes) e.solid[i] = 0;
+      else (e.tone[i] = 0.09 + nib[i] * 0.1), (e.pig[i] = 0), (e.z[i] = -1);
+    } else if (k > (holes ? 0.24 : 0.37)) {
+      // Its edge is bare warp: the weft went first.
+      e.tone[i] = x % 2 ? 0.7 : 0.18;
+      e.pig[i] = 0;
+      if (holes && x % 2 === 0) e.solid[i] = 0;
+    }
+  });
+  for (let n = 0; n < 24; n++) {
+    const x = r() * 144,
+      y = r() * 144,
+      s = 0.8 + r() * 2.4;
+    e.rect(x - s, y - s, s * 2 + 1, s * 2 + 1, (i, dx, dy) => {
+      if (Math.hypot(dx - s, dy - s) > s) return;
+      if (holes) e.solid[i] = 0;
+      else e.tone[i] = 0.2;
+    });
+  }
+  return e.grime(0.12, 3, 1.6).level(0.56, 0.12).done(ramps.night, ramps.slate);
+}
+const damask = () => cloth(false);
+const eaten = () => cloth(true);
+/** 2 m. Silk hanging in folds: soft bright backs, deep valleys, all the way down. */
+function silk() {
+  const e = new Easel(80, 80, 719),
+    { r } = e,
+    wander = e.noise(3, 2),
+    weft = e.noise(6, 44),
+    sheen = e.noise(4, 3);
+  e.each((i, x) => {
+    const p = (x / 80) * tau,
+      s = Math.sin(p * 5 + wander[i] * 9) * 0.6 + Math.sin(p * 2 + 1 + wander[i] * 5) * 0.4;
+    e.tone[i] = 0.52 + s * 0.24 + (s > 0.62 ? 0.12 : 0) + weft[i] * 0.06 + sheen[i] * 0.1;
+  });
+  for (let n = 0; n < 9; n++) e.walk(r() * 80, r() * 80, 1.57, 8 + r() * 18, 0.1, (i) => (e.tone[i] -= 0.14));
+  return e.grime(0.08, 3, 2).level(0.52, 0.16).done(ramps.slate);
+}
+/** 1 m. Gills: U round, V out from the stem. Use with a glow and an orange tint. */
+function gill() {
+  const e = new Easel(48, 48, 727),
+    { r } = e,
+    tones = Array.from({ length: 16 }, () => (r() - 0.5) * 0.16),
+    fine = e.noise(20);
+  e.each((i, x, y) => {
+    const k = (x / 3) | 0;
+    e.tone[i] = 0.66 + tones[k] + [0.1, 0, -0.3][x % 3] + fine[i] * 0.08 - (y > 42 ? 0.14 : 0) - (k % 2 && y < 18 ? 0.24 : 0);
+  });
+  return e.done(ramps.gill);
+}
+/** 1 m. The top of a mushroom: skin, warts, a slug's opinion of it. */
+function capskin() {
+  const e = new Easel(48, 48, 733),
+    { r } = e,
+    big = e.noise(4),
+    fine = e.noise(22);
+  e.each((i) => (e.tone[i] = 0.5 + big[i] * 0.24 + fine[i] * 0.12));
+  for (let n = 0; n < 16; n++) e.dab(r() * 48, r() * 48, 0.8 + r() * 1.9, 0.88, true, 2);
+  for (let n = 0; n < 5; n++) e.dab(r() * 48, r() * 48, 1 + r() * 1.6, 0.2, true, -1.4);
+  return e.relief(0.12, 0.1).grime(0.12, 3).level(0.54, 0.14).done(ramps.gill);
+}
+/** 1.5 m. Button horn: layers of it, polished once, cloudy now. */
+function buttonhorn() {
+  const e = new Easel(72, 72, 739),
+    { r } = e,
+    a = e.noise(4),
+    b = e.noise(9),
+    fine = e.noise(34);
+  e.each((i, x, y) => {
+    const s = Math.sin(((x + y) / 72) * tau * 2 + a[i] * 10 + b[i] * 4);
+    e.tone[i] = 0.55 + s * 0.13 + (Math.abs(s) < 0.1 ? -0.14 : 0) + fine[i] * 0.08;
+    e.pig[i] = clamp(a[i] * 2 + 0.2) * 0.7;
+  });
+  for (let n = 0; n < 12; n++) e.walk(r() * 72, r() * 72, r() * tau, 6 + r() * 16, 0.1, (i) => (e.tone[i] += 0.13));
+  return e.grime(0.12, 3).level(0.54, 0.13).done(ramps.wood, ramps.bone);
+}
+/** 4 m. The floor: scraps lying on scraps, crumbs the grubs leave, and one pale thread through all of it. */
+function scraps() {
+  const e = new Easel(144, 144, 743, 0.3),
+    { r } = e,
+    big = e.noise(4),
+    fine = e.noise(48);
+  e.each((i) => (e.tone[i] = 0.28 + fine[i] * 0.12));
+  for (let n = 0; n < 110; n++) {
+    const x = r() * 144,
+      y = r() * 144,
+      w = 7 + r() * 15,
+      h = 6 + r() * 12,
+      a = r() * tau,
+      tone = 0.38 + r() * 0.24,
+      kind = r(),
+      c = Math.cos(a),
+      s = Math.sin(a),
+      R = Math.ceil(Math.hypot(w, h) / 2) + 2;
+    for (let dy = -R; dy <= R; dy++)
+      for (let dx = -R; dx <= R; dx++) {
+        const u = dx * c + dy * s,
+          v = -dx * s + dy * c,
+          i = e.at(x + dx, y + dy),
+          edge = Math.max(Math.abs(u) / (w / 2), Math.abs(v) / (h / 2)) + fine[i] * 0.7;
+        if (edge < 1) {
+          e.tone[i] = tone + (kind < 0.3 ? (Math.round(u) % 4 === 0 ? -0.1 : 0.02) : kind < 0.5 ? figure(u + 60, v + 60, 24) * 0.12 : ((Math.round(u) + Math.round(v)) % 2) * 0.05) + (edge > 0.86 ? 0.1 : 0);
+          e.z[i] = (n / 110) * 3;
+          e.pig[i] = kind > 0.86 ? 0.8 : 0;
+        } else if (edge < 1.16 && dy > 0) e.tone[i] -= 0.12;
+      }
+  }
+  for (let n = 0; n < 70; n++) e.dab(r() * 144, r() * 144, 0.6 + r() * 0.8, 0.62, true, 0.5);
+  e.walk(0, r() * 144, 0.2, 170, 0.5, (i) => (e.tone[i] = 0.78));
+  e.each((i) => (e.tone[i] += big[i] * 0.16));
+  return e.relief(0.05, 0.05).grime(0.12, 3).level(0.46, 0.125).done(ramps.night, ramps.gill);
+}
+/** 1 m. A grub's wall: bits of other things, each chosen, stuck on overlapping like slates. */
+function grubcase() {
+  const e = new Easel(64, 64, 751, 0.2),
+    { r } = e,
+    fine = e.noise(34);
+  for (let row = 8; row >= 0; row--)
+    for (let k = 0; k < 7; k++) {
+      const x = k * 9.14 + (row % 2) * 4.5,
+        y = row * 7.1,
+        w = 4.4 + r() * 1.6,
+        h = 7 + r() * 5,
+        tone = 0.42 + r() * 0.3,
+        kind = r(),
+        pig = (r() * 3) | 0;
+      e.rect(x - w, y - 1, w * 2, h, (i, dx, dy) => {
+        const u = (dx - w) / w,
+          round = kind < 0.4 ? Math.hypot(u, (dy - h * 0.55) / (h * 0.5)) : Math.max(Math.abs(u), dy / h);
+        if (round > 0.98) return;
+        e.tone[i] = tone + fine[i] * 0.2 - (round > 0.8 ? 0.18 : 0) + (dy < 1 ? 0.12 : 0);
+        e.z[i] = 1 + dy * 0.16;
+        e.pig[i] = pig + 0.9;
+        if (kind < 0.16 && Math.hypot(Math.abs(u) - 0.24, (dy - h * 0.55) / h) < 0.1) e.tone[i] = 0.12;
+      });
+    }
+  return e.relief(0.09, 0.08).grime(0.1, 3).done(ramps.night, [ramps.slate, ramps.bone, ramps.gill]);
+}
+/** Card, 0.9 by 0.7 m: one wing, joined at its left edge. An eye on it, so that things think twice. */
+function wing() {
+  const e = new Easel(52, 40, 757).clear(),
+    { r } = e,
+    dust = e.noise(20);
+  e.each((i, x, y) => {
+    const u = x / 52,
+      v = y / 40,
+      top = 0.34 - 0.3 * Math.sin(u * 2.6),
+      low = 0.46 + 0.46 * Math.sin(Math.min(1, u * 1.25) * Math.PI) ** 0.7;
+    if (v < top || v > low || u > 0.98) return;
+    const near = Math.min(v - top, low - v),
+      eye = Math.hypot((u - 0.6) * 1.3, v - 0.42);
+    e.solid[i] = 1;
+    e.tone[i] = 0.62 + dust[i] * 0.2 - u * 0.1 + (Math.sin(u * 22 + v * 7) > 0.7 ? -0.1 : 0) - (near < 0.05 ? 0.14 : 0);
+    if (eye < 0.15) (e.tone[i] = eye < 0.06 ? 0.14 : eye < 0.1 ? 0.8 : 0.3), (e.pig[i] = eye < 0.1 && eye > 0.06 ? 1 : 0);
+  });
+  void r;
+  return e.done(ramps.bone, ramps.gill);
+}
+
+/** 2 m. Clear glass: nothing but where the light catches it, in long strokes, and dust along the bottom. */
+function clearglass() {
+  const e = new Easel(80, 80, 787).clear(),
+    { r } = e;
+  for (let n = 0; n < 9; n++) {
+    const x = r() * 80,
+      y = r() * 80,
+      l = 10 + r() * 34;
+    for (let k = 0; k < (n % 3 ? 1 : 3); k++) e.line(x + k * 2, y, x + k * 2 + l * 0.12, y + l, 0.5, 0.8 - k * 0.12);
+  }
+  for (let n = 0; n < 60; n++) e.dab(r() * 80, r() * 80, 0.5, 0.6);
+  return e.done(ramps.slate);
+}
+
+export const moth: Sheets = {
+  damask: [3, damask],
+  eaten: [3, eaten, true],
+  silk: [2, silk],
+  gill: [1, gill],
+  capskin: [1, capskin],
+  buttonhorn: [1.5, buttonhorn],
+  scraps: [4, scraps],
+  grubcase: [1, grubcase],
+  wing: [0, wing, true],
+  clearglass: [2, clearglass, true],
+};

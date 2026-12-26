@@ -1,11 +1,12 @@
 import * as T from 'three';
-import type { Area, AreaBuilder, AreaId, Cycle, Fx, Game, Player, Save, Sound, Ui, V3 } from './types';
+import type { Area, AreaId, Cycle, Fx, Game, Player, Save, Sound, Ui, V3 } from './types';
+import { blind } from './blind';
 import { Bus } from './bus';
 import { Input } from './input';
 import { Registry } from './registry';
 import { Solids } from './solids';
 import { knobs, makeTuning, type Tuned } from './tuning';
-import { fresh, load, store } from './save';
+import { begun, bodyOf, choose, fresh, load, store } from './save';
 import { Light } from '../look/light';
 import { air, setAir } from '../look/materials';
 import { makeSky } from '../look/sky';
@@ -21,13 +22,16 @@ import { startSystems } from '../sim';
 import { disposeModels } from '../fauna/rigs/kit';
 import { makeSound } from '../audio/sound';
 import { makeUi } from '../ui/ui';
+import { flagTerm } from '../world/need';
+import { stitches } from '../world/plan/stitches';
+import { World } from '../world/stream';
 
 const STEP = 1 / 60;
 
 /** Owns the loop and the services. Parts of the game talk to each other through the `Game` interface only. */
 export class Loom implements Game {
   scene = new T.Scene();
-  camera = new T.PerspectiveCamera(60, 1, 0.08, 600);
+  camera = new T.PerspectiveCamera(60, 1, 0.08, 900);
   renderer: T.WebGLRenderer;
   time = 0;
   input: Input;
@@ -37,7 +41,7 @@ export class Loom implements Game {
   player!: Player;
   area!: Area;
   cycle: Cycle;
-  fx: Fx & { dispose(): void };
+  fx: Fx & { clear(): void; dispose(): void };
   sound: Sound;
   ui: Ui;
   tuning: Tuned = makeTuning();
@@ -49,11 +53,16 @@ export class Loom implements Game {
   light: Light;
   post: Post;
   rigging: Rigging;
+  /** The Sampler's. Rooms of the world each have their own. */
   mason: Mason | null = null;
+  world: World | null = null;
+  director?: Game['director'];
+  /** Put the engine's own test rooms into the world: `?proof=1`. */
+  proof = false;
   onProgress: ((text: string, done: number) => void) | null = null;
   /** Draw at all? Tests turn this off to run the simulation fast. */
-  drawing = true;
-  private sky = makeSky();
+  drawing = !blind;
+  sky = makeSky();
   private stop = 0;
   private tremble = 0;
   private wire: T.LineSegments | null = null;
@@ -93,23 +102,73 @@ export class Loom implements Game {
       p.food = Math.min(p.foodMax, body.food);
       p.thread = Math.min(p.threadMax, body.thread);
     }
-    await this.load(area ?? this.save.area, spawn ?? this.save.spawn);
+    const first = !begun(this.save);
+    // Straight to somewhere by a link, with nothing saved: somebody is trying something out, and wants it to be possible.
+    if (first && area) p.stitches = new Set((this.save.stitches = Object.keys(stitches)));
+    // Closed between the fall and the landing: they have landed.
+    const landed = this.save.station === 'opening' && !!this.save.events['#opened'];
+    if (first && !area) await this.load('sampler', 'opening');
+    else if (area || (this.save.area === 'sampler' && !landed)) await this.load(area ?? 'sampler', spawn ?? (area ? undefined : this.save.station));
+    else await this.load('world', spawn ?? `${this.save.bedRoom || this.save.room}:${this.save.spawn}`);
   }
 
-  private async load(id: AreaId, spawn = 'start') {
-    this.moving = true;
+  /** Nothing of the last place is left but the hero. */
+  private empty() {
+    this.world?.dispose();
+    this.world = null;
     this.area?.dispose?.();
     this.things.clear(this.player);
     this.mason?.dispose();
+    this.mason = null;
     this.solids.clear();
+  }
+  private async load(id: AreaId, spawn = 'start', opts: Parameters<Game['go']>[2] = {}) {
+    this.moving = true;
+    // The bench's drawing of the walls is of walls that are about to go.
+    this.cheats.showSolids = false;
+    this.drawWire();
+    if (id === 'sampler') await this.loadSampler(spawn);
+    else await this.loadRoom(id === 'selvage' ? `selvage.town:${spawn}` : spawn, opts.patience);
+    if (this.signal.aborted) return;
+    this.persist();
+    this.moving = false;
+    this.bus.emit('area', { id: this.area.id });
+    if (!this.world) this.sound.area(this.area.ambience);
+    if (!this.director?.on && !opts.quiet) this.ui.title(this.area.title, this.area.subtitle);
+  }
+  /** 'region.room' or 'region.room:where'. The world stays up if it is there already: this is also how you wake after dying. */
+  private async loadRoom(where: string, patience?: number) {
+    let [room, spot = 'start'] = where.split(':');
+    if (!this.world) {
+      this.empty();
+      this.world = new World(this, this.proof);
+    }
+    if (!this.world.stands(room)) {
+      console.error(`underloom: there is no room '${room}' to go to, so this is Selvage.`);
+      [room, spot] = ['selvage.town', 'start'];
+    }
+    await this.world.arrive(room, spot, patience);
+    this.fx.clear();
+    this.save.area = 'world';
+  }
+  private async loadSampler(spawn: string) {
+    const id = 'sampler';
+    this.empty();
     const def = areas[id];
     this.light.set(def.palette);
     setAir(def.palette);
     this.sky.set(def.palette);
     const mason = (this.mason = new Mason(this.solids, this.light));
     this.scene.add(mason.group);
-    this.area = await (def.build as AreaBuilder)(this, mason);
+    this.area = await def.build(this, mason, undefined, spawn);
     if (this.signal.aborted) return;
+    // It may have colours of its own today.
+    const { palette } = this.area;
+    if (palette !== def.palette) {
+      this.light.set(palette);
+      setAir(palette);
+      this.sky.set(palette);
+    }
     await mason.finish((d) => this.onProgress?.(def.waiting, d));
     if (this.signal.aborted) return;
     this.solids.tick(STEP);
@@ -117,16 +176,20 @@ export class Loom implements Game {
     this.player.place(at.pos, at.yaw);
     this.rigging.reset(this);
     this.save.area = id;
-    this.save.spawn = spawn;
-    this.persist();
-    this.moving = false;
-    this.sound.area(this.area.ambience);
-    this.bus.emit('area', { id });
-    this.ui.title(this.area.title, this.area.subtitle);
+    this.save.station = spawn;
   }
-  async go(id: AreaId, spawn = 'start') {
-    if (this.moving) return;
-    await this.ui.fade(() => this.load(id, spawn));
+  /** Resolves true once they are there, false if somebody else was already taking them somewhere. */
+  async go(id: AreaId, spawn = 'start', opts: Parameters<Game['go']>[2] = {}) {
+    if (this.moving) return false;
+    await this.ui.fade(() => this.load(id, spawn, opts), opts.seconds);
+    return true;
+  }
+  done(flag: string) {
+    const f = flagTerm(flag);
+    if (this.save.events[f]) return;
+    this.save.events[f] = 1;
+    this.bus.emit('flag', { flag: f });
+    this.persist();
   }
   hitstop(seconds: number) {
     this.stop = Math.max(this.stop, seconds);
@@ -134,7 +197,7 @@ export class Loom implements Game {
   shake(amount: number, at?: V3) {
     if (!this.save.settings.shake) return;
     const near = at ? Math.max(0, 1 - at.distanceTo(this.player.pos) / 30) : 1;
-    this.tremble = Math.min(1.5, Math.max(this.tremble, amount * near));
+    this.tremble = Math.min(1.5, Math.max(this.tremble, amount * near * (this.save.settings.shakeBy ?? 1)));
   }
   resize(w: number, h: number) {
     this.renderer.setSize(w, h, false);
@@ -154,8 +217,10 @@ export class Loom implements Game {
     }
     if (h > 0) {
       this.time += h;
+      this.save.played += h;
       air.uTime.value = this.time;
-      this.area.update?.(h, this);
+      if (this.world) this.world.step(h);
+      else this.area.update?.(h, this);
       this.solids.tick(h);
       this.cycle.update(h, this);
       this.things.update(h, this);
@@ -167,7 +232,10 @@ export class Loom implements Game {
     this.tremble *= Math.exp(-dt * 7);
     this.rigging.update(dt, this, this.tremble);
     this.ui.view?.(this.camera, dt);
-    this.mason?.lightParts(dt);
+    this.director?.step(dt);
+    this.director?.view(this.camera, dt);
+    if (this.world) this.world.lit(dt);
+    else this.mason?.lightParts(dt);
     air.uBeat.value = this.cycle.force;
     air.uLens.value += ((this.player.lens ? 1 : 0) - air.uLens.value) * (1 - Math.exp(-dt * 12));
   }
@@ -175,10 +243,14 @@ export class Loom implements Game {
     const dt = Math.min(elapsed, 0.1);
     const n = Math.max(1, Math.ceil(dt / STEP - 0.2));
     for (let i = 0; i < n; i++) this.step(dt / n, i === 0);
+    this.world?.work();
     if (this.drawing) this.draw();
   }
   draw() {
+    if (blind) throw new Error('This run is blind. Say --eyes to shot.mjs if it needs pictures');
     if (this.moving) return;
+    if (this.ui.draw?.(this.renderer)) return;
+    this.world?.frame(this.camera);
     this.sky.update(this.camera);
     air.uHero.value.copy(this.player.pos).y += this.player.height * 0.6;
     this.light.near(this.camera.position, { at: air.uLive.value, color: air.uLiveTone.value });
@@ -199,8 +271,15 @@ export class Loom implements Game {
   persist() {
     if (this.unpicked) return;
     const p = this.player;
-    if (p) this.save.body = { hp: Math.max(1, p.hp), food: p.food, thread: p.thread };
+    this.world?.settle();
+    if (p) this.save.body = bodyOf(p);
     store(this.save);
+  }
+  /** Put this game away and open another of the slots, which may be an empty one. Reload after it. */
+  leave(slot: number) {
+    this.persist();
+    this.unpicked = true;
+    choose(slot);
   }
   /** Start over: everything but the settings. Nothing is saved after this, so reload. */
   unpick() {
@@ -210,10 +289,8 @@ export class Loom implements Game {
   }
   dispose() {
     this.persist();
-    this.area?.dispose?.();
+    this.empty();
     this.things.clear();
-    this.mason?.dispose();
-    this.solids.clear();
     this.bus.clear();
     this.ui.dispose();
     this.sound.dispose();

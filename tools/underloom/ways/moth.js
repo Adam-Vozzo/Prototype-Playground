@@ -1,0 +1,99 @@
+/** What tools/underloom/drive.js can't think of in Mothwood: going up between two sheets, and the way down through the shaft for whoever hasn't learnt to. */
+import { fold } from './thrums.js';
+
+/** Down the Gully from the south door to where the bones are. */
+const down = [[0.3, 20, 26.6], [6.6, 18, 19], [2.4, 16, 10], [-4.6, 14.4, 2]],
+  on = [[2.6, 11.4, -5], [8.6, 8, -11.4], [1, 4.6, -16.4], [-7.6, 1.8, -20.4], [-7, 0.2, -26.4]],
+  // One sheet across the end: up beside it with the ladder, or on the breath with a bell.
+  over = [[0.6, 0, -25], [3.9, 0, -29.2], fold([2.85, -29.4], [4.95, -29.4], 9.4, [5.4, -29.4]), [7.2, 0, -27, 'drop'], 'mo-16'],
+  back = [[12, 0, -25], [7.2, 0, -29.2], fold([8.45, -29.4], [5.85, -29.4], 9.4, [5.4, -29.4]), [1, 0, -26, 'drop'], ...[...on].reverse()];
+/** A chain of swaps: [what you give, to whom]. The first is picked up where it grows, the rest are what the one before gave. */
+const swaps = (list) => async (d) => {
+  const { g, p } = d;
+  for (const [ware, name] of list) {
+    const who = g.things.all.find((e) => e.name === name && !e.gone),
+      has = () => g.things.all.filter((e) => e.kind === ware && !e.gone && (e.carriedBy ? e.carriedBy === p : d.w.here.box.containsPoint(e.pos))).sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
+    if (!who) return d.fail(`${name} isn't there`);
+    if (!(await d.until(has, 4, `a ${ware}`))) return false;
+    const it = has();
+    if (p.carrying !== it) {
+      if (!(await d.find([it.pos.clone()], ware))) return false;
+      d.aim(it.pos);
+      await d.wait(0.2);
+      await d.tap('use');
+      if (!(await d.until(() => p.carrying === it, 2, `${ware} in hand`))) return false;
+    }
+    const front = who.pos.clone();
+    front.x += Math.sin(who.yaw) * 2.6;
+    front.z += Math.cos(who.yaw) * 2.6;
+    if (!(await d.find([front], name))) return false;
+    d.still();
+    if (!(await d.until(() => who.interact?.ready?.(g) !== false && who.interact?.label.startsWith('Swap'), 14, `${name} to offer (${who.interact?.label})`))) return false;
+    who.interact.use(g);
+    await d.wait(2.4);
+  }
+};
+/** The four chimneys of the Silk Shaft. Each ends on top of a pillar, and a ledge goes round the corner to the next. */
+const up = [
+  [6, 16, 9.8],
+  [9.9, 16, 5.8],
+  fold([8.95, 5.8], [11.15, 5.8], 28, [6.2, 5.8]),
+  [6.2, 28, 5.4],
+  [9.9, 28, 1.4],
+  [9.9, 28, -9.9],
+  [5.8, 28, -9.9],
+  fold([5.8, -8.95], [5.8, -11.15], 44, [5.8, -6.2]),
+  [5.4, 44, -6.2],
+  [1.4, 44, -9.9],
+  [-9.9, 44, -9.9],
+  [-9.9, 44, -5.8],
+  fold([-8.95, -5.8], [-11.15, -5.8], 62, [-6.2, -5.8]),
+  [-6.2, 62, -5.4],
+  [-9.9, 62, -1.4],
+  [-9.9, 62, 9.9],
+  [-5.8, 62, 9.9],
+  fold([-5.8, 8.95], [-5.8, 11.15], 78, [-5.8, 6.2]),
+  [-5.4, 78, 6.2],
+];
+const eave = [[-6.6, 78, 5], [-4.6, 79.8, 6.6], [-4.6, 82, 9.8], [-1.7, 82, 10], 'mo-8'],
+  // Off the balcony, into the web, and up the thread to the door.
+  fall = [[0, 8.6, 0, 'drop'], [1.4, 8.7, 5.4], [1.4, 16.4, 6.8, 'climb'], [1, 16, 9.6], 'mo-6'];
+
+export default {
+  'moth.casemakers': {
+    'mo-5>mo-6': [
+      [12, 24, 9.2],
+      [5, 21.8, 12.4],
+      [-6, 18.8, 11.6],
+      [-12.4, 15.8, 6],
+      [-9, 12.6, 0],
+      [-5.4, 12, -4],
+      [-5.4, 12, -6.3],
+      fold([-6.65, -6.3], [-4.15, -6.3], 18.2, [-5.4, -8.2]),
+      [-5.7, 13.7, -13, 'drop'],
+      [0.1, 10.3, -13, 'drop'],
+      [5.9, 6.9, -13, 'drop'],
+      [11.7, 3.4, -13, 'drop'],
+      [8, 0, -15, 'drop'],
+      'mo-6',
+    ],
+  },
+  'moth.silkshaft': {
+    'mo-6>mo-7': [...up, [-1.4, 78, 9.6], [9.9, 78, 9.6], 'mo-7'],
+    'mo-6>mo-8': [...up, ...eave],
+    'mo-7>mo-8': [[9.9, 78, 9.6], [-2, 78, 9.6], ...eave],
+    'mo-7>mo-6': [[9.9, 78, 6], ...fall],
+    'mo-8>mo-6': [[-1.7, 82, 10], ...fall],
+  },
+  'moth.moonroom': {
+    // Between the two sheets under the button that looks back at you.
+    '>mo-notion-eye': [[7.1, 0, -10], [7.1, 0, -13.4], fold([5.9, -13.6], [8.4, -13.6], 9.4, [9.5, -14.4]), [9.5, 9.6, -13.6]],
+  },
+  'moth.market': { '>mo-pin-market': [[-7, 6.4, 8.6], [-12, 4, 3], [-10, 1.6, -3], [-4, 0.2, -4.4], swaps([['mushroom', 'Thumb'], ['oil', 'Selvedge Jack'], ['spark', 'The Weigher']]), [6.4, 0, -8.4]] },
+  'moth.gully': {
+    'mo-10>mo-16': [...down, ...on, ...over],
+    'mo-11>mo-16': [[-8.4, 14, -4.6], [-4.6, 14.4, 2], ...on, ...over],
+    'mo-16>mo-10': [...back, ...[...down].reverse(), 'mo-10'],
+    'mo-16>mo-11': [...back, [-4.6, 14.4, 2], [-8.4, 14, -4.6], 'mo-11'],
+  },
+};

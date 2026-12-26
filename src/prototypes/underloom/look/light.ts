@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { Palette, V3 } from '../game/types';
 import type { Solids } from '../game/solids';
+import { SUN, SUN_LATER } from './sun';
 
 export interface Lamp {
   at: V3;
@@ -26,7 +27,8 @@ const probe = new T.Vector3(),
   toLamp = new T.Vector3(),
   aim = new T.Vector3(),
   bounce = new T.Color(),
-  tone = new T.Color();
+  tone = new T.Color(),
+  ray = new T.Ray();
 const cream = new T.Color(1, 0.93, 0.8),
   skyward = new T.Vector3(0.28, 0.9, 0.34).normalize(),
   up = new T.Vector3(0, 1, 0);
@@ -42,17 +44,29 @@ export class Light {
   ambient = new T.Color();
   ground = new T.Color();
   shadow = new T.Color();
+  /**
+   * For baking one room by itself. `roofed`: nothing gets in from the sky even where a ray gets out, because the room stands
+   * inside something. `plugs`: openings that are something else than sky, such as doorways.
+   */
+  roofed = false;
+  plugs: T.Box3[] = [];
   private solids: Solids;
   private felt = new Map<number, Feel>();
   /** Two rays either side of the sun: their average is a penumbra. */
   private suns = [new T.Vector3(), new T.Vector3()];
   private sunTint = new T.Color();
+  /** Only once the sun has gone on: where it used to stand. */
+  private before: V3 | null = null;
 
   constructor(solids: Solids) {
     this.solids = solids;
   }
   set(p: Palette) {
     this.lamps = [];
+    this.tone(p);
+  }
+  /** The colours alone. */
+  tone(p: Palette) {
     this.felt.clear();
     this.sun.setHex(p.sun).multiplyScalar(p.sunPower);
     this.sunDir.fromArray(p.sunDir).normalize();
@@ -62,6 +76,7 @@ export class Light {
     const side = new T.Vector3().crossVectors(this.sunDir, up).normalize().multiplyScalar(0.05);
     this.suns[0].copy(this.sunDir).add(side).normalize();
     this.suns[1].copy(this.sunDir).sub(side).addScaledVector(up, 0.03).normalize();
+    this.before = this.sunDir.distanceTo(aim.fromArray(SUN_LATER).normalize()) < 0.02 ? new T.Vector3().fromArray(SUN).normalize() : null;
     this.sunTint.copy(this.sun).multiply(this.ground);
   }
   lamp(at: V3, color: number, radius: number, power = 1): Lamp {
@@ -92,7 +107,7 @@ export class Light {
       if (high) skies += w;
       if (d < 0) {
         near += w;
-        if (high) sky += w;
+        if (high && !this.closed(o, r)) sky += w;
         continue;
       }
       if (high) sky += w * 0.5 * (d / 16);
@@ -105,6 +120,14 @@ export class Light {
     f = { ao: total ? near / total : 1, open: skies ? sky / skies : 0.45, r: bounce.r * k, g: bounce.g * k, b: bounce.b * k };
     this.felt.set(key, f);
     return f;
+  }
+  /** Does a ray that found nothing here still not reach the sky? */
+  private closed(o: V3, dir: V3) {
+    if (this.roofed) return true;
+    ray.origin.copy(o);
+    ray.direction.copy(dir);
+    for (const p of this.plugs) if (ray.intersectBox(p, aim)) return true;
+    return false;
   }
   /** Colour arriving at a wall vertex. `rays` are the feelers, evenly spread over the whole sphere. */
   bake(p: V3, n: V3, out: T.Color, rays: V3[]): T.Color {
@@ -121,10 +144,13 @@ export class Light {
     out.b += b;
 
     const s = n.dot(this.sunDir);
-    if (s > 0.01) {
-      let lit = solids.reach(o, this.suns[0], 90) < 0 ? 0.5 : 0;
-      lit += solids.reach(o, this.suns[1], 90) < 0 ? 0.5 : 0;
-      if (lit) add(out, this.sun, Math.sqrt(s) * (0.35 + 0.65 * s) * lit * (0.55 + 0.45 * ao));
+    if (s > 0.01 && !this.roofed) {
+      let lit = solids.reach(o, this.suns[0], 90) < 0 && !this.closed(o, this.suns[0]) ? 0.5 : 0;
+      lit += solids.reach(o, this.suns[1], 90) < 0 && !this.closed(o, this.suns[1]) ? 0.5 : 0;
+      // The strip beside every shadow that was in the shade for eleven generations: it never bleached, so it is deeper than the rest.
+      if (lit && this.before && solids.reach(o, this.before, 90) >= 0) lit *= 0.62;
+      // A low sun still has to light a floor: grazing light counts for more than it should.
+      if (lit) add(out, this.sun, Math.sqrt(s) * (0.6 + 0.4 * s) * lit * (0.55 + 0.45 * ao));
     }
     for (const l of this.lamps) {
       if (l.live) continue;
@@ -147,14 +173,14 @@ export class Light {
   /** Light at a point in the air: `out` ambient, `key` the strongest light and `dir` where it comes from. */
   at(p: V3, out: T.Color, key: T.Color, dir: V3) {
     const roof = this.solids.reach(p, up, 14),
-      open = roof < 0 ? 1 : 0.62 + 0.2 * (roof / 14);
+      open = roof < 0 ? (this.roofed ? 0.82 : 1) : 0.62 + 0.2 * (roof / 14);
     out.copy(this.ground).lerp(this.ambient, 0.62).multiplyScalar(open);
     add(out, this.shadow, 0.5);
     // With nothing else about, the sky still has a direction: shapes never go flat.
     key.copy(this.ambient).multiplyScalar(0.55 * open);
     dir.copy(skyward);
     let best = lum(key);
-    if (!this.solids.ray(p, this.sunDir, 70)) {
+    if (!this.roofed && !this.solids.ray(p, this.sunDir, 70)) {
       key.copy(this.sun);
       dir.copy(this.sunDir);
       best = lum(this.sun);

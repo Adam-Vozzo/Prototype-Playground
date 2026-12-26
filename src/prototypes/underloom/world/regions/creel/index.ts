@@ -1,0 +1,269 @@
+/** What moves, lives and can be used in the Creel, by room. See "How to build a room" in docs/underloom/engine.md. */
+import * as T from 'three';
+import type { Lives, Room } from '../../types';
+import { made } from '../../../fauna/fauna';
+import { person, scene } from '../../../story';
+import { boss, bosses, type BossId } from '../../../bosses';
+import { deco } from '../../kits/common';
+import { bobbin, hue, threads } from '../../kits/creel';
+import { cage, conveyor, furnish, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
+import { basket, feathers, handle, many, queue, sleepers } from './crowds';
+import { BELTS, BELT_WIDE, CAGE, ROADS, THREADS, WEB, WHEEL } from './sites';
+
+const bedAt = (r: Room) => {
+  const q = r.mark('bed');
+  r.bed(q.at, { yaw: q.yaw });
+};
+
+/** Things to read, by room: where, and what. Counted from the room's middle. */
+type Card = [id: string, at: [number, number, number], title: string, sort: string, text: string, radius?: number];
+const cards: Record<string, Card[]> = {
+  lowracks: [
+    ['cr-road', [0, 0.9, 28], 'A Road', 'ONE BOBBIN WIDE', "Two rails, and a buffer at each end. The buffers have teeth marks in them, low down. Somebody's children played here, and stopped suddenly."],
+    ['cr-basket', [4.3, 0.8, 8], 'A Basket', 'OCCUPIED', 'It goes up when something else goes along. The tenant has not been consulted.', 1.3],
+    ['cr-chute', [-4.6, 1.5, 28.2], 'Goods Chute', 'THRUMS, SEVENTEEN METRES', 'For sending ends down. Nobody had thought about anything wanting to come up.'],
+  ],
+  turning: [['cr-wheel', [WHEEL.x, 1.5, WHEEL.z + 0.6], 'The Drive Wheel', 'ONE HOLE', 'It goes round when anybody climbs. There is a hole through the rim as wide as a thumb, with bright scratches about it where something used to be put.']],
+  crabshelf: [['cr-vacant', [-7.2, 1.2, -7.2], 'The Best Shell in the Creel', 'VACANT', "Dry, quiet, no stairs. The gentleman at the head of the queue has tried it on twice. He can't get the door shut behind him.", 1.5]],
+  highracks: [['cr-notch', [-10.6, 28.7, 15.8], 'A Notch', 'CUT WITH A GOOD KNIFE', "One on every eleventh upright, at the height of a tall person's elbow. They would have been leaning here, looking at the view, on somebody else's time."]],
+  windgap: [['cr-plank', [-7.6, 41.5, 12.6], 'A Missing Plank', 'TEN INCHES BY ALL OF IT', 'The nails are bent outward. It was taken off from in here, by somebody who wanted to see.']],
+  threadbridge: [['cr-nine', [9.8, 42.8, 0], 'Nine Threads', 'STILL ON THE BOOKS', 'There were twelve hundred. Something takes one as it goes by, and the Creel, which only ever knew how to do one thing, pays out another.']],
+  hoist: [['cr-plate', [-4, 31.4, -3.4], 'A Brass Plate', 'GOODS ONLY', 'SELVAGE, 1 FLOOR. Somebody has scratched under it, quite neatly: AND A LONG WAIT.']],
+  reacher: [['cr-finger', [-3, 1.4, -1.3], 'A Thread', 'UNDER ONE FINGER', 'There is a groove. It is in the finger, not in the thread.', 1.7]],
+  flue: [['cr-air', [4.7, 0.7, 0], 'Warm Air', 'TEN THOUSAND BEARINGS', 'It has been going up since they were last oiled. It smells of a kitchen with nobody in it.', 1.4]],
+};
+const read = (r: Room) => {
+  for (const [id, at, title, sort, text, radius] of cards[r.id.split('.')[1]] ?? []) r.read(id, r.p(...at), { title, sort, text }, radius);
+};
+const lives: Lives = {
+  async beltfoot(r) {
+    furnish(r);
+    for (const q of BELTS) conveyor(r, q, BELT_WIDE, 2.2, 0xe6ddca);
+    // The wheel that drives them, and what they have dropped into the hopper.
+    const wheel = r.m.part(() => bobbin(r.m, 0, -0.3, 0, 0.6, { wide: 3.4, tint: 0xe6ddca, n: 14, solid: false })),
+      q = r.mark('wheel'),
+      at = q.at;
+    r.m.place(wheel, 0, 0, 0);
+    wheel.node.position.copy(at);
+    wheel.node.rotation.order = 'YZX';
+    wheel.node.rotation.z = Math.PI / 2;
+    r.every((dt) => void (wheel.node.rotation.x -= dt * 1.3));
+    const h = r.mark('hopper').at;
+    for (let i = 0; i < 5; i++) r.prop('lint', [h.x + (i % 2) * 0.9 - 0.4, h.y + 0.3 + i * 0.2, h.z - 1.6 + i * 0.8].map((n, k) => n - r.p(0, 0, 0).getComponent(k)) as [number, number, number]);
+    await r.life({ dens: { quill: spots(r, 'den') } });
+  },
+  async lowracks(r) {
+    furnish(r);
+    const [first] = ROADS.map((q, i) => roller(r, q, threads[i === 1 ? 2 : 0]));
+    basket(r, () => first.along / first.long, 'basket', 0.3);
+    ropeLadder(r, r.mark('ladder'), 0, 'ladder');
+    await r.breath();
+    await person(r, 'threes', r.mark('stall'));
+    await r.life({ dens: { quill: spots(r, 'den'), nib: spots(r, 'den') }, haunts: spots(r, 'haunt') });
+  },
+  async counting(r) {
+    furnish(r);
+    bedAt(r);
+    await person(r, 'quillon', r.mark('quillon'));
+  },
+  async turning(r) {
+    furnish(r);
+    stairOnThread(r);
+    await r.life({ dens: { quill: spots(r, 'den') }, perches: spots(r, 'perch') });
+  },
+  async spindles(r) {
+    furnish(r);
+    // Until she is here to spin them herself, the lines are ordinary ones.
+    if (!made('spinner')) for (const [a, b] of WEB) threadOf(r, a, b, 0xf2ead8, 0.045);
+    await r.life({ dens: { spinner: spots(r, 'spinner'), nib: spots(r, 'den') }, perches: spots(r, 'web'), haunts: spots(r, 'larder') });
+  },
+  async crabshelf(r) {
+    furnish(r);
+    queue(r);
+    await r.life({ haunts: spots(r, 'queue') });
+  },
+  async highracks(r) {
+    furnish(r);
+    bedAt(r);
+    await person(r, 'pim', r.mark('pim'));
+    await r.life({ dens: { quill: spots(r, 'den') }, perches: spots(r, 'perch') });
+  },
+  // Nobody lives here. The height is enough company, and one shouldn't be pecked at while meeting it.
+  async windgap(r) {
+    furnish(r);
+    await r.life({ perches: spots(r, 'perch') });
+  },
+  async washing(r) {
+    furnish(r);
+    const all = ['low', 'mid', 'top'].flatMap((name) => {
+      const p = spots(r, `line-${name}`),
+        out: T.Vector3[] = [];
+      p.forEach((a, i) => {
+        const b = p[i + 1];
+        if (i % 17 === 0) return;
+        out.push(a.clone());
+        if (b && b.distanceTo(a) < 5 && i % 3) out.push(a.clone().lerp(b, 0.5));
+      });
+      return out;
+    });
+    sleepers(r, all);
+    await r.breath();
+    await r.life({ counts: { snips: 6 }, perches: spots(r, 'line-mid').filter((_, i) => i % 5 === 2) });
+    const at = r.mark('sleeper').at;
+    if (made('shears')) await r.spawn('shears', at.clone().sub(r.p(0, 0, 0)).toArray(), { mood: 'asleep', perches: [at], den: at });
+  },
+  threadbridge(r) {
+    furnish(r);
+    const nine = Array.from({ length: THREADS.n }, (_, i) => {
+      const z = (i - (THREADS.n - 1) / 2) * THREADS.apart;
+      return [THREADS.one, THREADS.two].map((q) => threadOf(r, [q.a[0], q.a[1], z], [q.b[0], q.b[1], z], threads[i === 4 ? 0 : 2]));
+    });
+    // Every half minute she comes by and takes one. It sings before it goes, and the Creel pays out another.
+    let next = 14,
+      doomed = -1;
+    const cut: { i: number; back: number }[] = [];
+    r.every((dt) => {
+      if (r.flag('#dowager') && !cut.length && doomed < 0) return;
+      next -= dt;
+      for (const c of [...cut])
+        if ((c.back -= dt) < 0) {
+          nine[c.i].forEach((t) => t.mend());
+          cut.splice(cut.indexOf(c), 1);
+        }
+      if (next < 2 && doomed < 0 && !r.flag('#dowager')) {
+        const free = nine.map((_, i) => i).filter((i) => !cut.some((c) => c.i === i));
+        doomed = free[Math.floor(r.rand() * free.length)];
+        r.game.sound.play('heddle-string', r.p(0, 33, (doomed - 4) * THREADS.apart), { gain: 0.8 });
+      }
+      if (doomed >= 0) nine[doomed].forEach((t) => t.shake(Math.max(0, 2 - next)));
+      if (next > 0) return;
+      if (doomed >= 0) {
+        nine[doomed].forEach((t) => t.cut());
+        cut.push({ i: doomed, back: 75 });
+        r.game.sound.play('line-snap', r.p(0, 33, (doomed - 4) * THREADS.apart));
+      }
+      doomed = -1;
+      next = 28;
+    });
+  },
+  async dowager(r) {
+    furnish(r);
+    bedAt(r);
+    if ((bosses as string[]).includes('dowager')) return void (await boss(r, 'dowager' as BossId, {}));
+    // She isn't here yet. Whoever comes by is let through for asking.
+    if (!r.flag('#dowager')) {
+      const e = handle(r, 'dowager', r.p(-18, 0, 7), 'Ask to be let by', () => {
+        r.done('#dowager');
+        e.gone = true;
+      });
+    }
+  },
+  async run(r) {
+    furnish(r);
+    // The ladder in the cloth. One row goes every second or so, slower the higher it has got, and what is behind it is daylight.
+    const rows = 82,
+      step = 0.5,
+      whole = many(r, rows, () => r.m.box(0, 0, 0, 0.12, step, 2.4, deco({ tex: 'cloth', tint: 0xe2d4b4 }))),
+      rungs = many(r, rows, () => r.m.bar([0, 0.25, -1.2], [0, 0.25, 1.2], 0.05, deco({ tex: 'twist', uv: 0.5, tint: 0xe9b44c }), 4)),
+      m4 = new T.Matrix4(),
+      o = r.mark('run').at,
+      put = (i: number, open: boolean) => {
+        m4.makeTranslation(o.x + 0.1, o.y + i * step, o.z);
+        if (open) whole.hide(i), rungs.put(i, m4);
+        else whole.put(i, m4), rungs.hide(i);
+      },
+      held = () => r.flag('#caught');
+    let open = held() ? r.get('rows') || 60 : 14,
+      left = 2;
+    for (let i = 0; i < rows; i++) put(i, i < open);
+    r.every((dt) => {
+      if (held() || open >= rows - 2 || (left -= dt) > 0) return;
+      put(open++, true);
+      left = 0.7 + open * 0.05;
+      r.game.sound.play('heddle-string', r.p(-11, 15.6 + open * step, -2), { gain: 0.25, pitch: 1.6 });
+    });
+    await r.breath();
+    if (held()) return;
+    const c = r.mark('catch').at,
+      hat = scene(r, 'snell.hat', {}),
+      e = handle(
+        r,
+        'dropped-stitch',
+        c,
+        'Catch it',
+        () => {
+          r.set('rows', open);
+          r.done('#caught');
+          e.gone = true;
+          void hat.play();
+        },
+        () => r.is('catch'),
+      );
+  },
+  hoist(r) {
+    furnish(r);
+    const { x, z, size, stops } = CAGE,
+      side = z + size / 2 + 1,
+      ride = r.ride({
+        id: 'cage',
+        at: [x, stops[2], z],
+        size: [size, size],
+        // It has stood at the top since before anyone. One has to climb to it once; after that it comes when it's wanted.
+        stops: [0, stops[1] - stops[2], stops[0] - stops[2]],
+        speed: 3.4,
+        calls: [[x - 2.2, stops[2], side], null, [x - size / 2 - 0.9, stops[0], z + 1.4]],
+        names: ['Up to the head', 'Selvage, 1 Floor', 'Down to the Run'],
+        get meet() {
+          return !!r.get('head');
+        },
+        build: () => cage(r, size),
+      }),
+      floor = r.p(0, 0, 0).y,
+      weight = r.m.part(() => {
+        r.m.box(0, 0, 0, 1.1, 3.4, 1.4, deco({ tex: 'iron', tint: 0x6a5f58 }));
+        r.m.bar([0, 3.4, 0], [0, 4.2, 0], 0.06, deco({ tex: 'iron', tint: 0x8d7a62 }), 5);
+      }),
+      rope = r.m.part(() => r.m.bar([0, 0, 0], [0, 1, 0], 0.05, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), 5)),
+      rope2 = r.m.part(() => r.m.bar([0, 0, 0], [0, 1, 0], 0.05, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), 5));
+    r.m.place(weight, -5.6, 60, z);
+    r.m.place(rope, x, 0, z);
+    r.m.place(rope2, -5.6, 0, z);
+    let shown = false,
+      said = 0;
+    ride.locked = !r.get('head');
+    r.every(() => {
+      if (ride.locked && r.game.player.grounded && r.game.player.pos.y - floor > stops[2] - 0.5) (ride.locked = false), r.set('head', 1);
+      const y = ride.node.position.y - floor,
+        w = stops[0] + stops[2] - y;
+      weight.node.position.y = floor + w;
+      rope.node.position.y = floor + y + 4.1;
+      rope.node.scale.y = Math.max(0.1, 105.5 - y - 4.1);
+      rope2.node.position.y = floor + w + 4.2;
+      rope2.node.scale.y = Math.max(0.1, 105.5 - w - 4.2);
+      // Going down, one hears it before one sees it: its bell first, then somebody's kettle, with the smell.
+      if (!ride.moving) said = 0;
+      else if (ride.goal === 1 && ride.stop === 0 && r.game.player.pos.y - floor < [88, 70, -1][said]) r.game.sound.play(['bell.selvage', 'moment.kettle'][said++], r.p(said > 1 ? 14 : 44, 52, 8));
+      // The town is drawn only while somebody can look at it through the gaps.
+      const want = r.game.player.pos.y - floor > 58 && (ride.moving || shown) && r.game.player.pos.y - floor < 92;
+      if (want !== shown) r.show('selvage.town', (shown = want));
+    });
+  },
+  reacher(r) {
+    furnish(r);
+  },
+  async flue(r) {
+    furnish(r);
+    feathers(r, 0, -1, 7, 98);
+    await r.life({ perches: spots(r, 'perch') });
+  },
+};
+export { marks };
+export default Object.fromEntries(
+  Object.entries(lives).map(([name, live]) => [
+    name,
+    (r: Room) => {
+      read(r);
+      return live(r);
+    },
+  ]),
+) as Lives;

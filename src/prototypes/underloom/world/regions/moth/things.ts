@@ -1,0 +1,386 @@
+/** What moves in Mothwood besides animals: the cup, the lamps that can be put out, the grub on its wall, the dark in the shaft, and her. */
+import * as T from 'three';
+import type { Entity, V3 } from '../../../game/types';
+import { thing } from '../../../game/registry';
+import { Glows, shaft } from '../../../look/glow';
+import type { Coat } from '../../../areas/mason';
+import * as k from '../../kits/moth';
+import { teacup } from '../../kits/thrums';
+import type { Mark, P3, Room } from '../../types';
+
+/** A mark in the room's own numbers. */
+export function local(r: Room, m: Mark | V3): P3 {
+  const o = r.p(0, 0, 0),
+    a = 'at' in m ? m.at : m;
+  return [a.x - o.x, a.y - o.y, a.z - o.z];
+}
+const ease = (u: number) => u * u * (3 - 2 * u);
+const flat = (a: V3, b: V3) => Math.hypot(a.x - b.x, a.z - b.z);
+const loose = (tex: Coat['tex'], tint: number, more: Coat = {}): Coat => ({ tex, tint, solid: false, cell: 99, ...more });
+
+/** Light standing in a hole, from `at` down. Turned off with the room. */
+export function beam(r: Room, at: V3, down: V3, long: number, wide: number, color: number, level = 0.3) {
+  const s = shaft(at, down.clone().normalize(), long, wide, color, level);
+  r.game.scene.add(s);
+  r.off(() => {
+    s.removeFromParent();
+    s.geometry.dispose();
+    (s.material as T.Material).dispose();
+  });
+  return s;
+}
+
+/** One halo that can go out, or go somewhere. */
+export function halo(r: Room, at: V3, color: number, size: number, level: number, waver = 0.2) {
+  const g = new Glows();
+  g.add(at, color, size, level, waver);
+  g.show(r.game.scene);
+  const spot = g.mesh.geometry.getAttribute('aAt') as T.InstancedBufferAttribute;
+  r.off(() => {
+    g.mesh.removeFromParent();
+    g.mesh.geometry.dispose();
+    g.mesh.material.dispose();
+  });
+  return {
+    level: (v: number) => g.level(0, v),
+    move(p: V3) {
+      spot.setXYZ(0, p.x, p.y, p.z);
+      spot.needsUpdate = true;
+    },
+  };
+}
+
+/**
+ * A cup as big as a hut, upside down. Put your back under the rim and it goes up; let go too soon and it comes down, and the whole
+ * wood has heard. A line on its foot does the same from further off. `free` runs once, when it is over on its side.
+ */
+export function cup(r: Room, at: Mark, o: { w: number; open: boolean; empty?(): boolean; free(): void }) {
+  const { game: g } = r,
+    R = o.w / 2,
+    part = r.m.part(() => teacup(r.m, 0, o.w * 0.72, R, o.w, { tilt: Math.PI, fill: 'none', tint: 0xe6e4da }), true),
+    p = local(r, at);
+  // Its hinge is the far side of the rim.
+  r.m.place(part, p[0], p[1], p[2] - R);
+  let up = o.open ? 1 : 0,
+    hand = 0,
+    free = o.open,
+    rang = 0;
+  part.node.rotation.x = -ease(up) * 1.75;
+  const e: Entity = {
+      ...thing('cup', new T.Object3D(), ['interact', 'anchor'], at.at.clone().add(new T.Vector3(0, 0, R + 0.3))),
+      radius: 0.8,
+      height: 1.6,
+      interact: { label: 'Get under the rim and lift', radius: 2.4, use: () => void (hand = 1.1) },
+      focus: (out) => out.copy(at.at).add(new T.Vector3(0, o.w * 0.72 + 0.2, 0)),
+      scan: () => ({ id: 'cup', title: 'A Teacup', sort: 'UPSIDE DOWN', tone: 'use', text: free ? 'On its side. The inside of it is covered in small scratches, in fives.' : o.empty?.() ? 'Two Tatters are guarding it. There is a button under the rim, on a thread, for somebody who buys buttons. Nobody has come for it yet.' : 'Somebody is kicking it from the inside, in time.' }),
+      update(dt) {
+        if (free) {
+          up = Math.min(1, up + dt / 1.1);
+        } else {
+          const near = flat(g.player.pos, e.pos) < 3,
+            line = g.player.line?.target === e && (g.player.line.taut ?? 0) > 0.2;
+          hand -= dt;
+          // One heave lifts it a little; keep on, or it sinks.
+          const heave = (hand > 0 && near) || line;
+          up = Math.max(0, Math.min(1, up + dt * (heave ? 0.24 : -0.5)));
+          if (heave && (rang -= dt) < 0) {
+            rang = 0.8;
+            g.sound.play('cling', at.at, { gain: 0.5, pitch: 0.7 });
+          }
+          if (!heave && up > 0 && up < 0.02 + dt) g.sound.play('bell-low', at.at, { gain: 0.6 });
+          if (up > 0.5) {
+            free = true;
+            e.interact = undefined;
+            e.tags.delete('interact');
+            o.free();
+          }
+        }
+        part.node.rotation.x = -ease(up) * 1.75;
+      },
+    };
+  r.add(e);
+  return e;
+}
+
+/** A lamp on a post that can be put out, and lit again. The light and the halo go with it. */
+export function snuffer(r: Room, at: Mark, lit: boolean, changed: () => void) {
+  const { game: g } = r,
+    p = local(r, at),
+    part = r.m.part(() => {
+      r.m.lathe(0, 0, 0, [[0, 0.3], [0.12, 0.26], [0.2, 0.09], [2.5, 0.07]], 7, loose('iron', 0x4c5262));
+      r.m.lathe(0, 2.5, 0, [[0, 0.24], [0.06, 0.24], [0.1, 0.1]], 8, loose('iron', 0x4c5262));
+      r.m.lathe(0, 3.02, 0, [[0, 0.26], [0.22, 0.04], [0.3, 0.05]], 8, loose('iron', 0x4c5262));
+    }),
+    fire = r.m.part(() => r.m.lathe(0, 2.6, 0, [[0, 0.06], [0.14, 0.13], [0.34, 0.02]], 7, loose('plain', 0xffe2ae, { glow: 1 }))),
+    lamp = r.m.lamp(p[0], p[1] + 2.9, p[2], k.hue.lamp, 15, 2.2),
+    glowAt = at.at.clone().add(new T.Vector3(0, 2.8, 0)),
+    shine = halo(r, glowAt, k.hue.lamp, 1.7, lit ? 0.6 : 0);
+  r.m.place(part, ...p);
+  r.m.place(fire, ...p);
+  let on = lit,
+    now = lit ? 1 : 0;
+  const e = r.add({
+    ...thing('snuffer', new T.Object3D(), ['interact'], at.at),
+    radius: 0.4,
+    height: 3,
+    get lit() {
+      return on;
+    },
+    interact: {
+      get label() {
+        return on ? 'Put it out' : 'Light it';
+      },
+      radius: 1.9,
+      use: () => {
+        on = !on;
+        g.sound.play(on ? 'hero.wick-light' : 'hero.wick-out', at.at, { gain: 0.8 });
+        g.fx.burst('dust', glowAt, { count: 6, color: 0x9aa4b4 });
+        changed();
+      },
+    },
+    update(dt: number) {
+      now += Math.max(-dt * 3, Math.min(dt * 3, (on ? 1 : 0) - now));
+      lamp.on = now;
+      fire.node.visible = now > 0.05;
+      fire.node.scale.setScalar(0.5 + now * 0.5);
+      shine.level(now * 0.6);
+    },
+  });
+  return e as Entity & { lit: boolean };
+}
+
+/** Dam Tinea asleep, until the one who builds her has: white, the size of a house, breathing about four times a minute. */
+export function sleeper(r: Room, at: Mark) {
+  const { m } = r,
+    fur = loose('silk', 0xf1eee6),
+    wing = loose('wing', 0xe9ecef, { double: true }),
+    body = m.part(() => {
+      // Along +z: tail first, then the thorax, then the head on the floor.
+      const rows: [number, number, number][] = [[-6.4, 0.3, 0.5], [-5.4, 1.1, 1], [-3.8, 1.8, 1.6], [-2, 2.1, 1.9], [-0.4, 2, 1.9], [1, 2.3, 2.1], [2.6, 2.3, 2], [3.8, 1.5, 1.5], [4.3, 1.3, 1.25], [5.2, 1.35, 1.25], [6, 1, 0.95], [6.5, 0.3, 0.7]],
+        n = 12,
+        pt = (i: number, a: number): P3 => {
+          const [z, R, y] = rows[i],
+            t = (a / n) * Math.PI * 2,
+            ruff = 1 + (a % 2 ? 0.07 : 0);
+          return [Math.sin(t) * R * ruff, Math.max(0.02, y + Math.cos(t) * R * 0.92 * ruff), z];
+        };
+      for (let i = 1; i < rows.length; i++) for (let a = 0; a < n; a++) m.quad(pt(i - 1, a), pt(i - 1, a + 1), pt(i, a + 1), pt(i, a), { ...fur, tint: i % 3 === 2 ? 0xd9d2c8 : fur.tint, solid: 'cloth' });
+      for (const s of [-1, 1]) {
+        m.lathe(s * 0.72, 1.35, 5.5, [[-0.36, 0.1], [-0.2, 0.4], [0.1, 0.44], [0.36, 0.16]], 9, loose('plain', 0x1a1c26));
+        // Feelers, laid back.
+        for (let i = 0; i < 6; i++) m.bar([s * (0.5 + i * 0.36), 2 + Math.sin(i * 0.5) * 0.9, 5.6 - i * 0.9], [s * (0.86 + i * 0.36), 2 + Math.sin(i * 0.5 + 0.5) * 0.9, 4.7 - i * 0.9], 0.09 - i * 0.01, loose('silk', 0xcfc8bc), 5);
+      }
+    }, true),
+    wings = [-1, 1].map((s) =>
+      m.part(() => {
+        for (const [z0, z1, far, back] of [[2.8, -0.6, 7.6, -7], [0.6, -3.6, 5.6, -8.4]] as const) {
+          const q: P3[] = [[0, 0, z0], [s * far * 0.6, -1.1, z0 - 2.4], [s * far, -2.9, back * 0.5], [s * far * 0.72, -3.1, back], [0, -0.6, z1]];
+          m.poly(s > 0 ? q : [...q].reverse(), wing);
+        }
+      }),
+    ),
+    p = local(r, at);
+  m.place(body, ...p, at.yaw);
+  wings.forEach((w, i) => m.place(w, p[0] + Math.sin(at.yaw) * 0.8 + (i ? 0.9 : -0.9) * Math.cos(at.yaw), p[1] + 3.7, p[2] + Math.cos(at.yaw) * 0.8, at.yaw));
+  const head = at.at.clone().add(new T.Vector3(Math.sin(at.yaw) * 6, 0, Math.cos(at.yaw) * 6));
+  let t = 0;
+  const e: Entity = {
+    ...thing('tinea', body.node, [], head),
+    yaw: at.yaw,
+    radius: 1.6,
+    height: 2.6,
+    face: 1.6,
+    name: 'Dam Tinea',
+    scan: () => ({ id: 'tinea', title: 'Dam Tinea', sort: 'ASLEEP', tone: 'alive', text: 'Moth, and mother of everything here that chews. The lamps were brought by people who wanted to see how big she was. She has not slept well since.', facts: ['Wants: the dark', 'Every light in here is somebody else’s'] }),
+    update(dt) {
+      t += dt;
+      const b = Math.sin((t / 15) * Math.PI * 2);
+      body.node.scale.set(1 + b * 0.012, 1 + b * 0.03, 1);
+      wings.forEach((w, i) => (w.node.rotation.z = (i ? 1 : -1) * (b * 0.03 + 0.02)));
+    },
+  };
+  return r.add(e);
+}
+
+/** One grub learning to climb: up, wedge, slip, wedge. It gets there. Then it falls off, and has another go. Stands in for the real one. */
+export function climber(r: Room, at: Mark, high: number) {
+  const { m, game: g } = r,
+    part = m.part(() => {
+      for (let i = 0; i < 6; i++) m.lathe(0, i * 0.2, 0.24, [[0, 0.17], [0.1, 0.24 - i * 0.012], [0.2, 0.17]], 8, loose('silk', i % 2 ? 0xd8d6c4 : 0xe9e6d6));
+      m.lathe(0, 1.2, 0.24, [[0, 0.17], [0.14, 0.2], [0.26, 0.08]], 8, loose('plain', 0x6a4b3c));
+      // Two stitches in its fists, one a side.
+      for (const s of [-1, 1]) m.bar([s * 0.18, 1.02, 0.18], [s * 0.42, 1.16, -0.04], 0.035, loose('iron', 0xb9b4a2), 5);
+    }),
+    p = local(r, at);
+  let t = 0,
+    y = 0,
+    from = 0,
+    beat = 0,
+    fell = false;
+  r.every((dt) => {
+    t += dt;
+    // One step a second and a bit: reach, wedge, slip.
+    const u = t / 1.15;
+    if (u >= 1) {
+      t = 0;
+      from = y;
+      beat++;
+      if (y > high - 0.6) fell = true;
+      if (fell && y < 0.05) {
+        fell = false;
+        beat = 0;
+      }
+      if (!fell && g.player.pos.distanceTo(at.at) < 16) g.sound.play(beat % 4 ? 'step-cloth' : 'grub.idle', part.node.position, { gain: 0.35, pitch: 1.4 });
+    }
+    const v = Math.min(1, u);
+    if (fell) y = Math.max(0, from - v * v * high * 1.1);
+    else y = from + (v < 0.45 ? 0.95 * ease(v / 0.45) : v < 0.7 ? 0.95 : 0.95 - 0.38 * ease((v - 0.7) / 0.3));
+    m.place(part, p[0] + Math.sin(beat * 2.1) * 0.05, p[1] + y, p[2] + (fell ? 0.5 : 0));
+    part.node.rotation.z = fell ? v * 2 : Math.sin(u * Math.PI) * 0.16 * (beat % 2 ? 1 : -1);
+  });
+  return part.node;
+}
+
+/** The dark coming up the shaft at a walking pace, with one light in it that only wants to help. Gone when nobody is there. */
+export function rising(r: Room, from: number, to: number, light: V3) {
+  const { m, game: g } = r,
+    w = r.box.max.x - r.box.min.x - 1.4,
+    sheets = [0, 1, 2].map((i) => {
+      const mat = new T.MeshBasicMaterial({ color: 0x05070c, transparent: true, opacity: 0.62, depthWrite: false, fog: false, side: T.DoubleSide }),
+        q = new T.Mesh(new T.PlaneGeometry(w, w), mat);
+      q.rotation.x = -Math.PI / 2;
+      q.renderOrder = 4 + i;
+      g.scene.add(q);
+      r.off(() => {
+        q.removeFromParent();
+        q.geometry.dispose();
+        mat.dispose();
+      });
+      return q;
+    }),
+    lamp = m.lamp(0, 0, 0, k.hue.cold, 9, 1.6),
+    shine = halo(r, light, k.hue.cold, 1.4, 0.8, 0.3),
+    base = r.p(0, 0, 0);
+  let y = from,
+    t = 0;
+  r.onEnter(() => (y = Math.max(from, Math.min(y, g.player.pos.y - base.y - 14))));
+  r.every((dt) => {
+    t += dt;
+    const you = g.player.pos.y - base.y;
+    // It never has you: it comes as near as your boots, and waits there politely.
+    y += Math.max(-dt * 3, Math.min(dt * 1.3, Math.min(to, you - 5) - y));
+    sheets.forEach((q, i) => q.position.set(base.x, base.y + y - i * 1.1 + Math.sin(t * 0.7 + i) * 0.16, base.z));
+    lamp.at.set(base.x + Math.sin(t * 0.3) * 4, base.y + y - 1.6, base.z + Math.cos(t * 0.23) * 4);
+    shine.move(lamp.at);
+  });
+}
+
+/** Tinea's children, once they are out: white, a great many, and in no hurry. One mesh, and nobody can touch them. */
+export function swarm(r: Room, n: number, low: number, high: number) {
+  const geo = new T.BufferGeometry(),
+    // Two wings, hinged on the body; a beat is the whole of it getting narrower and wider.
+    v = [0, 0, -0.5, 0, 0, 0.35, 1, 0.5, 0.45, 0, 0, -0.5, 1, 0.5, 0.45, 0.8, 0.4, -0.6];
+  geo.setAttribute('position', new T.Float32BufferAttribute([...v, ...v.map((q, i) => (i % 3 ? q : -q))], 3));
+  const mat = new T.MeshBasicMaterial({ color: 0xf6f4e2, side: T.DoubleSide }),
+    mesh = new T.InstancedMesh(geo, mat, n),
+    at = new T.Matrix4(),
+    p = new T.Vector3(),
+    size = new T.Vector3(),
+    turn = new T.Quaternion(),
+    up = new T.Vector3(0, 1, 0),
+    mid = r.p(0, 0, 0),
+    w = (r.box.max.x - r.box.min.x) * 0.4,
+    d = (r.box.max.z - r.box.min.z) * 0.4;
+  mesh.frustumCulled = false;
+  r.game.scene.add(mesh);
+  r.off(() => {
+    mesh.removeFromParent();
+    geo.dispose();
+    mat.dispose();
+    mesh.dispose();
+  });
+  let t = 40;
+  r.every((dt) => {
+    t += dt;
+    for (let i = 0; i < n; i++) {
+      const a = t * (0.09 + (i % 7) * 0.012) * (i % 2 ? 1 : -1) + i * 2.4,
+        out = 0.35 + 0.65 * Math.abs(Math.sin(i * 12.9));
+      p.set(mid.x + Math.sin(a) * w * out, mid.y + low + (high - low) * (0.5 + 0.5 * Math.sin(t * 0.13 + i * 1.7)) + Math.sin(t * 5 + i) * 0.12, mid.z + Math.cos(a) * d * out);
+      turn.setFromAxisAngle(up, a + (i % 2 ? Math.PI / 2 : -Math.PI / 2));
+      const s = 0.16 + (i % 5) * 0.05;
+      at.compose(p, turn, size.set(s * (0.25 + 0.75 * Math.abs(Math.sin(t * (7 + (i % 4)) + i))), s, s));
+      mesh.setMatrixAt(i, at);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+}
+
+/**
+ * The second lamp in the Hem: it is always as far ahead as you are slow. Stand still and it waits, and dips, as somebody would who was
+ * holding it out to you. Where its way ends it goes out, and whatever was holding it has gone in under the cloth.
+ */
+export function leader(r: Room, pts: V3[]) {
+  const g = r.game,
+    long = [0];
+  for (let i = 1; i < pts.length; i++) long.push(long[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  const all = long[long.length - 1],
+    at = (s: number, out: V3) => {
+      const i = Math.max(1, long.findIndex((q) => q >= s));
+      return out.copy(pts[i - 1]).lerp(pts[i], Math.min(1, Math.max(0, (s - long[i - 1]) / (long[i] - long[i - 1]))));
+    },
+    p = at(0, new T.Vector3()),
+    big = halo(r, p, k.hue.cold, 2.6, 0.7, 0.4),
+    core = halo(r, p, 0xf0faff, 0.5, 1, 0.2),
+    lamp = r.m.lamp(0, 0, 0, k.hue.cold, 9, 1.8);
+  let s = 6,
+    level = 1,
+    t = 0;
+  r.onEnter(() => ((s = 6), (level = 1)));
+  r.every((dt) => {
+    t += dt;
+    const far = p.distanceTo(g.player.pos);
+    // Eight metres is the length of its patience; nearer than that it goes at whatever pace keeps it eight metres.
+    if (far < 8) s = Math.min(all, s + dt * Math.min(6.5, 2 + (8 - far) * 1.6));
+    if (s >= all && far < 7 && level === 1) g.sound.play('linkman.out', p, { gain: 0.5 }), (level = 0.99);
+    if (level < 1) level = Math.max(0, level - dt * 1.4);
+    at(s, p).y += 1.3 + Math.sin(t * 1.9) * 0.12 - Math.max(0, Math.sin(t * 0.7) - 0.8) * 1.6;
+    for (const h of [big, core]) h.move(p);
+    big.level(0.7 * level);
+    core.level(level);
+    lamp.at.copy(p);
+    lamp.power = 1.8 * level;
+  });
+}
+
+/** The cloth has been drinking: drops come off the water one by one and go up the ravelled ends, quicker as they go. */
+export function drips(r: Room, n: number, y0: number, y1: number, ends: [number, number][]) {
+  const geo = new T.OctahedronGeometry(0.09),
+    mat = new T.MeshBasicMaterial({ color: 0xcfeaf6 }),
+    mesh = new T.InstancedMesh(geo, mat, n),
+    o = r.p(0, 0, 0),
+    m4 = new T.Matrix4();
+  geo.scale(1, 2.2, 1);
+  mesh.frustumCulled = false;
+  r.game.scene.add(mesh);
+  r.off(() => {
+    mesh.removeFromParent();
+    geo.dispose();
+    mat.dispose();
+    mesh.dispose();
+  });
+  let t = 0;
+  r.every((dt) => {
+    t += dt;
+    for (let i = 0; i < n; i++) {
+      const u = (t * (0.05 + (i % 5) * 0.006) + i * 0.618) % 1,
+        [x, z] = ends[i % ends.length],
+        a = i * 2.4,
+        // It hangs on the water a while before it lets go.
+        up = Math.max(0, u - 0.18) / 0.82,
+        s = 0.5 + ((i * 7) % 5) * 0.2;
+      m4.makeScale(s, s * (0.5 + up * 1.4), s).setPosition(o.x + x + Math.sin(a) * 1.5, o.y + y0 + (y1 - y0) * up * up, o.z + z + Math.cos(a) * 1.5);
+      mesh.setMatrixAt(i, m4);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+}

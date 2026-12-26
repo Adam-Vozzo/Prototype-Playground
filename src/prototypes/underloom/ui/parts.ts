@@ -17,6 +17,8 @@ export interface Layer {
   key?(e: KeyboardEvent): boolean;
   /** Esc, pad B. */
   back(): void;
+  /** Pad Start, when it isn't to close the layer. */
+  menu?(): void;
   /** What to focus when it opens. */
   first?(): HTMLElement | null;
 }
@@ -59,6 +61,9 @@ const touchWords: Record<Action, string> = {
   lock: 'Lock',
   crouch: 'Crouch',
   mend: 'Mend',
+  toll: 'Toll',
+  wick: 'Wick',
+  map: 'Map',
   menu: 'Menu',
   bench: 'Bench',
 };
@@ -68,6 +73,9 @@ export function cap(a: Action, input: Input) {
   const word = wordFor(a, input);
   return h('kbd', { class: 'ul-cap' + (input.device === 'pad' && word.length === 1 ? ' is-round' : ''), 'data-cap': input.device }, word);
 }
+
+/** Words with the right keys set into them, for whatever is in the player's hands: `{jump} again in the air`. */
+export const say = (text: string, input: Input) => text.split(/\{(\w+)\}/).map((s, i) => (i % 2 ? cap(s as Action, input) : s));
 
 const focusable = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex="0"]';
 export const stops = (el: HTMLElement) =>
@@ -147,6 +155,9 @@ export function padNav() {
   };
 }
 export const padHeld = () => !!navigator.getGamepads?.().some((g) => g && g.mapping === 'standard' && g.buttons.some((b) => b.pressed));
+
+/** Proper quotation marks: the type draws the straight ones as if they all closed. */
+export const curl = (text: string) => text.replace(/(^|[\s(])"/g, '$1\u201c').replace(/"/g, '\u201d').replace(/(^|[\s(\u201c])'(?=\w)/g, '$1\u2018').replace(/'/g, '\u2019');
 
 /** A readable name for a thing that has no card. */
 export const nameOf = (kind: string) => kind.replace(/[-_]/g, ' ').replace(/^./, (c) => c.toUpperCase());

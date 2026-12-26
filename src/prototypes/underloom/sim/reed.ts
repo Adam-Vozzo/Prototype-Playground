@@ -131,11 +131,14 @@ export class Reed {
   }
 
   /** The Toll has begun: hang it over this place, out of sight. */
+  /** Where there is a roof it comes down all round. */
+  over(area: Area) {
+    this.roof = area.sheltered ? area.bounds.clone().expandByVector(v.set(9, 1e3, 9)) : null;
+  }
   fit(game: Loom, area: Area) {
     this.game = game;
     if (!this.mesh.parent) game.scene.add(this.mesh);
-    // Where there is a roof it comes down all round.
-    this.roof = area.sheltered ? area.bounds.clone().expandByVector(v.set(9, 1e3, 9)) : null;
+    this.over(area);
     this.ref = game.player.pos.y;
     this.y = AWAY;
     this.vy = 0;

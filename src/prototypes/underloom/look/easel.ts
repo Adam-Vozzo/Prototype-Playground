@@ -183,16 +183,22 @@ export class Easel {
     return this.each((i) => (this.tone[i] = mean + (this.tone[i] - m) * k));
   }
 
-  /** Mix the colours. `tubes` is how many steps the ramp has: fewer looks more hand-painted. */
-  done(ramp: Ramp, pigment?: Ramp, tubes = 20): T.DataTexture {
+  /**
+   * Mix the colours. `tubes` is how many steps the ramp has: fewer looks more hand-painted. With several pigments the whole
+   * part of `pig` says which: 2.5 is the third one at half strength.
+   */
+  done(ramp: Ramp, pigment?: Ramp | Ramp[], tubes = 20): T.DataTexture {
     const { w, h, tone, pig, solid } = this,
       a = mix(ramp, tubes),
-      b = pigment ? mix(pigment, tubes) : a,
+      many = pigment && typeof pigment[0] !== 'string' ? (pigment as Ramp[]).map((p) => mix(p, tubes)) : null,
+      one = pigment && !many ? mix(pigment as Ramp, tubes) : a,
       data = new Uint8Array(w * h * 4);
     this.each((i, x, y) => {
       const k = Math.round(clamp(tone[i]) * (tubes - 1)),
+        which = many ? Math.min(many.length - 1, Math.floor(pig[i])) : 0,
+        b = many ? many[which] : one,
         // Pigment goes on in four strengths, so its edges are shapes and not a blur.
-        p = Math.round(clamp(pig[i]) * 4) / 4,
+        p = Math.round(clamp(many ? pig[i] - which : pig[i]) * 4) / 4,
         o = ((h - 1 - y) * w + x) * 4;
       for (let c = 0; c < 3; c++) data[o + c] = a[k][c] + (b[k][c] - a[k][c]) * p;
       data[o + 3] = solid[i] ? 255 : 0;

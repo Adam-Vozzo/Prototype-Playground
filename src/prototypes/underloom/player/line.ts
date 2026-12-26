@@ -1,5 +1,5 @@
 import * as T from 'three';
-import type { Entity } from '../game/types';
+import type { Entity, V3 } from '../game/types';
 import type { Bar } from '../game/solids';
 import { focusOf } from '../game/registry';
 import { worldMaterial } from '../look/materials';
@@ -18,6 +18,8 @@ export interface Line {
   input(dt: number): void;
   /** Physics while `move` is 'swing'. */
   swing(dt: number): void;
+  /** Somebody else is doing the swinging (player/flight.ts), and wants the thread drawn to `at`. Null: it comes back to the hand. */
+  lend(at: V3 | null): void;
   /** Let go cleanly. */
   release(): void;
   /** Something severed it: the thread is lost. */
@@ -419,7 +421,14 @@ export function makeLine(
     }
     if (g.input.buffered('line', 0.15) && ready() && (!mode || mode === 'back') && !p.seizedBy && p.move !== 'ledge') {
       g.input.consume('line');
-      fire();
+      if (me.knows('catch')) fire();
+      else {
+        // The hand still goes out to it.
+        parts.eyes().find();
+        const at = p.reach?.at ?? null;
+        p.reach = null;
+        me.fumble('catch', at);
+      }
     }
     if (mode === 'fire') flying(dt);
     else if (mode === 'yank') yanking();
@@ -504,10 +513,22 @@ export function makeLine(
     }
     geo.attributes.position.needsUpdate = true;
   }
+  function lend(at: V3 | null) {
+    if (!at) return void (mode === 'swing' && set('back'));
+    tip.copy(at);
+    target = bar = null;
+    if (mode !== 'swing') {
+      set('swing');
+      g.bus.emit('line', { at: p.pos.clone(), kind: 'latch' });
+    }
+    chest();
+    length = tip.distanceTo(hand);
+    live.taut = 1;
+  }
   function dispose() {
     mesh.removeFromParent();
     geo.dispose();
     (mesh.material as T.Material).dispose();
   }
-  return { input, swing, release, cut, draw, dispose };
+  return { input, swing, lend, release, cut, draw, dispose };
 }

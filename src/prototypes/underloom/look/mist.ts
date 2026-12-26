@@ -11,6 +11,6 @@ export function mist(m: Mason, x: number, y: number, z: number, w: number, h: nu
   const box = new T.Box3();
   for (const i of [-0.5, 0.5]) for (const j of [0, 1]) for (const k of [-0.5, 0.5]) box.expandByPoint(m.world(x + w * i, y + h * j, z + d * k));
   const it: Mist = { box, color: new T.Color(color), amount };
-  mists.push(it);
+  (m.mists ?? mists).push(it);
   return it;
 }

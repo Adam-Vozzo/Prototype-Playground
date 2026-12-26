@@ -2,6 +2,7 @@
  * The Lens. Raise it and the world goes quiet; whatever can be read is marked by its tone. Keep one thing in the
  * middle and a buttonhole is sewn round it, a stitch at a time; when it closes you get its slip of paper.
  */
+import { curl } from './parts';
 import * as T from 'three';
 import { h } from '../../../lib/dom';
 import type { Entity, Game, ScanCard } from '../game/types';
@@ -80,7 +81,7 @@ export function makeLens(glass: Glass, layer: HTMLElement) {
     slip.dataset.tone = c.tone;
     sort.textContent = c.sort.toLowerCase();
     title.textContent = c.title;
-    text.textContent = c.text;
+    text.textContent = curl(c.text);
     delete facts.dataset.v;
     setFacts(c.facts);
     const n = Object.keys(game.save.log).length;

@@ -24,7 +24,7 @@ const rim = (z: number) => -(half(z) - 0.35);
 function terrace(k: Kit) {
   const { m } = k,
     flags: Coat = { tex: 'slab', tint: 0xb3a284, cell: 1.8 },
-    rubble: Coat = { tex: 'rubble', tint: 0xa2927a, foot: 0.55, cell: 2 };
+    rubble: Coat = { tex: 'stone', tint: 0xa2927a, foot: 0.55, cell: 2 };
   for (const [s, n, x] of [
     [2, -5.6, -9],
     [-5.6, -11, -9],
@@ -35,7 +35,7 @@ function terrace(k: Kit) {
     m.quad([rim(s), TOP, s], [x, TOP, s], [x, TOP, n], [rim(n), TOP, n], flags);
   // Moss has had the south end for years.
   m.quad([-18.6, TOP + 0.03, 1.2], [-10.8, TOP + 0.03, 1.6], [-10.4, TOP + 0.03, -7.4], [-18.8, TOP + 0.03, -8.2], {
-    tex: 'moss',
+    tex: 'cloth', double: true,
     tint: 0x7a7852,
     solid: 'earth',
     cell: 1.6,
@@ -44,7 +44,7 @@ function terrace(k: Kit) {
   const face = (x: number, z: number, yaw: number, w: number, dress: () => void) =>
     m.at(x, 0, z, yaw, () => {
       m.quad([-w / 2, 0, 0], [w / 2, 0, 0], [w / 2, TOP, 0], [-w / 2, TOP, 0], rubble);
-      m.box(0, TOP - 0.28, 0.06, w, 0.3, 0.3, { tex: 'slab', tint: tint.pale, cell: 2.4 }, 'nb');
+      m.box(0, TOP - 0.28 + k.across() * 0.012, 0.06 + k.across() * 0.01, w + 0.06, 0.29, 0.3, { tex: 'slab', tint: tint.pale, cell: 2.4 }, 'nb');
       dress();
     });
   face(-9, -2.2, Math.PI / 2, 8.4, () => {});
@@ -110,6 +110,7 @@ function terrace(k: Kit) {
   k.stool(-17.2, TOP + 0.03, -0.9);
   for (let i = 0; i < 6; i++)
     m.lathe(-16.85 + (i % 3) * 0.2, TOP + 0.83, -0.55 + ((i * 7) % 4) * 0.14, [[0, 0.05], [0.03, 0.05]], 6, {
+      tex: 'iron',
       tint: i % 2 ? 0xd8caa4 : 0x5a4236,
       solid: false,
       cell: 9,
@@ -120,7 +121,7 @@ function terrace(k: Kit) {
   k.tufts([-19, TOP, 0], [-19.2, TOP, -9], 7, 0.5, 0x858a5a);
   m.box(
     -9.9, TOP, 0.6, 0.9, 0.5, 1.8, { tex: 'slab', tint: tint.pale, cell: 9 }, 'b',
-    { tex: 'moss', tint: 0x74724e, solid: 'earth' }
+    { tex: 'cloth', double: true, tint: 0x74724e, solid: 'earth' }
   );
   k.tufts([-9.9, TOP + 0.48, 1.2], [-9.9, TOP + 0.48, 0], 4, 0.7, 0x7f8559);
   // From the tree to a post by the rail, where the wind is.
@@ -156,7 +157,7 @@ function feltTree(k: Kit) {
       for (let i = 0; i < 3; i++)
         m.card(
           x, y - s * 0.55, z, s * 1.15, s, (i * Math.PI) / 3 + x,
-          { tex: 'leaf', tint: i ? 0xb47a4e : 0xc99258, glow: 0.24, sway: true, cell: 1.6 }
+          { tex: 'grass', tint: i ? 0xb47a4e : 0xc99258, glow: 0.24, sway: true, cell: 1.6 }
         );
     // Bench built round it.
     for (let i = 0; i < 8; i++) {
@@ -214,8 +215,8 @@ function stairway(k: Kit) {
       m.box(0, 0, 0.24, 0.6, 0.06, 0.34, { tex: 'slab', tint: tint.pale, cell: 9 }, 'b');
       k.window(0.85, 0.5, 0.36, 0.4, 'lit');
       k.pot(-0.55, 0, 0.25, 0.24, 0.12);
-      k.halos.add(m.world(0, 0.7, 0.08), tint.lamp, 1.6, 0.35);
-      m.lamp(0.2, 0.7, 0.6, tint.lamp, 4, 0.7);
+      k.halo(0, 0.7, 0.08, tint.lamp, 1.6, 0.35);
+      k.light(0.2, 0.7, 0.6, tint.lamp, 4, 0.7);
     });
     m.at(-1.31, 0, 9.4, -Math.PI / 2, () => k.drip([-1.2, 4.8, 0.02], [1.6, 4.8, 0.02], 1.4));
   });
@@ -254,18 +255,18 @@ function tower(k: Kit) {
         k.beam([-w / 2, h - 0.1, 0.06], [w / 2, h - 0.1, 0.06], 0.2, 0.2, trim, 'tb');
         if (i !== balcony && i !== lens) k.beam([-w / 2, 4.6, 0.04], [w / 2, 4.6, 0.04], 0.2, 0.16, trim, 'tb');
         if (i === door) {
-          for (const s of [-1, 1]) k.beam([s * 0.9, 0, 0.06], [s * 0.9, 2.7, 0.06], 0.2, 0.24, trim, 'tb');
+          for (const s of [-1, 1]) k.beam([s * 0.915, 0, 0.06], [s * 0.915, 2.7, 0.06], 0.2, 0.25, trim, 'tb');
           k.beam([-1.15, 2.76, 0.07], [1.15, 2.76, 0.07], 0.24, 0.26, trim);
           k.fascia(0, 3.1, 'lenses', 2.3);
-          m.box(0, 0, 0.4, 2, 0.14, 0.8, { tex: 'slab', tint: tint.pale, cell: 2 }, 'b');
+          m.box(0, 0, 0.42, 2, 0.15, 0.8, { tex: 'slab', tint: tint.pale, cell: 2 }, 'b');
           k.wallLamp(-1.25, 2.4, { radius: 7.5, power: 1.05, out: 0.5 });
           k.panel(1.25, 1.1, 0.42, 0.55, 'paper', 0.03);
           k.banner(0, 9.3, 'eye', 1.5, 4.2, 0.4);
         } else if (i !== balcony && i !== lens) {
           k.panel(ox, oy, ow, oh, i % 2 ? 'home' : 'lit', -0.12, { double: true, glow: 0.85, solid: 'glass' });
-          m.box(ox, oy - 0.12, 0.1, ow + 0.3, 0.12, 0.26, trim, 'nb');
-          k.beam([ox - ow / 2 - 0.1, oy + oh + 0.06, 0.05], [ox + ow / 2 + 0.1, oy + oh + 0.06, 0.05], 0.14, 0.14, trim);
-          k.halos.add(m.world(ox, oy + 0.6, -0.08), 0xffa24e, 2.6, 0.32);
+          m.box(ox, oy - 0.135, 0.1, ow + 0.3, 0.12, 0.26, trim, 'nb');
+          k.beam([ox - ow / 2 - 0.1, oy + oh + 0.075, 0.05], [ox + ow / 2 + 0.1, oy + oh + 0.075, 0.05], 0.14, 0.14, trim);
+          k.halo(ox, oy + 0.6, -0.08, 0xffa24e, 2.6, 0.32);
         }
         if (i === 7) k.drip([-1.4, 9.7, 0.14], [1, 9.7, 0.14], 2.2);
       });
@@ -281,7 +282,7 @@ function greatLens(k: Kit, r: number) {
   m.at(0, 6.7, -r + 0.02, Math.PI, () => {
     const n = 16,
       p = (q: number, i: number, d: number): P => [Math.cos((i / n) * tau) * q, Math.sin((i / n) * tau) * q, d],
-      brass: Coat = { tex: 'brass', tint: tint.brass, solid: 'metal', cell: 9 };
+      brass: Coat = { tex: 'iron', tint: tint.brass, solid: 'metal', cell: 9 };
     for (let i = 0; i < n; i++) {
       m.quad(p(1.3, i, 0.16), p(1.96, i, 0.08), p(1.96, i + 1, 0.08), p(1.3, i + 1, 0.16), brass);
       m.quad(p(1.3, i + 1, -0.42), p(1.96, i + 1, -0.34), p(1.96, i, -0.34), p(1.3, i, -0.42), brass);
@@ -291,8 +292,8 @@ function greatLens(k: Kit, r: number) {
       [-1.32, -1.32, -0.12], [1.32, -1.32, -0.12], [1.32, 1.32, -0.12], [-1.32, 1.32, -0.12],
       { tex: 'sv-town', glow: 0.92, double: true, solid: 'glass', cell: 9 }, cell('lens')
     );
-    k.halos.add(m.world(0, 0, -0.7), 0xf0dcae, 5.4, 0.4);
-    m.lamp(0, -0.2, -1.2, 0xf3dcae, 9, 1.1);
+    k.halo(0, 0, -0.7, 0xf0dcae, 5.4, 0.4);
+    k.light(0, -0.2, -1.2, 0xf3dcae, 9, 1.1);
   });
 }
 function furnish(k: Kit, r: number) {
@@ -307,7 +308,7 @@ function furnish(k: Kit, r: number) {
   m.poly(floor, { tex: 'plank', tint: 0x93795a, solid: 'wood', cell: 1.6 });
   m.quad(
     [-1.5, 0.07, 2.6], [1.6, 0.07, 2.5], [1.5, 0.07, -1.2], [-1.6, 0.07, -1.1],
-    { tex: 'sv-town', solid: 'cloth', cell: 1.3 }, cell('ruggreen')
+    { tex: 'sv-town', solid: 'cloth', double: true, cell: 1.3 }, cell('ruggreen')
   );
   // Stair up the west wall.
   const step: Coat = { tex: 'plank', tint: tint.board, solid: 'wood', cell: 9, uv: 2 },
@@ -316,7 +317,7 @@ function furnish(k: Kit, r: number) {
   for (let i = 0; i < N; i++) {
     const a0 = -22 - 7.9 * i,
       a1 = a0 - 7.9,
-      y = 0.05 + rise * (i + 1);
+      y = 0.038 + rise * (i + 1);
     m.prism([at(R + 0.2, a1), at(R + 0.2, a0), at(2.4, a0), at(2.4, a1)], y - 0.16, y, step);
     const [px, pz] = at(2.45, a0 - 3.9),
       [qx, qz] = at(2.45, a0 - 11.8);
@@ -361,7 +362,7 @@ function furnish(k: Kit, r: number) {
     m.at(
       x, 0.87, z, a,
       () => m.quad(
-        [-0.2, 0, 0.27], [0.2, 0, 0.27], [0.2, 0, -0.27], [-0.2, 0, -0.27], { tex: 'sv-town', solid: false, cell: 9 },
+        [-0.2, 0, 0.27], [0.2, 0, 0.27], [0.2, 0, -0.27], [-0.2, 0, -0.27], { tex: 'sv-town', solid: false, double: true, cell: 9 },
         cell('paper')
       )
     );
@@ -374,7 +375,7 @@ function furnish(k: Kit, r: number) {
       m.at(x, 0.05 + i * 0.13, z, k.pick(-0.5, 0.5), () =>
         m.box(
           0, 0, 0, 0.5, 0.13, 0.38,
-          { tex: 'cloth', tint: [0xc2a878, 0x8a5a44, 0x6f7a62, 0xd2c4a0][(i + n) % 4], solid: 'wood', uv: 0.8, cell: 9 },
+          { tex: 'cloth', double: true, tint: [0xc2a878, 0x8a5a44, 0x6f7a62, 0xd2c4a0][(i + n) % 4], solid: 'wood', uv: 0.8, cell: 9 },
           'b'
         ),
       );
@@ -398,7 +399,7 @@ function furnish(k: Kit, r: number) {
   k.lantern(1.9, 4.45, -0.7, { drop: 1.5, radius: 7, power: 2.3 });
   k.lantern(-1.9, 4.6, 0, { drop: 1.6, radius: 6, power: 0.35, size: 0.8 });
   m.quad(
-    [-3.9, 9.95, -3.9], [3.9, 9.95, -3.9], [3.9, 9.95, 3.9], [-3.9, 9.95, 3.9],
+    [-3.9, 9.9, -3.9], [3.9, 9.9, -3.9], [3.9, 9.9, 3.9], [-3.9, 9.9, 3.9],
     { tex: 'plank', tint: 0x6e5a44, solid: 'wood' }
   );
 }
@@ -435,14 +436,14 @@ function outside(k: Kit, r: number, w: number) {
 function button(k: Kit, x: number, y: number, z: number, i: number, back: number, out = 0.95) {
   const { m } = k;
   m.lathe(x, y - 0.2, z, [[0, 0.72], [0.08, 0.86], [0.16, 0.86], [0.2, 0.76]], 10, {
-    tex: 'bone',
+    tex: 'plaster',
     tint: [0xd2bd94, 0xa5674e, 0x8a9a86, 0xc9ab7a][i % 4],
     solid: 'wood',
     cell: 9,
     uv: 1.4,
   });
   for (const a of [-0.2, 0.2]) for (const b of [-0.2, 0.2]) m.lathe(
-    x + a, y + 0.002, z + b, [[0, 0.09], [0.004, 0.09]], 6, { tint: 0x2c221a, solid: false, cell: 9 }
+    x + a, y + 0.002, z + b, [[0, 0.09], [0.004, 0.09]], 6, { tex: 'iron', tint: 0x2c221a, solid: false, cell: 9 }
   );
   const t = (back - out - 0.25) / back;
   k.beam([x, y - 0.24, z], [x * t, y - 0.3 - out * 0.7, z * t], 0.16, 0.16, trim);
@@ -471,7 +472,7 @@ function thimble(k: Kit) {
           [y1, r1] = rows[j];
         m.quad(
           p(r0, i, y0), p(r0, i + 1, y0), p(r1, i + 1, y1), p(r1, i, y1),
-          { tex: 'sv-town', tint: j < 3 ? 0xc9b98c : 0xffffff, solid: 'metal', cell: 1.8 }, cell('thimble')
+          { tex: 'sv-town', tint: j < 3 ? 0xc9b98c : 0xffffff, solid: 'metal', double: true, cell: 1.8 }, cell('thimble')
         );
       }
     [
@@ -502,7 +503,7 @@ function cottage(k: Kit) {
     d: 4.4,
     floors: [2.7],
     color: 0x8a7058,
-    tex: ['tar'],
+    tex: ['plank'],
     plinth: 0.35,
     lean: [0.8, -2.2],
     roof: { kind: 'z', rise: 2.6, sag: 0.14, coat: { tex: 'shingle', tint: 0x77664e, solid: 'wood' } },
@@ -518,7 +519,7 @@ function cottage(k: Kit) {
   m.box(-6.9, TOP + 2.8, -22, 0.65, 2.6, 0.6, { tex: 'stone', tint: 0xa07a62, uv: 1.3, cell: 9, foot: 0.3 }, 'b');
   m.lathe(
     -6.9, TOP + 5.4, -22, [[0, 0.18], [0.5, 0.13], [0.54, 0.18]], 6,
-    { tex: 'earth', tint: tint.rust, solid: false, cell: 9 }
+    { tex: 'plaster', tint: tint.rust, solid: false, cell: 9 }
   );
   k.flues.push(m.world(-6.9, TOP + 6, -22));
   k.barrel(-8.5, TOP, -19.6, 0.95);
@@ -531,7 +532,7 @@ function cottage(k: Kit) {
   k.bench(-13.3, TOP, -22.86, 1.8, Math.PI);
   for (const s of [0, 1]) m.lathe(
     -13.5 + s * 0.34, TOP + 0.5, -22.95, [[0, 0.05], [0.11, 0.07]], 7,
-    { tex: 'earth', tint: s ? 0xd8c8a4 : 0x7f9a8a, solid: false, cell: 9 }, false
+    { tex: 'plaster', tint: s ? 0xd8c8a4 : 0x7f9a8a, solid: false, cell: 9 }, false
   );
 }
 
@@ -591,11 +592,11 @@ function bridge(k: Kit) {
 export const SEAT = EYE - 8.7;
 function belt(k: Kit) {
   const { m } = k,
-    [wx, wz] = wire(0),
+    [wx, wz] = wire,
     a = new T.Vector3(loft.x, SUMMIT + 0.02, loft.z - 1.7),
     b = new T.Vector3(wx + Math.sin(heddleYaw) * 1.4, SEAT + 0.02, wz + Math.cos(heddleYaw) * 1.4),
     n = 12,
-    c: Coat = { tex: 'felt', tint: 0x8f6a4a, solid: 'cloth', double: true, cell: 9 };
+    c: Coat = { tex: 'cloth', tint: 0x8f6a4a, solid: 'cloth', double: true, cell: 9 };
   const side = new T.Vector3(b.z - a.z, 0, -(b.x - a.x)).normalize().multiplyScalar(-0.62);
   const p = (t: number, s: number, up = 0): P => {
     const v = a.clone().lerp(b, t);
@@ -607,13 +608,14 @@ function belt(k: Kit) {
     m.quad(p(t, -1), p(t, 1), p(u, 1), p(u, -1), c);
     for (const s of [-0.86, 0.86])
       m.quad(p(t + 0.012, s - 0.05, 0.012), p(t + 0.012, s + 0.05, 0.012), p(u - 0.012, s + 0.05, 0.012), p(u - 0.012, s - 0.05, 0.012), {
+        tex: 'iron',
         tint: 0xd8c69c,
         solid: false,
         cell: 9,
       });
   }
   // One hand-line, for confidence.
-  m.cable(p(0, 1.05, 1.2), p(1, 1.05, 1.15), 0.85, 0.03, { tex: 'rope', tint: tint.rope, cell: 9 }, true);
+  k.cord(p(0, 1.05, 1.2), p(1, 1.05, 1.15), 0.85, 0.03, { tex: 'rope', tint: tint.rope, cell: 9 }, true);
   for (const t of [0, 1]) k.beam(p(t, 1.05, -0.1), p(t, 1.05, 1.3), 0.1, 0.1, oak);
 
   // The seat in the eye.
@@ -622,7 +624,7 @@ function belt(k: Kit) {
     k.deck(0, 0, 0.1, 3.7, 2.9);
     m.box(0, 0, -0.95, 1.1, 0.42, 0.5, wood, 'b');
     m.box(0, 0.42, -1.2, 1.1, 0.75, 0.08, wood, 'b');
-    m.box(0.1, 0.42, -0.95, 0.7, 0.07, 0.46, { tex: 'quilt', tint: 0xb07a5c, solid: false, uv: 1 }, 'b');
+    m.box(0.1, 0.42, -0.95, 0.7, 0.07, 0.46, { tex: 'cloth', double: true, tint: 0xb07a5c, solid: false, uv: 1 }, 'b');
     m.lathe(1.1, 0, -0.7, [[0, 0.2], [0.5, 0.17], [0.52, 0.26], [0.56, 0.26]], 7, { ...wood, cell: 9 });
     m.lathe(
       1.1, 0.56, -0.7, [[0, 0.1], [0.12, 0.14], [0.2, 0.05], [0.24, 0.02]], 7,

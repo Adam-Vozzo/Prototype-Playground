@@ -13,11 +13,15 @@ export interface Scene {
   /** Speed and push, turned to face the way Ravel faces (x left, z forward). */
   vel: T.Vector3;
   push: T.Vector3;
+  /** The wind on the body, faced the same way, m/s. */
+  wind: T.Vector3;
   /** Metres the knees give after a landing. */
   give: number;
-  /** Seconds since the last air jump and wall jump, large when long ago. */
+  /** Seconds since the last turn in the air and the last wall jump, large when long ago. */
   flip: number;
   kick: number;
+  /** Seconds since the wick was lit or put out. */
+  lit: number;
   /** Seconds since Ravel last did anything but stand. */
   still: number;
   /** Which leg leads in the air: 0 left, 1 right. */
@@ -42,8 +46,11 @@ export function cue(s: Scene): string {
   let base: string = p.move;
   if (p.seizedBy) base = 'seized';
   else if (p.move === 'pole') base = 'pole-' + (p.pole?.stance ?? 'stand');
+  else if (p.learning && p.learning.t > 0) base = 'learn';
+  else if (p.move === 'sit' && p.sewing) base = 'sew';
+  else if (p.move === 'ground' && p.lain != null) base = p.lain < 0 ? 'lie' : p.lain < SAT ? 'situp' : 'getup';
   else if (p.move === 'ground') base = p.crouch ? 'crouch' : (p.mending ?? 0) > 0 ? 'mend' : 'ground';
-  else if (p.move === 'air') base = s.kick < 0.42 ? 'kick' : s.flip < 0.4 ? 'flip' : 'air';
+  else if (p.move === 'air') base = p.turn ? (p.turn.t < 0 ? 'coil' : 'flung') : s.kick < 0.42 ? 'kick' : 'air';
   else if (p.move === 'ledge') base = (p.ledge?.climb ?? 0) > 0 ? 'mantle' : 'ledge';
   else if (p.move === 'swing' && p.line?.mode === 'zip') base = 'zip';
   let doing = '';
@@ -52,6 +59,10 @@ export function cue(s: Scene): string {
   else if (p.aiming) doing = 'aim';
   else if (p.carrying) doing = 'carry';
   else if (p.line && p.move !== 'swing') doing = 'line-' + (p.line.mode ?? 'fire');
+  else if (p.unpicking) doing = p.unpicking.beat < 0.68 ? 'unpick' : 'unpicked';
+  else if (p.tolled && p.tolled.t < 0.42) doing = 'toll';
+  else if (p.fumble) doing = 'fumble-' + p.fumble.id;
+  else if (s.lit < 0.42 && p.move !== 'cling' && p.move !== 'ledge') doing = 'wick';
   else if (base === 'ground') doing = idling(s);
   return base + '/' + doing;
 }
@@ -67,14 +78,20 @@ export function seam(cue: string, was: string): number {
   if (doing && doing === was.split('/')[1]) return 0.045; // same blow, different footing
   if (/slash|rise/.test(doing)) return 0.014;
   if (doing === 'throw') return 0.018;
+  if (/fumble|unpick|wick/.test(doing)) return 0.03;
+  if (doing === 'toll') return 0.014;
   if (doing === 'plunge' || base === 'plunge') return 0.028;
   if (base === 'dash') return 0.022;
+  if (base === 'coil' || base === 'flung') return 0.018;
   if (/slash|rise/.test(was)) return 0.085;
   if (base === 'stagger' || base === 'seized') return 0.03;
   if (base === 'ground' && /^(air|glide|plunge|swing)/.test(was)) return 0.035;
-  if (base === 'sit' || doing === 'pocket' || doing === 'hat') return 0.13;
+  if (/^(sit|sew|learn)$/.test(base) || doing === 'pocket' || doing === 'hat') return 0.13;
   if (base === 'dead') return 0.06;
-  if (/^(cling|ledge|pole|swing|zip|slide|kick|flip)/.test(base)) return 0.05;
+  if (base === 'lie') return 0.01;
+  if (base === 'situp') return 0.05;
+  if (base === 'getup' || was.startsWith('getup')) return 0.11;
+  if (/^(cling|ledge|pole|swing|zip|slide|kick)/.test(base)) return 0.05;
   return 0.07;
 }
 
@@ -88,7 +105,9 @@ export function act(s: Scene, pose: Pose) {
 
 const moves: Record<Player['move'], (s: Scene, o: Pose) => void> = {
   ground(s, o) {
-    if (s.p.crouch) crouch(s, o);
+    if (s.p.lain != null) return waking(s, o, s.p.lain);
+    if (s.p.learning && s.p.learning.t > 0) receive(s, o, s.p.learning.t);
+    else if (s.p.crouch) crouch(s, o);
     else if ((s.p.mending ?? 0) > 0) mend(s, o);
     else run(s, o);
   },
@@ -192,13 +211,52 @@ function run(s: Scene, o: Pose) {
     o.bellTilt.x = -0.13 * push;
     o.head.x -= 0.08 * push;
   }
-  if (s.give > 0.13) {
+  weathered(s, o, still);
+  o.stretch = 1 - Math.min(0.13, s.give * 0.55);
+  if (s.give > 0.15) {
     // Came down hard: one hand goes to the floor.
-    const k = smooth(s.give, 0.13, 0.2);
+    const k = smooth(s.give, 0.15, 0.21) * (1 - 0.8 * go);
     L.to(lerp(0.3, 0.2, k), lerp(0.5, 0.05, k), lerp(0.1, 0.2, k), 0);
     L.palm.set(0, -1, 0.2);
     L.fingers.set(0.3, -0.2, 1);
     L.elbow.set(1, 0.4, -0.3);
+  }
+}
+/** Leaning on the wind with a hand on the hat; or arms wrapped round, against the cold. */
+function weathered(s: Scene, o: Pose, still: number) {
+  const { wind, p } = s,
+    blow = Math.hypot(wind.x, wind.z),
+    cold = p.cold ?? 0,
+    L = o.arms[0];
+  if (cold > 0.3) {
+    const shake = sin(s.time * 53) * smooth(cold, 0.3, 0.9);
+    o.chest.y += shake * 0.018;
+    o.head.z += shake * 0.012;
+    o.head.x += 0.1 * smooth(cold, 0.4, 0.9);
+    o.chest.x += 0.12 * smooth(cold, 0.4, 0.9);
+    const hug = smooth(cold, 0.35, 0.55) * still;
+    if (hug > 0.02 && blow < 4) {
+      // The free hand rubs the other arm.
+      L.to(lerp(0.24, -0.13, hug), lerp(0.55, 0.83, hug) + 0.035 * sin(s.time * 9) * hug, lerp(0.02, 0.15, hug), 0.35);
+      L.elbow.set(0.7, -0.6, 0.5);
+      L.palm.set(-0.3, 0, -1);
+      L.fingers.set(-1, 0.15, 0.1);
+    }
+  }
+  if (blow < 1.5) return;
+  const hard = smooth(blow, 1.5, 9),
+    buffet = 1 + 0.25 * sin(s.time * 7.3) + 0.15 * sin(s.time * 17);
+  o.pitch += clamp(-wind.z * 0.026 * buffet, -0.2, 0.34);
+  o.roll += clamp(wind.x * 0.022 * buffet, -0.24, 0.24);
+  o.hipsAt.y -= 0.035 * hard;
+  o.head.x += 0.16 * hard * max(0, -wind.z / blow);
+  o.lids = max(o.lids, 0.35 * hard * max(0, -wind.z / blow));
+  if (blow > 4.5 && !s.p.attack) {
+    L.to(0.15, 1.17, 0.15 + 0.006 * sin(s.time * 21), 0.7, true);
+    L.fingers.set(-0.5, 0.75, 0.1);
+    L.palm.set(-0.2, 0, -1);
+    L.elbow.set(1, -0.3, 0.2);
+    o.bellTilt.x += -0.06 * sin(s.time * 13) * hard;
   }
 }
 function crouch(s: Scene, o: Pose) {
@@ -215,6 +273,7 @@ function crouch(s: Scene, o: Pose) {
   o.neck.x = -0.3;
   o.head.x = -0.36;
   o.arms[0].set(0.75 - 0.3 * stride * go, 0.32, 0.95, 0.2);
+  o.pitch = clamp(-s.wind.z * 0.012, -0.08, 0.16);
   o.staff(-0.25, 0.42, 0.06 + 0.04 * stride * go, -0.12, 0.2, -1, 0.02);
   o.barb.set(-0.2, 1, 0);
 }
@@ -239,6 +298,70 @@ function mend(s: Scene, o: Pose) {
   o.arms[1].elbow.set(-1, -0.1 + 0.4 * pull, -0.4);
   o.arms[1].palm.set(0.4, -0.3, -0.8);
   o.arms[1].fingers.set(0.8, -0.4, 0.2);
+}
+/** Something found, held up to be looked at: gathered in, lifted on tiptoe, and then taken to heart. */
+function receive(s: Scene, o: Pose, t: number) {
+  const dip = smooth(t, 0, 0.22) * (1 - smooth(t, 0.28, 0.7)),
+    up = smooth(t, 0.28, 0.75),
+    home = smooth(t, 1.95, 2.25),
+    high = up * (1 - home),
+    sway = sin(s.time * 2.2) * high;
+  stand(s, o, 0, 0.095, 0.05, 0.75 * high, 0.2);
+  stand(s, o, 1, -0.095, -0.03, 0.75 * high, -0.2);
+  o.hipsAt.set(0.01 * sway, -0.13 * dip + 0.055 * high - 0.05 * home, 0);
+  o.hips.x = 0.25 * dip + 0.1 * home;
+  o.chest.set(0.35 * dip - 0.22 * high + 0.18 * home, 0.05 * sway, 0);
+  o.neck.x = 0.2 * dip - 0.3 * high + 0.2 * home;
+  o.head.set(0.3 * dip - 0.42 * high + 0.3 * home, 0, 0.04 * sway);
+  o.bellTilt.x = -0.14 * high;
+  o.look = 0;
+  o.lids = smooth(home, 0.3, 0.9);
+  o.sling();
+  o.stretch = 1 + 0.03 * high;
+  for (const h of o.arms) {
+    h.to(h.side * lerp(0.07, lerp(0.2, 0.045, home), up), lerp(0.86, lerp(1.42, 0.86, home), up), lerp(0.24, lerp(0.12, 0.2, home), up), lerp(0.25, lerp(0.05, 0.9, home), up));
+    h.elbow.set(h.side, -0.4 + 0.3 * high, -0.1);
+    h.palm.set(-h.side * 0.6, lerp(1, 0.5, high), -0.2);
+    h.fingers.set(h.side * 0.25 * high, 1, 0.3);
+  }
+}
+/** Where the working hand is, `t` seconds into sewing something in: long pulls, round and round, or three blows. Node space. */
+export function needle(kind: string, t: number, out: T.Vector3) {
+  if (kind === 'spool') {
+    const n = t * 1.9 * 2 * PI;
+    return out.set(-0.05 + 0.1 * sin(n), 0.47 + 0.1 * cos(n), 0.33);
+  }
+  if (kind === 'temper') {
+    // Slow up, quick down, a small bounce.
+    const n = (t * 1.5 + 0.42) % 1,
+      k = n < 0.12 ? 0.25 * sin((n / 0.12) * PI) : n < 0.8 ? smooth(n, 0.12, 0.8) : 1 - ((n - 0.8) / 0.2) ** 2;
+    return out.set(-0.03 - 0.12 * k, 0.5 + 0.42 * k, 0.32 - 0.16 * k);
+  }
+  const pull = 0.5 - 0.5 * cos(t * 1.9 * 2 * PI);
+  return out.set(0.03 - 0.3 * pull, 0.45 + 0.27 * pull, 0.29 + 0.04 * pull);
+}
+/** Cross-legged with it in the lap. */
+function sew(o: Pose, kind: string, t: number) {
+  const done = smooth(t, 2.7, 2.95);
+  o.chest.set(0.42 - 0.3 * done, 0.12, 0);
+  o.neck.set(0.24 - 0.2 * done, 0.05, 0);
+  o.head.set(0.36 - 0.5 * done, 0.05, 0.08);
+  o.look = 0;
+  o.lids = done;
+  o.sling();
+  const [L, R] = o.arms;
+  L.to(0.17, 0.4, 0.23, 0.6);
+  L.elbow.set(1, -0.1, -0.5);
+  L.palm.set(-0.8, 0.5, 0);
+  L.fingers.set(-0.3, -0.1, 1);
+  needle(kind, t, a);
+  R.to(a.x, a.y, a.z, 0.9);
+  R.elbow.set(-1, 0.1, -0.4);
+  R.palm.set(0.5, -0.6, -0.3);
+  R.fingers.set(0.6, -0.4, 0.6);
+  o.chest.y += a.x * 0.35;
+  o.head.y -= a.x * 0.2;
+  if (kind === 'temper') o.chest.x += 0.25 * (0.9 - a.y);
 }
 function slide(s: Scene, o: Pose) {
   const t = s.p.moveTime,
@@ -284,7 +407,59 @@ function stagger(s: Scene, o: Pose) {
 
 /* ---------- off the ground ---------- */
 
+/**
+ * Turned on the bias. Wound up small against the way it will go; then along it like a needle, the Crook for a point, unwinding
+ * once round as it leaves, which is what throws the coat out.
+ */
+function flung(s: Scene, o: Pose, turn: NonNullable<Player['turn']>) {
+  const steep = Math.asin(clamp(turn.dir.y, -1, 1)),
+    over = PI / 2 - steep,
+    hand = s.lead ? -1 : 1,
+    [L] = o.arms;
+  o.pivot = 0.62;
+  if (turn.t < 0) {
+    const k = smooth(-turn.t, 0.09, 0);
+    whole(o, over * (0.35 + 0.2 * k), -hand * (0.9 + 1.1 * k));
+    o.legs[0].set(1.75, 2.35, 0.5, 0.06);
+    o.legs[1].set(1.5, 2.45, 0.6, 0.06);
+    o.hips.x = 0.3;
+    o.chest.set(0.62, -hand * 0.45, 0);
+    o.neck.x = 0.2;
+    o.head.x = -0.25;
+    L.to(0.05, 0.86, 0.26, 0.9, true);
+    point(o, -0.24, 0.66, -0.06, over, 0.5);
+    o.stretch = 0.86;
+    return;
+  }
+  // Longer and straighter the harder it went, and loose again as it slows.
+  const slow = smooth(turn.t, 0.18 + 0.2 * turn.power, 0.42 + 0.5 * turn.power),
+    k = 1 - slow,
+    round = clamp(turn.t / (0.3 + 0.12 * turn.power)),
+    flutter = sin(s.time * 31) * 0.05 * k;
+  whole(o, over * (0.92 - 0.3 * slow), hand * ((1 - (1 - round) ** 2.4) * (2 * PI + 2) - 2));
+  o.legs[0].set(lerp(0.7, -0.12 + flutter, k), lerp(1.3, 0.2, k), 0.9, 0.03);
+  o.legs[1].set(lerp(0.1, 0.42 - flutter, k), lerp(0.8, 1.0, k), 0.85, 0.05);
+  o.hips.x = -0.08 * k;
+  o.chest.set(-0.12 * k, -hand * 0.18, 0);
+  o.neck.x = -0.28 * k;
+  o.head.x = -0.34 * k;
+  o.look = 0.25;
+  point(o, -0.12, lerp(1.0, 1.34, k), 0.14, over, 0.55 * slow);
+  L.set(lerp(0.5, -0.5 + flutter, k), lerp(0.9, 0.22, k), 0.2, 0.15);
+  o.stretch = 1 + (0.1 + 0.12 * turn.power) * (1 - smooth(turn.t, 0, 0.22));
+}
+/** Lean the whole of Ravel forward, and turn them about their own length. */
+const whole = (o: Pose, lean: number, roll: number) => (o.tilt = tilt.setFromAxisAngle(ACROSS, lean).multiply(roller.setFromAxisAngle(UP, roll)));
+/** The Crook pointing the way they are thrown, held at a place on the body; `off` tips it back towards upright. */
+function point(o: Pose, x: number, y: number, z: number, lean: number, off: number) {
+  o.arms[1].to(x, y, z, 1, true);
+  o.aim.set(0.04, cos(lean * (1 - off)), sin(lean * (1 - off)));
+  o.barb.set(0, -o.aim.z, o.aim.y);
+}
+const ACROSS = new T.Vector3(1, 0, 0),
+  roller = new T.Quaternion();
 function air(s: Scene, o: Pose) {
+  if (s.p.turn && s.p.move === 'air') return flung(s, o, s.p.turn);
   const vy = s.vel.y,
     up = smooth(vy, 2.5, 8),
     fall = smooth(-vy, 2.5, 9),
@@ -330,17 +505,7 @@ function air(s: Scene, o: Pose) {
   );
   o.barb.set(-0.2, 1, -0.2);
   o.stretch = 1 + 0.07 * up - 0.04 * top + 0.03 * fall;
-  // Tumbles: a somersault for the extra jump, a full twist off a wall.
-  if (s.flip < 0.4) {
-    const k = clamp(s.flip / 0.36),
-      tuck = sin(PI * k);
-    o.pitch += 2 * PI * (k * (2 - k));
-    lead.fwd = lerp(lead.fwd, 1.9, tuck);
-    trail.fwd = lerp(trail.fwd, 1.7, tuck);
-    lead.bend = trail.bend = lerp(trail.bend, 2.2, tuck);
-    o.chest.x = lerp(o.chest.x, 0.8, tuck);
-    L.set(lerp(L.fwd, 1.2, tuck), lerp(L.out, 0.3, tuck), lerp(L.bend, 1.4, tuck), 0.8);
-  }
+  // A full twist off a wall.
   if (s.kick < 0.42) {
     const k = clamp(s.kick / 0.38),
       push = 1 - smooth(k, 0.05, 0.4),
@@ -442,6 +607,18 @@ function cling(s: Scene, o: Pose) {
   for (const l of o.legs) {
     l.on(l.side * 0.1, 0.24 + l.side * (0.08 - 0.13 * swap) - 0.06 * slip, 0.1, 0.55, l.side * 0.35);
     l.knee.set(l.side * 0.55, 0.3, 0.8);
+  }
+  if ((p.scrabble ?? 9) < 0.34) {
+    // Up a bare wall: a shove off one foot, long all down one side, and the hand slaps on as high as it goes.
+    const k = 1 - smooth(p.scrabble!, 0.12, 0.34),
+      up = o.arms[s.lead],
+      push = o.legs[1 - s.lead];
+    up.to(up.side * 0.12, lerp(1.1, 1.42, k), 0.27, 0.05);
+    push.set(lerp(0.5, -0.1, k), lerp(1.1, 0.12, k), 0.9 * k, 0.1);
+    o.hipsAt.y += 0.05 * k;
+    o.chest.z += up.side * -0.16 * k;
+    o.head.x -= 0.22 * k;
+    o.stretch = 1 + 0.1 * k;
   }
 }
 function ledge(s: Scene, o: Pose) {
@@ -635,6 +812,7 @@ function sit(s: Scene, o: Pose) {
   stand(s, o, 1, 0.075, 0.27, 0, 1.25);
   o.legs[0].knee.set(1, 0.12, 0.35);
   o.legs[1].knee.set(-1, 0.12, 0.35);
+  if (s.p.sewing) return sew(o, s.p.sewing.kind, s.p.sewing.t);
   o.arms[0].to(0.19, 0.215 - 0.01 * sleep, 0.17, 0.35);
   o.arms[0].palm.set(0, -1, 0);
   o.arms[0].fingers.set(-0.5, -0.3, 0.8);
@@ -665,6 +843,39 @@ function dead(s: Scene, o: Pose) {
     o.crook = 'floor';
     o.arms[1].set(0.1 - 0.25 * fall, 0.2 + 0.6 * fall, 0.6, 0.2);
   } else o.staff(-0.28, 0.5, 0.12, -0.3, 0.9, 0.1);
+}
+/** When sitting is over and standing begins, and when that is done. */
+const SAT = 0.95;
+export const RISE = 1.5;
+/** On their back, looking at where they came from; then up: elbows, a hand for the hat, a shake of the head, and the feet last. */
+function waking(s: Scene, o: Pose, t: number) {
+  if (t >= SAT) {
+    crouch(s, o);
+    const k = smooth(t, SAT, RISE);
+    o.hipsAt.y = lerp(-0.34, -0.1, k);
+    o.hips.x = lerp(0.6, 0.2, k);
+    o.chest.x = lerp(0.5, 0.15, k);
+    return;
+  }
+  const k = smooth(t, 0.04, 0.5),
+    breath = sin(s.time * 1.6),
+    shake = t > 0.52 ? sin((t - 0.52) * 30) * (1 - smooth(t, 0.52, SAT)) : 0;
+  o.pivot = 0.12;
+  o.pitch = -1.5 * (1 - k) + 0.12 * sin(k * PI);
+  o.roll = 0.1 * (1 - k);
+  o.hipsAt.set(0, lerp(-0.05, -0.455, k), -0.05 * k);
+  o.chest.set(-0.05 * (1 - k) + 0.3 * k + 0.02 * breath, 0.1 * (1 - k), 0.05 * (1 - k));
+  o.neck.x = 0.1 * (1 - k);
+  o.head.set(0.12 * k, 0.12 * (1 - k) + 0.42 * shake, 0.08 * (1 - k));
+  o.look = 0;
+  // Two slow blinks: this is not what they were looking at a moment ago.
+  o.lids = t < 0 ? smooth(sin(s.time * 1.3), 0.93, 1) : 0.5 * (1 - k);
+  // Sitting, one leg lies along the floor and the other knee is up.
+  o.legs[0].set(lerp(0.16, 1.54, k), lerp(0.16, 0.12, k), 0.35 - 0.45 * k, 0.14);
+  o.legs[1].set(lerp(-0.1, 1.9, k), lerp(0.3, 1, k), 0.4 * (1 - k), 0.12);
+  o.arms[0].set(lerp(-0.05, 2.5, smooth(t, 0.2, 0.6)), lerp(1, 0.55, k), lerp(0.4, 1.5, k), 0.2);
+  o.arms[1].set(lerp(-0.1, -0.75, k), lerp(0.75, 0.5, k), lerp(0.5, 0.15, k), 0.1);
+  o.crook = 'floor';
 }
 function seized(s: Scene, o: Pose) {
   const n = s.time * 13,

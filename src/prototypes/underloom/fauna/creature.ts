@@ -3,11 +3,12 @@
  * brain.ts and the species files; they steer it through `go`, `play`, `grab` and `strike` and never touch the rig.
  */
 import * as T from 'three';
-import type { Entity, Events, Game, Hit, HitKind, HitResult, Interact, Player, Rig, RigState, ScanCard, Species, Tag, Traits, V3 } from '../game/types';
+import type { Entity, Events, Game, Hit, HitKind, HitResult, Interact, Player, Rig, RigState, ScanCard, Species, Tag, Traits, V3, SoundLoop } from '../game/types';
 import type { Loom } from '../game/game';
 import { thing } from '../game/registry';
 import { blobShadow, type Blob } from '../player/hero/shadow';
-import { clean, slowed } from '../sim/elements';
+import { clean, slowed, splash } from '../sim/elements';
+import { aroundOf, type Around, type Ring } from './around';
 import { think, type Behaviour, type Known } from './brain';
 import { cardFor } from './cards';
 import { invent, type Self } from './names';
@@ -30,6 +31,10 @@ export interface SpawnOptions {
   self?: Self;
   /** It won't leave this box of its own will. */
   home?: T.Box3;
+  /** For kinds that come in sizes: 1 is the ordinary one. */
+  size?: number;
+  /** For rooted kinds: which way it grows. Left out, it finds the nearest floor, wall or ceiling. */
+  up?: V3;
 }
 /** Everything that is true of a whole species. */
 export interface Nature {
@@ -50,24 +55,37 @@ export interface Nature {
   /** Multiplies the radius of every noise. */
   hearing: number;
   flies?: boolean;
+  /** At home in water at least `deep` metres; `land` is the best speed it manages out of it. */
+  swims?: { deep: number; land: number };
+  /** Grows where it is put and stays there: from the nearest floor, wall or ceiling, or for choice from what is overhead. */
+  rooted?: 'near' | 'over';
   /** Minds bright places. */
   shy?: boolean;
+  /** 0..1 how good it is to sit next to on a cold night. */
+  warm?: number;
+  /** Share of its own mass it can take hold of. Default 0.7. */
+  lift?: number;
+  /** Nothing of it is left when it dies. */
+  frail?: boolean;
   /** Seconds from fed to starving, and from rested to worn out. 0 = never. */
   appetite: number;
   stamina: number;
   voice: { hurt: string; death: string };
+  /** How big the k-th one asked for is, 1 being ordinary. `at` is where it is going to live. */
+  sizes?(rand: () => number, k: number, at?: V3, game?: Game): number;
   mind(c: Creature): Behaviour[];
   /** Fraction of a blow that gets through; 0 rings off. */
   armour?(c: Creature, hit: Hit): number;
 }
 export type Going = 'going' | 'there' | 'lost';
-type Mode = 'walk' | 'leap' | 'climb' | 'squeeze' | 'fly' | 'hang';
+type Mode = 'walk' | 'leap' | 'climb' | 'squeeze' | 'fly' | 'hang' | 'swim' | 'root';
 
 /** What animals do to each other is written in the hero's scale (1 or 2 stitches); this makes it count for them. */
 const WILD = 8;
 const GRAVITY = 30;
 const UP = new T.Vector3(0, 1, 0);
 const DOWN = new T.Vector3(0, -1, 0);
+const SIDES = [DOWN, UP, new T.Vector3(1, 0, 0), new T.Vector3(-1, 0, 0), new T.Vector3(0, 0, 1), new T.Vector3(0, 0, -1)];
 const v = new T.Vector3();
 const w = new T.Vector3();
 const x = new T.Vector3();
@@ -107,6 +125,7 @@ export class Creature implements Entity {
   readonly nature: Nature;
   readonly game: Game;
   readonly society: Society;
+  readonly around: Around;
   readonly rig: Rig;
   readonly senses: Senses;
   readonly self: Self;
@@ -126,6 +145,8 @@ export class Creature implements Entity {
   asleep = false;
   /** Down its hole: cannot be seen or hit. */
   tucked = false;
+  /** Taken for a thing: nobody locks on to it, and others hardly notice it. */
+  passing = false;
   /** Shoving and gravity leave it alone. */
   immovable = false;
   grounded = false;
@@ -167,12 +188,26 @@ export class Creature implements Entity {
   ended: (() => void) | null = null;
   heard: ((n: Events['noise'], loud: number) => void) | null = null;
   slain: (() => void) | null = null;
+  /** A sense of its own, asked five times a second right after eyes: whatever it finds, it writes into `senses`. */
+  feels: (() => void) | null = null;
+  /** Too taken up with something to notice the hero further off than this, metres. */
+  rapt: number | null = null;
+  /** Ground it keeps to when it has the choice. */
+  keeps: ((at: V3) => boolean) | null = null;
+  /** A bell was heard. Return true if that is all there is to it; otherwise sleepers wake and a near one stops whatever is mid-leap. */
+  rung: ((r: Ring) => boolean | void) | null = null;
 
   mode: Mode;
   up = new T.Vector3(0, 1, 0);
+  /** Where a rooted one grows from. */
+  root = new T.Vector3();
+  /** Nose up or down, in water. */
+  private pitch = 0;
+  private course: { next: V3; end: V3 } | null = null;
   private wish = new T.Vector3();
   /** The last step or two, off the end of the path. */
   private rest: V3 | null = null;
+  private straight: V3 | null = null;
   private shoved = new T.Vector3();
   private speed = 0;
   private moving = false;
@@ -192,7 +227,9 @@ export class Creature implements Entity {
   private detour: { at: V3; left: number } | null = null;
   private rounds = 0;
   private bound = new T.Vector3();
-  private turnRate = 1;
+  /** Multiplies how fast it turns, for one step. */
+  turnRate = 1;
+  private hums = new Map<string, SoundLoop>();
   private facing: V3 | null = null;
   private thought: number;
   private hurtFor = 0;
@@ -207,7 +244,8 @@ export class Creature implements Entity {
   private blob: Blob;
   private state: RigState;
   private wasHeld = false;
-  private lastVel = new T.Vector3();
+  /** How fast it was going a step ago: what it brings to a wall. */
+  readonly lastVel = new T.Vector3();
   private ignore: { ignore?: import('../game/solids').Mover } = {};
 
   constructor(game: Game, nature: Nature, rig: Rig, at: V3, opts: SpawnOptions) {
@@ -224,6 +262,7 @@ export class Creature implements Entity {
     this.radius = rig.size.radius;
     this.height = rig.size.height;
     this.society = societyOf(game);
+    this.around = aroundOf(game);
     this.self = opts.self ?? invent(nature.species, this.society.rand, this.society.creatures.map((c) => c.name), opts.name);
     this.name = this.self.name;
     this.hpMax = this.hp = Math.round(nature.hp * (0.88 + 0.24 * this.self.temper.bold));
@@ -234,7 +273,7 @@ export class Creature implements Entity {
     this.haunts = opts.haunts ?? [];
     this.perches = opts.perches ?? [];
     this.home = opts.home ?? (this.game.area.bounds.containsPoint(at) ? this.game.area.bounds : null);
-    this.mode = nature.flies ? 'fly' : 'walk';
+    this.mode = this.bearing;
     this.thought = this.rand() * 0.2;
     this.yaw = this.rand() * Math.PI * 2;
     this.needs.hunger = 0.2 + this.rand() * 0.45;
@@ -267,6 +306,7 @@ export class Creature implements Entity {
       // The cage is seven metres round, and it can see ten beyond that. Up is out.
       this.home = opts.home ?? new T.Box3(at.clone().add(v.set(-17, -3, -17)), at.clone().add(v.set(17, 4.2, 17)));
     }
+    if (nature.rooted) this.take(opts.up);
     this.society.join(this);
     this.behaviours = nature.mind(this);
   }
@@ -283,6 +323,24 @@ export class Creature implements Entity {
   }
   get flies() {
     return !!this.nature.flies;
+  }
+  /** How it gets about when nothing special is going on. Swimmers find out about water by being in it. */
+  private get bearing(): Mode {
+    return this.nature.rooted ? 'root' : this.nature.flies ? 'fly' : 'walk';
+  }
+  /** Where it is: in water deep enough to be at home in. */
+  get swimming() {
+    return this.mode === 'swim';
+  }
+  /** Somewhere it could go from `from`, by whatever way it goes. */
+  stroll(from: V3, far: number): V3 | null {
+    const { body, height } = this;
+    if (this.mode === 'swim') return this.around.drift(from, far, body.radius, height, this.rand, this.home ? (p) => this.home!.containsPoint(p) : undefined);
+    for (let k = this.keeps ? 5 : 1; k--; ) {
+      const p = this.nav?.stroll(from, far, body, this.rand, this.home) ?? null;
+      if (!p || !this.keeps || this.keeps(p)) return p;
+    }
+    return null;
   }
   /** Which way its eyes point. */
   get gaze() {
@@ -310,7 +368,8 @@ export class Creature implements Entity {
   go(to: V3, speed: number, near = 0.5, gait?: string): Going {
     this.gait = gait ?? (speed > this.nature.pace.walk * 1.5 ? 'run' : 'walk');
     this.speed = speed;
-    if (this.nature.flies) return this.flyTo(to, speed, near);
+    if (this.mode === 'root') return to.distanceTo(this.pos) < near ? 'there' : 'lost';
+    if (this.nature.flies || this.mode === 'swim') return this.flyTo(to, speed, near);
     if (this.caged && !this.home!.containsPoint(to)) return (this.moving = false), 'lost';
     if (this.mode !== 'walk') return (this.moving = true), 'going';
     const d = flat(to, this.pos);
@@ -344,6 +403,18 @@ export class Creature implements Entity {
     }
     return 'going';
   }
+  /** Straight at it without asking the way: for the last few metres after something that moves. */
+  chase(to: V3, speed: number, gait: string) {
+    if (this.mode !== 'walk') return;
+    this.gait = gait;
+    this.speed = speed;
+    this.moving = true;
+    this.straight = to;
+  }
+  /** No grip for so many seconds: it goes on the way it was going. */
+  skid(seconds: number) {
+    this.loose = Math.max(this.loose, seconds);
+  }
   /** Extra costs for pathfinding: glare for those who mind it, whatever a behaviour adds. */
   shun: { at: V3; radius: number; weight: number }[] = [];
   private shuns() {
@@ -351,10 +422,18 @@ export class Creature implements Entity {
   }
   private flyTo(to: V3, speed: number, near: number): Going {
     if (this.mode === 'hang') this.unhook();
-    if (this.mode !== 'fly') return 'going';
+    if (this.mode !== 'fly' && this.mode !== 'swim') return 'going';
     if (this.home) to = aim.copy(to).clamp(this.home.min, y.copy(this.home.max).setY(this.home.max.y + (this.caged ? 0 : 2)));
-    const d = to.distanceTo(this.pos);
+    let d = to.distanceTo(this.pos);
     if (d < near) return 'there';
+    if (this.mode === 'swim') {
+      if (!this.course || this.whisker <= this.span) this.course = this.around.way(this.pos, to, this.body.radius, this.height);
+      if (!this.course) return (this.moving = true), 'going';
+      // As near as the water goes.
+      d = this.course.end.distanceTo(this.pos);
+      if (d < Math.max(0.35, near * 0.5)) return 'lost';
+      to = aim.copy(this.course.next);
+    }
     this.moving = true;
     if (this.bound.distanceToSquared(to) > 9) this.rounds = 0;
     this.bound.copy(to);
@@ -367,7 +446,7 @@ export class Creature implements Entity {
       this.whisker = 0.08;
       this.want.copy(this.detour?.at ?? to).sub(this.pos).normalize();
       v.copy(this.pos).setY(this.pos.y + this.height * 0.5);
-      steer(this.game.solids, v, this.want, Math.min(d, 1.2 + speed * 0.35));
+      steer(this.game.solids, v, this.want, Math.min(d, 1.2 + speed * 0.35), this.ignore.ignore);
     }
     this.wish.copy(this.want).multiplyScalar(Math.min(1, 0.35 + d * 0.5));
     return 'going';
@@ -378,7 +457,7 @@ export class Creature implements Entity {
       score = Infinity;
     for (let k = 0; k < 14; k++) {
       const p = new T.Vector3(this.rand() - 0.5, this.rand() * 0.9 - 0.3, this.rand() - 0.5).setLength(3 + this.rand() * 7).add(this.pos);
-      if (!this.sees(p)) continue;
+      if (!this.sees(p) || (this.mode === 'swim' && !this.around.pool(p))) continue;
       w.copy(p).y += 0.2;
       const s = p.distanceTo(to) + (this.game.solids.sight(w, y.copy(to).setY(to.y + 0.3)) ? 0 : 20);
       if (s < score) {
@@ -402,9 +481,16 @@ export class Creature implements Entity {
   halt() {
     this.path = null;
     this.detour = null;
+    this.course = null;
     this.nav?.drop(this.next);
     this.next = null;
     this.stuck = 0;
+  }
+  /** Its room has gone to sleep: nothing goes on, and nothing of it is drawn. */
+  offstage() {
+    this.halt();
+    this.hush();
+    this.blob.hide();
   }
   /** Turn to a point without walking. `rate` multiplies how fast. */
   watch(p: V3, rate = 1) {
@@ -426,6 +512,22 @@ export class Creature implements Entity {
   say(sound: string, radius = 0, kind = sound, pitch = this.self.pitch) {
     this.game.sound.play(sound, this.pos, { pitch });
     if (radius) this.game.bus.emit('noise', { at: this.pos.clone(), radius, source: this, kind });
+  }
+  /** A sound it goes on making, 0..1. Ends by itself when it dies, leaves, or its room goes to sleep. */
+  hum(name: string, level: number, pitch = this.self.pitch) {
+    let l = this.hums.get(name);
+    if (!l) {
+      if (level <= 0) return;
+      l = this.game.sound.loop?.(name, () => this.pos, { level, pitch });
+      if (!l) return;
+      this.hums.set(name, l);
+    }
+    l.level(level);
+    l.pitch(pitch);
+  }
+  private hush() {
+    for (const l of this.hums.values()) l.stop();
+    this.hums.clear();
   }
   /** Jump in a curve to a point, whatever is between. */
   leap(to: V3, lift = 0.7, speed = 7) {
@@ -461,7 +563,7 @@ export class Creature implements Entity {
     if ('seize' in e) {
       if (!(e as Player).seize(this, this.rig.mouth)) return false;
     } else {
-      if ((e.mass ?? 1) > this.mass * 0.7) return false;
+      if ((e.mass ?? 1) > this.mass * (this.nature.lift ?? 0.7)) return false;
       e.carriedBy = this;
     }
     this.hold = e;
@@ -514,6 +616,49 @@ export class Creature implements Entity {
     this.grounded = true;
     this.immovable = true;
   }
+  /** Take root: grow from the nearest surface, or the one that faces `up`. */
+  private take(up?: V3) {
+    const { solids } = this.game;
+    v.copy(this.pos).setY(this.pos.y + 0.3);
+    this.root.copy(this.pos);
+    this.up.copy(up ?? UP);
+    const over = !up && this.nature.rooted === 'over' ? solids.ray(v, UP, this.height + 2.2) : null;
+    if (over && over.normal.y < -0.5 && over.distance > this.height * 0.8) up = DOWN;
+    let best = up ? 9 : 1.6;
+    for (const d of up ? [z.copy(up).negate()] : SIDES) {
+      const hit = solids.ray(v, d, best);
+      if (!hit) continue;
+      best = hit.distance;
+      this.root.copy(hit.point);
+      this.up.copy(up ?? hit.normal).normalize();
+    }
+    this.immovable = true;
+    this.grounded = true;
+    this.settle();
+  }
+  /** `pos` is the lowest point of a body, also of one that hangs from its root. */
+  private settle() {
+    const { up, root, height } = this;
+    this.pos.copy(root);
+    if (up.y < -0.5) this.pos.y -= height;
+    else if (up.y < 0.5) this.pos.addScaledVector(up, this.radius).y -= height * 0.5;
+  }
+  /** Heard a bell. */
+  chime(r: Ring) {
+    if (this.tucked || this.rung?.(r)) return;
+    if (this.asleep && r.loud > 0.3) this.asleep = false;
+    if (r.loud > 0.5 && !r.source?.tags.has('player')) this.tolled(r.at);
+  }
+  /** The ring itself goes through it: whatever it was in the middle of, it isn't any more. The hero's bell calls this as it passes. */
+  tolled(_at: V3) {
+    const flung = this.mode === 'leap' || (!this.grounded && this.loose > 0 && this.mode !== 'fly');
+    if (this.dead || this.tucked || this.asleep || !(flung || (this.menace > 0.5 && this.busy > 0 && this.mode !== 'root'))) return;
+    if (this.mode === 'leap') this.mode = 'walk';
+    this.vel.multiplyScalar(0.15);
+    this.lastVel.copy(this.vel);
+    this.loose = 0;
+    this.stun(0.8);
+  }
   private unhook() {
     this.mode = 'fly';
     this.up.set(0, 1, 0);
@@ -542,7 +687,7 @@ export class Creature implements Entity {
   }
   /** A shoulder against it. Used up by the next step, so walls still count. */
   nudge(dx: number, dz: number) {
-    if ((this.mode !== 'walk' && this.mode !== 'fly') || this.carriedBy || this.dead) return;
+    if ((this.mode !== 'walk' && this.mode !== 'fly' && this.mode !== 'swim') || this.carriedBy || this.dead) return;
     this.shoved.x += dx;
     this.shoved.z += dz;
   }
@@ -587,6 +732,8 @@ export class Creature implements Entity {
     }
     const from = hit.from,
       wild = from instanceof Creature;
+    // The room can't do without it until the hero has got through (world/life.ts).
+    if (wild && this.tags.has('kept')) return 'none';
     const through = this.nature.armour?.(this, hit) ?? 1;
     if (from && !wild) this.senses.told(from, from.pos, 0.95);
     if (through <= 0) {
@@ -609,7 +756,7 @@ export class Creature implements Entity {
     const braced = !!this.nature.braced && this.act === 'windup' && hit.kind === 'strike',
       steady = braced || game.time < this.firm;
     const push = hit.knock * Math.min(1.4, 22 / Math.sqrt(this.mass * 12 + 1)) * (steady ? 0.3 : 1);
-    if (this.mode === 'walk' || this.mode === 'fly') {
+    if (this.mode === 'walk' || this.mode === 'fly' || this.mode === 'swim') {
       this.vel.addScaledVector(hit.dir, push);
       this.lastVel.copy(this.vel);
       this.loose = Math.max(this.loose, 0.22);
@@ -641,6 +788,7 @@ export class Creature implements Entity {
     const { game } = this;
     this.hp = 0;
     this.dead = true;
+    this.hush();
     this.release(1);
     this.current?.leave?.();
     this.current = null;
@@ -653,9 +801,8 @@ export class Creature implements Entity {
     this.pogo = false;
     this.halt();
     if (this.mode === 'hang') this.unhook();
-    this.mode = 'walk';
-    this.immovable = false;
-    this.grounded = false;
+    this.mode = this.nature.rooted ? 'root' : 'walk';
+    this.immovable = this.grounded = this.mode === 'root';
     this.play('dead', 0, true);
     if (hit.kind === 'beat') this.flatness = 0.16;
     this.tags.delete('creature');
@@ -684,6 +831,7 @@ export class Creature implements Entity {
     this.society.note(`${this.name} the ${this.species} died: ${hit.kind}${by ? ' from ' + ((by as Creature).name ?? by.kind) : ''}`);
     this.slain?.();
     game.bus.emit('death', { who: this, by, cause: hit.kind });
+    if (this.nature.frail) this.gone = true;
   }
 
   scan(): ScanCard {
@@ -695,6 +843,7 @@ export class Creature implements Entity {
   update(dt: number, game: Game) {
     const t0 = performance.now();
     this.society.tick(dt);
+    this.around.tick();
     // Far animals take longer steps. Nobody can tell, and a crowded area stays cheap.
     this.owed += dt;
     if (--this.skip > 0) return this.clock(t0);
@@ -726,6 +875,7 @@ export class Creature implements Entity {
     this.look = null;
     this.backwards = false;
     this.rest = null;
+    this.straight = null;
     this.shun.length = 0;
     this.busy -= dt;
     this.hurtFor = Math.max(0, this.hurtFor - dt * this.nature.poise * 0.35);
@@ -733,7 +883,7 @@ export class Creature implements Entity {
     if (this.vel.distanceToSquared(this.lastVel) > 9) {
       this.loose = Math.max(this.loose, 0.35);
       if (this.mode === 'climb' || this.mode === 'hang' || this.mode === 'squeeze') {
-        this.mode = this.nature.flies ? 'fly' : 'walk';
+        this.mode = this.bearing;
         this.immovable = false;
         this.wall = null;
       }
@@ -742,6 +892,7 @@ export class Creature implements Entity {
       this.thought += 0.2;
       if (this.thought < 0) this.thought = 0.2;
       this.senses.look(0.2);
+      this.feels?.();
       think(this, 0.2);
     }
     if (this.daze > 0) {
@@ -773,6 +924,13 @@ export class Creature implements Entity {
         break;
       case 'fly':
         this.flying(dt);
+        break;
+      case 'swim':
+        this.stroking(dt);
+        break;
+      case 'root':
+        this.settle();
+        this.vel.set(0, 0, 0);
         break;
       case 'hang':
         this.vel.set(0, 0, 0);
@@ -826,22 +984,31 @@ export class Creature implements Entity {
     if (this.rest) this.wish.set(this.rest.x - this.pos.x, 0, this.rest.z - this.pos.z).normalize();
   }
   /** Normal of the ground underfoot. */
-  private readonly slope = new T.Vector3(0, 1, 0);
+  readonly slope = new T.Vector3(0, 1, 0);
   private walking(dt: number) {
     const { solids } = this.game,
       { body } = this,
       { accel, turn } = this.nature.pace;
     this.wish.set(0, 0, 0);
-    if (this.moving) this.follow();
+    if (this.straight) this.wish.subVectors(this.straight, this.pos).setY(0).normalize();
+    else if (this.moving) this.follow();
     if (this.mode !== 'walk') return;
-    // Light things swim, badly. Heavy ones walk along the bottom.
-    const pool = this.mass < 120 ? solids.zone('water', w.copy(this.pos).setY(this.pos.y + 0.1)) : null,
-      deep = pool ? pool.box.max.y - this.pos.y - Math.max(body.wade, this.height * 0.5) : 0;
+    // Light things swim, badly. Heavy ones walk along the bottom. Some were born to it.
+    const { swims } = this.nature,
+      pool = swims || this.mass < 120 ? solids.zone('water', w.copy(this.pos).setY(this.pos.y + 0.1)) : null,
+      deep = pool ? pool.box.max.y - this.pos.y - (swims ? swims.deep : Math.max(body.wade, this.height * 0.5)) : 0;
+    if (swims && deep > 0) {
+      if (this.vel.y < -3) this.plop(-this.vel.y);
+      this.mode = 'swim';
+      this.halt();
+      return this.stroking(dt);
+    }
     this.afloat = deep > 0 && this.loose <= 0.1;
     const slow = slowed(this) * (this.afloat ? 0.6 : 1),
-      top = this.speed * slow;
-    let vx = this.wish.x * top,
-      vz = this.wish.z * top;
+      top = (swims ? Math.min(this.speed, swims.land) : this.speed) * slow,
+      flow = this.afloat ? this.around.current(pool) : null;
+    let vx = this.wish.x * top + (flow?.x ?? 0),
+      vz = this.wish.z * top + (flow?.z ?? 0);
     const pace = Math.hypot(vx, vz);
     // Turn first, then go: long bodies can't walk sideways.
     const to = this.facing ? yawTo(this.pos, this.facing) : pace > 0.1 ? Math.atan2(vx, vz) + (this.backwards ? Math.PI : 0) : this.yaw;
@@ -993,7 +1160,7 @@ export class Creature implements Entity {
     this.pos.copy(v);
     this.yaw += clamp(turnTo(this.yaw, yawTo(a.from, a.to)), -dt * 6, dt * 6);
     if (a.t >= 1) {
-      this.mode = this.nature.flies ? 'fly' : 'walk';
+      this.mode = this.bearing;
       this.grounded = !this.nature.flies;
       this.vel.set(0, 0, 0);
     }
@@ -1011,7 +1178,7 @@ export class Creature implements Entity {
       v.copy(this.wish).multiplyScalar(this.speed * slowed(this));
       this.vel.lerp(v, k);
     }
-    const r = this.game.solids.move(this.pos, this.takeShove(y.copy(this.vel).multiplyScalar(dt)), this.body.radius, Math.max(this.height, this.body.radius * 2));
+    const r = this.game.solids.move(this.pos, this.takeShove(y.copy(this.vel).multiplyScalar(dt)), this.body.radius, Math.max(this.height, this.body.radius * 2), this.ignore);
     this.grounded = r.grounded;
     if (r.grounded && this.vel.y < 0) this.vel.y = 0;
     if (r.wall) {
@@ -1025,13 +1192,72 @@ export class Creature implements Entity {
     this.up.lerp(UP, 1 - Math.exp(-dt * 6)).normalize();
   }
 
+  /** In water, in all directions. Keeping still in a current is work, and it is done nose upstream. */
+  private stroking(dt: number) {
+    const { accel, turn } = this.nature.pace,
+      pool = this.around.pool(w.copy(this.pos).setY(this.pos.y + 0.05)),
+      flow = this.around.current(pool),
+      limp = this.daze > 0;
+    this.loose = Math.max(0, this.loose - dt);
+    this.grounded = false;
+    if (!pool) this.vel.y -= GRAVITY * 0.8 * dt;
+    else if (this.loose <= 0 || limp) {
+      if (!this.moving || limp) this.wish.set(0, 0, 0);
+      const k = 1 - Math.exp((-dt * accel) / Math.max(2, this.speed));
+      v.copy(this.wish).multiplyScalar(this.speed * (1 - 0.62 * this.matter.snared));
+      if (this.moving || limp) v.addScaledVector(flow, limp ? 1 : 0.5);
+      if (limp) v.y += 0.25;
+      this.vel.lerp(v, k);
+      // The top of the water is a ceiling, unless it means to come out.
+      const room = pool.box.max.y - this.height * 0.75 - this.pos.y;
+      if (this.vel.y * dt > room) this.vel.y = room > 0 ? room / Math.max(dt, 1e-3) : Math.max(-2.5, room * 5);
+    } else this.vel.multiplyScalar(Math.exp(-dt * 0.7));
+    const was = this.pos.y,
+      r = this.game.solids.move(this.pos, this.takeShove(y.copy(this.vel).multiplyScalar(dt)), this.body.radius, Math.max(this.height, this.body.radius * 2), this.ignore);
+    if (r.wall) {
+      const into = this.vel.dot(r.wall);
+      if (into < 0) this.vel.addScaledVector(r.wall, -into);
+    }
+    if (pool) {
+      const top = pool.box.max.y - this.height * 0.5;
+      if (was > top !== this.pos.y > top && Math.abs(this.vel.y) > 3) this.plop(Math.abs(this.vel.y));
+    } else if (r.grounded) {
+      // High and dry.
+      this.vel.y = 0;
+      this.mode = 'walk';
+      this.pitch = 0;
+      this.halt();
+    }
+    // Relative to the water: a thing holding its place in a stream is swimming.
+    v.copy(this.vel);
+    if (pool) v.sub(flow);
+    const level = Math.hypot(v.x, v.z),
+      to = this.facing ? yawTo(this.pos, this.facing) : level > 0.3 ? Math.atan2(v.x, v.z) : this.yaw,
+      off = turnTo(this.yaw, to);
+    if (!limp) this.yaw += clamp(off * Math.min(1, dt * 9), -turn * this.turnRate * dt, turn * this.turnRate * dt);
+    this.turnRate = 1;
+    let nose = level > 0.3 || !pool ? Math.atan2(this.vel.y, Math.max(0.6, level)) : 0;
+    if (this.facing) nose = Math.atan2(this.facing.y - this.pos.y - this.height * 0.5, Math.max(0.5, flat(this.facing, this.pos)));
+    this.pitch += (clamp(nose, -1.1, 1.1) - this.pitch) * (1 - Math.exp(-dt * 6));
+    const s = -Math.sin(this.pitch);
+    this.up.set(Math.sin(this.yaw) * s, Math.cos(this.pitch), Math.cos(this.yaw) * s);
+  }
+  /** Through the top of the water, one way or the other. */
+  private plop(speed: number) {
+    const { game } = this,
+      size = clamp((this.mass / 60) ** 0.4 * speed * 0.12, 0.2, 1.6);
+    game.fx.burst('splash', this.pos, { count: Math.round(6 + 14 * size), speed: 2 + 3 * size });
+    this.say('splash', 5 + 10 * size, 'splash');
+    if (size > 0.7) splash(game, this.pos, 1.2 * size, 'wet', 0.6, this);
+  }
+
   /** Notice getting nowhere, and do something about it, a little more each time. */
   private watchTrail(dt: number) {
     const t = this.trail;
-    if (!this.moving || this.daze > 0 || this.speed < 0.2 || (this.mode !== 'walk' && this.mode !== 'fly')) {
+    if (!this.moving || this.daze > 0 || this.speed < 0.2 || (this.mode !== 'walk' && this.mode !== 'fly' && this.mode !== 'swim')) {
       t.since = 0;
       t.at.copy(this.pos);
-      if (this.mode !== 'walk' && this.mode !== 'fly') this.stuck = 0;
+      if (this.mode !== 'walk' && this.mode !== 'fly' && this.mode !== 'swim') this.stuck = 0;
       return;
     }
     const got = t.at.distanceTo(this.pos),
@@ -1043,7 +1269,7 @@ export class Creature implements Entity {
     } else this.stuck = Math.max(0, this.stuck - t.since * 3);
     t.since = 0;
     t.at.copy(this.pos);
-    if (this.nature.flies || !this.grounded || this.stuck < 1.2) return;
+    if (this.nature.flies || this.mode === 'swim' || !this.grounded || this.stuck < 1.2) return;
     const nav = this.nav,
       p = this.path,
       wp = p?.state === 'ready' ? p.points[Math.min(this.leg, p.points.length - 1)] : null;
@@ -1070,7 +1296,7 @@ export class Creature implements Entity {
       this.asleep = false;
       this.tucked = false;
       this.halt();
-      this.mode = this.nature.flies ? 'fly' : 'walk';
+      this.mode = this.bearing;
       this.immovable = false;
     }
     if (by.gone || (by instanceof Creature && by.hold !== this)) {
@@ -1107,9 +1333,24 @@ export class Creature implements Entity {
       return;
     }
     this.rot += dt;
-    if (!this.grounded || this.vel.lengthSq() > 0.01) {
-      this.vel.y -= GRAVITY * dt;
-      const k = Math.exp(-dt * (this.grounded ? 6 : 0.4));
+    if (this.mode === 'root') {
+      // What grew there stays there, until nobody is looking.
+      this.settle();
+      if (this.rot > 240 && this.pos.distanceTo(this.game.player.pos) > 30) this.gone = true;
+      return;
+    }
+    const pool = this.around.pool(w.copy(this.pos).setY(this.pos.y + 0.1));
+    if (!this.grounded || this.vel.lengthSq() > 0.01 || pool) {
+      // What lived in water comes up; the rest goes slowly down. The stream takes both.
+      if (pool) {
+        const flow = this.around.current(pool),
+          up = this.nature.swims ? clamp((pool.box.max.y - this.height * 0.8 - this.pos.y) * 3, -1, 0.9) : -1.3,
+          b = 1 - Math.exp(-dt * 3);
+        this.vel.x += (flow.x - this.vel.x) * b;
+        this.vel.y += (up - this.vel.y) * b;
+        this.vel.z += (flow.z - this.vel.z) * b;
+      } else this.vel.y -= GRAVITY * dt;
+      const k = pool ? 1 : Math.exp(-dt * (this.grounded ? 6 : 0.4));
       this.vel.x *= k;
       this.vel.z *= k;
       const r = this.game.solids.move(this.pos, v.copy(this.vel).multiplyScalar(dt), this.body.radius * 0.7, Math.max(0.3, this.body.radius * 1.4), { ...this.ignore });
@@ -1131,7 +1372,7 @@ export class Creature implements Entity {
     // Down the hole and up again.
     if (!this.dead) this.sunk += ((this.tucked ? this.height * 1.25 : 0) - this.sunk) * (1 - Math.exp(-dt * 6));
     node.visible = this.sunk < this.height * 1.2 || this.dead;
-    this.lockable = !this.dead && !this.tucked;
+    this.lockable = !this.dead && !this.tucked && !this.passing;
     this.heading(z);
     y.copy(this.up);
     x.crossVectors(y, z);
@@ -1142,6 +1383,7 @@ export class Creature implements Entity {
     node.quaternion.slerp(q, 1 - Math.exp(-dt * (this.mode === 'climb' ? 12 : 30)));
     node.position.copy(this.pos);
     if (this.mode === 'hang') node.position.y += this.height;
+    if (this.mode === 'root') node.position.copy(this.root);
     node.position.y -= this.sunk;
     if (this.dead && this.flatness < 1) node.scale.y += (this.flatness - node.scale.y) * (1 - Math.exp(-dt * 20));
     if (near < 45) this.blob.update(this.pos, this.radius * 0.9 * (this.tucked ? 0.3 : 1), game.solids, this.yaw, Math.max(1, rig.size.length / (rig.size.radius * 3)));
@@ -1173,6 +1415,9 @@ export class Creature implements Entity {
     }
   }
   dispose() {
+    // Lists of who is about are a moment old: a room thrown away must not leave ghosts in them.
+    this.gone = true;
+    this.hush();
     this.release(0);
     if (this.carriedBy) {
       const p = this.game.player;

@@ -1,10 +1,13 @@
 /** The first screen: the place itself, live, with the name hung from the loom above it. Also the waiting card. */
-import { ArrowLeft, Play } from 'lucide';
+import { ArrowLeft, Play, SlidersHorizontal, Swords } from 'lucide';
 import * as T from 'three';
+import { setBusy } from '../../../lib/feedback';
 import { h } from '../../../lib/dom';
 import { icon } from '../../../lib/icon';
 import type { Game } from '../game/types';
 import { button, type Desk, type Layer } from './parts';
+import { again, makeSaves } from './saves';
+import { still } from './still';
 
 /** The name, each letter tied to its own warp thread. */
 export function wordmark(cls = '') {
@@ -17,36 +20,43 @@ export function wordmark(cls = '') {
   return el;
 }
 
-export function makeStart(host: HTMLElement, game: Game, desk: Desk, begin: () => void) {
-  const old = Object.keys(game.save.flags).length > 0 || Object.keys(game.save.log).length > 0;
+export function makeStart(host: HTMLElement, game: Game, desk: Desk, begin: () => void, onsettings: () => void) {
   const controls = h('p', { class: 'ul-start-keys' });
-  const go = button(
-    old ? 'Continue' : 'Begin',
-    () => {
-      close();
-      begin();
-    },
-    { icon: Play, class: 'is-main is-big' },
+  const go = () => {
+    close();
+    begin();
+  };
+  const saves = makeSaves(game, go),
+    some = saves.any(),
+    first = button('Begin', go, { icon: Play, class: 'is-main is-big' });
+  const practise = button('Practise', () => {
+    setBusy(practise, true);
+    setTimeout(() => again('practise'), 30);
+  }, { icon: Swords, class: 'is-quiet', name: 'Practise in the Sampler, with every stitch' });
+  const row = h(
+    'div',
+    { class: 'ul-start-row' },
+    !some && first,
+    practise,
+    button('Settings', onsettings, { icon: SlidersHorizontal, class: 'is-quiet' }),
+    h('a', { class: 'ul-btn is-quiet', href: '#/' }, icon(ArrowLeft) as unknown as Node, h('span', { class: 'ul-btn-text' }, 'Library')),
   );
-  const lib = h('a', { class: 'ul-btn is-quiet', href: '#/' }, icon(ArrowLeft) as unknown as Node, h('span', { class: 'ul-btn-text' }, 'Library'));
   const el = h(
     'section',
-    { class: 'ul-start', role: 'dialog', 'aria-label': 'Underloom' },
+    { class: 'ul-start' + (some ? ' has-saves' : ''), role: 'dialog', 'aria-label': 'Underloom' },
     h('h1', { class: 'ul-start-name' }, wordmark(), h('span', { class: 'ul-hear' }, 'Underloom')),
-    h('p', { class: 'ul-start-line' }, 'You are small. The building is not. The animals have their own business.'),
-    h('div', { class: 'ul-start-row' }, go, lib),
-    controls,
+    !some && h('p', { class: 'ul-start-line' }, 'You are small. The building is not. The animals have their own business.'),
+    some && saves.el,
+    row,
+    !some && controls,
   );
   let open = false,
     t = 0,
     device = '';
   const layer: Layer = {
     el,
-    back() {},
-    first: () => go,
-    key(e) {
-      return e.code === 'Escape';
-    },
+    back: saves.back,
+    first: () => (some ? saves.first() : first),
   };
   function words() {
     device = game.input.device;
@@ -68,7 +78,6 @@ export function makeStart(host: HTMLElement, game: Game, desk: Desk, begin: () =
   const from = new T.Vector3(),
     to = new T.Vector3(),
     side = new T.Vector3();
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
   return {
     get open() {
       return open;

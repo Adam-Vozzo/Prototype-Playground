@@ -8,7 +8,7 @@
  */
 import * as T from 'three';
 import type { V3 } from '../game/types';
-import { GROUND_Y, type Solids } from '../game/solids';
+import { GROUND_Y, type Chunk, type Mover, type Solids } from '../game/solids';
 import { surfaceNames } from '../game/surfaces';
 
 /** What a kind of animal can fit through and get over. Metres. */
@@ -113,34 +113,42 @@ export class Nav {
   /** Undersides with clear air below: places to hang from. */
   hooks: { at: V3; air: number }[] = [];
   cell: number;
-  geometry: T.BufferGeometry | null;
+  /** The fixed solids it was cut from: one area's, or one room's. */
+  chunk: Chunk | null;
+  /** Places a search looks at before it settles for the nearest it has found. */
+  most = 2600;
   private solids: Solids;
   private box: T.Box3;
   private nx: number;
   private nz: number;
   private columns: number[][];
   private jobs: Job[] = [];
-  private g: Float32Array;
-  private from: Int32Array;
-  private via: (Link | null)[];
-  private stamp: Uint32Array;
-  private shut: Uint32Array;
+  private g = new Float32Array(0);
+  private from = new Int32Array(0);
+  private via: (Link | null)[] = [];
+  private stamp = new Uint32Array(0);
+  private shut = new Uint32Array(0);
   private run = 0;
   private heap: number[] = [];
-  private rank: Float32Array;
+  private rank = new Float32Array(0);
   private warm = 0;
   private sizes = new Map<Body, Map<Node, boolean>>();
 
-  constructor(solids: Solids, bounds: T.Box3) {
+  /** `now` false: nothing is known until `build` has been run through. `cell`: a finer net than an animal needs. */
+  constructor(solids: Solids, bounds: T.Box3, chunk: Chunk | null = solids.chunks[0] ?? null, now = true, cell = 0) {
     this.solids = solids;
-    this.geometry = solids.geometry;
+    this.chunk = chunk;
     this.box = bounds.clone();
     const size = bounds.getSize(a);
-    this.cell = Math.min(1.25, Math.max(0.8, Math.sqrt((size.x * size.z) / 26000)));
+    this.cell = cell || Math.min(1.25, Math.max(0.8, Math.sqrt((size.x * size.z) / 26000)));
     this.nx = Math.max(1, Math.ceil(size.x / this.cell));
     this.nz = Math.max(1, Math.ceil(size.z / this.cell));
     this.columns = Array.from({ length: this.nx * this.nz }, () => []);
-    this.slice();
+    if (now) for (const _ of this.build());
+  }
+  /** Yields every so often, for whoever has other things to do. */
+  *build(): Generator<void, void> {
+    yield* this.slice();
     const n = this.nodes.length;
     this.g = new Float32Array(n);
     this.rank = new Float32Array(n);
@@ -151,8 +159,8 @@ export class Nav {
   }
 
   /** Cut every triangle into the columns it covers, then keep the up-facing cuts that have air above them. */
-  private slice() {
-    const geo = this.geometry;
+  private *slice(): Generator<void, void> {
+    const geo = this.chunk?.geometry;
     if (!geo) return;
     const pos = geo.getAttribute('position'),
       surf = geo.getAttribute('surf'),
@@ -165,6 +173,7 @@ export class Nav {
     const p = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
     const spikes = surfaceNames.indexOf('spikes');
     for (let t = 0; t < index.count; t += 3) {
+      if (t % 1500 === 1497) yield;
       for (let k = 0; k < 3; k++) p[k].fromBufferAttribute(pos, index.getX(t + k));
       const [A, B, C] = p;
       const ux = B.x - A.x,
@@ -191,6 +200,7 @@ export class Nav {
     }
     const { min, max } = this.box;
     for (let c = 0; c < cuts.length; c++) {
+      if (c % 200 === 199) yield;
       const list = cuts[c].sort((m, n) => n.y - m.y); // top down
       const x = ox + (c % this.nx) * cell,
         z = oz + ((c / this.nx) | 0) * cell;
@@ -245,8 +255,21 @@ export class Nav {
   }
 
   /** Inside something solid? From in there, most ways out are through the back of a wall. A sheet overhead has no walls. */
+  /** The ground as it is when no animal is standing in the way of it: what is found out here is remembered. */
+  private ray(from: V3, dir: V3, far: number) {
+    this.solids.still = true;
+    const hit = this.solids.ray(from, dir, far);
+    this.solids.still = false;
+    return hit;
+  }
+  private fits(at: V3, radius: number, height: number) {
+    this.solids.still = true;
+    const ok = this.solids.fits(at, radius, height);
+    this.solids.still = false;
+    return ok;
+  }
   private within(x: number, y: number, z: number) {
-    const tree = this.solids['bvh'];
+    const tree = this.chunk?.bvh;
     let backs = 0;
     for (let d = 0; d < 8; d += 2) {
       sideways.origin.set(x, y, z);
@@ -301,7 +324,7 @@ export class Nav {
     if (!known) this.sizes.set(body, (known = new Map()));
     let fits = known.get(n);
     if (fits === undefined)
-      known.set(n, (fits = this.solids.fits(a.set(n.x, n.y + 0.35, n.z), body.radius, Math.max(2.4, body.radius * 2))));
+      known.set(n, (fits = this.fits(a.set(n.x, n.y + 0.35, n.z), body.radius, Math.max(2.4, body.radius * 2))));
     return fits;
   }
   point(id: number, out = new T.Vector3()) {
@@ -331,7 +354,7 @@ export class Nav {
     a.set(ax, ay, az);
     dir.set(bx - ax, by - ay, bz - az);
     const len = dir.length();
-    return len < 0.01 || !this.solids.ray(a, dir.divideScalar(len), len);
+    return len < 0.01 || !this.ray(a, dir.divideScalar(len), len);
   }
 
   /** Work out everything reachable on foot or by a jump from one node. */
@@ -348,7 +371,7 @@ export class Nav {
       // Look along the slope, not along the level, or stairs would read as walls.
       if (m) dir.set(m.x - n.x, m.y - n.y, m.z - n.z).normalize();
       else dir.set(DIRS[d][0], 0, DIRS[d][1]).normalize();
-      const hit = this.solids.ray(a, dir, 2.2);
+      const hit = this.ray(a, dir, 2.2);
       const wall = hit && Math.abs(hit.normal.y) < 0.6 ? hit.distance : Infinity;
       if (wall < room) room = wall;
       let walks = false;
@@ -375,7 +398,7 @@ export class Nav {
       if (k < parts) {
         const t = k / parts;
         a.set(n.x + (m.x - n.x) * t, top, n.z + (m.z - n.z) * t);
-        const g = this.solids.ray(a, down, top - Math.min(n.y, m.y) + 0.9);
+        const g = this.ray(a, down, top - Math.min(n.y, m.y) + 0.9);
         if (!g) return -1;
         h = g.point.y;
       }
@@ -436,7 +459,7 @@ export class Nav {
     if (hi.head < 1) return null;
     a.set(lo.x, lo.y + 0.5, lo.z);
     dir.set(hi.x - lo.x, 0, hi.z - lo.z).normalize();
-    const hit = this.solids.ray(a, dir, this.cell * 3);
+    const hit = this.ray(a, dir, this.cell * 3);
     if (!hit || hit.mover || Math.abs(hit.normal.y) > 0.3) return null;
     if (hit.surface === 'glass' || hit.surface === 'spikes') return null;
     const normal = new T.Vector3(hit.normal.x, 0, hit.normal.z).normalize();
@@ -449,12 +472,12 @@ export class Nav {
     dir.copy(normal).negate();
     for (let y = lo.y + 1.2; y < hi.y - 0.15; y += 1.1) {
       a.set(ox, y, oz);
-      const w = this.solids.ray(a, dir, 1.1);
+      const w = this.ray(a, dir, 1.1);
       if (!w || Math.abs(w.distance - 0.6) > 0.35 || Math.abs(w.normal.y) > 0.4) return null;
     }
     // The lip has to belong to the floor we want, not to a window sill on the way.
     a.set(x - normal.x * 0.4, hi.y + 0.6, z - normal.z * 0.4);
-    const top = this.solids.ray(a, down, 1);
+    const top = this.ray(a, down, 1);
     if (!top || Math.abs(top.point.y - hi.y) > 0.35) return null;
     return { foot: new T.Vector3(ox, lo.y, oz), lip: new T.Vector3(x, hi.y, z), normal };
   }
@@ -519,7 +542,7 @@ export class Nav {
         job.bestH = h;
         job.best = id;
       }
-      if (id === job.end || job.opened > 2600) break;
+      if (id === job.end || job.opened > this.most) break;
       if (!n.links) {
         this.expand(id);
         units -= 20;
@@ -719,17 +742,17 @@ export class Nav {
 }
 
 /** Bend a wanted flight direction round whatever is in the way. Changes and returns `want` (unit). */
-export function steer(solids: Solids, at: V3, want: V3, look: number): V3 {
-  const hit = solids.ray(at, want, look);
+export function steer(solids: Solids, at: V3, want: V3, look: number, ignore?: Mover): V3 {
+  const hit = solids.ray(at, want, look, ignore);
   if (!hit) return want;
   // Slide along the surface, a little away from it, and favour the way that is open.
   const near = 1 - hit.distance / look;
   a.copy(want).addScaledVector(hit.normal, -want.dot(hit.normal));
   if (a.lengthSq() < 0.05) Math.abs(hit.normal.y) > 0.7 ? a.set(want.z + 0.2, 0, 0.2 - want.x) : a.set(-hit.normal.z, 0.6, hit.normal.x);
   a.normalize().addScaledVector(hit.normal, 0.25 + near * 0.8).normalize();
-  if (!solids.ray(at, a, look * 0.7)) return want.lerp(a, 0.4 + near * 0.6).normalize();
+  if (!solids.ray(at, a, look * 0.7, ignore)) return want.lerp(a, 0.4 + near * 0.6).normalize();
   b.set(-a.x, 0.4, -a.z).addScaledVector(hit.normal, 0.5).normalize();
-  if (!solids.ray(at, b, look * 0.7)) return want.copy(b);
+  if (!solids.ray(at, b, look * 0.7, ignore)) return want.copy(b);
   // Boxed in: straight back off it, and up if there is an up.
   return want.set(hit.normal.x, hit.normal.y < -0.5 ? -0.8 : 0.8, hit.normal.z).normalize();
 }
