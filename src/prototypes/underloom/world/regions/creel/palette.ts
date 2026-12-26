@@ -37,8 +37,30 @@ const day: Palette = {
   ground: 0xb89098,
   shadow: 0x3a2a44,
 };
+/**
+ * The first two halls, straight after the town: the same afternoon, but at its brightest. Far off it is pale rose, which is not the wood's own hue, or the picture
+ * would gather everything into one brown (look/post.ts); so the boards stay honey, the shade goes to violet, and every thread keeps its colour.
+ */
+const low: Palette = {
+  ...day,
+  fog: 0xffa894,
+  haze: 0xffb090,
+  vista: [16, 230],
+  skyTop: 0x9cb0ec,
+  skyLow: 0xffe0a4,
+  sun: 0xffd07c,
+  sunPower: 4.4,
+  ambient: 0xfff0e4,
+  ground: 0xf0b8a0,
+  shadow: 0x5c4688,
+  grade: 0.75,
+  faded: 0.02,
+};
 const palettes: Record<string, Palette> = {
   creelSun: day,
+  creelLow: low,
+  /** The same with walls round it, so with less air in it. */
+  creelFoot: { ...low, fogNear: 26, fogFar: 230 },
   /** Out on the west face there is a whole country to look at, valley behind valley, and the haze lies in the valleys. */
   creelWest: { ...day, haze: 0xd8967c, vista: [40, 760], clear: 0.92, relief: 0.9, ground: 0x8e6a80, low: { y: -56, color: 0xf0b48c, thickness: 0.7, soften: 70 } },
   /** Shut rooms: lamps and boards. */

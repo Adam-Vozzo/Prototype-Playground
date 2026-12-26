@@ -15,12 +15,12 @@ const creel: RegionPlan = {
   box: { min: [-90, -60, -260], max: [90, 120, -90] },
   rooms: {
     beltfoot: {
-      name: 'Belt Foot', role: 'way', mins: 3, secs: 12,
+      name: 'Belt Foot', role: 'way', palette: 'creelFoot', mins: 3, secs: 12,
       idea: 'The white belt arrives in the brown dark and keeps going up. Get off, or don\'t.',
       life: { quill: 2 },
     },
     lowracks: {
-      name: 'The Low Racks', role: 'hub', open: true, palette: 'creelSun', mins: 5, secs: 18,
+      name: 'The Low Racks', role: 'hub', open: true, palette: 'creelLow', mins: 5, secs: 18,
       idea: 'Shelves to the vanishing point, bobbins like barrels. Stand on one and walk, and it walks too.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'cr-lint-1', kind: 'lint', what: 40 }],

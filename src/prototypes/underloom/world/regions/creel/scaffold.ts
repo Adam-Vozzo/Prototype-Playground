@@ -30,15 +30,17 @@ export function lines(r: ShapeKit, axis: 0 | 2, edge = 1.2): number[] {
   for (let k = Math.ceil((at - half) / GRID); k * GRID <= at + half; k++) out.push(k * GRID - at);
   return out;
 }
-/** The uprights, floor to ceiling, strapped every ten metres of the world's height, with a plate that says which row this is. */
-export function uprights(m: Mason, r: ShapeKit, o: { skip?: (x: number, z: number) => boolean; to?: number; thick?: number } = {}) {
+/** The uprights, floor to ceiling, strapped every ten metres of the world's height. `band`: painted round as high as one reaches, in the colour of the row. */
+export function uprights(m: Mason, r: ShapeKit, o: { skip?: (x: number, z: number) => boolean; to?: number; thick?: number; coat?: Coat; band?: (x: number, z: number) => number } = {}) {
   const t = o.thick ?? 0.8,
     top = o.to ?? r.h,
     base = r.plan.at![1];
   for (const x of lines(r, 0))
     for (const z of lines(r, 2)) {
       if (o.skip?.(x, z)) continue;
-      m.box(x, 0, z, t, top, t, post, 'tb');
+      m.box(x, 0, z, t, top, t, o.coat ?? post, 'tb');
+      // As high as an arm reaches, its row's own colour, worn at the corners by eleven generations of shoulders.
+      if (o.band) m.box(x, 0.5, z, t + 0.03, 2.1, t + 0.03, deco({ ...wood, tint: o.band(x, z), glow: 0.1, cell: 4 }), 'b');
       for (let y = Math.ceil(base / 10) * 10 - base; y < top - 0.4; y += 10) if (y > 0.4) m.box(x, y - 0.2, z, t + 0.12, 0.4, t + 0.12, strap);
     }
 }

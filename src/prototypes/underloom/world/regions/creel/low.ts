@@ -114,7 +114,7 @@ function sack(m: Mason, x: number, top: number, z: number, y: number, s: number,
     rope = deco({ tex: 'twist', uv: 0.5, tint: 0xd8b888 }),
     [low, mid] = [1.5, 3.1];
   m.at(x, y, z, x * 1.7, () => {
-    turned(m, 0, 0, 0, ([[0, 0.05], [0.12, 0.8], [0.7, 1.4], [low, 1.3], [2.2, 1.5], [mid, 1.12], [3.7, 1], [4.3, 0.34], [4.5, 0.26], [4.9, 0.5]] as [number, number][]).map(([h, R]) => [h * s, R * s]), n, { tex: 'cloth', tint, solid: false, cell: 99, glow: 0.2, uv: 1.1 }, { caps: false });
+    turned(m, 0, 0, 0, ([[0, 0.05], [0.12, 0.8], [0.7, 1.4], [low, 1.3], [2.2, 1.5], [mid, 1.12], [3.7, 1], [4.3, 0.34], [4.5, 0.26], [4.9, 0.5]] as [number, number][]).map(([h, R]) => [h * s, R * s]), n, { tex: 'cloth', tint, solid: false, cell: 99, glow: 0.38, uv: 1.1 }, { caps: false });
     for (const [h, R] of [[low, 1.34], [mid, 1.16], [4.36, 0.34]]) tube(m, Array.from({ length: n + 1 }, (_, i): P => [Math.sin((i / n) * Math.PI * 2) * R * s, h * s, Math.cos((i / n) * Math.PI * 2) * R * s]), 0.09, rope, { n: 4, caps: false });
   });
   tube(m, [[x, top, z], [x, y + 4.3 * s, z]], 0.08, rope, { n: 5 });
@@ -151,13 +151,47 @@ function scales(m: Mason, x: number, z: number) {
   }
 }
 
+/**
+ * The way on through the Low Racks, for whoever stands on the floor of it with a dozen ways out: a reel as big as a cart over the door to the Turning Stair, and its
+ * red thread, which runs back over all three roads to the door one came in by, from arm to arm along the uprights. Red carries you, here as well.
+ */
+function redline(m: Mason) {
+  const eye: P[] = [[-1.2, 6.6, 35], [-5, 7.4, 32], [-5, 8.2, 20], [-5, 8.9, 8], [-5, 10.4, -4], [-5, 11.2, -16], [-5, 12.7, -28], [5, 13.2, -28], [5, 14.8, -16], [5, 16.4, -4], [-5, 17.2, -4]],
+    reel: P = [-15.9, 20.6, -7.7],
+    red = deco({ tex: 'twist', uv: 0.5, tint: RED, glow: 0.3 }),
+    all: P[] = [...eye, [reel[0] + 1.6, reel[1] + 0.9, reel[2]]];
+  for (let i = 1; i < all.length; i++) {
+    const [a, b] = [all[i - 1], all[i]],
+      far = Math.hypot(b[0] - a[0], b[2] - a[2]),
+      line = sag(a, b, far * 0.055, 7);
+    tube(m, line, 0.1, red, { n: 5, caps: false });
+    // Every few metres a hank of the same hangs on it, or one would take it for a rope.
+    for (const k of far > 9 ? [2, 5] : [3]) if (i < all.length - 1) skeins(m, [line[k][0], line[k][1], line[k][2]], [line[k][0] + (b[0] - a[0]) * 0.02, line[k][1], line[k][2] + (b[2] - a[2]) * 0.02], 1, { long: 1.5, rod: false, tints: [RED] });
+  }
+  // An arm with an eye in it wherever it touches a post.
+  for (const [x, y, z] of eye.slice(1)) {
+    const s = Math.sign(x);
+    m.bar([s * 5.65, y + 0.02, z], [x, y + 0.02, z], 0.07, deco(strap), 5);
+    tube(m, Array.from({ length: 8 }, (_, i): P => [x + Math.sin((i / 7) * Math.PI * 2) * 0.2, y + Math.cos((i / 7) * Math.PI * 2) * 0.2, z]), 0.05, deco({ tex: 'brass', tint: hue.brass }), { n: 4, caps: false });
+  }
+  bobbin(m, reel[0], reel[1] - 1.9, reel[2], 5, { tint: RED, wide: 0.38, lie: true, yaw: W, full: 0.9, n: 14, solid: false });
+  for (const s of [-1, 1]) {
+    beam(m, [-17.5, reel[1], reel[2] + s * 2.9], [reel[0] + 0.4, reel[1], reel[2] + s * 2.9], 0.34, 0.5, deco({ ...wood, foot: 0 }));
+    beam(m, [-17.5, reel[1] - 2.6, reel[2] + s * 2.9], [reel[0], reel[1] - 0.2, reel[2] + s * 2.9], 0.26, 0.34, deco({ ...wood, foot: 0 }));
+  }
+  m.bar([reel[0], reel[1], reel[2] - 3.1], [reel[0], reel[1], reel[2] + 3.1], 0.16, deco(strap), 7);
+}
+
+/** In the first two halls the uprights are painted, every row in a colour of its own: soft ones, for the red to be loud beside. */
+const rows = { coat: { ...post, tint: 0x9c6a58 }, band: (_: number, z: number) => [0x4c9a94, 0xe0ac50, 0x9078b8, 0x78a868, 0xd88478, 0x5c8cb8][Math.abs(Math.round((32 - z) / 12)) % 6] };
+
 const shapes: Shapes = {
   beltfoot(m, r) {
     doorways(m, r, { long: { 'cr-1': 0 } });
-    r.floor(ground);
+    r.floor({ ...ground, tint: 0xf0b47c, glow: 0.06 });
     r.walls(walling, { reveal: boards });
     r.ceiling(darker(walling));
-    uprights(m, r);
+    uprights(m, r, rows);
     // The head of the second belt is a storey of its own: the gallery to the way out, on ties from wall to wall.
     deck(m, -13.4, 11.6, 13.4, 17.4, 12, { open: 'sew' });
     for (const x of lines(r, 0)) tie(m, [x, 11.6, 11.6], [x, 11.6, 17.4]);
@@ -213,7 +247,7 @@ const shapes: Shapes = {
     lampOn(m, r, -1.52, 11, 2, W, { reach: 13, power: 2 });
     // And over the way out hangs what it was all picked and dyed into: a year of it in five sacks, and somebody's windows behind.
     beam(m, [-13.6, 22.6, 15.7], [13.6, 22.6, 15.7], 0.6, 0.6, { ...post, solid: false });
-    for (const [x, y, s, tint] of [[-11.4, 16.2, 1, 0xe07a6c], [-6.7, 15.4, 1.05, 0xe8b45c], [1.7, 15.8, 1.05, 0x5c9c98], [6.6, 17.6, 0.85, 0xe8d0a8], [12, 16, 0.95, 0x9478b8]]) sack(m, x, 22.4, 15.7, y, s, tint);
+    for (const [x, y, s, tint] of [[-11.4, 16.2, 1, 0xf08c94], [-6.7, 15.4, 1.05, 0xffbe3c], [1.7, 15.8, 1.05, 0x2cb4a8], [6.6, 17.6, 0.85, 0x88b858], [12, 16, 0.95, 0x9468d8]]) sack(m, x, 22.4, 15.7, y, s, tint);
     for (const [x, k] of [[-9, 1], [-4.2, 3], [3.9, 0]]) lit(m, x, 14.2, 17.4, Math.PI, DYES[k]);
     racked(m, r, 's', 4.6, 13.2, 0, 11);
     slung(m, 7.4, 23.4, -2, 14.5, DYES[3], 'basket');
@@ -233,7 +267,7 @@ const shapes: Shapes = {
 
   lowracks(m, r) {
     bleached(m, 0.85);
-    r.floor(ground);
+    r.floor({ ...ground, tint: 0xf0b47c, glow: 0.06 });
     doorways(m, r);
     // The south end and the south-west side are only boarded as high as somebody could be bothered. Over that it is uprights, and the afternoon.
     const face = { ...walling, cell: 4 };
@@ -243,7 +277,7 @@ const shapes: Shapes = {
     r.outlook();
     r.daylight();
     rafters(m, r, { ...darker(walling), cell: 5 }, 20);
-    uprights(m, r);
+    uprights(m, r, rows);
     const X = lines(r, 0),
       Z = lines(r, 2);
     // Ties across at the level every room of the Creel has them.
@@ -369,6 +403,8 @@ const shapes: Shapes = {
     lampOn(m, r, -17.3, 17.6, -27.4, W, { reach: 11, power: 1.3 });
     lampOn(m, r, -17.3, 17.6, -11, W, { reach: 11, power: 1.3 });
     lampHung(m, r, 0, 19.3, -16, 2.6, { reach: 16, power: 1 });
+    // Low over where one stands between the presses and doesn't know where to: the crab that is late comes by under it.
+    lampHung(m, r, 4.4, 19.3, -11.4, 13.4, { reach: 15, power: 1.9, size: 1.2 });
     lampHung(m, r, 6, 19.3, 32, 2.4, { reach: 15, power: 1.2 });
     lampOn(m, r, 17.3, 4.4, -24, -W, { reach: 10, power: 1.2 });
     warp(m, r, -14, 14, 29.5, 29.5, { n: 30 });
@@ -378,6 +414,8 @@ const shapes: Shapes = {
     r.mark('stall', 12.6, 0, -19.6, -W);
     racked(m, r, 'n', 4.4, 17, 8.4, 28.4);
     racked(m, r, 'w', -27, -12, 14, 30);
+    redline(m);
+    m.lamp(-13.4, 19.4, -7.7, 0xffb070, 15, 2.6);
   },
 
   counting(m, r) {
