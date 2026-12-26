@@ -238,6 +238,8 @@ export default {
     // The way into the goods chute is at the top: by its shelves, or the ring over it.
     '>cr-thrums': [...lip, drop(-7.7, 0, 31), 'cr-thrums'],
     ...Object.fromEntries(['cr-2', 'cr-3'].map((a) => [`${a}>cr-thrums`, [[-13.6, 14, 2], drop(-13, 0, 8), ...lip, drop(-7.7, 0, 31), 'cr-thrums']])),
+    // Down again: off the gallery's south end into the open floor, clear of the street's shelves, and home by the west.
+    ...Object.fromEntries(['cr-2', 'cr-3'].map((a) => [`${a}>cr-waiter`, [[-13.6, 14, 2], drop(-10, 0, 8), [-10, 0, 20], 'cr-waiter']])),
     // Off the chimney's landing by its shelf and the gallery, and then down among the bobbins.
     'cr-16>cr-1': [walk(-9, 18, -33), walk(-13.6, 14, -30), 'cr-1'],
     ...Object.fromEntries(['cr-1', 'cr-4'].flatMap((a) => [[`${a}>cr-2`, [...north, [-13.6, 14, -20], 'cr-2']], [`${a}>cr-3`, [...north, 'cr-3']]])),
