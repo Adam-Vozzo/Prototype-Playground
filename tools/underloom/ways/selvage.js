@@ -33,6 +33,15 @@ const lift = (i) => async (d) => {
       }
       if (p.pos.y - y0 < high - 1) continue;
     }
+    // Hands on the turns of line at the foot: they lead over them and up the stave's outside, where there is nothing across. Let go, and begin with the other.
+    if (p.move === 'ledge') {
+      side = p.pos.x > at(d, 3, 0, 0).x ? -1 : 1;
+      d.press('jump', false);
+      for (let k = 0; k < 20; k++) {
+        d.lean(at(d, 3, 0, z), 1, false);
+        await d.frame();
+      }
+    }
     d.lean(at(d, side > 0 ? 4.2 : 1.8, 0, z), 1, false);
     if (p.grounded && p.move === 'ground') {
       // Let go first: a jump that has been held since the last one is no jump.
