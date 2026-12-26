@@ -167,10 +167,10 @@ export const casemakers: Shape = (m, r) => {
   for (let i = 0; i < 10; i++) {
     const [x, y, z] = [14.6 - i * 2.9, 1.7 + i * 1.72, -10.9 - (i % 2) * 2.2],
       foot = i < 3 ? 0 : i * 1.72 - 3;
-    folded(m, x, y, z, 2.9, 3.1, foot, i);
+    folded(m, x - (i === 2 ? 0.4 : 0), y, z, 2.7, 3.1, foot, i);
     if (!foot) continue;
     // The upper ones lie on buttons that hang by their thread, like scales.
-    dish(m, x, foot - 0.36, z, 2, i);
+    dish(m, x, foot - 0.36, z, 1.9, i);
     for (const e of [-1, 1]) m.bar([x + e * 1.75, foot - 0.2, z + 0.3], [x + e * 0.3, 31, z + 0.1], 0.07, deco({ tex: 'twist', tint: 0xe8d8e0, uv: 0.6, glow: 0.1 }), 5);
   }
   k.lanternPost(m, r, 5.2, 0, -14.4, { kind: 'post', h: 2.8 });
