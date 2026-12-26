@@ -281,6 +281,13 @@ const lives: Lives = {
       said = 0;
     ride.locked = !r.get('head');
     r.every(() => {
+      // Its rope lifts the latch below as it takes the weight, so that whoever comes down never sees the blind go up: only the town.
+      const { doors } = r.game.save;
+      if (!doors['cr-hoist'] && ride.moving && ride.stop === 0) {
+        doors['cr-hoist'] = 1;
+        r.game.persist();
+        r.game.sound.play('door.latch', r.p(7.4, 62, z), { gain: 0.7 });
+      }
       if (ride.locked && r.game.player.grounded && r.game.player.pos.y - floor > stops[2] - 0.5) (ride.locked = false), r.set('head', 1);
       const y = ride.node.position.y - floor,
         w = stops[0] + stops[2] - y;
