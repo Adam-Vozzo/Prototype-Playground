@@ -80,6 +80,12 @@ export function roller(r: Room, q: Run & { start: number }, tint: number): { alo
     skin = m.part(() => bobbin(m, 0, -ROLL, 0, ROLL_LONG, { lie: true, wide: ROLL / ROLL_LONG, tint, n: 12, solid: false })),
     // The solid is a plain block under a level top: one runs on a bobbin's back, not down its side.
     body = m.part(() => {
+      // The axle carries a level tread above the winding. Its top matches the part the feet stand on.
+      m.box(0, ROLL - 0.15, 0, ROLL_LONG - 0.1, 0.15, ROLL * 1.5, { ...boards, solid: false });
+      for (const side of [-1, 1]) {
+        m.box(side * 1.51, -0.16, 0, 0.18, ROLL + 0.16, 0.29, strap);
+        m.bar([side * 1.38, 0, 0], [side * 1.69, 0, 0], 0.22, strap, 9);
+      }
       m.clip(0, -ROLL * 0.5, 0, ROLL_LONG - 0.1, ROLL * 1.5, ROLL * 1.5, 'cloth');
       m.clip(0, -ROLL, 0, ROLL_LONG - 0.1, ROLL * 1.2, ROLL * 1.1, 'cloth');
     }, true),
@@ -143,15 +149,18 @@ export function stairOnThread(r: Room): { readonly held: boolean; readonly pace:
   const { m } = r,
     { x, z, r: R, turn, rise, size, from, low, high } = STAIR,
     stair = m.part(() => {
-      const line: P[] = [];
+      const arm = { ...wood, tint: 0x815e41, solid: false as const };
       for (let k = Math.floor(low / rise); k * rise < high; k++) {
         const a = from + k * turn,
           y = (k + 1) * rise,
           at: P = [Math.sin(a) * R, y, Math.cos(a) * R];
         bobbin(m, at[0], y - 1.1, at[2], 1.1, { wide: size / 2.2, tint: threads[0], n: 9, solid: true });
-        line.push([at[0], y - 0.55, at[2]]);
+        // A short bearing on the shaft and a cantilever under each tread travel with it.
+        turned(m, 0, y - 1.39, 0, [[0, 0.83], [0.08, 0.97], [0.44, 0.97], [0.52, 0.83]], 10, strap, { caps: false });
+        beam(m, [0, y - 1.24, 0], [at[0], y - 1.24, at[2]], 0.56, 0.39, arm);
+        beam(m, [0, y - 1.98, 0], [at[0] * 0.73, y - 1.3, at[2] * 0.73], 0.31, 0.23, arm);
+        turned(m, at[0], y - 1.51, at[2], [[0, 0.36], [0.15, 0.47], [0.31, 0.47], [0.42, 0.71]], 9, strap);
       }
-      for (let i = 1; i < line.length; i++) tube(m, [line[i - 1], line[i]], 0.05, deco({ tex: 'twist', uv: 0.5, tint: 0xe9b44c }), { n: 4, caps: false });
     }, true),
     axis = r.p(x, 0, z);
   m.place(stair, x, 0, z);

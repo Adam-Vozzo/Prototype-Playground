@@ -4,8 +4,8 @@ import type { Lives, Room } from '../../types';
 import { made } from '../../../fauna/fauna';
 import { person, scene } from '../../../story';
 import { boss, bosses, type BossId } from '../../../bosses';
-import { deco } from '../../kits/common';
-import { bobbin, hue, threads } from '../../kits/creel';
+import { beam, deco, turned } from '../../kits/common';
+import { hue, threads } from '../../kits/creel';
 import { cage, conveyor, furnish, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
 import { basket, feathers, handle, many, queue, sleepers } from './crowds';
 import { BELTS, BELT_WIDE, CAGE, ROADS, THREADS, WEB, WHEEL } from './sites';
@@ -40,9 +40,17 @@ const lives: Lives = {
     furnish(r);
     for (const q of BELTS) conveyor(r, q, BELT_WIDE, 2.2, 0xe6ddca);
     // The wheel that drives them, and what they have dropped into the hopper.
-    const wheel = r.m.part(() => bobbin(r.m, 0, -0.3, 0, 0.6, { wide: 3.4, tint: 0xe6ddca, n: 14, solid: false })),
-      q = r.mark('wheel'),
-      at = q.at;
+    const wheel = r.m.part(() => {
+      const iron = deco({ tex: 'iron', tint: 0x71604a }), oak = deco({ tex: 'beech', tint: 0xb17b48 });
+      // Local y is the axle. Leave daylight between the spokes and turn the rim with them.
+      for (let i = 0; i < 16; i++) {
+        const a = i * Math.PI / 8, b = a + Math.PI / 8;
+        beam(r.m, [1.88 * Math.sin(a), 0, 1.88 * Math.cos(a)], [1.88 * Math.sin(b), 0, 1.88 * Math.cos(b)], 0.34, 0.54, oak);
+        if (i % 2 === 0) beam(r.m, [0, 0, 0], [1.84 * Math.sin(a), 0, 1.84 * Math.cos(a)], 0.21, 0.34, oak);
+      }
+      turned(r.m, 0, -0.34, 0, [[0, 0.4], [0.12, 0.52], [0.56, 0.52], [0.68, 0.4]], 12, iron);
+      turned(r.m, 0, -0.18, 0, [[0, 2.065], [0.36, 2.065]], 16, iron, { caps: false });
+    }), at = r.mark('wheel').at;
     r.m.place(wheel, 0, 0, 0);
     wheel.node.position.copy(at);
     wheel.node.rotation.order = 'YZX';
