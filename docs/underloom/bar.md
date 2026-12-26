@@ -12,6 +12,14 @@ Never write "done" for the first two. Fewer rooms that sing are worth more than 
 
 ## 1. The picture
 
+**The look, chosen by the owner on 26 December from [side by sides](score/look/side-by-side.jpg): "Soft, with loud accents."** Judge every picture beside the left column of that sheet, not against a list. Those are their words; what follows is how the last lead reads them, to be corrected by the first frames you show them:
+
+- **Soft is the world.** The town's way: quiet sheets, one family of colour to a view, haze with depth in it, warm lamps. Walls, ground, roofs and everything far are soft, in every region.
+- **Loud is an event.** Strong patchwork, stripes and full colour only on what is made of cloth and deserves a look: a wall of the Heap, banners and awnings, somebody's coat, a great creature, a feast day, a corner of Mothwood. One such thing in a view, never on the far country, and never beside another.
+- **A loud thing says "look here"**, so it stands where the way goes, or where there's something to find. If it would be as good in grey, it isn't an accent, it's noise.
+- **Yellow is the scarf, warm white the lamps, red danger.** Loud cloth keeps clear of these three where they are needed to read a room.
+- **Soft isn't brown porridge.** It needs a real source of light in every room and three clear groups of dark, middle and bright. Most roofed rooms are missing the first: `r.daylight()`.
+
 **Three composed pictures for every region**: the arrival, the heart, the look back. Each belongs to a spot on the route and to the game's own camera behind the hero. A view that needs a special camera doesn't count.
 
 What a composed picture has:
