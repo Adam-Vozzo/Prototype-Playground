@@ -6,7 +6,7 @@
  * 32 x 28 x 32. The grate is the middle 8 metres; galleries at 7, 15 and 22.
  */
 import type { Shape } from '../../types';
-import { colonnade, pale, paving, stone } from './bones';
+import { blind, colonnade, pale, paving, stone } from './bones';
 import { along, c, d, flight, portal, rail, shade, shelf, tap, tau, type Coat, type P } from './cellar';
 import { arcade, blend, flat, shapes, steam, type Tone } from './steam';
 import { arches } from './top';
@@ -115,19 +115,7 @@ export const ventfoot: Shape = (m, r) => {
   colonnade(m, r, 'w', { at: [2.5, 6.6, 10.8, 15], base: (u) => Math.min(15.01, Math.max(7.01, 7.01 + ((12.2 - u) / 15.2) * 8)), tone, far: far.w, high: 3 });
   colonnade(m, r, 's', { at: [-15, -10.7, -6.4, -2.1, 2.2, 6.5], base: (u) => Math.min(22, Math.max(15, 22 - ((u + 6.6) / 13.6) * 7)), tone, far: far.s, high: 2.75 });
   // Under the first flight they keep the rakes: three blind arches, the last one low.
-  along(m, r, 'n', () => {
-    for (const [x, R, y] of [[-0.6, 1.5, 3.6], [3.4, 1.3, 1.9], [6.9, 0.8, 1]] as const) {
-      const p = (a: number, q: number, z: number): P => [x - Math.cos(a) * q, y + Math.sin(a) * q, 3.16 + z],
-        k: Coat = { ...stone, tint: 0xb4b9b4, solid: false, cell: 99, foot: 0 };
-      m.quad([x - R, 0, 3.17], [x + R, 0, 3.17], [x + R, y, 3.17], [x - R, y, 3.17], { ...k, tint: 0x6b6f72 });
-      m.poly(Array.from({ length: 9 }, (_, i) => p(Math.PI - (i / 8) * Math.PI, R, 0.01)), { ...k, tint: 0x6b6f72 });
-      for (const s of [-1, 1]) m.box(x + s * (R + 0.15), 0, 3.22, 0.3, y, 0.14, k, 'bnt');
-      for (let i = 0; i < 8; i++) {
-        const [a, e] = [(i / 8) * Math.PI, ((i + 1) / 8) * Math.PI];
-        m.quad(p(e, R, 0.13), p(e, R + 0.3, 0.13), p(a, R + 0.3, 0.13), p(a, R, 0.13), { ...k, tint: shade(k.tint!, 0.94 + (i % 3) * 0.05) });
-      }
-    }
-  });
+  along(m, r, 'n', () => blind(m, [[-0.6, 1.5, 3.6], [3.4, 1.3, 1.9], [6.9, 0.8, 1]], 3.16));
 
   /* Light: white from above, red from below, and nothing from the sides. */
   m.lamp(0, 24, 0, 0xf0f2fa, 34, 3.4);

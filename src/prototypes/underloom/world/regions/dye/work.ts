@@ -150,18 +150,18 @@ export function waxWork(m: Mason, r: ShapeKit) {
 /** The Red Room: everything hangs high or stands by the walls, because of what goes on in the middle. */
 export function redWork(m: Mason, r: ShapeKit) {
   const low = drained(r);
-  for (const [x, z, long, w] of [[-10, -4, 6.4, 3], [-10, 6, 5.4, 2.4], [6, -6, 5.8, 3], [6, 7, 7, 2.4], [-2, 13, 6, 3.4], [-2, -13, 5.2, 2.8]] as const) d.bolt(m, x, 16.4, z, w, long, { dye: 'red', yaw: x === -2 ? 0 : Math.PI / 2, tint: low ? 0xd8c8b8 : shade(d.dyes.red.cloth, 0.8 + (long % 1) * 0.4), wet: true, back: long * 0.7 });
+  for (const [x, z, long, w] of [[-10, -4, 6.4, 3], [-10, 6, 5.4, 2.4], [6, -6, 5.8, 3], [6, 7, 7, 2.4], [-2, 13, 6, 3.4], [-2, -13, 5.2, 2.8]] as const) d.bolt(m, x, 16.4, z, w, long, { dye: 'red', yaw: x === -2 ? 0 : Math.PI / 2, tint: low ? 0xe4dccf : shade(0x4c1a20, 0.8 + (long % 1) * 0.4), wet: true, back: long * 0.7 });
   // Aprons on pegs, one for each of the prentices she used to have, and one peg lower than the rest.
   along(m, r, 'e', () => {
     for (let i = 0; i < 9; i++) {
       const x = -8 + i * 1.6,
         y = i === 8 ? 1.5 : 2.3;
       m.bar([x, y, 0], [x, y + 0.08, 0.2], 0.03, pole, 5);
-      if (i !== 8) m.quad([x - 0.36, y - 1.3, 0.14], [x + 0.36, y - 1.3, 0.14], [x + 0.2, y, 0.12], [x - 0.2, y, 0.12], deco({ tint: shade(0x8c4038, 0.8 + (i % 3) * 0.16), double: true }));
+      if (i !== 8) m.quad([x - 0.36, y - 1.3, 0.14], [x + 0.36, y - 1.3, 0.14], [x + 0.2, y, 0.12], [x - 0.2, y, 0.12], deco({ tint: shade(low ? 0xd4ccc0 : 0x3c161a, 0.8 + (i % 3) * 0.16), double: true }));
     }
   });
   tools(m, -10, 0, 21.35, Math.PI, ['ladle', 'ladle', 'broom', 'ladle', 'broom'], 4);
-  bench(m, 3, 0, 20.2, 0, 4, 0x8a5a4c);
+  bench(m, 3, 0, 20.2, 0, 4, low ? 0x8c8680 : 0x5a3a38);
   d.jars(m, r, 12, 0, 21, 4, { yaw: Math.PI, rows: 3, dyes: ['red'] });
   c.clutter(m, 19.8, 0, 16, -1.57, ['bucket', 'reel', 'bucket'], { n: 4 });
 }

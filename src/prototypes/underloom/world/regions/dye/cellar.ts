@@ -130,7 +130,10 @@ export function roof(m: Mason, r: Kit, spring: number, o: { crown?: number; hole
         if (!gone(i, j + 1)) up([e, 0, s], [a, 0, s]);
         continue;
       }
-      m.quad([a, H(a, n), n], [e, H(e, n), n], [e, H(e, s), s], [a, H(a, s), s], { ...coat, tint: shade(coat.tint!, 0.92 + (((i * 7 + j * 3) % 5) / 5) * 0.16), ...o.paint?.((a + e) / 2, H((a + e) / 2, (n + s) / 2), (n + s) / 2) }, [[a, n], [e, n], [e, s], [a, s]].map(([p, q]) => [p / 2, q / 2] as [number, number]));
+      // Where it comes down on a pier it is a wall, and its bricks lie like a wall's.
+      const sx = Math.abs(H(e, (n + s) / 2) - H(a, (n + s) / 2)) / (e - a),
+        sz = Math.abs(H((a + e) / 2, s) - H((a + e) / 2, n)) / (s - n);
+      m.quad([a, H(a, n), n], [e, H(e, n), n], [e, H(e, s), s], [a, H(a, s), s], { ...coat, tint: shade(coat.tint!, 0.92 + (((i * 7 + j * 3) % 5) / 5) * 0.16), ...o.paint?.((a + e) / 2, H((a + e) / 2, (n + s) / 2), (n + s) / 2) }, [[a, n], [e, n], [e, s], [a, s]].map(([p, q]) => (Math.max(sx, sz) < 0.9 ? [p / 2, q / 2] : [(sx > sz ? q : p) / 2, H(p, q) / 2]) as [number, number]));
     }
   // Ribs across each bay, where the vaults meet.
   if (o.ribs ?? true) for (const cx of lines(X + BAY / 2, r.w / 2 + BAY)) for (const cz of lines(Z + BAY / 2, r.d / 2 + BAY)) for (const s of [1, -1]) {

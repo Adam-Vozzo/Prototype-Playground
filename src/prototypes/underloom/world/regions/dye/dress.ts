@@ -14,22 +14,25 @@ export const gutters: [Dye, P[]][] = [
   ['yellow', [[19.6, 0, 8.6], [15.6, 0, 3.6]]],
   ['blue', [[17, 0, -19.4], [17, 0, -8], [14.4, 0, -0.2]]],
 ];
+/** The three of them, clean, as they are for as long as nobody lets them meet. */
+export const RIBBON: Record<Dye, number> = { red: 0xe23a28, yellow: 0xf0b020, blue: 0x2f7cff };
+/** And what they come to: every colour there is, on its way out. */
+export const PLUM = 0xa83a5e;
 export function mixingDress(m: Mason, r: ShapeKit) {
   const low = drained(r);
   for (const [dye, pts] of gutters) {
-    d.gutter(m, r, pts, 0.9, { dye, lit: 0, kerb: 0.1 });
+    d.gutter(m, r, pts, 0.6, { dye, lit: 0, kerb: 0.1, tint: low ? 0x3c383c : RIBBON[dye], stone: 0xb4b9b4 });
     if (!low) m.lamp(pts[1][0], 0.8, pts[1][2], d.dyes[dye].glow, 8, 1.1);
     // A pipe down to it from the channel overhead.
     const [x, , z] = pts[0],
       top = { red: 12.6, yellow: 17, blue: 6.9 }[dye],
       from: P = { red: [6, top, 13.6] as P, yellow: [19.6, top, 6.4] as P, blue: [17, top, -21] as P }[dye];
-    d.pipe(m, [from, [x, top - 1.2, z], [x, 0.5, z]], 0.2, { tint: 0xc8a070, valve: 1, drip: low ? undefined : dye });
+    d.pipe(m, [from, [x, top - 1.2, z], [x, 0.5, z]], 0.2, { tint: 0xb0aca2, valve: 1, drip: low ? undefined : dye });
   }
   // The drain, with a kerb a cart could go over, and what it all comes out as.
-  c.turned(m, 14, 0, 2, [[0, 2.5], [0.14, 2.4], [0.16, 1.9], [0.02, 1.8]], 16, { tex: 'slab', tint: 0x9c9088, solid: 'stone', cell: 3, foot: 0 }, { caps: false });
-  m.quad([12.2, 0.052, 3.8], [15.8, 0.052, 3.8], [15.8, 0.052, 0.2], [12.2, 0.052, 0.2], { tint: low ? 0x3a302c : 0x8a4e3a, glow: low ? 0 : 0.5, cell: 3, solid: 'grate' });
-  for (let i = -4; i <= 4; i++) m.box(14 + i * 0.4, 0.07, 2, 0.12, 0.09, 3.4 - Math.abs(i) * 0.32, deco(iron), 'b');
-  if (!low) m.lamp(14, 0.9, 2, 0xc88a5c, 8, 1.2);
+  c.turned(m, 14, 0, 2, [[0, 2.7], [0.14, 2.55], [0.16, 1.95], [0.02, 1.85]], 24, { tex: 'slab', tint: 0xc8ccc6, solid: 'stone', cell: 2, foot: 0 }, { caps: false });
+  m.poly(Array.from({ length: 24 }, (_, i): P => [14 + Math.sin((i / 24) * tau) * 1.86, 0.052, 2 + Math.cos((i / 24) * tau) * 1.86]), { tint: low ? 0x2c2428 : PLUM, glow: low ? 0.2 : 1, cell: 3, solid: 'grate' });
+  for (let i = -4; i <= 4; i++) m.box(14 + i * 0.4, 0.07, 2, 0.1, 0.07, 2 * Math.sqrt(1.84 ** 2 - (i * 0.4) ** 2), deco(iron), 'bns');
   // Stirring: a shaft along the rim of the vat, off the steam main, and three paddles as long as a mast.
   const shaft: Coat = { ...iron, solid: 'metal' };
   for (const z of [-15, 1, 16.5]) {
@@ -49,7 +52,7 @@ export function mixingDress(m: Mason, r: ShapeKit) {
   c.clutter(m, 20.6, 0, 8.4, 2.2, ['bucket', 'reel', 'jar', 'bucket'], { n: 4 });
   c.clutter(m, 2, 0, -4.4, 1.57, ['bucket', 'reel', 'bucket'], { n: 3 });
   // Hung to drip over the gallery's rail, out of everybody's way.
-  for (const [z, dye, long] of [[-15.4, 'blue', 7], [-12.6, 'red', 9], [9.4, 'yellow', 6], [12.6, 'red', 8]] as const) d.bolt(m, 22.6, z < 0 ? 22 : 14.6, z, 2.4, long, { dye, yaw: Math.PI / 2, wet: true, back: long * 0.6, pole: false });
+  for (const [z, dye, long] of [[-15.4, 'blue', 7], [-12.6, 'red', 9], [9.4, 'yellow', 6], [12.6, 'red', 8]] as const) d.bolt(m, 22.6, z < 0 ? 22 : 14.6, z, 2.4, long, { tint: dye === 'red' ? 0xf0e9da : 0xdcd6c8, yaw: Math.PI / 2, wet: true, back: long * 0.6, pole: false });
   for (const [z0, z1, y] of [[-17, -11, 22], [8, 14, 14.6]] as const) m.bar([22.6, y, z0], [22.6, y, z1], 0.1, { ...d.bears.wood, cell: 4 }, 6);
   for (const [y, z] of [[22, -17], [22, -11], [14.6, 8], [14.6, 14]] as const) m.bar([22.6, y, z], [24.4, y + 1.2, z], 0.07, iron, 5);
 }

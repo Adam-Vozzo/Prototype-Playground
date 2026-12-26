@@ -88,6 +88,22 @@ export function colonnade(m: Mason, r: Kit, side: Side, o: Colonnade) {
   });
 }
 
+/** Arches in a wall with nothing behind them, `[middle, half its width, where it springs]`, on a face at `z` in the frame one is in: so that no wall is only a wall. */
+export function blind(m: Mason, at: readonly (readonly [x: number, R: number, y: number])[], z: number, o: { tint?: number; dark?: number } = {}) {
+  const k: Coat = { ...raw, tint: o.tint ?? 0xb4b9b4, solid: false, cell: 99, foot: 0, glow: 0.05 },
+    deep: Coat = { ...k, tint: o.dark ?? 0x6b6f72 };
+  for (const [x, R, y] of at) {
+    const p = (a: number, q: number, out: number): P => [x - Math.cos(a) * q, y + Math.sin(a) * q, z + out];
+    m.quad([x - R, 0, z + 0.01], [x + R, 0, z + 0.01], [x + R, y, z + 0.01], [x - R, y, z + 0.01], deep);
+    m.poly(Array.from({ length: 9 }, (_, i) => p(Math.PI - (i / 8) * Math.PI, R, 0.01)), deep);
+    for (const s of [-1, 1]) m.box(x + s * (R + 0.15), 0, z + 0.06, 0.3, y, 0.14, k, 'bnt');
+    for (let i = 0; i < 8; i++) {
+      const [a, e] = [(i / 8) * Math.PI, ((i + 1) / 8) * Math.PI];
+      m.quad(p(e, R, 0.13), p(e, R + 0.3, 0.13), p(a, R + 0.3, 0.13), p(a, R, 0.13), { ...k, tint: shade(k.tint!, 0.94 + (i % 3) * 0.05) });
+    }
+  }
+}
+
 /** One curve over the whole room, along x or along z, from `spring` on both walls to `crown`, with ribs under it. */
 export function barrel(m: Mason, r: Kit, tone: Tone, o: { along: 'x' | 'z'; spring: number; crown: number; ribs: number[]; each?: number; n?: number; far?: number; tint?: number }) {
   const [long, half] = o.along === 'x' ? [r.w / 2 - 0.6, r.d / 2 - 0.6] : [r.d / 2 - 0.6, r.w / 2 - 0.6],
