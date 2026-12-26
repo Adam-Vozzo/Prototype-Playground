@@ -401,13 +401,13 @@ export function makeCamera(game: Game): Rigging {
       if (lower) r.pitch += (REST - r.pitch) * damp(3.4, dt);
       const tip = fall * 0.3 * (1 - lock) + (p.move === 'glide' ? 0.08 : 0) - hang * 0.2 + lying * 0.42 - dread * 0.05 - climb * 0.26 - scale * 0.24;
       let pitch = clamp(r.pitch + tip, -1.05, 1.35);
-      // Off one wall and at the camera, which has the other at its back: it goes up over them, and down again once there is room. It never turns for this.
+      // Off one wall and at the camera, which has the other at its back: it goes up over them, and down again once there is room. It never turns for this, and never does it for a plain jump, only for somebody climbing.
       // A mouse that moves has it at once: all of it stays as far up as it is, and what they do is added, until they are off the walls.
       const left = turned || theirs;
       if (!left) {
         const calmly = p.grounded || !!foe || !!friend || p.aiming,
           nearing = calmly ? 0 : Math.max(0, -p.vel.x * Math.sin(r.yaw) - p.vel.z * Math.cos(r.yaw)),
-          want = !calmly && (offWall < 0.9 || nearing > 1) ? 1 - T.MathUtils.smoothstep(room(r.yaw, 0, 2.4) - nearing * 0.16, 0.5 * size, 1.5 * size) : 0;
+          want = !calmly && offWall < 0.9 ? 1 - T.MathUtils.smoothstep(room(r.yaw, 0, 2.4) - nearing * 0.16, 0.5 * size, 1.5 * size) : 0;
         lift += (want - lift) * damp(want > lift ? 16 : 6, dt);
         tilt = Math.max(0, 1.15 - pitch) * lift;
       }
