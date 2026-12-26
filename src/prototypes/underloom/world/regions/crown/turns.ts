@@ -123,7 +123,7 @@ export function arbor(m: Mason, r: Kit, id: string, o: { cloth?: number; lash?: 
     for (let j = 0; j < M; j++)
       for (let i = 0; i < N; i++) {
         const [u0, u1, v0, v1] = [i / N, (i + 1) / N, j / M, (j + 1) / M];
-        m.quad(f(u0, v1), f(u1, v1), f(u1, v0), f(u0, v0), { tex: 'cloth', tint: o.cloth ?? 0xd8503c, solid: false, double: true, cell: 99 });
+        m.quad(f(u0, v1), f(u1, v1), f(u1, v0), f(u0, v0), { tex: 'awning', tint: o.cloth ?? 0xd8503c, solid: false, double: true, cell: 99 });
       }
     for (const s of [-1, 1]) m.bar([s * (w + 1), low, 2.1], f(s > 0 ? 1 : 0, 1), 0.06, wood, 4);
     m.zone('shelter', 0, 0, 1, q.wide + 2, h + 1, 2);

@@ -11,7 +11,7 @@
  *   97     the crow's nest; the hen; a plank with boots on it
  */
 import { laced } from '../../../player/holds';
-import { beam, c, chance, copper, dark, deco, flight, iron, k, plank, ring, tube, turned, type Coat, type Kit, type Mason, type P } from './roof';
+import { beam, c, chance, copper, dark, deco, flight, iron, k, plank, ring, shade, tube, turned, type Coat, type Kit, type Mason, type P } from './roof';
 import { drape } from '../../kits/line';
 import { arbor, rope, round, way } from './turns';
 
@@ -52,7 +52,7 @@ function yard(m: Mason, e: P, o: { back?: number; sail?: [number, number]; r?: n
     r = o.r ?? 0.34;
   m.bar(at(0), at(l), r, spar, 8, r * 0.55);
   if (o.back) m.bar(at(0), at(-o.back), r, spar, 8, r * 0.5);
-  lashing(m, at(-thick(e[1]) - 0.7), at(-thick(e[1]) + 0.1), r + 0.14, 2);
+  if (o.back) lashing(m, at(-thick(e[1]) - 0.7), at(-thick(e[1]) + 0.1), r + 0.14, 2);
   lashing(m, at(thick(e[1]) - 0.1), at(thick(e[1]) + 0.8), r + 0.14, 2);
   // And it is braced from below, against the mast.
   m.bar([dx * thick(e[1] - 4), e[1] - 4.4, dz * thick(e[1] - 4)], at(Math.min(l * 0.55, 6.4), 0.2), 0.16, { ...shade_, cell: 99 }, 6);
@@ -143,7 +143,7 @@ function screens(m: Mason, x: number, z: number, y0: number, y1: number, yaw = 0
       const h = y1 - y0 + (s < 0 ? 0 : 1.4),
         X = s * (g / 2 + 0.2),
         n = Math.round(h / 4);
-      m.box(X, y0, 0, 0.36, h, w, { ...cloth, tint: 0xd8c4a0, cell: 3, uv: 1.4, solid: 'wood' });
+      m.box(X, y0, 0, 0.36, h, w, { ...cloth, tint: 0xe4d2b0, glow: 0.14, cell: 3, uv: 1.4, solid: 'wood' });
       for (const e of [-1, 1]) m.bar([X, y0 - 0.6, e * (w / 2 + 0.06)], [X, y0 + h + 0.5, e * (w / 2 + 0.06)], 0.24, { ...spar, cell: 99, solid: false }, 7, 0.2);
       // Its back is battened, and every batten is tied.
       for (let i = 0; i <= n; i++) {
@@ -250,7 +250,6 @@ function hoop(m: Mason, x: number, y: number, z: number, R: number) {
     // Laced to it, all round.
     m.bar(at(p, R - 0.34, 0.03), at(p + 0.08, R + 0.12, 0.13), 0.04, knot, 4);
   }
-  m.bar(at(0, 0.5, -0.12), at(Math.PI, 0.5, -0.12), 0.02, knot, 3);
   tube(m, Array.from({ length: n + 1 }, (_, i) => at((i / n) * 2 * Math.PI, R + 0.12, 0)), 0.17, { ...spar, cell: 99, tint: 0xf0644a }, { n: 7, caps: false });
   const l = Math.hypot(x, z),
     toward = Math.atan2(z, -x);
@@ -264,7 +263,7 @@ function hoop(m: Mason, x: number, y: number, z: number, R: number) {
 }
 /** She sits. Larger than a barn, copper, and a hen: everybody down there has been told she was a cock. */
 function hen(m: Mason, x: number, y: number, z: number) {
-  const coat = (tint: number): Coat => ({ ...copper, tint, cell: 3, solid: 'metal' });
+  const coat = (tint: number): Coat => ({ ...copper, tint: shade(tint, 1.25), glow: 0.12, cell: 3, solid: 'metal' });
   m.at(x, y, z, 0, () => {
     // Body, neck and head, tail; beak to the east.
     turned(m, -0.6, 0, 0, [[0, 1.6], [1, 3], [2.6, 3.4], [4, 2.6], [4.9, 0.8]], 10, coat(0xa8ccb8));

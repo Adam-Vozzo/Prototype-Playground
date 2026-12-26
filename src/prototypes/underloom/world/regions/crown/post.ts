@@ -17,7 +17,7 @@ const X = 2,
   RED = 0xd0402c,
   red: Coat = { tex: 'twist', tint: RED, solid: false, uv: 0.5, glow: 0.12 },
   bark: Coat = { ...timber, tint: 0xb88468, cell: 4 },
-  heart: Coat = { ...dark, tint: 0x7a4c3a },
+  heart: Coat = { ...dark, tint: 0xa06a54 },
   steps: Coat = { ...duck, tint: 0xd8b494 },
   /** Its thickness, by height. */
   ROWS: [number, number][] = [[-0.6, 4.3], [0.6, 3.75], [2, 3.4], [5, 3.15], [14, 2.95], [28, 2.75], [42, 2.55], [51, 2.4]],
@@ -136,7 +136,7 @@ export function arch(m: Mason, r: Kit) {
   for (const z of [11.4, 20]) beam(m, [-23, -0.46, z], [21.6, -0.46, z], 0.8, 0.84, { ...dark, solid: 'wood' });
   // Its two ends have a sill one feels before one is over it.
   for (const x of [-21.9, 20.5]) beam(m, [x, 0.12, 9.1], [x, 0.12, 21.8], 0.4, 0.5, bark);
-  for (const [x0, x1] of [[-21.8, -9.4], [13.4, 20.4]]) beam(m, [x0, 0.1, 9.05], [x1, 0.1, 9.05], 0.36, 0.44, bark);
+  for (const [x0, x1] of [[-21.8, -17.2], [13.4, 20.4]]) beam(m, [x0, 0.1, 9.05], [x1, 0.1, 9.05], 0.36, 0.44, bark);
   // North: the mill's own wall, bay by bay lower to the west. The storm door stands in the last one that is whole.
   const bay = (x: number, w: number, h: number, gap: number, high: number) => m.arch(x, 0, -21.7, w, h, gap, high, 0.6, { ...wall, tint: 0xb4aaa6 }, 7);
   bay(23.3, 5, 25.3, 3, 21);
@@ -175,7 +175,7 @@ export function arch(m: Mason, r: Kit) {
   }
   for (const id of ['kr-3', 'kr-5', 'kr-6']) arbor(m, r, id, { lash: RED });
   // The air that goes up, out of the mill, through a grating; and all its warmth with it.
-  slab(m, -17, -5.4, -9.4, 5, 0.1, { ...lead, tint: 0x8a7468 }, { open: 'nesw', thick: 0.2 });
+  slab(m, -17, -5.4, -9.4, 8.96, 0.1, { ...lead, tint: 0x8a7468 }, { open: 'nesw', thick: 0.2 });
   for (let i = 0; i < 8; i++) beam(m, [-16.4 + i * 0.86, 0.13, -4.2], [-16.4 + i * 0.86, 0.13, 3.8], 0.3, 0.04, deco({ tint: 0xff9a4a, glow: 0.75 }));
   m.lamp(-13, 1.6, 0, 0xff9850, 11, 1.6);
   m.zone('updraft', -13, 0.4, 0, 6, 43, 7, { force: 32 });

@@ -152,8 +152,9 @@ export function gutters(m: Mason, r: Kit) {
     const [p, q] = [skirt[j][0], skirt[j][1]];
     tube(m, [[q[0] + 1.6, q[1] - 0.4, q[2]], [q[0], q[1] - 0.42, q[2]], [p[0] - 0.12, p[1] - 0.2, p[2]], [p[0] - 0.3, p[1] + 0.5, p[2] + 0.4]], (t) => 0.17 - 0.13 * t, { ...pale, solid: false }, { n: 5 });
   }
-  for (const [z, x] of [[-22, 12.2], [-14, 13.4]] as const) beam(m, [6.3, y((z + 28.7) / 22.4) - (z < -18 ? 1.6 : 3.4), z < -18 ? -27.4 : -15.8], [x + 2, y((z + 28.7) / 22.4) - 0.5, z], 0.34, 0.4, deco(dark));
-  beam(m, [6.4, 0.5, -28], [16, 1.6, -24], 0.4, 0.44, deco(dark));
+  beam(m, [6.4, -0.1, -28], [19.4, -0.1, -27.3], 0.4, 0.4, deco(dark));
+  beam(m, [6, 2.9, -16], [18, 4.5, -17], 0.36, 0.4, deco(dark));
+  beam(m, [6, 6, -4.2], [18, 9.3, -7.7], 0.36, 0.4, deco(dark));
   k.dormer(m, r, 13.6, 3.9, -19.8, 2.8, { deep: 5, yaw: Math.PI });
   k.stackpots(m, 19, 7, -13, 5, { deep: 3, yaw: W });
   deck(m, 10.6, -6.6, 19.6, -0.8, 11.6, { coat: boards });
@@ -186,7 +187,7 @@ export function gutters(m: Mason, r: Kit) {
     const t = i / 24,
       a = 2.6 + t * 2 * Math.PI * 1.75,
       q = 1.35 - 0.35 * t + 2.2 * Math.max(0, 0.16 - t) * 6 + 1.6 * Math.max(0, t - 0.86) * 7;
-    return [6 + Math.cos(a) * q, 22.5 + t * 6.2, 20 - Math.sin(a) * q];
+    return [6 + Math.cos(a) * q, 22.5 + t * 6.2 - 14 * Math.max(0, 0.12 - t), 20 - Math.sin(a) * q];
   });
   tube(m, tail, (t) => 0.42 * (1 - t) + 0.09, { ...green, cell: 99, solid: 'metal' }, { n: 8 });
   for (let i = 2; i < 23; i += 2) {
