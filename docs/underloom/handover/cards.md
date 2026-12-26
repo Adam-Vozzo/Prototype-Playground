@@ -37,6 +37,13 @@ Also: plan `world/plan/cards.ts`, sizes `world/plan/places.ts`, pieces `world/ki
 - Whoever moves a door or a great drawer: `missing` keeps clear of both by itself.
 - The ladder and the four drawers on the first gallery are solid and leave two metres to the rail.
 
+## The Press's hammers, 27 December
+
+- **Where hammers go when they are worn**: eight on a brass bar on brackets along the side of the stair, each larger than the last (`WORN`, `hammer` in `works.ts`), seen under the last stamp whenever that is up. A head across the end of a stick, wood, red felt, thick pale felt round the nose with the grooves of three strings. The fifth is gone: a bare shank, its glued end, a rag of red.
+- The lowest hangs at 2.35 m, over the aisle one walks to the stair. Every head has a clip, so the camera goes round it.
+- The lamp that lit the stair's side stands further off now, and that side is lit in cells of 0.8 m (`cell` of `climb`): with 3 m every head threw a black stripe down to the floor.
+- From the stair itself one sees only the bar, like a rail. From the gallery nothing.
+
 ## The Reader and the way out, 26 December
 
 - **Last Card**. Look through ca-14 from the Index. The lamp picks out the turn in the runner and the brass stair nosings. From the other balcony the scissors stand against the card above Unpick.
