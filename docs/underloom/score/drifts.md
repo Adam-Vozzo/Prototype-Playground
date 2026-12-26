@@ -108,29 +108,29 @@ Somebody has tied a thread of red wool to a desk in the Mill and gone looking fo
 - **Question**: who has gone down there on a piece of wool? **Steps**: along the desks, or straight over the edge and on to the heap.
 - **Turn**: on the heap, looking back up. **Rest**: the one desk with its lamp lit. **Leave**: under the feeder's roller, on one's stomach.
 The thread goes out by a pane that isn't there, down the pendulum and over the heap to the feeder. Downstairs lint lies everywhere but where people walk.
-*Weak*: from the vent's door one sees posts first.
+From the vent's door the bob shines under the stair, between two posts.
 
 ### 8. The Drums
 **Is**: three drums, still turning. **Doors**: dr-7 (y 14), dr-8 (y 8), dr-warm (y 0).
 **Big moves**: no rail any more: the first drum is simply there, over a kerb, with the thread wound round it. The whole north end is glass and there is a strip of it along both sides under the roof, so the way on is the lightest thing. The second and third drum are white with fleece.
 - **Enter**: a wall that moves. **Question**: does one go under it or over? **Steps**: under the first, over the second, and stand on the third: it carries one.
 - **Turn**: the top of the third, for a second, with everything in sight. **Rest**: the warm bank by dr-warm. **Leave**: down past the cans to a shutter.
-*After the Carder*: the drums stand, and somebody has put a stair over them.
-*Weak*: after the Carder, by day, it is an even light and a bit flat.
+*After the Carder*: the drums stand, somebody has put a stair over them, and a low sun lies along the decks in long panes.
 
 ### 12. The Needle Room
 **Is**: a cloakroom nobody came back to. **Doors**: dr-8, dr-9 (both on the floor, with the board between them).
 **Big moves**: coats in five colours, in rows, each row under its own lamps; a board of cork 7 m high right across, with the thread pinned from notice to notice up it, and a lamp at the top.
 - **Enter**: thread, notices, coats. **Question**: why does nobody fetch them? **Steps**: along a row; up the board: pin, shelf, pin.
-- **Turn**: the paste shelf half way, with the whole room below. **Rest**: a bench. **Leave**: over the top, by the lamp, and down behind.
+- **Turn**: the paste shelf half way, with the whole room below. **Rest**: a bench. **Leave**: over the top, by the lamp, and down behind, by the shop's crates.
 *Weak*: from the door the coats are far off.
 
 ### 10. The Picker Hall
 **Is**: six trees of cork, 45 m high, in a well of late light. **Doors**: dr-9 (y 0), dr-10 (y 10), dr-13 (y 30).
 **Big moves**: hoops on the pillars, so that one can count how high they are; warm windows south, all the way up; the thread straight ahead to the nearest pillar, twice round it, over one's head to the next, and up that to a lamp. What is left of the first floor sticks out of the east wall in five pieces, and a stair goes up across the south windows to the loft: the long way, a run and a jump at a time.
 - **Enter**: low, in the drift, with the windows behind the trunks. **Question**: how far up? **Steps**: round the pillar with the thread, two rests on it.
-- **Turn**: on the upper rest, when the lamp by the door comes level. **Rest**: the same. **Leave**: a hum behind the door.
-*Weak*: from the loft's door one looks at a pillar and a wall.
+- **The last of it is glass, not cork**: by the way up there is a window as wide as three, and two sills in it, a stretch apart. In the Needle Room one climbs a wall of paper by lamplight; here one stands black against the evening.
+- **Turn**: on the upper sill, when the lamp by the door comes level. **Rest**: the lower. **Leave**: a hum behind the door.
+From the loft's door: a landing with a rail, a lamp at the head of the stair, and the drop.
 
 ### 11. The Blow Room
 **Is**: where it all comes from. **Doors**: dr-10, dr-11 (let go when it is over).
@@ -138,7 +138,7 @@ The thread goes out by a pane that isn't there, down the pendulum and over the h
 - **Enter**: rolls, thread, no room to swing anything. **Question**: what makes a floor that clean? **Steps**: along the thread, slower. **Turn**: past the lamp.
 - **The fight**: on the swept floor; the grooves show how far the arms reach. The lint round it is the edge.
 - **Rest**: after. The fan runs down, and for the first time one hears the room. **Leave**: by dr-11.
-*Weak*: with the wind stopped it is a big grey hall again, by day.
+*After the Carder*: the fan's shadow lies across the swept floor, and the machine's in it.
 
 ## The rest of the house: 3, 13, 14, 15
 
@@ -155,7 +155,8 @@ Four rooms round the edge of the works, each with one thing in it that none of t
 **Big moves**: roving hung up to air along both walls, 37 m from rail to floor, in folds; a breach in the west wall as high as a church, with nothing in it but light; the road of fleece going straight at it.
 - **Enter**: on to the road. **Question**: what is up there? **Steps**: up, slower than one thinks. **Turn**: past the drive wheel, when the breach is bigger than the walls. **Rest**: the sill, where the ropes go out. **Leave**: by the gallery to Wray's hatch.
 From the Creel's door one comes in underneath: a can on its side as high as a door, its roving in loops on the snow, and a trodden way to the road's foot with a lamp on it.
-*Weak*: that door is still mostly snow and posts, and one sees neither the road's top nor the light.
+One end of the roving has been drawn off to a lamp at the road's foot.
+*Weak*: from that door one sees neither the lamp nor the light.
 
 ### 14. The Sorting Loft
 **Is**: one cabinet, wound up like a snail, with everything in it that ever got lost. **Doors**: dr-13. `works.ts`.

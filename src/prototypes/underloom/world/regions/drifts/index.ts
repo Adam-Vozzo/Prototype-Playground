@@ -9,7 +9,7 @@ import type { Lives, Room } from '../../types';
 import { lintWall } from '../thrums/lintwall';
 import { weather } from './air';
 import { dark } from './mill';
-import { fanning, handle, herding, lid, roving, sixth, spots, torn, turning } from './moving';
+import { closing, fanning, handle, herding, lid, roving, sixth, spots, torn, turning } from './moving';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
@@ -152,6 +152,7 @@ const lives: Lives = {
   },
   async whiteout(r) {
     fires(r);
+    closing(r);
     torn(r);
     r.item('dr-page-white', r.mark('sitter').at);
     // The forty-first post's lamp. Once it burns it stays lit, and the white has a warm place in it.

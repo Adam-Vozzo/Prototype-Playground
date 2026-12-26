@@ -460,7 +460,9 @@ const ermineden: Shape = (m, r) => {
   flight(m, low ? [19.9, 0, 9.6] : [19.9, 2.4, 6.4], [19.9, 8.4, -1.6], 2, { rail: 'l' });
   gallery(m, [19.9, 8.4, -1.5], [19.9, 8.4, -21.2], 2.6, { hold: 'right', rail: 'l', gaps: [[7, 10]], open: [[17, 21]] });
   flight(m, [18.4, 8.4, -20.1], [10.6, 14, -20.1], 2.2, { rail: 'l' });
-  gallery(m, [10.7, 14, -20.1], [-14.4, 14, -20.1], 2.4, { hold: 'right', rail: 'l', gaps: [[8, 11.2]] });
+  gallery(m, [10.7, 14, -20.1], [-14.4, 14, -20.1], 2.4, { hold: 'right', rail: 'l', gaps: [[8, 11.2]], open: [[20.6, 24]] });
+  // Before the door the rail has gone, but for a kerb. Down there one sees where something has swum.
+  m.box(-11.6, 14, -18.98, 3.5, 0.16, 0.2, { ...old, tint: 0x6a5c5c }, 'b');
   if (!low) m.zone('trigger', 0, 0, 0, 42, top, 42, { id: 'lint' });
   // Somebody's tool roll, on the lid of the furthest bin.
   r.mark('bodkin', -16, 3.02, -10);

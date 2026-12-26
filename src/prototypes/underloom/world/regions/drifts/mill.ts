@@ -407,6 +407,20 @@ export function sunlit(m: Mason, wallX: number, z: number, w: number, y: number,
     }
   }
 }
+/** A low sun's light on a floor, once there is no lint in the air: long, two panes wide, and gone at its far end. From, to; `w` across. */
+export function dusk(m: Mason, a: [number, number], b: [number, number], w: number, y: number, tint = 0xffc27a, glow = 0.85) {
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    [ux, uz] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long],
+    n = Math.max(3, Math.round(long / 1.6)),
+    at = (t: number, s: number): P => [a[0] + ux * long * t - uz * s * w, y + 0.024, a[1] + uz * long * t + ux * s * w];
+  for (const [s0, s1] of [[-0.5, -0.05], [0.05, 0.5]] as const)
+    for (let i = 0; i < n; i++) {
+      const [t0, t1] = [(i + 0.04) / n, (i + 0.96) / n],
+        p = [at(t0, s0), at(t1, s0), at(t1, s1), at(t0, s1)],
+        g = (t: number) => glow * (1 - t) ** 0.8;
+      m.quad(p[3], p[2], p[1], p[0], { ...boards, tint, solid: false, cell: 99 }, [[0, 0.4], [1, 0.4], [1, 0], [0, 0]], { glow: [g(t0), g(t1), g(t1), g(t0)] });
+    }
+}
 /** A row of them along a wall, on the bays between columns, leaving doors alone. `from`, `to`, `skip` in room space along that wall. */
 export function windows(m: Mason, r: Kit, side: Side, y: number, w: number, h: number, o: PaneOptions & { from?: number; to?: number; every?: number; skip?: (u: number) => boolean } = {}) {
   const [X, , Z] = r.plan.at!,

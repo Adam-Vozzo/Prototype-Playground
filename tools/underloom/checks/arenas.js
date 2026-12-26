@@ -94,6 +94,14 @@ for (; so.i < names.length && !d.late(); so.i++) {
       for (let i = 0; i < 3 && f.above; i++) if (!(await d.find([at.clone().add(new T.Vector3(7, 0, 0)), at.clone().add(new T.Vector3(-7, 0, 0)), at.clone().add(new T.Vector3(0, 0, 7))], 'its floor'))) break;
       say(!f.above, `the way down to it${f.above ? ': ' + d.failed.splice(n).join('; ') : ''}`);
     }
+    // The Carder turns over in its sleep until somebody has seen both its hands: round the rolls to where that is.
+    if (who === 'carder' && f?.stage === 'asleep') {
+      const had = f.moves;
+      await d.wait(6);
+      say(f.stage === 'asleep' && f.moves === had, `waits behind its rolls to be seen (${f.stage})`);
+      const at = f.ring.mark(who).at;
+      say(await d.find([at.clone().add(new T.Vector3(0, 0, 12.5))], 'the edge of its floor') && (await d.until(() => f.stage !== 'asleep', 6)), `seen, and wakes (${f.stage})`);
+    }
     return f;
   };
   let f = await fight();
