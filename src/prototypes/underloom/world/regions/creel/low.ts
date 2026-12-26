@@ -430,7 +430,7 @@ const shapes: Shapes = {
     }
     r.ceiling(darker(walling));
     uprights(m, r);
-    // A desk for somebody who sat five metres tall. Three drawers left open are a stair, and the bottom one is a bedroom.
+    // A desk for somebody who sat five metres tall. Three drawers left open are a stair.
     const dx = -6.4,
       top = 4.9,
       oak = { ...wood, tint: 0x8a5c38, cell: 3 };
@@ -457,6 +457,7 @@ const shapes: Shapes = {
       m.box(x0 + out + 0.16, y + h * 0.35, z, 0.14, 0.2, 0.7, deco({ tex: 'brass', tint: hue.brass }));
     };
     drawer(4.4, 0.12, 0.62, 4.6, 4, 0x4f8f8c);
+    bobbin(m, -1.7, 0.26, 5.6, 1, { tint: 0x4f8f8c, wide: 0.36, lie: true, yaw: 0.3 });
     drawer(4.4, 1.4, 0.6, 3, 4, 0xc8903c);
     drawer(4.4, 2.85, 0.6, 1.5, 4, 0xb8604c);
     m.box(-2, 1.5, 4.4, 0.2, 1.4, 3.8, oak, 'b');
@@ -509,7 +510,8 @@ const shapes: Shapes = {
     lampHung(m, r, dx, top - 0.42, -1.4, 1.1, { reach: 12, power: 1.5 });
     runner(m, [[-3.2, -1.2], [-8, -1.6]], 1.7, 0x3f6a94);
     sign(m, -3.2, 1.9, -7.2, 1.2, 0.6, W, { tex: 'label', tint: 0xffffff });
-    r.mark('bed', -1.9, 0.26, 4.4, W);
+    // The bell one sleeps in is three metres high: it stands on the floor by the rack. In the drawer the one above went through it, and nobody got to the quilt.
+    r.mark('bed', 6.9, 0, -5.9, -0.35);
     // On the desk: the ledger, a pen as tall as a mast, an ink bottle, and the lamp the whole room is lit by.
     m.at(-6.9, top, -2.2, 0.12, () => {
       m.box(0, 0, 0, 3.6, 0.34, 2.8, { tex: 'plaster', tint: 0xe8dcb8, solid: 'cork', cell: 99 }, 'b');
@@ -543,7 +545,7 @@ const shapes: Shapes = {
     ledge(m, 0.3, 0, -10.6, 3.6, 2, 1.6, { ...wood, cell: 3 }, { top: boards, open: 'ns' });
     stack(m, 6.6, 0, -9.9, 5.6, 3, { deep: 1.4, shelf: 2.2, each: 1.3, flat: false });
     quills(m, 8.6, 0, 2.4, { n: 4, wide: 1.4, size: 0.8 });
-    clutter(m, 7.4, 0, -3.4, 0.4, ['crate', 'book', 'book', 'jar'], { tint: 0xa8845a, wide: 2, n: 4 });
+    clutter(m, 3.5, 0, -8.6, 0.4, ['crate', 'book', 'book', 'jar'], { tint: 0xa8845a, wide: 2, n: 4 });
     lampHung(m, r, 4.6, 11.4, 1.4, 5.4, { reach: 15, power: 1.9, size: 1.3 });
     // A round of blue cloth, for whoever is far from home, and the way they have been so far, on a string along the wall.
     for (const [R, up, tint] of [[2.7, 0.03, 0x3f6a94], [2.35, 0.045, 0xe8cfa4], [2.2, 0.06, 0x3f6a94], [1.2, 0.075, 0xd89a48], [1, 0.09, 0x2f4f78]]) m.poly(Array.from({ length: 16 }, (_, i): P => [4.6 + Math.sin((i / 8) * Math.PI) * R, up, -0.6 + Math.cos((i / 8) * Math.PI) * R]), { tex: 'cloth', tint, solid: false, cell: 99 });
