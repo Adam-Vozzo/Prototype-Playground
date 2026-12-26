@@ -758,7 +758,10 @@ export async function drive(g, T, opts = {}) {
       if (p.grounded && !leap && far < 0.5 && Math.abs(at.y - p.pos.y) < 0.6) break;
       await frame();
     }
+    // Landed on the very top of it, the key may still be down, and the next jump would be none.
+    press('jump', false);
     still();
+    await frame();
     const ok = (p.grounded || (wet && p.move === 'swim')) && Math.hypot(at.x - p.pos.x, at.z - p.pos.z) < (wet ? 2.5 : 1.3) && Math.abs(at.y - p.pos.y) < 0.9;
     if (!ok && opts.tell) log.push(`    jump to ${text(own(at))}: ${trail.slice(0, 24).join(' | ')}`);
     return ok;
