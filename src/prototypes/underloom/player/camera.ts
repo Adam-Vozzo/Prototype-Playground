@@ -92,6 +92,7 @@ export function makeCamera(game: Game): Rigging {
     loom = 0, // right beside something big: a little further off, or it is all there is to see
     aloft = 0, // it hangs overhead: stand back until it comes down
     sunk = 0, // in the water
+    gone = false, // too near the hero to draw them
     time = 0;
 
   /** Slide the pivot from the hero's chest toward where it wants to be, stopping at walls. */
@@ -510,10 +511,12 @@ export function makeCamera(game: Game): Rigging {
         g.camera.updateProjectionMatrix();
       }
 
-      /* the hero thins out when the camera is nearly on top of them, and while nothing can hurt them */
+      /* the hero goes when the camera is on top of them, with their back to a wall: all at once, as half of a hat that near is only shards. They thin while nothing can hurt them */
       if (p.skin) {
-        const close = T.MathUtils.smoothstep(g.camera.position.distanceTo(chest), 0.45 * size, 1.15 * size);
-        p.skin.uniforms.uFade.value = Math.min(close, (p.mercy ?? 0) > 0 ? 0.76 : 1);
+        const apart = g.camera.position.distanceTo(chest);
+        gone = apart < (gone ? 1.1 : 0.98) * size;
+        // Below nought not even the last dot in four is drawn.
+        p.skin.uniforms.uFade.value = gone ? -1 : (p.mercy ?? 0) > 0 ? 0.76 : 1;
       }
       g.camera.updateMatrixWorld();
       mine = r.yaw;
