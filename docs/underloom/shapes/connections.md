@@ -1,6 +1,6 @@
 # When the roof turns out to be a road
 
-At Deimpo you can come to the tomb, open the way back to camp, fall through a well into another country, or climb onto the roof and later fly from it to a shop. **The same piece of ground answers four different questions.** That is the experiment I'd make at the town winch.
+At Deimpo you can come to the tomb, open the way back to camp, fall through a well into another country, or climb onto the roof and later fly from it to a shop. **The same piece of ground answers four different questions.** Try that at the Mooring, where the same cluster of buttons offers an ascent, a drop, a way home and a view into another region.
 
 [![Queen’s Domain and Underloom compared in plan and elevation, routes distinguished by type](connections.png)](connections.svg)
 
@@ -42,16 +42,17 @@ The ordinary [model walk](../../../tools/underloom/plan.mjs) ran to OK. First vi
 
 The Low Racks to Hoist Head loop stretches from 0:55 to 8:46 in that walk. The town end of **cr-hoist** is already being worked on. Let the cage be recognisable on the first day. In contrast the Roll opens at 3:10 and the Cellar at 14:07. Hiding that latch behind the stove earns its long delay. The Landing arch and Weights drop both leave the first-time visitor below the same broken way. Keep the Running trick at tr-1. Don’t make either entry a promise of an immediate wheel ride home.
 
-## Changes I would try, in this order
+## Four trials after looking both ways
 
-All positions are world **x, y, z** in metres. The first two change what you know, not what you can reach. These are sightline proposals based on room geometry and arrival views. Check obstructions from both sides in the game before cutting anything.
+World **x, y, z** in metres. Camera checks on the goods quay revision `dbcb519f`. The numbers retain the original trial references. **Build 2 first.** Neither surviving proposal changes passage or stitch requirements.
 
-1. **Under the market.** From the lane by the winch in Town look through a worn iron grate at (−15, −14, −22) into the Slipway. No stitch. The two boxes share an 18 × 24 m patch. Expose a rib and its red paint, then see a pair of feet pass overhead on the return run. I want the town to turn out to be the roof of the first shipyard. Offset to the nearest clear lane inside that overlap if the houses block it. Keep the deck walkable.
-2. **The roof beneath the Mooring.** Cut a narrow view between lashings at (−42, 20, −84) above Thread Bridge. No new requirement beyond reaching the Mooring. Catch the paired masts and the violet strip underfoot. Later climb from them and look back for the ring. This is a window, no bypass of the Dowager. Both boxes meet, but the last two metres of bridge headroom are precious. Test the view before spending them.
-3. **The bone that won't stop moving.** At (75, −60, −46), let the Climb’s wheel pull a cord through the north end of Jaw Run. A 3 m gap at the landing opens **from Climb after the Treadler**, no extra stitch. You arrive behind the hunter and know why the bone used to twitch. Keep the direct wheel home. If the second return competes with it, just show the moving cord through bars.
-4. **Behind the weights.** A six-metre common edge at z 16 between Weights and Windlass makes a low crawl tempting. Try a 3 × 3 m service slit centred at (−19, −110, 16), opened **only from Windlass**. From above see the cable through slats, never a new bypass to the first dive. Reappear beside the names you read before falling. Keep the dry bed outside the sweep. Test this against the existing Landing latch and discard it if it saves no backtracking.
+**2 · Mooring → Thread Bridge.** Stand on the large lower button at (−37, 20, −73), facing northwest, yaw −2.30, pitch 0.19 radians. The camera at (−34.03, 22.71, −70.72) already sees a balcony and two fine lines. I checked the line to the red reel at (−58.5, 18.1, −92) against the bridge itself. Carry the nine reels and the far pennants into the distant view. First see sewing thread being paid out over the valley, later trust it to hold you. Leave the ceiling alone. The drop on the smaller button leads to the Run.
 
-For either new passage, first check actual deck heights, rerun the ordinary and skilled solver and walk the return both ways. No new place, transport or behaviour is needed.
+**3 · Jaw Run → Climb.** Show a cord drawn through bars where the bone moves at the north wall (75, −60, −46). That is the whole proposal. Learn what sets the bone swinging when you reach the Treadler. Keep the wheel’s return home unique.
+
+**1 · Town → Slipway. Leave it.** The overlap is 18 × 24 m, under the west terrace. The first pin is inside Quillon’s tower. From the clear lane the rail is cream, seen at a slant. Looking up from the shipyard trades away the ship for a view of a rope. [Standing positions and the rejected cut](thrums.md#the-grate--leave-it).
+
+**4 · Weights → Windlass. Leave it.** A service slit at (−19, −110, 16) would bring you back to familiar names. The Landing latch already pays off that journey.
 
 ## Survey  /  the 31 crossings
 
