@@ -40,7 +40,9 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
   const face = new T.Vector3(),
     to = new T.Vector3(),
     mid = new T.Vector3(),
-    q = new T.Quaternion();
+    q = new T.Quaternion(),
+    eye = new T.Vector3(),
+    there = new T.Vector3();
   /** How far into each act they are. */
   const w: Record<string, number> = {};
   let doing = '',
@@ -64,14 +66,34 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
   }
   node.position.copy(at);
   node.rotation.y = yaw;
-  let prop: Mover | null = null;
-  if (part.prop) {
-    const [x, z, r, h] = part.prop,
-      geo = new T.CylinderGeometry(r, r, h, 8).translate(x, h / 2, z);
-    prop = game.solids.addMover(new Mover(node, geo, 'metal'));
+  /** What of theirs is in the way: a pot beside them, and themselves. */
+  const bulk: Mover[] = [];
+  const stand = (geo: T.BufferGeometry, surface: 'metal' | 'cloth') => {
+    bulk.push(game.solids.addMover(new Mover(node, geo, surface)));
     geo.dispose();
+  };
+  if (part.prop) {
+    const [x, z, r, h] = part.prop;
+    stand(new T.CylinderGeometry(r, r, h, 8).translate(x, h / 2, z), 'metal');
+  }
+  if (part.solid) {
+    const [r, h] = part.solid,
+      geo = new T.CylinderGeometry(r, r, h, 10, 2),
+      at = geo.getAttribute('position');
+    // Pointed at the top, too steep for anybody to stay up there.
+    for (let i = 0; i < at.count; i++) {
+      const y = at.getY(i);
+      if (y > 0.01) at.setXYZ(i, at.getX(i) * 0.04, h, at.getZ(i) * 0.04);
+      else at.setY(i, y < -0.01 ? 0 : h - r * 1.5);
+    }
+    stand(geo, 'cloth');
   }
 
+  /** Nobody is spoken to through the back of their own shop. */
+  const faced = () => {
+    eye.copy(game.player.pos).setY(game.player.pos.y + 1.05);
+    return [0.95, 0.75, 0.5].some((k) => game.solids.sight(eye, there.copy(e.pos).setY(e.pos.y + part.height * k)));
+  };
   const e: Person = {
     ...thing(who, node, ['npc', 'interact'], at),
     name: who,
@@ -94,7 +116,7 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
     interact: {
       label: `Talk to ${who === 'threes' ? 'the Ha’penny Three' : part.name}`,
       radius: part.room,
-      ready: () => !game.ui.busy,
+      ready: () => !game.ui.busy && (!part.solid || faced()),
       use(g) {
         const { lines, after } = converse(g, who);
         void g.ui.talk(e, lines).then(() => !g.signal.aborted && after());
@@ -116,9 +138,17 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
     update(dt, g) {
       node.position.copy(e.pos);
       node.rotation.y = e.yaw;
+      // Whoever can't be spoken to is in a scene, and there everybody has their place.
+      for (const m of bulk) m.solid = !!e.interact;
       const hero = g.player,
         flat = Math.hypot(hero.pos.x - e.pos.x, hero.pos.z - e.pos.z) - e.radius,
         level = Math.abs(hero.pos.y - e.pos.y) < 4;
+      // Nobody stays on anybody's head: not even on the very point of it, where it slopes to no side at all.
+      if (part.solid && e.interact && hero.grounded && flat < 0 && hero.pos.y > e.pos.y + part.solid[1] * 0.6) {
+        to.set(hero.pos.x - e.pos.x, 0, hero.pos.z - e.pos.z);
+        if (to.lengthSq() < 1e-4) to.set(Math.sin(e.yaw), 0, Math.cos(e.yaw));
+        hero.pos.addScaledVector(to.normalize(), dt * 2.4);
+      }
       const act = g.ui.act?.who === who ? g.ui.act : null;
       if (flat > 45 && !act) {
         // Nobody can see them breathe from there.
@@ -173,11 +203,12 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
       shadow.update(e.pos, part.radius * 1.15, g.solids);
     },
     dispose() {
-      if (prop) game.solids.removeMover(prop);
+      for (const m of bulk) game.solids.removeMover(m);
       shadow.dispose();
       fig.dispose();
       skin.dispose();
     },
   };
+  for (const m of bulk) m.owner = e;
   return game.things.add(e);
 }

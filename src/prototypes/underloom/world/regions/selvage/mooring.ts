@@ -9,7 +9,7 @@ import type { Coat, Mason } from '../../../areas/mason';
 import type { Shape } from '../../types';
 import { cable, hanger, numerals } from '../../kits/bearers';
 import { beam, clutter, deco, lamp, laced, ring, tube, turned, type P } from './kit';
-import { painted } from './paint';
+import { landed, painted } from './paint';
 import { boards as plank, green, iron as grey, portal, timber as dark, washing } from './bits';
 
 /** The staves' middle, and half the space between them. */
@@ -149,6 +149,7 @@ export const mooring: Shape = (m, r) => {
       // And a line for the next fool, coiled on its peg.
       for (const [q, t] of [[0, 0xfff0d0], [0.13, 0xf0b860]]) tube(m, ring(0, 0, 0, 0.5 - q, { n: 12 }).map(([u, , v]): P => [X + out + 0.12 + q * 0.6, y + 1.75 + v * 1.25, Z - 2.9 + u]), 0.09, { ...line, tint: t, solid: false }, { n: 5, caps: false });
       m.bar([X + out - 0.1, y + 2.3, Z - 2.9], [X + out + 0.5, y + 2.4, Z - 2.9], 0.07, { ...timber, solid: false }, 5);
+      landed(m, i, y, X, Z + h * 1.8, gap);
       shank(m, y - (b.thick ?? 0.75) - 0.3, 4 + (i % 2), 0.3, [0xf0e4c8, 0xe6d2b0, 0xf4ecd8][i % 3]);
     }
     // The way on: laced on both walls as far up as the next deck.
@@ -288,6 +289,21 @@ function foot(m: Mason, r: Parameters<Shape>[1]) {
   const tied = [0xfff0d0, 0xe89068, 0x8cd4a4, 0xffe0a0, 0xc49cd0, 0xfff0d0, 0xf0b860, 0x80c4c0, 0xf8c0b0];
   tied.forEach((t, i) => shank(m, 2 + i * 0.5 + (i % 3) * 0.14, 1 + (i % 2), 0.08 + (i % 3) * 0.03, t, i % 3 ? 1 : -1));
 
+  // The hawser she would be tied up with, if she had anywhere to go, lies in turns round the foot of both staves: two on the floor and one on
+  // top. It keeps whoever stands there an arm's length off, and leaves the camera somewhere to be. Not where the lacing starts: that one climbs.
+  const heavy = (pts: P[], i: number) => tube(m, pts, 0.33, { ...line, tint: [0xd8c4a0, 0xc8b48e, 0xe6d4b0][i], solid: 'cloth', cell: 4 }, { n: 7 }),
+    lace = Z + hole(1) * 1.8;
+  for (const s of [-1, 1]) for (const [i, [off, y]] of ([[0.33, 0.32], [0.98, 0.32], [0.64, 0.8]] as const).entries()) {
+    const face = X + s * (out + off),
+      end = deep / 2 + off,
+      c = 0.3 + off * 0.4,
+      root = X + s * (gap + 0.1 + i * 0.07);
+    heavy([[root, y, Z - end], [face - s * c, y, Z - end], [face, y, Z - end + c], [face, y, Z + end - c], [face - s * c, y, Z + end], [root, y, Z + end]], i);
+    // Inside there is only room for one, and low enough for the camera to look over it.
+    if (i) continue;
+    for (const [a, b] of [[Z - deep / 2 + 0.1, lace - 1], [lace + 1, Z + deep / 2 - 0.1]]) if (b - a > 0.7) heavy([[X + s * (gap - 0.33), y, a], [X + s * (gap - 0.33), y, b]], i);
+  }
+
   // The wash: a basket the size of a room. It stands where one comes down.
   const wash: P = [15.1, 0, -0.6],
     wicker: Coat = { tex: 'twist', tint: 0xd8a868, solid: 'wood', uv: 1.2, cell: 3 };
@@ -321,7 +337,10 @@ function foot(m: Mason, r: Parameters<Shape>[1]) {
     const wet: Coat = { tex: 'lint', tint: 0xfff4e4, solid: false, double: true, uv: 2, cell: 9 },
       way: [number, number][] = [[0.5, -1.7], [0.95, -1.1], [1.28, -0.35], [1.29, 0.3], [0.98, 0.7], [0.4, 0.95], [0.12, 1.3], [0.06, 2.1]];
     for (let i = 0; i + 1 < way.length; i++) m.quad([0.9, ...way[i]], [-0.9, ...way[i]], [-0.9, ...way[i + 1]], [0.9, ...way[i + 1]], wet);
-    turned(m, 0, 0, -1.9, [[0, 0.62], [0.3, 0.74], [0.62, 0.78], [0.62, 0.68], [0.5, 0.6], [0.66, 0.02]], 11, { tex: 'twist', tint: 0xd8a868, solid: 'wood', uv: 0.8 }, { caps: false });
+    turned(m, 0, 0, -1.25, [[0, 0.62], [0.3, 0.74], [0.62, 0.78], [0.62, 0.68], [0.5, 0.6], [0.66, 0.02]], 11, { tex: 'twist', tint: 0xd8a868, solid: 'wood', uv: 0.8 }, { caps: false });
+    // What has been through it already, all round it, so that nobody has their back to the rollers.
+    for (const [x, z, s, t] of [[-0.85, -0.95, 0.72, 0xf0d4c8], [0.95, -0.95, 0.66, 0xfff4e4], [1.95, 0.15, 0.62, 0xfffaf0], [0, 1.05, 0.95, 0xfff4e4]] as const)
+      turned(m, x, 0, z, [[0, s], [0.4, s * 0.94], [0.66, s * 0.6], [0.78, 0.02]], 9, { tex: 'lint', tint: t, solid: 'cloth', uv: 1.5 }, { caps: false });
   });
   m.small(() => {
     for (const [x, z, s, t] of [[0.6, 7.7, 0.62, 0xf0b8a4], [1.7, 8.3, 0.48, 0x9cd0b4]] as const) turned(m, x, 0, z, [[0, s], [s * 0.35, s * 0.96], [s * 0.7, s * 0.6], [s * 0.85, 0.02]], 9, { tex: 'lint', tint: t, solid: false, uv: 1.5 }, { caps: false });
