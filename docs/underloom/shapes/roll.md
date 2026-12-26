@@ -8,6 +8,8 @@ An entire town has gone through a press, and there are people in it who still ha
 
 I looked from behind Ravel in all nine rooms. The view into the Dance already puts a lit space between two lines of people. Out the other side the washing cuts across the bend and the lit stairs rise on the left. From the Press I see the same stairs beyond a broad flat floor. Looking back from the high door I lose the little square below my feet. Change the approach from the west. Preserve the northern approach and the whole east climb.
 
+**If I had one day** I’d build the street out of the Press. Leave the jump pocket for a second trial, clearly a storey below the lip.
+
 ## What I would try, in order
 
 **1 · Let the roofs come up underfoot. A day in Selvage, Before and at the head of the Press.** I want to recognise the house I nearly got ironed into. Run the printed strip off the last landing, fold its edges into two low rows of roofs and let it open like a fan around the pump.
