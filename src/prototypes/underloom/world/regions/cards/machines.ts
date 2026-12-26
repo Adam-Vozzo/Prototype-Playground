@@ -8,7 +8,7 @@ import { FEED, DRAWER, DRAWERS, R as WALL } from './drum';
 import { clamp, free, handle, here, marks, once, own, reading, soft, type Reading } from './moving';
 import { cards, COLS, lights, STEP } from './pattern';
 import { LEAVES } from './way';
-import { LEAF, LINK, linkAt, LOOP, SIEVE, SPOTS, SQUARE, SQUARES, STAMP } from './works';
+import { LEAF, LINK, linkAt, loads, LOOP, SIEVE, SPOTS, SQUARE, SQUARES, STAMP } from './works';
 
 const PI = Math.PI,
   HALF = PI / 2;
@@ -136,7 +136,7 @@ export function stamps(r: Room) {
   const drive = r.m.part(() => {
     const rim = { ...brass, tint: 0xf7b761, glow: 0.34, solid: false } as const;
     for (const row of rows) {
-      const z = row + 1.24; // just past the bearing, clear of the piston sleeves
+      const z = row + 1.76; // just past the arch
       const point = (i: number, radius: number, depth: number): [number, number, number] =>
         [Math.cos(i * PI / 10) * radius, Math.sin(i * PI / 10) * radius, z + depth];
       for (let j = 0; j < 20; j++) {
@@ -156,36 +156,56 @@ export function stamps(r: Room) {
   rows.forEach((z, i) => {
     const gaps = [...holes[i]].sort((a, b) => a - b),
       part = r.m.part(() => {
-        const body = { ...iron, tint: 0xad9481, glow: 0.18, solid: 'metal' as const };
+        // A hammer like a piano's: iron, with red felt on whatever comes down.
+        const body = { ...iron, tint: 0xad9481, glow: 0.18, solid: 'metal' as const },
+          felt = { tex: 'felt', tint: 0xd8322a, glow: 0.5, solid: false, cell: 3 } as const,
+          pale = { tex: 'plain', tint: 0xffe6b4, glow: 0.8, solid: false } as const,
+          pad = [[0, 0], [0.12, 0.14], [0.5, 0.17], [0.72, 0]];
+        const block = (a: number, b: number, z0: number, z1: number, front: number[]) => {
+          r.m.box((a + b) / 2, 0, (z0 + z1) / 2, b - a, h, z1 - z0, body, 'b', { ...iron, tint: 0xb8a88e });
+          r.m.quad([a, 0, z0], [b, 0, z0], [b, 0, z1], [a, 0, z1], { ...felt, glow: 0.62 });
+          for (const s of front) for (let j = 0; j < 3; j++) {
+            const [[y0, o0], [y1, o1]] = [pad[j], pad[j + 1]],
+              [p, q] = s > 0 ? [a, b] : [b, a];
+            r.m.quad([p, y0, s * (d / 2 + o0)], [q, y0, s * (d / 2 + o0)], [q, y1, s * (d / 2 + o1)], [p, y1, s * (d / 2 + o1)], felt);
+          }
+        };
         let from = -w / 2;
         for (const x of [...gaps, null]) {
           const to = x === null ? w / 2 : x - half;
-          r.m.box((from + to) / 2, 0, 0, to - from, h, d, body, '', { ...iron, tint: 0xb8a88e });
-          if (x !== null) {
-            for (const s of [-1, 1]) r.m.box(x, 0, s * (d / 2 + half) * 0.5, half * 2, h, d / 2 - half, body, '');
-            from = x + half;
+          block(from, to, -d / 2, d / 2, [-1, 1]);
+          if (x === null) continue;
+          for (const s of [-1, 1]) {
+            block(x - half, x + half, s > 0 ? half : -d / 2, s > 0 ? d / 2 : -half, [s]);
+            // Round a hole it is pale, as on the floor.
+            r.m.box(x, 0.02, s * (half - 0.02), half * 2, 0.34, 0.05, pale, '');
+            r.m.box(x + s * (half - 0.02), 0.02, 0, 0.05, 0.34, half * 2, pale, '');
+          }
+          from = x + half;
+        }
+        for (const load of loads(i)) {
+          // As one weighs things: narrower on top, and a knob to take it by.
+          const { x, w: wide } = load, [a, b, e, f] = [wide / 2 - 0.16, wide * 0.29, d / 2 - 0.3, 1.02], top = h + load.h,
+            low = ([[-a, e], [a, e], [a, -e], [-a, -e]] as const).map(([u, v]) => [x + u, h, v] as [number, number, number]),
+            high = ([[-b, f], [b, f], [b, -f], [-b, -f]] as const).map(([u, v]) => [x + u, top, v] as [number, number, number]),
+            cast = { ...body, tint: 0xc4a283, glow: 0.24 };
+          for (let j = 0; j < 4; j++) r.m.quad(low[j], low[(j + 1) % 4], high[(j + 1) % 4], high[j], cast);
+          r.m.quad(high[0], high[1], high[2], high[3], cast);
+          r.m.box(x, top - 0.16, 0, b * 2 + 0.16, 0.2, f * 2 + 0.16, { ...brass, tint: 0xf7b761, glow: 0.4, solid: false });
+          for (const u of load.rods) {
+            r.m.bar([u, top, 0], [u, 13.2, 0], 0.4, { ...brass, tint: 0xf3c07a, glow: 0.36, solid: false }, 9);
+            r.m.bar([u, 12.9, 0], [u, 13.3, 0], 0.56, { ...iron, tint: 0xd09a70, glow: 0.24, solid: false }, 8);
           }
         }
-        // Its lower edge is worn bright, so that one sees it come from across the room.
-        for (const s of [-1, 1]) {
-          let a = -w / 2;
-          for (const x of [...gaps, null]) {
-            const to = x === null ? w / 2 : x - half;
-            r.m.box((a + to) / 2, 0.02, s * (d / 2 + 0.02), to - a, 0.2, 0.05, { tex: 'brass', tint: 0xffbd74, solid: false, cell: 99, glow: 0.84 }, 'b');
-            if (x !== null) a = x + half;
-          }
-        }
-        for (const s of [-1, 1]) {
-          r.m.bar([s * 3.1, h, 0], [s * 3.1, h + 7, 0], 0.46, { ...brass, glow: 0.28, solid: false }, 9);
-          r.m.box(s * 3.1, h, 0, 1.64, 0.39, 2.4, body);
-          for (let j = -5; j <= 5; j++) r.m.bar([j * 2, h * 0.67, s * d / 2], [j * 2, h * 0.67, s * (d / 2 + 0.07)], 0.119, { ...brass, solid: false, glow: 0.36 }, 5);
-        }
+        for (const s of [-1, 1]) for (let j = -5; j <= 5; j++) if (!gaps.some((g) => Math.abs(g - j * 2) < 0.3)) r.m.bar([j * 2, h * 0.75, s * d / 2], [j * 2, h * 0.75, s * (d / 2 + 0.07)], 0.13, { ...brass, solid: false, glow: 0.36 }, 5);
       }, true),
       mover = part.mover as Mover;
     let y = up,
       safe = 0,
       caught = false,
-      down = false;
+      down = false,
+      speed = 0,
+      landed = 9;
     const over = () => {
       const [px, , pz] = own(r, p.pos);
       return Math.abs(pz - z) < d / 2 + 0.2 && Math.abs(px - sx) < w / 2 && !gaps.some((g) => Math.abs(px - sx - g) < half + 0.05 && Math.abs(pz - z) < half + 0.05);
@@ -199,8 +219,12 @@ export function stamps(r: Room) {
         next = read.going && cards.press.rows[i][(col + 1) % COLS] === 'x' && !(free(r) && t >= COLS - 1),
         // It gives itself away: a hand's breadth down, a moment before.
         want = now ? 0.06 : next && left < 0.45 ? up - 0.7 : up,
-        was = y;
-      y = near(y, want, dt * (want < 0.1 ? 34 : want < up ? 5 : 6));
+        was = y,
+        shook = landed;
+      // Let go of, it falls: slowly for the first foot, and then it's there.
+      speed = now && y > want ? Math.min(46, speed + dt * 210) : 0;
+      y = near(y, want, now ? dt * speed : dt * (want < up ? 5 : 6));
+      landed = down ? landed + dt : 9;
       safe -= dt;
       const feet = own(r, p.pos)[1];
       if (now && was > 0.1 && y < feet + 1.5 && was > feet && here(r) && over() && feet < 1.4) {
@@ -217,16 +241,18 @@ export function stamps(r: Room) {
       if (caught && (!over() || y > feet + 1.9)) caught = false;
       mover.solid = !caught;
       if (now && !down && y < 0.1) {
-        down = true;
+        (down = true), (landed = 0);
         if (here(r)) {
           const at = r.p(sx, 0.2, z),
             far = at.distanceTo(p.pos);
-          game.sound.play('punch.stamp', at, { gain: 0.9, pitch: 0.55 });
-          for (const q of [-9, -4.5, 0, 4.5, 9]) for (const s of [-1, 1]) game.fx.burst('dust', r.p(sx + q, 0.2, z + s * (d / 2 + 0.1)), { count: 3, dir: new T.Vector3(0, 0.2, s), speed: 3 });
-          if (far < 14) game.shake?.(0.12 * (1 - far / 16));
+          game.sound.play('punch.stamp', at, { gain: 1, pitch: 0.42 });
+          game.sound.play('door.drop', at, { gain: 0.7, pitch: 0.6 });
+          for (const q of [-10, -6, -2, 2, 6, 10]) for (const s of [-1, 1]) game.fx.burst('dust', r.p(sx + q, 0.2, z + s * (d / 2 + 0.2)), { count: 5, dir: new T.Vector3(0, 0.25, s), speed: 5 });
+          if (far < 26) game.shake?.(0.24 * (1 - far / 27));
         }
       } else if (!now) down = false;
-      if (y !== was) r.m.place(part, sx, y, z);
+      // It gives a little on its felt, once.
+      if (y !== was || shook < 0.6) r.m.place(part, sx, y + (landed < 0.5 ? 0.13 * Math.abs(Math.sin(landed * 20)) * Math.exp(-landed * 8) : 0), z);
     });
   });
 }
@@ -322,9 +348,14 @@ export function paternoster(r: Room) {
   );
   const wheels = [low + R - 0.1, top - R - 0.1].map((y) => {
     const wheel = r.m.part(() => {
-      const ash = { ...wood, glow: 0.24, tint: 0xe2b87a, solid: false } as const;
+      const ash = { ...brass, glow: 0.8, tint: 0xffb855, solid: false } as const;
       for (const z of [-2, 2]) {
         for (let i = 0; i < 10; i++) r.m.bar([0, 0, z], [Math.cos(i * PI / 5) * R, Math.sin(i * PI / 5) * R, z], 0.19, ash, 6, 0.094);
+        // A lamp at the end of every spoke: it goes round lit, as at a fair.
+        for (let i = 0; i < 10; i++) {
+          const [x, h] = [Math.cos(i * PI / 5) * R, Math.sin(i * PI / 5) * R];
+          r.m.bar([x, h, z + Math.sign(z) * 0.12], [x, h, z + Math.sign(z) * 0.42], 0.34, { tex: 'plain', tint: 0xffe2a4, glow: 1, solid: false }, 8, 0.2);
+        }
         r.m.bar([0, 0, z - 0.34], [0, 0, z + 0.34], 0.85, { ...brass, glow: 0.32, solid: false }, 12);
       }
     });
