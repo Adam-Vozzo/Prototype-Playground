@@ -1,8 +1,8 @@
 /** Scenery of the western Creel: the Thread Bridge, the Dowager's Perch, the Run and the Hoist Head. */
-import type { Coat, P } from '../../../areas/mason';
+import type { Coat, Mason, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { tau } from '../../kits/line';
-import { beam, clutter, deco, drape, railing, sag, shade, sign, stair, tube, turned } from '../../kits/common';
+import { beam, chance, clutter, deco, drape, railing, sag, shade, sign, stair, tube, turned } from '../../kits/common';
 import { bobbin, hue, nook, pulley, RED, shelf, threads, turnedWood, wood } from '../../kits/creel';
 import { bleached, cracks, day, doorways, drift, DYES, ground, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, runner, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { awning, ends, form, lit, litter, scissors, skeins, slung, streamer, stub, trolley, worn } from './dress';
@@ -10,6 +10,55 @@ import { CAGE, LANDINGS } from './sites';
 
 const W = Math.PI / 2,
   rail = { style: 'wood', tint: 0x9a7e58 } as const;
+
+/** What the hoist is for, painted by somebody who missed it: the town at night, seen from here, with a rope going down to it. Ten metres by six, bottom middle at (x,y,z). */
+function town(m: Mason, x: number, y: number, z: number, yaw: number) {
+  const c = chance(m, x, y, z, 29),
+    [w, h] = [5, 6.2],
+    ink = (tint: number, glow = 0.3): Coat => deco({ tex: 'plain', tint, glow }),
+    flat = (x0: number, y0: number, x1: number, y1: number, up: number, tint: number, glow?: number) => m.quad([x0, y0, up], [x1, y0, up], [x1, y1, up], [x0, y1, up], ink(tint, glow));
+  m.at(x, y, z, yaw, () => {
+    m.box(0, -0.16, 0.03, w * 2 + 0.5, h + 0.34, 0.06, deco({ ...wood, foot: 0, tint: 0x5a4238 }), 'n');
+    // The sky gets lighter towards the roofs, a brush at a time.
+    [0xc8805c, 0x9c6474, 0x6a5684, 0x47508a, 0x334478, 0x283862].forEach((tint, i) => flat(-w, i ? 1.3 + i * 0.82 : 0, w, i === 5 ? h : 2.12 + i * 0.82, 0.08, tint));
+    // A thimble, for a moon.
+    for (const [x0, x1, y0, y1, tint] of [[2.0, 3.5, 4.1, 4.3, 0xfff0c8], [2.12, 3.38, 4.3, 4.9, 0xfbe2a4], [2.26, 3.24, 4.9, 5.4, 0xfff0c8], [2.5, 3, 5.4, 5.56, 0xfbe2a4]]) flat(x0, y0, x1, y1, 0.1, tint, 0.75);
+    for (let i = 0; i < 16; i++) {
+      const [u, v] = [(c() * 2 - 1) * (w - 0.3), 3.9 + c() * 2.1],
+        s = 0.03 + c() * 0.04;
+      if (u < 1.8 || u > 3.7) flat(u - s, v - s, u + s, v + s, 0.1, 0xffe8b8, 0.9);
+    }
+    // Three streets of it, the nearest the darkest.
+    [[0x8a5a74, 1.7, 1.2], [0x5e4468, 0.9, 1.35], [0x33304e, 0, 1.5]].forEach(([tint, low, wide], row) => {
+      for (let u = -w; u < w - 0.4; ) {
+        const long = Math.min(w - u, wide * (0.7 + c() * 0.6)),
+          top = low + 0.9 + c() * 0.9,
+          up = 0.12 + row * 0.02,
+          mid = u + long * (0.35 + c() * 0.3),
+          roof = top + 0.45 + c() * 0.6;
+        flat(u, 0, u + long, top, up, tint);
+        m.tri([u - 0.02, top, up], [u + long + 0.02, top, up], [mid, roof, up], ink([0xc4684c, 0x8c4a58, 0x4c4468][row]));
+        if (row && c() < 0.6) flat(mid + 0.1, top, mid + 0.26, roof + 0.3, up - 0.005, tint);
+        for (let k = 0; k < 1 + row; k++) {
+          const wx = u + 0.16 + c() * Math.max(0.01, long - 0.5),
+            // Behind another street one sees only the top ones.
+            wy = row < 2 ? top - 0.36 - c() * 0.15 : low + 0.3 + c() * 0.7;
+          if (c() < 0.75) flat(wx, wy, wx + 0.17, wy + 0.24, up + 0.008, [0xffc060, 0xffd890, 0xff9c50][k], 1);
+        }
+        u += long;
+      }
+    });
+    // The rope, the cage on it, and whoever is in it.
+    flat(-2.42, 2.9, -2.38, h, 0.19, 0xf0dcb0, 0.6);
+    flat(-2.72, 2.2, -2.08, 2.9, 0.19, 0x2a2438);
+    flat(-2.64, 2.28, -2.16, 2.8, 0.2, 0xffc060, 1);
+    flat(-2.46, 2.28, -2.34, 2.62, 0.21, 0x2a2438);
+    // The frame.
+    const bar = deco({ ...wood, foot: 0, tint: 0xe8bc80 });
+    for (const s of [-1, 1]) m.box(s * (w + 0.1), -0.2, 0.14, 0.26, h + 0.4, 0.22, bar, 'n');
+    for (const v of [-0.22, h]) m.box(0, v, 0.15, w * 2 + 0.6, 0.24, 0.25, bar, 'n');
+  });
+}
 
 const shapes: Shapes = {
   threadbridge(m, r) {
@@ -425,6 +474,12 @@ const shapes: Shapes = {
       awning(m, -6.4, side > 0 ? 3 : -7.1, x1, side > 0 ? 7.1 : -3, y - 0.86, 1, [tint, shade(tint, 0.78), 0xf6e2ba]);
     });
     bobbin(m, -5.6, 98, 5.6, 2.2, { tint: threads[0] });
+    // The head of it. One waits here longest, so there is something to look at, and a bench to look at it from.
+    town(m, 1.2, 98.9, 7.36, Math.PI);
+    lampOn(m, r, 1.2, 106.4, 7.2, Math.PI, { reach: 11, power: 1.7 });
+    runner(m, [[5.2, 2.9], [4.6, 4.4], [2.6, 5.2], [-4, 5.2]], 1.5, 0x4cb0a8, 98);
+    m.box(0.2, 98.42, 3.5, 2.8, 0.12, 0.7, { ...wood, tint: 0xe0b888, cell: 9 }, '', boards);
+    for (const s of [-1, 1]) m.box(0.2 + s * 1.1, 98, 3.5, 0.16, 0.42, 0.56, post, 'tb');
     bobbin(m, -5.6, lo, 5.4, 2.8, { tint: threads[0], loose: true });
     stack(m, -5.6, 56, 6, 2.4, 3, { yaw: Math.PI, deep: 1.2, shelf: 2.6 });
     racked(m, r, 'w', -7, 7, 30, 110);
