@@ -10,9 +10,9 @@ The owner is a designer. They look at pictures and play; they don't read code. T
 6. **On models**: "make sure you're using appropriate models for builder agents. Sonnet may be useful for some tasks."
 7. **On quality, and the last word so far**: "nothing should really feel 'good enough', our bar should be excellence in achieving our aspirational aesthetic and dramaturgy. the game should be able to stand alongside games like queens domain and metroid prime. our vistas should inspire awe and never look janky or betraying the art style. enemies and routes should feel intentionally designed, so the player is always being led in a dance with the designer in both quiet and high action moments." [bar.md](bar.md).
 8. **On pace, 25 December, late**: "you can slow work a bit, use less agents and work more intentionally now."
-
 9. **On the outside review's three questions, 26 December**: on the look, "i will need some side by side comparisons to know the first one." On hunger and the falling loom, "i'm open to removing the second but id need to playtest the gameplay loop before knowing for sure." On length, "im happy to give the go ahead for a shorter excellent game." This replaces the 14 to 18 hours above.
-10. **On the move**: they want to go on in T3 Code on their desktop, "to use other models", with "the next agent and its subagents" able to "hit the ground running in the right direction".
+10. **On the look, having seen the side by sides, 26 December**: "Soft, with loud accents".
+11. **On the move**: they want to go on in T3 Code on their desktop, "to use other models", with "the next agent and its subagents" able to "hit the ground running in the right direction".
 
 ## Working with them
 

@@ -37,7 +37,7 @@ It is the reviewer's judgement, and the last lead's, that the premise, the writi
 ## What to do, in order
 
 1. **Get the owner to play** from waking up to the town (about forty minutes on paper), on their own machine, and tell you every place where they were bored, lost, or stopped to look. Play it yourself first and mend whatever breaks. Measure the frame rate while you're at it.
-2. **Get their answer on the look**, from side by sides, before repainting anything (see "What the owner has decided" below).
+2. **The look is chosen: soft, with loud accents** ([bar.md](bar.md) §1). Make one room in it, the Heap, and show it to them before repainting the rest.
 3. **Freeze.** No new rooms, species, systems. What isn't in the slice stays as it is, behind its doors.
 4. **The slice**: Heap, Combings, Stair, Knot, Slipway, Toll Road, the town, and the Drifts as far as Wray. About twenty rooms. Work through it by [score/thrums.md](score/thrums.md) and [handover/thrums.md](handover/thrums.md), one room at a time, until each one sings. They disagree in two places (Knot Hall's shape, the Stair's walls); the builder walked it, so try theirs first.
    - Begin with the **Heap**: a rag-bag version of it is modelled already and switched off (`world/regions/thrums/bag.ts`); it is the first thing anybody sees, and its patchwork walls are the worst.
@@ -45,17 +45,17 @@ It is the reviewer's judgement, and the last lead's, that the premise, the writi
    - Then **Knot Hall and the Snarl**, as the model of a fight with phrases instead of dice.
    - Three stagings by hand: the Nib with the boot, the first Tangle, the Snarl.
 5. **Bring the toys forward.** `node tools/underloom/plan/wander.mjs`: after the dash at 0:24 a typical player waits until 2:48 for the next stitch and has the line only at 6:59. Aim for the pin to stand on (`tacking`) inside the first hour and the line (`catch`) in the second, with nobody waiting more than 45 minutes in the first four hours. Change the plan, keep `plan.mjs` at OK, then the rooms.
-6. **One look.** Choose three frames with the owner and put them at the top of bar.md. One hand on all textures and light until the slice matches them.
+6. **One look, one hand.** One person for all sheets and light, until the whole slice stands beside the left column of the side by sides. Put the first three rooms the owner likes at the top of bar.md, as the frames everything else is judged beside.
 7. Only then: the big cut (the review proposes eight regions, about eighty rooms half the size), the last third (152 minutes after the last stitch is too long; two of our models fail in exactly that place, [research/queens-domain.md](research/queens-domain.md)), and the rest, region by region, with the same care.
 
 ## What the owner has decided, and what is open (26 December)
 
 - **Decided: a shorter, excellent game** instead of 14 to 18 hours. How much shorter isn't fixed; the review guesses eight to ten hours. Don't delete anything yet: close off what isn't in the slice, make the slice sing, then propose the cut to them on one page.
 - **Open until they have played: the Beat and hunger.** They are willing to take them out, but want to play the loop first. So the slice has to have both in it, working, and be playable without them too (a switch in the settings or the tuning panel), so that they can compare.
-- **Asked, not answered yet: which look.** The soft, misty town, or the loud patchwork cloth of the Heap? They were sent [the side by sides](score/look/side-by-side.jpg) on 26 December: the same three views dressed both ways. The reviewer, whoever judged the pictures and the last lead all lean the same way: **soft, with loud cloth kept for what deserves it** (a wall of the Heap, banners, Mothwood, a boss), because soft gives depth, and leaves the yellow scarf, the lamps and the red of danger as the only strong colours. Ask before repainting. What each would cost is below. `node tools/underloom/looks.mjs --out <folder>` makes more.
+- **Decided: soft, with loud accents.** The town's misty way everywhere, strong cloth only on what deserves a look. Their choice, from [the side by sides](score/look/side-by-side.jpg); what it means for a room is at the top of [bar.md](bar.md) §1. The Heap keeps some loud cloth and wakes one up with it; the valley beyond it is soft. Show them the first two or three rooms in it before you carry it further.
   - Soft: mostly shared work, once (palettes, haze, quieter sheets), then a light pass a room. The risk is brown porridge in any room without a real source of light.
-  - Loud: cloth chosen and placed by hand on every room's big faces, 5 to 10 per cent more triangles in view, and new colours for thread, danger and hints.
-  - Either way: daylight under the roofs. Only about 25 of some 110 roofed rooms ask for it (`r.daylight()`), usually one line each, and it is the largest gain there is.
+  - Accents: each placed by hand, few, where the way goes. Mothwood and the Heap are too loud all over now and have to be calmed first; Cards and Crown need light more than colour.
+  - First of all: daylight under the roofs. Only about 25 of some 110 roofed rooms ask for it (`r.daylight()`), usually one line each, and it is the largest gain there is.
 
 ## How to work now
 
@@ -101,5 +101,7 @@ The owner asked for fewer agents and more intention. Twenty at once were good at
 | What bears what, room by room (long; for reference) | [anatomy.md](anatomy.md) |
 | What other games taught us | [research/](research/), [handover/research.md](handover/research.md) |
 | The owner's progress page | [handover/progress-page.md](handover/progress-page.md) |
+
+The pages name commits by number. On `main` this work is one commit; the small ones are in pull request 111: `git fetch origin pull/111/head`.
 
 When you've taken something over, change its page in `handover/` or delete it: a stale page is worse than none.
