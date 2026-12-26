@@ -297,6 +297,9 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   }
   wait.show(true);
   loom.onProgress = (text, done) => wait.say(text, done);
+  /** When something was last pressed, for `calm`. */
+  let pressed = 0;
+  for (const press of ['pointerdown', 'keydown'] as const) addEventListener(press, () => (pressed = performance.now()), { capture: true, signal: game.signal });
 
   /* ---------- the prompt that hangs on things ---------- */
   let asked = '',
@@ -335,6 +338,10 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   const ui: Ui & { map(): ReturnType<typeof map.state>; open(page?: Page): void } = {
     get busy() {
       return layers.length > 0 || fading > 0;
+    },
+    standing: !straight,
+    get calm() {
+      return !!root.querySelector('.ul-fade.is-in') || (start.open && performance.now() - pressed > 600);
     },
     get talking() {
       return talk.talking;

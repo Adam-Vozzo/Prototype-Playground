@@ -1,9 +1,11 @@
 /**
- * Every shader the game can ask for, built behind the loading screen, as the far view's are (world/stream.ts).
+ * Every shader the game can ask for, built before anybody has the controls, and kept.
  *
  * A browser that can't build shaders alongside the game (Firefox) stops dead the first time each new one is drawn, for
  * anything up to a few seconds. So one of each is made here and kept as long as the game is up, which keeps its program
- * through every room that comes and goes. The list is what a tour of the game builds. A debug build says so when
+ * through every room that comes and goes. Behind the loading screen only what the place itself takes is built; the rest
+ * one at a time while a stop isn't felt (the title standing, the dark before the flight, a scripted scene), and whatever is left, behind a
+ * curtain, the moment somebody is about to move. The list is what a tour of the game builds. A debug build says so when
  * something is built later than this: the mend is a sample of it here.
  */
 import * as T from 'three';
@@ -21,6 +23,9 @@ import { glimMaterial } from '../fauna/rigs/glim';
 import { shadowMaterial } from '../fauna/rigs/shears';
 import { fanMaterial } from '../fauna/rigs/verger';
 import { barsMaterial } from './regions/harness/sunlight';
+import { fall } from './regions/dye/fall';
+import { snow } from './regions/dye/snow';
+import type { Room } from './types';
 import { clothMaterial } from '../story/scenes/outside';
 
 /** How an attribute is stored: what it is made of, numbers to a corner, and whether whole numbers count as fractions. */
@@ -34,9 +39,8 @@ function tri(attributes: Record<string, Kind>) {
   for (const [name, [Store, size, normalized]] of Object.entries(attributes)) g.setAttribute(name, new T.BufferAttribute(new Store(3 * size), size, normalized));
   return g;
 }
-/** What mason.ts bakes, and what a loaded model is made of. */
+/** What a wall or a part is made of. A loaded model stores the same in fewer bytes, which builds nothing new. */
 const baked = { position: f(3), normal: f(3), uv: f(2), color: f(3) };
-const model = { position: f(3), normal: unit(Int8Array, 3), uv: unit(Uint16Array, 2), color: unit(Uint8Array, 4) };
 const bones = { skinIndex: [Uint8Array, 4] as Kind, skinWeight: unit(Uint8Array, 4) };
 
 function skinned(geometry: T.BufferGeometry, material: T.Material) {
@@ -53,35 +57,18 @@ function samples(game: Loom): T.Object3D[] {
   const map = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
   map.needsUpdate = true;
 
-  // The walls (areas/mason.ts): painted or plain, one-sided or cut out, swaying, and whether it gives way to the camera.
-  for (const [painted, double, sway, thin] of [
-    [0, 0, 0, 0],
-    [0, 0, 0, 1],
-    [0, 1, 0, 0],
-    [0, 1, 0, 1],
-    [1, 0, 0, 0],
-    [1, 0, 0, 1],
-    [1, 1, 0, 0],
-    [1, 1, 0, 1],
-    [1, 1, 1, 1],
-  ])
-    add(tri(thin ? { ...baked, thin: f(1) } : baked), worldMaterial(painted ? map : null, { double: !!double, sway: !!sway, thin: !!thin }));
+  // The walls (areas/mason.ts, look/materials.ts): the plain one, and the one that cuts out, sways or gives way.
+  add(tri(baked), worldMaterial(map));
+  add(tri(baked), worldMaterial(map, { double: true }));
 
-  // Things that move (look/materials.ts, Skin): parts built in code, and loaded models with and without bones.
+  // Things that move (look/materials.ts, Skin), with and without bones.
   const skin = new Skin();
-  for (const painted of [map, null])
-    for (const double of [true, false]) add(tri(baked), skin.material(painted, { double }));
-  add(tri(model), skin.material(map));
-  add(tri({ ...baked, color: f(4) }), skin.material(map));
-  // A moving part can be made with nothing in it for one of its textures, and that builds a program of its own too.
-  add(new T.BufferGeometry(), skin.material(map));
-  out.push(skinned(tri({ ...model, ...bones }), skin.material(map)), skinned(tri({ ...baked, ...bones }), skin.material(map)));
+  add(tri(baked), skin.material(map));
+  out.push(skinned(tri({ ...baked, ...bones }), skin.material(map)));
 
   // The same again as the Lens shows them through walls (look/post.ts).
-  const ghost = () => ghostMaterial(skin.uniforms.uMark);
-  add(tri(baked), ghost());
-  add(tri(model), ghost());
-  out.push(skinned(tri({ ...model, ...bones }), ghost()), skinned(tri({ ...baked, ...bones }), ghost()));
+  add(tri(baked), ghostMaterial(skin.uniforms.uMark));
+  out.push(skinned(tri({ ...baked, ...bones }), ghostMaterial(skin.uniforms.uMark)));
 
   // Flat colour: moths, drops, ropes and what the story hangs up.
   const flat = (o: T.MeshBasicMaterialParameters) => new T.MeshBasicMaterial(o),
@@ -97,7 +84,7 @@ function samples(game: Loom): T.Object3D[] {
 
   // Water, weather and light.
   add(tri(baked), waterSheet(tri(baked), new T.Color(), {}).material);
-  for (const sort of ['lint', 'dust', 'rain', 'threads'] as const) out.push(falling(sort, at, far, { n: 1 }).mesh);
+  out.push(falling('lint', at, far, { n: 1 }).mesh);
   out.push(splashes(at, 1, 1, { n: 1 }).mesh, steam(at, { n: 1 }).mesh, ripples(at, 1, 1).mesh);
   out.push(glow(at, 0xffffff, 1), shaft(at, far, 1, 1, 0xffffff));
   out.push(farCard({ at, width: 1, height: 1, color: 0xffffff, px: 4 }, () => {}));
@@ -109,12 +96,15 @@ function samples(game: Loom): T.Object3D[] {
   shards(game);
 
   // What particular animals and places bring with them.
-  const state = tri({ ...model, state: f(3) });
+  const state = tri({ ...baked, color: f(4), state: f(3) }); // a model's own colours have four numbers
   out.push(new T.InstancedMesh(state, glimMaterial({ map: { value: map } }), 1));
   add(tri(baked), shadowMaterial(map));
   add(tri({ position: f(3), aFar: f(1) }), fanMaterial(new T.Color()));
   add(tri({ position: f(3), aFrom: f(4), aSize: f(3) }), barsMaterial({ value: 1 }));
   add(tri(baked), clothMaterial(map, { value: 0 }));
+  // Falls and snow in the Dyeworks. They only ask a room where its points are and what to hang from.
+  const nowhere = { p: (x: number, y: number, z: number) => new T.Vector3(x, y, z), m: { group: new T.Group() } } as unknown as Room;
+  out.push(fall(nowhere, [[0, 1, 0], [0, 0, 0]], [1, 0, 0], { color: 0, light: 0 }), snow(nowhere, [0, 0, 0], { wide: 1, top: 1, low: 0, n: 1 }));
   return out;
 }
 
@@ -127,7 +117,7 @@ function watch(game: Loom) {
   list.push = (...made) => {
     for (const program of made) {
       const source = gl.getShaderSource((program as unknown as { vertexShader: WebGLShader }).vertexShader) ?? '',
-        switches = source.match(/^#define (MAP|HOLES|THIN|SWAY|GLOW|SHAPE \d|DOUBLE_SIDED|FLIP_SIDED|USE_\w+)\b/gm),
+        switches = source.match(/^#define (CUT|HAS_NORMAL|OPAQUE|DOUBLE_SIDED|FLIP_SIDED|USE_\w+)\b/gm),
         does = source.slice(source.lastIndexOf('void main')).replace(/\s+/g, ' ').slice(0, 140);
       console.warn(`underloom: a shader was built after loading (${switches?.map((d) => d.slice(8)).join(' ') ?? ''} | ${does}). Make a sample of it in world/warm.ts.`);
     }
@@ -135,24 +125,23 @@ function watch(game: Loom) {
   };
 }
 
-/**
- * Starts them all building, which a browser that can may get on with while the place is made. The returned function
- * waits for the last of them: call it before the loading screen goes.
- */
-export async function warmShaders(game: Loom): Promise<() => Promise<void>> {
+export interface Warm {
+  /** Behind the loading screen: what is in the place now. */
+  place(): Promise<void>;
+  /** All that is left, breathing now and then. */
+  rest(): Promise<void>;
+  /** Once a frame: one more if nobody would feel it, and all of them at once, curtained, if somebody is about to move. */
+  update(): void;
+}
+
+export async function warmShaders(game: Loom): Promise<Warm> {
   const { renderer, camera, scene } = game,
     vistas = await import('./vistas'),
-    view = vistas.samples(),
-    all = [...samples(game), view.group],
+    all = [...samples(game), ...vistas.samples().group.children].flatMap((o) => (o instanceof T.Group ? o.children : [o])),
     // What the game draws into (look/post.ts): a shader built for the screen converts its colours differently.
     tiny = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType }),
     stage = new T.Scene(),
     eye = new T.PerspectiveCamera();
-  renderer.setRenderTarget(tiny);
-  for (const o of all) renderer.compile(o, camera, scene);
-  renderer.compile(scene, camera);
-  renderer.setRenderTarget(null);
-  game.post.warm();
   game.signal.addEventListener(
     'abort',
     () => {
@@ -166,35 +155,76 @@ export async function warmShaders(game: Loom): Promise<() => Promise<void>> {
     },
     { once: true },
   );
+  /** Asking what a program takes waits until it is built. */
+  const ask = (program: { getUniforms(): unknown; getAttributes(): unknown }) => (program.getUniforms(), program.getAttributes());
 
-  return async () => {
-    let since = performance.now();
-    const breathe = async (done: number) => {
-      if (performance.now() - since < 40) return;
-      game.onProgress?.('Setting the dyes…', done);
-      await new Promise((r) => setTimeout(r));
-      since = performance.now();
-    };
-    // The map draws itself once, which waits for everything asked for so far: not before the place has been made.
-    game.ui.warm?.(renderer);
-    // Drawn once each, out of sight: some drivers leave part of the work until then.
-    for (const [i, o] of all.entries()) {
-      if (game.signal.aborted) return;
-      for (const c of [o, ...o.children]) c.frustumCulled = false;
-      stage.add(o);
+  let since = performance.now(),
+    done = 0,
+    pending = false,
+    frame = 0;
+  const breathe = async (share: number) => {
+    if (performance.now() - since < 40) return;
+    game.onProgress?.('Setting the dyes…', share);
+    await new Promise((r) => setTimeout(r));
+    since = performance.now();
+  };
+  // Drawn once each, out of sight: some drivers leave part of the work until then.
+  const queue: (() => void)[] = all.map((o) => () => {
+    o.traverse((c) => (c.frustumCulled = false));
+    stage.add(o);
+    renderer.setRenderTarget(tiny);
+    renderer.render(stage, eye);
+    renderer.setRenderTarget(null);
+    stage.remove(o);
+  });
+  queue.push(
+    // The map draws itself once, which waits for everything asked for so far: so it is last but for the sweep.
+    () => game.ui.warm?.(renderer),
+    () => {
+      for (const program of renderer.info.programs ?? []) ask(program);
+      if (import.meta.env.DEV || new URLSearchParams(location.hash.split('?')[1] ?? '').has('debug')) watch(game);
+    },
+  );
+  const of = queue.length;
+  const next = () => {
+    queue.shift()?.();
+    done++;
+  };
+  async function rest() {
+    while (queue.length && !game.signal.aborted) {
+      next();
+      await breathe(0.9 + (0.09 * done) / of);
+    }
+  }
+
+  return {
+    async place() {
       renderer.setRenderTarget(tiny);
-      renderer.render(stage, eye);
+      renderer.compile(scene, camera);
+      game.post.warm();
+      const here = [...(renderer.info.programs ?? [])];
+      // A browser that builds alongside the game can be asked for everything now, and waits for none of it.
+      renderer.setRenderTarget(tiny);
+      if (renderer.extensions.has('KHR_parallel_shader_compile')) for (const o of all) renderer.compile(o, camera, scene);
       renderer.setRenderTarget(null);
-      stage.remove(o);
-      await breathe(0.9 + (0.08 * i) / all.length);
-    }
-    // And the rest, which are only in the game's own scene: asking what they take waits until they are built.
-    for (const program of renderer.info.programs ?? []) {
-      if (game.signal.aborted) return;
-      program.getUniforms();
-      program.getAttributes();
-      await breathe(0.99);
-    }
-    if (import.meta.env.DEV || new URLSearchParams(location.hash.split('?')[1] ?? '').has('debug')) watch(game);
+      for (const program of here) {
+        if (game.signal.aborted) return;
+        ask(program);
+        await breathe(0.9);
+      }
+    },
+    rest,
+    update() {
+      if (!queue.length || pending) return;
+      const { ui, director } = game;
+      // A scripted moment has the camera and nobody has the hero, so it will do as well as a curtain.
+      if (ui.calm || director?.on) {
+        // A frame or two between, so that whatever is on the screen still moves.
+        if (++frame % 3 === 0) next();
+      } else if (!ui.busy) {
+        pending = true;
+        void ui.fade(rest, 0.2).finally(() => (pending = false));
+      }
+    },
   };
 }

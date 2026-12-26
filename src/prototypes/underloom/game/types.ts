@@ -574,6 +574,10 @@ export interface Ui {
   stitch?(id: string): Promise<void>;
   /** True while a menu or conversation has the controls. */
   readonly busy: boolean;
+  /** There is a title screen to come before anybody plays. */
+  readonly standing: boolean;
+  /** Nobody would feel a short stop: the screen is curtained, or the title stands and nothing has been pressed lately. */
+  readonly calm: boolean;
   /** Opens the tuning panel. */
   bench?(): void;
   /** Who the hero is talking to, for the camera to frame. */
