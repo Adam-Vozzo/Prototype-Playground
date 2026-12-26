@@ -8,6 +8,24 @@ A quiet place that is worse than any fight, until one understands it. Nothing in
 
 **What holds it together:** the beam. Black oak, seventeen metres through, strapped with iron every twelve. One hears it before one sees it (it ticks), walks past it in the ballroom, lives beside it in the town, and stands at the end of it in the Core.
 
+## Room by room: what for, what colour, what shape, what is wrong
+
+Looked at from every door, December 2026. Before that all nine were one brown-red room: the same velvet floor, the same striped jambs, the same brown fog. So each gets an air of its own, from the outside in: the further in, the longer ago, and the less day. Palettes are in `regions/roll/palette.ts`. In the order they are to be done.
+
+| | Room | One stops for | Its colour | Its shape | Wrong now | To do |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | The Outside of It | a station woven into a wave of cloth, and the daylight where its clock was | dusk: slate blue and pearl, yellow windows | a slit, then a wave breaking over a platform, closing to a fold at the far end | *was:* a brown corridor with a flat wall of 585 m², first view on to one's own hat. *Now built*, see the handover for what is weak | done, gate one |
+| 2 | The Selvedge List | every seat taken behind one's back | cold grey violet, nearly black, gilt edges | a quarry: terraces round three sides, in at the bottom | a box with ten slabs in it, where the whole story turns; from ro-6 one sees one's hat | remake |
+| 3 | The Long Dance | two lines with a gap one's own height | wine and rose under candle gold | a tent, swagged up to one great light | a box with paper on its walls; the ceiling is a lid; nothing over one's head | remake |
+| 4 | Bristletail Galleries | holes eaten through forty layers, one behind the other | moss and lichen, silver dust | a gnawed cliff, shelves set back, holes one walks through | plain ledges in fog; from ro-treadles one sees one's hat; no bites worth the name | remake |
+| 5 | The Core | a thing the size of a handkerchief at the end of a beam seventeen metres through | black oak, and one white square | a round, dark well with the beam's end as its wall | fog hides the only big thing in it; the handkerchief can't be found from the door | touch: air, light, a floor that leads |
+| 6 | The Pressing Room | a street coming out flat between hot rollers | white steam and rust | a zigzag of cloth, tight as a sail, up to a tall window | the machine reads as three ramps; there is nothing on the cloth and no steam | touch |
+| 7 | The Back Stairs | soup | apricot | a stair round the inside of a chimney, a landing for each sort of quiet | flat fog, a landing like the next one | touch |
+| 8 | Selvage, Before | five streets of lit windows, one above the other | night indigo, lamp yellow | a theatre set, steeper towards the back | near the bar. The first view from ro-6 is a hat, and the ground of the square is bare | touch |
+| 9 | Mr Snell's Office | a man getting up from his desk | morning cream, leaf green | a small bay with one great window | decent. A shelf of 7 m² at (6.3, 3, −6.8) one can only half climb | leave, mend the shelf |
+
+None is to be cut or joined: each has a door that something else needs, and each has one idea the others haven't.
+
 ## Phrases
 
 1. **Noticed** (outer, galleries, press or dance). Invitation, development, twist. From the Mothwood it begins with people, from the Treadles with what eats them; either way the second room explains the first. The dance and the press are the two ways on, one for the eyes and one for the feet, and both come out in the town.
@@ -18,7 +36,7 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 
 ## Three pictures
 
-- **Arrival, the outside of it.** One comes through the red seam into a slit two metres wide and four high, cloth on both shoulders. Nine steps on it opens upwards: a cleft between two turns, seven storeys, leaning over one like the inside of a wave. *Near:* the torn lip of the slit, with red ends. *Middle:* the crowd at the station, life size, along the foot of the left wall. *Far:* the cleft bending away under itself, and daylight through one eaten hole. *Wanted and not to be had:* a door high up in the other turn.
+- **Arrival, the outside of it.** One comes through the red seam into a slit two metres wide and four high, cloth on both shoulders. Nine steps on it opens upwards: a cleft between two turns, seven storeys, leaning over one like the inside of a wave. *Near:* the torn lip of the slit, with red ends. *Middle:* the platform far down, and the crowd in front of a train that is late. *Far:* the wave closing over the line, and daylight through the hole where the clock was. The other turn has the same picture from behind. *Wanted and not to be had:* a door high up in the other turn.
 - **Heart, the town before.** One comes out under the beam, in the dark, and there it goes up: five streets of lit windows sewn one above the other, a chimney smoking in chain stitch. *Near:* the beam, black, filling the top left. *Middle:* the square and her stall. *Far:* Oakum's stove at the top, the one light that is not a window.
 - **The look back, the hall of names.** One has climbed it alone, terrace by terrace, reading. One reads the last one. One turns round, and every terrace is full, to the back, and they have taken their hats off. Seen once like this; afterwards they are only ever people.
 
@@ -26,11 +44,11 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 
 ### The Outside of It
 - **Enter:** Dark, a slit between two layers of cloth, the red ends of the seam, warm air.
-- **Question:** Who is that at the end? (A person, side on, life size, waiting.)
-- **Steps:** Slow through the slit. Out into the cleft. Along the platform, past them, and one hears steps. Quick look back. Nothing. Slow again.
+- **Question:** Where does that light come from? (From where the clock was.)
+- **Steps:** Slow through the slit. Out at the head of a stair, with the whole picture below. Down, along the white line, past them, and one hears steps. Quick look back. Nothing. Slow again.
 - **Turn:** They are nearer, and in the wrong order. The one from the end is now the first.
 - **Rest:** The bench at the end of the platform. Sit, look at the wall, and the people on the bench opposite get on with their sandwiches, in the corner of the eye.
-- **Leave:** Down through the eaten hole after something silver, or the shutter with music behind it. Looking back, the whole platform has turned to see one off, and stands still.
+- **Leave:** Along the white line round the Post, up the line past the engine, to the shutter with music behind it; or down the well, to the arches and what was left there, after something silver. Looking back, the whole platform has turned to see one off, and stands still.
 
 ### Bristletail Galleries
 - **Enter:** Shelves of cloth in the mist, round black holes in everything, and chewing.
