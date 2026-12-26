@@ -6,13 +6,16 @@ import { SUN } from '../../look/sun';
 import { members } from '../frame';
 import { LAKE, works } from '../land';
 import { places } from '../plan/places';
-import { CUT, sheetNames, type Brush } from './brush';
+import { CUT, sheetNames } from './brush';
+import type { Drawn } from './sketch';
 
 const EDGE = 128;
 /** Every sheet, each on its own layer. Waits for the worker to paint them; whatever hasn't come by then it paints itself, one at a time. */
-export function* sheetsOf(): Generator<void, T.DataArrayTexture> {
+export function* sheetsOf(): Generator<void, { map: T.DataArrayTexture; loads: ((r: T.WebGLRenderer) => void)[] }> {
   const n = sheetNames.length,
     data = new Uint8Array(EDGE * EDGE * 4 * n),
+    // The same again at half the size, and at half that, down to one: left to the card's process it takes 80 ms of three pictures.
+    small = Array.from({ length: Math.log2(EDGE) }, (_, i) => new Uint8Array((EDGE >> (i + 1)) ** 2 * 4 * n)),
     begun = performance.now();
   for (let k = 0; k < n; k++) {
     while (!painted().includes(sheetNames[k]) && performance.now() - begun < 25e3) yield;
@@ -26,6 +29,7 @@ export function* sheetsOf(): Generator<void, T.DataArrayTexture> {
           d = ((k * EDGE + y) * EDGE + x) * 4;
         for (let i = 0; i < 4; i++) data[d + i] = from[s + i];
       }
+    small.forEach((to, i) => halve(small[i - 1] ?? data, to, EDGE >> i, k));
     yield;
   }
   const t = new T.DataArrayTexture(data, EDGE, EDGE, n);
@@ -37,7 +41,44 @@ export function* sheetsOf(): Generator<void, T.DataArrayTexture> {
   t.generateMipmaps = true;
   t.anisotropy = 4;
   t.needsUpdate = true;
-  return t;
+  // Eleven sheets to a picture, and then all the small ones. Whoever doesn't ask for that gets it whole, at the first look.
+  const some = Array.from({ length: Math.ceil(n / 11) }, (_, i) => (r: T.WebGLRenderer) => {
+    t.generateMipmaps = false;
+    t.mipmaps = [t.image, ...small.map(() => t.image)] as never; // only counted
+    for (let k = i * 11; k < Math.min(n, (i + 1) * 11); k++) t.addLayerUpdate(k);
+    t.needsUpdate = true;
+    r.initTexture(t);
+  });
+  return {
+    map: t,
+    loads: [
+      ...some,
+      (r) =>
+        small.forEach((list, i) => {
+          const from = new T.Data3DTexture(list, EDGE >> (i + 1), EDGE >> (i + 1), n);
+          r.copyTextureToTexture(from, t, null, null, 0, i + 1);
+          from.dispose();
+        }),
+    ],
+  };
+}
+const LIGHT = Float32Array.from({ length: 256 }, (_, i) => new T.Color().setRGB(i / 255, 0, 0, T.SRGBColorSpace).r);
+/** One sheet, half as large. Colours are mixed as light, as the card would. */
+function halve(from: Uint8Array, to: Uint8Array, edge: number, sheet: number) {
+  const half = edge / 2,
+    a = sheet * edge * edge * 4,
+    b = sheet * half * half * 4;
+  for (let y = 0; y < half; y++)
+    for (let x = 0; x < half; x++) {
+      const s = a + (y * 2 * edge + x * 2) * 4,
+        d = b + (y * half + x) * 4,
+        [q, u, v] = [s + 4, s + edge * 4, s + edge * 4 + 4];
+      for (let i = 0; i < 3; i++) {
+        const l = (LIGHT[from[s + i]] + LIGHT[from[q + i]] + LIGHT[from[u + i]] + LIGHT[from[v + i]]) / 4;
+        to[d + i] = Math.round(255 * (l < 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055));
+      }
+      to[d + 3] = (from[s + 3] + from[q + 3] + from[u + 3] + from[v + 3] + 2) >> 2;
+    }
 }
 
 /** Which rooms are drawn for real: a texel each. */
@@ -321,7 +362,7 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
 const wide3 = (c: T.Color) => `vec3(${c.toArray().map((n) => n.toFixed(3)).join()})`;
 
 /** Hand the arrays to the card. */
-export function* meshes(b: Brush, ink: ReturnType<typeof inks>) {
+export function* meshes(b: Drawn, ink: ReturnType<typeof inks>) {
   const group = new T.Group(),
     parts: T.BufferGeometry[] = [];
   const put = (material: T.Material, index: Uint32Array, attributes: Record<string, [T.TypedArray, number, boolean]>, order: number) => {
@@ -336,46 +377,30 @@ export function* meshes(b: Brush, ink: ReturnType<typeof inks>) {
     group.add(o);
     parts.push(g);
   };
-  // In eight pieces, by where they are, so that what is behind the camera costs nothing. They share their corners.
-  const pos = b.pos.done(),
-    all = b.index.done(),
-    share = { position: [pos, 3, false], uv: [b.uvs.done(), 2, false], nrm: [b.nrm.done(), 4, true], tone: [b.tone.done(), 4, true], misc: [b.misc.done(), 4, false] } as const,
-    corners = Object.entries(share).map(([name, [data, size, norm]]) => [name, new T.BufferAttribute(data, size, norm)] as const),
-    piece = (i: number) => {
-      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
-      return z > 250 ? (x < 0 ? 0 : 1) : x < -105 ? 2 : x > 88 ? 3 : z < -140 ? 4 : y > 62 ? 5 : y < -30 ? 6 : 7;
-    },
-    count = new Uint32Array(8);
-  for (let i = 0; i < all.length; i += 3) count[piece(all[i])] += 3;
-  yield;
-  const lists = [...count].map((n) => new Uint32Array(n));
-  count.fill(0);
-  for (let i = 0; i < all.length; i += 3) {
-    const k = piece(all[i]), list = lists[k], at = count[k];
-    list[at] = all[i];
-    list[at + 1] = all[i + 1];
-    list[at + 2] = all[i + 2];
-    count[k] += 3;
-  }
-  for (const list of lists) {
-    if (!list.length) continue;
+  const loads: T.Mesh[] = [];
+  for (const { index, low, high, ...own } of b.pieces) {
     yield;
     const g = new T.BufferGeometry(),
-      box = new T.Box3(),
-      v = new T.Vector3();
-    g.setIndex(new T.BufferAttribute(list, 1));
-    for (const [name, c] of corners) g.setAttribute(name, c);
-    for (const i of list) box.expandByPoint(v.fromArray(pos, i * 3));
-    g.boundingBox = box;
-    g.boundingSphere = box.getBoundingSphere(new T.Sphere());
+      first = new T.BufferGeometry();
+    g.setIndex(new T.BufferAttribute(index, 1));
+    for (const [name, data, size, norm] of [['position', own.pos, 3, false], ['uv', own.uvs, 2, false], ['nrm', own.nrm, 4, true], ['tone', own.tone, 4, true], ['misc', own.misc, 4, false]] as const) {
+      const list = new T.BufferAttribute(data, size, norm);
+      g.setAttribute(name, list);
+      first.setAttribute(name, name === 'position' ? list : new T.BufferAttribute(data.slice(0, 3 * size), size, norm));
+    }
+    // One triangle of it: the card takes a list to itself only when something is drawn with it, and where they all stand is a third of the whole.
+    first.setDrawRange(0, 3);
+    loads.push(new T.Mesh(first, ink.solid));
+    g.boundingBox = new T.Box3(new T.Vector3(...low), new T.Vector3(...high));
+    g.boundingSphere = g.boundingBox.getBoundingSphere(new T.Sphere());
     const o = new T.Mesh(g, ink.solid);
     o.matrixAutoUpdate = false;
     group.add(o);
-    parts.push(g);
+    parts.push(g, first);
   }
   // The lake, and the river as far as it can be seen.
   const water = new Float32Array([-190, LAKE, 420, 190, LAKE, 420, 190, LAKE, -226, -190, LAKE, -226, -420, LAKE, 2400, 420, LAKE, 2400, 420, LAKE, 420, -420, LAKE, 420]);
   put(ink.lake, new Uint32Array([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]), { position: [water, 3, false] }, 0);
-  for (const [p, m, order] of [[b.veil, ink.veil, 1], [b.halo, ink.halo, 2]] as const) put(m, p.index.done(), { position: [p.pos.done(), 3, false], way: [p.way.done(), 4, false], tone: [p.tone.done(), 4, true], misc: [p.misc.done(), 4, false] }, order);
-  return { group, parts };
+  for (const [p, m, order] of [[b.veil, ink.veil, 1], [b.halo, ink.halo, 2]] as const) put(m, p.index, { position: [p.pos, 3, false], way: [p.way, 4, false], tone: [p.tone, 4, true], misc: [p.misc, 4, false] }, order);
+  return { group, parts, loads };
 }

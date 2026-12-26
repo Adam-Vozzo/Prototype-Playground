@@ -68,7 +68,7 @@ function shoot(list, from, dir, own = []) {
 let wrong = 0;
 try {
   const { makeShape, atlas } = await load('world/shapes.ts'),
-    { sketch } = await load('world/vistas.ts'),
+    { sketch } = await load('world/vistas/sketch.ts'),
     it = sketch(atlas);
   let s = it.next();
   while (!s.done) s = it.next();

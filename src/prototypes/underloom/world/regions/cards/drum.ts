@@ -1,6 +1,6 @@
 /** The Cards, in the middle: the round Index, the copyists' dormitory in the cliff, and the room that isn't in the Index. */
 import type { Shapes } from '../../types';
-import { beam, at, board, c, chance, climb, deco, drum, iron, k, LAMP, mix, oak, pages, panel, paper, parquet, porch, ringDeck, ringStair, rock, shade, shell, side, tau, tube, WHITE, type Coat, type Gap, type P } from './hall';
+import { beam, at, board, c, chance, climb, deco, drum, iron, k, LAMP, mix, oak, pages, panel, paper, parquet, porch, ringDeck, ringStair, rock, shade, shell, side, tau, tube, WHITE, type Coat, type Gap, type Mason, type P } from './hall';
 import { cards } from './pattern';
 
 const PI = Math.PI,
@@ -15,6 +15,116 @@ export const RING = { r0: 18.4, one: 22, two: 32 };
 /** The great drawers that go in and out, from the floor to the first gallery: angle and top. Eight, to the card on the reader's desk. */
 export const DRAWERS = Array.from({ length: 8 }, (_, i) => ({ a: (196 + i * 9.4) * deg, y: 2.4 + i * 2.5 }));
 export const DRAWER = { w: 3, h: 0.9, long: 3.3 };
+
+/** The drawers of the round wall as they are painted: twelve across every one of its 24 panels, and as wide as that makes them high. */
+const CELL = { n: 12, w: (2 * R * Math.sin(PI / 24)) / 12, h: (2 * R * Math.sin(PI / 24)) / 18, deep: 0.36, edge: 0.022 };
+/** Where the river of light runs: the middle of it and half its width, as angles, at a height. A thread at the floor, wide under the roof. */
+export const river = (y: number) => ({ mid: (284 - 62 * (y / 39) ** 0.8 + 5 * Math.sin(y * 0.33)) * deg, half: (2 + 10.5 * (y / 39)) * deg });
+
+/**
+ * The drawers of what has already happened are out, and light comes through from behind where they were. Every one is a hole with four sides
+ * and a back, too small for anybody. Builds the panels of the round wall that have any, and says which pieces of it those are.
+ */
+function missing(m: Mason, face: Coat, gaps: Gap[]): Gap[] {
+  const done: Gap[] = [],
+    each = tau / 24,
+    { n, w, h, deep, edge } = CELL,
+    dice = (i: number, j: number) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5; return s - Math.floor(s); },
+    back = { tex: 'plain', solid: false, cell: 99 } as const;
+  for (let p = 0; p < 24; p++) {
+    const a0 = p * each, mid = a0 + each / 2,
+      shut = (y0: number, y1: number) => gaps.some((q) => [-tau, 0, tau].some((s) => a0 < q.a1 + s && a0 + each > q.a0 + s) && y1 > q.y0 - 0.6 && y0 < q.y1 + 0.6);
+    const rows: { j: number; open: number[] }[] = [];
+    for (let j = 9; j < 121; j++) {
+      const y = j * h;
+      // Not behind the boards of a gallery, nor in the way of a great drawer.
+      if (shut(y, y + h) || [RING.one, RING.two].some((q) => y + h > q - 0.62 && y < q + 0.24)) continue;
+      const open = Array.from({ length: n }, (_, i) => i).filter((i) => {
+        const x = (i + 0.5 - n / 2) * w, a = mid + Math.atan2(x, R), { mid: c0, half } = river(y + h / 2), k = Math.abs(a - c0) / half, d = dice(p * n + i, j);
+        if (DRAWERS.some((q) => Math.abs(a - q.a) * R < DRAWER.w / 2 + 0.7 && Math.abs(y + h / 2 - q.y + DRAWER.h / 2) < 0.95)) return false;
+        return k < 0.72 + 0.75 * d * d && d > 0.1;
+      });
+      if (open.length) rows.push({ j, open });
+    }
+    if (!rows.length) continue;
+    // In pieces, so that whatever is not touched stays one face.
+    const runs: (typeof rows)[] = [];
+    for (const q of rows) {
+      const last = runs[runs.length - 1];
+      if (last && q.j - last[last.length - 1].j < 4 && !shut(last[0].j * h, (q.j + 1) * h)) last.push(q);
+      else runs.push([q]);
+    }
+    const [x, , z] = at(mid, R * Math.cos(each / 2)), wide = (n * w) / 2;
+    for (const run of runs) {
+      const [lo, hi] = [run[0].j, run[run.length - 1].j + 1];
+      done.push({ a0, a1: a0 + each, y0: lo * h, y1: hi * h });
+      m.at(x, 0, z, mid + PI, () => {
+        const wall = (u0: number, u1: number, y0: number, y1: number) => m.quad([u0, y0, 0], [u1, y0, 0], [u1, y1, 0], [u0, y1, 0], { ...face, solid: false, foot: 0 });
+        m.clip(0, lo * h, -0.15, wide * 2, (hi - lo) * h, 0.3, 'wood');
+        let up = lo * h;
+        for (const { j, open } of run) {
+          const [y0, y1] = [j * h + edge, (j + 1) * h - edge];
+          wall(-wide, wide, up, y0);
+          up = y1;
+          let u = -wide;
+          for (const q of open.map((i) => n - 1 - i).sort((a, b) => a - b)) {
+            const u0 = -wide + q * w + edge, u1 = u0 + w - 2 * edge;
+            wall(u, u0, y0, y1);
+            u = u1;
+            const d = dice(p * n + n - 1 - q, j + 200), c0 = river((y0 + y1) / 2), k = Math.abs(mid + Math.atan2(-(u0 + u1) / 2, R) - c0.mid) / c0.half,
+              // Warm, never the white of the great card. Paler at its edge, where it was opened last.
+              dark = d < 0.1,
+              light = dark ? 0x4a2c1a : k > 0.72 ? 0xffc678 : d > 0.55 ? 0xffb862 : 0xf0a24c,
+              lit = dark ? 0.35 : 1,
+              rim = dark ? 0x2c1a10 : 0x6e4022;
+            m.quad([u0, y0, -deep], [u1, y0, -deep], [u1, y1, -deep], [u0, y1, -deep], { ...back, tint: light, glow: lit });
+            const side = (a: P, b: P, c: P, e: P) => m.quad(a, b, c, e, back, undefined, { tint: [rim, light, light, rim], glow: [0.24, lit * 0.8, lit * 0.8, 0.24] });
+            side([u0, y0, 0], [u0, y0, -deep], [u0, y1, -deep], [u0, y1, 0]);
+            side([u1, y1, 0], [u1, y1, -deep], [u1, y0, -deep], [u1, y0, 0]);
+            side([u1, y0, 0], [u1, y0, -deep], [u0, y0, -deep], [u0, y0, 0]);
+            side([u0, y1, 0], [u0, y1, -deep], [u1, y1, -deep], [u1, y1, 0]);
+            // Now and then one card was left behind in it, standing against the light.
+            if (!dark && d > 0.9) m.box(mix(u0, u1, d * 4 - 3.5), y0, -deep * 0.55, 0.17, (y1 - y0) * 0.8, 0.012, { ...back, tint: 0x8a5a36, glow: 0.35 }, 'btew');
+          }
+          wall(u, wide, y0, y1);
+        }
+        wall(-wide, wide, up, hi * h);
+        // Some at the edge are only half out. Never where one could walk into them.
+        for (const { j, open } of run) for (const i of [Math.min(...open) - 1, Math.max(...open) + 1]) {
+          const y = j * h, q = n - 1 - i, d = dice(p * n + i, j + 77), long = 0.16 + d * 0.9;
+          if (i < 1 || i > n - 2 || d > 0.3 || y < 3.4 || [RING.one, RING.two].some((g) => y > g - 1 && y < g + 2.6)) continue;
+          m.box(-wide + (q + 0.5) * w, y + edge, long / 2, w - 2 * edge, h - 2 * edge, long, { ...oak, tint: 0xffd9a8, glow: 0.24, solid: false, cell: 99 }, 'nt');
+          m.quad(...([[0, long], [1, long], [1, 0], [0, 0]].map(([u, z]) => [-wide + q * w + mix(edge, w - edge, u), y + h * 0.78, z]) as [P, P, P, P]), { ...pages, solid: false, cell: 99, glow: 0.2 });
+          m.box(-wide + (q + 0.5) * w, y + h * 0.42, long + 0.012, 0.2, 0.1, 0.02, { ...back, tint: 0xffe6bf, glow: 0.4 }, 'n');
+        }
+      });
+    }
+  }
+  return done;
+}
+
+/**
+ * What comes out of the lowest holes lies on the gallery under them: the same boards, lit in strips as wide as a drawer, out to the rail, and on
+ * its inner edge. `from`, `to`: the gallery's own ends. */
+function lain(m: Mason, y: number, from: number, to: number) {
+  const { mid, half } = river(y + 1.2), step = CELL.w / R, n = Math.ceil((half * 1.15) / step), far = [R - 0.04, R - 1.1, R - 2.2, RING.r0 + 0.12],
+    bay = (to - from) / Math.round((to - from) / 0.26),
+    // The rail goes straight from post to post.
+    bar = (a: number) => ((RING.r0 + 0.1) * Math.cos(bay / 2)) / Math.cos(((a - from + tau) % bay) - bay / 2);
+  for (let i = -n; i < n; i++) {
+    const s = Math.sin((i + y) * 91.7) * 4375.5, d = s - Math.floor(s), k = Math.abs(i + 0.5) / n,
+      a = mid + i * step + 0.003, z = a + step - 0.006, soft = (q: number) => 0.42 * Math.max(0, 1 - (q / n) ** 2);
+    if (z > to - tau && a < from) continue;
+    m.quad(at(a - 0.003, bar(a) + 0.064, y + 1.014), at(z + 0.003, bar(z) + 0.064, y + 1.014), at(z + 0.003, bar(z), y + 1.066), at(a - 0.003, bar(a), y + 1.066), deco({ ...oak, tint: 0xffd6a0 }), undefined, { glow: [i, i + 1, i + 1, i].map(soft) });
+    if (d < 0.14 + k * k * 0.5) continue;
+    const power = (0.5 + 0.35 * d) * (1 - 0.5 * k);
+    for (let j = 0; j < 3; j++) {
+      const [near, off] = [far[j], far[j + 1]], [g0, g1] = [j, j + 1].map((q) => power * (1 - q / 3) ** 1.4),
+        tone = [g1, g0, g0, g1].map((g) => (g > 0 ? 0xffdcae : 0xdcc8ac));
+      m.quad(at(a, off, y + 0.014), at(a, near, y + 0.014), at(z, near, y + 0.014), at(z, off, y + 0.014), { ...parquet, solid: false, cell: 99 }, undefined, { tint: tone, glow: [g1, g0, g0, g1] });
+    }
+  }
+}
 
 const index: Shapes['index'] = (m, r) => {
   r.floor({ ...parquet, glow: 0.1, tint: 0xffdcae });
@@ -49,8 +159,9 @@ const index: Shapes['index'] = (m, r) => {
   climb(m, [-10.7, RING.two, 19.3], [-10.7, RING.two + 2, 22.2], 3.7);
   m.box(-10.7, RING.two, 22.8, 3.7, 2, 1.2, pages, '', paper);
   // Millions of drawers. The tile is exactly a panel wide.
-  const face: Coat = { tex: 'drawers', tint: 0xe8d4b8, uv: (2 * R * Math.sin(PI / 24)) / 3, solid: 'wood', foot: 0.1, cell: 3 };
-  drum(m, R, 0, 39.4, (_, y) => ({ ...face, tint: y > 33 ? 0xe0b79a : 0xffe3bf, glow: 0.23 }), gaps);
+  const face: Coat = { tex: 'drawers', tint: 0xe8d4b8, uv: (2 * R * Math.sin(PI / 24)) / 3, solid: 'wood', foot: 0, cell: 3 };
+  const coat = { ...face, tint: 0xffe3bf, glow: 0.23 }, out = missing(m, coat, gaps);
+  drum(m, R, 0, 39.4, () => coat, [...gaps, ...out]);
   for (let i = 0; i < 24; i++) {
     const a = (i * tau) / 24;
     if (gaps.some((q) => [-tau, 0, tau].some((s) => a > q.a0 + s - 0.02 && a < q.a1 + s + 0.02))) continue;
@@ -81,6 +192,32 @@ const index: Shapes['index'] = (m, r) => {
       y = mix(RING.one, RING.two, t);
     m.bar(at(a, 15.6, y - 0.3), at(a, 15.6, 39), 0.06, deco(iron), 4);
     m.bar(at(a, 15.6, y - 0.5), at(a, 18.4, y - 0.5), 0.12, deco(oak), 4);
+  }
+  // The river lies on both galleries, and shines on their rails. Its two lamps are of those there were, off the wall.
+  for (const y of [RING.one, RING.two]) {
+    if (y === RING.one) lain(m, y, last + 5 * deg, last - 5 * deg + tau);
+    else lain(m, y, 0, tau);
+    m.lamp(...at(river(y + 1.5).mid, 20.3, y + 1.5), 0xffd09c, 8, 2.6);
+  }
+  // Somebody has been at it, with a ladder for people three times your size: on a brass rail, its foot on the gallery.
+  const by = 247.5 * deg, foot = 20.6, head = R - 0.72, high = 30.4,
+    rung = (s: number, t: number) => at(by + (s * mix(0.52, 0.42, t)) / R, mix(foot, head, t), mix(RING.one, high + 0.25, t)),
+    ladder: Coat = { ...oak, tint: 0xffd09a, glow: 0.2, cell: 3 };
+  tube(m, Array.from({ length: 13 }, (_, i) => at((225 + i * 3.75) * deg, R - 0.7, high)), 0.06, deco({ tex: 'brass', tint: 0xffc582, glow: 0.4 }), { n: 6 });
+  for (const a of [225, 240, 255, 270]) m.bar(at(a * deg, R - 0.2, high), at(a * deg, R - 0.7, high), 0.05, deco(iron), 5);
+  for (const s of [-1, 1]) {
+    m.bar(rung(s, 0), rung(s, 1), 0.07, ladder, 6);
+    m.bar(rung(s * 1.12, 0.985), rung(s * 0.88, 0.985), 0.13, deco({ tex: 'brass', tint: 0xffc582, glow: 0.4 }), 8);
+  }
+  for (let i = 1; i < 12; i++) m.bar(rung(-1, i / 12), rung(1, i / 12), 0.045, ladder, 5);
+  // The last ones they had out, put down where they stood.
+  for (const [i, [a, d, y, yaw]] of ([[251.6, 21.2, 0, 0.2], [253.2, 21.3, 0, -0.1], [251.8, 21.25, 0.27, -0.16], [250.7, 20.3, 0, 0.9]] as const).entries()) {
+    const [x, , z] = at(a * deg, d);
+    m.at(x, RING.one + y, z, a * deg + yaw, () => {
+      m.box(0, 0, 0, 0.44, 0.27, 0.72, { ...oak, tint: 0xffd9a8, glow: 0.16, cell: 99 }, 'b', { ...pages, cell: 99 });
+      m.box(0, 0.1, -0.365, 0.2, 0.1, 0.012, deco({ tex: 'plain', tint: 0xffe6bf, glow: 0.3 }), 's');
+      if (i > 1) m.box(0.05, 0.262, 0.1, 0.34, 0.012, 0.24, deco(paper), 'b');
+    });
   }
   // Slots for the great drawers.
   for (const d of DRAWERS) {
@@ -173,7 +310,7 @@ const index: Shapes['index'] = (m, r) => {
     r.mark('item:ca-patch-index', 0, 0.95, -0.5);
   });
   r.mark('name', 16.6, 1.6, 16.6);
-  for (const [a, y] of [[60, 3.4], [130, 3.4], [300, 3.4], [240, 25.4], [330, 25.4], [120, 25.4], [200, 35.4], [20, 35.4]]) {
+  for (const [a, y] of [[60, 3.4], [130, 3.4], [300, 3.4], [330, 25.4], [120, 25.4], [20, 35.4]]) {
     const [x, , z] = at(a * deg, R - 0.3);
     c.lamp(m, r, x, y, z, { kind: 'wall', yaw: a * deg + PI, color: LAMP, reach: 13, power: 1 });
   }

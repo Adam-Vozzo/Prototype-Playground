@@ -205,7 +205,8 @@ const shapes: Shapes = {
       panels(m, 4, () => m.quad([x0, 0, z0], [x1, 0, z1], [x1, H, z1], [x0, H, z0], { tex: 'spools', solid: 'wood', cell: 4 }));
       beam(m, [x0, H - 0.02, z0], [x1, H - 0.02, z1], 0.3, 0.28, { ...wood, tint: 0xe0c698 });
     });
-    for (const s of [-1, 1]) m.at(s * 16.6, 0, 0, s * W, () => m.at(0, 0, 1.75, Math.PI, () => stair(m, 0, 0, 0, 5, H, 3.4, { ...wood, cell: 3 }, {})));
+    // One stair up to it from either side; the eastern one between the feet of her rail.
+    for (const [s, z, wide] of [[-1, 0, 5], [1, 4.2, 3.8]]) m.at(s * 18.4, 0, z, s * W, () => stair(m, 0, 0, 0, wide, H, 3.4, { ...wood, cell: 3 }, {}));
     // Her rail, and what holds the threads up at either end.
     for (const z of [-9, 0, 9]) m.box(16.6, 0, z, 0.6, 12, 0.6, post, 'b');
     tube(m, [[16.6, 12.2, -10.4], [16.6, 12.2, 10.4]], 0.3, { ...turnedWood, solid: 'wood', tint: 0x6e4a34 }, { n: 9 });
@@ -445,6 +446,11 @@ const shapes: Shapes = {
       lampOn(m, r, -7.3, y + 3, side * 5.4, W, { reach: 11, power: 1.2 });
       if (wide) railing(m, [[-7, y, 2.8], [3.2, y, 2.8]], rail);
     }
+    // One comes in from the town at a run, and the cage has no far side. So at that floor there is a rail round it, on a joist from wall to wall.
+    const [gx, gz] = [cx - hole - 0.2, cz + hole + 0.14];
+    beam(m, [gx, 55.84, -7.4], [gx, 55.84, 7.4], 0.22, 0.3, { ...post, foot: 0 });
+    beam(m, [gx, 55.84, gz], [7.4, 55.84, gz], 0.18, 0.3, { ...post, foot: 0 });
+    railing(m, [[gx, 55.98, -2.2], [gx, 55.98, gz], [7.3, 55.98, gz]], { ...rail, h: 1.35 });
     // What the cage runs on, and what lets it down.
     for (const x of [cx - 1.1, cx + 1.1]) m.box(x, lo - 1.4, cz - hole - 0.12, 0.16, 104 - lo + 1.4, 0.16, { tex: 'iron', tint: 0x9a8468, solid: 'metal', cell: 8 }, 'tb');
     for (const z of [cz - 1.2, cz + 1.2]) tie(m, [-7.4, 105.4, z], [7.32, 105.4, z], 0.7);

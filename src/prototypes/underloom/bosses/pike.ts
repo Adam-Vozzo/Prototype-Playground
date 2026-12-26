@@ -42,7 +42,9 @@ async function make(f: Fight): Promise<Body> {
     pos = new T.Vector3(),
     from = new T.Vector3(),
     v = new T.Vector3(),
-    w = new T.Vector3();
+    w = new T.Vector3(),
+    w4 = new T.Matrix4(),
+    landing = new T.Vector3();
   let time = 0,
     lunge = 0,
     round = 1,
@@ -56,7 +58,15 @@ async function make(f: Fight): Promise<Body> {
     turned = 0,
     /** How far up it was that the hero floated. */
     top = 0;
-  const base = home.at.y;
+  const base = home.at.y,
+    ball = new T.Sphere(v, 14),
+    seen = new T.Frustum(),
+    /** Anywhere near the picture: with room for its whole length whichever way it lies, and for the camera turning since the last one. */
+    inView = () => {
+      const { camera } = game;
+      ball.center.copy(pos);
+      return seen.setFromProjectionMatrix(w4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsSphere(ball);
+    };
   mists.push(murk);
   game.scene.add(...Object.values(spots));
   /** Not into the tiles. */
@@ -127,7 +137,6 @@ async function make(f: Fight): Promise<Body> {
       from.copy(f.at);
       f.floor = base;
       if (id === 'rise') (f.floor = f.hero.pos.y - 0.6), (top = f.floor - base);
-      if (/^rush/.test(id)) game.sound.play('hero.under', spots.head.position);
     },
     lands(id) {
       if (id === 'drop') f.shake(0.5, f.aim), game.fx.burst('dust', f.aim, { count: 22, speed: 5 });
@@ -223,7 +232,7 @@ async function make(f: Fight): Promise<Body> {
           f.yaw = yaw += turnTo(f.yaw, Math.atan2(f.hero.pos.x - from.x, f.hero.pos.z - from.z)) * damp(2, dt);
         } else (f.at.set(f.aim.x, f.at.y, f.aim.z)), (high = warn ? mix(8.4, 2.1, j * j) : 1.9), (pitch = -1.35), (want.open = j < 0.8 && warn ? 0.9 : 0), (want.beat = 18);
         y = high;
-        if (warn) f.omen(f.aim, mix(0.8, 1.7, clamp(k * 1.2)), k);
+        if (warn) f.omen(f.aim, mix(0.8, 1.7, clamp(k * 1.2)), k), (want.blows = landing.copy(f.aim).setY(base));
       } else if (id === 'drop' && spent) (high = k < 0.75 ? 1.8 : LOW), (pitch = k < 0.75 ? -1.3 : 0), Object.assign(want, { sway: 0.7, beat: 15 }); // Its nose is in a drain.
       else if (id === 'rise' && busy) {
         // Whatever floats is food, or was. From underneath, like a cork.
@@ -255,7 +264,7 @@ async function make(f: Fight): Promise<Body> {
       pos.set(f.at.x + Math.sin(f.way) * lunge, base + y, f.at.z + Math.cos(f.way) * lunge);
       red += ((id === 'gulp' && busy ? 0.7 : 0) - red) * damp(6, dt);
       want.red = red;
-      he.step(dt, pos, yaw, pitch, Object.assign(want, { floor: base }), quick);
+      he.step(dt, pos, yaw, pitch, Object.assign(want, { floor: base, hid: clamp(thick / 0.09), tells: warn ? 0.35 + 0.65 * ease(k) : blow ? 1 : 0, off: game.camera.position.distanceTo(pos), unseen: !inView() }), quick);
       spots.head.position.set(0, 0, 0.7).applyMatrix4(he.head.matrixWorld);
       spots.body.position.copy(he.P[3]);
       spots.tail.position.copy(he.P[7]);

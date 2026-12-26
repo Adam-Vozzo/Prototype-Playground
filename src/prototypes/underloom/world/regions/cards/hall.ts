@@ -238,7 +238,7 @@ export function rail(m: Mason, p: P, q: P) {
   m.at(x, y, z, yaw, () => m.clip(0, 0, 0, l, 1, 0.1, 'metal'));
 }
 /** A stair of card from the middle of its foot to the middle of its head. `slim`: 0.5 m thick, on a string; otherwise solid to where it began. */
-export function climb(m: Mason, p: P, q: P, w: number, o: { slim?: boolean; tint?: number; top?: Coat } = {}) {
+export function climb(m: Mason, p: P, q: P, w: number, o: { slim?: boolean; tint?: number; top?: Coat; cell?: number } = {}) {
   const [dx, dy, dz] = [q[0] - p[0], q[1] - p[1], q[2] - p[2]],
     run = Math.hypot(dx, dz),
     n = Math.max(1, Math.ceil(dy / 0.36)),
@@ -248,7 +248,7 @@ export function climb(m: Mason, p: P, q: P, w: number, o: { slim?: boolean; tint
       const h = (dy * (i + 1)) / n,
         d = run / n,
         y0 = o.slim ? Math.max(0, h - 0.62) : 0;
-      m.box(0, y0, -d * (i + 0.5), w, h - y0, d + (o.slim ? 0.04 : 0), { ...pages, foot: 0.15, tint: shade(o.tint ?? k.hue.edge, 0.84 + r() * 0.26) }, o.slim ? '' : 'bn', o.top ?? paper);
+      m.box(0, y0, -d * (i + 0.5), w, h - y0, d + (o.slim ? 0.04 : 0), { ...pages, cell: o.cell ?? pages.cell, foot: 0.15, tint: shade(o.tint ?? k.hue.edge, 0.84 + r() * 0.26) }, o.slim ? '' : 'bn', o.top ?? paper);
       if (!o.top) m.box(0, h, -d * i - 0.05, w * 0.94, 0.012, 0.1, lip, 'b');
     }
     if (o.slim) for (const s of [-1, 1]) beam(m, [s * (w / 2 + 0.08), -0.1, 0], [s * (w / 2 + 0.08), dy - 0.1, -run], 0.14, 0.7, deco(oak));

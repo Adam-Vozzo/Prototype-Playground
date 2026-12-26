@@ -16,7 +16,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..'),
   OUT = join(ROOT, 'src/prototypes/underloom/world/vistas/stand.ts'),
   names = process.argv.slice(2),
-  most = { 'selvage.town': 4200, 'drifts.field': 1100, 'selvage.mooring': 2600, 'selvage.undercroft': 1800, 'selvage.berth': 1400, 'thrums.tollroad': 1500, 'thrums.fringe': 1200, 'thrums.westfray': 1500, 'creel.lowracks': 1400, 'creel.highracks': 1200, 'creel.windgap': 1200, 'creel.washing': 1200, 'creel.threadbridge': 1200, 'harness.crownstair': 1500, 'crown.roost': 1200 },
+  most = { 'selvage.town': 4200, 'drifts.field': 1100, 'selvage.mooring': 2600, 'selvage.undercroft': 1800, 'selvage.berth': 1400, 'reed.rowend': 1100, 'thrums.tollroad': 1500, 'thrums.fringe': 1200, 'thrums.westfray': 1500, 'creel.lowracks': 1400, 'creel.highracks': 1200, 'creel.windgap': 1200, 'creel.washing': 1200, 'creel.threadbridge': 1200, 'harness.crownstair': 1500, 'crown.roost': 1200 },
   // Paint of the rooms, and the sheet of the far world nearest to it; '' for what isn't seen from there.
   as = {
     stone: 'rubble', slab: 'setts', rope: 'twist', cloth: 'weave', grass: 'turf', 'sv-town': 'plaster', 'sv-wound': 'tally', 'sv-setts': 'setts', 'sv-cut': 'window', glasslit: 'window', lace: '', crate: 'plank', net: '', numeral: '', threads: '', skein: 'thrum', tuft: 'thrum', frayed: '',
@@ -238,11 +238,20 @@ try {
     const lone = new Set(
       heaps([...out.map((t) => [...t.v.flatMap((i) => spots[i]), t]), ...few.map((t) => [...t.a, ...t.b, ...t.b, t]), ...panels.map((p) => [...[[p.u0, p.v0], [p.u1, p.v0], [p.u1, p.v1]].flatMap(([u, v]) => [0, 1, 2].map((k) => (k === p.ax ? p.at : k === p.u ? u : v))), p])], 1)
         .slice(1)
-        .filter((q) => q.lo[1] > y + 2.5)
+        .filter((q) => q.lo[1] > y + (q.list.length < 60 ? 1 : 2.5))
         .flatMap((q) => [...q.of]),
     );
     out = out.filter((t) => !lone.has(t));
     few = few.filter((t) => !lone.has(t));
+    // A rail that lay on legs too short to be a stick (a clothes horse): level, low, and nothing that is drawn within half a metre of it.
+    const solid = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(Float32Array.from(out.flatMap((t) => t.v.flatMap((i) => spots[i]))), 3)),
+      near = out.length ? new MeshBVH(solid) : null,
+      gap = (p, t) => new T.Line3(new T.Vector3(...t.a), new T.Vector3(...t.b)).closestPointToPoint(p, true, new T.Vector3()).distanceTo(p);
+    few = few.filter((t) => {
+      const lie = Math.min(t.a[1], t.b[1]) - y;
+      if (lie < 0.6 || lie > 3 || Math.abs(t.a[1] - t.b[1]) > 0.3) return true;
+      return Array.from({ length: 13 }, (_, i) => new T.Vector3(...t.a).lerp(new T.Vector3(...t.b), i / 12)).some((p) => (near?.closestPointToPoint(p)?.distance ?? 9) < 0.5 || few.some((o) => o !== t && gap(p, o) < 0.5));
+    });
     const used = [...new Set(out.flatMap((t) => t.v))],
       place = new Map(used.map((i, n) => [i, n]));
     // Whole numbers of 5 cm from the room's own point; colour as painted, not as light.

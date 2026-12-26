@@ -12,7 +12,7 @@ export const PLATE = { w: 88, h: 66 },
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 /** Cut a plate out of the picture on the canvas. Only just after a frame is drawn is there anything there. */
-export function engrave(from: HTMLCanvasElement, x: number, y: number, w: number, h: number, size = PLATE): string {
+export function engrave(from: CanvasImageSource, x: number, y: number, w: number, h: number, size = PLATE): string {
   const { w: W, h: H } = size;
   // twice as fine as needed, so that thin things survive the shrinking
   const c = Object.assign(document.createElement('canvas'), { width: W * 2, height: H * 2 }).getContext('2d', { willReadFrequently: true })!;
@@ -92,11 +92,18 @@ export function frameOf(e: Entity, camera: T.PerspectiveCamera, W: number, H: nu
   return { x, y, w, h };
 }
 
+const small = (canvas: HTMLCanvasElement, x: number, y: number, w: number, h: number, size: typeof PLATE) =>
+  createImageBitmap(canvas, x, y, w, h, { resizeWidth: size.w * 2, resizeHeight: size.h * 2, resizeQuality: 'high' });
+
 /** Waits for the right moment to cut each plate the book has no picture for yet. `take` right after the frame is drawn. */
 export function makePress(game: Game) {
   let want: { key: string; e?: Entity; wait: number; left: number }[] = [];
+  /** Taken, and not yet engraved. */
+  const busy = new Set<string>();
+  let gone = false;
   const plates = () => (knownOf(game).plates ??= {});
   const ask = (key: string, wait: number, e?: Entity) => {
+    if (busy.has(key)) return;
     want = want.filter((w) => w.key !== key);
     want.push({ key, e, wait, left: e ? 4 : 30 });
   };
@@ -108,10 +115,25 @@ export function makePress(game: Game) {
     game.bus.on('sleep', () => ask('bed', 1.2)),
     game.bus.on('area', () => (want = want.filter((w) => !w.e))),
   ];
+  /** Kept small on the card now, cut a little later: reading the picture back at once holds up the game until all of it is drawn, 20 ms. */
+  const cut = (key: string, canvas: HTMLCanvasElement, x: number, y: number, w: number, h: number, size = PLATE) => {
+    busy.add(key);
+    small(canvas, x, y, w, h, size)
+      .then(async (still) => {
+        await new Promise((r) => setTimeout(r, 120));
+        try {
+          if (!gone) plates()[key] = engrave(still, 0, 0, still.width, still.height, size);
+        } finally {
+          still.close();
+        }
+      })
+      .catch(() => {})
+      .finally(() => busy.delete(key));
+  };
   return {
     take(canvas: HTMLCanvasElement, dt: number) {
       const region = hereOf(game)?.split('.')[0];
-      if (region && !plates()['place:' + region] && !want.some((w) => w.key === 'place:' + region)) ask('place:' + region, 2.5);
+      if (region && !plates()['place:' + region] && !busy.has('place:' + region) && !want.some((w) => w.key === 'place:' + region)) ask('place:' + region, 2.5);
       const w = want[0];
       if (!w) return;
       w.left -= dt;
@@ -119,15 +141,25 @@ export function makePress(game: Game) {
       const { width: W, height: H } = canvas;
       if (w.e) {
         const f = w.e.gone ? null : frameOf(w.e, game.camera, W, H);
-        if (f) plates()[w.key] = engrave(canvas, f.x, f.y, f.w, f.h);
+        if (f) cut(w.key, canvas, f.x, f.y, f.w, f.h);
         else if (w.left > 0) return;
       } else if (game.player.hp > 0) {
         const wide = Math.min(W, (H * VIEW.w) / VIEW.h),
           tall = (wide * VIEW.h) / VIEW.w;
-        plates()[w.key] = engrave(canvas, (W - wide) / 2, (H - tall) / 2, wide, tall, VIEW);
+        cut(w.key, canvas, (W - wide) / 2, (H - tall) / 2, wide, tall, VIEW);
       }
       want.shift();
     },
-    dispose: () => offs.forEach((f) => f()),
+    /** Shrinks a picture and stretches one, and throws them away, behind the loading screen: a browser builds what it needs for each the first time, 60 ms. */
+    warm(canvas: HTMLCanvasElement) {
+      for (const [w, h] of [[canvas.width, canvas.height], [PLATE.w, PLATE.h]])
+        small(canvas, 0, 0, w, h, PLATE)
+          .then((still) => still.close())
+          .catch(() => {});
+    },
+    dispose() {
+      gone = true;
+      offs.forEach((f) => f());
+    },
   };
 }

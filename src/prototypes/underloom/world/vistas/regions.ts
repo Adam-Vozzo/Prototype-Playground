@@ -9,7 +9,8 @@ import { byte, sheetNames, type Brush, type Mat, type P3 } from './brush';
 import { edge, oak, strap } from './loom';
 import { tree } from './ground';
 import { kept } from '../regions/creel/kept';
-import { mound, WIDE } from './mound';
+import { AWAY, WIDE } from './aside';
+import { mound } from './mound';
 import { outlooks, stand } from './stand';
 
 type Side = 'n' | 's' | 'e' | 'w' | 't' | 'b';
@@ -194,20 +195,27 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
         if (r) b.apart(i, of(r.id + '?!'));
         continue;
       }
-      let met = '';
+      let met = '',
+        cut = false;
       for (const { lo, hi, own, id, door, sees } of rooms) {
         // From a room without a view of its own one still sees through the next. No other room's roof may stand in it.
         if (sees ? door && mine : !mine) continue;
         if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] - 0.4 || y0 > hi[1] || z1 < lo[2] || z0 > hi[2] || (mine && own.includes(mine))) continue;
-        // The roof of a room below, which is this one's floor, goes too. A beam under it stays.
-        if (!meets(at, p, q, s, mine ? [lo[0], lo[1] - 0.4, lo[2]] : lo, hi)) continue;
+        // The roof of a room below, which is this one's floor, goes too. A beam under it stays, and so do that room's walls: they end where this one begins, and are one piece from top to bottom.
+        if (!meets(at, p, q, s, mine && y1 - y0 < 0.5 ? [lo[0], lo[1] - 0.4, lo[2]] : lo, hi)) continue;
         // Nothing is drawn of a triangle whose corners are one.
         if (mine) {
-          index[i + 1] = index[i + 2] = index[i];
+          // A roof that somebody lives on one corner of keeps the rest: cut like the land below, until only what is under them goes.
+          if (y1 - y0 < 0.5 && b.halve(i, 6)) cut = true;
+          else index[i + 1] = index[i + 2] = index[i];
           break;
         }
         // In two rooms of a region at once: put away in all of them.
         met = met && met !== id ? id.split('.')[0] : id;
+      }
+      if (cut) {
+        i -= 3;
+        continue;
       }
       // A large piece of land is cut in two until only what is in the room goes. Its other half is looked at at the end.
       if (met && !part[i / 3] && b.halve(i, 11)) {
@@ -315,8 +323,6 @@ function crest(b: Brush, R: Rooms, whole: Box, m: Mat, wood = false) {
   });
 }
 /** A house is a frame first: a post at each corner, a sill it stands on and a plate its roof lies on, all thicker than what they hold. */
-/** What stands between the Wind Gap's gallery and the town: seen from there these are put away with all that is on them (vistas.ts). */
-export const AWAY = ['creel.turning', 'creel.spindles'];
 function framed(b: Brush, R: Rooms, x: Box, m: Mat, r = 0.9) {
   const [x0, x1, z0, z1] = [x.lo[0], x.hi[0], x.lo[2], x.hi[2]],
     { room } = b;

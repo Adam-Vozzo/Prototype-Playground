@@ -435,7 +435,7 @@ function outside(k: Kit, r: number, w: number) {
   ].forEach(([a, h, out], i) => button(k, Math.sin(a * deg) * (r + out), h, Math.cos(a * deg) * (r + out), i, r + out, out));
   const R = (r + 0.75) / Math.cos(22.5 * deg),
     brim = Array.from({ length: 8 }, (_, i): [number, number] => [Math.sin((i * 45 + 22.5) * deg) * R, Math.cos((i * 45 + 22.5) * deg) * R]);
-  m.prism(brim, 9.95, 10.3, { tex: 'verdigris', tint: tint.copper, solid: 'metal', cell: 2 });
+  m.prism(brim, 9.95, 10.3, { tex: 'verdigris', tint: tint.copper, solid: 'metal', cell: 99 });
 }
 /** A coat button big enough to stand on, `back` metres from the frame's axis, on a bracket `out` metres long. */
 function button(k: Kit, x: number, y: number, z: number, i: number, back: number, out = 0.95) {

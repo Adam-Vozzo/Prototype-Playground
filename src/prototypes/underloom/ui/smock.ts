@@ -15,8 +15,14 @@ export interface Sewn {
   head: string;
 }
 
-/** Is a point on the cloth, and on which piece: 1 body, 2 left sleeve, 3 right sleeve. */
+/** Is a point on the cloth, and on which piece: 1 body, 2 left sleeve, 3 right sleeve. Asked a hundred thousand times a picture, so it is cut out once. */
+let cut: Uint8Array | null = null;
 function piece(x: number, y: number) {
+  if (x < 0 || y < 0 || x >= SMOCK.w || y >= SMOCK.h) return 0;
+  cut ??= Uint8Array.from({ length: SMOCK.w * SMOCK.h }, (_, i) => pieceAt(i % SMOCK.w, Math.floor(i / SMOCK.w)));
+  return cut[y * SMOCK.w + x];
+}
+function pieceAt(x: number, y: number) {
   const c = 66,
     t = (y - 16) / 118;
   const neck = Math.hypot((x - c) / 11, (y - 13) / 8) < 1;

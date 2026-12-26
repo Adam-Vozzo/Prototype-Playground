@@ -186,6 +186,8 @@ export type Shape = (m: Mason, r: ShapeKit) => void;
 export interface Outside {
   /** Always in the scene, in world coordinates. Shown while any room that is being drawn can see out. */
   group: T.Object3D;
+  /** What it is made of, for the card to take one at a time: all of it together holds up a picture. */
+  loads?: (T.Object3D | ((r: T.WebGLRenderer) => void))[];
   /** The rooms that are being drawn themselves, and the one the hero is in: leave your stand-ins for those out. Called when that changes. */
   real(rooms: ReadonlySet<string>, here: string, glimpsed?: ReadonlySet<string>): void;
   /** Once a frame while it is shown. `mood` is the palette of the moment. */
@@ -217,8 +219,8 @@ export interface RideOptions {
   calls?: (P3 | null)[];
   /** What the handle on board says when that stop is next. */
   names?: string[];
-  /** Should it come to the stop the hero arrives by? Default yes. */
-  meet?: boolean;
+  /** Should it come to the stop the hero arrives by? Default yes. 'now': it is the floor behind a door, so it stands there at once, wherever it was. */
+  meet?: boolean | 'now';
   sounds?: { start?: string; stop?: string; going?: string };
 }
 export interface Ride {

@@ -11,7 +11,7 @@ import { payLint } from './purse';
  * something you can't afford, go away, and find it still there and still costing that. Nothing here has to be bought to get on.
  */
 const stock: Record<string, string[]> = {
-  'selvage.town': ['button-eye', 'bobbin', 'wax', 'candle'],
+  'selvage.town': ['candle', 'button-eye', 'bobbin', 'wax'],
   'thrums.ropewalk': ['button', 'bodkin'],
   'drifts.vent': ['soap', 'whistle'],
   'creel.lowracks': ['magpie', 'pinch'],

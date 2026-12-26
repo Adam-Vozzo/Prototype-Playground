@@ -72,6 +72,8 @@ export class World {
   private riding: string | null = null;
   /** The rest of the world, seen from far (world/vistas.ts). */
   outside: Outside | null = null;
+  /** Stops whoever is still drawing it. */
+  private unwanted = new AbortController();
   private building: Generator<void, void> | null = null;
   private discardSamples?: () => void;
   private real = '';
@@ -210,7 +212,8 @@ export class World {
   private async warmOutside() {
     const v = await import('./vistas');
     if (this.gone) return null;
-    const { group, geo, ink } = v.samples();
+    const drawn = v.sent(this.atlas === everywhere, this.works.alone, this.unwanted.signal);
+    const { group, parts, ink } = v.samples();
     this.discardSamples = () => {
       ink.uniforms.uReal.value.dispose();
       for (const m of [ink.solid, ink.halo, ink.veil, ink.lake]) m.dispose();
@@ -219,22 +222,34 @@ export class World {
       await this.compile(group);
       if (!this.gone) this.peek(group);
     } finally {
-      geo.dispose();
+      for (const g of parts) g.dispose();
     }
-    return v.makeOutside(this.game, this.atlas, ink);
+    return v.makeOutside(this.game, this.atlas, drawn, ink);
   }
   /** Built, then drawn once out of sight, thing by thing: all at once would hold up the first doorway it is seen through. */
   private *makeView(making: Generator<void, Outside>): Generator<void, void> {
     const view = yield* making;
+    for (const o of view.loads ?? []) {
+      yield* this.next();
+      if (this.gone) return;
+      if (typeof o === 'function') o(this.game.renderer);
+      else this.peek(o);
+    }
+    view.loads = undefined;
     this.prepareView(view);
     for (const o of [...view.group.children]) {
-      yield;
+      yield* this.next();
       if (this.gone) return;
       const { visible } = o;
       o.visible = true;
       this.peek(o);
       o.visible = visible;
     }
+  }
+  /** One of them in every picture. The card's own process takes them out of a pipe of so many megabytes, and when that is full this side waits. */
+  private *next(): Generator<void, void> {
+    yield;
+    for (const { pumped } = this; pumped === this.pumped && !this.hurry; ) yield;
   }
   private prepareView(view: Outside) {
     this.discardSamples = undefined; // The view now owns the materials.
@@ -749,6 +764,7 @@ export class World {
   dispose() {
     this.gone = true;
     clearInterval(this.timer);
+    this.unwanted.abort();
     this.works.dispose();
     this.unhook();
     this.outside?.group.removeFromParent();

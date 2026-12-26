@@ -1,4 +1,5 @@
 /** Ways through the Drifts that aren't made of walking and jumping. See tools/underloom/drive.js. */
+import { burst, fling, land } from './hands.js';
 import { fold } from './thrums.js';
 const DT = 1 / 30;
 /** To a place on the ground, however deep the lint lies there today. */
@@ -24,7 +25,8 @@ const drum = async (d) => {
 /** The rest by a way of its own: to a door, or to a point of the room. */
 const rest = (at) => (d) => (typeof at === 'string' ? d.walk(at, 'walk') : d.find([d.w.here.p(...at)], at.join(', ')));
 const lane = [...bales, on(-12.5, 30, 'sprint', 9), on(-8, 33, 'sprint', 9)],
-  over = [(d) => d.go(d.g.save.events['#carder'] ? [[4.6, 8, 7], [4.6, 14.5, -5], [4.6, 14, -14.4]] : [[0.3, 8, 14.6], [0.3, 8, 6.2], [0.3, 8.9, 1.6], [0.3, 8, -2.6], drum, [0.3, 14, -14.4]]), rest('dr-8'), 'dr-8'];
+  turning = [[0.3, 8, 14.6], [0.3, 8, 6.2], [0.3, 8.9, 1.6], [0.3, 8, -2.6], drum],
+  over = [(d) => d.go(d.g.save.events['#carder'] ? [[4.6, 8, 7], [4.6, 14.5, -5], [4.6, 14, -14.4]] : [...turning, [0.3, 14, -14.4]]), rest('dr-8'), 'dr-8'];
 // To the attic: up the stair to the middle floor, round by the desks, and up the steep one.
 const up = [rest([10.2, 0.1, 15.4]), rest([8.8, 9, -2.8]), [-11.2, 9, -17.8], [-12.2, 9.7, -17.6], [-12.4, 14, -12], rest('dr-6'), 'dr-6'];
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -230,5 +232,27 @@ export default {
     'dr-14>dy-vent': [lift, rest('dy-vent'), 'dy-vent'],
     'dy-vent>dr-14': [[-1.2, 0, 0], (d) => hangs(d) || d.use(), (d) => d.until(() => hangs(d), 4, 'the chain to come down'), [-1.6, 0, 0], chain(22.6), hop(-5.6, 20.2, -1.5), rest('dr-14'), 'dr-14'],
   },
-  'drifts.drums': { 'dr-7>dr-8': over, 'dr-warm>dr-8': [...stair, ...over], 'dr-warm>dr-7': [...stair, rest('dr-7'), 'dr-7'] },
+  // The comb store is packed up to the lintel.
+  'drifts.thicket': { '>dr-patch-thicket': [burst([14.3, 0.2, 19.4], [19.4, 0.3, 19.4])] },
+  // Lit with the hat's own flame, and what lies there shows itself.
+  'drifts.whiteout': {
+    '>dr-temper-white': [
+      async (d) => {
+        const lamp = d.g.things.all.find((e) => e.planned === 'white-lamp');
+        if (!lamp) return d.g.things.all.some((e) => e.planned === 'dr-temper-white') || d.fail('there is no lamp');
+        if (!(await d.find([lamp.pos.clone()], 'the lamp'))) return false;
+        d.p.flame || (await d.tap('wick'));
+        await d.wait(0.4);
+        return (await d.use('lever')) && (await d.wait(1), true);
+      },
+    ],
+  },
+  'drifts.drums': {
+    // Off the last drum at a sprint, and thrown from the top of the jump.
+    '>dr-lint-2': [
+      (d) => (d.g.save.events['#carder'] ? d.go([rest([4.4, 13.6, -9.4])]) : d.go([(d) => d.at.y > 2 || d.go(stair), rest([0.3, 8, 14.6]), ...turning])),
+      fling([12.2, 15.9, -2], 0, { steep: 55, run: 6.4 }),
+      land(12.2, 15.9, -2, 1.8),
+    ],
+    'dr-7>dr-8': over, 'dr-warm>dr-8': [...stair, ...over], 'dr-warm>dr-7': [...stair, rest('dr-7'), 'dr-7'] },
 };

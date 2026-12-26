@@ -1,11 +1,12 @@
 /** What moves in the Thrums besides animals: a boot with somebody in it, boards that give, cups that tip, cords let go by the Snarl. */
 import * as T from 'three';
-import type { V3 } from '../../../game/types';
+import type { Entity, V3 } from '../../../game/types';
 import { shaft } from '../../../look/glow';
 import { falling } from '../../../look/weather';
 import { SUN, SUN_LATER } from '../../../look/sun';
 import type { Mark, P3, Ride, Room } from '../../types';
 import { c, k, type Coat } from './bits';
+import { loft } from './comb';
 import { SIGNAL } from './knot';
 
 /** A mark in the room's own numbers. */
@@ -172,6 +173,63 @@ export function swing(r: Room, at: P3, yaw: number, build: () => void, o: { each
   return part;
 }
 
+/**
+ * What the small Tangle on the comb's back is tied to: a hank of wool out of the parting, pulled down across the way. It is let go of, and springs
+ * up out of the way for good, as soon as that one has been struck, or has had hold of the hero and let go; or when somebody has stood there long
+ * enough, or comes from behind it. `at`: where it stands on the comb. Nobody is kept: somebody is met.
+ */
+export const HANK = 'thrums.hank';
+export function hank(r: Room, at: P3, by: Entity | null) {
+  const { game } = r,
+    { flags } = game.save,
+    UP = 5.4,
+    WOOL = 0xffe2b4,
+    wool = loose({ tex: 'roving', tint: WOOL, cell: 99, glow: 0.3 }),
+    cord = loose({ tex: 'twist', tint: 0xb0503c, cell: 99, glow: 0.3 }),
+    part = r.m.part(() => {
+      const strand = new T.Color(),
+        deep = new T.Color(0xc07850),
+        n = 32;
+      loft(r.m, [[-1.15, 2.1, 0.5], [-0.7, 2.75, 0.82], [0, 2.9, 0.95], [1.1, 2.45, 0.9], [2.2, 1.65, 0.8], [3, 0.95, 0.66], [3.5, 0.62, 0.55], [4, 0.9, 0.66], [5.2, 0.8, 0.62], [11.5, 0.5, 0.45]], wool, {
+        p: 2.4, n, soft: true, cap: false, along: true, wob: 0.03,
+        look: (t, i) => strand.set(WOOL).lerp(deep, Math.max(0, Math.sin((i / n) * Math.PI * 14 + t * 9)) * 0.85).getHex(),
+      });
+      for (const y of [3.4, 3.62]) c.tube(r.m, Array.from({ length: 13 }, (_, i): P3 => [Math.sin((i * Math.PI) / 6) * 0.36, y + Math.sin(i) * 0.03, Math.cos((i * Math.PI) / 6) * 0.33]), 0.06, cord, { n: 5 });
+      // The turns by which it is made fast to the comb.
+      for (const z of [-0.5, -0.32]) c.tube(r.m, [[-1.3, 0.5, z], [-1, -0.2, z - 0.06], [-0.9, -0.9, z], [0, -1.16, z], [0.9, -0.9, z], [1, -0.2, z - 0.06], [1.3, 0.5, z]], 0.07, cord, { n: 5 });
+      r.m.clip(0, 0, 0, 2.6, 4.6, 0.7, 'cloth');
+    }, true),
+    foot = r.p(...at);
+  r.m.place(part, ...at);
+  let t = flags[HANK] || !by ? 1 : -1,
+    had = false,
+    stood = 0;
+  const { node, mover } = part,
+    set = () => {
+      const k = Math.max(0, t);
+      node.position.y = foot.y + UP * (1 - (1 - k) ** 3 * Math.cos(k * 7));
+      if (mover) mover.solid = t < 0;
+    };
+  set();
+  r.every((dt) => {
+    // Up there it hangs in the draught.
+    node.rotation.z = Math.sin(game.time * 0.9) * 0.03 * Math.max(0, t);
+    if (t >= 1) return;
+    if (t >= 0) return void ((t = Math.min(1, t + dt / 1.5)), set());
+    const { player } = game,
+      p = player.pos,
+      close = Math.abs(p.x - foot.x) < 2.6 && Math.abs(p.z - foot.z) < 2.6 && Math.abs(p.y - foot.y) < 2.5;
+    had ||= player.seizedBy === by;
+    stood += close ? dt : 0;
+    if (by && !by.gone && (by.hp ?? 0) >= (by.hpMax ?? 0) && !(had && !player.seizedBy) && !(close && p.z > foot.z + 0.3) && stood < 9) return;
+    t = 0;
+    flags[HANK] = 1;
+    game.sound.play('tangle.letgo', foot);
+    game.sound.play('cloth', foot);
+    game.fx.burst('lint', foot.clone().setY(foot.y + 1.2), { count: 16 });
+  });
+}
+
 /** The garden's cups: stood on for as long as it takes to say please, each tips and pours into the next one down. The last holds steady. */
 export async function cups(r: Room, list: [number, number, number, number][]) {
   const { game: g } = r,
@@ -225,22 +283,24 @@ export async function cups(r: Room, list: [number, number, number, number][]) {
   });
 }
 
-/** What the Snarl was holding up, let down: two knotted cords to the high door. `now`: as it happens. */
-export function loosen(r: Room, now: boolean) {
+/** What the Snarl was holding up, let down: two knotted cords to the high door. `now`: as it happens; otherwise a piece at a time, while the room is made. */
+export async function loosen(r: Room, now: boolean) {
   const lines = r.marks('loose').map((m, i) => ({ at: local(r, m), long: i ? 16 : 10, wait: 0.6 + i * 0.7 }));
   for (const { at, long, wait } of lines) {
     const n = 8,
-      bits = Array.from({ length: n }, (_, i) => {
-        const h = long / n,
-          part = r.m.part(() => {
-            c.tube(r.m, [[0, 0, 0], [0.03, -h * 0.5, 0.02], [0, -h, 0]], 0.13, loose({ tex: 'twist', tint: SIGNAL, cell: 4 }), { n: 6 });
-            k.knot(r.m, 0, -h, 0, 0.24, SIGNAL);
-          });
-        r.m.place(part, at[0], at[1] - i * h, at[2]);
-        return part.node;
-      }),
-      top = r.p(...at);
-    const down = () => r.m.hold([at[0], at[1] - long, at[2]], [at[0], at[1], at[2]], 'pole');
+      bits: T.Object3D[] = [];
+    for (let i = 0; i < n; i++) {
+      if (!now && i % 3 === 0) await r.breath();
+      const h = long / n,
+        part = r.m.part(() => {
+          c.tube(r.m, [[0, 0, 0], [0.03, -h * 0.5, 0.02], [0, -h, 0]], 0.13, loose({ tex: 'twist', tint: SIGNAL, cell: 4 }), { n: 6 });
+          k.knot(r.m, 0, -h, 0, 0.24, SIGNAL);
+        });
+      r.m.place(part, at[0], at[1] - i * h, at[2]);
+      bits.push(part.node);
+    }
+    const top = r.p(...at),
+      down = () => r.m.hold([at[0], at[1] - long, at[2]], [at[0], at[1], at[2]], 'pole');
     if (!now) {
       down();
       continue;
@@ -261,6 +321,33 @@ export function loosen(r: Room, now: boolean) {
       }
     });
   }
+}
+
+/**
+ * What the Snarl held on to is a stitch now, and lies on the floor: the end that stands up out of the heap is only rope, and goes the colour of it.
+ * Gold means that there is something to be had. Everything of the Snarl's that hangs from its heart and nothing else is that end.
+ */
+export function tarnish(r: Room) {
+  const ends: { colour: T.BufferAttribute; was: Float32Array }[] = [];
+  r.game.scene.traverse((o) => {
+    const mesh = o as T.SkinnedMesh;
+    if (!mesh.isSkinnedMesh || !mesh.skeleton.bones.some((b) => b.name === 'G0')) return;
+    const { skinIndex, color } = mesh.geometry.attributes as Record<string, T.BufferAttribute>;
+    for (let i = 0; i < skinIndex.count; i++) if (!/^(G\d|Heart|Core)$/.test(mesh.skeleton.bones[skinIndex.getX(i)].name)) return;
+    ends.push({ colour: color, was: Float32Array.from({ length: color.count * 3 }, (_, i) => color.getComponent((i / 3) | 0, i % 3)) });
+  });
+  const gold = new T.Color(0xffb629),
+    hemp = new T.Color(0x8c8272),
+    dull = [hemp.r / gold.r, hemp.g / gold.g, hemp.b / gold.b];
+  let t = 0;
+  r.every((dt) => {
+    if (t >= 1) return;
+    t = Math.min(1, t + dt / 2.4);
+    for (const { colour, was } of ends) {
+      for (let i = 0; i < colour.count; i++) for (let k = 0; k < 3; k++) colour.setComponent(i, k, was[i * 3 + k] * (1 + (dull[k] - 1) * ease(t)));
+      colour.needsUpdate = true;
+    }
+  });
 }
 
 /** Thud, from a long way under. It is not the Beat, and it keeps better time. */

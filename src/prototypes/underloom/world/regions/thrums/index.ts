@@ -8,10 +8,10 @@ import type { Coat } from '../../../areas/mason';
 import type { BufferAttribute } from 'three';
 import { Glows } from '../../../look/glow';
 import { cup } from './pot';
-import { lintWall } from './lintwall';
+import { lintWall, stuffed } from './lintwall';
 import { tail, TIED } from './comb';
 import { CLOCK, NET, sagged } from './well';
-import { ahead, beam, boards, boot, calls, cups, daylit, dusty, glance, local, loosen, motes, outlook, pendulum, sunlit, swing, thud } from './things';
+import { ahead, beam, boards, boot, calls, cups, daylit, dusty, glance, HANK, hank, local, loosen, motes, outlook, pendulum, sunlit, swing, tarnish, thud } from './things';
 import { shuttleStop } from '../selvage/stop';
 
 /** The planned things that need nothing but to stand where their mark is. */
@@ -27,9 +27,8 @@ const rings = (r: Room) => {
 };
 const spots = (r: Room, name: string): V3[] => (r.has(name) ? r.marks(name).map((q) => q.at) : []);
 /** Farthing, going ahead by the marks they left themselves. */
-const farthing = async (r: Room) => {
-  const f = r.marks('farthing');
-  return person(r, 'farthing', f[0], { route: f.slice(1) });
+const farthing = async (r: Room, go?: (i: number) => boolean, f = r.marks('farthing')) => {
+  return person(r, 'farthing', f[0], { route: f.slice(1), go });
 };
 /** Nibs by their marks, with something growing there to eat, and Snips where there is something to hang from. */
 const life = (r: Room, more: Parameters<Room['life']>[0] = {}) => {
@@ -60,11 +59,14 @@ const lives: Lives = {
     beam(r, [-9, 23, 17], [2.6, -1.2, -2], 5, 0xffd08c, 0.42);
     calls(r, [{ at: [11, 13, 2], names: ['creak'], gain: 0.4, pitch: 0.6, far: 46 }, { at: [-8, 5, -14], names: ['cloth'], gain: 0.35, pitch: 0.6, far: 40 }]);
     r.read('th-comb', r.p(-2.9, 6, -5), { title: 'A Comb', sort: 'PROPERTY OF SOMEBODY LARGE', text: 'Horn, one row of teeth, five of them broken off short. By the hair left in it, a redhead.' }, 1.4);
-    await farthing(r);
+    // On the comb's back they stop before what is tied across it, like anybody else.
+    await farthing(r, (i) => i !== 10 || !!r.game.save.flags[HANK] || r.flag('#snarl'));
     await life(r);
     // The Snarl in little: has the hero by the sleeve, and can be talked out of it. Shorter than this it doesn't reach round them, and nobody sees what has them.
     const t = r.mark('tangle').at;
-    if (!r.flag('#snarl')) await r.spawn('tangle', t, { size: 0.8, name: 'Small Bight' });
+    const small = r.flag('#snarl') ? null : await r.spawn('tangle', t, { size: 0.8, name: 'Small Bight' });
+    // It has made itself fast across the way: whoever wants to go on has met one, and struck it, before they come to the big one.
+    hank(r, [12.1, 13.2, 8.35], small);
   },
   async stair(r) {
     bed(r);
@@ -72,6 +74,7 @@ const lives: Lives = {
     daylit(r, [12, 20, 2], 0xffe6b8, 44, 1.5);
     // Whoever has just come up on to it is turned to the window, if they let themselves be.
     outlook(r, [-10.2, 8.5, -10.2], [13.4, 14, 6], 3.6);
+    await r.breath();
     // What is left of its glass: enough to keep one in, too clean to throw a shadow.
     const pane = r.m.part(() => r.m.box(0, 0, 0, 0.2, 33, 21, { tex: 'plain', solid: 'stone', cell: 99 }), true);
     r.m.place(pane, 13.9, 3.2, 1.6);
@@ -81,6 +84,7 @@ const lives: Lives = {
     }, true);
     r.m.place(caught, 0, 0, NET.z);
     for (const q of [pane, caught]) q.node.visible = false;
+    await r.breath();
     pendulum(r, [CLOCK[0], CLOCK[1], CLOCK[2]]);
     motes(r, [-8, 1, -8], [13.5, 30, 12], 170, 0xffe6bc);
     beam(r, [15, 25, 3], [-19, -1, -6.7], 8, 0xffd69a, 0.3);
@@ -96,22 +100,31 @@ const lives: Lives = {
     pane.node.visible = false;
     motes(r, [-8, 0.5, -16], [14, 17, 18], 220, 0xffd8ac);
     beam(r, [-13, 21, 27], [7.5, -1.5, -10], 5.4, 0xffc888, 0.34);
-    const free = () => loosen(r, true);
-    if (r.flag('#snarl')) loosen(r, false);
+    const free = () => {
+      void loosen(r, true);
+      tarnish(r);
+    };
+    await r.breath();
+    if (r.flag('#snarl')) await loosen(r, false);
     else r.off(r.game.bus.on('flag', ({ flag }) => /^#?snarl$/.test(flag) && free()));
     await boss(r, 'snarl', { item: 'running' });
-    await farthing(r);
+    // As far as the ring until it is over, and then at once to the cord it has let go of.
+    const way = r.marks('farthing');
+    if (r.flag('#snarl')) way[2] = way[3];
+    await farthing(r, (i) => i < 2 || r.flag('#snarl'), way);
   },
   async slipway(r) {
     lay(r, { 'th-notion-felt': 'notion' });
     daylit(r, [2, 15, 4], 0xffd8ac, 60, 1.5);
     motes(r, [-26, 2, -8], [22, 32, 10], 320, 0xffd8a8);
+    await r.breath();
     // Blades of the evening, where a board is missing: one on to the ship, the rest across the run.
     beam(r, [-19, 25, 24], [9, -1, -8], 6, 0xffc488, 0.3);
     for (const [x, w] of [[-26, 1.5], [-17, 1.1], [-3, 1.3], [6, 1]]) beam(r, [x - 5, 35.5, 11.6], [x + 9, 24, -12.4], w, 0xffc888, 0.34, 1.2);
     const pane = r.m.part(() => r.m.box(0, 0, 0, 48, 14, 0.2, { tex: 'plain', solid: 'stone', cell: 99 }), true);
     r.m.place(pane, -3, 7, 11.75);
     pane.node.visible = false;
+    await r.breath();
     const [a, b] = r.marks('cage').map((q) => local(r, q));
     const cage = r.ride({
       id: 'cage',
@@ -145,8 +158,12 @@ const lives: Lives = {
     // On the turn at the east end: round to the way back, before they run it.
     outlook(r, [10.4, 28.3, 1], [-9.6, 27.5, 6.6], 5, true);
     const [end, more] = r.marks('lintwall');
-    lintWall(r, 'end', end, 5, 3.6);
-    lintWall(r, 'more', more, 5, 3.6);
+    for (const [id, mark] of [['end', end], ['more', more]] as const) {
+      const made = r.get('burst:' + id) ? undefined : await stuffed(r, 5, 3.6);
+      await r.breath();
+      lintWall(r, id, mark, 5, 3.6, undefined, made);
+      await r.breath();
+    }
     await farthing(r);
   },
   async tollroad(r) {

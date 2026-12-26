@@ -54,6 +54,7 @@ A script for `shot.mjs` is the body of a function that has `g` (the game), `T` (
 
 - Playwright's small headless Chromium never reaches a graphics card; `browser.mjs` tries the whole one, then Chrome, then Edge.
 - `requestAnimationFrame` stops in a hidden tab: numbers from a window behind another mean nothing.
+- **The card's process has to be spared as well.** `doors.mjs` gives its time beside the page's. Three things held it up for 25 to 45 ms each at the first doors: lists sent but never drawn with (it takes them only at the first draw: `loads` in `Outside` draws a triangle with each), small sizes of a stack of sheets left to it (`sheetsOf` makes them), and shaders warmed with other kinds of lists than the real ones (`samples()` in `world/vistas.ts` now has the real kinds; keep them alike).
 - A shape must give the same result every time and import no game code. If it does, the worker's bundle breaks, and only the console says so.
 - Add things through `r` and `r.game`, or they outlive their room.
 - `plan/layout.mjs` writes `world/plan/places.ts`, all of it. Don't run it to have a look.

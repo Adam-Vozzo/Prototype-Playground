@@ -177,7 +177,7 @@ export const firstfold: Shape = (m, r) => {
   /* What has been left. */
   for (const [x, z, w, tilt] of [[-16, 6.4, 2, 0.16], [29.4, 0.4, 1.7, 0.2]]) k.button(m, x, ground(x, z) + 0.06, z, w, { tilt, tint: 0xb8b0a4, yaw: x });
   for (const [x, z, w] of [[-20.6, -9.6, 0.9], [-19.6, -10.2, 0.6], [25.6, -9.4, 0.6]]) mothball(m, x, ground(x, z), z, w);
-  hung(m, r, 3, 28, 38, (_x, z) => z > -9);
+  hung(m, r, 3, 28, 38, roof, (_x, z) => z > -9);
   // Somebody's lint, on a button sewn to a trunk, higher than anybody jumps and too far from the ledge. Fall off that, and turn it into a flight.
   k.button(m, -13.2, 11.6, -0.2, 3, { thread: 0xd8486c });
   r.mark('mo-lint-1', -13, 12.1, -0.5);

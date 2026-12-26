@@ -114,7 +114,7 @@ export const lantern: Shape = (m, r) => {
   m.lamp(-8, 12.6, -2.6, 0xe0a8b8, 8, 1);
   r.halo(-1.7, 3, -3.3, k.hue.lamp, 4.4, 0.6, 0.5);
 
-  hung(m, r, 3, 10, 12, (x, z) => Math.hypot(x, z) > 5 && x > -4);
+  hung(m, r, 3, 10, 12, (x, z) => roof(x, z), (x, z) => Math.hypot(x, z) > 5 && x > -4);
   k.button(m, -4.6, ground(-4.6, 6.6) + 0.05, 6.6, 1.7, { tilt: 0.14, yaw: 1, tint: 0xd8a898 });
   k.button(m, 5.6, ground(5.6, -5.9) + 0.02, -6.3, 1.2, { tilt: 0.7, yaw: 2.2, tint: 0xc8a0a8 });
   r.mark('mo-page-lantern', 3.4, ground(3.4, -5.6) + 0.1, -5.6);

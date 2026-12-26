@@ -9,32 +9,23 @@
  * The same will end one: in the dark she can only find what moves. A lamp that you stand beside is a lamp she flies into.
  */
 import * as T from 'three';
-import type { Coat, Mason, P } from '../areas/mason';
+import type { Coat } from '../areas/mason';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
 import { mists, type Mist } from '../look/air';
 import { scene } from '../story/scenes';
 import { snuffer } from '../world/regions/moth/things';
 import type { Room } from '../world/types';
-import { piece, Wave } from './bits';
+import { Wave } from './bits';
 import { Under } from './under';
-import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight } from './fight';
+import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
+import { bodyOf, LIES } from './tinea-body';
 
-const soft = (tint: number, more: Coat = {}) => ({ tex: 'silk', tint, cell: 99, solid: false, ...more }) as const satisfies Coat,
-  fur = soft(0xf3efe6),
-  band = soft(0xcdbfae),
-  sail = soft(0xe6e4e6, { double: true }),
-  hem = soft(0xb7a899, { double: true }),
-  ink = { tex: 'plain', tint: 0x2a2734, cell: 99, solid: false, double: true } as const satisfies Coat,
-  gold = { tex: 'plain', tint: 0xc99a5a, cell: 99, solid: false, double: true } as const satisfies Coat,
-  eye = { tex: 'plain', tint: 0x191a24, cell: 99, solid: false } as const satisfies Coat,
-  dust = { tex: 'wool', tint: 0xdcd8e4, cell: 99, solid: false } as const satisfies Coat;
+const dust = { tex: 'wool', tint: 0xdcd8e4, cell: 99, solid: false } as const satisfies Coat;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k,
   ease = (k: number) => k * k * (3 - 2 * k);
-/** How high the line of her back is when she lies down, and how far she keeps from the middle. */
-const LIES = 1.45,
-  ROUND = 11;
-const SIDES = [1, -1] as const;
+/** How far she keeps from the middle. */
+const ROUND = 11;
 
 interface Pose {
   up: number;
@@ -53,98 +44,19 @@ interface Pose {
 }
 const REST: Pose = { up: LIES, pitch: 0, roll: 0, liftL: -0.3, liftR: -0.3, backL: 0.75, backR: 0.75, bend: -0.06, nod: 0.12, look: 0, comb: -0.5 };
 
-/** Her, white, the size of a house, in eleven pieces. */
-function her(m: Mason, group: T.Object3D) {
-  const frame = new T.Group(),
-    pivot = (at: P, parent: T.Object3D = frame) => {
-      const o = new T.Group();
-      o.position.set(...at);
-      parent.add(o);
-      return o;
-    },
-    hang = (build: () => void, on: T.Object3D) => {
-      const q = piece(m, build);
-      q.node.position.set(0, 0, 0);
-      on.add(q.node);
-      return q;
-    },
-    disc = (x: number, y: number, z: number, r: number, coat: Coat) => m.poly(Array.from({ length: 10 }, (_, i): P => [x + Math.cos(i * 0.6283) * r, y, z + Math.sin(i * 0.6283) * r * 0.9]), coat);
-  const torso = hang(() => {
-    const rows: [number, number, number][] = [[-5, 0.16, -0.5], [-4.3, 0.75, -0.42], [-3.2, 1.15, -0.25], [-2, 1.32, -0.1], [-0.8, 1.26, 0], [-0.1, 1.5, 0.12], [1.2, 1.55, 0.16], [2, 1.1, 0.06], [2.3, 0.7, 0]],
-      n = 14,
-      pt = (i: number, a: number): P => {
-        const [z, R, y] = rows[i],
-          t = (a / n) * Math.PI * 2,
-          ruff = a % 2 ? 1.08 : 1;
-        return [Math.sin(t) * R * ruff, Math.max(-LIES + 0.03, y + Math.cos(t) * R * 0.94 * ruff), z - (a % 2 ? 0.14 : 0)];
-      };
-    for (let i = 1; i < rows.length; i++) for (let a = 0; a < n; a++) m.quad(pt(i - 1, a), pt(i - 1, a + 1), pt(i, a + 1), pt(i, a), i % 2 && i < 6 ? band : fur);
-    // A collar, for warmth.
-    for (let a = 0; a < 12; a++) {
-      const t = (a / 12) * Math.PI * 2;
-      m.bar([Math.sin(t) * 0.9, 0.1 + Math.cos(t) * 0.9, 1.7], [Math.sin(t) * 1.45, 0.1 + Math.cos(t) * 1.35, 2.3 + (a % 2) * 0.16], 0.3, fur, 5, 0.05);
-    }
-    for (const s of SIDES)
-      for (const [z, on, far] of [[1.5, 0.9, 1.7], [0.4, 0.1, 2.2], [-0.6, -0.9, 2]]) {
-        m.bar([s * 1, -0.5, z], [s * far, 0, z + on * 0.5], 0.16, band, 6, 0.12);
-        m.bar([s * far, 0, z + on * 0.5], [s * (far + 0.25), -LIES + 0.05, z + on], 0.12, band, 6, 0.07);
-      }
-  }, frame);
-  const neck = pivot([0, 0.02, 2.2]);
-  hang(() => {
-      m.lathe(0, -0.8, 0.55, [[0, 0.35], [0.3, 0.8], [0.8, 0.95], [1.3, 0.78], [1.6, 0.3], [1.66, 0]], 12, fur);
-      for (const s of SIDES) {
-        m.lathe(s * 0.66, -0.42, 0.9, [[0, 0.1], [0.14, 0.38], [0.42, 0.47], [0.7, 0.36], [0.82, 0]], 10, eye);
-        m.bar([s * 0.2, -0.5, 1.2], [s * 0.3, -0.75, 1.65], 0.17, band, 6, 0.07);
-      }
-  }, neck);
-  const combs = SIDES.map((s) => {
-      const root = pivot([s * 0.32, 0.7, 0.8], neck),
-        at = (k: number): P => [s * (0.2 + 1.2 * k), 0.75 * Math.sin(k * 2.1), 3 * k];
-      hang(() => {
-        for (let i = 0; i < 6; i++) {
-          m.bar(at(i / 6), at((i + 1) / 6), 0.075 - i * 0.008, band, 5);
-          const [x, y, z] = at((i + 0.6) / 6),
-            long = 0.55 * Math.sin((i + 1) * 0.46);
-          for (const q of SIDES) m.bar([x, y, z], [x + q * long, y - 0.04, z + 0.22], 0.045, band, 4, 0.015);
-        }
-      }, root);
-      return root;
-    });
-  const wings = SIDES.map((s) => {
-    const x = (list: [number, number][]): P[] => list.map(([a, z]): P => [s * a, 0, z]),
-      fore = pivot([s * 0.95, 0.95, 1]),
-      tip = pivot([s * 3.5, 0, 0], fore),
-      hind = pivot([s * 0.95, 0.7, -0.5]);
-    hang(() => {
-      m.poly(x([[0, 0.9], [3.5, 1.5], [3.5, -1.9], [0, -1.1]]), sail);
-      m.poly(x([[0, -1.1], [3.5, -1.9], [3.5, -2.35], [0, -1.35]]), hem);
-      m.bar([0, 0, 0.9], [s * 3.5, 0, 1.5], 0.13, fur, 6, 0.1);
-    }, fore);
-    hang(() => {
-      m.poly(x([[0, 1.5], [2.4, 1.15], [3.9, 0.1], [3.5, -1.3], [1.8, -2.2], [0, -1.9]]), sail);
-      m.poly(x([[0, -1.9], [1.8, -2.2], [1.7, -2.75], [0, -2.35]]), hem);
-      m.poly(x([[1.8, -2.2], [3.5, -1.3], [3.75, -1.75], [1.7, -2.75]]), hem);
-      m.poly(x([[3.5, -1.3], [3.9, 0.1], [4.25, -0.2], [3.75, -1.75]]), hem);
-      m.bar([0, 0, 1.5], [s * 2.4, 0, 1.15], 0.1, fur, 6, 0.06);
-      // Two rings, to be looked at by.
-      for (const y of [1, -1]) disc(s * 1.75, y * 0.02, -0.35, 0.82, ink), disc(s * 1.75, y * 0.035, -0.35, 0.6, gold), disc(s * 1.75, y * 0.05, -0.35, 0.3, ink);
-    }, tip);
-    hang(() => {
-      m.poly(x([[0, 0.6], [2.6, 0.5], [4.1, -0.9], [3.6, -2.7], [1.5, -3.2], [0, -1.6]]), soft(0xd9d6dc, { double: true }));
-      m.poly(x([[4.1, -0.9], [3.6, -2.7], [3.9, -3.1], [4.5, -1]]), hem);
-      m.poly(x([[3.6, -2.7], [1.5, -3.2], [1.5, -3.65], [3.9, -3.1]]), hem);
-    }, hind);
-    return { s, fore, tip, hind };
-  });
-  group.add(frame);
+/** Her, and how she is moved. What she looks like is in tinea-body.ts. */
+async function her(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
+  const she = await bodyOf(ring, group),
+    { frame, neck, combs, wings } = she;
   frame.rotation.order = 'YXZ';
   for (const w of wings) for (const o of [w.fore, w.hind]) o.rotation.order = 'YZX';
   const now: Pose = { ...REST };
   return {
     frame,
     neck,
-    skin: torso.skin,
+    skin: she.skin,
+    mirror: she.mirror,
+    burn: she.burn,
     now,
     step(dt: number, at: V3, yaw: number, want: Partial<Pose>, quick: number, breath: number) {
       const d = damp(quick, dt);
@@ -153,7 +65,7 @@ function her(m: Mason, group: T.Object3D) {
       frame.rotation.set(-now.pitch, yaw, now.roll);
       frame.scale.set(1 + breath * 0.012, 1 + breath * 0.03, 1);
       neck.rotation.set(now.nod, now.look, 0);
-      combs.forEach((o, i) => o.rotation.set(now.comb + breath * 0.05, SIDES[i] * 0.1, 0));
+      combs.forEach((o, i) => o.rotation.set(now.comb + breath * 0.05, wings[i].s * 0.1, 0));
       for (const w of wings) {
         const lift = w.s > 0 ? now.liftL : now.liftR,
           back = w.s > 0 ? now.backL : now.backR;
@@ -162,8 +74,12 @@ function her(m: Mason, group: T.Object3D) {
         w.hind.rotation.set(0, w.s * back * 0.6, w.s * (lift * 0.86 - 0.05));
       }
       frame.updateMatrixWorld(true);
+      she.feel();
     },
-    dispose: () => frame.removeFromParent(),
+    dispose() {
+      frame.removeFromParent();
+      frame.traverse((o) => o instanceof T.Mesh && o.geometry.dispose());
+    },
   };
 }
 
@@ -172,8 +88,13 @@ async function make(f: Fight): Promise<Body> {
     { m } = ring,
     home = middle(ring, 'tinea'),
     sit = ring.has('sit') ? ring.mark('sit').at : home.at.clone().add(new T.Vector3(Math.sin(home.yaw) * 5, 0, Math.cos(home.yaw) * 5)),
-    she = her(m, game.scene as unknown as T.Object3D),
-    lamps = ring.marks('lamp').map((q) => snuffer(ring as unknown as Room, q, true, () => undefined)),
+    lamps: ReturnType<typeof snuffer>[] = [];
+  for (const q of ring.marks('lamp')) {
+    lamps.push(snuffer(ring as unknown as Room, q, true, () => undefined));
+    await ring.breath?.();
+  }
+  // Last of what takes time: nothing of her is in the picture if the room goes before she is done.
+  const she = await her(ring, game.scene as unknown as T.Object3D),
     wave = new Wave(m, dust),
     under = new Under(game),
     air: Mist = { box: new T.Box3().setFromCenterAndSize(home.at.clone().setY(home.at.y + 5), new T.Vector3(46, 14, 46)), color: new T.Color(0xc9cbdc), amount: 0 },
@@ -201,6 +122,12 @@ async function make(f: Fight): Promise<Body> {
     dark = () => !lit().length && !(f.hero as { flame?: boolean }).flame,
     idle = () => f.hero.vel.length() < 0.4,
     flying = () => f.phase === 1,
+    /** What there is to be seen in her eyes: the flames of the lamps, the nearest first, or else the hero's own. */
+    flames = lamps.map(() => new T.Vector3()),
+    seen = (p: V3) => {
+      const all = lit().sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p)).map((l, i) => flames[i].copy(l.pos).setY(l.pos.y + 2.6));
+      return all.length || dark() ? all : [w.copy(f.hero.pos).setY(f.hero.pos.y + 1)];
+    },
     /** The lamp that stands nearest to a place, if it is as near as that. */
     by = (p: V3, r: number) => lit().sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p)).find((l) => Math.hypot(l.pos.x - p.x, l.pos.z - p.z) < r) ?? null;
 
@@ -230,6 +157,9 @@ async function make(f: Fight): Promise<Body> {
     f.settle();
     if ('plan' in ring) void scene(ring as unknown as Room, 'tinea.wakes', { who: { entity: core, settle: async () => core } }).play();
   };
+
+  /** On her face, with everything behind her still up in the air as it was when she came down: so there is room under it for whoever comes to strike. */
+  const stuck = (j: number): Partial<Pose> => ({ liftL: 1.22 + 0.1 * j * Math.sin(time * 9), liftR: 1.22 - 0.1 * j * Math.sin(time * 9 + 1), backL: 0.25, backR: 0.25, bend: 0.16 + 0.05 * Math.sin(time * 6), nod: 0.4, comb: 0.5 });
 
   return {
     core,
@@ -380,7 +310,7 @@ async function make(f: Fight): Promise<Body> {
           Object.assign(want, { liftL: 0.9, liftR: 0.9, backL: 0.2, backR: 0.2, bend: 0.3, pitch: -0.3 });
           quick = 14;
         }
-      } else if (id === 'dive' && spent) Object.assign(want, { liftL: -0.26 + 0.1 * Math.sin(time * 9), liftR: -0.26 - 0.1 * Math.sin(time * 9), backL: 0.1, backR: 0.1, nod: 0.35, roll: 0.05 * Math.sin(time * 9) }), (up = k > 0.85 ? 5.6 : 0);
+      } else if (id === 'dive' && spent) Object.assign(want, stuck(1), { roll: 0.05 * Math.sin(time * 9) }), (up = k > 0.85 ? 5.6 : 0);
       else if (id === 'pass' && busy) {
         out = blow ? 24 * k : -2 * p;
         high = warn ? mix(wasHigh, 3, p) : k < 0.2 ? mix(3, 0.5, ease(k / 0.2)) : k < 0.75 ? 0.5 : mix(0.5, 5, ease((k - 0.75) / 0.25));
@@ -397,9 +327,10 @@ async function make(f: Fight): Promise<Body> {
       if (stage === 'down') {
         climb = 9;
         const j = Math.sin(time * 7) * (1 - k);
-        Object.assign(want, { liftL: -0.2 + 0.2 * j, liftR: -0.2 - 0.2 * j, backL: 0.2, backR: 0.2, roll: 0.12 * j, nod: 0.4, comb: 0.5 });
+        Object.assign(want, stuck(j), { roll: 0.12 * j });
       }
-      if (stage === 'turns') Object.assign(want, { liftL: 0.5 + 0.5 * Math.sin(time * 26), liftR: 0.5 + 0.5 * Math.sin(time * 26 + 0.4), backL: 0.1, backR: 0.1, pitch: 0.3, nod: -0.3 }), (quick = 20), (climb = 1.6);
+      // Beats itself free, over the head of whoever was striking.
+      if (stage === 'turns') Object.assign(want, { liftL: 1.2 + 0.26 * Math.sin(time * 26), liftR: 1.2 + 0.26 * Math.sin(time * 26 + 0.4), backL: 0.3, backR: 0.3, pitch: 0.3, nod: -0.3 }), (quick = 20), (climb = 1.6);
       if (flying() && stage === 'roam') flap = dark() ? 0.6 : 1;
       if (flap) {
         beat += dt * 7.5;
@@ -427,9 +358,11 @@ async function make(f: Fight): Promise<Body> {
       pos.set(f.at.x + Math.sin(f.way) * lunge, f.floor + high, f.at.z + Math.cos(f.way) * lunge);
       // Looks at you, or in the dark at nothing.
       if (stage === 'roam' && !dark()) want.look = clamp(turnTo(yaw, Math.atan2(f.hero.pos.x - pos.x, f.hero.pos.z - pos.z)), -0.7, 0.7);
-      heat += ((id === 'flop' && busy ? 0.8 : 0) - heat) * damp(6, dt);
-      she.skin.uniforms.uHeat.value = heat;
+      // Not charred, as iron and wood are when they mean it: hair that glows in flecks is a pattern. It is her underside, and she shows it.
+      heat += ((id === 'flop' && busy ? 1 : 0) - heat) * damp(6, dt);
+      she.burn(heat * (0.9 + 0.1 * Math.sin(time * 14)));
       she.step(dt, pos, yaw, want, quick, Math.sin(time * (f.on ? 1.7 : 0.42)));
+      she.mirror(seen(spots.head.position), game.camera.position);
       for (const [o, z, y] of [[spots.body, 0.5, 0.1], [spots.head, 3, 0], [spots.tail, -2.6, -0.2]] as const) {
         o.position.set(0, y, z).applyMatrix4(she.frame.matrixWorld);
         o.updateMatrixWorld();
@@ -527,8 +460,8 @@ const plan: BossPlan = {
     for (const [x, z] of [[10, -9], [-10, -9], [-10, 9], [10, 9]]) mark('lamp', x, 0, z);
   },
   /** She has moved over. */
-  after(r) {
-    const she = her(r.m, r.game.scene as unknown as T.Object3D),
+  async after(r) {
+    const she = await her(r, r.game.scene as unknown as T.Object3D),
       home = middle(r, 'tinea'),
       [x, z] = aside(home),
       at = home.at.clone().set(x, home.at.y, z);

@@ -62,6 +62,7 @@ interface Batch {
   sway: boolean;
 }
 const tau = Math.PI * 2;
+const same = (p: number[], a: number, b: number) => p[a * 3] === p[b * 3] && p[a * 3 + 1] === p[b * 3 + 1] && p[a * 3 + 2] === p[b * 3 + 2];
 const WHITE: [number, number, number] = [1, 1, 1];
 
 /** One draw call's worth of finished scenery, as plain arrays: what a worker hands over. */
@@ -235,7 +236,9 @@ export class Mason {
       for (let i = 0; i < nu; i++) {
         const k = first + j * (nu + 1) + i,
           m = k + nu + 1;
-        out.index.push(k, k + 1, m + 1, k, m + 1, m);
+        // Two corners in one place (a triangle, the last piece of an odd polygon) make half of it nothing at all: that half isn't drawn.
+        if (!same(out.pos, k, k + 1) && !same(out.pos, k + 1, m + 1)) out.index.push(k, k + 1, m + 1);
+        if (!same(out.pos, m, m + 1) && !same(out.pos, k, m)) out.index.push(k, m + 1, m);
       }
     const surface = this.surfaceOf(coat);
     if (surface) this.collide(W, surface);
@@ -459,6 +462,7 @@ export class Mason {
       skin = new Skin();
     skin.uniforms.uThin.value = solid ? 0 : 1;
     this.skins.push(skin);
+    this.parts.push(node);
     for (const b of cap.batches.values()) {
       const mesh = new T.Mesh(geometry(b, null), skin.material(b.tex === 'plain' ? null : texture(b.tex), { double: b.double, glow: Math.max(...b.glow) }));
       node.add(mesh);
@@ -482,6 +486,7 @@ export class Mason {
     }
   }
   private owners = new Map<Skin, T.Object3D>();
+  private parts: T.Group[] = [];
   /** Put a part into the world. */
   place(part: { node: T.Group; skin: Skin }, x: number, y: number, z: number, yaw = 0) {
     part.node.position.copy(this.world(x, y, z));
@@ -558,12 +563,17 @@ export class Mason {
   }
   dispose() {
     this.group.traverse((o) => {
-      if (o instanceof T.Mesh) {
+      // Snow is points, and a thread a line.
+      if (o instanceof T.Mesh || o instanceof T.Points || o instanceof T.Line) {
         o.geometry.dispose();
+        if (o instanceof T.InstancedMesh) o.dispose();
         for (const m of [o.material].flat()) (m as T.Material).dispose();
       }
     });
     this.group.removeFromParent();
+    // Many a part hangs on some thing or other, and not in the group: a lever, a seal, a limb of an opponent.
+    for (const p of this.parts) for (const o of p.children) if (o instanceof T.Mesh) o.geometry.dispose();
+    this.parts = [];
   }
 }
 export function solidGeometry(c: Collider) {

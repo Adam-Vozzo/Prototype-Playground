@@ -7,8 +7,8 @@ import { boss, bosses, type BossId } from '../../../bosses';
 import { beam, deco, turned } from '../../kits/common';
 import { hue, RED, threads } from '../../kits/creel';
 import { cage, conveyor, furnish, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
-import { basket, feathers, handle, many, queue, sleepers } from './crowds';
-import { BELTS, BELT_WIDE, CAGE, ROADS, THREADS, WEB, WHEEL } from './sites';
+import { basket, feathers, handle, jealous, late, many, queue, sleepers } from './crowds';
+import { BELTS, BELT_WIDE, CAGE, LATE, NEST, ROADS, THREADS, WEB, WHEEL } from './sites';
 import { shuttleStop } from '../selvage/stop';
 
 const bedAt = (r: Room) => {
@@ -66,9 +66,11 @@ const lives: Lives = {
     const [first] = ROADS.map((q) => roller(r, q, RED));
     basket(r, () => first.along / first.long, 'basket', 0.3);
     ropeLadder(r, r.mark('ladder'), 0, 'ladder');
+    late(r, LATE);
     await r.breath();
     await person(r, 'threes', r.mark('stall'));
-    await r.life({ dens: { quill: spots(r, 'den'), nib: spots(r, 'den') }, haunts: spots(r, 'haunt') });
+    jealous(r, r.p(...NEST));
+    await r.life({ dens: { quill: spots(r, 'den'), nib: spots(r, 'den'), snips: [r.p(...NEST)] }, haunts: spots(r, 'haunt'), perches: spots(r, 'perch') });
   },
   async counting(r) {
     shuttleStop(r, [5.2, 0, 9.1], [7.4, 0, 7.6], -Math.PI / 2);
@@ -213,8 +215,14 @@ const lives: Lives = {
   hoist(r) {
     furnish(r);
     const { x, z, size, stops } = CAGE,
-      side = z + size / 2 + 1,
-      ride = r.ride({
+      side = z + size / 2 + 1;
+    // Whoever comes in from the town steps on to it. A latch lifted by a leap from the landing, and it had never been called: then it has been now.
+    r.onEnter((from) => {
+      if (from !== 'selvage.town') return;
+      r.set('head', 1);
+      ride.locked = false;
+    });
+    const ride = r.ride({
         id: 'cage',
         at: [x, stops[2], z],
         size: [size, size],
@@ -224,7 +232,7 @@ const lives: Lives = {
         calls: [[x - 2.2, stops[2], side], null, [x - size / 2 - 0.9, stops[0], z + 1.4]],
         names: ['Up to the head', 'Selvage, 1 Floor', 'Down to the Run'],
         get meet() {
-          return !!r.get('head');
+          return !!r.get('head') && 'now';
         },
         build: () => cage(r, size),
       }),

@@ -69,6 +69,7 @@ Nothing: I had not started. Next: `harness.js part=outLB`, `outCB`, `outCL`, the
 - `node tools/underloom/room.mjs harness --brief` (about a minute)
 
 ## Learnt the hard way
+- `node tools/underloom/loose.mjs --in harness` lists nothing since 27 Dec: boards lie on posts, and a beam with a ring on it on two others. Keep it so.
 - Camera goes under for rings above: tilt the other way and let it settle 24 frames before throwing (see `ring`).
 - `walls()` in the ways file is the two-wall climb; `air()` waits for the updraft to come on.
 - The Four great strings are placed in world metres (office.ts `FOUR`), and frame.ts draws them on through the world.

@@ -25,7 +25,7 @@ One colour to a room, and it gives the light; steam, stone and timber are pewter
 - `roots.ts` Madder, `dish.ts` Weld, `cables.ts` Woad, `candle.ts` the Wax Room. Palettes `dyeMadder`, `dyeWeld`, `dyeWoad`, each with a `...Low` for after `#dyer`, and `dyeWax`; the plan names them.
 - What one stands on in the lakes keeps its height when they are drained (Madder 6.7, Woad 7.9), so nothing goes out of reach.
 - The two contacts must stay open at the middle (1.1) and at the cap (2.0): a shock leaves from the middle and needs a clear way, and so does a thrown line. They look solid and are only so at the foot and in a lid between. `dye.js part=pumps` can pass by accident, when the swim before it has charged the hero: put them in the gap blue and uncharged as well.
-- `bolt.ts`: what the Woad Vat does each time the rod lets go. It hangs on `pumps(r, water, flash)`. With less motion or dimmed flashes it swells and fades. To see it standing still, stop the loop while `air.uBolt` is high.
+- `bolt.ts`: what the Woad Vat does each time the rod lets go. It hangs on `pumps(r, water, flash)`. It strikes every five seconds, and never twice within two (`APART`). With less motion or dimmed flashes it grows light and dark over three seconds, to a third of the brightness. To see it standing still, stop the loop while `air.uBolt` is high.
 - `skin.ts` also has `beaten` (hammered facets, for metal: a stretched picture smears) and `bands` for `skin` (hard steps of colour instead of a run).
 
 **The last six:**
@@ -51,7 +51,7 @@ One colour to a room, and it gives the light; steam, stone and timber are pewter
 - The Mixing Floor's stirrers stand on their blades once the vat is empty, on dry stones east of the puddles (a puddle hides the foot, and then it's a board in the air), and lean on the vat's wall.
 
 **The curtain at dy-12, and the lake.** Told: a red trickle runs from the old plug to the wax; chalked beside it, *no sparks*, and that they fall two paces up. Done: a jar of madder broken between the two makes them one, and one stands somewhere else; or, with a flame of one's own, one holds it to the curtain from the dry side of the doorway. That costs nothing, eight fresh pages out of eight, down after 9 s. Being red, or alight, and staying in it costs two hearts in four seconds. A burnt trickle comes up again after 11 s. A curtain comes down once to a page, so `part=wax` and `part=flame` are a run each and not in `part=all`. Of the lake, the check was right and the lake wasn't: its pieces lay in squares and the stumps cut them into ponds. They lie like bricks now, and a fire goes across (7 alight at most).
-- Murrey's danger marks are limewash on wet stone (`bosses/murrey.ts`), and the drained Mixing Floor is stained where each colour ran.
+- Murrey's danger marks are limewash on wet stone (`bosses/murrey.ts`), and the drained Mixing Floor is stained where each colour ran. His vat runs empty with the room (`drain` in the same file, 5.5 to 10.5 s).
 
 | | triangles before / after `#dyer` | draws |
 |---|---|---|
@@ -84,10 +84,11 @@ All within a third above the old ones, which was the limit set.
 - In Sluice Head the wheel hides half of the red field from the quay; from the door one sees only the hems and the line far off.
 - Steam Lift, 14.4 up: a gap of 2.2 m on the way. Miss it and one is on the floor again.
 - `loose.mjs` says 4 for Woad: the drums afloat in the vat.
-- Murrey's talk is filmed from behind his back and his portrait is an empty octagon. That is `story/`, not here.
+- Murrey's talk shows his face, and the locket his likeness, in red and in grey (27 December). An empty locket in a test picture means the script switched `g.ui.overlay` off: that is what draws it.
 - Vent Foot's middle gallery is mostly pale steam.
 
 ## Where the rest stands (older than the rework: all fifteen rooms have changed since, so read it as history)
+- 27 Dec: the ladle in the Weld Vat can be got into through its side: hands find its bottom from outside, and one stands inside (17.7, 6.1, 5.5). A clip in the bowl stops that, tried, not put in. The soap itself is reached on a held line from about (0, 0, 2 to 4); straight at it one goes in under the bowl.
 I did not run anything here except `room.mjs dye` (nothing wrong). What follows is the builder's last runs, about 14:00 on 25 Dec; the walker has changed since.
 Ways walked, door to door (`checks/through.js`):
 - go: ventfoot (6/6), dryingloft (12/12), weld (dy-4 and dy-7), prentice, sluicehead (dy-17/19), mixing (nearly all pairs, some 90 s detours round to dy-4), woad (dy-5/9), steamlift, tidemark; kermeswall dy-7>dy-8 once, boiler dy-11>dy-10 once.

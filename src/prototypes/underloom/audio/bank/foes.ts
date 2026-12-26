@@ -4,46 +4,10 @@
  * wrong moment), `down`, `turn` (a new phase), `end` and `settle` (they part, the second time). None of them screams. Most are comforted, not killed: ends are quiet.
  */
 import { air, Biquad, creak, grains, pipe, pluck, ring, rumble, sieve, tone, type Tape } from '../dsp.ts';
-import { act, card, type Card, type Shelf } from './kit.ts';
+import { act, card, type Shelf } from './kit.ts';
 import { clack, cloth, thud } from './shapes.ts';
-import { warns, type Throat, type Warn } from './warn.ts';
-
-type Curve = (u: number) => number;
-const TAU = Math.PI * 2;
-/** Partials that slide together. `parts`: [times the note, loudness]. */
-function slide(d: Tape, t: number, dur: number, f: Curve, g: Curve, parts: readonly (readonly [number, number])[]) {
-  const i0 = Math.round(t * d.sr),
-    n = Math.min(d.x.length - i0, Math.round(dur * d.sr)),
-    ph = parts.map(() => d.rand() * TAU),
-    edge = 0.012 * d.sr;
-  for (let i = 0; i < n; i++) {
-    const u = i / n,
-      w = (TAU * f(u)) / d.sr;
-    let y = 0;
-    for (let k = 0; k < parts.length; k++) y += Math.sin((ph[k] += w * parts[k][0])) * parts[k][1];
-    d.x[i0 + i] += y * g(u) * Math.min(1, i / edge, (n - i) / edge);
-  }
-}
-/** Rope under load: it catches and slips `rate` times a second, and what it is wound round answers at `f`, which moves. */
-function strain(d: Tape, t: number, dur: number, f: Curve, g: Curve, rate: Curve, q = 11) {
-  const i0 = Math.round(t * d.sr),
-    n = Math.min(d.x.length - i0, Math.round(dur * d.sr)),
-    box = [1, 1.62, 2.43].map((k) => ({ k, b: new Biquad() })),
-    edge = 0.012 * d.sr;
-  let next = 0,
-    hit = 0;
-  for (let i = 0; i < n; i++) {
-    const u = i / n;
-    if (i % 32 === 0) for (const { k, b } of box) b.set('bandpass', f(u) * k, q, d.sr);
-    if (i >= next) ((hit = 0.65 + 0.35 * d.rand()), (next = i + (d.sr / rate(u)) * (0.9 + 0.2 * d.rand())));
-    let y = 0;
-    for (const { k, b } of box) y += b.run(hit) / k ** 0.6;
-    hit *= 0.86;
-    d.x[i0 + i] += y * g(u) * 3 * Math.min(1, i / edge, (n - i) / edge);
-  }
-}
-/** A whole opponent's warnings. */
-const all = (id: string, who: Throat, moves: Record<string, Warn>, o: Partial<Card> = {}): Shelf => Object.fromEntries(Object.entries(moves).map(([k, w]) => [`boss.${id}.${k}`, warns(who, w, o)]));
+import { foe, slide, strain, TAU } from './throats.ts';
+import type { Throat } from './warn.ts';
 
 /* ---------- the Snarl: rope, as thick as a leg, with nothing to hold on to but itself ---------- */
 
@@ -63,54 +27,53 @@ const rope: Throat = {
     thud(d, t, 240, 0.1, 0.9 * g);
   },
 };
-const snarl: Shelf = {
-  ...all('snarl', rope, {
-    slap: { way: 'beat', long: 0.85, beat: 0.28 },
-    sweep: { way: 'jump', long: 0.85 },
-    twist: { way: 'duck', long: 1 },
-    clap: { way: 'away', long: 0.95, k: 1.25, pairs: true },
-    drop: { way: 'away', long: 1.15, k: 0.75, comes: 'above' },
-    bulge: { way: 'jump', long: 0.45, k: 0.8, far: 3 },
-    swing: { way: 'away', long: 1.15, comes: 'past' },
-    fish: { way: 'beat', long: 0.95, k: 1.3, beat: 0.26 },
-    haul: { way: 'away', long: 0.95, k: 0.9, comes: 'along' },
-    whip: { way: 'jump', long: 0.75, k: 1.4 },
-    pound: { way: 'beat', long: 0.95, k: 0.75, beat: 0.26 },
-  }),
+const snarl = foe('snarl', rope, {
+  slap: { way: 'beat', long: 0.85, beat: 0.28 },
+  sweep: { way: 'jump', long: 0.85 },
+  twist: { way: 'duck', long: 1 },
+  clap: { way: 'away', long: 0.95, k: 1.25, pairs: true },
+  drop: { way: 'away', long: 1.15, k: 0.75, comes: 'above' },
+  bulge: { way: 'jump', long: 0.45, k: 0.8, far: 3 },
+  swing: { way: 'away', long: 1.15, comes: 'past' },
+  fish: { way: 'beat', long: 0.95, k: 1.3, beat: 0.26 },
+  haul: { way: 'away', long: 0.95, k: 0.9, comes: 'along' },
+  whip: { way: 'jump', long: 0.75, k: 1.4 },
+  pound: { way: 'beat', long: 0.95, k: 0.75, beat: 0.26 },
+}, {
   /** Turn over turn pulling tight, from the inside out, and it has got up. */
-  'boss.snarl.wake': card(-15, (d, long) => {
+  wake: card(-15, (d, long) => {
     strain(d, 0, long * 0.86, (u) => 120 + 190 * u * u, (u) => 0.3 + 0.7 * u, (u) => 7 + 45 * u * u);
     slide(d, 0, long * 0.86, (u) => 48 + 42 * u, (u) => 0.5 * u, [[1, 1], [2, 0.6], [3, 0.3]]);
     for (const u of [0.42, 0.62, 0.76, 0.86]) (pluck(d, long * u, 60 + 40 * u, { gain: 0.9, dur: long * 0.2, dark: 0.6, at: 0.3 }), thud(d, long * u, 120, 0.2, 0.8 * u));
     return long;
   }, { rank: 8, takes: 1, loose: 0, reach: 70, long: 2.8 }),
-  'boss.snarl.squeeze': card(-15, (d) => (strain(d, 0, 0.8, (u) => 330 - 90 * u, (u) => 1 - 0.7 * u, (u) => 60 - 42 * u), cloth(d, 0, 0.5, 0.25, 420), 0.82), { rank: 8 }),
+  squeeze: card(-15, (d) => (strain(d, 0, 0.8, (u) => 330 - 90 * u, (u) => 1 - 0.7 * u, (u) => 60 - 42 * u), cloth(d, 0, 0.5, 0.25, 420), 0.82), { rank: 8 }),
   /** Loose turns: it goes in. */
-  'boss.snarl.hurt': card(-18, (d) => (thud(d, 0, 125, 0.2, 1), air(d, 0, { f0: 620, f1: 240, q: 0.6, dur: 0.16, gain: 0.7, attack: 0.008 }), sieve(d, 'lowpass', 900), 0.24), { rank: 7, takes: 3 }),
+  hurt: card(-18, (d) => (thud(d, 0, 125, 0.2, 1), air(d, 0, { f0: 620, f1: 240, q: 0.6, dur: 0.16, gain: 0.7, attack: 0.008 }), sieve(d, 'lowpass', 900), 0.24), { rank: 7, takes: 3 }),
   /** A turn so tight that it is as good as wire. */
-  'boss.snarl.armour': card(-18, (d) => (pluck(d, 0, 392, { gain: 1, dur: 0.8, decay: 3, dark: 0.05, at: 0.08 }), pluck(d, 0, 587, { gain: 0.7, dur: 0.7, decay: 3, dark: 0.05, at: 0.08 }), ring(d, 0, 'plank', 980, { dur: 0.3, gain: 1, loose: 0.02 }), sieve(d, 'highpass', 300), 0.75), { rank: 7, takes: 3 }),
+  armour: card(-18, (d) => (pluck(d, 0, 392, { gain: 1, dur: 0.8, decay: 3, dark: 0.05, at: 0.08 }), pluck(d, 0, 587, { gain: 0.7, dur: 0.7, decay: 3, dark: 0.05, at: 0.08 }), ring(d, 0, 'plank', 980, { dur: 0.3, gain: 1, loose: 0.02 }), sieve(d, 'highpass', 300), 0.75), { rank: 7, takes: 3 }),
   /** All of it at once, on to the floor, and the last few turns after. */
-  'boss.snarl.down': card(-13.5, (d) => {
+  down: card(-13.5, (d) => {
     thud(d, 0, 105, 0.5, 1.4);
     rumble(d, 0, { dur: 0.7, f: 260, gain: 0.7, up: 0.01 });
     for (const [t, g] of [[0.16, 0.7], [0.3, 0.5], [0.4, 0.35], [0.52, 0.2]]) (thud(d, t, 130, 0.16, g), cloth(d, t, 0.14, g * 0.3, 420));
     return 0.9;
   }, { rank: 8, reach: 60 }),
   /** It lets go of one thing after another. */
-  'boss.snarl.turn': card(-14.5, (d) => {
+  turn: card(-14.5, (d) => {
     for (const [i, t] of [0, 0.34, 0.62, 0.84].entries()) (pluck(d, t, 52 * 1.19 ** i, { gain: 1.2, dur: 0.8, dark: 0.4, at: 0.25, bend: 1.2 }), clack(d, t, 260 + 60 * i, 0.8, 0.1));
     strain(d, 0.9, 0.8, (u) => 180 + 160 * u, (u) => 0.7 * (1 - u * 0.4), (u) => 22 + 40 * u);
     return 1.8;
   }, { rank: 8, takes: 1, reach: 70 }),
   /** Rope slipping through rope, slower, until there is only the loose end; and somebody touches that. */
-  'boss.snarl.end': card(-24, (d) => {
+  end: card(-24, (d) => {
     creak(d, 0, { dur: 1.5, rate: [24, 4], f: [170, 280, 430], gain: 0.6, up: 0.1, down: 0.8 });
     cloth(d, 0.1, 1.5, 0.35, 320);
     pluck(d, 1.95, 196, { gain: 0.7, dur: 1.3, dark: 0.6 });
     return 3.2;
   }, { rank: 8, takes: 1, loose: 0 }),
-  'boss.snarl.settle': card(-25, (d) => (cloth(d, 0, 0.8, 0.35, 320), pluck(d, 0.5, 196, { gain: 0.7, dur: 1.2, dark: 0.6 }), pluck(d, 0.78, 294, { gain: 0.45, dur: 1.2, dark: 0.6 }), 2), { rank: 6, takes: 1, loose: 0 }),
-};
+  settle: card(-25, (d) => (cloth(d, 0, 0.8, 0.35, 320), pluck(d, 0.5, 196, { gain: 0.7, dur: 1.2, dark: 0.6 }), pluck(d, 0.78, 294, { gain: 0.45, dur: 1.2, dark: 0.6 }), 2), { rank: 6, takes: 1, loose: 0 }),
+});
 
 /* ---------- Mr Snell: two blades and a pocket watch ---------- */
 
@@ -128,27 +91,26 @@ const blades: Throat = {
     clack(d, t, 820 * k, 0.5 * g, 0.07);
   },
   tock(d, t, k, g) {
-    clack(d, t, 700 * k, 3 * g, 0.1);
+    clack(d, t, 700 * k, 4 * g, 0.13);
     ring(d, t, 'blade', 2300 * k, { dur: 0.16, gain: 1.4 * g });
   },
   weight(d, t, dur, g) {
     slide(d, t, dur, (u) => 62 + 62 * u * u, (u) => 1.5 * g(u), [[1, 1], [2, 0.7], [3, 0.35], [4, 0.2]]);
   },
 };
-const snell: Shelf = {
-  ...all('snell', blades, {
-    nod: { way: 'beat', long: 0.9, beat: 0.24 },
-    nod2: { way: 'beat', long: 0.65, beat: 0.24, k: 1.25 },
-    point: { way: 'away', long: 1 },
-    stride: { way: 'jump', long: 0.95, far: 2.2 },
-    needle: { way: 'away', long: 1.15, k: 1.5, pairs: true },
-    round: { way: 'duck', long: 0.95 },
-    round2: { way: 'duck', long: 0.8, k: 1.2 },
-    clean: { way: 'jump', long: 1.6, heavy: true },
-    // Steel cuts through anything, and hurts if it is as loud as rope.
-  }, { level: -13.5 }),
+const snell = foe('snell', blades, {
+  nod: { way: 'beat', long: 0.9, beat: 0.24 },
+  nod2: { way: 'beat', long: 0.65, beat: 0.24, k: 1.25 },
+  point: { way: 'away', long: 1 },
+  stride: { way: 'jump', long: 0.95, far: 2.2 },
+  needle: { way: 'away', long: 1.15, k: 1.5, pairs: true },
+  round: { way: 'duck', long: 0.95 },
+  round2: { way: 'duck', long: 0.8, k: 1.2 },
+  clean: { way: 'jump', long: 1.6, heavy: true },
+  // Steel cuts through anything, and hurts if it is as loud as rope.
+}, {
   /** He winds his watch, and is ready. */
-  'boss.snell.wake': card(-17, (d, long) => {
+  wake: card(-17, (d, long) => {
     grains(d, 0, { dur: long * 0.4, rate: [16, 26], f: [2100, 2800], spread: 0.08, gain: [0.35, 0.5], len: 0.014, loose: 0.08 });
     for (let t = long * 0.48; t < long * 0.8; t += 0.2) ring(d, t, 'blade', 2500, { dur: 0.05, gain: 0.5 });
     slide(d, long * 0.45, long * 0.5, (u) => 620 + 420 * u, (u) => 0.7 * u * u, edge);
@@ -156,29 +118,31 @@ const snell: Shelf = {
     return long;
   }, { rank: 8, takes: 1, loose: 0, reach: 60, long: 2.8 }),
   /** Waistcoat. */
-  'boss.snell.hurt': card(-18, (d) => (thud(d, 0, 210, 0.13, 1), air(d, 0, { f0: 900, f1: 380, q: 0.6, dur: 0.13, gain: 0.9, attack: 0.006 }), sieve(d, 'lowpass', 1300), 0.18), { rank: 7, takes: 3 }),
+  hurt: card(-18, (d) => (thud(d, 0, 210, 0.13, 1), air(d, 0, { f0: 900, f1: 380, q: 0.6, dur: 0.13, gain: 0.9, attack: 0.006 }), sieve(d, 'lowpass', 1300), 0.18), { rank: 7, takes: 3 }),
   /** Steel. */
-  'boss.snell.armour': card(-18, (d) => (ring(d, 0, 'blade', 1760, { dur: 0.7, gain: 1, loose: 0.006 }), 0.7), { rank: 7, takes: 3 }),
-  'boss.snell.down': card(-14.5, (d) => {
+  armour: card(-18, (d) => (ring(d, 0, 'blade', 1760, { dur: 0.7, gain: 1, loose: 0.006 }), 0.7), { rank: 7, takes: 3 }),
+  down: card(-14.5, (d) => {
     for (const [t, f, g] of [[0, 880, 1], [0.13, 1250, 0.6], [0.24, 1010, 0.45], [0.33, 1420, 0.3], [0.4, 1180, 0.2]]) ring(d, t, 'blade', f, { dur: 0.4, gain: g, loose: 0.02 });
     thud(d, 0, 150, 0.25, 1);
     return 0.85;
   }, { rank: 8, reach: 60 }),
   /** Both blades, one after the other, opened further than before. */
-  'boss.snell.turn': card(-15, (d) => {
+  turn: card(-15, (d) => {
     for (const [t, f] of [[0, 587], [0.5, 784]] as const) (slide(d, t, 0.45, (u) => f * (0.94 + 0.06 * u), (u) => u * u, edge), ring(d, t + 0.45, 'blade', f, { dur: 1.3, gain: 0.7 }));
     for (let i = 0; i < 4; i++) ring(d, 1.1 + i * 0.25, 'blade', 2500, { dur: 0.05, gain: 0.35 });
     return 2.2;
   }, { rank: 8, takes: 1, loose: 0, reach: 60 }),
   /** The watch, slower; the shears, shut once, gently; and the watch has stopped. */
-  'boss.snell.end': card(-25, (d) => {
+  end: card(-25, (d) => {
     for (const t of [0, 0.4, 0.86, 1.42]) ring(d, t, 'blade', 2400, { dur: 0.05, gain: 0.5 });
     slide(d, 1.7, 0.5, (u) => 700 - 160 * u, (u) => 0.4 * Math.sin(Math.PI * u), edge);
     clack(d, 2.2, 520, 0.6, 0.09);
     ring(d, 2.2, 'blade', 523, { dur: 1, gain: 0.4, dull: 0.4 });
     return 3.2;
   }, { rank: 8, takes: 1, loose: 0 }),
-  'boss.snell.settle': card(-25, (d) => (ring(d, 0, 'blade', 523, { dur: 1, gain: 0.5, dull: 0.4 }), ring(d, 0.35, 'blade', 784, { dur: 1.1, gain: 0.4, dull: 0.4 }), 1.5), { rank: 6, takes: 1, loose: 0 }),
+  settle: card(-25, (d) => (ring(d, 0, 'blade', 523, { dur: 1, gain: 0.5, dull: 0.4 }), ring(d, 0.35, 'blade', 784, { dur: 1.1, gain: 0.4, dull: 0.4 }), 1.5), { rank: 6, takes: 1, loose: 0 }),
+}, { level: -13.5 });
+const snips: Shelf = {
   /** His blow: all of the shears, shut. The scissor birds have the small one. */
   'shears.snip': act((d) => (air(d, 0, { f0: 2400, f1: 5200, q: 1.4, dur: 0.06, gain: 0.9, up: 0.05, down: 0.01 }), ring(d, 0.05, 'blade', 1320, { dur: 0.35, gain: 1.2 }), clack(d, 0.05, 480, 1, 0.08), 0.42), { level: -14, rank: 8 }),
   /** Twelve metres of new cloth, thrown across and beaten up. */
@@ -219,42 +183,42 @@ const water: Throat = {
 /** Bubbles on their way up. */
 const bubbles = (d: Tape, t: number, dur: number, rate: [number, number], g: number) => grains(d, t, { dur, rate, f: [190, 270], spread: 0.35, gain: [g, g * 0.5], len: 0.09, loose: 0.8, sort: 'bubble' });
 const deep = { reach: 85, level: -10 };
-const treadler: Shelf = {
-  ...all('treadler', water, {
-    stamp: { way: 'jump', long: 1.4, k: 0.85, far: 2.4 },
-    draw: { way: 'away', long: 2, k: 0.8 },
-    stones: { way: 'away', long: 1.6, k: 1.15, pairs: true },
-    flap: { way: 'jump', long: 1.2, k: 1.05, far: 2.1 },
-    puff: { way: 'behind', long: 1.3 },
-    pat: { way: 'beat', long: 1.45, k: 1.1, beat: 0.32 },
-    brush: { way: 'jump', long: 1.25, k: 1.2, far: 1.9 },
-    shrug: { way: 'jump', long: 1.2, k: 0.95, far: 2.6 },
-  }, deep),
+const treadler = foe('treadler', water, {
+  stamp: { way: 'jump', long: 1.4, k: 0.85, far: 2.4 },
+  draw: { way: 'away', long: 2, k: 0.8 },
+  stones: { way: 'away', long: 1.6, k: 1.15, pairs: true },
+  flap: { way: 'jump', long: 1.2, k: 1.05, far: 2.1 },
+  puff: { way: 'behind', long: 1.3 },
+  pat: { way: 'beat', long: 1.45, k: 1.1, beat: 0.32 },
+  brush: { way: 'jump', long: 1.25, k: 1.2, far: 1.9 },
+  shrug: { way: 'jump', long: 1.2, k: 0.95, far: 2.6 },
+}, {
   /** Hm? */
-  'boss.treadler.wake': card(-13, (d, long) => {
+  wake: card(-13, (d, long) => {
     slide(d, 0, long * 0.6, (u) => 105 - 12 * u, (u) => Math.sin(Math.PI * u) ** 0.6, mm);
     slide(d, long * 0.64, long * 0.34, (u) => 125 + 70 * u * u, (u) => Math.sin(Math.PI * u) ** 0.5, mm);
     bubbles(d, 0, long * 0.9, [5, 12], 0.35);
     return long;
   }, { rank: 8, takes: 1, loose: 0, reach: 85, long: 2.6 }),
   /** Iron, or the back of her hand. */
-  'boss.treadler.armour': card(-14, (d) => (ring(d, 0, 'pan', 230, { dur: 0.9, gain: 1, loose: 0.01 }), ring(d, 0, 'stone', 420, { dur: 0.25, gain: 0.6 }), 0.8), { rank: 7, takes: 3, reach: 70 }),
-  'boss.treadler.down': card(-13, (d) => (tone(d, 0, { f0: 150, f1: 60, dur: 0.6, gain: 1.2, attack: 0.02 }), rumble(d, 0, { dur: 0.8, f: 260, gain: 0.7, up: 0.03 }), bubbles(d, 0.1, 0.7, [22, 8], 0.4), 0.95), { rank: 8, reach: 85 }),
+  armour: card(-14, (d) => (ring(d, 0, 'pan', 230, { dur: 0.9, gain: 1, loose: 0.01 }), ring(d, 0, 'stone', 420, { dur: 0.25, gain: 0.6 }), 0.8), { rank: 7, takes: 3, reach: 70 }),
+  down: card(-13, (d) => (tone(d, 0, { f0: 150, f1: 60, dur: 0.6, gain: 1.2, attack: 0.02 }), rumble(d, 0, { dur: 0.8, f: 260, gain: 0.7, up: 0.03 }), bubbles(d, 0.1, 0.7, [22, 8], 0.4), 0.95), { rank: 8, reach: 85 }),
   /** Oh. */
-  'boss.treadler.turn': card(-12, (d) => (slide(d, 0, 0.8, (u) => 150 + 75 * Math.sin(Math.PI * Math.min(1, u * 1.3)), (u) => Math.sin(Math.PI * u) ** 0.5, mm), bubbles(d, 0.1, 0.8, [20, 9], 0.4), 1), { rank: 8, takes: 1, loose: 0, reach: 85 }),
+  turn: card(-12, (d) => (slide(d, 0, 0.8, (u) => 150 + 75 * Math.sin(Math.PI * Math.min(1, u * 1.3)), (u) => Math.sin(Math.PI * u) ** 0.5, mm), bubbles(d, 0.1, 0.8, [20, 9], 0.4), 1), { rank: 8, takes: 1, loose: 0, reach: 85 }),
   /** Somebody lets out a breath that has been held for eleven generations. It goes up. */
-  'boss.treadler.end': card(-19, (d) => {
+  end: card(-19, (d) => {
     slide(d, 0, 2.3, (u) => 165 * 0.72 ** u, (u) => 0.8 * Math.sin(Math.PI * Math.sqrt(u)) ** 0.8, mm);
     pipe(d, 0, 180, { dur: 2.4, gain: 0.4, breath: 1, up: 0.5, down: 1.6, sag: 0.8 });
     bubbles(d, 0.3, 2.6, [16, 3], 0.35);
     return 3.1;
   }, { rank: 8, takes: 1, loose: 0, reach: 85 }),
-  'boss.treadler.settle': card(-19, (d) => (slide(d, 0, 0.5, () => 165, (u) => Math.sin(Math.PI * u) ** 0.6, mm), slide(d, 0.5, 1, (u) => 220 - 6 * u, (u) => Math.sin(Math.PI * Math.sqrt(u)), mm), bubbles(d, 0.6, 1, [8, 3], 0.3), 1.7), { rank: 6, takes: 1, loose: 0, reach: 85 }),
-};
+  settle: card(-19, (d) => (slide(d, 0, 0.5, () => 165, (u) => Math.sin(Math.PI * u) ** 0.6, mm), slide(d, 0.5, 1, (u) => 220 - 6 * u, (u) => Math.sin(Math.PI * Math.sqrt(u)), mm), bubbles(d, 0.6, 1, [8, 3], 0.3), 1.7), { rank: 6, takes: 1, loose: 0, reach: 85 }),
+}, deep);
 
 export const foes: Shelf = {
   ...snarl,
   ...snell,
+  ...snips,
   ...treadler,
   /** A cord as thick as a wrist, parting. */
   snap: act((d) => (air(d, 0, { f0: 2600, f1: 700, q: 0.7, dur: 0.05, gain: 1.4, attack: 0.0007 }), pluck(d, 0, 147, { gain: 1, dur: 0.4, dark: 0.15, at: 0.1, bend: 1.4 }), thud(d, 0, 200, 0.12, 0.7), 0.42), { level: -17, rank: 6, takes: 3, reach: 50 }),

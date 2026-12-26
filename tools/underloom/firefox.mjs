@@ -15,6 +15,7 @@
  * --freeze            instead of all that: how long the first loading takes, and every freeze on the way from the first flight to the town,
  *                     flown and then walked (films/opening.js) at the pace of somebody playing, with what was going on in each
  * --script f.js      instead of all that: a script as for shot.mjs (g, T, visit, drive) in each browser, after one another, and what it returns.
+ *                     --area sampler for the bare floor instead of a room. A line that begins with BAD ends the program with 1.
  *                     --query "a=1&b=2" for more in the address. It should keep the screen's own time if it is to say anything about speed
  *
  * For each picture: <name>.jpg has Firefox left, Chromium middle, and where they differ (six times as bright) right.
@@ -543,7 +544,7 @@ async function freezes(browser, got) {
 async function told(browser, name, got) {
   const { context, page } = await open(browser, got.said, 'script');
   try {
-    await arrive(page, `debug=1&halt=1&pixels=${height}&room=${rooms[0]}${args.query ? `&${args.query}` : ''}`);
+    await arrive(page, `debug=1&halt=1&pixels=${height}&${args.area ? 'area=' + args.area : 'room=' + rooms[0]}${args.query ? `&${args.query}` : ''}`);
     got.script = await page.evaluate(async (s) => {
       const g = window.__loom,
         T = await __import('/node_modules/three/build/three.module.js'),
@@ -551,6 +552,7 @@ async function told(browser, name, got) {
       return new Function('g', 'T', 'visit', 'drive', `return (async()=>{${s}})()`)(g, T, 0, drive);
     }, rewrite(readFileSync(resolve(args.script), 'utf8')));
     console.log(`${name}:`, got.script);
+    if (/^BAD/m.test(got.script)) got.failed.push('the script says BAD');
   } catch (e) {
     got.failed.push(`script: ${e.message}`);
   } finally {
@@ -564,7 +566,7 @@ for (const name of names) {
   const got = (results[name] = { said: [], failed: [], rooms: {} });
   let browser = null;
   try {
-    browser = name === 'firefox' ? handsOff(await playwright().firefox.launch({ headless: true, firefoxUserPrefs: { 'media.volume_scale': '0.0' }, timeout: 90000 })) : await launch();
+    browser = name === 'firefox' ? handsOff(await playwright().firefox.launch({ headless: true, firefoxUserPrefs: { 'media.volume_scale': '0.0', ...(args.script ? { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 } : {}) }, timeout: 90000 })) : await launch();
     got.version = browser.version();
     const probe = await open(browser, got.said, 'probe');
     got.draws = await probe.page.evaluate(() => {
