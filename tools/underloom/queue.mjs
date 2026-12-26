@@ -1,6 +1,6 @@
 // Only so many browsers that draw at once, whoever starts them, first come first served: `await take()` before you open one, `drop()` when it is closed.
 // As many more for blind ones (shot.mjs --blind), with a queue of their own, `take(true)`: a short walk doesn't wait behind an album.
-// How many: half the cores, or UNDERLOOM_BROWSERS (browser.mjs).
+// How many: two, or UNDERLOOM_BROWSERS (browser.mjs).
 import { closeSync, openSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { uptime } from 'node:os';
 import { places as many, scratch } from './browser.mjs';
