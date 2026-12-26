@@ -132,7 +132,7 @@ export default {
       }
     }, [-0.4, 0.1, -2]],
   },
-  'moth.market': { '>mo-pin-market': [[-7, 6.4, 8.6], [-12, 4, 3], [-10, 1.6, -3], [-4, 0.2, -4.4], swaps([['mushroom', 'Thumb', 0.3], ['oil', 'Selvedge Jack', 0.12], ['spark', 'The Weigher', -0.4]]), [6.2, 0, -7.2]] },
+  'moth.market': { '>mo-pin-market': [[-6.4, 6.2, 9.4], [-11.2, 4, 7], [-10.8, 2.2, 3.4], [-6.6, 0.4, 0.4], [-2.6, 0, -2.6], swaps([['mushroom', 'Thumb', 0.3], ['oil', 'Selvedge Jack', 0.12], ['spark', 'The Weigher', -0.4]]), [6.2, 0, -7.2]] },
   'moth.gully': {
     'mo-10>mo-16': [...down, ...on, ...over],
     'mo-11>mo-16': [[-8.4, 14, -4.6], [-4.6, 14.4, 2], ...on, ...over],

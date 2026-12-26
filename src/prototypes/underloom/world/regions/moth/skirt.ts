@@ -3,17 +3,17 @@
  * and goes in where the front of it has been drawn apart. Outside there is hardly anything to see, and inside there is everything.
  */
 import type { Shape } from '../../types';
-import { blend, drapes, eaten, gather, once, outside, skin, steps, stitching, WOOL, type Hole } from './coats';
+import { blend, drapes, eaten, gather, laid, once, outside, skin, steps, stitching, WOOL, type Hole } from './coats';
 import { deco, draped, hung, k, keep, land, mix, outdoors, post, red, shade, smooth, spline, swell, tau, track, tube, type Coat, type P } from './wood';
 
 /** Its middle, how far it stands out at the hem, how high its band is, and which way it is open. */
-const SKIRT = { x: 1.4, z: -5.4, rx: 11.2, rz: 9.7, top: 13.6, open: Math.PI - 0.23, slit: 6.4, gap: 0.42 };
+const SKIRT = { x: 1.4, z: -5.4, rx: 11.2, rz: 9.7, top: 13.6, open: Math.PI - 0.8, slit: 6.4, gap: 0.42 };
 const HOOPS = [0.5, 2.9, 5.5, 8.1, 10.4, 12.2, 13.6];
 const LOUD = 0xf2476c;
 
 export const market: Shape = (m, r) => {
   outdoors(r);
-  const down = track([[0.3, 8, 16.4], [0.2, 8, 11.6], [-7, 6.4, 8.6], [-12, 4, 3], [-10, 1.6, -3], [-4, 0.2, -4.4], [2, 0, -4]], 3),
+  const down = track([[0.3, 8, 16.4], [0.2, 8, 11.6], [-6.4, 6.2, 9.4], [-11.2, 4, 7], [-10.8, 2.2, 3.4], [-6.6, 0.4, 0.4], [-2.6, 0, -2.6], [2, 0, -4]], 3),
     up = track([[0.2, 8, 11.6], [8, 8.6, 11.4], [14, 9.4, 6], [14.6, 10, -4], [15.4, 10, -10.7], [18.4, 10, -10.7]], 2.6),
     s = swell(r),
     from = (x: number, z: number) => Math.hypot((x - SKIRT.x) / SKIRT.rx, (z - SKIRT.z) / SKIRT.rz),
@@ -22,7 +22,9 @@ export const market: Shape = (m, r) => {
     wide = (y: number) => 0.13 + 0.87 * Math.cos((Math.PI / 2) * Math.max(0, Math.min(1, y / SKIRT.top)) ** 1.25),
     ways = [down, up],
     raw = draped(ways, (x, z) => s(x, z, 8) * 0.5, 2.2),
-    ground = once((x, z) => mix(raw(x, z), 0, square(x, z) * Math.min(keep(up, x, z), keep(down, x, z))));
+    // Between the way and the foot of it the bank falls off, so that one sees it standing on the ground, and the light it throws there.
+    bank = (x: number, z: number) => mix(raw(x, z), Math.min(raw(x, z), mix(0.8, 8, smooth(1.12, 1.95, from(x, z)))), smooth(1.4, 3, Math.min(down.at(x, z).off, up.at(x, z).off))),
+    ground = once((x, z) => mix(bank(x, z), 0, square(x, z) * Math.min(keep(up, x, z), keep(down, x, z))));
   land(m, r, ground, {
     step: 1.2,
     uv: 2.4,
@@ -32,11 +34,12 @@ export const market: Shape = (m, r) => {
       const on = smooth(2.6, 0.7, Math.min(down.at(x, z).off, up.at(x, z).off)),
         inn = smooth(1.04, 0.94, from(x, z) / wide(y)),
         // What comes out by the slit lies on the ground there.
-        spill = Math.exp(-(((x + 11.4) / 3.4) ** 2) - ((z + 1.6) / 4) ** 2);
+        spill = Math.exp(-(((x + 9.4) / 4.2) ** 2) - ((z - 3.6) / 3.8) ** 2);
       return { tint: blend(blend(blend(blend(0x66527e, 0x2c1e40, smooth(0.5, 1.6, lean) * 0.6), 0xb898bc, on * 0.75), 0xf0a888, spill * 0.7), 0xeed2c8, inn), glow: 0.1 * inn + 0.16 * spill };
     },
   });
-  stitching(m, ground, down.pts.filter((p) => p[2] < 13), { side: 1.5, tint: 0xd896a6, every: 2.4 });
+  // The ribbon it is tied with was longer than that. Somebody has sewn the rest of it down along the bank, all the way up.
+  stitching(m, laid(r, ground, { step: 1.2 }), down.pts.filter((p) => p[2] < 13 && p[2] > 1.6), { side: 1.5, tint: LOUD, wide: 0.6, every: 2.6, glow: 0.4 });
 
   /* The wood, and it is late. */
   const dusk = (_x: number, y: number) => blend(0x33264c, 0x6a5c8c, smooth(4, 20, y)),
@@ -64,8 +67,9 @@ export const market: Shape = (m, r) => {
         [x, z] = [SKIRT.x + Math.cos(a) * (SKIRT.rx * w + out), SKIRT.z + Math.sin(a) * (SKIRT.rz * w + out)];
       return [x, y < 0.5 ? mix(ground(x, z) - 0.3, Math.max(y, ground(x, z) - 0.2), Math.max(0, y) * 2) : y, z];
     },
-    us = steps(0, 1, 1 / 78),
-    ys = [0, ...HOOPS.slice(1).flatMap((h, i) => [HOOPS[i] + 0.02, mix(HOOPS[i], h, 0.16), mix(HOOPS[i], h, 0.5), mix(HOOPS[i], h, 0.84)]), top],
+    us = steps(0, 1, 1 / 72),
+    // The top of it is far off from everywhere.
+    ys = [0, ...HOOPS.slice(1).flatMap((h, i) => (i < 4 ? [0.02, 0.2, 0.5, 0.8] : [0.05, 0.5]).map((t) => mix(HOOPS[i], h, t))), top],
     hoop = (y: number) => HOOPS.reduce((v, h) => Math.max(v, smooth(0.3, 0.05, Math.abs(y - h))), 0),
     // Brightest where the lamps hang.
     lit = (y: number) => 0.35 + 0.65 * Math.exp(-(((y - 5.4) / 4.4) ** 2)),
@@ -73,15 +77,15 @@ export const market: Shape = (m, r) => {
     uv = (u: number, y: number): [number, number] => [u * 16, y / 4];
   skin(m, (u, y) => at(u, y), us, ys, lawn, { flip: true, feel: 0.006, uv, tint: (_, y) => shade(blend(0xc0607e, 0xffdcbc, lit(y)), 1 - 0.4 * hoop(y)), glow: (_, y) => 0.75 * lit(y) * (1 - 0.6 * hoop(y)) });
   skin(m, (u, y) => at(u, y, -0.12), us, ys, { ...lawn, solid: false }, { feel: 0.006, uv, tint: (_, y) => shade(blend(0xc87888, 0xffe8cc, lit(y)), 1 - 0.3 * hoop(y)), glow: (_, y) => 0.34 * lit(y) });
-  for (const [i, h] of HOOPS.entries()) tube(m, steps(0, 1, 1 / 39).map((u) => at(u, h, -0.24)), () => (i === 0 ? 0.13 : 0.1), deco({ tex: 'iron', tint: 0xa88c94, glow: 0.05 }), { n: 5, caps: false });
+  for (const [i, h] of HOOPS.entries()) tube(m, steps(0, 1, h > 9 ? 1 / 16 : 1 / 30).map((u) => at(u, h, -0.26)), () => (i === 0 ? 0.13 : 0.1), deco({ tex: 'iron', tint: 0xa88c94, glow: 0.05 }), { n: 4, caps: false });
   // A flounce round the foot of it, and the ribbon it is gathered on. It runs all the way round to where one goes in.
   const frill = (u: number, v: number): P => {
       const a = at(u, mix(0.5, 2.7, v), 0.16 + (1 - v) * (0.5 + 0.22 * Math.sin(u * 245)));
       return v < 0.5 ? [a[0], Math.min(2.3, Math.max(0, ground(a[0], a[2])) + 0.06 + 2.4 * v), a[2]] : a;
     },
-    ribbon = deco({ tex: 'silk', tint: LOUD, glow: 0.8 });
+    ribbon = deco({ tex: WOOL, tint: LOUD, glow: 0.42, uv: 3 });
   skin(m, frill, steps(0, 1, 1 / 156), [0, 0.5, 1], { tex: WOOL, solid: false }, { flip: true, feel: 0.002, uv: (u, v) => [u * 20, v], tint: (u, v) => shade(LOUD, 0.8 + 0.25 * Math.sin(u * 245) + 0.1 * v), glow: () => 0.42 });
-  tube(m, steps(0, 1, 1 / 60).map((u) => at(u, 2.75, 0.2)), () => 0.16, ribbon, { n: 5 });
+  tube(m, steps(0, 1, 1 / 48).map((u) => at(u, 2.75, 0.22)), () => 0.16, ribbon, { n: 5 });
   // Its two edges, turned back and tied: a bow over the way in.
   for (const u of [0, 1]) tube(m, steps(0, slit + 0.2, 0.55).map((y) => at(u, Math.max(0.5, y), 0.06)), (t) => 0.34 - 0.18 * t, { ...lawn, tint: 0xffd8bc, glow: 0.4, solid: false, uv: 3 }, { n: 6 });
   const knot = at(0, slit + 0.5, 0.45),
@@ -100,14 +104,14 @@ export const market: Shape = (m, r) => {
   for (const i of [1, 4]) tube(m, spline([band((i / 6) * tau, 14.2), [band((i / 6) * tau, 0)[0] * 1.3 - SKIRT.x * 0.3, 12.8, band((i / 6) * tau, 0)[2] * 1.3 - SKIRT.z * 0.3]], 4), () => 0.07, ribbon, { n: 4 });
 
   /* Lamps, on its hoops from one end to the other. */
-  for (const [y, n] of [[5.5, 24], [8.1, 15]])
+  for (const [y, n] of [[5.5, 20], [8.1, 12]])
     for (let i = 0; i < n; i++) {
       const p = at((i + 0.5) / n, y, -0.5),
         t = [0xffc070, 0xff9a68, 0xffe0a8][i % 3];
-      m.lathe(p[0], p[1] - 0.86, p[2], [[0, 0.1], [0.17, 0.29], [0.44, 0.27], [0.6, 0.08], [0.86, 0.03]], 7, deco({ tint: t, glow: 0.95 }));
+      m.lathe(p[0], p[1] - 0.86, p[2], [[0, 0.1], [0.2, 0.29], [0.48, 0.25], [0.86, 0.03]], 5, deco({ tint: t, glow: 0.95 }));
       if (i % 3 === 0) r.halo(p[0], p[1] - 0.6, p[2], t, 1.7, 0.45, 0.3);
     }
-  for (const [x, y, z] of [[-3.6, 5.4, -8.2], [6.6, 5.6, -7.6], [1.6, 6, -1.6]]) k.lanternPost(m, r, x, y + wide(y) * 3.6, z, { kind: 'hang', drop: wide(y) * 3.6, reach: 17, power: 2.3 });
+  for (const [x, y, z] of [[-3.6, 5.4, -8.2], [6.6, 5.6, -7.6], [1.6, 6, -1.6]]) k.lanternPost(m, r, x, y + wide(y) * 3.6, z, { kind: 'hang', drop: wide(y) * 3.6, reach: 15, power: 2.5 });
 
   /* What is under it. */
   k.button(m, 1.4, 0.02, -5.4, 5.2, { thick: 0.24, thread: red });
@@ -119,15 +123,15 @@ export const market: Shape = (m, r) => {
   /* And outside. */
   post(m, r, 3.2, 8, 13.2, { h: 2.8 });
   post(m, r, 12.9, ground(12.9, -7.4), -7.4, { h: 2.6 });
-  m.lamp(-11.6, ground(-11.6, -2.4) + 2.4, -2.4, 0xffb088, 9, 2);
+  m.lamp(-9.6, ground(-9.6, 3.6) + 2.4, 3.6, 0xffb088, 9, 2);
   // It shines on the bank as well.
   m.lamp(-3.4, 11, 7.6, 0xf0a0a0, 14, 1.8);
   for (const h of rent.slice(0, 1)) {
-    for (const e of [-0.6, 0.6]) m.lamp(h.u + e, 62, h.v, 0xcfd0f0, 150, 2.4);
+    m.lamp(h.u, 62, h.v, 0xcfd0f0, 150, 4.8);
     r.mark('fall', h.u, ground(h.u, h.v), h.v);
   }
   k.nook(m, r, -13, ground(-13, -12.6), -12.6, 'mushrooms', { s: 2.4 });
-  k.nook(m, r, -12.6, ground(-12.6, 9), 9, 'mushrooms', { s: 2.4 });
+  k.nook(m, r, -15, ground(-15, 1), 1, 'mushrooms', { s: 2.4 });
   hung(m, r, 5, 12, 15.5, (x, z) => from(x, z) > 1.05);
 
   // The Three's stall: three metres of flat floor against the west side.
