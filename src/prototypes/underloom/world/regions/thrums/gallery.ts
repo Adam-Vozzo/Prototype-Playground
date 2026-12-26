@@ -68,8 +68,12 @@ function curtain(m: Mason, line: P[], y0: number, y1: number, o: { gaps?: Gap[];
             // The hem hangs lowest where the cloth is fullest.
             return at(s0 + (s3 - s0) * [0, 0.34, 0.68, 1][u], out + 0.05 + more, y - (hem && y === a ? [0, 0.4, 0.4, 0][u] : 0));
           };
+        // Where one comes close it has its ribs, at their own size; higher up it is only colour.
+        const near = b < 21 || !!o.plain,
+          W = near ? (s3 - s0) / 1.4 : 1,
+          V = near ? 1.4 : 5;
         for (const [u, k0] of [[0, 0.86], [1, 1.06], [2, 0.72]]) {
-          m.quad(p(u + 1, a), p(u, a), p(u, b), p(u + 1, b), { ...cloth, tint: c.shade(t, k0 * (0.94 + (i % 3) * 0.05)), glow: 0.34 + Math.min(0.3, a * 0.01), solid: o.thin ? false : 'cloth' }, [[u / 3 + 0.33, a / 5], [u / 3, a / 5], [u / 3, b / 5], [u / 3 + 0.33, b / 5]]);
+          m.quad(p(u + 1, a), p(u, a), p(u, b), p(u + 1, b), { ...cloth, ...(near && { tex: 'corduroy' }), tint: c.shade(t, (near ? 1.08 : 1) * k0 * (0.94 + (i % 3) * 0.05)), glow: 0.34 + Math.min(0.3, a * 0.01), solid: o.thin ? false : 'cloth' }, [[(u / 3 + 0.33) * W, a / V], [(u / 3) * W, a / V], [(u / 3) * W, b / V], [(u / 3 + 0.33) * W, b / V]]);
           if (!hem) continue;
           const [f, g] = [p(u, a, 0.05), p(u + 1, a, 0.05)];
           m.quad(g, f, [f[0], f[1] + 0.42, f[2]], [g[0], g[1] + 0.42, g[2]], { ...gilt, tint: c.shade(blend(GOLD, t, 0.3), k0), glow: 0.36 });
@@ -88,25 +92,41 @@ function curtain(m: Mason, line: P[], y0: number, y1: number, o: { gaps?: Gap[];
 function box(m: Mason, r: ShapeKit, side: 'n' | 's' | 'e' | 'w', x: number, y: number, w: number, d: number) {
   onWall(r, m, side, () => {
     m.box(x, y - 0.45, d / 2, w, 0.45, d, board, 'n');
-    c.tube(m, [[x - w / 2 - 0.05, y - 0.22, d], [x + w / 2 + 0.05, y - 0.22, d]], 0.26, { ...gilt, solid: 'wood' }, { n: 6 });
-    // Its belly: a shell of old plaster, back to the wall.
-    const n = 6,
-      p = (i: number, t: number): P => [x + (i / n - 0.5) * w * (1 - 0.5 * t), y - 0.42 - Math.sin((t * Math.PI) / 2) * 2.3, d * 0.96 * Math.cos((t * Math.PI) / 2)];
-    for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) m.quad(p(i, (j + 1) / 3), p(i + 1, (j + 1) / 3), p(i + 1, j / 3), p(i, j / 3), { ...flat(blend(0xe08c68, 0x843850, (j + 0.5) / 3), 0.3), tex: 'plain' });
-    for (const s of [0, n]) for (let j = 0; j < 3; j++) {
-      const [a, b] = [p(s, j / 3), p(s, (j + 1) / 3)],
-        q: [P, P, P, P] = [[a[0], a[1], 0], [a[0], a[1], a[2]], [b[0], b[1], b[2]], [b[0], b[1], 0]];
-      m.quad(...(s ? ([q[3], q[2], q[1], q[0]] as [P, P, P, P]) : q), { ...flat(blend(0xd07c60, 0x843850, (j + 0.5) / 3), 0.3), double: true });
-    }
-    // Two swags along the front, and what is left of the tassels.
-    const swags = Math.max(1, Math.round(w / 2.8));
-    for (let i = 0; i < swags; i++) {
-      const [a, b] = [x - w / 2 + (w * i) / swags, x - w / 2 + (w * (i + 1)) / swags],
-        dip = (t: number) => y - 0.55 - Math.sin(t * Math.PI) * 0.9;
+    const [L, R] = [x - w / 2 - 0.05, x + w / 2 + 0.05];
+    c.tube(m, [[L, y - 0.22, 0], [L, y - 0.22, d - 0.2], [L + 0.2, y - 0.22, d], [R - 0.2, y - 0.22, d], [R, y - 0.22, d - 0.2], [R, y - 0.22, 0]], 0.26, { ...gilt, solid: 'wood' }, { n: 6, caps: false });
+    // Its belly: a shell of old plaster, back to the wall, in gores, with a gilt rib up every seam.
+    const n = Math.max(4, Math.round(w / 1.3)),
+      rows = 4,
+      p = (i: number, t: number): P => [x + (i / n - 0.5) * w * (1 - 0.5 * t), y - 0.42 - Math.sin((t * Math.PI) / 2) * 2.3, d * 0.96 * Math.cos((t * Math.PI) / 2)],
+      gore = (j: number, k0: number) => ({ ...flat(c.shade(blend(0xe08c68, 0x843850, (j + 0.5) / rows), k0), 0.3), tex: 'plain' as const }),
+      rib: Coat = { ...gilt, tint: 0xe09430, glow: 0.45 };
+    for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) m.quad(p(i, (j + 1) / rows), p(i + 1, (j + 1) / rows), p(i + 1, j / rows), p(i, j / rows), gore(j, i % 2 ? 1 : 0.86));
+    for (let i = 0; i <= n; i++) c.tube(m, Array.from({ length: rows + 1 }, (_, j) => p(i, j / rows)), 0.07, rib, { n: 4, caps: false });
+    // The two ends: fans, folded out of the corner by the wall.
+    for (const s of [0, n])
+      for (let j = 0; j < rows; j++) {
+        const [a, b, o] = [p(s, j / rows), p(s, (j + 1) / rows), [p(s, 0)[0] + (s ? -0.3 : 0.3), y - 0.45, 0] as P];
+        m.quad(...((s ? [b, a, o, o] : [a, b, o, o]) as [P, P, P, P]), { ...cloth, tex: 'corduroy', uv: 1.4, tint: c.shade(0xc05058, j % 2 ? 0.95 : 0.68), glow: 0.4, double: true });
+        if (j) c.tube(m, [a, o], 0.05, rib, { n: 4, caps: false });
+      }
+    // Swags along the front and round both ends, each with its tassel where it is caught up.
+    const swag = (a: P, b: P, deep: number, side: P) => {
+      const at = (t: number, h: number, out: number): P => [c.mix(a[0], b[0], t) + side[0] * out, h, c.mix(a[2], b[2], t) + side[2] * out],
+        dip = (t: number) => y - 0.55 - Math.sin(t * Math.PI) * deep;
       for (let j = 0; j < 6; j++) {
         const [t0, t1] = [j / 6, (j + 1) / 6];
-        m.quad([c.mix(a, b, t0), dip(t0), d + 0.16], [c.mix(a, b, t1), dip(t1), d + 0.16], [c.mix(a, b, t1), y - 0.2, d + 0.1], [c.mix(a, b, t0), y - 0.2, d + 0.1], { ...cloth, tint: c.shade(0xa83448, j % 2 ? 1 : 0.8), glow: 0.3, double: true });
+        m.quad(at(t0, dip(t0), 0.26), at(t1, dip(t1), 0.26), at(t1, y - 0.2, 0.2), at(t0, y - 0.2, 0.2), { ...cloth, tex: 'corduroy', tint: c.shade(0xc04050, j % 2 ? 1 : 0.8), glow: 0.3, double: true }, [[t0 * 2, 0], [t1 * 2, 0], [t1 * 2, 0.7], [t0 * 2, 0.7]]);
+        m.quad(at(t0, dip(t0) - 0.07, 0.28), at(t1, dip(t1) - 0.07, 0.28), at(t1, dip(t1) + 0.04, 0.28), at(t0, dip(t0) + 0.04, 0.28), { ...rib, double: true });
       }
+      const q = at(0, y - 0.5, 0.3);
+      c.turned(m, q[0], q[1] - 0.95, q[2], [[0, 0.2], [0.62, 0.12], [0.7, 0.17], [0.86, 0.13], [0.95, 0.03]], 6, rib, { caps: false });
+    };
+    const swags = Math.max(1, Math.round(w / 2.8)),
+      ends = Math.max(1, Math.round(d / 2.4));
+    for (let i = 0; i < swags; i++) swag([L + ((R - L) * i) / swags, 0, d], [L + ((R - L) * (i + 1)) / swags, 0, d], 0.9, [0, 0, 1]);
+    for (let i = 0; i < ends; i++) {
+      swag([L, 0, 0.2 + ((d - 0.2) * i) / ends], [L, 0, 0.2 + ((d - 0.2) * (i + 1)) / ends], 0.8, [-1, 0, 0]);
+      swag([R, 0, d - ((d - 0.2) * i) / ends], [R, 0, d - ((d - 0.2) * (i + 1)) / ends], 0.8, [1, 0, 0]);
     }
   });
 }
@@ -246,6 +266,10 @@ export function gallery(m: Mason, r: ShapeKit) {
   r.halo(21, 15.9, 5, 0xffcf60, 7, 0.7, 0.12);
   m.lamp(0, 32, 0, 0xffc0a0, 30, 1.6);
   k.light(m, r, -18, 0, -4.4, { kind: 'post', power: 2.6 });
+  // And one over the bed, on a gilt arm out of the wall: this corner is somebody's.
+  c.tube(m, c.spline([[-23.3, 5.6, -7], [-22.4, 6.6, -7], [-21, 6.9, -7], [-20.2, 6.5, -7]], 7), 0.09, gilt, { n: 5 });
+  k.light(m, r, -20.2, 6.5, -7, { kind: 'hang', drop: 1.2, size: 1.7, power: 6, reach: 17 });
+  r.halo(-20.2, 5.3, -7, 0xffc478, 7, 0.45, 0.1);
   k.light(m, r, w[0] + 1.8, 0, w[2] + 2.7, { kind: 'post', power: 2.6 });
   k.light(m, r, n[0] - 1.6, n[1], n[2] + 4.4, { kind: 'post', power: 2.4 });
   for (const [x, y] of [[-16.2, 2.2], [-9, 4.4], [4.6, 8.8]]) k.light(m, r, x, y, 14.4, { kind: 'post', h: 2.2, power: 1.8, reach: 8 });

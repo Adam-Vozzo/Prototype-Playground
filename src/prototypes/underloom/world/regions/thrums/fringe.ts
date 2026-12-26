@@ -11,7 +11,10 @@ export const fringeRoad = way([[-22, 0, -0.7], [-15, 0.4, -0.9], [-4, 2.6, -3], 
 
 const CREAM = 0xffe2b4,
   LILAC = 0xd4c4f0,
-  RED = 0xe0523c;
+  RED = 0xe0523c,
+  PLUM = 0x7c4c84,
+  SLATE = 0x4c5c9c,
+  LOUD = 0xff3a24;
 /** Which way it blows, level, and how hard: how far the end of a thread has gone sideways for each metre it is long. */
 const WIND: [number, number] = [0.42, 0.9];
 const yarn: Coat = { tex: 'roving', solid: false, cell: 99, glow: 0.42 },
@@ -32,7 +35,7 @@ const SIDE = way([[18.3, 0, -22], [18.3, 0.3, -19.4], [17.8, 3.7, -15], [14.2, 8
   ROADS = [fringeRoad, SIDE];
 
 /** A thread, or a hank of them, let go: from `at` down, further and further along the wind. */
-function blown(m: Mason, at: P, long: number, w: number, tint: number, o: { turn?: number; wind?: number; n?: number; fan?: [number, number] } = {}) {
+function blown(m: Mason, at: P, long: number, w: number, tint: number, o: { glow?: number; turn?: number; wind?: number; n?: number; fan?: [number, number] } = {}) {
   const n = o.n ?? Math.max(1, Math.round(long / 5)),
     yaw = o.turn ?? 0,
     e: P = [Math.cos(yaw), 0, Math.sin(yaw)],
@@ -52,7 +55,7 @@ function blown(m: Mason, at: P, long: number, w: number, tint: number, o: { turn
       on = (o: P, u: number): P => [o[0] + e[0] * u, o[1], o[2] + e[2] * u],
       v = (t: number) => (end ? (t === 1 ? -sheets : 1 - sheets) : ((1 - sheets) * t) / body),
       W = end ? 1 : Math.max(0.5, w * 0.5);
-    m.quad(on(l, -wb), on(l, wb), on(q, wa), on(q, -wa), { ...loose, ...(end && { tex: 'threads' }), tint: c.shade(tint, 1 - t0 * 0.05) }, [[0, v(t1)], [W, v(t1)], [W, v(t0)], [0, v(t0)]]);
+    m.quad(on(l, -wb), on(l, wb), on(q, wa), on(q, -wa), { ...loose, ...(o.glow && { glow: o.glow }), ...(end && { tex: 'threads' }), tint: c.shade(tint, 1 - t0 * 0.05) }, [[0, v(t1)], [W, v(t1)], [W, v(t0)], [0, v(t0)]]);
   }
 }
 /** A tassel as long as a house, streaming. `x, y, z`: its eye, `h` its length. */
@@ -78,14 +81,16 @@ function braid(m: Mason, r: ShapeKit, pts: P[], w: number, o: { lamps?: number; 
     }),
     at = (i: number, u: number, h: number): P => [pts[i][0] + side[i][0] * u, pts[i][1] + h, pts[i][2] + side[i][1] * u],
     each = w / n,
-    tone = [0xb4c4ee, 0xffe8c0, 0xffd4ac, 0xffe8c0, 0xb4c4ee];
+    tone = [0xb4c4ee, 0xffe8c0, 0xffd4ac, 0xffe8c0, 0xb4c4ee],
+    /** The higher, the whiter: it is the day one is climbing into. */
+    day = (y: number) => Math.min(1, Math.max(0, (y - 12) / 12));
   let run = 0;
   const thick = 0.62;
   for (let i = 1; i < pts.length; i++) {
     const long = c.dist(pts[i - 1], pts[i]),
       v = [run / 2.2, (run + long) / 2.2],
       // What bears: its back, its belly and its flanks.
-      hid: Coat = { ...yarn, tint: 0xb8a8d0, solid: 'cloth' },
+      hid: Coat = { ...yarn, tint: blend(0xf0d4b4, 0xfff0dc, day(pts[i][1])), glow: 0.3 + 0.4 * day(pts[i][1]), solid: 'cloth' },
       q = (u0: number, h0: number, u1: number, h1: number, coat: Coat, uv?: [number, number]) =>
         m.quad(at(i - 1, u1, h1), at(i, u1, h1), at(i, u0, h0), at(i - 1, u0, h0), coat, uv && [[uv[1], v[0]], [uv[1], v[1]], [uv[0], v[1]], [uv[0], v[0]]]);
     q(-w / 2, -0.04, w / 2, -0.04, hid);
@@ -94,7 +99,7 @@ function braid(m: Mason, r: ShapeKit, pts: P[], w: number, o: { lamps?: number; 
     q(w / 2, 0, w / 2 - 0.3, -thick, { ...hid, tint: 0xb4a8bc });
     for (let j = 0; j < n; j++) {
       const u = -w / 2 + j * each,
-        coat = (k0: number): Coat => ({ tex: 'roving', tint: c.shade(tone[j], k0), solid: false, cell: 99, glow: 0.42 });
+        coat = (k0: number): Coat => ({ tex: 'roving', tint: c.shade(blend(tone[j], 0xfff8ec, day(pts[i][1]) * 0.6), k0 + (1.04 - k0) * day(pts[i][1]) * 0.5), solid: false, cell: 99, glow: 0.42 + 0.72 * day(pts[i][1]) });
       for (const [p0, h0, p1, h1, t0, k0] of [[0, 0.01, 0.26, 0.11, 0, 0.84], [0.26, 0.11, 0.74, 0.11, 0.3, 1], [0.74, 0.11, 1, 0.01, 0.7, 0.9]]) q(u + p0 * each, h0, u + p1 * each, h1, coat(k0), [t0, t0 + 0.34]);
     }
     // The ends of what it was cut from, down the side the wind is going.
@@ -118,7 +123,10 @@ function braid(m: Mason, r: ShapeKit, pts: P[], w: number, o: { lamps?: number; 
   for (const [i, s] of [[0, 1], [pts.length - 1, -1]] as const) m.quad(at(i, (-w / 2) * s, 0), at(i, (w / 2) * s, 0), at(i, (w / 2 - 0.3) * s, -thick), at(i, (-w / 2 + 0.3) * s, -thick), { ...yarn, tint: 0xb4a8bc, solid: 'cloth' });
   if (o.lamps)
     for (let i = 3; i < pts.length - 2; i += o.lamps) {
-      const p = at(i, (side[i][0] * (pts[i][0] - 2) + side[i][1] * pts[i][2] > 0 ? 1 : -1) * (w / 2 - 0.45), 0);
+      // Outside the edge, on a bracket of its own, so that it never stands between the road and whoever looks along it.
+      const s = side[i][0] * (pts[i][0] - 2) + side[i][1] * pts[i][2] > 0 ? 1 : -1,
+        p = at(i, s * (w / 2 + 0.5), -0.1);
+      m.bar(at(i, s * (w / 2 - 0.6), -0.4), at(i, s * (w / 2 + 0.75), -0.26), 0.16, pole, 5);
       k.light(m, r, p[0], p[1], p[2], { kind: 'post', h: 3, size: 1.4, tint: 0x8c7884, color: 0xffc070, power: 2.6, reach: 11 });
       r.halo(p[0], p[1] + 2, p[2], 0xffc474, 6, 0.75, 0.08);
     }
@@ -135,15 +143,15 @@ function cloth(m: Mason) {
     };
   for (let i = 0; i < nx; i++)
     for (let j = 0; j < nz; j++)
-      m.quad(pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1), { ...yarn, tint: blend(0xc8b8e8, [0xffd8a4, 0xffe4b8, 0xffd09c][(i * 2) % 3], (j / nz) ** 0.8), glow: 0.62 + (j / nz) * 0.34 }, [[i / 1.6, j / 2], [(i + 1) / 1.6, j / 2], [(i + 1) / 1.6, (j + 1) / 2], [i / 1.6, (j + 1) / 2]]);
+      m.quad(pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1), { ...yarn, tint: blend(0xc8b8e8, [0xffd8a4, 0xffe4b8, 0xffd09c][(i * 2) % 3], (j / nz) ** 0.8), glow: 0.62 + (j / nz) * 0.62 }, [[i / 1.6, j / 2], [(i + 1) / 1.6, j / 2], [(i + 1) / 1.6, (j + 1) / 2], [i / 1.6, (j + 1) / 2]]);
   // Round the beam, down to its underside; and from there it hangs open.
-  const wrap: Coat = { ...yarn, tint: 0xf8d4b4, glow: 0.6 };
   for (let i = 0; i < 8; i++) {
+    const wrap: Coat = { ...yarn, tint: blend(0xf8d4b4, 0xfff4e0, i / 7), glow: 0.6 + i * 0.1 };
     const [z0, z1] = [-22 + i * 5.5, -16.5 + i * 5.5],
       sag = (z: number) => 25.6 - 0.35 * Math.abs(Math.sin(z * 0.57));
     m.quad([3.7, sag(z0), z0], [3.7, sag(z1), z1], [3.8, 29, z1], [3.8, 29, z0], wrap);
     m.quad([12.3, sag(z1), z1], [12.3, sag(z0), z0], [12.2, 29, z0], [12.2, 29, z1], { ...wrap, tint: 0xffe0b4 });
-    m.quad([3.7, sag(z0), z0], [12.3, sag(z0), z0], [12.3, sag(z1), z1], [3.7, sag(z1), z1], { ...wrap, tint: 0xc8b4dc });
+    m.quad([3.7, sag(z0), z0], [12.3, sag(z0), z0], [12.3, sag(z1), z1], [3.7, sag(z1), z1], { ...wrap, tint: blend(0xc8b4dc, 0xffecd8, i / 7) });
   }
   // The hem: a cord in it, red where it was mended, and everything that was ever woven into it coming out.
   const edge = Array.from({ length: 45 }, (_, i): P => {
@@ -160,6 +168,8 @@ function cloth(m: Mason) {
     if (long < 1.6 || (x > 3 && x < 13 && long < 3)) continue;
     blown(m, [x, y, z], long, 0.9 + rnd() * 0.9, c.shade(c.pick(rnd, [CREAM, CREAM, LILAC, 0xffccb0]), 0.9 + rnd() * 0.12), { turn: (rnd() - 0.5) * 0.9 });
   }
+  // Where the road goes through under the beam, somebody has hung out red: from half way down one sees where one is going.
+  for (const [z, long, w, x] of [[-7.6, 13, 2.6, 3.1], [-9.3, 10.4, 2.2, 3.35], [0.7, 14, 2.6, 3.1], [2.5, 11, 2.2, 3.35]]) blown(m, [x, 28.4, z], long, w, z === -9.3 || z === 2.5 ? c.shade(LOUD, 0.82) : LOUD, { turn: Math.PI / 2, wind: 0.13, n: 4 });
   // And off the beam, on the side the wind goes.
   for (let i = 0; i < 20; i++) {
     const z = -21 + i * 2.15 + rnd(),
@@ -192,7 +202,8 @@ export function fringe(m: Mason, r: ShapeKit) {
   braid(m, r, SIDE, 3.6, { bands: 6 });
   hung(m);
   // Seven that were finished properly, and are the last. Two come down over the road, and it is still in their lee.
-  for (const [x, y, z, h, tint] of [[6.6, 25, -10.2, 14, CREAM], [-14.4, 27.6, 4.6, 14.5, 0xfff6e8], [-16.6, 27.8, -10, 19, CREAM], [-5, 27.6, -15, 15, LILAC], [20.2, 27.4, -12.4, 13, CREAM], [-3.4, 27.8, 18, 13, CREAM], [21, 27.8, 9.4, 11, LILAC]] as const) {
+  // Three were dyed before that: near, dark, and the rest is paler for it.
+  for (const [x, y, z, h, tint] of [[6.6, 25, -10.2, 14, CREAM], [-14.4, 27.6, 4.6, 14.5, PLUM], [-16.6, 27.8, -10, 19, CREAM], [-5, 27.6, -15, 15, LILAC], [20.2, 27.4, -12.4, 13, CREAM], [-3.4, 27.8, 18.4, 13, SLATE], [4.6, 24.6, 5.4, 15, PLUM], [21, 27.8, 9.4, 11, CREAM]] as const) {
     const cord = Math.max(0.4, 28.6 - y);
     tassel(m, x, y, z, Math.min(h, room(x, y, z, 1) + (z > 0 && x < -10 ? 9 : 0)), tint, { cord });
   }
@@ -200,7 +211,21 @@ export function fringe(m: Mason, r: ShapeKit) {
   // The Drifts begin: whatever is lighter than air has blown against their wall, and lies as high as it can.
   const e = r.doors['dr-road'].at,
     rnd = c.chance(m, 9, 9, 1);
-  for (let x = -7; x < 22; x += 0.95) if (Math.abs(x - e[0]) > 2.4) blown(m, [x, 31.6, 21.7 - rnd() * 0.3], 6 + rnd() * 10, 1.3 + rnd() * 0.7, c.shade(c.pick(rnd, [CREAM, LILAC, 0xfff0d8]), 0.94 + rnd() * 0.08), { wind: 0.01 });
+  for (let x = -7; x < 22; x += 0.95) if (Math.abs(x - e[0]) > 2.4) blown(m, [x, 31.6, 21.7 - rnd() * 0.3], 6 + rnd() * 10, 1.3 + rnd() * 0.7, c.shade(c.pick(rnd, [CREAM, LILAC, 0xfff0d8]), 0.94 + rnd() * 0.08), { wind: 0.01, glow: 1 });
+  // And over the wall itself, as white as it gets: what the road ends in is the brightest thing there is.
+  const snow = (x0: number, x1: number, y0: number, y1: number, k0: number) => m.quad([x1, y0, 21.86], [x0, y0, 21.86], [x0, y1, 21.86], [x1, y1, 21.86], { ...yarn, tint: c.shade(0xfff6e6, k0), glow: 1.32 }, [[0, y0 / 4], [(x1 - x0) / 4, y0 / 4], [(x1 - x0) / 4, y1 / 4], [0, y1 / 4]]);
+  for (let x = 6; x < 22; x += 2) {
+    const [a, b] = [Math.min(x, 22), Math.min(x + 2, 22)],
+      [l, h] = [e[0] - 1.5, e[0] + 1.5],
+      k0 = 0.94 + ((x * 3) % 4) * 0.02;
+    for (const [p, q] of [[a, Math.min(b, l)], [Math.max(a, h), b]]) if (q > p) snow(p, q, 21, 31.8, k0);
+    if (Math.min(b, h) > Math.max(a, l)) snow(Math.max(a, l), Math.min(b, h), e[1] + 3.2, 31.8, k0), snow(Math.max(a, l), Math.min(b, h), 21, e[1] - 0.1, k0);
+  }
+  // East of the last of the road there is nothing but air, and a row of threads to keep the wind off it.
+  c.tube(m, [[21.6, 31, 8], [21.6, 30.5, 15], [21.6, 31, 21.8]], 0.12, pole, { n: 5 });
+  for (let z = 8.6; z < 21.8; z += 0.95) blown(m, [21.2 + rnd() * 0.5, 30.6, z], 6.4 + rnd() * 3.4, 1.4 + rnd() * 0.5, c.shade(c.pick(rnd, [0xfff4e0, 0xfff4e0, 0xfff4e0]), 0.96 + rnd() * 0.06), { wind: 0.12, turn: Math.PI / 2, glow: 1.2 });
+  m.lamp(e[0], e[1] + 4, 17, 0xfff0d8, 18, 4);
+  r.halo(e[0], e[1] + 2, 21, 0xfff4e4, 11, 0.7, 0.05);
   for (const [dx, dz, w, h] of [[-3.4, -4.6, 2.2, 0.7], [2.6, -5.4, 1.7, 0.5]]) k.heap(m, e[0] + dx * 0.55, e[1] - 0.1, e[2] + dz, w, 1.6, h, { tint: 0xffffff, tufts: 0 });
   r.mark('lint', -16, 0.6, -0.9);
   r.mark('heddle', ...fringeRoad[Math.round(fringeRoad.length * 0.72)]);
