@@ -12,7 +12,7 @@ import type { V3 } from '../game/types';
 import { glow } from '../look/glow';
 import { clamp, damp, type Ring } from './fight';
 import { hump, mixed, model, sheet, strand, tau, v3, type Slow } from './forms';
-import type { Clay } from './treadler-head';
+import type { Clay } from './clay';
 
 const { lerp, smoothstep } = T.MathUtils;
 const bone = { tex: 'bone', cell: 99, solid: false } as const satisfies Coat,
