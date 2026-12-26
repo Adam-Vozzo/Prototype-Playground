@@ -6,7 +6,8 @@ import type { Entity, V3 } from '../../../game/types';
 import { applyElement, chemistry, discharge } from '../../../sim/elements';
 import { kite, person } from '../../../story';
 import type { Lives, P3, Room } from '../../types';
-import { gale, marks, still, tail, weather } from './storm';
+import { gale, marks, ribbons, runnels, still, tail, weather } from './storm';
+import { GULLY, LAUNDER } from './eaves';
 
 const spots = (r: Room, name: string): V3[] => marks(r, name).map((q) => q.at);
 /** Every room begins with this: rings for the line, a bed, and what lies about by its plan. */
@@ -40,16 +41,22 @@ const lifts = (r: Room, ...at: P3[]): V3[] => at.map((p) => r.p(...p));
 const lives: Lives = {
   async eaves(r) {
     furnish(r, { 'kr-page-eaves': 'page' });
-    weather(r, { wet: [{ at: [0, 0.02, 17.5], w: 35, d: 8.6 }, { at: [0, 16.02, -11.4], w: 35, d: 3.6 }] });
+    weather(r, { wet: [{ at: [7, 4.03, 4.4], w: 13, d: 7 }, { at: [8, 16.73, -17.4], w: 17, d: 2.6 }] });
     tail(r);
-    gale(r, [0, 16, -11.4], [36, 7, 6], [-4.2, 0, 0], { every: 6, low: 0.25 });
-    r.read('kr-rain', [6, 1.2, 14], {
+    // Over the tear, at the top: a hand in one's back on the way over, and a hand on one's chest on the way home. The ribbons know a second before.
+    const way: P3 = [-4.2, 0, 0],
+      beat = { every: 6, low: 0.2 };
+    gale(r, [-2.6, 29.4, -19.8], [10.5, 6, 6], way, beat);
+    ribbons(r, spots(r, 'ribbon'), way, beat);
+    runnels(r, [...GULLY], 2.4, 2.4);
+    runnels(r, [...LAUNDER], 1.6, 3.6);
+    r.read('kr-rain', [10.6, 5.2, 6.4], {
       title: still(r) ? 'Outside' : 'Rain',
       sort: 'WEATHER',
       text: still(r) ? 'It has stopped. The slates are drying in patches, the high ones first, and nobody has touched them.' : 'Water, in pieces, from above, and nobody is pouring it. The slates have been told about this, and overlap.',
     });
-    r.read('kr-tally', [16.5, 1.4, 18], { title: 'A Copper Rod', sort: 'IRONWORK', tone: 'use', text: 'Chalked on it, by several hands: five strokes and a gap, five strokes and a gap. In the gaps somebody has drawn a hat.', facts: ['Takes: lightning, if it is taller than you'] });
-    await r.life({ dens: { filament: spots(r, 'rod'), kite: spots(r, 'kite') }, haunts: lifts(r, [-12, 30, -20], [-8, 16, -11.4], [8, 0, 17]) });
+    r.read('kr-tally', r.mark('tally').at, { title: 'A Slate, by the Copper Rod', sort: 'IRONWORK', tone: 'use', text: 'Chalked on it, by several hands: five strokes and a gap, five strokes and a gap. In the gap somebody has drawn a hat.', facts: ['The rod takes: lightning, if it is taller than you'] });
+    await r.life({ dens: { filament: spots(r, 'rod'), kite: spots(r, 'kite') }, haunts: lifts(r, [-12, 30, -19.6], [8, 16.7, -17.4], [3, 4, 3]) });
   },
 
   async loft(r) {
