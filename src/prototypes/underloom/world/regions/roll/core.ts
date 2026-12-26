@@ -15,7 +15,7 @@ const PI = Math.PI,
   way: [P, number][] = [
     // From his door it bears away to the right, and past its left side one looks down on what it was begun with. Whoever only walks straight on is led round by its hems.
     [[-15.5, 16, 3.1], 4], [[-12.5, 15.8, 3.7], 3.9], [[-9.3, 15.2, 5.2], 3.8], [[-5.4, 14.2, 7.8], 3.8], [[0, 12.6, 10.2], 3.8], [[5.6, 10.8, 10.4], 3.7], [[9.4, 9.2, 7.2], 3.4], [[8.8, 7.7, 2.4], 3.1], [[4.4, 6.2, -1], 2.9], [[-1.4, 4.4, -1.8], 2.7],
-    [[-7, 2.5, -2.4], 2.4], [[-10.6, 1, -5.4], 2], [[-9.4, 0.1, -9.8], 1.6], [[-4, 0.05, -10.8], 1.2], [[1, 0.05, -10.2], 0.8], [[HOLE.x - 4.4, 0.05, HOLE.z], 0.5], [[HOLE.x - 1.5, HEAP + 0.14, HOLE.z], 0.3], [[HOLE.x - 0.2, HEAP + 0.05, HOLE.z + 0.1], 0.1],
+    [[-7, 2.5, -2.4], 2.4], [[-10.6, 1, -5.4], 2], [[-9.4, 0.1, -9.8], 1.6], [[-4, 0.05, -10.8], 1.2], [[1, 0.05, -10.2], 0.8], [[HOLE.x - 4.6, 0.05, HOLE.z], 0.5], [[HOLE.x - 4, 0.44, HOLE.z], 0.46], [[HOLE.x - 1.8, HEAP + 0.05, HOLE.z], 0.34], [[HOLE.x - 1.2, HEAP + 0.04, HOLE.z], 0.24], [[HOLE.x - 0.3, HEAP + 0.03, HOLE.z + 0.1], 0.1],
   ];
 
 
@@ -119,7 +119,7 @@ export const core: Shape = (m, r) => {
         l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1,
         [sx, sz] = [(b[2] - a[2]) / l, -(b[0] - a[0]) / l],
         w = wide(p) / 2,
-        lift = p[1] > 0.4 ? 0.1 : 0;
+        lift = p[1] > 0.4 && i < N * 0.75 ? 0.1 : 0;
       return (u: number, dy = 0): P => [p[0] + sx * w * u, Math.max(0.05, p[1] + dy + lift * Math.abs(u) ** 3), p[2] + sz * w * u];
     }),
     us = [-1, -0.8, 0.8, 1],
@@ -181,7 +181,7 @@ export const core: Shape = (m, r) => {
       }
   }
   // The rest of it, a thread, to where it is held.
-  tube(m, spline([way[way.length - 2][0], way[way.length - 1][0], [HOLE.x + 0.1, HEAP + 0.04, HOLE.z - 0.3], [HOLE.x - 0.1, HEAP + 0.5, HOLE.z - 0.05]], 9), 0.03, deco({ tex: 'plain', tint: 0xe8d4b4, glow: 0.12 }), { n: 4 });
+  tube(m, spline([way[way.length - 2][0], way[way.length - 1][0], [HOLE.x - 0.1, HEAP + 0.03, HOLE.z - 0.1], [HOLE.x - 0.25, HEAP + 0.5, HOLE.z - 0.02]], 9), 0.014, deco({ tex: 'plain', tint: 0xe8d4b4, glow: 0.12 }), { n: 4 });
 
   // The light on the floor there.
   m.poly(Array.from({ length: 18 }, (_, i): P => [HOLE.x + Math.cos((i / 18) * tau) * 5.4, 0.032, HOLE.z - Math.sin((i / 18) * tau) * 5.4]), deco({ ...oak, tint: 0xf4c89c, glow: 0.16, cell: 4 }));
