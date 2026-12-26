@@ -149,7 +149,7 @@ export default {
     '>kr-notion-vane': [[0, 21.6, 1], [0, 20.6, 12], [0, 22.6, 24], [0, 24.6, 35.4, 'glide'], [0, 24.6, 37.2]],
   },
   'crown.gutters': { '>kr-7': [[5, 28, 34.6], [-3, 28, 34.4], (d) => (d.p.has('catch') ? ring([-3, 28, 34], [-7.2, 34.4, 33.6], [-12, 28, 33.6])(d) : d.to(-11.6, 28, 34.4, 'sprint')), 'kr-7'] },
-  'crown.arch': { '>kr-3': [(d) => (d.at.y > 5 && d.at.z < 12 ? d.find([d.w.here.p(-5, 0, 20.2)], 'the foot of the stair') : true), [-5, 0, 20.2], [6.4, 6, 20.2], [9.3, 6, 20.2], 'kr-3'] },
+  'crown.arch': { '>kr-3': [(d) => (d.at.y > 5 && d.at.z < 12 ? d.find([d.w.here.p(-5, 0, 20.2)], 'the foot of the stair') : d.at.x > -4 ? d.go([[-5, 0, 17]]) : true), [-5, 0, 20.2], [6.4, 6, 20.2], [9.3, 6, 20.2], 'kr-3'] },
   'crown.field': {
     'kr-8>kr-9': [
       // The pull can set us down on the timber that carries the ring. Step off it towards the lead.

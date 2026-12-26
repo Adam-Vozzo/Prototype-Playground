@@ -132,7 +132,9 @@ export function arch(m: Mason, r: Kit) {
   beam(m, [-25.9, -0.36, Z], [-9, -0.36, Z], 2, 1.1, { ...bark, tint: 0x9a7058 });
   beam(m, [12.6, -0.36, Z], [25.9, -0.36, Z], 2, 1.1, { ...bark, tint: 0x9a7058 });
   round(m, X, 0.2, Z, 3.6, 12.4, { n: 28, thick: 0.24, coat: steps, ribs: 10, rim: iron, lip: 0.05 });
-  slab(m, -22, 9, 20.6, 21.96, 0, { ...duck, tint: 0xe6d6c4 }, { open: 'ewn' });
+  slab(m, -22, 9, 20.6, 21.96, 0, { ...steps, tint: 0xc08a72 }, { open: 'ewn' });
+  // The other end of the red rope, from the lower door to the foot of the stair.
+  tube(m, spline([[15.6, 0.07, 20.6], [14.6, 0.07, 15.4], [11, 0.07, 12.4], [7.6, 0.1, 10.6], [7.4, 0.29, 8], [10, 0.29, 3.8], [9.8, 0.29, -2.6], [7.2, 0.29, -5.6]], 22), 0.08, red, { n: 5 });
   for (const z of [11.4, 20]) beam(m, [-23, -0.46, z], [21.6, -0.46, z], 0.8, 0.84, { ...dark, solid: 'wood' });
   // Its two ends have a sill one feels before one is over it.
   for (const x of [-21.9, 20.5]) beam(m, [x, 0.12, 9.1], [x, 0.12, 21.8], 0.4, 0.5, bark);
