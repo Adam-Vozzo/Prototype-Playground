@@ -311,16 +311,21 @@ const shapes: Shapes = {
           return [x * (6.6 + 4.7 * Math.sin(a)), h + 2.4 * Math.sin(a * 2), z * (6.6 + 4.7 * Math.cos(a))];
         });
         tube(m, arc, 0.13, edge, { n: 4, caps: false });
-        for (const j of [2, 4, 6]) {
-          const [X, y, Z] = arc[j];
-          r.mark('strip', X, y, Z);
-          turned(m, X, y - 0.3, Z, [[0, 0.09], [0.26, 0.3], [0.56, 0.1]], 4, edge, { caps: false });
-        }
+        // Pin the only sleeve to the crown of the rib.
+        const [X, y, Z] = arc[4];
+        r.mark('strip', X, y, Z);
+        turned(m, X, y - 0.36, Z, [[0, 0.18], [0.29, 0.42], [0.72, 0.21]], 5, edge, { caps: false });
       }
       m.lamp(0, h + 2.3, 0, 0xbcdaff, 17, 0.45 + 0.28 * i);
     }
     // The lip that splits the breath.
     m.quad([9.4, 8.4, 6.4], [9.4, 8.4, -6.4], [11.4, 13, -6.4], [11.4, 13, 6.4], { ...pipe, tint: 0xe6d2ac, double: true });
+    // The organ mouth has a return at each end, and a continuous lip.
+    for (const z of [-6.4, 6.4]) {
+      m.tri([9.4, 8.4, z], [11.4, 13, z], [11.4, 8.4, z], { ...pipe, double: true });
+      beam(m, [9.42, 8.4, z], [11.36, 13, z], 0.17, 0.17, edge);
+    }
+    beam(m, [9.4, 8.4, -6.52], [9.4, 8.4, 6.52], 0.21, 0.32, edge);
     porches(m, r);
     deck(m, -8.4, 6.9, 3.4, 11.4, 22, { open: 's' });
     deck(m, -11.4, -11.4, -4.2, -6.4, 32, { open: 'nw' });
@@ -342,13 +347,13 @@ const shapes: Shapes = {
     // What it is tuned to, in feet, on the wood; and strips of felt that show which way the breath is going.
     for (const [i, y] of [7, 16, 25.5, 35, 44.5].entries())
       for (const [j, s] of (['n', 's', 'w', 'e'] as const).entries()) {
-        if (s === 'e' && y < 13) continue;
+        if ((i + j) % 2 || (s === 'e' && y < 13)) continue;
         const u = -7.6 + ((i * 5 + j * 3.3) % 9) * 1.8,
           at: P = s === 'n' ? [u, y, -11.3] : s === 's' ? [u, y, 11.3] : s === 'w' ? [-11.3, y, u] : [11.3, y, u];
         if (s === 's' && y > 20 && y < 27) continue;
         r.mark('strip', ...at);
         const [dx, dz] = [s === 'w' ? 0.2 : s === 'e' ? -0.2 : 0, s === 'n' ? 0.2 : s === 's' ? -0.2 : 0];
-        m.bar(at, [at[0] + dx, y + 0.1, at[2] + dz], 0.07, deco({ tex: 'bellmetal', tint: k.hue.bell }), 5);
+        m.bar([at[0] - dx, y, at[2] - dz], [at[0] + dx, y, at[2] + dz], 0.16, edge, 6, 0.22);
       }
     // At ha-8 you look square into a blank wall twenty metres away.
     // Hang two telltales just off the lip, in the same air as the pea.

@@ -349,7 +349,7 @@ export function breathing(r: Room) {
   const pegs = marks(r, 'strip').map((q) => ({ at: q.at, long: 3.4 + r.rand() * 3, late: r.rand() * 0.8, k: -1, wag: r.rand() * 6 })),
     strips = m.part(() => {
       pegs.forEach((_, i) => {
-        const tint = i >= pegs.length - 2 ? 0xc0f23f : [0xf1f7f9, 0xb7d6ef, 0x8fa0d6, 0xd8eaff][i % 4];
+        const tint = i >= pegs.length - 2 ? 0xc0f23f : 0x9db5df;
         for (let j = 0; j < 6; j++) m.quad([i, -j - 1, -0.17], [i, -j - 1, 0.17], [i, -j, 0.17], [i, -j, -0.17], deco({ tex: 'greyfelt', tint, glow: 0.68, uv: 1, double: true }));
       });
     }, false),
@@ -370,8 +370,8 @@ export function breathing(r: Room) {
           turn = (q.k * 0.5 + 0.5) * 2.75 + Math.sin(game.time * 7 + q.wag + s * 5) * 0.16 * s * (q.k > 0 ? 1 : 0.3),
           x0 = own(r, q.at),
           wall = Math.abs(x0[0]) > Math.abs(x0[2]),
-          reach = (0.12 + Math.sin(turn) * s) * q.long * 0.7,
-          side = of[i * 3 + 2];
+          reach = (0.1 + Math.sin(turn)) * s * q.long * 0.7,
+          side = of[i * 3 + 2] * (1 - s * 0.78) + s * s * Math.sin(q.wag + game.time * 3 + s * 3) * 0.28;
         at.setXYZ(i, x0[0] + (wall ? -Math.sign(x0[0]) * reach : side), x0[1] - Math.cos(turn) * s * q.long, x0[2] + (wall ? side : -Math.sign(x0[2]) * reach));
       }
       at.needsUpdate = true;
