@@ -7,6 +7,7 @@ import type { Lives, Room } from '../../types';
 import { OUTER, outerWall } from './sheet';
 import { station } from './station';
 import { dance, firstCloth, lists, press, ratchet } from './things';
+import { ROWS } from './names';
 import { byDoors, fronts, kinds, late, onWall, woven, type Folk } from './woven';
 
 const lay = (r: Room) => {
@@ -35,6 +36,43 @@ const along = (r: Room, x: number, y: number, z: number, yaw: number, n: number,
   }
   return out;
 };
+/**
+ * The rows round the lists. Empty, until one has read the last of them; then they fill, seat by seat, wherever one isn't looking, and everybody in them stands and looks
+ * at who has come. They say nothing.
+ */
+function audience(r: Room, rows: readonly number[], lists: { at: V3 }[]) {
+  const seats: Folk[] = [],
+    base = r.p(0, 0, 0);
+  rows.forEach((y, n) => {
+    for (const [yaw, from, to] of [[N, n ? -15.5 : -7, 19.4], [W, -5.6, 5.6], [E, -6.4, n > 3 ? 3.4 : 0.6]] as const)
+      for (let d = from + ((n * 5) % 3) * 0.5; d < to; d += 2.3 + ((n * 7 + Math.round(d * 3)) % 4) * 0.45) {
+        const w = yaw === N ? onWall(r, d, y, -7, yaw) : onWall(r, yaw === W ? -14 : 18, y, d, yaw),
+          deep = w && (yaw === N ? w.at.z - base.z < -11 : Math.abs(w.at.x - base.x) > 21);
+        // Where there is a list, or a ledge in front, nobody.
+        if (!w || !deep || lists.some((q) => Math.hypot(q.at.x - w.at.x, q.at.z - w.at.z) < 2.6 && w.at.y < q.at.y + 6.4 && w.at.y > q.at.y - 3)) continue;
+        seats.push({ ...w, act: 'stand', kind: (seats.length * 5) % 8, size: 0.88 + ((seats.length * 37) % 10) * 0.012 });
+      }
+  });
+  const them = woven(r, [...seats, ...byDoors(r)]),
+    wait = r.flag('#truth') ? [] : them.all.slice(0, seats.length);
+  for (const o of wait) them.put(o, seats[o.n].at.clone().setY(base.y - 400), seats[o.n].yaw);
+  let t = 0;
+  r.every((dt) => {
+    if (!wait.length || !r.flag('#truth') || (t -= dt) > 0) return;
+    for (let i = 0; i < wait.length; i++) {
+      const o = wait[i];
+      them.put(o, seats[o.n].at, seats[o.n].yaw);
+      if (them.seen(o)) them.put(o, seats[o.n].at.clone().setY(base.y - 400), seats[o.n].yaw);
+      else {
+        wait.splice(i, 1);
+        // One hears that one is no longer alone, and not much more.
+        if (wait.length % 7 === 0) r.game.sound.play('step-cloth', seats[o.n].at, { gain: 0.2, pitch: 0.8 });
+        t = 0.03;
+        return;
+      }
+    }
+  });
+}
 const N = Math.PI,
   S = 0,
   E = Math.PI / 2,
@@ -146,7 +184,8 @@ const rooms: Lives = {
     lists(r, [...r.marks('cloth'), r.mark('list')]);
     for (const [i, q] of r.marks('cloth').entries()) r.read('ro-list-' + i, q.at.clone().setY(q.at.y + 2.6), { title: `Selvedge of the ${['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth'][i]}`, sort: 'ENDS LEFT OVER', text: i ? 'Sewn down the edge, in a hand nobody else has ever had. Whoever they were, they weren’t in the picture.' : 'Nobody was left over from the first. There wasn’t enough of it.' }, 1.4);
     await last.names(r);
-    woven(r, [...along(r, -10, 0, 8, S, 3, 3, { act: 'crowd', go: [-4, 4], off: 1 }), ...byDoors(r)]);
+    await r.breath();
+    audience(r, ROWS, r.marks('cloth'));
     late(r);
     await life(r);
   },
@@ -154,7 +193,9 @@ const rooms: Lives = {
     lay(r);
     bed(r);
     await last.office(r);
-    woven(r, [...along(r, 7.7, 0, -5, N, 1, 1, {}), ...byDoors(r)]);
+    // The morning, as far as his carpet.
+    if (!blind) for (const x of [-3, 2.4]) r.m.group.add(shaft(r.p(x, 8, 9.4), r.p(x - 2, 0, 1.6).sub(r.p(x, 8, 9.4)), 11, 3.4, 0xfff0c8, 0.2, 1.3));
+    woven(r, byDoors(r));
     await life(r);
   },
   async core(r) {
@@ -162,8 +203,8 @@ const rooms: Lives = {
     ratchet(r, r.mark('wheel'));
     firstCloth(r, r.mark('core'), r.mark('loom'));
     await last.core(r);
-    // The first people anybody wove were all children.
-    woven(r, [...along(r, -4, 0, -12, N, 5, 3, { act: 'crowd', go: [-4, 4], off: 1, kind: 2 }), ...along(r, -12, 0, 2, W, 3, 3, { act: 'crowd', go: [-4, 4], off: -1, kind: 2 }), ...byDoors(r)]);
+    if (!blind) r.m.group.add(shaft(r.p(0.3, 27, -4), r.p(0, -1, 0).sub(r.p(0, 0, 0)), 27, 2.6, 0xfff2d8, 0.6, 1.9));
+    woven(r, byDoors(r));
     late(r);
     await life(r);
   },
