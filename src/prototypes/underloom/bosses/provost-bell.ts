@@ -12,7 +12,7 @@ import type { V3 } from '../game/types';
 import { bronzeMaterial } from './bronze';
 import type { Ring } from './fight';
 import { egg, hoop, hump, mixed, model, sheet, strand, tau, v3, type Slow } from './forms';
-import type { Clay } from './treadler-head';
+import type { Clay } from './clay';
 
 const { clamp, lerp, smoothstep } = T.MathUtils;
 const metal = { tex: 'bellmetal', cell: 99, solid: false } as const satisfies Coat,
