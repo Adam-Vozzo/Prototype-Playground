@@ -154,6 +154,8 @@ export default {
         return d.go([[-24.2, 24.9, 17.5], [-24.2, 26.8, 15.1], [-24.2, 28.6, 12.6], [-23.4, 30, 16.4], 'tr-17']);
       },
     ],
+    // Down through the gap in the corner, not on to the lid: it moves, so the walker finds no floor there.
+    'tr-17>tr-7': [async (d) => (d.g.save.events['#treadler'] ? true : (await adrift(-21, 13.6)(d)) && heavy(d)), (d) => d.walk('tr-7', 'walk')],
   },
   'treadles.climb': {
     // Drop beside the cage, clear of the two intermediate landings.
