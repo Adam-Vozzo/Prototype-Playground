@@ -148,13 +148,22 @@ function meets(at: Float32Array, p: number, q: number, s: number, lo: P3, hi: P3
  * belongs to another room is taken away altogether. Triangles from the `from`th number on, up to `to`.
  */
 export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) => number, spans: [from: number, to: number][]): Generator<void> {
-  const rooms = new Rooms(atlas).all.filter((c) => c.sees).map((c) => ({ lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id, false), of(c.id + '+', false)], id: c.id })),
+  const R = new Rooms(atlas),
+    rooms = R.all.filter((c) => c.sees).map((c) => ({ lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id, false), of(c.id + '+', false)], id: c.id, door: false })),
     { data: at } = b.pos,
     { data: misc } = b.misc,
     { data: index } = b.index,
     hill = of(WIDE + '?'),
     /** What was put away, by its number. */
     names = new Map<number, string>();
+  // And in every doorway, also of rooms one can't look out of: the long wall of a mill may run right across one.
+  for (const c of R.all)
+    for (const side of SIDES)
+      for (const [p, q, k, l] of R.doors(c, side, 0)) {
+        const ew = side === 'e' || side === 'w',
+          at = side === 's' ? c.hi[2] : side === 'n' ? c.lo[2] : side === 'e' ? c.hi[0] : c.lo[0];
+        rooms.push({ lo: ew ? [at - 0.9, k + 0.5, p] : [p, k + 0.5, at - 0.9], hi: ew ? [at + 0.9, l, q] : [q, l, at + 0.9], own: [], id: c.id, door: true });
+      }
   const part = new Uint8Array(b.index.n / 3);
   for (const [from, to] of b.things) part.fill(1, from / 3, to / 3);
   // The last stretch is what cutting adds.
@@ -171,7 +180,8 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
       // The hill is made to lie round the rooms (mound.ts). Cut again here it would have gaps along them.
       if (mine === hill) continue;
       let met = '';
-      for (const { lo, hi, own, id } of rooms) {
+      for (const { lo, hi, own, id, door } of rooms) {
+        if (door && mine) continue;
         if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] - 0.4 || y0 > hi[1] || z1 < lo[2] || z0 > hi[2] || (mine && own.includes(mine))) continue;
         // The roof of a room below, which is this one's floor, goes too. A beam under it stays.
         if (!meets(at, p, q, s, mine ? [lo[0], lo[1] - 0.4, lo[2]] : lo, hi)) continue;
@@ -181,7 +191,7 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
           break;
         }
         // In two rooms of a region at once: put away in all of them.
-        met = met ? id.split('.')[0] : id;
+        met = met && met !== id ? id.split('.')[0] : id;
       }
       // A large piece of land is cut in two until only what is in the room goes. Its other half is looked at at the end.
       if (met && !part[i / 3] && b.halve(i, 11)) {
