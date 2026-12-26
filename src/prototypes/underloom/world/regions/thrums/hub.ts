@@ -107,14 +107,37 @@ const shapes: Shapes = {
     // Cables from the toll beam (north, y 38) away to the south girt; everything here hangs from them.
     const cable = (_x: number, z: number) => 37.4 - ((z + 17) / 37) * 6 - Math.sin(((z + 17) / 37) * Math.PI) * 1.6;
     for (const x of [-17, -6, 5, 16]) k.cord(m, [x, cable(x, -17), -17], [x, cable(x, 20) - 0, 19.9], { r: 0.3, sag: 1.6, tint: k.hue.old });
+    // Made fast round the toll beam at one end; at the other they go on over the Bell Pull to the girt.
+    for (const x of [-17, -6, 5, 16]) {
+      const rope: Coat = { tex: 'twist', tint: k.hue.old, solid: false, cell: 4 };
+      c.tube(m, [[x, 37.35, -16.6], [x, 37.9, -17.4], [x, 38.1, -18.4]], 0.3, rope, { n: 7 });
+      for (const o of [-0.5, 0, 0.5]) c.tube(m, [[x + o, 39.95, -14.86], [x + o, 38.8, -14.86], [x + o, 37.95, -15.8], [x + o, 37.85, -19.9]], 0.2, rope, { n: 6 });
+      k.cord(m, [x, cable(x, 20), 19.8], [x, 38, 60], { r: 0.26, tint: k.hue.old });
+    }
+    // Where a road's cords go up between two cables, a spar lies across them.
+    const tops: [number, number][] = [],
+      spars: [bay: number, z: number][] = [],
+      hung = (x: number, z: number) => (tops.push([x, z]), cable(x, z));
     // Roads hung from them: in from the shaft, on to the Bell Pull, and off towards the lights, as far as it goes.
-    road(m, [[e[0] - 0.1, 0, e[2]], [16, -0.0, 0.4], [10, 0, 0.8], [4, 0, 1.6], [-2, 0, 2]], 5, { h: 0.5, hung: cable, every: 2, bands: 4 });
-    road(m, [[s[0], -0.02, s[2] - 0.1], [s[0], -0.02, 14], [s[0] - 0.2, -0.02, 8], [-2, -0.02, 3.6]], 4.4, { h: 0.45, hung: cable, every: 2, bands: 4 });
+    road(m, [[e[0] - 0.1, 0, e[2]], [16, -0.0, 0.4], [10, 0, 0.8], [4, 0, 1.6], [-2, 0, 2]], 5, { h: 0.5, hung, every: 2, bands: 4 });
+    road(m, [[s[0], -0.02, s[2] - 0.1], [s[0], -0.02, 14], [s[0] - 0.2, -0.02, 8], [-2, -0.02, 3.6]], 4.4, { h: 0.45, hung, every: 2, bands: 4 });
     road(m, [[-4, -0.04, 2], [-7.2, -0.04, 0], [-8.6, -0.04, -1.2]], 4, { h: 0.5, bands: 3 });
     road(m, [[w[0] + 0.1, 0, w[2]], [-18.4, 0, w[2]]], 4.4, { h: 0.45, bands: 3, tint: 0x4c5344 });
     // Rag by rag towards the lights, each darker than the last.
-    road(m, [[-10.7, 0.12, -1.6], [-13, 0.05, -2.6]], 3.4, { h: 0.4, hung: cable, every: 1, bands: 2, cords: 1, tint: 0x7a8068, top: { tint: 0x7d8a6c } });
-    road(m, [[-15, 0.16, -4], [-16.6, 0.1, -4.8]], 3, { h: 0.4, hung: cable, every: 1, bands: 2, cords: 1, tint: 0x5f6654, top: { tint: 0x5f6c54 } });
+    road(m, [[-10.7, 0.12, -1.6], [-13, 0.05, -2.6]], 3.4, { h: 0.4, hung, every: 1, bands: 2, cords: 1, tint: 0x7a8068, top: { tint: 0x7d8a6c } });
+    road(m, [[-15, 0.16, -4], [-16.6, 0.1, -4.8]], 3, { h: 0.4, hung, every: 1, bands: 2, cords: 1, tint: 0x5f6654, top: { tint: 0x5f6c54 } });
+    for (let i = 0; i < tops.length; i += 2) {
+      const [[lx, lz], [rx, rz]] = [tops[i], tops[i + 1]],
+        q = 0.5 / Math.hypot(rx - lx, rz - lz);
+      for (const [x, z] of [[lx - (rx - lx) * q, lz - (rz - lz) * q], [rx + (rx - lx) * q, rz + (rz - lz) * q]]) {
+        const bay = [-17, -6, 5, 16],
+          j = Math.max(0, Math.min(2, bay.findIndex((v) => v > x) < 0 ? 2 : bay.findIndex((v) => v > x) - 1)),
+          y = cable(x, z);
+        if (spars.some(([i, at]) => i === j && Math.abs(at - z) < 0.3)) continue;
+        spars.push([j, z]);
+        c.tube(m, [[Math.min(bay[j], x) - 0.6, y, z], [Math.max(bay[j + 1], x) + 0.6, y, z]], 0.13, { tex: 'wetwood', tint: 0x7c6a50, solid: false, cell: 6 }, { n: 5 });
+      }
+    }
     for (const z of [w[2] - 2.4, w[2] + 2.4]) k.cord(m, [-19, 0, z], [-17, cable(-17, z), z], { r: 0.12 });
     // The rags. Two are roofs to stand under, others you can climb by their hems.
     for (const [x, z, ww, h, yaw] of [[-17, -10, 12, 22, 1.4], [-6, -13, 14, 28, 1.5], [5, -12, 13, 24, 1.65], [16, -10, 12, 27, 1.55], [16, 11, 13, 20, 1.5], [5, 13, 10, 17, 1.62], [-17, 10, 12, 24, 1.5]] as const) k.weave(m, x, cable(x, z) - h, z, ww, h, { yaw, belly: 1.2, holes: 2, foot: false, tint: 0x8f9a80 });
