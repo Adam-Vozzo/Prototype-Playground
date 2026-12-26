@@ -78,13 +78,19 @@ export const cellar: Shape = (m, r) => {
     for (const q of [0, 1]) turned(m, x + Math.sin(turn + q * 2.6) * 0.22 * big, y + 0.45, z + Math.cos(turn + q * 2.6) * 0.18 * big, [[0, 0.1 * big], [0.14, 0.23 * big], [0.3, 0.06 * big]], 5, thread(q ? 1.12 : 1.3), { caps: 'top' });
   }
   // Down the sides nothing but undyed hanks on pegs between the ribs: what there was before there were colours.
-  for (const s of [-1, 1]) for (const z of [-8.7, -4.1]) {
+  // One rail more on the one side, across from her chair: that is where she takes them from, and one is half wound already.
+  for (const [s, z] of [[-1, -8.7], [-1, -4.1], [1, -8.7], [1, -4.1], [1, 0.5]]) {
     m.box(s * 10.7, 3.5, z, 0.14, 0.14, 3.4, timber);
     for (const q of [-1.2, -0.4, 0.4, 1.2]) {
+      if (z > 0 && q === 0.4) continue;
       const long = 1.7 + ((q * 5 + z) % 1) * 0.4;
       for (const f of [-0.1, 0.1]) m.quad([s * 10.62 - f, 3.5 - long, z + q + 0.2 * s], [s * 10.62 - f, 3.5 - long, z + q - 0.2 * s], [s * 10.62 - f * 0.6, 3.62, z + q - 0.11 * s], [s * 10.62 - f * 0.6, 3.62, z + q + 0.11 * s], deco({ tex: 'skein', tint: 0xe4d4ba, double: true, cell: 2 }));
     }
   }
+
+  // It runs down from its peg into a basket, and nothing in there has a colour yet.
+  basket(10, 0, 0.9, 0xffe6bc, 1.1, 2);
+  for (const [x0, y0, w0, x1, y1, w1] of [[10.62, 3.62, 0.11, 10.5, 2.5, 0.19], [10.5, 2.5, 0.19, 10.02, 0.8, 0.035]]) m.quad([x1, y1, 0.9 + w1], [x1, y1, 0.9 - w1], [x0, y0, 0.9 - w0], [x0, y0, 0.9 + w0], deco({ tex: 'skein', tint: 0xf0e0c4, double: true, cell: 2 }));
 
   // Where she sits: chair, table, lamp, and the one basket that isn't one colour.
   m.at(4.6, 0, 1.2, -2.3, () => {
@@ -137,6 +143,12 @@ export const cellar: Shape = (m, r) => {
   lamp(m, r, -6.7, 3.9, 13.4, { kind: 'wall', yaw: Math.PI, reach: 11, power: 7, color: 0xffd8a0, size: 1.3 });
   r.halo(-6.7, 3.4, 12.6, 0xffd8a0, 4.2, 0.4, 0.1);
   m.box(-6.7, 0, 11.9, 3, 0.03, 1.7, { tex: 'twist', uv: 0.5, tint: 0xf0dcb8, solid: false, cell: 1 }, 'b');
+  // At the foot of the stair one like it, older, of what was left of three plaits. The middle has gone pale from boots.
+  for (const [i, t] of [0xa88c74, 0xd2bc98, 0xe6d6b4, 0xcdb694, 0x9c8878].entries()) {
+    const z = -6.98 + i * 0.3,
+      out = [0.06, -0.04, 0.03, -0.07, 0.05][i];
+    m.quad([-1.2 - out, 0.025, z + 0.3], [1.85 + out, 0.025, z + 0.3], [1.85 + out, 0.025, z], [-1.2 - out, 0.025, z], { tex: 'twist', uv: 0.5, tint: t, solid: false, cell: 1.6 }, [[0, 0], [6, 0], [6, 1], [0, 1]]);
+  }
   // And by the stove what it all begins as: tangle, as it comes in, higher than she is. One plait out of it is already on its way to the rug.
   m.at(-5.4, 0, -8.6, 0.3, () => {
     for (const [i, [x, y, z, s, t]] of ([[0, 0, 0, 1.75, 0xa8806c], [-1.5, 0, 0.5, 1.1, 0x6f8478], [1.45, 0, 0.55, 1.15, 0xb09a6c], [0.2, 0, 1.3, 1, 0x86708c], [-0.5, 0.95, 0.1, 1.05, 0xc4a884], [0.55, 1.1, -0.1, 0.85, 0x7c8ca0], [0, 1.75, 0, 0.6, 0xb87c70]] as const).entries())
