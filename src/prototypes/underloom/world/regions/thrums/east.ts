@@ -2,7 +2,8 @@
 import { bales, bundles, dolls, litter, torn, type Hole } from './dress';
 import { frame } from '../../frame';
 import type { Shapes } from '../../types';
-import { c, dark, fold, k, lid, oak, onWall, planks, road, shelf, skyhole, timbers, way, type Coat, type P } from './bits';
+import { fringe } from './fringe';
+import { c, dark, fold, k, lid, oak, onWall, planks, shelf, skyhole, timbers, type Coat, type P } from './bits';
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
@@ -16,9 +17,6 @@ export function warrenAt(x: number, z: number) {
   y = Math.max(y, 8 * smooth(-4.4, 8.6, x) * smooth(4.6, 1.4, z) * smooth(-13.4, -9, z));
   return Math.max(0.02, y);
 }
-/** The Fringe's road, from the shaft up to the Drifts. */
-export const fringeRoad = way([[-22, 0, -0.7], [-15, 0.4, -0.9], [-4, 2.6, -3], [6, 5.4, -8.6], [15, 8.6, -7], [17.4, 11.2, 2], [12, 14, 11], [2, 16.6, 14.4], [-8, 19, 10], [-9, 20.8, 2], [-1, 22, -3.4], [9, 22.8, -3.4], [16.4, 23.8, 1], [17.6, 25.4, 12], [17.3, 26, 22]], 3);
-
 const shapes: Shapes = {
   /* 36 x 20 x 36. Nibs live here, round the foot of the north-east Post. In at the west, y 0; out at the east, y 8. */
   warrens(m, r) {
@@ -57,36 +55,8 @@ const shapes: Shapes = {
     for (const p of [[-15.4, 14.3], [-8, 11], [-6, 1], [0, -4], [5, -4], [10, -3], [15.6, -0.7]] as [number, number][]) r.mark('farthing', p[0], p[0] > 8 ? 8 : warrenAt(...p), p[1]);
   },
 
-  /* 44 x 32 x 44, open. The last tassels, and a lit road that winds up through them to the white. */
-  fringe(m, r) {
-    frame(m, r);
-    // From the cables, or from the road's own underside where it goes over itself.
-    const top = (x: number, z: number, y: number) => {
-      const over = fringeRoad.filter((p) => p[1] > y + 4 && Math.hypot(p[0] - x, p[2] - z) < 3.6).sort((a, b) => a[1] - b[1])[0];
-      return over ? over[1] - 0.8 : x > 3.6 && x < 12.4 ? 26 : 30.5;
-    };
-    // Cables from the east rail to the shaft's outside and to the Drifts.
-    for (const z of [-15, -3, 9, 18]) {
-      k.cord(m, [4, 30, z], [-22, 31.4, z + 1], { r: 0.26, sag: 1.4, tint: k.hue.old });
-      k.cord(m, [12, 30, z], [22, 31.6, z - 1], { r: 0.26, sag: 0.4, tint: k.hue.old });
-    }
-    road(m, fringeRoad, 4.6, { h: 0.6, bands: 5, hung: top, every: 4 });
-    const l = r.doors['th-13'].at;
-    road(m, way([[l[0], 0, -22], [l[0], 0.3, -19.4], [17.8, 3.7, -15], [14.2, 8.3, -9.3]], 2.4), 3.6, { h: 0.5, bands: 4 });
-    for (const [x, z, h, y] of [[-16, 6, 14, 28], [-17, -9, 18, 29], [-6, -14, 12, 24], [-2, 18, 13, 29], [20, -14, 12, 28], [9, 19.4, 10, 25], [-15, 17, 16, 29.4], [20.4, 9, 9, 21], [3, 4, 11, 19]] as const) k.tassel(m, x, y, z, h, { cord: Math.max(0.5, 30.5 - y), tint: h > 13 ? k.hue.bone : k.hue.cord });
-    for (let i = 3; i < fringeRoad.length - 1; i += 6) {
-      const p = fringeRoad[i],
-        q = fringeRoad[i + 1],
-        d = Math.hypot(q[0] - p[0], q[2] - p[2]);
-      k.light(m, r, p[0] - ((q[2] - p[2]) / d) * 2, p[1], p[2] + ((q[0] - p[0]) / d) * 2, { kind: 'post' });
-    }
-    // Two places to stand under, on the way: a tassel's head come down over the road, and the road over itself.
-    m.zone('shelter', 6, 5, -8.6, 8, 4, 6);
-    r.mark('lint', -16, 0.6, -0.9);
-    r.mark('heddle', ...fringeRoad[Math.round(fringeRoad.length * 0.72)]);
-    fringeRoad.forEach((p, i) => i % 3 === 1 && r.mark('farthing', ...p));
-    for (const i of [6, 12, 20]) r.mark('nib', ...fringeRoad[i]);
-  },
+  /* 44 x 32 x 44, open: see fringe.ts. */
+  fringe,
 
   /* 28 x 20 x 56. A gully with a Shuttlejaw in it. In at the west, z 11, y 0; its den is at the north end; out at the south, y 12. */
   jawrun(m, r) {
