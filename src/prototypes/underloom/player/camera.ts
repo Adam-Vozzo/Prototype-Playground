@@ -2,6 +2,7 @@ import * as T from 'three';
 import type { Entity, Game } from '../game/types';
 import type { Tuned } from '../game/tuning';
 import { focusOf } from '../game/registry';
+import { sizeOf } from '../ui/prefs';
 import { clamp, damp, flat, headingOf, STAND, toward, turnTo, UP } from './me';
 
 export interface Rigging {
@@ -25,6 +26,9 @@ const DUCK = 0.62; // metres over the floor it looks from, to see under a beam o
 const BOWS = [0, 0.08, 0.16]; // ways down to look from there: the floor may rise behind it
 /** Degrees across that are enough. Past that a very wide screen only stretches whatever stands at its edges, so it sees less above and below. */
 const ACROSS = 98;
+/** The camera stands as far off as the hero is big. */
+const near_ = {} as Tuned['camera'];
+const sized = (c: Tuned['camera'], k: number) => Object.assign(near_, c, { back: c.back * k, up: c.up * k, side: c.side * k, aimBack: c.aimBack * k, aimSide: c.aimSide * k });
 const ROUND = [0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, Math.PI]; // ways to try out of a tight corner
 
 /**
@@ -178,7 +182,7 @@ export function makeCamera(game: Game): Rigging {
       r.pitch = REST;
       at.copy(p.pos);
       level = p.pos.y;
-      boom = (g.tuning as Tuned).camera.back;
+      boom = (g.tuning as Tuned).camera.back * sizeOf(g.save.settings);
       home = null;
       fall = lock = grip = aim = talk = show = dread = hang = lying = lead = cramped = flung = scale = hold = 0;
       offWall = stooped = 9;
@@ -189,8 +193,9 @@ export function makeCamera(game: Game): Rigging {
       r.update(0, g, 0);
     },
     update(dt, g, shake) {
-      const c = (g.tuning as Tuned).camera,
-        p = g.player,
+      const p = g.player,
+        size = sizeOf(g.save.settings),
+        c = sized((g.tuning as Tuned).camera, size),
         i = g.input,
         speed = flat(p.vel),
         /** Somebody has a hand on the mouse: then the picture never turns unless they turn it, or lock on to something. */
@@ -259,7 +264,7 @@ export function makeCamera(game: Game): Rigging {
           apart = Math.hypot(dx, dz),
           heading = Math.atan2(dx, dz);
         back = c.back * clamp(0.62 + apart * 0.03, 0.66, 0.96) + Math.max(0, foe.height - 1.5) * 0.5;
-        back += (2.7 - back) * grip;
+        back += (2.7 * size - back) * grip;
         const slope = Math.atan2(p.pos.y + c.up - focus.y, Math.max(2, apart)),
           pitch = clamp(0.16 + slope * 0.45, -0.17, 0.5),
           wide = step(apart, back, p.seizedBy ? 1.15 : 0.8);
@@ -272,7 +277,7 @@ export function makeCamera(game: Game): Rigging {
       } else if (friend) {
         // Over the hero's shoulder at whoever is speaking, low and close.
         const heading = headingOf(q.copy(friend.pos).sub(p.pos));
-        back = 1.9 + friend.height * 0.4;
+        back = 1.9 * size + friend.height * 0.4;
         if (paired !== friend) chooseSide(r.yaw, heading, 0.7, 0.08, back);
         paired = friend;
         r.yaw += turnTo(r.yaw, heading + flank * 0.7) * damp(3, dt);
@@ -284,9 +289,9 @@ export function makeCamera(game: Game): Rigging {
             home = r.yaw;
             // From the front, a little to whichever side has room.
             const ways = [2.55, -2.55, 1.9, -1.9, 0.6, 0].map((o) => p.yaw + o);
-            front = ways.find((w) => room(w, 0.12, 2.6) > 2.3) ?? home;
+            front = ways.find((w) => room(w, 0.12, 2.6 * size) > 2.3 * size) ?? home;
           }
-          back = 2.6;
+          back = 2.6 * size;
           r.yaw += turnTo(r.yaw, front) * damp(5, dt);
           r.pitch += (0.14 - r.pitch) * damp(5, dt);
         } else if (home !== null) {
@@ -338,7 +343,7 @@ export function makeCamera(game: Game): Rigging {
       const across = (p.vel.x * right.x + p.vel.z * right.z) * (1 - aim) * (1 - near) * (1 - scale);
       lead += (clamp(across * 0.22, -1.8, 1.8) - lead) * damp(3, dt);
       chest.copy(p.pos);
-      chest.y += Math.max(0.35, p.height - 0.35);
+      chest.y += Math.max(0.35, (p.height - 0.35) * size);
       let up = (p.crouch ? c.up * 0.72 : c.up) * (1 - show * (p.move === 'sit' ? 0.55 : 0.12));
       /* going under something: down with them, and up again once it is through as well */
       stooped = p.height < STAND - 0.1 ? 0 : stooped + dt;
@@ -417,7 +422,7 @@ export function makeCamera(game: Game): Rigging {
 
       /* the hero thins out when the camera is nearly on top of them, and while nothing can hurt them */
       if (p.skin) {
-        const close = T.MathUtils.smoothstep(g.camera.position.distanceTo(chest), 0.45, 1.15);
+        const close = T.MathUtils.smoothstep(g.camera.position.distanceTo(chest), 0.45 * size, 1.15 * size);
         p.skin.uniforms.uFade.value = Math.min(close, (p.mercy ?? 0) > 0 ? 0.76 : 1);
       }
       g.camera.updateMatrixWorld();
