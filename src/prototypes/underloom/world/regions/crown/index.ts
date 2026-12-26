@@ -79,6 +79,10 @@ const lives: Lives = {
     furnish(r, { 'kr-notion-copper': 'spike' });
     weather(r, { copper: true, wet: [{ at: [15, 11.63, -3.7], w: 8, d: 5 }, { at: [11, 22.03, 21.4], w: 16, d: 8.6 }] });
     tail(r);
+    // What goes down it, and out of its mouth.
+    runnels(r, [[-7, 0.95, -29.6], [-12.8, 7.05, -20.4]], 1.7, 4);
+    runnels(r, [[-15.2, 7.95, -11.4], [-15.8, 14.45, 3.2]], 1.7, 4);
+    runnels(r, [[-11.8, 16.05, 11.2], [2, 21.55, 21.5]], 1.7, 3.4);
     r.read('kr-copper', [4, 23.2, 21.2], { title: 'A Gutter', sort: 'COPPER', tone: 'use', text: 'Two metres wide, for the rain there used to be. The riggers went down it sitting. When the masts are struck it hums along its whole length, and then for a moment it is not a gutter.', facts: ['Live when the masts are struck', 'Wood is not'] });
     await r.life({ dens: { filament: spots(r, 'rod') } });
   },

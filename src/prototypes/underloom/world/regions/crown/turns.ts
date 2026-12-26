@@ -75,8 +75,8 @@ export function rope(m: Mason, line: P[], tint = 0xb0aca0, r = 0.045, every = 2)
   });
   tube(m, pts, r, deco({ tex: 'twist', tint, uv: 0.5 }), { n: 4, caps: false });
 }
-/** Round (x,y,z) from angle a0 to a1 (0 is east, a quarter north), from r0 to r1. Drawn boards look at the middle. */
-export function round(m: Mason, x: number, y: number, z: number, r0: number, r1: number, o: { from?: number; to?: number; n?: number; thick?: number; coat?: Coat; under?: Coat; rim?: Coat; ribs?: number; lip?: number } = {}) {
+/** Round (x,y,z) from angle a0 to a1 (0 is east, a quarter north), from r0 to r1. Its boards look at the middle, or are `straight` across. */
+export function round(m: Mason, x: number, y: number, z: number, r0: number, r1: number, o: { from?: number; to?: number; n?: number; thick?: number; coat?: Coat; under?: Coat; rim?: Coat; ribs?: number; lip?: number; straight?: boolean } = {}) {
   const [a0, a1] = [o.from ?? 0, o.to ?? Math.PI * 2],
     n = o.n ?? Math.max(4, Math.round(((a1 - a0) / Math.PI) * 10)),
     h = o.thick ?? 0.16,
@@ -89,7 +89,7 @@ export function round(m: Mason, x: number, y: number, z: number, r0: number, r1:
     const [p, q] = [mix(a0, a1, i / n), mix(a0, a1, (i + 1) / n)],
       // Laid straight in every piece, and cut to fit the next.
       mid = (p + q) / 2,
-      on = (a: number, r: number): [number, number] => [(Math.sin(a - mid) * r) / S + i * 0.37, (Math.cos(a - mid) * r) / S],
+      on = (a: number, r: number): [number, number] => o.straight ? [(Math.cos(a) * r) / S, (Math.sin(a) * r) / S] : [(Math.sin(a - mid) * r) / S + i * 0.37, (Math.cos(a - mid) * r) / S],
       uv = [on(p, r0), on(p, r1), on(q, r1), on(q, r0)];
     m.quad(at(p, r0), at(p, r1), at(q, r1), at(q, r0), coat, uv);
     m.quad(at(p, r1, -h), at(p, r0, -h), at(q, r0, -h), at(q, r1, -h), under, [uv[1], uv[0], uv[3], uv[2]]);
