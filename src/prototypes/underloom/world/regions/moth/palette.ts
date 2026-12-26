@@ -4,6 +4,26 @@ import { SUN } from '../../../look/sun';
 /** The sun stands low in the south-west behind the slope, so what gets down here is mostly sky: cold, and from above. */
 const air = { sunDir: SUN, accent: 0xd17b3c, faded: 0.22 };
 const palettes: Record<string, Palette> = {
+  /** Among the coats, with the sun behind the cloth on the south side: one family from ink to lavender, pearl where the day gets in, and air one can see. */
+  mothCoats: {
+    ...air,
+    vista: [8, 140],
+    fog: 0x9490c4,
+    haze: 0xa6a0d0,
+    fogNear: 6,
+    fogFar: 90,
+    skyTop: 0xb4b6d6,
+    skyLow: 0xeee4e2,
+    cloud: 0xe0dae6,
+    far: 0x8c8cb6,
+    sun: 0xfff0d6,
+    sunPower: 2.3,
+    ambient: 0xbcc0ee,
+    ground: 0x9a92c4,
+    shadow: 0x2a264c,
+    grade: 0.8,
+    faded: 0.1,
+  },
   /** Under the leaves, near the east side. Dusk, but you can read the ground to the next lamp and a little past it. */
   mothDusk: {
     ...air,

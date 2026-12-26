@@ -1,36 +1,10 @@
 /** The east side of the wood, where one comes in: the hem, the First Fold, the mushroom beds, the market, the gully, the cup and the hole. */
 import type { Shape } from '../../types';
+import { coats } from './hem';
 import { awake, chimney, clad, cliff, cliffs, coins, curtain, draped, fell, glimmer, hem, hung, k, keep, land, leaves, litter, marking, mix, onFace, outdoors, post, red, sheet, shine, smooth, strand, stripe, swell, thread, track, tree, web, type P } from './wood';
 
 export const low: Record<string, Shape> = {
-  /** The turned edge of the best sheet, pinned to the Post so that it shouldn't slip. Light behind you, dark below. */
-  hem(m, r) {
-    outdoors(r);
-    const way = track([[16.4, 14, 0.3], [9.5, 13.9, -1], [4, 12.4, -7.6], [-3.6, 9.8, -8.8], [-7.6, 7.4, -3.6], [-3.4, 5, 0.6], [3.6, 2.8, 4], [2.6, 1.2, 9.6], [-6, 0.1, 10.6], [-16.4, 0, 10.3]], 2.8),
-      s = swell(r),
-      ground = draped([way], (x, z) => s(x, z, 8) * 0.7 + (z < -7 ? 1.5 : 0));
-    land(m, r, ground, { ways: [way], step: 1.4 });
-    hem(m, r, ground, way.pts, { side: 1.5 });
-    clad(m, r, cliffs(m, r, { over: ground, to: 21, bay: 1 }, 'nw'), ground, { top: 19 });
-    cliffs(m, r, { over: ground, to: 10, bay: 1.4 }, 's');
-    cliffs(m, r, { over: ground, to: 19 }, 'e');
-    // The running stitches that hold the hem down come up through it as thick as trees.
-    for (const [x, z, t] of [[9, 7.4, 1.5], [-10.6, 3, 1.8], [11, -9, 1.7], [-2, -13, 1.6], [12, 12, 1.4], [-11, 13, 1.6]]) tree(m, r, x, ground(x, z), z, t, 23 - ground(x, z) + (x % 3), { crown: 9 });
-    post(m, r, -13.2, ground(-13.2, 8), 8, { h: 3 });
-    post(m, r, 6.4, ground(6.4, -4.6), -4.6, { h: 2.8, cold: true });
-    glimmer(m, 8, 19, 2, 20, 0.7);
-    for (const [x, z, w] of [[12, 3.6, 1.7], [13.2, 5, 1], [11.2, 5.4, 0.7]]) k.mushroom(m, w > 1.5 ? r : null, x, ground(x, z), z, w, {});
-    litter(m, r, ground, [way], 15);
-    curtain(m, -11.6, -6.4, 9, 14, 5.2);
-    curtain(m, 5.6, 8.4, 9, 14, 6.4);
-    hung(m, r, 4, 16, 20);
-    for (const [x, z] of [[8, -4], [-5, -7], [1, 8]]) shine(r, x, ground(x, z), z);
-    r.mark('lure', -4, ground(-4, 9.6), 9.6);
-    // Where the second lamp goes: along the red as far as the door, and then past it.
-    for (const [x, , z] of [...way.pts.slice(1, -1), [-11.4, 0, 6], [-13, 0, 0.6]]) r.mark('lead', x, ground(x, z), z);
-    r.mark('den', -11.5, ground(-11.5, -2), -2);
-    r.mark('crumb', 1, ground(1, 6.5), 6.5);
-  },
+  hem: coats,
 
   /** A valley between two sheets as high as a cathedral. In by the top; two of the lights at the bottom are mushrooms, one is a candle. */
   firstfold(m, r) {

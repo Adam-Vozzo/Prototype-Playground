@@ -108,12 +108,16 @@ export interface LandOptions {
   z?: [number, number];
   coat?: (x: number, z: number, y: number, lean: number) => Coat | null;
   ways?: Track[];
+  /** Metres of its texture, and whether it is all one colour: the wet has got into the old linen, but not into wool. */
+  uv?: number;
+  dry?: boolean;
 }
 /** One sheet. A quad a cell, folded along its shorter diagonal; steep cells darker, trodden ones pale. */
 export function land(m: Mason, r: ShapeKit, y: Ground, o: LandOptions = {}) {
   const [x0, x1] = o.x ?? [-r.w / 2 + 0.55, r.w / 2 - 0.55],
     [z0, z1] = o.z ?? [-r.d / 2 + 0.55, r.d / 2 - 0.55],
     s = o.step ?? 1.6,
+    wide = o.uv ?? 4,
     nx = Math.max(1, Math.round((x1 - x0) / s)),
     nz = Math.max(1, Math.round((z1 - z0) / s)),
     rows: P[][] = Array.from({ length: nz + 1 }, (_, j) =>
@@ -137,9 +141,9 @@ export function land(m: Mason, r: ShapeKit, y: Ground, o: LandOptions = {}) {
       if (!coat) continue;
       const q: P[] = Math.abs(a[1] - e[1]) <= Math.abs(b[1] - g[1]) ? [a, b, e, g] : [b, e, g, a];
       // Mapped from above, or along the face where it is steep, so the weave never smears.
-      const uv = (p: P): [number, number] => (lean > 1.1 ? [(p[0] + p[2]) / 4, p[1] / 4] : [p[0] / 4, -p[2] / 4]);
+      const uv = (p: P): [number, number] => (lean > 1.1 ? [(p[0] + p[2]) / wide, p[1] / wide] : [p[0] / wide, -p[2] / wide]);
       const wet = coat === trod ? 0.5 : 0.5 + 0.5 * Math.sin(mx * 0.23 + Math.sin(mz * 0.31) * 1.7) * Math.cos(mz * 0.19 + 1);
-      m.quad(q[0], q[1], q[2], q[3], { cell: 99, ...coat, tint: stain(coat.tint ?? 0xffffff, wet) }, q.map(uv));
+      m.quad(q[0], q[1], q[2], q[3], { cell: 99, ...coat, tint: o.dry ? coat.tint : stain(coat.tint ?? 0xffffff, wet) }, q.map(uv));
     }
 }
 /** The red double stripe, laid along a line `side` metres to the left of a way (negative: right). */
