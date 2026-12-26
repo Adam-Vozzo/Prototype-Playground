@@ -5,6 +5,7 @@
  *   node tools/underloom/listen.mjs bank [filter]     every one-shot and loop: loudness, length, brightness, does it end, does it clip
  *   node tools/underloom/listen.mjs tells             are thirty attack warnings thirty different shapes?
  *   node tools/underloom/listen.mjs wav <name> <dir>  write one out to listen to
+ *   node tools/underloom/listen.mjs fights [dir]      the great opponents: does each warning say what to do? With a page to listen to, and a sheet of pictures each
  *
  * In the running game: node tools/underloom/shot.mjs --script tools/underloom/checks/audio.js
  */
