@@ -113,11 +113,22 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
     wasCut = new T.Vector4();
   const layer3 = (e: Entity, on: boolean) => e.node.traverse((o) => (on ? o.layers.enable(3) : o.layers.disable(3)));
 
+  const root = () => host.closest<HTMLElement>('.ul') ?? host;
+  /** Where the bar is open now. */
+  let open = '';
   function portrait(renderer: T.WebGLRenderer) {
     if (!speaker || !hole.isConnected) return;
     const box = hole.getBoundingClientRect(),
       base = renderer.domElement.getBoundingClientRect();
     if (box.width < 4) return;
+    // In a scene the lower bar lies over the canvas: it has to be open where the likeness is (story/screen.css).
+    const [left, up] = [Math.round(box.left - base.left), Math.round(base.bottom - box.bottom)],
+      there = `${left} ${up} ${Math.round(box.width)} ${Math.round(box.height)}`;
+    if (there !== open) {
+      open = there;
+      root().classList.add('has-likeness');
+      ['left', 'up', 'wide', 'high'].forEach((n, i) => root().style.setProperty('--like-' + n, there.split(' ')[i] + 'px'));
+    }
     const e = speaker;
     focusOf(e, at);
     if (!e.focus) at.y = e.pos.y + e.height * 0.8;
@@ -230,6 +241,8 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
     act = null;
     queue = [];
     el.classList.remove('is-in');
+    root().classList.remove('has-likeness');
+    open = '';
     desk.close(layer);
     game.player.freeze(false);
     game.bus.emit('talk', { who: s, open: false });
