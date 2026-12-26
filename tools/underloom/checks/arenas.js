@@ -90,7 +90,9 @@ for (; so.i < names.length && !d.late(); so.i++) {
     if (f?.above) {
       await d.wait(1.5);
       say(f.stage === 'asleep', `waits for the hero to come down to it (${f.stage})`);
-      const at = f.ring.mark([who, `${who}.floor`].find((m) => f.ring.has(m))).at;
+      // A mark may hang in the water: what is walked to is the floor under it.
+      const mark = f.ring.mark([who, `${who}.floor`].find((m) => f.ring.has(m))).at,
+        at = Math.abs(mark.y - f.floor) < 5 ? mark.clone().setY(f.floor) : mark;
       for (let i = 0; i < 3 && f.above; i++) if (!(await d.find([at.clone().add(new T.Vector3(7, 0, 0)), at.clone().add(new T.Vector3(-7, 0, 0)), at.clone().add(new T.Vector3(0, 0, 7))], 'its floor'))) break;
       say(!f.above, `the way down to it${f.above ? ': ' + d.failed.splice(n).join('; ') : ''}`);
     }
