@@ -51,7 +51,7 @@ export function rim(k: Kit) {
 function pane(k: Kit, x: number, y: number, lit: boolean, w = 0.95, h = 1.35) {
   const kind = lit ? (k.r() < 0.3 ? 'home' : k.r() < 0.3 ? 'reader' : 'lit') : 'dark';
   k.panel(x, y, w, h, kind, 0.03, lit ? { glow: 0.88 } : {});
-  k.m.box(x, y - 0.11, 0.07, w + 0.24, 0.11, 0.2, { ...trim, cell: 9 }, 'nbew');
+  k.m.box(x, y - 0.11, 0.07, w + 0.24, 0.11, 0.2, { ...trim, tint: tint.board, cell: 9 }, 'nbtew');
   k.m.box(x, y + h, 0.05, w + 0.2, 0.12, 0.14, { ...trim, cell: 9 }, 'nbtew');
 }
 
@@ -71,12 +71,12 @@ export function doorstep(i: number) {
 function tall(k: Kit, q: Rim) {
   const { m } = k,
     { x, y, z, yaw } = stands(q),
-    tex = q.framed ? 'timbered' : 'plaster',
+    tex = q.framed ? 'timbered' : 'sv-wash',
     floors = q.open ? q.floors.slice(1) : q.floors,
     foot = q.open ? q.floors[0] : 0;
   k.house({
-    x, y: y + foot, z, yaw, w: q.w, d: q.d, floors, jetty: q.open ? 0.12 : 0.16, color: q.color, upper: q.upper, tex: floors.map((_, i) => (i || q.open ? tex : 'plaster')),
-    plinth: q.open ? 0 : q.gable && q.w > 7 ? 0.42 : 0.5, lean: [0, 0], broad: true, roof: { kind: q.gable ? 'z' : 'x', rise: q.rise, eave: 0.5, sag: 0.1 },
+    x, y: y + foot, z, yaw, w: q.w, d: q.d, floors, jetty: q.open ? 0.12 : 0.16, color: q.color, upper: q.upper, tex: floors.map((_, i) => (i || q.open ? tex : 'sv-wash')),
+    plinth: q.open ? 0 : q.gable && q.w > 7 ? 0.42 : 0.5, lean: [0, 0], broad: true, crook: floors.map((_, i): [number, number] => [(i % 2 ? 0.035 : -0.03) * q.side, i % 2 ? 0.02 : -0.01]), roof: { kind: q.gable ? 'z' : 'x', rise: q.rise, eave: 0.5, sag: 0.3, far: true },
     face: (i, side, w, h) => {
       const back = side === 'n',
         view = side === 's';
@@ -86,6 +86,8 @@ function tall(k: Kit, q: Rim) {
         m.box(-w * 0.24, 0, 0.24, 1.6, 0.14, 0.44, { ...trim, tint: tint.pale, tex: 'slab', cell: 9 }, 'nb');
         return pane(k, w * 0.2, 0.95, k.r() < 0.34, 0.9, 1.2);
       }
+      // At the height of one's eyes, along the side: something somebody painted there.
+      if (!i && !q.open && !view && !back) k.mural(0, 0.7, 1.25, w > 4.8 ? 'mneedle' : 'mflowers', 0xead6b2);
       const n = view || back ? Math.max(1, Math.floor(w / 2.4)) : i % 2 ? 1 : 0;
       for (let j = 0; j < n; j++) {
         if (k.r() < 0.12) continue;

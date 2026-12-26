@@ -22,6 +22,7 @@
  *
  * Jump metrics: standing jump 2.2 m up, running jump 4.5 m across, sprint 7 m; a ledge grab adds 1.3 m up.
  */
+import { HAND } from '../../areas/mason';
 import { beam, chance, deco, decal, dist, lie, lump, mix, mixP, pick, sag, shade, spline, tau, tilted, tube, turned, type Coat, type Kit, type Mason, type P } from './line';
 
 export * from './line';
@@ -124,7 +125,7 @@ export const ramp = (m: Mason, a: P, b: P, w: number, h: number, coat: Coat) =>
 /* ---------- edges ---------- */
 export function railing(m: Mason, pts: P[], o: { style?: 'cord' | 'iron' | 'wood'; tint?: number; h?: number; solid?: boolean; gap?: number; tex?: string } = {}) {
   const style = o.style ?? 'cord',
-    h = o.h ?? 0.95,
+    h = (o.h ?? 0.95) * HAND,
     tint = o.tint ?? 0x8a8070,
     post: Coat = deco({ tex: o.tex ?? (style === 'iron' ? 'iron' : 'plank'), tint }),
     r = chance(m, ...pts[0], 7);
@@ -136,8 +137,8 @@ export function railing(m: Mason, pts: P[], o: { style?: 'cord' | 'iron' | 'wood
     for (let k = i === 1 ? 0 : 1; k <= n; k++) {
       const p = mixP(a, b, k / n),
         lean = (r() - 0.5) * 0.08;
-      if (style === 'iron') m.bar(p, [p[0], p[1] + h, p[2]], 0.035, post, 5);
-      else m.bar(p, [p[0] + lean, p[1] + h + (style === 'cord' ? 0.08 : 0), p[2] - lean], 0.055, post, 5, 0.045);
+      if (style === 'iron') m.bar(p, [p[0], p[1] + h, p[2]], 0.03, post, 5);
+      else m.bar(p, [p[0] + lean, p[1] + h + (style === 'cord' ? 0.08 : 0), p[2] - lean], 0.045, post, 5, 0.037);
     }
     for (let k = 0; k < n; k++) {
       const p = mixP(a, b, k / n),
@@ -145,7 +146,7 @@ export function railing(m: Mason, pts: P[], o: { style?: 'cord' | 'iron' | 'wood
       if (style === 'cord') {
         for (const [e, d] of [[h - 0.04, 0.13], [h * 0.52, 0.09]]) tube(m, sag(up(p, e), up(q, e), d * (0.7 + r() * 0.6), 3), 0.035, { tex: 'twist', tint: shade(tint, 1.35) }, { n: 4, caps: false });
       } else {
-        beam(m, up(p, h), up(q, h), style === 'iron' ? 0.07 : 0.11, style === 'iron' ? 0.05 : 0.08, post);
+        beam(m, up(p, h), up(q, h), style === 'iron' ? 0.056 : 0.088, style === 'iron' ? 0.04 : 0.064, post);
         beam(m, up(p, h * 0.5), up(q, h * 0.5), 0.045, 0.045, post);
         if (style === 'iron') for (const t of [0.25, 0.5, 0.75]) m.bar(up(mixP(p, q, t), h * 0.5), up(mixP(p, q, t), h), 0.018, post, 3);
       }
@@ -296,7 +297,7 @@ export function clutter(m: Mason, x: number, y: number, z: number, yaw: number, 
     wide = o.wide ?? 1.7,
     wood = o.tint ?? 0x9c8a70;
   m.small(() =>
-    m.at(x, y, z, yaw, () => {
+    m.hand(x, y, z, yaw, () => {
       for (let i = 0; i < n; i++) {
         const px = ((i + 0.5) / n - 0.5) * wide + (r() - 0.5) * 0.2,
           pz = r() * 0.6 - (i % 2) * 0.35,
@@ -321,13 +322,13 @@ export function clutter(m: Mason, x: number, y: number, z: number, yaw: number, 
  */
 export function lamp(m: Mason, r: Kit | null, x: number, y: number, z: number, o: { kind?: 'hang' | 'post' | 'wall'; drop?: number; h?: number; yaw?: number; color?: number; reach?: number; power?: number; size?: number; tint?: number; waver?: number } = {}) {
   const kind = o.kind ?? 'hang',
-    s = o.size ?? 1,
+    s = (o.size ?? 1) * HAND,
     color = o.color ?? 0xffc27a,
     iron = deco({ tex: 'iron', tint: o.tint ?? 0x4e4a46 }),
     yaw = o.yaw ?? 0;
   let at: P = [x, y - (o.drop ?? 0.8), z];
   if (kind === 'post') {
-    const h = o.h ?? 2.5;
+    const h = (o.h ?? 2.5) * HAND;
     m.bar([x, y, z], [x, y + h, z], 0.06 * s, { ...iron, solid: 'metal' }, 6, 0.04 * s);
     turned(m, x, y, z, [[0, 0.17 * s], [0.12, 0.15 * s], [0.2, 0.07 * s]], 7, iron);
     const e: P = [x + Math.sin(yaw) * 0.42 * s, y + h - 0.16, z + Math.cos(yaw) * 0.42 * s];

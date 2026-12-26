@@ -66,7 +66,8 @@ const either = (by) => async (d) => d.go(by[Object.keys(by).find((k) => k === 'e
 /** The Ropewalk's rope: height by angle, as in world/regions/thrums/hub.ts. */
 const turnY = (a) => (a <= 400 ? ((a - 212) / 188) * 22 : a <= 531 ? 22 + ((a - 400) / 131) * 12 : 34 + ((a - 531) / 179) * 8),
   at = (a, y = Math.max(0, turnY(a)), how) => [Math.cos(a * DEG) * 18.8, y, -Math.sin(a * DEG) * 18.8, how],
-  up1 = [...[216, 236, 256, 270, 295, 320].map((a) => at(a)), at(329, 14.2), at(337, 15.3), ...[347, 370, 392].map((a) => at(a)), [20, 22, -19.7]],
+  // Start the sprint well back from the first break, so the initial dash ends before take-off.
+  up1 = [...[216, 236, 249].map((a) => at(a)), at(270, undefined, 'sprint'), at(295), at(320), at(329, 14.2), at(337, 15.3), ...[347, 370, 392].map((a) => at(a)), [20, 22, -19.7]],
   up2 = [...[402, 425, 453].map((a) => at(a)), at(462, 27.9), ...[472, 500, 528].map((a) => at(a)), [-20.6, 34, -3.7]],
   up3 = [...[534, 580, 626, 642, 670, 705].map((a) => at(a)), [20.6, 42, 3.3]],
   hatch = [[18.4, 0, 12.4], [4, 0, 10.4], [-10, 0, 9], [-16.8, 0, 7.4]];
@@ -103,6 +104,7 @@ export default {
   },
   'thrums.ropewalk': {
     'th-hatch>th-6': [...hatch, ...up1],
+    'th-8>th-9': [...up1, ...up2],
     'th-hatch>th-9': [...hatch, ...up1, ...up2],
     'th-hatch>th-7': [...hatch, ...up1, ...up2, ...up3],
     // Two storeys up.
@@ -161,10 +163,26 @@ export default {
   'thrums.warrens': {
     // On your belly.
     '>th-pocket-warren': [(d) => d.find([d.w.here.p(2, 0.4, -15.6)], 'the back of the den'), [6.4, 0.4, -14, 'slide'], [13.6, 0.4, -14, 'slide']],
+    // After the pocket, slide back out before looking for the path over the den.
+    'th-6>th-12': [
+      (d) => d.at.x > 9 && d.at.y < 1 && d.at.z < -11 ? d.to(5.8, 0, -14, 'slide') : true,
+      (d) => d.walk('th-12', 'walk'),
+    ],
   },
   'thrums.landing': {
     // Over the lake: a jump it misses ends in the water, where it doesn't know the ground.
-    // From tr-door it works or not by how high the lake stands: docs/underloom/handover/thrums.md.
-    '>th-20': quay,
+    // Take the lead off after diving for the lint, and come up clear of the first shelf.
+    '>th-20': [
+      async (d) => {
+        if (d.p.deep) {
+          if (!(await d.to(14, 0, 4))) return false;
+          await d.tap('crouch');
+          if (!(await d.until(() => d.at.y > 10.5, 6, 'the surface'))) return false;
+          return d.to(14, 12, 8.2, 'swim');
+        }
+        if (d.at.z < 7) return d.to(-14, 12, 10);
+      },
+      ...quay,
+    ],
   },
 };

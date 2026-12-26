@@ -24,7 +24,7 @@ async function piers(d) {
   d.still();
   return own().y > 22.7 || d.fail('not up between the piers');
 }
-const WHEELS = [[-3, 26, 10.4], [10.6, 19.5, 6.6], [6.4, 13, -10.6], [-10.6, 6.5, -3.6], [-10.4, 0, -1.2]],
+const WHEELS = [[-3, 26, 10.4], [11, 19.5, 5.6], [5.4, 13, -11], [-11, 6.5, -2.6], [-10.4, 0, -1.2]],
   STOPS = [25, 18.5, 12, 5.5, 0];
 const surface = (d) => {
   const z = d.g.solids.zone('water', d.w.here.p(0, 0.2, 0));
@@ -32,9 +32,27 @@ const surface = (d) => {
 };
 const stands = (n) => (d) => d.until(() => Math.abs(surface(d) - STOPS[n]) < 0.3, 14, `the water to stand at ${STOPS[n]}`);
 /** From the top landing to the floor, a landing at a time, on the lake. */
-const down = [0, 1, 2, 3].flatMap((i) => [wheel(WHEELS[i], `wheel ${i + 1}`), stands(i + 1)]);
+const edges = [[-6, 7.6], [7.6, 5.6], [5.4, -7.6], [-7.6, -2.6]];
+const ashore = (i) => async (d) => {
+  const [x, z] = edges[i];
+  const edge = d.w.here.p(x, 0, z);
+  if (!(await d.until(() => d.lean(edge) < 0.35 && d.p.move === 'swim' && Math.abs(d.at.y - STOPS[i] + 0.66) < 0.1, 12, 'the lip of the landing'))) return false;
+  d.lean(d.w.here.p(...(i ? WHEELS[i] : [-6, 26, 10])));
+  d.press('jump');
+  await d.wait(0.25);
+  return d.to(...(i ? WHEELS[i] : [-6, 26, 10]));
+};
+const down = [
+  // The gallery passes close enough to the bottom shutters to drain the lake.
+  // If empty, the first turn fetches the water all the way back to this wheel.
+  (d) => surface(d) < STOPS[0] - 0.3 ? d.go([wheel(WHEELS[0], 'wheel 1'), stands(0)]) : true,
+  wheel(WHEELS[0], 'wheel 1'),
+  // The chart still shows the old water level. Swim to the new ledge and pull up.
+  ...[1, 2, 3].flatMap((i) => [stands(i), ashore(i), (d) => d.use('lever')]),
+  stands(4),
+];
 /** Let it in, and go up with it. */
-const up = [wheel(WHEELS[4], 'the wheel at the bottom'), stands(0)];
+const up = [wheel(WHEELS[4], 'the wheel at the bottom'), [-5, 24.4, 4, 'swim'], stands(0), ashore(0), [-10.7, 26, 12]];
 
 export default {
   'treadles.drygallery': {
@@ -43,15 +61,45 @@ export default {
       (d) => d.find([d.w.here.p(9, 15.7, -8.2)], 'the end of the walk'),
       async (d) => {
         if (!d.p.has('ladder')) return rings([[14, 24.6, -6.4], [18.8, 25.2, -7.4]], [22.4, 21.2, -7.5])(d);
-        return (await piers(d)) && d.to(15.4, 23.2, -10) && d.to(22.2, 21.3, -7.8, 'jump sprint');
+        return (await piers(d)) && (await d.to(15.4, 23.2, -10)) && d.to(22.2, 21.3, -7.8, 'dash');
       },
       'tr-1',
     ],
   },
   'treadles.windlass': {
-    'tr-1>tr-2': [...down, 'tr-2'],
-    'tr-1>tr-3': [...down, 'tr-3'],
+    'tr-1>tr-2': [...down, (d) => d.walk('tr-2', 'walk')],
+    'tr-1>tr-3': [...down, (d) => d.walk('tr-3', 'walk')],
     'tr-2>tr-1': [...up, 'tr-1'],
     'tr-3>tr-1': [...up, 'tr-1'],
+  },
+  'treadles.divingbell': {
+    // The soles are inside the bell. Drop through the hole in its floor, then sink.
+    'tr-3>tr-4': [
+      async (d) => {
+        if (d.at.x > 0 && !(await d.go([[9, 12, 0], [0, 12, 0]]))) return false;
+        if (!(await d.to(-3, 7.7, 0, 'drop swim'))) return false;
+        if (!(await d.until(() => d.p.move === 'swim' || d.p.grounded, 2, 'water or floor'))) return false;
+        if (!d.p.grounded) await d.tap('crouch');
+        return d.until(() => d.p.grounded, 5, 'the floor beneath the bell');
+      },
+      [1.3, 0, 12],
+    ],
+  },
+  'treadles.climb': {
+    // Drop beside the cage, clear of the two intermediate landings.
+    'tr-climb>tr-14': [[-6, 192, 5.4], [-6, 0, 0, 'drop'], [-8.4, 0, 0.3]],
+  },
+  'treadles.firstsump': {
+    // After the lake drops, come out on the half step by the lamp.
+    'tr-5>tr-4': [(d) => surface(d) > 20
+      ? d.walk('tr-4', 'walk')
+      : d.go([
+          async (d) => {
+            if (d.p.deep) await d.tap('crouch');
+            return d.until(() => d.at.y > 17.1, 10, 'the surface');
+          },
+          [-14.6, 17.3, 0.4, 'swim'], [-14.6, 18.4, -1.5, 'swim'], [-14.6, 20, -6], [-14, 20, -12],
+          [-13.5, 22, -15.6], [-10, 24, -15.6], [-4.7, 24, -16],
+        ])],
   },
 };

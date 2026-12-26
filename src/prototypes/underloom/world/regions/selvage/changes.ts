@@ -5,7 +5,7 @@
 import { Matrix4 } from 'three';
 import { bridgeY, SUMMIT } from '../../../areas/selvage/heights';
 import { half } from '../../../areas/selvage/hull';
-import { oak, tint, trim, type Kit } from '../../../areas/selvage/kit';
+import { HAND, oak, tint, trim, type Kit } from '../../../areas/selvage/kit';
 import { cell } from '../../../areas/selvage/paint';
 import type { Coat, P } from '../../../areas/mason';
 import type { ShapeKit } from '../../types';
@@ -101,7 +101,7 @@ function fourCups(k: Kit, home: boolean) {
     const at: P = [x - 0.34 + i * 0.22, 0.645, z + (i % 2 ? 0.16 : -0.14)];
     // The fourth is a thimble, and faces the wood. Since it was wanted it has been drunk out of, and knocked over, and nobody minds.
     if (i === 3 && home) m.at(...at, 0.4, () => m.bar([0, 0.06, 0], [0.16, 0.06, 0], 0.06, { tex: 'iron', tint: tint.brass, solid: false, cell: 9 }, 7));
-    else m.lathe(...at, [[0, 0.04], [0.11, 0.065]], 7, { tex: i === 3 ? 'iron' : 'plaster', tint: i === 3 ? tint.brass : 0xb07a58, solid: false, cell: 9 }, false);
+    else m.lathe(...at, [[0, 0.04], [0.11, 0.065]], 7, { tex: i === 3 ? 'iron' : 'sv-wash', tint: i === 3 ? tint.brass : 0xb07a58, solid: false, cell: 9 }, false);
   }
 }
 
@@ -162,6 +162,9 @@ function crack(k: Kit, shut: boolean) {
   m.at(x, y, z, 2.4, () => chair(k));
 }
 function chair(k: Kit) {
+  k.m.with(new Matrix4().makeScale(HAND, HAND, HAND), () => seat(k));
+}
+function seat(k: Kit) {
   const { m } = k;
   m.box(0, 0.42, 0, 0.46, 0.05, 0.46, { ...plain, tint: tint.board, solid: 'wood' }, '');
   for (const a of [-1, 1]) for (const b of [-1, 1]) k.beam([a * 0.19, 0, b * 0.19], [a * 0.19, b < 0 ? 1 : 0.42, b * 0.19], 0.05, 0.05, plain, 'b');
@@ -170,22 +173,32 @@ function chair(k: Kit) {
 
 /** Down the street and round the square, because something was mended that nobody had thought to mention was broken. */
 function bunting(k: Kit) {
-  for (const [z, l, r, y] of [[13.8, 0.3, 6.4, 5.4], [18.4, 1.2, 6.3, 5.9], [22.6, 1.2, 6.4, 5.6], [27.4, 1.2, 6.4, 6]]) k.strip([l - 0.4, y, z], [r + 0.4, y - 0.3, z + 0.8], 0.5, 'bunting', 0.5, 5);
-  for (const [a, b] of [[[0.2, 7.1, 0.4], [12.2, 5.2, 7.2]], [[-0.4, 7.1, 0.2], [-8.5, 6, -7.6]], [[0, 7.1, -0.4], [6.3, 5.2, -12.6]], [[-0.2, 7.1, 0.4], [-9, 5.8, 11]]] as [P, P][]) k.strip(a, b, 1.1, 'bunting', 0.55, 8);
+  // Every end is on something that stands there: a wall, a gutter, the fountain's lid.
+  for (const [a, b] of [
+    [[-0.1, 5.2, 15.7], [7.35, 4.35, 14.57]], [[0.8, 5.9, 18.4], [7, 5.5, 19.16]], [[0.94, 5.6, 22.6], [6.95, 5.3, 23.4]], [[0.6, 6, 25.3], [7.2, 5.4, 26]],
+  ] as [P, P][]) k.strip(a, b, 0.5, 'bunting', 0.5, 5);
+  for (const [a, b] of [
+    [[0.26, 7.1, 0.2], [12.3, 3.8, 6.6]], [[-0.4, 7.1, 0.2], [-9.05, 6, -7.6]], [[0, 7.1, -0.4], [5.95, 5.2, -12.6]], [[-0.2, 7.1, 0.4], [-8.96, 5.4, 10.6]],
+  ] as [P, P][]) k.strip(a, b, 1.1, 'bunting', 0.55, 8);
 }
 
-/** Madder was asked for awnings. There was cloth left over. */
+/** Madder was asked for awnings. There was cloth left over. Each corner is [the cloth's, what it is tied to]. */
 function sails(k: Kit) {
   const { m } = k,
-    sail = (a: P, b: P, c: P, d: P, color: number) => {
-      const mid: P = [(a[0] + b[0] + c[0] + d[0]) / 4, (a[1] + b[1] + c[1] + d[1]) / 4 - 0.55, (a[2] + b[2] + c[2] + d[2]) / 4],
+    line: Coat = { tex: 'rope', tint: tint.rope, solid: false, cell: 9 },
+    sail = (color: number, ...ends: [P, P][]) => {
+      const c = ends.map((e) => e[0]),
+        mid = [0, 1, 2].map((i) => (c[0][i] + c[1][i] + c[2][i] + c[3][i]) / 4 - (i === 1 ? 0.55 : 0)) as P,
         dye: Coat = { tex: 'cloth', double: true, tint: color, solid: 'drum', uv: 2, cell: 3 };
-      for (const [p, q] of [[a, b], [b, c], [c, d], [d, a]]) m.tri(p, q, mid, dye);
+      ends.forEach(([p, to], i) => {
+        m.tri(p, c[(i + 1) % 4], mid, dye);
+        m.bar(p, to, 0.03, line, 4);
+      });
     };
-  sail([0.6, 7.4, 21.6], [7, 6.7, 20.9], [7, 7.5, 16.6], [0.6, 6.8, 17.2], 0xc8452e);
-  sail([0.6, 6.9, 26.8], [7, 7.6, 26.2], [7, 6.8, 22.6], [0.6, 7.3, 22.9], 0x2f8f83);
-  sail([-16.4, 6.9, 14.6], [-11.2, 6.2, 14.9], [-11.2, 7, 10.4], [-16.4, 6.4, 10.2], 0xe0a52c);
-  sail([-3.4, 6.2, -18.2], [-3.2, 7, -23.2], [-7.8, 6.3, -23.4], [-7.9, 7.1, -18.4], 0x7a4f9a);
+  sail(0xc8452e, [[0.6, 7.4, 21.6], [-0.09, 6.5, 21.6]], [[7, 6.7, 20.9], [7.05, 6.86, 20.7]], [[7, 7.5, 16.6], [8.7, 5.1, 16.9]], [[0.6, 6.8, 17.2], [0.2, 6.3, 17.2]]);
+  sail(0x2f8f83, [[0.6, 6.9, 26.8], [0.15, 6.4, 25.55]], [[7, 7.6, 26.2], [6.3, 6.85, 25.2]], [[7, 6.8, 22.6], [7.4, 6.8, 22.6]], [[0.6, 7.3, 22.9], [-0.1, 6.4, 22.9]]);
+  sail(0xe0a52c, [[-16.4, 6.9, 14.6], [-17.95, 6.7, 15.33]], [[-11.2, 6.2, 14.9], [-11, 4.2, 12]], [[-11.2, 7, 10.4], [-11.27, 6, 9.6]], [[-16.4, 6.4, 10.2], [-16.45, 5.95, 9.85]]);
+  sail(0x7a4f9a, [[-3.4, 6.2, -18.2], [-3.47, 6.2, -18.85]], [[-3.2, 7, -23.2], [-3.4, 7, -23.2]], [[-7.8, 6.3, -23.4], [-7.8, 6.3, -22.9]], [[-7.9, 7.1, -18.4], [-7.9, 7.1, -18.6]]);
 }
 
 /** Eight round birds have moved in on the thimble. Straw, string, and a page of somebody's hymn book. */
@@ -221,7 +234,7 @@ function packed(k: Kit) {
   for (const [x, z, yaw] of [[-17.2, 9.4, 1.2], [-16.4, 15.4, 2], [-15.1, 10.1, 0.6], [-17.8, 16.2, 2.6]]) m.at(x, 0, z, yaw, () => chair(k));
   for (const [x, z, s] of [[-18.3, 9.9, 0.9], [-18.4, 14.9, 1], [-16.1, 8.7, 0.6]]) k.crate(x, 0, z, s);
   k.sack(-15.4, 0, 16.3, 0.7);
-  k.boots(-16.5, 0.42, 15.4, 2);
+  k.boots(-16.5, 0.38, 15.4, 2);
   k.pot(-17.5, 0, 8.6, 0.5, 0.2);
   // Rolled bedding, and a clock on top of it, going.
   m.bar([-16.4, 0.3, 17.2], [-14.6, 0.3, 17.6], 0.3, { tex: 'cloth', double: true, tint: 0x9a5a44, solid: 'cloth', cell: 9 }, 8);

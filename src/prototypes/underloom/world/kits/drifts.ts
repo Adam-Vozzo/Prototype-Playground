@@ -373,7 +373,7 @@ export function footbridge(m: Mason, a: P, b: P, o: { sag?: number; w?: number }
 export function nook(m: Mason, r: Kit | null, x: number, y: number, z: number, kind: 'wool' | 'camp' | 'scrap' | 'burrs', o: { s?: number; yaw?: number } = {}) {
   const s = o.s ?? 3,
     c = chance(m, x, y, z, 51);
-  m.at(x, y, z, o.yaw ?? 0, () => {
+  m.hand(x, y, z, o.yaw ?? 0, () => {
     if (kind === 'wool') {
       bale(m, -s * 0.18, 0, 0, s * 0.5, s * 0.3, s * 0.36, { cap: true });
       bale(m, s * 0.26, 0, s * 0.16, s * 0.3, s * 0.2, s * 0.24, { tint: 0xe6e0e4, yaw: 0.6 });

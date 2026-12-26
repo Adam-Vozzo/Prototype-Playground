@@ -15,7 +15,11 @@ export function streets(k: Kit) {
   dryingHouse(k);
   yard(k);
   overhead(k);
+  redLine(k);
 }
+
+/** What the town paints its walls with: whatever was left over from the dyeing, and a great deal of lime. */
+export const wash = { cream: 0xead6b2, rose: 0xd8a192, sage: 0xb4bd98, ochre: 0xe0b574, blue: 0xa4b0c0, plum: 0xa890ac };
 
 /** Rows of [z, left, right, worn]: the street wanders, because the houses were here first. `worn` is where feet go. */
 const way: [number, number, number, number][] = [
@@ -37,8 +41,8 @@ const way: [number, number, number, number][] = [
 function paving(k: Kit) {
   const { m } = k,
     y = 0.05,
-    setts: Coat = { tex: 'sv-setts', tint: 0xa3937a, solid: 'stone', cell: 1.7 },
-    slab: Coat = { tex: 'slab', tint: 0xb09f82, solid: 'stone', cell: 1.7 },
+    setts: Coat = { tex: 'sv-setts', tint: 0xc8b0b4, solid: 'stone', cell: 2 },
+    slab: Coat = { tex: 'slab', tint: 0xd8c0b8, solid: 'stone', cell: 2 },
     kerb: Coat = { tex: 'stone', tint: tint.pale, solid: 'stone', cell: 9 };
   for (let i = 1; i < way.length; i++) {
     const [s, l0, r0, c0] = way[i - 1],
@@ -136,7 +140,7 @@ function arch(k: Kit) {
   });
   k.crate(-19.3, 0, 18.3, 0.95);
   k.crate(-18.4, 0, 18.7, 0.8);
-  k.crate(-19.2, 0.95, 18.3, 0.7);
+  k.crate(-19.2, 0.76, 18.3, 0.7);
   k.barrel(-19.2, 0, 7.2, 1.05, 0.4);
   k.sack(-19.4, 0, 6.3, 0.6);
   k.sack(-18.8, 0, 5.7, 0.5);
@@ -146,7 +150,7 @@ function eastRow(k: Kit) {
   const { m } = k;
   // The tall one by the arch is being mended, slowly, by people who like the view from the scaffold.
   k.house({
-    x: 11.1, z: 22.5, yaw: east, w: 6, d: 5.6, floors: [2.9, 2.8], jetty: 0.7, color: tint.ochre, upper: tint.lime, lean: [1.2, -1.4],
+    x: 11.1, z: 22.5, yaw: east, w: 6, d: 5.6, floors: [2.9, 2.8], jetty: 0.7, color: wash.ochre, upper: wash.cream, lean: [1, -0.8], crook: [[-0.05, 0], [0.06, 0.05]], splay: true,
     roof: { kind: 'z', rise: 3.2, sag: 0.12, coat: { tex: 'shingle', tint: 0x7d9a86, solid: 'stone' } },
     face: (f, side, w) => {
       if (side === 's' && !f) {
@@ -161,6 +165,12 @@ function eastRow(k: Kit) {
         if (!f) k.pipe(w / 2 - 0.4, 5.4);
       }
       if (side === 'w' && f) k.window(0.6, 1.1, 0.8, 1.05, 'dark');
+      // Its south end is what one meets coming up from the stern.
+      if (side === 'e' && !f) {
+        k.mural(-0.9, 0.8, 1.15, 'mflowers', wash.cream);
+        k.window(1.4, 1, 0.9, 1.2, 'lit', { shutters: true, hood: true });
+      }
+      if (side === 'e' && f) k.quilt(0.4, 2.3, 1.5, 1.7, 0xa9b8c8);
     },
     gable: (side) => k.porthole(0, 1.15, side === 's' ? 0.55 : 0.42),
   });
@@ -180,7 +190,7 @@ function eastRow(k: Kit) {
   k.crate(7.35, 0, 24.9, 0.95);
 
   k.house({
-    x: 11, z: 16.5, yaw: east, w: 5.7, d: 5.4, floors: [3, 1.45], jetty: 0.5, color: tint.rose, upper: 0xc4a888, lean: [-1.5, 1.1],
+    x: 11, z: 16.5, yaw: east, w: 5.7, d: 5.4, floors: [3, 1.45], jetty: 0.5, color: wash.rose, upper: wash.cream, lean: [-0.8, 0.6], crook: [[0.05, 0.02], [-0.07, 0.06]],
     roof: { kind: 'x', rise: 2.3, coat: { tex: 'shingle', tint: 0x7fa894, solid: 'metal' } },
     face: (f, side) => {
       if (side === 's' && !f) {
@@ -214,7 +224,7 @@ function chimney(k: Kit, h: number) {
   m.box(0, -1.2, 0, 0.8, h + 0.4, 0.7, { tex: 'stone', tint: 0xa07a62, uv: 1.3, cell: 9, foot: 0.3 }, 'b');
   m.box(0, h - 0.8, 0, 0.96, 0.14, 0.86, { tex: 'slab', tint: tint.pale, cell: 9 });
   for (const x of [-0.2, 0.2]) m.lathe(
-    x, h - 0.66, 0, [[0, 0.13], [0.42, 0.1], [0.46, 0.14]], 6, { tex: 'plaster', tint: tint.rust, solid: false, cell: 9 }
+    x, h - 0.66, 0, [[0, 0.13], [0.42, 0.1], [0.46, 0.14]], 6, { tex: 'sv-wash', tint: tint.rust, solid: false, cell: 9 }
   );
   k.flues.push(m.world(0, h, 0));
 }
@@ -222,8 +232,8 @@ function chimney(k: Kit, h: number) {
 function westRow(k: Kit) {
   const { m } = k;
   k.house({
-    x: -3.4, z: 20.4, yaw: west, w: 9.6, d: 6.6, floors: [3.1, 2.8], jetty: 0.8, color: 0xb39d7c, upper: 0xcab795, tex: ['plaster', 'plaster'], lean: [1.4, 0.7],
-    roof: { kind: 'x', rise: 2.9, sag: 0.26, coat: { tex: 'shingle', tint: 0xa8684c, solid: 'stone' } },
+    x: -3.4, z: 20.4, yaw: west, w: 9.6, d: 6.6, floors: [3.1, 2.8], jetty: 0.8, color: wash.sage, upper: wash.cream, lean: [0.8, 0.4], crook: [[0.03, 0.01], [-0.06, 0.05]], splay: true,
+    roof: { kind: 'x', rise: 2.9, sag: 0.4, coat: { tex: 'shingle', tint: 0xa8705c, solid: 'stone' } },
     face: (f, side) => {
       if (side === 's' && !f) {
         k.door(-3.4, 'door');
@@ -244,7 +254,13 @@ function westRow(k: Kit) {
       );
       if (side === 'n' && !f) k.door(1.9, 'door');
       if (side === 'e' && !f) k.window(0.6, 1, 1, 1.3, 'home', { shutters: true });
+      if (side === 'e' && !f) k.mural(-1.7, 0.78, 1, 'mflowers', wash.cream);
       if (side === 'e' && f) k.window(-1.2, 0.8, 0.9, 1.25, 'lit', { shutters: true });
+      if (side === 'e' && f) k.quilt(1.5, 2.2, 1.5, 1.6, 0xc9b8d0);
+      if (side === 'w' && !f) {
+        k.mural(-0.5, 1, 1.1, 'mneedle', wash.cream);
+        woodpile(k, 2, 1.8);
+      }
       if (side === 'w' && f) k.window(0.4, 0.8, 1, 1.25, 'dark', { shutters: true });
     },
     gable: (side) => k.window(side === 'e' ? 0.3 : -0.2, 0.6, 0.8, 0.95, side === 'e' ? 'lit' : 'dark'),
@@ -252,7 +268,7 @@ function westRow(k: Kit) {
   m.at(-5, 7.8, 22.6, 0, () => chimney(k, 2));
   m.at(-5.1, 8, 17.4, 0, () => chimney(k, 1.7));
   // Dormer on the yard side that has always been open.
-  k.house({ x: -5.6, y: 6.3, z: 20, yaw: -west, w: 1.6, d: 1.7, floors: [1.35], color: tint.rose, plinth: 0, lean: [0, 2], roof: { kind: 'z', rise: 0.8, eave: 0.3, sag: 0.02 }, face: (_f, s) => s === 's' && k.window(0, 0.25, 0.8, 0.9, 'reader') });
+  k.house({ x: -5.6, y: 6.3, z: 20, yaw: -west, w: 1.6, d: 1.7, floors: [1.35], color: wash.rose, plinth: 0, lean: [0, 2], roof: { kind: 'z', rise: 0.8, eave: 0.3, sag: 0.02 }, face: (_f, s) => s === 's' && k.window(0, 0.25, 0.8, 0.9, 'reader') });
   // Street furniture on this side.
   k.bench(0.75, 0.05, 20.2, 1.9, west);
   k.barrel(0.7, 0, 24.9, 0.95, 0.38);
@@ -261,9 +277,10 @@ function westRow(k: Kit) {
   k.boots(0.55, 0.05, 23.5, 1.4);
   k.tufts([0.3, 0, 15.8], [0.3, 0, 17.6], 3, 0.35);
 
+  // The first house one meets. Its blind side is to the gate, so somebody has painted on it where to go; its long side is the alley.
   k.house({
-    x: -13.3, z: 8.2, yaw: west, w: 6.4, d: 8.4, floors: [3, 1.4], jetty: 0.5, color: 0xa8977a, upper: tint.lime, lean: [0.9, -1.2],
-    roof: { kind: 'z', rise: 2.7, sag: 0.2, coat: { tex: 'shingle', tint: 0x9a6a50, solid: 'metal' } },
+    x: -13.3, z: 8.2, yaw: west, w: 6.4, d: 8.4, floors: [3, 1.7], jetty: 0.5, color: wash.rose, upper: wash.cream, lean: [0.6, -0.5], crook: [[0.05, 0.02], [-0.11, 0.04]], splay: true,
+    roof: { kind: 'z', rise: 2.9, sag: 0.34, eave: 0.75, coat: { tex: 'shingle', tint: 0x9a6a62, solid: 'metal' } },
     face: (f, side) => {
       if (side === 's' && !f) {
         k.door(-1.6, 'doorlit', { porch: true });
@@ -272,23 +289,48 @@ function westRow(k: Kit) {
       if (side === 's' && f) k.sign(-2.5, 0.2, 'three', 1.3);
       if (side === 'w' && !f) {
         // The passage from the street to the yard runs along this wall.
-        k.window(1.8, 1, 0.95, 1.25, 'reader', { shutters: true });
-        k.door(-1.4, 'door');
-        k.wallLamp(0.3, 2.55, { radius: 7.5, power: 0.95 });
-        k.pipe(3.6, 4.2);
+        woodpile(k, -3.05, 1.5);
+        k.window(1.8, 1, 0.95, 1.25, 'reader', { shutters: true, box: true });
+        k.door(-1.2, 'door', { porch: true });
+        k.wallLamp(0.55, 2.35, { radius: 8, power: 1.1 });
+        k.pipe(3.4, 4.2);
+      }
+      if (side === 'w' && f) {
+        for (const x of [-2.7, -0.4]) k.window(x, 0.42, 0.8, 0.85, x < -1 ? 'lit' : 'home');
+        k.quilt(2.2, 1.45, 1.9, 1.75, 0xb7a6cc);
       }
       if (side === 'e' && !f) {
         k.window(-1.6, 1, 0.95, 1.2, 'dark', { shutters: true });
         k.pipe(1.2, 4.1);
-        k.pipe(1.6, 4.1, 0.14, false);
       }
-      if (side === 'n' && !f) k.window(0, 1, 1, 1.25, 'lit', { shutters: true, box: true });
+      if (side === 'n' && !f) {
+        k.mural(1.45, 0.82, 1.8, 'mkettle', wash.cream);
+        k.window(-2, 1, 0.9, 1.2, 'lit', { shutters: true, box: true });
+      }
+      if (side === 'n' && f) for (const x of [-1.7, 0.9]) k.window(x, 0.42, 0.8, 0.85, x < 0 ? 'lit' : 'dark');
     },
-    gable: (side) => (side === 's' ? k.porthole(0, 1.05, 0.62) : k.window(0, 0.7, 0.7, 0.8, 'dark')),
+    gable: (side) => (side === 's' ? k.porthole(0, 1.05, 0.62) : k.window(0, 0.7, 0.7, 0.8, 'home')),
   });
-  m.at(-15, 5.5, 9.6, 0, () => chimney(k, 2.2));
+  m.at(-15, 5.9, 9.6, 0, () => chimney(k, 2.2));
   k.barrel(-8.1, 0, 11.6, 0.9, 0.36);
   k.sack(-8, 0, 5.3, 0.55);
+}
+
+/** Split logs under a bit of roof, against a wall: x along it, `w` long. */
+function woodpile(k: Kit, x: number, w: number) {
+  const { m } = k,
+    c: Coat = { ...trim, tint: 0x8a6650, cell: 9 };
+  // Only the ends show. Behind them it is dark.
+  m.box(x, 0, 0.24, w - 0.06, 1.12, 0.44, { ...c, tint: 0x5a4238 }, 'nb');
+  for (let j = 0; j < 4; j++) for (let i = 0; i < Math.round(w / 0.3) - (j % 2); i++) {
+    const q = x - w / 2 + 0.17 + i * 0.3 + (j % 2) * 0.15,
+      z = 0.49 + ((i * 3 + j) % 4) * 0.02;
+    m.poly(Array.from({ length: 6 }, (_, n): P => [q + Math.cos(n * 1.047 + i) * 0.15, 0.15 + j * 0.27 + Math.sin(n * 1.047 + i) * 0.15, z]), { ...c, tint: (i + j) % 3 ? 0xb08a68 : 0xd0aa80 });
+  }
+  m.clip(x, 0, 0.3, w, 1.2, 0.56, 'wood');
+  for (const s of [-1, 1]) k.beam([x + (s * w) / 2, 0, 0.62], [x + (s * w) / 2, 1.5, 0.62], 0.09, 0.09, trim, 'b');
+  m.quad([x - w / 2 - 0.15, 1.42, 0.8], [x + w / 2 + 0.15, 1.42, 0.8], [x + w / 2 + 0.15, 1.85, 0], [x - w / 2 - 0.15, 1.85, 0], { tex: 'shingle', tint: 0xa88474, solid: 'wood', cell: 9 });
+  m.quad([x + w / 2 + 0.15, 1.36, 0.8], [x - w / 2 - 0.15, 1.36, 0.8], [x - w / 2 - 0.15, 1.79, 0], [x + w / 2 + 0.15, 1.79, 0], trim);
 }
 
 /** Five storeys of other people's sheets. The tallest thing on this side, with a gallery all the way round. */
@@ -298,8 +340,8 @@ function dryingHouse(k: Kit) {
   k.house({
     x: 11.3, z: -14.4, yaw: east, w: 10.4, d: 6.4, floors: [
       4.6, 2.9, 2.6
-    ], jetty: 0.55, color: 0xa28f72, upper: 0xb59c7c, tex: ['plaster', 'plaster', 'plank'], lean: [0.8, 1.2],
-    roof: { kind: 'x', rise: 3, sag: 0.3 },
+    ], jetty: 0.55, color: wash.blue, upper: wash.cream, tex: ['sv-wash', 'sv-wash', 'plank'], lean: [0.8, 1], crook: [[0, 0], [0.04, 0.02], [-0.05, 0.03]],
+    roof: { kind: 'x', rise: 3, sag: 0.45 },
     face: (f, side, w) => {
       if (side === 's' && !f) {
         k.door(-0.4, 'door', { w: 2.4, h: 2.9, step: false });
@@ -378,7 +420,7 @@ export const hutch: P = [-18, 0, 21.4];
 /** Behind the west houses: washing, beds of moss, the Eye. */
 function yard(k: Kit) {
   const { m } = k;
-  const setts: Coat = { tex: 'sv-setts', tint: 0x94856c, solid: 'stone', cell: 2 },
+  const setts: Coat = { tex: 'sv-setts', tint: 0xbea6ac, solid: 'stone', cell: 2 },
     // Laid along the alley, so the worn part runs from the street to the Eye.
     lay = (a: P, b: P, c: P, d: P) => m.quad(
       a, b, c, d, setts, [a, b, c, d].map(([x, , z]): [number, number] => [(z - 13.4) / 6.4 + 0.5, x / 3.2])
@@ -419,7 +461,7 @@ function yard(k: Kit) {
     ), () => m.lathe(0, 0, 0, [[0, 0.3], [0.05, 0.27]], 9, { tex: 'iron', tint: 0x1c1512, solid: false, cell: 9 }));
   }));
   k.crate(-8.1, 0, 23.2, 0.95);
-  k.crate(-8.2, 0.95, 23.1, 0.7);
+  k.crate(-8.2, 0.76, 23.1, 0.7);
   k.barrel(-7.4, 0, 18.4, 0.95);
   k.bench(-9.6, 0, 12.4, 1.6, 0);
   k.tufts([-half(24) + 0.6, 0, 24], [-half(14) + 0.7, 0, 14], 8, 0.5);
@@ -427,18 +469,31 @@ function yard(k: Kit) {
   k.lampPost(-7.9, 0, 15.8, -2.2, { radius: 9 });
 }
 
-/** Everything strung across the gap between the rows. */
+/** Everything strung across the gap between the rows. Whatever hangs up here hangs from something: a wall, a rail, or a mast with its foot on a roof. */
 function overhead(k: Kit) {
-  k.washing([0.9, 6.6, 18.4], [7.9, 6.2, 17.6], 0.7, ['shirt', 'sheet', '', 'socks', 'rustshirt', 'towel']);
-  k.strip([0.9, 5.3, 23.6], [6.3, 5.6, 22.8], 0.5, 'bunting', 0.55, 3);
-  k.festoon([0.8, 5.4, 15.6], [8.3, 4.5, 13.9], 0.75, 9, 0.85);
-  k.festoon([7.4, 4.6, -7.9], [-2.5, 4.4, -11.2], 0.8, 10, 0.9);
-  k.strip([7.4, 6, 14.6], [-8.4, 5.6, 6.4], 0.9, 'bunting', 0.6, 7);
-  const wireCoat: Coat = { tex: 'iron', tint: 0x2f2820, cell: 9, solid: false };
-  for (const [a, b, s] of [
-    [[4.2, 7.6, 25], [-9.6, 14.6, -15], 2.2],
-    [[-9.6, 14.2, -15.6], [7, 12, -10], 1.2],
-    [[11, 9.2, 22], [11.2, 12.8, -9], 1.6],
-  ] as [P, P, number][])
-    k.cord(a, b, s, 0.035, wireCoat);
+  const { m } = k,
+    mast = (x: number, y: number, z: number, h: number) => {
+      m.bar([x, y - 0.6, z], [x, y + h, z], 0.08, { ...oak, tint: 0x7d6a50, cell: 9 }, 5, 0.06);
+      for (const s of [-1, 1]) k.beam([x + s * 0.55, y - 0.35, z], [x, y + h * 0.45, z], 0.07, 0.07, trim, 'tb');
+    };
+  mast(8.8, 5.2, 17.6, 1.5);
+  k.washing([0.8, 5.6, 18.4], [8.8, 6.6, 17.6], 0.6, ['shirt', 'sheet', '', 'socks', 'rustshirt', 'towel']);
+  k.festoon([0.8, 5.3, 15.75], [7.85, 4.3, 13.8], 0.75, 9, 0.85);
+  k.festoon([5.95, 5.6, -7.75], [-2.55, 5.9, -11.05], 0.9, 9, 0.9);
+  // The long line for people with a crook: ridge to thimble, and a ring let down from each of its knots.
+  mast(8.4, 8.8, 22.5, 3.6);
+  const line: P[] = [[8.4, 12.3, 22.5], [3.6, 12, 20], [1.5, 14, 6], [-3.5, 15, -8.5], [-9.7, 15.7, -15.6]];
+  for (let i = 1; i < line.length; i++) {
+    k.cord(line[i - 1], line[i], 0.25, 0.035, { tex: 'rope', tint: tint.rope, cell: 9 });
+    if (i < line.length - 1) m.bar(line[i], [line[i][0], line[i][1] - 0.4, line[i][2]], 0.03, { tex: 'rope', tint: tint.rope, solid: false, cell: 9 }, 4);
+  }
+}
+
+/** The red line: from the gate, over the alley, past the post with the arms, to Oakum's. Anybody who comes in tired looks up and follows it, and nobody has to be asked. */
+export const LINE: P[] = [[-20.3, 4.75, 12.3], [-9.3, 4.1, 12.7], [-0.9, 4.05, 11.6], [5.6, 3.35, 3.15]];
+function redLine(k: Kit) {
+  const [, b] = LINE;
+  k.beam([-9.4, 3.6, 11.1], [b[0], b[1] + 0.1, b[2] + 0.1], 0.11, 0.11, trim);
+  k.beam([-9.4, 2.7, 11.3], [-9.33, 3.8, 12.1], 0.08, 0.08, trim, 'tb');
+  for (let i = 1; i < LINE.length; i++) k.pennants(LINE[i - 1], LINE[i], [0.7, 0.5, 0.8][i - 1], 0.7);
 }

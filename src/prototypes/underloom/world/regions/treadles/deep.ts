@@ -27,6 +27,9 @@ const shapes: Shapes = {
     block(-17.4, -17.4, -12, -4, 20, 'nw');
     c.ledge(m, -13.5, 20, -15.7, 3, 2, 3.4, stone, { top: slabs, under: false, open: 'n' });
     block(-17.4, -4, -10, 7, 16, 'w');
+    // At low water the four-metre riser is still too high to pull over.
+    // A half step of the same stone, bedded against the west wall below the lamp.
+    c.ledge(m, -15.2, 16, -2.5, 4.4, 2.4, 3, stone, { top: slabs, under: false, open: 'nw' });
     block(-17.4, 7, -6, 17.4, 12, 'sw');
     block(8, 8, 17.4, 17.4, 8, 'es');
     block(11, 3, 17.4, 8, 4, 'e');

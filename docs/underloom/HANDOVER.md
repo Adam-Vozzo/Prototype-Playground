@@ -60,9 +60,9 @@ It is the reviewer's judgement, and the last lead's, that the premise, the writi
 
 ## How to work now
 
-The owner asked for fewer agents and more intention. Twenty at once were good at breadth: 156 rooms in two days. They were bad at what's needed now: everybody finished things, nobody looked at the whole, and a crowded machine made every look slow.
+The owner asked for fewer agents and more intention, and on the evening of 26 December for many again, with their quality held: one region and one checkout each, a stop after the first room and after every phrase, the lead looks at every picture before the next, and somebody who built none of it judges. What follows still explains why the stops matter. Twenty at once were good at breadth: 156 rooms in two days. They were bad at what's needed now: everybody finished things, nobody looked at the whole, and a crowded machine made every look slow.
 
-- **Two or three at a time, one phrase of rooms at a time**, until it sings. Then the next.
+- **One phrase of rooms at a time in a region**, until it sings. Then the next.
 - **You are the director**: play it, choose, say no, show the owner. Don't hand out what you haven't looked at yourself.
 - Four helpers are ready in `.claude/agents/`: `underloom-composer` (a room or a phrase, from standing to singing), `underloom-critic` (judges, never builds), `underloom-walker` (makes ways go, never redesigns), `underloom-creature` (one animal at a time). In a tool that doesn't read that folder, paste the file as the task. The stronger model for what a player sees, feels or is led by; a lighter one for walking, checking, and work with a clear right answer.
 - Give a helper the goal, the pages to read and the files it owns. Nobody signs off their own work. Read what they made and look at the pictures before you believe the report.

@@ -2,8 +2,7 @@ import * as T from 'three';
 import type { Entity, Game } from '../game/types';
 import type { Tuned } from '../game/tuning';
 import { focusOf } from '../game/registry';
-import { sizeOf } from '../ui/prefs';
-import { clamp, damp, flat, headingOf, STAND, toward, turnTo, UP } from './me';
+import { clamp, damp, flat, headingOf, SIZE, STAND, toward, turnTo, UP } from './me';
 
 export interface Rigging {
   yaw: number;
@@ -222,7 +221,7 @@ export function makeCamera(game: Game): Rigging {
       r.pitch = REST;
       at.copy(p.pos);
       level = p.pos.y;
-      boom = (g.tuning as Tuned).camera.back * sizeOf(g.save.settings);
+      boom = (g.tuning as Tuned).camera.back * SIZE;
       home = null;
       fall = lock = grip = aim = talk = show = dread = hang = lying = lead = cramped = flung = scale = hold = 0;
       offWall = stooped = 9;
@@ -235,7 +234,7 @@ export function makeCamera(game: Game): Rigging {
     },
     update(dt, g, shake) {
       const p = g.player,
-        size = sizeOf(g.save.settings),
+        size = SIZE,
         c = sized((g.tuning as Tuned).camera, size),
         i = g.input,
         speed = flat(p.vel),
@@ -396,7 +395,7 @@ export function makeCamera(game: Game): Rigging {
       const across = (p.vel.x * right.x + p.vel.z * right.z) * (1 - aim) * (1 - near) * (1 - scale);
       lead += (clamp(across * 0.22, -1.8, 1.8) - lead) * damp(3, dt);
       chest.copy(p.pos);
-      chest.y += Math.max(0.35, (p.height - 0.35) * size);
+      chest.y += Math.max(0.35, p.height - 0.28);
       let up = (p.crouch ? c.up * 0.72 : c.up) * (1 - show * (p.move === 'sit' ? 0.55 : 0.12));
       /* going under something: down with them, and up again once it is through as well */
       stooped = p.height < STAND - 0.1 ? 0 : stooped + dt;

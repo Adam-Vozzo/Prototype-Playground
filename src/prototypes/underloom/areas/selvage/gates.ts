@@ -8,7 +8,7 @@ import { oak, tint, trim, type Kit } from './kit';
 const iron: Coat = { tex: 'iron', tint: 0x5a5148, solid: false, cell: 9 };
 /** A scroll of ironwork, uncurling from its own middle. */
 function curl(k: Kit, x: number, y: number, z: number, r: number, from: number, turns: number, w = 0.055) {
-  const n = Math.ceil(Math.abs(turns) * 9),
+  const n = Math.ceil(Math.abs(turns) * 8),
     p = (i: number): P => {
       const t = i / n,
         a = from + turns * 2 * Math.PI * t,
@@ -25,7 +25,7 @@ function scroll(k: Kit, x: number, y: number, z: number, r: number, turns: numbe
 /** An iron hoop, flat to the gate. */
 function hoop(k: Kit, x: number, y: number, a: number, b: number, n: number, w: number) {
   const p = (i: number): P => [x + Math.cos((i / n) * 2 * Math.PI) * a, y + Math.sin((i / n) * 2 * Math.PI) * b, 0];
-  for (let i = 0; i < n; i++) k.m.bar(p(i), p(i + 1), w, iron, w > 0.06 ? 5 : 3);
+  tube(k.m, Array.from({ length: n + 1 }, (_, i) => p(i)), w, iron, { n: w > 0.06 ? 5 : 3 });
 }
 
 export const GATE = { x: 2, z: -30, w: 5, h: 5 };
@@ -153,7 +153,7 @@ function watchBox(k: Kit) {
       for (let i = 0; i < w * 3; i++)
         m.lathe(
           x - w / 2 + 0.2 + i * 0.32, y + 0.05, -0.42, [[0, 0.07], [k.pick(0.1, 0.24), 0.08], [0.27, 0.04]], 6,
-          { tex: 'plaster', tint: [0x8fa08e, 0xb0805c, 0xc7b48c][i % 3], solid: false, cell: 9 }
+          { tex: 'sv-wash', tint: [0x8fa08e, 0xb0805c, 0xc7b48c][i % 3], solid: false, cell: 9 }
         );
     }
   });
@@ -201,8 +201,8 @@ export function shaftGate(k: Kit, r: ShapeKit) {
     k.halo(0, 1.8, -2.4, 0x7fae74, 5, 0.5, 0.02);
     k.halo(0.2, 2.9, 0, 0x7fae74, 3.2, 0.24, 0.02);
     // Turned by hand: a mist's box doesn't turn with the frame.
-    r.mist(0, 0, -2.6, 3.8, 3.6, 3.5, 0x9fc48c, 0.16);
-    r.mist(0, 0, 2.4, 5.4, 1.5, 5, 0x8fb27e, 0.06);
+    // One, half in and half out: the air of the whole town is the other, and there is room for two.
+    r.mist(0, 0, -0.2, 4.6, 3.2, 8.6, 0x9fc48c, 0.1);
   });
   // Someone sits with it. The chair faces the bars, and there is a bowl.
   m.at(-5.6, 0, -8.4, -Math.PI / 2, () => {
@@ -212,6 +212,6 @@ export function shaftGate(k: Kit, r: ShapeKit) {
     for (const a of [-1, 1]) for (const b of [-1, 1]) k.beam(
       [a * 0.2, 0, b * 0.2], [a * 0.2, 0.42, b * 0.2], 0.06, 0.06, trim, 'tb'
     );
-    m.lathe(0.55, 0, 0.1, [[0, 0.06], [0.1, 0.09]], 7, { tex: 'plaster', tint: 0xb07a58, solid: false, cell: 9 }, false);
+    m.lathe(0.55, 0, 0.1, [[0, 0.06], [0.1, 0.09]], 7, { tex: 'sv-wash', tint: 0xb07a58, solid: false, cell: 9 }, false);
   });
 }

@@ -213,13 +213,23 @@ const foot = [(d) => d.find([d.w.here.p(18.5, 22, -7.5)], 'the foot of the stair
 
 export default {
   'cards.canyon': {
-    'ca-1>ca-2': [...over, on('ca-2'), 'ca-2'],
+    // The lint is across the canyon, already beyond the two sheets.
+    'ca-1>ca-2': [(d) => d.at.x < -24 ? d.go(over) : true, on('ca-2'), 'ca-2'],
     'ca-1>ca-7': [...over, on('ca-7'), 'ca-7'],
   },
   // Down the round stair to its foot: what is under it can't be jumped on.
   'cards.index': { 'ca-4>ca-2': foot, 'ca-16>ca-2': foot },
   'cards.press': { '>ca-9': [open('ca-9', [-14, 14, -22.7], [-16, 15.4, -22.7]), 'ca-9'] },
-  'cards.blanks': { '>ca-11': [open('ca-11', [-16, 2, -0.7], [-18, 3.4, -0.7]), 'ca-11'] },
+  'cards.stormdoor': {
+    // Between the tallest stack and the wall behind it.
+    '>ca-lint-2': [[1, 0, -14.4], walls([-3, 0, -14.4], 0, 11, [-3, 11, -12])],
+    'ca-15>kr-storm': [(d) => d.at.y > 5 ? d.to(1, 0, -8, 'drop') : true, [2, 0, -8], [2, 0, 3], [0.3, 0, 14]],
+  },
+  'cards.blanks': {
+    '>ca-page-blanks': [[-9, 0, 3], [-0.2, 0, 3], [-0.2, 2.4, 5.8], [2.8, 4.8, 7.4], [0, 6.9, 8], [-3, 9, 10.4]],
+    'ca-11>ca-12': [(d) => d.at.y > 6 ? d.to(-3, 0, 3, 'drop') : d.to(-9, 0, 3), [11, 0, 5], [16, 0, 8.3]],
+    '>ca-11': [[11, 0, 5], [-9, 0, 3], [-10.4, 0, -0.7], [-16, 2, -0.7], open('ca-11', [-16, 2, -0.7], [-18, 3.4, -0.7]), 'ca-11'],
+  },
   // By the loose end of the thread: it hangs at the left foot of the door, and has to be in reach.
   'cards.lastcard': { '>ca-17': [open('ca-17', [9.1, 0, 4.5], [9.8, 0.4, 4]), (d) => d.find([d.w.here.p(8.4, 0, 5.3)], 'ca-17'), 'ca-17'] },
   'cards.holes': { 'ca-5>ca-8': [(d) => d.find([d.w.here.p(-11.7, 0, 5)], 'the two sheets'), chimney, on('ca-8'), 'ca-8'] },

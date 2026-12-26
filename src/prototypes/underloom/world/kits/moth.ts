@@ -428,7 +428,7 @@ export function scallop(m: Mason, a: P, b: P, o: { h?: number; tint?: number; ou
 export function nook(m: Mason, r: Kit | null, x: number, y: number, z: number, kind: 'mushrooms' | 'buttons' | 'cases' | 'linen', o: { s?: number; yaw?: number } = {}) {
   const s = o.s ?? 3,
     c = chance(m, x, y, z, 117);
-  m.at(x, y, z, o.yaw ?? 0, () => {
+  m.hand(x, y, z, o.yaw ?? 0, () => {
     if (kind === 'mushrooms') {
       mushroom(m, r, 0, 0, 0, s * 0.5, { h: s * 0.62 });
       mushroom(m, r, s * 0.34, 0, s * 0.16, s * 0.28, { h: s * 0.3 });

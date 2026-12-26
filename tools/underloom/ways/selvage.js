@@ -96,10 +96,46 @@ const rings = (i) => {
   return [[8.4, y, 5.2], ring(11, a, 1), land(11.4, a - 1.7, -3), ring(11, b, 1.2), land(11.4, b - 1.7, 5), ring(9.9, y + h + 1.4, 1.2), land(7, y + h, 0)];
 };
 
+/** Let the walker find its own way, but only as far as this: left to itself it goes over the roofs and gets stuck. */
+const up = (point, what) => (d) => d.find([at(d, ...point)], what);
+const toHut = [[3, 0, 6], [3, 0, half(1)], lift(0), lift(1)];
+const roundStave = [[3, 35, 5.2], [-0.4, 35, 5.2]];
+
 export default {
+  // Up Quillon's stair, out on the balcony, round the buttons to the thimble, over the belt to the seat in the heddle; then its three rings.
+  'selvage.town': {
+    '>se-mooring': [
+      up([-7.6, 5.05, -6.2], 'the head of the stair'),
+      up([-12.6, 5.1, -15.6], "Quillon's floor"),
+      up([-15.6, 7.6, -18.4], 'half way up inside'),
+      up([-7.9, 9.8, -18.4], 'the balcony'),
+      up([-9.2, 11.0, -14.8], 'a button'),
+      up([-11.6, 12.2, -13.6], 'a button'),
+      up([-14.5, 13.5, -13.0], 'a button'),
+      up([-17.1, 14.6, -14.1], 'a button'),
+      up([-16.9, 16.6, -17.4], 'a button on the thimble'),
+      up([-16.5, 17.8, -20.2], 'a button on the thimble'),
+      up([-14.2, 19.0, -21.8], 'a button on the thimble'),
+      up([-12.6, 20.7, -19], 'the thimble'),
+      up([-16.4, 24.3, -42.6], 'the seat in the heddle'),
+      ring(-15.8, 28.6, -43.5), land(-14, 26.7, -44.1), ring(-17.4, 34, -42.3), land(-19.1, 32.2, -41.8), ring(-19.3, 38.4, -45.2), land(-19.7, 34, -46), 'se-mooring',
+    ],
+  },
   'selvage.mooring': {
-    '>ha-moor': [(d) => d.go(d.p.has('ladder')
-      ? [[3, 0, 6], [3, 0, half(1)], lift(0), lift(1), lift(2), lift(3), lift(4), [3, 88, -3.2], [7.3, 88, -3], [7.3, 88, 5], [11, 88, 7], [13, 88, 16.2], 'ha-moor']
-      : [...[0, 1, 2, 3, 4].flatMap(rings), [11, 88, 7], [13, 88, 16.2], 'ha-moor'])],
+    // The harbour-master's hut is two decks up. Go round the south end of the stave.
+    '>se-page-mooring': [
+      (d) => d.go(d.p.has('ladder') ? toHut : [...rings(0), ...rings(1), [7, 35, 5.2]]),
+      ...roundStave, [-0.4, 35, 1.4],
+    ],
+    '>ha-moor': [
+      (d) => {
+        const hut = d.at.y > 34;
+        if (!d.p.has('ladder')) return d.go([...(hut ? [...roundStave].reverse() : [...rings(0), ...rings(1)]), ...[2, 3, 4].flatMap(rings)]);
+        return d.go([...(hut ? [...roundStave].reverse() : toHut), [3, 35, half(3)], lift(2), lift(3), lift(4), [3, 88, -3.2], [7.3, 88, -3], [7.3, 88, 5]]);
+      },
+      [11, 88, 7], [13, 88, 16.2],
+    ],
+    // Off the east side past the nests, then across the foot to the hole.
+    'ha-moor>cr-behind': [[10, 88, 7], [6, 88, 1], [15, 0, 1, 'drop'], [8, 0, 10], [-6, 0, 10]],
   },
 };

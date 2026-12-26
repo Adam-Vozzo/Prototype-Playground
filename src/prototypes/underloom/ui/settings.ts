@@ -7,7 +7,7 @@ import { thePad } from '../game/pads';
 import type { Game } from '../game/types';
 import { choice, slider, toggle } from './fields';
 import { button } from './parts';
-import { ringsShown, sizeOf } from './prefs';
+import { ringsShown } from './prefs';
 import { makeTabs, type PageKeys } from './shelf';
 import { keepStill } from './still';
 
@@ -281,20 +281,6 @@ export function settings(game: Game, refit: () => void): [string, Node[], PageKe
           keep();
         },
       ),
-      choice(
-        'Size of the world',
-        [
-          { value: 1, label: 'As it was' },
-          { value: 0.8, label: 'Bigger' },
-          { value: 0.65, label: 'Biggest' },
-        ],
-        sizeOf(s),
-        (v) => {
-          s.size = v;
-          keep();
-        },
-      ),
-      note('It is you that shrinks. Every jump still reaches as far.'),
       choice('Picture sharpness', [480, 720, 1080].map((n) => ({ value: n, label: n + ' lines' })), s.pixels, (v) => {
         s.pixels = v;
         const c = loom.renderer.domElement;

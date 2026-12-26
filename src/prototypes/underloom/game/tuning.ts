@@ -2,7 +2,7 @@ import type { Knob, Tuning } from './types';
 
 /**
  * Every number that sets how the game feels. The Sampler's workbench edits these live.
- * Starting values come from docs/underloom/research-systems.md (metres, seconds, a 1.4 m hero).
+ * Starting values come from docs/underloom/research-systems.md (metres, seconds), brought down for a hero of 1.08 m.
  */
 export const makeTuning = () =>
   ({
@@ -21,7 +21,7 @@ export const makeTuning = () =>
       buffer: 0.13,
     },
     jump: {
-      speed: 12.2,
+      speed: 10.9, // 1.8 m up, five thirds of their height
       rise: 34, // gravity going up
       fall: 54, // gravity coming down
       hang: 0.55, // gravity factor near the top while jump is held
@@ -29,10 +29,10 @@ export const makeTuning = () =>
       max: 26, // terminal fall
       air: 0, // extra air jumps (notions add to this)
       wall: 8.4, // push off a wall: enough for a chimney four metres wide
-      wallUp: 11.5,
+      wallUp: 10.4,
       skid: 2.5, // slide down a wall
-      again: 10, // speed of an air jump
-      pogo: 12.5,
+      again: 9, // speed of an air jump
+      pogo: 11.4,
       glide: 2.6, // fall speed under the bell
     },
     dash: { speed: 19, time: 0.15, cool: 0.42, slide: 11, slideTime: 0.55 },

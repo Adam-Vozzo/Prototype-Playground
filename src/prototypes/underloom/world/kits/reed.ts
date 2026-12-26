@@ -211,7 +211,7 @@ export function hook(m: Mason, x: number, y: number, z: number, s: number, o: { 
 export function nook(m: Mason, r: Kit | null, x: number, y: number, z: number, kind: 'oiler' | 'ends' | 'gauge', o: { yaw?: number; s?: number } = {}) {
   const s = o.s ?? 1.5,
     c = chance(m, x, y, z, 257);
-  m.at(x, y, z, o.yaw ?? c() * tau, () => {
+  m.hand(x, y, z, o.yaw ?? c() * tau, () => {
     if (kind === 'oiler') {
       for (const [px, pz, q] of [[-s * 0.5, 0, 1], [-s * 0.1, -0.4, 0.7]]) {
         turned(m, px, 0, pz, [[0, 0.2 * q], [0.3 * q, 0.2 * q], [0.42 * q, 0.06 * q], [0.5 * q, 0.05 * q]], 9, { ...iron, uv: 1 });

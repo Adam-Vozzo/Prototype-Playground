@@ -148,7 +148,22 @@ const lives: Lives = {
   },
   async tollroad(r) {
     lay(r, { 'th-page-road': 'page' });
-    r.read('th-board', r.mark('board').at.clone().setY(r.mark('board').at.y + 1.3), { title: 'The Toll Box', sort: 'SHUT', text: 'A brass plate, polished this morning. A table of charges, which starts with one button. Nobody in it. Somebody has left a button on the sill, in case.' }, 0.9);
+    // Once over the lip, let the player notice the gate before they set off along the beam.
+    const rise: [number, number, number] = [13.6, 5.2, -6.6], lip = r.p(...rise), near = 3.3;
+    // The town is above the road. Lift the view with the turn, yielding to the first look input.
+    let manualLook = false;
+    r.every((dt) => {
+      const { input, player, rigging } = r.game;
+      if (manualLook || r.is('outlook') || player.pos.distanceTo(lip) > near) return;
+      if (input.look.x || input.look.y || (input.device === 'keys' && input.locked)) {
+        manualLook = true;
+        return;
+      }
+      rigging.pitch += (-0.09 - rigging.pitch) * (1 - Math.exp(-dt * 2.8));
+    });
+    outlook(r, rise, [39, 12, 0.3], near, true);
+    motes(r, [-18, 0, -16], [38, 18, 10], 180, 0xffe1a8);
+    r.read('th-board', r.mark('board').at.clone().setY(r.mark('board').at.y + 1.3), { title: 'The Toll Box', sort: 'SHUT', text: 'The shutter is barred on the outside. The brass is still bright where the latch used to be.' }, 0.9);
     await farthing(r);
     await life(r);
   },

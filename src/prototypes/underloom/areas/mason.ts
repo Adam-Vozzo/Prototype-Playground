@@ -18,7 +18,10 @@ import { surfaceNames } from '../game/surfaces';
 import { sphere, type Lamp, type Light } from '../look/light';
 import type { Mist } from '../look/air';
 import { Skin, worldMaterial } from '../look/materials';
-import { cutouts, metres, texture, type TextureName } from '../look/paint';
+import { cutouts, laid, texture, type TextureName } from '../look/paint';
+
+/** How big a thing for hands is, against what its kit says. */
+export const HAND = 0.8;
 
 export type P = [number, number, number];
 export interface Coat {
@@ -111,6 +114,10 @@ export class Mason {
     const m = new T.Matrix4().makeRotationY(yaw).setPosition(x, y, z);
     this.with(m, build);
   }
+  /** The same for what a hand made or holds: crates, lamps, stools, coils. All of it was drawn for somebody of 1.35 m, and the hero is 1.08. */
+  hand(x: number, y: number, z: number, yaw: number, build: () => void) {
+    this.with(new T.Matrix4().makeRotationY(yaw).setPosition(x, y, z).scale(new T.Vector3(HAND, HAND, HAND)), build);
+  }
   with(m: T.Matrix4, build: () => void) {
     this.stack.push(this.frame.clone().multiply(m));
     build();
@@ -175,7 +182,7 @@ export class Mason {
     const flat = Math.abs(n.y) > 0.9;
     const u = flat ? new T.Vector3(1, 0, 0) : new T.Vector3(n.z, 0, -n.x).normalize();
     const v = flat ? new T.Vector3(0, 0, -1) : n.clone().cross(u).normalize();
-    const size = coat.uv ?? metres[coat.tex ?? ''] ?? 3;
+    const size = coat.uv ?? laid(coat.tex);
     const nw = n.clone().transformDirection(this.frame);
     const cell = coat.cell ?? 2;
     const lu = Math.max(e1.length(), L[2].distanceTo(L[3])),

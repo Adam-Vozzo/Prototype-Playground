@@ -23,6 +23,7 @@
  * See them: tools/underloom/kit-sheet.mjs thrums pieces
  */
 import { beam, chance, deco, dist, drape, lie, lump, mix, mixP, pick, ring, sag, shade, spline, tau, tilted, tube, turned, type Coat, type Kit, type Mason, type P } from './line';
+import { HAND } from '../../areas/mason';
 import { lamp, ledge } from './common';
 
 /** What rooms here are made of. */
@@ -341,7 +342,8 @@ export function tufts(m: Mason, x: number, y: number, z: number, o: { r?: number
 export function clod(m: Mason, x: number, y: number, z: number, s: number, o: { h?: number; tint?: number } = {}) {
   lump(m, x, y, z, s, o.h ?? s * 0.7, s * 0.9, { ...litter, tint: o.tint ?? shade(litter.tint!, 0.85), solid: 'earth', cell: 1.5 }, chance(m, x, y, z), 8);
 }
-export function coil(m: Mason, x: number, y: number, z: number, s: number, o: { turns?: number; tint?: number; high?: number } = {}) {
+export function coil(m: Mason, x: number, y: number, z: number, wide: number, o: { turns?: number; tint?: number; high?: number } = {}) {
+  const s = wide * HAND;
   const r = s * 0.09,
     n = o.high ?? 3;
   for (let j = 0; j < n; j++) tube(m, ring(x, y + r * (0.9 + j * 1.75), z, s / 2 - r * (1 + (j % 2) * 0.5), { n: 13, from: j * 0.3, grow: -0.03 }), r, deco({ tex: 'twist', tint: shade(o.tint ?? hue.cord, 0.9 + j * 0.08) }), { n: 6 });
@@ -356,7 +358,7 @@ export function fallen(m: Mason, x: number, y: number, z: number, h: number, o: 
 export function nook(m: Mason, r: Kit | null, x: number, y: number, z: number, kind: 'coils' | 'fallen' | 'tea' | 'clay', o: { s?: number; yaw?: number } = {}) {
   const s = o.s ?? 3,
     c = chance(m, x, y, z, 51);
-  m.at(x, y, z, o.yaw ?? 0, () => {
+  m.hand(x, y, z, o.yaw ?? 0, () => {
     if (kind === 'coils') {
       coil(m, -s * 0.18, 0, 0, s * 0.52, { high: 4 });
       coil(m, s * 0.28, 0, -s * 0.16, s * 0.34, { tint: hue.rust, high: 2 });

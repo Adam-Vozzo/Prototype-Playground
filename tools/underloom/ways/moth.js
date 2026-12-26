@@ -35,7 +35,7 @@ const swaps = (list) => async (d) => {
 };
 /** The four chimneys of the Silk Shaft. Each ends on top of a pillar, and a ledge goes round the corner to the next. */
 const up = [
-  [6, 16, 9.8],
+  [10, 16, 9.8],
   [9.9, 16, 5.8],
   fold([8.95, 5.8], [11.15, 5.8], 28, [6.2, 5.8]),
   [6.2, 28, 5.4],
@@ -62,11 +62,8 @@ const eave = [[-6.6, 78, 5], [-4.6, 79.8, 6.6], [-4.6, 82, 9.8], [-1.7, 82, 10],
 export default {
   'moth.casemakers': {
     'mo-5>mo-6': [
-      [12, 24, 9.2],
-      [5, 21.8, 12.4],
-      [-6, 18.8, 11.6],
-      [-12.4, 15.8, 6],
-      [-9, 12.6, 0],
+      // After taking the ladder we're already down on the lap, beside the chimney.
+      (d) => d.at.y > 18 ? d.go([[12, 24, 9.2], [5, 21.8, 12.4], [-6, 18.8, 11.6], [-12.4, 15.8, 6], [-9, 12.6, 0]]) : d.find([d.w.here.p(-5.4, 12, -4)], 'the lap'),
       [-5.4, 12, -4],
       [-5.4, 12, -6.3],
       fold([-6.65, -6.3], [-4.15, -6.3], 18.2, [-5.4, -8.2]),
@@ -87,7 +84,16 @@ export default {
   },
   'moth.moonroom': {
     // Between the two sheets under the button that looks back at you.
-    '>mo-notion-eye': [[7.1, 0, -10], [7.1, 0, -13.4], fold([5.9, -13.6], [8.4, -13.6], 9.4, [9.5, -14.4]), [9.5, 9.6, -13.6]],
+    '>mo-notion-eye': [[7.1, 0, -10], [7.1, 0, -13.4], fold([5.9, -13.6], [8.4, -13.6], 8.5, [5.3, -13.6]), [5.3, 8.6, -13.6], [9.5, 9.6, -13.6, 'jump']],
+  },
+  'moth.farthing': {
+    // The news that Farthing is free can arrive while the cup itself is still down.
+    '>mo-pocket-cup': [[0, 0, 2.4], async (d) => {
+      for (let i = 0; i < 4 && d.things('cup').length; i++) {
+        if (!(await d.use('cup'))) return false;
+        await d.wait(0.85);
+      }
+    }, [-0.4, 0.1, -2]],
   },
   'moth.market': { '>mo-pin-market': [[-7, 6.4, 8.6], [-12, 4, 3], [-10, 1.6, -3], [-4, 0.2, -4.4], swaps([['mushroom', 'Thumb'], ['oil', 'Selvedge Jack'], ['spark', 'The Weigher']]), [6.4, 0, -8.4]] },
   'moth.gully': {

@@ -208,6 +208,16 @@ export function combed(m: Mason, r: ShapeKit) {
     shape('e', y, y + 3.7, steady(4.4, 15.8), 0xb07c54);
     for (const z of [7.2, 13]) shape('e', y + 1.5, y + 2.2, steady(z - 0.35, z + 0.35), 0xf0c890);
   }
+  // What light there is lies along the top of every drawer, and somebody's things stand on the lid.
+  for (const y of [1.2, 5.4, 9.6, 13.8]) {
+    shape('e', y + 3.45, y + 3.7, steady(4.4, 15.8), 0xd8a474);
+    shape('e', y, y + 0.3, steady(4.4, 15.8), 0x966448);
+  }
+  shape('e', 18.6, 23, round(6.6, 21.2, 1.75, 2.1), 0xa87450);
+  shape('e', 19.4, 23, round(6.6, 21.2, 1.4, 1.75), 0xf0c890);
+  shape('e', 19.2, 20.9, (y) => [10.2 - (y > 20.4 ? 0.2 : 0.62), 10.2 + (y > 20.4 ? 0.2 : 0.62)], 0xa87450);
+  shape('e', 19.2, 19.7, steady(12, 15.6), 0xa87450);
+  shape('e', 19.7, 20.3, steady(12.1, 14.4), 0x966448);
   // The house the way out is a door of, with somebody in.
   shape('s', 0, 17.4, steady(-20, -1), 0xd89a5c);
   shape('s', 17.4, 21.6, (y) => [-20, -((y - 17.4) / 4.2) * 3.4], 0xc88a54);
@@ -222,6 +232,28 @@ export function combed(m: Mason, r: ShapeKit) {
   // Its folds, and the cut one walked out by.
   for (const s of [-1, -0.5, 0.5, 1]) shape('w', 2, 14.6, (y) => [-6.3 + s * Math.sqrt(1 - ((y - 5.6) / 9.6) ** 2) * 7 - 0.12, -6.3 + s * Math.sqrt(1 - ((y - 5.6) / 9.6) ** 2) * 7 + 0.12], 0xb67e56);
   shape('w', 3.6, 12.4, (y) => [-6.3 - 0.8 * ((12.4 - y) / 8.8) ** 0.6, -6.3 + 0.8 * ((12.4 - y) / 8.8) ** 0.6], 0xffcc80);
+
+  // Behind the comb's back a cord from wall to wall, with what was combed hung over it to air.
+  const line = c.sag([13.05, 18.4, -19.2], [13.22, 18, 9], 0.9, 28);
+  c.tube(m, line, 0.05, c.deco({ tex: 'twist', tint: 0xc89c74 }), { n: 4 });
+  for (const [i, long, fat] of [[2, 3.4, 0.34], [4, 2.5, 0.28], [6, 3.7, 0.36], [9, 2.9, 0.32], [11, 3.5, 0.35], [14, 2.3, 0.28], [16, 3.2, 0.34], [17, 2.4, 0.3], [20, 3.6, 0.36], [22, 2.6, 0.3], [23, 3.2, 0.34], [25, 2.2, 0.28], [27, 3, 0.32]]) {
+    const [x, y, z] = line[i],
+      tint = c.pick(rnd, WOOL),
+      N = 8;
+    // Seven locks, over the cord, tied in under it, then each as it falls.
+    for (let q = 0; q < 7; q++) {
+      const o = (q - 3) / 3,
+        fall = long * (0.72 + rnd() * 0.34),
+        turn = rnd() * 9,
+        deep = ((q % 2) - 0.5) * fat * 0.5;
+      c.tube(m, Array.from({ length: N + 1 }, (_, j): P => {
+        const t = j / N,
+          out = t < 0.12 ? 0.35 : 0.35 + Math.sin(Math.min(1, (t - 0.12) * 1.5) * Math.PI * 0.62) * 0.75;
+        return [x - 0.02 + deep * out + Math.sin(t * 5 + turn) * 0.03, y + 0.12 - t * fall, z + o * fat * out + Math.sin(t * 6 + turn) * 0.05];
+      }), (t) => fat * (0.2 + Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.8) * 0.26) * (t > 0.86 ? Math.max(0.12, (1 - t) / 0.14) : 1), wool(c.shade(tint, q % 2 ? 0.86 : 1), { solid: false, glow: 0.08 }), { n: 6 });
+    }
+    c.tube(m, c.ring(x - 0.02, y - 0.24, z, fat * 0.42, { turns: 2, rise: 0.12, n: 16 }), 0.045, c.deco({ tex: 'twist', tint: 0xb98a5c }), { n: 4 });
+  }
 
   // The floor is a drift of it, trodden flat where people go. Narrow strips: the light comes down between the teeth in bars.
   const NX = 14,
@@ -374,7 +406,7 @@ export function combed(m: Mason, r: ShapeKit) {
   ball(m, -5.6, 0, 13.8, 1, 0xe9d3a8);
   ball(m, 4.9, 4.9, 0.2, 0.55, 0xb7b0bc);
   // A chair, a basket, a lamp: as big as whoever it is, beside what they are winding from.
-  c.tilted(m, -6.4, 0.05, 11.9, 2.5, 0, 0, () => {
+  m.hand(-6.4, 0.05, 11.9, 2.5, () => {
     const wood: Coat = { tex: 'wetwood', tint: 0x9a6a50, solid: false, cell: 99 };
     for (const [x, z] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) m.box(x, 0, z, 0.08, z < 0 ? 1.5 : 0.6, 0.08, wood);
     m.box(0, 0.56, 0, 0.76, 0.09, 0.74, wood);

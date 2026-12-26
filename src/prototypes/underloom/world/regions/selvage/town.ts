@@ -33,6 +33,9 @@ export const town: Shape = (m, r) => {
   changes(k, r, wet);
   for (const f of k.flues) r.mark('flue', f.x - r.plan.at![0], f.y - r.plan.at![1], f.z - r.plan.at![2]);
 
+  // Smoke from forty suppers, with the sun in it: the far end of every street is paler than the near one.
+  r.mist(0, 0, 0, 48, 24, 96, 0xffd2a0, 0.0048);
+
   // Oakum's kitchen is warm, and the steam from her kettle goes a long way up.
   m.zone('shelter', 12.2, 0, 0.6, 8, 5, 10.8, { id: 'oakum' });
   m.zone('updraft', 13.2, 8.6, 0.2, 3.4, 11, 4.2, { force: 44 });

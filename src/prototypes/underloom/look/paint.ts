@@ -84,6 +84,8 @@ export const metres: Record<string, number> = {
   net: 1.5,
 };
 for (const [name, [size]] of Object.entries(regional)) if (size) metres[name] = size;
+/** What it is laid at: finer than it was painted, for a hero of 1.08 m. Boards and bricks are what one measures a room by. */
+export const laid = (tex = '') => (metres[tex] ?? 3) * 0.8;
 /** Sheets with holes in: drawn from both sides, and nothing to stand on unless the coat says so. */
 export const cutouts = new Set<string>(['grate', 'lace', 'threads', 'fringe', 'net', 'web', 'grass', 'reed', 'leaf', 'stain', 'glasspane']);
 for (const [name, [, , holes]] of Object.entries(regional)) if (holes) cutouts.add(name);

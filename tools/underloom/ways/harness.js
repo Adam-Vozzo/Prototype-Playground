@@ -99,13 +99,13 @@ const ring = (from, at, off) => async (d) => {
   return d.fail(`the ring at ${at} did not get to ${off}`);
 };
 /** The three storeys of an `ascent` (world/regions/harness/office.ts) round (x, z), begun from its south (1) or its north (-1). */
-const ascent = (x, z, [y0, y1, y2, y3], from = 1, rope = false) => [
+const ascent = (x, z, [y0, y1, y2, y3], from = 1, rope = false, byRing = false) => [
   (d) => d.to(x + (d.p.has('ladder') ? 3 : -3), y0, z + 3 * from),
   (d) => (d.p.has('ladder') ? walls([x + 3, y0, z - 0.1], Math.PI / 2, y1 + 0.3, [x + 3, y1, z - 3])(d) : air([x - 3, y0 + 1, z], y1 + 1.5, [x - 3, y1, z - 3])(d)),
   (d) => (d.p.has('catch') ? ring([x - 2.5, y1, z - 4.6], [x - 3.5, y2 + 3.4, z + 0.9], [x - 2.5, y2, z + 3.6])(d) : air([x - 3, y0 + 1, z], y2 + 0.6, [x - 3, y2, z + 3])(d)),
   (d) => {
     const X = x + (rope ? 1 : -2);
-    return d.p.has('ladder') ? walls([x + 3.4, y2, z + 1.9], Math.PI / 2, y3 + 0.3, [x + 3, y3, z - 3], Math.PI, [x + 4.2, y2, z - 0.1])(d) : ring([X, y2, z + 3.6], [X, y3 + 2.9, z - 0.9], [X, y3, z - 3.4])(d);
+    return d.p.has('ladder') && !(byRing && d.p.has('catch')) ? walls([x + 3.4, y2, z + 1.9], Math.PI / 2, y3 + 0.3, [x + 3, y3, z - 3], Math.PI, [x + 4.2, y2, z - 0.1])(d) : ring([X, y2, z + 3.6], [X, y3 + 2.9, z - 0.9], [X, y3, z - 3.4])(d);
   },
 ];
 /** On the pea, and off it at the ledge. */
@@ -134,7 +134,11 @@ export default {
         return w.here.id !== 'harness.crownstair' || d.fail('could not get down the hole');
       },
     ],
-    '>kr-stair': [...ascent(-6, -6, [24, 28.7, 33.4, 38], -1), 'kr-stair'],
+    '>kr-stair': [
+      (d) => d.at.y < 20 ? d.go([[4, 0, 0], ...ascent(6, -6, [0, 8, 16, 24], 1, false, true)]) : true,
+      ...ascent(-6, -6, [24, 28.7, 33.4, 38], -1, false, true),
+      'kr-stair',
+    ],
   },
   'harness.nave': {
     '>ha-16': [

@@ -1,9 +1,8 @@
 import * as T from 'three';
 import { focusOf } from '../game/registry';
 import type { Entity, Game, Player } from '../game/types';
-import { sizeOf } from '../ui/prefs';
 import { Skin } from '../look/materials';
-import { HANG, REACH } from './me';
+import { SIZE } from './me';
 import { act, cue, seam, type Scene } from './hero/acting';
 import { Body } from './hero/body';
 import { Dangle, Ribbon, Skirt, type Surroundings } from './hero/cloth';
@@ -85,9 +84,7 @@ export async function makeHero(): Promise<Hero> {
     spin = 0,
     started = false,
     /** How big the body is drawn, 1 = as built. */
-    size = 1,
-    /** Hung up by the hands, a smaller body hangs higher. */
-    hung = 0,
+    size = SIZE,
     flame = false;
   const lastPos = new T.Vector3(),
     lastVel = new T.Vector3(),
@@ -221,12 +218,9 @@ export async function makeHero(): Promise<Hero> {
       lastVel.copy(p.vel);
       was = '';
     }
-    size = sizeOf(g.save.settings);
     node.scale.setScalar(size);
     for (const t of tails) t.size = size;
-    const hands = p.move === 'ledge' ? HANG * (1 - smooth(p.ledge?.climb ?? 0)) : p.move === 'pole' && p.pole?.stance === 'hang' ? REACH : 0;
-    hung += (hands * (1 - size) - hung) * (far ? 1 : damp(22, dt));
-    node.position.copy(slip.step(a, jolt, 0.035, dt)).y += hung;
+    node.position.copy(slip.step(a, jolt, 0.035, dt));
     const before = yaw;
     spin += wrap(p.yaw - spin);
     yaw = veer.step(b.set(0, spin, 0), Math.abs(spin - lastYaw) > 0.5, 0.045, dt).y;

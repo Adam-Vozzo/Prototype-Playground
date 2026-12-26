@@ -35,7 +35,7 @@ const ways: [number, number, number][] = [
   [-1, -30.4, -26.6],
   [1, -19.6, -15.8],
 ];
-export const boards: Coat = { tex: 'plank', tint: 0x9a8264, uv: 3, solid: 'wood', cell: 2.2 };
+export const boards: Coat = { tex: 'plank', tint: 0x9a8264, uv: 3, solid: 'wood', cell: 2.6 };
 
 export function hull(k: Kit) {
   const { m } = k,
@@ -115,10 +115,10 @@ export function heddle(k: Kit) {
     [x, z] = wire,
     a = 5,
     b = 10,
-    n = 28,
-    sides = 8,
+    n = 20,
+    sides = 6,
     thick = 0.9,
-    coat: Coat = { tex: 'plaster', tint: 0xeadfc4, solid: 'metal', cell: 3, uv: 9 };
+    coat: Coat = { tex: 'sv-wash', tint: 0xeadfc4, solid: 'metal', cell: 3, uv: 9 };
   m.at(x, 0, z, heddleYaw, () => {
     // One bent tube. Neighbouring lengths share the ring of corners between them, so there is no joint to see into.
     const ring = Array.from({ length: n }, (_, q) => {

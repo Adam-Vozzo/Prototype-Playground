@@ -5,11 +5,13 @@ import type { Tuned } from '../game/tuning';
 import type { Mover } from '../game/solids';
 import type { Hero } from './hero';
 
+/** The figure is modelled 1.35 m tall and stands in the world at this much of it: small, so that the world is big. */
+export const SIZE = 0.8;
 /** Body sizes, metres. */
-export const STAND = 1.35,
-  LOW = 0.8, // crouching and sliding
-  HANG = 1.35, // hands above feet on a ledge
-  REACH = 1.5; // hands above feet on a bar
+export const STAND = 1.35 * SIZE,
+  LOW = 0.8 * SIZE, // crouching and sliding
+  HANG = 1.35 * SIZE, // hands above feet on a ledge
+  REACH = 1.5 * SIZE; // hands above feet on a bar
 
 /** Private state the hero's parts share. Others only ever see `Player`. */
 export interface Me {

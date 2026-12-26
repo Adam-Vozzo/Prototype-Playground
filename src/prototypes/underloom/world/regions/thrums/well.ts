@@ -43,7 +43,7 @@ function flight(m: Mason, x: number, y: number, z: number, w: number, n: number,
       deep = i < n - 1 ? RUN + 0.3 : RUN;
     m.box(x, top - t, zz - deep / 2, w, t, deep, white, '', tread);
     m.box(x, top - 0.2, zz + 0.1, w, 0.16, 0.2, { ...tread, tint: c.shade(tread.tint!, 1.25), solid: false }, 'b');
-    if (i) m.clip(x, top - RISE, zz - 0.4, w, RISE - t, 0.3, 'wood');
+    m.clip(x, top - RISE, zz - 0.4, w, RISE - t, 0.3, 'wood');
     runner(m, x, top, zz + 0.24, zz - RUN + 0.24, 0, -1);
     carpet(m, [[x, top - t - 0.03, zz + 0.25], [x, top + 0.05, zz + 0.25]], [1, 0, 0]);
   }
@@ -113,7 +113,7 @@ function portrait(m: Mason, r: ShapeKit, side: 'n' | 's' | 'w', x: number, y: nu
 export function stairwell(m: Mason, r: ShapeKit) {
   r.outlook();
   r.daylight();
-  r.floor({ ...tread, tint: 0xb09890, uv: 5, cell: 1.1 });
+  r.floor({ ...tread, tint: 0xb09890, uv: 3.8, cell: 1.1 });
   for (const s of ['n', 's', 'w'] as const) for (let y = 0; y < r.h; y++) r.wall(s, paper(y + 0.5), { from: y, to: y + 1, reveal: { ...white, cell: 1.5 } });
   r.ceiling({ tex: 'plain', tint: SHADE, glow: 0.45, solid: false, cell: 99 });
   // Coved, so that there is no line where the wall ends and the shade begins.
@@ -249,7 +249,7 @@ export function stairwell(m: Mason, r: ShapeKit) {
   // And his boots, where he stepped out of them.
   for (const [x, z, yaw, lean] of [[-0.6, -4.6, 2.5, 0], [2.6, -6.8, 2.1, 0.05]])
     m.at(x, 0, z, yaw, () => {
-      const rubber: Coat = { tex: 'rag', tint: 0xa8848a, solid: 'cloth', cell: 1.4, uv: 5 },
+      const rubber: Coat = { tex: 'rag', tint: 0xa8848a, solid: 'cloth', cell: 1.4, uv: 4 },
         up = lean * 6;
       loft(m, [[0, 2.5, 4.9, 0, 1.15], [0.45, 2.6, 5, 0, 1.15]], { ...rubber, tint: 0x5c4650 }, { p: 2.5, n: 14, cap: false });
       loft(m, [[0.45, 2.36, 4.7, 0, 1.15], [1.1, 2.3, 4.5, 0, 1.05], [1.7, 2.16, 3.7, 0, 0.66], [2.2, 2.04, 2.8, 0, 0.24], [3, 1.95, 2.3, 0, 0], [4.6, 2.15, 2.4, up * 0.5, 0], [6.6, 2.4, 2.6, up, 0]], rubber, { p: 2.3, n: 14, cap: { ...rubber, tint: 0x3a2c34 } });

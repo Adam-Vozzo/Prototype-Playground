@@ -83,7 +83,8 @@ try {
   await d.wait(0.7);
   await door('th-2');
   await go([-5, 0, -10], [-5, 0, 9.5], [-10, 0, 9.5], [-10, 8.5, -10]);
-  await go([10, 17, -10], [10, 25.5, 10]);
+  // By the board somebody has laid where a tread is gone: too high for a jump.
+  await go([-2.6, 12.6, -8.4], [2.6, 15.8, -8.6], [10, 17, -10], [10, 25.5, 10]);
   await go([4, 25.5, 10], [4, 34, -10], [2.6, 34, -10.6]);
   await snap('bed');
   await d.tap('use');

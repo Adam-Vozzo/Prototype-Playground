@@ -29,7 +29,7 @@ export interface Line {
   dispose(): void;
 }
 
-const HAND = 1.2; // where the rope pulls from, above the feet
+const HAND = 0.96; // where the rope pulls from, above the feet
 const PARTS = 20;
 
 export function makeLine(

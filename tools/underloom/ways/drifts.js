@@ -1,4 +1,5 @@
 /** Ways through the Drifts that aren't made of walking and jumping. See tools/underloom/drive.js. */
+import { fold } from './thrums.js';
 const DT = 1 / 30;
 /** To a place on the ground, however deep the lint lies there today. */
 const on = (x, z, how = '', from = 14) => (d) => {
@@ -7,7 +8,7 @@ const on = (x, z, how = '', from = 14) => (d) => {
   return d.to(x, from - (hit?.distance ?? 10), z, how, null);
 };
 /** Up the lane against the wind, at a run, from one bale to the next. */
-const bales = Array.from({ length: 9 }, (_, i) => -16.6 + i * 5).flatMap((z) => [on(-14.4, z - 2.2, 'sprint'), on(-12.8, z - 0.6, 'sprint'), on(-12.6, z + 1.6, 'sprint')]);
+const bales = Array.from({ length: 9 }, (_, i) => -16.6 + i * 5).flatMap((z) => [on(-13.1, z - 2.2, 'sprint'), on(-12.4, z - 0.6, 'sprint'), on(-12.6, z + 1.6, 'sprint')]);
 /** On to a slat of the drum that goes round, and off it at the top. */
 const drum = async (d) => {
   const { g, w, p } = d,
@@ -83,8 +84,34 @@ const cork = (cx, cz, R, top) => async (d) => {
   const [mid, shelf] = seen[Math.floor(seen.length / 2)];
   return pinned(d, on(mid - 1.35, R + 2.6, 1.6), [[1.75, 4.5], [1.35, 2.5], [0.95, 0.5]].map(([a, y]) => on(mid - a, R * 0.96, shelf - y)), on(mid, R + 0.5, shelf));
 };
+/** Put one pin high in the cork and use it as a ring. Jump from the hanging pin towards the lip. */
+const hook = (foot, aim, top, how = '') => async (d) => {
+  if (!(await d.to(...foot))) return false;
+  const target = d.w.here.p(...aim),
+    was = d.tilt;
+  d.tilt = -1;
+  try {
+    d.press('aim');
+    for (let i = 0; i < 24; i++) d.aim(target), await d.frame();
+    d.press('aim', false);
+    await d.wait(0.6);
+    const pin = d.g.things.all.find((e) => !e.gone && e.tags.has('pin') && e.bar && e.bar.a.distanceTo(target) < 2);
+    if (!pin) return d.fail('the high pin did not hold');
+    const tip = pin.bar.b;
+    for (let i = 0; i < 16; i++) d.aim(tip), await d.frame();
+    if (!(await d.line(d.own(tip).toArray(), { hold: false }))) return false;
+  } finally {
+    d.tilt = was;
+  }
+  await d.wait(0.3);
+  d.lean(d.w.here.p(...top));
+  d.press('jump');
+  await d.wait(0.35);
+  return d.to(...top, how);
+};
 /** Over the notice board. */
 const board = (d) => {
+  if (d.p.has('catch')) return hook([-3.4, 0, 6.4], [-3.4, 7.35, 9.58], [-3.4, 7.7, 10])(d);
   const at = (x, y, z) => d.w.here.p(x, y, z);
   return pinned(d, at(-3.4, 0, 6.4), [at(-4, 3.3, 9.58), at(-3.4, 5.3, 9.58), at(-2.8, 7.1, 9.58)], at(-2.8, 7.7, 10));
 };
@@ -111,6 +138,15 @@ export default {
   },
   // The columns are lagged with cork.
   'drifts.needleroom': { 'dr-8>dr-9': [board, [-2.4, 0, 12.4, 'drop'], rest('dr-9'), 'dr-9'] },
-  'drifts.pickerhall': { 'dr-9>dr-10': [cork(10, -10, 1.5, 9.1), hop(13.6, 10, -10.6), rest('dr-10'), 'dr-10'] },
+  'drifts.pickerhall': {
+    '>dr-notion-quilt': [rest([-13.4, 1.3, 6]), hook([-13.4, 1.3, 6], [-7.3, 13.8, 6], [-14.3, 12, 6], 'dash')],
+    // With the ladder, the north side of the cork pillar and the wall form a chimney.
+    'dr-9>dr-10': [
+      (d) => d.p.has('ladder')
+        ? d.go([...(d.at.z > 0 ? [[-10, 1.5, -13.6, 'drop']] : []), [9.9, 1.8, -13.6], fold([9.9, -11.5], [9.9, -15.4], 14.5, [13.6, -13]), [13.6, 10, -13]])
+        : d.go([cork(10, -10, 1.5, 9.1), hop(13.6, 10, -10.6)]),
+      rest('dr-10'), 'dr-10',
+    ],
+  },
   'drifts.drums': { 'dr-7>dr-8': over, 'dr-warm>dr-8': [...stair, ...over], 'dr-warm>dr-7': [...stair, rest('dr-7'), 'dr-7'] },
 };

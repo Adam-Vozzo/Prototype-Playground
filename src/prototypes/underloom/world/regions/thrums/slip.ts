@@ -76,7 +76,7 @@ export function slip(m: Mason, r: ShapeKit) {
     rnd = c.chance(m, 7, 7, 7, 7);
   r.outlook();
   r.daylight();
-  r.floor({ tex: 'plank', tint: 0xb0908c, solid: 'wood', uv: 5, cell: 1.6 });
+  r.floor({ tex: 'plank', tint: 0xb0908c, solid: 'wood', uv: 3.8, cell: 1.6 });
 
   /* The evening between the ribs: gold in the west, where the sun has got to, and slate behind the ship. */
   const haze = (x: number, y: number, z: number): number => {
@@ -264,7 +264,7 @@ export function slip(m: Mason, r: ShapeKit) {
 
   /* On the floor: what they were at when somebody measured the door. */
   for (const [x, z, yaw] of [[14.6, -3.6, 0.1], [13.4, 6.8, -0.25]] as const)
-    m.at(x, 0, z, yaw, () => {
+    m.hand(x, 0, z, yaw, () => {
       m.box(0, 1.3, 0, 7, 0.24, 1, { ...sawn, cell: 2 });
       for (const s of [-1, 1]) for (const t of [-1, 1]) c.beam(m, [s * 2.6, 1.32, t * 0.2], [s * 2.8, 0, t * 0.75], 0.2, 0.2, prop);
     });
@@ -328,7 +328,7 @@ export function slip(m: Mason, r: ShapeKit) {
     k.cord(m, [x, 34.8, z], [x, y, z], { r: 0.1, hold: 'pole', knots: 4, tint: HEMP });
   }
   // On the turn: kegs, out of the way of whoever is running.
-  for (const [x, z] of [[11.9, -8.4], [11.9, 8.3]]) c.turned(m, x, 28.3, z, [[0, 0.52], [0.45, 0.68], [0.95, 0.68], [1.4, 0.52]], 12, { ...sawn, tint: 0xd89c7c }, { caps: 'top' });
+  for (const [x, z] of [[11.9, -8.4], [11.9, 8.3]]) c.turned(m, x, 28.3, z, [[0, 0.38], [0.32, 0.5], [0.68, 0.5], [1, 0.38]], 12, { ...sawn, tint: 0xd89c7c }, { caps: 'top' });
   k.coil(m, -30.3, 32, -9.4, 1.6, { tint: HEMP, high: 3 });
 
   /* The way out. A pennant over it like the one next door. */
