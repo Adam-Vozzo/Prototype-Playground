@@ -8,7 +8,7 @@ import { FEED, DRAWER, DRAWERS, R as WALL } from './drum';
 import { clamp, free, handle, here, marks, once, own, reading, soft, type Reading } from './moving';
 import { cards, COLS, lights, STEP } from './pattern';
 import { LEAVES } from './way';
-import { LEAF, LINK, linkAt, LOOP, SIEVE, SQUARE, SQUARES, STAMP } from './works';
+import { LEAF, LINK, linkAt, LOOP, SIEVE, SPOTS, SQUARE, SQUARES, STAMP } from './works';
 
 const PI = Math.PI,
   HALF = PI / 2;
@@ -253,6 +253,16 @@ export function light(r: Room) {
     });
     return { id, at, part, beam, on: -1 };
   });
+  // And the ones that go on down to the floor. They hold nobody.
+  for (const [x, z, power] of SPOTS) {
+    const beam = shaft(r.p(x, 0, z), new T.Vector3(0, 1, 0), SIEVE, 2.1, 0xcfdcff, 0.1 + 0.12 * power, 0.7);
+    r.m.group.add(beam);
+    r.off(() => {
+      beam.removeFromParent();
+      beam.geometry.dispose();
+      (beam.material as T.Material).dispose();
+    });
+  }
   const seat = r.mark('lamp').at;
   r.every(() => {
     const road = lights[names[which]],
