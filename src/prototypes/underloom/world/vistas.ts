@@ -34,7 +34,7 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas): 
     list = roomList(),
     ink = inks(map, list);
   yield;
-  const { group, parts } = meshes(brush, ink),
+  const { group, parts } = yield* meshes(brush, ink),
     seen = list.image.data as Uint8Array;
   return {
     group,

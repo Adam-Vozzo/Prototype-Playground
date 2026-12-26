@@ -196,13 +196,9 @@ export class World {
     try {
       const step = this.building!.next();
       if (step.done) {
-        this.outside = step.value;
+        const view = step.value;
         this.building = null;
-        this.game.scene.add(this.outside.group);
-        this.outside.group.updateMatrixWorld(true);
-        if (this.game.drawing) this.peek(this.outside.group);
-        this.outside.group.visible = false;
-        this.real = '';
+        this.prepareView(view);
       }
     } catch (e) {
       console.error('underloom: world/vistas.ts failed, so there is no far view.', e);
@@ -211,6 +207,31 @@ export class World {
     const ms = performance.now() - t;
     this.time('outside', 'vistas', ms);
     return ms;
+  }
+  /** As with a room, give the card time to compile before the first draw. */
+  private prepareView(view: Outside) {
+    const { game } = this;
+    this.outside = view;
+    view.group.updateMatrixWorld(true);
+    const show = () => {
+      if (this.gone) return;
+      view.group.visible = false;
+      game.scene.add(view.group);
+      this.real = '';
+    };
+    void this.compile(view.group).then(show, show);
+  }
+  /** Both peek and the game draw into a render target. Compiling for the screen
+   * prepares a different colour conversion and leaves the real draw to stall. */
+  compile(group: T.Object3D) {
+    const { renderer, camera, scene } = this.game,
+      was = renderer.getRenderTarget();
+    renderer.setRenderTarget(this.tiny);
+    try {
+      return renderer.compileAsync(group, camera, scene);
+    } finally {
+      renderer.setRenderTarget(was);
+    }
   }
   /** Look at what is wanted at once, not in a quarter of a second. */
   soon() {
