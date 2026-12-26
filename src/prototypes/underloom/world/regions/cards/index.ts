@@ -90,6 +90,7 @@ const lives: Lives = {
   async holes(r) {
     furnish(r);
     light(r);
+    paperDust(r, [-18, 4, -13], [20, 30, 8], [[[18, 8.6, -6], [1, 30, -6], 3.5, 0.55]]);
   },
 
   async lacestair(r) {

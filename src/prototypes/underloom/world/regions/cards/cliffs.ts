@@ -19,7 +19,7 @@ function ream(m: Mason, x: number, z: number, w: number, d: number, h: number, y
       ];
     };
     for (let i = 0; i < n; i++) {
-      const face: Coat = { ...pages, tint: shade(tint, 0.79 + rnd() * 0.28), foot: i ? 0.24 : 0.42, cell: 4.2, glow: 0.04 + 0.17 * (i / n) ** 2 },
+      const face: Coat = { ...pages, tint: shade(tint, 0.79 + rnd() * 0.28), foot: i ? 0.24 : 0.42, cell: 4.2, glow: 0.16 + 0.16 * (i / n) ** 2 },
         p = (u: number, v: number, j: number, offset = 0): P => {
           const a = point(u, v, j);
           a[2] += (0.16 * Math.sin(j * 2) + offset) * v;
@@ -64,7 +64,7 @@ function leaf(m: Mason, x: number, z: number, w: number, h: number, yaw: number,
 }
 
 export function cliffs(m: Mason) {
-  const oat = 0xe5d0be, lilac = 0xb5abb3, pink = 0xd7b2a6;
+  const oat = 0xffe8c6, lilac = 0xd6bdba, pink = 0xf6c4a8;
   // In front of the closed north face. A notch for the marked card at the east end.
   ream(m, -21, -16.26, 10, 3.8, 46, -0.14, 3, lilac);
   ream(m, -12, -16.8, 8, 4, 33, 0.16, -2, oat);
