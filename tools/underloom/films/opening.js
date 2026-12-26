@@ -127,8 +127,9 @@ try {
   for (const who of ['oakum', 'quillon', 'threes']) {
     const e = g.things.all.find((e) => e.kind === who && !e.gone);
     expect(e, who + ' here ' + g.things.all.filter((e) => e.interact).map((e) => e.kind));
-    // Stay on the street in front of the stall. Walking to the seller's feet climbs the awning.
-    const to = who === 'threes' ? [w.here.p(6.3, 0, 11.65), w.here.p(6.3, 0, 12.3)] : [e.pos.clone()];
+    // Stay on the street in front of the stall: walking to the seller's feet climbs the awning. The others are solid, so to anywhere beside them.
+    const round = [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.1].map((a) => e.pos.clone().add({ x: Math.sin(e.yaw + a) * 1.05, y: 0, z: Math.cos(e.yaw + a) * 1.05 })),
+      to = who === 'threes' ? [w.here.p(6.3, 0, 11.65), w.here.p(6.3, 0, 12.3)] : round;
     expect(await d.find(to, who), 'way to ' + who);
     await d.tap('use');
     expect(await d.until(() => g.ui.talking === e, 3), 'talk to ' + who);
