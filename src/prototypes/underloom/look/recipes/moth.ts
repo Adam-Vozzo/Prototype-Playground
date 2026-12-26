@@ -308,6 +308,22 @@ function quilting() {
   });
   return e.grime(0.05, 3, 2).level(0.6, 0.12).done(ramps.cloth);
 }
+/** 2 m. Plain knitting, close to: one V above the other, column by column. */
+function stockinet() {
+  const e = new Easel(100, 100, 1231),
+    big = e.noise(4),
+    fuzz = e.noise(48),
+    pull = e.noise(9);
+  e.each((i, x, y) => {
+    const u = (x % 10) / 10,
+      arm = Math.abs(u - 0.5) * 2,
+      // Its arms go up and out from the middle of the column.
+      v = ((y + arm * 5 + pull[i] * 1.4 + 1000) % 10) / 10;
+    e.tone[i] = 0.52 + 0.13 * Math.sin(v * Math.PI) ** 0.6 - (arm < 0.12 ? 0.03 : 0) - 0.07 * clamp((arm - 0.7) * 3.3) + fuzz[i] * 0.16 + big[i] * 0.1;
+    e.pig[i] = fuzz[i] > 0.12 ? 0.3 : 0;
+  });
+  return e.grime(0.04, 3, 2).level(0.62, 0.1).done(ramps.cloth, ramps.wool);
+}
 
 export const moth: Sheets = {
   damask: [3, damask],
@@ -325,4 +341,5 @@ export const moth: Sheets = {
   corduroy: [2, corduroy],
   heather: [3.6, heather],
   quilting: [3.2, quilting],
+  stockinet: [2, stockinet],
 };
