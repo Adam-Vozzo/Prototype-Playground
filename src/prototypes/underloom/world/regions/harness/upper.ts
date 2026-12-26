@@ -1,7 +1,7 @@
 /** Up under the trusses: the Tuning Room, the Penitents' Stair, the Provost's Court. */
 import type { Shapes } from '../../types';
 import { TUNE } from './tune';
-import { banner, base, beam, boards, boots, cheer, corona, deck, deco, flight, fork, four, furl, hanging, k, lampHung, lid, marble, NOTE, plaster, plate, porches, quilt, row, shade, sheet, shell, spot, stuffing, timber, trunk, turned, type P } from './office';
+import { banner, base, beam, boards, boots, cheer, corona, deck, deco, flight, fork, four, furl, hanging, k, lampHung, lid, marble, NOTE, plaster, plate, porches, quilt, row, shade, sheet, shell, spot, stuffing, timber, trunk, tube, turned, type P } from './office';
 
 /** Every step of the Penitents' Stair: middle and which way it is long. `live` plays them. */
 export const TREADS: { at: P; way: 'x' | 'z' }[] = (() => {
@@ -48,6 +48,17 @@ const shapes: Shapes = {
     // and somebody asleep on his back.
     m.box(7.4, 0, -12.6, 6, 0.4, 3.4, { ...timber, cell: 2 }, 'b', { ...k.felt });
     r.mark('sleeper', 7.4, 0.4, -12.6, Math.PI / 2);
+    r.mark('spawn.ha-9', 13.05, 0.03, 13.38, -2.23);
+    // A little copy of the seal on the wall at the sleeper's head.
+    // The keeper can see it release without climbing to the landing.
+    const copper = deco({ tex: 'bellmetal', tint: 0xc08c56, glow: 0.38 });
+    for (const s of [-1, 1]) {
+      m.bar([7.4 + s * 1.58, 1.7, -15.04], [5.3 + s * 2.1, 14, -15.04], 0.064, copper, 6);
+      m.box(7.4 + s * 1.58, 1.35, -15.1, 0.44, 1.55, 0.64, copper);
+    }
+    m.box(7.4, 1.5, -15.22, 3, 1.27, 0.14, deco({ tint: 0xffde83, glow: 1 }));
+    for (let i = -3; i <= 3; i++) m.bar([7.4 + i * 0.35, 1.49, -15.1], [7.4 + i * 0.35, 2.86, -15.1], 0.054, copper, 5);
+    for (const y of [1.42, 2.75]) m.box(7.4, y, -15.1, 3.1, 0.14, 0.31, copper);
     r.mark('bed', -4.6, 0, 13, Math.PI);
     // A low quilt above the bed, lit from inside. The only still
     // place in a room where four wires demand your attention.
@@ -124,14 +135,36 @@ const shapes: Shapes = {
 
   penitents(m, r) {
     base(m, r, { ...boards, tint: 0x726484, cell: 2 });
-    shell(m, r, { w: row(r, 'w', { y: 21, w: 3.2, h: 20, power: 0.7 }, { to: 3 }), s: row(r, 's', { y: 21, w: 3.2, h: 20, power: 0.7 }) }, { rails: [1.15, 20], coat: { ...plaster, tint: 0x483764, glow: 0.19 } });
-    r.mist(0, 0, 0, 25, 49, 33, 0xa68eb2, 0.005);
-    lid(m, r);
-    porches(m, r);
-    // Out of the middle of the floor comes the Creel's flue, and its warm brown air.
-    m.box(0, 0, -1, 7, 2.2, 7, { ...plaster, tint: 0xc8b090 }, 'b', { tex: 'iron', tint: 0x6a5f50, solid: 'grate' });
-    m.box(0, 2.2, -1, 7.6, 0.4, 7.6, timber, 'b', { tex: 'iron', tint: 0x6a5f50, solid: 'grate' });
-    m.zone('updraft', 0, 2.6, -1, 6.4, 38, 6.4, { force: 30 });
+    // A sounding well. The stair, its shadow and one continuous
+    // winding line replace the storeys of the house.
+    shell(m, r, {}, { rails: [], posts: false, coat: { tex: 'greyfelt', solid: 'stone', tint: 0x49345c, glow: 0.36, cell: 4 } });
+    r.mist(0, 0, 0, 25, 49, 33, 0x9275a3, 0.0046);
+    lid(m, r, { coat: { tint: 0xc4b2d5, glow: 0.62 } });
+    r.mark('spawn.ha-11', -0.7, 0.02, 13.4, 1.18);
+    const bronze = deco({ tex: 'bellmetal', tint: 0xffbc60, glow: 0.72 });
+    for (const d of Object.values(r.doors)) {
+      m.at(...d.at, d.yaw, () => {
+        for (const x of [-1, 1]) m.bar([x * (d.wide / 2 + 0.12), 0, 0.72], [x * (d.wide / 2 + 0.12), d.high, 0.72], 0.13, bronze, 6);
+        m.lamp(0, d.high - 0.75, 1.44, 0xffd38b, 9, 2.25);
+      });
+    }
+    for (let i = 0; i < 7; i++) {
+      const course: P[] = [];
+      for (let j = 0; j <= 48; j++) {
+        const a = j * Math.PI / 24, x = Math.sin(a), z = Math.cos(a);
+        const d = 1 / (x ** 8 + z ** 8) ** (1 / 8);
+        course.push([11.29 * x * d, 4.8 + i * 5.8 + j / 48 * 5.8, 15.28 * z * d]);
+      }
+      tube(m, course, 0.092, deco({ tex: 'twist', tint: i % 2 ? 0xb48aa8 : 0x91618c, glow: 0.41 }), { n: 4, caps: false });
+    }
+    // Lower the flue into the floor. The first brass key is just to
+    // the right of the door. The air still runs all the way up.
+    const point = (i: number, radius: number): P => [Math.sin(i * Math.PI / 16) * radius, 0.06, Math.cos(i * Math.PI / 16) * radius - 1];
+    for (let i = 0; i < 32; i++)
+      m.quad(point(i, 0.57), point(i, 3.76), point(i + 0.62, 3.76), point(i + 0.62, 0.57), bronze);
+    for (const radius of [0.57, 3.76]) tube(m, Array.from({ length: 33 }, (_, i) => point(i, radius)), 0.08, bronze, { n: 4, caps: false });
+    m.lamp(0, 1.6, -1, 0xffc276, 10, 2.36);
+    m.zone('updraft', 0, 0, -1, 6.4, 40.6, 6.4, { force: 30 });
     TREADS.forEach(({ at: [x, y, z], way }, i) => {
       const long = 1.86,
         wide = 3.7,
@@ -186,7 +219,16 @@ const shapes: Shapes = {
     lid(m, r, { way: 'x' });
     porches(m, r);
     // All the other storeys hang from this one, and this one hangs from the roof, by these.
-    four(m, r);
+    // Carry the load out to the wall above eye level. The listener
+    // must be visible before the first step through the east door.
+    for (const [x, z] of four(m, r, { from: 10.4 })) {
+      for (const side of [-1, 1]) {
+        const end: P = [Math.sign(x) * 23.5, 7.7, z + side * 2.7];
+        m.bar([x, 10.8, z], end, 0.55, deco({ tex: 'twist', tint: 0xb29c84 }), 8);
+        m.box(end[0] * 0.98, 6.9, end[2], 1.2, 1.7, 1.7, deco(timber));
+      }
+    }
+    r.mark('spawn.ha-12', 21.5, 0.03, -18.7, -0.84);
     r.mark('provost', 0, 0, 1, 0);
     r.mark('stitch', 0, 0.1, 6);
     r.mark('hob', 11.4, 0, 20.4, Math.PI);
