@@ -106,11 +106,16 @@ const lives: Lives = {
   },
   async kelp(r) {
     furnish(r);
+    beams(r, 'day', { long: 32, wide: 4.4, color: 0xffe468, level: 0.75, lean: [0.1, -1, 0.06], up: 2.6 });
+    // From below up into the gate; from Mothwood down to the light in its shoulder.
+    glance(r, 'tr-12', Math.PI - 0.1, -0.24);
+    glance(r, 'mo-root', 1.03, 0.14);
     r.read('tr-roots', r.p(-6, 9, -8), { title: 'Roots', sort: 'MOSTLY', text: 'Mothwood is standing on the other end of these. Most of them are roots.' }, 2);
     await life(r);
   },
   async pikepool(r) {
     furnish(r, ['tr-patch-pike']);
+    r.read('tr-chalk', r.p(22.4, 21, 13.8), { title: 'Him', sort: 'CHALK, LIFE SIZE', text: 'From memory, by somebody who has had time to look. There is one drawn next to him in a hat, up to his gill. The middle rod was the good one.' }, 1.6);
     if ((bosses as string[]).includes('pike')) await boss(r, 'pike' as BossId, { item: 'tr-patch-pike' });
     else if (r.flag('#pike')) r.item('tr-patch-pike', r.mark('tr-patch-pike').at);
     await life(r);
