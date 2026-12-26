@@ -31,33 +31,35 @@
 <g transform="translate(106 235) scale(2)">
 <title>The King Post</title>
 <path d="M0 0H52V44H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
-<path d="M30 0H35L37 11L48 16L47 0H52V20L40 23L37 31H47V44H4V31H19L16 23H0V19H15C16 9 24 7 30 8Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<path d="M30 0H35L36 12L39 23L47 18V0H52V20L45 27L36 27L37 31H47V44H4V31H9V15L16 14Q22 7 30 8ZM0 20H17V23H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<path d="M34 23Q50 36 49 0" stroke="#4d707a" stroke-width="0.65" fill="none" />
 <circle cx="28" cy="20" r="12" fill="#cfdddb" stroke="#4d707a" stroke-width="0.7"/>
 <circle cx="28" cy="20" r="4" fill="#476573" stroke="#192f3c" stroke-width="0.7"/>
-<path d="M32 0L34 13C19 4 15 32 30 30S40 9 25 13S21 31 34 22L52 17M42 44L31 31L35 44M7 44V37H27" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
-<path d="M32 0L34 13C19 4 15 32 30 30S40 9 25 13S21 31 34 22L52 17M42 44L31 31L35 44M7 44V37H27" stroke="#af3927" stroke-width="1.15" fill="none" />
+<path d="M32 0L34 13C19 4 15 32 30 30S40 9 25 13S21 31 34 22L38 24L52 17M42 44L31 31L35 44M7 44V37H27" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
+<path d="M32 0L34 13C19 4 15 32 30 30S40 9 25 13S21 31 34 22L38 24L52 17M42 44L31 31L35 44M7 44V37H27" stroke="#af3927" stroke-width="1.15" fill="none" />
 <path d="M0 0H52V44H0Z" stroke="#859a99" stroke-width="0.5" fill="none" stroke-dasharray="1.4 2"/>
 </g>
 <g transform="translate(198 195) scale(2)">
 <title>The Kite Loft</title>
 <path d="M0 0H20V20H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
-<path d="M5 0Q-4 9 1 20H18Q22 11 16 0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<path d="M0 0H20V20H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<path d="M5 0Q-4 9 1 20M18 20Q22 11 16 0" stroke="#4d707a" stroke-width="0.65" fill="none" />
 <rect x="4" y="5" width="7" height="3" fill="#476573" stroke="none" stroke-width="0.6"/>
 <path d="M3 20L9 13L13 20" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
 <path d="M3 20L9 13L13 20" stroke="#af3927" stroke-width="1.15" fill="none" />
-<path d="M0 0H20V20H0Z" stroke="#859a99" stroke-width="0.5" fill="none" stroke-dasharray="1.4 2"/>
 </g>
 <g transform="translate(210 235) scale(2)">
 <title>The Eaves</title>
 <path d="M0 0H36V44H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
-<path d="M0 0H36V44H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
-<path d="M7 0H16V6H7ZM32 44V21L22 17L19 23L28 25V44Z" stroke="#4d707a" stroke-width="0.7" fill="#fcf8ec" />
+<path d="M0 0H12V15H2V18H0ZM17 0H36V44H29V34H24V26L8 39V44H0V35H7L17 23Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<path d="M10 2H18M26 29L32 29V44" stroke="#4d707a" stroke-width="0.65" fill="none" />
 <rect x="3" y="32" width="3" height="10" fill="#476573" stroke="none" stroke-width="0.6"/>
-<path d="M31 44V22L25 21L13 26L4 36V44M25 21L30 6L8 2V0" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
-<path d="M31 44V22L25 21L13 26L4 36V44M25 21L30 6L8 2V0" stroke="#af3927" stroke-width="1.15" fill="none" />
+<path d="M31 44V22L25 21L19 26L4 37V44M25 21L30 6L8 2V0" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
+<path d="M31 44V22L25 21L19 26L4 37V44M25 21L30 6L8 2V0" stroke="#af3927" stroke-width="1.15" fill="none" />
 <path d="M1 37H6V44H1Z" stroke="#af3927" stroke-width="0.7" fill="#f6b791" />
 <path d="M3 37V44" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
 <path d="M3 37V44" stroke="#af3927" stroke-width="1.15" fill="none" />
+<path d="M0 0H36V44H0Z" stroke="#859a99" stroke-width="0.5" fill="none" stroke-dasharray="1.4 2"/>
 </g>
 <g transform="translate(142 323) scale(2)">
 <title>Gutter Run</title>
@@ -76,7 +78,7 @@
 <title>The Storm Cellar</title>
 <path d="M0 0H24V20H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
 <path d="M5 1L22 0Q27 14 17 19H6Q-4 13 5 1Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
-<circle cx="12" cy="10" r="6" fill="#fcf8ec" stroke="#4d707a" stroke-width="0.7"/>
+<circle cx="14" cy="10" r="5" fill="#cfdddb" stroke="#4d707a" stroke-width="0.7"/>
 <path d="M21 0Q20 19 9 16" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
 <path d="M21 0Q20 19 9 16" stroke="#af3927" stroke-width="1.15" fill="none" />
 <path d="M0 0H24V20H0Z" stroke="#859a99" stroke-width="0.5" fill="none" stroke-dasharray="1.4 2"/>
@@ -84,8 +86,9 @@
 <g transform="translate(62 323) scale(2)">
 <title>The Weathercock</title>
 <path d="M0 0H36V36H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
-<path d="M27 0H32L29 12Q35 27 19 29L13 19L20 9L27 7Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
-<circle cx="18" cy="18" r="8" fill="#fcf8ec" stroke="#4d707a" stroke-width="0.7"/>
+<path d="M27 0H32L29 12Q35 27 19 29L13 19L20 9L27 7Z M1 5L5 3H20V9L13 12L5 11H1Z M2 15L11 13L17 15V18L9 19L2 17Z M1 21Q4 17 13 19L16 28L8 26Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<circle cx="31" cy="28" r="3.6" fill="#cfdddb" stroke="#4d707a" stroke-width="0.7"/>
+<circle cx="18" cy="18" r="7" fill="#cfdddb" stroke="#4d707a" stroke-width="0.7"/>
 <rect x="17" y="17" width="2" height="2" fill="#476573" stroke="none" stroke-width="0.6"/>
 <path d="M29 0Q30 23 19 25C6 25 9 10 16 10Q26 8 26 17H36" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
 <path d="M29 0Q30 23 19 25C6 25 9 10 16 10Q26 8 26 17H36" stroke="#af3927" stroke-width="1.15" fill="none" />
@@ -110,7 +113,7 @@
 <g transform="translate(461 205) scale(2)">
 <title>The Lightning Walk</title>
 <path d="M0 0H28V88H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
-<path d="M8 0H28V8L22 16L21 24L17 25L16 16L19 11H13L12 16Q3 23 13 26V29Q4 33 13 37L10 40Q4 46 13 50Q18 55 11 64Q8 66 11 72L6 82H12L16 72Q20 64 15 62Q23 54 18 49Q25 44 18 39L17 36L20 36L21 27L17 27L15 38L10 36L11 16L8 8Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<path d="M7 0H17L23 2V0H28L25 6L22 4L17 3Q14 6 11 5Q7 11 12 17L9 18Q4 11 9 4Z M18 16Q15 20 18 24H20Q23 20 20 16Z M18 28Q15 32 18 36H20Q23 32 20 28Z M15 15A5 5 0 1 0 15 25L14 20Z M15 27A5 5 0 1 0 15 37L14 32Z M14 38A6 6 0 1 1 13 50A6 6 0 0 1 14 38Z M14 50Q19 54 11 64L12 70H14Q13 65 17 60Q21 53 16 50Z M12 54Q1 59 10 79L12 78Q4 62 13 55Z M12 76H18V82H12Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
 <circle cx="14" cy="8" r="1.2" fill="#192f3c" stroke="#4d707a" stroke-width="0.7"/>
 <circle cx="14" cy="20" r="1.2" fill="#192f3c" stroke="#4d707a" stroke-width="0.7"/>
 <circle cx="14" cy="32" r="1.2" fill="#192f3c" stroke="#4d707a" stroke-width="0.7"/>
@@ -118,15 +121,15 @@
 <circle cx="14" cy="56" r="1.2" fill="#192f3c" stroke="#4d707a" stroke-width="0.7"/>
 <circle cx="14" cy="68" r="1.2" fill="#192f3c" stroke="#4d707a" stroke-width="0.7"/>
 <circle cx="14" cy="80" r="1.2" fill="#192f3c" stroke="#4d707a" stroke-width="0.7"/>
-<circle cx="14" cy="44" r="9" fill="#87b9ce" stroke="#4d707a" stroke-width="0.7"/>
-<path d="M14 44L23 44" stroke="#4d707a" stroke-width="0.65" fill="none" />
-<path d="M14 44L20.366494422504797 50.36142662994829" stroke="#4d707a" stroke-width="0.65" fill="none" />
-<path d="M14 44L14.0071669403966 52.99999714638651" stroke="#4d707a" stroke-width="0.65" fill="none" />
-<path d="M14 44L7.6436451966199535 50.371558177835894" stroke="#4d707a" stroke-width="0.65" fill="none" />
-<path d="M14 44L5.000011414452144 44.01433387624838" stroke="#4d707a" stroke-width="0.65" fill="none" />
-<path d="M14 44L7.623382107269545 37.64872105398371" stroke="#4d707a" stroke-width="0.65" fill="none" />
-<path d="M14 44L13.978499196989466 35.00002568251054" stroke="#4d707a" stroke-width="0.65" fill="none" />
-<path d="M14 44L20.346199061075804 37.61832643602005" stroke="#4d707a" stroke-width="0.65" fill="none" />
+<circle cx="14" cy="44" r="6.4" fill="#87b9ce" stroke="#4d707a" stroke-width="0.7"/>
+<path d="M14 44L20.4 44" stroke="#4d707a" stroke-width="0.65" fill="none" />
+<path d="M14 44L18.527284922670077 48.52368115907434" stroke="#4d707a" stroke-width="0.65" fill="none" />
+<path d="M14 44L14.005096490948693 50.39999797076374" stroke="#4d707a" stroke-width="0.65" fill="none" />
+<path d="M14 44L9.479925473151965 48.53088581534997" stroke="#4d707a" stroke-width="0.65" fill="none" />
+<path d="M14 44L7.600008116943747 44.010192978665515" stroke="#4d707a" stroke-width="0.65" fill="none" />
+<path d="M14 44L9.465516165169454 39.48353497172175" stroke="#4d707a" stroke-width="0.65" fill="none" />
+<path d="M14 44L13.984710540081398 37.600018263118606" stroke="#4d707a" stroke-width="0.65" fill="none" />
+<path d="M14 44L18.512852665653906 39.461921021169815" stroke="#4d707a" stroke-width="0.65" fill="none" />
 <path d="M25 0L19 15V24M19 28L19 36M18 40Q23 46 14 48L11 42M10 36V29M10 24Q5 16 12 0" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
 <path d="M25 0L19 15V24M19 28L19 36M18 40Q23 46 14 48L11 42M10 36V29M10 24Q5 16 12 0" stroke="#af3927" stroke-width="1.15" fill="none" />
 <path d="M15 50L17 56L11 65V78" stroke="#fcf8ec" stroke-width="2.45" fill="none" stroke-dasharray="1.3 2.1"/>
@@ -153,16 +156,16 @@
 <g transform="translate(755 185) scale(2)">
 <title>The Slate Field</title>
 <path d="M0 0H56V72H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
-<path d="M0 0H56V50H29V72H0Z M37 58H56V72H37Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<path d="M0 0H56V47L44 49L28 53L29 72H0Z M37 58H56V72H37Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
 <path d="M0 10q12 -7 25 0t30 0" stroke="#4d707a" stroke-width="0.65" fill="none" />
 <path d="M0 21q12 -7 25 0t30 0" stroke="#4d707a" stroke-width="0.65" fill="none" />
 <path d="M0 32q12 -7 25 0t30 0" stroke="#4d707a" stroke-width="0.65" fill="none" />
-<path d="M10 22l-5 4 3 5 7 -2Z" stroke="#4d707a" stroke-width="0.7" fill="#fcf8ec" />
-<path d="M22 29l-5 4 3 5 7 -2Z" stroke="#4d707a" stroke-width="0.7" fill="#fcf8ec" />
-<path d="M30 38l-5 4 3 5 7 -2Z" stroke="#4d707a" stroke-width="0.7" fill="#fcf8ec" />
-<path d="M43 27l-5 4 3 5 7 -2Z" stroke="#4d707a" stroke-width="0.7" fill="#fcf8ec" />
-<path d="M23 57l-5 4 3 5 7 -2Z" stroke="#4d707a" stroke-width="0.7" fill="#fcf8ec" />
-<path d="M42 62l-5 4 3 5 7 -2Z" stroke="#4d707a" stroke-width="0.7" fill="#fcf8ec" />
+<path d="M10 22l-5 4 3 5 7 -2Z" stroke="#4d707a" stroke-width="0.7" fill="#cfdddb" />
+<path d="M22 29l-5 4 3 5 7 -2Z" stroke="#4d707a" stroke-width="0.7" fill="#cfdddb" />
+<path d="M30 38l-5 4 3 5 7 -2Z" stroke="#4d707a" stroke-width="0.7" fill="#cfdddb" />
+<path d="M43 27l-5 4 3 5 7 -2Z" stroke="#4d707a" stroke-width="0.7" fill="#cfdddb" />
+<path d="M23 57l-5 4 3 5 7 -2Z" stroke="#4d707a" stroke-width="0.7" fill="#cfdddb" />
+<path d="M42 62l-5 4 3 5 7 -2Z" stroke="#4d707a" stroke-width="0.7" fill="#cfdddb" />
 <path d="M0 55Q13 51 27 61M39 60Q56 60 43 72" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
 <path d="M0 55Q13 51 27 61M39 60Q56 60 43 72" stroke="#af3927" stroke-width="1.15" fill="none" />
 <circle cx="33" cy="63" r="1.9" fill="#f6cb58" stroke="#192f3c" stroke-width="0.65"/>
@@ -172,9 +175,9 @@
 <g transform="translate(815 329) scale(2)">
 <title>The Roost</title>
 <path d="M0 0H56V56H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
-<path d="M10 0H17L20 4A26 26 0 1 1 10 47L12 56H6L5 44Q-5 17 10 6Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
-<circle cx="28" cy="28" r="20" fill="#fcf8ec" stroke="#4d707a" stroke-width="0.7"/>
-<circle cx="28" cy="28" r="16" fill="none" stroke="#4d707a" stroke-width="0.7"/>
+<path d="M8 0H20V4H55V56H4V4H8Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<circle cx="32" cy="30" r="21" fill="#cfdddb" stroke="#4d707a" stroke-width="0.7"/>
+<circle cx="32" cy="30" r="17" fill="none" stroke="#4d707a" stroke-width="0.7"/>
 <path d="M13 0L18 10M16 45L9 56" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
 <path d="M13 0L18 10M16 45L9 56" stroke="#af3927" stroke-width="1.15" fill="none" />
 <path d="M0 0H56V56H0Z" stroke="#859a99" stroke-width="0.5" fill="none" stroke-dasharray="1.4 2"/>
@@ -182,11 +185,11 @@
 <g transform="translate(795 441) scale(2)">
 <title>The Sword-Arm</title>
 <path d="M0 0H28V80H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
-<path d="M1 0H28V5H21Q14 32 14 38V40L10 76Q6 83 3 76L5 5H2ZM0 36H15V41H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
-<path d="M19 0Q12 35 10 74L7 76V20H13" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
-<path d="M19 0Q12 35 10 74L7 76V20H13" stroke="#af3927" stroke-width="1.15" fill="none" />
-<path d="M0 39H13" stroke="#fcf8ec" stroke-width="2.45" fill="none" stroke-dasharray="1.3 2.1"/>
-<path d="M0 39H13" stroke="#af3927" stroke-width="1.15" fill="none" stroke-dasharray="1.3 2.1"/>
+<path d="M15 0H24V4H20L11 75Q10 80 6 79L3 77L5 4H11V19H16L18.5 4H15ZM11 24L10 65L15 24ZM0 35Q4 36 4 38L14 36V38L4 40Q4 43 0 43Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<path d="M19 0Q18 19 13 37L10 74L7 76V20H13" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
+<path d="M19 0Q18 19 13 37L10 74L7 76V20H13" stroke="#af3927" stroke-width="1.15" fill="none" />
+<path d="M0 39L6 39L13 37" stroke="#fcf8ec" stroke-width="2.45" fill="none" stroke-dasharray="1.3 2.1"/>
+<path d="M0 39L6 39L13 37" stroke="#af3927" stroke-width="1.15" fill="none" stroke-dasharray="1.3 2.1"/>
 <circle cx="13" cy="22" r="1.9" fill="#f6cb58" stroke="#192f3c" stroke-width="0.65"/>
 <path d="M0 0H28V80H0Z" stroke="#859a99" stroke-width="0.5" fill="none" stroke-dasharray="1.4 2"/>
 </g>

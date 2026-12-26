@@ -6,7 +6,7 @@ The riggers went home, leaving two ways across a roof in the only part of the va
 
 **If I had one day** I would make the two mouths at the Eaves read as the two storeys of one broken gable. From the first slate slot I saw almost nothing but wet stone. Good. From the Lightning Walk I saw the umbrella through the first hoop. Better. The choice between those pictures is the place to spend a day.
 
-The drawings follow the timbers one can use. In particular, the Walk is underneath the Gutters. Their boxes meet at world 184. A and B separate the routes on paper. They are not extra crossings. The Field sits over the Eaves. Enter it at C from the top of the Post.
+The drawings follow the timbers one can use. The mast shows the yards at several heights laid over its foot. The umbrella has boards only under its middle. In particular, the Walk is underneath the Gutters. Their boxes meet at world 184. A and B separate the routes on paper. They are not extra crossings. The Field sits over the Eaves. Enter it at C from the top of the Post.
 
 ## The moves, in order
 
@@ -26,11 +26,11 @@ Keep the Field at 0 and the Roost entry at +2. Flue bases step back outside the 
 
 ## Where the shapes already belong
 
-- Keep the **Kite Loft** a small overturned hull at +30 above the Eaves. The stove and silhouette under the yellow kite work from the door. One wants the quiet before going out, and the basket home from the Post makes sense of that second door.
+- Keep the **Kite Loft** a square of boards with an overturned hull for a roof at +30 above the Eaves. The square leaves room to get round the stove and turn to either threshold. The stove and silhouette under the yellow kite work from the door. One wants the quiet before going out, and the basket home from the Post makes sense of that second door.
 - Keep the **Lightning Walk** in two narrow strips. Out from +26, take the gust along the east lengths, turn round the fourth mast at +21.6 and gain the +30 exit in the lee. The umbrella is a good destination and, on return, a good measure of what you have done. The southern spur earns the vane. The upper **Gutters** ask for a very different turn, down at speed in the middle of a stroke.
 - Keep **Storm Cellar** round and small. The blue bottle fills the view, the shelter is right underneath and the climb goes round the cork. It is a secret, expendable only if the whole detour must go.
 - The **King Post** is the best room to arrive in from the wrong direction. At +16 from the Cards you see the stair across air with the lacing almost under your hand. On foot from the Walk you meet a root. Keep the round foot, red spiral, warm grate and the sightlines from +26 to the loft and +40 to the Field.
-- Preserve the **Slate Field** hill to +13.4 and the quiet detour to the chick. Preserve the **Roost** as open straw where the shadow reads. From the sill I see a rim of slates framing it. Keep the wind pushing falls back in.
+- Preserve the **Slate Field** hill to +13.4 and the quiet detour to the chick. Preserve the **Roost** as open straw where the shadow reads. The round bank sits on a rectangular slab. Keep the two strips outside the bank where the approach can disappear before the fight. From the sill I see a rim of slates framing it. Keep the wind pushing falls back in.
 - The **Sword-Arm** is long for a reason. Go under the arm at +4, pass the branch to the lift at 0, climb onto the low end at +3.5 and walk back up the beam to the bed above the road just travelled. From the fork, looking towards the nest, the high and low ways already cross beautifully. No second island. Keep the **Weathercock** narrow all the way to the plank at +102. The screens hide the ground until the jump. Check every pull line before touching a spar.
 
 ## Joints

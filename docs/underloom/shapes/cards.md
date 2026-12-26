@@ -6,6 +6,8 @@ A library feeds its own machinery, and every nine seconds the same piece of pape
 
 **One day goes to the high return in Pasteboard Canyon.** Coming out of the Ear I can see gold dots on a packet, a dark cleft and the end of the rail. From the Yard I can see the far door beyond the fallen stack. Almost nothing explains that stepping through it will put me over the carpet I followed into the Index. Let a binding I have already walked under carry me back.
 
+The library stands on rectangular floors. The circles include the drawer drum and the gold line on the floor in Reading. In Reading leave space against the straight walls for a retreat. In the two orange recesses, the packet backs take away standing room on the existing floor. In the Canyon the orange extension is above it. Match letters for the passages at different heights. B and the Yard opening are stacked on the Press wall.
+
 ## The moves, in order
 
 **1 · Walk the top of a burst packet. A day.** At the west end of **Canyon** spread the leaves under the upper landing into two uneven lips, one touching the existing ladders, the other bent down towards the low Index door.

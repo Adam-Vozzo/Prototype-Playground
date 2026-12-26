@@ -10,13 +10,15 @@ I looked from behind Ravel in all nine rooms. The view into the Dance already pu
 
 **If I had one day** I’d build the street out of the Press. Leave the jump pocket for a second trial, clearly a storey below the lip.
 
+**Reading the plate.** The station appears twice. The lower room has a full flat floor behind the pile at the west end. Above it the real deck is missing a long bite on the south, with a flight in the bite. B is the head of that flight. The dark outlines inside the Dance and Core are the hem and the little well. Both stand on square-cut floors. The proposed pocket in the Galleries is below the jumping line, within the existing rectangle.
+
 ## What I would try, in order
 
 **1 · Let the roofs come up underfoot. A day in Selvage, Before and at the head of the Press.** I want to recognise the house I nearly got ironed into. Run the printed strip off the last landing, fold its edges into two low rows of roofs and let it open like a fan around the pump.
 
 - Start after the third iron on the +18 m landing, turn east at the existing elbow. Cross at world −114 into town at floor level. The first thing through the slot is the same little roof, still flat at the sill. Leave the three iron timings, their warning stripes and the clear waits alone.
 - In town carry that house 14 m in from the west. Pull one eave up 1.6 m, then the next to 3.2 m. Pack the backs down to the floor. One can run the gutter between them, climb the roofs to see the stall early, or slip round the south eave into the bed nook at (−30, 15). Keep the lamp visible under it. Leave 5 m clear at the narrowest and keep the wash overhead clear of the camera.
-- Leave the ring at (−8, 3.4), the stall and the page dry and level. Let the folded backs take the unused corners. From the pump, get the full rise of the five streets. Keep +5, +10, +15, +20.4 and the high walk over the beam to +24. From the stove see the tops of the two roofs pointing back through the Press. The midnight sky and the old chimney of light in the south wall stay.
+- Leave the ring at (−8, 3.4), the stall and the page dry and level. Let the folded backs take the unused corners, running up the north-west paving to the washing and along the south edge behind the bed and page. Keep the overhead walk across the north unbroken. Stop folding at the foot of the first stair. From the pump, get the full rise of the five streets. Keep +5, +10, +15, +20.4 and the high walk over the beam to +24. From the stove see the tops of the two roofs pointing back through the Press. The midnight sky and the old chimney of light in the south wall stay.
 
 **2 · Fall into the next bite. A day in Bristletail Galleries.** Missing one jump cost the earlier [walker](../score/roll-verdict.md) 23.5 seconds twice. Put a pocket of torn lining under the western leap, its rim climbing back into the north shelf.
 

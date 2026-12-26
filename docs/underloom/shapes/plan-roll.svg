@@ -31,7 +31,7 @@
 <g transform="translate(53 211) scale(2)">
 <title>The Outside of It</title>
 <path d="M0 0H64V24H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
-<path d="M8 15Q26 14 36 15Q48 10 55 16L63 19V24H51L38 22H8Z" stroke="#af3927" stroke-width="0.95" fill="#f6b791" />
+<path d="M8 15Q26 14 36 15Q48 10 55 16L64 19V24H51L38 23H8Z" stroke="#af3927" stroke-width="0.95" fill="#f6b791" />
 <path d="M11 15L33 20M14 15l-1 6M17 15l-1 6M20 15l-1 6M23 15l-1 6M26 15l-1 6M29 15l-1 6" stroke="#4d707a" stroke-width="0.65" fill="none" />
 <path d="M12 19H34Q44 19 49 20L60 21V24" stroke="#fcf8ec" stroke-width="2.45" fill="none" stroke-dasharray="1.3 2.1"/>
 <path d="M12 19H34Q44 19 49 20L60 21V24" stroke="#af3927" stroke-width="1.15" fill="none" stroke-dasharray="1.3 2.1"/>
@@ -40,7 +40,7 @@
 <g transform="translate(165 259) scale(2)">
 <title>Bristletail Galleries</title>
 <path d="M0 0H60V28H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
-<path d="M0 0H60V28H10Q4 27 6 22Q7 19 0 19V12C5 10 1 9 0 7Z" stroke="#af3927" stroke-width="0.95" fill="#f6b791" />
+<path d="M0 0H60V28H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
 <path d="M8 4H44V10H59M31 28V21H49V10M35 21V28M39 21V28M43 21V28M47 21V28M49 15H60M49 19H60M49 23H60" stroke="#4d707a" stroke-width="0.65" fill="none" />
 <rect x="23" y="4" width="1.4" height="12" fill="#476573" stroke="none" stroke-width="0.6"/>
 <rect x="23" y="21" width="1.4" height="4" fill="#476573" stroke="none" stroke-width="0.6"/>
@@ -54,11 +54,11 @@
 <path d="M17 28V20L48 15" stroke="#af3927" stroke-width="1.15" fill="none" stroke-dasharray="1.3 2.1"/>
 <path d="M4 0V5M4 11V16H0M7 2H51" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
 <path d="M4 0V5M4 11V16H0M7 2H51" stroke="#af3927" stroke-width="1.15" fill="none" />
-<path d="M2 7L6 6L12 9L16 8L19 6L20 11L15 15L7 14L4 11Z" stroke="#4d707a" stroke-width="0.7" fill="#fcf8ec" />
+<path d="M2 7L6 6L12 9L16 8L19 6L20 11L15 15L7 14L4 11Z" stroke="#af3927" stroke-width="0.8" fill="#f6b791" />
+<path d="M1 7H7M1 12H7" stroke="#4d707a" stroke-width="0.65" fill="none" />
 <path d="M4 8L10 11L16 10L18 6L12 4L8 2" stroke="#fcf8ec" stroke-width="2.45" fill="none" stroke-dasharray="1.3 2.1"/>
 <path d="M4 8L10 11L16 10L18 6L12 4L8 2" stroke="#af3927" stroke-width="1.15" fill="none" stroke-dasharray="1.3 2.1"/>
 <circle cx="4" cy="8" r="1.9" fill="#f6cb58" stroke="#192f3c" stroke-width="0.65"/>
-<path d="M0 0H60V28H0Z" stroke="#859a99" stroke-width="0.5" fill="none" stroke-dasharray="1.4 2"/>
 </g>
 <g transform="translate(109 267) scale(2)">
 <title>The Pressing Room</title>
@@ -80,22 +80,23 @@
 <text x="200" y="370" text-anchor="middle" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Lake</text>
 <circle cx="178" cy="324" r="9" fill="#192f3c" stroke="#192f3c" stroke-width="1"/>
 <text x="178" y="328" text-anchor="middle" font-size="12" fill="#fcf8ec" font-weight="700" font-family="Segoe UI" letter-spacing="0">A</text>
-<circle cx="174" cy="238" r="9" fill="#192f3c" stroke="#192f3c" stroke-width="1"/>
-<text x="174" y="242" text-anchor="middle" font-size="12" fill="#fcf8ec" font-weight="700" font-family="Segoe UI" letter-spacing="0">B</text>
+<circle cx="56" cy="247" r="9" fill="#192f3c" stroke="#192f3c" stroke-width="1"/>
+<text x="56" y="251" text-anchor="middle" font-size="12" fill="#fcf8ec" font-weight="700" font-family="Segoe UI" letter-spacing="0">B</text>
 <g transform="translate(383 211) scale(2)">
 <title>The Outside of It</title>
 <path d="M0 0H64V24H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
-<path d="M0 0H64V24H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
-<path d="M0 2H9L11 1H52Q60 1 63 8V17Q60 23 52 23H38V15H12V10H0Z" stroke="#4d707a" stroke-width="0.7" fill="#fcf8ec" />
+<path d="M0 1H64V23.4H38V15.6H11.4V23.4H8V7H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
+<path d="M10 2H29V6H10Z" stroke="#4d707a" stroke-width="0.65" fill="none" />
 <rect x="42" y="4" width="8" height="8" fill="#476573" stroke="none" stroke-width="0.6"/>
-<path d="M0 4H9Q13 9 20 10C43 10 36 14 46 14L64 12" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
-<path d="M0 4H9Q13 9 20 10C43 10 36 14 46 14L64 12" stroke="#af3927" stroke-width="1.15" fill="none" />
+<path d="M0 4H29Q46 0 53 4L64 12M29 4L10 10V20" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
+<path d="M0 4H29Q46 0 53 4L64 12M29 4L10 10V20" stroke="#af3927" stroke-width="1.15" fill="none" />
+<path d="M0 0H64V24H0Z" stroke="#859a99" stroke-width="0.5" fill="none" stroke-dasharray="1.4 2"/>
 </g>
 <g transform="translate(511 195) scale(2)">
 <title>The Long Dance</title>
 <path d="M0 0H40V44H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
 <path d="M0 0H40V44H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
-<path d="M1 12L6 2H34L39 9V32L34 37H26V44H14V37H6L1 32Z" stroke="#4d707a" stroke-width="0.7" fill="#fcf8ec" />
+<path d="M1 12L6 2H34L39 9V32L34 37H26V44M14 44V37H6L1 32V12" stroke="#4d707a" stroke-width="0.65" fill="none" />
 <circle cx="20" cy="19" r="10" fill="none" stroke="#4d707a" stroke-width="0.7"/>
 <circle cx="8" cy="15" r="1" fill="#476573" stroke="#192f3c" stroke-width="0.7"/>
 <circle cx="13" cy="16.5" r="1" fill="#476573" stroke="#192f3c" stroke-width="0.7"/>
@@ -110,7 +111,7 @@
 <path d="M0 20L10 24Q20 27 20 44" stroke="#af3927" stroke-width="1.15" fill="none" />
 </g>
 <g transform="translate(495 283) scale(2)">
-<title>Selvage, Before</title>
+<title>The square</title>
 <path d="M0 0H72V48H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
 <path d="M0 17C10 17 12 12 20 13L25 0H32Q34 10 39 10V0H72V31L64 37H51Q46 46 32 46L21 40L12 46H0V33Q8 30 9 26L0 23Z" stroke="#af3927" stroke-width="0.95" fill="#f6b791" />
 <rect x="49" y="14" width="2.2" height="21" fill="#476573" stroke="none" stroke-width="0.6"/>
@@ -147,14 +148,14 @@
 <text x="479" y="349" text-anchor="end" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Bed</text>
 <path d="M482 346L507 361" stroke="#476573" stroke-width="1" fill="none" />
 <text x="556" y="398" text-anchor="middle" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">The square</text>
-<circle cx="502" cy="263" r="9" fill="#192f3c" stroke="#192f3c" stroke-width="1"/>
-<text x="502" y="267" text-anchor="middle" font-size="12" fill="#fcf8ec" font-weight="700" font-family="Segoe UI" letter-spacing="0">B</text>
+<circle cx="402" cy="267" r="9" fill="#192f3c" stroke="#192f3c" stroke-width="1"/>
+<text x="402" y="271" text-anchor="middle" font-size="12" fill="#fcf8ec" font-weight="700" font-family="Segoe UI" letter-spacing="0">B</text>
 <path d="M580 282L603 263" stroke="#476573" stroke-width="1" fill="none" />
 <circle cx="603" cy="263" r="9" fill="#192f3c" stroke="#192f3c" stroke-width="1"/>
 <text x="603" y="267" text-anchor="middle" font-size="12" fill="#fcf8ec" font-weight="700" font-family="Segoe UI" letter-spacing="0">C</text>
 <text x="618" y="267" text-anchor="start" font-size="13" fill="#192f3c" font-weight="600" font-family="Segoe UI" letter-spacing="0">Stove</text>
 <g transform="translate(744 263) scale(2)">
-<title>The Selvedge List</title>
+<title>List</title>
 <path d="M0 0H44V24H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
 <path d="M0 0H44V24H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
 <path d="M3 3H41V21H3Z" stroke="#4d707a" stroke-width="0.65" fill="none" />
@@ -167,12 +168,12 @@
 <title>The Back Stairs</title>
 <path d="M0 0H20V28H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
 <path d="M0 0H20V28H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
-<path d="M5 6H15V21H5Z" stroke="#4d707a" stroke-width="0.7" fill="#fcf8ec" />
+<path d="M5 6H15V21H5Z" stroke="#4d707a" stroke-width="0.65" fill="none" />
 <path d="M0 22H17V3H15V0" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
 <path d="M0 22H17V3H15V0" stroke="#af3927" stroke-width="1.15" fill="none" />
 </g>
 <g transform="translate(832 287) scale(2)">
-<title>Mr Snell's Office</title>
+<title>Office</title>
 <path d="M0 0H20V20H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
 <path d="M0 0H20V20H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
 <rect x="8" y="5" width="5" height="2" fill="#476573" stroke="none" stroke-width="0.6"/>
@@ -180,12 +181,12 @@
 <path d="M0 6L7 11H20" stroke="#af3927" stroke-width="1.15" fill="none" />
 </g>
 <g transform="translate(872 271) scale(2)">
-<title>The Core</title>
+<title>Core</title>
 <path d="M0 0H32V32H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
 <path d="M0 0H32V32H0Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
-<circle cx="16" cy="16" r="14" fill="#fcf8ec" stroke="#4d707a" stroke-width="0.7"/>
-<path d="M0 18C8 39 37 26 27 11S4 5 8 15Q11 24 17 18M0 4L8 10" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
-<path d="M0 18C8 39 37 26 27 11S4 5 8 15Q11 24 17 18M0 4L8 10" stroke="#af3927" stroke-width="1.15" fill="none" />
+<circle cx="25" cy="5" r="4" fill="#cfdddb" stroke="#4d707a" stroke-width="0.7"/>
+<path d="M0 18Q6 18 15 24C25 30 32 19 20 16S2 15 4 8Q6 3 20 5L25 5M0 4L6 5" stroke="#fcf8ec" stroke-width="2.45" fill="none" />
+<path d="M0 18Q6 18 15 24C25 30 32 19 20 16S2 15 4 8Q6 3 20 5L25 5M0 4L6 5" stroke="#af3927" stroke-width="1.15" fill="none" />
 </g>
 <circle cx="788" cy="323" r="9" fill="#192f3c" stroke="#192f3c" stroke-width="1"/>
 <text x="788" y="327" text-anchor="middle" font-size="12" fill="#fcf8ec" font-weight="700" font-family="Segoe UI" letter-spacing="0">C</text>

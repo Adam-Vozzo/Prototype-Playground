@@ -6,6 +6,8 @@ A suspended office has forbidden sound, and its most public room is the inside o
 
 **If I had one day** I would open the Choir across the harp. From the west felt at (−10.5, 0, 10) looking towards (18, 3, 16), I could already see straight between the strings. At present the whole view ends in a little white pediment. Everything needed to make that distance matter is sitting two metres behind it.
 
+The rooms of this office really are square-cut, with floors under the high walks in the Narthex and cloister. The thin inner lines show where those walks end. Only at the mooring is the orange eye a hole to the sky below. Its old rim is dashed. In the Choir and Tuning the orange backs rise from the existing floor. Keep the enclosing walls.
+
 ## The moves, in order
 
 **1 · Make a crossing in a church. A day for the opening, another for the lower bowl if it earns it.** The first thing to break the silence should be visible from somewhere you can keep it. Flare a crossing through the existing break at Nave z 10–15.5, across the east runner and out between the first two Choir stalls.

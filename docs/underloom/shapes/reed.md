@@ -6,7 +6,7 @@ The iron teeth of the loom close faster on each stroke until the player comes ou
 
 **If I had one day** I would turn the steps in the Shed. At the top of them I saw a beautiful slice of numbered post, 290 then 280, through a gauze. From the foot of the south door I could see the whole town in a little eye of light. The problem is how to get someone to stand in that second place and turn round.
 
-The plate shows standing surfaces at several heights. The beams and steps across the gaps move. A joins the low end of the Batten to the high end of the Row. In the sections, up is height and each room has its own zero. The fine grey stair on the right is where the hooks hang today.
+The plate shows standing surfaces at several heights. The hinged boards across the beam gaps move. The nine hanging treads in the Shed stay still. A joins the low end of the Batten to the high end of the Row. In the sections, up is height and each room has its own zero. The fine grey stair on the right is where the hooks hang today.
 
 ## The moves, in order
 

@@ -129,7 +129,7 @@
 <path d="M50 310L44 389H59" stroke="#476573" stroke-width="1" fill="none" />
 <text x="67" y="393" text-anchor="start" font-size="13" fill="#af3927" font-weight="600" font-family="Segoe UI" letter-spacing="0">One place to turn</text>
 <g transform="translate(377 220) scale(2)">
-<title>The End of the Row</title>
+<title>End of the Row</title>
 <path d="M0 0H72V32H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
 <path d="M64 24H72V32H64ZM55 10H72V21H55Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
 <rect x="50.3" y="24.4" width="5.4" height="5.2" fill="#cfdddb" stroke="#4d707a" stroke-width="0.6"/>
@@ -174,7 +174,7 @@
 <path d="M0 0H52V48H0Z" stroke="#859a99" stroke-width="0.5" fill="none" stroke-dasharray="1.4 2"/>
 </g>
 <g transform="translate(521 304) scale(2)">
-<title>The Fell</title>
+<title>Edge</title>
 <path d="M0 0H40V72H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
 <path d="M15.5 0H24.5V8H22.5V23H17.5V8H15.5Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
 <path d="M17.5 23L2 71" stroke="#4d707a" stroke-width="0.65" fill="none" />
@@ -196,7 +196,7 @@
 <path d="M0 0H40V72H0Z" stroke="#859a99" stroke-width="0.5" fill="none" stroke-dasharray="1.4 2"/>
 </g>
 <g transform="translate(457 308) scale(2)">
-<title>The Last Row</title>
+<title>Cloth</title>
 <path d="M0 0H32V32H0Z" stroke="#98a7a4" stroke-width="0.65" fill="#eeeadd" stroke-dasharray="2 2"/>
 <path d="M2.6 2H32V28H2.6Z" stroke="#4d707a" stroke-width="0.95" fill="#cfdddb" />
 <path d="M32 16C25 11 22 16 17 24L17 28" stroke="#4d707a" stroke-width="2" fill="none" />
