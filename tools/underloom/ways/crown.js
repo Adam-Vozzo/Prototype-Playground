@@ -145,18 +145,17 @@ export const upTheAir = [air([-13, 1, 0], 41.4, [-12.6, 40, -6])];
 const E = Math.PI / 2;
 export default {
   'crown.walk': {
-    'kr-4>kr-5': [(d) => (d.p.has('catch') ? over([8.8, 26, -40.2], [8, 32.6, -33], [5, 23.6, -24.6])(d) : d.go([[8.9, 26, -40], [4.8, 23.6, -25, 'glide']])), [6.8, 23.6, -24.2], [-3.8, 23.6, -24.2, 'sprint'], [-4.8, 23.6, -25.4], [-2.6, 30, -40.4], [-1.7, 30, -41.6], 'kr-5'],
-    '>kr-notion-vane': [[0, 21.6, 1], [0, 20.6, 12], [0, 22.6, 24], [0, 24.6, 35.4, 'glide'], [0, 24.6, 37.2]],
+    'kr-4>kr-5': [(d) => (d.p.has('catch') ? over([9.4, 26, -40], [8, 32.6, -33], [5, 23.6, -24.6])(d) : d.go([[9.4, 26, -39.8], [4.8, 23.6, -25, 'glide']])), [4, 23.6, -26], [-2.4, 23.6, -27.4], [-3.4, 23.6, -26.8], [-5.8, 25, -30.4], [-5.9, 27.6, -35.4], [-3.6, 30, -39.8], [-1.7, 30, -41.6], 'kr-5'],
+    // Down from the one landing to the other.
+    'kr-5>kr-4': [[2.6, 30, -41.8], [7.2, 29.1, -41.7], [10, 26, -41.7, 'drop'], 'kr-4'],
+    '>kr-notion-vane': [[1.4, 21.6, 5.6], [2.9, 20.95, 9.2], [2.5, 20.6, 12.4], [0.2, 21.1, 16.4], [-2.5, 22.6, 23.8], [-1.4, 22.8, 26.2], [0.6, 24.6, 34, 'glide'], [1.9, 24.6, 36.2]],
   },
   'crown.gutters': { '>kr-7': [[5, 28, 34.6], [-3, 28, 34.4], (d) => (d.p.has('catch') ? ring([-3, 28, 34], [-7.2, 34.4, 33.6], [-12, 28, 33.6])(d) : d.to(-11.6, 28, 34.4, 'sprint')), 'kr-7'] },
   'crown.arch': { '>kr-3': [(d) => (d.at.y > 5 && d.at.z < 12 ? d.find([d.w.here.p(-5, 0, 20.2)], 'the foot of the stair') : d.at.x > -4 ? d.go([[-5, 0, 17]]) : true), [-5, 0, 20.2], [6.4, 6, 20.2], [9.3, 6, 20.2], 'kr-3'] },
   'crown.field': {
-    'kr-8>kr-9': [
-      // The pull can set us down on the timber that carries the ring. Step off it towards the lead.
-      (d) => d.p.has('catch') ? ring([0.2, 0, 27], [5, 8.6, 27], [11, 0, 27.6], true)(d) : d.go([[0.2, 0, 27], [11, 0, 27.6, 'glide']]),
-      'kr-9',
-    ],
-    'kr-9>kr-8': [(d) => (d.p.has('catch') ? ring([10, 0, 27], [5, 8.6, 27], [-1, 0, 27])(d) : d.go([[10, 0, 27], [-1, 0, 27, 'glide']])), 'kr-8'],
+    // With a line: a pull, which can set us down on the spar that carries the ring; step off it towards the lead. With a hat: up on the one, and over to the other.
+    'kr-8>kr-9': [(d) => (d.p.has('catch') ? ring([0.4, 0, 29.4], [5, 8.6, 27], [11, 0, 24.4], true)(d) : d.go([[-9, 0, 24.6], [-1.4, 2.6, 24.6], [12, 2.6, 28.2, 'glide'], [18.4, 0, 28.4]])), 'kr-9'],
+    'kr-9>kr-8': [(d) => (d.p.has('catch') ? ring([10, 0, 25], [5, 8.6, 27], [-1, 0, 29.4])(d) : d.go([[19.4, 0, 28.4], [11.7, 2.6, 28.4], [-1.4, 2.6, 24.8, 'glide'], [-9, 0, 24.6]])), 'kr-8'],
   },
   'crown.weathercock': {
     'kr-6>kr-fall': [

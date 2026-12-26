@@ -1,59 +1,16 @@
-/** Scenery of the Crown in and round the hole in its roof: Gutter Run, the Lightning Walk, the King Post, the Weathercock and the Storm Cellar. */
+/** Scenery of the Crown in and round the hole in its roof: Gutter Run (spout.ts), the Lightning Walk (walk.ts), the King Post (post.ts), the Weathercock (cock.ts) and the Storm Cellar. */
 import type { Shapes } from '../../types';
-import { b, beam, bears, c, chance, dark, deck, deco, duck, flight, k, knee, lead, masts, plank, porch, ring, timber, turned, type Mason } from './roof';
+import { c, chance, dark, deco, duck, k, lead, timber, turned, type Mason } from './roof';
 import { arch } from './post';
 import { weathercock } from './cock';
 import { gutters } from './spout';
+import { walk } from './walk';
 
 const W = Math.PI / 2;
 const shapes: Shapes = {
   gutters,
 
-  /*
-   * 28 x 36 x 88. Out along the east side of the masts, y 23 to 21, round the fourth and back along the west side: whatever stands in a mast serves both
-   * ways. On the ridge beam 21 m below you can walk as well. South of the turn three more masts, and nothing between them but wind.
-   */
-  walk(m, r) {
-    masts(m, r);
-    porch(m, r, 'kr-4', { side: 1.4 });
-    porch(m, r, 'kr-5', { side: 1.4 });
-    deck(m, 8.4, -43.86, 14, -39.6, 26);
-    deck(m, -6, -43.86, 3, -39.6, 30);
-    knee(m, 11.2, 25.38, -43.8, 4, 5);
-    knee(m, -1.7, 29.38, -43.8, 4, 5);
-    ring(r, 8, 32.6, -33);
-    beam(m, [0, 33.4, -36], [8.8, 33.4, -32.7], 0.3, 0.34, timber);
-    b.cable(m, [0, 35.6, -36], [8, 33.6, -33], { r: 0.05, sag: 0.05, bare: 'ab', hold: false, coat: bears.rope });
-    // Out, and back. Boards from yard to yard, with a length gone out of each.
-    for (const s of [1, -1]) {
-      const [x0, x1] = s > 0 ? [2.2, 7.4] : [-7.4, -2.2],
-        x = s * 4.8;
-      deck(m, x0, -27, x1, -21.4, 23.6);
-      deck(m, x0, -14.6, x1, -9.4, 22.6);
-      plank(m, [x, 23.6, -21.6], [x, 23.3, -19.4], 1.8);
-      plank(m, [x, 22.6, -14.4], [x, 22.8, -16], 1.8);
-      plank(m, [x, 22.6, -9.44], [x, 22.4, -7.4], 1.8);
-      plank(m, [x, 21.6, -2.4], [x, 21.8, -4], 1.8);
-    }
-    deck(m, -7.4, -2.6, 7.4, 2.6, 21.6);
-    flight(m, [-4.8, 23.6, -26.98], [-2.6, 30, -39.58], 2, duck, 'l');
-    // The spur.
-    deck(m, -2.6, 9.6, 2.6, 14.4, 20.6);
-    plank(m, [0, 21.6, 2.4], [0, 21.2, 4.6], 1.6);
-    deck(m, -2.6, 21.8, 2.6, 26.2, 22.6);
-    plank(m, [0, 20.6, 14.2], [0, 22.6, 21.9], 1.6);
-    deck(m, -3, 33.4, 3, 38.6, 24.6);
-    r.mark('vane', 0, 24.7, 37.6);
-    c.railing(m, [[-2.9, 24.6, 33.6], [-2.9, 24.6, 38.5], [2.9, 24.6, 38.5], [2.9, 24.6, 33.6]], { style: 'cord', tint: 0xb0aca0 });
-    k.nook(m, r, -4.8, 21.6, 1, 'rope', { yaw: 0.6 });
-    k.nook(m, r, 12.6, 26, -41, 'slater', { yaw: 3.6 });
-    // Washing, from when somebody was here long enough to have some.
-    b.cable(m, [-5.2, 25.4, -26.6], [-5.2, 25.2, -10], { r: 0.03, sag: 0.5, bare: 'ab', hold: false, coat: bears.rope });
-    for (let i = 0; i < 6; i++) m.quad([-5.2, 25, -24 + i * 2.1], [-5.2, 25, -23 + i * 2.1], [-5.24, 24.1 - (i % 3) * 0.16, -23.1 + i * 2.1], [-5.24, 24.1 - (i % 3) * 0.16, -23.9 + i * 2.1], deco({ tex: 'stormcloth', tint: [0xe8dcc0, 0xb0685a, 0x8fa0a6][i % 3], cell: 2, double: true }));
-    r.mark('den', 0, 28, -18);
-    r.mark('den', 0, 26, 18);
-    r.mark('kite', 0, 30, 6);
-  },
+  walk,
 
   arch,
 
