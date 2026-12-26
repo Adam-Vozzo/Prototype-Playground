@@ -150,8 +150,9 @@ const shapes: Shapes = {
     for (const [z0, z1, long, tint] of [[-8.5, -6.4, 6.6, 0xe07a34], [-6.2, -4.4, 4.8, 0x6a4cc0], [2.6, 4.4, 5.4, 0x0f9c90], [4.6, 6.5, 7.2, 0xf0b030]] as const)
       drape(m, 3, 5, (u, v) => [-27.2 + Math.sin(u * 5 + v * 4) * 0.2 * (1 - v * 0.8), 40.9 - long * (1 - v), z0 + (z1 - z0) * u], { tex: 'cloth', tint, solid: false, double: true, cell: 5, glow: 0.62 }, { wide: z1 - z0, high: long });
     // The balcony: who came out here waited, and had something to sit on and a thing or two to put out to dry.
-    // What the nine come off: the reel the whole balcony was built to carry. It is nearly down to the wood, all but the red.
-    const [hx, hy] = [12.7, 44.05],
+    // What the nine come off: the reel the whole balcony was built to carry. It is nearly down to the wood, all but the red. It stands back in the corner, for
+    // what one comes out here to is the valley.
+    const [hx, hy] = [18.1, 44.05],
       along = (z0: number, z1: number, r0: number, c: Coat, caps = false) => tube(m, [[hx, hy, z0], [hx, hy, z1]], r0, c, { n: 12, caps });
     for (const [z0, z1] of [[2.5, 2.8], [6.2, 6.5]]) along(z0, z1, 1.75, { ...wood, foot: 0, tint: 0xd8a870, solid: 'wood', cell: 3 }, true);
     for (const [z0, z1, r0, tint] of [[2.8, 3.9, 1.3, RED], [3.9, 5.2, 1.16, 0xe8d0a0], [5.2, 6.2, 0.98, 0xd8b888]] as const) along(z0, z1, r0, { tex: 'wound', uv: 0.6, tint, solid: 'cloth', glow: 0.12 });
@@ -458,6 +459,10 @@ const shapes: Shapes = {
     lampOn(m, r, -3.7, lo + 4.4, -7.3, 0, { reach: 12, power: 1.3 });
     // Where one waits for it: by its gate, under a lamp, with everything else that is going down.
     lampHung(m, r, cx - 3, lo + 8.4, cz, 4.6, { reach: 13, power: 2, size: 1.4 });
+    // It hangs from an arm out of the first landing.
+    beam(m, [cx - 3, lo + 8.5, 4.6], [cx - 3, lo + 8.5, cz - 0.25], 0.2, 0.22, deco(post));
+    beam(m, [cx - 3, lo + 6.9, 2.75], [cx - 3, lo + 8.36, cz + 0.8], 0.14, 0.16, deco(post));
+    m.box(cx - 3, lo + 6.6, 2.72, 0.3, 2.06, 0.26, deco(post));
     runner(m, [[-6.6, -3], [-2.4, -0.6], [cx - hole - 0.3, cz]], 1.6, 0xe07a5c, lo);
     trolley(m, -0.6, lo, 5, 1.3, { load: [DYES[0], DYES[3], DYES[1]] });
     clutter(m, 3.2, lo, 6, 0.3, ['crate', 'crate', 'basket', 'jar'], { tint: 0xb8905c, wide: 3, n: 6 });
