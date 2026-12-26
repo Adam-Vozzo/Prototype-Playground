@@ -158,6 +158,7 @@ export function makeLesson(me: Me): Lesson {
     on('toll', () => did('toll')),
     on('unpick', () => did('unpick')),
     on('area', () => void (show.id = '')),
+    on('room', () => void (show.id = '')),
   ];
   function figure(dt: number) {
     if (p.move === 'glide') did('bell');
