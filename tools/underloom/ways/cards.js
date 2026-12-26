@@ -222,7 +222,7 @@ export default {
   'cards.press': { '>ca-9': [open('ca-9', [-14, 14, -22.7], [-16, 15.4, -22.7]), 'ca-9'] },
   'cards.stormdoor': {
     // Between the tallest stack and the wall behind it.
-    '>ca-lint-2': [[1, 0, -14.4], walls([-3, 0, -14.4], 0, 11, [-3, 11, -12])],
+      '>ca-lint-2': [[1, 0, -14.5], (d) => d.reach(d.w.here.p(-3.2, 0, -14.5), '', null, { near: 0.16 }), walls([-3.2, 0, -14.5], 0, 11, [-3, 11, -12]), [-3, 11, -12]],
     'ca-15>kr-storm': [(d) => d.at.y > 5 ? d.to(1, 0, -8, 'drop') : true, [2, 0, -8], [2, 0, 3], [0.3, 0, 14]],
   },
   'cards.blanks': {
