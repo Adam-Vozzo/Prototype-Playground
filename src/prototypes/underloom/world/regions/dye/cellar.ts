@@ -398,15 +398,15 @@ function elbows(pts: P[], q: number): { line: P[]; ends: [P, P][] } {
   return { line, ends };
 }
 /** Three rings, red over blue over yellow, wherever it comes out of a wall. */
-export function steamMain(m: Mason, r: Kit) {
+export function steamMain(m: Mason, r: Kit, own: Partial<Coat> = {}) {
   const collar = (p: P, to: P, at: number, long: number, k: number, coat: Coat) => {
     const l = dist(p, to);
     if (l > at + long) tube(m, [mixP(p, to, at / l), mixP(p, to, (at + long) / l)], R * k, deco(coat), { n: 12 });
   };
   for (const part of MAIN) for (const pts of clip(r, part)) {
     const { line, ends } = elbows(pts, 1.5);
-    tube(m, line, R, { ...d.copper, cell: 3, foot: 0 }, { n: 12 });
-    for (const [p, to] of ends) if (dist(p, to) > 1.6) collar(p, to, 0, 0.24, 1.22, { ...d.copper, tint: 0xd8a880 });
+    tube(m, line, R, { ...d.copper, cell: 3, foot: 0, ...own }, { n: 12 });
+    for (const [p, to] of ends) if (dist(p, to) > 1.6) collar(p, to, 0, 0.24, 1.22, { ...d.copper, ...own, tint: shade(own.tint ?? 0xd8a880, own.tint ? 1.3 : 1) });
     for (const [a, e] of [[pts[0], pts[1]], [pts[pts.length - 1], pts[pts.length - 2]]] as const) {
       if (Math.max(Math.abs(a[0]) - r.w / 2, Math.abs(a[2]) - r.d / 2) < -0.1 || dist(a, e) < 3) continue;
       collar(a, e, 0.5, 0.36, 1.35, { ...d.copper, tint: 0xc09a7a });
