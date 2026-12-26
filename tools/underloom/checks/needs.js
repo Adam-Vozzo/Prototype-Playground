@@ -61,10 +61,12 @@ for (const id of wanted) {
       const into = atlas.need(o, atlas.across(o, id));
       if (!into || (o.kind === 'latch' && o.from === id)) continue;
       const sets = [...new Set(need.flatMap((a) => into.map((b) => [...new Set([...a, ...b])].sort().join('+'))))].map((s) => s.split('+').filter(Boolean));
+      // A fight shuts the doors until it is won: what is tried here is the room after it.
+      const won = (plan.events ?? []).filter((t) => t.flag[0] === '#' && /^Boss/.test(t.what ?? '')).map((t) => t.flag);
       for (const s of sets) {
         // Somebody with more than another who can do it as well.
         if (sets.some((r) => r !== s && r.length < s.length && r.every((t) => s.includes(t)))) continue;
-        if (q.has('all') || s.some((t) => t[0] !== '#')) jobs.push({ id, from: o.id, to, door, has: s, asks: need.some((a) => a.length) });
+        if (q.has('all') || s.some((t) => t[0] !== '#')) jobs.push({ id, from: o.id, to, door, has: door ? [...new Set([...s, ...won])] : s, asks: need.some((a) => a.length) });
       }
     }
 }
@@ -83,7 +85,13 @@ const t0 = performance.now(),
   out = [];
 g.drawing = false;
 let made = '';
-async function go(j, has) {
+const weak = () => {
+  g.tuning.jump.speed = jump.speed * Math.sqrt(1.5 / 1.8);
+  g.tuning.jump.wallUp = jump.wallUp * 0.965;
+  g.tuning.line.range = range - 0.5;
+};
+/** `timid`: the driver itself knows that the body is weaker, and looks for a way of smaller steps. */
+async function go(j, has, timid = false) {
   // A room that something has happened in, or that was made for somebody else, is made again: out of it, and back in when it has gone.
   const now = JSON.stringify([has, g.save.events, g.save.doors, g.save.rooms, g.save.taken]),
     again = g.world.here?.id === j.id && now !== made;
@@ -94,6 +102,7 @@ async function go(j, has) {
   // The driver plans with the body as it is, and keeps well below what that can do.
   Object.assign(g.tuning.jump, jump);
   g.tuning.line.range = range;
+  if (timid) weak();
   const flags = [...new Set([...has, ...must(j.id)])].filter((t) => t[0] === '#'),
     d = await drive({ stitches: has.filter((t) => t[0] !== '#').join('+'), events: flags, budget: 1e6, tell: q.has('tell') });
   if (again) {
@@ -102,11 +111,7 @@ async function go(j, has) {
     for (let i = 0; i < 300 && g.world.sites.get(j.id)?.stale; i++) await d.frame();
   }
   if (!(await d.start(j.id, j.from))) return [false, 'could not get in: ' + d.failed[0], 0, d];
-  if (q.has('low')) {
-    g.tuning.jump.speed = jump.speed * Math.sqrt(1.5 / 1.8);
-    g.tuning.jump.wallUp = jump.wallUp * 0.965;
-    g.tuning.line.range = range - 0.5;
-  }
+  if (q.has('low')) weak();
   made = JSON.stringify([has, g.save.events, g.save.doors, g.save.rooms, g.save.taken]);
   const t = d.time;
   let ok = false;
@@ -135,8 +140,13 @@ for (const j of mine) {
     break;
   }
   n++;
-  const [ok, why, s, d] = await go(j, j.has),
-    line = say(j);
+  let [ok, why, s, d] = await go(j, j.has);
+  if (!ok && q.has('low')) {
+    const first = why;
+    [ok, why, s, d] = await go(j, j.has, true);
+    why += ` (and before that: ${first})`;
+  }
+  const line = say(j);
   if (ok) {
     out.push(`ok   ${line} ${s.toFixed(0)} s`);
     continue;

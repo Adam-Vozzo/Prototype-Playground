@@ -59,13 +59,14 @@ export const leap = (x, y, z, far, how = '') => async (d) => {
 };
 /**
  * On the Bias: off where one stands towards `to`, fall by `fall` metres (0: at the top of the jump), and be thrown at it. `steep`: how much of it goes up,
- * in degrees; 45 by itself.
+ * in degrees; 45 by itself. `run`: at a sprint first, and off at so many metres from the place.
  */
-export const fling = (to, fall, { steep = 45, step = to } = {}) => async (d) => {
+export const fling = (to, fall, { steep = 45, step = to, run = 0 } = {}) => async (d) => {
   const { p, g } = d,
     at = d.w.here.p(...to),
     off = d.w.here.p(...step),
     pitch = 0.24 - ((steep - 45) * Math.PI) / 180 / 1.15;
+  if (run) d.press('dash'), await d.until(() => (d.lean(off, 1, false), flat(off, p.pos) < run), 3);
   d.lean(off, 1, false);
   d.press('jump');
   let high = p.pos.y;
@@ -85,6 +86,7 @@ export const fling = (to, fall, { steep = 45, step = to } = {}) => async (d) => 
     await d.frame();
   }
   d.press('jump', false);
+  d.press('dash', false);
   d.log.push(`  thrown from ${text(d)} after a fall of ${fall}`);
   return true;
 };
@@ -148,4 +150,18 @@ export const glide = (off, x, y, z, most = 14) => async (d) => {
   d.press('jump', false);
   d.still();
   return (flat(to, p.pos) < 2.2 && Math.abs(p.pos.y - to.y) < 1.2) || d.fail(`wanted to come down at ${x}, ${y}, ${z}, came down at ${text(d)}`);
+};
+/** With Running, at a wall of packed lint: from `from` through to `to`. */
+export const burst = (from, to) => async (d) => {
+  if (!(await d.find([d.w.here.p(...from)], 'the lint in the doorway'))) return false;
+  const at = d.w.here.p(...to);
+  for (let go = 0; go < 4 && flat(at, d.p.pos) > 1.2; go++) {
+    for (let i = 0; i < 6; i++) d.lean(at, 1, false), await d.frame();
+    d.press('dash');
+    for (let i = 0; i < 4; i++) d.lean(at, 1, false), await d.frame();
+    d.press('dash', false);
+    await d.until(() => (d.lean(at), flat(at, d.p.pos) < 0.8), 1);
+  }
+  d.still();
+  return flat(at, d.p.pos) < 1.6 || d.fail('did not get through the lint');
 };

@@ -9,6 +9,7 @@
  * --query  kit=late   everything there is to know, and the other Hands gone already (else the least)
  *          lose=0     no dying first           door=th-3  the way in        tries=3   how often the careful hero may try
  *          seed=1     another run of luck
+ *          with=ladder         these stitches instead of the least the plan lets anybody arrive with
  *          budget=80  seconds of real time; --visits 9 goes on with the next boss for as long as there are any
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),
@@ -35,6 +36,7 @@ const { fightOf } = await import('/src/prototypes/underloom/bosses/index.ts'),
   { play } = await import('/src/prototypes/underloom/bosses/bot.ts'),
   { random } = await import('/src/prototypes/underloom/look/paint.ts'),
   late = q.get('kit') === 'late',
+  only = q.get('with'),
   out = [];
 const d = await drive({ god: false, budget: 200 }),
   { w, p } = d,
@@ -55,7 +57,7 @@ for (; so.i < names.length && !d.late(); so.i++) {
   const plan = await planOf(who);
   Object.assign(g.save, JSON.parse(save), { events: { '#opened': 1 }, keys: [], doors: {}, taken: {}, seen: {} });
   p.lent = false;
-  p.stitches = new Set((late ? 'running+tacking+ladder+catch+wick+bell+plumb+toll+unpick+bias' : kit).split('+').filter(Boolean));
+  p.stitches = new Set((late ? 'running+tacking+ladder+catch+wick+bell+plumb+toll+unpick+bias' : (only ?? kit).replace(/ /g, '+')).split('+').filter(Boolean));
   g.save.stitches = [...p.stitches];
   p.hpMax = p.hp = late ? 9 : 5;
   for (const e of [...events, ...(late ? ['#dyer', '#provost', '#treadler', '#reader', '#row'].filter((e) => e !== plan.flag) : [])]) g.done(e);
