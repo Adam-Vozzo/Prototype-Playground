@@ -62,6 +62,7 @@ interface Batch {
   sway: boolean;
 }
 const tau = Math.PI * 2;
+const same = (p: number[], a: number, b: number) => p[a * 3] === p[b * 3] && p[a * 3 + 1] === p[b * 3 + 1] && p[a * 3 + 2] === p[b * 3 + 2];
 const WHITE: [number, number, number] = [1, 1, 1];
 
 /** One draw call's worth of finished scenery, as plain arrays: what a worker hands over. */
@@ -235,7 +236,9 @@ export class Mason {
       for (let i = 0; i < nu; i++) {
         const k = first + j * (nu + 1) + i,
           m = k + nu + 1;
-        out.index.push(k, k + 1, m + 1, k, m + 1, m);
+        // Two corners in one place (a triangle, the last piece of an odd polygon) make half of it nothing at all: that half isn't drawn.
+        if (!same(out.pos, k, k + 1) && !same(out.pos, k + 1, m + 1)) out.index.push(k, k + 1, m + 1);
+        if (!same(out.pos, m, m + 1) && !same(out.pos, k, m)) out.index.push(k, m + 1, m);
       }
     const surface = this.surfaceOf(coat);
     if (surface) this.collide(W, surface);
