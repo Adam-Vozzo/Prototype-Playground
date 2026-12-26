@@ -4,8 +4,10 @@ import type { Creature } from '../../../fauna/creature';
 import type { Entity, V3 } from '../../../game/types';
 import { thing } from '../../../game/registry';
 import type { P3, Room } from '../../types';
-import { beam, c, dark, k, old, tube, type Coat } from './mill';
-import { RUN } from './back';
+import { drape } from '../../kits/line';
+import { beam, c, dark, k, old, tube, turned, wound, type Coat } from './mill';
+import { FAN, RUN, vanes } from './back';
+import { HOME } from './east';
 import { DRUMS, paddles } from './works';
 
 export const spots = (r: Room, name: string): V3[] => (r.has(name) ? r.marks(name).map((q) => q.at) : []);
@@ -30,12 +32,27 @@ export function turning(r: Room) {
   DRUMS.forEach((d, i) => {
     const part = r.m.part(() => {
       k.roller(r.m, 0, 0, 0, d.R * 2, 16.4, { stand: false });
+      // Red, and round and round: one can see from the door which way each of them takes one.
+      wound(r.m, d.R, 13, 3 - i * 0.5);
       if (i === 2) paddles(r.m, d.R);
     }, true);
     r.m.place(part, 0, d.y, d.z);
     // The second rolls against you, the third with you.
     const w = [0.55, 0.42, -0.36][i];
     r.every((dt) => void (part.node.rotation.x += w * dt));
+  });
+}
+
+/* ---------- the great fan ---------- */
+/** As slow as something that size goes. It stops when the wind does, wherever it happens to be. */
+export function fanning(r: Room) {
+  const part = r.m.part(() => vanes(r.m), true);
+  r.m.place(part, ...FAN.at);
+  if (r.flag('#carder')) return;
+  let pace = 0.5;
+  r.every((dt) => {
+    if (r.flag('#carder')) pace = Math.max(0, pace - dt * 0.09);
+    part.node.rotation.z -= pace * dt;
   });
 }
 
@@ -266,3 +283,121 @@ export async function sixth(r: Room) {
     }),
   );
 }
+
+/* ---------- White-Out ---------- */
+/**
+ * What happens in there to somebody with nothing in their hands. The seventh rag is only on by a corner. When you come up to it the wind has it, and it goes by
+ * you, home, the way all of them point; and in the quiet after that there is a bell, further in, which was there all the time. It answers one's own.
+ */
+export function torn(r: Room) {
+  const { game } = r,
+    { player } = game,
+    from = r.mark('torn').at,
+    to = r.mark('caught').at.clone().add(new T.Vector3(0, -0.75, 0)),
+    home = new T.Vector3(HOME[0], 0, HOME[1]).normalize(),
+    yaw = Math.atan2(-HOME[1], HOME[0]),
+    rag = r.m.part(() => drape(r.m, 8, 3, (u, v) => [u * 1.15, -0.1 - (1 - v) * 0.44, 0], { tex: 'cloth', tint: 0xb83a26, sway: false }, { wide: 1.15, high: 0.44 })),
+    cloth = rag.node.children.map((o) => {
+      const pos = (o as T.Mesh).geometry.getAttribute('position') as T.BufferAttribute;
+      return { pos, was: Float32Array.from(pos.array) };
+    }),
+    /** `wild` 0 hangs out straight, 1 is all over the place. */
+    flap = (t: number, wild: number) => {
+      for (const { pos, was } of cloth) {
+        for (let i = 0; i < pos.count; i++) {
+          const u = was[i * 3] / 1.15,
+            v = was[i * 3 + 1];
+          pos.setXYZ(i, was[i * 3] * (1 - 0.12 * wild * u), v + u * (0.05 + 0.2 * wild) * Math.sin(t * 9 - u * 5), u * (0.12 + 0.26 * wild) * Math.sin(t * (11 + 5 * wild) - u * 6 + v * 2));
+        }
+        pos.needsUpdate = true;
+      }
+    },
+    v = new T.Vector3(),
+    side = new T.Vector3(),
+    by = new T.Vector3();
+  r.m.place(rag, 0, 0, 0);
+  rag.node.rotation.y = yaw;
+  let state = r.get('rag') ? 2 : 0,
+    t = 0,
+    gone = 0;
+  rag.node.position.copy(state ? to : from);
+
+  // The bell, on an arm of the thirty-eighth post.
+  const at = r.mark('bell').at,
+    cup = r.m.part(() => {
+      const brass: Coat = { tex: 'iron', tint: 0xd0a04e, cell: 99, solid: false };
+      turned(r.m, 0, -0.34, 0, [[0, 0.17], [0.03, 0.16], [0.12, 0.105], [0.21, 0.09], [0.26, 0.03]], 12, brass);
+      tube(r.m, [[0, 0, 0], [0, -0.09, 0]], 0.012, { ...brass, tint: 0x7d5a3a }, { n: 4 });
+      tube(r.m, [[0, -0.14, 0], [0.01, -0.36, 0]], 0.014, { ...brass, tint: 0x5c4c40 }, { n: 4 });
+    });
+  r.m.place(cup, 0, 0, 0).node.position.copy(at);
+  let next = state ? 3 : 1e9,
+    swing = 0;
+  const due: [number, () => void][] = [];
+  const strike = (loud = 1) => {
+    // As far off as it is, but never so far that one doesn't hear which way.
+    const far = v.copy(at).sub(player.pos).setY(0).length();
+    by.copy(player.pos).addScaledVector(v, Math.min(1, 15 / Math.max(far, 1))).setY(at.y);
+    for (const [wait, pitch] of [[0, 1.12], [0.62, 0.94]] as const) due.push([wait, () => void game.sound.play('bell-high', by, { pitch, gain: 0.55 * loud })]);
+    swing = 1;
+  };
+  r.off(
+    game.bus.on('toll', ({ call }) => {
+      if (call || !state || game.world?.here?.id !== r.id) return;
+      next = 11;
+      due.push([1.3, () => strike(1.3)]);
+    }),
+  );
+  r.every((dt) => {
+    t += dt;
+    for (let i = due.length; i--; ) if ((due[i][0] -= dt) <= 0) due.splice(i, 1)[0][1]();
+    swing = Math.max(0, swing - dt / 5);
+    cup.node.rotation.z = Math.sin(t * 4.4) * (0.05 + 0.4 * swing * swing);
+    if (game.world?.here?.id === r.id && (next -= dt) < 0) {
+      next = 8 + 5 * r.rand();
+      strike();
+    }
+    if (state === 2) return flap(t, 0.25);
+    if (state === 0) {
+      const d = player.pos.distanceTo(v.copy(from).setY(player.pos.y)),
+        near = Math.min(1, Math.max(0, (13 - d) / 6));
+      flap(t, 0.3 + 0.7 * near);
+      rag.node.rotation.y = yaw + 0.2 * near * Math.sin(t * 6);
+      if (d > 8) return;
+      state = 1;
+      r.set('rag');
+      game.sound.play('glide-open', from, { gain: 1, pitch: 1.3 });
+      game.fx.burst('lint', from, { count: 14, speed: 4 });
+      // By whichever side of you it comes from, an arm's length off.
+      side.set(home.z, 0, -home.x);
+      if (by.copy(player.pos).sub(from).setY(0).dot(side) > 0) side.negate();
+      return;
+    }
+    // On its way: it hangs a moment over its post, comes down to the height of a face, and goes by, wherever you have got to by then.
+    gone += dt / 4;
+    if (gone < 0.5) {
+      const { x, y, z } = player.pos;
+      path[0].copy(from);
+      path[1].copy(from).addScaledVector(home, 0.9).setY(from.y + 0.35);
+      path[2].set(mixed(from.x, x, 0.55), y + 1.15, mixed(from.z, z, 0.55));
+      path[3].copy(player.pos).addScaledVector(side, 0.75).setY(y + 0.95);
+      path[4].copy(player.pos).addScaledVector(home, 8).setY(y + 1.7);
+      path[5].copy(player.pos).addScaledVector(home, 22).setY(y + 2.4);
+    }
+    flap(t, 1);
+    const s = Math.min(1, gone) * (path.length - 1),
+      i = Math.min(path.length - 2, Math.floor(s)),
+      q = s - i,
+      p = (n: number) => path[Math.min(path.length - 1, Math.max(0, n))];
+    for (const a of ['x', 'y', 'z'] as const) rag.node.position[a] = 0.5 * (2 * p(i)[a] + (p(i + 1)[a] - p(i - 1)[a]) * q + (2 * p(i - 1)[a] - 5 * p(i)[a] + 4 * p(i + 1)[a] - p(i + 2)[a]) * q * q + (3 * p(i)[a] - p(i - 1)[a] - 3 * p(i + 1)[a] + p(i + 2)[a]) * q ** 3);
+    rag.node.rotation.set(0.7 * Math.sin(gone * 9), yaw + 1.1 * Math.sin(gone * 7), 0.8 * Math.sin(gone * 12), 'YXZ');
+    if (gone < 1) return;
+    // It gets as far as the first post, and hangs on there with the other.
+    state = 2;
+    next = 1.6;
+    rag.node.position.copy(to);
+    rag.node.rotation.set(0, yaw + 0.25, 0);
+  });
+}
+const path = Array.from({ length: 6 }, () => new T.Vector3()),
+  mixed = (a: number, b: number, k: number) => a + (b - a) * k;

@@ -4,7 +4,7 @@
  * from end to end, and that is the one loud thing: from the door one sees that there is something, and from half way down it is a word.
  */
 import type { Shape } from '../../types';
-import { blend, drapes, eaten, gather, outside, skin, steps, stitching, WOOL, type Hole } from './coats';
+import { blend, drapes, eaten, gather, laid, outside, skin, steps, stitching, WOOL, type Hole } from './coats';
 import { deco, fell, hung, k, land, marking, mix, mothball, outdoors, post, smooth, swell, thread, track, tube, type Coat, type Ground, type Mason, type P } from './wood';
 
 const LINEN = 0x8c96be,
@@ -93,8 +93,9 @@ export const firstfold: Shape = (m, r) => {
   });
   // The same thread as in the Hem goes on, and where it goes there is a way.
   const free = (x: number, z: number) => Math.abs(x) < 34.6 && Math.abs(z) < 16.6;
-  stitching(m, ground, main.pts, { side: 1.5, tint: 0xd896a6, loose: [13, 40, 71], every: 2.4, free });
-  stitching(m, ground, north.pts, { side: 1.3, tint: 0xd896a6, every: 2.4, free });
+  const lies = laid(r, ground, { step: 1.6 });
+  stitching(m, lies, main.pts, { side: 1.5, tint: 0xd896a6, loose: [13, 40, 71], every: 2.4, free });
+  stitching(m, lies, north.pts, { side: 1.3, tint: 0xd896a6, every: 2.4, free });
 
   /* The two halves of it, and the ends. */
   const back: Coat = { tex: 'plain', tint: 0x2a2c48, solid: 'cloth', cell: 9 },
@@ -137,8 +138,6 @@ export const firstfold: Shape = (m, r) => {
   const run: P[][] = [[[24.5, 26, -15.4], [19, 25.3, -15.6], [13, 24.6, -15.4]], [[10.2, 24, -15.6], [4, 23.4, -15.4], [-1.6, 22.8, -15.6]], [[-4.6, 22.2, -15.5], [-10, 21.6, -15.4], [-15, 21, -15.6]], [[-18, 20.6, -15.5], [-25, 20, -15.4], [-35.2, 20, -15.6]]];
   for (const pts of run) {
     fell(m, pts, 3.6, { coat: { tex: 'herringbone', tint: 0xb4bcdc, solid: 'cloth', uv: 1.7 }, under: { tex: 'herringbone', tint: 0x6c76a4, solid: 'cloth', uv: 1.7, cell: 5 } });
-    const t = track(pts, 1, false);
-    stitching(m, (x, z) => t.at(x, z).y, pts, { side: -1.35, tint: 0xd896a6, every: 2.4 });
   }
   for (const x of [17, 0, -11, -30]) {
     const y = ground(x, -15.6) - 0.5;

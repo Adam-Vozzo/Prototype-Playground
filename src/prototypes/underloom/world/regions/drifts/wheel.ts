@@ -2,7 +2,7 @@
  * What made the hills: the main drum of the great carding engine, on its axle still, a third of it under. Red wool was on it when it stopped.
  * One goes through it, between two spokes.
  */
-import { beam, c, chance, dark, deco, iron, k, old, tau, tube, turned, type Coat, type Mason, type P } from './mill';
+import { beam, c, chance, dark, deco, iron, k, mix, old, tau, tube, turned, type Coat, type Mason, type P } from './mill';
 
 /** The one loud colour out here. The rags along the ways are torn from it. */
 export const RED = 0xd8492e;
@@ -78,14 +78,15 @@ export function wheel(m: Mason) {
     // Spokes with a bend in them, as they were cast. A gap at the foot is the way through.
     for (const s of [-1, 1])
       for (let i = 0; i < 8; i++) {
-        const a0 = Math.PI + ((i + 0.5) * Math.PI) / 4,
+        // The lowest two stand wide, for they are the gate.
+        const a0 = Math.PI + ((i + 0.5) * Math.PI) / 4 + (i === 0 ? 0.17 : i === 7 ? -0.17 : 0),
           at = (t: number): P => {
             const r = 1.4 + (IN - 1.5) * t,
               a = a0 + 0.2 * Math.sin(t * Math.PI) * s;
             return [s * (H - 0.1), Math.max(low, r * Math.cos(a)), r * Math.sin(a)];
           };
         if (at(0.9)[1] <= low) continue;
-        tube(m, [0, 0.25, 0.5, 0.75, 1].map(at), (t) => 0.52 - 0.34 * Math.sin(t * Math.PI) ** 2 * 0.6, { ...iron, tint: 0x6a6674, solid: 'metal' }, { n: 6, caps: false });
+        tube(m, [0, 0.25, 0.5, 0.75, 1].map(at), (t) => 0.42 - 0.17 * Math.sin(t * Math.PI) ** 2, { ...iron, tint: 0x6a6674, solid: 'metal' }, { n: 6, caps: false });
       }
     // Hub and axle.
     c.tilted(m, 0, 0, 0, 0, 0, -Math.PI / 2, () => {
@@ -95,9 +96,12 @@ export function wheel(m: Mason) {
     // The frame it hangs in: two legs a side, and a cap over the bearing.
     for (const s of [-1, 1]) {
       const X = s * 6.9;
+      // Two flats each with lacing between, and their feet out past the rim: nobody who walks through has one between them and the way on.
       for (const q of [-1, 1]) {
-        beam(m, [X, 1, q * 0.4], [X, low + 0.2, q * 9.2], 0.62, 1.1, cast);
-        beam(m, [X + s * 0.34, 0.6, q * 0.75], [X + s * 0.34, low + 0.4, q * 9.4], 0.1, 0.4, deco(iron));
+        const foot = q < 0 ? 11.6 : 14.2,
+          leg = (t: number, e: number): P => [X, mix(0.8, low + 0.2, t), q * (mix(0.5, foot, t) + e)];
+        for (const e of [-0.42, 0.42]) beam(m, leg(0, e), leg(1, e), 0.4, 0.16, cast);
+        for (let i = 0; i < 9; i++) beam(m, leg(i / 9, i % 2 ? 0.4 : -0.4), leg((i + 1) / 9, i % 2 ? -0.4 : 0.4), 0.08, 0.14, deco(iron));
       }
       m.box(X, -1.1, 0, 0.9, 2.3, 2.4, cast);
       k.cap(m, X, 1.2, 0, 1.2, 2.6, 0.4);

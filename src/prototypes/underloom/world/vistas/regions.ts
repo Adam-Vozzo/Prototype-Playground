@@ -147,9 +147,11 @@ function meets(at: Float32Array, p: number, q: number, s: number, lo: P3, hi: P3
  * Whatever of the land and the works stands inside a room that one looks out of is put away while that room is drawn (it goes under the name `room!`, or `region!`), and what
  * belongs to another room is taken away altogether. Triangles from the `from`th number on, up to `to`. `doorways`: only what stands in a doorway.
  */
+/** How far the hill may lean into a room before anybody would notice. */
+const IN = 0.25;
 export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) => number, spans: [from: number, to: number][], doorways = false): Generator<void> {
   const R = new Rooms(atlas),
-    rooms = R.all.filter((c) => c.sees && !doorways).map((c) => ({ lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id, false), of(c.id + '+', false)], id: c.id, door: false })),
+    rooms = R.all.filter(() => !doorways).map((c) => ({ sees: c.sees, open: c.open, lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id, false), of(c.id + '+', false)], id: c.id, door: false })),
     { data: at } = b.pos,
     { data: misc } = b.misc,
     { data: index } = b.index,
@@ -162,7 +164,7 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
       for (const [p, q, k, l] of R.doors(c, side, 0)) {
         const ew = side === 'e' || side === 'w',
           at = side === 's' ? c.hi[2] : side === 'n' ? c.lo[2] : side === 'e' ? c.hi[0] : c.lo[0];
-        rooms.push({ lo: ew ? [at - 0.9, k + 0.5, p] : [p, k + 0.5, at - 0.9], hi: ew ? [at + 0.9, l, q] : [q, l, at + 0.9], own: [], id: c.id, door: true });
+        rooms.push({ sees: true, open: false, lo: ew ? [at - 0.9, k + 0.5, p] : [p, k + 0.5, at - 0.9], hi: ew ? [at + 0.9, l, q] : [q, l, at + 0.9], own: [], id: c.id, door: true });
       }
   const part = new Uint8Array(b.index.n / 3);
   for (const [from, to] of b.things) part.fill(1, from / 3, to / 3);
@@ -177,11 +179,17 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
         y1 = Math.max(at[p + 1], at[q + 1], at[s + 1]),
         z0 = Math.min(at[p + 2], at[q + 2], at[s + 2]),
         z1 = Math.max(at[p + 2], at[q + 2], at[s + 2]);
-      // The hill is made to lie round the rooms (mound.ts). Cut again here it would have gaps along them.
-      if (mine === hill) continue;
+      // The hill is made to lie round the rooms (mound.ts). Cut again here it would have gaps along them. Where it cuts the corner of
+      // an open one it is put away whole, and only for whoever is in there (the shader keeps it out of the others).
+      if (mine === hill) {
+        const r = doorways ? undefined : rooms.find(({ lo, hi, open }) => open && x1 > lo[0] + IN && x0 < hi[0] - IN && y1 > lo[1] + IN && y0 < hi[1] && z1 > lo[2] + IN && z0 < hi[2] - IN && meets(at, p, q, s, [lo[0] + IN, lo[1] + IN, lo[2] + IN], [hi[0] - IN, hi[1], hi[2] - IN]));
+        if (r) b.apart(i, of(r.id + '?!'));
+        continue;
+      }
       let met = '';
-      for (const { lo, hi, own, id, door } of rooms) {
-        if (door && mine) continue;
+      for (const { lo, hi, own, id, door, sees } of rooms) {
+        // From a room without a view of its own one still sees through the next. No other room's roof may stand in it.
+        if (sees ? door && mine : !mine) continue;
         if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] - 0.4 || y0 > hi[1] || z1 < lo[2] || z0 > hi[2] || (mine && own.includes(mine))) continue;
         // The roof of a room below, which is this one's floor, goes too. A beam under it stays.
         if (!meets(at, p, q, s, mine ? [lo[0], lo[1] - 0.4, lo[2]] : lo, hi)) continue;

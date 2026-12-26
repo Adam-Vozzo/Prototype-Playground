@@ -1,119 +1,16 @@
 /** The west side and the heights: the lantern, the case-makers, the shaft, the moon, the hall and what lives behind it, and the root. */
 import type { Shape } from '../../types';
 import { lantern } from './bell';
-import { awake, cap, cased, chimney, clad, cliff, cliffs, coins, curtain, draped, fell, glimmer, hem, hung, k, keep, land, leaves, litter, mix, outdoors, pile, post, red, sheet, shine, smooth, strand, stripe, swell, tapestry, thread, track, tree, web, wings, type P } from './wood';
+import { casemakers } from './jumper';
+import { moonroom } from './moon';
+import { silkshaft } from './stocking';
+import { chimney, clad, cliffs, curtain, draped, fell, glimmer, hem, hung, k, keep, land, leaves, litter, mix, outdoors, pile, post, red, sheet, shine, smooth, stripe, swell, tapestry, thread, track, tree, type P } from './wood';
 
 export const high: Record<string, Shape> = {
   lantern,
-
-  /** A street of houses built by grubs out of what there is, on the lap of a great fold. */
-  casemakers(m, r) {
-    outdoors(r);
-    const down = track([[18.4, 24, 9.3], [12, 24, 9.2], [5, 21.8, 12.4], [-6, 18.8, 11.6], [-12.4, 15.8, 6], [-9, 12.6, 0], [-3, 12, 0.6]], 3),
-      s = swell(r),
-      floor = (x: number, z: number) => smooth(11, 8, Math.hypot((x - 2) * 0.8, z + 0.6)),
-      raw = draped([down], (x, z) => s(x, z, 8) * 0.7, 2.4),
-      ground = (x: number, z: number) => Math.min(mix(raw(x, z), 12, floor(x, z) * keep(down, x, z, 12)), 12 + 20 * smooth(-3.6, 3, z));
-    land(m, r, ground, { ways: [down], step: 1.4, z: [-7.6, 15.45] });
-    hem(m, r, ground, down.pts, { side: 1.6 });
-    clad(m, r, cliffs(m, r, { over: (x, z) => (z < -8 ? 0 : ground(x, z)), bay: 1.2 }, 'sew'), ground, { warm: true, top: 28, thin: 0.7, free: (_x, z) => z > -6 });
-    cliff(m, r, 'n', { sheer: true });
-    // Behind the lap, a slot between two sheets, down to the way on. Its near side stands six metres over the lap on the left and
-    // twelve on the right: too high for one bare wall, but two folds stick out of it like a chimney somebody has cut open.
-    const wall = { tex: 'damask', tint: 0xb4c2dc, solid: 'cloth' as const, cell: 2.4 };
-    m.box(-8, 0, -8.2, 19.4, 18.2, 1.2, wall);
-    m.box(9.6, 0, -8.2, 15.8, 24.4, 1.2, wall);
-    for (const x of [-7.2, -3.6]) m.box(x, 11.4, -6.5, 1.1, x < -5 ? 9.4 : 8.2, 2.4, { ...wall, tint: 0xc6d2e6 });
-    chimney(m, [-6.65, 12, -6.3], [-4.15, 12, -6.3], 6.4);
-    r.floor({ tex: 'damask', tint: 0x93a3c0, solid: 'cloth', cell: 3 }, { y: 0.02 });
-    // From the other side anyone can get up again, fold by fold, and drop over.
-    for (let i = 0; i < 10; i++) pile(m, 14.6 - i * 2.9, 1.7 + i * 1.72, -10.9 - (i % 2) * 2.2, 3, 3.2, Math.max(0, i * 1.72 - 3), {});
-    for (const [x, z, t] of [[-13.6, 13, 2.6], [13.4, 1, 2.4], [2, 14, 2]]) tree(m, r, x, ground(x, z), z, t, 33 - ground(x, z), { crown: 12 });
-    leaves(m, r, 32.6, { wide: 13, rise: 3 });
-    for (const [x, z, h] of [[7.6, 3.6, 3.4], [4.6, 6, 2.6], [-9.4, -4, 3], [10.6, -2.6, 4.4], [12.6, 4.6, 3], [-1.8, 7.4, 2.4], [-13.8, 0.6, 3.6]]) {
-      cased(m, r, x, ground(x, z), z, h);
-      r.mark('case', x - 1.2, ground(x - 1.2, z + 1), z + 1);
-    }
-    // What they build with, and what they have sorted it into.
-    k.nook(m, r, 13.6, ground(13.6, -5), -5, 'buttons', { s: 2.4 });
-    k.nook(m, r, -14, ground(-14, 4.4), 4.4, 'cases', { s: 2.2 });
-    // Two have a roof. Once the case has split it has nothing to lie on.
-    if (!awake(r)) for (const [x, z, w2, y2] of [[7.6, 3.6, 1.5, 3.3], [10.6, -2.6, 2, 4.3]]) k.button(m, x, ground(x, z) + y2, z, w2, { tilt: 0.24 });
-    strand(m, r, [2.6, 15.1, -5.2], [7.4, 15.4, 3.2], 5);
-    litter(m, r, ground, [down], 20, { free: (x, z) => z > -6 && floor(x, z) < 0.3 });
-    hung(m, r, 9, 24, 31, (_x, z) => z > -5);
-    for (const [x, z] of [[4, 2], [-8, 9]]) shine(r, x, ground(x, z), z);
-    post(m, r, 14, 24, 6.6, { h: 3 });
-    post(m, r, -9.6, ground(-9.6, 8.6), 8.6, { h: 3 });
-    post(m, r, 2.6, 12, -5.4, { h: 3.2, reach: 18 });
-    k.lanternPost(m, r, 5.2, 0, -14.4, { kind: 'post', h: 2.8, cold: true });
-    glimmer(m, 0, 27, 4, 24, 0.8);
-    glimmer(m, 0, 13, -12, 16, 0.8);
-    k.lanternPost(m, r, 6.2, 12, 1.6, { kind: 'post', h: 2.6 });
-    r.mark('bed', 8.8, 12.05, 0.4, -Math.PI / 2);
-    r.mark('ladder', -1.4, 12.05, -5.6);
-    r.mark('grub', -5.4, 12, -7.3, 0);
-    if (awake(r)) glimmer(m, 0, 18, 2, 22, 1.2, 0xe8efc8);
-  },
-
-  /** Up, wall to wall. */
-  silkshaft(m, r) {
-    outdoors(r);
-    cliffs(m, r, { deep: 0.55, sheer: true, every: 3 });
-    r.floor({ tex: 'damask', tint: 0x60708c, solid: 'cloth', cell: 4 }, { y: 0.02 });
-    // The way in, a web below it for whoever slips, and the thread back up.
-    fell(m, [[-6, 16, 9.4], [11.2, 16, 9.4]], 4.4);
-    fell(m, [[9.9, 16.03, 7.6], [9.9, 16.03, 3]], 2.8);
-    m.box(0, 8.4, -2, 22.8, 0.2, 18, { tex: 'web', tint: k.hue.silk, solid: 'web', cell: 4 });
-    thread(m, 1.4, 8.7, 16.8, 6.95, Math.PI);
-    // Four pillars of folded linen, each higher than the last. Between each and the side of the shaft is a chimney; its top is where you
-    // get your breath, and from there a ledge goes round the corner to the foot of the next.
-    const turn = (n: number, x: number, z: number): [number, number] => (n === 0 ? [x, z] : n === 1 ? [z, -x] : n === 2 ? [-x, -z] : [-z, x]),
-      tops = [28, 44, 62, 78];
-    tops.forEach((top, i) => {
-      const [px, pz] = turn(i, 6.2, 6.1),
-        foot = i ? tops[i - 1] : 16,
-        [ax, az] = turn(i, 8.95, 5.8),
-        [bx, bz] = turn(i, 11.15, 5.8),
-        [sx, sz] = turn(i, 11.4, 5.8),
-        [tx, tz] = turn(i, 8.7, 5.8),
-        on = i % 2;
-      k.stack(m, px, 0, pz + 2.6, 5.2, top, 5.2, { n: Math.round(top / 2.6), tints: [0xb4c2d8, 0xa2b1cc, 0xaaa6c0] });
-      // Somebody has smoothed both sides.
-      m.box(tx, foot - 1, tz, on ? 5.1 : 0.5, top - foot + 1.02, on ? 0.5 : 5.1, { tex: 'damask', tint: 0xb9c6dc, solid: 'cloth', cell: 4 });
-      m.box(sx, foot, sz, on ? 5.4 : 0.5, top - foot + 3, on ? 0.5 : 5.4, { tex: 'damask', tint: 0xa9b8d2, solid: 'cloth', cell: 4 });
-      chimney(m, [ax, foot, az], [bx, foot, bz], top - foot);
-      const pts = ([[9.9, 2.4], [9.9, -9.9], [3.4, -9.9]] as const).map(([x, z]) => turn(i, x, z));
-      if (i < 3) fell(m, pts.map(([x, z]): P => [x, top, z]), 2.9);
-      const [lx, lz] = turn(i, 4.6, 4.4);
-      k.lanternPost(m, r, lx, top, lz, { kind: 'post', h: 2.6, reach: 17, power: 2.2 });
-      r.mark('ledge', px, top, pz);
-    });
-    // Down the middle, on threads as long as the shaft: whoever went up it before and stopped for a rest.
-    for (const [i, [x, y, z, s]] of ([[0.8, 24, 1, 1.8], [-1.6, 33, -0.8, 1.3], [1.7, 41, -1.4, 2.2], [-0.4, 52, 1.8, 1.5], [-2, 59, 0.6, 2], [1.2, 68, 0.4, 1.4], [-0.8, 74, -1.6, 1.8]] as const).entries()) {
-      k.cocoon(m, i % 2 ? null : r, x, 85, z, awake(r) ? s * 0.6 : s, { thread: 85 - y - s, lit: i % 2 === 0 });
-      if (awake(r)) wings(m, x, y + s * 0.5, z, s * 0.7, { yaw: i * 1.7, open: 0.6 });
-    }
-    for (const [a, b, h2] of [[[3.4, 25.6, 3.6], [3.4, 27, -11], 3], [[3.4, 41, -3.4], [-11, 42.4, -3.4], 3], [[-3.4, 58, -3.4], [-3.4, 59, 11], 3.4], [[-3.4, 74, 3.4], [11, 73, 3.4], 3]] as [P, P, number][]) web(m, a, b, h2);
-    // Each ledge has a mushroom at its far end: that is where to go next, and the dark hasn't got that far.
-    tops.slice(0, 3).forEach((top, i) => {
-      const [x, z] = turn(i, 10.6, -10.6);
-      k.mushroom(m, r, x, top, z, 1.5, { solid: false });
-      const [gx, gz] = turn(i, 9.9, -4);
-      glimmer(m, gx, top + 4, gz, 13, 1);
-    });
-    // The last goes along to the moon; one up from there is the hall's back door.
-    fell(m, [[-2.8, 78, 9.9], [9.9, 78, 9.9], [9.9, 78, 1.6]], 2.9);
-    fell(m, [[-4.6, 82, 10], [1.4, 82, 10]], 2.9, { thick: 0.5 });
-    cap(m, r, -4.6, 79.8, 6.6, 2, 78);
-    k.lanternPost(m, r, -3.4, 16, 10.6, { kind: 'post', h: 2.8 });
-    k.lanternPost(m, r, 10.6, 78, 7, { kind: 'post', h: 2.6 });
-    k.lanternPost(m, r, 1.2, 82, 10.6, { kind: 'post', h: 2.6 });
-    for (let y = 8; y < 88; y += 16) glimmer(m, 0, y, 0, 18, 0.75);
-    leaves(m, r, 85, { wide: 10, rise: 1 });
-    r.mark('light', 0, 3, 0);
-    for (const y of [36, 58, 76]) r.mark('moth', 0, y, 0);
-  },
+  casemakers,
+  silkshaft,
+  moonroom,
 
   /** A clearing where a room was laid out: a wedding, woven whole and eaten from behind. */
   hall(m, r) {
@@ -183,45 +80,6 @@ export const high: Record<string, Shape> = {
     r.mark('mo-page-hall', -4, 0.05, 20.6);
     r.mark('den', -11, ground(-11, 22), 22);
     for (const [x, z] of [[11, -20], [-10, -20], [12, 5]]) r.mark('case', x, ground(x, z), z);
-  },
-
-  /** A clearing, and one hole in the crowns with light standing in it. */
-  moonroom(m, r) {
-    const s = swell(r),
-      way = track([[-18.4, 0, -8.7], [-9, 0, -5], [0, 0, 1], [9, 0, 9], [18.4, 0, 11.3]], 3.2),
-      ground = draped([way], (x, z) => Math.max(0, s(x, z, 8)) * 0.8 * smooth(9, 15, Math.hypot(x, z)), 2);
-    land(m, r, ground, { ways: [way], step: 1.7 });
-    hem(m, r, ground, way.pts, { side: 1.8 });
-    clad(m, r, [cliff(m, r, 'w', { over: ground, to: 17, bay: 1 }), ...cliffs(m, r, { over: ground, to: 12 }, 'ns')], ground, { top: 11, thin: 0.7, free: (x, z) => !(x > 2 && z < 0) });
-    cliffs(m, r, { over: ground, to: 6 }, 'e');
-    litter(m, r, ground, [way], 20, { free: (x, z) => Math.hypot(x, z) > 6 && !(x > 3 && z < -9) });
-    const ring = 11;
-    for (let i = 0; i < ring; i++) {
-      const a = (i / ring) * Math.PI * 2 + 0.3,
-        x = Math.sin(a) * 15,
-        z = Math.cos(a) * 15;
-      if (way.at(x, z).off < 3 || (x > 8 && z < 0 && z > -13) || (x > 0 && z < -9)) continue;
-      tree(m, r, x, ground(x, z), z, 2.4 + (i % 3) * 0.5, 30 + (i % 4) * 2, { crown: 15 });
-    }
-    r.mark('moonbeam', 0, 0, 0);
-    for (const [x, z] of [[-6, 4], [5, -5], [8, 10], [-10, -9]]) coins(m, ground, x, z, 3, 9);
-    m.lamp(0, 14, 0, k.hue.moon, 26, 1.7);
-    post(m, r, 14, ground(14, 13.6), 13.6, { h: 3 });
-    post(m, r, -14.6, ground(-14.6, -11.4), -11.4, { h: 3 });
-    k.lanternPost(m, r, -9, ground(-9, 9), 9, { kind: 'post', h: 2.6 });
-    r.mark('bed', -10.6, ground(-10.6, 6.6) + 0.05, 6.6, 2.2);
-    // An eye on a button, high up a sheer fold.
-    sheet(m, 9.5, 0, -14.4, 4.4, 9.6, { yaw: Math.PI / 2, thick: 2.2 });
-    sheet(m, 5.3, 0, -14.4, 4.4, 8.6, { yaw: Math.PI / 2, thick: 1.2 });
-    chimney(m, [5.9, 0, -13.4], [8.4, 0, -13.4], 8.6);
-    // (Buttons that are solid throw you. This one is only sewn on.)
-    k.button(m, 9.5, 9.62, -14.4, 2.1, { thread: red, solid: false });
-    // A second one on its edge behind it, with a light of its own: from the bed it looks as if somebody up there was looking back.
-    k.button(m, 9.6, 9.9, -16.1, 2.6, { yaw: -0.64, tilt: 1.3, solid: false });
-    r.halo(9.1, 11.4, -15.2, 0xffe0a8, 3.4, 0.4, 0.2);
-    m.lamp(8.6, 11.8, -14, 0xffdca8, 9, 1.3);
-    r.mark('mo-notion-eye', 9.5, 10, -14.4);
-    for (let i = 0; i < 6; i++) r.mark('moth', Math.sin(i) * 3, 9 + i * 2.4, Math.cos(i) * 3);
   },
 
   /** Everything the children would not eat, put by neatly. */

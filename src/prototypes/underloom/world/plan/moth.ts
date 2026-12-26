@@ -52,7 +52,7 @@ const moth: RegionPlan = {
     },
     casemakers: {
       name: 'The Case-Makers', role: 'story', mins: 6, secs: 14, bed: 'cases',
-      palette: 'mothWarm', palettes: { '#tinea': 'mothWings' },
+      palette: 'mothKnit', palettes: { '#tinea': 'mothWings' },
       idea: 'Grubs building houses out of what there is: buttons, bones, bits of Beadle. One is going up the inside of a chimney of folded cloth, wedging, slipping, wedging. You watch until you see how.',
       items: [{ id: 'ladder', kind: 'stitch', what: 'ladder' }],
       life: { grub: 5 },
@@ -60,7 +60,7 @@ const moth: RegionPlan = {
     },
     silkshaft: {
       name: 'The Silk Shaft', role: 'shaft', mins: 5, secs: 18,
-      palette: 'mothDeep', palettes: { '#tinea': 'mothWings' },
+      palette: 'mothHose', palettes: { '#tinea': 'mothWings' },
       idea: 'Up, wall to wall, with the dark coming up underneath at a walking pace and a light in it that says it only wants to help.',
       life: { linkman: 1, moth: 3 },
     },
@@ -80,7 +80,7 @@ const moth: RegionPlan = {
     },
     moonroom: {
       name: 'The Moon Room', role: 'vista', open: true, mins: 4, secs: 14, bed: 'moon',
-      palette: 'mothDusk', palettes: { '#tinea': 'mothWings' },
+      palette: 'mothMoon', palettes: { '#tinea': 'mothWings' },
       idea: 'A hole eaten clean through to the outside, round, with light standing in it like a pillar. The moths think it is the moon, and it is the lamp on Selvage\'s heddle.',
       items: [{ id: 'mo-notion-eye', kind: 'notion', what: 'button-eye', needs: 'ladder' }],
       life: { moth: 6 },

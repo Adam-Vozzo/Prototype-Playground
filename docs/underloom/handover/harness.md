@@ -5,6 +5,28 @@
 Plan `world/plan/harness.ts`; code `world/regions/harness/*`; check `tools/underloom/checks/harness.js`; ways `tools/underloom/ways/harness.js`.
 Paths are under src/prototypes/underloom/ unless they begin with tools/.
 
+## The Court and the two windows, 26 December
+
+The Provost fights under the lip of a single bronze bell. Keep the whole circle clear, including the line from the hero's shoulder to the judge. There is room to look up at the clapper from under it. The red pull is still on the wall. A test fight in the Court took 75.3 seconds over three phases.
+
+Coming back through ha-16, look through the keeper's wire screen at the harp. The sill is still at 7.35 m. The north end takes the ladder and the east side takes the bell. Keep the wires on a continuous collision face. Treating the wires as separate obstacles let the hero slip between them on the wall jump. Look back through ha-17 at the blue piece of glass, then turn round for the paired arches and the rose curtains.
+
+Out in the weather the red knot ends at a cleat below HUSH. Look up at the Crown Stair from there and back down from the streamers. The Penitents' flight has a lit edge and a weight under each tongue. In the Ringing Lock a copper pipe goes from door to bedside. The quieter second bed, in Tuning, has the warmest light in the room. The sleeves in the Breath taper away from fixed pegs. In the Nave the light beyond the felt follows the strings.
+
+When checking the West Window, look down from the ledge by ha-17. The glazing bars sit beyond the landing and the only bright blue is in the fanlight above the last pane. On the Crown Stair the streamers fly beyond the landing with the lint. At ha-15 the copper trumpet opens towards the door. The dark patch under the Court bell is worn marble. Nothing on it can catch a foot.
+
+With the new room sides in place, the hero crossed 54 thresholds and walked 239 stretches on 56 surfaces. All 19,346 checks just inside the edges found ground. The opening in the mooring stage and the drop beyond the West Window are intentional.
+
+Both directions through ha-moor work. For an immediate return from the 88 m landing, use `d.leave('ha-moor')`. The Selvage way for `>ha-moor` starts again from the hut at 35 m if the player is already at the top. The extra descent belongs to the test script.
+
+## The cloister, the pipe and four voices, 26 December
+
+Start the four Vergers on the walk. Without the four floor positions, a lamp can start on the gallery roof, above the hero's head. Look across the felt through the arches for the second stair window. The lower walk has no hanging lamps. The colours of the two flights pick up the lanterns. The sound rule, guard senses and the two ways out are unchanged.
+
+The sleeves in the pipe use the same wind as the hat. The two nearest ha-8 are the last two strip marks. Keep them last for the lime colour. In Stopped Bells the extra wool comes out with the old plugs after the Provost. In Tuning the four red weights are fixed to the wires. The four lights over the sleeper go out as before. Run the Harness check `hush` separately or last, since it arrives at the Provost's scene.
+
+The floor flicker in four rooms was the flat end of one great string at world x 69, z -39. Its cut face is now under the floor in `world/frame.ts`. The brass rose at ha-18 repeats in the open side of the Crown Stair. There is still work above this landing.
+
 ## From the Nave to the Bell-Maker, 26 December
 
 The Harness now uses long washed oak boards. The Narthex mats meet under the slipper counters. Below them, look for the boots dropped in the window light by the desk.

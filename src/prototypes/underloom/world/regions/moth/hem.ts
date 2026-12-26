@@ -3,7 +3,7 @@
  * house, and the way out goes in at the front of the first one and out at its back. Everything is one plain cloth in one family of dusk; the
  * striped lining of that first coat is the only thing that isn't. The sun stands behind the south side, and comes in where it has been eaten.
  */
-import { blend, coat, drapes, eaten, gather, outside, plate, steps, stitching, WOOL, type Hole } from './coats';
+import { blend, coat, drapes, eaten, gather, laid, outside, plate, steps, stitching, WOOL, type Hole } from './coats';
 import { k, land, mix, mothball, outdoors, post, smooth, swell, track, type Coat, type Mason, type P, type ShapeKit } from './wood';
 
 /** Where the pole is (world/frame.ts draws it): along the room at this height and this far south. */
@@ -81,7 +81,7 @@ export function coats(m: Mason, r: ShapeKit) {
       return { tint: blend(blend(blend(FELT, DEEP, 0.25 + smooth(0.3, 1.5, lean) * 0.6), WORN, on * 0.75), DAY, p * 0.7), glow: p * 0.26 };
     },
   });
-  stitching(m, ground, way.pts.filter((p) => Math.abs(p[0]) < 15.4), { side: 1.15, tint: 0xd896a6, loose: [9, 21.4, 36.5, 38.6, 47], free: (x, z) => Math.abs(z) < 13.4 && x < 14.6 });
+  stitching(m, laid(r, ground, { step: 1 }), way.pts.filter((p) => Math.abs(p[0]) < 15.4), { side: 1.15, tint: 0xd896a6, loose: [9, 21.4, 36.5, 38.6, 47], free: (x, z) => Math.abs(z) < 13.4 && x < 14.6 });
 
   /* What is round it. */
   const high = (_x: number, y: number) => blend(0x3a3678, 0xc6bcec, smooth(1, 25, y) ** 1.4),

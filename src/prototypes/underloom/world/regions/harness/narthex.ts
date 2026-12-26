@@ -185,10 +185,26 @@ export const narthex: Shapes['narthex'] = (m, r) => {
       tube(m, cord, 0.043, deco({ tex: 'twist', tint: 0xffdda8, glow: 0.34 }), { n: 3, caps: false });
     });
   }
-  // Bundles caught on the great cord beside the landing steps.
-  for (const [x, z, a] of [[11.26, -3.17, -0.3], [12.34, -2.78, 0.55]]) {
-    m.at(x, 2, z, a, () => {
-      for (let i = 0; i < 4; i++) boots(m, i % 2 * 0.57, i > 1 ? 0.553 : 0, i * 0.08, a + i * 1.2, 1.75 + 0.036 * i, i % 2 ? 0x805069 : 0xa9846a);
+  // The largest pair has slipped down the cord. One boot leans
+  // against it, the other has fallen open. Leave the tops hollow.
+  for (const [x, z, a, slant, tint] of [[11.4, -2.92, -0.5, 0.29, 0x965374], [12.38, -2.79, 0.77, -0.3, 0xb07551]]) {
+    m.at(x, 2.02, z, a, () => {
+      const hide = deco({ tex: 'greyfelt', tint, glow: 0.44 });
+      const trim = deco({ tint: 0xffd6a0, glow: 0.45 });
+      const sole = deco({ tint: 0x362337 });
+      const foot = (y: number, width: number, coat: typeof hide) =>
+        m.bar([0, y, coat === sole ? -0.32 : -0.29], [0, y, coat === sole ? 0.86 : 0.82], width, coat, 8, width * 1.07);
+      foot(0.23, 0.24, sole);
+      foot(0.34, 0.25, hide);
+      turned(m, 0, 0.1, 0.78, [[0, 0.2], [0.23, 0.275], [0.42, 0.23], [0.5, 0.08]], 8, hide);
+      const ankle = (t: number): P => [slant * t, 0.26 + t * 1.48, -0.17 * t];
+      m.bar(ankle(0), ankle(0.94), 0.26, hide, 9, 0.35);
+      m.bar(ankle(0.89), ankle(1), 0.4, trim, 9, 0.41);
+      m.bar(ankle(0.98), ankle(1.008), 0.32, sole, 9);
+      for (const h of [0.29, 0.45, 0.61]) for (const e of [-1, 1]) {
+        const x0 = h * slant, y = 0.26 + h * 1.48, z0 = 0.29 - 0.09 * h;
+        m.bar([x0 - 0.15, y - e * 0.082, z0], [x0 + 0.15, y + e * 0.082, z0], 0.026, trim, 4);
+      }
     });
   }
   tube(m, Array.from({ length: 34 }, (_, i): P => {

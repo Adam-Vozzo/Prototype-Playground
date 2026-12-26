@@ -100,7 +100,7 @@ export default {
   'moth.casemakers': {
     'mo-5>mo-6': [
       // After taking the ladder we're already down on the lap, beside the chimney.
-      (d) => d.at.y > 18 ? d.go([[12, 24, 9.2], [5, 21.8, 12.4], [-6, 18.8, 11.6], [-12.4, 15.8, 6], [-9, 12.6, 0]]) : d.find([d.w.here.p(-5.4, 12, -4)], 'the lap'),
+      (d) => d.at.y > 18 ? d.go([[15.6, 23.6, 9.7], [11, 22.2, 12], [4, 20, 12.8], [-5, 17.6, 11.8], [-11.6, 15, 6.4], [-9, 12.6, 0]]) : d.find([d.w.here.p(-5.4, 12, -4)], 'the lap'),
       [-5.4, 12, -4],
       [-5.4, 12, -6.3],
       fold([-6.65, -6.3], [-4.15, -6.3], 18.2, [-5.4, -8.2]),
@@ -132,7 +132,7 @@ export default {
       }
     }, [-0.4, 0.1, -2]],
   },
-  'moth.market': { '>mo-pin-market': [[-7, 6.4, 8.6], [-12, 4, 3], [-10, 1.6, -3], [-4, 0.2, -4.4], swaps([['mushroom', 'Thumb', 0.3], ['oil', 'Selvedge Jack', 0.12], ['spark', 'The Weigher', -0.4]]), [6.2, 0, -7.2]] },
+  'moth.market': { '>mo-pin-market': [[-6.4, 6.2, 9.4], [-11.2, 4, 7], [-10.8, 2.2, 3.4], [-6.6, 0.4, 0.4], [-2.6, 0, -2.6], swaps([['mushroom', 'Thumb', 0.3], ['oil', 'Selvedge Jack', 0.12], ['spark', 'The Weigher', -0.4]]), [6.2, 0, -7.2]] },
   'moth.gully': {
     'mo-10>mo-16': [...down, ...on, ...over],
     'mo-11>mo-16': [[-8.4, 14, -4.6], [-4.6, 14.4, 2], ...on, ...over],
