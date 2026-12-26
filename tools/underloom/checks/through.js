@@ -38,12 +38,13 @@ for (const id of mine) {
     d.left = mine.slice(mine.indexOf(id));
     break;
   }
+  // First into the room: until then the hero still has every stitch there is, and could go anywhere.
+  if (!(await d.start(id))) continue;
   // Which doors anybody could come in by, and which they could leave by.
   const doors = atlas.rooms.get(id).doors,
     has = (need) => need?.some((all) => all.every((t) => t[0] === '#' || d.p.has(t) || !d.w.atlas)),
     into = doors.filter((o) => has(atlas.need(o, atlas.across(o, id)))),
     out = doors.filter((o) => has(atlas.need(o, id)));
-  if (!(await d.start(id))) continue;
   const good = [];
   for (const a of into)
     for (const b of out) {

@@ -129,13 +129,15 @@ const hook = (foot, aim, top, how = '') => async (d) => {
 const board = (d) => {
   if (d.p.has('catch')) return hook([-3.4, 0, 6.4], [-3.4, 7.35, 9.58], [-3.4, 7.7, 10])(d);
   const at = (x, y, z) => d.w.here.p(x, y, z);
-  return pinned(d, at(-4.8, 0, 6.6), [[at(-5.2, 3.4, 9.58), at(-4.1, 4.14, 9.2)], [at(-2.9, 7.15, 9.58), at(-2.4, 7.7, 10)]]);
+  return pinned(d, at(-6.6, 0, 6.6), [[at(-6.9, 3.4, 9.58), at(-5.7, 4.14, 9.2)], [at(-4.1, 7.1, 9.58), at(-3.6, 7.7, 10)]]);
 };
 /** A jump to a place not far off. */
 const hop = (x, y, z) => async (d) => {
   const to = d.w.here.p(x, y, z);
   return (await towards(d, to, (t) => t > 0.3 && d.p.grounded && Math.abs(d.p.pos.y - to.y) < 0.5 && flat(to, d.p.pos) < 1.2, { jump: true, most: 4 })) || d.fail(`did not get across to ${x},${y},${z}`);
 };
+/** Is the chain down already? Whoever let the lid go from above finds it so. */
+const hangs = (d) => [...d.g.solids.bars].some((b) => b.b.y - b.a.y > 9 && flat(b.a, d.w.here.p(0, 0, 0)) < 1);
 /** Up the chain over the flue, with nothing but one's hands. */
 const chain = (high) => async (d) => {
   // The breath under one takes a jump further up than one meant: a short one, straight at it.
@@ -154,6 +156,47 @@ const chain = (high) => async (d) => {
   }
   d.still();
   return d.p.pos.y > top - 0.3 || d.fail(`came off the chain at ${d.at.y.toFixed(1)}`);
+};
+// Up to the gallery of the Picker Hall. With the ladder, the north side of the cork pillar and the wall form a chimney, as far as the sill of the great
+// window, and from there it is two steps. With a pin, up the cork, by its shelves.
+const gallery = (d) =>
+  d.p.has('ladder')
+    ? d.go([...(d.at.z > 0 ? [[-10, 1.5, -13.6, 'drop']] : []), [10, 1.8, -13.6], fold([10, -11.5], [10, -15.4], 6.9, [8.5, -14.9]), [8.9, 5.7, -14.8], (d) => d.wait(0.3), hop(11.3, 7.9, -14.8), [11.9, 7.9, -14.7], (d) => d.wait(0.3), hop(13.6, 10, -14)])
+    : d.go([cork(10, -10, 1.5, [5.2, 7.3, 9.2]), hop(13.6, 10, -10.6)]);
+/** To the lid of the flue, and it opens: by the ring over it, or up the wall beside the rungs and across to the weight. */
+const lift = async (d) => {
+  const at = (x, y, z) => d.w.here.p(x, y, z);
+  if (d.p.has('catch')) {
+    if (!(await d.find([at(-5.4, 20.2, -1)], 'the edge of the lid'))) return false;
+    const was = d.tilt;
+    d.tilt = -1;
+    const held = await d.line([0, 24.6, 0], { most: 1.5 });
+    d.tilt = was;
+    if (!held) return false;
+    // It lets go under one, or one swings over to the far side and steps off.
+    await d.until(() => d.p.grounded, 6);
+    return d.at.y < 1 || d.go([[3.6, 0.1, 0, 'drop']]);
+  }
+  if (!(await d.find([at(-0.2, 21.3, -12.2)], 'the foot of the rungs'))) return false;
+  // Three times off the brick, and from the third across on to the perch.
+  const perch = at(1.4, 25.4, -12.4),
+    face = at(-0.2, 0, -14);
+  let up = false;
+  for (let go = 0; go < 3 && !up; go++) {
+    for (let t = 0, n = 0; t < 4 && d.at.y < 24.6; t += DT, n++) {
+      d.lean(face, 1, false);
+      d.press('jump', n % 10 < 7);
+      await d.frame();
+    }
+    d.press('jump', false);
+    await d.frame();
+    up = await towards(d, perch, () => d.p.grounded && d.at.y > 25.2, { jump: true, most: 2.5 });
+  }
+  if (!up) return d.fail('did not get from the wall to the perch');
+  if (!(await d.to(1.9, 25.4, -12.3))) return false;
+  await d.use();
+  await d.wait(1.5);
+  return d.go([[1.9, 20.6, -9.6, 'drop'], [2, 0.1, -2.6, 'drop']]);
 };
 // Out of the pit, by the stair along the far wall.
 const stair = [[9.6, 0.6, -2.4], [11.4, 0.9, -1], [11.4, 8, 11.8]];
@@ -176,20 +219,16 @@ export default {
   // The columns are lagged with cork.
   'drifts.needleroom': { 'dr-8>dr-9': [board, [-2.4, 4.8, 12.2, 'drop'], [-0.1, 2.9, 12.2, 'drop'], [1.6, 0, 13.6, 'drop'], rest('dr-9'), 'dr-9'] },
   'drifts.pickerhall': {
-    '>dr-notion-quilt': [rest([-13.4, 1.3, 6]), hook([-13.4, 1.3, 6], [-7.3, 13.8, 6], [-14.3, 12, 6], 'dash')],
-    // With the ladder, the north side of the cork pillar and the wall form a chimney, as far as the sill of the great window. From there it is two steps.
-    'dr-9>dr-10': [
-      (d) => d.p.has('ladder')
-        ? d.go([...(d.at.z > 0 ? [[-10, 1.5, -13.6, 'drop']] : []), [10, 1.8, -13.6], fold([10, -11.5], [10, -15.4], 6.9, [8.5, -14.9]), [8.9, 5.7, -14.8], (d) => d.wait(0.3), hop(11.3, 7.9, -14.8), [11.9, 7.9, -14.7], (d) => d.wait(0.3), hop(13.6, 10, -14)])
-        : d.go([cork(10, -10, 1.5, [5.2, 7.3, 9.2]), hop(13.6, 10, -10.6)]),
-      rest('dr-10'), 'dr-10',
-    ],
-    // Up the cork, and then the long way round: over what is left of the floor on the east side, and up the stair in the south.
-    'dr-9>dr-13': [(d) => d.go([cork(10, -10, 1.5, [5.2, 7.3, 9.2]), hop(13.6, 10, -10.6)]), rest('dr-13'), 'dr-13'],
+    // With the line, straight up to it. Without, up the cork and round by what is left of the floor.
+    '>dr-notion-quilt': [(d) => d.go(d.p.has('catch') ? [rest([-13.4, 1.3, 6]), hook([-13.4, 1.3, 6], [-7.3, 13.8, 6], [-14.3, 12, 6], 'dash')] : [gallery, rest([-14.3, 12, 6])])],
+    'dr-9>dr-10': [gallery, rest('dr-10'), 'dr-10'],
+    // The same, and then the long way round: over what is left of the floor on the east side, and up the stair in the south.
+    'dr-9>dr-13': [gallery, rest('dr-13'), 'dr-13'],
   },
   // A pull on the chain lets the lid down, and then the chain is the way up: by the hands, and off it at the lip.
   'drifts.vent': {
-    'dy-vent>dr-14': [[-1.2, 0, 0], (d) => d.use(), (d) => d.wait(1.8), [-1.6, 0, 0], chain(22.6), hop(-5.6, 20.2, -1.5), rest('dr-14'), 'dr-14'],
+    'dr-14>dy-vent': [lift, rest('dy-vent'), 'dy-vent'],
+    'dy-vent>dr-14': [[-1.2, 0, 0], (d) => hangs(d) || d.use(), (d) => d.until(() => hangs(d), 4, 'the chain to come down'), [-1.6, 0, 0], chain(22.6), hop(-5.6, 20.2, -1.5), rest('dr-14'), 'dr-14'],
   },
   'drifts.drums': { 'dr-7>dr-8': over, 'dr-warm>dr-8': [...stair, ...over], 'dr-warm>dr-7': [...stair, rest('dr-7'), 'dr-7'] },
 };

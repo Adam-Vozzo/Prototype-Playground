@@ -364,11 +364,12 @@ const vent: Shape = (m, r) => {
   // Where the lid hangs, and the breath under it: enough to lift somebody small, not enough to hold them.
   r.mark('lid', 0, Y, 0);
   m.zone('updraft', 0, 0.4, 0, 9, Y - 0.6, 9, { force: 74 });
-  // The other way at it: a perch by the pulley, for whoever can go up a wall.
-  m.box(0, Y + 8.2, -12.4, 3, 0.3, 2, { ...old });
-  for (const s of [-1, 1]) m.bar([s * 1.3, Y + 8.2, -11.6], [s * 1.3, Y + 6.6, -13.3], 0.08, dark, 5);
-  for (let y = Y + 4.4; y < Y + 8; y += 0.5) m.bar([-0.4, y, -13.2], [0.4, y, -13.2], 0.04, dark, 4);
-  r.mark('weight', 0, Y + 8.5, -12.6);
+  // The other way at it: a perch by the pulley, for whoever can go up a wall. Three goes up the brick beside it, by the rungs, and across: right under it
+  // it would only be a roof.
+  m.box(1.9, Y + 5.1, -12.4, 3.2, 0.3, 2, { ...old });
+  for (const s of [-1, 1]) m.bar([1.9 + s * 1.4, Y + 5.1, -11.6], [1.9 + s * 1.4, Y + 3.5, -13.3], 0.08, dark, 5);
+  for (let y = Y + 4.4; y < Y + 8; y += 0.5) m.bar([-0.4, y, -13.26], [0.4, y, -13.26], 0.04, { ...dark, solid: false }, 4);
+  r.mark('weight', 1.9, Y + 5.4, -12.6);
   warmth(m, 0, Y - 2, 0, 17);
   m.lamp(0, 9, 0, 0xff4a2a, 24, 3);
   m.lamp(0, Y + 0.6, 0, 0xff5030, 11, 3);
