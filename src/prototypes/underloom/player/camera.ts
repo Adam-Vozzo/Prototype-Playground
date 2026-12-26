@@ -401,7 +401,7 @@ export function makeCamera(game: Game): Rigging {
       lead += (clamp(across * 0.22, -1.8, 1.8) - lead) * damp(3, dt);
       chest.copy(p.pos);
       chest.y += Math.max(0.35, p.height - 0.28);
-      let up = (p.crouch ? c.up * 0.72 : c.up) * (1 - show * (p.move === 'sit' ? 0.55 : 0.12));
+      let up = (p.crouch ? c.up * 0.72 : c.up) * (1 - show * (p.move === 'sit' ? 0.55 : 0.12)) * (1 - 0.5 * grip); // held, they are in the middle of it, and so is what has them
       /* going under something: down with them, and up again once it is through as well */
       stooped = p.height < STAND - 0.1 ? 0 : stooped + dt;
       if (stooped < 1.6 || duck > 0.01) {

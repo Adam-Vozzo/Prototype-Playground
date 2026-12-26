@@ -15,6 +15,8 @@ import { cap } from './parts';
 const READ = 1.6;
 /** A queued hint from elsewhere is about its moment; after this long the moment has gone. */
 const STALE = 8;
+/** Seconds somebody is held before they are told what to do about it. */
+const SEEN = 0.9;
 /** Seconds of play before somebody who never did what a prompt said is told once more. */
 const AGAIN = 240;
 
@@ -50,6 +52,8 @@ export function makeHints(host: HTMLElement, game: Game) {
     shownFor = 0,
     /** Seconds left of being hunted; lingers so a prompt doesn't pop up between two bites. */
     hunted = 0,
+    /** Seconds they have been held. */
+    gripped = 0,
     /** One of the great ones is up. They aren't animals, and hunt nobody that `survey` can see. */
     bout = false;
   let now: Lesson | null = null,
@@ -78,9 +82,10 @@ export function makeHints(host: HTMLElement, game: Game) {
           : device() === 'touch'
             ? 'Caught. Tap any button and shake your left thumb until it lets go'
             : 'Caught. Press anything, again and again, until it lets go',
-      when: (_g, p) => !!p.seizedBy,
+      // First one sees what has one, then one is told.
+      when: (_g, p) => !!p.seizedBy && gripped > SEEN,
       over: (_g, p) => !p.seizedBy,
-      rush: (_g, p) => !!p.seizedBy,
+      rush: (_g, p) => !!p.seizedBy && gripped > SEEN,
       fight: true,
       stay: Infinity,
     },
@@ -255,6 +260,7 @@ export function makeHints(host: HTMLElement, game: Game) {
       if (quiet) return;
       age += dt;
       hunted -= dt;
+      gripped = p.seizedBy ? gripped + dt : 0;
       if (p.grounded) walked += Math.hypot(p.vel.x, p.vel.z) * dt;
       look += Math.abs(game.input.look.x) + Math.abs(game.input.look.y);
       did.add(p.move);
