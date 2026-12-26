@@ -57,9 +57,18 @@ export function weather(r: Room, o: { rain?: boolean; clock?: boolean; copper?: 
     const rain = falling('rain', r.p(-w / 2, 0, -d / 2), r.p(w / 2, h, d / 2), { thick: 0.34, wind: [2.4, 0.6], color: 0x9aa6b2, size: 2.2 });
     r.m.group.add(rain.mesh);
     r.off(() => rain.dispose());
+    // The storm may end next door, with this room standing ready.
+    const wet = [rain];
+    let left = 1;
+    r.every((dt) => {
+      if (!still(r) || left <= 0) return;
+      left = Math.max(0, left - dt / 5);
+      for (const q of wet) q.level(left);
+    });
     for (const q of o.wet ?? []) {
       const s = splashes(r.p(...q.at), q.w, q.d);
       r.m.group.add(s.mesh);
+      wet.push(s);
       r.off(() => s.dispose());
     }
   }
@@ -159,6 +168,11 @@ export function weather(r: Room, o: { rain?: boolean; clock?: boolean; copper?: 
     told = false;
   };
   r.every((dt) => {
+    if (still(r)) {
+      if (told) quiet();
+      if (flash < 9) (flash = 9), (air.uBolt.value = 0);
+      return;
+    }
     const beat = Math.floor(game.time / EACH),
       n = (beat % SIX) + 1,
       left = EACH - (game.time - beat * EACH);
@@ -298,7 +312,7 @@ export function tail(r: Room, hidden = () => false) {
     { strokes } = chemistry(game);
   if (r.id !== 'crown.roost') sleeper(r);
   r.every(() => {
-    if (hidden() || !r.box.containsPoint(a.copy(game.player.pos).setY(a.y + 0.5))) return;
+    if (still(r) || hidden() || !r.box.containsPoint(a.copy(game.player.pos).setY(a.y + 0.5))) return;
     const t = game.time * (calm ? 0.5 : 1);
     tails.forEach((p, i) => {
       const s = i / SPAN,

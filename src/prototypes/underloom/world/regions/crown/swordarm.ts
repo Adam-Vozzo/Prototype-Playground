@@ -1,0 +1,127 @@
+/**
+ * The Sword-Arm: one line. The roof ends in the doorway, and all there is after that is the arm the whole reed hangs from, going down into the valley, and a gangway
+ * no wider than a bed that hangs from it by strings, like the bottom of a harp. Nothing is under either of them.
+ *
+ *   north     what is left of the roof (4 up), and the two legs that carry the pivot, astride the door
+ *   middle    the gangway, sixty metres of it, bending in under the arm; a branch goes down west to where the arm comes for you (`re-arm`)
+ *   south     it goes up on to the back of the arm at its lowest; one turns round there, and sees where it goes
+ *   the arm   and back up it, on foot, to a bed and a lamp on a shelf at its side: the last thing on the roof
+ */
+import { b, beam, bears, c, chance, deco, dist, duck, iron, k, lead, mixP, shade, slates, tube, turned, type Coat, type Kit, type Mason, type P } from './roof';
+import { round, spline, way } from './turns';
+import { ring } from '../../kits/line';
+
+const oak: Coat = { tex: 'blackoak', tint: 0xb4a894, solid: 'wood', foot: 0, cell: 4 },
+  cast: Coat = { ...iron, tint: 0x8c8a90 },
+  pale: Coat = { tex: 'twist', tint: 0xf8f0dc, solid: false, uv: 0.4, cell: 99, glow: 0.18 };
+/** Its middle line, where world/frame.ts has it: 6 m wide and 3 thick, all the way down to the comb. */
+const LINE: P[] = [[-6, 38, -36], [-7, 14, 18], [-7.746, 0.57, 37.4]];
+/** Its middle at that z, and how high its back is there. */
+const on = (z: number): P => (z < 18 ? mixP(LINE[0], LINE[1], (z + 36) / 54) : mixP(LINE[1], LINE[2], (z - 18) / 19.4));
+const back = (z: number) => on(z)[1] + (z < 18 ? 1.59 : 1.77);
+/** The shelf with the bed on it. */
+const BED = -18.6;
+
+/** 28 x 40 x 80. */
+export function swordarm(m: Mason, r: Kit) {
+  const n = chance(m, 0, 0, 0, 12);
+  // The arm itself: oak, with a cast collar on it wherever two baulks meet.
+  for (let i = 1; i < LINE.length; i++) beam(m, LINE[i - 1], LINE[i], 5.8, 2.9, oak);
+  for (const z of [-31, -9, 9]) beam(m, on(z - 0.5), on(z + 0.5), 6.3, 3.2, { ...cast, cell: 4 });
+  // Its back has been walked on, up the middle, by one pair of feet a night. Battens to stand on.
+  for (let z = 35.4; z > -17; z -= 1.15) {
+    const p = on(z),
+      steep = z > 18;
+    m.bar([p[0] - 0.9, back(z) + 0.02, z], [p[0] + 0.9, back(z) + 0.02, z], 0.07, deco({ ...duck, tint: shade(0xc8b498, 0.8 + n() * 0.4) }), 4);
+    if (steep) z += 0.45;
+  }
+  for (let z = -16; z < 35; z += 4.25) {
+    const e = Math.min(z + 4.25, 35.4);
+    if (z < 18 && e > 18) continue;
+    const f = (q: number, s: number): P => [on(q)[0] + s * 0.62, back(q) + 0.03, q];
+    m.quad(f(z, -1), f(e, -1), f(e, 1), f(z, 1), deco({ ...oak, tint: 0xf4e4c4 }));
+  }
+
+  // The pivot: a pin as thick as a cottage, and two legs that stand either side of the door and lean out over nothing to hold it.
+  tube(m, [[-10.4, 37.6, -35.6], [-1.4, 37.6, -35.6]], 1.25, { ...cast, solid: false }, { n: 12 });
+  for (const s of [-1, 1]) {
+    const x = -6 + s * 3.7;
+    tube(m, [[x - 0.35, 37.6, -35.6], [x + 0.35, 37.6, -35.6]], 1.9, { ...cast, tint: 0x77747c, solid: false }, { n: 12 });
+  }
+  const q = r.doors['kr-10'],
+    w = q.wide / 2 + 0.55,
+    leg = (from: P, to: P, t: number) => beam(m, from, to, t, t, { ...cast, cell: 5 });
+  const feet: P[] = [[q.at[0] - w, 3.4, -38.6], [q.at[0] + w, 3.4, -38.6]],
+    heads: P[] = [[-2.6, 37.2, -36.4], [-1.5, 37.2, -35.2]];
+  for (const i of [0, 1]) leg(feet[i], heads[i], 0.62);
+  for (const t of [0.17, 0.34, 0.53, 0.74]) m.bar(mixP(feet[0], heads[0], t), mixP(feet[1], heads[1], t + 0.05), 0.12, deco({ ...cast, cell: 5 }), 5);
+  leg([-13.4, 0, -38.4], [-9.6, 37.2, -36], 0.62);
+  leg([-9.4, 0, -39.4], [-9.4, 37.2, -36], 0.5);
+  // The doorway is what is between them, with a plate over it.
+  m.at(q.at[0], q.at[1], q.at[2], q.yaw, () => {
+    m.box(0, q.high, 0.3, q.wide + 1.7, 0.34, 0.56, { ...cast, cell: 3 });
+    for (const s of [-1, 1]) m.box(s * (q.wide / 2 + 0.2), 0, 0.3, 0.4, q.high, 0.54, { ...cast, cell: 3 }, 'b');
+    m.box(0, 0.024 - 0.5, 0.325, q.wide + 1, 0.5, 0.57, { ...cast, foot: 0 }, 'b', { ...lead, cell: 3 });
+  });
+  // The last of the roof. It has broken off along the slates.
+  c.ledge(m, 5.4, 3.4, -37.77, 8.6, 0.6, 4.2, { ...slates, cell: 3 }, { lip: 0x8890a0 });
+  for (let i = 0; i < 11; i++) {
+    const x = 1.1 + i * 0.782,
+      l = 0.4 + n() * 1.5,
+      z = -35.66;
+    m.quad([x, 4 - l * 0.1, z + l], [x + 0.78, 4 - l * 0.08, z + l * (0.7 + n() * 0.5)], [x + 0.78, 3.99, z], [x, 3.99, z], { ...slates, cell: 3, double: true });
+  }
+  for (const [x, l] of [[1.6, 3.4], [3.3, 1.8], [7.4, 4.2], [9.2, 2.6]] as const) beam(m, [x, 3.2, -39], [x + 0.2, 3 - l * 0.12, -35.6 + l], 0.26, 0.34, deco({ tex: 'rainwood', tint: 0x9c8c80 }));
+
+  // The gangway, and the strings it hangs by.
+  const path = way(m, [[5.3, 4.02, -36.4], [4.9, 3.9, -30], [2.4, 3.35, -17], [-0.6, 3.1, -3], [-2.2, 3.05, 11], [-2.9, 3.15, 23], [-3.5, 3.47, 34.6]], 1.6, { n: 36, coat: { ...duck, tint: 0xe8dcc8 }, thick: 0.12 });
+  path.forEach((p, i) => {
+    if (!i || i > 33) return;
+    const e = path[i - 1],
+      d = Math.hypot(p[0] - e[0], p[2] - e[2]),
+      [nx, nz] = [-(p[2] - e[2]) / d, (p[0] - e[0]) / d];
+    const z = p[2],
+      up: P = [on(z)[0] + 2.7, on(z)[1] - 1.2, z];
+    for (const s of [-1, 1]) {
+      const foot: P = [p[0] + nx * s * 0.78, p[1] - 0.1, p[2] + nz * s * 0.78];
+      if (dist(foot, up) < 3) continue;
+      // Every one is another length, so every one would be another note.
+      m.bar(foot, up, 0.028, pale, 3);
+    }
+    if (i % 3 === 0) m.bar([p[0] - nx * 0.95, p[1] - 0.24, p[2] - nz * 0.95], [p[0] + nx * 0.95, p[1] - 0.24, p[2] + nz * 0.95], 0.09, deco({ ...cast, cell: 9 }), 5);
+  });
+  // One has gone. What was left of it has been tied up, tidily, out of the way.
+  tube(m, spline([[-3.2, 21, 1], [-2.6, 15, 1.4], [-3.4, 10.6, 2], [-2.7, 9.4, 2.6], [-3.3, 9, 1.8]], 12), 0.028, pale, { n: 3, caps: false });
+
+  // Down to where the arm comes for you.
+  way(m, [[-0.9, 3.06, -2.6], [-3.4, 2.7, -1.6], [-7, 1.2, -1], [-10.6, 0.03, -1]], 1.4, { n: 9, coat: { ...duck, tint: 0xd8c8b0 }, thick: 0.1 });
+  round(m, -13.95, 0.02, -1, 0, 4, { from: -Math.PI / 2, to: Math.PI / 2, n: 8, thick: 0.05, ribs: 0, coat: { ...cast, tint: 0xa4a0a0 }, rim: cast });
+  const e = r.doors['re-arm'];
+  m.at(e.at[0], e.at[1], e.at[2], e.yaw, () => {
+    // A ring the size of a mill wheel, on edge, and the chain it is lifted by.
+    tube(m, ring(0, e.high * 0.44, 0.4, e.high * 0.44 + 1, { up: true, n: 18, turns: 0.8, from: Math.PI * 1.2 }), 0.24, { ...cast, cell: 99 }, { n: 7 });
+    m.bar([0, e.high * 0.88 + 1.1, 0.4], [0, 19, 4.6], 0.09, deco({ tex: 'twist', tint: 0x9a94a0, uv: 0.4 }), 5);
+    m.box(0, -0.01, 0.3, e.wide + 1.2, 0.05, 0.56, { ...cast, foot: 0 }, 'b');
+  });
+
+  // Where it goes up on to the arm: a round floor the arm comes down through.
+  round(m, -6.5, 3.48, 36.3, 0, 3.55, { n: 14, coat: { ...duck, tint: 0xe0d0b8 }, ribs: 4 });
+
+  // The shelf, and what somebody has carried up here.
+  const Y = back(BED + 1.6) - 0.02,
+    x0 = on(BED)[0] + 2.7;
+  b.joistFloor(m, x0 + 2.5, Y, BED, 5, 5.2, { top: { ...duck, tint: 0xf0dcc0, cell: 3 }, b: { ...bears, wood: { tex: 'rainwood', tint: 0x9c8c80 } } });
+  for (const z of [BED - 2, BED + 2]) beam(m, [x0 + 0.1, Y - 3.4, z], [x0 + 4.4, Y - 0.6, z], 0.3, 0.36, deco({ tex: 'rainwood', tint: 0x9c8c80 }));
+  r.mark('bed', x0 + 2.2, Y, BED - 0.5, Math.PI);
+  // One lamp, on a pole, so that it can be seen from the other end.
+  c.lamp(m, r, x0 + 4.6, Y, BED + 2.2, { kind: 'post', h: 4.4, color: k.hue.glow, reach: 13, power: 2.2 });
+  r.halo(x0 + 4.6, Y + 4.4, BED + 2.2, 0xffd890, 7, 0.75, 0.2);
+  m.zone('shelter', x0 + 2, Y, BED - 0.6, 6, 4, 5);
+  turned(m, x0 + 3.9, Y, BED - 1.8, [[0, 0.26], [0.26, 0.28], [0.36, 0.12], [0.42, 0.12]], 8, deco({ ...cast, tint: 0xb87850, cell: 99 }), { caps: 'top' });
+  // It has iron on it to draw the weather, as everything up here has: a spike at each collar.
+  for (const z of [-9, 9]) {
+    m.bar([on(z)[0] + 2.8, back(z), z], [on(z)[0] + 2.8, back(z) + 5, z], 0.07, { ...cast, cell: 9 }, 5, 0.02);
+  }
+  m.bar([-9.6, 3.5, 36.8], [-9.9, 9.6, 37], 0.08, { ...cast, cell: 9 }, 5, 0.02);
+  m.lamp(4, 9, 4, 0xe0e8f0, 26, 0.7);
+}

@@ -148,10 +148,11 @@ const lives: Lives = {
 
   async swordarm(r) {
     furnish(r);
-    weather(r, { wet: [{ at: [0, 0.02, -3], w: 27, d: 28 }] });
+    // All of it is iron, so all of it is taller than you.
+    weather(r, { rods: [[1, 36, -16], [-3.7, 31, -9], [-4, 23, 9], [-9.9, 9.6, 37]].map((tip) => ({ tip: tip as P3, near: 15 })) });
     tail(r);
-    r.read('kr-sword', [-3.2, 14, 14], { title: 'The Sword-Arm', sort: 'IRONWORK', text: 'Two hundred metres of beam, with the reed on the end of it. Everybody below calls what it does the Beat. Up here it only nods.' });
-    r.read('kr-corner', [3.4, 29, -18], { title: 'A Bed, Made', text: 'Somebody has carried a bed up here, and made it, and turned down one corner. The crease has been ironed.' });
+    r.read('kr-sword', [-4.4, 4.6, 33.6], { title: 'The Sword-Arm', sort: 'IRONWORK', text: 'Two hundred metres of beam, with the reed on the end of it. Everybody below calls what it does the Beat. Up here it only nods.' });
+    r.read('kr-corner', [-1.6, 32, -18.4], { title: 'A Bed, Made', text: 'Somebody has carried a bed up here, and made it, and turned down one corner. The crease has been ironed.' });
   },
 };
 export default lives;
