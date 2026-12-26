@@ -340,17 +340,17 @@ export function breathing(r: Room) {
       // What it is in a whistle, here in felt: flat on top for a big enough whistler.
       const n = 14,
         ringOf = (q: number, h: number): P3[] => Array.from({ length: n }, (_, i) => [Math.sin((i / n) * Math.PI * 2) * q, h, Math.cos((i / n) * Math.PI * 2) * q]);
-      m.poly(ringOf(R - 0.15, 0), { ...k.felt, tint: 0xb0606c, cell: 3 });
+      m.poly(ringOf(R - 0.15, 0), { ...k.felt, tint: 0xc5f140, glow: 0.72, cell: 3 });
       const rows = [ringOf(R - 0.15, 0), ringOf(R, -0.14), ringOf(R * 0.94, -0.42), ringOf(R * 0.7, -0.54)];
-      for (let j = 1; j < rows.length; j++) for (let i = 0; i < n; i++) m.quad(rows[j][i], rows[j][(i + 1) % n], rows[j - 1][(i + 1) % n], rows[j - 1][i], { ...k.felt, tint: 0x9a4d5c, cell: 3 });
+      for (let j = 1; j < rows.length; j++) for (let i = 0; i < n; i++) m.quad(rows[j][i], rows[j][(i + 1) % n], rows[j - 1][(i + 1) % n], rows[j - 1][i], { ...k.felt, tint: 0x92c445, glow: 0.78, cell: 3 });
       m.poly(ringOf(R * 0.7, -0.54).reverse(), { ...k.felt, tint: 0x7c3b4a, cell: 3 });
     }, true);
   // Felt tied to the wall in strips, to show which way it is going. A child did that, to have something to watch.
   const pegs = marks(r, 'strip').map((q) => ({ at: q.at, long: 3.4 + r.rand() * 3, late: r.rand() * 0.8, k: -1, wag: r.rand() * 6 })),
     strips = m.part(() => {
       pegs.forEach((_, i) => {
-        const tint = [0x96566f, 0xcdb27c, 0x7c8aa8, 0xb0606c][i % 4];
-        for (let j = 0; j < 6; j++) m.quad([i, -j - 1, -0.17], [i, -j - 1, 0.17], [i, -j, 0.17], [i, -j, -0.17], deco({ tex: 'greyfelt', tint, uv: 1, double: true }));
+        const tint = i >= pegs.length - 2 ? 0xc0f23f : [0xf1f7f9, 0xb7d6ef, 0x8fa0d6, 0xd8eaff][i % 4];
+        for (let j = 0; j < 6; j++) m.quad([i, -j - 1, -0.17], [i, -j - 1, 0.17], [i, -j, 0.17], [i, -j, -0.17], deco({ tex: 'greyfelt', tint, glow: 0.68, uv: 1, double: true }));
       });
     }, false),
     cloth: { at: T.BufferAttribute; of: Float32Array }[] = [];

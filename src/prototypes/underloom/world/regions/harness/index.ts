@@ -84,7 +84,11 @@ const lives: Lives = {
     once(r, '#provost', () => {
       for (const s of [-1, 1]) hungFloor(r, s * 9.4 - 0.2, 6.6, -9, { w: 3.4, d: 3.6, drop: 6, top: 19.2, path: swing(24, s > 0 ? 0.5 : 0), tint: NOTE[s > 0 ? 2 : 4] });
     });
-    await r.life({ walk: spots(r, 'walk'), haunts: spots(r, 'walk') });
+    // Begin on the walk, a quarter circuit apart. A random floor
+    // point can be on the roof, stranded above the cloister.
+    const walk = spots(r, 'walk');
+    const posts = [[-16.7, -10.7], [-4, -18.4], [16.6, 5.7], [4, 13.4]];
+    await r.life({ haunts: walk, dens: { verger: posts.map(([x, z]) => r.p(x, 0, z)) } });
   },
 
   async choir(r) {
