@@ -228,8 +228,9 @@ const mat = new T.Matrix4();
 
 /**
  * Two hundred Snips asleep on a line: folded, all facing south. A noise wakes the ones near it, each of those wakes its neighbours, and so it runs along the
- * line and is a noise of its own, which whoever is awake in here hears as well; the second time soon after the first it is a noise to wake anybody. After a
- * while they sort themselves out again. Of footsteps they only mind those right under them, and not slow ones.
+ * line and is a noise of its own, which whoever is awake in here hears as well; the second time soon after the first it wakes even the
+ * Shears, if it is within eight metres of her: she sleeps deeply and has a floor under her ears. After a while they sort themselves out again. Of footsteps they
+ * only mind those right under them, and not slow ones.
  */
 export function sleepers(r: Room, lines: V3[]) {
   const { game } = r,
@@ -265,11 +266,13 @@ export function sleepers(r: Room, lines: V3[]) {
   const wake = (at: V3, reach: number, far = 4) => {
     let some = 0,
       fresh = 0;
+    const amid = new T.Vector3();
     state.forEach((s) => {
       if (s.at.distanceTo(at) > reach) return;
       some++;
       if (s.away <= 0) {
         fresh++;
+        amid.add(s.at);
         s.tell = 0.1 + r.rand() * 0.12;
         s.far = far - 1;
         s.side.set(r.rand() - 0.5, 0, r.rand() - 0.5).multiplyScalar(2);
@@ -279,7 +282,7 @@ export function sleepers(r: Room, lines: V3[]) {
     if (fresh) game.sound.play('snips.alert', at, { gain: Math.min(1, 0.15 + fresh / 14) });
     if (fresh > 2 && hush <= 0) {
       hush = 2.5;
-      game.bus.emit('noise', { at: at.clone(), radius: upset > 0 ? 18 : 9, source: null, kind: 'flutter' });
+      game.bus.emit('noise', { at: amid.divideScalar(fresh), radius: upset > 0 ? 60 : 9, source: null, kind: 'flutter' });
       upset = 25;
     }
     return some;
