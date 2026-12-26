@@ -9,6 +9,7 @@
  * being caught, struck soft and hard, thrown down, turning, its end, and parting. fight=60 adds that many seconds of the careful hero, for what a body plays by itself.
  * Fails for a name nobody has made, for a warning that isn't there when the blow is announced, and for one that goes on when the move has been broken off.
  * part=opening flies the opening and walks from the Heap to the town: names only.
+ * For every blow, too: does it make a sound, that somebody has made, when and where it lands? And does the warning come from where the body is, all the way through?
  * part=loud puts every warning through the game's own player into a file nobody hears, ten metres off, against that phase's music (stepped back, as it does) and
  *   room: 6 dB or more over them, in its first 0.3 s and at its loudest. Everything at once from close by must not clip. And no sound may outlast what it belongs to.
  * part=ready: how long from walking in until a fight has its voice, and what that costs the frame.
@@ -20,7 +21,8 @@ const q = new URLSearchParams(location.hash.split('?')[1]),
   out = [];
 let bad = 0,
   where = '',
-  heard = [];
+  heard = [],
+  trail = [];
 const say = (ok, s) => {
   if (!ok) bad++;
   out.push(`${ok ? 'ok  ' : 'BAD '} ${s}`);
@@ -31,7 +33,7 @@ const note = (name, how) => {
   e.n++;
   e.where.add(where);
 };
-g.sound.play = (name, at, o) => (note(name, 'play'), heard.push({ name, t: g.time, o }), real.play(name, at, o));
+g.sound.play = (name, at, o) => (note(name, 'play'), heard.push({ name, t: g.time, o, at: typeof at === 'function' ? at : at?.clone?.() }), real.play(name, at, o));
 g.sound.loop = (name, at, o) => (note(name, 'loop'), real.loop(name, at, o));
 g.sound.layer = (name, v, at) => (v > 0 && note(name, 'layer'), real.layer(name, v, at));
 const cut = [];
@@ -86,46 +88,18 @@ if (q.get('part') === 'opening') {
 const src = '/src/prototypes/underloom/bosses/',
   { bosses, planOf } = await import(src + 'index.ts');
 if (q.get('part') === 'loud') {
-  const { makeSound } = await import('/src/prototypes/underloom/audio/sound.ts'),
-    { bakeSound } = await import('/src/prototypes/underloom/audio/bake.ts'),
+  const { bakeSound } = await import('/src/prototypes/underloom/audio/bake.ts'),
+    { landings } = await import('/src/prototypes/underloom/bosses/landing.ts'),
+    { record: through } = await import('/tools/underloom/listen/player.js'),
     { overall, windows } = await import('/src/prototypes/underloom/audio/loud.ts'),
     // Where it is fought: for the echo, and the bed under it.
     AT = { snarl: ['thrums', [30, 20, 30]], snell: ['crown', [60, 40, 60]], treadler: ['treadles', [30, 20, 40]] },
     SR = 32000,
-    nap = (ms) => new Promise((r) => setTimeout(r, ms));
-  const settled = async (s) => {
-    for (const t0 = performance.now(); performance.now() - t0 < 60000; await nap(20)) if (s.state().shelf.jars && !s.state().shelf.waiting) return;
-  };
-  /** `music`: where its slider is. `cues`: [when, name, metres, lasts]. */
-  async function record(who, phase, seconds, music, cues, wet) {
-    const c = new OfflineAudioContext(2, seconds * SR, SR),
-      [region, size] = AT[who] ?? ['thrums', [30, 20, 30]],
-      fake = { signal: new AbortController().signal, bus: { on: () => () => {} }, camera: new T.PerspectiveCamera(), save: { settings: { sound: 0.8, music }, events: {} }, solids: { zone: () => (wet ? {} : null) }, player: { vel: new T.Vector3(), pos: new T.Vector3(), hp: 6, grounded: true, breath: wet ? 1 : undefined }, things: { all: [] }, ui: { busy: false } },
-      s = makeSound(fake, c),
-      left = cues.map((x) => [...x]);
-    await settled(s);
-    if (phase) (s.place({ region, room: region + '.x', size, open: who === 'snell' }), s.boss(who, phase));
-    s.ready(cues.map(([, name, , lasts]) => ({ name, lasts })));
-    await settled(s);
-    s.update(0.05, fake);
-    await settled(s);
-    const step = 1280;
-    for (let i = step; i < seconds * SR; i += step)
-      void c.suspend(i / SR).then(() => {
-        while (left.length && left[0][0] <= i / SR + 1e-6) {
-          const [, name, far, lasts] = left.shift();
-          s.play(name, new T.Vector3(0, 0, -far), { lasts });
-        }
-        s.update(step / SR, fake);
-        void c.resume();
-      });
-    const b = await c.startRendering(),
-      [l, r] = [b.getChannelData(0), b.getChannelData(1)];
-    s.dispose();
-    let peak = 0;
-    for (let i = 0; i < l.length; i++) peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]));
-    return { x: Float32Array.from(l, (v, i) => (v + r[i]) / 2), peak };
-  }
+    /** `music`: where its slider is. `cues`: [when, name, metres, lasts]. */
+    record = (who, phase, seconds, music, cues, wet) => {
+      const [region, size] = AT[who] ?? ['thrums', [30, 20, 30]];
+      return through(T, { seconds, music, wet, place: phase ? { region, room: region + '.x', size, open: who === 'snell' } : null, boss: phase ? [who, phase] : null, ready: cues.map(([, name, , lasts]) => ({ name, lasts })), cues: cues.map(([at, name, far, lasts]) => [at, (s) => s.play(name, new T.Vector3(0, 0, -far), { lasts })]) });
+    };
   for (const who of (q.get('who') ?? bosses.join()).split(',')) {
     const plan = await planOf(who),
       wet = who === 'treadler',
@@ -152,6 +126,10 @@ if (q.get('part') === 'loud') {
         t += m.tell + 1.2;
         const l = length(name, m.tell);
         if (l > m.tell) over.push(`${id} ${l.toFixed(2)} s of ${m.tell}`);
+        for (const b of landings(who, id, m)) {
+          const ends = m.active * b.when + length(b.name, b.lasts);
+          if (ends > m.active + 0.5) over.push(`${b.name} goes on for ${(ends - m.active).toFixed(2)} s after ${id}`);
+        }
       }
       if (!cues.length) {
         say(false, `${plan.name} ${n + 1}: no warnings to measure`);
@@ -161,7 +139,8 @@ if (q.get('part') === 'loud') {
         full = await record(who, n + 1, t, 0.6, [], wet),
         alone = await record(who, 0, t, 0, cues, wet),
         // In their faces, with everything else that can happen in the same moment.
-        all = await record(who, n + 1, t, 0.6, cues.flatMap(([at, name, , lasts]) => [[at, name, 2.5, lasts], ...['hurt', 'armour'].map((k, i) => [at + 0.12 + i * 0.2, `boss.${who}.${k}`, 2.5]), [at + 0.4, 'hit', 1], [at + lasts, `boss.${who}.down`, 2.5], [at + lasts, 'hurt', 1]]).sort((a, b) => a[0] - b[0]), wet),
+        blows = Object.entries(moves).map(([id, m]) => landings(who, id, m).map((b) => [m.tell + b.when * m.active, b.name, 2.5, b.lasts])),
+        all = await record(who, n + 1, t, 0.6, cues.flatMap(([at, name, , lasts], i) => [...blows[i].map(([d, ...b]) => [at + d, ...b]), [at, name, 2.5, lasts], ...['hurt', 'armour'].map((k, i) => [at + 0.12 + i * 0.2, `boss.${who}.${k}`, 2.5]), [at + 0.4, 'hit', 1], [at + lasts, `boss.${who}.down`, 2.5], [at + lasts, 'hurt', 1]]).sort((a, b) => a[0] - b[0]), wet),
         low = overall(under.x.slice(2 * SR), SR),
         rows = cues.map(([at, name, , lasts]) => {
           const cutout = alone.x.slice(at * SR, (at + lasts) * SR),
@@ -180,7 +159,8 @@ if (q.get('part') === 'loud') {
 
 const { yard } = await import(src + 'yard.ts'),
   { play } = await import(src + 'bot.ts'),
-  { random } = await import('/src/prototypes/underloom/look/noise.ts');
+  { random } = await import('/src/prototypes/underloom/look/noise.ts'),
+  { landings } = await import(src + 'landing.ts');
 g.drawing = false;
 if (q.get('part') === 'ready') {
   const nap = () => new Promise((r) => setTimeout(r));
@@ -189,6 +169,9 @@ if (q.get('part') === 'ready') {
       words = f.words();
     // Putting up the yard has nothing to do with it: let that die down.
     for (const t = performance.now(); performance.now() - t < 1500; ) await nap();
+    // And the same without asking for anything: what this machine stops for by itself.
+    let quiet = 0;
+    for (let t = performance.now(), was = t; performance.now() - t < 1500; was = performance.now()) await nap(), (quiet = Math.max(quiet, performance.now() - was));
     const t0 = performance.now();
     let call = 0,
       gap = 0,
@@ -209,7 +192,7 @@ if (q.get('part') === 'ready') {
       long = Math.max(...words.map((v) => v.lasts ?? 0)),
       t1 = performance.now();
     c.createBuffer(1, Math.round(long * 32000), 32000).copyToChannel(new Float32Array(Math.round(long * 32000)), 0);
-    say(done && call < 16 && gap < 16, `${who}: ${all} sounds ready ${((performance.now() - t0) / 1000).toFixed(2)} s after being asked for; asking costs ${call.toFixed(1)} ms at most, the longest stop was ${gap.toFixed(1)} ms, handing over the longest warning ${(performance.now() - t1).toFixed(1)} ms; ${(g.sound.state().shelf.bytes / 1e6).toFixed(1)} MB on the shelf`);
+    say(done && call < 16 && gap < 16, `${who}: ${all} sounds ready ${((performance.now() - t0) / 1000).toFixed(2)} s after being asked for; asking costs ${call.toFixed(1)} ms at most, the longest stop was ${gap.toFixed(1)} ms (${quiet.toFixed(1)} before asking), handing over the longest warning ${(performance.now() - t1).toFixed(1)} ms; ${(g.sound.state().shelf.bytes / 1e6).toFixed(1)} MB on the shelf`);
   }
   return out.join('\n') + `\n${bad ? bad + ' wrong' : 'all well'}`;
 }
@@ -233,6 +216,8 @@ for (const who of (q.get('who') ?? bosses.join()).split(',')) {
       return f;
     };
   let f = await fresh(false);
+  const landed = [];
+  let moved = [];
   for (let ph = 0; ph < plan.phases.length; ph++) {
     const moves = plan.phases[ph].moves;
     for (const id of Object.keys(moves)) {
@@ -244,10 +229,34 @@ for (const who of (q.get('who') ?? bosses.join()).split(',')) {
       const dur = f.dur0,
         tells = heard.filter((h) => h.o?.lasts);
       rows.push({ ph: ph + 1, id, dur, tell: tells[0]?.name, lasts: tells[0]?.o.lasts, ok: tells.length === 1 && made(tells[0].name) && Math.abs(tells[0].o.lasts - dur) < 0.02 });
+      // Where it comes from while it warns: `at` is a question, asked again every frame.
+      const from = tells[0]?.at;
+      trail = [];
+      const look = () => typeof from === 'function' && f.stage === 'warn' && f.id === id && trail.push(from().clone());
+      look();
       // Struck too soon, and shut.
       g.run(0.1);
       for (const { e } of f.parts) strike(e);
-      for (let k = 0; k < 400 && (f.stage === 'warn' || f.stage === 'blow' || f.stage === 'holds') && f.moves < n + 4; k++) g.run(0.02);
+      const want = landings(who, id, moves[id]),
+        due = [];
+      let blow = 0;
+      for (let k = 0; k < 400 && (f.stage === 'warn' || f.stage === 'blow' || f.stage === 'holds') && f.moves < n + 4; k++) {
+        look();
+        const before = f.stage;
+        g.run(0.02);
+        if (before === 'warn' && f.stage !== 'warn' && !blow) blow = g.time;
+        if (blow && !due.length) for (const l of want) due.push([l.name, blow + l.when * moves[id].active]);
+      }
+      const off = due.filter(([name, t]) => !made(name) || !heard.some((h) => h.name === name && Math.abs(h.t - t) < 0.05)),
+        // Struck back before it came: then there is nothing to land.
+        back = heard.some((h) => h.name === `boss.${who}.down` && h.t <= blow + 0.03),
+        own = !want.length && heard.some((h) => h.t >= blow - 0.03 && /^(pluck|thunder)$/.test(h.name) && made(h.name));
+      landed.push({ id: `${ph + 1}.${id}`, ok: back || (blow > 0 && !off.length && (want.length > 0 || own)), why: back ? 'struck back' : !blow ? 'never came' : off.length ? off.map((o) => `${o[0]} is due at ${(o[1] - blow).toFixed(2)}, came ${heard.filter((h) => h.name === o[0]).map((h) => (h.t - blow).toFixed(2))}`).join(' ') : want.length || own ? '' : 'nothing' });
+      if (trail.length > 1) {
+        const ys = trail.map((v) => v.y - f.hero.pos.y),
+          side = Math.max(...trail.map((v) => Math.hypot(v.x - trail[0].x, v.z - trail[0].z)));
+        moved.push(`${id} ${ys[0].toFixed(1)}>${Math.max(...ys).toFixed(1)}>${ys.at(-1).toFixed(1)}, ${side.toFixed(1)}`);
+      } else moved.push(`${id} stands still`);
       for (const { e } of f.parts) strike(e);
     }
     where = `${ph + 1}`;
@@ -279,6 +288,9 @@ for (const who of (q.get('who') ?? bosses.join()).split(',')) {
     const r = await play(g, f, 'careful', +q.get('fight'));
     out.push(`     ${who}: ${r.how} after ${r.seconds} s`);
   }
+  const mute = landed.filter((l) => !l.ok);
+  say(!mute.length, `${plan.name}: ${landed.length - mute.length} of ${landed.length} blows are heard when they land${mute.length ? ': ' + mute.map((l) => l.id + ' ' + l.why).join('; ') : ''}`);
+  say(!moved.some((m) => /still/.test(m)), `${plan.name}: while it warns, how high over the hero it comes from, first, most and last, and how far it goes sideways, m: ${moved.join('; ')}`);
   const silent = [...asked].filter(([n]) => !made(n));
   say(!silent.length, `${plan.name}: ${asked.size} names, ${silent.length} with nothing behind them`);
   const off = rows.filter((r) => !r.ok);

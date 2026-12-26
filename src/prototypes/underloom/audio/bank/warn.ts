@@ -11,7 +11,7 @@
  * early, so that the silence is the last warning. A blow that costs two hearts has the same gesture an octave down, twice, with weight under it.
  * They are made at the very length of the move (Card.long): slowed down for somebody who has asked for time, they are longer and not lower.
  */
-import type { Tape } from '../dsp.ts';
+import { air, creak, grains, type Tape } from '../dsp.ts';
 import { card, type Card } from './kit.ts';
 
 export type Way = 'jump' | 'duck' | 'away' | 'behind' | 'beat';
@@ -41,6 +41,11 @@ export interface Warn {
   beat?: number;
   /** Two hearts. */
   heavy?: boolean;
+  /**
+   * From where, for what is answered by not being there: what is heard between one knock and the next. Down from `above`: it trickles. `past`, on its way
+   * by: it swings there and back. `along` the floor, towards itself: it drags.
+   */
+  comes?: 'above' | 'past' | 'along';
   /** Two hands to every knock, not quite together: still one knock, or the closing up couldn't be counted. */
   pairs?: boolean;
 }
@@ -52,6 +57,18 @@ export function stop(d: Tape, t: number) {
 }
 /** Trembling between 1 and 1 - depth, from `a` to `b` times a second over `dur`. */
 export const shiver = (a: number, b: number, depth: number, dur: number): Curve => (u) => 1 - depth * (0.5 - 0.5 * Math.cos(2 * Math.PI * dur * (a * u + ((b - a) * u * u) / 2)));
+
+/**
+ * What fills a gap. It is even, and well under the knocks, which are what one counts; and it thins out as they close up: the first half says from where, the
+ * second half when.
+ */
+const between: Record<NonNullable<Warn['comes']>, (d: Tape, t: number, gap: number, i: number, g: number) => void> = {
+  // Dust and bits.
+  above: (d, t, gap, _, g) => grains(d, t, { dur: gap, rate: [150, 150], f: [4200, 2600], spread: 0.4, q: 3, gain: [0.5 * g, 0.5 * g], len: 0.012, loose: 0.6 }),
+  // One way higher, the other way lower.
+  past: (d, t, gap, i, g) => air(d, t, { f0: i % 2 ? 1500 : 480, f1: i % 2 ? 480 : 1500, q: 1.6, dur: gap, gain: 0.42 * g, up: 0.02, down: 0.02 }),
+  along: (d, t, gap, _, g) => creak(d, t, { dur: gap, rate: [75, 48], f: [900, 1400, 2100], gain: 0.34 * g, up: 0.02, down: 0.02 }),
+};
 
 export const gesture = (who: Throat, w: Warn): Card['make'] => (d, long) => {
   const end = Math.max(0.2, long - HUSH),
@@ -76,6 +93,7 @@ export const gesture = (who: Throat, w: Warn): Card['make'] => (d, long) => {
       const g = 0.88 + (0.12 * i) / (n - 1);
       who.knock(d, t, k, g, gap);
       if (w.pairs) who.knock(d, t + 0.026, k * 1.5, g * 0.6, gap * 0.7);
+      if (w.comes && i < n - 1) between[w.comes](d, t, gap, i, 1 - 0.8 * (i / (n - 2)));
     }
     if (w.heavy) who.weight?.(d, 0, end, (u) => u);
   } else if (w.way === 'behind') {
