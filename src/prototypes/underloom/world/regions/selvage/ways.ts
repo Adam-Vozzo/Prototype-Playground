@@ -198,6 +198,55 @@ export function mooring(k: Kit, r: ShapeKit) {
   r.mark('ring', wx + 0.63, EYE - 4.4, wz - 0.06);
   r.mark('ring', wx - 1.03, EYE + 1, wz + 1.12);
   r.mark('ring', x + 0.4, y + 4.4, -45.2);
+
+  // A cradle left hanging off the eye. The forward half of its gangway tore loose,
+  // taking the sail with it. From the seat (or a miss), run up the belly of the sail.
+  const rope: Coat = { tex: 'rope', tint: tint.rope, solid: false, cell: 4 },
+    nest = -19.3,
+    lip = -32.8,
+    deck = 30.2;
+  k.deck(nest, deck, lip + 4.6, 4, 9.2);
+  k.rail([[nest - 1.9, deck, lip + 1], [nest - 1.9, deck, lip + 9], [nest + 1.9, deck, lip + 9], [nest + 1.9, deck, lip + 0.6]], 0.9, 'rope');
+  for (const z of [lip + 0.4, lip + 8.4]) {
+    k.beam([nest - 2.4, deck - 0.32, z], [nest + 2.4, deck - 0.32, z], 0.24, 0.26);
+    for (const s of [-1, 1]) {
+      const foot: P = [nest + s * 2.22, deck - 0.32, z];
+      k.cord(foot, [nest + s * 1.3, 48, z + 1.2], 0, 0.085, rope);
+      k.cord(foot, [wx, 43, wz], 1.2, 0.055, rope);
+    }
+  }
+  // Two torn stringers and the last length of handrail.
+  for (const s of [-1, 1]) {
+    const a: P = [nest + 1.8 * s, deck - 0.16, lip],
+      b: P = [a[0] + 0.22, deck - 1.2 - s * 0.7, lip - 0.85];
+    k.beam(a, b, 0.19, 0.15);
+    k.cord([a[0], deck + 0.6, lip + (s < 0 ? 1 : 0.6)], b, 0.35, 0.045, rope);
+    k.beam([nest + s * 2.2, deck - 0.3, lip + 0.4], [nest + s * 2.6, 28.65, lip], 0.15, 0.2);
+  }
+  // A scrap of sail still caught under the board across the gap.
+  const rag: Coat = { tex: 'cloth', tint: 0xb04e34, solid: false, double: true, cell: 2 };
+  m.tri([-19.5, 32.12, -40.65], [-18.4, 32.12, -41.14], [-19.1, 31.5, -40.4], rag);
+  k.cord([-19.5, 32.12, -40.65], [-19.1, 31.5, -40.4], 0.08, 0.04, rope);
+  k.cord([-19.1, 31.5, -40.4], [-19.3, 30.65, -40.7], 0.1, 0.035, rope);
+
+  // Carry it under the staves too, for a fast jump that slips under the board.
+  const hem = (u: number, v: number): P => [
+    nest + 2.6 * u,
+    25.35 - (1 - u * u) * 0.22 + (v < 0 ? -v * 0.8 : 3.3 * v - 2.4 * v * (1 - v)),
+    -42.9 + 10.1 * v,
+  ];
+  for (const t of [-0.45, 0, 1]) k.beam(hem(-1, t), hem(1, t), 0.18, 0.15);
+  k.rail([hem(-1, -0.44), hem(1, -0.44)], 1, 'rope');
+  for (let j = -1; j < 6; j++) {
+    const a = j < 0 ? -0.45 : j / 6,
+      b = (j + 1) / 6;
+    for (const s of [-1, 1]) k.cord(hem(s, a), hem(s, b), 0, 0.075, rope);
+    for (let i = -3; i < 3; i++) {
+      const u = i / 3, v = (i + 1) / 3;
+      m.quad(hem(u, a), hem(u, b), hem(v, b), hem(v, a), { ...rag, tint: i === -3 || i === 2 ? rag.tint : 0xdabe89, solid: 'cloth' });
+    }
+  }
+  k.strip(hem(-1, 1), hem(1, 1), 0.2, 'bunting', 0.4, 4);
 }
 
 /** The net under the east rail, between two tall houses. Things that go over the side go in it, and one of them was a bell. */

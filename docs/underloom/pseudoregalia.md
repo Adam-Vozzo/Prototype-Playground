@@ -124,7 +124,7 @@ These are the original room trials, before the change of scale. A script drove t
 | Slipway | gaps of 5.4 and 5.2 m, a low beam, a lint wall | gaps soft, lint hard | everybody has the dash here | – |
 | Toll Road to the town | nothing, by design | open | – | – |
 | Town to the Ropewalk, to the Low Racks | a lift that comes with arriving; a lift | open | – | – |
-| **Town to the mooring** | from the seat in the wire 4.2 m to a bar, then 4.9 m to the door | **hard**: height | no: 1,838 tries, none got up | drops to the line; see change 1 |
+| **Town to the mooring** | a torn gangway at the eye | **soft** | **yes**, from the hanging cradle | drop into the Run, take the line and ride the hoist home |
 | Ropewalk to Gallery and Creel | 32 m up | hard: height | no | – |
 | Ropewalk to Long Drop | a rope fence 5.6 m high | hard: height | not tried | the way home from below is unproven |
 | **Weights to the Garden** | a shelf 4.6 m up | meant soft, **leaks** | **yes**, two running jumps (24 of 24, 40 of 40), by a beam on the wall | nothing: the Garden lets you down to the Stair (walked) |
@@ -145,11 +145,9 @@ Nothing here is a new room, animal or system.
 
 ### 1. The mooring: a gap for good hands, and the line hours early
 
-**Keep the repaired plain climb.** The dimensions below were proposed for the old jump and need a room trial with the new one.
-**Change** (`mooring` in `selvage/ways.ts`): lower the first bar so that its top is 3.1 m over the seat; anybody can pull up. Beside the door hang one crow's nest, the kind the mooring already uses, long enough for a run-up of 5 m. From it to the door's landing: **a gap of 8 m, 2 m up**. A sprinting jump falls a metre and a half short. A dash in the air, or dash, slide, jump, just makes it. With line or ladder it is easy.
-**What it gives**: the hole at the mooring's foot drops into the Run. We walked in with the dash only: a stagger, no harm, and the line taken off its stand.
-**Must be safe**: after a miss, back on a roof, not at the last bed. The line taken before the Dowager: the town's lines ask for `#caught` and not for her, which reads right, but nobody has heard it. The way home by the hoist opens on the town and closes the loop; not yet walked in this order.
-**Size** medium: one piece of one room, and its ways. **Risk** medium: the script and people must see where to go. **Check**: twenty tries each by sprint alone (none may pass) and by dash, slide, jump (some must); then a person; then walk Run, hoist, town.
+**In play.** Up to the seat by the usual route. The three rings and their boards still lead up to the door. Without the line, jump sideways from the seat onto the striped sail. Run up it, pull onto the hanging cradle and turn back towards the red scrap. The jump to the second board is **7.9 m across down the middle, 2 m up**. The board is skew, a little nearer on the left. From there one plain jump reaches the landing.
+
+Twenty tries each with the new body. Sprint alone 0, dash then slide and jump 9, sprint and dash in the air 20. Adding the air dash to a slide jump worked even 2.6 m back. Every miss in these trials landed on the sail, including the fast ones under the board. A missed sprint took two seconds to walk and pull back up. [C]
 
 ### 2. The Turning Stair: keep it, and tune it by hand
 
