@@ -47,6 +47,7 @@ const palettes: Record<string, Palette> = {
   thrumsBone: room(0x484656, 0xb4b0be, 0xe2d8ce, 0x201f29, { sunPower: 2.8 }),
   thrumsPlush: room(0x46303a, 0xa88690, 0xc8a8a8, 0x24171d, { sunPower: 2.1 }),
   thrumsDyes: room(0x33222e, 0xa08894, 0xc0a4a0, 0x1c1219),
-  thrumsWater: room(0x16262a, 0x648083, 0x88a6a2, 0x0e1618),
+  /** Green light through a net, on water. Nothing in it is warm but the lamps. */
+  thrumsWater: room(0x219078, 0x3c9480, 0x84dcb8, 0x062c2c, { fogNear: 12, fogFar: 170, vista: [12, 170], haze: 0x48c09c, out: undefined, skyTop: 0x38a488, skyLow: 0x88ecc4, grade: 0.32, faded: 0.05 }),
 };
 export default palettes;

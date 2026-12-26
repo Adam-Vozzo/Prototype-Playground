@@ -322,7 +322,7 @@ function let_in(m: Mason, g: Gap, coat: Coat, roof: Coat, floor?: Coat) {
   }
 }
 /** A flat piece of wall with the doors left out: in the wall's own measure, x0 to x1 and y0 to y1, `z` off it. */
-function panel(m: Mason, r: ShapeKit, side: 'n' | 's' | 'e' | 'w', x0: number, x1: number, y0: number, y1: number, coat: (x: number, y: number) => Coat, o: { w?: number; z?: number } = {}) {
+export function panel(m: Mason, r: ShapeKit, side: 'n' | 's' | 'e' | 'w', x0: number, x1: number, y0: number, y1: number, coat: (x: number, y: number) => Coat, o: { w?: number; z?: number } = {}) {
   onWall(r, m, side, (_, doors) => {
     const n = Math.max(1, Math.round((x1 - x0) / (o.w ?? 1.4))),
       z = o.z ?? 0.05;
