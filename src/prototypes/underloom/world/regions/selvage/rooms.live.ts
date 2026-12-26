@@ -85,7 +85,7 @@ export const mooring: Live = (r) => {
 
 export const cellar: Live = (r) => {
   const { game, m } = r;
-  r.read('se-baskets', [-10.4, 2.2, -4.9], { title: 'Forty Baskets', sort: 'SORTED', text: 'Ends, picked out of the sweepings and wound by colour. None is longer than a hand. Each has a paper tag with a date on it, and a word or two: “warm”, “asked questions”, “didn’t wake”.' }, 1.8);
+  r.read('se-baskets', [2.4, 1.7, 11.6], { title: 'Forty Baskets', sort: 'SORTED', text: 'Ends, picked out of the sweepings and wound by colour. None is longer than a hand. Each has a paper tag with a date on it, and a word or two: “warm”, “asked questions”, “didn’t wake”.' }, 1.8);
   r.read('se-basket', r.mark('basket').at, { title: 'The Basket on the Table', sort: 'NOT SORTED', text: 'Saffron, teal, cream, rust. Your colours, wound in small balls and set next to each other to see if they would get on. The tag says: “Woke. Went out.”', tone: 'lore' }, 0.7);
   r.read('se-chair', r.mark('chair').at, { title: 'Her Chair', sort: 'TURNED ROUND', text: 'It faces the plain door, not the stove. The cushion is on its fourth cover.' }, 0.8);
   r.read('se-excluder', [-6.7, 0.2, 12.8], { title: 'Draught Excluder', sort: 'STUFFED WITH LINT', text: 'A sausage with two button eyes. One red thread goes under it and off down the stair. It has been stepped over so often that there is a dip beside it.' }, 0.8);
