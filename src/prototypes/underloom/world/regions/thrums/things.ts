@@ -2,6 +2,7 @@
 import * as T from 'three';
 import type { V3 } from '../../../game/types';
 import { shaft } from '../../../look/glow';
+import { falling } from '../../../look/weather';
 import { SUN, SUN_LATER } from '../../../look/sun';
 import type { Mark, P3, Room } from '../../types';
 import { c, k, type Coat } from './bits';
@@ -279,14 +280,6 @@ export function calls(r: Room, list: { at: P3; names: string[]; gain?: number; f
     });
   });
 }
-/** Not a Toll before its time: the first one is called by the stair. */
-export function unhurried(r: Room) {
-  r.every(() => {
-    const { cycle } = r.game;
-    if (cycle.phase === 'calm' && cycle.left < 90 && !r.flag('#firsttoll')) cycle.left = 90;
-  });
-}
-
 /** Bars of light through what `torn` has torn open, from the marks it left, as long as the room lets them be. */
 export function sunlit(r: Room) {
   if (!r.has('sun')) return;
@@ -328,6 +321,12 @@ export function outlook(r: Room, from: P3, to: P3, near: number) {
   });
 }
 
+/** The day that is painted on to a room from far outside it is for its walls. Whoever walks about in there has a lamp of their own, or they would shine. */
+export function daylit(r: Room, at: P3, color: number, reach: number, power: number) {
+  for (const l of r.game.light.lamps) if (l.radius > 100 && r.box.distanceToPoint(l.at) < 90) l.on = 0;
+  r.game.light.lamp(r.p(...at), color, reach, power);
+}
+
 /** The Heap's air: day standing in the dust from the mouth of the bag down to the hollow, and lying in from the cut. */
 export function dusty(r: Room) {
   // The lamp that throws the pool stands far over the roof and is only there to be painted with.
@@ -348,4 +347,38 @@ export function dusty(r: Room) {
     });
   };
   beam([-4.1, 25, 1.6], [-5.5, 2.4, 1.95], 3.4, 0xffdba2, 0.8, 1.6);
+}
+
+/** Lint in the light, sinking: `lo` and `hi` are corners of the air it is in. */
+export function motes(r: Room, lo: P3, hi: P3, n: number, color: number, size?: number) {
+  const patch = falling('lint', r.p(...lo), r.p(...hi), { n, color, ...(size ? { size } : {}) });
+  r.m.group.add(patch.mesh);
+  r.off(() => (patch.mesh.removeFromParent(), patch.dispose()));
+}
+/** One broad beam of the day, thick with dust, from `from` to `to`, which should lie behind a wall or under the floor: its end is a line. */
+export function beam(r: Room, from: P3, to: P3, wide: number, color: number, level: number, spread = 1.4) {
+  const at = r.p(...from),
+    dir = r.p(...to).sub(at),
+    bar = shaft(at, dir, dir.length(), wide, color, level, spread);
+  r.game.scene.add(bar);
+  r.every(() => void (bar.visible = r.game.area.room === r.id));
+  r.off(() => {
+    bar.removeFromParent();
+    bar.geometry.dispose();
+    (bar.material as T.Material).dispose();
+  });
+}
+/** A pendulum as long as a boat, and the tick it goes with: once a second, there and back in two. */
+export function pendulum(r: Room, at: P3) {
+  const brass: Coat = { tex: 'plain', tint: 0xf0b850, solid: false, cell: 99, glow: 0.12 };
+  swing(r, at, Math.PI, () => {
+    r.m.box(0, -6.6, 0, 0.16, 6.6, 0.1, brass);
+    c.tilted(r.m, 0, -7, -0.12, 0, Math.PI / 2, 0, () => c.turned(r.m, 0, 0, 0, [[0, 0.2], [0.05, 0.72], [0.2, 0.86], [0.35, 0.72], [0.42, 0.2]], 16, brass));
+  }, { each: 2, far: 0.075 });
+  let was = 0;
+  r.every(() => {
+    const beat = Math.floor(r.game.time + 0.5);
+    if (beat !== was && r.game.area.room === r.id) r.game.sound.play('clink', r.p(...at), { gain: 0.16, pitch: beat % 2 ? 0.42 : 0.36 });
+    was = beat;
+  });
 }

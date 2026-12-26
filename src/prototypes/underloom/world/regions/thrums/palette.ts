@@ -26,9 +26,10 @@ const palettes: Record<string, Palette> = {
   thrumsRoad: { ...out, fog: 0xc6bc84, skyTop: 0xa3a985, skyLow: 0xebd79e, cloud: 0xf2e6bc, far: 0xdccf98, sun: 0xffe0a0, sunPower: 2.9, ambient: 0xa4cbb0, ground: 0x8d9a68, shadow: 0x1c2c22, fogNear: 16, fogFar: 250, low: { y: -10, color: 0x97a880, thickness: 0.45, soften: 60 } },
   /** Old cloth with the sun behind it. Shade is cool and deep, so that the light has something to be warm against; the dust in it is rose. */
   thrumsRag: room(0x8a6c66, 0x4a4654, 0x625e6a, 0x1b1a26, { fogNear: 7, fogFar: 130, skyTop: 0x8a6f5e, skyLow: 0xb8906c, grade: 0.32, faded: 0.05 }),
-  thrumsStraw: room(0x5c4c2c, 0xaa9668, 0xd2be8a, 0x261e12),
-  /** Stone, moss and an outdoor sort of light. */
-  thrumsStone: room(0x545646, 0xc8c4a8, 0xece8cc, 0x24251f, { sunPower: 2.5 }),
+  /** Undyed wool with the day in it: the light room after the dim one. Shade is rose going to violet, never brown. */
+  thrumsStraw: room(0xdca46c, 0xb08c94, 0xd0b0aa, 0x3a2840, { fogNear: 9, fogFar: 105, skyTop: 0xe8b684, skyLow: 0xf6c488, grade: 0.32, faded: 0.05 }),
+  /** One great window in a papered house, large and still: what it reaches is cream, and the shade is rose. */
+  thrumsStone: room(0xdaa468, 0xa68688, 0xd2b09c, 0x342838, { fogNear: 15, fogFar: 150, vista: [11, 110], haze: 0xe0b48c, out: undefined, skyTop: 0xecc484, skyLow: 0xf8cc88, grade: 0.32, faded: 0.05 }),
   thrumsRope: room(0x4a3a22, 0xa0815c, 0xcab080, 0x20170f),
   /** Tar. What is not in the sun is nearly black, and one thing in it is red. */
   thrumsTar: room(0x3c342e, 0xae9f8c, 0xd6c8b2, 0x1c1713),

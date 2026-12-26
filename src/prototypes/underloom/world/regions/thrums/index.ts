@@ -7,7 +7,9 @@ import * as k from '../../kits/thrums';
 import type { Coat } from '../../../areas/mason';
 import { cup } from './hub';
 import { lintWall } from './lintwall';
-import { boards, boot, calls, cups, dusty, local, loosen, outlook, sunlit, swing, thud, unhurried } from './things';
+import { tail, TIED } from './comb';
+import { CLOCK, NET, sagged } from './well';
+import { beam, boards, boot, calls, cups, daylit, dusty, local, loosen, motes, outlook, pendulum, sunlit, swing, thud } from './things';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
@@ -39,7 +41,6 @@ const lives: Lives = {
     const w = r.mark('wake'),
       { spawns } = r.game.area;
     spawns.start = spawns.wake = { pos: w.at.clone(), yaw: w.yaw };
-    unhurried(r);
     dusty(r);
     outlook(r, [0.4, 9.4, -4.7], [11, 9, 0.3], 7);
     r.read('th-heap', r.mark('summit').at, { title: 'The Heap', sort: 'SWEEPINGS', text: 'Thread ends, some of them years long. All of it came down one hole, and so did you. You were the heaviest.' }, 0.8);
@@ -49,7 +50,12 @@ const lives: Lives = {
   },
   async combings(r) {
     lay(r, { 'th-lint-1': 'lint' });
-    unhurried(r);
+    daylit(r, [-6, 18, 9], 0xffdca4, 40, 1.5);
+    // The loose end of the bow moves in what comes in with the day; the comb gives a little under its own weight.
+    swing(r, TIED, 0, () => tail(r.m), { each: 5.2, far: 0.13 });
+    motes(r, [-12, 0.5, -12], [12, 20, 17], 260, 0xffe8c4);
+    beam(r, [-9, 23, 17], [2.6, -1.2, -2], 5, 0xffd08c, 0.42);
+    calls(r, [{ at: [11, 13, 2], names: ['creak'], gain: 0.4, pitch: 0.6, far: 46 }, { at: [-8, 5, -14], names: ['cloth'], gain: 0.35, pitch: 0.6, far: 40 }]);
     r.read('th-comb', r.p(-2.9, 6, -5), { title: 'A Comb', sort: 'PROPERTY OF SOMEBODY LARGE', text: 'Horn, one row of teeth, five of them broken off short. By the hair left in it, a redhead.' }, 1.4);
     await farthing(r);
     await life(r);
@@ -58,21 +64,23 @@ const lives: Lives = {
     if (!r.flag('#snarl')) await r.spawn('tangle', t, { size: 0.55, name: 'Small Bight' });
   },
   async stair(r) {
-    const { game: g } = r;
     bed(r);
     lay(r, { 'th-page-stair': 'page' });
-    // The first Toll is hers to hear from under a roof, half way up, with a window to see it by. It is over in under a minute.
-    r.every(() => {
-      if (g.area.room !== r.id || r.flag('#firsttoll')) return;
-      const c = g.cycle;
-      if (c.phase === 'calm') {
-        c.left = Math.max(c.left, 90);
-        if (g.player.grounded && g.player.pos.y > r.p(0, 8, 0).y) {
-          c.call();
-          c.left = 24;
-        }
-      }
-    });
+    daylit(r, [12, 20, 2], 0xffe6b8, 44, 1.5);
+    // Whoever has just come up on to it is turned to the window, if they let themselves be.
+    outlook(r, [-10.2, 8.5, -10.2], [13.4, 14, 6], 3.6);
+    // What is left of its glass: enough to keep one in, too clean to throw a shadow.
+    const pane = r.m.part(() => r.m.box(0, 0, 0, 0.2, 33, 21, { tex: 'plain', solid: 'stone', cell: 99 }), true);
+    r.m.place(pane, 13.9, 3.2, 1.6);
+    // And what bears whoever falls into the net.
+    const caught = r.m.part(() => {
+      for (const u of [-0.67, 0, 0.67]) for (const v of [-0.67, 0, 0.67]) r.m.box((u * NET.w) / 2, sagged(u * 0.9, v * 0.9) - 0.2, (v * NET.d) / 2, NET.w / 3 + 0.02, 0.2, NET.d / 3 + 0.02, { tex: 'plain', solid: 'cloth', cell: 99 });
+    }, true);
+    r.m.place(caught, 0, 0, NET.z);
+    for (const q of [pane, caught]) q.node.visible = false;
+    pendulum(r, [CLOCK[0], CLOCK[1], CLOCK[2]]);
+    motes(r, [-8, 1, -8], [13.5, 30, 12], 170, 0xffe6bc);
+    beam(r, [15, 25, 3], [-19, -1, -6.7], 8, 0xffd69a, 0.3);
     r.read('th-stair', r.p(-10.2, 0.9, 7.2), { title: 'A Stair', sort: 'JOINERY', text: 'Fifteen inches to the tread, for whoever it was made for. There is a carpet rod missing. There is a person living in the space where it was.' }, 1.2);
     await farthing(r);
     await life(r);
