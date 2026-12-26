@@ -1,5 +1,6 @@
 /** What moves in the Reed: all of it, on one stroke (stroke.ts). Its last two rooms and the people at the end of the row are the story's, in story/last.ts. */
 import * as T from 'three';
+import { blind } from '../../../game/blind';
 import type { Species, V3 } from '../../../game/types';
 import { last } from '../../../story';
 import { helped } from '../../../story/where';
@@ -8,8 +9,10 @@ import type { Coat } from '../../kits/line';
 import * as k from '../../kits/reed';
 import { turned } from '../../kits/line';
 import type { Lives, Room } from '../../types';
+import { silks } from './rowend';
 import { ease, LET, local, moving, SHY, stroke, type Beat } from './stroke';
 
+const signal: Coat = { tex: 'twist', uv: 0.46, tint: 0xffb30a, solid: false, glow: 0.92, cell: 10 };
 const cast: Coat = { ...k.cast, cell: 4 },
   steel: Coat = { ...k.iron, cell: 4 };
 const bed = (r: Room) => {
@@ -30,7 +33,7 @@ const rings = (r: Room) => {
 function plate(r: Room, b: Beat, x: number, y: number, z: number, w: number, d: number, far: number) {
   const part = r.m.part(() => {
       const gold: Coat = { tex: 'twist', uv: 0.46, tint: 0xffb30a, solid: false, glow: 0.87 };
-      r.m.box(0, -0.4, 0, w, 0.4, d, { ...cast, tint: 0x53617a, glow: 0.31 });
+      r.m.box(0, -0.4, 0, w, 0.4, d, { ...cast, tint: 0x899ebc, glow: 0.48 });
       for (const s of [-1, 1]) {
         r.m.box(s * (w / 2 - 0.3), -0.9, 0, 0.4, 0.5, d - 0.2, { ...cast, cell: 5 });
         r.m.box(0, -0.28, s * (d / 2 - 0.09), w - 0.12, 0.36, 0.21, gold);
@@ -86,6 +89,14 @@ function plate(r: Room, b: Beat, x: number, y: number, z: number, w: number, d: 
 function gate(r: Room, b: Beat, z: number, x0: number, x1: number, y: number, h: number) {
   const each = 2.1,
     ox = r.p(0, 0, 0).x,
+    slit = (Math.floor(((x0 + x1) / 2 + ox) / each) + 0.5) * each - ox,
+    // The two seams are just the width of the clear gap. The
+    // shutter covers them on the way out and uncovers them together.
+    seam = r.m.part(() => {
+      for (const s of [-1, 1]) {
+        for (const face of [-1, 1]) r.m.box(s * 0.99, 0, face * 0.7, 0.17, h - 0.25, 0.16, signal);
+      }
+    }, false),
     part = r.m.part(() => {
       for (let i = Math.ceil((x0 + ox) / each); i * each < x1 + ox; i++) r.m.box(i * each - ox, y - 0.4, 0, 0.62, h, 0.3, steel);
       for (const q of [y - 0.75, y + h - 0.4]) r.m.box((x0 + x1) / 2, q, 0, x1 - x0, 0.35, 0.3, cast);
@@ -93,6 +104,7 @@ function gate(r: Room, b: Beat, z: number, x0: number, x1: number, y: number, h:
     set = moving(r, part, 0, 0, z),
     mid = r.p((x0 + x1) / 2, y, z),
     p = new T.Vector3();
+  r.m.place(seam, slit, y - 0.33, z + 0.95);
   let s = 0;
   b.on((q, dt) => {
     p.copy(r.game.player.pos).sub(mid);
@@ -100,13 +112,27 @@ function gate(r: Room, b: Beat, z: number, x0: number, x1: number, y: number, h:
     // Open again whatever happens; shut only on nobody.
     if (!(inIt && q > s)) s += Math.max(-dt * 4, Math.min(dt * 5, Math.max(0, q) - s));
     set(s * (each / 2), 0, z);
+    seam.node.visible = s < 0.05;
   });
 }
 
 /** A length of the beam on a hinge at its near end: a floor while the comb stands back, a wall when it has beaten. Whoever is on it slides back to where they were. */
 function board(r: Room, b: Beat, x: number, y: number, z: number, long: number, wide: number, turn: number) {
   const part = r.m.part(() => {
-      r.m.box(long / 2, -0.34, 0, long - 0.1, 0.34, wide, { ...k.wood, cell: 4 });
+      const m = r.m;
+      m.box(long / 2, -0.34, 0, long - 0.1, 0.34, wide, { ...k.wood, tint: 0xffb082, glow: 0.43, cell: 4 });
+      m.box(long / 2, 0.015, 0, long - 0.09, 0.035, 0.39, signal);
+      const band: Coat = { tex: 'blackoak', tint: 0x984333, glow: 0.63, cell: 10, solid: false };
+      const pin: Coat = { tex: 'bellmetal', tint: 0xffe0b9, glow: 0.76, cell: 10, solid: false };
+      for (const side of [-1, 1]) {
+        m.box(long / 2, -0.45, side * 2.33, long - 0.15, 0.56, 0.38, band);
+        for (const x of [0.45, 2.5, 4.7, 6.9, 8.9]) {
+          const foot = x - 0.36;
+          m.bar([foot, 0.01, side * 0.59], [x + 0.18, 0.01, side * 2.27], 0.085, pin, 5);
+          m.bar([x + 0.18, 0.09, side * 2.29], [x + 0.18, 0.15, side * 2.29], 0.114, pin, 6);
+          m.bar([foot, -0.42, 0], [x + 0.27, -0.42, side * 2.21], 0.13, band, 4);
+        }
+      }
       for (const s of [-1, 1]) r.m.box(long / 2, -0.62, s * (wide / 2 - 0.5), long - 0.5, 0.28, 0.4, cast);
       r.m.box(long - 0.2, 0, 0, 0.14, 0.1, wide - 0.4, { tex: 'plain', tint: 0xf4c878, solid: false, cell: 99, glow: 0.4 });
     }, true),
@@ -127,14 +153,25 @@ function step(r: Room, b: Beat, i: number, here: () => boolean) {
     who = r.marks('help')[i],
     [x, y, z] = local(r, at),
     [hx, hy, hz] = local(r, who),
-    tone = [0xc89a5c, 0xe8dcc0, 0xb8c4cc, 0xd0a878, 0xd06a58, 0x9ca4b0, 0xcfa050][i],
+    cloth = { ...k.wood, tint: silks[i], glow: 0.59, cell: 4 },
     part = r.m.part(() => {
-      r.m.box(0, -0.24, 0, 3.2, 0.24, 3.4, { ...k.wood, tint: tone, cell: 4 });
+      r.m.box(0, -0.24, 0, 3.2, 0.24, 3.4, cloth);
+      // On the steep return the two lips make a shallow stair.
+      for (const s of [-1, 1]) {
+        const rise = i >= 4 ? -s * 0.39 : 0;
+        r.m.box(0, rise - 0.49, 1.98 * s, 3.16, 0.49, 0.59, cloth);
+        r.m.box(0, rise - 0.08, 2.264 * s, 3.18, 0.14, 0.15, signal);
+      }
       for (const s of [-1, 1]) r.m.box(s * 1.2, -0.42, 0, 0.3, 0.18, 3.2, cast);
     }, true),
     set = moving(r, part, x, y, z, at.yaw),
+    handle = r.m.part(() => {
+      r.m.bar([0, 0, 0], [0, 0, 1], 0.19, { tex: 'bellmetal', tint: 0xffd6ac, glow: 0.61, solid: false }, 6);
+    }, false),
+    forward = new T.Vector3(0, 0, 1), delta = new T.Vector3(),
     // Behind and under whoever holds it.
     away: [number, number, number] = [x + (hx - x) * 0.62, hy - 1.1, z + (hz - z) * 0.62 - 1.2];
+  r.m.place(handle, hx, hy - 0.36, hz);
   let out = 0;
   b.on((_, dt, u) => {
     const v = (u + i * 0.5) % 1,
@@ -142,6 +179,10 @@ function step(r: Room, b: Beat, i: number, here: () => boolean) {
     out += Math.max(-dt * 2.2, Math.min(dt * 2.6, want - out));
     const e = ease(out);
     set(away[0] + (x - away[0]) * e, away[1] + (y - away[1]) * e, away[2] + (z - away[2]) * e);
+    delta.copy(part.node.position).sub(handle.node.position);
+    delta.y -= 0.26;
+    handle.node.scale.z = delta.length();
+    handle.node.quaternion.setFromUnitVectors(forward, delta.normalize());
   });
 }
 
@@ -167,16 +208,35 @@ function onward(r: Room) {
   });
 }
 
+/** Give the wheel or high ring the first glance. As soon as
+ * the player looks about, leave the camera entirely to them. */
+function glance(r: Room, sill: V3, pitch: number) {
+  let released = true;
+  r.onEnter(() => { released = false; });
+  r.onLeave(() => { released = true; });
+  r.every((dt) => {
+    if (released) return;
+    const { input, rigging, player } = r.game;
+    if (input.look.x || input.look.y || player.pos.distanceTo(sill) > 3.95) {
+      released = true;
+      return;
+    }
+    rigging.pitch += (pitch - rigging.pitch) * (1 - Math.exp(-dt * 5));
+  });
+}
+
 const rooms: Lives = {
   async armfoot(r) {
     const b = stroke(r, 10, { loud: 0.7 }),
       [x, y, z] = local(r, r.mark('plate'));
     plate(r, b, x, y, z, 5.4, 4.6, 7);
+    glance(r, r.p(13, 0, -1), 0.007);
     r.read('re-town', r.p(-9, 8, -8.6), { title: 'The Town', sort: 'ON THE OTHER SIDE OF THE BARS', text: 'Every window in Selvage is lit. Somebody has put a light in yours.' }, 1.6);
     r.read('re-pin', r.p(8.6, 13, 0.6), { title: 'The Elbow', sort: 'ONE PIN', text: 'It has been oiled every day for eleven years, for the sake of one step.' }, 2.4);
   },
   async dents(r) {
     const b = stroke(r, 8.4);
+    glance(r, r.p(27, 0, -6), -0.21);
     // One for each time the way goes through the comb. The mark's own turn says how wide.
     for (const q of r.marks('dent')) {
       const [x, y, z] = local(r, q);
@@ -188,6 +248,7 @@ const rooms: Lives = {
   },
   async batten(r) {
     const b = stroke(r, 7.2);
+    glance(r, r.p(-33, 0, -16.6), -0.21);
     bed(r);
     rings(r);
     for (const [i, q] of r.marks('board').entries()) {
@@ -199,9 +260,18 @@ const rooms: Lives = {
   },
   async rowend(r) {
     const b = stroke(r, 6.2);
+    glance(r, r.p(33, 0, 0), -0.23);
     rings(r);
     r.marks('step').forEach((_, i) => step(r, b, i, () => !!helped[i]?.when(now(r.game))));
     await last.rowend(r);
+    // Oakum is visible from the Batten before the player reaches
+    // the hoops. Prepare the figures while the room is still hidden.
+    const world = r.game.world;
+    if (world && !blind) {
+      // They enter the registry on its next update.
+      const helpers = r.game.things.waiting.filter((e) => e.tags.has('npc'));
+      await Promise.all(helpers.map((e) => world.compile(e.node)));
+    }
   },
   async shed(r) {
     // No sound at all. The light goes along the threads instead, once a stroke.
