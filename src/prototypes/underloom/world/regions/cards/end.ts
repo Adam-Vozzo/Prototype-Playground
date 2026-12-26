@@ -275,7 +275,7 @@ const reading: Shapes['reading'] = (m, r) => {
   }
   m.bar([x, 13.2, z], [x, 27.4, z], 0.12, gold, 8);
   m.lathe(x, 10.4, z, [[0, 3.52], [0.26, 3.52], [0.52, 3.19], [1.66, 2.48], [2.47, 0.68], [3.1, 0.51]], 24, deco(velvet));
-  for (const [y, d] of [[10.4, 3.56], [12.05, 2.52], [13.28, 0.61]]) m.bar([x, y, z], [x, y + 0.12, z], d, gold, 24);
+  for (const [y, d] of [[10.37, 3.56], [12.05, 2.52], [13.28, 0.61]]) m.bar([x, y, z], [x, y + 0.12, z], d, gold, 24);
   m.lathe(x, 9.53, z, [[0, 0.44], [0.18, 1.55], [0.5, 2.64], [0.88, 3.18]], 24, { tex: 'plain', tint: WHITE, glow: 1, solid: false });
   r.halo(x, 9.8, z, LAMP, 8, 0.42);
   m.lamp(x, 8.3, z, 0xffe2c1, 19, 4.2);

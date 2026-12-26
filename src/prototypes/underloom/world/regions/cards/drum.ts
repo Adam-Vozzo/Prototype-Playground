@@ -141,7 +141,7 @@ const index: Shapes['index'] = (m, r) => {
       m.box(0, 35.7, s * 14.55, 6.8, 0.35, 3.5, { ...iron, glow: 0.18 });
       for (const u of [-1, 1]) {
         beam(m, [3.18 * u, 15.5, 0], [3.18 * u, 36.3, s * 14.6], 0.28, 0.38, deco({ ...oak, tint: 0xffcb8f, glow: 0.34 }));
-        m.bar([u * 3.12, 15.5, 0], [u * 3.12, 36.5, s * 14.6], 0.08, deco(iron), 5);
+        m.bar([u * 2.97, 15.5, 0], [u * 2.97, 36.5, s * 14.6], 0.08, deco(iron), 5);
       }
     }
     m.bar([-4.1, 15.6, 0], [4.1, 15.6, 0], 1.02, { tex: 'brass', glow: 0.35, tint: 0xf7b461, solid: false }, 12);
