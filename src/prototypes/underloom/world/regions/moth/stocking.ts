@@ -117,9 +117,13 @@ export const silkshaft: Shape = (m, r) => {
     r.mark('ledge', px, top, pz);
   });
 
+  const roof = (x: number, z: number) => 86.4 - 0.5 * Math.abs(Math.sin(Math.atan2(z, x) * 6)) + 0.04 * Math.hypot(x, z);
+  const rent: Hole[] = [{ u: 0, v: 0, r: 2.6 }, { u: 6, v: -5, r: 1.5 }, { u: -6.4, v: -4, r: 1.2 }, { u: -4, v: 6, r: 1 }, { u: 7, v: 5, r: 1 }];
+  // Out by the rent and into the day, where there is one over it.
+  const up = (x: number, z: number) => (outside(rent, x, z) > 0 ? roof(x, z) + 0.15 : 87.7);
   /* Down the middle, on threads as long as the shaft: whoever went up it before and stopped for a rest. */
   for (const [i, [x, y, z, s]] of ([[0.8, 26, 1, 2.2], [-1.6, 40, -0.8, 1.6], [1.4, 57, -1, 2.4], [-1, 72, 0.6, 1.8]] as const).entries()) {
-    k.cocoon(m, i % 2 ? null : r, x, 85, z, awake(r) ? s * 0.6 : s, { thread: 85 - y - s, lit: i % 2 === 0 });
+    k.cocoon(m, i % 2 ? null : r, x, up(x, z), z, awake(r) ? s * 0.6 : s, { thread: up(x, z) - y - s, lit: i % 2 === 0 });
     if (awake(r)) wings(m, x, y + s * 0.5, z, s * 0.7, { yaw: i * 1.7, open: 0.6 });
   }
   // Each ledge has a mushroom at its far end: that is where to go next, and the dark hasn't got that far.
@@ -144,9 +148,8 @@ export const silkshaft: Shape = (m, r) => {
   k.lanternPost(m, r, 10.6, 78, 7, { kind: 'post', h: 2.6 });
   k.lanternPost(m, r, 1.2, 82, 10.6, { kind: 'post', h: 2.6 });
   // Its top: gathered on a cord, and the day comes in by what the moths have had of the lace.
-  const rent: Hole[] = [{ u: 0, v: 0, r: 2.6 }, { u: 6, v: -5, r: 1.5 }, { u: -6.4, v: -4, r: 1.2 }, { u: -4, v: 6, r: 1 }, { u: 7, v: 5, r: 1 }];
   r.ceiling({ tex: 'plain', tint: 0xf4f6f4, glow: 1.2, solid: false, cell: 99 }, { y: 87.8 });
-  eaten(m, steps(-11.7, 11.7, 1.8), steps(-11.7, 11.7, 1.8), (x, z) => [x, 86.4 - 0.5 * Math.abs(Math.sin(Math.atan2(z, x) * 6)) + 0.1 * Math.hypot(x, z) * 0.4, z], (x, z) => outside(rent, x, z), () => ({ tex: WOOL, solid: 'cloth', cell: 99 }), (x, z) => [x / 4, z / 4], { tint: () => 0xe0e8f0, glow: () => 0.7 });
+  eaten(m, steps(-11.7, 11.7, 1.8), steps(-11.7, 11.7, 1.8), (x, z) => [x, roof(x, z), z], (x, z) => outside(rent, x, z), () => ({ tex: WOOL, solid: 'cloth', cell: 99 }), (x, z) => [x / 4, z / 4], { tint: () => 0xe0e8f0, glow: () => 0.7 });
   m.lamp(0, 130, 0, 0xeef6ff, 190, 3.4);
   for (let y = 10; y < 88; y += 16) m.lamp(0, y, 0, blend(0x9cb4f0, 0xf0f0f0, y / 88), 20, mix(1.7, 2, y / 88));
   r.mark('light', 0, 3, 0);

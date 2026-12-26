@@ -5,6 +5,7 @@ The drowned region (16 rooms; water is matter; the stitch `plumb` lets the hero 
 Plan `src/prototypes/underloom/world/plan/treadles.ts`; code `world/regions/treadles/*`; check `tools/underloom/checks/treadles.js`; hand-written ways `tools/underloom/ways/treadles.js`.
 
 ## Where it stands
+- 27 Dec: every door and find that asks for a stitch, tried with each of its alternatives alone (`checks/needs.js`, 84 ways): all go. With jumps 0.3 m lower the same, but for five that were tried again one by one after their scripts were mended. Loose still, by `loose.mjs`: the sluice sheet in the Eel Race, lamps on strings that end short of the wall in Crank Hall and both Treadles, the boat and three shelves Under the Beam.
 All rooms furnished; `room.mjs treadles` has nothing wrong. Walked with the real hero on 25 Dec (check parts, the part name in brackets):
 - goes: in by the hole in the Weights and home by the stairs (`hole`, 12 s); bell, first sump, crank hall, eel race and back (`stairs`, 88 s); eel race to pike pool (first leg of `kelp`).
 - goes, 26 Dec: `ladder`, `catch`, `over` (only the dash: over the broken rail, roof, window, Windlass, Lamp Room, Diving Bell and home, 72 s) and `overlow` (the same after `#treadler`, 79 s).

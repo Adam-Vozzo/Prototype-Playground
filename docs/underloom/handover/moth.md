@@ -49,6 +49,7 @@ The critic saw two test runs go wrong that passed on fresh starts (a Button Eye 
     node tools/underloom/shot.mjs --blind --room moth.hem --script tools/underloom/checks/mothwood.js --query part=larder
 
 ## Learnt the hard way
+- `hung(..., roof, clear)` in wood.ts takes a cocoon's threads up to the cloth overhead. A thread that ended in the air was the commonest thing hanging loose here.
 - The walker jumps at "talk" scenes: `mothwood.js` clicks through speech; a scripted route that meets a Tatter needs the same.
 - Silk shaft and gully need the hand-written routes in `ways/moth.js`; the walker cannot find the chimneys or the fold itself.
 - A `climb` in `ways/moth.js` must aim at a height the thread reaches, or it never takes hold.
