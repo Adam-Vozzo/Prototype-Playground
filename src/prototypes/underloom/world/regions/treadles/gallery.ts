@@ -208,6 +208,16 @@ function street(m: Mason, r: ShapeKit) {
   m.lamp(nx + 1.4, 15.6, nz, k.hue.lamp, 10, 1.6);
   r.halo(nx + 0.7, 15.5, nz, k.hue.lamp, 2, 0.45);
   g.chimney(m, nx - 2.8, 14.4, nz - 1.1, 0.8, 3.2);
+  // Their chimneys stand out of the lake, a street of them, going away along the tall house's foot; and in some there is still a fire.
+  for (const [x, y, z, top, lit] of [[16.7, 9, -4.9, 16.3, 1], [13.2, 12.6, 5.9, 17.3, 1], [19.2, 8.6, 6, 16.4, 1]]) {
+    const pot: Coat = { ...brick, tint: 0xc88a68, cell: 99, solid: 'stone' };
+    m.box(x, y, z, 1.15, top - y, 0.8, { ...brick, tint: 0x9c8674, cell: 3 }, 'b');
+    m.box(x, top - 0.12, z, 1.4, 0.24, 1.04, { ...stone, tint: 0xb4c0b0, cell: 99 });
+    for (const [i, e] of [-0.3, 0.3].entries()) c.turned(m, x + e, top + 0.12, z, [[0, 0.22], [0.6 + i * 0.25, 0.16]], 7, pot);
+    if (!lit) continue;
+    m.lamp(x + 0.3, top + 1.4, z, 0xff9a50, 6, 1.6);
+    r.halo(x + 0.3, top + 1.1, z, 0xffa860, 1.3, 0.6, 0.3);
+  }
   // Lamps down the middle of it.
   for (const [x, y, z, p] of [[-16.6, HIGH, -3.2, 2.4], [-1.4, MID, 3, 2.2], [9.4, 0, -3.4, 2], [19.4, 0, 3.4, 2]]) light(m, r, x, y, z, 4.6, { reach: 14, power: p });
   tramcar(m, r, -4.6, MID + 0.1, 0.4, { yaw: Math.PI + 0.05, lit: true, long: 8.4 });
@@ -251,6 +261,31 @@ function walk(m: Mason, r: ShapeKit) {
   light(m, r, 26, 28, 0.75, 3.2, { reach: 16, power: 2.4 });
   k.boat(m, -8.4, level(r) + 0.1, 8.2, 4.4, { yaw: W + 0.1, tint: 0xc8a878 });
   m.small(() => bench(m, -27.6, Y, 10.6, Math.PI));
+  // The lake end's own light: a crane for nets, black against whatever is behind it, and a lantern on its hook for whoever is still out.
+  const crane = deco({ ...oak, tint: 0x4c564e, cell: 4 }),
+    [jx, jz]: [number, number] = [-24.95, -5.6];
+  m.box(jx, Y - 3, jz, 0.36, 8.6, 0.36, { ...oak, tint: 0x5c665c, cell: 4 }, '');
+  beam(m, [jx - 0.9, Y + 5.3, jz - 0.5], [jx + 5, Y + 6.9, jz + 2.6], 0.34, 0.42, crane);
+  beam(m, [jx, Y + 3, jz], [jx + 2.6, Y + 6, jz + 1.4], 0.24, 0.3, crane);
+  m.bar([jx - 0.7, Y + 5.3, jz - 0.4], [jx - 0.1, Y + 0.7, jz - 0.1], 0.04, deco({ tint: 0xa89c78 }), 4);
+  c.lamp(m, r, jx + 4.7, Y + 6.7, jz + 2.45, { kind: 'hang', drop: 3.5, size: 2.1, color: k.hue.lamp, reach: 15, power: 3 });
+  // A net on it, drying since the morning: only cords, so that one sees through.
+  for (let i = 0; i < 6; i++) {
+    const u = 0.25 + i * 0.1,
+      q = (t: number, d: number): P => [jx + 5 * t - 0.4, Y + 5.55 + t * 1.6 - d, jz + 2.8 * t - 0.1];
+    m.bar(q(u, 0), q(u + (i % 2 ? 0.03 : -0.02), 2.6 - Math.abs(i - 2.5) * 0.28), 0.025, deco({ tint: 0x6c7c64 }), 3);
+    if (i) for (const d of [0.7, 1.4, 1.9]) m.bar(q(u - 0.1, d), q(u, d + 0.12), 0.02, deco({ tint: 0x6c7c64 }), 3);
+  }
+  // Somebody rows home to the tall house. There is a light in the boat.
+  const by = level(r) + 0.1;
+  if (by > 6) {
+    k.boat(m, 18.3, by, -1.5, 4.2, { yaw: 2.5, tint: 0xd8b888 });
+    m.bar([19.2, by + 0.4, -2.8], [20.3, by + 1.4, -3.7], 0.03, deco({ tint: 0xc8bc98 }), 3);
+    m.bar([17.4, by, -0.4], [17.4, by + 1.5, -0.4], 0.04, deco(oak), 5);
+    c.lamp(m, r, 17.4, by + 1.9, -0.4, { kind: 'hang', drop: 0.5, size: 1.3, color: k.hue.lamp, reach: 9, power: 2.2 });
+    // What the water makes of it.
+    r.halo(17.2, by + 0.02, -0.2, k.hue.lamp, 2.4, 0.3, 0.3);
+  }
 
   // Under the landing: a boat somebody hung up out of the way, and the lantern he did it by.
   k.boat(m, 25, 20.4, 5.4, 6.4, { yaw: 0.14, roll: 0.05, tint: 0xb8a080 });
@@ -369,7 +404,7 @@ export function drygallery(m: Mason, r: ShapeKit) {
   if (y > 6) r.mist(0, -6, 0, 70, y + 5.6, 34, 0x0b2422, 0.055);
   // The mouth, where the light comes in with the damp.
   m.lamp(-26, 21, 0, 0xb8dccc, 26, 2.2);
-  r.mist(-30, 13, 0, 22, 20, 40, 0x9cc0b0, 0.008);
+  r.mist(-33.5, 13, 0, 15, 20, 40, 0x9cc0b0, 0.01);
 
   r.mark('ring', 14, 24.6, -6.4);
   r.mark('ring', 17.6, 23.2, -7.5);
