@@ -17,7 +17,8 @@ All rooms furnished; `room.mjs treadles` has nothing wrong. Walked with the real
 - goes: `bell` (ride down in the bell with a ladder, then to the crank hall, 37 s); the check now walks into the bell by named points.
 - goes, 27 Dec, after the last rooms were remade: `kelp`, `root`, `home`, `low`, `back`, `left`, `right`; every door to every other in Pike Pool, Kelp, Crank Hall, both Treadles, Low Road, Under the Beam (with `unpick`) and the Foot.
 - The Climb: down goes, and up by the real door (`home`). `through.js` can't go up in it: it puts the hero down at the bottom while the lift stands at the second ledge, and the driver doesn't call it.
-- Right Treadle after `#treadler`: near the hinge the lifted lid is so low over the water that a floating hat can catch between two slopes. Any other direction frees it. The written way goes along the floor instead.
+- Right Treadle after `#treadler`: a floating hat used to catch on the ribs and rims under the lifted lid. They are only to look at now, and a smooth clip as low as the ribs is what it touches.
+- **A change of the water while one is in the region** left rooms in their old shape: everything joined by open arches is awake at once, and only sleeping rooms were ever made again. `renew()` in world/stream.ts makes them again one at a time, nearest first, unless the hero stands in one or close at its open door. Walked by both pedals and after the real fight, to every neighbour and the ones after. The room one stands in changes by its own animation only.
 - Windlass: by reading, nobody can be stranded (every water stop is 1 m under a landing with its own wheel; entering from below snaps the water down). Not played at every level, or after dying.
 - Moved: the cushion's mark in street.ts `foot` was inside the Treadler's skirt (unreachable); now at -8, 0.3, -12. boss-a measured tr-14 reachable after `#treadler`.
 - Not walked by a person: any of it below the First Sump.

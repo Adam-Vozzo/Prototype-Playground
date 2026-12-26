@@ -161,7 +161,7 @@ const shapes: Shapes = {
         bank: Coat = { ...silt, tint: 0xe6e8d8, cell: 4 };
       for (const [t, side, w, h] of [[-3.7, 0.2, 3.6, 1.7], [-1.7, 1.2, 2.9, 0.9], [-2.2, -1.5, 2.8, 1.1], [-5.6, -0.4, 2.8, 0.8]]) {
         const [x, z] = along(t, side);
-        turned(m, x, -0.05, z, [[0, w], [h * 0.4, w * 0.72], [h * 0.8, w * 0.4], [h, 0]], 11, bank);
+        turned(m, x, -0.05, z, [[0, w], [h * 0.4, w * 0.72], [h * 0.8, w * 0.4], [h, 0]], 11, bank, { caps: false });
       }
       const [bx, bz] = along(2.5, 0.2);
       m.at(bx, 0, bz, 0.9, () => m.box(0, 0, 0, 1.9, 1.35, 2.6, { ...white, foot: 0.3 }, 'b'));

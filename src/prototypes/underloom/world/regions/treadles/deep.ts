@@ -292,7 +292,7 @@ const shapes: Shapes = {
     const leaf = (w: number, h: number) => {
         const red: Coat = { ...iron, tint: 0xff8c44, glow: 0.34, cell: 3 };
         m.box(0, 0, 0, w, h, 0.16, red, '');
-        for (const y of [0, h / 2 - 0.15, h - 0.3]) m.box(0, y, 0, w + 0.1, 0.3, 0.4, { ...red, solid: false, tint: 0xd8703c, glow: 0.2 });
+        for (const y of [-0.04, h / 2 - 0.15, h - 0.26]) m.box(0, y, 0, w + 0.1, 0.3, 0.4, { ...red, solid: false, tint: 0xd8703c, glow: 0.2 });
         for (const x of [-0.5, 0, 0.5]) m.box(x * (w - 0.3), 0, 0, 0.26, h, 0.36, { ...red, solid: false, tint: 0xb05a30 }, 'tb');
       },
       wound = (x: number, y: number, z: number, R: number) => {
@@ -307,7 +307,7 @@ const shapes: Shapes = {
         mid = a + (s * wide) / 2,
         up = [5, 6.6, 8, 9.8][i];
       m.at(x, up, mid, W, () => leaf(wide - 0.3, 4.2));
-      m.box(x, h, s * 11.1, 0.7, 14.6 - h, 0.6, { ...stone, solid: false }, 'b');
+      m.box(x, h, s * 11.1, 0.7, 14 - h, 0.6, { ...stone, solid: false }, 'bt');
       beam(m, [x, 14.6, a - s * 0.6], [x, 14.6, s * 11.3], 0.7, 0.7, { ...iron, cell: 4 });
       for (const e of [-0.28, 0.28]) m.box(x, up + 4.2, mid + e * wide, 0.2, 14.9 - up - 4.2, 0.26, deco({ ...iron, tint: 0xf2d8a0, cell: 99 }), 'b');
       wound(x + 1, 13.2, z, 1.25);
@@ -333,7 +333,7 @@ const shapes: Shapes = {
     bubbles(m, r, -5, 2.7, -5.4, 8);
     bubbles(m, r, -21, 8, 5, 7);
     // There was a fifth. It lies where it fell, against the wall; and everything that grows here points the way it runs.
-    c.tilted(m, 24.4, 0, 8.4, Math.PI, 0.5, 0, () => leaf(7, 4.4));
+    c.tilted(m, 24.4, 0.16, 8.4, Math.PI, 0.5, 0, () => leaf(7, 4.4));
     wound(21, 1.3, 9.6, 1.25);
     for (const [x, h, z] of lee) k.weeds(m, [x + 0.86, h + 6, z - 1.6], [x + 0.86, h + 6, z + 1.6], 4);
     guide(m, [[29.6, 0.9, 2.6], [17, 0.9, -8.4], [4.6, 0.9, -6.6], [-0.4, 3.6, 5.8], [-8.4, 6.3, -7.6], [-17, 8.9, 5.6], [-22.4, 8.9, -8.6]]);
