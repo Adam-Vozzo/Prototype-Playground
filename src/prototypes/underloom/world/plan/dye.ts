@@ -25,7 +25,7 @@ const dye: RegionPlan = {
       open: true, palette: 'dyeLoft',
       idea: 'Bolts of cloth forty metres long hung wet from the roof and dried as hard as doors. Cut one down and it is a bridge.',
       stands: { snell: 'Seated, on his bench.' },
-      items: [{ id: 'dy-lint-1', kind: 'lint', what: 100, needs: 'bias' }],
+      items: [{ id: 'dy-lint-1', kind: 'lint', what: 100 }],
       life: { snips: 3, scald: 1 },
     },
     mixing: {
@@ -61,7 +61,7 @@ const dye: RegionPlan = {
       name: 'The Kermes Wall', role: 'den', mins: 4, secs: 14,
       palette: 'dyeKermes',
       idea: 'A cliff of small round animals sitting still. Pop one: food, dye and a smell that brings whatever eats them. The Mordants graze it in shifts.',
-      items: [{ id: 'dy-patch-wall', kind: 'patch', needs: 'bias|bell' }],
+      items: [{ id: 'dy-patch-wall', kind: 'patch' }],
       life: { kermes: 8, mordant: 2, tangle: 1 },
     },
     prentice: {
