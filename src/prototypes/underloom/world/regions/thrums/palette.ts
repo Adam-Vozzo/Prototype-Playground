@@ -47,7 +47,8 @@ const palettes: Record<string, Palette> = {
   /** A meadow, indoors: the lightest of them, for the smallest animals. */
   thrumsMeadow: room(0x6a6838, 0xb0b078, 0xd8dc98, 0x282a16, { sunPower: 2.2 }),
   thrumsBone: room(0x484656, 0xb4b0be, 0xe2d8ce, 0x201f29, { sunPower: 2.8 }),
-  thrumsPlush: room(0x46303a, 0xa88690, 0xc8a8a8, 0x24171d, { sunPower: 2.1 }),
+  /** Old rose, and a window with the white of the Fringe in it. One thing in here is red. */
+  thrumsPlush: room(0xd45c44, 0xb85c58, 0xffa884, 0x34142c, { fogNear: 18, fogFar: 210, sun: 0xffd8a8, sunPower: 3.4, vista: [18, 210], haze: 0xf07c58, out: undefined, skyTop: 0xe88864, skyLow: 0xffb888, grade: 0.32, faded: 0.05 }),
   thrumsDyes: room(0x33222e, 0xa08894, 0xc0a4a0, 0x1c1219),
   /** Green light through a net, on water. Nothing in it is warm but the lamps. */
   thrumsWater: room(0x219078, 0x3c9480, 0x84dcb8, 0x062c2c, { fogNear: 12, fogFar: 170, vista: [12, 170], haze: 0x48c09c, out: undefined, skyTop: 0x38a488, skyLow: 0x88ecc4, grade: 0.32, faded: 0.05 }),

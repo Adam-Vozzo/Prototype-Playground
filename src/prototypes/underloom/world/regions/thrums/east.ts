@@ -1,9 +1,10 @@
 /** The east side: the Warrens, Jawrun, the Fringe, the Snip Gallery. */
-import { bales, bundles, dolls, litter, torn, type Hole } from './dress';
+import { bales, bundles, torn, type Hole } from './dress';
 import { frame } from '../../frame';
 import type { Shapes } from '../../types';
 import { fringe } from './fringe';
-import { c, dark, fold, k, lid, oak, onWall, planks, shelf, skyhole, timbers, type Coat, type P } from './bits';
+import { gallery } from './gallery';
+import { c, dark, k, lid, oak, onWall, planks, skyhole, timbers, type Coat } from './bits';
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
@@ -100,40 +101,8 @@ const shapes: Shapes = {
     k.light(m, r, -11.6, 0, 8, { kind: 'post' });
   },
 
-  /* 48 x 44 x 32. Snips asleep over a drop, and rings to cross by. In at the west, y 0; on to the Creel at the north, y 18. */
-  gallery(m, r) {
-    frame(m, r);
-    const n = r.doors['cr-thrums'].at;
-    r.floor({ ...k.floor, cell: 4 });
-    // Curtains, floor to roof, and nothing left whole that hangs in reach of a beak.
-    const plush: Coat = { tex: 'velvet', tint: 0xc8b0b8, solid: 'cloth', cell: 6 },
-      gap: Hole = ['s', -2, 14, 13, 25];
-    for (const s of ['n', 'e', 'w'] as const) r.wall(s, plush);
-    torn(m, r, gap, plush, { edge: { ...plush, cell: 3 }, tint: 0xb07a80, cords: 5, posts: 1, hang: 4 });
-    timbers(m, r, 'nsew', { every: 9.6, rails: [11, 24, 36], skip: (s, x, y) => s === 's' && x > -3 && x < 15 && y !== 11 && y !== 36 });
-    lid(m, r, { every: 4 });
-    dolls(m, [-23, 24, -6], [-4, 33, -15], 0xf0e6cc);
-    dolls(m, [23, 30, -10], [4, 26, -15], 0xe8c890, { h: 1.7 });
-    dolls(m, [-23, 15, 10], [-9, 19, 15], 0xc8d4dc, { h: 1.1 });
-    dolls(m, [-23, 36, 2], [23, 34, 9], 0xf0e6cc, { h: 1.5, sag: 4 });
-    litter(m, [-20, 0, 2], [20, 0, 2], 60, 26, [0xf0e6cc, 0xe8c890, 0xc8d4dc, 0xb8626a]);
-    // Balconies: up the south side on foot, then nothing but rings.
-    for (const [side, x, y, w, d] of [['s', 14, 2.2, 6, 4], ['s', 7, 4.4, 5, 4], ['s', 0.4, 6.6, 5, 4], ['s', -7, 8.8, 6, 4.4]] as const) shelf(m, r, side, x, y, w, d);
-    shelf(m, r, 'n', n[0] + 2.4, n[1], 12.8, 5);
-    fold(m, r, 'e', -8, 0, n[1], { deep: 2.8, tall: 1 });
-    shelf(m, r, 'e', 6, 15, 7, 4.6);
-    for (const p of [[-7, 20, 1], [5, 17.8, 4], [12.6, 23, -7.4], [18, 24, 5]] as P[]) {
-      r.mark('ring', ...p);
-      k.cord(m, [p[0], 43, p[2]], [p[0], p[1] + 0.5, p[2]], { r: 0.07, tint: k.hue.old });
-    }
-    if (r.flag('#caught')) k.ladder(m, r, 8.2, 0, -15.2, 3, 23);
-    r.mark('hoard', 21, 15, 5);
-    r.mark('bed', -20, 0, -7, Math.PI / 2);
-    for (const p of [[-14, 30, -2], [-2, 33, 6], [6, 32, -6], [15, 34, 3], [2, 35, 0]] as P[]) r.mark('perch', ...p);
-    skyhole(m, r, 6, 42.6, 0, 10, 8, 40, { n: 4, power: 2 });
-    k.light(m, r, -18, 0, -10, { kind: 'post' });
-    k.light(m, r, n[0] - 3, n[1], n[2] + 4.4, { kind: 'post' });
-  },
+  /* 48 x 44 x 32. Snips asleep over a drop, and rings to cross by: see gallery.ts. */
+  gallery,
 };
 export default shapes;
 const _: Coat = dark;
