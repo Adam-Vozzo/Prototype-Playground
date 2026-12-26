@@ -136,8 +136,9 @@ export function coats(m: Mason, r: ShapeKit) {
   // One at the end of the pole, turned to the room, over the door.
   coat(m, -13.1, 5.8, POLE.z - 0.2, POLE.y, { yaw: Math.PI - 0.25, tint: 0x6a5470, trim: 0x8a7090, tex: 'chalkstripe', uv: 2.4, lining: quiet, open: 1.2, sway: -0.2, nibbles: 1, size: 0.85, wide: 2.3 });
   // And a child's, all buttoned up but for the button that has come off.
-  const small = [9.4, 8.9] as const;
-  coat(m, small[0], 4.3, small[1], POLE.y, { yaw: -Math.PI * 0.75, tint: 0x669aa0, trim: 0x88b8b4, tex: 'corduroy', uv: 1.8, lining: quiet, size: 0.8, open: 0.3, wide: 2.5, pocket: -1, lost: 1, nibbles: 2, drag: { s: 1, to: [6.9, ground(6.9, 11.2), 11.2] } });
+  // It has been let down on a cord, so that from the way one sees all of it.
+  const small = [9.4, 8.7] as const;
+  coat(m, small[0], ground(...small) + 0.5, small[1], POLE.y, { yaw: -Math.PI * 0.75, tint: 0x669aa0, trim: 0x88b8b4, tex: 'corduroy', uv: 1.8, lining: quiet, size: 0.62, open: 0.24, wide: 1.95, drop: 14 - 2.1 - ground(...small) - 0.5 - 5, pocket: -1, lost: 1, nibbles: 2, drag: { s: 1, to: [7.6, ground(7.6, 11), 11] } });
 
   /* Light. */
   // A lamp hangs in the coat where a heart would be.

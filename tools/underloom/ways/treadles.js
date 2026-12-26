@@ -88,7 +88,8 @@ export default {
     'tr-3>tr-4': [
       async (d) => {
         if (d.at.x > 0 && !(await d.go([[9, 12, 0], [0, 12, 0]]))) return false;
-        if (!(await d.to(-3, 7.7, 0, 'drop swim'))) return false;
+        // Down with the bell already? Then one is in its hole, and only has to sink out of it.
+        if (d.at.y > 5 && !(await d.to(-3, 7.7, 0, 'drop swim'))) return false;
         if (!(await d.until(() => d.p.move === 'swim' || d.p.grounded, 2, 'water or floor'))) return false;
         if (!d.p.grounded) await d.tap('crouch');
         return d.until(() => d.p.grounded, 5, 'the floor beneath the bell');

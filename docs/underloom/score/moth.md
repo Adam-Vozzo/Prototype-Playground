@@ -6,6 +6,8 @@ A wood of cloth nobody has come back for. One walks through it slowly because it
 
 **The accent is a lining.** Outside everything is good plain cloth, one weave to a garment, that one can read from close by and that is a shape in the haze from afar. Wherever there is a way, some cloth has fallen open and shows what it was lined with: striped, loud, still as bright as on the first day. One lining to a view. The old flower pattern (`damask`) is no longer the skin of the region; it is kept for one cloth in a room, if any.
 
+**No two rooms next to each other are lit alike.** Hem: lavender, day behind it. Fold: day above, dusk below, one warm tent. Lantern: one candle, dark at the edges. Beds: dark above, light from below. Market: dark outside, all light within.
+
 **Light** comes from two places only: lamps somebody lit (warm), and holes somebody ate (pearl). A small hole is a star, a large one is a shaft that lands on the way.
 
 **What it is built of** (`world/regions/moth/coats.ts`): `drapes` for sides, `gather` for trunks, `eaten` for anything with real holes, `coat`, `plate`, `nibble`, `stitching`. Weaves: `herringbone`, `chalkstripe`, `corduroy`, `heather`, and `roving` for what is thin and far.
@@ -25,10 +27,10 @@ What is wrong, from four pictures a room on one way through it (from a door, a t
 | Room | What is wrong | |
 |---|---|---|
 | The Hem | Was: pattern on everything, black slabs beside the doors, red ribbon louder than the room. | *remade, waits to be judged* |
-| First Fold | Same pattern on 40 m of wall, so the cathedral has no size; the bank of the way stands up like a box in front of the camera; its west side is the black slab one sees beside the hem's door. | *begun: linen, the word readable from the door; the bottom is still dull* |
-| Lantern Hollow | The glass bell is a good thing, but the red ribbon, the caps and the orange door are all as loud as it. The ledge above is a bare shelf. | *touch* (one light, plain cloth, the bell alone) |
-| The Tatter Market | From the door one sees strings of lamps and none of the market: the bank hides it. The lamps are good. | *remake the way in, touch the rest* |
-| The Mushroom Beds | White polygons for water, a camphor ball like a boulder in the first view, caps lit all alike. The rows are a real idea and can't be seen from the door. | *remake* |
+| First Fold | The bottom has its warm thing now, a napkin stood over the way north. The bank one sees from the gully's door is still blank. | *remade, waits to be judged* |
+| Lantern Hollow | From the door the candle is small. The bed under the bell is green iron, which nobody in this wood wears. | *remade, waits to be judged* |
+| The Tatter Market | The upper way to the cup's door is a dark bank with one lamp. From the door the bank still hides the way in. | *remade, waits to be judged* |
+| The Mushroom Beds | The first look has the hill in the middle and the rows only at its right. After `#tinea` it is greyer, not brighter. | *remade, waits to be judged* |
 | The Case-Makers | Brown-violet, lined with dark planks; the chimney one is to watch is lost in the wall. The grubs are the only things of interest and they are small and far. | *touch, after the look is settled* |
 | Dam Tinea | She can hardly be told from the wall behind her; a tiled floor that belongs to another house. For the owner's first look at her this matters more than any room but the first three. | *remake the light, touch the shape* |
 | The Eaten Hall | The best idea in the wood (walk through the guests) drawn as large square blocks; pieces of it read as an error. | *remake* |
@@ -59,5 +61,36 @@ The inside of a tablecloth folded in two and hung up: one walks down between its
 - **Question:** What does it say?
 - **Steps:** Down in three bends, from one pool of day to the next, each a little smaller. The quick ones go straight on, along the north half, from fold to fold.
 - **Turn:** From the ledge, or by looking back from the second bend: BEST 12. It is somebody's tablecloth.
-- **Rest:** The lamp at the bottom, where four ways part.
+- **Rest:** The bottom, where four ways part. One of them goes through a napkin that stands there like a tent, rose inside, with a lamp in its ridge.
+- **Aside:** Lint on a button on the great dark trunk. Fall off the north ledge and turn the fall into a flight (`bias`).
 - **Leave:** By the candle above, or the pale door in the crease.
+
+## Lantern Hollow
+
+Inside a quilted dressing gown, buttoned up round one candle.
+
+- **Enter:** Where a button has been left undone. Dark quilt at one's shoulder, and further in it turns rose.
+- **Question:** Who sleeps in there?
+- **Steps:** Along the cord of the gown, which lies on the ground and points at the opening of the glass.
+- **Rest:** The bed, the candle, wings round it.
+- **Aside:** The breast pocket, with a thread stitched up its front; its top is the ledge of the high door.
+- **Leave:** Back towards the buttons, one above the other over the door.
+
+## The Mushroom Beds
+
+A leg of somebody's corduroy trousers, farmed. Its ribs are the furrows.
+
+- **Enter:** High on the thigh, by a lamp; far down on the right, red caps.
+- **Steps:** Over the knee, where it has been patched in rose with large stitches; down and round, from lamp to lamp, in the dark.
+- **Turn:** At the bottom the rows stand in line, lit from under their own caps, with the pale door between them.
+- **Leave:** Along the trodden rib, water on both sides.
+
+## The Tatter Market
+
+Held under a crinoline that stands on its hoops in a dark wood.
+
+- **Enter:** High up. A lit dome behind the bank, and a bow at its left edge.
+- **Question:** What is in it?
+- **Steps:** Down round it; the bow comes nearer, and light lies on the ground below.
+- **Turn:** The front of it is drawn apart. Lamps on the hoops, the big button, three tables, people.
+- **Leave:** Out into the dark again, along the upper bank, with the dome under one's elbow.

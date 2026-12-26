@@ -21,7 +21,6 @@ const DEG = Math.PI / 180,
 const HEMP = 0xffc470,
   ROPE = 0xf0b874,
   OAK = 0x6a5452,
-  DEEP = 0x2f8a80,
   RED = 0xcc4a36;
 const timber: Coat = { tex: 'plank', tint: 0x9a7a66, solid: 'wood', cell: 2, glow: 0.05 },
   /** What one walks on: nothing in here is paler. */
@@ -31,6 +30,17 @@ const timber: Coat = { tex: 'plank', tint: 0x9a7a66, solid: 'wood', cell: 2, glo
 /** Height of the road by angle: from east by way of north. Upward it goes on past 360. */
 const turnY = (a: number) => (a <= 400 ? ((a - 212) / 188) * 22 : a <= 531 ? 22 + ((a - 400) / 131) * 12 : 34 + ((a - 531) / 179) * 8),
   at = (a: number, y = Math.max(0, turnY(a)), q = R): P => [Math.cos(a * DEG) * q, y, -Math.sin(a * DEG) * q];
+/** The floor has given towards the lift, most at the edge of the hole: whoever comes out of the bucket looks down into it. How far, by place. */
+const GIVE = 1.9,
+  dish = (x: number, z: number) => {
+    const q = Math.hypot(x, z);
+    return q <= HOLE ? (-GIVE / 2) * (1 + x / HOLE) : (-GIVE / 2) * (1 + x / q) * Math.max(0, 1 - (q - HOLE) / 7.6);
+  },
+  /** A place on it, and `h` over it. */
+  low = (a: number, h: number, q: number): P => {
+    const [x, , z] = at(a, 0, q);
+    return [x, dish(x, z) + h, z];
+  };
 /** What is left of it. In the gaps a short end still lies over its peg. */
 const STRETCHES: [number, number][] = [[214, 259.5], [266.5, 322], [345, 400], [400, 455], [470, 531], [531, 629.5], [638.5, 710]],
   ENDS: [from: number, to: number, y: number][] = [[325.6, 332.4, 14.2], [333.6, 340.4, 15.3], [458.6, 465.4, 27.9]];
@@ -217,8 +227,12 @@ function hanks(m: Mason) {
       const H = y1 - y0,
         round = Math.min(w * 0.5, H * 0.4),
         rows: number[] = [0, 0.1, 0.36, 1].map((t) => y0 + round * t),
-        body = Math.max(1, Math.round((H - round - 2.4) / 9));
-      for (let i = 1; i <= body; i++) rows.push(y0 + round + ((H - round - (tied ? 2.4 : 0)) * i) / body);
+        // Its last few metres move in the draught out of the hole. Where they begin, or nowhere.
+        loose = H > 11 ? y0 + 5.4 : -99,
+        from = loose > 0 ? loose : y0 + round,
+        body = Math.max(1, Math.round((y0 + H - 2.4 - from) / 11));
+      if (loose > 0) rows.push(loose);
+      for (let i = 1; i <= body; i++) rows.push(from + ((y0 + H - (tied ? 2.4 : 0) - from) * i) / body);
       if (tied) rows.push(y1 - 1, y1 + 0.1);
       const half = (y: number) => {
           const low = Math.min(1, (y - y0) / round),
@@ -241,8 +255,11 @@ function hanks(m: Mason) {
           const slit = k0 === 0.5,
             // The further up, the more of the evening is in front of it.
             far = Math.min(0.62, 0.1 + Math.max(0, mid) * 0.011),
-            shade = slit ? (i < 4 ? 0.96 : 0.66) : k0 * (i < 3 ? 0.86 : 1);
-          m.quad(p(u0, lo), p(u1, lo), p(u1, hi), p(u0, hi), { tex: 'roving', tint: blend(c.shade(tint, shade), c.shade(air(mid), slit ? 0.9 : 1.02), far), glow: 0.34 + far * 0.45, solid: false, cell: 99 }, [[u0 * w * 0.34, lo / 3.4], [u1 * w * 0.34, lo / 3.4], [u1 * w * 0.34, hi / 3.4], [u0 * w * 0.34, hi / 3.4]]);
+            shade = slit ? (i < 4 ? 0.96 : 0.66) : k0 * (i < 3 ? 0.86 : 1),
+            sway = hi <= loose + 0.01,
+            // The wind takes more of it the further down it is.
+            [v0, v1] = sway ? [(loose - lo) / 3.4, (loose - hi) / 3.4] : [(lo - from) / 3.4, (hi - from) / 3.4];
+          m.quad(p(u0, lo), p(u1, lo), p(u1, hi), p(u0, hi), { tex: 'roving', tint: blend(c.shade(tint, shade), c.shade(air(mid), slit ? 0.9 : 1.02), far), glow: 0.34 + far * 0.45, solid: false, cell: 99, ...(sway && { sway }) }, [[u0 * w * 0.34, v0], [u1 * w * 0.34, v0], [u1 * w * 0.34, v1], [u0 * w * 0.34, v1]]);
         }
       }
     };
@@ -260,6 +277,8 @@ function hanks(m: Mason) {
           pieces = pieces.flatMap(([lo, hi, t]): [number, number, boolean][] => (g.hi <= lo || g.lo >= hi ? [[lo, hi, t]] : [[lo, g.lo - 0.05, false], [g.hi - 0.6 + rnd() * 0.5, hi, t]]));
       for (const [lo, hi, tied] of pieces) if (hi - lo > (tied ? 3.4 : 1.4)) one(a, w, lo, hi, q, tint, tied);
     }
+  // One more beside the bed, where the wall would show.
+  one(328.2, 3.4, 0.2, 16.6, WALL - 0.12, c.shade(HEMP, 0.94), true);
   // The line that keeps them to the wall.
   for (const y of [77.2, 44.2, 16.5])
     for (let i = 0; i < 48; i++) {
@@ -303,7 +322,7 @@ function let_in(m: Mason, g: Gap, coat: Coat, roof: Coat, floor?: Coat) {
   }
 }
 /** A flat piece of wall with the doors left out: in the wall's own measure, x0 to x1 and y0 to y1, `z` off it. */
-function panel(m: Mason, r: ShapeKit, side: 'n' | 's' | 'e' | 'w', x0: number, x1: number, y0: number, y1: number, coat: (x: number, y: number) => Coat, o: { w?: number; z?: number } = {}) {
+export function panel(m: Mason, r: ShapeKit, side: 'n' | 's' | 'e' | 'w', x0: number, x1: number, y0: number, y1: number, coat: (x: number, y: number) => Coat, o: { w?: number; z?: number } = {}) {
   onWall(r, m, side, (_, doors) => {
     const n = Math.max(1, Math.round((x1 - x0) / (o.w ?? 1.4))),
       z = o.z ?? 0.05;
@@ -326,36 +345,54 @@ function ground(m: Mason) {
   const N = 42,
     wide = 1.06,
     rings = Math.floor((21.3 - HOLE) / wide);
+  // Under the road and the hemp nobody sees that a rope is round.
+  const round3 = [[0, 0, 0.34, 0.11, 0], [0.34, 0.11, 0.72, 0.11, 0.34], [0.72, 0.11, wide, 0, 0.72]],
+    round2 = [[0, 0, 0.5, 0.11, 0], [0.5, 0.11, wide, 0, 0.34]];
   for (let j = 0; j < rings; j++) {
     const q = HOLE + 0.2 + j * wide,
       tint = c.shade([ROPE, 0xe09c5c, 0xf4c47c, 0xe8ac68][(j * 3 + (j >> 2)) % 4], 1.08 - (j / rings) * 0.16);
     for (let i = 0; i < N; i++) {
       const [a, b] = [(i / N) * 360, ((i + 1) / N) * 360],
         [v0, v1] = [(i * TAU * q) / N / 1.5, ((i + 1) * TAU * q) / N / 1.5];
-      for (const [p0, h0, p1, h1, u] of [[0, 0, 0.34, 0.11, 0], [0.34, 0.11, 0.72, 0.11, 0.34], [0.72, 0.11, wide, 0, 0.72]])
-        m.quad(at(b, h0, q + p0), at(a, h0, q + p0), at(a, h1, q + p1), at(b, h1, q + p1), { tex: 'twist', tint: c.shade(tint, u === 0.34 ? 1.06 : 0.74), solid: false, cell: 99, glow: 0.24 }, [[u, v1], [u, v0], [u + 0.36, v0], [u + 0.36, v1]]);
+      for (const [p0, h0, p1, h1, u] of j < 8 ? round3 : round2)
+        m.quad(low(b, h0, q + p0), low(a, h0, q + p0), low(a, h1, q + p1), low(b, h1, q + p1), { tex: 'twist', tint: c.shade(tint, u === 0.34 ? (j < 8 ? 1.06 : 0.92) : 0.74), solid: false, cell: 99, glow: 0.24 }, [[u, v1], [u, v0], [u + 0.36, v0], [u + 0.36, v1]]);
     }
   }
   // Boards beyond it, under the wall and in the corners; and what bears a foot on the coils.
   const o = HOLE + 0.2 + rings * wide;
-  for (let i = 0; i < 24; i++) m.quad(at(i * 15 + 15, 0, HOLE - 0.2), at(i * 15, 0, HOLE - 0.2), at(i * 15, 0, o - 0.05), at(i * 15 + 15, 0, o - 0.05), { tex: 'roving', tint: 0x6a4c44, solid: 'cloth', cell: 99 });
+  for (const [q0, q1] of [[HOLE - 0.2, HOLE + 7.6], [HOLE + 7.6, o - 0.05]])
+    for (let i = 0; i < N; i++) {
+      const [a, b] = [(i / N) * 360, ((i + 1) / N) * 360];
+      m.quad(low(b, -0.07, q0), low(a, -0.07, q0), low(a, -0.07, q1), low(b, -0.07, q1), { tex: 'roving', tint: 0x6a4c44, solid: 'cloth', cell: 99 });
+    }
   for (let i = 0; i < N; i++) {
     const [a, b] = [(i / N) * 360, ((i + 1) / N) * 360];
     m.quad(at(b, 0, o), at(a, 0, o), at(a, 0, edge(a) + 0.6), at(b, 0, edge(b) + 0.6), { tex: 'plank', tint: c.shade(0xc09a80, 0.92 + ((i * 7) % 5) * 0.03), solid: 'wood', cell: 3.4 });
   }
   // Its lip, bound with rope, and its throat.
-  c.tube(m, c.ring(0, 0.02, 0, HOLE + 0.05, { n: 48 }), 0.24, { tex: 'twist', tint: HEMP, solid: false, cell: 99, glow: 0.12 }, { n: 6, caps: false });
-  for (let j = 0; j < 4; j++) c.turned(m, 0, -1 * (j + 1), 0, [[0, HOLE - 0.3 * (j + 1)], [0.5, HOLE - 0.3 * j - 0.45], [1, HOLE - 0.3 * j]], 40, { tex: 'roving', tint: blend(0xb09478, DEEP, 0.22 * j), solid: false, glow: 0.1 + j * 0.05 }, { inner: true, caps: false });
+  const sunk = (pts: P[]): P[] => pts.map(([x, y, z]) => [x, y + dish(x, z), z]);
+  c.tube(m, sunk(c.ring(0, 0.02, 0, HOLE - 0.02, { n: 48 })), 0.24, { tex: 'twist', tint: HEMP, solid: false, cell: 99, glow: 0.12 }, { n: 6, caps: false });
+  for (let j = 0; j < 4; j++)
+    for (let i = 0; i < 36; i++) {
+      const p = (n: number, t: number): P => {
+        const [x, y, z] = low(n * 10, 0, HOLE - 0.05);
+        return [x * (1 - 0.13 * t), c.mix(y, -3.95, t), z * (1 - 0.13 * t)];
+      };
+      m.quad(p(i + 1, (j + 1) / 4), p(i, (j + 1) / 4), p(i, j / 4), p(i + 1, j / 4), { tex: 'roving', tint: c.shade(blend(0x9c9474, 0x2c9c8a, Math.min(1, 0.25 + j * 0.33)), i % 2 ? 1 : 0.9), solid: false, cell: 99, glow: 0.2 + j * 0.12 });
+    }
   // The lake's north wall stands a little this side of the edge.
   m.quad([-10, -3.9, -7.1], [10, -3.9, -7.1], [10, -3.9, -10], [-10, -3.9, -10], { ...flat(0x2c6a62, 0.4), double: true });
   // A net over it, so that nobody goes the short way: a line from the lip to the ring, sixteen times, and five round.
   const cord: Coat = { tex: 'twist', tint: 0xf8e2b8, solid: false, cell: 99, glow: 0.3 };
-  for (let i = 0; i < 20; i++) m.bar(at(i * 18, 0, HOLE), at(i * 18, -0.1, 1.15), 0.05, cord, 3);
-  for (const q of [2.6, 4.1, 5.7, 7.5]) c.tube(m, c.ring(0, -0.07, 0, q, { n: 30 }), 0.045, cord, { n: 3, caps: false });
+  for (let i = 0; i < 20; i++) m.bar(low(i * 18, 0, HOLE), low(i * 18, -0.1, 1.15), 0.05, cord, 3);
+  for (const q of [2.6, 4.1, 5.7, 7.5]) c.tube(m, sunk(c.ring(0, -0.07, 0, q, { n: 30 })), 0.045, cord, { n: 3, caps: false });
   // A finger and a half out.
-  c.tube(m, c.ring(0.12, -0.06, 0.06, 1.15, { n: 18 }), 0.13, { tex: 'plain', tint: 0xe8b860, solid: false, cell: 99, glow: 0.25 }, { n: 6, caps: false });
-  m.clip(0, -0.5, 0, HOLE * 2.1, 0.47, HOLE * 2.1, 'cloth');
-
+  c.tube(m, sunk(c.ring(0.12, -0.06, 0.06, 1.15, { n: 18 })), 0.13, { tex: 'plain', tint: 0xe8b860, solid: false, cell: 99, glow: 0.25 }, { n: 6, caps: false });
+  // It bears: to a foot, a stair of steps nobody can feel.
+  for (let i = 0; i < 20; i++) {
+    const x = c.mix(-HOLE, HOLE, (i + 0.5) / 20);
+    m.clip(x, dish(x, 0) - 0.5, 0, 0.98, 0.47, 2 * Math.sqrt(HOLE * HOLE - Math.min(Math.abs(x) - 0.4, HOLE - 0.5) ** 2) + 0.5, 'cloth');
+  }
 }
 
 /** The bob: lead, in plates, and the mark on it is its weight. Hung to find out which way is down. */
@@ -495,6 +532,9 @@ function mouths(m: Mason, r: ShapeKit) {
   panel(m, r, 's', -23.4, 4, 0, 8.4, wood(0xd0a488));
   panel(m, r, 'e', 8, 23.4, 0, 8.4, wood(0xc09478));
   k.light(m, r, 19.4, 0, 19.8, { kind: 'post', power: 3.4, reach: 17 });
+  // One over the bed as well, on a line from the boards: somebody reads here.
+  k.light(m, r, 17.2, 8.2, 16.8, { kind: 'hang', drop: 3.6, size: 1.5, power: 5, reach: 16 });
+  r.halo(17.2, 4.6, 16.8, 0xffc478, 7, 0.4, 0.1);
   c.clutter(m, 19.6, 0, 14.6, 2.2, ['reel', 'basket'], { tint: 0xc09a78, n: 4 });
   // The Warrens: holes, picked felt, and lamps for people who come up to one's knee.
   let_in(m, GAPS.warrens, { ...dim, tint: 0xa08058 }, { ...dim, tint: 0x8a6c50 });
@@ -598,10 +638,10 @@ function making(m: Mason) {
   const yarn: Coat = { tex: 'twist', tint: 0xffe4b4, solid: false, cell: 99, glow: 0.1 },
     wood: Coat = { ...timber, tint: 0xa88470, solid: false, cell: 3 };
   for (let i = 0; i < 4; i++) c.tube(m, [-9, -4, 1, 6, 11, 16].map((x, j): P => [x, 1.22 - (j % 5 ? 0.05 + ((i * 3 + j) % 3) * 0.03 : 0), c.mix(-13.6 + i * 0.8, -12.4, j === 5 ? 0.75 : 0)]), 0.13, yarn, { n: 6 });
-  m.clip(3.5, 0, -12.4, 25, 1.28, 2.7, 'cloth');
+  m.clip(3.5, -0.8, -12.4, 25, 2.08, 2.7, 'cloth');
   for (const x of [-9.4, -0.6, 8]) {
     m.box(x, 0.98, -12.4, 0.34, 0.2, 3.6, wood);
-    for (const s of [-1, 1]) for (const q of [-0.5, 0.5]) c.beam(m, [x + q, 0, -12.4 + s * 1.5], [x, 1.1, -12.4 + s * 1.3], 0.16, 0.2, wood);
+    for (const s of [-1, 1]) for (const q of [-0.5, 0.5]) c.beam(m, [x + q, dish(x + q, -12.4 + s * 1.5), -12.4 + s * 1.5], [x, 1.1, -12.4 + s * 1.3], 0.16, 0.2, wood);
   }
   m.box(17.6, 0.34, -12.4, 3.2, 0.24, 2.4, { ...timber, tint: 0xc89c78 });
   for (const s of [-1, 1]) c.beam(m, [15.6, 0.2, -12.4 + s], [19.4, 0.2, -12.4 + s], 0.2, 0.36, wood);
@@ -639,7 +679,6 @@ export function ropewalk(m: Mason, r: ShapeKit) {
   m.lamp(-14, 27, 4, 0xffc27c, 34, 2.6);
   m.lamp(10, 34, -6, 0xffc890, 40, 1.9);
   m.lamp(-6, 62, 8, 0xffe0a8, 46, 2.4);
-  m.lamp(4, 10, 14, 0xd8b090, 26, 1.1);
   m.lamp(-8, 9, -14, 0xd0a890, 26, 1.3);
 
   marks(r, 'ring', [[14.6, 50.4, 4], [13.4, 58.8, -4], [14.6, 67, 3], [15.4, 76.8, -7], [-4.2, 31, 4.4]]);
@@ -648,10 +687,10 @@ export function ropewalk(m: Mason, r: ShapeKit) {
   r.mark('bed', 14, 0, 17.6, Math.PI);
   r.mark('stall', -8, 0, -21.6, 0);
   r.mark('farthing', 20, 0, -1);
-  r.mark('farthing', 10, 0, 8);
+  r.mark('farthing', 10, dish(10, 8), 8);
   for (const a of [214, 255, 271, 318, 329, 337, 348, 396]) r.mark('farthing', ...at(a, a === 329 ? 14.2 : a === 337 ? 15.3 : undefined));
   r.mark('farthing', 20.4, 22, -19);
   r.mark('floor22', 14.4, 22, -20);
   for (const a of [430, 585]) r.mark('perch', ...at(a, turnY(a) - 1.9));
-  marks(r, 'nib', [[-14, 0, -8], [-6, 0, 14], [14, 0, -8], [6, 0, -16]]);
+  marks(r, 'nib', [[-14, 0, -8], [-6, 0, 14], [14, dish(14, -8), -8], [6, 0, -16]]);
 }

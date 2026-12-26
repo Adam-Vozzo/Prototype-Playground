@@ -31,7 +31,7 @@ const parts = {
   // Afterwards.
   home: ['running+plumb', 'foot', 'tr-13', ['tr-14', 'tr-climb'], ALL],
   low: ['running+plumb', 'crankhall', 'tr-5', ['tr-15', 'tr-16', 'tr-2'], ALL],
-  dry: ['running+plumb', 'divingbell', 'tr-3', ['tr-4', 'tr-5', 'tr-4', 'tr-3'], ALL],
+  dry: ['running+plumb', 'divingbell', 'tr-3', ['tr-4', 'tr-5', 'tr-5', 'tr-4', 'tr-3'], ALL],
   hall: ['running+plumb', 'crankhall', 'tr-5', ['tr-6', 'dy-sluice'], ALL],
   roll: ['running+plumb', 'right', 'tr-7', ['tr-17', 'ro-treadles'], ALL],
   back: ['running+plumb', 'chapel', 'tr-13', ['tr-8', 'tr-15'], ALL],

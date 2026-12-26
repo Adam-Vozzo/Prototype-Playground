@@ -29,14 +29,14 @@ const moth: RegionPlan = {
     },
     lantern: {
       name: 'Lantern Hollow', role: 'rest', mins: 5, secs: 10, bed: 'lantern',
-      palette: 'mothWarm',
+      palette: 'mothGown',
       idea: 'A bed under a glass bell with a candle in it, and round the glass, all night, wings.',
       items: [{ id: 'mo-page-lantern', kind: 'page', what: 'lantern' }],
       life: { moth: 5 },
     },
     market: {
       name: 'The Tatter Market', role: 'shop', mins: 7, secs: 14,
-      palette: 'mothWarm',
+      palette: 'mothSkirt',
       idea: 'The Tatters trade. They have no words, exact manners, and a price for everything in some other thing. Two Ha\'pennies in a long coat have set up next door and are doing badly.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'mo-pin-market', kind: 'pin', how: 'A swap: three swaps along a chain that starts with a mushroom.' }],
@@ -45,7 +45,7 @@ const moth: RegionPlan = {
     },
     garden: {
       name: 'The Mushroom Beds', role: 'way', mins: 4, secs: 16,
-      palette: 'mothDusk', palettes: { '#tinea': 'mothWings' },
+      palette: 'mothField', palettes: { '#tinea': 'mothWings' },
       idea: 'Tatters farming in rows, by the light of the crop. Walk between the rows and they let you. Walk on them.',
       items: [{ id: 'mo-notion-spore', kind: 'notion', what: 'spore', needs: 'catch' }],
       life: { tatter: 4, grub: 2 },

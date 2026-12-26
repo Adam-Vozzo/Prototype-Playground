@@ -1,5 +1,6 @@
-/** Scenery under the water: First Sump, Crank Hall, the two Treadles, the Eel Race. The axle runs through four of them, at one height in the world. */
+/** Scenery under the water: First Sump (sump.ts), Crank Hall, the two Treadles, the Eel Race. The axle runs through four of them, at one height in the world. */
 import type { Shapes } from '../../types';
+import { sump } from './sump';
 import { bench, cradle, festoon, guide, pillarBox, tramcar } from './town';
 import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, iron, k, level, light, lines, piers, setts, shade, silt, slabs, steps, stone, tile, turned, walling, type Box, type Coat, type P } from './bed';
 
@@ -12,57 +13,7 @@ export const RIGHT = { hinge: [0, 22, -16.6] as P, wide: 50, long: 27.6, down: 0
 export const CRANK = { y: 12.4, z: [-34, -10, 14, 38], s: 24, turn: [0.5, 2.1, 3.7, 5.3] };
 
 const shapes: Shapes = {
-  /*
-   * 36 x 32 x 36. The landing's stair, going on down: six steps as high as houses, round a well. In at the north, y 24; out at the east, y 0. The Eel
-   * Race comes in at the south, y 4, and nobody goes up it.
-   */
-  firstsump(m, r) {
-    const y = level(r);
-    r.floor(silt);
-    walling(r, 27.4);
-    piers(m, r, 'nsew', { to: 27.4 });
-    barrel(m, r, 'x', 27.4, 31.4);
-    const block = (x0: number, z0: number, x1: number, z1: number, top: number, open: string) => c.ledge(m, (x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0, top, z1 - z0, { ...stone, cell: 4 }, { top: slabs, under: false, open });
-    block(-12, -17.4, 3, -10, 24, 'n');
-    block(-17.4, -17.4, -12, -4, 20, 'nw');
-    c.ledge(m, -13.5, 20, -15.7, 3, 2, 3.4, stone, { top: slabs, under: false, open: 'n' });
-    block(-17.4, -4, -10, 7, 16, 'w');
-    // At low water the four-metre riser is still too high to pull over.
-    // A half step of the same stone, bedded against the west wall below the lamp.
-    c.ledge(m, -15.2, 16, -2.5, 4.4, 2.4, 3, stone, { top: slabs, under: false, open: 'nw' });
-    block(-17.4, 7, -6, 17.4, 12, 'sw');
-    block(8, 8, 17.4, 17.4, 8, 'es');
-    block(11, 3, 17.4, 8, 4, 'e');
-    // Somebody lit one lamp a landing, and got as far as the ninth.
-    light(m, r, -10.6, 24, -11, 3.4, { reach: 15, power: 2.4 });
-    light(m, r, -13, 20, -5, 3.2, { reach: 13, power: 2 });
-    light(m, r, -11, 16, 5.8, 3.2, { reach: 13, power: 2 });
-    light(m, r, -7, 12, 16, 3.2, { reach: 13, power: 2 });
-    light(m, r, 9, 8, 16, 3.2, { reach: 13, power: 2 });
-    light(m, r, 15.6, 0, -2.6, 3.6, { reach: 14, power: 2.4 });
-    light(m, r, 16, 4, 7, 3, { out: true });
-    // And ran a line between them, for coming back with the lamps out.
-    guide(m, [[-9.6, 24.9, -10.6], [-12.6, 20.9, -5], [-10.6, 16.9, 4.6], [-6.6, 12.9, 14.6], [8.6, 8.9, 14.4], [11.8, 4.9, 6.4], [14.4, 0.9, -2.4]]);
-    // What was here before it was a sump: a corner with four doors on it.
-    for (const [x, w, h] of [[-8.6, 6, 10], [-2.2, 5.6, 9], [4, 6, 11]]) k.house(m, r, x, 0, -9.96 - (x > 2.6 ? 7.2 : 0), w, h, { deep: 0.6, lit: 0.5 });
-    k.house(m, r, 17.3, 0, -8.6, 6.4, 10, { yaw: -W, deep: 0.8, lit: 0.6 });
-    k.boat(m, 1.4, 0.6, 9, 6, { yaw: 2.2, roll: 0.36, tint: 0x9c8a68 });
-    light(m, r, 1, 0, -4, 4.4, { reach: 14, power: 2 });
-    for (const [a, e, h] of [[[-12, 23.8, -9.94], [3, 23.8, -9.94], 5], [[-17, 11.9, 17.3], [-6, 11.9, 17.3], 4], [[8, 7.9, 7.96], [11, 7.9, 7.96], 4]] as [P, P, number][]) k.weeds(m, a, e, h);
-    bubbles(m, r, -13.6, 16, 2, 9);
-    bubbles(m, r, -2, 0, 3, 14);
-    bubbles(m, r, 14, 4, 5.6, 7);
-    // At the far end of it, behind weed: a niche that nobody walks past, as it's over their heads.
-    c.ledge(m, 14.4, 17.2, -14.4, 6, 0.8, 6, stone, { top: slabs, open: 'en' });
-    for (const z of [-16, -13]) b.corbel(m, 17.38, 17.2, z, 3, 1, stone, { yaw: -W });
-    k.weeds(m, [11.4, 24, -11.4], [17.4, 24, -11.4], 6);
-    m.lamp(14.4, 20, -14.4, k.hue.lamp, 9, 1.2);
-    r.halo(15.6, 19.2, -15.6, k.hue.lamp, 1.2, 0.5);
-    r.mark('tr-spool-sump', 14.4, 18.1, -14.6);
-    r.mark('eel', 2, 9, 2);
-    for (const [x, h, z] of [[0, 22, -4], [-6, 14, 2], [5, 6, -6], [2, 3, 6]]) r.mark('glim', x, h, z);
-    flood(m, r, y);
-  },
+  firstsump: sump,
 
   /*
    * 44 x 40 x 104. A street under water with a crankshaft lying over it. The stair's foot comes in at the west, y 4, the Eel Race at the west, y 8; the

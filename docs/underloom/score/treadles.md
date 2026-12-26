@@ -11,10 +11,10 @@ See ../bar.md for what the lines mean, and thrums.md for the model. Coordinates 
 | | Room | What is wrong | |
 |---|---|---|---|
 | 1 | Dry Gallery | Was a box with a lake in it. Done 26 December, below. | **remade** |
-| 2 | Windlass | A square shaft with four shelves. The one great thing, the drum, is out of sight overhead, and the lit square at the bottom only shows through fog. | **remake** |
-| 3 | Lamp Room | Brown on brown; the sixty-four hooks are dots in a haze and the one lamp that burns, which is the whole story, is a dot as well. The bed is under a shelf looking at nothing. | **remake**, small |
-| 4 | Diving Bell | The hat is a great object and reads at once. Everything round it is a tiled cellar, and from the lower door there is nothing at all. | **touch**: light, the lower door |
-| 5 | First Sump | The lamps going down round the well are right, and are lost: one tone, and steps like crates. | **remake** |
+| 2 | Windlass | Was a square shaft with four shelves. Done 26 December, below. | **remade** |
+| 3 | Lamp Room | Was brown on brown, its story a dot. Done 26 December, below. | **remade**, small |
+| 4 | Diving Bell | The hat was good and nothing round it was. Done 26 December, below. | **touched** |
+| 5 | First Sump | Was one tone, and steps like crates. Done 26 December, below. | **remade** |
 | 6 | Crank Hall | The best idea in the region, a crankshaft as long as a street, and from no door does one see more of it than one elbow. | **remake** |
 | 7 | Left Treadle | Seen from both doors, a floor and a wall. That it is a pedal can't be told. | **remake** |
 | 8 | Right Treadle | The same; the room of air under a lid of water, its one surprise, isn't seen coming. | **remake** |
@@ -39,4 +39,23 @@ See ../bar.md for what the lines mean, and thrums.md for the model. Coordinates 
 - **Leave**: through somebody's warm room, down their stair. Over the shoulder, the window frames the lake.
 - **The short way**, for those who look: from the gap in the rail down the slates, across to the piece of walk under the washing, and a dash in at the window. Seven seconds. Needs the dash and nothing else, and so does the way home.
 - *When she has lifted her foot*: the lake is eleven metres lower and the street stands in the air, with its lamps lit. One can walk down it.
-- *Weak still*: from the lake's end, looking back, the dark half is hazy and flat. Low over the water at the tall house the surface is a plain grey sheet.
+- *Since*: a net crane with a lantern stands at the lake's end, black against the mouth from everywhere; chimneys with a fire in them come out of the water by the tall house, and somebody's boat lies there.
+- *Weak still*: close by, looking low over it, the water is a plain grey sheet between those things.
+
+## Going down: Windlass, Lamp Room, Diving Bell, First Sump
+
+One phrase, and each has its own depth of light: day in the top of a bottle; soot; ink; night. Each has one loud thing.
+
+**Windlass** (`well.ts`). **Is**: a town square at the bottom of a well, and the lake kept in it by a plug on a red rope.
+- **Enter**: at the lake's edge under a great drum, red to the middle with rope. **Question**: what is it holding?
+- **Steps**: from landing to landing as the water goes down; four pale lines round the wall and four collars on the rope say how far.
+- **Turn**: from the edge of the top landing with the water out (-7, 26, 8.8, facing 170, looking down): lit houses, very small. **Leave**: past the plug.
+- *Weak still*: from the two doors at the bottom one sees houses, and has to look up for the rope.
+
+**Lamp Room** (`shore.ts`). **Is**: sixty-four hooks, sixty-four pale places in the soot where a lamp hung, and one that burns. The rest of the phrase: dry, warm, small. The bed looks at the wall. *Weak still*: from the way in, up on the gallery, the burning lamp is hidden by the boards.
+
+**Diving Bell** (`shore.ts`, `things.ts`). **Is**: your hat, eight metres tall, gold in ink. Eight lit windows, and a ring of light under it that one swims up to; a brass ring on the floor where it comes down. *Weak still*: under water the far walls are plain, and the lower door is lit by nothing but the lamp beside it.
+
+**First Sump** (`sump.ts`). **Is**: a stair for somebody whose foot is as long as a tram, going down into the dark, and at the bottom a slipper.
+- **Steps**: a lamp to a step and a line with corks from each to the next. **Turn**: over the edge of the first step, straight down (2.4, 24, -10.4).
+- *Weak still*: from the door itself one sees flags and small lamps; the slipper wants two metres' swim to the edge. After `#treadler` the first look is a bare floor.

@@ -63,7 +63,7 @@ const thrums: RegionPlan = {
       life: { nib: 9, shuttlejaw: 1 },
     },
     fringe: {
-      name: 'The Fringe', role: 'vista', open: true, mins: 4, secs: 16,
+      name: 'The Fringe', role: 'vista', palette: 'thrumsFringe', open: true, mins: 4, secs: 16,
       idea: 'Long tassels in the wind and, beyond the last one, white. The safe way out: the road is lit, and it winds gently up.',
       items: [{ id: 'th-lint-2', kind: 'lint', what: 25 }],
       life: { heddle: 1, nib: 4 },
