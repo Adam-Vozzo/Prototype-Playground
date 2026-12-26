@@ -1,7 +1,7 @@
 /** Scenery of the lower Creel: where the belt comes in, the long aisle, the Counting House, the crabs' shelf and the last Reacher. */
 import type { Coat, Mason, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
-import { beam, chance, clutter, deco, ledge, pillar, railing, shade, sign, stair, tilted, tube, turned } from '../../kits/common';
+import { beam, chance, clutter, deco, ledge, pillar, railing, sag, shade, sign, stair, tilted, tube, turned } from '../../kits/common';
 import { bobbin, hue, kept, nook, quills, RED, shelf, stood, threads, turnedWood, wood } from '../../kits/creel';
 import { bleached, cracks, day, doorways, drift, DYES, gangway, gapped, ground, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, panels, post, press, rails, ringArm, runner, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { hank, lit, litter, skeins, slung, stub, trolley, worn } from './dress';
@@ -487,9 +487,25 @@ const shapes: Shapes = {
       m.box(x1, 0, z1, 0.6, y2 - 0.3, 0.6, post, 'tb');
       if (y2 > 3) for (const s of [-1, 1]) beam(m, [x1 + s * 1.7, y2 - 0.34, z1], [x1, y2 - 2.2, z1], 0.24, 0.26, deco(post));
     }
-    runner(m, [[-14.9, 9.3], [-11.6, 9.1], [-9.6, 7.6]], 1.5, 0x4ce2dc, y0);
-    runner(m, [[-8.4, 1], [-8.2, -2.4], [-7.3, -7]], 1.5, 0x4ce2dc);
+    runner(m, [[-14.9, 9.3], [-12.3, 7.6], [-11, 7.15], [-9.55, 7.65]], 1.5, 0x4ce2dc, y0);
+    runner(m, [[-8.4, 1], [-8.15, -2.7], [-7.3, -7]], 1.5, 0x4ce2dc);
     outgrown(m, 0, 23.2, 0.4);
+    // There were days when the queue was longer than the room. For those there are cords on bobbins, to and fro, a dye to each lane; nobody has had to go
+    // round them for years, and nobody has liked to take them away.
+    for (let i = 0; i < 5; i++) {
+      const z = 3.3 - i * 2.15,
+        from = i % 2 ? -5.4 : -3.6,
+        tint = [0xff9a6a, 0xffd070, 0x5cb0a0, 0xff8fa8, 0x9a84c8][i],
+        stand = (k: number): P => [from + k * 3, 0, z + Math.sin(k * 2.3 + i) * 0.12];
+      for (let k = 0; k < 4; k++) {
+        const a = stand(k);
+        turned(m, a[0], 0, a[2], [[0, 0.34], [0.09, 0.34], [0.12, 0.13], [0.78, 0.13], [0.8, 0.23], [0.88, 0.23]], 7, { ...turnedWood, tint: 0xf0d4a8, solid: 'wood' });
+        turned(m, a[0], 0.3, a[2], [[0, 0.13], [0.04, 0.23], [0.34, 0.23], [0.38, 0.13]], 7, deco({ tex: 'wound', tint, uv: 0.8, glow: 0.4 }), { caps: false });
+        if (!k) continue;
+        const b = stand(k - 1);
+        tube(m, sag([b[0], 0.72, b[2]], [a[0], 0.72, a[2]], 0.34, 6), 0.055, deco({ tex: 'twist', uv: 0.5, tint, glow: 0.4 }), { n: 5 });
+      }
+    }
     // What the queue is for: the best shell in the Creel, at the bottom, not quite big enough. A reacher's pole runs along it for a rail.
     r.mark('best', -7.2, 0, -8.6, 0);
     r.mark('gaff', -1.6, 0.4, -7.2);

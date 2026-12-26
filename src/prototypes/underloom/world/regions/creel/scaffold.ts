@@ -131,19 +131,28 @@ export function runner(m: Mason, line: [number, number][], wide: number, tint: n
     // No two were woven by the same hand: an edge down both sides, a bar every so often, or a bar at the end.
     sort = Math.floor(c() * 3),
     cloth = (k: number): Coat => ({ tex: 'cloth', tint: k ? 0xe8cfa4 : shade(tint, 0.62), solid: false, cell: 2 });
+  const way = line.slice(1).map(([x, z], i) => Math.atan2(x - line[i][0], z - line[i][1])),
+    // Where it bends, both pieces are cut to the same slant, so that no floor shows between them.
+    slant = (i: number) => (i > 0 && i < way.length ? Math.tan(Math.atan2(Math.sin(way[i] - way[i - 1]), Math.cos(way[i] - way[i - 1])) / 2) : 0);
   line.slice(1).forEach(([x1, z1], i) => {
     const [x0, z0] = line[i],
       long = Math.hypot(x1 - x0, z1 - z0),
       n = Math.max(1, Math.round(long / 0.9));
-    m.at(x0, y + 0.05 + i * 0.006, z0, Math.atan2(x1 - x0, z1 - z0), () => {
-      const row = Array.from({ length: n + 1 }, (_, j) => ({ z: (long * j) / n, h: j % n ? c() * 0.05 : 0, s: (c() - 0.5) * 0.1 }));
+    m.at(x0, y + 0.05, z0, way[i], () => {
+      const row = Array.from({ length: n + 1 }, (_, j) => {
+        const h = j % n ? c() * 0.05 : 0,
+          s = (c() - 0.5) * 0.1,
+          bend = j ? (j === n ? -slant(i + 1) : 0) : slant(i);
+        // It lies flat next to a bend: a piece cut aslant and rucked as well would poke through its own edging.
+        return { z: (long * j) / n, h: (j === 1 && slant(i)) || (j === n - 1 && slant(i + 1)) ? 0 : h, s: bend ? 0 : s, k: bend };
+      });
       for (let j = 0; j < n; j++) {
         const [a, b] = [row[j], row[j + 1]],
-          put = (u: number, v: number, up: number, k: number) => m.quad([b.s + u, b.h + up, b.z], [b.s + v, b.h + up, b.z], [a.s + v, a.h + up, a.z], [a.s + u, a.h + up, a.z], cloth(k));
+          put = (u: number, v: number, up: number, k: number) => m.quad([b.s + u, b.h + up, b.z + u * b.k], [b.s + v, b.h + up, b.z + v * b.k], [a.s + v, a.h + up, a.z + v * a.k], [a.s + u, a.h + up, a.z + u * a.k], cloth(k));
         put(-wide / 2, wide / 2, 0, 0);
         if (!sort) for (const s of [-1, 1]) put(s * wide * 0.4 - 0.045, s * wide * 0.4 + 0.045, 0.012, 1);
         else if (sort === 1 ? j % 2 : j === n - 1 || !j) {
-          const at = (t: number, u: number): P => [a.s + (b.s - a.s) * t + u, a.h + (b.h - a.h) * t + 0.012, a.z + (b.z - a.z) * t];
+          const at = (t: number, u: number): P => [a.s + (b.s - a.s) * t + u, a.h + (b.h - a.h) * t + 0.012, a.z + a.k * u + (b.z + b.k * u - a.z - a.k * u) * t];
           for (const t of sort === 1 ? [0.42] : [0.3, 0.5, 0.7]) m.quad(at(t + 0.1, -wide / 2), at(t + 0.1, wide / 2), at(t, wide / 2), at(t, -wide / 2), cloth(1));
         }
       }
