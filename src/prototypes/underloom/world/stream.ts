@@ -663,7 +663,8 @@ export class World {
   }
   lit(dt: number) {
     for (const s of this.sites.values()) if (s.awake) s.lit(dt);
-    if (this.outside?.group.visible) this.outside.update?.(dt, this.game.camera, this.mood);
+    // Shown or not: the first picture that has it in it must have today's air as well.
+    this.outside?.update?.(dt, this.game.camera, this.mood);
   }
 
   /* ---------- what rooms ask for ---------- */
