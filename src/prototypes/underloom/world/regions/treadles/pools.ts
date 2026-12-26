@@ -153,7 +153,19 @@ const shapes: Shapes = {
     r.halo(q[0], 10.2, -23, 0xffa838, 5, 1.3);
     k.boat(m, -13, 0.6, 16, 8, { yaw: 1.3, roll: 0.3 });
     k.boat(m, 14, 0.5, -15, 7, { yaw: 1.9, roll: -0.35 });
-    tramcar(m, r, -15.4, 1.72, -15, { yaw: 0.6, roll: 0.5, long: 8 });
+    // The tram went in nose first, and the bottom has closed over that end of it: a bank of silt up to its windows, and a stone under its other wheels.
+    tramcar(m, r, -15.4, 0.35, -15, { yaw: 0.6, roll: 0.3, long: 8 });
+    {
+      const [s, q_] = [Math.sin(0.6), Math.cos(0.6)],
+        along = (t: number, side = 0): [number, number] => [-15.4 + q_ * t + s * side, -15 - s * t + q_ * side],
+        bank: Coat = { ...silt, tint: 0xe6e8d8, cell: 4 };
+      for (const [t, side, w, h] of [[-3.7, 0.2, 3.6, 1.7], [-1.7, 1.2, 2.9, 0.9], [-2.2, -1.5, 2.8, 1.1], [-5.6, -0.4, 2.8, 0.8]]) {
+        const [x, z] = along(t, side);
+        turned(m, x, -0.05, z, [[0, w], [h * 0.4, w * 0.72], [h * 0.8, w * 0.4], [h, 0]], 11, bank, { caps: false });
+      }
+      const [bx, bz] = along(2.5, 0.2);
+      m.at(bx, 0, bz, 0.9, () => m.box(0, 0, 0, 1.9, 1.35, 2.6, { ...white, foot: 0.3 }, 'b'));
+    }
     for (const [x, z] of [[-21.4, -8], [4, 15], [21.4, 4], [-21.4, 9]]) k.bollard(m, x, 0, z, 1.6);
     for (const [x, z] of [[-21, 21], [-21, -20], [21, -21]]) light(m, r, x, 0, z, 6, { reach: 20, power: 2.2 });
     m.lamp(0, 25, 0, 0xd0f0e4, 36, 1.6);
@@ -191,12 +203,67 @@ const shapes: Shapes = {
       const [z0, z1] = [zs[i - 1], zs[i]],
         [y0, y1] = [high(z0), Math.min(35.4, high(z1))];
       for (const [x0, x1] of [[west, q[0] - 2], [q[0] + 2, 23.4]]) m.quad([x0, y0, z0], [x1, y0, z0], [x1, y1, z1], [x0, y1, z1], cloth);
-      if (y0 < 30) m.quad([q[0] - 2, y0, z0], [q[0] + 2, y0, z0], [q[0] + 2, Math.min(30, y1), z1], [q[0] - 2, Math.min(30, y1), z1], cloth);
     }
     // Inside the slit one sees how many times it goes round.
     const edge: Coat = { tex: 'folded', tint: 0xd0b08c, solid: 'cloth', cell: 3 };
-    for (const s of [-1, 1]) m.box(q[0] + s * 2.1, 30, -6.7, 0.2, 5.4, 13.6, edge, 'tb');
-    deck(m, q[0] - 2, -13.4, q[0] + 2, 0, 30, 0.5, { ...cloth, solid: 'cloth' }, 'n', cloth);
+    for (const s of [-1, 1]) {
+      m.clip(q[0] + s * 2.1, 30, -6.7, 0.2, 5.4, 13.6, 'cloth');
+      // Turn upon turn of it, each with its own weight on the next.
+      const turns = [0xd0b08c, 0xb8584a, 0xe6cfa4, 0x8c5a58, 0xd89a5c, 0xc8a88c],
+        side = (z: number, h: number, i: number): P => [q[0] + s * (1.98 - Math.abs(Math.sin(z * 0.45 + i * 1.7 + s)) * 0.16), 30 + h, z],
+        top = (i: number, z: number) => i * 0.92 + (i ? Math.sin(z * 0.38 + i) * 0.16 : 0);
+      for (let i = 0; i < 6; i++)
+        for (let j = 0; j < 7; j++) {
+          const [a, e] = [-13.5 + j * 1.95, -13.5 + (j + 1) * 1.95],
+            [p0, p1, p2, p3] = [side(a, top(i, a), i), side(e, top(i, e), i), side(e, top(i + 1, e), i), side(a, top(i + 1, a), i)],
+            coat: Coat = { ...edge, tint: turns[i], solid: false };
+          if (s < 0) m.quad(p1, p0, p3, p2, coat);
+          else m.quad(p0, p1, p2, p3, coat);
+        }
+    }
+    // Its floor has come open along a seam: laced, tight enough to walk on, and between the laces it is a long way down.
+    {
+      const fs = [-13.4, -11.4, -10, -8.4, -6.4, -4.2, -2, 0],
+        gape = (z: number) => 1.05 * Math.min(1, Math.max(0, (z + 11.4) / 6)) ** 0.7,
+        mid = (z: number) => q[0] - 0.3 + Math.sin(z * 0.6) * 0.16,
+        [l, e] = [q[0] - 2, q[0] + 2],
+        gold = deco({ tex: 'twist', tint: 0xffc84c, glow: 0.7, cell: 99 });
+      for (let i = 1; i < fs.length; i++) {
+        const [a, z] = [fs[i - 1], fs[i]],
+          [ya, yz] = [Math.min(30, high(a)), Math.min(30, high(z))],
+          [la, lz, ra, rz] = [mid(a) - gape(a), mid(z) - gape(z), mid(a) + gape(a), mid(z) + gape(z)];
+        for (const [x0, x1, w0, w1] of [[l, l, la, lz], [ra, rz, e, e]]) {
+          m.quad([x1, 30, z], [w1, 30, z], [w0, 30, a], [x0, 30, a], cloth);
+          m.quad([x0, ya, a], [w0, ya, a], [w1, yz, z], [x1, yz, z], cloth);
+        }
+        if (gape(z) <= 0) continue;
+        for (let n = 0; n < 3; n++) {
+          const at = (y: number, k_: number) => 30 + (y - 30) * (1 - k_),
+            c_: Coat = { ...edge, tint: [0xb8584a, 0xe6cfa4, 0xd89a5c][n], glow: 0.3 },
+            [b0, b1, t0, t1] = [at(ya, n / 3), at(yz, n / 3), at(ya, (n + 1) / 3), at(yz, (n + 1) / 3)];
+          m.quad([lz, b1, z], [la, b0, a], [la, t0, a], [lz, t1, z], c_);
+          m.quad([ra, b0, a], [rz, b1, z], [rz, t1, z], [ra, t0, a], c_);
+        }
+      }
+      m.clip(mid(-5), 29.9, -5.6, 2.8, 0.1, 11.4, 'cloth');
+      // One long running stitch from the threshold, and then the laces.
+      for (let i = 0; i < 2; i++) m.bar([mid(-13) - 0.02, 30.04, -13.3 + i], [mid(-13) + 0.02, 30.04, -12.7 + i], 0.07, gold, 4);
+      for (let i = 0; i < 12; i++) {
+        const z = -10.4 + i * 0.85,
+          w = (n: number) => gape(n) + 0.2,
+          s = i % 2 ? -1 : 1;
+        m.bar([mid(z) - s * w(z), 30.04, z], [mid(z + 0.85) + s * w(z + 0.85), 30.04, z + 0.85], 0.04, gold, 4);
+      }
+      // Somebody has let a line down through it, with a light every few metres, to see how far.
+      const [lx, lz] = [mid(-3) + 0.1, -3];
+      m.bar([lx, 30, lz], [lx, 9.4, lz], 0.03, deco({ tint: 0xe8d8a8, glow: 0.3, cell: 99 }), 3);
+      for (const [y, s] of [[26.4, 1], [21, 1], [15.4, 1.1], [9.6, 1.3]]) {
+        turned(m, lx, y - 0.5 * s, lz, [[0, 0.1 * s], [0.08, 0.2 * s], [0.4 * s, 0.24 * s], [0.56 * s, 0.06]], 6, { tint: k.hue.lamp, glow: 1, solid: false });
+        r.halo(lx, y - 0.2, lz, 0xffc070, 1.6 * s, 0.5);
+      }
+      m.lamp(lx, 24, lz, 0xffa060, 11, 5);
+      m.lamp(lx, 9, lz - 1, 0xff9060, 17, 9);
+    }
     // The end of the drum: an iron cheek, and what it stands on.
     for (let i = 0; i < 9; i++) {
       const t0 = -13.4 + i * 2.3,

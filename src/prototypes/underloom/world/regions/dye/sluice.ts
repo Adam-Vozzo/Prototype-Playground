@@ -389,7 +389,8 @@ export const sluicehead: Shape = (m, r) => {
       }
       // The bearing stands on a chair of its own, so that the balk can lie low and leave the fall alone.
       for (const f of [-1, 1]) beam(m, [f * 1.15, BALK + 0.62, z], [f * 0.32, y - 0.3, z], 0.34, 0.4, { ...timber, solid: false });
-      m.box(0, y - 0.38, z, 1.2, 0.3, 0.75, { ...iron, solid: false });
+      // Wide enough to stand on: on the way from the balk to the axle it is the step in between.
+      m.box(0, y - 0.62, z, 1.7, 0.3, 0.9, iron);
       m.bar([0, y, z - 0.45], [0, y, z + 0.45], 0.42, { ...iron, tint: 0x747a7c }, 9);
     }
   });

@@ -89,10 +89,6 @@ export function bookWork(m: Mason, r: ShapeKit) {
       z = 10.9 - Math.floor(i / 4) * 0.7;
     turned(m, x, 0, z, [[0, 0.24], [1.5 + q() * 0.7, 0.24]], 9, { tex: 'dyed', tint, solid: 'cloth', cell: 2 });
   });
-  for (let i = 0; i < 9; i++) {
-    const [x, z, a, s] = [-6 + q() * 9, -2 + q() * 9, q() * tau, 0.16];
-    m.quad([x + Math.sin(a) * s, 0.02 + i * 0.001, z + Math.cos(a) * s], [x + Math.cos(a) * s, 0.02 + i * 0.001, z - Math.sin(a) * s], [x - Math.sin(a) * s, 0.02 + i * 0.001, z - Math.cos(a) * s], [x - Math.cos(a) * s, 0.02 + i * 0.001, z + Math.sin(a) * s], deco({ tint: [0xb0503e, 0x52789e, 0xbca04e][i % 3] }));
-  }
   turned(m, -3.2, 0, -2.9, [[0, 0.24], [0.42, 0.2], [0.44, 0.32], [0.52, 0.32]], 10, { ...plank, cell: 1.4 });
   void r;
 }
@@ -160,8 +156,8 @@ export function boilerWork(m: Mason, r: ShapeKit) {
   // Three dials nobody reads and one somebody drew a face on.
   for (let i = 0; i < 4; i++) {
     const a = Math.PI + (i - 1.5) * 0.22,
-      [x, z] = [4 + Math.sin(a) * 5.83, 8 + Math.cos(a) * 5.83];
-    m.at(x, 7.5, z, a, () => {
+      [x, z] = [4 + Math.sin(a) * 6.02, 8 + Math.cos(a) * 6.02];
+    m.at(x, 11, z, a, () => {
       m.poly(Array.from({ length: 14 }, (_, k): P => [Math.cos((k / 14) * tau) * 0.42, Math.sin((k / 14) * tau) * 0.42, 0.06]), deco({ tint: 0xe8dcc4, glow: 0.35 }));
       if (i === 2) for (const [X, Y, w] of [[-0.14, 0.1, 0.07], [0.14, 0.1, 0.07], [0, -0.16, 0.3]] as const) m.box(X, Y, 0.08, w, 0.06, 0.02, deco({ tint: 0x3a302c }));
       else m.at(0, 0, 0.08, 0, () => m.quad([-0.03, -0.05, 0], [0.03, -0.05, 0], [0.2 - i * 0.12, 0.33, 0], [0.18 - i * 0.12, 0.33, 0], deco({ tint: 0x9c2f2a })));

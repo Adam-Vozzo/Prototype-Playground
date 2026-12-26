@@ -8,7 +8,8 @@ import { axis, c, chance, deco, facing, iron, k, mix, oak, put, shade, spline, t
 const PI = Math.PI,
   /** The loose end, from the door down to the first cloth, and how wide it still is. */
   way: [P, number][] = [
-    [[-15.5, 16, 2.3], 4.6], [[-13.4, 15.75, 3.6], 4], [[-11.4, 13.9, 9.6], 3.9], [[-2.6, 11, 13], 3.9], [[5.6, 8.4, 11.2], 3.6], [[9.6, 5.8, 4], 3.3], [[8.8, 3.3, -4.6], 3], [[3, 1.2, -10.4], 2.6],
+    // Straight on from his door, as one walks in, and only then round.
+    [[-15.5, 16, 2.3], 4.6], [[-12.5, 15.9, 2.3], 4.4], [[-9.5, 15.6, 2.3], 4.2], [[-6, 14.9, 2.4], 4.1], [[-1.6, 13.5, 4], 4], [[2.4, 11.8, 8.4], 3.9], [[7.4, 9.7, 9.6], 3.6], [[10, 7.5, 4.4], 3.4], [[9.4, 4.6, -4], 3], [[3, 1.4, -10.4], 2.6],
     [[-4, 0.1, -10.6], 2.1], [[-8.4, 0.05, -5.6], 1.6], [[-5.6, 0.05, 0.4], 1.1], [[-0.9, 0.05, 0.6], 0.7], [[0.9, 0.05, -2], 0.35], [[0.2, 0.05, -3.9], 0.1],
   ],
   /** Over the first cloth there is a way out for its thread, and at that hour the light comes straight down it. */
@@ -122,7 +123,7 @@ export const core: Shape = (m, r) => {
     const [a, b] = [row[i], row[i + 1]],
       high = path[i][1] > 0.4,
       t = i / N,
-      linen: Coat = { ...k.cloth, tint: shade(0xf4e8d4, 0.93 + 0.14 * t), cell: 2, glow: 0.05 + t * 0.12, ...(high ? {} : { solid: false }) };
+      linen: Coat = { ...k.cloth, tint: shade(0xf4e8d4, 0.93 + 0.14 * t), cell: 2, glow: 0.12 + t * 0.06, ...(high ? {} : { solid: false }) };
     for (let q = 1; q < 4; q++) m.quad(a(us[q]), a(us[q - 1]), b(us[q - 1]), b(us[q]), q === 2 ? linen : { ...linen, tint: 0xdcac94 });
     if (!high) continue;
     m.quad(a(-1, -0.22), a(1, -0.22), b(1, -0.22), b(-1, -0.22), { ...k.cloth, tint: 0x9c8484, cell: 3 });
@@ -149,7 +150,7 @@ export const core: Shape = (m, r) => {
       }
   }
   // The rest of it, a thread, to where it is held.
-  tube(m, spline([way[12][0], way[13][0], [0.2, 0.04, -4.5], [0.1, 0.5, -4.1]], 9), 0.03, deco({ tex: 'plain', tint: 0xfff0d0, glow: 0.4 }), { n: 4 });
+  tube(m, spline([way[way.length - 2][0], way[way.length - 1][0], [0.2, 0.04, -4.5], [0.1, 0.5, -4.1]], 9), 0.03, deco({ tex: 'plain', tint: 0xfff0d0, glow: 0.4 }), { n: 4 });
 
   // The light on the floor there.
   m.poly(Array.from({ length: 18 }, (_, i): P => [HOLE.x + Math.cos((i / 18) * tau) * 2.9, 0.018, HOLE.z - Math.sin((i / 18) * tau) * 2.9]), deco({ ...oak, tint: 0xffdcb0, glow: 0.3, cell: 4 }));
@@ -166,9 +167,8 @@ export const core: Shape = (m, r) => {
       on = (b: number, s: number, y: number): P => [-9 + Math.cos(b) * s, y, 6 + Math.sin(b) * s * 0.8];
     tube(m, spline([on(a, 1.2, 0.03), on(a, l, 0.04), on(a + 0.7, l * 1.3, 0.03)], 6), 0.03, deco({ tex: 'plain', tint: [0x9c4038, 0x3c4c66, 0x6c7446][i % 3] }), { n: 3, caps: false });
   }
-  // At the very edge, looking the way the cloth goes: down, and at the end of it a white square.
-  r.mark('spawn.ro-8', -12.7, 15.85, 2.3, 2.02);
-  r.mark('ledge', -12.7, 15.85, 2.3);
+  // On the cloth, and looking along it.
+  r.mark('spawn.ro-8', -13.4, 15.95, 2.3, PI / 2);
   r.mark('spawn.ro-10', -12.2, 0.02, -10.6, 1.15);
   r.mark('core', 0, 1.2, HOLE.z);
   r.mark('loom', 0, 27, HOLE.z);
@@ -177,7 +177,7 @@ export const core: Shape = (m, r) => {
   c.lamp(m, r, -15.2, 19.6, 0.2, { kind: 'wall', yaw: PI / 2, color: 0xffc88c, reach: 12, power: 1.8, size: 1.4 });
   for (const [y, power, reach] of [[3.4, 2.5, 16], [11, 2.6, 21], [20, 2.4, 21]]) m.lamp(HOLE.x, y, HOLE.z, 0xfff0d4, reach, power);
   // On the wheel, and on the ends of the turns behind one.
-  m.lamp(9.6, 11, 6, 0xffd8a8, 14, 2);
+  m.lamp(7.6, 13.4, 5, 0xffd8a8, 16, 2.8);
   for (const s of [-1, 1]) m.lamp(s * 11, 6.5, 3.4, 0xffcc98, 14, 2.2);
   m.lamp(9, 4, -8, 0xf0c8a8, 13, 1.2);
   m.lamp(-11, 8, -5, 0xf0c8a8, 14, 1.4);

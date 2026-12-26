@@ -48,6 +48,8 @@ export function makeDeep(me: Me): Deep {
   function bubble(at: V3, size = 0.07) {
     if (rising.length < 40) rising.push({ at: at.clone(), size, t: 0, n: n++ });
   }
+  /** Right in front of the lens a bubble would be the whole picture: there it is let go of. */
+  const clear = (at: V3) => T.MathUtils.smoothstep(at.distanceTo(g.camera.position), 0.6, 1.8);
   const rim = (k: number, out: V3) => {
     const a = (k / BUBBLES) * Math.PI * 2 + g.time * 0.25;
     return out.set(Math.sin(a) * 0.195, -0.01, Math.cos(a) * 0.195).applyMatrix4(me.hero.hat.matrixWorld);
@@ -235,7 +237,7 @@ export function makeDeep(me: Me): Deep {
       b.t += dt;
       b.at.y += dt * (1.1 + b.size * 6);
       b.at.x += Math.sin(b.t * 9 + b.n) * dt * 0.25;
-      strokes.card(b.at, b.size * (1 + b.t * 0.2) * (b.t > 2.4 ? 1.5 : 1), 'bubble', b.t > 2.4 ? 1 : 0, pale, 0.9, 0.35);
+      strokes.card(b.at, b.size * (1 + b.t * 0.2) * (b.t > 2.4 ? 1.5 : 1), 'bubble', b.t > 2.4 ? 1 : 0, pale, 0.9 * clear(b.at), 0.35);
     }
     for (let i = rising.length - 1; i >= 0; i--) if (rising[i].t > 2.6 || !g.solids.zone('water', rising[i].at)) rising.splice(i, 1);
     if (p.breath === undefined) return;
@@ -244,7 +246,7 @@ export function makeDeep(me: Me): Deep {
     for (let k = 0; k < Math.ceil(left); k++) {
       const part = clamp(left - k, 0, 1),
         s = (0.035 + 0.03 * part) * (left < 2 ? 1 + 0.3 * Math.sin(g.time * 22 + k) : 1);
-      strokes.card(rim(k, q), s * 2, 'bubble', 0, k & 1 ? pale : faint, 1, 0.3);
+      strokes.card(rim(k, q), s * 2, 'bubble', 0, k & 1 ? pale : faint, clear(q), 0.3);
     }
     if (left < 2 && Math.floor(g.time * 2) !== Math.floor((g.time - dt) * 2)) p.skin?.flash(0.18);
   }

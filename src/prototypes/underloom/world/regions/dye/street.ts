@@ -8,7 +8,7 @@
 import type { Shape } from '../../types';
 import { barrel, iron, paving as flags, pale, stone, timber } from './bones';
 import { streetDress } from './dress';
-import { beam, d, deco, drained, dry, eye, flight, mix, portal, rail, shade, shelf, tap, type Coat, type Mason, type P } from './cellar';
+import { beam, d, deco, drained, dry, eye, flight, mix, portal, rail, shade, shelf, tap, turned, type Coat, type Mason, type P } from './cellar';
 import { arcade, blend, flat, shapes, steam, type Tone } from './steam';
 
 /** Height of the paving along the street: up from the sluice to the good end. */
@@ -283,6 +283,10 @@ const tidemark: Shape = (m, r) => {
       [nx, nz] = [(-(f - c) / l) * off, ((e - a) / l) * off];
     m.quad([a + nx, 2, c + nz], [e + nx, 2, f + nz], [e + nx, TIDE, f + nz], [a + nx, TIDE, c + nz], { ...lime, tint: dyed(8, 0x9a948c), glow: 0.7, solid: false });
   }
+  // No. 5 keeps its milk on a slab between its own gable and the leg, over the line, where it is cool. One gets on to the roof from there.
+  m.box(-7.7, 10.45, -2.5, 1.9, 0.3, 1.1, { ...pale, cell: 99 });
+  for (const x of [-8.3, -7.1]) m.box(x, 10.02, -2.5, 0.24, 0.43, 1, { ...timber, solid: false }, 't');
+  for (const [x, k] of [[-8.2, 1], [-7.86, 0.8]] as const) turned(m, x, 10.75, -2.6, [[0, 0.12 * k], [0.2 * k, 0.13 * k], [0.3 * k, 0.07 * k], [0.36 * k, 0.09 * k]], 8, deco({ tint: 0xe4e6e0, glow: 0.2 }));
   nine(m);
   r.mark('nine', 0, 7.6, -29.8, 0);
   m.box(-3.6, 7.6, -33.4, 2.2, 0.85, 1.2, { tex: 'plank', tint: 0xa89c8c, solid: 'wood', cell: 99 }, 'b');

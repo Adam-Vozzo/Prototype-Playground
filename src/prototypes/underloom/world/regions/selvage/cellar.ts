@@ -102,6 +102,28 @@ export const cellar: Shape = (m, r) => {
       m.quad(at(q0, a), at(q0, b), at(Math.max(0.01, q1), b), at(Math.max(0.01, q1), a), { tex: 'twist', uv: 0.5, tint: t, solid: false, cell: 1 }, [[k * 1.6, 0], [k * 1.6 + 1.6, 0], [k * 1.6 + 1.6, 1], [k * 1.6, 1]]);
     }
   }
+  // It isn't finished. The next round is half sewn on, and the plait for it goes twice across the floor and back to the heap, every colour there is, in the
+  // order they came out.
+  const round = [[2.7, 2.3], [2.1, 1.75], [1.4, 1.35], [0.7, 1], [0, 0.7], [-0.7, 0.45], [-1.4, 0.27], [-2.1, 0.23], [-2.8, 0.22]].map(([w, g]): P => [3.4 + Math.sin(w) * (3.3 + g), 0.02, 2.1 + Math.cos(w) * (3 + g)]),
+    plait = spline([[-4.5, 0.02, -5.9], [-7.4, 0.02, -4.2], [-8.4, 0.02, -1], [-7.5, 0.02, 2.6], [-7.2, 0.02, 6.4], [-4.9, 0.02, 8.4], [-2.4, 0.02, 6.7], [-2.9, 0.02, 3.4], [-4.7, 0.02, 0.4], [-4.1, 0.02, -2.8], [-1.4, 0.02, -4.5], [2, 0.02, -4.7], ...round], 112),
+    edge = plait.map(([x, , z], i): [P, P] => {
+      const [a, b] = [plait[Math.max(0, i - 1)], plait[Math.min(plait.length - 1, i + 1)]],
+        l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1,
+        [u, v] = [(b[0] - a[0]) / l, (b[2] - a[2]) / l];
+      // One side is ahead of the other: three strands, over and under.
+      return [[x - v * 0.22 + u * 0.13, 0.02, z + u * 0.22 + v * 0.13], [x + v * 0.22 - u * 0.13, 0.02, z - u * 0.22 - v * 0.13]];
+    });
+  for (let i = 0; i + 1 < edge.length; i++) {
+    const [[a, b], [e, f]] = [edge[i], edge[i + 1]];
+    c.setHSL((0.95 + (i / edge.length) * 1.1) % 1, 0.52, 0.52);
+    m.quad(a, e, f, b, { tex: 'twist', uv: 0.5, tint: i % 3 === 2 ? 0xe4d2b0 : i % 3 ? shade(c.getHex(), 0.7) : c.getHex(), solid: false, cell: 9 }, [[0, 0], [0.8, 0], [0.8, 1], [0, 1]]);
+  }
+  // Its three ends, still on their way out of the heap.
+  for (const [dx, dz, t] of [[-0.5, 0.1, 0xc06a78], [0.1, 0.5, 0xe4d2b0], [0.6, 0.2, 0xb08a58]] as const) {
+    const [p, q]: [P, P] = [[-4.5, 0.03, -5.95], [-4.9 + dx * 1.6, 0.5, -7 + dz]],
+      mid: P = [-4.6 + dx, 0.03, -6.4 + dz * 0.4];
+    for (const [s, e] of [[p, mid], [mid, q]]) m.quad([s[0] - 0.06, s[1], s[2]], [s[0] + 0.06, s[1], s[2]], [e[0] + 0.06, e[1], e[2]], [e[0] - 0.06, e[1], e[2]], { tex: 'twist', uv: 0.3, tint: t, solid: false, double: true, cell: 9 });
+  }
   m.box(2.9, 0.72, 2.2, 1.5, 0.09, 1.1, { ...boards, tint: 0xc8a47c });
   for (const a of [-1, 1]) for (const b of [-1, 1]) m.box(2.9 + a * 0.64, 0, 2.2 + b * 0.44, 0.1, 0.72, 0.1, deco(timber), 'tb');
   // The fortieth: saffron, teal, cream and rust, and none of the others in there is more than one colour.
@@ -115,7 +137,7 @@ export const cellar: Shape = (m, r) => {
   lamp(m, r, -6.7, 3.9, 13.4, { kind: 'wall', yaw: Math.PI, reach: 11, power: 7, color: 0xffd8a0, size: 1.3 });
   r.halo(-6.7, 3.4, 12.6, 0xffd8a0, 4.2, 0.4, 0.1);
   m.box(-6.7, 0, 11.9, 3, 0.03, 1.7, { tex: 'twist', uv: 0.5, tint: 0xf0dcb8, solid: false, cell: 1 }, 'b');
-  // And by the stove what it all begins as: tangle, as it comes in, higher than she is. One thread out of it is already on its way to the table.
+  // And by the stove what it all begins as: tangle, as it comes in, higher than she is. One plait out of it is already on its way to the rug.
   m.at(-5.4, 0, -8.6, 0.3, () => {
     for (const [i, [x, y, z, s, t]] of ([[0, 0, 0, 1.75, 0xa8806c], [-1.5, 0, 0.5, 1.1, 0x6f8478], [1.45, 0, 0.55, 1.15, 0xb09a6c], [0.2, 0, 1.3, 1, 0x86708c], [-0.5, 0.95, 0.1, 1.05, 0xc4a884], [0.55, 1.1, -0.1, 0.85, 0x7c8ca0], [0, 1.75, 0, 0.6, 0xb87c70]] as const).entries())
       turned(m, x, y, z, [[0, s * 0.92], [s * 0.34, s], [s * 0.7, s * 0.72], [s * 0.94, 0.03]], 8, { tex: 'twist', uv: 0.8 + (i % 3) * 0.3, tint: t, solid: 'cloth', cell: 9 }, { caps: false });
@@ -132,7 +154,6 @@ export const cellar: Shape = (m, r) => {
   turned(m, -4.6, 0, 12.6, [[0, 0.12], [0.05, 0.2]], 9, deco({ tex: 'plaster', tint: 0xe6dcc0 }), {});
   m.box(-6.7, 0, 13, 2.5, 0.16, 0.26, deco({ tex: 'cloth', tint: 0x8a5a44 }), 'b');
   tube(m, spline([[-5.4, 0.03, 12.9], [-5, 0.03, 11.6], [-3.4, 0.03, 10.4], [-3, 0.03, 8], [-0.6, 0.03, 5], [0.6, 0.04, 3], [2.2, 0.05, 2.3]], 14), 0.022, deco({ tex: 'twist', tint: 0xb03a2c, glow: 0.2 }), { n: 3 });
-  tube(m, spline([[-4.6, 0.6, -6.6], [-3.9, 0.03, -5.4], [-2.4, 0.03, -3.4], [0.6, 0.03, -2], [2, 0.03, 0.2], [2.5, 0.05, 1.5]], 10), 0.022, deco({ tex: 'twist', tint: 0xc4a884, glow: 0.2 }), { n: 3 });
   clutter(m, 9.6, 0, -11.4, -1.4, ['sack', 'sack', 'crate'], {});
 
   // The press. Glass in front, no handle. Small smocks inside, on pegs, all one size.

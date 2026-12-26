@@ -391,7 +391,6 @@ const shapes: Shapes = {
       const c = chance(m, x, 3, 1, 5);
       for (const s of [-0.34, 0.26]) streamer(m, Array.from({ length: 4 }, (_, k): P => [x + s + k * 0.1, top + h - 0.56 - k * (0.2 + c() * 0.09), 11.56 - Math.sin(k + s) * 0.06]), 0.24, s < 0 ? 0x17b0a0 : 0x0f8f94, [1, 0, 0], 1.5, 0.5);
     });
-    r.mark('seat', 1.6, top + 3.15, 12.6);
     // Whoever it was came every evening: the boards say so, and the candle.
     worn(m, [[-8.2, 8.7], [-4.6, 8.2], [1.6, 8.2], [7.2, 9.6], [6.2, 12]], top, 1.9);
     stub(m, 3.9, top + 2.1, 12.9, 6);

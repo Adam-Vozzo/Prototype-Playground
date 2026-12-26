@@ -209,6 +209,8 @@ function bottles(r: Room) {
     { sound, fx, player: p } = game,
     last = r.mark('last').at,
     blue = new T.Color(0xc4dcff),
+    // Through this one still sees that the glass is blue.
+    deep = new T.Color(0x3c78ff),
     a = new T.Vector3(),
     b = new T.Vector3();
   let rung = -1;
@@ -231,7 +233,7 @@ function bottles(r: Room) {
       a.x += Math.sin(t * 0.4 + i * 2.1) * 0.12;
       a.y += 0.55 + Math.sin(t * 0.27 + i * 1.7) * 0.2;
       a.z += Math.cos(t * 0.33 + i * 2.6) * 0.1;
-      strokes.card(a, 0.7 + 0.25 * Math.sin(t * 0.5 + i), 'halo', 0, blue, 0.4, 1);
+      strokes.card(a, 0.5 + 0.16 * Math.sin(t * 0.5 + i), 'halo', 0, deep, 0.2, 1);
     }
     // And what did strike, going on in the big one.
     if (!calm && t % 3.1 < 0.22) {
@@ -243,7 +245,7 @@ function bottles(r: Room) {
         strokes.line(a, b, 0.2, 'arc', i + Math.floor(t * 20), blue, 1, 0.9);
         a.copy(b);
       }
-      strokes.card(a.set(big.x, big.y + 5, big.z), 5, 'halo', 0, blue, 0.4, 1);
+      strokes.card(a.set(big.x, big.y + 5, big.z), 4.4, 'halo', 0, deep, 0.3, 1);
     }
     if (rung < 0) return;
     const was = rung;

@@ -8,6 +8,8 @@ A quiet place that is worse than any fight, until one understands it. Nothing in
 
 **What holds it together:** the beam. Black oak, seventeen metres through, strapped with iron every twelve. One hears it before one sees it (it ticks), walks past it in the ballroom, lives beside it in the town, and stands at the end of it in the Core.
 
+**Closed, December 2026:** the ten mends of `roll-verdict.md` are done. Where the text under *Rooms* and a mend disagreed, the text was changed.
+
 ## Room by room: what for, what colour, what shape, what is wrong
 
 Looked at from every door, December 2026. Before that all nine were one brown-red room: the same velvet floor, the same striped jambs, the same brown fog. So each gets an air of its own, from the outside in: the further in, the longer ago, and the less day. Palettes are in `regions/roll/palette.ts`. In the order they are to be done.
@@ -70,7 +72,7 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - **Leave:** The town's lights through the slot where the cloth goes out. From there the machine looks patient.
 
 ### The Long Dance
-- **Enter:** A tent of a room, swagged up to one great candelabra, and two lines of dancers with a gap in them.
+- **Enter:** A tent of a room, swagged up to one great candelabra, and two lines of dancers, bending from the band towards one's own door, with a gap in the near end.
 - **Question:** Whose place is that? It is one's own height.
 - **Steps:** Walk in and nothing happens. Look away: a rustle; they have moved up one. The gap moves too. Look away, step, look away, step: a waltz, with one's back.
 - **Turn:** One is in the gap when they stop. The whole line has its hands up, and nobody has touched one. The far curtain goes up.
@@ -79,7 +81,7 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - *Rubbings, three times:* the ones who stop one (outer), the ones who ask one (here), the ones who live here (the town).
 
 ### Selvage, Before
-- **Enter:** The heart picture. The square one knows, in thread, with the lamps on.
+- **Enter:** The heart picture. The square one knows, in thread, with the lamps on, and a yellow way of stitches round it to the foot of the streets.
 - **Question:** Is she up there as well?
 - **Steps:** Slow through the square: the stall, the Three, the stove, all where they belong. Then up through the streets, each a row of the picture behind the last, and it gets steeper, as pictures do.
 - **Turn:** The child on the third street is wearing one's hat.
@@ -87,8 +89,8 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - **Leave:** Unpick the corners of Oakum's stove. Below, all the windows are the right way up, and in one of them a light is turned down.
 
 ### The Selvedge List
-- **Enter:** Cold, high, dark. Ledges cut down through the layers like a quarry, a list hung at every one, a candle to a list. A white tape comes in under the door, with nobody on it yet, lies in a heap, and goes up. Nobody.
-- **Question:** What are they lists of? The first is long. Each is shorter than the last.
+- **Enter:** Cold, high, dark. Ledges cut down through the layers like a quarry, a list hung at every one, a candle to a list. The first is headed "Ends left over". A white tape comes in under the door, with nobody on it yet, lies in a heap, and goes up. Nobody.
+- **Question:** Left over from what? The first is long. Each is shorter than the last.
 - **Steps:** Up round the terraces, list by list. Ninety names, forty, eleven, three. The steps behind one stop when one stops.
 - **Turn:** The last has one name on it and is in Oakum's hand. Read it. Turn round.
 - **Rest:** There is a stool at the last list. Oakum's. Sitting there one can see all of them at once and nobody minds.
@@ -103,7 +105,7 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 - **Leave:** Through the window hangs the edge of the Reed, from below, like the keel of a ship. He has had this view all along.
 
 ### The Core
-- **Enter:** From the office, high up, on the loose end of the cloth itself: a shaft of noon, threads hanging, the wheel. The end goes down round the wall, once, and lies down at something the size of a handkerchief.
+- **Enter:** From the office, high up, on the loose end of the cloth itself: a shaft of noon, threads hanging, the wheel. The end runs straight on from the door, then goes down round the wall, once, and lies down at something the size of a handkerchief.
 - **Question:** Is that all?
 - **Steps:** Down along it, once round. No sound but the wheel. Read it: the alphabet, a house, a mistake.
 - **Turn:** One lets go of the stitch. Nothing. Then, once, the wheel moves by one tooth, and everything one has walked through moves with it.

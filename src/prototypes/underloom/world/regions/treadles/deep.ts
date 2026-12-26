@@ -2,9 +2,10 @@
 import type { Shapes } from '../../types';
 import { sump } from './sump';
 import { bench, cradle, festoon, guide, pillarBox, sole, tramcar, wool } from './town';
-import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, HUE, iron, k, level, light, lines, piers, setts, shade, silt, slabs, steps, stone, tile, tube, turned, walling, type Box, type Coat, type P } from './bed';
+import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, HUE, iron, k, level, light, lines, oak, piers, setts, shade, silt, slabs, steps, stone, tile, tube, turned, walling, type Box, type Coat, type P } from './bed';
 
-const W = Math.PI / 2;
+const W = Math.PI / 2,
+  tau = Math.PI * 2;
 /** Where the left pedal hangs and how it lies: jammed down, and let go. */
 export const LEFT = { hinge: [-6, 29, 22.4] as P, wide: 17, long: 44, down: 0.37, up: 0.05 };
 /** The right one: the lid over a room full of air. */
@@ -287,6 +288,47 @@ const shapes: Shapes = {
     // Four piers to stand behind, by turns to the left and right.
     const lee: P[] = [[9, 0, -4], [2.5, 0, 4], [-6.6, 2.7, -5], [-12.6, 5.4, 3.4]];
     for (const [x, h, z] of lee) m.box(x, h, z, 1.6, 15 - h, 3.4, { ...stone, tint: 0xb0c0b4 }, 'bt');
+    // They carried a barrage. Each still has its gate, wound up out of the way on the side it closed, and on the other whatever has come down since.
+    const leaf = (w: number, h: number, more = 0) => {
+        const red: Coat = { ...iron, tint: 0xffa650, glow: 0.75 + more, cell: 3 };
+        m.box(0, 0, 0, w, h, 0.16, red, '');
+        for (const y of [-0.04, h / 2 - 0.15, h - 0.26]) m.box(0, y, 0, w + 0.1, 0.3, 0.4, { ...red, solid: false, tint: 0xf09448, glow: 0.6 + more });
+        for (const x of [-0.5, 0, 0.5]) m.box(x * (w - 0.3), 0, 0, 0.26, h, 0.36, { ...red, solid: false, tint: 0xb05a30 }, 'tb');
+      },
+      wound = (x: number, y: number, z: number, R: number) => {
+        const rim = deco({ ...iron, tint: 0xffe6b0, glow: 0.5, cell: 99 });
+        tube(m, Array.from({ length: 13 }, (_, i): P => [x, y + Math.cos((i / 12) * tau) * R, z + Math.sin((i / 12) * tau) * R]), 0.11, rim, { n: 5, caps: false });
+        for (let i = 0; i < 3; i++) m.bar([x, y + Math.cos((i / 3) * Math.PI) * R, z + Math.sin((i / 3) * Math.PI) * R], [x, y - Math.cos((i / 3) * Math.PI) * R, z - Math.sin((i / 3) * Math.PI) * R], 0.07, rim, 4);
+      };
+    lee.forEach(([x, h, z], i) => {
+      const s = Math.sign(z),
+        a = z + s * 1.7,
+        wide = 11.3 - Math.abs(a),
+        mid = a + (s * wide) / 2,
+        up = [5, 6.6, 8, 9.8][i];
+      m.at(x, up, mid, W, () => leaf(wide - 0.3, 4.2));
+      m.box(x, h, s * 11.1, 0.7, 14 - h, 0.6, { ...stone, solid: false }, 'bt');
+      beam(m, [x, 14.6, a - s * 0.6], [x, 14.6, s * 11.3], 0.7, 0.7, { ...iron, cell: 4 });
+      for (const e of [-0.28, 0.28]) m.box(x, up + 4.2, mid + e * wide, 0.2, 14.9 - up - 4.2, 0.26, deco({ ...iron, tint: 0xf2d8a0, cell: 99 }), 'b');
+      // And one over the middle, higher, on a beam to the far wall: from the door they hang one behind another, each showing under the last, all the way down.
+      const top = i ? 10 : 10.5,
+        over = -s * 0.9;
+      // The further off, the more it has to shine to be the same orange from there.
+      m.at(x, top, over, W, () => leaf(6.2, 3.4, 0.08 + i * 0.16));
+      beam(m, [x, 15.2, s * 2.2], [x, 15.2, -s * 9.6], 0.6, 0.6, { ...iron, cell: 4 });
+      for (const e of [-2.6, 2.6]) m.box(x, top + 3.4, over + e, 0.2, 15 - top - 3.4, 0.26, deco({ ...iron, tint: 0xf2d8a0, cell: 99 }), 'b');
+      // A lamp to each, low and in front of it, so that it is the gate one sees and not the lamp.
+      m.lamp(x + 2.4, top - 0.6, over, 0xffb070, 8, 3.4 + i * 0.5);
+      m.lamp(x + 2.4, up + 0.4, mid, 0xffb070, 8, 2.8);
+      wound(x + 1, 13.2, z, 1.25);
+      // Its number, to whoever swims up against it.
+      m.at(x + 0.83, h + 6.6, z, W, () => b.numerals(m, 0, 0, 0, 0, i + 1, 1.7, 0xf6ecd0));
+      // Caught on it: boards, a door, a wheel, half a fence.
+      const w0 = x - 0.9;
+      for (let n = 0; n < 5; n++) beam(m, [w0 - 0.2 - (n % 3) * 0.3, h + 0.2 + n * 0.75, z - 2.3 + (n % 2) * 0.5], [w0 - (n % 2) * 0.4, h + 0.9 + n * 0.9 - (n % 3) * 0.5, z + 1.9 + (n % 3) * 0.4], 0.34, 0.1, deco({ ...oak, tint: [0xd0c8a8, 0xa89c80, 0xc88a68][n % 3], cell: 99 }));
+      if (i % 2) tube(m, Array.from({ length: 11 }, (_, n): P => [w0 - 0.5 + Math.sin((n / 10) * tau) * 0.3, h + 1.6 + Math.cos((n / 10) * tau) * 1.1, z + Math.sin((n / 10) * tau) * 1.1]), 0.1, deco({ ...oak, cell: 99 }), { n: 4, caps: false });
+      else c.tilted(m, w0 - 0.6, h + 0.3, z - 0.4, W, 0.2, 0.3, () => m.box(0, 0, 0, 1.5, 2.8, 0.12, deco({ ...oak, tint: 0x6c9c94, cell: 99 })));
+    });
     // Where it comes from: a grating, with something small stuck in the middle of it.
     for (let i = 0; i < 7; i++) m.bar([-31, 7.9, -9 + i * 2.6], [-31, 17, -9 + i * 2.6], 0.14, iron, 5);
     r.mark('tr-notion-lead', -28.4, 8.1, -2);
@@ -300,8 +342,9 @@ const shapes: Shapes = {
     bubbles(m, r, 24, 0, -4, 9);
     bubbles(m, r, -5, 2.7, -5.4, 8);
     bubbles(m, r, -21, 8, 5, 7);
-    // It has had one tram off its rails, and everything that grows here points the way it runs.
-    tramcar(m, r, 23.4, 0.1, 5.4, { yaw: 0.34, roll: 0.13 });
+    // There was a fifth. It lies where it fell, against the wall; and everything that grows here points the way it runs.
+    c.tilted(m, 24.4, 0.16, 8.4, Math.PI, 0.5, 0, () => leaf(7, 4.4));
+    wound(21, 1.3, 9.6, 1.25);
     for (const [x, h, z] of lee) k.weeds(m, [x + 0.86, h + 6, z - 1.6], [x + 0.86, h + 6, z + 1.6], 4);
     guide(m, [[29.6, 0.9, 2.6], [17, 0.9, -8.4], [4.6, 0.9, -6.6], [-0.4, 3.6, 5.8], [-8.4, 6.3, -7.6], [-17, 8.9, 5.6], [-22.4, 8.9, -8.6]]);
     lee.forEach(([x, h, z], i) => r.mark('eel', x + 3 + (i % 2), h + 4 + i, -z * 0.5, -W));
@@ -309,11 +352,13 @@ const shapes: Shapes = {
     const [a, e] = [-r.w / 2, r.w / 2],
       n = -r.d / 2,
       t = r.d / 2,
-      hole = r.doors['tr-10'].at[0];
-    flood(m, r, y, { box: [a, 0, n, hole - 3, y, t], way: [S, 0, 0] });
-    flood(m, r, y, { box: [hole - 3, 0, n, hole + 3, y, -4], way: [0.4, 0, -S] });
-    flood(m, r, y, { box: [hole - 3, 0, -4, hole + 3, y, t], way: [0.6, 0, -S * 0.6] });
-    flood(m, r, y, { box: [hole + 3, 0, n, e, y, t] });
+      hole = r.doors['tr-10'].at[0],
+      // It runs, so it is clear.
+      clear_ = { color: 0x1c5450, clear: 0.6 };
+    flood(m, r, y, { ...clear_, box: [a, 0, n, hole - 3, y, t], way: [S, 0, 0] });
+    flood(m, r, y, { ...clear_, box: [hole - 3, 0, n, hole + 3, y, -4], way: [0.4, 0, -S] });
+    flood(m, r, y, { ...clear_, box: [hole - 3, 0, -4, hole + 3, y, t], way: [0.6, 0, -S * 0.6] });
+    flood(m, r, y, { ...clear_, box: [hole + 3, 0, n, e, y, t] });
     r.mark('drain', hole, 1.5, n + 2);
   },
 };

@@ -30,7 +30,8 @@ const STEP = 1 / 60;
 /** Owns the loop and the services. Parts of the game talk to each other through the `Game` interface only. */
 export class Loom implements Game {
   scene = new T.Scene();
-  camera = new T.PerspectiveCamera(60, 1, 0.08, 900);
+  /** Sees as far as the land goes: at 900 m, as it was, the Downs were cut off along a ruler. */
+  camera = new T.PerspectiveCamera(60, 1, 0.08, 5200);
   renderer: T.WebGLRenderer;
   time = 0;
   input: Input;

@@ -210,8 +210,19 @@ function demijohn(m: Mason, r: Kit) {
     beam(m, [x + Math.cos(a) * 2.9, 0, z + Math.sin(a) * 2.9], [x + Math.cos(a) * 2.6, LIFT + 0.5, z + Math.sin(a) * 2.6], 0.34, 0.34, { ...timber, tint: 0xa08c94, cell: 99 });
   }
   // Its cork, and what stands on that.
-  turned(m, x, LIFT + 7, z, [[0, 0.8], [0.5, 0.88]], 10, { tex: 'greyfelt', tint: 0xd8a878, cell: 99, solid: 'wood' }, { caps: 'top' });
-  turned(m, x, CORK, z, [[0, 0.22], [0.5, 0.25], [0.64, 0.09], [0.86, 0.1]], 8, { tint: 0xe8d8ff, glow: 0.95, solid: false }, { caps: false });
+  turned(m, x, LIFT + 6.4, z, [[0, 0.8], [0.4, 0.86], [1.1, 0.99]], 10, { tex: 'greyfelt', tint: 0xd8a878, cell: 99, solid: 'wood' });
+  // Blue glass, darker to its foot; light along two of its sides; a cork with string over it.
+  const last: [number, number, number][] = [[0, 0.2, 0], [0.05, 0.24, 0x1c3aa0], [0.2, 0.25, 0x2454d0], [0.36, 0.255, 0x3a86f4], [0.5, 0.24, 0x2c66e0], [0.62, 0.12, 0x2450c0], [0.68, 0.085, 0x4c90e8], [0.8, 0.085, 0x3a78dc], [0.86, 0.115, 0x8cc4f4]];
+  for (let i = 1; i < last.length; i++) turned(m, x, CORK, z, last.slice(i - 1, i + 1).map(([y, d]) => [y, d]), 8, { tint: last[i][2], glow: 0.62, solid: false, cell: 99 }, { caps: false });
+  for (const [a, w] of [[0.5, 0.1], [2.7, 0.07], [4.6, 0.1]])
+    for (const [j, k_] of [[2, 3], [3, 4]]) {
+      const p = (t: number, i: number): P => [x + Math.cos(t) * (last[i][1] + 0.012), CORK + last[i][0], z + Math.sin(t) * (last[i][1] + 0.012)];
+      m.quad(p(a + w * 2, j), p(a, j), p(a, k_), p(a + w * 2, k_), { tint: 0xd8f0ff, glow: 0.9, solid: false, cell: 99 });
+    }
+  turned(m, x, CORK + 0.84, z, [[0, 0.08], [0.1, 0.095]], 7, deco({ tex: 'greyfelt', tint: 0xd8a878 }), { caps: 'top' });
+  tube(m, ring(x, CORK + 0.7, z, 0.1, { n: 8 }), 0.022, deco({ ...bears.rope, tint: 0xe0c8a0 }), { n: 4, caps: false });
+  // One goes round it, hat and all.
+  m.clip(x, CORK, z, 0.72, 1, 0.72);
   r.mark('last', x, CORK, z);
   m.lamp(x, LIFT + 2, z, 0xa8c4ff, 13, 2.4);
   m.lamp(x, CORK + 1, z, 0xc8a8ff, 10, 2);

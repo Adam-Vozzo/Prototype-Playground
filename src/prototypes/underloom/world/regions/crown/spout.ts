@@ -250,6 +250,15 @@ export function gutters(m: Mason, r: Kit) {
   flight(m, [9, 22, 25.6], [9, 28, 33.18], 2, boards, 'r');
   deck(m, -4, 33.2, 11, 35.9, 28, { coat: boards });
   deck(m, -19.9, 30.6, -10.4, 35.86, 28, { coat: boards });
+  // From the hatch round to the gap: short boards laid across, one after the other, and a lamp on either side of where one jumps.
+  const round_ = spline([[-16.7, 28, 35], [-16.4, 28, 33.9], [-14.9, 28, 33.1], [-12.8, 28, 33.4], [-10.9, 28, 33.8]], 12);
+  round_.slice(1).forEach((p, i) => {
+    const o = round_[i];
+    m.at(p[0], p[1], p[2], Math.atan2(p[0] - o[0], p[2] - o[2]), () => m.box(0, 0.005 + (i % 2) * 0.01, 0, 1.5 - (i % 3) * 0.12, 0.05, 0.36, deco({ ...duck, tint: [0xffecc8, 0xf0d8ac, 0xffe4b8][i % 3], cell: 99 }), 'b'));
+  });
+  for (const [x, z] of [[-11, 35.2], [-3.4, 35.2]]) c.lamp(m, r, x, 28, z, { kind: 'post', h: 2, color: k.hue.glow, reach: 8, power: 1.4 });
+  // Set down here, one looks along them, and not straight out over the edge.
+  r.mark('spawn.kr-7', -16.2, 28.02, 33.7, 1.62);
   ring(r, -7.2, 34.4, 33.6);
   m.box(-7.2, 34.4, 33.6, 4, 0.3, 0.4, timber);
   for (const [a, e] of [[[6, 33, 32], [-5.3, 34.6, 33.6]], [[-16.7, 33, 35.6], [-9, 34.6, 33.6]]] as [P, P][]) tube(m, [a, e], 0.07, { tex: 'twist', tint: 0xd8c8a0, solid: false, uv: 0.4 }, { n: 5 });
