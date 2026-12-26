@@ -8,7 +8,7 @@
  *   woven(r, folk)   one crowd, one draw
  *   onWall(r, ...)   a place on the nearest wall in a direction, for a figure to stand
  *   byDoors(r)       two at every door
- *   fronts(r, ...)   houses, as flat as their people
+ *   fronts(r, ...)   houses, as flat as their people; paste(r, ...) the same on any cloth, lying or hanging
  */
 import * as T from 'three';
 import { blind } from '../../../game/blind';
@@ -460,29 +460,43 @@ const street = () =>
   }, 733);
 /** Fronts flat against a wall. `wide`, metres; `n`, which of the six, -1 none in particular. */
 export function fronts(r: Room, list: ({ at: V3; yaw: number; wide?: number; n?: number } | null)[]) {
-  const all = list.filter((f): f is NonNullable<typeof f> => !!f);
+  paste(
+    r,
+    list
+      .filter((f): f is NonNullable<typeof f> => !!f)
+      .map((f, i) => {
+        const w = (f.wide ?? 6) / 2,
+          h = w * 2 * (80 / 64),
+          [c, s] = [Math.cos(f.yaw), Math.sin(f.yaw)];
+        // Under the people, who are 35 mm off the wall.
+        return { n: f.n ?? (i * 5 + 1) % 4, up: [s, 0, c], at: [[-w, 0], [w, 0], [w, h], [-w, h]].map(([x, y]) => new T.Vector3(f.at.x + c * x - s * 0.018, f.at.y + y, f.at.z - s * x - c * 0.018)) };
+      }),
+  );
+}
+/** Houses on anything: the four corners of a piece in the world, from the left of its step round; which of the six; which way it looks; and what part of the house it is. */
+export function paste(r: Room, all: { at: V3[]; n: number; up: number[]; of?: [u0: number, v0: number, u1: number, v1: number] }[]) {
   if (blind || !all.length) return;
   if (!inBook('wovenstreet')) recipe('wovenstreet', street);
   const pos: number[] = [],
     uv: number[] = [],
     col: number[] = [],
     nor: number[] = [],
-    q = new T.Vector3();
-  all.forEach((f, i) => {
-    const w = (f.wide ?? 6) / 2,
-      h = w * 2 * (80 / 64),
-      n = f.n ?? (i * 5 + 1) % 4,
-      [c, s] = [Math.cos(f.yaw), Math.sin(f.yaw)];
-    for (const [x, y] of [[-w, 0], [w, 0], [w, h], [-w, h]]) {
-      // Under the people, who are 35 mm off the wall.
-      pos.push(f.at.x + c * x - s * 0.018, f.at.y + y, f.at.z - s * x - c * 0.018);
-      uv.push((n + (x < 0 ? 0 : 1)) / 6, y ? 1 : 0);
-      nor.push(s, 0, c);
-      r.game.light.at(q.set(f.at.x + c * x * 0.8 + s * 0.5, f.at.y + (y ? h * 0.7 : 1.2), f.at.z - s * x * 0.8 + c * 0.5), tone, key, dir);
-      const k = Math.max(0.35, dir.x * s + dir.z * c);
+    q = new T.Vector3(),
+    mid = new T.Vector3();
+  for (const f of all) {
+    const [u0, v0, u1, v1] = f.of ?? [0, 0, 1, 1];
+    mid.set(0, 0, 0);
+    for (const p of f.at) mid.addScaledVector(p, 0.25);
+    f.at.forEach((p, i) => {
+      pos.push(p.x, p.y, p.z);
+      uv.push((f.n + (i % 3 ? u1 : u0)) / 6, i > 1 ? v1 : v0);
+      nor.push(f.up[0], f.up[1], f.up[2]);
+      q.copy(p).lerp(mid, 0.25);
+      r.game.light.at(q.set(q.x + f.up[0] * 0.5, q.y + f.up[1] * 0.5, q.z + f.up[2] * 0.5), tone, key, dir);
+      const k = Math.max(0.35, dir.x * f.up[0] + dir.y * f.up[1] + dir.z * f.up[2]);
       col.push((tone.r + key.r * k) * 1.5, (tone.g + key.g * k) * 1.5, (tone.b + key.b * k) * 1.5);
-    }
-  });
+    });
+  }
   const geo = new T.BufferGeometry(),
     mat = worldMaterial(texture('wovenstreet' as TextureName), { double: true });
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
