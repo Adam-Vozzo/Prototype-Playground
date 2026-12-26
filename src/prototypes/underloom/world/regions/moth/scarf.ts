@@ -41,21 +41,35 @@ function knitted(m: Mason, rows: P[][], tint: (row: number) => number, glow: num
 export const gully: Shape = (m, r) => {
   outdoors(r);
   const main = track([[0.3, 20, 32.4], [0.3, 20, 26.6], [6.6, 18, 19], [2.4, 16, 10], [-4.6, 14.4, 2], [2.6, 11.4, -5], [8.6, 8, -11.4], [1, 4.6, -16.4], [-7.6, 1.8, -20.4], [-7, 0.2, -26.4], [0.6, 0, -26]], 3),
-    side = track([[-4.6, 14.4, 2], [-8.4, 14, -4.6], [-11.4, 14, -7.7], [-16.4, 14, -7.7]], 2.8),
+    // The lip of a pocket turned inside out: from the second bend over to the other door, and the groove worn down under it.
+    lip = track([[-4.6, 14.4, 2], [-3.5, 14.1, -1.6], [-2.9, 14, -5], [-2.9, 14, -8.8], [-4.8, 14, -11.8], [-8.8, 14, -12.2], [-12, 14, -9.6], [-16.4, 14, -7.7]], 3.6),
+    cut = track([[-4.6, 14.4, 2], [-5.5, 13.5, 0.2], [-7, 11.2, -5.4], [-7.6, 8.2, -11.6], [-8.8, 4.6, -17], [-9, 2, -20.4]], 4),
     pass = track([[6.6, 18, 19], [11.4, 14.6, 10], [12, 10.4, 0], [8.6, 8, -11.4]], 2),
     // The way out east, behind the standing fold.
     out = track([[7.2, 0, -26.4], [12.4, 0, -25], [16.4, 0, -21.7]], 2.6),
     s = swell(r),
-    ways = [main, side, pass, out],
-    ground = once(draped(ways, (x, z) => s(x, z, 8) * 0.8, 2.6)),
-    lies = laid(r, ground, { step: 1.6 });
+    // Half of the groove: it opens as it goes in under.
+    broad = (z: number) => mix(1.2, 2, smooth(0, -5, z)),
+    bare = draped([main, pass, out], (x, z) => s(x, z, 8) * 0.8, 2.6),
+    ground = once((x, z) => {
+      // The cloth is drawn up to the lip on both sides of the groove, and between them there is none.
+      const [on, l, q] = [bare(x, z), lip.at(x, z), cut.at(x, z)],
+        off = main.at(x, z).off,
+        // Under the hem it lies a little lower; in front of the door it is the floor.
+        lies = l.y - 0.3 * smooth(-13.4, -11.6, x),
+        up = mix(on, mix(Math.max(on, lies), lies, smooth(3.4, 2, l.off)), smooth(7.5, 1.9, l.off) * smooth(1.2, 3, off));
+      return mix(up, Math.min(up, q.y), smooth(broad(z) + 1.3, broad(z), q.off) * smooth(1.2, 2.6, off));
+    }),
+    lies = laid(r, ground, { step: 1.2 }),
+    // What one stands on up there.
+    aloft = (x: number, z: number) => { const q = lip.at(x, z); return q.off < 1.8 ? Math.max(q.y, lies(x, z)) : lies(x, z); };
   land(m, r, ground, {
-    step: 1.6,
+    step: 1.2,
     uv: 3,
     dry: true,
     coat: () => ({ tex: WOOL, solid: 'cloth', foot: 0 }),
     soft: (x, z, _y, lean) => {
-      const on = Math.max(smooth(3.6, 1, main.at(x, z).off), 0.7 * smooth(3, 1, Math.min(side.at(x, z).off, out.at(x, z).off))),
+      const on = Math.max(smooth(3.6, 1, main.at(x, z).off), 0.7 * smooth(3, 1, out.at(x, z).off), smooth(4.4, 1.6, lip.at(x, z).off), 0.35 * smooth(2.6, 1, cut.at(x, z).off)),
         lit = smooth(9, 0, Math.abs(x));
       return { tint: blend(blend(blend(DARK, LODEN, 0.4 + 0.6 * lit), MOSS, 0.6 * on + 0.15 * lit), DARK, smooth(0.6, 1.6, lean) * 0.6), glow: 0.03 + 0.07 * on };
     },
@@ -141,6 +155,56 @@ export const gully: Shape = (m, r) => {
     r.mark('breath', x, 0.1, z);
   }
 
+  /* The lip: a hem as thick as somebody is tall, rolled along both edges. It lies on the cloth but for the four metres over the groove. */
+  {
+    const long = lip.pts.filter((p) => p[0] > -13.6),
+      at = (u: number, v: number): P => {
+        const i = Math.max(0, Math.min(long.length - 1.001, u)),
+          [n, t] = [Math.floor(i), i % 1],
+          p = [0, 1, 2].map((k) => mix(long[n][k], long[n + 1][k], t)),
+          [a, b] = [long[Math.max(0, n - 1)], long[Math.min(long.length - 1, n + 2)]],
+          l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1,
+          // Round it: flat on top, a roll at each edge, hollow beneath.
+          A = v * Math.PI * 2,
+          // Beside the mouth of the groove there is less room.
+          half = Math.cos(A) < 0 && p[2] > -6 ? Math.max(0.4, Math.min(1.8, cut.at(p[0], p[2]).off - broad(p[2]) + 0.1)) : 1.8,
+          // And it grows out from under the scarf, not over it.
+          w = half * mix(0.3, 1, smooth(0, 5, i)) * Math.sign(Math.cos(A)) * Math.abs(Math.cos(A)) ** 0.45,
+          h = 0.5 * Math.sign(Math.sin(A)) * Math.abs(Math.sin(A)) ** 0.6,
+          // Both its ends go in under the cloth.
+          dip = 0.5 * Math.max(smooth(3, 0, i), smooth(long.length - 5, long.length - 1, i));
+        return [p[0] - ((b[2] - a[2]) / l) * w, p[1] - 0.5 + h - dip, p[2] + ((b[0] - a[0]) / l) * w];
+      };
+    skin(m, at, long.map((_, i) => i), steps(0, 1, 1 / 14), { tex: WOOL, solid: 'cloth', cell: 99 }, {
+      feel: 0.01,
+      uv: (u, v) => [u / 3, v * 3],
+      tint: (_u, v) => blend(blend(LODEN, MOSS, 0.75), DARK, smooth(0.5, 0.75, v) * smooth(1, 0.75, v)),
+      glow: (_u, v) => 0.1 * smooth(0.6, 0.4, v),
+    });
+    // Whipped over the far edge with the same thread, so that whoever stands underneath knows it again.
+    for (let i = 0; i < long.length - 5; i++)
+      for (const e of [0.2, 0.7])
+        if (long[i][2] < -10.6) tube(m, [0.17, 0.1, 0.03, -0.05, -0.12, -0.2, -0.27].map((v, n): P => {
+          const [p, q] = [at(i + e + n * 0.05, v), at(i + e + n * 0.05, v + 0.5)],
+            l = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+          return [0, 1, 2].map((k) => p[k] + ((p[k] - q[k]) / l) * 0.05) as P;
+        }), () => 0.1, deco({ tex: WOOL, tint: LOUD, uv: 1, glow: 0.3 }), { n: 5 });
+  }
+  /* Two cheeks of the coat's side: one holds the landing up, the other keeps the end of the low way to itself. */
+  for (const [z0, wide, deep] of [[1, 4.6, 6.9], [-15.4, 4, 3.9]])
+    skin(m, (u, v) => {
+      const z = z0 + u * wide,
+        x = -15.7 + deep * Math.max(0, Math.cos((u * Math.PI) / 2)) ** 1.3 * (1 + 0.06 * Math.sin(u * 9 + z0)),
+        foot = Math.max(-0.2, ground(x, z) - 1.4);
+      return [x, mix(foot, high(x) + 0.2, v), z];
+    }, steps(-1, 1, 0.125), [0, 0.12, 0.3, 0.55, 0.8, 1], { tex: WOOL, solid: 'cloth', cell: 99 }, {
+      feel: 0.01,
+      flip: true,
+      uv: (u, v) => [u * 3, v * 6],
+      tint: (u, v) => shade(blend(blend(DARK, LODEN, smooth(0, 0.5, v)), MOSS, smooth(0.4, 1, v) * 0.8), 0.92 + 0.16 * Math.sin(u * 9 + z0)),
+      glow: (_u, v) => 0.03 + 0.14 * smooth(0.3, 1, v),
+    });
+
   /* The scarf. */
   const HALF = 1.25,
     across = steps(-HALF, HALF, 0.25),
@@ -190,11 +254,11 @@ export const gully: Shape = (m, r) => {
     }
   }
   // A thread of it has been pulled out as far as the other door.
-  stitching(m, lies, side.pts.filter((p) => p[0] < -6.4 && p[0] > -14.4), { side: 0, tint: LOUD, wide: 0.3, every: 2, glow: 0.3, hole: 0x0c1c1a });
+  stitching(m, aloft, lip.pts.filter((p) => p[2] < 0.4 && p[0] > -14.4), { side: 0, tint: LOUD, wide: 0.3, every: 2, glow: 0.3, hole: 0x0c1c1a });
 
   /* A real lamp at every door. */
   post(m, r, 3.2, 20, 24, { h: 3 });
-  post(m, r, -11.8, 14, -5, { h: 3 });
+  post(m, r, -8.8, 14, -13.5, { h: 2.5, yaw: Math.PI });
   post(m, r, 13.4, ground(13.4, -24.4), -24.4, { h: 2.6 });
   for (const [x, z] of [[-6, 6], [5, -8], [-3, -17], [-9.6, -24]]) k.mushroom(m, r, x, ground(x, z), z, 1.8, { tint: 0xa8b494 });
   // The day, down through the slit, brighter the further down one looks back from.

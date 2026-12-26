@@ -8,8 +8,9 @@ walker hints `tools/underloom/ways/moth.js`, region check `tools/underloom/check
 
 ## Where it stands
 **The region is closed.** Walked by somebody else (`docs/underloom/score/moth-verdict.md`): five rooms kept, ten mended since, none redone. Nobody has judged the mends.
+- **New shape in the Gully, rough and not judged** (plan: `docs/underloom/shapes/moth.md`, "Where the light goes"): from the second bend a hem (`lip`) carries the thread to the Cup, and the light goes down a groove (`cut`) under it to the bones. The groove is about a metre higher in its middle than the plan says, or the bank hides the light from the hem. Check it with `mothwood.js` parts gully, groove, bottom.
 - Checked at the end: `through.js` both ways through every door (`running+ladder+bias+plumb`), also with `events=%23tinea` (the `#` must be written so, or no event happens); the parts of `mothwood.js` for every room touched; `room.mjs` for all fifteen, also after `#tinea`; her fight, won unhurt by the careful bot; the build.
-- Triangles / draws: Case-Makers 31554 / 14 (0.86 to 1.65 s to make, on a machine that was fully busy; 12% fewer rays than before), Hall 32502 / 9, Tinea 26136 / 7, Shaft 24230 / 10, Market 24556 / 14, Fold 20522 / 13, Gully 18910 / 11, Larder 17686 / 9 (was 25818), Root 12500 / 6, Moon Room 12090 / 5.
+- Triangles / draws: Case-Makers 31554 / 14 (0.86 to 1.65 s to make, on a machine that was fully busy; 12% fewer rays than before), Hall 32502 / 9, Tinea 26136 / 7, Shaft 24230 / 10, Market 24556 / 14, Fold 20522 / 13, Gully 23000 / 11, Larder 17686 / 9 (was 25818), Root 12500 / 6, Moon Room 12090 / 5.
 - **A rolled edge must not stand higher than what one stands on.** The hero was up to the hips in one at the Button Eye. A button there is only sewn on; a flat `m.clip` carries the feet.
 - Tinea's shadow is her own now (`Under` in `bosses/tinea.ts`), not `f.omen`: as wide as what the dive hits, with an edge, not dimmed by dust, and it follows the ground. The dust thins while she dives.
 - Lights that move: `leader` (Hem, and the Gully down to the bones; marks `lead`), `diver` (Root, down to the exit; marks `dive`). Both in `things.ts`.
