@@ -131,9 +131,10 @@ const canyon: Shapes['canyon'] = (m, r) => {
     [x0, x1, z0, z1] = [-w / 2 + 0.6, w / 2 - 0.6, -d / 2 + 0.6, d / 2 - 0.6];
   r.outlook();
   r.daylight();
+  r.mist(0, -1, 0, 78, 49, 48, 0xffd7b9, 0.006);
   // Floor, with a well in it: the Creel, straight down.
   const well = [21, 29, -9, 3];
-  for (const [a, z, p, q] of [[x0, well[0], z0, z1], [well[1], x1, z0, z1], [well[0], well[1], z0, well[2]], [well[0], well[1], well[3], z1]]) m.quad([a, 0, q], [z, 0, q], [z, 0, p], [a, 0, p], { tex: 'plank', tint: 0xc7a7a3, solid: 'wood', cell: 1.8 });
+  for (const [a, z, p, q] of [[x0, well[0], z0, z1], [well[1], x1, z0, z1], [well[0], well[1], z0, well[2]], [well[0], well[1], well[3], z1]]) m.quad([a, 0, q], [z, 0, q], [z, 0, p], [a, 0, p], { tex: 'plank', tint: 0xedd1b7, glow: 0.095, solid: 'wood', cell: 1.8 });
   for (const [p, q] of [[[well[0], well[2]], [well[1], well[2]]], [[well[1], well[3]], [well[0], well[3]]], [[well[0], well[3]], [well[0], well[2]]], [[well[1], well[2]], [well[1], well[3]]]]) {
     // Its sides, and a kerb to lean on.
     m.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], 0.55, q[1]], [p[0], 0.55, p[1]], { ...oak, double: true });
@@ -142,8 +143,8 @@ const canyon: Shapes['canyon'] = (m, r) => {
   for (let x = well[0] + 0.55; x < well[1] - 0.2; x += 0.55) m.box(x, 0.02, (well[2] + well[3]) / 2, 0.08, 0.1, well[3] - well[2], { ...iron, cell: 99 }, 'b');
   for (const z of [-6, -3, 0]) m.box((well[0] + well[1]) / 2, -0.06, z, well[1] - well[0], 0.16, 0.16, deco(iron));
   // The roof ends over the door. The library is open to the valley from here on.
-  side(m, r, 'w', { shelves: [0, 30], coat: { ...panel, tint: 0xb19b9e, cell: 5 } });
-  side(m, r, 'n', { to: 32, piers: false, coat: { ...pages, tint: 0xb8a29f, cell: 4 } });
+  side(m, r, 'w', { shelves: [0, 30], coat: { ...panel, tint: 0xc3a6a0, glow: 0.14, cell: 5 } });
+  side(m, r, 'n', { to: 32, piers: false, coat: { ...pages, tint: 0xe3c6a8, glow: 0.12, cell: 4 } });
   for (const s of ['s', 'e'] as const) side(m, r, s, { to: 2.8, piers: false, coat: pages });
   m.box(-29.5, 42.8, 13.8, 11.9, 0.48, 11.15, oak);
   // The outer faces of the library. Keep a dash on top of the stacks
@@ -211,10 +212,28 @@ const canyon: Shapes['canyon'] = (m, r) => {
   spill(m, 30, 0, 3, 3.4, 7, PI - 0.5, { power: 0.8 });
   board(m, r, cards.canyon, -34.6, 5, 2, PI / 2, 6);
   // Lamps along the way through, so that the great cards are seen from the door.
-  for (const [x, z, yaw] of [[-27, -14.6, 0.6], [-24.5, 1.5, 2], [-6, 5.4, -1.8], [6, -3, 0.4], [18.6, 4.6, -2]]) c.lamp(m, r, x, 0, z, { kind: 'post', h: 3.4, yaw, color: LAMP, reach: 14, power: 1.7, size: 1.3 });
+  for (const [x, z, yaw] of [[-26.4, -13.6, 0.6], [-24.5, 1.5, 2], [-6, 5.4, -1.8], [6, -3, 0.4], [18.6, 4.6, -2]]) c.lamp(m, r, x, 0, z, { kind: 'post', h: 3.4, yaw, color: LAMP, reach: 14, power: 1.7, size: 1.3 });
+  // A packet has slid off the west shelf. Its leaves have spread out
+  // towards the first gate. Pass on either side, or bound across the fold.
+  for (const [x, z, w, h, yaw] of [[-32.7, -1.7, 2.6, 3.6, 0.18], [-29.7, -3.2, 4.6, 2.15, 0.56], [-27.4, -4.1, 3.8, 1.1, 0.38], [-25.4, -5, 3.2, 0.51, 0.17], [-33.9, -15.7, 1.4, 0.66, -0.14]]) {
+    k.stack(m, x, -h * 0.022, z, w, h, 2.08, { yaw, n: 4, lean: 0.26, slip: 0.48, tint: 0xffebca });
+    scraps(m, x - 1, 0, z + 1.6, yaw, 6);
+  }
+  // Light the threshold under the Yard landing, well clear of its ladders.
+  m.box(-31.7, 5.24, -18.5, 0.18, 0.16, 1.66, oak);
+  c.lamp(m, r, -31.7, 5.3, -17.82, { kind: 'hang', drop: 0.95, reach: 13, power: 3.8, size: 1.8, color: WHITE });
+  for (const s of [-1, 1]) {
+    const x = -31.7 + s * 1.87;
+    m.box(x, 0, -19.13, 0.28, 5.3, 0.44, oak, 'bn');
+    m.box(x, 2.24, -18.89, 0.35, 2.98, 0.07, { tex: 'felt', tint: 0x00998e, glow: 0.4, solid: false }, 'n');
+    beam(m, [x, 3.75, -19], [-31.7 + s * 0.6, 5.18, -19], 0.18, 0.18, oak);
+  }
+  m.box(-31.7, 5.16, -19, 4.74, 0.28, 0.65, oak);
+  m.lamp(-27, 5.4, -3.8, 0xffe1b7, 13, 2.8);
+  spill(m, -28.2, 0, -6.9, 3.2, 7.6, PI + 0.37, { power: 0.74 });
   // Draughts through the open leaves carry the offcuts to the shelves.
   for (const [x, z, a, n] of [[-34, -13, -1.3, 14], [-32, -5, 0.6, 13], [-26, -7, -0.47, 9], [-19, 5, 0.32, 12], [-11, 8, 0.2, 9], [2, 4, -0.41, 14], [12, -1, -0.7, 16], [20, 5, -0.32, 14]]) scraps(m, x, 0, z, a, n);
-  k.nook(m, r, -34, 0, -5.1, 'returns', { yaw: 1.2 });
+  k.nook(m, r, -34, 0, -6.2, 'returns', { yaw: 1.2 });
   k.nook(m, r, -29.5, 26, -17, 'returns', { yaw: 0.5 });
   k.nook(m, r, -27, 0, 3, 'returns');
   k.nook(m, r, 22, 0, -12, 'returns');
