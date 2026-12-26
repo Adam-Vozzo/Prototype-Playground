@@ -371,7 +371,6 @@ function make(f: Fight, e: Engine): Body {
         const off = turnTo(f.yaw, Math.atan2(f.hero.pos.x - f.at.x, f.hero.pos.z - f.at.z));
         arm = !ready(0) ? 1 : !ready(1) ? 0 : off > 0.1 ? 0 : off < -0.1 ? 1 : f.rand() < 0.5 ? 0 : 1;
       }
-      if (id === 'draw') game.sound.play('carder.draw', f.at, { gain: 1 });
     },
     lands(id) {
       dirs(f.way);

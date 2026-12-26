@@ -445,6 +445,11 @@ const shapes: Shapes = {
       lampOn(m, r, -7.3, y + 3, side * 5.4, W, { reach: 11, power: 1.2 });
       if (wide) railing(m, [[-7, y, 2.8], [3.2, y, 2.8]], rail);
     }
+    // One comes in from the town at a run, and the cage has no far side. So at that floor there is a rail round it, on a joist from wall to wall.
+    const [gx, gz] = [cx - hole - 0.2, cz + hole + 0.14];
+    beam(m, [gx, 55.84, -7.4], [gx, 55.84, 7.4], 0.22, 0.3, { ...post, foot: 0 });
+    beam(m, [gx, 55.84, gz], [7.4, 55.84, gz], 0.18, 0.3, { ...post, foot: 0 });
+    railing(m, [[gx, 55.98, -2.2], [gx, 55.98, gz], [7.3, 55.98, gz]], { ...rail, h: 1.35 });
     // What the cage runs on, and what lets it down.
     for (const x of [cx - 1.1, cx + 1.1]) m.box(x, lo - 1.4, cz - hole - 0.12, 0.16, 104 - lo + 1.4, 0.16, { tex: 'iron', tint: 0x9a8468, solid: 'metal', cell: 8 }, 'tb');
     for (const z of [cz - 1.2, cz + 1.2]) tie(m, [-7.4, 105.4, z], [7.32, 105.4, z], 0.7);

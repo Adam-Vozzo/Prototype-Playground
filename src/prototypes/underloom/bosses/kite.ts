@@ -16,9 +16,8 @@ import type { Entity, V3 } from '../game/types';
 import { air, calm } from '../look/air';
 import { away, Cord, piece, Rope, Wave } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
-import { model, paint } from './forms';
+import { model, paint, type Clay, type Slow } from './clay';
 import { ball, beak, bow, eyes, feet, glints, keyOf, lids } from './kite-parts';
-import type { Clay, Slow } from './clay';
 import { Under, underMaterial } from './under';
 
 const cloth = (tint: number, more: Coat = {}) => ({ tex: 'stormcloth', tint, cell: 3, solid: false, double: true, ...more }) as const satisfies Coat,
@@ -347,9 +346,7 @@ async function make(f: Fight): Promise<Body> {
       // On the slates or on its back: a ridge is as high as it is from where one stands.
       f.floor = aboard() ? f.hero.pos.y : base;
       if (id === 'pass' || id === 'trail') round = -round;
-      // What it says before it does anything comes from where it is. Only the stoop has a cry to it: a fourth, upwards, and low, for it is large.
-      if (id === 'stoop') game.sound.play('kite.alert', pos, { pitch: 0.62 }), (flapped = false);
-      else game.sound.play('kite.tell', pos);
+      if (id === 'stoop') flapped = false;
     },
     lands(id) {
       if (/^bolt/.test(id)) {

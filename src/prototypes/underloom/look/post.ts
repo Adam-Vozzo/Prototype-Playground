@@ -86,7 +86,8 @@ export function makePost(renderer: T.WebGLRenderer) {
       // Over a kiln: small quick waves that climb, stronger away from the ground.
       if(heat > .01) at.x += (sin(v.y * 90. - now * 5.) + .6 * sin(v.y * 37. - now * 3.1 + v.x * 9.)) * .0015 * heat * smoothstep(.08, .5, v.y);
       vec3 c = texture2D(t, at).rgb;
-      if(under.a > .01) c = mix(c, under.rgb * (.35 + 1.6 * lum(c)), under.a * .68);
+      // Red is danger, and the water doesn't get it: mixed with green it would be pink.
+      if(under.a > .01) c = mix(c, under.rgb * (.35 + 1.6 * lum(c)), under.a * .68 * (1. - .78 * smoothstep(.45, .85, (c.r - max(c.g, c.b)) / max(c.r, .02))));
       c += texture2D(bloom, v).rgb * .62;
       c = out_(c);
       // Lamps fill up towards white instead of running over.

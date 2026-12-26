@@ -1,4 +1,4 @@
-"""Build the Snarl: a knot the size of a cart, two arms of rope, and the loose end it won't let go of. Run after paint.py.
+"""Build the Snarl: a knot the size of a cart, two arms of rope, and the loose end it won't let go of. Run after paint.py, and then bones.mjs, which leaves only the bones.
 
 Joints: Core (the middle of the knot), C0..C6 (its turns, each able to slip off), Crown (K0..K2, three small turns over the hole in the
 top), Heart (the loose end, coiled inside), G0..G7 (the rest of it), A0..A8 and B0..B8 (the arms, 42 cm a joint, straight up in this pose),

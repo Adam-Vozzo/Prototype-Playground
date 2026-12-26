@@ -246,6 +246,10 @@ export class Solids {
     this.movers = this.movers.filter((o) => o !== m);
   }
   tick(dt: number) {
+    // Whoever goes for good while their room is awake takes their back and their string along. They were handed out by the room, but are in use here, and nobody
+    // would find an invisible hill afterwards.
+    if (this.movers.some((m) => m.owner?.gone)) this.movers = this.movers.filter((m) => !m.owner?.gone);
+    for (const b of this.bars) if (b.owner?.gone) this.bars.delete(b);
     for (const m of this.movers) m.tick(dt);
   }
 

@@ -604,7 +604,8 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
       return {
         level: (v) => void (g.level = v),
         pitch: (v) => void (g.pitch = v),
-        stop: () => void (g.stopped = true),
+        // One that nobody hears is over at once: it would hold on to whoever made it, and to their room, for as long as no sound is running.
+        stop: () => void ((g.stopped = true), g.live || loops.delete(g)),
       };
     },
     tension(v) {

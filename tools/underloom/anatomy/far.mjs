@@ -243,6 +243,15 @@ try {
     );
     out = out.filter((t) => !lone.has(t));
     few = few.filter((t) => !lone.has(t));
+    // A rail that lay on legs too short to be a stick (a clothes horse): level, low, and nothing that is drawn within half a metre of it.
+    const solid = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(Float32Array.from(out.flatMap((t) => t.v.flatMap((i) => spots[i]))), 3)),
+      near = out.length ? new MeshBVH(solid) : null,
+      gap = (p, t) => new T.Line3(new T.Vector3(...t.a), new T.Vector3(...t.b)).closestPointToPoint(p, true, new T.Vector3()).distanceTo(p);
+    few = few.filter((t) => {
+      const lie = Math.min(t.a[1], t.b[1]) - y;
+      if (lie < 0.6 || lie > 3 || Math.abs(t.a[1] - t.b[1]) > 0.3) return true;
+      return Array.from({ length: 13 }, (_, i) => new T.Vector3(...t.a).lerp(new T.Vector3(...t.b), i / 12)).some((p) => (near?.closestPointToPoint(p)?.distance ?? 9) < 0.5 || few.some((o) => o !== t && gap(p, o) < 0.5));
+    });
     const used = [...new Set(out.flatMap((t) => t.v))],
       place = new Map(used.map((i, n) => [i, n]));
     // Whole numbers of 5 cm from the room's own point; colour as painted, not as light.
