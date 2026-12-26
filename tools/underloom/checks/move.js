@@ -20,7 +20,7 @@ g.solids.clear();
 const m = new Mason(g.solids, g.light);
 const st = (solid = 'stone') => ({ tex: 'stone', solid, cell: 50 });
 m.box(0, -1, 0, 120, 1, 120, st()); // floor, top at 0
-m.box(-20, 0, 0, 4, 3.4, 4, st()); // ledge just past a jump
+m.box(-20, 0, 0, 4, 2.8, 4, st()); // ledge just past a jump
 m.box(-30, 0, 0, 4, 1.1, 4, st()); // vault
 m.box(-20, 0, 20, 1, 12, 6, st()); // chimney, 2.6 m wide
 m.box(-23.6, 0, 20, 1, 12, 6, st());
@@ -98,7 +98,7 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   let top = 0;
   i.press('jump');
   const air = until(2, () => p.grounded && top > 0.5, () => (top = Math.max(top, p.pos.y)));
-  check('standing jump height, m', top, 2.0, 2.4);
+  check('standing jump height, m', top, 1.7, 1.95);
   check('standing jump airtime, s', air, 0.6, 0.9);
   at(0, 0, 0);
   top = 0;
@@ -118,7 +118,7 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
     stop();
     return d;
   };
-  check('running jump, m', long(false), 4.05, 4.95);
+  check('running jump, m', long(false), 3.7, 4.6);
   check('sprint jump, m', long(true), 6.3, 7.7);
   // Run, brake.
   at(0, 0, -40);
@@ -134,7 +134,7 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
 {
   let late = 0;
   for (let n = 1; n <= 14; n++) {
-    at(-20, 3.4, 0, Math.PI / 2);
+    at(-20, 2.8, 0, Math.PI / 2);
     i.virtual.y = 1;
     until(2, () => !p.grounded);
     g.run((n - 1) / 60);
@@ -213,7 +213,7 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   i.press('jump');
   g.run(0.1);
   until(2, () => p.grounded);
-  check('slide jump, m', flatFrom(c), 7, 10);
+  check('slide jump, m', flatFrom(c), 6.6, 9.6);
 }
 /* ---- walls and ledges ---- */
 {
@@ -231,7 +231,7 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
     right = -right;
   }
   const gains = tops.slice(1).map((y, k) => y - tops[k]);
-  check('wall jump gain, m (smallest)', Math.min(...gains), 1.3, 2.4);
+  check('wall jump gain, m (smallest)', Math.min(...gains), 1.05, 2);
   check('chimney climbed, m', p.pos.y, 8, 99);
   // One wall alone mustn't be a ladder.
   at(18.6, 0, 0, Math.PI / 2);
@@ -260,14 +260,14 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   i.virtual.y = 1;
   tap('jump', 0.3);
   check('climbs an 8 m web and over the top, s', until(4, () => p.grounded && p.pos.y > 7.9), 1.2, 2.5);
-  // Ledge 3.4 m up: only with hands.
+  // Ledge 2.8 m up: only with hands.
   at(-20, 0, 4, Math.PI);
   i.virtual.y = 1;
   g.run(0.12);
   i.press('jump');
   let hung = 0;
-  const t = until(3, () => p.grounded && p.pos.y > 3, () => (hung += p.move === 'ledge' ? 1 / 60 : 0));
-  check('3.4 m ledge: time to stand on top, s', t, 0.4, 1.4);
+  const t = until(3, () => p.grounded && p.pos.y > 2.5, () => (hung += p.move === 'ledge' ? 1 / 60 : 0));
+  check('2.8 m ledge: time to stand on top, s', t, 0.4, 1.4);
   check('of which on the ledge, s', hung, 0.1, 0.6);
   // Hang, and drop.
   at(-20, 0, 2.6, Math.PI);
@@ -276,7 +276,7 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   until(2, () => p.move === 'ledge');
   i.virtual.y = 0;
   g.run(0.5);
-  check('hangs until told: hands above feet, m', p.move === 'ledge' ? 3.4 - p.pos.y : 0, 1.25, 1.45);
+  check('hangs until told: hands above feet, m', p.move === 'ledge' ? 2.8 - p.pos.y : 0, 1, 1.2);
   tap('crouch');
   g.run(0.7);
   check('lets go with crouch', p.pos.y, -0.1, 0.1);
@@ -359,7 +359,7 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   check('lands and stays on a rail', p.move === 'pole' && p.pole.stance === 'stand' ? p.pos.y : 0, 5.95, 6.1);
   tap('crouch');
   g.run(0.6);
-  check('hangs under it', p.move === 'pole' && p.pole.stance === 'hang' ? 6 - p.pos.y : 0, 1.4, 1.6);
+  check('hangs under it', p.move === 'pole' && p.pole.stance === 'hang' ? 6 - p.pos.y : 0, 1.1, 1.3);
   i.virtual.y = 1;
   let turn = 0,
     last = 0;
@@ -814,7 +814,7 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   g.run(2.4);
   stop();
   g.run(0.2);
-  check('and holding jump brings you up', p.move === 'swim' && !p.deep ? 3 - p.pos.y : 9, 0.7, 0.95);
+  check('and holding jump brings you up', p.move === 'swim' && !p.deep ? 3 - p.pos.y : 9, 0.58, 0.78);
   tap('jump', 0.3);
   let top = p.pos.y;
   until(1, () => p.vel.y < 0, () => (top = Math.max(top, p.pos.y)));

@@ -43,7 +43,7 @@ function flight(m: Mason, x: number, y: number, z: number, w: number, n: number,
       deep = i < n - 1 ? RUN + 0.3 : RUN;
     m.box(x, top - t, zz - deep / 2, w, t, deep, white, '', tread);
     m.box(x, top - 0.2, zz + 0.1, w, 0.16, 0.2, { ...tread, tint: c.shade(tread.tint!, 1.25), solid: false }, 'b');
-    if (i) m.clip(x, top - RISE, zz - 0.4, w, RISE - t, 0.3, 'wood');
+    m.clip(x, top - RISE, zz - 0.4, w, RISE - t, 0.3, 'wood');
     runner(m, x, top, zz + 0.24, zz - RUN + 0.24, 0, -1);
     carpet(m, [[x, top - t - 0.03, zz + 0.25], [x, top + 0.05, zz + 0.25]], [1, 0, 0]);
   }

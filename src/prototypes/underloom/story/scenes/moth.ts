@@ -1,7 +1,7 @@
 /** The Thrums and Mothwood: waking up, and getting Farthing home. */
 import type { Loom } from '../../game/game';
 import type { V3 } from '../../game/types';
-import { sizeOf } from '../../ui/prefs';
+import { SIZE } from '../../player/me';
 import type { SceneBook } from '../scenes';
 import { face, guest, over, v, walk } from './parts';
 
@@ -11,7 +11,7 @@ export const moth: SceneBook = {
     when: (n) => !n.is('#snarl'),
     async run(s, b) {
       const hero = b.game.player,
-        k = sizeOf(b.game.save.settings),
+        k = SIZE,
         up = b.has('lookup') ? b.at('lookup') : hero.pos.clone().add(v(0, 14, 0)),
         feet = v(Math.sin(hero.yaw), 0, Math.cos(hero.yaw)),
         // On their back their head is a metre behind where they stood. The picture is what they see: it all, and their own boots.

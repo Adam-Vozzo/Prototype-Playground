@@ -31,7 +31,7 @@ export interface Flight {
   gift: number;
 }
 const LONG = 12.5, // of thread, when there is room under it
-  HAND = 1.2;
+  HAND = 0.96;
 const WEIGHT = 27; // on the line
 /** What pulls in the air: less than anywhere else, up and down alike. */
 const LIGHT_AIR = 20;

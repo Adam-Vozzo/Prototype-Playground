@@ -84,7 +84,7 @@ try {
     if (args.query) for (const [k, v] of new URLSearchParams(args.query)) q.set(k, v);
     const boot = async () => {
       for (let tries = 0; ; tries++) {
-        await page.goto(`${base}#/underloom?${q}`);
+        await page.goto(`${base}#/underloom?${q}`, { timeout: 120000 });
         await page.waitForFunction(() => window.__loom || document.querySelector('.host-status.is-error'), null, { timeout: 60000 });
         if (await page.evaluate(() => !!window.__loom)) break;
         const why = 'failed to start: ' + (await page.textContent('.host-status'));

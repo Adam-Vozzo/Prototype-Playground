@@ -355,8 +355,8 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
     point(at);
     p.pos
       .copy(at)
-      .addScaledVector(cross, Math.sin(pole.turn) * (REACH - 0.7))
-      .addScaledVector(UP, -Math.cos(pole.turn) * (REACH - 0.7) - 0.7);
+      .addScaledVector(cross, Math.sin(pole.turn) * (REACH - 0.56))
+      .addScaledVector(UP, -Math.cos(pole.turn) * (REACH - 0.56) - 0.56);
   }
 
   function climb(dt: number, L: number) {

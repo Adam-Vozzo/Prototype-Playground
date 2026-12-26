@@ -354,7 +354,7 @@ export async function drive(g, T, opts = {}) {
   const waters = () => g.solids.zones.filter((z) => z.kind === 'water' && z.on !== false);
   /** How high it stands just now. Some of it comes and goes. */
   const tide = () => waters().reduce((n, z) => n + z.box.max.y, 0);
-  const SWIM = 0.8;
+  const SWIM = 0.66;
   function flood(nav, wide, x0, z0) {
     const all = waters().filter((z) => wide.intersectsBox(z.box)),
       { cell, nx, nodes, columns } = nav,
@@ -399,8 +399,12 @@ export async function drive(g, T, opts = {}) {
     }
     return out;
   }
+  /** How high a held jump goes, and the highest floor one gets up on from it with the hands, with a little to spare. */
+  const { speed, rise: heavy, fall: drops } = g.tuning.jump,
+    APEX = (speed * speed) / (2 * heavy) + 0.06,
+    TOP = APEX + p.height * 0.555;
   /** Metres a jump carries over a rise (or a drop), running or sprinting. */
-  const span = (rise, pace) => pace * (0.4 + Math.sqrt((2 * Math.max(0.03, 2.25 - rise)) / 54)) - 0.35;
+  const span = (rise, pace) => pace * (speed / heavy + 0.04 + Math.sqrt((2 * Math.max(0.03, APEX - rise)) / drops)) - 0.35;
   const stands = (n) => (!n.deep || p.has('plumb')) && n.head >= 1.5 && !n.hurts && (n.room < 0 || n.room >= 0.3);
   /** Every floor within one jump of a place, up, down or across, that has nothing in between. */
   function leaps(nav, i) {
@@ -425,8 +429,8 @@ export async function drive(g, T, opts = {}) {
             band = Math.round(rise * 2);
           // On the same floor you walk, unless the floor stops here.
           if (n.wet ? m.wet || m.deep || rise > 2.4 : n.deep ? m.wet || rise > 2.4 : m.deep) continue;
-          if (rise > 3 || rise < -30 || seen[band] > 3 || (rise <= 0.42 && !edge && !m.wet) || (rise < -0.5 && across < 0.9) || !stands(m)) continue;
-          const far = span(Math.min(2, rise), 9.3);
+          if (rise > TOP || rise < -30 || seen[band] > 3 || (rise <= 0.42 && !edge && !m.wet) || (rise < -0.5 && across < 0.9) || !stands(m)) continue;
+          const far = span(Math.min(APEX - 0.25, rise), 9.3);
           if (across > far) continue;
           const peak = Math.max(n.y, m.y) + 0.95,
             t = rise > 0.4 ? 0.22 : rise < -1.2 ? 0.75 : 0.5,
@@ -439,7 +443,7 @@ export async function drive(g, T, opts = {}) {
           if (!nav.clear(n.x, n.y + 0.55, n.z, x, peak, z) || !nav.clear(x, peak, z, m.x, m.y + 0.45, m.z)) continue;
           // The first bit of a floor may be too near a wall to stand on: a few of each.
           seen[band] = (seen[band] ?? 0) + 1;
-          const sprint = across > span(Math.min(2, rise), 6);
+          const sprint = across > span(Math.min(APEX - 0.25, rise), 6);
           out.push({ to: id, kind: 'hop', cost: across * 1.5 + Math.abs(rise) * 0.8 + (sprint ? 6 : 2.5), rise, across, sprint });
         }
       }

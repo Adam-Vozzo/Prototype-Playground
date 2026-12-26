@@ -38,7 +38,7 @@ export async function makePlayer(game: Game): Promise<Player> {
   const mid = new T.Vector3();
   const p: Player = {
     ...thing('hero', hero.node, ['player']),
-    radius: 0.28,
+    radius: 0.24,
     height: STAND,
     move: 'air',
     moveTime: 0,

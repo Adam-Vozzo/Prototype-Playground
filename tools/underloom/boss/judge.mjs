@@ -9,7 +9,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-const src = resolve(import.meta.dirname, '../../../src/prototypes/underloom/bosses'),
+const src = resolve(import.meta.dirname, '../../../src/prototypes/underloom/bosses').replaceAll('\\', '/'),
   dir = mkdtempSync(join(tmpdir(), 'judge-')),
   entry = join(dir, 'entry.ts'),
   out = join(dir, 'judge.mjs');

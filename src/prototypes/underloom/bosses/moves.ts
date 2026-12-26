@@ -132,9 +132,9 @@ export interface Legs {
   /** It falls no faster than this. */
   sink?: number;
 }
-const legs: Legs = { run: 6, jump: 12.2, rise: 34, fall: 54, hang: 0.55, dash: 19, dashTime: 0.15, radius: 0.28, height: 1.35, crouch: 0.8 };
+const legs: Legs = { run: 6, jump: 10.9, rise: 34, fall: 54, hang: 0.55, dash: 19, dashTime: 0.15, radius: 0.24, height: 1.08, crouch: 0.64 };
 /** The same on the bottom, in lead soles (player/deep.ts). There is no ducking there: crouching lets go of the lead. */
-export const under: Legs = { ...legs, run: 3.2, jump: 7.4, rise: 9.5, fall: 9.5, hang: 1, sink: 3.6, crouch: 1.35 };
+export const under: Legs = { ...legs, run: 3.2, jump: 7.4, rise: 9.5, fall: 9.5, hang: 1, sink: 3.6, crouch: 1.08 };
 /** Seconds before anybody does anything. */
 const NOTICE = 0.3;
 const H = 1 / 60;

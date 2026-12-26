@@ -843,7 +843,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     if (pushing) way.copy(p.wish).normalize();
     else if (flat(p.vel) > 1) way.copy(p.vel).setY(0).normalize();
     else return false;
-    const f = findLip(way, 0.3, HANG + 0.08);
+    const f = findLip(way, 0.3, HANG + 0.12);
     if (!f || (f.lip.y - p.pos.y < 0.75 && !pushing)) return false;
     take(f);
     return true;
@@ -945,7 +945,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
   /** Deep enough to swim. A swimmer stays one in water that wouldn't yet lift a walker. */
   const inWater = () => {
     const z = g.solids.zone('water', q.copy(p.pos).addScaledVector(UP, 0.55));
-    return z && z.box.max.y - p.pos.y > (p.move === 'swim' ? 0.72 : 1.02) ? z : null;
+    return z && z.box.max.y - p.pos.y > (p.move === 'swim' ? 0.58 : 1.02) ? z : null;
   };
   function enterWater() {
     if (me.since.jump < 0.18) return;
@@ -980,7 +980,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     refresh();
     const surface = deep < 1.25;
     if (surface && wants('jump')) {
-      toss(10.8);
+      toss(9.9);
       i.consume('jump');
       p.vel.x *= 1.25;
       p.vel.z *= 1.25;
@@ -999,7 +999,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
       g.sound.play('splash', p.pos, { gain: 0.35, pitch: 1.3 });
     }
     if (ready() && i.held('dash')) speed *= 1.35;
-    let up = clamp((top - 0.8 - p.pos.y) * 5, -2, 2.6);
+    let up = clamp((top - 0.66 - p.pos.y) * 5, -2, 2.6);
     if (ready() && i.pressed('crouch') && me.knows('plumb')) return parts().deep.sink();
     else if (ready() && i.pressed('crouch') && surface) {
       // Head down, heels up, and back like a cork.
