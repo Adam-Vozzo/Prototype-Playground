@@ -104,6 +104,14 @@ function make(f: Fight): Body {
     wave = new Wave(m, wet),
     blob = piece(m, () => m.lathe(0, 0, 0, [[-0.5, 0], [-0.36, 0.4], [0, 0.55], [0.36, 0.4], [0.5, 0]], 10, wet)),
     splash = piece(m, () => m.poly(Array.from({ length: 14 }, (_, i) => [Math.cos(-i * 0.449) * (i % 2 ? 1 : 1.25), 0, Math.sin(-i * 0.449) * (i % 2 ? 1 : 1.25)] as [number, number, number]), wet)),
+    // Where a sample is going to land. The one thing on this floor that is no dye: a ring of limewash on wet black stone.
+    chalk = piece(m, () => {
+      const star = (r: number, y: number, tint: number, glow: number) => m.poly(Array.from({ length: 14 }, (_, i) => [Math.cos(-i * 0.449) * r * (i % 2 ? 1 : 1.25), y, Math.sin(-i * 0.449) * r * (i % 2 ? 1 : 1.25)] as [number, number, number]), { ...wet, tint, glow });
+      star(1.16, 0, 0x0c0a0e, 0);
+      star(1.02, 0.012, 0xd2dc9c, 0.62);
+      star(0.8, 0.024, 0x1c1a20, 0);
+      star(0.3, 0.036, 0xd2dc9c, 0.62);
+    }),
     mid = new T.Object3D(),
     hold = new T.Vector3(),
     tip = new T.Vector3(),
@@ -294,12 +302,17 @@ function make(f: Fight): Body {
         blob.node.position.lerpVectors(v.copy(f.at).setY(f.floor + 5), f.aim, go).y = f.floor + mix(5, 0.3, go) + Math.sin(go * Math.PI) * 2.4;
         blob.node.scale.setScalar(1 + 0.12 * Math.sin(time * 30));
       }
-      splash.node.visible = id === 'ladle' && (busy || spent);
+      chalk.node.visible = id === 'ladle' && warn;
+      if (chalk.node.visible) {
+        chalk.node.position.copy(f.aim).setY(f.floor + 0.07);
+        chalk.node.scale.set(0.35 + 1.1 * p, 1, 0.35 + 1.1 * p);
+      }
+      splash.node.visible = id === 'ladle' && (blow || spent);
       if (splash.node.visible) {
         splash.node.position.copy(f.aim).setY(f.floor + 0.06);
-        splash.node.scale.setScalar(warn ? 0.35 + 1.1 * p : 1.6 * (spent ? 1 - ease(k) * 0.9 : 1));
+        splash.node.scale.setScalar(1.6 * (spent ? 1 - ease(k) * 0.9 : 1));
       }
-      for (const q of [blob, splash]) q.skin.uniforms.uTint.value.copy(tint.setHex(COLOURS[colour])).multiplyScalar(q === splash && warn ? 0.45 : 1);
+      for (const q of [blob, splash]) q.skin.uniforms.uTint.value.copy(tint.setHex(COLOURS[colour]));
       const ringy = blow && id === 'slop' ? f.move.danger[0] : null;
       if (ringy && ringy.kind === 'ring') wave.set(v.copy(f.at).setY(f.floor), mix(ringy.from, ringy.to, k), ringy.high);
       else wave.hide();
@@ -332,7 +345,7 @@ function make(f: Fight): Body {
       for (const q of pots) (q.back = 0), q.go.set(0, 0, 0), q.pos.copy(q.at);
     },
     dispose() {
-      away(...d.all, blob, splash, ...pots.map((q) => q.can));
+      away(...d.all, blob, splash, chalk, ...pots.map((q) => q.can));
       film.removeFromParent();
       film.geometry.dispose();
       film.material.dispose();
