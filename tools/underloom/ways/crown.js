@@ -154,8 +154,8 @@ export default {
   'crown.arch': { '>kr-3': [(d) => (d.at.y > 5 && d.at.z < 12 ? d.find([d.w.here.p(-5, 0, 20.2)], 'the foot of the stair') : d.at.x > -4 ? d.go([[-5, 0, 17]]) : true), [-5, 0, 20.2], [6.4, 6, 20.2], [9.3, 6, 20.2], 'kr-3'] },
   'crown.field': {
     // With a line: a pull, which can set us down on the spar that carries the ring; step off it towards the lead. With a hat: up on the one, and over to the other.
-    'kr-8>kr-9': [(d) => (d.p.has('catch') ? ring([0.4, 0, 29.4], [5, 8.6, 27], [11, 0, 24.4], true)(d) : d.go([[-9, 0, 24.6], [-1.4, 2.6, 24.6], [12, 2.6, 28.2, 'glide'], [18.4, 0, 28.4]])), 'kr-9'],
-    'kr-9>kr-8': [(d) => (d.p.has('catch') ? ring([10, 0, 25], [5, 8.6, 27], [-1, 0, 29.4])(d) : d.go([[19.4, 0, 28.4], [11.7, 2.6, 28.4], [-1.4, 2.6, 24.8, 'glide'], [-9, 0, 24.6]])), 'kr-8'],
+    'kr-8>kr-9': [(d) => (d.p.has('catch') ? ring([0.4, 0, 29.4], [5, 8.6, 27], [11, 0, 24.4], true)(d).then((ok) => d.go([[12, 0, 24], [18.6, 0, 24.2], [19.2, 0, 30.4], [15.4, 0, 33.6]]).then((e) => ok !== false && e)) : d.go([[-9, 0, 24.6], [-1.4, 2.6, 24.6], [12, 2.6, 28.2, 'glide'], [18.4, 0, 28.4]])), 'kr-9'],
+    'kr-9>kr-8': [(d) => (d.p.has('catch') ? d.go([[15.4, 0, 33.6], [19.2, 0, 30.4], [18.6, 0, 24.2], [12, 0, 24]]).then(() => ring([10, 0, 24.4], [5, 8.6, 27], [-1, 0, 29.4])(d)) : d.go([[19.4, 0, 28.4], [11.7, 2.6, 28.4], [-1.4, 2.6, 24.8, 'glide'], [-9, 0, 24.6]])), 'kr-8'],
   },
   'crown.weathercock': {
     'kr-6>kr-fall': [
