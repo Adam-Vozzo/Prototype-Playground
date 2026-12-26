@@ -6,6 +6,7 @@
 import * as T from 'three';
 import type { Area, Game, V3 } from '../../game/types';
 import type { Mason, P } from '../mason';
+import type { Loom } from '../../game/game';
 import { h, useStyles } from '../../../../lib/dom';
 import { TUNE } from '../../audio/score';
 import { worldMaterial } from '../../look/materials';
@@ -32,6 +33,8 @@ const KEYS = [-12, -12, -7, -7, 0, 0];
 const NEAR = 5.5,
   /** Seconds in the air after which the next good throw is the last, wherever it is. */
   LONG = 105;
+/** As far up as the picture looks past somebody standing, radians. */
+const LOW = -0.42;
 const SAFFRON = new T.Color(0xd8922a),
   RUST = new T.Color(0xb1583a),
   TAIL = 44, // pieces of gathered thread, at most
@@ -71,6 +74,8 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
   const root = start.clone().add(new T.Vector3(0, 0.05, 0));
   y.spawns.start = y.spawns.opening = { pos: start, yaw: Math.atan2(-f.along.x, -f.along.z) };
 
+  // The mouse turns the picture from the first light on, caught or not.
+  game.input.loose = true;
   let phase: 'wait' | 'dark' | 'fly' | 'snip' | 'over' = 'wait',
     at = 0,
     flown = 0,
@@ -269,6 +274,7 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     },
     dispose() {
       game.player.flight?.end();
+      game.input.loose = false;
       dark.remove();
       closed.abort();
       screen.classList.remove('is-opening');
@@ -284,6 +290,9 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
       flight = p.flight!;
     if (flight.throws) flown += dt;
     p.hp = p.hpMax;
+    // Standing, the picture goes wherever it is turned; but under one's own boots there is only needle, and it comes gently up from there again.
+    const { rigging } = g as Loom;
+    if (p.grounded && rigging.pitch < LOW) rigging.pitch += (LOW - rigging.pitch) * Math.min(1, dt * 9);
     g.sound.layer('wind', Math.min(1, 0.2 + p.vel.length() / 32));
     /* bells */
     const chest = a.copy(p.pos).setY(p.pos.y + 0.7),
