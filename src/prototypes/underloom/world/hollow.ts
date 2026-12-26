@@ -374,14 +374,8 @@ export class Hollow {
   }
 
   /** Is it open there, by what has been said so far? Metres to the nearest side, less than 0 in the solid. */
-  open(x: number, y: number, z: number, upto = this.pieces.length) {
-    let s = -99;
-    for (let i = 0; i < upto; i++) {
-      const q = this.pieces[i],
-        f = inside(q, x, y, z);
-      s = q.open ? Math.max(s, f) : Math.min(s, -f);
-    }
-    return s;
+  open(x: number, y: number, z: number) {
+    return sum(this.pieces, x, y, z);
   }
 
   /** A room, a tower, a pit, a bay: an outline from floor to roof. */
@@ -729,23 +723,27 @@ export class Hollow {
   /** Cut everything to what can be seen of it, and hand it to the Mason. */
   done() {
     this.pieces.forEach((q, i) => {
-      const after = this.pieces.slice(i + 1),
+      for (const f of q.faces) {
+        // Most pieces are nowhere near.
+        const lo = [0, 1, 2].map((k) => Math.min(...f.c.map((c) => c.p[k])) - 0.6),
+          hi = [0, 1, 2].map((k) => Math.max(...f.c.map((c) => c.p[k])) + 0.6),
+          by = (o: Piece) => o.lo.every((v, k) => v < hi[k]) && o.hi.every((v, k) => v > lo[k]),
+          before = this.pieces.slice(0, i).filter(by),
+          after = this.pieces.slice(i + 1).filter(by),
+          was = (p: P, n: P, e: number) => sum(before, p[0] + n[0] * e, p[1] + n[1] * e, p[2] + n[2] * e);
         // More than 0: something else has the place. Where two lie in one plane the earlier one is drawn.
-        hidden = (p: P, n: P) => {
-          const e = 0.004,
-            before = this.open(p[0] + n[0] * e, p[1] + n[1] * e, p[2] + n[2] * e, i);
-          let g = q.open ? before : -before;
+        this.cut(f, (p, n) => {
+          const e = 0.004;
+          let g = was(p, n, e) * (q.open ? 1 : -1);
           for (const o of after) {
             const k = o.open ? -e : e;
             g = Math.max(g, inside(o, p[0] + n[0] * k, p[1] + n[1] * k, p[2] + n[2] * k));
           }
           if (g <= 0 || g > LAP) return g;
           // On the edge. Two floors in one plane meet there, anything else goes a little further.
-          if (!q.open) return g - LAP;
-          const by = (k: number) => this.open(p[0] + n[0] * k, p[1] + n[1] * k, p[2] + n[2] * k, i);
-          return by(0.003) > 0 && by(-0.003) < 0 ? g : g - LAP;
-        };
-      for (const f of q.faces) this.cut(f, hidden);
+          return q.open && was(p, n, 0.003) > 0 && was(p, n, -0.003) < 0 ? g : g - LAP;
+        });
+      }
     });
     // What of a band is in the solid nobody sees.
     for (const f of this.loose) this.cut(f, (p) => -this.open(...p) - 0.12);
@@ -911,6 +909,15 @@ function inside(q: Piece, x: number, y: number, z: number) {
   const far = Math.max(q.lo[0] - x, x - q.hi[0], q.lo[1] - y, y - q.hi[1], q.lo[2] - z, z - q.hi[2]);
   return far > 0 ? -far - 0.1 : q.field(x, y, z);
 }
+/** What all of them come to, the later ones over the earlier. */
+function sum(pieces: Piece[], x: number, y: number, z: number) {
+  let s = -99;
+  for (const q of pieces) {
+    const f = inside(q, x, y, z);
+    s = q.open ? Math.max(s, f) : Math.min(s, -f);
+  }
+  return s;
+}
 /** The bulge as it can be built: the same at both ends of the line, and nothing new above or below the wall. */
 function closed(line: Line, wall: Profile, bulge: SpaceOptions['bulge']): Bulge | undefined {
   const [lo, hi] = [wall[0][1], wall[wall.length - 1][1]];
@@ -1072,6 +1079,8 @@ function clipped(c: Face['c'], g: (p: P, n: P) => number): Face['c'][] {
         const m = go((kept ? x : y) * sign);
         return [...follow(a, m, deep + 1), ...follow(m, b, deep + 1)];
       };
+    const whole = (i: number, j: number) =>
+      i >= 0 && j >= 0 && i < nu && j < nv && (!half || (i - j) * half > 0) && at[i][j].g <= 0 && at[i + 1][j].g <= 0 && at[i][j + 1].g <= 0 && at[i + 1][j + 1].g <= 0;
     for (let j = 0; j < nv; j++)
       for (let i = 0; i < nu; i++) {
         if ((i - j) * half < 0) continue;
@@ -1083,7 +1092,10 @@ function clipped(c: Face['c'], g: (p: P, n: P) => number): Face['c'][] {
           if (a.g <= 0) poly.push({ q: a, cut: false });
           if (a.g <= 0 !== b.g <= 0) poly.push({ q: crossing(a, b), cut: a.g <= 0 });
         });
+        const inner = whole(i, j);
         poly.forEach(({ q: a, cut }, k) => {
+          // Between two whole ones there is no line, and most of them are.
+          if (inner && whole(i + [0, 1, 0, -1][k], j + [-1, 0, 1, 0][k])) return;
           const b = poly[(k + 1) % poly.length].q;
           let from = a;
           for (const to of cut ? follow(a, b, 0) : [b]) {
