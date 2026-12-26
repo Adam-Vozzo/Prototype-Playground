@@ -719,8 +719,11 @@ function* open(b: Brush, R: Rooms, of: (id: string) => number) {
     for (let n = 0; n < faces; n++, i += 5) {
       const m = paint(i + 3),
         c = [w[i], w[i + 1], w[i + 2], w[i + 2]],
-        [p, q, s] = c.map((k) => spot(5 + k * 3));
-      b.quad(p, q, s, s, m, null, undefined, soft(m) ? c.map((k) => round.get(k)!.map((v, _, a) => v / (Math.hypot(...a) || 1)) as P3) : undefined);
+        [p, q, s] = c.map((k) => spot(5 + k * 3)),
+        // Cloth seen from both sides is there twice, and its two faces cancel out: a corner that faces nowhere is lit by nothing that is a number, and comes out white. Then it stays flat.
+        ways = soft(m) ? c.map((k) => round.get(k)!) : [],
+        faced = ways.length && ways.every((v) => Math.hypot(...v) > 1e-3);
+      b.quad(p, q, s, s, m, null, undefined, faced ? ways.map((v) => v.map((x) => x / Math.hypot(...v)) as P3) : undefined);
       if (n % 120 === 119) {
         yield;
         b.room = of(id);
