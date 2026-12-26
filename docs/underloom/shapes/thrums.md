@@ -10,7 +10,7 @@ Try the 8 × 5 m gap first. Both sides must draw, including the hunter on its ow
 
 ## Reading the walks
 
-Independent cuts at 2 px/m. Colour outlines the main walked landform and the things shaping it, schematically, across several heights. The dashed box is the stream boundary. The Stair in orange is a reservation for the separate rebuild. The letters join cuts, gold marks the fixed openings. Heights are world y, rounded to the important stops. First glimpses are the intended reads, informed by short entry walks behind the player and the [score](../score/thrums.md). I did not play a continuous progression through these rooms.
+Dashed boxes are streaming limits. Blue-grey is built support, darker where selected upper walks overlap. Orange marks **only the proposed work**, including the separate Stair study. The red walk includes swings and jumps. Letters join independent cuts. Gold pins hold all openings. Heights are world y. [How the outlines were measured](surfaces.md). I took short entry walks behind the player and checked the [score](../score/thrums.md) and solids. The first glimpses describe intended reads. I did not play all the way through.
 
 
 | Room | Decision | Shape | Levels (m) | First glimpse | Hold at face and height |
@@ -19,20 +19,34 @@ Independent cuts at 2 px/m. Colour outlines the main walked landform and the thi
 | 02 Combings | Keep | A broken comb separates three climbs through fleece. | −114 to −102 | A blue ribbon in deep yellow | th-1 W −114 · th-2 S −102 |
 | 03 Dripping Stair | Reshape separately | The giant’s carpet doubles round an open well past the bed. | −102 / −100 / −98 / −68 | Boots sheltering the first landing | th-2 N −102 · th-3 N −68 · th-15 W −98 · th-16 S −100 |
 | 04 Knot Hall | Keep | The narrow way in opens inside a coil big enough to fight in. | −68 to −50 | The floor ring beyond a dark slot | th-3 S −68 · th-4 W −50 |
-| 05 Slipway | Keep | A pointed hull divides the low approach from the downhill dash. | −50 to −18 then −24 | A red prow past the lift | th-4 E −50 · th-5 S −24 |
+| 05 Slipway | Reshape base | Two splayed launching ways narrow the view to the prow before the cage rises. | −50 to −18 then −24 | A red prow past the lift | th-4 E −50 · th-5 S −24 |
 | 06 Toll Road | Keep | The landing under the long beam postpones the horizon until the climb. | −24 to −14 | A hanging rug before the town | th-5 N −24 · th-gate E −14 |
 | 07 Ropewalk | **Keep** | A 4.8 m road winds inside a hemp cylinder around a netted well. | −100 / −78 / −66 / −58 / −26 | The lead point above the ring of light | th-hatch E −100 · th-6 E −78 · th-7 E −58 · th-8 W −100 · th-9 W −66 · th-10 E −26 · th-11 S −100 · th-16 N −100 |
 | 08 Nib Warrens | Join Jaw Run | The eastern bank of the quilt drapes over the first rib. | −78 to −70 | Lamplit burrows in folded cloth | th-6 W −78 · th-12 E −70 |
 | 09 Jaw Run | Join Warrens | A low rib curls up beside the patrol then folds back towards the escape. | −70 / −67.5 lookout / −58 | A string your size among the bones | th-12 W −70 · th-13 S −58 |
-| 10 Fringe | Keep | A lit road gathers the two ways in among long tassels. | −58 to −32 | A white horizon through the ends | dr-road S −32 · th-7 W −58 · th-13 N −58 |
-| 11 Loom Weights | Keep | A procession of clay rings breaks at an empty cord. | −100 / −98 / −110 | Names almost within reach | th-8 E −100 · th-14 N −98 · th-20 E −110 · tr-hole DOWN −110 |
-| 12 Hanging Garden | Keep | A chain of tipping cups loops back to the sill. | −98 and up, back to −98 | One enormous pale cup among poppies | th-14 S −98 · th-15 E −98 |
-| 13 West Fray | Keep | The last sound band of cloth unpicks into diverging strips. | −66 at the three mouths | One light beyond the fray | mo-road W −66 · th-9 E −66 · th-19 S −66 |
-| 14 Snips’ Gallery | Keep | The velvet walk bends past a suspended line of folded scissors. | −26 to −8 | A cream curve across red | cr-thrums N −8 · th-10 W −26 |
+| 10 Fringe | Keep | A rising braid loops back over itself among the tassels. | −58 to −32 | A white horizon through the ends | dr-road S −32 · th-7 W −58 · th-13 N −58 |
+| 11 Loom Weights | Reshape floor | Two shallow arcs of slate sink towards the bare cord. | −100 / −98 / −110 | Names almost within reach | th-8 E −100 · th-14 N −98 · th-20 E −110 · tr-hole DOWN −110 |
+| 12 Hanging Garden | Keep | Eleven cups spiral up inside a round pot above a level lawn. | −98 to −75.35 at last cup foot | One enormous pale cup among poppies | th-14 S −98 · th-15 E −98 |
+| 13 West Fray | Keep | One strip branches south before the last three jumps. | −66 at the three mouths | One light beyond the fray | mo-road W −66 · th-9 E −66 · th-19 S −66 |
+| 14 Snips’ Gallery | Reshape stalls | Two banks slope down to the bleached runner under the sleepers. | −26 to −8 | A cream curve across red | cr-thrums N −8 · th-10 W −26 |
 | 15 Bell Pull | Keep | The short approach runs straight to the pull among the jars. | −66 at the seal | The rug under the tassel | th-19 N −66 |
-| 16 Runoff | Keep | A low culvert turns towards the wax plug. | −146 to −148 | Three stripes at the waterline | dy-14 E −148 · th-18 W −146 |
+| 16 Runoff | Keep | Three dye runs go straight to a plug in the vaulted drain. | −146 to −148 | Three stripes at the waterline | dy-14 E −148 · th-18 W −146 |
 | 17 Long Drop | Keep | Two north lips on the same shaft lead back at different heights. | −100 / −124 / −146 | Lamps dropping out of sight | th-11 N −100 · th-17 N −124 · th-18 E −146 |
-| 18 Drowned Landing | Keep | The stair fans into the pool then doubles back high to the latch. | −124 to −110, pool below | A lamp beside the water | th-17 S −124 · th-20 W −110 · tr-door W −124 |
+| 18 Drowned Landing | Keep | A right-angled quay skirts the submerged stair below the broken flight. | −124 to −110, pool below | A lamp beside the water | th-17 S −124 · th-20 W −110 · tr-door W −124 |
+
+## Where the floor still feels square
+
+Coordinates here are local, in metres about the room centre, east and south positive. Preserve the walked connections even where a corner changes.
+
+- **Slipway.** Above, the cage already sweeps the length of a ship and the dash doubles back at speed. Below, I could walk straight out beside the square end wall. Bring the launch cradle towards me. Raise two timber banks from x 8 to 25, flaring round a 6 m centre lane. Start ankle high at the east ends and reach 1.6 m beside the stocks. Leave the low approach from the northeast and the moving cage at x 26 free. The red bow should hold still between the two banks as the player boards. Do this first after the quilt if testing the opening hour.
+- **Weights.** The bridge already puts clay either side of your head. At the bottom the rings of slate are painted flat. Lift the outer arcs north and south by 1.2 m over 5 m of run. Feather to zero at the east stair, the west bed and the broken ramp north. Keep a flat 4 m radius about the cord (−2, 0.5), the drop at (−6, −2) and the page. Walking towards the one weight that has gone should feel like walking into the dent it left. Check the headroom below every cord.
+- **Gallery.** The cream runner curves but nothing underfoot insists on the curve. Bank the stalls in the west half, from x −17 to 0. Start 3 m off either edge of the runner and rise 1.8 m into the wings. Round the near ends, preserving the bed at (−20, −7). Stop short of the south boxes. On a miss, the player lands on a slope towards the pale walk and can find the first box again. No step from a bank should skip a ring.
+
+## What already changes underfoot
+
+**The first climb.** In the Heap the trench blocks the bright blade until the turn. In Combings the broken teeth split the gold into shelves, the blue ribbon gives a vertical measure. Leave the broad flat inside the Knot. The slot into the fight makes the floor open like a fist, and the coiled walls are real. The Toll Road needs its straight beam. I saw a rug fill the landing before any horizon. The four spools lift the eye over the lip onto a 9 m road, then an angled ramp carries it to town.
+
+**The two edges.** West Fray really does break beneath your feet. After the shelter the dyed strips narrow from 5 m to 3 m, then separate before the last pale edge. In Fringe a 4.6 m braid gains 26 m, crosses above its own beginning and picks up a narrower braid from Jaw Run. Keep the straight first few metres in both so you have time to see the lights or the white. In the Garden the wall itself is thrown china. Its radii at the belly are 13.3 and 15.3 m. The level lawn gives a miss among the cups a kind landing. The Bell Pull’s 9.3 m radius jar wall turns you back towards the round rug. The straight Runoff lets the eye follow three years of colour to a single stopper.
 
 **Keep the long look.** The two nets already do different jobs. Above, a 3.7 × 3 m hatch in the Gallery deck. Below, a 19 m well over drowned lamps. Keep the bob at (8, 28) in plan. The way down still goes south through th-11. Return north 24 m lower at th-17. At the north end of Jaw Run show only the Climb’s moving cord through bars, as in [trial 3](connections.md#four-trials-after-looking-both-ways).
 
