@@ -273,7 +273,10 @@ const shapes: Shapes = {
     for (const x of [-0.8, 6.2, 13.2]) for (const z of [1.2, 4.2, 6.6]) m.box(x, 0, z, 0.26, 34, 0.26, { ...oak, cell: 6 }, 'tb');
     for (const h of [12, 21, 30]) for (const z of [1.2, 6.6]) beam(m, [-0.8, h - 4, z], [13.2, h, z], 0.16, 0.16, { ...oak, solid: false, cell: 6 });
     c.ledge(m, q[0], 29.72, 0.42, 4, 0.25, 0.84, oak);
-    light(m, r, 14.6, 0, -11.8, 4, { reach: 15, power: 2.6 });
+    light(m, r, 14.6, 0, -11.8, 4, { reach: 17, power: 4.4 });
+    // From the door, under the water, the red has to be seen as well.
+    m.lamp(4, 3.4, -8, 0xff7858, 17, 6);
+    m.lamp(-6, 7, -7, 0xff6048, 15, 5);
     light(m, r, 10.4, 0.8, 11.4, 3.4, { reach: 13, power: 2.2 });
     light(m, r, -9, 7.2, 9.6, 3.4, { reach: 20, power: 2.6 });
     c.lamp(m, r, 12.6, 30, 3, { kind: 'post', h: 1.6, color: k.hue.lamp, reach: 13 });
