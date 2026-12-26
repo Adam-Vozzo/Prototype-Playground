@@ -27,6 +27,9 @@ const RIBS = [-31, -24, -15, -7.6, 0, 10, 18, 25, 31],
   /** But one on the south makes room for the door up there. */
   stands = (x: number, s: number) => (s > 0 && x === -7.6 ? -6.3 : x);
 
+/** What lies on the stocks: short enough, and low enough, for the lift to clear its bow. */
+const SHIP = { x: -11, long: 36 };
+
 /** A shuttle on the stocks, `long` from tip to tip along x and `R` half as wide. Gives back where its skin is: `t` along it, `a` round it from its deck's edge at 0. */
 function ship(m: Mason, x: number, y: number, long: number, R: number) {
   const N = 26,
@@ -218,12 +221,18 @@ export function slip(m: Mason, r: ShapeKit) {
       }
       if (x > town - 1) c.beam(m, [x, 30.8, s * 10.8], [x, 33.4, s * 8.4], 0.5, 0.6, prop);
     }
+  // Over the start of the run, two more that only come down as far as the eaves.
+  for (const x of [-28.4, -19.4])
+    for (const s of [-1, 1]) {
+      const pts = [...[27, 29.4, 31.6, 33, 34, 34.5].map((y): P => [x, y, s * lean(y, x)]), [x, 34.86, s * 2.4] as P, [x, s > 0 ? 34.98 : 34.92, 0] as P];
+      for (let i = 1; i < pts.length; i++) c.beam(m, pts[i - 1], c.mixP(pts[i - 1], pts[i], 1.06), 0.5, 0.6 + (i % 2) * 0.1, { ...tar, tint: 0x7a5c5c, solid: false, cell: 3 }, i > 1 ? '' : 'n');
+    }
   // Along them, inside: three stringers a side. What is left of the planking is up in the turn, and the light comes in where it isn't.
   for (const s of [-1, 1]) {
     for (const y of s < 0 ? [12.6, 18.4, 24.4] : [24.4]) m.box(0, y, s * 11.2, 62.6, 0.7, 0.36, { ...tar, solid: false }, 'ew');
     for (const [y, h] of [[29, 1.1], [30.7, 1], [32.2, 0.9], [33.3, 0.8], [34.2, 0.9]])
       for (let i = 0; i < 5; i++) {
-        if (rnd() < 0.42) continue;
+        if (rnd() < 0.42 && i > 1) continue;
         const [a, b] = [stands(RIBS[i], s), stands(RIBS[i + 1], s)],
           [p, q] = [lean(y, 0) + 0.3, lean(y + h, 0) + 0.3];
         const e = [Math.min(b - 0.02, town), a + 0.02];
@@ -237,17 +246,17 @@ export function slip(m: Mason, r: ShapeKit) {
   m.box(town, 33.6, 0, 0.5, 1.8, 22.8, tar, 'ns');
 
   /* What was built here last, and never went out. */
-  const skin = ship(m, -9.5, 8.2, 40, 5),
-    under = (x: number) => skin((x + 9.5) / 40 + 0.5, -Math.PI / 2)[1];
-  for (const s of [-1, 1]) m.box(-9, 0, s * 2.4, 42, 0.5, 0.9, { ...tar, tint: 0x7a5c5c, cell: 3 }, 'b');
-  for (const x of [-25, -18, -11, -4, 3]) {
+  const skin = ship(m, SHIP.x, 7, SHIP.long, 5),
+    under = (x: number) => skin((x - SHIP.x) / SHIP.long + 0.5, -Math.PI / 2)[1];
+  for (const s of [-1, 1]) m.box(-10.5, 0, s * 2.4, 39, 0.5, 0.9, { ...tar, tint: 0x7a5c5c, cell: 3 }, 'b');
+  for (const x of [-24.5, -18, -11.5, -5, 1.5]) {
     m.box(x, 0.5, 0, 1.3, 0.8, 7.4, { ...tar, tint: 0x8a6860 }, 'b');
     // Blocks, crosswise, up to its keel.
     const top = under(x) + 0.12,
       n = Math.max(1, Math.round((top - 1.3) / 0.75));
     for (let i = 0; i < n; i++) m.box(x, 1.3 + ((top - 1.3) * i) / n, 0, i % 2 ? 2 : 1.2, (top - 1.3) / n, i % 2 ? 1.2 : 2.4, { ...spar, tint: i % 2 ? 0xa07a6c : 0xb48a74 }, 'b');
     for (const s of [-1, 1]) {
-      const p = skin((x + 9.5) / 40 + 0.5, s > 0 ? -0.62 : -Math.PI + 0.62);
+      const p = skin((x - SHIP.x) / SHIP.long + 0.5, s > 0 ? -0.62 : -Math.PI + 0.62);
       c.beam(m, [x, 0, p[2] + s * 1.9], [x, p[1], p[2] - s * 0.1], 0.5, 0.5, { ...tar, tint: 0x8a6860, cell: 2 });
       m.box(x, 0, p[2] + s * 1.9, 1, 0.26, 1, { ...prop }, 'b');
     }

@@ -30,6 +30,10 @@ const ACROSS = 98;
 /** The camera stands as far off as the hero is big. */
 const near_ = {} as Tuned['camera'];
 const sized = (c: Tuned['camera'], k: number) => Object.assign(near_, c, { back: c.back * k, up: c.up * k, side: c.side * k, aimBack: c.aimBack * k, aimSide: c.aimSide * k });
+/** Whatever is this wide fills the picture from inside, or stands before the hero in it. */
+const HULK = 1.1,
+  /** How much further down it looks, to see over one. */
+  OVER = [0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84];
 const ROUND = [0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, Math.PI]; // ways to try out of a tight corner
 
 /**
@@ -83,6 +87,11 @@ export function makeCamera(game: Game): Rigging {
     duck = 0, // down where they are, to see under what they went under
     bow = 0, // how far it looks down from there
     stooped = 9, // seconds since they were last bent double
+    hulk: Entity | null = null, // something big, close by
+    over = 0, // looking down over it
+    overs = 9, // seconds since that was needed
+    loom = 0, // right beside something big: a little further off, or it is all there is to see
+    aloft = 0, // it hangs overhead: stand back until it comes down
     time = 0;
 
   /** Slide the pivot from the hero's chest toward where it wants to be, stopping at walls. */
@@ -119,6 +128,36 @@ export function makeCamera(game: Game): Rigging {
         wary = e;
       }
     }
+  }
+  /** The nearest big body. It isn't a wall, so nothing else keeps the picture out of it. */
+  function heed(g: Game) {
+    const p = g.player;
+    let best = 9;
+    hulk = null;
+    for (const e of g.things.all) {
+      if (e.gone || e.asleep || e === p || e.radius < HULK || e.height < 1 || !(e.lockable || e.hit)) continue;
+      const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) - e.radius;
+      if (d < best && Math.abs(e.pos.y - p.pos.y) < 12) (best = d), (hulk = e);
+    }
+  }
+  /** Where the line back from the pivot goes in and out of it, `more` metres outside its skin. Null: it misses. */
+  function through(e: Entity, yaw: number, pitch: number, more: number) {
+    const wide = e.radius + more,
+      high = e.height / 2 + more,
+      d = behind(yaw, pitch, q);
+    spot.copy(pivot).sub(e.pos).setY(pivot.y - e.pos.y - e.height / 2);
+    // Squeezed until it is a ball one metre big.
+    const [ax, ay, az, dx, dy, dz] = [spot.x / wide, spot.y / high, spot.z / wide, d.x / wide, d.y / high, d.z / wide],
+      a = dx * dx + dy * dy + dz * dz,
+      b = ax * dx + ay * dy + az * dz,
+      root = b * b - a * (ax * ax + ay * ay + az * az - 1);
+    return root <= 0 ? null : ([(-b - Math.sqrt(root)) / a, (-b + Math.sqrt(root)) / a] as const);
+  }
+  /** Standing `far` back that way, is it in the hero's light, or round the camera? */
+  function blocked(e: Entity, yaw: number, pitch: number, far: number) {
+    const near = through(e, yaw, pitch, 0),
+      skin = through(e, yaw, pitch, 1.2);
+    return (!!near && near[0] > 0 && near[0] < far) || (!!skin && skin[0] < far && skin[1] > far);
   }
   /** Between the way they are flying and the way on, so that forward is always the way on. */
   function leading(p: Game['player']) {
@@ -187,8 +226,9 @@ export function makeCamera(game: Game): Rigging {
       home = null;
       fall = lock = grip = aim = talk = show = dread = hang = lying = lead = cramped = flung = scale = hold = 0;
       offWall = stooped = 9;
-      duck = 0;
-      wary = paired = round = null;
+      duck = over = aloft = loom = 0;
+      overs = 9;
+      wary = paired = round = hulk = null;
       snug = 1;
       shove.set(0, 0, 0);
       r.update(0, g, 0);
@@ -220,6 +260,7 @@ export function makeCamera(game: Game): Rigging {
       if ((glance -= dt) <= 0) {
         glance = 0.2;
         watch(g);
+        heed(g);
       }
       aim += ((p.aiming ? 1 : 0) - aim) * damp(14, dt);
       lock += ((foe ? 1 : 0) - lock) * damp(6, dt);
@@ -339,6 +380,14 @@ export function makeCamera(game: Game): Rigging {
       /* where it stands */
       back += (c.aimBack - back) * aim;
       if (p.crouch) back *= 0.85;
+      const beside = hulk?.lockable && !hulk.gone && !friend && !p.aiming && !p.seizedBy ? 1 - T.MathUtils.smoothstep(Math.hypot(hulk.pos.x - p.pos.x, hulk.pos.z - p.pos.z) - hulk.radius, 2, 5) : 0;
+      loom += (beside - loom) * damp(1.5, dt);
+      back += 1.6 * size * loom;
+      // Up out of the picture, and coming down again: back, until both of them are in it.
+      const above = hulk?.lockable && !hulk.gone && !friend && !p.aiming && !p.deep && !p.seizedBy ? T.MathUtils.smoothstep(hulk.pos.y - p.pos.y, 2.6, 5) * T.MathUtils.smoothstep(9 - Math.hypot(hulk.pos.x - p.pos.x, hulk.pos.z - p.pos.z), 0, 3) : 0;
+      aloft += (above - aloft) * damp(above > aloft ? 3 : 1.5, dt);
+      back += (Math.max(back, 11 * size) - back) * aloft;
+      pitch += (Math.min(pitch, 0.1) - pitch) * aloft;
       back *= (1 + hang * 0.18 + flung * 0.34) * (1 - dread * 0.12);
       const near = Math.max(lock, talk);
       side += ((c.side + (c.aimSide - c.side) * aim + 0.35 * dread) * (near > 0.3 ? flank : 1) - side) * damp(near > 0.3 ? 5 : 12, dt);
@@ -372,6 +421,23 @@ export function makeCamera(game: Game): Rigging {
       reachOut(look.copy(pivot).addScaledVector(right, (side + lead) * (1 - show)));
       snug += ((aim > 0.5 ? 1 : doorway(g, back)) - snug) * (dt ? damp(3, dt) : 1);
       back *= snug;
+      /* something big between the two of them, or round the camera: look over it */
+      if (hulk?.gone) hulk = null;
+      const barred = !!hulk && !friend && aim < 0.5;
+      let need = 0;
+      if (barred && blocked(hulk!, r.yaw, pitch, Math.min(back, room(r.yaw, pitch, back)))) {
+        const clear = OVER.find((o) => !blocked(hulk!, r.yaw, pitch + o, Math.min(back, room(r.yaw, pitch + o, back))));
+        need = clear ?? 0.56;
+      }
+      // And round, until it is the other side of the hero; unless somebody has a hand on the picture.
+      if (barred && !hand && idle > 0.5 && !foe && loom > 0.2) {
+        const off = turnTo(r.yaw, Math.atan2(p.pos.x - hulk!.pos.x, p.pos.z - hulk!.pos.z));
+        r.yaw -= (off < 0 ? -1 : 1) * clamp((2.5 - Math.abs(off)) * 1.5, 0, 1) * (need ? 2.2 : 1.3) * loom * dt;
+      }
+      overs = need > over - 0.02 && need ? 0 : overs + dt;
+      if (need > over || overs > 0.5) over += (need - over) * damp(need > over ? 9 : 2, dt);
+      pitch = Math.min(1.35, pitch + over);
+      behind(r.yaw, pitch, dir);
       let free = g.solids.sweep(pivot, dir, back, BALL);
       // It stays out of water the hero isn't in.
       const pool = dir.y < 0 ? g.solids.zone('water', spot.copy(pivot).addScaledVector(dir, free)) : null;
@@ -385,6 +451,9 @@ export function makeCamera(game: Game): Rigging {
         out += dt;
         if (out > 0.12) boom += (free - boom) * damp(3.2 + aim * 8, dt);
       }
+      // Whatever happens, never inside it.
+      const skin = barred ? through(hulk!, r.yaw, pitch, 0.4) : null;
+      if (skin && skin[0] < boom && skin[1] > boom) boom = skin[0] > 1.6 || g.solids.sweep(pivot, dir, skin[1], BALL) < skin[1] - 0.01 ? Math.max(0.6, skin[0]) : skin[1];
       // Only while they stand still, since turning the picture turns the way they are walking.
       const still = p.move === 'ground' && speed < 0.5 && Math.hypot(i.move.x, i.move.y) < 0.1 && !foe && !friend && !p.aiming;
       cramped = still && !hand && boom < 1.6 && back > 1.8 && idle > 0.6 ? cramped + dt : 0;
@@ -399,6 +468,17 @@ export function makeCamera(game: Game): Rigging {
       if (dread > 0.01 && !hand) frameBoth(g, 0.5, dread * 0.45, 0);
       if (lock > 0.01 && !(hand && p.seizedBy)) frameBoth(g, 0.5 + 0.5 * (1 - T.MathUtils.smoothstep(boom, 0.8, 2)), lock, 0);
       if (talk > 0.01) frameBoth(g, 0.62, talk, 0.17);
+      if (aloft > 0.01 && hulk) {
+        // Halfway between their boots and the top of it, but never so high that they drop out below.
+        const tall = (y: number, to: T.Vector3) => Math.atan2(y - g.camera.position.y, Math.max(1, Math.hypot(to.x - g.camera.position.x, to.z - g.camera.position.z))),
+          boots = tall(p.pos.y, p.pos),
+          half = T.MathUtils.degToRad(g.camera.fov) / 2,
+          want = Math.min((boots + tall(hulk.pos.y + hulk.height, hulk.pos)) / 2, boots + half - 0.1),
+          now = Math.asin(clamp(gaze.y, -1, 1)),
+          e = now + (Math.max(now, want) - now) * aloft,
+          f = Math.cos(e) / Math.max(1e-3, Math.hypot(gaze.x, gaze.z));
+        gaze.set(gaze.x * f, Math.sin(e), gaze.z * f);
+      }
       gaze.y -= (lying * 0.9) / Math.max(1, boom);
 
       /* a blow shoves it, then it shivers */

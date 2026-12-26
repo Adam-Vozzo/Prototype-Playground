@@ -4,7 +4,7 @@ import type { V3 } from '../../../game/types';
 import { shaft } from '../../../look/glow';
 import { falling } from '../../../look/weather';
 import { SUN, SUN_LATER } from '../../../look/sun';
-import type { Mark, P3, Room } from '../../types';
+import type { Mark, P3, Ride, Room } from '../../types';
 import { c, k, type Coat } from './bits';
 import { SIGNAL } from './knot';
 
@@ -305,20 +305,38 @@ export function sunlit(r: Room) {
   }
 }
 
-/** On the last of the way up, once: the picture comes round to `to` with whoever is climbing, so that the top is reached looking at it. A hand on the camera has the say. */
-export function outlook(r: Room, from: P3, to: P3, near: number) {
+/** On the last of the way up, once: the picture comes round to `to` with whoever is climbing, so that the top is reached looking at it. A hand on the camera has the say; with `shy`, a hand on the mouse is enough. */
+export function outlook(r: Room, from: P3, to: P3, near: number, shy = false) {
   const { game: g } = r,
     [a, b] = [r.p(...from), r.p(...to)];
   if (r.is('outlook')) return;
   let own = 0;
   r.every((dt) => {
-    if (r.is('outlook') || g.player.pos.distanceTo(a) > near || g.player.pos.y < a.y - 3.2) return;
+    if (r.is('outlook') || (shy && g.input.device === 'keys' && g.input.locked) || g.player.pos.distanceTo(a) > near || g.player.pos.y < a.y - 3.2) return;
     own = g.input.look.x || g.input.look.y ? 0.7 : own - dt;
     const p = g.player.pos,
       d = Math.atan2(b.x - p.x, b.z - p.z) - g.rigging.yaw,
       left = Math.atan2(Math.sin(d), Math.cos(d));
     if (Math.abs(left) < 0.06) return void r.set('outlook');
     if (own <= 0) g.rigging.yaw += Math.sign(left) * Math.min(Math.abs(left) * 2.6, 1.7) * dt;
+  });
+}
+
+/** While `ride` takes the hero along, the picture comes round to where it is going. Once they turn it themselves it is theirs, until the next time. */
+export function ahead(r: Room, ride: Ride) {
+  const { game: g } = r;
+  let theirs = false;
+  r.every((dt) => {
+    if (!ride.moving || !ride.aboard(g.player.pos)) return void (theirs = false);
+    if (g.input.look.x || g.input.look.y) theirs = true;
+    if (theirs) return;
+    const [a, b] = [ride.spots[ride.stop], ride.spots[ride.goal]],
+      // A little off the line, so that what it hangs from isn't in the way.
+      d = Math.atan2(b.x - a.x, b.z - a.z) + 0.17 - g.rigging.yaw,
+      left = Math.atan2(Math.sin(d), Math.cos(d));
+    g.rigging.yaw += Math.sign(left) * Math.min(Math.abs(left) * 1.6, 1.1) * dt;
+    // Level: what there is to see is up there.
+    g.rigging.pitch += (0.02 - g.rigging.pitch) * (1 - Math.exp(-dt));
   });
 }
 

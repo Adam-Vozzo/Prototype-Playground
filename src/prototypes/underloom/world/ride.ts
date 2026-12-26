@@ -33,6 +33,7 @@ export function makeRide(r: Host, o: RideOptions): Ride {
   const { game, m } = r,
     [w, d] = o.size,
     top = o.speed ?? 5,
+    pull = o.pull ?? PULL,
     key = 'ride:' + o.id,
     stops = o.stops.map((s): P3 => (Array.isArray(s) ? s : [o.at[0], o.at[1] + s, o.at[2]])),
     spots = stops.map((s) => r.p(...s)),
@@ -118,7 +119,7 @@ export function makeRide(r: Host, o: RideOptions): Ride {
       } else {
         held = 0;
         // As fast as can still be stopped in what is left.
-        pace = Math.min(top, pace + PULL * dt, Math.sqrt(2 * PULL * left) + 0.02);
+        pace = Math.min(top, pace + pull * dt, Math.sqrt(2 * pull * left) + 0.02);
         const go = Math.min(left, pace * dt);
         at.addScaledVector(way, go);
         if (left - go < 2e-3) {
@@ -172,17 +173,17 @@ export function makeRide(r: Host, o: RideOptions): Ride {
             radius: 2,
             ready,
             use: () => {
-              pull = 1;
+              tug = 1;
               use();
             },
           },
           update(dt: number) {
-            pull = Math.max(0, pull - dt * 1.6);
-            part.node.rotation.z = -pull * 0.5;
+            tug = Math.max(0, tug - dt * 1.6);
+            part.node.rotation.z = -tug * 0.5;
             part.skin.light(game.light, v.copy(e.pos).setY(e.pos.y + 1), dt);
           },
         };
-      let pull = 0;
+      let tug = 0;
       return r.add(e);
     };
     const [lx, lz] = o.lever ?? [w / 2 - 0.35, 0],

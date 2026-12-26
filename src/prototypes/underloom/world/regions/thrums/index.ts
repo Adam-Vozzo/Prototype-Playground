@@ -9,7 +9,7 @@ import { cup } from './hub';
 import { lintWall } from './lintwall';
 import { tail, TIED } from './comb';
 import { CLOCK, NET, sagged } from './well';
-import { beam, boards, boot, calls, cups, daylit, dusty, local, loosen, motes, outlook, pendulum, sunlit, swing, thud } from './things';
+import { ahead, beam, boards, boot, calls, cups, daylit, dusty, local, loosen, motes, outlook, pendulum, sunlit, swing, thud } from './things';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
@@ -110,12 +110,13 @@ const lives: Lives = {
     r.m.place(pane, -3, 7, 11.75);
     pane.node.visible = false;
     const [a, b] = r.marks('cage').map((q) => local(r, q));
-    r.ride({
+    const cage = r.ride({
       id: 'cage',
       at: a,
       size: [3.2, 3.2],
       stops: [a, b],
-      speed: 6,
+      speed: 9,
+      pull: 2.4,
       lever: [1.2, 1.2],
       calls: [[28.6, 0, 3.4], [-30.4, 32, 3.4]],
       names: ['Go down', 'Go up'],
@@ -125,20 +126,21 @@ const lives: Lives = {
           iron: Coat = { tex: 'roving', tint: 0x6a5460, solid: false },
           strut: Coat = { tex: 'plank', tint: 0xc4927c, solid: false };
         m.box(0, -0.25, 0, 3.2, 0.25, 3.2, wood);
-        // The sling goes under the floor. A single yoke straddles the running cable.
+        // The sling goes under the floor. One post a side and thin stays, so that whoever rides is seen from all round.
         for (const s of [-1, 1]) {
           m.box(0, -0.37, s * 1.42, 3.3, 0.18, 0.28, iron);
-          m.box(0, 2.03, s * 1.42, 3.22, 0.22, 0.25, strut);
-          for (const t of [-1, 1]) {
-            m.box(t * 1.44, -0.18, s * 1.42, 0.24, 2.28, 0.24, strut);
-            m.box(t * 1.44, -0.17, s * 1.42, 0.3, 0.53, 0.3, iron);
-            m.bar([t * 1.44, 2.15, s * 1.42], [0, 2.68, 0], 0.115, iron, 6);
-          }
+          m.box(0, -0.18, s * 1.5, 0.2, 2.3, 0.16, strut);
+          m.box(0, -0.17, s * 1.5, 0.3, 0.42, 0.24, iron);
+          m.bar([0, 2.08, s * 1.5], [0, 2.68, 0], 0.1, iron, 6);
+          for (const t of [-1, 1]) m.bar([t * 1.5, -0.1, s * 1.46], [0, 2.05, s * 1.5], 0.035, iron, 5);
         }
         m.bar([-0.51, 3.01, 0], [0.51, 2.39, 0], 0.23, iron, 8);
         m.bar([0, 2.68, -0.32], [0, 2.68, 0.32], 0.18, strut, 8);
       },
     });
+    ahead(r, cage);
+    // On the turn at the east end: round to the way back, before they run it.
+    outlook(r, [10.4, 28.3, 1], [-9.6, 27.5, 6.6], 5, true);
     const [end, more] = r.marks('lintwall');
     lintWall(r, 'end', end, 5, 3.6);
     lintWall(r, 'more', more, 5, 3.6);
