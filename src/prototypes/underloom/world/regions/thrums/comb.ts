@@ -17,7 +17,7 @@ const horn: Coat = { tex: 'roving', tint: 0xd8a06a, solid: 'wood', cell: 99, glo
 
 type Ring = [y: number, w: number, d: number, x?: number, z?: number];
 /** A stack of outlines pulled up along y: `w` and `d` across, `p` 2 for an oval up to about 8 for nearly a box. Its paint goes round it. */
-export function loft(m: Mason, rings: Ring[], coat: Coat, o: { p?: number; n?: number; cap?: Coat | false; foot?: boolean; along?: boolean; wob?: number; wave?: number; /** Round to the eye, not in facets. */ soft?: boolean; /** Its points as far from each other on a flat side as at a corner. */ even?: boolean; /** Its colour by ring, 0 the first and 1 the last. */ look?: (t: number, i: number) => number } = {}) {
+export function loft(m: Mason, rings: Ring[], coat: Coat, o: { p?: number; n?: number; cap?: Coat | false; /** With no cap: one flat piece over the hole. */ plug?: Coat; foot?: boolean; along?: boolean; wob?: number; wave?: number; /** Round to the eye, not in facets. */ soft?: boolean; /** Its points as far from each other on a flat side as at a corner. */ even?: boolean; /** Its colour by ring, 0 the first and 1 the last. */ look?: (t: number, i: number) => number } = {}) {
   const [p, n] = [o.p ?? 4, o.n ?? 16],
     size = coat.uv ?? 3,
     around = (v: number, w: number) => (o.even ? v / (Math.abs(v) ** p + Math.abs(w) ** p) ** (1 / p) : Math.sign(v) * Math.abs(v) ** (2 / p)),
@@ -57,6 +57,7 @@ export function loft(m: Mason, rings: Ring[], coat: Coat, o: { p?: number; n?: n
       m.quad(g, e, mid, mid, lid, [flat(g), flat(e), flat(mid), flat(mid)]);
     }
   }
+  if (o.plug) m.poly(Array.from({ length: n }, (_, i) => at(top, i)), o.plug);
   if (o.foot) m.poly(Array.from({ length: n }, (_, i) => at(rings[0], n - i)), coat);
 }
 /** Work along a line instead: y runs from a to b, z is up as far as it can be. */
@@ -69,17 +70,50 @@ function along(m: Mason, a: P, b: P, build: (long: number) => void) {
     z = x.clone().cross(y);
   m.with(new Matrix4().makeBasis(x, y, z).setPosition(...a), () => build(long));
 }
+/** Horn, as it is when one looks into it: honey, with clouds in it nearly as dark as treacle. */
+const cloud = (x: number, y: number, z: number, k = 1): number => {
+  const v = Math.sin(x * 1.1 + z * 0.8 + y * 0.35 + 1) * Math.sin(y * 0.62 - x * 0.5 + z * 0.3) + 0.55 * Math.sin(y * 1.45 + z * 1.2 + x * 2.1);
+  return c.shade(blend(blend(0xe0a468, 0x84442c, smooth(0.2, 1.05, v) * 0.75), 0xffd48c, smooth(0.25, 1.2, -v) * 0.6), k);
+};
 /** A tooth: `w` by `h` where it grows, thinner to its end, which is round. `kept` less than 1 when it has been broken off. */
 function tooth(m: Mason, a: P, b: P, w: number, h: number, coat: Coat, kept = 1) {
   along(m, a, b, (long) => {
-    const n = Math.max(2, Math.round((long * kept) / 2.2)),
+    const n = Math.max(2, Math.round((long * kept) / 1.5)),
       rings = Array.from({ length: n + 1 }, (_, i): Ring => {
         const t = (i / n) * kept;
         return [t * long, w * (1 - t * 0.5), h * (1 - t * 0.62)];
       });
     if (kept === 1) rings.push([long + 0.25, w * 0.36, h * 0.24], [long + 0.4, w * 0.12, h * 0.08]);
-    loft(m, rings, coat, { p: 5, n: 12 });
+    const [ux, uy, uz] = [0, 1, 2].map((q) => (b[q] - a[q]) / long),
+      stops = rings.length - 1;
+    loft(m, rings, coat, {
+      p: 5, n: 12,
+      look: (t, i) => {
+        const l = rings[Math.round(t * stops)][0],
+          side = Math.floor(i / 3) * 1.7;
+        // Its corners are worn pale, and where it grows out of the back dirt has stayed.
+        return cloud(a[0] + ux * l + side * 0.5, a[1] + uy * l + side, a[2] + uz * l, (i % 3 === 1 ? 1.2 : 0.96) * (l < 0.8 ? 0.72 : 1));
+      },
+    });
   });
+}
+/** Where a tooth of the standing half broke off: what stood up along its back edge when it went, and a crack down its face. One stands before it. */
+function splinters(m: Mason, x: number, y: number, z: number, seed: number) {
+  const n = 5;
+  for (let i = 0; i < n; i++) {
+    const [p, q] = [-0.7 + (i * 1.4) / n, -0.7 + ((i + 1) * 1.4) / n],
+      h = 0.14 + Math.abs(Math.sin(seed * 3.1 + i * 2.3)) * 0.42,
+      tip: P = [x + p + (q - p) * (0.3 + 0.4 * Math.abs(Math.sin(i + seed))), y + h, z - 0.92],
+      [a, b, e]: P[] = [[x + p, y - 0.02, z - 0.7], [x + q, y - 0.02, z - 0.7], [x + (p + q) / 2, y - 0.1, z - 1.02]],
+      g: Coat = { ...horn, tint: 0xffe0a8, solid: false };
+    m.tri(a, b, tip, g);
+    m.tri(b, e, tip, { ...g, tint: 0xc88850 });
+    m.tri(e, a, tip, { ...g, tint: 0xd89c60 });
+  }
+  for (const f of [1, -1]) {
+    const at = (t: number, w: number): P => [x + Math.sin(t * 5 + seed) * 0.14 + 0.2 * Math.sin(seed * 2.2) + w * f, y - 0.1 - t * Math.min(1.5, y - 0.6), z + f * 1.106];
+    for (let i = 0; i < 4; i++) m.quad(at((i + 1) / 4, -0.045 * (1 - (i + 1) / 4)), at((i + 1) / 4, 0.045 * (1 - (i + 1) / 4)), at(i / 4, 0.045 * (1 - i / 4)), at(i / 4, -0.045 * (1 - i / 4)), { tex: 'plain', tint: 0x5c2c20, solid: false, cell: 99 });
+  }
 }
 /** A roll of combed wool: fat, slumped where it lies, wound up from one edge, so that its ends are a spiral. */
 function roll(m: Mason, a: P, b: P, R: number, tint: number, o: { ends?: string; solid?: false; sag?: number; glow?: number; /** Tied round with cord here and there, 0..1 along it, and pinched by it. */ tied?: number[]; /** What was laid in with it, in broad stripes. */ other?: number } = {}) {
@@ -144,9 +178,10 @@ function batts(m: Mason, x: number, y: number, z: number, w: number, h: number, 
       out = [-0.7, -0.2, 0.1, 0.02, -0.26, 0.02, 0.08, -0.2, -0.7],
       off = rnd() * 9;
     loft(m, at.map((t, j) => ring(t, out[j])), coat, {
-      p: 5, n: o.n ?? 64, wob: 0.022, wave: H * 0.09, along: true, soft: true, even: true, foot: under,
-      // What lies under another has its top there.
+      p: 5, n: o.n ?? 64, wob: 0.022, wave: H * 0.09, along: true, soft: true, even: true, foot: under || i > 0,
+      // What lies under another shows no more of its top than a line.
       cap: top ? undefined : false,
+      plug: top ? undefined : { ...coat, tint: crease },
       look: (t, i) => {
         const j = Math.round(t * 8),
           a = ((i + 0.5) / (o.n ?? 64)) * TAU,
@@ -332,13 +367,21 @@ export function combed(m: Mason, r: ShapeKit) {
     }
 
   /* The half that stands. */
-  m.box(0, 0, -5, 26.8, 0.5, 2.6, { ...horn, cell: 2 }, 'bew');
+  for (let i = 0; i < 18; i++) {
+    const [p, q] = [-13.4 + (i * 26.8) / 18, -13.4 + ((i + 1) * 26.8) / 18],
+      back: [number, number][] = [[0, -3.7], [0.36, -3.7], [0.5, -3.86], [0.5, -6.14], [0.36, -6.3], [0, -6.3]];
+    for (let j = 1; j < back.length; j++) {
+      const [[y, z], [Y, Z]] = [back[j - 1], back[j]],
+        k = j === 2 || j === 4 ? 1.2 : 1;
+      m.quad([p, y, z], [q, y, z], [q, Y, Z], [p, Y, Z], { ...horn, cell: 3 }, undefined, { tint: [cloud(p, y, z, k), cloud(q, y, z, k), cloud(q, Y, Z, k), cloud(p, Y, Z, k)] });
+    }
+  }
   const stubs = [1.1, 2.3, 3.6, 4.9, 4.9, 1.4];
   for (let i = 0; i < 14; i++) {
     const x = -12.4 + i * 1.9;
-    if (i < 6) loft(m, [[0.4, 1.74, 2.2, x, -5], [stubs[i] - 0.12, 1.74, 2.2, x, -5], [stubs[i], 1.6, 2.05, x, -5]], { ...horn, tint: c.shade(horn.tint!, 1.12) }, { p: 7, n: 16 });
+    if (i < 6) loft(m, [[0.4, 1.74, 2.2, x, -5], [stubs[i] - 0.12, 1.74, 2.2, x, -5], [stubs[i], 1.6, 2.05, x, -5]], horn, { p: 7, n: 16, cap: { ...horn, tint: 0xffd8a0 }, look: (t, j) => cloud(x + Math.floor(j / 4) * 1.3, t * stubs[i], -5 + j * 0.1, (j % 4 === 1 || j % 4 === 2 ? 1.12 : 0.96) * (t === 0 ? 0.7 : t === 1 ? 1.25 : 1)) }), splinters(m, x, stubs[i], -5, i);
     // The last one is what the other half came down on.
-    else if (i === 13) loft(m, [[0.4, 1.4, 1.5, x, -5], [12.15, 1.1, 1.1, x, -5]], horn, { p: 5, n: 12 });
+    else if (i === 13) tooth(m, [x, 0.4, -5], [x, 23, -5], 1.4, 1.5, horn, 0.52);
     else tooth(m, [x, 0.4, -5], [x + Math.sin(i * 2.1) * 0.25, 19.5 + Math.sin(i) * 0.8, -5], 1.4, 1.5, horn);
   }
   /* The half that fell: its back along the east, its teeth out over the room. */
@@ -350,9 +393,19 @@ export function combed(m: Mason, r: ShapeKit) {
     sec.forEach(([x, y], i) => {
       const [X, Y] = sec[(i + 1) % sec.length],
         v = u + Math.hypot(X - x, Y - y) / 2;
-      m.quad([spine + x, y, e], [spine + X, Y, e], [spine + X, Y, z], [spine + x, y, z], { ...horn, tint: c.shade(horn.tint!, 1.05) }, [[e / 2, u], [e / 2, v], [z / 2, v], [z / 2, u]]);
+      m.quad([spine + x, y, e], [spine + X, Y, e], [spine + X, Y, z], [spine + x, y, z], horn, [[e / 2, u], [e / 2, v], [z / 2, v], [z / 2, u]], { tint: [cloud(x, y, e, i % 2 ? 1 : 1.16), cloud(X, Y, e, i % 2 ? 1 : 1.16), cloud(X, Y, z, i % 2 ? 1 : 1.16), cloud(x, y, z, i % 2 ? 1 : 1.16)] });
       u = v;
     });
+  }
+  // Two lines cut along either side of it, and a stud between them for every tooth: it was somebody's good one.
+  for (const s of [-1, 1]) {
+    for (const y of [12.52, 12.86]) m.quad([spine + s * 0.856, y - 0.025, s > 0 ? 19.4 : -19.4], [spine + s * 0.856, y - 0.025, s > 0 ? -19.4 : 19.4], [spine + s * 0.856, y + 0.025, s > 0 ? -19.4 : 19.4], [spine + s * 0.856, y + 0.025, s > 0 ? 19.4 : -19.4], { tex: 'plain', tint: 0x6c3424, solid: false, cell: 6 });
+    for (let z = -18.4; z < 19; z += 1.94)
+      for (let j = 0; j < 6; j++) {
+        const at = (q: number, R: number, o: number): P => [spine + s * (0.85 + o), 12.69 + Math.sin((q / 6) * TAU) * R, z - s * Math.cos((q / 6) * TAU) * R];
+        m.quad(at(j, 0.1, 0.005), at(j + 1, 0.1, 0.005), at(j + 1, 0.05, 0.06), at(j, 0.05, 0.06), { tex: 'plain', tint: 0xe8b860, solid: false, cell: 99, glow: 0.1, double: true });
+        if (j < 3) m.quad(at(j, 0.05, 0.06), at(j + 1, 0.05, 0.06), at(j + 3, 0.05, 0.06), at(j + 4, 0.05, 0.06), { tex: 'plain', tint: 0xffdc90, solid: false, cell: 99, glow: 0.1, double: true });
+      }
   }
   // Where one climbs up to it, and where one falls past it, they are gone.
   const far = [-17.4, -15.5, -13.6, -11.7, -9.8, -7.9, -6.1, -4.2, -2.3, -0.4, 1.7, 5.5, 7.4, 9.4, 11.3, 13];
