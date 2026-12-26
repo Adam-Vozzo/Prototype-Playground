@@ -91,8 +91,10 @@ const yard: Shapes['yard'] = (m, r) => {
   for (const [x, y, z] of [[-2.6, 8.62, -13], [20.7, 10.12, -4], [-20.7, 13.62, 4]]) r.mark('perch', x, y, z);
   // The first time: one has its head in the paper, the other stands over it on one leg.
   r.mark('jaw', 1.6, 0.02, -4.6, -0.5);
-  // It would rather have you than paper, and knows where the way is narrowest: under the sail.
-  r.mark('gap', 10.6, 0.02, -5.4, -1.3);
+  // It would rather have you than paper, and knows where the way is narrowest: across it under the sail, round, and
+  // back to meet you. Its lunge only takes who comes straight at it.
+  r.mark('gap', 9.4, 0.02, -6.4, -1.3);
+  r.mark('mouth', 8.2, 0.02, -5.8, -1.3);
   r.mark('heron', -2.6, 8.62, -13, 0.1);
   // The way on: what is left of the binding makes a porch, with a lamp in it one sees from under the sail, and the light lies out to meet you.
   const [dx, wall, cloth]: [number, number, Coat] = [r.doors['ca-7'].at[0], z1, { tex: 'felt', tint: 0x1fb9a3, glow: 0.42, solid: false, double: true }];
