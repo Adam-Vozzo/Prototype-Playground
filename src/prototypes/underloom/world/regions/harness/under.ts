@@ -153,14 +153,14 @@ const shapes: Shapes = {
     // Drawings, on the wall over the bench, of every hat it ever hung in.
     const q = chance(m, 0, 0, 0, 9);
     for (const [x, z, yaw] of [[-3.9, 1.2, 0.2], [-2.8, 2.1, -0.4], [1.2, 2.1, 0.5]]) sheet(m, x, 1.02, z, yaw, 1.1);
-    for (let i = 0; i < 6; i++) turned(m, -4.4 + i * 0.36, 1.02, 0.9 + q() * 0.2, [[0, 0.06], [0.12, 0.05], [0.14, 0.02], [0.4 + i * 0.07, 0.018]], 5, deco({ tex: i % 2 ? 'iron' : 'limewood', tint: 0x9a8a70 }));
+    for (let i = 0; i < 6; i++) turned(m, -4.4 + i * 0.36, 1.02, 0.9 + q() * 0.2, [[0, 0.06], [0.12, 0.05], [0.14, 0.02], [0.4 + i * 0.07, 0.018]], 5, deco({ tex: i % 2 ? 'iron' : 'washedoak', tint: 0x9a8a70 }));
     k.nook(m, r, 9.4, 0, 2.4, 'stools', { s: 2.6 });
     lampHung(m, r, -1.6, 15.4, 1.6, 9.6, { reach: 13, power: 1.3 });
   },
 
   updraft(m, r) {
     // A square pipe of an organ, wood, banded with bell metal. The slot it speaks through is in the east, with the whole valley outside it.
-    const pipe = { tex: 'limewood', tint: 0xc9b088, solid: 'wood', cell: 4 } as const;
+    const pipe = { tex: 'washedoak', tint: 0xc9b088, solid: 'wood', cell: 4 } as const;
     base(m, r, { ...plate, cell: 2 });
     side(m, r, 'n', { coat: pipe, posts: false, rails: [] });
     // Its ears, high up, where the sun gets in.
