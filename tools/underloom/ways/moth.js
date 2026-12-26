@@ -59,7 +59,40 @@ const eave = [[-6.6, 78, 5], [-4.6, 79.8, 6.6], [-4.6, 82, 9.8], [-1.7, 82, 10],
   // Off the balcony, into the web, and up the thread to the door.
   fall = [[0, 8.6, 0, 'drop'], [1.4, 8.7, 5.4], [1.4, 16.4, 6.8, 'climb'], [1, 16, 9.6], 'mo-6'];
 
+const DT = 1 / 30;
+/** On the Bias: off the edge, fall that many metres, and turn all of it towards the far side. The hat, for whoever has one, makes up what is missing. */
+const bias = (from, off, fall) => async (d) => {
+  if (!(await d.to(...from))) return false;
+  const { g, w, p } = d,
+    goal = w.here.p(...off),
+    y0 = p.pos.y,
+    was = d.tilt;
+  let turned = 0,
+    low = y0,
+    high = -99;
+  for (let t = 0; t < 14 && !(p.grounded && y0 - low > 1) && !(p.pos.y > low + 25); t += DT) {
+    const left = d.lean(goal, turned ? 1 : 0.45, !!turned);
+    g.rigging.pitch = 0.24;
+    low = Math.min(low, p.pos.y);
+    if (!turned && y0 - p.pos.y > fall) turned = t;
+    if (turned) high = Math.max(high, p.pos.y);
+    // Pressed once for the turn; then held, coming down, if there is some way still to go.
+    d.press('jump', turned ? t - turned < 0.1 || (p.vel.y < 0 && left > 1.5) : false);
+    await d.frame();
+  }
+  d.press('jump', false);
+  d.still();
+  d.tilt = was;
+  d.log.push(`    bias: fell ${(y0 - low).toFixed(1)}, came up to ${(high - y0).toFixed(1)}`);
+// A button gives, and throws one up again: over it is on it.
+  return Math.hypot(p.pos.x - goal.x, p.pos.z - goal.z) < 1.6 && p.pos.y > goal.y - 1 || d.fail(`fell short of ${off}, at ${d.at.toArray().map((v) => v.toFixed(1))}`);
+};
+
 export default {
+  'moth.firstfold': {
+    // Off the ledge the thread goes up to, down nearly to the ground, and all of it across to the button on the trunk.
+    '>mo-lint-1': [[-10, 21.6, -15.2], bias([-10, 21.6, -14.2], [-13, 11.9, -0.6], 9)],
+  },
   'moth.casemakers': {
     'mo-5>mo-6': [
       // After taking the ladder we're already down on the lap, beside the chimney.

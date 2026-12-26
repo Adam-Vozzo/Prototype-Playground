@@ -255,6 +255,8 @@ export interface CoatOptions {
   pocket?: 1 | -1;
   /** This button is missing, counted from below. */
   lost?: number;
+  /** Let down on a cord, this far under where it would hang. */
+  drop?: number;
 }
 /** A button, `n` the way it faces: a rim, a face let into it, and holes if it is to be looked at. */
 export function plate(m: Mason, p: P, n: P, R: number, o: { tint?: number; holes?: boolean; thick?: number; tex?: Coat['tex'] } = {}) {
@@ -332,7 +334,7 @@ const along = (pts: [number, number][]) => (t: number) => {
 export function coat(m: Mason, x: number, y0: number, z: number, y1: number, o: CoatOptions) {
   const q = c.chance(m, x, y0, z, 313),
     k = o.size ?? 1,
-    H = y1 - 2.1 - y0,
+    H = y1 - 2.1 - (o.drop ?? 0) - y0,
     W0 = o.wide ?? 3.1 * k,
     open = o.open ?? 1.9,
     shutUp = open < 0.6,
@@ -494,7 +496,11 @@ export function coat(m: Mason, x: number, y0: number, z: number, y1: number, o: 
     iron = c.deco({ tex: 'girder', tint: 0x8a90a4 }),
     up = y + 0.4 * k,
     R = 0.56;
-  c.tube(m, c.spline([put(0, up - 0.2, 0), put(0, y1 - R - 0.35, 0), put(0, y1 - R, 0.1), put(0, y1 - 0.1, R), put(0, y1 + R, 0.05), put(0, y1 + 0.05, -R), put(0, y1 - 0.35, -R * 0.8)], 12), 0.09, iron, { n: 5 });
+  if (o.drop) {
+    // The hanger on a cord, and the cord over the pole.
+    c.tube(m, [put(0, up - 0.3, 0), put(0, up + 0.5, 0)], 0.09, iron, { n: 5 });
+    c.tube(m, c.spline([put(0, up + 0.3, 0.02), put(0.06, mix(up, y1, 0.5), 0.05), put(0, y1 - 0.3, 0.5), put(0, y1 + 0.6, 0), put(0, y1 - 0.3, -0.5), put(-0.04, y1 - 1.4, -0.06)], 12), 0.1, c.deco({ tex: 'twist', tint: 0xd8cce0, uv: 1 }), { n: 5 });
+  } else c.tube(m, c.spline([put(0, up - 0.2, 0), put(0, y1 - R - 0.35, 0), put(0, y1 - R, 0.1), put(0, y1 - 0.1, R), put(0, y1 + R, 0.05), put(0, y1 + 0.05, -R), put(0, y1 - 0.35, -R * 0.8)], 12), 0.09, iron, { n: 5 });
 }
 
 /** Running stitches `side` metres to the left of a way, as thick as an arm; and at `loose` ones that have come out as high as a door. */
