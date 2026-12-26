@@ -347,9 +347,7 @@ async function make(f: Fight): Promise<Body> {
       // On the slates or on its back: a ridge is as high as it is from where one stands.
       f.floor = aboard() ? f.hero.pos.y : base;
       if (id === 'pass' || id === 'trail') round = -round;
-      // What it says before it does anything comes from where it is. Only the stoop has a cry to it: a fourth, upwards, and low, for it is large.
-      if (id === 'stoop') game.sound.play('kite.alert', pos, { pitch: 0.62 }), (flapped = false);
-      else game.sound.play('kite.tell', pos);
+      if (id === 'stoop') flapped = false;
     },
     lands(id) {
       if (/^bolt/.test(id)) {
