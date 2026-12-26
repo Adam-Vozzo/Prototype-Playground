@@ -86,7 +86,15 @@ export default {
     // Between the two sheets under the button that looks back at you.
     '>mo-notion-eye': [[7.1, 0, -10], [7.1, 0, -13.4], fold([5.9, -13.6], [8.4, -13.6], 8.5, [5.3, -13.6]), [5.3, 8.6, -13.6], [9.5, 9.6, -13.6, 'jump']],
   },
-  'moth.farthing': { '>mo-pocket-cup': [[0, 0, 3], [-0.4, 0.1, -2]] },
+  'moth.farthing': {
+    // The news that Farthing is free can arrive while the cup itself is still down.
+    '>mo-pocket-cup': [[0, 0, 2.4], async (d) => {
+      for (let i = 0; i < 4 && d.things('cup').length; i++) {
+        if (!(await d.use('cup'))) return false;
+        await d.wait(0.85);
+      }
+    }, [-0.4, 0.1, -2]],
+  },
   'moth.market': { '>mo-pin-market': [[-7, 6.4, 8.6], [-12, 4, 3], [-10, 1.6, -3], [-4, 0.2, -4.4], swaps([['mushroom', 'Thumb'], ['oil', 'Selvedge Jack'], ['spark', 'The Weigher']]), [6.4, 0, -8.4]] },
   'moth.gully': {
     'mo-10>mo-16': [...down, ...on, ...over],
