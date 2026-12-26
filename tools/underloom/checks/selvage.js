@@ -86,6 +86,23 @@ const parts = {
     await d.until(() => d.w.here.id !== 'selvage.berth', 40, 'the shuttle to get somewhere');
     d.log.push(`got off at ${d.w.here.id}`);
   }],
+  /** Down the Mooring the way the rings go up: off a deck to the second nest, to the first, to the deck below. Every leap is one a person makes without a line. */
+  down: ['running', ['#arrived'], async (d) => {
+    const decks = [0, 17, 35, 53, 71, 88];
+    if (!(await d.start('selvage.mooring', [7.2, 88.2, 3.6]))) return;
+    for (let i = 4; i >= 0; i--) {
+      const y = decks[i],
+        s = decks[i + 1] - y;
+      for (const to of [[11.5, y + 0.66 * s - 1.7, 4.6], [11.5, y + 0.28 * s - 1.7, -2.6], [7.4, y, -1.2]]) {
+        await d.go([[...to, 'jump']]);
+        await d.wait(0.3);
+        if (Math.abs(d.at.y - to[1]) > 1) return d.fail(`meant to come down at ${to.map((n) => n.toFixed(1))}`);
+      }
+      // Round to where the next one is seen from.
+      await d.go([[7.2, y, 3.6]]);
+    }
+    d.log.push('down by fifteen leaps');
+  }],
   /** Out to every one of its stops, and back from each by the bell on the post: by foot, and with the button. */
   back: ['running', ['#arrived', '#treadler'], async (d) => {
     if (!(await d.start('treadles.foot'))) return;

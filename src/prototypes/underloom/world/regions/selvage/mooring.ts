@@ -9,6 +9,7 @@ import type { Coat, Mason } from '../../../areas/mason';
 import type { Shape } from '../../types';
 import { cable, hanger, numerals } from '../../kits/bearers';
 import { beam, clutter, deco, lamp, laced, ring, tube, turned, type P } from './kit';
+import { painted } from './paint';
 import { boards as plank, green, iron as grey, portal, timber as dark, washing } from './bits';
 
 /** The staves' middle, and half the space between them. */
@@ -156,6 +157,7 @@ export const mooring: Shape = (m, r) => {
     const z = Z + hole(i + 1) * 1.8;
     laced(m, X - gap, y + 0.3, z, next - y - 0.8, { yaw: Math.PI / 2 });
     laced(m, X + gap, y + 0.3, z, next - y - 0.8, { yaw: -Math.PI / 2 });
+    painted(m, i, y, next, X, Z, gap, out, z);
     // And outside, for whoever has a line: three rings on arms, and beyond each of the first two a small button to come down on and look for
     // the next. First north, then south, then in over the edge of the next deck.
     const side = X + 8;

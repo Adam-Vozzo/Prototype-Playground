@@ -280,14 +280,16 @@ export function knocked(r: Room, foot: P, decks: number[], lands: P) {
   const { m, game } = r,
     floor = r.p(...lands),
     b = m.part(() => {
-      m.bar([0, -0.02, 0], [0, 0.02, 0], 0.13, plain(0xc9b387), 10);
-      for (const [x, z] of [[-0.035, -0.035], [0.035, -0.035], [-0.035, 0.035], [0.035, 0.035]]) m.box(x, 0.021, z, 0.025, 0.004, 0.025, plain(0x2a2420));
+      m.bar([0, -0.02, 0], [0, 0.03, 0], 0.21, plain(0x2f8c86), 12);
+      m.lathe(0, 0.03, 0, [[0, 0.21], [0.022, 0.19], [0.022, 0.15], [0.001, 0.13]], 12, plain(0x56b4a8));
+      for (const [x, z] of [[-0.05, -0.05], [0.05, -0.05], [-0.05, 0.05], [0.05, 0.05]]) m.box(x, 0.031, z, 0.036, 0.004, 0.036, plain(0x1c2a2a));
     }).node,
     puffs: { at: V3; due: number; pitch: number }[] = [];
   m.group.add(b);
   b.visible = !!r.get('button');
   b.position.copy(floor).setY(floor.y + 0.03);
-  let fall = -1;
+  let fall = -1,
+    hops = 0;
   hollow(r, foot, [1.1, 2.4], 0.55, () => {
     decks.forEach((y, i) => puffs.push({ at: r.p(foot[0], y + 1, foot[2]), due: 0.1 + i * 0.55, pitch: 0.5 + i * 0.07 }));
     if (!r.get('button')) fall = 0;
@@ -305,16 +307,21 @@ export function knocked(r: Room, foot: P, decks: number[], lands: P) {
     // Seven seconds, like all of them.
     const t = fall - 3.2;
     if (t < 0) return;
-    const y = 88 - Math.min(88, t * 21);
+    // Then two hops, each half as high, and it lies down.
+    const since = t - 88 / 21,
+      hop = since < 0 ? 0 : since < 0.6 ? 1 : since < 0.95 ? 2 : 3,
+      up = hop === 1 ? since / 0.6 : (since - 0.6) / 0.35;
     b.visible = true;
-    b.position.y = floor.y + 0.03 + y;
-    b.rotation.set(t * 9, t * 3, 0);
-    if (y > 0) return;
+    b.position.y = floor.y + 0.03 + (hop === 0 ? 88 - t * 21 : hop === 3 ? 0 : 4 * up * (1 - up) * (hop === 1 ? 0.75 : 0.25));
+    b.rotation.set(hop === 3 ? 0 : t * 9, hop === 3 ? 0.6 : t * 3, 0);
+    if (hop > hops) {
+      hops = hop;
+      game.sound.play('clink', floor, { pitch: 1.2 + hop * 0.15, gain: 1 / hop });
+      game.fx.burst('dust', floor, { count: 7 - hop * 2 });
+    }
+    if (hop < 3) return;
     fall = -1;
-    b.rotation.set(0, 0.6, 0);
     r.set('button');
-    game.sound.play('clink', floor, { pitch: 1.4 });
-    game.fx.burst('dust', floor, { count: 5 });
   });
   card(r, 'se-button', floor.clone().setY(floor.y - 0.1), 0.5, () => !!r.get('button') && fall < 0, () => ({
     title: 'A Button',
