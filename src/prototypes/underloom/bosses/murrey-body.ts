@@ -254,7 +254,7 @@ const lock = (r: number) => (t: number) => r * (0.75 + 0.5 * Math.sin(Math.min(1
 
 export function* headOf(m: Dyed): Slow {
   yield* strand(m, [v3(0, -0.24, -0.04), v3(0, 0.0, -0.03), v3(0, 0.2, 0)], () => 0.21, fur, { n: 12, bits: 4, out: () => v3(0, 0, 1), tint: () => m.two(DEEP) });
-  yield* sheet(m, 44, 26, fur, (u, v) => on(round(u), (v - 0.5) * Math.PI), { uv: [2.2, 1.2], tint: (u, v) => m.two(pelt(round(u), (v - 0.5) * Math.PI)) });
+  yield* sheet(m, 38, 22, fur, (u, v) => on(round(u), (v - 0.5) * Math.PI), { uv: [2.2, 1.2], tint: (u, v) => m.two(pelt(round(u), (v - 0.5) * Math.PI)) });
   // A nose, always wet, and what goes down from it.
   yield* egg(m, [0, 0.235, 0.535], [0.075, 0.052, 0.05], fur, { n: 14, bump: (a, e) => 0.12 * bell(e - 0.5, 0.5) - 0.3 * bell(Math.abs(a) - 0.75, 0.22) * bell(e + 0.35, 0.3), tint: (d) => m.two([mixed(0x120f15, 0xb09cae, 0.75 * bell(d.y - 0.72, 0.2) * bell(d.x + 0.25, 0.4)), mixed(0x1a161b, 0x6a6068, 0.8 * bell(d.y - 0.75, 0.25))]) });
   yield* strand(m, [v3(0, 0.2, 0.555), v3(0, 0.14, 0.54), v3(0, 0.09, 0.5)], () => 0.012, fur, { n: 4, bits: 3, tint: () => m.two(DEEP) });
@@ -264,7 +264,7 @@ export function* headOf(m: Dyed): Slow {
 }
 function* side(m: Dyed, s: number): Slow {
   // An ear like a small spoon, pale round the edge.
-  yield* egg(m, [s * 0.385, 0.42, -0.03], [0.055, 0.115, 0.095], fur, { n: 12, tint: (d) => m.two(both(BLACK, both(STRIPE, DEEP, d.z * s > 0.1 ? 0.2 : 0), smoothstep(Math.abs(d.y) + Math.abs(d.z), 0.75, 1.2))) });
+  yield* egg(m, [s * 0.385, 0.42, -0.03], [0.055, 0.115, 0.095], fur, { n: 10, tint: (d) => m.two(both(BLACK, both(STRIPE, DEEP, d.z * s > 0.1 ? 0.2 : 0), smoothstep(Math.abs(d.y) + Math.abs(d.z), 0.75, 1.2))) });
   yield* egg(m, [s * 0.418, 0.41, -0.005], [0.034, 0.07, 0.055], fur, { n: 10, tint: () => m.two(DEEP) });
   // Bags, two under each eye: it is years since he slept lying down.
   for (const [low, r, k] of [[0.105, 0.022, 0.5], [0.15, 0.018, 0.25]])
@@ -276,13 +276,13 @@ function* side(m: Dyed, s: number): Slow {
     const t = i / 9,
       from = v3(s * lerp(0.055, 0.27, t), lerp(0.505, 0.445, t) + 0.012 * Math.sin(i * 2.3), lerp(0.385, 0.305, t)),
       out = v3(s * lerp(0.02, 0.09, t), lerp(0.05, -0.012, t), lerp(0.045, 0.05, t));
-    yield* strand(m, [from, from.clone().addScaledVector(out, 0.6).add(v3(0, 0.012, 0.01)), from.clone().add(out)], lock(0.023), fur, { n: 5, bits: 4, flat: 0.6, out: () => v3(0, 0.3, 1), tint: (k) => m.two(both(BEARD, TIP, 0.55 - 0.4 * k)) });
+    yield* strand(m, [from, from.clone().addScaledVector(out, 0.6).add(v3(0, 0.012, 0.01)), from.clone().add(out)], lock(0.023), fur, { n: 4, bits: 3, flat: 0.6, out: () => v3(0, 0.3, 1), tint: (k) => m.two(both(BEARD, TIP, 0.55 - 0.4 * k)) });
   }
   // Moustache: down on both sides, and wet at the ends.
   for (let i = 0; i < 6; i++) {
     const w = 0.12 + i * 0.03,
       y = 0.02 - i * 0.022 + 0.014 * Math.sin(i * 4);
-    yield* strand(m, [v3(s * 0.02, 0.165 - i * 0.012, 0.545 - i * 0.004), v3(s * (0.05 + w * 0.35), 0.15 - i * 0.02, 0.535 - i * 0.02), v3(s * w, y + 0.03, 0.475 - i * 0.025), v3(s * (w + 0.02), y - 0.09, 0.44 - i * 0.02)], lock(0.034), fur, { n: 6, bits: 8, flat: 0.7, out: () => v3(s * 0.3, 0, 1), tint: (k) => m.two(both(BEARD, TIP, 0.35 * (i % 2) + 0.5 * k)), uv: [0.2, 0.5] });
+    yield* strand(m, [v3(s * 0.02, 0.165 - i * 0.012, 0.545 - i * 0.004), v3(s * (0.05 + w * 0.35), 0.15 - i * 0.02, 0.535 - i * 0.02), v3(s * w, y + 0.03, 0.475 - i * 0.025), v3(s * (w + 0.02), y - 0.09, 0.44 - i * 0.02)], lock(0.034), fur, { n: 5, bits: 6, flat: 0.7, out: () => v3(s * 0.3, 0, 1), tint: (k) => m.two(both(BEARD, TIP, 0.35 * (i % 2) + 0.5 * k)), uv: [0.2, 0.5] });
   }
 }
 /** Heavy with water: it hangs in ropes that end in points. */
@@ -295,7 +295,7 @@ function* beard(m: Dyed): Slow {
         x = s * 0.25 * r0,
         z = 0.27 + 0.17 * Math.sqrt(Math.max(0.05, 1 - s * s * 0.9)) * (n < 11 ? 1.12 : 1),
         end = y0 - long * (1 - 0.5 * s * s) * (0.86 + 0.2 * q);
-      yield* strand(m, [v3(x, y0 + 0.09, z - 0.03), v3(x * 1.05, lerp(y0, end, 0.35), z + 0.02), v3(x * 0.8 + 0.02 * Math.sin(i * 3), lerp(y0, end, 0.72), z + 0.045), v3(x * 0.52, end, z + 0.035 + 0.03 * q)], lock(thick), fur, { n: 6, bits: 9, flat: 0.7, out: () => way(s * 0.9, 0), tint: (t) => m.two(both(BEARD, TIP, 0.75 * t + 0.3 * (q - 0.5))), uv: [0.25, 0.6] });
+      yield* strand(m, [v3(x, y0 + 0.09, z - 0.03), v3(x * 1.05, lerp(y0, end, 0.35), z + 0.02), v3(x * 0.8 + 0.02 * Math.sin(i * 3), lerp(y0, end, 0.72), z + 0.045), v3(x * 0.52, end, z + 0.035 + 0.03 * q)], lock(thick), fur, { n: 5, bits: 7, flat: 0.7, out: () => way(s * 0.9, 0), tint: (t) => m.two(both(BEARD, TIP, 0.75 * t + 0.3 * (q - 0.5))), uv: [0.25, 0.6] });
     }
 }
 /** Where the cap begins, going round: a little back, and down behind. */
@@ -321,7 +321,7 @@ function* cap(m: Dyed): Slow {
     const d = way(a, brim(a));
     return v3(d.x * 0.45, 0.36 + d.y * 0.5 + up, d.z * 0.435);
   };
-  yield* strand(m, Array.from({ length: 25 }, (_, i) => ring((i / 24) * tau > Math.PI ? (i / 24 - 1) * tau : (i / 24) * tau, 0.008 * Math.sin(i * 2.1))), (t) => 0.05 + 0.006 * Math.sin(t * 40), felt, { n: 8, bits: 44, out: (t) => way(t * tau, 0), tint: (t) => m.two(both(ROLL, CAP, 0.4 + 0.4 * Math.sin(t * 31))), uv: [0.3, 3] });
+  yield* strand(m, Array.from({ length: 25 }, (_, i) => ring((i / 24) * tau > Math.PI ? (i / 24 - 1) * tau : (i / 24) * tau, 0.008 * Math.sin(i * 2.1))), (t) => 0.05 + 0.006 * Math.sin(t * 40), felt, { n: 7, bits: 36, out: (t) => way(t * tau, 0), tint: (t) => m.two(both(ROLL, CAP, 0.4 + 0.4 * Math.sin(t * 31))), uv: [0.3, 3] });
   // A rag of each of the three good ones. They stay: he made them.
   for (const [i, c] of [0xb8283a, 0x3f6cc0, 0xdca630].entries()) {
     const a = -0.86 - i * 0.26,
