@@ -16,6 +16,7 @@ const dye: RegionPlan = {
   rooms: {
     ventfoot: {
       name: 'Vent Foot', role: 'way', mins: 3, secs: 12, bed: 'ventfoot',
+      palette: 'dyeVent',
       idea: 'Snow falls down the shaft and never lands. Under it a ring of animals who came for the warm and have been stained by it.',
       life: { mordant: 2, nib: 3 },
     },
@@ -114,7 +115,7 @@ const dye: RegionPlan = {
     },
     tidemark: {
       name: 'Tidemark Street', role: 'secret', mins: 5, secs: 16,
-      palette: 'dye.blue', palettes: { '#dyer': 'dyeStreet' },
+      palette: 'dyeStreet',
       idea: 'The dyers\' own street, drowned in woad and now drained: doors, beds, a kettle on, everything the same blue to the same height.',
       items: [
         { id: 'dy-patch-tide', kind: 'patch', needs: '#dyer' },
