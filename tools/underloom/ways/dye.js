@@ -4,6 +4,8 @@ const foot = (x, y, z) => (d) => d.find([d.w.here.p(x, y, z)], 'the foot of the 
 export default {
   'dye.ventfoot': {
     'dy-2>dy-1': [[7, 22, 13.8], [-7.4, 15, 13.8], [-13.8, 15, 13.8], [-13.8, 15, 3], [-13.8, 7, -13.8], [-2.6, 7, -13.8], [11, 0, -13.8], [-5.7, 0, 14.2]],
+    // The same stair, then round the grate on the cold side. Left to itself it tries to jump the rail.
+    'dy-2>dy-vent': [[7, 22, 13.8], [-7.4, 15, 13.8], [-13.8, 15, 13.8], [-13.8, 15, 3], [-13.8, 7, -13.8], [-2.6, 7, -13.8], [11, 0, -13.8], [9, 0, -9.6], [-9, 0, -9.6], [-12.4, 0, -1], [-15, 0, -1]],
   },
   'dye.mixing': {
     // The blue door is directly under the gallery. Clear the lip before turning back.
