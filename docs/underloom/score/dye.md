@@ -12,7 +12,7 @@ A works where colour was made for everybody else. It gave all of its own away. W
 
 - **Sluice Head:** madder red, spent: what Murrey spills next door, day in, day out, and the only one of three drains that still runs.
 - **Tidemark Street:** woad blue, chalk dry, on everything up to one line at the height of the roofs, and nothing blue above it.
-- **The Red Room:** a red dyed over so often that it has gone black, with one vat of live red in the middle, which he stirs and which lights him from below.
+- **The Red Room:** a red dyed over so often that it has gone black, with one drain of live red in the middle of the floor, which lights him from below.
 - **The Wax Room:** none, because no dye gets in: candle cream, with the light coming through it.
 - **The Mixing Floor:** all three, but only as three ribbons as wide as a hand running to one lit drain, plum brown where they meet; all the rest is steam.
 - **The Madder Vat:** orange red, a lake that is a fire waiting to be told.
@@ -31,16 +31,16 @@ A works where colour was made for everybody else. It gave all of its own away. W
 Judged from four pictures each by the game's own camera (26 December) and the walks of the evening before.
 
 1. **Sluice Head.** Was a black box with three flat slabs of colour in it. *Remade.*
-2. **Tidemark Street.** Navy on navy: neither the street nor the line is to be seen, and before `#dyer` one swims over nothing. *Remake*: chalk blue houses below the line, pale steam above it, so that the line is the picture.
-3. **The Red Room.** Red fog from wall to wall, so red says nothing, and one can't see who one is to meet. *Remake*: everything black and pewter, one lit vat. Its doors want a walker too.
+2. **Tidemark Street.** Navy on navy: neither the street nor the line is to be seen, and before `#dyer` one swims over nothing. *Remade*: chalk blue below the line, limewash above it, and the line is the picture.
+3. **The Red Room.** Red fog from wall to wall, so red says nothing, and one can't see who one is to meet. *Remade*: one lit drain, flush with the floor so that the fight has nothing to trip over, and all the rest a shadow in front of it.
 4. **The Wax Room.** The one room that could be all light is brown stone with a few dark lumps in it. *Remake*: wax that glows through, curtains one can see a flame behind.
-5. **The Mixing Floor.** The hub, and nobody can tell what the doors ask: half of it is flat blue water, the rest is dark. *Remake*, smaller to the eye: the ribbons lead to the doors.
+5. **The Mixing Floor.** The hub, and nobody can tell what the doors ask: half of it is flat blue water, the rest is dark. *Remade*: pale steam, and three thin colours that come from three doors and go down one drain.
 6. **The Madder Vat.** Red floor, red wall, red air; the lake and its sparks don't stand out. *Remake the light and the far side, leave the floor*: the ways and the fire work. dy-3 to dy-12 fails: the walker clings beside the waxed door.
 7. **The Weld Vat.** One mustard fog. Easy to walk, and nothing in it to look at. *Remake the light and the far side, leave the floor.* The soap has no way to it.
 8. **The Woad Vat.** The best idea of the three, and too dark to see it. *Touch*: the pool must be black, then flash; the pumps need a shape one knows from the door.
 9. **The Drying Loft.** The only one with a great shape and a distance; its hung bolts stand about like planks, in pink. *Touch*: one green bolt, the others linen. The lint is not reached.
 10. **The Kermes Wall.** A cliff one can't see is a cliff, all charcoal. *Remake*: pale stone, crimson beads. The patch is not reached.
-11. **Vent Foot.** A good round eye over a grey yard; white holes for windows. *Touch*: the heap of snow rose, the windows made.
+11. **Vent Foot.** A good round eye over a grey yard; white holes for windows. *Remade*, more than the touch it was down for: the other three had moved away from it.
 12. **The Boiler.** The size is there, the flame isn't: it is lost behind rails. *Touch*: dark everywhere and one flame seen from both doors.
 13. **The Steam Lift.** Brown planks and nothing to say that it breathes. *Touch*: white steam, one green pipe. *Could be joined* to the Boiler: they are one shaft and its stove, and share one idea.
 14. **The 'Prentice's Room.** Kind, brown, readable. *Touch*: white wash over the lot, and it is done.
@@ -60,3 +60,54 @@ Nothing has to be cut. If something must be, the Steam Lift is the one nobody wo
 - **Leave:** At the head of the stair, where the steam is lightest. Looking back there is the whole of it: wheel, slope, red pool, and the green dark one came up out of.
 - *After `#dyer`:* the water comes clear, and the wheel, which has nothing left to do, goes round.
 - *The Mordant* keeps to the quay. It is whatever colour it last slept in.
+
+## Tidemark Street
+
+*A street under a long pale vault, blue as chalk to the height of a roof and limewash over that, with a line between them as straight as if it had been ruled.*
+
+- **Enter:** Out of the red and green of Sluice Head, through a leaking gate, on to paving that is blue. So is the wall. So is the stair, for a while.
+- **Question:** How high did it come?
+- **Steps:** Up the stair beside the lock, until one's head is over the line and the world turns cream. Along the wall. Then in: one swims between gables.
+- **Turn:** Under water, looking down the street: doors, a pump, washing on its lines. Somebody lived here.
+- **Rest:** The head of the lock wall, dry and out of the blue, with the whole flood in front of one.
+- **Leave:** The way one came, until the drains are opened.
+- *After `#dyer`:* one walks where one swam, and the line is over one's head. No. 1 at the top of the steps still has its lamps on. The way to the Mixing Floor is an alley at the height of the first storey, beside 80 and 90 on the gauge.
+- *The Mordant* lie on the paving, and here they are at home: blue on blue, one sees the eyes.
+
+## The Red Room
+
+*A red used so often it has gone black, and one round drain in the floor that is still alight.*
+
+- **Enter:** From above, by either door, on a gallery in the dark. Everything there is stands between one and the light, so one sees it cut out: arches, cloth on poles, four piers, and him.
+- **Question:** Does he know I'm here?
+- **Steps:** Down along two walls, always with him in the corner of one's eye. The last step is on to a floor with nothing on it.
+- **Turn:** The light comes from underneath. He has been standing over it for longer than the room has been black.
+- **Rest:** None. The dark behind the piers is the nearest thing to it.
+- **Leave:** Past him.
+- *After `#dyer`:* the light has gone down the drain with everything else. A pale room, larger than one thought, with a wine line round it at three metres, and the door to Sluice Head open.
+- *The danger marks* are red on red here, and live from their edge and their brightness. If the light is ever touched, look at those first.
+
+## The Mixing Floor
+
+*A hall of nothing but steam and pale stone, and through it, no wider than a hand, a line of red, a line of yellow and a line of blue.*
+
+- **Enter:** High up, out of the snow. Under one is a vat as large as a square, in three stripes that lie side by side and won't be one.
+- **Question:** Where do they come from?
+- **Steps:** Down the galleries, each with a painted door and a pipe that comes out over it. The colour goes down with one, and gets to the floor first.
+- **Turn:** The rim of the vat: the three of them to the left, the three doors to the right.
+- **Rest:** The stall's bit of wall, by the drain, with a lamp on it; there is a tap.
+- **Leave:** Up a ribbon. Whichever one follows, there is a door at the end of it, and its colour is what is behind it.
+- *After `#dyer`:* the vat is empty and its wall is the picture: blue, yellow, red in blocks as high as a house, a gate in the middle, and at the far end, where it was deepest, an arch nobody had seen.
+- *The drain* is plum. It is the only place where they are allowed to meet.
+
+## Vent Foot
+
+*The bottom of a chimney that breathes in snow: it comes down in one white shaft and never lands, as what comes up to meet it is red and warm.*
+
+- **Enter:** Off the lift, in the cold. In front is a ring of pink snow with something glowing in the middle of it.
+- **Question:** Why does it not land?
+- **Steps:** To the grate. Look up. Then three flights along the walls, and the shaft beside one all the way, white at the top and rose at the bottom.
+- **Turn:** On the grate with one's head back: the round hole, the flakes coming down it, and going out one after the other.
+- **Rest:** The bench at the edge of the snow. Everybody who has come for the warm sits in this ring, and has a colour from it.
+- **Leave:** Down: the painted shutter, on the red side. Up: the arch at the head of the stair, on the white side.
+- *After `#dyer`:* the same. It doesn't depend on anybody.
