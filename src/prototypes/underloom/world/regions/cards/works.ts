@@ -320,15 +320,40 @@ const chain: Shapes['chain'] = (m, r) => {
   // Where one steps in: a dais along the bottom of the loop, a step lower than the links.
   deck(m, -6, -1.9, 6, 2.6, 2, { thick: 2 });
   climb(m, [0, 0, 6], [0, 2, 2.6], 4);
+  // The drive belt is threaded through brass eyes set in the floor.
+  // Both ends lead round the desks to the foot of the stair.
+  const strip: Coat = { tex: 'brass', tint: 0xffb46c, glow: 0.56, cell: 99, double: true, solid: false };
+  for (const s of [-1, 1]) {
+    const run = (i: number, edge: number): P => {
+      const t = i / 32;
+      return [s * (1.23 + (s < 0 ? 7.47 : 20) * t * t) + edge * (1 - t), 0.016, 6 + (s < 0 ? 7.24 * t : 5.3 * t + 1.8 * Math.sin(2 * PI * t)) - s * edge * t];
+    };
+    for (let i = 0; i < 32; i++) {
+      m.quad(run(i, -0.15), run(i + 1, -0.15), run(i + 1, 0.15), run(i, 0.15), strip);
+      if (!(i % 4)) m.bar(run(i, -0.47), run(i, 0.47), 0.085, deco(iron), 6);
+    }
+  }
   // A worn brass plate beside the first rising link.
   m.box(-3.2, 2.02, -1.1, 2.9, 0.028, 1.46, { tex: 'brass', tint: 0xffc779, glow: 0.65, solid: false }, 'b');
   for (const x of [-4.36, -2.04]) for (const z of [-1.6, -0.58]) m.bar([x, 2.04, z], [x, 2.09, z], 0.12, deco(iron), 6);
+  for (const s of [-1, 1]) {
+    m.box(s * 2.28, 0, 3.1, 0.42, 2.73, 0.42, iron, 'b');
+    m.box(s * 2.28, 2.73, 3.1, 0.36, 0.72, 0.36, { tex: 'plain', tint: 0xffb951, glow: 1, solid: false }, 'bt');
+    m.box(s * 2.28, 3.45, 3.1, 0.58, 0.12, 0.58, deco(iron));
+    r.halo(s * 2.28, 3.1, 3.1, LAMP, 2.9, 0.54);
+    m.lamp(s * 2.28, 3.1, 3.1, LAMP, 9, 1.7);
+  }
   // Off again at the top, on the west side, and round to the door.
   deck(m, -16.6, -7.4, -11.9, z1, 48, { rail: '' });
   deck(m, x0, -1.2, -16.6, z1, 48, { wall: 'w' });
   rail(m, [-11.95, 48, -1.6], [-11.95, 48, z1]);
   rail(m, [-16.6, 48, -7.3], [-11.95, 48, -7.3]);
   for (const [x, z] of [[-12.6, 12], [-12.6, 2], [-16.2, -6.6]]) m.bar([x, 47.6, z], [x, 59.4, z], 0.09, deco(iron), 5);
+  for (const [x, y, z] of [[-16.2, 16, 6.9], [-16.2, 32, -4.2], [-12, 48, -1.6]]) {
+    m.box(x, y, z, 0.24, 1.28, 0.24, deco(iron), 'b');
+    m.lathe(x, y + 1.28, z, [[0, 0.17], [0.44, 0.17], [0.52, 0.08]], 6, { tex: 'plain', tint: 0xffbf64, glow: 1, solid: false });
+    r.halo(x, y + 1.5, z, LAMP, 2, 0.54);
+  }
   // For whoever had to oil it: three ladders, and two landings to be out of breath on.
   k.ladder(m, -18.8, 0, -4.2, 16.7, { yaw: PI, lean: 2.8 });
   deck(m, x0, -1.2, -16, 8, 16, { wall: 'w', rail: 'e' });
