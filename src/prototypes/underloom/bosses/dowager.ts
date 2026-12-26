@@ -383,7 +383,8 @@ async function make(f: Fight): Promise<Body> {
       if (stage === 'down') {
         act = 'stagger';
         at = 0.4 + 0.4 * k;
-        want.neck = 0.6;
+        // Her head comes down with the rest of her: that is where to strike, so it has to be in the picture.
+        [want.neck, want.nod] = [2, -0.35];
         climb = 6;
       }
       if (stage === 'turns') {

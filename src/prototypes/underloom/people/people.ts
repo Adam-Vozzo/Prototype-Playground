@@ -102,6 +102,7 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
     height: part.height,
     skin,
     face: acting.half,
+    crown: part.crown,
     pogo: part.pogo,
     lockable: false,
     mass: 900,
@@ -111,7 +112,10 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
       until = game.time + seconds;
     },
     wear: (l) => acting.wear?.(l),
-    focus: (out) => acting.face.localToWorld(out.copy(acting.at)),
+    focus: (out) => {
+      acting.face.localToWorld(out.copy(acting.at)).y += part.crown ?? 0;
+      return out;
+    },
     scan: () => card(game, who),
     interact: {
       label: `Talk to ${who === 'threes' ? 'the Ha’penny Three' : part.name}`,

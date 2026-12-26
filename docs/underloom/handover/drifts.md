@@ -14,12 +14,12 @@ All rooms built and furnished. `room.mjs drifts`: nothing wrong.
 | walk | 4>5, 4>6, 5>4, 5>6 passed | walking behind the herd at no stitches (`part=herd`) failed at z -18.8 of 26; the herd was changed afterwards, not retested |
 | mill | all six pairs, with the wind and after `#carder`, 27 December; page taken | |
 | drums | all six pairs, both states, 27 December | with the wind the third drum carries you; `room.mjs` therefore says "no way by walking". After `#carder` the drums stand, so there is a stair over them (4.6, 8, 5.6) |
-| needleroom | 8>9 and 9>8, both states, 27 December, with one pin; dr-pin-coat taken | |
-| pickerhall | all six pairs, 27 December. 10>13 needs `running`; 9>10 and 9>13 need `running` and `tacking` (one pin, for the cork) | The quilt not rechecked |
+| needleroom | 8>9 and 9>8, both states, 27 December, with one pin; dr-pin-coat taken. One pin as a ladder (`stitches.js`, `only=tacking`) goes up both faces of the board, except right under the paste shelf (x -6.2 to -4.6) | |
+| pickerhall | all six pairs, 27 December. 10>13 needs `running`; 9>10 and 9>13 need `running` and `tacking` (one pin, for the cork) or `ladder` (the chimney). The quilt: with catch 8 s, without it by the cork and round, 17 s | One pin as a ladder gets from the cork to the gallery on the wall's side of the pillar (east to south-west); on the other side its shelves are in the way, and are the way |
 | blowroom | 10>11, 11>10, both states; the Carder in its real room (`arenas.js`, `who=carder`): all ok, 27 December | |
 | belt | all six, both states, 27 December | |
 | sortingloft | page and Teasel head taken, 27 December | `checks/drifts.js` part items says "nowhere is there a head-teasel": its walker treads on it on the way to the page |
-| vent | dy-vent>dr-14, by the chain, with no stitch of its own, 27 December | dr-14>dy-vent needs catch or ladder (plan). Breath with the bell untested |
+| vent | both ways, both states, 27 December: up by the chain with no stitch of its own; down with catch (the ring) or with ladder (three goes up the wall by the rungs, across to the perch, kick the weight) | Breath with the bell untested |
 | thicket, ermineden, whiteout, walk | all pairs of doors, 26 December (running+tacking+wick) | ermineden 5>16 failed because its way climbed over the stair's own rail; it goes round by the foot now |
 | all, after `#carder` | field, mill, thicket, walk, ermineden: all pairs of doors, 26 December; dr-notion-bodkin taken | the White Den's stair hung 2.4 m up and its bales 1.6 m, so nobody got through; both reach the boards now. Works, White-Out and Blow Room walked since; belt side not |
 
@@ -33,7 +33,7 @@ All rooms built and furnished. `room.mjs drifts`: nothing wrong.
 ## Next
 1. The shared camera keeps looking up after one has aimed up (Needle Room, from the pin on: 32 degrees up while one drops), and between two walls 3.9 m apart it has no room behind the hero (Picker Hall, 10, 5, -12).
 2. `checks/drifts.js --query part=herd`.
-3. The quilt in the Picker Hall, and the breath in the Vent with the bell.
+3. The breath in the Vent with the bell.
 
 ## How to work on it
     node tools/underloom/room.mjs drifts --brief
@@ -53,6 +53,7 @@ A few minutes each once started; the queue can add many more.
 - `--events` only shows in the pictures of rooms made after it: start the tour in another region.
 - **A hero arrives here with one long pin.** Any cork wall higher than 3.5 m needs a rest every 2 to 3 m (`corkPillar`'s `rest`, the paste shelf in the Needle Room): throw, climb, stand, call it back. Both walls on the road needed three pins at once until 26 December, and that is what cut it.
 - Why ways failed on the first run and passed on the second: White Den 5>16 climbed over its own stair's rail; the long gallery in the Walk was hit from below; the wind lane in the Walk pushes one off (meant); Fleeces grazing after `#carder` can box a hero in for a while.
+- **Nothing may hang over the line of a climb.** A cap 15 cm proud of the board, and a shelf half way, each stopped a hero with one pin; a perch right over the Vent's rungs stopped one with the ladder. Edges flush, shelves and perches to the side. From one wall the ladder gets the feet 3.5 m up (4.5 at the top of the leap off it, which lands 2 m out).
 - `deco(coat)` keeps `solid` if the coat has it (`iron`, `dark`, `old`): hoops of iron round a cork pillar stopped every pin. Write `solid: false` after it.
 - `r.walls(..., { thick: 1 })` buries whatever `along()` hangs on the wall. The Blow Room's fans and windows were there all along.
 - A standpoint for `eye.mjs` can be under the land: (0, 1, 0) in the Thicket is 3 m below the snow, and shows racks from where nobody can be.
