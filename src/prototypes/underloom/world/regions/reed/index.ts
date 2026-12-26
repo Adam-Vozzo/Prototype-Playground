@@ -9,6 +9,7 @@ import type { Coat } from '../../kits/line';
 import * as k from '../../kits/reed';
 import { turned } from '../../kits/line';
 import type { Lives, Room } from '../../types';
+import { valley } from './valley';
 import { silks } from './rowend';
 import { ease, LET, local, moving, SHY, stroke, type Beat } from './stroke';
 
@@ -199,6 +200,14 @@ function onward(r: Room) {
   let t = r.flag('#finisher') ? 99 : -1.5;
   const lay = () => parts.forEach((p, i) => p.set(p.x, t > i * 0.7 ? p.y - 3 * (1 - ease((t - i * 0.7) / 0.6)) : -60, p.z));
   lay();
+  // A neighbour can have made the room before the flag arrived.
+  // Someone coming back over the last pick needs it underfoot now.
+  r.onEnter(() => {
+    if (t < 9 && r.flag('#finisher')) {
+      t = 99;
+      lay();
+    }
+  });
   r.every((dt) => {
     if (t > 9 || !r.flag('#finisher')) return;
     const was = t;
@@ -236,6 +245,7 @@ const rooms: Lives = {
   },
   async dents(r) {
     const b = stroke(r, 8.4);
+    glance(r, r.p(-7.71, 40, -13.72), -0.24);
     glance(r, r.p(27, 0, -6), -0.21);
     // One for each time the way goes through the comb. The mark's own turn says how wide.
     for (const q of r.marks('dent')) {
@@ -274,6 +284,8 @@ const rooms: Lives = {
     }
   },
   async shed(r) {
+    glance(r, r.p(-22.4, 18, -1.72), 0.54);
+    glance(r, r.p(-5.7, 0, 17.5), -0.07);
     // No sound at all. The light goes along the threads instead, once a stroke.
     const b = stroke(r, 5.2, { loud: 0 }),
       lamp = r.m.lamp(0, 6, -20, 0xfff8e8, 15, 0);
@@ -285,10 +297,12 @@ const rooms: Lives = {
     r.read('re-shed', r.p(8, 1.4, 6), { title: 'Between the Threads', sort: 'ONE ROW WIDE', text: 'Half of them up, half of them down, and you in the middle, where the shuttle goes. Whatever is in here when it beats is in the cloth.' }, 2.4);
   },
   async fell(r) {
+    glance(r, r.p(0, 22, -31.1), 0.11);
     onward(r);
     await last.fell(r);
   },
   async hook(r) {
+    valley(r);
     await last.hook(r);
   },
 };
