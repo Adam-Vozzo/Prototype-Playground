@@ -69,7 +69,7 @@ Quiet, busy, quiet, loud, fast, wide. No two rooms are quiet in the same way: th
 
 ### 4. Knot Hall
 **Is**: the inside of a coil of rope, the way it lies on a deck. **Doors**: th-3 (-18.7, 0, 22), th-4 (-22, 18, 17.3).
-**Big moves**: today four walls of stacked rope. It becomes round: one hawser 1.6 m thick going round and round at 20 to 21.5 m from the middle, rising one thickness a turn, the corners behind it dark. Its last turn doesn't close: it comes off the top of the wall in the north-east, crosses the hall overhead in one long sag and goes to th-4. Over it no lid but a sail, tied by its corners to the four posts, dark, with one tear in it on the south-west side, and that is all the light there is. Four cords, taut, run from the four posts to one place; on each of them hangs a bale.
+**Big moves** (built on 26 December, with a round-headed port instead of the tear, and the coil open towards the doors; the bales and what the fight does to the hall are not): one hawser 1.6 m thick going round and round at 20 to 21.5 m from the middle, rising one thickness a turn, the corners behind it dark. Its last turn doesn't close: it comes off the top of the wall in the north-east, crosses the hall overhead in one long sag and goes to th-4. Over it no lid but a sail, tied by its corners to the four posts, dark, with one tear in it on the south-west side, and that is all the light there is. Four cords, taut, run from the four posts to one place; on each of them hangs a bale.
 - **Enter**: through a gap between two turns of rope. A lit ring on the floor, empty. Four ropes, tight as strings, all going back *over one's own head*.
 - **Question**: what are they tied to?
 - **Steps**: slow, to the middle of the ring; turn round.
@@ -80,8 +80,8 @@ Quiet, busy, quiet, loud, fast, wide. No two rooms are quiet in the same way: th
 
 ### 5. The Slipway
 **Is**: the shed they built a ship in and then couldn't get it out of. **Doors**: th-4 (32, 0, -6.7), th-5 (-8.7, 26, 12).
-**Big moves**: mostly there. The walls stop being walls: tarred boards on ribs, one ship's side facing another, leaning in to meet at the top like a hull turned over, a plank missing every few metres and a blade of sun in each. The shed's own keel is the ridge. The tar is black, the hull is the only red. The felt bales on the run are grey blocks today: make each of them a thing out of a shipyard one goes over, under or round (a keg, a half-built rib, a sail in a roll).
-- **Enter**: a dark floor with chips and paper on it, a line of lamps climbing, and far back, in the one blade of sun, something red, and it is the front of something. (Today it hangs too far off to be read at 640 pixels: bring the bow ten metres nearer, to x 8, so that it stands over the hero before the lift.)
+**Big moves** (built on 26 December; the lint walls are stuffed wool now and still two of a kind): the walls stop being walls: tarred boards on ribs, one ship's side facing another, leaning in to meet at the top like a hull turned over, a plank missing every few metres and a blade of sun in each. The shed's own keel is the ridge. The tar is black, the hull is the only red. What one goes over, under or round on the run comes out of a shipyard: a yard with its sail made up on it, kegs.
+- **Enter**: a dark floor with chips and paper on it, a line of lamps climbing, and far back, in the one blade of sun, something red, and it is the front of something.
 - **Question**: how did they mean to get that out? The cage goes up past it.
 - **Steps**: slow, slow (the lift, the whole hull passing); *hold*, on the top trestle with the run laid out in front, all of it visible, downhill; then dash, slide, dash, burst, with no landing longer than two strides. Forty metres in twelve seconds, and it wants to be done again: the lift is back down when you are.
 - **Turn**: at the end of it there's a wall (-4.7, 27, 6.6), and one is going much too fast to stop, and it is only lint.
@@ -135,5 +135,5 @@ Quiet, busy, quiet, loud, fast, wide. No two rooms are quiet in the same way: th
 | the red cloth (`#caught`) | Ropewalk, Weights, West Fray, Gallery, Long Drop from the outside | a red thread in every one of the five, always at the edge |
 
 ## Where it stands (25 December)
-Stands: all 18 rooms, every door reached, nothing bare. Dances: none yet. Combings and the Stair were made anew on 26 December. Knot is still a box by the bar's own test, the Heap is being made into its bag, the Slipway and the Toll Road are nearest. Would I cut a room? No, but **the Bell Pull and the Runoff must stay short**, and the Weights and the Garden may never both be asked for in one visit.
-Order of work: Knot (it is the height of the first hour), Combings, Stair, Ropewalk's corners, Gallery, the rest.
+Stands: all 18 rooms, every door reached, nothing bare. Dances: none yet. Heap, Combings, Stair, Knot and Slipway were made anew by 26 December; the Toll Road is next. Would I cut a room? No, but **the Bell Pull and the Runoff must stay short**, and the Weights and the Garden may never both be asked for in one visit.
+Order of work: the Toll Road, Ropewalk's corners, Gallery, the rest.

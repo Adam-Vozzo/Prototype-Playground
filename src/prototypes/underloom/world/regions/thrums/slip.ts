@@ -23,7 +23,9 @@ const AIR = 0.62;
 /** Where the open side is, along the south wall: the same place as ever, for what is seen out there is made for it. */
 export const GATE = { x0: -21, x1: 27, y0: 7, y1: 21 };
 /** The ribs stand here. Under every trestle there is one on either side. */
-const RIBS = [-31, -24, -15, -7.6, 0, 10, 18, 25, 31];
+const RIBS = [-31, -24, -15, -7.6, 0, 10, 18, 25, 31],
+  /** But one on the south makes room for the door up there. */
+  stands = (x: number, s: number) => (s > 0 && x === -7.6 ? -6.3 : x);
 
 /** A shuttle on the stocks, `long` from tip to tip along x and `R` half as wide. Gives back where its skin is: `t` along it, `a` round it from its deck's edge at 0. */
 function ship(m: Mason, x: number, y: number, long: number, R: number) {
@@ -203,8 +205,9 @@ export function slip(m: Mason, r: ShapeKit) {
   const town = 13.2,
     /** How far in the ribs are at a height, from the middle of the shed; under the town they stay upright. */
     lean = (y: number, x: number) => (x > town - 1 ? 10.95 : y < 27 ? 10.95 : 10.95 * Math.sqrt(Math.max(0, 1 - ((y - 27) / 8.3) ** 2.6)));
-  for (const x of RIBS)
+  for (const rib of RIBS)
     for (const s of [-1, 1]) {
+      const x = stands(rib, s);
       const heights = x > town - 1 ? [0, 12, 24, 33.6] : [0, 12, 24, 28, 30, 31.6, 32.8, 33.8, 34.5],
         pts = [...heights.map((y): P => [x, y, s * lean(y, x)]), ...(x > town - 1 ? [] : ([[x, 34.86, s * 2.4], [x, s > 0 ? 34.98 : 34.92, 0]] as P[]))];
       for (let i = 1; i < pts.length; i++) {
@@ -221,7 +224,7 @@ export function slip(m: Mason, r: ShapeKit) {
     for (const [y, h] of [[29, 1.1], [30.7, 1], [32.2, 0.9], [33.3, 0.8], [34.2, 0.9]])
       for (let i = 0; i < 5; i++) {
         if (rnd() < 0.42) continue;
-        const [a, b] = [RIBS[i], RIBS[i + 1]],
+        const [a, b] = [stands(RIBS[i], s), stands(RIBS[i + 1], s)],
           [p, q] = [lean(y, 0) + 0.3, lean(y + h, 0) + 0.3];
         const e = [Math.min(b - 0.02, town), a + 0.02];
         m.quad([e[s > 0 ? 0 : 1], y, s * p], [e[s > 0 ? 1 : 0], y, s * p], [e[s > 0 ? 1 : 0], y + h, s * q], [e[s > 0 ? 0 : 1], y + h, s * q], { ...tar, solid: false, double: true, tint: c.shade(0x6c5058, 0.9 + rnd() * 0.2) });
