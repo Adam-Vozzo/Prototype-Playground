@@ -14,7 +14,7 @@
  * part=loud puts every warning through the game's own player into a file nobody hears, ten metres off, against that phase's music (stepped back, as it does) and
  *   room: 6 dB or more over them, in its first 0.3 s and at its loudest. Everything at once from close by must not clip. And no sound may outlast what it belongs to.
  * part=live: the player as it runs in this browser, at the pace of the clock, with a meter where the loudspeaker would be: does a warning get there, in time?
- *   For Firefox, which can't do part=loud: node tools/underloom/firefox.mjs --only firefox --check tools/underloom/checks/voices.js --query part=live
+ *   For Firefox, which can't do part=loud: node tools/underloom/firefox.mjs --only firefox --area sampler --script tools/underloom/checks/voices.js --query part=live
  * part=ready: how long from walking in until a fight has its voice, and what that costs the frame.
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),

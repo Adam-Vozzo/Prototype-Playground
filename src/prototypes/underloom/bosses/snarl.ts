@@ -13,8 +13,10 @@ import { thing } from '../game/registry';
 import type { V3 } from '../game/types';
 import url from '../models/Snarl.glb?url';
 import { blobShadow } from '../player/hero/shadow';
-import { Cord, Rope, Wave } from './bits';
+import { Rope, Wave } from './bits';
+import { Clay } from './clay';
 import { clamp, damp, turnTo, type Body, type BossPlan, type Fight } from './fight';
+import { bodyOf, Cords, goldOf, heapOf, HUE, strewn } from './snarl-rope';
 import { Under } from './under';
 
 /** How much bigger than its model it stands. */
@@ -25,8 +27,6 @@ const S = 1.3,
   HANG = 2.15,
   HIGH = 6.6,
   LIE = 1.22;
-const rust = 0xa85a34,
-  hemp = { tex: 'twist', tint: 0x7d8464, solid: false } as const;
 const ease = (k: number) => k * k * (3 - 2 * k),
   mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
@@ -34,11 +34,26 @@ async function make(f: Fight): Promise<Body> {
   const { ring, game } = f,
     { m } = ring,
     home = ring.mark('snarl'),
-    rig = await Rig.make(url, 5, 9, S);
+    breath = ring.breath && (() => ring.breath!()),
+    rig = await Rig.make(url, 5, 9, S),
+    // Of its model only the bones are used. What is on them is laid here, a few milliseconds at a time.
+    bare = rig.root.getObjectByProperty('isSkinnedMesh', true) as T.SkinnedMesh,
+    dress = async (work: typeof bodyOf) => {
+      const c = new Clay();
+      await c.knead(work(c, bare.skeleton), breath);
+      return c.dress(rig.skin, bare.skeleton);
+    },
+    rope = [...(await dress(bodyOf)), ...(await dress(goldOf))],
+    ties = ring.marks('snarl-tie').map((t) => t.at),
+    cords = await Cords.make(m, home.at.clone().setY(home.at.y + 4), ties.length, 0.15, 17, HUE.tie, breath);
+  for (const o of rope) o.boundingSphere = bare.boundingSphere;
+  bare.parent!.add(...rope);
+  bare.removeFromParent();
   rig.scale = S;
   rig.root.scale.setScalar(S);
-  rig.skin.uniforms.uTint.value.setRGB(0.97, 1, 0.9);
-  rig.skin.uniforms.uRim.value = 0.45;
+  rig.skin.uniforms.uTint.value.setRGB(1, 1, 1);
+  // Next to none: it is dark, and its hall isn't.
+  rig.skin.uniforms.uRim.value = 0.1;
   // When the near turns fill the lens, leave a sightline to the hero inside them.
   rig.skin.uniforms.uThin.value = 1;
   game.scene.add(rig.node);
@@ -59,9 +74,11 @@ async function make(f: Fight): Promise<Body> {
       fingers: [0, 1, 2, 3].map((k) => [J(`${n}F${k}A`), J(`${n}F${k}B`)] as [Joint, Joint]),
       open: 0.2,
     })),
-    ties = ring.marks('snarl-tie').map((t) => t.at),
+    lies = turns.map((c, i) => {
+      const { at, q } = strewn(i);
+      return { at: at.add(c.at.clone().applyQuaternion(q)), q };
+    }),
     hooks = ties.map(() => new T.Vector3()),
-    cords = ties.map(() => new Cord(m, { ...hemp, tint: rust }, 0.17, 17)),
     wave = new Wave(m, { tex: 'twist', tint: 0xb9b48c }),
     shade = blobShadow(game.scene),
     under = new Under(game),
@@ -456,7 +473,7 @@ async function make(f: Fight): Promise<Body> {
       if (stage === 'ends' || stage === 'over') {
         // The turns slip off one by one, and the loose end goes up like a lark.
         const q = stage === 'over' ? 1 : k;
-        [H1, sq, g, fast, o] = [mix(1, 0.6, q), mix(0.8, 0.35, ease(q)), 1.4, 5, 1];
+        [H1, sq, g, fast, o, L, D] = [mix(1, 0.6, q), mix(0.8, 0.35, ease(q)), 1.4, 5, 1, 0, 0];
       }
       if (stage !== 'warn' && stage !== 'blow') spin = 0;
       high += (H1 - high) * damp(fast, dt);
@@ -478,10 +495,15 @@ async function make(f: Fight): Promise<Body> {
       const loosed = stage === 'over' ? 1.5 : stage === 'ends' ? (f.t / f.plan.ends) * 1.5 : 0;
       turns.forEach((c, i) => {
         const e = ease(clamp(loosed - i * 0.07)),
-          b = 1 + 0.018 * Math.sin(time * 1.7 + i) + f.flinch * 0.05 * (i % 2 ? 1 : -1) + e * 0.35;
+          b = 1 + 0.018 * Math.sin(time * 1.7 + i) + f.flinch * 0.05 * (i % 2 ? 1 : -1) + (1 - squash) * 0.3,
+          wide = mix(b, 1, e);
         c.o.position.multiplyScalar(squash);
-        c.o.scale.set(b + (1 - squash) * 0.3, squash * (1 - e * 0.8), b + (1 - squash) * 0.3);
-        if (e) c.move(Math.sin(i * 2.1) * e * 0.7, -0.5 * e, Math.cos(i * 2.1) * e * 0.7).turn(-0.3 * e * (i % 3), 0, 0.2 * e * (i % 2));
+        c.o.scale.set(wide, mix(squash, 1, e), wide);
+        // Rope falls and lies; it doesn't go flat.
+        if (e) {
+          c.o.position.lerp(v.copy(lies[i].at).setY(lies[i].at.y - high / S), e);
+          c.o.quaternion.slerp(lies[i].q, e);
+        }
       });
       crown.o.position.y *= squash;
       fist.forEach((c, i) => {
@@ -558,7 +580,7 @@ async function make(f: Fight): Promise<Body> {
         }
         // Snapped: what is left hangs down from the tie and sways.
         w.set(t.x + Math.sin(time * 0.9 + i) * 0.4, t.y - 5, t.z + Math.cos(time * 0.8 + i) * 0.4);
-        cords[i].set(t, h.lerp(w, ease(gone)), (0.5 + 2.6 * slack) * (1 - gone));
+        cords.set(i, t, h.lerp(w, ease(gone)), (0.5 + 2.6 * slack) * (1 - gone));
       });
       // What it will come through: a shadow with an edge, from under it to the one it means, and on. It is drawn in as it comes.
       const swings = id === 'swing' && (stage === 'warn' || stage === 'blow');
@@ -606,7 +628,8 @@ async function make(f: Fight): Promise<Body> {
     },
     dispose() {
       rig.dispose();
-      for (const c of cords) c.dispose();
+      cords.dispose();
+      for (const o of rope) o.geometry.dispose();
       wave.dispose();
       shade.dispose();
       under.dispose();
@@ -682,19 +705,12 @@ const plan: BossPlan = {
     mark('snarl-door', 0, 9.6, -20.2, 0);
   },
   /** Rope, lying about, tied to nothing. And one very small Tangle that holds on to people if they like. */
-  after(r) {
+  async after(r) {
     const { m } = r,
-      { at } = r.mark('snarl');
-    const heap = m.part(() => {
-      for (const [x, z, big, y] of [[0.4, 0.2, 1.5, 0.2], [-0.5, 0.5, 1.1, 0.34], [0.2, -0.6, 1.9, 0.16], [1.6, 1.2, 0.8, 0.16]]) {
-        const n = 18;
-        for (let i = 0; i < n; i++) {
-          const p = (k: number): [number, number, number] => [x + Math.sin((k / n) * 6.283) * big * (1 + 0.1 * Math.sin(k)), y + 0.05 * Math.sin(k * 1.7), z + Math.cos((k / n) * 6.283) * big * 0.85];
-          m.bar(p(i), p(i + 1), 0.2, { ...hemp, solid: false }, 6);
-        }
-      }
-    });
-    m.place(heap, 0, 0, 0);
+      { at } = r.mark('snarl'),
+      c = new Clay();
+    await c.knead(heapOf(c, S), r.breath && (() => r.breath!()));
+    const heap = c.cast(m);
     heap.node.position.copy(at);
     r.add({ ...thing('scenery', heap.node, [], at.clone()), radius: 2, height: 0.5, name: 'snarl-heap', update() {} });
   },

@@ -6,7 +6,7 @@ import { Matrix4 } from 'three';
 import { bridgeY, SUMMIT } from '../../../areas/selvage/heights';
 import { half } from '../../../areas/selvage/hull';
 import { HAND, oak, tint, trim, type Kit } from '../../../areas/selvage/kit';
-import { cell } from '../../../areas/selvage/paint';
+import { cell, cut } from '../../../areas/selvage/paint';
 import type { Coat, P } from '../../../areas/mason';
 import type { ShapeKit } from '../../types';
 
@@ -45,6 +45,7 @@ export function changes(k: Kit, r: ShapeKit, wet: boolean) {
   if (r.flag('#provost')) nest(k);
   if (r.flag('#treadler') && !wet) for (const [x, z, yaw] of boats) m.at(x, 0.3, z, yaw, () => m.with(tip(0.3), () => boat(k)));
   if (r.flag('#row')) packed(k);
+  bend(k, r.flag('#carder') && !wet, r.flag('#dyer'), r.flag('#row'));
 }
 
 /** Lean over sideways by this much. */
@@ -199,6 +200,69 @@ function sails(k: Kit) {
   sail(0x2f8f83, [[0.6, 6.9, 26.8], [0.15, 6.4, 25.55]], [[7, 7.6, 26.2], [6.3, 6.85, 25.2]], [[7, 6.8, 22.6], [7.4, 6.8, 22.6]], [[0.6, 7.3, 22.9], [-0.1, 6.4, 22.9]]);
   sail(0xe0a52c, [[-16.4, 6.9, 14.6], [-17.95, 6.7, 15.33]], [[-11.2, 6.2, 14.9], [-11, 4.2, 12]], [[-11.2, 7, 10.4], [-11.27, 6, 9.6]], [[-16.4, 6.4, 10.2], [-16.45, 5.95, 9.85]]);
   sail(0x7a4f9a, [[-3.4, 6.2, -18.2], [-3.47, 6.2, -18.85]], [[-3.2, 7, -23.2], [-3.4, 7, -23.2]], [[-7.8, 6.3, -23.4], [-7.8, 6.3, -22.9]], [[-7.9, 7.1, -18.4], [-7.9, 7.1, -18.6]]);
+}
+
+/**
+ * The first bend, seen from under the arch: where every coming home begins, so each time there is one large thing there that wasn't there before.
+ * Wool off the Drifts in bales; Madder's cloth, hung out over the street to dry; and in the end somebody's whole house on a cart. (The wash needs nothing.)
+ */
+function bend(k: Kit, wool: boolean, dyed: boolean, off: boolean) {
+  const { m } = k,
+    bale = (x: number, y: number, z: number, s: number, yaw: number) => m.at(x, y, z, yaw, () => {
+      m.lathe(0, 0, 0, [[0, 0.62 * s], [0.12 * s, 0.74 * s], [0.62 * s, 0.76 * s], [0.86 * s, 0.6 * s], [0.92 * s, 0.05]], 8, { ...wool_, solid: 'cloth', cell: 1.2 }, false);
+      for (const a of [0, Math.PI / 2]) m.at(0, 0, 0, a, () => {
+        for (const q of [-1, 1]) m.bar([q * 0.76 * s, 0.1 * s, 0], [q * 0.62 * s, 0.88 * s, 0], 0.03, cord, 4);
+        m.bar([-0.62 * s, 0.9 * s, 0], [0.62 * s, 0.9 * s, 0], 0.03, cord, 4);
+      });
+    }),
+    wool_: Coat = { tex: 'cloth', double: true, tint: 0xf0e6d2, uv: 1.5 },
+    cord: Coat = { tex: 'rope', tint: tint.rope, solid: false, cell: 9 };
+  if (wool && !off) for (const [x, y, z, s, yaw] of [[-14.1, 0, 15.5, 1, 0.2], [-12.5, 0, 15.8, 0.95, 0.9], [-13.3, 0.88, 15.6, 0.9, 0.5]]) bale(x, y, z, s, yaw);
+  if (dyed) {
+    const a: P = [-10.4, 5.3, 11.7],
+      b: P = [-7.9, 5.6, 16.9],
+      n = 5,
+      at = (t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 1.4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
+    k.cord(a, b, 0.35, 0.03, cord, true);
+    for (let i = 0; i < n; i++) {
+      const [p, q] = [at((i + 0.12) / n), at((i + 0.92) / n)],
+        long = [2.1, 2.5, 1.9, 2.4, 2][i],
+        low = ([x, y, z]: P, out: number): P => [x + out, y - long, z];
+      m.quad(low(p, 0.12), low(q, -0.1), q, p, { tex: 'sv-cut', double: true, sway: true, solid: false, glow: 0.2, tint: [0x2f8f83, 0xe08a3c, 0x7a4f9a, 0xd87a94, 0x8fae3c][i], cell: 9 }, cut('sheet'));
+    }
+  }
+  if (off) m.at(-13, 0, 15.6, 1.2, () => cart(k, bale));
+}
+/** Two wheels, two shafts, and on it all there was: bedding, a wardrobe, a chair the wrong way up, and the lamp, lit, for it may be late. */
+function cart(k: Kit, bale: (x: number, y: number, z: number, s: number, yaw: number) => void) {
+  const { m } = k,
+    board: Coat = { ...oak, tint: 0x9a7650, cell: 1.4 };
+  m.box(0, 0.62, 0, 1.3, 0.12, 2.5, board);
+  for (const s of [-1, 1]) {
+    m.box(s * 0.65, 0.74, 0, 0.07, 0.3, 2.5, { ...board, tint: 0x7f94a0 });
+    k.beam([s * 0.5, 0.62, 1.1], [s * 0.42, 0.12, 2.7], 0.09, 0.09, plain);
+    m.at(s * 0.78, 0.55, -0.2, 0, () => m.with(new Matrix4().makeRotationZ(-s * Math.PI / 2), () => {
+      m.lathe(0, 0, 0, [[0, 0.55], [0.1, 0.55]], 12, { ...plain, tint: 0x6a4c38 });
+      m.lathe(0, 0.08, 0, [[0, 0.44], [0.03, 0.42]], 12, { ...plain, tint: 0xb08a5c });
+      m.lathe(0, 0.08, 0, [[0, 0.12], [0.1, 0.09]], 7, iron);
+    }));
+  }
+  // The wardrobe stands foremost, over the wheels; behind it comes what is soft, highest last, and the good quilt over all that, where one can see it.
+  m.box(0, 0.74, 0.62, 1.05, 1.5, 0.7, { ...oak, tint: 0xa88762, cell: 1 });
+  k.beam([-0.6, 2.28, 0.62], [0.6, 2.28, 0.62], 0.82, 0.09, plain);
+  const soft: Coat = { tex: 'cloth', double: true, solid: 'cloth', cell: 9 },
+    quilt = [0x4f9c94, 0xe6b45c, 0xf0e2cc, 0xc9788a];
+  for (const [i, t] of [0x9a5a44, 0xd8c49c, 0x6f8a7a].entries()) m.box(0, 0.74 + i * 0.3, -0.45, 1.24 - i * 0.05, 0.28, 1.36 - i * 0.08, { ...soft, tint: t });
+  const fall: [number, number][] = [[0.24, 1.72], [-0.2, 1.8], [-0.62, 1.78], [-1.06, 1.68], [-1.24, 1.28], [-1.3, 0.86], [-1.34, 0.42]];
+  for (let j = 0; j + 1 < fall.length; j++) for (let i = 0; i < 4; i++) {
+    const [z0, y0] = fall[j],
+      [z1, y1] = fall[j + 1],
+      x = -0.68 + i * 0.34;
+    m.quad([x + 0.34, y0, z0], [x, y0, z0], [x, y1, z1], [x + 0.34, y1, z1], { ...soft, double: true, tint: quilt[(i + j * 3) % 4] });
+  }
+  bale(0.1, 1.74, -0.35, 0.5, 0.4);
+  m.at(-0.1, 3.3, 0.6, 0.5, () => m.with(new Matrix4().makeRotationX(Math.PI * 0.93), () => chair(k)));
+  k.lantern(-0.56, 2.24, 0.2, { drop: 0.3, radius: 6, power: 0.9, size: 0.9 });
 }
 
 /** Eight round birds have moved in on the thimble. Straw, string, and a page of somebody's hymn book. */

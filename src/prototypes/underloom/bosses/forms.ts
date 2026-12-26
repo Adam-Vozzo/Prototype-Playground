@@ -1,5 +1,5 @@
 /**
- * Shapes for the Clay of treadler-head.ts, for bodies that aren't hers: a curved sheet, an egg, a strand, a ring. Each is a piece of work that
+ * Shapes for the Clay of clay.ts (which has a few plain ones of its own), for bodies that aren't hers: a curved sheet, an egg, a strand, a ring. Each is a piece of work that
  * can be put down after any row of points (Clay.knead), so that a body is never made in one frame.
  */
 import * as T from 'three';
@@ -7,9 +7,9 @@ import type { Coat, Mason, P } from '../areas/mason';
 import type { V3 } from '../game/types';
 import { texture } from '../look/paint';
 import type { Ring } from './fight';
-import { Clay, type Slow } from './treadler-head';
+import { Clay, type Slow } from './clay';
 
-export type { Slow } from './treadler-head';
+export type { Slow } from './clay';
 const { clamp } = T.MathUtils;
 export const tau = Math.PI * 2,
   v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),

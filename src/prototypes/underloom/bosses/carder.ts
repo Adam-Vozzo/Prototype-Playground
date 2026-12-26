@@ -5,18 +5,27 @@
  *   'carder'  the middle of it, turned to face the way in
  */
 import * as T from 'three';
-import type { Coat, Mason } from '../areas/mason';
+import type { Coat, Mason, P } from '../areas/mason';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
-import { away, cog, limb, piece, pinsIn, Wave } from './bits';
-import { clamp, damp, turnTo, type Body, type BossPlan, type Fight } from './fight';
+import { glow } from '../look/glow';
+import { away, limb, piece, pinsIn, Wave } from './bits';
+import { clamp, damp, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
+import { egg, mixed, sheet, strand, turned, v3 } from './reader-head';
+import { Clay, type Slow } from './clay';
 
-const iron = { tex: 'iron', tint: 0x8d8996, cell: 99, solid: false } as const satisfies Coat,
-  dull = { tex: 'iron', tint: 0x6b6774, cell: 99, solid: false } as const satisfies Coat,
-  brass = { tex: 'iron', tint: 0xd0a04e, cell: 99, solid: false } as const satisfies Coat,
-  oak = { tex: 'plank', tint: 0x8d5f44, cell: 99, solid: false } as const satisfies Coat,
-  wire = { tex: 'wire', tint: 0xa8a4b4, cell: 99, solid: false } as const satisfies Coat,
+// Four things, and one can tell which is which from across the room: black iron, old wood, white wool, and what turns, which is brass with red lead on it.
+const iron = { tex: 'reediron', tint: 0x5e667c, cell: 99, solid: false } as const satisfies Coat,
+  dull = { tex: 'iron', tint: 0x5f6272, cell: 99, solid: false } as const satisfies Coat,
+  steel = { tex: 'plain', tint: 0xc4cad8, cell: 99, solid: false } as const satisfies Coat,
+  brass = { tex: 'bellmetal', tint: 0xe0b878, cell: 99, solid: false } as const satisfies Coat,
+  /** The one loud thing about it: where to strike. */
+  lead = { tex: 'bellmetal', tint: 0xff6a26, cell: 99, solid: false } as const satisfies Coat,
+  oak = { tex: 'plank', tint: 0x94715a, cell: 99, solid: false } as const satisfies Coat,
+  ash = { tex: 'limewood', tint: 0xd8c4a4, cell: 99, solid: false } as const satisfies Coat,
+  wire = { tex: 'wire', tint: 0x9a9cb0, cell: 99, solid: false } as const satisfies Coat,
   wool = { tex: 'wool', tint: 0xf0ead8, cell: 99, solid: false } as const satisfies Coat,
+  fluff = { tex: 'lint', cell: 99, solid: false } as const satisfies Coat,
   red = { tex: 'plain', tint: 0xff4a26, cell: 99, solid: false, glow: 1 } as const;
 const L1 = 3.6,
   L2 = 4.1,
@@ -26,23 +35,139 @@ const L1 = 3.6,
 const mix = (a: number, b: number, k: number) => a + (b - a) * k,
   ease = (k: number) => k * k * (3 - 2 * k);
 
-/** Every loose piece of it, standing at the origin. Used by the fight, and by what is left standing afterwards. */
-function engine(m: Mason) {
+/** A wheel of it, flat across z: a brass web let in between a hub and a rim, and the rim and every tooth of it red. As wide as `cog` would make it. */
+function wheel(m: Mason, r: number, thick: number, teeth: number) {
+  const n = teeth * 2,
+    t = thick / 2,
+    p = (i: number, q: number, z: number, of = n): P => [Math.cos((i * Math.PI * 2) / of) * q, Math.sin((i * Math.PI * 2) / of) * q, z],
+    /** From one circle to a smaller one, on both faces. */
+    ring = (r0: number, z0: number, r1: number, z1: number, coat: Coat, of = 36) => {
+      for (let i = 0; i < of; i++) {
+        m.quad(p(i, r0, z0, of), p(i + 1, r0, z0, of), p(i + 1, r1, z1, of), p(i, r1, z1, of), coat);
+        m.quad(p(i + 1, r0, -z0, of), p(i, r0, -z0, of), p(i, r1, -z1, of), p(i + 1, r1, -z1, of), coat);
+      }
+    };
+  for (let i = 0; i < n; i++) {
+    const out = i % 2 ? r : r * 1.16,
+      bed = i % 2 ? { ...lead, tint: 0x9c3a1c } : lead;
+    for (const s of [1, -1]) {
+      const f = [p(i, r * 0.8, s * t), p(i, out, s * t), p(i + 1, out, s * t), p(i + 1, r * 0.8, s * t)];
+      m.poly(s > 0 ? f : f.reverse(), lead);
+    }
+    m.quad(p(i, out, t), p(i, out, -t), p(i + 1, out, -t), p(i + 1, out, t), bed);
+    if (i % 2 === 0) {
+      m.quad(p(i, r, t), p(i, r, -t), p(i, out, -t), p(i, out, t), lead);
+      m.quad(p(i + 1, out, t), p(i + 1, out, -t), p(i + 1, r, -t), p(i + 1, r, t), lead);
+    }
+  }
+  // Down off the rim, across the web, up on to the boss, and the nut.
+  ring(r * 0.8, t, r * 0.74, t * 0.45, { ...lead, tint: 0xb84a20 });
+  ring(r * 0.74, t * 0.45, r * 0.42, t * 0.45, brass);
+  ring(r * 0.42, t * 0.45, r * 0.38, t * 1.15, dull);
+  ring(r * 0.38, t * 1.15, r * 0.2, t * 1.3, dull);
+  ring(r * 0.2, t * 1.3, r * 0.17, t * 1.9, lead, 6);
+  ring(r * 0.17, t * 1.9, 0.001, t * 2, lead, 6);
+  // Six ribs over the web, so that one sees it go round.
+  for (let i = 0; i < 6; i++) for (const s of [1, -1]) m.bar([Math.cos(i * 1.0472) * r * 0.36, Math.sin(i * 1.0472) * r * 0.36, s * t * 0.45], [Math.cos(i * 1.0472) * r * 0.78, Math.sin(i * 1.0472) * r * 0.78, s * t * 0.45], r * 0.05, { ...brass, tint: 0xf4d49a }, 5);
+}
+/** Lumps, but always the same ones. */
+const lumps = (a: number, b: number) => 0.5 + 0.25 * Math.sin(a * 5.1 + 2 * Math.sin(b * 2.3)) + 0.25 * Math.sin(b * 6.7 + a * 3.1),
+  fleece = (k: number) => mixed(0x8f8ca0, 0xfff8ea, k);
+/** What has stuck to the drum: torn off in pieces. Everywhere else it is under the wire, and one sees the needles. */
+const torn = (x: number, a: number) => 0.5 + 0.25 * Math.sin(x * 2.9 + 2 * Math.sin(a * 2)) + 0.25 * Math.sin(a * 4 + x * 1.7) + 0.05 * Math.sin(x * 7 + a * 5) + 0.04 * Math.sin(x * 13 - a * 11),
+  fleeceOf = (m: Clay): Slow =>
+  sheet(m, 44, 90, fluff, (u, v) => {
+    const a = v * Math.PI * 2,
+      x = (u - 0.5) * 2.9,
+      r = 1.39 + 0.3 * (torn(x, a) - 0.64);
+    return v3(x, Math.cos(a) * r, -Math.sin(a) * r);
+  }, { uv: [2, 5], tint: (u, v) => fleece(3 * torn((u - 0.5) * 2.9, v * Math.PI * 2) - 1.6) }),
+  /** The little one on top takes the wool off, and is all wool. */
+  fancyOf = (m: Clay): Slow =>
+    sheet(m, 24, 14, fluff, (u, v) => {
+      const a = v * Math.PI * 2,
+        x = (u - 0.5) * 2.96,
+        r = (0.35 + 0.08 * lumps(x * 1.4, Math.sin(a) * 1.5)) * Math.min(1, 12 * Math.min(u, 1 - u) + 0.3);
+      return v3(x, Math.cos(a) * r, -Math.sin(a) * r);
+    }, { uv: [2.4, 1.6], tint: (u, v) => fleece(0.35 + 0.7 * lumps(u * 4, Math.sin(v * Math.PI * 2) * 1.5)) });
+/** Forty years of it have settled wherever there is a ledge. */
+function* lintOf(m: Clay): Slow {
+  const lie = (x: number, y: number, z: number, w: number, h: number, d: number): Slow =>
+    // Torn at the edge, thick in the middle, and in handfuls.
+    sheet(m, 22, 7, fluff, (u, v) => {
+      const a = u * Math.PI * 2,
+        r = (1 - v) * (1 + 0.16 * Math.sin(a * 3 + x * 5) + 0.12 * Math.sin(a * 7 + z * 9)),
+        px = Math.sin(a) * r * w,
+        pz = Math.cos(a) * r * d;
+      return v3(x + px, y - 0.03 + h * Math.min(1, 2.6 * v) ** 0.6 * (0.45 + 0.9 * lumps((x + px) * 2.2, (z + pz) * 2.4)), z + pz);
+    }, { uv: [1.2, 0.3], tint: (_, v) => fleece(0.3 + 0.8 * Math.min(1, v * 1.6)) });
+  yield* lie(-1.15, 4.34, 0.55, 0.75, 0.17, 0.36);
+  yield* lie(-0.65, 4.34, 0.35, 0.5, 0.24, 0.42);
+  yield* lie(1.5, 4.34, -0.2, 0.42, 0.2, 0.8);
+  yield* lie(1.72, 4.08, 1.05, 0.24, 0.12, 0.4);
+  yield* lie(-1.74, 4.08, -0.9, 0.24, 0.14, 0.5);
+  yield* lie(-1.6, 0.46, 1.75, 0.55, 0.26, 0.4);
+  yield* lie(-0.9, 0.46, 1.95, 0.6, 0.18, 0.32);
+  yield* lie(1.35, 0.46, 1.8, 0.75, 0.22, 0.36);
+}
+/** Its lamp: an iron pot, a brass rim, and well down inside, in a dish as bright as it was the day it was hung, a flame behind bars. It lies along +z and its glass is at LAMP. */
+const LAMP = 0.42;
+function* lampOf(m: Clay): Slow {
+  yield* turned(m, [0, 0, 0], [[-0.42, 0.02], [-0.42, 0.2], [-0.34, 0.24], [-0.32, 0.34], [-0.24, 0.4], [0, 0.42], [0.26, 0.42]], 28, dull, { uv: [1.6, 0.8], tint: (_, v) => mixed(0x3c3e4c, 0x7a8094, v) });
+  yield* turned(m, [0, 0, 0], [[0.22, 0.42], [0.23, 0.47], [0.3, 0.485], [0.38, 0.475], [0.42, 0.44], [0.41, 0.395], [0.36, 0.38]], 36, brass, { uv: [2, 0.4], tint: (_, v) => mixed(0x8a6430, 0xf0cc88, Math.sin(Math.min(1, v * 1.15) * Math.PI)) });
+  for (let i = 0; i < 6; i++) yield* egg(m, [Math.cos(0.52 + i * 1.047) * 0.435, Math.sin(0.52 + i * 1.047) * 0.435, 0.4], [0.03, 0.03, 0.025], { ...dull, tint: 0x4a4c58 }, { n: 6 });
+  // The bars bow out over the glass.
+  for (const [x, y] of [[1, 0], [0, 1]]) yield* strand(m, [-1, -0.6, 0, 0.6, 1].map((k) => v3(x * k * 0.42, y * k * 0.42, 0.4 + 0.13 * (1 - k * k))), () => 0.021, { ...dull, tint: 0x3a3c48 }, { n: 6, bits: 12, out: () => v3(y, x, 0) });
+}
+function* flameOf(m: Clay): Slow {
+  const lit = { tex: 'plain', cell: 99, solid: false, glow: 0.92 } as const satisfies Coat;
+  // The dish: deep, and dimmer the further it is from the flame.
+  yield* sheet(m, 32, 7, lit, (u, v) => {
+    const r = 0.385 - 0.31 * v;
+    return v3(Math.cos(u * Math.PI * 2) * r, Math.sin(u * Math.PI * 2) * r, 0.37 - 0.2 * Math.sqrt(Math.max(0, 1 - (r / 0.39) ** 2)));
+  }, { nor: () => v3(0, 0, 1), tint: (u, v) => mixed(mixed(0x8a4a26, 0xe8a04c, v * 2.4), 0xffdc94, v * 1.5 - 0.45 + 0.12 * Math.sin(u * Math.PI * 2 * 12)) });
+  yield* egg(m, [0, -0.01, 0.27], [0.1, 0.13, 0.09], { ...lit, tint: 0xfffbea }, { n: 14, tint: (q) => mixed(0xffd070, 0xfffdf2, 0.45 + 0.6 * q.z + 0.2 * q.y) });
+  // And what shines on the glass.
+  const on = (a: number, r: number) => v3(Math.cos(a) * r, Math.sin(a) * r, 0.4 + 0.1 * (1 - (r / 0.4) ** 2));
+  yield* strand(m, [1.85, 2.1, 2.4, 2.7, 2.95].map((a) => on(a, 0.29)), (t) => 0.028 * Math.sin(Math.PI * Math.min(0.97, Math.max(0.03, t))), { ...lit, tint: 0xfffcf0 }, { n: 5, bits: 8, flat: 0.15, out: () => v3(0, 0, 1) });
+}
+/** What a comb has pulled and not let go of. */
+function* tuftsOf(m: Clay, i: number): Slow {
+  for (const [x, y, r] of i ? [[-0.92, -0.16, 0.15], [-0.7, -0.12, 0.11], [0.35, -0.14, 0.13], [1.0, -0.2, 0.14]] : [[-0.5, -0.15, 0.14], [-0.28, -0.22, 0.12], [0.75, -0.13, 0.12], [0.98, -0.18, 0.16]])
+    yield* sheet(m, 16, 9, fluff, (u, v) => {
+      const a = u * Math.PI * 2,
+        b = (v - 0.5) * Math.PI,
+        k = r * (0.85 + 0.16 * Math.sin(a * 2 + b * 3 + x * 9) + 0.1 * Math.sin(a * 4 - b * 5));
+      return v3(x + Math.sin(a) * Math.cos(b) * k * 1.3, y + Math.sin(b) * k * 0.9 - 0.06 * Math.cos(a) ** 2, 0.04 + Math.cos(a) * Math.cos(b) * k);
+    }, { uv: [0.6, 0.3], tint: (_, v) => fleece(0.2 + 0.8 * v) });
+}
+
+/** Every loose piece of it, standing at the origin. Used by the fight, and by what is left standing afterwards. Made while somebody is on the way there, so a little at a time. */
+async function engine(ring: Pick<Ring, 'm' | 'breath'>) {
+  const { m } = ring,
+    rest = async <A,>(o: A) => (await ring.breath?.(), o),
+    model = async (work: (c: Clay) => Slow) => {
+      const c = new Clay();
+      await c.knead(work(c), ring.breath && (() => ring.breath!()));
+      return rest(c.cast(m));
+    },
+    hang = (what: { node: T.Object3D }, on: { node: T.Object3D }) => void (on.node.add(what.node), what.node.position.set(0, 0, 0)),
+    build = (make: () => void) => rest(piece(m, make));
   const drum = (r: number, long: number, coat: Coat) => {
     // Along x, with a rim at either end.
-    const n = 14,
+    const n = 20,
       p = (i: number, x: number, q = r): [number, number, number] => [x, Math.cos((i * Math.PI * 2) / n) * q, Math.sin((i * Math.PI * 2) / n) * q];
-    for (let i = 0; i < n; i++) m.quad(p(i, -long / 2), p(i, long / 2), p(i + 1, long / 2), p(i + 1, -long / 2), coat, [[0, i / 4], [2, i / 4], [2, (i + 1) / 4], [0, (i + 1) / 4]]);
+    for (let i = 0; i < n; i++) m.quad(p(i + 1, -long / 2), p(i + 1, long / 2), p(i, long / 2), p(i, -long / 2), coat, [[0, (i + 1) / 4], [2, (i + 1) / 4], [2, i / 4], [0, i / 4]]);
     for (const s of [-1, 1]) {
       const ring = Array.from({ length: n }, (_, i) => p(i, (s * long) / 2));
-      m.poly(s > 0 ? ring.reverse() : ring, dull);
+      m.poly(s > 0 ? ring : ring.reverse(), dull);
     }
   };
-  const base = piece(m, () => {
-      m.lathe(0, 0, 0, [[0, 2.75], [0.22, 2.75], [0.5, 2.3]], 16, dull);
-      for (let i = 0; i < 10; i++) m.at(0, 0, 0, i * 0.628, () => m.box(0, 0.22, 2.5, 0.22, 0.14, 0.22, brass));
+  const base = await build(() => {
+      m.lathe(0, 0, 0, [[0, 2.75], [0.22, 2.75], [0.5, 2.3]], 24, dull);
+      for (let i = 0; i < 10; i++) m.at(0, 0, 0, i * 0.628, () => m.box(0, 0.22, 2.5, 0.22, 0.14, 0.22, iron));
     }),
-    frame = piece(m, () => {
+    frame = await build(() => {
       for (const s of [-1, 1]) {
         m.box(s * 1.72, 0.5, 0, 0.36, 3.5, 2.7, oak);
         m.box(s * 1.72, 3.7, 0, 0.5, 0.4, 3, dull);
@@ -52,42 +177,51 @@ function engine(m: Mason) {
       // The hood, its brow, and the flue that carries off what it has combed.
       m.box(0, 4, -0.3, 3.9, 0.36, 2.6, oak);
       m.box(0, 3.35, 1.42, 3.3, 0.72, 0.3, dull);
-      m.lathe(0, 4.3, -0.5, [[0, 1.2], [0.7, 0.8], [1.2, 0.75], [24, 0.75]], 10, iron, false);
-      for (const y of [6.2, 10, 14, 18]) m.lathe(0, y, -0.5, [[0, 0.75], [0, 0.9], [0.3, 0.9], [0.3, 0.75]], 10, dull, false);
+      m.lathe(0, 4.3, -0.5, [[0, 1.2], [0.7, 0.8], [1.2, 0.75], [24, 0.75]], 14, iron, false);
+      for (const y of [6.2, 10, 14, 18]) m.lathe(0, y, -0.5, [[0, 0.75], [0, 0.9], [0.3, 0.9], [0.3, 0.75]], 14, dull, false);
       m.box(0, 0.5, -1.4, 2.6, 1.1, 0.4, oak);
     }),
+    lint = await model(lintOf),
     // It has one window, to see how the work is coming on.
-    eye = piece(m, () => {
-      m.lathe(0, 0, 0, [[-0.4, 0.44], [0.4, 0.44]], 14, brass);
-      m.poly(Array.from({ length: 14 }, (_, i) => [Math.cos(i * 0.4488) * 0.33, 0, Math.sin(i * 0.4488) * 0.33] as [number, number, number]).map(([x, , z]) => [x, 0.42, -z]), { tex: 'plain', tint: 0xffd98a, cell: 99, solid: false, glow: 1 });
-    }),
-    big = piece(m, () => drum(1.4, 2.96, wire)),
-    lick = piece(m, () => drum(0.55, 2.96, wire)),
-    fancy = piece(m, () => drum(0.42, 2.96, wool)),
-    glow = piece(m, () => m.box(0, -0.16, 0, 2.8, 0.32, 0.06, red)),
-    gears = [0, 1, 2].map((i) => piece(m, () => (cog(m, i === 2 ? 0.95 : 0.78, 0.3, i === 2 ? 11 : 9, brass), m.at(0, 0, 0, 0, () => m.box(0, -0.14, 0, 0.28, 0.28, 0.6, dull))))),
-    arms = [0, 1].map(() => ({
-      one: piece(m, () => {
-        m.box(0, -0.17, L1 / 2, 0.34, 0.34, L1, oak);
-        for (const z of [0.4, L1 - 0.3]) m.box(0, -0.22, z, 0.44, 0.44, 0.24, dull);
-      }),
-      two: piece(m, () => {
-        m.box(0, -0.13, L2 / 2, 0.26, 0.26, L2, oak);
-        m.box(0, -0.24, 0, 0.5, 0.48, 0.4, brass);
-      }),
-      comb: piece(m, () => {
-        m.box(0, 0, 0, 2.5, 0.34, 0.4, oak);
-        m.box(0, 0.34, 0, 2.1, 0.12, 0.3, dull);
-        for (let i = 0; i < 12; i++) m.bar([-1.15 + i * 0.21, 0, 0], [-1.15 + i * 0.21, -0.85, 0.12], 0.055, { ...iron, tint: 0xd8d6e0 }, 4, 0.012);
-      }),
-    })),
-    thin = arms.flatMap((a) => [a.one, a.two, a.comb]),
-    all = [base, frame, eye, big, lick, fancy, glow, ...gears, ...thin];
+    lamp = await model(lampOf),
+    eye = await model(flameOf),
+    big = await build(() => drum(1.4, 2.96, wire)),
+    web = await model(fleeceOf),
+    lick = await build(() => drum(0.55, 2.96, wire)),
+    fancy = await model(fancyOf),
+    glow = await build(() => m.box(0, -0.16, 0, 2.8, 0.32, 0.06, red)),
+    gears = [await build(() => wheel(m, 0.78, 0.3, 9)), await build(() => wheel(m, 0.78, 0.3, 9)), await build(() => wheel(m, 0.95, 0.3, 11))],
+    limbs = async (i: number) => {
+      const a = {
+        // Its arms are iron, with brass at the elbow; what it holds at the end of them has a back of ash.
+        one: await build(() => {
+          m.box(0, -0.17, L1 / 2, 0.34, 0.34, L1, iron);
+          for (const z of [0.4, L1 - 0.3]) m.box(0, -0.22, z, 0.44, 0.44, 0.24, dull);
+        }),
+        two: await build(() => {
+          m.box(0, -0.13, L2 / 2, 0.26, 0.26, L2, iron);
+          m.box(0, -0.24, 0, 0.5, 0.48, 0.4, brass);
+        }),
+        comb: await build(() => {
+          m.box(0, 0, 0, 2.5, 0.34, 0.4, ash);
+          m.box(0, 0.34, 0, 2.1, 0.12, 0.3, dull);
+          for (const x of [-1.12, 1.12]) m.box(x, -0.02, 0, 0.12, 0.38, 0.44, dull);
+          for (let i = 0; i < 12; i++) m.bar([-1.15 + i * 0.21, 0, 0], [-1.15 + i * 0.21, -0.85, 0.12], 0.055, steel, 5, 0.012);
+        }),
+        tufts: await model((c) => tuftsOf(c, i)),
+      };
+      hang(a.tufts, a.comb);
+      return a;
+    },
+    arms = [await limbs(0), await limbs(1)],
+    thin = arms.flatMap((a) => [a.one, a.two, a.comb, a.tufts]),
+    all = [base, frame, lint, lamp, eye, big, web, lick, fancy, glow, ...gears, ...thin];
+  hang(web, big);
   // They come between the camera and the hero all the time.
   for (const p of thin) p.skin.uniforms.uThin.value = 1;
-  return { base, frame, eye, big, lick, fancy, glow, gears, arms, all };
+  return { base, frame, lint, lamp, eye, big, web, lick, fancy, glow, gears, arms, all };
 }
-type Engine = ReturnType<typeof engine>;
+type Engine = Awaited<ReturnType<typeof engine>>;
 /** What of it is as good as a wall once it has stopped: nobody walks through the rollers then, and no picture is taken from in between them. */
 const block = (m: Mason) => {
   const part = m.part(() => {
@@ -109,8 +243,11 @@ function stand(e: Engine, at: V3, yaw: number, roll: number, shake: number, peer
     };
   put(e.base.node, 0, 0, 0);
   put(e.frame.node, 0, 0, 0);
-  put(e.eye.node, 0.5, 4.1, 1.35);
-  e.eye.node.rotation.set(Math.PI / 2 + 0.25 + peer * 0.3, yaw + peer * 0.4, 0, 'YXZ');
+  put(e.lint.node, 0, 0, 0);
+  put(e.lamp.node, 0.5, 4.1, 1.5);
+  e.lamp.node.rotation.set(0.25 + peer * 0.3, yaw + peer * 0.4, 0, 'YXZ');
+  e.eye.node.position.copy(e.lamp.node.position);
+  e.eye.node.rotation.copy(e.lamp.node.rotation);
   put(e.big.node, 0, DRUM, 0);
   e.big.node.rotation.x = roll;
   put(e.lick.node, 0, 1.15, 1.45);
@@ -125,15 +262,16 @@ function stand(e: Engine, at: V3, yaw: number, roll: number, shake: number, peer
   });
 }
 
-function make(f: Fight): Body {
+function make(f: Fight, e: Engine): Body {
   const { ring, game } = f,
     { m } = ring,
     home = ring.mark('carder'),
-    e = engine(m),
     wave = new Wave(m, wool),
     bale = piece(m, () => {
       m.lathe(0, 0, 0, [[-1, 0.5], [-0.9, 0.62], [0.9, 0.62], [1, 0.5]], 10, wool);
     }),
+    /** What its lamp does to the dust. */
+    halo = glow(home.at, 0xffc987, 2.6, 0.5),
     mid = new T.Object3D(),
     hold = [0, 1, 2].map(() => new T.Object3D()),
     /** Of each wheel: seconds it is still jammed for, how fast it turns, how far round it is. And the arm: is it gone? */
@@ -159,7 +297,7 @@ function make(f: Fight): Body {
     heat = 0,
     time = 0,
     fresh = true;
-  game.scene.add(mid, ...hold);
+  game.scene.add(mid, halo, ...hold);
   bale.node.visible = false;
   const dirs = (yaw: number) => {
     fwd.set(Math.sin(yaw), 0, Math.cos(yaw));
@@ -304,10 +442,18 @@ function make(f: Fight): Body {
         if (wheel[i].jam > 0) g.node.rotation.z += Math.sin(time * 50) * 0.03;
         hold[i].position.copy(g.node.position);
         hold[i].updateMatrixWorld();
+        // Red lead is where to strike, so it is only bright on what can be struck: dull on a wheel that is done with, or that it hasn't come to yet, and brightest on one that is stuck.
+        const loud = dead || idle ? 0.75 : !(i === 2 ? phase === 2 : !wheel[i].off) ? 0.4 : wheel[i].jam > 0 ? 1.35 : 1;
+        g.skin.uniforms.uTint.value.setScalar(mix(g.skin.uniforms.uTint.value.r, loud, damp(6, dt)));
       });
-      e.eye.node.scale.setScalar(dead ? 0.92 : 1);
-      e.eye.skin.uniforms.uTint.value.setScalar(dead ? mix(1, 0.15, stage === 'over' ? 1 : clamp(k * 1.6)) : 1);
-      for (const q of [e.big, e.lick]) q.skin.uniforms.uHeat.value = heat;
+      const lit = dead ? mix(1, 0.15, stage === 'over' ? 1 : clamp(k * 1.6)) : 1;
+      e.eye.skin.uniforms.uTint.value.setScalar(lit);
+      const haze = halo.geometry.attributes as Record<string, T.InstancedBufferAttribute>;
+      e.lamp.node.updateMatrixWorld();
+      e.lamp.node.localToWorld(w.set(0, 0, LAMP));
+      haze.aAt.setXYZ(0, w.x, w.y, w.z).needsUpdate = true;
+      haze.aInk.setW(0, 0.5 * (lit - 0.15)).needsUpdate = true;
+      for (const q of [e.big, e.web, e.lick]) q.skin.uniforms.uHeat.value = heat;
       e.glow.node.visible = heat > 0.04;
       e.glow.node.scale.set(1, heat * (0.9 + 0.1 * Math.sin(time * 18)), 1);
       mid.position.copy(f.at).y = f.floor + 2.2;
@@ -414,7 +560,7 @@ function make(f: Fight): Body {
       still.mover!.solid = false;
       away(...e.all, bale, still);
       wave.dispose();
-      for (const o of [mid, ...hold]) o.removeFromParent();
+      for (const o of [mid, halo, ...hold]) o.removeFromParent();
     },
   };
 }
@@ -465,15 +611,15 @@ const plan: BossPlan = {
       },
     },
   ],
-  make: async (f) => make(f),
+  make: async (f) => make(f, await engine(f.ring)),
   yard(m, mark) {
     m.box(0, -1, 3, 46, 1, 52, { tex: 'plank', tint: 0x8a7d78, cell: 6 });
     m.box(0, 24, 0, 46, 0.6, 46, { tex: 'plank', tint: 0x6e6264, cell: 9 });
     mark('carder', 0, 0, 0, 0);
   },
   /** Stands where it stood, with its hands down. */
-  after(r) {
-    const e = engine(r.m),
+  async after(r) {
+    const e = await engine(r),
       { at, yaw } = r.mark('carder'),
       v = new T.Vector3(),
       w = new T.Vector3();
@@ -481,6 +627,7 @@ const plan: BossPlan = {
     r.m.place(block(r.m), 0, 0, 0, yaw).node.position.copy(at);
     e.glow.node.visible = false;
     e.eye.skin.uniforms.uTint.value.setScalar(0.15);
+    for (const g of e.gears) g.skin.uniforms.uTint.value.setScalar(0.5);
     e.arms.forEach((a, i) => {
       const s = i ? -1 : 1,
         side = (out: V3, on: number, l: number, up: number) => out.set(at.x + Math.sin(yaw) * on + Math.cos(yaw) * l, at.y + up, at.z + Math.cos(yaw) * on - Math.sin(yaw) * l);

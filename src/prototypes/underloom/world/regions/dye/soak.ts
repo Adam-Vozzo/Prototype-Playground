@@ -12,6 +12,7 @@ import { thing } from '../../../game/registry';
 import type { Entity, Traits, V3 } from '../../../game/types';
 import { applyElement, burning, clean, discharge, ignite, nearestFire, puddle, type Matterful, type Puddle } from '../../../sim/elements';
 import { dyes, type Dye } from '../../kits/dye';
+import { Strokes } from '../../../sim/strokes';
 import type { Room } from '../../types';
 
 export type { Dye };
@@ -336,7 +337,8 @@ export function runs(r: Room, pts: readonly (readonly number[])[], w: number, dy
  */
 export function lake(r: Room, [x0, x1, z0, z1]: [number, number, number, number], level: number, dry: [number, number, number][]) {
   const STEP = 4.1,
-    R = 1.75;
+    R = 1.75,
+    cells: Matterful[] = [];
   // Row by row, every other one half a step along, so that each has six neighbours: in a square pattern what stands in the lake cut it into ponds,
   // and a fire in one of them never got to the next.
   for (let z = z0 + R, row = 0; z < z1; z += STEP * 0.87, row++)
@@ -360,11 +362,82 @@ export function lake(r: Room, [x0, x1, z0, z1]: [number, number, number, number]
           e.matter = clean();
         },
       } as unknown as Entity) as Matterful;
+      // What it looks like is drawn below, for all of them together.
+      e.node.visible = false;
+      cells.push(e);
       const w = { e, dye: 'red' as const, R };
       pools.push(w);
       r.off(() => void (pools = pools.filter((q) => q !== w)));
     }
+  front(r, cells, [x0, x1, z0, z1], level, dry);
 }
+const hot = new T.Color(1.3, 1.12, 0.92),
+  deep = new T.Color(1.05, 0.72, 0.5),
+  blood = new T.Color(0xff5a24);
+/** What burns of the lake, as one thing: a hedge of flame as high as a waist that goes over it, and the roots lit from under by it. Only a picture: who is burnt, and where, is up to the cells. */
+function front(r: Room, cells: Matterful[], [x0, x1, z0, z1]: [number, number, number, number], level: number, dry: [number, number, number][]) {
+  const { game: g } = r,
+    STEP = 0.74,
+    NEAR = 2.7,
+    strokes = new Strokes(),
+    age = cells.map(() => -1),
+    high = cells.map(() => 0),
+    lamp = Object.assign(g.light.lamp(r.p(0, level + 2, 0), 0xff7a34, 24, 0), { live: true, on: 0 }),
+    tongues: { x: number; y: number; z: number; seed: number; far: number; of: [number, number][] }[] = [],
+    chance = (n: number) => ((Math.sin(n * 127.1) * 43758.5453) % 1 + 1) % 1;
+  let n = 0;
+  for (let z = z0 + 0.4; z < z1; z += STEP) for (let x = x0 + 0.4; x < x1; x += STEP) {
+    const [X, Z] = [x + (chance(++n) - 0.5) * 0.7, z + (chance(n + 0.5) - 0.5) * 0.7];
+    if (dry.some(([a, b, w]) => Math.hypot(X - a, Z - b) < w * 0.54 + 0.35)) continue;
+    const p = r.p(X, level, Z),
+      of = cells.map((e, i): [number, number] => [i, 1 - Math.min(1, Math.max(0, (Math.hypot(e.pos.x - p.x, e.pos.z - p.z) - 1.1) / (NEAR - 1.1)))]).filter(([, k]) => k > 0);
+    if (of.length) tongues.push({ x: p.x, y: p.y, z: p.z, seed: chance(n + 0.25), far: 0, of });
+  }
+  r.m.group.add(strokes.mesh);
+  r.off(() => {
+    strokes.dispose();
+    g.light.lamps = g.light.lamps.filter((l) => l !== lamp);
+  });
+  r.every((dt) => {
+    let all = 0;
+    const mid = c3.set(0, 0, 0);
+    cells.forEach((e, i) => {
+      const on = !!e.traits && burning(e);
+      age[i] = on ? Math.max(0, age[i]) + dt : -1;
+      // Up at once, and down before it can no longer hurt.
+      const want = on ? (age[i] > 1.9 ? 0.25 : 1) : 0;
+      high[i] += (want - high[i]) * Math.min(1, dt * (want > high[i] ? 7 : 4.5));
+      if (high[i] < 0.02) high[i] = 0;
+      all += high[i];
+      mid.addScaledVector(e.pos, high[i]);
+    });
+    lamp.on = all ? 1 : 0;
+    strokes.begin();
+    if (all) {
+      const t = g.time;
+      mid.multiplyScalar(1 / all);
+      lamp.at.lerp(mid.setY(mid.y + 2.1), lamp.power ? Math.min(1, dt * 5) : 1);
+      lamp.power = 4.2 * Math.min(1, all / 2.5) * (0.92 + 0.05 * Math.sin(t * 11) + 0.04 * Math.sin(t * 23));
+      // The far ones first: they cover each other.
+      const eye = g.camera.position;
+      for (const q of tongues) q.far = (q.x - eye.x) ** 2 + (q.z - eye.z) ** 2;
+      tongues.sort((p, q) => q.far - p.far);
+      for (const q of tongues) {
+        let k = 0;
+        for (const [i, w] of q.of) k += w * high[i];
+        if (k < 0.12) continue;
+        const tall = 2.35 * Math.min(1.1, k) * (0.6 + 0.6 * q.seed + 0.1 * Math.sin(t * 8 + q.seed * 40)),
+          step = Math.floor(t * 12 + q.seed * 97),
+          lean = Math.sin(t * 2.3 + q.x * 0.6 + q.z * 0.4) * 0.12 * tall;
+        strokes.raw(q.x, q.y - 0.04, q.z, q.x + lean, q.y + tall, q.z + lean * 0.5, tall * (step & 8 ? -0.54 : 0.54), 'flame', step, q.seed < 0.45 && k > 0.6 ? hot : deep, 1, 0.12);
+      }
+      // What the red under it makes of that.
+      cells.forEach((e, i) => high[i] && strokes.card(c3.copy(e.pos).setY(e.pos.y + 0.5), 6.4, 'halo', 0, blood, 0.34 * high[i], 1));
+    } else lamp.power = 0;
+    strokes.end();
+  });
+}
+const c3 = new T.Vector3();
 const liquidOf = (dye: Dye) => dyes[dye].liquid;
 
 /** Drops falling from a height, of a colour, or clean. Only something to see and hear; put a `spill` under it. */

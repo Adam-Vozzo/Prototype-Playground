@@ -72,7 +72,8 @@ export function makePost(renderer: T.WebGLRenderer) {
     /* glsl */ `
     varying vec2 v;
     uniform sampler2D t, bloom;
-    uniform vec3 family, dark;
+    uniform vec4 family[3];
+    uniform vec3 dark;
     uniform vec4 under;
     uniform float hurt, frail, lens, wide, now, heat;
     vec3 out_(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, vec3(.0031308)), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
@@ -93,10 +94,16 @@ export function makePost(renderer: T.WebGLRenderer) {
       // Grade: whatever is near the place's own hue is pulled right into it, so a hundred browns become one sepia.
       // Greens, blues and reds keep their distance, and the few strong colours that mean something keep everything.
       float l = lum(c), hi = max(c.r, max(c.g, c.b)), sat = (hi - min(c.r, min(c.g, c.b))) / max(hi, .001);
-      vec3 lean = c / max(l, .004) - 1., own = family - 1. + 1e-4;
-      float kin = dot(lean, own) / max(length(lean) * length(own), .0001);
-      float pull = mix(.06, .72, smoothstep(.2, .92, kin)) * (1. - smoothstep(.55, .85, sat) * smoothstep(.3, .62, hi) * .8);
-      c = mix(c, l * mix(vec3(1.), family, .78), pull);
+      // While the air turns from one place's into another's, each has its share. (One hue halfway between a red and a grey would take the red out of everything red, and a moment later give it back.)
+      vec3 lean = c / max(l, .004) - 1., had = vec3(0.);
+      for(int i = 0; i < 3; i++){
+        if(family[i].w <= 0.) continue;
+        vec3 own = family[i].xyz - 1. + 1e-4;
+        float kin = dot(lean, own) / max(length(lean) * length(own), .0001);
+        float pull = mix(.06, .72, smoothstep(.2, .92, kin)) * (1. - smoothstep(.55, .85, sat) * smoothstep(.3, .62, hi) * .8);
+        had += family[i].w * mix(c, l * mix(vec3(1.), family[i].xyz, .78), pull);
+      }
+      c = had;
       // Blacks are lifted into the zone's own dark; a slight curve keeps the middle from going to porridge.
       c = c * c * (3. - 2. * c) * .3 + c * .7;
       c = dark + c * (1. - dark);
@@ -119,7 +126,7 @@ export function makePost(renderer: T.WebGLRenderer) {
     {
       t: { value: target.texture },
       bloom: { value: small[0].texture },
-      family: { value: new T.Vector3(1, 1, 1) },
+      family: { value: [new T.Vector4(1, 1, 1, 1), new T.Vector4(1, 1, 1, 0), new T.Vector4(1, 1, 1, 0)] },
       dark: { value: new T.Vector3() },
       hurt: { value: 0 },
       frail: { value: 0 },
@@ -179,18 +186,34 @@ export function makePost(renderer: T.WebGLRenderer) {
     frail = 0,
     clock = 0,
     tuned: unknown = null,
+    bound: unknown = null,
     deaf: (() => void) | null = null;
-  const family = last.uniforms.family.value as T.Vector3,
+  const families = last.uniforms.family.value as T.Vector4[],
+    /** What share each had when the air began to turn. The first is where it is going. */
+    shares = [1, 0, 0],
     dark = last.uniforms.dark.value as T.Vector3,
     tint = new T.Color();
   /** Take the hue the place is known by from its fog, and its black from its shadow. */
   function tune(game: Game) {
-    const p = game.world?.mood ?? game.area.palette;
-    tuned = p;
-    tint.setHex(p.fog).convertLinearToSRGB();
-    const l = tint.r * 0.299 + tint.g * 0.587 + tint.b * 0.114,
+    const p = game.world?.mood ?? game.area.palette,
+      to = game.world?.to ?? p,
       k = p.grade ?? 1;
-    family.set(1 + (tint.r / l - 1) * k, 1 + (tint.g / l - 1) * k, 1 + (tint.b / l - 1) * k);
+    tuned = p;
+    if (to !== bound) {
+      // It goes somewhere else from here: whoever has the least left makes room.
+      const old = families.map((f) => f.clone()).sort((a, b) => b.w - a.w);
+      if (old[2].w > 0) old[0].w += old[2].w;
+      tint.setHex(to.fog).convertLinearToSRGB();
+      const l = tint.r * 0.299 + tint.g * 0.587 + tint.b * 0.114,
+        g = to.grade ?? 1;
+      families[0].set(1 + (tint.r / l - 1) * g, 1 + (tint.g / l - 1) * g, 1 + (tint.b / l - 1) * g, 0);
+      families[1].copy(old[0]);
+      families[2].copy(old[1]);
+      families.forEach((f, i) => (shares[i] = f.w));
+      bound = to;
+    }
+    const way = game.world?.way ?? 1;
+    families.forEach((f, i) => (f.w = i ? shares[i] * (1 - way) : way));
     tint.setHex(p.shadow).convertLinearToSRGB();
     dark.set(tint.r, tint.g, tint.b).multiplyScalar(0.42 * k);
   }

@@ -14,8 +14,9 @@
  * --walk "to=thrums.stair,th-3&knows=running"
  * --freeze            instead of all that: how long the first loading takes, and every freeze on the way from the first flight to the town,
  *                     flown and then walked (films/opening.js) at the pace of somebody playing, with what was going on in each
- * --check file.js --query "who=snarl"
- *                     instead of all that: one of checks/*.js, on the bare floor as shot.mjs runs it. What it says ends the program with 1 if a line begins with BAD.
+ * --script f.js      instead of all that: a script as for shot.mjs (g, T, visit, drive) in each browser, after one another, and what it returns.
+ *                     --area sampler for the bare floor instead of a room. A line that begins with BAD ends the program with 1.
+ *                     --query "a=1&b=2" for more in the address. It should keep the screen's own time if it is to say anything about speed
  *
  * For each picture: <name>.jpg has Firefox left, Chromium middle, and where they differ (six times as bright) right.
  * Each browser is opened once, one after the other. Math.random is seeded in the page, so animals and motes fall alike; the workers keep their own.
@@ -540,20 +541,20 @@ async function freezes(browser, got) {
   }
 }
 
-/** One of checks/*.js, as it is. */
-async function check(browser, got) {
-  const { context, page } = await open(browser, got.said, 'check');
+async function told(browser, name, got) {
+  const { context, page } = await open(browser, got.said, 'script');
   try {
-    await arrive(page, `debug=1&halt=1&area=${args.area ?? 'sampler'}&${args.query ?? ''}`);
-    const said = await page.evaluate(async (s) => {
-      const T = await __import('/node_modules/three/build/three.module.js'),
-        drive = (opts) => __import('/tools/underloom/drive.js').then((m) => m.drive(window.__loom, T, opts));
-      return new Function('g', 'T', 'visit', 'drive', `return (async()=>{${s}})()`)(window.__loom, T, 0, drive);
-    }, rewrite(readFileSync(resolve(args.check), 'utf8')));
-    console.log(typeof said === 'string' ? said : JSON.stringify(said, null, 1));
-    if (/^BAD/m.test(said)) got.failed.push('the check');
+    await arrive(page, `debug=1&halt=1&pixels=${height}&${args.area ? 'area=' + args.area : 'room=' + rooms[0]}${args.query ? `&${args.query}` : ''}`);
+    got.script = await page.evaluate(async (s) => {
+      const g = window.__loom,
+        T = await __import('/node_modules/three/build/three.module.js'),
+        drive = (opts) => __import('/tools/underloom/drive.js').then((m) => m.drive(g, T, opts));
+      return new Function('g', 'T', 'visit', 'drive', `return (async()=>{${s}})()`)(g, T, 0, drive);
+    }, rewrite(readFileSync(resolve(args.script), 'utf8')));
+    console.log(`${name}:`, got.script);
+    if (/^BAD/m.test(got.script)) got.failed.push('the script says BAD');
   } catch (e) {
-    got.failed.push(`check: ${e.message}`);
+    got.failed.push(`script: ${e.message}`);
   } finally {
     await context.close();
   }
@@ -565,7 +566,7 @@ for (const name of names) {
   const got = (results[name] = { said: [], failed: [], rooms: {} });
   let browser = null;
   try {
-    browser = name === 'firefox' ? handsOff(await playwright().firefox.launch({ headless: true, firefoxUserPrefs: { 'media.volume_scale': '0.0', ...(args.check ? { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 } : {}) }, timeout: 90000 })) : await launch();
+    browser = name === 'firefox' ? handsOff(await playwright().firefox.launch({ headless: true, firefoxUserPrefs: { 'media.volume_scale': '0.0', ...(args.script ? { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 } : {}) }, timeout: 90000 })) : await launch();
     got.version = browser.version();
     const probe = await open(browser, got.said, 'probe');
     got.draws = await probe.page.evaluate(() => {
@@ -575,8 +576,8 @@ for (const name of names) {
     await probe.context.close();
     if (!got.draws) throw new Error(`${name} cannot make a WebGL 2 picture here`);
     console.log(`${name} ${got.version}, ${got.draws.card}`);
-    if (args.check) await check(browser, got);
-    else if (args.freeze) await freezes(browser, got);
+    if (args.freeze) await freezes(browser, got);
+    else if (args.script) await told(browser, name, got);
     else {
       await pictures(browser, name, got);
       if (!args['no-screens']) await screens(browser, name, got);
@@ -595,7 +596,7 @@ for (const name of names) {
 
 /* ---------- side by side ---------- */
 
-if (names.length === 2 && !args.freeze && !args.check) {
+if (names.length === 2 && !args.freeze && !args.script) {
   const taken = [...rooms, ...(args['no-screens'] ? [] : ['title', 'hud', 'map', 'menu', 'settings'])],
     differ = {},
     small = [];

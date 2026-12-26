@@ -15,6 +15,7 @@ import rigOf from '../fauna/rigs/shears';
 import { thing } from '../game/registry';
 import type { Entity, RigState, V3 } from '../game/types';
 import { away, Cord, piece, Wave } from './bits';
+import { dress } from './dowager-dress';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
 
 const wood = { tex: 'plank', tint: 0xb07a50, cell: 99, solid: false } as const satisfies Coat,
@@ -70,10 +71,13 @@ async function her(ring: Ring) {
     was = new T.Vector3(),
     /** Extra bends: how far the neck is put down and out, the head's own nod, and how wide the blades are. */
     now = { neck: 0, nod: 0, open: 0 };
+  /** Asleep she has her legs under her, and sits as much lower. */
+  let sits = 0;
   let fresh = true;
   rig.node.scale.setScalar(BIG);
   rig.world?.(ring.game.solids);
   ring.game.scene.add(rig.node);
+  const worn = await dress(ring.m, rig.node, ring.breath && (() => ring.breath!()));
   return {
     rig,
     s,
@@ -88,7 +92,8 @@ async function her(ring: Ring) {
       s.actTime = act === s.act ? s.actTime + dt : 0;
       Object.assign(s, { dt, time: s.time + dt, yaw, grounded, act, actPhase: k });
       s.pos.copy(at);
-      rig.node.position.copy(at);
+      sits += ((act === 'sleep' ? 0.65 : 0) - sits) * (s.time < 0.1 ? 1 : damp(5, dt));
+      rig.node.position.copy(at).y -= sits;
       rig.node.rotation.set(0, yaw, 0);
       rig.node.updateMatrixWorld(true);
       rig.update(s);
@@ -103,9 +108,11 @@ async function her(ring: Ring) {
       tilt(head, axis, now.nod);
       tilt(upper, axis, -now.open * 0.7);
       tilt(lower, axis, now.open * 0.7);
+      worn.each(yaw, rig.skin.uniforms);
     },
     dispose() {
       rig.node.removeFromParent();
+      worn.dispose();
       rig.dispose();
     },
   };
@@ -177,7 +184,8 @@ async function make(f: Fight): Promise<Body> {
     },
   });
   core.skin = she.rig.skin;
-  core.focus = (o) => o.copy(core3.position);
+  // Where to hit her, and as much higher as it takes to have her face in the picture.
+  core.focus = (o) => ((o.copy(core3.position).y += clamp((skull.position.y - core3.position.y) * 0.75, 0, 1.35) * clamp(1.6 - high)), o);
   f.part({ name: 'head', on: skull, radius: 0.55, height: 1, live: () => high < 3, soft: () => (f.open ? 1 : 0.5) });
 
   /** Is the red thread in the way of that? From where she stands, so far out. */
@@ -374,7 +382,8 @@ async function make(f: Fight): Promise<Body> {
       if (stage === 'down') {
         act = 'stagger';
         at = 0.4 + 0.4 * k;
-        want.neck = 0.6;
+        // Her head comes down with the rest of her: that is where to strike, so it has to be in the picture.
+        [want.neck, want.nod] = [2, -0.35];
         climb = 6;
       }
       if (stage === 'turns') {

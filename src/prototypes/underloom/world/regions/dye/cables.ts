@@ -31,6 +31,34 @@ const collar = ([x, , z]: P): P => {
   return [RX + ((x - RX) / l) * 1.3, RY, RZ + ((z - RZ) / l) * 1.3];
 };
 export const hang = (h: P) => sag(h, collar(h), 1.8 + (h[1] - 13) * 0.5, 7);
+/** Three pieces of the canvas have gone. */
+const TORN = [3, 9, 14];
+/** The rest of it, piece by piece, from the wall to the ring: seen from under it, from one cable to the next. */
+export const canvas = (): P[][][] => {
+  const lines = HOOKS.map(hang);
+  return lines.flatMap((a, i) => {
+    if (TORN.includes(i)) return [];
+    const b = lines[(i + 1) % lines.length];
+    return [a.map((p, j) => Array.from({ length: 5 }, (_, k): P => {
+      const [u, e] = [k / 4, b[j]],
+        t = j / (a.length - 1);
+      return [mix(p[0], e[0], u), mix(p[1], e[1], u) - 0.06 - Math.sin(u * Math.PI) * (1.5 * (1 - t) + 0.15) * (0.8 + 0.4 * Math.sin(i * 2.3)), mix(p[2], e[2], u)];
+    }))];
+  });
+};
+/** How far the barrel's staves stand out at a height, by its middle. */
+const bulge = (y: number) => 0.05 + 0.95 * Math.sin(Math.PI * Math.min(1, 0.12 + (0.88 * y) / RIM));
+/** And where one of them went: it hangs over the rim, down the staves, in front of whoever comes in from the street of vats. */
+export const fallen = (): P[][] =>
+  [-1, 0, 0.12, 0.3, 0.52, 0.76, 1].map((t) => Array.from({ length: 15 }, (_, k): P => {
+    const u = k / 14,
+      x = mix(-20.9, -11.4, u) + 0.35 * Math.sin(t * 3 + u * 4),
+      // Longest in the middle, and torn off crooked.
+      long = 3.3 + 2.1 * Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.06)) + 0.42 * Math.sin(u * 23) + 0.3 * Math.sin(u * 41);
+    if (t <= 0) return [x, RIM + 0.14 + 0.05 * Math.sin(u * 30), t < 0 ? 9.5 : 11.55];
+    const y = RIM + 0.05 - long * t;
+    return [x, y, 11.4 + bulge(y) + 0.26 + 0.13 * Math.sin(u * 30) * Math.min(1, t * 3)];
+  }));
 
 const lead: Coat = { tex: 'leadsheet', solid: 'metal', cell: 99 },
   black: Coat = { tex: 'plain', tint: 0x10141c, solid: false, cell: 99, glow: 0.35 };
@@ -67,17 +95,13 @@ export const woad: Shape = (m, r) => {
         k = 0.5 + 0.5 * Math.abs(n[1]);
       return low ? [blend(0x8ca4b8, 0xfff8e4, 0.2 + 0.75 * near * k + 0.1 * (y > 17 ? 1 : 0)), 0.85] : [blend(0x16243c, 0x4c84c4, 0.1 + 0.9 * near ** 1.6 * k), 0.8];
     },
-    lines = HOOKS.map(hang),
-    torn = [3, 9, 14];
-  lines.forEach((a, i) => {
-    if (torn.includes(i)) return;
-    const b = lines[(i + 1) % lines.length];
-    // Seen from under it, from one cable to the next.
-    skin(m, a.map((p, j) => Array.from({ length: 5 }, (_, k): P => {
-      const [u, e] = [k / 4, b[j]],
-        t = j / (a.length - 1);
-      return [mix(p[0], e[0], u), mix(p[1], e[1], u) - 0.06 - Math.sin(u * Math.PI) * (1.5 * (1 - t) + 0.15) * (0.8 + 0.4 * Math.sin(i * 2.3)), mix(p[2], e[2], u)];
-    })), { tex: 'rag', solid: false, double: true, uv: 3 }, cloth);
+    lines = HOOKS.map(hang);
+  for (const piece of canvas()) skin(m, piece, { tex: 'rag', solid: false, double: true, uv: 3 }, cloth);
+  // It got its hem wet before anybody noticed.
+  skin(m, fallen(), { tex: 'rag', solid: false, double: true, uv: 3 }, ([x, y], n) => {
+    const fold = 0.5 + 0.5 * n[0],
+      wet = smooth(5, 3.4, y);
+    return [blend(low ? blend(0xb4c0c8, 0xfff4e0, 0.4 + 0.6 * fold) : blend(0x2c4468, 0x6c98d0, 0.15 + 0.7 * fold), low ? 0x3a86f4 : 0x1c50a0, 0.7 * wet + 0.05 * Math.sin(x * 3)), 0.8];
   });
   lines.forEach((pts, i) => {
     limb(m, pts, () => 0.13 + (i % 4 === 1 ? 0.1 : 0), black, () => [low ? 0x3c4858 : 0x0e1522, 0.5], { n: 5, fine: 1 });
