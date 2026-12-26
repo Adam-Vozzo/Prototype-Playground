@@ -1,8 +1,8 @@
 /** Scenery under the water: First Sump (sump.ts), Crank Hall, the two Treadles, the Eel Race. The axle runs through four of them, at one height in the world. */
 import type { Shapes } from '../../types';
 import { sump } from './sump';
-import { bench, cradle, festoon, guide, pillarBox, tramcar } from './town';
-import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, iron, k, level, light, lines, piers, setts, shade, silt, slabs, steps, stone, tile, turned, walling, type Box, type Coat, type P } from './bed';
+import { bench, cradle, festoon, guide, pillarBox, sole, tramcar, wool } from './town';
+import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, HUE, iron, k, level, light, lines, piers, setts, shade, silt, slabs, steps, stone, tile, turned, walling, type Box, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
 /** Where the left pedal hangs and how it lies: jammed down, and let go. */
@@ -34,6 +34,11 @@ const shapes: Shapes = {
       for (const s of [-1, 1]) cradle(m, 0, z + s * 9, CRANK.y, CRANK.s * 0.07);
     });
     r.mark('crank', 0, CRANK.y, 0);
+    // Lamps under every elbow, for whoever oiled it: from the street the shaft is lit from below, all the way along.
+    for (const z of CRANK.z) {
+      m.lamp(-3.4, 5, z, k.hue.lamp, 17, 3.4);
+      m.lamp(4, 3.4, z + 4, 0xffb070, 14, 2.2);
+    }
     // The gear at its south end, on the axle.
     m.at(0, 14, 47, 0, () => c.tilted(m, 0, 0, 0, 0, W, 0, () => turned(m, 0, -0.8, 0, [[0, 5.4], [0.5, 5.8], [1.4, 5.4], [1.6, 2]], 18, { ...iron, cell: 3 })));
 
@@ -55,6 +60,22 @@ const shapes: Shapes = {
 
     // Doors that aren't at the bottom.
     const [s, e] = [r.doors['tr-5'].at, r.doors['tr-9'].at];
+    // Which door is which: a left sole over the left one's, a right one over the right one's, as a cobbler has it.
+    const [left, right, north] = [r.doors['tr-6'].at, r.doors['tr-7'].at, r.doors['tr-8'].at],
+      cream: Coat = { tint: 0xffe6b8, glow: 0.62 };
+    for (const [x, h, z, yaw, side] of [[13.05, 11.6, left[2] - 2.4, -W, 1], [right[0] + 1, 8.6, 50.9, Math.PI, -1]] as const) {
+      sole(m, x, h, z, yaw, 6, side, cream, true);
+      sole(m, x + Math.sin(yaw) * -0.04, h, z + Math.cos(yaw) * -0.04, yaw, 6.7, side, { tint: 0xd8482e, glow: 0.3 }, true);
+      m.lamp(x + Math.sin(yaw) * 2, h - 1, z + Math.cos(yaw) * 2, k.hue.lamp, 11, 2);
+      r.halo(x + Math.sin(yaw), h, z + Math.cos(yaw), k.hue.lamp, 5, 0.18);
+    }
+    // The left one hangs in the arch before its door, on two chains.
+    for (const e_ of [-0.8, 0.8]) m.bar([13.05, 14.2, left[2] - 2.4 + e_], [13.6, 17.4, left[2] - 2.4 + e_], 0.06, deco(iron), 4);
+    // The way north is violet, as the window behind it is.
+    for (const e_ of [-2.6, 2.6]) m.lamp(north[0] + e_, 3, -49, 0xc08ae0, 11, 3);
+    r.halo(north[0], 2.6, -50.6, 0xb48ae0, 4, 0.4);
+    // The wool: in from the sump, up the street between the elbows, and out to the north.
+    wool(m, [[-21.4, 4.16, 10], [-19, 4.16, 10.8], [-17.2, 4.16, 9.6], [-16.2, 3.8, 9.2], [-15.2, 1.4, 8.6], [-13.8, 0.16, 7.6], [-10, 0.16, 5], [-7.4, 0.28, 1], [-7.8, 0.28, -4], [-6, 0.28, -9], [-6.8, 0.28, -15], [-5.2, 0.28, -21], [-6.4, 0.28, -27], [-6, 0.28, -32], [-2.6, 0.28, -34.4], [1.4, 0.16, -34], [5.4, 0.16, -36.6], [7.6, 0.16, -41], [10.6, 0.16, -43.4], [12.6, 0.16, -46.6], [14, 0.16, -49], [14.2, 0.16, -51.9]]);
     deck(m, -21.4, s[2] - 3, -16.6, s[2] + 3, s[1], s[1], stone, 'wb');
     steps(m, -19, 0, s[2] - 9.8, 3, s[1], 0, { run: 0.6, base: 0 });
     deck(m, -21.4, e[2] - 3, -16.6, e[2] + 3, e[1], e[1], stone, 'wb');
@@ -78,7 +99,7 @@ const shapes: Shapes = {
     for (const [x, z] of [[-4, -26], [-4, 26]]) r.mark('thud', x, 0.2, z);
     m.lamp(0, 35, -30, 0xa8d8cc, 30, 0.9);
     m.lamp(0, 35, 20, 0xa8d8cc, 30, 0.9);
-    flood(m, r, y, { holes });
+    flood(m, r, y, { holes, color: HUE.crank, murk: 0.05, mirror: 0x2c5866 });
 
     // Before: an iron flap over the way to the street, held shut by nothing but what the water in here weighs. After, it hangs open.
     const q = r.doors['tr-15'].at;
@@ -122,6 +143,10 @@ const shapes: Shapes = {
     for (const x of [-16.35, 4.35]) k.rod(m, [x, 29, -17.6], [x, 34.6, -17.6], 0.7);
     // What is under a pedal: air, under its high end, and what people kept there.
     r.mark('pedal', ...LEFT.hinge);
+    m.lamp(-6, 9, 2, k.hue.lamp, 24, 3);
+    m.lamp(-6, 14, -12, 0xffb890, 16, 3);
+    // Two lamps on the path, on what holds it down.
+    for (const x of [-13.4, 1.6]) light(m, r, x, 12.4, -24.6, 3.2, { reach: 13, power: 3.4 });
     r.mark('tether', -12, 0, 0);
     r.mark('tether', 0, 0, 0);
     light(m, r, -18.4, door[1], 2.2, 3, { reach: 14, power: 2.2 });
@@ -140,7 +165,7 @@ const shapes: Shapes = {
     k.weeds(m, [-19, 12.3, -20.96], [6, 12.3, -20.96], 5);
     for (const [x, h, z] of [[8, 14, -8], [10, 20, 4], [-14, 9, 8]]) r.mark('eel', x, h, z);
     // The current that comes in at the sluice and will take a cottage with it.
-    flood(m, r, y, { way: [-0.5, 0, 0.2], holes: after(r) || r.flag('#left') ? [] : [[-14, 23.4, 15.6, 2, 25.2, 21]] });
+    flood(m, r, y, { color: HUE.left, murk: 0.05, mirror: 0x3c4c94, way: [-0.5, 0, 0.2], holes: after(r) || r.flag('#left') ? [] : [[-14, 23.4, 15.6, 2, 25.2, 21]] });
     r.mark('caught', -7, 23.4, 18.3);
   },
 
@@ -177,8 +202,10 @@ const shapes: Shapes = {
     steps(m, -16.7, 0, 2, 3, 9.6, W, { run: 0.17, base: 0 });
     light(m, r, -20, 0, 8.6, 4, { reach: 13, power: 2 });
     // The vent under the lid: a tower of steps to it, and a wheel.
-    for (const [x, z, w, h] of [[-8, 4, 6, 2], [-8, -3, 6, 4], [-2, -5, 6, 6], [4, -5, 6, 8]]) c.ledge(m, x, 9.6, z, w, h, 5, stone, { top: slabs, under: false });
+    for (const [x, z, w, h, d] of [[-8, 4, 6, 2, 5], [-8, -2, 6, 4, 7], [-2, -5, 6, 6, 5], [4, -5, 6, 8, 5]]) c.ledge(m, x, 9.6, z, w, h, d, stone, { top: slabs, under: false });
     r.mark('vent', 4, 17.6, -5, Math.PI);
+    m.lamp(4, 19.6, -4.4, k.hue.lamp, 10, 3.4);
+    r.halo(4, 19.2, -5.4, k.hue.lamp, 2.4, 0.3);
     // Benches in rows, all facing the wheel, and lanterns so that you could see whose shift it was.
     for (const z of [3.4, 6, 8.6]) for (const x of [1, 6]) bench(m, x, 9.6, z, Math.PI, 3.6);
     k.nook(m, r, -7, 9.6, 11, 'waiting', { yaw: W });
@@ -187,12 +214,22 @@ const shapes: Shapes = {
     k.nook(m, r, 10, 9.6, 12, 'pump', { yaw: -W });
     for (const [x, z] of [[-10, 13], [11, -7], [11, 13]]) light(m, r, x, 9.6, z, 4, { reach: 17, power: 2.2 });
     light(m, r, 23.8, 4, -12, 3, { reach: 12, power: 2 });
+    // Under each round of glass its own patch of green day.
+    if (!loose) for (const [x, z] of [[-9.7, -3], [0, 6], [9.7, -3], [9.7, 6], [-9.7, 6]]) {
+      m.lamp(x, 17, z, 0x6fe0c4, 13, 2);
+      turned(m, x, 9.62, z, [[0, 2.1], [0.01, 2.1]], 16, { ...slabs, tint: 0xa8f0dc, glow: 0.1, solid: false, cell: 99 });
+    }
     r.mark('pedal', ...RIGHT.hinge);
     r.mark('chock', 6, Y, -2);
     // Over the lid: the shaft's top and the way to the Beam.
     const q = r.doors['tr-17'].at;
     deck(m, -25.4, 15.4, -17.8, 19.4, q[1], 1, stone, 'sw');
     light(m, r, -18.6, q[1], 18.6, 3, { reach: 14, power: 2.2 });
+    // For when the water doesn't reach it any more: three stones in the corner, from the surface up.
+    for (const [h, z] of [[24.9, 17.5], [26.8, 15.1], [28.6, 12.6]]) {
+      m.box(-24.2, h - 0.6, z, 2.4, 0.6, 2.2, { ...skirt, tint: 0xe4ecd4 }, 'w', slabs);
+      b.corbel(m, -25.38, h - 0.6, z, 1.8, 1.4, stone, { yaw: W });
+    }
     for (const x of [-8, 6, 20]) k.house(m, r, x, Y, 18.2, 6.4, 8.6, { yaw: Math.PI, deep: 1.2, lit: 0.6 });
     bubbles(m, r, -21.6, 0, 15, 30, 3);
     for (const [x, h, z] of [[-4, 27, 4], [12, 28, -4], [-14, 26, 0], [0, 30, 10]]) r.mark('glim', x, h, z);
@@ -200,11 +237,12 @@ const shapes: Shapes = {
     r.mark('inside', 0, inner, 0);
     // Water: over the lid, down the shaft, and along the bottom of the room as high as its air lets it. What is inside rises in `live` while the chock goes.
     const [x0, x1, z0, z1] = [-r.w / 2, r.w / 2, -r.d / 2, r.d / 2];
-    if (loose) flood(m, r, all);
+    const jade = { color: HUE.right, murk: 0.05, mirror: 0x1c6456 };
+    if (loose) flood(m, r, all, jade);
     else {
-      flood(m, r, all, { box: [x0, Y - 0.1, z0, x1, all, 10], sheet: true });
-      flood(m, r, all, { box: [-18, Y - 0.1, 10, x1, all, z1] });
-      flood(m, r, all, { box: [x0, 0, 10, -18, all, z1] });
+      flood(m, r, all, { ...jade, box: [x0, Y - 0.1, z0, x1, all, 10], sheet: true });
+      flood(m, r, all, { ...jade, box: [-18, Y - 0.1, 10, x1, all, z1] });
+      flood(m, r, all, { ...jade, box: [x0, 0, 10, -18, all, z1] });
     }
   },
 

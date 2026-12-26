@@ -10,7 +10,8 @@ import { chemistry } from '../../../sim/elements';
 import { Glows } from '../../../look/glow';
 import { water, watersOf } from '../../../look/water';
 import type { Mark, P3, Ride, Room } from '../../types';
-import { deco, DEEP, iron, k, LEVEL, oak, shade, stone, tau, tilted, tube, turned, without, type Box, type Coat, type P } from './bed';
+import { deco, DEEP, HUE, iron, k, LEVEL, oak, shade, stone, tau, tilted, tube, turned, without, type Box, type Coat, type P } from './bed';
+import { sole } from './town';
 import { CRANK, LEFT, RIGHT } from './deep';
 import { BELL } from './shore';
 import { GREEN, STOPS } from './well';
@@ -265,7 +266,9 @@ export function windlass(r: Room) {
     if (stop !== last && y > 1 && inside(r, g.player.pos) && g.player.pos.y < at.y + 3 && out.some((d) => Math.hypot(d.at[0] + at.x - g.player.pos.x, d.at[2] + at.z - g.player.pos.z) < 2.6)) go(last);
     const to = STOPS[stop];
     if (Math.abs(to - y) < 0.005) return;
-    const fast = Math.abs(to - y) > 8 ? 5 : 2.6;
+    // Whoever is afloat on it goes down no faster than they can keep up with: put down at the bottom with the lake in, one is.
+    const riding = to < y && inside(r, g.player.pos) && g.player.pos.y > at.y + y - 4 && g.player.pos.y < at.y + y + 2 && !g.player.grounded,
+      fast = riding ? 1.9 : Math.abs(to - y) > 8 ? 5 : 2.6;
     y += clamp(to - y, -fast * dt, fast * dt);
     p.set(y);
     if ((told -= dt) < 0) {
@@ -392,8 +395,30 @@ export function crankshaft(r: Room) {
     t = s * 0.07,
     far = s * 0.2,
     // Bronze, so that it can be told from what it lies on at any distance: the one great thing down here.
-    bright: Coat = { ...iron, tint: 0xe0a860, solid: 'metal', cell: 6 },
-    web: Coat = { ...iron, tint: 0xa87848, cell: 6 },
+    bright: Coat = { ...iron, uv: 5, tint: 0xffd890, glow: 0.46, solid: 'metal', cell: 6 },
+    web: Coat = { ...iron, uv: 5, tint: 0xffb060, glow: 0.42, cell: 6 },
+    /** One cheek of an elbow, flat, across the shaft at `zz`: round about the throw, and wide on the other side, where the weight is that balances it. */
+    cheek = (zz: number) => {
+      const pts: [number, number][] = [],
+        [r0, r1] = [t * 2.7, t * 1.65],
+        h = t * 0.55;
+      for (let i = 0; i <= 6; i++) pts.push([Math.cos((i / 6) * Math.PI) * r1, far + Math.sin((i / 6) * Math.PI) * r1]);
+      for (let i = 0; i <= 8; i++) pts.push([-Math.cos(((i / 8) * 1.24 - 0.12) * Math.PI) * r0, -t * 0.7 - Math.sin(((i / 8) * 1.24 - 0.12) * Math.PI) * r0]);
+      const at = (i: number, e: number): P => [pts[i % pts.length][0], pts[i % pts.length][1], zz + e * h];
+      for (let i = 0; i < pts.length; i++) {
+        m.quad(at(i + 1, 1), at(i, 1), at(i, -1), at(i + 1, -1), web);
+        m.tri([0, far * 0.4, zz + h], at(i, 1), at(i + 1, 1), web);
+        m.tri([0, far * 0.4, zz - h], at(i + 1, -1), at(i, -1), web);
+      }
+      // A boss where the shaft goes through and one at the throw, and bolts round the weight.
+      const plate = deco({ ...iron, tex: 'plain', tint: 0xe8b468, glow: 0.24, cell: 99 });
+      for (const e of [-1, 1]) {
+        const disc = (x: number, y: number, rad: number, thick: number) => tilted(m, x, y, zz + e * h, e > 0 ? 0 : Math.PI, Math.PI / 2, 0, () => turned(m, 0, 0, 0, [[0, rad], [thick, rad * 0.86]], 12, plate));
+        disc(0, far, t * 1.16, 0.12);
+        disc(0, 0, t * 1.3, 0.12);
+        for (let i = 0; i < 5; i++) disc(-Math.cos((0.14 + i * 0.18) * Math.PI) * r0 * 0.78, -t * 0.7 - Math.sin((0.14 + i * 0.18) * Math.PI) * r0 * 0.78, 0.24, 0.1);
+      }
+    },
     part = m.part(() => {
       z.forEach((zz, i) => {
         const a = turn[i],
@@ -401,9 +426,11 @@ export function crankshaft(r: Room) {
         for (const side of [-1, 1]) {
           tube(m, [[0, 0, zz + side * each], [0, 0, zz + side * s * 0.14]], t, bright, { n: 9 });
           // A web either side of the throw.
-          m.at(0, 0, zz + side * s * 0.17, 0, () => tilted(m, 0, 0, 0, 0, 0, -a, () => m.box(0, -t * 1.8, 0, t * 3.2, far + t * 3.6, t * 1.2, web)));
+          m.at(0, 0, zz + side * s * 0.17, 0, () => tilted(m, 0, 0, 0, 0, 0, -a, () => cheek(0)));
         }
         tube(m, [e(far, zz - s * 0.17), e(far, zz + s * 0.17)], t * 0.9, bright, { n: 9 });
+        // Rings on it, polished.
+        for (const side of [-1, 1]) m.at(0, 0, zz + side * s * 0.31, 0, () => tilted(m, 0, 0, 0, 0, Math.PI / 2, 0, () => turned(m, 0, -0.35, 0, [[0, t * 1.12], [0.12, t * 1.24], [0.6, t * 1.24], [0.7, t * 1.12]], 12, deco({ ...bright, tint: 0xffd48c, glow: 0.4 }), { caps: false })));
       });
       // What lies between one elbow and the next, and the bevel at the end.
       tube(m, [[0, 0, z[0] - each - 5], [0, 0, z[0] - each]], t, bright, { n: 9 });
@@ -412,6 +439,21 @@ export function crankshaft(r: Room) {
     }, true),
     p = own(r, at);
   m.place(part, ...p);
+  // The washing. It is somebody's bedspread, and there is a sheet behind it.
+  if (r.flag('#treadler')) {
+    const cloths = m.part(() => {
+      const zz = z[2],
+        q = turn[2];
+      for (const [i, e] of [-2.2, 1.6].entries()) m.at(0, 0, zz + e, 0, () => tilted(m, 0, 0, 0, 0, 0, -q, () => {
+        const wide = i ? 2.6 : 3.4,
+          top = far + t * 0.95;
+        for (const side of [-1, 1]) m.quad([side * t, top, side * wide * -0.5], [side * t, top, side * wide * 0.5], [side * t * 1.5, top - 5.4 + i, side * wide * 0.5], [side * t * 1.5, top - 5.4 + i, side * wide * -0.5], { tex: 'quilt', tint: i ? 0xf4e8d0 : 0xe8503c, glow: 0.2, double: true, solid: false });
+        m.quad([-t, top, wide / 2], [t, top, wide / 2], [t, top, -wide / 2], [-t, top, -wide / 2], { tex: 'quilt', tint: i ? 0xf4e8d0 : 0xe8503c, glow: 0.2, double: true, solid: false });
+      }));
+    });
+    m.place(cloths, ...p);
+    r.every(() => void (cloths.node.rotation.z = part.node.rotation.z));
+  }
   let a = r.flag('#treadler') ? (g.time / 60) * tau : 0,
     pace = r.flag('#treadler') ? 1 : 0;
   r.every((dt) => {
@@ -504,9 +546,9 @@ const tread: Coat = { tex: 'treadplate', tint: shade(k.hue.iron, 1.1), solid: 'm
 function rope(r: Room, at: V3, high: number, cut: () => void, card: { id: string; title: string; text: string }) {
   const { m, game: g } = r,
     part = m.part(() => {
-      const c: Coat = { tex: 'wetrope', tint: k.hue.rope, solid: false, cell: 99 };
+      const c: Coat = { tex: 'wetrope', tint: 0xffecc8, glow: 0.4, solid: false, cell: 99 };
       tube(m, [[0, -0.4, 0], [0.1, high * 0.5, 0.06], [0, high, -0.3]], 0.17, c, { n: 7 });
-      for (let i = 0; i < 3; i++) turned(m, 0.05, high * 0.4 + i * 0.2, 0.03, [[0, 0.2], [0.1, 0.27], [0.2, 0.2]], 8, { ...c, tint: 0xb23a2e });
+      for (let i = 0; i < 3; i++) turned(m, 0.05, high * 0.4 + i * 0.2, 0.03, [[0, 0.2], [0.1, 0.27], [0.2, 0.2]], 8, { ...c, tint: 0xe04630 });
     });
   let hp = 3,
     sway = 0;
@@ -551,16 +593,42 @@ export function leftPedal(r: Room) {
     S = { w: wide + 1.6, long: 9, high: 8 },
     chock = m.part(() => {
       const { w: W, long: L, high: H } = S,
-        c: Coat = { ...oak, cell: 3, solid: 'wood' },
+        c: Coat = { ...oak, tint: 0xf0482e, glow: 0.3, cell: 3, solid: 'wood' },
         [a, e] = [-W / 2, W / 2];
-      // Thin edge to the south, where the pedal comes from. A door and a window somebody drew on it once.
+      // Thin edge to the south, where the pedal comes from. Red, so that nobody forgets it is there. They all have.
       m.quad([a, 0.1, L / 2], [e, 0.1, L / 2], [e, H, -L / 2], [a, H, -L / 2], c);
       m.quad([e, 0, -L / 2], [a, 0, -L / 2], [a, H, -L / 2], [e, H, -L / 2], c);
       m.quad([e, 0, L / 2], [e, 0, -L / 2], [e, H, -L / 2], [e, 0.1, L / 2], c);
       m.quad([a, 0, -L / 2], [a, 0, L / 2], [a, 0.1, L / 2], [a, H, -L / 2], c);
       m.quad([a, 0, -L / 2], [e, 0, -L / 2], [e, 0, L / 2], [a, 0, L / 2], c);
-      for (const x of [-7, 0, 7]) m.box(x, H * 0.5, -L / 2 - 0.06, 0.8, H, 0.12, deco({ ...iron, cell: 99 }));
-      m.quad([a + 1, H * 0.86, -L / 2 + 1.5], [a + 1.7, H * 0.86, -L / 2 + 1.5], [a + 1.7, H * 0.2, L / 2 - 1.6], [a + 1, H * 0.2, L / 2 - 1.6], deco({ tint: 0x000000 }));
+      for (const x of [-8.4, 8.4]) m.box(x, H * 0.5, -L / 2 - 0.06, 0.8, H, 0.12, deco({ ...iron, cell: 99 }));
+      // On its back, in chalk, by somebody about two metres tall at the time: a house, with smoke, and who lived there.
+      const chalk = deco({ tint: 0xfff2d8, glow: 0.62, double: true }),
+        Z = -L / 2 - 0.05,
+        draw = (...pts: [number, number][]) => {
+          for (let i = 1; i < pts.length; i++) {
+            const [[x0, y0], [x1, y1]] = [pts[i - 1], pts[i]],
+              n = Math.hypot(x1 - x0, y1 - y0) || 1,
+              [dx, dy] = [((y0 - y1) / n) * 0.09, ((x1 - x0) / n) * 0.09];
+            m.quad([x0 - dx, y0 - dy, Z], [x1 - dx, y1 - dy, Z], [x1 + dx, y1 + dy, Z], [x0 + dx, y0 + dy, Z], chalk);
+          }
+        };
+      draw([-1.9, 0.6], [-1.9, 4.3], [-4.6, 7], [-7.2, 4.2], [-7.1, 0.7], [-1.9, 0.6]);
+      draw([-7.2, 4.2], [-1.9, 4.3]);
+      draw([-4, 0.6], [-4, 2.7], [-5.1, 2.8], [-5.1, 0.6]);
+      for (const x of [-3.4, -6.7]) (draw([x, 3], [x + 1, 3], [x + 1, 3.9], [x, 3.9], [x, 3]), draw([x + 0.5, 3], [x + 0.5, 3.9]), draw([x, 3.45], [x + 1, 3.45]));
+      draw([-3, 5.6], [-3, 6.8], [-2.2, 6.8], [-2.2, 4.8]);
+      draw([-2.6, 7], [-2, 7.3], [-1.4, 6.9], [-0.7, 7.3], [0.2, 7]);
+      for (const [x, h] of [[0, 3.6], [1.8, 3.1], [3.4, 2.2], [4.7, 1.6]]) {
+        const u = h / 3.6,
+          o = 0.42 * u;
+        draw([x - 0.5 * u, 0.6], [x, 0.6 + h * 0.4], [x + 0.5 * u, 0.6]);
+        draw([x, 0.6 + h * 0.4], [x, 0.6 + h * 0.76]);
+        draw([x - 0.75 * u, 0.6 + h * 0.62], [x + 0.75 * u, 0.6 + h * 0.66]);
+        draw(...Array.from({ length: 9 }, (_, i): [number, number] => [x + Math.sin((i / 8) * tau) * o, 0.6 + h * 0.76 + o + Math.cos((i / 8) * tau) * o]));
+      }
+      // The same red from above, with a white band, as on anything one is not to stand by.
+      for (const v of [0.3, 0.62]) m.quad([a, H * v + 0.12, L / 2 - L * v], [e, H * v + 0.12, L / 2 - L * v], [e, H * (v + 0.1) + 0.12, L / 2 - L * (v + 0.1)], [a, H * (v + 0.1) + 0.12, L / 2 - L * (v + 0.1)], deco({ ...oak, tint: 0xffecd0, glow: 0.3 }));
     }, true),
     at = (d: number, pitch: number, lift = 0): P3 => [hinge[0], hinge[1] - Math.sin(pitch) * d + Math.cos(pitch) * lift, hinge[2] - Math.cos(pitch) * d - Math.sin(pitch) * lift],
     // Where on it the chock sits, and where it goes to.
@@ -638,18 +706,20 @@ export function rightPedal(r: Room) {
       const c = { ...iron, cell: 4 };
       // Panes of glass as thick as a loaf, set in iron. What is over them is green.
       m.box(0, -0.8, long / 2, wide, 0.8, long, c, '', tread);
-      for (const s of [-1, 1]) for (let i = 0; i < 4; i++) m.box(s * (wide / 2 - 0.4) * ((i + 0.5) / 4), -1.5, long / 2, 0.6, 0.72, long * 0.98, { ...c, cell: 6 }, 't');
+      for (const x of [-24.2, -14.55, -4.85, 4.85, 14.55, 24.2]) m.box(x, -1.5, long / 2, 0.6, 0.72, long * 0.98, { ...c, cell: 6 }, 't');
       for (let i = 0; i < 5; i++)
         for (let j = 0; j < 3; j++) {
           const [x, z] = [-19.4 + i * 9.7, 4.6 + j * 9];
-          turned(m, x, -0.86, z, [[0, 1.5], [0.9, 1.5]], 14, deco({ tint: 0x4fa090, glow: 0.55, cell: 99 }));
-          turned(m, x, -1, z, [[0, 1.8], [0.16, 1.8], [0.2, 1.5]], 14, deco({ ...c, tint: 0xb09a68, cell: 99 }));
-          turned(m, x, 0, z, [[0, 1.8], [0.1, 1.7], [0.12, 1.5]], 14, deco({ ...c, tint: 0xb09a68, cell: 99 }));
+          // From below there is a lake over it. From above there is somebody at home.
+          turned(m, x, -0.86, z, [[0, 2.3], [0.9, 2.3]], 16, deco({ tint: loose ? 0x4fa090 : 0x74e0c4, glow: loose ? 0.4 : 0.9, cell: 99 }));
+          turned(m, x, -1.04, z, [[0, 2.7], [0.16, 2.7], [0.2, 2.3]], 16, deco({ ...c, tint: 0xd0a860, cell: 99 }), { caps: false });
+          turned(m, x, 0, z, [[0, 2.7], [0.1, 2.6], [0.12, 2.3]], 16, deco({ ...c, tint: 0xd0a860, cell: 99 }));
+          turned(m, x, 0.12, z, [[0, 2.24], [0.02, 2.24]], 16, deco({ tint: k.hue.lamp, glow: loose ? 0.3 : 0.92, cell: 99 }));
         }
       tube(m, [[-wide / 2, -0.4, 0], [wide / 2, -0.4, 0]], 0.8, iron, { n: 8 });
     }, true),
     tub = m.part(() => {
-      turned(m, 0, 0, 0, [[0, 4.4], [0.3, 4.4], [0.34, 4], [4.2, 3.7], [5.4, 2.8], [6, 1]], 18, { ...iron, tint: 0x8a7a5c, solid: 'metal', cell: 3 });
+      turned(m, 0, 0, 0, [[0, 4.4], [0.3, 4.4], [0.34, 4], [4.2, 3.7], [5.4, 2.8], [6, 1]], 18, { ...iron, tint: 0xf0482e, glow: 0.3, solid: 'metal', cell: 3 });
       for (let i = 0; i < 4; i++) m.box(Math.sin((i * tau) / 4) * 3.4, 4.6, Math.cos((i * tau) / 4) * 3.4, 0.8, 0.8, 0.8, deco({ ...stone, cell: 99 }));
     }, true),
     vent = r.mark('vent'),
@@ -671,7 +741,7 @@ export function rightPedal(r: Room) {
   // The pipe up to it, with a wheel to open it by.
   const vp = own(r, vent.at),
     pipe = m.part(() => {
-      const c: Coat = { ...iron, tint: 0xb09a68, solid: false, cell: 99 };
+      const c: Coat = { ...iron, tint: 0xf0482e, glow: 0.3, solid: false, cell: 99 };
       tube(m, [[0, 0, -1.6], [0, 2.6, -1.6], [seat[0] - vp[0], 2.9, seat[2] - vp[2]], [seat[0] - vp[0], hinge[1] - vp[1] - 0.8, seat[2] - vp[2]]], 0.3, c, { n: 8 });
       turned(m, 0, 0.9, -1.6, [[0, 0.5], [0.16, 0.5], [0.4, 0.34], [0.8, 0.34], [1, 0.5], [1.2, 0.5]], 9, c);
     });
@@ -680,7 +750,7 @@ export function rightPedal(r: Room) {
   const X = r.plan.size![0] / 2,
     D = r.plan.size![2] / 2,
     boxes: Box[] = [[-X, 0, -D, X, all, 10], [-18, 0, 10, X, all, D]],
-    air = pool(r, levels[0], boxes, [[-X + 0.6, -D + 0.6, X - 0.6, 10], [-17.8, 10, X - 0.6, D - 0.6]], { murk: 0.25 }),
+    air = pool(r, levels[0], boxes, [[-X + 0.6, -D + 0.6, X - 0.6, 10], [-17.8, 10, X - 0.6, D - 0.6]], { color: HUE.right, murk: 0.05, mirror: 0x1c6456 }),
     h = wheel(
       r,
       vent,
@@ -727,10 +797,11 @@ export function weights(r: Room) {
     flags = ['#left', '#right'];
   marks(r, 'weight').forEach((q, i) => {
     const part = m.part(() => {
-        m.box(0, -7.4, 0, 3.6, 3.2, 1.2, { ...iron, tint: shade(k.hue.iron, 1.2), solid: 'metal', cell: 2 });
+        m.box(0, -7.4, 0, 3.6, 3.2, 1.2, { ...iron, tint: 0xf0482e, glow: 0.28, solid: 'metal', cell: 2 });
         turned(m, 0, -4.2, 0, [[0, 0.7], [0.4, 0.5], [0.8, 0.2]], 8, { ...iron, cell: 99 });
         for (let n = 0; n < 18; n++) m.box(0, -3.5 + n * 0.62, 0, n % 2 ? 0.34 : 0.12, 0.7, n % 2 ? 0.12 : 0.34, deco({ ...iron, cell: 99 }));
-        m.card(0, -5.8, 0.63, 1.5, 1.5, 0, { tex: 'numeral', tint: 0xd8c890 });
+        // Whose it is.
+        sole(m, 0, -5.8, 0.63, 0, 2.7, i ? -1 : 1, { tint: 0xffe6b8, glow: 0.6 }, true);
       }, true),
       p = own(r, q.at);
     // Its chain comes over a wheel, so that it hangs before the door from the side.

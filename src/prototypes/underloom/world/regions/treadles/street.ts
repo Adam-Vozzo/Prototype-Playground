@@ -1,7 +1,8 @@
 /** Scenery at the north end: the Treaders' Chapel, the Foot, the Low Road and the Climb. */
 import type { Shapes } from '../../types';
-import { bench, festoon, pillarBox, rose } from './town';
-import { after, b, barrel, beam, brick, bubbles, c, dark, deck, deco, flood, g, iron, k, knee, level, light, oak, piers, setts, shelf, silt, slabs, steps, stone, tile, turned, walling, type Box, type Coat, type P } from './bed';
+import { slipper } from './sump';
+import { bench, festoon, pillarBox, rose, wool } from './town';
+import { after, b, barrel, beam, brick, bubbles, c, dark, deck, deco, flood, g, HUE, iron, k, knee, level, light, oak, piers, setts, sheen, shelf, silt, slabs, steps, stone, tile, tube, turned, walling, type Box, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
 /** Stops of the treadwheel lift, from the bottom. */
@@ -24,8 +25,22 @@ const shapes: Shapes = {
     // The tower.
     const t: Coat = { ...stone, tint: 0xb8c4b4 },
       [x0, x1, z0, z1] = [q[0] - 3.6, q[0] + 3.6, 6.2, 13.4];
-    for (const x of [x0, x1]) m.box(x, 0, (z0 + 0.4 + z1) / 2, 0.79, 23.2, z1 - z0 - 0.4, t, 'bn');
-    c.archway(m, (x0 + x1) / 2, 0, z0, x1 - x0, 23, 4, 4.6, 0.8, t);
+    m.box(x0, 0, (z0 + 0.4 + z1) / 2, 0.79, 23.2, z1 - z0 - 0.4, t, 'bn');
+    m.box(x1, 0, (z0 + 0.4 + z1) / 2, 0.79, 17.2, z1 - z0 - 0.4, t, 'bn');
+    for (const [z, d] of [[z0 + 0.8, 0.8], [z1 - 0.7, 1.4]]) m.box(x1, 17.2, z, 0.79, 5.76, d, t, 'b');
+    m.box(x1, 22.1, (z0 + z1) / 2, 0.75, 0.83, z1 - z0 - 1.4, t, 'ns');
+    c.archway(m, (x0 + x1) / 2, 0, z0, x1 - x0, 17.2, 4, 4.6, 0.8, t);
+    // Over that it is open to the nave: from the door one sees the window, and all of their lamps. When the nave has run out a leaded light holds what is left in here.
+    c.archway(m, (x0 + x1) / 2, 17.2, z0, x1 - x0, 5.8, 5.4, 4.9, 0.8, t);
+    if (dry) {
+      m.box(x1 - 0.1, 17.1, (z0 + z1) / 2, 0.2, 5.2, z1 - z0 - 1, { ...tile, tint: 0xa088b8, glow: 0.5, solid: 'glass', cell: 2 }, '');
+      m.box((x0 + x1) / 2, 17.1, z0 + 0.1, 5.8, 5.2, 0.2, { ...tile, tint: 0xa088b8, glow: 0.5, solid: 'glass', cell: 2 }, '');
+      for (let i = -2; i <= 2; i++) m.bar([(x0 + x1) / 2 + i * 1.1, 17.1, z0 - 0.04], [(x0 + x1) / 2 + i * 1.1, 22.2, z0 - 0.04], 0.06, deco(iron), 4);
+      for (let i = 1; i < 5; i++) m.bar([x0 + 0.9, 17.2 + i, z0 - 0.04], [x1 - 0.9, 17.2 + i, z0 - 0.04], 0.06, deco(iron), 4);
+    }
+    // The wool, down the tower and up the middle, and under the door.
+    wool(m, [[q[0], q[1] + 0.16, 13.9], [q[0] + 0.6, q[1] + 0.16, 11.6], [q[0] - 0.4, q[1] + 0.16, 10], [q[0], q[1] - 0.4, 9.2], [q[0] + 0.1, 9, 8.7], [q[0], 0.5, 8.2], [q[0] + 0.3, 0.16, 6.4], [q[0] + 1.4, 0.16, 4.8], [-8, 0.16, 4.2], [-3, 0.16, 4.8], [-0.4, 0.16, 3], [0.7, 0.16, 0], [-0.2, 0.16, -3], [0.5, 0.16, -6.4], [0, 0.46, -8.8], [0.4, 0.46, -11], [0.3, 0.2, -14.2]]);
+    for (const s of [-1, 1]) m.lamp(north[0] + s * 3.4, 3.4, -8.4, 0xffd0a0, 11, 3);
     deck(m, x0 + 0.4, 9.8, x1 - 0.4, z1, q[1], 1, stone, 'swe');
     for (const [x, h] of [[x0 + 1.9, 13.6], [x1 - 1.9, 9.2], [x0 + 1.9, 4.8]]) deck(m, x - 1.5, 9.4, x + 1.5, z1, h, 0.8, stone, 's');
     light(m, r, q[0] + 2.6, q[1], 10.3, 2.4, { reach: 10, power: 1.8 });
@@ -77,13 +92,14 @@ const shapes: Shapes = {
     bubbles(m, r, -3, 0, -3, 9);
     for (const [x, h, z] of [[-10, 8, -4], [6, 10, -8], [0, 6, 4]]) r.mark('glim', x, h, z);
     m.lamp(0, 20, -4, 0xa8d8cc, 22, 0.8);
+    const plum = { color: HUE.chapel, murk: 0.05, mirror: 0x6c4c80 };
     if (dry) {
       // The tower keeps its own.
-      flood(m, r, y, { box: [-r.w / 2, 0, -r.d / 2, r.w / 2, y, z0 - 0.4] });
-      flood(m, r, y, { box: [-r.w / 2, 0, z0 - 0.4, x0 - 0.4, y, r.d / 2] });
-      flood(m, r, y, { box: [x1 + 0.4, 0, z0 - 0.4, r.w / 2, y, r.d / 2] });
-      flood(m, r, 22.6, { box: [x0 - 0.4, 0, z0 - 0.4, x1 + 0.4, 22.6, r.d / 2], sheet: false });
-    } else flood(m, r, y, { holes: [D, under] });
+      flood(m, r, y, { ...plum, box: [-r.w / 2, 0, -r.d / 2, r.w / 2, y, z0 - 0.4] });
+      flood(m, r, y, { ...plum, box: [-r.w / 2, 0, z0 - 0.4, x0 - 0.4, y, r.d / 2] });
+      flood(m, r, y, { ...plum, box: [x1 + 0.4, 0, z0 - 0.4, r.w / 2, y, r.d / 2] });
+      flood(m, r, 22.6, { ...plum, box: [x0 - 0.4, 0, z0 - 0.4, x1 + 0.4, 22.6, r.d / 2], sheet: false });
+    } else flood(m, r, y, { ...plum, holes: [D, under] });
   },
 
   /*
@@ -98,8 +114,12 @@ const shapes: Shapes = {
     piers(m, r, 'nsew', { to: 40, thick: 2.2, out: 0.9 });
     barrel(m, r, 'x', 36, 43.3, { coat: { ...tile, foot: 0, cell: 5 } });
     // From one door to the other, for later, when nobody floats: a ledge round the corner, and from there steps to the floor along the north-east.
-    deck(m, inn[0] - 4, 18.4, inn[0] + 4, 23.4, inn[1], 1.2, stone, 's');
-    b.corbel(m, inn[0], inn[1] - 1.2, 23.38, 4, 4, stone, { yaw: Math.PI });
+    deck(m, inn[0] - 4, 20.2, inn[0] + 4, 23.4, inn[1], 1.2, stone, 's');
+    b.corbel(m, inn[0], inn[1] - 1.2, 23.38, 3, 4, stone, { yaw: Math.PI });
+    // A board out over the middle of it, as at a swimming bath. One stands at the end of it, and she is underneath.
+    deck(m, inn[0] - 1.3, 14.4, inn[0] + 1.3, 20.2, inn[1], 0.35, oak, 's', { ...oak, tint: 0xe4e8d4 });
+    for (const e of [-0.9, 0.9]) beam(m, [inn[0] + e, inn[1] - 6, 23.2], [inn[0] + e, inn[1] - 0.45, 15.4], 0.4, 0.5, { ...oak, solid: 'wood' });
+    c.lamp(m, r, inn[0], inn[1] - 0.35, 14.8, { kind: 'hang', drop: 1.2, size: 1.6, color: k.hue.lamp, reach: 12 });
     steps(m, 21.4, 24, 21.8, 3.2, inn[1], -W, { run: 0.68, coat: stone });
     deck(m, 21, 9, 25.4, 23.4, out[1], 1.2, stone, 'es');
     for (const z of [11, 20]) b.corbel(m, 25.38, out[1] - 1.2, z, 3.4, 1.6, stone, { yaw: -W });
@@ -107,10 +127,32 @@ const shapes: Shapes = {
     deck(m, 21.6, -23.4, 25.4, -9.6, 12, 1.2, stone, 'en');
     b.corbel(m, 25.38, 10.8, -16, 3.4, 2, stone, { yaw: -W });
     steps(m, 1.6, 0, -21.8, 3.2, 12, W, { run: 0.6, base: 0 });
-    for (const [x, h, z] of [[inn[0] + 3.4, inn[1], 19], [24.6, out[1], 15.6], [24.8, 12, -22.6]]) light(m, r, x, h, z, 3.2, { reach: 18, power: 2.2 });
-    for (const [x, z] of [[-23, -20], [-23, 20], [23, 20], [-23, 0]]) light(m, r, x, 0, z, 7, { reach: 24, power: 2.6 });
-    m.lamp(0, 34, 0, 0xa8d8cc, 40, 1);
+    for (const [x, h, z] of [[inn[0] - 3.4, inn[1], 21], [24.6, out[1], 15.6], [24.8, 12, -22.6]]) light(m, r, x, h, z, 3.2, { reach: 18, power: 2.2 });
+    for (const [x, z] of [[-23, -20], [-23, 20], [23, 20]]) light(m, r, x, 0, z, 7, { reach: 24, power: 2.6 });
     r.mark('treadler', -2, 0, -8, 0);
+    // The one place on the bottom that the day gets to: they kept the shaft swept, so that she could see to count.
+    c.daylight(m, null, -2, 42.3, -5, 9, 8, { down: 40, color: 0xfff4d8, power: 7, n: 5 });
+    m.lamp(-2, 9, 6, 0xfff0d0, 20, 3);
+    // Her chair. It is behind her and over her, black, and leans.
+    const wood: Coat = { ...oak, tint: 0x6c4c40, solid: 'wood', cell: 4 },
+      cx = -2;
+    for (const s of [-1, 1]) {
+      beam(m, [cx + s * 8.4, 0.6, -16.4], [cx + s * 7.2, 28, -19], 1.3, 1.3, wood);
+      turned(m, cx + s * 7.15, 28, -19, [[0, 0.8], [0.6, 1.2], [1.5, 1.3], [2.4, 0.8], [2.8, 0.2]], 10, wood);
+      beam(m, [cx + s * 8.3, 9.4, -17], [cx + s * 9, 8.6, -3.4], 1.5, 0.8, wood);
+      turned(m, cx + s * 9, 0.7, -4.2, [[0, 0.6], [2.6, 0.9], [3.4, 0.5], [6.6, 0.8], [7.6, 0.5]], 10, wood);
+      // What it rocks on.
+      tube(m, [[cx + s * 9, 1.7, -19.6], [cx + s * 9, 0.7, -16], [cx + s * 9, 0.42, -10], [cx + s * 9, 0.62, -4], [cx + s * 9, 1.5, -0.6]], 0.55, wood, { n: 7 });
+    }
+    // Its back: a rail that dips in the middle, and rods between.
+    const back = (u: number, h: number): P => [cx + (u * 2 - 1) * (8.3 - h * 0.04), h - Math.sin(u * Math.PI) * -1.8, -16.6 - h * 0.09 - Math.sin(u * Math.PI) * 0.9];
+    for (const [h, t] of [[25, 1.5], [20.4, 0.8], [12.6, 0.8]]) for (let i = 0; i < 8; i++) beam(m, back(i / 8, h), back((i + 1) / 8, h), 0.6, t * 1.4, wood);
+    for (let i = 1; i < 8; i++) beam(m, back(i / 8, 12.6), back(i / 8, 20.4), 0.5, 0.5, wood);
+    // Where her heel comes down. It has come down there once a minute for a long time.
+    for (const [i, [r0, r1]] of [[2.6, 3.4], [5.2, 6.4], [8.6, 10], [12.4, 14], [16.6, 18.2]].entries()) turned(m, -0.1, 0, 0.4, [[0, r1], [0.02 + i * 0.001, r1], [0.02 + i * 0.001, r0]], 40, deco({ ...slabs, tint: i % 2 ? 0x6c7c78 : 0x52625e, cell: 6 }), { caps: false });
+    // The other slipper, the right one. Nobody is in it. The lamp is on.
+    slipper(m, r, -20.4, 7, Math.PI, 10.4, -1);
+    wool(m, [[inn[0], inn[1] + 0.16, 24.4], [inn[0] - 0.7, inn[1] + 0.16, 22], [inn[0] + 0.6, inn[1] + 0.16, 19], [inn[0] - 0.5, inn[1] + 0.16, 16], [inn[0] + 0.8, inn[1] + 0.1, 14.2], [inn[0] + 0.9, inn[1] - 1, 13.8], [inn[0] + 1.1, 16, 13.6], [inn[0] + 0.9, 0.6, 13.4], [1.6, 0.18, 14.6], [-3, 0.18, 16.4], [-8, 0.18, 14.6], [-12, 0.18, 15.6], [-14.4, 0.18, 12], [-13.6, 0.18, 7], [-15.4, 0.18, 3.4], [-17.4, 0.8, 1.8], [-19, 2.8, 1.4], [-20, 3.6, 1.2]]);
     r.mark('stitch', 0, 0.2, 8);
     r.mark('tr-notion-cushion', -8, 0.3, -12);
     r.mark('spawn.arena', inn[0], inn[1], 20, Math.PI);
@@ -118,7 +160,8 @@ const shapes: Shapes = {
       bubbles(m, r, x, 0, z, 7, 2.6);
       r.mark('air', x, 0, z);
     }
-    flood(m, r, y);
+    if (after(r)) sheen(r, [[-25.3, -23.3, 25.3, 23.3, 0]]);
+    flood(m, r, y, { color: HUE.foot, murk: 0.05, mirror: 0xc0ccc4 });
   },
 
   /*
