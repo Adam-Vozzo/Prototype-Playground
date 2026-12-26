@@ -136,9 +136,17 @@ for (const id of ids) {
   }
 }
 const after = await census();
+// Shapes, notions and models are kept, one of each kind: the first time round there are more of them, and the second time no more. A room that leaves its own behind
+// does it every time.
+for (const id of ids.slice(0, 12)) {
+  await to(id);
+  g.draw();
+}
+const again = await census();
+if (again.geometries > after.geometries + 8) out.push(`left behind: geometries went from ${after.geometries} to ${again.geometries} by going into ${Math.min(12, ids.length)} rooms again`);
 console.error = old;
 // Pictures once painted are kept, and so are the programs: only things that belong to a room have to go with it.
-const left = Object.keys(before).filter((k) => !['textures', 'programs', 'megabytes', 'sites'].includes(k) && after[k] > before[k] * 1.1 + 8);
+const left = Object.keys(before).filter((k) => !['geometries', 'textures', 'programs', 'megabytes', 'sites'].includes(k) && after[k] > before[k] * 1.1 + 8);
 for (const k of left) out.push(`left behind: ${k} went from ${before[k]} to ${after[k]}`);
 return {
   failed: out.length ? out : 'nothing',
@@ -149,5 +157,6 @@ return {
   steps: w.slow.slice(0, 5).map((s) => `${s.room} ${s.step} ${s.ms}`),
   before,
   after,
+  again,
   seconds: Math.round((performance.now() - t0) / 1000),
 };
