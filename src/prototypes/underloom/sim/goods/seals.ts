@@ -61,7 +61,7 @@ const bracket = (w: number) =>
 /** Wax and glass wear the same coats as the rooms they hang in. */
 function hanging(game: Game, kind: 'wax' | 'glass', w: number, h: number) {
   const m = new Mason(game.solids, (game as Loom).light);
-  return m.part(() => {
+  const part = m.part(() => {
     if (kind === 'wax') return waxCurtain(m, 0, 0, 0, w, h, { solid: false, tint: WAX, n: Math.max(4, Math.round(w / 0.5)) });
     const cols = Math.max(1, Math.round(w / 1.1)),
       rows = Math.max(1, Math.round(h / 1.1)),
@@ -71,6 +71,7 @@ function hanging(game: Game, kind: 'wax' | 'glass', w: number, h: number) {
     for (let i = 0; i <= cols; i++) m.box(-w / 2 + (i / cols) * w, 0, 0, 0.07, h, 0.12, bar);
     for (let k = 0; k <= rows; k++) m.box(0, (k / rows) * h - 0.035, 0, w, 0.07, 0.12, bar);
   });
+  return { ...part, scrap: () => m.dispose() };
 }
 
 const cards = {
@@ -124,6 +125,7 @@ export function seal(game: Game, kind: SealKind, at: V3, opts: SealOptions): Ent
     free?.();
     off?.();
     hum?.stop();
+    look?.scrap();
     dispose?.();
   };
 
