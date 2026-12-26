@@ -154,8 +154,16 @@ export function quay(m: Mason, a: P, b: P, deep: number, o: { thick?: number; wa
     if (o.steps) for (let i = 0; i < Math.ceil(deep / 0.36); i++) m.box(long - 0.9 - i * 0.5, -0.36 * (i + 1) - 0.36, 0.55, 0.52, 0.36, 1.1, { ...floor, cell: 99 }, 'bn');
   });
 }
+/** The light in a window `w` wide and `h` high: four panes in front of its painted sash, so that it still shines through ten metres of water. */
+export function panes(m: Mason, x: number, y: number, z: number, w: number, h: number, glow = 1) {
+  for (const a of [-1, 1]) for (const b of [0, 1]) {
+    const px = x + a * w * 0.17,
+      py = y + h * (0.13 + b * 0.38);
+    m.quad([px - w * 0.14, py, z], [px + w * 0.14, py, z], [px + w * 0.14, py + h * 0.33, z], [px - w * 0.14, py + h * 0.33, z], deco({ tint: 0xffcf78, glow }));
+  }
+}
 /** One front, facing +z, standing at y; `deep` metres of house behind it. */
-export function house(m: Mason, r: Kit | null, x: number, y: number, z: number, w: number, h: number, o: { yaw?: number; lit?: number; deep?: number; lean?: number; coat?: Coat; door?: boolean } = {}) {
+export function house(m: Mason, r: Kit | null, x: number, y: number, z: number, w: number, h: number, o: { yaw?: number; lit?: number; deep?: number; lean?: number; coat?: Coat; door?: boolean; bright?: number } = {}) {
   const c = chance(m, x, y, z, 127),
     deep = o.deep ?? 5,
     coat = o.coat ?? pick(c, [tile, { ...floor, foot: 0.3 }, { ...tile, tint: 0xd8d0b8 }] as Coat[]),
@@ -184,9 +192,10 @@ export function house(m: Mason, r: Kit | null, x: number, y: number, z: number, 
         }
         const on = c() < (o.lit ?? 0.35);
         sign(m, px, py, 0.03, 0.9, 1.3, 0, { tex: 'window', tint: on ? hue.lamp : 0x5a7a74, glow: on ? 0.95 : 0.08, cell: 99 });
+        if (on && o.bright) panes(m, px, py, 0.08, 0.9, 1.3, 1);
         m.box(px, py - 0.12, 0.1, 1.15, 0.12, 0.2, trim, 'bn');
         if (on) {
-          m.lamp(px, py + 0.5, 1.4, hue.lamp, 7, 1);
+          m.lamp(px, py + 0.5, 1.4, hue.lamp, 7, o.bright ?? 1);
           r?.halo?.(px, py + 0.6, 0.4, hue.lamp, 1.8, 0.35, 0.05);
         }
       }
