@@ -48,26 +48,7 @@ export function ladder(y: Yard) {
   }
   m.quad([ex + 0.1, 0.2, t.z - 0.3], [ex + 0.1, 0.2, t.z - 3.2], [ex + 0.1, 13.6, t.z - 3.2], [ex + 0.1, 13.6, t.z - 0.3], { tex: 'grate', tint: 0xa8a0b0, solid: 'grate', cell: 3, uv: 1 });
 
-  // 4: the ladder itself, for somebody forty metres tall. Rungs are a jump apart.
-  const L = { x: -29.6, z: -51.6, w: 5.4 },
-    rail: Coat = { tex: 'plank', tint: 0x8f7672, uv: 3, cell: 5, solid: 'wood' };
-  for (const s of [-1, 1]) {
-    m.bar([L.x + (s * L.w) / 2, 0, L.z], [L.x + (s * L.w) / 2, 34, L.z], 0.3, rail, 6);
-    m.lathe(L.x + (s * L.w) / 2, 33.9, L.z, [[0, 0.3], [0.3, 0.62], [0.9, 0.62], [1.3, 0.1]], 8, { ...rail, tex: 'brass', tint: 0xb9a27a });
-    m.box(L.x + (s * L.w) / 2, 0, L.z, 1.2, 0.5, 1.2, wall, 'b');
-  }
-  for (let i = 0; i < 13; i++) {
-    const h = 2.3 + i * 2.35;
-    // One has snapped, as one always has. What is left of it still takes a hand.
-    const end = i === 8 ? L.x - L.w / 2 + 1.7 : L.x + L.w / 2 + 0.4;
-    m.bar([L.x - L.w / 2 - 0.4, h, L.z], [end, h - (i === 8 ? 0.12 : 0), L.z], 0.09, { ...rail, tint: 0xc0a894, solid: false }, 6);
-    m.hold([L.x - L.w / 2 + 0.2, h, L.z], [end - (i === 8 ? 0.1 : 0.6), h - (i === 8 ? 0.1 : 0), L.z]);
-    if (i === 8) m.bar([L.x + L.w / 2 - 0.5, h, L.z], [L.x + L.w / 2 + 0.4, h, L.z], 0.09, { ...rail, tint: 0xc0a894, solid: false }, 6);
-    for (const s of [-1, 1]) {
-      const p = Array.from({ length: 6 }, (_, k) => v3(L.x + (s * L.w) / 2 + Math.sin(k * 2.2) * 0.4, h - 0.25 + k * 0.1, L.z + Math.cos(k * 2.2) * 0.4));
-      thread(m, p, 0.07, { tint: hue.dye }, 4);
-    }
-  }
+  rungs(y);
   // Fire pole down beside it.
   m.bar([-34.7, 0, -51.6], [-34.7, 15.6, -51.6], 0.08, { tex: 'brass', tint: 0xc0a878, uv: 1.5, cell: 6, solid: false }, 6);
   m.hold([-34.7, 0.4, -51.6], [-34.7, 15.4, -51.6]);
@@ -145,5 +126,27 @@ function updraft(y: Yard, x: number, z: number) {
   for (let k = 0; k < 4; k++) {
     const a = k * 1.57 + 0.6;
     thread(m, curve([[x + Math.sin(a) * 1.7, -0.6, z + Math.cos(a) * 1.7], [x + Math.sin(a + 0.5) * 1.6, 5, z + Math.cos(a + 0.5) * 1.6], [x + Math.sin(a + 0.8) * 1.75, 10, z + Math.cos(a + 0.8) * 1.75]], 6), 0.025, { tint: hue.bone, cell: 30 }, 3);
+  }
+}
+/** 4: the ladder itself, for somebody forty metres tall. Rungs are a jump apart. */
+export function rungs({ m }: Yard) {
+  const L = { x: -29.6, z: -51.6, w: 5.4 },
+    rail: Coat = { tex: 'plank', tint: 0x8f7672, uv: 3, cell: 5, solid: 'wood' };
+  for (const s of [-1, 1]) {
+    m.bar([L.x + (s * L.w) / 2, 0, L.z], [L.x + (s * L.w) / 2, 34, L.z], 0.3, rail, 6);
+    m.lathe(L.x + (s * L.w) / 2, 33.9, L.z, [[0, 0.3], [0.3, 0.62], [0.9, 0.62], [1.3, 0.1]], 8, { ...rail, tex: 'brass', tint: 0xb9a27a });
+    m.box(L.x + (s * L.w) / 2, 0, L.z, 1.2, 0.5, 1.2, { tex: 'plank', tint: 0x7d6a6a, uv: 2, cell: 3, solid: 'wood' }, 'b');
+  }
+  for (let i = 0; i < 13; i++) {
+    const h = 2.3 + i * 2.35;
+    // One has snapped, as one always has. What is left of it still takes a hand.
+    const end = i === 8 ? L.x - L.w / 2 + 1.7 : L.x + L.w / 2 + 0.4;
+    m.bar([L.x - L.w / 2 - 0.4, h, L.z], [end, h - (i === 8 ? 0.12 : 0), L.z], 0.09, { ...rail, tint: 0xc0a894, solid: false }, 6);
+    m.hold([L.x - L.w / 2 + 0.2, h, L.z], [end - (i === 8 ? 0.1 : 0.6), h - (i === 8 ? 0.1 : 0), L.z]);
+    if (i === 8) m.bar([L.x + L.w / 2 - 0.5, h, L.z], [L.x + L.w / 2 + 0.4, h, L.z], 0.09, { ...rail, tint: 0xc0a894, solid: false }, 6);
+    for (const s of [-1, 1]) {
+      const p = Array.from({ length: 6 }, (_, k) => v3(L.x + (s * L.w) / 2 + Math.sin(k * 2.2) * 0.4, h - 0.25 + k * 0.1, L.z + Math.cos(k * 2.2) * 0.4));
+      thread(m, p, 0.07, { tint: hue.dye }, 4);
+    }
   }
 }

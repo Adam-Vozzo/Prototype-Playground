@@ -13,15 +13,9 @@ import { chemistry } from '../../sim/elements';
 import { directorOf } from '../../story/scenes';
 import type { Stage } from '../../story/director';
 import { palettes } from '../palettes';
-import { beat } from './beat';
-import { chain } from './chain';
-import { cross } from './cross';
-import { linen, needle, needleFrame, onNeedle, wall, depths } from './frame';
-import { hub } from './hub';
+import { dreamt } from './dream';
+import { needleFrame, onNeedle } from './frame';
 import type { Yard } from './kit';
-import { knot } from './knot';
-import { ladder } from './ladder';
-import { running } from './running';
 
 /** The way the thread goes: down off the needle, once round everything there is, and up. */
 const way: P[] = [
@@ -52,17 +46,7 @@ interface Ringer {
 
 export async function opening(game: Game, m: Mason): Promise<Area> {
   const y: Yard = { game, m, spawns: {}, every: [], off: [], small: [] };
-  wall(y);
-  needle(y);
-  depths(y);
-  await hub(y);
-  beat(y);
-  running(y);
-  ladder(y);
-  chain(y);
-  cross(y);
-  knot(y);
-  linen(y);
+  dreamt(y);
   // Nobody lives here yet.
   for (const e of game.things.all) if (e.tags.has('creature')) e.gone = true;
 
