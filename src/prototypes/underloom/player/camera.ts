@@ -8,6 +8,8 @@ export interface Rigging {
   yaw: number;
   /** Radians, + looks down on the hero. */
   pitch: number;
+  /** Requested room for this frame only, in metres. Walls and the player's hand come first. */
+  standBack?: number;
   /** Which way "up" on the stick is. The picture's own way, except while it comes round on a wall by itself: that must not steer them. */
   stick(x: number, y: number): number;
   update(dt: number, game: Game, shake: number): void;
@@ -90,6 +92,7 @@ export function makeCamera(game: Game): Rigging {
     over = 0, // looking down over it
     overs = 9, // seconds since that was needed
     loom = 0, // right beside something big: a little further off, or it is all there is to see
+    extra = 0, // room to see a tall move from the floor
     aloft = 0, // it hangs overhead: stand back until it comes down
     sunk = 0, // in the water
     gone = false, // too near the hero to draw them
@@ -227,7 +230,8 @@ export function makeCamera(game: Game): Rigging {
       home = null;
       fall = lock = grip = aim = talk = show = dread = hang = lying = lead = cramped = flung = scale = hold = 0;
       offWall = stooped = 9;
-      duck = over = aloft = loom = sunk = 0;
+      duck = over = aloft = loom = sunk = extra = 0;
+      r.standBack = 0;
       overs = 9;
       wary = paired = round = hulk = null;
       snug = 1;
@@ -393,6 +397,10 @@ export function makeCamera(game: Game): Rigging {
       back += (Math.max(back, 11 * size) - back) * aloft;
       pitch += (Math.min(pitch, 0.1) - pitch) * aloft;
       back *= (1 + hang * 0.18 + flung * 0.34) * (1 - dread * 0.12);
+      const space = !turned && !p.aiming && idle > 1 ? r.standBack ?? 0 : 0;
+      r.standBack = 0;
+      extra += (space - extra) * damp(5, dt);
+      back += extra;
       const near = Math.max(lock, talk);
       side += ((c.side + (c.aimSide - c.side) * aim + 0.35 * dread) * (near > 0.3 ? flank : 1) - side) * damp(near > 0.3 ? 5 : 12, dt);
       right.set(-Math.cos(r.yaw), 0, Math.sin(r.yaw));
