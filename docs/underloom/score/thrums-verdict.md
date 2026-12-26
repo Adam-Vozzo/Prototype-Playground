@@ -45,4 +45,6 @@
 | 10. Ropewalk, Gallery sill | `detail/ropewalk2.jpg` | Open a sightline through the deck to the bob and winding lamps. |
 | 11. Weights, looking along the bed wall | `detail/weights0.jpg` | Seat both pegs visibly in wood and loop each lamp to its peg. |
 
+**Mended, 27 December, all eleven; not yet walked again by whoever wrote this page.** 1 `comb.ts`, `fleece.ts`. 2 and 5 `bosses/snarl.ts`, `bosses/under.ts`. 3 `player/hero/gait.ts`. 4 `player/camera.ts`. 6 `quilt.ts`. 7 `larder.ts`. 8 `pot.ts`. 9 `glance` in `things.ts`. 10 `deck` in `walk.ts`. 11 `stones.ts`. Of 4 a few frames are left at the push-off.
+
 **Checks and limits.** Scripted hero, damage on from waking to town. Separately crossed 46/46 entrances with moves granted. Posed corners, walls, high ledges and steep views at 1600×900. Excluded positions beyond walls. No hand play or sound. Walker 113/115. Both Long Drop glides stalled at 44.5 of 47.2 m. Ladder and line each cleared 6/6. Busy machine (79–100% CPU sampled). Ropewalk built in 1.37/1.52 s, Combings in 1.45/1.28 s.
