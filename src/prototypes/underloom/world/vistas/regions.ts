@@ -426,9 +426,14 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       windows(b, R, x, { w: 0.7, h: 0.7, every: 1.9, storey: 1.9, from: 3, tex: 'plain', lit: 0.34, tint: 0xfff0cc, dark: 0x6b5a40 });
       lid(b, R, x, top, wall, 0.3);
       staves(b, R, x, { tex: 'tally', tint: 0xe2d2aa }, 7);
-    } else if (region === 'drifts' || region === 'dye') {
-      windows(b, R, x, { w: 2.8, h: 5, every: 7, storey: 10, from: 3, lit: region === 'dye' ? 0.45 : 0.12, tint: region === 'dye' ? 0xff8a4a : LIT, dark: 0xb8b9a8 });
-      lid(b, R, x, region === 'dye' ? top : { tex: 'snowroof', tint: 0xefeaf0 }, wall, 0.32);
+    } else if (region === 'drifts') {
+      // A mill up to its sills in lint: tall windows, dark ones and a few that aren't, piers between them, and its roof the whitest thing for miles.
+      windows(b, R, x, { w: 3.6, h: 7.4, every: 8, storey: 12, from: 2.6, lit: 0.22, tint: 0xffb45c, dark: 0x3c3a52 });
+      staves(b, R, x, { tex: 'brick', tint: 0xa07a68, uv: 5 }, 8);
+      lid(b, R, x, { tex: 'lint', tint: 0xffffff, uv: 9 }, wall, 0.42);
+    } else if (region === 'dye') {
+      windows(b, R, x, { w: 2.8, h: 5, every: 7, storey: 10, from: 3, lit: 0.45, tint: 0xff8a4a, dark: 0xb8b9a8 });
+      lid(b, R, x, top, wall, 0.32);
     } else if (region === 'selvage' || region === 'roll' || region === 'treadles') {
       staves(b, R, x, strap, 11);
       windows(b, R, x, { w: 1.1, h: 1.6, every: 5, storey: 7, lit: 0.4 });
