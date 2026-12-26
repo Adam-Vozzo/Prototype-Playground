@@ -147,7 +147,7 @@ export class Society {
   }
   /** Draw a room's map a little at a time, before anybody needs it. */
   *survey(home: T.Box3): Generator<void, void> {
-    const own = this.grounds.get(home);
+    const own = this.groundOf(home);
     if (!own || this.navs.has(home)) return;
     const nav = new Nav(own.solids, reach(home), own.chunk, false);
     yield* nav.build();

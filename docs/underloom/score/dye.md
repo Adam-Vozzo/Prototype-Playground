@@ -104,6 +104,7 @@ One wall is made again; the other five rooms get the one thing their sentence wa
 - **Turn:** The light comes from underneath. He has been standing over it for longer than the room has been black.
 - **Rest:** None. The dark behind the piers is the nearest thing to it.
 - **Leave:** Past him.
+- *As he gives up:* ten seconds, and one stands in it. Day comes in under the vaults, and the red goes down the walls in front of it to its line; it runs in along the grooves; and what is left goes down the drain from its edge to its middle. Then he punts himself back to his place on it.
 - *After `#dyer`:* the light has gone down the drain with everything else. A pale room, larger than one thought, with a wine line round it at three metres, and the door to Sluice Head open.
 - *The danger marks* are limewash on wet stone here: the one thing in the room that isn't red.
 
@@ -219,9 +220,9 @@ One wall is made again; the other five rooms get the one thing their sentence wa
 
 *The chimney over that same fire: white, and no end to it, with one green pipe going up.*
 
-- **Enter:** Out of the soot into white.
+- **Enter:** Out of the soot into pale stone, and over that into white. One can count the courses, and the hoops with the rust under them, and then one can't any more.
 - **Question:** Where does it go?
-- **Steps:** Round the walls, four sides to a turn, with a bite out of every side. Or wait on the grate for the breath.
+- **Steps:** Round the walls, four sides to a turn, with a bite out of every side. All of it grows out of the wall, on brick. Or wait on the grate for the breath.
 - **Turn:** On the top landing one looks between one's boots, and there is the flame.
 - **Rest:** The corner landings. It can't reach one there.
 - **Leave:** At the top, by the pumps.

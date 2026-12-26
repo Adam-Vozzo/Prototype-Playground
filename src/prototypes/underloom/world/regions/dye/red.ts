@@ -3,10 +3,13 @@
  * the steam, so that whatever stands on it stands there as a shape cut out; everything that hangs or holds the roof up is a shadow in front of that. When
  * the drain has been opened the light goes with it, and what is left is a pale room with a wine line round it.
  *
+ * Both rooms are laid stone for stone alike, in the same order: only colours, lamps, halos and mist may ask which of the two it is. drain.ts goes from one to
+ * the other while the hero stands in it, and says so in the console if they no longer match. (`node tools/underloom/room.mjs` can't tell.)
+ *
  * 44 x 24 x 44. Galleries at 18 and 12; the floor is Master Murrey's, fifteen metres round (-2, 0, 0), and there is nothing on it to trip over.
  */
 import type { Shape } from '../../types';
-import { colonnade, pale, paving, stone } from './bones';
+import { bay, colonnade, pale, paving, stone } from './bones';
 import { c, d, deco, drained, flight, floor, piers, portal, rail, roof, shelf, shell, steamMain, tau, type Coat, type P } from './cellar';
 import { arcade, blend, flat, shapes, steam, type Tone } from './steam';
 import { redWork } from './work';
@@ -69,21 +72,32 @@ export const redroom: Shape = (m, r) => {
 
   colonnade(m, r, 'n', { at: [-20.8, -16.6, -12.4], base: () => 12, tone, far: far.n, tint: dark(0xa2a8a2), dusk: low ? undefined : 0x120a0e, high: 3.2 });
 
+  // Round both high doors there is a wall.
+  const walled = { tint: dark(0xa2a8a2, 0.4), haze: low ? 0.62 : 0.8 };
+  bay(m, r, 'dy-13', tone, { ...walled, to: [-5.4, 4.7], ends: 'l' });
+  bay(m, r, 'dy-16', tone, { ...walled, to: [-12.7, -4.3], arch: false });
+
   /* The drain: flush with the floor, a ring of worn stone round it, and a groove to it from each corner. */
   c.turned(m, X, 0, Z, [[0.004, R + 0.9], [0.022, R + 0.8], [0.022, R], [0.012, R]], 28, { ...paving, tint: dark(0xc8ccc6, 0.2), cell: 2 }, { caps: false });
-  m.poly(Array.from({ length: 28 }, (_, i): P => [X + Math.sin((i / 28) * tau) * R, 0.014, Z + Math.cos((i / 28) * tau) * R]), low ? { ...flat(0x2c2428, 0.3) } : flat(RED, 1));
-  const bar = deco(low ? { tex: 'iron', tint: 0x6a6e70 } : flat(0x3a1216, 0.4));
+  // In rings, so that the light can go down in the middle of it. Without its light one sees that it is deep.
+  const on = (k: number, i: number): P => [X + Math.sin((i / 28) * tau) * R * k, 0.014, Z + Math.cos((i / 28) * tau) * R * k];
+  for (let k = 0; k < 6; k++)
+    for (let i = 0; i < 28; i++) {
+      const [far_, near] = [1 - k / 6, 1 - (k + 1) / 6],
+        deep = (t: number) => ({ tint: blend(0x141014, 0x453a3e, t * t), glow: 0.3 });
+      m.quad(on(far_, i), on(far_, i + 1), on(near, i + 1), on(near, i), flat(RED, 1), undefined, low ? { tint: [deep(far_).tint, deep(far_).tint, deep(near).tint, deep(near).tint], glow: [0.3, 0.3, 0.3, 0.3] } : undefined);
+    }
+  const bar = deco(low ? { tex: 'iron', tint: 0x6a6e70 } : { tex: 'iron', tint: 0x3a1216, glow: 0.4 });
   for (let i = -5; i <= 5; i++) m.box(X + i * 0.72, 0.014, Z, 0.11, 0.013, 2 * Math.sqrt(R * R - (i * 0.72) ** 2) - 0.02, bar, 'bns');
   for (const [x, z] of [[-16, 14], [14, 14], [14, -10], [-16, -10]] as const) {
-    if (low) m.quad([x - 1.6, 0.016, z + 1.6], [x + 1.6, 0.016, z + 1.6], [x + 1.6, 0.016, z - 1.6], [x - 1.6, 0.016, z - 1.6], { ...flat(0x2c2428, 0.3) }), m.box(x, 0.016, z, 3.4, 0.05, 3.4, { tex: 'grate', tint: 0x6a6e70, cell: 3, solid: 'grate' }, 'bnesw');
-    else d.floorGrate(m, r, x, 0, z, 3.4, 3.4, { power: 1.2, color: RED });
+    d.floorGrate(m, r, x, 0, z, 3.4, 3.4, { power: 1.2, color: RED, out: low });
     r.mark('grate', x, 0, z);
     const [dx, dz] = [x - X, z - Z],
       l = Math.hypot(dx, dz),
       [ux, uz, a, e] = [dx / l, dz / l, R + 1, l - 2.3],
       w = 0.13,
       p = (t: number, s: number, y: number): P => [X + ux * t - uz * s, y, Z + uz * t + ux * s];
-    for (const [k, y, coat] of [[0.3, 0.008, { ...paving, tint: dark(0x8a9090, 0.3), solid: false }], [w, 0.016, low ? flat(0x6a3438, 0.3) : flat(RED, 0.9)]] as const) m.quad(p(a, k, y), p(a, -k, y), p(e, -k, y), p(e, k, y), { ...coat, double: true, cell: 4 } as Coat);
+    for (const [k, y, coat] of [[0.3, 0.008, { ...paving, tint: dark(0x8a9090, 0.3), solid: false }], [w, 0.016, low ? flat(0x6a3438, 0.3) : flat(RED, 0.9)]] as const) m.quad(p(a, k, y), p(a, -k, y), p(e, -k, y), p(e, k, y), { ...coat, double: true, cell: 1.5 } as Coat);
   }
 
   steamMain(m, r);

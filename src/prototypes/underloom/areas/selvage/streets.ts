@@ -212,8 +212,8 @@ function eastRow(k: Kit) {
   m.at(12.2, 6.2, 23.4, 0, () => chimney(k, 3.2));
   // Behind: bread oven, wood and a tub, all on the promenade side.
   k.barrel(14.6, 0, 18.8, 1, 0.42);
-  k.crate(14.4, 0, 21.9, 0.9);
-  k.crate(14.5, 0, 20.9, 0.7);
+  // What is left of the way through, between two houses that lean at each other, is where everybody keeps their winter: full to over one's head.
+  stack(k, [13.75, 19.3], [16.05, 19.3], [15.35, 24.7], [13.75, 24.7], 2.7);
   k.bench(14.35, 0, 16.4, 1.7, west);
   k.tufts([14.1, 0, 19.4], [14.1, 0, 25.4], 5, 0.4);
   k.washing([14.2, 3.6, 24.6], [17.2, 2.9, 20.4], 0.3, ['shirt', 'socks', '', 'combis', 'rustshirt']);
@@ -314,6 +314,28 @@ function westRow(k: Kit) {
   m.at(-15, 5.9, 9.6, 0, () => chimney(k, 2.2));
   k.barrel(-8.1, 0, 11.6, 0.9, 0.36);
   k.sack(-8, 0, 5.3, 0.55);
+}
+
+/** Split logs filling a gap: four corners as seen from above, front pair first. Ends of logs in front and behind, boards and stones on top. */
+function stack(k: Kit, a: [number, number], b: [number, number], c: [number, number], d: [number, number], h: number) {
+  const { m } = k,
+    dark: Coat = { ...trim, tint: 0x5a4238, cell: 9 },
+    up = ([x, z]: [number, number], y: number): P => [x, y, z];
+  for (const [p, q] of [[b, a], [d, c]] as const) {
+    const w = Math.hypot(q[0] - p[0], q[1] - p[1]),
+      out = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
+    m.quad(up(p, 0), up(q, 0), up(q, h), up(p, h), { ...dark, solid: 'wood' });
+    m.at(p[0], 0, p[1], out, () => {
+      const s = 0.36;
+      for (let j = 0; j * s * 0.88 < h - s * 0.5; j++) for (let i = 0; (i + (j % 2) * 0.5 + 0.5) * s < w; i++) {
+        const [x, y, r] = [(i + 0.5 + (j % 2) * 0.5) * s, s * 0.5 + j * s * 0.88, s * (0.46 + ((i * 5 + j * 3) % 4) * 0.02)];
+        m.poly(Array.from({ length: 6 }, (_, n): P => [x + Math.cos(n * 1.047 + i) * r, y + Math.sin(n * 1.047 + i) * r, 0.04 + ((i * 3 + j) % 4) * 0.03]), { ...trim, cell: 9, solid: false, tint: [0xb08a68, 0xd0aa80, 0xa07a5c][(i + j * 2) % 3] });
+      }
+    });
+  }
+  // A lid that slopes, of whatever sheets there were.
+  m.quad(up(a, h), up(b, h), up(c, h + 0.5), up(d, h + 0.5), { tex: 'shingle', tint: 0xa88474, solid: 'wood', cell: 4 });
+  m.quad(up(c, h), up(d, h), up(d, h + 0.5), up(c, h + 0.5), dark);
 }
 
 /** Split logs under a bit of roof, against a wall: x along it, `w` long. */

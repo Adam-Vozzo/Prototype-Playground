@@ -14,11 +14,11 @@ import type { Entity, V3 } from '../game/types';
 import { away, likeness, limb, piece, put, Wave } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
 import type { Move } from './moves';
+import { collarOf, foreOf, gaze, handOf, headOf, irisOf, LENS, lidsOf, lightOf, shineOf, shutLids, upperOf } from './reader-head';
+import { Clay, type Slow } from './treadler-head';
 
 const robe = { tex: 'dyed', tint: 0x8573a0, cell: 99, solid: false } as const satisfies Coat,
   lining = { tex: 'dyed', tint: 0xb4715a, cell: 99, solid: false } as const satisfies Coat,
-  // The great lamp hangs right over it: anything paler and the face is a second lamp.
-  bone = { tex: 'plain', tint: 0x9c8a76, cell: 99, solid: false } as const satisfies Coat,
   brass = { tex: 'bellmetal', tint: 0xd8b063, cell: 99, solid: false } as const satisfies Coat,
   card = { tex: 'punched', tint: 0xb9a888, cell: 99, solid: false, double: true } as const satisfies Coat;
 const HANDS = 6,
@@ -28,79 +28,150 @@ const mix = (a: number, b: number, k: number) => a + (b - a) * k,
   ease = (k: number) => k * k * (3 - 2 * k);
 /** The brass line on the floor. It begins to read when somebody steps over it. */
 const LINE = 14.4;
+/** Every five seconds or so, and now and then twice. Nobody rolls for it: the fight's own dice stay where they are. */
+const blink = (t: number) => (t % 5.3 < 0.13 || (t % 15.9 > 5.5 && t % 15.9 < 5.64) ? 1 : 0);
 type Did = 'jump' | 'duck' | 'dash' | 'away' | 'close' | 'nothing';
 
-function reader(ring: Ring) {
+/** How far it is from the wrist to where the fingers have hold of something. */
+const PALM = 0.34;
+
+/** Made while the hero is on the way here, so in small pieces: none of them may be felt. */
+async function reader(ring: Ring) {
   const { m } = ring,
+    model = async (...work: ((c: Clay) => Slow)[]) => {
+      const c = new Clay();
+      for (const w of work) await c.knead(w(c), ring.breath && (() => ring.breath!()));
+      const part = c.cast(m);
+      await ring.breath?.();
+      return part;
+    },
     body = piece(m, () => {
       // A gown that reaches the floor and goes on along it.
       m.lathe(0, 0, 0, [[0, 0.95], [0.06, 0.98], [0.5, 0.62], [1.6, 0.4], [2.6, 0.36], [3, 0.5], [3.2, 0.22]], 14, robe, false);
-      m.lathe(0, 2.7, -0.04, [[0, 0.4], [0.62, 0.62], [0.66, 0.56], [0.1, 0.26]], 12, lining, false);
       m.poly([[-0.16, 0.05, 0.94], [0.16, 0.05, 0.94], [0.1, 2.9, 0.44], [-0.1, 2.9, 0.44]], lining);
       for (let i = 0; i < 4; i++) m.box(0, 0.7 + i * 0.5, 0.62 - i * 0.07, 0.09, 0.09, 0.07, brass);
     }),
-    head = piece(m, () => {
-      m.bar([0, -0.3, -0.1], [0, 0.2, 0.05], 0.1, bone, 7);
-      m.lathe(0, 0.1, 0.08, [[0, 0.16], [0.16, 0.29], [0.42, 0.31], [0.62, 0.2], [0.68, 0]], 12, bone);
-      m.lathe(0, 0.5, 0.02, [[0, 0.33], [0.2, 0.3], [0.42, 0.12], [0.44, 0]], 12, robe, false);
-      m.bar([0, 0.36, 0.36], [0, 0.24, 0.56], 0.05, bone, 6, 0.03);
-    }),
-    // One great reading-glass, and what you see in it is an eye.
-    lens = piece(m, () => {
-      m.at(0, 0, 0, 0, () => {
-        for (let i = 0; i < 14; i++) {
-          const a = i * 0.4488,
-            b = a + 0.4488;
-          m.bar([Math.cos(a) * 0.34, Math.sin(a) * 0.34, 0], [Math.cos(b) * 0.34, Math.sin(b) * 0.34, 0], 0.045, brass, 5);
-        }
-        m.poly(Array.from({ length: 14 }, (_, i) => [Math.cos(i * 0.4488) * 0.32, Math.sin(i * 0.4488) * 0.32, 0] as [number, number, number]), { tex: 'plain', tint: 0xfff0c4, cell: 99, solid: false, glow: 0.8 });
-        m.poly(Array.from({ length: 10 }, (_, i) => [Math.cos(i * 0.6283) * 0.1, Math.sin(i * 0.6283) * 0.13, 0.02] as [number, number, number]), { tex: 'plain', tint: 0x1c1620, cell: 99, solid: false });
-      });
-    }),
-    arms = Array.from({ length: HANDS }, () => ({
-      one: piece(m, () => m.bar([0, 0, 0], [0, 0, L1], 0.1, robe, 6, 0.08)),
-      two: piece(m, () => (m.bar([0, 0, 0], [0, 0, L2 * 0.72], 0.1, robe, 6, 0.13), m.bar([0, 0, L2 * 0.7], [0, 0, L2], 0.05, bone, 5), m.box(0, -0.07, L2, 0.16, 0.14, 0.2, bone))),
-      card: piece(m, () => m.quad([-0.42, -0.1, 0], [0.42, -0.1, 0], [0.42, 1.1, 0], [-0.42, 1.1, 0], card, [[0, 0], [1, 0], [1, 1], [0, 1]])),
-    })),
-    all = [body, head, lens, ...arms.flatMap((a) => [a.one, a.two, a.card])],
+    collar = await model(collarOf),
+    head = await model(headOf),
+    // One great reading-glass, and what you see in it is an eye. It is lit, it looks, and it can be shut.
+    lens = await model(lightOf, shineOf),
+    iris = await model(irisOf),
+    lids = await model(lidsOf),
+    limbs = async (s: number) => {
+      const arm = {
+        one: await model((c) => upperOf(c, L1)),
+        two: await model((c) => foreOf(c, L2)),
+        /** With something in it, and with nothing. */
+        full: await model((c) => handOf(c, true)),
+        bare: await model((c) => handOf(c, false)),
+        card: piece(m, () => m.quad([-0.42, -0.1, 0], [0.42, -0.1, 0], [0.42, 1.1, 0], [-0.42, 1.1, 0], card, [[0, 0], [1, 0], [1, 1], [0, 1]])),
+        /** From the middle of the card, where it is held. */
+        hold: new T.Vector2(),
+      };
+      arm.full.node.scale.x = arm.bare.node.scale.x = s;
+      return arm;
+    },
+    arms: Awaited<ReturnType<typeof limbs>>[] = [];
+  for (let i = 0; i < HANDS; i++) arms.push(await limbs(i % 2 ? -1 : 1));
+  const all = [body, collar, head, lens, iris, lids, ...arms.flatMap((a) => [a.one, a.two, a.full, a.bare, a.card])],
     root = new T.Vector3(),
-    down = new T.Vector3();
+    down = new T.Vector3(),
+    wrist = new T.Vector3(),
+    on = new T.Vector3(),
+    out = new T.Vector3(),
+    side = new T.Vector3(),
+    spin = new T.Matrix4();
+  let first = true,
+    lidded = -1;
+  /** A hand at its wrist, fingers along `on`, its back to `out`. */
+  const lay = (node: T.Object3D) => {
+    out.addScaledVector(on, -out.dot(on)).normalize();
+    node.quaternion.setFromRotationMatrix(spin.makeBasis(side.crossVectors(on, out), on, out));
+    node.position.copy(wrist).addScaledVector(on, PALM);
+  };
   return {
     body,
     head,
     lens,
     arms,
     all,
+    /** What it is known by. */
+    likes: [body, collar, head, lens, iris, lids],
     /** The middle of its head, bowed or not. */
     face: (o: V3) => o.set(0, 0.42, 0.34).applyMatrix4(head.node.matrixWorld),
-    /** `to(i, out)`: where each hand is wanted, in the world. `cards`: how many of them have one. */
+    /** `to`: what it looks at, in the world. `shut`: how far the eye is, 0 to 1. */
+    see(to: V3, shut: number) {
+      for (const part of [lens, iris, lids]) part.node.quaternion.copy(head.node.quaternion);
+      lens.node.position.copy(LENS).applyMatrix4(head.node.matrixWorld);
+      lids.node.position.copy(lens.node.position);
+      gaze(iris.node, head.node.worldToLocal(on.copy(to)));
+      iris.node.position.add(LENS).applyMatrix4(head.node.matrixWorld);
+      iris.node.quaternion.premultiply(head.node.quaternion);
+      if (Math.abs(shut - lidded) > 0.004) shutLids(lids.node, (lidded = shut));
+    },
+    /** `hands`: where each hand is wanted, in the world. `cards`: how many of them have one. */
     stand(at: V3, yaw: number, bend: number, sway: number, nod: number, look: number, hands: V3[], cards: number, tips: number[]) {
       put(body.node, at, yaw, 0, 0, 0, bend, 0, sway);
       body.node.updateMatrixWorld(true);
+      collar.node.position.copy(body.node.position);
+      collar.node.quaternion.copy(body.node.quaternion);
       head.node.position.set(0, 3.3, 0.08).applyMatrix4(body.node.matrixWorld);
       head.node.rotation.set(bend + nod, yaw + look, sway, 'YXZ');
       head.node.updateMatrixWorld(true);
-      lens.node.position.set(0, 0.42, 0.52).applyMatrix4(head.node.matrixWorld);
-      lens.node.quaternion.copy(head.node.quaternion);
       arms.forEach((a, i) => {
         const s = i % 2 ? -1 : 1,
-          row = Math.floor(i / 2);
+          row = Math.floor(i / 2),
+          full = i < cards,
+          { node } = a.card;
         root.set(s * 0.36, 2.92 - row * 0.3, 0).applyMatrix4(body.node.matrixWorld);
         down.set(s * Math.cos(yaw), -0.7, -s * Math.sin(yaw));
-        limb(a.one.node, a.two.node, L1, L2, root, hands[i], down);
-        a.card.node.position.copy(hands[i]);
-        a.card.node.rotation.set(0.1, yaw, -s * (0.5 - row * 0.32) + tips[i], 'YXZ');
-        a.card.node.visible = i < cards;
+        node.position.copy(hands[i]);
+        node.rotation.set(0.1, yaw, -s * (0.5 - row * 0.32) + tips[i], 'YXZ');
+        node.visible = a.full.node.visible = full;
+        a.bare.node.visible = !full;
+        if (first) a.two.node.position.copy(root);
+        if (full) {
+          // It has hold of the card by whichever edge the arm comes from.
+          node.updateMatrixWorld(true);
+          on.copy(root).add(a.two.node.position).multiplyScalar(0.5);
+          node.worldToLocal(on);
+          const x = on.x / 0.42,
+            y = (on.y - 0.5) / 0.6 - 0.35,
+            far = Math.max(0.01, Math.abs(x), Math.abs(y)),
+            goal = [(x / far) * 0.36, (y / far) * 0.54];
+          if (first) a.hold.set(goal[0], goal[1]);
+          else a.hold.x += (goal[0] - a.hold.x) * 0.2, (a.hold.y += (goal[1] - a.hold.y) * 0.2);
+          const long = a.hold.length() || 1;
+          on.set(-a.hold.x / long, -a.hold.y / long, 0).applyQuaternion(node.quaternion);
+          out.set(0, 0, 1).applyQuaternion(node.quaternion);
+          wrist.set(a.hold.x, 0.5 + a.hold.y, 0).applyMatrix4(node.matrixWorld).addScaledVector(on, -PALM);
+        } else {
+          on.copy(hands[i]).sub(root).normalize();
+          wrist.copy(hands[i]).addScaledVector(on, -PALM * 0.7);
+        }
+        limb(a.one.node, a.two.node, L1, L2, root, wrist, down);
+        // Where the arm is too short for it, it and what it holds stay on the arm.
+        side.set(0, 0, L2).applyQuaternion(a.two.node.quaternion).add(a.two.node.position).sub(wrist);
+        wrist.add(side);
+        node.position.add(side);
+        if (full) lay(a.full.node);
+        else {
+          on.set(0, 0, 1).applyQuaternion(a.two.node.quaternion);
+          // Palms towards each other, down, and towards itself.
+          out.set(s * Math.cos(yaw) + Math.sin(yaw), 0.6, Math.cos(yaw) - s * Math.sin(yaw));
+          lay(a.bare.node);
+        }
       });
+      first = false;
     },
   };
 }
 
-function make(f: Fight): Body {
+async function make(f: Fight): Promise<Body> {
   const { ring, game } = f,
     { m } = ring,
     home = middle(ring, 'reader'),
-    b = reader(ring),
+    b = await reader(ring),
     wave = new Wave(m, card),
     // What it deals: a fan held out at arm's length, a fence of them, a row that stands up, and the whole pack at once.
     fan = piece(m, () => {
@@ -146,6 +217,7 @@ function make(f: Fight): Body {
     sway = 0,
     nod = 0.2,
     look = 0,
+    shut = 0,
     time = 0,
     step = 0,
     first = true;
@@ -166,7 +238,7 @@ function make(f: Fight): Body {
   // In a talk one looks it in the face; in the fight, at where to hit it.
   core.focus = (o) => (f.stage === 'talks' ? b.face(o) : o.copy(mid.position).setY(f.floor + 2.4));
   core.face = 0.8;
-  offs.push(likeness(game, () => core, [b.body, b.head, b.lens]));
+  offs.push(likeness(game, () => core, b.likes));
   const dirs = (yaw: number) => (fwd.set(Math.sin(yaw), 0, Math.cos(yaw)), left.set(Math.cos(yaw), 0, -Math.sin(yaw)));
 
   return {
@@ -228,7 +300,8 @@ function make(f: Fight): Body {
       // That isn't what it says here.
       if (!touched && did !== 'nothing' && f.phase < 2) {
         drop(1);
-        f.wound(9);
+        // A blow that has another behind it lands both: the next chapter doesn't know the second.
+        f.wound(f.move.then ? Math.min(9, f.hp - 1) : 9);
         if (f.rand() < 0.4) f.voice?.says('wrong');
       }
       last = did;
@@ -283,7 +356,7 @@ function make(f: Fight): Body {
         else if (stage === 'down') [side, up, on, tip] = [s * (0.7 + 0.3 * Math.sin(time * 7 + i)), 0.35 + 0.25 * Math.sin(time * 9 + i * 2), 1.1 + 0.4 * Math.cos(time * 5 + i), 0];
         else if (deaf > 11.5) [side, up, on] = [s * 0.42, 3.5, 0.1];
         else if (dead) [side, up, on] = [s * 0.5, 1.7 - r * 0.2, 0.5];
-        else if (f.phase === 2 && i > 0) [side, up, on] = r === 0 ? [s * 0.3, 3.55, 0.55 + 0.1 * Math.sin(time * 2)] : [s * (0.9 + 0.1 * r), 2.2 - r * 0.4, 0.7 + 0.1 * Math.sin(time * 6 + i)];
+        else if (f.phase === 2 && i > 0) [side, up, on] = r === 0 && stage !== 'talks' ? [s * 0.34 + 0.6 * look, 3.5, 1.42 + 0.05 * Math.sin(time * 2)] : [s * (0.9 + 0.1 * r), 2.2 - r * 0.4, 0.7 + 0.1 * Math.sin(time * 6 + i)];
         if (!((id === 'fan' || id === 'fence') && busy && i < 2)) want(i, side, up, on);
         if (first) hands[i].copy(v);
         hands[i].lerp(v, damp(blow ? 34 : quick, dt));
@@ -304,6 +377,10 @@ function make(f: Fight): Body {
       look += (lk - look) * d;
       step += dt;
       b.stand(v.copy(f.at).setY(f.floor), f.yaw, bend, sway, nod, look, hands, dead ? 1 : cards, tips);
+      // It has its eye on you, except when it can't bear to.
+      const lid = id === 'flail' && busy ? 1 : stage === 'turns' ? 0.5 + 0.5 * Math.sin(time * 14) : dead ? 0.35 : stage === 'asleep' ? -0.2 : stage === 'down' || warn ? -0.16 : f.phase === 2 ? 0.25 : 0;
+      shut += (Math.max(lid, blink(time), f.flinch * 0.7) - shut) * damp(26, dt);
+      b.see(v.copy(f.hero.pos).setY(f.hero.pos.y + 0.8), shut);
       mid.position.copy(f.at).setY(f.floor + 1.75);
       mid.updateMatrixWorld();
 
@@ -410,18 +487,20 @@ const plan: BossPlan = {
       },
     },
   ],
-  make: async (f) => make(f),
+  make,
   yard(m, mark) {
     m.box(0, -1, 3, 46, 1, 52, { tex: 'parquet', tint: 0xb49a78, cell: 6 });
     mark('reader', 0, 0, 0, 0);
   },
   /** Still holding the one card, with its face to its chest. */
-  after(r) {
-    const b = reader(r),
+  async after(r) {
+    const b = await reader(r),
       { at, yaw } = middle(r, 'reader'),
       hands = Array.from({ length: HANDS }, () => new T.Vector3()),
       tips = Array.from({ length: HANDS }, () => 0);
-    let t = 0;
+    const seen = new T.Vector3();
+    let t = 0,
+      shut = 0.4;
     r.off(() => away(...b.all));
     const e: Entity = r.add({
       ...(thing('scenery', new T.Group(), [], at.clone()) as Entity),
@@ -441,9 +520,14 @@ const plan: BossPlan = {
           h.set(at.x + side * Math.cos(yaw) + on * Math.sin(yaw), at.y + 2.3 - q * 0.3, at.z - side * Math.sin(yaw) + on * Math.cos(yaw));
         });
         b.stand(at, yaw, 0.14 + 0.02 * Math.sin(t * 0.8), 0, 0.2, 0.3 * Math.sin(t * 0.3), hands, 1, tips);
+        // It looks up at whoever comes near, and otherwise at the card.
+        const p = r.game.player.pos,
+          near = p.distanceTo(at) < 7;
+        shut += (Math.max(near ? 0.12 : 0.4, blink(t)) - shut) * damp(14, dt);
+        b.see(near ? seen.copy(p).setY(p.y + 0.8) : hands[0], shut);
       },
     });
-    r.off(likeness(r.game, () => e, [b.body, b.head, b.lens]));
+    r.off(likeness(r.game, () => e, b.likes));
     return e;
   },
 };

@@ -173,9 +173,9 @@ export function swing(r: Room, at: P3, yaw: number, build: () => void, o: { each
 }
 
 /** The garden's cups: stood on for as long as it takes to say please, each tips and pours into the next one down. The last holds steady. */
-export function cups(r: Room, list: [number, number, number, number][]) {
+export async function cups(r: Room, list: [number, number, number, number][]) {
   const { game: g } = r,
-    all = list.map(([x, y, z, w], i) => {
+    one = ([x, y, z, w]: (typeof list)[number], i: number) => {
       const part = r.m.part(() => {
         k.teacup(r.m, 0, 0, 0, w, { yaw: i * 0.9, fill: i === 10 ? 'none' : 'earth', strings: Math.min(4, 30 - y - w * 0.72), plant: i === 2 || i === 4 ? 0 : 4 });
         const top = w * 0.6;
@@ -194,8 +194,14 @@ export function cups(r: Room, list: [number, number, number, number][]) {
       }, true);
       r.m.place(part, x, y, z);
       return { part, w, at: r.p(x, y, z), tip: 0, held: 0, to: i ? list[i - 1] : null, poured: false };
-    }),
+    },
+    all: ReturnType<typeof one>[] = [],
     axis = new T.Vector3();
+  // One at a time, with a breath between: all eleven at once held up the door one was going through.
+  for (const [i, at] of list.entries()) {
+    all.push(one(at, i));
+    await r.breath();
+  }
   r.every((dt) => {
     const { player } = g;
     all.forEach((q, i) => {

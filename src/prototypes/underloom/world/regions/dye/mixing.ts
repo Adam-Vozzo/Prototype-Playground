@@ -6,7 +6,7 @@
  * 56 x 32 x 48. Galleries at 24, 18 and 14, the rim at 7, the drain at (14, 0, 2).
  */
 import type { Shape } from '../../types';
-import { blind, colonnade, pale, stone } from './bones';
+import { bay, blind, colonnade, pale, stone } from './bones';
 import { d, drained, eye, flight, floor, launder, piers, portal, rail, roof, shelf, shell, shade, steamMain, tap, tub, type Coat, type Dye, type Mason, type P, type Side } from './cellar';
 import { gutters, mixingDress, PLUM, RIBBON } from './dress';
 import { arcade, blend, shapes, steam, type Tone } from './steam';
@@ -141,6 +141,10 @@ export const mixing: Shape = (m, r) => {
   // And on the landings, so that one never stands with one's nose to the steam.
   colonnade(m, r, 'n', { at: [22, 26.8], base: () => 24, tone, far: far.n, high: 3 });
   colonnade(m, r, 's', { at: [-26.8, -22.6, -18.4], base: () => 14, tone, far: far.s, high: 3.2 });
+
+  bay(m, r, 'dy-1', tone, { to: [14.2, 22.3], ends: 'l' });
+  bay(m, r, 'dy-3', tone, { to: [-18.7, -11.3], arch: false });
+  bay(m, r, 'dy-4', tone, { to: [-7.3, -0.7] });
 
   if (low) stained(m);
   steamMain(m, r);

@@ -4,8 +4,10 @@ import { pluck } from '../dsp.ts';
 /** Where a sound goes: `hero` and `world` are the same mix, bells ride over everything, `ui` has no place and no echo. */
 export type Bus = 'world' | 'hero' | 'bell' | 'ui' | 'voice';
 export interface Card {
-  /** Makes it, from the start of the tape; returns how long it is. */
-  make: (d: Tape) => number;
+  /** Makes it, from the start of the tape; returns how long it is. `long`: how long it has been asked to be, for one with a `long` of its own. */
+  make: (d: Tape, long: number) => number;
+  /** Seconds it is meant to last. It is made anew for every length the caller asks for (`lasts`), so that its shape fits and its pitch doesn't move. */
+  long?: number;
   /** How loud it seems at arm's length, dB (loud.ts `punch`). The oven sets it exactly, so numbers inside `make` are only a balance. */
   level: number;
   /** Different versions, so that it never comes twice the same. */
@@ -19,6 +21,10 @@ export interface Card {
   rank: number;
   /** A warning: the music steps back while it sounds. */
   tell?: boolean;
+  /** What a great opponent's warning tells one to do (warn.ts). tools/underloom/listen/fights.mjs holds it against the move. */
+  way?: string;
+  /** For a loop that is heard for minutes: how far its loudness, pitch and brightness wander, 0..1, never the same way twice (stray.ts). */
+  stray?: number;
   /** Goes round and round: `make` returns the length of the loop. */
   loop?: boolean;
 }

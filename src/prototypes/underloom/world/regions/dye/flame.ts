@@ -4,7 +4,8 @@
  */
 import type { Shape } from '../../types';
 import { beam, d, deco, eye, flight, mix, piers, portal, roof, shelf, steamMain, tap, tau, turned, type Coat, type Mason, type P } from './cellar';
-import { paving, pale } from './bones';
+import { blind, paving, pale } from './bones';
+import { chimney, haunch, landing } from './borne';
 import { limb, lumps, skin, smooth, type Dab } from './skin';
 import { arcade, blend, flat, shapes, steam, type Tone } from './steam';
 import { boilerWork, liftWork } from './work';
@@ -105,13 +106,9 @@ export const steamlift: Shape = (m, r) => {
   const wall: Coat = { tex: 'plaster', tint: 0xd8dcd6, solid: 'stone', cell: 14, foot: 0, glow: 0.4 },
     ground: Coat = { ...paving, tint: 0xd8d4cc, glow: 0.2, solid: 'stone' },
     H = 4;
-  for (const s of ['n', 's', 'e', 'w'] as const) {
-    r.wall(s, wall);
-    steam(m, r, s, breath, { y0: 0.02, y1: 55.3, w: 5.7, h: 4.6, glow: 0.9 });
-    // Iron hoops, as there are round any chimney. One counts them, and then one can't any more.
-    const far = shapes(m, r, s, 0.9);
-    for (let i = 0; i < 8; i++) far.band([[-11.4, 4.9 + i * 6.3, 5.5 + i * 6.3], [11.4, 4.9 + i * 6.3, 5.5 + i * 6.3]], (_u, y) => blend(breath(0, y, 0), 0x5c706e, 0.62 * (1 - i / 8)));
-  }
+  for (const s of ['n', 's', 'e', 'w'] as const) r.wall(s, wall);
+  // Iron hoops, as there are round any chimney. One counts them, and then one can't any more.
+  chimney(m, r, breath, { stones: 17.5, joints: 29.9, hoop: (i) => 4.9 + i * 6.3, door: { side: 'w', from: 3, to: 5 } });
   /* The floor has a hole in it, the hole has a grate on it, and a long way down it isn't dark. */
   for (const [x0, x1, z0, z1] of [[-12, 12, -12, -H], [-12, 12, H, 12], [-12, -H, -H, H], [H, 12, -H, H]] as const) m.quad([x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], ground);
   const n = 20,
@@ -131,29 +128,33 @@ export const steamlift: Shape = (m, r) => {
   m.lamp(0, 1, 0, 0xffa860, 13, 2);
   r.halo(0, -4.4, 0, AMBER, 7, 0.6, 0.15);
 
-  // Round the wall, four sides to a turn, with a bite out of every one where a jet has been at it.
+  // Round the wall, four sides to a turn, with a bite out of every one where a jet has been at it. What bears it: borne.ts.
   const W = 2.7,
     e = 10,
-    // The landings are gratings, so that one can see what is under one: from the top of the works to the fire.
-    open = { coat: { tex: 'iron', tint: 0x7c908a, solid: 'metal', cell: 3, glow: 0.3 } as Coat, top: { tex: 'grate', tint: 0x7c908a, solid: 'metal', cell: 3, glow: 0.3 } as Coat, thick: 0.24 },
+    out = 2.75,
     way = { coat: { ...pale, tint: 0xb4beb8, glow: 0.3, cell: 3 }, top: { ...pale, tint: 0xfff8ea, glow: 0.45, cell: 3 }, thick: 0.5 };
   shelf(m, [6, 2, e], [-11.4, 2, e], W, { ...way, foot: 0 });
-  flight(m, [-e, 2, 8.4], [-e, 7, -1.6], W, { ...way, rail: '' });
-  shelf(m, [-e, 7, -1.6], [-e, 7, -4], W, open);
-  shelf(m, [-e, 7.8, -6.8], [-e, 7.8, -11.4], W, open);
+  // The first is brick down to the floor, with two arches in it one could keep a barrow under.
+  flight(m, [-e, 2, 8.4], [-e, 7, -1.6], W, { ...way, foot: 0, rail: '' });
+  haunch(m, r, 'w', [-8.4, 2], [1.6, 7], out, true);
+  m.at(-8.65, 0, 0, Math.PI / 2, () => blind(m, [[-5, 1.05, 1.2], [-1.4, 1.25, 2.7]], 0));
+  // The landings are gratings, so that one can see what is under one: from the top of the works to the fire.
+  landing(m, r, 'w', 1.6, 4, 7, out, [3.3]);
+  landing(m, r, 'w', 6.8, 11.4, 7.8, out, [7.3, 9.6]);
   flight(m, [-8.6, 7.8, -e], [1.6, 13.4, -e], W, way);
-  shelf(m, [3.8, 14.4, -e], [11.4, 14.4, -e], W, open);
+  haunch(m, r, 'n', [-8.6, 7.8], [1.6, 13.4], out);
+  landing(m, r, 'n', 3.8, 11.4, 14.4, out, [4.3, 6.6, 9]);
   flight(m, [e, 14.4, -8.6], [e, 20.4, 2], W, way);
-  shelf(m, [e, 21.2, 4.6], [e, 21.2, 11.4], W, open);
-  shelf(m, [8.65, 21.2, e], [6.6, 21.2, e], W, open);
+  haunch(m, r, 'e', [-8.6, 14.4], [2, 20.4], out);
+  landing(m, r, 'e', 4.6, 11.4, 21.2, out, [5.1, 7.6]);
+  landing(m, r, 's', -8.56, -6.6, 21.2, out, [-7.2]);
   flight(m, [6.6, 21.2, e], [-3, 26.8, e], W, way);
-  shelf(m, [-3, 26.8, e], [-11.4, 26.8, e], W, open);
+  haunch(m, r, 's', [-6.6, 21.2], [3, 26.8], out);
+  landing(m, r, 's', 3, 11.4, 26.8, out, [4, 6.4, 8.8]);
   flight(m, [-e, 26.8, 8.6], [-e, 30, 2.6], W, way);
-  shelf(m, [-e, 30, 2.6], [-e, 30, -3], W, open);
-  // Every bit of it on two irons.
+  haunch(m, r, 'w', [-8.6, 26.8], [-2.6, 30], out);
+  landing(m, r, 'w', -2.6, 3, 30, out, [-1.6, 0.3, 2.3]);
   const strut = deco({ tex: 'iron', tint: 0x5c706e, cell: 99, glow: 0.2 });
-  for (const [x, y, z, ns] of [[-1, 7, -2.8, 0], [-1, 7.8, -9, 0], [6.6, 14.4, -1, 1], [10, 14.4, -1, 1], [1, 21.2, 6, 0], [1, 21.2, 10, 0], [-5, 26.8, 1, 1], [-9, 26.8, 1, 1], [-1, 30, 1.6, 0], [-1, 30, -2.2, 0]] as const)
-    ns ? beam(m, [x, y - 2.4, z * 11.4], [x, y - 0.5, z * 9], 0.22, 0.22, strut) : beam(m, [x * 11.4, y - 2.4, z], [x * 9, y - 0.5, z], 0.22, 0.22, strut);
 
   /* One green pipe, out of the floor and up beside one all the way. */
   const [px, pz] = [7.3, 7.3];

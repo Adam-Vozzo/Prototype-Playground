@@ -1,0 +1,253 @@
+<!doctype html>
+<!-- Filled in by fights.mjs: open the one it writes, not this one. #sheet=<opponent> shows one of them without anything to press, for the pictures. -->
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Underloom, to listen to</title>
+<style>
+  :root { color-scheme: dark; --page: #0d0d0d; --card: #1a1a19; --line: #383835; --ink: #fff; --ink2: #c3c2b7; --ink3: #a3a197; --blow: #eb6834; --sound: #6da7ec; --tune: #c98500; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px clamp(12px, 3vw, 32px) 96px; background: var(--page); color: var(--ink2); font: 15px/1.45 system-ui, sans-serif; touch-action: manipulation; }
+  h1, h2, h3 { color: var(--ink); line-height: 1.2; margin: 0; }
+  h1 { font-size: 24px; }
+  h2 { font-size: 21px; margin-top: 40px; scroll-margin-top: 12px; }
+  h2:focus { outline: none; }
+  h3 { font-size: 15px; font-weight: 600; margin: 20px 0 8px; }
+  p { margin: 8px 0; max-width: 75ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+  .move { display: block; width: 100%; padding: 10px 12px; text-align: left; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  button { cursor: pointer; min-height: 44px; }
+  button:active { background: #2c2c2a; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--sound); outline-offset: 2px; }
+  @media (hover: hover) { button:hover { border-color: var(--ink3); } }
+  .on { border-color: var(--sound); box-shadow: 0 0 0 1px var(--sound); }
+  .top { display: flex; justify-content: space-between; gap: 8px; }
+  .top b { color: var(--ink); }
+  .does { display: block; font-size: 13px; color: var(--ink3); margin-top: 6px; }
+  canvas { display: block; width: 100%; margin-top: 8px; }
+  .bar { position: fixed; inset: auto 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 8px clamp(12px, 3vw, 32px) max(8px, env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+  .bar label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+  .bar input { width: 24px; height: 24px; accent-color: var(--sound); }
+  .bar button, .ways button { font: inherit; color: var(--ink); background: #2c2c2a; border: 1px solid var(--line); border-radius: 8px; padding: 0 16px; }
+  .bar button:disabled { color: var(--ink3); cursor: default; opacity: 0.6; }
+  .ways { display: flex; flex-wrap: wrap; gap: 8px; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 13px; max-width: none; }
+  .key i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; }
+  .sheet .bar, .sheet .ways, .sheet .screen { display: none; }
+  .sheet { padding-bottom: 24px; }
+  .sheet .grid { grid-template-columns: repeat(4, 1fr); }
+  .sheet h2 { margin-top: 12px; }
+</style>
+<body>
+  <h1 class="screen">Underloom, to listen to</h1>
+  <p class="screen">Press anything to hear it; nothing plays until you do. For a great opponent’s move: first its warning, which stops just before the orange, and then the blow. Nobody had listened to any of this when it was made.</p>
+  <nav class="ways screen" aria-label="Parts of this page"></nav>
+  <main></main>
+  <div class="bar"><button id="stop" disabled>Stop</button><label><input type="checkbox" id="tune" />With the fight’s music</label><span id="now" role="status">Nothing is playing</span></div>
+  <script>
+    const FOES = /*FOES*/ [], EXTRAS = /*EXTRAS*/ [];
+    const WAYS = { jump: ['Jump', 'one smooth slide upwards'], duck: ['Duck', 'a slide downwards, fluttering faster and faster'], away: ['Get away', 'knocks on one note, closing up'], behind: ['Get behind it', 'a breath filling'], beat: ['Strike it back', 'a pull, a tock, a shiver: strike after the tock'] },
+      LOW = 45, HIGH = 9000,
+      sheet = new URLSearchParams(location.hash.slice(1)).get('sheet'),
+      css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n),
+      el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; },
+      bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)),
+      calm = matchMedia('(prefers-reduced-motion: reduce)');
+    // One hue, dark to light.
+    const RAMP = [[13, 13, 13], [16, 66, 129], [42, 120, 214], [109, 167, 236], [205, 226, 251]],
+      hue = (v) => { const u = (v / 255) * (RAMP.length - 1), i = Math.min(RAMP.length - 2, u | 0); return RAMP[i].map((c, k) => c + (RAMP[i + 1][k] - c) * (u - i)); };
+    /** Above: which pitches, over time. Below: how loud ten metres off, and the music's own line. */
+    function draw(can, m, seconds, music, head = null) {
+      const W = can.clientWidth || 300, H = 184, up = 116, k = devicePixelRatio || 1;
+      if (can.width !== W * k) ((can.width = W * k), (can.height = H * k));
+      const c = can.getContext('2d'), L = 32, X = (t) => L + (t / seconds) * (W - L);
+      c.setTransform(k, 0, 0, k, 0, 0);
+      c.clearRect(0, 0, W, H);
+      if (!m.bitmap) {
+        m.bitmap = el('canvas', { width: m.wide, height: m.high });
+        const g = m.bitmap.getContext('2d'), im = g.createImageData(m.wide, m.high), d = bytes(m.dots);
+        d.forEach((v, i) => im.data.set([...hue(v), 255], i * 4));
+        g.putImageData(im, 0, 0);
+      }
+      c.drawImage(m.bitmap, L, 0, W - L, up);
+      c.font = '11px system-ui';
+      c.fillStyle = css('--ink3');
+      c.textAlign = 'right';
+      for (const f of [100, 1000, 5000]) c.fillText(f < 1000 ? f : f / 1000 + 'k', L - 4, up - (Math.log(f / LOW) / Math.log(HIGH / LOW)) * up + 4);
+      const Y = (v) => up + 8 + (1 - Math.max(0, Math.min(1, (v + 50) / 45))) * 44;
+      c.fillText('-10', L - 4, Y(-10) + 4);
+      c.fillText('-40', L - 4, Y(-40) + 4);
+      c.strokeStyle = css('--line');
+      c.lineWidth = 1;
+      c.beginPath();
+      for (const v of [-10, -40]) (c.moveTo(L, Y(v)), c.lineTo(W, Y(v)));
+      c.stroke();
+      if (m.tell) {
+        c.fillStyle = 'rgba(235,104,52,.32)';
+        c.fillRect(X(m.tell), 0, X(m.tell + m.active) - X(m.tell), up + 52);
+        c.strokeStyle = css('--blow');
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(X(m.tell), 0);
+        c.lineTo(X(m.tell), up + 52);
+        c.stroke();
+        if (m.beat) {
+          c.setLineDash([4, 3]);
+          c.strokeStyle = css('--ink');
+          c.lineWidth = 1.5;
+          c.beginPath();
+          c.moveTo(X(m.tell - m.beat), 0);
+          c.lineTo(X(m.tell - m.beat), up + 52);
+          c.stroke();
+          c.setLineDash([]);
+        }
+      }
+      if (music !== null) {
+        c.strokeStyle = css('--tune');
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(L, Y(music));
+        c.lineTo(W, Y(music));
+        c.stroke();
+      }
+      c.strokeStyle = css('--sound');
+      c.lineWidth = 2;
+      c.beginPath();
+      m.line.forEach((v, i) => c.lineTo(Math.min(W, X(i * (m.every ?? 0.01) + 0.025)), Y(v)));
+      c.stroke();
+      c.fillStyle = css('--ink3');
+      c.textAlign = 'center';
+      for (let t = 0; t < seconds; t += seconds > 10 ? 5 : seconds > 4 ? 1 : seconds > 2 ? 0.5 : 0.25) c.fillText(+t.toFixed(2) + (t ? '' : ' s'), Math.max(L + 6, X(t)), H - 2);
+      if (head !== null && head < seconds) ((c.fillStyle = css('--ink')), c.fillRect(X(Math.max(0, head)) - 1, 0, 2, up + 52));
+    }
+
+    /* ---------- sound: only ever from a press ---------- */
+    let ctx = null, going = null;
+    const buffers = new Map(),
+      buffer = (key, tape, rate) => {
+        if (!buffers.has(key)) {
+          const v = new Int16Array(bytes(tape).buffer), b = ctx.createBuffer(1, v.length, rate);
+          b.copyToChannel(Float32Array.from(v, (s) => s / 32768), 0);
+          buffers.set(key, b);
+        }
+        return buffers.get(key);
+      };
+    function stop() {
+      if (!going) return;
+      const g = going;
+      going = null;
+      cancelAnimationFrame(g.frame);
+      clearTimeout(g.timer);
+      g.out.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+      for (const s of g.src) s.stop(ctx.currentTime + 0.15);
+      for (const b of g.lit) b.classList.remove('on');
+      g.paint(null);
+      document.getElementById('stop').disabled = true;
+      document.getElementById('now').textContent = 'Nothing is playing';
+    }
+    function play(m, foe, phase, button, paint) {
+      stop();
+      ctx ??= new AudioContext();
+      void ctx.resume();
+      const out = ctx.createGain(), src = [], withTune = document.getElementById('tune').checked && phase, at = ctx.currentTime + (withTune ? 1.6 : 0.06);
+      let into = out;
+      if (foe.wet) {
+        // She is heard through water, as in the game.
+        into = ctx.createBiquadFilter();
+        into.type = 'lowpass';
+        into.frequency.value = 460;
+        into.Q.value = 0.4;
+        into.connect(out);
+      }
+      out.connect(ctx.destination);
+      const s = ctx.createBufferSource();
+      s.buffer = buffer(foe.id + m.name + '@' + (m.tell ?? m.does), m.tape, m.rate ?? 32000);
+      s.connect(into);
+      s.start(at);
+      src.push(s);
+      const long = Math.max(m.long, (m.tell ?? 0) + (m.active ?? 0));
+      if (withTune) {
+        const t = ctx.createBufferSource(), g = ctx.createGain();
+        t.buffer = buffer(foe.id + foe.phases.indexOf(phase), phase.tune, phase.rate);
+        if (m.tell) (g.gain.setTargetAtTime(0.5, at, 0.03), g.gain.setTargetAtTime(1, at + m.tell + 0.08, 0.3));
+        t.connect(g).connect(into);
+        t.start();
+        src.push(t);
+      }
+      const me = (going = { out, src, lit: [button], paint, frame: 0, timer: setTimeout(stop, (at - ctx.currentTime + long + (withTune ? 1.2 : 0.1)) * 1000) });
+      button.classList.add('on');
+      document.getElementById('stop').disabled = false;
+      document.getElementById('now').textContent = `${foe.name}: ${m.id}`;
+      const step = () => {
+        if (going !== me) return;
+        paint(ctx.currentTime - at);
+        me.frame = requestAnimationFrame(step);
+      };
+      if (!calm.matches) step();
+    }
+    document.getElementById('stop').onclick = stop;
+    addEventListener('keydown', (e) => e.key === 'Escape' && stop());
+
+    /* ---------- the page ---------- */
+    const main = document.querySelector('main'), all = [];
+    function tile(m, foe, phase, seconds) {
+      const can = el('canvas'),
+        paint = (head) => draw(can, m, seconds, phase ? phase.level : null, head),
+        kids = [el('span', { className: 'top' }, el('b', { textContent: m.id }), el('span', { textContent: m.tell ? `${WAYS[m.way][0]}${m.harm > 1 ? ', two hearts' : ''}, ${m.tell} s` : m.seconds ? `${m.long.toFixed(m.long > 5 ? 0 : 1)} s` : m.does })), can];
+      if ((m.tell && !sheet) || m.seconds) kids.push(el('span', { className: 'does', textContent: m.does }));
+      const b = el(sheet ? 'div' : 'button', { className: 'move' }, ...kids);
+      if (!sheet) b.onclick = () => play(m, foe, phase, b, paint);
+      all.push(() => paint(null));
+      return b;
+    }
+    const key = () => {
+      const k = el('p', { className: 'key' });
+      for (const [c, t] of [['--sound', 'how loud the warning is, 10 m away, dB'], ['--tune', 'the music while it warns'], ['--blow', 'the blow'], ['--ink', 'dashed: from here on it can be struck back']]) {
+        const i = el('i');
+        i.style.background = `var(${c})`;
+        k.append(el('span', {}, i, t));
+      }
+      return k;
+    };
+    if (sheet) document.body.classList.add('sheet');
+    const nav = document.querySelector('nav'),
+      head = (text) => {
+        const h = el('h2', { textContent: text, tabIndex: -1 });
+        main.append(h);
+        if (!sheet) nav.append(el('button', { textContent: text, onclick: () => (h.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }), h.focus({ preventScroll: true })) }));
+      };
+    const extra = (e) => {
+      head(e.name);
+      main.append(el('p', { textContent: e.text }));
+      for (const { title, tiles } of e.groups) main.append(el('h3', { textContent: title }), el('div', { className: 'grid' }, ...tiles.map((m) => tile(m, e, null, m.seconds))));
+    };
+    for (const e of EXTRAS) if (sheet ? e.id === sheet : e.id === 'hour') extra(e);
+    for (const foe of FOES.filter((f) => !sheet || f.id === sheet)) {
+      head(foe.name + (foe.wet ? ' (as heard under water)' : ''));
+      if (sheet) main.append(key());
+      foe.phases.forEach((phase, n) => main.append(el('h3', { textContent: `Phase ${n + 1}. ${phase.says}` }), el('div', { className: 'grid' }, ...phase.moves.map((m) => tile(m, foe, phase, foe.longest)))));
+      main.append(el('h3', { textContent: 'What else it says' }), el('div', { className: 'grid' }, ...foe.others.map((m) => tile(m, foe, null, 3.3))));
+    }
+    if (!sheet) {
+      main.querySelector('h2 ~ h2')?.after(key());
+      EXTRAS.filter((e) => e.id === 'blows').forEach(extra);
+      head('The same answer, from each of them');
+      main.append(el('p', { textContent: 'The gesture says what to do; the voice says who it is.' }));
+      for (const [way, [name, how]] of Object.entries(WAYS)) {
+        const row = el('div', { className: 'ways' });
+        for (const foe of FOES) for (const id of new Set(foe.phases.flatMap((p) => p.moves.filter((m) => m.way === way).map((m) => m.id)))) {
+          const phase = foe.phases.find((p) => p.moves.some((m) => m.id === id)), m = phase.moves.find((v) => v.id === id), b = el('button', { textContent: `${foe.name}: ${id}` });
+          b.onclick = () => play(m, foe, phase, b, () => {});
+          row.append(b);
+        }
+        main.append(el('h3', { textContent: `${name}: ${how}` }), row);
+      }
+    }
+    const paintAll = () => all.forEach((f) => f());
+    paintAll();
+    let width = innerWidth;
+    addEventListener('resize', () => innerWidth !== width && ((width = innerWidth), paintAll()));
+    document.body.dataset.ready = 1;
+  </script>
+</body>
+</html>

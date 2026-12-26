@@ -7,7 +7,7 @@ import { bridgeY, SUMMIT } from '../../../areas/selvage/heights';
 import { half } from '../../../areas/selvage/hull';
 import { tint, type Kit } from '../../../areas/selvage/kit';
 import type { Coat } from '../../../areas/mason';
-import { water } from '../../../look/water';
+import { waterSheet, type WaterLook } from '../../../look/water';
 import { now, person, type Standing } from '../../../story';
 import type { Room } from '../../types';
 import { boat, boats, CRACK, DRAIN, FLOOD, NEST } from './changes';
@@ -57,7 +57,7 @@ function cards(r: Room, wet: boolean) {
   const far = r.flag('#caught'),
     wool = r.flag('#carder'),
     home = r.flag('#farthing');
-  r.read('se-post', [-0.9, 2.2, 11.6], { title: 'Fingerpost', sort: 'FOUR ARMS', text: 'A bobbin, three chimneys, a lamp, some hills. There used to be distances on it. Somebody kept them right for years, and then sawed them off, out of tact.', facts: ['All four are correct', 'None of them is on top'] }, 1.6);
+  r.read('se-post', [-0.9, 2.2, 11.6], { title: 'Fingerpost', sort: 'FIVE ARMS', text: 'A bobbin, three chimneys, a lamp, some hills. The blue one is a line going down through a floor, and somebody has tied the real line to the post beside it. There used to be distances on it. Somebody kept them right for years, and then sawed them off, out of tact.', facts: ['All five are correct', 'None of them is on top'] }, 1.6);
   r.read('se-telescope', [-0.3, bridgeY(-0.3) + 1.3, -15.8], far
     ? { title: 'Quillon’s Telescope', sort: 'TIED TO THE RAIL', text: 'Pointed up the cloth, past the Creel. There is a pale line there with one bright stitch at the top of it, and nothing moving.' }
     : { title: 'Quillon’s Telescope', sort: 'TIED TO THE RAIL', text: 'Pointed up the cloth, past the Creel. There’s a ladder in the weave, and at the top of the ladder one loose stitch, climbing. It has gone up a hand’s width since the string was tied.', facts: ['A hook would hold it', 'His arms are for writing'] }, 1.1);
@@ -150,8 +150,12 @@ function thread(r: Room): (dt: number) => void {
 function wash(r: Room, k: Kit, pim: Standing): (dt: number) => void {
   const { game, m } = r;
   // The sheet itself, cut to the shape of the deck. It isn't deep enough to swim in, and it's cold.
-  water(m, 0, FLOOD, 0, 40, 80, FLOOD, 0x49645c, { shallow: true, murk: 0.62, flow: [0.16, 0.1], mirror: 0x6d7a6c });
-  const mesh = m.group.children[m.group.children.length - 1] as T.Mesh,
+  // Deep green under one's nose, and further off the sky lying on it: greener and paler than anything one can stand on here.
+  const look = { shallow: true, murk: 0.66, flow: [0.34, 0.2] as [number, number], mirror: 0x94b8b0, glow: 0.1 },
+    deep = 0x1a4c50;
+  // As light as it is out in the open, not as in the one spot in the middle that `water` would have asked.
+  const lit = new T.Color(0.8, 0.82, 0.8),
+    mesh = waterSheet(new T.BufferGeometry(), new T.Color(deep), look, lit),
     zs = [46, 43, 38, 32, 25, 16, 0, -16, -25, -32, -38, -43, -46],
     verts: number[] = [],
     index: number[] = [];
@@ -159,11 +163,17 @@ function wash(r: Room, k: Kit, pim: Standing): (dt: number) => void {
     for (const s of [-1, 1]) verts.push(...r.p(s * (half(z) - 0.1), FLOOD, z).toArray());
     if (i) index.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1);
   });
-  mesh.geometry.dispose();
-  mesh.geometry = new T.BufferGeometry();
+  mesh.name = 'water';
+  m.group.add(mesh);
   mesh.geometry.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
+  // The paint never reads these. But without them it is another shader, and that one was built in the middle of the game (world/warm.ts).
+  mesh.geometry.setAttribute('normal', new T.Float32BufferAttribute(verts.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   mesh.geometry.setIndex(index);
   mesh.frustumCulled = false;
+  // Froth in bits as wide as an arm, and right against whatever it is a pale line that is always there.
+  const edge = froth(r),
+    edges = [edge(0.4, 0.012, deep, look, lit), edge(0.12, 0.02, 0xcfd6c4, { ...look, murk: 1, mirror: 0xf2ead8 }, lit)],
+    drift = floating(k);
   const pools = [[-20, 22, 20], [0, 22, 20], [20, 20, 20], [36, 13, 12], [-36, 13, 12]].map(([z, w, d]) => m.zone('water', 0, 0, z, w * 2, FLOOD, d, { color: 0x49645c }));
   const afloat = boats.map(([x, z, yaw]) => m.place(m.part(() => boat(k), true), x, 0.32, z, yaw).node),
     base = afloat.map((n) => n.position.y);
@@ -173,6 +183,9 @@ function wash(r: Room, k: Kit, pim: Standing): (dt: number) => void {
     surface = mesh.geometry.getAttribute('position') as T.BufferAttribute;
   return (dt) => {
     const t = game.time;
+    // It breathes: a hand's breadth up every wall and down again.
+    if (level >= 1) for (const e of [mesh, ...edges]) e.position.y = Math.sin(t * 0.9) * 0.018;
+    drift(dt, level);
     afloat.forEach((n, i) => {
       n.position.y = base[i] - (1 - level) * 0.32 + Math.sin(t * 1.1 + i * 2.3) * 0.045 * level;
       n.rotation.x = Math.sin(t * 0.8 + i) * 0.035 * level;
@@ -192,11 +205,107 @@ function wash(r: Room, k: Kit, pim: Standing): (dt: number) => void {
     const y = r.p(0, 0, 0).y + FLOOD * level - (level > 0 ? 0 : 0.2);
     for (let i = 0; i < surface.count; i++) surface.setY(i, y);
     surface.needsUpdate = true;
+    for (const e of edges) (e.position.y = FLOOD * (level - 1)), (e.visible = level > 0.5);
     for (const z of pools) (z.box.max.y = y), (z.on = level > 0.15);
     if (Math.random() < dt * 5) game.fx.burst('splash', drain, { count: 2, speed: 1.4 });
     if (level > 0) return;
     mesh.visible = false;
     r.done('#drained');
+  };
+}
+
+/** What came out of the houses with it and is in no hurry: a barrel, a tub, a door with somebody's lamp still lit on it, and the candles from the shrine. */
+function floating(k: Kit): (dt: number, level: number) => void {
+  const { m } = k,
+    wood: Coat = { tex: 'plank', tint: 0xa8825c, solid: false, cell: 9 },
+    lit: Coat = { tex: 'plain', tint: 0xffd08a, glow: 1, solid: false },
+    flame = (x: number, y: number, z: number, s = 1) => m.lathe(x, y, z, [[0, 0.02 * s], [0.05 * s, 0.045 * s], [0.16 * s, 0.004]], 5, lit),
+    kinds: (() => void)[] = [
+      () => m.with(new T.Matrix4().makeRotationZ(Math.PI / 2 - 0.12), () => {
+        m.lathe(-0.02, -0.5, 0, [[0, 0.02], [0.01, 0.3], [0.3, 0.38], [0.7, 0.38], [0.99, 0.3], [1, 0.02]], 9, wood);
+        for (const y of [-0.3, 0.26]) m.lathe(-0.02, y, 0, [[0, 0.375], [0.07, 0.375]], 9, { tex: 'iron', tint: tint.iron, solid: false, cell: 9 });
+      }),
+      () => {
+        m.lathe(0, -0.16, 0, [[0, 0.02], [0.01, 0.42], [0.44, 0.52], [0.44, 0.47], [0.2, 0.44]], 11, wood);
+        m.lathe(0.05, 0.04, 0.03, [[0, 0.4], [0.2, 0.36], [0.34, 0.16], [0.38, 0.01]], 8, { tex: 'cloth', tint: 0xf4ead6, solid: false, cell: 9 });
+        m.lathe(-0.12, 0.3, 0.1, [[0, 0.18], [0.16, 0.14], [0.2, 0.01]], 7, { tex: 'cloth', tint: 0xd8a848, solid: false, cell: 9 });
+      },
+      () => {
+        for (let i = 0; i < 4; i++) m.box(-0.45 + i * 0.3, -0.05, 0, 0.28, 0.1, 2 - (i % 2) * 0.06, wood);
+        for (const z of [-0.6, 0.6]) m.box(0, 0.05, z, 1.16, 0.05, 0.16, { ...wood, tint: 0x7d6048 });
+        m.lathe(0.1, 0.05, 0.1, [[0, 0.16], [0.05, 0.16], [0.07, 0.1]], 7, { tex: 'iron', tint: tint.iron, solid: false, cell: 9 });
+        m.lathe(0.1, 0.12, 0.1, [[0, 0.1], [0.12, 0.13], [0.26, 0.09]], 7, lit);
+        m.lathe(0.1, 0.38, 0.1, [[0, 0.14], [0.08, 0.05], [0.12, 0.01]], 7, { tex: 'iron', tint: tint.iron, solid: false, cell: 9 });
+      },
+      () => {
+        for (const [x, z] of [[0, 0], [0.7, 0.5], [-0.5, 0.9], [0.3, -0.8], [-0.9, -0.3]]) {
+          m.lathe(x, -0.03, z, [[0, 0.06], [0.06, 0.15], [0.07, 0.13], [0.03, 0.02]], 7, { tex: 'cloth', tint: 0xf4ead6, solid: false, cell: 9 });
+          m.lathe(x, 0, z, [[0, 0.05], [0.1, 0.045], [0.11, 0.01]], 6, { tex: 'cloth', tint: 0xfff4e0, solid: false, cell: 9 });
+          flame(x, 0.11, z);
+        }
+      },
+    ];
+  // Which, where, and how far round it has turned. On the ways one takes: in from the gate, over the square, up the street and down to the green.
+  const all = [[0, -10.4, 14, 0.4], [3, -6, 11.6, 0], [2, 1.6, 10.4, 0.9], [3, -3.4, 2.6, 1], [1, 5.6, 3.4, 0], [3, 2.6, -8.6, 2], [0, 0.6, -13.4, 2], [2, 4.6, -20, 2.4], [1, 3.6, 17.4, 0], [3, 3.2, 23.6, 0.5], [0, 0.4, 31, 1.2]].map(([kind, x, z, yaw], i) => {
+    const node = m.place(m.part(kinds[kind], false), x, FLOOD, z, yaw).node;
+    return { node, i, at: node.position.clone(), yaw: node.rotation.y, rest: [0.39, 0.18, 0.12, 0.1][kind] };
+  });
+  // Its own clock runs down with the water: what has run aground lies still.
+  let t = 0;
+  return (dt, level) => {
+    if (!level) return;
+    t += dt * level;
+    for (const { node, i, at, yaw, rest } of all) {
+      node.position.set(at.x + Math.sin(t * 0.13 + i * 2) * 0.35, at.y - (1 - level) * (FLOOD - rest) + Math.sin(t * 1.2 + i * 1.9) * 0.03 * level, at.z + Math.cos(t * 0.11 + i) * 0.35);
+      node.rotation.set(Math.sin(t * 0.9 + i) * 0.05 * level, yaw + Math.sin(t * 0.07 + i) * 0.7, Math.sin(t * 1.05 + i * 1.3) * 0.05 * level);
+    }
+  };
+}
+
+/**
+ * Where it meets a wall, a step or the leg of a lamp it froths, and the froth goes along with it. The same sheet once more, a finger higher, and only
+ * within an arm's length of something that stands out of it: there is no seam, as it is the same paint with the foam in it.
+ */
+function froth(r: Room): (far: number, up: number, color: number, look: WaterLook, lit: T.Color) => T.Mesh {
+  const { solids } = r.game,
+    step = 0.3,
+    [w, d] = [Math.ceil(44 / step), Math.ceil(92 / step)],
+    near = new Float32Array((w + 1) * (d + 1)),
+    p = new T.Vector3(),
+    o = r.p(0, FLOOD, 0),
+    [ex, ez] = [r.p(1, 0, 0).sub(r.p(0, 0, 0)), r.p(0, 0, 1).sub(r.p(0, 0, 0))],
+    far = 0.45;
+  // The floor is half a metre down, so nearer than that is something standing up.
+  for (let j = 0; j <= d; j++) for (let i = 0; i <= w; i++) {
+    const [x, z] = [i * step - 22, j * step - 46];
+    near[j * (w + 1) + i] = Math.abs(x) > half(z) ? 9 : solids.distance(p.set(o.x + ex.x * x + ez.x * z, o.y, o.z + ex.z * x + ez.z * z), far);
+  }
+  return (far, up, color, look, lit) => {
+    const verts: number[] = [],
+      put = (x: number, z: number) => verts.push(o.x + ex.x * x + ez.x * z, o.y + up, o.z + ex.z * x + ez.z * z);
+    for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) {
+      const at = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]].map(([a, b]) => [a * step - 22, b * step - 46, near[b * (w + 1) + a]]);
+      if (at.every((q) => q[2] >= far) || at.some((q) => q[2] > 1)) continue;
+      // The square, cut off along the line where it is far enough from everything.
+      const cut: number[][] = [];
+      at.forEach((q, n) => {
+        const s = at[(n + 1) % 4];
+        if (q[2] < far) cut.push(q);
+        if (q[2] < far !== s[2] < far) {
+          const k = (far - q[2]) / (s[2] - q[2]);
+          cut.push([q[0] + (s[0] - q[0]) * k, q[1] + (s[1] - q[1]) * k]);
+        }
+      });
+      for (let n = 1; n + 1 < cut.length; n++) for (const q of [cut[0], cut[n], cut[n + 1]]) put(q[0], q[1]);
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
+    geo.setAttribute('normal', new T.Float32BufferAttribute(verts.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+    const mesh = waterSheet(geo, new T.Color(color), { ...look, foam: true }, lit);
+    mesh.renderOrder = 3;
+    mesh.frustumCulled = false;
+    r.m.group.add(mesh);
+    return mesh;
   };
 }
 

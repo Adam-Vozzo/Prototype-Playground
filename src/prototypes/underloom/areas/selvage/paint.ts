@@ -453,6 +453,8 @@ const cells: Record<string, [Rect, Pen]> = {
   toCreel: [[396, 164, 104, 22], arm([92, 66, 40], (c) => [0, 1, 2].forEach((i) => (box(c, bone, 26 + i * 14, 4, 10, 2), box(c, bone, 28 + i * 14, 6, 6, 9), box(c, bone, 26 + i * 14, 15, 10, 2))))],
   toWorks: [[396, 187, 104, 22], arm([104, 48, 36], (c) => [[28, 5], [40, 8], [52, 3]].forEach(([x, y]) => (box(c, bone, x, y, 5, 17 - y), box(c, bone, x + 6, y, 5, 1))))],
   toMoth: [[396, 210, 104, 22], arm([54, 62, 74], (c) => (box(c, bone, 45, 3, 2, 4), box(c, bone, 41, 7, 10, 8), box(c, '#e9b44c', 44, 9, 4, 4), box(c, bone, 30, 15, 32, 1), box(c, bone, 30, 9, 1, 6), box(c, bone, 61, 9, 1, 6)))],
+  // And one blue one, for what is under the boards: a line, let down through a floor.
+  toBelow: [[396, 256, 104, 22], arm([34, 84, 142], (c) => (box(c, bone, 18, 9, 18, 3), box(c, bone, 52, 9, 18, 3), box(c, bone, 43, 1, 2, 14), box(c, bone, 40, 14, 8, 2), box(c, bone, 41, 16, 6, 3)))],
   toDowns: [[396, 233, 104, 22], arm([66, 82, 50], (c) => [0, 1, 2].forEach((k) => { for (let x = 0; x < 48; x++) box(c, bone, 22 + x, 8 + k * 4 - Math.round(Math.sin(((x + k * 9) / 48) * Math.PI) * 4), 1, 1); }))],
 };
 

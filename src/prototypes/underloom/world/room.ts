@@ -223,7 +223,8 @@ export class Site {
     for (const e of this.crowd) this.world.owner.set(e, this);
     this.bench();
     this.step = 'paths';
-    if (this.chunk && this.creatures().length) yield* societyOf(game).survey(this.box);
+    // Some keep to a corner of it and have a map of their own: that one as well, or the hero's first step in would pay for it.
+    if (this.chunk) for (const home of new Set(this.creatures().map((c) => c.home ?? this.box))) yield* societyOf(game).survey(home);
     // Ask for every program and send everything to the card now, or the first look through the door would pay for it.
     this.step = 'showing';
     // A rendering run may draw separately from stepping the simulation.
@@ -269,12 +270,19 @@ export class Site {
       for (const h of shaped.halos) glows.add(this.p(...h.at), h.color, h.size, h.level, h.waver);
       glows.show(this.group);
     }
-    if (shaped.waters.length || shaped.mists.length)
-      this.m.with(new T.Matrix4().makeTranslation(...this.placed.plan.at!), () => {
-        // The shape has already said where one can swim.
-        for (const [x, y, z, w, d, deep, color, look] of shaped.waters) water(this.m, x, y, z, w, d, deep, color, { ...look, shallow: true });
-        for (const args of shaped.mists) mist(this.m, ...args);
-      });
+    const put = (work: () => void) => this.m.with(new T.Matrix4().makeTranslation(...this.placed.plan.at!), work);
+    for (const [x, y, z, w, d, deep, color, look] of shaped.waters) {
+      yield;
+      this.step = 'water';
+      // The shape has already said where one can swim.
+      put(() => water(this.m, x, y, z, w, d, deep, color, { ...look, shallow: true }));
+    }
+    for (const args of shaped.mists) {
+      yield;
+      this.step = 'mist';
+      put(() => mist(this.m, ...args));
+    }
+    yield;
     if (this.chunk) {
       societyOf(game).grounds.set(this.box, { chunk: this.chunk, solids: this.solids });
       this.step = 'paths';

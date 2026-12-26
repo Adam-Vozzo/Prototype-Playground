@@ -9,7 +9,7 @@
 import * as T from 'three';
 import type { Shape } from '../../types';
 import { along, beam, chance, d, deco, drained, drape, flight, mix, portal, rail, shade, shelf, tap, tau, tube, turned, type Coat, type Mason, type P } from './cellar';
-import { colonnade, iron, pale, paving, stone, timber } from './bones';
+import { bay, colonnade, iron, pale, paving, stone, timber } from './bones';
 import { arcade, blend, flat, shapes, steam, type Tone } from './steam';
 
 export const QUAY = 7,
@@ -254,6 +254,7 @@ export const sluicehead: Shape = (m, r) => {
   far.band(arcade([-20, -14.7, -9.4, -1.4, 6.6, 12, 17.4], 1.2, 6, 11.8, 16.2), dim(0.16), 3.6);
   far.band(arcade([-28, -12, 4, 20], 2.2, 6, 13.6, 23), dim(0.34), 3.6);
 
+  bay(m, r, 'dy-19', tone, { to: [-20.4, -11.6], ends: 'l' });
   // And what the stair climbs along, from the quay to the door.
   colonnade(m, r, 'n', { at: Array.from({ length: 9 }, (_, i) => -11.9 + i * 3.4), base: (x) => Math.min(18, QUAY + Math.max(0, (9.4 - x) / 20.4) * 11), tone, far, fine: 5 });
   along(m, r, 'n', () => {

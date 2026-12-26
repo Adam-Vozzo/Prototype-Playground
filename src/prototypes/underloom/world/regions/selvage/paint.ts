@@ -95,18 +95,28 @@ function vine(m: Mason, y0: number, y1: number, s: number, gap: number, kind: Mo
     }
   }
 }
-/** The metres, up from the foot. */
+/** The metres, up from the foot. Between two numbers there are three things, a metre and a half apart: whoever climbs has their nose at the wall and sees two metres of it. */
 function metres(m: Mason, y0: number, y1: number, base: number, s: number, kind: Motif) {
   for (let y = Math.ceil(y0 + base); y < y1 + base; y++) {
-    if (y % 5 === 3) {
-      kind(new Brush(m, 0, y - base, 0.7 * s, y % 2 ? 0.2 : -0.2), y >> 2);
-      continue;
-    }
+    if (y % 5 === 3) continue;
     const five = y % 5 === 0,
       w = (five ? 0.34 : 0.18) * s;
     m.quad([-w, y - base - 0.035 * s, 0.03], [w, y - base - 0.035 * s, 0.03], [w, y - base + 0.035 * s, 0.03], [-w, y - base + 0.035 * s, 0.03], paint(five ? cream : ochre));
     if (five) numerals(m, 0, y - base + 0.08 * s, 0, 0, y, 0.62 * s, cream);
   }
+  for (let k = Math.ceil((y0 + base) / 1.5); k * 1.5 < y1 + base; k++) {
+    // Counted in tens of half metres, so that it never sits on a number.
+    const y = k * 1.5;
+    if (y % 5 > 0.9 && y % 5 < 4.6) kind(new Brush(m, 0, y - base, 0.68 * s, k % 2 ? 0.2 : -0.2), k);
+  }
+}
+
+/** Over the hole one comes up through, deck `i`: there the rungs change sides, and for three metres one has the bare wall before one. */
+export function landed(m: Mason, i: number, y: number, X: number, z: number, inner: number) {
+  for (const s of [-1, 1])
+    m.at(X + s * inner, y, z, (-s * Math.PI) / 2, () => {
+      for (const [k, h] of [1.25, 2.85].entries()) EACH[(i + 4 + k) % EACH.length](new Brush(m, (k ? 0.25 : -0.2) * s, h, 1.15 - k * 0.2, k ? 0.15 : -0.15), k + i);
+    });
 }
 
 /** One lift: from the floor of deck `i` at `y0` to under the next at `y1`. The lacing is at z `lace`; `inner` and `outer` are the faces' x to the west and to the east. */
@@ -116,8 +126,8 @@ export function painted(m: Mason, i: number, y0: number, y1: number, X: number, 
     high = y1 - y0;
   for (const s of [-1, 1]) {
     // Inside, small, on both hands of whoever climbs. The frame's x runs along -z on the one wall and along z on the other.
-    m.at(X + s * inner, y0, lace + mid * 1.05, (-s * Math.PI) / 2, () => vine(m, i ? 0.4 : 7.4, high - 1.6, 0.92, 2.5, kind, i + (s > 0 ? 2 : 0)));
-    m.at(X + s * inner, y0, lace - mid * 0.95, (-s * Math.PI) / 2, () => metres(m, i ? 0.4 : 7.4, high - 1.4, y0, 1, kind));
+    m.at(X + s * inner, y0, lace + mid * 1.05, (-s * Math.PI) / 2, () => vine(m, i ? 0.4 : 0.9, high - 1, 0.92, 1.9, kind, i + (s > 0 ? 2 : 0)));
+    m.at(X + s * inner, y0, lace - mid * 0.95, (-s * Math.PI) / 2, () => metres(m, i ? 0.4 : 0.9, high - 1, y0, 1, kind));
   }
   // At the foot, on the west side, a place gone bright from knuckles. It is hollow there, see `knocked`.
   if (!i)

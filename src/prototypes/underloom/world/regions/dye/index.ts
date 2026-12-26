@@ -7,6 +7,7 @@ import type { Live, Lives, Room } from '../../types';
 import { breath, handle, pools, pumps, spots, wax, waxDoor } from './moving';
 import { bolt } from './bolt';
 import { gutters } from './dress';
+import { drains } from './drain';
 import { fall } from './fall';
 import { KNUCKLES, LEAK } from './roots';
 import { sluiceLives } from './sluicelive';
@@ -134,6 +135,7 @@ const rooms: Lives = {
   async redroom(r) {
     const over = () => r.item('dy-temper-red', r.mark('temper').at);
     if (r.flag('#dyer')) over();
+    drains(r);
     if ((bosses as string[]).includes('murrey')) return void (await boss(r, 'murrey' as BossId, { voice: (body) => hand(r, 'murrey', body) }));
     if (r.flag('#dyer')) return;
     // Until Master Murrey stands here: his drain, which he has not opened in a long time.

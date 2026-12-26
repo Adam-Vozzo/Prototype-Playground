@@ -87,7 +87,7 @@ const oakum: Voice = {
         ),
         O("This is for coming. It's a thimble. It's bent, so it'll fit somebody.", 'offer', (g) => after(g, () => void give(g, { id: 'se-notion-first', kind: 'notion', what: 'thimble' }))),
         // Her worry. Quillon and the Three have one each; they point three ways, and nobody says which comes first.
-        ...(m.n.met('wray') || m.flag('wray.down') ? [] : [O(m.n.is('#carder') ? "Teasel Wray's not been down for her tea since that wind got up, and now it's dropped, and I've the lid off, listening." : "Teasel Wray's not been down for her tea since the wind got up over those chimneys, and I go on making it.", 'sad', (g) => void (g.save.flags['told.wray'] = 1))]),
+        ...(m.n.met('wray') || m.flag('wray.down') ? [] : [O(m.n.is('#carder') ? "Teasel Wray's not been down for her tea since that wind got up, and now it's dropped, and I've the lid off, listening." : "Teasel Wray's not been down for her tea since the wind got up over those chimneys, and I go on making it.", 'sad', (g) => void (g.save.flags['told.wray'] = 1)), O("She comes up by the trapdoor, round the back, where the blue rope goes. She lets it bang. I've told her about that. I lie there now and listen for it.", 'think')]),
       ],
     },
     {
@@ -789,6 +789,8 @@ const hob: Voice = {
       say: (m) => [
         H("Evening. I'll keep it low. This used to carry four parishes."),
         H('Hob. I was a Beadle. I went about telling people to be quiet, at the top of my voice.', 'sad'),
+        // His worry is the same as hers, from the other side.
+        ...(m.n.met('wray') || m.flag('wray.down') || m.n.is('#carder') ? [] : [H("I sweep as far as the trapdoor, there, by the blue rope, and back. It used to want it. Nobody has come up through it since the wind, and I don't like how clean it is.", 'point')]),
         m.flag('gate.sampler')
           ? H("The gate's up already, I see. I'll say yes anyway. I like to.", 'nod')
           : {

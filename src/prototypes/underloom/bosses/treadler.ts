@@ -282,7 +282,6 @@ async function make(f: Fight): Promise<Body> {
       if (id === 'stamp' || id === 'draw') {
         f.shake(0.8);
         game.fx.burst('dust', f.at, { count: 30, speed: 7 });
-        game.sound.play('door.shutter-down', f.at, { pitch: 0.5 });
       } else if (id === 'stones') {
         game.fx.burst('dust', f.aim, { count: 14, speed: 4 });
         f.shake(0.3, f.aim);

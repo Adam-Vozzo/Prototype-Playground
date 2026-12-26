@@ -26,9 +26,9 @@ export function settle(d: Tape, level: number, long = false, top = 0.96) {
     d.x[i] = a > knee ? Math.sign(v) * (knee + (top - knee) * Math.tanh((a - knee) / (top - knee) / 1.5)) : v;
   }
 }
-export function bakeCard(card: Card, name: string, take = 0, sr = RATE): Baked {
+export function bakeCard(card: Card, name: string, take = 0, sr = RATE, long = card.long ?? 0): Baked {
   const d = tape(sr, 12, hash(name + take)),
-    dur = card.make(d);
+    dur = card.make(d, long);
   if (!card.loop) {
     d.x = d.x.slice(0, Math.min(d.x.length, Math.round((dur + 0.03) * sr)));
     const out = Math.min(d.x.length, Math.round(0.012 * sr));
@@ -37,7 +37,7 @@ export function bakeCard(card: Card, name: string, take = 0, sr = RATE): Baked {
   } else settle(d, card.level, true);
   return { x: d.x, sr };
 }
-export const bakeSound = (name: string, take = 0, sr = RATE) => (bank[name] ? bakeCard(bank[name], name, take, sr) : null);
+export const bakeSound = (name: string, take = 0, sr = RATE, long?: number) => (bank[name] ? bakeCard(bank[name], name, take, sr, long) : null);
 /** One note of an instrument, at the pitch it is really made at (instruments.ts `nearest`). */
 export function bakeNote(name: string, at: number, take = 0): Baked | null {
   const inst = instruments[name];
