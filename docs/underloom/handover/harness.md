@@ -13,7 +13,9 @@ Coming back through ha-16, look through the keeper's wire screen at the harp. Th
 
 Out in the weather the red knot ends at a cleat below HUSH. Look up at the Crown Stair from there and back down from the streamers. The Penitents' flight has a lit edge and a weight under each tongue. In the Ringing Lock a copper pipe goes from door to bedside. The quieter second bed, in Tuning, has the warmest light in the room. The sleeves in the Breath taper away from fixed pegs. In the Nave the light beyond the felt follows the strings.
 
-The edge walk covered 145 stretches on 34 surfaces, including the tops of the grille and the Confessional, with 10,880 checks just inside the edges. No gaps, stalls or falls. The opening in the mooring stage and the drop beyond the West Window are intentional.
+When checking the West Window, look down from the ledge by ha-17. The glazing bars sit beyond the landing and the only bright blue is in the fanlight above the last pane. On the Crown Stair the streamers fly beyond the landing with the lint. At ha-15 the copper trumpet opens towards the door. The dark patch under the Court bell is worn marble. Nothing on it can catch a foot.
+
+With the new room sides in place, the hero crossed 54 thresholds and walked 239 stretches on 56 surfaces. All 19,346 checks just inside the edges found ground. The opening in the mooring stage and the drop beyond the West Window are intentional.
 
 Both directions through ha-moor work. For an immediate return from the 88 m landing, use `d.leave('ha-moor')`. The Selvage way for `>ha-moor` starts again from the hut at 35 m if the player is already at the top. The extra descent belongs to the test script.
 
