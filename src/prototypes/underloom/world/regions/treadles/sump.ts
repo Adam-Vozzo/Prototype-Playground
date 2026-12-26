@@ -110,6 +110,13 @@ export function sump(m: Mason, r: ShapeKit) {
   // Whoever goes down six steps like that has a foot to go with them.
   slipper(m, r, -4.4, 4.6, 1.75, 10.4);
   m.lamp(1, 7, 4, 0xffe0c4, 15, 3.6);
+  // Its bobble has come undone. The wool is caught on the first step, and goes from in front of the door over the edge and all the way down to it.
+  const wool = deco({ tex: 'twist', tint: PINK, glow: 0.55, cell: 99 }),
+    run: P[] = [[-6.6, 24.16, -13], [-5.4, 24.16, -13.8], [-4.2, 24.16, -13.4], [-4.4, 24.16, -12.3], [-5.6, 24.16, -12.5], [-5.2, 24.16, -13.2], [-3.2, 24.16, -12.6], [-1.6, 24.16, -11.2], [-0.8, 24.16, -10.2], [-0.5, 23.7, -9.4], [-0.3, 20, -8.6], [0, 15.6, -7], [0.4, 11, -4.2], [0.9, 7.4, -0.6], [1.3, 5.4, 2.6], [1.4, 4.9, 4]];
+  tube(m, run, 0.15, wool, { n: 5 });
+  turned(m, -7.1, 23.98, -12.8, [[0, 0.3], [0.25, 0.62], [0.65, 0.7], [1.05, 0.5], [1.25, 0.1]], 9, wool);
+  m.lamp(-3, 25.6, -11.6, 0xffb0a8, 8, 1.6);
+  r.halo(-0.6, 23.6, -9.6, PINK, 2.6, 0.35);
   for (const [a, e, h] of [[[-12, 23.4, -9.6], [3, 23.4, -9.6], 5], [[-17, 11.4, 17.3], [-6, 11.4, 17.3], 4]] as [P, P, number][]) k.weeds(m, a, e, h);
   bubbles(m, r, -13.6, 16, 2, 9);
   bubbles(m, r, 1.6, 0, 10.6, 14);

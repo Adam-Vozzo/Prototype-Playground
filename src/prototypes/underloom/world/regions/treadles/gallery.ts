@@ -262,19 +262,23 @@ function walk(m: Mason, r: ShapeKit) {
   k.boat(m, -8.4, level(r) + 0.1, 8.2, 4.4, { yaw: W + 0.1, tint: 0xc8a878 });
   m.small(() => bench(m, -27.6, Y, 10.6, Math.PI));
   // The lake end's own light: a crane for nets, black against whatever is behind it, and a lantern on its hook for whoever is still out.
-  const crane = deco({ ...oak, tint: 0x4c564e, cell: 4 }),
-    [jx, jz]: [number, number] = [-24.95, -5.6];
-  m.box(jx, Y - 3, jz, 0.36, 8.6, 0.36, { ...oak, tint: 0x5c665c, cell: 4 }, '');
-  beam(m, [jx - 0.9, Y + 5.3, jz - 0.5], [jx + 5, Y + 6.9, jz + 2.6], 0.34, 0.42, crane);
-  beam(m, [jx, Y + 3, jz], [jx + 2.6, Y + 6, jz + 1.4], 0.24, 0.3, crane);
-  m.bar([jx - 0.7, Y + 5.3, jz - 0.4], [jx - 0.1, Y + 0.7, jz - 0.1], 0.04, deco({ tint: 0xa89c78 }), 4);
-  c.lamp(m, r, jx + 4.7, Y + 6.7, jz + 2.45, { kind: 'hang', drop: 3.5, size: 2.1, color: k.hue.lamp, reach: 15, power: 3 });
+  // It stands south of the way along the wall, so that from there one has the lantern and not the post.
+  const crane = deco({ ...oak, tint: 0x5c665c, cell: 4 }),
+    [jx, jz]: [number, number] = [-24.95, 2.2],
+    arm = (t: number, d = 0): P => [jx - 0.8 + t * 7.4, Y + 5.5 + t * 2 - d, jz + 0.9 - t * 7.4];
+  m.box(jx, Y - 3, jz, 0.36, 9.2, 0.36, { ...oak, tint: 0x5c665c, cell: 4 }, '');
+  beam(m, arm(0), arm(1), 0.34, 0.42, crane);
+  beam(m, [jx, Y + 3, jz], arm(0.42, 0.2), 0.24, 0.3, crane);
+  m.bar(arm(0.02), [jx - 0.1, Y + 0.7, jz + 0.1], 0.04, deco({ tint: 0xa89c78 }), 4);
+  {
+    const [x, y_, z] = arm(0.97, 0.2);
+    c.lamp(m, r, x, y_, z, { kind: 'hang', drop: 3.4, size: 2.1, color: k.hue.lamp, reach: 15, power: 3 });
+  }
   // A net on it, drying since the morning: only cords, so that one sees through.
-  for (let i = 0; i < 6; i++) {
-    const u = 0.25 + i * 0.1,
-      q = (t: number, d: number): P => [jx + 5 * t - 0.4, Y + 5.55 + t * 1.6 - d, jz + 2.8 * t - 0.1];
-    m.bar(q(u, 0), q(u + (i % 2 ? 0.03 : -0.02), 2.6 - Math.abs(i - 2.5) * 0.28), 0.025, deco({ tint: 0x6c7c64 }), 3);
-    if (i) for (const d of [0.7, 1.4, 1.9]) m.bar(q(u - 0.1, d), q(u, d + 0.12), 0.02, deco({ tint: 0x6c7c64 }), 3);
+  for (let i = 0; i < 7; i++) {
+    const u = 0.4 + i * 0.075;
+    m.bar(arm(u, 0.2), arm(u + (i % 2 ? 0.02 : -0.015), 2.7 - Math.abs(i - 3) * 0.26), 0.025, deco({ tint: 0x6c7c64 }), 3);
+    if (i) for (const d of [0.8, 1.5, 2]) m.bar(arm(u - 0.075, d), arm(u, d + 0.12), 0.02, deco({ tint: 0x6c7c64 }), 3);
   }
   // Somebody rows home to the tall house. There is a light in the boat.
   const by = level(r) + 0.1;

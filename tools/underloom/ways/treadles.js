@@ -80,6 +80,9 @@ export default {
   'treadles.windlass': {
     'tr-1>tr-2': [...down, (d) => d.walk('tr-2', 'walk')],
     'tr-1>tr-3': [...down, (d) => d.walk('tr-3', 'walk')],
+    // Put down here by a script with the lake still in, one floats, and rides it down. From the Lamp Room or the bell it is dry at once.
+    'tr-2>tr-3': [(d) => d.until(() => surface(d) < 0.3 && d.p.grounded, 20, 'dry ground'), 'tr-3'],
+    'tr-3>tr-2': [(d) => d.until(() => surface(d) < 0.3 && d.p.grounded, 20, 'dry ground'), 'tr-2'],
     'tr-2>tr-1': [...up, 'tr-1'],
     'tr-3>tr-1': [...up, 'tr-1'],
   },

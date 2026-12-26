@@ -30,10 +30,12 @@ const shapes: Shapes = {
       const pts: P[] = [[-9.38, 9.4, z], [-8.5, 10.5, z], [-5, 11.1, z], [0, 11.3, z], [5, 11.1, z], [8.5, 10.5, z], [9.38, 9.4, z]];
       for (let i = 1; i < pts.length; i++) beam(m, pts[i - 1], pts[i], 0.5, 0.6, { ...oak, tint: 0xa08c6c, solid: false });
     }
-    deck(m, 3.5, 2.6, 9.4, 11.38, 6, 0.5, oak, 'e', { ...oak, tint: 0xd0d6c4 });
-    for (const [x, z] of [[3.8, 3], [3.8, 10.8]]) m.box(x, 0, z, 0.34, 5.5, 0.34, oak, 'tb');
+    // The gallery stops short, but for the head of the stair: over its edge one has the lamp, and the light it throws on the wall, from the door.
+    deck(m, 5.9, 2.6, 9.4, 11.38, 6, 0.5, oak, 'e', { ...oak, tint: 0xd0d6c4 });
+    deck(m, 3.5, 8.9, 5.9, 11.38, 6, 0.5, oak, 'e', { ...oak, tint: 0xd0d6c4 });
+    for (const [x, z] of [[6.2, 3], [3.8, 11]]) m.box(x, 0, z, 0.34, 5.5, 0.34, oak, 'tb');
     steps(m, -5, 0, 10.3, 2, 6, W, { run: 0.5, coat: oak });
-    c.railing(m, [[3.5, 6, 9], [3.5, 6, 2.8], [9.2, 6, 2.8]], { style: 'wood', tint: 0xa8b09c, solid: true });
+    c.railing(m, [[3.5, 6, 9], [6, 6, 9], [6, 6, 2.8], [9.2, 6, 2.8]], { style: 'iron', solid: true });
     // Eight by eight, numbered. Where each hung for years the brick behind it is clean.
     const X = -9.33,
       ghost = deco({ tint: 0x8c7658, cell: 99 });
@@ -54,10 +56,16 @@ const shapes: Shapes = {
     turned(m, -8.9, 1.42, 6.6, [[0, 0.2], [0.08, 0.2]], 8, deco({ ...iron, tint: 0xf0cc70, cell: 99 }));
     turned(m, -8.9, 1.98, 6.6, [[0, 0.22], [0.1, 0.16], [0.16, 0.05]], 8, deco({ ...iron, tint: 0xf0cc70, cell: 99 }));
     m.bar([X, 2.3, 6.6], [-8.9, 2.24, 6.6], 0.04, deco(iron), 4);
-    m.lamp(-7.4, 2.2, 5.8, k.hue.lamp, 15, 5);
+    // Its light on the bricks, in two rounds, as a lamp throws it: from up at the door one sees this before anything else.
+    for (const [rad, glow, tint, off] of [[4.3, 0.2, 0xb08454, 0.02], [2.5, 0.42, 0xe8b468, 0.035]]) {
+      const at = (i: number): P => [X + off, Math.max(0.02, 2.5 + Math.sin((i * Math.PI) / 10) * rad), Math.min(11.36, Math.max(5.3, 6.6 - Math.cos((i * Math.PI) / 10) * rad))];
+      for (let i = 0; i < 20; i++) m.tri([X + off, 2.5, 6.6], at(i), at(i + 1), deco({ ...brick, tint, glow, cell: 99 }));
+    }
+    m.lamp(-7.4, 2.2, 5.8, k.hue.lamp, 15, 6);
+    m.lamp(4.6, 7.6, 6, k.hue.lamp, 9, 1.6);
     m.lamp(-7, 3.6, 0.6, k.hue.lamp, 12, 2);
     r.halo(-8.9, 1.76, 6.6, k.hue.lamp, 3.6, 0.85);
-    // His desk, his stove, and the bed under the gallery, from which one looks at the wall.
+    // His desk, his stove, and the bed by the gallery, from which one looks at the wall.
     m.box(-3, 0, -8, 3, 1, 1.4, oak, 'b');
     m.box(-3, 1, -8.4, 1.4, 0.12, 0.8, deco({ tex: 'register', tint: 0xe6dcc0 }), 'b');
     c.lamp(m, r, -1.8, 1, -8.2, { kind: 'post', h: 0.7, size: 0.7, reach: 6, power: 1, color: k.hue.lamp });
@@ -65,7 +73,8 @@ const shapes: Shapes = {
     c.sign(m, 1.4, 0.45, -9.32, 0.7, 0.5, 0, { tint: 0xff8a3c, glow: 1, cell: 99 });
     tube(m, [[1.4, 1.6, -10.2], [1.4, 9.4, -10.2], [1, 11.5, -10.2]], 0.2, iron, { n: 7 });
     m.lamp(1.4, 1, -8.2, 0xff8a40, 11, 3.6);
-    r.mark('bed', 6.8, 0, 8, -W);
+    // Beside the gallery and not under it: it hangs by a line from the roof, which would go through the boards.
+    r.mark('bed', 4.3, 0, 3.4, -W);
     r.mark('tr-page-lamps', -3.2, 1.2, -7.9);
     r.mark('hook', -8.9, 1.7, 6.6);
     // A round window, and the lake standing in it.

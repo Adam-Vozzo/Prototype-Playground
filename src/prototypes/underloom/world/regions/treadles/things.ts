@@ -265,7 +265,9 @@ export function windlass(r: Room) {
     if (stop !== last && y > 1 && inside(r, g.player.pos) && g.player.pos.y < at.y + 3 && out.some((d) => Math.hypot(d.at[0] + at.x - g.player.pos.x, d.at[2] + at.z - g.player.pos.z) < 2.6)) go(last);
     const to = STOPS[stop];
     if (Math.abs(to - y) < 0.005) return;
-    const fast = Math.abs(to - y) > 8 ? 5 : 2.6;
+    // Whoever is afloat on it goes down no faster than they can keep up with: put down at the bottom with the lake in, one is.
+    const riding = to < y && inside(r, g.player.pos) && g.player.pos.y > at.y + y - 4 && g.player.pos.y < at.y + y + 2 && !g.player.grounded,
+      fast = riding ? 1.9 : Math.abs(to - y) > 8 ? 5 : 2.6;
     y += clamp(to - y, -fast * dt, fast * dt);
     p.set(y);
     if ((told -= dt) < 0) {
