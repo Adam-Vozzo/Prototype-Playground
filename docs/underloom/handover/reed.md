@@ -7,15 +7,15 @@ In `src/prototypes/underloom/world/regions/reed/`: `comb.ts` (sword arm, rows of
 ## Where it stands
 It can be played from the arm to all three endings (the story's author ran each of them from the door to the credits). It stands; almost none of it dances yet.
 - **The check passes**: a gate never shuts on whoever is in it, a rising board puts her back where she came from, each of the seven steps can be stood on for 37 to 62 % of a stroke with nobody holding it, the row grows to its end after the fight.
-- **Walked by the real hero** (`through.js`): armfoot, dents, shed, fell both ways.
-- **Forwards everything walks**, batten in 39 s and rowend in 26, also after the last change. **Backwards two pairs don't yet**, and both stop at a ring. In batten (re-3 to re-2) the cord now takes her up to the gallery at y 11, and then she doesn't get from the ring at -3.6, 21, -3.6 to the gallery at y 14; the bolts and boards after it are untried. In rowend (re-4 to re-3) she never gets from the landing over the two rings to the last frame. Either the ring doesn't carry far enough that way or the hint (`rings()` in `ways/reed.js`) reports success too early: on its second try the walker leaves the ring out, so the log only shows her jumping into the air. Look at one with your own hands first. Nobody can be stuck: the shed has its own way home.
+- **Walked both ways** with `through.js` from the Crown lift into the Shed and back. The Batten ring hangs at (-1.2, 21, -3.6). Both sides now reach past the spot where a tap of the line sets you down. At the End of the Row the cork weight used to catch the hero on the way down. It now stands clear of the landing. On the steep return, walk right up to each lip before jumping.
+- The distant Reed in `world/vistas/loom.ts` gives way to the working teeth and boards when the rooms load. The solid posts in the distant model used to hide an open passage even when the player could walk through.
 
 | Room | Stroke | Works | Missing |
 | --- | --- | --- | --- |
-| armfoot | 10 s | a plate that slides, the oiler's seat | the arrival: the town in the teeth |
-| dents | 8.4 | five gates, eight ledges, cords for going back | the first sight of a Filament; a broken tooth to rest in |
-| batten | 7.2 | three boards that rise, bed, ring, bolts | the Shuttlejaw missing its jump; the Kite's string as a way |
-| rowend | 6.2 | seven people hold seven steps (longer than an empty one stays) | an empty place that is harder, and says who isn't there |
+| armfoot | 10 s | a wheel above the oiler’s drum, a line across the sliding shoe | the town is easiest to see from the oiler’s seat |
+| dents | 8.4 | seven gates, eight cradles, a splinted tooth and seven climbing cords plus one by the exit | the zigzag is hard to read from the bottom |
+| batten | 7.2 | three hinges, a shell for the bed and a low return under the beam | the Kite’s string as a way |
+| rowend | 6.2 | seven hoops and seven steps, held longer by a friend | an empty place still keeps its keeper’s colour |
 | shed | 5.2, silent | threads breathe, bed, the way home to the town | nearly there: the town should sit in the point where the threads meet |
 | fell | Snell's | the fight, then the row weaves itself west | - |
 | hook | none | edge, shears, nine corners, all endings | the last picture. See below |
@@ -48,7 +48,7 @@ It has to be the best picture in the game, and today it is a beige floor with a 
 
 ## Against the bar, worst first
 1. hook has no picture, and it is the last thing anybody sees.
-2. armfoot and dents are white mist and grey iron; the town can hardly be made out.
-3. No room but fell and shed has a turn.
-4. Galleries in dents and batten are platforms by the bar's own word: planks clamped to teeth. They should be something first: a repairer's cradle, a tooth fallen across two others, a comb-maker's bench.
+2. Look through the point of the Shed for the town. The last glimpse of it matters most.
+3. Keep the sightline to Snell clear through the fight.
+4. Look back up from the last cord in the Dents. The cradles are easiest to follow from above.
 5. The animals are put in by the plan and do nothing in particular here.

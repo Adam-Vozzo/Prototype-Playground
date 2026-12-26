@@ -20,6 +20,10 @@ The last climb, and it goes down. For fifteen hours a thing one could always hea
 | Fell | Snell folds his coat and the floor starts to grow. | Flax and lampblack, a narrow tongue opening into a wedge. | Touch. The near camera fills with cloth. The western end holds when entered after the win. Switching the flag while standing there beats the row to the lip. |
 | Last Row | The ground under the shears turns out to be everywhere you have walked. | Sunlit parchment with one gold end, a great curved fall. | Remake. The door gives a level beige floor with a dim thread, and no reason to look over the edge. |
 
+## At the second gate
+
+The oiler’s drum shows between the stays as the lift opens. Gold joins across the sliding shoe. In the Dents the same thread picks out the open slit in the ice-blue teeth. A snapped blade is bound down beside a spool. On the Batten, gold turns upright with each of the three bridges. The bed sits in a shell of bent beech. Seven violet hoops follow, one beyond another, with a short gold edge on the step each friend holds out. Where a friend is missing the step still comes, and goes sooner.
+
 ## Phrases
 
 One phrase, once, one way: **invitation** (the arm), **development** (the teeth), **height** (the beam), **twist** (everybody one helped is here), **held breath** (the shed, no sound at all), **the fight**, **the row**. Loud and quiet are the same thing in here: how much of the stroke is left over for oneself. Nothing in the Reed may be a surprise. One has heard it all before, from far off.
