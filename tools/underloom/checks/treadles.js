@@ -16,6 +16,9 @@ const parts = {
   // As far as the bell, by a ladder or by a line, and back out again without the soles.
   ladder: ['running+ladder', 'drygallery', 'tr-door', ['tr-1', 'tr-2', 'tr-2', 'tr-1', 'tr-door']],
   catch: ['running+catch', 'drygallery', 'tr-door', ['tr-1', 'tr-3', 'tr-3', 'tr-1', 'tr-door']],
+  // Over the broken rail with no more than the dash, down the tall house's roof and in at its window; on to the bell, and home with nothing new.
+  over: ['running', 'drygallery', 'tr-door', ['tr-1', 'tr-2', 'tr-2', 'tr-3', 'tr-3', 'tr-1', 'tr-door']],
+  overlow: ['running', 'drygallery', 'tr-door', ['tr-1', 'tr-2', 'tr-2', 'tr-3', 'tr-3', 'tr-1', 'tr-door'], ALL],
   bell: ['running+ladder', 'divingbell', 'tr-3', [bell, 'tr-4', 'tr-5']],
   stairs: ['running+plumb', 'divingbell', 'tr-3', ['tr-4', 'tr-5', 'tr-9', 'tr-10', 'tr-4', 'tr-3']],
   kelp: ['running+plumb', 'eelrace', 'tr-9', ['tr-11', 'tr-12', 'mo-root']],
