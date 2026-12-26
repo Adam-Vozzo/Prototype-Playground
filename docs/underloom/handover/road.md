@@ -6,7 +6,7 @@ A test hero plays the whole game on foot, room after room, in the order the plan
 
 ## Where it stands (25 December, commit bce325d)
 
-**It gets from the first bed to the last room.** 426 steps, 144 of the 156 rooms, none missing, none complaining. **254 of 272 ways through rooms walked, 54 minutes on foot; 81 of 113 things picked up.** After a failure it is set down behind the door and goes on. So these are the places where a person might be stuck too, or where only the walker is. Nobody has yet gone through them by hand.
+**It gets from the first bed to the last room.** 426 steps, 144 of the 156 rooms, none missing, none complaining. **254 of 272 ways through rooms walked, 54 minutes on foot; 81 of 113 things picked up** (253 in the last whole run; the climb from the mooring to the Harness was mended after it and walked by itself). After a failure it is set down behind the door and goes on. So these are the places where a person might be stuck too, or where only the walker is. Nobody has yet gone through them by hand.
 
 Ways it could not go. *Room* means I think the room is at fault, *walker* that a person probably manages, *?* that I don't know.
 
