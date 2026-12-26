@@ -116,7 +116,7 @@ What the outside eye asked for, and what was done:
 - **The Foot, her stamp.** While her foot is up, low red ripples run out over the whole floor, so one knows of it with one's back to her. Then the ridge, at 12 m a second instead of 20: it is past the camera half a second before it is at one's heels.
 - **The Foot, her ear.** The picture and the portrait stand before her face. She has eyes, and they go to one side, and then to the other.
 - **Right Treadle.** Under the raised lid a hat slides on one smooth sheet and catches on nothing.
-- **Left Treadle.** The way they walked is worn bright, up from the hinge and off at two pairs of lamps: to the door and to the sluice. Five plates out of something else.
+- **Left Treadle.** The way they walked is worn bright, up from the hinge and off at two pairs of lamps: to the door and to the sluice. Five plates out of something else. Nothing laid on it is solid: a post in the way of the soles would have spoilt the ropes.
 - **Dry Gallery.** The tram is shut; the lamp by the way home stands in a gap between two houses.
 - **Chapel.** The tower's windows go down far enough for the pews' lamps to be seen from the way in, and the view tips to them. At low water it tips down the inside of the tower.
 - **Pike Pool.** The tram's nose is under a bank of silt, a stone under its other end.

@@ -642,24 +642,24 @@ export function leftPedal(r: Room) {
               nx = -(q - p) / (Math.hypot(e - a, q - p) || 1),
               nz = (e - a) / (Math.hypot(e - a, q - p) || 1),
               at = (x: number, z: number, n: number, s: number, y = 0.035): P3 => [x + nx * wide(n) * s, y, z + nz * wide(n) * s];
-            m.quad(at(a, p, i - 1, 1), at(e, q, i, 1), at(e, q, i, -1), at(a, p, i - 1, -1), deco({ ...k.iron, tint: 0xe4dcc0, glow: 0.12, cell: 99 }));
-            m.quad(at(a, p, i - 1, 0.55, 0.05), at(e, q, i, 0.55, 0.05), at(e, q, i, -0.5, 0.05), at(a, p, i - 1, -0.5, 0.05), deco({ ...k.iron, tint: 0xfff6dc, glow: 0.22, cell: 99 }));
+            m.quad(at(a, p, i - 1, 1), at(e, q, i, 1), at(e, q, i, -1), at(a, p, i - 1, -1), deco({ ...k.iron, solid: false, tint: 0xe4dcc0, glow: 0.12, cell: 99 }));
+            m.quad(at(a, p, i - 1, 0.55, 0.05), at(e, q, i, 0.55, 0.05), at(e, q, i, -0.5, 0.05), at(a, p, i - 1, -0.5, 0.05), deco({ ...k.iron, solid: false, tint: 0xfff6dc, glow: 0.22, cell: 99 }));
           }
         },
         E = wide / 2;
       worn([[0.6, 0.6], [1.4, 7], [-0.4, 14], [0.6, 19]], 1.15);
       worn([[0.6, 18.6], [3.4, 21.6], [E, 22.6]], 0.8);
-      worn([[0.6, 18.4], [-1.8, 24], [-4.4, 29.4], [-E, 32.2]], 0.95);
+      worn([[0.6, 18.4], [-1.8, 22.6], [-4.4, 26.4], [-E, 27.6]], 0.95);
       worn([[-2.2, 25], [-0.6, 32], [0.2, 40]], 0.5);
       // Plates that have been let in since, each out of something else.
       for (const [x, z, w, d, tint] of [[-5.6, 6.4, 3.4, 4.6, 0xb87a54], [5.4, 11.6, 4, 3.2, 0x7c948c], [-5, 17.2, 4.4, 3, 0x8c9c74], [4.6, 30, 3.6, 5, 0xb87a54], [3.8, 38.6, 4.6, 3.4, 0x7c948c]] as const) {
-        m.box(x, 0, z, w, 0.05, d, deco({ ...k.iron, tint, cell: 3 }), 'b');
-        for (const s of [-1, 1]) for (const e of [-1, 1]) m.box(x + s * (w / 2 - 0.24), 0.05, z + e * (d / 2 - 0.24), 0.16, 0.05, 0.16, deco({ ...k.iron, tint: 0x4c5850, cell: 99 }), 'b');
+        m.box(x, 0, z, w, 0.05, d, deco({ ...k.iron, solid: false, tint, cell: 3 }), 'b');
+        for (const s of [-1, 1]) for (const e of [-1, 1]) m.box(x + s * (w / 2 - 0.24), 0.05, z + e * (d / 2 - 0.24), 0.16, 0.05, 0.16, deco({ ...k.iron, solid: false, tint: 0x4c5850, cell: 99 }), 'b');
       }
       // Two posts with a light on each where one gets off, and what is that way.
-      for (const [e, z, tint] of [[1, 22.6, k.hue.lamp], [-1, 32.2, k.hue.lamp]] as const)
+      for (const [e, z, tint] of [[1, 22.6, k.hue.lamp], [-1, 27.6, k.hue.lamp]] as const)
         for (const s of [-1.3, 1.3]) {
-          m.box(e * (E - 0.2), 0, z + s, 0.22, 2.5, 0.22, { ...iron, tint: 0xffe2a8, glow: 0.2, solid: 'metal', cell: 99 }, 'b');
+          m.box(e * (E - 0.2), 0, z + s, 0.22, 2.5, 0.22, deco({ ...iron, solid: false, tint: 0xffe2a8, glow: 0.2, cell: 99 }), 'b');
           turned(m, e * (E - 0.2), 2.5, z + s, [[0, 0.1], [0.08, 0.26], [0.5, 0.3], [0.68, 0.08]], 6, { tint, glow: 1, solid: false });
         }
       // Strung with lanterns down both edges, for the same holiday as the street. They go where it goes: that line is how one sees which way it leans.
