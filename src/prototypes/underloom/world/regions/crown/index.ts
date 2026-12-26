@@ -9,6 +9,7 @@ import { kite, person } from '../../../story';
 import type { Lives, P3, Room } from '../../types';
 import { gale, marks, ribbons, runnels, still, tail, wallOfRain, weather } from './storm';
 import { GULLY, LAUNDER } from './eaves';
+import { NEST } from './roost';
 
 const spots = (r: Room, name: string): V3[] => marks(r, name).map((q) => q.at);
 /** Every room begins with this: rings for the line, a bed, and what lies about by its plan. */
@@ -318,5 +319,17 @@ async function old(r: Room) {
   kite(r, fight);
   // The Kite has its own lightning, and one clock at a time is enough to count. And until it wakes nothing falls on it.
   wallOfRain(r, () => !!fight && fight.stage !== 'asleep' && fight.stage !== 'talks');
+  // While they are at it the wind goes round and inwards, and whoever is thrown at the rim comes down on the straw and not behind it.
+  const { player: p } = r.game,
+    mid = r.p(...NEST);
+  r.every((dt) => {
+    if (!fight?.on || p.grounded) return;
+    const [x, z] = [mid.x - p.pos.x, mid.z - p.pos.z],
+      d = Math.hypot(x, z);
+    if (d < 15 || d > 24) return;
+    const k = Math.min(1, (d - 15) / 3) * 60 * dt;
+    p.vel.x += (x / d) * k;
+    p.vel.z += (z / d) * k;
+  });
   tail(r, () => !!fight && (fight.on || fight.stage !== 'asleep'));
 }

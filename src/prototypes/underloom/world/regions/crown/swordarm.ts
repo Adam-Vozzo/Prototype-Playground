@@ -110,9 +110,10 @@ export function swordarm(m: Mason, r: Kit) {
   // The shelf, and what somebody has carried up here.
   const Y = back(BED + 1.6) - 0.02,
     x0 = on(BED)[0] + 2.7;
-  b.joistFloor(m, x0 + 2.5, Y, BED, 5, 5.2, { top: { ...duck, tint: 0xf0dcc0, cell: 3 }, b: { ...bears, wood: { tex: 'rainwood', tint: 0x9c8c80 } } });
-  for (const z of [BED - 2, BED + 2]) beam(m, [x0 + 0.1, Y - 3.4, z], [x0 + 4.4, Y - 0.6, z], 0.3, 0.36, deco({ tex: 'rainwood', tint: 0x9c8c80 }));
+  b.joistFloor(m, x0 + 2.5, Y, BED - 1, 5, 7.2, { top: { ...duck, tint: 0xf0dcc0, cell: 3 }, b: { ...bears, wood: { tex: 'rainwood', tint: 0x9c8c80 } } });
+  for (const z of [BED - 4, BED - 1, BED + 2]) beam(m, [x0 + 0.1, Y - 3.4, z], [x0 + 4.4, Y - 0.6, z], 0.3, 0.36, deco({ tex: 'rainwood', tint: 0x9c8c80 }));
   r.mark('bed', x0 + 2.2, Y, BED - 0.5, Math.PI);
+  // Whoever wakes in it looks north, straight down on the nest and past that on the town.
   // One lamp, on a pole, so that it can be seen from the other end.
   c.lamp(m, r, x0 + 4.6, Y, BED + 2.2, { kind: 'post', h: 4.4, color: k.hue.glow, reach: 13, power: 2.2 });
   r.halo(x0 + 4.6, Y + 4.4, BED + 2.2, 0xffd890, 7, 0.75, 0.2);

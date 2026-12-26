@@ -77,7 +77,7 @@ export function roost(m: Mason, r: Kit) {
       [h, g] = [high(a), high(e)];
     if (h + g < 0.5) continue;
     const top = 20.9,
-      row = (x: number, hh: number): P[] => [at(x, R0, 0), at(x, R0 + 0.75, hh * 0.62), at(x, top, hh), at(x, R1 - 0.2, hh * 0.6), at(x, R1 + 0.3, 0)],
+      row = (x: number, hh: number): P[] => [at(x, R0, -0.05), at(x, R0 + 0.75, hh * 0.64 - 0.05), at(x, top, hh - 0.05), at(x, R1 - 0.2, hh * 0.6 - 0.05), at(x, R1 + 0.3, -0.05)],
       [p, q] = [row(a, h), row(e, g)];
     p.slice(1).forEach((_, j) => m.quad(q[j], p[j], p[j + 1], q[j + 1], { ...straw, tint: [0xe0c484, 0xb89a68, 0x8c7458, 0x6c5c50][j], solid: 'wood' }));
   }
