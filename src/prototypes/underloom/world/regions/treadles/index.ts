@@ -4,7 +4,7 @@ import type { Species } from '../../../game/types';
 import { hand, person } from '../../../story';
 import type { Lives, Room } from '../../types';
 import { iron, oak, tau, tube, turned, type P } from './bed';
-import { crankshaft, divingBell, ebb, flap, follower, furnish, glance, leftPedal, marks, paddles, rightPedal, spots, streams, thud, weights, wick, windlass } from './things';
+import { beams, crankshaft, divingBell, ebb, flap, follower, furnish, glance, leftPedal, marks, paddles, rightPedal, spots, streams, thud, weights, wick, windlass } from './things';
 import { CLIMB } from './street';
 
 /** Whoever the plan has living here, by the marks the shape left with their names. */
@@ -135,6 +135,9 @@ const lives: Lives = {
     furnish(r);
     ebb(r);
     thud(r, () => (r.flag('#treadler') ? 0.3 : 0.6));
+    beams(r, 'day', { long: 17, wide: 5, color: 0x9cf0d4, level: 0.2, lean: [0.16, -1, 0.1], up: 3.6 });
+    // To Number 4, which has a light on.
+    glance(r, 'tr-15', 2.74, 0.06);
     r.read('tr-gardens', r.p(-11, 0.8, -6), { title: 'Everlastings', sort: 'DEAD, IN ROWS', text: 'They want a dry summer and got a lake. All along the road, both sides, every garden the same flower. It must have been a competition.' }, 2);
     r.read('tr-no4', r.p(8, 5, -11), { title: 'Number 4', sort: 'NO FRONT TO IT', text: 'Three shelves, and nothing on the lower two. Whoever lived here was reaching up, at the end, and held a jar over something for as long as it took.' }, 1.6);
     if (r.flag('#treadler')) await life(r);
@@ -170,6 +173,8 @@ const lives: Lives = {
   async underbeam(r) {
     furnish(r);
     ebb(r);
+    // West, up the beach, to what is red.
+    glance(r, 'tr-17', -1.2, -0.08);
     r.read('tr-roll', r.p(-2, 18, -8), { title: 'A Wall', sort: 'IT IS CLOTH', text: 'It curves away overhead and does not come back. This is only the outside of it. Everything that was ever woven is on the inside, in order, and heavy.' }, 5);
     await life(r);
   },

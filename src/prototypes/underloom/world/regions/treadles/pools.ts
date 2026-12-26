@@ -1,7 +1,7 @@
 /** Scenery to the west, in the deep pools and beyond them: Tangle Kelp, Pike Pool, Under the Beam. */
 import type { Shapes } from '../../types';
 import { bench, festoon, reel, tramcar } from './town';
-import { b, barrel, beam, bubbles, c, chance, dark, deck, flood, k, level, light, oak, piers, shelf, silt, slabs, steps, stone, tile, tube, walling, type Box, type Coat, type P } from './bed';
+import { b, barrel, beam, bubbles, c, chance, dark, deck, deco, drape, flood, HUE, iron, k, level, light, oak, piers, shelf, silt, slabs, steps, stone, tile, tilted, tube, turned, walling, type Box, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
 
@@ -102,10 +102,13 @@ const shapes: Shapes = {
       // The Roll is a drum from frame.ts: its axis at y -102, z 116, half as thick as 51 m, from x -86 to -2.
       [cy, cz, R, west] = [-102 - oy, 116 - oz, 51, -86 - ox],
       high = (z: number) => cy - Math.sqrt(Math.max(0, R * R - (z - cz) ** 2)),
-      cloth: Coat = { tex: 'carpet', tint: 0xc09a78, solid: 'cloth', cell: 3 };
+      cloth: Coat = { tex: 'carpet', tint: 0xf05a40, glow: 0.05, solid: 'cloth', cell: 3 },
+      sand: Coat = { ...silt, tint: 0xb89c84, cell: 4 },
+      // How high the beach is at (x, z): out of the water in the west, and not even.
+      shore = (x: number, z: number) => Math.max(0, Math.min(1, (12.8 - x) / 23.6)) * (7.2 + Math.sin(x * 0.5 + z * 0.4) * 0.5 * Math.max(0, Math.min(1, (x + 11) / 6)));
     r.floor(silt);
-    walling(r, 9);
-    r.ceiling({ ...oak, tint: 0x7c867c, cell: 4 });
+    walling(r, 9, { low: { ...dark, tint: 0x7c7470, cell: 5 }, high: { ...tile, tint: 0x5c5654, foot: 0, cell: 5 } });
+    r.ceiling({ ...oak, tint: 0x5c4c48, cell: 4 });
     piers(m, r, 'sew', { to: 35 });
     // The cloth, round the slit.
     const zs = [-13.4, -10, -6.6, -3.2, 0.2, 3.6, 7];
@@ -125,9 +128,61 @@ const shapes: Shapes = {
         t1 = t0 + 2.3;
       m.quad([west, Math.min(35.4, high(t0)), t0], [west, Math.min(35.4, high(t1)), t1], [west, 35.4, t1], [west, 35.4, t0], { ...k.iron, cell: 4, double: true });
     }
-    m.box(west - 1.4, 0, -8, 2.6, 35.4, 5, { ...stone, cell: 4 }, 'tb');
-    // The beach.
-    for (let i = 0; i < 8; i++) deck(m, -23.4, -13.4 + i * 0.01, 12 - i * 3.2, 13.4, 0.8 + i * 0.8, 0.8, { ...silt, tint: 0xc4c2a8 }, 'bnsw', { ...silt, tint: 0xc4c2a8 });
+    // Behind the cloth, so that nothing stands before that.
+    m.box(west - 1.4, 0, -13.25, 2.6, 35.4, 0.4, { ...stone, cell: 4 }, 'tbn');
+    // The beach: one slope, out of the dark and up to where they slept.
+    const [NX, NZ] = [12, 5],
+      bx = (i: number) => -23.4 + (36.4 * i) / NX,
+      bz = (j: number) => -13.4 + (26.8 * j) / NZ,
+      on = (i: number, j: number): P => [bx(i), shore(bx(i), bz(j)), bz(j)];
+    for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) m.quad(on(i, j + 1), on(i + 1, j + 1), on(i + 1, j), on(i, j), sand);
+    // The outermost turn has come loose, and hangs down as far as the sand. This is what they came to mend, and how far they had got.
+    const wide = 20.4,
+      fall = (u: number, v: number): P => {
+        const x = -22.8 + u * wide,
+          top = high(-12.6) + 0.6,
+          foot = shore(x, -9) + 0.05,
+          slack = 1 - v,
+          wave = Math.sin(u * 19) * 0.55 + Math.sin(u * 8 + 1) * 0.6;
+        // It leans out from the wall as it comes down, and its end lies on the ground.
+        const lie = Math.max(0, slack - 0.88) / 0.12;
+        return [x + Math.sin(v * 3 + u * 5) * 0.3 * slack, foot + (top - foot) * Math.max(0, (v - 0.12) / 0.88) + 0.16 * (1 - lie), -12.35 + wave * (0.28 + slack * 0.9) + slack ** 2 * 2.6 + lie * 2.4];
+      };
+    drape(m, 22, 9, fall, { ...cloth, solid: false, cell: 5 }, { wide, high: 22 });
+    // West of the drum's end there is nothing to hang from, so they had put up a rail.
+    tube(m, [[-23.4, high(-12.6) + 0.7, -12.3], [west + 0.4, high(-12.6) + 0.7, -12.3]], 0.34, { ...iron, cell: 4 }, { n: 8 });
+    for (let i = 0; i < 7; i++) turned(m, -22.4 + i * 1.6, high(-12.6) + 0.2, -12.3, [[0, 0.1], [0.5, 0.44], [1, 0.1]], 6, deco({ ...iron, cell: 99 }));
+    // Its fringe.
+    for (let i = 0; i <= 26; i++) {
+      const [x, h, z] = fall(i / 26, 0);
+      m.bar([x, h + 0.02, z], [x + Math.sin(i * 2.3) * 0.2, shore(x, z + 0.9) + 0.05, z + 0.5 + (i % 3) * 0.14], 0.05, deco({ tex: 'twist', tint: 0xffd49a, cell: 99 }), 3);
+    }
+    // A seam up the middle of it in gold, a metre of it, and a needle left in.
+    for (let i = 0; i < 7; i++) {
+      const p = fall(0.42, 0.17 + i * 0.022);
+      m.bar([p[0] - 0.4, p[1], p[2] + 0.24], [p[0] + 0.4, p[1] + 0.24, p[2] + 0.24], 0.06, deco({ tint: 0xffc84c, glow: 0.7, cell: 99 }), 4);
+    }
+    {
+      const p = fall(0.42, 0.34);
+      m.bar([p[0] - 0.9, p[1] - 0.3, p[2] + 0.5], [p[0] + 1.5, p[1] + 0.5, p[2] + 0.3], 0.06, deco({ ...iron, tint: 0xfff0d0, glow: 0.3, cell: 99 }), 5);
+    }
+    // Their lamps stand along the foot of it with the light going up. So it is red all the way to the top, and nothing else in here is lit.
+    const up = (x: number, h: number, z: number, reach: number, power: number) => {
+      tilted(m, x, h, z, 0, -0.5, 0, () => {
+        turned(m, 0, 0.5, 0, [[0, 0.2], [0.55, 0.5]], 9, { ...iron, cell: 99 }, { caps: 'bottom' });
+        turned(m, 0, 0.98, 0, [[0, 0.46], [0.01, 0.46]], 9, { tint: 0xffe2b0, glow: 1, solid: false, cell: 99 });
+      });
+      for (const e of [-0.4, 0.4]) m.bar([x + e, h, z + 0.3], [x, h + 0.7, z], 0.05, deco(iron), 4);
+      m.lamp(x, h + 2.4, z - 0.6, 0xffb888, reach, power);
+      r.halo(x, h + 1.1, z - 0.2, 0xffd0a0, 2.2, 0.5);
+    };
+    for (const x of [-19, -12, -5]) up(x, shore(x, -5.6), -5.6, 17, 4.6);
+    // And up under the curve, off the scaffold.
+    for (const [x, h, z] of [[-14, 21, -5], [-2, 21, -4], [10.4, 20, -5], [18, 21, -6]]) m.lamp(x, h, z, 0xff9870, 16, 4);
+    // What there is behind the seam is gold.
+    m.lamp(q[0], 32.4, -11.8, 0xffc050, 13, 5);
+    m.lamp(q[0], 31.8, -3, 0xffc050, 11, 2.4);
+    r.halo(q[0], 32, -13, 0xffc050, 3.6, 0.55);
     k.boat(m, 4, y ? 5.1 : 0.6, 9, 6, { yaw: 1.2, roll: y ? 0 : 0.2, awning: true });
     c.ledge(m, -2.4, 0, 2.7, 2.6, 5.6, 2.6, stone, { top: slabs });
     // The scaffold: a floor every four and a half metres and a way up between them at alternate ends.
@@ -143,7 +198,8 @@ const shapes: Shapes = {
     for (const x of [-0.8, 6.2, 13.2]) for (const z of [1.2, 4.2, 6.6]) m.box(x, 0, z, 0.26, 34, 0.26, { ...oak, cell: 6 }, 'tb');
     for (const h of [12, 21, 30]) for (const z of [1.2, 6.6]) beam(m, [-0.8, h - 4, z], [13.2, h, z], 0.16, 0.16, { ...oak, solid: false, cell: 6 });
     c.ledge(m, q[0], 29.72, 0.42, 4, 0.25, 0.84, oak);
-    light(m, r, 17, 0, -11.6, 4, { reach: 15, power: 2.4 });
+    light(m, r, 14.6, 0, -11.8, 4, { reach: 15, power: 2.6 });
+    light(m, r, 10.4, 0.8, 11.4, 3.4, { reach: 13, power: 2.2 });
     light(m, r, -9, 7.2, 9.6, 3.4, { reach: 20, power: 2.6 });
     c.lamp(m, r, 12.6, 30, 3, { kind: 'post', h: 1.6, color: k.hue.lamp, reach: 13 });
     // Menders were here, a good while ago, with thread enough for the first metre of it.
@@ -155,9 +211,9 @@ const shapes: Shapes = {
     festoon(m, r, [-1, 13.6, 1.1], [-22.8, 12, 9], 9, { sag: 2, lamps: 2 });
     r.mark('bed', -14, 7.2, 9.6, Math.PI);
     r.mark('tr-lint-2', -20, 7.3, -10);
-    for (const [x, h, z] of [[-6, 6.4, -4], [4, 7.5, 2.6], [-16, 6.6, 2]]) r.mark('den', x, h, z);
-    m.lamp(-14, 24, 6, 0xe0c8a0, 26, 1);
-    flood(m, r, y);
+    for (const [x, h, z] of [[-6, shore(-6, -4) + 0.1, -4], [4, 7.5, 2.6], [-16, 7.3, 2]]) r.mark('den', x, h, z);
+    m.lamp(-14, 13, 8, 0xe0a890, 20, 0.8);
+    flood(m, r, y, { color: HUE.beam, murk: 0.12, mirror: 0x5a2622 });
   },
 };
 export default shapes;

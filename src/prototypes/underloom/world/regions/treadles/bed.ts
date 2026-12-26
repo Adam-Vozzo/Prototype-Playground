@@ -10,13 +10,13 @@
  *   shelf      a stone ledge on corbels off a wall
  */
 import type { Coat, Kit, Mason, P } from '../../kits/line';
-import { beam, chance, deco, mix, shade, tau, tilted, tube, turned } from '../../kits/line';
+import { beam, chance, deco, drape, mix, shade, spline, tau, tilted, tube, turned } from '../../kits/line';
 import * as c from '../../kits/common';
 import * as b from '../../kits/bearers';
 import * as g from '../../kits/ground';
 import * as k from '../../kits/treadles';
 
-export { b, beam, c, chance, deco, g, k, mix, shade, tau, tilted, tube, turned };
+export { b, beam, c, chance, deco, drape, g, k, mix, shade, spline, tau, tilted, tube, turned };
 export type { Coat, Kit, Mason, P };
 
 /** She has lifted her foot. */
@@ -73,7 +73,7 @@ export function without(box: Box, holes: Box[]): Box[] {
 }
 export const DEEP = 0x2c5a55;
 /** What colour the water is, room by room: with one's eyes in it, it is most of what one sees. And the wool that goes through it. */
-export const HUE = { crank: 0x12343e, left: 0x1e2e64, right: 0x0c4c42, chapel: 0x3a2446, foot: 0x9ea894, wool: 0xff4f6a };
+export const HUE = { crank: 0x12343e, left: 0x1e2e64, right: 0x0c4c42, chapel: 0x3a2446, foot: 0x9ea894, beam: 0x44161c, kelp: 0x5a3c12, wool: 0xff4f6a };
 /** What a drained floor keeps: a skin of water, `[x0, z0, x1, z1, y]`, that nobody can swim in, with the light in it. */
 export function sheen(r: Kit, list: [number, number, number, number, number][], color = 0x3c5850, mirror = 0x86a898) {
   for (const [x0, z0, x1, z1, y] of list) r.water((x0 + x1) / 2, y + 0.035, (z0 + z1) / 2, x1 - x0, z1 - z0, 0.03, color, { shallow: true, murk: 0, mirror, flow: [0.03, 0.02] });

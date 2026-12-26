@@ -28,7 +28,7 @@ const palettes: Record<string, Palette> = {
   /** Mothwood's roots, and what comes down them. */
   treadsKelp: { ...air, fog: 0x5c7040, fogNear: 13, fogFar: 120, far: 0x6c8248, sun: 0xeef0b0, sunPower: 1.6, ambient: 0xb4c488, ground: 0x78845a, shadow: 0x1c2212 },
   /** In the red shade of the Roll. */
-  treadsBeam: { ...air, fog: 0x5a4038, fogNear: 14, fogFar: 130, far: 0x745448, sun: 0xffdcb8, sunPower: 1.2, ambient: 0xa8948a, ground: 0x74604e, shadow: 0x231814 },
+  treadsBeam: { ...air, fog: 0x34181a, fogNear: 14, fogFar: 120, far: 0x6c3430, skyTop: 0x1c0e10, skyLow: 0x8c5048, sun: 0xffd0a8, sunPower: 0.9, ambient: 0x9c7c78, ground: 0x64483e, shadow: 0x12080a },
   /** A shaft of planks, brown to the top. */
   treadsClimb: { ...air, fog: 0x3a3022, fogNear: 14, fogFar: 170, far: 0x54452e, sun: 0xffe0b0, sunPower: 1, ambient: 0x9c8e74, ground: 0x665842, shadow: 0x1c160e },
   /** Crank Hall: blue black, and copper in it. */
@@ -41,5 +41,7 @@ const palettes: Record<string, Palette> = {
   treadsFoot: { ...air, fog: 0xa4b0a8, fogNear: 8, fogFar: 98, far: 0xb4c0b4, skyTop: 0x9cacA4, skyLow: 0xccd4c4, sun: 0xfff0d0, sunPower: 1.4, ambient: 0xa4b4ac, ground: 0x84908a, shadow: 0x1c2826, out: open },
   /** She has lifted her foot: wet floors with the daylight in them, and black where it doesn't reach. */
   treadsDry: { ...air, fog: 0x7c988c, fogNear: 16, fogFar: 170, far: 0xa4bcac, skyTop: 0x5c7c78, skyLow: 0xc8dccc, sun: 0xffe8bc, sunPower: 1.9, ambient: 0x8cacA4, ground: 0x7c8470, shadow: 0x101a18, out: open },
+  /** The Low Road, that nobody has seen but dry: the lake lies on its glass roof, so the light is the lake's, and what is by a wall is black. */
+  treadsLow: { ...air, fog: 0x1c4440, fogNear: 14, fogFar: 125, far: 0x4c8c80, skyTop: 0x1c3c38, skyLow: 0x8cc4b0, sun: 0xd4f0d0, sunPower: 1.3, ambient: 0x7cb0a4, ground: 0x4c6458, shadow: 0x081412, out: open },
 };
 export default palettes;

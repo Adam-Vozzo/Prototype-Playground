@@ -85,10 +85,10 @@ export function glance(r: Room, door: string, yaw: number, pitch: number) {
   });
 }
 /** Daylight one can see, standing under every hole it falls through. */
-export function beams(r: Room, mark: string, o: { long: number; wide: number; color: number; level: number; lean?: P3 }): T.Mesh[] {
+export function beams(r: Room, mark: string, o: { long: number; wide: number; color: number; level: number; lean?: P3; up?: number }): T.Mesh[] {
   const way = new T.Vector3(...(o.lean ?? [0.08, -1, 0.05]));
   return spots(r, mark).map((at) => {
-    const s = shaft(at, way, o.long, o.wide, o.color, o.level, 1.25);
+    const s = shaft(at.clone().addScaledVector(way, -(o.up ?? 0)), way, o.long, o.wide, o.color, o.level, 1.25);
     r.m.group.add(s);
     r.off(() => (s.geometry.dispose(), (s.material as T.Material).dispose()));
     return s;
