@@ -63,7 +63,9 @@ function hook(g) {
     c.getContext('2d').drawImage(g.renderer.domElement, 0, 0, c.width, c.height);
     done(c.toDataURL('image/jpeg', 0.82));
   };
-  say('on', { what: 'the game is up' });
+  say('on', { what: `the game is up, ${innerWidth}x${innerHeight} at ${devicePixelRatio}, ${/firefox/i.test(navigator.userAgent) ? 'Firefox' : /edg/i.test(navigator.userAgent) ? 'Edge' : 'Chrome or its like'}` });
+  for (const what of ['pointerlockchange', 'pointerlockerror'])
+    document.addEventListener(what, () => say('mouse', { what: what === 'pointerlockerror' ? 'refused' : document.pointerLockElement ? 'taken' : 'given back' }));
 }
 (function beat(at) {
   requestAnimationFrame(beat);

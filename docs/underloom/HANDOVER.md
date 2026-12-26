@@ -14,7 +14,7 @@ You are taking over a game that is half made. It was built from 24 to 26 Decembe
 6. [score/pictures.md](score/pictures.md): every region's arrival, judged from the running game.
 7. Then the page of whatever you touch in [handover/](handover/), and [engine.md](engine.md) and [regions.md](regions.md) when you build.
 
-Play it before you plan anything: `npm install`, `npm run dev`, `#/underloom`. **No person has ever played the big version, and it has never run on a machine with a graphics card.** Whatever you feel in the first ten minutes is worth more than anything on these pages.
+Play it before you plan anything: `npm install`, `npm run dev`, `#/underloom`. **One person has played it so far, for half an hour: [handover/playtest.md](handover/playtest.md).** Whatever you feel in the first ten minutes is worth more than anything on these pages.
 
 ## Where it stands
 
@@ -40,7 +40,7 @@ It is the reviewer's judgement, and the last lead's, that the premise, the writi
 2. **The look is chosen: soft, with loud accents** ([bar.md](bar.md) §1). Make one room in it, the Heap, and show it to them before repainting the rest.
 3. **Freeze.** No new rooms, species, systems. What isn't in the slice stays as it is, behind its doors.
 4. **The slice**: Heap, Combings, Stair, Knot, Slipway, Toll Road, the town, and the Drifts as far as Wray. About twenty rooms. Work through it by [score/thrums.md](score/thrums.md) and [handover/thrums.md](handover/thrums.md), one room at a time, until each one sings. They disagree in two places (Knot Hall's shape, the Stair's walls); the builder walked it, so try theirs first.
-   - Begin with the **Heap**: a rag-bag version of it is modelled already and switched off (`world/regions/thrums/bag.ts`); it is the first thing anybody sees, and its patchwork walls are the worst.
+   - The **Heap** is the inside of a rag bag now (`world/regions/thrums/bag.ts`), and waits for the owner's word. Nothing else is repainted before they have seen it.
    - Then the **Toll Road from its door**. The posed views are good; coming in, one looks at a beam. Halve it, and let one come upon the view.
    - Then **Knot Hall and the Snarl**, as the model of a fight with phrases instead of dice.
    - Three stagings by hand: the Nib with the boot, the first Tangle, the Snarl.
@@ -80,7 +80,7 @@ The owner asked for fewer agents and more intention. Twenty at once were good at
 
 ## What nobody knows yet
 
-- How it runs on real machines and phones. [handover/engine.md](handover/engine.md) says how to find out.
+- How it runs on phones and ordinary computers. On a 4090 it draws 144 pictures a second in Chrome; the town fell to 37 in Firefox at 3840 wide. [handover/engine.md](handover/engine.md) says how to find out.
 - What it sounds like: it was judged by numbers only. [handover/sound.md](handover/sound.md).
 - How long it is, how hard it is, whether the free order feels free.
 - Whether the living world makes scenes worth telling.
