@@ -124,6 +124,14 @@ export function oven(k: Kit, r: ShapeKit) {
   m.box(x + 2, 12.4, 46.6, 1.8, 0.2, 1.7, { ...slab, cell: 9 });
   for (const s of [-0.35, 0.35]) m.lathe(x + 2 + s, 12.6, 46.6, [[0, 0.24], [0.8, 0.18], [0.9, 0.26]], 7, { tex: 'sv-wash', tint: tint.rust, solid: false, cell: 9 });
   r.mark('flue', x + 2, 13.6, 46.6);
+  // On both sides of it, where one could only just have got in: what it burns, up to the hobs' own height and over.
+  for (const s of [-1, 1]) m.at(x + s * 3.55, 0, 45.4, Math.PI, () => {
+    m.box(0, 0, -1, 0.95, 2.3, 2, { ...trim, tint: 0x5a4238, cell: 9 }, 'b');
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 3 - (j % 2); i++) {
+      const [u, v] = [-0.32 + i * 0.32 + (j % 2) * 0.16, 0.17 + j * 0.31];
+      m.poly(Array.from({ length: 6 }, (_, n): P => [u + Math.cos(n * 1.047 + i) * 0.155, v + Math.sin(n * 1.047 + i) * 0.155, 0.02 + ((i * 3 + j) % 4) * 0.03]), { ...trim, cell: 9, solid: false, tint: [0xb08a68, 0xd0aa80, 0xa07a5c][(i + j * 2) % 3] });
+    }
+  });
   k.table(x - 2.6, 0.06, 42.6, 2.2, 1.2, 0.1);
   k.table(x + 2.9, 0.06, 42.2, 1.6, 1, -0.05);
   for (let i = 0; i < 5; i++) m.lathe(x - 3.4 + i * 0.4, 0.86, 42.6 + (i % 2) * 0.3, [[0, 0.16], [0.1, 0.19], [0.2, 0.1]], 7, { tex: 'cloth', double: true, tint: 0xc99a5c, solid: false, cell: 9 }, false);
