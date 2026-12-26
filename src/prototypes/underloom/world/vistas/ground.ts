@@ -20,10 +20,11 @@ export function* land(b: Brush): Generator<void> {
   yield* cliff(b);
   yield* hills(b);
   yield* linen(b);
-  yield* fields(b);
   yield* brickwork(b);
   yield* remains(b);
   yield* walkers(b);
+  // Last, so that a field more or less moves nothing else.
+  yield* fields(b);
 }
 
 /** Where the works or the folds cover the ground anyway. */
@@ -84,32 +85,84 @@ function* cliff(b: Brush) {
   yield;
 }
 
-/** Behind the wood on the west slope: fields in all the colours of a quilt, and hedges along their seams. */
+/**
+ * Behind the wood on the west slope: fields in all the colours of a quilt, and hedges along their seams. In the middle they lie close; outwards there
+ * are fewer, and halves and quarters of them, and grass comes into their colours, until only hedges go on, and copses. A lane comes out of the wood
+ * and goes off between the hills.
+ */
 function* fields(b: Brush) {
-  const cloth = [0xc4ac5c, 0x86a052, 0xb98a54, 0x6f9054, 0xd4c284, 0x9a7850, 0x9ab06a];
-  for (let i = 0; i < 9; i++) {
-    for (let j = 0; j < 7; j++) {
-      const at = (u: number, v: number): P3 => {
-          const x = -372 - (i + u) * 58 - 9 * swell(0, (j + v) * 66, 70, i + (u > 0.5 ? 1 : 0)),
-            z = 190 - (j + v) * 58 + 8 * swell((i + u) * 58, 0, 60, j + (v > 0.5 ? 1 : 0));
-          return [x, ground(x, z) + 1.4, z];
-        },
-        tint = cloth[(i * 3 + j * 5 + ((i * j) % 4)) % cloth.length],
-        m: Mat = { tex: 'plain', tint, uv: 12 };
-      if (at(0.5, 0.5)[2] < -178) continue;
-      for (const [u, v] of [[0.03, 0.03], [0.5, 0.03], [0.03, 0.5], [0.5, 0.5]]) b.quad(at(u, v), at(u, v + 0.47), at(u + 0.47, v + 0.47), at(u + 0.47, v), m);
-      // A hedge along some of the seams, and here and there a tree that was left in it.
-      if ((i + j * 2) % 3) {
-        const [p, q] = (i + j) % 2 ? [at(0, 0), at(1, 0)] : [at(0, 0), at(0, 1)];
-        b.beam(p, q, 3, 5, { tex: 'mossfelt', tint: 0x64803f });
-        for (let k = 0; k < 2; k++) {
-          const t = b.rand();
-          tree(b, p[0] + (q[0] - p[0]) * t, p[1] - 1, p[2] + (q[2] - p[2]) * t, b.pick(12, 24), 5);
-        }
+  const cloth = [0xc4ac5c, 0x86a052, 0xb98a54, 0x6f9054, 0xd4c284, 0x9a7850, 0x9ab06a],
+    hedge: Mat = { tex: 'mossfelt', tint: 0x64803f },
+    // Their corners, in fields from the north-east one: no seam is straight for longer than two of them.
+    at = (u: number, v: number, up = 1.4): P3 => {
+      const [a, c] = [u * 58, v * 58],
+        x = -372 - a - 21 * swell(a, c, 88, 2) - 7 * swell(a, c, 37, 5),
+        z = 190 - c + 19 * swell(a, c, 96, 6) + 6 * swell(a, c, 41, 1);
+      return [x, ground(x, z) + up, z];
+    },
+    turf = (x: number, z: number) => mix(mix(0x93a852, 0xb8a85e, (swell(x, z, 60, 3) + 1) / 2), 0x9db27c, Math.min(1, Math.hypot(x, z) / 2600)),
+    /** 1 in the middle of them, 0 where the last one lies. */
+    deep = (u: number, v: number) => Math.min(1, Math.max(0, 1.12 - Math.hypot((u - 4.9) / 4.9, (v - 2.9) / 3.9) + 0.26 * swell(u * 58, v * 58, 47, 3)) * 1.9),
+    // The lane, in the same measure.
+    lane: [number, number][] = [[-0.9, 3.7], [0, 3.5], [0.8, 3.05], [1.7, 2.95], [2.6, 3.3], [3.4, 3.25], [4.1, 2.75], [5, 2.6], [5.9, 2.9], [6.8, 2.8], [7.7, 2.2], [8.6, 1.9], [9.6, 2], [10.6, 2.3]],
+    off = (u: number, v: number) => Math.min(...lane.map(([a, c]) => Math.hypot(a - u, c - v))),
+    north = (p: P3) => p[2] < edge(p[0]) + 16,
+    copse = (u: number, v: number, n: number, h: number) => {
+      for (let k = 0; k < n; k++) {
+        const p = at(u + b.pick(-0.3, 0.3), v + b.pick(-0.3, 0.3), -1);
+        if (!north(p)) tree(b, p[0], p[1], p[2], b.pick(h * 0.6, h), 5);
       }
+    };
+  // The folds of the wood lie over whatever would be nearer than the first of them.
+  for (let i = 0; i < 11; i++) {
+    for (let j = -1; j < 7; j++) {
+      const d = deep(i + 0.5, j + 0.5),
+        tint = cloth[(((i * 3 + j * 5 + ((i * j) % 4)) % cloth.length) + cloth.length) % cloth.length],
+        // How it was divided, and what of it is still ploughed.
+        across = b.rand() < 0.5,
+        gone = Array.from({ length: 4 }, () => b.rand());
+      if (d > 0.04)
+        for (const [n, [u, v]] of [[0, 0], [0.5, 0], [0, 0.5], [0.5, 0.5]].entries()) {
+          const [U, V] = [i + u, j + v],
+            e = deep(U + 0.25, V + 0.25),
+            half = across ? n >> 1 : n & 1;
+          // Near the rim whole halves are missing first, and then a corner of what is left.
+          if (e < 0.5 && (gone[half] > e * 2.1 || gone[2 + (n % 2)] > 0.35 + e * 1.5)) continue;
+          const [s0, s1, t0, t1] = [u ? 0 : 0.03, u ? 0.47 : 0.5, v ? 0 : 0.03, v ? 0.47 : 0.5],
+            q = [at(U + s0, V + t0), at(U + s0, V + t1), at(U + s1, V + t1), at(U + s1, V + t0)];
+          if (q.some(north)) continue;
+          b.quad(q[0], q[1], q[2], q[3], { tex: 'plain', tint: mix(turf(q[0][0], q[0][2]), tint, 0.3 + 0.7 * Math.min(1, e * 1.5)), uv: 12 });
+        }
+      // A hedge along some of the seams, and here and there a tree that was left in it. They go on a little further than what they were planted round.
+      const [p, q] = (i + j) % 2 ? [at(i, j), at(i + 1, j)] : [at(i, j), at(i, j + 1)];
+      if (north(p) || north(q)) continue;
+      if (d > 0.04 ? (i + 1 + (j + 1) * 2) % 3 : b.rand() < 0.3) {
+        const m = (i + j) % 2 ? at(i + 0.5, j) : at(i, j + 0.5),
+          short = d < 0.3 && b.rand() < 0.6;
+        b.beam(p, m, 3, 5, hedge);
+        if (!short) b.beam(m, q, 3, 5, hedge);
+        for (let k = 0; k < 2; k++) {
+          const t = b.rand() * (short ? 0.5 : 1),
+            [r, s, w] = t < 0.5 ? [p, m, t * 2] : [m, q, t * 2 - 1];
+          tree(b, r[0] + (s[0] - r[0]) * w, r[1] - 1, r[2] + (s[2] - r[2]) * w, b.pick(12, 24), 5);
+        }
+      } else if (d < 0.3 && b.rand() < 0.36 && off(i + 0.5, j + 0.5) > 0.6) copse(i + 0.5, j + 0.5, 4, 22);
     }
     if (i % 3 === 2) yield;
   }
+  // The wood comes down to the first of them on both sides of the lane.
+  for (const [u, v] of [[0.1, -0.5], [0, 0.3], [0.5, 0.7], [0.1, 1.2], [-0.1, 1.9], [0.4, 2.3], [0.1, 4.2], [0.5, 4.7], [0.1, 5.2], [0.9, 5.7], [-0.7, 3.4], [-0.6, 4]]) if (deep(u + 0.2, v) < 0.6) copse(u, v, 5, 21);
+  const track = lane.flatMap(([a, c], n) => {
+    const next = lane[n + 1];
+    return next ? [[a, c], [(a + next[0]) / 2, (c + next[1]) / 2 + 0.05 * Math.sin(n * 2.1)]] : [[a, c]];
+  });
+  b.net(track.length, 2, (i, j) => {
+    const [a, c] = [track[Math.max(0, i - 1)], track[Math.min(track.length - 1, i + 1)]],
+      l = Math.hypot(c[0] - a[0], c[1] - a[1]),
+      // It comes out from under the trees, and is gone before it is over.
+      w = (0.5 - j) * 0.14 * Math.min(1, 0.15 + i * 0.4, 0.15 + (track.length - 1 - i) * 0.4);
+    return at(track[i][0] - ((c[1] - a[1]) / l) * w, track[i][1] + ((c[0] - a[0]) / l) * w, 3.9);
+  }, () => ({ tex: 'plain', tint: 0xd4c284, uv: 12 }));
   yield;
 }
 
