@@ -1,7 +1,7 @@
 /** Up under the trusses: the Tuning Room, the Penitents' Stair, the Provost's Court. */
 import type { Shapes } from '../../types';
 import { TUNE } from './tune';
-import { banner, base, beam, boards, boots, cheer, corona, deck, deco, flight, fork, four, furl, hanging, k, lampHung, lid, NOTE, plaster, plate, porches, quilt, row, shade, sheet, shell, spot, stuffing, timber, trunk, turned, type P } from './office';
+import { banner, base, beam, boards, boots, cheer, corona, deck, deco, flight, fork, four, furl, hanging, k, lampHung, lid, marble, NOTE, plaster, plate, porches, quilt, row, shade, sheet, shell, spot, stuffing, timber, trunk, turned, type P } from './office';
 
 /** Every step of the Penitents' Stair: middle and which way it is long. `live` plays them. */
 export const TREADS: { at: P; way: 'x' | 'z' }[] = (() => {
@@ -22,8 +22,9 @@ export const TREADS: { at: P; way: 'x' | 'z' }[] = (() => {
 
 const shapes: Shapes = {
   tuning(m, r) {
-    base(m, r);
-    shell(m, r, { s: row(r, 's', { y: 4, w: 3.4, h: 15, power: 1 }, { from: -8, to: 6 }), w: [{ at: -8, y: 4, w: 3.4, h: 15, power: 1 }] }, { rails: [1.15] });
+    base(m, r, { ...marble, tint: 0x969698, glow: 0.18 });
+    r.mist(0, 0, 0, 33, 25, 33, 0x95a8bf, 0.006);
+    shell(m, r, { s: row(r, 's', { y: 4, w: 3.4, h: 15, power: 1 }, { from: -8, to: 6 }), w: [{ at: -8, y: 4, w: 3.4, h: 15, power: 1 }] }, { rails: [1.15], coat: { ...plaster, tint: 0x687586, glow: 0.17 } });
     lid(m, r);
     porches(m, r);
     four(m, r);
@@ -48,7 +49,17 @@ const shapes: Shapes = {
     m.box(7.4, 0, -12.6, 6, 0.4, 3.4, { ...timber, cell: 2 }, 'b', { ...k.felt });
     r.mark('sleeper', 7.4, 0.4, -12.6, Math.PI / 2);
     r.mark('bed', -4.6, 0, 13, Math.PI);
-    lampHung(m, r, -4.6, 23.4, 12.4, 19.6, { reach: 8, power: 1.2 });
+    // A low quilt above the bed, lit from inside. The only still
+    // place in a room where four wires demand your attention.
+    for (const x of [-8.1, -1.1]) m.bar([x, 3.8, 10.7], [x, 23.4, 10.7], 0.048, deco(timber), 5);
+    for (const x of [-8.1, -1.1]) beam(m, [x, 4, 10.7], [x, 4, 15.4], 0.16, 0.16, deco(timber));
+    const quiltEdge = (j: number, z: number): P => [-8.1 + 7 * j / 20, 4 - 0.93 * Math.sin(Math.PI * j / 20) + 0.055 * Math.sin(j * 2.5), z];
+    for (let i = 0; i < 20; i++) {
+      m.quad(quiltEdge(i, 10.7), quiltEdge(i + 1, 10.7), quiltEdge(i + 1, 15.4), quiltEdge(i, 15.4),
+        deco({ tex: 'greyfelt', tint: 0xffdcaa, glow: 0.61, double: true }));
+      m.bar(quiltEdge(i, 10.7), quiltEdge(i + 1, 10.7), 0.058, deco({ tint: 0xffefc1, glow: 0.8 }), 4);
+    }
+    lampHung(m, r, -4.6, 3.12, 12.4, 0.7, { reach: 8, power: 1.85 });
     m.box(14.4, 0, 3.4, 1.8, 2.6, 2.6, { ...timber, cell: 2 }, 'b');
     r.mark('pocket', 12.6, 14.1, -13.4);
     for (const [cx, cz, yaw] of [[-12.6, 11.6, 0.2], [-11.2, 12.6, 0.7]]) r.mark('crate', cx, 0, cz, yaw);
@@ -61,12 +72,27 @@ const shapes: Shapes = {
     // From each of the four a wire goes up over the wheels and to the board under the landing, where whoever keeps the door can see which it is.
     const wires: [number, number, number][] = [[-6, 5.6, -10.6], [x, 21.6, z], [-9, 0.2, -4], [9.9, 0.6, -13.6]];
     wires.forEach(([X, Y, Z], i) => {
-      const cord = deco({ tint: NOTE[i], glow: 0.3 }),
-        to: P = [5.6 + i * 2.2, 13.8, -9.62],
+      const cord = deco({ tint: 0xffe6c3, glow: 0.85 }),
+        // The camera looks between the first two wires at ha-11.
+        to: P = [4.1 + i * 2.9, 13.8, -9.62],
         up: P = [X, 22.6, Z];
-      if (Y < 21) m.bar([X, Y, Z], up, 0.03, cord, 3);
-      m.bar(up, [to[0], 22.6, to[2]], 0.03, cord, 3);
-      m.bar([to[0], 22.6, to[2]], to, 0.03, cord, 3);
+      // One plumb bob per voice. Its dark centre makes the bright
+      // wire visible against the light from the windows.
+      const metal = deco({ tex: 'bellmetal', tint: 0xb3ac9c, glow: 0.4 });
+      const red = deco({ tex: 'greyfelt', tint: 0xf1282d, glow: 0.88 });
+      const y = [7.1, 5.7, 3.8, 4.6][i];
+      const lineX = i === 1 ? X + 0.4 : X;
+      if (i === 1) {
+        m.bar([X, 1.1, Z], [lineX, 1.1, Z], 0.08, metal, 6);
+        m.bar([lineX, 1.1, Z], up, 0.052, cord, 4);
+      } else m.bar([X, Y, Z], up, 0.065, cord, 4);
+      const px = i === 1 ? lineX - 0.09 : X;
+      turned(m, px, y, Z, [[0, 0.07], [0.92, 0.63], [1.18, 0.68], [2.7, 0.24], [3, 0.06]], 10, metal);
+      turned(m, px, y + 0.87, Z, [[0, 0.66], [0.5, 0.71], [0.95, 0.57]], 10, red, { caps: false });
+      for (const h of [0.68, 2.05]) turned(m, px, y + h, Z, [[0, h < 1 ? 0.55 : 0.48], [0.08, h < 1 ? 0.6 : 0.46]], 10, cord, { caps: false });
+      m.lamp(px, y + 0.1, Z, 0xffe4bd, 9, 1.5);
+      m.bar(up, [to[0], 22.6, to[2]], 0.063, cord, 3);
+      m.bar([to[0], 22.6, to[2]], to, 0.063, cord, 3);
       for (const q of [up, [to[0], 22.6, to[2]] as P]) turned(m, q[0], q[1] - 0.2, q[2], [[0, 0.05], [0.08, 0.17], [0.3, 0.17], [0.38, 0.05]], 6, deco({ tex: 'bellmetal', tint: k.hue.bell }));
       r.mark('light', to[0], 12.7, -9.42);
       // On the floor round each, its colour.
@@ -74,11 +100,11 @@ const shapes: Shapes = {
         const [a, b] = [j, j + 1].map((v) => (v / 20) * 6.2832),
           c = [[-6, -10.6, 4.1], [x, z, 2.4], [-7, -2, 3.4]][i],
           at = (t: number, R: number): P => [c[0] + Math.sin(t) * R, 0.02, c[1] + Math.cos(t) * R];
-        m.quad(at(a, c[2]), at(b, c[2]), at(b, c[2] - 0.34), at(a, c[2] - 0.34), deco({ tex: 'greyfelt', tint: NOTE[i], cell: 99 }));
+        m.quad(at(a, c[2]), at(b, c[2]), at(b, c[2] - 0.34), at(a, c[2] - 0.34), deco({ tex: 'greyfelt', tint: 0xffdf9c, glow: 0.6, cell: 99 }));
       }
     });
-    m.box(8.9, 11.9, -9.62, 9, 1.8, 0.2, { ...timber, cell: 3 });
-    m.box(8.9, 13.7, -9.62, 9.4, 0.2, 0.4, deco(timber));
+    m.box(8.45, 11.9, -9.62, 10.8, 1.8, 0.2, { ...timber, cell: 3 });
+    m.box(8.45, 13.7, -9.62, 11.2, 0.2, 0.4, deco(timber));
     // What the room is for, when it isn't for waiting.
     m.box(-14.3, 0, 0.4, 1.7, 0.7, 8.4, { ...timber, cell: 2 }, 'b');
     for (let i = 0; i < 6; i++) fork(m, -14.3, 0.7, -3 + i * 1.32, 2.9 - i * 0.36, 0, shade(k.hue.bell, 0.9 + (i % 3) * 0.1));

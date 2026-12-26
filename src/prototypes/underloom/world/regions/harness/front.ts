@@ -258,6 +258,34 @@ const shapes: Shapes = {
     beam(m, [-6, 8, 0], [-6, 8, 12], 0.3, 0.4, timber);
     k.sally(m, -6, 7.8, 6, 7.7);
     rail(m, [[-7.8, 0, 4], [-7.8, 0, 8]], false);
+    // The same brass wind rose as the one over the exit, seen through
+    // the southern timbers on turning back. One long saffron storm tie.
+    const brass = deco({ tex: 'bellmetal', tint: 0xffc57c, glow: 0.35, double: true });
+    const tie = deco({ tex: 'greyfelt', tint: 0xff8d05, glow: 0.89, double: true });
+    const rose = (x: number, y: number, z: number, size: number) => {
+      const p = (i: number, r: number, d = 0): P => [x + size * r * Math.sin(i * Math.PI / 16), y + size * r * Math.cos(i * Math.PI / 16), z + d];
+      for (let i = 0; i < 32; i++) {
+        m.bar(p(i, 1), p(i + 1, 1), size * 0.047, brass, 5);
+        if (i % 4) continue;
+        const h = i % 8 ? 0.83 : 1.19;
+        m.tri(p(i - 2, 0.22), p(i, h), [x, y, z + size * 0.2], brass);
+        m.tri(p(i + 2, 0.22), p(i, h), [x, y, z + size * 0.2], tie);
+      }
+      m.bar([x, y, z - 0.2], [x, y, z + size * 0.28], size * 0.19, brass, 10);
+    };
+    rose(9.3, 28.6, -12.98, 1.17);
+    beam(m, [0, 27.8, 11.5], [12, 27.8, 11.5], 0.18, 0.22, deco(timber));
+    rose(4.5, 27.8, 11.26, 3.92);
+    for (const s of [-1, 1]) {
+      const edge = (t: number, w: number): P => [
+        9.3 + s * (3.37 * Math.sin(t * 1.67) + w * (0.11 + t * 0.35)),
+        28.6 - 4.45 * t + Math.sin(t * 6.28) * 0.43 + w * 0.16,
+        -12.79 + 0.16 * Math.sin(16 * t + w) + 0.74 * t ** 6,
+      ];
+      for (let i = 0; i < 20; i++) m.quad(edge(i / 20, -1), edge(i / 20, 1), edge((i + 1) / 20, 1), edge((i + 1) / 20, -1), tie);
+      for (const r of [-1, 1]) m.bar(edge(1, r), [9.3 + s * 3.3, 24.08, -12], 0.04, brass, 4);
+    }
+    m.lamp(9.3, 27, -11.9, 0xffbe60, 9, 1.9);
     // Out of the wind of the one on to the wind of the other.
     ascent(m, r, 6, -6, [0, 8, 16, 24], laced, { north: 7.4 });
     deck(m, -13.4, -13.4, 0.46, 0.4, 24, { open: 'nw' });

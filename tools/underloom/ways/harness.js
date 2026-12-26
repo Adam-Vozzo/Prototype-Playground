@@ -144,6 +144,8 @@ export default {
         return landed || d.fail('missed the stage below the rope');
       },
     ],
+    // Turning straight back at the eaves does not require either climb.
+    'kr-stair>kr-stair': ['kr-stair'],
     '>kr-stair': [
       (d) => d.at.y < 20 ? d.go([[4, 0, 0], ...ascent(6, -6, [0, 8, 16, 24], 1, false, true)]) : true,
       ...ascent(-6, -6, [24, 28.7, 33.4, 38], -1, false, true),
