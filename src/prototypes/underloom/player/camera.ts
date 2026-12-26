@@ -31,6 +31,8 @@ const near_ = {} as Tuned['camera'];
 const sized = (c: Tuned['camera'], k: number) => Object.assign(near_, c, { back: c.back * k, up: c.up * k, side: c.side * k, aimBack: c.aimBack * k, aimSide: c.aimSide * k });
 /** Whatever is this wide fills the picture from inside, or stands before the hero in it. */
 const HULK = 1.1,
+  /** Where it may stand for a talk, off the line between the two. */
+  SEATS = [0.7, -0.7, 0.5, -0.5, 0.95, -0.95, 1.25, -1.25, 1.6, -1.6],
   /** How much further down it looks, to see over one. */
   OVER = [0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84];
 const ROUND = [0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, Math.PI]; // ways to try out of a tight corner
@@ -74,6 +76,7 @@ export function makeCamera(game: Game): Rigging {
     wary: Entity | null = null,
     glance = 0,
     flank = 1, // which shoulder it looks over at a foe or a friend: 1 puts them on the right of the picture
+    aside = 0.7, // how far off the line between the two it stands while they talk
     paired: Entity | null = null,
     lead = 0,
     snug = 1, // how much of the distance a doorway leaves
@@ -179,6 +182,23 @@ export function makeCamera(game: Game): Rigging {
     const off = turnTo(yaw, heading);
     flank = off > 0.12 ? -1 : 1;
     if (room(heading + flank * wide, pitch, back) < back * 0.65 && room(heading - flank * wide, pitch, back) > back * 0.8) flank = -flank;
+  }
+  /** Where to stand for a talk, off the line between the two: where there is room, with nothing in front of whoever is speaking, and near to where it is. */
+  function seat(g: Game, e: Entity, heading: number, back: number) {
+    const face = focusOf(e, new T.Vector3()),
+      belt = e.pos.clone().setY(e.pos.y + e.height * 0.5),
+      from = new T.Vector3(),
+      // Nose to nose it goes further round, so that the hat isn't in front of who is speaking.
+      wide = clamp(1.25 - Math.hypot(e.pos.x - g.player.pos.x, e.pos.z - g.player.pos.z) * 0.4, 0.7, 0.95);
+    let best = wide,
+      top = -9;
+    for (const o of SEATS) {
+      const free = room(heading + o, 0.08, back);
+      behind(heading + o, 0.08, from).multiplyScalar(free).add(pivot);
+      const worth = Math.min(1, free / back) - (g.solids.sight(from, face) ? 0 : 0.7) - (g.solids.sight(from, belt) ? 0 : 0.35) - 0.07 * Math.abs(turnTo(r.yaw, heading + o)) - 0.25 * Math.abs(Math.abs(o) - wide);
+      if (worth > top) (top = worth), (best = o);
+    }
+    return best;
   }
   /**
    * Yaw off the line between two bodies that sets them `APART` on screen, seen from `back` metres behind the first.
@@ -340,10 +360,11 @@ export function makeCamera(game: Game): Rigging {
       } else if (friend) {
         // Over the hero's shoulder at whoever is speaking, low and close.
         const heading = headingOf(q.copy(friend.pos).sub(p.pos));
-        back = 1.9 * size + friend.height * 0.4;
-        if (paired !== friend) chooseSide(r.yaw, heading, 0.7, 0.08, back);
+        // Further off for tall ones right in front of them, or it is all chin and no hat.
+        back = 1.9 * size + friend.height * 0.4 + clamp(friend.height - 1 - Math.hypot(q.x, q.z), 0, 1.2) * 0.5;
+        if (paired !== friend) aside = seat(g, friend, heading, back);
         paired = friend;
-        r.yaw += turnTo(r.yaw, heading + flank * 0.7) * damp(3, dt);
+        r.yaw += turnTo(r.yaw, heading + aside) * damp(3, dt);
         r.pitch += (0.08 - r.pitch) * damp(3, dt);
       } else {
         paired = null;

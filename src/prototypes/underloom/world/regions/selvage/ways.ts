@@ -124,6 +124,14 @@ export function oven(k: Kit, r: ShapeKit) {
   m.box(x + 2, 12.4, 46.6, 1.8, 0.2, 1.7, { ...slab, cell: 9 });
   for (const s of [-0.35, 0.35]) m.lathe(x + 2 + s, 12.6, 46.6, [[0, 0.24], [0.8, 0.18], [0.9, 0.26]], 7, { tex: 'sv-wash', tint: tint.rust, solid: false, cell: 9 });
   r.mark('flue', x + 2, 13.6, 46.6);
+  // On both sides of it, where one could only just have got in: what it burns, up to the hobs' own height and over.
+  for (const s of [-1, 1]) m.at(x + s * 3.55, 0, 45.4, Math.PI, () => {
+    m.box(0, 0, -1, 0.95, 2.3, 2, { ...trim, tint: 0x5a4238, cell: 9 }, 'b');
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 3 - (j % 2); i++) {
+      const [u, v] = [-0.32 + i * 0.32 + (j % 2) * 0.16, 0.17 + j * 0.31];
+      m.poly(Array.from({ length: 6 }, (_, n): P => [u + Math.cos(n * 1.047 + i) * 0.155, v + Math.sin(n * 1.047 + i) * 0.155, 0.02 + ((i * 3 + j) % 4) * 0.03]), { ...trim, cell: 9, solid: false, tint: [0xb08a68, 0xd0aa80, 0xa07a5c][(i + j * 2) % 3] });
+    }
+  });
   k.table(x - 2.6, 0.06, 42.6, 2.2, 1.2, 0.1);
   k.table(x + 2.9, 0.06, 42.2, 1.6, 1, -0.05);
   for (let i = 0; i < 5; i++) m.lathe(x - 3.4 + i * 0.4, 0.86, 42.6 + (i % 2) * 0.3, [[0, 0.16], [0.1, 0.19], [0.2, 0.1]], 7, { tex: 'cloth', double: true, tint: 0xc99a5c, solid: false, cell: 9 }, false);
@@ -161,6 +169,28 @@ export function hatch(k: Kit, r: ShapeKit) {
     m.bar([0, 1.3, 1], [0.35, 1.7, 1], 0.04, { tex: 'iron', tint: tint.iron, solid: false }, 4);
   });
   m.bar([20.7, 1.5, z + 3], [23.3, 3.2, z + 0.4], 0.05, { tex: 'rope', tint: 0x2f86d6, solid: false }, 5);
+  blueLine(k);
+}
+/**
+ * What is left over of the winch's rope, and there is a great deal: from the drum up to the drying house, on hooks under the edge of its gallery and round the corner of it, over the
+ * square to the bobbin, and made fast to the post with the arms. The red line brings one in from the gate. This one takes one out. Nothing else in the town is this blue.
+ */
+const BLUE: [P, number][] = [[[-0.9, 3.72, 11.6], 0], [[0.15, 6.62, 0.1], 0.55], [[5.84, 4.52, -7.66], 0.45], [[5.84, 4.52, -11.4], 0.07], [[5.84, 4.52, -14.4], 0.06], [[5.84, 4.52, -17.6], 0.07], [[5.84, 4.52, -21.16], 0.08], [[11, 4.52, -21.16], 0.12], [[16, 4.52, -21.16], 0.12], [[20.6, 1.62, -14.7], 0.3]];
+function blueLine(k: Kit) {
+  const { m } = k,
+    blue: Coat = { tex: 'rope', tint: 0x3a98f0, glow: 0.9, solid: false, cell: 9 };
+  for (let i = 1; i < BLUE.length; i++) {
+    const [a] = BLUE[i - 1],
+      [b, sag] = BLUE[i];
+    k.cord(a, b, sag, 0.09, blue);
+    // Where it is held: a turn or two of itself.
+    if (i < BLUE.length - 1) m.lathe(b[0], b[1] - 0.14, b[2], [[0, 0.12], [0.06, 0.18], [0.22, 0.18], [0.28, 0.12]], 6, blue);
+    // And from the hooks under the gallery hangs what nobody had a use for, in coils, where one sees it from the street.
+    if (i < 3 || i > 8) continue;
+    m.at(b[0], b[1] - 0.6, b[2] - (i > 6 ? 0.06 : 0), i > 6 ? 0 : Math.PI / 2, () => m.with(new Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0, -0.08), () =>
+      m.lathe(0, 0, 0, [[0, 0.3], [0, 0.46], [0.08, 0.52], [0.16, 0.46], [0.16, 0.3], [0.08, 0.26], [0, 0.3]], 10, { ...blue, tint: i % 2 ? 0x3a98f0 : 0x2b80d8 }, false)));
+  }
+  for (const y of [3.5, 3.6, 3.7]) m.lathe(-0.9, y, 11.6, [[0, 0.12], [0.05, 0.16], [0.1, 0.12]], 7, blue, false);
 }
 
 /** From the goods hoist's cage, along her side to the backs of the market. */
