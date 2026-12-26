@@ -437,10 +437,8 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       if (input.pressed('map') && !busy) {
         // the testing floor is on no map, and what it has instead is a workbench. Nor is a dream.
         const { id } = game.area;
-        if (id !== 'sampler' && id !== 'dream') map.show();
-        else if (id === 'dream');
-        else if (bench.open) bench.close(true);
-        else bench.show();
+        if (id === 'sampler') bench.open ? bench.close(true) : bench.show();
+        else if (id !== 'dream') map.show();
       }
       known.look(dt);
       map.update(dt);
