@@ -59,11 +59,10 @@ export function swept(m: Mason, x: number, y: number, z: number, w: number, d: n
   m.at(x, y, z, yaw, () => {
     m.box(0, 0, 0, w, 0.05, d, { tex: 'plank', tint: 0xb9a690, solid: 'wood', foot: 0 }, 'b');
     // What was swept, along two sides of it.
-    for (const s of [-1, 1])
-      for (let i = 0; i < 5; i++) {
-        const u = ((i + 0.5) / 5 - 0.5) * d;
-        m.box(s * (w / 2 + 0.22), -0.1, u, 0.5, 0.3 + r() * 0.2, d / 5, { ...k.floor, solid: false, cell: 3 }, 'b');
-      }
+    for (const s of [-1, 1]) {
+      const q = r() * 9;
+      k.soft(m, s * (w / 2 + 0.3), 0, 1.3, d + 1, 4, 8, (u, v) => (0.42 + 0.12 * Math.sin(v * 5 + q)) * (1 - u * u) * (1 - v ** 4) - 0.07, { ...k.floor, solid: false });
+    }
   });
   const [a, b, e] = lean;
   m.bar([a, b, e], [a + (x - a) * 0.12, y + 0.3, e + (z - e) * 0.12], 0.035, { ...spoke, solid: false }, 5);
