@@ -189,7 +189,7 @@ const start = async (d) => {
   d.g.bus.emit('hit', { target: c, hit, result: 'clink' });
   return goes(d);
 };
-const up = [start, board([-2.4, 2, 1.4], [-4.4, 3.2, -4], 1.6, (q) => q.y > 47.6 && q.x < -9), [-13.4, 48, -4], [-14, 48, 4]],
+const up = [start, board([-3.2, 2, -1.34], [-3.4, 2.6, -4], 1, (q) => q.y > 47.6 && q.x < -9), [-13.4, 48, -4], [-14, 48, 4]],
   ride = board([-13.2, 48, -4], [-9.2, 47.8, -4], 1, (q) => q.y < 3),
   // On over the top and down the other side; or, if it stands, off the edge.
   down = [async (d) => ((await goes(d)) ? (await ride(d)) && d.to(0, 2, 1) : d.go([[-13, 48, -2.2], [-10.9, 0, -1.9, 'drop']]))];
@@ -214,7 +214,7 @@ const wax = [open('ca-11', [12, 0, 1.3], [14, 1.4, 1.3]), 'ca-11'];
 
 /** The rest of the way to a door on foot. The driver cuts a door's name off the end of a way, so the name alone does not walk there. */
 const on = (id) => (d) => d.walk(id);
-const foot = [(d) => d.find([d.w.here.p(18.5, 22, -7.5)], 'the foot of the stair'), on('ca-2'), 'ca-2'];
+const downStair = (id) => [(d) => d.find([d.w.here.p(18.5, 22, -7.5)], 'the foot of the stair'), on(id), id];
 
 export default {
   'cards.canyon': {
@@ -231,11 +231,14 @@ export default {
     'ca-7>ca-1': [...along(bed), on('ca-1'), 'ca-1'],
   },
   // Down the round stair to its foot: what is under it can't be jumped on.
-  'cards.index': { 'ca-4>ca-2': foot, 'ca-16>ca-2': foot, 'ca-16>ca-3': [foot[0], on('ca-3'), 'ca-3'] },
+  'cards.index': { 'ca-4>ca-2': downStair('ca-2'), 'ca-16>ca-2': downStair('ca-2'), 'ca-16>ca-3': downStair('ca-3') },
   'cards.press': { '>ca-9': [open('ca-9', [-14, 14, -22.7], [-16, 15.4, -22.7]), 'ca-9'] },
+  'cards.yard': {
+    '>ca-notion-tape': [[-8.7, 0, -9.6], [-8.7, 2.32, -12.7], [-10.1, 4.7, -17.35], [-5.86, 7.08, -16.82], [-4.4, 8.6, -13], [2, 9.1, -13]],
+  },
   'cards.stormdoor': {
     // Between the tallest stack and the wall behind it.
-      '>ca-lint-2': [[1, 0, -14.5], (d) => d.reach(d.w.here.p(-3.2, 0, -14.5), '', null, { near: 0.16 }), walls([-3.2, 0, -14.5], 0, 11, [-3, 11, -12]), [-3, 11, -12]],
+    '>ca-lint-2': [[1, 0, -14.5], (d) => d.reach(d.w.here.p(-3.2, 0, -14.5), '', null, { near: 0.16 }), walls([-3.2, 0, -14.5], 0, 11, [-3, 11, -12]), [-3, 11, -12]],
     'ca-15>kr-storm': [(d) => d.at.y > 5 ? d.to(1, 0, -8, 'drop') : true, [2, 0, -8], [2, 0, 3], [0.3, 0, 14]],
   },
   'cards.blanks': {
