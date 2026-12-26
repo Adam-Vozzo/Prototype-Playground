@@ -15,6 +15,7 @@ import url from '../models/Snarl.glb?url';
 import { blobShadow } from '../player/hero/shadow';
 import { Cord, Rope, Wave } from './bits';
 import { clamp, damp, turnTo, type Body, type BossPlan, type Fight } from './fight';
+import { Under } from './under';
 
 /** How much bigger than its model it stands. */
 const S = 1.3,
@@ -63,6 +64,7 @@ async function make(f: Fight): Promise<Body> {
     cords = ties.map(() => new Cord(m, { ...hemp, tint: rust }, 0.17, 17)),
     wave = new Wave(m, { tex: 'twist', tint: 0xb9b48c }),
     shade = blobShadow(game.scene),
+    under = new Under(game),
     mid = new T.Object3D(),
     top = new T.Object3D(),
     tail = new T.Object3D(),
@@ -193,6 +195,17 @@ async function make(f: Fight): Promise<Body> {
       H.copy(f.at).addScaledVector(w, far).setY(f.floor + (stage === 'warn' ? 2.4 : 1.45));
       C.copy(f.at).addScaledVector(w, far * 0.5).setY(f.floor + 1.9);
       rope.along(R, C, H, stage === 'warn' ? 160 : 2600);
+    } else if (busy && id === 'swing') {
+      // Both hands out ahead of it, at whoever it is coming for: they stay in the picture when the rest of it has gone out over the top.
+      w.subVectors(f.aim, stage === 'warn' ? f.at : from).setY(0);
+      if (w.lengthSq() < 0.01) w.copy(fwd);
+      w.normalize();
+      left.set(w.z, 0, -w.x);
+      const on = stage === 'warn' ? 4.4 * p : mix(4.4, 1.9, clamp(k * 3));
+      H.copy(f.at).addScaledVector(w, on).addScaledVector(left, s * mix(1.5, 0.75, p)).y = stage === 'warn' ? f.floor + mix(high - 3.6, 2.5 + 0.25 * Math.sin(time * 7 + i * 2), p) : Math.max(f.floor + 0.5, f.floor + high - 1.7);
+      C.copy(f.at).addScaledVector(w, on * 0.45).addScaledVector(left, s * 1.3).y = f.floor + high - 0.8;
+      rope.along(R, C, H, stage === 'warn' ? 170 : 2000);
+      open = 1.1;
     } else if (busy && id === 'fish') {
       if (!mine) return rest(a, i, dt);
       // A hand comes down out of the dark and feels about for you.
@@ -526,8 +539,25 @@ async function make(f: Fight): Promise<Body> {
         w.set(t.x + Math.sin(time * 0.9 + i) * 0.4, t.y - 5, t.z + Math.cos(time * 0.8 + i) * 0.4);
         cords[i].set(t, h.lerp(w, ease(gone)), (0.5 + 2.6 * slack) * (1 - gone));
       });
+      // What it will come through: a shadow with an edge, from under it to the one it means, and on. It is drawn in as it comes.
+      const swings = id === 'swing' && (stage === 'warn' || stage === 'blow');
+      if (swings) {
+        const blow = stage === 'blow';
+        v.set(f.at.x, f.floor, f.at.z);
+        if (blow) w.subVectors(to, from);
+        else w.subVectors(f.aim, f.at);
+        w.setY(0);
+        if (w.lengthSq() < 0.01) w.copy(fwd);
+        w.normalize();
+        H.copy(f.aim).addScaledVector(w, blow ? 2.6 : 2.6 * p).setY(f.floor);
+        // Past there: only what is under it.
+        if (C.subVectors(H, v).dot(w) < 0.4) H.copy(v).addScaledVector(w, 0.4);
+        under.set(v, mix(1.2, 1.9, p), blow ? 1 : mix(0.15, 0.9, k), H);
+      } else if (id === 'drop' && (stage === 'warn' || stage === 'blow')) under.set(v.set(f.at.x, f.floor, f.at.z), mix(1.2, 2.15, p), stage === 'blow' ? 1 : mix(0.15, 0.9, k));
+      else under.hide();
       // What it will land on.
-      if (phase === 1 && high > 2 && stage !== 'turns') {
+      if (swings) shade.hide();
+      else if (phase === 1 && high > 2 && stage !== 'turns') {
         const near = id === 'drop' && stage === 'warn';
         // Things come out of it as it bunches up, all over the place where it will land.
         if (near && f.rand() < dt * 34) {
@@ -536,7 +566,8 @@ async function make(f: Fight): Promise<Body> {
           game.fx.burst('lint', v.set(f.at.x + Math.sin(r) * d, f.floor + 2.6 + f.rand(), f.at.z + Math.cos(r) * d), { count: 1, color: 0xc9b27a, speed: 0.4 });
         }
         v.set(f.at.x, f.floor + 0.6, f.at.z);
-        shade.update(v, near ? mix(1.3, 2.4, p) : 1.2, game.solids, 0, 1, near ? mix(0.5, 1, p) : 0.4);
+        if (near) shade.hide();
+        else shade.update(v, 1.2, game.solids, 0, 1, 0.4);
       } else shade.hide();
       const ringy = stage === 'blow' && (id === 'bulge' || id === 'pound') ? f.move.danger.find((d) => d.kind === 'ring') : null;
       if (ringy && 'from' in ringy && 'high' in ringy) wave.set(v.copy(f.at).setY(f.floor), mix(ringy.from, ringy.to, k), ringy.high);
@@ -557,6 +588,7 @@ async function make(f: Fight): Promise<Body> {
       for (const c of cords) c.dispose();
       wave.dispose();
       shade.dispose();
+      under.dispose();
       for (const o of [mid, top, tail, grip]) o.removeFromParent();
     },
   };
