@@ -156,18 +156,18 @@ export function gateLeaf(k: Kit, s: number) {
     high = (u: number) => GATE.h + (GATE.top - GATE.h) * Math.sqrt(Math.max(0, 1 - ((long - u) / (GATE.w / 2 + 0.02)) ** 2)) - 0.34,
     at = (u: number, y: number): P => [-s * u, y, 0],
     n = 8;
-  for (const [y, r] of [[0.12, 0.07], [0.5, 0.055], [1.5, 0.05], [3.6, 0.055], [4.6, 0.06]]) m.bar(at(0, y), at(long, y), r, iron, 5);
+  for (const [y, r] of [[0.12, 0.07], [0.34, 0.05], [1.5, 0.05], [3.6, 0.055], [4.6, 0.06]]) m.bar(at(0, y), at(long, y), r, iron, 5);
   m.bar(at(0, 0.05), at(0, high(0.02)), 0.085, iron, 6);
   m.bar(at(long, 0.05), at(long, high(long)), 0.075, iron, 6);
   for (let i = 0; i < 8; i++) m.bar(at((long * i) / 8, high((long * i) / 8)), at((long * (i + 1)) / 8, high((long * (i + 1)) / 8)), 0.075, iron, 5);
   for (let i = 1; i < n; i++) {
     if (s > 0 && i === 3) continue; // one bar short: Hob can fit an arm through and water the pots outside
-    m.bar(at((long * i) / n, 0.5), at((long * i) / n, high((long * i) / n)), 0.035, iron, 4);
+    m.bar(at((long * i) / n, 0.34), at((long * i) / n, high((long * i) / n)), 0.035, iron, 4);
   }
   // Sheet iron at the foot, a band of lace over one's head, and scrolls: the way between is for looking through.
-  m.quad(at(s < 0 ? 0 : long, 0.15), at(s < 0 ? long : 0, 0.15), at(s < 0 ? long : 0, 0.5), at(s < 0 ? 0 : long, 0.5), { ...iron, double: true });
+  m.quad(at(s < 0 ? 0 : long, 0.15), at(s < 0 ? long : 0, 0.15), at(s < 0 ? long : 0, 0.34), at(s < 0 ? 0 : long, 0.34), { ...iron, double: true });
   m.quad(at(s < 0 ? 0 : long, 3.6), at(s < 0 ? long : 0, 3.6), at(s < 0 ? long : 0, 4.6), at(s < 0 ? 0 : long, 4.6), { tex: 'lace', tint: 0x3c362f, solid: false, double: true }, [[0, 0.5], [2, 0.5], [2, 1], [0, 1]]);
-  for (const [u, y, r, t] of [[0.75, 1, 0.34, 1.4], [2.05, 1, 0.34, -1.4], [0.8, 5.5, 0.46, 1.4], [1.9, 5.7, 0.62, -1.5], [2.15, 6.85, 0.36, 1.3], [0.62, 2.3, 0.3, 1.2], [2.2, 2.3, 0.3, -1.2]]) curl(k, -s * u, y, 0.05, r, t > 0 ? 0 : Math.PI, s * t, 0.045);
+  for (const [u, y, r, t] of [[0.8, 5.5, 0.46, 1.4], [1.9, 5.7, 0.62, -1.5], [2.15, 6.85, 0.36, 1.3], [0.62, 2.3, 0.3, 1.2], [2.2, 2.3, 0.3, -1.2]]) curl(k, -s * u, y, 0.05, r, t > 0 ? 0 : Math.PI, s * t, 0.045);
   for (const y of [0.9, 4.6]) m.box(-s * 0.1, y - 0.12, 0, 0.5, 0.24, 0.12, { ...iron, tint: 0x8a7358 });
   m.clip((-s * long) / 2, 0, 0, long, GATE.top - 0.6, 0.16, 'grate');
 }

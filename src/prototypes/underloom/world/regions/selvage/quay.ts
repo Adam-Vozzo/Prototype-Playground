@@ -18,10 +18,10 @@ const board: Coat = { tex: 'plank', tint: tint.board, solid: 'wood', cell: 2.8, 
   /** Where the town's box ends: there the boards go on, up to the cage and round it (creel/west.ts). */
   EDGE = -24,
   /** The flight: from and to along x, where its foot is, how many steps and how deep. */
-  FLIGHT = { x0: -5.2, x1: 5.4, z: -34, n: 10, run: 0.42 },
+  FLIGHT = { x0: -1.5, x1: 5.4, z: -34, n: 10, run: 0.42 },
   HEAD = FLIGHT.z - FLIGHT.n * FLIGHT.run,
   /** The wharf's two edges, west to east: towards the town, and along the pit. */
-  near: At[] = [[EDGE, -35.6], [-20.6, -34.5], [-17, -33.7], [-11, -35.2], [FLIGHT.x0, HEAD + 0.3]],
+  near: At[] = [[EDGE, -35.6], [-20.6, -34.5], [-17, -33.7], [-11, -35.2], [-5.2, -36.4], [FLIGHT.x0, HEAD + 0.3]],
   pit: At[] = [[EDGE, -43.8], [-21, -45.4], [-17, -47], [-13, -47.4], [1, -47.4], [3.2, -46.7], [FLIGHT.x1, -45]];
 const on = (line: At[], x: number) => {
   for (let i = 1; i < line.length; i++) if (x <= line[i][0]) return line[i - 1][1] + ((x - line[i - 1][0]) / (line[i][0] - line[i - 1][0])) * (line[i][1] - line[i - 1][1]);
@@ -71,7 +71,7 @@ export function quay(k: Kit) {
 function wharf(k: Kit) {
   const { m } = k,
     cuts: number[] = [];
-  for (const [a, b, n] of [[EDGE, -17, 4], [-17, -11, 3], [-11, FLIGHT.x0, 3], [FLIGHT.x0, FLIGHT.x1, 6]]) for (let i = 0; i < n; i++) cuts.push(a + ((b - a) * i) / n);
+  for (const [a, b, n] of [[EDGE, -17, 4], [-17, -11, 3], [-11, -5.2, 3], [-5.2, FLIGHT.x0, 2], [FLIGHT.x0, FLIGHT.x1, 3]]) for (let i = 0; i < n; i++) cuts.push(a + ((b - a) * i) / n);
   cuts.push(FLIGHT.x1);
   const wall: Coat = { tex: 'stone', tint: 0xa08a70, solid: 'stone', cell: 3, foot: 0.45 },
     pale: Coat = { ...trim, tint: 0xd0bc94, cell: 9 };
@@ -92,17 +92,25 @@ function wharf(k: Kit) {
   }
   const east = FLIGHT.x1;
   m.quad([east, -0.02, HEAD], [east, -0.02, on(pit, east)], [east, UP, on(pit, east)], [east, UP, HEAD], wall);
-  k.rail([...near.slice(0, 4), [FLIGHT.x0 - 0.3, HEAD + 0.4] as At].map(([x, z]): P => [x, UP, z - 0.12]), 0.95, 'rope');
+  k.rail([...near.slice(0, -1), [FLIGHT.x0 - 0.3, HEAD + 0.4] as At].map(([x, z]): P => [x, UP, z - 0.12]), 0.95, 'rope');
   k.rail(pit.map(([x, z]): P => [x, UP, z + 0.16]), 1);
   k.rail([[east - 0.12, UP, HEAD - 0.3], [east - 0.12, UP, -45]], 0.95);
 }
 
-/** Up from the gate: ten steps as broad as the street, hollow in the middle, between two walls that go up with them, with lamps. */
+/** Up from the gate: ten steps a little broader than its arch, between two walls that go up with them, and on those the lamps, so that from the street one sees two rows of them climb. */
 function flight(k: Kit) {
   const { m } = k,
     { x0, x1, z, n, run } = FLIGHT,
     rise = UP / n;
-  m.at((x0 + x1) / 2, 0, z, Math.PI, () => k.steps(0, 0, 0, x1 - x0, n, rise, run, { ...stone, tint: 0xa8957a }));
+  // Dark in front and pale where feet come down: they are what the rest is measured by, and have to be counted from the other side of the leaves.
+  for (let i = 0; i < n; i++) {
+    const [y, b] = [i * rise, z - i * run],
+      wear = [0xbca888, 0xb09c7e, 0xc4b090][(i * 5) % 3];
+    m.quad([x0, y, b], [x1, y, b], [x1, y + rise, b], [x0, y + rise, b], { ...stone, tint: 0x84705a, foot: 0.3 });
+    m.quad([x0, y + rise - 0.06, b + 0.012], [x1, y + rise - 0.06, b + 0.012], [x1, y + rise + 0.008, b + 0.012], [x0, y + rise + 0.008, b + 0.012], { ...stone, tint: 0xf4e4bc, solid: false, cell: 9 });
+    m.quad([x0, y + rise, b], [x1, y + rise, b], [x1, y + rise, b - run], [x0, y + rise, b - run], { ...stone, tint: wear });
+    m.quad([x0, y + rise + 0.008, b + 0.01], [x1, y + rise + 0.008, b + 0.01], [x1, y + rise + 0.008, b - 0.1], [x0, y + rise + 0.008, b - 0.1], { ...stone, tint: 0xf0dfb8, solid: false, cell: 9 });
+  }
   for (const s of [-1, 1]) {
     const x = s < 0 ? x0 - 0.28 : x1 + 0.28;
     for (let i = 0; i < 3; i++) {
@@ -111,31 +119,41 @@ function flight(k: Kit) {
         b = a - (n * run + 0.2) / 3;
       m.box(x, 0, (a + b) / 2, 0.56, y, a - b, { ...stone, tint: 0xb09c80 }, 'b');
       m.box(x, y, (a + b) / 2, 0.7, 0.12, a - b + 0.1, { ...stone, tint: 0xd0bd9a, cell: 9 }, 'b');
-      if (i !== 1) k.lampPost(x, y + 0.12, (a + b) / 2, s < 0 ? Math.PI / 2 : -Math.PI / 2, { h: 2.1, radius: 9, power: 1.35 });
-      else k.lantern(x, y + 0.95, (a + b) / 2, { drop: 0.02, radius: 6, power: 0.8, size: 0.9 });
+      // A short iron with its lamp held out over the steps.
+      const c = (a + b) / 2;
+      k.beam([x, y + 0.1, c], [x, y + 2, c], 0.1, 0.1, iron, 'b');
+      k.beam([x, y + 1.94, c], [x - s * 0.42, y + 2.08, c], 0.07, 0.07, iron, 'tb');
+      k.lantern(x - s * 0.4, y + 2.06, c, { drop: 0.08, radius: 8, power: 1.25, size: 1.15 });
     }
   }
 }
 
-/** What the wheel hangs in: four legs as thick as a person is long, two along the pit and two right across the wharf, a keeper's hut up by the axle, lamps. */
+/** What the wheel hangs in: three legs as thick as a person is long, one by the pit and two right across the wharf, a keeper's hut up by the axle, lamps. Towards the hoist there is none, so that whoever steps off has the wheel before them. */
 function timbers(k: Kit) {
   const { m } = k,
     { x, y } = WHEEL,
     z = -46.9,
     foot = (fx: number, fz: number) => m.box(fx, UP, fz, 1.5, 0.5, 1.5, { ...stone, cell: 9 }, 'b');
   for (const s of [-1, 1]) {
-    k.beam([x + s * 6.6, UP, z + 0.4], [x + s * 0.7, y + 0.6, z], 0.85, 0.8, great);
-    foot(x + s * 6.6, z + 0.6);
+    if (s > 0) {
+      k.beam([x + 6.6, UP, z + 0.4], [x + 0.7, y + 0.6, z], 0.85, 0.8, great);
+      foot(x + 6.6, z + 0.6);
+    }
     // Across: one goes under these.
-    const fx = x + s * 4.4,
-      fz = s < 0 ? -37.2 : -39.4;
+    const fx = x + (s < 0 ? -5.4 : 4.4),
+      fz = s < 0 ? -35.6 : -39.4;
     k.beam([fx, UP, fz], [x + s * 0.9, y - 0.9, z + 0.5], 0.75, 0.7, great);
     foot(fx, fz);
     for (const h of [0.4, 0.62]) m.box(...mix([fx, UP, fz], [x + s * 0.9, y - 0.9, z + 0.5], h), 0.9, 0.3, 0.95, { ...iron, tint: 0x6a5e54 });
   }
   // Tied together at two heights, and braced.
-  for (const [h, w] of [[7.2, 5.1], [11.6, 3.5]]) k.beam([x - w, UP + h - 2, z + 0.25], [x + w, UP + h - 2, z + 0.25], 0.5, 0.5, great);
-  for (const s of [-1, 1]) k.beam([x + s * 4.9, UP + 5.2, z + 0.5], [x + s * -3.2, UP + 9.6, z + 0.5], 0.3, 0.3, great, 'tb');
+  const leg = (h: number): P[] => [mix([x - 5.4, UP, -35.6], [x - 0.9, y - 0.9, z + 0.5], h), mix([x + 4.4, UP, -39.4], [x + 0.9, y - 0.9, z + 0.5], h), mix([x + 6.6, UP, z + 0.4], [x + 0.7, y + 0.6, z], h)];
+  for (const h of [0.42, 0.68]) {
+    const [a, b, c] = leg(h);
+    k.beam(a, b, 0.42, 0.42, great);
+    k.beam(b, c, 0.42, 0.42, great);
+  }
+  k.beam(leg(0.44)[1], leg(0.67)[2], 0.26, 0.26, great, 'tb');
   // The bearing.
   m.box(x, y - 1, z, 2.6, 0.7, 1.3, great);
   m.box(x, y - 0.3, z, 1.9, 1.5, 1, { ...iron, tint: 0x8a7a68, solid: 'metal' });

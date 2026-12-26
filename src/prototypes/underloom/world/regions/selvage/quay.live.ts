@@ -3,6 +3,8 @@ import * as T from 'three';
 import type { Coat, P } from '../../../areas/mason';
 import type { Kit } from '../../../areas/selvage/kit';
 import { air } from '../../../look/air';
+import { lampShape } from '../../../areas/selvage/kit';
+import { Glows } from '../../../look/glow';
 import type { Room } from '../../types';
 import { WHARF } from '../../../areas/selvage/hull';
 import { hook, line, LINE, WHEEL } from './quay';
@@ -15,55 +17,80 @@ const HOOKS = 6,
   TAU = 2 * Math.PI;
 
 /**
- * Two rims as broad as a door, eight pairs of spokes that were roof beams, and between the rims a cradle for a cartload every two metres. It goes round
- * its own z. Three parts, because the red is lit a little from within: it has to come through the haze from the other end of the street.
+ * It goes round its own z, and its two rims are not of a size: the one towards the town is a stride larger, so that from the street one looks past
+ * its thickness into the dark of the cradles and on to the other. Four parts: the red, the timber, the lamps' irons, and the shadow it throws on the wall.
  */
 function works(r: Room, k: Kit): { turn(a: number): void; seen(away: number): void } {
   const { m } = r,
     R = WHEEL.r,
-    n = 32,
+    n = 40,
+    CRADLES = 28,
+    /** Each rim: its outer edge, how broad, from z to z. */
+    rim: [number, number, number, number][] = [[R, 1.3, 0.75, 1.55], [R - 1.75, 1.05, -1.35, -0.8]],
     at = (a: number, q: number, z: number): P => [Math.sin(a) * q, -Math.cos(a) * q, z],
-    red = [0xb82c18, 0xa42414, 0xc43420, 0xb02a18, 0x963422],
+    red = [0xb42c1a, 0x9c2114, 0xc23a22, 0xa62818, 0x842014],
     plank = (tint: number, glow = 0): Coat => ({ tex: 'plank', tint, solid: false, cell: 9, uv: 3, glow }),
     put = (build: () => void) => m.place(m.part(build), WHEEL.x, WHEEL.y, WHEEL.z),
-    /** A band of boards round it: from q0 out to q1, from z0 to z1. Inside, outside and both faces. */
-    band = (q0: number, q1: number, z0: number, z1: number, tint: (i: number) => number) => {
+    /** A band of boards round it, from q0 out to q1 and from z0 to z1: red to look at, tarred where the thread runs. */
+    band = (q0: number, q1: number, z0: number, z1: number, tint: (i: number) => number, back = false) => {
       for (let i = 0; i < n; i++) {
         const [a, b] = [(i / n) * TAU, ((i + 1) / n) * TAU],
-          c: Coat = { ...plank(tint(i), 0.7), uv: 2.4 };
+          c: Coat = { ...plank(tint(i), 0.22), uv: 2.2 },
+          tar: Coat = { ...c, tint: 0x3c1512 };
         m.quad(at(a, q1, z1), at(b, q1, z1), at(b, q0, z1), at(a, q0, z1), c);
-        m.quad(at(b, q1, z0), at(a, q1, z0), at(a, q0, z0), at(b, q0, z0), c);
+        if (back) m.quad(at(b, q1, z0), at(a, q1, z0), at(a, q0, z0), at(b, q0, z0), c);
         m.quad(at(a, q1, z0), at(b, q1, z0), at(b, q1, z1), at(a, q1, z1), c);
-        m.quad(at(b, q0, z0), at(a, q0, z0), at(a, q0, z1), at(b, q0, z1), c);
+        m.quad(at(b, q0, z0), at(a, q0, z0), at(a, q0, z1), at(b, q0, z1), tar);
       }
     };
   const rims = put(() => {
-    for (const s of [-1, 1]) {
-      const [z0, z1] = s < 0 ? [-1.3, -0.95] : [0.95, 1.3];
-      // Painted when it was built, and again where it was mended, so no two boards are of an age.
-      band(R - 0.85, R, z0, z1, (i) => red[(i * 7) % 5]);
-      band(R - 1.75, R - 0.9, z0 + 0.04, z1 - 0.04, (i) => red[(i * 3 + 2) % 5]);
-      band(R * 0.52, R * 0.52 + 0.6, z0 + 0.06, z1 - 0.06, (i) => red[(i * 5 + 1) % 5]);
-    }
+    rim.forEach(([q, w, z0, z1], j) => {
+      // Painted when it was built, and again where it was mended, so no two boards are of an age. Along both edges it is worn to the wood.
+      band(q - w, q, z0, z1, (i) => red[(i * 7 + j * 2) % 5]);
+      for (let i = 0; i < n; i++)
+        for (const [e, o] of [[q, -0.09], [q - w, 0.07]]) {
+          if ((i * 5 + j) % 7 === 0) continue;
+          const [a, b] = [((i + 0.06) / n) * TAU, ((i + 0.5 + ((i * 3) % 5) * 0.1) / n) * TAU];
+          m.quad(at(a, e, z1 + 0.012), at(b, e, z1 + 0.012), at(b, e + o, z1 + 0.012), at(a, e + o * 0.4, z1 + 0.012), { ...plank(0xc08a62, 0.1), double: true });
+        }
+    });
+    band(R * 0.5, R * 0.5 + 0.55, 0.85, 1.25, (i) => red[(i * 5 + 1) % 5], true);
   });
+  const irons: Coat = { tex: 'iron', tint: 0x5c5250, solid: false, cell: 9 };
   const frame = put(() => {
-    const oak = plank(0x54403a);
-    for (let i = 0; i < 8; i++)
-      for (const s of [-1, 1]) {
-        const a = ((i + 0.25) / 8) * TAU;
-        k.beam(at(a, 1.2, s * 1.12), at(a, R - 0.5, s * 1.12), 0.62, 0.4, { ...oak, tint: i % 3 ? 0x5e4840 : 0x6a5044 }, 'tb');
+    const oak = plank(0x4c3a36);
+    for (let i = 0; i < 8; i++) {
+      const a = ((i + 0.25) / 8) * TAU;
+      rim.forEach(([q, w], j) => {
+        if (j && i % 2) return;
+        const z = j ? -1.05 : 1.05;
+        k.beam(at(a, 1.2, z), at(a, q - w / 2, z), 0.62, 0.4, { ...oak, tint: i % 3 ? 0x5e4840 : 0x6a5044 }, 'tb');
         // Struts from the inner ring to the outer one, a pair to each spoke.
-        for (const t of [-1, 1]) k.beam(at(a, R * 0.55, s * 1.12), at(a + (t * TAU) / 21, R - 1.6, s * 1.12), 0.3, 0.26, oak, 'tb');
+        if (!j) for (const t of [-1, 1]) k.beam(at(a, R * 0.53, z), at(a + (t * TAU) / 21, q - w, z), 0.3, 0.26, oak, 'tb');
+      });
+    }
+    for (let i = 0; i < 16; i++) k.beam(at(((i + 0.5) / 16) * TAU, R * 0.53, -1.05), at(((i + 0.5) / 16) * TAU, R * 0.53, 1.05), 0.26, 0.26, oak, 'tb');
+    // Where two boards meet, a strap of iron over the joint and round its edge, with a bolt at each end as big as a fist.
+    rim.forEach(([q, w, , z1], j) => {
+      for (let i = 0; i < n; i += j + 1) {
+        const a = (i / n) * TAU,
+          half = 0.11;
+        m.with(new T.Matrix4().makeRotationZ(a), () => {
+          m.box(0, -q - 0.03, z1 + 0.02, half * 2, w + 0.06, 0.05, irons, 'n');
+          if (!j) for (const y of [-q + 0.2, -q + w - 0.32]) m.with(new T.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, y + 0.06, z1 + 0.04), () => m.lathe(0, 0, 0, [[0, 0.13], [0.06, 0.12], [0.1, 0.04]], 6, { ...irons, tint: 0x8a7a70 }));
+        });
       }
-    for (let i = 0; i < 16; i++) k.beam(at(((i + 0.5) / 16) * TAU, R * 0.55, -1.1), at(((i + 0.5) / 16) * TAU, R * 0.55, 1.1), 0.26, 0.26, oak, 'tb');
-    // Cradles: a floor, a back and a front, open to the outside.
-    for (let i = 0; i < 28; i++) {
-      const a = (i / 28) * TAU,
-        b = a + 0.075,
-        c: Coat = { ...plank([0x8a5a40, 0x7a4e3a, 0x9a6a4a][i % 3]), double: true };
-      m.quad(at(a, R - 1.7, -0.96), at(a, R - 1.7, 0.96), at(b, R - 1.7, 0.96), at(b, R - 1.7, -0.96), c);
-      m.quad(at(a, R - 1.7, -0.96), at(a, R - 1.7, 0.96), at(a - 0.05, R + 1.1, 0.96), at(a - 0.05, R + 1.1, -0.96), c);
-      m.quad(at(b, R - 1.7, -0.96), at(b, R - 1.7, 0.96), at(b + 0.01, R - 0.6, 0.96), at(b + 0.01, R - 0.6, -0.96), c);
+    });
+    // Cradles between the two, as long as a cart: a floor that leans, and a wall on each side that stands out past the rim and takes the weight.
+    const [[q0, w0, z0], [q1, w1, , z1]] = rim;
+    for (let i = 0; i < CRADLES; i++) {
+      const a = (i / CRADLES) * TAU,
+        b = a + TAU / CRADLES - 0.1,
+        c: Coat = { ...plank([0x7a5040, 0x6a4438, 0x86604a][i % 3]), double: true },
+        dark: Coat = { ...c, tint: 0x33262a };
+      m.quad(at(a, q0 - w0 - 0.25, z0), at(b, q0 - w0 - 0.25, z0), at(b, q1 - w1 + 0.1, z1), at(a, q1 - w1 + 0.1, z1), dark);
+      m.quad(at(a, q0 - w0 - 0.5, z0), at(a, q1 - w1, z1), at(a - 0.03, R - 0.1, z1), at(a - 0.03, R + 0.95, z0), c);
+      m.quad(at(a - 0.03, R - 0.02, 1.5), at(a - 0.03, R - 0.02, -0.7), at(a - 0.05, R + 1.05, -0.7), at(a - 0.05, R + 1.05, 1.5), { ...c, tint: 0x9a6c50 });
     }
     m.with(new T.Matrix4().makeRotationX(Math.PI / 2), () => {
       m.lathe(0, -1.5, 0, [[0, 1.5], [0.3, 1.9], [2.7, 1.9], [3, 1.5]], 12, plank(0x8c6448));
@@ -71,20 +98,57 @@ function works(r: Room, k: Kit): { turn(a: number): void; seen(away: number): vo
       for (const y of [-1.35, 1.05]) m.lathe(0, y, 0, [[0, 1.96], [0.3, 1.96]], 12, { ...plank(0x7a6e62), tex: 'iron' }, false);
     });
   });
-  const all = [rims, frame];
+  // Its shadow on the drawers behind.
+  const dark: Coat = { tex: 'iron', solid: false, double: true, cell: 9 },
+    veil = new T.MeshBasicMaterial({ color: 0x08050c, side: T.DoubleSide, transparent: true, depthWrite: false, fog: false }),
+    shadow = put(() => {
+      for (let i = 0; i < n; i++) {
+        const [a, b] = [(i / n) * TAU, ((i + 1) / n) * TAU];
+        m.quad(at(a, R + 0.2, 0), at(b, R + 0.2, 0), at(b, R - 2.9, 0), at(a, R - 2.9, 0), dark);
+      }
+      for (let i = 0; i < 8; i++) k.beam(at(((i + 0.25) / 8) * TAU, 1, 0), at(((i + 0.25) / 8) * TAU, R - 2.8, 0), 1.1, 0.02, dark, 'tb');
+    });
+  shadow.node.position.add(new T.Vector3(1.5, -1.9, -1.45));
+  shadow.node.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return;
+    o.material = veil;
+    o.renderOrder = 1;
+  });
+  for (const x of shadow.skin.materials.splice(0)) x.dispose();
+  // Four lamps ride on it, each on its iron. They hang as lamps do, whichever way up the wheel is. One is always near the bottom, and while it stands that one is where the arch shows it.
+  const lamps = Array.from({ length: LAMPS }, () => put(() => {
+      m.bar([0, 0, -0.35], [0, 0, 0.2], 0.05, irons, 4);
+      lampShape(m, 0.3, 1.7);
+    })),
+    lights = new Glows(),
+    where = (i: number, a: number) => at(1.02 + (i / LAMPS) * TAU + a, R - 0.65, 1.95);
+  for (let i = 0; i < LAMPS; i++) lights.add(r.p(0, 0, 0), 0xffb45e, 5.2, 0.9, 0.05);
+  lights.show(m.group);
+  const spot = lights.mesh.geometry.getAttribute('aAt') as T.InstancedBufferAttribute;
+  // Distance turns a thing the colour of the air here, and the air is a pale violet: red came out pink. So this has an air of its own, of the same depth, with less light in it.
+  const lend = (part: ReturnType<typeof put>, tone: [number, number, number]) => {
+    const own = { value: new T.Vector4(...tone, 0) };
+    for (const x of part.skin.materials) x.uniforms.uHaze = own;
+    return own.value;
+  };
+  const airs = [lend(rims, [0.2, 0.022, 0.026]), lend(frame, [0.12, 0.075, 0.1])];
   return {
-    turn: (a) => all.forEach((p) => (p.node.rotation.z = a)),
-    // The haze lays its own grey over a colour, so the further off, the more red there is in this one, and the less green and blue: less than none, to come out red.
+    turn(a) {
+      for (const p of [rims, frame, shadow]) p.node.rotation.z = a;
+      lamps.forEach((l, i) => {
+        l.node.position.copy(r.p(WHEEL.x, WHEEL.y, WHEEL.z)).add(new T.Vector3(...where(i, a)));
+        const { x, y, z } = l.node.position;
+        spot.setXYZ(i, x, y - 0.95, z);
+      });
+      spot.needsUpdate = true;
+    },
     seen(away) {
-      const f = Math.min(1, Math.max(0, (away - 12) / 26)),
-        // How much of that grey there is by here (look/air.ts, `airy`), and two thirds of it taken off again.
-        g = 1 - Math.exp(-(((Math.max(0, away - 9 - WHEEL.r / 2) * 1.1) / 92) ** 1.3)),
-        off = (0.66 * g) / (1 - g),
-        h = air.uHaze.value;
-      rims.skin.uniforms.uTint.value.setRGB(1 + 0.9 * f, 1 - f - (off * h.y) / 0.034, 1 - f - (off * h.z) / 0.01);
+      for (const h of airs) h.w = air.uHaze.value.w;
+      veil.opacity = 0.62 * Math.exp(-(((away * 1.1) / 92) ** 1.3));
     },
   };
 }
+const LAMPS = 4;
 
 export function ropeway(r: Room, k: Kit): (dt: number) => void {
   const { m, game } = r,
