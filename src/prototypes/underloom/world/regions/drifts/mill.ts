@@ -55,6 +55,14 @@ export const swell = (r: Kit) => {
   };
 };
 
+/** The floor goes on under the walls, as far as the room's invisible sides (world/hull.ts): nobody slips down between the two. */
+export function skirt(m: Mason, r: Kit) {
+  for (const s of [-1, 1]) {
+    m.clip(s * (r.w / 2 - 0.72), -0.42, 0, 0.56, 0.4, r.d - 0.9);
+    m.clip(0, -0.42, s * (r.d / 2 - 0.72), r.w - 0.9, 0.4, 0.56);
+  }
+}
+
 /* ---------- wind, cold and warmth ---------- */
 /** Somewhere to get warm: animals come to it, and thread softens. */
 export const warmth = (m: Mason, x: number, y: number, z: number, size = 5) => m.zone('trigger', x, y, z, size, 2.6, size, { id: 'warm' });
@@ -122,6 +130,8 @@ export interface LandOptions {
   late?: [number, number][];
   /** Where it lies thinner than this, the floor shows. */
   bare?: number;
+  /** The hill it is part of, where it dips under another sheet: it takes the light as that does. Default itself. */
+  hill?: Ground;
 }
 /** One sheet of lint. A quad a cell, folded along its shorter diagonal. Gives back how high it really lies, between its corners too. */
 export function land(m: Mason, r: Kit, y: Ground, o: LandOptions = {}): Ground {
@@ -141,7 +151,13 @@ export function land(m: Mason, r: Kit, y: Ground, o: LandOptions = {}): Ground {
     uv = (p: P, size: number): [number, number] => [p[0] / size, -p[2] / size];
   // Every corner faces the way the hill does there, or a drift looks like crumpled paper.
   const face = rows.map((row, j) =>
-    row.map((_, i): P => {
+    row.map((at, i): P => {
+      if (o.hill) {
+        const x = (o.hill(at[0] - 1, at[2]) - o.hill(at[0] + 1, at[2])) / 2,
+          z = (o.hill(at[0], at[2] - 1) - o.hill(at[0], at[2] + 1)) / 2,
+          l = Math.hypot(x, 1, z);
+        return [x / l, 1 / l, z / l];
+      }
       const [w, e] = [row[Math.max(0, i - 1)], row[Math.min(nx, i + 1)]],
         [n, f] = [rows[Math.max(0, j - 1)][i], rows[Math.min(nz, j + 1)][i]],
         x = -(e[1] - w[1]) / (e[0] - w[0]),

@@ -4,10 +4,11 @@ import { bosses, boss } from '../../../bosses/index';
 import type { Entity } from '../../../game/types';
 import { Glows } from '../../../look/glow';
 import { person, scene } from '../../../story/index';
-import { turned } from '../../kits/line';
+import { tube, turned } from '../../kits/line';
 import type { Lives, Room } from '../../types';
 import { lintWall } from '../thrums/lintwall';
 import { weather } from './air';
+import { dark } from './mill';
 import { fanning, handle, herding, lid, roving, sixth, spots, torn, turning } from './moving';
 
 /** The planned things that need nothing but to stand where their mark is. */
@@ -55,7 +56,7 @@ const cards: Record<string, Card[]> = {
   pickerhall: [['dr-lagging', [-6, 2.4, -0.2], 'Cork', 'TO THE ROOF', 'Nailed on all round so that nothing should ever strike a spark off the iron. There are small holes in it, in pairs, going up.', 1.4]],
   blowroom: [['dr-rolls', [-10, 1.6, 19], 'Rolls', 'NOT COLLECTED', 'It has combed three walls so far, and made them up into rolls. There is a label on each, with the weight. Nobody has asked for them.', 1.6]],
   belt: [['dr-hub', [-3, 9.8, 4.9], 'The Drive Wheel', 'LOOSE', 'The shaft goes round and the wheel does not. There was something through the hub once, about as thick as a finger.', 1.6]],
-  sortingloft: [['dr-shoes', [11, 0.6, 0], 'Shoes', 'ONE OF EACH', 'By size, and dusted. Somebody is quite sure that the others are on their way.', 1.6]],
+  sortingloft: [['dr-shoes', [11, 0.6, 0], 'Shoes', 'ONE OF EACH', 'By size, and dusted. Somebody is quite sure that the others are on their way.', 1.6], ['dr-buttons', [3.3, 0.6, 5.2], 'A Row of Buttons', 'ONE OUT', 'They go down by size, once and a half round. The seventh has been taken, and its place has been dusted since.', 1.6]],
   vent: [['dr-washing', [-8.4, 23.6, 8], 'Washing', "NOBODY'S", 'Small gloves, large gloves, and something for one ear. Whoever sits here has the manners not to notice which is whose.', 1.6]],
 };
 const lives: Lives = {
@@ -131,8 +132,16 @@ const lives: Lives = {
       { game } = r,
       at = r.mark('lid').at,
       ring = r.prop('ring', at.clone().setY(at.y + 4.6), { drop: 0.6 });
+    // With the lid down the chain hangs free, all the way from the ring to the boilers: one goes up it, or down, by one's hands.
+    let free = false;
     r.every(() => {
       if (game.player.line?.target === ring && game.player.line.taut > 0.3) flap.drop();
+      if (free || !flap.open) return;
+      free = true;
+      const y = at.y - r.plan.at![1];
+      r.m.hold([0, 1.1, 0], [0, y + 4.3, 0], 'pole');
+      const links = r.m.part(() => tube(r.m, [[0, 0, 0], [0, 4.9, 0]], 0.05, { ...dark, solid: false }, { n: 4 }));
+      r.m.place(links, 0, y - 0.45, 0);
     });
     const shut = () => !r.get('lid');
     // Its other end, for whoever comes up from the boilers; and the weight, for whoever got up to it by the wall.
