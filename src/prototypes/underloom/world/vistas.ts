@@ -29,7 +29,7 @@ export function* sketch(atlas: Atlas): Generator<void, { brush: Brush; ids: Map<
     };
   yield* land(brush);
   const from = brush.index.n;
-  yield* loom(brush);
+  yield* loom(brush, of);
   const to = brush.index.n;
   yield* town(brush, of);
   yield* regions(brush, atlas, of);

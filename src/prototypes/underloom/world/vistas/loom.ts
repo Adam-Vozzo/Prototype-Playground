@@ -85,7 +85,7 @@ function member(b: Brush, m: Member) {
   }
 }
 
-export function* loom(b: Brush): Generator<void> {
+export function* loom(b: Brush, of: (id: string) => number): Generator<void> {
   for (const m of members) {
     if (m.id === 'roll') continue;
     member(b, m);
@@ -105,7 +105,7 @@ export function* loom(b: Brush): Generator<void> {
   yield;
   yield* great(b);
   yield* threads(b);
-  yield* reed(b);
+  yield* reed(b, of);
   yield* roll(b);
 }
 
@@ -163,20 +163,43 @@ function* threads(b: Brush) {
 }
 
 /** The comb on its two arms. */
-function* reed(b: Brush) {
+function* reed(b: Brush, of: (id: string) => number) {
   const [x0, x1] = comb.x,
     z = comb.z,
     iron: Mat = { tex: 'girder', tint: 0xb9bbb8, uv: 4 },
     wood: Mat = { tex: 'limewood', tint: 0xb09a78 };
-  // The batten under it and the cap over it, with the dents between.
-  b.box(x0, comb.y[0], z - 5, x1, comb.teeth[0], z + 5, wood);
-  b.box(x0 - 1, comb.y[0] - 0.4, z - 5.6, x1 + 1, comb.y[0] + 3, z + 5.6, iron);
-  b.box(x0 - 1, comb.teeth[0] - 3, z - 5.6, x1 + 1, comb.teeth[0], z + 5.6, iron);
+  // A solid batten across the lifting bridges and a second set of
+  // teeth in the open gaps would both look impassable. Hand these
+  // two bays over to their working parts when either room is built.
+  const dents = of('reed.dents'), batten = of('reed.batten');
+  for (const [a, c, room] of [[x0, 8, 0], [8, 80, batten], [80, x1, 0]]) {
+    b.room = room;
+    const faces = room ? 'nstb' : 'nsewtb';
+    b.box(a, comb.y[0], z - 5, c, comb.teeth[0], z + 5, wood, faces);
+    const left = a === x0 ? a - 1 : a, right = c === x1 ? c + 1 : c;
+    b.box(left, comb.y[0] - 0.4, z - 5.6, right, comb.y[0] + 3, z + 5.6, iron, faces);
+    b.box(left, comb.teeth[0] - 3, z - 5.6, right, comb.teeth[0], z + 5.6, iron, faces);
+  }
+  b.room = 0;
   b.box(x0, comb.teeth[1], z - 4, x1, comb.y[1] + 4, z + 4, wood);
   b.box(x0 - 1, comb.teeth[1], z - 4.5, x1 + 1, comb.teeth[1] + 1.6, z + 4.5, iron);
-  b.threads([x0, comb.teeth[0], z - 1], [x1, comb.teeth[0], z - 1], [x1, comb.teeth[1], z - 1], [x0, comb.teeth[1], z - 1], 2, 0.62, 0xc4c8c6, 1);
-  b.threads([x0, comb.teeth[0], z + 1.5], [x1, comb.teeth[0], z + 1.5], [x1, comb.teeth[1], z + 1.5], [x0, comb.teeth[1], z + 1.5], 2, 0.62, 0x9ea3a2, 1);
-  for (let x = x0; x <= x1; x += 24) b.box(x - 1.6, comb.y[0], z - 4.6, x + 1.6, comb.y[1] + 4, z + 4.6, iron, 'nsew');
+  for (const [a, c, room] of [[x0, -52, 0], [-52, 8, dents], [8, 80, batten], [80, x1, 0]]) {
+    b.room = room;
+    for (const [p, tint] of [[z - 1, 0xc4c8c6], [z + 1.5, 0x9ea3a2]]) {
+      const top = room === batten ? 112 : comb.teeth[1];
+      b.threads([a, comb.teeth[0], p], [c, comb.teeth[0], p], [c, top, p], [a, top, p], 2, 0.62, tint, 1);
+      if (top < comb.teeth[1]) {
+        b.room = 0;
+        b.threads([a, top, p], [c, top, p], [c, comb.teeth[1], p], [a, comb.teeth[1], p], 2, 0.62, tint, 1);
+        b.room = room;
+      }
+    }
+  }
+  for (let x: number = x0; x <= x1; x += 24) {
+    b.room = x < -52 || x >= 80 ? 0 : x < 8 ? dents : batten;
+    b.box(x - 1.6, comb.y[0], z - 4.6, x + 1.6, comb.y[1] + 4, z + 4.6, iron, 'nsew');
+  }
+  b.room = 0;
   yield;
   for (const arm of arms)
     for (let i = 1; i < arm.length; i++) {
