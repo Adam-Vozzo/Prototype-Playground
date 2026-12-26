@@ -172,18 +172,29 @@ function* reed(b: Brush, of: (id: string) => number) {
   // teeth in the open gaps would both look impassable. Hand these
   // two bays over to their working parts when either room is built.
   const dents = of('reed.dents'), batten = of('reed.batten');
-  for (const [a, c, room] of [[x0, 8, 0], [8, 80, batten], [80, x1, 0]]) {
+  const bays = [[x0, -52, 0], [-52, 8, dents], [8, 80, batten], [80, x1, 0]];
+  for (const [a, c, room] of bays) {
     b.room = room;
     const faces = room ? 'nstb' : 'nsewtb';
-    b.box(a, comb.y[0], z - 5, c, comb.teeth[0], z + 5, wood, faces);
     const left = a === x0 ? a - 1 : a, right = c === x1 ? c + 1 : c;
+    // Under the Dents the broad top looks like a walkable extension
+    // of the sill. Leave a drop to the shoulder and a narrow spine
+    // under the actual teeth when the landing is present.
+    if (room === dents) {
+      const shoulder = comb.teeth[0] - 8;
+      b.box(a, shoulder, z - 5, c, comb.teeth[0], z + 5, wood, 'nst');
+      b.room = 0;
+      b.box(a, comb.y[0], z - 5, c, shoulder, z + 5, wood, 'nstb');
+      b.box(a, shoulder, z - 1, c, comb.teeth[0], z + 1, iron, 'ns');
+    } else b.box(a, comb.y[0], z - 5, c, comb.teeth[0], z + 5, wood, faces);
     b.box(left, comb.y[0] - 0.4, z - 5.6, right, comb.y[0] + 3, z + 5.6, iron, faces);
+    b.room = room;
     b.box(left, comb.teeth[0] - 3, z - 5.6, right, comb.teeth[0], z + 5.6, iron, faces);
   }
   b.room = 0;
   b.box(x0, comb.teeth[1], z - 4, x1, comb.y[1] + 4, z + 4, wood);
   b.box(x0 - 1, comb.teeth[1], z - 4.5, x1 + 1, comb.teeth[1] + 1.6, z + 4.5, iron);
-  for (const [a, c, room] of [[x0, -52, 0], [-52, 8, dents], [8, 80, batten], [80, x1, 0]]) {
+  for (const [a, c, room] of bays) {
     b.room = room;
     for (const [p, tint] of [[z - 1, 0xc4c8c6], [z + 1.5, 0x9ea3a2]]) {
       const top = room === batten ? 112 : comb.teeth[1];
