@@ -56,6 +56,7 @@ async function her(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
     neck,
     skin: she.skin,
     mirror: she.mirror,
+    burn: she.burn,
     now,
     step(dt: number, at: V3, yaw: number, want: Partial<Pose>, quick: number, breath: number) {
       const d = damp(quick, dt);
@@ -156,6 +157,9 @@ async function make(f: Fight): Promise<Body> {
     f.settle();
     if ('plan' in ring) void scene(ring as unknown as Room, 'tinea.wakes', { who: { entity: core, settle: async () => core } }).play();
   };
+
+  /** On her face, with everything behind her still up in the air as it was when she came down: so there is room under it for whoever comes to strike. */
+  const stuck = (j: number): Partial<Pose> => ({ liftL: 1.22 + 0.1 * j * Math.sin(time * 9), liftR: 1.22 - 0.1 * j * Math.sin(time * 9 + 1), backL: 0.25, backR: 0.25, bend: 0.16 + 0.05 * Math.sin(time * 6), nod: 0.4, comb: 0.5 });
 
   return {
     core,
@@ -306,7 +310,7 @@ async function make(f: Fight): Promise<Body> {
           Object.assign(want, { liftL: 0.9, liftR: 0.9, backL: 0.2, backR: 0.2, bend: 0.3, pitch: -0.3 });
           quick = 14;
         }
-      } else if (id === 'dive' && spent) Object.assign(want, { liftL: -0.26 + 0.1 * Math.sin(time * 9), liftR: -0.26 - 0.1 * Math.sin(time * 9), backL: 0.1, backR: 0.1, nod: 0.35, roll: 0.05 * Math.sin(time * 9) }), (up = k > 0.85 ? 5.6 : 0);
+      } else if (id === 'dive' && spent) Object.assign(want, stuck(1), { roll: 0.05 * Math.sin(time * 9) }), (up = k > 0.85 ? 5.6 : 0);
       else if (id === 'pass' && busy) {
         out = blow ? 24 * k : -2 * p;
         high = warn ? mix(wasHigh, 3, p) : k < 0.2 ? mix(3, 0.5, ease(k / 0.2)) : k < 0.75 ? 0.5 : mix(0.5, 5, ease((k - 0.75) / 0.25));
@@ -323,9 +327,10 @@ async function make(f: Fight): Promise<Body> {
       if (stage === 'down') {
         climb = 9;
         const j = Math.sin(time * 7) * (1 - k);
-        Object.assign(want, { liftL: -0.2 + 0.2 * j, liftR: -0.2 - 0.2 * j, backL: 0.2, backR: 0.2, roll: 0.12 * j, nod: 0.4, comb: 0.5 });
+        Object.assign(want, stuck(j), { roll: 0.12 * j });
       }
-      if (stage === 'turns') Object.assign(want, { liftL: 0.5 + 0.5 * Math.sin(time * 26), liftR: 0.5 + 0.5 * Math.sin(time * 26 + 0.4), backL: 0.1, backR: 0.1, pitch: 0.3, nod: -0.3 }), (quick = 20), (climb = 1.6);
+      // Beats itself free, over the head of whoever was striking.
+      if (stage === 'turns') Object.assign(want, { liftL: 1.2 + 0.26 * Math.sin(time * 26), liftR: 1.2 + 0.26 * Math.sin(time * 26 + 0.4), backL: 0.3, backR: 0.3, pitch: 0.3, nod: -0.3 }), (quick = 20), (climb = 1.6);
       if (flying() && stage === 'roam') flap = dark() ? 0.6 : 1;
       if (flap) {
         beat += dt * 7.5;
@@ -353,8 +358,9 @@ async function make(f: Fight): Promise<Body> {
       pos.set(f.at.x + Math.sin(f.way) * lunge, f.floor + high, f.at.z + Math.cos(f.way) * lunge);
       // Looks at you, or in the dark at nothing.
       if (stage === 'roam' && !dark()) want.look = clamp(turnTo(yaw, Math.atan2(f.hero.pos.x - pos.x, f.hero.pos.z - pos.z)), -0.7, 0.7);
-      heat += ((id === 'flop' && busy ? 0.8 : 0) - heat) * damp(6, dt);
-      she.skin.uniforms.uHeat.value = heat;
+      // Not charred, as iron and wood are when they mean it: hair that glows in flecks is a pattern. It is her underside, and she shows it.
+      heat += ((id === 'flop' && busy ? 1 : 0) - heat) * damp(6, dt);
+      she.burn(heat * (0.9 + 0.1 * Math.sin(time * 14)));
       she.step(dt, pos, yaw, want, quick, Math.sin(time * (f.on ? 1.7 : 0.42)));
       she.mirror(seen(spots.head.position), game.camera.position);
       for (const [o, z, y] of [[spots.body, 0.5, 0.1], [spots.head, 3, 0], [spots.tail, -2.6, -0.2]] as const) {

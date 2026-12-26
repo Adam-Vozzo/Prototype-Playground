@@ -6,11 +6,9 @@
  */
 import * as T from 'three';
 import type { Coat, Mason } from '../areas/mason';
-import { mixed, sheet, strand, v3 } from './reader-head';
-import { Clay, type Slow } from './clay';
+import { Clay, mixed, sheet, strand, tau, v3, type Slow } from './clay';
 
-const { lerp, smoothstep } = T.MathUtils,
-  tau = Math.PI * 2;
+const { lerp, smoothstep } = T.MathUtils;
 const powder = { tex: 'bone', cell: 99, solid: false } as const satisfies Coat,
   silk = { tex: 'plain', cell: 99, solid: false, glow: 0.12 } as const satisfies Coat,
   lit = { tex: 'plain', cell: 99, solid: false, glow: 0.95 } as const satisfies Coat;
@@ -104,7 +102,7 @@ const GROUND: Record<string, [number, number][]> = {
 };
 const edgeOf = (which: string) =>
   function* (m: Clay): Slow {
-    yield* strand(m, GROUND[which].map(([z, y]) => v3(0, y, z)), (t) => 0.0058 * Math.min(1, 6 * t + 0.2, 3.5 * (1 - t) + 0.12), { ...lit, tint: 0xf6f8ff }, { n: 4, bits: 16, flat: 0.55, out: () => v3(1, 0, 0) });
+    yield* strand(m, GROUND[which].map(([z, y]) => v3(0, y, z)), (t) => 0.0058 * Math.min(1, 6 * t + 0.2, 3.5 * (1 - t) + 0.12), { ...lit, tint: 0xf6f8ff }, { least: 0.0015, n: 4, bits: 16, flat: 0.55, out: () => v3(1, 0, 0) });
   };
 
 /** Over the paint she shares with her daughters, bone by bone: how much of it is let through (red, green, blue). */

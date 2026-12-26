@@ -10,7 +10,7 @@
  *   const head = await model(ring, face); // head.node is moved about, head.skin.flash(1) as with any part
  *
  * - `sheet` is any surface over u and v; `egg` a ball that swells (`bump`) and may stop short (`from`, `to`); `strand` a tube along points,
- *   and `hoop` one that closes round an axis.
+ *   and `hoop` one that closes round an axis; `turned` comes off a lathe.
  * - One mesh and one draw for each texture used, on the shader that everything else has: nothing to warm up. `glow` counts for all of it.
  * - `model` stops after each row of points and lets the game draw. Keep it so: no long loops between two yields. `ring.breath` only
  *   answers while the room is being made; what is built later gets no pauses, and has to be small.
@@ -206,14 +206,14 @@ const framed = (line: T.CatmullRomCurve3, out?: (t: number) => V3) => (t: number
     s = on.clone().cross(out?.(k) ?? v3(0.01, 1, 0.02)).normalize();
   return { c: line.getPoint(k), s, q: on.cross(s) };
 };
-/** A strand along some points, as wide as `r` says from one end (0) to the other (1), and `flat` times as thick. It lies on whatever faces `out`. */
-export function* strand(m: Clay, pts: V3[], r: number | ((t: number) => number), coat: Coat, o: { n?: number; bits?: number; flat?: number; out?: (t: number) => V3; tint?: (t: number, u: number) => number; uv?: [number, number]; closed?: boolean } = {}): Slow {
+/** A strand along some points, as wide as `r` says from one end (0) to the other (1), but never under `least`, and `flat` times as thick. It lies on whatever faces `out`. */
+export function* strand(m: Clay, pts: V3[], r: number | ((t: number) => number), coat: Coat, o: { n?: number; bits?: number; flat?: number; least?: number; out?: (t: number) => V3; tint?: (t: number, u: number) => number; uv?: [number, number]; closed?: boolean } = {}): Slow {
   const line = new T.CatmullRomCurve3(pts, o.closed),
     flat = o.flat ?? 1,
     frame = framed(line, o.out),
     n = o.n ?? 6,
     bits = o.bits ?? 8,
-    wide = (t: number) => Math.max(0.002, typeof r === 'number' ? r : r(t)),
+    wide = (t: number) => Math.max(o.least ?? 0.002, typeof r === 'number' ? r : r(t)),
     // One frame for a whole row: finding one's place on a line is what takes the time.
     rows = new Map<number, ReturnType<typeof frame>>(),
     row = (v: number) => rows.get(v) ?? (rows.set(v, frame(v)), rows.get(v)!);
@@ -240,6 +240,26 @@ export function* strand(m: Clay, pts: V3[], r: number | ((t: number) => number),
         return s.clone().multiplyScalar(Math.cos(u * tau) * flat).addScaledVector(q, Math.sin(u * tau)).normalize().addScaledVector(on, -slope).normalize();
       },
     },
+  );
+}
+/** Turned on a lathe that lies along +z: how far along, and how wide there. */
+export function* turned(m: Clay, c: P, line: [number, number][], n: number, coat: Coat, o: { tint?: (u: number, v: number) => number; uv?: [number, number]; bump?: (u: number, z: number) => number; bits?: number } = {}): Slow {
+  const at = (v: number) => {
+    const k = clamp(v, 0, 1) * (line.length - 1),
+      i = Math.min(line.length - 2, Math.floor(k));
+    return [lerp(line[i][0], line[i + 1][0], k - i), lerp(line[i][1], line[i + 1][1], k - i)];
+  };
+  yield* sheet(
+    m,
+    n,
+    (line.length - 1) * (o.bits ?? 1),
+    coat,
+    (u, v) => {
+      const [z, r] = at(v),
+        k = r + (o.bump?.(u, z) ?? 0);
+      return v3(c[0] + Math.cos(u * tau) * k, c[1] + Math.sin(u * tau) * k, c[2] + z);
+    },
+    { tint: o.tint, uv: o.uv },
   );
 }
 /** A hoop round `c`, across `axis`. */
