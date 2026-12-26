@@ -34,6 +34,39 @@ export const brick: Coat = { tex: 'rime', tint: hue.brick, solid: 'stone', foot:
 export const wood: Coat = { tex: 'plank', tint: hue.wood, solid: 'wood', foot: 0.25 };
 const iron: Coat = { tex: 'iron', tint: hue.iron, solid: 'metal' };
 
+/** `lie` for snow: every corner faces the way the whole surface does there, so that light runs over it and shows no folds. */
+export function soft(m: Mason, x: number, z: number, w: number, d: number, nx: number, nz: number, f: (u: number, v: number) => number | null, coat: Coat) {
+  const c: Coat = { cell: 99, ...coat },
+    s = coat.uv ?? 4,
+    at = (i: number, j: number): P | null => {
+      const u = (i / nx) * 2 - 1,
+        v = (j / nz) * 2 - 1,
+        y = f(u, v);
+      return y === null ? null : [x + (u * w) / 2, y, z + (v * d) / 2];
+    },
+    rows = Array.from({ length: nz + 1 }, (_, j) => Array.from({ length: nx + 1 }, (_, i) => at(i, j))),
+    face = (i: number, j: number): P => {
+      const p = rows[j][i]!,
+        slope = (a: P | null | undefined, b: P | null | undefined, k: 0 | 2) => {
+          const [q, r] = [a ?? p, b ?? p];
+          return r[k] - q[k] ? (r[1] - q[1]) / (r[k] - q[k]) : 0;
+        },
+        [sx, sz] = [slope(rows[j][i - 1], rows[j][i + 1], 0), slope(rows[j - 1]?.[i], rows[j + 1]?.[i], 2)],
+        l = Math.hypot(sx, 1, sz);
+      return [-sx / l, 1 / l, -sz / l];
+    };
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      const k = [[i, j + 1], [i + 1, j + 1], [i + 1, j], [i, j]] as [number, number][],
+        p = k.map(([a, b]) => rows[b][a]);
+      if (p.some((q) => !q)) continue;
+      const [a, b, e, g] = p as P[],
+        turn = Math.abs(a[1] - e[1]) > Math.abs(b[1] - g[1]) ? [1, 2, 3, 0] : [0, 1, 2, 3],
+        q = turn.map((t) => (p as P[])[t]);
+      m.quad(q[0], q[1], q[2], q[3], c, q.map((o) => [o[0] / s, -o[2] / s]), turn.map((t) => face(...k[t])) as [P, P, P, P]);
+    }
+}
+
 export function dune(m: Mason, x: number, y: number, z: number, w: number, d: number, h: number, o: { yaw?: number; ridge?: number; cut?: boolean; tint?: number; n?: number; hairs?: number } = {}) {
   const r = chance(m, x, y, z),
     n = o.n ?? Math.max(8, Math.min(16, Math.round(Math.max(w, d) / 1.5))),
@@ -51,7 +84,7 @@ export function dune(m: Mason, x: number, y: number, z: number, w: number, d: nu
       return -0.08 + h * across * Math.max(0, 1 - long * long) ** 2 * (1 + 0.1 * Math.sin(u * 5 + b));
     };
   m.at(x, y, z, o.yaw ?? 0, () => {
-    lie(m, 0, 0, w, d, n, n, f, { ...floor, tint: o.tint ?? floor.tint });
+    soft(m, 0, 0, w, d, n, n, f, { ...floor, tint: o.tint ?? floor.tint });
     if (o.cut) {
       // The broken face: layers.
       const rows = 8,
@@ -81,7 +114,7 @@ export function cornice(m: Mason, a: P, b: P, o: { h?: number; tint?: number; ou
 }
 /** Soft cap on something w by d: a pillow of lint with its edge hanging. Walkable, 0.15-0.4 m thick. */
 export function cap(m: Mason, x: number, y: number, z: number, w: number, d: number, h = 0.24, solid = true) {
-  lie(m, x, z, w * 1.08, d * 1.08, 4, 4, (u, v) => y + h * (1 - Math.max(Math.abs(u), Math.abs(v)) ** 3) + 0.01, { ...floor, solid: solid ? 'earth' : false });
+  soft(m, x, z, w * 1.08, d * 1.08, 4, 4, (u, v) => y + h * (1 - Math.max(Math.abs(u), Math.abs(v)) ** 3) + 0.01, { ...floor, solid: solid ? 'earth' : false });
   for (const [a, b] of [[[-1, 1], [1, 1]], [[1, 1], [1, -1]], [[1, -1], [-1, -1]], [[-1, -1], [-1, 1]]])
     cornice(m, [x + (a[0] * w) / 2, y + 0.1, z + (a[1] * d) / 2], [x + (b[0] * w) / 2, y + 0.1, z + (b[1] * d) / 2], { h: Math.min(0.7, h * 2) });
 }
@@ -128,15 +161,18 @@ export function dormer(m: Mason, r: Kit | null, x: number, y: number, z: number,
   });
 }
 /** Ridge along x at the middle top: (x,y,z) is the middle of the eaves' plane. */
-export function roof(m: Mason, x: number, y: number, z: number, w: number, d: number, h: number, o: { yaw?: number; ends?: boolean } = {}) {
+export function roof(m: Mason, x: number, y: number, z: number, w: number, d: number, h: number, o: { yaw?: number; ends?: boolean | Coat; under?: boolean } = {}) {
   const c: Coat = { tex: 'snowroof', tint: 0xb4a6a8, solid: 'wood', cell: 3 };
   m.at(x, y, z, o.yaw ?? 0, () => {
     m.quad([-w / 2, 0, d / 2], [w / 2, 0, d / 2], [w / 2, h, 0], [-w / 2, h, 0], c);
     m.quad([w / 2, 0, -d / 2], [-w / 2, 0, -d / 2], [-w / 2, h, 0], [w / 2, h, 0], c);
     if (o.ends ?? true) {
-      m.tri([w / 2, 0, d / 2], [w / 2, 0, -d / 2], [w / 2, h, 0], { ...brick, cell: 3 });
-      m.tri([-w / 2, 0, -d / 2], [-w / 2, 0, d / 2], [-w / 2, h, 0], { ...brick, cell: 3 });
+      const e: Coat = typeof o.ends === 'object' ? o.ends : { ...brick, cell: 3 };
+      m.tri([w / 2, 0, d / 2], [w / 2, 0, -d / 2], [w / 2, h, 0], e);
+      m.tri([-w / 2, 0, -d / 2], [-w / 2, 0, d / 2], [-w / 2, h, 0], e);
     }
+    // Its eaves from below, where it stands free.
+    if (o.under) m.quad([-w / 2, 0, -d / 2], [w / 2, 0, -d / 2], [w / 2, 0, d / 2], [-w / 2, 0, d / 2], { ...wood, tint: shade(hue.wood, 0.7), cell: 3 });
     // Lint lies along the ridge: it is also the path.
     lie(m, 0, 0, w, 1.5, Math.max(3, Math.round(w / 2)), 4, (u, v) => h + 0.16 - v * v * (0.55 + 0.12 * Math.sin(u * 9)), floor);
   });
@@ -281,7 +317,8 @@ export function marker(m: Mason, r: Kit | null, x: number, y: number, z: number,
     lean = (c() - 0.5) * 0.4,
     top: P = [x + lean, y + h, z + (c() - 0.5) * 0.3];
   m.bar([x, y - 0.4, z], top, 0.075, { ...wood, cell: 99 }, 5, 0.05);
-  lie(m, x, z, 1.6, 1.4, 3, 3, (u, v) => y + 0.3 * (1 - Math.max(Math.abs(u), Math.abs(v)) ** 2) - 0.03, floor);
+  // A little lint against its foot, deep enough to be in the ground on any slope.
+  turned(m, x, y - 0.45, z, [[0, 0.95], [0.42, 0.62], [0.56, 0.3], [0.6, 0.05]], 9, { ...floor, solid: false }, { caps: false });
   const a = o.yaw ?? 0.6;
   drape(m, 4, 2, (u, v) => [top[0] + Math.cos(a) * u * 1.1, top[1] - 0.1 - (1 - v) * (0.42 - u * 0.14) - u * 0.16 + Math.sin(u * 7) * 0.06, top[2] - Math.sin(a) * u * 1.1 + Math.sin(u * 6) * 0.1], { tex: 'cloth', tint: o.rag ?? hue.rag, sway: false }, { wide: 1.1, high: 0.4 });
   if (o.lit) lamp(m, r, top[0], top[1] - 0.05, top[2], { kind: 'wall', yaw: a + 1.8, color: hue.stove, size: 0.9, tint: hue.iron, reach: 12 });
