@@ -342,8 +342,6 @@ const pickerhall: Shape = (m, r) => {
   }
   // By the south windows, in what is left of the day.
   for (const x of [-8, 0, 8]) m.lamp(x, 11, 11, 0xffb870, 13, 1.7);
-  {
-  }
   portal(m, r, 'dr-9');
   portal(m, r, 'dr-10');
   r.mark('quilt', -14.3, 12.02, 6);
