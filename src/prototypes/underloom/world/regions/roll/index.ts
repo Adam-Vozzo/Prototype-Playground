@@ -8,7 +8,7 @@ import type { Lives, Room } from '../../types';
 import { OUTER, outerWall } from './sheet';
 import { station } from './station';
 import { dance, firstCloth, lists, press, ratchet } from './things';
-import { SOUP } from './heart';
+import { SOUP, TRACKS } from './heart';
 import { ROWS } from './names';
 import { DRY, HOUSES, onBelt, onHouse } from './presser';
 import { byDoors, fronts, kinds, late, onWall, paste, woven, type Folk } from './woven';
@@ -258,11 +258,11 @@ const rooms: Lives = {
     }
     const folk: Folk[] = [];
     // They go up when you do.
-    for (let y = 9; y < 76; y += 7.5)
-      for (const [x, z, yaw] of [[-7, 0, W], [7, 0, E]] as const) {
-        const w = onWall(r, x, y + (x > 0 ? 3.4 : 0), z, yaw);
-        if (w) folk.push({ ...w, act: 'walk', go: [-6, 6], kind: Math.round(y + x) & 7 });
-      }
+    TRACKS.forEach(([s, y], i) => {
+      // From the well, but past the stairs: only on the wall itself, where the seam is.
+      const w = onWall(r, s * 9, y, 0, s < 0 ? W : E, 1);
+      if (w) folk.push({ ...w, act: 'walk', go: [-6, 6], kind: (i * 5) & 7 });
+    });
     woven(r, [...folk, ...byDoors(r)]);
     late(r);
     await life(r);
