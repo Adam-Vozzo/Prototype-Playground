@@ -3,7 +3,7 @@
  * Lift is the chimney over the same fire: white all the way up, and through the grate at its foot, a long way down, there is that flame again.
  */
 import type { Shape } from '../../types';
-import { beam, d, deco, eye, flight, mix, piers, portal, roof, shelf, steamMain, tap, tau, turned, type Coat, type Mason, type P } from './cellar';
+import { beam, d, deco, eye, flight, mix, piers, portal, roof, shelf, steamMain, tap, tau, turned, WALL, type Coat, type Kit, type Mason, type P } from './cellar';
 import { blind, paving, pale } from './bones';
 import { chimney, haunch, landing } from './borne';
 import { limb, lumps, skin, smooth, type Dab } from './skin';
@@ -26,6 +26,25 @@ const soot: Tone = (x, y, z) => {
   return l < 9 ? blend(0xe08a3c, 0x8a4420, smooth(1.5, 9, l)) : blend(0x8a4420, 0x1c1113, smooth(9, 29, l));
 };
 const POT: [number, number][] = [[4.7, 0.05], [4.86, 1.4], [5.5, 2.9], [6.8, 4.3], [8.6, 5.4], [10.8, 5.95], [13.4, 5.8], [16, 4.9], [18.2, 3.4], [19.6, 2], [21, 1.35], [24.6, 1.25]];
+
+/** Out of the white and into the soot: the flame reaches as far as the inner edge of a doorway, and loses itself in its thickness. */
+function jambs(m: Mason, r: Kit, id: string, tint: number) {
+  const { at, yaw, wide, high } = r.doors[id],
+    coat: Coat = { tex: 'plain', solid: false, cell: 99, foot: 0, double: true },
+    dim = 0x140b0a;
+  // Its own frame: z 0 is the face of the wall towards the room, and the wall is WALL thick on this side of it.
+  m.at(at[0] + Math.sin(yaw) * WALL, at[1], at[2] + Math.cos(yaw) * WALL, yaw, () => {
+    for (const s of [-1, 1]) {
+      const x = s * (wide / 2 - 0.012),
+        zs = [0.23, 0.1, -0.12, -0.62],
+        ts = [tint, blend(tint, dim, 0.42), blend(tint, dim, 0.9), dim];
+      for (let i = 1; i < zs.length; i++) for (const [y0, y1, a, b] of [[0.02, high * 0.5, 1, 0.86], [high * 0.5, high, 0.86, 0.5]] as const) {
+        const k = (t: number, v: number) => blend(dim, t, v);
+        m.quad([x, y0, zs[i - 1]], [x, y0, zs[i]], [x, y1, zs[i]], [x, y1, zs[i - 1]], coat, undefined, { tint: [k(ts[i - 1], a), k(ts[i], a), k(ts[i], b), k(ts[i - 1], b)], glow: [0.95, 0.9, 0.9, 0.95] });
+      }
+    }
+  });
+}
 
 export const boiler: Shape = (m, r) => {
   const dark: Coat = { tex: 'plaster', tint: 0x3a2622, solid: 'stone', cell: 14, foot: 0 },
@@ -51,12 +70,14 @@ export const boiler: Shape = (m, r) => {
     const to = [FIRE[0] - p[0], FIRE[1] - p[1], FIRE[2] - p[2]],
       l = Math.hypot(...to),
       face = Math.max(0, (n[0] * to[0] + n[1] * to[1] + n[2] * to[2]) / l);
-    return [blend(blend(0x120a0c, 0x40221a, smooth(-0.6, 0.5, -n[1])), 0xffa04a, Math.min(1, face * 1.15 * smooth(13, 3, l))), 0.85];
+    // From the gallery one is above its middle: what the flame throws against the west wall comes back on its shoulder, and stops where it turns away.
+    const rim = Math.max(0, -0.94 * n[0] + 0.34 * n[2]) ** 1.3 * smooth(8.6, 12, p[1]) * smooth(20.6, 17.4, p[1]);
+    return [blend(blend(blend(0x120a0c, 0x40221a, smooth(-0.6, 0.5, -n[1])), 0xd4742e, Math.min(0.85, rim)), 0xffa04a, Math.min(1, face * 1.15 * smooth(13, 3, l))), 0.85];
   };
   const n = 24,
     ring = (y: number, R: number): P[] => Array.from({ length: n }, (_, i) => [X + Math.sin((i / n) * tau) * R, y, Z + Math.cos((i / n) * tau) * R]);
   skin(m, POT.map(([y, R]) => ring(y, R)), { tex: 'plain', solid: 'metal', cell: 99 }, belly, { closed: true });
-  for (const [y, R] of [[8.6, 5.46], [13.4, 5.86], [18.2, 3.5]] as const) skin(m, [ring(y - 0.2, R), ring(y - 0.12, R + 0.12), ring(y + 0.14, R + 0.12), ring(y + 0.24, R - 0.06)], { tex: 'plain', solid: false, cell: 99 }, (p, k) => [blend(soot(...p), 0xffb466, 0.5 * Math.max(0, 0.3 - k[1])), 0.8], { closed: true });
+  for (const [y, R] of [[8.6, 5.46], [13.4, 5.86], [18.2, 3.5]] as const) skin(m, [ring(y - 0.2, R), ring(y - 0.12, R + 0.12), ring(y + 0.14, R + 0.12), ring(y + 0.24, R - 0.06)], { tex: 'plain', solid: false, cell: 99 }, (p, k) => [blend(soot(...p), 0xffb466, 0.5 * Math.max(0, 0.3 - k[1]) + (y > 10 ? 0.75 * Math.max(0, -k[0]) * Math.max(0, 0.75 - k[1]) : 0)), 0.8], { closed: true });
   // Four legs, bent under it, and what stands on the floor round them.
   for (let i = 0; i < 4; i++) {
     const a = Math.PI / 4 + (i * Math.PI) / 2,
@@ -77,7 +98,7 @@ export const boiler: Shape = (m, r) => {
   r.halo(X, 1.2, Z, 0xffb454, 2.6, 0.55, 0.16);
 
   // The stokers' gallery, up beside it to where the hole is: an edge of light on every step, and nothing else of it.
-  const deck = { coat: iron, top: { tex: 'grate', tint: 0xd89860, solid: 'metal', cell: 3, glow: 0.3 } as Coat, thick: 0.24 };
+  const deck = { coat: iron, top: { tex: 'grate', tint: 0xd89860, solid: 'metal', cell: 3, glow: 0.3 } as Coat, thick: 0.24, edge: 0xb8642a };
   flight(m, [-15.9, 0, -13.5], [-15.9, 7.2, -0.8], 2.7, { ...deck, rail: 'l' });
   shelf(m, [-15.9, 7.2, -0.8], [-15.9, 7.2, 2.1], 2.8, { ...deck, hold: 'r', rail: 'l' });
   flight(m, [-15.9, 7.2, 2.1], [-15.9, 14.2, 14.5], 2.7, { ...deck, rail: 'l' });
@@ -90,6 +111,8 @@ export const boiler: Shape = (m, r) => {
   steamMain(m, r, { tex: 'plain', tint: 0x5c3222, glow: 0.4 });
   portal(m, r, 'dy-10', { tint: 0x8a6048 });
   portal(m, r, 'dy-11', { tint: 0x8a6048 });
+  jambs(m, r, 'dy-10', 0xd87c34);
+  jambs(m, r, 'dy-11', 0x7c421e);
   tap(m, r, -17.3, 0, -6, Math.PI / 2);
   for (const [x, z] of [[-10, 2], [-6, -10], [12, 14]] as const) r.mark('den', x, 0, z);
   for (const [x, z] of [[-4, 6], [4, -6], [-10, 12]] as const) r.mark('haunt', x, 0, z);
@@ -108,10 +131,10 @@ export const steamlift: Shape = (m, r) => {
     H = 4;
   for (const s of ['n', 's', 'e', 'w'] as const) r.wall(s, wall);
   // Iron hoops, as there are round any chimney. One counts them, and then one can't any more.
-  chimney(m, r, breath, { stones: 17.5, joints: 29.9, hoop: (i) => 4.9 + i * 6.3, door: { side: 'w', from: 3, to: 5 } });
+  chimney(m, r, breath, { stones: 17.5, joints: 29.9, hoop: (i) => 4.9 + i * 6.3, door: 'w' });
   /* The floor has a hole in it, the hole has a grate on it, and a long way down it isn't dark. */
   for (const [x0, x1, z0, z1] of [[-12, 12, -12, -H], [-12, 12, H, 12], [-12, -H, -H, H], [H, 12, -H, H]] as const) m.quad([x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], ground);
-  const n = 20,
+  const n = 16,
     ring = (R: number, y: number, box: number): P[] =>
       Array.from({ length: n }, (_, i) => {
         const a = (i / n) * tau + tau / 8,
@@ -119,7 +142,7 @@ export const steamlift: Shape = (m, r) => {
           k = mix(1, 1 / Math.max(Math.abs(s), Math.abs(c)), box);
         return [s * R * k, y, c * R * k];
       });
-  skin(m, [ring(1.5, -6, 0), ring(1.9, -5, 0), ring(2.4, -3.7, 0), ring(2.9, -2.4, 0.2), ring(3.4, -1.1, 0.6), ring(H, 0, 1)], { tex: 'plain', solid: 'stone', cell: 99, foot: 0 }, ([, y]) => [y < -3.6 ? blend(0xff9430, 0xa84c1c, smooth(-6, -3.6, y)) : blend(0xa84c1c, 0x241618, smooth(-3.6, -0.8, y)), 1], { closed: true, flip: true, bands: true });
+  skin(m, [ring(1.5, -6, 0), ring(2.4, -3.7, 0), ring(2.9, -2.4, 0.2), ring(3.4, -1.1, 0.6), ring(H, 0, 1)], { tex: 'plain', solid: 'stone', cell: 99, foot: 0 }, ([, y]) => [y < -3.6 ? blend(0xff9430, 0xa84c1c, smooth(-6, -3.6, y)) : blend(0xa84c1c, 0x241618, smooth(-3.6, -0.8, y)), 1], { closed: true, flip: true, bands: true });
   m.poly(ring(1.5, -5.96, 0), flat(0xc8601c));
   flame(m, 0, -5.9, 0, 3.4);
   m.clip(0, -0.1, 0, 2 * H, 0.12, 2 * H, 'grate');
@@ -158,8 +181,8 @@ export const steamlift: Shape = (m, r) => {
 
   /* One green pipe, out of the floor and up beside one all the way. */
   const [px, pz] = [7.3, 7.3];
-  limb(m, [[px, -0.05, pz], [px, 9, pz], [px, 18, pz], [px, 26.4, pz], [px + 0.8, 28.6, pz + 0.8], [10.4, 30, 10.4]], () => 0.84, { tex: 'plain', solid: 'metal', cell: 99 }, patina, { n: 12, fine: 2 });
-  for (const y of [0, 6.4, 12.8, 19.2, 25.6]) turned(m, px, y, pz, [[0, 0.86], [0.02, 1.06], [0.4, 1.06], [0.42, 0.86]], 12, deco({ tex: 'plain', tint: 0x8fdcb8, glow: 0.7 }), { caps: false });
+  limb(m, [[px, -0.05, pz], [px, 9, pz], [px, 18, pz], [px, 26.4, pz], [px + 0.8, 28.6, pz + 0.8], [10.4, 30, 10.4]], () => 0.84, { tex: 'plain', solid: 'metal', cell: 99 }, patina, { n: 10, fine: 2 });
+  for (const y of [0, 6.4, 12.8, 19.2, 25.6]) turned(m, px, y, pz, [[0, 0.86], [0.02, 1.06], [0.4, 1.06], [0.42, 0.86]], 10, deco({ tex: 'plain', tint: 0x8fdcb8, glow: 0.7 }), { caps: false });
   steamMain(m, r, { tex: 'plain', tint: GREEN, glow: 0.7 });
   for (const y of [9, 19.8]) beam(m, [px, y, pz], [11.4, y, 11.4], 0.2, 0.3, strut);
 

@@ -103,7 +103,7 @@ const dye: RegionPlan = {
     },
     redroom: {
       name: 'The Red Room', role: 'boss', mins: 3, secs: 10,
-      palette: 'dyeRed', palettes: { '#dyer': 'dyeSluice' }, turns: 9,
+      palette: 'dyeRed', palettes: { '#dyer': 'dyeSluice' }, turns: 4.8,
       idea: 'Master Murrey at his last vat, dyed so many times he has gone black, stirring. He would like to explain, and he will do it while drowning you.',
       events: [{ flag: '#dyer', what: 'Boss and first Hand: Master Murrey. He floods the floor red, then blue, then yellow, and what hurts you hurts him in the wrong colour. Beaten, he gives up his stay and says what it was for: a finished cloth is cut.', needs: 'wick', mins: 12 },
         // asked for, never pressed on you; the prize is a knot, worn on the smock and used at the last row
