@@ -76,6 +76,29 @@ const green = (m: Mason) => {
     m.bar(p, [p[0] + uz * k * 0.7, 30.5, p[2] - ux * k * 0.7], 0.035, deco({ tex: 'twist', tint: 0xb8a888 }), 4);
   }
 };
+/**
+ * What is left over of it hangs down in front of the high shelf to where one can nearly reach it. The two doors down here look along the wall at each other, and
+ * it is what stands at the end of either look; the rest of the green goes up from there.
+ */
+const tail = (m: Mason) => {
+  const [x, z, top, w] = [-10.8, -19.2, 14.05, 4.6],
+    rows = Array.from({ length: 11 }, (_, j) =>
+      Array.from({ length: 9 }, (_, i): P => {
+        const u = i / 8 - 0.5;
+        if (j === 0) return [x - 1.5, top, z + u * w];
+        const v = (j - 1) / 9,
+          wind = Math.sin(v * 2.7) * 1.1;
+        return [x + 0.06 + wind + 0.26 * Math.sin(u * 17 + v * 2) * (0.25 + v), top - v * (12.2 + 0.5 * Math.sin(u * 4 + 1)), z + u * w * (1 - 0.24 * Math.sin(v * 2.4)) + 0.5 * v * v];
+      }),
+    );
+  skin(m, rows, { tex: 'plain', solid: 'cloth', cell: 99, double: true }, ([, y, a], n) => {
+    const v = (top - y) / 12;
+    // Its end has been in the yellow for longer than in the blue.
+    return [blend(blend(blend(0x005a68, 0x008c50, smooth(0, 0.4, v)), 0x62ac18, smooth(0.45, 1, v)), 0x063c40, 0.45 * Math.abs(n[2]) + 0.12 * Math.sin(a * 6)), 0.85];
+  });
+  // It has been dripping since before anybody can remember.
+  m.poly(Array.from({ length: 14 }, (_, i): P => { const a = (i / 14) * 6.2832, R = 1.7 + 0.35 * Math.sin(i * 2.3); return [x + 0.4 + Math.sin(a) * R, 0.016, z + 0.5 + Math.cos(a) * R * 1.25]; }), { tex: 'plain', tint: 0x4c8a54, glow: 0.5, solid: false, cell: 99 });
+};
 /** What the air is like in there: milk, and over by the broken wall the sun in it. */
 const milk: Tone = (x, y, z) => blend(blend(0x9c9484, 0xd0c8b0, smooth(0, 22, y)), 0xfaecca, 0.75 * smooth(16, -18, x) + 0.25 * smooth(8, 34, y) + 0.05 * Math.sin(z * 0.5));
 
@@ -124,10 +147,11 @@ const dryingloft: Shape = (m, r) => {
   for (const z of [-17, 1, 19]) d.poles(m, 0, 30.5, z, 26, 8, { every: 4, up: 4.55 });
   // What hangs there. All of it was going to be a colour by Friday.
   for (const [x, z, w, long, belly] of [
-    [5.4, -21, 6, 21, 1.6], [11, -13, 6, 25, 1.4], [2, -13, 5.4, 20, 2], [8.4, -3, 7, 26, 1.8], [-0.2, -3, 5.4, 18.6, 1.5], [12.6, 1, 5, 17, 1.2],
+    [5.4, -21, 6, 25.6, 1.6], [11, -13, 6, 25, 1.4], [2, -13, 5.4, 25.2, 2], [8.4, -3, 7, 26, 1.8], [-0.2, -3, 5.4, 18.6, 1.5], [12.6, 1, 5, 17, 1.2],
     [3.6, 5, 7, 24, 2], [-13, -3, 5, 24, 1.4], [-11.4, 5, 6, 23.6, 1.8], [-11, 15, 6.4, 19, 1.5], [6.4, 15, 6, 15.4, 1.5],
   ] as const) sail(m, x, 30.4, z, w, long, belly);
   green(m);
+  tail(m);
   // From the warm door down: timber on brackets, and back again.
   const way = { coat: { ...boards, tint: 0xa8947e }, top: { ...boards, tint: 0xfff0cc, glow: 0.4 }, thick: 0.34 };
   shelf(m, [15.7, 24, 5], [15.7, 24, 13], 3.4, { ...way, hold: 'l', rail: 'r' });
@@ -170,7 +194,14 @@ const dryingloft: Shape = (m, r) => {
   m.zone('shelter', 3.2, 0, -23.2, 7.6, 3.3, 4.8);
   m.zone('shelter', 3.4, 0, 21.6, 7.6, 3.4, 5);
   m.box(-13.4, 13.6, -19.6, 5, 0.4, 5, way.coat, '', way.top);
-  for (const x of [-15.4, -11.6]) beam(m, [x, 13.6, -17.4], [x, 9.6, -21.6], 0.3, 0.3, { ...d.bears.wood, cell: 4 });
+  // It stands on four legs, on the floor, with a cross between them on the two sides one passes.
+  const [x0, x1, z0, z1] = [-15.5, -11.3, -20.9, -17.5];
+  for (const x of [x0, x1]) for (const z of [z0, z1]) m.box(x, 0, z, 0.28, 13.6, 0.28, { ...wood, cell: 4 }, 'bt');
+  for (const y of [4.4, 9]) {
+    for (const z of [z0, z1]) m.box((x0 + x1) / 2, y, z, x1 - x0, 0.26, 0.2, wood, 'ew');
+    for (const x of [x0, x1]) m.box(x, y, (z0 + z1) / 2, 0.2, 0.26, z1 - z0, wood, 'ns');
+  }
+  for (const z of [z0, z1]) for (const [a, b] of [[4.6, 9], [9.2, 13.5]] as const) (beam(m, [x0, a, z], [x1, b, z], 0.14, 0.2, deco(wood)), beam(m, [x1, a, z + 0.02], [x0, b, z + 0.02], 0.14, 0.2, deco(wood)));
   r.mark('lint', -13.6, 14.05, -20);
   // Under three wet ones, three pools; and over one of them something that spits, and over another a wire.
   r.mark('red', 1, 0.02, 1);

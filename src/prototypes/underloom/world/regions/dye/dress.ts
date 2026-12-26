@@ -200,8 +200,8 @@ export function stains(m: Mason, at: readonly (readonly [x: number, z: number, d
     }
   });
 }
-/** A tenter: a fence of rails with a hook every hand, and wet cloth hung on it by its edges until it learns to be flat. */
-function tenter(m: Mason, x: number, z: number, long: number, yaw: number, cloth: (0 | 1)[]) {
+/** A tenter: a fence of rails with a hook every hand, and wet cloth hung on it by its edges until it learns to be flat. 2: a piece of the green one. */
+function tenter(m: Mason, x: number, z: number, long: number, yaw: number, cloth: (0 | 1 | 2)[]) {
   const wood: Coat = { ...plank, tint: 0xa8927a, solid: 'wood' };
   m.at(x, 0, z, yaw, () => {
     const n = cloth.length,
@@ -214,14 +214,14 @@ function tenter(m: Mason, x: number, z: number, long: number, yaw: number, cloth
     for (const y of [0.42, 2.3]) m.box(0, y, 0, long, 0.12, 0.1, wood);
     cloth.forEach((on, i) => {
       const X = -long / 2 + (i + 0.5) * w;
-      if (on) m.quad([X - w / 2 + 0.14, 0.5, 0.06], [X + w / 2 - 0.14, 0.5, 0.06], [X + w / 2 - 0.14, 2.32, 0.06], [X - w / 2 + 0.14, 2.32, 0.06], { tex: 'rag', tint: 0xf0e6d0, solid: 'cloth', cell: 2, double: true, glow: 0.45 });
+      if (on) m.quad([X - w / 2 + 0.14, 0.5, 0.06], [X + w / 2 - 0.14, 0.5, 0.06], [X + w / 2 - 0.14, 2.32, 0.06], [X - w / 2 + 0.14, 2.32, 0.06], { tex: 'rag', tint: on === 2 ? 0x2ea85e : 0xf0e6d0, solid: 'cloth', cell: 2, double: true, glow: on === 2 ? 0.8 : 0.45 });
       for (let k = 0; k < 9; k++) for (const y of [0.52, 2.27]) m.box(X + ((k + 0.5) / 9 - 0.5) * (w - 0.3), y, 0.08, 0.025, 0.06, 0.05, deco(iron));
     });
   });
 }
 export function loftDress(m: Mason, r: ShapeKit) {
   // They stand edge to the sun, so that it goes down the lanes between them.
-  tenter(m, 5.6, -8.6, 12, 0.62, [1, 1, 1, 0]);
+  tenter(m, 5.6, -8.6, 12, 0.62, [1, 1, 2, 2]);
   tenter(m, -1.6, -9.6, 12, 0.62, [1, 0, 1, 1]);
   tenter(m, 11.6, -4.2, 9, 0.62, [1, 1, 1]);
   d.nook(m, r, 13.4, 0, 3.4, 'hanks', { yaw: 0.9 });
