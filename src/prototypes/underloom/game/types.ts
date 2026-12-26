@@ -550,6 +550,8 @@ export interface Ui {
   title(title: string, subtitle: string): void;
   /** Draw the whole picture itself, a map say. True if it did, and the world isn't drawn. */
   draw?(renderer: import('three').WebGLRenderer): boolean | void;
+  /** Get the map and the menus' pictures ready behind the loading screen: see world/warm.ts. */
+  warm?(renderer: import('three').WebGLRenderer): void;
   /** The name of a room, small, for a moment. */
   place?(name: string): void;
   /** A map board has been read: opens the map and copies that region's rooms on to it, in outline. */

@@ -494,6 +494,10 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     },
 
     draw: (renderer) => map.draw(renderer),
+    warm(renderer) {
+      map.prepare();
+      talk.warm(renderer);
+    },
     /** A map board has been read: its whole region, in outline, shown as it is copied down. */
     board: (region: string) => map.show({ board: region }),
     /** For tools/underloom/ui-check.mjs. */

@@ -7,6 +7,28 @@ const flat = `varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.x
 /** Layer the Lens draws hidden things on. */
 const GHOST = 7;
 
+/** The Lens's copy of a marked thing: see `through`. */
+export function ghostMaterial(uMark: T.IUniform) {
+  return new T.ShaderMaterial({
+    uniforms: { uMark, uLens: air.uLens },
+    vertexColors: true,
+    side: T.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+    depthFunc: T.GreaterDepth,
+    vertexShader: skinVertex,
+    fragmentShader: /* glsl */ `
+      varying vec3 vN; varying vec3 vWorld; varying vec3 vCol; varying vec2 vUv; varying vec3 vOwn;
+      uniform vec4 uMark; uniform float uLens;
+      void main(){
+        float edge = 1. - abs(dot(normalize(vN), normalize(cameraPosition - vWorld)));
+        float weave = step(.5, fract((gl_FragCoord.x + gl_FragCoord.y) / 6.));
+        gl_FragColor = vec4(uMark.rgb, uMark.a * uLens * (.16 + .3 * edge + .12 * weave));
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
 /**
  * Draws the scene at the game's internal resolution, adds a little bloom round lamps, thread and danger, then grades it
  * to the screen. Four small passes on top of the scene; the three for bloom are a quarter of the size.
@@ -125,24 +147,7 @@ export function makePost(renderer: T.WebGLRenderer) {
   const ghostOf = (s: Skin) => {
     let g = ghosts.get(s);
     if (!g) {
-      g = new T.ShaderMaterial({
-        uniforms: { uMark: s.uniforms.uMark, uLens: air.uLens },
-        vertexColors: true,
-        side: T.DoubleSide,
-        transparent: true,
-        depthWrite: false,
-        depthFunc: T.GreaterDepth,
-        vertexShader: skinVertex,
-        fragmentShader: /* glsl */ `
-          varying vec3 vN; varying vec3 vWorld; varying vec3 vCol; varying vec2 vUv; varying vec3 vOwn;
-          uniform vec4 uMark; uniform float uLens;
-          void main(){
-            float edge = 1. - abs(dot(normalize(vN), normalize(cameraPosition - vWorld)));
-            float weave = step(.5, fract((gl_FragCoord.x + gl_FragCoord.y) / 6.));
-            gl_FragColor = vec4(uMark.rgb, uMark.a * uLens * (.16 + .3 * edge + .12 * weave));
-            #include <colorspace_fragment>
-          }`,
-      });
+      g = ghostMaterial(s.uniforms.uMark);
       ghosts.set(s, g);
     }
     return g;
@@ -206,6 +211,16 @@ export function makePost(renderer: T.WebGLRenderer) {
       // Drawn smaller than the screen: hard texels if it's a whole multiple, otherwise let it soften.
       const whole = Math.abs(h / th - Math.round(h / th)) < 0.01;
       target.texture.magFilter = whole ? T.NearestFilter : T.LinearFilter;
+    },
+    /** Build the four passes before anything has been drawn: see world/warm.ts. */
+    warm() {
+      const was = renderer.getRenderTarget();
+      for (const [m, to] of [[bright, small[0]], [blur, small[1]], [last, null]] as const) {
+        quad.material = m;
+        renderer.setRenderTarget(to);
+        renderer.compile(scene, cam);
+      }
+      renderer.setRenderTarget(was);
     },
     render(game: Game) {
       deaf ??= game.bus.on('hit', (e) => {

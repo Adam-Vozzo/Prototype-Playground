@@ -67,6 +67,8 @@ export class Loom implements Game {
   private moving = false;
   private unpicked = false;
   private systems: (dt: number) => void = () => {};
+  /** Waits for the last shader (world/warm.ts). The first place to load does that before the loading screen goes. */
+  private warming: (() => Promise<void>) | null = null;
 
   constructor(root: HTMLElement, canvas: HTMLCanvasElement, signal: AbortSignal) {
     this.signal = signal;
@@ -103,6 +105,7 @@ export class Loom implements Game {
     if (first && area) p.stitches = new Set((this.save.stitches = Object.keys(stitches)));
     // Closed between the fall and the landing: they have landed.
     const landed = this.save.station === 'opening' && !!this.save.events['#opened'];
+    if (!blind) this.warming = await (await import('../world/warm')).warmShaders(this);
     if (first && !area) await this.load('sampler', 'opening');
     else if (area || (this.save.area === 'sampler' && !landed)) await this.load(area ?? 'sampler', spawn ?? (area ? undefined : this.save.station));
     else await this.load('world', spawn ?? `${this.save.bedRoom || this.save.room}:${this.save.spawn}`);
@@ -125,6 +128,8 @@ export class Loom implements Game {
     this.drawWire();
     if (id === 'sampler') await this.loadSampler(spawn);
     else await this.loadRoom(id === 'selvage' ? `selvage.town:${spawn}` : spawn, opts.patience);
+    await this.warming?.();
+    this.warming = null;
     if (this.signal.aborted) return;
     this.persist();
     this.moving = false;
