@@ -24,11 +24,23 @@ const near = (x: number, to: number, step: number) => (Math.abs(to - x) <= step 
 /** Three cards as big as houses, that turn a quarter for as long as there is a hole. */
 export function leaves(r: Room) {
   const read = reading(r, cards.canyon, [6, 6]),
-    TOP = 40.4;
+    TOP = 37.52;
   LEAVES.at.forEach(([x, z], i) => {
     const part = r.m.part(() => {
-      r.m.box(0, 0, 0, LEAVES.w, LEAVES.h, 0.34, { ...card, solid: 'wood' }, '', edge);
-      r.m.bar([0, LEAVES.h, 0], [0, LEAVES.h + 1.4, 0], 0.2, { ...iron, solid: false }, 6);
+      // A low crawl under a closed leaf, or wait for the punch to let you
+      // through. The edge strips and two large fields turn with the card.
+      const { w, h } = LEAVES, half = w / 2,
+        face = { tex: 'rag', tint: [0xf5d7b8, 0xcab4ad, 0xf2dfc7][i], solid: false, double: true, glow: 0.08, cell: 4 } as const;
+      r.m.clip(0, 0, 0, w, h, 0.28, 'wood');
+      for (const s of [-1, 1]) {
+        r.m.box(s * (half - 0.23), 0, 0, 0.46, h, 0.32, { ...edge, tint: 0xb58367, solid: false });
+        r.m.box(0, s > 0 ? h - 0.28 : 0, 0, w - 0.92, 0.28, 0.31, { ...edge, solid: false });
+      }
+      for (const [a, b, punched] of [[0.28, 1.3, 0], [1.3, 4.3, 1], [4.3, 8, 0], [8, 21, 1], [21, 24, 0], [24, 34, 1], [34, h - 0.28, 0]]) {
+        const u = half - 0.46;
+        r.m.quad([-u, a, 0], [u, a, 0], [u, b, 0], [-u, b, 0], punched ? { ...face, tex: 'punchhole', uv: 8.5 } : face);
+      }
+      r.m.bar([0, h, 0], [0, h + 2.86, 0], 0.23, { ...iron, solid: false }, 6);
     }, true);
     let turn = read.on(i) ? 1 : 0;
     const put = () => r.m.place(part, x, TOP - LEAVES.h, z, soft(turn) * HALF);

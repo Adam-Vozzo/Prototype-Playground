@@ -167,6 +167,10 @@ const stormdoor: Shapes['stormdoor'] = (m, r) => {
   shell(m, r, { south: { wins: [{ at: -8, y: 4, w: 4.4, h: 9 }, { at: 8, y: 4, w: 4.4, h: 9 }, { at: 0.4, y: 9, w: 4.4, h: 7 }] }, west: { wins: [{ at: 8, y: 5, w: 5, h: 8 }] }, east: { shelves: [0, 14] }, north: { shelves: [4, 14] } });
   // Card that has been rained on through a crack for eleven generations: swollen, leaning, sprouting.
   for (const [x, z, w, h, d, lean] of [[-8, -9, 4, 7, 4, 0.06], [-3, -12, 4, 11, 3, -0.03], [-8.6, -2, 3.6, 4.4, 4, 0.08], [9, 2, 3, 6, 5, -0.05], [-2.6, -4.4, 3.4, 2.4, 3, 0.1], [5.6, 7.4, 3, 1.8, 3, 0.1]]) k.stack(m, x, 0, z, w, h, d, { lean, slip: 0.3, tint: 0xc8bca0, n: Math.round(h) });
+  // A broad binding down the back gives the feet one face to push off.
+  // Otherwise a hand catches the third card and pulls one inside the stack.
+  m.box(-3.2, 0, -13.48, 2.36, 11.02, 0.58, { tex: 'felt', tint: 0x94605b, solid: 'wood' }, 'sb');
+  m.box(-3.2, 11.02, -12, 2.36, 0.04, 3.54, c.deco({ tex: 'felt', tint: 0x94605b }), 'b');
   r.mark('item:ca-lint-2', -3, 11.1, -12);
   for (const [x, z, w, d] of [[1.6, 11, 4.6, 2.6], [-1.6, 8.6, 2.6, 2], [3, 7.4, 2.2, 1.6], [-7, 6, 3, 2.4], [6.4, 12.4, 2.2, 1.6]]) r.water(x, 0.05, z, w, d, 0.05, 0x5a5e58, { shallow: true });
   // Rungs of a kind for whoever wants the top of the tallest.

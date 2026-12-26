@@ -84,21 +84,41 @@ for (const term of w.asked) if (!sources.has(term)) faults.push(`Nothing gives "
 /* ---------- play ---------- */
 
 const goalTerm = flagTerm(opt('goal') ?? (flag('proof') ? '#proof-end' : (index.ending ?? '#ending')));
-const hasEnd = w.things.some((t) => t.gives === goalTerm);
-const endThing = w.things.find((t) => t.gives === goalTerm),
-  end = endThing;
-// The end is a flag nothing asks for, so it has no term of its own: it is met by standing in its room with what it needs.
-const everything = [...w.things].filter((t) => t.term >= 0 && t.kind !== 'latch').map((t) => t.term);
-const goal = hasEnd ? (s) => s.home.has(endThing.room) && passes(endThing.alts, s.K) : (s) => everything.every((t) => s.K.has(t));
-if (!hasEnd) notes.push(`No event sets ${goalTerm}, so "finished" here means every stitch, key and flag that is needed somewhere has been got`);
-
-const full = settle(w, w.start, w.have);
-let best = null;
-try {
-  best = search(w, w.start, w.have, goal);
-} catch (e) {
-  faults.push(e.message);
+// Term numbers are local to a compilation. Resolve the ending again in each world.
+function prove(w) {
+  const end = w.things.find((t) => t.gives === goalTerm);
+  const everything = w.things.filter((t) => t.term >= 0 && t.kind !== 'latch').map((t) => t.term);
+  const goal = end ? (s) => s.home.has(end.room) && passes(end.alts, s.K) : (s) => everything.every((t) => s.K.has(t));
+  let best = null;
+  try {
+    best = search(w, w.start, w.have, goal);
+  } catch (e) {
+    faults.push(e.message);
+  }
+  const stuck = best && locks(w, goal, 'finish');
+  const homeless = best && locks(w, (s) => s.home.has(w.start), 'get home');
+  return { best, goal, end, everything, stuck, homeless, ok: !!best && !stuck.locks.length && !homeless.locks.length };
 }
+const ordinary = prove(w);
+const { best, goal, end, everything, stuck, homeless } = ordinary;
+const skilled = compile(atlas, { start, starting, skill: true });
+const skill = prove(skilled);
+const shortcuts = [...atlas.doors.values()].filter((d) => d.orBySkill !== undefined);
+for (const d of shortcuts) {
+  if (!d.needs || d.kind === 'seal' || d.kind === 'latch' || termsOf(d.needs).some((t) => !listed.has(t)))
+    faults.push(`Door ${d.id}: only a movement obstacle can yield to skill`);
+  for (const t of termsOf(d.orBySkill)) if (!sources.has(t)) faults.push(`Nothing gives "${t}", needed by skill at ${d.id}`);
+}
+if (!end) notes.push(`No event sets ${goalTerm}, so "finished" here means every stitch, key and flag that is needed somewhere has been got`);
+
+// What to walk in the game: take only the opening dash, open latches from their own side and try every drop.
+function withDash(w) {
+  const leave = new Set(w.things.filter((t) => t.kind !== 'latch' && !['#snarl', 'running', '#arrived'].includes(t.gives)).map((t) => t.term));
+  return new Set(search(w, w.start, w.have, () => true, { all: true, leave }).flatMap((s) => [...s.home].map((i) => w.rooms[i])));
+}
+const plain = withDash(w);
+const early = [...withDash(skilled)].filter((id) => !plain.has(id)).sort();
+const full = settle(w, w.start, w.have);
 // Everywhere anybody could ever stand, one-way steps included.
 const reachK = new Set(w.have);
 let reachR = new Set();
@@ -109,8 +129,6 @@ for (let n = -1; n !== reachK.size + reachR.size; ) {
 }
 const never = w.rooms.filter((_, i) => !reachR.has(i)),
   neverThings = w.things.filter((t) => t.kind !== 'latch' && (!reachR.has(t.room) || !passes(t.alts, reachK)));
-const stuck = best ? locks(w, goal, 'finish') : null;
-const homeless = best ? locks(w, (s) => s.home.has(w.start), 'get home') : null;
 
 /* ---------- what is needed to finish ---------- */
 
@@ -139,11 +157,21 @@ const lockText = (l) =>
     ? `? ${l.edge.door.id} (${w.rooms[l.edge.from]} -> ${w.rooms[l.edge.to]}): too many cases to be sure`
     : `${l.edge.door.id} (${w.rooms[l.edge.from]} -> ${w.rooms[l.edge.to]}): go this way without ${l.lacks?.length ? l.lacks.map(nameOf).join(' and ') : 'anything'} and you can't ${l.goal}. ${l.lacks ? '' : 'Nothing saves you. '}Left with ${list(l.rooms, 4)}`;
 
+const ok = ordinary.ok && skill.ok && !faults.length && !never.length && !neverThings.length && !spaceReport?.bad.length;
+const bySkill = {
+  ok: skill.ok,
+  finished: !!skill.best,
+  doors: shortcuts.map((d) => d.id),
+  early,
+  locks: skill.stuck?.locks.map(lockText) ?? [],
+  noWayHome: skill.homeless?.locks.map(lockText) ?? [],
+};
 if (flag('json')) {
   const strip = (r) => r && { style: r.style, seconds: r.clock, explored: r.explored, travelled: r.travelled, byRegion: r.byRegion, order: r.order, gains: r.gains, finished: r.finished, steps: r.steps };
   console.log(
     JSON.stringify({
-      ok: !faults.length && !!best && !stuck?.locks.length && !never.length && !neverThings.length && !spaceReport?.bad.length,
+      ok,
+      bySkill,
       faults,
       notes,
       rooms: w.rooms.length,
@@ -157,7 +185,7 @@ if (flag('json')) {
       space: spaceReport,
     }),
   );
-  process.exit(0);
+  process.exit(ok ? 0 : 1);
 }
 
 const say = (s = '') => console.log(s);
@@ -169,9 +197,9 @@ for (const t of w.things) if (t.kind !== 'latch' && t.kind !== 'event') itemKind
 const tally = (o) => Object.entries(o).map(([k, n]) => `${n} ${k}`).join(', ');
 say(`${regions.length} regions, ${w.rooms.length} rooms, ${atlas.doors.size} doors (${tally(doorKinds)})`);
 say(`Items: ${tally(itemKinds) || 'none'}. Loops: ${atlas.doors.size - w.rooms.length + 1}`);
-say(`Starts in ${start}${starting.length ? ' with ' + starting.join(', ') : ''}. Ends with ${hasEnd ? goalTerm + ' in ' + w.rooms[endThing.room] : 'everything found'}`);
+say(`Starts in ${start}${starting.length ? ' with ' + starting.join(', ') : ''}. Ends with ${end ? goalTerm + ' in ' + w.rooms[end.room] : 'everything found'}`);
 
-head('Can it be finished?');
+head('Ordinary route: can it be finished?');
 for (const f of faults) say('  ✗ ' + f);
 if (!best) {
   say('  ✗ NO. The furthest anybody gets without a one-way step:');
@@ -191,11 +219,20 @@ else {
   for (const l of stuck.locks) say('  ✗ ' + lockText(l));
   if (!stuck.locks.length) say('  ✓ never');
   const only = homeless.locks.filter((l) => !stuck.locks.some((s) => s.edge === l.edge));
-  for (const l of only) say('  ! ' + lockText(l) + ` (still finishable)`);
+  for (const l of only) say('  ✗ ' + lockText(l) + ` (still finishable)`);
 }
 
+head('Or by skill: ' + list(bySkill.doors));
+say(skill.best ? '  ✓ can finish' : '  ✗ cannot finish');
+if (skill.stuck) {
+  say(`  ${skill.stuck.oneWay.length} steps cannot be taken back at once`);
+  for (const l of new Set([...bySkill.locks, ...bySkill.noWayHome])) say('  ✗ ' + l);
+  if (skill.ok) say('  ✓ nobody stuck, always a way home');
+}
+say('  Earlier with just the dash: ' + list(early, Infinity));
+
 const per = Object.fromEntries(regions.map((r) => [r.id, r]));
-head('How long?');
+head('How long on the ordinary route?');
 for (const [k, r] of Object.entries(runs)) {
   const what = { rush: 'Straight through, knowing the way', typical: 'Typical first time', all: 'Everything' }[k];
   say(`  ${what.padEnd(34)} ${hm(r.clock)}   rooms ${String(r.known.size).padStart(3)}/${w.rooms.length}   walking known ground ${Math.round((r.travelled / r.clock) * 100 || 0)}%${r.finished ? '' : '   ✗ never finishes, ends in ' + r.at}`);
@@ -276,6 +313,5 @@ if (notes.length) {
   head('Notes');
   for (const n of notes) say('  - ' + n);
 }
-const wrong = faults.length || !best || stuck?.locks.length || never.length || neverThings.length || spaceReport?.bad.length;
-say(wrong ? '\nPROBLEMS above, marked ✗' : '\nOK');
-process.exit(wrong ? 1 : 0);
+say(!ok ? '\nPROBLEMS above, marked ✗' : '\nOK');
+process.exit(ok ? 0 : 1);

@@ -2,6 +2,7 @@ import * as T from 'three';
 import { focusOf } from '../game/registry';
 import type { Entity, Game, Player } from '../game/types';
 import { Skin } from '../look/materials';
+import { chemistry } from '../sim/elements';
 import { SIZE } from './me';
 import { act, cue, seam, type Scene } from './hero/acting';
 import { Body } from './hero/body';
@@ -25,10 +26,13 @@ export interface Hero {
   /** The bell: its middle, at the brim. */
   hat: T.Object3D;
   skin: Skin;
+  /** Pull the hem taut on a fast take-off. */
+  spring(strength: number): void;
   /** Call once a step, after everything about the player is settled. */
   update(dt: number, p: Player, game: Game): void;
   dispose(): void;
 }
+const SAFFRON = new T.Color(0xffca5c);
 const DOWN = new T.Vector3(0, -1, 0);
 const a = new T.Vector3(),
   b = new T.Vector3(),
@@ -81,6 +85,7 @@ export async function makeHero(): Promise<Hero> {
     yaw = 0,
     give = 0,
     giving = 0,
+    spring = 0,
     spin = 0,
     started = false,
     /** How big the body is drawn, 1 = as built. */
@@ -303,7 +308,18 @@ export async function makeHero(): Promise<Hero> {
       b.subVectors(air.low, lastHips).divideScalar(-dt).clampLength(0, 30).add(air.wind);
       j.hips.getWorldQuaternion(turn);
       flow.lerp(b.applyQuaternion(turn.invert()), damp(16, dt));
-      skirt.update(dt, figure.thighs, flow, s.time, air.floor, size);
+      if (p.move !== 'air' || p.vel.y <= 0) spring = 0;
+      skirt.update(dt, figure.thighs, flow, s.time, air.floor, size, spring);
+      if (spring > 0) {
+        // One loose end, offset from the scarf so it shows even from straight behind.
+        a.set(0.13, -0.07, -0.12).applyMatrix4(j.hips.matrixWorld);
+        b.copy(a).addScaledVector(p.vel, -0.075 * spring);
+        b.x += Math.cos(yaw) * 0.27 * spring;
+        b.z -= Math.sin(yaw) * 0.27 * spring;
+        b.y = Math.max(p.pos.y + 0.04, b.y);
+        chemistry(g).strokes.line(a, b, 0.065, 'thread', 0, SAFFRON, spring, 0.35);
+        spring = Math.max(0, spring - dt * 5);
+      }
     }
     lastHips.copy(air.low);
     // The hem and the hair moved after the matrices were made.
@@ -316,6 +332,9 @@ export async function makeHero(): Promise<Hero> {
     hand: figure.palm,
     hat: j.hat,
     skin,
+    spring(strength) {
+      spring = strength;
+    },
     update,
     dispose() {
       for (const stop of stops) stop();
