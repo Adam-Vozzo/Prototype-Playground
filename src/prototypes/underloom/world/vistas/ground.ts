@@ -117,6 +117,8 @@ function* fields(b: Brush) {
 function* hills(b: Brush) {
   const run = [0, 0.012, 0.03, 0.06, 0.12, 0.24, 0.42, 0.6, 0.78, 0.88, 0.94, 0.97, 0.988, 1],
     fat = [0.02, 0.42, 0.72, 0.92, 1, 1, 1, 1, 1, 1, 0.92, 0.72, 0.42, 0.02],
+    // Those in the west are seen from above and from the side, against the sky: older, and slumped at both ends.
+    slack = [0, 0.03, 0.08, 0.15, 0.24, 0.35, 0.46, 0.57, 0.68, 0.78, 0.86, 0.93, 0.975, 1],
     band = [0xb5654a, 0xc9a35e, 0x7a8a72, 0xb87a5c, 0x8f7f9a, 0xc2a878];
   for (const [n, d] of [...downs, ...west].entries()) {
     const [ax, az] = d.a,
@@ -128,17 +130,20 @@ function* hills(b: Brush) {
       nz = (x1 - x0) / l,
       steps = d.row < 5 ? 8 : 6,
       old = Math.min(1, d.row / 3.2),
-      hue = band[(n * 5) % band.length];
+      hue = band[(n * 5) % band.length],
+      low = n >= downs.length,
+      at = low ? slack : run,
+      full = low ? slack.map((t) => 0.02 + 0.98 * Math.sin(Math.PI * t ** (0.8 + (n % 3) * 0.25)) ** 0.8) : fat;
     b.net(run.length, steps + 1, (i, j) => {
       const g = (j / steps) * Math.PI,
-        x = x0 + (x1 - x0) * run[i],
-        z = z0 + (z1 - z0) * run[i],
-        q = Math.cos(g) * d.r * (0.35 + 0.65 * fat[i]),
+        x = x0 + (x1 - x0) * at[i],
+        z = z0 + (z1 - z0) * at[i],
+        q = Math.cos(g) * d.r * (0.35 + 0.65 * full[i]),
         px = x + nx * q,
         pz = z + nz * q;
-      return [px, ground(px, pz) - 3 + Math.sin(g) * d.h * fat[i] * (1 + 0.035 * swell(px, pz, d.r * 0.9, n)), pz];
+      return [px, ground(px, pz) - 3 + Math.sin(g) * d.h * full[i] * (1 + 0.035 * swell(px, pz, d.r * 0.9, n)), pz];
     }, (i, j) => {
-      const end = i < 5 || i > run.length - 5,
+      const end = !low && (i < 5 || i > run.length - 5),
         stripe = end ? (i % 2 ? 0.5 : 0.18) : i === 5 || i === run.length - 5 ? 0.6 : ((i * 3 + n) % 4) / 14 + 0.1,
         green = mix(0x9aae58, 0x8fae78, old);
       return { tex: d.row < 3 ? 'turf' : 'plain', tint: mix(green, end && i % 2 ? 0xc9a35e : hue, stripe * (1 - old * 0.86)), uv: 26 + d.row * 12, ao: j === 1 || j === steps ? 0.8 : 1 };
