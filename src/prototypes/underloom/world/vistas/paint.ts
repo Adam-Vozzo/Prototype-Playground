@@ -228,8 +228,9 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
       /** How far along v from o a box is, or -1, and how much of it is in the way: next to nothing at its edges, so that they are soft in the water. */
       vec2 meets(vec3 o, vec3 per, vec3 lo, vec3 hi){
         vec3 a = (lo - o) * per, b = (hi - o) * per, n = min(a, b), f = max(a, b);
-        float in_ = max(n.x, max(n.y, n.z)), out_ = min(f.x, min(f.y, f.z));
-        return out_ > max(in_, 0.) ? vec2(in_, smoothstep(0., 3. + in_ * .35, out_ - in_)) : vec2(-1., 0.);
+        // The Roll is round. Water under its curve is already inside the box and still reflects it.
+        float in_ = max(0., max(n.x, max(n.y, n.z))), out_ = min(f.x, min(f.y, f.z));
+        return out_ > in_ ? vec2(in_, smoothstep(0., 3. + in_ * .35, out_ - in_)) : vec2(-1., 0.);
       }
       void main(){
         for(int i = 0; i < uCount; i++){
@@ -253,7 +254,7 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
         // Only along the water. Looking down into it there is water: a box in it there was a grey slab with torn edges, standing in the lake.
         float along = smoothstep(.42, .1, -v.y);
         if(along > 0.){
-          ${big.map(([lo, hi, t]) => `{ vec2 t = meets(vWorld, per, ${wide(lo)}, ${wide(hi)}); if(t.x > 0. && t.x < near){ near = mix(near, t.x, step(.5, t.y)); c = mix(c, mix(${ink(t)} * (uAmbient + uSun * .25), sky, min(.72, t.x / 520.)), t.y * along); } }`).join(' ')}
+          ${big.map(([lo, hi, t]) => `{ vec2 t = meets(vWorld, per, ${wide(lo)}, ${wide(hi)}); if(t.x >= 0. && t.x < near){ near = mix(near, t.x, step(.5, t.y)); c = mix(c, mix(${ink(t)} * (uAmbient + uSun * .25), sky, min(.72, t.x / 520.)), t.y * along); } }`).join(' ')}
         }
         float f = .1 + .9 * pow(1. - max(0., -v.y), 3.);
         vec3 deep = mix(vec3(.02, .036, .032), vec3(.05, .075, .058), airNoise(p * .03));
