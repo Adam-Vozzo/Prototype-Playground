@@ -299,9 +299,9 @@ function foot(m: Mason, r: Parameters<Shape>[1]) {
       c = 0.3 + off * 0.4,
       root = X + s * (gap + 0.1 + i * 0.07);
     heavy([[root, y, Z - end], [face - s * c, y, Z - end], [face, y, Z - end + c], [face, y, Z + end - c], [face - s * c, y, Z + end], [root, y, Z + end]], i);
-    // Inside there is only room for one, and one on that.
-    if (off > 0.9) continue;
-    for (const [a, b] of [[Z - deep / 2 + 0.1, lace - 1], [lace + 1, Z + deep / 2 - 0.1]]) if (b - a > 0.7) heavy([[X + s * (gap - 0.33), y === 0.32 ? 0.32 : 0.9, a], [X + s * (gap - 0.33), y === 0.32 ? 0.32 : 0.9, b]], i);
+    // Inside there is only room for one, and low enough for the camera to look over it.
+    if (i) continue;
+    for (const [a, b] of [[Z - deep / 2 + 0.1, lace - 1], [lace + 1, Z + deep / 2 - 0.1]]) if (b - a > 0.7) heavy([[X + s * (gap - 0.33), y, a], [X + s * (gap - 0.33), y, b]], i);
   }
 
   // The wash: a basket the size of a room. It stands where one comes down.
