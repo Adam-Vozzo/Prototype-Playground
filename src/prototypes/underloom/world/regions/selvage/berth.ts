@@ -1,8 +1,17 @@
-/** The Berth: a platform, a bench, a timetable, and the shuttle's own track going up into the light. No trains, until there is one. */
+/**
+ * The Berth: one clock, one bench, and the track one waits for. A quay along the west side of it and nothing at all on the other, so that whoever sits down has the
+ * rails in front of them and the evening behind the rails. The track goes level past the quay and then up, through hoop after hoop, each a little smaller than the
+ * last, to where the light is another colour. The stair to the same place keeps to the edge. No trains, until there is one.
+ */
 import type { Shape } from '../../types';
-import { cable, hanger, joistFloor, numerals, trestle } from '../../kits/bearers';
-import { beam, clutter, deco, lamp, railing, type P } from './kit';
-import { boards, green, iron, portal, steps, timber } from './bits';
+import { bearer, cable, hanger, joistFloor } from '../../kits/bearers';
+import { beam, clutter, deco, lamp, railing, ring, tube, type P } from './kit';
+import { boards as plank, green, iron, portal, skirt, steps, timber as dark } from './bits';
+
+/** Out here it is always just after sunset: violet wood, and what is lit is lit by lamps. */
+const boards = { ...plank, tex: 'washedoak', tint: 0xc8b2a8 },
+  timber = { ...dark, tint: 0xa494a0 },
+  frame = { ...bearer, wood: { ...bearer.wood, tint: 0x94889a } };
 
 /** The middle of the track, the height of its rails on the level and at the top, and where along z it starts, bends and leaves. */
 export const TRACK = { x: 0.3, low: -0.45, high: 15.55, from: -10.3, bend: -3.4, to: 15.1 };
@@ -13,85 +22,136 @@ export const on = (z: number) => TRACK.low + Math.max(0, z - TRACK.bend) * STEEP
 export const berth: Shape = (m, r) => {
   r.daylight();
   r.outlook();
-  const oak = { ...timber, cell: 4 };
+  const oak = { ...timber, cell: 4 },
+    coat = { ...timber, cell: 5 },
+    rail = { style: 'wood', tint: 0x8c7e8c } as const;
   portal(m, r.doors['se-berth'], oak, { side: 1.2, over: 0.7 });
   portal(m, r.doors['re-7'], oak, { side: 1.2, over: 0.7 });
 
-  // The stage. Its boards are parted by the track, which has the better claim.
-  joistFloor(m, -8.4, 0, -4.4, 14.4, 23, { top: boards });
-  joistFloor(m, 8.2, 0, -4.4, 12.6, 23, { top: { ...boards, tint: 0x98805f } });
-  m.box(0.35, -0.55, -13.1, 3.1, 0.42, 5.4, oak);
-  m.box(0.35, -0.11, -13.1, 3.08, 0.11, 5.38, boards, 'b');
-  for (const [a, b] of [[[-15.2, 24, -10], [-15, 0, 6.6]], [[14, 24, 0], [14.2, 0, 6.6]]] as [P, P][]) cable(m, a, b, { r: 0.12, sag: 0 });
+  // The quay. Along the track a white line, for people to stand behind.
+  joistFloor(m, -8.35, 0, -7.4, 14.1, 17, { b: frame, top: boards });
+  skirt(m, -8.35, 0, -7.4, 14.1, 17, { coat, skip: 'n' });
+  joistFloor(m, -13.38, 0, 2.55, 3.9, 2.9, { b: frame, top: boards });
+  skirt(m, -13.38, 0, 2.55, 3.9, 2.9, { coat, skip: 'n', h: 0.66 });
+  m.box(-2.3, 0, -7.4, 0.24, 0.012, 16.9, deco({ tex: 'plaster', tint: 0xf4ead2, cell: 3 }), 'b');
+  // A plank's width of kerb to step on board from.
+  m.box(-1.5, 0, -6.9, 0.5, 0.32, 4.6, { ...boards, tint: 0xe8dcc8 }, 'b');
+  for (const [a, b] of [[[-15.2, 24, -12], [-15.2, 0, -14.8]], [[-15.2, 24, -2], [-15.2, 0, 0.6]]] as [P, P][]) cable(m, a, b, { r: 0.12, sag: 0 });
+  for (const z of [-13.4, -7.4, -1.4]) beam(m, [-1.4, -0.75, z], [-7, -3.4, z], 0.34, 0.4, { ...oak, solid: false });
+  beam(m, [-7, -3.4, -15], [-7, -3.4, 1], 0.5, 0.6, { ...oak, solid: false });
+  for (const z of [-13.4, -7.4, -1.4]) beam(m, [-7, -3.4, z], [-15.2, -0.7, z], 0.34, 0.4, { ...oak, solid: false });
+  railing(m, [[-15.3, 0, -15.2], [-15.3, 0, 3.8]], rail);
+  railing(m, [[-11.5, 0, 1.2], [-1.5, 0, 1.2]], rail);
 
-  // The track: level in a slot between the two halves of the stage, then up on sleepers to where the light comes in.
+  // The track: level beside the quay, on brackets out of it, and then up on sleepers to where the light comes in.
   const { x, low, high, from, bend, to } = TRACK;
   for (const s of [-0.8, 0.8]) {
     beam(m, [x + s, low, from], [x + s, low, bend + 0.06], 0.16, 0.22, { ...iron, cell: 6 });
     beam(m, [x + s, low, bend], [x + s, high, to], 0.16, 0.22, { ...iron, cell: 6 });
+    // Rubbed bright where the wheels go, and that is what one's eye runs up.
+    beam(m, [x + s, low + 0.125, from + 0.4], [x + s, low + 0.125, bend], 0.09, 0.03, deco({ tex: 'plain', tint: 0xf2dcc0, glow: 0.35, cell: 9 }));
+    beam(m, [x + s, low + 0.135, bend], [x + s, high + 0.135, to], 0.09, 0.03, deco({ tex: 'plain', tint: 0xf2dcc0, glow: 0.45, cell: 9 }));
+    beam(m, [x + s * 1.3, low - 0.42, from], [x + s * 1.3, low - 0.42, bend + 0.3], 0.3, 0.42, oak);
+    beam(m, [x + s * 1.3, low - 0.42, bend + 0.2], [x + s * 1.1, high - 0.62, to], 0.3, 0.5, oak);
   }
-  m.box(x + 0.05, low - 0.22, (from + bend) / 2, 3.08, 0.14, bend - from, oak);
-  for (let i = 0; i < 8; i++) m.box(x, low - 0.1, from + 0.5 + i * 0.86, 2.5, 0.07, 0.42, { ...timber, cell: 9 }, 'b');
+  for (const z of [-9.6, -5.2]) beam(m, [x + 1.4, low - 0.8, z], [-6.6, -3.2, z], 0.3, 0.36, { ...oak, solid: false });
+  m.box(x + 0.05, low - 0.22, (from + bend) / 2, 2.9, 0.14, bend - from, oak);
+  // Where the rails begin it is boarded over, so that nobody who misses the step ends up under the floor.
+  m.box(x + 0.02, -0.09, from + 0.8, 2.86, 0.09, 1.8, boards);
+  for (let i = 2; i < 8; i++) m.box(x, low - 0.1, from + 0.5 + i * 0.86, 2.5, 0.07, 0.42, { ...timber, cell: 9 }, 'b');
   const n = 27;
   for (let i = 0; i < n; i++) {
     const z = bend + 0.3 + ((i + 0.5) * (to - bend - 0.3)) / n;
-    m.box(x, on(z) - 0.4, z, 2.7, 0.24, 0.46, { ...timber, tint: i % 4 ? timber.tint : 0xb09674, cell: 9 });
+    m.box(x, on(z) - 0.4, z, 2.7 - 0.6 * (i / n), 0.24, 0.46, { ...timber, tint: i % 4 ? timber.tint : 0xc4b4ac, cell: 9 });
   }
-  beam(m, [x, on(bend + 1.2) - 0.6, bend + 1.2], [x, high - 0.6, to], 1.2, 0.36, oak);
-  for (const z of [1.4, 8.4]) trestle(m, x, z > 5 ? 0 : -0.4, z, 2, 1.4, on(z) - 0.2, { t: 0.3 });
-  m.box(x, -0.5, 1.4, 3.1, 0.4, 2.6, oak);
   for (const s of [-0.8, 0.8]) m.box(x + s, -0.1, from + 0.2, 0.5, 0.75, 0.4, { ...oak, tint: 0x9a5a44 });
   m.box(x, 0.12, from + 0.16, 2.6, 0.34, 0.22, { ...oak, tint: 0x9a5a44 });
-  // A plank's width of kerb to step off from, on the side the shelter is.
-  m.box(-1.5, 0, -6.9, 0.5, 0.32, 4.6, { ...boards, tint: 0xd8c89a }, 'b');
-  // And a stair beside it for people with shopping.
-  steps(m, 3.4, 0, -7.4, Math.PI, 2, 8, 10.4);
-  joistFloor(m, 3.6, 8, 4.3, 2.6, 2.6, { top: boards });
-  steps(m, 3.4, 8, 5.5, Math.PI, 2, 8, 8);
-  joistFloor(m, 2, 15.96, 14.3, 6.6, 2.5, { top: boards });
-  hanger(m, [4.9, 24, 14], [4.9, 16, 14]);
-  hanger(m, [-1.1, 24, 14], [-1.1, 16, 14]);
-  trestle(m, 3.8, 0, 4.3, 1.6, 1.6, 7.3, { t: 0.26, splay: 0.3 });
-  railing(m, [[-1.2, 16, 13.2], [-1.2, 16, 15.6]], { style: 'iron', tint: 0x6c665c });
-  railing(m, [[5.2, 16, 15.6], [5.2, 16, 13.2]], { style: 'iron', tint: 0x6c665c });
+  // Hoops over it, as over a covered cart, square to the rails, all the way up. In the crown of every one a lamp, the last ones already of the other light.
+  // The shuttle hangs level in its cradle, so on the slope they have to be high enough for its roof (HERE and GONE in shuttle.ts).
+  const lamps = [0xffc27a, 0xffc27a, 0xffc684, 0xffcf98, 0xffdcb4, 0xfbe8d4, 0xf4eeec, 0xf2f4ff];
+  for (const [i, z] of [-9.6, -4.3, -1.2, 1.6, 4.4, 7.2, 10, 12.7].entries()) {
+    const k = i / 7,
+      lean = i < 2 ? 0 : Math.atan(STEEP),
+      [cu, su] = [Math.cos(lean), Math.sin(lean)],
+      w = 1.95 - k * 0.45,
+      h = [4.5, 4.6, 5.2, 5.1, 5, 4.9, 4.8, 4][i],
+      at = (a: number, up: number): P => [x + a, on(z) - 0.5 + up * cu, z - up * su],
+      arch: P[] = [at(-w, 0), at(-w, h - w)],
+      tint = lamps[i];
+    for (let j = 1; j < 10; j++) arch.push(at(-Math.cos((j / 10) * Math.PI) * w, h - w + Math.sin((j / 10) * Math.PI) * w));
+    arch.push(at(w, h - w), at(w, 0));
+    tube(m, arch, 0.15 - k * 0.05, { ...iron, tint: 0x6c6470, solid: false }, { n: 6 });
+    for (const s of [-1, 1]) m.box(x + s * (w - 0.24), on(z) - 0.66, z, 0.9, 0.24, 0.3, { ...oak, solid: false });
+    const [, top, near] = at(0, h - 0.12);
+    m.lathe(x, top - 0.36, near, [[0, 0.05], [0.05, 0.12], [0.18, 0.14], [0.24, 0.05]], 8, deco({ tex: 'plain', tint, glow: 1.5, cell: 9 }));
+    m.lathe(x, top - 0.13, near, [[0, 0.18], [0.1, 0.03]], 8, deco({ ...iron, tint: 0x5a5260 }));
+    r.halo(x, top - 0.25, near, tint, 1.8 - k * 0.5, 0.8, i * 1.7);
+    // One light for every two of them is enough to see by.
+    if (i % 2 === 0) m.lamp(x, top - 1, near, tint, 11, 2);
+  }
 
-  // The shelter: bench, timetable, a stopped clock, and the glass all in.
-  m.at(-10.4, 0, -2.4, Math.PI / 2, () => {
-    for (const x of [-3.6, 0, 3.6]) {
-      m.box(x, 0, -1.7, 0.28, 3.5, 0.28, { ...oak, tint: green }, 'b');
-      beam(m, [x, 3.4, -1.9], [x, 4.1, 1.7], 0.2, 0.26, { ...oak, tint: green, solid: false });
-      m.box(x, 0, 1.2, 0.2, 3.9, 0.2, { ...oak, tint: green }, 'b');
+  // The stair for people with shopping: along the edge, round the corner, and along the other one.
+  const stair = { coat: boards, frame: timber };
+  steps(m, -13.6, 0, 3.4, Math.PI, 2, 8, 9.6, stair);
+  joistFloor(m, -13.5, 8, 14.2, 2.8, 2.6, { b: frame, top: boards });
+  skirt(m, -13.5, 8, 14.2, 2.8, 2.6, { coat, skip: 'n' });
+  steps(m, -12.2, 8, 14.3, -Math.PI / 2, 2, 8, 9.6, stair);
+  joistFloor(m, 0.4, 15.96, 14.3, 6, 2.5, { b: frame, top: boards });
+  skirt(m, 0.4, 15.96, 14.3, 6, 2.5, { coat, skip: 's', h: 0.5 });
+  for (const [px, y] of [[-14.7, 8], [-12.3, 8], [-2.3, 16], [3.1, 16]]) hanger(m, [px, 24, 15.3], [px, y, 15.3], { r: 0.06 });
+  beam(m, [-15.3, -0.5, 3.6], [-14.7, 7.5, 13.2], 0.3, 0.36, oak);
+  beam(m, [-11.7, -0.5, 3.6], [-12.4, 7.5, 13.2], 0.3, 0.36, oak);
+  railing(m, [[-14.8, 8, 13.4], [-14.8, 8, 15.4], [-12.4, 8, 15.4]], rail);
+  railing(m, [[-2.5, 16, 13.2], [3.3, 16, 13.2], [3.3, 16, 15.6]], { style: 'iron', tint: 0x6c6470 });
+
+  // The bench, long enough for everybody who ever said they were going, with a wind-board behind it, and the timetable on that.
+  m.at(-11.4, 0, -2.4, Math.PI / 2, () => {
+    m.box(0, 0.42, -0.05, 5.8, 0.1, 0.62, { ...boards, tint: 0xd8c4a4 });
+    beam(m, [-2.9, 0.98, -0.44], [2.9, 0.98, -0.44], 0.08, 0.34, { ...boards, tint: 0xd8c4a4 });
+    for (const q of [-2.5, 0, 2.5]) m.box(q, 0, -0.05, 0.14, 0.42, 0.5, deco(iron), 'tb');
+    for (const q of [-3.2, 3.2]) m.box(q, 0, -0.72, 0.24, 2.9, 0.24, { ...oak, tint: green }, 'b');
+    m.box(0, 0.1, -0.74, 6.2, 2.6, 0.1, { ...boards, tint: 0x8e8690 }, 'b');
+    beam(m, [-3.5, 2.86, -0.72], [3.5, 2.86, -0.72], 0.42, 0.14, { ...oak, tint: green, solid: false });
+    m.box(-1.3, 1.42, -0.67, 2.7, 1.16, 0.06, { tex: 'plaster', tint: 0xf2e6cc, solid: false, cell: 9 });
+    for (let i = 0; i < 5; i++) {
+      m.box(-2.35, 2.36 - i * 0.2, -0.63, 0.32, 0.08, 0.02, deco({ tex: 'plank', tint: [0xc9a86a, 0x6f8a5c, 0xa58a6a, 0x9a5a7c, 0xd8d0b8][i] }), 'n');
+      m.box(-1.2, 2.37 - i * 0.2, -0.63, 1.5 - (i % 3) * 0.3, 0.05, 0.02, deco({ tex: 'plank', tint: 0x4a4038 }), 'n');
     }
-    m.box(0, 0, -1.72, 7.2, 3.4, 0.1, { ...boards, tint: 0x9a8868 }, 'b');
-    beam(m, [0, 3.62, -2.4], [0, 4.42, 2.2], 8.4, 0.12, { tex: 'shingle', tint: 0x8a5a48, solid: 'wood', cell: 3 });
-    m.zone('shelter', 0, 0, 0, 7.6, 3.6, 3.8);
-    // Bench, long enough for everybody who ever said they were going.
-    m.box(0, 0.42, -1.05, 5.8, 0.1, 0.62, { ...boards, tint: 0xb0946e });
-    beam(m, [-2.9, 0.98, -1.44], [2.9, 0.98, -1.44], 0.08, 0.34, { ...boards, tint: 0xb0946e });
-    for (const x of [-2.5, 0, 2.5]) m.box(x, 0, -1.05, 0.14, 0.42, 0.5, deco(iron), 'tb');
-    // The timetable.
-    m.box(0, 1.55, -1.64, 3.2, 1.5, 0.08, { tex: 'plaster', tint: 0xe6dcc0, solid: false, cell: 9 });
-    for (let i = 0; i < 6; i++) {
-      m.box(-1.3, 2.74 - i * 0.2, -1.6, 0.36, 0.08, 0.02, deco({ tex: 'plank', tint: [0xc9a86a, 0x6f8a5c, 0xa58a6a, 0x9a5a7c, 0x5f6a8c, 0xd8d0b8][i] }), 'n');
-      m.box(-0.1, 2.75 - i * 0.2, -1.6, 1.7 - (i % 3) * 0.3, 0.05, 0.02, deco({ tex: 'plank', tint: 0x4a4038 }), 'n');
-    }
+    m.zone('shelter', 0, 0, 0, 6.4, 3, 1.6);
   });
-  numerals(m, -11.9, 3.7, -8.2, Math.PI / 2, 1, 0.8, 0xe8dcc0);
-  m.box(-12, 0, -8.2, 0.24, 4.6, 0.24, { ...oak, tint: green }, 'b');
-  m.box(-12, 3.52, -8.2, 0.14, 1, 1, { ...boards, tint: 0x6d5a48 });
-  railing(m, [[-15.4, 0, -14.6], [-15.4, 0, 6.8], [-1.6, 0, 6.8]], { style: 'wood', tint: 0x8a7458 });
-  railing(m, [[2.2, 0, 6.8], [14.3, 0, 6.8], [14.3, 0, -15.4]], { style: 'wood', tint: 0x8a7458 });
 
-  clutter(m, -13.6, 0, 4.6, 0.6, ['crate', 'crate', 'basket'], {});
-  clutter(m, 11.6, 0, 3.4, 2.4, ['crate', 'reel', 'sack', 'crate'], { wide: 3 });
-  lamp(m, r, -7.2, 0, 4.8, { kind: 'post', h: 3, yaw: Math.PI / 2, reach: 12, power: 1.7 });
-  lamp(m, r, 6.6, 0, -11.6, { kind: 'post', h: 3, yaw: -Math.PI / 2, reach: 12, power: 1.7 });
-  lamp(m, r, -10.2, 3.9, -2.4, { drop: 0.7, reach: 9, power: 1.7 });
+  // The clock. One can read it from the door, from the bench and from the head of the stair, and it says the same from all three: eight minutes past.
+  const clock = { x: -10.2, y: 4.9, z: 0.35, r: 1.5 };
+  m.box(clock.x, 0, clock.z, 0.9, 0.5, 0.9, { ...oak, tint: green }, 'b');
+  m.box(clock.x, 0.5, clock.z, 0.36, clock.y - clock.r - 0.4, 0.36, { ...oak, tint: green }, 'b');
+  for (const s of [-1, 1]) beam(m, [clock.x + s * 0.36, 0.5, clock.z], [clock.x, 2.2 + s * 0.02, clock.z], 0.15 + s * 0.01, 0.18 + s * 0.01, { ...oak, tint: green, solid: false });
+  m.at(clock.x, clock.y, clock.z, Math.PI - 0.36, () => {
+    m.bar([0, 0, -0.34], [0, 0, 0.34], clock.r, { ...iron, tint: green, solid: 'metal', cell: 3 }, 20);
+    for (const s of [-1, 1]) tube(m, ring(0, 0, s * 0.32, clock.r, { up: true, n: 20 }), 0.13, { ...iron, tint: 0x5e8474, solid: false }, { n: 6, caps: false });
+    for (const s of [-1, 1]) m.at(0, 0, 0, s > 0 ? 0 : Math.PI, () => {
+      m.poly(Array.from({ length: 24 }, (_, i): P => [Math.cos((i / 12) * Math.PI) * 1.44, Math.sin((i / 12) * Math.PI) * 1.44, 0.355]), { tex: 'plain', tint: 0xffe8bc, glow: 1, solid: false, cell: 9 });
+      const ink = deco({ tex: 'plain', tint: 0x2c2630, cell: 9 }),
+        spoke = (turn: number, a: number, b: number, w: number, z: number) => {
+          const [q, c] = [Math.sin(turn * Math.PI * 2), Math.cos(turn * Math.PI * 2)];
+          beam(m, [q * a, c * a, z], [q * b, c * b, z], w, 0.02, ink);
+        };
+      for (let i = 0; i < 12; i++) spoke(i / 12, i % 3 ? 1.14 : 1, 1.32, i % 3 ? 0.07 : 0.13, 0.375);
+      // The hour nobody remembers. It is the long hand everybody watches.
+      spoke((5 + 8 / 60) / 12, -0.2, 0.74, 0.15, 0.39);
+      spoke(8 / 60, -0.28, 1.16, 0.1, 0.41);
+      m.bar([0, 0, 0.37], [0, 0, 0.45], 0.12, ink, 8);
+    });
+    tube(m, [[-0.5, clock.r + 0.05, 0], [-0.3, clock.r + 0.5, 0], [0.3, clock.r + 0.5, 0], [0.5, clock.r + 0.05, 0]], 0.07, { ...iron, tint: green, solid: false }, { n: 5 });
+  });
+  m.lamp(clock.x + 0.7, clock.y - 0.6, clock.z - 2, 0xffcf8c, 13, 3);
+
+  clutter(m, -14.2, 0, -7.4, 0.5, ['crate', 'crate', 'basket'], {});
+  lamp(m, r, -14.6, 0, -11.6, { kind: 'post', h: 3, yaw: Math.PI / 2, reach: 12, power: 2.6 });
   // From up there the light is another colour.
-  m.lamp(0.3, 18.4, 15, 0xf2f4ff, 14, 1.8);
-  r.halo(0.3, 17.6, 15.8, 0xf2f4ff, 4, 0.5, 0);
+  m.lamp(0.3, 18.4, 15, 0xf2f4ff, 14, 2);
+  r.halo(0.3, 17.6, 15.8, 0xf2f4ff, 5, 0.6, 0);
   r.mark('bench', -11.4, 0.52, -2.4, Math.PI / 2);
-  r.mark('timetable', -11.9, 2.2, -2.4, Math.PI / 2);
+  r.mark('timetable', -11.9, 2.1, -1.1, Math.PI / 2);
   // On board, for whoever comes back by it.
   r.mark('spawn.shuttle', -3, 0.1, -6.9, Math.PI / 2);
   r.mark('spawn.bench', -8.4, 0.1, -2.4, Math.PI / 2);

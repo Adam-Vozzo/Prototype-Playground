@@ -3,9 +3,10 @@ import type { ShapeKit } from '../../world/types';
 import type { Coat, P } from '../mason';
 import { tube } from '../../world/kits/line';
 import { half } from './hull';
-import { oak, tint, trim, type Kit } from './kit';
+import { drawn, oak, tint, trim, type Kit } from './kit';
 
-const iron: Coat = { tex: 'iron', tint: 0x5a5148, solid: false, cell: 9 };
+const iron: Coat = { tex: 'iron', tint: 0x5a5148, solid: false, cell: 9 },
+  wire = drawn(iron, 1.15);
 /** A scroll of ironwork, uncurling from its own middle. */
 function curl(k: Kit, x: number, y: number, z: number, r: number, from: number, turns: number, w = 0.055) {
   const n = Math.ceil(Math.abs(turns) * 8),
@@ -15,17 +16,17 @@ function curl(k: Kit, x: number, y: number, z: number, r: number, from: number, 
         q = r * (0.16 + 0.84 * t);
       return [x + Math.cos(a) * q, y + Math.sin(a) * q, z];
     };
-  tube(k.m, Array.from({ length: n + 1 }, (_, i) => p(i)), w, iron, { n: 3 });
+  tube(k.m, Array.from({ length: n + 1 }, (_, i) => p(i)), w, wire, { n: 3 });
 }
 /** A scroll standing on a rail: it winds down to its foot at x, y and runs out along the top, the way `turns` goes. */
 function scroll(k: Kit, x: number, y: number, z: number, r: number, turns: number, w: number) {
   curl(k, x, y + r, z, r, (-0.5 - 2 * turns) * Math.PI, turns, w);
-  k.m.bar([x - Math.sign(turns) * 0.06, y, z], [x + Math.sign(turns) * r * 1.5, y, z], w, iron, 4);
+  k.m.bar([x - Math.sign(turns) * 0.06, y, z], [x + Math.sign(turns) * r * 1.5, y, z], w, wire, 4);
 }
 /** An iron hoop, flat to the gate. */
 function hoop(k: Kit, x: number, y: number, a: number, b: number, n: number, w: number) {
   const p = (i: number): P => [x + Math.cos((i / n) * 2 * Math.PI) * a, y + Math.sin((i / n) * 2 * Math.PI) * b, 0];
-  tube(k.m, Array.from({ length: n + 1 }, (_, i) => p(i)), w, iron, { n: w > 0.06 ? 5 : 3 });
+  tube(k.m, Array.from({ length: n + 1 }, (_, i) => p(i)), w, wire, { n: w > 0.06 ? 5 : 3 });
 }
 
 export const GATE = { x: 2, z: -30, w: 5, h: 5 };

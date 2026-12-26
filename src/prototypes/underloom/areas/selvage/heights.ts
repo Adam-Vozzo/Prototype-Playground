@@ -60,12 +60,12 @@ function terrace(k: Kit) {
   });
   face(-5.75, -11, 0, 6.5, () => {
     k.door(1.7, 'doorround', { w: 1.35 });
-    k.window(-0.6, 1, 1.05, 1.35, 'home', { shutters: true, box: true, cast: 4 });
+    k.window(-0.6, 1, 1.05, 1.35, 'home', { shutters: true, box: true });
     k.window(-2.5, 1.1, 0.8, 1.05, 'dark', { shutters: true });
     k.window(0.4, 3.35, 0.8, 0.8, 'lit');
     k.boots(2.7, 0, 0.5, -0.5);
     k.drip([-3, 4.72, 0.22], [0, 4.72, 0.22], 0.9);
-    k.wallLamp(0.55, 2.7, { radius: 6, power: 0.8 });
+    k.wallLamp(0.55, 2.7, { radius: 6.5, power: 1.1 });
   });
   face(-2.5, -17.5, Math.PI / 2, 13, () => shops(k));
   face((rim(-24) - 2.5) / 2, -24, Math.PI, -2.5 - rim(-24), () => {
@@ -176,7 +176,7 @@ function shops(k: Kit) {
   k.beam([-6.3, 3.05, 0.1], [6.3, 3.05, 0.1], 0.26, 0.26, trim);
   k.window(-4.6, 0.95, 2.1, 1.35, 'shop', { cast: 5 });
   k.door(-1.5, 'doorlit');
-  k.window(1.8, 0.95, 1.1, 1.4, 'home', { shutters: true, box: true, cast: 4 });
+  k.window(1.8, 0.95, 1.1, 1.4, 'home', { shutters: true, box: true });
   k.door(4.7, 'door', { w: 1.5 });
   k.awning(-4.65, 2.95, 2.9, 1.5, 0.5, 0x6f8068);
   for (const [x, kind] of [
@@ -187,7 +187,7 @@ function shops(k: Kit) {
   ] as [number, string][])
     k.window(x, 3.4, 0.9, 0.85, kind, { shutters: kind !== 'dark' });
   k.sign(3.35, 2.1, 'gate', 1.2);
-  k.wallLamp(0.2, 2.5, { radius: 7.5, power: 1 });
+  k.wallLamp(0.2, 2.5, { radius: 8, power: 1.2 });
   k.crate(-6, 0, 0.75, 0.8);
   k.pot(-2.6, 0, 0.5, 0.5, 0.24);
   k.barrel(3.6, 0, 0.55, 0.9, 0.34);
@@ -399,10 +399,10 @@ function furnish(k: Kit, r: number) {
     k.strip([p[0], ya, p[1]], [q[0], yb, q[1]], sag, 'papers', 0.62, 4);
   }
   k.beam([-R, 9.3, 0], [R, 9.3, 0], 0.22, 0.26, trim, 'tb');
-  k.lantern(0.2, 9.2, 0, { drop: 4.2, radius: 8.5, power: 0.5, size: 1.3 });
+  k.lantern(0.2, 9.2, 0, { drop: 4.2, radius: 8.5, power: 0.5, size: 1.3, lone: false });
   // The one he works by.
-  k.lantern(1.9, 4.45, -0.7, { drop: 1.5, radius: 7, power: 2.3 });
-  k.lantern(-1.9, 4.6, 0, { drop: 1.6, radius: 6, power: 0.35, size: 0.8 });
+  k.lantern(1.9, 4.45, -0.7, { drop: 1.5, radius: 8.5, power: 2.6 });
+  k.lantern(-1.9, 4.6, 0, { drop: 1.6, radius: 6, power: 0.35, size: 0.8, lone: false });
   m.quad(
     [-3.9, 9.9, -3.9], [3.9, 9.9, -3.9], [3.9, 9.9, 3.9], [-3.9, 9.9, 3.9],
     { tex: 'plank', tint: 0x6e5a44, solid: 'wood' }
@@ -521,8 +521,8 @@ function cottage(k: Kit) {
     face: (_f, side) => {
       if (side === 's') {
         k.door(1.2, 'doorlit', { porch: true });
-        k.window(-1.1, 0.85, 1.2, 1.25, 'reader', { shutters: true, box: true, cast: 4.5 });
-        k.wallLamp(2.1, 2.2, { radius: 6, power: 0.9, out: 0.4 });
+        k.window(-1.1, 0.85, 1.2, 1.25, 'reader', { shutters: true, box: true });
+        k.wallLamp(2.1, 2.2, { radius: 7, power: 1.15, out: 0.4 });
       } else k.window(side === 'e' ? 0.4 : -0.3, 0.9, 0.9, 1.15, { e: 'lit', w: 'dark', n: 'home' }[side], { shutters: true });
     },
     gable: (side) => k.porthole(0, 0.95, side === 's' ? 0.46 : 0.36),

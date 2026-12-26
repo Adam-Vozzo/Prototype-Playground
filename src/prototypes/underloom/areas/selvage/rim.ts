@@ -111,7 +111,7 @@ function tall(k: Kit, q: Rim) {
       k.beam([px - a * 0.05, foot - 1.1, pz], [px - a * 1.1, foot - 0.1, pz], 0.18, 0.18, trim, 'tb');
     }
     m.box(0, foot - 0.26, 0, q.w + 0.06, 0.25, q.d + 0.06, { ...c, tint: tint.board }, '');
-    k.lantern(0, foot - 0.27, 0, { drop: 0.3, radius: foot > 3.5 ? 9 : 7, power: foot > 3.5 ? 1.8 : 0.9 });
+    k.lantern(0, foot - 0.27, 0, { drop: 0.3, radius: foot > 3.5 ? 9 : 7, power: foot > 3.5 ? 1.8 : 0.9, lone: q.z !== 14.1 });
   });
 }
 

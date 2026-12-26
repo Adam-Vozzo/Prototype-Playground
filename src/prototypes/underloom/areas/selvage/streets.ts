@@ -154,7 +154,7 @@ function eastRow(k: Kit) {
     roof: { kind: 'z', rise: 3.2, sag: 0.12, coat: { tex: 'shingle', tint: 0x7d9a86, solid: 'stone' } },
     face: (f, side, w) => {
       if (side === 's' && !f) {
-        k.window(1.05, 0.95, 2.2, 1.25, 'shop', { cast: 4.5 });
+        k.window(1.05, 0.95, 2.2, 1.25, 'shop');
         k.door(-1.55, 'door');
         k.sign(2.6, 2.05, 'lenses', 1.2);
       }
@@ -237,7 +237,7 @@ function westRow(k: Kit) {
     face: (f, side) => {
       if (side === 's' && !f) {
         k.door(-3.4, 'door');
-        k.window(-0.9, 0.95, 2.3, 1.25, 'shop', { cast: 5 });
+        k.window(-0.9, 0.95, 2.3, 1.25, 'shop');
         k.fascia(-0.9, 2.42, 'stove', 2.2);
         k.door(1.6, 'doorround', { porch: true });
         k.window(3.5, 1, 1, 1.35, 'home', { shutters: true, box: true });
@@ -346,7 +346,7 @@ function dryingHouse(k: Kit) {
       if (side === 's' && !f) {
         k.door(-0.4, 'door', { w: 2.4, h: 2.9, step: false });
         k.window(-3.2, 1, 1.5, 1.4, 'home', { cast: 4.5 });
-        k.window(2.9, 1, 1.9, 1.3, 'shop', { cast: 5 });
+        k.window(2.9, 1, 1.9, 1.3, 'shop');
         k.fascia(-0.4, 3.35, 'stove', 2.6);
         k.pipe(4.9, 4.4);
       }
@@ -479,7 +479,7 @@ function overhead(k: Kit) {
   mast(8.8, 5.2, 17.6, 1.5);
   k.washing([0.8, 5.6, 18.4], [8.8, 6.6, 17.6], 0.6, ['shirt', 'sheet', '', 'socks', 'rustshirt', 'towel']);
   k.festoon([0.8, 5.3, 15.75], [7.85, 4.3, 13.8], 0.75, 9, 0.85);
-  k.festoon([5.95, 5.6, -7.75], [-2.55, 5.9, -11.05], 0.9, 9, 0.9);
+  k.festoon([5.95, 5.6, -7.75], [-2.55, 5.9, -11.05], 0.9, 9, 0);
   // The long line for people with a crook: ridge to thimble, and a ring let down from each of its knots.
   mast(8.4, 8.8, 22.5, 3.6);
   const line: P[] = [[8.4, 12.3, 22.5], [3.6, 12, 20], [1.5, 14, 6], [-3.5, 15, -8.5], [-9.7, 15.7, -15.6]];
