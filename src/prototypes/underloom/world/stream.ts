@@ -101,7 +101,7 @@ export class World {
         if (next === s.palette) continue;
         // The walls keep their light until the room is made again, but the air changes before the hero's eyes.
         s.palette = s.area.palette = next;
-        if (s === this.here) this.turn(s, false, 5);
+        if (s === this.here) this.turn(s, false, s.placed.plan.turns ?? 5);
       }
     });
     this.atlas = proof ? everywhere : new Atlas(regions);
