@@ -143,7 +143,7 @@ export default {
   },
   'treadles.left': {
     // Off the pedal, once it has come up: it moves, so the walker finds no floor on it. Afloat to the sluice, round the chock, and down.
-    '>dy-sluice': [async (d) => (d.at.y > 20 && d.at.x < 10 ? (await adrift(4, -16.5)(d)) && (await adrift(17.5, -16.5)(d)) && (await adrift(17.5, -8.4)(d)) && heavy(d) : true), (d) => d.walk('dy-sluice', 'walk')],
+    'tr-6>dy-sluice': [async (d) => (d.at.y > 20 && d.at.x < 10 ? (await adrift(4, -16.5)(d)) && (await adrift(17.5, -16.5)(d)) && (await adrift(17.5, -8.4)(d)) && heavy(d) : true), (d) => d.walk('dy-sluice', 'walk')],
   },
   'treadles.right': {
     // Low water: up under the lifted lid, over the pavement to the corner, and up the wall there by three ledges.
