@@ -37,13 +37,15 @@ export function stroke(r: Room, long: number, o: { loud?: number; at?: V3 } = {}
     loud = o.loud ?? 1;
   const beat = { u: 0, k: 0, long, on: (f: (typeof each)[0]) => void each.push(f), blow: (f: () => void) => void blows.push(f) };
   r.every((dt) => {
+    // The row behind the door may still be awake in the silent Shed.
+    const sounding = loud && g.area.room === r.id;
     const was = beat.u,
       u = (beat.u = (g.time / long) % 1);
     beat.k = u < SHY ? 0 : u < GO ? Math.sin(((u - SHY) / (GO - SHY)) * Math.PI * 6) * 0.012 : u < BLOW ? ((u - GO) / (BLOW - GO)) ** 2 : u < LET ? 1 : 1 - ease((u - LET) / (1 - LET));
-    if (loud && was < SHY && u >= SHY) g.sound.play('chain', o.at ?? null, { gain: 0.18 * loud, pitch: 0.6 });
-    if (loud && was < GO && u >= GO) g.sound.play('reed.swish', o.at ?? null, { gain: 0.5 * loud });
+    if (sounding && was < SHY && u >= SHY) g.sound.play('chain', o.at ?? null, { gain: 0.18 * loud, pitch: 0.6 });
+    if (sounding && was < GO && u >= GO) g.sound.play('reed.swish', o.at ?? null, { gain: 0.5 * loud });
     if (was < BLOW && u >= BLOW) {
-      if (loud) {
+      if (sounding) {
         g.sound.play('beat', o.at ?? null, { gain: 0.4 * loud, pitch: 0.8 });
         g.shake(0.07 * loud);
       }
