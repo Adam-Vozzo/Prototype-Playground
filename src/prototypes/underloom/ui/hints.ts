@@ -142,6 +142,7 @@ export function makeHints(host: HTMLElement, game: Game) {
 
   offs.push(
     game.bus.on('jump', (e) => {
+      if (game.area?.ambience === 'opening') return;
       jumps++;
       if (e.kind === 'wall') did.add('wall');
     }),
@@ -259,11 +260,13 @@ export function makeHints(host: HTMLElement, game: Game) {
       el.classList.toggle('is-off', quiet || (later && !now?.rush?.(game, p)));
       if (quiet) return;
       age += dt;
+      // Before the waking there is one key, and the opening says itself what is to be said. What is done there isn't learned either: it is all gone afterwards.
+      const dream = game.area?.ambience === 'opening';
       hunted -= dt;
       gripped = p.seizedBy ? gripped + dt : 0;
-      if (p.grounded) walked += Math.hypot(p.vel.x, p.vel.z) * dt;
+      if (p.grounded && !dream) walked += Math.hypot(p.vel.x, p.vel.z) * dt;
       look += Math.abs(game.input.look.x) + Math.abs(game.input.look.y);
-      did.add(p.move);
+      if (!dream) did.add(p.move);
       if (p.attack && p.attack.kind !== 'throw') did.add(p.attack.kind === 'plunge' ? 'plunge' : 'strike');
       if (p.lock) did.add('lock');
       if (p.crouch) did.add('crouch');
@@ -279,7 +282,7 @@ export function makeHints(host: HTMLElement, game: Game) {
       const held = !!p.seizedBy,
         fighting = held || bout || hunted > 0;
       const pressing = !!now?.rush?.(game, p);
-      for (const l of lessons) {
+      for (const l of dream ? [] : lessons) {
         if (l === now) {
           if (pressing) break; // only what's above it matters more
           continue;
@@ -302,6 +305,7 @@ export function makeHints(host: HTMLElement, game: Game) {
       gap -= dt;
       if (later || held || gap > 0) return;
       if (queue.length && !fighting) return start(queue.shift()!.l);
+      if (dream) return;
       const can = (q: Lesson) => !taught(q.id) && (q.fight || !fighting) && q.when(game, p);
       const l = lessons.find(can);
       if (!l) return;

@@ -495,7 +495,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       tellNews(dt);
       cardLeft -= dt;
       if (cardLeft <= 0) card.classList.remove('is-in');
-      unheld = input.device === 'keys' && !input.locked && !busy && !bench.open ? unheld + dt : 0;
+      unheld = input.device === 'keys' && !input.locked && !input.loose && !busy && !bench.open ? unheld + dt : 0;
       // It stays until they have it: without the mouse there is no looking round.
       grab.classList.toggle('is-in', unheld > (input.refused ? 0.2 : 1.5));
     },
