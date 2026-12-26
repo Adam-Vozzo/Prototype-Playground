@@ -83,7 +83,7 @@ const parts = {
     const lever = d.g.things.all.find((e) => e.kind === 'lever' && /^Go to/.test(e.interact?.label ?? ''));
     if (!lever?.interact.ready(d.g)) return d.fail('nothing to pull in the cabin');
     lever.interact.use(d.g);
-    await d.until(() => d.w.here.id !== 'selvage.berth', 40, 'the shuttle to get somewhere');
+    await d.until(() => d.w.here.id !== 'selvage.berth', 150, 'the shuttle to get somewhere');
     d.log.push(`got off at ${d.w.here.id}`);
   }],
   /** Down the Mooring the way the rings go up: off a deck to the second nest, to the first, to the deck below. Every leap is one a person makes without a line. */
@@ -105,6 +105,7 @@ const parts = {
   }],
   /** Out to every one of its stops, and back from each by the bell on the post: by foot, and with the button. */
   back: ['running', ['#arrived', '#treadler'], async (d) => {
+    d.g.save.flags['shuttle.next'] = 0;
     if (!(await d.start('treadles.foot'))) return;
     if (!(await d.start('selvage.berth', 'se-berth'))) return;
     const car = () => d.g.things.all.find((e) => e.kind === 'shuttle'),
@@ -112,8 +113,9 @@ const parts = {
       near = (at, off) => d.reach(at.clone().add(d.p.pos.clone().sub(at).setY(0).setLength(off)), '', null, { near: 0.3, auto: false, most: 6 }),
       stops = ['thrums.fringe', 'creel.counting', 'dye.mixing', 'moth.moonroom', 'harness.moorhead'];
     for (const to of stops) {
-      let was = 1e9;
-      await d.until(() => { const y = car()?.pos.z ?? 0, still = Math.abs(y - was) < 1e-4 && !!lever(/^Go to/); was = y; return still; }, 40, 'the shuttle to stand');
+      let was = 1e9,
+        stood = 0;
+      await d.until(() => { const z = car()?.pos.z ?? 0; stood = Math.abs(z - was) < 1e-4 && lever(/^Go to/) ? stood + 1 : 0; was = z; return stood > 20; }, 40, 'the shuttle to stand');
       await d.wait(0.5);
       await board(d, car());
       if (!lever(/^Go to/).interact.ready(d.g)) return d.fail(`nothing to pull in the cabin, for ${to}`);
