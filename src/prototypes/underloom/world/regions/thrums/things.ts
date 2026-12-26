@@ -6,6 +6,7 @@ import { falling } from '../../../look/weather';
 import { SUN, SUN_LATER } from '../../../look/sun';
 import type { Mark, P3, Room } from '../../types';
 import { c, k, type Coat } from './bits';
+import { SIGNAL } from './knot';
 
 /** A mark in the room's own numbers. */
 export function local(r: Room, m: Mark | V3): P3 {
@@ -226,8 +227,8 @@ export function loosen(r: Room, now: boolean) {
       bits = Array.from({ length: n }, (_, i) => {
         const h = long / n,
           part = r.m.part(() => {
-            c.tube(r.m, [[0, 0, 0], [0.03, -h * 0.5, 0.02], [0, -h, 0]], 0.13, loose({ tex: 'twist', tint: k.hue.rust, cell: 4 }), { n: 6 });
-            k.knot(r.m, 0, -h, 0, 0.24, k.hue.rust);
+            c.tube(r.m, [[0, 0, 0], [0.03, -h * 0.5, 0.02], [0, -h, 0]], 0.13, loose({ tex: 'twist', tint: SIGNAL, cell: 4 }), { n: 6 });
+            k.knot(r.m, 0, -h, 0, 0.24, SIGNAL);
           });
         r.m.place(part, at[0], at[1] - i * h, at[2]);
         return part.node;

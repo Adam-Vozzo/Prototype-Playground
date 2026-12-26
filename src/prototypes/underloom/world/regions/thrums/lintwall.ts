@@ -11,14 +11,21 @@ export function lintWall(r: Room, id: string, mark: Mark, w: number, h: number, 
     at = mark.at,
     n = new T.Vector3(Math.sin(mark.yaw), 0, Math.cos(mark.yaw)),
     part = r.m.part(() => {
-      const c: Coat = { tex: 'thrum', tint: 0xd6d0b8, solid: 'cloth', cell: 1 };
+      const c: Coat = { tex: 'roving', tint: 0xc8a090, solid: 'cloth', cell: 1 };
       r.m.box(0, 0, 0, w, h, 0.9, c, 'b');
-      for (let i = 0; i < 14; i++) {
-        const x = (r.rand() - 0.5) * w * 0.9,
-          y = 0.3 + r.rand() * (h - 0.9),
-          s = i % 2 ? 1 : -1;
-        r.m.lathe(x, y - 0.3, s * 0.36, [[0, 0.1], [0.12, 0.42], [0.4, 0.5], [0.66, 0.36], [0.76, 0.05]], 7, { ...c, solid: false });
-      }
+      // Stuffed: it bulges out of both sides, and over the top.
+      const puff = (x: number, y: number, q: number, s: number) => {
+        const tint = [0xe8ccb4, 0xdcbca8, 0xdcb8ac, 0xf0d8c0][Math.floor(r.rand() * 4)],
+          at = (i: number, j: number): [number, number, number] => {
+            const [a, up] = [(i / 9) * Math.PI * 2, (j / 3) * (Math.PI / 2)];
+            return [x + Math.cos(a) * Math.cos(up) * q * s, Math.max(0.01, y + Math.sin(a) * Math.cos(up) * q * 0.86), s * (0.4 + Math.sin(up) * q * 0.55)];
+          };
+        for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) r.m.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), { ...c, tint, solid: false, cell: 99 });
+      };
+      const [nx, ny] = [Math.round(w / 0.95), Math.round(h / 0.85)];
+      for (const s of [-1, 1])
+        for (let j = 0; j < ny; j++)
+          for (let i = 0; i < nx; i++) puff(((i + 0.5 + (j % 2 ? 0.25 : -0.25)) / nx - 0.5) * w + (r.rand() - 0.5) * 0.2, ((j + 0.5) / ny) * h + (r.rand() - 0.5) * 0.16, 0.62 + r.rand() * 0.16, s);
     }, true);
   r.m.place(part, at.x - o.x, at.y - o.y, at.z - o.z, mark.yaw);
   let give = 0,
