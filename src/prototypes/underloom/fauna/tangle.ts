@@ -332,7 +332,8 @@ const tangle: Nature = {
     };
     const showing = () => c.act !== 'idle' && c.act !== 'reach' && c.act !== 'sleep';
 
-    c.focus = (v) => v.setFromMatrixPosition(rig.knot.matrixWorld);
+    // The camera can ask before the first draw, or while the knot is out of sight.
+    c.focus = (v) => rig.knot.getWorldPosition(v);
     c.each = (dt) => {
       const now = c.game.time,
         full = c.needs.hunger < FULL,
