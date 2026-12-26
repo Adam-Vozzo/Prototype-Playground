@@ -2,34 +2,41 @@
  * The drain is opened, and one stands in the room while it empties. What the worker makes of the drained Red Room is the same room stone for stone in
  * other colours (red.ts), so nothing has to be taken down: every corner of every stone goes from the one colour to the other, each in its own time.
  *
- *   from 0 s   day comes in under the vaults, and the red goes down the walls in front of it like something in a tub, to its line
- *   from 4 s   it runs in from the edges of the floor, along the grooves; the four gratings at the corners go out
- *   from 7 s   what is left goes down the big drain from its edge to its middle, and the lamp in it goes down as well
+ *   from 0 s   the air clears, from the vaults down (how long the haze takes is `turns` in the plan)
+ *   from 2 s   the red goes down the walls after it like something in a tub, to its line
+ *   from 5.6 s it runs in from the edges of the floor, along the grooves; the four gratings at the corners go out
+ *   from 9 s   what is left goes down the big drain from its edge to its middle, and the lamp in it goes down as well
+ *
+ * Red only ever leaves: nothing that has gone pale may turn red again, and nothing may be redder than it was (measured: docs/underloom/handover/dye.md).
+ * Whoever would rather see less move gets the same in three slow fades, one after the other: air and walls, floor, drain.
  *
  * It ends in exactly what one finds on coming back, because that is made from the same arrays.
  */
 import * as T from 'three';
 import type { Shaped } from '../../bake';
 import type { Room } from '../../types';
-import { mists } from '../../../look/air';
+import { calm, mists, type Mist } from '../../../look/air';
 import { mist } from '../../../look/mist';
 
 /** Where the drain is, in the room, and how wide. */
 const [X, Z, R] = [-2, 0, 4.1];
 /** Up to here he let it rise, and there it stays on the walls. */
 const LINE = 3;
-export const SECONDS = 10.4;
+export const SECONDS = 11.6;
+/** By then the last of the red is out of the air. */
+const CLEAR = 7.8;
 const ease = (k: number) => k * k * (3 - 2 * k),
   part = (t: number, from: number, to: number) => ease(Math.min(1, Math.max(0, (t - from) / (to - from))));
 
 /** When a point of the room begins to change, and how long it takes over it. */
 function turnOf(x: number, y: number, z: number): [number, number] {
   const r = Math.hypot(x - X, z - Z);
+  if (calm) return y > LINE ? [1, 4.4] : r > R + 0.02 || y > 0.3 ? [5, 3.6] : [8.6, 2.8];
   // The red level sinks, and like all that sinks in a tub it isn't quite flat.
-  if (y > LINE) return [0.3 + ((24 - y) / (24 - LINE)) * 4.6 + 0.35 * Math.sin(x * 0.31 + z * 0.17) + 0.35, 1.5];
-  if (y > 0.3) return [5.3 + (1 - y / LINE) * 0.6 + Math.max(0, 1 - r / 24) * 1.2, 1.5];
-  if (r > R + 0.02) return [4.4 + Math.max(0, 1 - r / 27) * 3.4, 1.1];
-  return [7.6 + (1 - r / R) * 1.7, 0.6];
+  if (y > LINE) return [1.6 + ((24 - y) / (24 - LINE)) * 3.4 + 0.3 * Math.sin(x * 0.31 + z * 0.17), 1.5];
+  if (y > 0.3) return [5.2 + (1 - y / LINE) * 0.6 + Math.max(0, 1 - r / 24) * 1.2, 1.5];
+  if (r > R + 0.02) return [5.6 + Math.max(0, 1 - r / 27) * 2.7, 1.1];
+  return [8.9 + (1 - r / R) * 1.6, 0.7];
 }
 
 export function drains(r: Room) {
@@ -89,12 +96,17 @@ function begin(r: Room, made: Shaped): ((dt: number) => void) | null {
         return { l, power: n.power };
       }),
     airs = [...(r.m.mists ?? [])].map((m) => ({ m, top: m.box.max.y, amount: m.amount, box: m.box.clone() })),
-    pale = made.mists.map((args) => {
+    pale: { m: Mist; amount: number }[] = [];
+  /** The picture has room for two mists (look/air.ts), and next door has some as well: so first the red one goes, and only then does the pale one come. */
+  const swap = () => {
+    for (const { m } of airs) for (const list of [mists, r.m.mists ?? []]) if (list.includes(m)) list.splice(list.indexOf(m), 1);
+    airs.length = 0;
+    for (const args of made.mists) {
       const m = mist(r.m, ...args);
       if (!mists.includes(m)) mists.push(m);
-      return { m, amount: m.amount };
-    });
-  for (const p of pale) p.m.amount = 0;
+      pale.push({ m, amount: m.amount });
+    }
+  };
   const glows = group.children.find((c) => c.name === 'glows') as T.Mesh | undefined,
     ink = glows?.geometry.getAttribute('aInk') as T.InstancedBufferAttribute | undefined,
     spot = glows?.geometry.getAttribute('aAt') as T.InstancedBufferAttribute | undefined,
@@ -129,35 +141,35 @@ function begin(r: Room, made: Shaped): ((dt: number) => void) | null {
       s.own.needsUpdate = true;
     }
     for (const g of gone) {
-      const k = g.main && !g.high ? part(t, 6.6, 9.8) : g.high ? part(t, 0.6, 5.4) : part(t, 4.4, 6.6);
+      const k = g.main && !g.high ? part(t, 8.7, 11.2) : g.high ? part(t, 0.6, 5.4) : part(t, 5.6, 7.6);
       g.l.power = g.power * (1 - k);
-      if (g.main && !g.high) g.l.at.y = g.y - 2.4 * k;
+      if (g.main && !g.high && !calm) g.l.at.y = g.y - 2.4 * k;
     }
-    for (const c of come) c.l.power = c.power * part(t, 1, 8.4);
+    for (const c of come) c.l.power = c.power * part(t, 1, 9);
     // The red in the air sinks with the red on the walls, and the last of it is drawn together over the drain.
     for (const { m, top, amount, box } of airs) {
-      const down = part(t, 0.4, 6.6),
-        inn = part(t, 5.6, 9.2);
+      const down = calm ? 0 : part(t, 0.3, 5.6),
+        inn = calm ? 0 : part(t, 5, CLEAR);
       m.box.max.y = top + (o.y + 1 - top) * down;
       for (const c of ['x', 'z'] as const) {
         const mid = (box.min[c] + box.max[c]) / 2,
           half = ((box.max[c] - box.min[c]) / 2) * (1 - inn) + 2 * inn;
         [m.box.min[c], m.box.max[c]] = [mid - half, mid + half];
       }
-      m.amount = amount * (1 + 1.6 * down) * (1 - part(t, 7.2, 9.8));
+      m.amount = amount * (1 - (calm ? part(t, 1, 5.4) : part(t, 5.4, CLEAR)));
     }
-    for (const p of pale) p.m.amount = p.amount * part(t, 1.6, 8.6);
+    if (t >= CLEAR && !pale.length) swap();
+    for (const p of pale) p.m.amount = p.amount * part(t, CLEAR, SECONDS);
     if (ink && out.length) {
-      for (const h of out) ink.setW(h.i, h.level * (1 - (h.main ? part(t, 7.6, 9.8) : part(t, 4.6, 6.4))));
+      for (const h of out) ink.setW(h.i, h.level * (1 - (h.main ? part(t, 8.9, 11.2) : part(t, 5.6, 7.6))));
       ink.needsUpdate = true;
     }
-    if (!gurgle && t > 7.8) {
+    if (!gurgle && t > 9.1) {
       gurgle = true;
       game.sound.play('water.down', mouth, { pitch: 1.5, gain: 0.5 });
     }
     if (t < SECONDS) return;
     for (const g of gone) game.light.lamps = game.light.lamps.filter((l) => l !== g.l);
-    for (const { m } of airs) for (const list of [mists, r.m.mists ?? []]) if (list.includes(m)) list.splice(list.indexOf(m), 1);
   };
 }
 const near = (a: readonly number[], b: T.Vector3) => Math.abs(a[0] - b.x) + Math.abs(a[1] - b.y) + Math.abs(a[2] - b.z) < 0.02;

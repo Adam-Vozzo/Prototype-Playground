@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { air, calm } from '../../../look/air';
 import type { P3, Room } from '../../types';
-import { HOOKS, LEVEL, OVER, RX, RZ, hang } from './cables';
+import { HOOKS, LEVEL, OVER, RX, RZ, canvas, fallen, hang } from './cables';
 
 /** What one sees when it lets go: every cable with a thread of light on it, and the air as bright as noon. Gently, for whoever has asked for that. */
 export function bolt(r: Room) {
@@ -15,6 +15,23 @@ export function bolt(r: Room) {
   line([[2, 7.4, -4], [6, 8.2, -1.6], [9.4, 8.95, 0.2], [12, 7.7, 1], [13.2, 3.6, 1.2], [13.6, 1.1, 1.3], [14.5, 2, 1.4]], 0.06);
   // Over the rim and down, for whoever is standing at the door and wondering.
   line(OVER.map(([x, y, z], k): P3 => [x + (k % 2 ? 0.2 : -0.2), y + 0.24, z]), 0.07);
+  // The tent itself goes white: over one, and where a piece of it hangs down in front of the door.
+  const white = new T.MeshBasicMaterial({ color: 0xd4eaff, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    at: number[] = [];
+  for (const rows of [...canvas(), fallen()]) for (let i = 1; i < rows.length; i++) for (let j = 1; j < rows[i].length; j++) {
+    const [a, b, c, d] = [rows[i - 1][j - 1], rows[i - 1][j], rows[i][j], rows[i][j - 1]].map((p) => r.p(...p));
+    // Both ways round, as one sees it from both.
+    for (const v of [a, b, c, a, c, d, c, b, a, d, c, a]) at.push(v.x, v.y, v.z);
+  }
+  const sheet = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(at, 3));
+  // With normals it is the same shader as the threads of light, which is made while the room loads.
+  sheet.computeVertexNormals();
+  lit.add(new T.Mesh(sheet, white));
+  // And throws it back at the floor, the staves and whoever is standing there.
+  const lamps = ([[-13.5, 9.6, 16.4, 22, 7], [4, 13, 6, 36, 5]] as const).map(([x, y, z, reach, power]) => ({ power, lamp: Object.assign(g.light.lamp(r.p(x, y, z), 0xc4e0ff, reach, 0), { live: true, on: 0 }) }));
+  r.off(() => {
+    g.light.lamps = g.light.lamps.filter((l) => !lamps.some((q) => q.lamp === l));
+  });
   lit.visible = false;
   r.m.group.add(lit);
   const fog = new T.Color(),
@@ -29,6 +46,7 @@ export function bolt(r: Room) {
   const dark = () => {
     if (!on) return;
     on = lit.visible = false;
+    for (const { lamp } of lamps) lamp.on = 0;
     air.uBolt.value = 0;
     if (inside()) air.uFog.value.copy(fog);
   };
@@ -42,6 +60,8 @@ export function bolt(r: Room) {
     air.uBolt.value = 0.85 * k;
     air.uFog.value.copy(fog).lerp(day, k);
     glow.opacity = k;
+    white.opacity = 0.85 * k;
+    for (const { lamp, power } of lamps) (lamp.on = k > 0.01 ? 1 : 0), (lamp.power = power * k);
   });
   r.off(dark);
   return () => {
