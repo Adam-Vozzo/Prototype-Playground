@@ -20,13 +20,13 @@ Looked at from every door, December 2026. Before that all nine were one brown-re
 | 4 | Bristletail Galleries | holes eaten through forty layers, one behind the other | moss and lichen, silver dust | a gnawed cliff, shelves set back, holes one walks through | *was:* plain ledges in fog; from ro-treadles one saw one's hat. *Now built* | done, gate three |
 | 5 | The Core | a thing the size of a handkerchief, in the only daylight there is | noon, straight down: black oak, and one white square | the inside of the first turn: a round, dark well, and the loose end of the cloth going down round it as the way | *was:* fog hid the only big thing in it; the handkerchief couldn't be found from the door. *Now built* | done, gate two |
 | 6 | The Pressing Room | a street coming out flat between hot rollers | white steam and rust | a zigzag of cloth, tight as a sail, up to a tall window | *was:* three ramps, nothing on the cloth and no steam. *Now built*: the houses come in at the top puffed up and go out at the bottom flat | done, gate three |
-| 7 | The Back Stairs | soup | apricot | a stair round the inside of a chimney, a landing for each sort of quiet | flat fog, a landing like the next one | touch |
-| 8 | Selvage, Before | five streets of lit windows, one above the other | night indigo, lamp yellow | a theatre set, steeper towards the back | near the bar. The first view from ro-6 is a hat, and the ground of the square is bare | touch |
+| 7 | The Back Stairs | soup | apricot | a stair round the inside of a chimney, a landing for each sort of quiet | *was:* flat fog, a landing like the next one, soup nowhere. *Now built* | done, last gate |
+| 8 | Selvage, Before | five streets of lit windows, one above the other | night indigo, lamp yellow | a theatre set, steeper towards the back | *was:* near the bar, but brown; the first view from ro-6 was a hat, and the ground of the square was bare. *Now built* | done, last gate |
 | 9 | Mr Snell's Office | a man getting up from his desk | ten in the morning: cream, leaf green | one fold of the cloth, pinned up over a carpet like a tent, and a great window | *was:* decent, brown, a shelf one could half climb. *Now built* | done, gate two |
 
 None is to be cut or joined: each has a door that something else needs, and each has one idea the others haven't.
 
-**What the cloth does.** No two rooms do the same with it, or each becomes a woven picture on a wall. The Outside: a picture, and a hole in it. The List: cut through, so that one sees the edges, and the selvedge. The Office: a fold. The Core: a loose end, to walk along. The Dance: a swag. The Galleries: eaten. The Pressing Room: stretched, with a street on it. Still free for the others: the back of the weave (the stairs), a seam (the town).
+**What the cloth does.** No two rooms do the same with it, or each becomes a woven picture on a wall. The Outside: a picture, and a hole in it. The List: cut through, so that one sees the edges, and the selvedge. The Office: a fold. The Core: a loose end, to walk along. The Dance: a swag. The Galleries: eaten. The Pressing Room: stretched, with a street on it. The Back Stairs: its wrong side, with the threads going across. The town: a seam, right over the sky, where one width meets the next.
 
 ## Phrases
 
@@ -64,7 +64,7 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 ### The Pressing Room
 - **Enter:** Heat, a groan, daylight for once, and a red roller coming down the ramp towards one.
 - **Question:** How thin is it exactly, where it's thin?
-- **Steps:** The stroke is 4.4 seconds. Under on the lift, wait in the notch, under again, up on the third.
+- **Steps:** The stroke is 3.3 seconds, and it glows for half of that before it comes. Whoever runs without looking is caught one time in three. Under on the lift, wait in the notch, under again, up on the third.
 - **Turn:** At the top one sees what is being pressed: the street of the town next door, coming out flat.
 - **Rest:** The sill of the tall window. It is the only air in the region.
 - **Leave:** The town's lights through the slot where the cloth goes out. From there the machine looks patient.
@@ -113,7 +113,7 @@ The other way round, after `#truth`, the same nine rooms are a walk home through
 ### The Back Stairs (a passage)
 - **Enter:** Carpet, portraits, a very long way up.
 - **Question:** Is that soup?
-- **Steps:** A hundred and four, and a landing for each sort of quiet: the portraits, the pots, the wellingtons.
+- **Steps:** A hundred and four, and a landing for each sort of quiet: the portraits, the pots, the wellingtons, the coats, the preserves, the bells with their tongues tied, a chair with a lamp, a clock that was asked to stop. A paper lantern to each. Then the soup.
 - **Turn:** None. That is the point of it.
 - **Rest:** All of it.
 - **Leave:** A plain door with a draught excluder. After the truth somebody holds it, and it takes them both hands, because they are flat.

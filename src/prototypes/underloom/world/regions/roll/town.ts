@@ -1,8 +1,12 @@
-/** Through under the beam from the dance: the town as it was one cloth ago. */
+/** Through under the beam from the dance: the town as it was one cloth ago, by night, and in the sky the seam between that cloth and the next. */
 import type { Shape } from '../../types';
-import { beam, c, flight, k, lining, oak, put, slab, type Coat } from './wound';
+import { beam, c, chance, deco, flight, k, lining, oak, put, slab, tau, tube, type Coat, type P } from './wound';
 
-const cobble: Coat = { ...k.floor, tint: 0xd8c4b0, cell: 4 };
+const PI = Math.PI,
+  indigo = (tint: number): Coat => ({ tex: 'felt', tint, solid: 'cloth', foot: 0, cell: 5 }),
+  setts: Coat = { tex: 'felt', tint: 0x8490d0, solid: 'cloth', foot: 0, cell: 4 },
+  /** The pump, on the other side of the square. */
+  PUMP: [x: number, z: number] = [-8, 3.4];
 
 export const town: Record<string, Shape> = {
   /**
@@ -12,42 +16,127 @@ export const town: Record<string, Shape> = {
   before(m, r) {
     r.daylight();
     r.outlook();
-    r.walls({ ...k.edge, foot: 0 }, { reveal: k.edge });
-    r.floor(cobble);
-    r.ceiling({ ...k.edge, foot: 0 });
+    const yellow = (glow = 0.7) => deco({ tex: 'plain', tint: 0xffd878, glow }),
+      pale = deco({ tex: 'plain', tint: 0xa8b0dc, glow: 0.03 }),
+      worn = deco({ tex: 'plain', tint: 0xc4a878, glow: 0.03 });
+    r.walls(indigo(0x5460a0), { reveal: k.edge });
+    r.floor(setts);
+    r.ceiling(indigo(0x303c74));
     beam(m, r);
-    lining(m, r, 's', 42.5, { ...k.wall, foot: 0, cell: 4 }, { holes: [{ x0: -24, x1: -13, y0: 2, y1: 12 }] });
-    // Rows of the picture, each a street behind the last.
-    slab(m, 13, -11, 35.4, 14, 5, 5, { open: 'e', top: cobble });
-    slab(m, 18, -11, 35.4, 12, 10, 5, { open: 'eb', top: cobble });
-    slab(m, 23, -12, 35.4, 10, 15, 5, { open: 'eb', top: cobble });
-    slab(m, 28, -23, 35.4, 8, 20.4, 5.4, { open: 'enb', top: cobble });
-    flight(m, [6.4, 0, 9], [13, 5, 9], 4, { carpet: 2 });
-    for (const [x, y, s] of [[16, 5, -1], [21, 10, 1], [26, 15, -1]] as const) {
+    const sky = lining(m, r, 's', 42.5, indigo(0x4c5a9c), { holes: [{ x0: -24, x1: -13, y0: 2, y1: 12 }] });
+
+    // The sky: stars in cross-stitch, a moon, and where two widths of it meet, a seam all the way over.
+    const q = chance(m, 7, 7, 7, 400),
+      star = (at: (u: number, v: number) => P, s: number) => {
+        for (const [a, b] of [[s, s], [s, -s]]) m.quad(at(-a, -b - s * 0.26), at(-a + s * 0.3, -b), at(a, b + s * 0.26), at(a - s * 0.3, b), { ...yellow(0.6 + q() * 0.4), double: true });
+      };
+    for (let i = 0; i < 74; i++) {
+      const [x, y, s] = [-34 + q() * 68, 11 + q() * 22, 0.12 + q() ** 3 * 0.3];
+      if (x > -26 && x < -11 && y < 13.5) continue;
+      star((u, v) => [x - u, y + v, sky(y + v) - 0.05], s);
+    }
+    for (let i = 0; i < 26; i++) {
+      const [z, y, w, s] = [-20 + q() * 40, 24 + q() * 9.6, i % 2 ? 1 : -1, 0.12 + q() ** 3 * 0.24];
+      star((u, v) => [w * 35.36, y + v, z + u * w], s);
+    }
+    const seam = (x: number) => 21.5 + Math.sin(x * 0.075 + 0.6) * 4.6,
+      on = (x: number, d: number, o = 0.06): P => [x, seam(x) + d, sky(seam(x) + d) - o];
+    for (let x = -34.6; x < 34; x += 1.15) {
+      m.quad(on(x + 1.15, -0.05, 0.03), on(x, -0.05, 0.03), on(x, 0.05, 0.03), on(x + 1.15, 0.05, 0.03), deco({ tex: 'plain', tint: 0x1c2450 }));
+      const [a, b] = Math.round(x / 1.15) % 2 ? [-0.62, 0.62] : [0.62, -0.62];
+      m.quad(on(x + 1.27, b), on(x + 0.12, a), on(x, a), on(x + 1.15, b), { ...yellow(0.42), tint: 0xf0dcb4, double: true });
+    }
+    const [mx, my] = [15.6, 25.4],
+      moon = (e: number, R: number, o: number): P => ((y) => [mx + Math.cos((e / 20) * tau) * R, y, sky(y) - o])(my + Math.sin((e / 20) * tau) * R);
+    for (let e = 0; e < 20; e++) for (const [r0, r1, tint, glow] of [[0, 1.2, 0xfff4d0, 0.9], [1.2, 2.1, 0xffe8b0, 0.85], [2.3, 2.42, 0xffe8b0, 0.4]]) m.quad(moon(e, r1, 0.08), moon(e, r0, 0.08), moon(e + 1, r0, 0.08), moon(e + 1, r1, 0.08), deco({ tex: 'plain', tint, glow, double: true }));
+    m.lamp(mx - 2, my - 3, sky(my) - 6, 0xc4d0ff, 26, 2);
+    r.halo(mx, my, sky(my) - 0.6, 0xfff0c8, 7, 0.4, 0.01);
+
+    // Rows of the picture, each a street behind the last, and each a little more in the light.
+    const street = (i: number) => ({ hem: false, top: { ...setts, tint: [0x7884c8, 0x8490d4, 0x949ede, 0xa8b0e8][i] }, side: { ...indigo([0x4c5894, 0x5864a0, 0x6470ac, 0x707cb8][i]) } });
+    slab(m, 13, -11, 35.4, 14, 5, 5, { open: 'e', ...street(0) });
+    slab(m, 18, -11, 35.4, 12, 10, 5, { open: 'eb', ...street(1) });
+    slab(m, 23, -12, 35.4, 10, 15, 5, { open: 'eb', ...street(2) });
+    slab(m, 28, -23, 35.4, 8, 20.4, 5.4, { open: 'enb', ...street(3) });
+    // Their kerbs: big stitches along the edge, over and under.
+    for (const [x, z0, z1, y] of [[13, -11, 6.8, 5], [18, -11, 12, 10], [23, -12, 10, 15], [28, -17, 8, 20.4]])
+      for (let z = z0 + 0.4; z < z1 - 0.7; z += 1.3) {
+        m.quad([x - 0.03, y - 0.42, z], [x - 0.03, y - 0.42, z + 0.7], [x - 0.03, y + 0.03, z + 0.7], [x - 0.03, y + 0.03, z], { ...yellow(0.16), tint: 0xe8c484, double: true });
+        m.quad([x - 0.03, y + 0.03, z + 0.7], [x + 0.4, y + 0.03, z + 0.7], [x + 0.4, y + 0.03, z], [x - 0.03, y + 0.03, z], { ...yellow(0.16), tint: 0xe8c484, double: true });
+      }
+    const steps = { coat: { tint: 0xa8acd8 } };
+    flight(m, [6.4, 0, 9], [13, 5, 9], 4, { carpet: 2, ...steps });
+    for (const [i, [x, y, s]] of ([[16, 5, -1], [21, 10, 1], [26, 15, -1]] as const).entries()) {
       const up = y === 15 ? 5.4 : 5;
-      flight(m, [x, y, -s * 5.4], [x, y + up, s * 3], 3.4, { carpet: 2 });
-      slab(m, x - 1.7, Math.min(s * 3, s * 6), x + 2, Math.max(s * 3, s * 6), y + up, 0.8, { open: 'e', top: cobble });
+      flight(m, [x, y, -s * 5.4], [x, y + up, s * 3], 3.4, { carpet: 2, ...steps });
+      slab(m, x - 1.7, Math.min(s * 3, s * 6), x + 2, Math.max(s * 3, s * 6), y + up, 0.8, { open: 'e', ...street(i + 1) });
     }
     // Along the beam, and up to her door.
-    slab(m, -4, -23.4, 28, -17.4, 20.55, 0.5, { open: 'n', top: { ...oak, tint: 0xc8a884 } });
-    flight(m, [15.4, 20.55, -20.4], [9.6, 24, -20.4], 5, { carpet: 2.4 });
-    slab(m, -1, -23.4, 9.6, -17.4, 24, 0.9, { open: 'n' });
+    slab(m, -4, -23.4, 28, -17.4, 20.55, 0.5, { open: 'n', top: { ...oak, tint: 0xd0c0c0 } });
+    flight(m, [15.4, 20.55, -20.4], [9.6, 24, -20.4], 5, { carpet: 2.4, ...steps });
+    slab(m, -1, -23.4, 9.6, -17.4, 24, 0.9, { open: 'n', top: { ...setts, tint: 0xb8b8e8 }, side: indigo(0x7884c0) });
+
+    // The square: setts, in rings about the pump, each of them one stitch. Roads come in to it from where one does.
+    const [px, pz] = PUMP;
+    for (let i = 0; i < 6; i++) {
+      const R = 2.5 + i * 1.75,
+        n = Math.round(R * 4.4);
+      for (let e = 0; e < n; e++) {
+        const at = (f: number, s: number): P => [px + Math.cos((f / n) * tau) * s, 0.013, pz - Math.sin((f / n) * tau) * s];
+        m.quad(at(e + 0.12, R), at(e + 0.12, R + 0.42), at(e + 0.78, R + 0.42), at(e + 0.78, R), (e * 7 + i * 3) % 11 ? pale : worn);
+      }
+    }
+    for (const way of [[[-7.8, -20.4], [-8, -9]], [[-33.4, -3.6], [-26, 0.6], [-20.4, 2.6]], [[6.2, 9], [4.2, 8.6]], [[-21, 7.6], [-27.4, 12.6]]] as [number, number][][])
+      for (let j = 1; j < way.length; j++) {
+        const [a, b] = [way[j - 1], way[j]],
+          l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+          [ux, uz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+        for (let d = 0; d < l - 0.6; d += 1.05)
+          for (const s of [-1.25, 0, 1.25]) {
+            const at = (e: number, w: number): P => [a[0] + ux * (d + e) - uz * (s + w), 0.013, a[1] + uz * (d + e) + ux * (s + w)],
+              f = s ? 0 : 0.5;
+            m.quad(at(f, 0.42), at(f + 0.7, 0.42), at(f + 0.7, -0.42), at(f, -0.42), pale);
+          }
+      }
+    const lead: Coat = { tex: 'plain', tint: 0x6c78a8, solid: 'metal', foot: 0, cell: 3 };
+    m.lathe(px, 0, pz, [[0, 2], [0.2, 2], [0.21, 1.5], [0.4, 1.5], [0.41, 0]], 12, { ...setts, tint: 0xb0b8e8 });
+    m.lathe(px, 0.4, pz, [[0, 0.36], [0.2, 0.3], [0.3, 0.2], [1.7, 0.18], [1.8, 0.28], [2, 0.28], [2.14, 0.1], [2.34, 0.12], [2.44, 0]], 9, lead);
+    tube(m, [[px, 1.95, pz], [px + 0.62, 1.95, pz], [px + 0.76, 1.8, pz], [px + 0.78, 1.55, pz]], 0.09, lead, { n: 7 });
+    tube(m, [[px, 2.1, pz], [px - 0.5, 2.2, pz], [px - 0.86, 1.7, pz], [px - 0.9, 1.1, pz]], 0.055, { ...lead, tint: 0xffd890 }, { n: 6 });
+    m.box(px + 1, 0.41, pz, 0.9, 0.5, 1.5, { ...lead, tint: 0x8c98c8 }, 'b');
+    m.quad([px + 0.63, 0.92, pz + 0.66], [px + 1.37, 0.92, pz + 0.66], [px + 1.37, 0.92, pz - 0.66], [px + 0.63, 0.92, pz - 0.66], deco({ tex: 'plain', tint: 0x3c5cb0, glow: 0.2 }));
+
+    // Lamps, all of them lit, and under each its light, worked in yellow.
+    for (const [x, y, z, yaw, h] of [[-15, 0, -7.4, 0.4, 4], [-22, 0, 11, 2.4, 4], [2.6, 0, -5, -1, 4], [1.4, 0, 14.4, 3.6, 4], [-30, 0, -9.4, 0.7, 4], [15.2, 5, 12.4, -1.8, 3], [20.6, 10, -9.6, -1.2, 3], [25.6, 15, 8.4, -1.8, 3], [30.6, 20.4, -8, -1.4, 3], [0.6, 24, -18.4, -0.8, 2.6]] as const) {
+      c.lamp(m, r, x, y, z, { kind: 'post', h, yaw, color: 0xffc860, reach: 15, power: 2.6, size: 2, tint: 0x48548c });
+      const at = (e: number, s: number): P => [x + Math.sin(yaw) * 0.9 + Math.cos((e / 14) * tau) * s, y + 0.022, z + Math.cos(yaw) * 0.9 - Math.sin((e / 14) * tau) * s];
+      if (y < 20) for (let e = 0; e < 14; e += 1) m.quad(at(e + 0.1, 1.25), at(e + 0.1, 1.5), at(e + 0.7, 1.5), at(e + 0.7, 1.25), yellow(0.34));
+    }
+    for (const [x, y, z, reach, power] of [[-8, 9, 3, 24, 1.3], [-28, 7, 6, 18, 1.2], [12, 10, 0, 18, 1.4], [20, 17, 2, 18, 1.5], [26, 25, -4, 18, 1.5], [4, 28, -17, 16, 1.6]]) m.lamp(x, y, z, 0x98a8f0, reach, power);
+
     // The Three's tray, where it stands in the real one, with somebody's front behind it.
-    m.box(10.4, 0, 12.6, 0.6, 5, 5, { ...k.wall });
-    r.mark('stall', 7.8, 0, 11.65, -Math.PI / 2);
-    r.mark('bed', -30, 0, 15, Math.PI / 2);
+    m.box(10.4, 0, 12.6, 0.6, 5, 5, indigo(0x7480b8));
+    r.mark('stall', 7.8, 0, 11.65, -PI / 2);
+    r.mark('bed', -30, 0, 15, PI / 2);
     m.zone('shelter', -30, 0, 15, 8, 5, 8);
     put(r, 'ro-page-before', -3, 0, 16.8);
-    for (const [x, y, z, s] of [[-32, 0, -8, 3], [-12, 0, -8, 3], [4, 0, -8, 3], [-32, 0, 10, 3], [-6, 0, 18, 3], [16, 5, 12.6, 2.4], [20, 10, 10.4, 2.4], [26, 15, 8.6, 2.4], [33, 20.4, -4, 2.6], [0.6, 24, -18.6, 2.2], [-2.6, 20.55, -18.4, 2]] as const) k.candelabra(m, r, x, y, z, s, { reach: 17, power: 2.1 });
-    k.nook(m, r, -29, 0, 9.6, 'cushions', { yaw: 1.2 });
     k.nook(m, r, -33, 0, 17, 'mender', { yaw: 2.4 });
-    k.nook(m, r, -18, 0, -12, 'frames', { yaw: 0.2 });
     k.nook(m, r, 32, 5, 10.4, 'cushions');
     k.nook(m, r, 24.4, 10, 9.6, 'mender', { yaw: 2.8 });
-    k.nook(m, r, 5, 24, -21.6, 'mender', { yaw: 0.4 });
-    for (const [a, b, y] of [[-20, -2, 13], [-2, 12, 14]] as const) k.cord(m, [a, y, -8], [b, y, -8], { sag: 1.6, r: 0.08, tassels: false });
-    k.candelabra(m, r, -12, 35.4, 0, 5, { hang: 13, arms: 11, reach: 30, power: 2.4 });
+    // Washing, from the beam's straps over to the first street: it is Monday.
+    for (const [x0, z0, x1, z1, y, n] of [[2.4, -9.8, 12.8, -5.4, 7.2, 5], [-20, -9, -8, -9.6, 7.4, 5]] as const) {
+      const line = (t: number): P => [x0 + (x1 - x0) * t, y - Math.sin(t * PI) * 0.7, z0 + (z1 - z0) * t];
+      tube(m, Array.from({ length: 9 }, (_, i) => line(i / 8)), 0.035, pale, { n: 4, caps: false });
+      for (const e of [0, 1]) m.bar([line(e)[0], 0, line(e)[2]], [line(e)[0], y + 0.3, line(e)[2]], 0.09, { ...oak, tint: 0x9098c8 }, 6);
+      for (let i = 0; i < n; i++) {
+        const [a, b] = [line((i + 0.7) / (n + 0.9)), line((i + 1.35) / (n + 0.9))],
+          h = 1 + ((i * 7) % 4) * 0.3,
+          foot = (p: P, o: number): P => [p[0] + o, p[1] - h, p[2] + 0.18];
+        m.quad(foot(a, 0.06), foot(b, -0.04), b, a, deco({ tex: 'plain', tint: [0xe8e4f4, 0xffd890, 0x9cb0ec, 0xe8e4f4, 0xd88c7c][i], glow: 0.05, double: true }));
+      }
+    }
+    // From her door one looks back over all of it.
+    r.mark('spawn.ro-6', 3.4, 24.02, -18.7, -0.62);
     for (const [x, y, z] of [[-20, 0, 4], [-8, 0, 10], [2, 0, 0], [22, 10, 8], [30, 20.4, 2]]) r.mark('rubbing', x, y, z);
-    void c;
   },
 };

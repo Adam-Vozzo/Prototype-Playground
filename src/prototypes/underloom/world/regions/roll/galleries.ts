@@ -1,6 +1,6 @@
 /** Bristletail Galleries: the lowest turns, eaten. Round holes through forty layers, one behind the other, and at the end of them the first light. */
 import type { Shape } from '../../types';
-import { bite, chance, deco, facing, k, lump, mix, put, slab, tau, type Coat, type P } from './wound';
+import { bite, c as c2, chance, deco, facing, k, lump, mix, put, slab, tau, type Coat, type P } from './wound';
 
 const PI = Math.PI,
   /** Where the holes lead to: the last of them, in the east. */
@@ -14,10 +14,12 @@ const PI = Math.PI,
  * lake at the south, y 0.
  */
 export const galleries: Shape = (m, r) => {
-  const side = (i: number): Coat => ({ tex: 'damask', solid: 'cloth', foot: 0.25, cell: 5, tint: layer[((i % 5) + 5) % 5], glow: 0.19 }),
+  // Forty layers were not forty of the same cloth.
+  const cut = [{ tex: 'damask' }, { tex: 'clothback', uv: 0.7 }, { tex: 'damask', uv: 2.1 }, { tex: 'damask', uv: 0.55 }, { tex: 'mossfelt', uv: 0.8 }],
+    side = (i: number): Coat => ({ solid: 'cloth', foot: 0.25, cell: 5, tint: layer[((i % 5) + 5) % 5], glow: 0.19, ...cut[((i % 5) + 5) % 5] }),
     top = moss(0xc0d4a4),
     silver = (glow = 0.12): Coat => deco({ tex: 'plain', tint: 0xb4c8b8, glow });
-  r.walls({ ...k.edge, foot: 0.3, tint: 0x84b8a4, cell: 5 }, { reveal: { ...k.edge, tint: 0x9cc0ac } });
+  r.walls({ ...k.edge, foot: 0.3, tint: 0xa8dcc4, glow: 0.14, cell: 5 }, { reveal: { ...k.edge, tint: 0x9cc0ac } });
   r.floor(moss(0xa4bc8c));
   r.ceiling({ ...k.edge, foot: 0, tint: 0x5c6c5c, cell: 8 });
 
@@ -93,6 +95,47 @@ export const galleries: Shape = (m, r) => {
       facing(m, [p(i, -0.14, 0.13), p(i + 1, -0.14, 0.13), p(i + 1, -drop[i + 1], 0.06), p(i, -drop[i], 0.06)], eye, { ...green, tint: 0x84a06c, double: true });
     }
   };
+  /** A riser from a to b, `h` high, as what it is: the ends of layers, each gnawed back further than the one under it. */
+  const strata = (a: P, b: P, out: [number, number], h: number, i0: number, far = 0.46) => {
+    const l = Math.hypot(b[0] - a[0], b[2] - a[2]),
+      s = Math.max(3, Math.round(l / 0.95)),
+      c = chance(m, ...a, 53),
+      n = h > 3 ? 4 : 3;
+    for (let j = 0; j < n; j++) {
+      const o = far * (1 - j / n) + 0.03,
+        ys = Array.from({ length: s + 1 }, () => h * Math.min(0.96, (j + 0.45 + c() * 0.75) / n)),
+        // Round the corners, or one sees the box again.
+        p = (i: number, y: number, q: number): P => [mix(a[0], b[0], (i / s) * (1 + (2 * o) / l) - o / l) + out[0] * q, a[1] + y, mix(a[2], b[2], (i / s) * (1 + (2 * o) / l) - o / l) + out[1] * q];
+      for (let i = 0; i < s; i++) {
+        facing(m, [p(i, 0, o), p(i + 1, 0, o), p(i + 1, ys[i + 1], o), p(i, ys[i], o)], p(i, 1, 9), { ...side(i0 + j), solid: false });
+        // Bitten, so pale.
+        facing(m, [p(i, ys[i], o), p(i + 1, ys[i + 1], o), p(i + 1, ys[i + 1] + 0.05, o - far / n - 0.04), p(i, ys[i] + 0.05, o - far / n - 0.04)], p(i, 19, 5), silver(0.16));
+      }
+    }
+  };
+  /** Where one layer has been eaten off a wall, and in the middle of that the next. In the wall's own measure, z out of it. */
+  const worn = (x: number, y: number, z: number, yaw: number, R: number, i0: number) =>
+    m.at(x, y, z, yaw, () => {
+      const c = chance(m, x, y, z, 91),
+        N = 16,
+        [p, q0] = [c() * 6, c() * 6],
+        // Eaten from its edge inwards by many small mouths.
+        rim = Array.from({ length: N }, (_, i) => 0.86 + 0.16 * Math.sin((i / N) * tau * 2 + p) + 0.1 * Math.sin((i / N) * tau * 3 + q0) + (i % 2 ? 0.05 : -0.05) + (c() - 0.5) * 0.14);
+      for (const [j, f] of [1.035, 1, 0.6].entries()) {
+        const at = (i: number): P => ((a, q) => [Math.cos(a) * q * 1.25, Math.sin(a) * q, 0.03 + j * 0.045])((i / N) * tau, R * f * rim[(i + (j === 2 ? 9 : 0)) % N]);
+        for (let i = 0; i < N; i++) m.tri([0, 0, 0.03 + j * 0.045], at(i), at(i + 1), j ? { ...side(i0 + j), solid: false, cell: 99, glow: 0.2 + j * 0.12 } : silver(0.12));
+      }
+    });
+  /** What is left of a layer, still hanging. */
+  const strip = (x: number, y: number, z: number, yaw: number, w: number, h: number, i0: number) =>
+    m.at(x, y, z, yaw, () => {
+      const c = chance(m, x, y, z, 97),
+        q = Array.from({ length: 7 }, (_, i): [number, number, number] => [(c() - 0.5) * 0.3 * w - w / 2 + i * 0.03 * w, (c() - 0.5) * 0.3 * w + w / 2 - i * 0.05 * w, 0.12 + Math.sin(i * 1.1) * 0.16]);
+      for (let i = 1; i < 7; i++) {
+        const [a, b, ya, yb] = [q[i - 1], q[i], -((i - 1) / 6) * h, -(i / 6) * h];
+        m.quad([b[0], yb - (i === 6 ? c() * 0.8 : 0), b[2]], [b[1], yb, b[2]], [a[1], ya, a[2]], [a[0], ya, a[2]], { ...side(i0), solid: false, double: true, cell: 99 });
+      }
+    });
   const bare = { hem: false, top, side: { ...k.edge, tint: 0x9cac94, foot: 0 } };
 
   // The shelf, and the cliff it is the top of.
@@ -122,6 +165,9 @@ export const galleries: Shape = (m, r) => {
   for (const [x0, z0, x1, z1, open] of [[19, -4, 29.4, 0, 'ne'], [19, 0, 29.4, 4, 'ne'], [19, 4, 29.4, 8, 'ne'], [19, 8, 29.4, 13.4, 'nes'], [15.5, 6.5, 19, 13.4, 'es'], [12, 6.5, 15.5, 13.4, 'es'], [8.5, 6.5, 12, 13.4, 'es'], [5, 6.5, 8.5, 13.4, 'es'], [1.5, 6.5, 5, 13.4, 'es']] as const) {
     y -= 1.6;
     slab(m, x0, z0, x1, z1, y, x0 === 19 ? 1.6 : y, { open, ...bare, top: moss(shadeOf(y)), side: side(Math.round(y / 1.6)) });
+    const n = Math.round(y / 1.6);
+    if (x0 === 19) strata([19, y - 1.6, z0], [19, y - 1.6, z1], [-1, 0], 1.6, n);
+    else (strata([x0, y - 1.6, z0], [x0, y - 1.6, z1], [-1, 0], 1.6, n), strata([x0, 0, z0], [x1, 0, z0], [0, -1], y, n + 2, 0.46 - (n % 3) * 0.037));
     if (x0 === 19) (lip([19, y, z0], [19, y, z1], [-1, 0], 0.7), z1 < 13 && lip([19, y, z1], [29.4, y, z1], [0, 1], 0.6));
     else (lip([x0, y, z0], [x0, y, z1], [-1, 0], 0.6), lip([x0, y, z0], [x1, y, z0], [0, -1], 0.8));
   }
@@ -165,9 +211,19 @@ export const galleries: Shape = (m, r) => {
   for (let i = 0; i < 4; i++) bite(m, -19 + i * 9 + c() * 2, 9 + c() * 12, 13.34, PI, 0.7 + c() * 1.5);
   for (let i = 0; i < 4; i++) bite(m, -27 + i * 11 + c(), 20.6 + c() * 4, -13.34, 0, 0.6 + c() * 1.2);
 
+  // Where it doesn't go through it has been at them as well: every wall in its own places, and here and there a strip still holds on by its top.
+  for (const [i, [x, yy, R]] of ([[-24, 4.4, 2.2], [-13.6, 7.4, 3], [-15.5, 15.6, 1.8], [-3.4, 16.6, 2.6], [9.6, 17, 3.1], [-24.6, 20.6, 2.6]] as const).entries()) worn(x, yy, 13.36, PI, R, i);
+  for (const [i, [z, yy, R]] of ([[-6.4, 6, 2.4], [-7.6, 19.8, 2.2], [6.8, 20.4, 2.9]] as const).entries()) worn(-29.36, yy, z, PI / 2, R, i + 1);
+  for (const [i, [z, yy, R]] of ([[9.4, 14.4, 2.2], [2, 18.6, 2.7], [-9, 22, 1.6]] as const).entries()) worn(29.36, yy, z, -PI / 2, R, i + 3);
+  for (const [i, [x, z, yy, R]] of ([[-6.5, 11.2, 4.2, 1.6], [-6.5, 8.2, 9.8, 2], [-6.5, -5.6, 9.6, 2.2], [0, 10.4, 3.8, 2.1], [0, 8, 9, 1.8], [0, -2.7, 2.9, 1.25]] as const).entries()) worn(x - 0.01, yy, z, -PI / 2, R, i);
+  for (const [i, [x, yy, w, h]] of ([[-19.4, 19, 1.5, 9], [-9.4, 21, 2.2, 7], [0, 20, 1.3, 11], [15.4, 23, 2, 8]] as const).entries()) strip(x, yy, 13.3, PI, w, h, i);
+  for (const [i, [x, h]] of ([[-24, 5.4], [-7, 7], [6.6, 6]] as const).entries()) strip(x, 14.4, -9.9, 0, 1.4, h, i + 1);
+  // One lantern of their own to the terraces: whoever hung it lives further up.
+  c2.lamp(m, r, 20.2, 9.6, 12.2, { kind: 'post', h: 3.4, yaw: -2.2, color: 0xffc070, reach: 21, power: 4.4, size: 2.4, tint: 0x5c6c50 });
+  r.halo(19.5, 11.9, 11.7, 0xffc070, 4.4, 0.6, 0.05);
+  for (const [x, yy, z] of [[-24, 7, 6], [-14, 11, 10], [4, 14, 9]]) m.lamp(x, yy, z, 0xc8e4d0, 13, 2.4);
   // The hole with a cushion in it, and crumbs of the station's clock.
   k.cushion(m, -13.8, 0, -12, 1.5, { yaw: 0.4, tint: 0xf0c890 });
-  k.cushion(m, -12.4, 0, -12.3, 1, { yaw: 1.3, tint: 0xb8c89a });
   for (const [x, z, a, l] of [[-11.9, -11.2, 0.7, 0.6], [-14.6, -11, 2, 0.4]]) m.at(x, 0.02, z, a, () => m.box(0, 0, 0, 0.07, 0.04, l, deco({ ...k.gilt, uv: 0.4 })));
   k.candelabra(m, r, -11.5, 0, -12.4, 1.1, { arms: 3, reach: 8, power: 2 });
   k.nook(m, r, 24, 16, -11.4, 'frames', { yaw: -0.3, s: 1.6 });

@@ -19,12 +19,12 @@ const picture = (r: Room, name: string, w: number, h: number, u: [number, number
 
 /* ---------- the press ---------- */
 
-const STROKE = 4.4,
+const STROKE = 3.3,
   /** Up, a shiver, down, held, up again: seconds from the start of a stroke. */
-  UP = 2.6,
+  UP = 1.25,
   SHIVER = 0.55,
   DROP = 0.3,
-  HELD = 0.45;
+  HELD = 0.62;
 /**
  * A roller as thick as a barrel, on a yoke, that comes down on the cloth and lifts. One can always see it think: the cloth where it is going to land is scorched, between
  * two bars, and that begins to glow; then it shivers and blows steam at both ends; then it comes. Its foot stays high enough to lie down under, which is a way through as well.
@@ -79,9 +79,10 @@ export function press(r: Room, at: Mark, turn: number, nip: number) {
       h = LOW + (HIGH - LOW) * u * u * (3 - 2 * u);
     }
     part.node.position.y = base + h;
-    // It heats for a second and a half before it comes, and cools while it goes up.
+    // It heats for more than a second and a half before it comes, and cools while it goes up.
     const down = UP + SHIVER + DROP,
       heat = t < down ? Math.max(0, Math.min(1, (t - UP + 0.8) / 1.2)) : Math.max(0, 1 - (t - down) / 1.1);
+    part.node.userData.heat = heat;
     scorch.skin.uniforms.uLift.value = 0.16 + 2.6 * heat * heat;
     part.skin.uniforms.uLift.value = 0.5 + 1.2 * heat * heat;
     const passed = (q: number) => was < q && t >= q;
@@ -97,8 +98,8 @@ export function press(r: Room, at: Mark, turn: number, nip: number) {
       for (const s of [-1, 1]) g.fx.burst('dust', r.p(x + s * 2, y + 0.4, z), { count: 7, speed: 2.2, color: 0xf6ead8 });
       for (const s of [-1, 1]) g.fx.burst('steam', r.p(x + s * 3.2, y + 0.5, z), { count: 6, size: 1.3 });
     }
-    // Whoever stands under it is flattened, a little, and put out on the side they were nearer.
-    if (hit || t < UP + SHIVER || t > UP + SHIVER + DROP + 0.08) return;
+    // Whoever stands under it is flattened, a little, and put out on the side they were nearer; and it is an iron, so running into it while it is down is no better.
+    if (hit || t < UP + SHIVER || t > UP + SHIVER + DROP + HELD) return;
     const p = g.player.pos,
       dx = p.x - at.at.x,
       dz = p.z - at.at.z,
