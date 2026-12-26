@@ -161,6 +161,8 @@ export default {
     'ha-10>ha-8': [(d) => (d.p.has('bell') ? air([0, 1, 0], 23.5, [-2.7, 22, 9])(d) : pea(d)), 'ha-8'],
     '>ha-8': [air([0, 1, 0], 23.5, [-2.7, 22, 9]), 'ha-8'],
     '>ha-9': [air([0, 1, 0], 33.5, [-7.8, 32, -8.8]), 'ha-9'],
+    // From Tuning we are on the opposite ledge, ten metres higher.
+    'ha-9>ha-10': [[-7.8, 32, -7.3], [0, 0, 0, 'glide'], 'ha-10'],
     '>ha-10': [[-2.7, 22, 7.6], [0, 0, 0, 'glide'], 'ha-10'],
   },
 };
