@@ -6,7 +6,7 @@ import type { Entity, V3 } from '../../../game/types';
 import { applyElement, chemistry, discharge } from '../../../sim/elements';
 import { kite, person } from '../../../story';
 import type { Lives, P3, Room } from '../../types';
-import { gale, marks, ribbons, runnels, still, tail, weather } from './storm';
+import { gale, marks, ribbons, runnels, still, tail, wallOfRain, weather } from './storm';
 import { GULLY, LAUNDER } from './eaves';
 
 const spots = (r: Room, name: string): V3[] => marks(r, name).map((q) => q.at);
@@ -142,9 +142,7 @@ const lives: Lives = {
 
   async roost(r) {
     furnish(r);
-    // The Kite has its own lightning, and one clock at a time is enough to count.
-    weather(r, { clock: false });
-    r.read('kr-arm', [1, 1, 22], { title: 'The End of an Arm', sort: 'IRONWORK', text: 'The reed hangs from the other end of this. It is meant to swing. It has been sat on.' });
+    r.read('kr-arm', [2.8, 0.6, 8], { title: 'The End of an Arm', sort: 'IRONWORK', text: 'The reed hangs from the other end of this. It is meant to swing. It has been sat on.' });
     await old(r);
   },
 
@@ -304,5 +302,7 @@ async function old(r: Room) {
     ring: Room = Object.create(r, { box: { get: () => (r.flag('#row') && !fight?.on ? near : r.box) } });
   fight = await boss(ring, 'kite', { item: 'bias' });
   kite(r, fight);
+  // The Kite has its own lightning, and one clock at a time is enough to count. And until it wakes nothing falls on it.
+  wallOfRain(r, () => !!fight && fight.stage !== 'asleep' && fight.stage !== 'talks');
   tail(r, () => !!fight && (fight.on || fight.stage !== 'asleep'));
 }
