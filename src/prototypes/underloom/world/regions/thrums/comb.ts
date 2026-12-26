@@ -122,7 +122,7 @@ function roll(m: Mason, a: P, b: P, R: number, tint: number, o: { ends?: string;
   });
 }
 /** What was combed out and folded away: thick soft layers one on the other, flat on top. x, z the middle. */
-function batts(m: Mason, x: number, y: number, z: number, w: number, h: number, d: number, layers: number, tint: number, under = false, o: { /** A colour for each but the top one, from below, and what is woven into it in bands. */ own?: [plain: number, band: number][]; /** Corded like a parcel, at these x. */ corded?: number[] } = {}) {
+function batts(m: Mason, x: number, y: number, z: number, w: number, h: number, d: number, layers: number, tint: number, under = false, o: { /** A colour for each but the top one, from below, and what is woven into it in bands. */ own?: [plain: number, band: number][]; /** How many corners round it, 64 unless it is small or far. */ n?: number; /** Corded like a parcel, at these x. */ corded?: number[] } = {}) {
   const rnd = c.chance(m, x, y, z, 3),
     H = h / layers,
     sides: number[][] = [];
@@ -144,10 +144,12 @@ function batts(m: Mason, x: number, y: number, z: number, w: number, h: number, 
       out = [-0.7, -0.2, 0.1, 0.02, -0.26, 0.02, 0.08, -0.2, -0.7],
       off = rnd() * 9;
     loft(m, at.map((t, j) => ring(t, out[j])), coat, {
-      p: 5, n: 64, wob: 0.022, wave: H * 0.09, along: true, soft: true, even: true, foot: under,
+      p: 5, n: o.n ?? 64, wob: 0.022, wave: H * 0.09, along: true, soft: true, even: true, foot: under,
+      // What lies under another has its top there.
+      cap: top ? undefined : false,
       look: (t, i) => {
         const j = Math.round(t * 8),
-          a = ((i + 0.5) / 64) * TAU,
+          a = ((i + 0.5) / (o.n ?? 64)) * TAU,
           [q, v] = [Math.sin(a), Math.cos(a)],
           along = Math.abs(v) > Math.abs(q) ? (q / Math.abs(v)) * ww : (v / Math.abs(q)) * dd, // metres from the middle of its side
           s = blend(own, band, smooth(0.1, 0.45, Math.sin(along * 1.25 + off + (j > 4 ? 0.4 : 0))));
@@ -363,11 +365,18 @@ export function combed(m: Mason, r: ShapeKit) {
 
   /* What it combed out, caught on it: two shelves of it, and a step between. */
   batts(m, 2.75, 0, -2, 7.7, 4.9, 6.6, 4, 0xfff0c8, false, { own: [[0xe08a70, 0xf4be80], [0xfcca84, 0xf0a488], [0xf0a898, 0xffdca0], [0xfff0c8, 0xffdca0]], corded: [0.55] });
-  batts(m, 10, 0, -4.2, 6.8, 7.6, 11, 6, 0xffdca8);
-  batts(m, 5.5, 4.9, -3.6, 2.2, 1.45, 3.3, 1, 0xffb49c);
+  batts(m, 10, 0, -4.2, 6.8, 7.6, 11, 6, 0xffe4b8, false, { own: [[0xc8806c, 0xf0b484], [0xf0c088, 0xd88c74], [0xd8988c, 0xf6d4a4], [0xf6d8a0, 0xe08c78], [0xe09478, 0xfadcac], [0xffe4b8, 0xf0a07c]], corded: [8.1], n: 44 });
+  batts(m, 5.5, 4.9, -3.6, 2.2, 1.45, 3.3, 2, 0xffc8a4, false, { own: [[0xd87c68, 0xf6d0a0], [0xf0a890, 0xffe0b4]], n: 36 });
 
   // Off the rope one steps on to this: a lock that has stayed hanging between the stumps.
-  batts(m, 10.75, 11.1, 0.75, 2.3, 0.75, 2.5, 1, 0xfff0c8, true);
+  batts(m, 10.75, 11.1, 0.75, 2.3, 0.75, 2.5, 1, 0xfff0c8);
+  // From below it is a twist of it, drawn down to three ends, and bound where it was tied to the stumps.
+  loft(m, ([[9.9, 0.16, 0.2, 0.1], [10.15, 0.55, 0.7, 0.08], [10.42, 1.05, 1.2, 0.05], [10.68, 1.55, 1.75, 0.02], [10.92, 1.98, 2.15, 0], [11.14, 2.2, 2.36, 0], [11.34, 2.36, 2.52, 0], [11.6, 2.2, 2.4, 0]] as const).map(([y, w, d, z]): Ring => [y, w, d, 10.75, 0.75 + z]), wool(0xfff0c8, { solid: false, glow: 0.24 }), {
+    p: 2.6, n: 40, soft: true, wob: 0.05, cap: false, along: true,
+    look: (t, i) => blend(blend(0xfff0c8, 0xd88468, smooth(-0.2, 0.7, Math.sin((i / 40) * TAU * 5 + t * 5.5)) * 0.8), 0xb0584c, smooth(0.75, 0, t) * 0.35),
+  });
+  for (const [x, y, z, long, tint] of [[10.75, 10.5, 0.85, 2.1, 0xfff0c8], [10.45, 10.7, 0.5, 1.5, 0xf0b898], [11.1, 10.75, 1.1, 1.3, 0xf8dcb0]] as const) tress(m, [x, y, z], long, 0.2, tint, { lean: [Math.sin(x * 9) * 0.2, 0, 0.15], glow: 0.3 });
+  for (const z of [0.1, 1.45]) c.tube(m, Array.from({ length: 15 }, (_, i): P => [10.75 + Math.sin((i / 14) * TAU) * 1.22, 11.42 + Math.cos((i / 14) * TAU) * (i > 3 && i < 11 ? 0.62 : 0.47), z + Math.sin((i / 14) * TAU + 1) * 0.06]), 0.055, { tex: 'twist', tint: 0xb0503c, solid: false, cell: 99, glow: 0.3 }, { n: 5, caps: false });
   // And where the small one lies, wool has caught on the back and hangs down it both ways: it is rope on white, for whoever looks.
   {
     const across: [number, number][] = [[-1.05, -0.7], [-1.04, -0.1], [-0.99, 0.02], [-0.72, 0.16], [0, 0.09], [0.72, 0.16], [0.95, 0.02], [0.98, -0.1], [0.98, -0.6]];
