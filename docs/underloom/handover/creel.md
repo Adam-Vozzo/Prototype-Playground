@@ -18,6 +18,7 @@ What makes the look, and where it is:
 - **Board walks** are `gangway()`: joists, pale edges, things hung from it, a strip of cloth.
 - **Cloth that moves** is `streamer()` (dress): tied at its first point, and the wind has the rest. `awning()` is old sheets under a floor, for undersides one stands right below.
 - **Haze** is in `palette.ts`; `grade` below about 0.7 makes everything grey.
+- **The Dowager** wears what her daughters don't (`bosses/dowager-dress.ts`, hung on the bones of the rig they share): powder on her face, blades that shine only where they are ground, and a violet bow, her one loud thing. She is repainted darker and colder on a copy of the model. In the fight the picture is held higher as long as her head is up (`core.focus`), or one never sees it.
 
 | Room | Goes | Worth knowing |
 | --- | --- | --- |

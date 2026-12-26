@@ -29,7 +29,7 @@ const SKIN = 0xa38c76,
   LASH = 0x2a1c1c,
   ROBE = 0x8573a0,
   LINING = 0xb4715a;
-const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
+export const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   mixed = (a: number, b: number, k: number) => new T.Color(a).lerp(new T.Color(b), clamp(k, 0, 1)).getHex(),
   bell = (x: number, w: number) => Math.exp(-((x / w) ** 2)),
   way = (a: number, e: number) => v3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
@@ -37,7 +37,7 @@ const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
 /* ---------- what it is modelled with: each of these can be put down after any row ---------- */
 type Tint = (u: number, v: number) => number;
 /** A curved sheet over u and v, 0..1 each: u to the right and v upwards, seen from outside. */
-function* sheet(c: Clay, nu: number, nv: number, coat: Coat, at: (u: number, v: number) => V3, o: { tint?: Tint; uv?: [number, number]; nor?: (u: number, v: number) => V3 } = {}): Slow {
+export function* sheet(c: Clay, nu: number, nv: number, coat: Coat, at: (u: number, v: number) => V3, o: { tint?: Tint; uv?: [number, number]; nor?: (u: number, v: number) => V3 } = {}): Slow {
   const e = 0.002,
     [ku, kv] = o.uv ?? [1, 1],
     l = c.lump(coat),
@@ -62,14 +62,14 @@ function* sheet(c: Clay, nu: number, nv: number, coat: Coat, at: (u: number, v: 
       l.index.push(k, k + 1, q + 1, k, q + 1, q);
     }
 }
-function* egg(m: Clay, c: P | V3, r: P, coat: Coat, o: { n?: number; from?: number; to?: number; tint?: (d: V3) => number; uv?: [number, number] } = {}): Slow {
+export function* egg(m: Clay, c: P | V3, r: P, coat: Coat, o: { n?: number; from?: number; to?: number; tint?: (d: V3) => number; uv?: [number, number] } = {}): Slow {
   const n = o.n ?? 10,
     [x, y, z] = c instanceof T.Vector3 ? c.toArray() : c,
     d = (u: number, v: number) => way(u * tau, lerp(o.from ?? -Math.PI / 2, o.to ?? Math.PI / 2, v));
   yield* sheet(m, n, Math.max(4, n >> 1), coat, (u, v) => d(u, v).multiply(v3(...r)).add(v3(x, y, z)), { uv: o.uv ?? [0.4, 0.2], tint: o.tint && ((u, v) => o.tint!(d(u, v))) });
 }
 /** Along some points, as wide as `r` says from one end (0) to the other (1), and `flat` times as thick. It lies on whatever faces `out`. */
-function* strand(m: Clay, pts: V3[], r: (t: number) => number, coat: Coat, o: { n?: number; bits?: number; flat?: number; out?: (t: number) => V3; tint?: (t: number, u: number) => number; uv?: [number, number]; round?: boolean } = {}): Slow {
+export function* strand(m: Clay, pts: V3[], r: (t: number) => number, coat: Coat, o: { n?: number; bits?: number; flat?: number; out?: (t: number) => V3; tint?: (t: number, u: number) => number; uv?: [number, number]; round?: boolean } = {}): Slow {
   const line = new T.CatmullRomCurve3(pts),
     flat = o.flat ?? 1,
     frame = (t: number) => {
@@ -102,7 +102,7 @@ function* strand(m: Clay, pts: V3[], r: (t: number) => number, coat: Coat, o: { 
   );
 }
 /** Turned on a lathe that lies along +z: how far along, and how wide there. */
-function* turned(m: Clay, c: P, line: [number, number][], n: number, coat: Coat, o: { tint?: Tint; uv?: [number, number]; bump?: (u: number, z: number) => number; bits?: number } = {}): Slow {
+export function* turned(m: Clay, c: P, line: [number, number][], n: number, coat: Coat, o: { tint?: Tint; uv?: [number, number]; bump?: (u: number, z: number) => number; bits?: number } = {}): Slow {
   const at = (v: number) => {
     const k = clamp(v, 0, 1) * (line.length - 1),
       i = Math.min(line.length - 2, Math.floor(k));
@@ -400,6 +400,8 @@ export function* collarOf(m: Clay): Slow {
 }
 
 /* ---------- arms and hands ---------- */
+/** How far it is from the wrist to where the fingers have hold of something. */
+export const PALM = 0.34;
 /** From the shoulder, and from the elbow: both along +z. The second ends in a wide sleeve, a clerk's paper cuff and a wrist. */
 export const upperOf = (m: Clay, long: number): Slow =>
   turned(m, [0, 0, 0], [[-0.09, 0.02], [-0.06, 0.1], [0, 0.135], [0.12, 0.125], [0.3, 0.1], [long * 0.55, 0.088], [long * 0.85, 0.082], [long, 0.09], [long + 0.06, 0.06], [long + 0.085, 0.01]], 10, cloth, { bits: 1, uv: [0.5, 1], bump: (u, z) => 0.006 * Math.sin(u * tau * 2 + z * 14), tint: (u, v) => mixed(ROBE, 0x5c4c78, 0.3 + 0.35 * Math.sin(u * tau * 2 + v * 15)) });
@@ -421,6 +423,8 @@ export function* handOf(m: Clay, holds: boolean): Slow {
     finger = (pts: V3[], r: number, from: number, flip = 1) => strand(m, pts, (t) => r * (1 - 0.32 * t) * knob(t) * ends(t), skin, { n: 8, bits: 15, round: true, out: () => v3(flip, 0, 0), tint: (t, u) => stain(t, from, u), uv: [0.15, 0.5] });
   // The back of it, thin enough to see how it works.
   yield* egg(m, [0, -0.17, 0.035], [0.108, 0.17, 0.05], skin, { n: 14, tint: (d) => mixed(HAND, HOLLOW, 0.3 + 0.3 * -d.z + 0.3 * -d.y), uv: [0.6, 0.4] });
+  // Round where it bends: whichever way it is turned, there is no end of a wrist to look into.
+  yield* egg(m, [0, -PALM, 0], [0.05, 0.05, 0.05], skin, { n: 10, tint: () => mixed(HAND, HOLLOW, 0.3) });
   yield* strand(m, [v3(0, -0.38, 0), v3(0, -0.31, 0.01), v3(0, -0.22, 0.03)], (t) => 0.043 + 0.02 * t, skin, { n: 8, bits: 3, tint: () => mixed(HAND, HOLLOW, 0.3) });
   for (let i = 0; i < 4; i++) {
     const k = i - 1.5,
