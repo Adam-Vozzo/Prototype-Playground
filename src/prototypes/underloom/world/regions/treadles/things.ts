@@ -12,7 +12,8 @@ import { water, watersOf } from '../../../look/water';
 import type { Mark, P3, Ride, Room } from '../../types';
 import { deco, DEEP, iron, k, LEVEL, oak, shade, stone, tau, tilted, tube, turned, without, type Box, type Coat, type P } from './bed';
 import { CRANK, LEFT, RIGHT } from './deep';
-import { BELL, STOPS } from './shore';
+import { BELL } from './shore';
+import { GREEN, STOPS } from './well';
 
 const v = new T.Vector3(),
   w = new T.Vector3();
@@ -128,14 +129,14 @@ export interface Pool {
   zones: Zone[];
 }
 /** Water with one surface that can go up and down, over several boxes of floor. `sheets`: what is drawn of it, x0, z0, x1, z1. */
-export function pool(r: Room, y: number, boxes: Box[], sheets: [number, number, number, number][], o: { color?: number; murk?: number } = {}): Pool {
+export function pool(r: Room, y: number, boxes: Box[], sheets: [number, number, number, number][], o: { color?: number; murk?: number; mirror?: number } = {}): Pool {
   const { m } = r,
     color = o.color ?? DEEP,
     floor = r.p(0, 0, 0).y,
     zones = boxes.map((q) => m.zone('water', (q[0] + q[3]) / 2, q[1], (q[2] + q[5]) / 2, q[3] - q[0], q[4] - q[1], q[5] - q[2], { color })),
     drawn = sheets.map(([x0, z0, x1, z1]) => {
       const n = m.group.children.length;
-      water(m, (x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0, z1 - z0, 0.1, color, { shallow: true, murk: o.murk ?? 0.35, mirror: 0x2e5a52, flow: [0.05, 0.03] });
+      water(m, (x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0, z1 - z0, 0.1, color, { shallow: true, murk: o.murk ?? 0.35, mirror: o.mirror ?? 0x2e5a52, flow: [0.05, 0.03] });
       return m.group.children[n];
     }),
     p: Pool = {
@@ -223,7 +224,7 @@ export function windlass(r: Room) {
     out = ['tr-2', 'tr-3'].map((d) => r.doors[d]),
     at = r.p(0, 0, 0);
   let stop = r.get('stop');
-  const p = pool(r, STOPS[stop], [[-W / 2, 0, -D / 2, W / 2, STOPS[0], D / 2]], [[-W / 2 + 0.55, -D / 2 + 0.55, W / 2 - 0.55, D / 2 - 0.55]], { murk: 0.3 });
+  const p = pool(r, STOPS[stop], [[-W / 2, 0, -D / 2, W / 2, STOPS[0], D / 2]], [[-W / 2 + 0.55, -D / 2 + 0.55, W / 2 - 0.55, D / 2 - 0.55]], { color: GREEN, murk: 0.03, mirror: 0x24503c });
   let y = STOPS[stop],
     told = 0;
   const go = (to: number) => {
@@ -277,7 +278,9 @@ export function windlass(r: Room) {
 }
 
 /* ---------- the diving bell ---------- */
-const brass: Coat = { tex: 'plateiron', tint: 0xb89a5c, cell: 3, solid: 'metal' };
+const brass: Coat = { tex: 'plateiron', tint: 0xe8bc5c, glow: 0.1, cell: 3, solid: 'metal' };
+/** What the water is in there: ink. */
+export const INK = 0x14303f;
 /** It is your hat, eight metres tall. It takes its air down with it, and the water under it stays at its rim. */
 export function divingBell(r: Room): Ride {
   const { m, game: g } = r,
@@ -309,11 +312,18 @@ export function divingBell(r: Room): Ride {
           if (!east) wall(R, -0.6, R, 3);
           else wall(R, -0.6, R, 0);
           wall(R, 3, R, 3.7, 0x8a4a3a);
+          // Under the brim it is lit, so that who stands below it sees a ring of lamplight and a way in.
+          m.quad(q(a, hole + 0.02, -0.33), q(e, hole + 0.02, -0.33), q(e, hole + 0.5, -0.33), q(a, hole + 0.5, -0.33), { tint: k.hue.lamp, glow: 0.95, solid: false, cell: 99 });
           wall(R, 3.7, R * 0.94, 4.6);
           wall(R * 0.94, 4.6, R * 0.62, high);
           wall(R * 0.62, high, 0.3, high + 0.3);
           wall(R, -0.6, R + 0.5, -0.75, 0xd0b070);
         }
+        // Its windows, eight of them, in the slope over the band. There is always somebody's lamp behind.
+        for (let i = 0; i < 8; i++) m.at(0, 0, 0, (i / 8) * tau, () => tilted(m, 0, 4.18, R * 0.96 + 0.02, 0, 1.31, 0, () => {
+          turned(m, 0, 0, 0, [[0, 0.62], [0.14, 0.62], [0.16, 0.46]], 12, deco({ ...brass, tint: 0xf4d890, cell: 99 }));
+          turned(m, 0, 0.15, 0, [[0, 0.46], [0.01, 0.46]], 12, deco({ tint: k.hue.lamp, glow: 1, cell: 99 }));
+        }));
         // A bench, and a row of hooks for hats.
         for (let i = 0; i < 6; i++) {
           const a = Math.PI + 0.35 + i * 0.36;
@@ -332,8 +342,11 @@ export function divingBell(r: Room): Ride {
         m.quad(q(a, 0), q(e, 0), q(e, 3), q(a, 3), { ...brass, tint: 0x9a8450, double: true });
       }
     }, true),
-    lamp = m.lamp(B[0], B[1] + 4, B[2], k.hue.lamp, 11, 2),
+    lamp = m.lamp(B[0], B[1] + 4, B[2], k.hue.lamp, 11, 2.4),
+    // What comes out at the bottom of it, and at its windows.
+    below = m.lamp(B[0], B[1] - 1.6, B[2], k.hue.lamp, 17, 3.2),
     glow = halo(r, r.p(B[0], B[1] + 4.2, B[2]), k.hue.lamp, 1.6, 0.6),
+    under_ = halo(r, r.p(B[0], B[1] - 0.8, B[2]), k.hue.lamp, 4.4, 0.4, 0.05),
     top = r.p(...B).y + 7.2,
     floor = r.p(0, 0, 0).y;
   m.place(chain, B[0], B[1] + high + 1, B[2]);
@@ -341,13 +354,16 @@ export function divingBell(r: Room): Ride {
   // The water in the room, but for three columns that fill the bell's own round.
   const [X, D] = [r.plan.size![0] / 2, r.plan.size![2] / 2],
     cols: Box[] = [[B[0] - 3.8, 0, -1.6, B[0] + 3.8, level, 1.6], [B[0] - 3, 0, 1.6, B[0] + 3, level, 3.2], [B[0] - 3, 0, -3.2, B[0] + 3, level, -1.6]];
-  const under = level > 0.1 ? { rest: pool(r, level, without([-X, 0, -D, X, level, D], cols), [[-X + 0.6, -D + 0.6, X - 0.6, D - 0.6]]), mine: pool(r, level, cols, []), eye: pool(r, 0, [], [[B[0] - hole, -hole, B[0] + hole, hole]]) } : null;
+  const ink = { color: INK, murk: 0.03, mirror: 0x1c3e50 };
+  const under = level > 0.1 ? { rest: pool(r, level, without([-X, 0, -D, X, level, D], cols), [[-X + 0.6, -D + 0.6, X - 0.6, D - 0.6]], ink), mine: pool(r, level, cols, [], ink), eye: pool(r, 0, [], [[B[0] - hole, -hole, B[0] + hole, hole]], ink) } : null;
   let shut = 0;
   r.every((dt) => {
     const y = ride.node.position.y,
       rim = y - 0.25 - floor;
     lamp.at.set(ride.node.position.x, y + 4, ride.node.position.z);
     glow.move(v.copy(lamp.at));
+    below.at.set(ride.node.position.x, y - 1.6, ride.node.position.z);
+    under_.move(v.copy(below.at).setY(y - 0.8));
     chain.node.position.y = y + high + 1;
     chain.node.scale.y = Math.max(0.5, top + 0.4 - (y + high + 1));
     const closed = ride.moving || ride.stop === 1;
