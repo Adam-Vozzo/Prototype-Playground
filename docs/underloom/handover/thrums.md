@@ -1,7 +1,7 @@
 # The Thrums (first region)
 
 ## What this is
-Eighteen rooms, the first hours of the game: `src/prototypes/underloom/world/regions/thrums/`. Shapes (pure, run in a worker): `opening.ts` names the first three, which have a file each (`bag.ts` heap, `comb.ts` combings, `well.ts` stair); `road.ts` tollroad, and it names the two before it, `knot.ts` and `slip.ts`; `air.ts` flat shapes in a haze that is a wall; `walk.ts` ropewalk; `hub.ts` weights, garden, bell pull, west fray; `east.ts` warrens and jaw run, and it names `fringe.ts` and `gallery.ts`; `deep.ts` only names `drop.ts` (long drop), `landing.ts` and `runoff.ts`. `dress.ts` and `bits.ts` are my own building pieces, `palette.ts` the light of each room, `index.ts` what lives and moves (the live half), `things.ts` its parts, `bag.ts` the Heap, which is the inside of a rag bag.
+Eighteen rooms, the first hours of the game: `src/prototypes/underloom/world/regions/thrums/`. Shapes (pure, run in a worker): `opening.ts` names the first three, which have a file each (`bag.ts` heap, `comb.ts` combings, `well.ts` stair); `road.ts` tollroad, and it names the two before it, `knot.ts` and `slip.ts`; `air.ts` flat shapes in a haze that is a wall; `walk.ts` ropewalk; `hub.ts` and `east.ts` only name files now: `stones.ts` weights, `pot.ts` garden, `jars.ts` bell pull, `rags.ts` west fray, `quilt.ts` warrens, `larder.ts` jaw run, `fringe.ts`, `gallery.ts`; `cloth.ts` walls that are hung or go round (`skin`, `hung`, `drum`), soft from corner to corner; `deep.ts` only names `drop.ts` (long drop), `landing.ts` and `runoff.ts`. `dress.ts` and `bits.ts` are my own building pieces, `palette.ts` the light of each room, `index.ts` what lives and moves (the live half), `things.ts` its parts, `bag.ts` the Heap, which is the inside of a rag bag.
 Beside them: `world/plan/thrums.ts` (doors, items, palettes by room), `tools/underloom/ways/thrums.js` (ways the walking driver can't think of), `docs/underloom/score/thrums.md` (the architect's score: first job below).
 
 ## The first five
@@ -20,7 +20,7 @@ All made anew in the soft look. What must stay, and what is weakest in each:
 5. **Slipway.** Done anew, 26 December (`slip.ts`). Ribs that meet at a keel, haze between them, the red ship from x -29.5 to 10.5 with its deck at y 9, and the run in pale wood, plank for plank where it was. Must stay: the lane of the lift (z 0.6, from (26, 0.35) to (-26.6, 32)), the drop into both nets, 1.02 m under the yard at x -1.4, the gate's place. Each trestle lies on two ribs (`RIBS`). Weakest: the lift's own posts stand between the camera and whoever rides it; the shapes in the gate are flat, and near enough that one sees it when one goes along the wall; the far east end of the floor is plain.
 
 ## The Ropewalk
-Done anew, 26 December (`walk.ts`); all 56 pairs of doors walked by the scripted hero. 44,000 triangles, 16 draws (none left), 1.2 s on a quiet machine and up to 2.2 on a busy one: nothing more goes in without something coming out. Nine tenths of that is light, 62,500 corners of it; shortening the big lamps saves one ray in twenty, so only fewer corners help.
+Done anew, 26 December (`walk.ts`); all 56 pairs of doors walked by the scripted hero. 37,000 triangles, 16 draws (none left), 1.1 s on a quiet machine, 1.4 to 2.1 on a busy one: nothing more goes in without something coming out. Nine tenths of that is light, 53,600 corners of it; shortening the big lamps saves one ray in twenty, so only fewer corners help.
 - **The hole.** Round, 9.5 m, under the bob, with a net over it that bears (`m.clip`). What one sees through it is the real Drowned Landing, drawn by `r.show('thrums.landing', true)`: whatever is changed there is seen from here. Its box begins 4 m under this floor; the throat between is this room's. The green is `low` in the palette, a lamp, a halo and a `beam` in the live half.
 - **The hemp** hangs on a circle of 22.9; `GAPS` says by angle and height where it opens, and the wall, the line and the alcoves behind follow from that. A new opening is a line in `GAPS` and a `let_in`.
 - **The road.** `turnY`, `R` and `STRETCHES` are what `ways/thrums.js` walks by: change them together. To touch, it is the tops of the boards, a slab under them (follow the boards' own division, or the faces cross and flicker), a belly and two shut ends; the strands are only to look at. The first gap is 7 degrees: at 10 the scripted hero missed it.
@@ -40,6 +40,15 @@ Done anew, 26 December. Every pair of doors walked by the scripted hero, the Lon
 - **Long Drop** (`drop.ts`, 25,000 triangles, 11 draws, 0.7 s). The inside of a reel: green thread wound round and round (`round`, `wound`), stone from 21.6 down where the thread has rotted off (`WET`). A string of lamps at (5, 2) says how deep it is, and the last stands in the water. The one warm thing at the bottom is the way on, the pen at th-18. Must stay: the rings, both perches, the niche with its strokes, the long boards (7.4 m, or whoever comes up by the rings falls past them). The ways in `ways/thrums.js` aim at the boards' ends. Both windows are painted. *Weakest*: the pen at the bottom is a square box; the boards are broad and plain from above; looking up from the water the green goes grey.
 - **Runoff** (`runoff.ts`, 5,300 triangles, 8 draws, 0.1 s). Three years of dye up the wall (`line` is how high each came), three colours in the stream, wax at the warm end. The loom's Post stands in its south wall and is dyed along with it. What one touches is a plain vault 0.18 behind what one sees: nearer, and its corners cut through the bands. Must stay: the walks at 0.7, the three marks, the steps at th-18. *Weakest*: the paving is the coarsest thing in it; the look back to the cold end is grey; the ribs stop short at the Post.
 
+## Weights, Garden, Bell Pull, West Fray, Warrens, Jaw Run
+Done anew, 27 December, one idea each. Every pair of doors walked by the scripted hero, nothing loose, nothing the game runs into within 4 m of a door.
+- **Weights** (`stones.ts`, 17,600 triangles, 14 draws, 0.5 s). Blue hour. 170 clay rings hang in one bowl round the one cord with nobody on it, which is the lightest thing there; the sun sets in the west window behind them, candles for the names along the wall's foot. Must stay to the centimetre: the long shelf, the length that broke off it, the cork and its fold. Weakest: the bed's corner is a dark blank fold; the pillars under the tongue stand in the first look at the bowl.
+- **Garden** (`pot.ts`, 7,400, 7, 0.3 s). The inside of a teapot: blue glaze, white flowers painted by hand, day from the spout and from under the lid. `cup(i)` says where the cups are, for shape and live half. Poppies are the only red. Weakest: the shoulder half way up is bare glaze, and in the last cup one sees only cup.
+- **Bell Pull** (`jars.ts`, 9,900, 7, 0.4 s). A round cupboard, four rings of jars in the order of the rainbow from the door round, a gap where 11 stood, a red tassel in the middle. Weakest: wood and wall are dark between the jars; the undersides of the lowest shelf fill the top of the picture near the wall.
+- **Warrens** (`quilt.ts`, 15,300, 8, 0.8 to 1 s). Hills under a patchwork quilt, cross-stitched; holes with a lit hem, the hunter's bound in red. `warrenAt` is the ground; it stays under 7.2 below the shelf or it flickers through the boards. Weakest: the far quilt is a blur of squares, and the Post is still the biggest thing in it.
+- **Jaw Run** (`larder.ts`, 18,600, 3, 0.6 s). Ribs down a hide with the evening behind it; the catch sorted by size on red string, along the floor and then along a rail, with one place empty; a fan of bones over the bed. The way up is six shelves at the south. `room.mjs` says one can't get back down from th-13; the scripted hero does, in 3 s. Weakest: floor and banks are one pale stuff.
+- **West Fray** (`rags.ts`, 8,200, 11, 0.15 s; palette `thrumsRags`). Rose where one comes in, plum, then blue. Three lamps, each smaller; the wood at the end hangs shut like two wings, with an eye on each; four lights walk about beyond it and stop (`index.ts`). The Bell Pull is a tub from outside. `th-patch-rag` lies in a hammock now, with a floor. Weakest: the last hop is dark; from under the road one sees plain bellies. Not proved: getting to the patch with the stitch it asks for.
+
 After each: four pictures (enter, turn, rest, leave), write the weakest thing down, mend that, then the next room.
 
 ## How the Toll Road got to where it is
@@ -54,21 +63,20 @@ After each: four pictures (enter, turn, rest, leave), write the weakest thing do
 9. Picture at 160 px in grey. If the way on isn't the brightest or the longest line, back to 5.
 
 ## Where it stands
-- **Walkable, all 18**, every door reached (`through.js`, real input; Heap to Toll Road last driven after furnishing). **Finished to the bar: none.** Nearest: Knot, Slipway, Toll Road. Made anew and waiting to be judged: Ropewalk, Landing, Fringe, Gallery, Long Drop, Runoff. Middling: Weights, Garden, Warrens, Jaw Run, Bell Pull. Plainest: West Fray (region's default green, no palette of its own; the lights moving in its dark aren't built).
+- **Walkable, all 18**, every door reached (`through.js`, real input; Heap to Toll Road last driven after furnishing). **Finished to the bar: none.** Nearest: Knot, Slipway, Toll Road. Made anew and waiting to be judged: all of the other half (Ropewalk, Landing, Fringe, Gallery, Long Drop, Runoff, Weights, Garden, Bell Pull, West Fray, Warrens, Jaw Run).
 - `room.mjs`: nothing wrong in 18. `pink.mjs`: nothing bare; thin edges in tollroad 23 m, westfray 20 m (awning at (6, 4.4, 0.6), 0.2 thick, make it 0.6), fringe 4 m, stair 2 m.
 - **Broken or unproved for the walking driver:** ropewalk `th-patch-bob` (way: from the road at about (-15.3, 35.3, 5.6) with catch by the ring (-4.2, 31, 4.4) to the bob's cap (0, 25.8, 6.4)); gallery `th-pin-gallery` (needs its way by the rings written down, hoard at (21, 15, 5)); combings `th-lint-1` and stair `th-page-stair` "aren't there" at once on arrival, probably asked before the live half has laid them.
-- **Really broken:** westfray `th-patch-rag` at (-17, 14, 12) has no floor under it. Hang a bale there (`k.fascine` from `cable(-17, 12)`).
 - **Never tried from end to end by me:** the Snarl fight, lifting th-hatch, the dr-road scene, item dy-14, the small Tangle by the Runoff.
 
 ## What I was in the middle of
-Nothing half done in the first five. Next: the Toll Road from its door, then West Fray's light and its lights (Glims at different heights, walking off).
+Nothing half done. Every room has been made anew once; next is whatever the judge of the whole region says.
 
 ## How to work on it
 - `node tools/underloom/room.mjs thrums.heap --out a.png --cam -0.6,11.8,-3.6 --look 12,6,0.3 --wide 480`: mistakes, cost, and an untextured picture without a browser. 4 s. Use it for every big shape. `--flags "#caught"` for later states.
 - `node tools/underloom/sight.mjs thrums.garden:w` what is behind a wall, metre by metre; `sight.mjs thrums.garden` its doors in room measure. 1 s.
 - `node tools/underloom/stations.mjs out.jpg "thrums.stair@-9,8.7,-10>8,18,-10@..."` the hero stands there, game's camera. A minute. `album.mjs` for unposed ones from the doors.
 - `node tools/underloom/shot.mjs --room thrums.heap --script tools/underloom/checks/through.js --query "rooms=thrums.knot&knows=running+catch&events=snarl&budget=100"`: all pairs of doors. 40 to 100 s.
-- `node tools/underloom/pink.mjs thrums`, `node tools/underloom/plan.mjs` (must say OK), `node tools/underloom/types.mjs`. After big shapes change: `node tools/underloom/anatomy/far.mjs thrums`, commit `world/vistas/stand.ts` (not done since the Ropewalk was made anew).
+- `node tools/underloom/pink.mjs thrums`, `node tools/underloom/plan.mjs` (must say OK), `node tools/underloom/types.mjs`. After big shapes change: `node tools/underloom/anatomy/far.mjs thrums`, commit `world/vistas/stand.ts` (last on 27 December). The Knot's cords come down once the Snarl is caught: `through.js` there wants `&events=arrived,snarl`.
 
 ## Learnt the hard way
 - Room measure: (0, 0, 0) middle of the floor, x east, y up, z south, walls 0.6 in. `onWall` x runs left to right as seen from inside.
@@ -83,6 +91,6 @@ Nothing half done in the first five. Next: the Toll Road from its door, then Wes
 1. Knot: the Snarl isn't in the first picture, and its skin has bigger pixels than anything near it.
 2. Combings and the Stair: see above, each with its weakest thing.
 3. Heap: the way round in the shade is dark and plain; what else is weak is under its heading above.
-5. West Fray: no light or colour of its own.
+5. (Done: West Fray has a light and colours of its own.)
 6. No room has its rest: seats are there, best views from them aren't checked.
 7. All closed rooms are half a step too dark and too green in the shadows.
