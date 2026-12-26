@@ -47,7 +47,7 @@ const selvage: RegionPlan = {
   doors: [
     { id: 'se-hatch', a: 'town', b: 'undercroft', kind: 'shutter', looks: 'A trapdoor by the winch.' },
     { id: 'se-berth', a: 'town', b: 'berth', kind: 'arch' },
-    { id: 'se-mooring', a: 'town', b: 'mooring', kind: 'arch', looks: 'Rings up the still heddle, the first one four metres off the roof, and between them a seam deep enough for fingers.', needs: 'catch|ladder', back: '' },
+    { id: 'se-mooring', a: 'town', b: 'mooring', kind: 'arch', looks: 'Rings up the still heddle, the first one four metres off the roof, and between them a seam deep enough for fingers.', needs: 'catch|ladder', orBySkill: 'running', back: '' },
     { id: 'se-stove', a: 'town', b: 'cellar', kind: 'latch', from: 'cellar', looks: 'Oakum\'s stove. It is warmer behind than it should be.' },
   ],
 };
