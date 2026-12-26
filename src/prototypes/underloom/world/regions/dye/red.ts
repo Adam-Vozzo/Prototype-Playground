@@ -31,7 +31,7 @@ export const redroom: Shape = (m, r) => {
     tone = low ? drainedTone : lit,
     dark = (tint: number, k = 0.5) => (low ? tint : blend(tint, 0x3a2024, k)),
     wall: Coat = { ...stone, tint: dark(0xb4b8b2, 0.6) };
-  shell(m, r, { wall: { ...wall, cell: 9 }, floor: { ...floor, tint: low ? 0xb4aeac : 0xa08c88, cell: 2.8 } });
+  shell(m, r, { spring: 15.4, half: { ...stone, tint: dark(0xb0b6b0, 0.62), glow: low ? 0.3 : 0.04, foot: 0, cell: 4 }, wall: { ...wall, cell: 9 }, floor: { ...floor, tint: low ? 0xb4aeac : 0xa08c88, cell: 2.8 } });
   // As far as one can touch it, brick; over that, what the drain does to the air.
   const far = {} as Record<'n' | 's' | 'e' | 'w', ReturnType<typeof shapes>>;
   for (const s of ['n', 's', 'e', 'w'] as const) {
@@ -64,10 +64,10 @@ export const redroom: Shape = (m, r) => {
   // The two ends of the galleries that ended in air.
   rail(m, [-21.3, 18, 1.86], [-18.45, 18, 1.86]);
   rail(m, [-18.34, 12, -18.1], [-18.34, 12, -15.7]);
-  colonnade(m, r, 'n', { at: [-4.6, 0, 4.6, 9.2, 13.8], base: (u) => Math.min(12, Math.max(0, ((17.4 - u) / 21.8) * 12)), tone, far: far.n, tint: dark(0xa2a8a2), high: 3.4 });
-  colonnade(m, r, 'w', { at: [4.4, 8.1, 11.8, 15.5], base: (u) => Math.min(18, Math.max(12, 18 - ((u - 4) / 11.4) * 6)), tone, far: far.w, tint: dark(0xa2a8a2), high: 3 });
+  colonnade(m, r, 'n', { at: [-4.6, 0, 4.6, 9.2, 13.8], base: (u) => Math.min(12, Math.max(0, ((17.4 - u) / 21.8) * 12)), tone, far: far.n, tint: dark(0xa2a8a2), dusk: low ? undefined : 0x120a0e, high: 3.4 });
+  colonnade(m, r, 'w', { at: [4.4, 8.1, 11.8, 15.5], base: (u) => Math.min(18, Math.max(12, 18 - ((u - 4) / 11.4) * 6)), tone, far: far.w, tint: dark(0xa2a8a2), dusk: low ? undefined : 0x120a0e, high: 3 });
 
-  colonnade(m, r, 'n', { at: [-20.8, -16.6, -12.4], base: () => 12, tone, far: far.n, tint: dark(0xa2a8a2), high: 3.2 });
+  colonnade(m, r, 'n', { at: [-20.8, -16.6, -12.4], base: () => 12, tone, far: far.n, tint: dark(0xa2a8a2), dusk: low ? undefined : 0x120a0e, high: 3.2 });
 
   /* The drain: flush with the floor, a ring of worn stone round it, and a groove to it from each corner. */
   c.turned(m, X, 0, Z, [[0.004, R + 0.9], [0.022, R + 0.8], [0.022, R], [0.012, R]], 28, { ...paving, tint: dark(0xc8ccc6, 0.2), cell: 2 }, { caps: false });

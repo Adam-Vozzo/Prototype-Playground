@@ -60,6 +60,8 @@ export interface ShellOptions {
   open?: string;
   /** How high the piers' halves in the walls go. 0 for none. */
   spring?: number;
+  /** What those are of. */
+  half?: Coat;
 }
 export function shell(m: Mason, r: Kit, o: ShellOptions = {}) {
   const wall = o.wall ?? { ...d.wall, cell: 3 };
@@ -76,10 +78,10 @@ export function shell(m: Mason, r: Kit, o: ShellOptions = {}) {
           near = Object.values(r.doors).filter((q) => q.face === s && Math.abs(onWall(s, q.at[0], q.at[2]) - u) < q.wide / 2 + PIER / 2 + 0.25);
         let y = 0;
         for (const q of near.sort((p, q) => p.at[1] - q.at[1])) {
-          if (q.at[1] - 0.6 > y + 1) m.box(u, y, 0.25, PIER - 0.3, q.at[1] - 0.6 - y, 0.5, brick, 'nb');
+          if (q.at[1] - 0.6 > y + 1) m.box(u, y, 0.25, PIER - 0.3, q.at[1] - 0.6 - y, 0.5, o.half ?? brick, 'nb');
           y = q.at[1] + q.high + 0.5;
         }
-        if (o.spring! > y + 1) m.box(u, y, 0.25, PIER - 0.3, o.spring! - y, 0.5, brick, y ? 'n' : 'nb');
+        if (o.spring! > y + 1) m.box(u, y, 0.25, PIER - 0.3, o.spring! - y, 0.5, o.half ?? brick, y ? 'n' : 'nb');
       }
     });
   }

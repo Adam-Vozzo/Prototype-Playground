@@ -28,6 +28,10 @@ export interface Colonnade {
   far?: ReturnType<typeof shapes>;
   /** What colour the stone is up close. */
   tint?: number;
+  /** What the rows behind it fade towards: slate, or soot in a dark room. */
+  dusk?: number;
+  /** Pieces to a painted arch. */
+  fine?: number;
 }
 /**
  * A wall to lean on and slim brick arches that go along with the way, still brick at arm's length and steam by the time they reach overhead; through them the
@@ -38,6 +42,7 @@ export function colonnade(m: Mason, r: Kit, side: Side, o: Colonnade) {
     k = (o.high ?? 3.75) / 3.75,
     far = o.far ?? shapes(m, r, side),
     [T_, Z, N] = [0.3, 0.12, 6],
+    fine = o.fine ?? 8,
     tone = (u: number, y: number) => {
       const [x, z] = place(r, side, u);
       return o.tone(x, y, z);
@@ -49,8 +54,8 @@ export function colonnade(m: Mason, r: Kit, side: Side, o: Colonnade) {
           [a, b] = [at[i] + off * s + thick / 2, at[i] + (off + 1) * s - thick / 2];
         if (b > at[at.length - 1]) break;
         out.push([a - thick, base(a - thick) - 0.2, base(a - thick) + top], [a - 0.001, base(a) - 0.2, base(a) + top]);
-        for (let j = 0; j <= 4; j++) {
-          const t = j / 4,
+        for (let j = 0; j <= fine; j++) {
+          const t = j / fine,
             x = mix(a, b, t);
           out.push([x, base(x) + spring + Math.sqrt(1 - (2 * t - 1) ** 2) * Math.min(top - spring - 0.1, (b - a) / 2), base(x) + top]);
         }
@@ -58,7 +63,7 @@ export function colonnade(m: Mason, r: Kit, side: Side, o: Colonnade) {
       }
       return out;
     },
-    dim = (q: number) => (u: number, y: number) => blend(tone(u, y), 0x4a5a60, q);
+    dim = (q: number) => (u: number, y: number) => blend(tone(u, y), o.dusk ?? 0x4a5a60, q);
   far.band(row(0.57, 0.3, 1.5 * k, 2.9 * k), dim(0.2));
   far.band(row(0.32, 0.42, 1.75 * k, 3.3 * k), dim(0.38));
   along(m, r, side, () => {

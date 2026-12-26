@@ -30,7 +30,7 @@ export const mixing: Shape = (m, r) => {
     return blend(air, over(z), vat);
   };
   const near: Coat = { ...stone, solid: false, foot: 0, cell: 99 };
-  shell(m, r, { wall: { ...stone, cell: 9 }, floor: { ...floor, tint: 0xaeb2ae, cell: 3 } });
+  shell(m, r, { spring: 22, half: { ...stone, tint: 0xb8beb8, glow: 0.35, foot: 0, cell: 4 }, wall: { ...stone, cell: 9 }, floor: { ...floor, tint: 0xaeb2ae, cell: 3 } });
   const far = {} as Record<Side, ReturnType<typeof shapes>>,
     E = 26.8,
     [N, S] = [23.4, 23.4];
@@ -93,7 +93,8 @@ export const mixing: Shape = (m, r) => {
   shelf(m, [25.8, 14, 5.4], [25.8, 14, 23.5], 3.2, out);
   shelf(m, [24.2, 14, 21.8], [12, 14, 21.8], 3.2, out);
   flight(m, [-0.5, 7, 21.8], [12, 14, 21.8], 3.2, { ...o, rail: 'l' });
-  flight(m, [0.98, 0, 6], [0.98, 7, 19], 3.2, { ...o, foot: 0 });
+  flight(m, [0.98, 0, 6], [0.98, 7, 19], 3.2, { ...o, foot: 0, rail: 'l' });
+  rail(m, [2.48, 7, 19.15], [2.48, 7, 20.05]);
   shelf(m, [0.98, 7, 19], [0.98, 7, 23.5], 3.2, { ...o, foot: 0 });
   colonnade(m, r, 'e', { at: [-23, -19.4, -15.3, -11.2, -7.02], base: (u) => Math.min(24, Math.max(18, 18 - ((u + 7.4) / 12.4) * 6)), tone, far: far.e, high: 3 });
   colonnade(m, r, 'e', { at: [-1, 3.6, 8.2, 12.8, 17.4, 22], base: (u) => Math.min(18, Math.max(14, 14 + ((5.4 - u) / 7) * 4)), tone, far: far.e, high: 3.2 });

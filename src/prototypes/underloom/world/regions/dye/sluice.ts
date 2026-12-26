@@ -246,7 +246,7 @@ export const sluicehead: Shape = (m, r) => {
   steam(m, r, 'n', tone, { y0: 7, y1: 22.6, w: 2.1, h: 1.05 });
   // By the fall one still sees the bricks, and that they are red with it.
   steam(m, r, 'e', tone, { y0: 7, y1: 22.6, w: 2.2, h: 1.35, glow: 0.72, on: { ...stone, solid: false, foot: 0, cell: 99 } });
-  steam(m, r, 'w', tone, { y0: 5.4, y1: 23, x0: -15.2, x1: 15.2, w: 3, h: 1.05 });
+  steam(m, r, 'w', tone, { y0: 5.4, y1: 23, x0: -15.2, x1: 15.2, w: 3, h: 1.35 });
 
   /* In the steam: more of the works than anybody has counted, going away. */
   const dim = (k: number) => (x: number, y: number) => blend(tone(x, y, -15.4), 0x44545a, k),
@@ -255,7 +255,7 @@ export const sluicehead: Shape = (m, r) => {
   far.band(arcade([-28, -12, 4, 20], 2.2, 6, 13.6, 23), dim(0.34), 3.6);
 
   // And what the stair climbs along, from the quay to the door.
-  colonnade(m, r, 'n', { at: Array.from({ length: 9 }, (_, i) => -11.9 + i * 3.4), base: (x) => Math.min(18, QUAY + Math.max(0, (9.4 - x) / 20.4) * 11), tone, far });
+  colonnade(m, r, 'n', { at: Array.from({ length: 9 }, (_, i) => -11.9 + i * 3.4), base: (x) => Math.min(18, QUAY + Math.max(0, (9.4 - x) / 20.4) * 11), tone, far, fine: 5 });
   along(m, r, 'n', () => {
     // On the landing the wall goes on as far as the corner.
     const near = blend(0xa2a8a2, tone(18, QUAY, -15.4), 0.1);
@@ -270,6 +270,8 @@ export const sluicehead: Shape = (m, r) => {
     out.band(arcade(s < 0 ? [-15.6, -11.4, -7.2] : [7.2, 11.4, 15.6], 0.9, 5, 12.4, 15.4), dusk(0.22), 3.6);
     out.band(arcade(s < 0 ? [-17, -9.4] : [9.4, 17], 1.6, 5, 10, 14.4), dusk(0.42), 3.6);
   }
+  // And over there, for whoever stands at the top of the stair, a window on more of it.
+  out.band(arcade([8.6, 11.9, 15.2], 0.5, 17.6, 19.4, 21.8), dusk(0.3), 3);
   for (const [R, tint] of [[6.4, 0x4c6164], [5.5, 0x3d5357], [4.6, 0x2f454a], [3.7, 0x22373d], [2.8, 0x172a31]] as const) out.round(-0.3, 4.2 + (6.4 - R) * 0.3, R, R, tint, 14);
   along(m, r, 'w', () => {
     for (let i = 0; i < 13; i++) {
@@ -323,8 +325,9 @@ export const sluicehead: Shape = (m, r) => {
   bridge(m);
 
   /* The two ways up. */
-  shelf(m, [-17.4, 18, -13.8], [-11, 18, -13.8], 3.2, { rail: 'r', coat: stone, top: pale });
-  flight(m, [9.4, QUAY, -13.8], [-11, 18, -13.8], 3.2, { rail: 'l', coat: stone, top: pale, thick: 0.5 });
+  shelf(m, [-17.4, 18, -13.8], [-11, 18, -13.8], 3.2, { rail: 'r', coat: { ...stone, cell: 4 }, top: pale });
+  rail(m, [-17.3, 18, -15.2], [-17.3, 18, -12.42]);
+  flight(m, [9.4, QUAY, -13.8], [-11, 18, -13.8], 3.2, { rail: 'l', coat: { ...stone, cell: 4 }, top: pale, thick: 0.5 });
   flying(m);
   m.quad([2.6, QUAY, -12.17], [9.4, QUAY, -12.17], [9.4, QUAY + 0.1, -12.17], [2.6, 10.6, -12.17], { ...stone, tint: 0xb6bbb4, foot: 0 });
   // Along the wall beside it, the pipe that all of this steam is supposed to be in.
@@ -334,9 +337,11 @@ export const sluicehead: Shape = (m, r) => {
     const q = pipe(x);
     m.box(x, q[1] - 0.17, -15.27, 0.07, 0.34, 0.25, deco({ ...iron, tint: 0x8a908e }), 'n');
   }
-  flight(m, [9.2, QUAY, 9.3], [20, 14, 9.3], 3, { foot: QUAY, rail: 'l', coat: stone, top: paving });
-  m.box(21.7, QUAY, 9.3, 3.4, 7, 3.6, stone, 'eb', paving);
+  flight(m, [9.2, QUAY, 9.3], [20, 14, 9.3], 3, { foot: QUAY, rail: 'l', coat: { ...stone, cell: 4 }, top: paving });
+  m.box(21.7, QUAY, 9.3, 3.4, 7, 3.6, { ...stone, cell: 4 }, 'eb', paving);
   rail(m, [20.1, 14, 7.6], [23.3, 14, 7.6]);
+  rail(m, [9.6, QUAY + 0.26, 10.7], [20, 14, 10.7]);
+  rail(m, [20.15, 14, 11], [23.3, 14, 11]);
   m.at(14.6, QUAY, 7.8, Math.PI, () => {
     under(m, -3, 1.1, 1.7, true);
     under(m, 0.5, 0.75, 1, false);

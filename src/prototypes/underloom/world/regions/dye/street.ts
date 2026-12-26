@@ -8,7 +8,7 @@
 import type { Shape } from '../../types';
 import { barrel, iron, paving as flags, pale, stone, timber } from './bones';
 import { streetDress } from './dress';
-import { beam, d, deco, drained, dry, eye, flight, mix, portal, shade, shelf, tap, type Coat, type Mason, type P } from './cellar';
+import { beam, d, deco, drained, dry, eye, flight, mix, portal, rail, shade, shelf, tap, type Coat, type Mason, type P } from './cellar';
 import { arcade, blend, flat, shapes, steam, type Tone } from './steam';
 
 /** Height of the paving along the street: up from the sluice to the good end. */
@@ -296,10 +296,15 @@ const tidemark: Shape = (m, r) => {
   /* The way in from the bottom of the vat: an alley a storey up, and stairs down the front of No. 4. */
   const work: Coat = { ...stone, tint: blue(stone.tint!, 0.84), glow: 1 };
   shelf(m, [13.5, 8, 21.3], [4.4, 8, 21.3], 3.6, { foot: 0, coat: work, top: treads });
-  flight(m, [5.9, 2, 10.4], [5.9, 8, 19.5], 3, { foot: 2, coat: work, top: treads, rail: 'l' });
+  flight(m, [5.9, 2, 10.4], [5.9, 8, 19.5], 3, { foot: 2, coat: work, top: treads, rail: 'lr' });
+  // An alley eight metres up wants something to hold on to.
+  rail(m, [7.5, 8, 19.6], [13.3, 8, 19.6]);
+  rail(m, [4.6, 8, 23], [13.3, 8, 23]);
+  rail(m, [4.52, 8, 19.7], [4.52, 8, 22.85]);
   lock(m, dryNow);
   flight(m, [3.6, 0, 33.7], [-10.2, TIDE + 0.7, 33.7], 3.2, { foot: 0, rail: 'r', coat: { ...stone, tint: blue(stone.tint!, 0.3) }, top: pale });
   shelf(m, [-11.8, TIDE + 0.7, 35.4], [-11.8, TIDE + 0.7, LOCK + 0.8], 3.2, { foot: 0, coat: stone, top: pale });
+  rail(m, [-10.32, TIDE + 0.7, 31.95], [-10.32, TIDE + 0.7, LOCK + 0.95]);
 
   /* Water, and light. */
   if (!dryNow) {
