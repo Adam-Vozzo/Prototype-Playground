@@ -51,8 +51,7 @@ export const wray: MakeActing = (fig) => {
     give: Pose = [V(0.3, 0.6, 0.4), V(-0.15, 0.05, 1), V(0, 1, -0.1)],
     poke: Pose = [V(0.32, 0.7, 0.42), V(-0.1, 0.12, 1), V(-0.7, -0.7, 0)],
     wide: Pose = [V(0.62, 0.72, 0.26), V(0.8, 0.35, 0.4), V(0, 0.8, 0.6)],
-    chin: Pose = [V(0.24, 0.62, 0.34), V(-0.4, 0.75, 0.5), V(0, 0.4, -1)],
-    roof: Pose = [V(0.42, 1.0, 0.12), V(-0.7, 0.55, 0.2), V(-0.3, -1, 0)];
+    chin: Pose = [V(0.24, 0.62, 0.34), V(-0.4, 0.75, 0.5), V(0, 0.4, -1)];
 
   return {
     face: b.head,
@@ -67,7 +66,6 @@ export const wray: MakeActing = (fig) => {
         smell = jobs.of('smell') * alone,
         stow = jobs.of('stow') * alone,
         hark = Math.max(jobs.of('hark') * alone * (1 - m.near * 0.5), m.as('hark')),
-        roofed = m.dread * alone,
         clapT = claps.step(dt, m.as('clap')),
         work = Math.max(comb, smell, stow);
       if (m.struck) {
@@ -77,7 +75,6 @@ export const wray: MakeActing = (fig) => {
         wool[1].v += 4;
         peep = 2.6;
       }
-      if (m.blow) sink.v += 1;
       peep = Math.max(0, peep - dt);
       const back = flinch.step(dt, m.cross > 0.5 ? 0.4 : 0);
 
@@ -91,8 +88,8 @@ export const wray: MakeActing = (fig) => {
       const shift = (stance.feet[0].t < 1 ? -1 : stance.feet[1].t < 1 ? 1 : 0) * 0.05,
         breath = Math.sin(t * 1.15) * (1 - hark),
         pull = Math.sin(stroke),
-        bow = 0.03 + 0.1 * comb + 0.05 * m.talk + 0.1 * smell - 0.06 * hark - 0.22 * back + 0.12 * roofed;
-      b.hips.position.y += -sink.step(dt) * 0.5 - 0.13 * roofed - 0.02 * comb;
+        bow = 0.03 + 0.1 * comb + 0.05 * m.talk + 0.1 * smell - 0.06 * hark - 0.22 * back;
+      b.hips.position.y += -sink.step(dt) * 0.5 - 0.02 * comb;
       b.hips.position.x += -shift * 0.5 + 0.012 * drift(t * 0.8);
       b.hips.position.z -= 0.03 + 0.03 * comb;
       turn(b.hips, bow * 0.5, 0.05 * comb * pull, shift * 0.8 + 0.01 * drift(t, 2));
@@ -100,10 +97,10 @@ export const wray: MakeActing = (fig) => {
       b.chest.scale.set(1 + 0.012 * breath, 1 + 0.008 * breath, 1 + 0.012 * breath);
 
       /* the head goes in and out like a drawer; it hardly turns */
-      b.head.position.z += 0.035 * smell + 0.05 * hark + 0.03 * m.near - 0.11 * Math.max(0, back) - 0.09 * roofed;
+      b.head.position.z += 0.035 * smell + 0.05 * hark + 0.03 * m.near - 0.11 * Math.max(0, back);
       const aside = m.yaw - stance.yaw,
         yaw = Math.max(-0.3, Math.min(0.3, aside)) + 0.32 * hark * Math.sin(t * 1.3) + 0.14 * comb,
-        tilt = m.tilt * 0.35 - 0.3 * m.as('clap') + 0.12 * comb + 0.16 * smell - 0.24 * hark + 0.28 * m.as('sad') + 0.2 * roofed - 0.1 * m.as('laugh') + 0.05 * jobs.of('stand') * (1 - m.near);
+        tilt = m.tilt * 0.35 - 0.3 * m.as('clap') + 0.12 * comb + 0.16 * smell - 0.24 * hark + 0.28 * m.as('sad') - 0.1 * m.as('laugh') + 0.05 * jobs.of('stand') * (1 - m.near);
       headY += (yaw - headY) * toward(dt, 5);
       headX += (tilt - headX) * toward(dt, 5);
       turn(
@@ -134,7 +131,7 @@ export const wray: MakeActing = (fig) => {
         o.position.copy(at);
         o.quaternion.identity();
         turn(o, stance.feet[i].t < 1 ? -0.3 * Math.sin(stance.feet[i].t * Math.PI) : 0, spin + (i ? -0.21 : 0.21));
-        turn(b['end' + side], -bow - 0.06 * roofed + w * 0.4, 0, (i ? -1 : 1) * (0.02 + 0.3 * work + 0.1 * Math.abs(w)) + 0.02 * Math.sin(t * 1.3 + i));
+        turn(b['end' + side], -bow + w * 0.4, 0, (i ? -1 : 1) * (0.02 + 0.3 * work + 0.1 * Math.abs(w)) + 0.02 * Math.sin(t * 1.3 + i));
       }
       const ring = bell.step(dt, 0.1 * comb * pull);
       turn(b.bell, ring * 0.3, 0, ring * 0.8);
@@ -174,7 +171,6 @@ export const wray: MakeActing = (fig) => {
         }
       }
       beats = beat;
-      hands.both(roof, roofed);
 
       /* what she is combing: on the tray, up to the nose, and into the bolster with the rest */
       node.updateMatrixWorld(true);

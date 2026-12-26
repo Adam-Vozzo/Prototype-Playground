@@ -324,10 +324,6 @@ export interface Player extends Entity {
   /** Thread: spent on lines and mending, earned by hitting things. */
   thread: number;
   threadMax: number;
-  /** Food pips in the belly, and how many a night's sleep costs. */
-  food: number;
-  foodMax: number;
-  foodSleep: number;
   pins: number;
   pinsMax: number;
   /** Notion id -> how many. */
@@ -377,7 +373,6 @@ export interface Player extends Entity {
 
   hurt(hit: Hit, game: Game): HitResult;
   heal(n: number): void;
-  feed(pips: number): void;
   /** Move instantly and kill momentum. */
   place(pos: V3, yaw: number): void;
   /** The ground they stand on has been moved by `m`, which only turns about Y (by `turn`): a lift set down at its other end. Nothing is let go of. */
@@ -468,10 +463,8 @@ export interface Area {
   floor: number;
   /** Boxes creatures may use, for the nav builder. */
   bounds: T.Box3;
-  /** Is the hero safe from the Beat here? */
+  /** Under a roof of its own. */
   sheltered?: boolean;
-  /** Does the Toll cycle run here? Seconds of calm, or 0 for only when called. */
-  calm: number;
   ambience: string;
   /** Places the pause menu can take you to (the Sampler's stitches). `id` is a key of `spawns`. */
   stations?: { id: string; label: string; detail?: string }[];
@@ -610,23 +603,6 @@ export interface Knob {
   step: number;
 }
 
-/** The Toll cycle. Owned by sim/cycle.ts. */
-export interface Cycle {
-  phase: 'calm' | 'toll' | 'beat' | 'hush';
-  /** Seconds left in the phase; Infinity when it only runs on call. */
-  left: number;
-  /** 0..1 how hard the Beat is pressing now, for shake, sound and light. */
-  force: number;
-  /** Seconds since the reed last struck; large when it hasn't. The picture of the blow hangs on this. */
-  since: number;
-  /** 0..1 how far the reed is drawn up for the next blow. 0 outside the Beat, 1 the moment before it falls. */
-  gather: number;
-  call(): void;
-  /** Creatures and hero ask this: is this point safe during the Beat? */
-  covered(at: V3): boolean;
-  update(dt: number, game: Game): void;
-}
-
 export interface Game {
   scene: T.Scene;
   camera: T.PerspectiveCamera;
@@ -639,7 +615,6 @@ export interface Game {
   bus: Bus;
   player: Player;
   area: Area;
-  cycle: Cycle;
   fx: Fx;
   sound: Sound;
   ui: Ui;
@@ -655,7 +630,7 @@ export interface Game {
   world: import('../world/stream').World | null;
   /** 'world': `spawn` is a room, and where in it: 'thrums.stair', 'thrums.stair:bed', 'thrums.stair:th-3' (a door), 'selvage.town:gate'. */
   go(area: AreaId, spawn?: string, opts?: { /** No card with the place's name. */ quiet?: boolean; /** Milliseconds to wait for what is seen through its arches. */ patience?: number; seconds?: number }): Promise<boolean>;
-  /** Scripted moments (story/director.ts): has the camera after everybody else. While `on`, no Toll begins and no area card shows. */
+  /** Scripted moments (story/director.ts): has the camera after everybody else. While `on`, no area card shows. */
   director?: { view(camera: import('three').PerspectiveCamera, dt: number): void; step(dt: number): void; readonly on: boolean };
   /** Something has happened for good: '#snarl'. Doors, people and rooms hear of it on the bus as 'flag'. */
   done(flag: string): void;
@@ -692,7 +667,7 @@ export interface Save {
   played: number;
   when: number;
   /** The state they were in, so that coming back is neither a meal lost nor a wound healed. */
-  body?: { hp: number; food: number; thread: number };
+  body?: { hp: number; thread: number };
   /** The Nib in their arms: who it is, so the same one is there after a gate or a reload. */
   arms?: object | null;
   /** What Ravel has become: sim/items.ts. */
@@ -750,8 +725,7 @@ export interface Events {
   /** Red thread: pull k of n came out of `what`; k = n is the last. */
   unpick: { what: Entity; k: number; n: number };
   eat: { who: Entity; what: string; pips: number };
-  cycle: { phase: Cycle['phase'] };
-  sleep: { at: V3; ok: boolean };
+  sleep: { at: V3 };
   /** Everything has been cleared away and put up afresh: after a loading screen, a death, a gate. Not when walking from room to room. */
   area: { id: AreaId };
   /** The hero has stepped into a room. `first`: never been here. `region`: it is another region than the last. */

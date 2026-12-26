@@ -1,13 +1,12 @@
 /**
- * Head counts in rooms that stand: what the hero kills stays killed, comes back in the Beats after that, and nobody is seen to appear or
- * to vanish. The sums alone, for hundreds of Beats, are checks/life.js.
+ * Head counts in rooms that stand: what the hero kills stays killed, comes back over time, and nobody is seen to appear or
+ * to vanish. The sums alone, for hundreds of steps, are checks/life.js.
  *
  *   node tools/underloom/shot.mjs --query proof=1 --script tools/underloom/checks/life-room.js
  *
  * `failed` should say 'nothing'. `popped` lists animals that came or went where the camera could see them.
  */
 const p = g.player,
-  w = g.world,
   { save } = g,
   failed = [],
   popped = [],
@@ -17,7 +16,7 @@ g.drawing = false;
 g.cheats.god = true;
 const pause = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 const V = (x, y, z) => new T.Vector3(x, y, z);
-let known = null,
+let w, known = null,
   dark = false;
 const beasts = () => g.things.all.filter((e) => e.tags.has('creature') && !e.gone && !e.dead);
 const sees = (at, h) => {
@@ -42,21 +41,12 @@ const wait = async (test, most = 10) => {
 const go = async (where) => {
   known = null;
   await g.go('world', where);
-  known = null;
+  w = g.world;
   await wait(() => p.grounded && !g.ui.busy, 4);
 };
 const there = (room, s) => w.sites.get(room)?.creatures().filter((c) => c.species === s && !c.dead).length ?? -1;
 const kill = (room, s) => {
   for (const c of w.sites.get(room).creatures()) if (c.species === s) c.hit({ kind: 'blunt', damage: 999, from: null, at: c.pos.clone(), dir: V(0, 0, 1), knock: 0 }, g);
-};
-const beat = async () => {
-  g.cycle.call();
-  for (const phase of ['toll', 'beat', 'hush']) {
-    await wait(() => g.cycle.phase === phase, 3);
-    // Bells and blows aren't what is tested here.
-    g.cycle.left = 0.05;
-  }
-  await wait(() => g.cycle.phase === 'calm', 3);
 };
 const heads = (room) => ({ ...w.heads(room) });
 
@@ -77,27 +67,25 @@ await go('proof.yard:proof-shutter');
 await wait(() => false, 1.5);
 expect(there('proof.yard', 'nib') === 0, `they are back at once: ${there('proof.yard', 'nib')}`);
 
-// Beat after Beat they come back, by ways the hero can't see. What the save says and what is there are the same in the end.
+// Every eight minutes awake they come back, by ways the hero can't see. What the save says and what is there are the same in the end.
 for (let i = 0; i < 8; i++) {
-  await beat();
+  w.life.update(480);
+  await frame();
   await wait(() => !Object.keys(w.life.due(w.here)).length, 25);
   w.settle();
   log.push(`${JSON.stringify(heads('proof.yard'))} there ${there('proof.yard', 'nib')}+${there('proof.yard', 'snips')}, to come ${JSON.stringify(w.life.due(w.here))}`);
 }
-expect(there('proof.yard', 'nib') >= 2, `eight Beats later there are ${there('proof.yard', 'nib')} Nibs`);
+expect(there('proof.yard', 'nib') >= 2, `eight steps later there are ${there('proof.yard', 'nib')} Nibs`);
 
-// A night, which is a Beat in the dark: whoever is to come has come by the time one can see.
+// A night: whoever is to come has come by the time one can see.
 await go('proof.porch:porch');
 kill('proof.gallery', 'nib');
 await wait(() => false, 1);
 w.settle();
-p.food = 9;
 for (let i = 0; i < 6 && heads('proof.gallery').nib < 2; i++) {
-  p.food = 9;
   dark = true;
   g.things.all.find((e) => e.planned === 'porch').interact.use(g);
-  await wait(() => g.ui.busy, 2);
-  await wait(() => !g.ui.busy, 8);
+  expect(await wait(() => save.flags.nights === i + 1, 20), 'the night did not end');
   known = null;
   dark = false;
   await wait(() => false, 1);

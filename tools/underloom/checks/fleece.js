@@ -1,5 +1,5 @@
 /**
- * Fleeces: they graze and shed, walk together with their calves, stand in a ring that keeps the Beat off whoever is inside,
+ * Fleeces: they graze and shed, walk together with their calves,
  * can be combed, stood on and slept against, see off what comes for a calf, run from fire, and leave nothing behind.
  *
  *   node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/fleece.js
@@ -74,28 +74,6 @@ expect(out.asleep >= 4, 'they do not sleep');
 const bed = cows(herd).find((c) => c.asleep);
 await run(g, 1);
 expect(bed && /^Sleep/.test(bed.interact.label) && bed.interact.ready(g), 'nobody can sleep against it');
-
-/* ---------- the ring ---------- */
-s = await pen(g, { half: 24 });
-herd = await flock(6, -8);
-g.cheats.god = false;
-g.area = { ...g.area, sheltered: false };
-hero.hp = hero.hpMax;
-g.cycle.call();
-await run(g, 34);
-const mid = calves(herd)[0].pos.clone(),
-  hp = herd.map((c) => c.hp);
-out.ring = { placed: cows(herd).filter((c) => c.act === 'brace').length, inside: calves(herd).map((c) => g.cycle.covered(c.pos)), you: g.cycle.covered(mid) };
-expect(out.ring.placed === cows(herd).length, 'they do not make the ring in time');
-expect(out.ring.inside.every(Boolean) && out.ring.you, 'the ring is not shelter');
-await run(g, 28, () => g.cycle.phase === 'hush', mid);
-out.beat = { you: hero.hp, herd: herd.map((c, i) => round(c.hp - hp[i])), phase: g.cycle.phase };
-expect(hero.hp === hero.hpMax, 'you are hurt inside the ring');
-expect(herd.every((c, i) => !c.dead && c.hp >= hp[i] - 1), 'the Beat hurts them');
-g.cheats.god = true;
-await run(g, 12);
-expect(cows(herd).every((c) => c.act !== 'brace'), 'they never get up again');
-expect(!g.solids.zones.some((z) => z.id === 'fleece' && z.on), 'the shelter is still there when they have gone');
 
 /* ---------- something after a calf ---------- */
 s = await pen(g, { half: 24 });

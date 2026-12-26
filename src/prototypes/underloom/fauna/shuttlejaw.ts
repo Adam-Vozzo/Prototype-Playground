@@ -1,6 +1,6 @@
 /** Shuttlejaw: the predator. Stalks, opens, lunges, and takes what it catches home. Light hurts its feelings. */
 import type { Entity, Hit, V3 } from '../game/types';
-import { dread, foremost, home, investigate, panic, shelter, sleep, wander, type Behaviour, type Known } from './brain';
+import { dread, foremost, home, investigate, panic, sleep, wander, type Behaviour, type Known } from './brain';
 import { Creature, type Nature } from './creature';
 import { opine, opinion, regard } from './relations';
 import { clamp, flat, forward, inside, yawTo } from './society';
@@ -506,7 +506,6 @@ export const shuttlejaw: Nature = {
     };
     return [
       panic(c),
-      shelter(c, { speed: 5, resting: 'sleep' }),
       retreat(c),
       drag(c),
       hunt(c),

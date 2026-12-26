@@ -14,6 +14,8 @@ interface Room {
   open: boolean;
   sees: boolean;
 }
+/** Its window is a whole wall. A valley for that would take half the hill away for everybody else, so the hill is left out while one can see through it (../vistas.ts). */
+export const WIDE = 'thrums.stair';
 const CELL = 3,
   /** Metres it runs out for each metre down. */
   RUN = 0.34,
@@ -36,7 +38,7 @@ function fieldOf(all: Room[]) {
     C = clear.map(box),
     views = holes.flatMap(([id, face, a0, a1, b0, b1]) => {
       const r = all.find((q) => q.id === id);
-      if (!r) return [];
+      if (!r || id === WIDE) return [];
       const z = face === 'n' || face === 's',
         s = face === 's' || face === 'e' ? 1 : -1,
         // Along an east or west wall the height comes first.
@@ -102,16 +104,18 @@ export function* mound(b: Brush, all: Room[]): Generator<void> {
     nz = Math.ceil((z1 - z0) / CELL),
     f = new Float32Array((nx + 1) * (ny + 1) * (nz + 1)),
     I = (i: number, j: number, k: number) => (j * (nz + 1) + k) * (nx + 1) + i;
-  for (let j = 0; j <= ny; j++) {
-    for (let k = 0; k <= nz; k++) for (let i = 0; i <= nx; i++) f[I(i, j, k)] = near(x0 + i * CELL, y0 + j * CELL, z0 + k * CELL);
-    yield;
-  }
+  // Made while somebody plays, so one row at a time.
+  for (let j = 0; j <= ny; j++)
+    for (let k = 0; k <= nz; k++) {
+      for (let i = 0; i <= nx; i++) f[I(i, j, k)] = near(x0 + i * CELL, y0 + j * CELL, z0 + k * CELL);
+      yield;
+    }
   /* One corner in every cell the skin goes through, in the middle of where it crosses the cell's edges. */
   const at = new Map<number, P3>(),
     way = new Map<number, P3>(),
     air = new Map<number, number>();
-  for (let j = 0; j < ny; j++) {
-    for (let k = 0; k < nz; k++)
+  for (let j = 0; j < ny; j++)
+    for (let k = 0; k < nz; k++) {
       for (let i = 0; i < nx; i++) {
         let n = 0;
         const sum: P3 = [0, 0, 0],
@@ -149,8 +153,8 @@ export function* mound(b: Brush, all: Room[]): Generator<void> {
         // Down in a fold there is less light.
         air.set(I(i, j, k), clamp(0.28 + (near(p[0] + w[0] * 9, p[1] + w[1] * 9 + 2, p[2] + w[2] * 9) / 10) * 0.72, 0.2, 1));
       }
-    yield;
-  }
+      yield;
+    }
   let n = 0;
   for (let j = 1; j < ny; j++) {
     for (let k = 1; k < nz; k++)
@@ -174,7 +178,7 @@ export function* mound(b: Brush, all: Room[]): Generator<void> {
               return tone(t * (1 - green) + (t * 0.5 + 0.08) * green, 1 + green * 0.06);
             });
           b.quad(A, B, C, D, m, null, ring.map((q) => air.get(q)!) as [number, number, number, number], w, tints);
-          if (++n % 900 === 0) yield;
+          if (++n % 200 === 0) yield;
         }
   }
 }

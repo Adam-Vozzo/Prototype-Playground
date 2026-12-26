@@ -427,8 +427,6 @@ export class Fight {
       this.music(null);
     }
     if (this.on || this.stage === 'turns') {
-      // The reed can wait. It has all the time there is.
-      if (game.cycle.phase === 'calm' && game.cycle.left < 20) game.cycle.left = 20;
       if (hero.pos.y < game.area.floor) hero.place(middle(this.ring, this.plan.id).at, hero.yaw);
     }
     switch (this.stage) {
@@ -488,14 +486,13 @@ export class Fight {
   }
   /** Asleep. Silence once somebody is in the room with it, and the fight when they are clear of the door. */
   private wait() {
-    const { game, hero, ring } = this;
+    const { hero, ring } = this;
     const inside = ring.box.containsPoint(hero.pos);
     if (!inside || this.t < 3) this.alone();
     if (this.left || !inside || hero.hp <= 0) return;
     this.music(0);
     if (this.body.sleeps?.()) return;
-    // Nobody starts anything while the reed is coming down.
-    if (game.cycle.phase !== 'calm' || !hero.grounded || this.above) return;
+    if (!hero.grounded || this.above) return;
     for (const d of Object.values(ring.doors)) if (ring.p(...d.at).distanceTo(hero.pos) < 3.2) return;
     if (!this.voice || this.again) return this.wake();
     ring.shut?.(true);

@@ -7,7 +7,7 @@ import * as T from 'three';
 import { Mover, type Zone } from '../game/solids';
 import type { Entity, Hit, SoundLoop, V3 } from '../game/types';
 import { chemistry, puddle, splash, steam } from '../sim/elements';
-import { dread, shelter, type Behaviour } from './brain';
+import { dread, type Behaviour } from './brain';
 import { Creature, type Nature } from './creature';
 import type { Bag } from './rigs/scald';
 import { clamp, flat } from './society';
@@ -337,7 +337,7 @@ const scald: Nature = {
     };
     // Nothing in it to ring.
     c.rung = () => true;
-    return [strain(c, b), rain(c, b), shelter(c, { speed: 1.4, resting: 'idle' }), away(c, b), float(c, b), refill(c, b)];
+    return [strain(c, b), rain(c, b), away(c, b), float(c, b), refill(c, b)];
   },
 };
 const breaths = new WeakMap<Creature, Breath>();

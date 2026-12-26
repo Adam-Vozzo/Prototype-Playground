@@ -57,14 +57,14 @@ export function sunlight(r: Room, level = 0.2) {
             gl_Position = projectionMatrix * viewMatrix * vec4(mid + wide * position.x * aSize.x * (1. + .25 * position.y), 1.);
           }`,
         fragmentShader: /* glsl */ `
-          uniform vec3 tint; uniform float uTime, uLens, uBeat, dim; varying vec4 p;
+          uniform vec3 tint; uniform float uTime, uLens, dim; varying vec4 p;
           float hash(float n){ return fract(sin(n * 127.1) * 43758.5); }
           float slow(float x){ float i = floor(x), f = fract(x); return mix(hash(i), hash(i + 1.), f * f * (3. - 2. * f)); }
           void main(){
             // Leading cuts it into bars, and dust going by makes them swim.
             float s = slow(p.x * 4. + p.w + uTime * .04) * .6 + slow(p.x * 11. + p.w - uTime * .06) * .4;
             float a = smoothstep(1., .5, abs(p.x)) * (.5 + .28 * step(.4, s) + .22 * step(.6, s));
-            a *= pow(1. - p.y, .8) * smoothstep(0., .05, p.y) * p.z * dim * (1. - .8 * uLens) * (1. - .9 * uBeat);
+            a *= pow(1. - p.y, .8) * smoothstep(0., .05, p.y) * p.z * dim * (1. - .8 * uLens);
             gl_FragColor = vec4(tint * a, 1.);
             #include <colorspace_fragment>
           }`,

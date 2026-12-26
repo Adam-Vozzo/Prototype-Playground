@@ -8,7 +8,7 @@ import type { Lamp } from '../look/light';
 import type { V3 } from '../game/types';
 import { chemistry } from '../sim/elements';
 import type { Source } from './around';
-import { dread, panic, shelter, type Behaviour } from './brain';
+import { dread, panic, type Behaviour } from './brain';
 import { Creature, type Nature } from './creature';
 import { clamp, flat } from './society';
 
@@ -319,7 +319,7 @@ const moth: Nature = {
     // A bell is only a lamp with no light in it.
     c.rung = () => true;
     const doze = rest(c);
-    return [panic(c), shelter(c, { speed: 4, resting: 'cling' }), flee(c), adore(c), doze, drift(c)];
+    return [panic(c), flee(c), adore(c), doze, drift(c)];
   },
 };
 export default moth;

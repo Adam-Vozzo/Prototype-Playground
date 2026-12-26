@@ -58,13 +58,12 @@ export const oakum: MakeActing = (fig, look) => {
         stir = Math.min(1, jobs.of('stir') + jobs.of('poke') * 0.4) * (1 - 0.4 * m.talk) * (1 - up);
 
       // Dozing: only when left alone, and only between jobs.
-      doze += ((jobs.now === 'rest' && m.near < 0.1 && m.dread < 0.2 ? 1 : 0) - doze) * toward(dt, m.near > 0.1 ? 7 : 0.6);
+      doze += ((jobs.now === 'rest' && m.near < 0.1 ? 1 : 0) - doze) * toward(dt, m.near > 0.1 ? 7 : 0.6);
       const nod = doze * (0.5 + 0.5 * Math.sin(t * 0.9));
 
       // In goes the head: all the way for a blow, half way for the reed.
       if (m.struck) hide.v += 9;
-      if (m.blow) hide.v += 3;
-      tucked += ((m.cross > 0.45 ? 1 : m.dread * 0.42) - tucked) * toward(dt, m.cross > 0.45 ? 26 : 2.2);
+      tucked += ((m.cross > 0.45 ? 1 : 0) - tucked) * toward(dt, m.cross > 0.45 ? 26 : 2.2);
       const inn = Math.max(0, Math.min(1.05, hide.step(dt, tucked)));
 
       const breath = Math.sin(t * 1.25);
@@ -147,7 +146,7 @@ export const oakum: MakeActing = (fig, look) => {
       if (!two) b.bowl2.scale.setScalar(1e-4);
 
       // The kettle is always about to say something.
-      boil = Math.max(0.12, boil - dt * 0.25, m.dread, m.cross);
+      boil = Math.max(0.12, boil - dt * 0.25, m.cross);
       if (Math.sin(t * 0.7) > 0.93) boil = Math.max(boil, 0.55);
       if (m.struck) lidUp.v += 1.6;
       if (Math.random() < dt * 14 * boil) lidUp.v += 0.12 + 0.3 * boil * Math.random();

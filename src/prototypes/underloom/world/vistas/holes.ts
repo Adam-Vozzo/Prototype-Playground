@@ -1,6 +1,13 @@
 /** Written by tools/underloom/anatomy/holes.mjs, not by hand: windows and gaps in the outer walls of closed rooms. Which way they look, and from where to where in the two directions along the wall, in world metres. */
 export const holes: [room: string, face: 'n' | 's' | 'e' | 'w' | 'up' | 'down', a0: number, a1: number, b0: number, b1: number][] = [
-  ['thrums.knot', 's', 3, 12, -56, -47],
+  ['thrums.stair', 'e', -99, -80, -19, -14],
+  ['thrums.stair', 'e', -79, -68, -19, -14],
+  ['thrums.stair', 'e', -99, -80, -13, -9],
+  ['thrums.stair', 'e', -79, -66, -13, -9],
+  ['thrums.stair', 'e', -99, -80, -8, 2],
+  ['thrums.stair', 'e', -78, -70, -8, 2],
+  ['thrums.stair', 'e', -75, -66, -8, -2],
+  ['thrums.knot', 's', 3, 12, -56, -48],
   ['thrums.slipway', 's', -65, -54, -43, -29],
   ['thrums.slipway', 's', -53, -17, -43, -29],
   ['thrums.ropewalk', 'w', -81, -68, 24, 27],

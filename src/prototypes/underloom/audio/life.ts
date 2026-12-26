@@ -1,7 +1,4 @@
-/**
- * When the small things of a place speak up. They are the first to know: a hunter within thirty metres thins them out, the ringing before the Beat empties
- * the place altogether, and after it, for the better part of a minute, there is lint settling and then one thing that asks if it is over.
- */
+/** When the small things of a place speak up. They are the first to know: a hunter within thirty metres thins them out. */
 import type { Now } from './score.ts';
 
 /** Seconds between them, on average, and how much there is besides: three sounds each, by their number in bank/life.ts. */
@@ -23,7 +20,6 @@ const places: Record<string, { every: number; many: number; far: number }> = {
 const ALIVE: Record<string, string> = { selvage: '#arrived', thrums: '#caught', drifts: '#carder', creel: '#row', dye: '#dyer', moth: '#tinea', harness: '#provost', treadles: '#treadler', cards: '#reader', crown: '#kite', roll: '#truth' };
 
 export interface Quiet {
-  phase: 'calm' | 'toll' | 'beat' | 'hush';
   /** Metres to the nearest thing that hunts; Infinity. */
   hunter: number;
   open: boolean;
@@ -32,7 +28,6 @@ export interface Quiet {
 }
 export class Life {
   private next = 3;
-  private since = 99;
   private last = '';
   private rand: () => number;
   constructor(rand: () => number = Math.random) {
@@ -40,20 +35,13 @@ export class Life {
   }
   /** Called as often as you like; says what to play and from how far off, or nothing. */
   step(dt: number, region: string, q: Quiet, now: Pick<Now, 'has' | 'tension'>): { name: string; far: number; gain: number } | null {
-    this.since = q.phase === 'toll' || q.phase === 'beat' ? 0 : this.since + dt;
     if ((this.next -= dt) > 0) return null;
     const p = places[region];
     if (!p) return (this.next = 5), null;
     const r = this.rand;
     this.next = p.every * (0.35 + 1.3 * r()) * (q.open ? 0.85 : 1);
-    if (q.shut || q.phase === 'toll' || q.phase === 'beat') return null;
+    if (q.shut) return null;
     const far = 8 + r() * (p.far - 8);
-    if (this.since < 45) {
-      this.next *= 1.6;
-      // Dust, dust, and then somebody.
-      const name = this.since > 14 && r() < 0.4 ? 'life.first' : 'life.dust';
-      return { name, far: Math.min(far, 14), gain: 0.9 };
-    }
     // The nearer it is the fewer, and the ones that are left are further away.
     const hush = Math.max(now.tension > 0.2 ? 0.92 : 0, q.hunter < 30 ? 0.85 * (1 - q.hunter / 34) + 0.1 : 0);
     if (r() < hush) return null;

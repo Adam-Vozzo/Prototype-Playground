@@ -28,9 +28,8 @@ const thrums: RegionPlan = {
     },
     stair: {
       name: 'The Dripping Stair', role: 'rest', palette: 'thrumsStone', mins: 5, secs: 16, bed: 'stair',
-      idea: 'A stair that belonged to a much larger person. First bed, first Lens reading, first Toll heard from safely indoors: you sit under a step while the light goes.',
+      idea: 'A stair that belonged to a much larger person. First bed, first Lens reading, and the first window: a quiet climb round a deep well, with the evening coming in across it.',
       items: [{ id: 'th-page-stair', kind: 'page', what: 'stair' }],
-      events: [{ flag: '#firsttoll', what: 'The Beat goes over for the first time, seen through the treads.', mins: 2 }],
       life: { nib: 3 },
     },
     knot: {

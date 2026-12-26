@@ -5,7 +5,7 @@
  */
 import * as T from 'three';
 import type { Player, V3 } from '../game/types';
-import { panic, shelter, sleep, wander, type Behaviour } from './brain';
+import { panic, sleep, wander, type Behaviour } from './brain';
 import { Creature, type Nature } from './creature';
 import { Lantern } from './lantern';
 import { opine } from './relations';
@@ -316,7 +316,6 @@ export const verger: Nature = {
     return [
       panic(c),
       grope(c, w),
-      shelter(c, { speed: 2.4, resting: 'sleep' }),
       officious(c, w),
       peer(c, w),
       sleep(c, { speed: 0.9 }),

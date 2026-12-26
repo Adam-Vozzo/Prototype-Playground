@@ -395,6 +395,70 @@ function turkey() {
   }
   return e.relief(0.04, 0.03).grime(0.06, 3).level(0.5, 0.11).done(['#2a0c0c', '#5a1512', '#8f2018', '#bb2f20', '#d4452f', '#e2674a', '#f0a07e'], ramps.wool);
 }
+/** 3 m. Wool that has been combed and not yet spun: every hair lies nearly the same way, along the roll. Next to nothing in it, so that light does the talking. */
+function roving() {
+  const e = new Easel(128, 128, 379),
+    { r } = e,
+    lock = e.noise(9, 1),
+    fine = e.noise(40, 3),
+    cloud = e.noise(4),
+    drift = e.noise(3);
+  e.each((i, x, y) => {
+    // Locks lie side by side and wander a little.
+    const s = Math.sin((x / 128) * tau * 6 + drift[i] * 8 + Math.sin((y / 128) * tau) * 0.8);
+    e.z[i] = s * 0.9 + lock[i] * 2 + cloud[i] * 3;
+    e.tone[i] = 0.66 + fine[i] * 0.06 + lock[i] * 0.05 + cloud[i] * 0.07;
+    e.pig[i] = 0.3;
+  });
+  // Hairs that would not lie down.
+  for (let n = 0; n < 46; n++) e.walk(r() * 128, r() * 128, 1.57 + (r() - 0.5) * 1.1, 6 + r() * 16, 0.3, (i) => (e.tone[i] += n % 4 ? 0.045 : -0.03));
+  return e.relief(0.024, 0.014).grime(0.028, 3).level(0.7, 0.036).done(ramps.cloth, ramps.wool);
+}
+
+/** Card, 2 m by 1, standing on its long edge. What wool does at its edges: hairs so fine and so many that it has no edge. */
+function fluff() {
+  const e = new Easel(96, 48, 383).clear(),
+    { r } = e;
+  for (let n = 0; n < 150; n++) {
+    const x = 48 + (r() + r() - 1) * 40,
+      out = (x - 48) / 48,
+      len = (9 + r() * 30) * (1 - Math.abs(out) * 0.7),
+      lean = out * 16 + (r() - 0.5) * 22,
+      curl = (r() - 0.5) * 15,
+      tone = 0.78 + (r() - 0.5) * 0.12;
+    e.curve((t) => [x + lean * t * t + curl * Math.sin(t * 5) * t, 47.5 - len * (t - 0.3 * t * t)], len * 1.2, () => 0.5, tone, false);
+  }
+  return e.done(ramps.cloth, ramps.wool);
+}
+
+/** 4 m. Wallpaper in a house for somebody large: a stripe as wide as a hero is tall, a sprig on every other one, and forty years of afternoons on it. */
+function paper() {
+  const e = new Easel(160, 160, 389),
+    { r } = e,
+    fade = e.noise(3),
+    damp = e.noise(5, 3),
+    grain = e.noise(50);
+  e.each((i, x, y) => {
+    const s = x % 80,
+      band = s < 40;
+    e.tone[i] = (band ? 0.7 : 0.63) + fade[i] * 0.06 + grain[i] * 0.03;
+    e.pig[i] = band ? 0.1 : 0.58;
+    // A line down each side of the darker one.
+    if (s === 43 || s === 76) (e.tone[i] += 0.07), (e.pig[i] = 0.1);
+    if (damp[i] > 0.3) e.tone[i] -= (damp[i] - 0.3) * 0.25;
+    e.z[i] = fade[i] * 1.5 + ((y + 160) % 160 < 1 ? -0.3 : 0);
+  });
+  for (let q = 0; q < 8; q++) {
+    // Three leaves and a bud.
+    const x = 20 + (q % 2) * 80,
+      y = 20 + (q >> 1) * 40 + (q % 2) * 20,
+      ink = (i: number) => ((e.tone[i] -= 0.06), (e.pig[i] = 0.5));
+    for (const [a, l] of [[1.57, 11], [2.5, 5], [0.64, 5]]) e.walk(x, y - 6, a, l, 0.1, ink);
+    for (const [dx, dy] of [[0, -8], [-1, -8], [0, -9], [1, -8], [0, -7], [-3, 1], [-4, 0], [3, 3], [4, 2]]) ink(e.at(x + dx, y + dy));
+  }
+  for (let n = 0; n < 12; n++) e.walk(r() * 160, r() * 160, 1.57, 10 + r() * 30, 0.05, (i) => (e.tone[i] -= 0.02));
+  return e.relief(0.03, 0.02).grime(0.04, 3).level(0.66, 0.055).done(ramps.cloth, ramps.rose);
+}
 
 export const thrums: Sheets = {
   twist: [1.2, twist],
@@ -413,4 +477,7 @@ export const thrums: Sheets = {
   ragend: [3, ragend],
   shear: [2, shear],
   turkey: [3, turkey],
+  roving: [3, roving],
+  fluff: [0, fluff, true],
+  paper: [4, paper],
 };

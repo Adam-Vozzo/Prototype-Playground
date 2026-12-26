@@ -24,17 +24,17 @@ export const blank = () => ({
   settings: {},
 });
 /** As much of a game as people ask about. `reads` collects every flag anybody asks for. */
-export function make(save, room = 'selvage.town', { reads, body = {}, arms = null, phase = 'calm' } = {}) {
+export function make(save, room = 'selvage.town', { reads, body = {}, arms = null } = {}) {
   const watch = reads ? new Proxy(save.flags, { get: (t, k) => (typeof k === 'string' && reads.add(k), t[k]) }) : save.flags;
   const seen = { ...save, flags: watch };
   const node = new Proxy({ x: 0, y: 0, z: 0 }, { get: (t, k) => t[k] ?? (k === 'then' ? undefined : /^(length|distanceTo)(Sq|uared)?$/.test(String(k)) ? () => 1 : () => node) }); // any point: every method gives the point back
   const player = {
-    food: 4, foodMax: 6, foodSleep: 4, hp: 5, hpMax: 5, lint: save.lint, pos: node, yaw: 0, cold: 0, thread: 6, threadMax: 6, pins: 3, pinsMax: 3,
-    notions: new Map(Object.entries(save.notions)), carrying: arms, node: { visible: true }, feed: () => true, heal() {}, freeze() {}, has: () => true, matter: {}, ...body,
+    hp: 5, hpMax: 5, lint: save.lint, pos: node, yaw: 0, cold: 0, thread: 6, threadMax: 6, pins: 3, pinsMax: 3,
+    notions: new Map(Object.entries(save.notions)), carrying: arms, node: { visible: true }, heal() {}, freeze() {}, has: () => true, matter: {}, ...body,
   };
   const quiet = () => {};
   return {
-    save: seen, player, time: 100, area: { id: 'world', room, spawns: {}, region: room.split('.')[0] }, cycle: { phase, left: 100, force: 0 },
+    save: seen, player, time: 100, area: { id: 'world', room, spawns: {}, region: room.split('.')[0] },
     sound: { play: quiet, tension: quiet, boss: quiet }, fx: { burst: quiet, blow: quiet },
     ui: { toast: quiet, title: quiet, hint: quiet, busy: false, choose: async () => null, got: quiet, talk: async () => {}, fade: async () => {} },
     bus: { emit: quiet, on: () => quiet }, things: { tagged: () => [], near: () => [] }, signal: new AbortController().signal,
@@ -50,7 +50,7 @@ const read = (...x) => (s) => x.forEach((p) => (s.kit.pages.push(p), (s.flags['p
 /** The game from end to end, in the order most people will have it. Each step adds to the last. */
 export const path = [
   ['waking', see('thrums.heap')],
-  ['Thrums', see('thrums.combings', 'thrums.stair', 'thrums.knot', 'thrums.slipway'), learn('running'), event('#firsttoll', '#snarl')],
+  ['Thrums', see('thrums.combings', 'thrums.stair', 'thrums.knot', 'thrums.slipway'), learn('running'), event('#snarl')],
   ['Selvage', see('selvage.town'), event('#arrived')],
   ['Drifts', see('drifts.edge', 'drifts.fold', 'drifts.vent', 'drifts.walk'), learn('tacking')],
   ['Carder', event('#carder')],

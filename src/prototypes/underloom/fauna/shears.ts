@@ -4,7 +4,7 @@
  */
 import * as T from 'three';
 import type { Entity, V3 } from '../game/types';
-import { foremost, panic, shelter, type Behaviour, type Known } from './brain';
+import { foremost, panic, type Behaviour, type Known } from './brain';
 import { Creature, type Nature } from './creature';
 import { clamp, flat } from './society';
 
@@ -476,7 +476,7 @@ const shears: Nature = {
       if (c.current?.name !== 'paying its respects') duty.toll = { at: r.at.clone(), until: c.game.time + 6 };
       return true;
     };
-    return [panic(c), shelter(c, { speed: 8, resting: 'bow' }), haul(c, duty), mourn(c, duty), hunt(c, duty), quarrel(c), dine(c, duty), rest(c), circle(c)];
+    return [panic(c), haul(c, duty), mourn(c, duty), hunt(c, duty), quarrel(c), dine(c, duty), rest(c), circle(c)];
   },
   // The screw is easy to reach while it has its head down.
   armour: (c) => (c.act === 'bow' || c.act === 'eat' || c.daze > 0 ? 1.6 : 1),

@@ -25,7 +25,6 @@ export interface Cell {
   near?: number;
   talk?: number;
   say?: number;
-  dread?: number;
   struck?: boolean;
   /** Change to this look half way. */
   wear?: string;
@@ -130,7 +129,7 @@ export async function sheet(o: Sheet) {
       }
       const hero = new T.Vector3(...(cell.hero ?? [0, 0, 2.2])).applyAxisAngle(new T.Vector3(0, 1, 0), yaw);
       game.player.pos.copy(hero);
-      const m: Moment = { dt: 1 / 60, time: 40, game, yaw: 0, tilt: 0, near: 0, talk: 0, saying: 0, as: (k) => (k === cell.act ? live.act : 0), cross: 0, struck: false, dread: 0, blow: false, shut: 0 };
+      const m: Moment = { dt: 1 / 60, time: 40, game, yaw: 0, tilt: 0, near: 0, talk: 0, saying: 0, as: (k) => (k === cell.act ? live.act : 0), cross: 0, struck: false, shut: 0 };
       const steps = Math.round((cell.t ?? 2) * 60),
         eye = new T.Vector3(),
         inv = new T.Quaternion();
@@ -147,7 +146,6 @@ export async function sheet(o: Sheet) {
         m.tilt = Math.atan2(-eye.y, Math.hypot(eye.x, eye.z) + 0.3) * m.near;
         m.talk = ease(m.talk, cell.talk ?? 0);
         m.saying = ease(m.saying, on * (cell.say ?? 0));
-        m.dread = ease(m.dread, cell.dread ?? 0);
         live.act = ease(live.act, on);
         m.struck = !!cell.struck && k === 40;
         m.cross = m.struck ? 1 : Math.max(0, m.cross - m.dt / 2.6);
@@ -200,9 +198,8 @@ function stub(scene: T.Scene, light: unknown) {
     sound: quiet,
     ui: Object.assign(Object.create(null), { act: null, busy: false, talk: async () => {}, toast() {} }),
     camera: new T.PerspectiveCamera(),
-    cycle: { phase: 'calm', force: 0, left: 99 },
     save: { flags: {}, commissions: {}, notions: {}, log: {}, lint: 0 },
-    player: { pos: new T.Vector3(0, 0, 3), height: 1.4, notions: new Map(), carrying: null, food: 4, foodMax: 7, foodSleep: 4, hp: 5, hpMax: 5, tags: new Set(['player']) },
+    player: { pos: new T.Vector3(0, 0, 3), height: 1.4, notions: new Map(), carrying: null, hp: 5, hpMax: 5, tags: new Set(['player']) },
     bus: {
       on: (k: string, f: (e: unknown) => void) => (ears.set(k, [...(ears.get(k) ?? []), f]), () => {}),
       emit: (k: string, e: unknown) => ears.get(k)?.forEach((f) => f(e)),

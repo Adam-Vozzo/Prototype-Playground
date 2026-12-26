@@ -1,4 +1,4 @@
-/** Things on threads: gauze, lamp, bell. All of them sway when the Toll goes by, and two of them can be cut down. */
+/** Things on threads: gauze, lamp, bell. All of them sway, and two of them can be cut down. */
 import * as T from 'three';
 import type { Entity, Game, Hit, V3 } from '../../game/types';
 import type { Loom } from '../../game/game';

@@ -7,6 +7,7 @@ import { Mason, sceneryMesh } from '../../../src/prototypes/underloom/areas/maso
 import { later, palettes } from '../../../src/prototypes/underloom/areas/palettes';
 import { rigs } from '../../../src/prototypes/underloom/fauna/rigs';
 import { Bus } from '../../../src/prototypes/underloom/game/bus';
+import { fresh } from '../../../src/prototypes/underloom/game/save';
 import { solidGeometry } from '../../../src/prototypes/underloom/areas/mason';
 import { Solids } from '../../../src/prototypes/underloom/game/solids';
 import type { Game, Palette, Player, RigState, Species } from '../../../src/prototypes/underloom/game/types';
@@ -134,16 +135,15 @@ class Stage {
     this.light.set(p);
     setAir(p);
     this.sky.set(p);
-    air.uBeat.value = 0;
     this.game = {
       scene: this.scene,
       camera: this.camera,
       solids: this.solids,
       light: this.light,
       bus: new Bus(),
+      save: fresh(),
       things: { near: () => [], all: [] },
       area: { palette: p },
-      cycle: { since: 99, phase: 'calm' },
       fx: this.fx,
       time: 0,
       player: null,

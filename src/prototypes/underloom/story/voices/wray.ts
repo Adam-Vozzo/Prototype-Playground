@@ -154,7 +154,6 @@ export const wray: Part = {
   },
   barks: {
     pass: ['Who is that? Say something. No, I have you. Barley.', 'Go round. Not through.', "Don't run.", 'You want combing.'],
-    toll: ["In the ring! Little ones in the middle! That's you!", 'Bells. Get in among them and keep your elbows down.'],
     struck: ["That was a coat you hit. There's six more under it.", "Do that to one of them and I'll have you carded."],
     trodden: ["If you're cold, say so."],
   },

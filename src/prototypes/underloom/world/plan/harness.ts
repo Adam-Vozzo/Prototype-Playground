@@ -115,7 +115,7 @@ const harness: RegionPlan = {
     },
     gallery: {
       name: 'The West Window', role: 'vista', open: true, mins: 3, secs: 14,
-      idea: 'No glass. The reed goes up past it and down past it. If you wait for the Beat here, on a rope, under the arch, it goes by so close it takes your breath with it.',
+      idea: 'No glass. The reed goes up past it and down past it. From a rope, under the arch, you are close enough to see your breath on it.',
       items: [{ id: 'ha-temper-window', kind: 'temper', needs: 'toll', how: 'Behind the one pane left.' }],
     },
     cardlock: {

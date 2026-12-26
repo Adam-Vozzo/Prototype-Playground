@@ -6,7 +6,7 @@
 import * as T from 'three';
 import type { Entity, Hit, HitResult, SoundLoop } from '../game/types';
 import { opine } from './relations';
-import { dread, foremost, investigate, panic, shelter, sleep, wander, type Behaviour, type Known } from './brain';
+import { dread, foremost, investigate, panic, sleep, wander, type Behaviour, type Known } from './brain';
 import type { Creature, Nature } from './creature';
 import { clamp, flat } from './society';
 
@@ -455,7 +455,6 @@ const teasel: Nature = {
       riding,
       ball,
       flinch,
-      shelter(c, { speed: 3, resting: 'sleep' }),
       rollAt('seeing red', () => foremost(c, 'rivals', 8), (k) => 0.34 + 0.45 * k.force + 0.1 * temper.bold, true),
       rollAt('looking for a lift', lift, () => 0.3 + 0.12 * temper.sociable, false),
       nibble,

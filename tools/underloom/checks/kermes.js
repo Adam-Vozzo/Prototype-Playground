@@ -41,8 +41,9 @@ a.hit({ kind: 'strike', damage: 1, from: p, at: a.pos.clone(), dir: V(1, 0, 0), 
 g.run(0.2);
 expect(!a.dead && a.act === 'swell', 'does not swell first');
 g.run(0.7);
-out.popped = { dead: a.dead, food: a.nourish, eat: a.interact?.label, smells: [...smells] };
-expect(a.dead && a.nourish === 1 && !!a.interact, 'leaves no dinner');
+out.popped = { dead: a.dead, nourish: a.nourish, smells: [...smells] };
+expect(a.dead && a.nourish === 1, 'leaves no dinner for other animals');
+expect(!a.interact, 'the hero can eat it');
 expect(smells.length === 1 && smells[0] >= 25, 'smells of nothing');
 // Thrown: at somebody who eats them, for choice.
 const gone = V(0, 0, 9);
@@ -61,9 +62,6 @@ c.wasHeld = true;
 c.vel.set(0.5, 0, 0);
 g.run(2);
 expect(!c.dead, 'pops when it is put down');
-const before = p.hp;
-a.interact.use(g);
-out.fed = p.hp - before;
 for (const k of all) k.gone = true;
 await run(g, 12, () => !leftover(g, bare).length, gone);
 out.left = leftover(g, bare);

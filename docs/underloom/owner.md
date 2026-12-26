@@ -13,6 +13,9 @@ The owner is a designer. They look at pictures and play; they don't read code. T
 9. **On the outside review's three questions, 26 December**: on the look, "i will need some side by side comparisons to know the first one." On hunger and the falling loom, "i'm open to removing the second but id need to playtest the gameplay loop before knowing for sure." On length, "im happy to give the go ahead for a shorter excellent game." This replaces the 14 to 18 hours above.
 10. **On the look, having seen the side by sides, 26 December**: "Soft, with loud accents".
 11. **On the move**: they want to go on in T3 Code on their desktop, "to use other models", with "the next agent and its subagents" able to "hit the ground running in the right direction".
+12. **After a first short play, on the live page, 26 December**: the Heap "looks good". "I think the scale of the world might be a bit too small overall, like the rooms themselves. I really like the depth, like i kept exploring and it kept going deeper and deeper."
+13. **On what looks broken**, with twenty screenshots: "this kind of blocky geometry just hanging in the air is a lot of what's causing the game to feel unfinished and broken"; "models and textures seem to change on a whim depending on the camera angle"; "lacking atmosphere". And: look at how Pseudoregalia handles "long sight-lines and smaller rooms", "fog and atmospheric perspective", and how its movement abilities gate the way but let a skilled player in early. So: every region has a haze of its own that far things sink into, nothing ends in the air, and big rooms are broken up rather than left as boxes.
+14. **On the loop**: "I think the toll and feeding system should be removed." Done the same day. It replaces what 9 says about playing first.
 
 ## Working with them
 

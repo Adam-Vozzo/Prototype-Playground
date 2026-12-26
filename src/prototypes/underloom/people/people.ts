@@ -45,16 +45,14 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
   const w: Record<string, number> = {};
   let doing = '',
     until = 0;
-  const now: Moment = { dt: 0, time: 0, game, yaw: 0, tilt: 0, near: 0, talk: 0, saying: 0, as: (k) => w[k] ?? 0, cross: 0, struck: false, dread: 0, blow: false, shut: 0 };
+  const now: Moment = { dt: 0, time: 0, game, yaw: 0, tilt: 0, near: 0, talk: 0, saying: 0, as: (k) => w[k] ?? 0, cross: 0, struck: false, shut: 0 };
   let blink = 2,
     lid = 0,
-    wasForce = 0,
     here = false,
     /** Seconds before they'll speak up again, and seconds of mumbling left. */
     quiet = 3,
     mumble = 0,
     syllable = 0,
-    warned = false,
     blows = 0;
 
   /** Said aloud to nobody in particular, or to you. */
@@ -73,9 +71,6 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
     prop = game.solids.addMover(new Mover(node, geo, 'metal'));
     geo.dispose();
   }
-  const off = game.bus.on('cycle', ({ phase }) => {
-    if (phase === 'toll') warned = false;
-  });
 
   const e: Person = {
     ...thing(who, node, ['npc', 'interact'], at),
@@ -156,9 +151,6 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
       if (does) w[does] ??= 0;
       for (const k in w) w[k] += ((does === k ? 1 : 0) - w[k]) * toward(dt, 6);
       now.cross = Math.max(0, now.cross - dt / 2.6);
-      now.dread += ((g.cycle.phase === 'toll' || g.cycle.phase === 'beat' ? 1 : 0) - now.dread) * toward(dt, 2);
-      now.blow = g.cycle.phase === 'beat' && g.cycle.force - wasForce > 0.12;
-      wasForce = g.cycle.force;
 
       // Eyelids: quick down, slower up, now and then twice.
       if ((blink -= dt) < 0) {
@@ -168,16 +160,10 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
       lid = Math.max(0, lid - dt / 0.17);
       now.shut = Math.min(1, Math.sin(lid * Math.PI) * 1.4);
 
-      // A remark as you go by, a worse one when the bells start.
+      // A remark as you go by.
       quiet -= dt;
       blows -= dt;
-      if (!g.ui.busy && level) {
-        if (close && !here && quiet < 0 && flat > 1.2) speak(bark(g, who, 'pass'));
-        else if (g.cycle.phase === 'toll' && !warned && flat < 11) {
-          warned = true;
-          speak(bark(g, who, 'toll'));
-        }
-      }
+      if (!g.ui.busy && level && close && !here && quiet < 0 && flat > 1.2) speak(bark(g, who, 'pass'));
       if (close !== here && (close || flat > COMPANY + 2)) here = close;
 
       fig.reset();
@@ -187,7 +173,6 @@ export async function person(game: Game, who: Who, at: V3, yaw: number, look?: s
       shadow.update(e.pos, part.radius * 1.15, g.solids);
     },
     dispose() {
-      off();
       if (prop) game.solids.removeMover(prop);
       shadow.dispose();
       fig.dispose();

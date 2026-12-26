@@ -1,8 +1,8 @@
 /**
  * How many of each animal live in every room, and what becomes of them while nobody is there. The plan says how many a room was meant
- * to have; the save keeps the difference. Every Beat, and every sleep, the numbers take one step: hunters eat, the hungry leave by a
+ * to have; the save keeps the difference. Every sleep, and every eight minutes awake, the numbers take one step: hunters eat, the hungry leave by a
  * door, what is missing is born again or walks in from next door. So a room emptied by the hero empties the next ones a little, and is
- * itself again some Beats later. `meant` is the one place that says what the hour of the game does to who is about.
+ * itself again some steps later. `meant` is the one place that says what the hour of the game does to who is about.
  *
  * The first half is plain sums, which tools/underloom/checks/life.js runs in Node for hundreds of Beats: import nothing there but types,
  * the food web and need.ts. The second half, `Life`, keeps the rooms that stand in step with the sums, where nobody is looking.
@@ -21,7 +21,7 @@ export type Heads = Record<string, number>;
 /* ---------- the sums ---------- */
 
 interface Way {
-  /** The chance that a missing one has been made up for by the next Beat, while others of its kind are there. */
+  /** The chance that a missing one has been made up for by the next step, while others of its kind are there. */
   back: number;
   /** How many rooms from home it will go. 0: it never leaves the kind of place it lives in. */
   far: number;
@@ -147,7 +147,7 @@ function range(atlas: Atlas, s: string): Map<string, number> {
   for (const [id, d] of r) if (d < way(s).far) for (const door of atlas.rooms.get(id)!.doors) if (!r.has(atlas.across(door, id))) r.set(atlas.across(door, id), d + 1);
   return r;
 }
-/** Rooms with a life of their own that an animal can get to by the next Beat: next door, or through one or two empty rooms. */
+/** Rooms with a life of their own that an animal can get to by the next step: next door, or through one or two empty rooms. */
 function near(g: Ground, from: string): string[] {
   const { atlas } = g,
     hops = new Map([[from, 0]]),
@@ -167,7 +167,7 @@ function near(g: Ground, from: string): string[] {
 }
 
 /**
- * One Beat. `heads` is what the save holds: only rooms that differ from the plan are in it, and only they and the rooms beside them are
+ * One step. `heads` is what the save holds: only rooms that differ from the plan are in it, and only they and the rooms beside them are
  * looked at. Returns the rooms whose numbers have changed.
  */
 export function beat(heads: Record<string, Heads>, g: Ground): Set<string> {
@@ -305,8 +305,8 @@ export class Life {
   private tended = new Map<Site, Tended>();
   private turn = 0;
   private wait = 0;
-  /** A Beat was on its way when the hero fell. */
-  private missed = false;
+  /** Seconds awake since the numbers last moved. */
+  private up = 0;
   private offs: (() => void)[];
   private ground: Ground;
   private doors = -1;
@@ -331,12 +331,6 @@ export class Life {
     };
     this.offs = [
       bus.on('sleep', () => this.step(true)),
-      bus.on('cycle', ({ phase }) => phase === 'hush' && this.step(false)),
-      bus.on('death', ({ who }) => who === game.player && (this.missed = game.cycle.phase === 'toll' || game.cycle.phase === 'beat')),
-      bus.on('area', () => {
-        if (this.missed) this.step(true);
-        this.missed = false;
-      }),
       bus.on('room', ({ id, from }) => {
         if (!from) return;
         // A room has been got through once two of its doors have been used.
@@ -376,6 +370,7 @@ export class Life {
 
   /** `dark`: nobody can see anything just now. */
   private step(dark: boolean) {
+    this.up = 0;
     const { world } = this,
       { save } = world.game,
       doors = Object.keys(save.doors).length;
@@ -397,6 +392,7 @@ export class Life {
   }
   /** One room at a time, now and then. */
   update(dt: number) {
+    if ((this.up += dt) > 480) this.step(false);
     if ((this.wait -= dt) > 0) return;
     const awake: Site[] = [];
     for (const s of this.tended.keys())

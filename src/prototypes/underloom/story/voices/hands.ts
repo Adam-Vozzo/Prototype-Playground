@@ -241,7 +241,7 @@ export const murrey: Part = {
       ["I'll leave you to dry.", 'That will be a novelty.'],
     ],
   ),
-  barks: { pass: ["Mind. That's yellow.", 'Is it still wet? No. Well.'], toll: ["That's her ringing. Get under the copper."], struck: ["That'll bruise blue. Everything does."], trodden: ['Get your boots off my good black.'] },
+  barks: { pass: ["Mind. That's yellow.", 'Is it still wet? No. Well.'], struck: ["That'll bruise blue. Everything does."], trodden: ['Get your boots off my good black.'] },
   card: (n) => ({
     title: 'Master Murrey',
     sort: 'DYER · ONE OF FOUR',
@@ -262,7 +262,7 @@ export const provost: Part = {
       ["I'll go quietly.", "You needn't."],
     ],
   ),
-  barks: { pass: ['You have a crack. So have we.', 'Mind the strings. No, never mind them. Play something.'], toll: ['That is ours. That is us, that note.'], struck: ['Do not. We are only just quiet.'], trodden: ['It rings better lower down.'] },
+  barks: { pass: ['You have a crack. So have we.', 'Mind the strings. No, never mind them. Play something.'], struck: ['Do not. We are only just quiet.'], trodden: ['It rings better lower down.'] },
   card: (n) => ({
     title: 'The Provost',
     sort: 'KEEPER OF THE STRINGS · ONE OF FOUR',
@@ -283,7 +283,7 @@ export const treadler: Part = {
       ["I'll let you rest.", "You won't be letting me, I've started."],
     ],
   ),
-  barks: { pass: ['Is that you by my foot?', "Don't get trodden on, love."], toll: ["That'll be them, up there, ringing, well I never."], struck: ['Somebody tickling.'], trodden: ["That's it, climb up."] },
+  barks: { pass: ['Is that you by my foot?', "Don't get trodden on, love."], struck: ['Somebody tickling.'], trodden: ["That's it, climb up."] },
   card: (n) => ({
     title: 'The Treadler',
     sort: 'KEEPER OF THE PEDALS · ONE OF FOUR',
@@ -304,7 +304,7 @@ export const reader: Part = {
       ["I'll be back.", 'Will you?'],
     ],
   ),
-  barks: { pass: ["Oh! It's you. I didn't know.", 'What is that? Is that yours?'], toll: ['Bells! What are they for? I used to know that.'], struck: ['That hurt. I had no idea it was going to.'], trodden: ['Are you up there? How did you get up there?'] },
+  barks: { pass: ["Oh! It's you. I didn't know.", 'What is that? Is that yours?'], struck: ['That hurt. I had no idea it was going to.'], trodden: ['Are you up there? How did you get up there?'] },
   card: (n) => ({
     title: 'The Reader',
     sort: 'READER OF CARDS · ONE OF FOUR',

@@ -182,7 +182,7 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
         f *= some * smoothstep(3., 14., d);
         float k = (1. - r) * (1. - r) * .55 + smoothstep(.07, .02, r) * .9;
         vec3 c = vTint * k * vLit * f;
-        gl_FragColor = vec4(c * (1. - .9 * uLens) * (1. - .7 * uBeat), 1.);
+        gl_FragColor = vec4(c * (1. - .9 * uLens), 1.);
         #include <colorspace_fragment>
       }`,
   });

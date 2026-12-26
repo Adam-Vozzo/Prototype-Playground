@@ -400,7 +400,7 @@ function promenade(k: Kit) {
   k.tufts([half(8) - 0.7, 0, 9], [half(-8) - 0.7, 0, -9], 9, 0.45);
 }
 
-/** The bell-pull: a post, a small bell, a rope with a tassel. Pulling it asks for the Beat. */
+/** The bell-pull: a post, a small bell, a rope with a tassel. It is for ringing. */
 export const pull: P = [6.5, 0, 6.3];
 function bellPull(k: Kit) {
   const { m } = k,

@@ -1,4 +1,4 @@
-/** Mushrooms: they glow a little, Tatters grow them in rows, and anybody can eat one. */
+/** Mushrooms: they glow a little, and Tatters grow them in rows. */
 import * as T from 'three';
 import type { Entity, Game, V3 } from '../game/types';
 import { Skin } from '../look/materials';
@@ -38,7 +38,6 @@ export function mushroom(game: Game, at: V3, opts: { rooted?: boolean; grown?: n
   const body = new Body(e, { form: 'round', half: [0.12, 0.14, 0.12], bounce: 0.15, loud: 0.3, sound: 'step-cloth' });
   look.position.y = -0.14;
   Object.assign(e, { carry: true, radius: 0.16, height: 0.28, mass: 0.6, nourish: 1, rooted: !!opts.rooted, grown: opts.grown ?? 1, traits: { flammable: 5, buoyant: true, soft: true } });
-  e.tags.add('food');
   let shown = -1;
   e.update = (dt) => {
     if (e.carriedBy) e.rooted = false;
@@ -67,7 +66,7 @@ export function mushroom(game: Game, at: V3, opts: { rooted?: boolean; grown?: n
     body.push(hit);
     return 'hurt';
   };
-  e.scan = () => card('mushroom', 'Bed Mushroom', 'FOOD', 'alive', 'Grown in rows on wet felt, by its own light. It tastes of cupboards. Tatters pick the big one of each clump and leave the others to think about it.', ['Food: 1', 'Tatters: want it back']);
+  e.scan = () => card('mushroom', 'Bed Mushroom', 'CROP', 'alive', 'Grown in rows on wet felt, by its own light. It tastes of cupboards. Tatters pick the big one of each clump and leave the others to think about it.', ['Tatters: want it back']);
   return game.things.add(e);
 }
 /** A row of them, some way grown. What is picked comes up again. */

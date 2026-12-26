@@ -120,7 +120,7 @@ export async function play(i, { hear, reads = new Set(), seed = 1, chatty = 0.7 
   /** Things done between one place and the next that the plan doesn't keep. */
   const wakings = () => {
     const by = any(['', '', 'nib', 'shuttlejaw', 'snips', 'beadle', 'spinner', 'eel']),
-      cause = by ? 'bite' : any(['fall', 'burn', 'beat', 'drown', 'cold', 'shock']);
+      cause = by ? 'bite' : any(['fall', 'burn', 'drown', 'cold', 'shock']);
     s.flags.deaths = (s.flags.deaths ?? 0) + 1;
     s.story = { died: { cause, by, room } };
     for (const text of [epitaph(make(s, room), cause), ...morning(make(s, room))]) hear?.({ who: '', text }, null, { who: 'waking', room, save: s, n: now(make(s, room)), player: i });

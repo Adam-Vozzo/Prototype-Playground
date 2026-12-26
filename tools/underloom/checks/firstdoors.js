@@ -7,7 +7,7 @@ const rooms = ['thrums.combings', 'thrums.stair', 'thrums.knot', 'thrums.slipway
   doors = ['th-2', 'th-3', 'th-4', 'th-5', 'th-gate'],
   times = [],
   d = await drive({
-    draw: true, manual: true, god: false, stitches: 'running', events: ['firsttoll', 'snarl'], budget: 240,
+    draw: true, manual: true, god: false, stitches: 'running', events: ['snarl'], budget: 240,
     async afterFrame() {
       const t = await new Promise(requestAnimationFrame);
       if (last) worst = Math.max(worst, t - last);

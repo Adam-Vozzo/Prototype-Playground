@@ -1,7 +1,7 @@
 /** Nib: prey, and nervous about it. Grazes lint in a loose herd, squeaks the alarm along, hides in holes and under Heddles. */
 import type { Entity, V3 } from '../game/types';
 import { opine, opinion } from './relations';
-import { dread, foremost, home, panic, shelter, sleep, wander, type Behaviour } from './brain';
+import { dread, foremost, home, panic, sleep, wander, type Behaviour } from './brain';
 import { Creature, type Nature } from './creature';
 import { clamp, flat } from './society';
 
@@ -262,7 +262,6 @@ export const nib: Nature = {
     };
     return [
       panic(c),
-      shelter(c, { speed: 4.8, tuck: true, resting: 'hide' }),
       flee(c),
       graze(c),
       follow(c),

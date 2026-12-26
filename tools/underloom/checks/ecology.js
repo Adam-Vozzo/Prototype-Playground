@@ -1,5 +1,5 @@
 /**
- * Ten minutes in the Terrarium with nobody interfering, then four questions asked in a bare pen. Before that, the pit's own bells.
+ * Ten minutes in the Terrarium with nobody interfering, then three questions asked in a bare pen. Before that, the pit's own bells.
  *
  *   node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/ecology.js
  *
@@ -152,7 +152,7 @@ async function pen() {
   for (const x of [12, 18]) m.box(x, 0, 15, 0.5, 2.6, 5, coat);
   m.box(15, 2.6, 15, 6.5, 0.4, 5, coat);
   await m.finish();
-  g.area = { ...g.area, sheltered: false, calm: 0, floor: -14, update: undefined, dispose: undefined, bounds: new T.Box3(V(-20, -2, -20), V(20, 12, 20)) };
+  g.area = { ...g.area, sheltered: false, floor: -14, update: undefined, dispose: undefined, bounds: new T.Box3(V(-20, -2, -20), V(20, 12, 20)) };
   g.solids.tick(1 / 60);
   g.bus.emit('area', { id: 'sampler' }); // fires out, bells quiet
 }
@@ -215,24 +215,8 @@ for (const resident of [true, false]) {
 expect(!struck.resident.dead && struck.resident.hp >= 4 && struck.resident.away > 4 && struck.resident.opinion < 0, 'a neighbour is hurt by a strike, or does not mind one');
 expect(struck.wild.dead, 'wild Nibs have become indestructible');
 
-// Everything that can get under cover does, before the reed lands.
-await pen();
-await ecosystem(g, { counts: { nib: 6, shuttlejaw: 1, beadle: 1 }, dens: { nib: [V(14, 0, 15), V(16, 0, 14)], shuttlejaw: [V(15, 0, 16)], beadle: [V(13.5, 0, 16)] }, bounds: g.area.bounds.clone() });
-await run(8);
-g.cycle.call();
-let were = 0,
-  under = 0;
-await run(150, () => {
-  if (g.cycle.phase !== 'beat' || were) return;
-  const alive = society.creatures.filter((c) => !c.dead);
-  were = alive.length;
-  under = alive.filter((c) => g.cycle.covered(c.pos)).length;
-});
-const beaten = Object.entries(society.tally.kills).filter(([k]) => /beat/.test(k)).reduce((n, [, v]) => n + v, 0);
-expect(were > 0 && under >= were - 2, 'too many were caught in the open by the Beat');
-
 return JSON.stringify(
-  { terrarium, beadleCameWithin: visits, brazier: { dark, fire }, pit, struck, toll: { were, under, beaten }, failed: failed.length ? failed : 'nothing' },
+  { terrarium, beadleCameWithin: visits, brazier: { dark, fire }, pit, struck, failed: failed.length ? failed : 'nothing' },
   null,
   1,
 ) + '\n' + diary.join('\n');

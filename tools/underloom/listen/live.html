@@ -22,7 +22,6 @@
       signal: new AbortController().signal,
       bus: { on: (n, f) => ((on[n] ??= []).push(f), () => {}), emit: (n, e) => on[n]?.forEach((f) => f(e)) },
       camera: new T.PerspectiveCamera(),
-      cycle: { phase: 'calm', force: 0 },
       save: { settings: { sound: 0.8, music: 0.6 }, events: {} },
       solids: { zone: () => null },
       player: { vel: new T.Vector3(), pos: new T.Vector3(), hp: 6, grounded: true },
@@ -97,10 +96,6 @@
       if (sec >= 0 && sec % 310 === 80) s.boss(fights[Math.floor(sec / 310) % 11], 2);
       if (sec >= 0 && sec % 310 === 95) s.boss(null);
       s.tension(Math.sin(t / 23) > 0.6 ? 0.9 : 0);
-      const cyc = t % 400;
-      g.cycle.phase = cyc < 340 ? 'calm' : cyc < 370 ? 'toll' : cyc < 390 ? 'beat' : 'hush';
-      g.cycle.force = g.cycle.phase === 'beat' ? 0.9 : 0;
-      if (sec >= 0 && cyc % 400 === 390) g.bus.emit('cycle', { phase: 'hush' });
       if (i % 4 === 0) for (let k = 0; k < (sec % 60 < 5 ? 12 : 2); k++) s.play(names[(Math.random() * names.length) | 0], Math.random() < 0.7 ? new T.Vector3((Math.random() - 0.5) * 60, 0, (Math.random() - 0.5) * 60) : null, { pitch: 0.8 + Math.random() * 0.4 });
       if (sec >= 0 && sec % 9 === 0) (loops.push(s.loop('linkman.lamp', new T.Vector3((Math.random() - 0.5) * 80, 0, 0))), loops.length > 6 && loops.shift().stop());
       if (sec >= 0) s.layer('tangle.grip', sec % 20 < 5 ? 0.8 : 0, g.player.pos);
@@ -122,7 +117,7 @@
     if (marks.at(-1).held > Math.max(...marks.slice(0, 3).map((m) => m.held)) * 1.5 + 40) bad.push(`nodes are left behind: ${marks.map((m) => m.held)}`);
     if (marks.some((m) => m.MB > 62)) bad.push('the shelf grows');
     if (marks.some((m) => m.decks > 3 || m.loops > 40)) bad.push('decks or loops are left behind');
-    if (st.dropped > st.played * 0.25) bad.push(`${st.dropped} of ${st.played} were dropped`);
+    if (st.dropped > st.played * 0.25) bad.push(`${st.dropped} dropped, ${st.played} played`);
     s.dispose();
     if (c.held() > 30) bad.push(`${c.held()} nodes still there after leaving`);
     say(`after leaving: ${c.held()} nodes`);
@@ -163,13 +158,13 @@
     }
     if (only) return;
     // One sound at a time, through the desk: is it as loud as its card says?
-    for (const [name, want] of [['hit', null], ['nib.tell', -14.5], ['bell.toll-near', -11], ['ui-ok', -26], ['moment.row', -10]]) {
+    for (const [name, want] of [['hit', null], ['nib.tell', -14.5], ['hero.toll', -13.5], ['ui-ok', -26], ['moment.row', -10]]) {
       const r = await record(4, (s) => (s.area('nowhere'), void (s.play(name, null), 0)), (t, s, g) => ((g.save.settings.music = 0), t > 0.9 && t < 0.96 && s.play(name, null)));
       say(`${name}: ${punch(r.mono.slice(0.8 * r.SR), r.SR).toFixed(1)} dB at the ear${want ? `, ${want} on the card` : ''}, peak ${r.peak.toFixed(2)}`);
     }
-    // Everything at once: a fight, the Toll, a dozen animals.
+    // Everything at once: a fight, the hero ringing, a dozen animals.
     for (const soft of [false, true]) {
-      const names = 'shuttlejaw.roar hit beadle.slam bell.toll-near snips.alert heddle.string hurt shears.drop jar-break nib.alert beat kermes.pop'.split(' ');
+      const names = 'shuttlejaw.roar hit beadle.slam hero.toll snips.alert heddle.string hurt shears.drop jar-break nib.alert beat kermes.pop'.split(' ');
       const all = await record(14, (s, g) => {
         g.save.settings.soft = soft;
         s.place({ region: 'thrums', room: 'thrums.knot', size: [30, 20, 30] });

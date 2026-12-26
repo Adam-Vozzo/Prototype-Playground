@@ -9,7 +9,7 @@ const wish = typeof matchMedia !== 'undefined' ? matchMedia('(prefers-reduced-mo
 export let calm = wish?.matches ?? false;
 wish?.addEventListener('change', (e) => (calm = e.matches));
 
-/** An area change, the Lens or the Beat recolours everything at once through these. */
+/** An area change or the Lens recolours everything at once through these. */
 export const air = {
   uFog: { value: new T.Color(0x8fac88) },
   /** Sky overhead. */
@@ -31,8 +31,6 @@ export const air = {
   uTime: { value: 0 },
   /** The hero's middle. Loose things between it and the camera thin out (see `veil` in materials.ts). */
   uHero: { value: new T.Vector3(0, -1e4, 0) },
-  /** 0..1 the Beat: the light goes. */
-  uBeat: { value: 0 },
   /** The wall of dust a blow throws up (look/fx/blast.ts): where it closes in on, and how far off it still is. */
   uFront: { value: new T.Vector4(0, 0, 0, 1e4) },
   /** How solid that wall is, how thick the air is once it has arrived, and the heading its pattern is centred on. */
@@ -104,18 +102,12 @@ export function tintAir(p: Palette) {
   const shade = lum(new T.Color(p.ambient)) * 1.02,
     sun = lum(air.uSunGlow.value) * p.sunPower;
   air.uBleach.value.set(shade, shade + sun * 0.62, p.faded ?? 0.42);
-  tones.forEach((u, i) => bare[i].copy(u.value));
 }
 const lum = (c: T.Color) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
-const tones = [air.uFog, air.uSkyLow, air.uFogHigh, air.uLowTone, air.uSunGlow],
-  bare = tones.map(() => new T.Color());
-/** Darken all of it: 0 as the palette has it .. 1 black. For weather that only one place has. */
-export const dimAir = (k: number) => tones.forEach((u, i) => u.value.copy(bare[i]).multiplyScalar(1 - k));
-
 /** `skyTone(v)`: the bare sky in a direction, before clouds. Fog fades to exactly this, so nothing far away has an edge. */
 export const skyPars = /* glsl */ `
   uniform vec3 uFog, uFogHigh, uSkyLow, uSunGlow, uSunDir, uLowTone, uLow;
-  uniform float uTime, uBeat, uLens, uBolt, uGold;
+  uniform float uTime, uLens, uBolt, uGold;
   uniform vec4 uFront; uniform vec3 uDust;
   float airHash(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.3); }
   float airNoise(vec2 p){
@@ -159,9 +151,8 @@ export const skyPars = /* glsl */ `
     vec3 ink = mix(vec3(.004, .014, .02), vec3(.36, .53, .55), smoothstep(0., .75, l) * .86);
     return mix(c, ink, uLens * .92);
   }
-  /** The Beat, over a colour d metres away along v: the light goes, then the blow's dust comes in from all sides. */
+  /** A blow's dust, over a colour d metres away along v: it comes in from all sides. */
   vec3 beaten(vec3 c, vec3 v, float d){
-    c *= 1. - .83 * pow(min(1., uBeat * 1.65), 1.4);
     if(uDust.x + uDust.y < .01) return c;
     vec3 dust = mix(vec3(.5, .41, .29), mix(uFog, uSkyLow, .5), .3);
     // Where this look leaves a round wall standing about uFront.xyz.
@@ -191,7 +182,7 @@ export const skyPars = /* glsl */ `
     return mix(c, dust * .24, uDust.y * (1. - exp(-max(0., d - 5.) * .12)));
   }`;
 
-/** Fog, Lens and Beat for any fragment shader: spread `air` into the uniforms, set `vWorld` in the vertex shader, end with `c = airy(c)`. */
+/** Fog, Lens and dust for any fragment shader: spread `air` into the uniforms, set `vWorld` in the vertex shader, end with `c = airy(c)`. */
 export const fogPars = /* glsl */ `
   uniform vec2 uFogRange;
   uniform vec4 uHaze;

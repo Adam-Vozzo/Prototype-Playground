@@ -20,18 +20,6 @@ export function lead(room: Place, e: Entity, route: V3[]) {
   const from = e.pos.clone(),
     to = e.pos.clone();
   if (next) from.copy(to.copy(e.pos.copy(route[next - 1])));
-  /** Ate a Nib in front of them. It lasts until somebody has slept on it. */
-  const sulking = () => (f['farthing.sulk'] ?? 0) > (f.nights ?? 0);
-  const off = game.bus.on('eat', ({ who, what }) => {
-    if (who !== game.player || !/nib/i.test(what) || e.gone || e.asleep || e.pos.distanceTo(game.player.pos) > 22) return;
-    f['farthing.sulk'] = (f.nights ?? 0) + 1;
-    act('turn', 4);
-  });
-  const gone = e.dispose;
-  e.dispose = () => {
-    off();
-    gone?.call(e);
-  };
   const tick = e.update.bind(e);
   e.update = (dt, g) => {
     const hero = g.player,
@@ -51,28 +39,28 @@ export function lead(room: Place, e: Entity, route: V3[]) {
         left = goal.distanceTo(e.pos);
       if (left < 0.15) {
         // Arrived. Wait here until they are nearly caught up with.
-        if (far < (sulking() ? 2.5 : 5.5)) {
+        if (far < 5.5) {
           next++;
           f[key] = next;
           bored = 0;
         }
-      } else if (far < 14 || sulking()) {
+      } else if (far < 14) {
         from.copy(e.pos);
-        const stride = Math.min(left, STRIDE * (sulking() ? 0.7 : 1));
+        const stride = Math.min(left, STRIDE);
         to.copy(goal).sub(from).multiplyScalar(stride / left).add(from);
         e.yaw = Math.atan2(to.x - from.x, to.z - from.z);
         hop = HOP;
       }
     }
     if (hop <= 0) {
-      const face = Math.atan2(hero.pos.x - e.pos.x, hero.pos.z - e.pos.z) + (sulking() ? Math.PI : 0),
+      const face = Math.atan2(hero.pos.x - e.pos.x, hero.pos.z - e.pos.z),
         d = Math.atan2(Math.sin(face - e.yaw), Math.cos(face - e.yaw));
       e.yaw += d * Math.min(1, dt * 7);
       bored += dt;
       if (bored > 5) {
         bored = -4 - Math.random() * 5;
-        act(sulking() ? 'sulk' : 'tap', 1.6);
-        if (!sulking()) g.sound.play('talk-farthing', e.pos, { gain: 0.7, pitch: 0.9 + Math.random() * 0.1 });
+        act('tap', 1.6);
+        g.sound.play('talk-farthing', e.pos, { gain: 0.7, pitch: 0.9 + Math.random() * 0.1 });
       }
     }
     tick(dt, g);

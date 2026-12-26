@@ -139,13 +139,12 @@ The player's. (Where this comes from, and what was changed for it: [research/age
 ## 4. How hard, how generous
 
 - **A stitch of damage** by default. Two only for a blow shown in glowing red; none of those before the Drifts, and never from standing next to an animal that isn't attacking.
-- **A bed** within 90 seconds of anywhere on known ground, and within 45 of any boss. Dying never costs a meal. Pins come back on every retry. Dying drops half your lint in a knot where you fell. Fetch it, or leave it: at the next Beat the lodger under Selvage brings
+- **A bed** within 90 seconds of anywhere on known ground, and within 45 of any boss. Pins come back on every retry. Dying drops half your lint in a knot where you fell. Fetch it, or leave it: while you sleep the lodger under Selvage brings
   it to your bed, tied with a better knot than yours, and nobody ever says who did it. So nobody has to go back to what just killed them.
-- **Cover** from the Beat within 45 seconds' run of any spot on a main route. In the world the calm lasts 12 minutes; no boss starts during a Toll and no Toll starts during a boss.
 - **Every gate is seen before its key**, looks like what it is, and the Lens says in words what kind of thing would open it. You are stopped within two rooms of an entrance, never after a long walk.
 - **One idea per room**: shown safely, then with a price, then turned round; the idea is in the plan. Three things to notice in every room, one of them not needed. No corridor without something in it.
 - **Every fight has another way**: past it, over it, feed it, wait for it to leave, set something else on it. No main door is locked until everything is dead, bosses apart.
-- Rooms emptied stay empty until the next Beat. Then who comes back depends on who is left next door.
+- Rooms emptied stay empty until the hero has slept, or for some minutes. Then who comes back depends on who is left next door.
 - **Difficulty follows how many Hands are done**, by *who* turns up and what they do together, never by more hit points. A place's own nature does the rest: the Drifts, lower Creel and Mothwood's edge are kind, the Harness and Dyeworks less so, the Treadles, Cards and Crown not at all.
 - Lint: about 120 an hour early, 200 in the middle, 320 late. Needs are free (beds, first map of each region from finding its board, the shuttle). Wants cost.
 - If someone finds nothing new for 20 minutes, one of the people in Selvage has a rumour that names a place. Never sooner, never an arrow.

@@ -230,7 +230,7 @@ export function settings(game: Game, refit: () => void): [string, Node[], PageKe
         level('Sound', s.sound, (v) => (s.sound = v)),
         level('Music', s.music, (v) => (s.music = v)),
         level('Bells', s.bells ?? 1, (v) => (s.bells = v)),
-        note('Bells are how you are warned here: the Toll before the Beat, a Beadle who has heard you, the Harness.'),
+        note('Bells are how you are warned here: a Beadle who has heard you, or the Harness.'),
         shown,
         why,
         level('Buttons and menus', s.taps ?? 1, (v) => (s.taps = v)),

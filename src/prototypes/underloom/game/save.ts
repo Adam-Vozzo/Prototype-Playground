@@ -91,4 +91,4 @@ export function store(s: Save) {
   write(PREFS, s.settings);
 }
 /** The state they are in. The dead are written down as they will wake, so closing the page over a body changes nothing. */
-export const bodyOf = (p: Player): Save['body'] => ({ hp: p.hp > 0 ? p.hp : p.hpMax, food: p.food, thread: p.hp > 0 ? p.thread : Math.max(3, p.thread) });
+export const bodyOf = (p: Player): Save['body'] => ({ hp: p.hp > 0 ? p.hp : p.hpMax, thread: p.hp > 0 ? p.thread : Math.max(3, p.thread) });

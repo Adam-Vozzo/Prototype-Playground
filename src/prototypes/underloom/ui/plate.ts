@@ -105,7 +105,7 @@ export function makePress(game: Game) {
       const key = target.tags.has('creature') ? 'animal:' + target.kind : target.tags.has('npc') ? card.id : '';
       if (key && !plates()[key]) ask(key, 0, target);
     }),
-    game.bus.on('sleep', ({ ok }) => ok && ask('bed', 1.2)),
+    game.bus.on('sleep', () => ask('bed', 1.2)),
     game.bus.on('area', () => (want = want.filter((w) => !w.e))),
   ];
   return {

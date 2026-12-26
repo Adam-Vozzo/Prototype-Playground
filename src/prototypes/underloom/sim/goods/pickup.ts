@@ -1,11 +1,10 @@
-/** Small things worth walking over: lint, a stitch, supper, a notion. */
+/** Small things worth walking over: lint, a stitch, a bun, a notion. */
 import * as T from 'three';
 import type { Entity, Game, V3 } from '../../game/types';
 import type { Loom } from '../../game/game';
 import { notionMesh } from '../../player/hero/notions';
 import { Skin } from '../../look/materials';
 import { chemistry } from '../elements';
-import { eat } from '../food';
 import { giveNotion, notions } from '../notions';
 import { payLint } from '../purse';
 import { card, dress, goods } from './base';
@@ -29,14 +28,14 @@ const roll = () =>
     c.quad([0.03, -0.085, 0.03], [0.07, -0.085, 0.03], [0.07, -0.1, 0.17], [0.03, -0.1, 0.17], { tile: 'sack', tint: 0xd9cfb6 });
   });
 const bun = () =>
-  shape('food', (c) => {
+  shape('bun', (c) => {
     c.lathe(0, -0.1, 0, [[0, 0.09], [0.05, 0.14], [0.12, 0.125], [0.18, 0.06], [0.21, 0.02]], 8, { tile: 'bun', tint: 0xf0e4c8 });
     c.lathe(0, -0.1, 0, [[0.185, 0.045], [0.2, 0.055], [0.215, 0.03]], 6, { tile: 'rope', tint: 0xa8564a });
     c.lathe(0, -0.115, 0, [[0, 0.15], [0.02, 0.16]], 9, { tile: 'wood', tint: 0x8d7558 });
     c.shade((_x, y) => 0.75 + 0.25 * Math.min(1, (y + 0.1) / 0.1));
   });
 
-/** Something to walk over and gain: 'lint', 'stitch', 'food', or a notion id. Placed by an area, it stays taken. */
+/** Something to walk over and gain: 'lint', 'stitch', 'bun', or a notion id. Placed by an area, it stays taken. */
 export function pickup(game: Game, what: string, at: V3, count = 1): Entity {
   const loom = game as Loom,
     skin = new Skin(),
@@ -46,22 +45,16 @@ export function pickup(game: Game, what: string, at: V3, count = 1): Entity {
     placed = !game.solids.geometry;
   const node = new T.Group();
   if (notion) node.add(notionMesh(what, skin));
-  else if (!small) node.add(dress(what === 'food' ? bun() : roll(), skin));
+  else if (!small) node.add(dress(what === 'bun' ? bun() : roll(), skin));
   if (notion) node.scale.setScalar(1.35);
   const e = goods(game, what, node, skin, at, {}, ['pickup'], small ? 0 : 0.4);
   e.radius = 0.2;
   e.height = 0.35;
   e.matter = undefined;
-  if (what === 'food') {
-    e.nourish = 2 * count;
-    e.tags.add('food');
-    e.interact = { label: 'Eat the bun (2 food)', radius: 1.5, use: (g) => void eat(g, e, 'bun') };
-    e.tags.add('interact');
-  }
   if (notion) e.scan = () => card('notion:' + what, notion.name, 'NOTION', 'use', notion.text, [notion.effect, 'Worn ' + notion.worn]);
   else if (small) e.scan = () => card('lint-coin', 'Combed Lint', 'MONEY', 'use', "Clean enough to spend. The rate is set by the Ha'penny Three, who hold a meeting about it in one coat.", ['Buys: notions']);
   else if (what === 'stitch') e.scan = () => card('stitch', 'Bandage Roll', 'REMEDY', 'alive', 'Clean linen with one stitch already in it, to show the others how.', ['Mends: 1']);
-  else e.scan = () => card('bun', 'Steamed Bun', 'FOOD', 'alive', 'Barley dough round something salted, tied shut with thread. You are meant to untie it. Nobody does.', ['Food: 2']);
+  else e.scan = () => card('bun', 'Steamed Bun', 'REMEDY', 'alive', 'Barley dough round something salted, tied shut with thread. You are meant to untie it. Nobody does.', ['Mends: 1']);
 
   let t = Math.random() * 6,
     age = 0,
@@ -84,7 +77,7 @@ export function pickup(game: Game, what: string, at: V3, count = 1): Entity {
     mid.set(hero.pos.x, hero.pos.y + 0.6, hero.pos.z);
     const d = mid.distanceTo(p.copy(e.pos).setY(e.pos.y + 0.25));
     // Drawn along by static: everybody here is a little charged.
-    const pull = what === 'food' || hero.hp <= 0 || (what === 'stitch' && hero.hp >= hero.hpMax) ? 0 : (small ? 2.7 : 1.7) * (hero.notions.has('magpie') ? 3 : 1);
+    const pull = hero.hp <= 0 || (!small && !notion && hero.hp >= hero.hpMax) ? 0 : (small ? 2.7 : 1.7) * (hero.notions.has('magpie') ? 3 : 1);
     if (age > 0.45 && d < pull) {
       q.copy(mid).sub(p).normalize();
       e.vel.lerp(q.multiplyScalar(5 + (1 - d / pull) * 13), 1 - Math.exp(-dt * 11));

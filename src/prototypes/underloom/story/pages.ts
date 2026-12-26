@@ -26,7 +26,7 @@ Do not go out between blows to see if it has finished. It has not finished. That
 Bells are not to be hung on the washing line. They call him, and he comes, and he is very hard on the banisters.
 
 Breakfast is after.`,
-    room: 'Spaces under the treads big enough to sit in, out of the Beat.',
+    room: 'Spaces under the treads big enough to sit in.',
   },
   road: {
     title: 'Table of Charges',

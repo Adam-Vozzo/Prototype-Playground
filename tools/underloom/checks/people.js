@@ -70,10 +70,11 @@ if (part === '1') {
   const hob = by('hob');
   hob?.hit({ kind: 'strike', at: hob.pos.clone(), dir: hero.vel.clone().set(0, 0, 1), from: hero, damage: 1 }, g);
   check('Hob minds being struck', flags['hit.hob'] === 1 && !hob.gone);
-  hero.food = 2;
+  hero.hp = hero.hpMax - 2;
+  const soup = flags.soup ?? 0;
   await talk('oakum', ['soup']);
   await pass(0.5);
-  check('the soup is food', hero.food > 2, String(hero.food));
+  check('the soup mends one stitch', flags.soup === soup + 1 && hero.hp === hero.hpMax - 1, String(hero.hp));
 } else {
   const { commissions, onBoard } = await at('sim/commissions'),
     { openShop } = await at('sim/shop'),

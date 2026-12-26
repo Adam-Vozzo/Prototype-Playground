@@ -866,17 +866,9 @@ await course('the wall lends, and takes back', (name) => {
   const after = [...p.notions.values()].reduce((a, b) => a + b, 0);
   check(name, worn > had && after === had, `${had}, then ${worn}, then ${after}`);
 });
-await course('the Beat: called by its bell, survived under cover', (name) => {
+await course('the big bell rings', (name) => {
   beside('beat-bell', 1.9);
-  ring('beat-bell');
-  const called = g.cycle.phase;
-  put(11.6, 0, 55.6, 0, 0.1);
-  i.press('crouch');
-  p.hp = p.hpMax;
-  let worst = p.hpMax;
-  until(90, () => g.cycle.phase === 'beat');
-  const t = until(60, () => g.cycle.phase !== 'beat', () => void (worst = Math.min(worst, p.hp)));
-  check(name, called === 'toll' && t < 60 && worst === p.hpMax, `${called}, ${f1(t)} s of Beat, lost ${p.hpMax - worst} stitches lying under the table`);
+  check(name, ring('beat-bell'), where());
 });
 await course('the workbench opens', (name) => {
   const bench = [...g.things.all].find((e) => e.interact && /bench|wheel|tun/i.test(String(typeof e.interact.label === 'function' ? e.interact.label(g) : e.interact.label)) && Math.hypot(e.pos.x + 16.6, e.pos.z - 51.6) < 3);

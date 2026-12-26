@@ -12,14 +12,13 @@ import { tales } from '../../../areas/selvage/tales';
 import type { SpawnOptions } from '../../../fauna/creature';
 import { thing } from '../../../game/registry';
 import type { Entity, V3 } from '../../../game/types';
-import { calm as still, dimAir } from '../../../look/air';
+import { calm as still } from '../../../look/air';
 import { Glows } from '../../../look/glow';
 import { board, pickup, prop } from '../../../sim/props';
 import type { Live, Room } from '../../types';
 import { goings, neighbours } from './changes.live';
 import { told } from './hands';
 import { blind } from './habits';
-import { haze } from './haze';
 import { mends } from './mends';
 import { NET } from './ways';
 
@@ -77,31 +76,23 @@ export const town: Live = async (r) => {
   blind(r);
 
   let open = game.save.flags['gate.sampler'] ? 1 : 0,
-    shut = 0,
     puff = 0,
     left = false,
     supper = false;
   const base = gate.position.y,
-    storm = haze(r),
     smoke = new T.Vector3(),
     spout = r.p(13.5, 9.35, -1.3),
     flues = r.marks('flue').map((f) => f.at),
     sill = r.p(GATE.x, 0, GATE.z),
     up = new T.Vector3(0.1, 1, 0.05);
   gate.position.y = base + open * GATE.h;
-  r.onLeave(() => dimAir(0));
   r.onEnter(() => void (left = false));
 
   r.every((dt) => {
     // From one end of town to the other they are a few pixels each, and not worth drawing.
     for (const e of small) if (!e.gone) e.node.visible = e.pos.distanceToSquared(game.camera.position) < 45 * 45;
-    const { phase, force } = game.cycle;
-    // Shutters go to with the first bells and don't open until the all-clear.
-    const want = phase === 'beat' || (phase === 'toll' && game.cycle.left < game.tuning.toll.warn * 0.75) ? 1 : 0;
-    shut += Math.min(dt * 0.7, Math.max(-dt * 0.3, want - shut));
-    hung.leaves.update(game, m.group, 0, shut);
-    hung.lamps.update(game, m.group, still ? 0.015 : 0.03 + force * 0.42, 0, changing(dt));
-    storm(dt, phase === 'toll' ? want * 0.5 : phase === 'beat' ? 1 : 0, force);
+    hung.leaves.update(game, m.group, 0, 0);
+    hung.lamps.update(game, m.group, still ? 0.015 : 0.03, 0, changing(dt));
 
     // Hob says yes once, and after that it is up to the lever.
     if (game.save.flags['gate.sampler'] && !lever.asked) lever.asked = lever.up = true;
@@ -240,10 +231,9 @@ function levers(r: Room) {
     state.up = !state.up;
     game.sound.play('lift', at);
   });
-  work('bell-pull', r.p(pull[0] - 0.85, 0, pull[2]), () => 'Pull the rope to call the Toll', 1.5, () => {
+  work('bell-pull', r.p(pull[0] - 0.85, 0, pull[2]), () => 'Ring the bell', 1.5, () => {
     game.sound.play('bell-low', r.p(pull[0] - 0.9, 3.2, pull[2]));
-    game.cycle.call();
-  }, () => game.cycle.phase === 'calm' || game.cycle.phase === 'hush');
+  });
   let looks = 0;
   const bars = r.p(-8.6, 0, -8.7);
   work('shaft-gate', bars, () => 'Look through the bars', 2, () => {

@@ -22,7 +22,6 @@ export interface Mind {
   flag(name: string): number;
   /** Times you've spoken before this. */
   met: number;
-  hungry: boolean;
   hurt: boolean;
   /** Notions owned, and things read through the Lens. */
   worn: number;
@@ -35,7 +34,6 @@ export interface Mind {
   nib: boolean;
   /** Or one of the Nibs that live in Selvage. */
   neighbour: boolean;
-  tolling: boolean;
   /** Has this one been struck by you since you last spoke? */
   sore: boolean;
   /** Something to do once the talking is over. Setting it ends the conversation. */
@@ -106,7 +104,6 @@ function recall(game: Game, who: Speaker): Mind {
     arms: held && !held.gone ? held.kind : '',
     flag: (k) => f[k] ?? 0,
     met: f['met.' + who] ?? 0,
-    hungry: p.food < p.foodSleep,
     hurt: p.hp <= 2,
     worn: Object.values(game.save.notions).filter(Boolean).length,
     read: Object.keys(game.save.log).length,
@@ -115,7 +112,6 @@ function recall(game: Game, who: Speaker): Mind {
     been: f['been.sampler'] ?? 0,
     nib: !!held && !held.resident && held.kind === 'nib' && !held.gone && (held.hp ?? 1) > 0,
     neighbour: !!held?.resident,
-    tolling: game.cycle.phase === 'toll' || game.cycle.phase === 'beat',
     sore: (f['hit.' + who] ?? 0) > (f['forgave.' + who] ?? 0),
     later: null,
   };

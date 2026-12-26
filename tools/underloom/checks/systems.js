@@ -1,7 +1,7 @@
-// Rules of matter, the Beat, sleep, death and jobs, measured on a bare stage.
+// Rules of matter, sleep, death and jobs, measured on a bare stage.
 //   node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/systems.js
 const at = '/src/prototypes/underloom/';
-const { prop, pickup, shelter } = await import(at + 'sim/props.ts');
+const { prop, shelter } = await import(at + 'sim/props.ts');
 const sim = await import(at + 'sim/elements.ts');
 const jobs = await import(at + 'sim/commissions.ts');
 const { rest } = await import(at + 'sim/rest.ts');
@@ -27,7 +27,7 @@ async function stage(build) {
   g.mason.dispose();
   g.solids.clear();
   g.light.lamps = [];
-  g.area = { ...g.area, id: 'sampler', stations: undefined, sheltered: false, calm: 0, floor: -14, update: undefined, dispose: undefined, bounds: new T.Box3(V(-20, -1, -20), V(20, 10, 20)) };
+  g.area = { ...g.area, id: 'sampler', stations: undefined, sheltered: false, floor: -14, update: undefined, dispose: undefined, bounds: new T.Box3(V(-20, -1, -20), V(20, 10, 20)) };
   const m = (g.mason = new g.mason.constructor(g.solids, g.light));
   g.scene.add(m.group);
   m.box(0, -1, 0, 40, 1, 40, { tex: 'plank' });
@@ -186,39 +186,15 @@ await stage(() => {
   check('a drum is a drum on top', g.solids.ray(V(4, 3, 0), V(0, -1, 0), 5)?.surface === 'drum');
 }
 
-/* the Beat */
-await stage((m) => {
-  m.box(6, 3, 0, 5, 0.5, 5, { tex: 'concrete' });
-  shelter(g, V(-7, 0, 0), 0);
-});
+/* Twenty minutes awake, with one stitch left and nothing overhead. */
+await stage();
 {
-  const open = await spawn(g, 'nib', V(0, 0.1, 0)),
-    roofed = await spawn(g, 'nib', V(6, 0.1, 0));
-  g.run(0.1);
-  check('cover is a roof or a bell', !g.cycle.covered(V(0, 0, 0)) && g.cycle.covered(V(6, 0, 0)) && g.cycle.covered(V(-7, 0.1, 0)));
-  p.place(V(-7, 0.1, 0), 0);
-  const phases = [],
-    off = g.bus.on('cycle', ({ phase }) => phases.push([phase, +g.time.toFixed(0)]));
-  Object.assign(g.tuning.toll, { warn: 6, beat: 11, hush: 4 });
-  g.cycle.call();
-  let top = 0,
-    died = 0;
-  const t0 = g.time,
-    hp = p.hp;
-  for (let i = 0; i < 60 * 22; i++) {
-    if (!open.gone && (open.hp ?? 1) > 0) (open.pos.set(0, 0, 0), open.vel.set(0, 0, 0));
-    else died ||= g.time - t0;
-    roofed.pos.set(6, 0, 0);
-    p.pos.set(-7, 0.1, 0);
-    g.run(1 / 60);
-    top = Math.max(top, g.cycle.force);
-  }
-  off();
-  check('the Beat kills a Nib in the open', died > 6 && died < 14, died.toFixed(1) + ' s after the first bell');
-  check('and spares one under a slab, and the hero in the bell', !roofed.gone && (roofed.hp ?? 1) > 0 && p.hp === hp);
-  check('toll, beat, hush, calm', phases.map((f) => f[0]).join() === 'toll,beat,hush,calm', { phases, force: +top.toFixed(2) });
-  check('new lint lies about afterwards', things('lint').length > 6, things('lint').length);
-  Object.assign(g.tuning.toll, { warn: 40, beat: 22, hush: 12 });
+  p.hp = 1;
+  const start = g.time;
+  let lowest = p.hp;
+  g.run(20 * 60, () => { lowest = Math.min(lowest, p.hp); });
+  check('twenty minutes in the open cost no stitches', g.time - start >= 1200 - 1e-5 && lowest === 1 && p.hp === 1, { lowest, hp: p.hp });
+  check('no new lint before morning', !things('lint').length);
 }
 
 /* sleep */
@@ -230,36 +206,37 @@ await stage(() => {
   let asked = 0;
   g.ui.choose = async () => (asked++, 'sleep');
   jobs.takeCommission(g, 'sleep-beat');
-  p.food = 6;
-  p.hurt(hit('strike', V(0, 0, 1), 2), g);
-  p.pins = 1;
-  const hp = p.hp;
-  let done = null;
-  void rest(g, V(0, 0.1, 0), { id: 'den', out: V(0, 0.1, 2.5) }).then((ok) => (done = ok));
-  await until(() => done !== null);
-  check('a night costs 4 food, mends and brings the pins home', done === true && p.food === 2 && p.hp === p.hpMax && p.pins === p.pinsMax && hp < p.hpMax, { food: p.food, hp: [hp, p.hp], pins: p.pins });
-  g.run(1.5);
-  p.hurt(hit('strike', V(0, 0, 1), 2), g);
-  const low = p.hp;
-  done = null;
-  void rest(g, V(0, 0.1, 0), { id: 'den', out: V(0, 0.1, 2.5) }).then((ok) => (done = ok));
-  await until(() => done !== null);
-  check('sleeping hungry asks first and mends nothing', done === false && asked === 1 && p.hp === low && p.food === 2, { hp: p.hp, food: p.food });
+  for (const lint of [21, 0]) {
+    p.hp = 1;
+    p.lint = g.save.lint = lint;
+    p.pins = 1;
+    p.thread = p.threadMax;
+    const done = await rest(g, V(0, 0.1, 0), { id: 'den', out: V(0, 0.1, 2.5) });
+    check('a free night mends and brings the pins home', done && !asked && p.hp === p.hpMax && p.pins === p.pinsMax && p.lint === lint && p.thread === p.threadMax, { lint, hp: p.hp, pins: p.pins, asked });
+    g.run(0.1);
+    check('new lint lies about in the morning', things('lint').length > 6, things('lint').length);
+  }
   g.ui.choose = choose;
 }
 
 /* death */
 {
-  // The Beat left lint lying about, and some of it could be right here.
+  // Sleep left lint lying about, and some of it could be right here.
   for (const e of g.things.all) if (e.kind === 'lint') e.gone = true;
   p.lint = 21;
   p.place(V(9, 0.1, 9), 0);
   g.run(1.5);
-  for (let i = 0; i < 8 && p.hp > 0; i++) (p.hurt(hit('strike', V(0, 0, 1), 5), g), g.run(1.3));
+  // Each blow knocks the hero further from the starting mark.
+  const fell = p.pos.clone();
+  for (let i = 0; i < 8 && p.hp > 0; i++) {
+    fell.copy(p.pos);
+    p.hurt(hit('strike', V(0, 0, 1), 5), g);
+    g.run(1.3);
+  }
   const back = await until(() => p.hp > 0, 20);
   g.run(0.5);
   const knot = g.things.all.find((e) => e.name === 'knot');
-  check('dying leaves half the lint where you fell', back && p.lint === 11 && !!knot && Math.hypot(knot.pos.x - 9, knot.pos.z - 9) < 3, { lint: p.lint, bed: p.pos.toArray().map((v) => +v.toFixed(1)) });
+  check('dying leaves half the lint where you fell', back && p.lint === 11 && !!knot && knot.pos.distanceTo(fell) < 1, { lint: p.lint, bed: p.pos.toArray().map((v) => +v.toFixed(1)) });
   check('and with no stations you wake at the last bed', p.pos.distanceTo(V(0, 0, 2.5)) < 1.5 && p.hp === p.hpMax);
   if (knot) p.place(knot.pos.clone(), 0);
   g.run(1.5);

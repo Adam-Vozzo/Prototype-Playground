@@ -3,7 +3,7 @@
  * against exactly that one, for a while. Armoured in front; the bell cracks if you come down on it often enough.
  */
 import type { Entity, Events, Hit, Player, Rig, V3 } from '../game/types';
-import { foremost, investigate, panic, shelter, sleep, wander, type Behaviour, type Known } from './brain';
+import { foremost, investigate, panic, sleep, wander, type Behaviour, type Known } from './brain';
 import { Creature, type Nature } from './creature';
 import { opine, opinion } from './relations';
 import { clamp, flat, forward } from './society';
@@ -266,10 +266,8 @@ export const beadle: Nature = {
       // It can only stay cross about noises for so long.
       for (const [id, v] of c.opinions) if (v < 0 && !c.senses.ghosts.get(id)?.visible) c.opinions.set(id, Math.min(0, v + dt * 0.022));
     };
-    const cycle = shelter(c, { speed: 2.8, resting: 'guard' });
     return [
       panic(c),
-      cycle,
       confront(c, t),
       glower(c),
       investigate(c, { speed: 2.2, interest: (kind) => (kind === 'ring' ? 1.4 : LAWFUL.test(kind) ? 0 : c.game.time < t.writing ? 0.3 : 1.1) }),

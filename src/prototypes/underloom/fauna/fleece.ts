@@ -1,11 +1,10 @@
 /**
  * Fleece: a hill of wool that people take for a snowdrift until it walks. A slow herd grazes, keeps its calves in the middle
- * and goes everywhere together. When the Beat comes the grown ones make a ring, faces in, and whatever is small enough stands
- * inside it. The body is solid and soft: stand on it, hide behind it, put a pin in it.
+ * and goes everywhere together. The body is solid and soft: stand on it, hide behind it, put a pin in it.
  */
 import * as T from 'three';
 import type { Entity, V3 } from '../game/types';
-import { Mover, type Zone } from '../game/solids';
+import { Mover } from '../game/solids';
 import { prop } from '../sim/props';
 import { pickup } from '../sim/goods/pickup';
 import { rest } from '../sim/rest';
@@ -29,7 +28,6 @@ const MIDDLE = 1.9;
 /** What a herd knows together. */
 interface Flock {
   id: number;
-  ring: { centre: V3; slots: Map<Creature, V3> } | null;
   /** What it is running from, and until when. */
   scare: { from: V3; until: number; way: V3 } | null;
 }
@@ -69,7 +67,7 @@ class Company {
   private stamp = -9;
   constructor(c: Creature) {
     this.c = this.lead = c;
-    flocks.set(c, { id: ++made, ring: null, scare: null });
+    flocks.set(c, { id: ++made, scare: null });
   }
   get flock() {
     return flocks.get(this.c)!;
@@ -96,94 +94,6 @@ class Company {
     for (const o of list) if (o !== this.c && o !== not && (!best || flat(o.pos, this.c.pos) < flat(best.pos, this.c.pos))) best = o;
     return best;
   }
-}
-
-/** The Beat: a ring, faces in. Room in the middle for whoever is small. */
-function ring(c: Creature, them: Company, down: { k: number }): Behaviour {
-  const calf = young(c);
-  const plan = () => {
-    const { flock } = them,
-      grown = them.look().grown,
-      nav = c.nav;
-    if (flock.ring || !nav || !grown.length) return;
-    const n = grown.length,
-      r = Math.max(3.7, (n * 2.9) / (Math.PI * 2)),
-      mid = grown.reduce((v, o) => v.add(o.pos), new T.Vector3()).divideScalar(n);
-    const firm = (p: V3) => {
-      const id = nav.nearest(p, c.body);
-      if (id < 0) return false;
-      const q = nav.point(id);
-      return flat(q, p) < 0.9 && Math.abs(q.y - p.y) < 1.1;
-    };
-    let best: V3 | null = null,
-      bestScore = -1;
-    for (let k = 0; k < 14 && bestScore < n + 1; k++) {
-      const id = nav.nearest(mid, c.body),
-        at = k ? nav.stroll(mid, 3 + k, c.body, c.rand, c.home) : id < 0 ? null : nav.point(id);
-      if (!at) continue;
-      let score = 1 - flat(at, mid) * 0.02;
-      for (let i = 0; i < n; i++) if (firm(new T.Vector3(at.x + Math.sin((i / n) * 6.283) * r, at.y, at.z + Math.cos((i / n) * 6.283) * r))) score++;
-      if (score > bestScore) {
-        bestScore = score;
-        best = at.clone();
-      }
-    }
-    if (!best) return;
-    const centre = best,
-      round = (o: Creature) => Math.atan2(o.pos.x - centre.x, o.pos.z - centre.z),
-      order = [...grown].sort((a, b) => round(a) - round(b)),
-      base = round(order[0]),
-      slots = new Map<Creature, V3>();
-    // In the order they already stand, so nobody has to walk through anybody.
-    order.forEach((o, i) => slots.set(o, new T.Vector3(centre.x + Math.sin(base + (i / n) * 6.283) * r, centre.y, centre.z + Math.cos(base + (i / n) * 6.283) * r)));
-    flock.ring = { centre, slots };
-  };
-  let there = false;
-  return {
-    name: 'making the ring',
-    want() {
-      const { phase, left } = c.game.cycle;
-      if (c.game.area.sheltered || c.caged || phase === 'calm') return 0;
-      if (phase === 'hush') return down.k > 0.4 && left > 7 ? 0.9 : 0;
-      return 0.95;
-    },
-    enter() {
-      there = false;
-      plan();
-      c.say('fleece.rise', 14, 'rise');
-    },
-    run() {
-      const { flock } = them,
-        { phase, left } = c.game.cycle;
-      if (!flock.ring) {
-        plan();
-        if (!flock.ring) return c.play('brace');
-      }
-      const { centre, slots } = flock.ring!,
-        late = phase !== 'toll' || left < 3;
-      if (calf) {
-        const d = flat(centre, c.pos);
-        c.doing = 'in the middle, where it is warm';
-        if (d > 1.1 && c.go(centre, c.nature.pace.run * 0.8, 1, 'walk') === 'going') return;
-        return c.play('settle');
-      }
-      const slot = slots.get(c) ?? centre;
-      if (!there && !late) {
-        c.doing = 'walking to its place in the ring';
-        const went = c.go(slot, 1.55, 0.6, 'walk');
-        if (went === 'going' && c.stuck < 2.5) return;
-        there = true;
-      }
-      c.watch(centre, 1.4);
-      if (Math.abs(turnTo(c.yaw, yawTo(c.pos, centre))) > 0.35 && !late) return c.play('idle');
-      c.doing = 'standing in the ring';
-      c.play('brace');
-    },
-    leave() {
-      const { flock } = them;
-      if (c.game.cycle.phase !== 'toll' && c.game.cycle.phase !== 'beat') flock.ring = null;
-    },
-  };
 }
 
 /** Something in the herd's way that means it harm: get between it and the calves, rear, and shove. */
@@ -621,8 +531,8 @@ const fleece: Nature = {
   stamina: 380,
   voice: { hurt: 'fleece.hurt', death: 'fleece.death' },
   sizes: (rand, k) => (k % 5 === 2 || k % 5 === 4 ? 0.34 + rand() * 0.07 : 1),
-  // Wool takes the sting out of most things. In the ring, with its coat spread, it doesn't feel the Beat at all.
-  armour: (c, hit) => (hit.kind === 'beat' ? (c.act === 'brace' || c.act === 'settle' || c.asleep ? 0 : 0.5) : hit.kind === 'strike' || hit.kind === 'pin' || hit.kind === 'bite' ? 0.55 : 1),
+  // Wool takes the sting out of most things.
+  armour: (_c, hit) => (hit.kind === 'beat' ? 0.5 : hit.kind === 'strike' || hit.kind === 'pin' || hit.kind === 'bite' ? 0.55 : 1),
   mind(c) {
     const { game } = c,
       { solids } = game,
@@ -649,9 +559,6 @@ const fleece: Nature = {
       geo.dispose();
       c.ignoring(mover);
     }
-    /** In front of it, under its chin. */
-    const lap: Zone = { kind: 'shelter', box: new T.Box3(), on: false, id: 'fleece' };
-    if (!calf) solids.zones.push(lap);
 
     let wool = 0.4 + c.rand() * 0.6,
       talk = 5 + c.rand() * 15,
@@ -686,19 +593,12 @@ const fleece: Nature = {
       back.updateWorldMatrix(true, false);
       hill.position.setFromMatrixPosition(back.matrixWorld);
       hill.rotation.y = c.yaw;
-      const safe = down.k > 0.55;
-      if (safe) {
-        fwd(c, 2.9 * k, p);
-        lap.box.min.set(p.x - 1.15, c.pos.y - 0.6, p.z - 1.15);
-        lap.box.max.set(p.x + 1.15, c.pos.y + 2.4, p.z + 1.15);
-      }
-      lap.on = safe;
     };
     const drowsing = () => c.asleep || c.act === 'settle';
     c.interact = {
       label: `Comb ${c.name}`,
       radius: 1.25,
-      ready: () => !c.dead && !c.carriedBy && c.daze <= 0 && !c.target && opinion(c, game.player) > -0.2 && game.cycle.phase !== 'beat' && (drowsing() ? !calf : wool > 0.45 && c.busy <= 0),
+      ready: () => !c.dead && !c.carriedBy && c.daze <= 0 && !c.target && opinion(c, game.player) > -0.2 && (drowsing() ? !calf : wool > 0.45 && c.busy <= 0),
       use(g) {
         opine(c, g.player, 0.3);
         if (drowsing()) return void rest(g);
@@ -724,10 +624,8 @@ const fleece: Nature = {
         solids.removeMover(mover);
         mover.bvh.geometry.dispose();
       }
-      solids.zones = solids.zones.filter((z) => z !== lap);
     };
     c.slain = () => {
-      lap.on = false;
       hill.position.y -= 0.6 * k;
       const { flock } = them.look();
       const far = c.sore?.who.pos ?? c.pos;
@@ -736,8 +634,8 @@ const fleece: Nature = {
     const comb: Behaviour = { name: 'being combed', urgent: true, want: () => (game.time < bliss ? 0.84 : 0), run: () => c.play('comb', 3.4) };
     const bed = sleep(c, { speed: 1.2, at: () => c.pos });
     return calf
-      ? [panic(c), ring(c, them, down), hide(c, them), stampede(c, them), comb, frolic(c, them), graze(c), greet(c), accompany(c, them), together(c, them), bed, amble(c, them)]
-      : [panic(c), ring(c, them, down), stampede(c, them), guard(c, them), comb, graze(c), greet(c), accompany(c, them), together(c, them), bed, amble(c, them)];
+      ? [panic(c), hide(c, them), stampede(c, them), comb, frolic(c, them), graze(c), greet(c), accompany(c, them), together(c, them), bed, amble(c, them)]
+      : [panic(c), stampede(c, them), guard(c, them), comb, graze(c), greet(c), accompany(c, them), together(c, them), bed, amble(c, them)];
   },
 };
 export default fleece;

@@ -257,7 +257,6 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     vista: { pos: new T.Vector3(-20, 38, -40), look: new T.Vector3(-38, 48, -64) },
     floor: -500,
     bounds: new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1, 1)),
-    calm: 0,
     ambience: 'opening',
     update(dt, g) {
       for (const fn of y.every) fn(dt, g);

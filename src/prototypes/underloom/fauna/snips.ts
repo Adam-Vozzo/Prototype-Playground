@@ -1,7 +1,7 @@
 /** Snips: scissors with opinions. Hangs about, cuts what is stretched, steals what shines, bullies Shuttlejaws in numbers. */
 import * as T from 'three';
 import type { Entity, Player, V3 } from '../game/types';
-import { dread, foremost, panic, shelter, sleep, type Behaviour, type Known } from './brain';
+import { dread, foremost, panic, sleep, type Behaviour, type Known } from './brain';
 import { Creature, type Nature } from './creature';
 import { opinion } from './relations';
 import { clamp, flat } from './society';
@@ -428,7 +428,6 @@ export const snips: Nature = {
     const nap = sleep(c, { speed: 5 });
     return [
       panic(c),
-      shelter(c, { speed: 7, resting: 'perch' }),
       flee(c),
       snip(c),
       mob(c),

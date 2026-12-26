@@ -29,7 +29,6 @@ const readings = () => g.save.flags['job.three-readings'] ?? 0;
 
 if (visit === 0) {
   p.hp = 3;
-  p.food = 6;
   p.thread = 7;
   takeCommission(g, 'three-readings');
   read('a');
@@ -39,8 +38,17 @@ if (visit === 0) {
   nib.self.temper.bold = 0.77;
   hold(nib);
   expect(g.save.arms, 'the Nib in your arms is not written down');
+  // Close the slot first so the page's normal save on exit cannot overwrite the old fields.
+  const { current, peek, put } = await import('/src/prototypes/underloom/game/save.ts');
+  const slot = current();
+  g.leave(slot);
+  const old = peek(slot);
+  old.body.food = 6;
+  old.events['#firsttoll'] = 1;
+  put(slot, old);
 } else if (visit === 1) {
-  expect(p.hp === 3 && p.food === 6 && p.thread === 7, `came back with ${p.hp} health, ${p.food} food, ${p.thread} thread`);
+  expect(g.save.events['#firsttoll'] && !('food' in p), 'the old save did not load cleanly');
+  expect(p.hp === 3 && p.thread === 7, `came back with ${p.hp} health, ${p.thread} thread`);
   read('a');
   expect(readings() === 1, 'the same thing counted again after a reload');
   read('b');

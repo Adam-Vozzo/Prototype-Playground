@@ -22,7 +22,7 @@ import { opine, opinion } from './relations';
 import { clamp, societyOf } from './society';
 
 export interface Ware {
-  /** 'lint', 'mushroom', a pickup ('stitch', 'food', a notion's id: those win over props of the same name), a prop, any `kind` of thing you can carry, or a flag '#key'. */
+  /** 'lint', 'mushroom', a pickup ('stitch', 'bun', a notion's id: those win over props of the same name), a prop, any `kind` of thing you can carry, or a flag '#key'. */
   what: string;
   count: number;
   /** As it reads in a sentence: 'a mushroom', '5 lint'. */
@@ -84,7 +84,7 @@ export function ware(what: string, name: string, count = 1, more: Partial<Ware> 
     },
     make(game, at) {
       if (what === 'mushroom') return mushroom(game, at);
-      if (what === 'lint' || what === 'stitch' || what === 'food' || what in notions) return pickup(game, what, at, count);
+      if (what === 'lint' || what === 'stitch' || what === 'bun' || what in notions) return pickup(game, what, at, count);
       return prop(game, what as PropKind, at);
     },
     ...more,
@@ -126,7 +126,7 @@ export const hiredBy = (who: Entity, now: number) => {
 
 export interface Band {
   key: string;
-  /** What everybody has been told about each individual, -1..1, and how far that has moved since the last Beat. */
+  /** What everybody has been told about each individual, -1..1, and how far that has moved since the last night. */
   told: Map<number, number>;
   moved: Map<number, number>;
 }
@@ -141,9 +141,7 @@ export function bandOf(c: Creature): Band {
   if (!all) {
     bands.set(game, (all = new Map()));
     const kept = all;
-    game.bus.on('cycle', ({ phase }) => {
-      if (phase === 'hush') for (const b of kept.values()) b.moved.clear();
-    });
+    game.bus.on('sleep', () => kept.forEach((b) => b.moved.clear()));
     // Put up afresh, a place remembers only what is in the save.
     game.bus.on('area', () => kept.clear());
   }

@@ -93,30 +93,29 @@ export const errands: Errand[] = [
   },
   {
     id: 'one-toll-off',
-    title: 'One Toll off',
+    title: 'A hand on the bell',
     who: 'Sexton Hob',
-    ask: "My fourth bell is in the net under the east rail, where I let go of it. It still answers whenever the others ring. If somebody would go down as the Toll starts, and keep a hand on it till the ringing stops, it needn't.",
-    need: 1, unit: 'Toll', lint: 30, notion: 'muffle',
+    ask: "My fourth bell is in the net under the east rail, where I let go of it. It still answers whenever the others ring, on its side, by itself. If somebody would go down and keep a hand on it for a bit, it needn't.",
+    need: 1, unit: 'hand', lint: 30, notion: 'muffle',
     met: "It didn't have to answer. Tell Hob.",
     thanks: "I listened for it, and there was a gap where it goes. It was the best thing I've heard since I stopped.",
     mends: 'mend.bells',
     step(dt, c) {
-      const { phase } = c.game.cycle;
-      if (c.room !== 'selvage.town' || (phase !== 'toll' && phase !== 'beat')) return;
+      if (c.room !== 'selvage.town') return;
       const bell = c.game.things.near(c.game.player.pos, 3.2).find((e) => e.name === 'mooring-4');
-      if (patient(c, 'toll', dt, !!bell, 7)) c.advance();
+      if (patient(c, 'bell', dt, !!bell, 7)) c.advance();
     },
   },
   {
     id: 'sleep-beat',
     title: 'Sleep one night in the Sampler',
     who: "The Ha'penny Three",
-    ask: 'We, one merchant, wish to know whether it can be done. We have a bet on it, with ourself. Bring your own supper.',
+    ask: 'We, one merchant, wish to know whether it can be done. We have a bet on it, with ourself. Bring your own blanket.',
     need: 1, unit: 'night', lint: 35, notion: 'bobbin',
     met: 'You slept in the Sampler and got up again. The Three owe you.',
     thanks: "We beat ourself. We have been unbearable about it.",
     mends: 'mend.flag',
-    on: { sleep: ({ ok }, c) => ok && c.game.area.id === 'sampler' && c.advance() },
+    on: { sleep: (_e, c) => c.game.area.id === 'sampler' && c.advance() },
   },
   {
     id: 'cousin',
@@ -133,13 +132,16 @@ export const errands: Errand[] = [
     id: 'ten-past',
     title: 'A witness',
     who: 'Mr Gusset, Eyelet Lane',
-    ask: "The town says it's a quarter to. I say ten past. There is a clock in the Needle Room, out in the Drifts, that nobody has ever voted about. Be in there when the reed comes down and tell me what it says.",
+    ask: "The town says it's a quarter to. I say ten past. There is a clock in the Needle Room, out in the Drifts, that nobody has ever voted about. Stand in front of it until it moves, and tell me what it says.",
     need: 1, unit: 'clock', lint: 40,
-    met: 'Ten past. It moved one minute when the reed struck, and then it went back.',
+    met: 'Ten past. It moved one minute, and then it went back.',
     thanks: "I have altered the clock, on my side only. My neighbour can go on reading his.",
     mends: 'mend.clock',
     when: (n) => n.been('drifts'),
-    on: { cycle: ({ phase }, c) => phase === 'beat' && c.room === 'drifts.needleroom' && c.advance() },
+    step(dt, c) {
+      const { vel } = c.game.player;
+      if (patient(c, 'clock', dt, c.room === 'drifts.needleroom' && Math.hypot(vel.x, vel.z) < 0.2 && !c.game.ui.busy, 8)) c.advance();
+    },
   },
   /* ---- after the first errand or two ---- */
   {
@@ -152,7 +154,7 @@ export const errands: Errand[] = [
     thanks: "They've gone quiet and heavy, the way they should. I found your other sock in it. I have left it in.",
     mends: 'mend.nest',
     when: (n) => n.been('drifts') && n.met('hob') > 0,
-    on: { sleep: ({ ok }, c) => ok && near(c.game, 7, 'fleece').length > 0 && c.advance() },
+    on: { sleep: (_e, c) => near(c.game, 7, 'fleece').length > 0 && c.advance() },
   },
   {
     id: 'hot-dinner',
@@ -358,7 +360,7 @@ export const errands: Errand[] = [
     step(dt, c) {
       const p = c.game.player,
         open = ['crown.eaves', 'crown.walk', 'crown.arch', 'crown.weathercock', 'crown.field'].includes(c.room);
-      if (!open || !patient(c, 'look', dt, Math.hypot(p.vel.x, p.vel.z) < 0.2 && !c.game.ui.busy && c.game.cycle.phase === 'calm', 5)) return;
+      if (!open || !patient(c, 'look', dt, Math.hypot(p.vel.x, p.vel.z) < 0.2 && !c.game.ui.busy, 5)) return;
       if (c.get('asked')) return;
       c.set('asked', 1);
       void c.game.ui

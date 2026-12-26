@@ -333,7 +333,6 @@ export function lint(game: Game, at: V3, opts: PropOptions): Entity {
       scan: () => card('lint', 'Lint Tuft', 'FORAGE · NIB FOOD', 'alive', 'What cloth sheds when nobody is looking. Nibs graze it in circles, and leave the middle for somebody.', ['Eaten by: Nibs', 'Burns: at once', 'To you: tastes of coats']),
     },
   );
-  e.tags.add('food');
   // Thistledown falls slower than a crate.
   const step = e.update;
   e.update = (dt, g) => {

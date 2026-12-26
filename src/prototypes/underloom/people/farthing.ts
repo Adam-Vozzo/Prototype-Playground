@@ -76,7 +76,6 @@ export const farthing: MakeActing = (fig, look) => {
         look = Math.max(jobs.of('look') * alone, 0.7 * m.as('tap') * (Math.sin(t * 0.9) > 0.3 ? 1 : 0)),
         crown = m.as('crown'),
         point = m.as('point'),
-        hide = m.dread * (1 - walk),
         laugh = m.as('laugh');
       if (m.struck) {
         // They kick you back.
@@ -107,7 +106,7 @@ export const farthing: MakeActing = (fig, look) => {
       }
 
       /* the whole of them is head */
-      const down = Math.max(sulk, hide),
+      const down = sulk,
         beat = Math.max(0, Math.sin(t * 13)),
         fume = Math.sin(t * 3.2);
       b.hips.position.y += -bounce.step(dt) * 0.35 - 0.058 * down + 0.012 * crown + 0.004 * laugh * Math.sin(t * 24) + 0.008 * kick;
@@ -123,17 +122,17 @@ export const farthing: MakeActing = (fig, look) => {
       b.hips.scale.set(1 + huff * 0.6, 1 - huff, 1 + huff * 0.6);
       const nudge = jobs.of('hat') * alone;
       hat.step(dt, 0);
-      b.hat.position.y += 0.02 * hat.x - 0.026 * hide - 0.012 * m.as('sad') + 0.004 * laugh * Math.sin(t * 24 + 1);
-      turn(b.hat, 0.14 * hide + 0.1 * m.as('sad') - 0.1 * crown + 0.06 * hat.x, 0.16 * nudge * Math.sin(jobs.t * 6), 0.05 * hat.x);
+      b.hat.position.y += 0.02 * hat.x - 0.012 * m.as('sad') + 0.004 * laugh * Math.sin(t * 24 + 1);
+      turn(b.hat, 0.1 * m.as('sad') - 0.1 * crown + 0.06 * hat.x, 0.16 * nudge * Math.sin(jobs.t * 6), 0.05 * hat.x);
 
       /* eyes: on you, narrow */
       const glare = 0.12 * (1 - m.near * 0.5) + 0.3 * m.as('laugh') + 0.16 * angry - 0.22 * crown - 0.12 * m.cross;
       for (const [i, k] of SIDES.entries()) {
-        turn(b['lid' + k], Math.max(0.9 * m.shut, 0.85 * hide, glare + 0.35 * m.as('sad')));
+        turn(b['lid' + k], Math.max(0.9 * m.shut, glare + 0.35 * m.as('sad')));
         turn(b['eye' + k], 0.06 * Math.sin(t * 0.7) - 0.1 * point, Math.max(-0.3, Math.min(0.3, headY * 0.5 - (i ? -0.14 : 0.14) * m.near)));
       }
       const flap = ears.step(dt, 0);
-      for (const [i, k] of SIDES.entries()) turn(b['ear' + k], -0.5 * walk - 0.2 * flap + 0.12 * tap * beat - 0.5 * m.cross + 0.4 * m.as('sad'), 0, (i ? -1 : 1) * (0.2 * walk + 0.24 * flap + 0.2 * crown - 0.4 * hide));
+      for (const [i, k] of SIDES.entries()) turn(b['ear' + k], -0.5 * walk - 0.2 * flap + 0.12 * tap * beat - 0.5 * m.cross + 0.4 * m.as('sad'), 0, (i ? -1 : 1) * (0.2 * walk + 0.24 * flap + 0.2 * crown));
       turn(b.tail, 0.3 * walk - 0.3 * down, 0.3 * drift(t * 2), 0);
 
       /* feet */

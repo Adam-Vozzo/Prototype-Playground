@@ -1,13 +1,12 @@
 /**
- * The two instruments. Left: a little loom beam with the hero's stitches sewn on the cloth, a tray of food pips
- * under it, and the Toll's bell on a hook. Right: a sewing tray with the thread bobbin, the pincushion and the lint.
+ * The two instruments. Left: a little loom beam with the hero's stitches sewn on the cloth. Right: a sewing tray with the thread bobbin, the pincushion and the lint.
  */
 import { h } from '../../../lib/dom';
 import type { Game } from '../game/types';
 import { cross, ink, number, numberWidth, pen, weave, type Pen } from './pix';
 
-const LW = 126,
-  LH = 64,
+const LW = 110,
+  LH = 40,
   RW = 108,
   RH = 62;
 
@@ -29,14 +28,8 @@ function gear(p: Pen, cx: number, cy: number, r: number, teeth: number) {
   p.disc(cx, cy, 1.6, ink.brass2);
 }
 
-function paintLeft(cells: number, step: number, pips: number, sleep: number) {
+function paintLeft(cells: number, step: number) {
   const p = pen(LW, LH);
-  // cords down to the weight tray
-  for (const x of [15, 101])
-    for (let y = 12; y < 40; y++) {
-      p.dot(x, y, y % 3 ? ink.bone3 : ink.iron2);
-      p.dot(x + 1, y, ink.void);
-    }
   // the beam: a turned roller between a ratchet and a knob
   p.box(10, 5, 90, 9, ink.void);
   p.box(10, 6, 90, 7, ink.iron2);
@@ -48,10 +41,6 @@ function paintLeft(cells: number, step: number, pips: number, sleep: number) {
     p.box(x + 1, 6, 1, 6, ink.brass);
     p.dot(x + 1, 6, ink.brass3);
   }
-  // hook for the bell
-  p.box(100, 8, 13, 3, ink.void);
-  p.box(100, 8, 12, 1, ink.iron4);
-  p.box(100, 9, 12, 1, ink.iron2);
   p.disc(101, 9.5, 5.4, ink.void);
   p.disc(101, 9.5, 4.4, ink.iron2);
   p.disc(100.5, 9, 3.2, ink.iron3, 1.8);
@@ -72,31 +61,8 @@ function paintLeft(cells: number, step: number, pips: number, sleep: number) {
     p.dot(cx, y, y % 2 ? ink.iron3 : ink.iron2);
     p.dot(cx + cw - 1, y, y % 2 ? ink.iron2 : ink.cloth);
   }
-  p.plate(8, 39, 98, 14);
-  p.screw(10, 44, 1);
-  p.screw(101, 44);
-  p.well(16, 42, 82, 8, ink.ink);
-  const pw = Math.min(11, Math.floor(80 / pips));
-  for (let i = 0; i < pips; i++) {
-    const x = 18 + i * pw;
-    p.disc(x + 4, 46, 3.4, ink.void);
-    p.box(x + 2, 49, 4, 1, ink.iron2);
-  }
-  // clay loom weights, tied under the tray; what a night's sleep costs is notched between them
-  for (const [x, y] of [
-    [13, 57],
-    [100, 56],
-  ]) {
-    p.box(x, 52, 1, 3, ink.bone3);
-    p.disc(x + 0.5, y + 1, 4.4, ink.void);
-    p.disc(x + 0.5, y + 1, 3.4, ink.rust);
-    p.disc(x, y + 0.5, 2.4, ink.rust2, 1);
-    p.dot(x, y + 1, ink.void);
-  }
-  const end = 18 + sleep * pw - 3;
-  p.box(20, 55, end - 20, 1, ink.void);
   p.grain(4, 13);
-  return { p, cx, pw, end };
+  return { p, cx };
 }
 
 function paintRight(pinsMax: number) {
@@ -164,23 +130,7 @@ function paintRight(pinsMax: number) {
   return { p, spots };
 }
 
-const pip = ['..oo..', '.hooo.', 'hooo--', 'oooo--', '.o---.', '..--..'];
 const tuft = ['..o.o..', '.ooooo.', 'oo-oo-o', '.o-o-oo', 'oo-o-o.', '.oo-oo.', '..o.-..'];
-const bell = [
-  '....##....',
-  '...#..#...',
-  '...####...',
-  '..#hmms#..',
-  '..#hmms#..',
-  '.#hmmmss#.',
-  '.#hmmmss#.',
-  '.#hmmmss#.',
-  '.#hmmmss#.',
-  '#hmmmmsss#',
-  '#hhmmmsss#',
-  '##########',
-];
-
 export interface Hud {
   el: HTMLElement;
   update(dt: number, game: Game): void;
@@ -197,7 +147,7 @@ export function makeHud(): Hud {
     rbox = h('div', { class: 'ul-inst-r', role: 'img' }, right.canvas);
   const el = h('div', { class: 'ul-hud' }, lbox, rbox);
 
-  let L = paintLeft(5, 16, 7, 4),
+  let L = paintLeft(5, 16),
     R = paintRight(3);
   let sizes = '',
     seen = '',
@@ -208,15 +158,11 @@ export function makeHud(): Hud {
   const fallen: { x: number; y: number; v: number; t: number }[] = [];
   let thread = -1,
     tug = 0,
-    swing = 0,
-    swingV = 0,
     lint = -1,
     lintShown = 0,
     lintPop = 0,
     pins = -1,
     pinPop = 0,
-    foodPop = 0,
-    food = -1,
     drawn = '';
 
   function stitch(p: Pen, x: number, y: number, s: number) {
@@ -251,74 +197,13 @@ export function makeHud(): Hud {
 
   function drawLeft(game: Game) {
     const p = left,
-      pl = game.player,
-      cy = game.cycle;
+      pl = game.player;
     p.clear();
     p.c.drawImage(L.p.canvas, 0, 0);
     const cells = Math.max(5, pl.hpMax),
       step = cells > 5 ? Math.floor(80 / cells) : 16;
     for (let i = 0; i < cells; i++) if (i < pl.hpMax) stitch(p, L.cx + 2 + i * step + 2, 18, sewn[i] ?? 0);
     for (const f of fallen) p.art(Math.round(f.x), Math.round(f.y), ['.oo..', 'o..o.', '...oo'], { o: ink.bone });
-    // pips
-    for (let i = 0; i < pl.foodMax; i++) {
-      const x = 18 + i * L.pw + 1,
-        up = i === Math.ceil(pl.food) - 1 && foodPop > 0 ? 1 : 0;
-      if (i < pl.food) p.art(x, 43 - up, pip, { h: '#f0d6a4', o: i < pl.foodSleep ? '#cf9f62' : '#a88a62', '-': i < pl.foodSleep ? '#8a5a2f' : '#6d5436' });
-    }
-    // the notch lights when there's enough for a night
-    const fed = pl.food >= pl.foodSleep,
-      c = fed ? ink.green2 : ink.iron3;
-    p.box(20, 54, L.end - 20, 1, c);
-    p.dot(20, 53, c);
-    p.dot(L.end - 1, 53, c);
-    p.art(L.end + 2, 52, ['..oo.', '.oo..', '.oo..', '.ooo.', '..oo.'], { o: c });
-    // the bell. It fills with rust as the calm runs out.
-    const left01 =
-      cy.phase === 'calm' ? (Number.isFinite(cy.left) ? 1 - cy.left / Math.max(1, game.area.calm || cy.left) : 0) : cy.phase === 'hush' ? 0 : 1;
-    const hot = cy.phase === 'toll' || cy.phase === 'beat';
-    const blink = cy.phase === 'toll' && Math.sin(clock * (cy.left < 10 ? 14 : 7)) > 0.2;
-    const bx = 107,
-      by = 12;
-    p.box(111, 9, 2, 5, ink.void);
-    p.dot(111, 11, ink.iron4);
-    p.dot(111, 12, ink.iron4);
-    const rise = bell.length - Math.round(left01 * 9);
-    bell.forEach((row, j) => {
-      const dx = Math.round(Math.sin(swing) * j * 0.55);
-      [...row].forEach((ch, i) => {
-        if (ch === '.') return;
-        const red = j >= rise && j > 2;
-        const col =
-          ch === '#'
-            ? ink.void
-            : ch === 'h'
-              ? red
-                ? blink
-                  ? '#ffb08e'
-                  : '#d4694a'
-                : '#a9c4ac'
-              : ch === 'm'
-                ? red
-                  ? blink
-                    ? ink.threat
-                    : ink.rust2
-                  : ink.green2
-                : red
-                  ? ink.rust
-                  : ink.green;
-        p.dot(bx + i + dx, by + j, col);
-      });
-    });
-    const k = Math.round(Math.sin(swing) * 5 - Math.sin(swingV * 0.12) * 4);
-    p.box(bx + 4 + k, by + 12, 2, 2, ink.void);
-    p.box(bx + 4 + k, by + 12, 2, 1, hot ? ink.thread : ink.iron4);
-    if (hot) {
-      const s = Math.max(0, Math.ceil(cy.left)),
-        t = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-      const w = numberWidth(t);
-      p.box(LW - w - 3, 29, w + 3, 10, ink.void);
-      number(p, t, LW - w - 1, 30, cy.phase === 'beat' ? ink.bone : ink.threat);
-    }
   }
 
   function drawRight(game: Game) {
@@ -396,32 +281,28 @@ export function makeHud(): Hud {
     update(dt, game) {
       const pl = game.player;
       clock += dt;
-      const size = [pl.hpMax, pl.foodMax, pl.foodSleep, pl.pinsMax].join();
+      const size = [pl.hpMax, pl.pinsMax].join();
       if (size !== sizes) {
         sizes = size;
         const cells = Math.max(5, pl.hpMax);
-        L = paintLeft(cells, cells > 5 ? Math.floor(80 / cells) : 16, pl.foodMax, pl.foodSleep);
+        L = paintLeft(cells, cells > 5 ? Math.floor(80 / cells) : 16);
         R = paintRight(pl.pinsMax);
       }
-      const now = [pl.hp, pl.hpMax, Math.floor(pl.thread), pl.pins, Math.ceil(pl.food), pl.lint, game.cycle.phase, (pl.cold ?? 0) > 0.6].join();
+      const now = [pl.hp, pl.hpMax, Math.floor(pl.thread), pl.pins, pl.lint, (pl.cold ?? 0) > 0.6].join();
       const same = now === seen;
       if (!same) {
         seen = now;
         awake = 5;
-        lbox.setAttribute(
-          'aria-label',
-          `Stitches ${Math.ceil(pl.hp)} of ${pl.hpMax}. Food ${Math.floor(pl.food)} of ${pl.foodMax}; a sleep costs ${pl.foodSleep}.` +
-            (game.cycle.phase === 'toll' ? ' The Toll is ringing.' : game.cycle.phase === 'beat' ? ' The Beat is falling.' : ''),
-        );
+        lbox.setAttribute('aria-label', `Stitches ${Math.ceil(pl.hp)} of ${pl.hpMax}.`);
         rbox.setAttribute('aria-label', `Thread ${Math.floor(pl.thread)} of ${pl.threadMax}. Pins ${pl.pins} of ${pl.pinsMax}. Lint ${pl.lint}.`);
       }
-      const urgent = pl.hp <= 2 || pl.aiming || pl.mending || pl.lock || game.cycle.phase === 'toll' || game.cycle.phase === 'beat';
+      const urgent = pl.hp <= 2 || pl.aiming || pl.mending || pl.lock;
       if (urgent) awake = Math.max(awake, 1.5);
       awake -= dt;
       el.classList.toggle('is-idle', awake <= 0);
 
       // ease everything towards the truth
-      let busy = game.cycle.phase !== 'calm' || tug > 0.02;
+      let busy = tug > 0.02;
       for (let i = 0; i < pl.hpMax; i++) {
         // while mending, the next stitches go in as you watch
         const sewing = (pl.mending ?? 0) * (game.tuning.combat?.mendHeal ?? 3) - Math.max(0, i - pl.hp);
@@ -448,9 +329,6 @@ export function makeHud(): Hud {
       if (pins !== pl.pins) busy = true;
       pins = pl.pins;
       pinPop = Math.max(0, pinPop - dt * 5);
-      if (food >= 0 && pl.food > food) foodPop = 1;
-      food = pl.food;
-      foodPop = Math.max(0, foodPop - dt * 3);
       if (lint < 0) lintShown = pl.lint;
       if (lint >= 0 && pl.lint !== lint) lintPop = 1;
       lint = pl.lint;
@@ -460,14 +338,8 @@ export function makeHud(): Hud {
         lintShown = Math.abs(gap) < 0.6 ? lint : lintShown + gap * Math.min(1, dt * 9);
         busy = true;
       }
-      if (pinPop || foodPop || lintPop || (pl.thread >= 6 && pl.hp < pl.hpMax)) busy = true;
-      // the bell: a pendulum that gets shoved harder as the time runs out
-      const cy = game.cycle;
-      const push = cy.phase === 'toll' ? 10 + 26 * (1 - Math.min(1, cy.left / 40)) : cy.phase === 'beat' ? 34 : Number.isFinite(cy.left) && cy.phase === 'calm' && cy.left < 60 ? 3 : 0;
-      swingV += (-swing * 60 - swingV * 1.6 + Math.sin(clock * 7.4) * push) * Math.min(dt, 0.03);
-      swing += swingV * Math.min(dt, 0.03);
-      if (Math.abs(swing) > 0.02 || Math.abs(swingV) > 0.05) busy = true;
-      const key = now + size + (Number.isFinite(cy.left) ? Math.ceil(cy.left / 4) : '');
+      if (pinPop || lintPop || (pl.thread >= 6 && pl.hp < pl.hpMax)) busy = true;
+      const key = now + size;
       if (busy || key !== drawn) {
         drawn = key;
         drawLeft(game);

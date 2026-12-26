@@ -47,10 +47,10 @@ These drive the real game in a headless browser, from a bundle of the files as t
 | --- | --- |
 | `scripts/test-underloom-move.mjs` | How the hero moves, fights and is framed, on a bare course |
 | `checks/sampler.js` | Every course in the Sampler can be finished |
-| `checks/systems.js` | Fire, oil, water, shocks, the Beat, sleep, death, jobs |
+| `checks/systems.js` | Fire, oil, water, shocks, sleep, death, jobs |
 | `checks/ecology.js` | The Terrarium left alone, then how each animal hunts, flees and fights |
 | `checks/people.js` | Every conversation and errand in Selvage |
-| `checks/saves.js` | Health, food, jobs and the Nib in your arms after a reload (`--visits 4`) |
+| `checks/saves.js` | Health, old saves, jobs and the Nib in your arms after a reload (`--visits 4`) |
 | `checks/world.js` | The proof region: every kind of door, a ride, a seal, twice round (`--room proof.porch --visits 2`) |
 | `checks/through.js` | The hero from door to door through any rooms of the game, or along a whole road through it. Its hands and feet are `drive.js`; ways it can't think of are in `ways/<region>.js` |
 | `checks/road.js` | The whole game in the order it is played, and a list of the rooms and doors where that stops (`--room thrums.heap --keep road.json --visits 30 --lines 300`; `--query seed=3` for somebody more curious) |

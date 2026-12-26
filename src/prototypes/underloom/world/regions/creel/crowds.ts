@@ -67,10 +67,17 @@ export function many(r: Room, count: number, build: () => void) {
 
 /** Somebody in a bobbin: one metre high, lying a little back, with their elbows out of the front of it. */
 function tenant(m: Room['m'], tint = threads[0]) {
-  m.at(0, 0.02, 0, 0, () => bobbin(m, 0, 0.1, 0, 0.92, { tint, wide: 0.44, n: 9, solid: false }));
+  bobbin(m, 0, 0.12, 0, 0.92, { tint, wide: 0.44, n: 9, solid: false });
+  const shell = deco({ tint: 0xad5132, double: true }), claw = deco({ tint: 0xd7834e, double: true });
   for (const s of [-1, 1]) {
-    beam(m, [s * 0.2, 0.2, 0.3], [s * 0.42, 0.14, 0.62], 0.12, 0.1, deco({ tint: 0xc9744a }));
-    beam(m, [s * 0.42, 0.14, 0.62], [s * 0.24, 0.2, 0.86], 0.16, 0.12, deco({ tint: 0xd98a5a }));
+    for (const z of [-0.24, 0.16]) {
+      m.bar([s * 0.19, 0.15, z * 0.7], [s * 0.46, 0.24, z], 0.07, shell, 5, 0.05);
+      m.bar([s * 0.43, 0.25, z], [s * 0.55, 0, z * 1.3], 0.058, claw, 5, 0.023);
+    }
+    m.bar([s * 0.13, 0.16, 0.2], [s * 0.39, 0.1, 0.52], 0.067, shell, 6, 0.052);
+    m.bar([s * 0.39, 0.1, 0.5], [s * 0.32, 0.16, 0.67], 0.065, claw, 6, 0.11);
+    m.bar([s * 0.35, 0.17, 0.65], [s * 0.21, 0.23, 0.82], 0.083, claw, 6, 0.014);
+    m.bar([s * 0.29, 0.13, 0.65], [s * 0.17, 0.16, 0.77], 0.061, shell, 5, 0.012);
     tube(m, [[s * 0.1, 0.4, 0.36], [s * 0.13, 0.62, 0.5]], 0.025, deco({ tint: 0xc9744a }), { n: 4 });
     turned(m, s * 0.13, 0.6, 0.5, [[0, 0.01], [0.04, 0.05], [0.09, 0.01]], 5, deco({ tint: 0x1a1210 }));
   }
@@ -124,13 +131,22 @@ export function queue(r: Room) {
   const { game } = r,
     count = QUEUE.length,
     shells = many(r, count, () => tenant(r.m)),
-    pole = r.m.part(() => beam(r.m, [-7.4, 0, 0], [7.4, 0, 0], 0.12, 0.12, { ...turnedWood, tint: 0xc79a5c })),
+    pole = r.m.part(() => {
+      const ash = { ...turnedWood, tint: 0xc79a5c, solid: false as const, double: true },
+        shoe = deco({ tex: 'iron', tint: 0x98693c, double: true });
+      // Stop before the bend. The smallest shells come round the end of the rail.
+      r.m.bar([-6.6, 0, 0], [6.6, 0, 0], 0.09, ash, 8);
+      for (const x of [-6.4, -2.15, 2.15, 6.4]) {
+        turned(r.m, x, -1.35, 0, [[0, 0.29], [0.12, 0.29], [0.24, 0.15], [1.15, 0.09], [1.31, 0.16]], 8, ash);
+        r.m.bar([x - 0.12, 0, 0], [x + 0.12, 0, 0], 0.14, shoe, 8);
+      }
+    }),
     best = r.m.part(() => bobbin(r.m, 0, 0, 0, 2.2, { tint: threads[2], wide: 0.44, n: 11, full: 0.6, solid: false }), true),
     at = spots(r, 'queue'),
     head = r.mark('best').at,
     key = 'moved';
   r.m.place(best, -7.2, 0, -8.6);
-  r.m.place(pole, 2.2, 1.35, -7.1);
+  r.m.place(pole, 1.4, 1.35, -7.1);
   type Crab = { pos: V3; yaw: number; size: number; goal: V3; wait: number; duck: number; bar: ReturnType<typeof r.m.clip> };
   const crabs: Crab[] = at.map((p, i) => ({ pos: p.clone(), yaw: 0, size: QUEUE_SIZE[i], goal: p.clone(), wait: 0, duck: 0, bar: undefined as never }));
   const look = (i: number) => (i ? crabs[i - 1].goal : head);
@@ -193,7 +209,7 @@ export function queue(r: Room) {
       crabs.forEach((c, i) => {
         const hop = busy && c.wait <= 0 && c.pos.distanceTo(c.goal) > 0.05 ? Math.abs(Math.sin(game.time * 11 + i)) * 0.06 : 0;
         // Frightened, they sit down hard, and the elbows go in under the rim.
-        mat.compose(v.copy(c.pos).setY(c.pos.y + hop - c.duck * 0.08 * c.size), turn.setFromAxisAngle(Y, c.yaw), scale.set(c.size, c.size * (1 - 0.08 * c.duck), c.size * (1 - 0.3 * c.duck)));
+        mat.compose(v.copy(c.pos).setY(c.pos.y + hop), turn.setFromAxisAngle(Y, c.yaw), scale.set(c.size, c.size * (1 - 0.16 * c.duck), c.size * (1 - 0.3 * c.duck)));
         shells.put(i, mat);
       });
     }

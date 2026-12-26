@@ -100,7 +100,6 @@ export const madder: Part = {
   },
   barks: {
     pass: ["It's wet. Sorry. It's wet there as well.", 'Can I see your scarf? No, finish what you are doing.', 'Hello. Did I do that bit?'],
-    toll: ["That's the bells. Come in under the bench, there's room if I hold the bucket."],
     struck: ["That didn't even leave a mark. Nothing does.", "Ow. What colour's it gone? Oh."],
     trodden: ["You're standing on my ears."],
   },

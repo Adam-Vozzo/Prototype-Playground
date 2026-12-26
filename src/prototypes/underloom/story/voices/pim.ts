@@ -113,7 +113,6 @@ export const pim: Part = {
   },
   barks: {
     pass: ['All right?', "Watch the plank! Sorry. Watch the plank!", 'Did you see where I was just then?'],
-    toll: ["That's it! That's the bells! Get in under something!", "I've counted it from up a rack. It's louder up a rack."],
     struck: ["Oi! I'm on one hand here!", "Don't! It's a long way! It's quite a long way!"],
     trodden: ['You can use my head, everybody does.', 'Up you go!'],
   },

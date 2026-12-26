@@ -34,7 +34,7 @@ async function him(ring: Ring) {
     act = acting(fig, 'bare'),
     b = fig.bones,
     acts: Record<string, number> = {},
-    m: Moment = { dt: 0, time: 0, game, yaw: 0, tilt: 0, near: 1, talk: 0, saying: 0, as: (k) => acts[k] ?? 0, cross: 0, struck: false, dread: 0, blow: false, shut: 0 },
+    m: Moment = { dt: 0, time: 0, game, yaw: 0, tilt: 0, near: 1, talk: 0, saying: 0, as: (k) => acts[k] ?? 0, cross: 0, struck: false, shut: 0 },
     now = { pitch: 0, split: 0, drop: 0, kick: 0, bill: 0, arms: 0, neck: 0, turn: 0 },
     at0 = new T.Vector3();
   type Pose = typeof now;

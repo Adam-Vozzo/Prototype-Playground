@@ -3,7 +3,7 @@ import type { Voice } from '../../people/talk';
 import type { Now } from '../now';
 
 /** Said in passing: as you walk by, when the bells start, when hit, when stood on. */
-export type Passing = 'pass' | 'toll' | 'struck' | 'trodden';
+export type Passing = 'pass' | 'struck' | 'trodden';
 export type Barks = Record<Passing, string[] | ((n: Now) => string[])>;
 /** Everything one person has to say. */
 export interface Part {
