@@ -69,7 +69,7 @@ export const bodies: Record<Who, Body> = {
     radius: 0.36, height: 1.6, room: 1.8, solid: [0.36, 1.55], struck: ['talk-madder', 1.2, 'splash', 0xb8b8b8], turned: 'none', pogo: false, lift: 1.2,
   },
   snell: {
-    name: 'Mr Snell', load: get(() => import('../models/Snell.glb?url'), async () => (await import('./snell')).snell),
+    name: 'Mr Snell', load: get(() => import('../models/Snell.glb?url'), async () => (await import('./snell')).ready()),
     radius: 0.4, height: 3, room: 2.2, struck: ['clink', 0.6, 'clink', 0xc3c9ca], turned: 'clink', pogo: false, lift: 1.25,
   },
   farthing: {
