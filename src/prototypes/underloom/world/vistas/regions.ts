@@ -520,6 +520,8 @@ function* hanging(b: Brush, R: Rooms) {
   yield;
   // Tassels.
   const tail = (x: number, y: number, z: number, l: number) => {
+    // None in front of the Stair's window: from in there one sees where they end.
+    if (x > -2 && x < 64 && z > -64 && z < 44 && y - l < -40) return;
     let low = l;
     for (const c of R.all) if (x > c.lo[0] - 1 && x < c.hi[0] + 1 && z > c.lo[2] - 1 && z < c.hi[2] + 1 && c.hi[1] < y + 0.5) low = Math.min(low, y - c.hi[1]);
     if (low < 3 || R.within([x, y - 1, z], 0.5)) return;

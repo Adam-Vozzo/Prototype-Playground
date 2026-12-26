@@ -9,8 +9,13 @@ import { c, k, onWall, type Coat, type Mason, type P, type ShapeKit } from './bi
 
 const RED = 0xc4503c,
   DAY = 0xf2cc8c,
+  /** What the day doesn't get to: the ceiling, and the undersides of the last flight. */
+  SHADE = 0x7c5c54,
   /** Painted wood: what frames, skirtings and newels are. */
   white: Coat = { tex: 'roving', tint: 0xf2e2c8, solid: 'wood', cell: 2 },
+  pale = white,
+  /** The same in the full sun by the top of the window, where white would be only glare. */
+  sunlit: Coat = { ...white, tint: 0x94807a },
   tread: Coat = { tex: 'plank', tint: 0xc0a48c, solid: 'wood', cell: 1.6 },
   RISE = 1.7,
   RUN = 2.8,
@@ -21,13 +26,15 @@ const PANE = { x: 1.6, half: 10.4, foot: 3.2, spring: 25.6 };
 /** Where the wall is paper, and how much of it has gone into the light by then. */
 const paper = (y: number, tint = 0xf6e6cc): Coat => {
   const t = Math.min(1, Math.max(0, (y - 17) / 18)) ** 1.3;
-  return { tex: 'paper', tint: blend(tint, DAY, t), glow: t * 1.5, solid: 'stone', cell: 1.25 };
+  // Past the head of the window it goes into the shade of the ceiling again.
+  const dim = Math.min(1, Math.max(0, (y - 27) / 11));
+  return { tex: 'paper', tint: blend(blend(tint, DAY, t), SHADE, dim * 0.75), glow: t * 1.1 * (1 - dim) + dim * 0.12, solid: 'stone', cell: 1.25 };
 };
 /**
  * One flight, with nothing between its treads but the day: thick boards on two bearers that run underneath, and the carpet over their noses.
  * Up along -z of the frame, front edge at z. What keeps one from putting a foot through is there all the same.
  */
-function flight(m: Mason, x: number, y: number, z: number, w: number, n: number, skip: number[] = []) {
+function flight(m: Mason, x: number, y: number, z: number, w: number, n: number, skip: number[] = [], white = pale) {
   const t = 0.62;
   for (let i = 0; i < n; i++) {
     if (skip.includes(i)) continue;
@@ -68,7 +75,7 @@ function runner(m: Mason, x: number, y: number, from: number, to: number, dx: nu
   else carpet(m, [[from, h, x], [to, h, x]], dx > 0 ? [0, 0, 1] : [0, 0, -1]);
 }
 /** A post at a turn of the stair, with a ball on it as big as a cart. */
-function newel(m: Mason, x: number, y0: number, y1: number, z: number, w = 1) {
+function newel(m: Mason, x: number, y0: number, y1: number, z: number, w = 1, white = pale) {
   c.turned(m, x, y0, z, ([[0, 0.72], [y1 - y0 - 3.4, 0.72], [y1 - y0 - 3.1, 0.92], [y1 - y0 - 2.8, 0.55], [y1 - y0 - 1.2, 0.68], [y1 - y0 - 0.3, 0.45], [y1 - y0, 0.8]] as [number, number][]).map(([y, q]): [number, number] => [y, q * w]), 10, { ...white, cell: 3 });
   c.turned(m, x, y1, z, Array.from({ length: 8 }, (_, i): [number, number] => [w * 1.05 * (1 - Math.cos((i / 7) * Math.PI)), w * 1.05 * Math.sin((i / 7) * Math.PI) + 0.03]), 14, white, { caps: false });
 }
@@ -108,15 +115,15 @@ export function stairwell(m: Mason, r: ShapeKit) {
   r.daylight();
   r.floor({ ...tread, tint: 0xb09890, uv: 5, cell: 1.1 });
   for (const s of ['n', 's', 'w'] as const) for (let y = 0; y < r.h; y++) r.wall(s, paper(y + 0.5), { from: y, to: y + 1, reveal: { ...white, cell: 1.5 } });
-  r.ceiling({ tex: 'plain', tint: DAY, glow: 1, solid: false, cell: 99 });
-  // Coved, so that there is no line where the wall ends and the light begins.
+  r.ceiling({ tex: 'plain', tint: SHADE, glow: 0.45, solid: false, cell: 99 });
+  // Coved, so that there is no line where the wall ends and the shade begins.
   for (const s of ['n', 's', 'e', 'w'] as const)
     onWall(r, m, s, (long) => {
-      m.box(0, 37.5, 0.12, long * 2, 0.26, 0.24, { tex: 'plain', tint: 0xe6bc80, glow: 0.9, solid: false, cell: 99 }, 'nb');
+      m.box(0, 37.5, 0.12, long * 2, 0.26, 0.24, { tex: 'plain', tint: 0xb48c70, glow: 0.4, solid: false, cell: 99 }, 'nb');
       const at = (i: number): [number, number] => [37.76 + Math.sin((i / 6) * 1.5708) * 1.66, 2.6 * (1 - Math.cos((i / 6) * 1.5708))];
       for (let i = 0; i < 6; i++) {
         const [[y0, z0], [y1, z1]] = [at(i), at(i + 1)];
-        m.quad([-long, y0, z0], [long, y0, z0], [long, y1, z1], [-long, y1, z1], { tex: 'plain', tint: blend(0xe4ba80, DAY, (i + 1) / 6), glow: 1, solid: false, cell: 99 });
+        m.quad([-long, y0, z0], [long, y0, z0], [long, y1, z1], [-long, y1, z1], { tex: 'plain', tint: blend(0xa07c68, SHADE, (i + 1) / 6), glow: 0.45, solid: false, cell: 99 });
       }
     });
 
@@ -182,7 +189,7 @@ export function stairwell(m: Mason, r: ShapeKit) {
   flight(m, -10.2, 0, 7, WIDE, 5);
   m.at(-7, 0, -10.2, -Math.PI / 2, () => flight(m, 0, 8.5, 0, WIDE, 5, [2]));
   m.at(10.2, 0, -7, Math.PI, () => flight(m, 0, 17, 0, WIDE, 5));
-  flight(m, 3.9, 25.5, 7, WIDE - 0.4, 5);
+  flight(m, 3.9, 25.5, 7, WIDE - 0.4, 5, [], sunlit);
   for (const [x, top, z, w] of [[-10.22, 8.5, -10.22, 6.44], [10.22, 17, -10.22, 6.44], [7.12, 25.5, 10.22, 12.64], [7.02, 34, -10.22, 12.84]]) {
     m.box(x, top - 0.62, z, w, 0.62, 6.44, { ...white, cell: 2 }, '', { ...tread, cell: 1.6 });
     m.box(x, top - 1.5, z, w - 0.3, 0.88, 6.1, { ...white, foot: 0.3, solid: false }, 't');
@@ -204,7 +211,7 @@ export function stairwell(m: Mason, r: ShapeKit) {
   c.tube(m, [[-11.3, 0.5, 11.3], [-10.2, 0.48, 11.3], [-9.1, 0.5, 11.3]], 0.48, { tex: 'rag', tint: RED, solid: 'cloth', cell: 99, glow: 0.12 }, { n: 12 });
   newel(m, -6.3, 0, 5.4, 8.1);
   newel(m, 7.75, 17, 21.6, -7.75, 0.8);
-  newel(m, 7.05, 25.5, 29.8, 7.7, 0.62);
+  newel(m, 7.05, 25.5, 29.8, 7.7, 0.62, sunlit);
   // Where a tread is gone somebody has laid a board, from the one below it on to the edge of the one above.
   c.beam(m, [-4, 11.95, -8.4], [2.1, 15.78, -8.6], 1.5, 0.24, { ...tread, tint: 0xd8b48c, cell: 1.5 });
 
