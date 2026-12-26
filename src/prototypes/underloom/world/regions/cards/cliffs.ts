@@ -1,9 +1,10 @@
 /** The library's outside shelf. The cards sag between bindings, and at the top
  * whole sheaves have slumped sideways. Only the last few leaves stand up. */
-import { drape, lie, tilted } from '../../kits/line';
+import { drape, lie, spline, tilted } from '../../kits/line';
 import { beam, chance, deco, iron, oak, pages, paper, shade, tau, type Coat, type Mason, type P } from './hall';
 
-const stock: Coat = { tex: 'rag', tint: 0xffebd2, solid: 'wood', cell: 3 };
+const PI = Math.PI;
+const stock: Coat = { tex: 'rag', tint: 0xf4f0ec, solid: 'wood', cell: 3 };
 const tape: Coat = { tex: 'felt', tint: 0x76636b, solid: false, cell: 4 };
 
 /** A bundle seen on edge. Its outline is shared by its layers, the top sheet
@@ -65,7 +66,7 @@ function leaf(m: Mason, x: number, z: number, w: number, h: number, yaw: number,
 }
 
 export function cliffs(m: Mason) {
-  const oat = 0xffe8c6, lilac = 0xd6bdba, pink = 0xf6c4a8;
+  const oat = 0xf2f0ea, lilac = 0xb4bede, pink = 0xdcd2dc;
   // In front of the closed north face. A notch for the marked card at the east end.
   ream(m, -21, -16.26, 10, 3.8, 46, -0.14, 3, lilac);
   ream(m, -12, -16.8, 8, 4, 33, 0.16, -2, oat);
@@ -355,4 +356,46 @@ export function binding(m: Mason, x: number, w: number, z0: number, z1: number, 
     const [px, py] = sail(u, 1);
     return v < 0.3 ? [px, py + 0.03, to[2] - 1.9 * (v / 0.25)] : [px, py - 3.4 * (v - 0.25) - 0.25 * Math.sin(u * 5), to[2] - 1.95 - 0.1 * Math.sin(u * 19)];
   }, floats, { wide: 3, high: 5 });
+}
+
+/**
+ * A card that has come down flat and never lain flat: it stands on two edges with its back up, high enough to walk under. Middle of the floor under
+ * it, how far apart its feet are, how high its back is and how deep it is; one looks through it along `yaw`. Lined, as cards are, on the side nobody reads.
+ */
+export function bowed(m: Mason, x: number, z: number, yaw: number, o: { span: number; high: number; deep: number; lining: Coat; card: Coat }) {
+  const n = 18,
+    thick = 0.17,
+    // Fuller on one side, as it fell.
+    at = (t: number, d: number, off: number): P => {
+      const a = PI * t,
+        lean = 0.16 * Math.sin(a) * o.span,
+        [cx, cy] = [-Math.cos(a) * (o.span / 2 + off) + lean, Math.max(0, Math.sin(a)) ** 0.74 * (o.high + off)];
+      return [cx, cy + (d > 0 ? 0.5 : -0.2) * Math.sin(a) ** 2, d * o.deep * 0.5 + 0.35 * Math.sin(a * 2)];
+    },
+    line = { solid: false, cell: 99, double: false } as const;
+  m.at(x, 0, z, yaw, () => {
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [i / n, (i + 1) / n],
+        round = 0.86 + 0.26 * Math.sin(PI * (a + b) / 2);
+      // Its face, on top; the lining, with a border, under it.
+      for (const [d0, d1] of [[-1, 0], [0, 1]]) m.quad(at(a, d1, thick), at(b, d1, thick), at(b, d0, thick), at(a, d0, thick), { ...o.card, double: false });
+      for (const [d0, d1, edge] of [[-1, -0.86, 1], [-0.86, 0, 0], [0, 0.86, 0], [0.86, 1, 1]])
+        m.quad(at(a, d0, 0), at(b, d0, 0), at(b, d1, 0), at(a, d1, 0), { ...(edge ? o.card : { ...o.lining, tint: shade(o.lining.tint as number, round) }), ...line });
+      // Its thickness, all the way round.
+      m.quad(at(a, 1, 0), at(b, 1, 0), at(b, 1, thick), at(a, 1, thick), { ...pages, glow: 0.5, ...line });
+      m.quad(at(b, -1, 0), at(a, -1, 0), at(a, -1, thick), at(b, -1, thick), { ...pages, glow: 0.5, ...line });
+    }
+  });
+}
+
+/** A strip of carpet laid along a line, on whatever floor there is at `y`. */
+export function runner(m: Mason, way: P[], w: number, coat: Coat, trim: Coat) {
+  const pts = spline(way, way.length * 6),
+    side = (i: number, s: number): P => {
+      const [a, b] = [pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]],
+        l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
+      return [pts[i][0] - ((b[2] - a[2]) / l) * s, pts[i][1], pts[i][2] + ((b[0] - a[0]) / l) * s];
+    };
+  for (let i = 0; i + 1 < pts.length; i++)
+    for (const [p, q, c] of [[-0.5, -0.41, trim], [-0.41, 0.41, coat], [0.41, 0.5, trim]] as const) m.quad(side(i, p * w), side(i, q * w), side(i + 1, q * w), side(i + 1, p * w), { ...c, solid: false, cell: 99 });
 }
