@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { air, calm } from '../../../look/air';
 import type { P3, Room } from '../../types';
-import { HOOKS, LEVEL, RX, RZ, hang } from './cables';
+import { HOOKS, LEVEL, OVER, RX, RZ, hang } from './cables';
 
 /** What one sees when it lets go: every cable with a thread of light on it, and the air as bright as noon. Gently, for whoever has asked for that. */
 export function bolt(r: Room) {
@@ -13,6 +13,8 @@ export function bolt(r: Room) {
   HOOKS.forEach((h, i) => i % 2 && line(hang(h).map(([x, y, z], k): P3 => [x + (k % 2 ? 0.16 : -0.16), y + 0.1 + (k % 2) * 0.22, z]), 0.05));
   line([[RX, LEVEL + 2.4, RZ], [RX + 0.4, LEVEL + 1.5, RZ + 0.3], [RX - 0.3, LEVEL + 0.8, RZ - 0.2], [RX + 0.2, LEVEL - 0.2, RZ + 0.1]], 0.09);
   line([[2, 7.4, -4], [6, 8.2, -1.6], [9.4, 8.95, 0.2], [12, 7.7, 1], [13.2, 3.6, 1.2], [13.6, 1.1, 1.3], [14.5, 2, 1.4]], 0.06);
+  // Over the rim and down, for whoever is standing at the door and wondering.
+  line(OVER.map(([x, y, z], k): P3 => [x + (k % 2 ? 0.2 : -0.2), y + 0.24, z]), 0.07);
   lit.visible = false;
   r.m.group.add(lit);
   const fog = new T.Color(),

@@ -6,8 +6,8 @@
  * 48 x 20 x 40. The slick begins at x -18 and is level with the doors there; from the middle it climbs to the south-east and to the landing.
  */
 import type { Shape } from '../../types';
-import { c, chance, d, deco, drained, portal, shade, steamMain, tap, tau, turned, type Coat, type P } from './cellar';
-import { hollow, limb, skin, smooth, type Dab } from './skin';
+import { c, chance, d, deco, drained, mix, portal, shade, steamMain, tap, tau, turned, type Coat, type P } from './cellar';
+import { beaten, hollow, limb, skin, smooth, type Dab } from './skin';
 import { blend } from './steam';
 
 /** The knob: where the light is. */
@@ -20,7 +20,7 @@ export const Y = (x: number, z: number) => 0.3 + 3.6 * k(9, 19.4, x) * k(-4, -10
 
 export const weld: Shape = (m, r) => {
   const low = drained(r),
-    metal: Coat = { tex: 'roving', solid: 'metal', cell: 99 },
+    metal: Coat = { tex: 'plain', solid: 'metal', cell: 99 },
     q = chance(m, 8, 8, 8, 8),
     /** Rings of light round the knob, as in the bottom of a pan. */
     sheen = (x: number, z: number) => {
@@ -36,12 +36,15 @@ export const weld: Shape = (m, r) => {
         // Under the lip it is still the dish.
         dish = y < LIP + 0.01;
       if (low) return dish ? [blend(0xa87420, 0xf0b840, 0.15 + 0.5 * s + y * 0.07), 0.85] : [blend(blend(0x4c9484, 0xa4dcc0, 0.2 + 0.5 * s + 0.3 * (1 - up)), 0xfffae0, near * 0.7), 0.85];
-      return [blend(blend(0x8c5806, 0xffc21c, 0.1 + 0.55 * s + 0.4 * (1 - up) + (dish ? 0.15 : 0)), 0xfff8a8, near * 0.8), 0.95];
+      return [blend(blend(0x84500a, 0xe8a81c, 0.12 + 0.3 * s + 0.25 * (1 - up) + (dish ? 0.18 : 0)), 0xfff0a0, near * 0.8), 0.9];
     },
+    /** Turned on a wheel: band by band, and across all of them two long wedges of light, no two bands quite agreeing where. */
     pan: Dab = ([x, y, z]) => {
-      const near = Math.exp(-far(x, z) / 9),
-        s = sheen(x, z);
-      return low ? [blend(blend(0xa87420, 0xf4bc48, 0.1 + 0.6 * s + y * 0.05), 0xfff0c0, near * 0.7), 0.85] : [blend(blend(0xa86a04, 0xffd428, 0.05 + 0.85 * s), 0xfffac0, near * 0.9), 0.95];
+      const l = far(x, z),
+        near = Math.exp(-l / 9),
+        a = Math.atan2(z - KZ, x - KX) + 0.16 * Math.sin(l * 2.9),
+        s = 0.3 + 0.16 * Math.sin(l * 5.1) + 0.6 * Math.max(0, Math.cos(2 * (a - 0.5))) ** 3;
+      return low ? [blend(blend(0xa87420, 0xf4bc48, 0.1 + 0.6 * s + y * 0.05), 0xfff0c0, near * 0.7), 0.85] : [blend(blend(0x9c6006, 0xf8c020, 0.05 + 0.85 * s), 0xfff4b0, near * 0.7), 0.9];
     };
   const plate: Coat = { ...metal, tint: low ? 0xa8a078 : 0xc89838, glow: 0.35, cell: 6 };
   for (const s of ['n', 's', 'e', 'w'] as const) r.wall(s, { ...plate, cell: 16 }, { reveal: plate });
@@ -49,25 +52,38 @@ export const weld: Shape = (m, r) => {
   r.ceiling({ ...plate, cell: 16 });
   /* The lid sits on the dish: the one leans out as it goes up and the other in, and where they meet there is a lip all the way round. */
   const crown = (x: number, z: number) => 15.4 - 3.6 * (far(x, z) / 27) ** 2,
-    scoured: [number, number, number] = [KX, KZ, 26],
     rows = hollow(m, r, metal, lid, {
       round: [9, 1.4, 14, 12],
-      each: 2.3,
-      ys: [0, 1.4, 3, 4.6, LIP],
+      each: 2.6,
+      ys: [0, 2.2, 4.4, LIP],
       off: (x, y, z) => (z < -11 ? 0.4 : x < -14 ? 1 : 2.6) * Math.max(0, 1 - y / LIP) ** 1.8,
       crown,
-      rings: 9,
+      rings: 7,
       bend: 0.42,
-      open: (x, z) => far(x, z) < KR + 1.4,
-      scoured,
+      open: (x, z) => far(x, z) < KR + 2.4,
+      beaten: 0.11,
     }),
     lip = rows.find((row) => Math.abs(row[0][1] - LIP) < 0.01)!,
     way = r.doors['dy-7'].at,
     gap = lip.findIndex((p) => p[0] > 22 && p[2] > way[2] + 2);
   limb(m, [...lip.slice(gap), ...lip.slice(0, gap).filter((p) => !(p[0] > 20.5 && Math.abs(p[2] - way[2]) < 2.2))].map(([x, y, z]): P => [x * 0.997, y, z * 0.997]), () => 0.26, { ...metal, solid: false }, () => [low ? 0xf4ffe0 : 0xfff29c, 0.95], { n: 6, fine: 1 });
+  // One seam, from the dish to the knob, where the sheet was joined: a strap over it, and a rivet to every blow.
+  const at = rows[0].reduce((best, p, i) => (Math.hypot(p[0] - 23, p[2] - 3) < Math.hypot(rows[0][best][0] - 23, rows[0][best][2] - 3) ? i : best), 0),
+    line = rows.filter((row) => far(row[at][0], row[at][2]) > KR + 1.2).map((row): P => {
+      const [x, y, z] = row[at],
+        l = far(x, z);
+      return [x - (x / l) * 0.1, y - 0.06, z - (z / l) * 0.1];
+    }),
+    strap = (o: number): P[] => line.map(([x, y, z]) => [x, y, z + o]);
+  skin(m, [0.52, 0.36, -0.36, -0.52].map((o, i) => strap(o).map(([x, y, z]): P => (i % 3 ? [x - 0.07, y - 0.05, z] : [x, y, z]))), { ...metal, solid: false, double: true }, ([x, , z]) => [blend(low ? 0x3c7c6c : 0x74440a, low ? 0xb8e4cc : 0xf0b838, Math.exp(-Math.max(0, far(x, z) - KR) / 9)), 0.9]);
+  for (let i = 1; i < line.length; i++) for (const t of [0, 0.5]) for (const o of [-0.22, 0.22]) {
+    const [p, q] = [line[i - 1], line[i]],
+      [x, y, z] = [0, 1, 2].map((k) => p[k] + (q[k] - p[k]) * t);
+    m.bar([x, y, z + o], [x - 0.16, y - 0.12, z + o], 0.085, deco({ tint: low ? 0xe0f4dc : 0xffd870, glow: 0.8 }), 5, 0.05);
+  }
   // The day comes in all round the knob, and nowhere else.
   const H = 15;
-  turned(m, KX, H - 0.9, KZ, [[0, KR + 0.1], [0.12, KR + 0.5], [0.5, KR + 1.6], [0.95, KR + 3.6]], 32, { ...metal, tint: low ? 0xc4dcc0 : 0xffd84c, glow: 0.85 }, { caps: false });
+  turned(m, KX, H - 0.9, KZ, [[0, KR + 0.1], [0.12, KR + 0.5], [0.5, KR + 1.6], [0.95, KR + 3.6], [1.1, KR + 5]], 32, { ...metal, tint: low ? 0xc4dcc0 : 0xffd84c, glow: 0.85 }, { caps: false });
   turned(m, KX, H - 0.9, KZ, [[0, KR + 0.1], [1.05, KR + 0.1]], 32, { ...metal, solid: false, tint: low ? 0xf4ffe8 : 0xfff2a8, glow: 0.95 }, { inner: true, caps: false });
   turned(m, KX, H + 0.1, KZ, [[0, KR + 0.1], [1.6, KR + 1.2]], 28, { tint: low ? 0xfff4dc : 0xfff2b8, glow: 1, solid: false }, { inner: true, caps: false });
   m.poly(Array.from({ length: 24 }, (_, i): P => [KX - Math.sin((i / 24) * tau) * (KR + 1.2), H + 1.7, KZ + Math.cos((i / 24) * tau) * (KR + 1.2)]).reverse(), { tint: low ? 0xfffaea : 0xfffbd4, glow: 1, solid: 'metal', cell: 99, double: true });
@@ -89,7 +105,7 @@ export const weld: Shape = (m, r) => {
     const l = t === 1 ? rim(a) : t < 1 && t > 0.9 ? (rim(a) + 17) / 2 : t,
       [x, z] = [Math.sin(a) * l, Math.cos(a) * l];
     return [x, Y(x, z), z];
-  })), slick, pan, { closed: true, round: scoured });
+  })), slick, pan, { closed: true, bands: true });
   // The dry side: boards worn hollow, and the lip of the dish in front of them.
   const boards: Coat = { tex: 'plank', tint: low ? 0xb8a888 : 0xd8a868, solid: 'wood', cell: 4, glow: 0.35 };
   r.floor(boards);
@@ -98,7 +114,12 @@ export const weld: Shape = (m, r) => {
   /* For whoever would rather walk: five upturned pans along the edge, each a step above the last. */
   const cup = (x: number, y: number, z: number, R: number, i: number) => {
     const tint = low ? [0x7cc0a8, 0xe0b04c, 0x64ac98][i % 3] : [0xe8a83c, 0xffc850, 0xd89430][i % 3];
-    turned(m, x, 0, z, [[0, R * 1.18], [0.24, R * 1.2], [0.3, R * 1.1], [y - 0.5, R * 0.98], [y - 0.12, R * 0.9], [y, R * 0.8]], 18, { ...metal, tint, glow: 0.5 }, { cap: { ...metal, tint: shade(tint, 1.25), glow: 0.6 }, caps: 'top' });
+    // A rolled lip on the floor, blows of the hammer up the side, and a bottom with the maker's ring in it.
+    turned(m, x, 0, z, [[0, R * 1.18], [0.12, R * 1.24], [0.26, R * 1.2], [0.3, R * 1.1]], 14, { ...metal, tint: shade(tint, 1.2), glow: 0.6 }, { caps: false });
+    const n = Math.round(R * 6),
+      up = y > 1 ? [0.3, 0.3 + (y - 0.8) * 0.5, y - 0.5, y - 0.12] : [0.3, y - 0.1];
+    beaten(m, [...up.map((h, j) => [h, mix(R * 1.1, R * 0.92, j / (up.length - 1))]), [y, R * 0.8]].map(([h, k]) => Array.from({ length: n }, (_, q): P => [x + Math.sin((q / n) * tau) * k, h, z + Math.cos((q / n) * tau) * k])), { ...metal }, ([, h]) => [shade(tint, 0.66 + 0.3 * (h / y)), 0.7], { deep: 0.09 });
+    m.poly(Array.from({ length: n }, (_, q): P => [x + Math.sin((q / n) * tau) * R * 0.8, y, z + Math.cos((q / n) * tau) * R * 0.8]), { ...metal, tint, glow: 0.65 });
     turned(m, x, y, z, [[0.004, R * 0.5], [0.016, R * 0.46]], 16, deco({ ...metal, tint: shade(tint, 0.8), glow: 0.5 }), { caps: false });
   };
   for (const [i, [x, z, R, h]] of ([[-15, -16.6, 2.05, 1.4], [-9.6, -16.8, 1.95, 2], [-3.8, -16.8, 1.95, 2.6], [2.2, -16.9, 1.95, 3.2], [8.2, -16.9, 2, 3.8]] as const).entries()) cup(x, h, z, R, i);
@@ -106,6 +127,11 @@ export const weld: Shape = (m, r) => {
   cup(-18.9, 0.7, -16.2, 1.3, 4);
   const tray = low ? 0xb0b490 : 0xffd060;
   m.box(20.6, 0, -15.7, 5.6, 4, 4.6, { ...metal, tint: shade(tray, 0.8), glow: 0.5, cell: 4 }, 'b', { ...metal, tint: tray, glow: 0.6, cell: 4 });
+  // Beaten too: a border, and in it three rows of blows.
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+    const [x, z] = [18.3 + i * 1.28, -17.55 + j * 1.28];
+    m.quad([x, 4.006, z + 1.2], [x + 1.2, 4.006, z + 1.2], [x + 1.2, 4.006, z], [x, 4.006, z], deco({ tint: shade(tray, 0.8 + ((i * 7 + j * 5) % 5) * 0.035), glow: 0.6 }));
+  }
   // And one more to the landing, that the running jump over the slide never needed.
   limb(m, [[17.92, 3.98, -17.9], [17.92, 3.98, -15.7], [17.92, 3.98, -13.5]], () => 0.16, metal, () => [low ? 0xc8d0b0 : 0xffec9c, 0.7], { n: 6, caps: 'ab' });
 
@@ -113,6 +139,7 @@ export const weld: Shape = (m, r) => {
   const spoon = low ? 0x80c4ac : 0xf4b840;
   turned(m, 19, 7, 6, [[0, 0.4], [0.24, 1.7], [0.8, 2.5], [1.6, 2.8]], 20, { ...metal, tint: spoon, glow: 0.55 }, { cap: { ...metal, tint: low ? 0xc8b478 : 0xffd250, glow: 0.7 }, caps: 'top' });
   turned(m, 19, 8.6, 6, [[0, 2.8], [0.1, 2.86], [0.1, 2.6], [0.012, 2.56]], 20, { ...metal, tint: shade(spoon, 1.2), glow: 0.6 }, { caps: false });
+  turned(m, 19, 8.6, 6, [[0.006, 2.1], [0.02, 2.02]], 20, deco({ tint: shade(spoon, 1.15), glow: 0.7 }), { caps: false });
   limb(m, [[16.4, 8.5, 6], [14.6, 9.2, 5.6], [12.6, 11.4, 4.6], [10.4, 12.8, 3.6], [9.2, 15.2, 3]], (t) => 0.3 - 0.12 * t, metal, () => [spoon, 0.55], { n: 7, fine: 2 });
   for (const s of [-1, 1]) m.bar([19, 8.68, 6 + s * 2.7], [19, 13.4, 6 + s * 2.4], 0.05, deco({ tex: 'iron', tint: 0x8a7a58, glow: 0.2 }), 4);
   r.mark('soap', 19.8, 8.6, 6);
