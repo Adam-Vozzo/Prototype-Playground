@@ -147,48 +147,29 @@ export function waxWork(m: Mason, r: ShapeKit) {
   c.clutter(m, -6, 0, 16.4, 3, ['bucket', 'reel', 'bucket'], { n: 3 });
   void r;
 }
-/** What comes down with the water is raked out before the wheel, and laid by in case. */
-export function sluiceWork(m: Mason, r: ShapeKit, quay: number) {
-  tools(m, 7, quay, 15.35, Math.PI, ['rake', 'hook', 'rake', 'hook', 'rake'], 4);
-  const q = chance(m, 5, 5, 5, 5);
-  // Laid by: boots, none of them pairs, and over them on the rail what was worth wringing out.
-  m.at(13.6, quay, 14.9, Math.PI, () => {
-    bench(m, 0, 0, 0.5, 0, 5);
-    for (let i = 0; i < 7; i++) m.at(-2.1 + i * 0.7, 0.52, 0.5, (q() - 0.5) * 1.2, () => {
-      const tint = [0x6a5446, 0x5f7d9c, 0x8c4a3c, 0x4e4a46, 0xa08c4e, 0x6a5446, 0x5f7d9c][i],
-        s = 0.8 + q() * 0.5;
-      m.box(0, 0, 0.06 * s, 0.15 * s, 0.13 * s, 0.34 * s, deco({ tint }), 'b');
-      m.box(0, 0.12 * s, -0.04 * s, 0.14 * s, 0.28 * s, 0.16 * s, deco({ tint: shade(tint, 0.85) }), 'b');
-    });
-    for (const x of [-3.2, 3.2]) m.box(x, 0, 0, 0.14, 2.6, 0.14, plank, 'b');
-    m.bar([-3.4, 2.55, 0], [3.4, 2.55, 0], 0.05, pole, 5);
-    for (let i = 0; i < 5; i++) {
-      const x = -2.4 + i * 1.2,
-        h = 0.9 + q() * 0.6;
-      m.quad([x - 0.4, 2.55 - h, 0.06], [x + 0.4, 2.55 - h, 0.06], [x + 0.42, 2.55, 0.05], [x - 0.42, 2.55, 0.05], deco({ tint: [0x52789e, 0xb0503e, 0x7c6a80, 0xbca04e, 0x52789e][i], double: true }));
-    }
-  });
-  // Bollards along the edge, one with a rope still made fast, and nothing on the other end.
-  for (const z of [-9.4, 10.6]) turned(m, 5.2, quay, z, [[0, 0.3], [0.5, 0.22], [0.62, 0.36], [0.78, 0.34]], 10, { ...iron, cell: 1.4 });
-  tube(m, [[5.2, quay + 0.4, 10.6], [4.4, quay + 0.12, 10.9], [3.8, quay - 0.2, 11.1], [3.5, 5, 11.2], [3.4, 1, 11.4]], 0.045, deco({ tex: 'iron', tint: 0xa08c6c }), { n: 5 });
-  c.clutter(m, 19.4, quay, 13.8, 3, ['bucket', 'reel', 'bucket'], { n: 3 });
-  void r;
-}
 /** The Red Room: everything hangs high or stands by the walls, because of what goes on in the middle. */
-export function redWork(m: Mason, r: ShapeKit) {
+export function redWork(m: Mason, r: ShapeKit, vault: (x: number, z: number) => number) {
   const low = drained(r);
-  for (const [x, z, long, w] of [[-10, -4, 6.4, 3], [-10, 6, 5.4, 2.4], [6, -6, 5.8, 3], [6, 7, 7, 2.4], [-2, 13, 6, 3.4], [-2, -13, 5.2, 2.8]] as const) d.bolt(m, x, 16.4, z, w, long, { dye: 'red', yaw: x === -2 ? 0 : Math.PI / 2, tint: low ? 0xd8c8b8 : shade(d.dyes.red.cloth, 0.8 + (long % 1) * 0.4), wet: true, back: long * 0.7 });
+  for (const [x, z, long, w] of [[-10, -4, 6.4, 3], [-10, 6, 5.4, 2.4], [6, -6, 5.8, 3], [6, 7, 7, 2.4], [-2, 13, 6, 3.4], [-2, -13, 5.2, 2.8]] as const) {
+    const along = x === -2;
+    d.bolt(m, x, 16.4, z, w, long, { dye: 'red', yaw: along ? 0 : Math.PI / 2, tint: low ? 0xe4dccf : shade(0x4c1a20, 0.8 + (long % 1) * 0.4), wet: true, back: long * 0.7 });
+    // Every pole on two irons out of the vault.
+    for (const s of [-1, 1]) {
+      const [a, e] = along ? [x + s * (w / 2 + 0.3), z] : [x, z + s * (w / 2 + 0.3)];
+      if (vault(a, e) > 16.6) m.bar([a, 16.4, e], [a, vault(a, e) + 0.1, e], 0.05, iron, 5);
+    }
+  }
   // Aprons on pegs, one for each of the prentices she used to have, and one peg lower than the rest.
   along(m, r, 'e', () => {
     for (let i = 0; i < 9; i++) {
       const x = -8 + i * 1.6,
         y = i === 8 ? 1.5 : 2.3;
       m.bar([x, y, 0], [x, y + 0.08, 0.2], 0.03, pole, 5);
-      if (i !== 8) m.quad([x - 0.36, y - 1.3, 0.14], [x + 0.36, y - 1.3, 0.14], [x + 0.2, y, 0.12], [x - 0.2, y, 0.12], deco({ tint: shade(0x8c4038, 0.8 + (i % 3) * 0.16), double: true }));
+      if (i !== 8) m.quad([x - 0.36, y - 1.3, 0.14], [x + 0.36, y - 1.3, 0.14], [x + 0.2, y, 0.12], [x - 0.2, y, 0.12], deco({ tint: shade(low ? 0xd4ccc0 : 0x3c161a, 0.8 + (i % 3) * 0.16), double: true }));
     }
   });
   tools(m, -10, 0, 21.35, Math.PI, ['ladle', 'ladle', 'broom', 'ladle', 'broom'], 4);
-  bench(m, 3, 0, 20.2, 0, 4, 0x8a5a4c);
+  bench(m, 3, 0, 20.2, 0, 4, low ? 0x8c8680 : 0x5a3a38);
   d.jars(m, r, 12, 0, 21, 4, { yaw: Math.PI, rows: 3, dyes: ['red'] });
   c.clutter(m, 19.8, 0, 16, -1.57, ['bucket', 'reel', 'bucket'], { n: 4 });
 }

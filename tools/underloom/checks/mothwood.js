@@ -209,8 +209,8 @@ const run = async (room, from, points, knows = '') => (await start(room, from, k
 const hem = [[9.5, 13.9, -1], [4, 12.4, -7.6], [-3.6, 9.8, -8.8], [-7.6, 7.4, -3.6], [-3.4, 5, 0.6], [3.6, 2.8, 4], [2.6, 1.2, 9.6], [-6, 0.1, 10.6], 'mo-1'],
   high = [[27, 26, -12.4], [24, 26, -15.4], [13.6, 24.6, -15.4], [4, 23.4, -15.4], [-1, 22.8, -15.5], [-10, 21.6, -15.4], [-14.6, 21, -15.5], [-25, 20, -15.4], [-31, 20, -15.4], 'mo-2'],
   valley = [[27, 26, -12.4], [20.5, 24.4, -5], [24, 21.6, 5], [15, 18.4, 11.4], [4.4, 15, 8.6], [5, 12.2, -0.6], [-5, 9, -1.4], [-9, 6, 8.6], [-18, 3, 10], [-24.5, 1.3, 4.6]],
-  beds = [[15, 8, 3.6], [10.6, 6.6, 9.6], [3, 4, 13.4], [-6, 1.2, 11], [-8.4, 0.1, 4], [-3.7, 0, -2]],
-  cases = [[12, 24, 9.2], [5, 21.8, 12.4], [-6, 18.8, 11.6], [-12.4, 15.8, 6], [-9, 12.6, 0], [-3, 12, 0.6], [-1.4, 12, -5.2]];
+  beds = [[19, 7.7, 3.3], [14.6, 6.3, 5.4], [10, 5, 9.8], [3, 3.2, 13], [-6, 1, 11], [-8.4, 0.1, 4], [-3.7, 0, -2]],
+  cases = [[15.6, 23.6, 9.7], [11, 22.2, 12], [4, 20, 12.8], [-5, 17.6, 11.8], [-11.6, 15, 6.4], [-9, 12.6, 0], [-3, 12, 0.6], [-1.4, 12, -5.2]];
 const scales = async (knows) => {
   for (const [room, foot, yaw, most] of [
     ['firstfold', [9, 20, 13.4], 0, 25],
@@ -256,12 +256,14 @@ const parts = {
   back: () => run('firstfold', 'mo-3', [...[...valley].reverse(), 'mo-1']),
   gullyway: () => run('firstfold', 'mo-3', [[-24, 1.2, 3], [-17, 1, -5], [-9, 0.3, -11.6], 'mo-10']),
   thread: () => run('firstfold', [-26, 3, -8], [[-27.4, 20.4, -12.9, 'climb'], [-27.4, 20, -15.6]]),
-  market: async () => (await run('garden', 'mo-3', [...beds, [-3.7, 0, -11], 'mo-4'])) && (await go([[0.2, 8, 11.6], [-7, 6.4, 8.6], [-12, 4, 3], [-10, 1.6, -3], [-4, 0.2, -4.4], [2, 0, -2]])),
+  market: async () => (await run('garden', 'mo-3', [...beds, [-3.7, 0, -11], 'mo-4'])) && (await go([[0.2, 8, 11.6], [-6.4, 6.2, 9.4], [-11.2, 4, 7], [-10.8, 2.2, 3.4], [-6.6, 0.4, 0.4], [-2.6, 0, -2.6], [2, 0, -2]])),
   cases: async () => (await run('garden', 'mo-3', [...beds, [-3.7, 0, -11], [-12, 0, -12.6], 'mo-5'])) && (await go(cases)),
   casesback: () => run('casemakers', [0, 12, 0], [...[...cases].reverse(), 'mo-5']),
   gully: () => run('gully', 'mo-10', [[0.3, 20, 26.6], [6.6, 18, 19], [2.4, 16, 10], [-4.6, 14.4, 2], [-8.4, 14, -4.6], 'mo-11']),
   bottom: () => run('gully', 'mo-10', [[0.3, 20, 26.6], [6.6, 18, 19], [2.4, 16, 10], [-4.6, 14.4, 2], [2.6, 11.4, -5], [8.6, 8, -11.4], [1, 4.6, -16.4], [-7.6, 1.8, -20.4], [-7, 0.2, -26.4]]),
   async cup() {
+    // Farthing only goes shopping once somebody has come into the town.
+    g.done('#arrived');
     if (!(await start('farthing', 'mo-11'))) return;
     if (!(await go([[6, 0, 2], [0.4, 0, 1.6]]))) return;
     for (let i = 0; i < 12 && !p.has('#farthing'); i++) {
@@ -304,14 +306,14 @@ const parts = {
   // To the Larder: up between the two sheets, off the top, down past the gallery and up through the hole in its floor.
   async larder() {
     if (!(await run('hall', [-15.2, 14.2, -14], [up([-13.7, 14.2, -19], Math.PI / 2, [-11.8, 28.4, -19])], 'ladder+bias'))) return;
-    const hole = w.here.p(-11.9, 22, -26);
+    const hole = w.here.p(-11.9, 22, -24.5);
     let thrown = false;
     for (let t = 0; t < 9 && !(thrown && p.grounded); t += 1 / 30) {
       g.rigging.yaw = Math.atan2(hole.x - p.pos.x, hole.z - p.pos.z);
       const far = Math.hypot(hole.x - p.pos.x, hole.z - p.pos.z);
       g.input.virtual.y = !thrown ? Math.min(1, far) : p.pos.y > hole.y + 0.3 ? 1 : 0;
       if (thrown && p.pos.y > hole.y + 0.3) g.rigging.yaw = Math.PI / 2;
-      if (!thrown && p.pos.y < hole.y - 7 && !p.grounded) {
+      if (!thrown && p.pos.y < hole.y - 5 && !p.grounded) {
         g.input.virtual.y = 0;
         await frame();
         hold('jump');
@@ -360,8 +362,8 @@ const parts = {
   hall: () => run('hall', 'mo-8', [[8.3, 0, -20], [2, 0, -8], [1, 0, 10], [8, 0, 12.3], 'mo-9']),
   tinea: () => run('tinea', 'mo-9', [[-18.6, 17.8, -9.4], [-15, 15, -17], [-4, 11, -20], [7, 7, -19.6], [16.6, 3, -16], [17, 0.6, -8.4], [12, 0, -3]]),
   tineaback: () => run('tinea', [12, 0, -3], [[17, 0.6, -8.4], [16.6, 3, -16], [7, 7, -19.6], [-4, 11, -20], [-15, 15, -17], [-18.6, 17.8, -9.4], 'mo-9']),
-  hole: async () => (await run('hole', 'mo-15', [[-9, 13.8, -5.2], [-9.4, 11.4, 3], [-3, 8.4, 7.6], [4.4, 5.4, 6.4], [6, 3, 0.4], [3.6, 0.6, -5.4], [2.3, 0, -10], () => use(), 'mo-17'])),
-  moon: async () => (await run('moonroom', 'mo-7', [[-9, 0, -5], [0, 0, 1], [9, 0, 9], [16, 0, 11.3], () => use(), 'mo-13'])) && (await go([[-7.6, 10, -4], [-4, 0, -2.7, 'drop'], [0, 0, 4]])),
+  hole: async () => (await run('hole', 'mo-15', [[-9, 13.8, -5.2], [-9.4, 11.4, 3], [-3, 8.4, 7.6], [4.4, 5.4, 6.4], [6, 3, 0.4], [3.6, 0.6, -5.4], [2.3, 0, -10], 'mo-17'])),
+  moon: async () => (await run('moonroom', 'mo-7', [[-9, 0, -5], [0, 0, 1], [9, 0, 9], [16, 0, 11.3], 'mo-13'])) && (await go([[-7.6, 10, -4], [-5.2, 0.2, -2.7, 'drop'], [0, 0, 4]])),
   async sit() {
     if (!(await start('tinea', [6.4, 0, 6.4]))) return;
     for (const e of g.things.all.filter((o) => o.kind === 'snuffer')) e.interact.use(g);

@@ -283,7 +283,7 @@ export function grubCase(m: Mason, r: Kit | null, x: number, y: number, z: numbe
         q = R * (0.5 + 0.55 * Math.sin(Math.min(1, t * 1.25 + 0.12) * Math.PI * 0.62)) + 0.01,
         s = (0.06 + c() * 0.09) * Math.sqrt(long);
       m.at(p[0] + Math.sin(a) * q, p[1], p[2] + Math.cos(a) * q, a, () =>
-        i % 3 ? tilted(m, 0, 0, 0, 0, Math.PI / 2, 0, () => turned(m, 0, 0, 0, [[0, s], [s * 0.3, s * 0.9]], 7, deco({ tex: 'buttonhorn', uv: 0.6, tint: pick(c, [0xcabfa6, 0x9c7f64, 0x8f9aa8, 0xb98a7c]) }))) : m.bar([0, -s, 0.02], [s * 0.5, s * 1.6, 0.03], s * 0.24, deco({ tex: 'bone', uv: 0.6, tint: 0xd8d0bc }), 4),
+        i % 3 ? tilted(m, 0, 0, 0, 0, Math.PI / 2, 0, () => turned(m, 0, 0, 0, [[0, s], [s * 0.3, s * 0.9]], 6, deco({ tex: 'buttonhorn', uv: 0.6, tint: pick(c, [0xcabfa6, 0x9c7f64, 0x8f9aa8, 0xb98a7c]) }))) : m.bar([0, -s, 0.02], [s * 0.5, s * 1.6, 0.03], s * 0.24, deco({ tex: 'bone', uv: 0.6, tint: 0xd8d0bc }), 4),
       );
     }
   });

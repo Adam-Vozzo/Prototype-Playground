@@ -226,48 +226,78 @@ export function queue(r: Room) {
 }
 const mat = new T.Matrix4();
 
-/** Two hundred Snips asleep on a line: folded, all facing south. A noise wakes the ones near it, and they sort themselves out again. */
+/**
+ * Two hundred Snips asleep on a line: folded, all facing south. A noise wakes the ones near it, each of those wakes its neighbours, and so it runs along the
+ * line and is a noise of its own, which whoever is awake in here hears as well; the second time soon after the first it wakes even the
+ * Shears, if it is within eight metres of her: she sleeps deeply and has a floor under her ears. After a while they sort themselves out again. Of footsteps they
+ * only mind those right under them, and not slow ones.
+ */
 export function sleepers(r: Room, lines: V3[]) {
   const { game } = r,
     all = many(r, lines.length, () => {
-      const c = deco({ tex: 'iron', tint: 0xb9b2a8 }),
-        c2 = deco({ tint: 0x6e2c2a });
+      const c = deco({ tex: 'iron', tint: 0xe4dccc }),
+        c2 = deco({ tint: 0xe09a48, glow: 0.35 });
       // Two blades shut together, handles over the line: thirty-odd triangles.
       for (const s of [-1, 1]) {
         beam(r.m, [s * 0.03, -0.12, 0], [s * 0.02, -0.74, 0.04], 0.09, 0.03, c);
         beam(r.m, [s * 0.05, -0.12, 0], [s * 0.1, 0.06, 0], 0.05, 0.05, c2);
       }
     }),
-    state = lines.map((p, i) => ({ at: p, up: 0, away: 0, swing: (i * 2.4) % tau, side: new T.Vector3() }));
-  let restless = 0;
+    state = lines.map((p, i) => ({ at: p, up: 0, away: 0, swing: (i * 2.4) % tau, side: new T.Vector3(), tell: 0, far: 0 }));
+  let restless = 0,
+    hush = 0,
+    upset = 0;
   const pose = (i: number) => {
     const s = state[i],
       t = game.time;
-    v.copy(s.at).addScaledVector(s.side, s.up * 5);
-    v.y += s.up * (3 + Math.sin(t * 5 + i) * 0.6);
+    // Out first and then up, and round and round over the head of whoever it was.
+    const round = t * 2.2 + i * 1.7,
+      wide = s.up * (1.4 + (i % 5) * 0.35);
+    v.copy(s.at).addScaledVector(s.side, s.up);
+    v.x += Math.sin(round) * wide;
+    v.z += Math.cos(round) * wide;
+    v.y += s.up * s.up * (0.9 + (i % 7) * 0.3 + Math.sin(t * 5 + i) * 0.4);
     const sway = Math.sin(t * 1.1 + s.swing) * 0.06 + s.up * Math.sin(t * 19 + i) * 0.7;
     turn.setFromEuler(e.set(sway, s.up * (t * 2 + i), sway * 0.4));
     all.put(i, mat.compose(v, turn, scale.setScalar(1)));
   };
   state.forEach((_, i) => pose(i));
-  const wake = (at: V3, reach: number) => {
-    let some = 0;
+  /** `far`: how many times over it is still passed on. */
+  const wake = (at: V3, reach: number, far = 4) => {
+    let some = 0,
+      fresh = 0;
+    const amid = new T.Vector3();
     state.forEach((s) => {
       if (s.at.distanceTo(at) > reach) return;
       some++;
+      if (s.away <= 0) {
+        fresh++;
+        amid.add(s.at);
+        s.tell = 0.1 + r.rand() * 0.12;
+        s.far = far - 1;
+        s.side.set(r.rand() - 0.5, 0, r.rand() - 0.5).multiplyScalar(2);
+      }
       s.away = Math.max(s.away, 5 + r.rand() * 5);
-      s.side.set(r.rand() - 0.5, 0, r.rand() - 0.5).multiplyScalar(2);
     });
-    if (some) game.sound.play('snips.alert', at, { gain: Math.min(1, some / 20) });
+    if (fresh) game.sound.play('snips.alert', at, { gain: Math.min(1, 0.15 + fresh / 14) });
+    if (fresh > 2 && hush <= 0) {
+      hush = 2.5;
+      game.bus.emit('noise', { at: amid.divideScalar(fresh), radius: upset > 0 ? 60 : 9, source: null, kind: 'flutter' });
+      upset = 25;
+    }
     return some;
   };
-  const off = game.bus.on('noise', (e) => void (r.box.containsPoint(e.at) && wake(e.at, Math.min(9, (e.radius ?? 5) * 0.7))));
+  // They are used to one another.
+  const off = game.bus.on('noise', (e) => void (e.kind !== 'flutter' && e.source?.kind !== 'snips' && r.box.containsPoint(e.at) && wake(e.at, Math.min(9, (e.radius ?? 5) * (e.kind === 'step' ? 0.3 : 0.7)))));
   r.off(off);
   let k = 0;
   r.every((dt) => {
     let moving = 0;
+    hush -= dt;
+    upset -= dt;
     state.forEach((s, i) => {
       s.away -= dt;
+      if (s.tell > 0 && (s.tell -= dt) <= 0 && s.far > 0) wake(s.at, 1.7, s.far);
       const want = s.away > 0 ? 1 : 0;
       if (s.up === 0 && !want) return;
       s.up += (want - s.up) * Math.min(1, dt * (want ? 3 : 1.4));

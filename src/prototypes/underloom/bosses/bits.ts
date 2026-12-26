@@ -2,7 +2,7 @@
 import * as T from 'three';
 import type { Coat, Mason, P } from '../areas/mason';
 import type { Joint } from '../fauna/rigs/kit';
-import type { Entity, V3 } from '../game/types';
+import type { Entity, Game, V3 } from '../game/types';
 import { clamp } from './fight';
 
 const a = new T.Vector3(),
@@ -266,4 +266,11 @@ export function put(o: T.Object3D, at: V3, yaw: number, side: number, up: number
 export function point(o: T.Object3D, from: V3, to: V3) {
   o.position.copy(from);
   o.quaternion.setFromUnitVectors(AHEAD, c.copy(to).sub(from).normalize());
+}
+
+/** What talks in a fight is only a place in the air: for the likeness beside the words, show what stands there. */
+export function likeness(game: Game, who: () => Entity | null | undefined, parts: { node: T.Object3D }[]) {
+  return game.bus.on('talk', ({ who: e, open }) => {
+    if (e === who()) for (const part of parts) part.node.traverse((o) => (open ? o.layers.enable(3) : o.layers.disable(3)));
+  });
 }

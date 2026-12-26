@@ -1,8 +1,8 @@
-/** The warm end: the boiler, the shaft its breath goes up, the room behind it, and what heat has done to the wax. The Red Room is under the red vat. */
+/** The warm end: the boiler, the shaft its breath goes up, the room behind it, and what heat has done to the wax. The Red Room, under the red vat, is in red.ts. */
 import type { Shape } from '../../types';
-import { boilerWork, liftWork, redWork, waxWork } from './work';
+import { boilerWork, liftWork, waxWork } from './work';
 import { prenticeDress } from './dress';
-import { brick, c, d, deco, dry, eye, flight, floor, piers, portal, roof, shelf, shell, slab, steamMain, tap, type Coat, type P } from './cellar';
+import { brick, c, d, deco, dry, eye, flight, floor, piers, portal, roof, shelf, shell, slab, steamMain, tap, type Coat } from './cellar';
 
 const iron: Coat = { ...d.iron, tint: 0x7a7470, cell: 3 },
   deck = { coat: iron, top: { tex: 'grate', tint: 0x6e6660, solid: 'metal', cell: 3 } as Coat, thick: 0.24 };
@@ -138,30 +138,4 @@ const waxworks: Shape = (m, r) => {
   waxWork(m, r);
 };
 
-/* ---------- The Red Room ---------- */
-const redroom: Shape = (m, r) => {
-  shell(m, r, { spring: 15.4, wall: { ...d.wall, tint: 0x9c7468, cell: 3 }, floor: { ...floor, tint: 0x97766c } });
-  roof(m, r, 15.4, { tint: 0x8c6257 });
-  piers(m, r, 15.4, () => 0, { stain: 'red', high: 3 });
-  // In at the top, and down along two walls to a floor with nothing on it.
-  shelf(m, [-19.8, 18, 2], [-19.8, 18, -4], 3.2, { hold: 'l', rail: 'r' });
-  flight(m, [-19.8, 12, -15.4], [-19.8, 18, -4], 3.2, { rail: 'l' });
-  shelf(m, [-19.8, 12, -15.4], [-19.8, 12, -21.4], 3.2, { rail: '' });
-  shelf(m, [-18.2, 12, -19.8], [-4.4, 12, -19.8], 3.2, { hold: 'l', rail: 'r' });
-  flight(m, [17.4, 0, -19.8], [-4.4, 12, -19.8], 3.2, { rail: 'l' });
-  steamMain(m, r);
-  portal(m, r, 'dy-13');
-  portal(m, r, 'dy-16');
-  portal(m, r, 'dy-17', { dye: 'red' });
-  r.mark('murrey', -2, 0, 0, Math.PI);
-  r.mark('temper', -2, 0.05, 6);
-  m.lamp(-2, 7, 0, 0xff7a4c, 26, 1.6);
-  for (const [x, z] of [[-16, 14], [14, 14], [14, -10], [-16, -10]] as const) {
-    const at: P = [x, 0, z];
-    d.floorGrate(m, r, ...at, 3.4, 3.4, { power: 1.1 });
-    r.mark('grate', ...at);
-  }
-  redWork(m, r);
-};
-
-export default { prentice, steamlift, boiler, waxworks, redroom };
+export default { prentice, steamlift, boiler, waxworks };

@@ -3,7 +3,7 @@
  * and what light there is comes up from the crop and from the water between the rows; one walks down over the knee, where it has been patched.
  */
 import type { Shape } from '../../types';
-import { blend, drapes, eaten, gather, once, outside, steps, stitching, WOOL, type Hole } from './coats';
+import { blend, drapes, eaten, gather, laid, once, outside, steps, stitching, WOOL, type Hole } from './coats';
 import { deco, draped, hung, k, land, mix, outdoors, post, red, smooth, swell, track, tube, type Coat, type P } from './wood';
 
 const RIB = 3.6,
@@ -16,7 +16,7 @@ const KNEE = { x: 9.4, z: 6.6, half: 4.6, turn: 0.3 };
 
 export const garden: Shape = (m, r) => {
   outdoors(r);
-  const down = track([[22.4, 8, 3.3], [15, 8, 3.6], [10.6, 6.6, 9.6], [3, 4, 13.4], [-6, 1.2, 11], [-8.4, 0.3, 4], [-3.7, 0.17, -2], [-3.7, 0.17, -17], [-3.7, 0, -19], [-3.7, 0, -20.4]], 3),
+  const down = track([[22.4, 8, 3.3], [19, 7.7, 3.3], [14.6, 6.3, 5.4], [10, 5, 9.8], [3, 3.2, 13], [-6, 1, 11], [-8.4, 0.3, 4], [-3.7, 0.17, -2], [-3.7, 0.17, -17], [-3.7, 0, -19], [-3.7, 0, -20.4]], 3),
     west = track([[-3.7, 0.17, -11], [-12, 0.17, -12.6], [-19, 0.17, -12.7], [-21, 0, -12.7], [-22.4, 0, -12.7]], 3),
     ways = [down, west],
     s = swell(r),
@@ -25,8 +25,8 @@ export const garden: Shape = (m, r) => {
     rib = (x: number) => (0.5 + 0.5 * Math.cos((x / RIB) * Math.PI * 2)) ** 0.75,
     // Trodden flat where people go, and in front of the doors.
     ground = once((x, z) => {
-      // Away from the way it begins to fall at once, so that one sees the rows from the door.
-      const field = smooth(mix(-1, 3.8, smooth(1.6, 4.4, off(x, z))), -4.4, z),
+      // Away from the way it falls at once, as a lap does, so that one sees the rows from the door.
+      const field = smooth(mix(-1, 7.6, smooth(1.4, 3.6, off(x, z))), -3.4, z),
         free = smooth(1.5, 3.2, off(x, z)) * smooth(-19, -16.6, z);
       return mix(raw(x, z), 0, field * smooth(1.2, 2.4, off(x, z))) + rib(x) * free * mix(0.5, 0.85, field);
     }),
@@ -62,9 +62,8 @@ export const garden: Shape = (m, r) => {
   // Sewn on in a hurry, with big stitches.
   const corner = (a: number, b: number): P => [KNEE.x + a * Math.cos(KNEE.turn) - b * Math.sin(KNEE.turn), 0, KNEE.z + a * Math.sin(KNEE.turn) + b * Math.cos(KNEE.turn)],
     e = KNEE.half - 0.5,
-    free = (x: number, z: number) => off(x, z) > 0.4;
-  stitching(m, ground, [corner(-e, -e), corner(e, -e), corner(e, e), corner(-e, e), corner(-e, -e)], { side: 0, tint: 0xf0d8c8, every: 1.7, free });
-  stitching(m, ground, down.pts.filter((p) => Math.abs(p[0]) < 18 && p[2] > -15.5), { side: 1.5, tint: 0xd896a6, loose: [30], every: 2.4, free: (x, z) => knee(x, z) < -0.6 });
+    free = (x: number, z: number) => off(x, z) > 0.3;
+  stitching(m, laid(r, ground, { step: 0.9, x: [-21.6, 21.6] }), [corner(-e, -e), corner(e, -e), corner(e, e), corner(-e, e), corner(-e, -e)], { side: 0, tint: 0xf0d8c8, wide: 0.24, every: 1.8, free });
 
   /* Round it: more of the same, going up into the dark. */
   const dusk = (_x: number, y: number) => blend(0x3c7c80, 0x0e2430, smooth(0, 15, y) ** 0.7),

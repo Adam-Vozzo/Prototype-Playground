@@ -2,7 +2,7 @@
  * What made the hills: the main drum of the great carding engine, on its axle still, a third of it under. Red wool was on it when it stopped.
  * One goes through it, between two spokes.
  */
-import { beam, c, chance, dark, deco, iron, k, old, tau, tube, turned, type Coat, type Mason, type P } from './mill';
+import { beam, c, chance, dark, deco, iron, k, mix, old, tau, tube, turned, type Coat, type Mason, type P } from './mill';
 
 /** The one loud colour out here. The rags along the ways are torn from it. */
 export const RED = 0xd8492e;
@@ -78,26 +78,38 @@ export function wheel(m: Mason) {
     // Spokes with a bend in them, as they were cast. A gap at the foot is the way through.
     for (const s of [-1, 1])
       for (let i = 0; i < 8; i++) {
-        const a0 = Math.PI + ((i + 0.5) * Math.PI) / 4,
+        // The lowest two stand wide, for they are the gate.
+        const a0 = Math.PI + ((i + 0.5) * Math.PI) / 4 + (i === 0 ? 0.17 : i === 7 ? -0.17 : 0),
           at = (t: number): P => {
             const r = 1.4 + (IN - 1.5) * t,
               a = a0 + 0.2 * Math.sin(t * Math.PI) * s;
             return [s * (H - 0.1), Math.max(low, r * Math.cos(a)), r * Math.sin(a)];
           };
         if (at(0.9)[1] <= low) continue;
-        tube(m, [0, 0.25, 0.5, 0.75, 1].map(at), (t) => 0.52 - 0.34 * Math.sin(t * Math.PI) ** 2 * 0.6, { ...iron, tint: 0x6a6674, solid: 'metal' }, { n: 6, caps: false });
+        tube(m, [0, 0.25, 0.5, 0.75, 1].map(at), (t) => 0.42 - 0.17 * Math.sin(t * Math.PI) ** 2, { ...iron, tint: 0x6a6674, solid: 'metal' }, { n: 6, caps: false });
       }
     // Hub and axle.
     c.tilted(m, 0, 0, 0, 0, 0, -Math.PI / 2, () => {
       turned(m, 0, -H - 0.9, 0, [[0, 1.2], [0.25, 1.75], [1.4, 1.75], [1.7, 0.8], [2 * H + 0.1, 0.8], [2 * H + 0.4, 1.75], [2 * H + 1.55, 1.75], [2 * H + 1.8, 1.2]], 12, cast);
       turned(m, 0, -7.8, 0, [[0, 0.62], [15.6, 0.62]], 10, cast);
     });
-    // The frame it hangs in: two legs a side, and a cap over the bearing.
+    // The frame it hangs in: a bridge on each side, as high as the axle, and its feet out past the rim. Whoever walks through goes under the
+    // whole of it, and nothing stands or leans between them and the way on.
     for (const s of [-1, 1]) {
-      const X = s * 6.9;
-      for (const q of [-1, 1]) {
-        beam(m, [X, 1, q * 0.4], [X, low + 0.2, q * 9.2], 0.62, 1.1, cast);
-        beam(m, [X + s * 0.34, 0.6, q * 0.75], [X + s * 0.34, low + 0.4, q * 9.4], 0.1, 0.4, deco(iron));
+      const X = s * 6.9,
+        far = [-12.2, s < 0 ? 17 : 14.4],
+        top = -1.1,
+        deep = 1.7;
+      for (const e of [0, deep]) beam(m, [X, top - 0.12 - e, far[0]], [X, top - 0.12 - e, far[1]], 0.5, 0.24, cast);
+      const n = Math.round((far[1] - far[0]) / 1.9),
+        on = (i: number, e: number): P => [X, top - 0.2 - e * (deep - 0.16), mix(far[0], far[1], i / n)];
+      for (let i = 0; i < n; i++) beam(m, on(i, i % 2), on(i + 1, (i + 1) % 2), 0.1, 0.16, deco(iron));
+      for (const z of far) {
+        for (const e of [-0.4, 0.4]) beam(m, [X, top - 0.2, z + e], [X, low + 0.2, z + e * 1.5], 0.4, 0.16, cast);
+        for (let i = 0; i < 7; i++) {
+          const y = (t: number) => mix(top - 1.9, low + 0.4, t / 7);
+          beam(m, [X, y(i), z + (i % 2 ? 0.45 : -0.45)], [X, y(i + 1), z + (i % 2 ? -0.45 : 0.45)], 0.08, 0.14, deco(iron));
+        }
       }
       m.box(X, -1.1, 0, 0.9, 2.3, 2.4, cast);
       k.cap(m, X, 1.2, 0, 1.2, 2.6, 0.4);

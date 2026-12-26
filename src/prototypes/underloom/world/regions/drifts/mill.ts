@@ -55,6 +55,14 @@ export const swell = (r: Kit) => {
   };
 };
 
+/** The floor goes on under the walls, as far as the room's invisible sides (world/hull.ts): nobody slips down between the two. */
+export function skirt(m: Mason, r: Kit) {
+  for (const s of [-1, 1]) {
+    m.clip(s * (r.w / 2 - 0.72), -0.42, 0, 0.56, 0.4, r.d - 0.9);
+    m.clip(0, -0.42, s * (r.d / 2 - 0.72), r.w - 0.9, 0.4, 0.56);
+  }
+}
+
 /* ---------- wind, cold and warmth ---------- */
 /** Somewhere to get warm: animals come to it, and thread softens. */
 export const warmth = (m: Mason, x: number, y: number, z: number, size = 5) => m.zone('trigger', x, y, z, size, 2.6, size, { id: 'warm' });
@@ -122,6 +130,8 @@ export interface LandOptions {
   late?: [number, number][];
   /** Where it lies thinner than this, the floor shows. */
   bare?: number;
+  /** The hill it is part of, where it dips under another sheet: it takes the light as that does. Default itself. */
+  hill?: Ground;
 }
 /** One sheet of lint. A quad a cell, folded along its shorter diagonal. Gives back how high it really lies, between its corners too. */
 export function land(m: Mason, r: Kit, y: Ground, o: LandOptions = {}): Ground {
@@ -141,7 +151,13 @@ export function land(m: Mason, r: Kit, y: Ground, o: LandOptions = {}): Ground {
     uv = (p: P, size: number): [number, number] => [p[0] / size, -p[2] / size];
   // Every corner faces the way the hill does there, or a drift looks like crumpled paper.
   const face = rows.map((row, j) =>
-    row.map((_, i): P => {
+    row.map((at, i): P => {
+      if (o.hill) {
+        const x = (o.hill(at[0] - 1, at[2]) - o.hill(at[0] + 1, at[2])) / 2,
+          z = (o.hill(at[0], at[2] - 1) - o.hill(at[0], at[2] + 1)) / 2,
+          l = Math.hypot(x, 1, z);
+        return [x / l, 1 / l, z / l];
+      }
       const [w, e] = [row[Math.max(0, i - 1)], row[Math.min(nx, i + 1)]],
         [n, f] = [rows[Math.max(0, j - 1)][i], rows[Math.min(nz, j + 1)][i]],
         x = -(e[1] - w[1]) / (e[0] - w[0]),
@@ -323,6 +339,17 @@ export const paneFor = (x: number, y: number, z: number, roof: number): [number,
   return [x - 0.45 * t, z + 0.5 * t];
 };
 
+/* ---------- the red thread ---------- */
+/** Wool torn from the wheel in the First Field. It has gone in under every door on the way down, and it ends where everything does. */
+export const thread = (m: Mason, pts: P[], R = 0.055, n = pts.length * 4) => tube(m, c.spline(pts, n), R, deco({ tex: 'twist', tint: 0xc8301e }), { n: 4, caps: false });
+/** The same, wound on a drum that lies along x with its middle at 0. */
+export const wound = (m: Mason, R: number, long: number, turns: number) =>
+  tube(m, Array.from({ length: Math.round(turns * 14) + 1 }, (_, i): P => {
+    const a = (i / 14) * tau,
+      x = (i / (turns * 14) - 0.5) * long + 0.12 * Math.sin(i * 1.7);
+    return [x, Math.cos(a) * (R + 0.05), Math.sin(a) * (R + 0.05)];
+  }), 0.1, deco({ tex: 'twist', tint: 0xc8301e }), { n: 4, caps: false });
+
 /* ---------- walls ---------- */
 export type Side = 'n' | 's' | 'e' | 'w';
 /** Run in a frame where x goes along that wall (left to right as you face it), z = 0 is its face, and +z comes into the room. */
@@ -352,11 +379,33 @@ export function pane(m: Mason, x: number, y: number, w: number, h: number, o: Pa
     rim = deco({ ...wall, tint: 0xa58c82 });
   m.quad([x - w / 2, y, 0.03], [x + w / 2, y, 0.03], [x + w / 2, y + h, 0.03], [x - w / 2, y + h, 0.03], { tex: 'daypane', tint, glow: lit, solid: false, cell: 3 }, [[0, 0], [1, 0], [1, n], [0, n]]);
   // The drift outside, pressed up against it.
-  if (q > 0) m.quad([x - w / 2, y, 0.045], [x + w / 2, y, 0.045], [x + w / 2, y + h * q, 0.045], [x - w / 2, y + h * q * 0.86, 0.045], { ...k.floor, tint: 0xb9b5cb, solid: false, cell: 3 });
+  // The day gets through the top of it a little, and not at all through the rest.
+  if (q > 0) {
+    const bits = w > 4 ? 6 : 3,
+      up = (t: number) => h * Math.min(0.97, q * (0.9 + 0.13 * Math.sin(t * 4.2 + x * 1.3 + y) + 0.05 * Math.sin(t * 11 + x)));
+    for (let i = 0; i < bits; i++) {
+      const [s, t] = [i / bits, (i + 1) / bits],
+        [u, v] = [x - w / 2 + s * w, x - w / 2 + t * w],
+        mid = (e: number) => y + Math.max(0, up(e) - 1.4);
+      m.quad([u, y, 0.045], [v, y, 0.045], [v, mid(t), 0.045], [u, mid(s), 0.045], { ...k.floor, tint: 0x9298c4, solid: false, cell: 99, glow: 0.16 });
+      m.quad([u, mid(s), 0.045], [v, mid(t), 0.045], [v, y + up(t), 0.045], [u, y + up(s), 0.045], { ...k.floor, solid: false, cell: 99 }, undefined, { glow: [0.16, 0.16, lit * 0.75, lit * 0.75], tint: [0x9298c4, 0x9298c4, shade(tint, 0.9), shade(tint, 0.9)] });
+    }
+  }
   for (const s of [-1, 1]) m.box(x + s * (w / 2 + 0.16), y - 0.1, 0.09, 0.32, h + 0.4, 0.18, rim, 'nb');
   m.box(x, y + h, 0.11, w + 0.9, 0.5, 0.22, rim, 'n');
   if (o.sill ?? true) m.box(x, y - 0.32, 0.22, w + 0.7, 0.3, 0.44, { ...rim, solid: 'stone', tint: 0xc4b4ac }, 'n');
   if (o.reach) m.lamp(x, y + h * 0.55, 1.6, tint, o.reach, lit * 1.7);
+}
+/** The sun out of a west window, lying on the floor at `y`: the window from `lo` to `hi` over that, leant over the way the light goes. */
+export function sunlit(m: Mason, wallX: number, z: number, w: number, y: number, lo: number, hi: number, tint = 0xffcf90, glow = 0.42) {
+  const at = (s: number, up: number): P => [wallX + 0.75 * up, y + 0.02, z + (s * w) / 2 - 0.83 * up];
+  for (const s of [-0.52, 0.52]) {
+    const q = [s - 0.42, s + 0.42];
+    for (let i = 0; i < 3; i++) {
+      const [a, b] = [lo + ((hi - lo) * i) / 3 + 0.08, lo + ((hi - lo) * (i + 1)) / 3 - 0.08];
+      m.quad(at(q[1], a), at(q[1], b), at(q[0], b), at(q[0], a), { ...boards, tint, glow, solid: false, cell: 99 }, [[0, 0], [1, 0], [1, 0.4], [0, 0.4]]);
+    }
+  }
 }
 /** A row of them along a wall, on the bays between columns, leaving doors alone. `from`, `to`, `skip` in room space along that wall. */
 export function windows(m: Mason, r: Kit, side: Side, y: number, w: number, h: number, o: PaneOptions & { from?: number; to?: number; every?: number; skip?: (u: number) => boolean } = {}) {
@@ -605,9 +654,9 @@ export function flight(m: Mason, a: P, b: P, w: number, o: { rail?: '' | 'l' | '
   });
 }
 /** The mouth of the wind main, in a wall's frame: a ring of iron `R` round, bars across, dark behind. */
-export function fan(m: Mason, x: number, y: number, R: number) {
+export function fan(m: Mason, x: number, y: number, R: number, day = 0) {
   tube(m, c.ring(x, y, 0.1, R, { up: true, n: 20 }), 0.4, { ...iron, tint: 0x8d8996 }, { n: 7, caps: false });
-  m.poly(Array.from({ length: 16 }, (_, i): P => [x + Math.sin((-i / 16) * tau) * R, y + Math.cos((-i / 16) * tau) * R, 0.05]), { tex: 'plain', tint: 0x2a2834, solid: false, cell: 99 });
+  m.poly(Array.from({ length: 16 }, (_, i): P => [x + Math.sin((-i / 16) * tau) * R, y + Math.cos((-i / 16) * tau) * R, 0.05]), { tex: 'plain', tint: day || 0x2a2834, glow: day ? 1 : 0, solid: false, cell: 99 });
   for (let i = -3; i <= 3; i++) {
     const u = (i / 4) * R,
       h = Math.sqrt(R * R - u * u);

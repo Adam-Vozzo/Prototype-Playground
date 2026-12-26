@@ -9,6 +9,7 @@ import type { Entity, Species, V3 } from '../../../game/types';
 import { person, scene } from '../../../story';
 import { SUN } from '../../../look/sun';
 import type { Lives, Room } from '../../types';
+import { MOON } from './moon';
 import { beam, climber, cup, drips, leader, local, rising, sleeper, snuffer, swarm } from './things';
 
 /** The planned things that need nothing but to stand where the shape left a mark of the same name. */
@@ -173,6 +174,8 @@ const rooms: Lives = {
   },
   async silkshaft(r) {
     rising(r, 2, 70, r.mark('light').at);
+    // What day there is comes down the middle of it.
+    beam(r, r.p(0.6, 87, -0.6), new Vector3(0.02, -1, 0.03), 74, 5.2, 0xdce8ff, 0.3);
     await life(r, { counts: { moth: 3 } });
   },
   async hall(r) {
@@ -192,10 +195,12 @@ const rooms: Lives = {
   async moonroom(r) {
     bed(r);
     lay(r);
+    // The day comes in by it. Nobody goes out: it is a long way down, and there is nothing to land on.
+    r.m.clip(17.55, 0, MOON.z, 0.4, 27, 2 * MOON.r + 2);
     const q = r.mark('moonbeam').at;
-    // From the lamp on the heddle, east-north-east and high.
-    const from = q.clone().add(r.p(20, 30, -9).sub(r.p(0, 0, 0)));
-    beam(r, from, q.clone().sub(from), from.distanceTo(q), 5, 0xe4f0ff, 0.34);
+    // In by the hole, from the lamp on the heddle, and across the room to where it lies.
+    const from = r.p(17, MOON.y, MOON.z);
+    beam(r, from, q.clone().sub(from), from.distanceTo(q) * 1.3, 10.5, 0xdcecff, 0.4);
     await life(r);
   },
   larder(r) {
@@ -245,6 +250,8 @@ const rooms: Lives = {
   async tinea(r) {
     const g = r.game,
       at = r.mark('tinea');
+    // What day there is, comes straight down on her.
+    beam(r, at.at.clone().setY(r.box.max.y - 2.4), new Vector3(0, -1, 0), r.box.max.y - 2.4 - at.at.y, 4.6, 0xeee0ff, 0.3);
     let laid = false;
     const after = () => {
       if (laid) return;

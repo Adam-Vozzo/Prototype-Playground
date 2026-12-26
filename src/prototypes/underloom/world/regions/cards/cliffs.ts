@@ -1,8 +1,10 @@
 /** The library's outside shelf. The cards sag between bindings, and at the top
  * whole sheaves have slumped sideways. Only the last few leaves stand up. */
-import { beam, chance, deco, iron, oak, pages, shade, tau, type Coat, type Mason, type P } from './hall';
+import { drape, lie, spline, tilted } from '../../kits/line';
+import { beam, chance, deco, iron, oak, pages, paper, shade, tau, type Coat, type Mason, type P } from './hall';
 
-const stock: Coat = { tex: 'rag', tint: 0xffebd2, solid: 'wood', cell: 3 };
+const PI = Math.PI;
+const stock: Coat = { tex: 'rag', tint: 0xf4f0ec, solid: 'wood', cell: 3 };
 const tape: Coat = { tex: 'felt', tint: 0x76636b, solid: false, cell: 4 };
 
 /** A bundle seen on edge. Its outline is shared by its layers, the top sheet
@@ -64,7 +66,7 @@ function leaf(m: Mason, x: number, z: number, w: number, h: number, yaw: number,
 }
 
 export function cliffs(m: Mason) {
-  const oat = 0xffe8c6, lilac = 0xd6bdba, pink = 0xf6c4a8;
+  const oat = 0xf2f0ea, lilac = 0xb4bede, pink = 0xdcd2dc;
   // In front of the closed north face. A notch for the marked card at the east end.
   ream(m, -21, -16.26, 10, 3.8, 46, -0.14, 3, lilac);
   ream(m, -12, -16.8, 8, 4, 33, 0.16, -2, oat);
@@ -221,4 +223,179 @@ export function scraps(m: Mason, x: number, y: number, z: number, yaw: number, n
       });
     }
   });
+}
+
+/**
+ * Paper that has come down softly: round, a little lumpy, and gone into the floor all along its edge. `walls`: sides it lies up against, where it
+ * stays high. `clear`: places it has been kicked away from, [x, z, how far]. Gives its height at a place, for whatever lies on it.
+ */
+export function heap(m: Mason, x: number, z: number, w: number, d: number, h: number, coat: Coat, o: { walls?: string; clear?: [number, number, number][]; cell?: number; rough?: number } = {}) {
+  const rnd = chance(m, x, 0, z, 52),
+    q = Array.from({ length: 6 }, () => rnd() * tau),
+    walls = o.walls ?? '',
+    ease = (t: number) => ((t = Math.max(0, Math.min(1, t))), t * t * (3 - 2 * t)),
+    off = (u: number, near: string, far: string) => (walls.includes(u < 0 ? near : far) ? 0 : Math.abs(u)),
+    f = (u: number, v: number) => {
+      const [px, pz] = [x + (u * w) / 2, z + (v * d) / 2],
+        far = Math.hypot(off(u, 'w', 'e'), off(v, 'n', 's')),
+        lumps = Math.sin(px * 0.83 + q[0]) * Math.sin(pz * 0.71 + q[1]) + 0.5 * Math.sin(px * 1.9 + pz * 0.6 + q[2]) * Math.sin(pz * 1.7 + q[3]);
+      let k = ease((1 - far) / 0.86);
+      for (const [cx, cz, r] of o.clear ?? []) k *= ease((Math.hypot(px - cx, pz - cz) - r) / (r * 0.9 + 0.8));
+      return h * k * (1 + (o.rough ?? 0.3) * lumps) - 0.05 * (1 - ease(k * 6));
+    },
+    cell = o.cell ?? 0.7,
+    [nx, nz] = [Math.round(w / cell), Math.round(d / cell)];
+  // Where it is under the floor there is nothing to draw.
+  const shown = (u: number, v: number) => {
+    const [du, dv] = [2 / nx, 2 / nz];
+    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) if (f(u + i * du, v + j * dv) > 0) return f(u, v);
+    return null;
+  };
+  lie(m, x, z, w, d, nx, nz, shown, coat);
+  return (px: number, pz: number) => f(((px - x) * 2) / w, ((pz - z) * 2) / d);
+}
+
+/** One of the bundles that have gone over, from the wall outwards: how it leans (radians from the floor) and where its foot is. */
+interface Bundle {
+  a: number;
+  z: number;
+}
+const LONG = 8.5;
+/**
+ * A stack as high as a house that has gone over like a hand of cards, along -z, from a wall at `z0`. Every bundle lies against the next, so the
+ * tips make steps of about a metre from the last one up. Gives the line of the tips: height over the floor at `z`.
+ */
+export function fallen(m: Mason, x: number, z0: number, w: number) {
+  const lean = [90, 80, 71, 62, 53, 44, 35, 26, 17, 6].map((g) => (g * Math.PI) / 180),
+    rnd = chance(m, x, 0, z0, 53),
+    all: Bundle[] = [];
+  let z = z0 - 1;
+  lean.forEach((a, i) => {
+    if (i) z -= Math.sin(a) + Math.cos(a) / Math.tan(lean[i - 1]);
+    all.push({ a, z });
+    // Two halves to a bundle, never quite in line.
+    for (const half of [0, 1]) {
+      const long = LONG - 0.25 + rnd() * 0.45,
+        warm = shade(0xffecd0, 0.86 + rnd() * 0.3);
+      tilted(m, x + (rnd() - 0.5) * 0.5, 0, z, 0, a, 0, () => {
+        m.box(0, half * 0.5, -long / 2, w - rnd() * 0.3, 0.49, long, { ...pages, tint: warm, glow: 0.32, cell: 3, foot: 0 }, '', { ...paper, tint: 0xf4dcb6, glow: 0.16, cell: 3 });
+      });
+    }
+  });
+  // What is between them is only shadow, but it holds.
+  const dark: Coat = { ...pages, tint: 0x8a705c, foot: 0.4, cell: 4 },
+    hw = w / 2 - 0.45,
+    foot = ({ a, z }: Bundle): [number, number] => [z + Math.min(0.9, 0.5 / Math.sin(a)), 0],
+    tip = ({ a, z }: Bundle): [number, number] => [z - Math.cos(a) * LONG * 0.92 + Math.sin(a) * 0.5, Math.sin(a) * LONG * 0.92 + Math.cos(a) * 0.5],
+    at = ([z, y]: [number, number], s: number): P => [x + s * hw, y, z];
+  for (let i = 1; i < all.length; i++) {
+    const [a, b] = [all[i - 1], all[i]];
+    for (const s of [-1, 1]) {
+      const face: [P, P, P, P] = [at(foot(b), s), at(foot(a), s), at(tip(a), s), at(tip(b), s)];
+      if (s < 0) m.quad(...face, dark);
+      else m.quad(face[1], face[0], face[3], face[2], dark);
+    }
+    m.quad(at(tip(a), 1), at(tip(b), 1), at(tip(b), -1), at(tip(a), -1), dark);
+  }
+  const last = all[all.length - 1],
+    toe: [number, number] = [tip(last)[0], 0];
+  for (const s of [-1, 1]) m.tri(at(s < 0 ? toe : foot(last), s), at(s < 0 ? foot(last) : toe, s), at(tip(last), s), dark);
+  m.quad(at(toe, 1), at(toe, -1), at(tip(last), -1), at(tip(last), 1), dark);
+  const tips = all.map(({ a, z }): [number, number] => [z - Math.cos(a) * LONG + Math.sin(a), Math.sin(a) * LONG + Math.cos(a)]);
+  const line = (at: number) => {
+    const i = Math.max(1, tips.findIndex(([z]) => z <= at)),
+      [[za, ya], [zb, yb]] = [tips[i - 1], tips[i]];
+    return ya + ((yb - ya) * (at - za)) / (zb - za);
+  };
+  // Its sides are all slots. Nobody is to get a foot, or the camera, into one of them.
+  for (let q = tips[tips.length - 1][0] + 1.5; q < z0; q += 1) for (const s of [-1, 1]) m.clip(x + s * (w / 2 - 0.25), 0, q, 0.5, Math.max(0.6, line(q + 0.5) - 1.3), 1, 'wood');
+  return line;
+}
+
+/** The cloth the fallen stack was bound in. It lies over the tips from `z0` to `z1`, falls down both sides, and is still tied to a beam at `to`: a sail over the way. */
+export function binding(m: Mason, x: number, w: number, z0: number, z1: number, tips: (z: number) => number, to: P, wide: number, coat: Coat) {
+  const half = w / 2 + 0.32,
+    y0 = tips(z0) + 0.2,
+    y1 = tips(z1) + 0.2,
+    over = (z: number) => y0 + ((y1 - y0) * (z - z0)) / (z1 - z0),
+    floats: Coat = { ...coat, solid: false },
+    holds: Coat = { ...coat, solid: 'cloth' };
+  const waves = (z: number, s: number) => Math.sin(z * 4.1 + s * 1.3) + 0.45 * Math.sin(z * 9.7 + s);
+  for (const s of [-1, 1]) {
+    const hangs = (u: number, down: number): P => {
+      const z = z0 + (z1 - z0) * u,
+        hem = 0.75 + 0.42 * Math.sin(z * 1.15 + 2.2 * s) + 0.12 * waves(z, s),
+        fold = down ** 0.7 * (0.36 + 0.2 * waves(z, s));
+      return [x + s * (half + fold), over(z) + (hem - over(z)) * down, z + (u - 0.5) * -0.9 * down * (1 - down * 0.4)];
+    };
+    const n = 26, long = [0, 0.12, 0.4, 0.7, 1];
+    // Lit on the round of a fold, dark in the hollow: the light in a yard is too even to say so by itself.
+    for (let i = 0; i < n; i++) {
+      const [p, q] = [i / n, (i + 1) / n],
+        k = waves(z0 + (z1 - z0) * (p + q) / 2, s) / 1.45;
+      for (let j = 1; j < long.length; j++) {
+        const [lo, hi] = [long[j], long[j - 1]];
+        m.quad(hangs(p, lo), hangs(q, lo), hangs(q, hi), hangs(p, hi), { ...floats, cell: 99, double: true, tint: shade(coat.tint as number, 0.92 + 0.2 * k * Math.min(1, lo * 1.6)) }, [[p * 3, lo * 2.4], [q * 3, lo * 2.4], [q * 3, hi * 2.4], [p * 3, hi * 2.4]]);
+      }
+    }
+  }
+  drape(m, 6, 5, (u, v) => {
+    const z = z0 + (z1 - z0) * v;
+    return [x + (u * 2 - 1) * half, over(z) + 0.05 * Math.sin(u * 9 + z), z];
+  }, holds, { wide: w, high: z1 - z0 });
+  // From as wide as the stack to as wide as a hand can bunch it.
+  const line = (t: number): P => [x + (to[0] - x) * t, y0 + (to[1] - y0) * t - 1.5 * 4 * t * (1 - t), z0 + (to[2] - z0) * t],
+    span = (t: number) => half + (wide / 2 - half) * Math.min(1, t * 1.9) ** 0.7,
+    sail = (u: number, t: number): P => {
+      const c = line(t), s = u * 2 - 1, pull = Math.sin(Math.min(1, t * 1.5) * Math.PI * 0.5);
+      return [c[0] + s * span(t), c[1] + pull * (0.34 * s * s + 0.07 * Math.sin(u * 19)), c[2]];
+    };
+  drape(m, 10, 16, sail, holds, { wide: 4, high: 14 });
+  // Over the beam, and what was left of it hanging down behind.
+  drape(m, 10, 4, (u, v) => {
+    const [px, py] = sail(u, 1);
+    return v < 0.3 ? [px, py + 0.03, to[2] - 1.9 * (v / 0.25)] : [px, py - 3.4 * (v - 0.25) - 0.25 * Math.sin(u * 5), to[2] - 1.95 - 0.1 * Math.sin(u * 19)];
+  }, floats, { wide: 3, high: 5 });
+}
+
+/**
+ * A card that has come down flat and never lain flat: it stands on two edges with its back up, high enough to walk under. Middle of the floor under
+ * it, how far apart its feet are, how high its back is and how deep it is; one looks through it along `yaw`. Lined, as cards are, on the side nobody reads.
+ */
+export function bowed(m: Mason, x: number, z: number, yaw: number, o: { span: number; high: number; deep: number; lining: Coat; card: Coat }) {
+  const n = 18,
+    thick = 0.17,
+    // Fuller on one side, as it fell.
+    at = (t: number, d: number, off: number): P => {
+      const a = PI * t,
+        lean = 0.16 * Math.sin(a) * o.span,
+        [cx, cy] = [-Math.cos(a) * (o.span / 2 + off) + lean, Math.max(0, Math.sin(a)) ** 0.74 * (o.high + off)];
+      return [cx, cy + (d > 0 ? 0.5 : -0.2) * Math.sin(a) ** 2, d * o.deep * 0.5 + 0.35 * Math.sin(a * 2)];
+    },
+    line = { solid: false, cell: 99, double: false } as const;
+  m.at(x, 0, z, yaw, () => {
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [i / n, (i + 1) / n],
+        round = 0.86 + 0.26 * Math.sin(PI * (a + b) / 2);
+      // Its face, on top; the lining, with a border, under it.
+      for (const [d0, d1] of [[-1, 0], [0, 1]]) m.quad(at(a, d1, thick), at(b, d1, thick), at(b, d0, thick), at(a, d0, thick), { ...o.card, double: false });
+      for (const [d0, d1, edge] of [[-1, -0.86, 1], [-0.86, 0, 0], [0, 0.86, 0], [0.86, 1, 1]])
+        m.quad(at(a, d0, 0), at(b, d0, 0), at(b, d1, 0), at(a, d1, 0), { ...(edge ? o.card : { ...o.lining, tint: shade(o.lining.tint as number, round) }), ...line });
+      // Its thickness, all the way round.
+      m.quad(at(a, 1, 0), at(b, 1, 0), at(b, 1, thick), at(a, 1, thick), { ...pages, glow: 0.5, ...line });
+      m.quad(at(b, -1, 0), at(a, -1, 0), at(a, -1, thick), at(b, -1, thick), { ...pages, glow: 0.5, ...line });
+    }
+  });
+}
+
+/** A strip of carpet laid along a line, on whatever floor there is at `y`. */
+export function runner(m: Mason, way: P[], w: number, coat: Coat, trim: Coat) {
+  const pts = spline(way, way.length * 6),
+    side = (i: number, s: number): P => {
+      const [a, b] = [pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]],
+        l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
+      return [pts[i][0] - ((b[2] - a[2]) / l) * s, pts[i][1], pts[i][2] + ((b[0] - a[0]) / l) * s];
+    };
+  for (let i = 0; i + 1 < pts.length; i++)
+    for (const [p, q, c] of [[-0.5, -0.41, trim], [-0.41, 0.41, coat], [0.41, 0.5, trim]] as const) m.quad(side(i, p * w), side(i, q * w), side(i + 1, q * w), side(i + 1, p * w), { ...c, solid: false, cell: 99 });
 }

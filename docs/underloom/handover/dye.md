@@ -2,10 +2,43 @@
 
 ## What this is
 15 rooms: red burns, blue carries a shock, yellow is slick; `#pumps` opens the boiler side; `#dyer` drains the vats.
-Plan `world/plan/dye.ts`; code `world/regions/dye/*` (soak.ts is the dye rules); checks `tools/underloom/checks/dye.js`. There is no ways/dye.js in the repo.
+Plan `world/plan/dye.ts`; code `world/regions/dye/*` (soak.ts is the dye rules); checks `tools/underloom/checks/dye.js`. Ways: `tools/underloom/ways/dye.js`. Which colour belongs to which room, and what each still needs: [score/dye.md](../score/dye.md).
 Paths are under src/prototypes/underloom/ unless they begin with tools/.
 
-## Where it stands
+## The rework (from 26 December)
+One colour to a room, and it gives the light; steam, stone and timber are pewter and linen. **Sluice Head, Tidemark Street, the Red Room, the Mixing Floor and Vent Foot are remade**: one road, from the way in off the Drifts to the way out to the Treadles. Scores in score/dye.md. The other ten are as they were.
+- `regions/dye/sluice.ts` the shape, `sluicelive.ts` what moves (the fall; after `#dyer` the wheel turns), palette `dyeSluice` (one for before and after).
+- `regions/dye/steam.ts` painted steam for a wall (`steam`, with a room's own `tone(x, y, z)`), and flat shapes standing in it (`shapes`, `arcade`). `on` lays the steam's colour over brick instead.
+- `regions/dye/fall.ts` falling water, for `live`: a line of points down, a width, two colours. It stands still-ish for whoever asked for less motion.
+- `pools(r, drop, size)` takes a size: the spills are accents now.
+- The hero comes in red from the pool; the tap is left of the slope, before the sparks. Walked with the scripted hero, all six pairs of doors, before and after `#dyer`.
+- `regions/dye/bones.ts` what the remade rooms are built of: `stone`, `paving`, `pale`, `timber`, `iron`; `barrel` (a vault over a whole room), `colonnade` (slim arches along a gallery; `dusk` in a dark room, or the shapes behind them come out blue), `blind` (arches laid on a big wall; in a frame turned to the west wall its u is minus z).
+- `vent.ts`, `red.ts`, `mixing.ts` a room each; the street is in `street.ts`; `snow.ts` the flakes. Palettes `dyeVent`, `dyeRed` (then `dyeSluice` after `#dyer`), `dyeMixing`, `dyeStreet`.
+- `cellar.ts`: `roof`, `piers`, `shell`, `launder`, `tub` take a `coat`. A vault needs its wall's half piers (`shell({ spring, half })`) or its feet hang in the air. `roof` gives back its height at a point: hang things from that.
+- Mist is a box with edges one can see. Put two or three weak ones inside each other.
+- A spill smaller than about 0.86 of its first size no longer covers the scripted hero in Vent Foot, and "blue makes a wire of her" fails (`checks/dye.js`, `part=soak`).
+- Rails: every gallery of these rooms that ended in air has one now, tried by walking a real hero off each edge. Open on purpose: the vat's rim, the lock wall, the quay.
+
+| | triangles before / after `#dyer` | draws |
+|---|---|---|
+| Vent Foot | 9,200 | 14 |
+| Mixing Floor | 28,500 | 16 |
+| Red Room | 14,400 | 13 |
+| Sluice Head | 13,100 | 15 |
+| Tidemark Street | 19,800 | 15 |
+
+All within a third above the old ones, which was the limit set.
+
+**Walked** (`through.js`): every pair of doors of the five after `#dyer`, and the road dy-1 > dy-18 > dy-19 > dy-17 > dy-16 > dy-1. Start such a run in another region (`--room selvage.town`), or the first room is built before the event has happened. Before `#dyer` every pair one can be asked for, but for the Red Room: Murrey's first scene has a choice in it, the walker can't make one, and stands there. With `g.save.flags['scene.murrey.before'] = 1` it walks all six pairs, so it is the scene and not the room. dy-18 is shut then, and pairs with it fail rightly.
+
+**Weak, or not done:**
+- Through dy-3 (Madder) and dy-5 (Woad) one looks at a brick wall, 8 and 12 metres off: those rooms are next.
+- Things still hang loose in rooms not remade (`loose.mjs`): Drying Loft 8, Madder 3, Weld 3, Woad 3.
+- Murrey's talk is filmed from behind his back and his portrait is an empty octagon. That is `story/`, not here.
+- In his fight the red danger marks lie on a red floor.
+- Vent Foot's middle gallery is mostly pale steam.
+
+## Where the rest stands (older than the rework; what it says of the five rooms above is over)
 I did not run anything here except `room.mjs dye` (nothing wrong). What follows is the builder's last runs, about 14:00 on 25 Dec; the walker has changed since.
 Ways walked, door to door (`checks/through.js`):
 - go: ventfoot (6/6), dryingloft (12/12), weld (dy-4 and dy-7), prentice, sluicehead (dy-17/19), mixing (nearly all pairs, some 90 s detours round to dy-4), woad (dy-5/9), steamlift, tidemark; kermeswall dy-7>dy-8 once, boiler dy-11>dy-10 once.
@@ -38,4 +71,3 @@ From the builder's views (untextured or blind-lit, about 14:00):
 1. Flat grey-brown fog over everything; the three colours, which are the region's whole idea, barely read outside their own vat. Several views are a plain grey field.
 2. Rooms are boxes and long halls with vaults; no great object composed from a door except the drying loft's hung bolts, which hang against empty grey.
 3. Doorways and the yard read as white holes (bare background).
-4. No score (docs/underloom/score/dye.md is missing).

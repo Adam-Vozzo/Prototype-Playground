@@ -57,7 +57,7 @@ export function halo(r: Room, at: V3, color: number, size: number, level: number
 export function cup(r: Room, at: Mark, o: { w: number; open: boolean; empty?(): boolean; free(): void }) {
   const { game: g } = r,
     R = o.w / 2,
-    part = r.m.part(() => teacup(r.m, 0, o.w * 0.72, R, o.w, { tilt: Math.PI, fill: 'none', tint: 0xe6e4da }), true),
+    part = r.m.part(() => teacup(r.m, 0, o.w * 0.72, R, o.w, { tilt: Math.PI, fill: 'none', tint: 0xfffcf4 }), true),
     p = local(r, at);
   // Its hinge is the far side of the rim.
   r.m.place(part, p[0], p[1], p[2] - R);

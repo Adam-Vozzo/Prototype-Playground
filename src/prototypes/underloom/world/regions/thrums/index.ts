@@ -271,6 +271,9 @@ const lives: Lives = {
     lay(r, { 'th-notion-button': 'notion' });
     rings(r);
     thud(r, 58, [0, 0.4, 0]);
+    // The day comes down as far as the Landing's door, and no further.
+    beam(r, [0, 88, 0], [1.6, 20, -1], 11, 0xf4fcc0, 0.42, 1.2);
+    motes(r, [-9, 24, -9], [9, 80, 9], 120, 0xf0f8c0);
     await life(r, { haunts: spots(r, 'tangle') });
   },
   async landing(r) {

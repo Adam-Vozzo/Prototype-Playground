@@ -1,40 +1,114 @@
 /** The back of the mill: the room the lint comes from, the belt that took the wool away, and the flue the Dyeworks breathes through. */
 import type { Shape } from '../../types';
 import {
-  after, along, beam, boards, chance, columns, dark, duct, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, smooth, swell, tau, track, tube, turned, warmth, windows,
-  type Coat, type Ground, type P,
+  after, along, beam, boards, chance, columns, dark, deco, duct, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, shade, skirt, smooth, swell, tau, thread, track, tube, turned, warmth, windows,
+  type Coat, type Ground, type Mason, type P,
 } from './mill';
 import { bench, cans, mitts, skep } from './dress';
 import * as c from '../../kits/common';
 import * as dye from '../../kits/dye';
 
-const thick: Coat = { tex: 'rime', tint: 0xa8958e, solid: 'stone', foot: 0.3 },
+const thick: Coat = { tex: 'rime', tint: 0x8c828c, solid: 'stone', foot: 0.3 },
   soot: Coat = { ...old, tint: 0x6e6264 };
 
 /* ---------- The Blow Room ---------- */
+/** The great fan: where its hub is in the room, and how long its blades are. */
+export const FAN = { at: [0, 14.2, -22.4], R: 9.2 } as const;
+/** Six of them on a boss. `moving.ts` turns them while there is a wind. */
+export function vanes(m: Mason) {
+  const c0: Coat = { ...dark, tint: 0x3c3a48, solid: false, double: true, cell: 99 };
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * tau,
+      at = (q: number, e: number, z: number): P => [Math.sin(a) * q + Math.cos(a) * e, Math.cos(a) * q - Math.sin(a) * e, z];
+    m.quad(at(0.7, -0.5, -0.22), at(0.7, 0.5, 0.22), at(FAN.R - 0.5, 1.8, 0.45), at(FAN.R - 0.5, -1.5, -0.45), c0);
+    m.bar(at(0.4, 0, 0), at(FAN.R - 0.7, 0.1, 0), 0.12, deco(dark), 5, 0.07);
+  }
+  c.tilted(m, 0, 0, -0.5, 0, Math.PI / 2, 0, () => turned(m, 0, 0, 0, [[0, 1.15], [0.7, 1.05], [1, 0.5]], 12, { ...iron, tint: 0x565260, solid: false }));
+}
 const blowroom: Shape = (m, r) => {
   const low = after(r),
     wave = swell(r),
-    ground: Ground = pressed((x, z) => 0.1 + (low ? 0.4 : 1) * 3.2 * smooth(17, 24, Math.hypot(x, z)) + 0.15 * wave(x, z, 7), [track([[-23.8, 0, 21.3], [-19, 0.1, 18], [-12, 0.1, 11]], 3.4), track([[-23.8, 2, 4.3], [-19, 1.2, 4], [-14, 0.1, 3]], 3)], 3);
+    // In between its own rolls, along the south wall, and only then round to where one sees it.
+    ground: Ground = pressed((x, z) => 0.1 + (low ? 0.4 : 1) * 3.2 * smooth(17, 24, Math.hypot(x, z)) + 0.15 * wave(x, z, 7), [track([[-23.8, 0, 21.3], [-17, 0.12, 20.9], [-9, 0.12, 20.6], [-3, 0.1, 19.4], [-0.6, 0.05, 14]], 3.6), track([[-23.8, 2, 4.3], [-19, 1.2, 4], [-14, 0.1, 3]], 3)], 2.4),
+    // It keeps its own floor clear, as far as its arms go and a bit.
+    rim = 13.3,
+    lies: Ground = (x, z) => {
+      const q = Math.hypot(x, z);
+      return Math.min(Math.max(0.05, ground(x, z)), (q - rim) * 0.16);
+    };
   r.floor({ ...boards, tint: 0x8a7d78 });
-  land(m, r, (x, z) => Math.min(Math.max(0.03, ground(x, z)), (Math.hypot(x, z) - 12.6) * 0.14), { step: 2.1 });
-  r.walls(thick, { reveal: old, thick: 1 });
+  skirt(m, r);
+  land(m, r, (x, z) => lies(x, z) - 0.6 * (1 - smooth(14.8, 15.8, Math.hypot(x, z))), { step: 2.1, hill: lies });
+  // The edge of that, round as a plate.
+  {
+    const n = 64,
+      slope = (p: readonly number[], i: 0 | 2) => (lies(p[0] + (i ? 0 : 0.8), p[2] + (i ? 0.8 : 0)) - lies(p[0] - (i ? 0 : 0.8), p[2] - (i ? 0.8 : 0))) / 1.6,
+      up = (p: readonly number[]): P => {
+        const [a, b] = [slope(p, 0), slope(p, 2)],
+          l = Math.hypot(a, 1, b);
+        return [-a / l, 1 / l, -b / l];
+      },
+      rows = [rim - 0.1, 14.3, 15.6, 17.2, 18.4],
+      at = (i: number, j: number): P => {
+        const a = (i / n) * tau,
+          q = rows[j] + (j === 0 ? 0.25 * Math.sin(i * 1.7) + 0.15 * Math.sin(i * 4.1) : 0),
+          [x, z] = [Math.sin(a) * q, Math.cos(a) * q];
+        return [x, j === 0 ? -0.02 : j === 4 ? lies(x, z) - 0.45 : lies(x, z) + 0.05, z];
+      };
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < 4; j++) {
+        const q = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)] as const;
+        m.quad(q[0], q[1], q[2], q[3], { ...k.floor, cell: 99 }, q.map((p) => [p[0] / 4, -p[2] / 4]), { nor: q.map(up) });
+      }
+    // How far it reaches: it has worn that into the boards, one groove for either hand.
+    const worn = (q: number, w: number, tint: number, y: number) => {
+      for (let i = 0; i < n; i++) {
+        const p = (t: number, e: number): P => [Math.sin((t / n) * tau) * e, y, Math.cos((t / n) * tau) * e];
+        m.quad(p(i, q), p(i, q + w), p(i + 1, q + w), p(i + 1, q), { ...boards, tint, solid: false, cell: 99 }, [[0, 0], [0, w / 3], [0.3, w / 3], [0.3, 0]]);
+      }
+    };
+    worn(5.9, 1.5, 0xc4b4a4, 0.02);
+    for (const q of [6.1, 6.6, 7.1]) worn(q, 0.12, 0x54484c, 0.03);
+  }
+  r.walls(thick, { reveal: old });
   r.ceiling(soot, { y: 31 });
   for (const z of [-16, 0, 16]) girder(m, [-23, 30.6, z], [23, 30.6, z], 2, { every: 3.4 });
-  columns(m, r, 0, 28.8, { every: 2, r: 0.5, skip: (_, z) => z === 0 });
-  // Where it all goes out: three mouths, high up.
+  columns(m, r, 0, 28.8, { every: 2, r: 0.5, skip: (x, z) => z === 0 || (x === -6 && z > 0) });
+  // Where it all goes out: one great mouth in the north wall, with the white day behind it. Its blades are in moving.ts.
   along(m, r, 'n', () => {
-    fan(m, -10, 17, 4.4);
-    fan(m, 10, 17, 4.4);
+    const [x, y, R] = [FAN.at[0], FAN.at[1], FAN.R],
+      disc = (q: number, z: number, coat: Coat) => m.poly(Array.from({ length: 28 }, (_, i): P => [x + Math.sin((-i / 28) * tau) * q, y + Math.cos((-i / 28) * tau) * q, z]), coat);
+    disc(R + 0.1, 0.03, { tint: low ? 0xfff0da : 0xdde6ff, glow: 1, solid: false, cell: 99 });
+    tube(m, c.ring(x, y, 0.3, R + 0.35, { up: true, n: 28 }), 0.62, { ...iron, tint: 0x6a6674 }, { n: 7, caps: false });
+    // The guard: four bars one way and two the other.
+    for (const [u, tilt] of [[-0.62, 0], [-0.22, 0], [0.22, 0], [0.62, 0], [-0.4, 1], [0.4, 1]] as const) {
+      const half = Math.sqrt(1 - u * u) * R,
+        a: P = tilt ? [x - half, y + u * R, 1.7] : [x + u * R, y - half, 1.7],
+        b: P = tilt ? [x + half, y + u * R, 1.7] : [x + u * R, y + half, 1.7];
+      m.bar(a, b, 0.09, dark, 5);
+    }
+    tube(m, c.ring(x, y, 1.7, R + 0.1, { up: true, n: 24 }), 0.16, dark, { n: 5, caps: false });
+    for (let i = 0; i < 8; i++) {
+      const [s, q] = [Math.sin((i * tau) / 8) * (R + 0.2), Math.cos((i * tau) / 8) * (R + 0.2)];
+      m.bar([x + s, y + q, 0.1], [x + s * 0.985, y + q * 0.985, 1.7], 0.1, dark, 5);
+    }
+    beam(m, [x - R, y, 0.5], [x + R, y, 0.5], 0.4, 0.5, dark);
+    if (!low) k.cornice(m, [x - 5, y - R + 1.5, 1.8], [x + 5, y - R + 1.5, 1.8], { h: 1.6 });
   });
-  along(m, r, 's', () => fan(m, 0, 19, 4.4));
+  // And one to breathe in by, over the way in, with the evening in it.
+  along(m, r, 's', () => fan(m, 0, 19, 4.4, low ? 0xfff0da : 0xffcf94));
   for (const [x, z] of [[-22, -8], [22, -8], [22, 10]] as const) tube(m, [[x, 0, z], [x, 22, z], [x * 0.7, 27, z], [x * 0.4, 27, z]], 1.1, { ...iron, tint: 0x8d8996, cell: 3 }, { n: 8 });
-  for (const side of ['n', 's'] as const) windows(m, r, side, 21, 2.6, 6.4, { every: 2, packed: 0.35, skip: (u) => (side === 's' ? Math.abs(u) < 6 : Math.abs(Math.abs(u) - 10) < 6) });
+  for (const side of ['n', 's'] as const) windows(m, r, side, 21, 2.6, 6.4, { every: 2, packed: low ? 0.05 : 0.35, lit: 0.9, tint: side === 's' ? 0xffd9a4 : 0xc6d2fa, skip: (u) => (side === 's' ? Math.abs(u) < 6 : Math.abs(u) < 12) });
   // It has never been told to stop, so it hasn't. Nobody took the rolls away, so it stacked them.
   for (const [x, z, h, yaw] of [[21.6, -9.4, 2.1, 1.57], [21.8, -4.6, 2.2, 1.6], [21.6, 0.4, 2, 1.55], [21.7, -7, 2.1, 1.59], [21.6, -2.2, 2, 1.56], [-7.2, -21.6, 2.1, 0.02], [-2.4, -21.8, 2.2, -0.03], [2.4, -21.6, 2, 0.02], [-4.8, -21.7, 2, 0], [0, -21.7, 2.1, 0.02], [-1.6, -18.9, 1.9, 0.12]] as const) {
     const up = [-7, -2.2].includes(z) || [-4.8, 0].includes(x);
-    k.lapRoll(m, x, ground(x, z) - 0.35 + (up ? 1.9 : 0), z, h, 4.4, { yaw, tint: up ? 0xe6d8c4 : 0xd0c0aa });
+    k.lapRoll(m, x, (z === -18.9 ? lies(x, z + 1) + 0.03 : lies(x, z) - 0.3) + (up ? 1.9 : 0), z, h, 4.4, { yaw, tint: up ? 0xe6d8c4 : 0xd0c0aa });
   }
+  // The latest, right across the way in: two high and two deep, and one goes along behind them as behind a wall.
+  for (const [x, y, z, h, yaw] of [[-19.1, 0, 15.5, 2.2, 0.02], [-19, 0, 17.7, 2.2, -0.02], [-19.2, 1.92, 16.6, 2.2, 0.01], [-14.5, 0, 15.6, 2.3, -0.01], [-14.4, 0, 17.8, 2.2, 0.03], [-14.6, 2, 16.7, 2.2, -0.03], [-9.9, 0, 15.8, 2.2, 0.03], [-9.8, 0, 17.9, 2.2, -0.04]] as const)
+    k.lapRoll(m, x, (low ? 0.02 : 0.1) + y, z, h, 4.4, { yaw, tint: y ? 0xfaf2ea : 0xe4dad0, loose: false, tied: true });
+  // Everything red ends here: in under the rollers.
+  if (!low) thread(m, [[-23.4, 0.2, 21.2], [-19, 0.24, 20.4], [-14, 0.24, 21.3], [-9, 0.24, 20.4], [-4, 0.22, 20], [-1.6, 0.16, 16.6], [-0.4, 0.08, 12.6], [0.7, 0.08, 9.4], [-0.2, 0.09, 6.2], [0.1, 0.1, 3.4], [0, 0.3, 2.5]], 0.07, 72);
   // It began with the wool. Then it had the plaster, as high as it could reach, and it has started on the brick.
   for (const [side, u, y, w, h] of [['w', 2, 3.6, 7, 5.6], ['w', -12, 3.2, 8, 6.8], ['s', -9, 3.4, 9, 5.4], ['s', 9, 3.8, 7, 7], ['e', 10, 3.4, 8, 6.2], ['n', 14, 3.6, 7, 6]] as const)
     along(m, r, side, () => {
@@ -52,14 +126,18 @@ const blowroom: Shape = (m, r) => {
     });
   // The wind main starts here, and goes west.
   duct(m, [[-22.9, 24, 21], [-15, 24, 20], [-6, 25.5, 14], [-2, 26, 6]], 1.3);
-  m.lamp(0, 14, 0, 0xffd0a0, 30, 1.4);
-  m.lamp(-14, 6, 14, 0xe6e0f4, 18, 1);
-  k.light(m, r, -22.6, 6, 17, { kind: 'wall', yaw: Math.PI / 2, reach: 12, power: 1.8 });
+  m.lamp(0, 14, -17, low ? 0xffecd0 : 0xccd8ff, 34, 2.6);
+  m.lamp(0, 9, -9, low ? 0xffecd0 : 0xc2d0ff, 18, 1.6);
+  m.lamp(0, 22, 14, 0xffcf98, 22, 1.4);
+  k.light(m, r, -23, 5.6, 18.4, { kind: 'wall', yaw: Math.PI / 2, reach: 11, power: 1.9 });
+  // Over the end of the rolls, where one comes round.
+  k.light(m, r, -6.9, 0.2, 15, { kind: 'post', h: 2.6, yaw: 0.6, reach: 12, power: 2.2 });
   k.light(m, r, 17, 5, -22.6, { kind: 'wall', yaw: 0, reach: 12, power: 1.6 });
-  r.mark('carder', 0, 0.03, 0, Math.PI);
+  // Its back to the day, its face to whoever comes in.
+  r.mark('carder', 0, 0.03, 0, 0);
   r.mark('patch', 0, 0.05, -8);
-  portal(m, r, 'dr-10', { lamp: false, deep: 1 });
-  portal(m, r, 'dr-11', { lamp: false, deep: 1 });
+  portal(m, r, 'dr-10', { lamp: false });
+  portal(m, r, 'dr-11', { lamp: false });
 };
 
 /* ---------- The Roving Belt ---------- */
@@ -67,32 +145,115 @@ const blowroom: Shape = (m, r) => {
 export const RUN = { a: [25, 0.7, 0.3], b: [-22.4, 13.85, 0.3], wide: 7, hub: [-3, 9.8, 5.7], R: 3.4 } as const;
 const belt: Shape = (m, r) => {
   const wave = swell(r),
-    ground: Ground = (x, z) => Math.max(0.03, 0.5 + 0.5 * wave(x, z, 9) + 2.4 * hump(x, z, -24, 0, 18, 24) + 1.6 * hump(x, z, 8, 10, 26, 8) - (Math.abs(x + 9) < 3 ? smooth(-6, -10, z) : 0) - smooth(23, 28, x)),
+    low = after(r),
+    day = low ? 0xfff0da : 0xe8eeff,
     up = (x: number) => mix(RUN.a[1], RUN.b[1], (RUN.a[0] - x) / (RUN.a[0] - RUN.b[0])),
+    // It has banked up on both sides of the foot, so that one gets on from anywhere there.
+    ground: Ground = (x, z) => {
+      const y = 0.5 + 0.5 * wave(x, z, 9) + 2.4 * hump(x, z, -24, 0, 18, 24) + 1.6 * hump(x, z, 8, 10, 26, 8) + 2.5 * hump(x, z, 17, -5.6, 10, 8) + 1.2 * hump(x, z, 19, 7, 8, 7) - (Math.abs(x + 9) < 3 ? smooth(-6, -10, z) : 0) - 1.6 * smooth(23, 28, x);
+      return Math.max(0.03, Math.abs(z - 0.3) < 4 && x < 25.6 ? Math.min(y, up(x) - 0.55) : y);
+    },
     road: P[] = [25, 13, 1, -11, -22.4].map((x) => [x, up(x) - 0.06, 0.3]);
   r.floor({ ...boards, tint: 0x7a6e6c });
-  land(m, r, ground, { step: 2.2 });
+  skirt(m, r);
+  const lies = land(m, r, ground, { step: 2.2, ways: low ? [] : [track([[-9, 0, -11.6], [-8.4, 0, -7.6], [-3, 0, -5.8], [5, 0, -6.4], [13, 0, -6], [17, 0, -4.9]], 2)] });
   r.walls({ ...thick, tint: 0xb09c92 }, { reveal: old });
   r.ceiling(soot, { y: 43 });
   for (const x of [-24, -8, 8, 24]) girder(m, [x, 42.6, -11.4], [x, 42.6, 11.4], 1.6, { every: 2.6 });
-  windows(m, r, 's', 18, 3, 16, { every: 2, packed: 0.2 });
-  windows(m, r, 'n', 20, 3, 14, { every: 2, packed: 0.2, skip: (x) => x < 0 });
+  windows(m, r, 'n', 14, 3, 18, { packed: low ? 0.05 : 0.16, lit: 1, tint: day, skip: (x) => x < 2 || x > 16 });
+  // Roving, hung up to air and never taken in: from the rails under the roof to the floor, all down both sides. It hides the walls, but for one place where the
+  // rail has come down, and it has been drawn back for the doors.
+  for (const s of [-1, 1]) {
+    const n = 112,
+      Z = s * 10.7,
+      X = (i: number) => mix(-29.2, 29.2, i / n),
+      parted = (x: number) => (s < 0 ? Math.max(0, 1 - Math.abs(x + 9) / 5.4) : 0),
+      torn = (x: number) => (s < 0 ? smooth(1, 4, x) * (1 - smooth(15, 18.5, x)) : 0.9 * smooth(-19.6, -21.4, x)),
+      hem = (i: number) => {
+        const x = X(i),
+          rag = 0.5 * Math.sin(i * 2.3) + 0.35 * Math.sin(i * 5.1);
+        return Math.max(ground(x, Z) - 0.1, 7.6 * Math.min(1, 1.7 * parted(x)) ** 0.7, torn(x) * (s < 0 ? 31 + 3 * Math.sin(x * 0.9) : 25) + rag * (torn(x) > 0.1 ? 1.4 : 0));
+      },
+      at = (i: number, t: number): P => {
+        const lo = hem(i),
+          // Deep folds, that run together a little towards the rail.
+          deep = 0.55 * Math.sin(i * 1.72 + 1.3 * Math.sin(i * 0.31)) * (0.55 + 0.45 * (1 - t));
+        return [X(i) + 0.12 * Math.sin(i * 0.9), mix(lo, 37, t), Z - s * (0.35 + deep + (t === 0 && lo < 5 ? 0.9 : 0))];
+      },
+      rows = [0, 0.08, 0.5, 1],
+      ink = (i: number, t: number) => {
+        const f = (1 + Math.sin(i * 1.72 + 1.3 * Math.sin(i * 0.31))) / 2;
+        return shade([0x9a9cd0, 0xf4f0fa][f > 0.5 ? 1 : 0], (0.8 + 0.2 * f) * (0.82 + 0.18 * t));
+      };
+    for (let i = 0; i < n; i++)
+      for (let j = 1; j < rows.length; j++) {
+        const [t0, t1] = [rows[j - 1], rows[j]],
+          q = [[i, t0], [i + 1, t0], [i + 1, t1], [i, t1]] as [number, number][],
+          p = q.map(([a, t]) => at(a, t));
+        m.quad(p[0], p[1], p[2], p[3], { tex: 'roving', tint: 0xffffff, glow: 0.2, solid: false, double: true, cell: 99 }, q.map(([a], e) => [(a * 58.4) / n / 3, p[e][1] / 3]), { tint: q.map(([a, t]) => ink(a, t)) });
+      }
+    for (const [x0, x1] of s < 0 ? [[-29.4, 1.6], [17.4, 29.4]] : [[-19.8, 29.4]]) m.bar([x0, 37, Z - s * 0.4], [x1, 37, Z - s * 0.4], 0.12, dark, 6);
+  }
+  // Where it all went, once: a breach in the west wall as high as a church, with nothing behind it but day.
+  along(m, r, 'w', () => {
+    const [y0, y1, w] = [14.6, 30, 7.4],
+      rim = Array.from({ length: 19 }, (_, i): [number, number] => {
+        const t = i / 18,
+          a = Math.PI * t,
+          e = 1 + 0.05 * Math.sin(i * 2.7) + 0.04 * Math.sin(i * 5.3);
+        return [Math.cos(a) * w * e * (1 + 0.12 * Math.sin(a * 3)), mix(y0, y1, Math.sin(a) ** 0.6 * e * 0.96)];
+      }),
+      edge = [...rim.slice(1, -1), [-w * 0.94, y0], [0, y0 - 0.7], [w * 0.94, y0]] as [number, number][];
+    m.poly(edge.map(([x, y]): P => [x, y, 0.04]), { tint: day, glow: 1, solid: false, cell: 99 });
+    // The bricks at its edge, black against it.
+    for (let i = 0; i < edge.length; i++) {
+      const [a, b] = [edge[i], edge[(i + 1) % edge.length]];
+      beam(m, [a[0], a[1], 0.2], [b[0], b[1], 0.2], 0.5 + 0.3 * ((i * 7) % 3), 0.64 + 0.03 * (i % 5), deco({ ...thick, tint: 0x54485a }));
+    }
+  });
+  m.lamp(-24, 25, 0, day, 34, 3);
+  m.lamp(-10, 17, 0, day, 26, 1.6);
   // The road of fleece, on trestles, and the drum it goes over at each end.
   k.belt(m, road, 7);
   // The frame it runs in.
   for (const q of [-1, 1]) beam(m, [RUN.a[0], up(RUN.a[0]) - 0.4, 0.3 + q * 3.62], [RUN.b[0], up(RUN.b[0]) - 0.4, 0.3 + q * 3.62], 0.14, 0.66, { ...old, tint: 0x8d7f78 });
+  // And the board along its edge, that one takes hold of.
+  for (const q of [-1, 1]) beam(m, [RUN.a[0], up(RUN.a[0]) - 0.04, 0.3 + q * 3.86], [RUN.b[0], up(RUN.b[0]) - 0.04, 0.3 + q * 3.86], 0.62, 0.1, { ...old, tint: 0xa08f84, foot: 0 });
   for (const [x, y] of [16, 4, -10, -20].map((q) => [q, up(q)] as const)) {
     for (const s of [-1, 1]) beam(m, [x, 0.1, 0.3 + s * 4.6], [x, y - 0.5, 0.3 + s * 3.1], 0.4, 0.5, { ...old });
     beam(m, [x, y - 0.9, -3.7], [x, y - 0.9, 4.3], 0.46, 0.5, { ...old });
   }
-  k.roller(m, 25.6, 1.3, 0.3, 2.4, 7.6, { yaw: Math.PI / 2, stand: false });
+  // The one at its foot is let into the floor: one steps on to it from the door.
+  k.roller(m, 25.4, -0.06, 0.3, 1.4, 7.6, { yaw: Math.PI / 2, stand: false });
   k.roller(m, -22.6, 12.2, 0.3, 2.8, 7.6, { yaw: Math.PI / 2, stand: false });
-  // From its head it goes up again, out through the wall and north to the Creel.
-  k.belt(m, [[-22, 16.4, -6.4], [-14, 24, -7.6], [-9, 33, -9], [-7, 41, -10.6]], 4.4, { solid: false, rollers: false });
+  // At its head it was split into ropes, and they went out over the sill, one for every wheel in the Creel.
+  for (let i = 0; i < 6; i++) {
+    const z = -2.7 + i * 1.15;
+    tube(m, c.spline([[-22.6, 13.95, z], [-24.4, 14.14, z + 0.3 * Math.sin(i * 2)], [-26.6, 14.12, z + 0.5 * Math.sin(i * 3.1)], [-28.4, 14.2, z * 0.9], [-29.2, 15.1, z * 0.85], [-29.5, 15.3, z * 0.85]], 14), 0.15, deco({ tex: 'roving', tint: 0xf6f0ea, uv: 1 }), { n: 5 });
+  }
   gallery(m, [-29.3, 14, 0.3], [-23.2, 14, 0.3], 9, { hold: 'post', floor: ground, rail: '' });
   gallery(m, [-26.7, 14, 4.6], [-26.7, 14, 11.3], 3.34, { hold: 'post', floor: ground, rail: 'lr' });
   // What it carried, and where it was put on.
   cans(m, [[26.6, 0.05, -5.4], [25.4, 0.05, -5.9], [27.6, 0.05, -6.3], [26.4, 0.05, -7]]);
+  // Whoever came up from the Creel went to look for the end of the road, along under it, and has left a lamp on the way.
+  k.light(m, r, 3.4, lies(3.4, -8), -8, { kind: 'post', h: 2.6, yaw: 0.4, reach: 12, power: 2.2 });
+  // A can as high as a door, on its side, and what was coiled up in it.
+  c.tilted(m, -3.2, lies(-4.6, -3.8) + 1.1, -3, -0.75, 0, Math.PI / 2 + 0.06, () => {
+    turned(m, 0, 0, 0, [[0, 1.2], [0.1, 1.28], [0.2, 1.2], [1.7, 1.2], [1.75, 1.26], [1.85, 1.2], [3.3, 1.2], [3.4, 1.3], [3.3, 1.12]], 14, { ...iron, tint: 0xc08a70 }, { caps: false });
+    turned(m, 0, 0.4, 0, [[0, 1.14], [2.4, 1.1], [2.75, 0.9], [2.9, 0.5], [2.94, 0.05]], 12, { tex: 'roving', tint: 0xffffff, glow: 0.22, solid: false }, { caps: false });
+  });
+  // Three ends of it, let fall in loops, and the last of each has gone under.
+  for (let i = 0; i < 3; i++) {
+    const mouth: P = [-5.5, lies(-5.5, -5.3) + 0.7 + i * 0.22, -5.4 + i * 0.12],
+      loops = Array.from({ length: 34 }, (_, j): P => {
+        const t = j / 33,
+          a = t * tau * 2.4 + i * 1.9,
+          x = mix(-6.1, -11.2, t) + Math.cos(a) * (0.5 + 0.35 * i) * Math.min(1, t * 5),
+          z = mix(-6, -6.7 - i * 0.5, t) + Math.sin(a) * (0.6 + 0.25 * i) * Math.min(1, t * 5);
+        return [x, lies(x, z) + 0.08 + 0.03 * i + 0.05 * Math.sin(a) - 0.4 * smooth(0.93, 1, t), z];
+      });
+    tube(m, [mouth, c.mixP(mouth, loops[1], 0.45), ...loops.slice(1)], 0.1, deco({ tex: 'roving', tint: 0xffffff, glow: 0.22, uv: 1 }), { n: 6 });
+  }
   k.lapRoll(m, 21, ground(21, -7), -7.6, 1.7, 3, { yaw: 0.3 });
   k.lapRoll(m, 20.4, ground(20.4, -9.4), -9.8, 1.7, 3, { yaw: 0.2 });
   skep(m, -28.4, 14, 5.6, 0.3);
@@ -104,7 +265,7 @@ const belt: Shape = (m, r) => {
   r.mark('hub', hx, hy - 1.3, hz - 1.4);
   k.light(m, r, -26.7, 20, 8, { drop: 2, reach: 14, power: 1.8 });
   k.light(m, r, 22, 10, -6, { drop: 3, reach: 14, power: 1.7 });
-  m.lamp(0, 20, 0, 0xd0cce6, 34, 1.1);
+  m.lamp(14, 14, 0, day, 26, 1.3);
   for (const d of ['dr-11', 'dr-12', 'cr-belt']) portal(m, r, d, { lamp: d === 'cr-belt' });
 };
 
@@ -119,6 +280,7 @@ const vent: Shape = (m, r) => {
   // The flue of the Dyeworks' boilers, with one floor of the mill let in round its lip.
   r.walls(red, { reveal: old });
   r.floor({ tex: 'slab', tint: 0x7a5a52, solid: 'stone' });
+  skirt(m, r);
   r.ceiling(soot, { y: 47 });
   const lip = (a: number, q: number): P => [Math.sin(a) * q, 0, Math.cos(a) * q],
     out = (a: number): P => {
@@ -182,9 +344,10 @@ const vent: Shape = (m, r) => {
   for (let y = Y + 4.4; y < Y + 8; y += 0.5) m.bar([-0.4, y, -13.2], [0.4, y, -13.2], 0.04, dark, 4);
   r.mark('weight', 0, Y + 8.5, -12.6);
   warmth(m, 0, Y - 2, 0, 17);
-  m.lamp(0, 9, 0, 0xff5a3a, 22, 2.4);
-  m.lamp(0, Y + 1.5, 0, 0xff8a5a, 15, 1.6);
-  r.halo(0, Y - 1, 0, 0xff6a4a, 6, 0.5);
+  m.lamp(0, 9, 0, 0xff4a2a, 24, 3);
+  m.lamp(0, Y + 0.6, 0, 0xff5030, 11, 3);
+  m.lamp(0, Y + 9, 0, 0xc8d4ff, 24, 1.6);
+  r.halo(0, Y - 0.6, 0, 0xff4a2a, 8, 0.75);
   k.light(m, r, -10, Y + 6, 6, { drop: 1.5, reach: 12, power: 1.4 });
   portal(m, r, 'dr-14');
   portal(m, r, 'dy-vent');

@@ -11,7 +11,7 @@ import type { Coat } from '../areas/mason';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
 import { waterSheet } from '../look/water';
-import { away, limb, piece, point, put, Wave } from './bits';
+import { away, likeness, limb, piece, point, put, Wave } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
 
 const COLOURS = [0xc2263a, 0x2f62c4, 0xe9b42c] as const,
@@ -41,7 +41,7 @@ function dyer(ring: Ring) {
       m.lathe(0, 0, 0, [[0, 0.78], [0.5, 0.74], [1.1, 0.6], [1.5, 0.66], [1.75, 0.42], [1.85, 0]], 12, black);
       // The bib, and at the neck a finger's breadth of what the shirt was.
       m.poly([[-0.4, 0.1, 0.78], [0.4, 0.1, 0.78], [0.34, 1.35, 0.68], [-0.34, 1.35, 0.68]], apron);
-      m.lathe(0, 1.72, 0, [[0, 0.4], [0.1, 0.3], [0.16, 0.26]], 10, shirt, false);
+      m.lathe(0, 1.72, 0, [[0, 0.4], [0.1, 0.3], [0.16, 0.26]], 10, { ...shirt, tint: 0xa89c8c }, false);
     }),
     head = piece(m, () => {
       m.lathe(0, 0, 0, [[0, 0.16], [0.1, 0.33], [0.32, 0.4], [0.55, 0.34], [0.68, 0]], 12, black);
@@ -67,6 +67,10 @@ function dyer(ring: Ring) {
     low = new T.Vector3(0, -1, 0);
   return {
     vat,
+    /** What he is known by: all of him that isn't vat. */
+    him: [body, head, ...arms.flatMap((a) => [a.one, a.two])],
+    /** The middle of his face, under the hat and over the beard. */
+    face: (o: V3) => o.set(0, 0.3, 0.2).applyMatrix4(head.node.matrixWorld),
     liquid: dye.skin.uniforms.uTint.value,
     body,
     all,
@@ -136,7 +140,10 @@ function make(f: Fight): Body {
     at = (o: V3, on: number, side: number, up: number) => o.copy(f.at).addScaledVector(fwd, on).addScaledVector(left, side).setY(f.floor + up);
   const core = f.part({ name: 'vat', on: mid, radius: 1.5, height: 3, lock: true, wall: 1.75, shade: 2.5, pogo: true });
   core.skin = d.body.skin;
-  core.focus = (o) => o.copy(f.at).setY(f.floor + 2.1);
+  // In a talk one looks him in the face; in the fight, at where to hit him.
+  core.focus = (o) => (f.stage === 'talks' ? d.face(o) : o.copy(f.at).setY(f.floor + 2.1));
+  core.face = 0.85;
+  ring.off(likeness(game, () => core, d.him));
 
   /** It is in. Is it the right one? */
   const mixes = (pot: (typeof pots)[number]) => {
@@ -231,7 +238,7 @@ function make(f: Fight): Body {
         quick = 8,
         nod = 0;
       const a = time * 1.7;
-      at(w, 0.95 + Math.cos(a) * 0.3, Math.sin(a) * 0.5, 2.55);
+      at(w, 0.95 + Math.cos(a) * 0.3, Math.sin(a) * 0.5, stage === 'talks' ? 1.55 : 2.55); // Lower while he talks: not in front of his face.
       v.copy(w);
       at(v, 0.75 + Math.cos(a) * 0.95, Math.sin(a) * 0.95, -0.2 + 0.9);
       const grip = w.clone(),
@@ -409,9 +416,13 @@ const plan: BossPlan = {
     d.colour(0);
     let t = 0;
     r.off(() => away(...d.all));
-    return r.add({
+    r.off(likeness(r.game, () => e, d.him));
+    const e: Entity = r.add({
       ...(thing('scenery', new T.Group(), [], at.clone()) as Entity),
       name: 'murrey',
+      yaw,
+      face: 0.85,
+      focus: (o) => d.face(o),
       radius: 1.8,
       height: 3.2,
       update(dt: number) {
@@ -423,6 +434,7 @@ const plan: BossPlan = {
         d.stand(at, yaw, 0, 0.12, a, b, 0.1 * Math.sin(t * 0.5));
       },
     });
+    return e;
   },
 };
 export default plan;

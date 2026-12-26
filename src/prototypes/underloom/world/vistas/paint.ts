@@ -72,6 +72,8 @@ export const crossings = new Map(
     .map(([id, { at, size }]) => [id, new T.Vector4(at[0], at[2], size[0] / 2, size[2] / 2)]),
 );
 
+/** How the gorge fills up with haze: from which height down, how thick, over how many metres. */
+export const DEEP = [-70, 0.3, 120] as const;
 export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
   const uniforms = {
     ...air,
@@ -85,7 +87,7 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
     uShutHigh: { value: Array.from({ length: SHUT }, () => new T.Vector3()) },
     uShut: { value: 0 },
     /** The gorge fills up with haze slowly: the lake is a long way down. */
-    uLow: { value: new T.Vector3(-70, 0.3, 120) },
+    uLow: { value: new T.Vector3(...DEEP) },
     uSun: { value: new T.Color() },
     uAmbient: { value: new T.Color() },
     uGround: { value: new T.Color() },
@@ -179,7 +181,8 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
         float d = distance(vWorld, cameraPosition), f = exp(-d / (uFogRange.y * 1.1));
         // A lamp one could touch has no ball of light round it, and of those far off only some come through.
         float some = .25 + .75 * exp(-d / 70.);
-        f *= some * smoothstep(3., 14., d);
+        // From where it is clear, all of them do.
+        f *= mix(2., some, uHaze.w) * smoothstep(3., 14., d);
         float k = (1. - r) * (1. - r) * .55 + smoothstep(.07, .02, r) * .9;
         vec3 c = vTint * k * vLit * f;
         gl_FragColor = vec4(c * (1. - .9 * uLens), 1.);
@@ -220,7 +223,7 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
         float into = max(0., dot(normalize(vWorld - cameraPosition), uSunAt));
         vec3 lit = uAmbient * .9 + uSun * (.55 + .7 * into * into * into);
         // Close by, one thread as thick as an arm that comes from nowhere is a stripe on the picture.
-        float d = distance(vWorld, cameraPosition), hush = smoothstep(14., 60., d) * mix(1., .55, smoothstep(60., 260., d));
+        float d = distance(vWorld, cameraPosition), hush = smoothstep(14., 60., d) * mix(1., .55, smoothstep(60., 260., d)) * mix(.24, 1., uHaze.w);
         gl_FragColor = vec4(airy(vTint * lit * (.72 + .5 * tone) * .8), clamp(line * vSolid * hush, 0., 1.));
         #include <colorspace_fragment>
       }`,

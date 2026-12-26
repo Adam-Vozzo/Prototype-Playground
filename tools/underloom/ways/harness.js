@@ -105,7 +105,10 @@ const ascent = (x, z, [y0, y1, y2, y3], from = 1, rope = false, byRing = false) 
   (d) => (d.p.has('catch') ? ring([x - 2.5, y1, z - 4.6], [x - 3.5, y2 + 3.4, z + 0.9], [x - 2.5, y2, z + 3.6])(d) : air([x - 3, y0 + 1, z], y2 + 0.6, [x - 3, y2, z + 3])(d)),
   (d) => {
     const X = x + (rope ? 1 : -2);
-    return d.p.has('ladder') && !(byRing && d.p.has('catch')) ? walls([x + 3.4, y2, z + 1.9], Math.PI / 2, y3 + 0.3, [x + 3, y3, z - 3], Math.PI, [x + 4.2, y2, z - 0.1])(d) : ring([X, y2, z + 3.6], [X, y3 + 2.9, z - 0.9], [X, y3, z - 3.4])(d);
+    // The short top chimney needs the turn a step earlier, while
+    // the second kick still carries us over the lip of the landing.
+    const turnAt = y3 - y2 < 5 ? y3 - 0.55 : y3 + 0.3;
+    return d.p.has('ladder') && !(byRing && d.p.has('catch')) ? walls([x + 3.4, y2, z + 1.9], Math.PI / 2, turnAt, [x + 3, y3, z - 3], Math.PI, [x + 4.2, y2, z - 0.1])(d) : ring([X, y2, z + 3.6], [X, y3 + 2.9, z - 0.9], [X, y3, z - 3.4])(d);
   },
 ];
 /** On the pea, and off it at the ledge. */
@@ -119,21 +122,38 @@ const pea = async (d) => {
   return d.to(-2.7, 22, 9);
 };
 export default {
-  'harness.moorhead': { '>ha-19': [[8, 1, -4], ...ascent(8, -8, [1, 11, 18.4, 24], 1, true), [8.4, 24, -9.9], [8, 27.5, -8, 'climb'], (d) => d.until(() => d.w.here.id !== 'harness.moorhead', 6)] },
+  'harness.moorhead': {
+    '>ha-19': [
+      (d) => d.at.y > 23 ? true : d.go([[8, 1, -4], ...ascent(8, -8, [1, 11, 18.4, 24], 1, true)]),
+      [8.4, 24, -9.9], [8, 27.5, -8, 'climb'], (d) => d.until(() => d.w.here.id !== 'harness.moorhead', 6),
+    ],
+  },
   'harness.crownstair': {
-    'ha-19>ha-18': [[4, 0, 0], ...ascent(6, -6, [0, 8, 16, 24]), 'ha-18'],
-    // There is a rope in the hole: let go of it at its end.
+    // Catch leaves us on the west end of the landing. Get past the
+    // jamb before turning north, as the ladder already does.
+    'ha-19>ha-18': [[4, 0, 0], ...ascent(6, -6, [0, 8, 16, 24]), [9.3, 24, -10.8], 'ha-18'],
+    // Crouch through the eye so the two ends of the rope cannot catch
+    // us again. Clear the lip before steering for the stage below.
     '>ha-19': [
       (d) => d.go(d.p.pos.y > d.w.here.p(0, 30, 0).y ? [[-5, 38, -8.2], [3, 0, 8, 'glide'], [-4.6, 0, 6]] : [[-4.6, 0, 6]]),
       async (d) => {
         const { w, p } = d,
           hole = w.here.p(-6, 0, 6);
-        await d.until(() => (d.lean(hole, 1), p.move === 'pole' ? d.press('crouch', d.time % 0.6 < 0.3) : d.press('crouch', false), w.here.id !== 'harness.crownstair'), 9);
+        d.press('crouch');
+        const clear = await d.until(() => {
+          d.lean(hole, 0.58);
+          return w.here.id === 'harness.moorhead' && d.at.y < 26.6;
+        }, 9);
         d.still();
-        d.press('crouch', false);
-        return w.here.id !== 'harness.crownstair' || d.fail('could not get down the hole');
+        if (!clear) return d.fail('could not get down the hole');
+        const landing = w.here.p(9, 24, -11.2);
+        const landed = await d.until(() => (d.lean(landing), p.grounded), 5);
+        d.still();
+        return landed || d.fail('missed the stage below the rope');
       },
     ],
+    // Turning straight back at the eaves does not require either climb.
+    'kr-stair>kr-stair': ['kr-stair'],
     '>kr-stair': [
       (d) => d.at.y < 20 ? d.go([[4, 0, 0], ...ascent(6, -6, [0, 8, 16, 24], 1, false, true)]) : true,
       ...ascent(-6, -6, [24, 28.7, 33.4, 38], -1, false, true),
@@ -142,15 +162,18 @@ export default {
   },
   'harness.nave': {
     '>ha-16': [
-      (d) => (d.p.has('ladder') ? walls([-20.6, 0, 32.4], 0, 8.9, [-20.4, 8.9, 34.2], -Math.PI / 2)(d) : air([-12.4, 1, 39.3], 10, [-14.6, 8.9, 39.3])(d)),
+      (d) => (d.p.has('ladder') ? walls([-20.6, 0, 32.4], 0, 7.35, [-20.4, 7.35, 34.2], -Math.PI / 2)(d) : air([-12.4, 1, 39.3], 8.5, [-14.6, 7.35, 39.3])(d)),
       [-18, 0, 38, 'drop'],
       'ha-16',
     ],
   },
   'harness.updraft': {
+    'ha-8>ha-8': ['ha-8'],
     'ha-10>ha-8': [(d) => (d.p.has('bell') ? air([0, 1, 0], 23.5, [-2.7, 22, 9])(d) : pea(d)), 'ha-8'],
     '>ha-8': [air([0, 1, 0], 23.5, [-2.7, 22, 9]), 'ha-8'],
     '>ha-9': [air([0, 1, 0], 33.5, [-7.8, 32, -8.8]), 'ha-9'],
+    // From Tuning we are on the opposite ledge, ten metres higher.
+    'ha-9>ha-10': [[-7.8, 32, -7.3], [0, 0, 0, 'glide'], 'ha-10'],
     '>ha-10': [[-2.7, 22, 7.6], [0, 0, 0, 'glide'], 'ha-10'],
   },
 };

@@ -1,7 +1,11 @@
 /** What moves, lives and can be used in the Roll. What stands is in shapes.ts, the people in the cloth in woven.ts, the machines in things.ts. */
 import type { Species, V3 } from '../../../game/types';
 import { last, person } from '../../../story';
+import { blind } from '../../../game/blind';
+import { shaft } from '../../../look/glow';
 import type { Lives, Room } from '../../types';
+import { OUTER, outerWall } from './sheet';
+import { station } from './station';
 import { dance, firstCloth, lists, press, ratchet } from './things';
 import { byDoors, fronts, kinds, late, onWall, woven, type Folk } from './woven';
 
@@ -42,14 +46,19 @@ const rooms: Lives = {
     r.read('ro-crowd', r.p(4, 15.4, -10.8), { title: 'A Crowd at a Station', sort: 'WOVEN, ON BOTH SIDES', text: 'They are all looking up the line. Whatever was due is late. They look very like people who were all standing somewhere else a moment ago.' }, 2);
     r.read('ro-backs', r.p(18, 15.4, 10.8), { title: 'The Same Crowd', sort: 'FROM BEHIND', text: 'The backs of the same people. From here you can see how each of them is fastened off, and that nobody has skimped.' }, 2);
     await r.breath();
+    station(r);
+    // The day comes in where the clock was.
+    const { hole, pool, deck } = OUTER,
+      from = r.p(hole.x, hole.y, outerWall.n(hole.x, hole.y)),
+      way = r.p(pool[0], deck, pool[1]).sub(from);
+    if (!blind) r.m.group.add(shaft(from, way, way.length(), hole.R * 1.7, 0xdfe8ff, 0.34, 1.3));
     woven(r, [
       // The crowd on the platform. They come along to wherever you are, and stop.
-      ...r.marks('crowd').map((q, i): Folk => ({ ...(onWall(r, q.at.x - r.box.min.x - 32, 14, -9, N) ?? q), act: 'crowd', kind: i & 7, size: 0.9 + (i % 4) * 0.05, go: [-22, 24], off: (i - 4) * 1.35 })),
+      ...r.marks('crowd').map((q, i): Folk => ({ ...(onWall(r, q.at.x - r.box.min.x - 32, 14, -9, N) ?? q), act: 'crowd', kind: i & 7, size: 0.9 + (i % 4) * 0.05, go: [-22, 20], off: (i - 4) * 1.35 })),
       ...along(r, 16, 14, 9, S, 6, 2.6, { act: 'back' }),
       ...along(r, -16, 0, -8, N, 5, 4, { act: 'crowd', go: [-9, 9], off: 1.4 }),
       ...along(r, 8, 0, -8, N, 4, 3.4, { act: 'walk', go: [-6, 6] }),
-      ...along(r, -29.4, 26, -8, N, 2, 2, {}),
-      ...byDoors(r),
+      ...byDoors(r, ['ro-moth']),
     ]);
     late(r);
     await life(r);

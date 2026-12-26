@@ -1,7 +1,7 @@
 /** Up under the trusses: the Tuning Room, the Penitents' Stair, the Provost's Court. */
 import type { Shapes } from '../../types';
 import { TUNE } from './tune';
-import { banner, base, beam, boards, boots, cheer, corona, deck, deco, flight, fork, four, furl, hanging, k, lampHung, lid, NOTE, plaster, plate, porches, quilt, row, shade, sheet, shell, spot, stuffing, timber, trunk, turned, type P } from './office';
+import { banner, base, beam, boards, boots, cheer, corona, deck, deco, flight, fork, four, furl, hanging, k, lampHung, lid, marble, NOTE, plaster, plate, porches, quilt, row, shade, sheet, shell, spot, stuffing, timber, trunk, tube, turned, type P } from './office';
 
 /** Every step of the Penitents' Stair: middle and which way it is long. `live` plays them. */
 export const TREADS: { at: P; way: 'x' | 'z' }[] = (() => {
@@ -22,8 +22,9 @@ export const TREADS: { at: P; way: 'x' | 'z' }[] = (() => {
 
 const shapes: Shapes = {
   tuning(m, r) {
-    base(m, r);
-    shell(m, r, { s: row(r, 's', { y: 4, w: 3.4, h: 15, power: 1 }, { from: -8, to: 6 }), w: [{ at: -8, y: 4, w: 3.4, h: 15, power: 1 }] }, { rails: [1.15] });
+    base(m, r, { ...marble, tint: 0x969698, glow: 0.18 });
+    r.mist(0, 0, 0, 33, 25, 33, 0x95a8bf, 0.006);
+    shell(m, r, { s: row(r, 's', { y: 4, w: 3.4, h: 15, power: 1 }, { from: -8, to: 6 }), w: [{ at: -8, y: 4, w: 3.4, h: 15, power: 1 }] }, { rails: [1.15], coat: { ...plaster, tint: 0x687586, glow: 0.17 } });
     lid(m, r);
     porches(m, r);
     four(m, r);
@@ -47,8 +48,38 @@ const shapes: Shapes = {
     // and somebody asleep on his back.
     m.box(7.4, 0, -12.6, 6, 0.4, 3.4, { ...timber, cell: 2 }, 'b', { ...k.felt });
     r.mark('sleeper', 7.4, 0.4, -12.6, Math.PI / 2);
+    r.mark('spawn.ha-9', 13.05, 0.03, 13.38, -2.23);
+    // A little copy of the seal on the wall at the sleeper's head.
+    // The keeper can see it release without climbing to the landing.
+    const copper = deco({ tex: 'bellmetal', tint: 0xc08c56, glow: 0.38 });
+    for (const s of [-1, 1]) {
+      m.bar([7.4 + s * 1.58, 1.7, -15.04], [5.3 + s * 2.1, 14, -15.04], 0.064, copper, 6);
+      m.box(7.4 + s * 1.58, 1.35, -15.1, 0.44, 1.55, 0.64, copper);
+    }
+    m.box(7.4, 1.5, -15.22, 3, 1.27, 0.14, deco({ tint: 0xffde83, glow: 1 }));
+    for (let i = -3; i <= 3; i++) m.bar([7.4 + i * 0.35, 1.49, -15.1], [7.4 + i * 0.35, 2.86, -15.1], 0.054, copper, 5);
+    for (const y of [1.42, 2.75]) m.box(7.4, y, -15.1, 3.1, 0.14, 0.31, copper);
     r.mark('bed', -4.6, 0, 13, Math.PI);
-    lampHung(m, r, -4.6, 23.4, 12.4, 19.6, { reach: 8, power: 1.2 });
+    // A low quilt above the bed, lit from inside. The only still
+    // place in a room where four wires demand your attention.
+    for (const x of [-8.1, -1.1]) m.bar([x, 3.8, 10.7], [x, 23.4, 10.7], 0.048, deco(timber), 5);
+    for (const x of [-8.1, -1.1]) beam(m, [x, 4, 10.7], [x, 4, 15.4], 0.16, 0.16, deco(timber));
+    const quiltEdge = (j: number, z: number): P => [-8.1 + 7 * j / 20, 4 - 0.93 * Math.sin(Math.PI * j / 20) + 0.055 * Math.sin(j * 2.5), z];
+    for (let i = 0; i < 20; i++) {
+      m.quad(quiltEdge(i, 10.7), quiltEdge(i + 1, 10.7), quiltEdge(i + 1, 15.4), quiltEdge(i, 15.4),
+        deco({ tex: 'greyfelt', tint: 0xffdcaa, glow: 0.61, double: true }));
+      m.bar(quiltEdge(i, 10.7), quiltEdge(i + 1, 10.7), 0.058, deco({ tint: 0xffefc1, glow: 0.8 }), 4);
+    }
+    lampHung(m, r, -4.6, 3.12, 12.4, 0.7, { reach: 8, power: 1.85 });
+    // A folded quilt unrolls from the foot of the bed towards the
+    // entry mat. The narrow end picks up the brass on the stair.
+    k.runner(m, [[-4.6, 0, 12.6], [12.1, 0, 12.6]], 2.46, { tint: 0xa06c56 });
+    for (const s of [-1, 1]) for (const x of [-3.4, -0.2, 3, 6.2, 9.4]) {
+      const stitch = (t: number, width: number): P => [x + 1.5 * t, 0.043, 12.6 + s * (width - 0.27 * (1 - Math.abs(t)))];
+      for (const a of [-1, 0]) m.quad(stitch(a, 1.15), stitch(a + 1, 1.15), stitch(a + 1, 1.04), stitch(a, 1.04),
+        deco({ tint: 0xffc980, glow: 0.57, double: true }));
+    }
+    m.lamp(-4.55, 1.62, 11.23, 0xff8b2c, 7.6, 3.6);
     m.box(14.4, 0, 3.4, 1.8, 2.6, 2.6, { ...timber, cell: 2 }, 'b');
     r.mark('pocket', 12.6, 14.1, -13.4);
     for (const [cx, cz, yaw] of [[-12.6, 11.6, 0.2], [-11.2, 12.6, 0.7]]) r.mark('crate', cx, 0, cz, yaw);
@@ -61,12 +92,27 @@ const shapes: Shapes = {
     // From each of the four a wire goes up over the wheels and to the board under the landing, where whoever keeps the door can see which it is.
     const wires: [number, number, number][] = [[-6, 5.6, -10.6], [x, 21.6, z], [-9, 0.2, -4], [9.9, 0.6, -13.6]];
     wires.forEach(([X, Y, Z], i) => {
-      const cord = deco({ tint: NOTE[i], glow: 0.3 }),
-        to: P = [5.6 + i * 2.2, 13.8, -9.62],
+      const cord = deco({ tint: 0xffe6c3, glow: 0.85 }),
+        // The camera looks between the first two wires at ha-11.
+        to: P = [4.1 + i * 2.9, 13.8, -9.62],
         up: P = [X, 22.6, Z];
-      if (Y < 21) m.bar([X, Y, Z], up, 0.03, cord, 3);
-      m.bar(up, [to[0], 22.6, to[2]], 0.03, cord, 3);
-      m.bar([to[0], 22.6, to[2]], to, 0.03, cord, 3);
+      // One plumb bob per voice. Its dark centre makes the bright
+      // wire visible against the light from the windows.
+      const metal = deco({ tex: 'bellmetal', tint: 0xb3ac9c, glow: 0.4 });
+      const red = deco({ tex: 'greyfelt', tint: 0xf1282d, glow: 0.88 });
+      const y = [7.1, 5.7, 3.8, 4.6][i];
+      const lineX = i === 1 ? X + 0.4 : X;
+      if (i === 1) {
+        m.bar([X, 1.1, Z], [lineX, 1.1, Z], 0.08, metal, 6);
+        m.bar([lineX, 1.1, Z], up, 0.052, cord, 4);
+      } else m.bar([X, Y, Z], up, 0.065, cord, 4);
+      const px = i === 1 ? lineX - 0.09 : X;
+      turned(m, px, y, Z, [[0, 0.07], [0.92, 0.63], [1.18, 0.68], [2.7, 0.24], [3, 0.06]], 10, metal);
+      turned(m, px, y + 0.87, Z, [[0, 0.66], [0.5, 0.71], [0.95, 0.57]], 10, red, { caps: false });
+      for (const h of [0.68, 2.05]) turned(m, px, y + h, Z, [[0, h < 1 ? 0.55 : 0.48], [0.08, h < 1 ? 0.6 : 0.46]], 10, cord, { caps: false });
+      m.lamp(px, y + 0.1, Z, 0xffe4bd, 9, 1.5);
+      m.bar(up, [to[0], 22.6, to[2]], 0.063, cord, 3);
+      m.bar([to[0], 22.6, to[2]], to, 0.063, cord, 3);
       for (const q of [up, [to[0], 22.6, to[2]] as P]) turned(m, q[0], q[1] - 0.2, q[2], [[0, 0.05], [0.08, 0.17], [0.3, 0.17], [0.38, 0.05]], 6, deco({ tex: 'bellmetal', tint: k.hue.bell }));
       r.mark('light', to[0], 12.7, -9.42);
       // On the floor round each, its colour.
@@ -74,11 +120,11 @@ const shapes: Shapes = {
         const [a, b] = [j, j + 1].map((v) => (v / 20) * 6.2832),
           c = [[-6, -10.6, 4.1], [x, z, 2.4], [-7, -2, 3.4]][i],
           at = (t: number, R: number): P => [c[0] + Math.sin(t) * R, 0.02, c[1] + Math.cos(t) * R];
-        m.quad(at(a, c[2]), at(b, c[2]), at(b, c[2] - 0.34), at(a, c[2] - 0.34), deco({ tex: 'greyfelt', tint: NOTE[i], cell: 99 }));
+        m.quad(at(a, c[2]), at(b, c[2]), at(b, c[2] - 0.34), at(a, c[2] - 0.34), deco({ tex: 'greyfelt', tint: 0xffdf9c, glow: 0.6, cell: 99 }));
       }
     });
-    m.box(8.9, 11.9, -9.62, 9, 1.8, 0.2, { ...timber, cell: 3 });
-    m.box(8.9, 13.7, -9.62, 9.4, 0.2, 0.4, deco(timber));
+    m.box(8.45, 11.9, -9.62, 10.8, 1.8, 0.2, { ...timber, cell: 3 });
+    m.box(8.45, 13.7, -9.62, 11.2, 0.2, 0.4, deco(timber));
     // What the room is for, when it isn't for waiting.
     m.box(-14.3, 0, 0.4, 1.7, 0.7, 8.4, { ...timber, cell: 2 }, 'b');
     for (let i = 0; i < 6; i++) fork(m, -14.3, 0.7, -3 + i * 1.32, 2.9 - i * 0.36, 0, shade(k.hue.bell, 0.9 + (i % 3) * 0.1));
@@ -88,24 +134,54 @@ const shapes: Shapes = {
   },
 
   penitents(m, r) {
-    base(m, r, { ...boards, cell: 2 });
-    shell(m, r, { w: row(r, 'w', { y: 21, w: 3.2, h: 20, power: 1 }, { to: 3 }), s: row(r, 's', { y: 21, w: 3.2, h: 20, power: 1 }) }, { rails: [1.15, 20] });
-    lid(m, r);
-    porches(m, r);
-    // Out of the middle of the floor comes the Creel's flue, and its warm brown air.
-    m.box(0, 0, -1, 7, 2.2, 7, { ...plaster, tint: 0xc8b090 }, 'b', { tex: 'iron', tint: 0x6a5f50, solid: 'grate' });
-    m.box(0, 2.2, -1, 7.6, 0.4, 7.6, timber, 'b', { tex: 'iron', tint: 0x6a5f50, solid: 'grate' });
-    m.zone('updraft', 0, 2.6, -1, 6.4, 38, 6.4, { force: 30 });
+    base(m, r, { ...boards, tint: 0x726484, cell: 2 });
+    // A sounding well. The stair, its shadow and one continuous
+    // winding line replace the storeys of the house.
+    shell(m, r, {}, { rails: [], posts: false, coat: { tex: 'greyfelt', solid: 'stone', tint: 0x49345c, glow: 0.36, cell: 4 } });
+    r.mist(0, 0, 0, 25, 49, 33, 0x9275a3, 0.0046);
+    lid(m, r, { coat: { tint: 0xc4b2d5, glow: 0.62 } });
+    r.mark('spawn.ha-11', -0.7, 0.02, 13.4, 1.18);
+    const bronze = deco({ tex: 'bellmetal', tint: 0xffbc60, glow: 0.72 });
+    for (const d of Object.values(r.doors)) {
+      m.at(...d.at, d.yaw, () => {
+        for (const x of [-1, 1]) m.bar([x * (d.wide / 2 + 0.12), 0, 0.72], [x * (d.wide / 2 + 0.12), d.high, 0.72], 0.13, bronze, 6);
+        m.lamp(0, d.high - 0.75, 1.44, 0xffd38b, 9, 2.25);
+      });
+    }
+    for (let i = 0; i < 7; i++) {
+      const course: P[] = [];
+      for (let j = 0; j <= 48; j++) {
+        const a = j * Math.PI / 24, x = Math.sin(a), z = Math.cos(a);
+        const d = 1 / (x ** 8 + z ** 8) ** (1 / 8);
+        course.push([11.29 * x * d, 4.8 + i * 5.8 + j / 48 * 5.8, 15.28 * z * d]);
+      }
+      tube(m, course, 0.092, deco({ tex: 'twist', tint: i % 2 ? 0xb48aa8 : 0x91618c, glow: 0.41 }), { n: 4, caps: false });
+    }
+    // Lower the flue into the floor. The first brass key is just to
+    // the right of the door. The air still runs all the way up.
+    const point = (i: number, radius: number): P => [Math.sin(i * Math.PI / 16) * radius, 0.06, Math.cos(i * Math.PI / 16) * radius - 1];
+    for (let i = 0; i < 32; i++)
+      m.quad(point(i, 0.57), point(i, 3.76), point(i + 0.62, 3.76), point(i + 0.62, 0.57), bronze);
+    for (const radius of [0.57, 3.76]) tube(m, Array.from({ length: 33 }, (_, i) => point(i, radius)), 0.08, bronze, { n: 4, caps: false });
+    m.lamp(0, 1.6, -1, 0xffc276, 10, 2.36);
+    m.zone('updraft', 0, 0, -1, 6.4, 40.6, 6.4, { force: 30 });
     TREADS.forEach(({ at: [x, y, z], way }, i) => {
       const long = 1.86,
         wide = 3.7,
         w = way === 'x' ? long : wide,
         d = way === 'x' ? wide : long;
-      m.box(x, y - 0.22, z, w, 0.22, d, { ...plate, cell: 4 });
+      // Each tongue has a bright playing edge and a deeper bronze
+      // heel underneath. Both can be seen through the open risers.
+      m.box(x, y - 0.22, z, w, 0.22, d, { ...plate, tint: 0xbb8744, cell: 4 });
+      m.box(x, y - 0.074, z, w + 0.04, 0.06, d + 0.04, deco({ tint: 0xffcc65, glow: 0.85 }), 'tb');
       // Its string, on the side of the air, and the ledger along the wall.
       const ix = way === 'x' ? x : x - Math.sign(x) * (wide / 2 - 0.08),
         iz = way === 'x' ? z - Math.sign(z) * (wide / 2 - 0.08) : z;
       if (i % 2) hanging(m, ix, y + 0.1, iz, 47, false);
+      else m.bar([ix, y - 0.08, iz], [ix, 47.4, iz], 0.033, deco({ tint: 0xffe9c2, glow: 0.67 }), 3);
+      const h = Math.min(y - 0.24, 0.42 + (i % 7) * 0.245);
+      turned(m, ix, y - h - 0.22, iz, [[0, 0.026], [0.14, 0.16], [h, 0.081]], 5, deco({ tex: 'bellmetal', tint: 0xe6aff0, glow: 0.54 }), { caps: false });
+      if (i % 6 === 1) m.lamp(ix, y + 0.88, iz, 0xffbb55, 8.4, 1.85);
     });
     deck(m, -11.4, 9.3, -7.4, 15.4, 16, { open: 'ws', hung: 'e', to: 47, each: 3 });
     deck(m, 6, -15.4, 11.4, -9.4, 38, { open: 'ne', hung: 'w', to: 47 });
@@ -129,7 +205,8 @@ const shapes: Shapes = {
   },
 
   court(m, r) {
-    base(m, r, undefined, 1.8);
+    base(m, r, { ...marble, tint: 0xe5d8c9, glow: 0.15 }, 1.8);
+    r.mist(0, 0, 0, 49, 33, 49, 0x879395, 0.0038);
     shell(
       m,
       r,
@@ -137,12 +214,21 @@ const shapes: Shapes = {
         w: row(r, 'w', { y: 3, w: 4, h: 24, power: 1 }, { from: -15 }),
         s: [{ at: -16, y: 3, w: 4, h: 24, power: 1 }, ...[-4, 4, 12, 20].map((at) => ({ at, y: 16, w: 3.6, h: 12, power: 0.6 }))],
       },
-      { rails: [1.15, 28] },
+      { rails: [1.15, 28], coat: { ...plaster, tint: 0x475860, glow: 0.24 } },
     );
     lid(m, r, { way: 'x' });
     porches(m, r);
     // All the other storeys hang from this one, and this one hangs from the roof, by these.
-    four(m, r);
+    // Carry the load out to the wall above eye level. The listener
+    // must be visible before the first step through the east door.
+    for (const [x, z] of four(m, r, { from: 10.4 })) {
+      for (const side of [-1, 1]) {
+        const end: P = [Math.sign(x) * 23.5, 7.7, z + side * 2.7];
+        m.bar([x, 10.8, z], end, 0.55, deco({ tex: 'twist', tint: 0xb29c84 }), 8);
+        m.box(end[0] * 0.98, 6.9, end[2], 1.2, 1.7, 1.7, deco(timber));
+      }
+    }
+    r.mark('spawn.ha-12', 21.5, 0.03, -18.7, -0.84);
     r.mark('provost', 0, 0, 1, 0);
     r.mark('stitch', 0, 0.1, 6);
     r.mark('hob', 11.4, 0, 20.4, Math.PI);
@@ -151,10 +237,45 @@ const shapes: Shapes = {
     // Up along the north wall to the door that nobody has gone out by since.
     flight(m, 5.6, 0, -21.6, 3.4, 18, Math.PI / 2, { pitch: 0.44, foot: 0 });
     deck(m, -23.4, -23.4, -16.4, -17.6, 18, { open: 'nw', hung: 'es', to: 31 });
-    lampHung(m, r, 0, 31.4, 0, 9, { reach: 26, power: 0.9, size: 2 });
+    // One inverted cup over the whole Court. The boss takes the
+    // bottom eight metres, and nothing hangs in that air.
+    const metal = deco({ tex: 'bellmetal', tint: 0xb88d68, glow: 0.27, double: true, uv: 3.6 });
+    const rim = deco({ tint: 0xffdc90, glow: 0.9, double: true });
+    turned(m, 0, 15.6, 1, [[0, 8.4], [0.52, 8.6], [1.18, 7.36], [4.4, 5.35], [9.7, 4.64], [11, 3.58], [11.9, 1.7], [12.7, 0.64]], 32, metal, { caps: false });
+    for (const [y, radius] of [[15.65, 8.58], [16.6, 7.82], [20, 5.45], [25.3, 4.74]])
+      turned(m, 0, y, 1, [[0, radius], [0.14, radius]], 32, rim, { caps: false });
+    m.bar([0, 31.55, 1], [0, 13.6, 1], 0.38, metal, 12);
+    turned(m, 0, 12.9, 1, [[0, 0.24], [0.74, 1.1], [1.37, 0.98], [2.17, 0.35]], 16, metal);
+    for (let i = 0; i < 24; i++) {
+      const a = i * Math.PI / 12, point = (d: number, y: number): P => [d * Math.sin(a), y, 1 + d * Math.cos(a)];
+      m.bar(point(8.3, 15.83), point(14.8, 30.8), 0.06, rim, 4);
+      m.bar(point(14.8, 30.8), point(15.8, 31.5), 0.16, metal, 6);
+    }
+    // The one red pull stays clear of the fighting circle.
+    turned(m, 3.4, 1.65, 21.4, [[0, 0.12], [0.46, 0.32], [4.1, 0.22], [4.4, 0.13]], 10, deco({ tint: 0xf1293b, glow: 0.87 }));
+    m.lamp(3.4, 3.1, 20.4, 0xff9d83, 7, 1.35);
+    m.lamp(0, 14.6, 1, 0xffdc99, 25, 2.2);
     for (const [x, z] of [[-9, -14], [9, -14], [9, 12], [-9, 12]]) r.mark('beadle', x, 0, z);
+    // Years of circling the clapper have worn the stone darkest
+    // under the swinging lip. Let the wear thin out unevenly.
+    const wear = [0, 4.6, 6.9, 8.6, 9.7, 11.4];
+    for (let i = 0; i < 48; i++) {
+      const at = (j: number, band: number): P => {
+        const a = j * Math.PI / 24;
+        const scuff = 0.23 * Math.sin(a * 5) + 0.12 * Math.cos(a * 13) + 0.14 * Math.cos(a * 8);
+        const d = wear[band] + scuff * band * 0.37;
+        return [Math.sin(a) * d, 0.01, 1 + Math.cos(a) * d];
+      };
+      const stone = deco({ ...marble, cell: 2.4, glow: 0.12 });
+      m.tri(at(i, 0), at(i, 1), at(i + 1, 1), { ...stone, tint: 0x948483 });
+      for (let b = 1; b < wear.length - 1; b++) {
+        const worn = [0, 0x887a79, 0x6b6066, 0x8e7971, 0xbfac9e][b];
+        m.quad(at(i, b), at(i, b + 1), at(i + 1, b + 1), at(i + 1, b),
+          { ...stone, tint: shade(worn, 1 + 0.035 * Math.sin(i * 1.7 + b)) });
+      }
+    }
     // The floor is a bell seen from above, let into the stone.
-    const bronze = deco({ tex: 'bellmetal', tint: 0xb89a64, cell: 99 }),
+    const bronze = deco({ tex: 'bellmetal', tint: 0x916e55, cell: 99 }),
       flat = (R: number, w: number, n: number) => {
         for (let i = 0; i < n; i++) {
           const at = (j: number, q: number): P => [Math.sin((j / n) * 6.2832) * q, 0.02, 1 + Math.cos((j / n) * 6.2832) * q];
@@ -175,7 +296,7 @@ const shapes: Shapes = {
     m.box(22.1, 0, 0.5, 3.4, 0.24, 28, { ...timber, cell: 4 }, 'be');
     for (const z of [-8.6, 0.5, 9.6]) banner(m, 23.7, 27, z, 3.4, 14, -Math.PI / 2, cheer(r, Math.round(z + 9), z === 0.5 ? k.hue.plum : 0xb09a78));
     for (const x of [-2, 12]) banner(m, x, 29.5, -23.7, 3, 9, 0, cheer(r, x + 2, k.hue.plum));
-    corona(m, r, 0, 17, 1, 5.4, 14.4, { n: 16, reach: 26, power: 1.1 });
+    corona(m, r, 0, 15.48, 1, 8.3, 15.92, { n: 16, reach: 22, power: 0.86 });
     // Where the minute is read out, and hasn't been.
     m.box(-19.6, 0, 2, 3, 0.9, 5, { ...timber, cell: 3 }, 'b', { ...k.felt, tint: k.hue.plum });
     m.box(-18.4, 0.9, 2, 0.5, 1.5, 2.6, { ...timber, cell: 3 }, 'b');

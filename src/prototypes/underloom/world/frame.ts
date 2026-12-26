@@ -275,7 +275,9 @@ function long(m: Mason, { g, a, b, from }: { g: Great; a: P3; b: P3; from: numbe
     for (const s of [-0.82, 0.82]) m.bar(at(0, g.r * s), at(l, g.r * s), 0.07, { tex: 'twist', tint: 0xa8926c, solid: false } as Coat, 4);
     return;
   }
-  m.bar(at(0), at(l), g.r, coat, 8);
+  // The great string continues through four floors. Bury its cut face
+  // just below each floor instead of laying it flush with the tiles.
+  m.bar(at(0), at(g.id === 'string' && b[1] === 0 ? l + 0.04 : l), g.r, coat, 8);
   if (!g.band) return;
   const [every, r, tex, tint] = g.band;
   for (let k = Math.ceil(from / every) * every - from; k < l; k += every) if (k > 0.5 && k < l - 0.5) m.bar(at(k - 0.28), at(k + 0.28), r, { tex, tint, solid: false } as Coat, 8);

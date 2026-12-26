@@ -155,7 +155,6 @@ function road(m: Mason, r: ShapeKit) {
         m.quad(v(q, lo, 0), v(p, lo, 0), v(p, hi, 0), v(q, hi, 0), { ...coat, solid: 'wood' });
         const [p0, q0] = [a + ((b - a) * i) / many, a + ((b - a) * (i + 1)) / many];
         m.quad(v(q0, R - 2.3, -0.08), v(p0, R - 2.3, -0.08), v(p0, R + 2.3, -0.08), v(q0, R + 2.3, -0.08), hid);
-        m.quad(v(p, lo, -t), v(q, lo, -t), v(q, hi, -t), v(p, hi, -t), { ...coat, tint: 0x8a6656, cell: 99 });
         m.quad(v(q, lo, -t), v(p, lo, -t), v(p, lo, 0), v(q, lo, 0), { ...coat, tint: 0xc8a07c, cell: 99 });
         m.quad(v(p, hi, -t), v(q, hi, -t), v(q, hi, 0), v(p, hi, 0), { ...coat, tint: 0xc8a07c, cell: 99 });
         if (!i) m.quad(v(p, lo, -t), v(p, hi, -t), v(p, hi, 0), v(p, lo, 0), { ...coat, cell: 99, double: true });
@@ -230,7 +229,7 @@ function hanks(m: Mason) {
         // Its last few metres move in the draught out of the hole. Where they begin, or nowhere.
         loose = H > 11 ? y0 + 5.4 : -99,
         from = loose > 0 ? loose : y0 + round,
-        body = Math.max(1, Math.round((y0 + H - 2.4 - from) / 11));
+        body = Math.max(1, Math.round((y0 + H - 2.4 - from) / 17));
       if (loose > 0) rows.push(loose);
       for (let i = 1; i <= body; i++) rows.push(from + ((y0 + H - (tied ? 2.4 : 0) - from) * i) / body);
       if (tied) rows.push(y1 - 1, y1 + 0.1);

@@ -11,7 +11,7 @@ One accent: the Old Kite's tail, coral and cream, forty metres up over every roo
 
 ## The three pictures
 
-1. **Arrival: the Eaves, at the corner of the gully** (not built). Out of the dark stair one comes into a slot between two slate slopes, two metres wide, water running down both, five metres high on the left so that nothing is seen. Gold light lies on the wet lead at its far end. Round the corner to the left the
+1. **Arrival: the Eaves, at the corner of the gully** (built 26 December; the copper runs left of the Post, to the upper door, and the valley under the hole is still blue haze and not gold). Out of the dark stair one comes into a slot between two slate slopes, two metres wide, water running down both, five metres high on the left so that nothing is seen. Gold light lies on the wet lead at its far end. Round the corner to the left the
    roof is torn open like a book. Near: the broken rafters, black. Middle: the King Post, with a lit window in its stair, and a stroke going down the mast beside it. Far: the hole in the roof, and through it the valley, lit. The way on is the copper gutter, a line of gold straight at the Post. Wanted and out of reach: the hen, very small.
 2. **Heart: the King Post, from the storm door's porch, looking south.** The bones are there: come in at height, the Post on the right taller than the picture, its stair winding, seven masts going away into the light. It lacks something near that frames (the hood of the door, low), a person or a lamp on the stair for size, less floor
    (the porch is an empty road of planks: narrow it, let it bend round the Post), and darkness overhead.
@@ -24,15 +24,32 @@ One accent: the Old Kite's tail, coral and cream, forty metres up over every roo
 **What makes it** (King Post, Slate Field, Roost, Sword-Arm): a lift with a will of its own, a roof that breathes, silence, the storm itself, a bed with the corner turned down. Backwards, once the loom has moved, it lets you walk past.
 **Over it** (King Post, Weathercock, the fall): three breaths up, one look, and a whole minute down. For whoever has On the Bias.
 
+## What stands, and what to do about it
+
+In the order to do it. Seen on 26 December through the game's camera and in the code. "What is wrong" is the worst thing only.
+
+One thing is wrong with nearly all of them: seven of the ten are entered through the same two brown posts and hood (`porch` in roof.ts) on to the same flat boards or lead, square to the door. Whoever remakes a room gives it a way in of its own first; the Eaves still have the old one at the loft's door.
+
+1. **Eaves**: remade; to be judged. Wrong: the country under the tear is one flat blue haze, where picture 1 wants a lit valley. *Leave*, once it is judged.
+2. **King Post**: the first thing seen from the Cards is an empty road of planks, and the slab it lies on is as thin as a finger at its east edge, which the Eaves now look at. *Remake* its porch and floor (picture 2); leave the Post, the stair and the warm bay.
+3. **Weathercock**: its stages are platforms on strings, the plainest case of slabs in the air we have. *Remake* the stages as tops, cradles and a furled sail; leave the hen, the boots, the leap.
+4. **Gutters**: slate plane, lead plane, wooden stages, some of them held by nothing; the same three things three times. *Remake* the carrying (one big valley between two roofs that leans), keep the three runs and their timing.
+5. **Loft**: a box with a pitched lid; the window's bars stand far enough apart to walk at. *Remake* as the inside of a roof; it is small, and cheap.
+6. **Roost**: it rains and blows here before the fight, so nothing is still; and one shelf (23.1, 4.8, -13.5) asks for 2.8 m up. *Touch*: silence, a ring of rain, a step under the shelf.
+7. **Walk**: masts and planks do what the score says; one step of 2.84 m at (-4.3, 33.6, -36) on the way back to the Eaves is over what a main way may ask. *Touch*: that step, and the undersides of the decks.
+8. **Cellar**: a box with shelves. *Remake* as an upturned hull; or *could be joined* to the Loft as what is under its floor, if a room has to go.
+9. **Slate Field**: works, but from both its doors one sees a flat grey lead, where the score wants a slope to come up. *Touch*: the first ten metres inside each door; leave the Kites and the chick.
+10. **Sword-Arm**: works; one comes in on a bare field of slates and doesn't see that it is an arm, and it doesn't nod. *Touch*, late: its edges. If the region has to be shorter, it *could be joined* to the Roost: one leaves by the arm the Kite sat on anyway.
+
 ## The rooms
 
 ### The Eaves (teaches: the gust is a hand)
-- **Enter**: a slot of wet slate, and gold on the floor at the end of it. (Now: a flat lead terrace.)
+- **Enter**: a slot of wet slate, and gold on the floor at the end of it. (Built.)
 - **Question**: what is that light? Nobody here has seen the sky do anything.
-- **Steps**: quick along the slot; stop at the corner; up the slates on what is left of them, slow; along the ledge.
-- **Turn**: ribbons on the ledge stand out straight, a second later the wind arrives, and it carries one over the gap one had been measuring (the gust is built; no ribbons, no gap that wants it).
+- **Steps**: quick along the slot; stop at the corner; up the slates on what is left of them, slow; along the ledge; up the stair that the gable's empty windows carry.
+- **Turn**: ribbons on the ledge stand out straight, a second later the wind arrives, and it carries one over the gap one had been measuring (built, at the top of the stair, where the tear goes through the gable: 3.8 m, so a run does it without the wind, and the wind makes it easy. On the way home it is against one).
 - **Rest**: under the sail, by the copper rod with the chalk on it: five strokes and a gap, five strokes and a gap. In the gap somebody has drawn a hat.
-- **Leave**: three ways, each with its own light: a lamp in the hut above, the copper run ahead, the masts below. Over the shoulder the slot is a dark crack in a bright roof.
+- **Leave**: three ways, each with its own light: a lamp in the hut above, the bright copper ahead to the upper door, the tie beam under it to the lower one. Over the shoulder the slot is a dark crack in a bright roof.
 
 ### The Kite Loft (rest)
 - **Enter**: warm. The storm becomes a sound on slates. It should be the inside of a roof: rafters down to the floor on both sides, one steps over the ties, the bed fits under the slope. (Now: a box.)

@@ -92,6 +92,9 @@ class Rooms {
       .filter((d) => d.face === side)
       .map((d) => [o[a] + d.at[a] - d.wide / 2 - pad, o[a] + d.at[a] + d.wide / 2 + pad, o[1] + d.at[1] - 0.3, o[1] + d.at[1] + d.high + pad]);
   }
+  doorsOf(b: Box) {
+    return this.atlas.doorways(b.id);
+  }
   /** Metres of air on that side before the nearest room, or the nearest that one looks out of. */
   free(b: Box, side: Side, only = false) {
     const ax = side === 't' || side === 'b' ? 1 : side === 'e' || side === 'w' ? 0 : 2,
@@ -106,12 +109,13 @@ class Rooms {
     }
     return best;
   }
-  /** The largest piece of a room's top that has air over it. */
-  lid(b: Box, least = 2.5): Box | null {
+  /** The largest piece of a room's top that has air over it, or of its underside with air `below`. */
+  lid(b: Box, least = 2.5, below = false): Box | null {
     let x = { ...b, lo: [...b.lo] as P3, hi: [...b.hi] as P3 };
     for (const c of this.all) {
-      const gap = c.lo[1] - b.hi[1];
-      if (c === b || gap < -0.01 - (c.hi[1] > b.hi[1] + 0.1 ? 1e3 : 0) || gap > least) continue;
+      const gap = below ? b.lo[1] - c.hi[1] : c.lo[1] - b.hi[1],
+        past = below ? c.lo[1] < b.lo[1] - 0.1 : c.hi[1] > b.hi[1] + 0.1;
+      if (c === b || gap < -0.01 - (past ? 1e3 : 0) || gap > least) continue;
       if (c.hi[0] <= x.lo[0] || c.lo[0] >= x.hi[0] || c.hi[2] <= x.lo[2] || c.lo[2] >= x.hi[2]) continue;
       const cut = ([[0, 'hi', c.lo[0]], [0, 'lo', c.hi[0]], [2, 'hi', c.lo[2]], [2, 'lo', c.hi[2]]] as const).map(([i, k, v]) => {
         const y = { ...x, lo: [...x.lo] as P3, hi: [...x.hi] as P3 };
@@ -147,9 +151,11 @@ function meets(at: Float32Array, p: number, q: number, s: number, lo: P3, hi: P3
  * Whatever of the land and the works stands inside a room that one looks out of is put away while that room is drawn (it goes under the name `room!`, or `region!`), and what
  * belongs to another room is taken away altogether. Triangles from the `from`th number on, up to `to`. `doorways`: only what stands in a doorway.
  */
+/** How far the hill may lean into a room before anybody would notice. */
+const IN = 0.25;
 export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) => number, spans: [from: number, to: number][], doorways = false): Generator<void> {
   const R = new Rooms(atlas),
-    rooms = R.all.filter((c) => c.sees && !doorways).map((c) => ({ lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id, false), of(c.id + '+', false)], id: c.id, door: false })),
+    rooms = R.all.filter(() => !doorways).map((c) => ({ sees: c.sees, open: c.open, lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id, false), of(c.id + '+', false)], id: c.id, door: false })),
     { data: at } = b.pos,
     { data: misc } = b.misc,
     { data: index } = b.index,
@@ -162,7 +168,7 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
       for (const [p, q, k, l] of R.doors(c, side, 0)) {
         const ew = side === 'e' || side === 'w',
           at = side === 's' ? c.hi[2] : side === 'n' ? c.lo[2] : side === 'e' ? c.hi[0] : c.lo[0];
-        rooms.push({ lo: ew ? [at - 0.9, k + 0.5, p] : [p, k + 0.5, at - 0.9], hi: ew ? [at + 0.9, l, q] : [q, l, at + 0.9], own: [], id: c.id, door: true });
+        rooms.push({ sees: true, open: false, lo: ew ? [at - 0.9, k + 0.5, p] : [p, k + 0.5, at - 0.9], hi: ew ? [at + 0.9, l, q] : [q, l, at + 0.9], own: [], id: c.id, door: true });
       }
   const part = new Uint8Array(b.index.n / 3);
   for (const [from, to] of b.things) part.fill(1, from / 3, to / 3);
@@ -177,11 +183,17 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
         y1 = Math.max(at[p + 1], at[q + 1], at[s + 1]),
         z0 = Math.min(at[p + 2], at[q + 2], at[s + 2]),
         z1 = Math.max(at[p + 2], at[q + 2], at[s + 2]);
-      // The hill is made to lie round the rooms (mound.ts). Cut again here it would have gaps along them.
-      if (mine === hill) continue;
+      // The hill is made to lie round the rooms (mound.ts). Cut again here it would have gaps along them. Where it cuts the corner of
+      // an open one it is put away whole, and only for whoever is in there (the shader keeps it out of the others).
+      if (mine === hill) {
+        const r = doorways ? undefined : rooms.find(({ lo, hi, open }) => open && x1 > lo[0] + IN && x0 < hi[0] - IN && y1 > lo[1] + IN && y0 < hi[1] && z1 > lo[2] + IN && z0 < hi[2] - IN && meets(at, p, q, s, [lo[0] + IN, lo[1] + IN, lo[2] + IN], [hi[0] - IN, hi[1], hi[2] - IN]));
+        if (r) b.apart(i, of(r.id + '?!'));
+        continue;
+      }
       let met = '';
-      for (const { lo, hi, own, id, door } of rooms) {
-        if (door && mine) continue;
+      for (const { lo, hi, own, id, door, sees } of rooms) {
+        // From a room without a view of its own one still sees through the next. No other room's roof may stand in it.
+        if (sees ? door && mine : !mine) continue;
         if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] - 0.4 || y0 > hi[1] || z1 < lo[2] || z0 > hi[2] || (mine && own.includes(mine))) continue;
         // The roof of a room below, which is this one's floor, goes too. A beam under it stays.
         if (!meets(at, p, q, s, mine ? [lo[0], lo[1] - 0.4, lo[2]] : lo, hi)) continue;
@@ -299,11 +311,15 @@ function crest(b: Brush, R: Rooms, whole: Box, m: Mat, wood = false) {
   });
 }
 /** A house is a frame first: a post at each corner, a sill it stands on and a plate its roof lies on, all thicker than what they hold. */
+/** What stands between the Wind Gap's gallery and the town: seen from there these are put away with all that is on them (vistas.ts). */
+export const AWAY = ['creel.turning', 'creel.spindles'];
 function framed(b: Brush, R: Rooms, x: Box, m: Mat, r = 0.9) {
   const [x0, x1, z0, z1] = [x.lo[0], x.hi[0], x.lo[2], x.hi[2]],
     { room } = b;
   b.room = 0;
   for (const [px, pz] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) if (!R.within([px, (x.lo[1] + x.hi[1]) / 2, pz], r)) b.box(px - r, x.lo[1] - 1.2, pz - r, px + r, x.hi[1] + 0.6, pz + r, m, 'nsewtb');
+  // A sill in mid air without its house is worse than none.
+  if (AWAY.includes(x.id)) b.room = room;
   for (const side of SIDES) {
     if (R.free(x, side, true) < r + 0.5) continue;
     const s = wallOf(x, side);
@@ -330,6 +346,59 @@ function under(b: Brush, R: Rooms, x: Box) {
     b.box(x.lo[0], y - 0.7, z - 0.22, x.hi[0], y, z + 0.22, joist, 'nsb');
     const u = x.lo[0] + 1.5 + ((k++ * 0.618) % 1) * (x.hi[0] - x.lo[0] - 3);
     b.rope([u, y - 0.6, z], [u + 0.3, y - 3 - ((k * 0.382) % 1) * 5, z], 0.12, { tex: 'twist', tint: kept(u, y, z) });
+  }
+}
+/** What hangs from strings has a keel: under each of these houses its floor goes down like a boat's, ribs over dark felt, to a long tray with a lantern under it and its bell ropes let down. One stands below them more often than beside them. */
+function keel(b: Brush, R: Rooms, whole: Box, felt: Mat) {
+  const x = R.lid(whole, 6, true);
+  if (!x || Object.values(R.doorsOf(whole)).some((q) => q.face === 'down')) return;
+  const air = R.free(x, 'b'),
+    [w, d] = [x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]],
+    y = x.lo[1],
+    deep = Math.min(4.6, air - 1.2, Math.min(w, d) * 0.17);
+  if (deep < 1.4) return;
+  const rib: Mat = { tex: 'limewood', tint: 0xa58e6c },
+    dark: Mat = { ...felt, tint: 0x6f6960, ao: 0.8 },
+    k = Math.min(w, d) * 0.3,
+    low = y - deep,
+    // The rim, half way down and the tray: how far in, how high.
+    rings: [number, number][] = [[0.15, y], [k * 0.42, y - deep * 0.7], [k, low]],
+    at = ([i, h]: [number, number], u: number, v: number): P3 => [u ? x.hi[0] - i : x.lo[0] + i, h, v ? x.hi[2] - i : x.lo[2] + i];
+  for (const j of [1, 2]) {
+    const [p, q] = [rings[j - 1], rings[j]];
+    for (const [a, c] of [[[0, 1], [1, 1]], [[1, 1], [1, 0]], [[1, 0], [0, 0]], [[0, 0], [0, 1]]]) b.quad(at(q, a[0], a[1]), at(q, c[0], c[1]), at(p, c[0], c[1]), at(p, a[0], a[1]), dark);
+    // A band where the boards change their slope, and the four hips.
+    for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) b.beam(at(p, u, v), at(q, u, v), 0.7, 0.6, rib);
+  }
+  b.box(x.lo[0] + k, low, x.lo[2] + k, x.hi[0] - k, low, x.hi[2] - k, { tex: 'underboards', tint: 0x8a7a64 }, 'b');
+  for (const [i, h, s] of [[-0.35, y - 0.1, 0.8], [k, low - 0.1, 0.55]])
+    for (const v of [0, 1]) {
+      b.beam([x.lo[0] + i, h, v ? x.hi[2] - i : x.lo[2] + i], [x.hi[0] - i, h, v ? x.hi[2] - i : x.lo[2] + i], s, s, rib);
+      b.beam([v ? x.hi[0] - i : x.lo[0] + i, h, x.lo[2] + i], [v ? x.hi[0] - i : x.lo[0] + i, h, x.hi[2] - i], s, s, rib);
+    }
+  // Ribs from the rim to the tray, on all four sides.
+  for (const [a, long] of [[0, w], [2, d]]) {
+    const n = Math.max(2, Math.round((long - 2 * k) / 4.4));
+    for (let i = 0; i <= n; i++)
+      for (const s of [0, 1])
+        for (const j of [1, 2]) {
+          const c = x.lo[a] + k + ((long - 2 * k) * i) / n,
+            p = ([e, h]: [number, number]): P3 => (a ? [s ? x.hi[0] - e : x.lo[0] + e, h, c] : [c, h, s ? x.hi[2] - e : x.lo[2] + e]);
+          b.beam(p(rings[j - 1]), p(rings[j]), 0.4, 0.5, rib);
+        }
+  }
+  // Its lantern, and what the ringers let down.
+  const [cx, cz] = [(x.lo[0] + x.hi[0]) / 2, (x.lo[2] + x.hi[2]) / 2],
+    room = (h: number) => Math.min(h, air - deep - 1);
+  if (room(3) < 2) return;
+  b.tube([cx, low - 1, cz], [cx, low, cz], 0.08, 0.08, 3, strap);
+  b.box(cx - 0.5, low - 2, cz - 0.5, cx + 0.5, low - 1, cz + 0.5, { tex: 'window', tint: LIT, glow: 0.9 }, 'nsewb');
+  b.light(cx, low - 1.6, cz, 3.4, 0xffb860, 0.7);
+  for (const [u, v, l] of [[0.24, 0.3, 9], [0.7, 0.22, 6], [0.62, 0.74, 11]]) {
+    const [px, pz, e] = [x.lo[0] + w * u, x.lo[2] + d * v, room(l)];
+    if (R.within([px, low - e, pz], 0.5) || R.within([px, low - 1, pz], 0.5)) continue;
+    b.tube([px, low - e, pz], [px, low + 0.4, pz], 0.09, 0.09, 3, { tex: 'twist', tint: 0xc9b48c });
+    b.tube([px, low - e - 1.5, pz], [px, low - e, pz], 0.34, 0.2, 5, { tex: 'thrum', tint: 0xa8523a });
   }
 }
 function rack(b: Brush, R: Rooms, x: Box) {
@@ -443,7 +512,10 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       rack(b, R, x);
       under(b, R, x);
       framed(b, R, x, { tex: 'blackoak', tint: 0xa08668 });
-      lid(b, R, x, { tex: 'shingle', tint: 0x9a7a5c }, { tex: 'plank', tint: 0x8f7656 }, 0.24);
+      const slates: Mat = { tex: 'shingle', tint: 0x9a7a5c }, gable: Mat = { tex: 'plank', tint: 0x8f7656 };
+      // Those that are put away have no eaves: they would reach into the next room, and it would be cut.
+      if (AWAY.includes(x.id)) b.roof(x.lo[0] + 0.1, x.lo[2] + 0.1, x.hi[0] - 0.1, x.hi[2] - 0.1, x.hi[1] + 0.05, 6.7, slates, gable, undefined, 0);
+      else lid(b, R, x, slates, gable, 0.24);
     }
     else if (region === 'moth') {
       folds(b, R, x);
@@ -453,6 +525,7 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       windows(b, R, x, { w: 1.9, h: 6.4, every: 5.4, storey: 10.5, from: 2.4, tex: 'lancet', lit: 0.6, tint: 0xffd48c, dark: 0x6d7276 });
       lid(b, R, x, { tex: 'verdigris', tint: 0xaebdac }, wall, 0.34);
       staves(b, R, x, { tex: 'limewood', tint: 0xb39c78 }, 10.5);
+      keel(b, R, x, bottom);
     } else if (region === 'cards') {
       windows(b, R, x, { w: 0.7, h: 0.7, every: 1.9, storey: 1.9, from: 3, tex: 'plain', lit: 0.34, tint: 0xfff0cc, dark: 0x6b5a40 });
       lid(b, R, x, top, wall, 0.3);
@@ -462,6 +535,27 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       windows(b, R, x, { w: 3.6, h: 7.4, every: 8, storey: 12, from: 2.6, lit: 0.22, tint: 0xffb45c, dark: 0x3c3a52 });
       staves(b, R, x, { tex: 'brick', tint: 0xa07a68, uv: 5 }, 8);
       lid(b, R, x, { tex: 'lint', tint: 0xffffff, uv: 9 }, wall, 0.42);
+      // Snow along the slope of each gable, and the attic's three windows in it, or it is one great dark triangle.
+      const [X, Z] = [x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]],
+        rise = Math.min(R.free(x, 't') - 0.5, Math.min(X, Z) * 0.42);
+      if (rise >= 1.5) {
+        const a = X > Z ? 0 : 2,
+          u = 2 - a,
+          c = (x.lo[u] + x.hi[u]) / 2,
+          half = (x.hi[u] - x.lo[u]) / 2,
+          y = x.hi[1];
+        b.room = 0;
+        for (const s of [-1, 1]) {
+          const at = s < 0 ? x.lo[a] : x.hi[a],
+            p = (q: number, h: number, off: number): P3 => (a === 2 ? [q, h, at + s * off] : [at + s * off, h, q]);
+          for (const e of [-1, 1]) b.beam(p(c + e * (half + 0.6), y - 0.1, 0.55), p(c, y + rise + 0.25, 0.55), 1.1, 1, { tex: 'lint', tint: 0xffffff, uv: 9 });
+          for (const i of [-1, 0, 1]) {
+            const [w, h, off] = [half * 0.13, rise * (i ? 0.3 : 0.44), p(c + i * half * 0.3, y + rise * 0.14, 0)];
+            b.pane(...off, a === 2 ? (s < 0 ? Math.PI : 0) : (s * Math.PI) / 2, w, h, i ? { tex: 'plain', tint: 0x3c3a52 } : { tex: 'plain', tint: 0xffb45c, glow: 0.8 } as Mat);
+          }
+        }
+        b.room = of(x.id);
+      }
     } else if (region === 'dye') {
       windows(b, R, x, { w: 2.8, h: 5, every: 7, storey: 10, from: 3, lit: 0.45, tint: 0xff8a4a, dark: 0xb8b9a8 });
       lid(b, R, x, top, wall, 0.32);

@@ -45,12 +45,13 @@ export function waxDoor(r: Room, door: string, then?: () => void) {
 
 /**
  * The first thing anybody sees of the colours, at every way in: three pools under something that drips, each with what it can't abide next to it.
+ * `size`: how big they are, against what a cellar without anything else in it wants.
  * Red under something that spits: it goes up by itself, by and by, and comes back. Blue by a loose wire. Yellow where one is going to walk.
  */
-export function pools(r: Room, drop = 7) {
+export function pools(r: Room, drop = 7, size = 1) {
   for (const [dye, R] of [['red', 1.5], ['blue', 1.6], ['yellow', 1.8]] as const)
     for (const at of spots(r, dye)) {
-      spill(r, at, dye, R);
+      spill(r, at, dye, R * size);
       drip(r, at, drop, dye, 0.7);
     }
   for (const at of spots(r, 'embers')) embers(r, at, 7);

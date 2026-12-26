@@ -8,7 +8,7 @@ import type { Lives, P3, Room } from '../../types';
 import { drawers, drive, leaves, light, paternoster, slide, stamps } from './machines';
 import { barred, cased, free, furnish, handle, here, own, spots } from './moving';
 
-const stock = (r: Room) => r.life({ haunts: spots(r, 'haunt'), perches: spots(r, 'perch'), dens: { deckle: spots(r, 'den'), punch: spots(r, 'den'), chorister: spots(r, 'path').slice(0, 4), snips: [] } });
+const stock = (r: Room) => r.life({ haunts: spots(r, 'haunt'), perches: spots(r, 'perch'), dens: { deckle: spots(r, 'den'), punch: spots(r, 'den'), chorister: spots(r, 'path').slice(0, 4), shuttlejaw: spots(r, 'den'), linkman: spots(r, 'den'), snips: [], shears: [] } });
 
 /** Dust from the punches. The bright end of each shaft sits just behind the paper. */
 function paperDust(r: Room, lo: P3, hi: P3, beams: [P3, P3, number, number][]) {
@@ -50,6 +50,8 @@ const lives: Lives = {
   async canyon(r) {
     furnish(r);
     leaves(r);
+    // On the landing behind the Yard's door: a fire to get one's breath back by. What lives in the Yard won't come near it.
+    r.prop('brazier', own(r, r.mark('fire').at));
     paperDust(r, [-22, 0, -12], [33, 50, 17], [
       [[-13, 52, 19], [19, 28, -14], 4, 0.24],
       [[9, 52, 19], [36, 26, -16], 6, 0.38],
@@ -91,6 +93,7 @@ const lives: Lives = {
     furnish(r);
     light(r);
     paperDust(r, [-18, 4, -13], [20, 30, 8], [[[18, 8.6, -6], [1, 30, -6], 3.5, 0.55]]);
+    await stock(r);
   },
 
   async lacestair(r) {

@@ -6,6 +6,7 @@ import { helped } from '../../../story/where';
 import { now } from '../../../story/now';
 import type { Coat } from '../../kits/line';
 import * as k from '../../kits/reed';
+import { turned } from '../../kits/line';
 import type { Lives, Room } from '../../types';
 import { ease, LET, local, moving, SHY, stroke, type Beat } from './stroke';
 
@@ -28,14 +29,54 @@ const rings = (r: Room) => {
 /** A plate that goes with the arm: under your feet while the comb stands back, and seven metres on when it has beaten. */
 function plate(r: Room, b: Beat, x: number, y: number, z: number, w: number, d: number, far: number) {
   const part = r.m.part(() => {
-      r.m.box(0, -0.4, 0, w, 0.4, d, cast);
+      const gold: Coat = { tex: 'twist', uv: 0.46, tint: 0xffb30a, solid: false, glow: 0.87 };
+      r.m.box(0, -0.4, 0, w, 0.4, d, { ...cast, tint: 0x53617a, glow: 0.31 });
       for (const s of [-1, 1]) {
         r.m.box(s * (w / 2 - 0.3), -0.9, 0, 0.4, 0.5, d - 0.2, { ...cast, cell: 5 });
-        r.m.box(s * (w / 2 - 0.12), 0, 0, 0.16, 0.12, d - 0.3, { tex: 'plain', tint: 0xf4c878, solid: false, cell: 99, glow: 0.4 });
+        r.m.box(0, -0.28, s * (d / 2 - 0.09), w - 0.12, 0.36, 0.21, gold);
+        for (let i = -3; i <= 3; i++) {
+          const x = i * 0.7;
+          r.m.quad([x, 0.022, s * 0.46], [x + 0.2, 0.022, s * 0.46], [x - 0.04, 0.022, s * 1.41], [x - 0.24, 0.022, s * 1.41],
+            { ...gold, double: true });
+        }
       }
+      r.m.box(0, 0.012, 0, w, 0.03, 0.44, gold, 'b');
     }, true),
     set = moving(r, part, x, y, z);
-  b.on((q) => set(x, y, z + q * far));
+  // The axle runs east to west. One radian of throw takes up
+  // seven metres of travel at the inner edge of the rim.
+  const wheel = r.m.part(() => {
+    for (let i = 0; i < 10; i++) {
+      const a = Math.PI * i / 5, u = Math.cos(a), v = Math.sin(a);
+      r.m.bar([0, u * 2.1, v * 2.1], [0, u * 7.19, v * 7.19], 0.32,
+        { tex: 'reediron', tint: 0xf0dfb8, glow: 0.51, solid: false }, 6, 0.17);
+      r.m.bar([-0.56, u * 7.42, v * 7.42], [0, u * 7.42, v * 7.42], 0.19,
+        { tex: 'bellmetal', tint: 0xf7c480, glow: 0.55, solid: false }, 6);
+    }
+  }, false);
+  r.m.place(wheel, x, 14, -1);
+  const rod = r.m.part(() => {
+    r.m.bar([0, 0, 0], [0, 1, 0], 0.135, { ...steel, solid: false, tint: 0x9698a5 }, 6);
+  }, false);
+  // The link meets the brass stud four tenths of a turn round
+  // the wheel. The pin slides in the shoe's slot.
+  const link = moving(r, rod, x, y, z + d / 2);
+  const cup = r.m.part(() => {
+    turned(r.m, 0, 0, 0, [[0, 0.1], [0.22, 0.145], [0.23, 0.12], [0.06, 0.085]], 8,
+      { tex: 'reediron', tint: 0xffecd9, glow: 0.68, solid: false, double: true }, { caps: false });
+  }, false);
+  const slide = moving(r, cup, -9.66, 6.402, -6.98);
+  b.on((q) => {
+    const angle = -q * far / 7, foot = z + q * far + d / 2;
+    set(x, y, z + q * far);
+    wheel.node.rotation.x = angle;
+    const a = Math.PI * 0.8 + angle;
+    const dy = 14 + 7.42 * Math.cos(a) - y, dz = -1 + 7.42 * Math.sin(a) - foot;
+    link(x, y, foot);
+    rod.node.rotation.x = Math.atan2(dz, dy);
+    rod.node.scale.y = Math.hypot(dy, dz);
+    slide(-9.66, 6.402, -6.98 + q * 0.32);
+  });
 }
 
 /**

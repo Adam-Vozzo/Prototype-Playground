@@ -10,15 +10,15 @@ import type { Outside } from './types';
 import { Brush } from './vistas/brush';
 import { land } from './vistas/ground';
 import { loom } from './vistas/loom';
-import { crossings, inks, SHUT, meshes, roomList, sheetsOf } from './vistas/paint';
+import { crossings, DEEP, inks, SHUT, meshes, roomList, sheetsOf } from './vistas/paint';
 import { WIDE } from './vistas/mound';
-import { regions, tidy } from './vistas/regions';
+import { AWAY, regions, tidy } from './vistas/regions';
 import { town } from './vistas/town';
 
 /** Every triangle of it, in Node or here. */
 export function* sketch(atlas: Atlas): Generator<void, { brush: Brush; ids: Map<string, number> }> {
   const brush = new Brush(),
-    // `id`: what stands in for a room. `id+`: the outside of an open room's walls. `id!`: land and works that are in the way when one is in it. `id?`: the hill, which is in the way of that room's window. At most 255.
+    // `id`: what stands in for a room. `id+`: the outside of an open room's walls. `id!`: land and works that are in the way when one is in it. `id?`: the hill, which is in the way of that room's window. `id?!`: the piece of the hill that cuts a corner of that room. At most 255.
     ids = new Map<string, number>(),
     of = (id: string, make = true) => {
       if (make && !ids.has(id)) {
@@ -72,6 +72,7 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, r
         if (n && (id === here || room?.plan.open || glimpsed?.has(id))) seen[n] = 255;
         if (id === here) seen[ids.get(id + '+') ?? 0] = 255;
         seen[ids.get(id + '!') ?? 0] = 255;
+        seen[ids.get(id + '?!') ?? 0] = 255;
         // Through an open arch the next room has its own water too, even when the pumps have drained it.
         if (room && !room.plan.open && uShut.value < SHUT) {
           const { at, size } = room.plan,
@@ -85,17 +86,23 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, r
       seen[ids.get(here.split('.')[0] + '!') ?? 0] = 255;
       // Out of the great window: no hill, nor the rooms that are inside it.
       if (rooms.has(WIDE)) {
-        seen[ids.get(WIDE + '?') ?? 0] = 255;
+        for (const [name, n] of ids) if (name === WIDE + '?' || name.endsWith('?!')) seen[n] = 255;
         for (const [id, room] of atlas.rooms) if (id.startsWith('thrums.') && !room.plan.open) seen[ids.get(id) ?? 0] = 255;
       }
+      // From the missing plank one looks over the Turning Stair and past the Spindle Wood at the town. They would hide all of it: from up there only their posts are left.
+      if (here === 'creel.windgap') for (const id of AWAY) seen[ids.get(id) ?? 0] = 255;
       seen[0] = 0;
       list.needsUpdate = true;
     },
     update(_dt, _camera, mood: Palette) {
-      const { uSun, uAmbient, uGround, uHaze } = ink.uniforms,
-        h = hazeOf(mood);
+      const { uSun, uAmbient, uGround, uHaze, uLow } = ink.uniforms,
+        h = hazeOf(mood),
+        clear = mood.clear ?? 0,
+        low = mood.low ?? { y: DEEP[0], thickness: DEEP[1], soften: DEEP[2] };
       // Out there it is out of doors, whatever one looks out of.
-      uHaze.value.set(h.r, h.g, h.b, 1);
+      uHaze.value.set(h.r, h.g, h.b, 1 - clear);
+      // And where it is clear, the dusk down there is the room's own.
+      uLow.value.fromArray([low.y, low.thickness, low.soften].map((v, i) => DEEP[i] + (v - DEEP[i]) * clear));
       uSun.value.setHex(mood.sun).multiplyScalar(mood.sunPower);
       uAmbient.value.setHex(mood.ambient);
       uGround.value.setHex(mood.ground);

@@ -23,6 +23,12 @@ const back = [6, 5, 4, 3, 2, 1, 0].flatMap((i) => {
 });
 
 export default {
+  // The two ends of the gold stripe line up in the first half of
+  // the stroke. Stand on fixed iron until the shoe has come back.
+  'reed.armfoot': {
+    're-arm>re-1': [[10, 0, 0.4], beat(10, 0, 0.23), [0.3, 0, 0.4], [0.3, 0, 14.4], 're-1'],
+    're-1>re-arm': [[0.3, 0, 0.4], beat(10, 0, 0.23), [10, 0, 0.4], [14.4, 0, -1], 're-arm'],
+  },
   'reed.batten': {
     're-2>re-3': [
       [-34, 28, 10.4],

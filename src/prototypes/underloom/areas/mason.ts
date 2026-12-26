@@ -529,7 +529,8 @@ export class Mason {
         p.fromArray(b.pos, i * 3);
         n.fromArray(b.nor, i * 3);
         const k = `${(p.x * 20) | 0},${(p.y * 20) | 0},${(p.z * 20) | 0},${(n.x * 4) | 0},${(n.y * 4) | 0},${(n.z * 4) | 0}`;
-        let l = blind ? WHITE : memo.get(k);
+        // What shines by itself takes nothing from any lamp.
+        let l = blind || b.glow[i] >= 1 ? WHITE : memo.get(k);
         if (!l) {
           this.light.bake(p, n, c, rays);
           memo.set(k, (l = [c.r, c.g, c.b]));

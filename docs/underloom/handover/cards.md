@@ -4,6 +4,32 @@
 The clockwork region: rooms run on punched cards one can read. Everything is in `src/prototypes/underloom/world/regions/cards/`: `pattern.ts` (the clock and the cards), `hall.ts` (building pieces), `cliffs.ts` (the stacks, skyline and rigging of the Canyon), `way.ts` `drum.ts` `works.ts` `end.ts` (shapes, by room), `machines.ts` (what moves), `moving.ts` (rings, items, the falling card, the card on the wall that is read and can be struck, seals), `index.ts` (live half of each room).
 Also: plan `world/plan/cards.ts`, sizes `world/plan/places.ts`, pieces `world/kits/cards.ts`, score `docs/underloom/score/cards.md` (**read it first**: phrases, pictures, six lines a room), walker's ways `tools/underloom/ways/cards.js`, machines' check `tools/underloom/checks/cards.js`, far view `world/vistas/stand.ts`.
 
+## After the critic's walk, first part, 26 December
+
+- **Reading**. The talk begins on stepping over the brass line, no longer on the stair. First over the hero's shoulder, then the face among its cards; the portrait beside the words is its own. The camera keeps out of the gown in the fight.
+- **Yard**. A stack as high as a house has gone over between the two doors (`fallen` in `cliffs.ts`), so the way from one to the other goes round it, through the middle, under the green cloth it was bound in (`binding`). Its sides are closed with clips, or one could hop into the slots. A Shuttlejaw has its head in the offcuts, a Shears stands on the knife: both staged for the first visit (`staged` in the plan; marks `jaw`, `heron`). Under the cloth, the leaning sheet and the sheet over the two stacks the Shears can't stoop: it needs about 5.4 m of air.
+- **Holes**. A Linkman waits on the dark floor (mark `waits`) and leads to the corner behind the pier (`den`). He is civil until one is in that corner or close enough to touch.
+- **Chute**. One great heap in the far corner and a small one (`heap` in `cliffs.ts`: goes into the floor along its edge, stays high where it has a wall). The dots lie on its height. Nothing near the cage and the door.
+- Deckles and Punches still have no body and are not to be seen. The Snips in the Chain and the Storm Door cut lines and steal, they don't bite the hero.
+
+## After the critic's walk, second part, 26 December
+
+- **Light by room**. `regions/cards/palette.ts`, named in the plan: Ear plum, Canyon cool grey, Press copper, Yard rose, Holes blue, Stair sage, Last Card violet. The Index and the rest keep the shared `cards`. What says where to go is the same green cloth everywhere.
+- **Chain**. It moves on by exactly one link and stands one step (`xxx.xxx.`, `LINK.n` 8, `LINK.first`), so a link always halts at the brass plate, at 16 m, at 32 m and beside the upper deck. The ride is 12.9 s, was 25; the longest wait 3.4 s, was 6.8. After the Reader a blow stops it at the next halt, not between. `ascent` in `works.ts` is what one passes.
+- **Canyon**. A card stands with its back up over the way in from the leaves (`bowed` in `cliffs.ts`), and the Index's carpet comes out to it (`runner`). Both keep clear of the turning card at (-14, -4), which sweeps 8 m.
+- **Yard**. When one comes near the Shuttlejaw cuts across under the cloth (mark `gap`), turns and comes back at one (mark `mouth`). Its lunge only takes who runs straight at it, so where and when it stops is all: with `mouth` 1.5 m nearer the entrance nobody was caught. Measured: straight down the middle at a jog, caught 4 of 4; one sidestep, or a line 1.3 m to either side, free every time; at a sprint past its open jaws, 4 of 4. The Shuttlejaw does follow through the door, and bit one on the landing of the Canyon until a brazier was put there (mark `fire`): it backs off from that, 10 runs of 10 with 20 s of peace. The Shears may hang about over the wall. The door in the Yard has a porch made of the same cloth.
+- **Holes**. `SPOTS` in `works.ts`: light on the floor from the foot of the lamp's stair to under the way out. No `m.lamp` there: the Linkman keeps away from real lamps.
+- **Last Card**. All the cards before it hang on the north and east walls, with fewer holes the higher one looks. Curtains, light and paper at the sewn door.
+
+## After the critic's walk, last part, 26 December
+
+- **Press**. The heads are piano hammers: iron with red felt on whatever comes down, and a cast weight on every length between two holes (`loads` in `works.ts`), so where nothing stands on a head one can stand under it. Each runs in an arch (`vault`); the rods go up through collars and show over the gallery, beside the shaft. Let go of, a head falls like something heavy and gives once on its felt (`stamps`); card, holes and beat are what they were. Two sounds, and the ground shakes up to 26 m away.
+- **Stair**. The wheels are brass and lit, with a lamp on every spoke. One arrives 2.6 m further in, so that the dark door frame of the Hall is behind the camera, and the stacks stand apart.
+- **Holes**. Instead of the two pale leaning cards: the box a card was held against to see whether it was cut right, left on.
+- **Yard**. The Shuttlejaw eats south of the way, and crosses it in front of whoever comes (mark `cut`) before it goes on to `gap` and `mouth`. At a sprint it crosses about 5 m ahead, and one passes 1.2 m from it while it turns: free 4 of 4. Jog down the middle: caught 4 of 4. With a sidestep free 3 of 4, the fourth by its second lunge. `minds` 11.6 was found by trying: at 11 and at 12.5 half of the joggers get through.
+- **Faults of scale**. Every window made by `side` has a clip across it now, bars or not. The grating in the Canyon has one too. Lower steps up to the white page and to the low sheaf in the Canyon. The Canyon's north wall under the Yard's landing is packets.
+- Weakest now: the long flat walls of the Index and the Press; the side of the Press's stair, nine metres of one paper.
+
 ## The Reader and the way out, 26 December
 
 - **Last Card**. Look through ca-14 from the Index. The lamp picks out the turn in the runner and the brass stair nosings. From the other balcony the scissors stand against the card above Unpick.
@@ -16,7 +42,7 @@ Checked all six doors from both sides, walked the upper edges and corners, and c
 ## From the machinery to weather and silence, 26 December
 
 - **Holes and the Stair**. The projector is on a fork. Its barrel points at the mirror under the roof, above dark shelves. Keep haze thin here so the steps carry across the whole room. The upper landing of the Stair now has side rails and an open front for the swing.
-- **Yard**. Both doors look past the two spans to the sloping knife. The three stacks on its left take you to the tape. The curls off the bed are thin enough to walk through. The distant Yard in `stand.ts` has been remade.
+- **Yard**. Both doors look past the spans to the sloping knife. The three stacks on its left take you to the tape. The curls off the bed are thin enough to walk through.
 - **Chain**. The bronze teeth turn with the carriages. Load at the brass plate on the left of the dais. Jumping from the foot of the steps misses the link. The timer and the two blows after the Reader work as before.
 - **Storm Door**. Rain comes through the last bay. The loose shutter on the left shares the timer of the bang. Climb the binding behind the tall stack for the lint.
 - **Blanks**. Follow the sheets to the sleeping place or the hanging tape to the page. Each stack has one solid under its slipping edges. Keep the side of the top step clear for the last jump.
@@ -29,7 +55,7 @@ The packet at the west end of the Canyon has slipped off the shelves. There is a
 
 - **Index**. Look down from the end of the teal runner. The two lengths of card feed through the reader on the same tick as the eight drawers. The clock and the stop after the Reader come from `reading()`. There is a stair around the catalogue, and a second way up by the hoist at the north wall. The high and low doors share the same corner.
 - **Copyists**. Follow the lamps along the runner. There is a writing glove on each register. The bed is to the right of the door, Quillon by the window.
-- **Press**. The pistons slide into sleeves, with the drive just past each bearing. From the return gallery you see all six wheels turn together. The punches still take their timings and their gaps from the same card.
+- **Press**. The drive turns just past each arch. From the return gallery you see all six wheels turn together. The punches still take their timings and their gaps from the same card.
 - **Holes**. The only day in here is made by a lamp. The holes in the mask, the white steps and their shafts use the same positions. The other card still leads to the shelf. This room no longer has windows, so it comes off the list in `stand.ts`.
 - **Laced Stair**. From the middle shelf look across the two runs of the lift into the washing. The wheels and the pivots of the cards now meet, at the speed of the lift. There is a bed under the low gallery. Keep the space above the wheel clear for the swing to the upper landing.
 
