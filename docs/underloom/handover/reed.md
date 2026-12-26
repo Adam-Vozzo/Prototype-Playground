@@ -5,7 +5,7 @@ Seven rooms inside the comb that beats up the last row: the last climb of the ga
 In `src/prototypes/underloom/world/regions/reed/`: `comb.ts` (sword arm, rows of teeth, galleries, porches, stays), `shapes.ts` (the rooms, run in a worker), `stroke.ts` (the one clock), `index.ts` (what moves). Plan: `world/plan/reed.ts`. Check: `tools/underloom/checks/reed.js`. Hints for the walker: `tools/underloom/ways/reed.js`. The people and the last fight are the story's: `story/last.ts`, `story/scenes/end.ts`, `bosses/snell.ts`.
 
 ## Where it stands
-It can be played from the arm to all three endings (the story's author ran each of them from the door to the credits). It stands; almost none of it dances yet.
+It can be played from the arm to all three endings (the story's author ran each of them from the door to the credits). The first four rooms teach one stroke. The last three slow it down, pass it to Snell, then let it stop.
 - **The check passes**: a gate never shuts on whoever is in it, a rising board puts her back where she came from, each of the seven steps can be stood on for 37 to 62 % of a stroke with nobody holding it, the row grows to its end after the fight.
 - **Walked both ways** with `through.js` from the Crown lift into the Shed and back. The Batten ring hangs at (-1.2, 21, -3.6). Both sides now reach past the spot where a tap of the line sets you down. At the End of the Row the cork weight used to catch the hero on the way down. It now stands clear of the landing. On the steep return, walk right up to each lip before jumping.
 - The distant Reed in `world/vistas/loom.ts` gives way to the working teeth and boards when the rooms load. The solid posts in the distant model used to hide an open passage even when the player could walk through.
@@ -13,22 +13,20 @@ It can be played from the arm to all three endings (the story's author ran each 
 | Room | Stroke | Works | Missing |
 | --- | --- | --- | --- |
 | armfoot | 10 s | a wheel above the oiler’s drum, a line across the sliding shoe | the town is easiest to see from the oiler’s seat |
-| dents | 8.4 | seven gates, eight cradles, a splinted tooth and seven climbing cords plus one by the exit | the zigzag is hard to read from the bottom |
+| dents | 8.4 | seven gates, eight cradles, a splinted tooth and seven climbing cords plus one by the exit | from far below, the teeth can still hide the next cradle |
 | batten | 7.2 | three hinges, a shell for the bed and a low return under the beam | the Kite’s string as a way |
 | rowend | 6.2 | seven hoops and seven steps, held longer by a friend | an empty place still keeps its keeper’s colour |
-| shed | 5.2, silent | threads breathe, bed, the way home to the town | nearly there: the town should sit in the point where the threads meet |
-| fell | Snell's | the fight, then the row weaves itself west | - |
-| hook | none | edge, shears, nine corners, all endings | the last picture. See below |
+| shed | 5.2, silent | a lit town in the eye between the silks, bed, the way home | the view from the high hook is oblique |
+| fell | Snell's | the fight, then the row weaves itself west | the two added strips have a finer edge than the first |
+| hook | none | a woven valley, shears, nine corners, all endings | only the central cloth is visible from a single spot |
 
-## What I was in the middle of: the last row
-It has to be the best picture in the game, and today it is a beige floor with a thread on it. Nothing of this is built:
-- **The cloth goes on over the edge, and everywhere is in it.** From the lip of the room (world z 154, y 20) one sheet, 142 m wide (x -86 to 56), sagging down to the breast beam (top y -8, z 200). On it, in stitches, the whole map: every region in its place and its colours, the lake, the shuttle, the Posts. `world/plan/places.ts` has every room's true position, so it can be drawn from the plan: x stays x, height and north-south become the length of the cloth.
-- **It is this player's cloth.** Rooms they have been in are in full colour; the others only in outline, one thread. Whoever they met stands where they were met (the figures in `woven.ts` are a canvas atlas of nine kinds in nine poses; draw from that). Something moves a little where people are, when one looks at it for a while.
-- **Size of a stitch**: 142 m on a 1024 canvas is 14 cm, right from ten metres on; the first ten metres under one's feet need their own finer strip, or it is visibly coarser than the floor.
-- **Behind the woven valley stands the real one**: the Downs, the low sun, moved on by one hand since `#row`. One gold thread from the edge past her shoulder into the sky, tied to nothing. It exists (`mark('edge')`).
-- **The snag, worked out:** the cloth falls at 33 degrees, and the camera (3 m up, 5 m back) sees over the lip only what lies steeper than 31 below it. So from the edge one would see nothing of it. Either the camera is asked to tip down there, or the cloth hangs in a real sag (steep first, flat later), or both. What I wanted from `player/camera.ts`: a room can say "from here, look there" (yaw, pitch, distance), and the camera drifts to it only while the player's hand is off it. Every region needs that for its three pictures.
-- The far view already draws a cloth from (z 160, y 2) to the beam (`cloth.fall` in `world/frame.ts`). The new sheet lies above it everywhere; don't let them cross.
-- Keep the marks `edge`, `shears`, `hook-cam`, `corner` x9 and the floor round them: every ending is filmed from there.
+## The last row
+
+The first four metres of the picture are underfoot. At local z 12 the cloth falls to the breast beam. It opens to 142 metres across from world x −86 to 56. The sides hang higher than the middle.
+
+`valley.ts` draws once when the room is made, using the live atlas and save. A room has a cross in its own colour if visited and an empty diamond otherwise. Its neighbours are joined by thread. East goes left as one faces south. Height and northing go up the cloth. The figures use the story’s meeting flags and the places those people can be found. The save has no record of the precise spot of each meeting. The distant cloth is out of reach. The live sheet adds 1,440 triangles and one draw to the baked floor. The view dips at the lip and lets go on touch. Keep the marks and the floor around them clear for the ending scenes.
+
+`shed.ts` carries a small skyline on the lintel above the way home. The distant warp steps aside inside the footprint of the Shed. Look back from the last knot or from halfway to the town. The lower door at the Fell needs Unpick. The way west is laid six picks after the fight. The first figure of Snell gives way to the fighter after the last glove.
 
 **The last climb, how it should feel.** One rhythm that one learns in safety and is then given less of. The town through the teeth, in every room, always at the same place and always larger. The gold thread: a hair far below in the first room, nearer in each, in one's hand at the end. Order I'd build in: last row, the shed (the point of the V), the arrival (comb from its end, town in slices; `fogFar` 170 in `areas/palettes.ts` eats the town at 110 m, so ask for less mist here), then the empty place in rowend, then the two animals.
 

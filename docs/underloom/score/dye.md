@@ -16,7 +16,7 @@ A works where colour was made for everybody else. It gave all of its own away. W
 - **The Wax Room:** none, because no dye gets in: candle cream, with the light coming through it.
 - **The Mixing Floor:** all three, but only as three ribbons as wide as a hand running to one lit drain, plum brown where they meet; all the rest is steam.
 - **The Madder Vat:** orange red, a lake that is a fire waiting to be told.
-- **The Weld Vat:** sour lemon, nearly green, thin and shiny as varnish, so that the scarf stays the only warm yellow.
+- **The Weld Vat:** brass with weld on it, darker and browner than the scarf; the rings of light round its knob are lemon. Drained, the lid is sea green and only the dish is gold.
 - **The Woad Vat:** deep electric blue, dark until it is shocked, and then for a moment the brightest thing in the region.
 - **The Kermes Wall:** crimson, going to pink, in beads on a pale cliff.
 - **The 'Prentice's Room:** white, because Madder has none.
@@ -33,11 +33,11 @@ Judged from four pictures each by the game's own camera (26 December) and the wa
 1. **Sluice Head.** Was a black box with three flat slabs of colour in it. *Remade.*
 2. **Tidemark Street.** Navy on navy: neither the street nor the line is to be seen, and before `#dyer` one swims over nothing. *Remade*: chalk blue below the line, limewash above it, and the line is the picture.
 3. **The Red Room.** Red fog from wall to wall, so red says nothing, and one can't see who one is to meet. *Remade*: one lit drain, flush with the floor so that the fight has nothing to trip over, and all the rest a shadow in front of it.
-4. **The Wax Room.** The one room that could be all light is brown stone with a few dark lumps in it. *Remake*: wax that glows through, curtains one can see a flame behind.
+4. **The Wax Room.** The one room that could be all light is brown stone with a few dark lumps in it. *Remade*: walls that have run, flames behind them, and a well of day.
 5. **The Mixing Floor.** The hub, and nobody can tell what the doors ask: half of it is flat blue water, the rest is dark. *Remade*: pale steam, and three thin colours that come from three doors and go down one drain.
-6. **The Madder Vat.** Red floor, red wall, red air; the lake and its sparks don't stand out. *Remake the light and the far side, leave the floor*: the ways and the fire work. dy-3 to dy-12 fails: the walker clings beside the waxed door.
-7. **The Weld Vat.** One mustard fog. Easy to walk, and nothing in it to look at. *Remake the light and the far side, leave the floor.* The soap has no way to it.
-8. **The Woad Vat.** The best idea of the three, and too dark to see it. *Touch*: the pool must be black, then flash; the pumps need a shape one knows from the door.
+6. **The Madder Vat.** Red floor, red wall, red air; the lake and its sparks don't stand out. *Remade*, floor and all: roots, and one of them crosses.
+7. **The Weld Vat.** One mustard fog. Easy to walk, and nothing in it to look at. *Remade*: a dish with its lid on. The soap lies in a ladle over it.
+8. **The Woad Vat.** The best idea of the three, and too dark to see it. *Remade*: a tent of cables on one rod, and the rod lets go.
 9. **The Drying Loft.** The only one with a great shape and a distance; its hung bolts stand about like planks, in pink. *Touch*: one green bolt, the others linen. The lint is not reached.
 10. **The Kermes Wall.** A cliff one can't see is a cliff, all charcoal. *Remake*: pale stone, crimson beads. The patch is not reached.
 11. **Vent Foot.** A good round eye over a grey yard; white holes for windows. *Remade*, more than the touch it was down for: the other three had moved away from it.
@@ -47,6 +47,15 @@ Judged from four pictures each by the game's own camera (26 December) and the wa
 15. **The Sample Book.** The warmest and best lit of them. *Leave*, but for the first look, which is at floorboards.
 
 Nothing has to be cut. If something must be, the Steam Lift is the one nobody would ask after.
+
+## The third phrase: three vats and the wax
+
+Four rooms that share a wall with one another and must not share anything else. Each is the inside of a different thing, and one does something else in it. No arches, no arcades, no piers: those belong to the road round Sluice Head.
+
+- **The Madder Vat** is a cave of roots: the plant the red was boiled out of comes down through the roof as thick as houses, bends over the lake and drinks; one *crosses*, from knuckle to knuckle, while sparks look for somewhere to fall. Low, warm, earth. The lake is the only light.
+- **The Weld Vat** is the inside of a copper dish with the lid on: floor and roof are two smooth curves that nearly touch at the edge, varnished sour yellow; there isn't a corner in it, and one doesn't walk, one *is poured*. Wide and flat, one ring of daylight round the knob.
+- **The Woad Vat** is a tent of cables over black water: every one of them sags to the same rod, and every few seconds it lets go, and for as long as that lasts one sees how big the room is; one *closes a gap*. Tall and dark, and then not.
+- **The Wax Room** is the inside of a candle: walls that have run, thin enough in places to see a flame through, round a well of light; one *burns* the ways open and climbs. A shaft, pale all over, and the only one where the walls give the light.
 
 ## Sluice Head
 
@@ -85,7 +94,7 @@ Nothing has to be cut. If something must be, the Steam Lift is the one nobody wo
 - **Rest:** None. The dark behind the piers is the nearest thing to it.
 - **Leave:** Past him.
 - *After `#dyer`:* the light has gone down the drain with everything else. A pale room, larger than one thought, with a wine line round it at three metres, and the door to Sluice Head open.
-- *The danger marks* are red on red here, and live from their edge and their brightness. If the light is ever touched, look at those first.
+- *The danger marks* are limewash on wet stone here: the one thing in the room that isn't red.
 
 ## The Mixing Floor
 
@@ -98,6 +107,7 @@ Nothing has to be cut. If something must be, the Steam Lift is the one nobody wo
 - **Rest:** The stall's bit of wall, by the drain, with a lamp on it; there is a tap.
 - **Leave:** Up a ribbon. Whichever one follows, there is a door at the end of it, and its colour is what is behind it.
 - *After `#dyer`:* the vat is empty and its wall is the picture: blue, yellow, red in blocks as high as a house, a gate in the middle, and at the far end, where it was deepest, an arch nobody had seen.
+- *Its floor* remembers: a red, a yellow and a blue stain, each from the door it came out of, as far as the drain.
 - *The drain* is plum. It is the only place where they are allowed to meet.
 
 ## Vent Foot
@@ -111,3 +121,52 @@ Nothing has to be cut. If something must be, the Steam Lift is the one nobody wo
 - **Rest:** The bench at the edge of the snow. Everybody who has come for the warm sits in this ring, and has a colour from it.
 - **Leave:** Down: the painted shutter, on the red side. Up: the arch at the head of the stair, on the white side.
 - *After `#dyer`:* the same. It doesn't depend on anybody.
+
+## The Madder Vat
+
+*A cave in the earth where a root as thick as a house has come through the roof to drink, and what it drinks is red and gives the only light there is.*
+
+- **Enter:** From a painted door into a passage of earth. Beside one is a bank taller than three of oneself, with red threads shining in it: whatever is behind it presses.
+- **Question:** What is on the other side of this?
+- **Steps:** Along the bank. Up the stair. On to the rim; and then out, on what stands out of the red, knuckle after knuckle.
+- **Turn:** The rim. All of it at once: the lake, the smoke lying on it, the trunks going up into the dark, and the sparks that look for somewhere to fall.
+- **Rest:** The fourth knuckle, under the snuff: dry, pale, and a flame can't stand on it.
+- **Leave:** By the waxed door in the west, once something has burned. It is the brightest red in the passage that leads there.
+- *After `#dyer`:* the root stands on legs, red to one ruled line and pale above it. One walks under where one crossed, and there is a hole in the roof with day in it.
+
+## The Weld Vat
+
+*A brass dish as wide as a square with its lid on: no corner in it anywhere, and one ring of day round the knob.*
+
+- **Enter:** On dry boards, between a row of boots with nails in. Then the boards stop, and there is a lip.
+- **Question:** Is that floor going to hold me? (It won't.)
+- **Steps:** Down the side of the dish, through the middle and up the other side, in one run; or on foot, along six upturned pans, each a step higher than the last.
+- **Turn:** The middle, where every ring there is has its centre, with the ring of day exactly overhead.
+- **Rest:** The tray at the far end; and the bowl of the ladle, for whoever gets there.
+- **Leave:** From the tray, through the door on a level with one's chin when one came in.
+- *After `#dyer`:* the dish is dry and gold and holds one's feet; the lid has gone the green of old brass.
+
+## The Woad Vat
+
+*A tent of cables, every one of them sagging to the same white rod over black water, and every few seconds it lets go.*
+
+- **Enter:** Low down, in the dark, by the side of a barrel as high as a house. Overhead something goes white, and the whole tent is there, and is gone.
+- **Question:** What was that?
+- **Steps:** Follow the porcelain, which is all one can see between two flashes: up the stair to the rim, or round the barrel to the pump.
+- **Turn:** On the rim, when it lets go: rod, cables, water and drums, all of it lit from the one place.
+- **Rest:** The passage by the blue door, behind the pump, out of its sight.
+- **Leave:** Past the two white posts that don't meet. Whoever joins them has opened a good deal more than this door.
+- *After `#pumps`:* the rod is copper, and quiet. *After `#dyer`:* day through canvas; one finds that it was only a tent, and that the blue stops at a line.
+- *For whoever asked for less motion*, or for dimmer flashes, it swells and fades, and never strikes.
+
+## The Wax Room
+
+*The inside of a candle: walls that have run and set, with flames standing behind them, round a well of day.*
+
+- **Enter:** Out of brown or red, through a curtain one had to burn, into a room where there is no dark side to anything.
+- **Question:** Where is the light coming from?
+- **Steps:** Up along the walls against the clock, as a flame would eat its way: stair, landing, stair, with candles for a railing and wick between them.
+- **Turn:** The corner of the second landing: pan, columns and well below one, and where the flames are one now looks at them from above.
+- **Rest:** A bed at the foot of a column, in the edge of the day.
+- **Leave:** The round door at the top; or out through one of the two one has melted.
+- *After `#dyer`:* the same. No dye gets in.

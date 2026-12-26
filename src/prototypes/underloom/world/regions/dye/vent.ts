@@ -8,7 +8,7 @@
 import type { Shape } from '../../types';
 import { blind, colonnade, pale, paving, stone } from './bones';
 import { along, c, d, flight, portal, rail, shade, shelf, tap, tau, type Coat, type P } from './cellar';
-import { arcade, blend, flat, shapes, steam, type Tone } from './steam';
+import { arcade, blend, flat, relief, shapes, steam, type Tone } from './steam';
 import { arches } from './top';
 import { ventfootWork } from './work';
 
@@ -40,7 +40,7 @@ export const ventfoot: Shape = (m, r) => {
     steam(m, r, s, tone, { x0: from, y0: 0.02, y1: 4.2, w: 3.9, h: 2.1, on: near, glow: 0.42 });
     if (s === 'n') steam(m, r, s, tone, { x1: from, y0: 1.5, y1: 4.2, w: 3.9, h: 2.7 });
     steam(m, r, s, tone, { y0: 4.2, y1: top, w: 3.9, h: 2 });
-    along(m, r, s, () => m.box((from + 15.4) / 2, 4.1, 0.1, 15.4 - from, 0.24, 0.2, { ...pale, solid: false, cell: 4 }, 'new'));
+    along(m, r, s, () => m.box((from + 15.4) / 2, 4, s === 'n' ? 0.1 : 0.5, 15.4 - from - (s === 'e' || s === 'w' ? 2 : 0), 0.24, s === 'n' ? 0.2 : 1, { ...pale, solid: false, cell: 4 }, 'new'));
   }
   const dim = (side: 'n' | 's' | 'e' | 'w', k: number) => (u: number, y: number) => {
       const [x, z] = side === 'n' ? [u, -15.4] : side === 's' ? [-u, 15.4] : side === 'e' ? [15.4, u] : [-15.4, -u];
@@ -49,11 +49,18 @@ export const ventfoot: Shape = (m, r) => {
     far = { n: shapes(m, r, 'n'), s: shapes(m, r, 's'), e: shapes(m, r, 'e'), w: shapes(m, r, 'w') };
   // What one sees through it all: the works going on, bay behind bay.
   far.e.band(arcade([-14, -8.6, -3.2, 2.2, 7.6, 13], 0.9, 4.2, 12, 16.4), dim('e', 0.16), 5);
-  far.e.band(arcade([-16, -5.6, 4.8, 15.2], 1.7, 4.2, 13.4, 21), dim('e', 0.34), 6);
   far.n.band(arcade([-14.4, -10.4, -6.4, -2.4], 0.9, 1.5, 3.9, 6.8), 0x5c646a);
-  far.n.band(arcade([-15, -5, 5, 15], 1.5, 11, 15.4, 22.4), dim('n', 0.24), 6);
-  far.s.band(arcade([-14, -4.6, 4.8, 14.2], 1.4, 4.2, 9.4, 14), dim('s', 0.28), 5);
-  far.w.band(arcade([-14.4, -8, -1.6], 1.1, 4.2, 9.2, 12.6), dim('w', 0.24), 5);
+  far.n.band(arcade([-10, 0, 10], 1, 11.2, 14.8, 20), dim('n', 0.14), 6);
+  far.s.band(arcade([-9.4, 0.1, 9.6], 0.9, 4.2, 8, 11.4), dim('s', 0.16), 5);
+  far.w.band(arcade([-11.2, -4.8], 0.7, 4.2, 7, 10), dim('w', 0.14), 5);
+  // And the row one could walk up to, which is as thick as a wall. It stands on the ledge over the brick, and in the north on one of its own.
+  relief(m, r, 'e', arcade([-14.6, -5, 4.6, 14.2], 1.7, 4.24, 13.4, 21), 0.95, dim('e', 0.3));
+  relief(m, r, 'n', arcade([-14.7, -5, 5, 14.7], 1.5, 11.2, 15.4, 22.4), 0.8, dim('n', 0.24));
+  relief(m, r, 's', arcade([-14.7, -4.6, 4.8, 14.7], 1.4, 4.24, 9.4, 14), 0.95, dim('s', 0.28));
+  relief(m, r, 'w', arcade([-14.8, -8, -1.6], 1.1, 4.24, 8.1, 11.3), 0.9, dim('w', 0.24));
+  // Its ledge comes out of the wall in two courses, and is as much steam as what stands on it.
+  relief(m, r, 'n', [[-15.4, 10.72, 11.2], [15.4, 10.72, 11.2]], 1, dim('n', 0.12));
+  relief(m, r, 'n', [[-15.4, 10.2, 10.72], [15.4, 10.2, 10.72]], 0.5, dim('n', 0.3));
 
   // The flue closes over you like a bottle: eight ribs lean in from the walls to a ring, and in the ring is the white hole.
   const n = 16,

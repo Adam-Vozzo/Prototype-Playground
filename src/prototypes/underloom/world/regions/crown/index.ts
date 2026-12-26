@@ -1,13 +1,15 @@
 /** What moves, lives and can be used in the Crown, by room. See "How to build a room" in docs/underloom/engine.md. The weather is in storm.ts. */
 import * as T from 'three';
+import { calm } from '../../../look/air';
 import { boss } from '../../../bosses';
 import { thing } from '../../../game/registry';
 import type { Entity, V3 } from '../../../game/types';
 import { applyElement, chemistry, discharge } from '../../../sim/elements';
 import { kite, person } from '../../../story';
 import type { Lives, P3, Room } from '../../types';
-import { gale, marks, ribbons, runnels, still, tail, weather } from './storm';
+import { gale, marks, ribbons, runnels, still, tail, wallOfRain, weather } from './storm';
 import { GULLY, LAUNDER } from './eaves';
+import { NEST } from './roost';
 
 const spots = (r: Room, name: string): V3[] => marks(r, name).map((q) => q.at);
 /** Every room begins with this: rings for the line, a bed, and what lies about by its plan. */
@@ -77,7 +79,7 @@ const lives: Lives = {
 
   async gutters(r) {
     furnish(r, { 'kr-notion-copper': 'spike' });
-    weather(r, { copper: true, wet: [{ at: [15, 11.63, -3.7], w: 8, d: 5 }, { at: [11, 22.03, 21.4], w: 16, d: 8.6 }] });
+    weather(r, { copper: true, wet: [{ at: [15.2, 8.43, -3.7], w: 6, d: 6 }, { at: [11, 22.03, 21.4], w: 16, d: 8.6 }] });
     tail(r);
     // What goes down it, and out of its mouth.
     runnels(r, [[-7, 0.95, -29.6], [-12.8, 7.05, -20.4]], 1.7, 4);
@@ -89,7 +91,7 @@ const lives: Lives = {
 
   async walk(r) {
     furnish(r, { 'kr-notion-vane': 'vane' });
-    weather(r, { wet: [{ at: [0, 21.63, 0], w: 14, d: 5 }] });
+    weather(r, { wet: [{ at: [0, 21.63, 0], w: 8.6, d: 8.6 }] });
     tail(r);
     // Between the last masts there is nothing but this. It is behind you on the way out.
     gale(r, [0, 15, 24], [26, 18, 32], [0, 0, 6.6], { every: 5, low: 0.35 });
@@ -137,23 +139,22 @@ const lives: Lives = {
     weather(r, { wet: [{ at: [-13.5, 0.02, 25], w: 28, d: 20 }, { at: [19.5, 0.02, 30], w: 16, d: 11 }] });
     tail(r);
     chick(r);
-    await r.life({ dens: { kite: spots(r, 'kite') }, haunts: lifts(r, [-7, 16.9, -20], [18, 0, 30], [-18, 0, 26]) });
+    await r.life({ dens: { kite: spots(r, 'kite') }, haunts: lifts(r, [-7, 13.7, -20], [18, 0, 25], [-18, 0, 26]) });
   },
 
   async roost(r) {
     furnish(r);
-    // The Kite has its own lightning, and one clock at a time is enough to count.
-    weather(r, { clock: false });
-    r.read('kr-arm', [1, 1, 22], { title: 'The End of an Arm', sort: 'IRONWORK', text: 'The reed hangs from the other end of this. It is meant to swing. It has been sat on.' });
+    r.read('kr-arm', [2.8, 0.6, 8], { title: 'The End of an Arm', sort: 'IRONWORK', text: 'The reed hangs from the other end of this. It is meant to swing. It has been sat on.' });
     await old(r);
   },
 
   async swordarm(r) {
     furnish(r);
-    weather(r, { wet: [{ at: [0, 0.02, -3], w: 27, d: 28 }] });
+    // All of it is iron, so all of it is taller than you.
+    weather(r, { rods: [[1, 36, -16], [-3.7, 31, -9], [-4, 23, 9], [-9.9, 9.6, 37]].map((tip) => ({ tip: tip as P3, near: 15 })) });
     tail(r);
-    r.read('kr-sword', [-3.2, 14, 14], { title: 'The Sword-Arm', sort: 'IRONWORK', text: 'Two hundred metres of beam, with the reed on the end of it. Everybody below calls what it does the Beat. Up here it only nods.' });
-    r.read('kr-corner', [3.4, 29, -18], { title: 'A Bed, Made', text: 'Somebody has carried a bed up here, and made it, and turned down one corner. The crease has been ironed.' });
+    r.read('kr-sword', [-4.4, 4.6, 33.6], { title: 'The Sword-Arm', sort: 'IRONWORK', text: 'Two hundred metres of beam, with the reed on the end of it. Everybody below calls what it does the Beat. Up here it only nods.' });
+    r.read('kr-corner', [-1.6, 32, -18.4], { title: 'A Bed, Made', text: 'Somebody has carried a bed up here, and made it, and turned down one corner. The crease has been ironed.' });
   },
 };
 export default lives;
@@ -211,8 +212,8 @@ function bottles(r: Room) {
     a = new T.Vector3(),
     b = new T.Vector3();
   let rung = -1;
-  r.read('kr-last', last.clone().setY(last.y + 0.6), { title: 'One Bottle, By Itself', text: 'No date. What is in it is a colour that is nowhere else in the mill, and it is moving, slowly, as if there were a great deal of room in there.' }, 1.2);
-  for (const [x, z] of [[6.4, 7.4], [7.6, 7.9], [-7.4, -7.6], [-6.2, -8]] as const) r.prop('spark', [x, 0, z], { color: 0xb8c8d8 });
+  r.read('kr-last', last.clone().setY(last.y + 0.6), { title: 'One Bottle, By Itself', text: 'No date. What is in it is a colour that is nowhere else in the mill, and it is moving, slowly, as if there were a great deal of room in there.' }, 1.9);
+  for (const [x, z] of [[6.6, 5.2], [7.4, 4.4], [-7, -4.6], [-6, -5.4]] as const) r.prop('spark', [x, 0, z], { color: 0xb8c8d8 });
   r.off(
     game.bus.on('toll', ({ at }) => {
       if (!r.box.containsPoint(at) || rung >= 0) return;
@@ -232,14 +233,26 @@ function bottles(r: Room) {
       a.z += Math.cos(t * 0.33 + i * 2.6) * 0.1;
       strokes.card(a, 0.7 + 0.25 * Math.sin(t * 0.5 + i), 'halo', 0, blue, 0.4, 1);
     }
+    // And what did strike, going on in the big one.
+    if (!calm && t % 3.1 < 0.22) {
+      const big = r.p(3, 0, 1.6),
+        k = Math.floor(t / 3.1) * 2.4;
+      a.set(big.x + Math.sin(k) * 1.2, big.y + 5.2, big.z + Math.cos(k) * 1.2);
+      for (let i = 1; i < 5; i++) {
+        b.set(a.x + Math.sin(k * 3 + i * 2.2) * 0.5, a.y - 0.75, a.z + Math.cos(k * 5 + i * 2.7) * 0.5);
+        strokes.line(a, b, 0.2, 'arc', i + Math.floor(t * 20), blue, 1, 0.9);
+        a.copy(b);
+      }
+      strokes.card(a.set(big.x, big.y + 5, big.z), 5, 'halo', 0, blue, 0.4, 1);
+    }
     if (rung < 0) return;
     const was = rung;
     rung += dt;
     // A hum, a good second to put the bench between you and them, and then all of it at once, to whatever is nearest.
-    if (rung < 1.5) for (let i = 0; i < 6; i++) strokes.card(a.copy(r.p(-10 + ((i * 7.3 + Math.floor(t * 9) * 3.1) % 20), 1 + ((i * 2.7 + Math.floor(t * 7)) % 8), 8.4)), 0.6 + rung, 'halo', 0, blue, 0.5, 1);
+    if (rung < 1.5) for (let i = 0; i < 6; i++) strokes.card(a.copy(r.p(10.6 * Math.cos(i * 1.05 + Math.floor(t * 9)), 0.8 + ((i * 2.7 + Math.floor(t * 7)) % 3.4), 8.6 * Math.sin(i * 1.05 + Math.floor(t * 9)))), 0.6 + rung, 'halo', 0, blue, 0.5, 1);
     if (was < 1.5 && rung >= 1.5) {
       const low = p.crouch && !!r.game.solids.ray(a.copy(p.pos).setY(p.pos.y + 0.5), b.set(0, 1, 0), 2.4);
-      for (const [x, y, z] of [[-6, 3, 7.6], [2, 5, 7.6], [9.6, 4, 3], [-9.6, 3, 3]] as const) discharge(game, r.p(x, y, z), 0.5);
+      for (const [x, y, z] of [[-6, 3, 6.6], [2, 5, 7.6], [9, 4, 3], [-9, 3, 3]] as const) discharge(game, r.p(x, y, z), 0.5);
       if (!low) applyElement(p, 'charge', 1, game);
       fx.burst('spark', p.pos.clone().setY(p.pos.y + 1), { count: 30, speed: 6 });
       sound.play('thunder', p.pos);
@@ -304,5 +317,19 @@ async function old(r: Room) {
     ring: Room = Object.create(r, { box: { get: () => (r.flag('#row') && !fight?.on ? near : r.box) } });
   fight = await boss(ring, 'kite', { item: 'bias' });
   kite(r, fight);
+  // The Kite has its own lightning, and one clock at a time is enough to count. And until it wakes nothing falls on it.
+  wallOfRain(r, () => !!fight && fight.stage !== 'asleep' && fight.stage !== 'talks');
+  // While they are at it the wind goes round and inwards, and whoever is thrown at the rim comes down on the straw and not behind it.
+  const { player: p } = r.game,
+    mid = r.p(...NEST);
+  r.every((dt) => {
+    if (!fight?.on || p.grounded) return;
+    const [x, z] = [mid.x - p.pos.x, mid.z - p.pos.z],
+      d = Math.hypot(x, z);
+    if (d < 15 || d > 24) return;
+    const k = Math.min(1, (d - 15) / 3) * 60 * dt;
+    p.vel.x += (x / d) * k;
+    p.vel.z += (z / d) * k;
+  });
   tail(r, () => !!fight && (fight.on || fight.stage !== 'asleep'));
 }

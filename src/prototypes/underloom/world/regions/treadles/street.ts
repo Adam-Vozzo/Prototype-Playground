@@ -2,9 +2,23 @@
 import type { Shapes } from '../../types';
 import { slipper } from './sump';
 import { bench, festoon, pillarBox, rose, wool } from './town';
-import { after, b, barrel, beam, brick, bubbles, c, dark, deck, deco, flood, g, HUE, iron, k, knee, level, light, oak, piers, setts, sheen, shelf, silt, slabs, steps, stone, tile, tube, turned, walling, type Box, type Coat, type P } from './bed';
+import { after, b, barrel, beam, brick, bubbles, c, chance, dark, deck, deco, flood, g, HUE, iron, k, knee, level, light, oak, piers, setts, shade, sheen, shelf, silt, slabs, steps, stone, tau, tile, tilted, tube, turned, walling, type Box, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
+/** What is knitted into the scarf in the Climb, a picture to a generation, from the bottom up. The last isn't finished. */
+const KNIT = [
+  '....###.....|....###.....|....###.....|....###.....|....####....|....######..|...########.|...#########|...#########',
+  '.....##.....|....####....|...######...|..########..|.##########.|..#......#..|..#.##...#..|..#.##...#..|..########..',
+  '.....#......|......#.....|############|#.##.##.##.#|#.##.##.##.#|############|############|..##....##..|..##....##..',
+  '.....##.....|...######...|..#......#..|..#..##..#..|..#.####.#..|..#..##..#..|..########..|....####....|...######...',
+  '..##....##..|.####..####.|.####..####.|..##....##..|.####..####.|############|.####..####.|.#..#..#..#.|.#..#..#..#.',
+  '...##.......|..#..#...##.|.#....#.#..#|#......#....|...##.......|..#..#...##.|.#....#.#..#|#......#....|............',
+  '......##....|....####...#|..########.#|.#.#########|############|..########.#|....####...#|......##....|............',
+  '.....#......|.....##.....|.....###....|.....####...|.....#####..|.....#......|############|.##########.|..########..',
+  '....####....|...######...|..##.##.##..|..########..|...######...|....####....|.....##.....|.....##.....|...######...',
+  '.....##.....|....####....|....####....|.....##.....|...######...|..########..|..########..|...######...|..########..',
+  '.....##.....|....####....|....####....|...######...|.##########.|...#.##.#...|...######...|....#..#....|............',
+];
 /** Stops of the treadwheel lift, from the bottom. */
 export const CLIMB = [0, 64, 128, 192];
 
@@ -131,8 +145,10 @@ const shapes: Shapes = {
     for (const [x, z] of [[-23, -20], [-23, 20], [23, 20]]) light(m, r, x, 0, z, 7, { reach: 24, power: 2.6 });
     r.mark('treadler', -2, 0, -8, 0);
     // The one place on the bottom that the day gets to: they kept the shaft swept, so that she could see to count.
-    c.daylight(m, null, -2, 42.3, -5, 9, 8, { down: 40, color: 0xfff4d8, power: 7, n: 5 });
-    m.lamp(-2, 9, 6, 0xfff0d0, 20, 3);
+    c.daylight(m, null, -2, 42.3, -5, 9, 8, { down: 40, color: 0xfff4d8, power: 4, n: 1 });
+    // Over her and before her, and not at her face: close by, light like that leaves nothing of it.
+    m.lamp(-2, 7, 7, 0xfff0d0, 20, 2.8);
+    m.lamp(-2, 27, 9, 0xfff0d0, 22, 2.2);
     // Her chair. It is behind her and over her, black, and leans.
     const wood: Coat = { ...oak, tint: 0x6c4c40, solid: 'wood', cell: 4 },
       cx = -2;
@@ -171,24 +187,46 @@ const shapes: Shapes = {
   lowroad(m, r) {
     const y = level(r),
       dry = after(r),
-      roof: Coat = { tex: 'plain', tint: 0x4f9088, glow: 0.34, solid: 'glass', cell: 99 };
-    r.floor(dry ? { ...silt, tint: 0xcabfa0 } : silt);
-    walling(r, 8, { high: brick });
+      roof: Coat = { tex: 'plain', tint: 0x5cac9c, glow: 0.42, solid: 'glass', cell: 99 },
+      a = chance(m, 4, 8, 15, 16);
+    r.floor(dry ? { ...silt, tint: 0x9c9c80 } : silt);
+    walling(r, 8, { high: { ...brick, tint: 0x84786c } });
     piers(m, r, 'ns', { to: 13 });
-    barrel(m, r, 'x', 12, 19.3, { coat: roof, ribs: 4, n: 10 });
+    barrel(m, r, 'x', 12, 19.3, { coat: roof, ribs: 6, n: 10 });
     g.road(m, [[-22, 0.04, 1.2], [-8, 0.04, 0.6], [10, 0.04, 1.6], [35, 0.04, 1]], 5.4, { coat: setts, kerb: false });
     const out = r.doors['tr-16'].at;
     // Houses on the north side, their gardens in front of them; on the south, walls with gates.
     const fronts: [number, number, number][] = [[-20, 7, 9.6], [-11, 7.4, 10.8], [-1.6, 7, 9.4], [17, 7.6, 11], [26.4, 7, 10]];
-    for (const [x, w, h] of fronts) k.house(m, r, x, 0, -9.6, w, h, { deep: 3.8, lit: dry ? 0.7 : 0.5 });
+    for (const [x, w, h] of fronts) k.house(m, r, x, -0.16, -9.6, w, h, { deep: 3.8, lit: 0.4, lean: x % 2 ? 0.05 : -0.045, door: x > 0 });
     const bed = (x: number, z: number, w: number, d: number) => {
       m.box(x, 0, z, w, 0.36, d, { tex: 'drownedoak', tint: 0x9c8c70, solid: 'wood', cell: 99 }, 'b', { ...g.earth, tint: 0x8c7c64, cell: 99 });
-      const n = Math.max(2, Math.round(w / 0.7));
-      for (let i = 0; i < n; i++) for (const s of [-0.22, 0.22]) m.card(x + ((i + 0.5) / n - 0.5) * w, 0.34, z + s * d, 0.5, 0.8, i * 1.3, { tex: 'reed', tint: 0x9c8a68 });
     };
-    for (const [x] of fronts) for (const s of [-1.9, 1.9]) bed(x + s, -6.2, 2.6, 2.2);
+    // Everlastings, as they stood when the lake came: as tall as a door, bone dry to look at, and all of them with their heads down towards the road.
+    const flower = (x: number, y: number, z: number, h: number, to: number, bloom: Coat, big = 0.42, stalk: Coat = { ...deco({ tint: 0xa89c74, cell: 99 }) }) => {
+      const nod = h * (0.2 + a() * 0.16),
+        w = big + a() * 0.14,
+        side = (a() - 0.5) * 0.7,
+        top: P = [x + side, y + h, z + to * nod];
+      m.bar([x, y, z], [x + side * 0.3, y + h * 0.62, z + to * nod * 0.12], 0.045, stalk, 3);
+      m.bar([x + side * 0.3, y + h * 0.62, z + to * nod * 0.12], top, 0.035, stalk, 3);
+      tilted(m, ...top, a() * 3, to * (1.35 + a() * 0.6), side, () => {
+        // Two rows of petals, the outer one hanging back as they do when they are over, and a hard middle.
+        for (const [n, r0, r1, up, dim] of [[8, 0.2, 1.25, -0.5, 1], [5, 0.12, 0.8, 0.42, 1.14]]) for (let i = 0; i < n; i++) {
+          const q = (i / n) * tau + r1,
+            e = (0.62 * tau) / n;
+          m.tri([Math.sin(q - e) * w * r0 * 2, 0, Math.cos(q - e) * w * r0 * 2], [Math.sin(q + e) * w * r0 * 2, 0, Math.cos(q + e) * w * r0 * 2], [Math.sin(q) * w * r1, up * w, Math.cos(q) * w * r1], { ...bloom, tint: shade(bloom.tint ?? 0xffffff, dim) });
+        }
+        turned(m, 0, -0.02, 0, [[0, w * 0.4], [w * 0.2, w * 0.2]], 5, { ...bloom, tint: shade(bloom.tint ?? 0xffffff, 0.42) }, { caps: 'top' });
+      });
+    };
+    const dead = (): Coat => ({ tint: shade(0xe0c89c, 0.74 + a() * 0.4), glow: 0.14, solid: false, cell: 99, double: true });
+    for (const [x] of fronts) for (const s of [-1.9, 1.9]) {
+      bed(x + s, -6, 3, 2.6);
+      for (let i = 0; i < 5; i++) flower(x + s + (i - 2) * 0.62 + a() * 0.2, 0.3, -6.6 + (i % 2) * 1.2, 1.5 + a() * 0.9, 1, dead());
+    }
     for (const x of [6, 14, 22, 30]) {
       bed(x, 9.4, 4.4, 2);
+      if (x !== 22) for (let i = 0; i < 5; i++) flower(x + (i - 2) * 0.86, 0.3, 9 + (i % 2) * 0.7, 2 + a() * 0.8, -1, dead());
       m.box(x + 3.9, 0, 6.6, 3, 1.3, 0.4, { ...brick, cell: 99 }, 'b');
       m.box(x - 0.9, 0, 6.6, 4, 1.3, 0.4, { ...brick, cell: 99 }, 'b');
     }
@@ -200,7 +238,15 @@ const shapes: Shapes = {
     c.ledge(m, H + 2, 3.9, -12.1, 3.2, 0.3, 1.6, oak);
     c.ledge(m, H - 1.2, 6, -12.1, 3.6, 0.3, 1.6, oak);
     r.mark('tr-notion-seed', H - 1.2, 6.4, -12);
-    m.lamp(H, 7.4, -10.6, k.hue.lamp, 9, 1.6);
+    // It is alive. It has what is left of a jar round it, and it is what lights the room.
+    const orange = 0xff6a18,
+      J = H - 0.02;
+    flower(J, 6, -12.3, 1.3, 1, { tint: orange, glow: 1, solid: false, cell: 99, double: true }, 0.62, deco({ tint: 0x6cb050, glow: 0.3, cell: 99 }));
+    for (const [h, s] of [[6.02, 0.52], [7.5, 0.52], [7.95, 0.34]]) tube(m, Array.from({ length: 9 }, (_, i): P => [J + Math.sin((i / 8) * tau) * s, h, -12.15 + Math.cos((i / 8) * tau) * s]), 0.035, deco({ tint: 0xc8f0e0, glow: 0.5, cell: 99 }), { n: 4, caps: false });
+    for (let i = 0; i < 5; i++) m.bar([J + Math.sin(i * 1.257) * 0.52, 6, -12.15 + Math.cos(i * 1.257) * 0.52], [J + Math.sin(i * 1.257) * 0.52, 7.5, -12.15 + Math.cos(i * 1.257) * 0.52], 0.018, deco({ tint: 0xc8f0e0, glow: 0.4, cell: 99 }), 3);
+    m.lamp(H, 7.4, -10.4, 0xff8a38, 13, 4.4);
+    m.lamp(H, 3, -9.4, 0xff8a38, 11, 2);
+    r.halo(J, 7.4, -11.8, orange, 4.6, 0.6);
     // Where the show was.
     for (const z of [3.4, 5]) m.box(26, 0, z + 6, 5, 1, 0.9, oak, 'b');
     r.mark('tr-page-road', 25, 1.2, 9.4);
@@ -208,11 +254,16 @@ const shapes: Shapes = {
     steps(m, -13.6, 0, out[2], 3.4, out[1], -W, { run: 0.48, base: 0 });
     deck(m, -35.4, out[2] - 2.4, -32.32, out[2] + 2.4, out[1], out[1], stone, 'wb');
     light(m, r, -33, out[1], out[2] - 1.8, 3, { reach: 12, power: 2 });
-    for (const [x, h] of [[-27, 6.6], [-14, 7.4], [2, 7], [14, 7.6], [25, 6.8]]) festoon(m, r, [x, h, -9.4], [x + 3, h + 0.6, 10.6], 8, { sag: 1.6, lamps: 1 });
+    for (const [x, h] of [[-27, 6.6], [-14, 7.4], [2, 7], [14, 7.6], [25, 6.8]]) festoon(m, r, [x, h, -9.4], [x + 3, h + 0.6, 10.6], 7, { sag: 1.6, lamps: 1 });
     bench(m, -3.4, 0.05, 4.8, Math.PI);
     pillarBox(m, 10.8, 0.05, -3.2);
-    for (const [x, z] of [[-26, -2.6], [-6, 4.6], [3, -3], [13, 4.8], [22, -3], [33, 4]]) light(m, r, x, 0, z, 4.6, { reach: 15, power: 2.2 });
-    for (const x of [-24, 0, 24]) m.lamp(x, 16, 0, 0x8cd0c0, 18, 1);
+    for (const [x, z] of [[-26, -2.6], [-6.6, 4.6], [-1.6, -3], [13, 4.8], [22, -3], [33, 4]]) light(m, r, x, 0, z, 4.6, { reach: 15, power: 2.2 });
+    // The lake's own light, through the glass.
+    for (const [x, z] of [[-23, 1], [-7, 3], [8, 0], [21, 2], [31, -2]]) {
+      m.lamp(x, 13, z, 0x8ce8cc, 15, 1.7);
+      r.mark('day', x, 14, z);
+    }
+    if (dry) sheen(r, [[-20, -1, 34.6, 3.2, 0.055]], 0x24423a, 0x3e6e62);
     for (const [x, z] of [[-18, 0], [2, 1], [20, 0], [31, -5]]) r.mark('nib', x, 0.1, z);
     if (!dry) flood(m, r, y);
   },
@@ -249,14 +300,64 @@ const shapes: Shapes = {
     }
     light(m, r, -7.4, 0, 3, 3.4, { reach: 14, power: 2.2 });
     light(m, r, 7.4, 0, -7, 3.4, { reach: 14, power: 1.8 });
+    // The scarf. Somebody down there has been at it for eleven generations and has had it hung up out of the wet, as it grew: it goes with one all the way.
+    const S = 18,
+      ROW = 3,
+      // It sways, in straight pieces, so that what is knitted in lies on it.
+      sway = (h: number) => { const k0 = Math.floor((h - 2.6) / ROW + 1e-6), t = (h - 2.6) / ROW - k0, at = (n: number) => [8.75 - Math.sin(n * 0.7) * 0.2, Math.sin(n * 0.26) * 0.5], [p, q] = [at(k0), at(k0 + 1)]; return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; },
+      pink = [0xff5f78, 0xf4e2c0, 0xe0485c, 0xf2b84c, 0xff7f8c, 0x5fa8a0, 0xff5f78, 0xf4e2c0, 0xd84a58, 0xf2b84c, 0xff6f84],
+      face = (z: number, h: number): P => [sway(h)[0], h, z + sway(h)[1]],
+      knit = (tint: number, glow = 0.12): Coat => ({ tex: 'stockinet', tint, glow, solid: false, cell: 6, uv: 1.6 });
+    KNIT.forEach((picture, i) => {
+      const y0 = 2.6 + i * S,
+        last = i === KNIT.length - 1,
+        ground = knit(pink[i]),
+        figure = deco({ ...knit(i % 2 ? 0xa83448 : 0xfff0d4, 0.26), cell: 99 });
+      for (let j = 0; j < (last ? 4 : 6); j++) {
+        const [h0, h1] = [y0 + ROW * j, y0 + ROW * (j + 1)];
+        for (const [a, e] of [[-3.2, 0], [0, 3.2]]) m.quad(face(a, h0), face(e, h0), face(e, h1), face(a, h1), ground);
+      }
+      // A stripe where one leaves off and the next begins.
+      if (!last) for (const [h, w, t] of [[S - 1.1, 0.5, 0xfff0d4], [S - 0.35, 0.5, 0x7c2438]]) {
+        const lift = (p: P): P => [p[0] - 0.05, p[1], p[2]];
+        m.quad(lift(face(-3.2, y0 + h)), lift(face(3.2, y0 + h)), lift(face(3.2, y0 + h + w)), lift(face(-3.2, y0 + h + w)), { ...figure, tint: t });
+      }
+      const rows = picture.split('|');
+      rows.forEach((row, n) => {
+        const u = 0.48,
+          t = 0.92,
+          h = y0 + (last ? 3 : 4) + (rows.length - 1 - n) * t;
+        for (const run of row.matchAll(/#+/g)) {
+          // North is to the left of whoever looks at it.
+          const [a, e] = [-2.88 + run.index * u, -2.88 + (run.index + run[0].length) * u],
+            p = (z: number, y: number): P => { const q = face(z, y); return [q[0] - 0.08, q[1], q[2]]; };
+          m.quad(p(a, h), p(e, h), p(e, h + t), p(a, h + t), figure);
+        }
+      });
+      m.lamp(4.6, y0 + 7, 0.6, [0xffb878, 0xffd0a0, 0xffdcb4, 0xffe6c8][Math.min(3, Math.floor(i / 3))], 14, 3 + i * 0.2);
+    });
+    for (let i = 0; i < 14; i++) {
+      const [x, , z] = face(-3 + i * 0.46, 2.6);
+      m.bar([x, 2.7, z], [x - 0.1, 0.9 + (i % 3) * 0.2, z + Math.sin(i * 2) * 0.12], 0.09, deco({ tex: 'twist', tint: i % 2 ? 0xfff0d4 : 0xff5f78, glow: 0.15, cell: 99 }), 4);
+    }
+    // The needles are still in it, and what is left of the ball is on the landing.
+    const brim = 2.6 + 10 * S + 4 * ROW;
+    for (const [a, e] of [[-5, 4.6], [5.2, -3.4]]) {
+      m.bar([8.4, brim - 0.5 + (a > 0 ? 0.5 : 0), a], [8.5, brim + 0.2, e], 0.13, deco({ ...oak, tint: 0xf0dca8, glow: 0.2, cell: 99 }), 6);
+      turned(m, 8.4, brim - 0.75 + (a > 0 ? 0.5 : 0), a, [[0, 0.1], [0.25, 0.3], [0.5, 0.1]], 8, deco({ tint: 0xf0482e, glow: 0.3, cell: 99 }));
+    }
+    r.mark('needles', 7.4, brim, 1);
     // Ropes and what hangs on them: the weights that make a wheel light enough for one hare.
-    for (const [x, z, h] of [[-8.4, -3, 30], [-8.4, 2.4, 84], [8.4, -2, 52], [8.4, 3, 120], [-8.4, 0, 150]]) {
+    for (const [x, z, h] of [[-8.4, -3, 30], [-8.4, 2.4, 84], [8.4, -7.4, 52], [8.4, 7, 120], [-8.4, 0, 150]]) {
       m.bar([x, h + 2.2, z], [x, 214, z], 0.07, deco({ ...iron, tint: 0xa89878, cell: 99 }), 4);
       turned(m, x, h, z, [[0, 0.5], [0.2, 0.62], [1.6, 0.56], [2, 0.2], [2.3, 0.12]], 10, deco({ ...iron, cell: 99 }));
     }
     for (let h = 32; h < 188; h += 32) c.lamp(m, r, 9.38, h, -5, { kind: 'wall', yaw: -W, color: k.hue.lamp });
     for (const h of [36, 96, 156]) m.lamp(6, h, 6, 0xa8d8cc, 26, 0.7);
-    m.lamp(0, 210, 0, 0xffe0b0, 20, 1);
+    // Day, or as good as: the top is where it gets light.
+    c.daylight(m, null, 0, 215.2, 0, 9, 8, { down: 24, color: 0xfff0d0, power: 9, n: 2 });
+    m.lamp(3, 200, -1, 0xfff0d0, 22, 5);
+    m.lamp(-4, 197, 6, 0xffe6c0, 13, 3);
   },
 };
 export default shapes;

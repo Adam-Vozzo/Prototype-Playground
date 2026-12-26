@@ -1,13 +1,12 @@
 /** The work that went on in the other eleven rooms, and what it was done with. Nothing here is in anybody's way. */
 import type { Mason, P } from '../../kits/line';
 import type { ShapeKit } from '../../types';
-import { along, beam, c, chance, d, deco, drained, shade, tau, tube, turned, type Coat, type Dye } from './cellar';
+import { along, beam, c, chance, d, deco, drained, shade, tau, tube, turned, type Coat } from './cellar';
 import { stains } from './dress';
 
 const plank: Coat = { tex: 'plank', tint: 0x968470, cell: 99, solid: 'wood' },
   pole = deco({ tex: 'plank', tint: 0x9c8a72, cell: 99 }),
-  iron: Coat = { tex: 'iron', tint: 0x6a6460, cell: 6, solid: 'metal' },
-  bare: Coat = { tint: 0xa89478, cell: 99, solid: false };
+  iron: Coat = { tex: 'iron', tint: 0x6a6460, cell: 6, solid: 'metal' };
 
 type Tool = 'rake' | 'broom' | 'ladle' | 'shovel' | 'hook';
 /** Long-handled things leaning on a wall. x, z: the foot of the wall; `yaw`: which way it faces. */
@@ -43,18 +42,6 @@ function table(m: Mason, x: number, y: number, z: number, yaw: number, w: number
     build(0.95);
   });
 }
-/** Shelves on legs, and what stands on every one of them. */
-function rack(m: Mason, x: number, y: number, z: number, yaw: number, w: number, rows: number, put: (x: number, y: number, row: number) => void, step = 0.5) {
-  m.at(x, y, z, yaw, () => {
-    for (const s of [-1, 1]) for (const e of [0.12, 0.62]) m.box((s * w) / 2, 0, e, 0.09, rows * 0.62 + 0.3, 0.09, deco(plank), 'b');
-    for (let i = 0; i < rows; i++) {
-      const Y = 0.28 + i * 0.62;
-      m.box(0, Y, 0.37, w - 0.1, 0.05, 0.56, { ...plank });
-      for (let X = -w / 2 + step * 0.7; X < w / 2 - step * 0.4; X += step) put(X, Y + 0.05, i);
-    }
-  });
-}
-
 /** Lint is raked into baskets here, and a chair is kept under the warm for whoever's turn it is. */
 export function ventfootWork(m: Mason, r: ShapeKit) {
   tools(m, 15.35, 0, 1.4, -Math.PI / 2, ['rake', 'rake', 'broom', 'rake']);
@@ -122,30 +109,6 @@ export function kermesWork(m: Mason, r: ShapeKit) {
   for (const s of [-0.4, 0.4]) m.bar([7.6 + s, 12.36, -8], [7.62, 13.7, -8], 0.018, deco({ tex: 'twist', tint: 0xb0a08a }), 3);
   d.nook(m, r, 1, 0, -11.6, 'barrels', { yaw: 0.3, dye: 'red' });
   stains(m, [[8, 11.6, 'red', 1.1], [7.8, -5, 'red', 1.3], [6.6, 2, 'red', 0.9]]);
-}
-/** Candles by the hundred, and seals for doors nobody has thought of yet. */
-export function waxWork(m: Mason, r: ShapeKit) {
-  const wax: Coat = { tint: 0xe6dcbc, cell: 99, solid: false };
-  // The dipping frame: a wheel on its side over the pan, and a row of wicks under every spoke.
-  turned(m, -1, 5.9, 8, [[0, 0.2], [0.5, 0.2]], 8, deco(iron));
-  m.bar([-1, 6.2, 8], [-1, 15.6, 8], 0.07, deco(iron), 5);
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * tau,
-      e: P = [-1 + Math.sin(a) * 3.4, 6 - (i % 3) * 0.12, 8 + Math.cos(a) * 3.4];
-    m.bar([-1, 6.15, 8], e, 0.05, pole, 5);
-    for (let k = 0; k < 5; k++) {
-      const t = 0.42 + k * 0.13;
-      m.bar([-1 + Math.sin(a) * 3.4 * t, 6.05, 8 + Math.cos(a) * 3.4 * t], [-1 + Math.sin(a) * 3.4 * t, 4.9 - (i % 3) * 0.1, 8 + Math.cos(a) * 3.4 * t], 0.05 + (i % 3) * 0.018, wax, 5, 0.03);
-    }
-  }
-  for (const [x, z, yaw, w] of [[-3, 17.3, Math.PI, 5], [-17.3, -9, Math.PI / 2, 4]] as const) rack(m, x, 0, z, yaw, w, 3, (X, Y, i) => m.bar([X, Y, 0.37], [X, Y + 0.2 + ((X * 7 + i * 3) % 1 + 1) * 0.12, 0.37], 0.06, wax, 6, 0.05), 0.3);
-  table(m, 4, 0, -11.6, 0.2, 3.4, (top) => {
-    for (let i = 0; i < 4; i++) turned(m, -1.2 + i * 0.7, top, 0.05, [[0, 0.24], [0.08, 0.26], [0.1, 0.18], [0.07, 0.17], [0.07, 0.01]], 12, { ...wax, tint: i === 2 ? 0xb0503e : 0xe6dcbc });
-  });
-  turned(m, 3.4, 0, -9.6, [[0, 0.24], [0.42, 0.2], [0.44, 0.32], [0.52, 0.32]], 10, { ...plank, cell: 1.4 });
-  tools(m, -17.35, 0, -3.4, Math.PI / 2, ['ladle', 'ladle', 'broom', 'ladle']);
-  c.clutter(m, -6, 0, 16.4, 3, ['bucket', 'reel', 'bucket'], { n: 3 });
-  void r;
 }
 /** The Red Room: everything hangs high or stands by the walls, because of what goes on in the middle. */
 export function redWork(m: Mason, r: ShapeKit, vault: (x: number, z: number) => number) {
@@ -221,47 +184,4 @@ export function liftWork(m: Mason, r: ShapeKit) {
   tube(m, [[-3.6, 55, -3.6], [-3.7, 44, -3.6], [-3.6, 36, -3.6]], 0.06, deco(iron), { n: 5 });
   c.clutter(m, 8.4, 0, -8.2, -0.8, ['bucket', 'reel', 'bucket'], { n: 3 });
   void r;
-}
-/** Root goes in by the basket. It comes ashore as red as this. */
-export function madderWork(m: Mason, r: ShapeKit) {
-  const q = chance(m, 4, 4, 4, 4);
-  for (const [x, z] of [[-19.4, 18.6], [-17.2, 19.4], [-19.6, 16.4]] as const) {
-    turned(m, x, 0, z, [[0, 0.6], [1, 0.86], [1.04, 0.76]], 12, { tex: 'plank', tint: 0x8c7258, cell: 1.6, solid: 'wood' });
-    for (let i = 0; i < 9; i++) {
-      const a = q() * tau;
-      m.bar([x + Math.sin(a) * 0.2, 0.9, z + Math.cos(a) * 0.2], [x + Math.sin(a) * 0.9, 1.3 + q() * 0.3, z + Math.cos(a) * 0.9], 0.06, deco({ tint: shade(0x9c4438, 0.7 + q() * 0.5) }), 4, 0.02);
-    }
-  }
-  tools(m, -21.35, 0, -6.4, Math.PI / 2, ['rake', 'ladle', 'rake', 'broom'], 3.6);
-  d.nook(m, r, 14.6, 0, -19.2, 'barrels', { yaw: -0.4, dye: 'red' });
-  for (const [z, long] of [[-10, 5], [0.6, 6.4], [17, 5.6]] as const) d.bolt(m, -14.4, 12.6, z, 2.2, long, { dye: 'red', yaw: Math.PI / 2, wet: true, back: long * 0.7 });
-  bench(m, -20.2, 0, 11.6, Math.PI / 2, 3);
-  stains(m, [[-14.4, -10, 'red', 1.4], [-14.6, 17, 'red', 1.5], [4, -19.4, 'red', 1.2]]);
-}
-/** You left your boots and took a pair with nails in. One pair is out. */
-export function weldWork(m: Mason, r: ShapeKit) {
-  rack(m, -23.3, 0, -8.4, Math.PI / 2, 4.6, 3, (X, Y, i) => {
-    if (i === 1 && X > 0.4 && X < 1.1) return;
-    for (const s of [-0.1, 0.1]) (m.box(X + s, Y + 0.08, 0.37, 0.12, 0.06, 0.34, deco({ ...bare, tint: 0xbca04e })), m.box(X + s, Y, 0.27, 0.1, 0.08, 0.07, deco(bare), 'b'), m.box(X + s, Y, 0.46, 0.1, 0.08, 0.07, deco(bare), 'b'));
-  }, 0.62);
-  bench(m, -20.4, 0, -8.4, Math.PI / 2, 3);
-  tools(m, -23.35, 0, 13.4, Math.PI / 2, ['rake', 'broom', 'rake', 'ladle'], 3.6);
-  for (const [x, z, long] of [[-6, -9.4, 4], [-13, 4, 3.6], [6, 14.4, 3.4]] as const) d.bolt(m, x, 9.8, z, 2.2, long, { dye: 'yellow', yaw: z > 10 ? 0 : 0.4, wet: true, back: long * 0.8 });
-  // Weld itself, in sheaves, taller than anybody.
-  const q = chance(m, 8, 8, 8, 8);
-  for (const [x, z] of [[-21.4, 17.6], [-19.6, 18.2], [-22, 15.8]] as const) for (let i = 0; i < 11; i++) {
-    const a = q() * tau,
-      k = 0.3 + q() * 0.5;
-    m.bar([x + Math.sin(a) * 0.3, 0, z + Math.cos(a) * 0.3], [x + Math.sin(a) * k, 2 + q() * 0.9, z + Math.cos(a) * k], 0.03, deco({ tint: shade(0xb8a04c, 0.75 + q() * 0.5) }), 3, 0.07);
-  }
-  void r;
-}
-/** Woad is rolled into balls and left to go bad on purpose. It takes nine weeks and all your friends. */
-export function woadWork(m: Mason, r: ShapeKit) {
-  for (const [z, w] of [[-14, 5], [15.6, 4]] as const) rack(m, 21.3, 0, z, -Math.PI / 2, w, 4, (X, Y, i) => m.box(X, Y, 0.37, 0.24, 0.2, 0.24, deco({ tint: shade(i < 2 ? 0x4c6248 : 0x3e5a78, 0.85 + ((X * 5 + i) % 1) * 0.2) }), 'b'), 0.36);
-  tools(m, -18, 0, 21.35, Math.PI, ['rake', 'ladle', 'rake', 'broom', 'rake'], 4);
-  d.nook(m, r, -12, 0, 13, 'barrels', { yaw: 2.6, dye: 'blue' });
-  d.nook(m, r, 16.6, 0, 12.8, 'hanks', { yaw: -1.2, dye: 'blue' });
-  for (const [x, z, long] of [[4, 14.4, 4], [-3, 13.4, 5], [13.6, -12, 5.4]] as const) d.bolt(m, x, 13.4, z, 2.2, long, { dye: 'blue', yaw: x > 10 ? Math.PI / 2 : 0, wet: true, back: long * 0.7 });
-  stains(m, [[13.6, -12, 'blue', 1.5], [15.6, 8.4, 'blue', 1.2], [-3, 13.4, 'blue', 1.3]] as [number, number, Dye, number][]);
 }

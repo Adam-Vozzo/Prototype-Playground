@@ -1,55 +1,82 @@
 /** Scenery to the west, in the deep pools and beyond them: Tangle Kelp, Pike Pool, Under the Beam. */
 import type { Shapes } from '../../types';
 import { bench, festoon, reel, tramcar } from './town';
-import { b, barrel, beam, bubbles, c, chance, dark, deck, flood, k, level, light, oak, piers, shelf, silt, slabs, steps, stone, tile, tube, walling, type Box, type Coat, type P } from './bed';
+import { b, barrel, beam, bubbles, c, chance, dark, deck, deco, drape, flood, HUE, iron, k, level, light, oak, piers, shelf, silt, slabs, spline, steps, stone, tile, tilted, tube, turned, walling, type Box, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
 
 const shapes: Shapes = {
   /*
-   * 36 x 36 x 36. Roots of the wood overhead, hanging down into the water. In from the Pike's at the south, y 0; from Mothwood at the north, y 20. The
-   * north-west Post stands in the west wall.
+   * 36 x 36 x 36. Under a wood. What hangs down here leans, bends and has grown into itself: two roots make a gate as high as the room, a third goes across
+   * behind it and a small one stands before the door, all of them black, with the day coming down behind. Up in the gate's right shoulder somebody has a light on.
+   * In from the Pike's at the south, y 0; from Mothwood at the north, y 20. The north-west Post stands in the west wall.
    */
   kelp(m, r) {
     const y = level(r),
       q = r.doors['mo-root'].at,
-      root: Coat = { tex: 'drownedoak', tint: 0x8c9c80, solid: 'wood', cell: 4 },
-      a = chance(m, 1, 2, 3, 7);
-    r.floor(silt);
-    walling(r, 12, { high: { ...tile, tint: 0x8fae9c } });
-    piers(m, r, 'nse', { to: 14 });
-    r.ceiling({ tex: 'bankearth', tint: 0x6c7a68, cell: 4 });
-    for (const [x, z, t, low] of [[-6, -8, 1.3, 0], [7, -4, 1.5, 0], [1, 5, 1.1, 0], [11, 9, 0.9, 6], [-9, 13, 0.8, 0], [12, -13, 1, 3], [-2, -14, 0.7, 9], [4, 13, 0.6, 12]] as const) {
-      const pts: P[] = [];
-      for (let i = 0; i <= 6; i++) {
-        const v = 35.3 - ((35.3 - low) * i) / 6;
-        pts.push([x + Math.sin(i * 1.4 + x) * 1.2 * (i / 6 + 0.2), v, z + Math.cos(i * 1.2 + z) * 1.2 * (i / 6 + 0.2)]);
-      }
-      tube(m, pts, (u) => t * (1.25 - 0.55 * u) + (u > 0.94 && low === 0 ? t * 0.8 : 0), root, { n: 8 });
-      if (!low) c.roots(m, x, 0.3, z, { n: 5, reach: 4, drop: 0.4, r: t * 0.24, tint: root.tint });
+      root: Coat = { tex: 'drownedoak', tint: 0x54442e, solid: 'wood', cell: 4 },
+      grain: Coat = { ...root, tint: 0xc8a468 },
+      a = chance(m, 1, 2, 3, 7),
+      // Thick where it leaves the wood and where it stands, thin between. A `toe` is spread out on the ground.
+      limb = (pts: P[], top: number, waist: number, o: { toe?: number; n?: number; coat?: Coat; seg?: number } = {}) =>
+        tube(m, spline(pts, o.seg ?? pts.length * 3), (t) => waist + (top - waist) * Math.max(0, 1 - t * 1.6) ** 1.4 + (o.toe ?? 0) * Math.max(0, t * 4 - 3) ** 2, o.coat ?? root, { n: o.n ?? 8 });
+    r.floor({ ...silt, tint: 0xc8b48c });
+    walling(r, 12, { low: { ...dark, tint: 0x8c8068 }, high: { ...tile, tint: 0x9c8c64, foot: 0 } });
+    piers(m, r, 'nse', { to: 14, coat: { ...dark, tint: 0x847860, foot: 0.2 } });
+    r.ceiling({ tex: 'bankearth', tint: 0x7c6848, cell: 4 });
+    // The gate: two that met half way down, held on to one another for a while, and let go.
+    limb([[-3, 35.6, -15], [1.6, 30.5, -11.6], [4.4, 26, -9.4], [9.6, 20, -7], [14.2, 11.5, -4.6], [15.4, 4.6, -2.4], [14.4, -1.4, 0.8]], 2.6, 1.5, { toe: 1.5, n: 9 });
+    limb([[10.5, 35.6, -13.6], [6.4, 30.6, -10.4], [2, 26.2, -9.6], [-4.4, 20.4, -8.4], [-9.4, 12, -7.4], [-11, 5, -5.4], [-9.8, -1.4, -2.2]], 2.4, 1.6, { toe: 1.7, n: 9 });
+    c.roots(m, 14.4, 0.5, 0.6, { n: 5, reach: 5, drop: 0.7, r: 0.5, yaw: -0.7, fan: 4, tint: root.tint, tex: 'drownedoak' });
+    c.roots(m, -9.8, 0.5, -2.4, { n: 6, reach: 5, drop: 0.7, r: 0.55, yaw: 0.5, fan: 4.4, tint: root.tint, tex: 'drownedoak' });
+    // Behind it, from the one side over to the other; and one before the door, not yet as thick as a person.
+    limb([[17.6, 27, -15.4], [11, 21.6, -14.6], [4, 14, -15], [-2.6, 6, -14], [-5, -1.4, -11]], 1.5, 0.8, { toe: 1.2, n: 7, seg: 20 });
+    limb([[-14.6, 35.6, 3], [-15, 26, 5.4], [-12.4, 17.6, 7.6], [-6, 12.4, 7.4], [1.6, 10.8, 6.2], [7, 7, 6.6], [9.4, -1.2, 8.6]], 1.4, 0.6, { toe: 1, n: 7 });
+    limb([[-10, 14.6, 7.8], [-13.4, 9, 9.6], [-13.8, 4, 10], [-15.4, -0.8, 9]], 0.6, 0.5, { toe: 0.6, n: 6 });
+    // The one that has wound itself round a hole as big as a room, with air in it. Somebody left a pin there.
+    const hole: Box = [9, 15.4, -1.6, 14.4, 18.6, 3.4],
+      [X, Z] = [11.7, 0.9];
+    m.box(X, 18.6, Z, 7, 1, 6.4, grain);
+    for (const [x, z, w, d] of [[8.6, 0.9, 0.8, 6.4], [14.8, 0.9, 0.8, 6.4], [11.7, -2, 5.4, 0.8], [11.7, 3.8, 5.4, 0.8]]) m.box(x, 15.4, z, w, 3.2, d, grain, 't');
+    m.box(13.2, 14.4, Z, 2.4, 1.2, 4.6, grain);
+    const wind: P[] = [[16.6, 35.6, 9], [15.4, 28, 7.4], [12.4, 22.6, 5.4]];
+    for (let i = 0; i <= 26; i++) {
+      const t = i * 0.72 + 0.2,
+        fat = 1 - 0.1 * Math.abs(i - 13) / 13;
+      wind.push([X + Math.sin(t) * 4.75 * fat, 20 - i * 0.2, Z + Math.cos(t) * 4.75 * fat]);
     }
-    for (let i = 0; i < 26; i++) m.card(-15.6 + a() * 31, 9 + a() * 4, -15.6 + a() * 31, 2.2, 22, a() * 3, { tex: 'weed', tint: k.hue.weed, sway: true, cell: 9 });
-    // Up to Mothwood by the knees of the roots.
+    wind.push([16, 11, 3], [16.4, 5, 5.4], [15.6, -1.2, 7.8]);
+    tube(m, spline(wind, 64), (t) => 1.05 - 0.25 * t + Math.max(0, t * 12 - 11) * 0.7, root, { n: 7 });
+    turned(m, X, 19.3, Z, [[0, 4.8], [0.9, 3.8], [1.3, 1.6], [1.5, 0]], 9, { ...root, solid: false });
+    m.lamp(X, 17.4, Z, 0xffb040, 10, 3);
+    m.lamp(X, 13.4, Z, 0xffb040, 13, 9);
+    r.halo(X, 15.6, Z, 0xffb850, 4.4, 1.1);
+    // Thin ones, off the crown and off the ceiling. They end where they like.
+    for (const [x, h, z, to, far] of [[3, 27, -9, 15, 1.4], [1.4, 26, -8.6, 18, -1.6], [6.6, 24, -8, 13, 1], [-2.4, 22, -8.4, 12, 1.8], [-6, 35.5, -3, 17, 2.4], [5, 35.5, 4, 20, -2.6], [-1, 35.5, 11, 19, 3], [12, 35.5, -6, 21, 1.6], [-9, 35.5, 13, 21, -2]] as const)
+      tube(m, spline([[x, h, z], [x + far * 0.2, h - (h - to) * 0.4, z + 0.5], [x + far, h - (h - to) * 0.75, z + 0.2], [x + far * 0.7, to, z - 0.6]], 6), (t) => 0.34 * (1 - t) + 0.05, { ...root, solid: false }, { n: 5 });
+    for (let i = 0; i < 18; i++) m.card(-15.6 + a() * 31, 12 + a() * 6, -15.6 + a() * 24, 2, 18, a() * 3, { tex: 'weed', tint: 0xa87c34, sway: true, cell: 9 });
+    // Up to Mothwood by what the Treaders had to saw off to get by.
     shelf(m, r, 'n', q[0] + 1, q[1], 6, 6);
-    for (const [x, z, h, w] of [[-14, -3, 4, 5], [-12, 14.6, 8, 5], [-15, -9.6, 16, 5]]) c.ledge(m, x, 0, z, w, h, 5, { ...dark, cell: 4 }, { top: slabs, under: false });
+    for (const [x, z, h] of [[-14, -3, 4], [-12, 14.6, 8], [-15, -9.6, 16]]) {
+      turned(m, x, 0, z, [[0, 3.4], [0.7, 2.7], [Math.min(3, h * 0.6), 2.35], [h - 0.2, 2.5], [h, 2.4]], 9, { ...root, cell: 4 }, { caps: false });
+      turned(m, x, h, z, [[-0.02, 2.4], [0, 0]], 9, { ...grain, tint: 0xe0bc80 });
+    }
     light(m, r, q[0] + 3.2, q[1], -16.4, 3, { reach: 15, power: 2 });
-    light(m, r, 3.4, 0, 16.4, 4, { reach: 16, power: 2.4 });
-    light(m, r, -13, 4, -4.4, 3.2, { reach: 14, power: 2 });
-    light(m, r, 14, 0, -4, 4, { reach: 14, power: 2, lean: 0.2 });
-    // A knot in a root as big as a room, with air in it, and a pin somebody left.
-    const hole: Box = [9, 15.4, -1.6, 14.4, 18.6, 3.4];
-    m.box(11.7, 18.6, 0.9, 7, 1, 6.4, root);
-    for (const [x, z, w, d] of [[8.6, 0.9, 0.8, 6.4], [14.8, 0.9, 0.8, 6.4], [11.7, -2, 5.4, 0.8], [11.7, 3.8, 5.4, 0.8]]) m.box(x, 15.4, z, w, 3.2, d, root, 't');
-    m.box(13.2, 14.4, 0.9, 2.4, 1.2, 4.6, root);
-    m.bar([13.2, 14.4, 0.9], [17.4, 11, 0.9], 0.6, root, 7);
-    m.lamp(11.7, 17.6, 0.9, k.hue.lamp, 8, 1.4);
+    light(m, r, 3.4, 0, 16.4, 4, { reach: 14, power: 2 });
+    light(m, r, -13, 4, -4.4, 3.2, { reach: 12, power: 2 });
+    light(m, r, 6, 0, -11, 4, { reach: 14, power: 3, lean: 0.2 });
     r.mark('tr-pin-kelp', 13.2, 15.7, 0.9);
     bubbles(m, r, 0, 0, 11, 12);
     bubbles(m, r, -13, 4, -2, 9);
-    for (const [x, h, z] of [[-6, 7, -6], [6.4, 6, -2], [2, 9, 6], [-9, 11, 12]]) r.mark('tangle', x, h, z);
-    for (const [x, h, z] of [[8, 12, 10], [-4, 20, 2], [6, 24, -10], [-10, 26, 4]]) r.mark('glim', x, h, z);
-    m.lamp(0, 33, 0, 0x9cc8a8, 24, 0.9);
-    flood(m, r, y, { color: 0x4d7048, holes: [hole] });
+    for (const [x, h, z] of [[-6, 7, -6], [6.4, 6, -2], [2, 9, 6], [-9, 11, 12]]) r.mark('tangle', x, h - (z === 6 ? 2.6 : 0), z);
+    for (const [x, h, z] of [[8, 12, 10], [-4, 20, 2], [3, 22, -3], [-10, 26, 4]]) r.mark('glim', x, h, z);
+    // The day, behind all that.
+    for (const [x, z] of [[1.6, -15.4], [-7, -14.6], [8.6, -15.6]]) r.mark('day', x, 31, z);
+    m.lamp(1, 13, -15, 0xffe060, 24, 12);
+    m.lamp(3, 3, -14, 0xffe060, 16, 7);
+    m.lamp(0, 28, -15, 0xffd080, 18, 4);
+    m.lamp(0, 33, 6, 0xc8a868, 24, 0.9);
+    flood(m, r, y, { color: HUE.kelp, holes: [hole] });
   },
 
   /*
@@ -76,6 +103,54 @@ const shapes: Shapes = {
     r.mark('bed', 20.6, 21, 19.6, -W);
     r.mark('ledge', 17, 21, 15.6);
     // All round the edge, so that the middle is his: things it hasn't been able to eat: two boats, bollards, a tram.
+    // Whoever sleeps here has been after him for a while. Three rods over the edge, one of them no longer much of a rod,
+    for (const [x, lean, broke] of [[17.2, 0.5, 0], [18.8, -0.3, 1], [20.6, 0.4, 0]] as const) {
+      const tip: P = [x + lean, 23.5, 9.6],
+        cane = deco({ ...oak, tint: 0xe0c080, cell: 99 });
+      m.bar([x + 0.25, 21, 12.4], [x, 21.9, 12.4], 0.05, deco(oak), 4);
+      m.bar([x - 0.25, 21, 12.4], [x, 21.9, 12.4], 0.05, deco(oak), 4);
+      tube(m, spline([[x - lean * 0.3, 21.1, 14], [x, 21.95, 12.4], broke ? [x + 0.1, 22.6, 11] : [x + lean * 0.6, 22.9, 10.9], broke ? [x + 0.5, 21.6, 10.6] : tip], 6), (t) => 0.06 - 0.04 * t, cane, { n: 3 });
+      if (broke) continue;
+      m.bar(tip, [tip[0] + 0.2, y + 0.3, 8.8], 0.018, deco({ tint: 0xf4f0e0, glow: 0.2, cell: 99 }), 3);
+      turned(m, tip[0] + 0.2, y - 0.16, 8.8, [[0, 0.04], [0.12, 0.2], [0.24, 0.24]], 8, deco({ tint: 0xf4f0e0, glow: 0.25, cell: 99 }));
+      turned(m, tip[0] + 0.2, y + 0.08, 8.8, [[0, 0.24], [0.14, 0.18], [0.26, 0.05]], 8, deco({ tint: 0xff3a24, glow: 0.5, cell: 99 }));
+    }
+    c.clutter(m, 22, 21, 13.2, 0.4, ['bucket', 'reel']);
+    // and on the wall over the bed him, in chalk, as long as he is.
+    const chalk = deco({ tint: 0xfff6dc, glow: 0.55, cell: 99 }),
+      wallX = 23.34,
+      draw = (line: [number, number][], t = 0.07) => {
+        for (let i = 1; i < line.length; i++) m.bar([wallX, line[i - 1][1], line[i - 1][0]], [wallX, line[i][1], line[i][0]], t, chalk, 4);
+      },
+      top: [number, number][] = [[9.6, 23.95], [10.6, 24.25], [11.8, 24.6], [13.4, 24.85], [15, 24.75], [15.6, 25.3], [16.4, 24.6], [17.3, 24.4], [18.6, 25]],
+      under: [number, number][] = [[9.8, 23.72], [10.7, 23.6], [11.8, 23.4], [13.4, 23.32], [15, 23.55], [15.5, 23.2], [16.2, 23.75], [17.3, 23.95], [18.6, 23.3]];
+    draw(top);
+    draw(under);
+    draw([[18.6, 25], [18, 24.2], [18.6, 23.3]]);
+    draw([[9.6, 23.95], [10.4, 23.9], [11.5, 24]]);
+    draw([[9.8, 23.72], [10.4, 23.82], [11.5, 24]]);
+    draw([[11.9, 23.45], [12.3, 24], [11.95, 24.55]]);
+    for (let i = 0; i < 6; i++) draw([[9.9 + i * 0.24, 23.92], [10 + i * 0.24, 23.74]], 0.035);
+    for (let i = 0; i < 7; i++) draw([[13 + i * 0.6, 24.6 - (i > 4 ? 0.12 : 0)], [13.2 + i * 0.6, 24.05]], 0.05);
+    draw(Array.from({ length: 8 }, (_, i): [number, number] => [11.2 + Math.sin(i * 0.9) * 0.14, 24.27 + Math.cos(i * 0.9) * 0.14]));
+    // A small one with a hat, for the size.
+    draw([[8.6, 23.2], [8.75, 23.6], [8.9, 23.2]], 0.05);
+    draw([[8.75, 23.6], [8.75, 23.95]], 0.05);
+    draw([[8.5, 23.95], [9, 23.95], [8.9, 24.2], [8.6, 24.2], [8.5, 23.95]], 0.05);
+    m.lamp(20.4, 23.6, 14.4, k.hue.lamp, 8, 1.6);
+    // What stands behind the door at the other end doesn't keep to its own side of it.
+    const creep: Coat = { tex: 'drownedoak', tint: 0x54442e, solid: false, cell: 6 };
+    for (const [r0, ...pts] of [
+      [0.95, [q[0] - 2.8, 12.6, -23.6], [q[0] - 2.5, 10, -23], [q[0] - 2.9, 8.2, -21.4], [q[0] - 3, 8, -18.7], [q[0] - 2.7, 5, -18.3], [q[0] - 3.6, 1.6, -18.2], [q[0] - 4.4, -0.2, -16.4]],
+      [0.8, [q[0] + 2.8, 12.4, -23.6], [q[0] + 2.4, 9.6, -23.1], [q[0] + 3, 8.15, -21.6], [q[0] + 2.6, 7.9, -18.7], [q[0] + 1.6, 4.4, -18.4], [q[0] + 2.4, 1.2, -18.1], [q[0] + 1.8, -0.2, -15.6]],
+      [0.6, [q[0] - 3, 9.2, -23.2], [q[0] - 4.2, 7.9, -22.4], [q[0] - 7, 6.1, -22.2], [q[0] - 10, 3.8, -22.5], [q[0] - 12.4, 2, -21.8]],
+      [0.55, [q[0] + 2.8, 12.6, -23.5], [q[0] + 4.6, 14.4, -23.3], [q[0] + 6.4, 12.2, -23.2], [q[0] + 8.8, 12.8, -23.2]],
+      [0.6, [q[0] - 2.8, 12.8, -23.5], [q[0] - 4, 15, -23.3], [q[0] - 7, 14.4, -23.2], [q[0] - 8.6, 16.4, -23.2]],
+      [0.4, [q[0] + 2.8, 8.2, -21], [q[0] + 4.1, 7.6, -20], [q[0] + 4.4, 3.6, -20.4], [q[0] + 5.6, 0.2, -19]],
+    ] as [number, ...P[]][])
+      tube(m, spline(pts, Math.round(pts.length * 1.7)), (t) => r0 * (1 - 0.8 * t), creep, { n: 5 });
+    m.lamp(q[0], 10.6, -22.4, 0xffa030, 15, 12);
+    r.halo(q[0], 10.2, -23, 0xffa838, 5, 1.3);
     k.boat(m, -13, 0.6, 16, 8, { yaw: 1.3, roll: 0.3 });
     k.boat(m, 14, 0.5, -15, 7, { yaw: 1.9, roll: -0.35 });
     tramcar(m, r, -15.4, 1.72, -15, { yaw: 0.6, roll: 0.5, long: 8 });
@@ -102,10 +177,13 @@ const shapes: Shapes = {
       // The Roll is a drum from frame.ts: its axis at y -102, z 116, half as thick as 51 m, from x -86 to -2.
       [cy, cz, R, west] = [-102 - oy, 116 - oz, 51, -86 - ox],
       high = (z: number) => cy - Math.sqrt(Math.max(0, R * R - (z - cz) ** 2)),
-      cloth: Coat = { tex: 'carpet', tint: 0xc09a78, solid: 'cloth', cell: 3 };
+      cloth: Coat = { tex: 'carpet', tint: 0xf05a40, glow: 0.05, solid: 'cloth', cell: 3 },
+      sand: Coat = { ...silt, tint: 0xb89c84, cell: 4 },
+      // How high the beach is at (x, z): out of the water in the west, and not even.
+      shore = (x: number, z: number) => Math.max(0, Math.min(1, (12.8 - x) / 23.6)) * (7.2 + Math.sin(x * 0.5 + z * 0.4) * 0.5 * Math.max(0, Math.min(1, (x + 11) / 6)));
     r.floor(silt);
-    walling(r, 9);
-    r.ceiling({ ...oak, tint: 0x7c867c, cell: 4 });
+    walling(r, 9, { low: { ...dark, tint: 0x7c7470, cell: 5 }, high: { ...tile, tint: 0x5c5654, foot: 0, cell: 5 } });
+    r.ceiling({ ...oak, tint: 0x5c4c48, cell: 4 });
     piers(m, r, 'sew', { to: 35 });
     // The cloth, round the slit.
     const zs = [-13.4, -10, -6.6, -3.2, 0.2, 3.6, 7];
@@ -125,9 +203,61 @@ const shapes: Shapes = {
         t1 = t0 + 2.3;
       m.quad([west, Math.min(35.4, high(t0)), t0], [west, Math.min(35.4, high(t1)), t1], [west, 35.4, t1], [west, 35.4, t0], { ...k.iron, cell: 4, double: true });
     }
-    m.box(west - 1.4, 0, -8, 2.6, 35.4, 5, { ...stone, cell: 4 }, 'tb');
-    // The beach.
-    for (let i = 0; i < 8; i++) deck(m, -23.4, -13.4 + i * 0.01, 12 - i * 3.2, 13.4, 0.8 + i * 0.8, 0.8, { ...silt, tint: 0xc4c2a8 }, 'bnsw', { ...silt, tint: 0xc4c2a8 });
+    // Behind the cloth, so that nothing stands before that.
+    m.box(west - 1.4, 0, -13.25, 2.6, 35.4, 0.4, { ...stone, cell: 4 }, 'tbn');
+    // The beach: one slope, out of the dark and up to where they slept.
+    const [NX, NZ] = [12, 5],
+      bx = (i: number) => -23.4 + (36.4 * i) / NX,
+      bz = (j: number) => -13.4 + (26.8 * j) / NZ,
+      on = (i: number, j: number): P => [bx(i), shore(bx(i), bz(j)), bz(j)];
+    for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) m.quad(on(i, j + 1), on(i + 1, j + 1), on(i + 1, j), on(i, j), sand);
+    // The outermost turn has come loose, and hangs down as far as the sand. This is what they came to mend, and how far they had got.
+    const wide = 20.4,
+      fall = (u: number, v: number): P => {
+        const x = -22.8 + u * wide,
+          top = high(-12.6) + 0.6,
+          foot = shore(x, -9) + 0.05,
+          slack = 1 - v,
+          wave = Math.sin(u * 19) * 0.55 + Math.sin(u * 8 + 1) * 0.6;
+        // It leans out from the wall as it comes down, and its end lies on the ground.
+        const lie = Math.max(0, slack - 0.88) / 0.12;
+        return [x + Math.sin(v * 3 + u * 5) * 0.3 * slack, foot + (top - foot) * Math.max(0, (v - 0.12) / 0.88) + 0.16 * (1 - lie), -12.35 + wave * (0.28 + slack * 0.9) + slack ** 2 * 2.6 + lie * 2.4];
+      };
+    drape(m, 22, 9, fall, { ...cloth, solid: false, cell: 5 }, { wide, high: 22 });
+    // West of the drum's end there is nothing to hang from, so they had put up a rail.
+    tube(m, [[-23.4, high(-12.6) + 0.7, -12.3], [west + 0.4, high(-12.6) + 0.7, -12.3]], 0.34, { ...iron, cell: 4 }, { n: 8 });
+    for (let i = 0; i < 7; i++) turned(m, -22.4 + i * 1.6, high(-12.6) + 0.2, -12.3, [[0, 0.1], [0.5, 0.44], [1, 0.1]], 6, deco({ ...iron, cell: 99 }));
+    // Its fringe.
+    for (let i = 0; i <= 26; i++) {
+      const [x, h, z] = fall(i / 26, 0);
+      m.bar([x, h + 0.02, z], [x + Math.sin(i * 2.3) * 0.2, shore(x, z + 0.9) + 0.05, z + 0.5 + (i % 3) * 0.14], 0.05, deco({ tex: 'twist', tint: 0xffd49a, cell: 99 }), 3);
+    }
+    // A seam up the middle of it in gold, a metre of it, and a needle left in.
+    for (let i = 0; i < 7; i++) {
+      const p = fall(0.42, 0.17 + i * 0.022);
+      m.bar([p[0] - 0.4, p[1], p[2] + 0.24], [p[0] + 0.4, p[1] + 0.24, p[2] + 0.24], 0.06, deco({ tint: 0xffc84c, glow: 0.7, cell: 99 }), 4);
+    }
+    {
+      const p = fall(0.42, 0.34);
+      m.bar([p[0] - 0.9, p[1] - 0.3, p[2] + 0.5], [p[0] + 1.5, p[1] + 0.5, p[2] + 0.3], 0.06, deco({ ...iron, tint: 0xfff0d0, glow: 0.3, cell: 99 }), 5);
+    }
+    // Their lamps stand along the foot of it with the light going up. So it is red all the way to the top, and nothing else in here is lit.
+    const up = (x: number, h: number, z: number, reach: number, power: number) => {
+      tilted(m, x, h, z, 0, -0.5, 0, () => {
+        turned(m, 0, 0.5, 0, [[0, 0.2], [0.55, 0.5]], 9, { ...iron, cell: 99 }, { caps: 'bottom' });
+        turned(m, 0, 0.98, 0, [[0, 0.46], [0.01, 0.46]], 9, { tint: 0xffe2b0, glow: 1, solid: false, cell: 99 });
+      });
+      for (const e of [-0.4, 0.4]) m.bar([x + e, h, z + 0.3], [x, h + 0.7, z], 0.05, deco(iron), 4);
+      m.lamp(x, h + 2.4, z - 0.6, 0xffb888, reach, power);
+      r.halo(x, h + 1.1, z - 0.2, 0xffd0a0, 2.2, 0.5);
+    };
+    for (const x of [-19, -12, -5]) up(x, shore(x, -5.6), -5.6, 17, 4.6);
+    // And up under the curve, off the scaffold.
+    for (const [x, h, z] of [[-14, 21, -5], [-2, 21, -4], [10.4, 20, -5], [18, 21, -6]]) m.lamp(x, h, z, 0xff9870, 16, 4);
+    // What there is behind the seam is gold.
+    m.lamp(q[0], 32.4, -11.8, 0xffc050, 13, 5);
+    m.lamp(q[0], 31.8, -3, 0xffc050, 11, 2.4);
+    r.halo(q[0], 32, -13, 0xffc050, 3.6, 0.55);
     k.boat(m, 4, y ? 5.1 : 0.6, 9, 6, { yaw: 1.2, roll: y ? 0 : 0.2, awning: true });
     c.ledge(m, -2.4, 0, 2.7, 2.6, 5.6, 2.6, stone, { top: slabs });
     // The scaffold: a floor every four and a half metres and a way up between them at alternate ends.
@@ -143,7 +273,11 @@ const shapes: Shapes = {
     for (const x of [-0.8, 6.2, 13.2]) for (const z of [1.2, 4.2, 6.6]) m.box(x, 0, z, 0.26, 34, 0.26, { ...oak, cell: 6 }, 'tb');
     for (const h of [12, 21, 30]) for (const z of [1.2, 6.6]) beam(m, [-0.8, h - 4, z], [13.2, h, z], 0.16, 0.16, { ...oak, solid: false, cell: 6 });
     c.ledge(m, q[0], 29.72, 0.42, 4, 0.25, 0.84, oak);
-    light(m, r, 17, 0, -11.6, 4, { reach: 15, power: 2.4 });
+    light(m, r, 14.6, 0, -11.8, 4, { reach: 17, power: 4.4 });
+    // From the door, under the water, the red has to be seen as well.
+    m.lamp(4, 3.4, -8, 0xff7858, 17, 6);
+    m.lamp(-6, 7, -7, 0xff6048, 15, 5);
+    light(m, r, 10.4, 0.8, 11.4, 3.4, { reach: 13, power: 2.2 });
     light(m, r, -9, 7.2, 9.6, 3.4, { reach: 20, power: 2.6 });
     c.lamp(m, r, 12.6, 30, 3, { kind: 'post', h: 1.6, color: k.hue.lamp, reach: 13 });
     // Menders were here, a good while ago, with thread enough for the first metre of it.
@@ -155,9 +289,9 @@ const shapes: Shapes = {
     festoon(m, r, [-1, 13.6, 1.1], [-22.8, 12, 9], 9, { sag: 2, lamps: 2 });
     r.mark('bed', -14, 7.2, 9.6, Math.PI);
     r.mark('tr-lint-2', -20, 7.3, -10);
-    for (const [x, h, z] of [[-6, 6.4, -4], [4, 7.5, 2.6], [-16, 6.6, 2]]) r.mark('den', x, h, z);
-    m.lamp(-14, 24, 6, 0xe0c8a0, 26, 1);
-    flood(m, r, y);
+    for (const [x, h, z] of [[-6, shore(-6, -4) + 0.1, -4], [4, 7.5, 2.6], [-16, 7.3, 2]]) r.mark('den', x, h, z);
+    m.lamp(-14, 13, 8, 0xe0a890, 20, 0.8);
+    flood(m, r, y, { color: HUE.beam, murk: 0.12, mirror: 0x5a2622 });
   },
 };
 export default shapes;

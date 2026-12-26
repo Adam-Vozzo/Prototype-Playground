@@ -21,7 +21,7 @@ export const PLUM = 0xa83a5e;
 export function mixingDress(m: Mason, r: ShapeKit) {
   const low = drained(r);
   for (const [dye, pts] of gutters) {
-    d.gutter(m, r, pts, 0.6, { dye, lit: 0, kerb: 0.1, tint: low ? 0x3c383c : RIBBON[dye], stone: 0xb4b9b4 });
+    d.gutter(m, r, pts, 0.6, { dye, lit: 0, kerb: 0.1, tint: low ? shade(RIBBON[dye], 0.62) : RIBBON[dye], stone: 0xb4b9b4 });
     if (!low) m.lamp(pts[1][0], 0.8, pts[1][2], d.dyes[dye].glow, 8, 1.1);
     // A pipe down to it from the channel overhead.
     const [x, , z] = pts[0],

@@ -87,16 +87,44 @@ export function jawrun(m: Mason, r: ShapeKit) {
       const e = 3.6 * smooth(6.6, 12.4, x + Math.sin(z * 0.4) * 1.2) * smooth(24, 18, z),
         w = 2.6 * smooth(-7.6, -12.6, x + Math.sin(z * 0.5)) * (Math.abs(z - 11.3) < 4 ? 0 : 1) * smooth(18, 14, z),
         s = 1.9 * smooth(2.6, 0.6, Math.hypot(x + 1, Math.max(0, Math.abs(z + 2) - 7) * 0.8));
-      return Math.max(e, w, s) + 0.03 + Math.max(0, Math.sin(x * 1.3 + z)) * 0.06;
+      return Math.max(e, w, s) + 0.05 + Math.max(0, Math.sin(x * 1.3 + z)) * 0.06;
     },
     X = (u: number) => (u * 2 - 1) * 13.4,
-    Z = (v: number) => (1 - v * 2) * 27.4;
-  skin(m, 26, 40, (u, v) => [X(u), bank(X(u), Z(v)), Z(v)], (u, v) => {
+    Z = (v: number) => (1 - v * 2) * 27.4,
+    // Its rounds: in by the door, along the row to the bed, back on the far side of the clods, and over to the foot of the shelves.
+    rounds: [number, number][] = [[-13.4, 11.3], [-7.4, 10.6], [-4.6, 7.4], [-4.7, -1], [-4.3, -9], [-0.4, -16], [0, -22.6], [0.6, -16], [4.4, -9], [5, -1], [4.2, 7.4], [6.6, 12.4], [8, 14]],
+    near = (x: number, z: number) => {
+      let best = 99;
+      for (let i = 1; i < rounds.length; i++) {
+        const [[px, pz], [qx, qz]] = [rounds[i - 1], rounds[i]],
+          t = Math.min(1, Math.max(0, ((x - px) * (qx - px) + (z - pz) * (qz - pz)) / ((qx - px) ** 2 + (qz - pz) ** 2)));
+        best = Math.min(best, Math.hypot(x - px - t * (qx - px), z - pz - t * (qz - pz)));
+      }
+      // From the row across to the shelves' foot as well.
+      return Math.min(best, Math.abs(z - 11.2 - Math.sin(x * 0.4) * 0.5) + (x < -7 || x > 6 ? 9 : 0));
+    };  skin(m, 34, 56, (u, v) => [X(u), bank(X(u), Z(v)), Z(v)], (u, v) => {
     const y = bank(X(u), Z(v)),
       // The sun lies across it as far as the den.
       lit = Math.abs(Math.sin(((Z(v) + X(u) * 0.5 - FIRST) / EACH) * Math.PI)) * smooth(-6, 4, X(u));
-    return [blend(blend(0xe4c0c8, 0xffd4b0, smooth(0, 2.4, y)), 0xffdc84, lit * 0.6), 0.4 + lit * 0.26];
+    // Trodden dark, and hard at its edge; the banks are what the sun has.
+    const way = smooth(2, 1.35, near(X(u), Z(v))) * smooth(1, 0.4, y);
+    return [blend(blend(blend(0xe4c0c8, 0xffdcb8, smooth(0, 1.6, y)), 0xffdc84, lit * 0.6), 0xa4685c, way * 0.9), 0.42 + lit * 0.24 * (1 - way) - way * 0.06];
   }, { solid: 'cloth' });
+  // Three toes and a heel, over and over: whoever lives here goes the same way every time.
+  for (let i = 1; i < rounds.length; i++) {
+    const [[px, pz], [qx, qz]] = [rounds[i - 1], rounds[i]],
+      l = Math.hypot(qx - px, qz - pz),
+      a = Math.atan2(qx - px, qz - pz);
+    for (let d = 0.6, n = i; d < l; d += 1.35, n++) {
+      const s = n % 2 ? 0.5 : -0.5,
+        [x, z] = [c.mix(px, qx, d / l) + Math.cos(a) * s, c.mix(pz, qz, d / l) - Math.sin(a) * s],
+        y = bank(x, z);
+      if (y > 0.4 || (z < -20 && i > 6)) continue;
+      m.at(x, y + 0.05, z, a, () => {
+        for (const [tx, tz, w, h] of [[0, -0.12, 0.2, 0.2], [-0.24, 0.26, 0.09, 0.22], [0, 0.36, 0.1, 0.26], [0.24, 0.26, 0.09, 0.22]]) m.quad([tx - w, 0, tz], [tx, 0, tz + h], [tx + w, 0, tz], [tx, 0, tz - h], flat(0x6c3c44, 0.3));
+      });
+    }
+  }
   // Sorted by size, smallest to the door. The place for the next one is ready.
   const size = (i: number) => 0.34 + i * i * 0.0135,
     place = (i: number) => 7.4 - i * 0.62 - i * i * 0.03,
@@ -143,16 +171,35 @@ export function jawrun(m: Mason, r: ShapeKit) {
   // The biggest are stacked beside it, and there is something under them.
   for (const [x, y, z, L, a] of [[-5.6, 0.36, -25.6, 3.4, 0.1], [-5.8, 0.36, -24.5, 3.2, -0.14], [-5.5, 0.95, -25.1, 3, 0.3]]) knuckled(m, [x - (Math.cos(a) * L) / 2, y, z - (Math.sin(a) * L) / 2], [x + (Math.cos(a) * L) / 2, y, z + (Math.sin(a) * L) / 2], 0.24);
 
-  // Up at the south end: shelves with a jump between each, scrubbed white. It can't climb.
-  for (const [x, z, y, w, d] of [[8, 16.6, 2.2, 7, 4], [10, 21, 4.4, 6, 4.2], [4.4, 24.6, 6.4, 5.4, 5.4], [-2.1, 24.8, 8.4, 6.4, 5], [-6, 21.4, 10.2, 4.6, 4.4], [-9.2, 25, 12, 7.8, 4.6]] as const) {
+  // Up at the south end: shelves with a jump between each, scrubbed white. It can't climb. Each is carried as the hide is: by ribs that come up its side and out under the lip.
+  const shelves = [[8, 16.6, 2.2, 7, 4], [10, 21, 4.4, 6, 4.2], [4.4, 24.6, 6.4, 5.4, 5.4], [-2.1, 24.8, 8.4, 6.4, 5], [-6, 21.4, 10.2, 4.6, 4.4], [-9.2, 25, 12, 7.8, 4.6]] as const,
+    // What stands there already, at the foot of this one's side.
+    foot = (x: number, z: number) => Math.max(0, ...shelves.map(([sx, sz, y, w, d]) => (Math.abs(x - sx) < w / 2 && Math.abs(z - sz) < d / 2 ? y : 0)));
+  for (const [n, [x, z, y, w, d]] of shelves.entries()) {
     m.box(x, 0, z, w, y, d, { tex: 'roving', tint: 0xb498dc, solid: 'stone', cell: 2.4, glow: 0.34, foot: 0.3 }, 'b', { tex: 'roving', tint: 0xfff0d8, solid: 'stone', cell: 2, glow: 0.5 });
-    c.tube(m, [[x - w / 2, y - 0.1, z + d / 2], [x + w / 2, y - 0.1, z + d / 2], [x + w / 2, y - 0.1, z - d / 2], [x - w / 2, y - 0.1, z - d / 2], [x - w / 2, y - 0.1, z + d / 2]], 0.13, { ...bone, glow: 0.5 }, { n: 5, caps: false });
-    // What is too long for the rail leans here, against whichever sides one sees.
-    const long = y * 0.86;
-    for (let i = 0, n = Math.round(w / 1.5); i < n; i++) {
-      const u = x - w / 2 + ((i + 0.5) / n) * w,
-        l = long * (0.72 + ((i * 5 + Math.round(y)) % 4) * 0.09);
-      knuckled(m, [u - 0.2, 0.3, z - d / 2 - 0.62], [u + 0.24 * (i % 2 ? 1 : -1), l, z - d / 2 - 0.28], 0.1 + y * 0.012, c.shade(bone.tint!, 0.9 + (i % 3) * 0.05));
+    for (const [nx, nz] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) {
+      const [across, out] = nx ? [d, w / 2] : [w, d / 2],
+        at = (u: number, o: number, h: number): P => [x + nx * (out + o) + Math.abs(nz) * u, h, z + nz * (out + o) + Math.abs(nx) * u],
+        free = (u: number, room: number) => {
+          const [px, , pz] = at(u, 0.4, 0);
+          return Math.abs(px) < half(y) - 0.4 && Math.abs(pz) < 27.2 && foot(px, pz) < y - room;
+        };
+      // The lip: one long bone to a side, a little thicker at its ends, and only where there is a side.
+      if ([-0.4, 0, 0.4].some((u) => free(u * across, 0.1))) c.tube(m, [-0.5, -0.4, 0, 0.4, 0.5].map((u) => at(u * (across + 0.24), 0, y - 0.17)), (t) => 0.19 + 0.09 * Math.abs(t * 2 - 1) ** 3, { ...bone, glow: 0.46 }, { n: 7 });
+      const many = Math.max(2, Math.round(across / 1.7));
+      for (let i = 0; i <= many; i++) {
+        const u = (i / many - 0.5) * (across - 0.5);
+        if (!free(u, 1.2)) continue;
+        const [px, , pz] = at(u, 0.4, 0),
+          low = foot(px, pz),
+          h = y - low;
+        c.tube(m, [[0.02, -0.1], [0.1, 0.3], [0.13, 0.62], [0.24, 0.84], [0.16, 0.985]].map(([o, k]) => at(u, o * Math.min(1.5, 0.7 + h * 0.12), low + h * k - 0.1)), (t) => 0.21 - 0.09 * Math.sin(t * Math.PI), { ...bone, tint: c.shade(bone.tint!, 0.88 + ((i + n) % 3) * 0.05) }, { n: 6 });
+        // What is too long for the rail leans here, between two of them, where one comes from.
+        if (nz < 0 && h > 4 && i < many && free(u + 0.8, 1.2)) {
+          const l = low + h * (0.5 + ((i * 5 + n) % 4) * 0.07);
+          knuckled(m, at(u + 0.7, 0.62, low + 0.3), at(u + 0.95, 0.2, l), 0.1 + h * 0.01, c.shade(bone.tint!, 0.92 + (i % 3) * 0.05));
+        }
+      }
     }
   }
   onWall(r, m, 's', () => {

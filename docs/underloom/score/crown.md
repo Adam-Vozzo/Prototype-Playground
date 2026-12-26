@@ -28,19 +28,19 @@ One accent: the Old Kite's tail, coral and cream, forty metres up over every roo
 
 In the order to do it. Seen on 26 December through the game's camera and in the code. "What is wrong" is the worst thing only.
 
-Every room has bones and a colour of its own, and one thing to stop for: the Eaves slate and one line of copper; the King Post oxblood and red rope, a light in the split; Gutter Run verdigris, the beast's head; the Weathercock cream and white, coral knots, the sail. Whoever remakes the next one takes something else.
-Four rooms are still entered through the same two brown posts and hood (`porch` in roof.ts) on to flat boards or lead, square to the door. Whoever remakes one gives it a way in of its own first.
+Every room has bones and a colour of its own, and one thing to stop for: the Eaves slate and one line of copper; the King Post oxblood and red rope, a light in the split; Gutter Run verdigris, the beast's head; the Weathercock cream and white, coral knots, the sail; the Walk pale grey boards and a blue umbrella; the Loft warm wood, ribs, a yellow kite; the Slate Field blue-grey slates and pink sleepers. Whoever remakes the next one takes something else.
+Every room now has a way in of its own: the Roost a bower of sticks, the Sword-Arm the two legs of its pivot, the Cellar a copper collar and a brick passage.
 
 1. **Eaves**: remade and judged. The valley under the tear is gold, there are windows in the wall behind the lofts. *Leave.*
-2. **King Post**: remade 27 December, to be judged. Wrong: from the Walk's door the floor is still half the picture, though a rope leads over it.
-3. **Weathercock**: remade 27 December, to be judged. Wrong: the screens are flat and square, and from their backs they are a grey wall.
-4. **Gutters**: remade 27 December, to be judged. Wrong: up the east side it is slope, deck, steps, deck; the beast is all on the west.
-5. **Loft**: a box with a pitched lid; the window's bars stand far enough apart to walk at. *Remake* as the inside of a roof; it is small, and cheap.
-6. **Roost**: it rains and blows here before the fight, so nothing is still; and one shelf (23.1, 4.8, -13.5) asks for 2.8 m up. *Touch*: silence, a ring of rain, a step under the shelf.
-7. **Walk**: masts and planks do what the score says; one step of 2.84 m at (-4.3, 33.6, -36) on the way back to the Eaves is over what a main way may ask. *Touch*: that step, and the undersides of the decks.
-8. **Cellar**: a box with shelves. *Remake* as an upturned hull; or *could be joined* to the Loft as what is under its floor, if a room has to go.
-9. **Slate Field**: works, but from both its doors one sees a flat grey lead, where the score wants a slope to come up. *Touch*: the first ten metres inside each door; leave the Kites and the chick.
-10. **Sword-Arm**: works; one comes in on a bare field of slates and doesn't see that it is an arm, and it doesn't nod. *Touch*, late: its edges. If the region has to be shorter, it *could be joined* to the Roost: one leaves by the arm the Kite sat on anyway.
+2. **King Post**: remade and judged. A root has since come up through the south floor, before the door of the Walk. *Leave.*
+3. **Weathercock**: remade and judged. Its screens have since got backs: bent battens, patches, light through the cloth. *Leave.*
+4. **Gutters**: remade and judged. The east side has since become the beast's mate, lying down, a round stage and a gangway that swings. Wrong: from the top, looking back north, half the picture is boards.
+5. **Loft**: remade and judged. A boat keel up. From the Post's door a sail of the kite now hangs beside the bed. *Leave.*
+6. **Roost**: remade on 27 December: a nest, still and dry inside a wall of rain.
+7. **Walk**: remade and judged. The first hoop now frames the umbrella. *Leave.*
+8. **Cellar**: remade on 27 December: a vault round one enormous bottle.
+9. **Slate Field**: remade and judged. A string reel as high as a house now stands by the bell in the east. *Leave.*
+10. **Sword-Arm**: remade on 27 December: a harp to walk along, and a bed at the top of it.
 
 ## The rooms
 
@@ -53,7 +53,7 @@ Four rooms are still entered through the same two brown posts and hood (`porch` 
 - **Leave**: three ways, each with its own light: a lamp in the hut above, the bright copper ahead to the upper door, the tie beam under it to the lower one. Over the shoulder the slot is a dark crack in a bright roof.
 
 ### The Kite Loft (rest)
-- **Enter**: warm. The storm becomes a sound on slates. It should be the inside of a roof: rafters down to the floor on both sides, one steps over the ties, the bed fits under the slope. (Now: a box.)
+- **Enter**: warm. The storm becomes a sound on slates. It is the inside of a boat: ribs down to the floor on both sides, one steps over the ties, and a yellow kite with the lamp behind it. (Built.)
 - **Question**: four hundred names on a wall, and a line through all of them but thirty-one.
 - **Steps**: the stove; the window with bars; the shelf Pim got on to.
 - **Turn**: what Pim says he is afraid of. After the top has been reached, one's own name can be crossed off, and that is a turn as well.
@@ -61,15 +61,15 @@ Four rooms are still entered through the same two brown posts and hood (`porch` 
 - **Leave**: the riggers papered over the window, on the side with the view. Look through the hole: the way on, framed.
 
 ### Gutter Run (turns the iron into the floor)
-- **Enter**: a green roof that swings up like a skirt, a lit window in it; or, by the other door, a head of green copper with its mouth open. (Built.)
+- **Enter**: a green back with a spine, a wing over it, and a head laid along its side that looks at who comes in; or, by the other door, a head of green copper with its mouth open. (Built.)
 - **Question**: why is there a wooden stage in the middle of a gutter?
-- **Steps**: up, slow, on slates and stairs; then slide, stop on wood, count, slide, stop, slide. Long, long, long.
+- **Steps**: up, slow, over its back and round by the gangway; then slide, stop on wood, count, slide, stop, slide. Long, long, long.
 - **Turn**: the first stroke seen from on wood: the whole length one has just come down lights up.
 - **Rest**: the wooden stages, each a rigger's corner.
 - **Leave**: out of its mouth on to boards with speed left over. Past the top, one more hop to a hatch that hums.
 
 ### The Lightning Walk (trust it, then don't)
-- **Enter**: masts in a row like a street, and planks between them with lengths missing.
+- **Enter**: masts in a row like a street, planks between them with lengths missing, and on the fourth an umbrella as wide as a barn. (Built.)
 - **Question**: three pins, seven masts. Which ones?
 - **Steps**: out along the east with the wind behind, long strides, over gaps too wide without it; round the fourth; back along the west against it, from the lee of one mast to the next, between gusts.
 - **Turn**: at the turn, the hand that carried one out is a hand on one's chest. Then the headless mast: nothing near is taller than you, until you leave a pin in it.
@@ -85,10 +85,10 @@ Four rooms are still entered through the same two brown posts and hood (`porch` 
 - **Leave**: four roads, one of them up.
 
 ### The Slate Field (the quiet that is alive)
-- **Enter**: a slope, rain, and a note, very high, over and over.
+- **Enter**: a hill of slates, rain, pink patches, and a note, very high, over and over. (Built.)
 - **Question**: what sings? And then: what are these pale patches?
-- **Steps**: slow, on purpose; over the break by ring or hat.
-- **Turn**: the floor gets up, with you on its back.
+- **Steps**: slow, on purpose; over the break by the ring, or by hat from the back of one sleeper to the back of the other.
+- **Turn**: the patches have eyes, and they are shut. (Built. That the floor gets up with you on its back is not.)
 - **Rest**: sit by the small one, asleep in a nest. Stand still and one learns its note. That is the quiet answer to the Roost.
 - **Leave**: the tail begins on the other side of a low wall.
 

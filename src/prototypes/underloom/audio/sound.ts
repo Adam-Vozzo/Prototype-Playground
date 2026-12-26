@@ -660,7 +660,9 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
       // The other room's echo has died: stop working it out.
       if (swapped > 0 && t > swapped + 5) ((swapped = -1), verb.disconnect(), verb.connect(rooms[here].in));
 
-      const l = life.step(dt, region, { hunter: hunter(dt), open, shut: under > 0.5 || !!boss || g.ui?.busy === true }, now);
+      // In the Shed the warp moves in silence, including the distant calls.
+      const shed = region === 'reed' && roomId === 'shed';
+      const l = life.step(dt, region, { hunter: hunter(dt), open, shut: shed || under > 0.5 || !!boss || g.ui?.busy === true }, now);
       if (l) {
         const a = Math.random() * Math.PI * 2;
         spot.set(ear.x + Math.cos(a) * l.far, ear.y + (Math.random() - 0.2) * l.far * 0.5, ear.z + Math.sin(a) * l.far);

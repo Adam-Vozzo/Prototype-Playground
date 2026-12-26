@@ -174,13 +174,13 @@ export default {
     'dr-7>dr-14': [[-3.7, 0, -18.6, 'sprint'], [-3.7, 0, -11, 'slide'], rest('dr-14'), 'dr-14'],
   },
   // The columns are lagged with cork.
-  'drifts.needleroom': { 'dr-8>dr-9': [board, [-2.4, 0, 12.4, 'drop'], rest('dr-9'), 'dr-9'] },
+  'drifts.needleroom': { 'dr-8>dr-9': [board, [-2.4, 4.8, 12.2, 'drop'], [-0.1, 2.9, 12.2, 'drop'], [1.6, 0, 13.6, 'drop'], rest('dr-9'), 'dr-9'] },
   'drifts.pickerhall': {
     '>dr-notion-quilt': [rest([-13.4, 1.3, 6]), hook([-13.4, 1.3, 6], [-7.3, 13.8, 6], [-14.3, 12, 6], 'dash')],
-    // With the ladder, the north side of the cork pillar and the wall form a chimney.
+    // With the ladder, the north side of the cork pillar and the wall form a chimney, as far as the sill of the great window. From there it is two steps.
     'dr-9>dr-10': [
       (d) => d.p.has('ladder')
-        ? d.go([...(d.at.z > 0 ? [[-10, 1.5, -13.6, 'drop']] : []), [9.9, 1.8, -13.6], fold([9.9, -11.5], [9.9, -15.4], 14.5, [13.6, -13]), [13.6, 10, -13]])
+        ? d.go([...(d.at.z > 0 ? [[-10, 1.5, -13.6, 'drop']] : []), [10, 1.8, -13.6], fold([10, -11.5], [10, -15.4], 6.9, [8.5, -14.9]), [8.9, 5.7, -14.8], (d) => d.wait(0.3), hop(11.3, 7.9, -14.8), [11.9, 7.9, -14.7], (d) => d.wait(0.3), hop(13.6, 10, -14)])
         : d.go([cork(10, -10, 1.5, [5.2, 7.3, 9.2]), hop(13.6, 10, -10.6)]),
       rest('dr-10'), 'dr-10',
     ],

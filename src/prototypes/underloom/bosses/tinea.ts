@@ -17,6 +17,7 @@ import { scene } from '../story/scenes';
 import { snuffer } from '../world/regions/moth/things';
 import type { Room } from '../world/types';
 import { piece, Wave } from './bits';
+import { Under } from './under';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight } from './fight';
 
 const soft = (tint: number, more: Coat = {}) => ({ tex: 'silk', tint, cell: 99, solid: false, ...more }) as const satisfies Coat,
@@ -165,88 +166,6 @@ function her(m: Mason, group: T.Object3D) {
     dispose: () => frame.removeFromParent(),
   };
 }
-
-/**
- * What she throws on the floor before she comes down on it: as wide as what she will hit, near black, and with an edge.
- * The dust in the air doesn't lie over it (the shader leaves it out), and what lies on the floor is blown to its rim.
- * It follows the ground, which goes up at the sides of the round.
- */
-class Under {
-  private n = 20;
-  private rows = [0, 0.55, 1.06];
-  private spot = new T.BufferAttribute(new Float32Array((1 + this.n * 2) * 3), 3);
-  private ray = new T.Vector3();
-  private mesh: T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
-  constructor(private game: Fight['game']) {
-    const g = new T.BufferGeometry(),
-      { n, rows } = this,
-      flat: number[] = [0, 0],
-      index: number[] = [];
-    for (const k of [1, 2]) for (let i = 0; i < n; i++) flat.push(Math.sin((i / n) * Math.PI * 2) * rows[k], Math.cos((i / n) * Math.PI * 2) * rows[k]);
-    for (let i = 0; i < n; i++) {
-      const [a, b] = [1 + i, 1 + ((i + 1) % n)];
-      index.push(0, a, b, a, a + n, b + n, a, b + n, b);
-    }
-    g.setAttribute('position', this.spot);
-    g.setAttribute('flat2', new T.Float32BufferAttribute(flat, 2));
-    g.setIndex(index);
-    this.mesh = new T.Mesh(
-      g,
-      new T.ShaderMaterial({
-        uniforms: { uK: { value: 0 } },
-        transparent: true,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -3,
-        polygonOffsetUnits: -8,
-        side: T.DoubleSide,
-        vertexShader: 'attribute vec2 flat2; varying vec2 vP; void main(){ vP = flat2; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
-        fragmentShader: /* glsl */ `
-          varying vec2 vP; uniform float uK;
-          void main(){
-            float r = length(vP), a = atan(vP.x, vP.y);
-            float edge = .95 + .008 * sin(a * 11.);
-            float in1 = 1. - smoothstep(edge - .07, edge, r);
-            float rim = smoothstep(edge - .02, edge, r) * (1. - smoothstep(edge, edge + .09, r));
-            // Never quite shut: folds of the floor go on under it, or it is a hole and not a shadow.
-            float k = max(in1 * mix(.76, .9, uK) * mix(.93, 1., r), rim * .22) * min(1., uK * 9.);
-            if(k < .01) discard;
-            gl_FragColor = vec4(mix(vec3(.5, .4, .7), vec3(.022, .008, .045), in1), k);
-            #include <colorspace_fragment>
-          }`,
-      }),
-    );
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 2;
-    this.mesh.visible = false;
-    game.scene.add(this.mesh);
-  }
-  /** `k` 0..1: how near she is. */
-  set(at: V3, r: number, k: number) {
-    const { n, rows, spot, ray, game } = this,
-      y0 = at.y;
-    for (let j = 0; j < spot.count; j++) {
-      const a = (((j - 1) % n) / n) * Math.PI * 2,
-        l = r * (j ? rows[j <= n ? 1 : 2] : 0),
-        x = at.x + Math.sin(a) * l,
-        z = at.z + Math.cos(a) * l,
-        hit = game.solids.ray(ray.set(x, y0 + 2.4, z), DOWN, 5);
-      spot.setXYZ(j, x, (hit && hit.point.y < y0 + 2 ? hit.point.y : y0) + 0.03, z);
-    }
-    spot.needsUpdate = true;
-    this.mesh.material.uniforms.uK.value = k;
-    this.mesh.visible = true;
-  }
-  hide() {
-    this.mesh.visible = false;
-  }
-  dispose() {
-    this.mesh.removeFromParent();
-    this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
-  }
-}
-const DOWN = new T.Vector3(0, -1, 0);
 
 async function make(f: Fight): Promise<Body> {
   const { ring, game } = f,

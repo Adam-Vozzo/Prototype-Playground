@@ -1,10 +1,11 @@
 /** Scenery of the region, by room. Runs in the worker. What they are all part of is in comb.ts; what moves, on which stroke, in stroke.ts. */
 import type { Shapes } from '../../types';
-import { bower, hinge, lower } from './batten';
-import { blades, catchCord, ice, shoe } from './dents';
+import { bower, hanks, hinge, lower } from './batten';
+import { blades, catchCord, ice, keepsake, returnWarp, shoe } from './dents';
+import { shed } from './shed';
 import { armfoot } from './armfoot';
 import { hoop, plum, weights, yoke } from './rowend';
-import { beam, c, chance, deco, gallery, k, mixP, plane, porch, row, shade, stay, swordarm, tube, type P } from './comb';
+import { beam, c, deco, gallery, k, mixP, plane, porch, row, shade, stay, swordarm, tube, type P } from './comb';
 
 const lamp: (m: Parameters<typeof c.lamp>[0], r: Parameters<typeof c.lamp>[1], x: number, y: number, z: number, h?: number) => void = (m, r, x, y, z, h = 2.4) => c.lamp(m, r, x, y, z, { kind: 'post', h, color: 0xfff0d0, reach: 13, power: 1.6 });
 
@@ -16,28 +17,39 @@ const shapes: Shapes = {
    * the one side and the other, each lower than the last, so the way down goes through, and through again: west first, then back. Out east, y 0, in front.
    */
   dents(m, r) {
-    r.mark('spawn.re-1', -7.71, 40.03, -13.72, -0.27);
+    r.mark('spawn.re-1', -7.71, 40.03, -13.72, 0.08);
     r.mark('spawn.re-2', 25.64, 0.03, -5.92, -1.57);
     for (const id of ['re-1', 're-2']) porch(m, r, id);
     const z = plane(r),
       N = z - 1,
       S = z + 1;
     blades(m, r.plan.at![0], z);
+    returnWarp(m, 29, 63, z, 16);
     for (const y of [0, 62.8]) k.baulk(m, [-29.6, y + 0.6, z], [29.6, y + 0.6, z], 2.2, { h: 1.2, bolts: 10 });
     swordarm(m, r, 0);
+    // The rest of the shoe either side of the retracting slat.
+    for (const [a, b] of [[-13.6, -3.01], [-1.29, 2]])
+      m.box((a + b) / 2, 37.74, z, b - a, 0.26, 2, ice);
     // In: a landing hung from the doorway's own sill. Then west, and back east under it, a storey lower each time one goes through.
     const steps: [number, number, number, 1 | -1][] = [[-13, -2, 40, -1], [-13, 2, 38, 1], [-24, -10, 33, -1], [-28, -17, 27.6, 1], [-19.6, -7, 22, -1], [-9, 8, 16.6, 1], [5.8, 14, 11.2, -1], [11, 18.4, 5.6, 1]];
     steps.forEach(([x0, x1, y, side], i) => {
-      gallery(m, x0, side > 0 ? S : i ? N - 5 : -17.4, x1, side > 0 ? S + 5 : N, y, { open: i ? '' : 'n', coat: ice });
+      gallery(m, x0, side > 0 ? S : i ? N - 5 : -17.4, x1, side > 0 ? S + 5 : N, y, { open: 'nsew', coat: ice });
       shoe(m, x0, x1, y, z, side);
       // Clamped to the teeth, back and front.
       for (const x of [x0 + 0.8, x1 - 0.8]) beam(m, [x, y - 0.7, z + side * 5.4], [x, y - 3.4, z + side * 0.7], 0.3, 0.4, { ...k.cast, cell: 5 });
-      m.box((x0 + x1) / 2, y - 0.9, z - side * 0.95, x1 - x0, 0.5, 0.35, { ...k.cast, cell: 5 });
+      m.box((x0 + x1) / 2, y - 0.9, z + side * 1.46, x1 - x0, 0.5, 0.35, { ...k.cast, cell: 5 });
       const bulb = i % 2 ? x0 + 0.48 : x1 - 0.48;
-      m.box(bulb, y, z + side * 5.4, 0.24, 1.18, 0.24, { ...ice, solid: false });
-      m.box(bulb, y + 0.96, z + side * 5.4, 0.32, 0.7, 0.32, deco({ tex: 'plain', tint: 0xd5ffff, glow: 1 }));
-      m.lamp(bulb, y + 1.32, z + side * 5.4, 0xbcefff, 9, 2.35);
+      const stem = { ...k.cast, solid: false } as const;
+      m.at(bulb, y, z + side * 5.4, 0, () => {
+        m.bar([0, 0, 0], [0, 0.96, 0], 0.062, stem, 6);
+        m.bar([0, 0.92, 0], [0, 1.07, 0], 0.11, stem, 7, 0.19);
+        m.bar([0, 1.07, 0], [0, 1.47, 0], 0.14, deco({ tex: 'twist', tint: 0xa5d4d5, glow: 0.59 }), 7);
+        m.bar([0, 1.47, 0], [0, 1.64, 0], 0.26, stem, 7, 0.045);
+        for (const s of [-1, 1]) m.box(s * 0.145, 1.06, 0, 0.033, 0.42, 0.034, stem);
+      });
+      m.lamp(bulb, y + 1.26, z + side * 5.4, 0xbcefff, 6, 1.55);
       if (!i) return;
+      keepsake(m, i, y, z, side);
       // Where the way goes through, and a cord there for whoever would rather go back up.
       const [p0, p1, up, on] = steps[i - 1],
         [lo, hi] = [Math.max(x0, p0), Math.min(x1, p1)];
@@ -67,6 +79,8 @@ const shapes: Shapes = {
     const z = plane(r),
       Y = 28;
     swordarm(m, r, 1);
+    returnWarp(m, 35, 55.6, z, -18, true);
+    hanks(m, z);
     // Too close to go between, but for the end, where the bed is.
     row(m, r, -35.4, 23.4, Y + 0.2, 27, { gap: 0.62, w: 0.6, broken: 0 });
     row(m, r, 23.4, 35.4, Y + 0.2, 27, { gap: 1.7, w: 0.6, broken: 0.05, gaps: [[25, 33]] });
@@ -120,7 +134,7 @@ const shapes: Shapes = {
       hoop(m, x, y, z, i);
       const from = i ? f[i - 1] : ([30, 18, 11.4] as P),
         yaw = Math.atan2(from[0] - x, from[2] - z);
-      r.mark('help', x + (i === 3 || i === 4 ? 1.7 : 0), y, z - 1.5, yaw);
+      r.mark('help', x + (i === 3 || i === 4 ? 1.7 : i === 6 ? 0.84 : 0), y, z - (i === 6 ? 2.14 : 1.5), yaw);
       r.mark('step', ...mixP(from, [x, y, z], 0.5), Math.atan2(x - from[0], z - from[2]));
     });
     // The last gap is nobody's.
@@ -134,29 +148,28 @@ const shapes: Shapes = {
   },
 
   /**
-   * 52 x 28 x 48. The air between the two sheets of the Warp. The lower one is the floor, y 0; the upper comes down to the south till it is just over the last door.
+   * 52 x 28 x 48. The air between the two sheets of the Warp. The lower one is the floor, y 0; the upper gathers over the way home.
    * In at the west, y 18, and down by the hooks that lift it. North, the shuttle's own track, home.
    */
   shed(m, r) {
     for (const id of ['re-4', 're-5', 're-7']) porch(m, r, id);
-    const over = (z: number) => 27.4 - Math.max(0, (z + 16) / 40) * 23.6,
-      zs = [-23.4, -16, -8, 0, 8, 16, 23.4],
+    r.mark('spawn.re-4', -22.4, 18.03, -1.72, 2.67);
+    r.mark('spawn.re-5', -5.7, 0.03, 17.5, Math.PI);
+    shed(m, r);
+    const zs = [-23.4, -16, -8, 0, 8, 16, 23.4],
       W = 25.4;
     for (let i = 1; i < zs.length; i++) {
       const [a, b] = [zs[i - 1], zs[i]];
-      m.quad([-W, 0, b], [W, 0, b], [W, 0, a], [-W, 0, a], { ...k.warp, cell: 4 }, [[0, b / 2], [W, b / 2], [W, a / 2], [0, a / 2]]);
+      m.quad([-W, 0, b], [W, 0, b], [W, 0, a], [-W, 0, a], { ...k.warp, cell: 4, tint: 0xf0f7ff, glow: 0.46 }, [[0, b / 2], [W, b / 2], [W, a / 2], [0, a / 2]]);
       m.quad([-W, -0.35, a], [W, -0.35, a], [W, -0.35, b], [-W, -0.35, b], { ...k.warp, cell: 6 }, [[0, a / 2], [W, a / 2], [W, b / 2], [0, b / 2]]);
-      m.quad([-17, over(a), a], [W, over(a), a], [W, over(b), b], [-17, over(b), b], { ...k.net }, [[4, a / 2], [W, a / 2], [W, b / 2], [4, b / 2]]);
     }
     // Down from the row's end: the hooks that lift the threads, one below the other.
-    gallery(m, -25.4, -4.4, -20.6, 1.4, 18, { open: 'w' });
+    gallery(m, -25.4, -4.4, -21.3, 1.4, 18, { open: 'w' });
     for (let i = 0; i < 9; i++) {
       const [x, y, z] = [-22.8 + (i % 2) * 2.2, 16.2 - i * 1.8, -6 - i * 1.9];
       m.box(x, y - 0.4, z, 3, 0.4, 2.2, { ...k.cast, cell: 4 });
       tube(m, [[x + 1.3, y, z], [x + 1.3, 27.3, z]], 0.08, { ...k.iron, solid: 'metal', cell: 9 }, { n: 6 });
     }
-    for (const [x, z] of [[-14, -16], [8, 14], [14, -2]] as const) k.thread(m, [x, 0.2, -23], [x + 2, 0.2, z + 9], { r: 0.16, sag: 0, hold: false });
-    for (const x of [-16, 4, 18]) k.guide(m, x, 0, -12, 3);
     // Somebody slung a hammock between two of the threads.
     r.mark('bed', -17, 0, 16, Math.PI / 2);
     c.lamp(m, r, -20, 0, 18, { kind: 'post', h: 2.6, color: 0xffd8a0, reach: 14, power: 2 });
@@ -172,18 +185,32 @@ const shapes: Shapes = {
     const Y = 22,
       W = 2.5,
       rows = { ...k.cloth, tint: 0xe9e0cc, cell: 4 };
-porch(m, r, 're-5');
-    porch(m, r, 're-6');
+    r.mark('spawn.re-5', 0, 22.03, -31.1, 0);
+    porch(m, r, 're-5');
+    // The two halves of the fixed sill meet under the shutter.
+    // Its visible stone comes up with the sixth pick.
+    const west = r.doors['re-6'];
+    m.at(...west.at, west.yaw, () => m.clip(0, -0.24, 0.31, west.wide, 0.24, 0.62, 'metal'));
     m.box(0, Y - 0.35, -31.7, 9, 0.35, 7.4, rows);
     m.box(0, Y - 0.35, -20.5, W * 2, 0.35, 15, rows);
-    for (const s of [-1, 1]) tube(m, [[s * W, Y - 0.05, -28], [s * W, Y - 0.05, -13]], 0.09, { tex: 'twist', tint: 0xe9b44c, solid: false, cell: 99 }, { n: 6 });
-    // The threads that hold it: down to the breast beam on the one side, back up to the heddles on the other.
-    const q = chance(m, 1, 2, 3, 7);
-    for (let i = 0; i < 14; i++) {
-      const z = -27.6 + i * 1.1,
-        s = i % 2 ? 1 : -1;
-      tube(m, [[s * W, Y - 0.2, z], [s * (W + 6 + q() * 10), 0.4, z + 26 + q() * 8]], 0.045, { ...deco(k.warp), glow: 0.3 }, { n: 4 });
-      if (z < -20) tube(m, [[s * (W + 1.4), Y - 0.2, z], [s * (W + 7 + q() * 8), 39.4, -35.4]], 0.045, { ...deco(k.warp), glow: 0.3 }, { n: 4 });
+    // The warp narrows into the strip under his feet. Every other
+    // thread has been lifted. The free ends run on to the breast beam.
+    const flax = deco({ tex: 'twist', tint: 0xffedce, glow: 0.72, double: true });
+    const rim = { ...flax, tint: 0xffad21, glow: 0.94 };
+    m.bar([-18, 0.5, 35], [18, 0.5, 35], 0.5, flax, 6);
+    for (const s of [-1, 1]) {
+      m.box(s * (W - 0.127), Y - 0.28, -20.5, 0.31, 0.32, 14.93, rim);
+      m.box(s * 4.38, Y - 0.27, -31.7, 0.28, 0.31, 7.32, rim);
+      m.box(s * 3.5, Y - 0.23, -28.025, 1.93, 0.285, 0.18, rim);
+      for (let i = 0; i < 18; i++) {
+        const z = -27.83 + 0.82 * i, x = s * (17.6 - 0.89 * i);
+        const yarn = i % 6 ? flax : rim;
+        const a: P = [s * W, Y - 0.23, z], b: P = [x, 0.57, 35];
+        const width = i % 3 ? 0.19 : 0.45;
+        m.quad(a, [a[0], a[1], z + width], [x - s * width, 0.57, 35], b, yarn);
+        if (i % 2 === 0) m.bar([s * 4.35, Y - 0.24, -28.5 - i * 0.39], a, 0.05, yarn, 3);
+        if (i % 3 === 0) m.bar(a, b, 0.067, flax, 3);
+      }
     }
     r.mark('snell', 0, Y, -16, Math.PI);
     r.mark('folded', 1.8, Y, -14, Math.PI);
@@ -195,12 +222,32 @@ porch(m, r, 're-5');
 
   /** 32 x 32 x 32. The last row. In at the east. The shears lie on it, and over its south edge the whole cloth goes down to the breast beam. */
   hook(m, r) {
-    for (const id of ['re-6']) porch(m, r, id);
+    r.mark('spawn.re-6', 13.8, 0.04, 0.3, -0.86);
+    const east = r.doors['re-6'];
+    m.at(...east.at, east.yaw, () => m.clip(0, -0.24, 0.31, east.wide, 0.24, 0.62, 'metal'));
+    if (r.flag('#finisher')) porch(m, r, 're-6');
     m.box(1, -0.5, -1, 28.8, 0.5, 26, { ...k.cloth, cell: 4 }, '', { ...k.cloth, cell: 4 });
+    // The river on the hanging cloth comes over the lip, turns
+    // east and runs on into the narrow strip she just crossed.
+    const bank = (i: number, across: number): P => {
+      const a = i * Math.PI / 32;
+      return [15.4 - (14.4 - across) * Math.sin(a), 0.027, 7.84 - (7.54 - across) * Math.cos(a)];
+    };
+    const banks = [-1.6, -1.48, -0.48, -0.22, 0.22, 0.48, 1.48, 1.6];
+    for (let i = 0; i < 16; i++) {
+      [0xe3b464, 0x34435c, 0x543648, 0xffb534, 0x543648, 0x34435c, 0xe3b464].forEach((tint, j) => {
+        const a = banks[j], b = banks[j + 1];
+        m.quad(bank(i, a), bank(i + 1, a), bank(i + 1, b), bank(i, b),
+          deco({ tex: 'twist', tint, double: true, glow: j === 3 ? 0.65 : 0.16 }),
+          [[a, i * 2], [a, i * 2 + 2], [b, i * 2 + 2], [b, i * 2]]);
+      });
+    }
     // Its loose edge, to the south, and one thread that isn't tied to anything.
-    k.fell(m, [15.2, 0, 12], [-13.2, 0, 12], 3, { loose: 4 });
-    k.thread(m, [1, 1.1, 10.4], [1, 14, 15.4], { r: 0.07, hold: false, sag: 0 });
-    k.thread(m, [1, 1.1, 10.4], [-3, 0.1, 9.4], { r: 0.07, hold: false, sag: 0.4 });
+    // The first pick is level with the shears. The rest hangs over the beam.
+    const braid = deco({ tex: 'twist', tint: 0xffb534, glow: 0.62 });
+    for (const z of [7.71, 7.91]) m.bar([-13.39, 0.04, z], [15.39, 0.04, z], 0.086, braid, 6);
+    k.thread(m, [1, 1.1, 10.4], [2.65, 18, 13.3], { r: 0.07, hold: false, sag: 0 });
+    k.thread(m, [1, 1.1, 10.4], [0, 0.04, 11.98], { r: 0.07, hold: false, sag: 0.4 });
     r.mark('edge', 1, 1.1, 10.4, Math.PI);
     // The great shears: two blades, a bow.
     m.at(-4.4, 0, 6.6, 1.15, () => {
@@ -212,7 +259,8 @@ porch(m, r, 're-5');
         });
     });
     r.mark('shears', -4.4, 0.3, 6.6, 1.15);
-    r.mark('hook-cam', 5.6, 3.1, 3, 0);
+    r.mark('hook-cam', 0, 10.4, 5.4);
+    r.mark('hook-view', -6.8, -6, 22);
     for (let i = 0; i < 9; i++) {
       const a = 0.9 + (i / 8) * 4.5,
         [x, z] = [1 + Math.sin(a) * 6.6, 4.6 + Math.cos(a) * 6];

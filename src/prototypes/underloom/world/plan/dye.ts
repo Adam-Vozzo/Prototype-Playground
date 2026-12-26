@@ -38,21 +38,21 @@ const dye: RegionPlan = {
     },
     madder: {
       name: 'The Madder Vat', role: 'test', mins: 5, secs: 16,
-      palette: 'dye.red', palettes: { '#dyer': 'dyeDrained' },
+      palette: 'dyeMadder', palettes: { '#dyer': 'dyeMadderLow' },
       idea: 'A red lake that lights if you look at it wrong. Everything you do here is about where the sparks go.',
       items: [{ id: 'dy-notion-snuff', kind: 'notion', what: 'pinch' }],
       life: { mordant: 3, scald: 1 },
     },
     weld: {
       name: 'The Weld Vat', role: 'test', mins: 4, secs: 14,
-      palette: 'dye.yellow', palettes: { '#dyer': 'dyeDrained' },
+      palette: 'dyeWeld', palettes: { '#dyer': 'dyeWeldLow' },
       idea: 'Yellow and frictionless. You cross it as a hockey puck; so does everything that wants to eat you.',
       items: [{ id: 'dy-notion-soap', kind: 'notion', what: 'soap', needs: 'catch' }],
       life: { mordant: 3 },
     },
     woad: {
       name: 'The Woad Vat', role: 'test', mins: 5, secs: 16,
-      palette: 'dye.blue', palettes: { '#dyer': 'dyeDrained' },
+      palette: 'dyeWoad', palettes: { '#dyer': 'dyeWoadLow' },
       idea: 'Blue, humming, and wired to the pumps. Put a pin in the right place and the whole pool is a switch.',
       items: [{ id: 'dy-notion-eyelet', kind: 'notion', what: 'eyelet' }],
       life: { mordant: 2, glim: 4 },
@@ -84,6 +84,7 @@ const dye: RegionPlan = {
     },
     waxworks: {
       name: 'The Wax Room', role: 'way', mins: 4, secs: 14, bed: 'wax',
+      palette: 'dyeWax',
       idea: 'Resist wax, dripped and set for a century into columns, curtains and one whole door. Light the Crook and rearrange the architecture.',
       items: [{ id: 'dy-notion-wax', kind: 'notion', what: 'wax', needs: 'wick' }],
       life: { moth: 3 },

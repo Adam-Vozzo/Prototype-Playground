@@ -321,9 +321,9 @@ export class Mason {
         .addScaledVector(s, q * Math.cos((i * tau) / n))
         .addScaledVector(t, q * Math.sin((i * tau) / n))
         .toArray() as P;
-    for (let i = 0; i < n; i++) this.quad(p(A, r, i + 1), p(A, r, i), p(B, r2, i), p(B, r2, i + 1), coat);
-    this.poly(Array.from({ length: n }, (_, i) => p(B, r2, n - i)), coat);
-    this.poly(Array.from({ length: n }, (_, i) => p(A, r, i)), coat);
+    for (let i = 0; i < n; i++) this.quad(p(A, r, i), p(A, r, i + 1), p(B, r2, i + 1), p(B, r2, i), coat);
+    this.poly(Array.from({ length: n }, (_, i) => p(B, r2, i)), coat);
+    this.poly(Array.from({ length: n }, (_, i) => p(A, r, n - i)), coat);
   }
   /** Sagging cable. Decoration unless `hold`, which makes it something the hero can swing from. */
   cable(a: P, b: P, sag: number, r: number, coat: Coat, hold = false) {

@@ -55,6 +55,10 @@ const fragmentShader = /* glsl */ `
     #include <colorspace_fragment>
   }`;
 
+/** The shoal's own material. `own` is what is its animal's: the light on it, its paint and its tone. */
+export const glimMaterial = (own: Record<string, T.IUniform>) =>
+  new T.ShaderMaterial({ uniforms: { ...air, ...own }, side: T.DoubleSide, vertexColors: true, vertexShader, fragmentShader });
+
 const one = new T.Vector3(1, 1, 1),
   up = new T.Vector3(0, 1, 0),
   a = new T.Vector3(),
@@ -90,22 +94,15 @@ const glim: RigMaker = async (seed, size = 1) => {
   const state = new T.InstancedBufferAttribute(new Float32Array(MANY * 3), 3).setUsage(T.DynamicDrawUsage);
   geo.setAttribute('state', state);
   const tint = rand();
-  const material = new T.ShaderMaterial({
-    uniforms: {
-      ...air,
-      uAmbient: skin.uniforms.uAmbient,
-      uKey: skin.uniforms.uKey,
-      uKeyDir: skin.uniforms.uKeyDir,
-      uFade: skin.uniforms.uFade,
-      uFlashed: skin.uniforms.uFlash,
-      map: { value: map },
-      // From candle to dishwater, shoal by shoal.
-      uTone: { value: new T.Vector3(1.55, mix(1.02, 1.3, tint), mix(0.42, 0.86, tint)) },
-    },
-    side: T.DoubleSide,
-    vertexColors: true,
-    vertexShader,
-    fragmentShader,
+  const material = glimMaterial({
+    uAmbient: skin.uniforms.uAmbient,
+    uKey: skin.uniforms.uKey,
+    uKeyDir: skin.uniforms.uKeyDir,
+    uFade: skin.uniforms.uFade,
+    uFlashed: skin.uniforms.uFlash,
+    map: { value: map },
+    // From candle to dishwater, shoal by shoal.
+    uTone: { value: new T.Vector3(1.55, mix(1.02, 1.3, tint), mix(0.42, 0.86, tint)) },
   });
   const mesh = new T.InstancedMesh(geo, material, MANY);
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);

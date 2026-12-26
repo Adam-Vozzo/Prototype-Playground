@@ -351,7 +351,6 @@ export class World {
       }
     }
     this.wanted = [...score].sort((a, b) => a[1] - b[1]).map(([id]) => id);
-    this.works.want(this.wanted.filter((id) => !this.sites.has(id)));
     const now = performance.now();
     for (const s of this.sites.values()) {
       // Never the one the hero is in: they would stand on a floor that has just been taken down.
@@ -367,6 +366,8 @@ export class World {
         break;
       }
     }
+    // After those that are out of date have gone: `arrive` asks only once, and would wait for ever for a room that was dropped behind its back.
+    this.works.want(this.wanted.filter((id) => !this.sites.has(id)));
   }
   /** No way through, whatever the hero does next. */
   private shut(d: DoorPlan, from: string) {
@@ -535,9 +536,16 @@ export class World {
   }
   private veiled = 0;
   private cloud: Partial<Palette> = {};
+  /** The air with that cloud in it. */
+  private thick: Palette | null = null;
+  /** What the country outside is seen through. A cloud that is `blind` hides it as well; any other leaves it alone. */
+  private get abroad(): Palette {
+    return this.veiled && this.cloud.blind && this.thick ? this.thick : this.mood;
+  }
   private air() {
     const { veiled: k, mood } = this;
-    this.paint(k ? blend(mood, { ...mood, ...this.cloud }, k * k * (3 - 2 * k)) : mood);
+    this.thick = k ? blend(mood, { ...mood, ...this.cloud }, k * k * (3 - 2 * k)) : mood;
+    this.paint(this.thick);
   }
   /** The car has been set down at its other end, with everybody in it. */
   carry(m: T.Matrix4, riders: Entity[], to: string) {
@@ -654,7 +662,7 @@ export class World {
     const { outside } = this;
     if (!outside) return;
     // In the thick of it there is no country far off, once one is all the way in.
-    if ((this.mood.blind ?? 0) > 0.97) far = false;
+    if ((this.abroad.blind ?? 0) > 0.97) far = false;
     outside.group.visible = far;
     if (!far) return;
     const drawn = [...this.sites.values()].filter((s) => s.group.visible).map((s) => s.id),
@@ -667,7 +675,7 @@ export class World {
   lit(dt: number) {
     for (const s of this.sites.values()) if (s.awake) s.lit(dt);
     // Shown or not: the first picture that has it in it must have today's air as well.
-    this.outside?.update?.(dt, this.game.camera, this.mood);
+    this.outside?.update?.(dt, this.game.camera, this.abroad);
   }
 
   /* ---------- what rooms ask for ---------- */

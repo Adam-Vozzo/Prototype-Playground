@@ -337,6 +337,11 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
       if (typed >= line.text.length) finished();
     },
     portrait,
+    /** The little picture's shader, which is drawn straight to the screen. */
+    warm(renderer: T.WebGLRenderer) {
+      renderer.setRenderTarget(null);
+      renderer.compile(sheet, flat);
+    },
     size(px: number) {
       rim.style.width = rim.style.height = (FACE + RIM * 2) * px + 'px';
       hole.style.width = hole.style.height = FACE * px + 'px';

@@ -2,12 +2,17 @@
 import type { Species, V3 } from '../../../game/types';
 import { last, person } from '../../../story';
 import { blind } from '../../../game/blind';
+import { calm } from '../../../look/air';
 import { shaft } from '../../../look/glow';
+import { falling, steam } from '../../../look/weather';
 import type { Lives, Room } from '../../types';
 import { OUTER, outerWall } from './sheet';
 import { station } from './station';
 import { dance, firstCloth, lists, press, ratchet } from './things';
-import { byDoors, fronts, kinds, late, onWall, woven, type Folk } from './woven';
+import { SOUP } from './heart';
+import { ROWS } from './names';
+import { DRY, HOUSES, onBelt, onHouse } from './presser';
+import { byDoors, fronts, kinds, late, onWall, paste, woven, type Folk } from './woven';
 
 const lay = (r: Room) => {
   for (const it of r.plan.items ?? []) if (r.has(it.id)) r.item(it.id, r.mark(it.id).at);
@@ -35,6 +40,97 @@ const along = (r: Room, x: number, y: number, z: number, yaw: number, n: number,
   }
   return out;
 };
+/**
+ * Who comes through his door on to the high end of the cloth sees the wheel. The first time the picture leans over to where the cloth goes: whoever looks for themselves, or walks on, has
+ * it back. Once in a game, and never for those who have asked for less movement, on their device or here.
+ */
+function lookDown(r: Room, from: V3, to: V3) {
+  const { input, player, rigging, save } = r.game;
+  if (r.get('leant')) return;
+  const last = player.pos.clone();
+  let left = 5,
+    was = false;
+  r.every((dt) => {
+    const p = player.pos,
+      far = p.distanceTo(from),
+      here = r.game.world?.here?.id === r.id;
+    // This room goes on while somebody is next door, and stands still while they are further off, so it is at the door that it begins, or where they turn up. Who came in by another has seen
+    // the wheel from below.
+    if (here && (!was || p.distanceTo(last) > 2)) left = far < 8 && !r.get('leant') ? 5 : 0;
+    was = here;
+    last.copy(p);
+    if (!here || left <= 0) return;
+    if (calm || save.settings.still) left = 0;
+    else if (left === 5 && far > 3.4) left = far < 8 ? 5 : 0;
+    else {
+      if (left === 5) r.set('leant');
+      left = input.look.x || input.look.y || far > 3.4 ? 0 : left - dt;
+      if (!left) return;
+      // A little to one side, or it is behind the hat.
+      const d = Math.atan2(to.x - p.x, to.z - p.z) + 0.3 - rigging.yaw;
+      rigging.pitch += (0.8 - rigging.pitch) * (1 - Math.exp(-dt * 2.6));
+      rigging.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 2));
+    }
+  });
+}
+/** The town in the cloth of the press: on the lengths, through on the under side of them, and on the one that is done. */
+function pressed(r: Room) {
+  const all: Parameters<typeof paste>[1] = [];
+  for (const h of HOUSES) {
+    const n = h.puff > 0.5 ? 4 : h.puff ? 2 : 1,
+      a = onBelt(h.belt, h.t0, 0),
+      b = onBelt(h.belt, h.t0, 0, 1),
+      up = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < n; j++) {
+        const f: [number, number, number, number] = [i / n, j / n, (i + 1) / n, (j + 1) / n];
+        all.push({ n: h.n, up, of: f, at: ([[f[0], f[1]], [f[2], f[1]], [f[2], f[3]], [f[0], f[3]]] as const).map(([u, v]) => r.p(...onHouse(h, u, v, 0.035))) });
+      }
+    all.push({ n: h.n, up: up.map((q) => -q), at: ([[0, 0], [1, 0], [1, 1], [0, 1]] as const).map(([u, v]) => r.p(...onHouse({ ...h, puff: 0 }, u, v, -0.33))) });
+  }
+  for (let i = 1; i < DRY.z.length; i++) {
+    const [z0, z1, x0, x1] = [DRY.z[i - 1], DRY.z[i], DRY.x + DRY.out[i - 1], DRY.x + DRY.out[i]];
+    for (const s of [1, -1]) all.push({ n: [0, 3, 1, 5, 2][i - 1], up: [s, 0, 0], at: [[x1, DRY.y, z1], [x0, DRY.y, z0], [x0, DRY.y + 4, z0], [x1, DRY.y + 4, z1]].map(([x, y, z]) => r.p(x + s * 0.02, y, z)) });
+  }
+  paste(r, all);
+}
+/**
+ * The rows round the lists. Empty, until one has read the last of them; then they fill, seat by seat, wherever one isn't looking, and everybody in them stands and looks
+ * at who has come. They say nothing.
+ */
+function audience(r: Room, rows: readonly number[], lists: { at: V3 }[]) {
+  const seats: Folk[] = [],
+    base = r.p(0, 0, 0);
+  rows.forEach((y, n) => {
+    for (const [yaw, from, to] of [[N, n ? -15.5 : -7, 19.4], [W, -5.6, 5.6], [E, -6.4, n > 3 ? 3.4 : 0.6]] as const)
+      for (let d = from + ((n * 5) % 3) * 0.5; d < to; d += 2.3 + ((n * 7 + Math.round(d * 3)) % 4) * 0.45) {
+        const w = yaw === N ? onWall(r, d, y, -7, yaw) : onWall(r, yaw === W ? -14 : 18, y, d, yaw),
+          deep = w && (yaw === N ? w.at.z - base.z < -11 : Math.abs(w.at.x - base.x) > 21);
+        // Where there is a list, or a ledge in front, nobody.
+        if (!w || !deep || lists.some((q) => Math.hypot(q.at.x - w.at.x, q.at.z - w.at.z) < 2.6 && w.at.y < q.at.y + 6.4 && w.at.y > q.at.y - 3)) continue;
+        seats.push({ ...w, act: 'stand', kind: (seats.length * 5) % 8, size: 0.88 + ((seats.length * 37) % 10) * 0.012 });
+      }
+  });
+  const them = woven(r, [...seats, ...byDoors(r)]),
+    wait = r.flag('#truth') ? [] : them.all.slice(0, seats.length);
+  for (const o of wait) them.put(o, seats[o.n].at.clone().setY(base.y - 400), seats[o.n].yaw);
+  let t = 0;
+  r.every((dt) => {
+    if (!wait.length || !r.flag('#truth') || (t -= dt) > 0) return;
+    for (let i = 0; i < wait.length; i++) {
+      const o = wait[i];
+      them.put(o, seats[o.n].at, seats[o.n].yaw);
+      if (them.seen(o)) them.put(o, seats[o.n].at.clone().setY(base.y - 400), seats[o.n].yaw);
+      else {
+        wait.splice(i, 1);
+        // One hears that one is no longer alone, and not much more.
+        if (wait.length % 7 === 0) r.game.sound.play('step-cloth', seats[o.n].at, { gain: 0.2, pitch: 0.8 });
+        t = 0.03;
+        return;
+      }
+    }
+  });
+}
 const N = Math.PI,
   S = 0,
   E = Math.PI / 2,
@@ -67,9 +163,17 @@ const rooms: Lives = {
     lay(r);
     r.read('ro-bites', r.p(-14, 1.8, -13), { title: 'Bites', sort: 'ROUND, NEAT', text: 'It has left the wars and eaten the treaties. Of the royal family it has had only the hands.' }, 2.4);
     await r.breath();
+    if (!blind) {
+      r.m.group.add(falling('dust', r.p(-28, 0, -10), r.p(19, 17, 13), { color: 0xc8dcd0, thick: 0.7, size: 0.8 }).mesh);
+      // As it goes, so does the light: back along the holes.
+      const from = r.p(19.6, 4.5, 1.2);
+      r.m.group.add(shaft(from, r.p(-13, 0.6, 6.2).sub(from), 32, 4.4, 0xe4f8dc, 0.4, 1.15));
+    }
     woven(r, [
-      ...along(r, -6, 16, -12, N, 7, 5.4, { act: 'walk', go: [-4, 4] }),
-      ...along(r, -12, 0, 11, S, 4, 4, { act: 'crowd', go: [-7, 10], off: 1 }),
+      // Those the bites have spared.
+      ...along(r, -13.2, 16, -12, N, 2, 2.6, { act: 'walk', go: [-1.4, 1.4] }),
+      ...along(r, 2.4, 16, -12, N, 2, 2.6, { act: 'walk', go: [-1.4, 1.4] }),
+      ...along(r, -18, 0, 11, S, 3, 2.4, { act: 'crowd', go: [-3, 3], off: 1 }),
       ...along(r, 27, 9, 2, E, 3, 3.4, { act: 'walk', go: [-2, 2] }),
       ...byDoors(r),
     ]);
@@ -78,12 +182,19 @@ const rooms: Lives = {
   },
   async presser(r) {
     lay(r);
-    r.marks('nip').forEach((q, i) => press(r, q, i * 0.37));
+    r.marks('nip').forEach((q, i) => press(r, q, i * 0.37, i));
     r.read('ro-press', r.p(5.8, 1.6, 16), { title: 'The Press', sort: 'STILL WARM', text: 'Three rollers, taking turns. A card on the frame says NO ADMITTANCE TO ANYBODY THICKER THAN THIS CARD.' }, 1.4);
     await r.breath();
+    pressed(r);
+    if (!blind) {
+      for (const [x, y, z, high, wide] of [[11, 6, 3, 12, 4], [-11.8, 0.4, 6, 14, 5], [5.8, 0.4, -14, 14, 5]]) r.m.group.add(steam(r.p(x, y, z), { high, wide, color: 0xfff6ee, n: 20, amount: 0.7 }).mesh);
+      const from = r.p(-3, 19, 23);
+      r.m.group.add(shaft(from, r.p(7, 0, -6).sub(from), 36, 7, 0xfff0dc, 0.22, 1.5));
+    }
+    await r.breath();
     woven(r, [
-      ...along(r, -10, 0, 0, W, 6, 5, { act: 'walk', go: [-4, 4] }),
-      ...along(r, 11, 0, 4, E, 4, 5, { act: 'crowd', go: [-9, 9], off: 1.5 }),
+      ...along(r, -12, 0, 2, W, 3, 6, { act: 'walk', go: [-4, 4] }),
+      ...along(r, 11, 0, -4, E, 3, 2.4, { act: 'crowd', go: [-3, 3], off: 1.5 }),
       ...along(r, 10, 18, 2, E, 2, 3, { act: 'stand' }),
       ...byDoors(r),
     ]);
@@ -96,8 +207,11 @@ const rooms: Lives = {
     r.read('ro-set', r.p(3.4, 1, 9), { title: 'The Long Dance', sort: 'TWO LINES OF SIX', tone: 'use', text: 'Eleven of them. There is a place chalked in gilt at the bottom of the set, and nobody in it. They won’t go on while they are looked at.' }, 1.6);
     await r.breath();
     dance(r, r.marks('place'), won);
+    // Out there is the town, and it is evening in it.
+    fronts(r, [[-5, 1], [5.4, 3]].map(([x, n]) => { const w = onWall(r, x, 2, 20, S); return w && { ...w, wide: 4.4, n }; }));
+    if (!blind) r.m.group.add(falling('dust', r.p(-9, 0.5, -10), r.p(9, 12, 8), { color: 0xffd89c, thick: 0.5, size: 0.8 }).mesh);
     woven(r, [
-      ...along(r, 0, 2, -18, N, 5, 2.2, { act: 'dance', kind: 6, size: 0.9 }).map((f, i) => ({ ...f, kind: [6, 5, 3, 7, 1][i] })),
+      ...along(r, 0, 0.8, -18, N, 5, 2.2, { act: 'dance', kind: 6, size: 0.9 }).map((f, i) => ({ ...f, kind: [6, 5, 3, 7, 1][i] })),
       ...along(r, -17, 0, 6, W, 5, 4, { act: 'crowd', go: [-6, 6], off: 0.8 }),
       ...along(r, 17, 0, 4, E, 5, 4, { act: 'crowd', go: [-6, 6], off: -0.8 }),
       ...byDoors(r),
@@ -108,7 +222,7 @@ const rooms: Lives = {
   async before(r) {
     lay(r);
     bed(r);
-    r.read('ro-square', r.p(-6, 1.4, 4), { title: 'Selvage, Before', sort: 'THE SQUARE, IN THREAD', text: 'The same square. The pump is on the other side, and somebody has thought better of that since.' }, 2.4);
+    r.read('ro-square', r.p(-7.4, 1.6, 4.6), { title: 'Selvage, Before', sort: 'THE SQUARE, IN THREAD', text: 'The same square. The pump is on the other side, and somebody has thought better of that since.' }, 2.4);
     await person(r, 'threes', r.mark('stall'));
     await r.breath();
     // The town, up the steps of the picture: a row of fronts to every street, and the far side of the square.
@@ -146,7 +260,8 @@ const rooms: Lives = {
     lists(r, [...r.marks('cloth'), r.mark('list')]);
     for (const [i, q] of r.marks('cloth').entries()) r.read('ro-list-' + i, q.at.clone().setY(q.at.y + 2.6), { title: `Selvedge of the ${['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth'][i]}`, sort: 'ENDS LEFT OVER', text: i ? 'Sewn down the edge, in a hand nobody else has ever had. Whoever they were, they weren’t in the picture.' : 'Nobody was left over from the first. There wasn’t enough of it.' }, 1.4);
     await last.names(r);
-    woven(r, [...along(r, -10, 0, 8, S, 3, 3, { act: 'crowd', go: [-4, 4], off: 1 }), ...byDoors(r)]);
+    await r.breath();
+    audience(r, ROWS, r.marks('cloth'));
     late(r);
     await life(r);
   },
@@ -154,7 +269,9 @@ const rooms: Lives = {
     lay(r);
     bed(r);
     await last.office(r);
-    woven(r, [...along(r, 7.7, 0, -5, N, 1, 1, {}), ...byDoors(r)]);
+    // The morning, as far as his carpet.
+    if (!blind) for (const x of [-3, 2.4]) r.m.group.add(shaft(r.p(x, 8, 9.4), r.p(x - 2, 0, 1.6).sub(r.p(x, 8, 9.4)), 11, 3.4, 0xfff0c8, 0.2, 1.3));
+    woven(r, byDoors(r));
     await life(r);
   },
   async core(r) {
@@ -162,13 +279,18 @@ const rooms: Lives = {
     ratchet(r, r.mark('wheel'));
     firstCloth(r, r.mark('core'), r.mark('loom'));
     await last.core(r);
-    // The first people anybody wove were all children.
-    woven(r, [...along(r, -4, 0, -12, N, 5, 3, { act: 'crowd', go: [-4, 4], off: 1, kind: 2 }), ...along(r, -12, 0, 2, W, 3, 3, { act: 'crowd', go: [-4, 4], off: -1, kind: 2 }), ...byDoors(r)]);
+    if (r.has('ledge')) lookDown(r, r.mark('ledge').at, r.mark('core').at);
+    if (!blind) r.m.group.add(shaft(r.p(0.3, 27, -4), r.p(0, -1, 0).sub(r.p(0, 0, 0)), 27, 2.6, 0xfff2d8, 0.6, 1.9));
+    woven(r, byDoors(r));
     late(r);
     await life(r);
   },
   async stairs(r) {
     r.read('ro-stairs', r.p(0, 9.4, 11), { title: 'The Back Stairs', sort: 'A HUNDRED AND FOUR', text: 'Carpeted, for the quiet. It smells of soup, and the further up the more it smells of it.' }, 1.6);
+    if (!blind) {
+      r.m.group.add(steam(r.p(...SOUP), { high: 3.4, wide: 0.9, color: 0xfff4e4, n: 12, amount: 0.7 }).mesh);
+      r.m.group.add(falling('lint', r.p(-5, 0, -9), r.p(5, 70, 9), { color: 0xffdcb4, n: 160, size: 0.8 }).mesh);
+    }
     const folk: Folk[] = [];
     // They go up when you do.
     for (let y = 9; y < 76; y += 7.5)

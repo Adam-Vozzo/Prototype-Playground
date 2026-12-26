@@ -1,6 +1,6 @@
 /**
  * The Hanging Garden: the inside of a very large teapot, and somebody's teacups hung up in it one over another, planted. The pot is blue, painted in white by hand; the day
- * comes in where the lid is off, and through the spout; the lawn is what was spilt. The only red in it is poppies, from the door to the first cup, and some in the last.
+ * comes in where the lid is off, and through the spout; the lawn is what was spilt. The lawn is quiet, and the only red in it is poppies: about the foot of the first cup, and some in the last.
  */
 import { flat } from './air';
 import { drum, ramp, steps, type Look } from './cloth';
@@ -27,8 +27,10 @@ export function cup(i: number): [number, number, number, number] {
 /** Angles the two doors take up, for what is painted low. */
 const ways: [number, number][] = [[4.72, 5.1], [0.2, 0.62]];
 
-function painted(m: Mason, at: (a: number, y: number, off?: number) => P) {
-  const paint = (glow = 0.5): Coat => flat(WHITE, glow),
+function painted(m: Mason, on: (a: number, y: number, off?: number) => P) {
+  // The wall is flat between its corners, and there it stands a hand further in than the round it was drawn on.
+  const at = (a: number, y: number, off = 0) => on(a, y, off + 0.08),
+    paint = (glow = 0.5): Coat => flat(WHITE, glow),
     /** One stroke of a full brush: from a place to a place, thick in the middle. In metres about (a, y). */
     leaf = (a: number, y: number, x0: number, y0: number, x1: number, y1: number, w: number, tint = WHITE) => {
       const p = (x: number, h: number) => at(a - x / ((RX + RZ) / 2), y + h, 0.07),
@@ -60,8 +62,62 @@ function painted(m: Mason, at: (a: number, y: number, off?: number) => P) {
         [x, h] = [X, H];
       }
     };
-  for (const [a, y, R] of [[1.9, 8.6, 3], [2.75, 5.6, 2.1], [0.55, 9.4, 2.7], [-0.66, 6.4, 2.2], [4, 6.4, 2.6], [5, 11.4, 2.4], [1.2, 15.4, 1.8]]) aster(a, y, R);
-  for (const [a, y, way, high] of [[1.62, 1, 1, 7], [2.35, 1.4, -1, 10], [0.92, 1.2, -1, 11], [0.24, 5, 1, 8], [-0.3, 1, -1, 12], [4.36, 1, 1, 9], [3.46, 1, -1, 9.6], [5.5, 1.2, 1, 9]]) spray(a, y, way, high);
+  for (const [a, y, R] of [[1.9, 8.6, 3], [2.75, 5.6, 2.1], [0.55, 9.4, 2.7], [-0.66, 6.4, 2.2], [4, 6.4, 2.6], [5, 9.6, 2.2]]) aster(a, y, R);
+  for (const [a, y, way, high] of [[1.62, 1, 1, 7], [2.35, 1.4, -1, 10], [0.92, 1.2, -1, 8.4], [0.24, 1, 1, 5], [-0.3, 1, -1, 9], [4.36, 1, 1, 9], [3.46, 1, -1, 9.6], [5.5, 1.2, 1, 9]]) spray(a, y, way, high);
+  // And one that whoever had the brush was proud of: it flies round half the pot, and its tail goes round the rest.
+  {
+    const [A, Y] = [1.42, 15.6],
+      p = (x: number, y: number, off: number) => at(A - x / ((RX + RZ) / 2), Y + y, off),
+      /** All along a line, as wide as `w` says. */
+      stroke = (pts: [number, number][], w: (t: number) => number, tint: number, off = 0.07, n = 12) => {
+        const line = c.spline(pts.map(([x, y]): P => [x, y, 0]), n),
+          rim = line.map((v, i): [number, number, number, number] => {
+            const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]],
+              l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+              h = w(i / (line.length - 1)) / 2;
+            return [v[0], v[1], (-(b[1] - a[1]) / l) * h, ((b[0] - a[0]) / l) * h];
+          });
+        for (let i = 1; i < rim.length; i++) {
+          const [[x, y, nx, ny], [X, Z, NX, NZ]] = [rim[i - 1], rim[i]];
+          m.quad(p(x - nx, y - ny, off), p(X - NX, Z - NZ, off), p(X + NX, Z + NZ, off), p(x + nx, y + ny, off), flat(tint, 0.62));
+        }
+      },
+      plume = (w: number) => (t: number) => w * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.88)) ** 0.7,
+      PALE = 0xa4ccf8,
+      DEEP = 0x2c5cb8,
+      GOLD = 0xffd070;
+    // The tail first, as all the rest lies over it.
+    for (const [i, [up, long, wave]] of ([[2.6, 24, 1.5], [1.3, 30, 1.9], [0, 35, 1.7], [-1.5, 28, 1.6], [-2.9, 22, 1.2]] as const).entries()) {
+      const y = (t: number) => -0.4 + up * Math.min(1, t * 2.4) + Math.sin(t * 6.6 + i * 0.5) * wave * t,
+        pt = (t: number): [number, number] => [2 + long * t, y(t)];
+      stroke(steps(0, 1, 9).map(pt), (t) => 0.62 - t * 0.34, WHITE, 0.07 + i * 0.048, 26);
+      const [ex, ey] = pt(1);
+      stroke([[ex - 0.7, ey], [ex + 0.6, ey], [ex + 2.1, ey]], plume(1.9), WHITE, 0.086 + i * 0.048, 8);
+      stroke([[ex - 0.1, ey], [ex + 0.6, ey], [ex + 1.5, ey]], plume(1.1), DEEP, 0.102 + i * 0.048, 6);
+      stroke([[ex + 0.2, ey], [ex + 0.6, ey], [ex + 1.1, ey]], plume(0.5), GOLD, 0.118 + i * 0.048, 5);
+      // Barbs, thrown back.
+      for (let j = 2; j < 9; j++) {
+        const [x, h] = pt(j / 9.4);
+        for (const s of [-1, 1]) stroke([[x, h], [x + 0.6, h + s * 0.44], [x + 1.4, h + s * 0.62]], plume(0.3), s > 0 ? WHITE : PALE, 0.074 + i * 0.048 + j * 0.0005 + (s > 0 ? 0.002 : 0), 4);
+      }
+    }
+    // The far wing up and the near one down and back: long feathers, and short ones over their roots.
+    for (const [sx, sy, from, to, n, long] of [[0.2, 0.7, 128, 42, 9, 4.7], [0.8, -0.3, -122, -30, 9, 4.6]] as const)
+      for (const [k, tint, off, w] of [[1, WHITE, 0.31, 0.86], [0.56, PALE, 0.34, 0.62]] as const)
+        for (let i = 0; i < n; i++) {
+          const t = i / (n - 1),
+            a = (c.mix(from, to, t) * Math.PI) / 180,
+            l = long * k * (0.72 + 0.4 * Math.sin(Math.PI * (0.25 + t * 0.6))),
+            bend = sy > 0 ? 0.24 : -0.24;
+          stroke([[sx + t * 1.6, sy], [sx + t * 1.6 + Math.cos(a) * l * 0.55, sy + Math.sin(a) * l * 0.55], [sx + t * 1.6 + Math.cos(a - bend) * l, sy + Math.sin(a - bend) * l]], plume(w), tint, off + i * 0.001, 6);
+        }
+    // Body, neck and head in one go of the brush.
+    stroke([[3.4, -0.5], [1.4, -0.1], [-0.8, 0.4], [-2.6, 1.3], [-3.7, 2.7], [-4.9, 3.2], [-5.6, 3]], (t) => 0.5 + 1.75 * Math.sin(Math.PI * Math.min(1, t * 1.55)) ** 1.2 * (t < 0.65 ? 1 : 0) + (t > 0.7 ? 0.3 * Math.sin((t - 0.7) * 10.4) : 0), WHITE, 0.37, 22);
+    stroke([[-5.4, 3.08], [-6.1, 3], [-6.9, 2.6]], (t) => 0.44 - t * 0.4, GOLD, 0.39, 5);
+    stroke([[-5.2, 3.24], [-5, 3.24], [-4.8, 3.24]], plume(0.26), DEEP, 0.4, 5);
+    for (const [x, y] of [[-3, 5], [-2.2, 4.4], [-1.9, 3.6]]) stroke([[-4.8, 3.5], [(x - 4.8) / 2, y - 0.1], [x, y]], plume(0.34), GOLD, 0.35, 6);
+    for (let i = 0; i < 7; i++) stroke([[-2 + i * 0.7, 1.2 - i * 0.24], [-1.7 + i * 0.7, 0.8 - i * 0.24], [-1.3 + i * 0.7, 0.7 - i * 0.24]], plume(0.2), DEEP, 0.4, 4);
+  }
   // A border at the shoulder and one at the foot, scallop by scallop.
   for (const [y, n, h] of [[21, 44, 0.9], [0.4, 76, 0.42]] as const)
     for (let i = 0; i < n; i++) {
@@ -77,7 +133,24 @@ function painted(m: Mason, at: (a: number, y: number, off?: number) => P) {
 function poppy(m: Mason, x: number, y: number, z: number, h: number, turn: number) {
   const [X, Z] = [x + Math.sin(turn) * 0.12, z + Math.cos(turn) * 0.12];
   m.bar([x, y, z], [X, y + h, Z], 0.025, flat(0x5c9c48, 0.3), 3);
-  c.turned(m, X, y + h - 0.05, Z, [[0, 0.05], [0.09, 0.24], [0.26, 0.31]], 6, { ...flat(POPPY, 0.6), double: true }, { caps: false, turn });
+  // Five petals, every other one behind: dark where they come out, folded down the middle, and lighter at a rim that isn't even. And the black heart they keep.
+  for (let i = 0; i < 5; i++) {
+    const a = turn + i * 1.257,
+      R = (i % 2 ? 0.86 : 1) * (0.33 + ((i * 3) % 4) * 0.012),
+      at = (d: number, q: number, up: number): P => [X + Math.cos(a + d) * q, y + h - 0.05 + up, Z - Math.sin(a + d) * q],
+      side = i % 2 ? 0.74 : 1,
+      tone = (v: number, s: number) => c.shade(blend(0x74102c, POPPY, v), side * s);
+    for (const s of [-1, 1]) {
+      const low: P[] = [at(0, 0.05, 0), at(s * 0.5, 0.05, 0), at(s * 0.78, R * 0.76, 0.1), at(0, R * 0.68, 0.075)],
+        high: P[] = [at(0, R * 0.68, 0.075), at(s * 0.78, R * 0.76, 0.1), at(s * 0.56, R, 0.29 - (i % 3) * 0.02), at(0, R * 0.92, 0.23)],
+        v = s > 0 ? 1.08 : 0.8;
+      for (const [q, tints] of [[low, [0, 0, 0.62, 0.5]], [high, [0.5, 0.62, 1, 0.9]]] as const) {
+        const o = s > 0 ? [0, 1, 2, 3] : [1, 0, 3, 2];
+        m.quad(...(o.map((n) => q[n]) as [P, P, P, P]), { tex: 'plain', solid: false, cell: 99, double: true }, undefined, { tint: o.map((n) => tone(tints[n], v)), glow: o.map((n) => 0.3 + tints[n] * 0.3) });
+      }
+    }
+  }
+  c.turned(m, X, y + h - 0.02, Z, [[0, 0.09], [0.1, 0.1], [0.16, 0.04]], 6, flat(0x2c1028, 0.3), { caps: 'top', turn });
 }
 
 /** 28 x 32 x 32. In at the south, y 0; the drop to the stair at the east, y 0. Eleven cups up. */
@@ -87,13 +160,13 @@ export function garden(m: Mason, r: ShapeKit) {
     hid: Coat = { ...flat(0x2c4c8c, 0.4), solid: 'stone' };
   for (const s of ['n', 'e', 's', 'w'] as const) r.wall(s, hid, { reveal: { ...china, solid: 'stone' } });
   r.ceiling({ ...flat(0xfff4dc, 1.2), solid: 'stone' });
-  r.floor({ tex: 'roving', tint: 0xb4e464, solid: 'cloth', cell: 2, glow: 0.46 });
+  r.floor({ tex: 'roving', tint: 0xb0d4a0, solid: 'cloth', cell: 2, glow: 0.42 });
   const look = (a: number, y: number): Look => {
       // Where the day from the spout falls it is paler.
       const sun = Math.max(0, Math.cos(a - (SPOUT[0] - Math.PI))) ** 3 * Math.max(0, 1 - Math.abs(y - 7) / 9);
       return [blend(glaze(y), 0xc8e4f4, sun * 0.4), 0.3 + (y / 30) ** 2 * 0.7 + sun * 0.2];
     },
-    at = drum(m, r, { rx: RX, rz: RZ, belly, ys: [0, 2, 5, 8.5, 12, 15, 18, 21, 24, 27, LIP], n: 32, look, jamb: china, coat: { tex: 'plain' } });
+    at = drum(m, r, { rx: RX, rz: RZ, belly, ys: [0, 2, 5, 8.5, 12, 15, 18, 21, 24, 27, LIP], n: 32, look, jamb: { ...china, tint: 0x4c88d8 }, frame: china, splay: 1, coat: { tex: 'plain' } });
   painted(m, at);
   // The lip, gilt, and the lid, which somebody has pushed aside to let the day in, and never put back.
   c.tube(m, Array.from({ length: 41 }, (_, i) => at((i / 40) * Math.PI * 2, LIP - 0.2, 0.1)), 0.42, { tex: 'plain', tint: 0xffd070, solid: false, cell: 99, glow: 0.5 }, { n: 6, caps: false });
@@ -126,11 +199,14 @@ export function garden(m: Mason, r: ShapeKit) {
   for (let i = 0; i < 64; i++) {
     const [x, , z] = at(rnd() * Math.PI * 2, 0, 0.5 + rnd() ** 2 * 6);
     if ((Math.abs(x - 2.3) < 2.6 && z > 6) || (x > 7 && Math.abs(z + 5.7) < 2.6)) continue;
-    m.card(x, -0.02, z, 1 + rnd() * 0.7, 0.8 + rnd() * 0.7, rnd() * 3, { tex: i % 3 ? 'tuft' : 'meadowstalk', tint: i % 3 ? 0xa8e068 : 0xf4ffd8, cell: 99, sway: true, glow: 0.24 });
+    m.card(x, -0.02, z, 1 + rnd() * 0.7, 0.8 + rnd() * 0.7, rnd() * 3, { tex: i % 3 ? 'tuft' : 'meadowstalk', tint: i % 3 ? 0x98c090 : 0xe8f4e4, cell: 99, sway: true, glow: 0.2 });
   }
-  for (let i = 0; i < 26; i++) {
-    const t = i / 26;
-    poppy(m, 2.4 + (i % 2 ? 1 : -1) * (1.5 + rnd() * 1.6) + t * 1.4, 0, 13 - t * 9.5 + rnd(), 0.45 + rnd() * 0.45, rnd() * 6);
+  // All of them stand about the first cup, thickest at its foot: from the door that is the one red thing, and one goes there.
+  const [fx, , fz] = cup(0);
+  for (let i = 0; i < 17; i++) {
+    const a = i * 2.4 + rnd() * 0.5,
+      q = 0.9 + (i / 17) * 1.7;
+    poppy(m, fx + Math.sin(a) * q, 0, fz + Math.cos(a) * q, 0.4 + rnd() * 0.4, rnd() * 6);
   }
   const top = cup(10);
   for (const [dx, dz] of [[0.6, 0.3], [-0.7, -0.4], [0.1, -0.9]]) poppy(m, top[0] + dx, top[1] + 0.4, top[2] + dz, 1.5, dx * 9);

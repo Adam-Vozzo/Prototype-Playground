@@ -116,6 +116,29 @@ export function shapes(m: Mason, r: Kit, side: Side, glow = 1, from = 0.03) {
       }),
   };
 }
+/**
+ * The same shape as `band`, but standing `deep` out of the wall, with an underside, sides and a top: for what is near enough to walk up to. It wants
+ * something under its feet, and has no doorways in it.
+ */
+export function relief(m: Mason, r: Kit, side: Side, at: [x: number, lo: number, hi: number][], deep: number, tint: (x: number, y: number) => number, o: { dark?: number; rows?: number } = {}) {
+  along(m, r, side, (half) => {
+    const X = (x: number) => Math.max(-half, Math.min(half, x)),
+      put = (a: P, b: P, c: P, d: P, k: number, u: number, y: number) => m.quad(a, b, c, d, { ...flat(blend(tint(u, y), o.dark ?? 0x4a5058, k), 1), double: true });
+    for (let i = 1; i < at.length; i++) {
+      const [[x0, p, q], [x1, s, t]] = [at[i - 1], at[i]],
+        [a, b] = [X(x0), X(x1)],
+        n = Math.max(1, Math.round((Math.max(q, t) - Math.min(p, s)) / (o.rows ?? 4)));
+      // Its underside, or the side of a pier; not the foot, which stands on something.
+      if (at.length === 2 || p !== s || p !== at[0][1]) put([a, p, 0.02], [b, s, 0.02], [b, s, deep], [a, p, deep], a === b ? 0.42 : 0.3, a, (p + s) / 2);
+      if (b - a < 1e-4) continue;
+      for (let k = 0; k < n; k++) {
+        const [u, v] = [k / n, (k + 1) / n];
+        put([a, p + (q - p) * u, deep], [b, s + (t - s) * u, deep], [b, s + (t - s) * v, deep], [a, p + (q - p) * v, deep], 0, (a + b) / 2, (p + s) / 2 + ((q + t - p - s) / 2) * ((u + v) / 2));
+      }
+      put([a, q, deep], [b, t, deep], [b, t, 0.02], [a, q, 0.02], 0.12, a, q);
+    }
+  });
+}
 /** An arcade on the wall: piers `thick` wide, their middles at `at`, round arches between them, brick over them up to `top`. */
 export const arcade = (at: number[], thick: number, foot: number, spring: number, top: number): [number, number, number][] => {
   const out: [number, number, number][] = [];

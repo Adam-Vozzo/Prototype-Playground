@@ -12,16 +12,18 @@ through.js `rooms=selvage&knows=running+catch&events=arrived` (last session):
 - The town's idea: leaning, mended cottages on a ship, and a red line of flags strung from the gate to Oakum's kettle (`LINE` in `areas/selvage/streets.ts`). Red is only for that. Every wire ends on something; keep it so.
 - Things people handle there are 0.8 of what the calls say (`HAND` in `areas/selvage/kit.ts`). Houses and doors aren't.
 - Oakum's red sail has to stay higher than 3.2 m over the street, or the walker takes it for a step.
-- undercroft (27 Dec, shape made anew): every door to every other. Blue is the winch's line and nothing else, on both sides of the hatch. What is left to do there is in `docs/underloom/score/selvage.md`.
-- berth and cellar: all walk. mooring: se-mooring > ha-moor walks (32 s), ha-moor > se-mooring by jumping off the east side (`ways/selvage.js`, 10 s); the way down by the rings and nests is still not found by the walker.
-- Not run: `ladder` alone (the ladder climb in `ways/selvage.js` is untested this session), `running` alone, `checks/selvage.js`.
+- undercroft (27 Dec, three rafts): every door to every other, and the rope from the hatch to the eye and into the net with the real hero. Blue is the winch's line and nothing else, on both sides of the hatch. What is left to do there is in `docs/underloom/score/selvage.md`.
+- berth and cellar (27 Dec, both made anew): all walk. The shuttle comes and carries one to the Fringe: `checks/selvage.js part=shuttle`, from any room. It used to fail from the town. A player could always ride it: the Berth is made anew when nobody has it in sight, and when the Treadler lifts her foot one is a long way off. Only the check raised the flag right beside a Berth that was standing. It now begins at her foot and walks in through the town. The shape of the Berth asks for `#treadler` as well (the signal, the dead lamp).
+- mooring (27 Dec, made anew: buttons on two staves): se-mooring > ha-moor walks in 31 s with `catch` alone, with `ladder` alone and with both; down by jumping off the east side into the washing, 11 s; to the hole 4 s. The decks are round: `ways/selvage.js` starts each lift at (7.2, y, 4.2), and from the door goes over the planks. The way down by the rings and small buttons is still not found by the walker.
+- No room of the region calls `shuttleStop`, and neither does any of the five the shuttle goes to: one rides out and there is no post to ring for it to come back.
+- Not run: `running` alone in the town.
 - Habits (seen working, hits applied by script): knocking the west stave at the foot of the mooring drops a button from the top; knocking the port in the undercroft gets food; the berth queue comes out when you stand still. The blind on the town wall was already in; not re-tested.
 - Madder stands clear of the crate and talks (pictured and tried, with `#dyer`). The extra hat over Farthing is removed.
 - `room.mjs selvage` "wrong: no texture called sv-*" is false: the textures are made in `areas/selvage/paint.ts`, which the tool does not load.
-- `room.mjs` "look at": town takes about 1.75 s to make (aim 1.5), nearly all of it light; open ground gaps and see-through-ground notes in town, undercroft, berth, mooring, unexamined.
+- `room.mjs` "look at": town takes 1.1 to 1.6 s to make (it was 2.6). What cost was not the lamps but the rays each corner sends out, half a million of them; `game/feeler.ts` casts them now; open ground gaps and see-through-ground notes in town, undercroft, berth, mooring, unexamined.
 
 ## What I was in the middle of
-Next, in the order of `docs/underloom/score/selvage.md`: berth, cellar, mooring, then the dull place under the town's west jetties (-11, 0, 10); and repeat with `knows=running+ladder`.
+Next, in the order of `docs/underloom/score/selvage.md`: the dull place under the town's west jetties (-11, 0, 10), then the Berth's bare floor.
 
 ## How to work on it
     node tools/underloom/room.mjs selvage --brief
@@ -29,6 +31,8 @@ Next, in the order of `docs/underloom/score/selvage.md`: berth, cellar, mooring,
     node tools/underloom/shot.mjs --room selvage.town --script tools/underloom/checks/selvage.js --query "part=arrive,pump"
 
 ## Learnt the hard way
+- Lamps beside one another: one throws the light, the others get `lone: false` and only glow. Wire, brackets and cord take `drawn()` in `kit.ts`: their light is painted on.
+- The berth from afar (`world/vistas/stand.ts`) is still the old one; `far.mjs selvage.berth` makes it again.
 - Town room space = old area space; its world origin is 0, -14, -4.
 - `sway` moves a point by its v squared. A quad with `sway` and no uv of its own gets metres for v and flies about the whole room: this happened to every line of washing in the undercroft and at the mooring.
 - People load late and only when the story says (Madder needs `#dyer`): wait in real time for them in scripts.

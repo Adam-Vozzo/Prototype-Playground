@@ -4,6 +4,7 @@ import { known as inBook, recipe, sheet } from '../../../look/paint';
 import type { Coat, P } from '../../kits/line';
 import { beam, tau, tube } from '../../kits/line';
 import type { Mark, P3, Room } from '../../types';
+import { NIPS, onBelt } from './presser';
 import { woven, type Crowd } from './woven';
 
 /** A mark in the room's own numbers. */
@@ -18,30 +19,49 @@ const picture = (r: Room, name: string, w: number, h: number, u: [number, number
 
 /* ---------- the press ---------- */
 
-const STROKE = 4.4,
+const STROKE = 3.3,
   /** Up, a shiver, down, held, up again: seconds from the start of a stroke. */
-  UP = 2.6,
+  UP = 1.25,
   SHIVER = 0.55,
   DROP = 0.3,
-  HELD = 0.45;
+  HELD = 0.62;
 /**
- * A roller as thick as a barrel, on a yoke, that comes down on the cloth and lifts. One can always see it think. Its foot stays high enough to lie down under,
- * which is a way through as well.
+ * A roller as thick as a barrel, on a yoke, that comes down on the cloth and lifts. One can always see it think: the cloth where it is going to land is scorched, between
+ * two bars, and that begins to glow; then it shivers and blows steam at both ends; then it comes. Its foot stays high enough to lie down under, which is a way through as well.
  */
-export function press(r: Room, at: Mark, turn: number) {
+export function press(r: Room, at: Mark, turn: number, nip: number) {
   const { game: g, m } = r,
     R = 0.85,
     LOW = 0.62,
     HIGH = 3.3,
     [x, y, z] = local(r, at),
     part = m.part(() => {
-      tube(m, [[-3.3, R, 0], [3.3, R, 0]], R, { tex: 'velvet', tint: 0xb06a5c, solid: 'cloth', cell: 2 }, { n: 14 });
+      tube(m, [[-3.3, R, 0], [3.3, R, 0]], R, { tex: 'plateiron', tint: 0xf08850, solid: 'metal', cell: 3 }, { n: 16 });
+      for (const e of [-2.2, 0, 2.2]) tube(m, [[e - 0.06, R, 0], [e + 0.06, R, 0]], R + 0.03, { tex: 'plain', tint: 0xffd8a0, solid: false, cell: 99 }, { n: 16, caps: false });
       for (const s of [-1, 1]) {
-        tube(m, [[s * 3.3, R, 0], [s * 3.62, R, 0]], R * 1.12, { tex: 'reediron', tint: 0xcdbfae, solid: 'metal', cell: 2 }, { n: 14 });
-        m.box(s * 3.72, R, 0, 0.24, 6.5, 0.4, { tex: 'reediron', tint: 0xa89c8e, solid: 'metal', cell: 3 });
+        tube(m, [[s * 3.3, R, 0], [s * 3.62, R, 0]], R * 1.12, { tex: 'plateiron', tint: 0x7c4030, solid: 'metal', cell: 2 }, { n: 16 });
+        m.box(s * 3.72, R, 0, 0.24, 6.5, 0.4, { tex: 'plateiron', tint: 0x9c5038, solid: 'metal', cell: 3 });
       }
-    }, true);
+    }, true),
+    { belt, t: mid } = NIPS[nip],
+    // As long as it is dangerous, along the cloth.
+    half = (R + 0.4) / Math.abs(onBelt(belt, 1, 0)[2] - onBelt(belt, 0, 0)[2]),
+    scorch = m.part(() => {
+      const strip = (a: number, b: number, up: number, tint: number, glow: number) => {
+        const q: P[] = [onBelt(belt, a, -3.1, up), onBelt(belt, a, 3.1, up), onBelt(belt, b, 3.1, up), onBelt(belt, b, -3.1, up)];
+        m.quad(q[0], q[1], q[2], q[3], loose('plain', tint, { glow, double: true }));
+      };
+      strip(mid - half, mid + half, 0.03, 0xff6418, 0.03);
+      // And upright at both ends of it, where one sees it from down the cloth: two irons on the frame, that go from black to yellow.
+      for (const s of [-1, 1]) {
+        const [px, py, pz] = onBelt(belt, mid, s * 3.36);
+        m.box(px, py - 0.2, pz, 0.22, 2.7, 0.5, loose('plain', 0xff8420, { glow: 0.03 }));
+        for (const e of [0.35, 1.2, 2.05]) m.box(px, py + e, pz, 0.3, 0.12, 0.6, loose('plain', 0xffd890, { glow: 0.03 }));
+      }
+      for (const s of [-1, 1]) for (const [d, tint] of [[0, 0xffc860], [0.22, 0x5c2414], [0.44, 0xffc860]]) strip(mid + s * half * (1 - d), mid + s * half * (1 - d - 0.16), 0.045, tint, 0.03);
+    });
   m.place(part, x, y, z);
+  m.place(scorch, 0, 0, 0);
   const base = part.node.position.y;
   let t = turn * STROKE,
     hit = false;
@@ -59,17 +79,27 @@ export function press(r: Room, at: Mark, turn: number) {
       h = LOW + (HIGH - LOW) * u * u * (3 - 2 * u);
     }
     part.node.position.y = base + h;
+    // It heats for more than a second and a half before it comes, and cools while it goes up.
+    const down = UP + SHIVER + DROP,
+      heat = t < down ? Math.max(0, Math.min(1, (t - UP + 0.8) / 1.2)) : Math.max(0, 1 - (t - down) / 1.1);
+    part.node.userData.heat = heat;
+    scorch.skin.uniforms.uLift.value = 0.16 + 2.6 * heat * heat;
+    part.skin.uniforms.uLift.value = 0.5 + 1.2 * heat * heat;
     const passed = (q: number) => was < q && t >= q;
-    if (passed(UP)) g.sound.play('chain', at.at, { gain: 0.35, pitch: 0.8 });
+    if (passed(UP)) {
+      g.sound.play('chain', at.at, { gain: 0.35, pitch: 0.8 });
+      for (const s of [-1, 1]) g.fx.burst('steam', r.p(x + s * 3.4, y + HIGH + 0.4, z), { count: 5, size: 0.9 });
+    }
     if (passed(UP + SHIVER)) hit = false;
     if (passed(UP + SHIVER + DROP)) {
       g.sound.play('steam', at.at, { gain: 0.8 });
       g.sound.play('land-hard', at.at, { gain: 0.6, pitch: 0.7 });
       g.shake(0.12, at.at);
       for (const s of [-1, 1]) g.fx.burst('dust', r.p(x + s * 2, y + 0.4, z), { count: 7, speed: 2.2, color: 0xf6ead8 });
+      for (const s of [-1, 1]) g.fx.burst('steam', r.p(x + s * 3.2, y + 0.5, z), { count: 6, size: 1.3 });
     }
-    // Whoever stands under it is flattened, a little, and put out on the side they were nearer.
-    if (hit || t < UP + SHIVER || t > UP + SHIVER + DROP + 0.08) return;
+    // Whoever stands under it is flattened, a little, and put out on the side they were nearer; and it is an iron, so running into it while it is down is no better.
+    if (hit || t < UP + SHIVER || t > UP + SHIVER + DROP + HELD) return;
     const p = g.player.pos,
       dx = p.x - at.at.x,
       dz = p.z - at.at.z,
@@ -294,12 +324,15 @@ export function firstCloth(r: Room, at: Mark, up: Mark) {
   r.m.place(thread, x, y + S * 0.7, z);
   cloth.skin.uniforms.uLift.value = 1.05;
   r.m.lamp(x, y + 1.6, z + 2.2, 0xffe2b0, 8, 0.8);
+  // Its face to the way one comes down, and to the door up there.
+  const face = -1;
+  thread.node.rotation.y = face;
   let t = 0,
     gone = r.flag('#row') ? 1 : 0;
   r.every((dt) => {
     t += dt;
     // One corner is held, so it hangs from that one, and turns.
-    cloth.node.rotation.set(0, Math.sin(t * 0.31) * 0.28, Math.sin(t * 0.9) * 0.03);
+    cloth.node.rotation.set(0, face + Math.sin(t * 0.31) * 0.2, Math.sin(t * 0.9) * 0.03);
     if (r.flag('#row') && gone < 1) gone = Math.min(1, gone + dt * 0.4);
     thread.node.visible = gone < 1;
     thread.node.position.y = r.p(0, y + S * 0.7 + gone * gone * 30, 0).y;
