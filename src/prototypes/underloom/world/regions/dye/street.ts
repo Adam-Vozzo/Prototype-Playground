@@ -1,58 +1,7 @@
 /** Where the colours go when they are done with, and the street they went through. The street is built whole; before #dyer it is under water. */
 import type { Shape } from '../../types';
-import { sluiceWork } from './work';
 import { streetDress } from './dress';
-import { boards, brick, d, deco, drained, dry, eye, flight, floor, glow, piers, portal, roof, shade, shelf, shell, slab, tap, type Coat, type Mason, type P } from './cellar';
-
-/* ---------- Sluice Head ---------- */
-const sluicehead: Shape = (m, r) => {
-  const quay = 7,
-    level = 6.4;
-  shell(m, r, { spring: 21 });
-  roof(m, r, 21, { holes: [[9, 14, -7, -2]] });
-  eye(m, r, [9, 14, -7, -2], { down: 15 });
-  piers(m, r, 21, (x) => (x > 2 ? quay : 0), { stain: 'blue', high: 1.6 });
-  // The quay, and the ramp that goes on down where the water begins. Its handrail doesn't stop either.
-  m.box(13.75, 0, 0, 19.5, quay, 31, brick, 'be', { ...floor });
-  m.quad([4, 0, 5], [4, 0, -5], [4, quay, -5], [4, quay, 5], brick);
-  const ramp = (z: number, w: number) => {
-    m.quad([-17, 0.02, z + w / 2], [4, quay, z + w / 2], [4, quay, z - w / 2], [-17, 0.02, z - w / 2], { ...floor, tint: 0x857c78 });
-    for (const s of [-1, 1]) m.quad(...((s > 0 ? [[-17, 0, z + w / 2], [4, 0, z + w / 2], [4, quay, z + w / 2], [-17, 0.02, z + w / 2]] : [[4, 0, z - w / 2], [-17, 0, z - w / 2], [-17, 0.02, z - w / 2], [4, quay, z - w / 2]]) as [P, P, P, P]), brick);
-  };
-  ramp(4.4, 6);
-  for (let x = -16; x <= 4; x += 2.5) m.bar([x, ((x + 17) / 21) * quay, 7.2], [x, ((x + 17) / 21) * quay + 1, 7.2], 0.05, deco({ tex: 'iron', tint: 0x8a7a5a }), 5);
-  m.bar([-17, 1, 7.2], [4.4, quay + 1.1, 7.2], 0.07, { tex: 'iron', tint: 0xa08a5c, solid: 'metal', cell: 4 }, 6);
-  // Red, blue, yellow, side by side, and they keep apart all the way out.
-  for (const [dye, a, e] of [['red', -15.4, -5.2], ['blue', -5.2, 5.6], ['yellow', 5.6, 15.4]] as const) {
-    r.water(-9.7, level, (a + e) / 2, 27.4, e - a, level, shade(d.dyes[dye].liquid, 0.62), { murk: 0.7, foam: true, flow: [-1.1, 0], dye, mirror: d.dyes[dye].glow });
-    glow(m, r, [-23, 3, a, e], level, dye, 0.45);
-  }
-  // The three mouths in the north wall, and the wheel they used to turn.
-  d.wheel(m, 0.6, level + 1.6, 9.6, 10, { yaw: 0, wide: 2.4 });
-  r.mark('wheel', 0.6, level + 1.6, 9.6);
-  d.sluice(m, 15, quay, -14.6, 3, 3.2, { open: drained(r) ? 1 : 0.1 });
-  // Two ways in from above.
-  shelf(m, [21.8, 14, 11.8], [21.8, 14, 6.8], 3.2, { hold: 'r', rail: 'l' });
-  flight(m, [21.8, quay, -5.4], [21.8, 14, 6.8], 3.2, { rail: 'r', foot: quay });
-  shelf(m, [-17, 18, -13.8], [-11, 18, -13.8], 3.2, { hold: 'l', rail: 'r' });
-  flight(m, [9.4, quay, -13.8], [-11, 18, -13.8], 3.2, { rail: 'l' });
-  portal(m, r, 'dy-17');
-  portal(m, r, 'dy-19');
-  portal(m, r, 'dy-sluice', { lamp: 12 });
-  tap(m, r, 23.3, quay, 13, -Math.PI / 2);
-  m.lamp(-20, 3, 0.3, 0xffc27a, 10, 1.4);
-  r.mark('lint', -20, 0.1, 12.6);
-  r.mark('red', 13, quay + 0.02, 5.6);
-  r.mark('yellow', 8, quay + 0.02, -4);
-  r.mark('blue', 17, quay + 0.02, -5);
-  r.mark('embers', 13.6, quay + 5, 6);
-  r.mark('wire', 17.4, quay + 2.1, -5.4);
-  d.light(m, r, 13, 13, 6, { drop: 2, reach: 16, power: 2 });
-  for (const [x, z] of [[8, 9], [18, -10]] as const) r.mark('den', x, quay, z);
-  r.mark('eel', -10, 2, -8);
-  for (const [x, z] of [[10, 0], [16, 8]] as const) r.mark('haunt', x, quay, z);
-  sluiceWork(m, r, quay);
-};
+import { boards, brick, d, deco, drained, dry, eye, flight, floor, glow, portal, roof, shelf, shell, slab, tap, type Coat, type Mason, type P } from './cellar';
 
 /* ---------- Tidemark Street ---------- */
 /** Height of the paving along the street: up from the sluice to the good end. */
@@ -184,4 +133,4 @@ const tidemark: Shape = (m, r) => {
   for (const [x, z] of [[-2, 16], [2, 0], [0, -20]] as const) r.mark('haunt', x, paving(z), z);
 };
 
-export default { sluicehead, tidemark };
+export default { tidemark };

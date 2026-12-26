@@ -11,7 +11,7 @@
  *   shelf      a walkway with a thick edge, on corbels or on a wall of its own; `flight` the same with steps
  */
 import type { Coat, Kit, Mason, P } from '../../kits/line';
-import { beam, chance, deco, dist, mix, mixP, shade, tau, tube, turned } from '../../kits/line';
+import { beam, chance, deco, dist, drape, mix, mixP, shade, tau, tube, turned } from '../../kits/line';
 import * as c from '../../kits/common';
 import * as b from '../../kits/bearers';
 import * as d from '../../kits/dye';
@@ -19,7 +19,7 @@ import type { Dye } from '../../kits/dye';
 
 export { b, c, d };
 export type { Coat, Dye, Kit, Mason, P };
-export { beam, chance, deco, dist, mix, mixP, shade, tau, tube, turned };
+export { beam, chance, deco, dist, drape, mix, mixP, shade, tau, tube, turned };
 
 /** Master Murrey has opened the drains: every vat stands six metres lower. */
 export const drained = (r: Kit) => r.flag('#dyer');

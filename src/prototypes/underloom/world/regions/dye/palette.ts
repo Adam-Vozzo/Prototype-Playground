@@ -4,6 +4,24 @@ import { SUN } from '../../../look/sun';
 const air = { sunDir: SUN, sun: 0xf6d9b0, accent: 0xb23a2c };
 /** Beside the shared `dye`, `dye.red`, `dye.blue`, `dye.yellow` and `dye.yard`: the works once the vats are down, and the rooms somebody lives in. */
 const palettes: Record<string, Palette> = {
+  /** Steam over wet stone, by the light of one thing that is red. Nothing in it has a colour of its own; shade is slate, never brown. */
+  dyeSluice: {
+    ...air,
+    fog: 0xaab4ae,
+    fogNear: 20,
+    fogFar: 230,
+    skyTop: 0x8c9998,
+    skyLow: 0xc6ccc2,
+    cloud: 0xd0d4ca,
+    far: 0xaab4ae,
+    sun: 0xf0e8d6,
+    sunPower: 1.4,
+    ambient: 0xb0bcb8,
+    ground: 0x7c888a,
+    shadow: 0x262e34,
+    grade: 0.32,
+    faded: 0.05,
+  },
   /** The vats are down six metres and somebody has opened everything that opens: brick, tidemarks, late light. */
   dyeDrained: {
     ...air,
