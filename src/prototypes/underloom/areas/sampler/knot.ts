@@ -21,10 +21,41 @@ export function knot(y: Yard) {
   seam(m, [-17.4, 0, -45.7], [-12.6, f, -36], 3);
   y.spawns.knot = { pos: v3(0, f + 0.1, -23.4), yaw: Math.PI };
 
-  tied(y);
+  // The knot itself, tied in something let down from a long way up.
+  const K = { x: 17.6, y: 15.5, z: -22.6 };
+  const tie = Array.from({ length: 27 }, (_, i) => {
+    const t = (i / 26) * Math.PI * 1.86 + 0.24;
+    const q = 2.5 + 1.25 * Math.cos(1.5 * t * 2);
+    return [K.x + Math.sin(t * 2) * q, K.y + Math.cos(t * 2) * q, K.z + Math.sin(1.5 * t * 2) * 1.05] as [number, number, number];
+  });
+  const first = tie[0],
+    last = tie[tie.length - 1];
+  thread(m, curve([[K.x + 0.4, 95, K.z], [K.x + 0.4, 40, K.z], [K.x + 0.5, 24, K.z + 0.4], [first[0] + 0.6, first[1] + 2.4, first[2] + 0.3], ...tie, [last[0] - 0.6, last[1] - 2.6, last[2]], [K.x - 0.4, 6.4, K.z + 0.2], [K.x - 0.7, 3, K.z]], 96), 0.74, { tint: 0x6f9a92, cell: 40 }, 7);
+  for (let i = 0; i < 7; i++) m.card(K.x - 0.7 + Math.sin(i * 2) * 0.3, -1.6, K.z + Math.cos(i * 2) * 0.3, 1.1, 4.8, i * 0.9, { tex: 'threads', tint: 0x6f9a92 });
   banner(m, 'knot', k.x - 13.8, f + 3.6, k.z + 9.6, 4.6, facing(-11, -23, 0, 44), 3.6);
 
-  const [X, Z] = beds(y);
+  // Beds. Low hedges of felt, crossing over and under one another like a knot drawn in a book.
+  const felt: Coat = { tex: 'felt', tint: 0x6f8a74, uv: 1.4, cell: 2.5, solid: 'cloth', foot: 0.35 };
+  const hedge = (x0: number, z0: number, x1: number, z1: number, over = false, h = 0.48) => {
+    const w = 0.44,
+      along = Math.abs(x1 - x0) > Math.abs(z1 - z0);
+    m.box((x0 + x1) / 2, f, (z0 + z1) / 2, along ? Math.abs(x1 - x0) : w, h + (over ? 0.1 : 0), along ? w : Math.abs(z1 - z0), { ...felt, tint: over ? 0x7f9a80 : 0x6a846f }, 'b');
+  };
+  const X = [k.x - 15, k.x - 5.6, k.x + 5.6, k.x + 15],
+    Z = [k.z + 10, k.z + 1.1, k.z - 1.1, k.z - 10];
+  // Each bed is framed with a gap to walk in by; the corners knot.
+  for (const [i, j] of [[0, 0], [2, 0], [0, 2], [1, 2], [2, 2]]) {
+    const [x0, x1, z0, z1] = [X[i] + 0.7, X[i + 1] - 0.7, Z[j] - 0.4, Z[j + 1] + 0.4],
+      mid = (x0 + x1) / 2,
+      gap = 1.5;
+    const near = j === 0 ? z1 : z0,
+      off = j === 0 ? z0 : z1;
+    hedge(x0 - 0.4, off, x1 + 0.4, off, true);
+    hedge(x0 - 0.4, near, mid - gap, near, true);
+    hedge(mid + gap, near, x1 + 0.4, near, true);
+    hedge(x0, z0 + 0.4, x0, z1 - 0.4);
+    hedge(x1, z0 + 0.4, x1, z1 - 0.4);
+  }
   for (const [text, x, z] of [['FIRE', X[0] + 4.7, Z[1] + 0.35], ['SPARK', X[2] + 4.7, Z[1] + 0.35], ['OIL', X[0] + 4.7, Z[2] - 0.35], ['METAL', k.x, Z[2] - 0.35], ['LAMPS', X[2] + 4.7, Z[2] - 0.35]] as const)
     floorWord(m, text, x, f, z + (z < k.z ? 0.9 : -0.9), 0.5, z < k.z ? Math.PI : 0);
   rail(m, [[k.x - 15.8, f, k.z - 10.8], [k.x + 9, f, k.z - 10.8]]);
@@ -144,44 +175,4 @@ function walkway({ game }: Yard, x: number, floor: number, z: number, long: numb
     };
     game.things.add(e);
   }
-}
-/** The knot itself, tied in something let down from a long way up. */
-export function tied({ m }: Yard) {
-  const K = { x: 17.6, y: 15.5, z: -22.6 };
-  const tie = Array.from({ length: 27 }, (_, i) => {
-    const t = (i / 26) * Math.PI * 1.86 + 0.24;
-    const q = 2.5 + 1.25 * Math.cos(1.5 * t * 2);
-    return [K.x + Math.sin(t * 2) * q, K.y + Math.cos(t * 2) * q, K.z + Math.sin(1.5 * t * 2) * 1.05] as [number, number, number];
-  });
-  const first = tie[0],
-    last = tie[tie.length - 1];
-  thread(m, curve([[K.x + 0.4, 95, K.z], [K.x + 0.4, 40, K.z], [K.x + 0.5, 24, K.z + 0.4], [first[0] + 0.6, first[1] + 2.4, first[2] + 0.3], ...tie, [last[0] - 0.6, last[1] - 2.6, last[2]], [K.x - 0.4, 6.4, K.z + 0.2], [K.x - 0.7, 3, K.z]], 96), 0.74, { tint: 0x6f9a92, cell: 40 }, 7);
-  for (let i = 0; i < 7; i++) m.card(K.x - 0.7 + Math.sin(i * 2) * 0.3, -1.6, K.z + Math.cos(i * 2) * 0.3, 1.1, 4.8, i * 0.9, { tex: 'threads', tint: 0x6f9a92 });
-}
-/** Beds. Low hedges of felt, crossing over and under one another like a knot drawn in a book. Returns the lines they run on. */
-export function beds({ m }: Yard): [number[], number[]] {
-  const k = plan.knot,
-    f = k.y;
-  const felt: Coat = { tex: 'felt', tint: 0x6f8a74, uv: 1.4, cell: 2.5, solid: 'cloth', foot: 0.35 };
-  const hedge = (x0: number, z0: number, x1: number, z1: number, over = false, h = 0.48) => {
-    const w = 0.44,
-      along = Math.abs(x1 - x0) > Math.abs(z1 - z0);
-    m.box((x0 + x1) / 2, f, (z0 + z1) / 2, along ? Math.abs(x1 - x0) : w, h + (over ? 0.1 : 0), along ? w : Math.abs(z1 - z0), { ...felt, tint: over ? 0x7f9a80 : 0x6a846f }, 'b');
-  };
-  const X = [k.x - 15, k.x - 5.6, k.x + 5.6, k.x + 15],
-    Z = [k.z + 10, k.z + 1.1, k.z - 1.1, k.z - 10];
-  // Each bed is framed with a gap to walk in by; the corners knot.
-  for (const [i, j] of [[0, 0], [2, 0], [0, 2], [1, 2], [2, 2]]) {
-    const [x0, x1, z0, z1] = [X[i] + 0.7, X[i + 1] - 0.7, Z[j] - 0.4, Z[j + 1] + 0.4],
-      mid = (x0 + x1) / 2,
-      gap = 1.5;
-    const near = j === 0 ? z1 : z0,
-      off = j === 0 ? z0 : z1;
-    hedge(x0 - 0.4, off, x1 + 0.4, off, true);
-    hedge(x0 - 0.4, near, mid - gap, near, true);
-    hedge(mid + gap, near, x1 + 0.4, near, true);
-    hedge(x0, z0 + 0.4, x0, z1 - 0.4);
-    hedge(x1, z0 + 0.4, x1, z1 - 0.4);
-  }
-  return [X, Z];
 }

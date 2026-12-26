@@ -6,24 +6,38 @@ import { spawn } from '../../fauna/fauna';
 import { random } from '../../look/paint';
 import { prop } from '../../sim/props';
 import { lettersWide } from './cloth';
-import { dreaming, pleats } from './folds';
 import { banner, bell, facing, floorWord, hang, hue, rail, slab, thread, v3, wallRuler, wallWord, type Yard } from './kit';
 import * as plan from './plan';
 
 const SIDES = 8;
 const MOST = 6;
 
-/** Corner i of the eight, `r` out from the middle. */
-const corner = (i: number, r: number, h: number): P => {
-  const a = ((i + 0.5) / SIDES) * Math.PI * 2;
-  return [plan.cross.x + Math.sin(a) * r, h, plan.cross.z + Math.cos(a) * r];
-};
-
 export function cross(y: Yard) {
   const { m, game } = y,
     c = plan.cross,
-    p = corner;
-  const { ri, ro } = pit(y);
+    p = (i: number, r: number, h: number): P => {
+      const a = ((i + 0.5) / SIDES) * Math.PI * 2;
+      return [c.x + Math.sin(a) * r, h, c.z + Math.cos(a) * r];
+    };
+  const k = 1 / Math.cos(Math.PI / SIDES), // corner radius for a given flat radius
+    ri = c.inner * k,
+    ro = c.outer * k,
+    side: Coat = { tex: 'sm-wall', tint: hue.slab, uv: 8, cell: 3, foot: 0.5 },
+    top: Coat = { tex: 'sm-top', tint: hue.top, uv: 5, cell: 3 };
+  for (let i = 0; i < SIDES; i++) {
+    m.quad(p(i, ri, 0), p(i, ro, 0), p(i + 1, ro, 0), p(i + 1, ri, 0), top);
+    m.quad(p(i, ro, -9), p(i + 1, ro, -9), p(i + 1, ro, 0), p(i, ro, 0), { ...side, cell: 5 });
+    m.quad(p(i + 1, ri, c.pit), p(i, ri, c.pit), p(i, ri, 0), p(i + 1, ri, 0), { ...side, tint: 0x9b93a4 });
+    m.quad(p(i + 1, ro, -9), p(i, ro, -9), [c.x, -9, c.z], [c.x, -9, c.z], { tex: 'sm-wall', tint: hue.under, uv: 8, cell: 9, solid: false });
+    // Pale lips, in and out.
+    for (const [r, s] of [[ri, 1], [ro, -1]]) m.quad(p(i, r + s * 0.1 * k, 0.012), p(i, r, 0.012), p(i + 1, r, 0.012), p(i + 1, r + s * 0.1 * k, 0.012), { tex: 'cloth', tint: hue.lip, uv: 1.5, solid: false, cell: 5, double: true });
+  }
+  // Floor: planks sprung on felt, dyed where it has been needed.
+  m.poly(Array.from({ length: SIDES }, (_, i) => p(i, ri, c.pit)), { tex: 'plank', tint: 0xb7a4a4, uv: 3, cell: 3, solid: 'wood' });
+  for (const s of [-1, 1])
+    m.at(c.x, c.pit + 0.014, c.z, (s * Math.PI) / 4, () =>
+      m.quad([-0.45, 0, 7.6], [0.45, 0, 7.6], [0.45, 0, -7.6], [-0.45, 0, -7.6], { tex: 'cloth', tint: s > 0 ? hue.ox : 0x5a5470, uv: 1.5, solid: false, cell: 3 }),
+    );
   house(y, p, ri);
   y.spawns.cross = { pos: v3(c.x + 2.4, 0.1, c.z + 13.4), yaw: Math.PI };
 
@@ -45,7 +59,21 @@ export function cross(y: Yard) {
   for (const i of [0, 2, 4, 6]) open(ro - 0.25, i, 0.04, 0.96);
   hang(m, [1, 3, 5, 7].map((i) => p(i, ro - 0.5, 0)));
 
-  sewn(y);
+  // The cross itself, sewn between two masts with thread as thick as a door.
+  const mast: Coat = { tex: 'plank', tint: 0x9a868c, uv: 3, cell: 5, solid: 'wood' };
+  const mz = c.z - c.outer - 0.6;
+  for (const s of [-1, 1]) {
+    m.bar([c.x + s * 11.5, -9, mz], [c.x + s * 11.5, 26, mz], 0.62, mast, 7, 0.42);
+    m.lathe(c.x + s * 11.5, 25.8, mz, [[0, 0.42], [0.4, 0.95], [1.3, 0.95], [2, 0.1]], 8, { tex: 'brass', tint: 0xb9a27a, uv: 1.5 });
+  }
+  m.bar([c.x - 11.9, 23.4, mz], [c.x + 11.9, 23.4, mz], 0.34, mast, 6);
+  const X = (s: number, front: number) => {
+    // Three plies laid side by side.
+    for (const o of [-0.95, 0, 0.95])
+      thread(m, [v3(c.x - s * 11.2 + o * 0.5, 4.4 - Math.abs(o) * 0.2 + o * s * 0.7, mz + 0.1), v3(c.x - s * 6 + o * 0.5, 9.2 + o * s * 0.7, mz + front * 0.4), v3(c.x + o * 0.5, 14 + o * s * 0.7, mz + front), v3(c.x + s * 6 + o * 0.5, 18.8 + o * s * 0.7, mz + front * 0.4), v3(c.x + s * 11.2 + o * 0.5, 23.4 + o * s * 0.7, mz + 0.1)], 0.52, { tint: hue.dye, cell: 8 }, 6);
+  };
+  X(1, 0.55);
+  X(-1, -0.55);
   banner(m, 'cross', c.x - 13.8, 3.4, c.z - 9, 4.8, facing(c.x - 14, c.z - 9, 0, 44), 3.4);
 
   // Dummies: one that stands, one that swings, one that has been hit less.
@@ -183,53 +211,4 @@ function stand(y: Yard, x: number, z: number, yaw: number, name: string, ink = h
     y.m.box(0, 1.08, 0.13, (lettersWide(word) / 7) * size + 0.2, 0.36, 0.07, { tex: 'bone', tint: 0xf0e6d6, uv: 2, solid: false });
     wallWord(y.m, word, 0, 1.16, 0.17, size, 0, ink);
   });
-}
-/** The pit and the gallery round it, with nothing in them. */
-export function pit({ m }: Yard) {
-  const c = plan.cross,
-    p = corner,
-    soft = dreaming(m) ? 'cloth' : null;
-  const k = 1 / Math.cos(Math.PI / SIDES), // corner radius for a given flat radius
-    ri = c.inner * k,
-    ro = c.outer * k,
-    side: Coat = { tex: soft ?? 'sm-wall', tint: soft ? 0xf4e8d6 : hue.slab, uv: soft ? 1.5 : 8, cell: 3, foot: 0.5 },
-    top: Coat = { tex: soft ?? 'sm-top', tint: soft ? 0xfff6e8 : hue.top, uv: soft ? 1.5 : 5, glow: soft ? 0.18 : 0, cell: 3 };
-  for (let i = 0; i < SIDES; i++) {
-    m.quad(p(i, ri, 0), p(i, ro, 0), p(i + 1, ro, 0), p(i + 1, ri, 0), top);
-    m.quad(p(i, ro, -9), p(i + 1, ro, -9), p(i + 1, ro, 0), p(i, ro, 0), { ...side, cell: 5 });
-    m.quad(p(i + 1, ri, c.pit), p(i, ri, c.pit), p(i, ri, 0), p(i + 1, ri, 0), { ...side, tint: soft ? 0xd0c4c4 : 0x9b93a4 });
-    m.quad(p(i + 1, ro, -9), p(i, ro, -9), [c.x, -9, c.z], [c.x, -9, c.z], { tex: 'sm-wall', tint: hue.under, uv: 8, cell: 9, solid: false });
-    // Pale lips, in and out.
-    for (const [r, s] of [[ri, 1], [ro, -1]]) m.quad(p(i, r + s * 0.1 * k, 0.012), p(i, r, 0.012), p(i + 1, r, 0.012), p(i + 1, r + s * 0.1 * k, 0.012), { tex: 'cloth', tint: hue.lip, uv: 1.5, solid: false, cell: 5, double: true });
-  }
-  // Floor: planks sprung on felt, dyed where it has been needed.
-  m.poly(Array.from({ length: SIDES }, (_, i) => p(i, ri, c.pit)), { tex: 'plank', tint: 0xb7a4a4, uv: 3, cell: 3, solid: 'wood' });
-  for (const s of [-1, 1])
-    m.at(c.x, c.pit + 0.014, c.z, (s * Math.PI) / 4, () =>
-      m.quad([-0.45, 0, 7.6], [0.45, 0, 7.6], [0.45, 0, -7.6], [-0.45, 0, -7.6], { tex: 'cloth', tint: s > 0 ? hue.ox : 0x5a5470, uv: 1.5, solid: false, cell: 3 }),
-    );
-  if (soft)
-    for (let i = 0; i < SIDES; i++) {
-      pleats(m, p(i, ro, -9), p(i + 1, ro, -9), 9, 0.5, 70 + i);
-      pleats(m, p(i + 1, ri, c.pit), p(i, ri, c.pit), -c.pit, 0.3, 90 + i);
-    }
-  return { ri, ro };
-}
-/** The cross itself, sewn between two masts with thread as thick as a door. */
-export function sewn({ m }: Yard) {
-  const c = plan.cross;
-  const mast: Coat = { tex: 'plank', tint: 0x9a868c, uv: 3, cell: 5, solid: 'wood' };
-  const mz = c.z - c.outer - 0.6;
-  for (const s of [-1, 1]) {
-    m.bar([c.x + s * 11.5, -9, mz], [c.x + s * 11.5, 26, mz], 0.62, mast, 7, 0.42);
-    m.lathe(c.x + s * 11.5, 25.8, mz, [[0, 0.42], [0.4, 0.95], [1.3, 0.95], [2, 0.1]], 8, { tex: 'brass', tint: 0xb9a27a, uv: 1.5 });
-  }
-  m.bar([c.x - 11.9, 23.4, mz], [c.x + 11.9, 23.4, mz], 0.34, mast, 6);
-  const X = (s: number, front: number) => {
-    // Three plies laid side by side.
-    for (const o of [-0.95, 0, 0.95])
-      thread(m, [v3(c.x - s * 11.2 + o * 0.5, 4.4 - Math.abs(o) * 0.2 + o * s * 0.7, mz + 0.1), v3(c.x - s * 6 + o * 0.5, 9.2 + o * s * 0.7, mz + front * 0.4), v3(c.x + o * 0.5, 14 + o * s * 0.7, mz + front), v3(c.x + s * 6 + o * 0.5, 18.8 + o * s * 0.7, mz + front * 0.4), v3(c.x + s * 11.2 + o * 0.5, 23.4 + o * s * 0.7, mz + 0.1)], 0.52, { tint: hue.dye, cell: 8 }, 6);
-  };
-  X(1, 0.55);
-  X(-1, -0.55);
 }

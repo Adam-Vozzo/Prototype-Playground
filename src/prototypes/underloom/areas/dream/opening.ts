@@ -1,6 +1,7 @@
 /**
- * How it starts. Ten seconds of dark and a bell; then the Sampler under a white sky, a needle to stand on, and a thread strung with bells
- * through the air: once round everything, and then out to the bobbin it comes from, which has been coming nearer all the while (goal.ts).
+ * How it starts. Ten seconds of dark and a bell; then a needle to stand on, and under it, in the white, a town nobody has coloured in yet
+ * (town.ts). A thread strung with bells goes down its street, under the washing, over the square, past the tower and through the eye it is moored by,
+ * round by the chimneys and home by the toll arch, to where somebody is waiting. Whoever walks in under that arch a good while later has been there.
  * Three quarters of a minute for whoever flies well. One key does everything (player/flight.ts). The bells play the tune that is everywhere
  * in the valley short of one note, and here it has all of them, until the last one, which hangs at the top of the best jump there is.
  */
@@ -15,25 +16,27 @@ import { chemistry } from '../../sim/elements';
 import { directorOf } from '../../story/scenes';
 import type { Stage } from '../../story/director';
 import { palettes } from '../palettes';
-import { dreamt } from './dream';
-import { needleFrame, onNeedle } from './frame';
-import { near as wound } from './goal';
-import type { Yard } from './kit';
+import { along, needle, onNeedle } from './needle';
+import { deck, raise, townShape } from './town';
 
-/** The way the thread goes: down off the needle, once round everything there is, and then straight across it and out into the white, to where it comes from (goal.ts). */
+/** The way the thread goes, from the middle of the town's deck: see above. */
 const way: P[] = [
-  [-12, 34, -58], [14, 21, -50], [41, 21, -41], [63, 26, -16], [52, 18, 15], [27, 22, 38], [2, 17, 42], [-26, 19, 42], [-50, 17, 26],
-  [-55, 23, -8], [-45, 31, -37], [-19, 32, -45], [10, 30, -38], [40, 30, -26], [70, 34, -26], [98, 38, -42], [122, 38, -34], [142, 42, -20],
-  [163, 48, -34], [172, 54, -60], [182, 60, -84],
+  [1, 29, 124], [3, 24, 104], [4, 18, 84], [3.5, 13.5, 64], [3.5, 11.5, 49], [4, 5, 34], [4, 3.4, 20], [4, 3.8, 8], [5, 6.5, -4],
+  [1, 9, -13], [-5, 14, -19], [-8, 22, -30], [-16.4, 33, -43.4], [-25, 38, -57], [-37, 34, -52], [-39, 27, -33], [-33, 22, -14],
+  [-25, 17, 1], [-13, 12, 1.5], [-1, 12.5, -3], [8, 14, -7], [14, 18, -19], [18, 22, -33], [29, 20, -27], [32, 18, -8], [25, 15, 5],
+  [13, 13, 9], [11, 15, 21], [13, 22, 36], [20, 28, 52], [10, 24, 63], [-1, 17, 51], [-10, 16, 44], [-22, 17, 37], [-30, 14.5, 25],
+  [-29, 12.5, 14], [-20, 10.5, 12.6], [-11, 5.2, 13.6], [-4, 4.4, 13.2],
 ];
 /** Six to the tune, so that the last is the last note of it. */
 const BELLS = 30;
 /** Where that one hangs: from the bell before, this far on and up. */
-const LAST = [31, 38, -12] as const;
+const LAST = [28, 38, -14] as const;
 /** Semitones under or over the bell as it was cast, tune by tune. */
 const KEYS = [-12, -7, -7, 0, 0];
-/** Where the thread runs on to the great bobbin, past the last bell. */
-const WOUND = new T.Vector3(wound.x - 64, 118, wound.z + 24);
+/** Where the thread runs on to, past the last bell: up into the white, where something has the other end. */
+const ON = new T.Vector3(70, 130, -40).add(deck);
+/** Where somebody is waiting for it: at the end of the alley, where the square begins. */
+const HIM = new T.Vector3(5.4, 0.05, 11.8).add(deck);
 const NEAR = 5.5,
   /** Seconds of standing about after which one is called, and called again. */
   CALL = 15,
@@ -58,14 +61,21 @@ interface Ringer {
 }
 
 export async function opening(game: Game, m: Mason): Promise<Area> {
-  const y: Yard = { game, m, spawns: {}, every: [], off: [], small: [] };
-  const come = dreamt(y);
-  // Nobody lives here yet.
-  for (const e of game.things.all) if (e.tags.has('creature')) e.gone = true;
+  needle(m);
+  const shape = await townShape(game.signal),
+    town = shape && raise(game, m, shape),
+    // Somebody to say it. He stands there all the while, for whoever looks down into the square.
+    { person } = await import('../../people/people'),
+    him = await person(game, 'snell', HIM, -Math.PI / 2);
+  him.interact = undefined;
+  // He says one thing here, and that at the end: not good evening to whoever flies by.
+  const live = him.update.bind(him),
+    hushed = Object.create(game, { ui: { value: Object.create(game.ui, { busy: { value: true } }) } }) as Game;
+  him.update = (dt) => live(dt, hushed);
 
   /* ---------- the bells ---------- */
 
-  const path = new T.CatmullRomCurve3(way.map((p) => new T.Vector3(...p)), false, 'centripetal'),
+  const path = new T.CatmullRomCurve3(way.map((p) => new T.Vector3(...p).add(deck)), false, 'centripetal'),
     spots = path.getSpacedPoints(BELLS - 2),
     geo = bellShape(),
     mat = worldMaterial(null, {}),
@@ -79,10 +89,9 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     bells.push({ at, mesh, rung: 9 });
   });
 
-  const f = needleFrame(),
-    start = onNeedle(109, 0.05);
+  const start = onNeedle(86, 0.05);
   const root = start.clone().add(new T.Vector3(0, 0.05, 0));
-  y.spawns.start = y.spawns.opening = { pos: start, yaw: Math.atan2(-f.along.x, -f.along.z) };
+  const spawn = { pos: start, yaw: Math.atan2(-along.x, -along.z) };
 
   // The mouse turns the picture from the first light on, caught or not.
   game.input.loose = true;
@@ -95,7 +104,6 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     told = 0,
     thrown = 0,
     lately = 0, // seconds since the last bell
-    met = 0, // how far the great bobbin has come, 0..1
     cut = false;
   // Nothing to count and one key to press, so no instruments, and one button for a thumb.
   const closed = new AbortController(),
@@ -119,7 +127,7 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     // From the hand to the next bell, and from bell to bell, as far as the white lets it be seen.
     for (let i = at; i < Math.min(BELLS + 1, at + 9); i++) {
       const from = i ? bells[i - 1].at : root,
-        to = bells[i]?.at ?? WOUND,
+        to = bells[i]?.at ?? ON,
         n = 7,
         sag = i === BELLS - 1 ? 0 : 1.1,
         // Somebody at the other end: it runs down the thread to whoever has been standing about.
@@ -197,12 +205,8 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
       { camera } = game,
       scale = game.cheats.timescale;
     s.finally(() => (game.cheats.timescale = scale));
-    // Somebody to say it, so that he is there when he is wanted.
-    const { person } = await import('../../people/people'),
-      him = new T.Vector3(0, 140, 60),
-      tall = person(game, 'snell', him, 0);
-    s.finally(() => void tall.then((e) => (e.gone = true)));
-    const from = camera.position.clone(),
+    // From a little over her, so that there are roofs under her boots.
+    const from = camera.position.clone().setY(camera.position.y + 9),
       side = new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
     game.cheats.timescale = 0.16;
     // The picture stays where it is. She goes on up a little way without it, and stops, as anything does.
@@ -216,13 +220,11 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     await s.wait(0.9);
     p.node.visible = false;
     s.finally(() => (p.node.visible = true));
-    const e = await tall;
-    e.interact = undefined;
-    e.gaze = him.clone().add(new T.Vector3(0.6, 0.6, 6));
-    e.play('fold');
-    p.place(him.clone().setY(100), 0);
+    him.play('fold');
+    p.place(HIM.clone().setY(HIM.y + 60), 0);
     s.every(() => p.vel.set(0, 0, 0));
-    await s.shot(him.clone().add(new T.Vector3(1.2, 0.9, 4.6)), him.clone().add(new T.Vector3(0, 1.75, 0)), { fov: 40, drift: new T.Vector3(0, 0, -0.06) });
+    // From the mouth of the alley, where one comes in later on one's own feet.
+    await s.shot(HIM.clone().add(new T.Vector3(-4.6, 0.95, 1.5)), HIM.clone().add(new T.Vector3(0, 1.7, 0)), { fov: 42, drift: new T.Vector3(0.06, 0, 0) });
     dark.classList.remove('is-in');
     await s.wait(1.8);
     await s.caption('‘I am so sorry.’', 2.3);
@@ -250,30 +252,16 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
   }
 
   const area: Area = {
-    id: 'sampler',
+    id: 'dream',
     title: 'Underloom',
     subtitle: '',
-    palette: {
-      ...palettes.sampler,
-      fog: 0xf1efeb,
-      fogNear: 26,
-      fogFar: 210,
-      skyTop: 0xfaf9f6,
-      skyLow: 0xf3f0ea,
-      cloud: 0xffffff,
-      far: 0xe7e4e6,
-      ambient: 0xaaa6b6,
-      ground: 0x8d8796,
-      sunPower: 1.12,
-      low: { y: -20, color: 0xf4f2ee, thickness: 1, soften: 26 },
-    },
-    spawns: y.spawns,
-    vista: { pos: new T.Vector3(-20, 38, -40), look: new T.Vector3(-38, 48, -64) },
+    palette: palettes.dream,
+    spawns: { start: spawn, opening: spawn },
+    stood: () => town?.stand(),
     floor: -500,
     bounds: new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1, 1)),
     ambience: 'opening',
     update(dt, g) {
-      for (const fn of y.every) fn(dt, g);
       const p = g.player;
       for (const [i, r] of bells.entries()) {
         r.rung += dt;
@@ -283,9 +271,6 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
         const k = Math.exp(-r.rung * 1.5);
         r.mesh.rotation.set(Math.sin(g.time * 0.9 + r.at.x) * 0.06 + Math.sin(r.rung * 9) * 0.75 * k, 0, Math.cos(g.time * 0.7 + r.at.z) * 0.05 + Math.cos(r.rung * 8) * 0.4 * k);
       }
-      // It comes while one isn't looking: from the third bell to the turn at the wall.
-      met += (T.MathUtils.smoothstep(at, 2, 13) - met) * Math.min(1, dt * 0.8);
-      come(met);
       draw(dt);
       if (phase === 'wait') {
         p.thread = p.threadMax;
@@ -294,7 +279,7 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
         void directorOf(g).play(begin).then(() => {
           if (phase !== 'dark') return;
           phase = 'fly';
-          p.flight?.begin(() => bells[at]?.at ?? null);
+          p.flight?.begin(() => bells[at]?.at ?? null, deck.y - 7);
         });
       }
       if (phase !== 'fly') return;
@@ -309,7 +294,7 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
       game.sound.layer('wind', 0);
       geo.dispose();
       mat.dispose();
-      for (const fn of y.off) fn();
+      town?.dispose();
     },
   };
 

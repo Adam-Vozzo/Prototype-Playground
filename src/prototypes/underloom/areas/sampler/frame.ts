@@ -5,7 +5,6 @@ import { palettes } from '../palettes';
 import { farCard, giants, passing } from '../../look/horizon';
 import { glow } from '../../look/glow';
 import { random } from '../../look/paint';
-import { dreaming } from './folds';
 import { curve, floorWord, hang, hue, seam, slab, thread, v3, wallRuler, wallWord, type Yard } from './kit';
 import * as plan from './plan';
 
@@ -278,7 +277,7 @@ export function depths(y: Yard) {
   const add = (o: T.Object3D) => m.group.add(o);
   // The horizon: heddle frames and shafts of a loom that has other business.
   add(farCard({ at: v3(-40, -60, -250), width: 270, height: 205, color: far, px: 640, fade: 0.3 }, giants.heddles));
-  if (!dreaming(m)) add(farCard({ at: v3(230, -70, -120), width: 170, height: 255, color: 0xc6c3d4, px: 320, fade: 0.35 }, giants.bobbin));
+  add(farCard({ at: v3(230, -70, -120), width: 170, height: 255, color: 0xc6c3d4, px: 320, fade: 0.35 }, giants.bobbin));
   add(
     farCard({ at: v3(120, -50, 240), width: 240, height: 170, color: far, px: 384, fade: 0.35 }, (c, w, h) => {
       for (const [x, y0, ww] of [[0.05, 0.3, 0.12], [0.2, 0.12, 0.09], [0.31, 0.42, 0.2], [0.55, 0.22, 0.08], [0.66, 0.36, 0.14], [0.85, 0.06, 0.07]] as const) {
@@ -289,8 +288,6 @@ export function depths(y: Yard) {
     }),
   );
   // And, now and then, what all those threads are for.
-  // (In the dream one flies out to where it passes, and it is only a drawing.)
-  if (dreaming(m)) return;
   const shuttle = passing(v3(-260, 34, -190), v3(260, 58, -170), 90, far, 95);
   add(shuttle.mesh);
   y.every.push((dt) => shuttle.update(dt));

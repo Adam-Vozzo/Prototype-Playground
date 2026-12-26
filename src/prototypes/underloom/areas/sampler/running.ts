@@ -73,7 +73,7 @@ function apron(y: Yard) {
 }
 
 /** The dashes: eight gaps, two to nine metres, one line, and the thread that is meant to have made them. */
-export function dashes(y: Yard) {
+function dashes(y: Yard) {
   const { m } = y,
     d = plan.dashes;
   let z = d.from;

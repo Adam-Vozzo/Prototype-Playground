@@ -4,7 +4,6 @@ import type { Entity, Game, Spawn, V3 } from '../../game/types';
 import type { Coat, Mason, P } from '../mason';
 import { thing } from '../../game/registry';
 import { prop, type PropOptions } from '../../sim/props';
-import { bale, dreaming, slung } from './folds';
 import { bannerUv, markUv, numeralUv, ruler as rulerSheet, wordUv, type Mark } from './cloth';
 
 /** What every station builder gets. */
@@ -56,7 +55,6 @@ const lips: Record<string, (x: number, z: number, a: number, b: number) => [P, P
 /** A calibration slab: board-marked sides, metre marks on top, a worn pale lip wherever you could land or fall. */
 export function slab(m: Mason, x: number, top: number, z: number, w: number, d: number, o: SlabOptions = {}) {
   const h = o.h ?? 4;
-  if (dreaming(m)) return bale(m, x, top, z, w, d, h, o.cell);
   const side: Coat = { tex: 'sm-wall', tint: o.tint ?? hue.slab, uv: 8, cell: o.cell ?? 5, foot: 0.5 };
   m.box(x, top - h, z, w, h, d, side, 'b', { tex: 'sm-top', tint: o.top ?? hue.top, uv: 5, cell: o.cell ?? 3 });
   if (!o.blind) m.box(x, top - h, z, w, 0.01, d, { tex: 'sm-wall', tint: hue.under, uv: 8, cell: 8, solid: false }, 'nsewt');
@@ -86,7 +84,6 @@ export function wallRuler(m: Mason, a: P, right: [number, number], tall: number,
   strip(m, a, [0, 1, 0], [-right[0], 0, -right[1]], tall, start);
 }
 function strip(m: Mason, a: P, along: P, up: P, long: number, start: number) {
-  if (dreaming(m)) return;
   const w = rulerSheet.wide;
   for (let s = 0; s < long - 1e-6; ) {
     const v = start + s,
@@ -104,7 +101,6 @@ function strip(m: Mason, a: P, along: P, up: P, long: number, start: number) {
 }
 /** A word stencilled on a floor, readable when you face `yaw`. (x,z) is its middle, `h` the height of the letters. */
 export function floorWord(m: Mason, text: string, x: number, y: number, z: number, h: number, yaw = Math.PI, tint = hue.ink) {
-  if (dreaming(m)) return;
   const { uv, ratio } = wordUv(text),
     w = h * ratio;
   m.at(x, y + 0.016, z, yaw + Math.PI, () =>
@@ -113,7 +109,6 @@ export function floorWord(m: Mason, text: string, x: number, y: number, z: numbe
 }
 /** Chalk, scuffs and thread ends on a floor at height `y`: [which, x, z, yaw, size in metres (1.5)]. */
 export function marked(m: Mason, y: number, list: [Mark, number, number, number, number?][]) {
-  if (dreaming(m)) return;
   for (const [id, x, z, yaw, size = 1.5] of list)
     m.at(x, y + 0.014, z, yaw + Math.PI, () => {
       const s = size / 2;
@@ -122,7 +117,6 @@ export function marked(m: Mason, y: number, list: [Mark, number, number, number,
 }
 /** The same on a wall that faces `yaw`; (x,y,z) is the bottom middle. */
 export function wallWord(m: Mason, text: string, x: number, y: number, z: number, h: number, yaw: number, tint = hue.ink) {
-  if (dreaming(m)) return;
   const { uv, ratio } = wordUv(text),
     w = h * ratio;
   m.at(x, y, z, yaw, () => m.quad([-w / 2, 0, 0.02], [w / 2, 0, 0.02], [w / 2, h, 0.02], [-w / 2, h, 0.02], { tex: 'sm-words', tint, solid: false, cell: 6 }, uv));
@@ -194,7 +188,6 @@ export function seam(m: Mason, a: P, b: P, wide = 3, tint = hue.ox) {
 }
 /** Thin cables a slab hangs from. Decoration: they go up into the haze. */
 export function hang(m: Mason, pts: P[], to = 95, r = 0.045) {
-  if (dreaming(m)) return slung(m, pts, to);
   for (const [x, y, z] of pts) {
     m.box(x, y, z, 0.5, 0.35, 0.5, { tex: 'iron', tint: 0x8a8292, uv: 2, cell: 9 }, 'b');
     m.box(x, y + 0.35, z, 0.2, 0.5, 0.2, { tint: 0x4a4452, cell: 9, solid: false }, 'b');
@@ -224,7 +217,6 @@ export function rail(m: Mason, pts: P[], h = 0.95, solid = true) {
  */
 export function banner(m: Mason, id: string, x: number, y: number, z: number, w: number, yaw: number, mast = 0, lined = true) {
   const h = w * (92 / 66);
-  if (dreaming(m)) return h;
   m.at(x, y, z, yaw, () => {
     const n = 4;
     // Hung cloth: a slight belly, and the bottom hem swings out.

@@ -13,25 +13,6 @@ export function beat(y: Yard) {
   hang(m, [[b.x + 8.4, 0, b.z - 6], [b.x + 8.4, 0, b.z + 6]]);
   y.spawns.beat = { pos: v3(12.4, 0.1, 47.6), yaw: facing(12.4, 47.6, 17, 51.5) };
 
-  belfry(y);
-  // Somewhere to sleep.
-  shelter(game, v3(24.4, 0, 47.6), facing(24.4, 47.6, 18, 51), 'sampler-shelter');
-  // A slab somebody propped against another slab.
-  m.with(new T.Matrix4().makeRotationY(-0.5).setPosition(23.6, 0, 54.6), () => {
-    m.with(new T.Matrix4().makeRotationZ(0.62).setPosition(-2.6, 0.1, 0), () => m.box(3.1, 0, 0, 7.2, 0.5, 4.2, { tex: 'sm-wall', tint: 0xc4bcc8, uv: 8, cell: 2 }));
-    m.box(2.6, 0, 0, 0.7, 3.9, 3.6, { tex: 'sm-wall', tint: 0xa39cac, uv: 8, cell: 2, foot: 0.5 }, 'b');
-    wallRuler(m, [2.24, 0, 1.82], [1, 0], 3.5);
-  });
-  // A bench-high table by the seam.
-  m.box(11.6, 1.02, 55.6, 3.4, 0.3, 2.2, { tex: 'sm-wall', tint: 0xcfc8d0, uv: 8, cell: 2 });
-  for (const a of [-1.4, 1.4]) m.box(11.6 + a, 0, 55.6, 0.4, 1.02, 1.8, { tex: 'sm-wall', tint: 0x9d95a6, uv: 8, cell: 2, foot: 0.5 }, 'b');
-  banner(m, 'beat', 25.4, 2.6, 56.3, 4.4, facing(25.4, 56.3, 0, 40), 2.6);
-  thread(m, [v3(17.5, 7.9, 52), v3(12, 6.6, 47), v3(6.6, 9.8, 56)], 0.05, { tint: hue.bone }, 4);
-}
-
-/** The great bell in its frame. */
-export function belfry(y: Yard) {
-  const { m, game } = y;
   // Headframe: four posts, a wheel, and a bell that has been rung with something heavier than a hand.
   const [x, z] = [17.5, 52],
     wood: Coat = { tex: 'tar', tint: 0x86788a, uv: 3, cell: 2.5, solid: 'wood', foot: 0.3 };
@@ -52,4 +33,17 @@ export function belfry(y: Yard) {
   bell(y, v3(x, 5.2, z), { id: 'beat-bell', size: 3.3, pitch: 0.02, yaw: 0.4, drop: 0.1 }, () => {
     game.shake(0.5, v3(x, 3, z));
   });
+  // Somewhere to sleep.
+  shelter(game, v3(24.4, 0, 47.6), facing(24.4, 47.6, 18, 51), 'sampler-shelter');
+  // A slab somebody propped against another slab.
+  m.with(new T.Matrix4().makeRotationY(-0.5).setPosition(23.6, 0, 54.6), () => {
+    m.with(new T.Matrix4().makeRotationZ(0.62).setPosition(-2.6, 0.1, 0), () => m.box(3.1, 0, 0, 7.2, 0.5, 4.2, { tex: 'sm-wall', tint: 0xc4bcc8, uv: 8, cell: 2 }));
+    m.box(2.6, 0, 0, 0.7, 3.9, 3.6, { tex: 'sm-wall', tint: 0xa39cac, uv: 8, cell: 2, foot: 0.5 }, 'b');
+    wallRuler(m, [2.24, 0, 1.82], [1, 0], 3.5);
+  });
+  // A bench-high table by the seam.
+  m.box(11.6, 1.02, 55.6, 3.4, 0.3, 2.2, { tex: 'sm-wall', tint: 0xcfc8d0, uv: 8, cell: 2 });
+  for (const a of [-1.4, 1.4]) m.box(11.6 + a, 0, 55.6, 0.4, 1.02, 1.8, { tex: 'sm-wall', tint: 0x9d95a6, uv: 8, cell: 2, foot: 0.5 }, 'b');
+  banner(m, 'beat', 25.4, 2.6, 56.3, 4.4, facing(25.4, 56.3, 0, 40), 2.6);
+  thread(m, [v3(17.5, 7.9, 52), v3(12, 6.6, 47), v3(6.6, 9.8, 56)], 0.05, { tint: hue.bone }, 4);
 }

@@ -8,7 +8,6 @@ import { cardOf } from '../../fauna/cards';
 import { rigs } from '../../fauna/rigs';
 import { glow } from '../../look/glow';
 import type { Loom } from '../../game/game';
-import { dreaming } from './folds';
 import { banner, bell, facing, floorWord, hang, hue, seam, slab, thread, use, v3, wallWord, type Yard } from './kit';
 import * as plan from './plan';
 
@@ -30,9 +29,8 @@ export async function hub(y: Yard) {
   y.spawns.bench = { pos: v3(-13.6, 0.1, 47.4), yaw: facing(-13.6, 47.4, -16.4, 51) };
 }
 
-export function hoop(y: Yard) {
+function hoop(y: Yard) {
   const { m } = y,
-    rose = dreaming(m) ? 'sm-hoop' : 'sm-map',
     { x, z, r } = plan.hoop;
   const p = (a: number, q: number, h: number): P => [x + Math.sin(a) * q, h, z + Math.cos(a) * q];
   const wood: Coat = { tex: 'plank', tint: 0xa8957f, uv: 3, cell: 3, solid: 'wood', foot: 0.35 };
@@ -44,7 +42,7 @@ export function hoop(y: Yard) {
     const uv = (q: P): [number, number] => [0.5 + (q[0] - x) / (inner * 2), 0.5 - (q[2] - z) / (inner * 2)];
     for (const [q0, q1] of [[0, 4], [4, 8], [8, inner]]) {
       const c: P[] = [p(a, q1, 0), p(b, q1, 0), p(b, q0, 0), p(a, q0, 0)];
-      m.quad(c[0], c[1], c[2], c[3], { tex: rose, solid: 'cloth', cell: 4 }, c.map(uv));
+      m.quad(c[0], c[1], c[2], c[3], { tex: 'sm-map', solid: 'cloth', cell: 4 }, c.map(uv));
       m.quad(...([p(b, q1, -0.12), p(a, q1, -0.12), p(a, q0, -0.12), p(b, q0, -0.12)] as [P, P, P, P]), { tex: 'cloth', tint: 0x7c7480, uv: 1.5, cell: 6 });
     }
     // Two rings that pinch it: an inner one you can see, an outer one that does the work.
