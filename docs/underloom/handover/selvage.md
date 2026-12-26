@@ -27,7 +27,7 @@ through.js `rooms=selvage&knows=running+catch&events=arrived` (last session):
 - `room.mjs` "look at": town takes 1.1 to 1.6 s to make (it was 2.6). What cost was not the lamps but the rays each corner sends out, half a million of them; `game/feeler.ts` casts them now; open ground gaps and see-through-ground notes in town, undercroft, berth, mooring, unexamined.
 
 ## What I was in the middle of
-The judge's list, `docs/underloom/score/selvage-verdict.md`: the way on, the people, the corners and the flood are done. Next: light and colour, the gate's four moments, the west jetties, the tower's buttons, the kitchen's back.
+The judge's list, `docs/underloom/score/selvage-verdict.md`: all twelve are done or found to be none (the tenth). Nobody but me has judged the light, the gate's five moments, the buttons and the kitchen's back.
 
 ## How to work on it
     node tools/underloom/room.mjs selvage --brief
@@ -35,6 +35,11 @@ The judge's list, `docs/underloom/score/selvage-verdict.md`: the way on, the peo
     node tools/underloom/shot.mjs --room selvage.town --script tools/underloom/checks/selvage.js --query "part=arrive,pump"
 
 ## Learnt the hard way
+- Light and colour (`selvageSun` in `world/regions/selvage/palette.ts`, `wash` and `shutter` in `areas/selvage/streets.ts` and `rim.ts`) are one commit, 2fee2f0; the vistas were made again after it, 0e963c3. To take the one back, take both. The grade (`look/post.ts`) pulls everything near the fog's hue towards it: with a warm fog the whole town was one brown, whatever the walls were painted. That is why the fog is cool.
+- The town has 50 triangles to spare of 60,000 (`room.mjs`), and 16 draws of 16. In the last act it is at 63,200, and was at 62,100 before. A cloth that isn't `double` is a seventeenth draw.
+- After `#dyer` `through.js` misses one pair in the town, and missed it before too: kr-fall > se-hatch. Falling out of the Crown one lands on Madder's teal sail, which throws, and the walker goes on being thrown. A person leans and is off it; from kr-fall to every other door it walks.
+- With the screens hidden (`shot.mjs` without `--hud`) the hero's keys don't move a talk on. A script has to click, as `thimble` in `checks/selvage.js` does, or whatever comes next is "held by a talk".
+- With one's back to a flat wall and the picture turned into it by hand, the camera is about half a metre off and the hero is out of it: in the oven's mouth, and at the oven house's front too (1.4, 0, 39.2). The oven is filled so that it is 0.7 there instead of 0.5, which is not enough. The rest only `player/camera.ts` can do.
 - Lamps beside one another: one throws the light, the others get `lone: false` and only glow. Wire, brackets and cord take `drawn()` in `kit.ts`: their light is painted on.
 - The berth from afar (`world/vistas/stand.ts`) is still the old one; `far.mjs selvage.berth` makes it again.
 - Town room space = old area space; its world origin is 0, -14, -4.
