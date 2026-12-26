@@ -20,7 +20,7 @@ const selvage: RegionPlan = {
       items: [
         { id: 'se-notion-first', kind: 'notion', what: 'thimble', how: 'Oakum\'s, for coming. Quillon hands over the map in the same minute.' },
         { id: 'se-patch-roof', kind: 'patch', needs: 'catch', how: 'On the thimble roof over Quillon\'s loft, by the lamp rings.' },
-        { id: 'se-spool-kettle', kind: 'spool', needs: 'bell', how: 'Up the steam from Oakum\'s kettle, on the rim of the eyelet.' },
+        { id: 'se-spool-kettle', kind: 'spool', needs: 'bell', how: 'Up the steam from Oakum\'s kettle, as high as it goes.' },
       ],
       events: [{ flag: '#arrived', what: 'You walk in under the toll arch and a loose thread runs across the square after you.', mins: 4 }],
     },

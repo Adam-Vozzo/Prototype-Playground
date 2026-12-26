@@ -66,7 +66,9 @@ export const town: Live = async (r) => {
   for (const q of r.marks('ring')) small.push(prop(game, 'ring', q.at));
   r.item('se-notion-first', [10.6, 0.95, 1.9]);
   r.item('se-patch-roof', [loft.x + 0.4, SUMMIT + 0.5, loft.z + 0.2]);
-  r.item('se-spool-kettle', [wire[0], SEAT + 18.9, wire[1]]);
+  // It rides on the steam from the long kettle, as high as an open hat is carried (`updraft` in town.ts).
+  const riding = r.item('se-spool-kettle', [13.2, 17.4, 0.2]),
+    ride = r.p(13.2, 17.4, 0.2);
   r.bed([13.9, 2.6, 5.3], { yaw: Math.PI / 2, out: [9.6, 0.1, 2.2], look: false });
   await r.breath();
 
@@ -116,6 +118,17 @@ export const town: Live = async (r) => {
       puff = 0.12;
       const at = Math.random() < 0.5 ? spout : flues[Math.floor(Math.random() * flues.length)];
       if (at.distanceToSquared(game.camera.position) < 48 * 48) game.fx.steam(smoke.copy(at), up, at === spout ? 2.2 : 1.1);
+      // The steam goes on up to where it carries one, wider and wider, and past the spool that lies on it.
+      for (let i = 0; i < 2 && ride.distanceToSquared(game.camera.position) < 48 * 48; i++) {
+        const h = Math.random(),
+          off = () => (Math.random() - 0.5) * (0.5 + h);
+        smoke.copy(spout).lerp(ride, h);
+        game.fx.steam(smoke.set(smoke.x + off(), smoke.y, smoke.z + off()), up, 2 + 1.4 * h);
+      }
+    }
+    if (riding && !riding.gone) {
+      const t = game.time;
+      riding.pos.set(ride.x + 0.28 * Math.sin(t * 0.7), ride.y + 0.3 * Math.sin(t * 1.15), ride.z + 0.24 * Math.cos(t * 0.53));
     }
     repaired(dt);
     // Oakum's Nib comes back every morning. It isn't the same one, but nobody says so.
