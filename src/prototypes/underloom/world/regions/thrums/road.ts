@@ -1,7 +1,7 @@
 /** From the Snarl's hall to the gate of Selvage: Knot Hall, the Slipway, the Toll Road. */
 import type { Shapes } from '../../types';
 import { boards, c, dark, k, lid, marks, net, oak, planks, road, shelf, skyhole, timbers, type Coat, type P } from './bits';
-import { bundles, cart, festoon, hull, litter, milestone, outside, perched, thicket, torn, verge, type Hole } from './dress';
+import { bundles, cart, festoon, hull, milestone, outside, perched, thicket, torn, verge, type Hole } from './dress';
 import { windings } from './opening';
 
 const shapes: Shapes = {
@@ -81,7 +81,6 @@ const shapes: Shapes = {
     c.clutter(m, 0.4, 0, 7.4, 0.3, ['bucket'], { tint: 0xb4483a, n: 4, wide: 2.4 });
     c.clutter(m, 14, 0, -9.6, 0.2, ['reel', 'basket'], { n: 6, wide: 4 });
     c.clutter(m, 24, 0, 9.4, 3, ['basket', 'reel'], { n: 5, wide: 3.4 });
-    litter(m, [28, 0, 1], [-28, 0, 1], 110, 19, [0xd8b27a, 0xc89a60, 0xe6cc9c, 0x8a3a30]);
     // Trestles with a plank across, half planed.
     for (const [x, z, yaw] of [[14.6, -3.6, 0.1], [13.4, 6.8, -0.25]] as const) m.at(x, 0, z, yaw, () => {
       m.box(0, 1.3, 0, 7, 0.24, 1, { ...boards, cell: 2 });
@@ -206,33 +205,78 @@ const shapes: Shapes = {
     verge(m, [X0, TOP + 0.4, 0.6], [X1, TOP + 0.4, 0.6], { hang: 2.4, out: 0 });
     // Milestones. They count down, and the last is not at the gate.
     for (const [x, n] of [[-18, '5'], [-9.6, '4'], [-1.2, '3'], [7.2, '2'], [15.6, '1']] as const) milestone(m, x, TOP + 0.5, -7.3 + wob(x), n, 0);
+    const tar = c.deco(dark), brass = c.deco({ tex: 'iron', tint: 0xe5ad50, glow: 0.09 });
     // Joist ends for a ramp to the gate, on legs that stand on the beam.
     const a: P = [26, TOP + 0.5, -4],
       b: P = [37, gate[1], gate[2]],
       n = 18;
     for (let i = 0; i < n; i++) {
-      const p = c.mixP(a, b, (i + 0.5) / n);
-      m.box(p[0], c.mix(a[1], b[1], (i + 0.93) / n) - 0.42, p[2], 0.72, 0.42, 6.4 + ((i * 7) % 3) * 0.5, { ...oak, tint: c.shade(0xbfa779, 0.88 + ((i * 5) % 4) * 0.07), cell: 2 });
+      const [x, , z] = c.mixP(a, b, (i + 0.5) / n),
+        y = c.mix(a[1], b[1], (i + 0.93) / n),
+        w = 6.4 + ((i * 7) % 3) * 0.5;
+      m.box(x, y - 0.42, z, 0.72, 0.42, w, { ...oak, tint: c.shade(0xbfa779, 0.88 + ((i * 5) % 4) * 0.07), uv: 1.4, cell: 1 });
+      m.box(x - 0.36, y - 0.12, z, 0.08, 0.115, w - 0.02, tar);
+      for (const side of [-1, 1]) m.box(x, y - 0.43, z + side * (w / 2 - 0.33), 0.74, 0.44, 0.24, tar);
     }
     c.ramp(m, [a[0] - 0.2, a[1] - 0.3, a[2] - 2], [b[0], b[1] - 0.42, b[2] - 2], 0.4, 0.5, dark);
     c.ramp(m, [a[0] - 0.2, a[1] - 0.3, a[2] + 2], [b[0], b[1] - 0.42, b[2] + 2], 0.4, 0.5, dark);
     m.box(38.4, gate[1] - 0.6, gate[2], 3.2, 0.6, 7, { ...oak, tint: 0xbfa779, cell: 2 });
     for (const x of [30, 34, 37.6]) for (const z of [-2.2, 0.4]) m.box(x, TOP, z - (x < 32 ? 1.2 : 0), 0.5, c.mix(a[1], b[1], Math.min(1, (x - 26) / 11)) - TOP - 0.7, 0.5, dark, 'b');
     for (const s of [-1, 1]) c.railing(m, [0, 0.35, 0.7, 1].map((t): P => [c.mix(27, 37.6, t), c.mix(5.1, b[1], t), c.mix(-3.9, b[2], t) + s * 3.1]), { tint: 0x8c8c70, gap: 2.6 });
+    // The shutter runs in a pair of deep jambs on the end beam of the town.
+    m.box(39.7, gate[1] - 1.1, 0, 0.58, 1.09, 35.64, tar);
+    for (const side of [-1, 1]) {
+      const z = gate[2] + side * 1.94;
+      m.box(39.6, gate[1], z, 0.78, 4.35, 0.72, tar);
+      for (const dy of [0.1, 3.55]) m.box(39.6, gate[1] + dy, z, 0.87, 0.28, 0.85, c.deco(oak));
+      k.light(m, r, 39.22, gate[1] + 2.65, z, { kind: 'wall', yaw: -Math.PI / 2, reach: 7, power: 1.4 });
+    }
+    m.box(39.48, gate[1] + 3.94, gate[2], 0.9, 0.68, 5.6, c.deco(oak));
+    m.box(39.46, gate[1] + 4.61, gate[2], 1.06, 0.21, 6.2, tar);
     // The toll-keeper's box: shut, swept, with its brass done.
     const hut: Coat = { ...boards, tint: 0xa79f80, cell: 2 };
     m.at(23.4, TOP + 0.5, -7, 0, () => {
       m.box(0, 0, -0.2, 3, 2.5, 2, hut, 'b');
       m.box(0, 0.95, 0.86, 2.3, 0.12, 0.42, { ...oak, tint: 0xb0a883, cell: 1 });
-      m.quad([-1, 1.12, 0.83], [1, 1.12, 0.83], [1, 2.1, 0.83], [-1, 2.1, 0.83], { tex: 'plain', tint: 0x23261f, solid: false, cell: 99 });
-      for (let i = 0; i < 6; i++) m.box(-0.84 + i * 0.336, 1.1, 0.88, 0.06, 1.02, 0.06, c.deco({ tex: 'iron', tint: 0x77726c }));
-      m.quad([-0.45, 0.4, 0.84], [0.45, 0.4, 0.84], [0.45, 0.76, 0.84], [-0.45, 0.76, 0.84], { tex: 'plain', tint: 0xe0b44e, glow: 0.25, solid: false, cell: 99 });
+      // The lamp is still on. The ledgers on the sill cut into its light.
+      m.box(0, 1.07, 0.83, 2.12, 1.08, 0.04, { tint: 0xf3a95e, glow: 0.46, solid: false });
+      for (const x of [-0.85, -0.71, -0.54, 0.78]) m.box(x, 1.065, 0.886, 0.12, 0.28 + 0.21 * Math.sin(19 * x), 0.055, tar);
+      for (let i = -3; i <= 3; i++) m.box(i * 0.35, 1.06, 0.95, Math.abs(i) === 3 ? 0.14 : 0.05, 1.1, 0.09, tar);
+      for (const y of [1.76, 2.12]) m.box(0, y, 0.95, 2.28, y > 2 ? 0.16 : 0.05, 0.1, tar);
+      for (const s of [-1, 1]) {
+        m.box(s * 1.43, 0, 0.8, 0.19, 2.91, 0.25, tar);
+        c.beam(m, [s * 1.43, 1.87, 0.85], [s * 1.43, 2.51, 1.73], 0.14, 0.16, tar);
+      }
+      c.turned(m, 0.37, 1.07, 0.965, [[0, 0.093], [0.03, 0.09]], 9, brass);
+      m.box(0, 0.34, 0.84, 1.12, 0.48, 0.1, tar);
+      m.box(0, 0.42, 0.9, 0.96, 0.32, 0.04, brass);
+      for (const x of [-0.33, -0.18, -0.04, 0.24, 0.33]) m.box(x, 0.51, 0.926, 0.044, 0.14, 0.02, tar);
       for (const s of [-1, 1]) c.beam(m, [s * 1, 2.44, 1.8], [s * 1, 2.95, -1.4], 0.12, 0.12, dark);
       c.beam(m, [0, 2.35, 2], [0, 3.45, -0.25], 4, 0.12, { ...hut, tint: 0x8a7f66 });
       c.beam(m, [0, 3.45, -0.2], [0, 2.7, -1.6], 3.96, 0.12, { ...hut, tint: 0x7c7058 });
-      // The table of charges, on its own post.
+      // Overlapping courses and a rolled ridge.
+      m.box(0, 2.47, -0.2, 2.97, 0.4, 1.97, c.deco(hut));
+      for (const s of [-1, 1]) {
+        const end: P = [0, s > 0 ? 2.35 : 2.7, s > 0 ? 2 : -1.6], ridge: P = [0, 3.45, -0.225];
+        const rows = s > 0 ? 5 : 3;
+        for (let i = 0; i < rows; i++) {
+          const [, y, z] = c.mixP(end, ridge, i / rows), [, top, back] = c.mixP(end, ridge, (i + 1) / rows);
+          c.beam(m, [0, y + 0.105, z + s * 0.075], [0, top + 0.08, back], 4.1, 0.12, c.deco({ ...hut, tint: i % 2 ? 0x55716a : 0x608075 }));
+        }
+      }
+      m.bar([-2.06, 3.54, -0.225], [2.06, 3.54, -0.225], 0.16, tar, 8);
+      // A stamped four-hole button above the charges.
       m.box(2.3, 0, 1.3, 0.14, 2, 0.14, dark, 'b');
-      m.box(2.3, 1.1, 1.4, 1, 1.2, 0.06, { tex: 'plain', tint: 0xd8cca6, solid: false, cell: 99 });
+      m.box(2.3, 1.11, 1.4, 1, 1.18, 0.1, tar);
+      for (const y of [1.08, 2.24]) m.box(2.3, y, 1.44, 1.1, 0.08, 0.16, c.deco(oak));
+      const stamp = (x: number, y: number, z: number, radius: number, coat: Coat) => m.poly(Array.from({ length: 12 }, (_, i): P =>
+        [x + radius * Math.cos(i * Math.PI / 6), y + radius * Math.sin(i * Math.PI / 6), z]), coat);
+      stamp(2.3, 1.92, 1.463, 0.25, brass);
+      for (const i of [-1, 1]) for (const j of [-1, 1]) stamp(2.3 + i * 0.073, 1.92 + j * 0.073, 1.472, 0.038, tar);
+      for (let i = 1; i <= 3; i++) {
+        m.box(2.13, 1.64 - 0.135 * i, 1.46, 0.45 - 0.04 * i, 0.045, 0.02, brass);
+        for (let j = 0; j < i; j++) m.box(2.63 - j * 0.085, 1.62 - 0.135 * i, 1.46, 0.036, 0.084, 0.02, brass);
+      }
     });
     k.light(m, r, 21, TOP + 0.5, -5.4, { kind: 'post', yaw: 0.8 });
     // Half a bobbin somebody rolled this far, to wait out the Beat under.
@@ -268,8 +312,14 @@ const shapes: Shapes = {
     // Under both sides something to fall into.
     net(m, 2, 1.6, 6.6, 26, 9.4, 1.2, [[-11, TOP - 0.4, 1], [15, TOP - 0.4, 1], [15, 2.6, 17], [-11, 2.6, 17]]);
     net(m, -2, 1.6, -13.4, 24, 7.6, 1.2, [[-14, 2.6, -17.6], [10, 2.6, -17.6], [10, TOP - 0.4, -9], [-14, TOP - 0.4, -9]]);
-    for (const [x, z] of [[8, 1.6], [-6, 1.6], [-9, -9.8]]) k.cord(m, [x, TOP + 3.4, z], [x, 0.8, z], { r: 0.09, hold: 'pole', knots: 3 });
-    for (const [x, z] of [[1, -0.4], [12.6, -0.4], [31, 3.9]] as [number, number][]) k.light(m, r, x, x > 30 ? 7.4 : TOP + 0.5, z, { kind: 'post' });
+    for (const [x, z] of [[8, 1.6], [-6, 1.6], [-9, -9.8]]) {
+      const edge = z > 0 ? 0.24 : -8.25;
+      m.box(x, TOP, edge, 0.32, 3.65, 0.32, tar);
+      c.beam(m, [x, TOP + 3.47, edge], [x, TOP + 3.47, z], 0.31, 0.28, tar);
+      c.beam(m, [x, TOP + 2.46, edge], [x, TOP + 3.47, z], 0.18, 0.19, tar);
+      k.cord(m, [x, TOP + 3.4, z], [x, 0.8, z], { r: 0.09, hold: 'pole', knots: 3 });
+    }
+    for (const x of [1, 12.6]) k.light(m, r, x, TOP + 0.5, -0.4, { kind: 'post' });
     // The wood itself: cables from the Post to the walls of the town, and all that has been thrown over them. Thin over the road, thick to
     // the sides, and thinnest to the west, where one looks out.
     const kinds = 'sshscsshcw';
@@ -311,11 +361,10 @@ const shapes: Shapes = {
     perched(m, r, -28, 0.36, 9.6, 0, { w: 5.4, d: 5, h: 4.2, tint: 0xa98c5e, roof: 0x55707c, stands: true });
     // A line of lamps along the south side, all the way to the gate.
     const post = (x: number, y: number, z: number, h: number) => (m.box(x, y, z, 0.34, h, 0.34, dark, 'b'), [x, y + h - 0.1, z] as P),
-      poles = [post(-17.6, TOP + 0.5, 0.3, 4.6), post(-3, TOP + 0.5, 0.5, 4.4), post(9, TOP + 0.5, 0.3, 4.6), post(25.4, TOP + 0.5, 0.4, 4.8), [38.4, 14.6, 3.4] as P];
+      poles = [post(-17.6, TOP + 0.5, 0.3, 4.6), post(-3, TOP + 0.5, 0.5, 4.4), post(9, TOP + 0.5, 0.3, 4.6), post(25.4, TOP + 0.5, 0.4, 4.8), [39.36, 14.39, gate[2] + 2.6] as P];
     for (let i = 1; i < poles.length; i++) festoon(m, r, poles[i - 1], poles[i], 1.3);
     // Half a load, left where the news reached it. Nobody remembers which news.
     cart(m, 2.8, TOP + 0.5, -1.7, 0.24);
-    litter(m, [-20, TOP + 0.52, -4], [26, TOP + 0.52, -4], 210, 8.8, [0x8f9a4e, 0xd9a83e, 0xc05a48, 0xb9a45a, 0x7f9462]);
     for (const p of [[17.3, 0, -15], [14, 0, -13], [12, 2.7, -10.6], [10, 4.5, -5], [18, 4.5, -4], [25, 4.5, -3.6], [31, 7.2, -2], [37, 10, 0.3]] as P[]) r.mark('farthing', ...p);
   },
 };
