@@ -3,7 +3,7 @@
  * have nothing in them but the nearest lamp; feelers like combs of feathers; and wings of old cloth with dust in the weave, hemmed with fringe.
  * She is pale and has gone brown at the edges, and on each wing there is one thing that isn't either: an orange eye that never shuts.
  *
- * Eleven pieces on the joints that tinea.ts moves. Her frame: the line of her back, z forwards; the floor is LIES under it when she rests.
+ * Twelve pieces on the joints that tinea.ts moves. Her frame: the line of her back, z forwards; the floor is LIES under it when she rests.
  */
 import * as T from 'three';
 import type { Coat, P } from '../areas/mason';
@@ -18,12 +18,15 @@ export const LIES = 1.45;
 const hair = { tex: 'roving', cell: 99, solid: false, glow: 0.22 } as const satisfies Coat,
   cloth = { tex: 'rag', cell: 99, solid: false, glow: 0.2 } as const satisfies Coat,
   bare = { tex: 'plain', cell: 99, solid: false } as const satisfies Coat,
-  eyes = { tex: 'plain', cell: 99, solid: false, glow: 0.5 } as const satisfies Coat;
+  eyes = { tex: 'plain', cell: 99, solid: false, glow: 0.5 } as const satisfies Coat,
+  coals = { tex: 'roving', cell: 99, solid: false, glow: 0.9 } as const satisfies Coat;
 const PALE = 0xf6f0e4,
   WORN = 0xbfa890,
   DUSK = 0x664e48,
   SOOT = 0x241a20,
   FLAME = 0xff7a1c,
+  EMBER = 0xff2a08,
+  COAL = 0x7a0602,
   AMBER = 0xffb648;
 
 /** A tuft: rooted at `p`, on something that faces `n` there, and combed towards `on`. `up`: how far it stands off. */
@@ -121,6 +124,8 @@ function* torso(c: Clay): Slow {
           j = i / 7,
           n = v3(Math.sin(a), Math.cos(a) * 0.95, 0),
           low = smoothstep(-n.y, 0.4, 0.9);
+        // Open at the chest: that is where it is red.
+        if (low > 0.55 && i < 5) continue;
         yield { p: n.clone().multiplyScalar(1.5 - 0.48 * j ** 1.4).add(v3(0, 0.08, 0.8 + j * 1.35)), n, on: v3(0, 0, i > 6 ? 1 : -1), up: lerp(0.55, 1.35, Math.min(1, j * 1.15)), wide: 0.19, long: (0.95 + 0.3 * Math.sin(j * Math.PI)) * (1 - 0.42 * low), root: mixed(DUSK, SOOT, 0.3 + 0.5 * j), tip: mixed(PALE, 0xffffff, 0.5) };
       }
     // Under her chin and up behind her ears, if she had any: what is seen when she lets her head hang.
@@ -133,6 +138,30 @@ function* torso(c: Clay): Slow {
   };
   yield* tufts(c, ruff());
   for (const s of SIDES) for (const [z, on, far] of [[1.5, 0.9, 1.7], [0.4, 0.1, 2.2], [-0.6, -0.9, 2]]) yield* leg(c, v3(s, -0.5, z), v3(s * far, 0, z + on * 0.5), v3(s * (far + 0.25), -LIES + 0.05, z + on), s);
+}
+/** What is under her: dark like the rest while she lies on it. When she means it, it is what one sees of her, and it is red from inside, through the hair. */
+function* belly(c: Clay): Slow {
+  const heat = (u: number, v: number) => Math.sin(Math.PI * u) ** 1.7 * (0.8 + 0.2 * Math.sin(v * 41)) * smoothstep(v, 0, 0.3) * smoothstep(1 - v, 0, 0.12),
+    hue = (k: number) => mixed(mixed(SOOT, COAL, k * 2.4), EMBER, (k - 0.4) * 1.5),
+    at = (u: number, v: number, off: number) => {
+      const t = 0.14 + 0.78 * v,
+        a = Math.PI * (1.36 - 0.72 * u),
+        p = round(t, a);
+      p.addScaledVector(v3(Math.sin(a), Math.cos(a), 0), off);
+      return p.setY(Math.max(-LIES + 0.02, p.y));
+    };
+  yield* sheet(c, 16, 32, coals, (u, v) => at(u, v, 0.05), { uv: [2, 3], tint: (u, v) => hue(heat(u, v)) });
+  const hairs = function* (): Iterable<Tuft> {
+    for (let i = 0; i < 13; i++)
+      for (let k = 0; k < 13; k++) {
+        const u = (k + 0.5 + (i % 2) * 0.4) / 14,
+          v = 0.05 + (i / 13) * 0.93,
+          a = Math.PI * (1.36 - 0.72 * u),
+          h = heat(u, v);
+        yield { p: at(u, v, 0.09), n: v3(Math.sin(a), Math.cos(a), 0), on: v3(0.3 * (luck(i * 13 + k) - 0.5), 0, -1), up: 0.4, wide: 0.07, long: 0.42, root: hue(h * 0.8), tip: mixed(SOOT, COAL, h * 0.5) };
+      }
+  };
+  yield* tufts(c, hairs(), coals);
 }
 /** In trousers to the knee, and then hardly there; at the end of it two hooks. */
 function* leg(c: Clay, hip: V3, knee: V3, foot: V3, s: number): Slow {
@@ -341,7 +370,7 @@ function* spot(c: Clay, s: number): Slow {
 }
 
 /* ---------- all of her ---------- */
-/** Her, the size of a house, in eleven pieces and a few points of light. */
+/** Her, the size of a house, in twelve pieces and a few points of light. */
 export async function bodyOf(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D) {
   const frame = new T.Group(),
     pivot = (at: P, parent: T.Object3D = frame) => {
@@ -357,6 +386,7 @@ export async function bodyOf(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D
       return q;
     },
     body = await hang(torso, frame),
+    under = await hang(belly, frame),
     neck = pivot([0, 0.02, 2.2]),
     combs: T.Group[] = [],
     wings: { s: number; fore: T.Group; tip: T.Group; hind: T.Group }[] = [],
@@ -371,12 +401,16 @@ export async function bodyOf(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D
       tip = pivot([s * 3.5, 0, 0], fore),
       hind = pivot([s * 0.95, 0.7, -0.5]);
     await hang((c) => feeler(c, s), comb);
-    await hang((c) => panel(c, FORE, s), fore);
-    await hang(function* (c) {
-      yield* panel(c, TIP, s);
-      yield* spot(c, s);
-    }, tip);
-    await hang((c) => panel(c, HIND, s, true), hind);
+    // Where a wing comes between the eye and the hero, or right in front of the lens, it gives way like reeds.
+    for (const q of [
+      await hang((c) => panel(c, FORE, s), fore),
+      await hang(function* (c) {
+        yield* panel(c, TIP, s);
+        yield* spot(c, s);
+      }, tip),
+      await hang((c) => panel(c, HIND, s, true), hind),
+    ])
+      q.skin.uniforms.uThin.value = 1;
     combs.push(comb);
     wings.push({ s, fore, tip, hind });
   }
@@ -394,8 +428,12 @@ export async function bodyOf(ring: Pick<Ring, 'm' | 'breath'>, group: T.Object3D
     combs,
     wings,
     skin: body.skin,
-    /** What is done to her body's skin is done to her face's as well. */
-    feel: () => (['uFlash', 'uHeat'] as const).forEach((k) => (face.skin.uniforms[k].value = body.skin.uniforms[k].value)),
+    /** What is done to her body's skin is done to all of her that is hit with it. */
+    feel() {
+      for (const q of [face, under]) q.skin.uniforms.uFlash.value = body.skin.uniforms.uFlash.value;
+    },
+    /** How red she is underneath, 0..1. */
+    burn: (k: number) => void under.skin.uniforms.uTint.value.setScalar(0.16 + 1.9 * k),
     /** What her eyes have in them: these lamps, the nearest first, as they are seen from `from`. None, and there is nothing. */
     mirror(lamps: V3[], from: V3) {
       neck.getWorldQuaternion(turn).invert();
