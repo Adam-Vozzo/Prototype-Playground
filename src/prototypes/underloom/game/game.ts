@@ -67,6 +67,10 @@ export class Loom implements Game {
   private moving = false;
   private unpicked = false;
   private systems: (dt: number) => void = () => {};
+  /** Waits for the last shader (world/warm.ts). The first place to load does that before the loading screen goes. */
+  /** Shaders built behind the loading screen and after it (world/warm.ts). */
+  private warming: import('../world/warm').Warm | null = null;
+  private warmed = false;
 
   constructor(root: HTMLElement, canvas: HTMLCanvasElement, signal: AbortSignal) {
     this.signal = signal;
@@ -103,6 +107,7 @@ export class Loom implements Game {
     if (first && area) p.stitches = new Set((this.save.stitches = Object.keys(stitches)));
     // Closed between the fall and the landing: they have landed.
     const landed = this.save.station === 'opening' && !!this.save.events['#opened'];
+    if (!blind) this.warming = await (await import('../world/warm')).warmShaders(this);
     if (first && !area) await this.load('sampler', 'opening');
     else if (area || (this.save.area === 'sampler' && !landed)) await this.load(area ?? 'sampler', spawn ?? (area ? undefined : this.save.station));
     else await this.load('world', spawn ?? `${this.save.bedRoom || this.save.room}:${this.save.spawn}`);
@@ -125,6 +130,12 @@ export class Loom implements Game {
     this.drawWire();
     if (id === 'sampler') await this.loadSampler(spawn);
     else await this.loadRoom(id === 'selvage' ? `selvage.town:${spawn}` : spawn, opts.patience);
+    if (this.warming && !this.warmed) {
+      this.warmed = true;
+      await this.warming.place();
+      // A test page or a link straight to a place has no title to stand at: everything now.
+      if (!this.ui.standing) await this.warming.rest();
+    }
     if (this.signal.aborted) return;
     this.persist();
     this.moving = false;
@@ -239,6 +250,7 @@ export class Loom implements Game {
     for (let i = 0; i < n; i++) this.step(dt / n, i === 0);
     this.world?.work();
     if (this.drawing) this.draw();
+    if (!this.moving) this.warming?.update();
   }
   draw() {
     if (blind) throw new Error('This run is blind. Say --eyes to shot.mjs if it needs pictures');

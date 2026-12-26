@@ -32,7 +32,7 @@ const want3 = new T.Color(),
   UP = new T.Vector3(0, 1, 0),
   DOWN = new T.Vector3(0, -1, 0);
 
-function fanMaterial(tint: T.Color) {
+export function fanMaterial(tint: T.Color) {
   return new T.ShaderMaterial({
     uniforms: { uTint: { value: tint }, uOn: { value: 0 } },
     vertexShader: /* glsl */ `

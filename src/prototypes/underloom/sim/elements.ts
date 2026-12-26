@@ -353,6 +353,8 @@ class Chemistry {
     const skin = new Skin(),
       geo = new T.BufferGeometry(),
       node = new T.Mesh(geo, skin.material(blot(liquid)));
+    // Named before there is anything in them: an empty geometry would be drawn by a program of its own.
+    for (const [name, size] of [['position', 3], ['uv', 2], ['normal', 3], ['color', 3]] as const) geo.setAttribute(name, new T.Float32BufferAttribute([], size));
     let t = 0,
       laid = false;
     const life = 45;

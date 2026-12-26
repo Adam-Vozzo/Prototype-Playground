@@ -74,6 +74,36 @@ function weave(): T.CanvasTexture {
   return t;
 }
 
+/** The cloth itself, with the wind in it. */
+export function clothMaterial(map: T.Texture, wind: T.IUniform<number>) {
+  return new T.ShaderMaterial({
+    side: T.DoubleSide,
+    uniforms: { map: { value: map }, uT: wind },
+    vertexShader: /* glsl */ `
+      uniform float uT; varying vec2 vUv; varying float vShade;
+      void main(){
+        vUv = uv;
+        float down = 1. - uv.y;
+        vec3 p = position;
+        // Held along the top, so it is the bottom that goes.
+        float a = p.x * .34 - uT * 1.7, b = p.x * .9 - uT * 2.9 + p.y * .4;
+        p.z += (sin(a) * 1.25 + sin(b) * .3 + 1.1) * down * down * 1.5;
+        p.y += cos(a) * .22 * down + down * down * .8;
+        vShade = .84 + .2 * cos(a) * down + .08 * cos(b) * down;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D map; varying vec2 vUv; varying float vShade;
+      void main(){
+        vec3 c = texture2D(map, vUv).rgb;
+        // The sun is behind it, and comes through.
+        c = mix(c, c * vec3(1.25, 1.12, .9) + .05, .5) * (floor(vShade * 7. + .5) / 7.);
+        gl_FragColor = vec4(c, 1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
 /** Stands it up a long way above everything and puts the camera there. Gives back what takes it down, which the end of the scene does too. */
 export async function outside(s: Stage): Promise<() => void> {
   const game = s.game as unknown as Loom,
@@ -86,32 +116,7 @@ export async function outside(s: Stage): Promise<() => void> {
   const map = keep(weave()),
     wind = { value: 0 },
     cloth = keep(
-      new T.ShaderMaterial({
-        side: T.DoubleSide,
-        uniforms: { map: { value: map }, uT: wind },
-        vertexShader: /* glsl */ `
-          uniform float uT; varying vec2 vUv; varying float vShade;
-          void main(){
-            vUv = uv;
-            float down = 1. - uv.y;
-            vec3 p = position;
-            // Held along the top, so it is the bottom that goes.
-            float a = p.x * .34 - uT * 1.7, b = p.x * .9 - uT * 2.9 + p.y * .4;
-            p.z += (sin(a) * 1.25 + sin(b) * .3 + 1.1) * down * down * 1.5;
-            p.y += cos(a) * .22 * down + down * down * .8;
-            vShade = .84 + .2 * cos(a) * down + .08 * cos(b) * down;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
-          }`,
-        fragmentShader: /* glsl */ `
-          uniform sampler2D map; varying vec2 vUv; varying float vShade;
-          void main(){
-            vec3 c = texture2D(map, vUv).rgb;
-            // The sun is behind it, and comes through.
-            c = mix(c, c * vec3(1.25, 1.12, .9) + .05, .5) * (floor(vShade * 7. + .5) / 7.);
-            gl_FragColor = vec4(c, 1.);
-            #include <colorspace_fragment>
-          }`,
-      }),
+      clothMaterial(map, wind),
     ),
     flat = (hex: number) => keep(new T.MeshBasicMaterial({ color: hex })),
     add = (geo: T.BufferGeometry, m: T.Material, x = 0, y = 0, z = 0) => {

@@ -166,6 +166,32 @@ function her(m: Mason, group: T.Object3D) {
   };
 }
 
+/** The shadow's own shader, out here so that it can be built before the fight (world/warm.ts). */
+export const underMaterial = () =>
+  new T.ShaderMaterial({
+    uniforms: { uK: { value: 0 } },
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -8,
+    side: T.DoubleSide,
+    vertexShader: 'attribute vec2 flat2; varying vec2 vP; void main(){ vP = flat2; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
+    fragmentShader: /* glsl */ `
+      varying vec2 vP; uniform float uK;
+      void main(){
+        float r = length(vP), a = atan(vP.x, vP.y);
+        float edge = .95 + .008 * sin(a * 11.);
+        float in1 = 1. - smoothstep(edge - .07, edge, r);
+        float rim = smoothstep(edge - .02, edge, r) * (1. - smoothstep(edge, edge + .09, r));
+        // Never quite shut: folds of the floor go on under it, or it is a hole and not a shadow.
+        float k = max(in1 * mix(.76, .9, uK) * mix(.93, 1., r), rim * .22) * min(1., uK * 9.);
+        if(k < .01) discard;
+        gl_FragColor = vec4(mix(vec3(.5, .4, .7), vec3(.022, .008, .045), in1), k);
+        #include <colorspace_fragment>
+      }`,
+  });
+
 /**
  * What she throws on the floor before she comes down on it: as wide as what she will hit, near black, and with an edge.
  * The dust in the air doesn't lie over it (the shader leaves it out), and what lies on the floor is blown to its rim.
@@ -190,32 +216,7 @@ class Under {
     g.setAttribute('position', this.spot);
     g.setAttribute('flat2', new T.Float32BufferAttribute(flat, 2));
     g.setIndex(index);
-    this.mesh = new T.Mesh(
-      g,
-      new T.ShaderMaterial({
-        uniforms: { uK: { value: 0 } },
-        transparent: true,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -3,
-        polygonOffsetUnits: -8,
-        side: T.DoubleSide,
-        vertexShader: 'attribute vec2 flat2; varying vec2 vP; void main(){ vP = flat2; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
-        fragmentShader: /* glsl */ `
-          varying vec2 vP; uniform float uK;
-          void main(){
-            float r = length(vP), a = atan(vP.x, vP.y);
-            float edge = .95 + .008 * sin(a * 11.);
-            float in1 = 1. - smoothstep(edge - .07, edge, r);
-            float rim = smoothstep(edge - .02, edge, r) * (1. - smoothstep(edge, edge + .09, r));
-            // Never quite shut: folds of the floor go on under it, or it is a hole and not a shadow.
-            float k = max(in1 * mix(.76, .9, uK) * mix(.93, 1., r), rim * .22) * min(1., uK * 9.);
-            if(k < .01) discard;
-            gl_FragColor = vec4(mix(vec3(.5, .4, .7), vec3(.022, .008, .045), in1), k);
-            #include <colorspace_fragment>
-          }`,
-      }),
-    );
+    this.mesh = new T.Mesh(g, underMaterial());
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
     this.mesh.visible = false;
