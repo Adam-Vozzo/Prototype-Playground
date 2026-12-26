@@ -6,7 +6,7 @@
 import { blend } from './dress';
 import { flat, silhouettes } from './air';
 import { SIGNAL } from './knot';
-import { c, k, net, onWall, planks, windowed, type Coat, type Mason, type P, type ShapeKit } from './bits';
+import { baulk, c, k, net, onWall, planks, windowed, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 const TAR = 0x5c4650,
   HEMP = 0xf8c488,
@@ -68,6 +68,116 @@ function ship(m: Mason, x: number, y: number, long: number, R: number) {
   // Wound, and never unwound.
   c.tube(m, Array.from({ length: 9 }, (_, i): P => [x + (i / 8 - 0.5) * long * 0.42, y + R * 0.24, 0]), (t) => R * (0.24 + Math.sin(t * Math.PI) * 0.24), { tex: 'roving', tint: 0xf4dcb4, solid: 'cloth', cell: 1.5 }, { n: 14 });
   return at;
+}
+
+/**
+ * What a ship stands on while it is a ship to be: two ways along the floor, a pair of timbers across them at every station, cribs of squared
+ * logs as high as the keel is there, and on each a pair of wedges under a cap, to be knocked out on the day. They never were.
+ * `skin` gives the ship's side at x, `a` round it.
+ */
+function stocks(m: Mason, skin: (x: number, a: number) => P) {
+  const rnd = c.chance(m, 11, 5, 8, 2),
+    log = (dark = 1): Coat => ({ ...tar, tex: 'plank', tint: c.shade(0xb88c78, dark * (0.86 + rnd() * 0.26)), cell: 1.1 }),
+    saw = 0x987058,
+    iron: Coat = { tex: 'plain', tint: 0x4c4248, solid: false, cell: 99 },
+    KEEL = 0.44,
+    keel = (x: number) => skin(x, -Math.PI / 2)[1] + 0.1;
+
+  // The ways, each of three lengths, end to end, with pins at the joints; and down the middle of them what is left of the tallow.
+  for (const s of [-1, 1])
+    for (const [a, b] of [[-30, -17.42], [-17.3, -3.22], [-3.1, 9]]) {
+      baulk(m, [a, 0.25, s * 2.4], [b, 0.25, s * 2.4], 0.9, 0.5, { ...log(0.78), cell: 2 }, { end: 0xa07a60, cut: 0.07 });
+      m.quad([a + 0.6, 0.507, s * 2.4 + 0.2], [b - 0.6, 0.507, s * 2.4 + 0.2], [b - 0.6, 0.507, s * 2.4 - 0.2], [a + 0.6, 0.507, s * 2.4 - 0.2], { tex: 'plain', tint: 0x96786a, solid: false, cell: 3 });
+      for (const x of [a + 0.35, b - 0.35]) for (const t of [-0.28, 0.28]) c.turned(m, x, 0.48, s * 2.4 + t, [[0, 0.07], [0.09, 0.07]], 6, { ...iron, tint: 0xa8846c });
+    }
+
+  // The keel, let into the bottom of it: that is what rests on all this.
+  const bow = 5.6,
+    stern = -27.6,
+    n = 22;
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [stern + ((bow - stern) * i) / n, stern + ((bow - stern) * (i + 1)) / n],
+      thin = (x: number) => Math.min(1, 0.35 + Math.min(x - stern, bow - x) / 3);
+    m.quad([a, keel(a) - KEEL * thin(a), 0.27], [b, keel(b) - KEEL * thin(b), 0.27], [b, keel(b) + 0.35, 0.27], [a, keel(a) + 0.35, 0.27], { ...tar, tint: 0x8a5a4c, cell: 2 });
+    m.quad([b, keel(b) - KEEL * thin(b), -0.27], [a, keel(a) - KEEL * thin(a), -0.27], [a, keel(a) + 0.35, -0.27], [b, keel(b) + 0.35, -0.27], { ...tar, tint: 0x8a5a4c, cell: 2 });
+    m.quad([a, keel(a) - KEEL * thin(a), -0.27], [b, keel(b) - KEEL * thin(b), -0.27], [b, keel(b) - KEEL * thin(b), 0.27], [a, keel(a) - KEEL * thin(a), 0.27], { ...tar, tint: 0x70504a, cell: 2 });
+  }
+
+  for (const x of [-24.5, -18, -11.5, -5, 1.5]) {
+    // Two timbers side by side across both ways, strapped, and chocked so that they stay.
+    for (const s of [-1, 1]) baulk(m, [x + s * 0.33, 0.9, -3.7 + rnd() * 0.12], [x + s * 0.33, 0.9, 3.7 - rnd() * 0.12], 0.64, 0.8, log(), { end: saw, cut: 0.08 });
+    for (const s of [-1, 1]) {
+      for (const [w, h, d, y] of [[1.38, 0.05, 0.2, 1.28], [0.05, 0.82, 0.2, 0.5]]) for (const q of w > 1 ? [0] : [-1, 1]) m.box(x + q * 0.66, y, s * 2.95, w, h, d, iron, 'b');
+      for (const q of [-1, 1]) c.turned(m, x + q * 0.33, 1.32, s * 2.95, [[0, 0.07], [0.05, 0.06], [0.07, 0.01]], 6, iron, { caps: false });
+      for (const q of [-1, 1]) wedge(m, [x + q * 0.68, 0.5, s * 2.4], [x + q * 1.3, 0.5, s * 2.4], 0.5, 0.4, log(1.15));
+    }
+
+    // The crib: logs two and two, crosswise, notched into one another by a hand's breadth.
+    const top = Math.min(keel(x - 0.5), keel(x + 0.5)) - KEEL,
+      room = top - 1.3 - 0.52,
+      rows = Math.max(0, Math.round(room / 0.46)),
+      high = rows ? room / rows : 0;
+    m.clip(x, 1.3, 0, 1.9, top - 1.3, 2.2, 'wood');
+    for (let i = 0; i < rows; i++)
+      for (const s of [-1, 1]) {
+        const y = 1.3 + (i + 0.5) * high,
+          e = () => 1.02 + rnd() * 0.16,
+          skew = (rnd() - 0.5) * 0.08,
+          t: Coat = { ...log(1.06), solid: false };
+        if (i % 2) baulk(m, [x - e() * 0.95, y, s * 0.72 + skew], [x + e() * 0.95, y, s * 0.72 - skew], 0.5, high + 0.05, t, { end: saw });
+        else baulk(m, [x + s * 0.42 + skew, y, -e() * 1.12], [x + s * 0.42 - skew, y, e() * 1.12], 0.5, high + 0.05, t, { end: saw });
+      }
+    // Iron dogs, from one row into the next.
+    for (let i = 0; i + 1 < rows; i++)
+      for (const s of [-1, 1]) {
+        const [y, z] = [1.3 + (i + 0.5) * high, s * 0.72 * (i % 2 ? 1 : 0.7)],
+          X = x + (i % 4 < 2 ? 1 : -1) * 0.7;
+        c.tube(m, [[X - 0.06, y, z], [X + 0.05, y + 0.02, z], [X + 0.05, y + high - 0.02, z + s * 0.12], [X - 0.06, y + high, z + s * 0.12]], 0.035, iron, { n: 4 });
+      }
+    // Two wedges, driven at each other, and the cap they lift. Whoever painted the ship wasn't sparing with it.
+    const foot = rows ? top - 0.52 : 1.3,
+      thick = top - 0.3 - foot;
+    for (const s of [-1, 1]) for (const q of [-1, 1]) wedge(m, [x + q * 0.4, s > 0 ? foot : top - 0.3, s * 1.45], [x + q * 0.4, s > 0 ? foot : top - 0.3, -s * 1.02], 0.4, (s > 0 ? 1 : -1) * thick, { ...log(1.25), solid: false }, 0xb08a6a);
+    baulk(m, [x, top - 0.14, -1.2], [x, top - 0.14, 1.2], 1.25, 0.32, { ...log(1.1), solid: false }, { end: saw, cut: 0.07 });
+    for (const [z, w, l] of [[-0.62, 0.16, 0.26], [-0.44, 0.09, 0.2], [0.5, 0.2, 0.28], [0.78, 0.07, 0.14]]) for (const q of [-1, 1]) m.quad([x + q * 0.632, top - l, z * q - w / 2], [x + q * 0.632, top - l, z * q + w / 2], [x + q * 0.632, top - 0.05, z * q + w / 2], [x + q * 0.632, top - 0.05, z * q - w / 2], { tex: 'plain', tint: 0xb83c28, solid: false, cell: 99, double: true });
+
+    // And a shore on either side, with a pad between it and the paint, so that she can't lie down. Its foot is wedged on a plate.
+    for (const s of [-1, 1]) {
+      const p = skin(x, s > 0 ? -0.62 : -Math.PI + 0.62),
+        a: P = [x, 0.24, p[2] + s * 1.9],
+        b: P = [x, p[1], p[2] - s * 0.1];
+      baulk(m, a, b, 0.5, 0.5, log(0.95), { end: saw });
+      baulk(m, [x - 0.75, 0.13, a[2]], [x + 0.75, 0.13, a[2]], 0.95, 0.26, { ...log(0.9), solid: false }, { end: saw, cut: 0.05 });
+      wedge(m, [x, 0.26, a[2] + s * 0.62], [x, 0.26, a[2] + s * 0.12], 0.36, 0.3, { ...log(1.2), solid: false }, 0xb08a6a);
+      const [up, out] = [p[1] - 0.24, p[2] - s * 0.1 - a[2]],
+        l = Math.hypot(up, out),
+        on = (t: number): P => [x, b[1] - (up / l) * t, b[2] - (out / l) * t];
+      baulk(m, c.mixP(on(0.36), [x - 1.6, on(0.36)[1], on(0.36)[2]], 0.5), c.mixP(on(0.36), [x + 1.6, on(0.36)[1], on(0.36)[2]], 0.5), 0.62, 0.24, { ...log(1.1), solid: false }, { end: saw, cut: 0.05, up: [0, up / l, out / l] });
+      // Bound where it has begun to split.
+      for (const t of [l * 0.55, l * 0.55 + 0.1, l * 0.55 + 0.2]) {
+        const q = on(t);
+        c.tube(m, Array.from({ length: 5 }, (_, i): P => [q[0] + [-1, 1, 1, -1, -1][i] * 0.27, q[1] + ([-1, -1, 1, 1, -1][i] * 0.27 * Math.abs(out)) / l, q[2] - ([-1, -1, 1, 1, -1][i] * 0.27 * up * s * -1) / l]), 0.05, { tex: 'twist', tint: HEMP, solid: false, cell: 99 }, { n: 4, caps: false });
+      }
+    }
+  }
+  // The maul for the day, still leaning where it was to begin.
+  c.beam(m, [3.3, 0.36, -1.9], [2.24, 1.36, -1.7], 0.09, 0.09, { ...sawn, tint: 0xe0b088, solid: false });
+  baulk(m, [3.36, 0.24, -2.24], [3.24, 0.24, -1.56], 0.42, 0.42, { ...log(1.1), solid: false }, { end: saw, cut: 0.1 });
+}
+/** A wedge: from its butt at a, `high` there (hanging down where that is less than nothing), to its edge at b. */
+function wedge(m: Mason, a: P, b: P, w: number, high: number, coat: Coat, end = 0xd8a47c) {
+  const l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1,
+    [sx, sz] = [(-(b[2] - a[2]) / l) * (w / 2), ((b[0] - a[0]) / l) * (w / 2)],
+    at = (p: P, s: number, y: number): P => [p[0] + sx * s, p[1] + y, p[2] + sz * s],
+    [t, o] = high > 0 ? [high, 0] : [0, high],
+    [e, f] = high > 0 ? [0.03, 0] : [0, -0.03],
+    g: Coat = { ...coat, cell: 1 },
+    // One board of the sheet, clear of its joint.
+    uv: [number, number][] = [[0.24, 0.3], [0.34, 0.3], [0.34, 0.3 + l / 3], [0.24, 0.3 + l / 3]];
+  m.quad(at(a, -1, t), at(a, 1, t), at(b, 1, e), at(b, -1, e), { ...g, tint: c.shade(coat.tint!, 1.1), double: true }, uv);
+  m.quad(at(a, 1, o), at(a, -1, o), at(b, -1, f), at(b, 1, f), { ...g, double: true }, uv);
+  for (const s of [-1, 1]) m.quad(at(a, s, o), at(a, s, t), at(b, s, e), at(b, s, f), { ...g, double: true }, uv);
+  m.quad(at(a, -1, o), at(a, 1, o), at(a, 1, t), at(a, -1, t), { tex: 'plain', tint: end, solid: coat.solid, cell: 99, double: true });
 }
 
 /** The room itself. 64 x 36 x 24. */
@@ -246,21 +356,8 @@ export function slip(m: Mason, r: ShapeKit) {
   m.box(town, 33.6, 0, 0.5, 1.8, 22.8, tar, 'ns');
 
   /* What was built here last, and never went out. */
-  const skin = ship(m, SHIP.x, 7, SHIP.long, 5),
-    under = (x: number) => skin((x - SHIP.x) / SHIP.long + 0.5, -Math.PI / 2)[1];
-  for (const s of [-1, 1]) m.box(-10.5, 0, s * 2.4, 39, 0.5, 0.9, { ...tar, tint: 0x7a5c5c, cell: 3 }, 'b');
-  for (const x of [-24.5, -18, -11.5, -5, 1.5]) {
-    m.box(x, 0.5, 0, 1.3, 0.8, 7.4, { ...tar, tint: 0x8a6860 }, 'b');
-    // Blocks, crosswise, up to its keel.
-    const top = under(x) + 0.12,
-      n = Math.max(1, Math.round((top - 1.3) / 0.75));
-    for (let i = 0; i < n; i++) m.box(x, 1.3 + ((top - 1.3) * i) / n, 0, i % 2 ? 2 : 1.2, (top - 1.3) / n, i % 2 ? 1.2 : 2.4, { ...spar, tint: i % 2 ? 0xa07a6c : 0xb48a74 }, 'b');
-    for (const s of [-1, 1]) {
-      const p = skin((x - SHIP.x) / SHIP.long + 0.5, s > 0 ? -0.62 : -Math.PI + 0.62);
-      c.beam(m, [x, 0, p[2] + s * 1.9], [x, p[1], p[2] - s * 0.1], 0.5, 0.5, { ...tar, tint: 0x8a6860, cell: 2 });
-      m.box(x, 0, p[2] + s * 1.9, 1, 0.26, 1, { ...prop }, 'b');
-    }
-  }
+  const skin = ship(m, SHIP.x, 7, SHIP.long, 5);
+  stocks(m, (x, a) => skin((x - SHIP.x) / SHIP.long + 0.5, a));
 
   /* On the floor: what they were at when somebody measured the door. */
   for (const [x, z, yaw] of [[14.6, -3.6, 0.1], [13.4, 6.8, -0.25]] as const)
