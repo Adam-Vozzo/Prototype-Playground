@@ -5,6 +5,7 @@ import { sluicehead } from './sluice';
 import street from './street';
 import top from './top';
 import vats from './vats';
+import { ventfoot } from './vent';
 
-const shapes: Shapes = { ...top, ...vats, ...fire, ...street, sluicehead };
+const shapes: Shapes = { ...top, ...vats, ...fire, ...street, sluicehead, ventfoot };
 export default shapes;

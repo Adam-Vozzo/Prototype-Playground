@@ -133,11 +133,12 @@ export function vault(m: Mason, x: number, y: number, z: number, cols: number, r
     }), 0.13, deco({ ...c, tint: shade(c.tint!, 1.35) }), { n: 5, caps: false });
   }
 }
-export function pier(m: Mason, x: number, y: number, z: number, t: number, h: number, o: { stain?: Dye; high?: number } = {}) {
-  const c: Coat = { ...brick, cell: 2.5 };
-  m.box(x, y, z, t * 1.24, Math.min(0.7, h * 0.12), t * 1.24, { ...c, tint: shade(hue.brick, 0.9) }, 'b');
+export function pier(m: Mason, x: number, y: number, z: number, t: number, h: number, o: { stain?: Dye; high?: number; coat?: Coat } = {}) {
+  const c: Coat = { ...brick, cell: 2.5, ...o.coat },
+    own = c.tint!;
+  m.box(x, y, z, t * 1.24, Math.min(0.7, h * 0.12), t * 1.24, { ...c, tint: shade(own, 0.9) }, 'b');
   m.box(x, y, z, t, h, t, c, 'tb');
-  m.box(x, y + h - 0.5, z, t * 1.14, 0.2, t * 1.14, { ...c, foot: 0, tint: shade(hue.brick, 1.2) });
+  m.box(x, y + h - 0.5, z, t * 1.14, 0.2, t * 1.14, { ...c, foot: 0, tint: shade(own, 1.2) });
   m.box(x, y + h - 0.3, z, t * 1.3, 0.3, t * 1.3, { ...c, foot: 0 });
   if (o.stain) m.box(x, y, z, t + 0.02, o.high ?? h * 0.3, t + 0.02, { ...c, tint: dyes[o.stain].stain, solid: false }, 'tb');
 }

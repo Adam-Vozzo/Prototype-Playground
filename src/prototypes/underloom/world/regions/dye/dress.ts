@@ -1,7 +1,7 @@
 /** What people left lying about: the furniture of the rooms one comes back through. None of it is needed to get anywhere. */
 import type { Mason, P } from '../../kits/line';
 import type { ShapeKit } from '../../types';
-import { beam, c, chance, d, deco, drained, mixP, shade, tau, tube, turned } from './cellar';
+import { beam, c, chance, d, deco, drained, shade, tau, tube, turned } from './cellar';
 import type { Coat } from '../../../areas/mason';
 import type { Dye } from '../../kits/dye';
 
@@ -55,12 +55,10 @@ export function mixingDress(m: Mason, r: ShapeKit) {
 }
 
 /* ---------- the street ---------- */
-/** Under the tide everything went the same blue; over it, things are still the colour somebody chose. */
-const tideTint = (tide: number, y: number, own: number) => (y < tide ? shade(mixTint(own, 0x4f78a8, 0.8), 0.9 + 0.1 * Math.sin(y * 9)) : own);
-const mixTint = (p: number, q: number, k: number) => [16, 8, 0].reduce((s, n) => s | (Math.round(((p >> n) & 255) * (1 - k) + ((q >> n) & 255) * k) << n), 0);
-
+/** What the tide did to a colour at a height: the street knows (`dyed` in street.ts). */
+type Dyed = (y: number, own: number, k?: number) => number;
 /** A line across the street with what was on it that Monday. */
-function washing(m: Mason, tide: number, x0: number, x1: number, y: number, z: number, what: [kind: 'shirt' | 'sheet' | 'sock' | 'apron', tint: number][]) {
+function washing(m: Mason, dyed: Dyed, x0: number, x1: number, y: number, z: number, what: [kind: 'shirt' | 'sheet' | 'sock' | 'apron', tint: number][]) {
   const n = 12,
     dip = (t: number) => y - 0.5 * Math.sin(Math.PI * t),
     at = (t: number): P => [x0 + (x1 - x0) * t, dip(t), z + 0.05 * Math.sin(t * 9)];
@@ -68,7 +66,7 @@ function washing(m: Mason, tide: number, x0: number, x1: number, y: number, z: n
   what.forEach(([kind, own], i) => {
     const t = (i + 0.9) / (what.length + 0.8),
       [x, top] = at(t),
-      coat: Coat = { tex: 'dyed', tint: tideTint(tide, top - 0.5, own), solid: false, double: true, cell: 2 },
+      coat: Coat = { tex: 'rag', tint: dyed(top - 0.5, own), glow: 0.5, solid: false, double: true, cell: 2 },
       put = (w: number, h: number, dx = 0, dy = 0, turn = 0) => m.at(x, top, z, turn, () => m.quad([dx - w / 2, dy - h, 0.02], [dx + w / 2, dy - h, 0.02], [dx + w / 2, dy, 0], [dx - w / 2, dy, 0], coat));
     if (kind === 'sheet') put(1.7, 1.9);
     else if (kind === 'apron') (put(0.5, 0.5), put(0.84, 0.8, 0, -0.5));
@@ -87,14 +85,12 @@ function boots(m: Mason, x: number, y: number, z: number, yaw: number, tint: num
     }),
   );
 }
-export function streetDress(m: Mason, r: ShapeKit, tide: number, paving: (z: number) => number) {
-  const dry = drained(r),
-    q = chance(m, 0, 0, 0, 77),
-    blue = (y: number, own = 0xa08870) => tideTint(tide, y, own);
-  // Three lines: two that went under with everything on them, and one that didn't.
-  washing(m, tide, -8.2, 8.2, 9.2, 0.6, [['shirt', 0xd8c8b0], ['apron', 0xb0503e], ['sheet', 0xe8dcc8], ['shirt', 0xbca04e], ['sock', 0xc0b0a0], ['shirt', 0xd8c8b0], ['shirt', 0xb0503e]]);
-  washing(m, tide, -8.2, 8.2, 11, -11.4, [['sheet', 0xe8dcc8], ['apron', 0x52789e], ['shirt', 0xd8c8b0], ['sock', 0xb0503e], ['sock', 0xbca04e], ['sheet', 0xd8c8b0]]);
-  washing(m, tide, -8.2, 8.2, 14.6, -19, [['shirt', 0xb0503e], ['shirt', 0xe8dcc8], ['sheet', 0xbca04e], ['apron', 0xe8dcc8], ['shirt', 0x8c5a78], ['sock', 0xb0503e]]);
+export function streetDress(m: Mason, r: ShapeKit, paving: (z: number) => number, dyed: Dyed) {
+  const blue = (y: number, own = 0xb0a898) => dyed(y, own, 0.8);
+  // Three lines from house to house: two that went under with everything on them, and one that didn't. All of it was white once.
+  washing(m, dyed, -7.9, 7.9, 9.3, -4.6, [['shirt', LINEN], ['apron', LINEN], ['sheet', LINEN], ['shirt', LINEN], ['sock', LINEN], ['shirt', LINEN], ['shirt', LINEN]]);
+  washing(m, dyed, -7.9, 7.9, 12.2, -11.4, [['sheet', LINEN], ['apron', 0xd8d0c0], ['shirt', LINEN], ['sock', LINEN], ['sock', 0xd8d0c0], ['sheet', LINEN]]);
+  washing(m, dyed, -7.9, 7.9, 14.4, -19, [['shirt', 0xd8d0c0], ['shirt', LINEN], ['sheet', LINEN], ['apron', LINEN], ['shirt', 0xd8d0c0], ['sock', LINEN]]);
   // A pair of boots at every door, and a small pair at No. 5.
   for (const [side, dz] of [[1, 8.4], [1, -0.3], [1, -15.6], [1, -25.2], [-1, 16.4], [-1, -7.2], [-1, -24.8]] as const) {
     const y = paving(dz + 0.8);
@@ -124,31 +120,15 @@ export function streetDress(m: Mason, r: ShapeKit, tide: number, paving: (z: num
     for (const [x, z, h] of [[-0.3, -0.6, 0.5], [0.32, -0.5, 0.62], [0, 0.4, 0.44]] as const) m.box(x, 0.72, z, 0.6, h, 0.62, { ...plank, tint: blue(cy, 0xc8b8a0), solid: 'wood' }, 'b');
   });
   for (const [x, z, what] of [[6.6, 2.4, ['bucket', 'reel', 'bucket']], [-6.8, 12.8, ['reel', 'bucket', 'bucket']], [-6.5, -18.4, ['bucket', 'reel', 'bucket']], [6.8, -22.6, ['reel', 'bucket', 'reel']], [10.6, 29.6, ['bucket', 'reel', 'bucket']]] as const) c.clutter(m, x, paving(z), z, x > 0 ? -1.57 : 1.57, what, { n: 3, tint: blue(paving(z)) });
-  // Window boxes: red over the tide, if the window was high enough.
-  for (const [side, z, y] of [[1, -14.8, 12.1], [-1, -18.4, 12.1], [1, 12.4, 8.1], [-1, 21, 8.1], [1, -3, 10.1], [-1, -5, 10.1]] as const) {
-    const x = side * 7.78;
-    m.box(x, y, z, 0.42, 0.34, 1.4, deco({ ...plank, tint: blue(y) }));
-    for (let i = 0; i < 6; i++) {
-      const fz = z - 0.55 + i * 0.22,
-        h = 0.26 + q() * 0.24;
-      m.bar([x, y + 0.3, fz], [x - side * 0.12, y + 0.3 + h, fz + (q() - 0.5) * 0.12], 0.014, deco({ tint: blue(y, 0x6c7c4c) }), 3);
-      m.box(x - side * 0.13, y + 0.28 + h, fz, 0.11, 0.09, 0.11, deco({ tint: blue(y, 0xc8503c), glow: y > tide ? 0.12 : 0 }));
-    }
-  }
   // By the lock stair: a board with a tag for everybody who lived here, and every one of them turned round.
   m.at(13.3, 0, 30.6, -Math.PI / 2, () => {
-    m.box(0, 1.1, 0.06, 2.6, 1.7, 0.1, deco({ ...plank, tint: 0x5f7d9c }));
+    m.box(0, 1.1, 0.06, 2.6, 1.7, 0.1, deco({ ...plank, tint: 0xa8b4bc }));
     for (let i = 0; i < 41; i++) m.box(-1.13 + (i % 11) * 0.225, 2.5 - Math.floor(i / 11) * 0.34, 0.13, 0.13, 0.2, 0.03, deco({ ...iron, tint: 0xd0a860 }));
     c.turned(m, 0.76, 1.52, 0.14, [[0, 0.07], [0.03, 0.07]], 8, deco({ tint: 0xc8503c }));
   });
   r.mark('tags', 12.6, 1.2, 30.6);
-  if (!dry) return;
-  // What the tide left in the corners: a line of blue salt, thick as a thumb, where it stood longest.
-  for (const [a, e] of [[[-8.063, tide, 26], [-8.063, tide, -13]], [[8.063, tide, -29.4], [8.063, tide, 19]]] as [P, P][]) for (let i = 0; i < 30; i++) {
-    const p = mixP(a, e, (i + 0.5) / 30);
-    m.box(p[0], p[1] - 0.05 - 0.03 * q(), p[2], 0.071 + q() * 0.08, 0.04 + q() * 0.08, 0.6 + q() * 0.6, deco({ tint: 0x94b4da }));
-  }
 }
+const LINEN = 0xf2ebdc;
 
 /* ---------- somebody's room ---------- */
 /** Madder sweeps, and keeps what the others left, and has tried every colour there is on a strip of cloth and pinned it up by how close it was. */

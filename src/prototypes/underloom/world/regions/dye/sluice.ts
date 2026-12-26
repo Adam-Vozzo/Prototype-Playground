@@ -7,8 +7,9 @@
  * 48 x 24 x 32. Quay 7, water 5.2. The race is z -10 .. 0.8, the landing north of it. The vault springs from the south wall at 9 and goes over at 22.9.
  */
 import * as T from 'three';
-import type { Shape, ShapeKit } from '../../types';
-import { along, beam, brick as raw, chance, d, deco, drained, drape, flight, mix, portal, rail, shade, shelf, tap, tau, tube, turned, type Coat, type Mason, type P } from './cellar';
+import type { Shape } from '../../types';
+import { along, beam, chance, d, deco, drained, drape, flight, mix, portal, rail, shade, shelf, tap, tau, tube, turned, type Coat, type Mason, type P } from './cellar';
+import { colonnade, iron, pale, paving, stone, timber } from './bones';
 import { arcade, blend, flat, shapes, steam, type Tone } from './steam';
 
 export const QUAY = 7,
@@ -20,12 +21,7 @@ export const QUAY = 7,
   /** The wheel: its middle, its size, and how it stands across the race. */
   WHEEL = { at: [13.4, 11.7, -5.3] as P, R: 6.5, wide: 2.3, yaw: -1.33, lean: -0.05 };
 
-const stone: Coat = { ...raw, tint: 0xbcc1ba, cell: 2.4, foot: 0.25, glow: 0.12 },
-  paving: Coat = { tex: 'slab', tint: 0xa7adaa, solid: 'stone', cell: 2, foot: 0 },
-  pale: Coat = { tex: 'slab', tint: 0xc3c6bf, solid: 'stone', cell: 2, foot: 0 },
-  timber: Coat = { tex: 'blackoak', tint: 0x86817c, solid: 'wood', cell: 99, glow: 0.05 },
-  iron: Coat = { tex: 'iron', tint: 0x5c6264, solid: 'metal', cell: 99 },
-  RED = d.dyes.red;
+const RED = d.dyes.red;
 
 /** Height of the vault over a line of the floor. */
 const over = (z: number) => (z > -1 ? 9 + 13.9 * Math.sqrt(Math.max(0, 1 - ((z + 1) / 16.4) ** 2)) : 22.9 - 1.1 * ((-1 - z) / 14.4) ** 2);
@@ -173,63 +169,6 @@ function flying(m: Mason) {
   });
 }
 
-/**
- * What the stair climbs along: one was meant to look out between piers here. A wall to lean on and slim brick arches that go up with the treads,
- * still brick at arm's length and steam by the time they reach overhead; through them the next row of the same, and through that the one behind it.
- */
-function loggia(m: Mason, r: ShapeKit, tone: Tone, far: ReturnType<typeof shapes>) {
-  const base = (x: number) => Math.min(18, QUAY + Math.max(0, (9.4 - x) / 20.4) * 11),
-    at = Array.from({ length: 9 }, (_, i) => -11.9 + i * 3.4),
-    row = (off: number, thick: number, spring: number, top: number): [number, number, number][] => {
-      const out: [number, number, number][] = [];
-      for (let i = 0; i < 8; i++) {
-        const [a, b] = [at[i] + off + thick / 2, at[i] + off + 3.4 - thick / 2];
-        if (b > 15.4) break;
-        out.push([a - thick, base(a - thick) - 0.2, base(a - thick) + top]);
-        for (let k = 0; k <= 6; k++) {
-          const t = k / 6,
-            x = mix(a, b, t);
-          if (!k) out.push([a - 0.001, base(a) - 0.2, base(a) + top]);
-          out.push([x, base(x) + spring + Math.sqrt(1 - (2 * t - 1) ** 2) * ((b - a) / 2), base(x) + top]);
-        }
-        out.push([b + 0.001, base(b) - 0.2, base(b) + top]);
-      }
-      return out;
-    },
-    pale = (k: number) => (x: number, y: number) => blend(tone(x, y, -15.4), 0x4a5a60, k);
-  far.band(row(1.95, 0.3, 1.5, 2.9), pale(0.2), 3);
-  far.band(row(1.1, 0.42, 1.75, 3.3), pale(0.38), 3.4);
-  along(m, r, 'n', () => {
-    const tint = (x: number, up: number) => blend(0xa2a8a2, tone(x, base(x) + up, -15.4), Math.min(1, Math.max(0, (up - 0.4) / 3.6)) * 0.8),
-      bit = (x: number, up: number): Coat => ({ ...stone, tint: tint(x, up), glow: 0.12 + Math.min(0.6, up * 0.17), solid: false, cell: 99, foot: 0 }),
-      [T_, Z] = [0.3, 0.12];
-    at.forEach((x, i) => {
-      const y = base(x);
-      for (const [lo, hi] of [[-0.6, 1.1], [1.1, 2.1]] as const) m.box(x, y + lo, Z / 2, T_ * 2, hi - lo, Z, bit(x, (lo + hi) / 2), 'nbt');
-      m.box(x, y + 2.1, 0.09, T_ * 2 + 0.16, 0.16, 0.18, { ...bit(x, 1.6), tex: 'slab' }, 'n');
-      if (i === at.length - 1) return;
-      const [a, b] = [x + T_, x + 3.4 - T_],
-        up = (k: number): [number, number] => {
-          const t = k / 6,
-            q = mix(a, b, t);
-          return [q, base(q) + 2.26 + Math.sqrt(1 - (2 * t - 1) ** 2) * 1.15];
-        };
-      for (let k = 0; k < 6; k++) {
-        const [[p, yp], [q, yq]] = [up(k), up(k + 1)];
-        m.quad([p, yp, Z], [q, yq, Z], [q, base(q) + 3.75, Z], [p, base(p) + 3.75, Z], bit(p, 3.1));
-        m.quad([p, yp, 0], [q, yq, 0], [q, yq, Z], [p, yp, Z], bit(p, 1.4));
-      }
-      m.quad([x - T_, y + 2.26, Z], [x + T_, y + 2.26, Z], [x + T_, base(x + T_) + 3.75, Z], [x - T_, base(x - T_) + 3.75, Z], bit(x, 3.1));
-      // The wall one leans on, with its coping.
-      m.quad([a, base(a) - 0.6, 0.08], [b, base(b) - 0.6, 0.08], [b, base(b) + 0.85, 0.08], [a, base(a) + 0.85, 0.08], bit(x, 0.4));
-      beam(m, [a, base(a) + 0.9, 0.08], [b, base(b) + 0.9, 0.08], 0.16, 0.12, { ...bit(x, 0.7), tex: 'slab' }, 'ns');
-    });
-    // On the landing it goes on as far as the corner.
-    m.box(19.5, QUAY, 0.04, 7.8, 0.85, 0.08, { ...bit(18, 0.4), cell: 4 }, 'nb');
-    m.box(19.5, QUAY + 0.84, 0.08, 7.8, 0.12, 0.16, { ...bit(18, 0.7), tex: 'slab' }, 'n');
-  });
-}
-
 /** The low bridge across the race, in front of the fall. */
 function bridge(m: Mason) {
   const [n, s] = RACE,
@@ -315,7 +254,14 @@ export const sluicehead: Shape = (m, r) => {
   far.band(arcade([-20, -14.7, -9.4, -1.4, 6.6, 12, 17.4], 1.2, 6, 11.8, 16.2), dim(0.16), 3.6);
   far.band(arcade([-28, -12, 4, 20], 2.2, 6, 13.6, 23), dim(0.34), 3.6);
 
-  loggia(m, r, tone, far);
+  // And what the stair climbs along, from the quay to the door.
+  colonnade(m, r, 'n', { at: Array.from({ length: 9 }, (_, i) => -11.9 + i * 3.4), base: (x) => Math.min(18, QUAY + Math.max(0, (9.4 - x) / 20.4) * 11), tone, far });
+  along(m, r, 'n', () => {
+    // On the landing the wall goes on as far as the corner.
+    const near = blend(0xa2a8a2, tone(18, QUAY, -15.4), 0.1);
+    m.box(19.5, QUAY, 0.04, 7.8, 0.85, 0.08, { ...stone, tint: near, solid: false, cell: 4, foot: 0 }, 'nb');
+    m.box(19.5, QUAY + 0.84, 0.08, 7.8, 0.12, 0.16, { ...pale, solid: false }, 'n');
+  });
 
   /* The way out to the Treadles: ring in ring, into green dark. */
   const out = shapes(m, r, 'w'),

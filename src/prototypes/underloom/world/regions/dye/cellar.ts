@@ -85,18 +85,18 @@ export function shell(m: Mason, r: Kit, o: ShellOptions = {}) {
   }
 }
 /** `from` is the floor under a pier, or null for no pier there. */
-export function piers(m: Mason, r: Kit, to: number, from: (x: number, z: number) => number | null = () => 0, o: { thick?: number; stain?: Dye; high?: number } = {}) {
+export function piers(m: Mason, r: Kit, to: number, from: (x: number, z: number) => number | null = () => 0, o: { thick?: number; stain?: Dye; high?: number; coat?: Coat } = {}) {
   const t = o.thick ?? PIER;
   for (const [x, z] of grid(r)) {
     const y = from(x, z);
-    if (y !== null) d.pier(m, x, y, z, t, to - y, { stain: o.stain, high: o.high });
+    if (y !== null) d.pier(m, x, y, z, t, to - y, { stain: o.stain, high: o.high, coat: o.coat });
   }
 }
 /** Rectangle on the floor plan: x0, x1, z0, z1. */
 export type Rect = [number, number, number, number];
 const inside = (q: Rect, x: number, z: number) => x > q[0] && x < q[1] && z > q[2] && z < q[3];
 /** Vaults over the whole room, springing at `spring`, their crowns at `crown` (default just under the box's lid). `holes` go up to the lid; what is over them is yours. */
-export function roof(m: Mason, r: Kit, spring: number, o: { crown?: number; holes?: Rect[]; tint?: number; ribs?: boolean } = {}) {
+export function roof(m: Mason, r: Kit, spring: number, o: { crown?: number; holes?: Rect[]; tint?: number; ribs?: boolean; coat?: Coat; paint?: (x: number, y: number, z: number) => Partial<Coat> } = {}) {
   const [X, , Z] = r.plan.at!,
     lid = r.h - WALL,
     crown = o.crown ?? lid - 0.05,
@@ -115,7 +115,7 @@ export function roof(m: Mason, r: Kit, spring: number, o: { crown?: number; hole
     },
     xs = cuts(X, x1, holes.flatMap((q) => [q[0], q[1]])),
     zs = cuts(Z, z1, holes.flatMap((q) => [q[2], q[3]])),
-    coat: Coat = { ...brick, tint: o.tint ?? shade(d.hue.brick, 0.84), foot: 0 },
+    coat: Coat = { ...brick, tint: o.tint ?? shade(d.hue.brick, 0.84), foot: 0, ...o.coat },
     gone = (i: number, j: number) => i < 0 || j < 0 || i >= xs.length - 1 || j >= zs.length - 1 || holes.some((q) => inside(q, (xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2));
   for (let i = 0; i < xs.length - 1; i++)
     for (let j = 0; j < zs.length - 1; j++) {
@@ -130,7 +130,7 @@ export function roof(m: Mason, r: Kit, spring: number, o: { crown?: number; hole
         if (!gone(i, j + 1)) up([e, 0, s], [a, 0, s]);
         continue;
       }
-      m.quad([a, H(a, n), n], [e, H(e, n), n], [e, H(e, s), s], [a, H(a, s), s], { ...coat, tint: shade(coat.tint!, 0.92 + (((i * 7 + j * 3) % 5) / 5) * 0.16) }, [[a, n], [e, n], [e, s], [a, s]].map(([p, q]) => [p / 2, q / 2] as [number, number]));
+      m.quad([a, H(a, n), n], [e, H(e, n), n], [e, H(e, s), s], [a, H(a, s), s], { ...coat, tint: shade(coat.tint!, 0.92 + (((i * 7 + j * 3) % 5) / 5) * 0.16), ...o.paint?.((a + e) / 2, H((a + e) / 2, (n + s) / 2), (n + s) / 2) }, [[a, n], [e, n], [e, s], [a, s]].map(([p, q]) => [p / 2, q / 2] as [number, number]));
     }
   // Ribs across each bay, where the vaults meet.
   if (o.ribs ?? true) for (const cx of lines(X + BAY / 2, r.w / 2 + BAY)) for (const cz of lines(Z + BAY / 2, r.d / 2 + BAY)) for (const s of [1, -1]) {
@@ -229,6 +229,9 @@ export interface TubOptions {
   level: number;
   dye: Dye;
   thick?: number;
+  /** Another stone than the works' brown brick, and another top. */
+  coat?: Coat;
+  over?: Coat;
   /** Doorway in one of its walls, at floor height, stopped while the vat is full. `at`: along x or z. */
   gate?: { side: Side; at: number; w: number; h: number };
   /** Draw no liquid: the room does it. */
@@ -242,7 +245,8 @@ export function tub(m: Mason, r: Kit, o: TubOptions) {
     { rim, level } = o,
     y = d.dyes[o.dye],
     low = drained(r),
-    top: Coat = { ...slab, tint: 0xb0a298, cell: 2.5 },
+    top: Coat = o.over ?? { ...slab, tint: 0xb0a298, cell: 2.5 },
+    skin: Coat = o.coat ?? brick,
     stained: Coat = { ...d.wall, tint: y.stain, cell: 3, foot: 0 },
     has = (s: Side) => o.sides.includes(s);
   for (const s of ['n', 's', 'e', 'w'] as const) {
@@ -263,16 +267,16 @@ export function tub(m: Mason, r: Kit, o: TubOptions) {
       for (const [a, e, lo, hi] of bits) {
         if (e - a < 0.1) continue;
         // Outside.
-        m.quad([e, lo, -t], [a, lo, -t], [a, hi, -t], [e, hi, -t], { ...brick, foot: lo ? 0 : 0.35 });
+        m.quad([e, lo, -t], [a, lo, -t], [a, hi, -t], [e, hi, -t], { ...skin, foot: lo ? 0 : 0.35 });
         // Inside: stained to the level, clean above.
         const [p, q] = [Math.max(a, iw[0]), Math.min(e, iw[1])];
         if (q > p + 0.05) {
           if (lo < level) m.quad([p, lo, 0], [q, lo, 0], [q, level, 0], [p, level, 0], stained);
-          m.quad([p, Math.max(lo, level), 0], [q, Math.max(lo, level), 0], [q, hi, 0], [p, hi, 0], { ...brick, foot: 0 });
+          m.quad([p, Math.max(lo, level), 0], [q, Math.max(lo, level), 0], [q, hi, 0], [p, hi, 0], { ...skin, foot: 0 });
         }
       }
       m.quad([-long / 2, rim, 0], [long / 2, rim, 0], [long / 2, rim, -t], [-long / 2, rim, -t], top);
-      for (const k of [-1, 1]) if (ns || !(k < 0 ? has(s === 'e' ? 'n' : 's') : has(s === 'e' ? 's' : 'n'))) m.quad(...((k > 0 ? [[long / 2, 0, 0], [long / 2, 0, -t], [long / 2, rim, -t], [long / 2, rim, 0]] : [[-long / 2, 0, -t], [-long / 2, 0, 0], [-long / 2, rim, 0], [-long / 2, rim, -t]]) as [P, P, P, P]), brick);
+      for (const k of [-1, 1]) if (ns || !(k < 0 ? has(s === 'e' ? 'n' : 's') : has(s === 'e' ? 's' : 'n'))) m.quad(...((k > 0 ? [[long / 2, 0, 0], [long / 2, 0, -t], [long / 2, rim, -t], [long / 2, rim, 0]] : [[-long / 2, 0, -t], [-long / 2, 0, 0], [-long / 2, rim, 0], [-long / 2, rim, -t]]) as [P, P, P, P]), skin);
       if (g) {
         // Its reveal, and the plug while there is one: staves, weeping.
         for (const k of [-1, 1]) m.quad(...((k > 0 ? [[u + g.w / 2, 0, -t], [u + g.w / 2, 0, 0], [u + g.w / 2, g.h, 0], [u + g.w / 2, g.h, -t]] : [[u - g.w / 2, 0, 0], [u - g.w / 2, 0, -t], [u - g.w / 2, g.h, -t], [u - g.w / 2, g.h, 0]]) as [P, P, P, P]), { ...stained });
@@ -390,24 +394,25 @@ export function steamMain(m: Mason, r: Kit) {
   }
 }
 /** Brick trough with one colour in it, through room-space points (the bed of the channel), `w` wide; legs go down to `foot` at every `every` metres, or where `legs` says. */
-export function launder(m: Mason, pts: P[], dye: Dye, o: { w?: number; foot?: number; legs?: number[]; every?: number; fall?: number; low?: boolean } = {}) {
+export function launder(m: Mason, pts: P[], dye: Dye, o: { w?: number; foot?: number; legs?: number[]; every?: number; fall?: number; low?: boolean; coat?: Coat; edge?: Coat; tint?: number } = {}) {
   const w = o.w ?? 1.36,
-    y = d.dyes[dye];
+    y = o.tint ? { ...d.dyes[dye], liquid: o.tint } : d.dyes[dye],
+    skin = o.coat ?? brick;
   let run = 0;
   for (let i = 1; i < pts.length; i++) {
     const [a, e] = [pts[i - 1], pts[i]],
       l = dist(a, e);
     frameOf(m, a, e, (long, rise) => {
-      const tilt: Coat = { ...brick, foot: 0 },
+      const tilt: Coat = { ...skin, foot: 0 },
         over = i < pts.length - 1 ? w / 2 + 0.3 : 0;
       beam(m, [0, -0.36, 0], [0, rise - 0.36, -long - over], w + 0.6, 0.7, tilt);
-      for (const s of [-1, 1]) beam(m, [s * (w / 2 + 0.16), 0.24, 0], [s * (w / 2 + 0.16), rise + 0.24, -long - over], 0.3, 0.5, { ...slab, cell: 3 }, '');
-      m.quad([-w / 2, 0.12, 0], [w / 2, 0.12, 0], [w / 2, rise + 0.12, -long], [-w / 2, rise + 0.12, -long], { tint: y.liquid, glow: o.low ? 0.25 : 0.6, solid: false, cell: 3 });
+      for (const s of [-1, 1]) beam(m, [s * (w / 2 + 0.16), 0.24, 0], [s * (w / 2 + 0.16), rise + 0.24, -long - over], 0.3, 0.5, o.edge ?? { ...slab, cell: 3 }, '');
+      m.quad([-w / 2, 0.12, 0], [w / 2, 0.12, 0], [w / 2, rise + 0.12, -long], [-w / 2, rise + 0.12, -long], { tint: y.liquid, glow: o.low ? 0.25 : o.tint ? 1 : 0.6, solid: false, cell: 3 });
       for (let q = 3; q < long; q += 8) m.lamp(0, 0.9 + (rise * q) / long, -q, y.glow, 7, o.low ? 0.4 : 0.9);
     });
     if (o.foot !== undefined) for (let t = (o.every ?? 8) - (run % (o.every ?? 8)); t < l; t += o.every ?? 8) {
       const p = mixP(a, e, t / l);
-      m.box(p[0], o.foot, p[2], w + 0.3, p[1] - 0.7 - o.foot, w + 0.3, { ...brick, cell: 3 }, 'bt');
+      m.box(p[0], o.foot, p[2], w + 0.3, p[1] - 0.7 - o.foot, w + 0.3, { ...skin, cell: 3 }, 'bt');
     }
     run += l;
   }
@@ -420,7 +425,7 @@ export function launder(m: Mason, pts: P[], dye: Dye, o: { w?: number; foot?: nu
       yaw = Math.atan2(ux, uz);
     m.at(e[0], 0, e[2], yaw, () => {
       const rows: [number, number][] = [[e[1] + 0.12, 0], [e[1] - 0.2, 0.7], [mix(e[1], o.fall!, 0.5), 1.25], [o.fall!, 1.6]];
-      for (let k = 1; k < rows.length; k++) m.quad([-w / 2, rows[k][0], rows[k][1]], [w / 2, rows[k][0], rows[k][1]], [w / 2, rows[k - 1][0], rows[k - 1][1]], [-w / 2, rows[k - 1][0], rows[k - 1][1]], { tint: shade(y.liquid, 1.25), glow: 0.6, solid: false, double: true, cell: 3 });
+      for (let k = 1; k < rows.length; k++) m.quad([-w / 2, rows[k][0], rows[k][1]], [w / 2, rows[k][0], rows[k][1]], [w / 2, rows[k - 1][0], rows[k - 1][1]], [-w / 2, rows[k - 1][0], rows[k - 1][1]], { tint: shade(y.liquid, 1.25), glow: o.tint ? 1 : 0.6, solid: false, double: true, cell: 3 });
       m.lamp(0, o.fall! + 1.4, 2, y.glow, 11, 1.3);
     });
   }
