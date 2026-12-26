@@ -312,7 +312,7 @@ export class Site {
       if (live) {
         const run = Promise.resolve(live(room));
         // It may stop for breath as often as it likes, but not for ever.
-        yield within(run, 15, 'it did not finish within 15 s. Does it wait for something that never comes?').catch((e) => this.fail('live', e));
+        yield within(run, 15, 'it did not finish within 15 s. Does it wait for something that never comes?').catch((e) => this.gone || this.fail('live', e));
         if (this.m.stray) this.fail('live', 'it built scenery with r.m outside r.m.part(...), which is never drawn. Standing scenery belongs in the shape');
       } else if (placed.plan.life || placed.plan.items || placed.plan.bed) yield this.standIns(room).catch((e) => this.fail('placeholders', e));
     } catch (e) {
@@ -346,8 +346,9 @@ export class Site {
       yield;
     }
   }
-  /** Resolves when there is time to do a little more. */
+  /** Resolves when there is time to do a little more. Never, once the room has been taken down: whatever was half made then is let go of, and not finished in the empty air. */
   breath(): Promise<void> {
+    if (this.gone) return new Promise(() => {});
     const now = performance.now();
     if (now - this.breathed < this.world.slice * 0.6) return Promise.resolve();
     return new Promise((done) => this.breaths.push({ done }));
@@ -468,7 +469,8 @@ export class Site {
       every: (f) => void self.steps.push(f),
       onEnter: (f) => void self.entering.push(f),
       onLeave: (f) => void self.leaving.push(f),
-      off: (f) => void self.offs.push(f),
+      // Too late to be asked at the end: then the end is now.
+      off: (f) => void (self.gone ? f() : self.offs.push(f)),
     };
     return r;
   }
@@ -585,7 +587,7 @@ export class Site {
   dispose() {
     if (this.gone) return;
     this.gone = true;
-    this.inhale();
+    this.breaths = [];
     const society = societyOf(this.game);
     // Handing the lists back first means there is one way to take a room apart, not two.
     this.sleep();

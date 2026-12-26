@@ -143,7 +143,7 @@ const drifts: RegionPlan = {
     { id: 'dr-10', a: 'pickerhall', b: 'blowroom', kind: 'shutter', needs: 'tacking' },
     { id: 'dr-11', a: 'blowroom', b: 'belt', kind: 'latch', from: 'belt', looks: 'A shutter, barred on the far side.' },
     { id: 'dr-12', a: 'belt', b: 'fold', kind: 'seal', needs: '#carder', looks: 'A coal hatch behind Wray\'s stove, painted shut against the wind. She will open it when there is none.' },
-    { id: 'dr-13', a: 'pickerhall', b: 'sortingloft', kind: 'arch', needs: 'tacking+running|catch' },
+    { id: 'dr-13', a: 'pickerhall', b: 'sortingloft', kind: 'arch', needs: 'tacking+running' },
     { id: 'dr-14', a: 'mill', b: 'vent', kind: 'shutter' },
     { id: 'dr-15', a: 'thicket', b: 'whiteout', kind: 'arch', needs: 'wick', looks: 'The path goes on. Your thread is already stiff, and so is the Nib by the post.' },
     { id: 'dr-16', a: 'ermineden', b: 'thicket', kind: 'latch', from: 'ermineden' },

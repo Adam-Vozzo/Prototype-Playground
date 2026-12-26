@@ -12,11 +12,11 @@ import { Clay, type Slow } from './clay';
 const { lerp, smoothstep } = T.MathUtils,
   tau = Math.PI * 2;
 const powder = { tex: 'bone', cell: 99, solid: false } as const satisfies Coat,
-  silk = { tex: 'plain', cell: 99, solid: false, glow: 0.22 } as const satisfies Coat,
+  silk = { tex: 'plain', cell: 99, solid: false, glow: 0.12 } as const satisfies Coat,
   lit = { tex: 'plain', cell: 99, solid: false, glow: 0.95 } as const satisfies Coat;
 /** Half mourning. There is violet thread in the Creel, but none as loud. */
-const BOW = 0xb04cff,
-  FOLD = 0x5a2092;
+const BOW = 0x8f3fd4,
+  FOLD = 0x431a70;
 
 /** Of the head, slice by slice along z: how wide, and from where to where in height. */
 const SKULL = [[-0.075, 0.032, -0.03, 0.038], [-0.025, 0.053, -0.046, 0.062], [0.025, 0.059, -0.05, 0.066], [0.075, 0.046, -0.046, 0.05], [0.125, 0.029, -0.036, 0.028], [0.15, 0.022, -0.026, 0.022]];
@@ -45,13 +45,31 @@ function* faceOf(m: Clay): Slow {
     };
   yield* sheet(m, 40, 16, powder, at, { tint, uv: [0.5, 0.3] });
 }
-/** Round the middle of the eye she has, which faces along its own z. */
-function* irisOf(m: Clay): Slow {
-  yield* sheet(m, 20, 2, lit, (u, v) => v3(Math.cos(u * tau) * lerp(0.024, 0.0125, v), Math.sin(u * tau) * lerp(0.024, 0.0125, v), 0.0125 + 0.002 * Math.sin(v * Math.PI)), { nor: () => v3(0, 0, 1), tint: (_, v) => mixed(0x7a2cd0, 0xd49aff, Math.sin(v * Math.PI)) });
-}
+/** An eye over the one the model has, which only ever looks out to the side: this one stands out round, and looks half way to the front, so that it finds you from there as well. */
+const eyeOf = (s: number) =>
+  function* (m: Clay): Slow {
+    const look = v3(s * 0.62, 0.06, 0.78).normalize(),
+      ball = v3(s * 0.05, 0.016, 0.05),
+      at = (u: number, v: number) => {
+        const e = (0.5 - v) * Math.PI;
+        return v3(Math.cos(u * tau) * Math.cos(e), Math.sin(u * tau) * Math.cos(e), -Math.sin(e));
+      },
+      turn = new T.Quaternion().setFromUnitVectors(v3(0, 0, 1), look),
+      out = (u: number, v: number) => at(u, v).applyQuaternion(turn);
+    yield* sheet(m, 24, 16, lit, (u, v) => out(u, v).multiplyScalar(0.03).add(ball), {
+      nor: out,
+      tint: (u, v) => {
+        // A heavy lid. She has seen better.
+        if (out(u, v).y > 0.68) return 0x1c1622;
+        // From the middle of what it looks with, outwards: black, violet, a dark line, white.
+        const far = 1 - v;
+        return far < 0.14 ? 0x140a20 : mixed(far < 0.2 ? 0xe0b4ff : 0x9a3cf0, mixed(0x2a1640, 0xf4ecf4, smoothstep(far, 0.33, 0.38)), smoothstep(far, 0.27, 0.32));
+      },
+    });
+  };
 /** The way her neck goes from the head, and where along it the ribbon is. */
 const DOWN = v3(0, -0.225, -0.131).normalize(),
-  THROAT = DOWN.clone().multiplyScalar(0.095),
+  THROAT = DOWN.clone().multiplyScalar(0.165),
   /** Off the front of the neck, square to it. */
   FRONT = v3(0, DOWN.z, -DOWN.y).normalize();
 function* bowOf(m: Clay): Slow {
@@ -71,7 +89,7 @@ function* bowOf(m: Clay): Slow {
       flat: 0.22,
       out: () => v3(0, 0, 1).applyAxisAngle(v3(0, 1, 0), Math.PI / 2),
       // Creased out from the knot, light along the upper edge.
-      tint: (t, u) => mixed(FOLD, mixed(BOW, 0xe2b4ff, 0.5 * Math.max(0, Math.sin(u * tau)) ** 3), 0.1 + 0.9 * Math.sin(Math.PI * t) ** 0.6 * (0.62 + 0.38 * Math.sin(u * tau * 2 + t * 5))),
+      tint: (t, u) => mixed(FOLD, mixed(BOW, 0xc890f0, 0.4 * Math.max(0, Math.sin(u * tau)) ** 3), 0.1 + 0.9 * Math.sin(Math.PI * t) ** 0.6 * (0.62 + 0.38 * Math.sin(u * tau * 2 + t * 5))),
     });
 }
 /** The two ends of it: they hang straight down, however she holds her head. From the knot. */
@@ -127,7 +145,7 @@ export async function dress(m: Mason, node: T.Object3D, breath?: () => Promise<v
   repaint(skin);
   await breath?.();
   const tails = await on('Head', tailsOf),
-    worn = [await on('Head', faceOf), await on('EyeL', irisOf), await on('EyeR', irisOf), await on('Head', bowOf), tails, await on('Upper', edgeOf('Upper')), await on('Lower', edgeOf('Lower'))],
+    worn = [await on('Head', faceOf), await on('Head', eyeOf(1)), await on('Head', eyeOf(-1)), await on('Head', bowOf), tails, await on('Upper', edgeOf('Upper')), await on('Lower', edgeOf('Lower'))],
     q = new T.Quaternion(),
     up = v3(0, 1, 0);
   tails.node.position.copy(THROAT).addScaledVector(FRONT, 0.064);
