@@ -8,10 +8,10 @@
 
 **It works because the game doesn't mind.** Arriving early is never punished and never commented on. In the year after release the developer gave one of the players' tricks its own animation, and capped another until you own the upgrade it belongs to, with its own colour and sound. The complaints are about something else: no map at first, halls that look alike, long walks back.
 
-**Underloom is closer to this than its plan says.** An ordinary door never asks whether you have a tool; only the shape of the room does. We tried the locked ways with the real hero and only the dash:
+**Underloom is closer to this than its plan says.** An ordinary door never asks whether you have a tool; only the shape of the room does. The room trials below used the old body. The bare course has since been run again with the 1.08 m hero.
 
-- **Three are open already**: from the Weights to the Garden, up the Turning Stair, and past the fallen gallery in the Dry Gallery. Two of them are good shortcuts nobody planned. One is just a leak.
-- **Width is soft, height is hard.** A sprinting jump crosses 7.5 m. The same hero with perfect timing crosses 14. But nobody gets up more than about 3.4 m, however good they are. So a way that skill should open has to be a **gap**, not a wall.
+- **Three were open in those trials** — from the Weights to the Garden, up the Turning Stair, and past the fallen gallery in the Dry Gallery. Two of them are good shortcuts nobody planned. One is just a leak.
+- **Width is soft, height is hard.** A sprinting jump from the lip crosses 7 m with a catch. Chaining the moves crosses 13.5 m. Even a full jump barely gets hands onto a ledge 3 m up. So a way that skill should open has to be a **gap**, not a wall.
 - **The best prize is one obstacle away.** Whoever gets from the town roof to the mooring can drop straight to the line (`catch`), unhurt, hours early. That is where the handover wants it.
 
 **Do:** make the mooring a gap for good hands, keep the two good shortcuts, mend the leak, let speed be seen and heard, and make sure nobody who is early gets stuck. **Don't:** copy the missing map, the counted keys, or tricks that need a perfect frame, and don't loosen the first three quarters of an hour.
@@ -92,30 +92,30 @@ All [S], from the movement guide unless linked:
 
 ### The hero, by the numbers
 
-Body 1.35 m, 0.8 crouching. Run 6 m/s, sprint 9.5, dash 19 for 0.15 s, slide 11. One dash in the air. Jump 2.2 m; with the hands, up to about 3.4 m from floor to standing.
+Body 1.08 m, 0.64 crouching. Run 6 m/s, sprint 9.5, dash 19 for 0.15 s, slide 11. One dash in the air. A held jump rises 1.79 m. Hands just catch at 3 m, with almost no time to spare. Allow 2.4 m on a main route.
 
-Farthest gap crossed by the real hero on a bare test floor, catching the far edge with the hands. Best of a handful of timings, in steps of half a metre. [C]
+Farthest gap crossed on a bare floor with the real controller and just the dash, including pulling up to stand. [C] Measured on 28e1aa6. The feet start the jump at the lip, with no late jump after leaving the edge. Inputs at 30 Hz, physics at 60 Hz. Half-metre steps, best of air dashes 10, 12, 14, 16, 18 or 20 ticks after jumping (also 9 after a slide). For a slide, press crouch two ticks into the dash, jump two ticks later. A dash in the air is held through landing. These are best tries, not safe room dimensions.
 
 | With | Level | 2 m up | 3 m up |
 | --- | --- | --- | --- |
-| Running jump | 5 | 4.5 | 3.5 |
-| Sprinting jump | 7.5 | 6.5 | 5.5 |
-| Sprint, dash in the air | 10 | 8.5 | 7.5 |
-| Dash, slide, jump | 10 | 8.5 | 7.5 |
-| All of it, and a dash in the air | 14 | 12.5 | 10.5 |
+| Running jump | 4.5 | 4 | 2.5 |
+| Sprinting jump | 7 | 6 | 4 |
+| Sprint, dash in the air | 11 | 9 | 6 |
+| Dash, slide, jump | 9.5 | 7.5 | missed |
+| All of it, and a dash in the air | 13.5 | 11.5 | missed |
 
 **What carries into what.** [C]
 
-- Dash into slide keeps 13.7 m/s; a jump out of that leaves at up to 13.8 (8 to 9 m from take-off to landing, without the hands).
-- A jump at the moment of landing keeps nearly all of it: two in a row covered 16.3 m, two sprinting ones 13.6. So the hop exists already. Nobody is told, and nothing shows it.
-- A slide out of a landing starts again at 11, so chains settle at 11.8 and never build. Downhill a slide reaches 20.
-- Lost: catching a ledge stops you dead and you leave it at 4.8. Water halves it. A fall of more than 13 m costs a third of a second unless you dash or slide on landing. Falls never hurt.
+- Dash into slide starts at 13.7 m/s. The jump above leaves at 13.8 and covers 8.27 m on the flat. It rises only 1.66 m, too little for that last column.
+- Jumping on landing covered 15.37 m in two jumps against 12.98 m for two sprinting jumps. One running jump went 4.1 m, one sprinting jump 6.49 m.
+- Sliding out of an ordinary landing starts at 11. Downhill a slide reaches 20.
+- Pulling up leaves at 4.8 m/s. Water takes over half the speed. A fall over 13 m costs a third of a second unless you dash or slide on landing. Falls never hurt.
 
-**The other stitches.** Pin (`tacking`): a step in soft walls, about 6.7 m up in four laps. Line (`catch`): 17 m to a ring. Ladder: up between two walls as much as 5 m apart. Bell: sinks at 2.6 m/s. The plunge bounces 2.3 m off animals, bells and pins, and everybody has it: the one way to more height by skill.
+**The other stitches (older trials).** Pin (`tacking`): a step in soft walls, about 6.7 m up in four laps. Line (`catch`): 17 m to a ring. Ladder: up between two walls as much as 5 m apart. Bell: sinks at 2.6 m/s. The plunge bounces 2.3 m off animals, bells and pins, and everybody has it: the one way to more height by skill.
 
 ### The gates
 
-"Tried" means real input to the real hero in the real room, by a script, with **only the dash**.
+These are the original room trials, before the change of scale. A script drove the hero in the room with **only the dash**. The ordinary climb to the mooring has since been repaired.
 
 | Way | What stops you | Kind | Early today? | If somebody does |
 | --- | --- | --- | --- | --- |
@@ -137,7 +137,7 @@ Farthest gap crossed by the real hero on a bare test floor, catching the far edg
 
 `world/doors.ts` says why this is so: a stitch is something the room asks of you on the way; only a key or an event is asked by the door itself.
 
-The plan tool sees none of it. It counts those three ways as needing pin, line or ladder. The one person who has played was in the Lamp Room and the Dyeworks within 32 minutes, and by the plan both lie behind tools they shouldn't have had. The notes don't say how. Ask them. [I]
+The ordinary plan still counts those ways as needing pin, line or ladder. The second reading includes the shortcuts below. The one person who has played was in the Lamp Room and the Dyeworks within 32 minutes, and by the plan both lie behind tools they shouldn't have had. The notes don't say how. Ask them. [I]
 
 ## 3. What to change, best first
 
@@ -145,7 +145,7 @@ Nothing here is a new room, animal or system.
 
 ### 1. The mooring: a gap for good hands, and the line hours early
 
-**Now** nobody gets up there, and the walking script has found no way even with the line. It has to be mended anyway.
+**Keep the repaired plain climb.** The dimensions below were proposed for the old jump and need a room trial with the new one.
 **Change** (`mooring` in `selvage/ways.ts`): lower the first bar so that its top is 3.1 m over the seat; anybody can pull up. Beside the door hang one crow's nest, the kind the mooring already uses, long enough for a run-up of 5 m. From it to the door's landing: **a gap of 8 m, 2 m up**. A sprinting jump falls a metre and a half short. A dash in the air, or dash, slide, jump, just makes it. With line or ladder it is easy.
 **What it gives**: the hole at the mooring's foot drops into the Run. We walked in with the dash only: a stagger, no harm, and the line taken off its stand.
 **Must be safe**: after a miss, back on a roof, not at the last bed. The line taken before the Dowager: the town's lines ask for `#caught` and not for her, which reads right, but nobody has heard it. The way home by the hoist opens on the town and closes the loop; not yet walked in this order.
@@ -167,7 +167,7 @@ Nothing here is a new room, animal or system.
 
 ### 4. The Weights: turn the leak into a gate
 
-**Now** two plain jumps go round the cork strip, so the room teaches nothing.
+**Originally** two plain jumps went round the cork strip. Recheck the proposed dimensions below against the smaller jump.
 **Change** (`weights` in `thrums/hub.ts`): end the long shelf at the cork (its west end from −6.3 to −2.4), and start the wall beam again only at −10.4. That leaves **a gap of 8 m, 1.9 m up**, then an easy pull to the door. The pin on the cork stays the plain way.
 **Must be safe**: nothing new; the Garden only leads down and home.
 **Size** small: a shelf and a beam. **Risk** low. **Check**: sprint alone must fail, dash, slide, jump must pass sometimes, pin, ladder and line must still pass.
@@ -184,11 +184,16 @@ Keep the limits: about 14 m/s on the flat, 20 downhill, and no way to build beyo
 
 ### 6. A second reading of the plan, for the skilful
 
-**Change**: what the randomizer does. Mark a door's need as "or by skill", and let `plan.mjs` play twice, as now and with those opened. Both must end in OK: the game can be finished, nobody can be stuck. Mark changes 1 to 4 that way. The Garden, the stair and the window are open today whether marked or not.
-**With it, a list to walk by hand**: for each early arrival, a way out with the same tools, a bed, and nobody saying "now that you have".
-**Size** small to medium: the tool and four doors. **Risk** low; no room changes. **Check**: the tool itself, then the walking script with the dash only through every room it says can be reached.
+**In the plan.** `node tools/underloom/plan.mjs` checks the ending, getting stuck and getting home twice. On the second pass `orBySkill: 'running'` lets a player with the dash cross the four obstacles and take the one-way drop from the mooring into the Run without the bell. Explicit return requirements still hold. This changes no door in the game. Both readings pass. [C]
 
-**In what order to build**: 6 first, since it shows what 1 to 4 open; then 4, 2, 3, 1; 5 whenever the hero is being worked on.
+The tool also compares the rooms reached with the Snarl beaten, the dash, arrival in town and any latches opened from the right side. It stops before any other prize, including the line. **Twelve early rooms to walk** on this plan, with exits and beds still to check in play.
+
+- Mooring and Run. The hoist requires taking the line first.
+- Garden.
+- Spindle Wood, High Racks, Wind Gap, Washing Day, Thread Bridge and the Dowager’s Perch. Her seal still holds.
+- Windlass, Lamp Room and Diving Bell.
+
+For each arrival, check the way out, the closest bed and whether anyone assumes you already have a tool.
 
 ## 4. What wouldn't suit Underloom
 
@@ -202,7 +207,7 @@ Keep the limits: about 14 m/s on the flat, 20 downhill, and no way to build beyo
 ## 5. What we couldn't make sure of
 
 - **A person's hands.** Every try was a script's, thirty decisions a second. "Just possible" has to be felt. The table's farthest figures needed exact timing.
-- Tries were made on commit 2b1bf58 and, for the hero's figures and two of the rooms, on the folder as it stood that day, while others were working in it.
+- The original room trials used 2b1bf58 and two rooms still being edited that day. The new jump measurements are dated separately above.
 - **Not walked**: the Windlass and beyond with the dash only; the Dowager without pin or ladder; the Run to the hoist after taking the line early. The scene there needs a real page.
 - The speedrunners' own site (pseudo-speed.run) didn't answer; the Fandom wiki and Backloggd refuse automatic readers and were left alone. No videos were watched. So the tricks are as the Steam guides tell them.
 - Our counts are of the randomizer's rules, which are its authors' judgement, not the game itself.
