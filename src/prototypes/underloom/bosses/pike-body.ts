@@ -11,8 +11,7 @@ import type { Coat } from '../areas/mason';
 import type { V3 } from '../game/types';
 import { glow } from '../look/glow';
 import { clamp, damp, type Ring } from './fight';
-import { hump, mixed, model, sheet, strand, tau, v3, type Slow } from './forms';
-import type { Clay } from './clay';
+import { bell, mixed, model, sheet, strand, tau, v3, type Clay, type Slow } from './clay';
 
 const { lerp, smoothstep } = T.MathUtils;
 const bone = { tex: 'bone', cell: 99, solid: false } as const satisfies Coat,
@@ -66,17 +65,17 @@ const jawOf = (up: 1 | -1) =>
           shut = v > 0.94 ? Math.sqrt(Math.max(0, 1 - ((v - 0.94) / 0.06) ** 2)) : 1,
           p = v3(c * w, up * s * h, z * LONG[up]);
         // Worn hollow between the ridges; a keel down the middle of the top, and a brow over each eye.
-        let out = 0.03 * (rough(c * 3, z * 2.2) - 0.5) - 0.03 * hump(Math.abs(c) - 0.5, 0.16) * smoothstep(z, 0.6, 1.1);
+        let out = 0.03 * (rough(c * 3, z * 2.2) - 0.5) - 0.03 * bell(Math.abs(c) - 0.5, 0.16) * smoothstep(z, 0.6, 1.1);
         if (up > 0) {
-          out += 0.05 * hump(c, 0.13) * smoothstep(z, -0.05, 0.5) * (1 - smoothstep(z, 1.3, 2));
+          out += 0.05 * bell(c, 0.13) * smoothstep(z, -0.05, 0.5) * (1 - smoothstep(z, 1.3, 2));
           for (const e of SIDES) {
             const d = p.distanceTo(EYE(e));
-            out -= 0.13 * hump(d, 0.15);
+            out -= 0.13 * bell(d, 0.15);
             // The brow comes down over the front of the eye. He has never been pleased.
-            out += 0.13 * hump(p.x - e * 0.32, 0.12) * hump(z - 0.5, 0.26) * smoothstep(p.y, 0.3, 0.42);
+            out += 0.13 * bell(p.x - e * 0.32, 0.12) * bell(z - 0.5, 0.26) * smoothstep(p.y, 0.3, 0.42);
           }
         }
-        const rim = hump(s, 0.12) * 0.035;
+        const rim = bell(s, 0.12) * 0.035;
         return p.add(v3(c * (out + rim), up * s * out, 0)).multiply(v3(shut, shut, 1));
       },
       seams = [0.28, 0.86, 1.46];
@@ -88,12 +87,12 @@ const jawOf = (up: 1 | -1) =>
           side = Math.abs(Math.cos(u * Math.PI));
         let k = 0.75 * rough(p.x * 4 + 7, z * 3.1) * (up > 0 ? 0.8 : 1) - 0.1;
         // Between the plates, and a crack that has been open since a boat.
-        for (const [i, q] of seams.entries()) k += 0.9 * hump(z - q - 0.1 * Math.sin(p.x * 9 + i), 0.022);
-        k += 0.5 * hump(side - 0.98, 0.05);
+        for (const [i, q] of seams.entries()) k += 0.9 * bell(z - q - 0.1 * Math.sin(p.x * 9 + i), 0.022);
+        k += 0.5 * bell(side - 0.98, 0.05);
         let c = mixed(BONE, STAIN, k);
         if (up > 0) {
-          for (const e of SIDES) c = mixed(c, 0x16120e, 1.1 * hump(p.distanceTo(EYE(e)), 0.17));
-          c = mixed(c, SEAM, hump(p.x + 0.12 - 0.32 * (z - 0.9) + 0.03 * Math.sin(z * 23), 0.016) * (z > 0.62 && z < 1.75 ? 1 : 0));
+          for (const e of SIDES) c = mixed(c, 0x16120e, 1.1 * bell(p.distanceTo(EYE(e)), 0.17));
+          c = mixed(c, SEAM, bell(p.x + 0.12 - 0.32 * (z - 0.9) + 0.03 * Math.sin(z * 23), 0.016) * (z > 0.62 && z < 1.75 ? 1 : 0));
         }
         return mixed(c, FLANK, 1 - smoothstep(v, 0, 0.1));
       },
@@ -125,7 +124,7 @@ const mouthOf = (up: 1 | -1) =>
         shut = v > 0.86 ? Math.sqrt(Math.max(0, 1 - ((v - 0.86) / 0.14) ** 2)) : 1,
         [, w, h] = along(BILL, z);
       return v3(x * w * 0.95 * shut, up * (0.015 + 0.55 * h * (1 - x * x) - 0.018 * Math.sin(z * 26) * (1 - x * x)), z * LONG[up]);
-    }, { tint: (u, v) => mixed(mixed(DEEP, RED, v * 1.7 + 0.1), 0xff3a10, (0.5 + 0.5 * Math.sin(v * 2.12 * 26)) * 0.35 * hump(u - 0.5, 0.3)) });
+    }, { tint: (u, v) => mixed(mixed(DEEP, RED, v * 1.7 + 0.1), 0xff3a10, (0.5 + 0.5 * Math.sin(v * 2.12 * 26)) * 0.35 * bell(u - 0.5, 0.3)) });
     if (up < 0) yield* strand(m, [v3(0, -0.12, 0.1), v3(0, -0.1, 0.8), v3(0.02, -0.06, 1.35), v3(0.03, -0.1, 1.6)], (t) => 0.2 * (1 - 0.6 * t) * Math.min(1, 4 * (1 - t) + 0.1), flesh, { n: 8, bits: 10, flat: 0.35, tint: (t) => mixed(DEEP, 0xff4a1c, 0.2 + t) });
   };
 /** And down there it goes on. */
@@ -170,16 +169,16 @@ function* hooksOf(m: Clay): Slow {
 /* ---------- the body ---------- */
 const ROWS = [[0, 0.56, 0.56], [0.9, 0.7, 0.74], [2.2, 0.8, 0.88], [3.6, 0.76, 0.82], [5, 0.54, 0.58], [6.2, 0.28, 0.36], [7, 0.13, 0.26]];
 /** How far back the gill covers go, by how high up. */
-const gill = (a: number) => 0.92 + 0.22 * Math.sin(Math.abs(a)) - 0.55 * hump(Math.abs(a) - Math.PI, 0.9);
+const gill = (a: number) => 0.92 + 0.22 * Math.sin(Math.abs(a)) - 0.55 * bell(Math.abs(a) - Math.PI, 0.9);
 /** Round him from the top (0) to the belly (±π), so far behind the head. */
 function hull(a: number, s: number, lift = 0) {
   const [, w, h] = along(ROWS, s),
     c = Math.cos(a),
     edge = gill(a) - s;
   // The gill covers stand out over what is behind them; his ribs show, and his back has a ridge of knuckles.
-  let out = lift + 0.07 * smoothstep(s, 0.1, 0.6) * smoothstep(edge, 0, 0.04) - 0.05 * hump(edge + 0.06, 0.07);
-  out += 0.016 * Math.sin((s + 0.25 * Math.abs(a)) * 15) * hump(Math.abs(a) - 1.7, 0.6) * smoothstep(s, 1.3, 1.8) * (1 - smoothstep(s, 4, 5.2));
-  out += 0.055 * hump(a, 0.16) * (0.55 + 0.45 * Math.cos(s * 17)) * smoothstep(s, 1, 1.5) * (1 - smoothstep(s, 5.8, 6.8));
+  let out = lift + 0.07 * smoothstep(s, 0.1, 0.6) * smoothstep(edge, 0, 0.04) - 0.05 * bell(edge + 0.06, 0.07);
+  out += 0.016 * Math.sin((s + 0.25 * Math.abs(a)) * 15) * bell(Math.abs(a) - 1.7, 0.6) * smoothstep(s, 1.3, 1.8) * (1 - smoothstep(s, 4, 5.2));
+  out += 0.055 * bell(a, 0.16) * (0.55 + 0.45 * Math.cos(s * 17)) * smoothstep(s, 1, 1.5) * (1 - smoothstep(s, 5.8, 6.8));
   return v3(Math.sin(a) * (w + out), c * (h + out), -s);
 }
 function* trunkOf(m: Clay): Slow {
@@ -194,11 +193,11 @@ function* trunkOf(m: Clay): Slow {
         row = s * 2.6 + d * 1.5,
         mark = smoothstep(Math.sin(row * 2.1 + 0.6 * Math.sin(d * 4)) * Math.sin(d * 5.2 + Math.floor((row * 2.1) / Math.PI) * 1.9) + 0.25 * rough(s * 2, a * 3), 0.42, 0.7);
       let c = mixed(BACK, FLANK, smoothstep(d, 0.4, 1.5) + 0.3 * (rough(s * 1.3, a * 2) - 0.5));
-      c = mixed(c, SPOT, mark * hump(d - 1.35, 0.62) * 0.8);
+      c = mixed(c, SPOT, mark * bell(d - 1.35, 0.62) * 0.8);
       c = mixed(c, BELLY, smoothstep(d + 0.2 * Math.sin(s * 3), 2.05, 2.55));
-      if (edge > 0) c = mixed(mixed(BONE, STAIN, 0.9 * rough(a * 3, s * 5) + 0.3 * Math.sin(edge * 40) ** 2), BACK, 0.85 * hump(a, 0.45) + 0.35 * (1 - smoothstep(s, 0, 0.35)));
+      if (edge > 0) c = mixed(mixed(BONE, STAIN, 0.9 * rough(a * 3, s * 5) + 0.3 * Math.sin(edge * 40) ** 2), BACK, 0.85 * bell(a, 0.45) + 0.35 * (1 - smoothstep(s, 0, 0.35)));
       // Behind them it is dark.
-      return mixed(c, 0x060606, hump(edge + 0.05, 0.05));
+      return mixed(c, 0x060606, bell(edge + 0.05, 0.05));
     },
   });
   // Somebody's propeller, once.
@@ -217,7 +216,7 @@ function* finOf(m: Clay, root: V3[], tips: V3[], torn: Record<number, number> = 
     const rip = torn[i] ?? 0;
     yield* sheet(m, 6, 6, plain, (u, v) => {
       // It hangs between them, in further the further it is from either; where it is torn, right down.
-      const out = v * (1 - 0.2 * Math.sin(u * Math.PI) - rip * hump(u - 0.45, 0.2) - 0.04 * Math.sin(u * 19 + i));
+      const out = v * (1 - 0.2 * Math.sin(u * Math.PI) - rip * bell(u - 0.45, 0.2) - 0.04 * Math.sin(u * 19 + i));
       return root[i].clone().lerp(tips[i], out).lerp(root[i + 1].clone().lerp(tips[i + 1], out), u);
     }, { tint: (u, v) => mixed(mixed(BACK, WEB, v * 1.8), HEM, smoothstep(v, 0.55, 1) * (0.7 + 0.3 * Math.sin(u * 9 + i * 2))) });
   }
