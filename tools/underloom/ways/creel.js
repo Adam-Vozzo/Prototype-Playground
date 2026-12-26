@@ -57,6 +57,19 @@ const land = (x, y, z, near = 1.8) => (d) => {
   const to = at(d, x, y, z);
   return towards(d, to, () => d.p.grounded && flat(to, d.p.pos) < near && Math.abs(d.p.pos.y - to.y) < 0.9, { most: 7, free: true });
 };
+/** A jump to somewhere, from whatever one stands or hangs on, with a run if there is room for one. */
+const hop = (x, y, z, near = 1.6) => (d) => {
+  const to = at(d, x, y, z);
+  return towards(d, to, (t) => t > 0.3 && d.p.grounded && flat(to, d.p.pos) < near && Math.abs(d.p.pos.y - to.y) < 0.9, { jump: true, most: 4 });
+};
+/** On to an upright pole within a jump, and up it. */
+const shin = (x, z, y) => async (d) => {
+  const upright = () => d.p.move === 'pole' && Math.abs(d.p.pole.a.y - d.p.pole.b.y) > 2;
+  for (let i = 0; i < 9 && !upright(); i++) await towards(d, at(d, x + [0, 0.5, -0.5][i % 3], y, z), (t) => (t > 0.15 && upright()) || t > 1.2, { jump: true, most: 2 });
+  for (let t = 0; t < 14 && upright() && d.at.y < y; t += 1 / 30) (d.g.input.virtual.y = 1), await d.frame();
+  d.still();
+  return upright();
+};
 /** Pulled to a ring and thrown on from it. */
 const ring = (x, y, z) => async (d) => {
   // A person who misses throws again.
@@ -181,7 +194,7 @@ const rise = (y, to) => async (d) => {
   return Math.abs(d.at.y - to[1]) < 1;
 };
 // The Low Racks: three rolling roads, from the floor by the town's hoist to the gallery.
-const roads = [walk(2.7, 1.2, 24.6), [0, 2.4, 22.8], roll(0, 4.2, 3.6, 4.7), walk(0, 4.2, -6), walk(0, 6.4, -9.8), roll(0, 6.1, -29.4, 3.6), walk(0, 12.2, -27.8), roll(0, 14, -4.4, 4.6), [-13, 14, -7.7]],
+const roads = [walk(2.7, 1.2, 24.6), [0, 2.4, 22.8], roll(0, 4.2, 3.6, 4.7), walk(0, 5.2, -6), walk(0, 6.4, -9.8), roll(0, 6.1, -29.4, 3.6), walk(0.2, 11.1, -31.3), walk(0, 12.2, -27.8), roll(0, 14, -4.4, 4.6), [-12.6, 14, -4.4], [-13.4, 14, -7.7]],
   north = [walk(-8, 0, 20), ...roads],
   // Spindle Wood's lines, from collar to collar.
   L = [[13, 2.8, 9.5], [3.5, 5.6, 12], [-6, 8.4, 9], [-13, 11, 2], [-7, 14.4, -3.2], [6, 14.4, -6.8], [11, 10.2, -14], [3.6, 6.4, -16], [-8, 2.8, -13]],
@@ -201,10 +214,28 @@ export default {
     'cr-16>cr-1': [walk(-9, 18, -33), walk(-13.6, 14, -30), 'cr-1'],
     ...Object.fromEntries(['cr-1', 'cr-4'].flatMap((a) => [[`${a}>cr-2`, [...north, [-13.6, 14, -20], 'cr-2']], [`${a}>cr-3`, [...north, 'cr-3']]])),
   },
-  'creel.turning': { 'cr-3>cr-5': [...stair, 'cr-5'] },
+  'creel.turning': {
+    'cr-3>cr-5': [...stair, 'cr-5'],
+    // Off the stair, with the pin in its wheel, where it passes the lower shelf.
+    '>cr-patch-stair': [[-1.6, 0, 11], pin(-4.9, 3.9, 10.6), [5, 0, 7.4], screw(2, 4, 4.2, 23.9, 90), hop(10.6, 24.2, 3.4), [12.2, 26.6, 8.4]],
+  },
   'creel.spindles': {
+    // From the frame up into the web, along it to the tallest spindle, up that, and over to the loft.
+    '>cr-notion-bobbin': [
+      (d) =>
+        d.go(
+          d.at.z < -5
+            ? [walk(-10.4, 2.4, -12), collar(8), [-7.9, 2.5, -14], [-7, 2.5, -13.4], ...thread(L[8], L[7]), collar(7), ...thread(L[7], L[6], null, 1.9), collar(6), ...thread(L[6], L[5]), land(5, 14, -5.6)]
+            : [walk(15, 2.4, 7.6), collar(0), ...thread(L[0], L[1]), collar(1), ...thread(L[1], L[2]), collar(2), ...thread(L[2], L[3]), collar(3), ...thread(L[3], L[4]), land(-6, 14, -5)],
+        ),
+      walk(0, 14, -5.6), ...thread([0, 14.4, -3.2], [0, 16.2, 1.5]), (d) => towards(d, at(d, -1.2, 15.9, 3.8), (t) => t > 0.3 && d.p.move === 'pole' && d.at.z > 2.3, { jump: true, most: 3 }), (d) => towards(d, at(d, -6, 14.6, 9), () => flat(at(d, -6, 0, 9), d.p.pos) < 0.7, { most: 20 }), shin(-6, 9, 19), hop(-10.4, 17, 11.6, 2.4), [-11.8, 17, 11.6],
+    ],
     'cr-5>cr-6': [[16.6, 1.2, 9.4], [15, 2.4, 7.6], collar(0), ...thread(L[0], L[1]), collar(1), ...thread(L[1], L[2]), collar(2), ...thread(L[2], L[3]), collar(3), ...thread(L[3], L[4]), land(-6, 14, -5), [5, 14, -5.6], ...thread(L[5], L[6]), collar(6), ...thread(L[6], L[7]), collar(7), ...thread(L[7], L[8]), drop(-2, 0, -17), 'cr-6'],
     'cr-6>cr-5': [[-13.4, 0, -15.6], [-11.6, 1.2, -14], [-10.4, 2.4, -12], collar(8), [-7.9, 2.5, -14], [-7, 2.5, -13.4], ...thread(L[8], L[7]), collar(7), ...thread(L[7], L[6], null, 1.9), collar(6), ...thread(L[6], L[5]), land(5, 14, -5.6), [-6, 14, -5], ...thread(L[4], L[3]), collar(3), ...thread(L[3], L[2]), collar(2), ...thread(L[2], L[1]), collar(1), ...thread(L[1], L[0]), drop(16.5, 0, 12.5), 'cr-5'],
+  },
+  'creel.washing': {
+    // Over the bobbins somebody pegged it from, and a jump for it.
+    '>cr-pin-wash': [walk(-4.7, 3.4, -4.9), walk(-2.4, 5.1, -2.2), (d) => towards(d, at(d, -2, 7.2, 1.4), () => d.p.move === 'pole', { jump: true, most: 3 })],
   },
   'creel.highracks': { 'cr-6>cr-8': [[-19, 28, 14], [-24, 28, 9], drop(-24, 6, 0), 'cr-8'] },
   'creel.crabshelf': {
@@ -239,6 +270,7 @@ export default {
   },
   'creel.run': {
     'cr-11>cr-12': [walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
+    'cr-behind>cr-11': [drop(4, 16, 5), 'cr-11'],
     'cr-behind>cr-12': [drop(4, 16, 5), walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
   },
   'creel.flue': {
