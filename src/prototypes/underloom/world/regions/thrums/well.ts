@@ -30,6 +30,100 @@ const paper = (y: number, tint = 0xf6e6cc): Coat => {
   const dim = Math.min(1, Math.max(0, (y - 27) / 11));
   return { tex: 'paper', tint: blend(blend(tint, DAY, t), SHADE, dim * 0.75), glow: t * 1.1 * (1 - dim) + dim * 0.12, solid: 'stone', cell: 1.25 };
 };
+/** What a joiner's plane leaves along an edge, from the top down: how far out, and how far below the top. */
+type Line = readonly (readonly [out: number, down: number])[];
+const NOSE: Line = [[0, 0], [0.13, 0.012], [0.19, 0.06], [0.2, 0.11], [0.17, 0.17], [0.1, 0.2]],
+  /** Under a nose: hollow, flat, a bead, and in again. */
+  HOLLOW: Line = [[0.1, 0.2], [0.09, 0.245], [0.035, 0.275], [0.01, 0.33], [0, 0.38], [0, 0.47], [0.045, 0.5], [0.045, 0.555], [-0.02, 0.575], [-0.02, 0.62]];
+/** Run along the sides of a slab whose top is at `top`: x0 to x1, z0 to z1. `sides` which of them: they meet at the corners, and end flush where there is none. */
+function moulded(m: Mason, [x0, x1, z0, z1]: readonly [number, number, number, number], top: number, line: Line, coat: Coat, sides = 'nsew') {
+  const out = (side: string, o: number) => (sides.includes(side) ? o : 0),
+    grow = (o: number) => ({ w: x0 - out('w', o), e: x1 + out('e', o), n: z0 - out('n', o), s: z1 + out('s', o) });
+  for (let i = 1; i < line.length; i++) {
+    const [[a, p], [b, q]] = [line[i - 1], line[i]],
+      [A, B] = [grow(a), grow(b)],
+      // What lies hollow never gets washed.
+      dirt = { ...coat, solid: false as const, cell: 3.3, tint: c.shade(coat.tint!, b < a - 0.02 && q > 0.2 ? 0.72 : 1) };
+    for (const [k0, from, to] of [['s', 'w', 'e'], ['e', 's', 'n'], ['n', 'e', 'w'], ['w', 'n', 's']] as const) {
+      if (!sides.includes(k0)) continue;
+      const at = (g: typeof A, end: 'n' | 's' | 'e' | 'w', y: number): P => (k0 === 's' || k0 === 'n' ? [g[end], top - y, g[k0]] : [g[k0], top - y, g[end]]),
+        v = (y: number) => y / 3;
+      m.quad(at(B, from, q), at(B, to, q), at(A, to, p), at(A, from, p), dirt, [[0, v(q)], [(k0 === 's' || k0 === 'n' ? x1 - x0 : z1 - z0) / 3, v(q)], [(k0 === 's' || k0 === 'n' ? x1 - x0 : z1 - z0) / 3, v(p)], [0, v(p)]]);
+    }
+  }
+}
+const lipped = (m: Mason, on: readonly [number, number, number, number], top: number, white: Coat, sides: string, wood = tread) => {
+  moulded(m, on, top, NOSE, { ...wood, tex: 'roving', tint: c.shade(wood.tint!, 0.92) }, sides);
+  moulded(m, on, top, HOLLOW, white, sides);
+};
+/** A slab of the stair one can stand on: boards on top with a round nose, painted under that, and boards again from below. */
+function slab(m: Mason, x: number, top: number, z: number, w: number, d: number, white: Coat, sides = 'nsew', wood = tread) {
+  const t = 0.62,
+    on = [x - w / 2, x + w / 2, z - d / 2, z + d / 2] as const;
+  m.box(x, top - t, z, w, t, d, wood, 'nsewb');
+  m.clip(x, top - t, z, w, t, d, 'wood');
+  // Whole behind its mouldings, for when the eye comes so close that they give way to it.
+  m.box(x, top - t + 0.01, z, w - 0.06, t - 0.02, d - 0.06, { ...white, tint: c.shade(white.tint!, 0.8), cell: 3.3 }, 'tb');
+  lipped(m, on, top, white, sides, wood);
+  const [a, b, e, f] = on;
+  m.quad([a - 0.02, top - t, e - 0.02], [b + 0.02, top - t, e - 0.02], [b + 0.02, top - t, f + 0.02], [a - 0.02, top - t, f + 0.02], { ...wood, tint: c.shade(wood.tint!, 0.92), solid: false });
+}
+/** What holds up the end of a tread, sawn out to a pattern: flat, 0.3 thick, from the bearer at x out to `long`, along x. */
+function console(m: Mason, x: number, y: number, z: number, long: number, coat: Coat) {
+  const s = Math.sign(long),
+    l = Math.abs(long),
+    // Down from its outer end, in two hollows with a nose between them.
+    edge: [number, number][] = [[1, 0], [1, 0.1], [0.94, 0.17], [0.8, 0.2], [0.66, 0.27], [0.58, 0.4], [0.5, 0.44], [0.4, 0.45], [0.28, 0.52], [0.16, 0.7], [0.08, 0.92], [0, 1]],
+    at = ([u, v]: readonly [number, number], q: number): P => [x + s * u * l, y - v * 0.85, z + q * 0.13],
+    c0: Coat = { ...coat, solid: false, cell: 2 };
+  for (let i = 1; i < edge.length; i++) {
+    const [p, q] = [edge[i - 1], edge[i]];
+    for (const f of [-1, 1]) {
+      const four = [at([p[0], 0], f), at(p, f), at(q, f), at([q[0], 0], f)] as const;
+      if (f * s > 0) m.quad(four[0], four[3], four[2], four[1], c0);
+      else m.quad(...four, c0);
+    }
+    if (s > 0) m.quad(at(p, 1), at(q, 1), at(q, -1), at(p, -1), { ...c0, tint: c.shade(coat.tint!, 0.86) });
+    else m.quad(at(p, -1), at(q, -1), at(q, 1), at(p, 1), { ...c0, tint: c.shade(coat.tint!, 0.86) });
+  }
+}
+/**
+ * Panelling on a wall, in its own frame: x0 to x1 and y0 to y1 on what stands at z. Rails, stiles, and in every opening a field that is
+ * raised in the middle. Nothing one could knock against.
+ */
+function panels(m: Mason, x0: number, x1: number, y0: number, y1: number, z: number, coat: Coat, o: { wide?: number; rail?: number; foot?: number } = {}) {
+  const n = Math.max(1, Math.round((x1 - x0) / (o.wide ?? 2.1))),
+    step = (x1 - x0) / n,
+    b = o.rail ?? 0.3,
+    low = y0 + (o.foot ?? b),
+    high = y1 - b,
+    g: Coat = { ...coat, solid: false, foot: 0, cell: 1.6 },
+    [sunk, lit, worn] = [c.shade(coat.tint!, 0.62), c.shade(coat.tint!, 1.04), c.shade(coat.tint!, 0.84)],
+    front = (a: number, p: number, e: number, q: number, k: Coat) => m.quad([a, p, z + 0.06], [e, p, z + 0.06], [e, q, z + 0.06], [a, q, z + 0.06], k);
+  front(x0, y0, x1, low, { ...g, tint: worn });
+  front(x0, high, x1, y1, g);
+  for (let i = 0; i <= n; i++) {
+    const mid = x0 + i * step;
+    front(Math.max(x0, mid - b / 2), low, Math.min(x1, mid + b / 2), high, g);
+  }
+  for (const [x, s] of [[x0, -1], [x1, 1]]) m.quad([x, y0, z + (s > 0 ? 0.06 : 0)], [x, y0, z + (s > 0 ? 0 : 0.06)], [x, y1, z + (s > 0 ? 0 : 0.06)], [x, y1, z + (s > 0 ? 0.06 : 0)], g);
+  for (let i = 0; i < n; i++) {
+    const [a, e] = [x0 + i * step + b / 2, x0 + (i + 1) * step - b / 2],
+      ring = (q: number, h: number): P[] => [[a + q, low + q, z + h], [e - q, low + q, z + h], [e - q, high - q, z + h], [a + q, high - q, z + h]],
+      // Its four edges: in from the frame, along the ground, and up to the field.
+      steps: [number, number, number][] = [[0, 0.06, 1], [0.05, 0.005, 0.62], [0.09, 0.005, 1], [0.24, 0.05, 1]];
+    for (let j = 1; j < steps.length; j++) {
+      const [p, q] = [ring(steps[j - 1][0], steps[j - 1][1]), ring(steps[j][0], steps[j][1])];
+      for (let f = 0; f < 4; f++) {
+        const f1 = (f + 1) % 4;
+        // The upper edges are in the shade of the frame, the lower ones catch the light and the dust.
+        m.quad(p[f], p[f1], q[f1], q[f], { ...g, cell: 3, tint: j === 2 ? sunk : j === 1 ? c.shade(coat.tint!, f === 2 ? 0.7 : 0.82) : f === 0 ? c.shade(coat.tint!, 0.78) : f === 2 ? lit : c.shade(coat.tint!, 0.92) });
+      }
+    }
+    const f = ring(0.24, 0.05);
+    m.quad(f[0], f[1], f[2], f[3], { ...g, tint: c.shade(coat.tint!, 0.97) });
+  }
+}
 /**
  * One flight, with nothing between its treads but the day: thick boards on two bearers that run underneath, and the carpet over their noses.
  * Up along -z of the frame, front edge at z. What keeps one from putting a foot through is there all the same.
@@ -41,8 +135,8 @@ function flight(m: Mason, x: number, y: number, z: number, w: number, n: number,
     const top = y + (i + 1) * RISE,
       zz = z - i * RUN,
       deep = i < n - 1 ? RUN + 0.3 : RUN;
-    m.box(x, top - t, zz - deep / 2, w, t, deep, white, '', tread);
-    m.box(x, top - 0.2, zz + 0.1, w, 0.16, 0.2, { ...tread, tint: c.shade(tread.tint!, 1.25), solid: false }, 'b');
+    // The last one lies against the landing.
+    slab(m, x, top, zz - deep / 2, w, deep, white, i < n - 1 ? 'nsew' : 'sew');
     m.clip(x, top - RISE, zz - 0.4, w, RISE - t, 0.3, 'wood');
     runner(m, x, top, zz + 0.24, zz - RUN + 0.24, 0, -1);
     carpet(m, [[x, top - t - 0.03, zz + 0.25], [x, top + 0.05, zz + 0.25]], [1, 0, 0]);
@@ -53,6 +147,8 @@ function flight(m: Mason, x: number, y: number, z: number, w: number, n: number,
       // Out of the landing below, or the floor, and into the one above.
       from = y ? -0.12 : 0.42;
     c.beam(m, [X, low + RISE * from, z - RUN * from], [X, low + (n + 0.12) * RISE, z - (n + 0.12) * RUN], 0.45, 0.7, { ...white, cell: 2.5 });
+    // A bracket from it to the end of every tread.
+    for (let i = 0; i < n; i++) if (!skip.includes(i)) console(m, X + s * 0.2, y + (i + 1) * RISE - t, z - i * RUN - 0.75, s * w * 0.17, white);
   }
 }
 /** A strip of the carpet along a line, 2.2 m wide, with its pale border. `side` is which way its width lies; `k` darker under a nose. */
@@ -190,10 +286,27 @@ export function stairwell(m: Mason, r: ShapeKit) {
   m.at(-7, 0, -10.2, -Math.PI / 2, () => flight(m, 0, 8.5, 0, WIDE, 5, [2]));
   m.at(10.2, 0, -7, Math.PI, () => flight(m, 0, 17, 0, WIDE, 5));
   flight(m, 3.9, 25.5, 7, WIDE - 0.4, 5, [], sunlit);
-  for (const [x, top, z, w] of [[-10.22, 8.5, -10.22, 6.44], [10.22, 17, -10.22, 6.44], [7.12, 25.5, 10.22, 12.64], [7.02, 34, -10.22, 12.84]]) {
-    m.box(x, top - 0.62, z, w, 0.62, 6.44, { ...white, cell: 2 }, '', { ...tread, cell: 1.6 });
-    m.box(x, top - 1.5, z, w - 0.3, 0.88, 6.1, { ...white, foot: 0.3, solid: false }, 't');
+  for (const [x, top, z, w, open] of [[-10.22, 8.5, -10.22, 6.44, 'e'], [10.22, 17, -10.22, 6.44, 's'], [7.12, 25.5, 10.22, 12.64, ''], [7.02, 34, -10.22, 12.84, '']] as const) {
+    slab(m, x, top, z, w, 6.44, white, open);
+    // On a frame of its own, panelled where one sees it, and boarded between.
+    const [fw, fd] = [w - 0.3, 6.1];
+    m.box(x, top - 1.5, z, fw, 0.88, fd, { ...white, tint: 0xd8c4a8, solid: false }, 'tb');
+    for (const [yaw, half, far] of [[0, fw / 2, fd / 2], [Math.PI / 2, fd / 2, fw / 2], [Math.PI, fw / 2, fd / 2], [-Math.PI / 2, fd / 2, fw / 2]]) {
+      // None against a wall.
+      const [ex, ez] = [x + Math.sin(yaw) * far, z + Math.cos(yaw) * far];
+      if (Math.max(Math.abs(ex) - 0.3 * Math.abs(Math.sin(yaw)), Math.abs(ez) - 0.3 * Math.abs(Math.cos(yaw))) > 12.7) continue;
+      m.at(x, 0, z, yaw, () => panels(m, -half, half, top - 1.5, top - 0.62, far, white, { rail: 0.16, wide: 2 }));
+    }
+    m.box(x, top - 1.44, z, fw - 0.5, 0.1, fd - 0.5, { ...tread, tint: 0x9c8474, solid: false }, 'tnsew');
+    for (const q of [-1, 1]) {
+      m.box(x, top - 1.56, z + q * (fd / 2 - 0.16), fw + 0.18, 0.16, 0.5, { ...white, solid: false }, 't');
+      m.box(x + q * (fw / 2 - 0.16), top - 1.555, z, 0.5, 0.16, fd - 0.9, { ...white, solid: false }, 'tns');
+    }
   }
+  // Where a flight comes up to only half the side of one.
+  lipped(m, [0.8, 6.98, 7, 13.44], 25.5, white, 'nw');
+  lipped(m, [6.92, 13.44, -13.44, -7], 34, white, 's');
+  lipped(m, [0.6, 0.88, -13.44, -7], 34, white, 'sw');
   // The carpet over the landings, round each corner as far as it needs to go.
   runner(m, -10.2, 8.5, -6.9, -11.8, 0, -1);
   runner(m, -10.2, 8.51, -8.6, -6.9, 1, 0);
