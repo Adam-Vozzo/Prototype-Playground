@@ -296,6 +296,8 @@ export class World {
       if (!shaped) continue;
       const placed = this.atlas.rooms.get(id)!,
         site = new Site(this, placed);
+      // At once, not when its turn comes: something may happen in between.
+      site.asked = shaped.asked;
       this.sites.set(id, site);
       if (this.here && placed.region.id !== this.here.area.region) this.game.sound.near?.(placed.region.id);
       this.jobs.set(site, { work: site.raise(shaped), wait: false });
@@ -352,6 +354,7 @@ export class World {
     }
     this.wanted = [...score].sort((a, b) => a[1] - b[1]).map(([id]) => id);
     const now = performance.now();
+    this.renew();
     for (const s of this.sites.values()) {
       // Never the one the hero is in: they would stand on a floor that has just been taken down.
       if (s.stale && s.ready && !s.awake && !s.group.visible && s !== here) {
@@ -367,7 +370,21 @@ export class World {
       }
     }
     // After those that are out of date have gone: `arrive` asks only once, and would wait for ever for a room that was dropped behind its back.
-    this.works.want(this.wanted.filter((id) => !this.sites.has(id)));
+    this.works.want(this.wanted.filter((id) => this.sites.get(id)?.stale ?? true));
+  }
+  /**
+   * Through open arches a whole region is awake at once, and stays so while the hero walks about in it: what is out of date there would never fall asleep, and never
+   * be made again. So one at a time, nearest first, once its new shape has come in. Its doors are down for as long as that takes; not in front of anybody's nose.
+   */
+  private renew() {
+    if (this.jobs.size || this.bound) return;
+    for (const id of this.wanted) {
+      const s = this.sites.get(id);
+      if (!s?.stale || !s.ready || !s.awake || s === this.here || s.held || !this.works.get(id)) continue;
+      const near = Math.min(...s.placed.doors.map((d) => this.doors.get(d.id)?.shutters[0].distance(this.game.player.pos) ?? 99));
+      if (near < (s.group.visible ? 6 : 3)) continue;
+      return this.drop(s);
+    }
   }
   /** No way through, whatever the hero does next. */
   private shut(d: DoorPlan, from: string) {
