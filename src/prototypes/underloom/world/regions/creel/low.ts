@@ -165,8 +165,8 @@ function redline(m: Mason) {
       far = Math.hypot(b[0] - a[0], b[2] - a[2]),
       line = sag(a, b, far * 0.055, 7);
     tube(m, line, 0.1, red, { n: 5, caps: false });
-    // Every few metres a hank of the same hangs on it, or one would take it for a rope.
-    for (const k of far > 9 ? [2, 5] : [3]) if (i < all.length - 1) skeins(m, [line[k][0], line[k][1], line[k][2]], [line[k][0] + (b[0] - a[0]) * 0.02, line[k][1], line[k][2] + (b[2] - a[2]) * 0.02], 1, { long: 1.5, rod: false, tints: [RED] });
+    // Every few metres a hank of the same hangs on it, or one would take it for a rope. Over the floor between the presses they reach down to where one looks.
+    for (const k of far > 9 ? [2, 5] : [3]) if (i < all.length - 1) skeins(m, [line[k][0], line[k][1], line[k][2]], [line[k][0] + (b[0] - a[0]) * 0.02, line[k][1], line[k][2] + (b[2] - a[2]) * 0.02], 1, { long: i === 5 ? 5.6 : 1.5, rod: false, tints: [RED] });
   }
   // An arm with an eye in it wherever it touches a post.
   for (const [x, y, z] of eye.slice(1)) {
@@ -285,7 +285,9 @@ const shapes: Shapes = {
     for (const z of [-28, -16, -4]) tie(m, [-17.4, 13.7, z], [-6, 13.7, z], 0.5);
     for (const x of X) tie(m, [x, 19.4, -35.4], [x, 19.4, 35.4], 0.5);
     // Shelves to the vanishing point. Those within reach are real, the rest are painted on boards that are real.
-    stack(m, -15.4, 0, -22, 26, 4, { yaw: W, deep: 1.9, each: 2.5, full: 0.66, flat: false });
+    stack(m, -15.4, 0, -22, 26, 4, { yaw: W, deep: 1.9, each: 2.5, full: 0.9, flat: false });
+    // Under the gallery it would be night, and that is the side one goes up on.
+    for (const z of [-12.5, -24]) m.lamp(-11.6, 5.4, z, 0xffb878, 13, 1.7);
     street(m, -15.46, 9.4, W, 33, 2, 1.8, 1);
     street(m, 15.4, -5.5, -W, 37, 9, 1.9);
     street(m, 15.4, 24.5, -W, 21, 9, 1.9, 1);
