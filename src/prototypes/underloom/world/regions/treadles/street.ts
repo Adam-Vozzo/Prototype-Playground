@@ -182,7 +182,7 @@ const shapes: Shapes = {
       r.mark('air', x, 0, z);
     }
     if (after(r)) sheen(r, [[-25.3, -23.3, 25.3, 23.3, 0]]);
-    flood(m, r, y, { color: HUE.foot, clear: 0.72, murk: 0.05, mirror: 0xc0ccc4 });
+    flood(m, r, y, { color: HUE.foot, clear: 0.72, murk: 0.05, mirror: 0x86a898 });
   },
 
   /*
@@ -312,7 +312,9 @@ const shapes: Shapes = {
         turned(m, x, h + y, z, [[0, R * 0.4], [R * 0.35, R * 0.92], [R, R], [R * 1.65, R * 0.8], [R * 2, R * 0.2]], 8, deco({ tex: 'stockinet', tint: yarn[i % 5], glow: 0.14, cell: 99 }));
       tube(m, [[2.5, h + 0.1, -5.7], [3.2, h + 0.04, -5.3], [4.4, h + 0.04, -5.6], [5.2, h + 0.04, -5.1]], 0.06, deco({ tex: 'twist', tint: 0xff5f78, glow: 0.2, cell: 99 }), { n: 4 });
       turned(m, 1.8, h, -8.1, [[0, 0.5], [0.12, 0.2], [1, 0.16], [1.1, 0.72], [1.24, 0.72]], 10, { ...oak, tint: 0xe0c898, cell: 99 });
-      m.lamp(3, h + 2.6, -5.4, 0xffdca0, 9, 2.4);
+      // Her lamp, on the wall over it: one knits by it, and sees it from the cage a long way before one is there.
+      c.lamp(m, r, 4.2, h + 4.4, -9.3, { kind: 'wall', color: 0xffdca0, size: 1.7, reach: 15, power: 6 });
+      m.lamp(3, h + 2.6, -5.4, 0xffdca0, 9, 2);
       m.bar([4.9, h + 1.2, -7.8], [6.3, h + 3, -8.6], 0.07, deco({ ...oak, tint: 0xf0dca8, glow: 0.2, cell: 99 }), 5);
       m.bar([5, h + 1.2, -7.6], [7, h + 2.6, -8.3], 0.07, deco({ ...oak, tint: 0xf0dca8, glow: 0.2, cell: 99 }), 5);
     }

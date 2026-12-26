@@ -218,7 +218,8 @@ export function ebb(r: Room, secs = 26) {
         z.box.max.y = Math.max(z.box.min.y + 0.01, Math.min(top, y));
         z.on = z.box.max.y > z.box.min.y + 0.05;
       }
-      for (const { s, y: at } of sheets) s.position.y = Math.min(0, y - at);
+      // Where all of it goes, what is left stands a finger deep, as `sheen` has it afterwards. Level with the floor the two would flicker.
+      for (const { s, y: at } of sheets) s.position.y = Math.min(0, Math.max(y, floor + 0.035) - at);
       if (Math.floor(t / 5) !== Math.floor((t - dt) / 5)) (r.game.sound.play('water.down', r.game.player.pos, { gain: 0.8 }), r.game.shake(0.1));
     });
   });

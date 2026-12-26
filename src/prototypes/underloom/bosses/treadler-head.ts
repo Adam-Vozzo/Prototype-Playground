@@ -22,7 +22,7 @@ const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   mixed = (a: number, b: number, k: number) => new T.Color(a).lerp(new T.Color(b), clamp(k, 0, 1)).getHex();
 
 /** A curved sheet over u and v, 0..1 each: u to the right and v upwards, seen from outside. */
-function sheet(m: Mason, nu: number, nv: number, coat: Coat, at: (u: number, v: number) => V3, o: { tint?: (u: number, v: number) => number; uv?: [number, number]; nor?: (u: number, v: number) => V3 } = {}) {
+function sheet(m: Mason, nu: number, nv: number, coat: Coat, at: (u: number, v: number) => V3, o: { tint?: (u: number, v: number) => number; uv?: [number, number]; nor?: (u: number, v: number) => V3; skip?: (u: number, v: number) => boolean } = {}) {
   const e = 0.002,
     [ku, kv] = o.uv ?? [1, 1],
     nor =
@@ -44,6 +44,8 @@ function sheet(m: Mason, nu: number, nv: number, coat: Coat, at: (u: number, v: 
     );
   for (let j = 0; j < nv; j++)
     for (let i = 0; i < nu; i++) {
+      // What lies under something else isn't made.
+      if (o.skip?.((i + 0.5) / nu, (j + 0.5) / nv)) continue;
       const q = [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]];
       m.quad(q[0].p, q[1].p, q[2].p, q[3].p, coat, q.map((k) => k.t), { nor: q.map((k) => k.n), tint: q.map((k) => k.c) } as Parameters<Mason['quad']>[6]);
     }
@@ -60,7 +62,7 @@ const egg = (m: Mason, c: P, r: P, coat: Coat, o: { n?: number; from?: (a: numbe
   sheet(
     m,
     n,
-    Math.max(5, Math.round(n * 0.6)),
+    Math.max(4, Math.round(n * 0.5)),
     coat,
     (u, v) => {
       const [a, e] = of(u, v),
@@ -128,7 +130,8 @@ const on = (a: number, e: number, lift = 0) => skull(way(a, e), lift);
 
 /** Skull, nose, mouth, lids, ears and all that is white. What moves by itself is made elsewhere: eyes and cheeks. */
 export function headOf(m: Mason, thread: number) {
-  sheet(m, 52, 34, plain, (u, v) => on((u - 0.5) * tau, (v - 0.5) * Math.PI), {
+  sheet(m, 48, 28, plain, (u, v) => on((u - 0.5) * tau, (v - 0.5) * Math.PI), {
+    skip: (u, v) => (v - 0.5) * Math.PI > line(Math.abs(u - 0.5) * tau) + 0.22 || v < 0.1,
     tint: (u, v) => {
       const a = Math.abs(u - 0.5) * tau,
         e = (v - 0.5) * Math.PI;
@@ -146,10 +149,10 @@ export function headOf(m: Mason, thread: number) {
     egg(m, [s * 0.085, 0.79, 1.36], [0.045, 0.03, 0.055], plain, { n: 8, tint: () => 0x7d4a44 });
     // The white of an eye, with a lid that has got heavy and one that has let go a little.
     const x = s * 0.47;
-    egg(m, [x, 1.32, 1], [0.26, 0.26, 0.26], { ...plain, tint: 0xfff6e8, glow: 0.3 }, { n: 20 });
-    egg(m, [x, 1.32, 1], [0.3, 0.3, 0.3], plain, { n: 20, from: (a) => 0.36 - 0.3 * (1 - Math.cos(a)) * 0.5 + s * Math.sin(a) * -0.14, tint: (d) => mixed(BLUSH, SKIN, 0.35 + d.y * 0.65) });
-    egg(m, [x, 1.32, 1], [0.29, 0.29, 0.29], plain, { n: 20, to: () => -0.5, tint: () => mixed(SKIN, BLUSH, 0.35) });
-    const skinny = (pts: [number, number][], r: number, c: number, lift = 0) => strand(m, pts.map(([a, e]) => on(s * a, e, lift)), (t) => r * Math.sin(Math.PI * clamp(t, 0.02, 0.98)) ** 0.7, plain, { bits: 8, n: 6, flat: 0.6, out: (t) => way(s * pts[0][0], lerp(pts[0][1], pts[pts.length - 1][1], t)), tint: () => c });
+    egg(m, [x, 1.32, 1], [0.26, 0.26, 0.26], { ...plain, tint: 0xfff6e8, glow: 0.3 }, { n: 16 });
+    egg(m, [x, 1.32, 1], [0.3, 0.3, 0.3], plain, { n: 16, from: (a) => 0.36 - 0.3 * (1 - Math.cos(a)) * 0.5 + s * Math.sin(a) * -0.14, tint: (d) => mixed(BLUSH, SKIN, 0.35 + d.y * 0.65) });
+    egg(m, [x, 1.32, 1], [0.29, 0.29, 0.29], plain, { n: 16, to: () => -0.5, tint: () => mixed(SKIN, BLUSH, 0.35) });
+    const skinny = (pts: [number, number][], r: number, c: number, lift = 0) => strand(m, pts.map(([a, e]) => on(s * a, e, lift)), (t) => r * Math.sin(Math.PI * clamp(t, 0.02, 0.98)) ** 0.7, plain, { bits: 6, n: 4, flat: 0.6, out: (t) => way(s * pts[0][0], lerp(pts[0][1], pts[pts.length - 1][1], t)), tint: () => c });
     // What eleven generations leave: under the eye, beside it, and from the nose down round the mouth.
     skinny([[0.2, -0.12], [0.37, -0.2], [0.56, -0.13]], 0.032, mixed(SKIN, SHADE, 0.35), 0.005);
     skinny([[0.66, 0.16], [0.76, 0.22], [0.84, 0.24]], 0.014, SHADE, 0.004);
@@ -160,12 +163,12 @@ export function headOf(m: Mason, thread: number) {
       const t = i / 6,
         a = lerp(0.17, 0.62, t),
         e = 0.42 + 0.09 * Math.sin(t * 2.6) - t * 0.05;
-      strand(m, [on(s * a, e - 0.035, 0.012), on(s * (a + 0.07), e + 0.012, 0.032), on(s * (a + 0.17), e + 0.01 - t * 0.03, 0.014)], (k) => 0.05 * (1 - t * 0.35) * Math.sin(Math.PI * clamp(k * 0.9 + 0.08, 0, 1)) ** 0.8, wool, { bits: 5, n: 6, flat: 0.55, out: () => way(s * a, e), tint: (k) => mixed(GREY, WHITE, 0.35 + k), uv: [0.2, 0.25] });
+      strand(m, [on(s * a, e - 0.035, 0.012), on(s * (a + 0.07), e + 0.012, 0.032), on(s * (a + 0.17), e + 0.01 - t * 0.03, 0.014)], (k) => 0.05 * (1 - t * 0.35) * Math.sin(Math.PI * clamp(k * 0.9 + 0.08, 0, 1)) ** 0.8, wool, { bits: 4, n: 5, flat: 0.55, out: () => way(s * a, e), tint: (k) => mixed(GREY, WHITE, 0.35 + k), uv: [0.2, 0.25] });
     }
     ear(m, s);
   }
   // Lines on her forehead, from holding still.
-  for (const [e, w] of [[0.6, 0.34], [0.69, 0.26]]) strand(m, [-1, -0.5, 0, 0.5, 1].map((k) => on(k * w, e + 0.025 * Math.cos(k * 3), 0.003)), (t) => 0.013 * Math.sin(Math.PI * clamp(t, 0.02, 0.98)), plain, { bits: 8, n: 5, flat: 0.5, out: (t) => way((t * 2 - 1) * w, e), tint: () => mixed(SKIN, SHADE, 0.8) });
+  for (const [e, w] of [[0.6, 0.34], [0.69, 0.26]]) strand(m, [-1, -0.5, 0, 0.5, 1].map((k) => on(k * w, e + 0.025 * Math.cos(k * 3), 0.003)), (t) => 0.013 * Math.sin(Math.PI * clamp(t, 0.02, 0.98)), plain, { bits: 6, n: 4, flat: 0.5, out: (t) => way((t * 2 - 1) * w, e), tint: () => mixed(SKIN, SHADE, 0.8) });
   mouth(m);
   hair(m, thread);
 }
@@ -175,16 +178,16 @@ function mouth(m: Mason) {
     lip = (e: number, bow: number, lift: number) => [-1, -0.66, -0.33, 0, 0.33, 0.66, 1].map((k) => on(k * W, -0.6 + e * (1 - k * k) + 0.055 * k * k + bow * (Math.abs(k) === 0.33 ? 1 : 0), lift * (1 - 0.6 * k * k))),
     full = (r: number) => (t: number) => r * Math.max(0.12, 1 - (t * 2 - 1) ** 2) ** 0.6,
     out = (t: number) => way((t * 2 - 1) * W, -0.55);
-  strand(m, lip(0.038, 0.014, 0.018), full(0.046), plain, { bits: 16, n: 8, flat: 0.8, out, tint: () => 0xbd7068 });
-  strand(m, lip(-0.052, 0, 0.02), full(0.06), plain, { bits: 16, n: 8, flat: 0.8, out, tint: () => 0xcd8478 });
-  strand(m, lip(-0.004, 0.005, 0.05), (t) => 0.013 * Math.sin(Math.PI * clamp(t, 0.04, 0.96)) ** 0.4, plain, { bits: 16, n: 5, flat: 0.8, out, tint: () => 0x70383a });
+  strand(m, lip(0.038, 0.014, 0.018), full(0.046), plain, { bits: 12, n: 6, flat: 0.8, out, tint: () => 0xbd7068 });
+  strand(m, lip(-0.052, 0, 0.02), full(0.06), plain, { bits: 12, n: 6, flat: 0.8, out, tint: () => 0xcd8478 });
+  strand(m, lip(-0.004, 0.005, 0.05), (t) => 0.013 * Math.sin(Math.PI * clamp(t, 0.04, 0.96)) ** 0.4, plain, { bits: 10, n: 4, flat: 0.8, out, tint: () => 0x70383a });
 }
 /** An ear: a rim that goes round, a lobe, and a hollow. In her right one there is cotton. */
 function ear(m: Mason, s: number) {
   const x = s * 1.29,
     rim: [number, number, number][] = [[0.1, 1.1, 0.04], [0.19, 1.3, 0.05], [0.1, 1.5, 0.08], [-0.1, 1.55, 0.13], [-0.25, 1.4, 0.16], [-0.26, 1.18, 0.15], [-0.15, 0.98, 0.1], [-0.02, 0.88, 0.06]];
   egg(m, [x, 1.2, -0.05], [0.09, 0.34, 0.24], plain, { n: 16, tint: (d) => mixed(SHADE, 0x9c6058, Math.abs(d.x) - 0.2) });
-  strand(m, rim.map(([z, y, o]) => v3(x + s * o, y, z)), (t) => 0.072 - 0.02 * Math.cos(t * 9), plain, { bits: 18, n: 8, out: () => v3(s, 0, 0), tint: (t) => mixed(SKIN, BLUSH, 0.25 + 0.4 * Math.sin(t * Math.PI)) });
+  strand(m, rim.map(([z, y, o]) => v3(x + s * o, y, z)), (t) => 0.072 - 0.02 * Math.cos(t * 9), plain, { bits: 16, n: 7, out: () => v3(s, 0, 0), tint: (t) => mixed(SKIN, BLUSH, 0.25 + 0.4 * Math.sin(t * Math.PI)) });
   egg(m, [x + s * 0.04, 0.86, 0], [0.08, 0.13, 0.11], plain, { n: 12, tint: () => mixed(SKIN, BLUSH, 0.5) });
   egg(m, [x + s * 0.05, 1.12, 0.12], [0.06, 0.09, 0.05], plain, { n: 10, tint: () => SKIN });
   if (s < 0) egg(m, [x - 0.1, 1.17, -0.02], [0.13, 0.16, 0.15], { ...wool, tint: WHITE }, { n: 14, bump: (a, e) => 0.1 * Math.sin(a * 3 + 1) * Math.cos(e * 4), uv: [0.6, 0.4] });
@@ -223,39 +226,39 @@ function hair(m: Mason, thread: number) {
       return lerp(soft[i % N], soft[(i + 1) % N], k - i) + 0.022 * Math.sin(u * tau * 13 + 1) + 0.014 * Math.sin(u * tau * 29);
     },
     // Locks: some broad, some narrow, each a little round.
-    lock = (u: number, v: number) => 0.6 * Math.sin(u * tau * 14 + Math.sin(u * tau * 3) * 1.5 + v * 0.7) + 0.4 * Math.sin(u * tau * 31 + v * 1.5),
+    lock = (u: number, v: number) => 0.6 * Math.sin(u * tau * 14 + Math.sin(u * tau * 3) * 1.5 + v * 0.7) + 0.4 * Math.sin(u * tau * 23 + v * 1.5),
     at = (u: number, v: number) => {
       const s = lerp(end(u), 0.2, v),
         rise = smoothstep(v, 0, 0.2),
         front = Math.max(0, Math.cos(u * tau));
       return skull(from(u * tau, s), -0.025 + 0.12 * rise + 0.05 * front * bell(v - 0.24, 0.16) + 0.021 * rise * lock(u, v));
     };
-  sheet(m, N * 2, 12, wool, at, {
+  sheet(m, 120, 9, wool, at, {
     uv: [7, 1.1],
     tint: (u, v) => mixed(mixed(WHITE, GREY, 0.4 - 0.55 * lock(u, v)), SKIN, 0.85 * (1 - smoothstep(v, 0, 0.09))),
   });
   // Where it begins it is thin: hairs that start on the skin and are combed in with the rest.
-  for (let i = 0; i < 170; i++) {
-    const u = (i + 0.9 * Math.sin(i * 7.3)) / 170,
+  for (let i = 0; i < 110; i++) {
+    const u = (i + 0.9 * Math.sin(i * 7.3)) / 110,
       drift = 0.07 * Math.sin(i * 2.9),
       s = end(u),
       far = 0.02 + 0.035 * Math.sin(i * 3.7) ** 2,
       go = (k: number, lift: number) => skull(from(u * tau + drift * clamp(k * 6 + 0.6, 0, 1), s + k), lift);
-    strand(m, [go(far, -0.004), go(0, 0.012), go(-0.12, 0.07), go(-0.34, 0.122)], (t) => 0.017 * Math.sin(Math.PI * clamp(0.02 + t * 0.9, 0, 1)), wool, { bits: 5, n: 4, flat: 0.5, out: () => from(u * tau, s), tint: (t) => mixed(mixed(SKIN, WHITE, 0.2), WHITE, t * 3), uv: [0.1, 0.4] });
+    strand(m, [go(far, -0.004), go(0, 0.012), go(-0.12, 0.07), go(-0.34, 0.122)], (t) => 0.017 * Math.sin(Math.PI * clamp(0.02 + t * 0.9, 0, 1)), wool, { bits: 4, n: 3, flat: 0.5, out: () => from(u * tau, s), tint: (t) => mixed(mixed(SKIN, WHITE, 0.2), WHITE, t * 3), uv: [0.1, 0.4] });
   }
   // And a few that won't have it.
   for (const [a, e, s] of [[1.02, 0.12, 1], [1.1, 0.02, 1], [-1.04, 0.1, 1], [-1.1, 0, 1], [2.3, -0.5, 0.6], [-2.4, -0.52, 0.6]] as const)
-    strand(m, [on(a, e + 0.16, 0.04), on(a, e, 0.06), on(a * 0.97, e - 0.13 * s, 0.05), on(a * 0.93, e - 0.2 * s, 0.075), on(a * 0.96, e - 0.25 * s, 0.09)], (t) => 0.02 * (1.02 - t) + 0.003, wool, { bits: 9, n: 5, out: () => way(a, e), tint: () => WHITE, uv: [0.1, 0.5] });
+    strand(m, [on(a, e + 0.16, 0.04), on(a, e, 0.06), on(a * 0.97, e - 0.13 * s, 0.05), on(a * 0.93, e - 0.2 * s, 0.075), on(a * 0.96, e - 0.25 * s, 0.09)], (t) => 0.02 * (1.02 - t) + 0.003, wool, { bits: 8, n: 3, out: () => way(a, e), tint: () => WHITE, uv: [0.1, 0.5] });
   // The bun: wound, and wound again, and tied round with what everything here is tied with.
   const c = MID.clone().addScaledVector(BUN, 1.72).toArray() as P;
   egg(m, c, [0.66, 0.54, 0.62], wool, {
-    n: 40,
+    n: 30,
     bump: (a, e) => 0.055 * Math.sin(a * 3 + e * 7) + 0.018 * Math.sin(a * 6 + e * 15 + 1),
     tint: (d) => mixed(WHITE, GREY, 0.34 - 0.5 * Math.sin(Math.atan2(d.x, d.z) * 3 + Math.asin(clamp(d.y, -1, 1)) * 7)),
     uv: [3, 1.2],
   });
   const tie = Array.from({ length: 17 }, (_, i) => skull(from((i / 16) * tau, 0.36), 0.125));
-  strand(m, tie, () => 0.06, { ...plain, tint: thread }, { bits: 32, n: 7, out: (t) => from(t * tau, 0.36) });
+  strand(m, tie, () => 0.06, { ...plain, tint: thread }, { bits: 24, n: 6, out: (t) => from(t * tau, 0.36) });
 }
 
 /** A roll of knitting round her neck, wide enough to put a chin in. */
@@ -272,5 +275,5 @@ export function eyesOf(m: Mason) {
 }
 /** Full of the last breath she took. */
 export function cheeksOf(m: Mason) {
-  for (const s of [-1, 1]) egg(m, [s * 0.6, 0.72, 0.68], [0.47, 0.4, 0.47], { ...plain, glow: 0.3 }, { n: 24, tint: (d) => mixed(SKIN, BLUSH, 1.5 * Math.max(0, d.x * s * 0.55 + d.z * 0.8) ** 2 - 0.45) });
+  for (const s of [-1, 1]) egg(m, [s * 0.6, 0.72, 0.68], [0.47, 0.4, 0.47], { ...plain, glow: 0.3 }, { n: 20, tint: (d) => mixed(SKIN, BLUSH, 1.5 * Math.max(0, d.x * s * 0.55 + d.z * 0.8) ** 2 - 0.45) });
 }
