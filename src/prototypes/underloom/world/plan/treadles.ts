@@ -15,7 +15,7 @@ const treadles: RegionPlan = {
   box: { min: [-90, -250, -90], max: [90, -130, 90] },
   rooms: {
     drygallery: {
-      palette: 'treadsLake',
+      palette: 'treadsGallery',
       name: 'The Dry Gallery', role: 'way', mins: 4, secs: 16,
       idea: 'A plank walk pinned to the wall a hand\'s breadth over the water, all webs and old lamps. Light them as you go; something underneath is keeping level with you.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
