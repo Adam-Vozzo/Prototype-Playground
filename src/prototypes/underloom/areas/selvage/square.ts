@@ -390,11 +390,18 @@ function stall(k: Kit) {
       k.barrel(-2.15, 0, 1.55, 1, 0.38);
       k.crate(-2.2, 0, 0.7, 0.62);
     });
-    m.at(1.8, 0, 0, Math.PI / 2, () => {
-      k.crate(-0.9, 0, 0.6, 1);
-      k.panel(0.8, 1, 0.5, 0.66, 'paper', 0.03);
-      k.panel(1.4, 1.2, 0.5, 0.66, 'paper', 0.035);
+    // The back of it, on the lane to the kitchen. What they sell comes in at the window, and what it comes in is still here.
+    m.at(0, 0, -2.25, Math.PI, () => {
+      k.window(-0.55, 1.2, 0.95, 1.05, 'lit', { shutters: true, hood: true });
+      for (const x of [-1.72, 0.6, 1.72]) k.beam([x, 0, 0.03], [x, 3.1, 0.03], 0.16, 0.1, trim);
+      k.beam([-1.72, 2.75, 0.03], [1.72, 2.75, 0.03], 0.14, 0.09, trim);
+      k.panel(0.98, 1.25, 0.5, 0.66, 'paper', 0.03);
+      k.panel(1.38, 1.62, 0.5, 0.66, 'paper', 0.035);
+      k.crate(1.2, 0, 0.5, 0.86, 0.12);
+      k.crate(0.4, 0, 0.42, 0.62, -0.2);
+      k.sack(-1.25, 0, 0.42, 0.55);
     });
+    m.at(-1.8, 0, 0, -Math.PI / 2, () => k.quilt(0.3, 2.6, 1.7, 1.7, 0xa9b8c8));
     k.crate(-0.9, 3.4, -1.2, 0.9);
     // Empties, stacked against next door. It is the easy way onto their roof.
     k.crate(1.5, 3.4, 0.6, 1.3, 0.1);

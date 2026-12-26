@@ -203,6 +203,10 @@ function eastRow(k: Kit) {
         k.door(-1.4, 'doorround');
         k.wallLamp(-0.4, 2.5, { radius: 6, power: 0.8 });
       }
+      if (side === 'w' && !f) {
+        // All one sees of this side is the bit that sticks out past the stall.
+        k.pipe(-2.5, 3.4);
+      }
     },
     gable: () => k.window(0, 0.5, 0.6, 0.7, 'dark'),
   });

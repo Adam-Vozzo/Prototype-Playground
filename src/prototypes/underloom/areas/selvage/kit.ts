@@ -697,7 +697,7 @@ export class Kit {
         y = a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t) - 0.16,
         z = a[2] + (b[2] - a[2]) * t;
       m.lathe(
-        x, y - 0.1, z, [[0, 0.03], [0.07, 0.09], [0.16, 0.03]], 4, { tex: 'iron', tint: 0xffe2a4, glow: 1, solid: false, cell: 9 },
+        x, y - 0.1, z, [[0, 0.03], [0.07, 0.1], [0.16, 0.03]], 3, { tex: 'iron', tint: 0xffe2a4, glow: 1, solid: false, cell: 9 },
         false
       );
       halo.push(this.halo(x, y, z, tint.lamp, 0.95, 0.5));
@@ -821,7 +821,7 @@ export class Kit {
   sack(x: number, y: number, z: number, s = 0.5) {
     s *= HAND;
     this.m.lathe(
-      x, y, z, [[0, s * 0.42], [s * 0.4, s * 0.56], [s * 0.86, s * 0.4], [s, s * 0.14], [s * 1.18, s * 0.24]], 7,
+      x, y, z, [[0, s * 0.42], [s * 0.4, s * 0.56], [s * 0.86, s * 0.4], [s, s * 0.14], [s * 1.18, s * 0.24]], 6,
       { tex: 'cloth', double: true, tint: 0xa8946c, uv: 1, solid: 'cloth', foot: 0.4 }
     );
   }
