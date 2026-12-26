@@ -192,8 +192,8 @@ function wash(r: Room, k: Kit, pim: Standing): (dt: number) => void {
       n.rotation.z = Math.sin(t * 0.9 + i * 1.7) * 0.05 * level + (1 - level) * 0.3;
     });
     if (level <= 0) return;
-    // He goes and stands in it, and out comes a hat. It starts once you are there to see.
-    if (!pull && pim.entity && game.player.pos.distanceTo(drain) < 26) {
+    // He goes and stands in it, and out comes a hat. It starts once you are there to see: in the square, not already under the gate.
+    if (!pull && pim.entity && game.player.pos.distanceTo(drain) < 13) {
       pull = 0.001;
       game.sound.play('water.down', drain);
       game.fx.burst('splash', drain.clone().setY(drain.y + 0.5), { count: 10, speed: 3 });
