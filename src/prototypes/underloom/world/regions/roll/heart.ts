@@ -71,9 +71,15 @@ export const heart: Record<string, Shape> = {
     for (const [s, y] of TRACKS) {
       const on = (z: number, h: number, o = 0.018): P => [s * (9.4 - o), y + h, s * z],
         run = (z0: number, z1: number, h0: number, h1: number, o: number, coat: Coat) => m.quad(on(z0, h0, o), on(z1, h0, o), on(z1, h1, o), on(z0, h1, o), { ...coat, double: true });
-      run(-11.7, 11.7, -0.5, -0.02, 0.016, deco({ tex: 'felt', tint: hue(y / 84, 0.5), glow: 0.04, cell: 4 }));
-      run(-11.7, 11.7, -0.06, 0.02, 0.022, deco({ tex: 'plain', tint: 0xffe0a0, glow: 0.24 }));
-      for (let z = -11.3; z < 11; z += 2.8) run(z, z + 1.5, -0.32, -0.23, 0.022, deco({ tex: 'plain', tint: 0xffe0a0, glow: 0.12 }));
+      // As far as a door, and on from the other side of it.
+      const door = Object.values(r.doors).find((d) => d.face === (s < 0 ? 'w' : 'e') && y > d.at[1] - 0.2 && y < d.at[1] + d.high + 0.7),
+        gap = door ? [s * door.at[2] - door.wide / 2 - 0.3, s * door.at[2] + door.wide / 2 + 0.3] : [11.7, 11.7];
+      for (const [a, b] of [[-11.7, gap[0]], [gap[1], 11.7]]) {
+        if (b - a < 0.5) continue;
+        run(a, b, -0.5, -0.02, 0.016, deco({ tex: 'felt', tint: hue(y / 84, 0.5), glow: 0.04, cell: 4 }));
+        run(a, b, -0.06, 0.02, 0.022, deco({ tex: 'plain', tint: 0xffe0a0, glow: 0.24 }));
+      }
+      for (let z = -11.3; z < 11; z += 2.8) if (z + 1.5 < gap[0] || z > gap[1]) run(z, z + 1.5, -0.32, -0.23, 0.022, deco({ tex: 'plain', tint: 0xffe0a0, glow: 0.12 }));
     }
 
     const W = 4,
