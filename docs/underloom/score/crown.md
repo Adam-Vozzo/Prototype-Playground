@@ -35,11 +35,11 @@ Every room now has a way in of its own: the Roost a bower of sticks, the Sword-A
 2. **King Post**: remade and judged. A root has since come up through the south floor, before the door of the Walk. *Leave.*
 3. **Weathercock**: remade and judged. Its screens have since got backs: bent battens, patches, light through the cloth. *Leave.*
 4. **Gutters**: remade and judged. The east side has since become the beast's mate, lying down, a round stage and a gangway that swings. Wrong: from the top, looking back north, half the picture is boards.
-5. **Loft**: remade 27 December, to be judged. A boat keel up. Wrong: from the Post's door the bed and a flat floor come first, and the kite is cut off by the lintel.
+5. **Loft**: remade and judged. A boat keel up. From the Post's door a sail of the kite now hangs beside the bed. *Leave.*
 6. **Roost**: remade on 27 December: a nest, still and dry inside a wall of rain.
-7. **Walk**: remade 27 December, to be judged. Wrong: from the Post's door the hoops and a mast stand before the umbrella.
+7. **Walk**: remade and judged. The first hoop now frames the umbrella. *Leave.*
 8. **Cellar**: remade on 27 December: a vault round one enormous bottle.
-9. **Slate Field**: remade 27 December, to be judged. Wrong: beyond the east loaf, by the bell, it is flat lead again.
+9. **Slate Field**: remade and judged. A string reel as high as a house now stands by the bell in the east. *Leave.*
 10. **Sword-Arm**: remade on 27 December: a harp to walk along, and a bed at the top of it.
 
 ## The rooms
