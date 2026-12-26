@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
     const i = src.lastIndexOf('tick(last)');
     if (i < 0) throw Error('missing tick');
     const hook = `
- window.sim={gates,get alerted(){return alert},p,bp,bike,city,mark,relay,broker,hall,people,chip,held,live,start,use,toggleScan,draw,shoot,windup,free,menu,
+ window.sim={gates,journal,get alerted(){return alert},p,bp,bike,city,mark,relay,broker,hall,people,chip,held,live,start,use,toggleScan,draw,shoot,windup,free,menu,
  get state(){return [page,step,health,riding,p.toArray().map(Math.round),prompt(),angle.toFixed(2),objective()[0]]},
  step(n=1){for(let i=0;i<n;i++)tick(last+40)},
  face(v,dy=0){angle=bike.root.rotation.y=Math.atan2(p.x-v.x,p.z-v.z);pitch=dy;this.step()},
@@ -67,6 +67,7 @@ const { chromium } = require('playwright');
       for (const broadcast of [true, false]) {
         s.start(false);
         s.step(8);
+        if (document.querySelectorAll('.ls-task .cut').length) throw Error('Stale ticket on restart');
         s.use();
         expect('talk');
         first();
@@ -76,7 +77,13 @@ const { chromium } = require('playwright');
         for (let i = 1; i <= 8; i++)
           s.ride(s.bp.clone().set(32 * Math.sin((i * Math.PI) / 8), 0, -25 - i * 22.5), 4);
         s.ride(s.hall.clone().set(0, 10, -225), 4);
-        if (s.gates.count !== 3) throw Error('Seals: ' + s.gates.count);
+        if (s.gates.count !== 3 || document.querySelectorAll('.ls-task .cut').length !== 3)
+          throw Error('Seals: ' + s.gates.count);
+        s.journal();
+        if (document.querySelectorAll('.ls-feed .cut').length !== 3)
+          throw Error('Missing warrant punches');
+        first();
+        expect('live');
         s.use();
         s.walk(s.hall, 1);
         s.face(s.mark.root.position);
@@ -107,12 +114,17 @@ const { chromium } = require('playwright');
           s.ride(s.relay.clone().set(46, 15, -168));
           s.ride(s.relay.clone().set(78, 16, -158), 2);
           s.step(15);
+          if (s.bp.y < 16) throw Error('Missed radio approach climb');
           s.ride(s.relay.clone().set(130, 18, -135));
           s.use();
           s.walk(s.relay, 3);
           s.use();
           first();
           expect('return');
+          s.journal();
+          if (!document.querySelector('.ls-feed').textContent.includes('on the air'))
+            throw Error('Warrant omitted the transmission');
+          first();
           s.walk(s.bp, 3);
           s.use();
           s.ride(s.relay.clone().set(31, 6, -110));
@@ -181,6 +193,9 @@ const { chromium } = require('playwright');
           )
             found.push([a.name, name]);
       }
+      const reader = document.querySelector('.ls-left').getBoundingClientRect();
+      const name = document.querySelector('.ls-left > div').getBoundingClientRect();
+      if (name.x - reader.x < reader.width * (94 / 226)) found.push('Portrait overlaps name');
       return found;
     });
     if (boxes.length) throw Error(scene + JSON.stringify(boxes));
@@ -201,6 +216,19 @@ const { chromium } = require('playwright');
     await p.setViewportSize({ width, height });
     await p.waitForTimeout(150);
     await checkBounds(width + 'x' + height);
+    await p.evaluate(() => {
+      window.sim.start(false);
+      window.sim.step(2);
+    });
+    await checkBounds('Radio ' + width + 'x' + height);
+    await p.evaluate(() => {
+      const s = window.sim;
+      s.start(true);
+      s.place(6, 10, -235);
+      s.face(s.people[1].p, -0.08);
+      s.draw();
+      s.step(4);
+    });
   }
   console.log(results);
 

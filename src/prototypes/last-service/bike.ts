@@ -625,7 +625,12 @@ export function makeBike(scene: T.Scene, city: City) {
       if (h > 0) approach = Math.max(approach, h * (1 - (i - 1) / 8));
     }
     height = clamp(height + key.lift * dt * 11, 0, 35);
-    if (ground < 0 && !key.lift) approach = Math.max(approach, p.y);
+    if (ground < 0 && !key.lift) {
+      // Climb early enough to see the transmitter above the lip of the landing deck.
+      const east = p.z > -204 && p.z < -90 && v.x > 0;
+      const glide = east ? 18 * T.MathUtils.smoothstep(p.x, 25, 85) : 0;
+      approach = Math.max(approach, p.y, glide);
+    }
     p.y = Math.max(ground, damp(p.y, Math.max(height, approach, ground), 11, dt));
     for (const box of boxes) {
       if (p.y + 0.005 > box.max.y) continue;
@@ -662,7 +667,8 @@ export function makeBike(scene: T.Scene, city: City) {
     eye.copy(p).addScaledVector(behind, 4.7 + zoom);
     // Pitch down gradually over the open city, then settle at deck height.
     const gap = city.floor(p.x, p.z) < 0 && p.x > 38;
-    overlook = damp(overlook, gap ? 1 : 0, 2.1, dt);
+    const reveal = T.MathUtils.smoothstep(p.x, 48, 79);
+    overlook = damp(overlook, gap ? 1 - reveal : 0, 2.1, dt);
     eye.y = 3 + 2.65 * overlook + Math.max(camHeight, p.y - 0.4);
     ray.origin.copy(anchor);
     ray.direction.subVectors(eye, anchor).normalize();

@@ -7,5 +7,5 @@ export default {
   tags: ['game', '3d', 'story', 'cyberpunk', 'three.js'],
   order: 0.09,
   created: '2026-12-25',
-  accent: '#a03826',
+  accent: '#415689',
 } satisfies PrototypeMeta;
