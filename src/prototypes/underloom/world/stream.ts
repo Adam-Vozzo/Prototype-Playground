@@ -354,7 +354,8 @@ export class World {
     this.works.want(this.wanted.filter((id) => !this.sites.has(id)));
     const now = performance.now();
     for (const s of this.sites.values()) {
-      if (s.stale && s.ready && !s.awake && !s.group.visible) {
+      // Never the one the hero is in: they would stand on a floor that has just been taken down.
+      if (s.stale && s.ready && !s.awake && !s.group.visible && s !== here) {
         this.drop(s);
         this.soon();
         break;
@@ -612,7 +613,7 @@ export class World {
       ring = next;
     }
     // First those that wake: a thing on the sill then has somewhere to be.
-    for (const s of seen) if (!s.awake) s.wake();
+    for (const s of seen) s.awake ? s.stand() : s.wake();
     for (const s of this.sites.values()) if (s.awake && !seen.has(s)) s.sleep();
   }
   /** Only rooms that a doorway in the picture leads to are drawn. */

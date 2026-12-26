@@ -34,6 +34,8 @@ export function* sketch(atlas: Atlas): Generator<void, { brush: Brush; ids: Map<
   yield* town(brush, of);
   yield* regions(brush, atlas, of);
   yield* tidy(brush, atlas, of, [[0, from], [to, brush.index.n]]);
+  // The loom stands in many rooms and is meant to, but not across the way in.
+  yield* tidy(brush, atlas, of, [[from, to]], true);
   return { brush, ids };
 }
 
