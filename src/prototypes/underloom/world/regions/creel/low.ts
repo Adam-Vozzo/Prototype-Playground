@@ -328,7 +328,11 @@ const shapes: Shapes = {
   counting(m, r) {
     doorways(m, r);
     r.floor(boards);
-    r.walls({ tex: 'tally', tint: 0xb79c74, solid: 'wood', foot: 0.4, cell: 3 }, { reveal: boards });
+    // They counted on the walls as well, up from a painted dado, each wall for something else: the colour is what of.
+    for (const [s, high, tint] of [['n', 2.4, 0x3f8f88], ['w', 0, 0x3f8f88], ['s', 2.4, 0x8a6ab8], ['e', 2.4, 0xc87848]] as const) {
+      if (high) r.wall(s, { tex: 'plaster', tint, solid: 'wood', foot: 0.4, cell: 3, glow: 0.08 }, { to: high, reveal: boards });
+      r.wall(s, { tex: 'tally', tint: high ? 0xf0cc90 : 0xc8a878, solid: 'wood', foot: high ? 0 : 0.4, cell: 3, glow: 0.06 }, { from: high, reveal: boards });
+    }
     r.ceiling(darker(walling));
     uprights(m, r);
     // A desk for somebody who sat five metres tall. Three drawers left open are a stair, and the bottom one is a bedroom.
@@ -405,7 +409,7 @@ const shapes: Shapes = {
     skeins(m, [-9.1, 3.7, -4.2], [-9.1, 3.7, 1.4], 5, { long: 1.6, tints: [0x4f8f8c, 0xc8903c, 0xb8604c, 0x7a6aa8, 0xe8d0a0] });
     ledge(m, -9.02, 0.86, -1.4, 0.7, 0.09, 4.6, { ...wood, foot: 0, tint: 0xa87a50 }, { top: boards, lip: 0xe8c898 });
     for (const z of [-3.4, 0.6]) beam(m, [-9.36, 0.3, z], [-8.84, 0.86, z], 0.09, 0.09, wood);
-    for (let i = 0; i < 2; i++) m.hand(-9.1, 0.95, -3 + i * 1.7, 0, () => bobbin(m, 0, 0, 0, 0.42 + ((i * 0.618) % 1) * 0.24, { tint: [0xb8604c, 0xe8d0a0, 0x4f8f8c, 0xc8903c, 0x7a6aa8][i % 5], wide: 0.2, solid: false }));
+    m.hand(-9.1, 0.95, -2.4, 0, () => bobbin(m, 0, 0, 0, 0.5, { tint: 0xb8604c, wide: 0.22, solid: false }));
     stub(m, -9.1, 0.95, 1, 7);
     lampHung(m, r, dx, top - 0.42, -1.4, 1.1, { reach: 12, power: 1.5 });
     runner(m, [[-3.2, -1.2], [-8, -1.6]], 1.7, 0x3f6a94);
