@@ -73,6 +73,7 @@ export class World {
   /** The rest of the world, seen from far (world/vistas.ts). */
   outside: Outside | null = null;
   private building: Generator<void, Outside> | null = null;
+  private discardSamples?: () => void;
   private real = '';
   private expected: string | null = null;
   private look_ = 0;
@@ -208,18 +209,30 @@ export class World {
     this.time('outside', 'vistas', ms);
     return ms;
   }
-  /** As with a room, give the card time to compile before the first draw. */
-  private prepareView(view: Outside) {
-    const { game } = this;
-    this.outside = view;
-    view.group.updateMatrixWorld(true);
-    const show = () => {
-      if (this.gone) return;
-      view.group.visible = false;
-      game.scene.add(view.group);
-      this.real = '';
+  /** Compile alongside the first room. Read the logs before leaving the loading screen. */
+  private async warmOutside() {
+    const v = await import('./vistas');
+    if (this.gone) return null;
+    const { group, geo, ink } = v.samples();
+    this.discardSamples = () => {
+      ink.uniforms.uReal.value.dispose();
+      for (const m of [ink.solid, ink.halo, ink.veil, ink.lake]) m.dispose();
     };
-    void this.compile(view.group).then(show, show);
+    try {
+      await this.compile(group);
+      if (!this.gone) this.peek(group);
+    } finally {
+      geo.dispose();
+    }
+    return v.makeOutside(this.game, this.atlas, ink);
+  }
+  private prepareView(view: Outside) {
+    this.discardSamples = undefined; // The view now owns the materials.
+    this.outside = view;
+    view.group.visible = false;
+    view.group.updateMatrixWorld(true);
+    this.game.scene.add(view.group);
+    this.real = '';
   }
   /** Both peek and the game draw into a render target. Compiling for the screen
    * prepares a different colour conversion and leaves the real draw to stall. */
@@ -411,6 +424,10 @@ export class World {
     this.hurry = true;
     this.bound = id;
     this.wish();
+    const far = !this.here && !blind ? this.warmOutside().catch((e) => {
+      console.error('underloom: could not prepare the far view', e);
+      return null;
+    }) : null;
     const until = async (done: () => boolean, share: [number, number], most: number) => {
       const t0 = performance.now();
       for (let n = 0; !done() && performance.now() - t0 < most && !this.gone && !game.signal.aborted; n++) {
@@ -423,6 +440,7 @@ export class World {
     await until(() => ready(id), [0, 0.8], 90_000);
     // What can be seen from the first step on. It needn't be there, but it would be a pity.
     await until(() => placed.doors.every((d) => !airy(d) || ready(this.atlas.across(d, id))), [0.8, 1], patience);
+    if (far) this.building = await far;
     this.hurry = false;
     this.bound = null;
     if (this.gone || game.signal.aborted) return;
@@ -442,11 +460,6 @@ export class World {
     game.rigging.reset(game);
     this.wish();
     this.works.prepare();
-    // The first room stands: now there is time for what lies beyond it.
-    if (!this.outside && !this.building && !blind)
-      void import('./vistas').then((v) => {
-        if (!this.gone) this.building ??= v.makeOutside(game, this.atlas);
-      });
   }
   private enter(site: Site, from: Site | null) {
     const { game } = this,
@@ -689,6 +702,7 @@ export class World {
     this.unhook();
     this.outside?.group.removeFromParent();
     this.outside?.dispose();
+    this.discardSamples?.();
     this.here?.leave();
     this.here = null;
     for (const s of [...this.sites.values()]) this.drop(s);
