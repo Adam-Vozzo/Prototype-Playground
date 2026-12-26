@@ -1,7 +1,7 @@
 /** The way in: the gate the wool came by, and the field one comes out over. One move, tight and then wide. */
 import type { Shape } from '../../types';
 import {
-  after, along, beam, boards, c, chance, chill, column, dark, deco, flight, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, rags, ruin, smooth, swell, track, tube, wall,
+  after, along, beam, boards, c, chance, chill, column, dark, deco, flight, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, rags, ruin, smooth, swell, track, tube, turned, wall,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
 import { bench, boots, cart, mitts, scales, skep, sprouts, swept, tram } from './dress';
@@ -290,6 +290,24 @@ const field: Shape = (m, r) => {
   flight(m, [42.2, 12.4, -24], [42.2, 24, -37], 2, { rail: 'l' });
 
   wheel(m);
+  // Out of the wind, in there: a reel to sit on, and a mitten somebody is knitting straight off the drum.
+  const [sx, sz] = [8.8, -22.4],
+    sy = top(sx, sz),
+    reel = deco({ ...old, tint: 0xb39a7e }),
+    needle = deco({ tex: 'iron', tint: 0xd8d4de });
+  turned(m, sx, sy - 0.06, sz, [[0, 0.36], [0.09, 0.36], [0.1, 0.2], [0.42, 0.2], [0.43, 0.36], [0.52, 0.36]], 12, { ...reel, solid: 'wood' });
+  c.tilted(m, sx, sy + 0.47, sz, 0.5, 0, 0, () => {
+    for (const s of [-1, 1]) {
+      m.bar([-0.34 * s, 0.05, -0.2], [0.42 * s, 0.13, 0.26], 0.018, needle, 5, 0.018);
+      turned(m, -0.34 * s, 0.02, -0.2, [[0, 0.02], [0.03, 0.045], [0.06, 0.02]], 6, needle);
+    }
+    // As far as the thumb.
+    k.soft(m, 0.02, 0.18, 0.3, 0.42, 4, 5, (u, v) => 0.05 + 0.07 * Math.sqrt(Math.max(0, 1 - u * u)) * (1 - 0.3 * v * v), { ...redWool, solid: false });
+    m.bar([0.13, 0.08, 0.12], [0.27, 0.05, 0.02], 0.05, deco(redWool), 6, 0.035);
+  });
+  turned(m, sx - 0.62, sy - 0.03, sz + 0.2, [[0, 0.1], [0.1, 0.19], [0.24, 0.18], [0.35, 0.06]], 9, deco(redWool));
+  const loose = onWheel(0.8, 1.08, 11.2);
+  tube(m, c.spline([[sx + 0.1, sy + 0.6, sz + 0.1], [sx - 0.3, sy + 0.05, sz + 0.5], [sx - 0.62, sy + 0.3, sz + 0.2], [sx - 0.5, sy + 2.2, sz + 1.6], [loose[0], loose[1] - 1.2, loose[2] - 0.1], loose], 18), 0.024, deco(redWool), { n: 4, caps: false });
   // One end of its wool has run off the drum and up the hill to the door, where the wind took it.
   const strand = [onWheel(-4.4, 1.75, 13.6), onWheel(-5.2, 2.05, 13.4)].concat(
     c.spline([[-3.4, 0, -12.6], [-8, 0, -9], [-13, 0, -12.6], [-18.4, 0, -14.4], [-22.4, 0, -10.4], [-27, 0, -9.4], [-31, 0, -13.4], [-35.4, 0, -14.4], [-38.4, 0, -11.6], [-40.6, 0, -12.6], [-42.2, 0, -14.4], [-43.7, 0, -14.7]].map((p) => p as P), 84).map(([x, , z]): P => [x, mix(26.1, top(x, z), smooth(-41.4, -38.7, x)) + 0.08, z]),

@@ -422,6 +422,8 @@ export interface Palette {
   hazy?: number;
   /** How much light and shade that haze leaves on what stands in it, 0 none (a cut-out) .. 1. */
   relief?: number;
+  /** 1: one sees this room's own air and nothing past it, though it has no walls. No country far off, no clouds, no sun. */
+  blind?: number;
   /** Flat silhouettes on the horizon, slightly lighter or darker than the fog. */
   far: number;
   sun: number;

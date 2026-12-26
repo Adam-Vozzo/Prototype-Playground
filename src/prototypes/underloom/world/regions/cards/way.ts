@@ -1,8 +1,8 @@
 /** The Cards, on the way: The Ear (from the Harness), Pasteboard Canyon, and the Waste Chute (out over the Creel). */
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
-import { at, board, drum, porch, c, deck, deco, hung, iron, k, LAMP, mix, oak, pages, panel, paper, parquet, rock, shade, shell, side, spill, tau, tube, arc, WHITE, beam, type Coat, type P } from './hall';
-import { cliffs, gantry, scraps } from './cliffs';
+import { at, board, chance, drum, porch, c, deck, deco, hung, iron, k, LAMP, mix, oak, pages, panel, paper, parquet, rock, shade, shell, side, spill, tau, tube, arc, WHITE, beam, type Coat, type P } from './hall';
+import { cliffs, gantry, heap, scraps } from './cliffs';
 import { cards } from './pattern';
 
 const PI = Math.PI;
@@ -347,14 +347,23 @@ const chute: Shapes['chute'] = (m, r) => {
       m.bar(up(b1, 0.46), up(b1, 1.19), 0.108, seam, 6);
     }
   }
-  // A drift of punched-out dots below the last turn.
-  for (let i = 0; i < 5; i++) {
-    const x = -8 + i * 4, z = 6 - (i % 2) * 5;
-    c.bank(m, x, 0.06 + i * 0.01, z, 9, 7, 1.12 + (i % 3) * 0.5, { tex: 'rag', tint: 0xffead8, glow: 0.5, solid: 'earth', cell: 3 });
-    for (let j = 0; j < 14; j++) {
-      const u = x + Math.sin(j * 7.8 + i) * 3.7, v = z + 3.72 + Math.cos(j * 5.42) * 0.62;
-      m.bar([u, -0.03, v], [u, 0.038 + j * 0.004, v], 0.15 + 0.09 * Math.sin(i + j * 3.8), deco({ tex: 'plain', tint: WHITE, glow: 0.81 }), 7);
-    }
+  // Eleven generations of holes. They come off the end of the slide, run up against the two far walls and have settled there; what was light has gone on
+  // over the floor. High enough to land in, low enough under the lip to shoot out over.
+  const soft: Coat = { tex: 'rag', tint: 0xffe9d2, glow: 0.42, solid: 'cloth' },
+    great = heap(m, 5, -3.2, 20.8, 16.4, 2.6, soft, { walls: 'ne', rough: 0.24, cell: 0.8 }),
+    small = heap(m, -4.6, 6.6, 8.4, 6.4, 0.85, soft, { rough: 0.35 }),
+    rnd = chance(m, 5, 0, -3.2, 61),
+    lies = (x: number, z: number) => Math.max(0.012, x > -5.4 && z < 5 ? great(x, z) : 0, Math.abs(x + 4.6) < 4.2 && Math.abs(z - 6.6) < 3.2 ? small(x, z) : 0);
+  for (let i = 0; i < 420; i++) {
+    // Thick on the heaps, thin away from them, none in the way of the door and the cage.
+    const far = rnd() ** 0.7, a = rnd() * tau,
+      [x, z] = i % 4 ? [5 + Math.sin(a) * far * 14, -3.2 + Math.cos(a) * far * 11.5] : [-4.6 + Math.sin(a) * far * 6.6, 6.6 + Math.cos(a) * far * 4.6],
+      size = 0.07 + 0.12 * rnd() ** 2;
+    if (Math.abs(x) > 15.1 || Math.abs(z) > 11.1 || Math.hypot(x - cx, z - cz) < 1) continue;
+    m.poly(Array.from({ length: 6 }, (_, j): P => {
+      const [u, v] = [x + Math.sin((j / 6) * tau) * size, z + Math.cos((j / 6) * tau) * size];
+      return [u, lies(u, v) + 0.02 + 0.004 * (i % 4), v];
+    }), deco({ tex: 'plain', tint: i % 5 ? WHITE : 0xf1c9a0, glow: 0.8 }));
   }
   m.zone('shelter', -11, 0, 8, 8, 5, 7);
   for (let i = 0; i <= 24; i++) r.mark('slide', ...slideAt(i / 24));

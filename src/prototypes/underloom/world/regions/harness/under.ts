@@ -98,12 +98,26 @@ const shapes: Shapes = {
   },
 
   bellmaker(m, r) {
-    base(m, r, { ...boards, cell: 1.8 });
-    shell(m, r, { e: row(r, 'e', { y: 3, w: 3.2, h: 10, power: 1 }) });
-    lid(m, r);
+    base(m, r, { ...boards, tint: 0xad7c5b, glow: 0.24, cell: 1.8 });
+    shell(m, r, { e: row(r, 'e', { y: 5, w: 2.45, h: 8.5, power: 0.66 }) },
+      { coat: { ...plaster, tint: 0x685467, glow: 0.2, cell: 4 } });
+    lid(m, r, { coat: { tint: 0x815d5d } });
+    r.mist(0, 0, 0, 26, 18, 30, 0x966259, 0.0065);
+    r.mark('spawn.ha-6', 0.3, 0.02, 11.66, 3.09);
     porches(m, r);
     // The bench it stands on, mended, with its ticket.
-    m.box(-1.6, 0, 1.6, 7, 1, 2, { ...timber, cell: 2 }, 'b', { ...boards });
+    const char = { ...timber, tint: 0x815044 };
+    for (const x of [-4.8, 1.6]) {
+      for (const z of [0.88, 2.32]) m.box(x, 0, z, 0.32, 0.86, 0.32, char, 'tb');
+      m.box(x, 0.31, 1.6, 0.19, 0.16, 1.42, char);
+    }
+    m.box(-1.6, 0.85, 1.6, 7, 0.15, 2, char, '', { ...boards, glow: 0.54 });
+    // Bell impressions from a great casting down to the hat fitting.
+    for (let i = 0; i < 5; i++) {
+      const x = -4.32 + i * 0.92, s = 0.84 - 0.14 * i;
+      turned(m, x, 1.01, 0.91, [[0, s * 0.48], [s * 0.21, s * 0.51], [s * 0.29, s * 0.42]], 10,
+        deco({ tex: 'bellmetal', tint: 0xf1b672, glow: 0.45 }), { cap: deco({ tint: 0x372332 }) });
+    }
     spot(r, 'bell', -1.6, 1.05, 1.6);
     r.mark('ticket', 0.6, 1.05, 1.4);
     // Moulds in the sand, and the crane that lifts what comes out of it.
@@ -116,8 +130,11 @@ const shapes: Shapes = {
     m.box(3.6, 12.9, 6, 0.9, 1, 1.1, deco({ tex: 'iron', tint: 0x6a5c50 }));
     tube(m, [[3.9, 13, 6.6], [4.6, 6, 7], [5.6, 1.6, 8.6], [5.8, 0.1, 8.2]], 0.05, deco({ tex: 'twist', tint: k.hue.string }), { n: 5 });
     // The furnace, banked.
-    m.box(8.8, 0, 10.4, 4.6, 5.2, 4.6, plaster, 'b');
-    m.box(8.8, 5.2, 10.8, 2, 10, 2, plaster, 'b');
+    const firebrick = { ...plaster, tint: 0xa35442, glow: 0.33 };
+    m.box(8.8, 0, 10.4, 4.6, 4.13, 4.6, firebrick, 'b');
+    turned(m, 8.8, 4.13, 10.4, [[0, 2.31], [0.5, 2.37], [2.5, 1.1], [11.27, 0.94]], 10, firebrick);
+    for (const [y, radius] of [[4.46, 2.42], [6.72, 1.15], [10.28, 1.09], [14.6, 1.01]])
+      turned(m, 8.8, y, 10.4, [[0, radius], [0.19, radius]], 10, deco({ tex: 'iron', tint: 0x584447 }), { caps: false });
     const iron = deco({ tex: 'iron', tint: 0x6a5c50 });
     m.at(8.8, 0.7, 8.08, Math.PI, () => {
       m.poly([[-1.1, 0, 0], [1.1, 0, 0], [1.1, 1.3, 0], [0.6, 2, 0], [-0.6, 2, 0], [-1.1, 1.3, 0]], { tint: 0xf5943e, glow: 0.9, solid: false });
@@ -126,7 +143,15 @@ const shapes: Shapes = {
       m.box(0, 2, 0.05, 2.4, 0.3, 0.4, iron);
     });
     for (const y of [1.4, 3.8]) m.box(8.8, y, 10.4, 4.7, 0.16, 4.7, iron, 'tb');
-    m.lamp(8.8, 1.8, 6.4, 0xffa050, 11, 1.7);
+    m.lamp(8.8, 1.8, 6.4, 0xff872f, 14, 3.1);
+    // The trough turns from the furnace up to the casting bed.
+    for (const [x, z, yaw, len] of [[8.8, 4.08, 0, 8.05], [7.6, -0.22, Math.PI / 2, 2.95], [6.4, -1.26, 0, 1.53]]) {
+      m.at(x, 0, z, yaw, () => {
+        m.box(0, 0, 0, 0.55, 0.078, len, iron, 'b');
+        m.box(0, 0.079, 0, 0.27, 0.018, len - 0.04, deco({ tint: 0xff742a, glow: 1 }), 'b');
+      });
+    }
+    for (const z of [0.2, 4.2]) m.lamp(8.8, 0.36, z, 0xff6622, 5.4, 2.3);
     common.clutter(m, 5.2, 0, 11.6, 0.2, ['bucket', 'crate', 'sack', 'sack'], { n: 4, wide: 2.4 });
     // Boards for turning the shape of a bell out of clay: one a note, with its colour on.
     for (const [i, tint] of NOTE.entries()) {
@@ -148,25 +173,57 @@ const shapes: Shapes = {
     for (const s of [-1, 1]) m.box(6.6 + s * 1.5, 0, -4.4, 0.5, 0.5, 4.6, { ...timber, cell: 3 }, 'b');
     beam(m, [2.7, 0.1, -4.4], [4.9, 5.3, -4.4], 0.8, 0.14, { ...timber, cell: 3 });
     for (let i = 1; i < 8; i++) m.box(2.72 + i * 0.27, 0.1 + i * 0.64, -4.4, 0.24, 0.1, 1, deco(timber));
+    // A mould has been lifted away in two halves. Dust left in the
+    // floor joint runs out from under the bronze. The running boards
+    // stop at the cut, and the casting rests on the original two chocks.
+    const sand = deco({ tex: 'greyfelt', tint: 0xe8af69, glow: 0.4, double: true });
+    for (const [cx, cz, radius] of [[6.6, -4.4, 3.42], [-8.66, 6.12, 4.07]]) {
+      const p = (j: number, s: number): P => {
+        const a = j * Math.PI / 20, distance = s * radius * (1 + 0.067 * Math.sin(7 * a) - 0.04 * Math.cos(13 * a));
+        return [cx + distance * Math.sin(a) * (cx < 0 ? 0.61 : 1), 0.012, cz + distance * Math.cos(a)];
+      };
+      for (let j = 0; j < 40; j++) m.tri([cx, 0.012, cz], p(j, 1), p(j + 1, 1), sand);
+    }
+    const bronze = deco({ tex: 'bellmetal', tint: 0xffb563, glow: 0.52 });
+    for (const [y, radius] of [[0.76, 2.34], [0.99, 2.17], [3.4, 1.355]]) {
+      turned(m, 6.6, y, -4.4, [[-0.04, radius - 0.17], [0, radius], [0.08, radius - 0.06], [0.11, radius - 0.19]], 16, bronze, { caps: false });
+    }
+    for (const x of [4.2, 9]) {
+      m.box(x, 0, -4.4, 0.35, 0.42, 6.34, char, 'b');
+      for (const z of [-7.18, -1.62]) m.box(x, 0, z, 0.4, 0.45, 0.23, iron, 'b');
+    }
+    for (const s of [-1, 1]) {
+      const x = 6.6 + s * 1.73;
+      m.bar([x, 4.94, -4.4], [x, 15.4, -4.4], 0.078, deco({ tex: 'twist', tint: 0xefd5b3 }), 5);
+      m.bar([x, 4.94, -4.4], [6.6 + s * 0.51, 4.84, -4.4], 0.18, iron, 6);
+    }
+    m.box(6.6, 4.83, -4.4, 4.18, 0.34, 0.62, char);
+    m.lamp(6.1, 2, -1.55, 0xff9748, 7, 2.9);
     // Wool: sacks of it, by the way down to where it goes.
     common.clutter(m, 7.6, 0, -12.2, 0, ['sack', 'sack', 'sack', 'sack', 'basket'], { n: 5, wide: 3, tint: 0xcfc4b0 });
     // Drawings, on the wall over the bench, of every hat it ever hung in.
     const q = chance(m, 0, 0, 0, 9);
     for (const [x, z, yaw] of [[-3.9, 1.2, 0.2], [-2.8, 2.1, -0.4], [1.2, 2.1, 0.5]]) sheet(m, x, 1.02, z, yaw, 1.1);
-    for (let i = 0; i < 6; i++) turned(m, -4.4 + i * 0.36, 1.02, 0.9 + q() * 0.2, [[0, 0.06], [0.12, 0.05], [0.14, 0.02], [0.4 + i * 0.07, 0.018]], 5, deco({ tex: i % 2 ? 'iron' : 'limewood', tint: 0x9a8a70 }));
+    for (let i = 0; i < 6; i++) turned(m, -4.4 + i * 0.36, 1.02, 0.9 + q() * 0.2, [[0, 0.06], [0.12, 0.05], [0.14, 0.02], [0.4 + i * 0.07, 0.018]], 5, deco({ tex: i % 2 ? 'iron' : 'washedoak', tint: 0x9a8a70 }));
     k.nook(m, r, 9.4, 0, 2.4, 'stools', { s: 2.6 });
-    lampHung(m, r, -1.6, 15.4, 1.6, 9.6, { reach: 13, power: 1.3 });
+    lampHung(m, r, -1.6, 15.4, 1.6, 12.08, { reach: 10, power: 3.2, size: 2.1 });
+    lampHung(m, r, -6.2, 13, 6, 7.4, { reach: 12, power: 1.9, size: 1.5 });
   },
 
   updraft(m, r) {
     // A square pipe of an organ, wood, banded with bell metal. The slot it speaks through is in the east, with the whole valley outside it.
-    const pipe = { tex: 'limewood', tint: 0xc9b088, solid: 'wood', cell: 4 } as const;
+    const pipe = { tex: 'washedoak', tint: 0xc9b088, solid: 'wood', cell: 4 } as const;
     base(m, r, { ...plate, cell: 2 });
     side(m, r, 'n', { coat: pipe, posts: false, rails: [] });
     // Its ears, high up, where the sun gets in.
     for (const s of ['s', 'w'] as const) side(m, r, s, { coat: pipe, posts: false, rails: [], wins: [-5, 5].map((at) => ({ at, y: 48, w: 5, h: 18, power: 0.7 })) });
     side(m, r, 'e', { coat: pipe, posts: false, rails: [], wins: [{ at: 0, y: 3, w: 12, h: 6.5, power: 1.4 }, ...[-6, 6].map((at) => ({ at, y: 24, w: 2, h: 9, power: 0.5 })), { at: 0, y: 44, w: 2.6, h: 10, power: 0.6 }] });
-    for (let y = 12; y < 72; y += 12) for (const s of ['n', 's', 'w', 'e'] as const) onWall(m, r, s, () => m.box(0, y, 0.08, 22.8, 0.5, 0.16, deco({ tex: 'bellmetal', tint: k.hue.bell, cell: 6 }), 'n'));
+    for (let y = 12; y < 72; y += 12) for (const s of ['n', 's', 'w', 'e'] as const)
+      onWall(m, r, s, () => {
+        // End the second band inside the two jambs of ha-8.
+        const spans = s === 's' && y === 24 ? [[-11.4, 1.2], [4.2, 11.4]] : [[-11.4, 11.4]];
+        for (const [a, b] of spans) m.box((a + b) / 2, y, 0.08, b - a, 0.5, 0.16, deco({ tex: 'bellmetal', tint: k.hue.bell, cell: 6 }), 'n');
+      });
     // The lip that splits the breath.
     m.quad([9.4, 8.4, 6.4], [9.4, 8.4, -6.4], [11.4, 13, -6.4], [11.4, 13, 6.4], { ...pipe, tint: 0xe6d2ac, double: true });
     porches(m, r);
@@ -198,6 +255,14 @@ const shapes: Shapes = {
         const [dx, dz] = [s === 'w' ? 0.2 : s === 'e' ? -0.2 : 0, s === 'n' ? 0.2 : s === 's' ? -0.2 : 0];
         m.bar(at, [at[0] + dx, y + 0.1, at[2] + dz], 0.07, deco({ tex: 'bellmetal', tint: k.hue.bell }), 5);
       }
+    // At ha-8 you look square into a blank wall twenty metres away.
+    // Hang two telltales just off the lip, in the same air as the pea.
+    for (const x of [-4.8, -0.6]) {
+      lampHung(m, r, x, 63, 5.9, 38.1, { size: 1.5, reach: 7, power: 1.6 });
+      m.bar([x, 24.86, 5.9], [x, 23.94, 5.9], 0.05, deco({ tex: 'bellmetal', tint: k.hue.bell }), 6);
+      r.mark('strip', x, 23.94, 5.9);
+    }
+    m.box(-2.7, 22.018, 7.09, 6.6, 0.028, 0.24, deco({ tex: 'bellmetal', tint: 0xfedfa0, glow: 0.66 }));
     // The corners of it are pinned with long keys, one above another.
     for (const [x, z] of [[-11.3, -11.3], [11.3, -11.3], [-11.3, 11.3], [11.3, 11.3]]) for (let y = 0; y < 60; y += 23.6) m.box(x, y, z, 0.9, 23.3, 0.9, { ...timber, solid: false, cell: 6 }, 'tb');
     for (let i = 0; i < 9; i++) for (const s of [-1, 1]) {

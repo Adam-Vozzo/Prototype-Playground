@@ -312,13 +312,13 @@ export function corkPillar(m: Mason, x: number, y: number, z: number, thick: num
   }
   cap(m, x, y + h, z, thick * 0.8, thick * 0.8, 0.3);
 }
-export function marker(m: Mason, r: Kit | null, x: number, y: number, z: number, h = 3, o: { lit?: boolean; rag?: number; yaw?: number } = {}) {
+export function marker(m: Mason, r: Kit | null, x: number, y: number, z: number, h = 3, o: { lit?: boolean; rag?: number; yaw?: number; foot?: number } = {}) {
   const c = chance(m, x, y, z),
     lean = (c() - 0.5) * 0.4,
     top: P = [x + lean, y + h, z + (c() - 0.5) * 0.3];
   m.bar([x, y - 0.4, z], top, 0.075, { ...wood, cell: 99 }, 5, 0.05);
   // A little lint against its foot, deep enough to be in the ground on any slope.
-  turned(m, x, y - 0.45, z, [[0, 0.95], [0.42, 0.62], [0.56, 0.3], [0.6, 0.05]], 9, { ...floor, solid: false }, { caps: false });
+  turned(m, x, y - 0.45, z, ([[0, 0.95], [0.42, 0.62], [0.56, 0.3], [0.6, 0.05]] as const).map(([up, wide]): [number, number] => [up, wide * (o.foot ?? 1)]), 9, { ...floor, solid: false }, { caps: false });
   const a = o.yaw ?? 0.6;
   drape(m, 4, 2, (u, v) => [top[0] + Math.cos(a) * u * 1.1, top[1] - 0.1 - (1 - v) * (0.42 - u * 0.14) - u * 0.16 + Math.sin(u * 7) * 0.06, top[2] - Math.sin(a) * u * 1.1 + Math.sin(u * 6) * 0.1], { tex: 'cloth', tint: o.rag ?? hue.rag, sway: false }, { wide: 1.1, high: 0.4 });
   if (o.lit) lamp(m, r, top[0], top[1] - 0.05, top[2], { kind: 'wall', yaw: a + 1.8, color: hue.stove, size: 0.9, tint: hue.iron, reach: 12 });
