@@ -9,25 +9,28 @@ import * as T from 'three';
 import type { V3 } from '../../game/types';
 import type { Coat, Mason, P } from '../mason';
 import { random } from '../../look/noise';
-import { cell, cut, shape } from './paint';
+import { tube } from '../../world/kits/line';
+import { cell, cut, muralShape, shape } from './paint';
 
 const deg = Math.PI / 180;
 const shutters = [0x7fae9c, 0xb0604a, 0xc49a54, 0x7f93a8, 0x8fa06a];
 export const tint = {
-  oak: 0x5f4a38,
-  tar: 0x40362d,
+  oak: 0x62484e,
+  tar: 0x44323c,
   board: 0x8a7258,
   pale: 0xb9a582,
   lime: 0xd2c09c,
   ochre: 0xbda27a,
   rose: 0xb8917a,
   moss: 0x9a9a78,
-  stone: 0xa2937a,
-  roof: 0x6d5a4a,
+  stone: 0xb09a98,
+  roof: 0x7c5c60,
   rust: 0x8f5238,
   copper: 0x6f9484,
   brass: 0xb0905a,
   iron: 0x4a4540,
+  /** The one loud colour in town. It goes from the gate to Oakum's door and nowhere else. */
+  red: 0xd0402c,
   rope: 0xa08a62,
   lamp: 0xffb765,
 };
@@ -71,6 +74,8 @@ interface Roof {
   rise: number;
   eave?: number;
   sag?: number;
+  /** Seen from a street away: one plane to a side, and no more than a dent in the ridge. */
+  far?: boolean;
   coat?: Coat;
 }
 interface House {
@@ -92,6 +97,10 @@ interface House {
   plinth?: number;
   lean?: [number, number];
   roof: Roof;
+  /** How far each storey leans for every metre it climbs: sideways, and out over the street. They stay joined; only the whole goes crooked. */
+  crook?: [number, number][];
+  /** Splayed stone at its corners, as on anything that has had to be stopped from going further. */
+  splay?: boolean;
   /** Seen from a street away: bigger patches of light on it, and no brackets under its storeys. */
   broad?: boolean;
   /** Dress a wall. The frame's origin is its bottom middle, z out. */
@@ -125,7 +134,7 @@ export class Kit {
   }
   /** A light, unless the water got to it. */
   light(x: number, y: number, z: number, color: number, radius: number, power: number) {
-    if (!this.out(x, y, z)) this.m.lamp(x, y, z, color, radius, power);
+    if (power > 0 && !this.out(x, y, z)) this.m.lamp(x, y, z, color, radius, power);
   }
   /** Between a and b. */
   pick(a: number, b: number) {
@@ -225,21 +234,25 @@ export class Kit {
     this.shutter = shutters[(this.r() * shutters.length) | 0];
     const m = this.m,
       jet = o.jetty ?? 0,
+      crook = o.crook ?? [],
       lean = o.lean ?? [this.pick(-1.6, 1.6), this.pick(-2, 2)];
     m.at(o.x, o.y ?? 0, o.z, o.yaw, () =>
       m.with(new T.Matrix4().makeRotationFromEuler(new T.Euler(lean[0] * deg, 0, lean[1] * deg)), () => {
-        let y = 0;
-        o.floors.forEach((h, i) => {
+        let y = 0,
+          dx = 0,
+          dz = 0;
+        o.floors.forEach((h, i) => m.with(new T.Matrix4().set(1, 0, 0, dx, 0, 1, 0, y, 0, 0, 1, dz, 0, 0, 0, 1).multiply(new T.Matrix4().makeShear(0, 0, (crook[i] ?? [0, 0])[0], (crook[i] ?? [0, 0])[1], 0, 0)).multiply(new T.Matrix4().makeTranslation(0, -y, 0)), () => {
           const out = jet * i,
             z = out / 2,
             d = o.d + out,
-            tex = o.tex?.[i] ?? 'plaster';
+            tex = o.tex?.[i] ?? 'sv-wash',
+            [cx, cz] = crook[i] ?? [0, 0];
           const coat: Coat = {
             tex,
             tint: i && o.upper ? o.upper : o.color,
             foot: i ? 0.3 : 0.55,
-            cell: o.broad ? 4 : 2.2,
-            uv: tex === 'plaster' || tex === 'timbered' ? 4 : 3,
+            cell: o.broad ? 4 : 2.6,
+            uv: tex === 'plaster' || tex === 'timbered' || tex === 'sv-wash' ? 4 : 3,
             solid: tex === 'plank' || tex === 'plank' ? 'wood' : 'stone',
           };
           // Sink the ground floor a little so a lean never shows daylight under a wall.
@@ -252,7 +265,7 @@ export class Kit {
               for (let k = 0; k <= n; k++) this.knee(-o.w / 2 + 0.16 + (k * (o.w - 0.32)) / n, y, jet, 0.75);
             });
           }
-          if (tex === 'plaster' && i) this.studs(o.w, d, z, y, h);
+          if (tex === 'sv-wash' && i && !o.broad) this.studs(o.w, d, z, y, h);
           const sides: [Side, number, number, number, number][] = [
             ['s', 0, z + d / 2, 0, o.w],
             ['n', 0, z - d / 2, Math.PI, o.w],
@@ -262,17 +275,28 @@ export class Kit {
           for (const [side, sx, sz, yaw, w] of sides) m.at(sx, y, sz, yaw, () => o.face?.(i, side, w, h));
           if (!i && o.plinth !== 0) {
             const p = o.plinth ?? 0.7;
-            m.box(0, -0.3, 0, o.w + 0.16, p + 0.3, o.d + 0.16, { tex: 'stone', tint: tint.stone, foot: 0.45, cell: 2.4 }, 'b');
+            m.box(0, -0.3, 0, o.w + 0.16, p + 0.3, o.d + 0.16, { tex: 'stone', tint: tint.stone, foot: 0.45, cell: 2.6 }, 'tb');
+            if (o.splay) for (const a of [-1, 1]) for (const b of [-1, 1]) this.taper(a * (o.w / 2 - 0.12), -0.1, b * (o.d / 2 - 0.12), 1.15, 0.5, 1.7, { tex: 'stone', tint: tint.stone, foot: 0.4, cell: 9 });
           }
           y += h;
-        });
+          dx += h * cx;
+          dz += h * cz;
+        }));
         const d = o.d + jet * (o.floors.length - 1);
         m.at(
-          0, y, (d - o.d) / 2, 0,
-          () => this.roof(o.w, d, o.roof, { tex: o.tex?.at(-1) ?? 'plaster', tint: o.upper ?? o.color, uv: 4, cell: 3 }, o.gable)
+          dx, y, (d - o.d) / 2 + dz, 0,
+          () => this.roof(o.w, d, o.roof, { tex: o.tex?.at(-1) ?? 'sv-wash', tint: o.upper ?? o.color, uv: 4, cell: 3 }, o.gable)
         );
       }),
     );
+  }
+  /** Square block, `a` wide at the bottom and `b` at the top. No underside. */
+  taper(x: number, y: number, z: number, a: number, b: number, h: number, coat: Coat) {
+    const [p, q] = [a / 2, b / 2];
+    this.m.at(x, y, z, 0, () => {
+      for (let i = 0; i < 4; i++) this.m.at(0, 0, 0, (i * Math.PI) / 2, () => this.m.quad([-p, 0, p], [p, 0, p], [q, h, q], [-q, h, q], coat));
+      this.m.quad([-q, h, q], [q, h, q], [q, h, -q], [-q, h, -q], coat);
+    });
   }
   /** Corner posts and a top plate: the black bones that show through limewash. */
   private studs(w: number, d: number, z: number, y: number, h: number) {
@@ -303,23 +327,24 @@ export class Kit {
         X = w / 2 + e,
         Z = d / 2 + e,
         t = 0.16;
-      const top = { ...coat, cell: 2 };
-      m.quad([-X, -k, Z], [X, -k, Z], [rx, o.rise, rz], [-rx, o.rise, rz], top);
-      m.quad([X, -k, -Z], [-X, -k, -Z], [-rx, o.rise, -rz], [rx, o.rise, -rz], top);
-      m.quad([X, -k, Z], [X, -k, -Z], [rx, o.rise, -rz], [rx, o.rise, rz], top);
-      m.quad([-X, -k, -Z], [-X, -k, Z], [-rx, o.rise, rz], [-rx, o.rise, -rz], top);
+      // Out over the walls it goes flatter, as a skirt does.
+      const top = { ...coat, cell: 2.6 },
+        low = k * 0.5,
+        [A, B] = [w / 2, d / 2];
+      m.quad([-A, 0, B], [A, 0, B], [rx, o.rise, rz], [-rx, o.rise, rz], top);
+      m.quad([A, 0, -B], [-A, 0, -B], [-rx, o.rise, -rz], [rx, o.rise, -rz], top);
+      m.quad([A, 0, B], [A, 0, -B], [rx, o.rise, -rz], [rx, o.rise, rz], top);
+      m.quad([-A, 0, -B], [-A, 0, B], [-rx, o.rise, rz], [-rx, o.rise, -rz], top);
       m.quad([-rx, o.rise, rz], [rx, o.rise, rz], [rx, o.rise, -rz], [-rx, o.rise, -rz], top);
-      for (const [a, b] of [
-        [[-X, -k - t, Z], [X, -k - t, Z]],
-        [[X, -k - t, Z], [X, -k - t, -Z]],
-        [[X, -k - t, -Z], [-X, -k - t, -Z]],
-        [[-X, -k - t, -Z], [-X, -k - t, Z]],
-      ] as [P, P][])
-        m.quad(a, b, [b[0], b[1] + t, b[2]], [a[0], a[1] + t, a[2]], under);
-      m.quad([-X, -k - t, -Z], [X, -k - t, -Z], [w / 2, -0.02, -d / 2], [-w / 2, -0.02, -d / 2], under);
-      m.quad([X, -k - t, Z], [-X, -k - t, Z], [-w / 2, -0.02, d / 2], [w / 2, -0.02, d / 2], under);
-      m.quad([-X, -k - t, Z], [-X, -k - t, -Z], [-w / 2, -0.02, -d / 2], [-w / 2, -0.02, d / 2], under);
-      m.quad([X, -k - t, -Z], [X, -k - t, Z], [w / 2, -0.02, d / 2], [w / 2, -0.02, -d / 2], under);
+      const out: P[] = [[-X, -low, Z], [X, -low, Z], [X, -low, -Z], [-X, -low, -Z]],
+        inn: P[] = [[-A, 0, B], [A, 0, B], [A, 0, -B], [-A, 0, -B]],
+        down = (p: P): P => [p[0], p[1] - t, p[2]];
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        m.quad(out[i], out[j], inn[j], inn[i], top);
+        m.quad(down(out[i]), down(out[j]), out[j], out[i], under);
+        m.quad(down(out[j]), down(out[i]), down(inn[i]), down(inn[j]), under);
+      }
       return;
     }
     // Work with the ridge along x; turn the frame a quarter for the other way.
@@ -329,22 +354,33 @@ export class Kit {
     m.at(0, 0, 0, turn, () => {
       const g = 0.4,
         slope = o.rise / half,
-        n = sag > 0.11 ? 4 : 2,
+        n = sag > 0.11 && !o.far ? 4 : 2,
         t = 0.15;
-      const ridge = (i: number): number => o.rise - sag * 4 * (i / n) * (1 - i / n);
-      const foot = (i: number): number => -e * slope - sag * 0.6 * 4 * (i / n) * (1 - i / n);
+      const dip = (i: number) => sag * 4 * (i / n) * (1 - i / n);
+      const ridge = (i: number): number => o.rise - dip(i);
+      // The slope runs to the wall and then flatter, out over it: a hat with a brim.
+      const wallTop = (i: number): number => 0.02 - dip(i) * 0.3;
+      const foot = (i: number): number => -e * slope * (o.far ? 1 : 0.5) - dip(i) * 0.8;
       const X = (i: number) => -L / 2 - g + ((L + 2 * g) * i) / n;
       const Z = half + e;
       for (let i = 0; i < n; i++) {
         const a = X(i),
           b = X(i + 1),
-          top = { ...coat, cell: 2.4 };
-        m.quad([a, foot(i), Z], [b, foot(i + 1), Z], [b, ridge(i + 1), 0], [a, ridge(i), 0], top);
-        m.quad([b, foot(i + 1), -Z], [a, foot(i), -Z], [a, ridge(i), 0], [b, ridge(i + 1), 0], top);
-        m.quad([a, foot(i) - t, Z], [b, foot(i + 1) - t, Z], [b, foot(i + 1), Z], [a, foot(i), Z], under);
-        m.quad([b, foot(i + 1) - t, -Z], [a, foot(i) - t, -Z], [a, foot(i), -Z], [b, foot(i + 1), -Z], under);
-        m.quad([a, foot(i) - t, half], [b, foot(i + 1) - t, half], [b, foot(i + 1) - t, Z], [a, foot(i) - t, Z], under);
-        m.quad([b, foot(i + 1) - t, -half], [a, foot(i) - t, -half], [a, foot(i) - t, -Z], [b, foot(i + 1) - t, -Z], under);
+          top = { ...coat, cell: o.far ? 5 : 2.8 },
+          j = i + 1;
+        if (o.far) {
+          m.quad([a, foot(i), Z], [b, foot(j), Z], [b, ridge(j), 0], [a, ridge(i), 0], top);
+          m.quad([b, foot(j), -Z], [a, foot(i), -Z], [a, ridge(i), 0], [b, ridge(j), 0], top);
+        } else {
+          m.quad([a, wallTop(i), half], [b, wallTop(j), half], [b, ridge(j), 0], [a, ridge(i), 0], top);
+          m.quad([b, wallTop(j), -half], [a, wallTop(i), -half], [a, ridge(i), 0], [b, ridge(j), 0], top);
+          m.quad([a, foot(i), Z], [b, foot(j), Z], [b, wallTop(j), half], [a, wallTop(i), half], top);
+          m.quad([b, foot(j), -Z], [a, foot(i), -Z], [a, wallTop(i), -half], [b, wallTop(j), -half], top);
+        }
+        m.quad([a, foot(i) - t, Z], [b, foot(j) - t, Z], [b, foot(j), Z], [a, foot(i), Z], under);
+        m.quad([b, foot(j) - t, -Z], [a, foot(i) - t, -Z], [a, foot(i), -Z], [b, foot(j), -Z], under);
+        m.quad([a, wallTop(i) - t, half], [b, wallTop(j) - t, half], [b, foot(j) - t, Z], [a, foot(i) - t, Z], under);
+        m.quad([b, wallTop(j) - t, -half], [a, wallTop(i) - t, -half], [a, foot(i) - t, -Z], [b, foot(j) - t, -Z], under);
         this.beam(
           [a, ridge(i) + 0.02, 0], [b, ridge(i + 1) + 0.02, 0], 0.26, 0.14,
           { ...coat, solid: false, tint: tint.oak, cell: 9 }, 'tb'
@@ -355,12 +391,19 @@ export class Kit {
         const q: P[] = [
           [x, -0.02, s * half],
           [x, -0.02, -s * half],
-          [x, o.rise - 0.04, 0],
+          [x, o.rise - 0.04 - sag * 0.25, 0],
         ];
         m.tri(q[0], q[1], q[2], wall);
-        for (const z of [-1, 1]) this.beam(
-          [x + s * g, -e * slope - 0.12, z * Z], [x + s * g, o.rise - 0.1, 0], 0.09, 0.26, trim, 'tb'
-        );
+        for (const z of [-1, 1]) {
+          if (o.far) {
+            this.beam([x + s * g, -e * slope - 0.12, z * Z], [x + s * g, o.rise - 0.1, 0], 0.09, 0.26, trim, 'tb');
+            continue;
+          }
+          this.beam([x + s * g, -0.1, z * half], [x + s * g, o.rise - 0.1, 0], 0.09, 0.26, trim, 'tb');
+          this.beam([x + s * g, -e * slope * 0.5 - 0.1, z * Z], [x + s * g, -0.1, z * half], 0.09, 0.24, trim, 't');
+        }
+        // A bobbin on the point of it, to keep the thread from slipping off.
+        if (o.rise > 2 && !o.far) m.lathe(x + s * (g - 0.1), o.rise - 0.05, 0, [[0, 0.15], [0.34, 0.06], [0.4, 0.17], [0.66, 0.02]], 5, { ...trim, tint: tint.board, cell: 9 }, false);
         const side: Side = o.kind === 'z' ? (s > 0 ? 'n' : 's') : s > 0 ? 'e' : 'w';
         m.at(x, 0, 0, (s * Math.PI) / 2, () => gable?.(side, half * 2, o.rise));
       }
@@ -376,16 +419,45 @@ export class Kit {
       cell(name)
     );
   }
+  /** A picture painted on the wall itself, in a face frame. */
+  mural(x: number, y: number, h: number, name: string, color: number) {
+    const w = h * muralShape(name);
+    this.m.quad([x - w / 2, y, 0.025], [x + w / 2, y, 0.025], [x + w / 2, y + h, 0.025], [x - w / 2, y + h, 0.025], { ...glass, tint: color, double: true, foot: 0.3, cell: 2.6 }, cell(name));
+  }
+  /** Bedding hung out over a pole, in a face frame: `y` is the pole. */
+  quilt(x: number, y: number, w: number, h: number, color: number, name = 'ruggreen', out = 0.16) {
+    const m = this.m,
+      c: Coat = { tex: 'sv-town', tint: color, solid: false, double: true, cell: 9 };
+    this.beam([x - w / 2 - 0.16, y, out], [x + w / 2 + 0.16, y, out], 0.07, 0.07, trim);
+    for (const s of [-1, 1]) this.beam([x + s * (w / 2 + 0.1), y, 0], [x + s * (w / 2 + 0.1), y, out], 0.06, 0.06, trim, 'tb');
+    m.quad([x - w / 2, y - h, out - 0.05], [x + w / 2, y - h + 0.08, out + 0.02], [x + w / 2, y + 0.05, out + 0.05], [x - w / 2, y + 0.05, out + 0.05], c, cell(name));
+  }
+  /** Red flags on a line from a to b. Both ends are made fast: a ring and a knot, on whatever stands there. */
+  pennants(a: P, b: P, sag: number, size = 0.62) {
+    const m = this.m,
+      len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
+      n = Math.max(3, Math.round(len / 1.05)),
+      p = (t: number, dy = 0): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t) - dy, a[2] + (b[2] - a[2]) * t],
+      red: Coat = { tex: 'cloth', double: true, tint: tint.red, solid: false, glow: 0.4, uv: 1.2, cell: 9 },
+      go = Math.atan2(-(b[2] - a[2]), b[0] - a[0]);
+    this.cord(a, b, sag, 0.03, { tex: 'rope', tint: 0xa8452f, cell: 9 });
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n,
+        s = size * (i % 3 === 1 ? 1.25 : 1),
+        w = size * 0.42;
+      // Each hangs by a loop and has turned its own way, so that they are flags from under the line as well as from beside it.
+      m.at(...p(t), go + (i % 2 ? 0.75 : -0.95), () => m.quad([0.05, -s, 0.08], [0.05, -s, 0.08], [w, -0.02, 0], [-w, -0.02, 0], red, [[0.5, 0], [0.5, 0], [1, 1], [0, 1]]));
+    }
+    for (const q of [a, b]) m.lathe(q[0], q[1] - 0.09, q[2], [[0, 0.05], [0.05, 0.1], [0.14, 0.1], [0.19, 0.05]], 6, { tex: 'rope', tint: 0xa8452f, solid: false, cell: 9 });
+  }
   /** Window with frame and sill. `lit` kinds: lit, home, reader, shop. */
   window(x: number, y: number, w: number, h: number, kind = 'dark', o: { shutters?: boolean; box?: boolean; hood?: boolean; cast?: number } = {}) {
     const m = this.m,
       lit = kind !== 'dark',
       f = 0.1;
     this.panel(x, y, w, h, kind, 0.02, lit ? { glow: 0.92 } : {});
-    this.beam([x - w / 2 - f, y + h + f / 2, 0.05], [x + w / 2 + f, y + h + f / 2, 0.05], 0.14, 0.14, trim);
-    for (const s of [-1, 1]) this.beam(
-      [x + (s * (w + f)) / 2, y, 0.05], [x + (s * (w + f)) / 2, y + h, 0.05], f, 0.12, trim, 'tb'
-    );
+    m.box(x, y + h - 0.02, 0.05, w + 2 * f, 0.14, 0.14, trim, 'n');
+    for (const s of [-1, 1]) m.box(x + (s * (w + f)) / 2, y, 0.05, f, h, 0.12, trim, 'ntb');
     m.box(x, y - 0.12, 0.1, w + 0.34, 0.12, 0.24, trim, 'nb');
     if (o.hood) {
       const c: Coat = { tex: 'shingle', tint: tint.roof, solid: false },
@@ -581,7 +653,8 @@ export class Kit {
       const pts: P[] = [
         [0, 0.4, 0], [0, h - 0.5, 0], [0, h - 0.08, 0.12], [0, h + 0.14, 0.42], [0, h + 0.06, 0.74], [0, h - 0.16, 0.8]
       ];
-      for (let i = 1; i < pts.length; i++) m.bar(pts[i - 1], pts[i], i < 2 ? 0.075 : 0.06, c, 5, i < 2 ? 0.06 : 0.055);
+      m.bar(pts[0], pts[1], 0.075, c, 5, 0.06);
+      tube(m, pts.slice(1), 0.057, c, { n: 4 });
       m.hold([0, 0.6, 0], [0, h - 0.4, 0], 'pole');
       this.lantern(0, h - 0.14, 0.8, { drop: 0.12, radius: o.radius ?? 8.5, power: o.power ?? 1.15, size: 1.15 });
     });
@@ -629,7 +702,7 @@ export class Kit {
     const m = this.m;
     for (let i = 1; i < pts.length; i++)
       this.along(pts[i - 1], pts[i], (len) => {
-        const n = Math.max(1, Math.round(len / 2.2)),
+        const n = Math.max(1, Math.round(len / 2.6)),
           dy = pts[i][1] - pts[i - 1][1],
           at = (t: number, y: number): P => [len * t, dy * t + y, 0];
         const c: Coat = kind === 'lace' ? { tex: 'iron', tint: 0x5a534a, solid: false, cell: 9 } : trim;
@@ -708,7 +781,7 @@ export class Kit {
     const m = this.m;
     m.lathe(
       x, y, z, [[0, r * 0.7], [h * 0.8, r], [h * 0.82, r * 1.14], [h, r * 1.14]], 7,
-      { tex: 'plaster', tint: color, solid: 'stone', cell: 9 }
+      { tex: 'sv-wash', tint: color, solid: 'stone', cell: 9 }
     );
     if (leaf) for (const a of [0.3, 1.9]) m.card(
       x, y + h * 0.94, z, r * 3.4, h * this.pick(1, 1.7), a, { tex: 'grass', tint: 0x7f8559, sway: true }

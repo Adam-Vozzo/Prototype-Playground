@@ -1,5 +1,5 @@
 /**
- * Selvage's own sheets: one opaque atlas (windows, doors, signs, banners, shelves), one cut-out atlas
+ * Selvage's own sheets: one opaque atlas (windows, doors, signs, banners, shelves, pictures on walls), one cut-out atlas
  * (washing, papers, bunting), the street setts and the thread on the great bobbin. About 44 texels to the metre.
  */
 import { cutouts, field, recipe, sheet, weather, type Ink } from '../../look/paint';
@@ -341,8 +341,78 @@ const thimble: Pen = (c, w, h, r) => {
   );
 };
 
+/* ---------- painted on walls ---------- */
+/** A fresh coat, for a picture to go on. */
+const lime = () => rgb(226, 220, 208);
+/** A picture painted straight on the wall a good while ago: the wall has started to come through again, more so towards the foot. */
+const flaked =
+  (draw: Pen): Pen =>
+  (c, w, h, r) => {
+    box(c, lime(), 0, 0, w, h);
+    draw(c, w, h, r);
+    // A line round it, as round anything one has taken trouble over.
+    for (const [x, y, k, t] of [[3, 3, w - 6, 2], [3, h - 5, w - 6, 2], [3, 3, 2, h - 6], [w - 5, 3, 2, h - 6]]) box(c, '#8f4a42', x, y, k, t);
+    for (let i = 0; i < (w * h) / 55; i++) box(c, lime(), r() * w, h * Math.sqrt(r()), 1 + r() * 4, 1 + r() * 3);
+  };
+const disc = (c: Ink, col: string, x: number, y: number, a: number, b = a) => {
+  c.fillStyle = col;
+  c.beginPath();
+  c.ellipse(x, y, a, b, 0, 0, 7);
+  c.fill();
+};
+/** The kettle, as big as a cart, with its steam going the way one should. */
+const bigKettle: Pen = (c, w, h) => {
+  const red = '#b8412f',
+    pale = '#f2dfb4';
+  c.lineWidth = 7;
+  c.strokeStyle = red;
+  c.beginPath();
+  c.arc(w * 0.36, h * 0.44, w * 0.2, Math.PI * 1.05, Math.PI * 1.95);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(w * 0.52, h * 0.72);
+  c.quadraticCurveTo(w * 0.68, h * 0.66, w * 0.7, h * 0.46);
+  c.stroke();
+  disc(c, red, w * 0.36, h * 0.7, w * 0.25, h * 0.22);
+  box(c, red, w * 0.2, h * 0.86, w * 0.32, h * 0.08);
+  disc(c, red, w * 0.36, h * 0.44, 5);
+  c.lineWidth = 3;
+  c.strokeStyle = pale;
+  c.beginPath();
+  c.ellipse(w * 0.36, h * 0.53, w * 0.15, 4, 0, 0, 7);
+  c.stroke();
+  for (let i = 0; i < 5; i++) disc(c, pale, w * (0.2 + i * 0.08), h * 0.72 + (i % 2) * 6, 4);
+  // Steam: three curls, one after another, to the right.
+  c.strokeStyle = pale;
+  c.lineWidth = 5;
+  for (let i = 0; i < 3; i++) {
+    c.beginPath();
+    c.arc(w * (0.72 + i * 0.085), h * (0.32 - i * 0.05), 8 + i * 2, Math.PI, Math.PI * 2.3);
+    c.stroke();
+  }
+};
+/** Tulips, or perhaps thistles, in a row: what people paint under a window. */
+const flowers: Pen = (c, w, h) => {
+  for (let i = 0; i < 6; i++) {
+    const x = (i + 0.5) * (w / 6);
+    box(c, '#6f8a5e', x - 1, h * 0.4, 3, h * 0.6);
+    disc(c, '#6f8a5e', x - 6, h * 0.72, 6, 3);
+    disc(c, '#6f8a5e', x + 7, h * 0.8, 6, 3);
+    disc(c, i % 2 ? '#d08a4a' : '#8f6a92', x, h * 0.28, 8, 8);
+    for (const s of [-6, 0, 6]) disc(c, i % 2 ? '#d08a4a' : '#8f6a92', x + s, h * 0.14, 3, 6);
+  }
+};
+/** A needle and its thread, going along. */
+const needle: Pen = (c, w, h) => {
+  c.strokeStyle = '#8a7ba6';
+  c.lineWidth = 4;
+  c.beginPath();
+  for (let x = 0; x <= w * 0.62; x += 4) c.lineTo(x, h * 0.5 + Math.sin(x * 0.09) * h * 0.26);
+  c.stroke();
+  for (let x = 0; x < w * 0.5; x++) box(c, '#e8dcc0', w * 0.5 + x, h * 0.5 + 3 - (x / w) * h * 0.5, 1, 5 - (x / w) * 8);
+};
 const W = 512,
-  H = 256;
+  H = 384;
 const cells: Record<string, [Rect, Pen]> = {
   lit: [[0, 0, 40, 56], pane(true)],
   home: [[42, 0, 40, 56], pane(true, curtains)],
@@ -370,6 +440,9 @@ const cells: Record<string, [Rect, Pen]> = {
   n5: [[456, 118, 24, 24], number(5)],
   rugred: [[0, 164, 72, 92], rug('#74291f', '#8f4a35', '#32181a')],
   ruggreen: [[74, 164, 72, 92], rug('#2f6350', '#8a9a62', '#1c2f28')],
+  mkettle: [[0, 257, 160, 126], flaked((c, w, h, r) => (c.translate(8, 6), bigKettle(c, w - 18, h - 14, r), c.translate(-8, -6)))],
+  mflowers: [[162, 257, 160, 56], flaked(flowers)],
+  mneedle: [[162, 316, 200, 60], flaked(needle)],
   town: [[148, 164, 140, 30], board('selvage', '#e6d6ac', [82, 62, 44])],
   stove: [[148, 196, 104, 28], board('oakum', bone, [98, 52, 38], kettleMark)],
   lenses: [[148, 226, 104, 28], board('tace', bone, [50, 74, 66], lensMark)],
@@ -382,6 +455,9 @@ const cells: Record<string, [Rect, Pen]> = {
   toMoth: [[396, 210, 104, 22], arm([54, 62, 74], (c) => (box(c, bone, 45, 3, 2, 4), box(c, bone, 41, 7, 10, 8), box(c, '#e9b44c', 44, 9, 4, 4), box(c, bone, 30, 15, 32, 1), box(c, bone, 30, 9, 1, 6), box(c, bone, 61, 9, 1, 6)))],
   toDowns: [[396, 233, 104, 22], arm([66, 82, 50], (c) => [0, 1, 2].forEach((k) => { for (let x = 0; x < 48; x++) box(c, bone, 22 + x, 8 + k * 4 - Math.round(Math.sin(((x + k * 9) / 48) * Math.PI) * 4), 1, 1); }))],
 };
+
+/** What is painted on walls, and how wide each is for its height. */
+export const muralShape = (name: string) => cells[name][0][2] / cells[name][0][3];
 
 /* ---------- cut-outs ---------- */
 const linen: Tone = [214, 200, 168],
@@ -527,6 +603,18 @@ export function paintSelvage() {
   recipe('sv-town', () => atlas(W, H, cells, 26));
   recipe('sv-cut', () => atlas(256, 256, cuts, 30));
   cutouts.add('sv-cut');
+  /** Limewash, a coat a year: soft clouds, and the strokes of a wide brush. Quiet, for walls one walks along. */
+  recipe('sv-wash', () =>
+    sheet(128, 128, (c, r) => {
+      for (let y = 0; y < 128; y += 2)
+        for (let x = 0; x < 128; x += 2) {
+          const v = 218 + field(x / 128, y / 128, 3, 3) * 18 - 9 + field(x / 128, y / 128, 5, 20, 7) * 12 - 6 + r() * 4;
+          box(c, rgb(v, v * 0.985, v * 0.96), x, y, 2, 2);
+        }
+      for (let i = 0; i < 46; i++) box(c, r() < 0.5 ? 'rgba(255,250,238,.10)' : 'rgba(92,70,84,.07)', r() * 128, r() * 128, 2 + r() * 3, 10 + r() * 26);
+      weather(c, 10, 47);
+    }),
+  );
   /** Setts laid in fans, as if the street had been knitted. One street wide: down the middle, feet have rubbed them flat. */
   recipe('sv-setts', () =>
     sheet(256, 128, (c, r) => {

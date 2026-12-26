@@ -24,7 +24,7 @@ const rim = (z: number) => -(half(z) - 0.35);
 function terrace(k: Kit) {
   const { m } = k,
     flags: Coat = { tex: 'slab', tint: 0xb3a284, cell: 1.8 },
-    rubble: Coat = { tex: 'stone', tint: 0xa2927a, foot: 0.55, cell: 2 };
+    rubble: Coat = { tex: 'stone', tint: 0xb8a0a4, foot: 0.45, cell: 2.4 };
   for (const [s, n, x] of [
     [2, -5.6, -9],
     [-5.6, -11, -9],
@@ -196,7 +196,7 @@ function shops(k: Kit) {
 
 function stairway(k: Kit) {
   const { m } = k,
-    stone: Coat = { tex: 'stone', tint: 0xa8977a, solid: 'stone' },
+    stone: Coat = { tex: 'stone', tint: 0xbca4a6, solid: 'stone' },
     flat: Coat = { tex: 'slab', tint: 0xb3a284 };
   m.at(-7.6, 0, 4.2, Math.PI, () => {
     k.steps(0, 0, 0, 2.6, 10, 0.25, 0.4, stone);
@@ -218,7 +218,12 @@ function stairway(k: Kit) {
       k.halo(0, 0.7, 0.08, tint.lamp, 1.6, 0.35);
       k.light(0.2, 0.7, 0.6, tint.lamp, 4, 0.7);
     });
-    m.at(-1.31, 0, 9.4, -Math.PI / 2, () => k.drip([-1.2, 4.8, 0.02], [1.6, 4.8, 0.02], 1.4));
+    m.at(-1.31, 0, 9.4, -Math.PI / 2, () => {
+      k.drip([-1.2, 4.8, 0.02], [1.6, 4.8, 0.02], 1.4);
+      // Bedding, out over the side where there's sun in the mornings.
+      k.quilt(-0.75, 4.3, 1.9, 2.5, 0xc7a9b8, 'ruggreen');
+    });
+    m.at(-1.31, 0, 5.4, -Math.PI / 2, () => k.mural(-0.2, 0.75, 1, 'mflowers', 0xead6b2));
   });
   k.beam([-6.4, 2.6, -0.4], [-6.4, 5.95, -0.4], 0.1, 0.1, trim);
   k.beam([-6.4, 5.9, -0.4], [-6.6, 5.95, 0.3], 0.08, 0.08, trim);
@@ -230,8 +235,8 @@ function tower(k: Kit) {
   const { m } = k,
     { x, z, r, h } = loft,
     w = 2 * r * Math.tan(22.5 * deg),
-    out: Coat = { tex: 'plaster', tint: 0xb9a787, foot: 0.5, cell: 2.1 },
-    inn: Coat = { tex: 'plaster', tint: 0x6c5b45, foot: 0.5, cell: 1.9 };
+    out: Coat = { tex: 'sv-wash', tint: 0xc8b8c4, foot: 0.45, cell: 2.6 },
+    inn: Coat = { tex: 'sv-wash', tint: 0x6c5b45, foot: 0.5, cell: 1.9 };
   // One opening in each wall, clockwise from the south: [x, width, sill, height].
   const holes: [number, number, number, number][] = [
     [0, 1.6, 0, 2.6],
@@ -436,7 +441,7 @@ function outside(k: Kit, r: number, w: number) {
 function button(k: Kit, x: number, y: number, z: number, i: number, back: number, out = 0.95) {
   const { m } = k;
   m.lathe(x, y - 0.2, z, [[0, 0.72], [0.08, 0.86], [0.16, 0.86], [0.2, 0.76]], 10, {
-    tex: 'plaster',
+    tex: 'sv-wash',
     tint: [0xd2bd94, 0xa5674e, 0x8a9a86, 0xc9ab7a][i % 4],
     solid: 'wood',
     cell: 9,
@@ -519,7 +524,7 @@ function cottage(k: Kit) {
   m.box(-6.9, TOP + 2.8, -22, 0.65, 2.6, 0.6, { tex: 'stone', tint: 0xa07a62, uv: 1.3, cell: 9, foot: 0.3 }, 'b');
   m.lathe(
     -6.9, TOP + 5.4, -22, [[0, 0.18], [0.5, 0.13], [0.54, 0.18]], 6,
-    { tex: 'plaster', tint: tint.rust, solid: false, cell: 9 }
+    { tex: 'sv-wash', tint: tint.rust, solid: false, cell: 9 }
   );
   k.flues.push(m.world(-6.9, TOP + 6, -22));
   k.barrel(-8.5, TOP, -19.6, 0.95);
@@ -532,7 +537,7 @@ function cottage(k: Kit) {
   k.bench(-13.3, TOP, -22.86, 1.8, Math.PI);
   for (const s of [0, 1]) m.lathe(
     -13.5 + s * 0.34, TOP + 0.5, -22.95, [[0, 0.05], [0.11, 0.07]], 7,
-    { tex: 'plaster', tint: s ? 0xd8c8a4 : 0x7f9a8a, solid: false, cell: 9 }, false
+    { tex: 'sv-wash', tint: s ? 0xd8c8a4 : 0x7f9a8a, solid: false, cell: 9 }, false
   );
 }
 

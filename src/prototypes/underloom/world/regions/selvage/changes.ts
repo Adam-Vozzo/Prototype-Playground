@@ -101,7 +101,7 @@ function fourCups(k: Kit, home: boolean) {
     const at: P = [x - 0.34 + i * 0.22, 0.645, z + (i % 2 ? 0.16 : -0.14)];
     // The fourth is a thimble, and faces the wood. Since it was wanted it has been drunk out of, and knocked over, and nobody minds.
     if (i === 3 && home) m.at(...at, 0.4, () => m.bar([0, 0.06, 0], [0.16, 0.06, 0], 0.06, { tex: 'iron', tint: tint.brass, solid: false, cell: 9 }, 7));
-    else m.lathe(...at, [[0, 0.04], [0.11, 0.065]], 7, { tex: i === 3 ? 'iron' : 'plaster', tint: i === 3 ? tint.brass : 0xb07a58, solid: false, cell: 9 }, false);
+    else m.lathe(...at, [[0, 0.04], [0.11, 0.065]], 7, { tex: i === 3 ? 'iron' : 'sv-wash', tint: i === 3 ? tint.brass : 0xb07a58, solid: false, cell: 9 }, false);
   }
 }
 

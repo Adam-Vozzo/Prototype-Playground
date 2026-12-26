@@ -84,8 +84,8 @@ export function oven(k: Kit, r: ShapeKit) {
   const { m } = k,
     q = r.doors['se-stove'],
     x = q.at[0],
-    wall: Coat = { tex: 'plaster', tint: 0xb98f6c, foot: 0.55, cell: 1.9 },
-    inn: Coat = { tex: 'plaster', tint: 0x6f563f, foot: 0.5, cell: 1.5 },
+    wall: Coat = { tex: 'sv-wash', tint: 0xb98f6c, foot: 0.55, cell: 1.9 },
+    inn: Coat = { tex: 'sv-wash', tint: 0x6f563f, foot: 0.5, cell: 1.5 },
     w = 8.6,
     z0 = 39.4,
     z1 = 48,
@@ -122,7 +122,7 @@ export function oven(k: Kit, r: ShapeKit) {
   // Its chimney is the tallest she has.
   m.box(x + 2, 4.3, 46.6, 1.5, 8.2, 1.4, { tex: 'stone', tint: 0xa07a62, uv: 1.3, foot: 0.3, cell: 3 }, 'b');
   m.box(x + 2, 12.4, 46.6, 1.8, 0.2, 1.7, { ...slab, cell: 9 });
-  for (const s of [-0.35, 0.35]) m.lathe(x + 2 + s, 12.6, 46.6, [[0, 0.24], [0.8, 0.18], [0.9, 0.26]], 7, { tex: 'plaster', tint: tint.rust, solid: false, cell: 9 });
+  for (const s of [-0.35, 0.35]) m.lathe(x + 2 + s, 12.6, 46.6, [[0, 0.24], [0.8, 0.18], [0.9, 0.26]], 7, { tex: 'sv-wash', tint: tint.rust, solid: false, cell: 9 });
   r.mark('flue', x + 2, 13.6, 46.6);
   k.table(x - 2.6, 0.06, 42.6, 2.2, 1.2, 0.1);
   k.table(x + 2.9, 0.06, 42.2, 1.6, 1, -0.05);
@@ -182,7 +182,7 @@ export function mooring(k: Kit, r: ShapeKit) {
   const { m } = k,
     q = r.doors['se-mooring'],
     [x, y] = q.at,
-    bone: Coat = { tex: 'plaster', tint: 0xeadfc4, uv: 5, cell: 3, solid: 'metal' };
+    bone: Coat = { tex: 'sv-wash', tint: 0xeadfc4, uv: 5, cell: 3, solid: 'metal' };
   doorWall(k, q, 4.6, 4, { tex: 'plank', tint: 0x8a7458, solid: 'wood' });
   k.deck(x, y, -45.9, 4.6, 3.6);
   k.rail([[x - 2.2, y, -47.2], [x - 2.2, y, -44.2]], 0.9, 'rope');
