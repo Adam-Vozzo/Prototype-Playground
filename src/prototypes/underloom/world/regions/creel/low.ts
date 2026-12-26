@@ -3,9 +3,10 @@ import type { Coat, Mason, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { beam, chance, clutter, deco, ledge, lump, pillar, railing, sag, shade, sign, stair, tilted, tube, turned } from '../../kits/common';
 import { bobbin, hue, kept, nook, quills, RED, shelf, stood, threads, turnedWood, wood } from '../../kits/creel';
+import { hanger } from '../../kits/bearers';
 import { bleached, cracks, day, doorways, drift, DYES, gangway, gapped, ground, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, panels, post, press, rails, ringArm, runner, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { hank, lit, litter, skeins, slung, stub, trolley, worn } from './dress';
-import { BELTS, BELT_WIDE, CRAB, QUEUE, QUEUE_SIZE, GAUGE, ROADS, type Run } from './sites';
+import { BELTS, BELT_WIDE, CRAB, QUEUE, QUEUE_SIZE, GAUGE, NEST, ROADS, type Run } from './sites';
 
 const W = Math.PI / 2;
 const at = (q: Run, t: number): P => [q.a[0] + (q.b[0] - q.a[0]) * t, q.a[1] + (q.b[1] - q.a[1]) * t, q.a[2] + (q.b[2] - q.a[2]) * t];
@@ -182,6 +183,31 @@ function redline(m: Mason) {
   m.bar([reel[0], reel[1], reel[2] - 3.1], [reel[0], reel[1], reel[2] + 3.1], 0.16, deco(strap), 7);
 }
 
+/** Whatever it has cut in a lifetime, trodden round into a ring, with the bright things stuck in upright so that they can be counted. */
+function lair(m: Mason, x: number, y: number, z: number) {
+  const c = chance(m, x, y, z, 5);
+  for (let i = 0; i < 7; i++) {
+    const wide = 0.98 - (i % 3) * 0.13,
+      lift = 0.1 + Math.floor(i / 3) * 0.14,
+      turn = c() * 6.28,
+      round = Array.from({ length: 11 }, (_, k): P => [x + Math.sin(turn + k * 0.6) * wide * (0.94 + c() * 0.12), y + lift + c() * 0.07, z + Math.cos(turn + k * 0.6) * wide * (0.94 + c() * 0.12)]);
+    tube(m, round, 0.09 + c() * 0.04, deco({ tex: 'twist', uv: 0.5, tint: [DYES[4], DYES[0], hue.dust, DYES[2], DYES[1], 0xe9dcc0, DYES[3]][i] }), { n: 5, caps: true });
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = 0.5 + i * 1.04 + c() * 0.3,
+      lean = 0.2 + c() * 0.25;
+    m.bar([x + Math.sin(a) * 0.86, y + 0.1, z + Math.cos(a) * 0.86], [x + Math.sin(a) * (0.9 + lean), y + 0.85 + c() * 0.4, z + Math.cos(a) * (0.9 + lean)], 0.035, deco({ tex: 'brass', tint: 0xf0cc80, glow: 0.12 }), 5);
+  }
+  // Cut ends all round it, as far as a snip flies.
+  for (let i = 0; i < 9; i++) {
+    const a = c() * 6.28,
+      d = 1.3 + c() * 1.5,
+      p: P = [x + Math.sin(a) * d, y + 0.03, z + Math.cos(a) * d];
+    if (Math.abs(p[0]) > 5.2 || p[2] < -6.7) continue;
+    tube(m, [p, [p[0] + c() * 0.3, y + 0.04, p[2] + 0.25], [p[0] + c() * 0.5 - 0.2, y + 0.03, p[2] + 0.5]], 0.035, deco({ tex: 'twist', uv: 0.5, tint: DYES[i % 5] }), { n: 3, caps: false });
+  }
+}
+
 /** In the first two halls the uprights are painted, every row in a colour of its own: soft ones, for the red to be loud beside. */
 const rows = { coat: { ...post, tint: 0x9c6a58 }, band: (_: number, z: number) => [0x4c9a94, 0xe0ac50, 0x9078b8, 0x78a868, 0xd88478, 0x5c8cb8][Math.abs(Math.round((32 - z) / 12)) % 6] };
 
@@ -301,8 +327,21 @@ const shapes: Shapes = {
     for (const z of [-34, -28, -22, -16, -10, -4, 2]) brace(m, [-11.7, 13.6, z], [-15.2, 9.8, z]);
     railing(m, [[-11.6, 14, -29.4], [-11.6, 14, -21.6]], { style: 'wood', tint: 0x9a7e58 });
     railing(m, [[-11.6, 14, -18.4], [-11.6, 14, -6.6]], { style: 'wood', tint: 0x9a7e58 });
-    deck(m, -11.4, -6.4, 1.8, -2.2, 14, { open: 'w' });
-    railing(m, [[-11.4, 14, -2.4], [1.6, 14, -2.4]], { style: 'wood', tint: 0x9a7e58 });
+    // Six metres of it are gone, before the door and in full view of it: a dash. Whoever hasn't got it in them comes down three metres lower, on
+    // the boards that fell, and gets up again by a bobbin.
+    deck(m, -5.5, -6.4, 1.8, -2.2, 14, { open: 'w' });
+    railing(m, [[-5, 14, -2.4], [1.6, 14, -2.4]], { style: 'wood', tint: 0x9a7e58 });
+    tie(m, [-17.4, 11, -4], [-6, 11, -4], 0.5);
+    deck(m, -11.6, -7.6, -5.2, -0.8, 11.3, { open: 'w' });
+    for (const z of [-7.2, -1.2]) for (const x of [-11, -6.4]) hanger(m, [x, 11, z], [x < -8 ? -11.8 : x, x < -8 ? 13.4 : 19.4, x < -8 ? z : -4 + (z + 4.2) * 0.2], { hold: false });
+    bobbin(m, -10.4, 11.3, -5.4, 1.1, { tint: RED, wide: 0.66 });
+    // Where it broke off, on both sides, and what of it is lying down there.
+    [0.5, 0.18, 0.72, 0.3, 0.1, 0.62, 0.42, 0.24].forEach((k, i) => {
+      const z = -6.13 + i * 0.52;
+      m.box(-5.5 - k / 2, 13.9, z, k, 0.09, 0.44, { ...boards, solid: false }, '');
+      m.box(-11.4 + (0.8 - k) / 2, 13.9, z, 0.8 - k, 0.09, 0.44, { ...boards, solid: false }, '');
+    });
+    for (const [x, z, yaw, long] of [[-7.4, -6.3, 1.2, 2.2], [-8.6, -1.8, 1.9, 1.7], [-6.9, -2.2, 0.5, 1.3]]) m.at(x, 11.31, z, yaw, () => m.box(0, 0, 0, 0.44, 0.09, long, { ...boards, solid: false }, 'b'));
     // First road: on the ground, straight ahead of whoever comes up from the town, where nothing can go wrong. It ends against a
     // cupboard one can't get up without it.
     for (const q of ROADS) {
@@ -400,6 +439,10 @@ const shapes: Shapes = {
     beam(m, [5.8, 8.4, 8], [3.9, 8.4, 8], 0.24, 0.3, deco(post));
     beam(m, [5.7, 7.2, 8], [4.6, 8.3, 8], 0.16, 0.2, deco(post));
     r.mark('basket', 4.3, 7.9, 8, 0.5);
+    // On the first press, in the corner by the step to the second road: what a Snips calls home, with what it calls its own.
+    lair(m, NEST[0], NEST[1], NEST[2]);
+    spot(r, 'cr-lint-nest', NEST[0], NEST[1] + 0.12, NEST[2]);
+    for (const [x, y, z] of [[-3.4, 9.2, -4], [-3.4, 9.2, -16], [3.4, 9.2, -4], [3.4, 9.2, -16]]) r.mark('perch', x, y, z);
     lampOn(m, r, -6.45, 5, -16, -W, { reach: 13, power: 1.2 });
     lampOn(m, r, 3, 13, -35.3, 0, { reach: 10, power: 1.1 });
     lampOn(m, r, -17.3, 17.6, -27.4, W, { reach: 11, power: 1.3 });

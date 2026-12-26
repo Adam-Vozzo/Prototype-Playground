@@ -202,13 +202,16 @@ const rise = (y, to) => async (d) => {
   return Math.abs(d.at.y - to[1]) < 1;
 };
 // The Low Racks: three rolling roads, from the floor by the town's hoist to the gallery.
-const roads = [(d) => (d.at.y > 1 && d.at.y < 3 && Math.abs(d.at.x) < 3 && Math.abs(d.at.z - 24) < 2.6) || walk(2.7, 1.2, 24.6)(d), [0, 2.4, 22.8], roll(0, 4.2, 3.6, 4.7), walk(0, 5.2, -5), leap(0, 6.4, -9.8, 3.9), roll(0, 6.1, -29.4, 3.6), walk(0.2, 11.1, -31.3), walk(0, 12.2, -27.8), roll(0, 14, -4.4, 4.6), [-12.6, 14, -4.4], [-13.4, 14, -7.7]],
+const roads = [(d) => (d.at.y > 1 && d.at.y < 3 && Math.abs(d.at.x) < 3 && Math.abs(d.at.z - 24) < 2.6) || walk(2.7, 1.2, 24.6)(d), [0, 2.4, 22.8], roll(0, 4.2, 3.6, 4.7), walk(0, 5.2, -5), leap(0, 6.4, -9.8, 3.9), roll(0, 6.1, -29.4, 3.6), walk(0.2, 11.1, -31.3), walk(0, 12.2, -27.8), roll(0, 14, -4.4, 4.6), [0.6, 14, -5.4]],
+  // The six metres that are missing before the door: at a run and a jump, or by the boards that fell and the bobbin on them.
+  over = [leap(-12.6, 14, -5.4, 7.3, 'sprint'), (d) => (d.press('dash', false), true), [-13.4, 14, -7.7]],
+  under = [[-4.6, 14, -5.4], drop(-8, 11.3, -5.4), walk(-10.4, 12.4, -5.4), walk(-12.8, 14, -5.4), [-13.4, 14, -7.7]],
   lip = [(d) => d.at.x < -3 || d.at.y > 2 || walk(-2, 0, 31)(d), walk(-8, 17, 28.6)],
   // All the way up the Wind Gap by the drawers that are out.
   drawers = [walk(-6.6, 2.2, -11.4), [0.6, 4.3, -11.4], [8, 6.5, -11.4], [0.6, 8.7, -11.4], [-6.6, 10.9, -11.4], [-11.4, 13, -6], [-11.4, 15.2, -1], [-11.4, 17.4, 6], [-11.4, 19.5, 1], [-11.4, 21.7, -6], [-6.6, 23.9, -11.4], [0.6, 26.1, -11.4], [8, 28.2, -11.4], [0.6, 30.4, -11.4], [-6.6, 32.6, -11.4], [-11.4, 34.8, -6], [-10.7, 36.9, 2.3]],
   offIt = (d) => d.at.x < 7.8 || Math.abs(d.at.y - 32) > 1 || offSill(d),
   offSill = (d) => d.go([[8.6, 32, 8.4], drop(5.4, 0, 8.2)]),
-  north = [walk(-8, 0, 20), ...roads],
+  north = [walk(-8, 0, 20), ...roads, ...over],
   // Spindle Wood's lines, from collar to collar.
   L = [[13, 2.8, 9.5], [3.5, 5.6, 12], [-6, 8.4, 9], [-13, 11, 2], [-7, 14.4, -3.2], [6, 14.4, -6.8], [11, 10.2, -14], [3.6, 6.4, -16], [-8, 2.8, -13]],
   collar = (i) => land(L[i][0], L[i][1] - 0.3, L[i][2], 1.7),
@@ -230,11 +233,11 @@ const roads = [(d) => (d.at.y > 1 && d.at.y < 3 && Math.abs(d.at.x) < 3 && Math.
 
 export default {
   'creel.lowracks': {
-    'cr-waiter>cr-2': [...roads, [-13.6, 14, -20], 'cr-2'],
-    'cr-waiter>cr-3': [...roads, 'cr-3'],
+    'cr-waiter>cr-2': [...roads, ...under, [-13.6, 14, -20], 'cr-2'],
+    'cr-waiter>cr-3': [...roads, ...over, 'cr-3'],
     // Up the inside of the goods chute, over its lip and off.
-    'cr-thrums>cr-2': [...lip, drop(-7, 0, 24), ...roads, [-13.6, 14, -20], 'cr-2'],
-    'cr-thrums>cr-3': [...lip, drop(-7, 0, 24), ...roads, 'cr-3'],
+    'cr-thrums>cr-2': [...lip, drop(-7, 0, 24), ...roads, ...over, [-13.6, 14, -20], 'cr-2'],
+    'cr-thrums>cr-3': [...lip, drop(-7, 0, 24), ...roads, ...under, 'cr-3'],
     // The way into the goods chute is at the top: by its shelves, or the ring over it.
     '>cr-thrums': [...lip, drop(-7.7, 0, 31), 'cr-thrums'],
     ...Object.fromEntries(['cr-2', 'cr-3'].map((a) => [`${a}>cr-thrums`, [[-13.6, 14, 2], drop(-13, 0, 8), ...lip, drop(-7.7, 0, 31), 'cr-thrums']])),

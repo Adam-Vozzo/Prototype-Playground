@@ -7,8 +7,8 @@ import { boss, bosses, type BossId } from '../../../bosses';
 import { beam, deco, turned } from '../../kits/common';
 import { hue, RED, threads } from '../../kits/creel';
 import { cage, conveyor, furnish, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
-import { basket, feathers, handle, late, many, queue, sleepers } from './crowds';
-import { BELTS, BELT_WIDE, CAGE, LATE, ROADS, THREADS, WEB, WHEEL } from './sites';
+import { basket, feathers, handle, jealous, late, many, queue, sleepers } from './crowds';
+import { BELTS, BELT_WIDE, CAGE, LATE, NEST, ROADS, THREADS, WEB, WHEEL } from './sites';
 import { shuttleStop } from '../selvage/stop';
 
 const bedAt = (r: Room) => {
@@ -69,7 +69,8 @@ const lives: Lives = {
     late(r, LATE);
     await r.breath();
     await person(r, 'threes', r.mark('stall'));
-    await r.life({ dens: { quill: spots(r, 'den'), nib: spots(r, 'den') }, haunts: spots(r, 'haunt') });
+    jealous(r, r.p(...NEST));
+    await r.life({ dens: { quill: spots(r, 'den'), nib: spots(r, 'den'), snips: [r.p(...NEST)] }, haunts: spots(r, 'haunt'), perches: spots(r, 'perch') });
   },
   async counting(r) {
     shuttleStop(r, [5.2, 0, 9.1], [7.4, 0, 7.6], -Math.PI / 2);

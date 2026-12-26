@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { thing } from '../../../game/registry';
 import type { V3 } from '../../../game/types';
+import type { Creature } from '../../../fauna/creature';
 import type { Room } from '../../types';
 import { beam, deco, tau, tube, turned } from '../../kits/common';
 import { bobbin, threads, turnedWood } from '../../kits/creel';
@@ -301,6 +302,31 @@ export function late(r: Room, way: [number, number][]) {
 }
 
 const mat = new T.Matrix4();
+
+/**
+ * A Snips with a nest. It lets nobody near it: whoever comes within eight metres on the same floor is screamed at and dived at. All it wants is one
+ * snip out of a scarf, though. It has that, or they are gone, and it goes and hangs itself up again.
+ */
+export function jealous(r: Room, nest: V3) {
+  const { game } = r,
+    minds = (c: Creature) => c.species === 'snips' && !c.dead && !!c.den && c.den.distanceTo(nest) < 0.5;
+  let content = 0,
+    look = 0;
+  r.off(game.bus.on('hit', (e) => void (e.target === game.player && e.result === 'hurt' && minds(e.hit.from as Creature) && (content = game.time + 40))));
+  r.every((dt) => {
+    if ((look -= dt) > 0) return;
+    look = 0.2;
+    const hero = game.player.pos,
+      far = hero.distanceTo(nest),
+      near = far < 8 && Math.abs(hero.y - nest.y) < 3.5;
+    for (const e of game.things.all) {
+      const c = e as Creature;
+      if (!e.tags.has('creature') || !minds(c)) continue;
+      if (game.time < content || far > 14) c.opinions.delete(game.player.id);
+      else if (near) c.opinions.set(game.player.id, -0.9);
+    }
+  });
+}
 
 /**
  * Two hundred Snips asleep on a line: folded, all facing south. A noise wakes the ones near it, each of those wakes its neighbours, and so it runs along the
