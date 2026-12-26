@@ -9,7 +9,7 @@ import type { Coat, Mason } from '../../../areas/mason';
 import type { Shape } from '../../types';
 import { cable, hanger, numerals } from '../../kits/bearers';
 import { beam, clutter, deco, lamp, laced, ring, tube, turned, type P } from './kit';
-import { painted } from './paint';
+import { landed, painted } from './paint';
 import { boards as plank, green, iron as grey, portal, timber as dark, washing } from './bits';
 
 /** The staves' middle, and half the space between them. */
@@ -149,6 +149,7 @@ export const mooring: Shape = (m, r) => {
       // And a line for the next fool, coiled on its peg.
       for (const [q, t] of [[0, 0xfff0d0], [0.13, 0xf0b860]]) tube(m, ring(0, 0, 0, 0.5 - q, { n: 12 }).map(([u, , v]): P => [X + out + 0.12 + q * 0.6, y + 1.75 + v * 1.25, Z - 2.9 + u]), 0.09, { ...line, tint: t, solid: false }, { n: 5, caps: false });
       m.bar([X + out - 0.1, y + 2.3, Z - 2.9], [X + out + 0.5, y + 2.4, Z - 2.9], 0.07, { ...timber, solid: false }, 5);
+      landed(m, i, y, X, Z + h * 1.8, gap);
       shank(m, y - (b.thick ?? 0.75) - 0.3, 4 + (i % 2), 0.3, [0xf0e4c8, 0xe6d2b0, 0xf4ecd8][i % 3]);
     }
     // The way on: laced on both walls as far up as the next deck.
