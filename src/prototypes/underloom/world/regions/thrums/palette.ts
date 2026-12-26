@@ -46,8 +46,8 @@ const palettes: Record<string, Palette> = {
   thrumsDrop: room(0x2c7058, 0x3c8068, 0xb0e4a0, 0x06201f, { fogNear: 18, fogFar: 210, vista: [18, 210], haze: 0x58a878, out: undefined, skyTop: 0x98d088, skyLow: 0xf0f4b8, sunPower: 2.6, grade: 0.32, faded: 0.05, low: { y: 16, color: 0x0c4c50, thickness: 0.4, soften: 30 } }),
   /** Blue paper, white cups, and green that was not invited. */
   thrumsCups: room(0x70a8dc, 0x84a8d0, 0xe0f4e0, 0x1c3468, { fogNear: 18, fogFar: 190, sunPower: 2.4, vista: [18, 190], haze: 0xa8d0ec, out: undefined, skyTop: 0x90c4f0, skyLow: 0xfff4d8, grade: 0.32, faded: 0.05 }),
-  /** A meadow, indoors: the lightest of them, for the smallest animals. */
-  thrumsMeadow: room(0xe0b878, 0xc0a078, 0xf0e0a8, 0x5c4438, { fogNear: 18, fogFar: 190, sunPower: 2.4, vista: [18, 190], haze: 0xf4d08c, out: undefined, skyTop: 0xf4d8a0, skyLow: 0xfff0c8, grade: 0.32, faded: 0.05 }),
+  /** Under a quilt with the day outside: honey and rose, for the smallest animals. */
+  thrumsMeadow: room(0xf0b060, 0xc89c70, 0xf4d8a0, 0x5c4438, { fogNear: 18, fogFar: 190, sunPower: 2.4, vista: [18, 190], haze: 0xf8c880, out: undefined, skyTop: 0xf4d8a0, skyLow: 0xfff0c8, grade: 0.72, faded: 0.05 }),
   /** Shade of a skin with the sun behind it: lilac, and peach where it is thin. */
   thrumsBone: room(0xa87c98, 0x8c749c, 0xd8b8c8, 0x2c1c38, { fogNear: 18, fogFar: 170, sun: 0xffc888, sunPower: 2.8, vista: [18, 170], haze: 0xe0a08c, out: undefined, skyTop: 0xb890b0, skyLow: 0xffc890, grade: 0.32, faded: 0.05 }),
   /** Where the cloth stops it is evening one way and night the other. */

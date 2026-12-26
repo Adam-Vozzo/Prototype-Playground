@@ -1,6 +1,6 @@
 /**
  * The Hanging Garden: the inside of a very large teapot, and somebody's teacups hung up in it one over another, planted. The pot is blue, painted in white by hand; the day
- * comes in where the lid is off, and through the spout; the lawn is what was spilt. The only red in it is poppies, from the door to the first cup, and some in the last.
+ * comes in where the lid is off, and through the spout; the lawn is what was spilt. The lawn is quiet, and the only red in it is poppies: about the foot of the first cup, and some in the last.
  */
 import { flat } from './air';
 import { drum, ramp, steps, type Look } from './cloth';
@@ -160,7 +160,7 @@ export function garden(m: Mason, r: ShapeKit) {
     hid: Coat = { ...flat(0x2c4c8c, 0.4), solid: 'stone' };
   for (const s of ['n', 'e', 's', 'w'] as const) r.wall(s, hid, { reveal: { ...china, solid: 'stone' } });
   r.ceiling({ ...flat(0xfff4dc, 1.2), solid: 'stone' });
-  r.floor({ tex: 'roving', tint: 0xb4e464, solid: 'cloth', cell: 2, glow: 0.46 });
+  r.floor({ tex: 'roving', tint: 0xb0d4a0, solid: 'cloth', cell: 2, glow: 0.42 });
   const look = (a: number, y: number): Look => {
       // Where the day from the spout falls it is paler.
       const sun = Math.max(0, Math.cos(a - (SPOUT[0] - Math.PI))) ** 3 * Math.max(0, 1 - Math.abs(y - 7) / 9);
@@ -199,11 +199,14 @@ export function garden(m: Mason, r: ShapeKit) {
   for (let i = 0; i < 64; i++) {
     const [x, , z] = at(rnd() * Math.PI * 2, 0, 0.5 + rnd() ** 2 * 6);
     if ((Math.abs(x - 2.3) < 2.6 && z > 6) || (x > 7 && Math.abs(z + 5.7) < 2.6)) continue;
-    m.card(x, -0.02, z, 1 + rnd() * 0.7, 0.8 + rnd() * 0.7, rnd() * 3, { tex: i % 3 ? 'tuft' : 'meadowstalk', tint: i % 3 ? 0xa8e068 : 0xf4ffd8, cell: 99, sway: true, glow: 0.24 });
+    m.card(x, -0.02, z, 1 + rnd() * 0.7, 0.8 + rnd() * 0.7, rnd() * 3, { tex: i % 3 ? 'tuft' : 'meadowstalk', tint: i % 3 ? 0x98c090 : 0xe8f4e4, cell: 99, sway: true, glow: 0.2 });
   }
-  for (let i = 0; i < 26; i++) {
-    const t = i / 26;
-    poppy(m, 2.4 + (i % 2 ? 1 : -1) * (1.5 + rnd() * 1.6) + t * 1.4, 0, 13 - t * 9.5 + rnd(), 0.45 + rnd() * 0.45, rnd() * 6);
+  // All of them stand about the first cup, thickest at its foot: from the door that is the one red thing, and one goes there.
+  const [fx, , fz] = cup(0);
+  for (let i = 0; i < 17; i++) {
+    const a = i * 2.4 + rnd() * 0.5,
+      q = 0.9 + (i / 17) * 1.7;
+    poppy(m, fx + Math.sin(a) * q, 0, fz + Math.cos(a) * q, 0.4 + rnd() * 0.4, rnd() * 6);
   }
   const top = cup(10);
   for (const [dx, dz] of [[0.6, 0.3], [-0.7, -0.4], [0.1, -0.9]]) poppy(m, top[0] + dx, top[1] + 0.4, top[2] + dz, 1.5, dx * 9);
