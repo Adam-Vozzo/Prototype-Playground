@@ -136,7 +136,7 @@ export function* feet(m: Clay): Slow {
     WORN = 0x69707e;
   for (const s of SIDES) {
     const ankle = v3(s * 0.7, -0.86, -0.36);
-    yield* strand(m, [v3(s * 0.6, -0.03, -0.6), v3(s * 0.7, -0.3, -0.7), v3(s * 0.73, -0.62, -0.56), ankle], (t) => 0.13 - 0.05 * t + 0.03 * hump(t - 1, 0.12), plain, { n: 8, bits: 10, tint: (t) => mixed(IRON, WORN, 0.3 * Math.sin(t * 44) ** 2) });
+    yield* strand(m, [v3(s * 0.6, 0.005, -0.6), v3(s * 0.61, -0.1, -0.61), v3(s * 0.69, -0.32, -0.69), v3(s * 0.73, -0.62, -0.56), ankle], (t) => 0.13 - 0.05 * t + 0.03 * hump(t - 1, 0.12), plain, { n: 8, bits: 10, tint: (t) => mixed(IRON, WORN, 0.3 * Math.sin(t * 44) ** 2) });
     // Bound on, as everything here is.
     for (const t of [0.1, 0.18, 0.26]) yield* hoop(m, v3(s * (0.62 + t * 0.25), -0.02 - t * 0.9, -0.62 - t * 0.2), v3(s * 0.2, -1, -0.2), 0.13, 0.03, { ...thread, tint: 0xe8dcc0 }, { n: 5, bits: 14, uv: [0.3, 2] });
     yield* egg(m, ankle.toArray(), [0.13, 0.12, 0.14], { ...plain, tint: IRON }, { n: 10 });
