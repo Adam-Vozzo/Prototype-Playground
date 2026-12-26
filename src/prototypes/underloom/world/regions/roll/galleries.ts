@@ -19,7 +19,29 @@ export const galleries: Shape = (m, r) => {
     side = (i: number): Coat => ({ solid: 'cloth', foot: 0.25, cell: 5, tint: layer[((i % 5) + 5) % 5], glow: 0.19, ...cut[((i % 5) + 5) % 5] }),
     top = moss(0xc0d4a4),
     silver = (glow = 0.12): Coat => deco({ tex: 'plain', tint: 0xb4c8b8, glow });
-  r.walls({ ...k.edge, foot: 0.3, tint: 0xa8dcc4, glow: 0.14, cell: 5 }, { reveal: { ...k.edge, tint: 0x9cc0ac } });
+  // The room is a hole itself: its walls are the next layers out, one over the other, and what ate the rest has been along the top of each.
+  const LAPS = [0, 5.4, 10.4, 15, 20.6, 28],
+    lap = (j: number): Coat => ({ ...side([4, 1, 3, 0, 2][j]), foot: j ? 0 : 0.3, glow: 0.13 - j * 0.01, tint: [0x94ac84, 0x98b0ac, 0xb0c89c, 0x9cb498, 0x98a8a4][j] }),
+    round: [a: P, b: P, out: [number, number], yaw: number][] = [[[29.4, 0, 13.4], [-29.4, 0, 13.4], [0, -1], PI], [[-29.4, 0, 13.4], [-29.4, 0, -13.4], [1, 0], PI / 2], [[-29.4, 0, -13.4], [29.4, 0, -13.4], [0, 1], 0], [[29.4, 0, -13.4], [29.4, 0, 13.4], [-1, 0], -PI / 2]];
+  for (let j = 0; j < 5; j++) r.walls(lap(j), { from: LAPS[j], to: LAPS[j + 1], reveal: { ...k.edge, tint: 0x9cc0ac } });
+  for (const [w, [a, b, out]] of round.entries())
+    for (let j = 1; j < 5; j++) {
+      // Behind the shelf and the terraces nobody sees it.
+      if (w > 1 && LAPS[j] < 16) continue;
+      const l = Math.hypot(b[0] - a[0], b[2] - a[2]),
+        n = Math.round(l / 3),
+        c = chance(m, w, j, 7, 61),
+        high = Array.from({ length: n + 1 }, () => 0.15 + c() ** 2 * 2.1),
+        p = (i: number, y: number, o: number): P => [mix(a[0], b[0], i / n) + out[0] * o, LAPS[j] + y, mix(a[2], b[2], i / n) + out[1] * o];
+      for (let i = 0; i < n; i++) {
+        const [q, e] = [p(i, 0, 0), p(i + 1, 0, 0)],
+          // Not across a doorway.
+          shut = Object.values(r.doors).some((d) => Math.abs((q[0] + e[0]) / 2 - d.at[0]) < d.wide / 2 + 1.8 && Math.abs((q[2] + e[2]) / 2 - d.at[2]) < d.wide / 2 + 1.8 && LAPS[j] > d.at[1] - 2.6 && LAPS[j] < d.at[1] + d.high + 0.3);
+        if (shut) continue;
+        facing(m, [p(i, -0.02, 0.05), p(i + 1, -0.02, 0.05), p(i + 1, high[i + 1], 0.05), p(i, high[i], 0.05)], p(i, 0, 9), { ...lap(j - 1), solid: false, foot: 0, cell: 99 });
+        facing(m, [p(i, high[i], 0.05), p(i + 1, high[i + 1], 0.05), p(i + 1, high[i + 1] + 0.1, 0.012), p(i, high[i] + 0.1, 0.012)], p(i, 9, 5), silver(0.12));
+      }
+    }
   r.floor(moss(0xa4bc8c));
   r.ceiling({ ...k.edge, foot: 0, tint: 0x5c6c5c, cell: 8 });
 
@@ -81,7 +103,7 @@ export const galleries: Shape = (m, r) => {
   const night: Coat = { tex: 'plain', tint: 0x141c16, solid: 'cloth', foot: 0, cell: 99 };
 
   /** Moss over an edge from a to b, hanging; `n` which way is out. */
-  const lip = (a: P, b: P, out: [number, number], most = 0.9) => {
+  const lip = (a: P, b: P, out: [number, number], most = 0.9, torn = false) => {
     const l = Math.hypot(b[0] - a[0], b[2] - a[2]),
       s = Math.max(2, Math.round(l / 0.8)),
       c = chance(m, ...a, 71),
@@ -89,10 +111,10 @@ export const galleries: Shape = (m, r) => {
       p = (i: number, y: number, o: number): P => [mix(a[0], b[0], i / s) + out[0] * o, a[1] + y, mix(a[2], b[2], i / s) + out[1] * o];
     for (let i = 0; i < s; i++) {
       const eye = p(i, 0, 9),
-        green = deco({ ...moss(i % 3 ? 0xa8c484 : 0xc4d89c), solid: false, cell: 4 });
+        green = torn ? silver(0.34) : deco({ ...moss(i % 3 ? 0xa8c484 : 0xc4d89c), solid: false, cell: 4 });
       facing(m, [p(i, 0.03, -0.35), p(i + 1, 0.03, -0.35), p(i + 1, 0.04, 0.05), p(i, 0.04, 0.05)], p(i, 9, 0), green);
       facing(m, [p(i, 0.04, 0.05), p(i + 1, 0.04, 0.05), p(i + 1, -0.14, 0.13), p(i, -0.14, 0.13)], eye, green);
-      facing(m, [p(i, -0.14, 0.13), p(i + 1, -0.14, 0.13), p(i + 1, -drop[i + 1], 0.06), p(i, -drop[i], 0.06)], eye, { ...green, tint: 0x84a06c, double: true });
+      facing(m, [p(i, -0.14, 0.13), p(i + 1, -0.14, 0.13), p(i + 1, -drop[i + 1], 0.06), p(i, -drop[i], 0.06)], eye, { ...green, tint: torn ? 0xa8c0a8 : 0x84a06c, double: true });
     }
   };
   /** A riser from a to b, `h` high, as what it is: the ends of layers, each gnawed back further than the one under it. */
@@ -139,25 +161,55 @@ export const galleries: Shape = (m, r) => {
   const bare = { hem: false, top, side: { ...k.edge, tint: 0x9cac94, foot: 0 } };
 
   // The shelf, and the cliff it is the top of.
-  slab(m, -29.4, -13.4, 14, -10.2, 16, 1.4, { open: 'nwe', ...bare });
+  slab(m, -22.6, -13.4, 14, -10.2, 16, 1.4, { open: 'ne', ...bare });
+  // Outside the station's door it has been eaten nearly to the wall.
+  slab(m, -29.4, -13.4, -27.5, -12.3, 16, 1.4, { open: 'nwe', ...bare });
+  slab(m, -24.5, -13.4, -22.6, -11.5, 16, 1.4, { open: 'nwe', ...bare });
   slab(m, 14, -13.4, 29.4, -4, 16, 16, { open: 'ne', ...bare });
   (lip([-22.6, 16, -10.2], [14, 16, -10.2], [0, 1], 1.4), lip([14, 16, -10.2], [14, 16, -4], [-1, 0], 1.4), lip([14, 16, -4], [29.4, 16, -4], [0, 1], 0.6));
   const cliff = (u: number, y: number, o: number): P => [u, y, -10.2 - o];
-  eaten(cliff, [-29.4, -20.6, 0, 14.6], { u: -25, y: 7.4, R: 3.4 }, [[0, 3.4], [0.45, 3], [0.9, 2.5], [1.5, 2.1], [2.2, 1.6]], { end: night, salt: 1 });
+  eaten((u, y, o) => [u, y, -12.4 - o], [-29.4, -22.6, 0, 16], { u: -26, y: 7.4, R: 2.9 }, [[0, 2.9], [0.4, 2.4], [0.8, 1.8]], { end: night, salt: 1 });
+  facing(m, [[-22.6, 0, -12.4], [-22.6, 0, -10.2], [-22.6, 14.6, -10.2], [-22.6, 14.6, -12.4]], [-40, 8, -11], side(2));
   // One at the bottom, deep enough to sit in; somebody has.
-  eaten(cliff, [-20.6, -6.5, 0, 5.6], { u: -13.4, y: 1.9, R: 2.9 }, [[0, 2.9], [0.5, 2.65], [1, 2.75], [1.6, 2.4], [2.9, 2]], { end: { ...side(3), tint: 0x6c7c64 }, salt: 3 });
-  eaten(cliff, [-20.6, -6.5, 5.6, 14.6], { u: -12, y: 10.4, R: 3.9 }, [[0, 3.9], [0.4, 3.5], [0.8, 3], [1.3, 2.7], [1.8, 2.1], [2.6, 1.7]], { end: night, salt: 0 });
+  eaten(cliff, [-22.6, -6.5, 0, 5.6], { u: -13.4, y: 1.9, R: 2.9 }, [[0, 2.9], [0.5, 2.65], [1, 2.75], [1.6, 2.4], [2.9, 2]], { end: { ...side(3), tint: 0x6c7c64 }, salt: 3 });
+  eaten(cliff, [-22.6, -6.5, 5.6, 14.6], { u: -12, y: 10.4, R: 3.9 }, [[0, 3.9], [0.4, 3.5], [0.8, 3], [1.3, 2.7], [1.8, 2.1], [2.6, 1.7]], { end: night, salt: 0 });
   eaten(cliff, [-6.5, 0, 0, 14.6], { u: -2.6, y: 9.4, R: 2 }, [[0, 2], [0.5, 1.7], [1.2, 1.3]], { end: night, salt: 2 });
   eaten(cliff, [0, 6.4, 0, 14.6], { u: 3.6, y: 6.6, R: 2.4 }, [[0, 2.4], [0.5, 2.05], [1, 1.7], [1.7, 1.4]], { end: night, salt: 4 });
   eaten(cliff, [6.4, 14, 0, 14.6], { u: 10.2, y: 10.2, R: 2.6 }, [[0, 2.6], [0.4, 2.2], [0.9, 1.9], [1.5, 1.2]], { end: night, salt: 1 });
-  // What is left of the layer that went across: a tongue, long enough to run along.
-  slab(m, -29.4, -10.2, -22.6, -8.6, 16, 1.6, { open: 'nw', ...bare });
-  (lip([-29.4, 16, -8.6], [-22.6, 16, -8.6], [0, 1], 1.2), lip([-22.6, 16, -8.6], [-22.6, 16, -10.2], [1, 0], 0.7));
+  // What is left of the layer that went across: a tongue, long enough to run along, and to both sides of it nothing.
+  slab(m, -27.5, -13.4, -24.5, -12.1, 16, 1.4, { open: 'new', ...bare });
+  // It hangs, and it has lost its moss: over the end of it one sees what it does not reach.
+  const N = 6,
+    on = (i: number, u: number, y = 0): P => [-26 + u * (1.5 - 0.5 * (i / N) + (i % 2) * 0.08), 16 - 0.7 * (i / N) ** 2 + y, mix(-12.1, -8.5, i / N) + (i === N ? 0.22 * Math.sin(u * 5) : 0)],
+    bark: Coat = { ...side(1), foot: 0, tint: 0xa89c78 };
+  for (let i = 0; i < N; i++) {
+    for (const [u0, u1, coat] of [[-1, -0.84, 1], [-0.84, 0, 0], [0, 0.84, 0], [0.84, 1, 1]]) {
+      facing(m, [on(i, u0), on(i, u1), on(i + 1, u1), on(i + 1, u0)], [-26, 99, -10], coat ? { ...silver(0.12), solid: 'cloth' } : bark);
+      facing(m, [on(i, u0, -0.3), on(i, u1, -0.3), on(i + 1, u1, -0.3), on(i + 1, u0, -0.3)], [-26, -99, -10], { ...bark, tint: 0x5c5c4c });
+    }
+    for (const u of [-1, 1]) facing(m, [on(i, u), on(i + 1, u), on(i + 1, u, -0.3), on(i, u, -0.3)], [-26 + u * 99, 15, -10], { ...side(4), foot: 0 });
+  }
+  for (const [a, b] of [[-1, -0.84], [-0.84, 0], [0, 0.84], [0.84, 1]]) facing(m, [on(N, a), on(N, b), on(N, b, -0.3), on(N, a, -0.3)], [-26, 15, 99], silver(0.16));
+  (lip([-27.5, 16, -12.1], [-24.5, 16, -12.1], [0, 1], 0.4));
+  (lip([-29.4, 16, -12.3], [-27.5, 16, -12.3], [0, 1], 0.9), lip([-24.5, 16, -11.5], [-22.6, 16, -11.5], [0, 1], 0.9), lip([-22.6, 16, -11.5], [-22.6, 16, -10.2], [-1, 0], 0.9));
+  /** Moss torn off an edge from a to b, and the bare layers under it in steps, palest at the edge; `n` how far in each goes. */
+  const torn = (a: P, b: P, into: [number, number], deep: number[]) => {
+    const s = Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.85);
+    for (const [j, l] of deep.entries()) {
+      const c = chance(m, ...a, 31 + j),
+        far = Array.from({ length: s + 1 }, () => l * (0.7 + c() * 0.6)),
+        p = (i: number, o: number): P => [mix(a[0], b[0], i / s) + into[0] * o, a[1] + 0.018 + j * 0.016, mix(a[2], b[2], i / s) + into[1] * o];
+      for (let i = 0; i < s; i++) facing(m, [p(i, 0), p(i + 1, 0), p(i + 1, far[i + 1]), p(i, far[i])], p(i, 0).map((v, q) => (q === 1 ? 99 : v)) as P, deco({ tex: 'plain', tint: [0x7c9484, 0xb4c8b4, 0xe8f4e0][j], glow: 0.12 + j * 0.16 }));
+    }
+  };
 
   // The way to the press: a ledge, on the far side of a bite.
-  slab(m, -29.4, -3, -22.6, 13.4, 14, 1.4, { open: 'ws', ...bare });
-  (lip([-29.4, 14, -3], [-22.6, 14, -3], [0, -1], 1.2), lip([-22.6, 14, -3], [-22.6, 14, 13.4], [1, 0], 1.4));
-  facing(m, [[-29.4, 0, -3], [-22.6, 0, -3], [-22.6, 12.6, -3], [-29.4, 12.6, -3]], [-26, 6, -20], side(4));
+  slab(m, -29.4, -3, -22.6, 13.4, 14, 1.4, { open: 'ws', ...bare, side: { ...bare.side, tint: 0x6c7c68 } });
+  (lip([-29.4, 14, -3], [-22.6, 14, -3], [0, -1], 1, true), lip([-22.6, 14, -3], [-22.6, 14, 13.4], [1, 0], 1.4));
+  facing(m, [[-29.4, 0, -3], [-22.6, 0, -3], [-22.6, 12.6, -3], [-29.4, 12.6, -3]], [-26, 6, -20], { ...side(4), tint: 0x44584c, glow: 0.01 });
+  // Where one lands: bare, and lit, against the dark under it.
+  torn([-29.4, 14, -3], [-22.6, 14, -3], [0, 1], [3, 1.9, 0.9]);
+  m.lamp(-26, 16, -3.6, 0xf0f8d8, 8, 3);
   eaten((u, y, o) => [-22.6 - o, y, u], [-3, 13.4, 0, 12.6], { u: 4.4, y: 6.2, R: 4.1 }, [[0, 4.1], [0.45, 3.7], [0.9, 3.2], [1.4, 2.9], [2, 2.3], [2.8, 1.9]], { end: night, salt: 2 });
 
   // Down the east end and along the south, a turn at a time.
@@ -207,14 +259,14 @@ export const galleries: Shape = (m, r) => {
   }
   for (const [x, z, w, h] of [[-19.6, -9, 2.6, 0.9], [-8.2, -9, 2, 0.7], [-21.4, 11.6, 3, 1.1], [3.8, -8.8, 2.8, 1], [10.6, -8.6, 2.2, 0.8], [-3, 12.2, 2.6, 0.9]]) lump(m, x, 0, z, w, h, w * 0.8, { ...moss(0xdce4d8), cell: 99 }, c, 8);
   // On the walls nobody goes near, more of the same, small.
-  for (let i = 0; i < 3; i++) bite(m, 29.34, 18.4 + c() * 5, -10 + i * 4.6 + c() * 2, -PI / 2, 0.5 + c() * 1.1);
-  for (let i = 0; i < 4; i++) bite(m, -19 + i * 9 + c() * 2, 9 + c() * 12, 13.34, PI, 0.7 + c() * 1.5);
-  for (let i = 0; i < 4; i++) bite(m, -27 + i * 11 + c(), 20.6 + c() * 4, -13.34, 0, 0.6 + c() * 1.2);
+  for (let i = 0; i < 3; i++) bite(m, 29.28, 18.4 + c() * 5, -10 + i * 4.6 + c() * 2, -PI / 2, 0.5 + c() * 1.1);
+  for (let i = 0; i < 4; i++) bite(m, -19 + i * 9 + c() * 2, 9 + c() * 12, 13.28, PI, 0.7 + c() * 1.5);
+  for (let i = 0; i < 4; i++) bite(m, -27 + i * 11 + c(), 20.6 + c() * 4, -13.28, 0, 0.6 + c() * 1.2);
 
   // Where it doesn't go through it has been at them as well: every wall in its own places, and here and there a strip still holds on by its top.
-  for (const [i, [x, yy, R]] of ([[-24, 4.4, 2.2], [-13.6, 7.4, 3], [-15.5, 15.6, 1.8], [-3.4, 16.6, 2.6], [9.6, 17, 3.1], [-24.6, 20.6, 2.6]] as const).entries()) worn(x, yy, 13.36, PI, R, i);
-  for (const [i, [z, yy, R]] of ([[-6.4, 6, 2.4], [-7.6, 19.8, 2.2], [6.8, 20.4, 2.9]] as const).entries()) worn(-29.36, yy, z, PI / 2, R, i + 1);
-  for (const [i, [z, yy, R]] of ([[9.4, 14.4, 2.2], [2, 18.6, 2.7], [-9, 22, 1.6]] as const).entries()) worn(29.36, yy, z, -PI / 2, R, i + 3);
+  for (const [i, [x, yy, R]] of ([[-24, 4.4, 2.2], [-13.6, 7.4, 3], [-3.4, 16.6, 2.6], [9.6, 17, 3.1], [-24.6, 20.6, 2.6]] as const).entries()) worn(x, yy, 13.31, PI, R, i);
+  for (const [i, [z, yy, R]] of ([[-6.4, 6, 2.4], [-7.6, 19.8, 2.2], [6.8, 20.4, 2.9]] as const).entries()) worn(-29.31, yy, z, PI / 2, R, i + 1);
+  for (const [i, [z, yy, R]] of ([[9.4, 14.4, 2.2], [2, 18.6, 2.7], [-9, 22, 1.6]] as const).entries()) worn(29.31, yy, z, -PI / 2, R, i + 3);
   for (const [i, [x, z, yy, R]] of ([[-6.5, 11.2, 4.2, 1.6], [-6.5, 8.2, 9.8, 2], [-6.5, -5.6, 9.6, 2.2], [0, 10.4, 3.8, 2.1], [0, 8, 9, 1.8], [0, -2.7, 2.9, 1.25]] as const).entries()) worn(x - 0.01, yy, z, -PI / 2, R, i);
   for (const [i, [x, yy, w, h]] of ([[-19.4, 19, 1.5, 9], [-9.4, 21, 2.2, 7], [0, 20, 1.3, 11], [15.4, 23, 2, 8]] as const).entries()) strip(x, yy, 13.3, PI, w, h, i);
   for (const [i, [x, h]] of ([[-24, 5.4], [-7, 7], [6.6, 6]] as const).entries()) strip(x, 14.4, -9.9, 0, 1.4, h, i + 1);
@@ -228,7 +280,9 @@ export const galleries: Shape = (m, r) => {
   k.candelabra(m, r, -11.5, 0, -12.4, 1.1, { arms: 3, reach: 8, power: 2 });
   k.nook(m, r, 24, 16, -11.4, 'frames', { yaw: -0.3, s: 1.6 });
   k.candelabra(m, r, 21, 16, -12.4, 1.8, { reach: 13, power: 2 });
-  k.candelabra(m, r, -28.2, 14, 8.4, 1.8, { reach: 11, power: 1.8 });
+  // Whoever carries irons across has put a light where one comes down.
+  k.candelabra(m, r, -28.5, 14, -1.3, 1.7, { reach: 12, power: 2 });
+  m.lamp(-27.4, 16.4, 9, 0xffd8a0, 10, 1.8);
   k.cushion(m, -27, 14, 10.8, 1.4, { yaw: 0.5, tint: 0xf0c890 });
   for (const [x, yy, z, reach, power] of [[-15, 5, 2, 15, 1.3], [-3, 6, 3.4, 11, 1.5], [4, 6, 2.4, 11, 1.7], [10, 6, 1.6, 10, 2], [-16, 19.6, -8, 16, 1.4], [2, 19.6, -8, 16, 1.4], [24, 13, 6, 15, 1.4], [-12, 9.6, -10.6, 7, 1.2]]) m.lamp(x, yy, z, 0xd4e8d8, reach + 2, power * 1.5);
 
