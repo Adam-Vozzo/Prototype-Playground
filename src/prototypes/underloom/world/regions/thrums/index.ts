@@ -72,6 +72,7 @@ const lives: Lives = {
     daylit(r, [12, 20, 2], 0xffe6b8, 44, 1.5);
     // Whoever has just come up on to it is turned to the window, if they let themselves be.
     outlook(r, [-10.2, 8.5, -10.2], [13.4, 14, 6], 3.6);
+    await r.breath();
     // What is left of its glass: enough to keep one in, too clean to throw a shadow.
     const pane = r.m.part(() => r.m.box(0, 0, 0, 0.2, 33, 21, { tex: 'plain', solid: 'stone', cell: 99 }), true);
     r.m.place(pane, 13.9, 3.2, 1.6);
@@ -81,6 +82,7 @@ const lives: Lives = {
     }, true);
     r.m.place(caught, 0, 0, NET.z);
     for (const q of [pane, caught]) q.node.visible = false;
+    await r.breath();
     pendulum(r, [CLOCK[0], CLOCK[1], CLOCK[2]]);
     motes(r, [-8, 1, -8], [13.5, 30, 12], 170, 0xffe6bc);
     beam(r, [15, 25, 3], [-19, -1, -6.7], 8, 0xffd69a, 0.3);
@@ -107,12 +109,14 @@ const lives: Lives = {
     lay(r, { 'th-notion-felt': 'notion' });
     daylit(r, [2, 15, 4], 0xffd8ac, 60, 1.5);
     motes(r, [-26, 2, -8], [22, 32, 10], 320, 0xffd8a8);
+    await r.breath();
     // Blades of the evening, where a board is missing: one on to the ship, the rest across the run.
     beam(r, [-19, 25, 24], [9, -1, -8], 6, 0xffc488, 0.3);
     for (const [x, w] of [[-26, 1.5], [-17, 1.1], [-3, 1.3], [6, 1]]) beam(r, [x - 5, 35.5, 11.6], [x + 9, 24, -12.4], w, 0xffc888, 0.34, 1.2);
     const pane = r.m.part(() => r.m.box(0, 0, 0, 48, 14, 0.2, { tex: 'plain', solid: 'stone', cell: 99 }), true);
     r.m.place(pane, -3, 7, 11.75);
     pane.node.visible = false;
+    await r.breath();
     const [a, b] = r.marks('cage').map((q) => local(r, q));
     const cage = r.ride({
       id: 'cage',
