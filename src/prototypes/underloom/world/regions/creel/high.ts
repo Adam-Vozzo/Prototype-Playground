@@ -373,6 +373,8 @@ const shapes: Shapes = {
       r.halo(x * (1 - Math.abs(z + 4) / 90) - ox, 2 + lights() * 9 - oy, z - oz, i % 5 ? 0xffb050 : 0xff7a3c, 5 + lights() * 6, 1.5, 0.1);
     }
     for (const z of [-30, -6, 20]) r.halo(-ox, 14 - oy, z - oz, 0xff8a38, 44, 0.8, 0.04);
+    // And some of it hangs higher, half way up to whoever is looking.
+    for (const [x, y, z] of [[-26, 18, 46], [-14, 12, 40]]) r.halo(x, y, z, 0xff8a38, 46, 0.7, 0.05);
     // A window in the side wall, eight metres under the gallery, left open over nothing. Boards keep it from the well; a ring hangs before it.
     const sill = r.doors['cr-wind'].at[1];
     deck(m, 8, 5.9, 13.4, 13.4, sill, { open: 'es' });
