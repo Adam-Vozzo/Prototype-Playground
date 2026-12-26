@@ -23,10 +23,9 @@ export interface WaterLook {
  * It is painted, not simulated: the sky's own colours in flat patches, a few drawn-out glints, dark where you look down.
  */
 export function water(m: Mason, x: number, y: number, z: number, w: number, d: number, depth: number, color = 0x3f5f5c, look: WaterLook = {}): Zone {
-  const flow = look.flow ?? [0.06, 0.03],
-    zone: Zone = look.shallow
-      ? { kind: 'water', box: new T.Box3(), on: false }
-      : m.zone('water', x, y - depth, z, w, depth, d, { color });
+  const zone: Zone = look.shallow
+    ? { kind: 'water', box: new T.Box3(), on: false }
+    : m.zone('water', x, y - depth, z, w, depth, d, { color });
   const geo = new T.PlaneGeometry(w, d).rotateX(-Math.PI / 2);
   const at = geo.getAttribute('position');
   for (let i = 0; i < at.count; i++) {
@@ -34,15 +33,30 @@ export function water(m: Mason, x: number, y: number, z: number, w: number, d: n
     at.setXYZ(i, p.x, p.y, p.z);
   }
   // How much light the place has, taken the first time it is drawn: by then every lamp is hung.
-  const lit = { value: new T.Color(1, 1, 1) };
-  const above = m.world(x, y + 0.4, z);
+  const lit = new T.Color(1, 1, 1),
+    above = m.world(x, y + 0.4, z),
+    mesh = waterSheet(geo, new T.Color(color), look, lit);
+  mesh.name = 'water';
+  mesh.onBeforeRender = () => {
+    const key = new T.Color();
+    m.light.at(above, lit, key, new T.Vector3());
+    lit.lerp(key, 0.4);
+    mesh.onBeforeRender = () => {};
+  };
+  m.group.add(mesh);
+  return zone;
+}
+
+/** The surface alone, also used for dye spreading across a floor. Ripples stay at world scale as it spreads. */
+export function waterSheet(geo: T.BufferGeometry, color: T.Color, look: WaterLook, lit = new T.Color(1, 1, 1)) {
+  const flow = look.flow ?? [0.06, 0.03];
   const mesh = new T.Mesh(
     geo,
     new T.ShaderMaterial({
       uniforms: {
         ...air,
-        color: { value: new T.Color(color) },
-        lit,
+        color: { value: color },
+        lit: { value: lit },
         glow: { value: look.glow ?? 0 },
         // Alpha is how much of the sky it replaces: what is left still moves and brightens with the time.
         mirror: { value: new T.Vector4(...new T.Color(look.mirror ?? 0).toArray(), look.mirror === undefined ? 0 : 0.85) },
@@ -86,16 +100,8 @@ export function water(m: Mason, x: number, y: number, z: number, w: number, d: n
         }`,
     }),
   );
-  mesh.name = 'water';
   mesh.renderOrder = 2;
-  mesh.onBeforeRender = () => {
-    const key = new T.Color();
-    m.light.at(above, lit.value, key, new T.Vector3());
-    lit.value.lerp(key, 0.4);
-    mesh.onBeforeRender = () => {};
-  };
-  m.group.add(mesh);
-  return zone;
+  return mesh;
 }
 
 /** Every sheet of water in a room's group, in the order its shape asked for them. */

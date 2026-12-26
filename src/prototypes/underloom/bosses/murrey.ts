@@ -10,6 +10,7 @@ import * as T from 'three';
 import type { Coat } from '../areas/mason';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
+import { waterSheet } from '../look/water';
 import { away, limb, piece, point, put, Wave } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
 
@@ -36,7 +37,6 @@ function dyer(ring: Ring) {
       for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) m.bar([x * 0.95 - 0.1, 0.24, z * 0.95], [x * 0.95 + 0.1, 0.24, z * 0.95], 0.24, hoop, 10);
     }),
     dye = piece(m, () => round(1.6)),
-    flood = piece(m, () => round(14.4, 0, 28)),
     body = piece(m, () => {
       m.lathe(0, 0, 0, [[0, 0.78], [0.5, 0.74], [1.1, 0.6], [1.5, 0.66], [1.75, 0.42], [1.85, 0]], 12, black);
       // The bib, and at the neck a finger's breadth of what the shirt was.
@@ -67,12 +67,12 @@ function dyer(ring: Ring) {
     low = new T.Vector3(0, -1, 0);
   return {
     vat,
-    flood,
+    liquid: dye.skin.uniforms.uTint.value,
     body,
-    all: [...all, flood],
+    all,
     colour(i: number, k = 1, was = i) {
       tint.setHex(COLOURS[was]).lerp(new T.Color(COLOURS[i]), k);
-      for (const p of [dye, soaked, flood]) p.skin.uniforms.uTint.value.copy(tint);
+      for (const p of [dye, soaked]) p.skin.uniforms.uTint.value.copy(tint);
     },
     /** Him, at `at`, with the paddle from `hold` to `tip` (its far end), leaning `bend` forward. */
     stand(at: V3, yaw: number, rock: number, bend: number, hold: V3, tip: V3, nod: number) {
@@ -100,6 +100,7 @@ function make(f: Fight): Body {
     { m } = ring,
     home = ring.has('dyer') && !ring.has('murrey') ? ring.mark('dyer') : middle(ring, 'murrey'),
     d = dyer(ring),
+    film = waterSheet(new T.CircleGeometry(14.4, 96).rotateX(-Math.PI / 2), d.liquid, { murk: 0.25, mirror: 0x584e48, glow: 1 }),
     wave = new Wave(m, wet),
     blob = piece(m, () => m.lathe(0, 0, 0, [[-0.5, 0], [-0.36, 0.4], [0, 0.55], [0.36, 0.4], [0.5, 0]], 10, wet)),
     splash = piece(m, () => m.poly(Array.from({ length: 14 }, (_, i) => [Math.cos(-i * 0.449) * (i % 2 ? 1 : 1.25), 0, Math.sin(-i * 0.449) * (i % 2 ? 1 : 1.25)] as [number, number, number]), wet)),
@@ -128,6 +129,8 @@ function make(f: Fight): Body {
     bend = 0,
     boil = 0,
     first = true;
+  film.visible = false;
+  m.group.add(film);
   game.scene.add(mid);
   const dirs = (yaw: number) => (fwd.set(Math.sin(yaw), 0, Math.cos(yaw)), left.set(Math.cos(yaw), 0, -Math.sin(yaw))),
     at = (o: V3, on: number, side: number, up: number) => o.copy(f.at).addScaledVector(fwd, on).addScaledVector(left, side).setY(f.floor + up);
@@ -215,8 +218,7 @@ function make(f: Fight): Body {
         if (r0 < 0.5 && run >= 0.5) f.voice?.says(NAMES[colour]);
       } else if (first) d.colour(colour);
       boil = Math.max(0, boil - dt);
-      const film = d.flood.node,
-        deep = idle && stage === 'asleep' ? 0 : dead ? 1 - clamp(k * 1.3) : 1;
+      const deep = idle && stage === 'asleep' ? 0 : dead ? 1 - clamp(k * 1.3) : 1;
       film.position.copy(home.at).setY(f.floor + 0.03);
       film.scale.setScalar(Math.max(0.01, stage === 'wakes' ? ease(k) : run < 1 ? mix(0.82, 1, ease(run)) : stage === 'over' ? 0.01 : deep));
       film.visible = film.scale.x > 0.02;
@@ -331,6 +333,9 @@ function make(f: Fight): Body {
     },
     dispose() {
       away(...d.all, blob, splash, ...pots.map((q) => q.can));
+      film.removeFromParent();
+      film.geometry.dispose();
+      film.material.dispose();
       wave.dispose();
       mid.removeFromParent();
     },
@@ -402,7 +407,6 @@ const plan: BossPlan = {
       a = new T.Vector3(),
       b = new T.Vector3();
     d.colour(0);
-    d.flood.node.visible = false;
     let t = 0;
     r.off(() => away(...d.all));
     return r.add({
