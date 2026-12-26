@@ -4,6 +4,10 @@ import { air, calm } from '../../../look/air';
 import type { P3, Room } from '../../types';
 import { HOOKS, LEVEL, OVER, RX, RZ, canvas, fallen, hang } from './cables';
 
+/** Never two within this long, whoever calls: a flash is a danger to some people from three a second on. (The rod lets go every five seconds.) */
+const APART = 2;
+/** For whoever has asked for less flashing, or for less movement: it grows light and dark again, and takes this long over it, s. */
+const SLOW = 3;
 /** What one sees when it lets go: every cable with a thread of light on it, and the air as bright as noon. Gently, for whoever has asked for that. */
 export function bolt(r: Room) {
   const { game: g } = r,
@@ -37,7 +41,9 @@ export function bolt(r: Room) {
   const fog = new T.Color(),
     day = new T.Color(0x9cc8f4);
   let t = 9,
-    on = false;
+    on = false,
+    soft = false,
+    since = APART;
   const inside = () => {
     const o = r.p(0, 0, 0),
       p = g.player.pos;
@@ -51,12 +57,12 @@ export function bolt(r: Room) {
     if (inside()) air.uFog.value.copy(fog);
   };
   r.every((dt) => {
+    since += dt;
     if (!on) return;
     t += dt;
-    const soft = calm || g.save.settings.dim,
-      // Once, and a little after-thought.
-      k = soft ? 0.35 * Math.max(0, Math.sin(Math.min(1, t / 1.2) * Math.PI)) : Math.max(0, 1 - t / 0.5) ** 1.4;
-    if (t > (soft ? 1.2 : 0.5) || !inside()) return dark();
+    // Once, and a little after-thought. Slowly: up and down like a hill, with no edge anywhere.
+    const k = soft ? 0.175 * (1 - Math.cos(Math.min(1, t / SLOW) * Math.PI * 2)) : Math.max(0, 1 - t / 0.5) ** 1.4;
+    if (t > (soft ? SLOW : 0.5) || !inside()) return dark();
     air.uBolt.value = 0.85 * k;
     air.uFog.value.copy(fog).lerp(day, k);
     glow.opacity = k;
@@ -65,7 +71,9 @@ export function bolt(r: Room) {
   });
   r.off(dark);
   return () => {
-    if (!inside()) return;
+    if (!inside() || since < APART || (on && soft)) return;
+    since = 0;
+    soft = calm || !!g.save.settings.dim;
     if (!on) fog.copy(air.uFog.value);
     on = lit.visible = true;
     t = 0;
