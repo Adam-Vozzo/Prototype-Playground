@@ -25,6 +25,8 @@ const north = (x: number) => mix(19.5, 29.5, smooth((x + 16) / 22)),
 const HALF = 11.4,
   /** The hole it is fallen through from the Thrums, and boards round it up to the roof. */
   HOLE = [4.1, 2.1, 7.9, 5.9],
+  /** As near the roof of the box as can be: whoever is put down beside the hole walks in and isn't stopped by its rim. */
+  LID = 39.9,
   ALONG = [-29.4, -26, -22, -18, -14, -10, -6, -2, 2, HOLE[0], HOLE[2], 10, 14, 18, 22, 26, 29.4],
   ACROSS = [-11.4, -11.2, -10.6, -9.4, -7.8, -5.9, -2.1, 2.1, 5.9, 7.8, 9.4, 10.6, 11.2, 11.4],
   RIBS = [-22, -14, -6, 2, 10, 18, 26];
@@ -58,12 +60,12 @@ function vault(m: Mason, r: ShapeKit) {
   // The planks they boxed the hole in with.
   const [x0, z0, x1, z1] = HOLE,
     box: Coat = { ...oak, tint: 0x6c756c, cell: 4 };
-  m.quad(at(x0, z0), at(x1, z0), [x1, 40, z0], [x0, 40, z0], box);
-  m.quad(at(x1, z1), at(x0, z1), [x0, 40, z1], [x1, 40, z1], box);
-  m.quad(at(x0, z1), at(x0, z0), [x0, 40, z0], [x0, 40, z1], box);
-  m.quad(at(x1, z0), at(x1, z1), [x1, 40, z1], [x1, 40, z0], box);
+  m.quad(at(x0, z0), at(x1, z0), [x1, LID, z0], [x0, LID, z0], box);
+  m.quad(at(x1, z1), at(x0, z1), [x0, LID, z1], [x1, LID, z1], box);
+  m.quad(at(x0, z1), at(x0, z0), [x0, LID, z0], [x0, LID, z1], box);
+  m.quad(at(x1, z0), at(x1, z1), [x1, LID, z1], [x1, LID, z0], box);
   for (const z of [z0 - 0.24, z1 + 0.24]) beam(m, [x0 - 1.4, roof(x0 - 1.4, z) - 0.1, z], [x1 + 1.4, roof(x1 + 1.4, z) - 0.1, z], 0.4, 0.5, { ...oak, solid: false });
-  r.ceiling({ ...oak, tint: 0x5c655c, cell: 12 });
+  r.ceiling({ ...oak, tint: 0x5c655c, cell: 12 }, { y: LID });
   // Ribs: a band of dressed stone, proud of the rest, from a corbel or a buttress up and over.
   for (const x of RIBS) {
     const w = 0.5,
@@ -291,8 +293,9 @@ function tall(m: Mason, r: ShapeKit) {
     trim = deco({ ...oak, tint: 0x9aa894 });
   for (const [x0, z0, x1, z1, y0, y1] of [[20.4, -11.4, 21.2, -9.2, 0, 25.4], [20.4, -5.8, 21.2, -3.6, 0, 25.1], [20.4, -9.2, 21.2, -5.8, 0, 21.2], [20.4, -9.2, 21.2, -5.8, 24.4, 25.4], [21.2, -4.4, 29.4, -3.6, 0, 25.1]]) m.box((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, front, z0 < -11 ? 'bn' : 'b');
   m.quad([19.6, 25, -2.6], [29.4, 25, -2.6], [29.4, 27.4, -11.4], [19.6, 27.4, -11.4], { tex: 'slates', tint: 0x9cb0ac, solid: 'glass', cell: 2 });
-  m.quad([19.6, 24.7, -11.4], [29.4, 24.7, -11.4], [29.4, 24.7, -2.6], [19.6, 24.7, -2.6], { tint: 0xf4b060, solid: 'wood', cell: 3, glow: 0.55 });
-  for (const x of [22.4, 24.6, 26.8]) m.box(x, 24.4, -7.9, 0.24, 0.3, 6.9, deco({ ...oak, tint: 0xc89868 }), 't');
+  m.quad([19.6, 24.7, -11.4], [29.4, 24.7, -11.4], [29.4, 24.7, -2.6], [19.6, 24.7, -2.6], { ...oak, cell: 4 });
+  m.quad([21.2, 24.6, -11.38], [29.38, 24.6, -11.38], [29.38, 24.6, -4.42], [21.2, 24.6, -4.42], { tint: 0xf4b060, solid: false, cell: 3, glow: 0.55 });
+  for (const x of [22.4, 24.6, 26.8]) m.box(x, 24.3, -7.9, 0.24, 0.3, 6.9, deco({ ...oak, tint: 0xc89868 }), 't');
   m.quad([19.6, 24.7, -2.6], [29.4, 24.7, -2.6], [29.4, 25, -2.6], [19.6, 25, -2.6], oak);
   m.quad([19.6, 24.7, -11.4], [19.6, 24.7, -2.6], [19.6, 25, -2.6], [19.6, 27.4, -11.4], oak);
   // Its corners, a string course to a storey, and its windows, down and down. Those under water are still lit.
