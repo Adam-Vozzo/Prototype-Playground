@@ -512,7 +512,7 @@ export class World {
       base = site.box.min.y,
       // The hall is half a kilometre across. A room that looks out into it needs air to match.
       [fogNear, fogFar] = site.far ? (palette.vista ?? [Math.max(16, palette.fogNear * 2), Math.max(330, palette.fogFar * 2.6)]) : [palette.fogNear, palette.fogFar];
-    return { ...palette, fogNear, fogFar, haze: hazeOf(palette, site.placed.region.id).getHex(), hazy: site.placed.plan.open ? 1 : 0, low: palette.low ? { ...palette.low, y: palette.low.y + base } : { y: base - 7, color: -1, thickness: 0.75, soften: 26 } };
+    return { ...palette, fogNear, fogFar, haze: hazeOf(palette, site.placed.region.id).getHex(), hazy: site.placed.plan.open ? 1 - (palette.blind ?? 0) : 0, low: palette.low ? { ...palette.low, y: palette.low.y + base } : { y: base - 7, color: -1, thickness: 0.75, soften: 26 } };
   }
   private turn(site: Site, now: boolean, seconds = 1.1) {
     this.easing = seconds;
@@ -653,6 +653,8 @@ export class World {
     }
     const { outside } = this;
     if (!outside) return;
+    // In the thick of it there is no country far off, once one is all the way in.
+    if ((this.mood.blind ?? 0) > 0.97) far = false;
     outside.group.visible = far;
     if (!far) return;
     const drawn = [...this.sites.values()].filter((s) => s.group.visible).map((s) => s.id),
@@ -747,6 +749,7 @@ function blend(a: Palette, b: Palette, k: number): Palette {
   out.haze = mix(a.haze ?? a.fog, b.haze ?? b.fog);
   out.hazy = n(a.hazy ?? 0, b.hazy ?? 0);
   out.relief = n(a.relief ?? 0, b.relief ?? 0);
+  out.blind = n(a.blind ?? 0, b.blind ?? 0);
   out.grade = n(a.grade ?? 1, b.grade ?? 1);
   out.sunDir = a.sunDir.map((x, i) => n(x, b.sunDir[i])) as Palette['sunDir'];
   const low = (p: Palette) => p.low ?? { y: -7, color: -1, thickness: 0, soften: 26 },

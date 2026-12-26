@@ -41,7 +41,7 @@ const lives: Lives = {
   },
 
   async nave(r) {
-    furnish(r);
+    furnish(r, 0.115);
     const { x, z0, z1, each, gaps, to } = HARP;
     harp(
       r,
@@ -61,7 +61,7 @@ const lives: Lives = {
       calls: [[-3, 0, -38], [-2.6, 6, -42.6], [-2.6, 34, -42.6]],
       names: ['Down to the floor', 'To the refectory', 'Up to the court'],
       build: () => {
-        r.m.box(0, -0.3, 0, 3.2, 0.3, 3.2, boards, '', { ...k.felt });
+        r.m.box(0, -0.3, 0, 3.2, 0.3, 3.2, boards, '', { ...k.felt, tint: 0x325aca, glow: 0.54 });
         for (const a of [-1, 1]) for (const b of [-1, 1]) r.m.bar([a * 1.5, -0.2, b * 1.5], [0, 5, 0], 0.03, { tint: k.hue.string, solid: false }, 4);
         r.m.box(0, 4.9, 0, 0.4, 0.4, 0.4, { tex: 'bellmetal', tint: k.hue.bell, solid: false });
         for (const s of [-1, 1]) r.m.box(0, 0.9, s * 1.55, 3.2, 0.1, 0.1, { ...k.wood, solid: false });
@@ -84,11 +84,15 @@ const lives: Lives = {
     once(r, '#provost', () => {
       for (const s of [-1, 1]) hungFloor(r, s * 9.4 - 0.2, 6.6, -9, { w: 3.4, d: 3.6, drop: 6, top: 19.2, path: swing(24, s > 0 ? 0.5 : 0), tint: NOTE[s > 0 ? 2 : 4] });
     });
-    await r.life({ walk: spots(r, 'walk'), haunts: spots(r, 'walk') });
+    // Begin on the walk, a quarter circuit apart. A random floor
+    // point can be on the roof, stranded above the cloister.
+    const walk = spots(r, 'walk');
+    const posts = [[-16.7, -10.7], [-4, -18.4], [16.6, 5.7], [4, 13.4]];
+    await r.life({ haunts: walk, dens: { verger: posts.map(([x, z]) => r.p(x, 0, z)) } });
   },
 
   async choir(r) {
-    furnish(r);
+    furnish(r, 0.086);
     const at = spots(r, 'floor').map((p) => own(r, p)),
       floors: Lift[] = at.map(([x, y, z], i) => hungFloor(r, x, y, z, { drop: 6.5, top: 26.8, tint: NOTE[i] }));
     // A note is a string and a string is a floor. The smallest bird has the note they all have in common.

@@ -164,6 +164,10 @@ const holes: Shapes['holes'] = (m, r) => {
   k.stack(m, 7.6, 0, 13, 3, 4.2, 3, { yaw: -0.1 });
   k.nook(m, r, 0, 0, 2, 'returns');
   k.nook(m, r, -6, 0, -14, 'clerk');
+  // Whoever comes off the road finds somebody down there with a lamp. He knows the way: to the corner behind the pier.
+  r.mark('waits', -4.4, 0, 3.2, 1.3);
+  r.mark('den', -20.6, 0, -11);
+  for (const [x, z] of [[-6, 3], [7, 7], [-1, -8], [10, -11], [-17, 4]]) r.mark('haunt', x, 0, z);
   m.lamp(1, 27, -6, WHITE, 27, 2.2);
   m.lamp(-17.6, 16.3, -5, WHITE, 12, 2);
   m.lamp(-11.7, 9, 9, 0xc5dcff, 10, 1.4);

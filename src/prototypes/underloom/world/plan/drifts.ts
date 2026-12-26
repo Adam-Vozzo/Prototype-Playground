@@ -39,6 +39,7 @@ const drifts: RegionPlan = {
     },
     thicket: {
       name: 'Teasel Thicket', role: 'test', open: true, mins: 4, secs: 16,
+      palette: 'driftsField',
       palettes: { '#carder': 'driftsStill' },
       idea: 'Burrs taller than you, and some of them roll. Everything snags: you, your scarf, whatever is chasing you.',
       items: [{ id: 'dr-patch-thicket', kind: 'patch', needs: 'running' }],
@@ -46,6 +47,7 @@ const drifts: RegionPlan = {
     },
     walk: {
       name: 'The Fleece Walk', role: 'way', open: true, mins: 5, secs: 26,
+      palette: 'driftsField',
       palettes: { '#carder': 'driftsStill' },
       idea: 'A wind that takes the thread out of your hands. You cross it in the shelter of the herd, at the speed of the herd, and hope nothing frightens the herd.',
       stands: { sixth: 'Out on the open ground, facing the wind: the sixth Fleece, which goes home when you ring your bell beside it.' },
@@ -54,6 +56,7 @@ const drifts: RegionPlan = {
     },
     ermineden: {
       name: 'White Den', role: 'fight', mins: 4, secs: 14,
+      palette: 'driftsDen',
       palettes: { '#carder': 'driftsStill' },
       idea: 'The lint moves. A Shuttlejaw gone white, that swims under the surface and comes up where you stop.',
       items: [{ id: 'dr-notion-bodkin', kind: 'notion', what: 'bodkin' }],
@@ -74,7 +77,7 @@ const drifts: RegionPlan = {
     },
     needleroom: {
       name: 'The Needle Room', role: 'story', mins: 4, secs: 12,
-      palette: 'driftsHearth',
+      palette: 'driftsCoats',
       idea: 'Coat hooks, a clock, forty coats. A pin in the pocket of the last one, and a cork board that turns out to be the way on.',
       items: [{ id: 'dr-pin-coat', kind: 'pin', how: 'In the pocket of the coat on the last hook by the door, which is still waiting for someone.' }],
     },
@@ -87,7 +90,8 @@ const drifts: RegionPlan = {
     },
     blowroom: {
       name: 'The Blow Room', role: 'boss', mins: 3, secs: 12,
-      palette: 'driftsWorks',
+      palette: 'driftsBlow',
+      palettes: { '#carder': 'driftsDone' },
       idea: 'Where the lint comes from. It is still being made, at a tremendous rate, out of the room\'s own walls.',
       events: [{ flag: '#carder', what: 'Boss: the Carder, a combing engine that thinks you are tangled. Pins through its gears stop one arm at a time. When it stops, the wind stops, all over the Drifts.', needs: 'tacking', mins: 9 }],
       items: [{ id: 'dr-patch-blow', kind: 'patch', needs: '#carder' }],

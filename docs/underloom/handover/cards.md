@@ -4,6 +4,14 @@
 The clockwork region: rooms run on punched cards one can read. Everything is in `src/prototypes/underloom/world/regions/cards/`: `pattern.ts` (the clock and the cards), `hall.ts` (building pieces), `cliffs.ts` (the stacks, skyline and rigging of the Canyon), `way.ts` `drum.ts` `works.ts` `end.ts` (shapes, by room), `machines.ts` (what moves), `moving.ts` (rings, items, the falling card, the card on the wall that is read and can be struck, seals), `index.ts` (live half of each room).
 Also: plan `world/plan/cards.ts`, sizes `world/plan/places.ts`, pieces `world/kits/cards.ts`, score `docs/underloom/score/cards.md` (**read it first**: phrases, pictures, six lines a room), walker's ways `tools/underloom/ways/cards.js`, machines' check `tools/underloom/checks/cards.js`, far view `world/vistas/stand.ts`.
 
+## After the critic's walk, first part, 26 December
+
+- **Reading**. The talk begins on stepping over the brass line, no longer on the stair. First over the hero's shoulder, then the face among its cards; the portrait beside the words is its own. The camera keeps out of the gown in the fight.
+- **Yard**. A stack as high as a house has gone over between the two doors (`fallen` in `cliffs.ts`), so the way from one to the other goes round it, through the middle, under the green cloth it was bound in (`binding`). Its sides are closed with clips, or one could hop into the slots. A Shuttlejaw has its head in the offcuts, a Shears stands on the knife: both staged for the first visit (`staged` in the plan; marks `jaw`, `heron`). Under the cloth, the leaning sheet and the sheet over the two stacks the Shears can't stoop: it needs about 5.4 m of air. Whoever only runs gets through unhurt with both behind them.
+- **Holes**. A Linkman waits on the dark floor (mark `waits`) and leads to the corner behind the pier (`den`). He is civil until one is in that corner or close enough to touch.
+- **Chute**. One great heap in the far corner and a small one (`heap` in `cliffs.ts`: goes into the floor along its edge, stays high where it has a wall). The dots lie on its height. Nothing near the cage and the door.
+- Deckles and Punches still have no body and are not to be seen. The Snips in the Chain and the Storm Door cut lines and steal, they don't bite the hero.
+
 ## The Reader and the way out, 26 December
 
 - **Last Card**. Look through ca-14 from the Index. The lamp picks out the turn in the runner and the brass stair nosings. From the other balcony the scissors stand against the card above Unpick.
@@ -16,7 +24,7 @@ Checked all six doors from both sides, walked the upper edges and corners, and c
 ## From the machinery to weather and silence, 26 December
 
 - **Holes and the Stair**. The projector is on a fork. Its barrel points at the mirror under the roof, above dark shelves. Keep haze thin here so the steps carry across the whole room. The upper landing of the Stair now has side rails and an open front for the swing.
-- **Yard**. Both doors look past the two spans to the sloping knife. The three stacks on its left take you to the tape. The curls off the bed are thin enough to walk through. The distant Yard in `stand.ts` has been remade.
+- **Yard**. Both doors look past the spans to the sloping knife. The three stacks on its left take you to the tape. The curls off the bed are thin enough to walk through.
 - **Chain**. The bronze teeth turn with the carriages. Load at the brass plate on the left of the dais. Jumping from the foot of the steps misses the link. The timer and the two blows after the Reader work as before.
 - **Storm Door**. Rain comes through the last bay. The loose shutter on the left shares the timer of the bang. Climb the binding behind the tall stack for the lint.
 - **Blanks**. Follow the sheets to the sleeping place or the hanging tape to the page. Each stack has one solid under its slipping edges. Keep the side of the top step clear for the last jump.

@@ -28,7 +28,16 @@ Through the porch and across the Nave to the Bell-Maker by the Choir. Rest on th
 | 15. West Window | Swing in front of the passing reed, close enough to touch it. | Silver glare | Blue on the last pane | One immense moving line beyond the thousands in the Nave. |
 | 16. Confessional | A grille between two dark seats catches a sliver of light on the other face. | Blackberry dark | Rose at the sliding latch | Step straight out of the glare into somebody's confidence. |
 
-At the West Window, look through ha-17 from inside the Gallery before shaping the reveal. A slab hides the upper half. Keep each door in the material of its room.
+The West Window now looks clear through ha-17 both ways. Keep the distant iron below its sill when changing the view.
+
+## From the cloister to the bed
+
+The Narthex has two ways on. The quieter branch joins the main way again at the Bell-Maker's.
+
+- Follow a moving lantern below the pointed arches in the Vergers' Walk. Wait in the pool of light under the nine cords. Two lines of amber pick out the stair.
+- In the Breath, watch the sleeves at the corners turn before stepping off the lime hem. They move with the air that lifts you.
+- From the Creel, look for the loose pink end in the Gallery of Stopped Bells. The wool comes out when the rule ends.
+- In Tuning, follow each red weight to its voice and look up at the four lights. The low quilt over the bed is the rest before the Penitents' Stair.
 
 ## The three pictures
 1. **Arrival: the Narthex door, from inside the porch.** From the wind of Mooring Head into felt. The boots hang at eye level and then dip out of sight. Follow the raspberry mats to the slippers. Across four bronze plates, two curtains are tied back on the light of the Nave.

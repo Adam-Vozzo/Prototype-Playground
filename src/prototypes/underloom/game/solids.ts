@@ -161,10 +161,50 @@ export function makeChunk(geometry: T.BufferGeometry, ready?: MeshBVH): Chunk | 
   return { geometry, bvh, surf: geometry.getAttribute('surf').array as Uint8Array, bounds };
 }
 
+/** An upright side that bodies can't pass, in the world's own space, except through its holes. */
+export interface Pane {
+  /** Which way it faces: along x or along z, and with which sign it pushes. */
+  axis: 0 | 2;
+  inward: 1 | -1;
+  at: number;
+  /** How far behind it somebody is still pushed back. Further out is none of its business. */
+  thick: number;
+  u: [number, number];
+  v: [number, number];
+  holes: [u0: number, u1: number, v0: number, v1: number][];
+}
+function held(p: Pane, pos: V3, r: number, h: number, best: Deepest) {
+  const off = ((p.axis === 0 ? pos.x : pos.z) - p.at) * p.inward;
+  if (off >= r || off < -p.thick) return;
+  const u = p.axis === 0 ? pos.z : pos.x,
+    v = pos.y + h / 2;
+  if (u < p.u[0] || u > p.u[1] || v < p.v[0] || v > p.v[1]) return;
+  let depth = r - off,
+    side = 0;
+  for (const [u0, u1, v0, v1] of p.holes) {
+    if (v < v0 || v > v1) continue;
+    if (u >= u0 && u <= u1) return;
+    // Just beside a doorway the short way out is back into it.
+    const miss = u < u0 ? u0 - u : u1 - u;
+    if (Math.abs(miss) < depth) {
+      depth = Math.abs(miss);
+      side = Math.sign(miss);
+    }
+  }
+  if (depth <= best.depth) return;
+  best.depth = depth;
+  best.surface = 0;
+  best.mover = null;
+  if (side) best.normal.set(p.axis === 0 ? 0 : side, 0, p.axis === 0 ? side : 0);
+  else best.normal.set(p.axis === 0 ? p.inward : 0, 0, p.axis === 0 ? 0 : p.inward);
+}
+
 export class Solids {
   /** While true, queries see only what doesn't walk about: for maps, which outlive the animal that stood there. */
   still = false;
   chunks: Chunk[] = [];
+  /** Stops bodies and nothing else: light, eyes, thread and the camera go through (world/hull.ts). */
+  panes: Pane[] = [];
   movers: Mover[] = [];
   bars = new Set<Bar>();
   zones: Zone[] = [];
@@ -190,6 +230,7 @@ export class Solids {
   clear() {
     for (const c of this.chunks) c.geometry.dispose();
     this.chunks = [];
+    this.panes = [];
     this.movers = [];
     this.bars.clear();
     this.zones = [];
@@ -243,6 +284,7 @@ export class Solids {
       b.set(pos.x, pos.y + Math.max(r, h - r), pos.z);
       reachBox.makeEmpty().expandByPoint(a).expandByPoint(b).expandByScalar(r);
       for (const c of this.chunks) if (c.bounds.intersectsBox(reachBox)) this.deepest(c.bvh, a, b, r, c.surf, best, null);
+      for (const p of this.panes) held(p, pos, r, h, best);
       hit = best.depth > 1e-4;
       for (const m of this.movers) {
         if (!m.solid || m === ignore || (this.still && walks(m))) continue;

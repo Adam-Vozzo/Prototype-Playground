@@ -541,8 +541,8 @@ export function wings(m: Mason, x: number, y: number, z: number, s: number, o: {
   });
 }
 /** A case stood up on the ground. Once she is awake it has split, there is light in it, and nobody. */
-export function cased(m: Mason, r: ShapeKit, x: number, y: number, z: number, h: number) {
-  if (!awake(r)) return k.grubCase(m, r, x, y, z, h, { lit: true });
+export function cased(m: Mason, r: ShapeKit, x: number, y: number, z: number, h: number, tint?: number) {
+  if (!awake(r)) return k.grubCase(m, r, x, y, z, h, { lit: true, tint });
   const q = chance(m, x, y, z, 251);
   k.grubCase(m, null, x, y, z, h * 0.55, {});
   k.grubCase(m, null, x + h * 0.42, y, z + h * 0.16, h * 0.42, { lie: true, yaw: q() * tau });
@@ -656,8 +656,8 @@ export function marking(m: Mason, r: ShapeKit, f: Face, text: string, x: number,
   });
 }
 /** Red thread, stitched up a face that looks along `yaw`: a ladder for anybody. */
-export function thread(m: Mason, x: number, y0: number, y1: number, z: number, yaw: number) {
-  k.stitches(m, [x, y0, z], [x, y1, z], yaw, { w: 1.1, every: 0.8, r: 0.09, tint: red, loose: 0.1 });
+export function thread(m: Mason, x: number, y0: number, y1: number, z: number, yaw: number, tint = red) {
+  k.stitches(m, [x, y0, z], [x, y1, z], yaw, { w: 1.1, every: 0.8, r: 0.09, tint, loose: 0.1 });
 }
 /** Something to hop on whose top is at (x,y,z): a mushroom on its stem from the ground under it. */
 export function cap(m: Mason, r: ShapeKit | null, x: number, y: number, z: number, w: number, foot: number, o: { lit?: number; tint?: number } = {}) {
@@ -665,9 +665,9 @@ export function cap(m: Mason, r: ShapeKit | null, x: number, y: number, z: numbe
   k.mushroom(m, r, x, foot, z, w, { h: Math.max(0.3, (y - foot - thick) / 0.84), flat: true, lean: 0, lit: o.lit ?? 0.8, tint: o.tint });
 }
 /** A pile of folded cloth whose top is at (x,y,z), standing on `foot`, its fold toward `yaw`. */
-export function pile(m: Mason, x: number, y: number, z: number, w: number, d: number, foot: number, o: { yaw?: number; tints?: readonly number[] } = {}) {
+export function pile(m: Mason, x: number, y: number, z: number, w: number, d: number, foot: number, o: { yaw?: number; tints?: readonly number[]; tex?: string } = {}) {
   const a = o.yaw ?? 0;
-  k.stack(m, x + (Math.sin(a) * d) / 2, foot, z + (Math.cos(a) * d) / 2, w, y - foot, d, { yaw: a, tints: o.tints ?? [0xc6d4ea, 0xb4cac8, 0xc4bad6, 0xdce4f0] });
+  k.stack(m, x + (Math.sin(a) * d) / 2, foot, z + (Math.cos(a) * d) / 2, w, y - foot, d, { yaw: a, tints: o.tints ?? [0xc6d4ea, 0xb4cac8, 0xc4bad6, 0xdce4f0], tex: o.tex });
 }
 /** Post lamp standing on the ground: warm for people, cold for whatever is not. */
 export const post = (m: Mason, r: ShapeKit, x: number, y: number, z: number, o: { cold?: boolean; h?: number; reach?: number; power?: number; yaw?: number } = {}) => k.lanternPost(m, r, x, y, z, { kind: 'post', reach: o.cold ? 11 : 15, power: o.cold ? 1.5 : 2.1, ...o });

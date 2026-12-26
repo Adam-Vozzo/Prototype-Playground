@@ -147,9 +147,11 @@ function meets(at: Float32Array, p: number, q: number, s: number, lo: P3, hi: P3
  * Whatever of the land and the works stands inside a room that one looks out of is put away while that room is drawn (it goes under the name `room!`, or `region!`), and what
  * belongs to another room is taken away altogether. Triangles from the `from`th number on, up to `to`. `doorways`: only what stands in a doorway.
  */
+/** How far the hill may lean into a room before anybody would notice. */
+const IN = 0.25;
 export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) => number, spans: [from: number, to: number][], doorways = false): Generator<void> {
   const R = new Rooms(atlas),
-    rooms = R.all.filter((c) => c.sees && !doorways).map((c) => ({ lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id, false), of(c.id + '+', false)], id: c.id, door: false })),
+    rooms = R.all.filter(() => !doorways).map((c) => ({ sees: c.sees, open: c.open, lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id, false), of(c.id + '+', false)], id: c.id, door: false })),
     { data: at } = b.pos,
     { data: misc } = b.misc,
     { data: index } = b.index,
@@ -162,7 +164,7 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
       for (const [p, q, k, l] of R.doors(c, side, 0)) {
         const ew = side === 'e' || side === 'w',
           at = side === 's' ? c.hi[2] : side === 'n' ? c.lo[2] : side === 'e' ? c.hi[0] : c.lo[0];
-        rooms.push({ lo: ew ? [at - 0.9, k + 0.5, p] : [p, k + 0.5, at - 0.9], hi: ew ? [at + 0.9, l, q] : [q, l, at + 0.9], own: [], id: c.id, door: true });
+        rooms.push({ sees: true, open: false, lo: ew ? [at - 0.9, k + 0.5, p] : [p, k + 0.5, at - 0.9], hi: ew ? [at + 0.9, l, q] : [q, l, at + 0.9], own: [], id: c.id, door: true });
       }
   const part = new Uint8Array(b.index.n / 3);
   for (const [from, to] of b.things) part.fill(1, from / 3, to / 3);
@@ -177,11 +179,17 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
         y1 = Math.max(at[p + 1], at[q + 1], at[s + 1]),
         z0 = Math.min(at[p + 2], at[q + 2], at[s + 2]),
         z1 = Math.max(at[p + 2], at[q + 2], at[s + 2]);
-      // The hill is made to lie round the rooms (mound.ts). Cut again here it would have gaps along them.
-      if (mine === hill) continue;
+      // The hill is made to lie round the rooms (mound.ts). Cut again here it would have gaps along them. Where it cuts the corner of
+      // an open one it is put away whole, and only for whoever is in there (the shader keeps it out of the others).
+      if (mine === hill) {
+        const r = doorways ? undefined : rooms.find(({ lo, hi, open }) => open && x1 > lo[0] + IN && x0 < hi[0] - IN && y1 > lo[1] + IN && y0 < hi[1] && z1 > lo[2] + IN && z0 < hi[2] - IN && meets(at, p, q, s, [lo[0] + IN, lo[1] + IN, lo[2] + IN], [hi[0] - IN, hi[1], hi[2] - IN]));
+        if (r) b.apart(i, of(r.id + '?!'));
+        continue;
+      }
       let met = '';
-      for (const { lo, hi, own, id, door } of rooms) {
-        if (door && mine) continue;
+      for (const { lo, hi, own, id, door, sees } of rooms) {
+        // From a room without a view of its own one still sees through the next. No other room's roof may stand in it.
+        if (sees ? door && mine : !mine) continue;
         if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] - 0.4 || y0 > hi[1] || z1 < lo[2] || z0 > hi[2] || (mine && own.includes(mine))) continue;
         // The roof of a room below, which is this one's floor, goes too. A beam under it stays.
         if (!meets(at, p, q, s, mine ? [lo[0], lo[1] - 0.4, lo[2]] : lo, hi)) continue;
@@ -462,6 +470,27 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       windows(b, R, x, { w: 3.6, h: 7.4, every: 8, storey: 12, from: 2.6, lit: 0.22, tint: 0xffb45c, dark: 0x3c3a52 });
       staves(b, R, x, { tex: 'brick', tint: 0xa07a68, uv: 5 }, 8);
       lid(b, R, x, { tex: 'lint', tint: 0xffffff, uv: 9 }, wall, 0.42);
+      // Snow along the slope of each gable, and the attic's three windows in it, or it is one great dark triangle.
+      const [X, Z] = [x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]],
+        rise = Math.min(R.free(x, 't') - 0.5, Math.min(X, Z) * 0.42);
+      if (rise >= 1.5) {
+        const a = X > Z ? 0 : 2,
+          u = 2 - a,
+          c = (x.lo[u] + x.hi[u]) / 2,
+          half = (x.hi[u] - x.lo[u]) / 2,
+          y = x.hi[1];
+        b.room = 0;
+        for (const s of [-1, 1]) {
+          const at = s < 0 ? x.lo[a] : x.hi[a],
+            p = (q: number, h: number, off: number): P3 => (a === 2 ? [q, h, at + s * off] : [at + s * off, h, q]);
+          for (const e of [-1, 1]) b.beam(p(c + e * (half + 0.6), y - 0.1, 0.55), p(c, y + rise + 0.25, 0.55), 1.1, 1, { tex: 'lint', tint: 0xffffff, uv: 9 });
+          for (const i of [-1, 0, 1]) {
+            const [w, h, off] = [half * 0.13, rise * (i ? 0.3 : 0.44), p(c + i * half * 0.3, y + rise * 0.14, 0)];
+            b.pane(...off, a === 2 ? (s < 0 ? Math.PI : 0) : (s * Math.PI) / 2, w, h, i ? { tex: 'plain', tint: 0x3c3a52 } : { tex: 'plain', tint: 0xffb45c, glow: 0.8 } as Mat);
+          }
+        }
+        b.room = of(x.id);
+      }
     } else if (region === 'dye') {
       windows(b, R, x, { w: 2.8, h: 5, every: 7, storey: 10, from: 3, lit: 0.45, tint: 0xff8a4a, dark: 0xb8b9a8 });
       lid(b, R, x, top, wall, 0.32);

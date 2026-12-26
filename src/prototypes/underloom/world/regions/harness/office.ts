@@ -24,9 +24,9 @@ export const deco = (c: Coat): Coat => ({ cell: 99, ...c, solid: false });
 export const after = (r: Kit) => r.flag('#provost');
 
 export const plaster: Coat = { ...k.wall, cell: 3 };
-export const boards: Coat = { tex: 'limewood', tint: 0xd9c5a2, solid: 'wood', cell: 3 };
+export const boards: Coat = { tex: 'washedoak', tint: 0xd9c5a2, solid: 'wood', cell: 3 };
 export const timber: Coat = { ...k.wood, foot: 0, cell: 6 };
-export const under: Coat = { tex: 'limewood', tint: 0xb39b78, solid: 'wood', cell: 4 };
+export const under: Coat = { tex: 'washedoak', tint: 0xb39b78, solid: 'wood', cell: 4 };
 /** Floor plates cast like bells. Nobody crosses them in boots without the whole office knowing. */
 export const plate: Coat = { tex: 'bellmetal', tint: 0xcdb98c, solid: 'metal', cell: 2.5 };
 export const marble: Coat = { ...k.floor, cell: 2 };
