@@ -19,6 +19,8 @@ export const air = {
   uSunGlow: { value: new T.Color(0xdcebc4) },
   uSunDir: { value: new T.Vector3(0.4, 0.8, 0.3) },
   uFogRange: { value: new T.Vector2(8, 80) },
+  /** What distance turns things into out of doors, and how much of that there is here (0 in a shut room: plain fog). */
+  uHaze: { value: new T.Vector4(0.4, 0.42, 0.45, 0) },
   /** Thick air in drops: height it starts, thickness, metres to full strength. */
   uLow: { value: new T.Vector3(-1e4, 0, 1) },
   uLowTone: { value: new T.Color(0x000000) },
@@ -78,6 +80,9 @@ export function setAir(p: Palette) {
   air.uDust.value.set(0, 0, 0);
   tintAir(p);
 }
+/** The haze of a place: cooler and deeper than its fog, so that hills and houses stand against the sky in it. */
+const HAZES: Record<string, number> = { selvage: 0xa38c94, thrums: 0x86a49b, drifts: 0xa6a0c2, creel: 0x9490ae, dye: 0x98707f, moth: 0x86a6ae, harness: 0xb09080, treadles: 0x55868a, crown: 0x7c93b0, roll: 0xab8a80, reed: 0x8896ac, cards: 0xa4988e };
+export const hazeOf = (p: Palette, region = '') => new T.Color(p.haze ?? HAZES[region] ?? p.fog).lerp(new T.Color(0x6f86a4), p.haze === undefined && !HAZES[region] ? 0.5 : 0);
 /** Its colours and depths alone: walking from one room into another. */
 export function tintAir(p: Palette) {
   air.uFog.value.setHex(p.fog);
@@ -91,6 +96,8 @@ export function tintAir(p: Palette) {
   air.uLow.value.set(l.y, l.thickness, l.soften);
   if (l.color < 0) air.uLowTone.value.copy(air.uFog.value).lerp(air.uFogHigh.value, 0.55).multiplyScalar(0.72);
   else air.uLowTone.value.setHex(l.color);
+  const h = hazeOf(p);
+  air.uHaze.value.set(h.r, h.g, h.b, p.hazy ?? 0);
   const open = 1 - Math.min(1, Math.max(0, (130 - p.fogFar) / 90));
   air.uGold.value = open;
   // Between the brightest shade and half the sun.
@@ -187,6 +194,7 @@ export const skyPars = /* glsl */ `
 /** Fog, Lens and Beat for any fragment shader: spread `air` into the uniforms, set `vWorld` in the vertex shader, end with `c = airy(c)`. */
 export const fogPars = /* glsl */ `
   uniform vec2 uFogRange;
+  uniform vec4 uHaze;
   ${skyPars}
   varying vec3 vWorld;
   vec3 airy(vec3 c){
@@ -200,6 +208,15 @@ export const fogPars = /* glsl */ `
     r /= 1. + .5 * uGold * smoothstep(.72, .97, dot(v, uSunDir) / max(.2, length(uSunDir.xz)));
     float f = 1. - exp(-pow(max(0., r - uFogRange.x) / (uFogRange.y - uFogRange.x) * 1.7, 1.25));
     vec3 far = skyTone(v);
+    if(uHaze.w > 0.){
+      // Out of doors what is far off goes flat first, in one colour that isn't the sky's, and only much further off is it lost in the sky. It lies thicker the lower one looks.
+      float deep = smoothstep(10., -130., mix(vWorld.y, cameraPosition.y, .35)), s = max(0., dot(v, uSunDir));
+      float g = 1. - exp(-pow(max(0., d - 9.) * mix(1., 1.7, deep) / 92., 1.3));
+      vec3 flat_ = uHaze.rgb * mix(1., 1.22, deep) + uSunGlow * s * s * s * .1;
+      flat_ = mix(flat_, far, smoothstep(170., 1500., d) * .85);
+      f = mix(f, g * .95, uHaze.w);
+      far = mix(far, flat_, uHaze.w);
+    }
     // Shadows go first: distance lifts the darks before it touches the lights.
     float l = dot(c, vec3(.3, .59, .11)), g = dot(far, vec3(.3, .59, .11));
     c = mix(c, far, min(1., f * mix(1.22, 1., smoothstep(0., g, l))));

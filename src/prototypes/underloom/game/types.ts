@@ -421,6 +421,10 @@ export interface Palette {
   skyLow: number;
   /** Painted cloud tint. */
   cloud: number;
+  /** What distance turns everything into out of doors: one flat colour, and another than the sky's, or what is far off has no outline. Left out: made from `fog`. */
+  haze?: number;
+  /** 0 the plain fog of a room .. 1 that haze. The world sets it (world/stream.ts): 1 in rooms without walls. */
+  hazy?: number;
   /** Flat silhouettes on the horizon, slightly lighter or darker than the fog. */
   far: number;
   sun: number;

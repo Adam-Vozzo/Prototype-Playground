@@ -51,8 +51,17 @@ const gone = /* glsl */ `
   // Drawn for real: put aside.
   #define REAL(id) (texelFetch(uReal, ivec2(int(id + .5), 0), 0).r > .5)
 `;
+/** Rooms with walls that can be in the picture at once. */
+export const SHUT = 6;
 const wet = /* glsl */ `
   uniform float uWater;
+  uniform vec3 uShutLow[${SHUT}], uShutHigh[${SHUT}];
+  uniform int uShut;
+  // A room with walls is made of its own things. Anything of the outside in there (a Post it is built round, say) would stand in the same place as the room's own, and come and go with the doorways in the picture.
+  bool indoors(){
+    for(int i = 0; i < uShut; i++) if(all(greaterThan(vWorld, uShutLow[i])) && all(lessThan(vWorld, uShutHigh[i]))) return true;
+    return false;
+  }
   bool drowned(){ return vWorld.y < uWater && cameraPosition.y > uWater; }
 `;
 
@@ -66,11 +75,15 @@ export const crossings = new Map(
 export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
   const uniforms = {
     ...air,
+    uHaze: { value: new T.Vector4(0.4, 0.42, 0.45, 1) },
     uSheets: { value: map },
     uReal: { value: real },
     uWater: { value: LAKE },
     uRooms: { value: [...crossings.values()] },
     uCount: { value: 0 },
+    uShutLow: { value: Array.from({ length: SHUT }, () => new T.Vector3()) },
+    uShutHigh: { value: Array.from({ length: SHUT }, () => new T.Vector3()) },
+    uShut: { value: 0 },
     /** The gorge fills up with haze slowly: the lake is a long way down. */
     uLow: { value: new T.Vector3(-70, 0.3, 120) },
     uSun: { value: new T.Color() },
@@ -108,7 +121,7 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
       ${fogPars}
       ${wet}
       void main(){
-        if(drowned()) discard;
+        if(drowned() || indoors()) discard;
         vec4 t = texture(uSheets, vec3(vUv, vSheet));
         if(vSheet > ${(CUT - 0.5).toFixed(1)}){
           vec2 px = vUv * ${EDGE}.;
@@ -118,6 +131,8 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
           else if(lod < .05){ if(t.a < .5) discard; }
           else t.rgb = mix(vec3(.055, .042, .03), t.rgb, smoothstep(.2, .6, t.a));
         }
+        // Far off a wall is one colour. Every brick of it at a hundred metres is what makes a model of a place.
+        t.rgb = mix(t.rgb, textureLod(uSheets, vec3(vUv, vSheet), 6.).rgb, smoothstep(22., 95., distance(vWorld, cameraPosition)) * .9);
         vec2 where = vec2(vWorld.x + vWorld.z * .8, vWorld.y * .8 + vWorld.x * .3 - vWorld.z * .4);
         float worn = airNoise(where * .13) * .6 + airNoise(where * .41 + 7.) * .4;
         vec3 own = t.rgb * vTint;
@@ -158,12 +173,15 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
       ${fogPars}
       ${wet}
       void main(){
-        if(drowned()) discard;
+        if(drowned() || indoors()) discard;
         float r = dot(vAt, vAt);
         if(r > 1.) discard;
         float d = distance(vWorld, cameraPosition), f = exp(-d / (uFogRange.y * 1.1));
+        // A lamp one could touch has no ball of light round it, and of those far off only some come through.
+        float some = .25 + .75 * exp(-d / 70.);
+        f *= some * smoothstep(3., 14., d);
         float k = (1. - r) * (1. - r) * .55 + smoothstep(.07, .02, r) * .9;
-        vec3 c = vTint * k * vLit * (.25 + .75 * f);
+        vec3 c = vTint * k * vLit * f;
         gl_FragColor = vec4(c * (1. - .9 * uLens) * (1. - .7 * uBeat), 1.);
         #include <colorspace_fragment>
       }`,
@@ -191,7 +209,7 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
       ${fogPars}
       ${wet}
       void main(){
-        if(drowned()) discard;
+        if(drowned() || indoors()) discard;
         // Threads as lines while they can be told apart, then as the haze they add up to.
         float s = vWay.x / vWay.z, w = max(fwidth(s), 1e-4), r = vWay.w / vWay.z, id = floor(s), blur = smoothstep(.25, .8, w);
         float sharp = smoothstep(r * .5 + w * .5, r * .5 - w * .5, abs(fract(s) - .5)) * min(1., r / w + .35);
@@ -201,7 +219,9 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
         // Lit from whichever side one is on, and brightest against the sun.
         float into = max(0., dot(normalize(vWorld - cameraPosition), uSunAt));
         vec3 lit = uAmbient * .9 + uSun * (.55 + .7 * into * into * into);
-        gl_FragColor = vec4(airy(vTint * lit * (.72 + .5 * tone)), clamp(line * vSolid, 0., 1.));
+        // Close by, one thread as thick as an arm that comes from nowhere is a stripe on the picture.
+        float d = distance(vWorld, cameraPosition), hush = smoothstep(14., 60., d) * mix(1., .55, smoothstep(60., 260., d));
+        gl_FragColor = vec4(airy(vTint * lit * (.72 + .5 * tone) * .8), clamp(line * vSolid * hush, 0., 1.));
         #include <colorspace_fragment>
       }`,
   });

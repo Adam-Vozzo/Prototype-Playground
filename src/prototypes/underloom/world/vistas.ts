@@ -4,12 +4,13 @@
  */
 import * as T from 'three';
 import type { Game, Palette } from '../game/types';
+import { hazeOf } from '../look/air';
 import type { Atlas } from './atlas';
 import type { Outside } from './types';
 import { Brush } from './vistas/brush';
 import { land } from './vistas/ground';
 import { loom } from './vistas/loom';
-import { crossings, inks, meshes, roomList, sheetsOf } from './vistas/paint';
+import { crossings, inks, SHUT, meshes, roomList, sheetsOf } from './vistas/paint';
 import { regions, tidy } from './vistas/regions';
 import { town } from './vistas/town';
 
@@ -52,8 +53,9 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, r
     group,
     real(rooms, here) {
       seen.fill(0);
-      const { uRooms, uCount } = ink.uniforms;
+      const { uRooms, uCount, uShutLow, uShutHigh, uShut } = ink.uniforms;
       uCount.value = 0;
+      uShut.value = 0;
       for (const id of rooms) {
         const n = ids.get(id),
           room = atlas.rooms.get(id);
@@ -62,6 +64,12 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, r
         if (id === here) seen[ids.get(id + '+') ?? 0] = 255;
         seen[ids.get(id + '!') ?? 0] = 255;
         // Through an open arch the next room has its own water too, even when the pumps have drained it.
+        if (room && !room.plan.open && uShut.value < SHUT) {
+          const { at, size } = room.plan,
+            i = uShut.value++;
+          uShutLow.value[i].set(at![0] - size![0] / 2 + 0.04, at![1] + 0.04, at![2] - size![2] / 2 + 0.04);
+          uShutHigh.value[i].set(at![0] + size![0] / 2 - 0.04, at![1] + size![1] - 0.04, at![2] + size![2] / 2 - 0.04);
+        }
         const box = crossings.get(id);
         if (box) uRooms.value[uCount.value++] = box;
       }
@@ -70,7 +78,10 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, r
       list.needsUpdate = true;
     },
     update(_dt, _camera, mood: Palette) {
-      const { uSun, uAmbient, uGround } = ink.uniforms;
+      const { uSun, uAmbient, uGround, uHaze } = ink.uniforms,
+        h = hazeOf(mood);
+      // Out there it is out of doors, whatever one looks out of.
+      uHaze.value.set(h.r, h.g, h.b, 1);
       uSun.value.setHex(mood.sun).multiplyScalar(mood.sunPower);
       uAmbient.value.setHex(mood.ambient);
       uGround.value.setHex(mood.ground);
