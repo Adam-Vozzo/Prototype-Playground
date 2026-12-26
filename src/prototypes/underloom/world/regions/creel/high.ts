@@ -7,6 +7,7 @@ import { bleached, cracks, day, doorways, drift, DYES, ground, racked, gapped, r
 import { hank, lit, litter, skeins, streamer, stub, trolley, worn } from './dress';
 import { laced } from '../../../player/holds';
 import { LANES, SPINDLES, STAIR, WEB, WHEEL } from './sites';
+import { hem } from './hem';
 
 const W = Math.PI / 2,
   rail = { style: 'wood', tint: 0x9a7e58 } as const,
@@ -453,7 +454,7 @@ const shapes: Shapes = {
 
   washing(m, r) {
     bleached(m, 0.5);
-    doorways(m, r);
+    doorways(m, r, { skip: ['cr-9'] });
     r.floor(ground);
     // A drying floor: no roof to speak of, and the south side off from the height of a man on a ladder.
     for (const s of ['n', 'e', 'w'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
@@ -461,7 +462,10 @@ const shapes: Shapes = {
     r.outlook();
     r.daylight();
     rafters(m, r, { ...darker(walling), cell: 6 }, 7);
-    uprights(m, r);
+    // Carry the post over the last turn on the tie. Its old foot was in the bend of the walk.
+    uprights(m, r, { skip: (x, z) => x === -4 && z === 0 });
+    m.box(-4, 10, 0, 0.8, r.h - 10, 0.8, post, 'tb');
+    tie(m, [-16, 9.5, 0], [8, 9.5, 0], 0.72);
     for (const z of lines(r, 2)) tie(m, [-31.4, 22, z], [31.4, 22, z], 0.6);
     for (const x of lines(r, 0)) tie(m, [x, 10, -15.4], [x, 10, 15.4], 0.5);
     // The lines: from one end of the room to the other, at three heights. `live` hangs the sleepers on them.
@@ -509,14 +513,16 @@ const shapes: Shapes = {
     r.mark('sleeper', 2, 7.24, -2);
     spot(r, 'cr-pin-wash', -2, 7.2, 1.4);
     // Whoever pegged it stood on something, and has left it there.
-    bobbin(m, -6.2, 0, -3.2, 1.7, { tint: RED, wide: 0.55 });
-    bobbin(m, -4.7, 0, -4.9, 3.4, { tint: kept(-4.7, 3, -4.9), wide: 0.36 });
-    bobbin(m, -2.4, 0, -2.6, 5.1, { tint: kept(-2.4, 4, -2.6), wide: 0.3 });
+    bobbin(m, -6.2, 0, -4.3, 1.7, { tint: RED, wide: 0.55 });
+    bobbin(m, -4.7, 0, -6, 3.4, { tint: kept(-4.7, 3, -4.9), wide: 0.36 });
+    // Nearly unwound. The rim still gives a foothold for the pin, the waist leaves the camera room to turn.
+    bobbin(m, -2.4, 0, -3.2, 5.1, { tint: kept(-2.4, 4, -2.6), wide: 0.28, full: 0.08 });
     ledge(m, 26, 0, -11, 7, 2.2, 6, { ...wood, cell: 3 }, { top: boards });
     nook(m, r, -26, 0, -10, 'baskets', { s: 5 });
     bobbin(m, 27, 2.2, -11.6, 2, { tint: threads[0] });
     lampOn(m, r, 31.3, 4.4, 5, -W, { reach: 12, power: 1.4 });
-    lampOn(m, r, -9.7, 5.2, 15.3, Math.PI, { reach: 13, power: 1.3 });
+    hem(m, r.doors['cr-9']);
+    lampOn(m, r, -17.4, 4.2, 15.3, Math.PI, { reach: 13, power: 1.3 });
     lampHung(m, r, 14, 31.4, 0, 9, { reach: 20, power: 1, size: 1.3 });
     lampHung(m, r, -18, 31.4, 0, 9, { reach: 20, power: 1, size: 1.3 });
     slats(m, r, -31.1, 6, 0, 18, 18, { yaw: W, reach: 22, power: 1.2, gap: 0.3 });
@@ -526,7 +532,7 @@ const shapes: Shapes = {
     // The long tie of the west racks comes through at head height. It has been a clothes rail since the first wet day.
     skeins(m, [7, 3, -14], [7, 3, 14], 13, { long: 1.6, rod: false });
     // Round the end of every lane, never under: that is how one wakes nobody.
-    worn(m, [[31.4, 9.3], [25, 7], [21, -0.6], [15.6, 1], [11.6, 6.4], [4, 6.6], [-2, -1.4], [-9.7, 2.6], [-9.7, 14.4]]);
+    worn(m, [[31.4, 9.3], [25, 7], [21, -0.6], [15.6, 1], [11.6, 6.4], [4, 6.6], [-2, -0.6], [-5, -0.4], [-6.7, 7]]);
     for (const [x, z, w] of [[26.6, -2, 4.4], [15.4, -7, 5], [4.4, -7.4, 6], [-9.4, -6, 5], [-19.4, 0, 3.6]]) day(m, r, x, 0, z, w, { from: 34 });
     drift(m, [31, -15.2], [-31, -15.2], 0.4);
   },

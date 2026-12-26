@@ -7,6 +7,7 @@ import { bobbin, hue, nook, pulley, RED, shelf, threads, turnedWood, wood } from
 import { bleached, cracks, day, doorways, drift, DYES, ground, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, runner, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { awning, ends, form, lit, litter, scissors, skeins, slung, streamer, stub, trolley, worn } from './dress';
 import { CAGE, LANDINGS } from './sites';
+import { hem } from './hem';
 
 const W = Math.PI / 2,
   rail = { style: 'wood', tint: 0x9a7e58 } as const;
@@ -63,19 +64,20 @@ function town(m: Mason, x: number, y: number, z: number, yaw: number) {
 const shapes: Shapes = {
   threadbridge(m, r) {
     bleached(m, 0.4);
-    doorways(m, r);
+    doorways(m, r, { skip: ['cr-9'] });
     // The west face of the scaffold, seen from outside for once. Only its north wall and the Perch's are ours; the rest is the hall.
     r.wall('n', { ...walling, cell: 5 }, { reveal: boards });
     r.wall('e', { ...walling, cell: 5 }, { to: 36, reveal: boards });
-    for (const x of [-28, -16, -4, 8, 20, 32]) m.box(x, 0, -11.1, 0.8, 48, 0.7, post, 'ntb');
+    for (const x of [-28, -16, -4, 8, 20, 32]) m.box(x, 0, -11.1, 0.8, x === 8 || x === 20 ? 41.7 : 48, 0.7, post, 'ntb');
     for (const y of [4, 16, 28, 40]) m.box(0, y - 0.56, -11.1, 71, 0.5, 0.5, { ...post, cell: 8 }, 'n');
     // Where one comes out: a balcony on two long struts.
-    deck(m, 9, -11.4, 20.64, 7.4, 42, { open: 'n' });
+    deck(m, 9, -11.4, 21.8, 7.4, 42, { open: 'n' });
+    deck(m, 6.8, -11.4, 9, -8.4, 42, { open: 'ne' });
+    beam(m, [7.25, 41.4, -8.8], [8, 38.6, -11.1], 0.28, 0.38, post);
     for (const x of [10.2, 19.2]) {
       beam(m, [x, 41.6, 6.4], [x, 26, -11], 0.5, 0.6, { ...post, cell: 6 });
       beam(m, [x, 41.6, -2], [x, 33.4, -11], 0.4, 0.5, { ...post, cell: 6 });
     }
-    railing(m, [[20.2, 42, -11], [20.2, 42, 7.2], [9.6, 42, 7.2]], rail);
     // The tower on the loom's own rail, and the two floors the threads go round.
     for (const [x, h] of [[-27.4, 26.7], [-21.2, 26.7], [-33, 21.4]] as const)
       for (const z of [-9, 7]) {
@@ -102,7 +104,7 @@ const shapes: Shapes = {
     for (const x of [-20, -8, 4, 15]) beam(m, [x, 6.4 - (x + 20) * 0.03, 9], [x, 0.6, -11], 0.3, 0.4, { ...post, cell: 6 });
     tube(m, [[-19.8, 26, -9.6], [-19.8, 8, -9.6]], 0.07, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 5, hold: 'pole' });
     m.box(-20.3, 25.7, -9.6, 1.2, 0.3, 0.4, post);
-    lampOn(m, r, 14.3, 45.4, -11.3, 0, { reach: 14, power: 1.2 });
+    lampOn(m, r, 6.6, 45.4, -11.3, 0, { reach: 14, power: 1.2 });
     lampOn(m, r, 35.3, 7.6, -1.4, -W, { reach: 13, power: 1.3 });
     lampOn(m, r, -24, 25, -10.7, 0, { reach: 13, power: 1.2 });
     r.mark('flypath', -30, 33, 0);
@@ -111,7 +113,7 @@ const shapes: Shapes = {
     racked(m, r, 'n', -35, 35, 0, 40);
     skeins(m, [31, 45, -9.4], [31, 45, -3], 4, { long: 2.6, rod: false });
     // The way goes over the edge, and so does the cloth: it was one length, and nobody wanted to be the one to cut it.
-    runner(m, [[14, -7.6], [9.1, 0]], 1.5, 0x7e66b4, 42);
+    hem(m, r.doors['cr-9']);
     streamer(m, [[9, 42.06, 0], [8.7, 41, 0], [8.5, 39.4, 0.1], [8.3, 37.8, -0.1], [8.4, 36, 0.1]], 1.3, 0x4a3c74, [0, 0, 1], 2, 0.2);
     day(m, r, 16.2, 42, 2.2, 5, { seen: false });
     trolley(m, 18.4, 42, -7.4, 0.5, { load: [DYES[1], DYES[4], DYES[3]] });
@@ -160,7 +162,6 @@ const shapes: Shapes = {
     along(2, 7, 0.17, deco({ tex: 'iron', tint: 0x9a8078 }), true);
     for (const z of [2.12, 6.86]) for (const s of [-1, 1]) beam(m, [hx + s * 1.5, 42, z], [hx, hy + 0.2, z], 0.26, 0.32, dark);
     for (const z of [3, 4.5, 6]) beam(m, [hx - 0.5, hy + 1.05, z], [8.1, 42.08, z], 0.06, 0.06, deco({ tex: 'twist', uv: 0.5, tint: threads[2] }));
-    ends(m, 11.6, 42.8, -11.05, 0, 3.4, 2);
     // The tower's west end is somebody's evening: a sheet against the sun, a rail to lean on, a lamp, and the whole valley to look at.
     for (const z of [-7.6, 6.6]) {
       m.box(-33.4, 22, z, 0.26, 4.5, 0.26, dark, 'b');

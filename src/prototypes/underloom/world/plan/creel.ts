@@ -120,7 +120,7 @@ const creel: RegionPlan = {
     { id: 'cr-6', a: 'spindles', b: 'highracks', kind: 'arch' },
     { id: 'cr-7', a: 'highracks', b: 'windgap', kind: 'arch' },
     { id: 'cr-8', a: 'highracks', b: 'washing', kind: 'shutter' },
-    { id: 'cr-9', a: 'washing', b: 'threadbridge', kind: 'arch' },
+    { id: 'cr-9', a: 'washing', b: 'threadbridge', kind: 'arch', wide: 14, high: 5.5 },
     { id: 'cr-10', a: 'threadbridge', b: 'dowager', kind: 'shutter' },
     { id: 'cr-11', a: 'dowager', b: 'run', kind: 'seal', needs: '#dowager', looks: 'She is hanging in front of it.' },
     { id: 'cr-12', a: 'run', b: 'hoist', kind: 'arch', needs: 'catch', back: '' },
