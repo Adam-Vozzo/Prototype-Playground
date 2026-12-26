@@ -39,18 +39,18 @@ const palettes: Record<string, Palette> = {
     grade: 0.35,
     faded: 0.03,
   },
-  /** Up the heddle, out of the town's smoke: a high clear afternoon, blue overhead and cream along the hills, with one small cloud that belongs to the place. */
+  /** Up the heddle, out of the town's smoke: a high clear afternoon, everything far off gone to blue, and cream clouds, one of which is small and belongs to the place. */
   selvageHigh: {
     ...shared.selvage,
-    fog: 0xf8dab8,
+    fog: 0xaed2f4,
     fogNear: 40,
     fogFar: 330,
-    haze: 0x9cc6ec,
-    low: { y: -7, color: 0xa8c0d8, thickness: 0.5, soften: 40 },
+    haze: 0x7fb2ea,
+    low: { y: -7, color: 0x86b0e0, thickness: 0.5, soften: 40 },
     vista: [30, 620],
     clear: 0.45,
     relief: 0.8,
-    skyTop: 0x5c9cd0,
+    skyTop: 0x4c94dc,
     skyLow: 0xffd6a0,
     far: 0xb8ccd4,
     cloud: 0xfffaf0,
@@ -59,7 +59,7 @@ const palettes: Record<string, Palette> = {
     ambient: 0xe6e4f0,
     ground: 0xe6ccb0,
     shadow: 0x2c3450,
-    grade: 0.14,
+    grade: 0.85,
     faded: 0.02,
   },
   /** The side the sun has left. Up there it is evening; here the light comes from below, off the green of the Thrums, pale and cool, and everything that hangs stands out against it. */

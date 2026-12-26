@@ -109,8 +109,8 @@ function walk(m: Mason, a: P, b: P, w: number, c: Coat = boards) {
 
 /** Rose, straw, green and blue, running into each other all the way round. */
 const PEARL = Array.from({ length: 28 }, (_, i) => {
-  const c = (k: number) => Math.round(212 + 20 * Math.sin((i / 28) * Math.PI * 4 + k));
-  return (c(0) << 16) | (c(4.6) << 8) | c(2.4);
+  const c = (base: number, k: number) => Math.round(base + 20 * Math.sin((i / 28) * Math.PI * 4 + k));
+  return (c(216, 0) << 16) | (c(200, 4.6) << 8) | c(226, 2.4);
 });
 /** What the five are made of, from below. */
 const FARE: Button[] = [
