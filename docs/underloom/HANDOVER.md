@@ -16,42 +16,36 @@ You are taking over a game that is half made. It was built from 24 to 26 Decembe
 
 Play it before you plan anything: `npm install`, `npm run dev`, `#/underloom`. **One person has played it so far, for half an hour: [handover/playtest.md](handover/playtest.md).** Whatever you feel in the first ten minutes is worth more than anything on these pages.
 
-## Where it stands
+## Where it stands (27 December)
 
-A room goes through three states: it stands, it dances, it sings (bar.md). **All 156 rooms stand. None has been signed off as finished.**
+A room goes through three states: it stands, it dances, it sings (bar.md). **All 156 rooms stand, and every region has been gone over once in the look the owner chose. None has been signed off by the owner except the Heap.** What the outside judges found is in `score/<region>-verdict.md`, and what is still open on each region's page in `handover/`.
 
-**What you see first in most places isn't good yet.** The town, the arrival in the Drifts and parts of the Toll Road have the look. Most other rooms, from their door, are big thin boxes: on average 1,500 m² of floor and 36 m of height for a hero 1.4 m tall.
-
-| | Stands | Not yet |
+| | Now | Not yet |
 | --- | --- | --- |
-| Rooms | all 156, streamed, with doors, items, beds | none signed off; about twenty near the look |
-| Ways, walked by a scripted hero | from the first bed to the last room: 144 rooms, 254 of 272 ways, 54 minutes on foot without stopping, fights or talk ([road.md](handover/road.md)) | 18 ways, first the climb from the town to the mooring; 32 of 113 things to pick up; `tacking`, which is given in talk; a person, anywhere |
-| Bosses | eleven, each won in its real room by a script | no rhythm (moves are drawn by lot); peaceful endings untried; second bouts not built |
-| Animals | about twenty-two kinds, with behaviour | seven are words only; no first meeting is staged anywhere |
-| Story | opening, people, errands, three endings, credits | the scenes after each great fight have never been watched |
-| Hero | all ten stitches, camera, movement checks pass | never felt by hand; the camera for wide places is only thought through |
-| Interface, sound, saves | in, checked | title picture and map are plain; nobody has listened |
-
-It is the reviewer's judgement, and the last lead's, that the premise, the writing, the people, the animals and the hero are already as good as the games the owner names, and that the places aren't.
+| Rooms | all remade in the soft look with loud accents; every region judged by somebody who built none of it, and most of what they found is mended | the town is one mauve-brown; the Card Library has two plain walls; Mothwood's Hall is dark where one lands |
+| Size | the hero is four fifths of what they were (`SIZE` in `player/me.ts`, 1.08 m standing), with a lower jump; rooms kept their size and were checked again one by one | the owner has only played this since the first evening of it |
+| Ways | `plan.mjs` says nobody can get stuck; every room's doors are walked by a script; whoever gets somewhere early can get out again | a person, beyond the town and what lies near it |
+| The first hour | from waking to the trapdoor a script that follows only what it sees arrives; doors on the way hold nothing up; it runs in Firefox | the owner hasn't said whether the start feels slow |
+| Opponents | all twelve can be won in their real rooms by a script; the Treadler, the Reader, the Provost and the Old Kite have bodies one can look at close by | the others are being remade or mended one at a time; second bouts aren't built |
+| Sound | every blow is heard where it lands; three opponents have warnings that say what to do | the other nine; **no person has listened to any of it** |
+| Story | opening, people, errands, three endings, credits | nobody has read it from end to end while playing |
 
 ## What to do, in order
 
-1. **Get the owner to play** from waking up to the town (about forty minutes on paper), on their own machine, and tell you every place where they were bored, lost, or stopped to look. Play it yourself first and mend whatever breaks. Measure the frame rate while you're at it.
-2. **The look is chosen: soft, with loud accents** ([bar.md](bar.md) §1). Make one room in it, the Heap, and show it to them before repainting the rest.
-3. **Freeze.** No new rooms, species, systems. What isn't in the slice stays as it is, behind its doors.
-4. **The slice**: Heap, Combings, Stair, Knot, Slipway, Toll Road, the town, and the Drifts as far as Wray. About twenty rooms. Work through it by [score/thrums.md](score/thrums.md) and [handover/thrums.md](handover/thrums.md), one room at a time, until each one sings. They disagree in two places (Knot Hall's shape, the Stair's walls); the builder walked it, so try theirs first.
-   - The **Heap** is the inside of a rag bag now (`world/regions/thrums/bag.ts`), and the owner says it looks good: the look may go on to the next rooms.
-   - Then the **Toll Road from its door**. The posed views are good; coming in, one looks at a beam. Halve it, and let one come upon the view.
-   - Then **Knot Hall and the Snarl**, as the model of a fight with phrases instead of dice.
-   - Three stagings by hand: the Nib with the boot, the first Tangle, the Snarl.
-5. **Bring the toys forward.** `node tools/underloom/plan/wander.mjs`: after the dash at 0:24 a typical player waits until 2:48 for the next stitch and has the line only at 6:59. Aim for the pin to stand on (`tacking`) inside the first hour and the line (`catch`) in the second, with nobody waiting more than 45 minutes in the first four hours. Change the plan, keep `plan.mjs` at OK, then the rooms.
-6. **One look, one hand.** One person for all sheets and light, until the whole slice stands beside the left column of the side by sides. Put the first three rooms the owner likes at the top of bar.md, as the frames everything else is judged beside.
-7. Only then: the big cut (the review proposes eight regions, about eighty rooms half the size), the last third (152 minutes after the last stitch is too long; two of our models fail in exactly that place, [research/queens-domain.md](research/queens-domain.md)), and the rest, region by region, with the same care.
+1. **Watch the owner play** and write down where they are bored, lost, or stop to look ([playtest.md](handover/playtest.md)). Whatever they say comes before everything below.
+2. **What the judges found** and isn't mended: the verdict pages, the town's light and colour first.
+3. **The opponents**: a body one believes, a voice that warns. One at a time, same moves, same timing.
+4. **Bring the toys forward.** `node tools/underloom/plan/wander.mjs`: after the dash at 0:24 a typical player waits until 2:48 for the next stitch and has the line only at 6:59. Aim for the pin to stand on (`tacking`) inside the first hour and the line (`catch`) in the second. Change the plan, keep `plan.mjs` at OK, then the rooms.
+5. Then propose the cut to a shorter game on one page, for the owner to decide.
+
+**Frozen:** no new rooms, species or systems.
+
+Before a release: build, `plan.mjs`, `room.mjs <region> --brief` for all twelve, `whole.mjs`, the opening film, `checks/firstdoors.js`, `checks/arenas.js` for what was touched, `firefox.mjs`. A check that fails once on a busy machine is told from a real one by `doors.mjs . 5 --first`. **No test may be heard, seen or take the mouse** ([playtest.md](handover/playtest.md)): browsers only through `browser.mjs`.
 
 ## What the owner has decided, and what is open (26 December)
 
 - **Decided: a shorter, excellent game** instead of 14 to 18 hours. How much shorter isn't fixed; the review guesses eight to ten hours. Don't delete anything yet: close off what isn't in the slice, make the slice sing, then propose the cut to them on one page.
-- **Bigger, and as deep as it is.** They found the rooms too small, and loved that it "kept going deeper and deeper". For now the hero is drawn at four fifths, and the camera stands as much nearer (`sizeOf` in `ui/prefs.ts`; Settings, Screen, "Size of the world": as it was, bigger, biggest). Rooms, jumps, reach and the solid body are as they were, so every way still holds. `player.height` and distances in the hero's own space are of the full size: scale what is drawn on or by the hero. Which of the three they keep is open.
+- **Decided: bigger, and as deep as it is.** They found the rooms too small, and loved that it "kept going deeper and deeper". Then, of the bigger world: "the props feel too big relative to the character; and the character's jump feels too high". So the hero is small for good, props are made to their measure and the jump is lower; every room was checked for it. There is no setting for it any more.
 - **Decided: no falling loom, no hunger.** "I think the toll and feeding system should be removed." Both are out (26 December): no clock, no bells before a blow, nobody runs for shelter; sleep is free, always mends everything, and moves the world on; food is only a stitch mended by a bun or Oakum's soup. In the story the reed still comes down, at night, while everybody sleeps. Pages that speak of the Beat, the Toll as an event, pips or going hungry are older than this. Animals still eat and hunt each other.
 - **Decided: soft, with loud accents.** The town's misty way everywhere, strong cloth only on what deserves a look. Their choice, from [the side by sides](score/look/side-by-side.jpg); what it means for a room is at the top of [bar.md](bar.md) §1. The Heap keeps some loud cloth and wakes one up with it; the valley beyond it is soft. Show them the first two or three rooms in it before you carry it further.
   - Soft: mostly shared work, once (palettes, haze, quieter sheets), then a light pass a room. The risk is brown porridge in any room without a real source of light.
