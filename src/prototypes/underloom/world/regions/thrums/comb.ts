@@ -82,19 +82,29 @@ function tooth(m: Mason, a: P, b: P, w: number, h: number, coat: Coat, kept = 1)
   });
 }
 /** A roll of combed wool: fat, slumped where it lies, wound up from one edge, so that its ends are a spiral. */
-function roll(m: Mason, a: P, b: P, R: number, tint: number, o: { ends?: string; solid?: false; sag?: number } = {}) {
+function roll(m: Mason, a: P, b: P, R: number, tint: number, o: { ends?: string; solid?: false; sag?: number; glow?: number; /** Tied round with cord here and there, 0..1 along it, and pinched by it. */ tied?: number[]; /** What was laid in with it, in broad stripes. */ other?: number } = {}) {
   const rnd = c.chance(m, ...a, 5),
     long = c.dist(a, b),
-    n = Math.max(4, Math.round(long / 1.5)),
+    n = Math.max(4, Math.round(long / (o.tied ? 0.62 : 1.5))),
     [wob, phase, e] = [0.05 + rnd() * 0.05, rnd() * 9, (R * 0.3) / long],
     ts = [0, e * 0.35, e, ...Array.from({ length: n - 1 }, (_, i) => e + (1 - 2 * e) * ((i + 1) / n)), 1 - e, 1 - e * 0.35, 1],
     deep = blend(tint, 0xc87858, 0.5);
   along(m, a, b, (long) => {
     const rings = ts.map((t): Ring => {
-      const r = R * (t === 0 || t === 1 ? 0.76 : t < e || t > 1 - e ? 0.93 : 1 + Math.sin(t * long * 0.9 + phase) * 0.035);
+      const waist = (o.tied ?? []).reduce((q, s) => q - 0.13 * Math.exp(-(((t - s) * long) ** 2) / 0.35), 1),
+        r = R * (t === 0 || t === 1 ? 0.76 : t < e || t > 1 - e ? 0.93 : 1 + Math.sin(t * long * 0.9 + phase) * 0.035) * waist;
       return [t * long, r * 2, r * 1.94, Math.sin(t * 5 + phase) * R * wob, -(o.sag ?? 0.12) * R * 4 * t * (1 - t)];
     });
-    loft(m, rings, wool(tint, { solid: o.solid ?? 'cloth', glow: 0.26 }), { p: 2, n: 18, soft: true, cap: false, along: true, look: (t) => (t === 0 || t === 1 ? deep : tint) });
+    loft(m, rings, wool(tint, { solid: o.solid ?? 'cloth', glow: o.glow ?? 0.26 }), {
+      p: 2, n: 18, soft: true, cap: false, along: true,
+      // The stripes wind round it as it was wound.
+      look: (t, i) => (t === 0 || t === 1 ? deep : o.other ? blend(tint, o.other, smooth(-0.25, 0.25, Math.sin(ts[Math.round(t * (ts.length - 1))] * long * 1.7 + (i / 18) * TAU + phase))) : tint),
+    });
+    for (const s of o.tied ?? []) {
+      const q = R * 0.9,
+        [X, Z] = [Math.sin(s * 5 + phase) * R * wob, -(o.sag ?? 0.12) * R * 4 * s * (1 - s)];
+      for (const y of [-0.13, 0.13]) c.tube(m, Array.from({ length: 19 }, (_, i): P => [X + Math.sin((i * TAU) / 18) * q, s * long + y + Math.sin((i * TAU) / 18 + y * 9) * 0.05, Z + Math.cos((i * TAU) / 18) * q * 0.97]), 0.1, { tex: 'twist', tint: 0xb0503c, solid: false, cell: 99, glow: 0.3 }, { n: 5 });
+    }
     // Its ends: one long strip, wound up.
     for (const s of 'ab') {
       const [r, way] = s === 'a' ? [rings[0], -1] : [rings[rings.length - 1], 1],
@@ -149,7 +159,7 @@ function sack(m: Mason, r: ShapeKit) {
   const d = r.doors['th-1'],
     foot = d.at[1] + d.high + 0.3,
     wide = (y: number) => (y > 14.2 ? 1 + (y - 14.2) * 0.62 : 7.2 * Math.sqrt(Math.max(0.02, 1 - ((y - 6) / 9.1) ** 2)) + 0.5 * smooth(12.5, 14.2, y)),
-    cloth = [0xf89038, 0xe06c44, 0xffb450, 0xe88830];
+    cloth = [0xff9a3c, 0xe8583c, 0xffb23c, 0xf07c60, 0xf6a040];
   onWall(r, m, 'w', () => {
     const cx = -d.at[2],
       f = (u: number, v: number): P => {
@@ -157,14 +167,29 @@ function sack(m: Mason, r: ShapeKit) {
           a = (u * 2 - 1) * 1.45;
         return [cx + Math.sin(a) * wide(y), y, 0.04 + Math.cos(a) * 0.5 * Math.min(1, wide(y) / 4) + Math.cos(a * 11) * 0.05 * smooth(9, 14, y)];
       };
-    skin(m, 28, 14, f, (u, v) => {
-      const a = u * 2 - 1,
-        // The sun is on its south side, which is on the left as one looks at it.
-        sun = Math.max(0, 0.75 - a * 0.7) * (0.6 + v * 0.5),
-        fold = 0.5 + 0.5 * Math.cos(u * 2.9 * 11),
-        patch = cloth[(Math.floor(u * 6) + Math.floor(v * 4) * 2) % 4];
-      return [blend(c.shade(blend(patch, 0xffc47c, Math.min(1, sun * 0.7)), 0.8 + fold * 0.2 * v), 0xf0a868, 0.2), 0.55 + sun * 0.5];
-    }, { tex: 'rag' });
+    // Patched all over, and the day in there comes through each patch in its own colour. The sun is on its south side, on the left as one looks at it.
+    const [NU, NV] = [30, 15],
+      col = (u: number) => Math.min(5, Math.floor(u * 6)),
+      row = (u: number, v: number) => Math.min(3, Math.floor(v * 3.75 + (col(u) % 2) * 0.4));
+    for (let a = 0; a < 6; a++)
+      for (let b = 0; b < 4; b++)
+        skin(m, NU, NV, f, (u, v) => {
+          const sun = Math.max(0, 0.75 - (u * 2 - 1) * 0.7) * (0.6 + v * 0.5),
+            // Where it goes in behind the wool it takes the wool's colour: one sees a bit of it through the folds.
+            far = smooth(0.35, 0.41, Math.abs(u - 0.5)) * (1 - smooth(0.3, 0.6, v));
+          return [blend(c.shade(cloth[(a * 2 + b * 3 + (a > 2 ? 1 : 0)) % cloth.length], 0.84 + 0.16 * Math.cos(u * 32)), 0xc89878, far), c.mix(0.8 + sun * 0.45, 0.4, far)];
+        }, { tex: 'rag' }, (u, v) => col(u) === a && row(u, v) === b);
+    // Its seams: long stitches in pale thread across every edge of a patch.
+    const out = (u: number, v: number): P => { const q = f(u, v); return [q[0], q[1], q[2] + 0.07]; },
+      stitch = (p: P, q: P) => m.bar(p, q, 0.075, { tex: 'twist', tint: 0xffe8b8, solid: false, cell: 99, glow: 0.8 }, 3);
+    for (let i = 0; i < NU; i++)
+      for (let j = 0; j < NV; j++) {
+        const [u, v] = [(i + 0.5) / NU, (j + 0.5) / NV];
+        // None where the wool lies over its flanks, nor over the cut.
+        if (v > 0.72 || Math.abs(u - 0.5) > (v < 0.35 ? 0.33 : 0.4)) continue;
+        if (i && i !== NU / 2 && col((i - 0.5) / NU) !== col(u)) for (const k of [-0.25, 0.25]) stitch(out((i - 0.28) / NU, v + k / NV), out((i + 0.28) / NU, v + (k + 0.1) / NV));
+        if (j && row(u, (j - 0.5) / NV) !== row(u, v)) stitch(out(u, (j - 0.3) / NV), out(u + 0.1 / NU, (j + 0.3) / NV));
+      }
     // The cord, and the cut with the day of in there behind it.
     c.tube(m, [-1, -0.5, 0, 0.5, 1].map((k): P => [cx + k * 1.15, 14.25 + (k * k) * 0.12, 0.32 - k * k * 0.22]), 0.2, { tex: 'twist', tint: 0x9c6c4c, solid: false, cell: 99, glow: 0.3 }, { n: 6 });
     const lip = (y: number) => 0.95 * ((13 - y) / (13 - foot)) ** 0.6;
@@ -333,11 +358,11 @@ export function combed(m: Mason, r: ShapeKit) {
   ] as const) tress(m, [x, y, z], long, R, tint, { lean: [lx, 0, lz], glow: 0.36, tie: 0xb98a5c });
 
   /* And what lies round the outside, in waves. */
-  const low: [P, P, number, string?][] = [
+  const low: [P, P, number, string?, Parameters<typeof roll>[5]?, number?][] = [
     // Beside the door and over it: one comes in under them.
-    [[-11.9, 1.98, -2.2], [-11.8, 1.98, 3.2], 2, 'ab'],
+    [[-11.9, 1.98, -2.2], [-11.8, 1.98, 3.2], 2, 'ab', { glow: 0.42 }, 0xf8a47c],
     [[-12.4, 2, 10.4], [-8.2, 1.9, 11.2], 1.9, 'b'],
-    [[-12.2, 5.6, 1.2], [-12, 5.4, 11.6], 1.65, 'ab'],
+    [[-12.2, 5.6, 1.2], [-12, 5.4, 11.6], 1.65, 'ab', { glow: 0.46, tied: [0.22, 0.79], other: 0xffb450 }, 0xf0805c],
     // South west, two high.
     [[-10.8, 2.4, 13.4], [-10.9, 2.4, 18.2], 2.3, 'a'],
     [[-8.2, 2.3, 16.7], [0.6, 2.2, 17], 2.3, 'b'],
@@ -350,7 +375,7 @@ export function combed(m: Mason, r: ShapeKit) {
     [[0.6, 2.6, -15.2], [11.4, 2.6, -15], 2.7, 'a'],
     [[-8.6, 7.4, -15.8], [2.6, 7.3, -15.6], 2.3, 'ab'],
   ];
-  for (const [i, [a, b, R, ends]] of low.entries()) roll(m, a, b, R, blend(WOOL[(i * 5) % WOOL.length], a[2] < -9 ? 0xf09c90 : 0xffb058, a[2] < -9 ? 0.4 : 0.45), { ends: ends ?? 'ab' });
+  for (const [i, [a, b, R, ends, more, own]] of low.entries()) roll(m, a, b, R, own ?? blend(WOOL[(i * 5) % WOOL.length], a[2] < -9 ? 0xf09c90 : 0xffb058, a[2] < -9 ? 0.4 : 0.45), { ends: ends ?? 'ab', ...more });
 
   // It has no edge anywhere: hairs stand off every rim of it.
   const fluff = (a: P, b: P, h = 0.7, each = 1.1) => {
