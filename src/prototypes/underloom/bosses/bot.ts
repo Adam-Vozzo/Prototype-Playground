@@ -5,7 +5,7 @@
 import { Vector3 } from 'three';
 import type { Loom } from '../game/game';
 import type { Hit } from '../game/types';
-import { middle, type Fight, type PartOptions } from './fight';
+import { middle, turnTo, type Fight, type PartOptions } from './fight';
 import { survives, type Moment, type Plan } from './moves';
 
 export type Style = 'careful' | 'masher' | 'idler';
@@ -37,6 +37,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
   let hp = p.hp,
     plan: Plan | null = null,
     of = '',
+    line: number | null = null,
     since = 0,
     tapped = 0,
     leapt = 0,
@@ -128,10 +129,22 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     if (b.d < 1.7) tap(style === 'masher' ? 0.12 : 0.18);
     else v.down.delete('strike');
   };
+  /**
+   * Which way it is going to come. What comes with its whole body goes through the spot it aimed at from wherever it is by now, and it may have moved since it
+   * made up its mind (the Snarl swings out to one side first). Once it is past the spot, it goes on as it came.
+   */
+  const comes = () => {
+    if (!f.move.danger.some((d) => d.kind === 'body')) return f.way;
+    const x = f.aim.x - f.at.x,
+      z = f.aim.z - f.at.z,
+      to = Math.atan2(x, z);
+    if (Math.hypot(x, z) > 0.6 && Math.abs(turnTo(line ?? f.way, to)) < Math.PI / 2) line = to;
+    return line ?? f.way;
+  };
   /** What to do about the move being made. */
   const answer = () => {
     const m = f.move,
-      now: Moment = { t: f.stage === 'blow' ? f.dur0 + f.t : f.t, it: f.at, way: f.way, aim: f.aim, hero: p.pos, tell: f.stage === 'blow' ? f.dur0 : f.dur, floor: f.floor },
+      now: Moment = { t: f.stage === 'blow' ? f.dur0 + f.t : f.t, it: f.at, way: comes(), aim: f.aim, hero: p.pos, tell: f.stage === 'blow' ? f.dur0 : f.dur, floor: f.floor },
       left = f.stage === 'warn' ? f.dur - f.t : 0,
       home = middle(f.ring, f.plan.id).at,
       // Rather back into the middle than into a corner.
@@ -163,6 +176,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       of = key;
       since = 0;
       plan = null;
+      line = null;
     }
     since += 1 / 60;
     if (p.seizedBy) {
