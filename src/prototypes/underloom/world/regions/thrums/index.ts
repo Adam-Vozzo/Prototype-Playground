@@ -93,7 +93,7 @@ const lives: Lives = {
       speed: 6,
       lever: [1.2, 1.2],
       calls: [[28.6, 0, 3.4], [-30.4, 32, 3.4]],
-      names: ['Go up', 'Go down'],
+      names: ['Go down', 'Go up'],
       build: () => {
         const wood: Coat = { ...k.wood, solid: 'wood' };
         r.m.box(0, -0.25, 0, 3.2, 0.25, 3.2, wood);
