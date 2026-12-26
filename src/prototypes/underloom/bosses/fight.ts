@@ -19,6 +19,8 @@ export interface Ring {
   m: Mason;
   box: T.Box3;
   doors: Record<string, { at: P3 }>;
+  /** In a room that is being made: stop here if this frame has done enough, and go on in the next (Room.breath). */
+  breath?(): Promise<void>;
   p(x: number, y: number, z: number): V3;
   has(name: string): boolean;
   mark(name: string): Mark;
