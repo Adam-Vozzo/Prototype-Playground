@@ -162,6 +162,9 @@ export function walk(m: Mason, r: Kit) {
   const path = way(m, [[1.4, 21.56, 6], [2.9, 20.95, 9.2], [2.5, 20.6, 12.4], [0.2, 21.1, 16.4], [-2, 22.6, 19.6], [-2.5, 23.6, 22.8], [-1.2, 24.5, 25.8]], [2.4, 2, 2.6, 1.8, 1.8, 2.8, 1.4], { coat: pale, under, rail: 'r', n: 18, thick: 0.12, tint: 0xd8d4c8 });
   for (const [i, z] of [[5, 12], [8, 12], [12, 24], [15, 24]]) tube(m, [[0, path[i][1] + 8, z], [path[i][0], path[i][1], path[i][2]]], 0.045, hemp, { n: 4, caps: false });
   vane(m, r);
+  // And home from there, for whoever got over: the wind lets nobody jump back. A line of boards with its end in the air, too high to be a way out.
+  const home = way(m, [[-2.6, 24.56, 34.8], [-6.2, 24.5, 30], [-6.8, 24.3, 21], [-5.4, 24.1, 14], [-1.6, 23.9, 10.6]], [2, 1.5, 1.3, 1.4, 1.7], { coat: pale, under, rail: 'l', n: 16, thick: 0.12, tint: 0xd8d4c8 });
+  for (const [i, z] of [[4, 24], [8, 24], [11, 12], [15, 12]]) tube(m, [[0, home[i][1] + 7, z], [home[i][0], home[i][1], home[i][2]]], 0.045, hemp, { n: 4, caps: false });
 
   k.nook(m, r, -4.6, 21.6, 1.8, 'rope', { yaw: 0.6 });
   k.nook(m, r, 12.6, 26, -42.4, 'slater', { yaw: 3.6 });
