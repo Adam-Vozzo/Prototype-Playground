@@ -16,7 +16,7 @@ const moth: RegionPlan = {
   rooms: {
     hem: {
       name: 'The Hem', role: 'way', mins: 3, secs: 12,
-      palette: 'mothDusk', palettes: { '#tinea': 'mothWings' },
+      palette: 'mothCoats', palettes: { '#tinea': 'mothWings' },
       idea: 'Stitches the height of a door, coming out one by one. A lamp on a post, and a second lamp further in, moving away at the speed you walk.',
       life: { linkman: 1, nib: 1 },
     },
