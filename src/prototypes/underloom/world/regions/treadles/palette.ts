@@ -13,6 +13,12 @@ const palettes: Record<string, Palette> = {
   treadsWell: { ...air, fog: 0x1d3a28, fogNear: 14, fogFar: 130, far: 0x3c6448, sunPower: 1.2, ambient: 0x8cb098, ground: 0x46604c, shadow: 0x08140c, out: open },
   /** The halls under water. Black-green, a long way to see, and lit by whoever lived there. */
   treadsDeep: { ...air, fog: 0x28504e, fogNear: 18, fogFar: 200, far: 0x366660, sunPower: 1.2, ambient: 0x8cb8b0, ground: 0x5c7a6c, shadow: 0x0d1817, out: open },
+  /** The Diving Bell: ink, and one gold thing hung in it. */
+  treadsBell: { ...air, fog: 0x17303f, fogNear: 14, fogFar: 110, far: 0x3a5c70, skyTop: 0x14222e, skyLow: 0x6f8ea0, sunPower: 1.1, ambient: 0x7c9cb0, ground: 0x46586a, shadow: 0x070f18, out: open },
+  /** First Sump: as far down as the day has never been. What is not by a lamp is not there. */
+  treadsNight: { ...air, fog: 0x0f1c1c, fogNear: 16, fogFar: 120, far: 0x1c2c2a, skyTop: 0x0c1414, skyLow: 0x40524c, sunPower: 0.7, ambient: 0x688880, ground: 0x46584e, shadow: 0x040a0a, out: open },
+  /** The Lamp Room: soot, and one flame. */
+  treadsSoot: { ...air, fog: 0x2a2015, fogNear: 12, fogFar: 90, far: 0x4a3c28, skyTop: 0x1a140c, skyLow: 0x5c4a32, sun: 0xffe2b0, sunPower: 0.8, ambient: 0x8c8068, ground: 0x5a4c36, shadow: 0x120c07, out: open },
   /** Small rooms with a lamp and somebody's things in them. */
   treadsLamp: { ...air, fog: 0x40402f, fogNear: 12, fogFar: 90, far: 0x5c5a3e, sun: 0xffe2b0, sunPower: 0.9, ambient: 0x9a9478, ground: 0x6a6048, shadow: 0x1c1912, out: open },
   /** The chapel: violet over green, as the window has it. */

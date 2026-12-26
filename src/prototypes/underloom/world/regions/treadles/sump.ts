@@ -1,0 +1,130 @@
+/**
+ * First Sump: a stair for somebody whose foot is as long as a tram, going down round a well into the dark. As far down as this there has never been any day:
+ * six lamps, one to a step, a line from each to the next, and at the bottom, where whoever it was went on in one of them, a slipper.
+ */
+import type { ShapeKit } from '../../types';
+import { guide } from './town';
+import { barrel, b, bubbles, c, dark, deco, flood, k, level, light, mix, piers, silt, slabs, stone, tile, tube, turned, walling, type Coat, type Mason, type P } from './bed';
+
+const W = Math.PI / 2;
+/** Black, with some green in it. */
+const NIGHT = 0x10272a;
+/** The one loud thing. */
+const PINK = 0xff4f6a,
+  CREAM = 0xffeed8;
+
+/** Its left one. Heel at (x, z), toe towards `yaw`, `L` metres long. There is a lamp in it: it has been lived in. */
+function slipper(m: Mason, r: ShapeKit, x: number, z: number, yaw: number, L: number) {
+  const n = 12,
+    k_ = 8,
+    felt: Coat = { tex: 'felt', tint: PINK, glow: 0.42, solid: 'cloth', cell: 2 },
+    // How wide it is, how high it stands, and which way it bends, from heel (0) to toe (1).
+    wide = (t: number) => L * (0.15 + 0.075 * Math.sin(Math.max(0, t - 0.25) * 4.1)) * Math.min(1, Math.sqrt(Math.max(0, 1 - ((t - 0.5) / 0.5) ** 6)) + 0.001),
+    high = (t: number) => (t < 0.42 ? L * 0.085 + L * 0.05 * (1 - t / 0.42) ** 2 : L * mix(0.3, 0.13, ((t - 0.42) / 0.58) ** 1.6) * Math.sqrt(Math.max(0.02, 1 - ((t - 0.42) / 0.58) ** 5))),
+    bend = (t: number) => L * 0.07 * Math.sin(t * Math.PI) - L * 0.03 * t,
+    at = (t: number, u: number, s = 1): P => {
+      const a = Math.PI * (1 - u);
+      return [bend(t) + Math.cos(a) * wide(t) * s, 0.35 + Math.sin(a) * high(t) * s, t * L];
+    };
+  m.at(x, 0, z, yaw, () => {
+    for (let i = 0; i < n; i++) {
+      const [t, w] = [i / n, (i + 1) / n];
+      // The sole.
+      const e = 1.06,
+        s = (q: number, side: number, y: number): P => [bend(q) + side * wide(q) * e, y, q * L];
+      m.quad(s(w, 1, 0), s(t, 1, 0), s(t, 1, 0.36), s(w, 1, 0.36), { tint: 0xa8604c, solid: 'cloth', cell: 3 });
+      m.quad(s(t, -1, 0), s(w, -1, 0), s(w, -1, 0.36), s(t, -1, 0.36), { tint: 0xa8604c, solid: 'cloth', cell: 3 });
+      m.quad(s(t, -1, 0.36), s(t, 1, 0.36), s(w, 1, 0.36), s(w, -1, 0.36), { tint: CREAM, solid: 'cloth', cell: 2 });
+      if (t >= 0.41) {
+        for (let j = 0; j < k_; j++) m.quad(at(t, (j + 1) / k_), at(t, j / k_), at(w, j / k_), at(w, (j + 1) / k_), { ...felt, tint: j % 4 === 3 || j % 4 === 0 ? PINK : 0xf06078, double: true });
+      } else
+        // Round the heel it is only a wall, lined.
+        for (const side of [-1, 1]) {
+          const q = (v: number, y: number, o = 0): P => [bend(v) + side * (wide(v) - o), y, v * L],
+            [p, a, d, f] = [q(t, 0.35), q(w, 0.35), q(w, 0.35 + high(w)), q(t, 0.35 + high(t))];
+          m.quad(...((side > 0 ? [a, p, f, d] : [p, a, d, f]) as [P, P, P, P]), felt);
+          const [p1, a1, d1, f1] = [q(t, 0.35, 0.12), q(w, 0.35, 0.12), q(w, 0.35 + high(w), 0.12), q(t, 0.35 + high(t), 0.12)];
+          m.quad(...((side > 0 ? [p1, a1, d1, f1] : [a1, p1, f1, d1]) as [P, P, P, P]), { ...felt, tint: CREAM, glow: 0.1 });
+        }
+    }
+    // Trimmed with wool, all the way round where the foot went in.
+    const T = 5 / 12;
+    const hem: P[] = [at(T, 0), ...[0.12, 0.25, 0.4, 0.5, 0.6, 0.75, 0.88].map((u) => at(T, u, 1.01)), at(T, 1)];
+    tube(m, hem, 0.34, deco({ tex: 'felt', tint: CREAM, glow: 0.36, cell: 99 }), { n: 6 });
+    for (const side of [-1, 1]) tube(m, [0, 1, 2, 3, 4, 5].map((i): P => [bend(i / n) + side * (wide(i / n) - 0.06), 0.35 + high(i / n), (i / n) * L]), 0.28, deco({ tex: 'felt', tint: CREAM, glow: 0.36, cell: 99 }), { n: 6 });
+    // A bobble. There is always a bobble.
+    const top = at(0.56, 0.5);
+    turned(m, top[0], top[1] - 0.25, top[2], [[0, 0.5], [0.35, 0.95], [0.9, 1.08], [1.4, 0.86], [1.75, 0.3]], 10, { tex: 'felt', tint: CREAM, glow: 0.42, solid: 'cloth', cell: 99 });
+    // Somebody has put a lamp in the toe, and a step up to the heel.
+    m.lamp(bend(0.5), 1.4, L * 0.46, k.hue.lamp, 9, 3);
+    m.lamp(bend(0.3), 3.6, L * 0.2, 0xffb0a0, 12, 2.4);
+    c.lamp(m, r, bend(0.5), at(0.46, 0.5)[1] - 0.1, L * 0.46, { kind: 'hang', drop: 0.7, size: 1.5, color: k.hue.lamp, reach: 8, power: 2 });
+    r.halo(bend(0.5), 1.5, L * 0.44, k.hue.lamp, 3.4, 0.5);
+  });
+}
+
+/*
+ * 36 x 32 x 36. In at the north, y 24; out at the east, y 0. The Eel Race comes in at the south, y 4, and nobody goes up it.
+ */
+export function sump(m: Mason, r: ShapeKit) {
+  const y = level(r),
+    cold: Coat = { ...dark, tint: 0x7c948c },
+    lip = deco({ ...stone, tint: 0xe4ecd4, cell: 99 });
+  r.floor(silt);
+  walling(r, 27.4, { low: cold });
+  piers(m, r, 'nsew', { to: 27.4, coat: { ...cold, foot: 0.2 } });
+  barrel(m, r, 'x', 27.4, 31.4, { coat: { ...tile, tint: 0x9cb4a8, foot: 0 } });
+  /** One of its steps: a riser, and a tread that comes out over it with its edge worn round and pale. `edge` are the sides that are open, n e s w. */
+  const step = (x0: number, z0: number, x1: number, z1: number, top: number, open: string, edge: string) => {
+    c.ledge(m, (x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0, top, z1 - z0, { ...stone, tint: 0xa4b8ac, cell: 4 }, { top: slabs, under: false, open });
+    const o = 0.08,
+      // Past its own corners, where the next one's edge meets it.
+      q = 0.17,
+      side: Record<string, [P, P]> = { n: [[x0 - q, top, z0 - o], [x1 + q, top, z0 - o]], s: [[x0 - q, top, z1 + o], [x1 + q, top, z1 + o]], e: [[x1 + o, top, z0 - q], [x1 + o, top, z1 + q]], w: [[x0 - o, top, z0 - q], [x0 - o, top, z1 + q]] };
+    for (const s of edge) tube(m, side[s].map(([x, h, z]): P => [x, h - 0.42, z]), 0.35, lip, { n: 8 });
+  };
+  step(-12, -17.4, 3, -10, 24, 'n', 'es');
+  step(-17.4, -17.4, -12, -4, 20, 'nw', 's');
+  c.ledge(m, -13.5, 20, -15.7, 3, 2, 3.4, stone, { top: slabs, under: false, open: 'n' });
+  step(-17.4, -4, -10, 7, 16, 'w', 'es');
+  // At low water the four-metre riser is still too high to pull over.
+  // A half step of the same stone, bedded against the west wall below the lamp.
+  c.ledge(m, -15.2, 16, -2.5, 4.4, 2.4, 3, stone, { top: slabs, under: false, open: 'nw' });
+  step(-17.4, 7, -6, 17.4, 12, 'sw', 'en');
+  step(8, 8, 17.4, 17.4, 8, 'es', 'nw');
+  step(11, 3, 17.4, 8, 4, 'e', 'nw');
+  // Somebody lit one lamp a landing, and got as far as the ninth. Down here that is all the light there is.
+  light(m, r, -10.6, 24, -11, 3.4, { reach: 17, power: 3.4 });
+  light(m, r, -13, 20, -5, 3.2, { reach: 15, power: 3 });
+  light(m, r, -11, 16, 5.8, 3.2, { reach: 15, power: 3 });
+  light(m, r, -7, 12, 16, 3.2, { reach: 15, power: 3 });
+  light(m, r, 9, 8, 16, 3.2, { reach: 15, power: 3 });
+  light(m, r, 15.6, 0, -4.8, 3.6, { reach: 15, power: 3 });
+  light(m, r, 16, 4, 7, 3, { out: true });
+  // And ran a line between them, for coming back with the lamps out.
+  guide(m, [[-9.6, 24.9, -10.6], [-12.6, 20.9, -5], [-10.6, 16.9, 4.6], [-6.6, 12.9, 14.6], [8.6, 8.9, 14.4], [11.8, 4.9, 6.4], [13.4, 0.9, -4.4]]);
+  // What was here before it was a sump: a corner with four doors on it. The step came down on it, and they are still in.
+  const paint = [0xd8c8a4, 0xa8c0b4, 0xd0a888, 0xc4c8b4];
+  for (const [i, [x, z, w, h, yaw]] of [[-8.6, -9.4, 6, 10, 0], [-2.2, -9.4, 5.6, 9, 0], [5.7, -16.1, 5.6, 11, 0], [16.4, -12.4, 6.4, 10, -W]].entries())
+    k.house(m, r, x, 0, z, w, h, { yaw, deep: 1, lit: 0.6, bright: 1.6, lean: i === 1 ? 0.05 : -0.03, coat: { tex: 'quaystone', uv: 1.8, tint: paint[i], solid: 'stone', foot: 0.3, cell: 4 } });
+  // Whoever goes down six steps like that has a foot to go with them.
+  slipper(m, r, -4.4, 4.6, 1.75, 10.4);
+  m.lamp(1, 7, 4, 0xffe0c4, 15, 3.6);
+  for (const [a, e, h] of [[[-12, 23.4, -9.6], [3, 23.4, -9.6], 5], [[-17, 11.4, 17.3], [-6, 11.4, 17.3], 4]] as [P, P, number][]) k.weeds(m, a, e, h);
+  bubbles(m, r, -13.6, 16, 2, 9);
+  bubbles(m, r, 1.6, 0, 10.6, 14);
+  bubbles(m, r, 14, 4, 5.6, 7);
+  // At the far end of it, behind weed: a niche that nobody walks past, as it's over their heads.
+  c.ledge(m, 14.4, 17.2, -14.4, 6, 0.8, 6, stone, { top: slabs, open: 'en' });
+  for (const z of [-16, -13]) b.corbel(m, 17.38, 17.2, z, 3, 1, stone, { yaw: -W });
+  k.weeds(m, [11.4, 24, -11.4], [17.4, 24, -11.4], 6);
+  m.lamp(14.4, 20, -14.4, k.hue.lamp, 9, 1.8);
+  r.halo(15.6, 19.2, -15.6, k.hue.lamp, 1.2, 0.5);
+  // The way out, at the bottom: a lamp each side, so that from the slipper it is the light place.
+  for (const z of [-3.9, 4.5]) c.lamp(m, r, 17.35, z > 0 ? 3.2 : 3.4, z, { kind: 'wall', yaw: -W, size: 1.2, color: k.hue.lamp, reach: 9, power: 2 });
+
+  r.mark('tr-spool-sump', 14.4, 18.1, -14.6);
+  r.mark('eel', 2, 9, 2);
+  for (const [x, h, z] of [[0, 19, -4], [-6, 14, 2], [6, 7, -6], [3, 5, 6]]) r.mark('glim', x, h, z);
+  flood(m, r, y, { color: NIGHT, murk: 0.03 });
+}
