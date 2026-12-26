@@ -108,8 +108,14 @@ const shapes: Shapes = {
     turned(m, -2, 37.2, z0 - 1.9, [[0, 1.5], [0.6, 1.9], [1.3, 1.2], [2.1, 1.7], [3, 0.4], [3.6, 0.06]], 10, deco({ tex: 'bellmetal', tint: k.hue.bell }));
     k.column(m, -2, 0, z1 + 1.1, 1.5, neck(z1 + 1.1) + 0.2);
     // Felt where an office walks, marble where a visitor does.
-    k.runner(m, [[11, 0, -33], [11, 0, 43]], 3);
-    k.runner(m, [[-10.5, 0, 43], [-10.5, 0, -33]], 3);
+    // The quiet walk turns under the windows, joins both doors and
+    // meets the blue step of the chair. Butt the seams at each turn.
+    k.runner(m, [[-12, 0, 43], [12.5, 0, 43]], 3);
+    k.runner(m, [[11, 0, -33.84], [11, 0, 41.5]], 3);
+    k.runner(m, [[-10.5, 0, 41.5], [-10.5, 0, -41.2]], 3);
+    k.runner(m, [[-9, 0, -35.34], [12.5, 0, -35.34]], 3);
+    k.runner(m, [[-19, 0, -42.7], [-9, 0, -42.7]], 3);
+    k.runner(m, [[12.5, 0, 16.3], [19, 0, 16.3]], 2.55);
     // A blue binding on the three edges where the chair stops.
     for (const [y, z] of [[0, -38.4], [6, -41.91], [34, -41.91]]) {
       m.box(0, y, z + (y ? -0.78 : 0.78), 4.4, 0.025, 1.56, deco({ ...k.felt, tint: blue, glow: 0.64 }), 'b');
