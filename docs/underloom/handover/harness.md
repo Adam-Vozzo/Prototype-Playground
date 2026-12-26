@@ -5,6 +5,14 @@
 Plan `world/plan/harness.ts`; code `world/regions/harness/*`; check `tools/underloom/checks/harness.js`; ways `tools/underloom/ways/harness.js`.
 Paths are under src/prototypes/underloom/ unless they begin with tools/.
 
+## The cloister, the pipe and four voices, 26 December
+
+Start the four Vergers on the walk. Without the four floor positions, a lamp can start on the gallery roof, above the hero's head. Look across the felt through the arches for the second stair window. The lower walk has no hanging lamps. The colours of the two flights pick up the lanterns. The sound rule, guard senses and the two ways out are unchanged.
+
+The sleeves in the pipe use the same wind as the hat. The two nearest ha-8 are the last two strip marks. Keep them last for the lime colour. In Stopped Bells the extra wool comes out with the old plugs after the Provost. In Tuning the four red weights are fixed to the wires. The four lights over the sleeper go out as before. Run the Harness check `hush` separately or last, since it arrives at the Provost's scene.
+
+The floor flicker in four rooms was the flat end of one great string at world x 69, z -39. Its cut face is now under the floor in `world/frame.ts`. The brass rose at ha-18 repeats in the open side of the Crown Stair. There is still work above this landing.
+
 ## From the Nave to the Bell-Maker, 26 December
 
 The Harness now uses long washed oak boards. The Narthex mats meet under the slipper counters. Below them, look for the boots dropped in the window light by the desk.
