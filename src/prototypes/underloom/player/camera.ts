@@ -368,7 +368,10 @@ export function makeCamera(game: Game): Rigging {
       reachOut(look.copy(pivot).addScaledVector(right, (side + lead) * (1 - show)));
       snug += ((aim > 0.5 ? 1 : doorway(g, back)) - snug) * (dt ? damp(3, dt) : 1);
       back *= snug;
-      const free = g.solids.sweep(pivot, dir, back, BALL);
+      let free = g.solids.sweep(pivot, dir, back, BALL);
+      // It stays out of water the hero isn't in.
+      const pool = dir.y < 0 ? g.solids.zone('water', spot.copy(pivot).addScaledVector(dir, free)) : null;
+      if (pool && pivot.y > pool.box.max.y + 0.2) free = Math.min(free, (pivot.y - pool.box.max.y - 0.15) / -dir.y);
       if (free < boom) {
         if (free < back - 0.02) {
           out = 0;
