@@ -5,13 +5,24 @@
 Plan `world/plan/harness.ts`; code `world/regions/harness/*`; check `tools/underloom/checks/harness.js`; ways `tools/underloom/ways/harness.js`.
 Paths are under src/prototypes/underloom/ unless they begin with tools/.
 
+## From the Nave to the Bell-Maker, 26 December
+
+The Harness now uses long washed oak boards. The Narthex mats meet under the slipper counters. Below them, look for the boots dropped in the window light by the desk.
+
+Follow the high gold eyes of the harp to the blue lift in the Nave. The Heddle still walks the same strings. The Refectory has a hot setting left for Hob at the end of a long cloth. In the Choir the birds' boxes have nests underneath, so look up from the floor too. Follow the pour in the Bell-Maker's from the furnace to the sand and the great mould, then find a bell small enough to wear.
+
+- Look back through ha-8. The organ pipe's second brass band used to cross the open door. Now it ends at the jambs. The two strips just off the lip show the current from the Bell-Maker's. For ha-9 to ha-10 drop from the north ledge at 32. The approach from ha-8 starts ten metres lower. Walked all three doors in both directions. The rest of the Breath is due next.
+- The Window office in the Nave is low enough to scale by ladder again. Bell still works from the east side.
+- The obstruction at ha-17 was the top rail of the distant heddles. The iron in `world/vistas/loom.ts` now steps down under the Gallery and the Confessional.
+- On the climb from Mooring Head, catch leaves the hero west of the jamb. Cross the landing before turning into ha-18. On the return, hold crouch through the rope eye at ha-19, then aim for the stage. See `outCB`, `outCL`, `outLB` and `down` in the Harness checks.
+
+The hero fetched both pages and the bell, rang thirteen times in boots and never in felt, and walked 106 stretches of upper edges and corners without falling. The ledges include the Window office, bird stalls, organ pipe, Gallery and the landing before ha-18.
+
 ## Narthex, 26 December
 
-The [score](../score/harness.md) orders the sixteen rooms from town. Only the Narthex has had this pass. It lives in `narthex.ts`, called by `front.ts`. Three rows of boots hang from the rafters over a deep cloakroom. After the Provost there are mostly empty cords. Raspberry marks the slippers. The four great ovals on the bridge have no collision of their own. The deck under them must stay metal. The walker crossed it with thirteen rings in boots and none in slippers. The thin beam across the well is the other way.
+The [score](../score/harness.md) orders the sixteen rooms from town. The cloakroom lives in `narthex.ts`, called by `front.ts`. Three rows of boots hang from the rafters over a deep cloakroom. After the Provost there are mostly empty cords. Raspberry marks the slippers. The four great ovals on the bridge have no collision of their own. The deck under them must stay metal. The walker crossed it with thirteen rings in boots and none in slippers. The thin beam across the well is the other way.
 
 Checked all three doors from 2.6 m on either side, walked through both ways, fetched the page and walked the edges of the two landings, the bridge and the beam. The north stair occupies part of the lower landing. Its solid starts at height 2. The beam's **top** is at 22.15.
-
-Before this pass, the three climbs through ha-19 all worked. With catch and bell the next door failed in `outCB` at `harness.crownstair 7.2, 24.4, -13.2: could not get through ha-18`. Check again at the Crown Stair. At the West Window, ha-17 is half covered by the hung floor from the Gallery side. Look back through it from the Confessional too.
 
 ## Earlier checks
 I ran only `room.mjs harness`. The last builder reported every way in walked without failure except ha-19 (the climb up the outside to the Crown; needs any two of ladder, bell, catch).
