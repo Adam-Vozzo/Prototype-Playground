@@ -482,7 +482,8 @@ export class Creature implements Entity {
     this.path = null;
     this.detour = null;
     this.course = null;
-    this.nav?.drop(this.next);
+    // Asking for the map draws it, all at once, if nobody has yet.
+    if (this.next) this.nav?.drop(this.next);
     this.next = null;
     this.stuck = 0;
   }
@@ -1413,7 +1414,8 @@ export class Creature implements Entity {
     }
     this.current?.leave?.();
     this.ended?.();
-    this.nav?.drop(this.next);
+    // Asking for the map draws it, all at once, if nobody has yet.
+    if (this.next) this.nav?.drop(this.next);
     this.society.leave(this);
     this.blob.dispose();
     this.rig.dispose();
