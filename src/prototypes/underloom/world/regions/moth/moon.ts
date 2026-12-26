@@ -126,7 +126,8 @@ export const moonroom: Shape = (m, r) => {
   for (const [x, w, h] of [[9.5, 2.2, 9.6], [5.3, 1.2, 8.6]] as const) {
     m.box(x, 0, -14.4, w, h, 4.4, cloth, 'b', { ...cloth, tint: 0x9cb0dc });
     for (const z of [-12.2, -16.6]) tube(m, [[x, 0, z], [x, h - 0.3, z]], () => w * 0.49, { ...cloth, solid: false, tint: 0x5064a0 }, { n: 8 });
-    tube(m, [[x, h - 0.32, -11.9], [x, h - 0.32, -16.9]], () => w * 0.57, { ...cloth, solid: false, tint: 0x8ca0d0 }, { n: 8 });
+    // Rolled over at the sides and the ends, and never above what there is to stand on: it had one up to the hips in it.
+    tube(m, [[x, h - w * 0.51 - 0.01, -11.9], [x, h - w * 0.51 - 0.01, -16.9]], () => w * 0.51, { ...cloth, solid: false, tint: 0x8ca0d0 }, { n: 8 });
   }
   for (const [x, e] of [[5.92, 1], [8.38, -1]]) {
     const at = (y: number, z: number): P => [x, y, -13.6 + e * z];
@@ -134,11 +135,11 @@ export const moonroom: Shape = (m, r) => {
     for (let y = 0.7; y < 8; y += 0.66) m.bar([x + e * 0.05, y, -14.5], [x + e * 0.05, y - 0.1, -12.7], 0.045, deco({ tint: 0x2c3866 }), 4);
   }
   chimney(m, [5.96, 0, -13.4], [8.34, 0, -13.4], 8.6);
-  // (Buttons that are solid throw you. This one is only sewn on.)
+  // (Buttons that are solid throw you. This one is only sewn on, and what one stands on is flat.)
+  m.clip(9.5, 9.6, -14.4, 1.7, 0.2, 1.7, 'cloth');
   k.button(m, 9.5, 9.62, -14.4, 2.1, { thread: red, solid: false });
-  // A second one on its edge behind it, with a light of its own: from the bed it looks as if somebody up there was looking back.
+  // A second one on its edge behind it, and light on it: from the bed it looks as if somebody up there was looking back.
   k.button(m, 9.6, 9.9, -16.1, 2.6, { yaw: -0.64, tilt: 1.3, solid: false });
-  r.halo(9.1, 11.4, -15.2, 0xffe0a8, 3.4, 0.4, 0.2);
   m.lamp(8.6, 11.8, -14, 0xffdca8, 9, 1.3);
   m.lamp(7.1, 4, -13, 0x9cf4cc, 9, 1.8);
   r.mark('mo-notion-eye', 9.5, 10, -14.4);
