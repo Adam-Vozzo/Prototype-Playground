@@ -35,6 +35,12 @@ export const heroBank: Shelf = {
     strike(d, 0.02, 1240, 0.25, 0.05);
     return 0.3;
   }, hero),
+  // A short twang under the ordinary jump, like a loose end pulled taut.
+  'jump-thread': card(-31, (d) => {
+    thread(d, 0, between(d, 460, 490), 0.18, 0.16, 0.35);
+    air(d, 0, { f0: 980, f1: 3200, q: 1.8, dur: 0.12, gain: 0.14 });
+    return 0.18;
+  }, hero),
   land: card(-26, (d) => {
     tone(d, 0, { f0: 160, f1: 52, dur: 0.12, gain: 0.5 });
     air(d, 0, { f0: 700, f1: 240, q: 0.7, dur: 0.12, gain: 0.22 });

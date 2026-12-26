@@ -4,12 +4,13 @@
  *   worn     any line       the walk between two doors: the same boards, paler, as wide as two people with a basket
  *   skeins   any span       a rod with hanks of thread over it, for the dyers, who stopped sending for them
  *   trolley  1.5 x 2.6 m    a flat cart on iron wheels with bobbins on it. Solid: something to stand on
+ *   hank     any span       threads in a loose bundle, hanging slack from a to b: the one thing here that curves
  *   ends     any w x h      her calendar: what was cut off, one a day, pinned in rows
  *   slung    any height     a bobbin or a basket in a loop of rope from something overhead
  */
 import type { Coat, Mason, P } from '../../../areas/mason';
-import { chance, deco, pick, shade, tube, turned } from '../../kits/common';
-import { bobbin, hue, wood } from '../../kits/creel';
+import { chance, deco, mixP, pick, sag, shade, tube, turned } from '../../kits/common';
+import { bobbin, hue, kept, wood } from '../../kits/creel';
 import { boards, DYES, strap } from './scaffold';
 
 /** From point to point on the floor at `y`. Boards of their own lengths, so that its edge is as ragged as a real one. */
@@ -24,7 +25,7 @@ export function worn(m: Mason, line: [number, number][], y = 0, wide = 2.4) {
       for (let i = 0; i < lanes; i++) {
         const x = (i + 0.5 - lanes / 2) * w,
           mid = 1 - Math.abs(x) / (wide / 2),
-          pale: Coat = { ...boards, tint: shade(0xf6e4c0, 0.8 + 0.2 * mid), solid: false, cell: 4 };
+          pale: Coat = { ...boards, tint: shade(0xffe4b4, 0.88 + 0.2 * mid), solid: false, cell: 4, glow: 0.07 };
         for (let s = -c() * 1.5; s < long; ) {
           const q = 2.2 + c() * 2.6,
             [a, b] = [Math.max(0, s), Math.min(long, s + q - 0.03)];
@@ -44,37 +45,52 @@ export function skeins(m: Mason, a: P, b: P, n: number, o: { long?: number; rod?
   if (o.rod ?? true) tube(m, [a, b], 0.06, { ...wood, solid: false }, { n: 6 });
   for (let i = 0; i < n; i++) {
     const t = (i + 0.5 + (c() - 0.5) * 0.5) / n,
-      long = (o.long ?? 2.2) * (0.7 + c() * 0.6),
+      long = (o.long ?? 2.2) * 0.84 * (0.7 + c() * 0.6),
       tint = pick(c, o.tints ?? DYES),
       wide = 0.2 + c() * 0.08;
     m.at(a[0] + dir[0] * t, a[1] + (b[1] - a[1]) * t, a[2] + dir[1] * t, yaw, () => {
       const coat = deco({ tex: 'twist', uv: 0.5, tint });
-      tube(m, [[-wide, -long * 0.9, 0], [-wide * 1.1, -long * 0.4, 0.05], [-0.09, 0.04, 0], [0.09, 0.04, 0], [wide * 1.1, -long * 0.4, -0.05], [wide, -long * 0.9, 0], [0, -long, 0], [-wide, -long * 0.9, 0]], 0.12, coat, { n: 5, caps: false });
+      tube(m, [[-wide, -long * 0.9, 0], [-wide * 1.1, -long * 0.4, 0.05], [-0.09, 0.04, 0], [0.09, 0.04, 0], [wide * 1.1, -long * 0.4, -0.05], [wide, -long * 0.9, 0], [0, -long, 0], [-wide, -long * 0.9, 0]], 0.1, coat, { n: 5, caps: false });
     });
   }
 }
 
+/** `n` threads from a to b, `slack` metres below the straight line in the middle, each a little more or less. Tied round something at both ends. */
+export function hank(m: Mason, a: P, b: P, slack: number, n: number) {
+  const c = chance(m, ...a, 41);
+  for (let i = 0; i < n; i++) {
+    const off = (): P => [(c() - 0.5) * 0.5, (c() - 0.5) * 0.4, (c() - 0.5) * 0.5],
+      [p, q] = [off(), off()],
+      line = sag([a[0] + p[0], a[1] + p[1], a[2] + p[2]], [b[0] + q[0], b[1] + q[1], b[2] + q[2]], slack * (0.82 + c() * 0.4), 9),
+      w = m.world(...mixP(a, b, 0.5));
+    tube(m, line, 0.05 + c() * 0.05, deco({ tex: 'wound', uv: 0.6, tint: kept(w.x + i * 2.4, w.y, w.z) }), { n: 4, caps: false });
+  }
+  for (const p of [a, b]) turned(m, p[0], p[1] - 0.4, p[2], [[0, 0.24], [0.2, 0.36], [0.6, 0.36], [0.8, 0.24]], 7, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }));
+}
+
 export function trolley(m: Mason, x: number, y: number, z: number, yaw: number, o: { load?: number[]; nose?: number } = {}) {
-  m.at(x, y, z, yaw, () => {
+  m.hand(x, y, z, yaw, () => {
     for (const s of [-1, 1])
       for (const q of [-0.85, 0.85]) tube(m, [[s * 0.62 - 0.06, 0.32, q], [s * 0.62 + 0.06, 0.32, q]], 0.32, strap, { n: 9 });
     m.box(0, 0.5, 0, 1.5, 0.16, 2.6, { ...wood, cell: 3 }, '', boards);
     for (const s of [-1, 1]) m.box(s * 0.66, 0.66, -1.24, 0.09, 1.1, 0.09, deco(strap), 'b');
     tube(m, [[-0.72, 1.76, -1.24], [0.72, 1.76, -1.24]], 0.06, deco({ tex: 'beech', tint: hue.beech }), { n: 6 });
-    (o.load ?? [0xa83a34, 0xd9c69a]).forEach((tint, i) => bobbin(m, (i % 2 ? 0.3 : -0.28) * (i ? 1 : 0.6), 0.66, 0.75 - i * 0.85, 0.95 - (i % 3) * 0.16, { tint, wide: 0.42, yaw: i * 0.7 }));
+    (o.load ?? [DYES[1], DYES[0]]).forEach((tint, i) => bobbin(m, (i % 2 ? 0.3 : -0.28) * (i ? 1 : 0.6), 0.66, 0.75 - i * 0.85, 0.95 - (i % 3) * 0.16, { tint, wide: 0.42, yaw: i * 0.7 }));
   });
 }
 
 /** Rope from `top` down to a loaded sling at `y`. */
 export function slung(m: Mason, x: number, top: number, z: number, y: number, tint: number, what: 'bobbin' | 'basket' = 'bobbin') {
   const rope = deco({ tex: 'twist', uv: 0.5, tint: hue.dust });
-  tube(m, [[x, top, z], [x, y + 1.9, z]], 0.04, rope, { n: 5 });
-  for (let i = 0; i < 4; i++) {
-    const a = (i + 0.5) * (Math.PI / 2);
-    tube(m, [[x, y + 1.9, z], [x + Math.sin(a) * 0.62, y + 0.7, z + Math.cos(a) * 0.62], [x + Math.sin(a) * 0.3, y, z + Math.cos(a) * 0.3]], 0.025, rope, { n: 4 });
-  }
-  if (what === 'bobbin') bobbin(m, x, y, z, 1.3, { tint, wide: 0.42, solid: false });
-  else turned(m, x, y, z, [[0, 0.4], [0.3, 0.58], [0.72, 0.62], [0.76, 0.5], [0.5, 0.42]], 9, deco({ tex: 'twist', uv: 0.4, tint: 0xb89a68 }), { caps: false });
+  tube(m, [[x, top, z], [x, y + 1.5, z]], 0.035, rope, { n: 5 });
+  m.hand(x, y, z, 0, () => {
+    for (let i = 0; i < 4; i++) {
+      const a = (i + 0.5) * (Math.PI / 2);
+      tube(m, [[0, 1.9, 0], [Math.sin(a) * 0.62, 0.7, Math.cos(a) * 0.62], [Math.sin(a) * 0.3, 0, Math.cos(a) * 0.3]], 0.025, rope, { n: 4 });
+    }
+    if (what === 'bobbin') bobbin(m, 0, 0, 0, 1.3, { tint, wide: 0.42, solid: false });
+    else turned(m, 0, 0, 0, [[0, 0.4], [0.3, 0.58], [0.72, 0.62], [0.76, 0.5], [0.5, 0.42]], 9, deco({ tex: 'twist', uv: 0.4, tint: 0xb89a68 }), { caps: false });
+  });
 }
 
 /** Rows of cut ends on a wall facing `yaw`, bottom middle at (x,y,z): the oldest at the top, and the last row not full yet. */

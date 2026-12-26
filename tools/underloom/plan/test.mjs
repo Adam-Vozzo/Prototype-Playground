@@ -37,6 +37,23 @@ const T = {
     assert.ok(!wins(world('a b:line c:#end', [['a', 'b', 'seal', { needs: 'line' }], ['b', 'c']])));
     assert.ok(wins(world('a:line b c:#end', [['a', 'b', 'seal', { needs: 'line' }], ['b', 'c']])));
   },
+  'skill adds an alternative without reversing a drop'() {
+    const w = world('a:dash pit:#end', [['a', 'pit', 'drop', { needs: 'line', orBySkill: 'dash' }]]);
+    const skilled = compile(w.atlas, { start: 'r.a', skill: true });
+    assert.ok(!wins(w) && wins(skilled));
+    assert.equal(skilled.out[1].length, 0);
+    assert.deepEqual(skilled.out[0][0].alts.map(([t]) => skilled.terms[t]), ['line', 'dash']);
+  },
+  'a skilled entry can strand somebody even when the ordinary route is safe'() {
+    const w = world('a:line,dash b c:#end', [
+      ['a', 'b', 'arch', { needs: 'line', orBySkill: 'dash', back: 'line' }],
+      ['a', 'c'],
+    ]);
+    const skilled = compile(w.atlas, { start: 'r.a', skill: true });
+    assert.ok(wins(w) && wins(skilled));
+    assert.deepEqual(stuck(w), []);
+    assert.deepEqual(stuck(skilled), [['d0', 'line']]);
+  },
   'an item that needs another'() {
     assert.ok(!wins(world('a:line<dash b:#end<line', [['a', 'b']])));
     assert.ok(wins(world('a:line<dash,dash b:#end<line', [['a', 'b']])));

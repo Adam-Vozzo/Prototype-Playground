@@ -215,6 +215,65 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   until(2, () => p.grounded);
   check('slide jump, m', flatFrom(c), 6.6, 9.6);
 }
+/* ---- speed carried through a jump ---- */
+{
+  own('running');
+  const play = g.sound.play, accents = [];
+  g.sound.play = (name, at, opts) => {
+    if (name === 'jump-thread') accents.push(opts.gain);
+    play.call(g.sound, name, at, opts);
+  };
+  at(0, 0, -40);
+  i.virtual.y = 1;
+  g.run(0.7);
+  i.press('dash');
+  g.run(4 / 60);
+  i.press('crouch');
+  g.run(4 / 60);
+  i.press('crouch', false);
+  const from = p.pos.clone();
+  i.press('jump');
+  g.run(1 / 60);
+  check('dash, slide, jump: launch speed, m/s', p.vel.z, 13.6, 14.5);
+  check('thread sounds on the launch step', accents[0] ?? 0, 1, 1);
+  g.run(0.45);
+  i.press('jump', false);
+  until(1, () => p.grounded);
+  const speed = p.vel.z;
+  i.press('jump');
+  g.run(1 / 60);
+  check('hop keeps the landing speed, m/s lost', speed - p.vel.z, 0, 0.1);
+  check('hop sounds on take-off, quieter', accents[1] ?? 0, 0.4, 0.75);
+  until(1, () => p.grounded);
+  check('two jumps from a dash-slide, m', flatFrom(from), 14.8, 15.8);
+  i.press('jump', false);
+  g.run(0.3);
+  tap('jump');
+  check('a plain sprint jump adds no accent', accents.length, 2, 2);
+  until(1, () => p.grounded);
+  g.run(0.3);
+  i.press('jump');
+  g.run(0.45);
+  i.press('jump', false);
+  g.run(0.15);
+  i.press('jump');
+  until(0.2, () => p.vel.y > 5);
+  check('a buffered sprint hop also sounds', accents[2] ?? 0, 0.4, 0.75);
+  g.sound.play = play;
+
+  // The same slide down the long ramp: the jump mustn't add to its top speed.
+  at(-40, 6, 6.5);
+  i.virtual.y = 1;
+  i.press('dash');
+  g.run(0.1);
+  i.press('crouch');
+  g.run(0.58);
+  check('downhill slide reaches its limit, m/s', p.vel.z, 19.9, 20);
+  i.press('jump');
+  g.run(1 / 60);
+  check('downhill slide jump keeps the limit, m/s', p.vel.z, 19.9, 20);
+  own(...most);
+}
 /* ---- walls and ledges ---- */
 {
   // Chimney between x = -23.1 and x = -20.5.
@@ -269,6 +328,20 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   const t = until(3, () => p.grounded && p.pos.y > 2.5, () => (hung += p.move === 'ledge' ? 1 / 60 : 0));
   check('2.8 m ledge: time to stand on top, s', t, 0.4, 1.4);
   check('of which on the ledge, s', hung, 0.1, 0.6);
+  check('plain pull-up exit, m/s', -p.vel.z, 4.7, 4.9);
+  at(-20, 0, 4, Math.PI);
+  i.virtual.y = 1;
+  g.run(0.12);
+  i.press('jump');
+  until(1, () => p.move === 'ledge');
+  i.press('dash');
+  until(1, () => p.grounded);
+  check('sprint held over the lip, m/s', -p.vel.z, 9.4, 9.6);
+  i.press('jump', false);
+  g.run(1 / 60);
+  i.press('jump');
+  g.run(1 / 60);
+  check('sprint kept into the next jump, m/s', -p.vel.z, 9.4, 9.6);
   // Hang, and drop.
   at(-20, 0, 2.6, Math.PI);
   i.virtual.y = 0.6;
