@@ -117,7 +117,7 @@ export function chimney(m: Mason, r: ShapeKit, breath: Tone, o: { stones: number
   for (const [n, side] of (['n', 's', 'e', 'w'] as const).entries()) {
     // The higher, the more light there is in it, until there is nothing else.
     for (const [y0, y1, glow] of [[0.02, o.hoop(0), 0.62], [o.hoop(0), o.hoop(1), 0.92], [o.hoop(1), o.stones, 1.7]] as const) steam(m, r, side, breath, { y0, y1, w: 5.7, h: 3.2, glow, on: big });
-    steam(m, r, side, breath, { y0: o.stones, y1: 55.3, w: 5.7, h: 4.6, glow: 0.9 });
+    steam(m, r, side, breath, { y0: o.stones, y1: 55.3, w: 7.8, h: 7.6, glow: 0.9 });
     const holes = Object.values(r.doors).filter((q) => q.face === side);
     along(m, r, side, (half) => {
       const line = (u0: number, u1: number, y0: number, y1: number, tint: number) => {
@@ -141,7 +141,7 @@ export function chimney(m: Mason, r: ShapeKit, breath: Tone, o: { stones: number
         }
       }
       // What has run down from the hoops: rust in thin tongues, and wet in broad ones.
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 4; i++) {
         const y = o.hoop(i),
           fade = 1 - i / 5.5;
         for (let j = 0; j < 5; j++) {

@@ -23,7 +23,10 @@ export function bolt(r: Room) {
     // Both ways round, as one sees it from both.
     for (const v of [a, b, c, a, c, d, c, b, a, d, c, a]) at.push(v.x, v.y, v.z);
   }
-  lit.add(new T.Mesh(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(at, 3)), white));
+  const sheet = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(at, 3));
+  // With normals it is the same shader as the threads of light, which is made while the room loads.
+  sheet.computeVertexNormals();
+  lit.add(new T.Mesh(sheet, white));
   // And throws it back at the floor, the staves and whoever is standing there.
   const lamps = ([[-13.5, 9.6, 16.4, 22, 7], [4, 13, 6, 36, 5]] as const).map(([x, y, z, reach, power]) => ({ power, lamp: Object.assign(g.light.lamp(r.p(x, y, z), 0xc4e0ff, reach, 0), { live: true, on: 0 }) }));
   r.off(() => {

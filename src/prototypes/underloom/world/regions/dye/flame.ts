@@ -134,7 +134,7 @@ export const steamlift: Shape = (m, r) => {
   chimney(m, r, breath, { stones: 17.5, joints: 29.9, hoop: (i) => 4.9 + i * 6.3, door: 'w' });
   /* The floor has a hole in it, the hole has a grate on it, and a long way down it isn't dark. */
   for (const [x0, x1, z0, z1] of [[-12, 12, -12, -H], [-12, 12, H, 12], [-12, -H, -H, H], [H, 12, -H, H]] as const) m.quad([x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], ground);
-  const n = 20,
+  const n = 16,
     ring = (R: number, y: number, box: number): P[] =>
       Array.from({ length: n }, (_, i) => {
         const a = (i / n) * tau + tau / 8,
@@ -142,7 +142,7 @@ export const steamlift: Shape = (m, r) => {
           k = mix(1, 1 / Math.max(Math.abs(s), Math.abs(c)), box);
         return [s * R * k, y, c * R * k];
       });
-  skin(m, [ring(1.5, -6, 0), ring(1.9, -5, 0), ring(2.4, -3.7, 0), ring(2.9, -2.4, 0.2), ring(3.4, -1.1, 0.6), ring(H, 0, 1)], { tex: 'plain', solid: 'stone', cell: 99, foot: 0 }, ([, y]) => [y < -3.6 ? blend(0xff9430, 0xa84c1c, smooth(-6, -3.6, y)) : blend(0xa84c1c, 0x241618, smooth(-3.6, -0.8, y)), 1], { closed: true, flip: true, bands: true });
+  skin(m, [ring(1.5, -6, 0), ring(2.4, -3.7, 0), ring(2.9, -2.4, 0.2), ring(3.4, -1.1, 0.6), ring(H, 0, 1)], { tex: 'plain', solid: 'stone', cell: 99, foot: 0 }, ([, y]) => [y < -3.6 ? blend(0xff9430, 0xa84c1c, smooth(-6, -3.6, y)) : blend(0xa84c1c, 0x241618, smooth(-3.6, -0.8, y)), 1], { closed: true, flip: true, bands: true });
   m.poly(ring(1.5, -5.96, 0), flat(0xc8601c));
   flame(m, 0, -5.9, 0, 3.4);
   m.clip(0, -0.1, 0, 2 * H, 0.12, 2 * H, 'grate');
@@ -181,8 +181,8 @@ export const steamlift: Shape = (m, r) => {
 
   /* One green pipe, out of the floor and up beside one all the way. */
   const [px, pz] = [7.3, 7.3];
-  limb(m, [[px, -0.05, pz], [px, 9, pz], [px, 18, pz], [px, 26.4, pz], [px + 0.8, 28.6, pz + 0.8], [10.4, 30, 10.4]], () => 0.84, { tex: 'plain', solid: 'metal', cell: 99 }, patina, { n: 12, fine: 2 });
-  for (const y of [0, 6.4, 12.8, 19.2, 25.6]) turned(m, px, y, pz, [[0, 0.86], [0.02, 1.06], [0.4, 1.06], [0.42, 0.86]], 12, deco({ tex: 'plain', tint: 0x8fdcb8, glow: 0.7 }), { caps: false });
+  limb(m, [[px, -0.05, pz], [px, 9, pz], [px, 18, pz], [px, 26.4, pz], [px + 0.8, 28.6, pz + 0.8], [10.4, 30, 10.4]], () => 0.84, { tex: 'plain', solid: 'metal', cell: 99 }, patina, { n: 10, fine: 2 });
+  for (const y of [0, 6.4, 12.8, 19.2, 25.6]) turned(m, px, y, pz, [[0, 0.86], [0.02, 1.06], [0.4, 1.06], [0.42, 0.86]], 10, deco({ tex: 'plain', tint: 0x8fdcb8, glow: 0.7 }), { caps: false });
   steamMain(m, r, { tex: 'plain', tint: GREEN, glow: 0.7 });
   for (const y of [9, 19.8]) beam(m, [px, y, pz], [11.4, y, 11.4], 0.2, 0.3, strut);
 

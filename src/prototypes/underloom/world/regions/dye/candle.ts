@@ -219,7 +219,7 @@ export const waxworks: Shape = (m, r) => {
   portal(m, r, 'dy-14', { lamp: 9, tint: 0xfff0d8 });
   tap(m, r, -17.3, 0, 9, Math.PI / 2);
   // It was put in before most of this had run down: the wax has closed over where the pipe leaves the wall, and lies round the basin.
-  const over = (pts: P[], R: (t: number) => number) => limb(m, pts, R, { ...flow, solid: false }, wall, { n: 8, fine: 3, caps: 'b' });
+  const over = (pts: P[], R: (t: number) => number) => limb(m, pts, R, { ...flow, solid: false }, wall, { n: 7, fine: 2, caps: 'b' });
   over([[-17.6, 7.4, 8.2], [-17.2, 5.4, 8.3], [-17, 4.2, 8.5], [-16.75, 3.6, 8.7], [-16.55, 3.36, 8.95]], (t) => (t > 0.97 ? 0.13 : 0.85 - 0.62 * t ** 1.6));
   over([[-17.5, 6.6, 10], [-17.15, 4.6, 9.9], [-17, 3, 9.8], [-17.05, 1.6, 9.9], [-16.8, 0.5, 10.2]], (t) => 0.56 + 0.12 * Math.sin(t * 8));
   for (const [x, y, z, l] of [[-16.72, 3.46, 8.66, 0.9], [-16.86, 3.6, 8.42, 1.4], [-16.62, 3.3, 8.9, 0.5]] as const) limb(m, [[x, y, z], [x, y - l * 0.6, z], [x, y - l, z]], (t) => (t > 0.95 ? 0.02 : 0.11 * (1.1 - 0.6 * t)), { ...flow, solid: false }, free, { n: 5, fine: 2 });
