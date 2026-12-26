@@ -67,6 +67,66 @@ export function hawser(m: Mason, pts: P[], r: number, tint: number, o: { lay?: n
       m.quad(a.at[j].toArray(), a.at[j + 1].toArray(), b.at[j + 1].toArray(), b.at[j].toArray(), j % 4 ? coat : deep, [[u, v0], [w, v0], [w, v1], [u, v1]]);
     }
 }
+/**
+ * The same as one sees it from a step away: each strand is round, its light turns with it, and it goes dark down in the groove. `fine(i)`: into how
+ * many pieces the stretch before the i-th point goes. `keep` as above.
+ */
+function strands(m: Mason, pts: P[], r: number, tint: number, o: { lay?: number; glow?: number; keep(out: Vector3, i: number): boolean; fine(i: number): number }) {
+  const V = pts.map((p) => new Vector3(...p)),
+    lay = o.lay ?? r * 7,
+    // How far from the middle of the rope the middle of a strand lies, and how thick it is; and where along its round the points are.
+    [MID, FAT] = [0.34, 0.66],
+    meet = MID / 2 + Math.sqrt(FAT * FAT - MID * MID * 0.75),
+    edge = Math.atan2(meet * Math.sin(Math.PI / 3), meet / 2 - MID),
+    AT = [-1, -0.72, -0.36, 0, 0.36, 0.72, 1].map((q) => q * edge),
+    path: { p: Vector3; i: number }[] = [];
+  V.forEach((p, i) => {
+    const n = i ? o.fine(i) : 1,
+      [a, b, e] = [V[i - 2] ?? V[Math.max(0, i - 1)], V[Math.max(0, i - 1)], V[i + 1] ?? p];
+    for (let k = 1; k <= n; k++) {
+      // Through its points in a curve.
+      const t = k / n,
+        q = new Vector3();
+      for (const x of ['x', 'y', 'z'] as const) q[x] = 0.5 * (2 * b[x] + (p[x] - a[x]) * t + (2 * a[x] - 5 * b[x] + 4 * p[x] - e[x]) * t * t + (3 * b[x] - a[x] - 3 * p[x] + e[x]) * t * t * t);
+      path.push({ p: q, i });
+    }
+  });
+  const s = new Vector3(),
+    d = new Vector3();
+  let long = 0;
+  const rows = path.map(({ p }, i) => {
+      if (i) long += p.distanceTo(path[i - 1].p);
+      d.subVectors(path[Math.min(path.length - 1, i + 1)].p, path[Math.max(0, i - 1)].p).normalize();
+      if (!i) s.set(0, 1, 0).cross(d);
+      s.addScaledVector(d, -s.dot(d)).normalize();
+      const t = d.clone().cross(s),
+        on = (a: number, q: number) => new Vector3().addScaledVector(s, Math.cos(a) * q).addScaledVector(t, Math.sin(a) * q);
+      return {
+        long,
+        at: Array.from({ length: 21 }, (_, j) => {
+          const a = (long / lay) * TAU + (Math.floor(j / 7) * TAU) / 3;
+          return on(a, MID * r).addScaledVector(on(a + AT[j % 7], FAT * r), 1).add(p);
+        }),
+        across: Array.from({ length: 21 }, (_, j) => on((long / lay) * TAU + (Math.floor(j / 7) * TAU) / 3 + AT[j % 7] + Math.PI / 2, 1)),
+      };
+    }),
+    nor = (i: number, j: number): P => new Vector3().subVectors(rows[Math.min(rows.length - 1, i + 1)].at[j], rows[Math.max(0, i - 1)].at[j]).cross(rows[i].across[j]).negate().normalize().toArray() as P,
+    coat: Coat = { tex: 'roving', tint, solid: false, cell: 99, glow: o.glow },
+    shades = [0.5, 0.8, 0.98, 1.06, 0.98, 0.8, 0.5].map((k) => c.shade(tint, k)),
+    out = new Vector3();
+  for (let i = 1; i < rows.length; i++) {
+    const [a, b] = [rows[i - 1], rows[i]];
+    for (let j = 0; j < 20; j++) {
+      const e = j + 1,
+        [u, w] = [j % 7, (j % 7) + 1];
+      if (w === 7) continue;
+      out.copy(a.at[j]).add(a.at[e]).add(b.at[j]).add(b.at[e]).multiplyScalar(0.25).sub(path[i - 1].p).addScaledVector(d.subVectors(path[i].p, path[i - 1].p), -0.5).normalize();
+      if (!o.keep(out, path[i].i)) continue;
+      const [v0, v1] = [a.long / 3, b.long / 3];
+      m.quad(a.at[j].toArray(), a.at[e].toArray(), b.at[e].toArray(), b.at[j].toArray(), coat, [[u / 6, v0], [w / 6, v0], [w / 6, v1], [u / 6, v1]], { nor: [nor(i - 1, j), nor(i - 1, e), nor(i, e), nor(i, j)], tint: [shades[u], shades[w], shades[w], shades[u]] });
+    }
+  }
+}
 /** Where a hawser has been cut: three strands, each with the yarns going round in it, and a cord round the end so that it stays one. */
 function cut(m: Mason, at: P, back: P, r: number, tint: number) {
   const n = new Vector3(at[0] - back[0], at[1] - back[1], at[2] - back[2]).normalize(),
@@ -227,16 +287,17 @@ export function coiled(m: Mason, r: ShapeKit) {
       p = course(j, j % 2 ? 0 : last);
     for (let b = 1; b < 5; b++) put([p[0] + tx * Math.sin((b / 5) * Math.PI) * R, p[1] + R * (1 - Math.cos((b / 5) * Math.PI)), p[2] + tz * Math.sin((b / 5) * Math.PI) * R], s, -1);
   }
-  hawser(m, way, R, LAID, {
+  strands(m, way, R, LAID, {
     glow: 0.16,
-    groove: 0.9,
+    // The three lowest are what one stands with one's back to.
+    fine: (i) => (level[i] < 0 || level[i - 1] < 0 ? 3 : level[i] <= 2 ? 2 : 1),
     keep: (o, i) => {
       const s = side[i],
         j = level[i],
         inward = o.x * s.nx + o.z * s.nz;
       if (!s.nx && !s.nz) return true;
-      if (j < 0 || level[i - 1] < 0) return inward > -0.45 || o.x < -0.2 || o.z > 0.2;
-      return inward > -0.05 || (o.y > 0.1 && (j === 5 || (j === 4 && (s.x > LEAVE - 3 || s.z > 0))));
+      if (j < 0 || level[i - 1] < 0) return true;
+      return inward > (j < 4 ? -0.22 : -0.05) || (o.y > 0.1 && (j === 5 || (j === 4 && (s.x > LEAVE - 3 || s.z > 0))));
     },
   });
   cut(m, way[0], way[1], R, c.shade(LAID, 1.2));
@@ -246,11 +307,13 @@ export function coiled(m: Mason, r: ShapeKit) {
     off = c.spline([top, [top[0] + 2.6, top[1] + 0.5, -20.45], [7.4, 12, -20.35], [8.9, 16, -20], [9.2, 18.7, -19], BEAM], 16);
   hawser(m, [...off, ...c.sag(BEAM, [-22, 19.2, 3.6], 2.5, 30).slice(1)], R, HEMP, { turn: 1, glow: 0.1 });
   onWall(r, m, 'w', () => c.tube(m, Array.from({ length: 19 }, (_, i): P => [-3.6 + Math.cos((i / 18) * TAU) * 1.22, 19.1 + Math.sin((i / 18) * TAU) * 1.22, 0.12]), 0.3, c.deco({ tex: 'iron', tint: 0x8c7470 }), { n: 6, caps: false }));
-  // Behind it, what shows between two turns; and to touch it is smooth, or every turn would be a step.
+  // Behind it, well up between the turns, something smooth and dark, so that there is no hole anywhere; and to touch it is smooth too, or every
+  // turn would be a step.
   for (let i = 1; i < steps.length; i++) {
     const [a, b] = [steps[i], steps[i - 1]],
       h = a.x > LEAVE || a.z > 12 ? 7.2 : 8.8;
-    m.quad([a.x, 0, a.z], [b.x, 0, b.z], [b.x, h, b.z], [a.x, h, a.z], { ...flat(0x5e444c, 0.5), double: true });
+    const [p, q] = [a, b].map((s) => [s.x + s.nx * 0.18, s.z + s.nz * 0.18]);
+    m.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], h, q[1]], [p[0], h, p[1]], { ...flat(0x5a3830, 0.46), double: true });
   }
   const inner = 0.55,
     long = LINE - TURN,
