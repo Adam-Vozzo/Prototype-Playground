@@ -66,7 +66,6 @@ const shapes: Shapes = {
     streamer(m, [[9, 42.06, 0], [8.7, 41, 0], [8.5, 39.4, 0.1], [8.3, 37.8, -0.1], [8.4, 36, 0.1]], 1.3, 0x4a3c74, [0, 0, 1], 2, 0.2);
     day(m, r, 16.2, 42, 2.2, 5, { seen: false });
     trolley(m, 18.4, 42, -7.4, 0.5, { load: [DYES[1], DYES[4], DYES[3]] });
-    litter(m, 12.4, 42.04, 4.6, 2, 7);
     drift(m, [19.9, -10.8], [19.9, 1], 0.4, 42);
     slung(m, 31, 45, 5.6, 37, DYES[3], 'basket');
     // The gate of the bridge: a reel to each thread, over the place where it starts, and the red one over the one that holds.
@@ -102,7 +101,15 @@ const shapes: Shapes = {
     for (const [z0, z1, long, tint] of [[-8.5, -6.4, 6.6, 0xe07a34], [-6.2, -4.4, 4.8, 0x6a4cc0], [2.6, 4.4, 5.4, 0x0f9c90], [4.6, 6.5, 7.2, 0xf0b030]] as const)
       drape(m, 3, 5, (u, v) => [-27.2 + Math.sin(u * 5 + v * 4) * 0.2 * (1 - v * 0.8), 40.9 - long * (1 - v), z0 + (z1 - z0) * u], { tex: 'cloth', tint, solid: false, double: true, cell: 5, glow: 0.62 }, { wide: z1 - z0, high: long });
     // The balcony: who came out here waited, and had something to sit on and a thing or two to put out to dry.
-    skeins(m, [11, 43.05, 7.2], [16.4, 43.05, 7.2], 3, { long: 1.1, rod: false });
+    // What the nine come off: the reel the whole balcony was built to carry. It is nearly down to the wood, all but the red.
+    const [hx, hy] = [12.7, 44.05],
+      along = (z0: number, z1: number, r0: number, c: Coat, caps = false) => tube(m, [[hx, hy, z0], [hx, hy, z1]], r0, c, { n: 12, caps });
+    for (const [z0, z1] of [[2.5, 2.8], [6.2, 6.5]]) along(z0, z1, 1.75, { ...wood, foot: 0, tint: 0xd8a870, solid: 'wood', cell: 3 }, true);
+    for (const [z0, z1, r0, tint] of [[2.8, 3.9, 1.3, RED], [3.9, 5.2, 1.16, 0xe8d0a0], [5.2, 6.2, 0.98, 0xd8b888]] as const) along(z0, z1, r0, { tex: 'wound', uv: 0.6, tint, solid: 'cloth', glow: 0.12 });
+    for (const z of [2.44, 6.56]) for (let i = 0; i < 3; i++) m.at(hx, hy, z, z < 4 ? Math.PI : 0, () => beam(m, [Math.cos((i * Math.PI) / 3) * 1.6, Math.sin((i * Math.PI) / 3) * 1.6, 0.02], [-Math.cos((i * Math.PI) / 3) * 1.6, -Math.sin((i * Math.PI) / 3) * 1.6, 0.02], 0.1, 0.26, deco({ ...wood, foot: 0, tint: 0x8a5c40 })));
+    along(2, 7, 0.17, deco({ tex: 'iron', tint: 0x9a8078 }), true);
+    for (const z of [2.12, 6.86]) for (const s of [-1, 1]) beam(m, [hx + s * 1.5, 42, z], [hx, hy + 0.2, z], 0.26, 0.32, dark);
+    for (const z of [3, 4.5, 6]) beam(m, [hx - 0.5, hy + 1.05, z], [8.1, 42.08, z], 0.06, 0.06, deco({ tex: 'twist', uv: 0.5, tint: threads[2] }));
     ends(m, 11.6, 42.8, -11.05, 0, 3.4, 2);
     // The tower's west end is somebody's evening: a sheet against the sun, a rail to lean on, a lamp, and the whole valley to look at.
     for (const z of [-7.6, 6.6]) {
@@ -117,14 +124,12 @@ const shapes: Shapes = {
       m.quad([-33.3, 26.4 - long, z + 0.2], [-33.3, 26.4 - long, z + 0.86], [-33.3, 26.4, z + 1.12], [-33.3, 26.4, z], { tex: 'cloth', tint: [0xd8894c, 0x2f9c90, 0xe8c070, 0x7e66b4][(i * 3) % 4], solid: false, double: true, sway: true, cell: 9, glow: 0.4 }, [[0, 1], [0.3, 1], [0.3, 0], [0, 0]]);
     }
     railing(m, [[-33.7, 22, -4.6], [-33.7, 22, 7.7], [-28.2, 22, 7.7]], rail);
-    skeins(m, [-33.7, 23.05, 3], [-33.7, 23.05, 7.2], 2, { long: 1.2, rod: false });
     worn(m, [[-21, 0], [-26, 0.4], [-32.4, -0.6]], 22, 2);
     runner(m, [[-29.6, 1], [-32.8, 0.4]], 1.3, 0x2f7c84, 22);
     stub(m, -33.2, 22, 4.9, 7);
     trolley(m, -30, 22, 6, 1.9, { load: [DYES[5]] });
     lampHung(m, r, -33.2, 26.3, -4.8, 1.2, { reach: 10, power: 1.1 });
     litter(m, -27, 22.02, 5, 1.8, 5);
-    drift(m, [-33, -11], [-27, -11], 0.4, 22);
   },
 
   dowager(m, r) {
@@ -274,38 +279,38 @@ const shapes: Shapes = {
     drift(m, [-9, -11.5], [4, -11.5], 0.4);
     racked(m, r, 'w', -13, 13, 0, 12, 3);
     racked(m, r, 'e', -13, 5, 0, 12, 3);
-    // The goods shaft has a front: doors painted like a cupboard, light behind them, and a dial that says where the cage is. It says so whether it is there or not.
+    // The goods shaft has a front: a painted frame, a dial that said where the cage was, and no cage. It went down without anybody and has been boarded up since.
     const brass = deco({ tex: 'brass', tint: hue.brass }),
       paint = (tint: number, glow = 0.12): Coat => deco({ tex: 'beech', tint, foot: 0, cell: 4, glow }),
-      light: Coat = { tint: 0xffc874, glow: 1, solid: false, cell: 99 },
       flat = (x0: number, y0: number, x1: number, y1: number, z: number, c: Coat) => m.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], c);
     m.at(9.5, y, 5.29, Math.PI, () => {
-      flat(-1.9, 0.08, 1.9, 3.5, 0.02, light);
+      // Nothing in it but the dark, two rails, and the rope the cage hung on, which ends.
+      flat(-1.9, 0, 1.9, 3.5, 0.02, { tint: 0x120c12, solid: false, cell: 99 });
       for (const s of [-1, 1]) {
-        const [a, b] = s < 0 ? [-1.86, -0.07] : [0.07, 1.86];
-        // Each door: a frame, two panels and a row of holes to look in by.
-        for (const [x0, x1, y0, y1] of [[a, b, 0.08, 0.3], [a, b, 1.42, 1.6], [a, b, 3.22, 3.46], [a, a + 0.16, 0.3, 3.22], [b - 0.16, b, 0.3, 3.22]]) m.box((x0 + x1) / 2, y0, 0.08, x1 - x0, y1 - y0, 0.1, paint(0x2f8c88), 'n');
-        m.box((a + b) / 2, 0.3, 0.05, b - a - 0.3, 1.14, 0.06, paint(0xd8a04c), 'n');
-        for (let k = 0; k < 4; k++) m.box(a + 0.34 + k * 0.37, 1.6, 0.05, 0.2, 1.62, 0.06, paint(0x2f8c88), 'n');
-        m.box(s * 0.26, 1.38, 0.17, 0.1, 0.34, 0.08, brass);
+        flat(s * 1.2 - 0.05, 0, s * 1.2 + 0.05, 3.5, 0.03, deco({ tex: 'iron', tint: 0x5a484c }));
+        m.box(s * 2.02, 0, 0.09, 0.26, 3.74, 0.18, paint(0x2f8c88), 'n');
       }
-      for (const s of [-1, 1]) m.box(s * 2.02, 0, 0.09, 0.26, 3.74, 0.18, paint(0xe0c08a), 'n');
-      m.box(0, 3.5, 0.1, 4.44, 0.27, 0.24, paint(0xe0c08a), 'n');
-      // Barred, and has been: a pole through both handles, a cord round it, and a notice that says so.
-      tube(m, [[-1.5, 1.62, 0.27], [1.5, 1.5, 0.27]], 0.075, deco({ ...wood, foot: 0, tint: 0xc09468 }), { n: 6 });
-      for (const s of [-0.34, -0.2, 0.22, 0.36]) turned(m, s, 1.42, 0.27, [[0, 0.11], [0.26, 0.11]], 6, deco({ tex: 'twist', uv: 0.5, tint: 0xa8322c }), { caps: false });
-      sign(m, 0, 0.62, 0.2, 0.86, 0.6, 0, { tex: 'label', tint: 0xf0dcb0 });
-      // The dial over them.
+      tube(m, [[0.3, 3.5, 0.06], [0.34, 2.4, 0.06], [0.24, 1.75, 0.06]], 0.045, deco({ tex: 'twist', uv: 0.5, tint: 0xc8a878 }), { n: 5 });
+      m.box(0, 3.5, 0.1, 4.44, 0.27, 0.24, paint(0x2f8c88), 'n');
+      // Boards nailed over it, any that were to hand, a chain, and a notice for those who can't take a hint.
+      for (const [y0, y1, w, tint] of [[0.5, 0.36, 0.34, 0xe0b880], [1.16, 1.42, 0.3, 0xb89068], [2.36, 2.2, 0.36, 0xd8a870], [3.02, 3.14, 0.28, 0xc09468]] as const) {
+        beam(m, [-2.3, y0, 0.24], [2.3, y1, 0.24], 0.07, w, deco({ ...boards, foot: 0, tint }));
+        for (const s of [-1, 1]) for (const q of [-0.07, 0.07]) m.box(s * 2.06, (s < 0 ? y0 : y1) + q - 0.03, 0.29, 0.06, 0.06, 0.04, strap, 'n');
+      }
+      beam(m, [-2.2, 0.2, 0.31], [2.2, 3.3, 0.31], 0.07, 0.32, deco({ ...boards, foot: 0, tint: 0xf0c890 }));
+      tube(m, sag([-2.02, 2.7, 0.38], [2.02, 2.5, 0.38], 0.9, 8), 0.055, deco({ tex: 'iron', tint: 0xa89890 }), { n: 4 });
+      m.box(0.02, 1.42, 0.42, 0.3, 0.32, 0.14, brass, 'n');
+      sign(m, -1.05, 1.62, 0.33, 0.9, 0.62, 0, { tex: 'label', tint: 0xf0dcb0 });
+      // The dial over it: its hand has let go.
       const n = 14,
         ring = (i: number, q: number): P => [Math.cos((i / n) * Math.PI) * q, 3.86 + Math.sin((i / n) * Math.PI) * q, 0.05];
       for (let i = 0; i < n; i++) {
-        m.tri([0, 3.86, 0.05], ring(i, 0.92), ring(i + 1, 0.92), { tint: 0xffe2a8, glow: 0.8, solid: false, cell: 99 });
+        m.tri([0, 3.86, 0.05], ring(i, 0.92), ring(i + 1, 0.92), { tint: 0xc8b490, glow: 0.1, solid: false, cell: 99 });
         m.quad(ring(i, 0.92), ring(i, 1.1), ring(i + 1, 1.1), ring(i + 1, 0.92), brass);
         if (i % 2) beam(m, [ring(i, 0.68)[0], ring(i, 0.68)[1], 0.07], [ring(i, 0.86)[0], ring(i, 0.86)[1], 0.07], 0.05, 0.03, deco({ tint: 0x4a3028 }));
       }
-      beam(m, [0, 3.88, 0.1], [0.52, 4.42, 0.1], 0.07, 0.04, deco({ tint: 0x8c2f2a }));
+      beam(m, [0, 3.88, 0.24], [0.08, 3.3, 0.24], 0.07, 0.04, deco({ tint: 0x8c2f2a }));
     });
-    m.lamp(9.5, y + 2, 4, hue.lamp, 9, 1.5);
     lampOn(m, r, 6.7, y + 4.2, 5.26, Math.PI, { reach: 11, power: 1.4 });
     // Its side: a hatch somebody tends it through, with the lamp on, what went up in chalk, and three notices about not leaning on it.
     lit(m, 5.88, y + 1.1, 6.7, -W, 0xc06a58, { w: 1.5, h: 1.7, reach: 9 });
