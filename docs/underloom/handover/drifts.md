@@ -23,8 +23,14 @@ All rooms built and furnished. `room.mjs drifts`: nothing wrong.
 | thicket, ermineden, whiteout, walk | all pairs of doors, 26 December (running+tacking+wick) | ermineden 5>16 failed because its way climbed over the stair's own rail; it goes round by the foot now |
 | all, after `#carder` | field, mill, thicket, walk, ermineden: all pairs of doors, 26 December; dr-notion-bodkin taken | the White Den's stair hung 2.4 m up and its bales 1.6 m, so nobody got through; both reach the boards now. Works, White-Out and Blow Room walked since; belt side not |
 
+## The verdict's twelve mends (`score/drifts-verdict.md`), done 27 December
+- **White-Out**: `closing()` in `moving.ts` hangs a white page behind the Thicket's arch and closes the air before the sill, both ways, also at a dash. `stream.ts` hides the far country while a `blind` cloud is up.
+- **The Carder** sleeps until both combs and its eye have been in the picture for a third of a second (or it is struck). No time, harm or health changed. Its raised comb hangs before its face until it falls. Once stopped it is solid (`block()`), and the patch lies in front of it: the fight asked for a mark called `dr-patch-blow`, found none, and laid it inside the rollers.
+- **Needle Room**: crates behind the board, where thread and line come over. **Picker Hall**: a great window by the way up, with two sills to climb; a landing with rail and lamp at the loft's door. **Drums**: the first hangs 0.8 m higher, so the camera has room under it. **Mill**: the bob hangs where one sees it from the vent. **Den**: no rail before dr-16. **Belt**: one end of the roving goes to a lamp at the road's foot. **Loft**: two slits in the roof.
+- After `#carder`: a low sun on the boards of the Drums and the Belt, the fan's shadow in the Blow Room (`dusk()` in `mill.ts`).
+
 ## Next
-1. An independent critic for the whole region, then what that finds.
+1. The shared camera keeps looking up after one has aimed up (Needle Room, from the pin on: 32 degrees up while one drops), and between two walls 3.9 m apart it has no room behind the hero (Picker Hall, 10, 5, -12).
 2. `checks/drifts.js --query part=herd`.
 3. The quilt in the Picker Hall, and the breath in the Vent with the bell.
 
@@ -56,9 +62,9 @@ A few minutes each once started; the queue can add many more.
 
 ## Against the bar (worst first)
 From pictures of 27 December.
-1. Belt from the Creel's door: snow and posts; the road and its light are over one's shoulder.
-2. Sorting Loft: brown on brown away from the buttons.
-3. Mill from the vent's door, Picker Hall from the loft's door: a post, and a wall.
+1. Sorting Loft, inner turn: a strip of day at the foot of the drawers, but still much brown.
+2. Belt from the Creel's door: the roving leads off to the left, its lamp is out of the picture.
+3. Picker Hall from the loft's door: the light far below is very small.
 4. Needle Room: from dr-8 the coats are far off, and the board is what one sees.
 5. After the Carder the works are by day, evenly lit and a bit flat.
 6. Fleeces indoors and far off read as white eggs.

@@ -1,13 +1,15 @@
 /** The parts of the mill that turn, open, or walk: drums, the lid over the flue, the herd on its round, and the one that won't come in. */
 import * as T from 'three';
 import type { Creature } from '../../../fauna/creature';
-import type { Entity, V3 } from '../../../game/types';
+import type { Entity, Palette, V3 } from '../../../game/types';
 import { thing } from '../../../game/registry';
+import { mist } from '../../../look/mist';
 import type { P3, Room } from '../../types';
 import { drape } from '../../kits/line';
 import { beam, c, dark, k, old, tube, turned, wound, type Coat } from './mill';
 import { FAN, RUN, vanes } from './back';
 import { HOME } from './east';
+import palettes from './palette';
 import { DRUMS, paddles } from './works';
 
 export const spots = (r: Room, name: string): V3[] => (r.has(name) ? r.marks(name).map((q) => q.at) : []);
@@ -290,6 +292,36 @@ export async function sixth(r: Room) {
  * What happens in there to somebody with nothing in their hands. The seventh rag is only on by a corner. When you come up to it the wind has it, and it goes by
  * you, home, the way all of them point; and in the quiet after that there is a bell, further in, which was there all the time. It answers one's own.
  */
+/**
+ * The White-Out begins before its door. From the Thicket there is a white page in the arch; the last few steps up to it the white comes out to meet
+ * one, and by the sill there is nothing else, however fast anybody runs. It lets go the same way on the way out.
+ */
+export function closing(r: Room) {
+  const { game } = r,
+    world = game.world!,
+    door = r.doors['dr-15'],
+    sill = r.p(...door.at),
+    base = r.p(0, 0, 0).y,
+    white: Palette = { ...palettes.driftsWhite, haze: palettes.driftsWhite.fog, hazy: 0, low: { ...palettes.driftsWhite.low!, y: base - 20 } },
+    // Deep, or its own soft edge would show in the arch.
+    page = mist(r.m, door.at[0], door.at[1] - 0.5, door.at[2] - 7.4, 26, 5.6, 14, white.fog, 0);
+  let on = false,
+    since = 9;
+  const lay = (k: number) => {
+    if (k > 0 || on) world.veil(white, k);
+    on = k > 0;
+  };
+  r.every((dt) => {
+    const id = world.here?.id,
+      far = game.player.pos.distanceTo(sill);
+    since = id === r.id ? since + dt : 0;
+    // Once the room's own air is all there, the cloud has nothing to add to it.
+    page.amount = id === r.id ? 0 : 1.6 * T.MathUtils.smoothstep(far, 2.6, 5);
+    lay(id === r.id ? (since < 1.3 ? 1 : 0) : id === 'drifts.thicket' ? 1 - T.MathUtils.smoothstep(far, 4.6, 9.5) : 0);
+  });
+  r.off(game.bus.on('room', ({ id }) => void (id !== r.id && id !== 'drifts.thicket' && lay(0))));
+  r.off(() => lay(0));
+}
 export function torn(r: Room) {
   const { game } = r,
     { player } = game,

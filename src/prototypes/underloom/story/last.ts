@@ -111,7 +111,9 @@ export const last = {
     clothes?.(!him);
     /** He is folded into the one who fights when the last glove is off. */
     const swap = (core: Entity | null) => {
-      if (core?.skin) core.skin.uniforms.uThin.value = him ? 1 : 0;
+      // The camera veil only cuts away nearby surfaces. Hide the whole
+      // fighting figure until the speaking one has taken off both gloves.
+      if (core?.skin) core.skin.uniforms.uFade.value = him ? -1 : 1;
     };
     const voice = (core: () => Entity | null): Voice => ({
       async before() {

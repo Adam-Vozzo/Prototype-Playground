@@ -7,6 +7,24 @@ const red = deco({ tex: 'blackoak', tint: 0xc96d53, glow: 0.56 });
 const lip = deco({ tex: 'bellmetal', tint: 0xffe4ad, glow: 0.64, double: true });
 const axle = deco({ tex: 'reedcast', tint: 0x553443, glow: 0.38 });
 
+/** On the outside of the beam, hanks of warp loop back below
+ * the running boards. The sky shows through the slack in them. */
+export function hanks(m: Mason, z: number) {
+  const silk = deco({ tex: 'twist', tint: 0xffd4b6, glow: 0.66 });
+  for (const s of [-1, 1]) {
+    beam(m, [33 * s, 55.5, z], [33 * s, 41, 18.7], 0.31, 0.37, axle);
+    beam(m, [33 * s, 26.2, z + 5.44], [33 * s, 41, 18.7], 0.33, 0.38, axle);
+  }
+  m.bar([-34, 41, 18.7], [34, 41, 18.7], 0.27, red, 7);
+  for (let j = -3; j < 4; j++) {
+    const x = j * 9.4;
+    for (let i = 0; i < 7; i++) {
+      const a = 1.1 + i * 0.24, h = 20 + 3.3 * Math.cos(j * 2.4) - i * 0.23;
+      tube(m, [[x - a, 41, 18.7], [x - a * 0.6, h + 1, 17], [x, h, 17], [x + a * 0.6, h + 1, 17], [x + a, 41, 18.7]], 0.083, i % 3 ? silk : red, { n: 3, caps: false });
+    }
+  }
+}
+
 /** The round cheek of the hinge. The narrow line on the ground
  * is the same width as the one that rises and falls. */
 export function hinge(m: Mason, a: number, b: number, z: number, last: boolean) {

@@ -1,116 +1,18 @@
 /** Scenery of the Crown on what is left of the roof: the Eaves (in eaves.ts), the Kite Loft, the Slate Field, the Roost and the Sword-Arm. */
 import type { Shapes } from '../../types';
-import { b, beam, bears, c, chance, dark, deck, deco, duck, flight, iron, k, lead, mixP, pitch, porch, ring, rod, shade, slab, slates, timber, turned, wall, type Coat, type P } from './roof';
+import { b, beam, bears, c, chance, deck, deco, duck, flight, iron, k, lead, mixP, pitch, porch, shade, slab, slates, timber, wall, type Coat, type P } from './roof';
 import { eaves } from './eaves';
+import { field } from './field';
+import { loft } from './loft';
 
 const W = Math.PI / 2;
 
 const shapes: Shapes = {
   eaves,
 
-  /* 20 x 12 x 20. A hut: stove, bed, a wall of names, a window; and up under the roof a shelf that Pim got on to. */
-  loft(m, r) {
-    r.floor(duck);
-    const boards: Coat = { ...timber, tint: 0xc0b098, cell: 3 };
-    for (const s of ['n', 's', 'e'] as const) r.wall(s, boards, { reveal: duck });
-    r.ceiling({ ...dark, cell: 3 });
-    r.outlook();
-    // The west wall, with a hole in it the size of a tea table, and three bars.
-    m.box(-9.7, 0, 0, 0.6, 1.3, 18.8, boards);
-    m.box(-9.7, 3.4, 0, 0.6, 8, 18.8, boards);
-    for (const s of [-1, 1]) m.box(-9.7, 1.3, s * 5.4, 0.6, 2.1, 8, boards);
-    m.box(-9.34, 1.2, 0, 0.4, 0.13, 3.2, { ...duck, cell: 3 });
-    for (const z of [-0.7, 0, 0.7]) m.bar([-9.7, 1.3, z], [-9.7, 3.4, z], 0.05, iron, 5);
-    m.lamp(-8, 2.6, 0, 0xe8eef4, 10, 1.3);
-    r.halo(-9.3, 2.35, 0, 0xe4ecf4, 2.6, 0.3);
-    // The ties of the roof over it, for things to hang from.
-    for (const z of [-5, 1, 7]) beam(m, [-9.4, 8.2, z], [9.4, 8.2, z], 0.4, 0.5, { ...timber, cell: 4 });
-    for (const [x, z] of [[-9, -5], [9, -5], [-9, 7], [9, 7]] as const) beam(m, [x, 6, z], [x * 0.84, 8, z], 0.24, 0.24, deco(dark));
-    r.mark('bed', -6.4, 0, -5.6, W);
-    turned(m, 6.4, 0, 2.4, [[0, 0.9], [0.3, 1], [1.8, 1], [2, 0.5], [2.1, 0.22], [11.2, 0.22]], 10, { ...iron, tint: 0x6a6460 });
-    m.lamp(5, 1.4, 2.4, 0xffa860, 11, 2);
-    r.halo(5.4, 1, 2.4, 0xffa050, 1.6, 0.6, 0.2);
-    m.quad([5.38, 0.5, 2], [5.38, 0.5, 2.8], [5.38, 1.2, 2.8], [5.38, 1.2, 2], deco({ tint: 0xffb060, glow: 1, double: true }));
-    m.zone('trigger', 5, 0, 2.4, 5, 2.6, 5, { id: 'warm' });
-    c.lamp(m, r, -3, 11.4, 1, { drop: 5.4, color: k.hue.glow, reach: 13, power: 1.8 });
-    // Pim's shelf, and the ladder to it.
-    deck(m, 3.6, -9.4, 9.4, -4.4, 3.4);
-    for (const x of [4, 9]) m.box(x, 0, -4.8, 0.3, 2.8, 0.3, timber, 'tb');
-    flight(m, [0.1, 0, -7.6], [3.58, 3.4, -7.6], 1.8);
-    r.mark('pim', 7, 3.4, -7, -W);
-    r.mark('names', -1, 2, -9.3);
-    // Four hundred names in twenty rows, and a line through all of them but thirty-one. Pim's is the one at the end, on a slant.
-    m.box(-2, 0.6, -9.3, 10, 6.4, 0.16, { ...timber, tint: 0xd8ccb4, cell: 3 });
-    const q = chance(m, 4, 0, 4, 400);
-    for (let i = 0; i < 400; i++) {
-      const x = -6.6 + (i % 20) * 0.47,
-        y = 6.6 - Math.floor(i / 20) * 0.29,
-        w = 0.2 + q() * 0.16,
-        z = -9.205;
-      m.quad([x, y, z], [x + w, y + (q() - 0.5) * 0.04, z], [x + w, y + 0.09, z], [x, y + 0.09, z], deco({ tint: [0x3a3230, 0x4a3a34, 0x2c3440][i % 3], cell: 99 }));
-      if (i % 13 !== 6) m.quad([x - 0.05, y + 0.03, z + 0.01], [x + w + 0.05, y + 0.045, z + 0.01], [x + w + 0.05, y + 0.07, z + 0.01], [x - 0.05, y + 0.055, z + 0.01], deco({ tint: 0xa84030, cell: 99 }));
-    }
-    m.quad([2.5, 0.72, -9.2], [2.84, 0.8, -9.2], [2.82, 0.92, -9.2], [2.48, 0.84, -9.2], deco({ tint: 0xb06a20, cell: 99 }));
-    // What riggers leave in a hut.
-    k.nook(m, r, -7, 0, 6.6, 'rope', { s: 2.6, yaw: Math.PI / 2 });
-    c.clutter(m, 8, 0, 4.8, 0.4, ['bucket', 'crate', 'sack'], { n: 3 });
-    m.box(0.4, 0, 3.4, 2.2, 0.8, 1.1, { ...duck, cell: 3 }, 'b');
-    for (const [x, z, s] of [[-1.2, 3.2, 0.5], [0.2, 4.7, 0.46], [2, 3.6, 0.5]] as const) turned(m, x, 0, z, [[0, s * 0.5], [s, s * 0.6]], 7, { ...duck, cell: 99 });
-    m.box(4.6, 5, 9.2, 5, 0.12, 0.5, { ...duck, cell: 3 });
-    for (let i = 0; i < 5; i++) {
-      // Oilskins, on pegs, still in the shape of whoever they were.
-      const x = 6 + i * 0.7;
-      if (x < 9) m.quad([x - 0.24, 3.4, 9.3], [x + 0.24, 3.4, 9.3], [x + 0.34, 1.9, 9.1], [x - 0.34, 1.9, 9.1], deco({ tex: 'stormcloth', tint: [0xc8a050, 0x8a9a90, 0xb89048, 0x7a8890][i % 4], cell: 2, double: true }));
-    }
-    r.mark('lint', 8.4, 0, 7.8);
-    r.mark('window', -9.4, 2, 0);
-  },
+  loft,
 
-  /*
-   * 56 x 28 x 72. The end of the great pitch, coming down to a flat of lead with a break in it. West door, south door: both on the lead. The Kites
-   * lie where the slates are darkest.
-   */
-  field(m, r) {
-    porch(m, r, 'kr-8', { side: 1.4 });
-    porch(m, r, 'kr-9', { side: 1.4 });
-    const top = 16.6,
-      X = -7;
-    // North of z -12 a pitch each way from the ridge; south of that the hip, down to the lead at z 14.
-    const east = (x: number) => top - 0.289 * (x - X),
-      west = (x: number) => top - 0.289 * (X - x),
-      s: Coat = { ...slates, cell: 3 };
-    m.quad([X, top, -12], [28, east(28), -12], [28, east(28), -36], [X, top, -36], s);
-    m.quad([-28, west(-28), -12], [X, top, -12], [X, top, -36], [-28, west(-28), -36], s);
-    m.quad([-28, 0, 14], [28, 0, 14], [X, top, -12], [X, top, -12], s);
-    m.tri([28, 0, 14], [28, east(28), -12], [X, top, -12], s);
-    m.tri([-28, west(-28), -12], [-28, 0, 14], [X, top, -12], s);
-    k.ridge(m, [X, top + 0.2, -35.8], [X, top + 0.2, -12], 0.8);
-    // The lead: whole in the west, then the break, then the piece before the Roost's door.
-    slab(m, -28, 14, 1, 36, 0, lead, { open: 'nsw' });
-    slab(m, 9.2, 24, 28, 36, 0, lead, { open: 'se' });
-    slab(m, -4, 17, 1, 24, 2.4, lead);
-    ring(r, 5, 8.6, 27);
-    beam(m, [-2, 9, 20], [12, 9, 32], 0.5, 0.5, timber);
-    m.box(-2, 0, 20, 0.6, 9, 0.6, timber, 'b');
-    m.box(12, 0, 32, 0.6, 9, 0.6, timber, 'b');
-    k.stackpots(m, 12, 6, 0, 6, { deep: 6 });
-    k.stackpots(m, -20, 9.6, -16, 5, { deep: 4, pots: 4 });
-    k.nook(m, r, -24, 0, 32, 'slater', { yaw: 0.7 });
-    k.nook(m, r, 24, 0, 33, 'bell', { yaw: 2.4 });
-    c.rubble(m, -4, 0, 30, 2.6, { ...slates, cell: 99 }, { n: 11, big: 0.6 });
-    // The room under this one had a skylight, and has it still.
-    k.skylight(m, r, -14, 0.06, 30, 4, 4, { gone: 0 });
-    m.lamp(-14, 1.6, 30, 0xffe0a0, 9, 0.9);
-    r.halo(-14, 0.5, 30, 0xffe0a0, 3, 0.28);
-    // Where the small one was put.
-    k.nest(m, 20, 8.55, -25, 4.2, { h: 0.6 });
-    k.dormer(m, r, -19, 5.4, 6.4, 3, { lit: false });
-    rod(m, r, X, top, -20, 8);
-    for (const [x, y, z, yaw] of [[-14, 5.6, 5.4, 0.3], [4, 7.2, 2.6, 2.4], [-22, 0.1, 26, 1], [16, 9.6, -20, 4]] as const) r.mark('kite', x, y, z, yaw);
-    r.mark('chick', 20, 9.2, -25);
-    r.mark('lint', 24, east(24) + 0.1, -30);
-    m.lamp(0, 14, 20, 0xe0e8f0, 34, 0.6);
-  },
+  field,
 
   /* 56 x 44 x 56. For the Old Kite: level slates, 18 m from its middle to the edge, nothing over it, and the end of the reed's arm lying across them. */
   roost(m, r) {

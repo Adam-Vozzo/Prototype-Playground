@@ -88,6 +88,16 @@ function engine(m: Mason) {
   return { base, frame, eye, big, lick, fancy, glow, gears, arms, all };
 }
 type Engine = ReturnType<typeof engine>;
+/** What of it is as good as a wall once it has stopped: nobody walks through the rollers then, and no picture is taken from in between them. */
+const block = (m: Mason) => {
+  const part = m.part(() => {
+    // Round, and well inside the 2.3 m it kept people off at: whoever struck the last blow stands outside.
+    m.lathe(0, 0, 0, [[0, 2.05], [4.4, 2.05], [4.45, 0.02]], 12, { ...oak, solid: 'wood' });
+    m.box(0, 4.45, -0.5, 1.6, 16, 1.6, { ...iron, solid: 'metal' });
+  }, true);
+  part.node.visible = false;
+  return part;
+};
 
 /** Where the pieces that turn with it go. */
 function stand(e: Engine, at: V3, yaw: number, roll: number, shake: number, peer: number) {
@@ -133,8 +143,16 @@ function make(f: Fight): Body {
     w = new T.Vector3(),
     pole = new T.Vector3(),
     fwd = new T.Vector3(),
-    left = new T.Vector3();
+    left = new T.Vector3(),
+    still = block(m);
+  // While it moves it keeps people off by itself (`wall`, below).
+  still.mover!.solid = false;
+  m.place(still, 0, 0, 0);
   let arm = 0,
+    /** Have both its hands been in the picture, and its eye? Until then it goes on turning over, and lifts neither. */
+    met = false,
+    shown = 0,
+    stood = false,
     last = 0,
     roll = 0,
     pace = 1,
@@ -148,10 +166,17 @@ function make(f: Fight): Body {
     left.set(Math.cos(yaw), 0, -Math.sin(yaw));
   };
   const at = (o: V3, on: number, l: number, up: number) => o.copy(f.at).addScaledVector(fwd, on).addScaledVector(left, l).setY(f.floor + up);
+  /** In the picture, with nothing in front of it. */
+  const inSight = (o: V3) => {
+    const { camera, solids } = game;
+    if (!solids.sight(camera.position, o)) return false;
+    pole.copy(o).project(camera);
+    return pole.z < 1 && Math.abs(pole.x) < 0.94 && Math.abs(pole.y) < 0.94;
+  };
   const armed = (id: string) => id === 'rake' || id === 'card',
     ready = (i: number) => !wheel[i].off && wheel[i].jam <= 0;
 
-  const trunk = f.part({ name: 'trunk', on: mid, radius: 1.2, height: 4.4, lock: true, wall: 2.3, shade: 3.6, pogo: true, soft: () => 0 });
+  const trunk = f.part({ name: 'trunk', on: mid, radius: 1.2, height: 4.4, lock: true, wall: 2.3, shade: 3.6, pogo: true, soft: () => 0, struck: () => void (met = true) });
   trunk.skin = e.frame.skin;
   trunk.focus = (o) => at(o, 0, 0, 2.2);
   const gears = [0, 1, 2].map((i) =>
@@ -165,6 +190,7 @@ function make(f: Fight): Body {
       // While it turns there is nothing to get hold of. A comb with its teeth in the floor holds its own wheel still, a little.
       soft: () => (wheel[i].jam > 0 ? 1 : f.stage === 'spent' && (i === 2 || i === arm) ? 0.45 : 0.08),
       struck(hit) {
+        met = true;
         last = i;
         if (hit.kind !== 'pin' || !f.on) return;
         if (wheel[i].jam > 0) {
@@ -185,6 +211,8 @@ function make(f: Fight): Body {
 
   return {
     core: trunk,
+    // One comes in behind forty years of rolls, and may stay there as long as one likes.
+    sleeps: () => !met,
     pin: () => (f.stage === 'down' ? null : gears
             .filter((g, i) => g.hit && wheel[i].jam <= 0 && (i !== 2 || Math.cos(Math.atan2(f.hero.pos.x - f.at.x, f.hero.pos.z - f.at.z) - f.yaw) < -0.1))
             .sort((a, b) => a.pos.distanceTo(f.hero.pos) - b.pos.distanceTo(f.hero.pos))[0] ?? null),
@@ -237,6 +265,16 @@ function make(f: Fight): Body {
         dead = stage === 'ends' || stage === 'over' || stage === 'settles',
         idle = stage === 'asleep' || stage === 'talks';
       f.at.copy(home.at);
+      if (stage === 'asleep' && !met && !fresh) {
+        shown = inSight(v.copy(hand[0].at)) && inSight(v.copy(hand[1].at)) && inSight(at(v, 1.8, 0.5, 4)) ? shown + dt : 0;
+        met = shown > 0.35;
+      }
+      if (stage === 'over' && !stood) {
+        stood = true;
+        still.node.position.copy(f.at).setY(f.floor);
+        still.node.rotation.y = f.yaw;
+        still.mover!.solid = true;
+      }
       if (stage === 'warn' && f.id !== 'whirl') f.yaw += clamp(turnTo(f.yaw, f.way), -2.4 * dt, 2.4 * dt);
       if (busy && armed(id)) f.yaw += turnTo(f.yaw, f.way) * damp(6, dt);
       if (id === 'whirl' && busy) f.yaw += dt * (stage === 'warn' ? -1.4 * p : (Math.PI * 5 + 1.4 * 0.55) / f.dur);
@@ -309,8 +347,9 @@ function make(f: Fight): Body {
           [tip, fast] = [0.6, 4];
         } else if (mine && busy && id === 'rake') {
           if (stage === 'warn') {
-            at(v, mix(3.5, 2.2, p), s * 0.5, mix(3, 7.6, p));
-            tip = -1.3 * p;
+            // Up before its own face, teeth over the drum: from right under it as well as from ten metres off one sees it hang there until it falls.
+            at(v, mix(3.5, 2.35, p), s * 0.5, 2.95 + 0.9 * Math.sin(Math.PI * p));
+            tip = -0.35 * p;
           } else {
             at(v, mix(7.2, 6.3, k), 0, 0.75);
             fast = 45;
@@ -367,12 +406,14 @@ function make(f: Fight): Body {
       f.at.copy(home.at);
       f.yaw = f.way = home.yaw;
       for (const q of wheel) Object.assign(q, { jam: 0, spin: 0, off: false });
-      arm = last = heat = 0;
+      arm = last = heat = shown = 0;
+      met = false;
       pace = 0.2;
       fresh = true;
     },
     dispose() {
-      away(...e.all, bale);
+      still.mover!.solid = false;
+      away(...e.all, bale, still);
       wave.dispose();
       for (const o of [mid, ...hold]) o.removeFromParent();
     },
@@ -396,7 +437,7 @@ const plan: BossPlan = {
       hp: 190,
       rest: 0.9,
       moves: {
-        rake: { does: 'A comb goes up over its head and comes down in front with its teeth in the floor, and has to be pulled out.', tell: 1, sure: 0.35, active: 0.16, recover: 1.9, harm: 1, danger: [{ kind: 'lane', long: 7.6, wide: 2.4, high: 1.7 }], answers: ['stitch', 'away'], far: 7.8 },
+        rake: { does: 'A comb goes up before its face and comes down in front with its teeth in the floor, and has to be pulled out.', tell: 1, sure: 0.35, active: 0.16, recover: 1.9, harm: 1, danger: [{ kind: 'lane', long: 7.6, wide: 2.4, high: 1.7 }], answers: ['stitch', 'away'], far: 7.8 },
         card: { does: 'A comb is drawn back along the floor and goes round at the knees.', tell: 0.95, active: 0.5, recover: 1.2, harm: 1, danger: [{ kind: 'sweep', long: 7.4, from: 105, to: -105, thick: 0.7, low: 0, high: 0.95, inner: 2.6 }], answers: ['jump', 'stitch', 'away'], far: 7.8 },
         lap: { does: 'What it has combed so far comes out of the front as a roll and goes bowling off across the room.', tell: 1, active: 1.5, recover: 1, harm: 1, danger: [{ kind: 'lane', long: 30, wide: 2, high: 1.25, grows: true }], answers: ['away', 'jump'], near: 4 },
       },
@@ -438,6 +479,7 @@ const plan: BossPlan = {
       v = new T.Vector3(),
       w = new T.Vector3();
     stand(e, at, yaw, 0, 0, 0);
+    r.m.place(block(r.m), 0, 0, 0, yaw).node.position.copy(at);
     e.glow.node.visible = false;
     e.eye.skin.uniforms.uTint.value.setScalar(0.15);
     e.arms.forEach((a, i) => {

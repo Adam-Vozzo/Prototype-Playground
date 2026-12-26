@@ -77,7 +77,7 @@ const lives: Lives = {
 
   async gutters(r) {
     furnish(r, { 'kr-notion-copper': 'spike' });
-    weather(r, { copper: true, wet: [{ at: [15, 11.63, -3.7], w: 8, d: 5 }, { at: [11, 22.03, 21.4], w: 16, d: 8.6 }] });
+    weather(r, { copper: true, wet: [{ at: [15.2, 8.43, -3.7], w: 6, d: 6 }, { at: [11, 22.03, 21.4], w: 16, d: 8.6 }] });
     tail(r);
     // What goes down it, and out of its mouth.
     runnels(r, [[-7, 0.95, -29.6], [-12.8, 7.05, -20.4]], 1.7, 4);
@@ -89,7 +89,7 @@ const lives: Lives = {
 
   async walk(r) {
     furnish(r, { 'kr-notion-vane': 'vane' });
-    weather(r, { wet: [{ at: [0, 21.63, 0], w: 14, d: 5 }] });
+    weather(r, { wet: [{ at: [0, 21.63, 0], w: 8.6, d: 8.6 }] });
     tail(r);
     // Between the last masts there is nothing but this. It is behind you on the way out.
     gale(r, [0, 15, 24], [26, 18, 32], [0, 0, 6.6], { every: 5, low: 0.35 });
@@ -137,7 +137,7 @@ const lives: Lives = {
     weather(r, { wet: [{ at: [-13.5, 0.02, 25], w: 28, d: 20 }, { at: [19.5, 0.02, 30], w: 16, d: 11 }] });
     tail(r);
     chick(r);
-    await r.life({ dens: { kite: spots(r, 'kite') }, haunts: lifts(r, [-7, 16.9, -20], [18, 0, 30], [-18, 0, 26]) });
+    await r.life({ dens: { kite: spots(r, 'kite') }, haunts: lifts(r, [-7, 13.7, -20], [18, 0, 25], [-18, 0, 26]) });
   },
 
   async roost(r) {

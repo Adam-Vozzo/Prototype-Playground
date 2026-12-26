@@ -1,7 +1,7 @@
 /** The working floors under all that: the old mill with its attic window, the drum shop, the store with the coats, the picker hall, and a loft of lost things. */
 import type { Shape } from '../../types';
 import {
-  after, along, beam, boards, c, chance, columns, dark, deco, duct, flight, gallery, girder, hump, iron, k, land, lineShaft, mix, mixP, old, pane, portal, pressed, rail, shade, skirt, smooth, sunlit, swell, tau, thread, track, trail, tube, turned, warmth, windows, wound,
+  after, along, beam, boards, c, chance, columns, dark, deco, duct, flight, gallery, girder, hump, iron, k, land, lineShaft, mix, mixP, old, pane, portal, pressed, rail, shade, skirt, smooth, dusk, sunlit, swell, tau, thread, track, trail, tube, turned, warmth, windows, wound,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
 import { bench, boots, cans, clock, desk, dial, mitts, notices, scales, skep } from './dress';
@@ -78,11 +78,12 @@ const mill: Shape = (m, r) => {
     }
   c.daylight(m, null, 2.6, 29.9, 1.4, 9.5, 7, { down: 24, color: low ? 0xfff0dc : 0xdfe7ff, power: 1.9, n: 2 });
   // Its pendulum went on down, through the hole the hopper had left, and stands in the heap by its bob.
-  const bob: P = [6.2, heap(6.2, 1) + 0.95, 1],
+  // Swung to where one sees it shine from the vent door, under the stair.
+  const bob: P = [6.2, heap(6.2, 8.6) + 0.95, 8.6],
     hung: P = [3.4, A + 1.6, 3.2];
   m.bar(bob, hung, 0.13, { ...iron, tint: 0x8a7a5c }, 6);
   c.tilted(m, ...bob, 1.25, Math.PI / 2 - 0.4, 0.1, () => turned(m, 0, -0.32, 0, [[0, 1.1], [0.1, 1.7], [0.32, 1.86], [0.54, 1.7], [0.64, 1.1]], 16, { tex: 'iron', tint: 0xffcc66, glow: 0.16, solid: 'metal', cell: 99 }));
-  m.lamp(7.4, bob[1] + 3.4, 2.8, low ? 0xfff0dc : 0xdfe7ff, 13, 2.4);
+  m.lamp(7.8, bob[1] + 2.6, bob[2] + 1.6, low ? 0xfff0dc : 0xdfe7ff, 13, 2.4);
   k.dune(m, 6, A, 9, 15, 5.4, 1.5, { yaw: -0.1, n: 14 });
   k.dune(m, 12.8, A, 9.4, 8, 9, 1.3, { yaw: 0.5 });
   k.dune(m, -1.8, A, 7.6, 6, 3.6, 0.7, { yaw: 0.2 });
@@ -156,7 +157,7 @@ const mill: Shape = (m, r) => {
         const p = mixP(hung, bob, (i + 0.5) / 14);
         return [p[0] + 0.24 * Math.sin(i * 2.1), p[1], p[2] + 0.24 * Math.cos(i * 2.1)];
       }),
-      [5, heap(5, -1.6) + 0.1, -1.6], [2.4, heap(2.4, -5) + 0.1, -5], [-0.8, heap(-0.8, -8.4) + 0.1, -8.4], [-3.2, 0.1, -10.8], [-3.8, 0.07, -12.4], [-3.5, 0.07, -16], [-3.7, 0.07, -21.4],
+      [5.8, heap(5.8, 3.4) + 0.1, 3.4], [5, heap(5, -1.6) + 0.1, -1.6], [2.4, heap(2.4, -5) + 0.1, -5], [-0.8, heap(-0.8, -8.4) + 0.1, -8.4], [-3.2, 0.1, -10.8], [-3.8, 0.07, -12.4], [-3.5, 0.07, -16], [-3.7, 0.07, -21.4],
     ], 0.05, 110);
   for (const [x, z, f] of [[9.6, 19.4, 0], [11.4, 18.6, 1], [10.4, 16.8, 0], [13.2, 20, 0]] as const) skep(m, x, A, z, x, !!f);
   k.lapRoll(m, 5.4, A, 19.2, 1.5, 2.8, { yaw: 0.2 });
@@ -176,7 +177,7 @@ const mill: Shape = (m, r) => {
 
 /* ---------- Carding Drums ---------- */
 /** The three drums: how high, how far along, how thick. Their live halves turn; when the wind has stopped they stand in the shape. */
-export const DRUMS = [{ y: 12.1, z: 10.4, R: 3 }, { y: 5.5, z: 1.6, R: 3.4 }, { y: 9.4, z: -8.4, R: 4.4 }] as const;
+export const DRUMS = [{ y: 12.9, z: 10.4, R: 3 }, { y: 5.5, z: 1.6, R: 3.4 }, { y: 9.4, z: -8.4, R: 4.4 }] as const;
 /** Slats round the last drum, an arm's length deep: they carried the fleece over the top. */
 export function paddles(m: Mason, R: number) {
   for (let i = 0; i < 12; i++) c.tilted(m, 0, 0, 0, 0, (i / 12) * Math.PI * 2 + 0.09, 0, () => m.box(0, -0.06, R + 0.24, 14.6, 0.12, 0.62, { ...old, tint: 0xa08c7c, foot: 0 }));
@@ -253,6 +254,9 @@ const drums: Shape = (m, r) => {
         turned(m, 0, d.y - 0.6, 0, [[0, 0.9], [1.2, 0.9]], 8, dark);
       });
   if (low) {
+    // The sun gets in under the roof now, along the decks.
+    for (const [a, b] of [[[-13.1, 24.8], [1, 23.4]], [[-13.1, 22.6], [-1, 21.4]]] as const) dusk(m, [...a], [...b], 1.7, 14);
+    for (const z of [-14.9, -18.4, -22]) dusk(m, [-6.6, z], [z < -20 ? 9 : 11.5, z - 1.7], 1.9, D);
     // Nothing carries anybody over any more. So somebody has put up a stair.
     flight(m, [4.6, D, 5.6], [4.6, 14.5, -4.4], 1.9, { rail: 'lr', coat: { ...old, tint: 0xb8a28c, foot: 0 } });
     gallery(m, [4.6, 14.5, -4.4], [4.6, 14.5, -13.3], 1.9, { hold: 'rod', roof: 18.6, rail: 'lr', lint: false });
@@ -308,6 +312,9 @@ const needleroom: Shape = (m, r) => {
   m.box(0, 7.4, 10, 22.8, 0.3, 1.1, old);
   // Crates on the far side: whoever comes that way can climb back.
   for (const [x, z, w, h] of [[9.6, 13.6, 3, 1.5], [9.9, 11.5, 2, 3], [7.4, 11.5, 2, 4.5], [4.9, 11.5, 2, 6]] as const) m.box(x, 0, z, w, h, 1.9, { ...old, tint: 0x9a8878 }, 'b');
+  // And where the thread goes over, what the shop had by way of stock: one comes down on it, turns to the lamp over the door, and it is two steps to the boards.
+  for (const [x, w, n] of [[-2.6, 2.7, 5], [-0.1, 2.1, 3]] as const)
+    for (let i = 0; i < n; i++) m.box(x + 0.07 * Math.sin(i * 2.3 + x), i * 0.97, 11.7, w - 0.05 * (i % 2), 0.95, 2.6 - 0.06 * (i % 2), { ...old, tint: [0x9a8878, 0x8a7a70, 0xa8927c][(i + n) % 3] }, i ? '' : 'b');
   // Forty coats, on three rails with two sides, and what goes with them.
   for (const x of [-7, -1, 5]) {
     m.box(x, 2.35, -5, 0.3, 0.95, 17, { ...old, tint: 0x85756e });
@@ -373,7 +380,7 @@ const pickerhall: Shape = (m, r) => {
   r.ceiling(sooty, { y: 47.3 });
   for (const z of [-10, -2, 6]) girder(m, [-15.4, 46.2, z], [15.4, 46.2, z], 1.4, { every: 2.6 });
   // The mill's columns, lagged with cork so that nothing should strike a spark off them.
-  for (const [x, z, s, n] of [[-6, -2, 3.2, 5], [2, 6, 3, 4], [10, -10, 3, 3], [10, 6, 3.4, 5], [-6, 6, 2.6, 3], [2, -10, 2.4, 2]] as const) k.corkPillar(m, x, 0, z, s, 45.6, { shelves: n, hoops: true, rest: x === 10 && z < 0 ? [[-0.6, 5.1], [-1.75, 7.2]] : [] });
+  for (const [x, z, s, n] of [[-6, -2, 3.2, 5], [2, 6, 3, 4], [10, -10, 3, 3], [7.4, 4.4, 3.2, 5], [-6, 6, 2.6, 3], [2, -10, 2.4, 2]] as const) k.corkPillar(m, x, 0, z, s, 45.6, { shelves: n, hoops: true, rest: x === 10 && z < 0 ? [[-0.6, 5.1], [-1.75, 7.2]] : [] });
   // The wind main, on its way from the Blow Room.
   duct(m, [[15.5, 34, -13], [-15.5, 34, -13]], 1.3);
   // What is left of three floors, round the walls.
@@ -383,7 +390,15 @@ const pickerhall: Shape = (m, r) => {
     for (const z of [-10, -2, 6]) m.box(-14.3, y - 0.9, z, 2.2, 0.68, 0.4, dark);
   }
   // Below, the lint has got to the lintels. From the first floor up there is an evening behind the glass, and the floors that have gone stand across it.
-  for (const s of ['w', 'n'] as const) for (const y of [2.6, 14, 25, 36]) windows(m, r, s, y, 2.6, 6, { packed: y < 10 ? 0.92 : y < 20 ? 0.5 : 0.3, lit: y < 10 ? 0.4 : 0.9, tint: s === 'w' && y > 10 ? 0xffd9a4 : 0xaeb8e8, skip: (u) => Math.abs(u) > 13 });
+  for (const s of ['w', 'n'] as const) for (const y of [2.6, 14, 25, 36]) windows(m, r, s, y, 2.6, 6, { packed: y < 10 ? 0.92 : y < 20 ? 0.5 : 0.3, lit: y < 10 ? 0.4 : 0.9, tint: s === 'w' && y > 10 ? 0xffd9a4 : 0xaeb8e8, skip: (u) => Math.abs(u) > 13 || (s === 'n' && y < 20 && u > 5) });
+  // But for one, by the way up, that is as wide as three and goes up through the floor that isn't there any more. Whoever gets as far as its sill has steps
+  // from there: two bars of stone, a stretch apart, with nothing behind them but the evening.
+  along(m, r, 'n', () => {
+    pane(m, 9.9, 2.4, 5, 11.4, { packed: low ? 0.05 : 0.2, lit: 1, tint: low ? 0xfff0dc : 0xd4dcff });
+    for (const s of [-1.25, 0, 1.25]) m.box(9.9 + s, 2.4, 0.1, 0.14, 11.4, 0.12, deco(dark), 'tbn');
+    for (const [x0, x1, y] of [[7.2, 9.3, 5.7], [10.8, 12.6, 7.9]] as const) m.box((x0 + x1) / 2, y - 0.3, 0.55, x1 - x0, 0.3, 1.1, { ...brown, tint: 0xb8a294 });
+  });
+  m.lamp(9.9, 7, -14, low ? 0xfff0dc : 0xd4dcff, 11, 1.8);
   along(m, r, 's', () => {
     for (const u of [-8, 0, 8])
       for (const [y, h] of [[3, 7.4], [13.4, 8.2], [24.4, 8.2], [35.4, 8.2]] as const) {
@@ -398,7 +413,12 @@ const pickerhall: Shape = (m, r) => {
     for (const z of y < 13 ? [-3, 2, 7, 12] : [-13, -8, -3, 2, 7, 12]) m.box(14.9, y - 0.73, z, 1 + ((z * 7 + y) % 5) * 0.3, 0.5, 0.36, { ...sooty });
   for (const y of [12, 23]) c.brokenEdge(m, [-13.19, y - 0.015, 13.4], [-13.19, y - 0.015, -15.4], { ...boards, tint: 0x9a8c86 }, { reach: 1.1 });
   gallery(m, [14, 10, -15.2], [14, 10, -9.4], 2.74, { hold: 'left', rail: '' });
-  storey(m, 9.8, 14.8, 11.8, 15.4, 30);
+  // Up there it has been cut back to a landing, with a rail: straight ahead one looks down on all of it, and the stair is to the left.
+  storey(m, 9.8, 11.5, 11.7, 15.4, 30, { joists: false });
+  storey(m, 11.5, 14.8, 13.2, 15.4, 30, { joists: false });
+  rail(m, [11.6, 30, 13.3], [14.8, 30, 13.3]);
+  k.light(m, r, 10.1, 30, 11.95, { kind: 'post', h: 1.7, yaw: 0.6, reach: 9, power: 2 });
+  k.light(m, r, 14, 22.3, -8, { drop: 0.6, size: 1.4, reach: 10, power: 2 });
   // What the first floor has left along the east wall, still lying on the ends of its beams: a run and a jump from each to the next, round to the south side.
   for (const [z0, z1, y, x0] of [[-7.4, -5.7, 11, 13.2], [-3.9, -2.2, 12, 13], [1, 2.7, 12, 13.3], [5.9, 7.6, 12, 13], [10.8, 13.4, 12, 13.2]] as const) {
     m.box((x0 + 15.4) / 2, y - 0.2, (z0 + z1) / 2, 15.4 - x0, 0.2, z1 - z0, { ...sooty, cell: 2.6 }, 'e', { ...boards, tint: 0xa8988e });
@@ -430,7 +450,7 @@ const pickerhall: Shape = (m, r) => {
     const y = (x: number, z: number) => lies(x, z) + 0.1;
     // Straight ahead to the nearest, twice round it, and over to the other: that is how it is done here.
     const turns = (x: number, z: number, q: number, from: number, n: number, lo: number, up: number) => Array.from({ length: n * 8 + 1 }, (_, i): P => [x + Math.sin(from + (i / 8) * tau) * q, lo + (i / (n * 8)) * up, z + Math.cos(from + (i / 8) * tau) * q]);
-    thread(m, [[-5.7, 0.07, -15.6], ...([[-5.5, -13.6], [-5.6, -11.6], [-6, -9.8], [-6.5, -8], [-7.1, -6.2], [-7.6, -4.4]] as const).map(([x, z]): P => [x, y(x, z), z]), ...turns(-6, -2, 1.86, 3.8, 2, 1.7, 4.4), [-1.4, 5.7, -4.6], [2.6, 5.1, -7], [6.4, 4.7, -9.6], ...Array.from({ length: 15 }, (_, i): P => [10 + Math.sin(-Math.PI / 2 + (i / 14) * Math.PI * 3) * 1.74, 4.8 + i * 0.36, -10 + Math.cos(-Math.PI / 2 + (i / 14) * Math.PI * 3) * 1.74]), [12.9, 10.07, -10.4], [14.2, 10.07, -11.8], [15.6, 10.07, -12.7]], 0.06, 96);
+    thread(m, [[-5.7, 0.07, -15.6], ...([[-5.5, -13.6], [-5.6, -11.6], [-6, -9.8], [-6.5, -8], [-7.1, -6.2], [-7.6, -4.4]] as const).map(([x, z]): P => [x, y(x, z), z]), ...turns(-6, -2, 1.86, 3.8, 2, 1.7, 4.4), [-1.4, 5.7, -4.6], [2.6, 5.1, -7], [6.4, 4.7, -9.6], ...Array.from({ length: 5 }, (_, i): P => [10 + Math.sin(-Math.PI / 2 - (i / 4) * Math.PI * 0.5) * 1.74, 4.8 + i * 0.2, -10 + Math.cos(-Math.PI / 2 - (i / 4) * Math.PI * 0.5) * 1.74]), [7.9, 5.78, -14.6], [9, 5.78, -14.8], [10, 6.8, -14.6], [11, 7.98, -14.7], [12, 7.98, -14.8], [12.5, 9, -14.5], [12.9, 10.07, -14.2], [14.2, 10.07, -13.4], [15.6, 10.07, -12.7]], 0.06, 96);
   }
   // By the south windows, in what is left of the day.
   for (const x of [-8, 0, 8]) m.lamp(x, 11, 11, 0xffb870, 13, 1.7);
@@ -488,7 +508,10 @@ function cabinet(m: Mason) {
             face = (q: number, y: number) => p(q, off + e * out, y),
             [a, b] = e > 0 ? [u1, u0] : [u0, u1],
             coat: Coat = { ...old, tint: front[Math.floor(rnd() * 5)], foot: 0, cell: 99, solid: false };
-          m.quad(face(a, y0), face(b, y0), face(b, y1), face(a, y1), coat, [[0, 0], [s / 2, 0], [s / 2, dy / 2], [0, dy / 2]]);
+          // Along the way in the day from the roof runs down them, and they are the lighter the higher they are.
+          const day = e > 0 ? 0.34 * smooth(0.4, 0.55, t) : 0,
+            [g0, g1] = [day * (y0 / h1) ** 1.4, day * (y1 / h1) ** 1.4];
+          m.quad(face(a, y0), face(b, y0), face(b, y1), face(a, y1), coat, [[0, 0], [s / 2, 0], [s / 2, dy / 2], [0, dy / 2]], day ? { glow: [g0, g0, g1, g1] } : undefined);
           if (out) {
             for (const [q, w] of [[a, b], [b, a]] as const) m.quad(p(q, off, y0), p(q, off, y1), face(q, y1), face(q, y0), { ...coat, double: true }), void w;
             m.quad(face(a, y1 - 0.05), face(b, y1 - 0.05), p(b, off, y1 - 0.05), p(a, off, y1 - 0.05), { ...k.floor, tint: [0xf0e6d4, 0xc8583c, 0x6a84a8][Math.floor(rnd() * 3)], solid: false, cell: 99 });
@@ -545,6 +568,17 @@ const sortingloft: Shape = (m, r) => {
   c.daylight(m, null, -1.2, 10.64, 2.7, 3.6, 3.6, { down: 10, color: 0xffe2b4, power: 2.6, n: 2 });
   m.lamp(-1.2, 2.4, 2.8, 0xffd9a0, 7, 1.4);
   m.lamp(-1.2, 7.4, 2.7, 0xffd090, 15, 2.6);
+  // Two slits in the roof along the way in. The day falls down the front of the inner drawers, and draws a line on the boards at their foot, and on past the last of them to the table.
+  for (const [x, z, w, d] of [[2.6, -1.4, 1.2, 3.6], [-1.3, 6.7, 3.6, 1.2]] as const) c.daylight(m, null, x, 10.64, z, w, d, { down: 9, color: 0xfff0d6, power: 1.7, n: 1 });
+  for (let i = 0; i < 36; i++) {
+    const at = (t: number, off: number, u: number): [P, number, [number, number]] => {
+        const [x, z] = coil(t, off);
+        return [[x, 0.025, z], 1.3 * smooth(0.4, 0.55, t) * (1 - smooth(1.12, 1.24, t)) * (1 - 0.85 * u), [x / 2.6, z / 2.6]];
+      },
+      [t0, t1] = [mix(0.4, 1.24, i / 36), mix(0.4, 1.24, (i + 1) / 36)],
+      q = [at(t0, 0.5, 0), at(t0, 1.9, 1), at(t1, 1.9, 1), at(t1, 0.5, 0)];
+    m.quad(q[0][0], q[1][0], q[2][0], q[3][0], { ...boards, tint: 0xffdca0, solid: false, cell: 99, double: true }, q.map((p) => p[2]), { glow: q.map((p) => p[1]) });
+  }
   // From the side one comes in on, so that every drawer has its edge and the red one is red.
   m.lamp(-5.4, 5.6, -9.2, 0xffdcae, 15, 2.6);
   m.lamp(8.4, 5, 4, 0xffcf98, 11, 1.7);

@@ -2,6 +2,7 @@ import * as T from 'three';
 import { MeshBVH, type ExtendedTriangle, SAH } from 'three-mesh-bvh';
 import type { Entity, SurfaceName, V3 } from './types';
 import { surfaceNames } from './surfaces';
+import { feeler } from './feeler';
 
 export const GROUND_Y = 0.64; // steepest walkable normal, about 50 degrees
 
@@ -399,12 +400,19 @@ export class Solids {
     let best = -1;
     for (const c of this.chunks) {
       if (this.chunks.length > 1 && !meets(c.bounds, ray, best < 0 ? far : best)) continue;
-      const hit = c.bvh.raycastFirst(ray, T.DoubleSide, 0, best < 0 ? far : best);
-      if (!hit) continue;
-      best = hit.distance;
-      if (normal && normal.copy(hit.face!.normal).dot(dir) > 0) normal.negate();
+      const d = feeler(c.bvh, from, dir, best < 0 ? far : best, false, normal);
+      if (d < 0) continue;
+      best = d;
+      if (normal && normal.dot(dir) > 0) normal.negate();
     }
     return best;
+  }
+  /** The same, for who only wants to know whether anything at all is in the way. */
+  shut(from: V3, dir: V3, far: number): boolean {
+    ray.origin.copy(from);
+    ray.direction.copy(dir);
+    for (const c of this.chunks) if ((this.chunks.length < 2 || meets(c.bounds, ray, far)) && feeler(c.bvh, from, dir, far, true) >= 0) return true;
+    return false;
   }
   /** First solid along a ray. `dir` must be unit length. */
   ray(from: V3, dir: V3, far: number, ignore?: Mover): RayHit | null {
