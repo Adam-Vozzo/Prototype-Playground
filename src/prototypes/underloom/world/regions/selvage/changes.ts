@@ -155,7 +155,7 @@ function crack(k: Kit, shut: boolean) {
       const t = (j + 0.5) / n,
         [x, z] = [ax + (bx - ax) * t, az + (bz - az) * t],
         s = (i * n + j) % 2 ? 1 : -1;
-      m.bar([x - 0.13, y + 0.012, z - 0.17 * s], [x + 0.13, y + 0.012, z + 0.17 * s], 0.026, { tex: 'rope', tint: 0xf0b440, glow: 0.35, solid: false, cell: 9 }, 4);
+      m.bar([x - 0.13, y + 0.012, z - 0.17 * s], [x + 0.13, y + 0.012, z + 0.17 * s], 0.026, { tex: 'rope', tint: 0xf0b440, glow: 0.35, solid: false, cell: 9 }, 3);
     }
   }
   if (!shut) return;
@@ -168,7 +168,7 @@ function chair(k: Kit) {
 function seat(k: Kit) {
   const { m } = k;
   m.box(0, 0.42, 0, 0.46, 0.05, 0.46, { ...plain, tint: tint.board, solid: 'wood' }, '');
-  for (const a of [-1, 1]) for (const b of [-1, 1]) k.beam([a * 0.19, 0, b * 0.19], [a * 0.19, b < 0 ? 1 : 0.42, b * 0.19], 0.05, 0.05, plain, 'b');
+  for (const a of [-1, 1]) for (const b of [-1, 1]) k.beam([a * 0.19, 0, b * 0.19], [a * 0.19, b < 0 ? 1 : 0.42, b * 0.19], 0.05, 0.05, plain, b < 0 ? 'b' : 'tb');
   m.box(0, 0.78, -0.19, 0.36, 0.16, 0.035, { ...plain, tint: tint.board }, '');
 }
 
@@ -242,9 +242,9 @@ function cart(k: Kit, bale: (x: number, y: number, z: number, s: number, yaw: nu
     m.box(s * 0.65, 0.74, 0, 0.07, 0.3, 2.5, { ...board, tint: 0x7f94a0 });
     k.beam([s * 0.5, 0.62, 1.1], [s * 0.42, 0.12, 2.7], 0.09, 0.09, plain);
     m.at(s * 0.78, 0.55, -0.2, 0, () => m.with(new Matrix4().makeRotationZ(-s * Math.PI / 2), () => {
-      m.lathe(0, 0, 0, [[0, 0.55], [0.1, 0.55]], 12, { ...plain, tint: 0x6a4c38 });
-      m.lathe(0, 0.08, 0, [[0, 0.44], [0.03, 0.42]], 12, { ...plain, tint: 0xb08a5c });
-      m.lathe(0, 0.08, 0, [[0, 0.12], [0.1, 0.09]], 7, iron);
+      k.stood(0, 0, 0, [[0, 0.55], [0.1, 0.55]], 11, { ...plain, tint: 0x6a4c38 });
+      k.stood(0, 0.08, 0, [[0, 0.44], [0.03, 0.42]], 11, { ...plain, tint: 0xb08a5c });
+      k.stood(0, 0.08, 0, [[0, 0.12], [0.1, 0.09]], 7, iron);
     }));
   }
   // The wardrobe stands foremost, over the wheels; behind it comes what is soft, highest last, and the good quilt over all that, where one can see it.
@@ -269,10 +269,10 @@ function cart(k: Kit, bale: (x: number, y: number, z: number, s: number, yaw: nu
 export const NEST: P = [-12.6, 0, -18.4];
 function nest(k: Kit) {
   const { m } = k;
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * 2 * Math.PI,
-      b = a + 0.62;
-    m.bar([NEST[0] + Math.sin(a) * 0.95, SUMMIT + 0.06 + (i % 3) * 0.07, NEST[2] + Math.cos(a) * 0.95], [NEST[0] + Math.sin(b) * 0.98, SUMMIT + 0.1 + ((i + 1) % 3) * 0.07, NEST[2] + Math.cos(b) * 0.98], 0.075, { tex: 'rope', tint: i % 2 ? 0xc9ab6c : 0x9a7f50, solid: false, cell: 9 }, 5);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * 2 * Math.PI,
+      b = a + 0.7;
+    m.bar([NEST[0] + Math.sin(a) * 0.95, SUMMIT + 0.06 + (i % 3) * 0.07, NEST[2] + Math.cos(a) * 0.95], [NEST[0] + Math.sin(b) * 0.98, SUMMIT + 0.1 + ((i + 1) % 3) * 0.07, NEST[2] + Math.cos(b) * 0.98], 0.075, { tex: 'rope', tint: i % 2 ? 0xc9ab6c : 0x9a7f50, solid: false, cell: 9 }, 4);
   }
 }
 
@@ -303,5 +303,5 @@ function packed(k: Kit) {
   // Rolled bedding, and a clock on top of it, going.
   m.bar([-16.4, 0.3, 17.2], [-14.6, 0.3, 17.6], 0.3, { tex: 'cloth', double: true, tint: 0x9a5a44, solid: 'cloth', cell: 9 }, 8);
   // Whatever could roll has gone down to the low side.
-  for (const [x, z] of [[20.6, -6.6], [20.7, -5.6], [20.5, 1.2], [20.7, 2.2], [20.9, 9.4]]) k.barrel(x, 0, z, 0.9, 0.34);
+  for (const [x, z] of [[20.6, -6.6], [20.7, -5.6], [20.7, 2.2]]) k.barrel(x, 0, z, 0.9, 0.34);
 }

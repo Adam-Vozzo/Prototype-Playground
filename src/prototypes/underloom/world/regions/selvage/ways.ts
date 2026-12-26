@@ -18,7 +18,7 @@ const yaws = { n: Math.PI, s: 0, e: Math.PI / 2, w: -Math.PI / 2, up: 0, down: 0
 export function doorWall(k: Kit, q: Doorway, w: number, h: number, coat: Coat, inner = coat, off = 0) {
   const { m } = k;
   m.at(q.at[0], q.at[1], q.at[2], yaws[q.face], () => {
-    m.at(off, 0, 0, 0, () => k.wall(w, h, 0.6, [{ x: -off, w: q.wide, y: 0, h: q.high }], coat, inner, true));
+    m.at(off, 0, 0, 0, () => k.wall(w, h, 0.6, [{ x: -off, w: q.wide, y: 0, h: q.high }], { ...coat, cell: 9 }, inner, true));
     m.quad([-q.wide / 2, 0.034, 0], [q.wide / 2, 0.034, 0], [q.wide / 2, 0.034, -0.7], [-q.wide / 2, 0.034, -0.7], { ...slab, foot: 0 });
   });
 }
@@ -150,7 +150,7 @@ export function oven(k: Kit, r: ShapeKit) {
     z0 = 39.4,
     z1 = 48,
     h = 4.6;
-  m.box(x, 0, (z0 + z1) / 2, w - 0.2, 0.06, z1 - z0 - 0.3, { ...slab, tint: 0x9a8468, cell: 1.4 }, 'b');
+  m.box(x, 0, (z0 + z1) / 2, w - 0.2, 0.06, z1 - z0 - 0.3, { ...slab, tint: 0x9a8468, cell: 1.4 }, 'bsew');
   doorWall(k, q, w, h, brick, brick);
   m.at(x, 0, z0, Math.PI, () => {
     k.wall(w, h, 0.4, [{ x: 0, w: 4, y: 0, h: 3 }, { x: 3.05, w: 1.2, y: 1.16, h: 1.3 }, { x: -3.05, w: 1.2, y: 1.16, h: 1.3 }], wall, inn, true);
@@ -182,7 +182,7 @@ export function oven(k: Kit, r: ShapeKit) {
       for (const [i, r, h] of [[0, 0.3, 0.42], [1, 0.34, 0.6], [2, 0.27, 0.36]])
         m.lathe(s * (1.94 + i * 0.76), 0.5, 0.42, [[0, r * 0.95], [h, r * 0.85], [h + 0.1, 0.03]], 6, { tex: 'iron', tint: 0x7a7270, solid: 'metal', cell: 2 }, false);
       // This morning's, put down in front of them to cool.
-      for (let i = 0; i < 3; i++) m.lathe(s * (2.12 + i * 0.6), 0.5, 0.74 - (i % 2) * 0.05, [[0, 0.17], [0.1, 0.2], [0.21, 0.09]], 6, { tex: 'cloth', double: true, tint: i % 2 ? 0xd8a860 : 0xc4904e, solid: false, cell: 9 });
+      for (let i = 0; i < 3; i++) m.lathe(s * (2.12 + i * 0.6), 0.5, 0.74 - (i % 2) * 0.05, [[0, 0.17], [0.1, 0.2], [0.18, 0.12], [0.21, 0]], 5, { tex: 'cloth', double: true, tint: i % 2 ? 0xd8a860 : 0xc4904e, solid: false, cell: 9 }, false);
     }
   });
   // What was raked out of it lies against both sides of the mouth, too steep to stand on: whoever goes through keeps to the middle.
@@ -238,7 +238,7 @@ export function hatch(k: Kit, r: ShapeKit) {
   m.at(20.6, 0, z + 3.2, 0, () => {
     for (const s of [-1, 1]) k.beam([0, 0, s * 0.7], [0, 1.5, s * 0.6], 0.18, 0.18, oak);
     k.beam([0, 1.3, -1], [0, 1.3, 1], 0.1, 0.1, { tex: 'iron', tint: tint.iron, solid: 'metal' });
-    for (let i = 0; i < 6; i++) k.beam([-0.3, 1.3, -0.45 + i * 0.16], [0.3, 1.3, -0.45 + i * 0.16], 0.18, 0.5, { tex: 'sv-wound', tint: 0x2f86d6, solid: false });
+    k.beam([0, 1.3, -0.54], [0, 1.3, 0.44], 0.6, 0.5, { tex: 'sv-wound', tint: 0x2f86d6, solid: false, cell: 9 });
     m.bar([0, 1.3, 1], [0.35, 1.7, 1], 0.04, { tex: 'iron', tint: tint.iron, solid: false }, 4);
   });
   m.bar([20.7, 1.5, z + 3], [23.3, 3.2, z + 0.4], 0.05, { tex: 'rope', tint: 0x2f86d6, solid: false }, 5);
@@ -257,11 +257,11 @@ function blueLine(k: Kit) {
       [b, sag] = BLUE[i];
     k.cord(a, b, sag, 0.09, blue);
     // Where it is held: a turn or two of itself.
-    if (i < BLUE.length - 1) m.lathe(b[0], b[1] - 0.14, b[2], [[0, 0.12], [0.06, 0.18], [0.22, 0.18], [0.28, 0.12]], 6, blue);
+    if (i < BLUE.length - 1) m.lathe(b[0], b[1] - 0.14, b[2], [[0, 0.12], [0.06, 0.18], [0.22, 0.18], [0.28, 0.12]], 6, blue, false);
     // And from the hooks under the gallery hangs what nobody had a use for, in coils, where one sees it from the street.
     if (i < 3 || i > 8) continue;
     m.at(b[0], b[1] - 0.6, b[2] - (i > 6 ? 0.06 : 0), i > 6 ? 0 : Math.PI / 2, () => m.with(new Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0, -0.08), () =>
-      m.lathe(0, 0, 0, [[0, 0.3], [0, 0.46], [0.08, 0.52], [0.16, 0.46], [0.16, 0.3], [0.08, 0.26], [0, 0.3]], 10, { ...blue, tint: i % 2 ? 0x3a98f0 : 0x2b80d8 }, false)));
+      m.lathe(0, 0, 0, [[0, 0.46], [0.08, 0.52], [0.16, 0.46], [0.16, 0.3], [0.08, 0.26]], 9, { ...blue, tint: i % 2 ? 0x3a98f0 : 0x2b80d8 }, false)));
   }
   for (const y of [3.5, 3.6, 3.7]) m.lathe(-0.9, y, 11.6, [[0, 0.12], [0.05, 0.16], [0.1, 0.12]], 7, blue, false);
 }
