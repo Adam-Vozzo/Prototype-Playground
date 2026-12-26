@@ -1,12 +1,11 @@
 /** The first screen: the place itself, live, with the name hung from the loom above it. Also the waiting card. */
-import { ArrowLeft, Play, SlidersHorizontal, Swords } from 'lucide';
+import { ArrowLeft, Play, SlidersHorizontal } from 'lucide';
 import * as T from 'three';
-import { setBusy } from '../../../lib/feedback';
 import { h } from '../../../lib/dom';
 import { icon } from '../../../lib/icon';
 import type { Game } from '../game/types';
 import { button, type Desk, type Layer } from './parts';
-import { again, makeSaves } from './saves';
+import { makeSaves } from './saves';
 import { still } from './still';
 
 /** The name, each letter tied to its own warp thread. */
@@ -29,15 +28,10 @@ export function makeStart(host: HTMLElement, game: Game, desk: Desk, begin: () =
   const saves = makeSaves(game, go),
     some = saves.any(),
     first = button('Begin', go, { icon: Play, class: 'is-main is-big' });
-  const practise = button('Practise', () => {
-    setBusy(practise, true);
-    setTimeout(() => again('practise'), 30);
-  }, { icon: Swords, class: 'is-quiet', name: 'Practise in the Sampler, with every stitch' });
   const row = h(
     'div',
     { class: 'ul-start-row' },
     !some && first,
-    practise,
     button('Settings', onsettings, { icon: SlidersHorizontal, class: 'is-quiet' }),
     h('a', { class: 'ul-btn is-quiet', href: '#/' }, icon(ArrowLeft) as unknown as Node, h('span', { class: 'ul-btn-text' }, 'Library')),
   );

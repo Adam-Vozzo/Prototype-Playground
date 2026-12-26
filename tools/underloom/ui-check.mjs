@@ -998,7 +998,7 @@ async function trips() {
     b?.click();
     return !!b;
   });
-  ok('the sampler has Travel', travel);
+  ok('the testing floor has Travel', travel);
   await a.shoot('desk-travel');
   const from = await a.js(() => window.__loom.player.pos.toArray());
   const label = await a.js(() => {
@@ -1112,12 +1112,7 @@ async function slots() {
 
   await js(() => window.__loom.ui.open());
   await over(() => js(() => [...document.querySelectorAll('.ul-item')].find((b) => /[Ll]eave$/.test(b.textContent)).click()));
-  const was = JSON.stringify((await kept(1)).stitches);
-  await over(() => js(() => [...document.querySelectorAll('.ul-start-row button')].find((b) => b.textContent === 'Practise').click()));
-  const sampler = await now();
-  await js(() => (window.__loom.save.lint = 99, window.__loom.persist()));
-  ok('Practise is the Sampler, and writes nothing down', sampler.room === 'sampler' && !sampler.title && JSON.stringify((await kept(1)).stitches) === was && (await kept(1)).lint !== 99, sampler);
-  await shoot('desk-practise');
+  ok('the title says nothing of the testing floor', !(await js(() => /practise|sampler/i.test(document.querySelector('.ul-start').innerHTML))));
   await a.ctx.close();
 }
 

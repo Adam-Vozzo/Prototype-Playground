@@ -4,7 +4,6 @@ import { h } from '../../../lib/dom';
 import type { Action } from '../game/input';
 import type { Entity, Game, Ui } from '../game/types';
 import type { Loom } from '../game/game';
-import { current } from '../game/save';
 import { pages } from '../story/pages';
 import { makeBench } from './bench';
 import { makeCards } from './cards';
@@ -23,7 +22,7 @@ import { cap, nameOf, padHeld, padNav, steer, tapDrops, type Desk, type Layer, t
 import { ink, surfaces } from './pix';
 import { makeRinging } from './ringing';
 import { makeSeam } from './seam';
-import { cameFor } from './saves';
+import { tidy } from './saves';
 import { applyPrefs } from './settings';
 import { makeStart, makeWait } from './start';
 import { makeTalk } from './talk';
@@ -39,8 +38,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   const { input } = game,
     loom = game as Loom,
     straight = straightIn();
-  // Practising is written down nowhere: the game that is open stays as it is.
-  if (cameFor() === 'practise') loom.leave(current());
+  tidy();
   root.append(h('style', {}, fontCss));
   for (const [k, v] of Object.entries(surfaces())) root.style.setProperty(k, v);
 

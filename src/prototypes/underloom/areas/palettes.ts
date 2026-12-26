@@ -49,8 +49,8 @@ const mixed = {
     shadow: 0x1f271d,
     accent: 0x7fe0cf,
   },
-  /** Testing space. Violet haze, bone light. */
-  sampler: {
+  /** Bare floors to try things on, and any open room nobody has mixed a palette for. Violet haze, bone light. */
+  bare: {
     outside: true,
     fog: 0x9f9ab8,
     fogNear: 17,

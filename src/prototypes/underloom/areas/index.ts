@@ -8,5 +8,5 @@ export const areas: Record<'selvage' | 'sampler' | 'dream', { build: AreaBuilder
   selvage: { build: selvage, palette: palettes.selvage, waiting: 'Lighting the stoves at Selvage…' },
   dream: { build: async (game, m) => (await import('./dream/opening')).opening(game, m), palette: palettes.dream, waiting: 'Threading the needle…' },
   /** For whoever works on the game: `area=sampler` in the address. */
-  sampler: { build: sampler, palette: palettes.sampler, waiting: 'Stretching the Sampler on its frame…' },
+  sampler: { build: sampler, palette: palettes.bare, waiting: 'Sweeping the floor…' },
 };
