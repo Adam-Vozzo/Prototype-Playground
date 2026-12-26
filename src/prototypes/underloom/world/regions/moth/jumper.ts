@@ -27,17 +27,74 @@ function cable(m: Parameters<Shape>[0], x: number, y0: number, y1: number, z: nu
 /** A button off something large, laid flat. */
 const dish = (m: Parameters<Shape>[0], x: number, y: number, z: number, R: number, n: number) =>
   m.lathe(x, y, z, [[0, R * 0.9], [R * 0.08, R], [R * 0.2, R * 0.94], [R * 0.14, R * 0.8]], 12, deco({ tex: 'buttonhorn', uv: 1.6, tint: [0xd88a64, 0x86aabc, 0xe4c090][n % 3] }));
-/** Knitting, folded and put on a pile: its top at (x, y, z), and the folds to the south and the east, where one comes from. */
-function folded(m: Parameters<Shape>[0], x: number, y: number, z: number, w: number, d: number, foot: number, tint: number) {
+/** Jumpers somebody has folded and put on a pile, no two alike: its top at (x, y, z). Each is a sleeve's width thick and doubled over, so its side has two rounds. */
+function folded(m: Parameters<Shape>[0], x: number, y: number, z: number, w: number, d: number, foot: number, n0: number) {
   const n = Math.max(1, Math.round((y - foot) / 0.86)),
-    t = (y - foot) / n;
-  m.box(x, foot, z, w - 0.36, y - foot, d - 0.36, { tex: 'stockinet', tint: shade(tint, 0.8), solid: 'cloth', cell: 3 }, '', { tex: 'stockinet', tint, solid: 'cloth', cell: 3 });
+    t = (y - foot) / n,
+    N = 16,
+    // A square with its corners slept on, `e` metres in.
+    rim = (a: number, e: number): [number, number] => {
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      return [Math.sign(c) * Math.abs(c) ** 0.42 * (w / 2 - e), Math.sign(s) * Math.abs(s) ** 0.42 * (d / 2 - e)];
+    },
+    // Up its side: the lower half, the crease, the upper half, and in over the top.
+    side: [number, number][] = [[0, 0.3], [0.12, 0.05], [0.36, 0.05], [0.49, 0.24], [0.62, 0.03], [0.86, 0.03], [1, 0.26]];
+  m.clip(x, foot, z, w - 0.3, y - foot, d - 0.3, 'cloth');
   for (let i = 0; i < n; i++) {
-    const Y = foot + (i + 0.5) * t - 0.02,
-      coat = deco({ tex: 'stockinet', tint: shade(tint, 0.86 + 0.14 * ((i * 7) % 3) * 0.5), uv: 2 }),
-      [a, b] = [w / 2 - 0.4 - (i % 2) * 0.05, d / 2 - 0.4 - (i % 2) * 0.05];
-    tube(m, [[x - a, Y, z + b], [x + a - 0.6, Y, z + b], [x + a - 0.18, Y, z + b - 0.18], [x + a, Y, z + b - 0.6], [x + a, Y, z - b]], () => t * 0.52, coat, { n: 6 });
+    const own = n0 * 3 + i,
+      tint = [0xf6f0f4, 0xf0b8b8, 0xc4d0f0, 0xf4dcb4, 0xd8c4e8, 0xf8f4ee, 0xb8d8d4][own % 7],
+      cuff = own % 3 === 1,
+      top = i === n - 1,
+      Y = foot + i * t;
+    m.at(x + 0.09 * Math.sin(own * 2.3) * (top ? 0.3 : 1), Y, z + 0.09 * Math.cos(own * 1.7) * (top ? 0.3 : 1), 0.06 * Math.sin(own * 5.1) * (top ? 0.3 : 1), () => {
+      const at = (u: number, v: number): P => {
+        const j = Math.max(0, Math.min(side.length - 2, Math.floor(v))),
+          [h, e] = [mix(side[j][0], side[j + 1][0], v - j), mix(side[j][1], side[j + 1][1], v - j)],
+          [X, Z] = rim(-u, e + 0.05 * Math.sin(u * 3 + own));
+        return [X, h * t, Z];
+      };
+      skin(m, at, steps(0, tau, tau / N), side.map((_, j) => j), { tex: cuff ? 'corduroy' : 'stockinet', solid: false }, {
+        feel: 0.2,
+        uv: (u, v) => [(u * (w + d)) / 3 / 1.6, side[v][0] * t * 0.7],
+        tint: (_u, v) => shade(blend(tint, SHADE, 0.1), v === 3 ? 0.42 : v === 0 || v === 6 ? 0.62 : v === 1 || v === 4 ? 0.88 : 1),
+        glow: () => 0.05,
+      });
+      if (!top && i) return;
+      // Its top, and the neck of it: a rolled collar with the dark in it, and a sleeve laid across that has slid off over the front.
+      m.poly(Array.from({ length: N }, (_, k) => ((q): P => [q[0], t - 0.005, q[1]])(rim((-k / N) * tau, 0.24))), { tex: 'stockinet', tint: shade(tint, 0.94), solid: false, cell: 99, uv: 1.6, glow: 0.05 });
+      if (!top) return;
+      const wool = deco({ tex: 'stockinet', tint: shade(tint, 0.86), uv: 1.6, glow: 0.05 }),
+        rib = deco({ tex: 'corduroy', tint: shade([0xe88878, 0x7898c8, 0xd8a058][n0 % 3], 1), uv: 1, glow: 0.08 }),
+        k = n0 % 2 ? 1 : -1,
+        ring = (R: number, up: number) => Array.from({ length: 13 }, (_, q): P => [Math.cos((q / 12) * tau) * R - k * 0.5, t + up, Math.sin((q / 12) * tau) * R * 0.62 - d * 0.24]);
+      tube(m, ring(0.5, 0.05), () => 0.085, rib, { n: 6, caps: false });
+      m.poly(ring(0.46, 0.012).slice(0, 12).reverse(), deco({ tex: 'plain', tint: 0x4a3c60 }));
+      const arm = spline([[-k * w * 0.36, t + 0.05, d * 0.06], [k * w * 0.1, t + 0.07, d * 0.12], [k * w * 0.3, t + 0.07, d * 0.26], [k * w * 0.34, t + 0.04, d * 0.46], [k * w * 0.34, t - 0.3, d * 0.55], [k * w * 0.33, t - 0.8, d * 0.54]], 12);
+      tube(m, arm, (q) => 0.15 + 0.05 * Math.sin(q * 9), wool, { n: 7, caps: false });
+      const e = arm[arm.length - 1];
+      tube(m, [e, [e[0], e[1] - 0.12, e[2]], [e[0], e[1] - 0.42, e[2] - 0.01]], () => 0.19, rib, { n: 7 });
+    });
   }
+}
+/** A ball of the wool it was darned with, as they rolled it in here, `R` thick; a needle through it, and its end leads to where it was used. */
+function ball(m: Parameters<Shape>[0], x: number, y: number, z: number, R: number) {
+  m.lathe(x, y, z, [[0, R * 0.36], [R * 0.2, R * 0.72], [R * 0.6, R * 0.94], [R, R * 0.98], [R * 1.4, R * 0.94], [R * 1.8, R * 0.72], [R * 2, R * 0.36], [R * 2.06, 0.02]], 16, { tex: 'twist', tint: shade(CLIMB, 0.7), solid: 'cloth', uv: 0.8, cell: 99, glow: 0.12 }, false);
+  // Wound round and round, a few turns one way and then a few another over those.
+  for (const [i, [tilt, yaw]] of ([[1.25, 0.2], [0.45, 1.7], [1.15, 2.6]] as const).entries())
+    for (let j = -3; j <= 3; j++) {
+      const off = j * R * 0.15,
+        r = Math.sqrt(R * R - off * off) * (0.95 + i * 0.075),
+        half = R * 0.082,
+        // Only the outside of each strand: nobody sees the other.
+        at = (u: number, a: number): P => {
+          const [e, l] = [off + 0.03 * Math.sin(a * 3 + j) + (u - 1) * half, r + (u === 1 ? half : 0)],
+            [p, w] = [Math.cos(a) * l, Math.sin(a) * l],
+            [Y, Z] = [e * Math.cos(tilt) - w * Math.sin(tilt), e * Math.sin(tilt) + w * Math.cos(tilt)];
+          return [x + p * Math.cos(yaw) + Z * Math.sin(yaw), y + R + Y, z - p * Math.sin(yaw) + Z * Math.cos(yaw)];
+        },
+        t = shade(CLIMB, 0.92 + 0.1 * ((i * 2 + j + 9) % 3));
+      skin(m, at, [0, 1, 2], steps(0, tau, tau / 20), { tex: 'twist', solid: false }, { feel: 0.1, uv: (u, a) => [u * 0.5, (a * R) / 1.2], tint: (u) => shade(t, u === 1 ? 1.1 : 0.7), glow: (u) => (u === 1 ? 0.28 : 0.16) });
+    }
 }
 
 export const casemakers: Shape = (m, r) => {
@@ -110,14 +167,19 @@ export const casemakers: Shape = (m, r) => {
   for (let i = 0; i < 10; i++) {
     const [x, y, z] = [14.6 - i * 2.9, 1.7 + i * 1.72, -10.9 - (i % 2) * 2.2],
       foot = i < 3 ? 0 : i * 1.72 - 3;
-    folded(m, x, y, z, 2.8, 3, foot, [0xf6f0f4, 0xf0c8c4, 0xd8d8f0, 0xf6e4d0][i % 4]);
+    folded(m, x, y, z, 2.9, 3.1, foot, i);
     if (!foot) continue;
     // The upper ones lie on buttons that hang by their thread, like scales.
     dish(m, x, foot - 0.36, z, 2, i);
-    for (const e of [-1, 1]) m.bar([x + e * 1.6, foot - 0.1, z + 0.3], [x + e * 0.1, 31, z + 0.1], 0.04, deco({ tex: 'plain', tint: 0x8a7a98 }), 4);
+    for (const e of [-1, 1]) m.bar([x + e * 1.75, foot - 0.2, z + 0.3], [x + e * 0.3, 31, z + 0.1], 0.07, deco({ tex: 'twist', tint: 0xe8d8e0, uv: 0.6, glow: 0.1 }), 5);
   }
   k.lanternPost(m, r, 5.2, 0, -14.4, { kind: 'post', h: 2.8 });
   glimmer(m, 3, 9, -12, 20, 1.7, 0xf4d4c8);
+  // The Case-Makers have been here too: a line of lamps along the way up, and a house or two on the floor of it.
+  strand(m, r, [16.6, 7.6, -15.2], [2.6, 14.6, -15.3], 7);
+  cased(m, r, -3.6, 0.02, -14.2, 3.2, 0xd8a890);
+  k.nook(m, r, 0.6, 0.02, -14.6, 'mushrooms', { s: 1.8 });
+  k.nook(m, r, -12.4, 0.02, -13.4, 'buttons', { s: 2 });
 
   /* Round it. */
   const dusk = (_x: number, y: number) => blend(0xa8a0cc, 0xf4ecf0, smooth(6, 28, y)),
@@ -173,6 +235,18 @@ export const casemakers: Shape = (m, r) => {
   k.nook(m, r, -14, ground(-14, 4.4), 4.4, 'cases', { s: 2.2 });
   for (const [x, z] of [[4, 2], [-8, 9]]) shine(r, x, ground(x, z), z);
   plate(m, [2.4, 12.1 + ground(2.4, 8.6) - 12, 8.6], [0.3, 0.94, -0.2], 1.1, { tint: 0xc87a5a });
+
+  // In the middle of it all what they are at: the wool, and a house begun.
+  const [bx, bz] = [2.2, 1.6];
+  ball(m, bx, ground(bx, bz) - 0.05, bz, 1.5);
+  const end = laid(r, ground, { step: 1.25, z: [-7.6, 15.45] }),
+    loose = spline([[bx - 1, 0, bz - 1.1], [0.4, 0, -1.4], [-1, 0, -0.6], [-1.6, 0, -2.6], [-3.4, 0, -3.8], [-4.3, 0, -6.4]], 26).map((p): P => [p[0], end(p[0], p[2]) + 0.09, p[2]]);
+  tube(m, [[bx - 1.2, end(bx - 1.2, bz - 0.7) + 0.9, bz - 0.7], ...loose, [-4.5, 12.9, -7.3], [-4.6, 14, -7.35]], () => 0.11, deco({ tex: 'twist', uv: 0.5, tint: CLIMB, glow: 0.24 }), { n: 5 });
+  tube(m, [[bx + 2.4, ground(bx + 2.4, bz + 1.3) + 0.12, bz + 1.4], [bx - 1.5, 15.9, bz - 0.8]], (t) => mix(0.05, 0.13, t), deco({ tex: 'bone', tint: 0xf4e4c4, uv: 0.8 }), { n: 7 });
+  m.lathe(bx - 1.55, 15.86, bz - 0.83, [[0, 0.12], [0.1, 0.3], [0.32, 0.3], [0.44, 0.05]], 9, deco({ tex: 'buttonhorn', tint: 0xe07a5a, uv: 1 }));
+  k.grubCase(m, null, 3.9, ground(3.9, -2.6), -2.6, 1.7, { tint: 0xe8c0a0 });
+  for (const [x, z, R, n] of [[5.4, -3.6, 0.5, 0], [5.3, -3.5, 0.42, 1], [2.9, -3.9, 0.55, 2], [5, -1.7, 0.36, 2]] as const) dish(m, x, ground(x, z) + (n === 1 ? 0.12 : 0.02), z, R, n);
+  plate(m, [4.9, 12.5, -2.7], [0.8, 0.5, 0.3], 0.55, { tint: 0x86aabc });
 
   post(m, r, 14.4, ground(14.4, 12.4), 12.4, { h: 3 });
   post(m, r, -9.6, ground(-9.6, 8.6), 8.6, { h: 3 });
