@@ -96,8 +96,9 @@ const lives: Lives = {
     pane.node.visible = false;
     motes(r, [-8, 0.5, -16], [14, 17, 18], 220, 0xffd8ac);
     beam(r, [-13, 21, 27], [7.5, -1.5, -10], 5.4, 0xffc888, 0.34);
-    const free = () => loosen(r, true);
-    if (r.flag('#snarl')) loosen(r, false);
+    const free = () => void loosen(r, true);
+    await r.breath();
+    if (r.flag('#snarl')) await loosen(r, false);
     else r.off(r.game.bus.on('flag', ({ flag }) => /^#?snarl$/.test(flag) && free()));
     await boss(r, 'snarl', { item: 'running' });
     await farthing(r);

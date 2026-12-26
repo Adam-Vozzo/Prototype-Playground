@@ -225,22 +225,24 @@ export async function cups(r: Room, list: [number, number, number, number][]) {
   });
 }
 
-/** What the Snarl was holding up, let down: two knotted cords to the high door. `now`: as it happens. */
-export function loosen(r: Room, now: boolean) {
+/** What the Snarl was holding up, let down: two knotted cords to the high door. `now`: as it happens; otherwise a piece at a time, while the room is made. */
+export async function loosen(r: Room, now: boolean) {
   const lines = r.marks('loose').map((m, i) => ({ at: local(r, m), long: i ? 16 : 10, wait: 0.6 + i * 0.7 }));
   for (const { at, long, wait } of lines) {
     const n = 8,
-      bits = Array.from({ length: n }, (_, i) => {
-        const h = long / n,
-          part = r.m.part(() => {
-            c.tube(r.m, [[0, 0, 0], [0.03, -h * 0.5, 0.02], [0, -h, 0]], 0.13, loose({ tex: 'twist', tint: SIGNAL, cell: 4 }), { n: 6 });
-            k.knot(r.m, 0, -h, 0, 0.24, SIGNAL);
-          });
-        r.m.place(part, at[0], at[1] - i * h, at[2]);
-        return part.node;
-      }),
-      top = r.p(...at);
-    const down = () => r.m.hold([at[0], at[1] - long, at[2]], [at[0], at[1], at[2]], 'pole');
+      bits: T.Object3D[] = [];
+    for (let i = 0; i < n; i++) {
+      if (!now && i % 3 === 0) await r.breath();
+      const h = long / n,
+        part = r.m.part(() => {
+          c.tube(r.m, [[0, 0, 0], [0.03, -h * 0.5, 0.02], [0, -h, 0]], 0.13, loose({ tex: 'twist', tint: SIGNAL, cell: 4 }), { n: 6 });
+          k.knot(r.m, 0, -h, 0, 0.24, SIGNAL);
+        });
+      r.m.place(part, at[0], at[1] - i * h, at[2]);
+      bits.push(part.node);
+    }
+    const top = r.p(...at),
+      down = () => r.m.hold([at[0], at[1] - long, at[2]], [at[0], at[1], at[2]], 'pole');
     if (!now) {
       down();
       continue;
