@@ -5,18 +5,17 @@
  *
  *   function* face(c: Clay): Slow {
  *     yield* egg(c, [0, 1, 0], [0.5, 0.6, 0.5], { tex: 'plain', cell: 99, solid: false }, { tint: (d) => mixed(PALE, RED, d.z) });
- *     yield* strand(c, points, (t) => 0.1 * (1 - t), wool, { round: true, out: () => v3(0, 0, 1) });
+ *     yield* strand(c, points, (t) => 0.1 * (1 - t), wool, { out: () => v3(0, 0, 1) });
  *   }
- *   const c = new Clay();
- *   await c.knead(face(c), ring.breath && (() => ring.breath!()));
- *   const head = c.cast(ring.m); // head.node is moved about, head.skin.flash(1) as with any part
+ *   const head = await model(ring, face); // head.node is moved about, head.skin.flash(1) as with any part
  *
- * - `sheet` is any surface over u and v; `egg` a ball that swells (`bump`) and may stop short (`from`, `to`); `strand` a tube along points.
+ * - `sheet` is any surface over u and v; `egg` a ball that swells (`bump`) and may stop short (`from`, `to`); `strand` a tube along points,
+ *   and `hoop` one that closes round an axis.
  * - One mesh and one draw for each texture used, on the shader that everything else has: nothing to warm up. `glow` counts for all of it.
- * - `knead` stops after each row of points and lets the game draw. Keep it so: no long loops between two yields. `ring.breath` only
+ * - `model` stops after each row of points and lets the game draw. Keep it so: no long loops between two yields. `ring.breath` only
  *   answers while the room is being made; what is built later gets no pauses, and has to be small.
  * - A strand's `out` says which way its broad side faces. Never along the strand itself: there it would twist.
- * - For what has bones, say what the next things hang on, and dress the skeleton instead of casting:
+ * - For what has bones, take a `new Clay()` and `knead` it, say what the next things hang on, and `dress` the skeleton instead of casting:
  *   `const { i, from } = rest(bones, 'Head')`, `c.hang(from, () => [i, i, 0])`, then model in that bone's own frame, and at last
  *   `c.dress(rig.skin, bones)`.
  */
@@ -25,11 +24,14 @@ import type { Coat, Mason, P } from '../areas/mason';
 import type { V3 } from '../game/types';
 import type { Skin } from '../look/materials';
 import { texture, type TextureName } from '../look/paint';
+import type { Ring } from './fight';
 
 const { clamp, lerp } = T.MathUtils,
-  tau = Math.PI * 2;
-export const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mixed = (a: number, b: number, k: number) => new T.Color(a).lerp(new T.Color(b), clamp(k, 0, 1)).getHex(),
+  tone = new T.Color(),
+  other = new T.Color();
+export const tau = Math.PI * 2,
+  v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
+  mixed = (a: number, b: number, k: number) => tone.setHex(a).lerp(other.setHex(b), clamp(k, 0, 1)).getHex(),
   /** A soft hill, 1 in the middle and gone at twice `w`. */
   bell = (x: number, w: number) => Math.exp(-((x / w) ** 2));
 
@@ -55,7 +57,8 @@ export function rest(bones: T.Skeleton, name: string) {
 }
 /** What it is modelled in. One lump, and one draw, for each sort of cloth. */
 export class Clay {
-  private lumps = new Map<TextureName, Lump>();
+  /** By the texture each is dyed with. */
+  lumps = new Map<TextureName, Lump>();
   private tone = new T.Color();
   private from: T.Matrix4 | null = null;
   private to: ((p: V3) => Hold) | null = null;
@@ -126,28 +129,43 @@ export class Clay {
   }
 }
 
+/** Have these sheets painted, one at a time, if nobody has yet. Mostly the worker has. */
+export async function paint(ring: Pick<Ring, 'breath'>, names: Iterable<string>) {
+  for (const name of names) {
+    if (name === 'plain') continue;
+    texture(name);
+    await ring.breath?.();
+  }
+}
+/** Model it a few milliseconds at a time, and hand it over as something that a boss moves about. */
+export async function model(ring: Pick<Ring, 'm' | 'breath'>, work: (c: Clay) => Slow, m: Mason = ring.m) {
+  const c = new Clay(),
+    breath = ring.breath && (() => ring.breath!());
+  await c.knead(work(c), breath);
+  await paint(ring, c.lumps.keys());
+  const part = c.cast(m);
+  await breath?.();
+  return part;
+}
+
 /** A curved sheet over u and v, 0..1 each: u to the right and v upwards, seen from outside. */
-export function* sheet(c: Clay, nu: number, nv: number, coat: Coat, at: (u: number, v: number) => V3, o: { tint?: (u: number, v: number) => number; uv?: [number, number]; nor?: (u: number, v: number) => V3; skip?: (u: number, v: number) => boolean } = {}): Slow {
-  const e = 0.002,
-    [ku, kv] = o.uv ?? [1, 1],
+export function* sheet(c: Clay, nu: number, nv: number, coat: Coat, at: (u: number, v: number) => V3, o: { tint?: (u: number, v: number) => number; uv?: [number, number] | ((u: number, v: number) => [number, number]); nor?: (u: number, v: number) => V3; skip?: (u: number, v: number) => boolean } = {}): Slow {
+  const [eu, ev] = [0.06 / nu, 0.06 / nv],
+    uv = typeof o.uv === 'function' ? o.uv : (u: number, v: number): [number, number] => [u * k[0], v * k[1]],
+    k = Array.isArray(o.uv) ? o.uv : [1, 1],
     l = c.lump(coat),
     first = l.pos.length / 3,
     nor =
       o.nor ??
       ((u: number, v: number) => {
-        // Close to a pole the sheet has no width to measure.
-        const w = clamp(v, 0.004, 0.996);
-        return at(u + e, w)
-          .sub(at(u - e, w))
-          .cross(at(u, w + e).sub(at(u, w - e)))
-          .normalize();
+        // At an end there is only one side to measure from, and at a pole no width.
+        const w = clamp(v, 0.004, 0.996),
+          [a, b] = [Math.max(0, u - eu), Math.min(1, u + eu)],
+          [d, e] = [Math.max(0, w - ev), Math.min(1, w + ev)];
+        return at(b, w).sub(at(a, w)).cross(at(u, e).sub(at(u, d))).normalize();
       });
   for (let j = 0; j <= nv; j++) {
-    for (let i = 0; i <= nu; i++) {
-      const u = i / nu,
-        v = j / nv;
-      c.point(l, at(u, v), nor(u, v), u * ku, v * kv, o.tint?.(u, v) ?? coat.tint ?? 0xffffff);
-    }
+    for (let i = 0; i <= nu; i++) c.point(l, at(i / nu, j / nv), nor(i / nu, j / nv), ...uv(i / nu, j / nv), o.tint?.(i / nu, j / nv) ?? coat.tint ?? 0xffffff);
     yield;
   }
   for (let j = 0; j < nv; j++)
@@ -171,44 +189,63 @@ export function* egg(m: Clay, c: P, r: P, coat: Coat, o: { n?: number; from?: (a
   yield* sheet(
     m,
     n,
-    Math.max(4, Math.round(n * 0.5)),
+    Math.max(4, n >> 1),
     coat,
     (u, v) => {
       const [a, e] = of(u, v),
         k = 1 + (o.bump?.(a, e) ?? 0);
       return way(a, e).multiply(v3(...r)).multiplyScalar(k).add(v3(...c));
     },
-    { uv: o.uv, tint: o.tint && ((u, v) => o.tint!(way(...of(u, v)))) },
+    { uv: o.uv, tint: o.tint && ((u, v) => o.tint!(way(...of(u, v)))), nor: o.bump ? undefined : (u, v) => way(...of(u, v)).divide(v3(...r)).normalize() },
   );
 }
+/** Which way is across and which is up, so far along a strand. */
+const framed = (line: T.CatmullRomCurve3, out?: (t: number) => V3) => (t: number) => {
+  const k = clamp(t, 0, 1),
+    on = line.getTangent(k),
+    s = on.clone().cross(out?.(k) ?? v3(0.01, 1, 0.02)).normalize();
+  return { c: line.getPoint(k), s, q: on.cross(s) };
+};
 /** A strand along some points, as wide as `r` says from one end (0) to the other (1), and `flat` times as thick. It lies on whatever faces `out`. */
-export function* strand(m: Clay, pts: V3[], r: (t: number) => number, coat: Coat, o: { n?: number; bits?: number; flat?: number; out?: (t: number) => V3; tint?: (t: number) => number; uv?: [number, number]; round?: boolean } = {}): Slow {
-  const line = new T.CatmullRomCurve3(pts),
+export function* strand(m: Clay, pts: V3[], r: number | ((t: number) => number), coat: Coat, o: { n?: number; bits?: number; flat?: number; out?: (t: number) => V3; tint?: (t: number, u: number) => number; uv?: [number, number]; closed?: boolean } = {}): Slow {
+  const line = new T.CatmullRomCurve3(pts, o.closed),
     flat = o.flat ?? 1,
-    frame = (t: number) => {
-      const k = clamp(t, 0, 1),
-        on = line.getTangent(k),
-        s = on.clone().cross(o.out?.(k) ?? v3(0, 1, 0.01)).normalize();
-      return { c: line.getPoint(k), s, q: on.cross(s) };
-    };
+    frame = framed(line, o.out),
+    n = o.n ?? 6,
+    bits = o.bits ?? 8,
+    wide = (t: number) => Math.max(0.002, typeof r === 'number' ? r : r(t)),
+    // One frame for a whole row: finding one's place on a line is what takes the time.
+    rows = new Map<number, ReturnType<typeof frame>>(),
+    row = (v: number) => rows.get(v) ?? (rows.set(v, frame(v)), rows.get(v)!);
   yield* sheet(
     m,
-    o.n ?? 6,
-    o.bits ?? 8,
+    n,
+    bits,
     coat,
     (u, v) => {
-      const { c, s, q } = frame(v),
-        k = Math.max(0.002, r(clamp(v, 0, 1)));
-      return c.addScaledVector(s, Math.cos(u * tau) * k).addScaledVector(q, Math.sin(u * tau) * k * flat);
+      const { c, s, q } = row(v),
+        k = wide(v);
+      return c.clone().addScaledVector(s, Math.cos(u * tau) * k).addScaledVector(q, Math.sin(u * tau) * k * flat);
     },
     {
       uv: o.uv,
-      tint: o.tint && ((_, v) => o.tint!(v)),
-      // By its ways round, which will do for a hair; `round`: and by how it swells and ends, for what has a tip.
-      nor: o.round ? undefined : (u, v) => {
-        const { s, q } = frame(v);
-        return s.multiplyScalar(Math.cos(u * tau) * flat).addScaledVector(q, Math.sin(u * tau)).normalize();
+      tint: o.tint && ((u, v) => o.tint!(v, u)),
+      nor: (u, v) => {
+        const { s, q } = row(v),
+          h = 0.4 / bits,
+          [a, b] = o.closed ? [v, v] : [Math.max(0, v - h), Math.min(1, v + h)],
+          // How it swells and ends: where it grows, it faces back a little.
+          slope = b > a ? (wide(b) - wide(a)) / Math.max(0.01, row(a).c.distanceTo(row(b).c)) : 0,
+          on = s.clone().cross(q);
+        return s.clone().multiplyScalar(Math.cos(u * tau) * flat).addScaledVector(q, Math.sin(u * tau)).normalize().addScaledVector(on, -slope).normalize();
       },
     },
   );
+}
+/** A hoop round `c`, across `axis`. */
+export function* hoop(m: Clay, c: V3, axis: V3, R: number, r: number, coat: Coat, o: { n?: number; bits?: number; flat?: number; tint?: (t: number, u: number) => number; uv?: [number, number] } = {}): Slow {
+  const up = axis.clone().normalize(),
+    s = up.clone().cross(Math.abs(up.y) > 0.9 ? v3(1, 0, 0) : v3(0, 1, 0)).normalize(),
+    q = up.clone().cross(s);
+  yield* strand(m, Array.from({ length: 12 }, (_, i) => c.clone().addScaledVector(s, Math.cos((i / 12) * tau) * R).addScaledVector(q, Math.sin((i / 12) * tau) * R)), r, coat, { bits: 24, ...o, closed: true, out: () => up });
 }

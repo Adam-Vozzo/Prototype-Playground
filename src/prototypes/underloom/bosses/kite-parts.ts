@@ -7,8 +7,7 @@ import type { Coat } from '../areas/mason';
 import type { V3 } from '../game/types';
 import { bronzeMaterial } from './bronze';
 import type { Ring } from './fight';
-import { egg, hoop, hump, mixed, model, sheet, strand, tau, v3, type Slow } from './forms';
-import type { Clay } from './clay';
+import { bell, egg, hoop, mixed, model, sheet, strand, tau, v3, type Clay, type Slow } from './clay';
 
 const { clamp, lerp, smoothstep } = T.MathUtils;
 const plain = { tex: 'plain', cell: 99, solid: false } as const satisfies Coat,
@@ -35,7 +34,7 @@ export const eyes = (up: 1 | -1) =>
       yield* sheet(m, 28, 6, plain, dome(0.315, 0.1, 0.1, 0.02), {
         tint: (u, v) => {
           const k = 1 - v;
-          return mixed(mixed(mixed(0xe0a42a, 0xb8640e, smoothstep(k, 0.55, 0.9)), 0x40200c, smoothstep(k, 0.88, 1)), 0xffd860, 0.55 * hump(k - 0.62, 0.16) * (0.5 + 0.5 * Math.sin(u * tau * 14)));
+          return mixed(mixed(mixed(0xe0a42a, 0xb8640e, smoothstep(k, 0.55, 0.9)), 0x40200c, smoothstep(k, 0.88, 1)), 0xffd860, 0.55 * bell(k - 0.62, 0.16) * (0.5 + 0.5 * Math.sin(u * tau * 14)));
         },
       });
       yield* sheet(m, 18, 4, plain, dome(0.16, 0.18, 0.07, 0.035), { tint: (_, v) => mixed(0x3a1c0a, 0x0b0c12, smoothstep(v, 0.05, 0.25)) });
@@ -77,7 +76,7 @@ export function* beak(m: Clay): Slow {
     high = (t: number) => 0.32 * Math.max(0, 1 - t ** 2.2) ** 0.8 + 0.02,
     // From the crease to the edge, round under it, and back in.
     half: [number, number, number][] = [[0, 1, 0], [0.05, 0.985, 0], [0.4, 0.8, 0], [0.78, 0.42, 0], [1, 0.04, 0], [0.98, 0.0, -0.045], [0.8, 0.12, -0.05], [0, 0.5, -0.05]],
-    horn = (t: number) => mixed(mixed(mixed(0xb87422, 0xcf923a, hump(t - 0.35, 0.2)), 0x4a2614, 0.9 * smoothstep(t, 0.66, 1)), 0xffe0a4, 0.35 * hump(t - 0.6, 0.022));
+    horn = (t: number) => mixed(mixed(mixed(0xb87422, 0xcf923a, bell(t - 0.35, 0.2)), 0x4a2614, 0.9 * smoothstep(t, 0.66, 1)), 0xffe0a4, 0.35 * bell(t - 0.6, 0.022));
   for (const s of SIDES) {
     // Every fold of it has its own light: it is paper.
     for (let i = 0; i < half.length - 1; i++) {
@@ -136,12 +135,12 @@ export function* feet(m: Clay): Slow {
     WORN = 0x69707e;
   for (const s of SIDES) {
     const ankle = v3(s * 0.7, -0.86, -0.36);
-    yield* strand(m, [v3(s * 0.605, -0.02, -0.605), v3(s * 0.608, -0.12, -0.61), v3(s * 0.69, -0.32, -0.69), v3(s * 0.73, -0.62, -0.56), ankle], (t) => 0.13 - 0.05 * t + 0.03 * hump(t - 1, 0.12), plain, { n: 8, bits: 10, tint: (t) => mixed(IRON, WORN, 0.3 * Math.sin(t * 44) ** 2) });
+    yield* strand(m, [v3(s * 0.605, -0.02, -0.605), v3(s * 0.608, -0.12, -0.61), v3(s * 0.69, -0.32, -0.69), v3(s * 0.73, -0.62, -0.56), ankle], (t) => 0.13 - 0.05 * t + 0.03 * bell(t - 1, 0.12), plain, { n: 8, bits: 10, tint: (t) => mixed(IRON, WORN, 0.3 * Math.sin(t * 44) ** 2) });
     // Bound on, as everything here is.
     for (const t of [0.1, 0.18, 0.26]) yield* hoop(m, v3(s * (0.62 + t * 0.25), -0.02 - t * 0.9, -0.62 - t * 0.2), v3(s * 0.2, -1, -0.2), 0.13, 0.03, { ...thread, tint: 0xe8dcc0 }, { n: 5, bits: 14, uv: [0.3, 2] });
     yield* egg(m, ankle.toArray(), [0.13, 0.12, 0.14], { ...plain, tint: IRON }, { n: 10 });
     const toe = function* (pts: V3[], fat: number): Slow {
-      yield* strand(m, pts, (t) => fat * (1 - 0.35 * t) * (1 + 0.28 * hump(t - 0.36, 0.09) + 0.24 * hump(t - 0.68, 0.07)), plain, { n: 7, bits: 14, tint: (t) => mixed(IRON, WORN, 0.75 * (hump(t - 0.36, 0.09) + hump(t - 0.68, 0.07))) });
+      yield* strand(m, pts, (t) => fat * (1 - 0.35 * t) * (1 + 0.28 * bell(t - 0.36, 0.09) + 0.24 * bell(t - 0.68, 0.07)), plain, { n: 7, bits: 14, tint: (t) => mixed(IRON, WORN, 0.75 * (bell(t - 0.36, 0.09) + bell(t - 0.68, 0.07))) });
       const [a, b] = [pts[pts.length - 2], pts[pts.length - 1]],
         on = b.clone().sub(a).normalize(),
         inward = v3(s * 0.7, -1.2, -0.3).sub(b).normalize();
@@ -160,7 +159,7 @@ export const bow = (tint: number, w: number, seed: number) =>
     const dark = mixed(tint, 0x2a1420, 0.55),
       pale = mixed(tint, 0xffffff, 0.3),
       // Hemmed, and darker where it is gathered.
-      dye = (x: number, v: number) => mixed(mixed(dark, tint, smoothstep(x, 0.05, 0.45)), pale, 0.6 * hump(Math.abs(v - 0.5) - 0.45, 0.05));
+      dye = (x: number, v: number) => mixed(mixed(dark, tint, smoothstep(x, 0.05, 0.45)), pale, 0.6 * bell(Math.abs(v - 0.5) - 0.45, 0.05));
     for (const s of SIDES) {
       yield* sheet(m, 14, 5, weave, (u, v) => {
         const a = u * Math.PI * 2 - Math.PI,
@@ -188,7 +187,7 @@ function* key(m: Clay): Slow {
     y = 0.14,
     worn = (k: number) => mixed(mixed(GOLD, 0x6a4214, 0.5 - k), BRIGHT, k);
   yield* hoop(m, v3(0, y, 0.75), v3(0, 1, 0), 0.4, 0.115, plain, { n: 10, bits: 34, flat: 0.95, tint: (t, u) => worn(0.35 + 0.35 * Math.sin(u * tau) + 0.2 * Math.sin(t * tau * 2)) });
-  yield* strand(m, [0.36, 0, -0.35, -0.7, -1.08].map((z) => v3(0, y, z)), (t) => 0.088 + 0.055 * (hump(t - 0.05, 0.035) + hump(t - 0.17, 0.03)) + 0.03 * (hump(t - 0.24, 0.02) + hump(t - 0.96, 0.03)), plain, { n: 12, bits: 44, tint: (t, u) => worn(0.3 + 0.3 * Math.sin(u * tau) + 0.4 * (hump(t - 0.05, 0.03) + hump(t - 0.17, 0.03))) });
+  yield* strand(m, [0.36, 0, -0.35, -0.7, -1.08].map((z) => v3(0, y, z)), (t) => 0.088 + 0.055 * (bell(t - 0.05, 0.035) + bell(t - 0.17, 0.03)) + 0.03 * (bell(t - 0.24, 0.02) + bell(t - 0.96, 0.03)), plain, { n: 12, bits: 44, tint: (t, u) => worn(0.3 + 0.3 * Math.sin(u * tau) + 0.4 * (bell(t - 0.05, 0.03) + bell(t - 0.17, 0.03))) });
   yield* egg(m, [0, y, -1.09], [0.095, 0.095, 0.05], { ...plain, tint: GOLD }, { n: 10 });
   // The teeth: a slab each, with its edges rubbed off, and a ward cut in the longer one.
   const slab = function* (x0: number, x1: number, z: number, d: number): Slow {

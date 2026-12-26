@@ -16,9 +16,8 @@ import type { Entity, V3 } from '../game/types';
 import { air, calm } from '../look/air';
 import { away, Cord, piece, Rope, Wave } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
-import { model, paint } from './forms';
+import { model, paint, type Clay, type Slow } from './clay';
 import { ball, beak, bow, eyes, feet, glints, keyOf, lids } from './kite-parts';
-import type { Clay, Slow } from './clay';
 import { Under, underMaterial } from './under';
 
 const cloth = (tint: number, more: Coat = {}) => ({ tex: 'stormcloth', tint, cell: 3, solid: false, double: true, ...more }) as const satisfies Coat,
