@@ -95,12 +95,13 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, r
       list.needsUpdate = true;
     },
     update(_dt, _camera, mood: Palette) {
-      const { uSun, uAmbient, uGround, uHaze, uLow } = ink.uniforms,
+      const { uSun, uAmbient, uGround, uHaze, uLow, uClearFrom } = ink.uniforms,
         h = hazeOf(mood),
         clear = mood.clear ?? 0,
         low = mood.low ?? { y: DEEP[0], thickness: DEEP[1], soften: DEEP[2] };
       // Out there it is out of doors, whatever one looks out of.
       uHaze.value.set(h.r, h.g, h.b, 1 - clear);
+      uClearFrom.value = mood.clearFrom ?? 0;
       // And where it is clear, the dusk down there is the room's own.
       uLow.value.fromArray([low.y, low.thickness, low.soften].map((v, i) => DEEP[i] + (v - DEEP[i]) * clear));
       uSun.value.setHex(mood.sun).multiplyScalar(mood.sunPower);

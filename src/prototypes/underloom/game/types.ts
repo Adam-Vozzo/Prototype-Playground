@@ -424,6 +424,8 @@ export interface Palette {
   relief?: number;
   /** 0..1 how much less of that haze lies on the far country, looked at from here: a clear hour at one window. `vista` says how far one sees then. Left out: 0. */
   clear?: number;
+  /** Metres: what stands nearer than this keeps its haze, however clear it is behind it. Left out: 0, it is as clear close by as far off. */
+  clearFrom?: number;
   /** 1: one sees this room's own air and nothing past it, though it has no walls. No country far off, no clouds, no sun. */
   blind?: number;
   /** Flat silhouettes on the horizon, slightly lighter or darker than the fog. */
