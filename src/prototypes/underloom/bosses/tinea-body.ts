@@ -39,6 +39,8 @@ interface Tuft {
   long: number;
   root: number;
   tip: number;
+  /** Not one lock but so many hairs, close together at the end. */
+  fine?: number;
 }
 /** Chance, the same every time. */
 const luck = (i: number) => ((Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1 + 1) % 1;
@@ -46,9 +48,9 @@ const luck = (i: number) => ((Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1 + 1)
 function* tufts(c: Clay, list: Iterable<Tuft>, coat: Coat = hair): Slow {
   const l = c.lump(coat);
   let k = 0;
-  for (const { p, n, on, up, wide, long, root, tip } of list) {
+  for (const { p, n, on, up, wide, long, root, tip, fine } of list) {
     const first = l.pos.length / 3,
-      stray = (luck(k) - 0.5) * 0.7,
+      stray = (luck(k) - 0.5) * (fine ? 0.4 : 0.7),
       sway = (luck(k + 0.3) - 0.5) * 0.5 * long,
       side = on.clone().cross(n).normalize(),
       flat = n.clone().cross(side).normalize();
@@ -57,11 +59,31 @@ function* tufts(c: Clay, list: Iterable<Tuft>, coat: Coat = hair): Slow {
     side.copy(flat).cross(n).normalize();
     const rise = up * (0.8 + 0.4 * luck(k + 0.6)),
       far = long * (0.75 + 0.5 * luck(k + 0.8));
+    if (fine) {
+      // Where one looks closely. Each has the light of what it grows on, or every one of them would be a leaf.
+      const tuft = p.clone().addScaledVector(flat, far * Math.cos(rise * 0.7)).addScaledVector(n, far * Math.sin(rise * 0.7) - 0.03);
+      for (let j = 0; j < fine; j++) {
+        const [a, b, e] = [luck(k * 7 + j * 1.7), luck(k * 5 + j * 2.3 + 0.4), luck(k * 3 + j * 3.1 + 0.7)],
+          from = p.clone().addScaledVector(side, (a - 0.5) * wide * 1.5).addScaledVector(flat, (b - 0.5) * wide * 1.6).addScaledVector(n, -0.03),
+          to = from.clone().add(tuft).sub(p).lerp(tuft, 0.35).addScaledVector(side, (e - 0.5) * wide * 1.1).sub(from).multiplyScalar(0.7 + 0.5 * b),
+          // It stands up first, and bends over then.
+          mid = from.clone().addScaledVector(to, 0.48).addScaledVector(n, far * 0.13),
+          thick = wide * (0.11 + 0.05 * e),
+          first = l.pos.length / 3,
+          shade = 0.82 + 0.36 * a;
+        for (const [at, half, t] of [[from, 0.8, 0], [mid, 1, 0.52]] as const)
+          for (const q of [-1, 1]) c.point(l, at.clone().addScaledVector(side, q * half * thick), n.clone().addScaledVector(side, q * 0.22).addScaledVector(flat, 0.3 * t).normalize(), (k % 9) * 0.11 + a * 0.1, t * 0.5, mixed(root, tip, t * shade));
+        c.point(l, from.add(to), n.clone().addScaledVector(flat, 0.4).normalize(), (k % 9) * 0.11 + a * 0.1, 0.5, mixed(root, tip, shade));
+        l.index.push(first, first + 1, first + 3, first, first + 3, first + 2, first + 2, first + 3, first + 4);
+      }
+      if (++k % 3 === 0) yield;
+      continue;
+    }
     for (const [t, half] of LOCK) {
       // It rises, and hangs over.
       const at = p.clone().addScaledVector(flat, far * t * Math.cos(rise * (1 - 0.4 * t))).addScaledVector(n, far * t * Math.sin(rise * (1 - 0.45 * t)) - 0.04).addScaledVector(side, sway * t * t),
         hue = mixed(root, tip, t ** 0.7);
-      for (const q of [-1, 0, 1]) c.point(l, at.clone().addScaledVector(side, (q * half * wide) / 2).addScaledVector(n, q ? 0 : half * wide * 0.3), n.clone().addScaledVector(side, q * 0.8).addScaledVector(flat, 0.3 * t).normalize(), (k % 9) * 0.11 + q * 0.03, t * 0.5, hue);
+      for (const q of [-1, 0, 1]) c.point(l, at.clone().addScaledVector(side, (q * half * wide) / 2).addScaledVector(n, q ? 0 : half * wide * 0.3), n.clone().addScaledVector(side, q * 0.5).addScaledVector(flat, 0.3 * t).normalize(), (k % 9) * 0.11 + q * 0.03, t * 0.5, hue);
     }
     for (let i = 0; i < LOCK.length - 1; i++)
       for (let q = 0; q < 2; q++) {
@@ -72,7 +94,7 @@ function* tufts(c: Clay, list: Iterable<Tuft>, coat: Coat = hair): Slow {
   }
 }
 /** How wide a lock is, so far along. */
-const LOCK = [[0, 0.8], [0.3, 1], [0.62, 0.72], [1, 0.04]] as const;
+const LOCK = [[0, 0.85], [0.45, 1], [1, 0.04]] as const;
 
 /* ---------- what she is under it ---------- */
 const LINE = new T.CatmullRomCurve3([v3(-5, 0.1, -0.5), v3(-4.3, 0.72, -0.42), v3(-3.2, 1.12, -0.25), v3(-2, 1.3, -0.1), v3(-0.8, 1.2, 0), v3(-0.1, 1.38, 0.12), v3(1.2, 1.5, 0.16), v3(2, 1.1, 0.06), v3(2.45, 0.45, 0)]);
@@ -85,7 +107,7 @@ const round = (t: number, a: number) => {
 };
 const ringed = (z: number) => smoothstep(-z, 0.5, 1.2) * smoothstep(Math.sin(z * 7 + 1.6), 0.1, 0.9);
 function* torso(c: Clay): Slow {
-  yield* sheet(c, 26, 40, hair, (u, v) => round(v, -u * tau), {
+  yield* sheet(c, 22, 30, hair, (u, v) => round(v, -u * tau), {
     uv: [4, 2.4],
     tint: (u, v) => {
       const { x: z } = LINE.getPoint(v);
@@ -94,18 +116,18 @@ function* torso(c: Clay): Slow {
   });
   // Her coat, from the tail forwards, each row over the roots of the last.
   const rows = function* (): Iterable<Tuft> {
-    for (let i = 0; i < 36; i++) {
-      const t = 0.02 + (i / 35) * 0.92,
+    for (let i = 0; i < 30; i++) {
+      const t = 0.02 + (i / 29) * 0.92,
         { x: z, y: r } = LINE.getPoint(t),
-        many = Math.max(5, Math.round((r * tau) / 0.14));
+        many = Math.max(5, Math.round((r * tau) / 0.17));
       for (let k = 0; k < many; k++) {
         const a = ((k + (i % 2) * 0.5 + 0.2 * Math.sin(k * 5 + i)) / many) * tau;
         // Nothing grows where she lies on it.
-        if (Math.cos(a) < -0.72) continue;
+        if (Math.cos(a) < -0.6) continue;
         const p = round(t, a),
           chest = smoothstep(z, -0.5, 1),
           old = 0.5 + 0.5 * Math.sin(k * 2.7 + i * 1.3);
-        yield { p, n: v3(Math.sin(a), Math.cos(a), 0), on: v3(0.12 * Math.sin(k * 9 + i), 0, -1), up: 0.3 + 0.26 * chest + 0.32 * smoothstep(-z, 1.5, 4) + 0.06 * Math.sin(k * 3 + i), wide: 0.12 + 0.03 * chest, long: 0.56 + 0.3 * chest, root: mixed(DUSK, SOOT, 0.1 + 0.4 * ringed(z)), tip: mixed(PALE, WORN, 0.8 * ringed(z) + 0.3 * old * (1 - ringed(z))) };
+        yield { p, n: v3(Math.sin(a), Math.cos(a), 0), on: v3(0.12 * Math.sin(k * 9 + i), 0, -1), up: 0.3 + 0.26 * chest + 0.32 * smoothstep(-z, 1.5, 4) + 0.06 * Math.sin(k * 3 + i), wide: 0.15 + 0.03 * chest, long: 0.64 + 0.26 * chest, root: mixed(DUSK, SOOT, 0.1 + 0.4 * ringed(z)), tip: mixed(PALE, WORN, 0.8 * ringed(z) + 0.3 * old * (1 - ringed(z))) };
       }
     }
     // And a brush at the end of her.
@@ -118,22 +140,26 @@ function* torso(c: Clay): Slow {
   yield* tufts(c, rows());
   // The ruff: eight rows of it. The hindmost lie back over her shoulders, and the first stands straight up round her face.
   const ruff = function* (): Iterable<Tuft> {
-    for (let i = 0; i < 8; i++)
-      for (let k = 0; k < 62; k++) {
-        const a = ((k + i * 0.5 + 0.4 * luck(k * 3 + i)) / 62) * tau,
+    for (let i = 0; i < 8; i++) {
+      // Behind it is only bulk. In front, round her face, it is down.
+      const fine = i > 3 ? 7 : 0,
+        many = fine ? 58 : 46;
+      for (let k = 0; k < many; k++) {
+        const a = ((k + i * 0.5 + 0.4 * luck(k * 3 + i)) / many) * tau,
           j = i / 7,
           n = v3(Math.sin(a), Math.cos(a) * 0.95, 0),
           low = smoothstep(-n.y, 0.4, 0.9);
         // Open at the chest: that is where it is red.
         if (low > 0.55 && i < 5) continue;
-        yield { p: n.clone().multiplyScalar(1.5 - 0.48 * j ** 1.4).add(v3(0, 0.08, 0.8 + j * 1.35)), n, on: v3(0, 0, i > 6 ? 1 : -1), up: lerp(0.55, 1.35, Math.min(1, j * 1.15)), wide: 0.19, long: (0.95 + 0.3 * Math.sin(j * Math.PI)) * (1 - 0.42 * low), root: mixed(DUSK, SOOT, 0.3 + 0.5 * j), tip: mixed(PALE, 0xffffff, 0.5) };
+        yield { p: n.clone().multiplyScalar(1.5 - 0.48 * j ** 1.4).add(v3(0, 0.08, 0.8 + j * 1.35)), n, on: v3(0, 0, i > 6 ? 1 : -1), up: lerp(0.55, 1.35, Math.min(1, j * 1.15)), wide: fine ? 0.2 : 0.22, long: (0.95 + 0.3 * Math.sin(j * Math.PI)) * (1 - 0.42 * low), root: mixed(DUSK, fine ? WORN : SOOT, 0.4), tip: mixed(PALE, 0xffffff, 0.5), fine };
       }
+    }
     // Under her chin and up behind her ears, if she had any: what is seen when she lets her head hang.
     for (let i = 0; i < 4; i++)
       for (let k = 0; k < 40; k++) {
         const a = ((k + i * 0.5) / 40) * tau,
           n = v3(Math.sin(a), Math.cos(a), 0);
-        yield { p: n.clone().multiplyScalar(0.98 - 0.14 * i).add(v3(0, 0.05, 2.02 + i * 0.12)), n, on: v3(0, 0, 1), up: 1, wide: 0.17, long: 0.62 - 0.05 * i, root: DUSK, tip: mixed(PALE, WORN, 0.25) };
+        yield { p: n.clone().multiplyScalar(0.98 - 0.14 * i).add(v3(0, 0.05, 2.02 + i * 0.12)), n, on: v3(0, 0, 1), up: 1, wide: 0.18, long: 0.62 - 0.05 * i, root: mixed(DUSK, WORN, 0.4), tip: mixed(PALE, WORN, 0.2), fine: 5 };
       }
   };
   yield* tufts(c, ruff());
@@ -179,9 +205,9 @@ function* leg(c: Clay, hip: V3, knee: V3, foot: V3, s: number): Slow {
   }
   yield* tufts(
     c,
-    Array.from({ length: 34 }, (_, i): Tuft => {
+    Array.from({ length: 24 }, (_, i): Tuft => {
       const a = i * 2.4,
-        t = 0.05 + (i / 34) * 0.93,
+        t = 0.05 + (i / 24) * 0.93,
         along = knee.clone().sub(hip).normalize(),
         side = v3(0, 0, 1),
         n = side.clone().multiplyScalar(Math.cos(a)).addScaledVector(along.clone().cross(side), Math.sin(a));
@@ -214,7 +240,7 @@ function* head(c: Clay): Slow {
         on = line.getTangent(t),
         x = v3(1, 0, 0),
         n = x.clone().multiplyScalar(Math.cos(i * 2.4)).addScaledVector(on.clone().cross(x), Math.sin(i * 2.4));
-      return { p: line.getPoint(t).addScaledVector(n, 0.07), n, on, up: 0.3, wide: 0.08, long: 0.2, root: SOOT, tip: mixed(DUSK, WORN, 0.6) };
+      return { p: line.getPoint(t).addScaledVector(n, 0.07), n, on, up: 0.5, wide: 0.09, long: 0.22, root: SOOT, tip: mixed(DUSK, WORN, 0.6), fine: 4 };
     }));
   }
   // A tongue she hasn't used since she grew up, rolled away.
@@ -230,9 +256,9 @@ function* head(c: Clay): Slow {
     { n: 6, bits: 40, out: () => v3(1, 0, 0), tint: (t) => mixed(0x5a3428, 0x2c1a1a, t) },
   );
   const mane = function* (): Iterable<Tuft> {
-    for (let i = 0; i < 560; i++) {
+    for (let i = 0; i < 680; i++) {
       // Evenly all round, but for where she looks out and what she would eat with.
-      const y = 1 - (2 * (i + 0.5)) / 560,
+      const y = 1 - (2 * (i + 0.5)) / 680,
         a = i * 2.39996,
         n = v3(Math.sin(a) * Math.sqrt(1 - y * y), y, Math.cos(a) * Math.sqrt(1 - y * y)),
         p = n.clone().multiply(v3(0.84, 0.82, 0.72)).add(v3(0, 0, 0.66));
@@ -241,7 +267,7 @@ function* head(c: Clay): Slow {
       const face = smoothstep(n.z, 0.15, 0.6),
         white = Math.max(smoothstep(n.y, 0.35, 0.75), smoothstep(-n.y, 0.25, 0.6) * (1 - 0.7 * face), 0.8 * smoothstep(-n.z, -0.35, 0.15)),
         on = v3(n.x * 0.5, n.y > -0.1 ? 0.8 : -0.8, -0.55);
-      yield { p, n, on, up: 0.45 + 0.4 * white, wide: 0.1, long: 0.25 + 0.3 * white, root: SOOT, tip: mixed(mixed(DUSK, WORN, 0.35), PALE, white) };
+      yield { p, n, on, up: 0.45 + 0.4 * white, wide: 0.13, long: 0.24 + 0.3 * white, root: mixed(SOOT, mixed(DUSK, WORN, 0.5), white), tip: mixed(mixed(SOOT, DUSK, 0.75), PALE, white), fine: 5 };
     }
   };
   yield* tufts(c, mane());
@@ -251,6 +277,12 @@ function* feeler(c: Clay, s: number): Slow {
   const at = (k: number) => v3(s * (0.2 + 1.2 * k), 0.75 * Math.sin(k * 2.1), 3 * k),
     out = () => v3(0, 1, 0.05);
   yield* strand(c, Array.from({ length: 8 }, (_, i) => at(i / 7)), (t) => 0.058 * Math.min(1, 20 * (1 - t) + 0.05) * (1 - 0.7 * t), hair, { n: 6, bits: 16, out, tint: (t) => mixed(SOOT, WORN, 0.2 + 0.5 * t), uv: [0.4, 1] });
+  // It comes out of the fur, not out of a hole.
+  yield* tufts(c, Array.from({ length: 10 }, (_, i): Tuft => {
+    const n = v3(Math.cos(i * 2.4), Math.sin(i * 2.4), 0),
+      t = 0.012 * (i % 3);
+    return { p: at(t).addScaledVector(n, 0.05), n, on: at(0.05).sub(at(0)), up: 0.5, wide: 0.1, long: 0.3, root: DUSK, tip: mixed(PALE, WORN, 0.3), fine: 4 };
+  }));
   const N = 44;
   for (let i = 0; i < N; i++) {
     const k = 0.06 + (i / N) * 0.935,
@@ -295,7 +327,7 @@ const cloths = (o: Panel, s: number) => (x: number, v: number) => {
 function* panel(c: Clay, o: Panel, s: number, hind = false): Slow {
   const at = cloths(o, s),
     last = o.off > 0 || hind;
-  yield* sheet(c, 32, 30, cloth, (u, v) => at(u * o.long, v), {
+  yield* sheet(c, 24, 28, cloth, (u, v) => at(u * o.long, v), {
     uv: (u, v) => {
       const p = at(u * o.long, v);
       return [(p.x * s + o.off) / 2.2, p.z / 2.2];
