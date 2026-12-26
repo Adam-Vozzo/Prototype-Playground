@@ -442,7 +442,9 @@ function button(k: Kit, x: number, y: number, z: number, i: number, back: number
   const { m } = k;
   m.lathe(x, y - 0.2, z, [[0, 0.72], [0.08, 0.86], [0.16, 0.86], [0.2, 0.76]], 10, {
     tex: 'sv-wash',
-    tint: [0xd2bd94, 0xa5674e, 0x8a9a86, 0xc9ab7a][i % 4],
+    // All of them pale: they are the way up, and have to be told from below as one row.
+    tint: [0xfff0c4, 0xf4dcae][i % 2],
+    glow: 0.35,
     solid: 'wood',
     cell: 9,
     uv: 1.4,
@@ -494,6 +496,10 @@ function thimble(k: Kit) {
   m.hold([x + 0.9, y + 0.4, z + 0.7], [x + 0.9, y + 3.1, z + 0.7], 'pole');
   k.beam([x + 0.9, y + 3.1, z + 0.7], [x + 0.1, y + 3.25, z + 0.5], 0.07, 0.07, iron);
   k.lantern(x + 0.1, y + 3.2, z + 0.5, { drop: 0.2, radius: 7, power: 1.1 });
+  // Lights from the head of the square's stair to the mast, and from the mast along the belt: the same line, all the way to the seat in the heddle.
+  const head: P = [x + 0.9, y + 3.1, z + 0.7];
+  k.festoon([-6.4, 5.95, -0.4], head, 1.1, 13, 0);
+  k.festoon(head, [-18.02, SEAT + 2.5, -43.22], 1, 13, 0);
   for (const s of [-1, 1]) k.beam([x + s * 0.8, y, z - 1.2], [x + s * 0.8, y + 0.6, z - 1.35], 0.14, 0.2, oak, 'b');
 }
 
@@ -640,5 +646,12 @@ function belt(k: Kit) {
     k.lantern(-1.3, 2.55, -0.2, { drop: 0.2, radius: 7.5, power: 1.3 });
     k.rail([[-1.8, 0, 1.4], [-1.8, 0, -1.3], [1.8, 0, -1.3], [1.8, 0, 1.4]], 0.85, 'rope');
     k.strip([-1.8, 1.9, -1.3], [1.8, 1.9, -1.3], 0.3, 'bunting', 0.4, 2);
+    // Two boards bolted to the eye, one to a side: a place to come down on after each ring, and look for the next. From the second the ledge is one jump.
+    for (const [y, s] of [[2.4, 1], [7.9, -1]] as const) {
+      const x = s * (y > 5 ? 3.1 : 2.5);
+      k.deck(x, y, 0.35, 2, 1.9);
+      for (const z of [-0.4, 1.1]) k.beam([x - s * 0.7, y - 0.18, z], [x + s * 0.95, y - 1.5, z * 0.4], 0.14, 0.16, trim);
+      k.halo(x, y + 0.3, 0.35, tint.lamp, 1.8, 0.3);
+    }
   });
 }

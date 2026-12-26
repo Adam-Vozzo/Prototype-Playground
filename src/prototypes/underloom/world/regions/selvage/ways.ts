@@ -193,10 +193,10 @@ export function mooring(k: Kit, r: ShapeKit) {
   for (const s of [-1, 1]) k.beam([x + s * 2, y - 0.3, -47.6], [x + s * 1.6, y - 4, -44.4], 0.2, 0.24, oak);
   k.lantern(x + 1.6, y + 3.4, -46.6, { drop: 0.3, radius: 9, power: 1.1 });
   k.beam([x + 1.6, y + 3.4, -47.4], [x + 1.6, y + 3.45, -46.4], 0.1, 0.1, trim);
-  // Rings for a line, the first four metres over the seat.
+  // Rings for a line, the first four metres over the seat, each beside a board to come down on (heights.ts, belt).
   const [wx, wz] = wire;
-  r.mark('ring', wx - 0.8, EYE - 4.6, wz + 0.4);
-  r.mark('ring', wx - 2, EYE + 0.4, wz - 0.3);
+  r.mark('ring', wx + 0.63, EYE - 4.4, wz - 0.06);
+  r.mark('ring', wx - 1.03, EYE + 1, wz + 1.12);
   r.mark('ring', x + 0.4, y + 4.4, -45.2);
 }
 
