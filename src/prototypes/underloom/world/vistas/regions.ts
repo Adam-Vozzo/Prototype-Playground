@@ -9,7 +9,8 @@ import { byte, sheetNames, type Brush, type Mat, type P3 } from './brush';
 import { edge, oak, strap } from './loom';
 import { tree } from './ground';
 import { kept } from '../regions/creel/kept';
-import { mound, WIDE } from './mound';
+import { AWAY, WIDE } from './aside';
+import { mound } from './mound';
 import { outlooks, stand } from './stand';
 
 type Side = 'n' | 's' | 'e' | 'w' | 't' | 'b';
@@ -315,8 +316,6 @@ function crest(b: Brush, R: Rooms, whole: Box, m: Mat, wood = false) {
   });
 }
 /** A house is a frame first: a post at each corner, a sill it stands on and a plate its roof lies on, all thicker than what they hold. */
-/** What stands between the Wind Gap's gallery and the town: seen from there these are put away with all that is on them (vistas.ts). */
-export const AWAY = ['creel.turning', 'creel.spindles'];
 function framed(b: Brush, R: Rooms, x: Box, m: Mat, r = 0.9) {
   const [x0, x1, z0, z1] = [x.lo[0], x.hi[0], x.lo[2], x.hi[2]],
     { room } = b;

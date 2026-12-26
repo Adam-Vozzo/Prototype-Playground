@@ -6,6 +6,7 @@
 import { swell } from '../land';
 import { places } from '../plan/places';
 import type { Brush, Mat, P3 } from './brush';
+import { WIDE } from './aside';
 import { holes } from './holes';
 
 interface Room {
@@ -15,8 +16,6 @@ interface Room {
   open: boolean;
   sees: boolean;
 }
-/** Its window is a whole wall. A valley for that would take half the hill away for everybody else, so the hill is left out while one can see through it (../vistas.ts). */
-export const WIDE = 'thrums.stair';
 const CELL = 3,
   /** Metres it runs out for each metre down. */
   RUN = 0.34,

@@ -29,7 +29,7 @@ export async function record(T, { seconds, cues = [], place = null, boss = null,
   s.update(0.05, game);
   await settled();
   const step = Math.round(STEP * SR);
-  for (let i = step; i < seconds * SR; i += step)
+  for (let i = step; i < Math.round(seconds * SR); i += step)
     void c.suspend(i / SR).then(() => {
       while (left.length && left[0][0] <= i / SR + 1e-6) left.shift()[1](s);
       each?.(s, i / SR);

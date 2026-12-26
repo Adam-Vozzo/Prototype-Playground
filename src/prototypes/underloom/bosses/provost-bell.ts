@@ -11,8 +11,7 @@ import { texture } from '../look/paint';
 import type { V3 } from '../game/types';
 import { bronzeMaterial } from './bronze';
 import type { Ring } from './fight';
-import { egg, hoop, hump, mixed, model, sheet, strand, tau, v3, type Slow } from './forms';
-import type { Clay } from './clay';
+import { bell, egg, hoop, mixed, model, sheet, strand, tau, v3, type Clay, type Slow } from './clay';
 
 const { clamp, lerp, smoothstep } = T.MathUtils;
 const metal = { tex: 'bellmetal', cell: 99, solid: false } as const satisfies Coat,
@@ -49,7 +48,7 @@ const plainR = (y: number) => {
       i = Math.floor(k);
     return lerp(TABLE[i], TABLE[i + 1], k - i);
   },
-  radius = (y: number) => BEADS.reduce((r, [at, w, up]) => r + up * hump(y - at, w) - 0.012 * (hump(y - at - w * 2, w * 0.7) + hump(y - at + w * 2, w * 0.7)), plainR(y)),
+  radius = (y: number) => BEADS.reduce((r, [at, w, up]) => r + up * bell(y - at, w) - 0.012 * (bell(y - at - w * 2, w * 0.7) + bell(y - at + w * 2, w * 0.7)), plainR(y)),
   /** Rows where something happens, and as few as will do in between. */
   ROWS = [...new Set([...Array.from({ length: 30 }, (_, i) => +((i / 29) * 3.4).toFixed(3)), 0.03, 0.06, 3.3, 3.37, ...BEADS.flatMap(([y, w]) => [-2, -1, -0.4, 0.4, 1, 2].map((k) => +(y + k * w).toFixed(3)))])].sort((a, b) => a - b);
 
@@ -75,7 +74,7 @@ const round = (u: number, y: number, gap = 1) => {
 const sprung = (a: number, y: number) => {
   const { a: c, w } = crack(y),
     d = Math.atan2(Math.sin(a - c), Math.cos(a - c));
-  return y > TOP ? 0 : (d > 0 ? 0.062 : 0.03) * hump(Math.max(0, Math.abs(d) - w), 0.16) * smoothstep(TOP - y, 0, 0.6);
+  return y > TOP ? 0 : (d > 0 ? 0.062 : 0.03) * bell(Math.max(0, Math.abs(d) - w), 0.16) * smoothstep(TOP - y, 0, 0.6);
 };
 const on = (a: number, y: number, lift = 0): V3 => {
   const r = radius(y) + lift;
@@ -89,18 +88,18 @@ function patina(a: number, y: number) {
   for (const [at, w] of BEADS) {
     // In both grooves of a bead, and down from it in runs.
     const run = Math.max(0, Math.sin(a * 17 + at * 9) * Math.sin(a * 7 + at * 5)) * smoothstep(y, at - 0.55, at) * (y < at ? 1 : 0);
-    c = mixed(c, GREEN, Math.max(0.95 * hump(y - at - w * 2, w), 0.95 * hump(y - at + w * 2, w), 0.8 * run));
-    c = mixed(c, BRIGHT, 0.65 * hump(y - at, w * 0.8));
+    c = mixed(c, GREEN, Math.max(0.95 * bell(y - at - w * 2, w), 0.95 * bell(y - at + w * 2, w), 0.8 * run));
+    c = mixed(c, BRIGHT, 0.65 * bell(y - at, w * 0.8));
   }
   // The lip, which has been taken hold of all round to turn it, and two places at the sides, where arms go round it.
-  c = mixed(c, BRIGHT, 0.85 * hump(y - 0.13, 0.13) * smoothstep(noise(a * 1.7, 1), 0.2, 0.75));
-  c = mixed(c, BRIGHT, 0.75 * hump(Math.abs(a - Math.PI) - Math.PI + 0.85, 0.2) * hump(y - 0.78, 0.2));
+  c = mixed(c, BRIGHT, 0.85 * bell(y - 0.13, 0.13) * smoothstep(noise(a * 1.7, 1), 0.2, 0.75));
+  c = mixed(c, BRIGHT, 0.75 * bell(Math.abs(a - Math.PI) - Math.PI + 0.85, 0.2) * bell(y - 0.78, 0.2));
   // Clear of the top, where what it was hung by rubbed it.
   c = mixed(c, BRIGHT, 0.5 * smoothstep(y, 3.18, 3.38) * noise(a * 2, 3));
   // Beside the crack, polished: people can't help it.
   const { a: at, w } = crack(y),
     d = Math.abs(Math.atan2(Math.sin(a - at), Math.cos(a - at)));
-  if (y < TOP) c = mixed(c, BRIGHT, 0.55 * hump(Math.max(0, d - w), 0.07) + 0.3 * hump(d, 0.28) * hump(y - 0.75, 0.3));
+  if (y < TOP) c = mixed(c, BRIGHT, 0.55 * bell(Math.max(0, d - w), 0.07) + 0.3 * bell(d, 0.28) * bell(y - 0.75, 0.3));
   return c;
 }
 
@@ -172,7 +171,7 @@ function* hollow(m: Clay): Slow {
       tint: (u, v) => {
         const a = (1 - u) * tau - Math.PI,
           y = v * 3.2;
-        return mixed(mixed(DARK, 0x5a2c12, 0.8 * hump(a, 0.9) * smoothstep(y, 0.1, 1.4)), LIGHT, 0.95 * hump(a - 0.12 * Math.sin(y * 3), 0.27) * smoothstep(y, 0.35, 1.7));
+        return mixed(mixed(DARK, 0x5a2c12, 0.8 * bell(a, 0.9) * smoothstep(y, 0.1, 1.4)), LIGHT, 0.95 * bell(a - 0.12 * Math.sin(y * 3), 0.27) * smoothstep(y, 0.35, 1.7));
       },
     },
   );
@@ -210,7 +209,7 @@ function* rivets(m: Clay): Slow {
         return on(a0 + (Math.cos(t) * k * R) / plainR(EYES), EYES + Math.sin(t) * k * R, high(k));
       };
     // The plate has gone green to its edge; it was cut by eye, and so were the blows that spread the rivet.
-    yield* sheet(m, 22, 5, metal, disc(0.24, (k) => sprung(a0, EYES) + (k > 0.95 ? 0.002 : 0.026 + 0.01 * hump(k - 0.85, 0.1))), { uv: [0.6, 0.12], tint: (u, v) => mixed(mixed(0x4a3226, GREEN, 0.85 * smoothstep(1 - v, 0.78, 1) * (0.55 - 0.45 * Math.sin(u * tau))), 0x1c110d, 0.9 * hump(1 - v - 0.6, 0.13)) });
+    yield* sheet(m, 22, 5, metal, disc(0.24, (k) => sprung(a0, EYES) + (k > 0.95 ? 0.002 : 0.026 + 0.01 * bell(k - 0.85, 0.1))), { uv: [0.6, 0.12], tint: (u, v) => mixed(mixed(0x4a3226, GREEN, 0.85 * smoothstep(1 - v, 0.78, 1) * (0.55 - 0.45 * Math.sin(u * tau))), 0x1c110d, 0.9 * bell(1 - v - 0.6, 0.13)) });
     yield* sheet(m, 28, 7, metal, disc(0.142, (k) => sprung(a0, EYES) + 0.03 + 0.062 * Math.sqrt(Math.max(0, 1 - k ** 3))), {
       // Out of the painted sheet, where nothing was turned or written.
       uv: (u, v) => [0.1 + 0.05 * Math.cos(u * tau) * (1 - v), 0.78 + 0.05 * Math.sin(u * tau) * (1 - v)],
@@ -223,7 +222,7 @@ function* rivets(m: Clay): Slow {
       tint: (u, v) => {
         // Struck flat above, and in shadow under that: worn on the crown of it and nowhere else.
         const [x, y] = [Math.cos(u * tau) * (1 - v), Math.sin(u * tau) * (1 - v)];
-        return mixed(mixed(BRONZE, BRIGHT, 0.2 + 0.2 * Math.sin(u * tau * 7)), 0xffe9b8, 1.1 * hump(Math.hypot(x + 0.12 * s, (y - 0.12) * 1.25), 0.55));
+        return mixed(mixed(BRONZE, BRIGHT, 0.2 + 0.2 * Math.sin(u * tau * 7)), 0xffe9b8, 1.1 * bell(Math.hypot(x + 0.12 * s, (y - 0.12) * 1.25), 0.55));
       },
     });
     // What the wet has brought down from it in eleven generations.
@@ -237,7 +236,7 @@ function* crown(m: Clay): Slow {
   for (const k of [0, 1, 2]) {
     const a = (k * Math.PI) / 3 + 0.3,
       p = (x: number, y: number) => v3(Math.cos(a) * x, y, Math.sin(a) * x);
-    yield* strand(m, [p(-0.44, 3.26), p(-0.43, 3.52), p(-0.33, 3.75), p(-0.12, 3.87 - k * 0.012), p(0.12, 3.87 - k * 0.012), p(0.33, 3.75), p(0.43, 3.52), p(0.44, 3.26)], (t) => 0.085 + 0.045 * Math.abs(t * 2 - 1) ** 2, metal, { n: 9, bits: 20, out: () => v3(-Math.sin(a), 0, Math.cos(a)), uv: [0.3, 0.8], tint: (t) => mixed(mixed(BRONZE, GREEN, 0.75 * Math.abs(t * 2 - 1) ** 3), BRIGHT, 0.95 * hump(t - 0.5, 0.17)) });
+    yield* strand(m, [p(-0.44, 3.26), p(-0.43, 3.52), p(-0.33, 3.75), p(-0.12, 3.87 - k * 0.012), p(0.12, 3.87 - k * 0.012), p(0.33, 3.75), p(0.43, 3.52), p(0.44, 3.26)], (t) => 0.085 + 0.045 * Math.abs(t * 2 - 1) ** 2, metal, { n: 9, bits: 20, out: () => v3(-Math.sin(a), 0, Math.cos(a)), uv: [0.3, 0.8], tint: (t) => mixed(mixed(BRONZE, GREEN, 0.75 * Math.abs(t * 2 - 1) ** 3), BRIGHT, 0.95 * bell(t - 0.5, 0.17)) });
     // Between them, the holes the light goes down by.
     for (const s of [0, Math.PI]) {
       const b = a + Math.PI / 6 + s;
@@ -254,7 +253,7 @@ function* ears(m: Clay): Slow {
       end = line.getPoint(1),
       axis = line.getTangent(1),
       fwd = () => v3(0, 0.3, 1);
-    yield* strand(m, pts, wide, metal, { n: 20, bits: 22, out: fwd, uv: [1, 0.9], tint: (t, u) => mixed(mixed(mixed(BRONZE, BROWN, 0.55 * noise(u * tau, t * 6)), GREEN, 0.8 * smoothstep(0.16 - t, 0, 0.16) + 0.45 * hump(t - 0.59, 0.05)), BRIGHT, 0.8 * smoothstep(t, 0.86, 1)) });
+    yield* strand(m, pts, wide, metal, { n: 20, bits: 22, out: fwd, uv: [1, 0.9], tint: (t, u) => mixed(mixed(mixed(BRONZE, BROWN, 0.55 * noise(u * tau, t * 6)), GREEN, 0.8 * smoothstep(0.16 - t, 0, 0.16) + 0.45 * bell(t - 0.59, 0.05)), BRIGHT, 0.8 * smoothstep(t, 0.86, 1)) });
     // Down it, where it soon gets dark.
     yield* sheet(
       m,
@@ -281,14 +280,14 @@ function* gag(m: Clay): Slow {
   const LOW = 0.93,
     HIGH = 1.33,
     folds = (a: number, k: number) => 0.022 * Math.sin(a * 9 + k * 5) + 0.014 * Math.sin(a * 23 - k * 7),
-    hem = (a: number, k: number) => lerp(LOW, HIGH, k) + 0.022 * Math.sin(a * 7 + 1) + 0.016 * Math.sin(a * 11 + k * 2) - 0.05 * hump(Math.atan2(Math.sin(a), Math.cos(a)), 0.5);
+    hem = (a: number, k: number) => lerp(LOW, HIGH, k) + 0.022 * Math.sin(a * 7 + 1) + 0.016 * Math.sin(a * 11 + k * 2) - 0.05 * bell(Math.atan2(Math.sin(a), Math.cos(a)), 0.5);
   yield* sheet(m, 88, 10, felt, (u, v) => {
     const a = u * tau,
       y = hem(a, v),
       full = Math.sin(clamp(v, 0, 1) * Math.PI) ** 0.45,
-      tied = 0.04 * (hump(v - 0.27, 0.07) + hump(v - 0.75, 0.07));
+      tied = 0.04 * (bell(v - 0.27, 0.07) + bell(v - 0.75, 0.07));
     return on(a, y, 0).setY(y).addScaledVector(v3(Math.sin(a), 0, Math.cos(a)), 0.006 + full * (0.095 + folds(a, v)) - tied);
-  }, { uv: [4, 0.2], tint: (u, v) => mixed(mixed(0xe6dcda, 0x9a949e, 0.5 + 9 * folds(u * tau, v)), 0x6a6470, 0.7 * (hump(v, 0.09) + hump(v - 1, 0.09)) + 0.5 * (hump(v - 0.27, 0.1) + hump(v - 0.75, 0.1))) });
+  }, { uv: [4, 0.2], tint: (u, v) => mixed(mixed(0xe6dcda, 0x9a949e, 0.5 + 9 * folds(u * tau, v)), 0x6a6470, 0.7 * (bell(v, 0.09) + bell(v - 1, 0.09)) + 0.5 * (bell(v - 0.27, 0.1) + bell(v - 0.75, 0.1))) });
   const KNOT = 0.62;
   for (const k of [0.27, 0.75]) yield* strand(m, Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * tau; return on(a, hem(a, k), 0.085 + folds(a, k)); }), 0.027, cord, { n: 5, bits: 72, closed: true, out: (t) => v3(Math.sin(t * tau), 0, Math.cos(t * tau)), uv: [0.3, 16], tint: () => 0xf0e2c0 });
   // Its knot, and what was left over.
@@ -311,7 +310,7 @@ export async function bellOf(ring: Pick<Ring, 'm' | 'breath'>) {
     tongue = await model(ring, function* (c) {
       const lit = (d: number) => mixed(BROWN, LIGHT, d);
       yield* strand(c, [v3(0, 0, 0), v3(0, -0.8, 0), v3(0, -1.6, 0), v3(0, -2.35, 0)], (t) => 0.075 + 0.03 * t, { ...metal, glow: 0.12 }, { n: 9, bits: 6, tint: (t) => lit(0.25 - t * 0.2), out: () => v3(0, 0, 1) });
-      yield* egg(c, [0, -2.42, 0], [0.38, 0.36, 0.38], { ...metal, glow: 0.12 }, { n: 18, tint: (d) => mixed(BRONZE, BRIGHT, hump(d.y, 0.5)) });
+      yield* egg(c, [0, -2.42, 0], [0.38, 0.36, 0.38], { ...metal, glow: 0.12 }, { n: 18, tint: (d) => mixed(BRONZE, BRIGHT, bell(d.y, 0.5)) });
       yield* egg(c, [0, -2.72, 0], [0.12, 0.14, 0.12], { ...metal, glow: 0.12 }, { n: 10, tint: () => BROWN });
     });
   for (const part of [shell_, tongue])

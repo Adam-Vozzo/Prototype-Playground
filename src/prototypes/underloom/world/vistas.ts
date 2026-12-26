@@ -7,59 +7,77 @@ import type { Game, Palette } from '../game/types';
 import { hazeOf } from '../look/air';
 import type { Atlas } from './atlas';
 import type { Outside } from './types';
-import { Brush } from './vistas/brush';
-import { land } from './vistas/ground';
-import { loom } from './vistas/loom';
 import { crossings, DEEP, inks, SHUT, meshes, roomList, sheetsOf } from './vistas/paint';
-import { WIDE } from './vistas/mound';
-import { AWAY, regions, tidy } from './vistas/regions';
-import { town } from './vistas/town';
-
-/** Every triangle of it, in Node or here. */
-export function* sketch(atlas: Atlas): Generator<void, { brush: Brush; ids: Map<string, number> }> {
-  const brush = new Brush(),
-    // `id`: what stands in for a room. `id+`: the outside of an open room's walls. `id!`: land and works that are in the way when one is in it. `id?`: the hill, which is in the way of that room's window. `id?!`: the piece of the hill that cuts a corner of that room. At most 255.
-    ids = new Map<string, number>(),
-    of = (id: string, make = true) => {
-      if (make && !ids.has(id)) {
-        if (ids.size < 255) ids.set(id, ids.size + 1);
-        else console.error(`underloom: no number left for '${id}' in the far view, so it can't be put away`);
-      }
-      return ids.get(id) ?? 0;
-    };
-  yield* land(brush);
-  const from = brush.index.n;
-  yield* loom(brush, of);
-  const to = brush.index.n;
-  yield* town(brush, of);
-  yield* regions(brush, atlas, of);
-  yield* tidy(brush, atlas, of, [[0, from], [to, brush.index.n]]);
-  // The loom stands in many rooms and is meant to, but not across the way in.
-  yield* tidy(brush, atlas, of, [[from, to]], true);
-  return { brush, ids };
-}
+import { AWAY, WIDE } from './vistas/aside';
+import type { Drawn } from './vistas/sketch';
+import type { Sketched } from './vistas/sketcher';
 
 /** Even after asynchronous linking, the first draw reads the shader logs back from the card.
  * Do that under the loading screen, without waiting for the landscape or its painted sheets. */
 export function samples() {
-  const group = new T.Group(),
-    geo = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute([], 3)),
-    ink = inks(new T.DataArrayTexture(), roomList());
-  for (const m of [ink.solid, ink.halo, ink.veil, ink.lake]) group.add(new T.Mesh(geo, m));
-  return { group, geo, ink };
+  const ink = inks(new T.DataArrayTexture(new Uint8Array(4), 1, 1, 1), roomList()),
+    // One triangle of nothing each, but with the very lists the landscape has: the card makes its shaders again, 25 ms apiece, for every other kind of list.
+    floats = (size: number) => new Float32Array(3 * size),
+    bytes = (size = 4) => new Uint8Array(3 * size),
+    index = () => new Uint32Array(3),
+    loose = () => ({ pos: floats(3), way: floats(4), tone: bytes(), misc: bytes(), index: index() }),
+    making = meshes({ pieces: [{ pos: floats(3), uvs: floats(2), nrm: new Int8Array(12), tone: bytes(), misc: bytes(), index: index(), low: [0, 0, 0], high: [0, 0, 0] }], halo: loose(), veil: loose(), ids: [] }, ink);
+  let step = making.next();
+  while (!step.done) step = making.next();
+  const { group, parts } = step.value;
+  return { group, parts, ink };
 }
 
-export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, ready?: ReturnType<typeof inks>): Generator<void, Outside> {
-  const { brush, ids } = yield* sketch(atlas),
-    map = yield* sheetsOf(),
+type Drawing = (atlas: Atlas) => Generator<void, Drawn>;
+/** Have it drawn in a worker. Where there is none, or it broke, what comes back is how to do it oneself. `signal`: when nobody wants it any more. */
+export function sent(proof: boolean, alone: boolean, signal: AbortSignal): Promise<Drawn | Drawing> {
+  // Not at the top of the file: it is a megabyte, and the worker has its own.
+  const here = () => import('./vistas/sketch').then((m) => m.draw);
+  if (alone) return here();
+  return new Promise((done, lost) => {
+    let worker: Worker | undefined;
+    const broke = (why: unknown) => {
+      worker?.terminate();
+      console.warn('underloom: the far view is made between pictures, not in a worker.', why);
+      here().then(done, lost);
+    };
+    try {
+      worker = new Worker(new URL('./vistas/sketcher.ts', import.meta.url), { type: 'module' });
+    } catch (e) {
+      return broke(e);
+    }
+    worker.onmessage = ({ data }: MessageEvent<Sketched>) => {
+      if ('error' in data) return broke(data.error);
+      worker!.terminate();
+      done(data.drawn);
+    };
+    worker.onerror = (e) => (e.preventDefault(), broke(e.message));
+    signal.addEventListener('abort', () => worker!.terminate(), { once: true });
+    worker.postMessage({ proof });
+  });
+}
+
+/** `by`: how to draw it, or somebody who is at it. */
+export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, by: Drawing | Promise<Drawn | Drawing>, ready?: ReturnType<typeof inks>): Generator<void, Outside> {
+  let got: Drawn | Drawing | undefined, lost: unknown;
+  if (typeof by === 'function') got = by;
+  else void by.then((d) => (got = d), (e) => (lost = e ?? 'no reason given'));
+  while (!got) {
+    if (lost) throw lost;
+    yield;
+  }
+  const drawn = typeof got === 'function' ? yield* got(atlas) : got,
+    ids = new Map(drawn.ids),
+    { map, loads: sheets } = yield* sheetsOf(),
     list = ready?.uniforms.uReal.value ?? roomList(),
     ink = ready ?? inks(map, list);
   ink.uniforms.uSheets.value = map;
   yield;
-  const { group, parts } = yield* meshes(brush, ink),
+  const { group, parts, loads } = yield* meshes(drawn, ink),
     seen = list.image.data as Uint8Array;
   return {
     group,
+    loads: [...sheets, ...loads],
     real(rooms, here, glimpsed) {
       seen.fill(0);
       const { uRooms, uCount, uShutLow, uShutHigh, uShut } = ink.uniforms;

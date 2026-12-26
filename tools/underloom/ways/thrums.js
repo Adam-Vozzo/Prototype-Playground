@@ -2,6 +2,8 @@
  * What tools/underloom/drive.js can't think of in the Thrums: rings, folds, things to pull, and a few places where it would sooner climb the bed.
  * `fold` and `rings` are for any region's file: import { fold, rings } from './thrums.js'.
  */
+import { fling, glide, land, leap, pins, ring } from './hands.js';
+
 const DEG = Math.PI / 180;
 /** Up between two walls that face each other, `a` and `b` ([x, z] at their feet), to a height, then off towards `out` ([x, z]). */
 export const fold = (a, b, top, out) => async (d) => {
@@ -23,7 +25,7 @@ export const fold = (a, b, top, out) => async (d) => {
       [to, from] = [from, to];
       aim(to);
       await again();
-    } else if (p.grounded && !(n % 12)) await again();
+    } else if (p.grounded && n && !(n % 12)) await again();
     await d.frame();
   }
   aim(out);
@@ -83,17 +85,52 @@ const higher = either({
   }),
   down = [[20.4, 74, -3], [17, 42, -3, 'drop']],
   out = either({ ladder: [fold([6.7, 21.5], [9.9, 21.5], 5.6, [8.3, 12]), [8.3, 0, 12.6]], catch: [[8.3, 0, 21.6], rings([[8.3, 7.4, 19.8]], [8.3, 0, 11])] });
+/** At a run off the gate in the fold, for the wall across. */
+const offGate = async (d) => {
+  const to = d.w.here.p(-11, 0, -15.8);
+  await d.until(() => (d.lean(to, 1, false), d.at.x < -7.8), 1.5);
+  d.press('jump');
+  await d.until(() => (d.lean(to, 1, false), d.at.x < -8.6), 0.6);
+};
 /** The Long Drop: from its shelf to the top, and out of the pipe's rope. */
 const up = [
     either({
       // There is a gate in it halfway, with something behind.
-      ladder: [[-9.6, 22, -13], fold([-11, -16], [-8.2, -16], 34, [-5, -16]), [-6.6, 33, -15.6], fold([-11, -15.8], [-8.2, -15.8], 47.2, [-5, -14.6])],
+      ladder: [[-9.6, 22, -13], fold([-11, -16], [-8.2, -16], 34, [-5, -16]), [-5.4, 33, -15.8], offGate, fold([-8.2, -15.8], [-11, -15.8], 47.2, [-5, -14.6])],
       catch: [[-4, 22, -13], rings([[2, 33, -4], [-4, 44, 3], [-1, 55, -6.6]], [-4.4, 46, -12])],
     }),
     [-4.8, 46, -14.4],
   ],
   outOfPipe = either({ catch: [[16, 0, 6.3], rings([[13.8, 7.6, 6.3]], [7, 0, 6.3])], ladder: [fold([15.6, 4.6], [15.6, 8], 5.6, [8, 6.3])] });
 
+/** Up the long boards round the drop to the shelf in it: the last but one is a leap. */
+const shelf = async (d) => {
+  if (d.at.y < 19 && !((await d.find([d.w.here.p(-15.2, 17.6, -8.4)], 'the boards under the shelf')) && (await d.go([leap(-15.2, 19.8, -11.6, 2.2)])))) return false;
+  return d.find([d.w.here.p(-5.4, 22, -13)], 'the shelf');
+};
+/** The garden's cups: up on to the rim of the next, and on from there. */
+const hop = (i) => async (d) => {
+  const { cup } = await import('/src/prototypes/underloom/world/regions/thrums/pot.ts'),
+    [x, y, z, w] = cup(i),
+    { p } = d,
+    to = d.w.here.p(x, y + w * 0.72, z);
+  let high = -99;
+  d.press('jump', false);
+  await d.frame();
+  // To the near rim first: a jump from the middle comes up short.
+  let off = 0;
+  await d.until(() => (d.lean(to, 1, false), (off = p.grounded ? 0 : off + 1) > 12 || (p.grounded && Math.hypot(to.x - p.pos.x, to.z - p.pos.z) < 4.3)), 1);
+  d.press('jump');
+  for (let t = 0; t < 2.2; t += 1 / 30) {
+    d.lean(to, 1, false);
+    if (p.move === 'ledge') d.press('jump', d.time % 0.2 < 0.1);
+    else if (t > 0.2 && p.vel.y < 0) d.press('jump', false);
+    await d.frame();
+    high = Math.max(high, d.at.y);
+    if (p.grounded && t > 0.2 && p.pos.y > to.y - (i === 10 ? 3 : 1)) return d.log.push(`  on cup ${i} after ${t.toFixed(1)} s, at ${d.at.toArray().map((n) => n.toFixed(1))}`), true;
+  }
+  return d.fail(`no foothold on cup ${i}, feet no higher than ${high.toFixed(1)}`);
+};
 /** Round the lake by the shelves: a jump missed ends in the water, where the driver doesn't know the ground. */
 const quay = [[14, 12, 11], [17, 14, 4.6], [17, 16, -2.4], [17, 18, -9.6], [11, 20, -13], [4.4, 22, -13], [-2.4, 24, -13], [-10.6, 25.4, -13], [-13, 25.4, -12.4], [-17, 26, -10.6], [-17, 26, -5], [-17, 26, 0.3]];
 
@@ -124,6 +161,12 @@ export default {
       ]),
     ),
     '>th-11': hole,
+    // On to the bob, off the rope road where that passes over it.
+    '>th-patch-bob': [
+      (d) => (d.at.y > 60 ? d.go(down) : d.at.y > 40 ? d.go([[17, 42, 3.3, 'drop']]) : true),
+      (d) => (d.at.y > 33 && d.at.x < -19 ? true : d.walk('th-9', 'walk')),
+      at(545), at(553), ring(-4.2, 31, 4.4), land(-2, 25.6, 5, 2.4), [0, 25.6, 6.4],
+    ],
     // Back out from behind the bobbins.
     ...Object.fromEntries(['th-hatch', 'th-8', 'th-16'].map((id) => [`th-11>${id}`, [out, (d) => d.walk(id, 'walk')]])),
     'th-11>th-6': [out, ...hatch.slice(1), ...up1],
@@ -139,7 +182,7 @@ export default {
       either({
         ladder: [[13, 10, 0.5], [13, 10, -12], [8, 7.4, -15.6], [3, 7.4, -14.6], [-0.9, 7.4, -14.6], fold([-2.4, -16.4], [0.6, -16.4], 13.2, [-6, -16])],
         catch: [[2, 10, 0.5], rings([[-3.4, 17, -13.6]], [-5.9, 12, -16])],
-        else: [],
+        else: [(d) => d.find([d.w.here.p(-0.9, 7.4, -14.6)], 'the shelf under the cork'), [-0.9, 7.4, -16.6], pins([-0.9, 7.4, -17.6], 13), [-3, 13, -17]],
       }),
       [-5.9, 12, -16],
     ],
@@ -148,10 +191,11 @@ export default {
     'th-10>cr-thrums': [
       either({
         ladder: [[14, 0, -8], fold([21.4, -9.6], [21.4, -6.5], 19.3, [20, -13])],
-        catch: [[-14, 0, 6], (d) => d.find([d.w.here.p(-14.5, 2.2, 15.1)], 'the first balcony'), [-7, 4.4, 15], [-0.4, 6.6, 15], [7, 8.8, 14], rings([[5, 17.8, 4], [12.6, 23, -7.4]], [15, 18, -13])],
+        catch: [[-14, 0, 6], (d) => d.find([d.w.here.p(-14.9, 2.2, 14.7)], 'the first balcony'), [-7, 4.4, 15], [-0.4, 6.6, 15], [7, 8.8, 14], rings([[5, 17.8, 4], [12.6, 23, -7.4]], [15, 18, -13])],
       }),
       [14.3, 18, -13],
     ],
+    '>th-pin-gallery': [(d) => d.at.y > 14 ? d.find([d.w.here.p(21, 15, 5)], 'the hoard') : d.go([[-14, 0, 6], (d) => d.find([d.w.here.p(-14.9, 2.2, 14.7)], 'the first balcony'), [-7, 4.4, 15], [-0.4, 6.6, 15], [7, 8.8, 14], ring(5, 17.8, 4), ring(18, 24, 5), land(21, 15, 5, 2.4)])],
   },
   'thrums.longdrop': {
     'th-17>th-11': up,
@@ -160,14 +204,27 @@ export default {
       either({ catch: [[7, 0, 6.3], rings([[13.8, 7.6, 6.3]], [16, 0, 6.3])], ladder: [[9, 0, 6.3], fold([12.6, 4.7], [12.6, 7.9], 5.6, [16, 6.3])] }),
       [16, 0, 6.3, 'drop'],
     ],
-    '>th-notion-button': [(d) => d.find([d.w.here.p(-9.6, 22, -13)], 'the foot of the fold'), fold([-11, -16], [-8.2, -16], 34, [-5, -16]), [-3.8, 33, -15.6]],
+    // Down past the niche under one's hat, and in.
+    '>th-notion-button': [
+      (d) => (d.p.has('bell') && d.at.y < 40 ? d.walk('th-11', d.at.y > 10 ? 'th-17' : 'th-18') : true),
+      (d) => (d.p.has('bell') ? d.go([[-4.6, 46, -13.4], glide([-4.6, 46, -7], -3.8, 33, -15.6)]) : d.go([(d) => d.find([d.w.here.p(-9.6, 22, -13)], 'the foot of the fold'), fold([-11, -16], [-8.2, -16], 34, [-5, -16])])),
+      [-3.8, 33, -15.6],
+    ],
     // Out of the pipe again.
-    'th-18>th-17': [outOfPipe, (d) => d.find([d.w.here.p(-5.4, 22, -13)], 'the shelf')],
-    'th-18>th-11': [outOfPipe, (d) => d.find([d.w.here.p(-5.4, 22, -13)], 'the shelf'), ...up],
+    'th-18>th-17': [outOfPipe, shelf],
+    'th-18>th-11': [outOfPipe, shelf, ...up],
+  },
+  'thrums.westfray': {
+    // Up the last hem before the end, off it, and thrown at the hammock on the way down.
+    '>th-patch-rag': [(d) => d.find([d.w.here.p(-16.2, 0.1, -3.3)], 'the foot of the hem'), [-17.45, 31.5, -3.1, 'climb'], fling([-17, 13.8, 12], 5), land(-17, 13.8, 12, 1.8)],
+  },
+  'thrums.garden': {
+    // From cup to cup, each before it tips.
+    '>th-spool-garden': [[3.2, 0, 9.6], ring(3.2, 7.4, 5.8), land(3.2, 3.4, 5.8, 2.4), ...Array.from({ length: 10 }, (_, i) => hop(i + 1))],
   },
   'thrums.warrens': {
     // On your belly.
-    '>th-pocket-warren': [(d) => d.find([d.w.here.p(2, 0.4, -15.6)], 'the back of the den'), [6.4, 0.4, -14, 'slide'], [13.6, 0.4, -14, 'slide']],
+    '>th-pocket-warren': [(d) => d.find([d.w.here.p(5.9, 0.5, -14.8)], 'the back of the den'), [13.6, 0.4, -14, 'slide']],
     // After the pocket, slide back out before looking for the path over the den.
     'th-6>th-12': [
       (d) => d.at.x > 9 && d.at.y < 1 && d.at.z < -11 ? d.to(5.8, 0, -14, 'slide') : true,

@@ -7,11 +7,14 @@
  *
  * who: which fights (default: every one). Each is gone through move by move on a bare floor, every phase, with everything that can be said in it: waking, warnings,
  * being caught, struck soft and hard, thrown down, turning, its end, and parting. fight=60 adds that many seconds of the careful hero, for what a body plays by itself.
- * Fails for a name nobody has made, for a warning that isn't there when the blow is announced, and for one that goes on when the move has been broken off.
+ * slow=1.6 is the setting for longer warnings: the sound has to be as long as the warning then, and the blow to land after it.
+ * Fails for a name nobody has made, for a second warning (an animal's own cry) over the first, for a warning that isn't there when the blow is announced, and for one that goes on when the move has been broken off.
  * part=opening flies the opening and walks from the Heap to the town: names only.
  * For every blow, too: does it make a sound, that somebody has made, when and where it lands? And does the warning come from where the body is, all the way through?
  * part=loud puts every warning through the game's own player into a file nobody hears, ten metres off, against that phase's music (stepped back, as it does) and
  *   room: 6 dB or more over them, in its first 0.3 s and at its loudest. Everything at once from close by must not clip. And no sound may outlast what it belongs to.
+ * part=live: the player as it runs in this browser, at the pace of the clock, with a meter where the loudspeaker would be: does a warning get there, in time?
+ *   For Firefox, which can't do part=loud: node tools/underloom/firefox.mjs --only firefox --area sampler --script tools/underloom/checks/voices.js --query part=live
  * part=ready: how long from walking in until a fight has its voice, and what that costs the frame.
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),
@@ -93,16 +96,31 @@ if (q.get('part') === 'loud') {
     { record: through } = await import('/tools/underloom/listen/player.js'),
     { overall, windows } = await import('/src/prototypes/underloom/audio/loud.ts'),
     // Where it is fought: for the echo, and the bed under it.
-    AT = { snarl: ['thrums', [30, 20, 30]], snell: ['crown', [60, 40, 60]], treadler: ['treadles', [30, 20, 40]] },
+    AT = {
+      snarl: ['thrums', [30, 20, 30]],
+      tinea: ['moth', [40, 20, 40]],
+      treadler: ['treadles', [30, 20, 40]],
+      pike: ['treadles', [40, 16, 40]],
+      carder: ['drifts', [40, 16, 40]],
+      murrey: ['dye', [30, 14, 30]],
+      dowager: ['creel', [36, 24, 36]],
+      provost: ['harness', [36, 24, 36]],
+      reader: ['cards', [30, 16, 30]],
+      kite: ['crown', [80, 50, 80]],
+      snell: ['reed', [60, 40, 60]],
+    },
+    OPEN = new Set(['kite', 'snell']),
     SR = 32000,
     /** `music`: where its slider is. `cues`: [when, name, metres, lasts]. */
     record = (who, phase, seconds, music, cues, wet) => {
       const [region, size] = AT[who] ?? ['thrums', [30, 20, 30]];
-      return through(T, { seconds, music, wet, place: phase ? { region, room: region + '.x', size, open: who === 'snell' } : null, boss: phase ? [who, phase] : null, ready: cues.map(([, name, , lasts]) => ({ name, lasts })), cues: cues.map(([at, name, far, lasts]) => [at, (s) => s.play(name, new T.Vector3(0, 0, -far), { lasts })]) });
+      return through(T, { seconds, music, wet, place: phase ? { region, room: region + '.x', size, open: OPEN.has(who) } : null, boss: phase ? [who, phase] : null, ready: cues.map(([, name, , lasts]) => ({ name, lasts })), cues: cues.map(([at, name, far, lasts]) => [at, (s) => s.play(name, new T.Vector3(0, 0, -far), { lasts })]) });
     };
   for (const who of (q.get('who') ?? bosses.join()).split(',')) {
     const plan = await planOf(who),
-      wet = who === 'treadler',
+      wet = who === 'treadler' || who === 'pike',
+      // Nobody has written anything for the Straw Man: he isn't in the game, and stands in a quiet yard.
+      tune = who !== 'straw',
       close = [];
     /** Until it is 45 dB under its loudest. */
     const length = (name, lasts) => {
@@ -135,12 +153,12 @@ if (q.get('part') === 'loud') {
         say(false, `${plan.name} ${n + 1}: no warnings to measure`);
         continue;
       }
-      const under = await record(who, n + 1, t, 0.3, [], wet),
-        full = await record(who, n + 1, t, 0.6, [], wet),
+      const under = await record(who, n + 1, t, tune ? 0.3 : 0, [], wet),
+        full = await record(who, n + 1, t, tune ? 0.6 : 0, [], wet),
         alone = await record(who, 0, t, 0, cues, wet),
-        // In their faces, with everything else that can happen in the same moment.
+        // In their faces, with everything else that can happen in the same moment. Thrown down is after the blow: what is struck back in time doesn't land.
         blows = Object.entries(moves).map(([id, m]) => landings(who, id, m).map((b) => [m.tell + b.when * m.active, b.name, 2.5, b.lasts])),
-        all = await record(who, n + 1, t, 0.6, cues.flatMap(([at, name, , lasts], i) => [...blows[i].map(([d, ...b]) => [at + d, ...b]), [at, name, 2.5, lasts], ...['hurt', 'armour'].map((k, i) => [at + 0.12 + i * 0.2, `boss.${who}.${k}`, 2.5]), [at + 0.4, 'hit', 1], [at + lasts, `boss.${who}.down`, 2.5], [at + lasts, 'hurt', 1]]).sort((a, b) => a[0] - b[0]), wet),
+        all = await record(who, n + 1, t, tune ? 0.6 : 0, cues.flatMap(([at, name, , lasts], i) => [...blows[i].map(([d, ...b]) => [at + d, ...b]), [at, name, 2.5, lasts], ...['hurt', 'armour'].map((k, i) => [at + 0.12 + i * 0.2, `boss.${who}.${k}`, 2.5]), [at + 0.4, 'hit', 1], [at + lasts + 0.6, `boss.${who}.down`, 2.5], [at + lasts, 'hurt', 1]]).sort((a, b) => a[0] - b[0]), wet),
         low = overall(under.x.slice(2 * SR), SR),
         rows = cues.map(([at, name, , lasts]) => {
           const cutout = alone.x.slice(at * SR, (at + lasts) * SR),
@@ -149,7 +167,11 @@ if (q.get('part') === 'loud') {
         });
       const weak = rows.filter((r) => r.first < 6 || r.most < 6);
       say(!weak.length, `${plan.name} ${n + 1}: music and room ${low.toFixed(1)} dB under a warning, ${overall(full.x.slice(2 * SR), SR).toFixed(1)} otherwise. Warnings over that, at 10 m, first 0.3 s / loudest: ${rows.map((r) => `${r.id} ${r.first.toFixed(1)}/${r.most.toFixed(1)}`).join(', ')}`);
+      // Which move it was, for whoever has to turn something down.
+      const top = all.x.reduce((m, v, i) => (Math.abs(v) > Math.abs(all.x[m]) ? i : m), 0) / SR,
+        [from, during] = cues.findLast(([at]) => at <= top) ?? [0, ''];
       close.push(all.peak);
+      if (all.peak >= 1) over.push(`${during.split('.')[2]} is at its loudest ${(top - from).toFixed(2)} s after it begins`);
     }
     say(close.every((v) => v < 1), `${plan.name}: everything at once from 2.5 m peaks at ${close.map((v) => v.toFixed(2)).join(', ')}`);
     say(!over.length, `${plan.name}: nothing outlasts what it belongs to${over.length ? ': ' + over.join('; ') : ''}`);
@@ -196,8 +218,74 @@ if (q.get('part') === 'ready') {
   }
   return out.join('\n') + `\n${bad ? bad + ' wrong' : 'all well'}`;
 }
+if (q.get('part') === 'live') {
+  const join = AudioNode.prototype.connect;
+  let meter = null;
+  AudioNode.prototype.connect = function (to, ...a) {
+    if (to instanceof AudioDestinationNode && !(this.context instanceof OfflineAudioContext)) join.call(this, (meter = Object.assign(this.context.createAnalyser(), { fftSize: 2048 })));
+    return join.call(this, to, ...a);
+  };
+  g.save.settings.music = 0;
+  // Nor the bed under it, which the slider leaves alone: whatever goes round and round is let go of.
+  const start = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...a) {
+    if (this.loop) queueMicrotask(() => this.disconnect());
+    return start.apply(this, a);
+  };
+  dispatchEvent(new Event('pointerdown'));
+  const nap = () => new Promise((r) => setTimeout(r, 4)),
+    buf = new Float32Array(2048),
+    db = () => (meter.getFloatTimeDomainData(buf), 10 * Math.log10(buf.reduce((s, v) => s + v * v, 0) / buf.length + 1e-10));
+  /** The game for so long, as fast as the clock goes. `each` gets the time. */
+  const live = async (seconds, each) => {
+    for (let t0 = performance.now(), done = 0; done < seconds; await nap()) {
+      const now = (performance.now() - t0) / 1000;
+      if (now > done) (g.run(Math.min(0.05, now - done)), (done = now), each?.(now));
+    }
+  };
+  await live(1);
+  if (meter?.context.state !== 'running') return `BAD  the sound isn't running in this browser: ${meter?.context.state}`;
+  for (const who of (q.get('who') ?? bosses.join()).split(',')) {
+    const f = await yard(g, who, false),
+      plan = await planOf(who),
+      late = [],
+      times = [];
+    p.lent = false;
+    p.hp = p.hpMax = 99;
+    // In the game its room has stood for a while by the time anybody is in it.
+    while (!g.sound.ready(f.words())) await live(0.1);
+    f.wake();
+    for (let k = 0; k < 60 && f.stage !== 'roam' && f.stage !== 'warn'; k++) await live(0.1);
+    for (const [ph, { moves }] of plan.phases.entries())
+      for (const id of ph ? [] : Object.keys(moves)) {
+        // The game stands still until what went before has died away. If something goes on and on, it gets half a second to finish it in.
+        let before = 0;
+        for (let k = 0; k < 6; k++) {
+          for (let t0 = performance.now(), quiet = t0; performance.now() - quiet < 150 && performance.now() - t0 < 3000; await nap()) if ((before = db()) > -58) quiet = performance.now();
+          if (before <= -58) break;
+          await live(0.5);
+        }
+        let first = 0,
+          silent = 0,
+          most = -99;
+        f.begin(id);
+        await live(0.45, (t) => {
+          const v = db();
+          most = Math.max(most, v);
+          if (!first) v > Math.max(-50, before + 6) ? (first = Math.max(t, 0.001)) : (silent = t);
+        });
+        // Nobody listened between the two if the whole page stood still.
+        times.push(`${id} ${first - silent > 0.05 ? (silent * 1000).toFixed(0) + ' to ' : ''}${(first * 1000).toFixed(0)} ms, ${most.toFixed(0)} dB`);
+        if (!first || silent > 0.12) late.push(id);
+        f.down(0.2);
+      }
+    say(!late.length, `${plan.name}: heard at the loudspeaker after ${times.join('; ')}`);
+  }
+  return out.join('\n') + `\n${bad ? bad + ' wrong' : 'all well'}`;
+}
 for (const who of (q.get('who') ?? bosses.join()).split(',')) {
   asked.clear();
+  (g.save.settings.assist ??= {}).slow = +(q.get('slow') ?? 1);
   const plan = await planOf(who),
     strike = (e, kind = 'strike') => e.hit?.({ kind, damage: 1, from: p, at: e.pos.clone(), dir: new T.Vector3(0, 0, 1), knock: 1 }),
     rows = [],
@@ -216,7 +304,8 @@ for (const who of (q.get('who') ?? bosses.join()).split(',')) {
       return f;
     };
   let f = await fresh(false);
-  const landed = [];
+  const landed = [],
+    over = new Map();
   let moved = [];
   for (let ph = 0; ph < plan.phases.length; ph++) {
     const moves = plan.phases[ph].moves;
@@ -247,6 +336,8 @@ for (const who of (q.get('who') ?? bosses.join()).split(',')) {
         if (before === 'warn' && f.stage !== 'warn' && !blow) blow = g.time;
         if (blow && !due.length) for (const l of want) due.push([l.name, blow + l.when * moves[id].active]);
       }
+      // Whatever else was heard meanwhile that this check hasn't made happen itself.
+      for (const h of heard) if (h.t < (blow || Infinity) - 0.03 && h.name !== `boss.${who}.${id}` && !/\.(hurt|armour|squeeze|wake|turn)$|^(hit|hurt|step|hero|land|jump)/.test(h.name)) over.set(h.name, (over.get(h.name) ?? new Set()).add(id));
       const off = due.filter(([name, t]) => !made(name) || !heard.some((h) => h.name === name && Math.abs(h.t - t) < 0.05)),
         // Struck back before it came: then there is nothing to land.
         back = heard.some((h) => h.name === `boss.${who}.down` && h.t <= blow + 0.03),
@@ -291,6 +382,8 @@ for (const who of (q.get('who') ?? bosses.join()).split(',')) {
   const mute = landed.filter((l) => !l.ok);
   say(!mute.length, `${plan.name}: ${landed.length - mute.length} of ${landed.length} blows are heard when they land${mute.length ? ': ' + mute.map((l) => l.id + ' ' + l.why).join('; ') : ''}`);
   say(!moved.some((m) => /still/.test(m)), `${plan.name}: while it warns, how high over the hero it comes from, first, most and last, and how far it goes sideways, m: ${moved.join('; ')}`);
+  const two = [...over.keys()].filter((n) => /\.(tell|alert|warn|call|cry)$/.test(n));
+  say(!two.length, `${plan.name}: ${two.length ? 'warns twice at once: ' + two.map((n) => `${n} in ${[...over.get(n)].join(', ')}`).join('; ') : 'one warning at a time'}${over.size ? `; besides, during warnings: ${[...over].map(([n, ids]) => `${n} (${[...ids].join(', ')})`).join('; ')}` : ''}`);
   const silent = [...asked].filter(([n]) => !made(n));
   say(!silent.length, `${plan.name}: ${asked.size} names, ${silent.length} with nothing behind them`);
   const off = rows.filter((r) => !r.ok);

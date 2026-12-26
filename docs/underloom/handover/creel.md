@@ -22,10 +22,10 @@ What makes the look, and where it is:
 
 | Room | Goes | Worth knowing |
 | --- | --- | --- |
-| lowracks | every pair, and cr-lint-1 | a red bobbin to step on before each rolling road |
-| turning | both ways, and cr-patch-stair | off the pinned stair to a lower shelf at 24.2, then up |
+| lowracks | every pair, and cr-lint-1 | a red bobbin to step on before each rolling road; the chute goes with catch alone and with ladder alone |
+| turning | both ways, and cr-patch-stair | off the pinned stair to a lower shelf at 24.2, then up from well back: the step is 2.4 m. With ladder alone cr-5 is the top of the fold, and one kicks off its right side to the landing |
 | spindles | both ways | cr-notion-bobbin goes when one comes from cr-6; from cr-5 the walker clings to the tall spindle and doesn't catch its pole |
-| windgap | every pair, and cr-page-gap | cr-lint-gap (needs bias, 8.4 m over the gallery) has never been reached by the walker |
+| windgap | every pair, and cr-page-gap | cr-lint-gap hung 8.4 m over the gallery, more than a throw by bias gives; now 4.3 m, by a throw off the bobbin at (9.5, 41.4, 11.8), and still out of reach of a jump |
 | washing | both ways, and cr-pin-wash | three bobbins to get up by; the pin itself is taken hanging from the line. `sleepers()`: footsteps wake only those within a third of their loudness, so walking is safe; each woken one wakes its neighbours, and a flock is a noise (`flutter`) |
 | highracks | every pair | the plank over the fallen rack stands in the gusts; its line is solid on the side they blow to |
 | crabshelf, reacher | the bias fall goes, both things in the Reacher's room | head-gaff only exists once the queue has moved: not tried |

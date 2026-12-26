@@ -221,9 +221,9 @@ export function* handOf(m: Clay, at: P, s: number, up: boolean): Slow {
     const pts = up
       ? [v3(fx * 1 - k * 0.04, y + 0.02, z + 0.42), v3(fx + wide, y + 0.08, z + 0.78), v3(fx + wide * 1.6, y + 0.26, z + 0.78 + long * 0.42), v3(fx + wide * 1.4, y + 0.54, z + 0.78 + long * 0.66)]
       : [v3(fx - k * 0.04, y + 0.06, z + 0.4), v3(fx + wide, y + 0.13, z + 0.76), v3(fx + wide * 1.8, y + 0.04, z + 0.76 + long * 0.5), v3(fx + wide * 2, y - 0.2, z + 0.76 + long * 0.86)];
-    yield* strand(m, pts, (t) => 0.215 * (1 - 0.14 * t) * joints(t) * tip(t), flesh, { bits: 20, n: 12, round: true, out: () => v3(1, 0, 0), tint: red });
+    yield* strand(m, pts, (t) => 0.215 * (1 - 0.14 * t) * joints(t) * tip(t), flesh, { bits: 20, n: 12, out: () => v3(1, 0, 0), tint: red });
     // A nail, on the side that is away from the palm.
     if (!up) yield* egg(m, [pts[3].x, pts[3].y + 0.13, pts[3].z - 0.13], [0.1, 0.05, 0.13], { ...flesh, tint: 0xf4dcd0 }, { n: 10 });
   }
-  yield* strand(m, [v3(x + s * 0.42, y - 0.02, z - 0.3), v3(x + s * 0.86, y + curl * 0.06, z + 0.02), v3(x + s * 1.18, y + curl * 0.12, z + 0.4), v3(x + s * 1.2, y + curl * 0.16, z + 0.72)], (t) => 0.25 * (1 - 0.18 * t) * joints(t) * tip(t), flesh, { bits: 20, n: 12, flat: 0.9, round: true, out: () => v3(0, 1, 0.01), tint: red });
+  yield* strand(m, [v3(x + s * 0.42, y - 0.02, z - 0.3), v3(x + s * 0.86, y + curl * 0.06, z + 0.02), v3(x + s * 1.18, y + curl * 0.12, z + 0.4), v3(x + s * 1.2, y + curl * 0.16, z + 0.72)], (t) => 0.25 * (1 - 0.18 * t) * joints(t) * tip(t), flesh, { bits: 20, n: 12, flat: 0.9, out: () => v3(0, 1, 0.01), tint: red });
 }

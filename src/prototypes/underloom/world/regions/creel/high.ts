@@ -433,8 +433,8 @@ const shapes: Shapes = {
     // One beam, to the west of the seat: from there nothing may stand before the town.
     r.mark('day', -9.6, top + 8, 12.8);
     m.lamp(8.6, top - 6, -3.4, hue.day, 17, 2.6);
-    spot(r, 'cr-lint-gap', 11.6, top + 8.4, 8.6);
-    shelf(m, 11.6, top + 8.4, 8.6, 3, 3, { yaw: -W, brackets: 2 });
+    spot(r, 'cr-lint-gap', 11.6, top + 4.3, 8.6);
+    shelf(m, 11.6, top + 4.3, 8.6, 3, 3, { yaw: -W, brackets: 2 });
     lampOn(m, r, 1.2, 3.6, -13.3, 0, { reach: 11, power: 1.2 });
     lampOn(m, r, 13.3, 4, -3.6, -W, { reach: 10, power: 1.1 });
     lampOn(m, r, 10, top + 3, 12.9, Math.PI, { reach: 9, power: 1 });

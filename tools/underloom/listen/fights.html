@@ -40,13 +40,13 @@
 </style>
 <body>
   <h1 class="screen">Underloom, to listen to</h1>
-  <p class="screen">Press anything to hear it; nothing plays until you do. For a great opponent’s move: first its warning, which stops just before the orange, and then the blow. Nobody had listened to any of this when it was made.</p>
+  <p class="screen">Press anything to hear it; nothing plays until you do. For a great opponent’s move: first its warning, which stops just before the orange, and then the blow. The great ones are in the order one meets them; the last, the Straw Man, is for practice and isn’t in the game. Nobody had listened to any of this when it was made. What a voice is like is one line each in audio/bank/dials.ts.</p>
   <nav class="ways screen" aria-label="Parts of this page"></nav>
   <main></main>
   <div class="bar"><button id="stop" disabled>Stop</button><label><input type="checkbox" id="tune" />With the fight’s music</label><span id="now" role="status">Nothing is playing</span></div>
   <script>
     const FOES = /*FOES*/ [], EXTRAS = /*EXTRAS*/ [];
-    const WAYS = { jump: ['Jump', 'one smooth slide upwards'], duck: ['Duck', 'a slide downwards, fluttering faster and faster'], away: ['Get away', 'knocks on one note, closing up'], behind: ['Get behind it', 'a breath filling'], beat: ['Strike it back', 'a pull, a tock, a shiver: strike after the tock'] },
+    const WAYS = { jump: ['Jump', 'one smooth slide upwards'], duck: ['Duck', 'a slide downwards, fluttering faster and faster'], away: ['Get away', 'knocks on one note, closing up'], behind: ['Get behind it', 'a breath filling'], close: ['Come in close', 'two notes far apart, sliding into one'], beat: ['Strike it back', 'a pull, a tock, a shiver: strike after the tock'] },
       LOW = 45, HIGH = 9000,
       sheet = new URLSearchParams(location.hash.slice(1)).get('sheet'),
       css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n),

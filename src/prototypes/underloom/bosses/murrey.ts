@@ -12,15 +12,13 @@ import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
 import { waterSheet } from '../look/water';
 import { away, likeness, limb, piece, point, put, Wave } from './bits';
+import { ARM, EYE, him, WRIST } from './murrey-body';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
 
 const COLOURS = [0xc2263a, 0x2f62c4, 0xe9b42c] as const,
   NAMES = ['red', 'blue', 'yellow'] as const;
 const stave = { tex: 'stave', tint: 0x9a6a4c, cell: 99, solid: false } as const satisfies Coat,
   hoop = { tex: 'stainedcopper', tint: 0xc98a5a, cell: 99, solid: false } as const satisfies Coat,
-  black = { tex: 'dyed', tint: 0x2c2632, cell: 99, solid: false } as const satisfies Coat,
-  apron = { tex: 'dyed', tint: 0x4a3c50, cell: 99, solid: false } as const satisfies Coat,
-  shirt = { tex: 'dyed', tint: 0xf2ecdc, cell: 99, solid: false } as const satisfies Coat,
   pole = { tex: 'plank', tint: 0xb98a5c, cell: 99, solid: false } as const satisfies Coat,
   wet = { tex: 'plain', tint: 0xffffff, cell: 99, solid: false } as const satisfies Coat;
 const REACH = 6.4;
@@ -28,7 +26,7 @@ const mix = (a: number, b: number, k: number) => a + (b - a) * k,
   ease = (k: number) => k * k * (3 - 2 * k),
   tint = new T.Color();
 
-function dyer(ring: Ring) {
+async function dyer(ring: Ring) {
   const { m } = ring,
     round = (r: number, y = 0, n = 18) => m.poly(Array.from({ length: n }, (_, i) => [Math.cos((-i * Math.PI * 2) / n) * r, y, Math.sin((-i * Math.PI * 2) / n) * r] as [number, number, number]), wet),
     vat = piece(m, () => {
@@ -37,68 +35,134 @@ function dyer(ring: Ring) {
       for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) m.bar([x * 0.95 - 0.1, 0.24, z * 0.95], [x * 0.95 + 0.1, 0.24, z * 0.95], 0.24, hoop, 10);
     }),
     dye = piece(m, () => round(1.6)),
-    body = piece(m, () => {
-      m.lathe(0, 0, 0, [[0, 0.78], [0.5, 0.74], [1.1, 0.6], [1.5, 0.66], [1.75, 0.42], [1.85, 0]], 12, black);
-      // The bib, and at the neck a finger's breadth of what the shirt was.
-      m.poly([[-0.4, 0.1, 0.78], [0.4, 0.1, 0.78], [0.34, 1.35, 0.68], [-0.34, 1.35, 0.68]], apron);
-      m.lathe(0, 1.72, 0, [[0, 0.4], [0.1, 0.3], [0.16, 0.26]], 10, { ...shirt, tint: 0xa89c8c }, false);
-    }),
-    head = piece(m, () => {
-      m.lathe(0, 0, 0, [[0, 0.16], [0.1, 0.33], [0.32, 0.4], [0.55, 0.34], [0.68, 0]], 12, black);
-      m.lathe(0, 0.42, 0, [[0, 0.42], [0.06, 0.48], [0.2, 0.44], [0.42, 0.3], [0.5, 0.05], [0.5, 0]], 12, apron, false);
-      m.bar([0, 0.26, 0.36], [0, 0.16, 0.52], 0.1, black, 6, 0.07);
-      // A beard you could wring out, and two eyes, the only things on him that never took.
-      m.bar([0, 0.12, 0.24], [0, -0.42, 0.42], 0.24, apron, 7, 0.05);
-      for (const s of [-1, 1]) m.box(s * 0.15, 0.31, 0.36, 0.1, 0.07, 0.06, { tex: 'plain', tint: 0xf6efdc, cell: 99, solid: false, glow: 0.7 });
-    }),
-    paddle = piece(m, () => {
-      m.bar([0, 0, -1.4], [0, 0, 4.3], 0.075, pole, 7);
+    paddle = piece(m, () => m.bar([0, 0, -1.4], [0, 0, 0], 0.075, pole, 7)),
+    /** From his upper hand down: what is under when he stirs, or it would come out through the bottom of the vat. */
+    blade = piece(m, () => {
+      m.bar([0, 0, 0], [0, 0, 4.3], 0.075, pole, 7);
       m.box(0, -0.06, 5.1, 0.95, 0.12, 1.8, pole);
     }),
-    soaked = piece(m, () => m.box(0, -0.08, 5.35, 1, 0.16, 1.36, wet)),
-    arms = [0, 1].map(() => ({
-      one: piece(m, () => m.bar([0, 0, 0], [0, 0, 1], 0.17, black, 8, 0.14)),
-      two: piece(m, () => (m.bar([0, 0, 0], [0, 0, 1.05], 0.14, black, 8, 0.1), m.box(0, -0.12, 1.1, 0.2, 0.24, 0.24, black))),
-    })),
-    all = [vat, dye, body, head, paddle, soaked, ...arms.flatMap((a) => [a.one, a.two])];
+    soaked = piece(m, () => m.box(0, -0.08, 5.35, 1, 0.16, 1.36, wet));
+  await ring.breath?.();
+  const { body, shirt, head, lids, eyes, arms, steeping } = await him(m, ring.breath && (() => ring.breath!())),
+    who = [body, shirt, head, lids, ...eyes, ...arms.flatMap((a) => [a.one, a.two, a.hand])],
+    all = [vat, dye, paddle, blade, soaked, ...who];
   const shoulder = new T.Vector3(),
     grip = new T.Vector3(),
     along = new T.Vector3(),
-    low = new T.Vector3(0, -1, 0);
+    end = new T.Vector3(),
+    back = new T.Vector3(),
+    side = new T.Vector3(),
+    turned = new T.Matrix4(),
+    twist = new T.Quaternion(),
+    tilt = new T.Euler(0, 0, 0, 'YXZ'),
+    gaze = { yaw: 0, pitch: 0, shut: 0.3, clock: 0 },
+    low = new T.Vector3(0, -1, 0),
+    now = new T.Color(COLOURS[0]),
+    up = new T.Vector3(),
+    other = new T.Color(),
+    linen = shirt.skin.materials[0].uniforms;
+  /** How much of it has run off, him and the vat. */
+  let dry = 0,
+    sunk = 0,
+    gone = 0,
+    shows = 0;
   return {
     vat,
     /** What he is known by: all of him that isn't vat. */
-    him: [body, head, ...arms.flatMap((a) => [a.one, a.two])],
+    him: who,
     /** The middle of his face, under the hat and over the beard. */
     face: (o: V3) => o.set(0, 0.3, 0.2).applyMatrix4(head.node.matrixWorld),
     liquid: dye.skin.uniforms.uTint.value,
     body,
     all,
-    colour(i: number, k = 1, was = i) {
-      tint.setHex(COLOURS[was]).lerp(new T.Color(COLOURS[i]), k);
-      for (const p of [dye, soaked]) p.skin.uniforms.uTint.value.copy(tint);
+    colour(i: number, k = 1, before = i) {
+      now.setHex(COLOURS[before]).lerp(tint.setHex(COLOURS[i]), k);
+    },
+    /** Seconds since the drain was opened: it goes out of the room first (world/regions/dye/drain.ts), then off him, and out of the vat. `Infinity`: long ago. */
+    drain(t: number) {
+      dry = clamp((t - 4) / 6.5);
+      sunk = ease(clamp((t - 5.5) / 5));
+      // As long as there is a red lamp under him, whatever is white on him is a second one.
+      gone = ease(clamp((t - 10.6) / 2.4));
+      for (const p of who) p.skin.uniforms.uLift.value = 1.12 - 0.62 * dry * (1 - gone);
+    },
+    /** Where he looks, how far his eyes have closed (0 to 1), and his shirt: 0 in peace, 1 in the fight, 2 when it is time to strike there. */
+    look(dt: number, at: V3 | null, shut: number, white: 0 | 1 | 2) {
+      gaze.clock += dt;
+      let [yaw, pitch] = [0, 0.35];
+      if (at) {
+        head.node.worldToLocal(side.copy(at)).sub(back.set(0, EYE.y, EYE.z));
+        yaw = clamp(Math.atan2(side.x, Math.max(0.1, side.z)), -0.5, 0.5);
+        pitch = clamp(-Math.atan2(side.y, Math.hypot(side.x, side.z)), -0.35, 0.45);
+      }
+      const e = damp(9, dt),
+        // He blinks as the tired do: seldom, slowly, and now and then twice.
+        c = gaze.clock % 5.3,
+        blink = Math.max(1 - Math.abs(c - 0.16) / 0.16, gaze.clock % 15.9 > 10.6 ? 1 - Math.abs(c - 0.62) / 0.14 : 0, 0);
+      gaze.yaw += (yaw - gaze.yaw) * e;
+      gaze.pitch += (pitch - gaze.pitch) * e;
+      gaze.shut += (shut - gaze.shut) * damp(6, dt);
+      eyes.forEach((q, i) => {
+        q.node.position.set(i ? -EYE.x : EYE.x, EYE.y, EYE.z).applyMatrix4(head.node.matrixWorld);
+        q.node.quaternion.copy(head.node.quaternion).multiply(twist.setFromEuler(tilt.set(gaze.pitch, gaze.yaw, 0)));
+      });
+      lids.node.position.set(0, EYE.y, EYE.z).applyMatrix4(head.node.matrixWorld);
+      lids.node.quaternion.copy(head.node.quaternion).multiply(twist.setFromEuler(tilt.set(mix(gaze.shut, 1, blink) * 0.75, 0, 0)));
+      // Into it and out of it slowly enough that it never is a flash.
+      shows += (white - shows) * damp(7, dt);
+      const open = Math.max(0, shows - 1);
+      linen.uGlow.value = mix(0.25, 1, open);
+      shirt.skin.uniforms.uTint.value.setScalar(mix(1, 2.1, open));
+      shirt.skin.uniforms.uLift.value = mix(mix(0.62, 1.12, Math.min(1, shows)), 1.12, gone);
     },
     /** Him, at `at`, with the paddle from `hold` to `tip` (its far end), leaning `bend` forward. */
     stand(at: V3, yaw: number, rock: number, bend: number, hold: V3, tip: V3, nod: number) {
+      const level = mix(1.22, 0.5, sunk);
       put(vat.node, at, yaw, 0, 0, 0, rock * 0.5, 0, rock);
-      put(dye.node, at, yaw, 0, 1.22, 0, -rock * 0.25, 0, -rock * 0.5);
+      put(dye.node, at, yaw, 0, level, 0, -rock * 0.25, 0, -rock * 0.5);
+      dye.node.scale.setScalar(mix(1, 0.83, sunk));
       put(body.node, at, yaw, 0, 0.9, 0, bend, 0, rock * 0.4);
       body.node.updateMatrixWorld(true);
+      shirt.node.position.copy(body.node.position);
+      shirt.node.quaternion.copy(body.node.quaternion);
       head.node.position.set(0, 1.86, 0.06).applyMatrix4(body.node.matrixWorld);
       head.node.rotation.set(bend * 0.4 + nod, yaw, 0, 'YXZ');
-      point(paddle.node, hold, tip);
-      soaked.node.position.copy(paddle.node.position);
-      soaked.node.quaternion.copy(paddle.node.quaternion);
-      along.copy(tip).sub(hold).normalize();
+      head.node.updateMatrixWorld(true);
+      // Either it stands in the vat, or it goes out over the rim: never through the staves.
+      const out = Math.hypot(tip.x - at.x, tip.z - at.z),
+        near = Math.hypot(hold.x - at.x, hold.z - at.z),
+        rim = hold.y - ((hold.y - at.y - 1.56) * Math.max(0, out - near)) / Math.max(0.3, 1.85 - near);
+      end.copy(tip).setY(Math.max(tip.y, mix(tip.y, rim, ease(clamp((out - 1.12) / 0.25)))));
+      point(paddle.node, hold, end);
+      along.copy(end).sub(hold).normalize();
+      const inside = (1 - ease(clamp((out - 1.32) / 0.5))) * (1 - ease(clamp((tip.y - at.y - 1.3) / 1))),
+        deep = clamp((hold.y - at.y - 0.64) / Math.max(0.2, -along.y), 1, 6);
+      for (const p of [blade, soaked]) {
+        p.node.position.copy(paddle.node.position);
+        p.node.quaternion.copy(paddle.node.quaternion);
+        p.node.scale.z = mix(1, deep / 6, inside);
+      }
       arms.forEach((a, i) => {
-        shoulder.set(i ? -0.62 : 0.62, 1.5, 0.05).applyMatrix4(body.node.matrixWorld);
+        shoulder.set(i ? -0.58 : 0.58, 1.42, 0.02).applyMatrix4(body.node.matrixWorld);
         grip.copy(hold).addScaledVector(along, i ? 0.7 : -0.5);
-        limb(a.one.node, a.two.node, 1, 1.15, shoulder, grip, low);
+        // The wrist is on the side he comes from, whichever way the pole lies.
+        back.copy(shoulder).sub(grip).addScaledVector(along, -back.dot(along));
+        if (back.lengthSq() < 0.01) back.set(-Math.sin(yaw), 0, -Math.cos(yaw)).addScaledVector(along, -back.dot(along));
+        back.normalize();
+        side.copy(along).multiplyScalar(-1).cross(back).normalize();
+        a.hand.node.quaternion.setFromRotationMatrix(turned.makeBasis(side, up.copy(along).multiplyScalar(-1), back));
+        a.hand.node.position.copy(grip);
+        limb(a.one.node, a.two.node, ARM[0], ARM[1], shoulder, grip.addScaledVector(back, WRIST), low);
       });
+      // What is in the vat, on the paddle and on him is one colour.
+      dye.skin.uniforms.uTint.value.copy(now).lerp(other.setHex(0x4a2a30), sunk * 0.8);
+      soaked.skin.uniforms.uTint.value.copy(now).lerp(other.setHex(0x7c5c48), sunk);
+      steeping.paint(now, dry);
     },
   };
 }
-
+/** How his head hangs when there is nothing left to stir. */
+const SAD = (t: number) => 0.14 + 0.06 * Math.sin(t * 0.5);
 /** His three pots, set out round him: red, blue, yellow. They stay where they are when it is over. */
 const potCan = (m: Ring['m'], i: number) =>
     piece(m, () => {
@@ -111,11 +175,11 @@ const potCan = (m: Ring['m'], i: number) =>
     return ring.has('pot') ? ring.marks('pot')[i % ring.marks('pot').length].at.clone() : home.clone().add(new T.Vector3(Math.sin(a) * 9, 0, Math.cos(a) * 9));
   };
 
-function make(f: Fight): Body {
+async function make(f: Fight): Promise<Body> {
   const { ring, game } = f,
     { m } = ring,
     home = ring.has('dyer') && !ring.has('murrey') ? ring.mark('dyer') : middle(ring, 'murrey'),
-    d = dyer(ring),
+    d = await dyer(ring),
     film = waterSheet(new T.CircleGeometry(14.4, 96).rotateX(-Math.PI / 2), d.liquid, { murk: 0.25, mirror: 0x584e48, glow: 1 }),
     wave = new Wave(m, wet),
     blob = piece(m, () => m.lathe(0, 0, 0, [[-0.5, 0], [-0.36, 0.4], [0, 0.55], [0.36, 0.4], [0.5, 0]], 10, wet)),
@@ -150,7 +214,9 @@ function make(f: Fight): Body {
     bow = 0,
     /** He has given up: where he was then, and which colour he was in. */
     won: { at: V3; yaw: number; colour: number } | null = null,
-    first = true;
+    first = true,
+    /** Seconds since the drain was opened. */
+    drained = 0;
   film.visible = false;
   m.group.add(film);
   game.scene.add(mid);
@@ -243,6 +309,7 @@ function make(f: Fight): Body {
         if (r0 < 0.5 && run >= 0.5) f.voice?.says(NAMES[colour]);
       } else if (first) d.colour(colour);
       boil = Math.max(0, boil - dt);
+      if (won && ring.flag('#dyer')) d.drain((drained += dt));
       if (stage === 'ends') won ??= { at: f.at.clone(), yaw: f.yaw, colour };
       // Once it has run off it doesn't come back for the last word.
       const deep = stage === 'asleep' || (won && stage === 'talks') ? 0 : dead ? 1 - clamp(k * 1.3) : 1;
@@ -266,9 +333,11 @@ function make(f: Fight): Body {
         quick = 8,
         nod = 0;
       const a = time * 1.7;
-      at(w, 0.95 + Math.cos(a) * 0.3, Math.sin(a) * 0.5, stage === 'talks' ? 1.55 : 2.55); // Lower while he talks: not in front of his face.
-      v.copy(w);
-      at(v, 0.75 + Math.cos(a) * 0.95, Math.sin(a) * 0.95, -0.2 + 0.9);
+      // While he talks he holds it lower and aslant: not in front of his face, and his hands over the rim.
+      if (stage === 'talks') at(w, 0.95 + Math.cos(a) * 0.08, 0.5 + Math.sin(a) * 0.14, 2.02);
+      else at(w, 0.95 + Math.cos(a) * 0.3, Math.sin(a) * 0.5, 2.55);
+      if (stage === 'talks') at(v, 0.75 + Math.cos(a) * 0.15, -0.35 + Math.sin(a) * 0.25, 0.7);
+      else at(v, 0.62 + Math.cos(a) * 0.28, Math.sin(a) * 0.62, 0.7);
       const grip = w.clone(),
         end = v.clone();
       if ((id === 'slap' || id === 'slap2') && (busy || spent)) {
@@ -309,9 +378,10 @@ function make(f: Fight): Body {
       if (dead) [lean, nod] = [0.35, 0.5];
       if (idle) nod = 0.12;
       if (won && stage === 'over') {
-        at(grip, 0.95, 0, 2.5);
-        at(end, 1.1, 0.6 * Math.sin(time * 0.6), 0.7);
-        [lean, nod, quick] = [0.12, 0.1 * Math.sin(time * 0.5), 3];
+        // Leaning on it, and it isn't in front of his face any more.
+        at(grip, 0.92, 0.5, 2.02);
+        at(end, 0.85, -0.35 + 0.2 * Math.sin(time * 0.6), 0.65);
+        [lean, nod, quick] = [0.12, SAD(time), 3];
       }
       bow += (nod - bow) * damp(9, dt);
       if (boil > 0 && f.rand() < dt * 30) game.fx.burst('splash', v.copy(f.at).add(w.set((f.rand() - 0.5) * 2, 1.4, (f.rand() - 0.5) * 2)), { count: 2, speed: 3, color: 0x5a3a24 });
@@ -323,6 +393,8 @@ function make(f: Fight): Body {
       rock += (to + f.flinch * 0.03 - rock) * damp(14, dt);
       bend += (lean - bend) * damp(9, dt);
       d.stand(v.copy(f.at).setY(f.floor), f.yaw, rock, bend, hold, tip, bow);
+      // Asleep he looks into the vat. Otherwise at whoever is there; wide awake while he lifts it, and hardly at all when he is spent.
+      d.look(dt, stage === 'asleep' ? null : w.copy(f.hero.pos).setY(f.hero.pos.y + 0.9), stage === 'down' ? 0.7 : dead ? 0.65 : spent ? 0.45 : warn ? 0 : idle ? 0.3 : 0.15, f.open ? 2 : f.on ? 1 : 0);
       const red = id === 'steam' && warn ? p * 0.7 : 0;
       d.vat.skin.uniforms.uHeat.value += (red - d.vat.skin.uniforms.uHeat.value) * damp(8, dt);
       mid.position.copy(f.at).setY(f.floor + 1.5);
@@ -376,6 +448,7 @@ function make(f: Fight): Body {
       boil = 0;
       first = true;
       won = null;
+      d.drain((drained = 0));
       for (const q of pots) (q.back = 0), q.go.set(0, 0, 0), q.pos.copy(q.at);
     },
     dispose() {
@@ -442,18 +515,19 @@ const plan: BossPlan = {
       },
     },
   ],
-  make: async (f) => make(f),
+  make,
   yard(m, mark) {
     m.box(0, -1, 3, 46, 1, 52, { tex: 'wetcobble', tint: 0xa89a90, cell: 6 });
     mark('murrey', 0, 0, 0, 0);
   },
   /** In a clean apron, in an empty vat, with nothing on the end of the paddle. */
-  after(r) {
-    const d = dyer(r),
+  async after(r) {
+    const d = await dyer(r),
       { at, yaw } = r.has('dyer') && !r.has('murrey') ? r.mark('dyer') : middle(r, 'murrey'),
       a = new T.Vector3(),
       b = new T.Vector3();
     d.colour(0);
+    d.drain(Infinity);
     let t = 0;
     const cans = [0, 1, 2].map((i) => {
       const can = potCan(r.m, i);
@@ -475,9 +549,12 @@ const plan: BossPlan = {
         t += dt;
         const s = Math.sin(yaw),
           c = Math.cos(yaw);
-        a.set(at.x + s * 0.95, at.y + 2.5, at.z + c * 0.95);
-        b.set(at.x + s * 1.1 + c * 0.6 * Math.sin(t * 0.6), at.y + 0.7, at.z + c * 1.1 - s * 0.6 * Math.sin(t * 0.6));
-        d.stand(at, yaw, 0, 0.12, a, b, 0.1 * Math.sin(t * 0.5));
+        const over = -0.35 + 0.2 * Math.sin(t * 0.6);
+        a.set(at.x + s * 0.92 + c * 0.5, at.y + 2.02, at.z + c * 0.92 - s * 0.5);
+        b.set(at.x + s * 0.85 + c * over, at.y + 0.65, at.z + c * 0.85 - s * over);
+        d.stand(at, yaw, 0, 0.12, a, b, SAD(t));
+        const { pos } = r.game.player;
+        d.look(dt, pos.distanceTo(at) < 14 ? a.copy(pos).setY(pos.y + 0.9) : null, 0.4, 0);
       },
     });
     return e;
