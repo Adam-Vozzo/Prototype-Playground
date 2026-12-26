@@ -400,6 +400,8 @@ export function* collarOf(m: Clay): Slow {
 }
 
 /* ---------- arms and hands ---------- */
+/** How far it is from the wrist to where the fingers have hold of something. */
+export const PALM = 0.34;
 /** From the shoulder, and from the elbow: both along +z. The second ends in a wide sleeve, a clerk's paper cuff and a wrist. */
 export const upperOf = (m: Clay, long: number): Slow =>
   turned(m, [0, 0, 0], [[-0.09, 0.02], [-0.06, 0.1], [0, 0.135], [0.12, 0.125], [0.3, 0.1], [long * 0.55, 0.088], [long * 0.85, 0.082], [long, 0.09], [long + 0.06, 0.06], [long + 0.085, 0.01]], 10, cloth, { bits: 1, uv: [0.5, 1], bump: (u, z) => 0.006 * Math.sin(u * tau * 2 + z * 14), tint: (u, v) => mixed(ROBE, 0x5c4c78, 0.3 + 0.35 * Math.sin(u * tau * 2 + v * 15)) });
@@ -421,6 +423,8 @@ export function* handOf(m: Clay, holds: boolean): Slow {
     finger = (pts: V3[], r: number, from: number, flip = 1) => strand(m, pts, (t) => r * (1 - 0.32 * t) * knob(t) * ends(t), skin, { n: 8, bits: 15, round: true, out: () => v3(flip, 0, 0), tint: (t, u) => stain(t, from, u), uv: [0.15, 0.5] });
   // The back of it, thin enough to see how it works.
   yield* egg(m, [0, -0.17, 0.035], [0.108, 0.17, 0.05], skin, { n: 14, tint: (d) => mixed(HAND, HOLLOW, 0.3 + 0.3 * -d.z + 0.3 * -d.y), uv: [0.6, 0.4] });
+  // Round where it bends: whichever way it is turned, there is no end of a wrist to look into.
+  yield* egg(m, [0, -PALM, 0], [0.05, 0.05, 0.05], skin, { n: 10, tint: () => mixed(HAND, HOLLOW, 0.3) });
   yield* strand(m, [v3(0, -0.38, 0), v3(0, -0.31, 0.01), v3(0, -0.22, 0.03)], (t) => 0.043 + 0.02 * t, skin, { n: 8, bits: 3, tint: () => mixed(HAND, HOLLOW, 0.3) });
   for (let i = 0; i < 4; i++) {
     const k = i - 1.5,
