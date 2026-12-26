@@ -228,7 +228,8 @@ function make(f: Fight): Body {
       // That isn't what it says here.
       if (!touched && did !== 'nothing' && f.phase < 2) {
         drop(1);
-        f.wound(9);
+        // A blow that has another behind it lands both: the next chapter doesn't know the second.
+        f.wound(f.move.then ? Math.min(9, f.hp - 1) : 9);
         if (f.rand() < 0.4) f.voice?.says('wrong');
       }
       last = did;
