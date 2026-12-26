@@ -41,7 +41,7 @@ const palettes: Record<string, Palette> = {
   thrumsIron: room(0x3c4244, 0xaab4b4, 0xc8d2d0, 0x1c2022),
   thrumsJars: room(0x4e3c20, 0x8c754c, 0xae9a6c, 0x1e170f),
   /** From green at the top to nothing at the bottom. */
-  thrumsDrop: room(0x1d2a22, 0x74896f, 0x98b298, 0x0f1612, { fogFar: 420, low: { y: 26, color: 0x101a16, thickness: 0.7, soften: 30 } }),
+  thrumsDrop: room(0x2c7058, 0x3c8068, 0xb0e4a0, 0x06201f, { fogNear: 18, fogFar: 210, vista: [18, 210], haze: 0x58a878, out: undefined, skyTop: 0x98d088, skyLow: 0xf0f4b8, sunPower: 2.6, grade: 0.32, faded: 0.05, low: { y: 22, color: 0x062a32, thickness: 0.6, soften: 30 } }),
   /** Blue paper, white cups, and green that was not invited. */
   thrumsCups: room(0x34465c, 0xa4b8c4, 0xd4ecc0, 0x182230, { sunPower: 2.1 }),
   /** A meadow, indoors: the lightest of them, for the smallest animals. */
@@ -49,7 +49,8 @@ const palettes: Record<string, Palette> = {
   thrumsBone: room(0x484656, 0xb4b0be, 0xe2d8ce, 0x201f29, { sunPower: 2.8 }),
   /** Old rose, and a window with the white of the Fringe in it. One thing in here is red. */
   thrumsPlush: room(0xd45c44, 0xb85c58, 0xffa884, 0x34142c, { fogNear: 18, fogFar: 210, sun: 0xffd8a8, sunPower: 3.4, vista: [18, 210], haze: 0xf07c58, out: undefined, skyTop: 0xe88864, skyLow: 0xffb888, grade: 0.32, faded: 0.05 }),
-  thrumsDyes: room(0x33222e, 0xa08894, 0xc0a4a0, 0x1c1219),
+  /** Three old colours, cold at one end and warm at the other. */
+  thrumsDyes: room(0x9c5c5c, 0x8c6c78, 0xe0b0a0, 0x2c1828, { fogNear: 14, fogFar: 130, vista: [14, 130], haze: 0xd08458, out: undefined, skyTop: 0xa87078, skyLow: 0xf0b078, grade: 0.32, faded: 0.05 }),
   /** Green light through a net, on water. Nothing in it is warm but the lamps. */
   thrumsWater: room(0x219078, 0x3c9480, 0x84dcb8, 0x062c2c, { fogNear: 12, fogFar: 170, vista: [12, 170], haze: 0x48c09c, out: undefined, skyTop: 0x38a488, skyLow: 0x88ecc4, grade: 0.32, faded: 0.05 }),
 };
