@@ -1,6 +1,7 @@
 /** The Thrums and Mothwood: waking up, and getting Farthing home. */
 import type { Loom } from '../../game/game';
 import type { V3 } from '../../game/types';
+import { sizeOf } from '../../ui/prefs';
 import type { SceneBook } from '../scenes';
 import { face, guest, over, v, walk } from './parts';
 
@@ -10,10 +11,11 @@ export const moth: SceneBook = {
     when: (n) => !n.is('#snarl'),
     async run(s, b) {
       const hero = b.game.player,
+        k = sizeOf(b.game.save.settings),
         up = b.has('lookup') ? b.at('lookup') : hero.pos.clone().add(v(0, 14, 0)),
         feet = v(Math.sin(hero.yaw), 0, Math.cos(hero.yaw)),
         // On their back their head is a metre behind where they stood. The picture is what they see: it all, and their own boots.
-        eye = hero.pos.clone().addScaledVector(feet, -1.2).add(v(0, 0.42, 0));
+        eye = hero.pos.clone().addScaledVector(feet, -1.2 * k).add(v(0, 0.42 * k, 0));
       hero.lie?.(true);
       s.finally(() => hero.lie?.(false));
       // Looking at the hole it all fell through.
@@ -34,7 +36,7 @@ export const moth: SceneBook = {
         // Somebody leans in, from beside the hat, with the ceiling behind them.
         const was = f.pos.clone(),
           yaw = f.yaw;
-        const here = hero.pos.clone().addScaledVector(feet, -0.42).add(v(0, 0.3, 0));
+        const here = hero.pos.clone().addScaledVector(feet, -0.42 * k).add(v(0, 0.3 * k, 0));
         // They have somewhere to be, and would be off there.
         const held = f as { hold?: boolean };
         held.hold = true;
@@ -49,7 +51,7 @@ export const moth: SceneBook = {
           f.yaw = yaw;
         };
         s.finally(back);
-        await s.shot(hero.pos.clone().addScaledVector(feet, -1.12).add(v(0, 0.4, 0)), here.clone().setY(here.y + f.height * 0.75), { over: 0.6, fov: 56 });
+        await s.shot(hero.pos.clone().addScaledVector(feet, -0.42 * k - 0.7).add(v(0, 0.1 + 0.3 * k, 0)), here.clone().setY(here.y + f.height * 0.75), { over: 0.6, fov: 56 });
         s.sound('talk-farthing', f.pos);
         await s.wait(1.3);
         (f as { play?(a: string, t: number): void }).play?.('tap', 1.4);
