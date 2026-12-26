@@ -558,6 +558,8 @@ export interface Ui {
   title(title: string, subtitle: string): void;
   /** Draw the whole picture itself, a map say. True if it did, and the world isn't drawn. */
   draw?(renderer: import('three').WebGLRenderer): boolean | void;
+  /** Get the map and the menus' pictures ready behind the loading screen: see world/warm.ts. */
+  warm?(renderer: import('three').WebGLRenderer): void;
   /** The name of a room, small, for a moment. */
   place?(name: string): void;
   /** A map board has been read: opens the map and copies that region's rooms on to it, in outline. */
@@ -576,6 +578,10 @@ export interface Ui {
   stitch?(id: string): Promise<void>;
   /** True while a menu or conversation has the controls. */
   readonly busy: boolean;
+  /** There is a title screen to come before anybody plays. */
+  readonly standing: boolean;
+  /** Nobody would feel a short stop: the screen is curtained, or the title stands and nothing has been pressed lately. */
+  readonly calm: boolean;
   /** Opens the tuning panel. */
   bench?(): void;
   /** Who the hero is talking to, for the camera to frame. */

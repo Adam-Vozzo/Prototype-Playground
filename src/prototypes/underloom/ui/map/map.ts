@@ -134,11 +134,13 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
   function build() {
     const a = atlas();
     if (chart && built === a) return;
-    chart?.dispose();
+    const old = chart;
     built = a;
     laid = lay(a);
     chart = makeChart(a, laid);
     chart.warm(game.renderer);
+    // Only now: while the new one holds the same shaders they stay built.
+    old?.dispose();
     lit.clear();
   }
 

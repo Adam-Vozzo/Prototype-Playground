@@ -351,7 +351,6 @@ export class World {
       }
     }
     this.wanted = [...score].sort((a, b) => a[1] - b[1]).map(([id]) => id);
-    this.works.want(this.wanted.filter((id) => !this.sites.has(id)));
     const now = performance.now();
     for (const s of this.sites.values()) {
       // Never the one the hero is in: they would stand on a floor that has just been taken down.
@@ -367,6 +366,8 @@ export class World {
         break;
       }
     }
+    // After those that are out of date have gone: `arrive` asks only once, and would wait for ever for a room that was dropped behind its back.
+    this.works.want(this.wanted.filter((id) => !this.sites.has(id)));
   }
   /** No way through, whatever the hero does next. */
   private shut(d: DoorPlan, from: string) {

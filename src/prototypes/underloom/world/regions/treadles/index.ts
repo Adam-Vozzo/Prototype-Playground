@@ -4,7 +4,7 @@ import type { Species } from '../../../game/types';
 import { hand, person } from '../../../story';
 import type { Lives, Room } from '../../types';
 import { iron, oak, tau, tube, turned, type P } from './bed';
-import { crankshaft, divingBell, ebb, flap, follower, furnish, leftPedal, marks, paddles, rightPedal, spots, streams, thud, weights, wick, windlass } from './things';
+import { beams, crankshaft, divingBell, ebb, flap, follower, furnish, glance, leftPedal, marks, paddles, rightPedal, spots, streams, thud, watch, weights, wick, windlass } from './things';
 import { CLIMB } from './street';
 
 /** Whoever the plan has living here, by the marks the shape left with their names. */
@@ -75,6 +75,8 @@ const lives: Lives = {
   async left(r) {
     furnish(r);
     leftPedal(r);
+    // Down the line of lanterns, to what is red at the end of it.
+    if (!r.flag('#left')) glance(r, 'tr-6', 2.2, 0.12);
     ebb(r);
     thud(r);
     streams(r);
@@ -83,6 +85,8 @@ const lives: Lives = {
   async right(r) {
     furnish(r);
     rightPedal(r);
+    // Up, to where the light comes from.
+    if (!r.flag('#right')) glance(r, 'tr-7', -0.24, -0.04);
     ebb(r);
     thud(r);
     await life(r);
@@ -102,11 +106,16 @@ const lives: Lives = {
   },
   async kelp(r) {
     furnish(r);
+    beams(r, 'day', { long: 32, wide: 4.4, color: 0xffe468, level: 0.75, lean: [0.1, -1, 0.06], up: 2.6 });
+    // From below up into the gate; from Mothwood down to the light in its shoulder.
+    glance(r, 'tr-12', Math.PI - 0.1, -0.24);
+    glance(r, 'mo-root', 1.03, 0.14);
     r.read('tr-roots', r.p(-6, 9, -8), { title: 'Roots', sort: 'MOSTLY', text: 'Mothwood is standing on the other end of these. Most of them are roots.' }, 2);
     await life(r);
   },
   async pikepool(r) {
     furnish(r, ['tr-patch-pike']);
+    r.read('tr-chalk', r.p(22.4, 21, 13.8), { title: 'Him', sort: 'CHALK, LIFE SIZE', text: 'From memory, by somebody who has had time to look. There is one drawn next to him in a hat, up to his gill. The middle rod was the good one.' }, 1.6);
     if ((bosses as string[]).includes('pike')) await boss(r, 'pike' as BossId, { item: 'tr-patch-pike' });
     else if (r.flag('#pike')) r.item('tr-patch-pike', r.mark('tr-patch-pike').at);
     await life(r);
@@ -114,6 +123,8 @@ const lives: Lives = {
   async foot(r) {
     furnish(r, ['tr-notion-cushion']);
     ebb(r, 34);
+    // In at the door one's head would be right in front of her chair: a little to the west, and the two stand side by side.
+    glance(r, 'tr-13', Math.PI + 0.42, 0.2);
     if (r.flag('#treadler')) r.item('tr-notion-cushion', r.mark('tr-notion-cushion').at);
     if ((bosses as string[]).includes('treadler')) await boss(r, 'treadler' as BossId, { voice: (body) => hand(r, 'treadler', body) });
     // The chapel is still full. A little of it comes in whenever that door is up.
@@ -129,6 +140,9 @@ const lives: Lives = {
     furnish(r);
     ebb(r);
     thud(r, () => (r.flag('#treadler') ? 0.3 : 0.6));
+    beams(r, 'day', { long: 17, wide: 5, color: 0x9cf0d4, level: 0.2, lean: [0.16, -1, 0.1], up: 3.6 });
+    // To Number 4, which has a light on.
+    glance(r, 'tr-15', 2.74, 0.06);
     r.read('tr-gardens', r.p(-11, 0.8, -6), { title: 'Everlastings', sort: 'DEAD, IN ROWS', text: 'They want a dry summer and got a lake. All along the road, both sides, every garden the same flower. It must have been a competition.' }, 2);
     r.read('tr-no4', r.p(8, 5, -11), { title: 'Number 4', sort: 'NO FRONT TO IT', text: 'Three shelves, and nothing on the lower two. Whoever lived here was reaching up, at the end, and held a jar over something for as long as it took.' }, 1.6);
     if (r.flag('#treadler')) await life(r);
@@ -137,7 +151,7 @@ const lives: Lives = {
     furnish(r);
     const { m } = r,
       at = r.mark('lift').at.clone().sub(r.p(0, 0, 0));
-    r.ride({
+    const ride = r.ride({
       id: 'treadwheel',
       at: [at.x, at.y + 0.3, at.z + 0.1],
       size: [6.8, 8.2],
@@ -157,6 +171,11 @@ const lives: Lives = {
         turned(m, 0, 5.3, 0, [[0, 0.5], [0.4, 0.3], [0.9, 0.12]], 8, { ...iron, cell: 99 });
       },
     });
+    watch(r, ride, Math.PI / 2 + 0.12, 0);
+    // Straight ahead, and up.
+    glance(r, 'tr-14', Math.PI / 2, -0.24);
+    r.read('tr-scarf', r.p(8, 3, 0), { title: 'A Scarf', sort: 'ELEVEN PICTURES', text: 'It goes up, and so do you. A foot, a house, a tram, a lamp, two people holding hands. Then water, and after that it is fish for a while.' }, 2.4);
+    r.read('tr-needles', r.p(7, 193.2, 3), { title: 'Two Needles', sort: 'STILL IN IT', text: 'The last picture isn’t done. There is a hat, and most of a face under it. She has had to guess the ears.' }, 2);
     // It gets fainter, and about half way there is one that doesn't come.
     thud(r, () => Math.max(0, 0.8 - (r.game.player.pos.y - r.box.min.y) / 110));
     r.read('tr-wheel', r.p(-1, 3, -1.4), { title: 'A Treadwheel', sort: 'YOU WALK, IT GOES UP', text: 'Built by people who had a lake to walk about on the bottom of and wanted, now and then, to see what was at the top of it.' }, 1.4);
@@ -164,6 +183,8 @@ const lives: Lives = {
   async underbeam(r) {
     furnish(r);
     ebb(r);
+    // West, up the beach, to what is red.
+    glance(r, 'tr-17', -1.2, -0.08);
     r.read('tr-roll', r.p(-2, 18, -8), { title: 'A Wall', sort: 'IT IS CLOTH', text: 'It curves away overhead and does not come back. This is only the outside of it. Everything that was ever woven is on the inside, in order, and heavy.' }, 5);
     await life(r);
   },

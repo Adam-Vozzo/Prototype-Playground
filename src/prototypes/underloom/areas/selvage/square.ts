@@ -13,7 +13,7 @@ export function square(k: Kit) {
   bellPull(k);
   k.lampPost(-4.9, 0.05, 6.4, 2.4, { power: 1.3 });
   k.lampPost(6.3, 0.05, -6.9, -0.7, { power: 1.25 });
-  k.lampPost(-1.2, 0.05, -10, 0.9, { power: 1.1 });
+  k.lampPost(-1.2, 0.05, -10, 0.9, { power: 1.45 });
   k.lampPost(10.2, 0.05, -21.8, -1.3, { power: 1.2 });
   // Hob's own, cut down to where he likes to read.
   k.lampPost(9.1, 0.05, -26, -Math.PI / 2 - 0.2, { h: 2.1, radius: 7, power: 1.7 });
@@ -104,7 +104,7 @@ function fountain(k: Kit) {
   for (const [r, h] of [[3.92, 0.3], [3.5, 0.62]]) m.box(Math.sin(3.8) * r, 0, -Math.cos(3.8) * r, 0.9, h, 0.9, { tex: 'slab', tint: tint.pale, foot: 0.3, cell: 9 }, 'b');
   // The loose end of the thread, still going up to wherever it came from.
   k.cord([1.0, 4.1, 0.9], [7.4, 8.6, -12.6], 0.6, 0.045, { tex: 'sv-wound', tint: 0x7fc0ac, uv: 0.6, cell: 9 }, true);
-  k.festoon([0.3, 7.2, 0.2], [7.2, 3.5, 3.9], 0.6, 7, 0.6);
+  k.festoon([0.3, 7.2, 0.2], [7.2, 3.5, 3.9], 0.6, 7, 0);
   k.festoon([-0.3, 7.2, 0.2], [-8.55, 5.4, 7.2], 0.7, 7, 0);
   k.festoon([-0.2, 7.2, -0.3], [-9.05, 5.95, -2.4], 0.7, 7, 0);
 }
@@ -147,7 +147,7 @@ function stoveHouse(k: Kit) {
       }
       k.sign(-2.35, 2.95, 'stove', 1.9);
       redSail(k, h);
-      k.wallLamp(2.35, 2.75, { radius: 9, power: 1.25 });
+      k.wallLamp(2.35, 2.75, { radius: 9, power: 1.45 });
       k.tufts([-5.5, 0, 0.12], [-4.9, 0, 0.12], 2, 0.5);
       m.box(4.2, 0, 0.55, 1.5, 0.42, 0.5, { ...oak, tint: tint.board, cell: 9 }, 'b');
       k.boots(3.9, 0.42, 0.55, 0.3);
@@ -270,10 +270,12 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
   const { m } = k,
     back = -d / 2 + 0.35;
   k.light(0.1, 1.0, 0.2, 0xff8a3c, 8, 2.4);
+  // Three small lamps under the ceiling, and one light between them.
+  k.light(-0.4, h - 1, 0.9, tint.lamp, 9, 1.05);
   m.clip(0, 0, -1.2, 1.7, 2, 1.7, 'stone');
-  k.lantern(-1.9, h - 0.2, 2.1, { drop: 0.55, radius: 7, power: 0.4 });
-  k.lantern(3.7, h - 0.25, 0.9, { drop: 0.75, radius: 7.5, power: 0.45 });
-  k.lantern(-3.7, h - 0.25, -0.4, { drop: 0.6, radius: 7, power: 0.4 });
+  k.lantern(-1.9, h - 0.2, 2.1, { drop: 0.55, power: 0.4, lone: false });
+  k.lantern(3.7, h - 0.25, 0.9, { drop: 0.75, power: 0.45, lone: false });
+  k.lantern(-3.7, h - 0.25, -0.4, { drop: 0.6, power: 0.4, lone: false });
   // Shelves to the ceiling behind her, and one that holds only bowls.
   for (const [x, y, a, b] of [
     [-3.7, 0, 2.6, 2.9],
@@ -381,8 +383,8 @@ function stall(k: Kit) {
           { tex: 'verdigris', tint: tint.copper, solid: false, cell: 9 }
         );
       }
-      k.lantern(-0.9, 2.55, 1.2, { drop: 0.1, radius: 7, power: 1.25, size: 0.85 });
-      k.lantern(1.2, 2.5, 1.3, { drop: 0.15, radius: 5.5, power: 0.8, size: 0.7 });
+      k.lantern(-0.9, 2.55, 1.2, { drop: 0.1, radius: 7, power: 1.75, size: 0.85 });
+      k.lantern(1.2, 2.5, 1.3, { drop: 0.15, power: 0.8, lone: false, size: 0.7 });
       k.crate(2.05, 0, 1.4, 0.85);
       k.sack(2.1, 0.68, 1.4, 0.4);
       k.barrel(-2.15, 0, 1.55, 1, 0.38);
@@ -425,7 +427,7 @@ function promenade(k: Kit) {
   // Number four went over the side in the spring. Its frame has been swept daily since.
   k.bench(19.8, 0, 5.5, 1.8, Math.PI / 2);
   k.bench(19.8, 0, -2.1, 1.8, Math.PI / 2);
-  k.lampPost(19.6, 0, 9.6, 0.9, { radius: 9 });
+  k.lampPost(19.6, 0, 9.6, 0.9, { radius: 9, power: 1.4 });
   k.lampPost(16.2, 0, -7.6, 1.2, { radius: 9 });
   k.tufts([half(8) - 0.7, 0, 9], [half(-8) - 0.7, 0, -9], 9, 0.45);
 }

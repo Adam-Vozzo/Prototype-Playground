@@ -12,16 +12,16 @@ through.js `rooms=selvage&knows=running+catch&events=arrived` (last session):
 - The town's idea: leaning, mended cottages on a ship, and a red line of flags strung from the gate to Oakum's kettle (`LINE` in `areas/selvage/streets.ts`). Red is only for that. Every wire ends on something; keep it so.
 - Things people handle there are 0.8 of what the calls say (`HAND` in `areas/selvage/kit.ts`). Houses and doors aren't.
 - Oakum's red sail has to stay higher than 3.2 m over the street, or the walker takes it for a step.
-- undercroft (27 Dec, shape made anew): every door to every other. Blue is the winch's line and nothing else, on both sides of the hatch. What is left to do there is in `docs/underloom/score/selvage.md`.
-- berth and cellar: all walk. mooring: se-mooring > ha-moor walks (32 s), ha-moor > se-mooring by jumping off the east side (`ways/selvage.js`, 10 s); the way down by the rings and nests is still not found by the walker.
+- undercroft (27 Dec, three rafts): every door to every other, and the rope from the hatch to the eye and into the net with the real hero. Blue is the winch's line and nothing else, on both sides of the hatch. What is left to do there is in `docs/underloom/score/selvage.md`.
+- berth and cellar (27 Dec, both made anew): all walk. The shuttle comes and carries one to the Fringe: `checks/selvage.js part=shuttle`, but start it with `--room thrums.heap`. From the town the berth is loaded before the story says the shuttle runs, and the check fails with "reading 'pos'", as it did before. mooring: se-mooring > ha-moor walks (32 s), ha-moor > se-mooring by jumping off the east side (`ways/selvage.js`, 10 s); the way down by the rings and nests is still not found by the walker.
 - Not run: `ladder` alone (the ladder climb in `ways/selvage.js` is untested this session), `running` alone, `checks/selvage.js`.
 - Habits (seen working, hits applied by script): knocking the west stave at the foot of the mooring drops a button from the top; knocking the port in the undercroft gets food; the berth queue comes out when you stand still. The blind on the town wall was already in; not re-tested.
 - Madder stands clear of the crate and talks (pictured and tried, with `#dyer`). The extra hat over Farthing is removed.
 - `room.mjs selvage` "wrong: no texture called sv-*" is false: the textures are made in `areas/selvage/paint.ts`, which the tool does not load.
-- `room.mjs` "look at": town takes about 1.75 s to make (aim 1.5), nearly all of it light; open ground gaps and see-through-ground notes in town, undercroft, berth, mooring, unexamined.
+- `room.mjs` "look at": town takes 1.1 to 1.6 s to make (it was 2.6). What cost was not the lamps but the rays each corner sends out, half a million of them; `game/feeler.ts` casts them now; open ground gaps and see-through-ground notes in town, undercroft, berth, mooring, unexamined.
 
 ## What I was in the middle of
-Next, in the order of `docs/underloom/score/selvage.md`: berth, cellar, mooring, then the dull place under the town's west jetties (-11, 0, 10); and repeat with `knows=running+ladder`.
+Next, in the order of `docs/underloom/score/selvage.md`: mooring, then the dull place under the town's west jetties (-11, 0, 10); and repeat with `knows=running+ladder`.
 
 ## How to work on it
     node tools/underloom/room.mjs selvage --brief
@@ -29,6 +29,8 @@ Next, in the order of `docs/underloom/score/selvage.md`: berth, cellar, mooring,
     node tools/underloom/shot.mjs --room selvage.town --script tools/underloom/checks/selvage.js --query "part=arrive,pump"
 
 ## Learnt the hard way
+- Lamps beside one another: one throws the light, the others get `lone: false` and only glow. Wire, brackets and cord take `drawn()` in `kit.ts`: their light is painted on.
+- The berth from afar (`world/vistas/stand.ts`) is still the old one; `far.mjs selvage.berth` makes it again.
 - Town room space = old area space; its world origin is 0, -14, -4.
 - `sway` moves a point by its v squared. A quad with `sway` and no uv of its own gets metres for v and flies about the whole room: this happened to every line of washing in the undercroft and at the mooring.
 - People load late and only when the story says (Madder needs `#dyer`): wait in real time for them in scripts.

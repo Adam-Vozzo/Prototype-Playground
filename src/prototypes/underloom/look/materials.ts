@@ -33,32 +33,55 @@ const veilPars = /* glsl */ `
     return gone > grid2(gl_FragCoord.xy * .5) * .25 + grid2(gl_FragCoord.xy) + .03;
   }`;
 
-/** Painted, vertex-lit scenery. `map` alpha is a hard cutout. `thin`: the geometry says, corner by corner, what may give way to the camera. */
-export function worldMaterial(map: T.Texture | null, opts: { glow?: boolean; double?: boolean; sway?: boolean; thin?: boolean } = {}) {
+/**
+ * A white square, for whatever has no painting of its own. A material with no texture at all would be a program of its
+ * own, and every program is built one after another before anything can be shown (world/warm.ts).
+ */
+const white = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+white.needsUpdate = true;
+
+/**
+ * Painted, vertex-lit scenery. `map` alpha is a hard cutout where the wall is `double`. `thin`: the geometry says,
+ * corner by corner, what may give way to the camera.
+ *
+ * Two programs do for every wall. The plain one (painted or not, one-sided, still) never throws a pixel away, so the
+ * card can skip what is hidden behind it. The other (CUT) does whatever its switches say.
+ */
+export function worldMaterial(map: T.Texture | null, opts: { double?: boolean; sway?: boolean; thin?: boolean } = {}) {
+  const { double = false, sway = false, thin = false } = opts,
+    cut = double || sway || thin,
+    on = (k: unknown) => ({ value: k ? 1 : 0 });
   return new T.ShaderMaterial({
-    uniforms: { ...air, map: { value: map } },
-    defines: { ...(map && { MAP: 1 }), ...(opts.glow && { GLOW: 1 }), ...(opts.sway && { SWAY: 1 }), ...(opts.double && { HOLES: 1 }), ...(opts.thin && { THIN: 1 }) },
-    side: opts.double ? T.DoubleSide : T.FrontSide,
+    uniforms: {
+      ...air,
+      map: { value: map ?? white },
+      uWorn: on(map && !double),
+      ...(cut && { uHoles: on(map && double), uSway: on(sway), uThin: on(thin), uOneSide: on(!double) }),
+    },
+    defines: cut ? { CUT: 1 } : {},
+    side: cut ? T.DoubleSide : T.FrontSide,
     vertexColors: true,
     vertexShader: /* glsl */ `
       varying vec3 vCol; varying vec2 vUv; varying vec3 vWorld; varying vec3 vN;
       uniform float uTime;
-      #ifdef THIN
+      #ifdef CUT
+        // Only a thin wall's geometry has the attribute; for the rest it is never looked at.
         attribute float thin; varying float vThin;
+        uniform float uThin, uSway;
       #endif
       void main(){
         vCol = color; vUv = uv;
-        #ifdef THIN
-          vThin = thin;
-        #endif
         vN = mat3(modelMatrix) * normal;
         vec4 w = modelMatrix * vec4(position, 1.);
-        #ifdef SWAY
-          // Roots stay put. A slow lean for the wind, a quick shiver for the leaf.
-          float k = uv.y * uv.y, a = uTime * 1.1 + w.x * .5 + w.z * .33;
-          float gust = .5 + .5 * sin(uTime * .37 + w.x * .06 - w.z * .05);
-          w.x += (sin(a) * .07 * gust + sin(uTime * 5.3 + w.z * 3.1) * .012) * k;
-          w.z += (cos(a * .83 + 1.) * .055 * gust) * k;
+        #ifdef CUT
+          vThin = uThin > .5 ? thin : 0.;
+          if(uSway > .5){
+            // Roots stay put. A slow lean for the wind, a quick shiver for the leaf.
+            float k = uv.y * uv.y, a = uTime * 1.1 + w.x * .5 + w.z * .33;
+            float gust = .5 + .5 * sin(uTime * .37 + w.x * .06 - w.z * .05);
+            w.x += (sin(a) * .07 * gust + sin(uTime * 5.3 + w.z * 3.1) * .012) * k;
+            w.z += (cos(a * .83 + 1.) * .055 * gust) * k;
+          }
         #endif
         vWorld = w.xyz;
         gl_Position = projectionMatrix * viewMatrix * w;
@@ -68,32 +91,31 @@ export function worldMaterial(map: T.Texture | null, opts: { glow?: boolean; dou
       uniform sampler2D map;
       uniform vec4 uLive[${LIVE}];
       uniform vec3 uLiveTone[${LIVE}], uBleach;
+      uniform float uWorn;
       ${fogPars}
-      #ifdef MAP
-        ${cutPars}
-      #endif
-      #ifdef THIN
+      #ifdef CUT
         varying float vThin;
+        uniform float uHoles, uOneSide;
+        ${cutPars}
         ${veilPars}
       #endif
       void main(){
-        #ifdef THIN
+        #ifdef CUT
+          if(uOneSide > .5 && !gl_FrontFacing) discard;
           if(unveiled(vThin)) discard;
         #endif
-        vec3 lit = vCol, own = vec3(1.);
-        #ifdef MAP
-          vec4 t = texture2D(map, vUv);
-          #ifdef HOLES
-            if(holes(t.a) < .5) discard;
-          #endif
-          own = t.rgb;
-          #ifndef HOLES
-            // Weather in patches bigger than any sheet of texture, so a tall wall never shows its repeat.
-            vec2 where = vec2(vWorld.x + vWorld.z * .8, vWorld.y * .8 + vWorld.x * .3 - vWorld.z * .4);
-            float worn = airNoise(where * .13) * .6 + airNoise(where * .41 + 7.) * .4;
-            own *= .84 + .32 * worn;
-          #endif
+        vec3 lit = vCol;
+        vec4 t = texture2D(map, vUv);
+        #ifdef CUT
+          if(uHoles > .5 && holes(t.a) < .5) discard;
         #endif
+        vec3 own = t.rgb;
+        if(uWorn > .5){
+          // Weather in patches bigger than any sheet of texture, so a tall wall never shows its repeat.
+          vec2 where = vec2(vWorld.x + vWorld.z * .8, vWorld.y * .8 + vWorld.x * .3 - vWorld.z * .4);
+          float worn = airNoise(where * .13) * .6 + airNoise(where * .41 + 7.) * .4;
+          own *= .84 + .32 * worn;
+        }
         // Eleven generations of the same afternoon: what the sun reaches has faded, and only the shade has kept its colour.
         float sun = smoothstep(uBleach.x, uBleach.y, dot(lit, vec3(.3, .59, .11))) * uBleach.z;
         own = mix(own, vec3(dot(own, vec3(.3, .59, .11))) * vec3(1.06, 1.03, .96) + .035, sun);
@@ -147,29 +169,25 @@ export class Skin {
 
   material(map: T.Texture | null, opts: { double?: boolean; glow?: number } = {}) {
     const m = new T.ShaderMaterial({
-      uniforms: { ...air, ...this.uniforms, map: { value: map }, uGlow: { value: opts.glow ?? 0 } },
-      defines: map ? { MAP: 1 } : {},
-      side: opts.double === false ? T.FrontSide : T.DoubleSide,
-      vertexColors: true,
+      uniforms: { ...air, ...this.uniforms, map: { value: map ?? white }, uGlow: { value: opts.glow ?? 0 }, uOneSide: { value: opts.double === false ? 1 : 0 } },
+      // One program whatever the part is (world/warm.ts): a one-sided one throws its backs away itself.
+      side: T.DoubleSide,
       vertexShader: skinVertex,
       fragmentShader: /* glsl */ `
         varying vec3 vCol; varying vec2 vUv; varying vec3 vN; varying vec3 vOwn;
         uniform sampler2D map;
         uniform vec3 uAmbient, uKey, uKeyDir, uTint;
         uniform vec4 uMark;
-        uniform float uFlash, uWet, uHeat, uCharge, uSnare, uGlow, uFade, uLift, uThin, uRim;
+        uniform float uFlash, uWet, uHeat, uCharge, uSnare, uGlow, uFade, uLift, uThin, uRim, uOneSide;
         ${fogPars}
         ${veilPars}
-        #ifdef MAP
-          ${cutPars}
-        #endif
+        ${cutPars}
         void main(){
+          if(uOneSide > .5 && !gl_FrontFacing) discard;
           vec3 c = vCol * uTint;
-          #ifdef MAP
-            vec4 t = texture2D(map, vUv);
-            if(holes(t.a) < .5) discard;
-            c *= t.rgb;
-          #endif
+          vec4 t = texture2D(map, vUv);
+          if(holes(t.a) < .5) discard;
+          c *= t.rgb;
           if(unveiled(uThin)) discard;
           if(uFade < 1. && fract(dot(floor(gl_FragCoord.xy), vec2(.5, .25))) > uFade) discard;
           vec3 n = vN / max(length(vN), .001); // a model without normals still draws
@@ -286,6 +304,8 @@ export class Skin {
 /** Shared with the Lens's see-through pass (look/post.ts), which must put every vertex in exactly the same place. */
 export const skinVertex = /* glsl */ `
   #include <skinning_pars_vertex>
+  // Declared here, three numbers to a corner, so that loaded models (four) and parts built in code (three) share a program.
+  attribute vec3 color;
   varying vec3 vCol; varying vec2 vUv; varying vec3 vWorld; varying vec3 vN; varying vec3 vOwn;
   void main(){
     // Skinned when the mesh is (a whole character fused into one draw call); nothing otherwise.
@@ -295,13 +315,7 @@ export const skinVertex = /* glsl */ `
     #include <skinbase_vertex>
     #include <skinnormal_vertex>
     #include <skinning_vertex>
-    vCol = vec3(1.);
-    #ifdef USE_COLOR
-      vCol = color.rgb;
-    #endif
-    #ifdef USE_COLOR_ALPHA
-      vCol = color.rgb;
-    #endif
+    vCol = color;
     vUv = uv;
     vec4 w = modelMatrix * vec4(transformed, 1.);
     vWorld = w.xyz;

@@ -21,13 +21,13 @@ const roll: RegionPlan = {
       life: { rubbing: 3 },
     },
     galleries: {
-      name: 'Bristletail Galleries', role: 'way', mins: 5, secs: 18,
+      name: 'Bristletail Galleries', role: 'way', mins: 5, secs: 18, palette: 'rollEaten',
       idea: 'Something silver has been eating history in neat round bites for a very long time, and has opinions about which parts.',
       items: [{ id: 'ro-lint-1', kind: 'lint', what: 150 }],
       life: { bristletail: 5 },
     },
     rubbings: {
-      name: 'The Long Dance', role: 'fight', mins: 5, secs: 16,
+      name: 'The Long Dance', role: 'fight', mins: 5, secs: 16, palette: 'rollDance',
       idea: 'A ballroom, flat. When you turn round they have all moved up one place, and there is a gap in the set, and it is your height.',
       items: [{ id: 'ro-notion-partner', kind: 'notion', what: 'partner' }],
       life: { rubbing: 6 },
@@ -52,7 +52,7 @@ const roll: RegionPlan = {
       items: [{ id: 'ro-page-office', kind: 'page', what: 'office' }],
     },
     presser: {
-      name: 'The Pressing Room', role: 'test', mins: 5, secs: 16, palette: 'roll.out',
+      name: 'The Pressing Room', role: 'test', mins: 5, secs: 16, palette: 'rollPress',
       idea: 'Rollers, steam, and a very narrow gap, moving. Everything you have learned about being thin.',
       items: [{ id: 'ro-patch-press', kind: 'patch' }],
       life: { bristletail: 2 },

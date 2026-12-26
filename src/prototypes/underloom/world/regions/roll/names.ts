@@ -1,6 +1,6 @@
 /** The Selvedge List: ten cloths lie one on another, cut down through like a quarry, and one goes up round it on their edges. */
 import type { Shape } from '../../types';
-import { c, deco, k, mix, oak, put, spline, tube, type Coat, type Mason, type P } from './wound';
+import { c, chance, deco, k, mix, oak, put, spline, tau, tube, type Coat, type Mason, type P } from './wound';
 
 const PI = Math.PI,
   /** One cloth is this thick. */
@@ -155,6 +155,31 @@ export const names: Shape = (m, r) => {
       };
     for (let i = 1; i < rest.length; i++) m.quad(side(i - 1, 0.29), side(i, 0.29), side(i, -0.29), side(i - 1, -0.29), { ...tape, solid: false });
   }
+
+  // What the lists are lists of. The ends of nine cloths, cut off and tied, each with its name on a tag; and where the tenth was, a ring in the dust, and a tag with nothing on it.
+  const cut = chance(m, 9, 9, 1, 3),
+    ends = [0xc8685c, 0x6c8cc4, 0xd8b060, 0x7ca070, 0xb87ca8, 0xe0d4c0, 0x5c78a0, 0xc88c54, 0x98a8c8];
+  for (let i = 0; i < 10; i++) {
+    const a = 0.5 + (i / 10) * tau,
+      [x, z] = [-7.6 + Math.cos(a) * 3.5, 0.1 + Math.sin(a) * 2.7],
+      s = 0.86 + cut() * 0.4,
+      tag = (y: number, lie: boolean) => m.at(x, 0, z, Math.atan2(-Math.cos(a), -Math.sin(a)) + (cut() - 0.5) * 0.7, () => m.quad(...((lie ? [[-0.2, y, 0.3], [0.2, y, 0.3], [0.2, y, -0.3], [-0.2, y, -0.3]] : [[-0.17, y - 0.5, 0.4], [0.17, y - 0.5, 0.4], [0.13, y, 0.3], [-0.13, y, 0.3]]) as [P, P, P, P]), { ...tape, glow: 0.3 }));
+    if (i === 9) {
+      for (let e = 0; e < 16; e++) m.quad(...([[0.62, e], [0.7, e], [0.7, e + 1], [0.62, e + 1]].map(([q, f]): P => [x + Math.cos((f / 16) * tau) * q, 0.02, z - Math.sin((f / 16) * tau) * q]) as [P, P, P, P]), deco({ tex: 'plain', tint: 0xc4cce8 }));
+      tag(0.03, true);
+      continue;
+    }
+    const coat: Coat = { tex: 'twist', tint: ends[i], solid: 'cloth', cell: 2 };
+    m.lathe(x, 0, z, [[0, 0.5 * s], [0.5 * s, 0.24 * s], [0.62 * s, 0.24 * s], [0.95 * s, 0.4 * s], [1.3 * s, 0.56 * s], [1.36 * s, 0.4 * s], [1.3 * s, 0]], 9, coat);
+    m.lathe(x, 0.48 * s, z, [[0, 0.26 * s], [0.08, 0.3 * s], [0.16 * s, 0.26 * s]], 9, tape, false);
+    for (let e = 0; e < 7; e++) {
+      const b = cut() * tau,
+        q = (0.5 + cut() * 0.14) * s;
+      m.bar([x + Math.cos(b) * q * 0.8, 1.26 * s, z + Math.sin(b) * q * 0.8], [x + Math.cos(b) * q * 1.5, (0.7 + cut() * 0.4) * s, z + Math.sin(b) * q * 1.5], 0.03, deco({ ...coat, solid: false }), 3);
+    }
+    tag(0.62 * s, false);
+  }
+  m.lamp(-7.6, 3, 0.1, 0xb8c4f4, 8, 1.5);
 
   // Where the lists hang, one to a ledge, each with a light of its own; and the last.
   const lists: [number, number, number][] = [[-1.6, -10.95, 0], [-7, -10.95, 0], [-12.4, -10.95, 0], [-18.9, -9.2, 0.86], [-20.95, -2.4, PI / 2], [-18.9, 9.2, 2.28], [-12.8, 10.95, PI], [-4, 10.95, PI], [5.2, 10.95, PI]];

@@ -8,23 +8,26 @@ Plan `src/prototypes/underloom/world/plan/treadles.ts`; code `world/regions/trea
 All rooms furnished; `room.mjs treadles` has nothing wrong. Walked with the real hero on 25 Dec (check parts, the part name in brackets):
 - goes: in by the hole in the Weights and home by the stairs (`hole`, 12 s); bell, first sump, crank hall, eel race and back (`stairs`, 88 s); eel race to pike pool (first leg of `kelp`).
 - goes, 26 Dec: `ladder`, `catch`, `over` (only the dash: over the broken rail, roof, window, Windlass, Lamp Room, Diving Bell and home, 72 s) and `overlow` (the same after `#treadler`, 79 s).
-- goes, 26 Dec: `stairs`, `dry`, `low`, and every door to every other in the Windlass, Lamp Room, Diving Bell and First Sump, water high and low. Start `dry` from another region (`--room thrums.stair`): from the gallery the harness waits for ever for its neighbour.
+- goes, 26 Dec: `stairs`, `dry`, `low`, and every door to every other in the Windlass, Lamp Room, Diving Bell and First Sump, water high and low. `dry` used to wait for ever when it was started from the gallery: a hero put down in a room that had gone out of date stopped it from being made again. That was the game's (world/stream.ts), not the harness's, and is mended.
 - goes, 26 and 27 Dec, for the first time: `left` and `right` (both events with the real hero), `sluice`, `rightway`, `chapel`, `back`, `home`, `hall`, `ladder`, `catch`, `over`, `kelp`. `roll` goes as far as Under the Beam: `ro-treadles` wants `unpick`, which that part doesn't give it. And every door to every other in Crank Hall, both Treadles, the Chapel and the Foot, water high and low (`through.js`, `knows=running%2Bplumb`: without the soles one only floats).
 - A way called `>door` must not end in `d.walk('door')`: it finds itself again, for ever, and the page dies without a word when its memory is full.
 - Put down at the bottom of the full Windlass, one floats and rides it down at 1.9 m/s (it was 5). Nobody is hurt. From the Lamp Room and the bell it is dry before one is in.
 - After `#treadler` nobody could get from the Right Treadle's water up to tr-17, 5.4 m above it. There are three stones in the corner now.
 - The vent's steps in the Right Treadle had a two-metre gap in them; they touch now.
 - goes: `bell` (ride down in the bell with a ladder, then to the crank hall, 37 s); the check now walks into the bell by named points.
-- `kelp` past the pike: was "tr-12 is held". boss-a has since made Old Pike leave doors shut to nobody (bosses/pike.ts, fight.ts); not re-walked. The walker cuts across and will wake him; a listed way round the edge would be better.
+- goes, 27 Dec, after the last rooms were remade: `kelp`, `root`, `home`, `low`, `back`, `left`, `right`; every door to every other in Pike Pool, Kelp, Crank Hall, both Treadles, Low Road, Under the Beam (with `unpick`) and the Foot.
+- The Climb: down goes, and up by the real door (`home`). `through.js` can't go up in it: it puts the hero down at the bottom while the lift stands at the second ledge, and the driver doesn't call it.
+- Right Treadle after `#treadler`: near the hinge the lifted lid is so low over the water that a floating hat can catch between two slopes. Any other direction frees it. The written way goes along the floor instead.
 - Windlass: by reading, nobody can be stranded (every water stop is 1 m under a landing with its own wheel; entering from below snaps the water down). Not played at every level, or after dying.
 - Moved: the cushion's mark in street.ts `foot` was inside the Treadler's skirt (unreachable); now at -8, 0.3, -12. boss-a measured tr-14 reachable after `#treadler`.
 - Not walked by a person: any of it below the First Sump.
 
 ## Remaking the rooms
-Order and a verdict for each room: ../score/treadles.md. Done: Dry Gallery (`gallery.ts`), Windlass (`well.ts`), Lamp Room and Diving Bell (`shore.ts`, and the bell itself in `things.ts`), First Sump (`sump.ts`). Then Crank Hall, both Treadles, Chapel, the Foot (`deep.ts`, `street.ts`, moving parts in `things.ts`). Next: Low Road, Under the Beam, the Climb.
+Order and a verdict for each room: ../score/treadles.md. Done: Dry Gallery (`gallery.ts`), Windlass (`well.ts`), Lamp Room and Diving Bell (`shore.ts`, and the bell itself in `things.ts`), First Sump (`sump.ts`). Then Crank Hall, both Treadles, Chapel, the Foot (`deep.ts`, `street.ts`, moving parts in `things.ts`). Then Low Road and the Climb (`street.ts`), Under the Beam, Tangle Kelp and the Pike Pool's two ends (`pools.ts`). Left as they were: Eel Race, the middle of the Pike Pool.
 
 - Under water the picture takes two thirds of its colour from the water's own (`look/post.ts`), so a room's depth of light is mostly the colour given to `flood` or `pool`: GREEN in well.ts, INK in things.ts, NIGHT in sump.ts, the rest in HUE in bed.ts. The darker that is, the more the lamps count.
 
+- In `things.ts`: `glance` turns the view of whoever really comes in at a door (a hero put down by a script doesn't get it: go through the door), `watch` does the same on a lift, `beams` hangs a shaft of light at every mark of a name. A mark near a ceiling makes `room.mjs` say that one can see out: put it a few metres down and use `up`.
 - What a room keeps when the water is gone: `sheen` in bed.ts lays a skin of water on a floor; `sole` and `wool` are in town.ts.
 - A scripted hero with the lead off goes up to the surface and can't be sent to a depth: `adrift` and `heavy` in ways/treadles.js.
 - The way over the roof is meant (pseudoregalia.md). The plan says `ladder|catch|running` for tr-1 since 26 December: a scripted hero up to 0.7 m off at every jump got in 20 times of 20, up to 1.5 m off 14 of 20.

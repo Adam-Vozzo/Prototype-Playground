@@ -3,12 +3,12 @@
  * narrower, until it is a thread; one walks down on it. What it was begun with hangs at the end.
  */
 import type { Shape } from '../../types';
-import { axis, c, chance, deco, iron, k, mix, oak, put, shade, spline, tau, tube, type Coat, type P } from './wound';
+import { axis, c, chance, deco, facing, iron, k, mix, oak, put, shade, spline, tau, tube, type Coat, type P } from './wound';
 
 const PI = Math.PI,
   /** The loose end, from the door down to the first cloth, and how wide it still is. */
   way: [P, number][] = [
-    [[-15.5, 16, 2.3], 5], [[-12.5, 15.8, 3.1], 4.4], [[-10.2, 14, 9.4], 4.1], [[-2, 11, 13], 3.9], [[5.6, 8.4, 11.2], 3.6], [[9.6, 5.8, 4], 3.3], [[8.8, 3.3, -4.6], 3], [[3, 1.2, -10.4], 2.6],
+    [[-15.5, 16, 2.3], 4.6], [[-13.4, 15.75, 3.6], 4], [[-11.4, 13.9, 9.6], 3.9], [[-2.6, 11, 13], 3.9], [[5.6, 8.4, 11.2], 3.6], [[9.6, 5.8, 4], 3.3], [[8.8, 3.3, -4.6], 3], [[3, 1.2, -10.4], 2.6],
     [[-4, 0.1, -10.6], 2.1], [[-8.4, 0.05, -5.6], 1.6], [[-5.6, 0.05, 0.4], 1.1], [[-0.9, 0.05, 0.6], 0.7], [[0.9, 0.05, -2], 0.35], [[0.2, 0.05, -3.9], 0.1],
   ],
   /** Over the first cloth there is a way out for its thread, and at that hour the light comes straight down it. */
@@ -22,27 +22,38 @@ export const core: Shape = (m, r) => {
   r.floor({ ...oak, tint: 0xb89c88, cell: 4 });
   r.walls(dark, { reveal: k.edge });
   r.ceiling({ ...dark, cell: 8 });
-  // The two ends of the drum: turn round turn, about the same middle as the wheel. Every fourth stands out.
-  const doors = Object.values(r.doors);
+  // The two ends of the drum. In the middle, about the same axis as the wheel, the end of what it is all wound on: oak, in rings, some years wider than others, with
+  // cracks, and an iron tyre round it. Round that the cloth, turn on turn.
+  const doors = Object.values(r.doors),
+    TYRE = 19.4,
+    years = [9.9, 10.7, 11.1, 12.3, 12.8, 13.3, 14.7, 15.1, 16.4, 17, 17.4, 18.7, TYRE],
+    rings = [...years.slice(1).map((q, i) => ({ q0: years[i], q1: q, out: 0.3 + (i % 2) * 0.05, coat: { tex: 'plain', cell: 5, tint: i % 2 ? 0x8c6844 : 0x4c3428, glow: i % 2 ? 0.05 : 0.02 } as Coat, lit: 0 })), { q0: TYRE, q1: TYRE + 1.1, out: 0.62, coat: { tex: 'plain', tint: 0x6c645e, cell: 3, glow: 0.04 } as Coat, lit: 0xe0c49c }];
+  for (let b = 0, q = TYRE + 1.1; q < 39.4; b++, q += 1.35) rings.push({ q0: q, q1: q + 1.35, out: b % 4 === 2 ? 0.34 : 0.04 + (b % 2) * 0.03, coat: turn(b), lit: b % 4 === 2 ? 0xb89878 : 0 });
   for (const side of [-1, 1]) {
     const x = (o: number) => side * (lim - o),
-      way2 = (f: P[]) => (side < 0 ? [...f].reverse() : f) as [P, P, P, P];
-    for (let b = 0; b < 21; b++) {
-      const [q0, q1] = [11 + b * 1.35, 11 + (b + 1) * 1.35],
-        out = b % 4 === 2 ? 0.34 : 0.04 + (b % 2) * 0.03,
-        n = Math.round(q1 * 1.4);
+      way2 = (f: P[]) => (side < 0 ? [...f].reverse() : f) as [P, P, P, P],
+      p = (a: number, q: number): [number, number] => [Math.max(0, Math.min(27.4, cy + Math.sin(a) * q)), Math.max(-lim + 0.03, Math.min(lim - 0.03, cz + Math.cos(a) * q))];
+    for (const { q0, q1, out, coat, lit } of rings) {
+      const n = Math.round(q1 * (q0 < TYRE + 0.1 ? 2.1 : 1.4));
       for (let i = 0; i < n; i++) {
-        const p = (a: number, q: number): [number, number] => [Math.max(0, Math.min(27.4, cy + Math.sin(a) * q)), Math.max(-lim + 0.03, Math.min(lim - 0.03, cz + Math.cos(a) * q))],
-          [a0, a1] = [(i / n) * tau, ((i + 1) / n) * tau],
+        const [a0, a1] = [(i / n) * tau, ((i + 1) / n) * tau],
           f = [p(a0, q0), p(a1, q0), p(a1, q1), p(a0, q1)],
           [ly, hy, lz, hz] = [Math.min(...f.map((v) => v[0])), Math.max(...f.map((v) => v[0])), Math.min(...f.map((v) => v[1])), Math.max(...f.map((v) => v[1]))];
         // Not the ones that would only be squeezed into a corner.
-        if (hy - ly < 0.05 || hz - lz < 0.05 || cy + Math.sin((a0 + a1) / 2) * q0 > 27.4 || Math.abs(cz + Math.cos((a0 + a1) / 2) * q0) > lim) continue;
+        if (hy - ly < 0.05 || hz - lz < 0.05 || cy + Math.sin((a0 + a1) / 2) * q0 > 27.4 || cy + Math.sin((a0 + a1) / 2) * q1 < 0.1 || Math.abs(cz + Math.cos((a0 + a1) / 2) * (q0 < TYRE ? (q0 + q1) / 2 : q0)) > lim) continue;
         if (doors.some((d) => Math.sign(d.at[0]) === side && hz > d.at[2] - d.wide / 2 - 0.1 && lz < d.at[2] + d.wide / 2 + 0.1 && hy > d.at[1] - 0.1 && ly < d.at[1] + d.high + 0.1)) continue;
-        m.quad(...way2(f.map(([y, z]): P => [x(out), y, z])), { ...turn(b), solid: false });
+        facing(m, f.map(([y, z]): P => [x(out), y, z]) as [P, P, P, P], [0, 14, 0], { ...coat, solid: false });
         // The edge of one that stands out, from above; paler, as edges are that have been handled.
-        if (out > 0.3 && hy < 27) m.quad(...way2([[x(0), ...f[3]], [x(out), ...f[3]], [x(out), ...f[2]], [x(0), ...f[2]]]), { ...turn(b), solid: false, tint: 0xb89878 });
+        if (lit && hy < 27) m.quad(...way2([[x(0), ...f[3]], [x(out), ...f[3]], [x(out), ...f[2]], [x(0), ...f[2]]]), { ...coat, solid: false, tint: lit });
+        if (q0 !== TYRE || i % 4) continue;
+        const [sy, sz] = [(ly + hy) / 2, (lz + hz) / 2];
+        m.at(x(0.62), sy, sz, (-side * PI) / 2, () => m.poly(Array.from({ length: 7 }, (_, e): P => [Math.cos((e / 7) * tau) * 0.24, Math.sin((e / 7) * tau) * 0.24, 0.05]), deco({ tex: 'plain', tint: 0xf4dcb4, glow: 0.12 })));
       }
+    }
+    for (const [a, from, w] of [[1.2, 11, 0.2], [1.72, 12.4, 0.3], [2.1, 11, 0.16], [0.86, 13, 0.18]] as const) {
+      const [tip, l, e] = [p(a, TYRE - 0.3), p(a + w / from, from), p(a - w / from, from)];
+      if (tip[0] <= 0.2 || Math.abs(tip[1]) > lim - 0.1) continue;
+      facing(m, [e, l, tip, tip].map(([y, z]): P => [x(0.37), y, z]) as [P, P, P, P], [0, 14, 0], deco({ tex: 'plain', tint: 0x20120e }));
     }
   }
   // The turn one is inside of: up the north side, over, and down the south.
@@ -141,7 +152,7 @@ export const core: Shape = (m, r) => {
   tube(m, spline([way[12][0], way[13][0], [0.2, 0.04, -4.5], [0.1, 0.5, -4.1]], 9), 0.03, deco({ tex: 'plain', tint: 0xfff0d0, glow: 0.4 }), { n: 4 });
 
   // The light on the floor there.
-  m.poly(Array.from({ length: 18 }, (_, i): P => [HOLE.x + Math.cos((i / 18) * tau) * 2.9, 0.018, HOLE.z - Math.sin((i / 18) * tau) * 2.9]), deco({ ...k.cloth, tint: 0xfff8e4, glow: 0.8 }));
+  m.poly(Array.from({ length: 18 }, (_, i): P => [HOLE.x + Math.cos((i / 18) * tau) * 2.9, 0.018, HOLE.z - Math.sin((i / 18) * tau) * 2.9]), deco({ ...oak, tint: 0xffdcb0, glow: 0.3, cell: 4 }));
   // The end of the beam under one's feet: an iron hoop let into the boards.
   const hoop = (e: number, q: number): P => [Math.cos((e / 40) * tau) * q, 0.016, -2 - Math.sin((e / 40) * tau) * q];
   for (let i = 0; i < 40; i++) m.quad(hoop(i, 11.4), hoop(i, 12.1), hoop(i + 1, 12.1), hoop(i + 1, 11.4), deco({ ...iron, tint: 0xb4a494, uv: 2 }));
@@ -155,7 +166,9 @@ export const core: Shape = (m, r) => {
       on = (b: number, s: number, y: number): P => [-9 + Math.cos(b) * s, y, 6 + Math.sin(b) * s * 0.8];
     tube(m, spline([on(a, 1.2, 0.03), on(a, l, 0.04), on(a + 0.7, l * 1.3, 0.03)], 6), 0.03, deco({ tex: 'plain', tint: [0x9c4038, 0x3c4c66, 0x6c7446][i % 3] }), { n: 3, caps: false });
   }
-  r.mark('spawn.ro-8', -12.4, 15.9, 2.6, PI / 2 + 0.12);
+  // At the very edge, looking the way the cloth goes: down, and at the end of it a white square.
+  r.mark('spawn.ro-8', -12.7, 15.85, 2.3, 2.02);
+  r.mark('ledge', -12.7, 15.85, 2.3);
   r.mark('spawn.ro-10', -12.2, 0.02, -10.6, 1.15);
   r.mark('core', 0, 1.2, HOLE.z);
   r.mark('loom', 0, 27, HOLE.z);
@@ -165,6 +178,7 @@ export const core: Shape = (m, r) => {
   for (const [y, power, reach] of [[3.4, 2.5, 16], [11, 2.6, 21], [20, 2.4, 21]]) m.lamp(HOLE.x, y, HOLE.z, 0xfff0d4, reach, power);
   // On the wheel, and on the ends of the turns behind one.
   m.lamp(9.6, 11, 6, 0xffd8a8, 14, 2);
+  for (const s of [-1, 1]) m.lamp(s * 11, 6.5, 3.4, 0xffcc98, 14, 2.2);
   m.lamp(9, 4, -8, 0xf0c8a8, 13, 1.2);
   m.lamp(-11, 8, -5, 0xf0c8a8, 14, 1.4);
 };

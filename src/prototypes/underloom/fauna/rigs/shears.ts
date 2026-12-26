@@ -52,6 +52,28 @@ const necks = {
 type Neck = keyof typeof necks;
 const FORE = new T.Vector3(0, 0, 1);
 
+export function shadowMaterial(map: T.Texture) {
+  return new T.ShaderMaterial({
+    uniforms: { ...air, map: { value: map }, k: { value: 0 }, fold: { value: 1 } },
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -6,
+    vertexShader: /* glsl */ `
+      varying vec2 vU; varying float vFar; uniform float fold;
+      void main(){ vU = uv; vec3 p = position; p.x *= fold; vec4 w = modelMatrix * vec4(p, 1.); vFar = distance(w.xyz, cameraPosition); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */ `
+      varying vec2 vU; varying float vFar; uniform sampler2D map; uniform float k; uniform vec3 uFog; uniform vec2 uFogRange;
+      void main(){
+        float a = texture2D(map, vU).a * k * (1. - smoothstep(uFogRange.x, uFogRange.y, vFar));
+        if(a < .01) discard;
+        gl_FragColor = vec4(uFog * .008, a);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
 /**
  * Its shadow, which gets there first. Not an oval: wings, neck and beak, laid on whatever is under it from any height.
  * Pale and wide when it is high up, small and hard when it is nearly on you.
@@ -67,25 +89,7 @@ class Shade {
     plane ??= new T.PlaneGeometry(4.6, 4.6).rotateX(-Math.PI / 2);
     this.mesh = new T.Mesh(
       plane,
-      new T.ShaderMaterial({
-        uniforms: { ...air, map: { value: outline }, k: { value: 0 }, fold: { value: 1 } },
-        transparent: true,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -3,
-        polygonOffsetUnits: -6,
-        vertexShader: /* glsl */ `
-          varying vec2 vU; varying float vFar; uniform float fold;
-          void main(){ vU = uv; vec3 p = position; p.x *= fold; vec4 w = modelMatrix * vec4(p, 1.); vFar = distance(w.xyz, cameraPosition); gl_Position = projectionMatrix * viewMatrix * w; }`,
-        fragmentShader: /* glsl */ `
-          varying vec2 vU; varying float vFar; uniform sampler2D map; uniform float k; uniform vec3 uFog; uniform vec2 uFogRange;
-          void main(){
-            float a = texture2D(map, vU).a * k * (1. - smoothstep(uFogRange.x, uFogRange.y, vFar));
-            if(a < .01) discard;
-            gl_FragColor = vec4(uFog * .008, a);
-            #include <colorspace_fragment>
-          }`,
-      }),
+      shadowMaterial(outline),
     );
     this.mesh.renderOrder = 1;
     this.mesh.name = 'shade';
