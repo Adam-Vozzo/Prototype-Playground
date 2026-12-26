@@ -227,6 +227,8 @@ const walk: Shape = (m, r) => {
   });
   duct(m, [[-2, 10.6, -14], [-2, 16, -14], [-4, 17, -14], [-17.4, 17, -14]], 1);
   lineShaft(m, [-1.8, 20, -38], [-1.8, 20, -29.4], { every: 8.6, roof: 23.6, to: [null, [-1.8, 11.5, -28]] });
+  // What it hangs from: out of the mill's end wall and under the trusses.
+  m.box(-1.8, 23.52, -34.2, 0.3, 0.44, 11.4, { ...iron, tint: 0x5a5660 });
   // The shed's walls, and as much of its roof as leans on the mill. South there is hardly a wall at all: that is where it comes in.
   const roof = 24,
     standing = (_: number, z: number) => z < -28;
