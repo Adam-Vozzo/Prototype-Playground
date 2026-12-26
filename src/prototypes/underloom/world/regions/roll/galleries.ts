@@ -118,7 +118,7 @@ export const galleries: Shape = (m, r) => {
     }
   };
   /** A riser from a to b, `h` high, as what it is: the ends of layers, each gnawed back further than the one under it. */
-  const strata = (a: P, b: P, out: [number, number], h: number, i0: number, far = 0.46) => {
+  const strata = (a: P, b: P, out: [number, number], h: number, i0: number, far = 0.46, under = false) => {
     const l = Math.hypot(b[0] - a[0], b[2] - a[2]),
       s = Math.max(3, Math.round(l / 0.95)),
       c = chance(m, ...a, 53),
@@ -130,7 +130,8 @@ export const galleries: Shape = (m, r) => {
         p = (i: number, y: number, q: number): P => [mix(a[0], b[0], (i / s) * (1 + (2 * o) / l) - o / l) + out[0] * q, a[1] + y, mix(a[2], b[2], (i / s) * (1 + (2 * o) / l) - o / l) + out[1] * q];
       for (let i = 0; i < s; i++) {
         facing(m, [p(i, 0, o), p(i + 1, 0, o), p(i + 1, ys[i + 1], o), p(i, ys[i], o)], p(i, 1, 9), { ...side(i0 + j), solid: false });
-        // Bitten, so pale.
+        // Bitten, so pale; where one stands under it, on its face as well.
+        if (under) facing(m, [p(i, ys[i], o + 0.01), p(i + 1, ys[i + 1], o + 0.01), p(i + 1, ys[i + 1] + 0.13, o - 0.02), p(i, ys[i] + 0.13, o - 0.02)], p(i, 1, 9), silver(0.2));
         facing(m, [p(i, ys[i], o), p(i + 1, ys[i + 1], o), p(i + 1, ys[i + 1] + 0.05, o - far / n - 0.04), p(i, ys[i] + 0.05, o - far / n - 0.04)], p(i, 19, 5), silver(0.16));
       }
     }
@@ -207,6 +208,9 @@ export const galleries: Shape = (m, r) => {
   slab(m, -29.4, -3, -22.6, 13.4, 14, 1.4, { open: 'ws', ...bare, side: { ...bare.side, tint: 0x6c7c68 } });
   (lip([-29.4, 14, -3], [-22.6, 14, -3], [0, -1], 1, true), lip([-22.6, 14, -3], [-22.6, 14, 13.4], [1, 0], 1.4));
   facing(m, [[-29.4, 0, -3], [-22.6, 0, -3], [-22.6, 12.6, -3], [-29.4, 12.6, -3]], [-26, 6, -20], { ...side(4), tint: 0x44584c, glow: 0.01 });
+  // From the floor under it: what it was cut out of, each layer gnawed off lower than the next one in, up to where it has to be dark for whoever jumps.
+  strata([-28.45, 0, -3], [-22.6, 0, -3], [0, -1], 11, 2, 0.95, true);
+  m.lamp(-25.4, 4.4, -7.4, 0xd4e8d8, 9, 1.6);
   // Where one lands: bare, and lit, against the dark under it.
   torn([-29.4, 14, -3], [-22.6, 14, -3], [0, 1], [3, 1.9, 0.9]);
   m.lamp(-26, 16, -3.6, 0xf0f8d8, 8, 3);
