@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { Player } from '../../game/types';
-import type { Solids } from '../../game/solids';
+import type { Mover, Solids } from '../../game/solids';
 import { clamp, lerp, smooth, UP, wrap } from './pose';
 
 const down = new T.Vector3(0, -1, 0);
@@ -19,7 +19,12 @@ export class Foot {
   fromYaw = 0;
   /** Seconds into a standing step, or -1. */
   step = -1;
+  /** What it stands on, if that goes anywhere, and where on it. */
+  on: Mover | null = null;
+  spot = new T.Vector3();
+  turned = 0;
 }
+const heading = (m: Mover) => Math.atan2(m.matrix.elements[8], m.matrix.elements[10]);
 /**
  * Feet that stay where they were put. A step's length sets the pace, so the cycle is locked to distance travelled, and
  * a foot on the ground is held in the world until it is lifted. Standing still, a foot that has drifted takes a small step.
@@ -39,16 +44,23 @@ export class Gait {
   private side = new T.Vector3();
   private goal = new T.Vector3();
   private o = new T.Vector3();
+  private under: Mover | null = null;
   private stale = true;
   private walked = false;
 
+  /** The lift, barrow or bell they are standing on. */
+  get on() {
+    return this.under;
+  }
   /** Feet are somewhere else now (air, a wall): forget where they stood. */
   lose() {
     this.stale = true;
+    this.under = null;
   }
   private floor(solids: Solids, at: T.Vector3, base: number) {
     this.o.copy(at).y = base + 0.45;
     const h = solids.ray(this.o, down, 0.95);
+    this.under = h?.mover ?? null;
     at.y = h && h.normal.y > 0.5 ? h.point.y : base;
     return at;
   }
@@ -76,6 +88,11 @@ export class Gait {
       const f = this.feet[i],
         s = i ? -1 : 1,
         wide = (p.crouch ? 0.11 : lerp(0.082, 0.05, clamp((flat - 2) / 5))) * size;
+      if (f.on && f.planted && !this.stale) {
+        // The floor has gone somewhere, and what stands on it goes along: a lift, a barrow, a bell.
+        f.at.copy(f.spot).applyMatrix4(f.on.matrix);
+        f.yaw += wrap(heading(f.on) - f.turned);
+      }
       if (this.stale) {
         this.floor(solids, f.at.copy(p.pos).addScaledVector(this.side, s * 0.085 * size), p.pos.y);
         f.yaw = p.yaw;
@@ -151,6 +168,13 @@ export class Gait {
         f.lift = 0;
         f.pitch *= Math.exp(-dt * 20);
       }
+    }
+    for (const f of this.feet) {
+      if (f.planted && f.step < 0) this.floor(solids, this.goal.copy(f.at), p.pos.y);
+      f.on = f.planted && f.step < 0 ? this.under : null;
+      if (!f.on) continue;
+      f.spot.copy(f.at).applyMatrix4(f.on.inverse);
+      f.turned = heading(f.on);
     }
     this.stale = false;
   }
