@@ -7,7 +7,9 @@ import type { Creature } from '../../../fauna/creature';
 import { post, stall, ware, type Swap } from '../../../fauna/trade';
 import type { Entity, Species, V3 } from '../../../game/types';
 import { person, scene } from '../../../story';
+import { SUN } from '../../../look/sun';
 import type { Lives, Room } from '../../types';
+import { MOON } from './moon';
 import { beam, climber, cup, drips, leader, local, rising, sleeper, snuffer, swarm } from './things';
 
 /** The planned things that need nothing but to stand where the shape left a mark of the same name. */
@@ -28,6 +30,13 @@ const shafts = (r: Room) => {
     from.z = Math.min(r.box.max.z - 1, from.z);
     beam(r, from, at.clone().sub(from), from.distanceTo(at) * 1.02, 1.6 + (n % 3) * 0.9, 0xcfe2f6, 0.2 + (n % 2) * 0.07);
   }
+  // Where the shape has cut a real hole for it: straight back from the pool to the south side or the roof, the way the sun does stand.
+  const sun = new Vector3(...SUN).normalize();
+  for (const [n, at] of spots(r, 'ray').entries()) {
+    const long = Math.min((r.box.max.z - 0.9 - at.z) / sun.z, (r.box.max.y - 1.5 - at.y) / sun.y, (at.x - r.box.min.x - 0.7) / -sun.x);
+    beam(r, at.clone().addScaledVector(sun, long), sun.clone().negate(), long, 1.5 + (n % 2) * 0.5, 0xffeed2, 0.34);
+  }
+  for (const at of spots(r, 'fall')) beam(r, at.clone().setY(r.box.max.y - 1.8), new Vector3(0, -1, 0), r.box.max.y - 1.8 - at.y, 1.5, 0xdfe2f6, 0.24);
 };
 /** Whatever the plan has living here, by the marks it left: dens, cases for grubs, somewhere up in the light for moths. */
 const life = (r: Room, more: Parameters<Room['life']>[0] = {}) => {
@@ -69,9 +78,27 @@ const lid = (r: Room) => {
   r.m.place(over, 0, 0, 0);
 };
 
+/** The bell in the Lantern: there to be bumped into, and to stand on, but it stops no light, so it isn't in the shape either (bell.ts). */
+const glass = (r: Room) => {
+  const R = 4.4,
+    over = r.m.part(() => {
+      for (let i = 0; i < 18; i++) {
+        const a = ((i + 0.5) / 18) * Math.PI * 2,
+          ring = (w: number, build: () => void) => r.m.at(Math.sin(a) * R * w, 0, Math.cos(a) * R * w, a, build);
+        if (i < 1 || i > 3) ring(1, () => r.m.clip(0, 0.16, -0.1, 1.62, 3.3, 0.16, 'glass'));
+        ring(0.94, () => r.m.clip(0, 3.44, -0.1, 1.56, 1.6, 0.2, 'glass'));
+        if (i % 2) ring(0.7, () => r.m.clip(0, 5, -0.2, 2.4, 1.2, 1, 'glass'));
+      }
+      r.m.clip(0, 6.1, 0, 3.6, 0.6, 3.6, 'glass');
+    }, true),
+    [x, , z] = local(r, r.mark('bell'));
+  r.m.place(over, x, 0, z);
+};
+
 const rooms: Lives = {
   async hem(r) {
     r.read('mo-hem', r.p(-10, 10, -7), { title: 'Number 210', sort: 'THE NORTH-WEST POST', text: 'The sheet was pinned to it so that it wouldn’t slip. It has slipped. The numbers go on down.' }, 1.6);
+    sow(r.game, spots(r, 'crop'), r.rand);
     if (!r.flag('#tinea')) leader(r, r.marks('lead').map((q) => q.at));
     await life(r);
   },
@@ -82,6 +109,7 @@ const rooms: Lives = {
   },
   async lantern(r) {
     bed(r);
+    glass(r);
     lay(r);
     await life(r, { haunts: [r.mark('bell').at.clone().setY(r.mark('bell').at.y + 5)] });
   },
@@ -146,6 +174,8 @@ const rooms: Lives = {
   },
   async silkshaft(r) {
     rising(r, 2, 70, r.mark('light').at);
+    // What day there is comes down the middle of it.
+    beam(r, r.p(0.6, 87, -0.6), new Vector3(0.02, -1, 0.03), 74, 5.2, 0xdce8ff, 0.3);
     await life(r, { counts: { moth: 3 } });
   },
   async hall(r) {
@@ -165,10 +195,12 @@ const rooms: Lives = {
   async moonroom(r) {
     bed(r);
     lay(r);
+    // The day comes in by it. Nobody goes out: it is a long way down, and there is nothing to land on.
+    r.m.clip(17.55, 0, MOON.z, 0.4, 27, 2 * MOON.r + 2);
     const q = r.mark('moonbeam').at;
-    // From the lamp on the heddle, east-north-east and high.
-    const from = q.clone().add(r.p(20, 30, -9).sub(r.p(0, 0, 0)));
-    beam(r, from, q.clone().sub(from), from.distanceTo(q), 5, 0xe4f0ff, 0.34);
+    // In by the hole, from the lamp on the heddle, and across the room to where it lies.
+    const from = r.p(17, MOON.y, MOON.z);
+    beam(r, from, q.clone().sub(from), from.distanceTo(q) * 1.3, 10.5, 0xdcecff, 0.4);
     await life(r);
   },
   larder(r) {

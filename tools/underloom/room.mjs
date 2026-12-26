@@ -118,10 +118,14 @@ try {
 
     // Anything outside the room's box stands in somebody else's.
     let far = 0.06,
-      where = '';
+      where = '',
+      theirs = false;
+    const others = [...atlas.rooms.entries()].filter(([o]) => o !== id).map(([o, q]) => ({ id: o, lo: [q.plan.at[0] - q.plan.size[0] / 2, q.plan.at[1], q.plan.at[2] - q.plan.size[2] / 2], hi: [q.plan.at[0] + q.plan.size[0] / 2, q.plan.at[1] + q.plan.size[1], q.plan.at[2] + q.plan.size[2] / 2] })),
+      inside = (x, y, z, e = 0) => others.find(({ lo, hi }) => x > lo[0] + e && x < hi[0] - e && y > lo[1] + e && y < hi[1] - e && z > lo[2] + e && z < hi[2] - e);
     const outside = (pos, what) => {
       for (let i = 0; i < pos.length; i += 3) {
         const o = Math.max(Math.abs(pos[i] - ox) - w / 2, oy - pos[i + 1], pos[i + 1] - oy - h, Math.abs(pos[i + 2] - oz) - d / 2);
+        if (o > 0.7 && !theirs) theirs = !!inside(pos[i], pos[i + 1], pos[i + 2], 0.1);
         if (o > far) {
           far = o;
           where = `${what} at ${own({ x: pos[i], y: pos[i + 1], z: pos[i + 2] })}`;
@@ -130,7 +134,7 @@ try {
     };
     for (const m of s.meshes) outside(m.pos, m.tex);
     if (s.solid) outside(s.solid.pos, 'something solid');
-    if (where) (far > 0.7 ? bad : odd).push(`${where} sticks ${far.toFixed(1)} m out of the room's box (${w} x ${h} x ${d})`);
+    if (where) (theirs ? bad : odd).push(`${where} sticks ${far.toFixed(1)} m out of the room's box (${w} x ${h} x ${d})${far > 0.7 && !theirs ? ', into nobody else\'s' : ''}`);
 
     const solids = new Solids(),
       chunk = s.solid && makeChunk(solidGeometry(s.solid));
@@ -228,7 +232,8 @@ try {
       up = new T.Vector3(0, 1, 0),
       lo = [ox - w / 2, oy, oz - d / 2],
       hi = [ox + w / 2, oy + h, oz + d / 2],
-      LOOKS = 420;
+      LOOKS = 420,
+      over = new Map();
     let rays = 0;
     for (const [n, eye] of eyes.entries()) {
       const e = eye.toArray(),
@@ -256,7 +261,10 @@ try {
             off = level ? yy : side ? z : x;
           return Math.abs(off) < 0.7 && Math.abs(along) < q.wide / 2 + 0.05 && (level ? Math.abs(z) < q.high / 2 + 0.05 : yy > -0.05 && yy < q.high + 0.05);
         });
-        if (!through) holes.push({ eye, p });
+        // Down through a hole in the floor on to a room that lies just under it: that one is drawn, when the live half asks for it with r.show.
+        const under = !through && p.y < oy + 0.01 && [1, 3, 5, 7].map((k) => inside(...p.clone().addScaledVector(dir, k / -dir.y).toArray())).find(Boolean);
+        if (under) over.set(under.id, (over.get(under.id) ?? 0) + 1);
+        else if (!through) holes.push({ eye, p });
       }
       // A ledge that no one can get to and with a wide view of nothing is behind the wall, not in the room.
       if (n >= sure && holes.length - before > LOOKS * 0.04) {
@@ -269,6 +277,7 @@ try {
         if (!reached) holes.length = before;
       }
     }
+    for (const [o, n] of over) odd.push(`one looks down through the floor into ${o} (${n} looks): r.show it`);
     if (holes.length) {
       const some = [];
       for (const q of holes) if (some.length < 3 && !some.some((o) => o.p.distanceTo(q.p) < 3)) some.push(q);

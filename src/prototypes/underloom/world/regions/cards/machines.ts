@@ -8,7 +8,7 @@ import { FEED, DRAWER, DRAWERS, R as WALL } from './drum';
 import { clamp, free, handle, here, marks, once, own, reading, soft, type Reading } from './moving';
 import { cards, COLS, lights, STEP } from './pattern';
 import { LEAVES } from './way';
-import { LEAF, LINK, linkAt, LOOP, SIEVE, SQUARE, SQUARES, STAMP } from './works';
+import { LEAF, LINK, linkAt, LOOP, SIEVE, SPOTS, SQUARE, SQUARES, STAMP } from './works';
 
 const PI = Math.PI,
   HALF = PI / 2;
@@ -253,6 +253,16 @@ export function light(r: Room) {
     });
     return { id, at, part, beam, on: -1 };
   });
+  // And the ones that go on down to the floor. They hold nobody.
+  for (const [x, z, power] of SPOTS) {
+    const beam = shaft(r.p(x, 0, z), new T.Vector3(0, 1, 0), SIEVE, 2.1, 0xcfdcff, 0.1 + 0.12 * power, 0.7);
+    r.m.group.add(beam);
+    r.off(() => {
+      beam.removeFromParent();
+      beam.geometry.dispose();
+      (beam.material as T.Material).dispose();
+    });
+  }
   const seat = r.mark('lamp').at;
   r.every(() => {
     const road = lights[names[which]],
@@ -351,11 +361,15 @@ export function paternoster(r: Room) {
 /* ---------- the Chain Drive ---------- */
 
 export function drive(r: Room) {
-  const { n, size, speed } = LINK,
-    read = reading(r, cards.chain, [5, 3], { pace: 1 });
-  // Afterwards it stands where it is, and goes from one blow to the next.
-  let at = r.game.time * speed * 0.75,
-    pace = 0,
+  const { n, size } = LINK,
+    read = reading(r, cards.chain, [5, 3], { pace: 1 }),
+    // Three columns to go one link further, one to stand; soft at either end, so that nobody is thrown off.
+    [going, soft] = [3, 0.34],
+    top = 1 / (going - soft),
+    far = (u: number) => (u <= 0 ? 0 : u < soft ? (top * u * u) / (2 * soft) : u > going - soft ? 1 - (top * (going - u) ** 2) / (2 * soft) : top * (u - soft / 2));
+  // `at` is in links. Afterwards it stands, and goes from one blow to the next, and always stops where one can get on.
+  let at = Math.floor(r.game.time / STEP / 4),
+    into = 0,
     run = r.get('run') > 0;
   r.off(
     r.game.bus.on('hit', ({ target }) => {
@@ -371,8 +385,9 @@ export function drive(r: Room) {
         r.m.bar([(s * size[0]) / 2, 0, -size[1] / 2], [(s * size[0]) / 2, 2.6, -size[1] / 2], 0.08, { ...iron, solid: false }, 5);
         r.m.bar([(s * size[0]) / 2, 2.6, -size[1] / 2], [0, 3.4, -size[1] / 2], 0.08, { ...iron, solid: false }, 5);
       }
+      r.m.bar([0, -0.16, -2.88], [0, -0.16, -1.26], 0.23, { ...iron, solid: false }, 6);
       // A lamp in each, so that one sees them go by in the dark.
-      r.m.lathe(0, 2.7, -size[1] / 2, [[0, 0.02], [0.08, 0.17], [0.34, 0.17], [0.42, 0.02]], 6, { tex: 'plain', tint: 0xffd08a, glow: 1, solid: false, cell: 99 });
+      r.m.lathe(0, 2.7, -size[1] / 2, [[0, 0.02], [0.08, 0.29], [0.34, 0.29], [0.42, 0.02]], 6, { tex: 'plain', tint: 0xffb951, glow: 1, solid: false, cell: 99 });
       r.m.box(0, 3.1, -size[1] / 2, 0.44, 0.08, 0.44, { ...iron, solid: false });
     }, true),
   );
@@ -380,15 +395,15 @@ export function drive(r: Room) {
   const wheels = marks(r, 'wheel').map((q) => {
     const rim = LINK.R - 1.1,
       part = r.m.part(() => {
-        const wood2 = { ...wood, tint: 0x9a7c58, solid: false as const },
-          metal = { ...iron, tint: 0x8c8070, solid: false as const },
+        const wood2 = { ...wood, tint: 0xd78958, glow: 0.38, solid: false as const },
+          metal = { ...iron, tint: 0xffce88, glow: 0.58, solid: false as const },
           p = (a: number, d: number, z = 0): [number, number, number] => [Math.cos(a) * d, Math.sin(a) * d, z];
         for (let i = 0; i < 24; i++) {
           const [a, b] = [(i * PI) / 12, ((i + 1) * PI) / 12];
           for (const z of [-0.5, 0.5]) r.m.bar(p(a, rim, z), p(b, rim, z), 0.24, metal, 5);
           r.m.bar(p(a, rim, -0.5), p(a, rim, 0.5), 0.1, metal, 4);
           // Teeth, one to every link of the small chain.
-          r.m.bar(p(a, rim), p(a, rim + 0.9), 0.22, metal, 4, 0.1);
+          r.m.bar(p(a, rim), p(a, rim + 1.1), 0.45, metal, 5, 0.32);
         }
         for (let i = 0; i < 8; i++) r.m.bar(p((i * PI) / 4, 1), p((i * PI) / 4, rim), 0.26, wood2, 5, 0.18);
         for (const [d, w] of [[3.4, 0.16], [1, 0.4]]) for (let i = 0; i < 12; i++) r.m.bar(p((i * PI) / 6, d), p(((i + 1) * PI) / 6, d), w, metal, 5);
@@ -397,19 +412,19 @@ export function drive(r: Room) {
     return part.node;
   });
   const put = () => {
-    parts.forEach((q, i) => r.m.place(q, ...linkAt(at / LOOP + i / n)));
+    const s = LINK.first + ((at + far(into)) * LOOP) / n;
+    parts.forEach((q, i) => r.m.place(q, ...linkAt(s / LOOP + i / n)));
     // Up on the west side: the top goes east.
-    for (const w of wheels) w.rotation.z = -at / LINK.R;
+    for (const w of wheels) w.rotation.z = -s / LINK.R;
   };
   put();
   r.every((dt) => {
-    const goes = free(r) ? run : read.on(0),
-      was = pace;
-    pace = near(pace, goes ? speed : 0, dt * 5);
-    if (pace && !was && here(r)) r.game.sound.play('lift.start', marks(r, 'wheel')[0].at, { gain: 0.6, pitch: 0.7 });
-    if (!pace) return;
-    at += pace * dt;
-    put();
+    const was = into;
+    if (!free(r)) into = read.on(0) ? read.t % 4 : 0;
+    else if (into > 0 || run) into += dt / STEP;
+    if (into >= going || (was > 0 && !into)) (at++, (into = free(r) ? -1 : 0));
+    if (into > 0 && was <= 0 && here(r)) r.game.sound.play('lift.start', marks(r, 'wheel')[0].at, { gain: 0.6, pitch: 0.7 });
+    if (into !== was) put();
   });
 }
 

@@ -18,7 +18,7 @@ import { town } from './vistas/town';
 /** Every triangle of it, in Node or here. */
 export function* sketch(atlas: Atlas): Generator<void, { brush: Brush; ids: Map<string, number> }> {
   const brush = new Brush(),
-    // `id`: what stands in for a room. `id+`: the outside of an open room's walls. `id!`: land and works that are in the way when one is in it. `id?`: the hill, which is in the way of that room's window. At most 255.
+    // `id`: what stands in for a room. `id+`: the outside of an open room's walls. `id!`: land and works that are in the way when one is in it. `id?`: the hill, which is in the way of that room's window. `id?!`: the piece of the hill that cuts a corner of that room. At most 255.
     ids = new Map<string, number>(),
     of = (id: string, make = true) => {
       if (make && !ids.has(id)) {
@@ -34,6 +34,8 @@ export function* sketch(atlas: Atlas): Generator<void, { brush: Brush; ids: Map<
   yield* town(brush, of);
   yield* regions(brush, atlas, of);
   yield* tidy(brush, atlas, of, [[0, from], [to, brush.index.n]]);
+  // The loom stands in many rooms and is meant to, but not across the way in.
+  yield* tidy(brush, atlas, of, [[from, to]], true);
   return { brush, ids };
 }
 
@@ -58,7 +60,7 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, r
     seen = list.image.data as Uint8Array;
   return {
     group,
-    real(rooms, here) {
+    real(rooms, here, glimpsed) {
       seen.fill(0);
       const { uRooms, uCount, uShutLow, uShutHigh, uShut } = ink.uniforms;
       uCount.value = 0;
@@ -67,9 +69,10 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, r
         const n = ids.get(id),
           room = atlas.rooms.get(id);
         // Others that are closed keep their outside on: one looks at it, or through its door.
-        if (n && (id === here || room?.plan.open)) seen[n] = 255;
+        if (n && (id === here || room?.plan.open || glimpsed?.has(id))) seen[n] = 255;
         if (id === here) seen[ids.get(id + '+') ?? 0] = 255;
         seen[ids.get(id + '!') ?? 0] = 255;
+        seen[ids.get(id + '?!') ?? 0] = 255;
         // Through an open arch the next room has its own water too, even when the pumps have drained it.
         if (room && !room.plan.open && uShut.value < SHUT) {
           const { at, size } = room.plan,
@@ -83,7 +86,7 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, r
       seen[ids.get(here.split('.')[0] + '!') ?? 0] = 255;
       // Out of the great window: no hill, nor the rooms that are inside it.
       if (rooms.has(WIDE)) {
-        seen[ids.get(WIDE + '?') ?? 0] = 255;
+        for (const [name, n] of ids) if (name === WIDE + '?' || name.endsWith('?!')) seen[n] = 255;
         for (const [id, room] of atlas.rooms) if (id.startsWith('thrums.') && !room.plan.open) seen[ids.get(id) ?? 0] = 255;
       }
       seen[0] = 0;

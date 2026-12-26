@@ -252,8 +252,9 @@ export function skyhole(m: Mason, r: ShapeKit, x: number, y: number, z: number, 
  * A fold in the wall: two pleats of thick cloth standing out from it, `gap` apart, from y0 to y1. A chimney for whoever can jump from
  * wall to wall. x along the wall on `side`. `gate`: the pleat to the left or the right (as x runs) is missing between two heights, to get off by.
  */
-export function fold(m: Mason, r: ShapeKit, side: Side, x: number, y0: number, y1: number, o: { gap?: number; deep?: number; tint?: number; tall?: -1 | 1; gate?: { s: -1 | 1; from: number; to: number } } = {}) {
+export function fold(m: Mason, r: ShapeKit, side: Side, x: number, y0: number, y1: number, o: { gap?: number; deep?: number; tint?: number; tall?: -1 | 1; tex?: Coat['tex']; stitch?: boolean; gate?: { s: -1 | 1; from: number; to: number } } = {}) {
   const gap = o.gap ?? 3,
+    tex = o.tex ?? 'weave',
     deep = o.deep ?? 2.6,
     tint = o.tint ?? 0x8a9a7c;
   onWall(r, m, side, () => {
@@ -262,11 +263,11 @@ export function fold(m: Mason, r: ShapeKit, side: Side, x: number, y0: number, y
       // One goes on a little above the top, so that one can come down on the other and off it.
       const y1 = o.tall === s && Y1 > (o.gate?.from ?? -1) ? Y1 + 2.6 : Y1,
         X = x + s * (gap / 2 + 0.45);
-      m.box(X, y0, deep / 2, 0.9, y1 - y0, deep, { tex: 'weave', tint: c.shade(tint, s < 0 ? 0.92 : 1), solid: 'cloth', cell: 2.5 }, 'n');
+      m.box(X, y0, deep / 2, 0.9, y1 - y0, deep, { tex, tint: c.shade(tint, s < 0 ? 0.92 : 1), solid: 'cloth', cell: 2.5 }, 'n');
       // The turn of the pleat, and what stitched it down.
-      c.turned(m, X, y0 + 0.03, deep, [[0, 0.5], [y1 - y0 - 0.12, 0.5]], 8, { tex: 'weave', tint: c.shade(tint, 1.06), solid: false, cell: 2.5 }, { caps: true });
+      c.turned(m, X, y0 + 0.03, deep, [[0, 0.5], [y1 - y0 - 0.12, 0.5]], 8, { tex, tint: c.shade(tint, 1.06), solid: false, cell: 2.5 }, { caps: true });
       laced(m, x + (s * gap) / 2, y0 + 0.5, deep * 0.55, y1 - y0 - 0.9, { yaw: (-s * Math.PI) / 2 });
-      for (let y = y0 + 1.4; y < y1 - 0.6; y += 2.6) c.tube(m, [[X - 0.56, y, deep * 0.7], [X, y + 0.1, deep + 0.6], [X + 0.56, y, deep * 0.7]], 0.05, c.deco({ tex: 'twist', tint: k.hue.rust }), { n: 4, caps: false });
+      if (o.stitch ?? true) for (let y = y0 + 1.4; y < y1 - 0.6; y += 2.6) c.tube(m, [[X - 0.56, y, deep * 0.7], [X, y + 0.1, deep + 0.6], [X + 0.56, y, deep * 0.7]], 0.05, c.deco({ tex: 'twist', tint: k.hue.rust }), { n: 4, caps: false });
     }
   });
 }

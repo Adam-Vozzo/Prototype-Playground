@@ -182,6 +182,15 @@ const lives: Lives = {
       past('th-10', ['life.creel.0', 'life.creel.1', 'life.creel.2'], { far: 60 }),
       past('th-11', ['beat'], { gain: 0.3, pitch: 0.4, far: 26 }),
     ]);
+    // Under the net it goes on: the Drowned Landing, as it is, and what turns over down there turns over under one's feet.
+    r.show('thrums.landing', true);
+    thud(r, 47, [0, -30, 0]);
+    beam(r, [0, -20, 0], [0, 15, 0], 15, 0x40dcc0, 1.1, 0.8);
+    // The evening, twice: low across the shaft from the west, and high up from the south.
+    beam(r, [-24, 26, 1.6], [6, 6, -24], 9, 0xffc070, 0.55, 1.2);
+    beam(r, [-9, 60, 24], [23, 39, -11], 11, 0xffd89a, 0.5, 1.2);
+    motes(r, [-8, -20, -8], [8, 9, 8], 90, 0x9ff0dc);
+    motes(r, [-20, 4, -20], [20, 60, 20], 160, 0xffe4b0);
     await person(r, 'threes', r.mark('stall'));
     await farthing(r);
     await life(r);
@@ -262,12 +271,19 @@ const lives: Lives = {
     lay(r, { 'th-notion-button': 'notion' });
     rings(r);
     thud(r, 58, [0, 0.4, 0]);
+    // The day comes down as far as the Landing's door, and no further.
+    beam(r, [0, 88, 0], [1.6, 20, -1], 11, 0xf4fcc0, 0.42, 1.2);
+    motes(r, [-9, 24, -9], [9, 80, 9], 120, 0xf0f8c0);
     await life(r, { haunts: spots(r, 'tangle') });
   },
   async landing(r) {
     bed(r);
     lay(r, { 'th-lint-4': 'lint' });
     r.read('th-water', r.p(2, 11.4, -4), { title: 'The Rest of the Stair', sort: 'UNDER WATER', text: 'It goes on down. Somebody is keeping the lamps lit along it, one a landing, and has got as far as the ninth.' }, 1.4);
+    // Through the net, in one piece and in three.
+    beam(r, [4, 36, -8], [4, 2, -7], 13, 0x9cf4d4, 0.7, 1.1);
+    for (const [x, z, X, Z, w] of [[1, -10, -1.4, -5, 1.6], [6.4, -5.6, 8, -1.4, 2.2], [3.6, -4, 3, 0.4, 1.2]]) beam(r, [x, 36, z], [X, 3, Z], w, 0xd8ffe4, 0.8, 1.2);
+    motes(r, [-3, 12, -14], [11, 31, -1], 110, 0xd4ffe6);
     await life(r, { haunts: spots(r, 'glim') });
   },
 };

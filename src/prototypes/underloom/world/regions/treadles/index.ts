@@ -38,7 +38,7 @@ const lives: Lives = {
     furnish(r);
     windlass(r);
     thud(r, 0.6);
-    r.read('tr-drum', r.p(0, 46, 0), { title: 'The Windlass', sort: 'PUMP HOUSE', text: 'Four people could hold the lake up between them, one to a landing, if none of them wanted to go anywhere.' }, 4);
+    r.read('tr-drum', r.p(0, 33, -4), { title: 'The Windlass', sort: 'PUMP HOUSE', text: 'Four people could hold the lake up between them, one to a landing, if none of them wanted to go anywhere.' }, 4);
     await life(r);
   },
   async lamproom(r) {
@@ -61,6 +61,7 @@ const lives: Lives = {
   async firstsump(r) {
     wet(r);
     streams(r);
+    r.read('tr-slipper', r.p(0, 2, 4), { title: 'A Slipper', sort: 'LEFT FOOT', text: 'Somebody went on down in the other one. There is a lamp lit in the toe, and the wool is worn where somebody sits.' }, 3);
     await life(r);
   },
   async crankhall(r) {

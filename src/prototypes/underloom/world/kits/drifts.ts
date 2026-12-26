@@ -34,6 +34,39 @@ export const brick: Coat = { tex: 'rime', tint: hue.brick, solid: 'stone', foot:
 export const wood: Coat = { tex: 'plank', tint: hue.wood, solid: 'wood', foot: 0.25 };
 const iron: Coat = { tex: 'iron', tint: hue.iron, solid: 'metal' };
 
+/** `lie` for snow: every corner faces the way the whole surface does there, so that light runs over it and shows no folds. */
+export function soft(m: Mason, x: number, z: number, w: number, d: number, nx: number, nz: number, f: (u: number, v: number) => number | null, coat: Coat) {
+  const c: Coat = { cell: 99, ...coat },
+    s = coat.uv ?? 4,
+    at = (i: number, j: number): P | null => {
+      const u = (i / nx) * 2 - 1,
+        v = (j / nz) * 2 - 1,
+        y = f(u, v);
+      return y === null ? null : [x + (u * w) / 2, y, z + (v * d) / 2];
+    },
+    rows = Array.from({ length: nz + 1 }, (_, j) => Array.from({ length: nx + 1 }, (_, i) => at(i, j))),
+    face = (i: number, j: number): P => {
+      const p = rows[j][i]!,
+        slope = (a: P | null | undefined, b: P | null | undefined, k: 0 | 2) => {
+          const [q, r] = [a ?? p, b ?? p];
+          return r[k] - q[k] ? (r[1] - q[1]) / (r[k] - q[k]) : 0;
+        },
+        [sx, sz] = [slope(rows[j][i - 1], rows[j][i + 1], 0), slope(rows[j - 1]?.[i], rows[j + 1]?.[i], 2)],
+        l = Math.hypot(sx, 1, sz);
+      return [-sx / l, 1 / l, -sz / l];
+    };
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      const k = [[i, j + 1], [i + 1, j + 1], [i + 1, j], [i, j]] as [number, number][],
+        p = k.map(([a, b]) => rows[b][a]);
+      if (p.some((q) => !q)) continue;
+      const [a, b, e, g] = p as P[],
+        turn = Math.abs(a[1] - e[1]) > Math.abs(b[1] - g[1]) ? [1, 2, 3, 0] : [0, 1, 2, 3],
+        q = turn.map((t) => (p as P[])[t]);
+      m.quad(q[0], q[1], q[2], q[3], c, q.map((o) => [o[0] / s, -o[2] / s]), { nor: turn.map((t) => face(...k[t])) });
+    }
+}
+
 export function dune(m: Mason, x: number, y: number, z: number, w: number, d: number, h: number, o: { yaw?: number; ridge?: number; cut?: boolean; tint?: number; n?: number; hairs?: number } = {}) {
   const r = chance(m, x, y, z),
     n = o.n ?? Math.max(8, Math.min(16, Math.round(Math.max(w, d) / 1.5))),
@@ -51,7 +84,7 @@ export function dune(m: Mason, x: number, y: number, z: number, w: number, d: nu
       return -0.08 + h * across * Math.max(0, 1 - long * long) ** 2 * (1 + 0.1 * Math.sin(u * 5 + b));
     };
   m.at(x, y, z, o.yaw ?? 0, () => {
-    lie(m, 0, 0, w, d, n, n, f, { ...floor, tint: o.tint ?? floor.tint });
+    soft(m, 0, 0, w, d, n, n, f, { ...floor, tint: o.tint ?? floor.tint });
     if (o.cut) {
       // The broken face: layers.
       const rows = 8,
@@ -81,7 +114,7 @@ export function cornice(m: Mason, a: P, b: P, o: { h?: number; tint?: number; ou
 }
 /** Soft cap on something w by d: a pillow of lint with its edge hanging. Walkable, 0.15-0.4 m thick. */
 export function cap(m: Mason, x: number, y: number, z: number, w: number, d: number, h = 0.24, solid = true) {
-  lie(m, x, z, w * 1.08, d * 1.08, 4, 4, (u, v) => y + h * (1 - Math.max(Math.abs(u), Math.abs(v)) ** 3) + 0.01, { ...floor, solid: solid ? 'earth' : false });
+  soft(m, x, z, w * 1.08, d * 1.08, 4, 4, (u, v) => y + h * (1 - Math.max(Math.abs(u), Math.abs(v)) ** 3) + 0.01, { ...floor, solid: solid ? 'earth' : false });
   for (const [a, b] of [[[-1, 1], [1, 1]], [[1, 1], [1, -1]], [[1, -1], [-1, -1]], [[-1, -1], [-1, 1]]])
     cornice(m, [x + (a[0] * w) / 2, y + 0.1, z + (a[1] * d) / 2], [x + (b[0] * w) / 2, y + 0.1, z + (b[1] * d) / 2], { h: Math.min(0.7, h * 2) });
 }
@@ -128,15 +161,18 @@ export function dormer(m: Mason, r: Kit | null, x: number, y: number, z: number,
   });
 }
 /** Ridge along x at the middle top: (x,y,z) is the middle of the eaves' plane. */
-export function roof(m: Mason, x: number, y: number, z: number, w: number, d: number, h: number, o: { yaw?: number; ends?: boolean } = {}) {
+export function roof(m: Mason, x: number, y: number, z: number, w: number, d: number, h: number, o: { yaw?: number; ends?: boolean | Coat; under?: boolean } = {}) {
   const c: Coat = { tex: 'snowroof', tint: 0xb4a6a8, solid: 'wood', cell: 3 };
   m.at(x, y, z, o.yaw ?? 0, () => {
     m.quad([-w / 2, 0, d / 2], [w / 2, 0, d / 2], [w / 2, h, 0], [-w / 2, h, 0], c);
     m.quad([w / 2, 0, -d / 2], [-w / 2, 0, -d / 2], [-w / 2, h, 0], [w / 2, h, 0], c);
     if (o.ends ?? true) {
-      m.tri([w / 2, 0, d / 2], [w / 2, 0, -d / 2], [w / 2, h, 0], { ...brick, cell: 3 });
-      m.tri([-w / 2, 0, -d / 2], [-w / 2, 0, d / 2], [-w / 2, h, 0], { ...brick, cell: 3 });
+      const e: Coat = typeof o.ends === 'object' ? o.ends : { ...brick, cell: 3 };
+      m.tri([w / 2, 0, d / 2], [w / 2, 0, -d / 2], [w / 2, h, 0], e);
+      m.tri([-w / 2, 0, -d / 2], [-w / 2, 0, d / 2], [-w / 2, h, 0], e);
     }
+    // Its eaves from below, where it stands free.
+    if (o.under) m.quad([-w / 2, 0, -d / 2], [w / 2, 0, -d / 2], [w / 2, 0, d / 2], [-w / 2, 0, d / 2], { ...wood, tint: shade(hue.wood, 0.7), cell: 3 });
     // Lint lies along the ridge: it is also the path.
     lie(m, 0, 0, w, 1.5, Math.max(3, Math.round(w / 2)), 4, (u, v) => h + 0.16 - v * v * (0.55 + 0.12 * Math.sin(u * 9)), floor);
   });
@@ -185,7 +221,7 @@ export function roller(m: Mason, x: number, y: number, z: number, thick: number,
   });
 }
 /** Rail from a to b on a wall behind it; hooks point out along the wall's face (to the right of a -> b, seen from above). */
-export function hooks(m: Mason, a: P, b: P, o: { coats?: number; each?: number; size?: number; hold?: boolean } = {}) {
+export function hooks(m: Mason, a: P, b: P, o: { coats?: number; each?: number; size?: number; hold?: boolean; tints?: number[] } = {}) {
   const long = dist(a, b),
     n = Math.max(1, Math.round(long / (o.each ?? 0.95))),
     r = chance(m, ...a),
@@ -199,7 +235,7 @@ export function hooks(m: Mason, a: P, b: P, o: { coats?: number; each?: number; 
       if (o.hold ?? true) m.hold([x - 0.16, -0.16 * k, 0.33 * k], [x + 0.16, -0.16 * k, 0.33 * k], 'cable');
       if (r() < (o.coats ?? 0.75)) {
         const h = 1.75 * k * (0.86 + r() * 0.24);
-        m.card(x, -0.06 * k - h, 0.3 * k, 1.05 * k, h, (r() - 0.5) * 0.5, { tex: 'coat', tint: pick(r, [0x7d7890, 0x95805f, 0x6c7f86, 0x9a6a5a, 0x5f5a70, 0xa89c8c]), cell: 99 });
+        m.card(x, -0.06 * k - h, 0.3 * k, 1.05 * k, h, (r() - 0.5) * 0.5, { tex: 'coat', tint: pick(r, o.tints ?? [0x7d7890, 0x95805f, 0x6c7f86, 0x9a6a5a, 0x5f5a70, 0xa89c8c]), cell: 99 });
       }
     }
   });
@@ -225,7 +261,7 @@ export function bale(m: Mason, x: number, y: number, z: number, w: number, h: nu
   });
 }
 /** Lying on y with its axis along x. */
-export function lapRoll(m: Mason, x: number, y: number, z: number, thick: number, long: number, o: { yaw?: number; tint?: number } = {}) {
+export function lapRoll(m: Mason, x: number, y: number, z: number, thick: number, long: number, o: { yaw?: number; tint?: number; loose?: boolean; tied?: boolean } = {}) {
   const R = thick / 2,
     tint = o.tint ?? 0xd8c8b0;
   m.at(x, y, z, o.yaw ?? 0, () => {
@@ -235,10 +271,16 @@ export function lapRoll(m: Mason, x: number, y: number, z: number, thick: number
         disc = Array.from({ length: 12 }, (_, i): P => [X, R + Math.cos((i / 12) * tau) * R * 0.97, -s * Math.sin((-i / 12) * tau) * -R * 0.97]);
       m.poly(s > 0 ? disc.reverse() : disc, { tex: 'lap', tint: shade(tint, 0.85), solid: 'cloth', double: true });
       // Its winding, end on.
-      tube(m, spline(Array.from({ length: 14 }, (_, i): P => [X + s * 0.02, R + Math.cos(i * 1.2) * R * (0.94 - i * 0.055), Math.sin(i * 1.2) * R * (0.94 - i * 0.055)]), 40), 0.028 * thick, deco({ tex: 'lap', tint: shade(tint, 1.2) }), { n: 3 });
+      tube(m, spline(Array.from({ length: 14 }, (_, i): P => [X + s * 0.02, R + Math.cos(i * 1.2) * R * (0.94 - i * 0.055), Math.sin(i * 1.2) * R * (0.94 - i * 0.055)]), o.tied ? 36 : 22), 0.018 * thick, deco({ tex: 'wool', tint: shade(tint, 0.62) }), { n: 3 });
+    }
+    // String round it, twice, and a label.
+    if (o.tied) {
+      for (const s of [-0.28, 0.28]) tube(m, Array.from({ length: 13 }, (_, i): P => [s * long + 0.05 * Math.sin(i), R + Math.cos((i / 12) * tau) * (R + 0.03), Math.sin((i / 12) * tau) * (R + 0.03)]), 0.04, deco({ tex: 'twist', tint: 0x4c4a66 }), { n: 4, caps: false });
+      m.quad([-0.4, R * 0.72, R + 0.05], [0.4, R * 0.76, R + 0.05], [0.4, R * 1.24, R + 0.05], [-0.4, R * 1.2, R + 0.05], { tex: 'plain', tint: 0xf4ecd8, solid: false, cell: 99 });
+      for (const q of [0.9, 1.02]) m.quad([-0.28, R * q, R + 0.06], [0.24, R * q, R + 0.06], [0.24, R * (q + 0.035), R + 0.06], [-0.28, R * (q + 0.035), R + 0.06], { tex: 'plain', tint: 0x4a4458, solid: false, cell: 99 });
     }
     // The loose end.
-    drape(m, 2, 3, (u, v) => [(u - 0.5) * long * 0.96, 0.02 + v * v * R * 0.5, R * 0.75 + (1 - v) * 1.1], { tex: 'wool', tint: shade(tint, 1.1) }, { wide: long, high: 1.4 });
+    if (o.loose ?? true) drape(m, 2, 3, (u, v) => [(u - 0.5) * long * 0.96, 0.02 + v * v * R * 0.5, R * 0.75 + (1 - v) * 1.1], { tex: 'wool', tint: shade(tint, 1.1) }, { wide: long, high: 1.4 });
   });
 }
 export function burr(m: Mason, x: number, y: number, z: number, s: number, o: { tint?: number; solid?: boolean; spikes?: number } = {}) {
@@ -261,30 +303,39 @@ export function burr(m: Mason, x: number, y: number, z: number, s: number, o: { 
     }
   });
 }
-export function corkPillar(m: Mason, x: number, y: number, z: number, thick: number, h: number, o: { shelves?: number; tint?: number } = {}) {
+export function corkPillar(m: Mason, x: number, y: number, z: number, thick: number, h: number, o: { shelves?: number; tint?: number; hoops?: boolean; rest?: readonly (readonly [turn: number, up: number])[] } = {}) {
   const r = chance(m, x, y, z),
     R = thick / 2,
-    k = Math.max(2, Math.round(h / 2.5));
-  turned(m, x, y, z, Array.from({ length: k + 1 }, (_, i): [number, number] => [(h * i) / k, R * (0.86 + r() * 0.24)]), 9, { tex: 'cork', tint: o.tint ?? 0xc4a688, solid: 'cork', cell: 3, foot: 0.3 }, { turn: r() * 6 });
-  for (let i = 0; i < (o.shelves ?? Math.round(h / 5)); i++) {
-    const a = i * 2.4 + r(),
-      yy = y + h * ((i + 0.7) / ((o.shelves ?? Math.round(h / 5)) + 0.5));
+    k = Math.max(2, Math.round(h / 2.5)),
+    rows = Array.from({ length: k + 1 }, (_, i): [number, number] => [(h * i) / k, R * (0.86 + r() * 0.24)]),
+    turn = r() * 6;
+  turned(m, x, y, z, rows, 9, { tex: 'cork', tint: o.tint ?? 0xc4a688, solid: 'cork', cell: 3, foot: 0.3 }, { turn });
+  // Iron round it, where one mat of cork was laid on the next.
+  if (o.hoops) rows.forEach(([up, q], i) => i % 3 === 1 && i < k && turned(m, x, y + up - 0.13, z, [[0, q + 0.02], [0.02, q + 0.07], [0.24, q + 0.07], [0.26, q + 0.02]], 9, { ...iron, tint: 0x5c5866, solid: false, cell: 99 }, { turn, caps: false }));
+  const shelf = (a: number, yy: number) =>
     m.at(x + Math.sin(a) * R, yy, z + Math.cos(a) * R, a, () => {
       m.prism([[-0.9, 0.7], [0.9, 0.7], [1.1, -0.4], [-1.1, -0.4]], -0.3, 0, { tex: 'cork', tint: shade(0xc4a688, 0.8), solid: 'cork', cell: 99 });
       cap(m, 0, 0, 0.15, 1.7, 1, 0.16);
     });
+  for (let i = 0; i < (o.shelves ?? Math.round(h / 5)); i++) {
+    const a = i * 2.4 + r();
+    shelf(a, y + h * ((i + 0.7) / ((o.shelves ?? Math.round(h / 5)) + 0.5)));
+    // On the way to the first, each round the corner from the next: whoever has only one pin has to stand somewhere.
+    if (!i) for (const [turn, up] of o.rest ?? []) shelf(a + turn, up);
   }
   cap(m, x, y + h, z, thick * 0.8, thick * 0.8, 0.3);
 }
-export function marker(m: Mason, r: Kit | null, x: number, y: number, z: number, h = 3, o: { lit?: boolean; rag?: number; yaw?: number } = {}) {
+export function marker(m: Mason, r: Kit | null, x: number, y: number, z: number, h = 3, o: { lit?: boolean; rag?: number; yaw?: number; foot?: number; bare?: boolean } = {}): P {
   const c = chance(m, x, y, z),
     lean = (c() - 0.5) * 0.4,
     top: P = [x + lean, y + h, z + (c() - 0.5) * 0.3];
   m.bar([x, y - 0.4, z], top, 0.075, { ...wood, cell: 99 }, 5, 0.05);
-  lie(m, x, z, 1.6, 1.4, 3, 3, (u, v) => y + 0.3 * (1 - Math.max(Math.abs(u), Math.abs(v)) ** 2) - 0.03, floor);
+  // A little lint against its foot, deep enough to be in the ground on any slope.
+  turned(m, x, y - 0.45, z, ([[0, 0.95], [0.4, 0.58], [0.62, 0.28], [0.8, 0.05]] as const).map(([up, wide]): [number, number] => [up, wide * (o.foot ?? 1)]), 9, { ...floor, solid: false }, { caps: false });
   const a = o.yaw ?? 0.6;
-  drape(m, 4, 2, (u, v) => [top[0] + Math.cos(a) * u * 1.1, top[1] - 0.1 - (1 - v) * (0.42 - u * 0.14) - u * 0.16 + Math.sin(u * 7) * 0.06, top[2] - Math.sin(a) * u * 1.1 + Math.sin(u * 6) * 0.1], { tex: 'cloth', tint: o.rag ?? hue.rag, sway: false }, { wide: 1.1, high: 0.4 });
+  if (!o.bare) drape(m, 4, 2, (u, v) => [top[0] + Math.cos(a) * u * 1.1, top[1] - 0.1 - (1 - v) * (0.42 - u * 0.14) - u * 0.16 + Math.sin(u * 7) * 0.06, top[2] - Math.sin(a) * u * 1.1 + Math.sin(u * 6) * 0.1], { tex: 'cloth', tint: o.rag ?? hue.rag, sway: false }, { wide: 1.1, high: 0.4 });
   if (o.lit) lamp(m, r, top[0], top[1] - 0.05, top[2], { kind: 'wall', yaw: a + 1.8, color: hue.stove, size: 0.9, tint: hue.iron, reach: 12 });
+  return top;
 }
 /** Points are on its upper face. */
 export function belt(m: Mason, pts: P[], w: number, o: { solid?: boolean; rollers?: boolean } = {}) {

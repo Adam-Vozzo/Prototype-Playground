@@ -1,11 +1,11 @@
 /** The part of the works that sees the day: the foot of the vent, the drying loft with its broken wall, the book room on its side, and the wall at the back. */
 import type { Shape } from '../../types';
-import { bookWork, kermesWork, ventfootWork } from './work';
+import { bookWork, kermesWork } from './work';
 import { loftDress } from './dress';
-import { along, b, beam, boards, brick, c, d, deco, dry, eye, flight, portal, rail, shade, shelf, shell, slab, steamMain, tap, tau, WALL, type Coat, type Kit, type Mason, type P } from './cellar';
+import { along, b, beam, boards, brick, c, d, deco, dry, eye, flight, portal, rail, shade, shelf, shell, slab, steamMain, tap, WALL, type Coat, type Kit, type Mason } from './cellar';
 
 /** A wall with tall arches in it from `y` up, open to the west; bars in them, which stop people and let the sun by. `at` in the wall's own x. */
-function arches(m: Mason, r: Kit, side: 'w' | 'e' | 'n' | 's', from: number, y: number, to: number, holes: { at: number; w: number; h: number }[], coat: Coat) {
+export function arches(m: Mason, r: Kit, side: 'w' | 'e' | 'n' | 's', from: number, y: number, to: number, holes: { at: number; w: number; h: number }[], coat: Coat, stones?: number) {
   r.wall(side, coat, { to: from, reveal: dry });
   along(m, r, side, (half) => {
     let x = -half - WALL;
@@ -20,65 +20,13 @@ function arches(m: Mason, r: Kit, side: 'w' | 'e' | 'n' | 's', from: number, y: 
       if (side0 > t + 0.01) m.box(x + (side0 - t) / 2, from, -WALL / 2, side0 - t, to - from, WALL, coat, 'btew');
       if (side1 > t + 0.01) m.box(cut[i] - (side1 - t) / 2, from, -WALL / 2, side1 - t, to - from, WALL, coat, 'btew');
       if (y > from) m.box(q.at, from, -WALL / 2, q.w + 2 * t, y - from, WALL, coat, 'bew', { ...slab, cell: 3 });
-      c.archway(m, q.at, y, -WALL / 2, q.w + 2 * t, to - y, q.w, q.h, WALL, coat);
+      c.archway(m, q.at, y, -WALL / 2, q.w + 2 * t, to - y, q.w, q.h, WALL, coat, { stones });
       for (let u = -q.w / 2 + 0.9; u < q.w / 2 - 0.3; u += 1.3) m.bar([q.at + u, y, -0.3], [q.at + u, y + q.h - 0.3, -0.3], 0.05, deco({ tex: 'iron', tint: 0x5a5350 }), 4);
       m.clip(q.at, y, -0.3, q.w, q.h, 0.14, 'grate');
       x += W;
     });
   });
 }
-
-/* ---------- Vent Foot ---------- */
-const ventfoot: Shape = (m, r) => {
-  const wall: Coat = { ...d.wall, tint: 0xa88f84, cell: 3 },
-    R = 5.2,
-    top = 27.4;
-  r.outlook();
-  r.daylight();
-  shell(m, r, { open: 'w', wall });
-  arches(m, r, 'w', 15.4, 16.6, 28, [{ at: -9, w: 6, h: 8 }, { at: 0, w: 6, h: 8 }, { at: 9, w: 6, h: 8 }], wall);
-  // The flue closes over you like a bottle, and in its neck is the white hole.
-  const n = 20,
-    out = (a: number, y: number): P => {
-      const s = 15.4 / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a)));
-      return [Math.sin(a) * s, y, Math.cos(a) * s];
-    },
-    neck = (a: number, y: number): P => [Math.sin(a) * R, y, Math.cos(a) * R];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * tau + tau / 8,
-      e = ((i + 1) / n) * tau + tau / 8;
-    m.quad(out(a, 25.6), neck(a, 26.6), neck(e, 26.6), out(e, 25.6), { ...brick, tint: 0x8a6c62, foot: 0 });
-    m.quad(neck(a, 26.6), neck(a, top), neck(e, top), neck(e, 26.6), { ...brick, tint: 0xb09a92, foot: 0 });
-  }
-  m.poly(Array.from({ length: n }, (_, i) => neck(-(i / n) * tau, top)), { tint: 0xf2eef6, glow: 1, solid: false, cell: 99 });
-  m.lamp(0, 24, 0, 0xe8e6f6, 26, 1.7);
-  m.lamp(0, 14, 0, 0xe8e6f6, 20, 0.7);
-  // Under it the grate the warm comes up through, and the ring the lint leaves, which never lands inside it.
-  d.floorGrate(m, r, 0, 0, 0, 8, 8, { power: 1.9 });
-  c.turned(m, 0, 0, 0, [[0.015, 11.4], [0.28, 9.6], [0.32, 8.6], [0.03, 6.9]], 24, { tex: 'lint', tint: 0xe9d2d2, solid: 'cloth', cell: 2 }, { caps: false });
-  m.zone('updraft', 0, 0.3, 0, 7.5, 23, 7.5, { force: 40 });
-  // Round the wall and up: three flights, and the arches on the way.
-  flight(m, [11, 0, -13.8], [-2.6, 7, -13.8], 3.1, { foot: 0, rail: 'l' });
-  shelf(m, [-2.6, 7, -13.8], [-15.4, 7, -13.8], 3.1, { hold: 'r', rail: '' });
-  flight(m, [-13.8, 7, -12.2], [-13.8, 15, 3], 3.1, { rail: 'l' });
-  shelf(m, [-13.8, 15, 3], [-13.8, 15, 12.2], 3.1, { hold: 'r', rail: 'l' });
-  shelf(m, [-15.4, 15, 13.8], [-7, 15, 13.8], 3.1, { hold: 'r', rail: '' });
-  flight(m, [-7, 15, 13.8], [6.6, 22, 13.8], 3.1, { rail: 'l' });
-  shelf(m, [6.6, 22, 13.8], [15.4, 22, 13.8], 3.1, { hold: 'r', rail: 'l' });
-  portal(m, r, 'dy-vent');
-  portal(m, r, 'dy-1');
-  portal(m, r, 'dy-2');
-  tap(m, r, 15.3, 0, -7, -Math.PI / 2);
-  r.mark('bed', 11.6, 0.02, 6, -Math.PI / 2);
-  r.mark('yellow', -13.4, 0.02, 3.6);
-  r.mark('red', -8.4, 0.02, 10.4);
-  r.mark('blue', 11, 0.02, -8.4);
-  r.mark('embers', -8.2, 5.2, 11.2);
-  r.mark('wire', 11.4, 2.1, -8.8);
-  for (const [x, z] of [[12, 11], [-11.6, 8], [-4, -9]] as const) r.mark('den', x, 0, z);
-  for (const [x, z] of [[6.4, 5], [-6.8, 4], [-5, -6.6], [7, -5]] as const) r.mark('haunt', x, 0, z);
-  ventfootWork(m, r);
-};
 
 /* ---------- The Drying Loft ---------- */
 const dryingloft: Shape = (m, r) => {
@@ -255,4 +203,4 @@ const kermeswall: Shape = (m, r) => {
 void rail;
 void shade;
 
-export default { ventfoot, dryingloft, samplebook, kermeswall };
+export default { dryingloft, samplebook, kermeswall };

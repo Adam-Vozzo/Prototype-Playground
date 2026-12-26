@@ -4,7 +4,7 @@ import { ask, speaker } from '../../people/talk';
 import { now, type Hand } from '../now';
 import type { SceneBook, SceneDef } from '../scenes';
 import { M, N, P, R } from '../voices/hands';
-import { guest } from './parts';
+import { guest, v } from './parts';
 
 const H = speaker('Sexton Hob');
 /** A conversation with somebody very large, seen first whole and then close. */
@@ -16,6 +16,22 @@ const talk = (needs: string, lines: (g: Game) => TalkLine[], opening = 2): Scene
     await s.wait(opening);
     await s.frame(b.who, 'face', { over: 0.9 });
     await s.say(b.who, lines(b.game));
+  },
+});
+/** The Reader is mostly hands. From over your shoulder first, then its face among the cards, high enough that the words don't cover it. */
+const reads = (needs: string, lines: (g: Game) => TalkLine[]): SceneDef => ({
+  needs,
+  async run(s, b) {
+    const { who, game } = b;
+    if (!who) return;
+    const me = game.player.pos,
+      to = v(who.pos.x - me.x, 0, who.pos.z - me.z).normalize(),
+      side = v(-to.z, 0, to.x),
+      at = (back: number, off: number, up: number) => who.pos.clone().setY(me.y + up).addScaledVector(to, -back).addScaledVector(side, off);
+    await s.shot(me.clone().setY(me.y + 1.75).addScaledVector(to, -2.6).addScaledVector(side, 1.15), at(0, 0.6, 2.7), { over: 1.3, fov: 44, drift: to.clone().multiplyScalar(0.12) });
+    await s.wait(1.4);
+    await s.shot(at(6.6, 1.5, 2.5), at(0, 0, 2.95), { over: 1.5, fov: 42, drift: to.clone().multiplyScalar(0.05) });
+    await s.say(who, lines(game));
   },
 });
 /** The stay comes out. Whatever else happens in the room follows from the flag. */
@@ -146,7 +162,7 @@ export const hands: SceneBook = {
     N("There were gardens. There was a road with gardens. Don't you look, if it's dry down there now. You tell me it was nice.", 'sad'),
     ...by(before(g), [], [], [N('Are the others all up, then, all of them, oh, then it will be wanting to go, listen, you can hear it wanting.', 'think')]),
   ]),
-  'reader.before': talk('cards.reading, coming in. `who`: the Reader. It says things before you do.', () => [
+  'reader.before': reads('cards.reading, over the brass line. `who`: the Reader. It says things before you do.', () => [
     R('You come in. You look at the cards. You think: how many hands has it got?', 'low'),
     ask(R('You ask me what I am.'), ['What are you?', [R("You say, 'What are you?'", 'nod')]], ["I wasn't going to ask that.", [R('You say you were not going to ask that.', 'nod')]]),
     ask(R('You say nothing, to see what I do.'), ['...', [R('Yes.', 'nod')]], ['Stop it.', [R("You say, 'Stop it.' You say it on the next line. I was a line out. That has not happened before.", 'think')]]),

@@ -14,6 +14,22 @@ Then it stops, everywhere, and every machine waits for you to begin.
 - **Holes** — One lamp throws a stair of white squares across a dark gulf, and the dark climbs the stair one tread behind you.
 - **Laced Stair** — A pair of wheels carries you out of a low sleeping nook into a shaft of open air where laundry lifts in the wind.
 
+## What happens after the Press
+
+The next four in the order below give the machines two endings. Over the Press the short way home crosses the Yard. Take the Chain up for weather or come off at the foot and go through the Stair into silence.
+
+- **Deckle Yard** - In a sun-bleached yard long curls of cut paper spill off a steel blade, and the binding on its counterweight points to the tape.
+- **Chain Drive** - A chain of amber lamps climbs a pair of wheels half lost in blue-black shadow, and vanishes again at your feet.
+- **Storm Door** - Cold rain blows under a ragged roof and every few seconds a loose shutter bangs against its frame.
+- **Blanks** - A cleft between banks of unprinted ivory opens into a pool of light where a bed waits.
+
+## What the Reader leaves
+
+- **Last Card** - A brass line curls out of the open drawer at ca-14 and takes you round a dark well to the one pair of scissors shining in the card.
+- **Reading** - Tier on tier of silent cards faces a single lamp above the Reader, with the whole circle of floor left clear.
+- **Misfiled** - The corners of a hundred reprieves turn down towards a desk under a green shade.
+- **Waste Chute** - A silver shaving runs from the drawer to the flap, shedding white dots as it goes.
+
 ## The three pictures
 
 1. **Arrival: the Canyon, from the top of the rail.** Nine metres up a narrow slot, hand over hand, then the whole gorge at once. The stacks sag between their bindings. Three leaves turn below the rail. Follow the green ties to the hoist and look across the gap. One card, with a parcel of lint on it. Can one glide that far?
@@ -84,7 +100,7 @@ Then it stops, everywhere, and every machine waits for you to begin.
 ### The Chain Drive (doesn't wait)
 - **Enter**: lamps going by in the dark, up on one side, down on the other.
 - **Question**: where do they go?
-- **Steps**: wait for the two steps it stands still; on; up forty metres, doing nothing; off.
+- **Steps**: it goes on one link and stands one step; on; up past where the oilers live, past the card it is all fed from, past a window; off.
 - **Turn**: over the top: the wheel, the size of a house, a hand's breadth away.
 - **Rest**: the ride itself.
 - **Leave**: the deck, and a door that bangs. Down again is the same dance with the lights coming up.
@@ -155,4 +171,4 @@ First views from the doors, 26 December. The first seven lines describe what pro
 
 ## What isn't true yet
 
-Deckles and Punches have no legs yet, so three Turns above are only written. The Reading's camera and the yard's drifts standing up are to be built with them.
+Deckles and Punches have no legs yet, so three Turns above are only written. The entrance now looks down on the Reader. The Yard's drifts still have to learn to stand up; until then a Shuttlejaw feeds on them and a Shears stands over it.

@@ -12,6 +12,11 @@ What makes the look, and where it is:
 - **Colour is sorted, not sprinkled.** `kept(x, y, z)` in `kept.ts` says what thread is kept at a place of the world: cream, straw, apricot, rose, plum, violet, blue, teal, sage and back. Rooms, kit and far view all ask it. Give nothing on a shelf a colour of its own.
 - **Red carries you.** `RED` is for rolling bobbins, stair bobbins, the one thread of the Bridge and bobbins one is meant to step on. Nothing else.
 - **Undersides.** `deck()` (scaffold) and `shelf()` (kit) have joists, dark boards and hanging ends; the far view's `under()` does the same for closed rooms.
+- **Three groups.** Uprights (`post`) and `ground` are dark, decks and `worn` walks are middle, `day()` (sun in strips on a floor, with its beam) and lamps are bright. `bleached()` leaves dark wood dark.
+- **Doorways.** `doorways(m, r)` lines every one: thread on both sides, a lamp, a pale frame, a runner into the room. `long: { id: 0 }` leaves the runner out where the room lays its own.
+- **Floors** get `worn()` (the floor's own boards, paler, so it lines up with `floor` coats laid at the plain size only), `runner()`, `drift()` (fluff on the right-hand side of a -> b, a's end first), `litter()`.
+- **Board walks** are `gangway()`: joists, pale edges, things hung from it, a strip of cloth.
+- **Cloth that moves** is `streamer()` (dress): tied at its first point, and the wind has the rest. `awning()` is old sheets under a floor, for undersides one stands right below.
 - **Haze** is in `palette.ts`; `grade` below about 0.7 makes everything grey.
 
 | Room | Goes | Worth knowing |
@@ -31,6 +36,9 @@ About 150 s once it starts; the browser queue can add many minutes. `rooms=creel
 For one leg, a script with `drive()`, `d.start(room, door)`, `d.walk(to, from)` answers far quicker.
 
 ## Learnt the hard way
+- The Low Racks are the slowest room to make, nearly all of it rays: three to the sun from every corner that faces it, one to each lamp. 275,000 rays now, 313,000 before; the light takes about 1.3 s where it took 1.45. Fewer real bobbins (`street(..., real)`) is the lever; the painted rows above them cost next to nothing.
+- Not baking corners that glow by themselves (`mason.ts`) was tried on all 156 rooms: 2 % fewer rays, and 61 rooms come out with other colours, because corners share what they feel with their neighbours. Not worth it.
+- Every texture used with `double: true` is one more draw. The bobbins on pegs cost three that way.
 - The walker's own hop from the edge of a shelf fails where a run-up makes it easily (Wind Gap's side shelves). Give it points, not `walk()`.
 - The line reaches 17 m: the Wind Gap ring is about 16.4 m from the only comfortable throw.
 - Spindle tops can be stood on (y 15); a thread ride that ends at a spindle's middle can send the walker up it. Stop short (`thread(a, b, null, 1.9)`).
@@ -38,11 +46,5 @@ For one leg, a script with `drive()`, `d.start(room, door)`, `d.walk(to, from)` 
 - `lines()` puts uprights on a grid of the whole region: one stood in the fourth spindle's collar and nobody could get round it. When you move a thing people stand on, look for the post.
 - A step that rolls or a stair on a thread is no floor to the walker. Leave it with `hop()`, go on from a floor that holds still.
 
-## Against the bar (worst first)
-From pictures by whoever built it, not by somebody else.
-1. Belt Foot, Counting House, Crab Shelf, the Run and the Hoist got the general cure only: still tall dim boxes of boards.
-2. Every doorway is a long dark tunnel of planks, and the first look into a room is through it.
-3. The Wind Gap climb is shelves on a blank wall. They have undersides now; they are still platforms.
-4. Floors are one brown board from wall to wall, except for the worn paths.
-5. The red blocks at the ends of the rolling roads are plain boxes.
-No room has a score in `docs/underloom/score/`.
+## Against the bar
+Room by room, worst first, in [score/creel.md](../score/creel.md). By whoever built it, not by somebody else.

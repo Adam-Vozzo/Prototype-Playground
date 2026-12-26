@@ -22,7 +22,7 @@
  *   nook        2-5 m                       a cluster to scatter: 'pews', 'bells', 'books', 'stools'
  *
  * Coats: `floor` (marble), `felt`, `wall`, `wood`; `bears` for world/kits/bearers.ts. Textures: boneplaster greyfelt palemarble
- * strungwall heald bellmetal limewood lancet hush cubby. See them: tools/underloom/kit-sheet.mjs harness pieces
+ * strungwall heald bellmetal washedoak lancet hush cubby. See them: tools/underloom/kit-sheet.mjs harness pieces
  */
 import { beam, chance, deco, dist, mixP, pick, ring, sag, shade, sign, tau, tilted, tube, turned, type Coat, type Kit, type Mason, type P } from './line';
 import type { Bearer } from './bearers';
@@ -33,7 +33,7 @@ export const hue = { bone: 0xe4d9c0, stone: 0xe6dcc6, felt: 0x9a9a9e, wood: 0xf0
 export const floor: Coat = { tex: 'palemarble', tint: 0xd8cfbc, solid: 'stone' };
 export const felt: Coat = { tex: 'greyfelt', tint: hue.felt, solid: 'cloth' };
 export const wall: Coat = { tex: 'boneplaster', tint: hue.bone, solid: 'stone', foot: 0.3 };
-export const wood: Coat = { tex: 'limewood', tint: hue.wood, solid: 'wood', foot: 0.2 };
+export const wood: Coat = { tex: 'washedoak', tint: hue.wood, solid: 'wood', foot: 0.2 };
 export const bears: Bearer = { wood: { ...wood, foot: 0 }, iron: { tex: 'iron', tint: 0xa89a78, solid: 'metal' }, rope: { tex: 'twist', tint: hue.string, solid: false } };
 const bronze: Coat = { tex: 'bellmetal', tint: hue.bell, solid: 'metal' };
 

@@ -210,6 +210,121 @@ function clearglass() {
   return e.done(ramps.slate);
 }
 
+/* Plain cloth for big quiet things: one weave to a garment, seen from close by and gone a few steps away. A giant wove it, so a stripe is as wide as a hand. */
+/** Down the left edge of a sheet: a seam pressed open, with its stitches either side. */
+function seamed(e: Easel, every: number, long: number) {
+  for (let y = 0; y < e.h; y++) {
+    e.tone[e.at(0, y)] -= 0.2;
+    e.tone[e.at(1, y)] += 0.05;
+    for (const x of [-5, 5]) {
+      const on = (y + (x < 0 ? every / 2 : 0)) % every < long;
+      if (on) (e.tone[e.at(x, y)] += 0.2), (e.tone[e.at(x + 1, y)] -= 0.09);
+      else e.tone[e.at(x, y)] -= 0.05;
+    }
+  }
+}
+/** 2.6 m. Herringbone: the rows lean one way and then the other. */
+function herringbone() {
+  const e = new Easel(112, 112, 1201),
+    { r } = e,
+    big = e.noise(4),
+    fine = e.noise(50),
+    wander = e.noise(8);
+  e.each((i, x, y) => {
+    const row = (x / 14) | 0,
+      u = x % 14,
+      s = (((row % 2 ? u : 14 - u) + y + Math.round(wander[i] * 1.6)) % 7 + 7) % 7;
+    e.tone[i] = 0.6 + (s < 3 ? 0.1 : s < 4 ? 0.02 : -0.09) + (u === 0 ? -0.09 : 0) + fine[i] * 0.12 + big[i] * 0.1;
+    e.pig[i] = s < 3 ? 0.25 : 0;
+  });
+  // Slubs, as in all good tweed.
+  for (let n = 0; n < 40; n++) e.walk(r() * 112, r() * 112, 1.57 + (r() - 0.5) * 0.3, 2 + r() * 3, 0.2, (i) => (e.tone[i] += 0.13));
+  return e.grime(0.06, 3).level(0.62, 0.1).done(ramps.cloth, ramps.wool);
+}
+/** 3 m. Flannel, and a line of tailor's chalk every so often. */
+function chalkstripe() {
+  const e = new Easel(120, 120, 1213),
+    big = e.noise(4),
+    lie = e.noise(30, 9),
+    fine = e.noise(50),
+    worn = e.noise(3, 14);
+  e.each((i, x, y) => {
+    const u = x % 24;
+    e.tone[i] = 0.55 + ((x + y) % 4 < 2 ? 0.022 : -0.022) + big[i] * 0.12 + lie[i] * 0.09 + fine[i] * 0.09;
+    if (u === 11 || u === 12) e.tone[i] += (u === 11 ? 0.2 : 0.11) * clamp(0.85 + worn[i] * 1.6);
+  });
+  return e.grime(0.06, 3, 2).level(0.6, 0.09).done(ramps.cloth);
+}
+/** 2 m. Corduroy: soft round ribs, rubbed bald here and there. */
+function corduroy() {
+  const e = new Easel(90, 90, 1217),
+    big = e.noise(3, 4),
+    fine = e.noise(40, 14),
+    bald = e.noise(6, 4);
+  e.each((i, x) => {
+    const u = (x % 9) / 9;
+    e.tone[i] = 0.6 + Math.sin(u * tau) * 0.11 * clamp(1.1 - Math.max(0, bald[i]) * 3) - (x % 9 === 7 ? 0.09 : 0) + fine[i] * 0.12 + big[i] * 0.12;
+    e.pig[i] = bald[i] > 0.14 ? 0.3 : 0;
+  });
+  return e.grime(0.05, 3, 2).level(0.6, 0.1).done(ramps.cloth, ramps.wool);
+}
+/** 3.6 m. Felted wool, as a floor: it lies in every direction at once, and one breadth of it is sewn to the next. */
+function heather() {
+  const e = new Easel(144, 144, 1223),
+    { r } = e,
+    big = e.noise(4),
+    mid = e.noise(13),
+    fuzz = e.noise(60);
+  e.each((i) => {
+    e.tone[i] = 0.6 + big[i] * 0.16 + mid[i] * 0.12 + fuzz[i] * 0.16;
+    e.pig[i] = mid[i] > 0.1 ? 0.35 : 0;
+  });
+  for (let n = 0; n < 900; n++) {
+    const up = r() < 0.55 ? 0.075 : -0.075;
+    e.walk(r() * 144, r() * 144, r() * tau, 2 + r() * 5, 1, (i) => (e.tone[i] += up));
+  }
+  e.level(0.6, 0.08);
+  seamed(e, 12, 7);
+  return e.done(ramps.cloth, ramps.wool);
+}
+/** 3.2 m. Satin quilted in one big diamond a repeat: puckered along its seams, and drawn right in where they cross. */
+function quilting() {
+  const e = new Easel(144, 144, 1229),
+    sheen = e.noise(5, 9),
+    pucker = e.noise(26),
+    fine = e.noise(56);
+  e.each((i, x, y) => {
+    const near = (v: number) => {
+        const f = ((v % 144) + 144) % 144;
+        return Math.min(f, 144 - f) / 144;
+      },
+      [a, b] = [near(x + y), near(x - y)],
+      d = Math.min(a, b),
+      along = d === a ? x : y;
+    e.tone[i] = 0.5 + 0.2 * Math.min(1, d * 3.4) ** 0.6 + sheen[i] * 0.12 + fine[i] * 0.04 + pucker[i] * 0.34 * clamp(1 - d * 7);
+    if (d < 0.012) e.tone[i] = 0.24;
+    else if (d < 0.026 && along % 8 < 5) e.tone[i] += 0.16;
+    if (a + b < 0.09) e.tone[i] = 0.16;
+  });
+  return e.grime(0.05, 3, 2).level(0.6, 0.12).done(ramps.cloth);
+}
+/** 2 m. Plain knitting, close to: one V above the other, column by column. */
+function stockinet() {
+  const e = new Easel(100, 100, 1231),
+    big = e.noise(4),
+    fuzz = e.noise(48),
+    pull = e.noise(9);
+  e.each((i, x, y) => {
+    const u = (x % 10) / 10,
+      arm = Math.abs(u - 0.5) * 2,
+      // Its arms go up and out from the middle of the column.
+      v = ((y + arm * 5 + pull[i] * 1.4 + 1000) % 10) / 10;
+    e.tone[i] = 0.52 + 0.13 * Math.sin(v * Math.PI) ** 0.6 - (arm < 0.12 ? 0.03 : 0) - 0.07 * clamp((arm - 0.7) * 3.3) + fuzz[i] * 0.16 + big[i] * 0.1;
+    e.pig[i] = fuzz[i] > 0.12 ? 0.3 : 0;
+  });
+  return e.grime(0.04, 3, 2).level(0.62, 0.1).done(ramps.cloth, ramps.wool);
+}
+
 export const moth: Sheets = {
   damask: [3, damask],
   eaten: [3, eaten, true],
@@ -221,4 +336,10 @@ export const moth: Sheets = {
   grubcase: [1, grubcase],
   wing: [0, wing, true],
   clearglass: [2, clearglass, true],
+  herringbone: [2.6, herringbone],
+  chalkstripe: [3, chalkstripe],
+  corduroy: [2, corduroy],
+  heather: [3.6, heather],
+  quilting: [3.2, quilting],
+  stockinet: [2, stockinet],
 };

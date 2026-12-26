@@ -108,12 +108,18 @@ export interface LandOptions {
   z?: [number, number];
   coat?: (x: number, z: number, y: number, lean: number) => Coat | null;
   ways?: Track[];
+  /** Metres of its texture, and whether it is all one colour: the wet has got into the old linen, but not into wool. */
+  uv?: number;
+  dry?: boolean;
+  /** Colour and glow at a point: then it is drawn as one soft thing, and `coat` only says what it is made of. */
+  soft?: (x: number, z: number, y: number, lean: number) => { tint: number; glow?: number };
 }
 /** One sheet. A quad a cell, folded along its shorter diagonal; steep cells darker, trodden ones pale. */
 export function land(m: Mason, r: ShapeKit, y: Ground, o: LandOptions = {}) {
   const [x0, x1] = o.x ?? [-r.w / 2 + 0.55, r.w / 2 - 0.55],
     [z0, z1] = o.z ?? [-r.d / 2 + 0.55, r.d / 2 - 0.55],
     s = o.step ?? 1.6,
+    wide = o.uv ?? 4,
     nx = Math.max(1, Math.round((x1 - x0) / s)),
     nz = Math.max(1, Math.round((z1 - z0) / s)),
     rows: P[][] = Array.from({ length: nz + 1 }, (_, j) =>
@@ -137,9 +143,14 @@ export function land(m: Mason, r: ShapeKit, y: Ground, o: LandOptions = {}) {
       if (!coat) continue;
       const q: P[] = Math.abs(a[1] - e[1]) <= Math.abs(b[1] - g[1]) ? [a, b, e, g] : [b, e, g, a];
       // Mapped from above, or along the face where it is steep, so the weave never smears.
-      const uv = (p: P): [number, number] => (lean > 1.1 ? [(p[0] + p[2]) / 4, p[1] / 4] : [p[0] / 4, -p[2] / 4]);
+      const uv = (p: P): [number, number] => (lean > 1.1 ? [(p[0] + p[2]) / wide, p[1] / wide] : [p[0] / wide, -p[2] / wide]);
       const wet = coat === trod ? 0.5 : 0.5 + 0.5 * Math.sin(mx * 0.23 + Math.sin(mz * 0.31) * 1.7) * Math.cos(mz * 0.19 + 1);
-      m.quad(q[0], q[1], q[2], q[3], { cell: 99, ...coat, tint: stain(coat.tint ?? 0xffffff, wet) }, q.map(uv));
+      const look = o.soft && q.map((p) => {
+        const [gx, gz] = [(y(p[0] + 0.3, p[2]) - y(p[0] - 0.3, p[2])) / 0.6, (y(p[0], p[2] + 0.3) - y(p[0], p[2] - 0.3)) / 0.6],
+          l = Math.hypot(gx, 1, gz);
+        return { nor: [-gx / l, 1 / l, -gz / l] as P, ...o.soft!(p[0], p[2], p[1], Math.hypot(gx, gz)) };
+      });
+      m.quad(q[0], q[1], q[2], q[3], { cell: 99, ...coat, tint: o.dry ? coat.tint : stain(coat.tint ?? 0xffffff, wet) }, q.map(uv), look && { nor: look.map((e) => e.nor), tint: look.map((e) => e.tint), glow: look.map((e) => e.glow ?? 0) });
     }
 }
 /** The red double stripe, laid along a line `side` metres to the left of a way (negative: right). */
@@ -395,10 +406,10 @@ export function strand(m: Mason, r: ShapeKit, a: P, b: P, n: number, tints: read
 
 /* ---------- what stands in it ---------- */
 /** A long fold jutting out over nothing: `pts` run along the middle of its top. */
-export function fell(m: Mason, pts: P[], wide: number, o: { thick?: number; tint?: number; coat?: Coat } = {}) {
+export function fell(m: Mason, pts: P[], wide: number, o: { thick?: number; tint?: number; coat?: Coat; under?: Coat } = {}) {
   const t = o.thick ?? 1.1,
     top = o.coat ?? { ...pale, tint: 0xc3cede },
-    under: Coat = { ...steep, tint: o.tint ?? 0x7486a4, cell: 5 },
+    under: Coat = o.under ?? { ...steep, tint: o.tint ?? 0x7486a4, cell: 5 },
     side = pts.map((_, i) => {
       const a = pts[Math.max(0, i - 1)],
         b = pts[Math.min(pts.length - 1, i + 1)],
@@ -530,8 +541,8 @@ export function wings(m: Mason, x: number, y: number, z: number, s: number, o: {
   });
 }
 /** A case stood up on the ground. Once she is awake it has split, there is light in it, and nobody. */
-export function cased(m: Mason, r: ShapeKit, x: number, y: number, z: number, h: number) {
-  if (!awake(r)) return k.grubCase(m, r, x, y, z, h, { lit: true });
+export function cased(m: Mason, r: ShapeKit, x: number, y: number, z: number, h: number, tint?: number) {
+  if (!awake(r)) return k.grubCase(m, r, x, y, z, h, { lit: true, tint });
   const q = chance(m, x, y, z, 251);
   k.grubCase(m, null, x, y, z, h * 0.55, {});
   k.grubCase(m, null, x + h * 0.42, y, z + h * 0.16, h * 0.42, { lie: true, yaw: q() * tau });
@@ -617,7 +628,7 @@ const font: Record<string, string[]> = {
   2: ['.111.', '1...1', '....1', '...1.', '..1..', '.1...', '11111'],
 };
 /** Marking thread: words in cross-stitch on a face, each cross `s` metres, starting at the top left (x,y). */
-export function marking(m: Mason, r: ShapeKit, f: Face, text: string, x: number, y: number, s: number) {
+export function marking(m: Mason, r: ShapeKit, f: Face, text: string, x: number, y: number, s: number, tint = red, glow = 0.16) {
   onFace(m, r, f, () => {
     const q = chance(m, x, y, s, 239);
     [...text].forEach((ch, n) =>
@@ -637,7 +648,7 @@ export function marking(m: Mason, r: ShapeKit, f: Face, text: string, x: number,
               b: P = [X + e, Yy + e * k2, deep + up2],
               px = -k2 * t * 0.7,
               py = t * 0.7;
-            m.quad([a[0] - px, a[1] - py, a[2]], [b[0] - px, b[1] - py, b[2]], [b[0] + px, b[1] + py, b[2]], [a[0] + px, a[1] + py, a[2]], { ...deco({ tex: 'twist', uv: 0.8, tint: shade(red, k2 > 0 ? 0.86 : 1.12), double: true }), cell: 99, glow: 0.16 });
+            m.quad([a[0] - px, a[1] - py, a[2]], [b[0] - px, b[1] - py, b[2]], [b[0] + px, b[1] + py, b[2]], [a[0] + px, a[1] + py, a[2]], { ...deco({ tex: 'twist', uv: 0.8, tint: shade(tint, k2 > 0 ? 0.86 : 1.12), double: true }), cell: 99, glow });
           }
         }),
       ),
@@ -645,8 +656,8 @@ export function marking(m: Mason, r: ShapeKit, f: Face, text: string, x: number,
   });
 }
 /** Red thread, stitched up a face that looks along `yaw`: a ladder for anybody. */
-export function thread(m: Mason, x: number, y0: number, y1: number, z: number, yaw: number) {
-  k.stitches(m, [x, y0, z], [x, y1, z], yaw, { w: 1.1, every: 0.8, r: 0.09, tint: red, loose: 0.1 });
+export function thread(m: Mason, x: number, y0: number, y1: number, z: number, yaw: number, tint = red) {
+  k.stitches(m, [x, y0, z], [x, y1, z], yaw, { w: 1.1, every: 0.8, r: 0.09, tint, loose: 0.1 });
 }
 /** Something to hop on whose top is at (x,y,z): a mushroom on its stem from the ground under it. */
 export function cap(m: Mason, r: ShapeKit | null, x: number, y: number, z: number, w: number, foot: number, o: { lit?: number; tint?: number } = {}) {
@@ -654,9 +665,9 @@ export function cap(m: Mason, r: ShapeKit | null, x: number, y: number, z: numbe
   k.mushroom(m, r, x, foot, z, w, { h: Math.max(0.3, (y - foot - thick) / 0.84), flat: true, lean: 0, lit: o.lit ?? 0.8, tint: o.tint });
 }
 /** A pile of folded cloth whose top is at (x,y,z), standing on `foot`, its fold toward `yaw`. */
-export function pile(m: Mason, x: number, y: number, z: number, w: number, d: number, foot: number, o: { yaw?: number; tints?: readonly number[] } = {}) {
+export function pile(m: Mason, x: number, y: number, z: number, w: number, d: number, foot: number, o: { yaw?: number; tints?: readonly number[]; tex?: string } = {}) {
   const a = o.yaw ?? 0;
-  k.stack(m, x + (Math.sin(a) * d) / 2, foot, z + (Math.cos(a) * d) / 2, w, y - foot, d, { yaw: a, tints: o.tints ?? [0xc6d4ea, 0xb4cac8, 0xc4bad6, 0xdce4f0] });
+  k.stack(m, x + (Math.sin(a) * d) / 2, foot, z + (Math.cos(a) * d) / 2, w, y - foot, d, { yaw: a, tints: o.tints ?? [0xc6d4ea, 0xb4cac8, 0xc4bad6, 0xdce4f0], tex: o.tex });
 }
 /** Post lamp standing on the ground: warm for people, cold for whatever is not. */
 export const post = (m: Mason, r: ShapeKit, x: number, y: number, z: number, o: { cold?: boolean; h?: number; reach?: number; power?: number; yaw?: number } = {}) => k.lanternPost(m, r, x, y, z, { kind: 'post', reach: o.cold ? 11 : 15, power: o.cold ? 1.5 : 2.1, ...o });

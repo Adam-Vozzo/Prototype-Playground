@@ -1,8 +1,8 @@
 /** The Cards, on the way: The Ear (from the Harness), Pasteboard Canyon, and the Waste Chute (out over the Creel). */
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
-import { at, board, drum, porch, c, deck, deco, hung, iron, k, LAMP, mix, oak, pages, panel, paper, parquet, rock, shade, shell, side, spill, tau, tube, arc, WHITE, beam, type Coat, type P } from './hall';
-import { cliffs, gantry, scraps } from './cliffs';
+import { at, board, chance, drum, porch, c, deck, deco, hung, iron, k, LAMP, mix, oak, pages, panel, paper, parquet, rock, shade, shell, side, spill, tau, tube, arc, WHITE, beam, type Coat, type P } from './hall';
+import { bowed, cliffs, gantry, heap, runner, scraps } from './cliffs';
 import { cards } from './pattern';
 
 const PI = Math.PI;
@@ -134,7 +134,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   r.mist(0, -1, 0, 78, 49, 48, 0xffd7b9, 0.006);
   // Floor, with a well in it: the Creel, straight down.
   const well = [21, 29, -9, 3];
-  for (const [a, z, p, q] of [[x0, well[0], z0, z1], [well[1], x1, z0, z1], [well[0], well[1], z0, well[2]], [well[0], well[1], well[3], z1]]) m.quad([a, 0, q], [z, 0, q], [z, 0, p], [a, 0, p], { tex: 'plank', tint: 0xedd1b7, glow: 0.095, solid: 'wood', cell: 1.8 });
+  for (const [a, z, p, q] of [[x0, well[0], z0, z1], [well[1], x1, z0, z1], [well[0], well[1], z0, well[2]], [well[0], well[1], well[3], z1]]) m.quad([a, 0, q], [z, 0, q], [z, 0, p], [a, 0, p], { tex: 'plank', tint: 0xdcd6d4, glow: 0.14, solid: 'wood', cell: 1.8 });
   for (const [p, q] of [[[well[0], well[2]], [well[1], well[2]]], [[well[1], well[3]], [well[0], well[3]]], [[well[0], well[3]], [well[0], well[2]]], [[well[1], well[2]], [well[1], well[3]]]]) {
     // Its sides, and a kerb to lean on.
     m.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], 0.55, q[1]], [p[0], 0.55, p[1]], { ...oak, double: true });
@@ -144,7 +144,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   for (const z of [-6, -3, 0]) m.box((well[0] + well[1]) / 2, -0.06, z, well[1] - well[0], 0.16, 0.16, deco(iron));
   // The roof ends over the door. The library is open to the valley from here on.
   side(m, r, 'w', { shelves: [0, 30], coat: { ...panel, tint: 0xc3a6a0, glow: 0.14, cell: 5 } });
-  side(m, r, 'n', { to: 32, piers: false, coat: { ...pages, tint: 0xe3c6a8, glow: 0.12, cell: 4 } });
+  side(m, r, 'n', { to: 32, piers: false, coat: { ...pages, tint: 0xd2d2dc, glow: 0.12, cell: 4 } });
   for (const s of ['s', 'e'] as const) side(m, r, s, { to: 2.8, piers: false, coat: pages });
   m.box(-29.5, 42.8, 13.8, 11.9, 0.48, 11.15, oak);
   // The outer faces of the library. Keep a dash on top of the stacks
@@ -212,7 +212,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   spill(m, 30, 0, 3, 3.4, 7, PI - 0.5, { power: 0.8 });
   board(m, r, cards.canyon, -34.6, 5, 2, PI / 2, 6);
   // Lamps along the way through, so that the great cards are seen from the door.
-  for (const [x, z, yaw] of [[-26.4, -13.6, 0.6], [-24.5, 1.5, 2], [-6, 5.4, -1.8], [6, -3, 0.4], [18.6, 4.6, -2]]) c.lamp(m, r, x, 0, z, { kind: 'post', h: 3.4, yaw, color: LAMP, reach: 14, power: 1.7, size: 1.3 });
+  for (const [x, z, yaw] of [[-26.4, -13.6, 0.6], [-22.4, -1.6, 2], [-6, 5.4, -1.8], [6, -3, 0.4], [18.6, 4.6, -2]]) c.lamp(m, r, x, 0, z, { kind: 'post', h: 3.4, yaw, color: LAMP, reach: 14, power: 1.7, size: 1.3 });
   // A packet has slid off the west shelf. Its leaves have spread out
   // towards the first gate. Pass on either side, or bound across the fold.
   for (const [x, z, w, h, yaw] of [[-32.7, -1.7, 2.6, 3.6, 0.18], [-29.7, -3.2, 4.6, 2.15, 0.56], [-27.4, -4.1, 3.8, 1.1, 0.38], [-25.4, -5, 3.2, 0.51, 0.17], [-33.9, -15.7, 1.4, 0.66, -0.14]]) {
@@ -234,8 +234,15 @@ const canyon: Shapes['canyon'] = (m, r) => {
   // Draughts through the open leaves carry the offcuts to the shelves.
   for (const [x, z, a, n] of [[-34, -13, -1.3, 14], [-32, -5, 0.6, 13], [-26, -7, -0.47, 9], [-19, 5, 0.32, 12], [-11, 8, 0.2, 9], [2, 4, -0.41, 14], [12, -1, -0.7, 16], [20, 5, -0.32, 14]]) scraps(m, x, 0, z, a, n);
   k.nook(m, r, -34, 0, -6.2, 'returns', { yaw: 1.2 });
-  k.nook(m, r, -29.5, 26, -17, 'returns', { yaw: 0.5 });
-  k.nook(m, r, -27, 0, 3, 'returns');
+  k.nook(m, r, -29.2, 26, -16.6, 'returns', { yaw: 0.5 });
+  r.mark('fire', -34.4, 26, -17.9);
+  k.nook(m, r, -25.4, 0, 8, 'returns', { yaw: 2.9 });
+  // One of the great cards that came down, and stands there with its back up: a gate to walk under. The carpet of the Index comes out to it, so from
+  // anywhere among the leaves there is something ahead, and from there a line to the door.
+  bowed(m, -25.2, 5, PI / 2 + 0.14, { span: 9.4, high: 5.3, deep: 5.4, card: { ...paper, tint: 0xffe9cc, glow: 0.4, cell: 3 }, lining: { tex: 'felt', tint: 0x1fb9a3, glow: 0.5 } });
+  runner(m, [[-11, 0.012, 6.6], [-17.6, 0.012, 6.1], [-24.4, 0.012, 5.6], [-27.8, 0.012, 2.6], [-24.2, 0.012, -1.4], [-23.6, 0.012, -6.4], [-27.4, 0.012, -9.3], [-31.2, 0.012, -13], [-31.7, 0.012, -19.3]], 1.5, { tex: 'felt', tint: 0x1fb9a3, glow: 0.36 }, { tex: 'rag', tint: 0xffe2b6, glow: 0.4 });
+  m.lamp(-25.6, 3.4, 5, 0xffd9a0, 11, 2.6);
+  for (const [x, z, long, yaw] of [[-21.4, 7, 5.4, -1.8], [-23.2, -4.4, 4.4, PI - 0.3], [-28.6, -9.4, 4.8, PI + 0.6]]) spill(m, x, 0.03, z, 2.6, long, yaw, { power: 0.85 });
   k.nook(m, r, 22, 0, -12, 'returns');
   for (const [x, z] of [[-30, -4], [-10, 8], [8, 6], [27, 7]]) r.mark('den', x, 0, z);
   for (const [x, z] of [[-24, -8], [-8, 2], [8, -2], [18, 8]]) r.mark('haunt', x, 0, z);
@@ -244,7 +251,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   c.lamp(m, r, -32, 25.6, -15.6, { kind: 'hang', drop: 5.5, color: LAMP, reach: 15 });
   c.lamp(m, r, -34.86, 28.2, -16, { kind: 'wall', yaw: PI / 2, reach: 11, color: LAMP });
   spill(m, -27, 0, -3, 2.35, 7.8, PI - 0.46, { power: 0.63 });
-  m.zone('shelter', -28, 0, 1, 6, 3, 5);
+  m.zone('shelter', -25.6, 0, 3.4, 5, 3, 7);
 };
 
 /* ---------- The Waste Chute ---------- */
@@ -258,23 +265,67 @@ export const slideAt = (t: number, off = 0): P => {
   return [x + s.cx, mix(s.top, s.low, t), z + s.cz];
 };
 const chute: Shapes['chute'] = (m, r) => {
-  const { w, h, d } = r,
-    [x0, x1, z0, z1] = [-w / 2 + 0.6, w / 2 - 0.6, -d / 2 + 0.6, d / 2 - 0.6],
-    tin: Coat = { tex: 'iron', tint: 0xb4a894, solid: 'glass', cell: 3 };
-  r.outlook();
-  r.daylight();
-  r.floor({ ...rock });
-  side(m, r, 'w', { coat: rock, wins: [{ at: 5, y: 62, w: 5, h: 8 }] });
-  side(m, r, 'n', { coat: rock });
-  side(m, r, 'e', { wins: [{ at: -5, y: 8, w: 6, h: 12, open: false }, { at: 3, y: 26, w: 6, h: 12 }, { at: -5, y: 44, w: 6, h: 12 }] });
-  side(m, r, 's', { wins: [{ at: 6, y: 16, w: 6, h: 12 }, { at: -6, y: 34, w: 6, h: 12 }] });
+  const x0 = -r.w / 2 + 0.6, { cx, cz } = SLIDE;
+  const tin: Coat = { tex: 'iron', tint: 0xdceaff, glow: 0.74, solid: 'glass', cell: 3 },
+    seam = deco({ tex: 'brass', tint: 0xffbe63, glow: 0.82, cell: 99 }),
+    shell = { ...rock, cell: 6, tint: 0x737999, glow: 0.21 };
+  r.floor({ ...shell, cell: 3 });
+  side(m, r, 'w', { coat: shell, piers: false, wins: [{ at: 5, y: 62, w: 5, h: 8 }] });
+  side(m, r, 'n', { coat: shell, piers: false });
+  side(m, r, 'e', { coat: shell, piers: false, wins: [-5, 3, -5].map((at, i) => ({ at, y: 8 + i * 18, w: 6, h: 12, open: true })) });
+  side(m, r, 's', { coat: shell, piers: false, wins: [{ at: 6, y: 16, w: 6, h: 12, open: true }, { at: -6, y: 34, w: 6, h: 12, open: true }] });
+  for (const [z, y] of [[-5, 8], [3, 26], [-5, 44]]) m.clip(15.67, y, z, 0.15, 12, 6);
+  for (const [x, y] of [[6, 16], [-6, 34]]) m.clip(x, y, 11.67, 6, 12, 0.15);
   r.ceiling(oak);
+  r.mist(0, 0, 0, 34, 93, 26, 0x9185aa, 0.008);
+  r.mark('spawn.ca-17', -10.82, 56.02, -6.95, 1.09);
+  r.mark('spawn.ca-chute', -12.7, 0.02, 9.3, 2.14);
+  // The shaft is built in lifts. The crossed stays and the passing
+  // joints give a measure of speed on the blind half of each turn.
+  const frame = { ...oak, tint: 0xb39a9a, glow: 0.38, cell: 7 };
+  for (const x of [-13.6, -3, 7, 14.1]) m.box(x, 0, -11.09, 0.58, 72, 0.6, frame, 'bn');
+  for (let i = 0; i < 7; i++) {
+    const y = i * 10 + 3.6;
+    m.box(0, y, -10.66, 30.7, 0.66, 0.29, frame, 'ew');
+    for (const x of [-13.6, -3]) {
+      beam(m, [x, y + 0.52, -10.94], [x + 10, y + 10, -10.94], 0.27, 0.19, deco(frame));
+      beam(m, [x, y + 10, -10.71], [x + 10, y + 0.52, -10.71], 0.27, 0.19, deco(frame));
+    }
+    const z = i % 2 ? 8.86 : -8.55;
+    m.box(14.87, y, z, 1.15, 0.44, 1.38, frame, 'e');
+    m.box(14.65, y + 0.44, z, 0.6, 1.48, 0.65, deco({ tex: 'plain', tint: WHITE, glow: 0.97 }), 'b');
+    m.box(14.65, y + 1.92, z, 0.88, 0.17, 0.92, seam);
+    r.halo(14.26, y + 1.15, z, LAMP, 3, 0.46);
+  }
   // The ledge inside the door, and the lip of the slide.
   deck(m, x0, -9, -9.6, -0.4, 56, { wall: 'w', rail: 'n' });
   deck(m, -9.6, -9, -3.4, -5.4, 56, { rail: 'ne' });
+  // The flared tin mouth meets the two corners of the first tray.
+  // Until here a runner on the boards tells you which side to take.
+  const left = slideAt(0, -1.6), right = slideAt(0, 1.6);
+  right[1] += 0.35;
+  m.quad([-7.4, 56, -5.4], right, left, [-3.8, 56, -5.4], { ...tin, double: true });
+  const band: Coat = { tex: 'felt', tint: 0x168778, glow: 0.52, solid: false };
+  for (const [x, z, w, d] of [[-12.84, -4.7, 5.12, 1.08], [-10.83, -5.93, 1.1, 1.38], [-8.14, -7.19, 6.48, 1.13], [-5.45, -6, 1.1, 1.24]]) {
+    m.box(x, 56.016, z, w, 0.022, d, band, 'b');
+  }
+  for (const x of [-9.3, -8.3, -7.3]) m.box(x, 56.04, -7.19, 0.11, 0.014, 1.06, seam, 'b');
+  for (const s of [-1, 1]) m.bar([cx + s * 0.32, -0.04, cz], [cx + s * 0.32, 91.45, cz], 0.29, deco(iron), 8);
+  m.clip(cx, 0, cz, 1.16, 91.4, 0.56, 'metal');
   // A bucket on a rope, for whoever has to go back up and see to it.
   r.mark('hoist', -13.2, 0, 1.4);
-  for (const z of [-0.2, 3]) m.bar([x0 + 0.3, 0, z], [x0 + 0.3, 62, z], 0.12, deco(iron), 5);
+  // The return rope passes behind the moving cage. Its lower wheel is
+  // visible from the call lever even when the cage is at the very top.
+  for (const z of [-0.2, 3]) m.bar([x0 + 0.3, 4.85, z], [x0 + 0.3, 62, z], 0.094, seam, 5);
+  const onWheel = (i: number, radius: number): P => [-15.08, 4.85 + radius * Math.sin(i * tau / 18), 1.4 + radius * Math.cos(i * tau / 18)];
+  for (let i = 0; i < 18; i++) {
+    m.bar(onWheel(i, 1.6), onWheel(i + 1, 1.6), 0.14, seam, 5);
+    if (i % 3 === 0) m.bar(onWheel(i, 0), onWheel(i, 1.6), 0.11, deco(tin), 5);
+  }
+  m.bar([-15.45, 4.85, 1.4], [-14.76, 4.85, 1.4], 0.43, seam, 10);
+  m.bar([-14.76, 4.85, 1.4], [-14.67, 4.85, 1.4], 0.24, deco({ tex: 'plain', tint: WHITE, glow: 1 }), 8);
+  r.halo(-14.62, 4.85, 1.4, LAMP, 2.2, 0.6);
+  m.lamp(-13.12, 4.8, 1.4, LAMP, 10, 1.8);
   m.box(-13.4, 62, 1.4, 3.6, 0.5, 0.6, { ...oak, solid: false });
   const n = 92,
     half = SLIDE.wide / 2;
@@ -288,23 +339,49 @@ const chute: Shapes['chute'] = (m, r) => {
     m.quad(up(y1, 1.15), up(b1, 1.15), up(b1, 0.35), up(y1, 0.35), { ...tin, double: true });
     m.quad(up(a, 0), up(z, 0), up(z, 0.8), up(a, 0.8), { ...tin, double: true });
     m.quad(up(a, -0.12), up(z, -0.12), up(y1, 0.2), up(b1, 0.2), deco({ ...oak, cell: 3 }));
-    if (i % 9 === 4) {
-      // Trestles: it is carried all the way down.
-      for (const v of [slideAt(p, -half - 0.2), slideAt(p, half + 0.2)]) m.bar([v[0], v[1], v[2]], [v[0], Math.max(0, v[1] - 9.6), v[2]], 0.13, deco(oak), 5);
-      beam(m, up(a, -0.3), up(b1, -0.1), 0.2, 0.3, deco(oak));
+    // Fold the two edges over a wire. The light side of the roll follows
+    // the curve all the way down, even in the shadow between windows.
+    for (const s of [-1, 1]) {
+      const h = s > 0 ? 1.15 : 0.8;
+      const top = (t: number, u: number) => up(slideAt(t, s * (half + u)), h);
+      m.quad(top(p, -0.13), top(q, -0.13), top(q, 0.05), top(p, 0.05), { ...seam, double: true });
+    }
+    if (i % 6 === 1) {
+      const y = a[1] - 1.13;
+      beam(m, [cx, y, cz], up(b1, -0.055), 0.29, 0.28, deco(iron));
+      beam(m, [cx, Math.max(0.21, y - 3.8), cz], up(a, -0.34), 0.18, 0.24, deco(iron));
+      m.bar([cx, y - 0.32, cz], [cx, y + 0.32, cz], 0.83, seam, 10);
+      m.bar(up(b1, 0.46), up(b1, 1.19), 0.108, seam, 6);
     }
   }
-  // Its foot: a tray of white dots, knee deep, and the flap.
-  const f = slideAt(1);
-  m.box(f[0], 0, f[2], 0.1, 0.1, 0.1, deco(oak));
-  for (let i = 0; i < 5; i++) c.bank(m, -8 + i * 4, 0.06 + i * 0.01, 6 - (i % 2) * 5, 9, 7, 1.12 + (i % 3) * 0.5, { tex: 'dotlight', tint: 0xfff4dc, solid: 'earth', cell: 3 } as Coat);
+  // Eleven generations of holes. They come off the end of the slide, run up against the two far walls and have settled there; what was light has gone on
+  // over the floor. High enough to land in, low enough under the lip to shoot out over.
+  const soft: Coat = { tex: 'rag', tint: 0xffe9d2, glow: 0.42, solid: 'cloth' },
+    great = heap(m, 5, -3.2, 20.8, 16.4, 2.6, soft, { walls: 'ne', rough: 0.24, cell: 0.8 }),
+    small = heap(m, -4.6, 6.6, 8.4, 6.4, 0.85, soft, { rough: 0.35 }),
+    rnd = chance(m, 5, 0, -3.2, 61),
+    lies = (x: number, z: number) => Math.max(0.012, x > -5.4 && z < 5 ? great(x, z) : 0, Math.abs(x + 4.6) < 4.2 && Math.abs(z - 6.6) < 3.2 ? small(x, z) : 0);
+  for (let i = 0; i < 420; i++) {
+    // Thick on the heaps, thin away from them, none in the way of the door and the cage.
+    const far = rnd() ** 0.7, a = rnd() * tau,
+      [x, z] = i % 4 ? [5 + Math.sin(a) * far * 14, -3.2 + Math.cos(a) * far * 11.5] : [-4.6 + Math.sin(a) * far * 6.6, 6.6 + Math.cos(a) * far * 4.6],
+      size = 0.07 + 0.12 * rnd() ** 2;
+    if (Math.abs(x) > 15.1 || Math.abs(z) > 11.1 || Math.hypot(x - cx, z - cz) < 1) continue;
+    m.poly(Array.from({ length: 6 }, (_, j): P => {
+      const [u, v] = [x + Math.sin((j / 6) * tau) * size, z + Math.cos((j / 6) * tau) * size];
+      return [u, lies(u, v) + 0.02 + 0.004 * (i % 4), v];
+    }), deco({ tex: 'plain', tint: i % 5 ? WHITE : 0xf1c9a0, glow: 0.8 }));
+  }
   m.zone('shelter', -11, 0, 8, 8, 5, 7);
   for (let i = 0; i <= 24; i++) r.mark('slide', ...slideAt(i / 24));
   m.lamp(SLIDE.cx, 60, 0, WHITE, 24, 1.2);
   m.lamp(SLIDE.cx, 32, 0, WHITE, 22, 0.8);
   m.lamp(-6, 6, 6, WHITE, 16, 1.2);
   c.lamp(m, r, -13, 60.5, -3, { kind: 'hang', drop: 1.2, color: LAMP, reach: 10, power: 1.3 });
-  void h; void x1; void z0; void z1;
+  for (const t of [0.04, 0.25, 0.46, 0.67, 0.88]) {
+    const [x, y, z] = slideAt(t, 2.52);
+    m.lamp(x, y + 3, z, 0xe1eaff, 14, 2.7);
+  }
 };
 
 const way: Shapes = { ear, canyon, chute };

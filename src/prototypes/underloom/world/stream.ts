@@ -354,7 +354,8 @@ export class World {
     this.works.want(this.wanted.filter((id) => !this.sites.has(id)));
     const now = performance.now();
     for (const s of this.sites.values()) {
-      if (s.stale && s.ready && !s.awake && !s.group.visible) {
+      // Never the one the hero is in: they would stand on a floor that has just been taken down.
+      if (s.stale && s.ready && !s.awake && !s.group.visible && s !== here) {
         this.drop(s);
         this.soon();
         break;
@@ -511,7 +512,7 @@ export class World {
       base = site.box.min.y,
       // The hall is half a kilometre across. A room that looks out into it needs air to match.
       [fogNear, fogFar] = site.far ? (palette.vista ?? [Math.max(16, palette.fogNear * 2), Math.max(330, palette.fogFar * 2.6)]) : [palette.fogNear, palette.fogFar];
-    return { ...palette, fogNear, fogFar, haze: hazeOf(palette, site.placed.region.id).getHex(), hazy: site.placed.plan.open ? 1 : 0, low: palette.low ? { ...palette.low, y: palette.low.y + base } : { y: base - 7, color: -1, thickness: 0.75, soften: 26 } };
+    return { ...palette, fogNear, fogFar, haze: hazeOf(palette, site.placed.region.id).getHex(), hazy: site.placed.plan.open ? 1 - (palette.blind ?? 0) : 0, low: palette.low ? { ...palette.low, y: palette.low.y + base } : { y: base - 7, color: -1, thickness: 0.75, soften: 26 } };
   }
   private turn(site: Site, now: boolean, seconds = 1.1) {
     this.easing = seconds;
@@ -612,7 +613,7 @@ export class World {
       ring = next;
     }
     // First those that wake: a thing on the sill then has somewhere to be.
-    for (const s of seen) if (!s.awake) s.wake();
+    for (const s of seen) s.awake ? s.stand() : s.wake();
     for (const s of this.sites.values()) if (s.awake && !seen.has(s)) s.sleep();
   }
   /** Only rooms that a doorway in the picture leads to are drawn. */
@@ -646,24 +647,27 @@ export class World {
         if (s.ready && s.placed.plan.open && !seen.has(s) && s.box.distanceToPoint(camera.position) < 120 && this.frustum.intersectsBox(s.box)) s.awake ? seen.add(s) : pictures.add(s.id);
     let far = false;
     for (const s of this.sites.values()) {
-      if (s.awake) s.group.visible = seen.has(s);
+      if (s.awake) s.group.visible = seen.has(s) || pictures.has(s.id);
       else s.glimpse(pictures.has(s.id));
       if (s.group.visible && s.far) far = true;
     }
     const { outside } = this;
     if (!outside) return;
+    // In the thick of it there is no country far off, once one is all the way in.
+    if ((this.mood.blind ?? 0) > 0.97) far = false;
     outside.group.visible = far;
     if (!far) return;
     const drawn = [...this.sites.values()].filter((s) => s.group.visible).map((s) => s.id),
       key = here.id + '|' + drawn.sort().join();
     if (key !== this.real) {
       this.real = key;
-      outside.real(new Set(drawn), here.id);
+      outside.real(new Set(drawn), here.id, pictures);
     }
   }
   lit(dt: number) {
     for (const s of this.sites.values()) if (s.awake) s.lit(dt);
-    if (this.outside?.group.visible) this.outside.update?.(dt, this.game.camera, this.mood);
+    // Shown or not: the first picture that has it in it must have today's air as well.
+    this.outside?.update?.(dt, this.game.camera, this.mood);
   }
 
   /* ---------- what rooms ask for ---------- */
@@ -744,6 +748,8 @@ function blend(a: Palette, b: Palette, k: number): Palette {
   for (const key of ['fogNear', 'fogFar', 'sunPower'] as const) out[key] = n(a[key], b[key]);
   out.haze = mix(a.haze ?? a.fog, b.haze ?? b.fog);
   out.hazy = n(a.hazy ?? 0, b.hazy ?? 0);
+  out.relief = n(a.relief ?? 0, b.relief ?? 0);
+  out.blind = n(a.blind ?? 0, b.blind ?? 0);
   out.grade = n(a.grade ?? 1, b.grade ?? 1);
   out.sunDir = a.sunDir.map((x, i) => n(x, b.sunDir[i])) as Palette['sunDir'];
   const low = (p: Palette) => p.low ?? { y: -7, color: -1, thickness: 0, soften: 26 },

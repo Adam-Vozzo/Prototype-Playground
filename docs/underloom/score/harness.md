@@ -5,8 +5,42 @@ Coordinates are the room's own (x east, y up, z south). The sun stands low in th
 
 **The thought.** A house with a rule of silence, built round instruments. Everybody in it wants to make a sound and nobody may. So every room asks: *who is listening, and to what?* Vergers see and don't hear; Beadles hear and don't see; strings feel; the Provost has been listening for eleven generations. At the end the rule goes, and the same rooms sing.
 
+## In order of first sight from town
+
+Through the porch and across the Nave to the Bell-Maker by the Choir. Rest on the way. Then climb to the Court and out. The last five are turns off that walk. Start work at the Narthex, where the rule first matters. The cords should be brightest where a hand, a shoe or a weight has rubbed them smooth. One strong colour in a room, on something one can use.
+
+| Place | What to build | Light | Accent | Change at the threshold |
+| --- | --- | --- | --- | --- |
+| 1. Mooring Head | Look through the eye of the heddle at home, then up the one line that bears the porch. | Pale wind over smoke | Vermilion mooring knot | Open on three sides before the padded door closes behind you. |
+| 2. Narthex | A cloakroom twenty metres deep hangs by the laces of the boots people left here. Take slippers to cross the bell. | Blue shadow below pale silver | Raspberry at the slippers | The first still air. Little pairs on long cords before the great harp. |
+| 3. String Nave | Let the walking Heddle part two walls of strings all the way to a distant gallery. | Pale honey against dark violet | Cobalt lift | Look the length of the instrument after looking down into it. |
+| 4. Refectory | One hot bowl at the far end of a table set for forty. | Low cream and toasted oak | Red napkin by Hob | Sit where the harp gives way to a long horizontal line. |
+| 5. Choir | Startle a bird and watch its stall rise on its note. | Dove grey into white | Yellow on the first perch | Many little faces close by after the great animal at a distance. |
+| 6. Bell-Maker's | The moulds get smaller until the last one fits your hat. | Sand in furnace light | Orange at the casting lip | The Choir goes quiet. A tiny bell opens a huge windpipe. |
+| 7. Breath | A whole shaft inhales, lifting loose sleeves around the player. | Deep indigo into milk | Lime at the wind sock | The first time the room breathes with you. |
+| 8. Tuning | Four shaking cords pull on one door. Quiet them in any order. | Mid grey and pewter | Scarlet at the tensioners | Four separate movements after one great pulse. |
+| 9. Penitents' Stair | A single flight of bronze tongues winds up a spindle. | Dark violet with thin gold edges | Yellow on the answering step | Each footfall replaces a voice silenced in Tuning. |
+| 10. Provost's Court | A single bell hangs over a circle of taut strings. | Pale bone in a dark crown | Red bell pull | The climb stops. Everything faces one listener. |
+| 11. Ringing Lock | Thread a little sleeping berth into the ear of a door. | Warm charcoal | Copper at the keyhole | Small enough to whisper in after the Court. |
+| 12. Crown Stair | Climb the bare timbers above the word on the porch. | Bleached sky and wet wood | Saffron storm ties | Loose ends fly after a building full of tension. |
+| 13. Vergers' Walk | Four lamps make a slow circuit of the cloister. Follow one. | Near black green | Amber lanterns | The Narthex offers slippers. Here somebody listens. |
+| 14. Gallery of Stopped Bells | A line of mouths stuffed with wool ends at one loose plug. | Dull tin under mauve | Pink wool tail | A breath held beside the breathing shaft. |
+| 15. West Window | Swing in front of the passing reed, close enough to touch it. | Silver glare | Blue on the last pane | One immense moving line beyond the thousands in the Nave. |
+| 16. Confessional | A grille between two dark seats catches a sliver of light on the other face. | Blackberry dark | Rose at the sliding latch | Step straight out of the glare into somebody's confidence. |
+
+The West Window now looks clear through ha-17 both ways. Keep the distant iron below its sill when changing the view.
+
+## From the cloister to the bed
+
+The Narthex has two ways on. The quieter branch joins the main way again at the Bell-Maker's.
+
+- Follow a moving lantern below the pointed arches in the Vergers' Walk. Wait in the pool of light under the nine cords. Two lines of amber pick out the stair.
+- In the Breath, watch the sleeves at the corners turn before stepping off the lime hem. They move with the air that lifts you.
+- From the Creel, look for the loose pink end in the Gallery of Stopped Bells. The wool comes out when the rule ends.
+- In Tuning, follow each red weight to its voice and look up at the four lights. The low quilt over the bed is the rest before the Penitents' Stair.
+
 ## The three pictures
-1. **Arrival: the Narthex door, from inside the porch.** From the wind of Mooring Head into felt. A row of slippers in forty sizes leads up to a door that is ajar by a person's width, and in the slit, a long way back, strings with light running down them.
+1. **Arrival: the Narthex door, from inside the porch.** From the wind of Mooring Head into felt. The boots hang at eye level and then dip out of sight. Follow the raspberry mats to the slippers. Across four bronze plates, two curtains are tied back on the light of the Nave.
 2. **Heart: the String Nave, from the arch (ha-2).** Two hundred paces of harp, floor to roof, lit from one side, and a Heddle as high as a house walking down the middle, one chord a step. One later walks among those strings, on them, and hangs from them. Wanted: the lit gallery at the far end, over nothing.
 3. **Look back: the Crown Stair's window, over the porch.** The word HUSH in stone from behind, back to front, and the town under it like a brooch.
 

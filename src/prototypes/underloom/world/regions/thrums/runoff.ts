@@ -1,0 +1,176 @@
+/**
+ * The Runoff: a drain that remembers colours. Yellow year, blue year, red year: each came up the wall as high as it did, ran back down in tongues,
+ * and stayed. What is left of all three still goes along the floor side by side and doesn't mix. It is cold and dim where one comes in out of the
+ * Long Drop, and warm at the far end, where the wax has come in under the door.
+ */
+import { frame } from '../../frame';
+import { flat } from './air';
+import { blend } from './dress';
+import { c, k, type Coat, type Mason, type P, type ShapeKit } from './bits';
+
+const X0 = -23.4,
+  X1 = 23.4,
+  /** The vault: its feet at 7.2, upright to where the round begins, then over. */
+  R = 7.2,
+  FOOT = 2.4,
+  TOP = 10.4,
+  YELLOW = 0xf4b43c,
+  BLUE = 0x4c74d4,
+  RED = 0xe04c44;
+/** A place on the wall: how far up it, 0 at the foot of one side, 1 at the crown. */
+const at = (x: number, t: number, side: number, off = 0): P => {
+  const up = 0.17;
+  if (t < up) return [x, (t / up) * FOOT, side * (R - off)];
+  const a = ((t - up) / (1 - up)) * (Math.PI / 2);
+  return [x, FOOT + Math.sin(a) * (TOP - FOOT - off), side * Math.cos(a) * (R - off)];
+};
+/** How high each year came, along the drain: it has never been straight. */
+const line = (n: number, x: number, side: number) => [0.2, 0.42, 0.63][n] + Math.sin(x * 0.31 + n * 2.1 + side) * 0.022 + Math.sin(x * 0.83 + n * 4.4 + side * 2) * 0.014;
+
+/** The further in, the warmer: from the damp of the shaft to the light of the wax. */
+const warm = (x: number) => Math.min(1, Math.max(0, (x + 16) / 40));
+const wall = (tint: number, x: number, glow = 0.3): Coat => ({ tex: 'roving', tint: blend(blend(tint, 0x2c3c50, 0.34), blend(tint, 0xffa45c, 0.22), warm(x)), solid: false, cell: 99, glow: glow + warm(x) * 0.2 });
+
+function vault(m: Mason) {
+  const rnd = c.chance(m, 4, 8, 2),
+    N = 26,
+    crown = 0xe4b8ac;
+  for (const side of [-1, 1])
+    for (let i = 0; i < N; i++) {
+      const [a, b] = [c.mix(X0, X1, i / N), c.mix(X0, X1, (i + 1) / N)],
+        mid = (a + b) / 2,
+        // Plaster, laid on by the bay: no two the same.
+        lit = 0.94 + ((i * 5) % 4) * 0.03,
+        q = (ta: [number, number], tb: [number, number], coat: Coat) => {
+          const [p0, p1, p2, p3] = [at(a, ta[0], side), at(b, tb[0], side), at(b, tb[1], side), at(a, ta[1], side)],
+            uv = [[a / 4, ta[0] * 4], [b / 4, tb[0] * 4], [b / 4, tb[1] * 4], [a / 4, ta[1] * 4]] as [number, number][];
+          // The one at the north faces south.
+          if (side < 0) m.quad(p0, p1, p2, p3, coat, uv);
+          else m.quad(p1, p0, p3, p2, coat, [uv[1], uv[0], uv[3], uv[2]]);
+        },
+        L = [0, 1, 2].map((n): [number, number] => [line(n, a, side), line(n, b, side)]),
+        band = (lo: [number, number], hi: [number, number], cuts: number, tint: number) => {
+          for (let j = 0; j < cuts; j++) {
+            const from = (n: 0 | 1): [number, number] => [c.mix(lo[n], hi[n], j / cuts), c.mix(lo[n], hi[n], (j + 1) / cuts)];
+            // Deepest at its upper edge, where it dried last.
+            q(from(0), from(1), wall(c.shade(tint, lit * (0.86 + 0.16 * (j / Math.max(1, cuts - 1)))), mid));
+          }
+        };
+      band([0, 0], L[0], 2, YELLOW);
+      band(L[0], L[1], 2, BLUE);
+      band(L[1], L[2], 2, RED);
+      band(L[2], [1, 1], 3, crown);
+      // Tongues of it, over the year before.
+      for (let n = 1; n < 4; n++) {
+        if (rnd() < 0.25) continue;
+        const x = a + rnd() * (b - a - 0.7),
+          w = 0.3 + rnd() * 0.5,
+          top = line(n - 1, x, side) + 0.012,
+          low = top - 0.05 - rnd() * 0.11,
+          tint = [YELLOW, BLUE, RED, crown][n],
+          p = (u: number, t: number) => at(x + u, Math.max(0.01, t), side, 0.035),
+          four: [P, P, P, P] = [p(w * 0.36, low), p(w * 0.64, low), p(w, top), p(0, top)];
+        m.quad(...((side < 0 ? four : [four[1], four[0], four[3], four[2]]) as [P, P, P, P]), wall(c.shade(tint, 0.95), x), [[0.3, 0], [0.5, 0], [0.6, 0.6], [0, 0.6]]);
+      }
+    }
+  // Ribs: fat rolls of wadding, stuck on where the bays meet. They took less of the dye.
+  for (let j = 1; j < 8; j++) {
+    const x = c.mix(X0, X1, j / 8),
+      over = [...Array.from({ length: 9 }, (_, i) => at(x, i / 8, 1, 0.05)), ...Array.from({ length: 8 }, (_, i) => at(x, (7 - i) / 8, -1, 0.05))];
+    c.tube(m, over, 0.46, { ...wall(0xe8c8b0, x, 0.26) }, { n: 8, caps: false });
+  }
+  // To touch: the vault itself, in broad pieces, far enough behind what is seen that their corners don't cut through it.
+  for (const side of [-1, 1])
+    for (let j = 0; j < 6; j++) {
+      const [p, q] = [j / 6, (j + 1) / 6],
+        four: [P, P, P, P] = [at(X0, p, side, -0.18), at(X1, p, side, -0.18), at(X1, q, side, -0.18), at(X0, q, side, -0.18)];
+      m.quad(...((side < 0 ? four : [four[1], four[0], four[3], four[2]]) as [P, P, P, P]), { ...flat(0x6c4c50, 0.3), solid: 'stone' });
+    }
+}
+
+/** The Post that stands in the south wall was dyed with everything else. It drank more of it. */
+function post(m: Mason) {
+  const y = (n: number, x: number) => at(x, line(n, x, 1), 1)[1] + 0.35,
+    N = 8,
+    z = 5.96;
+  for (let i = 0; i < N; i++) {
+    const [a, b] = [c.mix(-4, 8, i / N), c.mix(-4, 8, (i + 1) / N)],
+      go = (lo: [number, number], hi: [number, number], tint: number) =>
+        m.quad([b, lo[1], z], [a, lo[0], z], [a, hi[0], z], [b, hi[1], z], { ...wall(tint, a, 0.2), tex: 'plank' }, [[lo[1] / 3, b / 3], [lo[0] / 3, a / 3], [hi[0] / 3, a / 3], [hi[1] / 3, b / 3]]);
+    go([0.7, 0.7], [y(0, a), y(0, b)], c.shade(YELLOW, 0.8));
+    go([y(0, a), y(0, b)], [y(1, a), y(1, b)], c.shade(BLUE, 0.85));
+    go([y(1, a), y(1, b)], [TOP, TOP], c.shade(RED, 0.8));
+  }
+}
+
+/** An end of the drain: plaster in rings about the door, the nearer the warmer. */
+function end(m: Mason, x: number, side: 1 | -1, door: { z: number; y: number; wide: number; high: number }, tints: number[], glow: number) {
+  const N = 16,
+    [w, h] = [door.wide / 2 + 0.02, door.high + 0.02],
+    // Round the door from one foot to the other, corners and all; and round the vault beside it.
+    near = Array.from({ length: N + 1 }, (_, i): [number, number] => (i < 5 ? [w, (i / 5) * h] : i > 11 ? [-w, ((16 - i) / 5) * h] : [c.mix(w, -w, (i - 5) / 6), h])),
+    far = Array.from({ length: N + 1 }, (_, i): [number, number] => {
+      const p = i <= 8 ? at(0, i / 8, 1, -0.2) : at(0, (16 - i) / 8, -1, -0.2);
+      return [p[2], p[1]];
+    }),
+    p = (i: number, t: number): P => {
+      const wave = t > 0 && t < 1 ? Math.sin(i * 1.7 + t * 9) * 0.05 : 0;
+      return [x, Math.max(door.y, c.mix(near[i][1] + door.y, Math.max(far[i][1], door.y), t + wave)), c.mix(near[i][0] + door.z, far[i][0], t + wave)];
+    },
+    K = tints.length;
+  for (let i = 0; i < N; i++)
+    for (let j = 0; j < K; j++) {
+      const [t, u] = [j / K, (j + 1) / K],
+        four: [P, P, P, P] = [p(i, u), p(i + 1, u), p(i + 1, t), p(i, t)];
+      m.quad(...((side > 0 ? four : [four[1], four[0], four[3], four[2]]) as [P, P, P, P]), { tex: 'roving', tint: tints[j], solid: false, cell: 99, glow: glow * (1.2 - 0.5 * t) }, [[i / 4, u], [(i + 1) / 4, u], [(i + 1) / 4, t], [i / 4, t]]);
+    }
+}
+
+/** 48 x 12 x 16. In at the west, y 2; stopped with wax at the east, y 0. */
+export function runoff(m: Mason, r: ShapeKit) {
+  frame(m, r);
+  const w = r.doors['th-18'].at,
+    stone: Coat = { tex: 'quaystone', tint: 0xc09c98, solid: 'stone', cell: 3.4, glow: 0.24 };
+  r.floor({ ...stone, tint: 0xb08c98 });
+  r.wall('e', { ...flat(0xf0a868, 0.5), solid: 'stone' }, { reveal: stone });
+  r.wall('w', { ...flat(0x4c5468, 0.4), solid: 'stone' }, { reveal: stone });
+  vault(m);
+  post(m);
+  const e = r.doors['dy-14'];
+  end(m, X1 - 0.06, 1, { z: e.at[2], y: e.at[1], wide: e.wide, high: e.high }, [0xffc468, 0xf0a860, 0xdc8c68, 0xc07874], 0.62);
+  end(m, X0 + 0.06, -1, { z: w[2], y: w[1], wide: r.doors['th-18'].wide, high: r.doors['th-18'].high }, [0x7c94b0, 0x5c7090, 0x50587c, 0x584c68], 0.34);
+  m.box(w[0] + 3, 0, w[2], 5, 2, 5, stone, 'bw');
+  m.at(w[0] + 5.5, 0, w[2], Math.PI / 2, () => c.stair(m, 0, 0, 2.4, 3, 2, 2.4, stone));
+  // A walk on either side, worn round, and between them what still comes down.
+  for (const s of [-1, 1]) {
+    m.box(3, 0, s * 5.35, 40, 0.7, 4.1, { ...stone, tint: 0xf0ccb8 }, 'b');
+    c.tube(m, [[X0 + 6.4, 0.6, s * 3.3], [3, 0.62, s * 3.32], [X1, 0.6, s * 3.3]], 0.2, { tex: 'roving', tint: 0xf4d8b8, solid: false, cell: 99, glow: 0.3 }, { n: 6 });
+  }
+  r.water(3, 0.4, 0, 40, 6.6, 0.4, 0x8c4c6c, { shallow: true, flow: [-0.4, 0], mirror: 0xd08c94 });
+  // Three colours on it, side by side, that will not mix; each finds its own way along.
+  for (const [n, z, wide, tint] of [[0, -1.7, 1.1, YELLOW], [1, 0.1, 0.9, BLUE], [2, 1.8, 1, RED]] as const) {
+    const X = (i: number) => c.mix(-16.6, 22.8, i / 22),
+      mid = (x: number) => z + Math.sin(x * 0.42 + n * 2) * 0.5 + Math.sin(x * 0.17 + n) * 0.4,
+      half = (x: number) => wide * (0.5 + 0.24 * Math.sin(x * 0.6 + n * 3));
+    for (let i = 0; i < 22; i++) {
+      const [a, b] = [X(i), X(i + 1)],
+        h = 0.425 + n * 0.006;
+      m.quad([a, h, mid(a) + half(a)], [b, h, mid(b) + half(b)], [b, h, mid(b) - half(b)], [a, h, mid(a) - half(a)], { ...flat(blend(tint, 0xffe0c0, 0.12), 0.5 + warm(a) * 0.3), tex: 'roving' }, [[a / 5, 0], [b / 5, 0], [b / 5, 0.3], [a / 5, 0.3]]);
+    }
+  }
+  for (const [x, z] of [[-6, 0], [8, 0]]) k.light(m, r, x, 9.8, z, { drop: 2.2, size: 1.5, power: 3.4, reach: 14 });
+  m.lamp(-19, 5, 0, 0x7cb4c8, 13, 2.2);
+  // Wax, which has come under the door and made itself comfortable. It is still warm, and that is the light in here.
+  const wax = (x: number, z: number, y: number, R: number, h: number) => c.turned(m, x, y, z, [[0, R * 1.25], [h * 0.06, R * 1.02], [h * 0.3, R * 0.84], [h * 0.62, R * 0.62], [h * 0.86, R * 0.36], [h, R * 0.08]], 10, { tex: 'plain', tint: 0xffb450, glow: 0.75, solid: false, cell: 99 }, { caps: false });
+  for (const [x, z, y, R, h] of [[22.3, -3.4, 0.7, 1.3, 1.9], [21.2, -5, 0.7, 0.8, 0.9], [22.2, 4.4, 0.7, 1.4, 2.6], [20.4, 5.6, 0.7, 0.6, 0.6], [22.9, -1.7, 0, 0.7, 2.6], [22.9, 2.3, 0, 0.6, 2.2], [19.4, -5.8, 0.7, 0.45, 0.4], [19, 4.2, 0.7, 0.5, 0.35]] as const) wax(x, z, y, R, h);
+  // A tongue of it, down off either walk into the stream.
+  for (const s of [-1, 1]) {
+    const e = s < 0 ? 19.6 : 18.6;
+    c.tube(m, c.spline([[22.8, 0.78, s * 4], [e + 1.4, 0.76, s * 3.8], [e, 0.72, s * 3.4], [e - 0.4, 0.42, s * 2.9]], 8), (t) => 0.5 * (1 - t * 0.6), { tex: 'plain', tint: 0xffb450, glow: 0.75, solid: false, cell: 99 }, { n: 7 });
+  }
+  m.lamp(20, 2.6, 0, 0xffa048, 20, 6);
+  r.halo(22.6, 2.2, 0, 0xffa448, 13, 0.7, 0.1);
+  r.mark('tangle', 6, 0.7, 5);
+  r.mark('mordant', -8, 0.7, -5);
+  r.mark('page', 14, 0.7, 5);
+}

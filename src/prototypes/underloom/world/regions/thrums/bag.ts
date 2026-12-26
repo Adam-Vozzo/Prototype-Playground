@@ -139,6 +139,14 @@ function bag(m: Mason, r: ShapeKit) {
       if (!near && rnd() < 0.45) continue;
       for (let q = 0; q < 7; q++) if (near || rnd() < 0.8) stitch((p + (q + 0.5) / 7) / PANELS, row(j), 0.42, 0.08, near ? bright : thread);
     }
+  // The cloth is turned out along the cut and sewn down outside, so that nobody slips behind it on the way out.
+  for (const u of [0.0001, 0.9999])
+    for (const [y0, y1] of [[-0.2, 1.7], [1.7, 3.4], [3.4, 6], [6, 9], [9, 12], [12, 15.5]]) {
+      const [a, b] = [cloth(u, y0), cloth(u, y1)],
+        out = (p: P): P => [11.75, p[1], p[2]],
+        q: [P, P, P, P] = u < 0.5 ? [a, out(a), out(b), b] : [out(a), a, b, out(b)];
+      m.quad(...q, { tex: 'rag', tint: 0xb09470, glow: 0.35 + 0.3 * smooth(1, 6, y0), solid: 'cloth', double: true, cell: 99 }, [[0, y0 / 3], [0.3, y0 / 3], [0.3, y1 / 3], [0, y1 / 3]]);
+    }
   // The lips of the cut, frayed.
   for (const u of [0.0001, 0.9999]) {
     c.tube(m, [0, 2, 3.4, 5, 7, 9, 11, 13, 15, 17, CUT].map((y) => cloth(u, y, 0.03)), 0.09, c.deco({ tex: 'twist', tint: 0xd9c096 }), { n: 5 });

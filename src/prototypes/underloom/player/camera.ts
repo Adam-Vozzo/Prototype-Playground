@@ -91,6 +91,7 @@ export function makeCamera(game: Game): Rigging {
     overs = 9, // seconds since that was needed
     loom = 0, // right beside something big: a little further off, or it is all there is to see
     aloft = 0, // it hangs overhead: stand back until it comes down
+    sunk = 0, // in the water
     time = 0;
 
   /** Slide the pivot from the hero's chest toward where it wants to be, stopping at walls. */
@@ -225,7 +226,7 @@ export function makeCamera(game: Game): Rigging {
       home = null;
       fall = lock = grip = aim = talk = show = dread = hang = lying = lead = cramped = flung = scale = hold = 0;
       offWall = stooped = 9;
-      duck = over = aloft = loom = 0;
+      duck = over = aloft = loom = sunk = 0;
       overs = 9;
       wary = paired = round = hulk = null;
       snug = 1;
@@ -379,6 +380,9 @@ export function makeCamera(game: Game): Rigging {
       /* where it stands */
       back += (c.aimBack - back) * aim;
       if (p.crouch) back *= 0.85;
+      // Water is slow and wide: from a step further off one sees where the hero is swimming to.
+      sunk += ((p.deep || p.move === 'swim' ? 1 : 0) - sunk) * damp(1.4, dt);
+      back *= 1 + 0.38 * sunk * (1 - Math.max(aim, lock, talk));
       const beside = hulk?.lockable && !hulk.gone && !friend && !p.aiming && !p.seizedBy ? 1 - T.MathUtils.smoothstep(Math.hypot(hulk.pos.x - p.pos.x, hulk.pos.z - p.pos.z) - hulk.radius, 2, 5) : 0;
       loom += (beside - loom) * damp(1.5, dt);
       back += 1.6 * size * loom;
