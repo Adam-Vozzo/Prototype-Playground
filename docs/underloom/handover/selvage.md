@@ -17,7 +17,9 @@ through.js `rooms=selvage&knows=running+catch&events=arrived` (last session):
 - mooring (27 Dec, made anew: buttons on two staves): se-mooring > ha-moor walks in 31 s with `catch` alone, with `ladder` alone and with both; down by jumping off the east side into the washing, 11 s; to the hole 4 s. The decks are round: `ways/selvage.js` starts each lift at (7.2, y, 4.2), and from the door goes over the planks. Down by the small buttons is fifteen leaps and needs no line: `checks/selvage.js` part `down` makes them; the walker's own search still doesn't think of it.
 - The shuttle's posts are in `regions/selvage/stop.ts`: `shuttleStop(r, post, landing, yaw)` first thing in the `live` of `thrums.fringe`, `creel.counting`, `dye.mixing`, `moth.moonroom` and `harness.moorhead`, and it makes the place `shuttle` one gets off at. It has to come before the first `await` (a room's own `game.area` is only its own while it is being made). Whoever reshapes one of those rooms moves the two points along. Check: `checks/selvage.js` part `back` rides to all five and rings back from each.
 - In the queries of `through.js` events are separated by commas (`events=arrived,treadler,dyer`). With `+` between them it is one event that nobody has heard of, and nothing says so: that is how `dye.mixing` came to "know no way to dy-18". It walks all thirty pairs once `#dyer` has happened.
-- The flood after `#treadler` (`wash()` in `changes.live.ts`) makes its own geometry for `water()`. It has to have normals, or it is a second shader, built in the middle of the game.
+- The flood after `#treadler` (`wash()`, `froth()`, `floating()` in `changes.live.ts`) is `waterSheet` with a light of its own: `water()` would have asked how light it is in the middle of the room, and that is under a roof. Its geometry has to have normals, or it is a second shader, built in the middle of the game. The froth measures the town once, 0.17 s, and only while it is wet. To see the flood in a script, start in another room and raise `#arrived` and `#treadler` before the town is built.
+- People are solid (`solid: [r, h]` in `people/bodies.ts`), and nobody is spoken to through a wall. The talk camera picks its place out of a few (`SEATS`). Oakum from behind is a stove, and stays one.
+- Where a corner is too narrow for the camera (`through.js` doesn't look at that), fill it with something. The kit's porches are steep so that nobody stays up there.
 - Not run: `running` alone in the town.
 - Habits (seen working, hits applied by script): knocking the west stave at the foot of the mooring drops a button from the top; knocking the port in the undercroft gets food; the berth queue comes out when you stand still. The blind on the town wall was already in; not re-tested.
 - Madder stands clear of the crate and talks (pictured and tried, with `#dyer`). The extra hat over Farthing is removed.
@@ -25,7 +27,7 @@ through.js `rooms=selvage&knows=running+catch&events=arrived` (last session):
 - `room.mjs` "look at": town takes 1.1 to 1.6 s to make (it was 2.6). What cost was not the lamps but the rays each corner sends out, half a million of them; `game/feeler.ts` casts them now; open ground gaps and see-through-ground notes in town, undercroft, berth, mooring, unexamined.
 
 ## What I was in the middle of
-Next, in the order of `docs/underloom/score/selvage.md`: the dull place under the town's west jetties (-11, 0, 10), then the Berth's bare floor.
+The judge's list, `docs/underloom/score/selvage-verdict.md`: the way on, the people, the corners and the flood are done. Next: light and colour, the gate's four moments, the west jetties, the tower's buttons, the kitchen's back.
 
 ## How to work on it
     node tools/underloom/room.mjs selvage --brief
