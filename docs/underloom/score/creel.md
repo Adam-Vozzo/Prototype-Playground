@@ -5,20 +5,20 @@ What is wrong and what to do, in the order I would do it. Judged from pictures a
 
 | # | Room | What is wrong | Do |
 | --- | --- | --- | --- |
-| 1 | windgap | The climb is shelves on a blank wall round a shaft. The view at the top is worth it; the way there is not. | remake |
-| 2 | dowager | The finest cloth in the place has no colour of its own and no light on it; the fight's marks and floor are right. | touch (marks and floor stay) |
-| 3 | flue | A tall square pipe of boards with things to grab. Nothing says what went up it. | remake, or join to windgap as its lower half |
-| 4 | turning | The red stair is the best thing in the region and stands in a brown box; from the side everything behind it is equally dark. | touch |
-| 5 | spindles | Big turned shapes, good; all one orange wood, and the floor under them is empty. | touch |
-| 6 | washing | The sheets carry it. The hall behind them is a plain, and the way on is not the lightest thing there. | touch |
-| 7 | hoist | The bottom stop is a waiting room now and the shaft has a scale painted down it; undersides of the landings are still dark slabs from right below. | touch |
-| 8 | beltfoot | Has its fluff, its walk and its light. The two belts read as one from the door on the gallery. | touch |
-| 9 | reacher | Small, quiet, right. One lamp too few on the hands. | touch |
-| 10 | run | The cloth has a pattern and the coloured lengths hang under the floor. The south-east corner below is bare boards. | leave |
-| 11 | counting | The desk, the round cloth and Quillon. The far wall of tallies is one grey. | leave |
-| 12 | crabshelf | The strip of blue-green goes from the door to the shell. Dim at the floor, on purpose, but check it on a bright screen. | leave |
-| 13 | highracks | Three streets, a bed in the wind, the sun behind the first stair. The top of the rows is empty for forty metres. | leave |
-| 14 | lowracks | Dark uprights, a pale walk, sun in strips, colour on the shelves. Slowest room to make (see the handover page). | leave |
-| 15 | threadbridge | Open air and one red thread. | leave |
+| 1 | dowager | The finest cloth in the place has no colour of its own and no light on it; the fight's marks and floor are right. | touch (marks and floor stay) |
+| 2 | turning | The red stair is the best thing in the region and still stands in a brown box; the runners and the dark floor help, the south wall does not. | touch |
+| 3 | windgap | The climb is a chest of drawers now, pulled out one by one, a rag on every handle. The haze eats the colours of the shut ones from across the room, and a drawer's side is a plain board from close by. | touch |
+| 4 | flue | Ribbons stand up from the grating and show the air. Over their ends it is still a dark pipe for seventy metres. | touch |
+| 5 | reacher | Small, quiet, right. One lamp too few on the hands. | touch |
+| 6 | beltfoot | Has its fluff, its walk and its light. The two belts read as one from the door on the gallery. | touch |
+| 7 | threadbridge | Open air, one red thread, and a cloth that goes over the edge with it. The balcony is large for what is on it. | leave |
+| 8 | crabshelf | Places for the queue painted on the boards, strips of sun across them. The north-east corner is dim. | leave |
+| 9 | hoist | Old sheets under every landing, a colour a storey. | leave |
+| 10 | spindles | A wood in leaf, with the sun on its floor. North of the frame it is only lamps. | leave |
+| 11 | washing | Whites and colours, turn about, and a walk round the end of every lane. In the shade the whites are grey. | leave |
+| 12 | run | The cloth has a pattern and the coloured lengths hang under the floor. The south-east corner below is bare boards. | leave |
+| 13 | counting | The desk, the round cloth and Quillon. The far wall of tallies is one grey. | leave |
+| 14 | highracks | Three streets, a bed in the wind, the sun behind the first stair. The top of the rows is empty for forty metres. | leave |
+| 15 | lowracks | Dark uprights, a pale walk, sun in strips, colour on the shelves. | leave |
 
-**Could be cut or joined:** `flue` is the only room nobody would miss; its two ways (to lowracks and to the Harness) could leave from the Wind Gap.
+**Could be cut or joined:** `flue` is still the room one would miss least; its ways could leave from the Wind Gap.
