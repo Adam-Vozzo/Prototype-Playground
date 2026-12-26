@@ -27,7 +27,7 @@ const wide = (y: number) => {
     return c.mix(p, q, (y - a) / (b - a));
   },
   /** Half the width of the cut: a door's below, hanging open above it, then closing. */
-  cut = (y: number) => (y > CUT ? 0 : y < 3.4 ? 1.7 : (1.7 + 2.3 * Math.sin(smooth(3.4, 15, y) * Math.PI)) * Math.max(0, 1 - (y - 3.4) / (CUT - 3.4)) ** 0.62);
+  cut = (y: number) => (y > CUT ? 0 : y < 3.4 ? 1.7 : (1.7 + 2.3 * Math.sin(smooth(3.4, 18.4, y) * Math.PI)) * Math.max(0, 1 - (y - 3.4) / (CUT - 3.4)) ** 0.42);
 /** A point of the cloth: `u` once round, from the south lip of the cut to the north one by way of the south; `off` metres into the room. */
 export function cloth(u: number, y: number, off = 0): P {
   const deep = c.mix(0.003, 0.2, smooth(13, TIE, y)),
@@ -55,7 +55,7 @@ function through(u: number, y: number) {
   const [x, , z] = cloth(u, y),
     a = Math.atan2(z, x),
     off = Math.hypot(Math.atan2(Math.sin(a - DISC.a), Math.cos(a - DISC.a)) * 9.5, (y - DISC.y) * 1.15);
-  return Math.max(0, Math.cos(a - SUNWARD)) * smooth(0, 9, y) * (1 - smooth(18, 23, y)) * 0.3 + 1.9 * Math.exp(-((off / 2.1) ** 2)) + 0.75 * Math.exp(-((off / 4.6) ** 2)) + 0.3 * Math.exp(-((off / 9) ** 2));
+  return Math.max(0, Math.cos(a - SUNWARD)) * smooth(0, 9, y) * (1 - smooth(18, 23, y)) * 0.3 + 1.9 * Math.exp(-((off / 2.1) ** 2)) + 0.75 * Math.exp(-((off / 4.6) ** 2)) + 0.5 * Math.exp(-((off / 10) ** 2));
 }
 
 function bag(m: Mason, r: ShapeKit) {
@@ -67,14 +67,14 @@ function bag(m: Mason, r: ShapeKit) {
   const day = (tint: number, more: Coat = {}): Coat => ({ tex: 'plain', tint, glow: 1, cell: 99, solid: false, ...more });
   // Dimmer at the foot, where the next room begins.
   r.wall('e', day(0xc8904e, { solid: 'cloth', foot: 0.5, cell: 1 }), { from: 0, to: 3.4, reveal: { tex: 'rag', tint: 0x8c7462, solid: 'cloth' } });
-  r.wall('e', day(0xf6c274, { solid: 'cloth', foot: 0.4, cell: 1.2 }), { from: 3.4, to: 13 });
-  r.wall('e', day(0xf6c274, { solid: 'cloth' }), { from: 13 });
+  r.wall('e', day(0xffd48a, { solid: 'cloth', glow: 1.35, foot: 0.4, cell: 1.2 }), { from: 3.4, to: 13 });
+  r.wall('e', day(0xffd48a, { solid: 'cloth', glow: 1.35 }), { from: 13 });
   for (const s of ['n', 's', 'w'] as const) r.wall(s, day(0xe8c08a));
   r.ceiling(day(0xfff0d0));
   // What stands out there, too bright to be more than a shape: the teeth of a comb.
   for (let i = 0; i < 8; i++) {
     const [z, top] = [-4.4 + i * 1.3, 15.5 + (i % 3) * 0.8];
-    m.quad([11.34, 3.1, z], [11.34, 3.1, z + 0.72], [11.34, top, z + 0.5], [11.34, top, z + 0.22], day(0xdca45c, { foot: 0.5, cell: 1.5 }));
+    m.quad([11.34, 3.1, z], [11.34, 3.1, z + 0.72], [11.34, top, z + 0.5], [11.34, top, z + 0.22], day(0xe09a4c, { foot: 0.5, cell: 1.5 }));
   }
 
   // Its patches: tall panels, each pieced at its own heights, all of the same washed-out family.
@@ -216,22 +216,23 @@ function laid(x: number, z: number) {
 /** The ones that make the first picture, put where it wants them: x, z, how long, how wide, turned, which, how high up the pile. They lead out along the trench. */
 type Rag = [x: number, z: number, long: number, wide: number, turn: number, tint: number, up: number];
 const LAID: Rag[] = [
-  [-3.4, 1.5, 3, 2, 0.15, 0xb9b4bc, 0.092],
-  [-1.7, 3.3, 2.6, 2.3, -0.5, 0xd8bf98, 0.103],
-  [-4.7, 3.2, 3.2, 2.2, 0.3, 0xdcc8a4, 0.114],
-  [-6, 1.9, 2.7, 2, -0.25, 0xd4968c, 0.125],
-  [-7.9, 1.7, 2.3, 1.9, 0.35, 0xdcc8a4, 0.114],
-  [-8.9, -0.3, 2.1, 2.2, 0.1, 0xc88e88, 0.12],
+  [-3.4, 1.5, 3, 2, 0.15, 0xb9b4bc, 0.02],
+  [-1.7, 3.3, 2.6, 2.3, -0.5, 0xd8bf98, 0.031],
+  [-4.7, 3.2, 3.2, 2.2, 0.3, 0xdcc8a4, 0.042],
+  [-6, 1.9, 2.7, 2, -0.25, 0xd4968c, 0.053],
+  [-7.9, 1.7, 2.3, 1.9, 0.35, 0xdcc8a4, 0.042],
+  [-8.9, -0.3, 2.1, 2.2, 0.1, 0xc88e88, 0.053],
 ];
 /** Rags thrown on the heap, clear of it hems and all, for what is under it gets no light; each lying the way the ground does and tucked in at its hem, soft in the middle. Nothing to walk on: a foot goes into them. */
 function rags(m: Mason) {
   const rnd = c.chance(m, 9, 1, 4, 5),
     [NU, NV] = [8, 6];
   const all: Rag[] = [];
-  for (let gz = -9.6; gz <= 9.7; gz += 1.55) for (let gx = -9.6; gx <= 9.7; gx += 1.55) all.push([gx + (rnd() - 0.5) * 1.5, gz + (rnd() - 0.5) * 1.3, 2.2 + rnd() * 1.9, 1.7 + rnd() * 1.3, rnd() * TAU, c.shade(c.pick(rnd, RAGS), 0.66 + rnd() * 0.24), 0.015 + (all.length % 7) * 0.011]);
-  for (const [x, z, w, h, turn, tint, up] of [...all, ...LAID]) {
+  for (let gz = -9.6; gz <= 9.7; gz += 1.55) for (let gx = -9.6; gx <= 9.7; gx += 1.55) all.push([gx + (rnd() - 0.5) * 1.5, gz + (rnd() - 0.5) * 1.3, 2.2 + rnd() * 1.9, 1.7 + rnd() * 1.3, rnd() * TAU, c.shade(c.pick(rnd, RAGS), 0.66 + rnd() * 0.24), 0.01 + (all.length % 11) * 0.0125]);
+  for (const rag of [...all, ...LAID]) {
+    const [x, z, w, h, turn, tint, up] = rag;
     const [wob, du, dv] = [rnd() * 9, rnd(), rnd()];
-    if (Math.hypot(x, z) > 10 - w / 2) continue;
+    if (Math.hypot(x, z) > 10 - w / 2 || (!LAID.includes(rag) && LAID.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.7))) continue;
     // Laid out by the length of the cloth and not of the floor under it, or it would be stretched on every slope.
     const walk = (a: number, b: number): [number, number] => {
       let [px, pz] = [x, z];
@@ -257,7 +258,7 @@ function rags(m: Mason) {
           in_ = Math.min(1, (1 - Math.max(Math.abs(u), Math.abs(v))) * 3.2),
           // Folded where the one under it is, so that no two of them come through each other.
           fold = Math.sin(px * 1.9 + pz * 0.7 + Math.sin(pz * 1.5) * 1.4) + 0.6 * Math.sin(pz * 2.3 - px * 0.8);
-        return [px, laid(px, pz) + up + 0.045 + fold * 0.024 + in_ * 0.025, pz];
+        return [px, laid(px, pz) + up + 0.05 + fold * 0.024 + in_ * 0.025, pz];
       }),
     );
     // Over the lip of something it would be torn to ribbons: there the heap is bare.
@@ -315,8 +316,8 @@ export function bagged(m: Mason, r: ShapeKit) {
   m.lamp(-4, 15, -7, 0xaea0dc, 22, 2.6);
   for (const [a, y, power] of [[SUNWARD - 0.75, 11.5, 0.45], [SUNWARD + 0.95, 10, 0.45]]) m.lamp(Math.cos(a) * 7.4, y, Math.sin(a) * 7.4, 0xffc286, 15, power);
   // The day through the mouth. It stands far above, so that the neck cuts it to a shaft and it lands as a pool. `far`: not for anything that moves.
-  // Four of them close together, so that its edge is soft.
-  for (const [x, z] of [[-3.1, 0.5], [-1.6, 0], [-1, 1.6], [-2.6, 2.1]]) m.lamp(x, 62, z, 0xffeccc, 160, 4.1);
+  // Three of them close together, so that its edge is soft.
+  for (const [x, z] of [[-3, 0.3], [-1, 0.6], [-2.1, 2.2]]) m.lamp(x, 62, z, 0xffeccc, 160, 5.5);
   // The day through the cut, along the slope.
   for (const [y, power, reach] of [[2.4, 1, 17], [6.5, 1.5, 17], [14.5, 4.2, 25]]) m.lamp(11.25, y, DOOR, 0xffe0ae, reach, power);
 }

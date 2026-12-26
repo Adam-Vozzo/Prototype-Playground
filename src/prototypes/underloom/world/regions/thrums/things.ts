@@ -347,5 +347,5 @@ export function dusty(r: Room) {
       (bar.material as T.Material).dispose();
     });
   };
-  beam([-4.1, 25, 1.6], [-5.5, 2.4, 1.95], 3.4, 0xffe2b4, 0.55, 1.6);
+  beam([-4.1, 25, 1.6], [-5.5, 2.4, 1.95], 3.4, 0xffdba2, 0.8, 1.6);
 }
