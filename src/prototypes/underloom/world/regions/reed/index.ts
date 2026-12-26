@@ -9,6 +9,7 @@ import type { Coat } from '../../kits/line';
 import * as k from '../../kits/reed';
 import { turned } from '../../kits/line';
 import type { Lives, Room } from '../../types';
+import { porch } from './comb';
 import { valley } from './valley';
 import { silks } from './rowend';
 import { ease, LET, local, moving, SHY, stroke, type Beat } from './stroke';
@@ -190,23 +191,30 @@ function step(r: Room, b: Beat, i: number, here: () => boolean) {
 /** The row he was sitting on goes on, west, to its end, a length at a time: nobody has to leave and come back for it. */
 function onward(r: Room) {
   const at = r.marks('on').map((q) => local(r, q)),
-    parts = at.map(([x, y, z]) => {
+    parts = at.map(([x, y, z], i) => {
       const part = r.m.part(() => {
+        if (i === at.length - 1) r.m.at(-x, -y, -z, 0, () => porch(r.m, r, 're-6'));
         r.m.box(0, -0.35, 0, 2.92, 0.35, 3.2, { ...k.cloth, tint: 0xe9e0cc, cell: 4 });
         for (const s of [-1, 1]) r.m.box(0, -0.06, s * 1.6, 2.92, 0.14, 0.14, { tex: 'twist', tint: 0xe9b44c, solid: false, cell: 9 });
       }, true);
-      return { set: moving(r, part, x, -60, z), x, y, z };
+      return { set: moving(r, part, x, -60, z), node: part.node, x, y, z };
     });
   let t = r.flag('#finisher') ? 99 : -1.5;
-  const lay = () => parts.forEach((p, i) => p.set(p.x, t > i * 0.7 ? p.y - 3 * (1 - ease((t - i * 0.7) / 0.6)) : -60, p.z));
+  const lay = () => {
+    parts.forEach((p, i) => {
+      const u = t - i * 0.7;
+      p.node.visible = u > 0;
+      p.set(p.x, u > 0 ? p.y - 3 * (1 - ease(u / 0.6)) : -60, p.z);
+    });
+    const door = r.game.world?.doors.get('re-6');
+    if (door) door.hidden = t < (parts.length - 1) * 0.7 + 0.6;
+  };
   lay();
   // A neighbour can have made the room before the flag arrived.
   // Someone coming back over the last pick needs it underfoot now.
   r.onEnter(() => {
-    if (t < 9 && r.flag('#finisher')) {
-      t = 99;
-      lay();
-    }
+    if (t < 9 && r.flag('#finisher')) t = 99;
+    lay();
   });
   r.every((dt) => {
     if (t > 9 || !r.flag('#finisher')) return;

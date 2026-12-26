@@ -177,7 +177,6 @@ const shapes: Shapes = {
       rows = { ...k.cloth, tint: 0xe9e0cc, cell: 4 };
     r.mark('spawn.re-5', 0, 22.03, -31.1, 0);
     porch(m, r, 're-5');
-    porch(m, r, 're-6');
     m.box(0, Y - 0.35, -31.7, 9, 0.35, 7.4, rows);
     m.box(0, Y - 0.35, -20.5, W * 2, 0.35, 15, rows);
     // The warp narrows into the strip under his feet. Every other
@@ -209,7 +208,7 @@ const shapes: Shapes = {
 
   /** 32 x 32 x 32. The last row. In at the east. The shears lie on it, and over its south edge the whole cloth goes down to the breast beam. */
   hook(m, r) {
-    for (const id of ['re-6']) porch(m, r, id);
+    if (r.flag('#finisher')) porch(m, r, 're-6');
     m.box(1, -0.5, -1, 28.8, 0.5, 26, { ...k.cloth, cell: 4 }, '', { ...k.cloth, cell: 4 });
     // Its loose edge, to the south, and one thread that isn't tied to anything.
     // The first pick is level with the shears. The rest hangs over the beam.
