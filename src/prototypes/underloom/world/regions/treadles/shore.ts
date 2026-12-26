@@ -1,7 +1,8 @@
-/** Scenery at the edge of the lake: the Dry Gallery, the Windlass, the Lamp Room and the Diving Bell. */
+/** Scenery at the edge of the lake: the Dry Gallery (gallery.ts), the Windlass, the Lamp Room and the Diving Bell. */
 import type { Shapes } from '../../types';
-import { bench, festoon, helmet, pillarBox, tramcar } from './town';
-import { after, b, barrel, beam, brick, c, dark, deck, deco, flood, g, iron, k, knee, level, light, lines, oak, piers, setts, shade, silt, slabs, steps, stone, tube, turned, walling, wet, type Coat, type P } from './bed';
+import { drygallery } from './gallery';
+import { bench, helmet } from './town';
+import { after, b, barrel, beam, brick, c, dark, deck, deco, iron, k, knee, level, light, lines, oak, piers, shade, slabs, steps, stone, tube, turned, walling, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
 /** Where the water stops in the Windlass, from the top. Each is a metre under a landing; at the last the floor is dry. */
@@ -10,101 +11,7 @@ export const STOPS = [25, 18.5, 12, 5.5, 0];
 export const BELL: { at: P; down: number; r: number; high: number } = { at: [-3, 12, 0], down: -9.2, r: 4, high: 5.8 };
 
 const shapes: Shapes = {
-  /*
-   * 60 x 40 x 24. A walk pinned round the edge of the lake, and a street under it. In from the Thrums at the east, y 28, or through the roof into the
-   * water at (6, 4). To the Windlass at the north-east, y 16, inside a gatehouse too slick to climb: from the end of the walk up a fold in the wall, or
-   * from ring to ring, and in at its window.
-   */
-  drygallery(m, r) {
-    const y = level(r),
-      Y = 15.6;
-    r.floor(silt);
-    walling(r, 17, { sides: 'ne' });
-    for (const s of ['s', 'w'] as const) r.wall(s, dark, { to: 18, reveal: slabs });
-    // To the south and west it is open: an arcade, and beyond it the lake.
-    r.outlook();
-    for (const x of lines(r, 0)) c.archway(m, x, 18, 11.5, 8, 14, 5.2, 10, 0.6, stone);
-    m.box(28, 18, 11.5, 4, 14, 0.6, stone, 'tb');
-    for (const z of [-10, 10]) m.box(-29.5, 18, z, 0.6, 14, 4, stone, 'tb');
-    for (const z of lines(r, 2)) m.at(-29.5, 0, z, W, () => c.archway(m, 0, 18, 0, 8, 14, 5.2, 10, 0.6, stone));
-    r.wall('s', dark, { from: 32 });
-    r.wall('w', dark, { from: 32 });
-    for (const [x, z, w, d] of [[0, 11.9, 60, 0.2], [-29.9, 0, 0.2, 24]]) m.clip(x, 17, z, w, 16, d, 'glass');
-    r.ceiling({ ...oak, tint: 0x7c867c, cell: 4 });
-    for (const x of lines(r, 0, 8)) if (Math.abs(x - 6) > 1.8) beam(m, [x, 38.6, -11.4], [x, 38.6, 11.4], 0.7, 1.2, { ...oak, solid: false });
-    piers(m, r, 'n', { to: 36 });
-
-    /* the street under it */
-    g.road(m, [[-27, 0.02, 1], [0, 0.02, 0.4], [28, 0.02, 1]], 5, { coat: setts, kerb: false });
-    for (const [x, w, h] of [[-23.4, 6, 10], [-16.6, 6.4, 11.4], [-9.6, 5.6, 9.4], [-2.8, 6.6, 11], [4, 5.4, 10], [10.6, 6.2, 11.6], [16.8, 5, 9]]) k.house(m, r, x, 0, -6, w, h, { deep: 4.6, lit: 0.45 });
-    for (const [x, w, h] of [[5, 6, 9.6], [12, 6.4, 11], [19, 6, 9.8], [25.4, 5, 10.8]]) k.house(m, r, x, 0, 7, w, h, { yaw: Math.PI, deep: 3.8, lit: 0.45 });
-    for (const [x, z] of [[-20, 3.4], [-6, -2.6], [8, 3.6], [22, -2.4]]) light(m, r, x, 0, z, 5.4, { reach: 17, power: 2.4 });
-
-    // A tram that got this far, lanterns somebody still sees to, a boat that came down and one that didn't.
-    tramcar(m, r, -13, 0.12, 1, { yaw: Math.PI + 0.04, lit: true, long: 8.4 });
-    for (const [x, h] of [[-19.6, 8], [-6, 8.6], [8, 8.2], [21.8, 7.6]]) festoon(m, r, [x, h, -6], [x + 2.4, h + 0.4, 6.8], 6, { sag: 1.1 });
-    pillarBox(m, 1, 0.1, 3.6);
-    bench(m, -3.2, 0.1, -4.9, 0);
-    bench(m, 14, 0.1, 5.6, Math.PI);
-    k.boat(m, -25.4, 0.7, -3, 5, { yaw: 0.5, roll: 0.5, tint: 0x9c8a68 });
-    k.boat(m, -8.4, y + 0.1, 8.4, 4.4, { yaw: W + 0.1, tint: 0xc8a878 });
-    bench(m, -27.6, Y, 8.6, Math.PI);
-
-    /* the walk: a stage with steps into the water, west along the south wall, round, and east along the north one until it stops */
-    const walk = (a: P, e: P, w = 2.5) => k.jetty(m, a, e, w, { down: 2.2, miss: 0.08 });
-    deck(m, -6, 4.6, 0.2, 11.4, Y, 0.5, oak, '', { ...oak, tint: 0xd0d6c4 });
-    for (const [x, z] of [[-5.4, 5.2], [-0.4, 5.2]]) m.box(x, 0, z, 0.5, Y - 0.5, 0.5, oak, 'tb');
-    steps(m, -27.6, 0, 7, 2.6, Y, W, { run: 0.5, base: undefined, coat: stone });
-    walk([-6, Y, 10.1], [-24.6, Y, 10.1]);
-    deck(m, -29.4, -11.4, -24.6, 11.4, Y, 0.5, oak, 'wns', { ...oak, tint: 0xd0d6c4 });
-    walk([-24.6, Y, -10.1], [3, Y, -10.1]);
-    for (const x of lines(r, 0, 8)) if (x < 3) for (const s of [-1, 1]) knee(m, x + 2.4, Y - 0.32, s * 11.4, 2.2, s < 0 ? 0 : Math.PI);
-    // Home: in sight from anywhere in the water, a lamp at the bottom of it, one halfway and one at the top.
-    const top = r.doors['tr-door'].at;
-    steps(m, 0.2, Y, 10.1, 2.6, 28, W, { run: 0.5, coat: oak });
-    c.railing(m, [[0.4, Y + 0.3, 8.9], [17.4, 28, 8.9]], { style: 'wood', tint: 0xa8b09c });
-    deck(m, 17.3, 0, 29.4, 11.4, 28, 0.7, oak, 'es', { ...oak, tint: 0xd0d6c4 });
-    for (const x of [18.6, 24]) knee(m, x, 27.3, 11.4, 7, Math.PI, 0.4);
-    for (const x of [4.6, 10.6]) knee(m, x, Y + (x - 0.2) * 0.72 - 0.9, 11.4, 2.2, Math.PI);
-    c.railing(m, [[17.5, 28, 8.6], [17.5, 28, 0.2], [29, 28, 0.2]], { style: 'wood', tint: 0xa8b09c, solid: true });
-    light(m, r, -0.6, Y, 5.6, 3, { reach: 18, power: 2.6 });
-    light(m, r, 9, 21.9, 11, 2.6, { reach: 13 });
-    light(m, r, top[0] - 3, 28, top[2] - 1.6, 3.2, { reach: 18, power: 2.4 });
-
-    /* where it stops: two piers near enough to go up between, a piece of a higher walk that held, rings */
-    deck(m, 3, -11.4, 10.7, -6.6, Y, 0.5, oak, 'n', { ...oak, tint: 0xd0d6c4 });
-    m.box(6.9, 0, -10, 1, 24.6, 2.8, stone, 'b');
-    m.box(10.3, 0, -10, 1, 23.2, 2.8, stone, 'b', slabs);
-    for (const x of [7.42, 9.78]) for (let i = 0; i < 5; i++) beam(m, [x, 16.4 + i * 1.3, -10.9], [x, 17.4 + i * 1.3, -9], 0.05, 0.07, deco({ tex: 'twist', tint: 0xe8b04a, glow: 0.3 }));
-    k.jetty(m, [10.8, 23.2, -10.2], [16, 23.2, -10.2], 2.3, { down: 1, miss: 0 });
-    for (const x of [12.4, 15.2]) knee(m, x, 22.8, -11.4, 2.2);
-    r.mark('ring', 14, 24.6, -6.4);
-    r.mark('ring', 18.8, 25.2, -7.4);
-    r.mark('gap', 9.4, Y, -7.6);
-
-    /* the gatehouse */
-    const inner: Coat = { ...brick, cell: 3 };
-    for (const [x0, z0, x1, z1, y0, y1] of [[20.4, -11.4, 21.2, -9.2, 0, 25.4], [20.4, -5.8, 21.2, -3.6, 0, 25.4], [20.4, -9.2, 21.2, -5.8, 0, 21.2], [20.4, -9.2, 21.2, -5.8, 24.4, 25.4], [21.2, -4.4, 29.4, -3.6, 0, 25.4]]) m.box((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, { ...wet, foot: 0.2 }, 'b');
-    m.quad([19.6, 25, -2.6], [29.4, 25, -2.6], [29.4, 27.4, -11.4], [19.6, 27.4, -11.4], { tex: 'slates', tint: 0x9cb0ac, solid: 'glass', cell: 3 });
-    m.quad([19.6, 24.7, -11.4], [29.4, 24.7, -11.4], [29.4, 24.7, -2.6], [19.6, 24.7, -2.6], { ...oak, cell: 4 });
-    m.quad([19.6, 24.7, -2.6], [29.4, 24.7, -2.6], [29.4, 25, -2.6], [19.6, 25, -2.6], oak);
-    m.quad([19.6, 24.7, -11.4], [19.6, 24.7, -2.6], [19.6, 25, -2.6], [19.6, 27.4, -11.4], oak);
-    deck(m, 21.2, -11.4, 29.4, -4.4, 16, 0.6, inner, 'nesw');
-    deck(m, 21.2, -9.6, 23.4, -4.4, 21.2, 5.2, inner, 'swb');
-    steps(m, 29.2, 16, -5.3, 1.8, 21.2, -W, { run: 0.4, base: 16, coat: inner });
-    m.lamp(26, 21, -8, k.hue.lamp, 13, 2);
-    r.halo(22.2, 23.6, -7.5, k.hue.lamp, 2.4, 0.5);
-    c.lamp(m, r, 24.6, 24.6, -8, { kind: 'hang', drop: 1.6, color: k.hue.lamp });
-
-    flood(m, r, y, { color: 0x1f3f3d, murk: 0.2 });
-    r.mark('spawn.water', 6, 15, 4, Math.PI);
-    r.mark('stall', -27.2, Y, -3, W);
-    r.mark('tr-lint-1', 9, Y + 0.1, -7.4);
-    r.mark('spinner', -20, Y + 3, -10);
-    for (const [x, z] of [[-22, 0], [-8, 1], [4, -1], [16, 2], [24, 0]]) r.mark('glim', x, 6, z);
-    r.mark('shadow', 0, 9.4, 0);
-    for (const [x, z] of [[-14, 10.9], [-28.8, 6], [-28.8, -8], [-16, -10.9], [-4, -10.9]]) r.mark('wick', x, Y + 2.1, z, z > 10 ? Math.PI : z < -10 ? 0 : W);
-  },
+  drygallery,
 
   /*
    * 28 x 56 x 28. A shaft full of water, and four pumps in it. In at the south, y 26; out at the bottom, west. The water itself is in `live`: it stops a
