@@ -16,6 +16,7 @@ import type { Entity, V3 } from '../game/types';
 import { air, calm } from '../look/air';
 import { away, Cord, piece, Rope, Wave } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
+import { Under } from './under';
 
 const cloth = (tint: number, more: Coat = {}) => ({ tex: 'stormcloth', tint, cell: 3, solid: false, double: true, ...more }) as const satisfies Coat,
   spar = { tex: 'rainwood', tint: 0xb9a184, cell: 99, solid: false } as const satisfies Coat,
@@ -181,6 +182,7 @@ async function make(f: Fight): Promise<Body> {
     line = new Cord(m, string, 0.05, 16, 10),
     wave = new Wave(m, plain(0xb9c6d8)),
     hot = new Wave(m, plain(0xcfe8ff, 1)),
+    under = new Under(game),
     // What there is to walk on when it is down.
     tent = m.part(() => m.lathe(0, 0, 0, [[0, TENT], [0.1, TENT], [LIES - 0.06, 1.15], [LIES - 0.02, 0]], 12, { tex: 'stormcloth', tint: 0x59677f, cell: 3, solid: 'cloth' }), true),
     bolts = [0, 1].map((n) =>
@@ -214,6 +216,9 @@ async function make(f: Fight): Promise<Body> {
     lies = 1,
     flash = 9,
     listens = 0,
+    /** Somebody has rung the chick's note: as soon as it is up, it hears. And has it been said that a plain bell is too low? */
+    called = false,
+    hinted = false,
     lit = false,
     /** Has it been off the slates yet, since it last lay down to sleep? */
     risen = false,
@@ -240,10 +245,16 @@ async function make(f: Fight): Promise<Body> {
   f.part({ name: 'knot', on: spots.knot, radius: 0.5, height: 0.9, pogo: true, live: () => high < 1, soft: () => (f.open ? 1 : 0.75) });
   f.part({ name: 'head', on: spots.head, radius: 0.9, height: 1.2, pogo: true, live: () => high < 1, soft: () => (f.open ? 1 : 0.4) });
   const offs = game.bus.on('toll', ({ at, call }) => {
-    if (!call || at.distanceTo(pos) > 26) return;
-    // It has been waiting for that note for a long time.
-    if (game.save.flags['kite:chick'] && (f.on || f.stage === 'asleep')) f.hear(), f.stage === 'asleep' && f.settle();
-    else listens = 1.6;
+    if (at.distanceTo(pos) > 26) return;
+    const waits = f.on || f.stage === 'asleep' || f.stage === 'wakes';
+    if (waits) listens = 1.6;
+    if (!waits || !game.save.flags['kite:chick']) return;
+    // It has been waiting for that note for a long time. Asleep, it has to open its eyes first, or it would be gone before anybody had seen them.
+    if (call) (called = true), f.stage === 'asleep' && f.wake();
+    else if (!hinted) {
+      hinted = true;
+      game.ui.toast(f.hero.notions.has('whistle') ? 'The right note, an octave down. Hold it in: the thimble sends the high one after.' : 'It stirs. The right note, an octave down. In the Thrums, among sounds kept in jars, is a thimble that makes a bell sing high.');
+    }
   });
 
   return {
@@ -312,6 +323,7 @@ async function make(f: Fight): Promise<Body> {
     },
     update(dt) {
       time += dt;
+      if (called && f.on) (called = false), f.hear();
       const { stage, id, k, t, dur } = f,
         warn = stage === 'warn',
         blow = stage === 'blow',
@@ -328,8 +340,10 @@ async function make(f: Fight): Promise<Body> {
       if (stage !== 'warn' && stage !== 'blow') f.floor = base;
       out = 0;
 
-      if (stage === 'asleep') Object.assign(want, { nod: 0.5, lift: -0.44 + 0.05 * Math.sin(time * 1.3), bend: 0.32, roll: 0.012 * Math.sin(time * 0.9) });
+      if (stage === 'asleep') Object.assign(want, { nod: 0.5 - 0.62 * clamp(listens), look: listens > 0 ? Math.sin(time * 3) * 0.5 : 0, lift: -0.44 + 0.05 * Math.sin(time * 1.3), bend: 0.32, roll: 0.012 * Math.sin(time * 0.9) });
       else if (stage === 'wakes') {
+        // Called, it looks for whoever that was.
+        if (called) f.yaw += turnTo(f.yaw, Math.atan2(f.hero.pos.x - f.at.x, f.hero.pos.z - f.at.z)) * damp(2.4, dt);
         // Its head goes round first, all the way, to see who has the string.
         if (k < 0.35) (up = 0), Object.assign(want, { nod: -0.2, look: Math.sin(k * 17) * 0.8 });
         else (glide = true), (climb = 2.6);
@@ -350,7 +364,6 @@ async function make(f: Fight): Promise<Body> {
           quick = 16;
           Object.assign(want, { lift: 0.75, bend: 0.4, pitch: 0.1, nod: 0.3 });
         }
-        if (warn) f.omen(f.aim, mix(1, 2.6, clamp(k * 1.2)), k);
       } else if (id === 'stoop' && spent) {
         // Both feet through the slates.
         if (k < 0.82) (up = 0), Object.assign(want, { roll: 0.06 * Math.sin(time * 17), nod: 0.1 });
@@ -463,7 +476,15 @@ async function make(f: Fight): Promise<Body> {
         hot.set(v.copy(f.aim).setY(f.floor + 0.02), r * mix(1.7, 1, p), 0.1 + 0.12 * k);
         if (f.rand() < dt * mix(10, 46, k)) game.fx.burst('spark', v.copy(f.hero.pos).setY(f.hero.pos.y + 1.4 + f.rand() * 0.5), { count: 1, speed: 2.4 });
         if (!sits() && Math.hypot(f.aim.x - keyAt.x, f.aim.z - keyAt.z) < 2.7 && f.rand() < dt * 40) game.fx.burst('spark', v.copy(keyAt).setY(base + 0.4), { count: 2, speed: 3 });
+      } else if (id === 'stoop' && busy) {
+        // The same ring says the same thing: out of it by the time it has closed. It closes on the very blow, round a shadow that is black on straw and on steel.
+        const d = f.move.danger[0],
+          r = d.kind === 'disc' ? d.r : 2.3;
+        v.copy(f.aim).setY(f.floor + 0.02);
+        hot.set(v, r * (warn ? mix(2.1, 1, k) : 1), 0.1 + 0.16 * (warn ? k : 1));
+        under.set(v.copy(f.aim).setY(f.floor), r * (warn ? mix(0.55, 1, clamp(k * 1.3)) : 1), warn ? k : 1);
       } else hot.hide();
+      if (id !== 'stoop' || !busy) under.hide();
       const ringy = blow && id === 'shrug' ? f.move.danger[0] : null;
       if (ringy && ringy.kind === 'ring') {
         const r = mix(ringy.from, ringy.to, k);
@@ -476,7 +497,7 @@ async function make(f: Fight): Promise<Body> {
       f.at.copy(home.at);
       f.yaw = f.way = home.yaw;
       high = out = 0;
-      risen = false;
+      risen = called = false;
       lies = 1;
       keyAt.set(home.at.x + Math.sin(home.yaw + 0.6) * 7.5, base, home.at.z + Math.cos(home.yaw + 0.6) * 7.5);
       key.node.rotation.set(0, home.yaw + 0.6 + Math.PI, 0);
@@ -490,6 +511,7 @@ async function make(f: Fight): Promise<Body> {
       line.dispose();
       wave.dispose();
       hot.dispose();
+      under.dispose();
       if (lit) air.uBolt.value = 0;
       for (const o of Object.values(spots)) o.removeFromParent();
     },
