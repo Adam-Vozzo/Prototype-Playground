@@ -466,7 +466,7 @@ function deck(m: Mason, x0: number, x1: number, z0: number, z1: number, y: numbe
     const e = ((i * 5) % 3) * 0.13,
       [a, b] = open === 'w' ? [x0 - e, x1] : [x0, x1 + e];
     const z = z0 + (i + 0.5) * d;
-    for (const [f, t] of net && z > net[2] && z < net[3] ? [[a, net[0]], [net[1], b]] : [[a, b]]) m.box((f + t) / 2, y - 0.14, z, t - f, 0.14, d - 0.05, { ...pale, tint: c.shade(pale.tint!, 0.84 + ((i * 7) % 5) * 0.035), solid: false }, 'b');
+    for (const [f, t] of net && z > net[2] && z < net[3] ? [[a, net[0] + 0.04], [net[1] - 0.04, b]] : [[a, b]]) m.box((f + t) / 2, y - 0.14, z, t - f, 0.14, d - 0.05, { ...pale, tint: c.shade(pale.tint!, 0.84 + ((i * 7) % 5) * 0.035), solid: false }, 'b');
   }
   // Two or three pegs carry it, with a knee under each.
   const p = Math.max(2, Math.round((z1 - z0) / 4));
