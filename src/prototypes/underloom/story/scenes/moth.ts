@@ -1,11 +1,12 @@
 /** The Thrums and Mothwood: waking up, and getting Farthing home. */
+import type { Loom } from '../../game/game';
 import type { V3 } from '../../game/types';
 import type { SceneBook } from '../scenes';
 import { face, guest, over, v, walk } from './parts';
 
 export const moth: SceneBook = {
   wake: {
-    needs: "thrums.heap, on: 'enter'. Marks: 'wake', 'wake-cam', 'lookup'; `who`: Farthing, if they are there.",
+    needs: "thrums.heap, on: 'enter'. Marks: 'wake', 'wake-cam', 'lookup', 'ahead' (which way they get up); `who`: Farthing, if they are there.",
     when: (n) => !n.is('#snarl'),
     async run(s, b) {
       const hero = b.game.player,
@@ -55,6 +56,22 @@ export const moth: SceneBook = {
       await s.shot(from, hero, { fov: 50 });
       await s.wait(0.5);
       hero.lie?.(false);
+      // They get up facing the way out, not the wall they fell down beside: the first step anybody takes is forward.
+      if (b.has('ahead')) {
+        const to = b.at('ahead').sub(hero.pos),
+          turn = Math.atan2(to.x, to.z) - hero.yaw,
+          by = Math.atan2(Math.sin(turn), Math.cos(turn)),
+          want = hero.yaw + by;
+        const stop = s.every((dt) => {
+          const left = want - hero.yaw;
+          hero.yaw += Math.sign(left) * Math.min(Math.abs(left), dt * 3);
+        });
+        s.finally(() => {
+          stop();
+          hero.yaw = want;
+          (b.game as Loom).rigging.reset(b.game);
+        });
+      }
       await s.wait(1.35);
     },
   },

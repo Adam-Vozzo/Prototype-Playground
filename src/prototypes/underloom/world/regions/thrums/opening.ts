@@ -107,6 +107,7 @@ const shapes: Shapes = {
     blade(m, 7.6, 0.05, -7.4, -0.72, 26.6);
     k.light(m, r, D[0] - 1.6, 0, D[2] + 2.6, { kind: 'post', power: 2.4, reach: 13 });
     r.mark('wake', -4.5, 3.3, 2.6, Math.PI * 0.9);
+    r.mark('ahead', -7.4, 4.1, 2.2);
     r.mark('crook', -5.6, 3.3, 1, 0.4);
     r.mark('wake-cam', -3.4, 4.4, 4.6, 2.6);
     r.mark('lookup', -4.2, 27, 1.6);
