@@ -96,12 +96,12 @@ const lives: Lives = {
 
   async arch(r) {
     furnish(r);
-    weather(r, { wet: [{ at: [0, 0.02, 14], w: 50, d: 14 }, { at: [22.4, 40.03, -4.7], w: 7, d: 5.6 }] });
+    weather(r, { wet: [{ at: [-0.6, 0.02, 15.6], w: 40, d: 11 }, { at: [23, 40, -4.7], w: 4, d: 3.4 }] });
     tail(r);
-    r.read('kr-post', [2, 2, 1.4], { title: 'The King Post', sort: 'TIMBER', text: 'One tree. Everything below hangs from it, so everything below is, in a manner of speaking, still up a tree.' });
+    r.read('kr-post', [2, 1.6, 2.2], { title: 'The King Post', sort: 'TIMBER', text: 'One tree. Everything below hangs from it, so everything below is, in a manner of speaking, still up a tree.' });
     r.read('kr-up', [-13, 1.4, 0], { title: 'Air, Going Up', sort: 'WEATHER', tone: 'use', text: 'All the warm air of the mill leaves by this one bay, and takes loose slates with it, and sets them down again quite gently on the tie at the top.', facts: ['Holds up: a hat, open'] });
     await person(r, 'threes', r.mark('stall'));
-    await r.life({ dens: { kite: spots(r, 'kite') }, perches: spots(r, 'perch'), haunts: lifts(r, [22.5, 40, -4.7], [6.3, 16, -16], [16, 0, 14]) });
+    await r.life({ dens: { kite: spots(r, 'kite') }, perches: spots(r, 'perch'), haunts: lifts(r, [22.5, 40, -4.7], [7.8, 16, -14], [16, 0, 14]) });
   },
 
   weathercock(r) {

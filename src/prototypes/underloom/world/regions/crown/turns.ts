@@ -1,0 +1,160 @@
+/**
+ * Ways of the Crown that aren't straight: the three rooms round the hole in its roof are made of these, each in its own stuff.
+ *
+ *   way     boards laid along any line, bending and sagging as it does; underside, stringers and a rope to hold are part of it
+ *   round   a round floor, or a piece of one, of boards that all look to its middle
+ *   arbor   a doorway of two leaning logs with a cloth over it
+ *   scales  a curved sheet between lines, covered in courses, with something under it
+ */
+import { beam, bears, c, deco, dark, dist, duck, k, mix, shade, tube, type Coat, type Kit, type Mason, type P } from './roof';
+import { sag, spline } from '../../kits/line';
+
+const S = 2.4,
+  over = (p: P, up: number): P => [p[0], p[1] + up, p[2]];
+/** At every point of a line: `across` metres to its right, level. */
+function beside(line: P[], across: (i: number, t: number) => number): P[] {
+  return line.map((p, i) => {
+    const a = line[Math.max(0, i - 1)],
+      e = line[Math.min(line.length - 1, i + 1)],
+      [dx, dz] = [e[0] - a[0], e[2] - a[2]],
+      l = Math.hypot(dx, dz) || 1,
+      w = across(i, i / (line.length - 1));
+    return [p[0] - (dz / l) * w, p[1], p[2] + (dx / l) * w];
+  });
+}
+export interface WayOpts {
+  coat?: Coat;
+  under?: Coat;
+  thick?: number;
+  /** How many pieces it is drawn in. */
+  n?: number;
+  /** Which sides have a rope, seen in the direction it is laid; and its colour. */
+  rail?: '' | 'l' | 'r' | 'lr';
+  tint?: number;
+}
+/** Through these points, as smooth as rope. `w` across, or as wide as this at each of them. */
+export function way(m: Mason, pts: P[], w: number | number[], o: WayOpts = {}): P[] {
+  const n = o.n ?? Math.max(4, Math.round(pts.slice(1).reduce((s, p, i) => s + dist(p, pts[i]), 0) / 1.5)),
+    line = pts.length > 2 ? spline(pts, n) : Array.from({ length: n + 1 }, (_, i): P => [0, 1, 2].map((q) => mix(pts[0][q], pts[1][q], i / n)) as P),
+    wide = (t: number) => {
+      if (typeof w === 'number') return w;
+      const x = t * (w.length - 1),
+        i = Math.min(w.length - 2, Math.floor(x));
+      return mix(w[i], w[i + 1], x - i);
+    },
+    L = beside(line, (_, t) => -wide(t) / 2),
+    R = beside(line, (_, t) => wide(t) / 2),
+    coat: Coat = { ...(o.coat ?? duck), cell: 3 },
+    under: Coat = deco({ ...(o.under ?? dark) }),
+    h = o.thick ?? 0.14;
+  let u = 0;
+  for (let i = 0; i < line.length - 1; i++) {
+    const v = u + dist(line[i], line[i + 1]) / S,
+      [a, e] = [wide(i / n) / S / 2, wide((i + 1) / n) / S / 2];
+    m.quad(L[i], R[i], R[i + 1], L[i + 1], coat, [[u, -a], [u, a], [v, e], [v, -e]]);
+    m.quad(over(R[i], -h), over(L[i], -h), over(L[i + 1], -h), over(R[i + 1], -h), under, [[u, a], [u, -a], [v, -e], [v, e]]);
+    m.quad(over(R[i], -h), over(R[i + 1], -h), R[i + 1], R[i], under);
+    m.quad(over(L[i + 1], -h), over(L[i], -h), L[i], L[i + 1], under);
+    u = v;
+  }
+  for (const [i, s] of [[0, 1], [line.length - 1, -1]]) m.quad(...((s > 0 ? [over(L[i], -h), over(R[i], -h), R[i], L[i]] : [over(R[i], -h), over(L[i], -h), L[i], R[i]]) as [P, P, P, P]), under);
+  for (const side of [-1, 1]) {
+    const e = beside(line, (_, t) => side * (wide(t) / 2 - 0.16));
+    tube(m, e.map((p) => over(p, -h - 0.13)), 0.15, deco({ ...dark }), { n: 5 });
+    if (o.rail?.includes(side < 0 ? 'l' : 'r')) rope(m, beside(line, (_, t) => side * (wide(t) / 2 - 0.07)), o.tint);
+  }
+  return line;
+}
+/** Something to hold along a line: posts, and a rope that hangs from one to the next. */
+export function rope(m: Mason, line: P[], tint = 0xb0aca0, r = 0.045, every = 2) {
+  const pts: P[] = [];
+  line.forEach((p, i) => {
+    const post = !(i % every) || i === line.length - 1;
+    if (post) m.bar(over(p, -0.2), over(p, 0.86), 0.05, deco({ ...bears.wood, tint: 0x6a5c50 }), 4, 0.04);
+    pts.push(over(p, post ? 0.82 : 0.7));
+  });
+  tube(m, pts, r, deco({ tex: 'twist', tint, uv: 0.5 }), { n: 4, caps: false });
+}
+/** Round (x,y,z) from angle a0 to a1 (0 is east, a quarter north), from r0 to r1. Drawn boards look at the middle. */
+export function round(m: Mason, x: number, y: number, z: number, r0: number, r1: number, o: { from?: number; to?: number; n?: number; thick?: number; coat?: Coat; under?: Coat; rim?: Coat; ribs?: number; lip?: number } = {}) {
+  const [a0, a1] = [o.from ?? 0, o.to ?? Math.PI * 2],
+    n = o.n ?? Math.max(4, Math.round(((a1 - a0) / Math.PI) * 10)),
+    h = o.thick ?? 0.16,
+    coat: Coat = { ...(o.coat ?? duck), cell: 3 },
+    under = deco({ ...(o.under ?? dark) }),
+    rim = deco({ ...(o.rim ?? { ...duck, tint: 0xf6f0e4 }) }),
+    at = (a: number, r: number, up = 0): P => [x + Math.cos(a) * r, y + up, z - Math.sin(a) * r],
+    whole = a1 - a0 > 6.28;
+  for (let i = 0; i < n; i++) {
+    const [p, q] = [mix(a0, a1, i / n), mix(a0, a1, (i + 1) / n)],
+      // Laid straight in every piece, and cut to fit the next.
+      mid = (p + q) / 2,
+      on = (a: number, r: number): [number, number] => [(Math.sin(a - mid) * r) / S + i * 0.37, (Math.cos(a - mid) * r) / S],
+      uv = [on(p, r0), on(p, r1), on(q, r1), on(q, r0)];
+    m.quad(at(p, r0), at(p, r1), at(q, r1), at(q, r0), coat, uv);
+    m.quad(at(p, r1, -h), at(p, r0, -h), at(q, r0, -h), at(q, r1, -h), under, [uv[1], uv[0], uv[3], uv[2]]);
+    m.quad(at(p, r1 + 0.03, -h - 0.12), at(q, r1 + 0.03, -h - 0.12), at(q, r1 + 0.03, o.lip ?? 0.02), at(p, r1 + 0.03, o.lip ?? 0.02), rim);
+    if (r0 > 0.1) m.quad(at(q, r0, -h), at(p, r0, -h), at(p, r0), at(q, r0), under);
+  }
+  if (!whole) for (const [a, s] of [[a0, 1], [a1, -1]]) m.quad(...((s > 0 ? [at(a, r0, -h), at(a, r1, -h), at(a, r1), at(a, r0)] : [at(a, r1, -h), at(a, r0, -h), at(a, r0), at(a, r1)]) as [P, P, P, P]), under);
+  const ribs = o.ribs ?? 5;
+  for (let i = 0; i < ribs; i++) {
+    const a = mix(a0, a1, whole ? i / ribs : (i + 0.5) / ribs);
+    beam(m, at(a, r0, -h - 0.14), at(a, r1 - 0.1, -h - 0.14), 0.24, 0.28, deco(dark));
+  }
+  return at;
+}
+/** Two logs that lean, one across, lashed, and a cloth against the rain: a doorway for a room that has no walls. */
+export function arbor(m: Mason, r: Kit, id: string, o: { cloth?: number; lash?: number; wood?: Coat; lamp?: boolean } = {}) {
+  const q = r.doors[id],
+    wood: Coat = { ...(o.wood ?? { ...dark, tint: 0x9a7a66 }), cell: 99 };
+  m.at(q.at[0], q.at[1], q.at[2], q.yaw, () => {
+    const [w, h] = [q.wide / 2, q.high],
+      low = q.at[1] > 0.5 ? -0.5 : 0;
+    for (const s of [-1, 1]) {
+      m.bar([s * (w + 0.62), low, 0.34], [s * (w + 0.2), h + 1.1, 0.3], 0.27, wood, 7, 0.17);
+      m.bar([s * (w + 1), low, 1.5], [s * (w + 0.26), h + 0.5, 0.4], 0.14, wood, 5, 0.1);
+      tube(m, [[s * (w + 0.34), h + 0.28, 0.05], [s * (w + 0.34), h + 0.5, 0.62], [s * (w + 0.3), h + 0.62, 0.05], [s * (w + 0.32), h + 0.36, 0.62]], 0.06, deco({ tex: 'twist', tint: o.lash ?? 0xc8402e, uv: 0.4 }), { n: 5 });
+    }
+    m.bar([-w - 1, h + 0.38, 0.34], [w + 1.1, h + 0.56, 0.34], 0.19, wood, 7, 0.15);
+    // The cloth: over the log and out, held at two corners.
+    const [N, M] = [4, 3],
+      f = (u: number, v: number): P => [(u - 0.5) * (q.wide + 1.7) * (1 + 0.1 * v), h + 0.86 + v * 0.12 - Math.sin(u * Math.PI) * 0.2 * v, 0.2 + v * 1.7];
+    for (let j = 0; j < M; j++)
+      for (let i = 0; i < N; i++) {
+        const [u0, u1, v0, v1] = [i / N, (i + 1) / N, j / M, (j + 1) / M];
+        m.quad(f(u0, v1), f(u1, v1), f(u1, v0), f(u0, v0), { tex: 'cloth', tint: o.cloth ?? 0xd8503c, solid: false, double: true, cell: 99 });
+      }
+    for (const s of [-1, 1]) m.bar([s * (w + 1), low, 2.1], f(s > 0 ? 1 : 0, 1), 0.06, wood, 4);
+    m.zone('shelter', 0, 0, 1, q.wide + 2, h + 1, 2);
+    if (o.lamp ?? true) c.lamp(m, r, w + 0.5, h - 0.1, 0.6, { kind: 'wall', color: k.hue.glow, reach: 8, power: 1.2 });
+  });
+}
+/** Courses over a sheet of lines: `rows[j][i]`, from its foot to its head, each line from left to right as one looks at it from outside. */
+export function scales(m: Mason, rows: P[][], coat: Coat, o: { thick?: number; under?: Coat | false; edge?: Coat; skip?: (j: number, i: number) => boolean } = {}) {
+  const h = o.thick ?? 0.16,
+    edge = deco({ ...(o.edge ?? { ...coat, tint: shade(coat.tint ?? 0xffffff, 1.6) }) }),
+    under: Coat = deco({ ...(o.under || dark) }),
+    J = rows.length - 1,
+    I = rows[0].length - 1,
+    gone = (j: number, i: number) => j < 0 || i < 0 || j >= J || i >= I || !!o.skip?.(j, i),
+    down = (p: P): P => [p[0], p[1] - h, p[2]];
+  let v = 0;
+  for (let j = 0; j < J; j++) {
+    const v1 = v + dist(rows[j][I >> 1], rows[j + 1][I >> 1]) / S;
+    let u = 0;
+    for (let i = 0; i < I; i++) {
+      const [a, b, e, d] = [rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]],
+        u1 = u + dist(a, b) / S;
+      if (!gone(j, i)) {
+        const uv: [number, number][] = [[u, v], [u1, v], [u1, v1], [u, v1]];
+        m.quad(a, b, e, d, { cell: 3, ...coat }, uv);
+        if (o.under !== false) m.quad(down(b), down(a), down(d), down(e), under, [uv[1], uv[0], uv[3], uv[2]]);
+        for (const [p, q, out] of [[a, b, gone(j - 1, i)], [b, e, gone(j, i + 1)], [e, d, gone(j + 1, i)], [d, a, gone(j, i - 1)]] as const) if (out) m.quad(down(p), down(q), q, p, edge);
+      }
+      u = u1;
+    }
+    v = v1;
+  }
+}
+export { sag, spline };
