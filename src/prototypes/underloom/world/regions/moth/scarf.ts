@@ -127,12 +127,12 @@ export const gully: Shape = (m, r) => {
   face((u, v) => [u, v * 9.3, -19.85 - pleat(u, v)], 5.8, 16, true);
   face((u, v) => [4.95 - pleat(u, v), v * 9.3, u], -27, -19, false);
   face((u, v) => [5.85 + pleat(u, v), v * 9.3, u], -27, -19.8, true);
-  for (const line of [[[5.4, 9.2, -31.6], [5.4, 9.2, -25], [5.4, 9.2, -19.4]], [[5.9, 9.13, -19.4], [11, 9.13, -19.4], [16, 9.13, -19.4]]] as P[][]) tube(m, line, () => 0.5, { ...wool(MOSS), solid: false }, { n: 8 });
+  for (const line of [[[5.4, 9.2, -31.6], [5.4, 9.2, -25], [5.4, 9.2, -19.4]], [[5.9, 9.13, -19.4], [11, 9.13, -19.4], [16, 9.13, -19.4]]] as P[][]) tube(m, line, () => 0.5, { ...wool(MOSS), solid: false }, { n: 8, caps: false });
   // Folds beside it, near enough to go up between, on both sides of it.
   for (const x of [2.35, 8.95]) {
     m.box(x, 0, -29.8, 1, 8.2, 3.4, wool(LODEN), 'b', wool(MOSS));
-    tube(m, [[x, 8, -28.2], [x, 8, -31.5]], () => 0.55, { ...wool(MOSS), solid: false }, { n: 8 });
-    tube(m, [[x, 0, -28.2], [x, 7.9, -28.2]], () => 0.5, { ...wool(LODEN), solid: false }, { n: 8 });
+    tube(m, [[x, 8, -28.2], [x, 8, -31.5]], () => 0.55, { ...wool(MOSS), solid: false }, { n: 8, caps: false });
+    tube(m, [[x, 0, -28.2], [x, 7.9, -28.2]], () => 0.5, { ...wool(LODEN), solid: false }, { n: 8, caps: false });
   }
   chimney(m, [2.85, 0, -29.2], [4.95, 0, -29.2], 8);
   chimney(m, [5.85, 0, -29.2], [8.45, 0, -29.2], 8);
@@ -200,6 +200,7 @@ export const gully: Shape = (m, r) => {
   // The day, down through the slit, brighter the further down one looks back from.
   for (const z of [20, 0, -20]) m.lamp(0, 25.4, z, 0xd0f0dc, 32, 1.7);
   m.lamp(-5, 7, -22, 0x90d8c8, 16, 0.9);
+  m.lamp(10.6, 6.4, -24.4, 0xa8e0c8, 13, 1.5);
   r.mist(0, 4, -14, 30, 12, 34, 0x6ca898, 0.012);
 
   /* What the lights lead to, on the left. Nothing here was in a hurry: they lie one behind the other. */

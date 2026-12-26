@@ -106,7 +106,7 @@ export const firstfold: Shape = (m, r) => {
     },
     high = (_: number, y: number) => blend(0x343a6c, 0xc4c8ea, smooth(3, 44, y) ** 1.2),
     half = { tex: WOOL, uv: 4, top: 47, over: ground, behind: back } as const;
-  drapes(m, r, 'n', { ...half, tint: high, glow: (_, y) => 0.04 + 0.3 * smooth(12, 44, y), deep: 1.5, every: 1.6, rows: 5.2, nibbles: [[-24, 31, 0.4], [-22.6, 33, 0.24], [-9, 36, 0.45], [6, 30.6, 0.36], [7.2, 32, 0.2], [21, 34, 0.4], [14, 12, 0.3]] });
+  drapes(m, r, 'n', { ...half, tint: high, glow: (_, y) => 0.04 + 0.3 * smooth(12, 44, y), deep: 1.5, every: 1.9, rows: 6.6, nibbles: [[-24, 31, 0.4], [-22.6, 33, 0.24], [-9, 36, 0.45], [6, 30.6, 0.36], [7.2, 32, 0.2], [21, 34, 0.4], [14, 12, 0.3]] });
   const holes: Hole[] = [...pools.map((p) => p.hole), { u: -16, v: 38, r: 1.7 }, { u: 25, v: 35, r: 1.5 }],
     day = (tint: number, glow: number): Coat => ({ tex: 'plain', tint, glow, solid: false, cell: 99 });
   // The day itself behind each of them, close, so that nobody sees past its edge.
@@ -120,7 +120,7 @@ export const firstfold: Shape = (m, r) => {
     every: 1.4,
     rows: 2.3,
   });
-  for (const side of ['e', 'w'] as const) drapes(m, r, side, { ...half, tint: high, glow: (_, y) => 0.04 + 0.26 * smooth(14, 44, y), deep: 1.2, every: 1.6, rows: 5.2 });
+  for (const side of ['e', 'w'] as const) drapes(m, r, side, { ...half, tint: high, glow: (_, y) => 0.04 + 0.26 * smooth(14, 44, y), deep: 1.2, every: 1.9, rows: 6.6 });
   // Where the two edges of it come together overhead, they don't quite.
   const trunks: [x: number, z: number, waist: number, crown: number][] = [[30, 6, 1.9, 4.6], [13, 1, 1.7, 7], [-15, 2, 1.6, 7], [-31, 11, 1.8, 5], [-29, -8, 1.3, 5], [8, -9, 1.4, 6]],
     rent: Hole[] = [-29, -21, -13.4, -4, 4, 12.6, 21, 29].map((u, i) => ({ u, v: -2 + 2.4 * Math.sin(i * 2.1), r: 2.6 + (i % 3) * 0.7 })),

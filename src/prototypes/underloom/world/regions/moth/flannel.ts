@@ -153,6 +153,7 @@ export const hole: Shape = (m, r) => {
       if (rim.some(([x, y]) => y < 3.4 || y > TOP - 1 || Math.abs(x) > 10.6)) continue;
       const q = rim.map(([x, y]) => falls(x, y)),
         mid = falls(at.x + Math.cos(a) * R, at.y + Math.sin(a) * R);
+      mid[1] += 0.03;
       if (q.some((e) => Math.hypot(e[0] - mid[0], e[1] - mid[1], e[2] - mid[2]) > 3 || e[0] < -9)) continue;
       const soft = smooth(-9, 6, mid[0]),
         half = rim.map(([x, y]) => falls(mix(at.x + Math.cos(a) * R, x, 0.55), mix(at.y + Math.sin(a) * R, y, 0.55)));

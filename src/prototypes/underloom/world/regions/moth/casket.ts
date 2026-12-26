@@ -8,7 +8,7 @@ import { deco, k, land, mix, onFace, outdoors, post, shade, smooth, spline, tau,
 
 const IVORY = 0xfff0d8,
   BLUSH = 0xe8b0a4,
-  WINE = 0x9c5068,
+  WINE = 0xc87088,
   TOMATO = 0xff4a4e,
   GOLD = 0xf0b49c;
 /** A diamond of the quilting, how high the case is, and how high the lid stands over it at the back and at the front. */
@@ -85,7 +85,7 @@ export const larder: Shape = (m, r) => {
     coat: () => ({ tex: 'heather', solid: 'cloth', foot: 0 }),
     soft: (x, z) => {
       const on = smooth(9, 1, Math.hypot(x * 0.9 - 0.6, (z + 1) * 0.7));
-      return { tint: blend(0xb87c88, 0xffe4d4, 0.2 + 0.8 * on), glow: 0.06 + 0.16 * on };
+      return { tint: blend(0xf0a8a8, 0xffe0cc, 0.2 + 0.8 * on), glow: 0.24 + 0.34 * on };
     },
   });
 
@@ -119,7 +119,7 @@ export const larder: Shape = (m, r) => {
   post(m, r, 5.6, 0, 9.4, { h: 2.8 });
 
   /* Rolls with rings in them, down the west side; and boxes for the ones that matter. */
-  const velvet: Coat = { tex: WOOL, tint: WINE, solid: 'cloth', cell: 3, uv: 2 },
+  const velvet: Coat = { tex: 'heather', tint: WINE, solid: 'cloth', cell: 3, uv: 2 },
     box = (x: number, z: number, w: number, h: number, d: number, tint: number) => {
       m.box(x, 0.02, z, w, h - 0.02, d, { ...velvet, tint }, 'b');
       // Its edges are worn round and pale.
@@ -130,7 +130,7 @@ export const larder: Shape = (m, r) => {
       m.lathe(x + (x < 0 ? w / 2 : -w / 2), h * 0.56, z, [[0, 0.02], [0.05, 0.16], [0.3, 0.16], [0.36, 0.02]], 8, deco({ tint: GOLD, glow: 0.14 }));
     };
   box(-6, -2, 3, 1.5, 4, WINE);
-  box(6.6, -1.4, 3, 1.2, 4, 0x747ca4);
+  box(6.6, -1.4, 3, 1.2, 4, 0x98a0d0);
   for (const [x, t] of [[-8.5, 0xf0d0c8], [-7.1, 0xf8dcd0]] as const) tube(m, [[x, 0.42, 1.2], [x, 0.42, 9.6]], () => 0.72, { ...satin, tint: t, glow: 0.12, uv: 2 }, { n: 10 });
   for (const [i, [z, s, gem]] of ([[2.4, 1.15, 0x9cc4c8], [4.7, 0.95, 0xd8b0c4], [6.6, 0.78, 0xc8c890], [8.2, 0.62, 0xb0b4dc]] as const).entries()) ring(m, -7.8, 0.84, z, s, Math.PI / 2 + (i % 2 ? 0.14 : -0.1), gem);
   // A wedding under glass.
