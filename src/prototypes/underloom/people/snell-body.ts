@@ -52,6 +52,7 @@ const down = { tex: 'plain', cell: 99, solid: false } as const satisfies Coat,
   metal = { tex: 'snellmetal', cell: 99, solid: false } as const satisfies Coat,
   /** The light in his eye. */
   light = { tex: 'cloth', cell: 99, solid: false, glow: 1 } as const satisfies Coat;
+const SHEETS = [gilded.tex, metal.tex, light.tex] as const;
 const PALE = 0xf2ecdf,
   ASH = 0xa9a59e,
   ROSY = 0xb98f86,
@@ -506,7 +507,8 @@ const FINGERS = [[5, 4.6], [6, 5.6], [6.6, 6], [5.6, 5.2]];
 interface Cut {
   /** The figure's own model without what is modelled here. */
   rest: T.BufferGeometry;
-  made: { shape: T.BufferGeometry; map: T.Texture; glow: number }[];
+  /** The cloth by its name: the game may have been closed since, and every sheet painted anew. */
+  made: { shape: T.BufferGeometry; tex?: (typeof SHEETS)[number]; map: T.Texture; glow: number }[];
 }
 let cut: Cut | null = null,
   cutting: Promise<void> | null = null;
@@ -590,7 +592,7 @@ async function make() {
     rest: kept,
     made: c.dress(skin, bare.skeleton).map((o) => {
       const u = (o.material as T.ShaderMaterial).uniforms;
-      return { shape: o.geometry, map: u.map.value, glow: u.uGlow.value };
+      return { shape: o.geometry, tex: SHEETS.find((s) => texture(s) === u.map.value), map: u.map.value, glow: u.uGlow.value };
     }),
   };
   fig.dispose();
@@ -610,8 +612,8 @@ export function dressed(fig: Figure) {
   const skin = (bare.material as T.ShaderMaterial).userData.skin as Skin,
     on = new T.Group();
   bare.geometry = cut.rest;
-  for (const { shape, map, glow } of cut.made) {
-    const o = new T.SkinnedMesh(shape, skin.material(map, { glow }));
+  for (const { shape, tex, map, glow } of cut.made) {
+    const o = new T.SkinnedMesh(shape, skin.material(tex ? texture(tex) : map, { glow }));
     o.bind(bare.skeleton, new T.Matrix4());
     o.boundingSphere = bare.boundingSphere;
     on.add(o);
