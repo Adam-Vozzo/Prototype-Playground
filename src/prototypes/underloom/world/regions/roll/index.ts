@@ -8,6 +8,7 @@ import type { Lives, Room } from '../../types';
 import { OUTER, outerWall } from './sheet';
 import { station } from './station';
 import { dance, firstCloth, lists, press, ratchet } from './things';
+import { HOLE } from './core';
 import { SOUP, TRACKS } from './heart';
 import { ROWS } from './names';
 import { DRY, HOUSES, onBelt, onHouse } from './presser';
@@ -245,7 +246,7 @@ const rooms: Lives = {
     ratchet(r, r.mark('wheel'));
     firstCloth(r, r.mark('core'), r.mark('loom'));
     await last.core(r);
-    if (!blind) r.m.group.add(shaft(r.p(0.3, 27, -4), r.p(0, -1, 0).sub(r.p(0, 0, 0)), 27, 2.6, 0xfff2d8, 0.6, 1.9));
+    if (!blind) r.m.group.add(shaft(r.p(HOLE.x, 27, HOLE.z), r.p(0, -1, 0).sub(r.p(0, 0, 0)), 27, 2.6, 0xfff2d8, 0.6, 1.9));
     woven(r, byDoors(r));
     late(r);
     await life(r);

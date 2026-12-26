@@ -13,14 +13,14 @@ All nine stand and can be played. Remade in December 2026, each with its own hou
 
 | Room | Works | Missing |
 | --- | --- | --- |
-| outer | slit, stair, a station on both walls, the hole where the clock was; the crowd comes nearer unseen; the ticket window under its striped awning is the brightest thing from the stair; a bench one can sit on with all of her in the picture | the bench opposite with sandwiches; the 140 on the Post is only outshone, not smaller |
-| galleries | four sheets across the room with holes in line, the first light at the end of them; the climb, its risers gnawed back layer by layer (`strata`), a lantern on it; the shelf through four arches; the running jump to the press, over a gap with a torn, pale edge on both sides, a tongue of bare cloth sagging into it and a candelabra beyond; outer walls of five other cloths, one behind the other, each torn off lower than the last (`LAPS`) | its animals |
+| outer | slit, stair, a station on both walls, the hole where the clock was; the crowd comes nearer unseen; the ticket window under its striped awning is the brightest thing from the stair; a bench one can sit on with all of her in the picture | the bench opposite with sandwiches; the 140 on the Post is only outshone, not smaller. On the awning somebody has waited: case, hat, boots |
+| galleries | four sheets across the room with holes in line, the first light at the end of them; the climb, its risers gnawed back layer by layer (`strata`), a lantern on it; the shelf through four arches; the running jump to the press, over a gap with a torn, pale edge on both sides, a tongue of bare cloth sagging into it and a candelabra beyond; outer walls of five other cloths, one behind the other, each torn off lower than the last (`LAPS`); under the far shelf the same, seen from the floor | its animals |
 | presser | the town on three lengths of cloth, puffed up at the top and flat at the bottom; rollers whose landing place glows 1.6 s before they come; the finished end of the cloth lies across the floor from ro-4 to the foot of the way up, and a lamp stands there | from ro-4 the lamp itself is behind the boiler: one follows the cloth |
 | rubbings | the tent, the one light, a rose on the floor; the dance: look away and the set moves up, find the gap, win `partner`; the set bends from the band to the station's door, with the free place nearest to it | lookers-on who come forward as one does well |
 | before | night: a sky in cross-stitch with a seam over it, a square with a pump in rings of setts, ways of big stitches, the yellow one bending from ro-3 round the square to the foot of the streets, street lamps, washing across the low west end; five streets of lit windows, stall, bed, unpicking the stove | a chimney smoking in stitches; a light turned down in one window |
 | names | sheets that say what they are lists of, "Ends left over", readable from their own steps; ten ledges round a pit, the white tape, the reading, the seats filling one by one behind one's back | the steps behind one that stop when one stops |
 | office | the fold, desk, files, stove, window, Mr Snell | the edge of the Reed in the window |
-| core | the loose end as the way down, the hole and its noon, the sampler with its face to the door, thread, the rings of the beam's end on both end walls, the wheel goes on by one tooth; from his door the cloth runs straight on for nine metres, lit, before it bends down. Nothing moves the picture | the white square itself is seen from the bend on, not from the door; who holds straight on for three seconds goes over the edge at the bend (sixteen metres, unhurt) |
+| core | the loose end as the way down, the hole and its noon, the sampler with its face to the door, thread, the rings of the beam's end on both end walls, the wheel goes on by one tooth; from his door the cloth bears away to the right, and past its left side one looks down on the white square, small, at the foot of the light, on a heap of folded cloth (`HOLE`, `HEAP`). Its hems are rolled knee-high at the outside of each bend: whoever only holds forward is led round by them, and one can jump over. Nothing moves the picture | once one walks, the square is out of the picture until the far bend |
 | stairs | a chimney in courses, brick to cream, plain and wrong side by turns; a lantern to a landing; eight landings, each with its own things; soup, seen from the cellar's door, and two rails from there to the flight; a stitched seam under everybody in the wall (`TRACKS`); latch | somebody to hold the door after the truth |
 
 **The Rubbing and the Bristletail do not exist yet.** The plan's `life` asks for them (rubbing 14, bristletail 7) and there is no rig in `fauna/rigs/`. The people you see are `woven.ts`, which are scenery with manners, not animals: they can't stop you, and nothing eats them.
@@ -66,13 +66,16 @@ The stairs and the town are done. Left out of the town: a light turned down in o
 - **The dance's marks `place` are in the order of the line**, up one side and down the other, and `dance()` moves people along that order, not along x. Bend the set as you like, keep the order.
 - **Woven people walk along the wall and don't know about doors.** `woven.ts` cuts their walk at every doorway; what is sewn under them (`TRACKS` in `heart.ts`) has to be cut there too.
 - **The tenth sheet hangs lower than the others**, or the laps under the ceiling cover its first words. Words on a sheet are measured before they are drawn (`lists()`), so a longer name gets smaller letters and not a cut end.
+- **What stops a walker must have no top.** A row of boxes along a bend lifts one up on to it, a corner at a time. The hems of the Core are thin plates in one line, leaning out (`m.with` and a `clip` in `core.ts`), nearly twice as high as the hem one sees: anything under a step and a half is walked over.
+- **Whoever stands on something sees nothing right below it.** The camera looks down over her head at about 30 degrees at most: what is to be seen from a high door must lie far off, stand up a little, and to the side of what she stands on.
+- **`r.outlook()` draws the whole country outside**, 180,000 triangles, also behind walls without a window, and doubles the depth of the air. The town had it and has no window. Without it `palette.ts` must say its own `fogNear` and `fogFar` (60 and 1500, as they were), and `tools/underloom/anatomy/far.mjs roll` writes the list again.
 - A floor and the shelf beyond a gap in the same colour are one floor to the eye. The near edge needs a pale rim, and the far one a light and a dark face.
 
 ## Against the bar, worst first
 1. No animals, so outer and galleries have no encounter at all.
-2. The face under the far shelf of the Galleries is one plain dark slab when one stands on the floor below it.
-3. The Core is still dark brown nearly everywhere, and its white square can't be seen from the door.
+2. The Core is still dark brown nearly everywhere. Its square is some ten pixels wide from the door, low on the left, over the stitches.
+3. In the Galleries the layers under the far shelf stop at eleven metres: over that it is dark on purpose, for whoever jumps.
 4. The stairs' plain courses are large and quiet, and the people on them small. They have a seam to walk on now.
-5. The town's ground is one flat floor, and the town is the slowest room here to draw.
-6. The 140 on the Post is still the biggest thing on the platform. One can climb on to the ticket window's awning, where there is nothing.
+5. The town's ground is one flat floor.
+6. The 140 on the Post is still the biggest thing on the platform.
 7. Wood grain repeats visibly in the press above y 3.4.

@@ -2,18 +2,22 @@
  * The Core: inside the first turn of all, over the beam. The very beginning of the cloth has come loose from it and lies all the way down round the room, narrower and
  * narrower, until it is a thread; one walks down on it. What it was begun with hangs at the end.
  */
+import * as T from 'three';
 import type { Shape } from '../../types';
 import { axis, c, chance, deco, facing, iron, k, mix, oak, put, shade, spline, tau, tube, type Coat, type P } from './wound';
 
+/** Over the first cloth there is a way out for its thread, and at that hour the light comes straight down it. Where it is, it is seen from his door, past the side of the cloth. */
+export const HOLE = { x: 8.6, z: -9.6, R: 1.7 };
 const PI = Math.PI,
+  /** How high the first turns lie there, folded, one on the other. */
+  HEAP = 2.28,
   /** The loose end, from the door down to the first cloth, and how wide it still is. */
   way: [P, number][] = [
-    // Straight on from his door, as one walks in, and only then round.
-    [[-15.5, 16, 2.3], 4.6], [[-12.5, 15.9, 2.3], 4.4], [[-9.5, 15.6, 2.3], 4.2], [[-6, 14.9, 2.4], 4.1], [[-1.6, 13.5, 4], 4], [[2.4, 11.8, 8.4], 3.9], [[7.4, 9.7, 9.6], 3.6], [[10, 7.5, 4.4], 3.4], [[9.4, 4.6, -4], 3], [[3, 1.4, -10.4], 2.6],
-    [[-4, 0.1, -10.6], 2.1], [[-8.4, 0.05, -5.6], 1.6], [[-5.6, 0.05, 0.4], 1.1], [[-0.9, 0.05, 0.6], 0.7], [[0.9, 0.05, -2], 0.35], [[0.2, 0.05, -3.9], 0.1],
-  ],
-  /** Over the first cloth there is a way out for its thread, and at that hour the light comes straight down it. */
-  HOLE = { x: 0.3, z: -4, R: 1.7 };
+    // From his door it bears away to the right, and past its left side one looks down on what it was begun with. Whoever only walks straight on is led round by its hems.
+    [[-15.5, 16, 3.1], 4], [[-12.5, 15.8, 3.7], 3.9], [[-9.3, 15.2, 5.2], 3.8], [[-5.4, 14.2, 7.8], 3.8], [[0, 12.6, 10.2], 3.8], [[5.6, 10.8, 10.4], 3.7], [[9.4, 9.2, 7.2], 3.4], [[8.8, 7.7, 2.4], 3.1], [[4.4, 6.2, -1], 2.9], [[-1.4, 4.4, -1.8], 2.7],
+    [[-7, 2.5, -2.4], 2.4], [[-10.6, 1, -5.4], 2], [[-9.4, 0.1, -9.8], 1.6], [[-4, 0.05, -10.8], 1.2], [[1, 0.05, -10.2], 0.8], [[HOLE.x - 4.6, 0.05, HOLE.z], 0.5], [[HOLE.x - 4, 0.44, HOLE.z], 0.46], [[HOLE.x - 1.8, HEAP + 0.05, HOLE.z], 0.34], [[HOLE.x - 1.2, HEAP + 0.04, HOLE.z], 0.24], [[HOLE.x - 0.3, HEAP + 0.03, HOLE.z + 0.1], 0.1],
+  ];
+
 
 export const core: Shape = (m, r) => {
   const [cy, cz] = axis(r),
@@ -60,10 +64,10 @@ export const core: Shape = (m, r) => {
   // The turn one is inside of: up the north side, over, and down the south.
   const R = 36,
     over = (z: number) => cy + Math.sqrt(R * R - (z - cz) ** 2),
-    zs = [-lim, -13, -10.4, -7.9, HOLE.z - HOLE.R, HOLE.z + HOLE.R, 0.4, 3.6, 7, 10, 13, lim];
+    zs = [-lim, -13, HOLE.z - HOLE.R, HOLE.z + HOLE.R, -4.4, -0.8, 3, 6.6, 10, 13, lim];
   for (let j = 1; j < zs.length; j++)
     for (const [a, b, hole] of [[-lim, HOLE.x - HOLE.R, 0], [HOLE.x - HOLE.R, HOLE.x + HOLE.R, 1], [HOLE.x + HOLE.R, lim, 0]]) {
-      if (hole && j === 5) continue;
+      if (hole && j === 3) continue;
       const [z0, z1] = [zs[j - 1], zs[j]];
       m.quad([a, over(z0), z0], [b, over(z0), z0], [b, over(z1), z1], [a, over(z1), z1], { ...turn(j), cell: 5 });
     }
@@ -115,16 +119,43 @@ export const core: Shape = (m, r) => {
         l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1,
         [sx, sz] = [(b[2] - a[2]) / l, -(b[0] - a[0]) / l],
         w = wide(p) / 2,
-        lift = p[1] > 0.4 ? 0.1 : 0;
-      return (u: number, dy = 0): P => [p[0] + sx * w * u, Math.max(0.03, p[1] + dy + lift * Math.abs(u) ** 3), p[2] + sz * w * u];
+        lift = p[1] > 0.4 && i < N * 0.75 ? 0.1 : 0;
+      return (u: number, dy = 0): P => [p[0] + sx * w * u, Math.max(0.05, p[1] + dy + lift * Math.abs(u) ** 3), p[2] + sz * w * u];
     }),
-    us = [-1, -0.8, 0.8, 1];
+    us = [-1, -0.8, 0.8, 1],
+    /** From where on straight ahead from his door is back over the cloth. */
+    round = path.findIndex(([x, , z]) => x > 6 && z < 4),
+    /** How high the hem is rolled there: at the outside of each bend, so high that one has to mean it. */
+    roll = (s: number, i: number) => {
+      const [x, , z] = path[i],
+        up = (v: number) => Math.max(0.02, Math.min(1, v));
+      return i > N * 0.62 ? 0 : s > 0 ? up((x + 15.4) / 1.2) * up((round - i) / 3) : up((x - 0.5) / 2) * up((z + 7) / 2);
+    };
   for (let i = 0; i < N; i++) {
     const [a, b] = [row[i], row[i + 1]],
-      high = path[i][1] > 0.4,
+      high = path[i][1] > 0.4 && i < N * 0.75,
       t = i / N,
       linen: Coat = { ...k.cloth, tint: shade(0xf4e8d4, 0.93 + 0.14 * t), cell: 2, glow: 0.12 + t * 0.06, ...(high ? {} : { solid: false }) };
     for (let q = 1; q < 4; q++) m.quad(a(us[q]), a(us[q - 1]), b(us[q - 1]), b(us[q]), q === 2 ? linen : { ...linen, tint: 0xdcac94 });
+    for (const s of [-1, 1]) {
+      const [h0, h1] = [roll(s, i), roll(s, i + 1)];
+      if (h0 + h1 < 0.04 || (i && h0 + h1 < 0.1)) continue;
+      // Rolled over inwards.
+      const w = wide(path[i]) / 2,
+        ring = (f: typeof a, h: number, e: number, far = 1): P => {
+          const [o, c, q] = [f(s), f(s * (1 - (0.24 * h) / w)), (e / 7) * tau],
+            out = Math.cos(q) * far;
+          return [c[0] + (o[0] - c[0]) * out, o[1] + 0.24 * h * (1 + Math.sin(q) * far), c[2] + (o[2] - c[2]) * out];
+        };
+      for (let e = 0; e < 7; e++) facing(m, [ring(a, h0, e), ring(b, h1, e), ring(b, h1, e + 1), ring(a, h0, e + 1)], ring(h0 > h1 ? a : b, Math.max(h0, h1), e + 0.5, 9), { ...linen, solid: false, tint: i % 2 ? 0xf0dcc0 : 0xe4c8a8 });
+      // What stops one is higher than it looks, all in one piece, and leans out: it has no top to be lifted on to. Beside the door it begins at once.
+      if (h0 + h1 > 1 || (s > 0 && i < 2)) {
+        const [p, q] = [a(s * (1 - 0.3 / w)), b(s * (1 - 0.3 / w))],
+          on = new T.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]),
+          out = new T.Vector3(a(s)[0] - p[0], 0, a(s)[2] - p[2]).normalize();
+        m.with(new T.Matrix4().makeBasis(out.clone().multiplyScalar(0.02), out.clone().multiplyScalar(0.2).setY(0.85), on.multiplyScalar(1.02)).setPosition((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 0.05, (p[2] + q[2]) / 2), () => m.clip(0, 0, 0, 1, 1, 1, 'glass'));
+      }
+    }
     if (!high) continue;
     m.quad(a(-1, -0.22), a(1, -0.22), b(1, -0.22), b(-1, -0.22), { ...k.cloth, tint: 0x9c8484, cell: 3 });
     for (const s of [-1, 1]) m.quad(...((s > 0 ? [a(1, -0.22), a(1), b(1), b(1, -0.22)] : [a(-1), a(-1, -0.22), b(-1, -0.22), b(-1)]) as [P, P, P, P]), { ...k.edge, foot: 0, tint: 0xf0dcc8, cell: 3, double: true });
@@ -150,10 +181,20 @@ export const core: Shape = (m, r) => {
       }
   }
   // The rest of it, a thread, to where it is held.
-  tube(m, spline([way[way.length - 2][0], way[way.length - 1][0], [0.2, 0.04, -4.5], [0.1, 0.5, -4.1]], 9), 0.03, deco({ tex: 'plain', tint: 0xfff0d0, glow: 0.4 }), { n: 4 });
+  tube(m, spline([way[way.length - 2][0], way[way.length - 1][0], [HOLE.x - 0.1, HEAP + 0.03, HOLE.z - 0.1], [HOLE.x - 0.25, HEAP + 0.5, HOLE.z - 0.02]], 9), 0.014, deco({ tex: 'plain', tint: 0xe8d4b4, glow: 0.12 }), { n: 4 });
 
   // The light on the floor there.
-  m.poly(Array.from({ length: 18 }, (_, i): P => [HOLE.x + Math.cos((i / 18) * tau) * 2.9, 0.018, HOLE.z - Math.sin((i / 18) * tau) * 2.9]), deco({ ...oak, tint: 0xffdcb0, glow: 0.3, cell: 4 }));
+  m.poly(Array.from({ length: 18 }, (_, i): P => [HOLE.x + Math.cos((i / 18) * tau) * 5.4, 0.032, HOLE.z - Math.sin((i / 18) * tau) * 5.4]), deco({ ...oak, tint: 0xf4c89c, glow: 0.16, cell: 4 }));
+  // What was woven first, folded and laid down: one goes up to it. Brown, or from his door one would see this and not the small white thing over it.
+  for (let j = 0; j < 6; j++) {
+    const n = 14,
+      c = chance(m, j, 6, 1, 77),
+      q = Array.from({ length: n }, () => (4 - j * 0.46) * (0.97 + c() * 0.06)),
+      on = (e: number, y: number, more = 0): P => [HOLE.x + Math.cos(((e + j * 0.4) / n) * tau) * (q[e % n] + more), y, HOLE.z - Math.sin(((e + j * 0.4) / n) * tau) * (q[e % n] + more)],
+      [y0, y1] = [(HEAP * j) / 6, (HEAP * (j + 1)) / 6];
+    m.poly(Array.from({ length: n }, (_u, e) => on(e, y1)), { ...k.cloth, tint: j % 2 ? 0x74584a : 0x86685a, cell: 2 });
+    for (let e = 0; e < n; e++) m.quad(on(e, y0), on(e + 1, y0), on(e + 1, y1), on(e, y1), { ...k.edge, foot: 0, tint: j % 2 ? 0x8c6c5c : 0x745448, cell: 2 });
+  }
   // The end of the beam under one's feet: an iron hoop let into the boards.
   const hoop = (e: number, q: number): P => [Math.cos((e / 40) * tau) * q, 0.016, -2 - Math.sin((e / 40) * tau) * q];
   for (let i = 0; i < 40; i++) m.quad(hoop(i, 11.4), hoop(i, 12.1), hoop(i + 1, 12.1), hoop(i + 1, 11.4), deco({ ...iron, tint: 0xb4a494, uv: 2 }));
@@ -169,13 +210,13 @@ export const core: Shape = (m, r) => {
   }
   // On the cloth, and looking along it.
   r.mark('spawn.ro-8', -13.4, 15.95, 2.3, PI / 2);
-  r.mark('spawn.ro-10', -12.2, 0.02, -10.6, 1.15);
-  r.mark('core', 0, 1.2, HOLE.z);
-  r.mark('loom', 0, 27, HOLE.z);
-  put(r, 'ro-page-core', 1.9, 0, -1.6);
+  r.mark('spawn.ro-10', -12.2, 0.02, -10.6, 1.48);
+  r.mark('core', HOLE.x - 0.3, HEAP + 1.2, HOLE.z);
+  r.mark('loom', HOLE.x - 0.3, 27, HOLE.z);
+  put(r, 'ro-page-core', HOLE.x - 3.4, 0, HOLE.z + 3.6);
   for (const [x, y, z, s] of [[-14, 0, -3.4, 2], [7.4, 0, 12.6, 2.2]] as const) k.candelabra(m, r, x, y, z, s, { reach: 13, power: 1.8 });
   c.lamp(m, r, -15.2, 19.6, 0.2, { kind: 'wall', yaw: PI / 2, color: 0xffc88c, reach: 12, power: 1.8, size: 1.4 });
-  for (const [y, power, reach] of [[3.4, 2.5, 16], [11, 2.6, 21], [20, 2.4, 21]]) m.lamp(HOLE.x, y, HOLE.z, 0xfff0d4, reach, power);
+  for (const [y, power, reach] of [[8.4, 1.7, 15], [12.4, 2.6, 21], [20, 2.4, 21]]) m.lamp(HOLE.x, y, HOLE.z, 0xfff0d4, reach, power);
   // On the wheel, and on the ends of the turns behind one.
   m.lamp(7.6, 13.4, 5, 0xffd8a8, 16, 2.8);
   for (const s of [-1, 1]) m.lamp(s * 11, 6.5, 3.4, 0xffcc98, 14, 2.2);

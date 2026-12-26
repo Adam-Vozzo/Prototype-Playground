@@ -1,4 +1,5 @@
 /** The west end of the Roll, where the last sheet comes in from the linen store, and one goes in between its two layers. */
+import * as T from 'three';
 import type { Shape } from '../../types';
 import { spline } from '../../kits/line';
 import { c, chance, deco, flight, iron, k, mix, oak, put, shade, slab, tau, tube, type Coat, type P } from './wound';
@@ -161,7 +162,7 @@ export const west: Record<string, Shape> = {
         m.poly([on(i, 1), on(i, 1, 0.3), on(i + 0.5, 1, 0.46), on(i + 1, 1, 0.3), on(i + 1, 1)], deco(stripe));
         if (i % 2 === 0) m.lathe(...on(i + 0.5, 1, 0.76), [[0, 0], [0.12, 0.15], [0.26, 0.1], [0.32, 0]], 6, deco({ tex: 'plain', tint: 0xffecc0, glow: 1 }), false);
       }
-      for (const s of [-1, 1]) (m.bar([s * 2.7, 2.7, 0.05], on(s < 0 ? 0.4 : N - 0.4, 0.94, 0.06), 0.05, deco(iron), 5), m.bar(on(s < 0 ? 0.4 : N - 0.4, 0, 0.06), on(s < 0 ? 0.4 : N - 0.4, 1, 0.06), 0.05, deco(iron), 5));
+      for (const s of [-1, 1]) (m.bar([s * 2.7, 2.7, 0.05], on(s < 0 ? 0.4 : N - 0.4, 0.94, 0.2), 0.05, deco(iron), 5), m.bar(on(s < 0 ? 0.4 : N - 0.4, 0, 0.2), on(s < 0 ? 0.4 : N - 0.4, 0.97, 0.2), 0.05, deco(iron), 5));
       // A bell to ring, and what the last one who did has left.
       m.lathe(0.9, 1.12, 0.78, [[0, 0.13], [0.03, 0.13], [0.09, 0.1], [0.13, 0.03], [0.17, 0.025], [0.18, 0]], 10, deco({ ...k.gilt, uv: 0.4 }));
       m.at(-0.8, 1.13, 0.74, 0.3, () => m.box(0, 0, 0, 0.3, 0.03, 0.16, deco({ tex: 'plain', tint: 0xffecc8 })));
@@ -215,6 +216,17 @@ export const west: Record<string, Shape> = {
       [8.4, deck, 8.9, 1.9, 1.3, 1.2, 1.5, 0xc4a8c4], [8.2, deck, 7.2, 1.2, 0.7, 0.9, 1.2, 0xffd4c0], [27.6, deck, -5.6, 1.5, 0.9, 1, -0.7, 0x9db0d8],
       [-5.7, deck, 1.6, 1.4, 0.9, 0.9, 0.3, 0xffd4c0], [-5.6, deck + 0.9, 1.6, 0.9, 0.45, 0.6, -0.1, 0xb8c8a8], [-1.6, deck, -9.6, 1.3, 0.8, 0.8, -0.2, 0x9db0d8], [8.7, deck, -0.7, 1.6, 1, 1, 1.4, 0xb8c8a8],
     ] as const) trunk(x, y, z, w, h, d, yaw, tint);
+    // On top of the awning, for whoever climbs up there to look: somebody has had the same thought, and waited. Their case, their hat on it, and their boots, side by side.
+    m.at(9.96, deck, -3.9, -PI / 2, () =>
+      m.with(new T.Matrix4().makeRotationX(0.43).setPosition(0.55, 4.3, 0.94), () => {
+        trunk(0, -0.02, -0.16, 0.74, 0.34, 0.46, 0.12, 0xffd4c0);
+        m.lathe(0.03, 0.33, -0.16, [[0, 0.3], [0.03, 0.31], [0.05, 0.17], [0.24, 0.15], [0.27, 0]], 12, deco({ ...k.cloth, tint: 0x54648c, cell: 99 }));
+        for (const [x, yaw] of [[-0.13, -0.2], [0.13, 0.16]]) m.at(x, -0.02, 0.24, yaw, () => {
+          const rubber: Coat = { tex: 'plain', tint: 0xd84830, solid: false, foot: 0 }, s = 0.42;
+          m.lathe(0, 0, 0, [[0, 0.2 * s], [0.16 * s, 0.22 * s], [0.5 * s, 0.18 * s], [1.15 * s, 0.25 * s], [1.2 * s, 0.27 * s], [1.21 * s, 0.2 * s], [s, 0]], 8, rubber);
+          tube(m, [[0, 0.17 * s, 0], [0, 0.17 * s, 0.3 * s], [0, 0.13 * s, 0.52 * s]], 0.17 * s, rubber, { n: 7 });
+        });
+      }));
     // As high as the back of one's knees.
     for (const [x, z, yaw] of [[25.3, 3.7, 0.1], [-8.4, 1.7, PI - 0.08]] as const)
       m.at(x, deck, z, yaw, () => {
