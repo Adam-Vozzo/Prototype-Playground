@@ -10,7 +10,7 @@ import { boards as plank, green, iron, portal, skirt, steps, timber as dark } fr
 
 /** Out here it is always just after sunset: violet wood, and what is lit is lit by lamps. */
 const boards = { ...plank, tex: 'washedoak', tint: 0xc8b2a8 },
-  timber = { ...dark, tint: 0xa494a0 },
+  timber = { ...dark, tex: 'washedoak', tint: 0x9a7c88 },
   frame = { ...bearer, wood: { ...bearer.wood, tint: 0x94889a } };
 
 /** The middle of the track, the height of its rails on the level and at the top, and where along z it starts, bends and leaves. */
@@ -66,29 +66,72 @@ export const berth: Shape = (m, r) => {
   }
   for (const s of [-0.8, 0.8]) m.box(x + s, -0.1, from + 0.2, 0.5, 0.75, 0.4, { ...oak, tint: 0x9a5a44 });
   m.box(x, 0.12, from + 0.16, 2.6, 0.34, 0.22, { ...oak, tint: 0x9a5a44 });
-  // Hoops over it, as over a covered cart, square to the rails, all the way up. In the crown of every one a lamp, the last ones already of the other light.
-  // The shuttle hangs level in its cradle, so on the slope they have to be high enough for its roof (HERE and GONE in shuttle.ts).
-  const lamps = [0xffc27a, 0xffc27a, 0xffc684, 0xffcf98, 0xffdcb4, 0xfbe8d4, 0xf4eeec, 0xf2f4ff];
+  // Hoops over it, as over a covered cart, square to the rails, all the way up to where the light is another colour. No two were put up by the same hand: the
+  // first is the sign, the second has the signal on it, one was run into, one went out, one is a joiner's. The shuttle hangs level in its cradle, so on the slope
+  // they have to be high enough for its roof (HERE and GONE in shuttle.ts).
+  const runs = r.flag('#treadler'),
+    lamps = [0xffc27a, 0xffc27a, 0xffc684, 0xffcf98, 0xffdcb4, 0xfbe8d4, 0xf4eeec, 0xf2f4ff],
+    hoop = { ...iron, tint: 0x8a7e90, solid: false } as const;
   for (const [i, z] of [-9.6, -4.3, -1.2, 1.6, 4.4, 7.2, 10, 12.7].entries()) {
     const k = i / 7,
       lean = i < 2 ? 0 : Math.atan(STEEP),
       [cu, su] = [Math.cos(lean), Math.sin(lean)],
-      w = 1.95 - k * 0.45,
-      h = [4.5, 4.6, 5.2, 5.1, 5, 4.9, 4.8, 4][i],
-      at = (a: number, up: number): P => [x + a, on(z) - 0.5 + up * cu, z - up * su],
-      arch: P[] = [at(-w, 0), at(-w, h - w)],
+      w = [2.1, 1.88, 1.8, 1.75, 1.7, 1.6, 1.6, 1.45][i],
+      h = [4.1, 5, 5.2, 5.4, 5, 4.9, 5, 4][i],
+      // Run into, once, from the left, by something in a hurry to be on time.
+      knock = i === 3 ? 1 : 0,
+      at = (a: number, up: number): P => [x + a + knock * 0.62 * Math.max(0, Math.min(1, (up - 1.6) / 3)) ** 2, on(z) - 0.5 + up * cu + knock * a * 0.1, z - up * su + knock * 0.5 * Math.max(0, up - 3)],
+      out = i === 4 && !runs,
       tint = lamps[i];
-    for (let j = 1; j < 10; j++) arch.push(at(-Math.cos((j / 10) * Math.PI) * w, h - w + Math.sin((j / 10) * Math.PI) * w));
-    arch.push(at(w, h - w), at(w, 0));
-    tube(m, arch, 0.15 - k * 0.05, { ...iron, tint: 0x6c6470, solid: false }, { n: 6 });
+    if (i === 6) {
+      for (const s of [-1, 1]) {
+        beam(m, at(s * w, 0), at(s * w, h + 0.35), 0.24, 0.26, { ...oak, tint: 0xc09484, solid: false });
+        beam(m, at(s * w, h - 1.1), at(s * (w - 1), h - 0.1), 0.14, 0.16, { ...oak, tint: 0xc09484, solid: false });
+      }
+      beam(m, at(-w - 0.5, h), at(w + 0.5, h), 0.26, 0.3, { ...oak, tint: 0xc09484, solid: false });
+    } else {
+      const arch: P[] = [at(-w, 0), at(-w, (h - w) / 2), at(-w, h - w)],
+        flat = i === 0 ? 0.62 : 1;
+      for (let j = 1; j < 10; j++) arch.push(at(-Math.cos((j / 10) * Math.PI) * w, h - w + Math.sin((j / 10) * Math.PI) * w * flat));
+      arch.push(at(w, h - w), at(w, (h - w) / 2), at(w, 0));
+      tube(m, arch, (i === 0 ? 0.2 : 0.14) - k * 0.04, i === 0 ? { ...hoop, tint: green } : hoop, { n: 6 });
+    }
     for (const s of [-1, 1]) m.box(x + s * (w - 0.24), on(z) - 0.66, z, 0.9, 0.24, 0.3, { ...oak, solid: false });
-    const [, top, near] = at(0, h - 0.12);
-    m.lathe(x, top - 0.36, near, [[0, 0.05], [0.05, 0.12], [0.18, 0.14], [0.24, 0.05]], 8, deco({ tex: 'plain', tint, glow: 1.5, cell: 9 }));
-    m.lathe(x, top - 0.13, near, [[0, 0.18], [0.1, 0.03]], 8, deco({ ...iron, tint: 0x5a5260 }));
-    r.halo(x, top - 0.25, near, tint, 1.8 - k * 0.5, 0.8, i * 1.7);
+    // Two of them have something leaning on them, and a sleeper long enough for its foot.
+    if (i === 3 || i === 4) m.box(x + (i === 3 ? 0.9 : -0.8), on(z) - 0.64, z, w * 2 + 1.8, 0.2, 0.42, { ...oak, solid: false });
+    // The lamp hangs in the crown, and the crown of the bent one is no longer in the middle.
+    const [side, top, near] = at(knock * 0.2, (i === 0 ? h - w * 0.38 : h) - 0.12);
+    m.lathe(side, top - 0.36, near, [[0, 0.05], [0.05, 0.12], [0.18, 0.14], [0.24, 0.05]], 8, deco({ tex: 'plain', tint: out ? 0x54505e : tint, glow: out ? 0 : 1.5, cell: 9 }));
+    m.lathe(side, top - 0.13, near, [[0, 0.18], [0.1, 0.03]], 8, deco({ ...iron, tint: 0x5a5260 }));
+    if (!out) r.halo(side, top - 0.25, near, tint, 1.8 - k * 0.5, 0.8, i * 1.7);
     // One light for every two of them is enough to see by.
-    if (i % 2 === 0) m.lamp(x, top - 1, near, tint, 11, 2);
+    if (i % 2 === 0 && !out) m.lamp(side, top - 1, near, tint, 11, 2);
+    if (i === 3) {
+      // Somebody has put a prop under it, and somebody else a splint round it.
+      beam(m, at(w + 1.3, 0.1), at(w - 0.1, h - w + 0.2), 0.16, 0.18, { ...boards, solid: false });
+      tube(m, [at(-w, 1.45), at(-w, (h - w) / 2), at(-w, 2.15)], 0.2, { tex: 'twist', tint: 0xf0dcb8, solid: false, cell: 9 }, { n: 7 });
+    }
+    if (i === 4) {
+      // It is seen to. The ladder has been there since; the lamp is lit again the day there is something to light.
+      const [foot, head] = [at(-w - 0.95, 0.1), at(-0.5, h - 0.15)];
+      for (const s of [-0.24, 0.24]) beam(m, [foot[0], foot[1], foot[2] + s], [head[0], head[1], head[2] + s], 0.08, 0.1, { ...boards, solid: false });
+      for (let q = 1; q < 10; q++) m.bar([foot[0] + (head[0] - foot[0]) * q * 0.1, foot[1] + (head[1] - foot[1]) * q * 0.1, foot[2] + (head[2] - foot[2]) * q * 0.1 - 0.24], [foot[0] + (head[0] - foot[0]) * q * 0.1, foot[1] + (head[1] - foot[1]) * q * 0.1, foot[2] + (head[2] - foot[2]) * q * 0.1 + 0.24], 0.035, { ...boards, solid: false, cell: 9 }, 4);
+    }
   }
+  // What stops here: a shuttle, on a board over the end of the line, as on the posts where it stops elsewhere.
+  m.at(x, 3.05, from + 0.7 - 0.24, 0, () => {
+    const lozenge = (a: number, b: number, z: number): P[] => [[-a, 0, z], [-a * 0.5, -b, z], [a * 0.5, -b, z], [a, 0, z], [a * 0.5, b, z], [-a * 0.5, b, z]];
+    for (const [a, b, tint, d] of [[1.95, 0.62, green, 0.05], [1.72, 0.47, 0xfff0d0, 0.07], [0.62, 0.17, 0x5a4a62, 0.09]] as const)
+      for (const s of [-1, 1]) m.poly(s > 0 ? lozenge(a, b, d + 0.24) : lozenge(a, b, -d + 0.24).reverse(), { tex: 'plain', tint, glow: tint === 0xfff0d0 ? 0.5 : 0.1, solid: false, cell: 9 });
+  });
+  // The signal, on the second. It has been against us for eleven generations.
+  m.at(x + 1.88, 3.3, -4.3, 0, () => {
+    m.bar([0, -2, 0], [0, 2.5, 0], 0.08, hoop, 6, 0.05);
+    m.bar([0, 1.9, -0.14], [0, 1.9, 0.14], 0.16, hoop, 8);
+    const a = runs ? 0.75 : 0,
+      to = (d: number, up: number): P => [Math.cos(a) * d - Math.sin(a) * up, 1.9 + Math.sin(a) * d + Math.cos(a) * up, 0];
+    for (const [f, t, tint] of [[0.1, 1.2, 0xfff0d0], [1.2, 1.5, 0x5a4a62], [1.5, 1.75, 0xfff0d0]] as const) for (const s of [-1, 1]) m.quad(...((s > 0 ? [to(f, -0.17), to(t, -0.2), to(t, 0.2), to(f, 0.17)] : [to(t, -0.2), to(f, -0.17), to(f, 0.17), to(t, 0.2)]).map(([u, v]): P => [u, v, s * 0.17]) as [P, P, P, P]), { tex: 'plain', tint, glow: 0.3, solid: false, cell: 9 });
+  });
 
   // The stair for people with shopping: along the edge, round the corner, and along the other one.
   const stair = { coat: boards, frame: timber };

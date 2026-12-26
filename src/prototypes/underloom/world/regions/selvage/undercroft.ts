@@ -7,7 +7,7 @@
  */
 import type { Shape } from '../../types';
 import { bearer, cable, hanger, joistFloor, net } from '../../kits/bearers';
-import { beam, clutter, deco, lamp, railing, ring, sag, strands, tube, type P } from './kit';
+import { beam, clutter, deco, lamp, railing, ring, sag, strands, tube, turned, type Coat, type P } from './kit';
 import { boards as plank, green, iron as grey, portal, steps, timber as dark, skirt } from './bits';
 
 /** Nobody has painted anything down here, and it has rained on it for eleven generations: silver. */
@@ -207,6 +207,38 @@ export const undercroft: Shape = (m, r) => {
     // Lashed across, over and under.
     for (const z of [-9.4, -2.6, 4.6, 10]) for (const s of [-0.16, 0.16]) tube(m, [[-4.5, -0.5, z + s], [-4.3, 0.07, z + s], [0, 0.07, z + s], [4.3, 0.07, z + s], [4.5, -0.5, z + s], [4.3, -1.14, z + s], [-4.3, -1.14, z + s], [-4.5, -0.5, z + s]], 0.09, { ...hawser, solid: false }, { n: 5, caps: false });
   });
+  // Somebody has been at one of them with an adze: at the far end, where nobody comes by, a boat. It is fresh wood, and the only thing in here that is new.
+  m.at(14.1, 0, -16.9, logs.yaw - 0.22, () => {
+    const long = 6.4,
+      fresh: Coat = { tex: 'limewood', tint: 0xffdca4, solid: 'wood', uv: 2, cell: 2 },
+      bark: Coat = { tex: 'beech', tint: 0xd8c49c, solid: 'wood', uv: 2, cell: 2 },
+      // Half its width, its keel and its edge, from the stern to the bow. Up to the last station it is hollow.
+      at = [[0, 0.5, 0.5, 0.98], [0.07, 0.56, 0.2, 0.92], [0.25, 0.8, 0.04, 0.84], [0.5, 0.86, 0, 0.82], [0.72, 0.7, 0.06, 0.88], [0.88, 0.4, 0.26, 1.02], [1, 0.05, 0.72, 1.26]],
+      cut = (i: number, thin: number): P[] => {
+        const [t, w, keel, edge] = at[i],
+          z = (t - 0.5) * -long;
+        return [[-1, 0], [-0.86, 0.45], [-0.45, 0.86], [0, 1], [0.45, 0.86], [0.86, 0.45], [1, 0]].map(([u, v]): P => [u * Math.max(0.02, w - thin), edge - (edge - keel - thin) * v, z]);
+      };
+    for (let i = 0; i + 1 < at.length; i++) {
+      const [a, b, c, e] = [cut(i, 0), cut(i + 1, 0), cut(i, 0.1), cut(i + 1, 0.1)];
+      for (let k = 0; k < 6; k++) {
+        m.quad(b[k], a[k], a[k + 1], b[k + 1], i < 2 ? { ...bark, tint: 0xa89c80 } : bark);
+        m.quad(c[k], e[k], e[k + 1], c[k + 1], { ...fresh, tint: k % 2 ? 0xffdca4 : 0xf4c88c });
+      }
+      for (const k of [0, 6]) m.quad(...((k ? [a[k], b[k], e[k], c[k]] : [b[k], a[k], c[k], e[k]]) as [P, P, P, P]), { ...fresh, tint: 0xfff0cc });
+    }
+    // The stern is still tree.
+    m.poly(cut(0, 0).reverse(), { ...bark, tint: 0xf4d8a4 });
+    m.poly(cut(0, 0.1), fresh);
+    // One seat in, and the adze where it was put down.
+    m.box(0, 0.5, 0.5, 1.46, 0.07, 0.4, { ...fresh, tint: 0xf4c88c });
+    m.bar([0.96, 0.06, 0.9], [0.8, 1.5, 0.5], 0.045, { ...timber, solid: false }, 5);
+    beam(m, [0.62, 1.44, 0.56], [1.02, 1.5, 0.46], 0.09, 0.14, { ...iron, solid: false });
+    // Chips, all round it.
+    m.small(() => {
+      for (const [x, z, s] of [[1.25, 1.5, 0.75], [-1.15, -0.4, 0.6], [1.15, -1.6, 0.5], [-0.9, 2.5, 0.45]] as const) turned(m, x, -0.04, z, [[0, s], [s * 0.24, s * 0.55], [s * 0.34, 0.02]], 8, { ...fresh, tint: 0xffe8bc, solid: false }, { caps: false });
+    });
+  });
   const across = (z: number) => logs.x - (z - logs.z) * Math.tan(-logs.yaw);
   for (const z of [-20, -9, 1.4]) {
     m.box(14, 3.56, z, 9.4, 0.46, 0.62, oak);
@@ -284,7 +316,7 @@ export const undercroft: Shape = (m, r) => {
   lamp(m, r, -19.3, 22, 6.5, { kind: 'post', h: 2.6, yaw: Math.PI, reach: 10, power: 1.6 });
   lamp(m, r, -16.2, 0, 14.6, { kind: 'post', h: 3, yaw: 0.6, reach: 12, power: 1.8 });
   lamp(m, r, 10.6, 4, 1.4, { drop: 1, reach: 14, power: 3 });
-  lamp(m, r, 17.6, 4, -18.4, { drop: 1, reach: 14, power: 3, color: 0xffb878 });
+  lamp(m, r, 16.4, 4, -17.6, { drop: 1, reach: 14, power: 3, color: 0xffb878 });
 
   r.mark('se-lint-moor', eye[0] + 3.4, eye[1] + 0.3, eye[2]);
   r.mark('down', -20.5, 22, 0.3, Math.PI / 2);

@@ -93,12 +93,14 @@ const rings = (i) => {
   const y = decks[i],
     h = decks[i + 1] - y,
     [a, b] = [y + h * 0.28, y + h * 0.66];
-  return [[8.4, y, 5.2], ring(11, a, 1), land(11.4, a - 1.7, -3), ring(11, b, 1.2), land(11.4, b - 1.7, 5), ring(9.9, y + h + 1.4, 1.2), land(7, y + h, 0)];
+  return [[7.2, y, 4.2], ring(11, a, 1), land(11.4, a - 1.7, -3), ring(11, b, 1.2), land(11.4, b - 1.7, 5), ring(9.9, y + h + 1.4, 1.2), land(7, y + h, 0)];
 };
 
 /** Let the walker find its own way, but only as far as this: left to itself it goes over the roofs and gets stuck. */
 const up = (point, what) => (d) => d.find([at(d, ...point)], what);
 const toHut = [[3, 0, 6], [3, 0, half(1)], lift(0), lift(1)];
+/** From the button by the door one goes over the planks: straight across there is nothing. */
+const planks = (d) => (d.at.x > 9 && d.at.z > 9 && d.at.y < 5 ? [[11, 0, 11.2], [8, 0.3, 7.2]] : []);
 const roundStave = [[3, 35, 5.2], [-0.4, 35, 5.2]];
 
 export default {
@@ -124,20 +126,20 @@ export default {
   'selvage.mooring': {
     // The harbour-master's hut is two decks up. Go round the south end of the stave.
     '>se-page-mooring': [
-      (d) => d.go(d.p.has('ladder') ? toHut : [...rings(0), ...rings(1), [7, 35, 5.2]]),
+      (d) => d.go([...planks(d), ...(d.p.has('ladder') ? toHut : [...rings(0), ...rings(1), [7, 35, 5.2]])]),
       ...roundStave, [-0.4, 35, 1.4],
     ],
     '>ha-moor': [
       (d) => {
         const hut = d.at.y > 34;
-        if (!d.p.has('ladder')) return d.go([...(hut ? [...roundStave].reverse() : [...rings(0), ...rings(1)]), ...[2, 3, 4].flatMap(rings)]);
-        return d.go([...(hut ? [...roundStave].reverse() : toHut), [3, 35, half(3)], lift(2), lift(3), lift(4), [3, 88, -3.2], [7.3, 88, -3], [7.3, 88, 5]]);
+        if (!d.p.has('ladder')) return d.go([...(hut ? [...roundStave].reverse() : [...planks(d), ...rings(0), ...rings(1)]), ...[2, 3, 4].flatMap(rings)]);
+        return d.go([...(hut ? [...roundStave].reverse() : [...planks(d), ...toHut]), [3, 35, half(3)], lift(2), lift(3), lift(4), [3, 88, -3.2], [7.3, 88, -3], [7.3, 88, 5]]);
       },
-      [11, 88, 7], [13, 88, 16.2],
+      [8, 88, 8.2], [12.9, 88, 16.2],
     ],
-    // Off the east side past the nests, then across the foot to the hole.
-    'ha-moor>cr-behind': [[10, 88, 7], [6, 88, 1], [15, 0, 1, 'drop'], [8, 0, 10], [-6, 0, 10]],
+    // Off the east side past the nests, into the wash, then across the foot to the hole.
+    'ha-moor>cr-behind': [[7.6, 88, 7.6], [6.6, 88, 1], [15.1, 1, -0.6, 'drop'], [9.6, 0, -0.6], [3, 0, 7.4], [-3.3, 0.3, 6.6], [-5.6, 0, 8.2]],
     // The same way down, and that is home.
-    'ha-moor>se-mooring': [[10, 88, 7], [6, 88, 1], [15, 0, 1, 'drop'], [12, 0, 12]],
+    'ha-moor>se-mooring': [[7.6, 88, 7.6], [6.6, 88, 1], [15.1, 1, -0.6, 'drop'], [9.6, 0, -0.6], [8, 0.3, 7.3], [12, 0, 12.4]],
   },
 };

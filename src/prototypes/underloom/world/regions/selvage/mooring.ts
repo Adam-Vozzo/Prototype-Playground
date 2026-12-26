@@ -1,13 +1,15 @@
 /**
- * Up the still heddle: two iron staves with a space between, 88 m, in five lifts. Out of the town's smoke, past the washing, past the
- * harbour-master's hut, through the weather, and out on top of it. Between the staves for whoever climbs walls; by the rings outside for
- * whoever throws a line. Every deck shuts one half of the space, so nobody falls further than the last one.
+ * Up the still heddle: two iron staves with a space between, 88 m. Things with two holes in them are made to go on two staves, and in this town one always has
+ * one's button ready: so every floor is a button, threaded on like the fare of somebody very big, and wound fast underneath with washing line. No two are alike.
+ * Wood by the washing, horn with the harbour-master's hut on it, pearl on top of the weather, cloth in the sun, and brass.
+ * Between the staves for whoever climbs walls. By the rings outside for whoever throws a line: what is pink is an arm with a ring on it, and nothing else is.
+ * Every button shuts one half of the space, so nobody falls further than the last one. Who jumps off the east side falls into the wash.
  */
 import type { Coat, Mason } from '../../../areas/mason';
 import type { Shape } from '../../types';
-import { cable, hanger, joistFloor, net } from '../../kits/bearers';
-import { beam, clutter, deco, lamp, laced, railing, type P } from './kit';
-import { boards, skirt, green, iron, portal, timber, washing } from './bits';
+import { cable, hanger, numerals } from '../../kits/bearers';
+import { beam, clutter, deco, lamp, laced, ring, tube, turned, type P } from './kit';
+import { boards as plank, green, iron as grey, portal, timber as dark, washing } from './bits';
 
 /** The staves' middle, and half the space between them. */
 export const STAVE = { x: 3, z: 1, gap: 1.2, thick: 1.1, deep: 7 };
@@ -16,154 +18,312 @@ export const DECKS = [0, 17, 35, 53, 71, 88];
 /** Which half of the space is open at each deck: -1 north, 1 south. One climbs out through that, and steps off beside it. */
 const hole = (i: number) => (i % 2 ? 1 : -1);
 
-/** A boarded nest out on two arms, railed where one might run on over the edge, with whatever the last to sit in it left behind. */
-function nest(m: Mason, x: number, y: number, z: number, way: number, n: number, top: Coat) {
-  const { x: X, gap, thick } = STAVE,
-    root = X + gap + thick - 0.1;
-  joistFloor(m, x, y, z, 3.4, 3.2, { top, bearers: 0 });
-  skirt(m, x, y, z, 3.4, 3.2, { h: 0.6, coat: { cell: 9 } });
-  for (const s of [-1, 1]) {
-    const q = Math.max(-1.8, Math.min(3.8, z + s * 1.1));
-    beam(m, [root, y - 0.74, q], [x + 1.6, y - 0.74, z + s * 1.1], 0.22, 0.26, { ...timber, cell: 9 });
-    beam(m, [root, y - 3.4, q], [x - 0.9, y - 0.85, z + s * 1.1], 0.18, 0.2, deco(timber));
-  }
-  const [far, end] = [x + 1.6, z + way * 1.5];
-  railing(m, [[far, y, z - way * 1.2], [far, y, end], [x - 1.5, y, end]], { style: 'wood', tint: 0x8a7458 });
-  if (n % 3 === 0) clutter(m, x + 0.9, y, z + way * 0.8, n * 0.7 + 0.3, ['basket'], {});
-  if (n % 3 === 1) m.box(x + 1.1, y, z - way * 0.2, 0.5, 0.44, 1.1, { ...top, tint: 0xb0946e, cell: 9 }, 'b');
+/** The arms with the rings on. Nothing else up here has it. */
+const pink = 0xf0408c;
+const boards = { ...plank, tex: 'washedoak', tint: 0xdccfb8 },
+  timber = { ...dark, tex: 'washedoak', tint: 0xb8845a },
+  iron = { ...grey, tex: 'reediron', tint: 0xdce6ee },
+  line = { tex: 'twist', tint: 0xfff0d0, solid: 'cloth', cell: 6 } as const;
+
+interface Button {
+  /** Half its width along x, and along z. */
+  r: number;
+  rz?: number;
+  /** 2 is round, 4 a square with its corners off. */
+  square?: number;
+  /** Petals round its edge. */
+  petals?: number;
+  coat: Coat;
+  /** One colour, or several that go round. */
+  tints: readonly number[];
+  /** The edge, if it is of something else. */
+  edge?: Coat;
+  /** Height of the rim over the dish, and how wide it is. */
+  rim?: number;
+  wide?: number;
+  thick?: number;
+  /** What is cut out of the middle: half a width and half a depth, or a radius. Nothing: whole. */
+  out?: [number, number] | number;
+  /** A ring let into the dish, so far in from the edge and so wide, of another colour. */
+  inlay?: [inset: number, wide: number, tint: number][];
+  n?: number;
 }
+/** A button lying on its back: a dish with a rim round it. `y` is the dish. */
+function button(m: Mason, x: number, y: number, z: number, o: Button) {
+  const { r, rz = r, square = 2, petals = 0, rim = 0.28, wide = 1.1, thick = 0.75 } = o,
+    n = o.n ?? 28,
+    cut = o.out;
+  const turns = Array.from({ length: n }, (_, i) => (i / n) * Math.PI * 2);
+  if (Array.isArray(cut)) for (const [a, b] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) turns.push((Math.atan2(a * cut[0], b * cut[1]) + Math.PI * 2) % (Math.PI * 2));
+  turns.sort((a, b) => a - b);
+  /** `inset` metres in from the edge, or by the hole. */
+  const at = (w: number, inset: number | null, h: number): P => {
+    const [s, c] = [Math.sin(w), Math.cos(w)];
+    let q: number;
+    if (inset === null) q = Array.isArray(cut) ? Math.min(cut[0] / Math.max(1e-6, Math.abs(s)), cut[1] / Math.max(1e-6, Math.abs(c))) : (cut ?? 0);
+    else q = (Math.abs(s / r) ** square + Math.abs(c / rz) ** square) ** (-1 / square) * (petals ? 0.955 + 0.045 * Math.cos(w * petals) : 1) - inset;
+    return [x + s * q, y + h, z + c * q];
+  };
+  const edge = o.edge ?? { ...o.coat, tint: o.tints[0] };
+  turns.forEach((a, i) => {
+    const b = i + 1 < turns.length ? turns[i + 1] : turns[0] + Math.PI * 2;
+    if (b - a < 1e-4) return;
+    const top = { ...o.coat, tint: o.tints[i % o.tints.length] },
+      strip = (i0: number | null, h0: number, i1: number | null, h1: number, c: Coat) => m.quad(at(a, i0, h0), at(b, i0, h0), at(b, i1, h1), at(a, i1, h1), c);
+    let from = wide;
+    for (const [inset, w, tint] of o.inlay ?? []) {
+      strip(from, 0, inset, 0, top);
+      strip(inset, 0, (from = inset + w), 0, { ...o.coat, tint });
+    }
+    strip(from, 0, null, 0, top);
+    strip(wide * 0.45, rim, wide, 0, top);
+    strip(0.06, rim * 0.8, wide * 0.45, rim, edge);
+    strip(0, -thick * 0.55, 0.06, rim * 0.8, { ...edge, cell: 9 });
+    strip(0.7, -thick, 0, -thick * 0.55, { ...edge, cell: 9 });
+    strip(null, -thick, 0.7, -thick, { ...top, cell: 4 });
+    if (cut) strip(null, 0, null, -thick, { ...edge, cell: 9 });
+  });
+}
+/** Washing line wound round both staves, from y down, or round one of them. */
+function shank(m: Mason, y: number, turns: number, r: number, tint: number, one = 0) {
+  const { z, gap, thick, deep } = STAVE,
+    x = STAVE.x + one * (gap + thick / 2),
+    [a, b] = [(one ? thick / 2 : gap + thick) + r * 0.8, deep / 2 + r * 0.8],
+    c = 0.35,
+    round = [[a, -b + c], [a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c], [-a + c, -b], [a - c, -b]],
+    n = Math.round(turns * 8);
+  tube(m, Array.from({ length: n + 1 }, (_, i): P => [x + round[i % 8][0], y - (i / 8) * r * 2.02, z + round[i % 8][1]]), r, { ...line, tint }, { n: 5 });
+}
+/** Boards from a to b, level, on two spars. */
+function walk(m: Mason, a: P, b: P, w: number, c: Coat = boards) {
+  const long = Math.hypot(b[0] - a[0], b[2] - a[2]),
+    n = Math.max(2, Math.round(long / 0.8));
+  m.at(a[0], a[1], a[2], Math.atan2(b[0] - a[0], b[2] - a[2]), () => {
+    m.at(0, 0, 0, 0, () => m.with(m.frame.clone().identity().makeRotationX(-Math.atan2(b[1] - a[1], long)), () => {
+      const l = Math.hypot(long, b[1] - a[1]);
+      for (let i = 0; i < n; i++) m.box(((i * 7) % 3) * 0.05 - 0.05, -0.1, ((i + 0.5) * l) / n, w, 0.1, l / n - 0.03, { ...c, tint: [0xdccfb8, 0xcabca4, 0xe6dcc8][(i * 5) % 3], cell: 9 });
+      for (const s of [-1, 1]) m.box(s * w * 0.34, -0.42, l / 2, 0.24, 0.32, l + 0.6, { ...timber, cell: 6 });
+    }));
+  });
+}
+
+/** Rose, straw, green and blue, running into each other all the way round. */
+const PEARL = Array.from({ length: 28 }, (_, i) => {
+  const c = (base: number, k: number) => Math.round(base + 20 * Math.sin((i / 28) * Math.PI * 4 + k));
+  return (c(216, 0) << 16) | (c(200, 4.6) << 8) | c(226, 2.4);
+});
+/** What the five are made of, from below. */
+const FARE: Button[] = [
+  { r: 6.3, coat: { ...boards, tex: 'limewood', uv: 4, cell: 2.2 }, tints: [0xe8bc80, 0xe2b274, 0xeec690], edge: { ...boards, tex: 'limewood', tint: 0xc88f54 } },
+  { r: 6.3, rz: 7.2, square: 4, coat: { ...boards, tex: 'bone', uv: 3, cell: 2.2 }, tints: [0xc87a44, 0xba6c3a, 0xd48850, 0xc07040], edge: { ...boards, tex: 'bone', uv: 3, tint: 0xf0b468 } },
+  { r: 6.3, coat: { ...boards, tex: 'lint', uv: 4, cell: 2.2 }, tints: PEARL, edge: { ...boards, tex: 'lint', uv: 4, tint: 0xecdccc } },
+  { r: 6.3, petals: 8, n: 40, rim: 0.34, thick: 1, coat: { tex: 'corduroy', solid: 'cloth', uv: 3, cell: 2.2 }, tints: [0x88cc9c], edge: { tex: 'corduroy', solid: 'cloth', uv: 2, tint: 0x7cc49a } },
+  { r: 6.3, rim: 0.34, coat: { tex: 'bone', solid: 'metal', uv: 4, cell: 2.2 }, tints: [0xf6bc4c, 0xe8aa40, 0xffcc60], edge: { tex: 'bone', solid: 'metal', uv: 3, tint: 0xf4c868 } },
+];
 
 export const mooring: Shape = (m, r) => {
   r.daylight();
   r.outlook();
   const { x: X, z: Z, gap, thick, deep } = STAVE,
-    stave = { ...iron, tint: 0x8a7a66, uv: 4, cell: 4 },
-    grey = { ...boards, tint: 0x968a74 };
+    out = gap + thick,
+    stave = { ...iron, uv: 4, cell: 4 };
 
+  // The staves: one long bright flat each, with a rubbed edge, and a seam where the smith stopped for the night.
   for (const s of [-1, 1]) {
     m.box(X + s * (gap + thick / 2), -0.6, Z, thick, 96.6, deep, stave, 'tb');
-    for (let y = 5; y < 81; y += 6) m.box(X + s * (gap + thick / 2), y, Z, thick + 0.16, 0.5, deep + 0.16, { ...iron, tint: 0x6c6258, cell: 9 });
+    for (const y of [11, 29, 46.5, 64.5, 82]) m.box(X + s * (gap + thick / 2), y, Z, thick + 0.1, 0.3, deep + 0.1, { ...iron, tint: 0xa8b8c4, cell: 9 });
+    m.box(X + s * (gap + thick / 2), 96, Z, thick + 0.3, 0.4, deep + 0.3, { ...iron, tint: 0x8c969c, cell: 9 });
   }
 
   DECKS.forEach((y, i) => {
-    const h = hole(i),
-      out = gap + thick;
+    const h = hole(i);
     if (i) {
-      // Two halves clamped to the staves, and the half of the space that is floored.
-      for (const s of [-1, 1]) joistFloor(m, X + s * (out + 2), y, Z, 4, 10, { top: i > 3 ? grey : boards });
-      for (const s of [-1, 1]) joistFloor(m, X, y - 0.01, Z + s * (deep / 2 + 0.75), out * 2, 1.5, { top: i > 3 ? grey : boards });
-      m.box(X, y - 0.3, Z - (h * deep) / 4, gap * 2, 0.29, deep / 2, { ...boards, tint: 0x8c7860 });
+      const b = FARE[i - 1],
+        shut = { ...b.coat, tint: b.tints[0] };
+      button(m, X, y, Z, { ...b, out: [out, deep / 2] });
+      m.box(X, y - 0.3, Z - (h * deep) / 4, gap * 2, 0.3, deep / 2, shut);
       m.box(X, y - 0.86, Z - h * 0.14, gap * 2 - 0.02, 0.5, 0.26, timber);
-      skirt(m, X, y, Z, (out + 4) * 2, 10);
-      for (const s of [-1, 1]) for (const q of [-1, 1]) beam(m, [X + s * out, y - 3.4, Z + q * 3], [X + s * (out + 3.4), y - 0.6, Z + q * 3], 0.3, 0.34, timber);
-      const e = out + 4;
-      railing(m, [[X - e, y, Z - 5], [X - e, y, Z + 5], [X - out, y, Z + 5]], { style: 'wood', tint: 0x8a7458 });
-      railing(m, [[X - out, y, Z - 5], [X - e, y, Z - 5]], { style: 'wood', tint: 0x8a7458 });
-      railing(m, [[X + out, y, Z + 5], [X + e, y, Z + 5]], { style: 'wood', tint: 0x8a7458 });
+      // Which one it is, as on a stair.
+      for (const s of [-1, 1]) numerals(m, X + s * (out + 0.02), y + 1.5, Z + (s > 0 ? -1.1 : 1.6), (s * Math.PI) / 2, i, 2.3, 0x4a6478);
+      // And a line for the next fool, coiled on its peg.
+      for (const [q, t] of [[0, 0xfff0d0], [0.13, 0xf0b860]]) tube(m, ring(0, 0, 0, 0.5 - q, { n: 12 }).map(([u, , v]): P => [X + out + 0.12 + q * 0.6, y + 1.75 + v * 1.25, Z - 2.9 + u]), 0.09, { ...line, tint: t, solid: false }, { n: 5, caps: false });
+      m.bar([X + out - 0.1, y + 2.3, Z - 2.9], [X + out + 0.5, y + 2.4, Z - 2.9], 0.07, { ...timber, solid: false }, 5);
+      shank(m, y - (b.thick ?? 0.75) - 0.3, 4 + (i % 2), 0.3, [0xf0e4c8, 0xe6d2b0, 0xf4ecd8][i % 3]);
     }
     // The way on: laced on both walls as far up as the next deck.
     const next = DECKS[i + 1];
-    if (next) {
-      const z = Z + hole(i + 1) * 1.8;
-      laced(m, X - gap, y + 0.3, z, next - y - 0.8, { yaw: Math.PI / 2 });
-      laced(m, X + gap, y + 0.3, z, next - y - 0.8, { yaw: -Math.PI / 2 });
-      // And outside, for whoever has a line: three rings on arms, and beyond each of the first two a crow's nest to come down in and look for
-      // the next. First north, then south, then in over the edge of the next deck.
-      const side = X + 8;
-      for (const [k, x, z, way] of [[0.28, side, 1, -1], [0.66, side, 1.2, 1], [1 + 1.4 / (next - y), side - 1.1, 1.2, 0]] as const) {
-        const at: P = [x, y + (next - y) * k, z];
-        // Not to stand on: whoever came down on one was left on a stick with nothing under them.
-        const stick = { ...deco(iron), solid: false as const };
-        beam(m, [X + out - 0.1, at[1] + 1.1, z], [x, at[1] + 0.95, z], 0.2, 0.26, stick);
-        beam(m, [X + out - 0.1, at[1] - 0.6, z], [X + out + 2.8, at[1] + 1, z], 0.14, 0.16, stick);
-        r.mark('ring', ...at);
-        if (way) nest(m, side + 0.4, at[1] - 1.7, 1 + way * 3.6, way, i * 2 + (way > 0 ? 1 : 0), i > 2 ? grey : boards);
-      }
+    if (!next) return;
+    const z = Z + hole(i + 1) * 1.8;
+    laced(m, X - gap, y + 0.3, z, next - y - 0.8, { yaw: Math.PI / 2 });
+    laced(m, X + gap, y + 0.3, z, next - y - 0.8, { yaw: -Math.PI / 2 });
+    // And outside, for whoever has a line: three rings on arms, and beyond each of the first two a small button to come down on and look for
+    // the next. First north, then south, then in over the edge of the next deck.
+    const side = X + 8;
+    for (const [k, x, z, way] of [[0.28, side, 1, -1], [0.66, side, 1.2, 1], [1 + 1.4 / (next - y), side - 1.1, 1.2, 0]] as const) {
+      const at: P = [x, y + (next - y) * k, z];
+      // Not to stand on: whoever came down on one was left on a stick with nothing under them.
+      const stick: Coat = { tex: 'twist', tint: pink, glow: 0.35, solid: false, cell: 6 };
+      beam(m, [X + out - 0.1, at[1] + 1.1, z], [x + 0.3, at[1] + 0.95, z], 0.2, 0.26, stick);
+      beam(m, [X + out - 0.1, at[1] - 0.6, z], [X + out + 2.8, at[1] + 1, z], 0.14, 0.16, stick);
+      // A rag on the end of it: that is how one knows it from below, and which way the wind is.
+      m.quad([x + 1.5, at[1] + 0.5, z + 0.7], [x + 1.6, at[1] + 1.1, z + 0.6], [x + 0.3, at[1] + 1.25, z], [x + 0.3, at[1] + 0.6, z], { tex: 'cloth', tint: pink, glow: 0.45, double: true, sway: true, solid: false, cell: 9 }, [[0, 1], [0.6, 1], [0.6, 0], [0, 0]]);
+      r.mark('ring', ...at);
+      if (way) nest(m, side + 0.5, at[1] - 1.7, 1 + way * 3.6, i * 2 + (way > 0 ? 1 : 0));
     }
   });
 
-  // The foot: a ledge the size of a small garden, on the loom's own ironwork, with a hole in it that nobody dug.
-  const hx = r.doors['cr-behind'].at[0],
-    hz = r.doors['cr-behind'].at[2],
-    hw = 1.5;
-  joistFloor(m, 7.6, 0, 6.2, 19.6, 23.4, { top: boards });
-  joistFloor(m, (-15 + hx - hw) / 2, 0, 8, hx - hw + 15, 14, { top: boards });
-  joistFloor(m, (hx + hw - 2.2) / 2, 0, 8, -2.2 - hx - hw, 14, { top: boards });
-  joistFloor(m, hx, 0, (1 + hz - hw) / 2, hw * 2, hz - hw - 1, { top: boards });
-  joistFloor(m, hx, 0, (15 + hz + hw) / 2, hw * 2, 15 - hz - hw, { top: boards });
+  foot(m, r);
+
+  // Out to the Harness: a plank walk off the brass, slung from two arms on the staves' heads.
+  const [a, b]: [P, P] = [[6.5, 88.3, 5.4], [12.9, 88.02, 17.2]];
+  for (const x of [8.5, 11.7]) {
+    beam(m, [X + out - 0.3, 95.4, 4], [x, 95.5, 12], 0.4, 0.5, { ...iron, solid: false });
+    beam(m, [X + out - 0.3, 91.6, 4], [x, 95.3, 12], 0.26, 0.32, { ...iron, solid: false });
+    hanger(m, [x, 95.8, 12], [x, 88, 12]);
+  }
+  walk(m, a, b, 2.8);
+  walk(m, [13.3, 88.03, 15.2], [13.3, 88.03, 17.95], 3.3);
   for (const s of [-1, 1]) {
-    m.box(hx + s * (hw + 0.1), 0, hz, 0.22, 0.3, hw * 2 + 0.4, { ...timber, tint: 0x5a5048 }, 'b');
-    m.box(hx, 0, hz + s * (hw + 0.1), hw * 2, 0.3, 0.22, { ...timber, tint: 0x5a5048 }, 'b');
+    const off = (p: P, y: number): P => [p[0] + s * 1.3, p[1] + y, p[2] - s * 0.7];
+    for (const t of [0.18, 0.5, 0.82]) {
+      const p: P = [a[0] + (b[0] - a[0]) * t, 88.1, a[2] + (b[2] - a[2]) * t];
+      m.bar(off(p, -0.3), off(p, 1), 0.07, { ...timber, solid: false }, 5);
+    }
+    tube(m, [0.18, 0.34, 0.5, 0.66, 0.82].map((t, i): P => off([a[0] + (b[0] - a[0]) * t, 88.1, a[2] + (b[2] - a[2]) * t], i % 2 ? 0.8 : 0.95)), 0.05, { ...line, solid: false }, { n: 4, caps: false });
   }
-  portal(m, r.doors['se-mooring'], timber, { side: 1, over: 0.8 });
-  portal(m, r.doors['ha-moor'], { ...timber, tint: 0xb0a48c }, { side: 1, over: 0.8 });
-  railing(m, [[-15, 0, 15], [-15, 0, 1], [-2.4, 0, 1]], { style: 'wood', tint: 0x8a7458 });
-  railing(m, [[17.2, 0, -5.4], [17.2, 0, 17]], { style: 'wood', tint: 0x8a7458 });
-  // Its guys come down outside the railing, each to the end of an arm from under the floor: nobody's view goes through there.
-  for (const [x, z, out] of [[-14, 1.8, -2.2], [-14, 14.2, -2.2], [16.2, 16.6, 2.2], [16.2, -4.6, 2.2]]) {
-    beam(m, [x - out * 0.6, -0.36, z], [x + out, -0.36, z], 0.24, 0.22, timber);
-    cable(m, [X + Math.sign(x) * (gap + thick), 30, Z + Math.sign(z - 5) * 2], [x + out * 0.9, -0.24, z], { r: 0.06, sag: 0.5, hold: 'pole' });
-  }
+  portal(m, r.doors['ha-moor'], { ...timber, tint: 0xf0dcb8 }, { side: 1, over: 0.8, sill: timber });
 
-  // At the top two cantilevers from the staves pick up the hangers of the gangway.
-  const girder = { ...iron, solid: false as const };
-  for (const [x, root] of [[8.6, 0.9], [13.8, 5]]) {
-    beam(m, [root, 95.6, 4], [x, 95.6, 12], 0.54, 0.64, girder);
-    beam(m, [root, 91.3, 4], [x, 95.4, 12], 0.33, 0.41, girder);
-  }
-  joistFloor(m, 11.22, 87.98, 11.95, 5.4, 11.9, { top: grey });
-  skirt(m, 11.22, 87.95, 11.95, 5.4, 11.9, { skip: 'n' });
-  railing(m, [[8.4, 88, 6.4], [8.4, 88, 17.6]], { style: 'iron', tint: 0x7c766c });
-  railing(m, [[14, 88, 4.8], [14, 88, 15]], { style: 'iron', tint: 0x7c766c });
-  for (const s of [8.6, 13.8]) hanger(m, [s, 96, 12], [s, 88, 12]);
-  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) m.box(X + s * (gap + thick / 2), 82 + i, Z, thick + 0.3 + (i % 2) * 0.06, 0.94, deep + 0.3, { tex: 'cloth', tint: [0x8a8078, 0x968c80][i % 2], solid: 'cloth', cell: 9 });
+  // First lift: washing. It gets the best wind in the valley, when there is one. From the foot one goes up beside it.
+  const white = [0xfff6e6, 0xf6e8d0, 0xffffff, 0xf2d8cc, 0xfdf2dc, 0xe8e4d6, 0xfff8ec];
+  for (const x of [-1.4, 7.4]) m.bar([x, 17, 4.6], [x, 21, 4.8], 0.12, { ...timber, solid: false }, 6);
+  washing(m, [-1.4, 20.8, 4.8], [7.4, 20.8, 4.8], white, 1.9);
 
-  // First lift: washing. It gets the best wind in the valley, when there is one.
-  const line = [0xd8caa8, 0x9a5a44, 0xe6dcc0, 0x7f8f82, 0xc9b387, 0x8a5a44, 0xd8d0b8];
-  for (const x of [-3, 9]) m.box(x, 17, 5.78, 0.23, 3.35, 0.23, { ...timber, solid: false }, 'b');
-  washing(m, [-3, 20.2, 5.78], [9, 20.2, 5.78], line, 1.2);
-
-  // Second deck: the harbour-master's hut, no bigger than he needed.
+  // Second: the harbour-master's hut, no bigger than he needed.
   m.at(X - 4.3, DECKS[2], Z - 2.6, 0, () => {
-    const wall = { ...boards, tint: green, foot: 0.3 };
+    const wall = { ...plank, tint: green, foot: 0.3 };
     m.box(0, 0, -1.7, 3.4, 2.7, 0.12, wall, 'b');
     m.box(-1.64, 0, 0, 0.12, 2.68, 3.26, wall, 'b');
     m.box(1.64, 0, -1.03, 0.12, 2.68, 1.2, wall, 'b');
     m.box(-1.02, 0, 1.7, 1.4, 2.7, 0.12, wall, 'b');
-    beam(m, [-0.94, 2.75, 0], [0.1, 3.5, 0], 4.2, 0.1, { tex: 'shingle', tint: 0x8a5a48, solid: 'wood', cell: 3 });
-    beam(m, [1.94, 2.75, 0], [0, 3.5, 0], 4.2, 0.1, { tex: 'shingle', tint: 0x7e5242, solid: 'wood', cell: 3 });
+    beam(m, [-0.94, 2.75, 0], [0.1, 3.5, 0], 4.2, 0.1, { tex: 'shingle', tint: 0xf0e0c4, solid: 'wood', cell: 3 });
+    beam(m, [1.94, 2.75, 0], [0, 3.5, 0], 4.2, 0.1, { tex: 'shingle', tint: 0xe2ceac, solid: 'wood', cell: 3 });
     m.box(-0.9, 0.8, -1.2, 1.3, 0.08, 0.8, { ...boards, tint: 0xb0946e });
     m.zone('shelter', 0, 0, 0, 3.4, 2.7, 3.4);
+  });
+  // What came off the line, and what holds it on: a peg as they are over there, where the linen is.
+  m.at(X - 3.4, 17, Z + 0.4, -Math.PI / 2, () => {
+    for (const s of [-1, 1]) beam(m, [s * 0.34, 0, 1.3], [s * 0.2, 4.4, 0.95], 0.34, 0.3, { ...boards, tint: 0xf4dcb0, cell: 9 });
+    tube(m, ring(0, 0, 0, 0.34, { n: 10 }).map(([u, , v]): P => [u * 1.5, 2.9 + v * 0.5, 1.06]), 0.09, { ...iron, solid: false }, { n: 5, caps: false });
   });
   lamp(m, r, X - 4.3, DECKS[2] + 3, Z - 2.4, { drop: 0.7, reach: 10, power: 2 });
   r.mark('page', X - 3.4, DECKS[2] + 1.3, Z + 0.4);
 
-  // Third and fourth: the weather. It hangs about here, two hundred metres over the sill, and goes nowhere, like everything else.
-  r.mist(0, 44, 0, 34, 19, 34, 0xd9d2c4, 0.14);
+  // Under the third, the weather. It hangs about here, two hundred metres over the sill, and goes nowhere, like everything else. It is quite small.
+  r.mist(X, 41.5, Z, 25, 8, 25, 0xfbf6ee, 0.085);
+  // Somebody lets a bucket down into it. It is soft water, and nobody has paid for it.
+  const [bx, by, bz]: P = [X - 6.9, DECKS[3], Z + 1.2];
+  for (const s of [-1, 1]) m.bar([X - 4.7, by, bz + s * 1.1], [bx, by + 2.5, bz], 0.11, { ...timber, solid: false }, 6);
+  m.bar([X - 3.6, by, bz], [bx, by + 2.5, bz], 0.09, { ...timber, solid: false }, 6);
+  m.bar([bx, by + 2.5, bz], [bx, by - 5.6, bz], 0.045, { ...line, solid: false }, 4);
+  turned(m, bx, by - 6.6, bz, [[0, 0.42], [0.95, 0.62], [0.95, 0.52], [0.7, 0.5], [0.7, 0]], 11, { ...boards, tint: green, solid: false });
+  turned(m, X - 4.4, by, Z - 1.5, [[0, 0.62], [0.6, 0.78], [1.2, 0.66], [1.2, 0.56], [1.05, 0.55], [1.05, 0]], 12, { ...boards, tint: 0xe8c088, solid: 'wood' });
+  // Up on the brass a needle leans, with the thread still in it. Whoever sewed this on will be back.
+  const eye: P = [X - out - 0.3, 94.2, Z + 0.6];
+  m.bar([X - 5, 88, Z + 1.6], [X - out - 0.62, 92.8, Z + 0.78], 0.04, { ...iron, solid: false }, 6, 0.15);
+  tube(m, [[X - out - 0.62, 92.7, Z + 0.78], [X - out - 0.72, 93.4, Z + 0.9], [X - out - 0.3, 94.3, Z + 0.62], [X - out - 0.2, 93.6, Z + 0.5], [X - out - 0.6, 92.7, Z + 0.76]], 0.09, { ...iron, solid: false }, { n: 5, caps: false });
+  tube(m, [[X - 5.2, 88.1, Z - 2.6], [X - 4.6, 88.1, Z - 1.2], [X - 4.9, 88.4, Z - 0.2], [X - 3.4, 91.4, Z + 0.3], [eye[0] - 0.2, eye[1] - 0.6, eye[2] + 0.1], [X - 3.1, 91, Z + 1.7], [X - 3.7, 88.1, Z + 2.4], [X - 5, 88.1, Z + 3]], 0.08, { ...line, solid: false }, { n: 5 });
   m.zone('wind', 0, 56, 0, 36, 13, 36, { way: [-3.2, 0, 0.6] });
-  // A pair of derricks take the far corners of the rescue net. The short stays hang from the deck.
-  for (const [x, foot] of [[-13, -3], [4, 3]]) {
-    beam(m, [foot, 52.53, 5.8], [x, 52, 14], 0.44, 0.56, girder);
-    beam(m, [x, 52, 14], [X + (x < 0 ? -1.75 : 1.75), 60, 4], 0.26, 0.32, girder);
-    m.box(foot, 50.84, 5.8, 0.43, 1.86, 0.51, girder);
-  }
-  net(m, X - 6, DECKS[3] - 5, Z + 9, 7, 6, { sag: 0.6, to: [[X - 6, 51, 5.8], [X, 51, 5.8], [-13, 52, 14], [4, 52, 14]] });
-  cable(m, [X - 2.3, 58, Z], [-18, 40, 14], { r: 0.2, sag: 0.5, hold: 'cable' });
-  cable(m, [X + 2.3, 62, Z - 2.2], [18, 47, -15], { r: 0.2, sag: 0.5, hold: 'cable' });
-  // Above it, on the fifth, a bench in the sun, and nobody on it.
-  m.box(X - 5.2, DECKS[4] + 0.42, Z + 1, 0.6, 0.1, 3, { ...grey, tint: 0xb8a888 });
-  for (const s of [-1.2, 1.2]) m.box(X - 5.2, DECKS[4], Z + 1 + s, 0.5, 0.42, 0.12, deco(timber), 'tb');
-  r.mark('bench', X - 5.2, DECKS[4] + 0.52, Z + 1, -Math.PI / 2);
+  // On the fourth, a bench in the sun, and nobody on it.
+  m.box(X - 4.4, DECKS[4] + 0.42, Z + 1, 0.6, 0.1, 3, { ...boards, tint: 0xf4e6cc });
+  for (const s of [-1.2, 1.2]) m.box(X - 4.4, DECKS[4], Z + 1 + s, 0.5, 0.42, 0.12, deco(timber), 'tb');
+  r.mark('bench', X - 4.4, DECKS[4] + 0.52, Z + 1, -Math.PI / 2);
 
-  clutter(m, 14.6, 0, 3, -1.2, ['basket', 'crate', 'basket'], {});
-  clutter(m, -12.6, 0, 4, 0.8, ['basket', 'crate'], {});
-  lamp(m, r, 11, 0, 14.6, { kind: 'post', h: 3, yaw: -1, reach: 12, power: 1.8 });
-  lamp(m, r, -3.4, 0, 12.4, { kind: 'post', h: 3, yaw: -1.4, reach: 12, power: 1.4 });
-  for (const i of [1, 3, 4]) lamp(m, r, X + 3.4, DECKS[i], Z - 4.4, { kind: 'post', h: 2.6, yaw: 0, reach: 11, power: 1.5 });
-  // Warm air comes up the hole, and somebody else's light with it.
+  for (const i of [1, 3, 4]) lamp(m, r, X + 2.9, DECKS[i], Z - 3.9, { kind: 'post', h: 2.6, yaw: 0, reach: 11, power: 1.3 });
+  r.mark('spawn.top', 8.5, 88.35, 9, Math.PI);
+  r.mark('spawn.hut', X + 4, DECKS[2] + 0.1, Z, -Math.PI / 2);
+};
+
+/** A small one out on two arms, to come down on, sewn on with a cross. */
+function nest(m: Mason, x: number, y: number, z: number, n: number) {
+  const { x: X, z: Z, gap, thick } = STAVE,
+    root = X + gap + thick - 0.1,
+    tint = [0xf6e2c0, 0xc8886a, 0xf2f0e6, 0x9cc4a8, 0xe8bc80][n % 5];
+  button(m, x, y, z, { r: 1.85, rim: 0.32, wide: 0.6, thick: 0.4, n: 16, coat: { ...boards, tex: 'bone', uv: 2, cell: 9 }, tints: [tint] });
+  for (const s of [-1, 1]) tube(m, [[x - 0.5, y - 0.1, z - s * 0.5], [x - 0.3, y + 0.06, z - s * 0.3], [x + 0.3, y + 0.06, z + s * 0.3], [x + 0.5, y - 0.1, z + s * 0.5]], 0.07, { ...line, solid: false }, { n: 5, caps: false });
+  for (const s of [-1, 1]) {
+    const q = Math.max(Z - 3.2, Math.min(Z + 3.2, z + s * 0.8));
+    beam(m, [root, y - 0.5, q], [x + 0.8, y - 0.5, z + s * 0.8], 0.18, 0.2, { ...timber, cell: 9 });
+    beam(m, [root, y - 2.9, q], [x - 0.9, y - 0.6, z + s * 0.8], 0.14, 0.16, deco(timber));
+  }
+}
+
+/** The foot: a big one that the staves stand in, one by the door from the town, one with a hole in it that nobody dug, and the wash. */
+function foot(m: Mason, r: Parameters<Shape>[1]) {
+  const { x: X, z: Z, gap, thick, deep } = STAVE,
+    out = gap + thick,
+    [hx, , hz] = r.doors['cr-behind'].at,
+    big = 9,
+    pale: Coat = { ...boards, uv: 4, cell: 2.2 };
+  button(m, X, 0, Z, { r: big, rim: 0.32, wide: 1.4, thick: 0.55, n: 36, out: [out, deep / 2], coat: pale, tints: [0xf0e2ca, 0xe6d6bc, 0xf6ecd8], inlay: [[2, 0.5, 0x7cb898], [2.7, 0.22, 0xe09860]], edge: { ...pale, tint: 0xc8ae8c } });
+  m.box(X, -0.3, Z, gap * 2, 0.3, deep, { ...pale, tint: 0xe6d6bc });
+  // By the door.
+  const door: P = [13, 0, 13.7];
+  button(m, ...door, { r: 3.5, rim: 0.16, wide: 0.8, thick: 0.45, n: 22, coat: { ...boards, tex: 'bone', uv: 3, cell: 2.2 }, tints: [0xd88c68, 0xe49c78, 0xcc7e5c] });
+  walk(m, [14.3, 0.26, 16.4], [14.3, 0.03, 17.95], 2.7);
+  portal(m, r.doors['se-mooring'], timber, { side: 1, over: 0.8, sill: timber });
+  walk(m, [8.0, 0.36, 7.3], [11.3, 0.32, 11.5], 2.4);
+  // Round the hole. Warm air comes up it, and somebody else's light with it.
+  button(m, hx, 0, hz, { r: 4.1, wide: 0.9, thick: 0.45, n: 24, out: 1.7, coat: { ...boards, tex: 'corduroy', uv: 3, cell: 2 }, tints: [0xf0b8a4], edge: { ...boards, tex: 'corduroy', uv: 2, tint: 0xe0987e } });
+  tube(m, ring(hx, 0.08, hz, 1.86, { n: 20 }), 0.17, line, { n: 6, caps: false });
+  walk(m, [X - big * 0.7, 0.36, Z + big * 0.62], [hx + 2.9, 0.32, hz - 2.4], 2.2);
   m.lamp(hx, -0.6, hz, 0xffb060, 9, 1.8);
   r.halo(hx, 0.1, hz, 0xffb060, 4.4, 0.4, 0.15);
   r.mark('hole', hx, 0, hz);
-  r.mark('spawn.top', 11, 88.1, 9, Math.PI);
-  r.mark('spawn.hut', X + 4, DECKS[2] + 0.1, Z, -Math.PI / 2);
-};
+  // The two small ones hang on by a thread, as buttons do, each from the mast its washing goes up from.
+  for (const [from, to] of [[[X - out, 26, Z - 1], [hx - 3.4, 5.4, hz + 0.6]], [[X + out, 26, Z + 3], [10.2, 5.8, 15.4]]] as [P, P][]) cable(m, from, to, { r: 0.09, sag: 0.5, hold: 'pole', tint: 0xf0e4c8 });
+
+  // Everybody who was on board tied her up, each with their own bit of washing line. For the look of the thing.
+  const tied = [0xfff0d0, 0xe89068, 0x8cd4a4, 0xffe0a0, 0xc49cd0, 0xfff0d0, 0xf0b860, 0x80c4c0, 0xf8c0b0];
+  tied.forEach((t, i) => shank(m, 2 + i * 0.5 + (i % 3) * 0.14, 1 + (i % 2), 0.08 + (i % 3) * 0.03, t, i % 3 ? 1 : -1));
+
+  // The wash: a basket the size of a room. It stands where one comes down.
+  const wash: P = [15.1, 0, -0.6],
+    wicker: Coat = { tex: 'twist', tint: 0xd8a868, solid: 'wood', uv: 1.2, cell: 3 };
+  turned(m, wash[0], -0.5, wash[2], [[0, 2.2], [0.9, 2.5], [1.7, 2.66]], 18, wicker, { caps: 'bottom' });
+  turned(m, wash[0], -0.5, wash[2], [[0.8, 2.36], [1.7, 2.5]], 18, { ...wicker, tint: 0xa87c4c }, { inner: true, caps: false });
+  tube(m, ring(wash[0], 1.2, wash[2], 2.6, { n: 22 }), 0.13, { ...wicker, solid: false }, { n: 6, caps: false });
+  const linen = (h: number): Coat => ({ tex: 'cloth', tint: [0xfffaf0, 0xf6e6d4, 0xf0d4c8][h], solid: 'cloth', uv: 2, cell: 2 });
+  turned(m, wash[0], 0, wash[2], [[0.55, 2.44], [0.95, 2], [1.12, 1.1], [1.18, 0.02]], 14, linen(0), { caps: false });
+  for (const [i, [dx, dz, s]] of ([[-1.1, 0.7, 0.9], [0.9, 1, 1.05], [0.6, -1.1, 1], [-0.9, -1, 0.8]] as const).entries()) turned(m, wash[0] + dx, 0.8, wash[2] + dz, [[0, s], [0.28, s * 0.8], [0.42, s * 0.3], [0.44, 0.02]], 9, linen(i % 3), { caps: false });
+  for (const s of [-1, 1]) beam(m, [X + big - 1.2, -0.5, Z - 1.6 + s * 1.2], [wash[0] + 1.6, -0.5, wash[2] + s * 1.2], 0.3, 0.34, timber);
+
+  // The town's lines go up from here with the sheets on, to the underside of the first floor.
+  const sheets = [0xffffff, 0xfdf0dc, 0xf4dcd0, 0xfff8ec, 0xf2e8d4, 0xffffff];
+  m.bar([10.2, 0.2, 15.4], [10.2, 5.6, 15.4], 0.13, { ...timber, solid: 'wood' }, 6);
+  washing(m, [10.2, 5.4, 15.4], [5.4, 16.3, 5.9], sheets, 2.3);
+  m.bar([hx - 3.4, 0.2, hz + 0.6], [hx - 3.4, 5.4, hz + 0.6], 0.13, { ...timber, solid: 'wood' }, 6);
+  washing(m, [hx - 3.4, 5.1, hz + 0.6], [-0.6, 16.3, 5.6], sheets.slice().reverse(), 2.3);
+
+  clutter(m, X + 4.2, 0, Z - 5, -1.2, ['basket', 'basket'], {});
+  // And the mangle, with a sheet half through it, and two heaps that are next.
+  m.at(-1.9, 0, 5, 0.9, () => {
+    for (const s of [-1, 1]) {
+      m.box(s * 1.2, 0.2, 0, 0.2, 1.9, 0.34, { ...boards, tint: green, cell: 9 });
+      m.box(s * 1.2, 0, 0, 0.26, 0.2, 1.5, { ...boards, tint: green, cell: 9 });
+    }
+    m.box(0, 2.1, 0, 2.8, 0.16, 0.44, { ...boards, tint: green, cell: 9 });
+    for (const y of [1.05, 1.53]) m.bar([-1.1, y, 0], [1.1, y, 0], 0.235, { ...boards, tint: 0xf0dcb8, cell: 9 }, 9);
+    tube(m, ring(0, 0, 0, 0.62, { n: 14 }).map(([u, , v]): P => [1.48, 1.53 + v, u]), 0.06, { ...iron, solid: false }, { n: 5, caps: false });
+    for (const a of [0, 1, 2]) m.bar([1.48, 1.53 + Math.cos(a * 2.1) * 0.6, Math.sin(a * 2.1) * 0.6], [1.48, 1.53, 0], 0.04, { ...iron, solid: false }, 4);
+    m.bar([1.2, 1.53, 0], [1.6, 1.53, 0], 0.07, { ...iron, solid: false }, 5);
+    const wet: Coat = { tex: 'lint', tint: 0xfff4e4, solid: false, double: true, uv: 2, cell: 9 },
+      way: [number, number][] = [[0.5, -1.7], [0.95, -1.1], [1.28, -0.35], [1.29, 0.3], [0.98, 0.7], [0.4, 0.95], [0.12, 1.3], [0.06, 2.1]];
+    for (let i = 0; i + 1 < way.length; i++) m.quad([0.9, ...way[i]], [-0.9, ...way[i]], [-0.9, ...way[i + 1]], [0.9, ...way[i + 1]], wet);
+    turned(m, 0, 0, -1.9, [[0, 0.62], [0.3, 0.74], [0.62, 0.78], [0.62, 0.68], [0.5, 0.6], [0.66, 0.02]], 11, { tex: 'twist', tint: 0xd8a868, solid: 'wood', uv: 0.8 }, { caps: false });
+  });
+  m.small(() => {
+    for (const [x, z, s, t] of [[0.6, 7.7, 0.62, 0xf0b8a4], [1.7, 8.3, 0.48, 0x9cd0b4]] as const) turned(m, x, 0, z, [[0, s], [s * 0.35, s * 0.96], [s * 0.7, s * 0.6], [s * 0.85, 0.02]], 9, { tex: 'lint', tint: t, solid: false, uv: 1.5 }, { caps: false });
+  });
+  lamp(m, r, 11, 0.02, 12, { kind: 'post', h: 3, yaw: -1, reach: 12, power: 1.6 });
+  lamp(m, r, hx + 2.6, 0.02, hz + 1.6, { kind: 'post', h: 3, yaw: -1.4, reach: 12, power: 1.2 });
+}
