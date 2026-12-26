@@ -162,6 +162,8 @@ function wash(r: Room, k: Kit, pim: Standing): (dt: number) => void {
   mesh.geometry.dispose();
   mesh.geometry = new T.BufferGeometry();
   mesh.geometry.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
+  // The paint never reads these. But without them it is another shader, and that one was built in the middle of the game (world/warm.ts).
+  mesh.geometry.setAttribute('normal', new T.Float32BufferAttribute(verts.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   mesh.geometry.setIndex(index);
   mesh.frustumCulled = false;
   const pools = [[-20, 22, 20], [0, 22, 20], [20, 20, 20], [36, 13, 12], [-36, 13, 12]].map(([z, w, d]) => m.zone('water', 0, 0, z, w * 2, FLOOD, d, { color: 0x49645c }));
