@@ -1,32 +1,10 @@
-/** The middle of the Roll: a ballroom between two turns, and through under the beam the town as it was one cloth ago. */
+/** Through under the beam from the dance: the town as it was one cloth ago. */
 import type { Shape } from '../../types';
-import { beam, c, flight, k, lining, oak, put, slab, type Coat, drape } from './wound';
+import { beam, c, flight, k, lining, oak, put, slab, type Coat } from './wound';
 
 const cobble: Coat = { ...k.floor, tint: 0xd8c4b0, cell: 4 };
 
 export const town: Record<string, Shape> = {
-  /** 40 x 20 x 44. In at the west, y 0, on to the floor. The beam goes by over the way out, south, at the top of six steps. */
-  rubbings(m, r) {
-    r.walls({ ...k.edge, foot: 0 }, { reveal: k.edge });
-    r.floor({ ...k.floor, cell: 4 });
-    r.ceiling({ ...k.edge, foot: 0 });
-    lining(m, r, 'n', 46, { ...k.wall, foot: 0, cell: 4 });
-    beam(m, r);
-    slab(m, -19.4, 15.4, 19.4, 21.4, 2, 2, { open: 'ews' });
-    flight(m, [0.3, 0, 13.2], [0.3, 2, 15.4], 9, { carpet: 5, deep: 0.1 });
-    for (const [x, y, z] of [[-17.6, 0, -15.6], [17.6, 0, -15.6], [-17.8, 0, 12], [17.8, 0, 12], [-8, 2, 19.6], [8.6, 2, 19.6]] as const) k.candelabra(m, r, x, y, z, 2.6, { reach: 14, power: 1.9 });
-    for (const z of [-9, 5]) k.candelabra(m, r, 0, 19.4, z, 4, { hang: 6, arms: 9, reach: 22, power: 2.4 });
-    for (const s of ['e', 'w'] as const) for (const z of s === 'w' ? [-10, 8] : [-12, -3, 6]) drape(m, r, s, z, 13, 7, 9.6);
-    // Chairs would be too much to ask: cushions, along the sides, for whoever is sitting this one out.
-    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) k.cushion(m, s * 16.6, 0, -11 + i * 4.2 + (s < 0 && i === 2 ? 2 : 0), 1.1 + (i % 3) * 0.25, { yaw: i * 1.3, tint: [0xf6e2c8, 0xb8c89a, 0xe0c090][i % 3] });
-    for (const s of [-1, 1]) k.cord(m, [s * 18.4, 17, -17], [s * 18.4, 17, 12], { sag: 2.4, r: 0.1 });
-    // The set: two lines of six, facing, from the band's end down to the steps.
-    for (let i = 0; i < 6; i++) for (const s of [-1, 1]) r.mark('place', s * 3.4, 0, -11 + i * 4, s * -0.85);
-    r.mark('band', 0, 0, -17, 0);
-    put(r, 'ro-notion-partner', 0, 0.2, -14.4);
-    for (const [x, z] of [[-14, -8], [14, -8], [-14, 6], [14, 6], [-10, 0], [10, 0]]) r.mark('rubbing', x, 0, z);
-  },
-
   /**
    * 72 x 36 x 48. The town, in thread. In a picture like this what is further off is higher up, so its streets climb: the square at y 0, then roofs and rows up
    * the east end to y 20, and along the top of the beam to Oakum's, y 24, where the stove is sewn on.

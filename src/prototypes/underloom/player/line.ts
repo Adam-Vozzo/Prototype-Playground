@@ -462,6 +462,8 @@ export function makeLine(
       }
     geo.setAttribute('position', new T.BufferAttribute(pos, 3));
     geo.setAttribute('color', new T.BufferAttribute(col, 3));
+    // Nothing lights thread from one side; having the attribute lets it share the walls' program.
+    geo.setAttribute('normal', new T.BufferAttribute(new Float32Array(pos.length), 3));
     geo.setIndex(index);
   }
   const mesh = new T.Mesh(geo, worldMaterial(null, { double: true }));

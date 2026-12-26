@@ -12,6 +12,8 @@
  * --no-live           leave out keys, mouse look, pointer lock, Esc and the frames of a running game
  * --no-walk           leave out checks/through.js
  * --walk "to=thrums.stair,th-3&knows=running"
+ * --freeze            instead of all that: how long the first loading takes, and every freeze on the way from the first flight to the town,
+ *                     flown and then walked (films/opening.js) at the pace of somebody playing, with what was going on in each
  *
  * For each picture: <name>.jpg has Firefox left, Chromium middle, and where they differ (six times as bright) right.
  * Each browser is opened once, one after the other. Math.random is seeded in the page, so animals and motes fall alike; the workers keep their own.
@@ -341,13 +343,208 @@ async function through(browser, got) {
   }
 }
 
+/* ---------- freezes ---------- */
+
+/** In the page before anything: which calls to the card made it wait, and how many shaders have been built. */
+const wiretap = () => {
+  window.ev = [];
+  window.links = 0;
+  const P = WebGL2RenderingContext.prototype;
+  for (const k of ['linkProgram', 'getProgramInfoLog', 'getProgramParameter', 'getShaderInfoLog', 'getUniformLocation', 'texImage2D', 'texImage3D', 'texSubImage2D', 'texStorage2D', 'generateMipmap', 'bufferData', 'drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'clear', 'readPixels']) {
+    const f = P[k];
+    P[k] = function (...a) {
+      const at = performance.now(),
+        r = f.apply(this, a),
+        ms = performance.now() - at;
+      if (k === 'linkProgram') window.links++;
+      if (ms > 20) window.ev.push({ at, ms: Math.round(ms), what: k });
+      return r;
+    };
+  }
+};
+/** Once there is a game: every gap between two frames of the screen, what the game was busy with, and doors come to before their rooms. */
+const watch = () => {
+  const g = window.__loom,
+    ev = window.ev;
+  window.gaps = [];
+  window.late = {};
+  window.linksAtStart = window.links;
+  let last = performance.now();
+  const tick = () => {
+    const now = performance.now();
+    if (now - last > 100) window.gaps.push({ at: last, ms: Math.round(now - last), room: g.world?.here?.id ?? g.area?.id });
+    last = now;
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  for (const [k, what] of [['step', 'a step of the game'], ['draw', 'drawing']]) {
+    const f = g[k];
+    g[k] = function (...a) {
+      const at = performance.now(),
+        r = f.apply(this, a),
+        ms = performance.now() - at;
+      if (ms > 40) ev.push({ at, ms: Math.round(ms), what });
+      return r;
+    };
+  }
+  window.doors = () => {
+    const w = g.world,
+      here = w?.here;
+    if (!w) return;
+    if (!w.tapped) {
+      w.tapped = true;
+      const time = w.time;
+      w.time = function (room, step, ms) {
+        if (ms > 20) ev.push({ at: performance.now() - ms, ms: Math.round(ms), what: `${room}: ${step}` });
+        return time.call(this, room, step, ms);
+      };
+    }
+    if (!here) return;
+    for (const d of here.placed.doors) {
+      const other = w.atlas.across(d, here.id),
+        at = w.atlas.sill(d, here.id)?.at;
+      if (!at || !w.stands(other) || w.sites.get(other)?.ready || w.shut(d, here.id)) continue;
+      const far = Math.hypot(g.player.pos.x - at[0], g.player.pos.y - at[1], g.player.pos.z - at[2]),
+        key = `${here.id} > ${other}`;
+      if (far < 8) window.late[key] = Math.min(window.late[key] ?? 99, +far.toFixed(1));
+    }
+  };
+};
+const seen = (page) =>
+  page.evaluate(() => ({
+    built: window.links - window.linksAtStart,
+    late: window.late,
+    gaps: window.gaps.map(({ at, ms, room }) => ({
+      ms,
+      room,
+      script: window.ev.filter((e) => e.what === 'the script' && e.at + e.ms > at && e.at < at + ms).reduce((a, e) => a + e.ms, 0),
+      during: Object.entries(window.ev.filter((e) => e.at + e.ms > at && e.at < at + ms).reduce((o, e) => ((o[e.what] = (o[e.what] ?? 0) + e.ms), o), {}))
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([what, t]) => `${what} ${t}`)
+        .join(', '),
+    })),
+  }));
+
+async function freezes(browser, got) {
+  const r = (got.freeze = { load: {} });
+  const fresh = async (query, where) => {
+    const { context, page } = await open(browser, got.said, where);
+    await context.addInitScript(wiretap);
+    const ms = await arrive(page, query);
+    return { context, page, ms };
+  };
+  // Loading, as somebody opening the page waits for it: a new game, and straight into a room of the world. Twice, the machine being busy.
+  for (const [what, query] of [['new game', 'debug=1&halt=1'], ['into the Combings', 'debug=1&halt=1&room=thrums.combings&door=th-1']])
+    for (let i = 0; i < 2; i++) {
+      const { context, page, ms } = await fresh(query, 'load');
+      (r.load[what] ??= []).push(+(ms / 1000).toFixed(1));
+      r.builtWhileLoading = await page.evaluate(() => window.links);
+      await context.close();
+    }
+  console.log('loading, s', JSON.stringify(r.load), 'shaders built by then', r.builtWhileLoading);
+  // The flight, with the game running by itself and a thumb that has got the idea.
+  let { context, page } = await fresh('debug=1', 'flight');
+  try {
+    await page.evaluate(watch);
+    await page.evaluate(async () => {
+      const g = window.__loom,
+        p = g.player,
+        i = g.input;
+      g.cheats.god = true;
+      const t0 = performance.now();
+      let last = t0,
+        finger = 0,
+        jumped = 0,
+        down = 0;
+      await new Promise((done) => {
+        const tick = (now) => {
+          const dt = Math.min(0.1, (now - last) / 1000),
+            f = p.flight;
+          last = now;
+          if (f?.on) {
+            i.virtual.y = 1;
+            if (p.grounded && now - jumped > 660) i.press('jump'), (finger = 0.25), (jumped = now);
+            if (!p.grounded && !f.holds && finger <= 0 && p.vel.y < 2) i.press('jump'), (finger = 9);
+            if (f.holds && finger > 1 && p.vel.y > 7) finger = 0;
+            if (finger > 0) finger -= dt;
+            else i.press('jump', false);
+          } else i.press('jump', false), (i.virtual.y = 0);
+          window.doors();
+          // Down, and the scene over: a few seconds more in the Heap.
+          if (g.world?.here?.id === 'thrums.heap' && !g.director?.on) down ||= now;
+          if ((down && now - down > 6000) || now - t0 > 300000) return done();
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    });
+    r.flight = { ...(await seen(page)), ended: await page.evaluate(() => window.__loom.world?.here?.id ?? window.__loom.area.id) };
+  } catch (e) {
+    got.failed.push(`flight: ${e.message}`);
+  } finally {
+    await context.close();
+  }
+  // The walk to town, the real fight and all.
+  ({ context, page } = await fresh('debug=1&halt=1&draw=1&room=thrums.combings&door=th-1&budget=900', 'walk'));
+  try {
+    await page.evaluate(watch);
+    const script = rewrite(readFileSync(join(root, 'tools/underloom/films/opening.js'), 'utf8'));
+    const said = await page.evaluate(async (s) => {
+      const g = window.__loom,
+        T = await __import('/node_modules/three/build/three.module.js');
+      // One frame of game for as long as a frame of game takes. A freeze is not made up for afterwards.
+      let t0 = performance.now(),
+        clock = 0,
+        walker,
+        thought = 0;
+      const pace = async (dt) => {
+        clock += dt * 1000;
+        window.doors();
+        // The script looking for its way stands the page still too, and that is none of the game's doing.
+        const more = (walker?.thought ?? 0) - thought;
+        if (more > 20) window.ev.push({ at: performance.now() - more, ms: Math.round(more), what: 'the script' });
+        thought += more;
+        for (;;) {
+          await new Promise((r) => requestAnimationFrame(r));
+          const behind = performance.now() - t0 - clock;
+          if (behind >= 0) return void (behind > 100 && (t0 += behind));
+        }
+      };
+      const drive = (opts) =>
+        __import('/tools/underloom/drive.js').then(async (m) => (walker = await m.drive(g, T, { ...opts, afterFrame: async () => (await opts.afterFrame?.(), await pace(1 / 30)) })));
+      // The fight is played by a bot with a loop of its own.
+      const get = window.__import;
+      window.__import = async (path) => {
+        const m = await get(path);
+        if (!path.endsWith('bosses/bot.ts')) return m;
+        return { ...m, play: (game, boss, style, most, each, film) => m.play(game, boss, style, most, each, async () => (await film?.(), game.draw(), await pace(1 / 60))) };
+      };
+      return new Function('g', 'T', 'visit', 'drive', `return (async()=>{${s}})()`)(g, T, 0, drive);
+    }, script);
+    r.walk = { ...(await seen(page)), failed: said?.failed ?? said, game: said?.game, notes: said?.notes?.slice(-6) };
+  } catch (e) {
+    got.failed.push(`walk: ${e.message}`);
+  } finally {
+    await context.close();
+  }
+  for (const what of ['flight', 'walk']) {
+    const w = r[what];
+    if (!w) continue;
+    const bad = w.gaps.filter((x) => x.ms - x.script > 200),
+      scripts = w.gaps.filter((x) => x.ms > 200).length - bad.length;
+    console.log(`${what}: ${what === 'walk' ? 'ends in ' + JSON.stringify(w.failed) : 'down in ' + w.ended}; freezes over 200 ms: ${bad.length}, ${bad.reduce((a, x) => a + x.ms, 0)} ms in all, longest ${Math.max(0, ...w.gaps.map((x) => x.ms - x.script))}; 100 to 200 ms: ${w.gaps.length - bad.length}; shaders built on the way: ${w.built}; doors come within 8 m of before their room stood: ${JSON.stringify(w.late)}${scripts ? `; ${scripts} more were the walking script finding its way` : ''}`);
+    for (const x of [...bad].sort((a, b) => b.ms - a.ms).slice(0, 12)) console.log(`   ${x.ms} ms in ${x.room}: ${x.during || 'nothing of the game or the card'}`);
+  }
+}
+
 const results = {};
 for (const name of names) {
   await take();
   const got = (results[name] = { said: [], failed: [], rooms: {} });
   let browser = null;
   try {
-    browser = name === 'firefox' ? handsOff(await playwright().firefox.launch({ headless: true, timeout: 90000 })) : await launch();
+    browser = name === 'firefox' ? handsOff(await playwright().firefox.launch({ headless: true, firefoxUserPrefs: { 'media.volume_scale': '0.0' }, timeout: 90000 })) : await launch();
     got.version = browser.version();
     const probe = await open(browser, got.said, 'probe');
     got.draws = await probe.page.evaluate(() => {
@@ -357,10 +554,13 @@ for (const name of names) {
     await probe.context.close();
     if (!got.draws) throw new Error(`${name} cannot make a WebGL 2 picture here`);
     console.log(`${name} ${got.version}, ${got.draws.card}`);
-    await pictures(browser, name, got);
-    if (!args['no-screens']) await screens(browser, name, got);
-    if (!args['no-live']) await live(browser, got);
-    if (!args['no-walk']) await through(browser, got);
+    if (args.freeze) await freezes(browser, got);
+    else {
+      await pictures(browser, name, got);
+      if (!args['no-screens']) await screens(browser, name, got);
+      if (!args['no-live']) await live(browser, got);
+      if (!args['no-walk']) await through(browser, got);
+    }
   } catch (e) {
     got.failed.push(e.message);
     console.log(`${name} FAILED: ${e.message}`);
@@ -373,7 +573,7 @@ for (const name of names) {
 
 /* ---------- side by side ---------- */
 
-if (names.length === 2) {
+if (names.length === 2 && !args.freeze) {
   const taken = [...rooms, ...(args['no-screens'] ? [] : ['title', 'hud', 'map', 'menu', 'settings'])],
     differ = {},
     small = [];

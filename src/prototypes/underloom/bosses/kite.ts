@@ -28,8 +28,12 @@ const mix = (a: number, b: number, k: number) => a + (b - a) * k,
 /** Its back above the slates when it lies on them, how wide the tent of it is, how high it flies and how far from the middle. */
 const LIES = 1.75,
   TENT = 5.4,
-  FLIES = 8,
-  ROUND = 9;
+  FLIES = 6.4,
+  ROUND = 9,
+  /** Between moves: how far in front of whoever fights it. A kite nobody is looking at is no kite. */
+  AHEAD = 12.5,
+  /** It sleeps on until somebody is this near its middle. */
+  HEARS = 15;
 const SIDES = [1, -1] as const;
 
 interface Pose {
@@ -84,6 +88,13 @@ function its(m: Mason, group: T.Object3D) {
     m.poly([[-0.42, -0.02, 1.6], [0, -0.25, 3.3], [0.42, -0.02, 1.6], [0, -0.32, 1.7]], plain(0xb87e2e));
     for (const s of SIDES) eye(s);
   }, neck);
+  // Its lids, for when it sleeps: seen from above, as whoever comes in does.
+  const lids = hang(() => {
+    for (const s of SIDES) {
+      m.poly(Array.from({ length: 10 }, (_, i): P => [s * 0.62 + Math.cos(i * 0.6283) * 0.54, 0.11, 0.7 + Math.sin(i * 0.6283) * 0.54]), cloth(0x8496ac));
+      m.bar([s * 0.62 - 0.42, 0.13, 0.86], [s * 0.62 + 0.42, 0.13, 0.86], 0.05, plain(0x14161e), 4);
+    }
+  }, neck);
   const wings = SIDES.map((s) => {
     const x = (list: [number, number][]): P[] => list.map(([a, z]): P => [s * a, 0, z]),
       inner = pivot([s, 0, 0]),
@@ -122,6 +133,7 @@ function its(m: Mason, group: T.Object3D) {
     a = new T.Vector3();
   return {
     frame,
+    lids: lids.node,
     tail,
     skin: middle_.skin,
     step(dt: number, at: V3, yaw: number, want: Partial<Pose>, quick: number, floor: number) {
@@ -203,11 +215,15 @@ async function make(f: Fight): Promise<Body> {
     flash = 9,
     listens = 0,
     lit = false,
+    /** Has it been off the slates yet, since it last lay down to sleep? */
+    risen = false,
     base = f.floor;
   game.scene.add(...Object.values(spots));
   const sits = () => f.phase === 2,
     /** Is the hero on its back? */
     aboard = () => lies > 0.9 && f.hero.pos.y > base + 0.35 && Math.hypot(f.hero.pos.x - pos.x, f.hero.pos.z - pos.z) < TENT,
+    /** Which way the picture looks. */
+    looks = () => (game.camera.getWorldDirection(w), Math.atan2(w.x, w.z)),
     /** How high the tent of it is, so far from its middle. */
     tentAt = (r: number) => (LIES - 0.05) * clamp((TENT - r) / (TENT - 1.15)),
     struckIt = () => {
@@ -234,18 +250,28 @@ async function make(f: Fight): Promise<Body> {
     core,
     /** By the key, for the bots; and there they wait for the lightning to make up its mind. */
     stand: (o) => (sits() ? null : o.copy(keyAt).setY(base)),
+    sleeps: () => f.stage === 'asleep' && Math.hypot(f.hero.pos.x - home.at.x, f.hero.pos.z - home.at.z) > HEARS,
     baits: (id) => /^bolt/.test(id) && !sits() && f.stage === 'warn',
     roam(dt) {
       if (sits()) {
         f.yaw += clamp(turnTo(f.yaw, Math.atan2(f.hero.pos.x - f.at.x, f.hero.pos.z - f.at.z)), -0.5 * dt, 0.5 * dt) * (aboard() ? 0 : 1);
         return lies > 0.9;
       }
-      const a = Math.atan2(f.at.x - home.at.x, f.at.z - home.at.z) + round * 0.7 * dt;
-      v.set(home.at.x + Math.sin(a) * ROUND, 0, home.at.z + Math.cos(a) * ROUND).sub(f.at).setY(0);
-      const step = Math.min(v.length(), 8 * dt);
-      if (step > 1e-4) f.at.addScaledVector(v.normalize(), step);
-      f.yaw += turnTo(f.yaw, a + (round * Math.PI) / 2) * damp(3, dt);
-      return high > FLIES - 2.5;
+      // To and fro across the sky in front of them, as kites go; and round to there, never over their head, when they have turned away.
+      const { hero } = f,
+        ahead = looks() + 0.42 * Math.sin(time * 1.15),
+        a = Math.atan2(f.at.x - hero.pos.x, f.at.z - hero.pos.z),
+        off = turnTo(a, ahead),
+        far = Math.hypot(f.at.x - hero.pos.x, f.at.z - hero.pos.z),
+        to = a + clamp(off * 3, -1.15, 1.15) * dt,
+        r = far + clamp(AHEAD - far, -9 * dt, 9 * dt);
+      v.copy(f.at);
+      f.within(f.at.set(hero.pos.x + Math.sin(to) * r, f.at.y, hero.pos.z + Math.cos(to) * r), ROUND + 7);
+      v.sub(f.at).negate();
+      if (Math.abs(off) > 0.12) round = -Math.sign(off);
+      f.yaw += turnTo(f.yaw, Math.abs(off) > 0.5 && v.lengthSq() > 1e-6 ? Math.atan2(v.x, v.z) : to + Math.PI) * damp(3, dt);
+      // It begins nothing behind anybody's back, unless they won't look.
+      return high > FLIES - 2.2 && (Math.abs(off) < 0.6 || f.t > f.now.rest + 3.4);
     },
     next(could) {
       if (!sits()) return null;
@@ -295,14 +321,14 @@ async function make(f: Fight): Promise<Body> {
         gone = /^(ends|settles|over)$/.test(stage),
         want: Partial<Pose> = {};
       let quick = 7,
-        up = gone ? 30 : stage === 'asleep' || stage === 'down' || sits() ? 0 : FLIES,
+        up = stage === 'ends' ? (k < 0.55 ? 4.6 : 11) : gone ? 30 : stage === 'asleep' || stage === 'down' || sits() || (stage === 'talks' && !risen) ? 0 : FLIES,
         climb = 1.7,
         yaw = f.yaw,
         glide = false;
       if (stage !== 'warn' && stage !== 'blow') f.floor = base;
       out = 0;
 
-      if (stage === 'asleep') Object.assign(want, { nod: 0.5, lift: -0.42, bend: 0.32, roll: 0.012 * Math.sin(time * 0.9) });
+      if (stage === 'asleep') Object.assign(want, { nod: 0.5, lift: -0.44 + 0.05 * Math.sin(time * 1.3), bend: 0.32, roll: 0.012 * Math.sin(time * 0.9) });
       else if (stage === 'wakes') {
         // Its head goes round first, all the way, to see who has the string.
         if (k < 0.35) (up = 0), Object.assign(want, { nod: -0.2, look: Math.sin(k * 17) * 0.8 });
@@ -331,10 +357,12 @@ async function make(f: Fight): Promise<Body> {
       } else if ((id === 'pass' || id === 'trail') && busy) {
         out = blow ? 26 * k : -2 * p;
         const flat = id === 'pass',
-          low = flat ? -0.3 : 3.2,
+          // Past them it goes up at once, or it comes through whoever is looking on from behind them.
+          past = blow ? clamp((out - 0.6 - (f.hero.pos.x - f.at.x) * Math.sin(f.way) - (f.hero.pos.z - f.at.z) * Math.cos(f.way)) / 5) : 0,
+          low = (flat ? -0.3 : 3.2) + 4 * ease(past),
           // Down to the height of a hat, and flat; or up on its tail.
           poise = flat ? 2.1 : 5.4;
-        high = warn ? mix(wasHigh, poise, p) : k < 0.2 ? mix(poise, low, ease(k / 0.2)) : k < 0.75 ? low : mix(low, 6, ease((k - 0.75) / 0.25));
+        high = warn ? mix(wasHigh, poise, p) : k < 0.2 ? mix(poise, low, ease(k / 0.2)) : k < 0.75 ? low : mix(low, Math.max(low, 6), ease((k - 0.75) / 0.25));
         f.yaw += turnTo(f.yaw, f.way) * damp(7, dt);
         yaw = f.yaw;
         Object.assign(want, flat || blow ? { lift: 0.04, bend: 0.02, nod: 0.05, pitch: warn ? 0.12 * p : 0 } : { lift: 0.5 * p, bend: 0.35, nod: 0.5 * p, pitch: -0.42 * p });
@@ -371,13 +399,15 @@ async function make(f: Fight): Promise<Body> {
         }
         glide = true;
       }
-      if (gone) (glide = true), (climb = stage === 'ends' ? 0.9 : 0.7), (f.yaw += dt * 0.4), f.within(f.at.set(f.at.x + Math.sin(f.yaw) * 5 * dt, f.at.y, f.at.z + Math.cos(f.yaw) * 5 * dt), 14), (yaw = f.yaw);
+      if (gone) (glide = true), (climb = stage === 'ends' ? 0.9 : 0.7), (f.yaw += stage === 'ends' ? turnTo(f.yaw, looks()) * damp(4, dt) : dt * 0.4), f.within(f.at.set(f.at.x + Math.sin(f.yaw) * 9 * dt, f.at.y, f.at.z + Math.cos(f.yaw) * 9 * dt), 26), (yaw = f.yaw);
       if ((stage === 'roam' && !sits()) || glide || (stage === 'spent' && !sits() && id !== 'stoop' && id !== 'swing')) Object.assign(want, { lift: 0.1 + 0.07 * Math.sin(time * 2.1), bend: 0.12 + 0.1 * Math.sin(time * 2.1 - 1), roll: -round * 0.16, nod: 0.15, look: listens > 0 ? Math.sin(time * 3) * 0.4 : -0.4 * round, pitch: 0.05 * Math.sin(time * 1.3) });
       listens -= dt;
 
       if (!(busy && (id === 'stoop' || id === 'pass' || id === 'trail')) && stage !== 'asleep') high += clamp((up - high) * damp(climb, dt) * 1.4, -15 * dt, 8 * dt);
       if (Math.abs(high) < 0.05 && !up) high = 0;
       pos.set(f.at.x + Math.sin(f.way) * out, base + high, f.at.z + Math.cos(f.way) * out);
+      if (high > 1.5) risen = true;
+      it.lids.visible = stage === 'asleep' || (stage === 'wakes' && k < 0.08);
       it.tail.loose();
       if (sits() && id === 'lash' && (busy || spent)) {
         // All of it, round over the slates, bows and all.
@@ -446,6 +476,7 @@ async function make(f: Fight): Promise<Body> {
       f.at.copy(home.at);
       f.yaw = f.way = home.yaw;
       high = out = 0;
+      risen = false;
       lies = 1;
       keyAt.set(home.at.x + Math.sin(home.yaw + 0.6) * 7.5, base, home.at.z + Math.cos(home.yaw + 0.6) * 7.5);
       key.node.rotation.set(0, home.yaw + 0.6 + Math.PI, 0);

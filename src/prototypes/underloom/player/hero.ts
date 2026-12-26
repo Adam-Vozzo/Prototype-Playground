@@ -93,6 +93,8 @@ export async function makeHero(): Promise<Hero> {
     flame = false;
   const lastPos = new T.Vector3(),
     aboard = new T.Vector3(),
+    /** How far the last frame went: on a fast lift that is far every time, and no jolt. */
+    lastGo = new T.Vector3(),
     lastVel = new T.Vector3(),
     lastHips = new T.Vector3();
   const stops: (() => void)[] = [];
@@ -220,7 +222,9 @@ export async function makeHero(): Promise<Hero> {
     if (gait.on) lastPos.copy(aboard).applyMatrix4(gait.on.matrix);
     const flew = a.distanceTo(lastPos),
       far = !started || flew > 2.2,
-      jolt = !far && flew > p.vel.length() * dt * 1.6 + 0.12;
+      go = b.copy(a).sub(lastPos),
+      jolt = !far && flew > p.vel.length() * dt * 1.6 + 0.12 && go.distanceTo(lastGo) > 0.12;
+    lastGo.copy(go);
     lastPos.copy(a);
     if (far) {
       sample = 0;

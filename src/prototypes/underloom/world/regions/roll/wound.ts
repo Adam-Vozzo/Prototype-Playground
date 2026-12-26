@@ -10,14 +10,32 @@
  *   flight    carpeted stairs from a point to a point, closed underneath
  */
 import type { Coat, Kit, Mason, P } from '../../kits/line';
-import { chance, deco, dist, mix, shade, spline, tau, tube } from '../../kits/line';
+import { chance, deco, dist, lump, mix, shade, spline, tau, tube } from '../../kits/line';
 import * as c from '../../kits/common';
 import * as k from '../../kits/roll';
 import type { Doorway } from '../../types';
 
 export { c, k };
 export type { Coat, Kit, Mason, P };
-export { chance, deco, dist, mix, shade, spline, tau, tube };
+export { chance, deco, dist, lump, mix, shade, spline, tau, tube };
+
+/** Four points, or three with one twice, turned so that `eye` sees the front of them. */
+export function facing(m: Mason, q: [P, P, P, P], eye: P, coat: Coat) {
+  const n = [0, 0, 0];
+  let d = 0;
+  for (let i = 0; i < 4; i++) {
+    const [a, b] = [q[i], q[(i + 1) % 4]];
+    for (let j = 0; j < 3; j++) n[j] += (a[(j + 1) % 3] - b[(j + 1) % 3]) * (a[(j + 2) % 3] + b[(j + 2) % 3]);
+  }
+  for (let j = 0; j < 3; j++) d += n[j] * (eye[j] - (q[0][j] + q[1][j] + q[2][j] + q[3][j]) / 4);
+  const [a, b, c2, e] = d < 0 ? [q[3], q[2], q[1], q[0]] : q;
+  // A corner that is there twice goes last, or it would have no side to it.
+  const same = (u: P, v: P) => dist(u, v) < 1e-4;
+  if (same(a, b)) m.tri(b, c2, e, coat);
+  else if (same(b, c2)) m.tri(a, b, e, coat);
+  else if (same(c2, e) || same(e, a)) m.tri(a, b, c2, coat);
+  else m.quad(a, b, c2, e, coat);
+}
 
 /** World metres. The same as `roll` in world/frame.ts. */
 export const AXIS = { y: -102, z: 116 },

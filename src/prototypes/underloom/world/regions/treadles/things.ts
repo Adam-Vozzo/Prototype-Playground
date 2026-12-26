@@ -7,7 +7,7 @@ import type { Entity, V3 } from '../../../game/types';
 import type { Zone } from '../../../game/solids';
 import { thing } from '../../../game/registry';
 import { chemistry } from '../../../sim/elements';
-import { Glows } from '../../../look/glow';
+import { Glows, shaft } from '../../../look/glow';
 import { water, watersOf } from '../../../look/water';
 import type { Mark, P3, Ride, Room } from '../../types';
 import { deco, DEEP, HUE, iron, k, LEVEL, oak, shade, stone, tau, tilted, tube, turned, without, type Box, type Coat, type P } from './bed';
@@ -67,6 +67,45 @@ export function halo(r: Room, at: V3, color: number, size: number, level: number
       spot.needsUpdate = true;
     },
   };
+}
+
+/** Whoever comes in at `door` finds the picture coming round to what the room is about. A hand on the camera has the say, and so has having gone on. */
+export function glance(r: Room, door: string, yaw: number, pitch: number) {
+  const at = r.p(...r.doors[door].at),
+    { rigging: c, input, player: p } = r.game;
+  let left = 0;
+  r.onEnter(() => void (left = p.pos.distanceTo(at) < 5 ? 2.4 : 0));
+  r.every((dt) => {
+    if (left <= 0) return;
+    if (input.look.x || input.look.y || p.pos.distanceTo(at) > 9) return void (left = 0);
+    left -= dt;
+    const k_ = 1 - Math.exp(-dt * 3.2);
+    c.yaw += Math.atan2(Math.sin(yaw - c.yaw), Math.cos(yaw - c.yaw)) * k_;
+    c.pitch += (pitch - c.pitch) * k_;
+  });
+}
+/** While `ride` takes the hero up, the picture stays on what there is to see on the way. Once they turn it themselves it is theirs, until the next time. */
+export function watch(r: Room, ride: Ride, yaw: number, pitch: number) {
+  const { rigging: c, input, player: p } = r.game;
+  let theirs = false;
+  r.every((dt) => {
+    if (!ride.moving || !ride.aboard(p.pos)) return void (theirs = false);
+    if (input.look.x || input.look.y) theirs = true;
+    if (theirs) return;
+    const left = Math.atan2(Math.sin(yaw - c.yaw), Math.cos(yaw - c.yaw));
+    c.yaw += Math.sign(left) * Math.min(Math.abs(left) * 1.6, 1.4) * dt;
+    c.pitch += (pitch - c.pitch) * (1 - Math.exp(-dt * 1.4));
+  });
+}
+/** Daylight one can see, standing under every hole it falls through. */
+export function beams(r: Room, mark: string, o: { long: number; wide: number; color: number; level: number; lean?: P3; up?: number }): T.Mesh[] {
+  const way = new T.Vector3(...(o.lean ?? [0.08, -1, 0.05]));
+  return spots(r, mark).map((at) => {
+    const s = shaft(at.clone().addScaledVector(way, -(o.up ?? 0)), way, o.long, o.wide, o.color, o.level, 1.25);
+    r.m.group.add(s);
+    r.off(() => (s.geometry.dispose(), (s.material as T.Material).dispose()));
+    return s;
+  });
 }
 
 /* ---------- in every room ---------- */
@@ -589,7 +628,15 @@ function rope(r: Room, at: V3, high: number, cut: () => void, card: { id: string
 export function leftPedal(r: Room) {
   const { m, game: g } = r,
     { hinge, wide, long, down, up } = LEFT,
-    pedal = m.part(() => k.pedal(m, 0, 0, 0, wide, long, { pitch: 0, ribs: true }), true),
+    pedal = m.part(() => {
+      k.pedal(m, 0, 0, 0, wide, long, { pitch: 0, ribs: true });
+      // Strung with lanterns down both edges, for the same holiday as the street. They go where it goes: that line is how one sees which way it leans.
+      for (const e of [-1, 1]) {
+        const x = e * (wide / 2 + 0.3);
+        m.box(x, 0.02, long / 2, 0.24, 0.22, long, deco({ ...iron, tint: 0xffe2a8, glow: 0.42, cell: 99 }));
+        for (let i = 0; i < 11; i++) turned(m, x + e * 0.16, -1.15, 2.4 + i * 4, [[0, 0.12], [0.1, 0.27], [0.5, 0.3], [0.66, 0.08], [1.1, 0.03]], 6, { tint: k.hue.lamp, glow: 1, solid: false });
+      }
+    }, true),
     S = { w: wide + 1.6, long: 9, high: 8 },
     chock = m.part(() => {
       const { w: W, long: L, high: H } = S,
@@ -726,11 +773,13 @@ export function rightPedal(r: Room) {
     seat = own(r, r.mark('chock').at),
     rest: P3 = [16, all - 3.6, 5];
   m.place(lid, ...hinge);
+  const day = loose ? [] : beams(r, 'day', { long: 13, wide: 4, color: 0x7cf0d0, level: 0.34 });
   m.place(tub, ...seat);
   let pitch = loose ? up : down,
     t = loose ? 99 : -1;
   const pose = () => {
     lid.node.rotation.x = pitch;
+    for (const s of day) s.visible = t < 5;
     const u = soft(clamp((t - 3.2) / 7)),
       tip = soft(clamp((t - 6) / 6)),
       bob = t > 12 ? Math.sin(g.time * 0.5) * 0.2 : t > 0 && t < 3.2 ? Math.sin(t * 40) * 0.05 * t : 0;

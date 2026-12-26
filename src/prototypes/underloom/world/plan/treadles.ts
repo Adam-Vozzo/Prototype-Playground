@@ -108,7 +108,7 @@ const treadles: RegionPlan = {
       items: [{ id: 'tr-notion-cushion', kind: 'notion', what: 'cushion', needs: '#treadler' }],
     },
     lowroad: {
-      palette: 'treadsDeep', palettes: { '#treadler': 'treadsDry' },
+      palette: 'treadsLow',
       name: 'The Low Road', role: 'secret', mins: 5, secs: 16,
       idea: 'What the water was hiding: a street with gardens, and in every garden the same flower, in rows, dead for want of dry. One is not.',
       items: [

@@ -150,7 +150,9 @@ export default {
     'tr-7>tr-17': [
       async (d) => {
         if (!d.g.save.events['#treadler']) return d.walk('tr-17', 'walk');
-        for (const [x, z] of [[21, -4], [8, 6], [0, 13], [-15, 14], [-21.4, 14], [-22, 17.5]]) if (!(await adrift(x, z)(d))) return false;
+        // Along the floor and up at the far end: next to the hinge the lid is so low over the water that a hat stays in it.
+        if (!(await heavy(d)) || !(await d.find([d.w.here.p(-20, 0, 5)], 'the floor'))) return false;
+        for (const [x, z] of [[-19, 8], [-21.4, 14], [-22, 17.5]]) if (!(await adrift(x, z)(d))) return false;
         return d.go([[-24.2, 24.9, 17.5], [-24.2, 26.8, 15.1], [-24.2, 28.6, 12.6], [-23.4, 30, 16.4], 'tr-17']);
       },
     ],

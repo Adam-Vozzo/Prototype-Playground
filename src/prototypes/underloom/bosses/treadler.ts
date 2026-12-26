@@ -24,7 +24,9 @@ const cloth = (tint: number) => ({ tex: 'silk', tint, cell: 6, solid: 'cloth' })
   shoe = { tex: 'greyfelt', tint: 0xb06a70, cell: 99, solid: false } as const satisfies Coat,
   iron = { tex: 'treadplate', tint: 0x9aa39c, cell: 4 } as const satisfies Coat,
   stone = { tex: 'quaystone', tint: 0x9aa79c, cell: 99, solid: false } as const satisfies Coat,
-  foam = { tex: 'plain', tint: 0xcfe6de, cell: 99, solid: false } as const satisfies Coat;
+  foam = { tex: 'plain', tint: 0xcfe6de, cell: 99, solid: false } as const satisfies Coat,
+  /** Her ring over the floor: red, as everything is that the weight of her holds down. Pale on pale it could not be told from the floor. */
+  warn = { tex: 'twist', tint: 0xe0201c, glow: 0.36, cell: 99, solid: false } as const satisfies Coat;
 /** The hems: how far out, and how high the top of each is. The last is her lap. */
 const HEMS = [
     [6.2, 1.7],
@@ -162,7 +164,7 @@ function make(f: Fight): Body {
   const { ring, game } = f,
     seat = middle(ring, 'treadler'),
     she = woman(ring, seat.at, seat.yaw),
-    wave = new Wave(ring.m, foam),
+    wave = new Wave(ring.m, warn),
     rock = piece(ring.m, () => m3(ring)),
     s = Math.sin(seat.yaw),
     c = Math.cos(seat.yaw),
