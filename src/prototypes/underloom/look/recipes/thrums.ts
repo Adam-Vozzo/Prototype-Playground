@@ -363,13 +363,13 @@ function shear() {
     rust = e.noise(4),
     ragged = e.noise(26);
   e.each((i) => {
-    e.tone[i] = 0.58 + drawn[i] * 0.16 + broad[i] * 0.2;
+    e.tone[i] = 0.62 + drawn[i] * 0.05 + broad[i] * 0.1;
     const k = rust[i] + ragged[i] * 0.45;
-    if (k > 0.33) (e.pig[i] = clamp(k * 1.1)), (e.tone[i] -= 0.05);
+    if (k > 0.44) (e.pig[i] = clamp(k * 1.1)), (e.tone[i] -= 0.05);
   });
-  for (let n = 0; n < 46; n++) e.walk(r() * 96, r() * 192, 1.57 + (r() - 0.5) * 0.22, 14 + r() * 60, 0.02, (i) => (e.tone[i] += n % 4 ? 0.09 : -0.09));
+  for (let n = 0; n < 24; n++) e.walk(r() * 96, r() * 192, 0.5 + (r() - 0.5) * 0.3, 10 + r() * 30, 0.02, (i) => (e.tone[i] += n % 4 ? 0.07 : -0.05));
   for (let n = 0; n < 9; n++) e.walk(r() * 96, r() * 192, r() * tau, 8 + r() * 16, 0.05, (i) => (e.tone[i] += 0.12));
-  return e.relief(0.05).grime(0.08, 3, 2).level(0.6, 0.1).done(ramps.metal, ramps.rust);
+  return e.relief(0.05).grime(0.05, 3, 2).level(0.66, 0.06).done(ramps.metal, ramps.rust);
 }
 /** 3 m. The one cloth nobody has washed: turkey red, with a sprig on it in cream, still as it came off the block. */
 function turkey() {

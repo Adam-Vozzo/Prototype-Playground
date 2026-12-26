@@ -7,7 +7,7 @@ import { c, dark, flight, k, lid, net, oak, onWall, planks, shelf, skyhole, timb
 /** Out of the hollow one wakes in and round to the top, the way the boot goes: x, how high, z. */
 const wound: P[] = [[-4.5, 3.2, 2.4], [-7.4, 3.9, 2.2], [-9, 4.8, -0.6], [-8.6, 5.7, -4.2], [-6.9, 6.3, -7.1], [-3.9, 7.1, -6.4], [-1.4, 8.5, -5.4], [0.4, 9.4, -4.7]],
   /** What stands between that way and the cut, so that one comes upon it: a ridge on the inside of the bend, over a head high. */
-  ridge: P[] = [[-5.2, 8.4, 0], [-5.9, 9.8, -2.4], [-4.4, 10.9, -3.8], [-1.6, 10.7, -3]],
+  ridge: P[] = [[-5.2, 8.4, 0], [-5.9, 9.8, -2.4], [-4.4, 10.9, -3.8], [-2.2, 10.4, -3.2]],
   /** And down from the top to the door, trodden in by whoever comes to look. */
   down: P[] = [[2.2, 8.5, -3.9], [5.6, 4.9, -1.8], [8.8, 1.3, 0], [10.4, -0.1, 0.3], [12, -0.1, 0.3]];
 /** Nearest point of a line to (x, z): how far off it is and how high the line is there. */

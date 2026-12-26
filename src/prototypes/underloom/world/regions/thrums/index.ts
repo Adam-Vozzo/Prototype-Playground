@@ -7,7 +7,7 @@ import * as k from '../../kits/thrums';
 import type { Coat } from '../../../areas/mason';
 import { cup } from './hub';
 import { lintWall } from './lintwall';
-import { boards, boot, calls, cups, dusty, local, loosen, sunlit, swing, thud, unhurried } from './things';
+import { boards, boot, calls, cups, dusty, local, loosen, outlook, sunlit, swing, thud, unhurried } from './things';
 
 /** The planned things that need nothing but to stand where their mark is. */
 const lay = (r: Room, items: Record<string, string>) => {
@@ -41,6 +41,7 @@ const lives: Lives = {
     spawns.start = spawns.wake = { pos: w.at.clone(), yaw: w.yaw };
     unhurried(r);
     dusty(r);
+    outlook(r, [0.4, 9.4, -4.7], [11, 9, 0.3], 7);
     r.read('th-heap', r.mark('summit').at, { title: 'The Heap', sort: 'SWEEPINGS', text: 'Thread ends, some of them years long. All of it came down one hole, and so did you. You were the heaviest.' }, 0.8);
     scene(r, 'wake', { on: 'enter', who: await farthing(r) });
     await boot(r, r.marks('boot'));

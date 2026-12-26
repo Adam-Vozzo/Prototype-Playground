@@ -46,7 +46,7 @@ const ROWS = [-0.2, 1.4, 3, 4.6, 6.2, 7.8, 9.4, 11, 12.6, 14.2, 15.6, 17, 18.4, 
   /** The sun itself, seen through the cloth: how far round and how high. From the hollow it stands over the way out of it. */
   DISC = { a: 2.8, y: 8.4 },
   /** Oat, dust rose, and now and then a blue that has forgotten it. */
-RAGS = [0xdcc8a2, 0xcdb48e, 0xc89c90, 0xe0d0b0, 0xc08e86, 0xd2bc9a, 0x9aa6b4, 0xd3aa9c, 0xc8b08c];
+RAGS = [0xdcc8a2, 0xcdb48e, 0xc89c90, 0xe0d0b0, 0xc08e86, 0xd2bc9a, 0xb2aeb4, 0xd3aa9c, 0xc8b08c];
 /** South west, where the sun stands: round the bag as `cloth` counts (0 east, a quarter south). */
 const SUNWARD = 2.32;
 
@@ -68,13 +68,13 @@ function bag(m: Mason, r: ShapeKit) {
   // Dimmer at the foot, where the next room begins.
   r.wall('e', day(0xc8904e, { solid: 'cloth', foot: 0.5, cell: 1 }), { from: 0, to: 3.4, reveal: { tex: 'rag', tint: 0x8c7462, solid: 'cloth' } });
   r.wall('e', day(0xf6c274, { solid: 'cloth', foot: 0.4, cell: 1.2 }), { from: 3.4, to: 13 });
-  r.wall('e', day(0xfad492, { solid: 'cloth' }), { from: 13 });
+  r.wall('e', day(0xf6c274, { solid: 'cloth' }), { from: 13 });
   for (const s of ['n', 's', 'w'] as const) r.wall(s, day(0xe8c08a));
   r.ceiling(day(0xfff0d0));
   // What stands out there, too bright to be more than a shape: the teeth of a comb.
   for (let i = 0; i < 8; i++) {
     const [z, top] = [-4.4 + i * 1.3, 15.5 + (i % 3) * 0.8];
-    m.quad([11.34, 3.1, z], [11.34, 3.1, z + 0.72], [11.34, top, z + 0.5], [11.34, top, z + 0.22], day(0xc88a48, { foot: 0.4, cell: 2 }));
+    m.quad([11.34, 3.1, z], [11.34, 3.1, z + 0.72], [11.34, top, z + 0.5], [11.34, top, z + 0.22], day(0xdca45c, { foot: 0.5, cell: 1.5 }));
   }
 
   // Its patches: tall panels, each pieced at its own heights, all of the same washed-out family.
@@ -109,15 +109,17 @@ function bag(m: Mason, r: ShapeKit) {
         p = patches[of[Math.floor((i / N) * PANELS)][j - 1]],
         sun = through((u0 + u1) / 2, (y0 + y1) / 2),
         neck = smooth(19, TIE, y0) * 0.62,
+        // Day gets in round the lips of the cut, and dies away along the cloth.
+        lip = Math.exp(-((((Math.min(u0 + u1, 2 - u0 - u1) / 2) * TAU * 10.9) / 3) ** 2)) * smooth(1, 6, y0) * (1 - smooth(15, 20, y0)) * 0.42,
         // Two thicknesses of cloth where it is folded in on itself.
         fold = 1 - (0.5 + 0.5 * Math.cos(((u0 + u1) / 2) * TAU * 18 + Math.sin(((u0 + u1) / 2) * TAU * 2) * 0.7)) * smooth(13, 20, y0) * 0.5,
-        lit = (sun * (0.35 + 0.65 * p.thin) + neck) * fold,
-        glow = p === loud ? 0.42 : p === blue ? 0.2 : lit,
+        lit = (sun * (0.35 + 0.65 * p.thin) + neck + lip) * fold,
+        glow = p === loud ? 1.15 : p === blue ? 0.45 : lit,
         uv = (u: number, y: number): [number, number] => {
           const [s, t] = [u * 23 + p.du, y / 3 + p.dv];
           return p.turn ? [t, -s] : [s, t];
         };
-      m.quad(cloth(u0, y0), cloth(u1, y0), cloth(u1, y1), cloth(u0, y1), { tex: p.tex, tint: p === loud || p === blue ? p.tint : c.shade(blend(p.tint, 0xffa552, Math.min(0.85, lit)), fold), glow, solid: 'cloth', cell: 99 }, [uv(u0, y0), uv(u1, y0), uv(u1, y1), uv(u0, y1)]);
+      m.quad(cloth(u0, y0), cloth(u1, y0), cloth(u1, y1), cloth(u0, y1), { tex: p.tex, tint: p === loud || p === blue ? p.tint : c.shade(blend(p.tint, 0xffa246, Math.min(0.9, lit * 1.1)), fold), glow, solid: 'cloth', cell: 99 }, [uv(u0, y0), uv(u1, y0), uv(u1, y1), uv(u0, y1)]);
     }
 
   // Its seams: thread as thick as a wrist, the colour of the cloth it was meant to match. A run of it here and there, the rest has sunk in.
@@ -158,8 +160,8 @@ function bag(m: Mason, r: ShapeKit) {
 /** One blade: planted at `foot`, its cutting edge straight up to the screw, its back turned away to `side` along z. */
 function blade(m: Mason, foot: P, screw: P, side: -1 | 1, o: { most?: number; past?: number; tint?: number; solid?: boolean } = {}) {
   const tint = o.tint ?? 0xe6eef2,
-    steel: Coat = { tex: 'shear', tint, glow: 0.1, solid: o.solid === false ? false : 'metal', cell: 99 },
-    edge: Coat = { ...steel, tint: c.shade(tint, 1.25), glow: 0.4 },
+    steel: Coat = { tex: 'shear', tint, glow: 0.24, solid: o.solid === false ? false : 'metal', cell: 99 },
+    edge: Coat = { ...steel, tint: c.shade(tint, 1.25), glow: 0.95 },
     L = c.dist(foot, screw),
     d = screw.map((v, i) => (v - foot[i]) / L),
     // Away from the way through, square to its length.
@@ -211,52 +213,58 @@ function laid(x: number, z: number) {
   if (Math.abs(sw - ne) <= Math.abs(se - nw)) return s + t < 1 ? nw + (ne - nw) * s + (sw - nw) * t : se + (sw - se) * (1 - s) + (ne - se) * (1 - t);
   return s > t ? nw + (ne - nw) * s + (se - ne) * t : nw + (se - sw) * s + (sw - nw) * t;
 }
-/** Rags thrown on the heap, each lying the way the ground does and tucked in at its hem, soft in the middle. Nothing to walk on: a foot goes into them. */
+/** The ones that make the first picture, put where it wants them: x, z, how long, how wide, turned, which, how high up the pile. They lead out along the trench. */
+type Rag = [x: number, z: number, long: number, wide: number, turn: number, tint: number, up: number];
+const LAID: Rag[] = [
+  [-3.4, 1.5, 3, 2, 0.15, 0xb9b4bc, 0.092],
+  [-1.7, 3.3, 2.6, 2.3, -0.5, 0xd8bf98, 0.103],
+  [-4.7, 3.2, 3.2, 2.2, 0.3, 0xdcc8a4, 0.114],
+  [-6, 1.9, 2.7, 2, -0.25, 0xd4968c, 0.125],
+  [-7.9, 1.7, 2.3, 1.9, 0.35, 0xdcc8a4, 0.114],
+  [-8.9, -0.3, 2.1, 2.2, 0.1, 0xc88e88, 0.12],
+];
+/** Rags thrown on the heap, clear of it hems and all, for what is under it gets no light; each lying the way the ground does and tucked in at its hem, soft in the middle. Nothing to walk on: a foot goes into them. */
 function rags(m: Mason) {
   const rnd = c.chance(m, 9, 1, 4, 5),
     [NU, NV] = [8, 6];
-  for (let gz = -9.6; gz <= 9.7; gz += 1.55)
-    for (let gx = -9.6; gx <= 9.7; gx += 1.55) {
-      const x = gx + (rnd() - 0.5) * 1.5,
-        z = gz + (rnd() - 0.5) * 1.3,
-        w = 2.2 + rnd() * 1.9,
-        h = 1.7 + rnd() * 1.3,
-        turn = rnd() * TAU,
-        tint = c.shade(c.pick(rnd, RAGS), 0.66 + rnd() * 0.24),
-        [wob, way, du, dv] = [rnd() * 9, rnd() * TAU, rnd(), rnd()];
-      if (Math.hypot(x, z) > 10 - w / 2) continue;
-      // Laid out by the length of the cloth and not of the floor under it, or it would be stretched on every slope.
-      const walk = (a: number, b: number): [number, number] => {
-        let [px, pz] = [x, z];
-        for (let i = 0; i < 3; i++) {
-          const e = 0.25,
-            sx = (heapAt(px + e, pz) - heapAt(px - e, pz)) / (2 * e),
-            sz = (heapAt(px, pz + e) - heapAt(px, pz - e)) / (2 * e),
-            g = Math.hypot(sx, sz) || 1,
-            dx = (Math.cos(turn) * a + Math.sin(turn) * b) / 3,
-            dz = (Math.cos(turn) * b - Math.sin(turn) * a) / 3,
-            less = ((dx * sx + dz * sz) / g) * (1 - 1 / Math.sqrt(1 + g * g));
-          px += dx - (sx / g) * less;
-          pz += dz - (sz / g) * less;
-        }
-        return [px, pz];
-      };
-      const top = Array.from({ length: NV + 1 }, (_, j) =>
-        Array.from({ length: NU + 1 }, (_, i): P => {
-          const [u, v] = [(i / NU) * 2 - 1, (j / NV) * 2 - 1],
-            // Corners pulled in: nothing torn off by hand is square.
-            q = 1 - 0.13 * u * u * v * v + Math.sin(i * 2.3 + j * 1.7 + wob) * 0.025,
-            [px, pz] = walk((u * w * q) / 2, (v * h * q) / 2),
-            in_ = Math.min(1, (1 - Math.max(Math.abs(u), Math.abs(v))) * 3.2),
-            fold = Math.sin((u * Math.cos(way) * w + v * Math.sin(way) * h) * 2.1 + Math.sin(v * 2 + wob) * 1.3 + wob);
-          return [px, laid(px, pz) - 0.03 + in_ * (0.12 + fold * 0.05), pz];
-        }),
-      );
-      // Over the lip of something it would be torn to ribbons: there the heap is bare.
-      if (!top.every((q, j) => q.every((p, i) => (!i || Math.abs(c.dist(p, q[i - 1]) / (w / NU) - 1) < 0.5) && (!j || Math.abs(c.dist(p, top[j - 1][i]) / (h / NV) - 1) < 0.5)))) continue;
-      const uv = (a: number, b: number): [number, number] => [du + (a * w) / NU / 3, dv - (b * h) / NV / 3];
-      for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) m.quad(top[j + 1][i], top[j + 1][i + 1], top[j][i + 1], top[j][i], { tex: 'rag', tint, solid: false, cell: 99 }, [uv(i, j + 1), uv(i + 1, j + 1), uv(i + 1, j), uv(i, j)]);
-    }
+  const all: Rag[] = [];
+  for (let gz = -9.6; gz <= 9.7; gz += 1.55) for (let gx = -9.6; gx <= 9.7; gx += 1.55) all.push([gx + (rnd() - 0.5) * 1.5, gz + (rnd() - 0.5) * 1.3, 2.2 + rnd() * 1.9, 1.7 + rnd() * 1.3, rnd() * TAU, c.shade(c.pick(rnd, RAGS), 0.66 + rnd() * 0.24), 0.015 + (all.length % 7) * 0.011]);
+  for (const [x, z, w, h, turn, tint, up] of [...all, ...LAID]) {
+    const [wob, du, dv] = [rnd() * 9, rnd(), rnd()];
+    if (Math.hypot(x, z) > 10 - w / 2) continue;
+    // Laid out by the length of the cloth and not of the floor under it, or it would be stretched on every slope.
+    const walk = (a: number, b: number): [number, number] => {
+      let [px, pz] = [x, z];
+      for (let i = 0; i < 3; i++) {
+        const e = 0.25,
+          sx = (heapAt(px + e, pz) - heapAt(px - e, pz)) / (2 * e),
+          sz = (heapAt(px, pz + e) - heapAt(px, pz - e)) / (2 * e),
+          g = Math.hypot(sx, sz) || 1,
+          dx = (Math.cos(turn) * a + Math.sin(turn) * b) / 3,
+          dz = (Math.cos(turn) * b - Math.sin(turn) * a) / 3,
+          less = ((dx * sx + dz * sz) / g) * (1 - 1 / Math.sqrt(1 + g * g));
+        px += dx - (sx / g) * less;
+        pz += dz - (sz / g) * less;
+      }
+      return [px, pz];
+    };
+    const top = Array.from({ length: NV + 1 }, (_, j) =>
+      Array.from({ length: NU + 1 }, (_, i): P => {
+        const [u, v] = [(i / NU) * 2 - 1, (j / NV) * 2 - 1],
+          // Corners pulled in: nothing torn off by hand is square.
+          q = 1 - 0.13 * u * u * v * v + Math.sin(i * 2.3 + j * 1.7 + wob) * 0.025,
+          [px, pz] = walk((u * w * q) / 2, (v * h * q) / 2),
+          in_ = Math.min(1, (1 - Math.max(Math.abs(u), Math.abs(v))) * 3.2),
+          // Folded where the one under it is, so that no two of them come through each other.
+          fold = Math.sin(px * 1.9 + pz * 0.7 + Math.sin(pz * 1.5) * 1.4) + 0.6 * Math.sin(pz * 2.3 - px * 0.8);
+        return [px, laid(px, pz) + up + 0.045 + fold * 0.024 + in_ * 0.025, pz];
+      }),
+    );
+    // Over the lip of something it would be torn to ribbons: there the heap is bare.
+    if (!top.every((q, j) => q.every((p, i) => (!i || Math.abs(c.dist(p, q[i - 1]) / (w / NU) - 1) < 0.5) && (!j || Math.abs(c.dist(p, top[j - 1][i]) / (h / NV) - 1) < 0.5)))) continue;
+    const uv = (a: number, b: number): [number, number] => [du + (a * w) / NU / 3, dv - (b * h) / NV / 3];
+    for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) m.quad(top[j + 1][i], top[j + 1][i + 1], top[j][i + 1], top[j][i], { tex: 'rag', tint, solid: false, cell: 99 }, [uv(i, j + 1), uv(i + 1, j + 1), uv(i + 1, j), uv(i, j)]);
+  }
 }
 /** The heap itself: strips and ends, painted from whichever side each piece of it faces, so that no slope is a smear. */
 function mound(m: Mason) {
@@ -266,7 +274,7 @@ function mound(m: Mason) {
       const [x, z] = [-11.3 + i * S, -11.3 + j * S];
       return [x, heapAt(x, z), z];
     },
-    coat: Coat = { tex: 'ragend', tint: 0x9c8472, solid: 'cloth', cell: 99 },
+    coat: Coat = { tex: 'ragend', tint: 0x9c877c, solid: 'cloth', cell: 99 },
     tri = (a: P, b: P, d: P) => {
       const [ux, uy, uz, vx, vy, vz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2], d[0] - a[0], d[1] - a[1], d[2] - a[2]],
         nx = Math.abs(uy * vz - uz * vy),
@@ -304,10 +312,11 @@ export function bagged(m: Mason, r: ShapeKit) {
   // The sun, behind the cloth: a lamp for the disc and one to each side, and the heap has a sunny side.
   m.lamp(Math.cos(DISC.a) * 7.6, DISC.y, Math.sin(DISC.a) * 7.6, 0xffa85c, 24, 1.1);
   // What little the shade has of its own, cold, on the far side of the ridge.
-  m.lamp(-4, 15, -7, 0xa6b2cc, 22, 1.9);
+  m.lamp(-4, 15, -7, 0xaea0dc, 22, 2.6);
   for (const [a, y, power] of [[SUNWARD - 0.75, 11.5, 0.45], [SUNWARD + 0.95, 10, 0.45]]) m.lamp(Math.cos(a) * 7.4, y, Math.sin(a) * 7.4, 0xffc286, 15, power);
   // The day through the mouth. It stands far above, so that the neck cuts it to a shaft and it lands as a pool. `far`: not for anything that moves.
-  m.lamp(-2, 62, 1, 0xffeccc, 160, 16);
+  // Four of them close together, so that its edge is soft.
+  for (const [x, z] of [[-3.1, 0.5], [-1.6, 0], [-1, 1.6], [-2.6, 2.1]]) m.lamp(x, 62, z, 0xffeccc, 160, 4.1);
   // The day through the cut, along the slope.
-  for (const [y, power] of [[2.4, 1], [6.5, 1.5], [14.5, 3.2]]) m.lamp(11.25, y, DOOR, 0xffe6bc, 17, power);
+  for (const [y, power, reach] of [[2.4, 1, 17], [6.5, 1.5, 17], [14.5, 4.2, 25]]) m.lamp(11.25, y, DOOR, 0xffe0ae, reach, power);
 }
