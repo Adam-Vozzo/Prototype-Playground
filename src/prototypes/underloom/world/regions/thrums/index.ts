@@ -220,7 +220,8 @@ const lives: Lives = {
     beam(r, [-13.4, 17, 8.6], [7, -1.6, -6.4], 6, 0xffe8b0, 0.42, 1.25);
     beam(r, [-5.4, 31, 6], [1.4, -1.6, 0], 8, 0xf4f8ff, 0.2, 1.3);
     motes(r, [-9, 1, -9], [9, 26, 9], 130, 0xfff4d0);
-    cups(r, Array.from({ length: 11 }, (_, i) => cup(i)));
+    await r.breath();
+    await cups(r, Array.from({ length: 11 }, (_, i) => cup(i)));
     await life(r);
   },
   async jawrun(r) {
