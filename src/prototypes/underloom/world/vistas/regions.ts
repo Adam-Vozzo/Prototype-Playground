@@ -478,8 +478,10 @@ function windows(b: Brush, R: Rooms, x: Box, o: { w: number; h: number; every: n
 }
 /** A pitched roof over the whole box, if nothing stands on it. */
 function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3) {
+  // North of the works the mill's own roof is over it already: under its ties, or none.
   const w = Math.min(x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]),
-    rise = Math.min(R.free(x, 't') - 0.5, w * steep);
+    mill = x.lo[0] > -88 && x.hi[0] < 58 && x.lo[2] > -200 && x.lo[2] < -108 ? 209.8 - x.hi[1] : Infinity,
+    rise = Math.min(R.free(x, 't') - 0.5, w * steep, mill);
   if (rise < 1.5) return;
   // Nobody's own: eaves that reach over a neighbour one looks out of are cut there, where a room's own would be taken away with half the roof.
   const { room } = b;
@@ -756,33 +758,128 @@ function* open(b: Brush, R: Rooms, of: (id: string) => number) {
   b.room = 0;
 }
 
-/** The top of the loom, and what is left of the mill's roof on it: from the north wall over the cliff's edge to the Posts, with a hole in the west. */
+/** The top of the loom, and what is left of the mill's roof on it: from the north wall over the cliff's edge to the Posts, with a hole in the west. Every timber ends on another one, and
+ * none goes into a room (tidy would saw it off there): where the Field, the Roost and the Sword-Arm are, the slates stop at a purlin that stands on posts, and a board covers their ends. */
 function* crown(b: Brush, of: (id: string) => number) {
   const slate: Mat = { tex: 'shingle', tint: 0x98a0a2, uv: 6 },
     under: Mat = { tex: 'underboards', tint: 0x9c927e, uv: 5 },
-    wood: Mat = { ...oak, tint: 0xa3927c };
+    wood: Mat = { ...oak, tint: 0xa3927c },
+    shoe: Mat = { tex: 'girder', tint: 0x77726c },
+    /** What is drawn here goes whole or not at all. */
+    one = (draw: () => void) => {
+      const from = b.index.n;
+      draw();
+      b.things.push([from, b.index.n]);
+    },
+    timber = (p: P3, q: P3, w: number, h: number, m = wood) => one(() => b.beam(p, q, w, h, m, true)),
+    /** The rafters' middle line. */
+    S = (x: number) => 233 - Math.abs(x + 15) * 0.289,
+    TIE = 211,
+    TOP = TIE + 0.8;
   b.room = 0;
-  // Trusses on the Posts and on the north wall. East to west, their feet on two long plates.
-  for (const x of [-88, 58]) b.beam([x, 212, -200], [x, 212, 92], 2.6, 2.4, wood, true);
-  for (let z = -190; z <= 88; z += 18) {
-    const cut = z > -112 && z < 10,
-      x0 = cut ? -6 : -88;
-    b.beam([x0, 211, z], [58, 211, z], 1.3, 1.6, wood, true);
-    if (!cut) b.beam([-88, 212, z], [-15, 233, z], 1.1, 1.3, wood);
-    b.beam([cut ? -8 : -15, cut ? 231 : 233, z], [58, 212, z], 1.1, 1.3, wood);
-    for (const x of cut ? [4, 24, 42] : [-60, -36, -15, 4, 24, 42]) b.beam([x, 211, z], [x, 233 - Math.abs(x + 15) * 0.289, z], 0.7, 0.7, wood);
+  // Two long plates on the Posts and the north wall. The western one is broken off where the hole is.
+  for (const [x, z0, z1] of [[-88, -202, -109.5], [-88, 6, 92], [58, -202, 92]]) timber([x, 212, z0], [x, 212, z1], 2.6, 2.4);
+  // Ties across, plate to plate; or on the walls of the Loft and the Eaves; or let into the two trimmers that go round the King Post.
+  const L = -12.5,
+    T = 20.6,
+    ties: [z: number, x0: number, x1: number][] = [
+      ...[-181, -164, -147, 9, 21, 35, 49, 63, 76.5, 90].map((z): [number, number, number] => [z, -88, 58]),
+      ...[-128, -110].map((z): [number, number, number] => [z, -21.9, 58]),
+      ...[-92, -75].map((z): [number, number, number] => [z, -35, 58]),
+      ...[-55, -34.6].map((z): [number, number, number] => [z, z < -40 ? T : L, 58]),
+      ...[-18, -4].map((z): [number, number, number] => [z, L, 58]),
+    ];
+  for (const [z, x0, x1] of ties) {
+    timber([x0, TIE, z], [x1, TIE, z], 1.3, 1.6);
+    for (const x of [L, T]) if (x >= x0 && z > -100) one(() => b.box(x - 1.3, TIE - 1.15, z - 0.85, x + 1.3, TOP + 0.12, z + 0.85, shoe));
   }
+  for (const x of [L, T]) timber([x, TIE - 0.1, -94], [x, TIE - 0.1, 91], 2, 2);
   yield;
-  // Slates in bays, some gone. Seen from above and from below.
-  for (let z = -200; z < 90; z += 18)
-    for (const [x0, y0, x1, y1] of [[-90, 212, -52, 222.6], [-52, 222.6, -15, 233.6], [-15, 233.6, 22, 223], [22, 223, 60, 212]]) {
-      const west = x1 <= -15 && z > -114 && z < 8,
-        rag = (x0 === -15 && z > -100 && z < 0) || z > 60;
-      if (west || (rag && b.rand() < 0.45) || b.rand() < 0.08) continue;
-      const c: [P3, P3, P3, P3] = [[x0, y0 + 1, z + 18], [x1, y1 + 1, z + 18], [x1, y1 + 1, z], [x0, y0 + 1, z]];
-      b.quad(...c, slate, [[0, z / 6 + 3], [0, z / 6 + 3], [6, z / 6], [0, z / 6]].map((_, i) => [(i === 0 || i === 3 ? 0 : 6.4), (i < 2 ? z + 18 : z) / 6]) as never);
-      b.quad([x0, y0 + 0.6, z], [x1, y1 + 0.6, z], [x1, y1 + 0.6, z + 18], [x0, y0 + 0.6, z + 18], under);
-    }
+
+  // Slates in bays, from rafter to rafter and purlin to purlin.
+  const zs = [-200, -181, -164, -147, -128, -110, -92, -75, -55, -34.6, -17.9, -4, 9, 21, 35, 49, 63, 76.5, 90],
+    west = [-90, -75, -58, -37, -17.2, -15],
+    east = [-15, 13, T, 36, 51, 60],
+    whole = (x: number, z: number) => {
+      if (z < -200 || z > 90 || x < -90 || x > 60) return false;
+      if (z < -147 || z > 63) return true;
+      if (x < -15) return z < -110 ? x < -37 : z > 9 && x < -17.2;
+      return x > (z < -75 ? T : z < -17.9 ? 51 : 13);
+    },
+    bare = new Set<string>();
+  for (const xs of [west, east])
+    for (let i = 1; i < xs.length; i++)
+      for (let j = 1; j < zs.length; j++) {
+        const [x0, x1, z0, z1] = [xs[i - 1], xs[i], zs[j - 1], zs[j]],
+          mid: [number, number] = [(x0 + x1) / 2, (z0 + z1) / 2],
+          [s0, s1] = [S(x0), S(x1)],
+          w = x1 - x0;
+        if (!whole(...mid)) continue;
+        if (w > 5 && b.rand() < (z0 > 60 ? 0.3 : 0.1)) {
+          // Gone: the laths are left.
+          bare.add(`${i},${j}`);
+          for (let k = 1; k < 5; k++) timber([x0 + (w * k) / 5, S(x0 + (w * k) / 5) + 0.6, z0], [x0 + (w * k) / 5, S(x0 + (w * k) / 5) + 0.6, z1], 0.3, 0.16);
+        } else {
+          const [u0, u1] = [x0 / 6, x1 / 6];
+          one(() => b.quad([x0, s0 + 1, z1], [x1, s1 + 1, z1], [x1, s1 + 1, z0], [x0, s0 + 1, z0], slate, [[u0, z1 / 6], [u1, z1 / 6], [u1, z0 / 6], [u0, z0 / 6]]));
+          one(() => b.quad([x0, s0 + 0.55, z0], [x1, s1 + 0.55, z0], [x1, s1 + 0.55, z1], [x0, s0 + 0.55, z1], under));
+        }
+        // Where the roof ends, a board along it.
+        for (const [z, d] of [[z0, -1], [z1, 1]]) {
+          if (!whole(mid[0], z + d)) timber([x0, s0 + 0.72, z + d * 0.1], [x1, s1 + 0.72, z + d * 0.1], 0.3, 0.9);
+          if (d < 0 || !whole(mid[0], z + d)) timber([x0, s0, z], [x1, s1, z], 0.7, 1);
+        }
+        for (const [x, d] of [[x0, -1], [x1, 1]]) {
+          const on = whole(x + d * 0.5, mid[1]),
+            eaves = x === -90 || x === 60;
+          if (!on) timber([x + d * 0.1, S(x) + 0.72, z0], [x + d * 0.1, S(x) + 0.72, z1], 0.3, 0.9);
+          if (!eaves && (d < 0 || !on) && (x !== -15 || xs === east)) timber([x, S(x) - 0.95, z0], [x, S(x) - 0.95, z1], 0.8, 0.9);
+        }
+      }
+  yield;
+  // Posts under the purlins, wherever a tie is there to stand on. Over the Cards they stand on the roofs down there.
+  for (const [z, x0, x1] of ties)
+    for (const x of [-75, -58, -37, -17.2, -15, 13, T, 36, 51])
+      if (x >= x0 && x <= x1 && (whole(x - 0.5, z - 0.5) || whole(x + 0.5, z - 0.5) || whole(x - 0.5, z + 0.5) || whole(x + 0.5, z + 0.5)) && !(x === -15 && z > 0 && z < 60)) {
+        timber([x, TOP, z], [x, S(x) - 1.35, z], 0.8, 0.8);
+        if (S(x) > 219) for (const s of [-1, 1]) if (whole(x + s * 3, z - 0.5) || whole(x + s * 3, z + 0.5)) timber([x + s * 0.2, S(x) - 5, z], [x + s * 4, S(x + s * 4) - 0.4, z], 0.5, 0.5);
+      }
+  for (const z of [-126, -111]) {
+    timber([-37, 216, z], [-37, S(-37) - 1.35, z], 0.8, 0.8);
+    timber([-58, 218, z], [-58, S(-58) - 1.35, z], 1.4, 1.4);
+  }
+  timber([-75, TOP, -146], [-75, S(-75) - 1.3, -124], 0.7, 0.7);
+
+  // The floor under the Field, on five beams, with the break in it; and on its three higher sides the boards that hold the roof back.
+  const floor = (x0: number, z0: number, x1: number, z1: number, y: number) => one(() => b.box(x0, y - 0.65, z0, x1, y, z1, under));
+  floor(-36, -147, 20.4, -97.4, 217.93);
+  floor(-36, -97.4, -7, -74.3, 217.93);
+  floor(1.2, -87.6, 20.4, -74.3, 217.93);
+  for (const [x, z0, z1] of [[-34, -147, -74.6], [-21, -147, -74.6], [-8.4, -147, -74.6], [3, -147, -97.6], [12, -147, -97.6], [3, -87.4, -74.6], [12, -87.4, -74.6], [19.9, -147, -74.6]]) timber([x, 216.7, z0], [x, 216.7, z1], 1, 1.2);
+  for (const z of [-147, -128, -110, -92, -75])
+    for (const x of [-34, -21, -8.4, 3, 12, 19.9]) if (!(x < -21.5 && z > -140 && z < -100) && !(z === -92 && x > 0 && x < 19)) timber([x, TOP, z], [x, 216.2, z], 0.8, 0.8);
+  // What is left of its south-east corner has shores as well, from the tie the break shows.
+  for (const x of [3, 12]) timber([x, TOP, -91.8], [x, 216.4, -86.4], 0.8, 0.8);
+  timber([1.4, 216.6, -86.8], [20, 216.6, -86.8], 0.9, 1.1);
+  const wall = (p: P3, q: P3, h0: number, h1: number) =>
+    one(() => {
+      const [u, v]: P3[] = [[p[0], h0, p[2]], [q[0], h1, q[2]]];
+      b.quad(p, q, v, u, under);
+      b.quad(q, p, u, v, under);
+    });
+  wall([T - 0.1, 216.2, -74.6], [T - 0.1, 216.2, -147], S(T) + 0.6, S(T) + 0.6);
+  wall([-36.7, 216.2, -147], [-36.7, 216.2, -110.2], S(-36.7) + 0.6, S(-36.7) + 0.6);
+  // And the gable over the Cards' last porch, where the roof ends towards the hole.
+  for (const [x0, x1, h] of [[-88, -68.2, 210.4], [-68.2, -43.8, 217.8], [-43.8, -36.7, 215.8]]) wall([x0, h, -110.1], [x1, h, -110.1], S(x0) + 0.6, S(x1) + 0.6);
+  for (const [x0, x1] of [[-36.7, -15], [-15, T]]) wall([x0, 216.2, -146.8], [x1, 216.2, -146.8], S(x0) + 0.6, S(x1) + 0.6);
+  yield;
+  // The floor under the Roost, round the head of the King Post, and what bears it.
+  for (const [x0, z0, x1, z1] of [[-2, -74, 49, -64.2], [18.2, -64.2, 49, -35.8], [-2, -35.8, 49, -18.1]]) floor(x0, z0, x1, z1, 215.94);
+  for (const [x, z0] of [[-1, -35], [10, -35], [T, -75], [36, -75], [48.4, -75]]) timber([x, 214.8, z0], [x, 214.8, -18.4], 1, 1);
+  for (const [z, x0] of ties) if (z > -80 && z < -15) for (const x of [-1, 10, T, 36, 48.4]) if (x >= x0 && !(x < T && z < -40)) timber([x, TOP, z], [x, 214.3, z], 0.8, 0.8);
+  // The last ledge of it, before the Sword-Arm, and a sole for that one's legs.
+  for (const x of [-0.4, 3.4, 7.2]) timber([x, TOP, -18.5], [x, 215.1, -18.5], 0.5, 0.6);
+  timber([-19, 211.2, -16.6], [-6, 211.2, -16.6], 2, 1.5);
   yield;
   // The walk along the ridge beam, and the Weathercock's mast in the hole, stayed to the King Post. He is copper, and larger than a barn.
   b.room = of('crown.weathercock');
@@ -812,7 +909,14 @@ function* crown(b: Brush, of: (id: string) => number) {
     b.tube([0, -1, 0], [0, 2.4, 0], 0.5, 0.5, 5, { tex: 'iron', tint: 0x8a8074 });
   });
   b.room = 0;
-  // The arms' trestles stand on the slates.
-  for (const x of [-9, 37]) for (const [dx, dz] of [[-7, -20], [7, -20], [-7, 22], [7, 22]]) b.beam([x + dx, 214, -10 + dz], [x, 240, -4], 1.4, 1.4, edge, true);
+  // The eastern arm has a trestle like the one next door, its feet in iron on the slates.
+  one(() => {
+    for (const x of [28, 45])
+      for (const z of [-15, 10]) {
+        b.beam([x, S(x) + 0.6, z], [36 + (x < 36 ? -1.6 : 1.6), 249.4, -12.6], 1.3, 1.3, edge, true);
+        b.box(x - 1.2, S(x) + 0.4, z - 1.2, x + 1.2, S(x) + 2, z + 1.2, shoe);
+      }
+    b.tube([32.6, 249.6, -13.4], [39.6, 249.6, -13.4], 1.3, 1.3, 10, shoe);
+  });
   yield;
 }
