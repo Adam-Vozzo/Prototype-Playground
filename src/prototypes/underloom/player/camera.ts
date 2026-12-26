@@ -386,10 +386,10 @@ export function makeCamera(game: Game): Rigging {
       const climb = flung * clamp(p.vel.y / 16, -0.6, 1);
       // Over whoever is lying on the floor.
       lying += ((p.move === 'dead' ? 1 : 0) - lying) * damp(2.2, dt);
-      // They looked up to aim or to see the way, and now they drop, further than from a hop. If the mouse lies still, down it comes, softly;
+      // They looked up to aim or to see the way, and now they drop, further than from a hop (with a hand on the mouse, a good deal further). If the mouse lies still, down it comes, softly;
       // whoever moves it has it at once.
       if (resting) stood = p.pos.y;
-      if (!resting && p.vel.y < 0 && p.pos.y < stood - 0.6 && idle > 0.6 && r.pitch < REST - 0.1) lower = true;
+      if (!resting && p.vel.y < 0 && p.pos.y < stood - (hand ? 2.5 : 0.6) && idle > 0.6 && r.pitch < REST - 0.1) lower = true;
       if (idle < 0.6 || foe || friend || p.aiming || r.pitch > REST - 0.03) lower = false;
       if (lower) r.pitch += (REST - r.pitch) * damp(3.4, dt);
       const tip = fall * 0.3 * (1 - lock) + (p.move === 'glide' ? 0.08 : 0) - hang * 0.2 + lying * 0.42 - dread * 0.05 - climb * 0.26 - scale * 0.24;
