@@ -23,6 +23,6 @@ node tools/underloom/shot.mjs --eyes --size 1920x1080 --lines 1080 --room thrums
 node tools/underloom/shot.mjs --eyes --size 1920x1080 --lines 1080 --room thrums.knot --script tools/underloom/checks/frames.js --query rooms=thrums.knot --stalls 5 --profile
 ```
 
-The separate checks place the hero for specific accidents, supply lethal bites and set up the later rooms with the Snarl beaten. The Stair is sheltered even in the middle. The check for an exposed blow calls a later Toll on the road. Reload and death both return to the last bed, or the Combings start before sleeping in this walk.
+The separate checks place the hero for specific accidents, supply lethal bites and set up the later rooms with the Snarl beaten. On the Stair it goes up as a new player does, over the board where a tread is gone; a leg it doesn't reach is named, and ends that walk. The Stair is sheltered even in the middle. The check for an exposed blow calls a later Toll on the road. Reload and death both return to the last bed, or the Combings start before sleeping in this walk.
 
 At 1080p on the 4090, the far view stalled on the first use of its shaders. Compiling for the game's render target and reading the shader logs during loading brought the worst measured frame in Knot Hall from 854.2 ms here to 20.8 ms. Loading itself is outside that measurement. The five forward crossings peaked at 34.7, 7.0, 13.9, 20.9 and 38.8 ms on the repeat. One earlier crossing into the Stair took 76.4 ms. Keep checking it.
