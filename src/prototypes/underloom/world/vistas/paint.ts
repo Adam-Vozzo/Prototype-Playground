@@ -5,6 +5,7 @@ import { painted, texture } from '../../look/paint';
 import { SUN } from '../../look/sun';
 import { members } from '../frame';
 import { LAKE, works } from '../land';
+import { places } from '../plan/places';
 import { CUT, sheetNames, type Brush } from './brush';
 
 const EDGE = 128;
@@ -55,15 +56,21 @@ const wet = /* glsl */ `
   bool drowned(){ return vWorld.y < uWater && cameraPosition.y > uWater; }
 `;
 
+// Only these rooms can cut the lake. Most views have none, a doorway can show several.
+export const crossings = new Map(
+  Object.entries(places.rooms)
+    .filter(([, { at, size }]) => at[1] < LAKE && at[1] + size[1] > LAKE)
+    .map(([id, { at, size }]) => [id, new T.Vector4(at[0], at[2], size[0] / 2, size[2] / 2)]),
+);
+
 export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
   const uniforms = {
     ...air,
     uSheets: { value: map },
     uReal: { value: real },
     uWater: { value: LAKE },
-    /** The box of the room one is in. Under Pegging there are streets below the lake, and it isn't drawn in them. */
-    uLo: { value: new T.Vector3() },
-    uHi: { value: new T.Vector3() },
+    uRooms: { value: [...crossings.values()] },
+    uCount: { value: 0 },
     /** The gorge fills up with haze slowly: the lake is a long way down. */
     uLow: { value: new T.Vector3(-70, 0.3, 120) },
     uSun: { value: new T.Color() },
@@ -214,7 +221,9 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
       varying vec3 vWorld;
       void main(){ vWorld = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uSun, uAmbient, uSunAt, uFire, uLo, uHi;
+      uniform vec3 uSun, uAmbient, uSunAt, uFire;
+      uniform vec4 uRooms[${crossings.size}];
+      uniform int uCount;
       ${fogPars}
       /** How far along v from o a box is, or -1, and how much of it is in the way: next to nothing at its edges, so that they are soft in the water. */
       vec2 meets(vec3 o, vec3 per, vec3 lo, vec3 hi){
@@ -223,7 +232,10 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
         return out_ > max(in_, 0.) ? vec2(in_, smoothstep(0., 3. + in_ * .35, out_ - in_)) : vec2(-1., 0.);
       }
       void main(){
-        if(all(greaterThan(vWorld, uLo)) && all(lessThan(vWorld, uHi))) discard;
+        for(int i = 0; i < uCount; i++){
+          vec4 box = uRooms[i];
+          if(all(lessThan(abs(vWorld.xz - box.xy), box.zw))) discard;
+        }
         vec3 to = vWorld - cameraPosition;
         float d = length(to);
         vec3 v = to / d;
