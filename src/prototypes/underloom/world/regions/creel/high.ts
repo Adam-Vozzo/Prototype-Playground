@@ -537,7 +537,7 @@ const shapes: Shapes = {
       m.quad([p[0], 0, p[2]], [q[0], 0, q[2]], [q[0], r.h - 0.6, q[2]], [p[0], r.h - 0.6, p[2]], { ...cell, double: true });
       // Where the air slows down in the corners it was warm enough to dry thread.
       const k = 0.992;
-      panels(m, 4, () => m.quad([p[0] * k, 6, p[2] * k], [q[0] * k, 6, q[2] * k], [q[0] * k, 98, q[2] * k], [p[0] * k, 98, p[2] * k], { tex: 'spools', solid: false, cell: 6, glow: 0.2 }));
+      panels(m, 4, () => m.quad([q[0] * k, 6, q[2] * k], [p[0] * k, 6, p[2] * k], [p[0] * k, 98, p[2] * k], [q[0] * k, 98, q[2] * k], { tex: 'spools', solid: false, cell: 6, glow: 0.24 }));
     }
     // A ledge every storey or so, on a different side each time. Which are ways and which only shelves is for the air to say.
     for (const [y, x0, z0, x1, z1] of [[20, -11.4, 0.6, -5, 8], [50, -4, 5, 5, 11.4], [34, 5, -4, 11.4, 4], [66, -11.4, -4, -5.4, 4], [80, -4, -11.4, 4, -5.4], [92, 5.4, -4, 11.4, 4]] as const) deck(m, x0, z0, x1, z1, y, { open: x0 < -11 ? 'w' : x1 > 11 ? 'e' : z1 > 11 ? 's' : 'n' });
@@ -563,8 +563,34 @@ const shapes: Shapes = {
         return [x * (1 - 0.3 * t) + Math.sin(go + t * 7) * 0.55 * t, 0.1 + long * t, z * (1 - 0.3 * t) + Math.cos(go * 2 + t * 6) * 0.55 * t];
       }), 0.42, i % 3 ? 0xf0a23c : 0xffd67c, [Math.cos(a), 0, -Math.sin(a)], 3, 0.6);
     }
-    // Fire colours at the bottom, day at the top, and brown nowhere for long.
+    // Fire colours at the bottom, day at the top, and brown nowhere for long: hoops all the way up, wound in what glows, a lamp at each quarter and ribbons
+    // on them that stand in the air as well. One rides through them.
     m.lamp(0, 2.4, -1, 0xff8a3a, 24, 2.6);
+    for (const [i, [y, tint, pale]] of ([[15, 0xff8a3c, 0xffc070], [28, 0xf06a64, 0xffb09a], [42, 0xd0589c, 0xf4a8cc], [57, 0x8468d8, 0xc0b0f4], [73, 0x44a0c8, 0xa4dcec], [87, 0xf0c060, 0xfff0c0]] as const).entries()) {
+      const c = chance(m, i, y, 0, 23),
+        R = 4.25,
+        round = (a: number, r = R, up = 0): P => [Math.sin(a) * r, y + up, Math.cos(a) * r - 1];
+      tube(m, Array.from({ length: 19 }, (_, j) => round((j / 18) * tau, R, Math.sin((j / 18) * tau + i) * 0.35)), 0.17, deco({ tex: 'wound', uv: 0.8, tint, glow: 0.7 }), { n: 5, caps: false });
+      for (let j = 0; j < 4; j++) {
+        const a = (j + 0.5) * (tau / 4),
+          up = Math.sin(a + i) * 0.35;
+        tube(m, [round(a, R, up), [Math.sign(Math.sin(a)) * 9.9, y + 3.4, Math.sign(Math.cos(a)) * 9.9]], 0.045, deco({ tex: 'twist', uv: 0.5, tint: hue.dust }), { n: 3, caps: false });
+        const l = round(a, R, up - 0.62);
+        turned(m, l[0], l[1], l[2], [[0, 0.1], [0.12, 0.2], [0.42, 0.2], [0.5, 0.08]], 6, deco({ tint: 0xffe2a8, glow: 1 }));
+      }
+      for (let j = 0; j < 9; j++) {
+        const a = ((j + c() * 0.6) / 9) * tau,
+          long = 4 + c() * 6,
+          go = c() * 6;
+        streamer(m, Array.from({ length: 7 }, (_, k): P => {
+          const t = k / 6,
+            p = round(a, R * (1 - 0.22 * t), Math.sin(a + i) * 0.35 + long * t);
+          return [p[0] + Math.sin(go + t * 6) * 0.5 * t, p[1], p[2] + Math.cos(go * 2 + t * 5) * 0.5 * t];
+        }), 0.44, j % 3 ? tint : pale, [Math.cos(a), 0, -Math.sin(a)], 3, 0.7);
+      }
+      m.lamp(0, y, -1, pale, 17, 2.2);
+      r.halo(0, y, -1, tint, 7, 0.2);
+    }
     m.lamp(0, 98, 0, hue.day, 28, 2.4);
     m.zone('updraft', 0, 0.1, -1, 9, 96, 9, { force: 34 });
     spot(r, 'cr-notion-kite', 0, 80, -9);
