@@ -2,7 +2,7 @@
  * What colour does in the Dyeworks, with the real rules and the real hero:
  *
  *   node tools/underloom/shot.mjs --room dye.ventfoot --lines 90 --script tools/underloom/checks/dye.js --query "part=soak"
- *   part=all      the first five, one after another
+ *   part=all      soak, pumps, jars and lake, one after another; wax and flame want a page of their own, as a curtain only comes down once
  *   part=soak     dye.ventfoot   red dries and catches, blue conducts, yellow has no grip, the tap takes it all off, and what it costs
  *   part=pumps    dye.woad       nothing by itself; a shocked animal only makes them cough; a blue hero starts them, and lives
  *   part=wax      dye.madder     a jar of red between spark and leak: the curtain is down and it cost nothing; standing in it costs
@@ -14,7 +14,7 @@
  * `failed` should say 'nothing'.
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),
-  parts = (q.get('part') ?? 'all').replace('all', 'soak,pumps,jars,wax,lake').split(','),
+  parts = (q.get('part') ?? 'all').replace('all', 'soak,pumps,jars,lake').split(','),
   p = g.player,
   w = g.world,
   failed = [],
@@ -146,7 +146,7 @@ if (parts.includes('wax') && !d.late()) {
   await put(at(-8.7, 0.05, -18.8), 0.3);
   whole();
   want(!down(), 'left alone, the curtain is up');
-  const jar = g.things.all.find((x) => x.name === 'madder-jar-0' && !x.gone);
+  const jar = g.things.all.find((x) => x.name?.startsWith('madder-jar') && !x.gone);
   jar.pos.copy(at(-15.2, 0.4, -0.7));
   jar.hit({ kind: 'strike', damage: 1, from: p, dir: new T.Vector3(0, -1, 0), at: jar.pos.clone(), knock: 0 }, g);
   let t = 0;
@@ -169,6 +169,8 @@ if (parts.includes('lake') && !d.late()) {
   await d.start('dye.madder');
   g.cheats.god = false;
   await put(at(6, 6.8, -8), 0.3);
+  p.matter.heat = 0;
+  whole();
   let most = 0,
     t = 0,
     from = 0;
