@@ -1,10 +1,10 @@
 /** Scenery of the lower Creel: where the belt comes in, the long aisle, the Counting House, the crabs' shelf and the last Reacher. */
 import type { Mason, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
-import { beam, clutter, deco, ledge, pillar, railing, ramp, sign, stair, tube, turned } from '../../kits/common';
-import { bobbin, hue, nook, quills, shelf, threads, turnedWood, wood } from '../../kits/creel';
-import { bleached, cracks, DYES, gapped, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, post, press, rails, ringArm, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
-import { skeins, slung, trolley, worn } from './dress';
+import { beam, chance, clutter, deco, ledge, pillar, railing, ramp, sign, stair, tilted, tube, turned } from '../../kits/common';
+import { bobbin, hue, kept, nook, quills, RED, shelf, stood, threads, turnedWood, wood } from '../../kits/creel';
+import { bleached, cracks, DYES, gapped, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, panels, post, press, rails, ringArm, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
+import { hank, skeins, slung, trolley, worn } from './dress';
 import { BELTS, BELT_WIDE, CRAB, QUEUE, GAUGE, ROADS, type Run } from './sites';
 
 const W = Math.PI / 2;
@@ -36,36 +36,32 @@ function bed(m: Mason, q: Run, legs: number[]) {
   });
 }
 
-// The back of a bay can be shut for dust, or carry a row of long sample reels.
-// Keep the full run of the shelves open in front.
-function samples(m: Mason, x: number, z: number, yaw: number, w: number, rows: number, deep: number) {
-  stack(m, x, 0, z, w, rows, { yaw, deep });
-  const bays = Math.round(w / 4), span = w / bays,
-    frame = { ...post, solid: false as const },
-    dark = darker(frame, 0.58);
+/**
+ * A piece of the street's side, `w` long: racks by twos and threes, each as high and as deep as whoever built it had wood for, and none quite upright any
+ * more. On the shelves within reach stand real bobbins, back against the painted ones; the run of the shelf in front of them stays open.
+ */
+function street(m: Mason, x: number, z: number, yaw: number, w: number, rows: number, deep: number) {
+  const c = chance(m, x, rows, z, 71);
   m.at(x, 0, z, yaw, () => {
-    for (let i = 0; i < bays; i++) {
-      const cx = (i + 0.5) * span - w / 2;
-      for (let j = 0; j < rows; j++) {
-        const k = (i * 5 + j * 3 + i * j + w) % 13;
-        if (k > 6) continue;
-        m.at(cx, j * 3.2 + 0.12, -deep, 0, () => {
-          m.box(0, 0, 0.04, span - 0.2, 3.08, 0.11, dark, 'ntb');
-          if (k <= 2 && j < 3) {
-            for (const side of [-1, 1]) {
-              const h = 2.52 - ((i + side + k + 1) % 3) * 0.45;
-              bobbin(m, side * span * 0.2, 0, 0.48, h, { n: 7, solid: false, wide: 0.37 / h, tint: threads[(i + j * 2) % threads.length], full: side > 0 ? 0.86 : 0.52 });
-            }
-          } else if (k >= 2) {
-            for (const side of [-1, 1]) {
-              const dx = side * (span - 0.22) / 4;
-              m.box(dx, 0, 0.13, (span - 0.34) / 2, 3.08, 0.13, k % 2 ? frame : darker(frame, 0.85), 'ntb');
-              for (const y of [0.32, 2.52]) m.box(dx, y, 0.22, (span - 0.36) / 2, 0.23, 0.12, dark, 'n');
-            }
-            if (j < 3) sign(m, 0.74, 1.68, 0.19, 0.8, 0.5, 0, { tex: 'label', tint: hue.beech });
+    for (let u = -w / 2; u < w / 2 - 1; ) {
+      const left = w / 2 - u,
+        long = left < 14 ? left : 8 + Math.floor(c() * 2) * 4,
+        n = Math.max(2, rows - Math.floor(c() ** 1.5 * 3)),
+        bays = Math.round(long / 4),
+        lean = (c() - 0.5) * 0.035;
+      tilted(m, u + long / 2, 0, c() * (rows > 4 ? 0.3 : 0.12), 0, 0, lean, () => {
+        stack(m, 0, 0, 0, long - 0.16, n, { deep });
+        for (let j = 0; j < Math.min(n, 3); j++)
+          for (let i = 0; i < bays * 3; i++) {
+            if (c() < 0.26) continue;
+            const px = ((i + 0.5) / (bays * 3) - 0.5) * (long - 0.7),
+              q = m.world(px, j * 3.2, 0);
+            stood(m, px, j * 3.2 + 0.12, -0.72, 0.42, 1.5 + c() * 0.9, kept(q.x, q.y, q.z), j < 2 ? 7 : 5);
           }
-        });
-      }
+        // Higher up nobody has been for so long that the front of every shelf is still full.
+        if (n > 3) panels(m, 3.2, () => m.quad([0.08 - long / 2, 9.72, -0.5], [long / 2 - 0.08, 9.72, -0.5], [long / 2 - 0.08, n * 3.2, -0.5], [0.08 - long / 2, n * 3.2, -0.5], { tex: 'spools', solid: 'wood', cell: 4, glow: 0.3 }));
+      });
+      u += long;
     }
   });
 }
@@ -147,9 +143,11 @@ const shapes: Shapes = {
     for (const x of X) tie(m, [x, 19.4, -35.4], [x, 19.4, 35.4], 0.5);
     // Shelves to the vanishing point. Those within reach are real, the rest are painted on boards that are real.
     stack(m, -15.4, 0, -22, 26, 4, { yaw: W, deep: 1.9, each: 2.1, full: 0.8, flat: false });
-    samples(m, -15.4, 9.4, W, 33, 2, 1.9);
-    samples(m, 15.4, -5.5, -W, 37, 8, 1.9);
-    samples(m, 15.4, 24.5, -W, 21, 8, 1.9);
+    street(m, -15.46, 9.4, W, 33, 2, 1.8);
+    street(m, 15.4, -5.5, -W, 37, 9, 1.9);
+    street(m, 15.4, 24.5, -W, 21, 9, 1.9);
+    // Thread that was being drawn when it stopped: whole hanks of it, slack, from one side of the street to the other and on up to the roof.
+    for (const [a, b, sag_, n] of [[[-17.2, 18.6, 20], [14.9, 23, 13], 5.6, 6], [[14.9, 25, 2], [-5.6, 19.2, -3.8], 1.8, 6], [[-5.6, 28, -15.8], [14.9, 21, -13], 5, 5], [[14.9, 24, -22], [6, 27, -28], 3, 5], [[-17.2, 23, 8], [5.6, 29.6, 31.7], 5, 5]] as [P, P, number, number][]) hank(m, a, b, sag_, n);
     // The gallery the two western doors open on.
     deck(m, -17.4, -35.4, -11.4, 3.6, 14, { open: 'wn' });
     // A ledger runs behind all the knees, with struts back to the west wall.
@@ -166,10 +164,10 @@ const shapes: Shapes = {
       rails(m, q.a, q.b, GAUGE);
       for (const [p, k] of [[q.a, -1], [q.b, 1]] as const) {
         const s = Math.sign(q.b[2] - q.a[2]) * k;
-        for (const x of [-1, 1]) m.box(p[0] + (x * GAUGE) / 2, p[1], p[2] + s * 0.2, 0.34, 0.8, 0.4, { ...wood, tint: threads[0] });
+        for (const x of [-1, 1]) m.box(p[0] + (x * GAUGE) / 2, p[1], p[2] + s * 0.2, 0.34, 0.8, 0.4, { ...wood, tint: RED });
       }
     }
-    bobbin(m, 2.7, 0, 24.6, 1.2, { tint: threads[2], wide: 0.7 });
+    bobbin(m, 2.7, 0, 24.6, 1.2, { tint: RED, wide: 0.6 });
     press(m, 0, 0, -1, 11, 4.2, 12);
     // Sliding doors on the track under the lip of the first press.
     for (const s of [-1, 1]) {
@@ -189,6 +187,9 @@ const shapes: Shapes = {
     press(m, 2.4, 0, -30.4, 11.4, 6.1, 5.4);
     press(m, 6, 6.1, -30.4, 4.2, 2.2, 5.42);
     deck(m, -2.8, -34, 3.9, -30.5, 10.1);
+    // As at the first one, something to get up on it by, and the same between the first and the second.
+    bobbin(m, 0.2, 10.1, -31.3, 1, { tint: RED, wide: 0.72 });
+    bobbin(m, 0, 4.2, -6, 1, { tint: RED, wide: 0.72 });
     for (const x of [-2.4, 3.5]) for (const z of [-30.9, -33.6]) m.box(x, 6.1, z, 0.4, 3.7, 0.4, post, 'tb');
     for (const x of [-2.4, 3.5]) {
       m.box(x, 5.64, -33.21, 0.49, 0.51, 1.4, { ...post, solid: false });
@@ -209,8 +210,14 @@ const shapes: Shapes = {
     const door = r.doors['cr-thrums'].at[0];
     for (const [a, b] of [[w0, door - 1.2], [door + 1.2, e0]]) m.box((a + b) / 2, 0, z0, b - a, 3.2, 0.2, iron, 'b');
     m.box(door, 0, z0, 2.4, 3.2, 0.12, { tex: 'grate', tint: 0x9a8468, solid: 'metal', cell: 99, double: true }, 'tb');
+    // Somebody could not see that much bare iron without putting shelves on it.
+    m.at(e0 + 0.1, 0, zm, W, () => {
+      const wide = dz - 0.5, frame = deco({ ...post, foot: 0, cell: 6 });
+      panels(m, 3.2, () => m.quad([-wide / 2, 0.5, 0.06], [wide / 2, 0.5, 0.06], [wide / 2, 16.5, 0.06], [-wide / 2, 16.5, 0.06], { tex: 'spools', solid: false, cell: 4, glow: 0.3 }));
+      for (let j = 0; j <= 5; j++) m.box(0, 0.42 + j * 3.2, 0.2, wide + 0.3, 0.14, 0.4, frame, 'n');
+      for (const s of [-1, 0, 1]) m.box((s * wide) / 2, 0, 0.17, 0.24, 16.6, 0.34, frame, 'nb');
+    });
     for (const y of [5.6, 11, 16.6]) {
-      m.box(e0, y, zm + 0.2, 0.36, 0.34, dz, strap);
       m.box(cx, y + 0.02, z0, e0 - w0 + 0.34, 0.34, 0.4, strap);
     }
     sign(m, cx, 12.2, z0 - 0.12, 4.2, 2.1, Math.PI, { tex: 'label', tint: hue.brass });
@@ -357,8 +364,8 @@ const shapes: Shapes = {
     lampOn(m, r, 13.9, 8, -4, -W, { reach: 12, power: 1.1 });
     lampOn(m, r, 6, 3.4, 17.3, Math.PI, { reach: 11, power: 1 });
     lampHung(m, r, 0, 23.2, -5, 12, { reach: 11, power: 1.3 });
-    samples(m, 13.9, 0, -W, 26, 6, 1.4);
-    samples(m, 3, -15.9, 0, 20, 6, 1.4);
+    street(m, 13.9, 0, -W, 26, 6, 1.4);
+    street(m, 3, -15.9, 0, 20, 6, 1.4);
     warp(m, r, -10, 10, 22.8, 22.8, { n: 16 });
     nook(m, r, 11, 0, 12.5, 'bobbins', { s: 4, yaw: 2.4 });
     quills(m, -11, 0, 12, { n: 8, wide: 4, size: 1 });

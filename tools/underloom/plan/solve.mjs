@@ -3,7 +3,7 @@
 import { flagTerm, readNeed } from '../../../src/prototypes/underloom/world/need.ts';
 
 /** The atlas boiled down to numbers: rooms, one-way edges, and "terms" (stitches, keys, flags, open latches). */
-export function compile(atlas, { starting = [], start }) {
+export function compile(atlas, { starting = [], start, skill = false }) {
   const rooms = [...atlas.rooms.keys()],
     at = new Map(rooms.map((r, i) => [r, i])),
     terms = [],
@@ -27,7 +27,11 @@ export function compile(atlas, { starting = [], start }) {
   // Only what some Need asks for can matter to where you can go.
   const asked = new Set();
   const ask = (n) => readNeed(n).flat().forEach((t) => asked.add(t));
-  for (const d of atlas.doors.values()) ask(d.needs), ask(d.back);
+  for (const d of atlas.doors.values()) {
+    ask(d.needs);
+    ask(d.back);
+    if (skill) ask(d.orBySkill);
+  }
   for (const t of things) ask(t.need);
   const edges = [];
   const num = (alts) => alts.map((all) => all.map(T));
@@ -40,6 +44,8 @@ export function compile(atlas, { starting = [], start }) {
     ]) {
       const need = atlas.need(d, from);
       if (!need) continue;
+      // Only the approaches that normally use 'needs' get another choice.
+      if (skill && d.orBySkill !== undefined && (from === d.a || d.back === undefined)) need.push(...readNeed(d.orBySkill));
       // From its own side a latch simply opens; from the other it has to have been opened.
       const alts = num(need).map((all) => (latch >= 0 && from !== d.from ? [...all, latch] : all));
       edges.push({ door: d, from: at.get(from), to: at.get(to), alts });

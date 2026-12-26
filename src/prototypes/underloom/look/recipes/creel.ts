@@ -142,6 +142,51 @@ function racked() {
   void r;
   return e.relief(0.06).grime(0.1, 3).done(ramps.wood, [ramps.madder, ramps.weld, ramps.cloth, ramps.moss]);
 }
+/**
+ * 4 m. The same racks from the front, with the bobbins standing: two shelves of four, wound with undyed thread, so that the tint of a bay is the
+ * colour of what is on it. For the walls of rooms and for everything too far off to have real ones.
+ */
+function spools() {
+  const e = new Easel(192, 192, 571, 0.12),
+    { r } = e,
+    grain = e.noise(50),
+    big = e.noise(4),
+    of = Array.from({ length: 8 }, () => ({ tone: (r() - 0.5) * 0.16, full: 0.72 + r() * 0.28, slant: r() < 0.5 ? 1 : -1 }));
+  e.each((i, x, y) => {
+    const row = (y / 96) | 0,
+      b = row * 4 + ((x / 48) | 0),
+      gx = (x % 48) - 23.5,
+      gy = y % 96,
+      s = of[b],
+      // The board they stand on, its lit edge and the dark under it.
+      board = gy >= 88;
+    if (board) {
+      e.tone[i] = (gy < 90 ? 0.92 : 0.6 - (gy - 90) * 0.05) + grain[i] * 0.16;
+      e.pig[i] = 1;
+      e.z[i] = 4;
+      return;
+    }
+    const end = (gy > 13 && gy < 21) || gy > 79,
+      half = end ? 21.5 : 6 + 14 * s.full,
+      k = Math.abs(gx) / half;
+    if (gy <= 13 || k > 1 || b === 6) {
+      e.tone[i] = 0.17 + Math.min(1, gy / 60) * 0.12 + grain[i] * 0.05;
+      return;
+    }
+    // Round: lit from the left, dark at both rims.
+    const round = 0.2 * (1 - k * k) - 0.17 * Math.max(0, gx / half) - 0.14 * Math.max(0, k - 0.72) * 3;
+    if (end) {
+      e.tone[i] = 0.62 + round + (gy === 14 || gy === 80 ? 0.16 : 0) + grain[i] * 0.12;
+      e.pig[i] = 1;
+      e.z[i] = 3;
+    } else {
+      e.tone[i] = 0.72 + s.tone + round + (((gy + s.slant * gx * 0.16) | 0) % 3 === 0 ? -0.1 : 0) + (gy < 24 ? -0.16 : 0) + grain[i] * 0.06;
+      e.z[i] = 2;
+    }
+  });
+  e.each((i) => (e.tone[i] += big[i] * 0.1));
+  return e.relief(0.05).grime(0.07, 3).done(ramps.bone, ramps.cloth);
+}
 /** 1.5 m. Threads side by side going up, nothing between them: the web of the loom before it is one. */
 function strung() {
   const e = new Easel(72, 72, 557).clear(),
@@ -196,6 +241,7 @@ export const creel: Sheets = {
   dustboard: [3, dustboard],
   rack: [3, rack],
   racked: [4, racked],
+  spools: [4, spools],
   strung: [1.5, strung, true],
   feather: [0, feather, true],
   label: [0, label],

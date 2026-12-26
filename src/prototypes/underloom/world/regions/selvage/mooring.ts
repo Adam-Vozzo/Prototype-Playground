@@ -97,7 +97,11 @@ export const mooring: Shape = (m, r) => {
   portal(m, r.doors['ha-moor'], { ...timber, tint: 0xb0a48c }, { side: 1, over: 0.8 });
   railing(m, [[-15, 0, 15], [-15, 0, 1], [-2.4, 0, 1]], { style: 'wood', tint: 0x8a7458 });
   railing(m, [[17.2, 0, -5.4], [17.2, 0, 17]], { style: 'wood', tint: 0x8a7458 });
-  for (const [x, z] of [[-14.6, 1.4], [-14.6, 14.6], [16.8, 17], [16.8, -5]]) cable(m, [X + Math.sign(x) * (gap + thick), 30, Z + Math.sign(z - 5) * 2], [x, 0, z], { r: 0.14, sag: 0.6, hold: 'pole' });
+  // Its guys come down outside the railing, each to the end of an arm from under the floor: nobody's view goes through there.
+  for (const [x, z, out] of [[-14, 1.8, -2.2], [-14, 14.2, -2.2], [16.2, 16.6, 2.2], [16.2, -4.6, 2.2]]) {
+    beam(m, [x - out * 0.6, -0.36, z], [x + out, -0.36, z], 0.24, 0.22, timber);
+    cable(m, [X + Math.sign(x) * (gap + thick), 30, Z + Math.sign(z - 5) * 2], [x + out * 0.9, -0.24, z], { r: 0.06, sag: 0.5, hold: 'pole' });
+  }
 
   // At the top two cantilevers from the staves pick up the hangers of the gangway.
   const girder = { ...iron, solid: false as const };

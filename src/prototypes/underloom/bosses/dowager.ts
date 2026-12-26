@@ -198,6 +198,11 @@ async function make(f: Fight): Promise<Body> {
   return {
     core,
     lets: () => !!(game.save.kit?.pages.includes('gap') || game.save.flags['page:gap']),
+    offer: {
+      label: 'Show her the round book',
+      seen: "She has seen the grinder's round book in your pocket. She waits, with her head down.",
+      done: "She puts her head in your lap. It weighs what you'd think.",
+    },
     pin: () => (high > 2 && felled <= 0 ? core : null),
     roam(dt) {
       const p = f.hero.pos;
@@ -288,6 +293,9 @@ async function make(f: Fight): Promise<Body> {
         act = k < 0.25 ? 'alert' : j < 1 ? 'fly' : 'cry';
         f.at.lerpVectors(perch, mid.at, ease(j)).y = f.floor;
         high = mix(perch.y - f.floor, 0, j * j) + Math.sin(j * Math.PI) * 1.5;
+      } else if (stage === 'waits') {
+        act = 'bow';
+        want.neck = 0.35;
       } else if (id === 'stoop' && busy && cut < 0) {
         // Over you, and wide, and then narrow.
         const j = clamp((t - (dur - sure)) / sure);

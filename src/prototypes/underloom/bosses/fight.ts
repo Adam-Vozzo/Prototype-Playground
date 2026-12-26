@@ -116,8 +116,13 @@ export interface Body {
   turnAt?: number;
   /** True: it sleeps on, whoever comes in, until its own `struck` or anything else has made this false. */
   sleeps?(): boolean;
-  /** Asked once it is awake: does it let you by without a fight? */
+  /** Asked once it is awake: would it let you by without a fight? */
   lets?(): boolean;
+  /**
+   * What the hero has to do for that, themselves: it stands and waits for it, and a blow, or doing nothing for long enough, begins the fight.
+   * Leave out only where they have done it already, by bringing something say. Nobody should come away wondering where the fight was.
+   */
+  offer?: { label: string; seen: string; done: string };
   /** The next phase begins, counted from 0. */
   turns?(phase: number): void;
   /** What a pin would do good in just now. For the bots. */
@@ -147,6 +152,7 @@ export type Stage =
   | 'asleep'
   | 'talks' // a scene has the hero: before the fight, half way, or after
   | 'wakes'
+  | 'waits' // it would let you by, if you did what it is waiting for
   | 'roam'
   | 'warn' // a move is announced
   | 'blow' // it can hurt
@@ -186,6 +192,8 @@ export const middle = (ring: Ring, id: string) => ring.mark(ring.has(id) ? id : 
 const HANDS = ['#dyer', '#provost', '#treadler', '#reader'];
 /** Seconds a first showing of a move takes, against later ones. */
 const SHOWN = 1.25;
+/** And how long it stands waiting to be shown something, before it has waited long enough. */
+const PATIENCE = 25;
 const chest = new T.Vector3(),
   v = new T.Vector3(),
   w = new T.Vector3();
@@ -400,7 +408,7 @@ export class Fight {
   /** Tell the bus, if there is something new to tell. */
   private tell() {
     const s = this.stage,
-      state: Events['boss']['state'] | null = s === 'asleep' || s === 'over' || s === 'talks' ? null : s === 'wakes' || s === 'turns' || s === 'lost' ? s : s === 'ends' ? (this.again ? 'settled' : 'beaten') : s === 'settles' ? 'settled' : s === 'down' ? 'open' : 'fight';
+      state: Events['boss']['state'] | null = s === 'asleep' || s === 'over' || s === 'talks' || s === 'waits' ? null : s === 'wakes' || s === 'turns' || s === 'lost' ? s : s === 'ends' ? (this.again ? 'settled' : 'beaten') : s === 'settles' ? 'settled' : s === 'down' ? 'open' : 'fight';
     if (!state) return void (this.told = '');
     const { phases, id, name } = this.plan,
       sum = phases.reduce((a, p) => a + p.hp, 0),
@@ -431,7 +439,12 @@ export class Fight {
     }
     switch (this.stage) {
       case 'wakes':
-        if (this.t >= this.dur) body.lets?.() && !this.again ? this.settle() : this.settleIn();
+        if (this.t >= this.dur) !body.lets?.() || this.again ? this.settleIn() : body.offer ? this.waits() : this.settle();
+        break;
+      case 'waits':
+        this.follow(dt);
+        this.yaw = this.way;
+        if (this.t >= PATIENCE) this.settleIn();
         break;
       case 'roam': {
         const ready = body.roam?.(dt);
@@ -528,6 +541,22 @@ export class Fight {
     this.say('wake', 1);
     this.follow(9);
     this.to('wakes', met ? Math.min(0.8, plan.wakes) : plan.wakes);
+  }
+  private waits() {
+    const { core, offer } = this.body;
+    core.tags.add('interact');
+    core.interact = {
+      label: offer!.label,
+      radius: 3,
+      ready: () => this.stage === 'waits',
+      use: () => {
+        this.ring.set('shown.' + this.plan.id, 1);
+        this.settle();
+        this.game.ui.toast(offer!.done);
+      },
+    };
+    this.game.ui.toast(offer!.seen);
+    this.to('waits');
   }
   private settleIn() {
     this.music(1);
@@ -642,6 +671,8 @@ export class Fight {
     if (hit.from !== this.hero && hit.from && !hit.from.tags.has('pin') && !hit.from.carry) return 'none';
     const own = o.struck?.(hit);
     if (own) return own;
+    // That is an answer too.
+    if (this.stage === 'waits') this.settleIn();
     if (!this.on) return 'none';
     const m = this.move;
     // Struck back at the very moment: the blow never comes.
