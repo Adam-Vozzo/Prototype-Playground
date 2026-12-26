@@ -16,7 +16,7 @@ import type { Entity, V3 } from '../game/types';
 import { air, calm } from '../look/air';
 import { away, Cord, piece, Rope, Wave } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
-import { Under } from './under';
+import { Under, underMaterial } from './under';
 
 const cloth = (tint: number, more: Coat = {}) => ({ tex: 'stormcloth', tint, cell: 3, solid: false, double: true, ...more }) as const satisfies Coat,
   spar = { tex: 'rainwood', tint: 0xb9a184, cell: 99, solid: false } as const satisfies Coat,
@@ -35,7 +35,8 @@ const LIES = 1.75,
   AHEAD = 12.5,
   /** It sleeps on until somebody is this near its middle. */
   HEARS = 15;
-const SIDES = [1, -1] as const;
+const SIDES = [1, -1] as const,
+  DOWN = new T.Vector3(0, -1, 0);
 
 interface Pose {
   lift: number;
@@ -161,6 +162,78 @@ function its(m: Mason, group: T.Object3D) {
     },
   };
 }
+/**
+ * Its shadow on the slates: a kite with a tail with bows on, so that one knows whose it is, and from where it comes, before it is in the picture.
+ * The tail lies along the way it came. The shader is Under's, which is built behind the loading screen.
+ */
+class Cast {
+  /** Half of the outline, nose to tail. Seen from the middle no corner hides another, so it is one fan. */
+  private static half: [number, number][] = [[0, 6.4], [0.5, 4.7], [1.3, 3.7], [1.2, 2.7], [4, 1.7], [7.4, -0.5], [6.5, -1.5], [5.7, -1.5], [5.2, -2.3], [4, -2.1], [1, -3.6], [0, -4.7]];
+  private static size = 0.62;
+  private rim: [number, number][] = [...Cast.half, ...Cast.half.slice(1, -1).reverse().map(([x, z]): [number, number] => [-x, z])];
+  /** Joints of the tail, and a bow at every second. */
+  private tail = 11;
+  private spot: T.BufferAttribute;
+  private ray = new T.Vector3();
+  private mesh: T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+  private k = 0;
+  constructor(private game: Fight['game']) {
+    const n = this.rim.length,
+      flat: number[] = [0, 0],
+      index: number[] = [];
+    // Its edge is soft, and the same all the way round: how far out it is counts, not where.
+    for (let i = 0; i < n; i++) flat.push(1.05, 0), index.push(0, 1 + i, 1 + ((i + 1) % n));
+    for (let i = 0; i < this.tail; i++) {
+      const o = 1 + n + i * 2;
+      flat.push(0.5, 0, 0.5, 0);
+      if (i) index.push(o - 2, o - 1, o + 1, o - 2, o + 1, o);
+    }
+    for (let i = 2; i < this.tail; i += 2) {
+      const o = flat.length / 2;
+      flat.push(0, 0, 0.88, 0, 0.88, 0, 0.88, 0, 0.88, 0);
+      index.push(o, o + 1, o + 2, o, o + 3, o + 4);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', (this.spot = new T.BufferAttribute(new Float32Array((flat.length / 2) * 3), 3)));
+    g.setAttribute('flat2', new T.Float32BufferAttribute(flat, 2));
+    g.setIndex(index);
+    this.mesh = new T.Mesh(g, underMaterial());
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 1;
+    this.mesh.visible = false;
+    game.scene.add(this.mesh);
+  }
+  /** `k` 0..1 how dark; `wide` 0..1 how far its wings are out. */
+  set(at: V3, floor: number, yaw: number, k: number, wide: number, time: number, dt: number) {
+    this.k += (k - this.k) * damp(9, dt);
+    if (this.k < 0.012) return void (this.mesh.visible = false);
+    const { spot, ray, rim, game } = this,
+      [s, c, size] = [Math.sin(yaw), Math.cos(yaw), Cast.size];
+    let j = 0;
+    const put = (x: number, z: number) => {
+        const [X, Z] = [at.x + (c * x + s * z) * size, at.z + (c * z - s * x) * size],
+          hit = game.solids.ray(ray.set(X, floor + 2.4, Z), DOWN, 5);
+        spot.setXYZ(j++, X, (hit && hit.point.y < floor + 2 ? hit.point.y : floor) + 0.025, Z);
+      },
+      sway = (i: number) => Math.sin(time * 5 - i * 0.7) * 0.09 * i;
+    put(0, 0);
+    for (const [x, z] of rim) put(x * wide, z);
+    for (let i = 0; i < this.tail; i++) for (const e of SIDES) put(sway(i) + e * 0.17, -4.4 - i * 1.15);
+    for (let i = 2; i < this.tail; i += 2) {
+      const [x, z] = [sway(i), -4.4 - i * 1.15];
+      put(x, z);
+      for (const e of SIDES) put(x + e * 1.05, z + 0.55), put(x + e * 1.05, z - 0.55);
+    }
+    spot.needsUpdate = true;
+    this.mesh.material.uniforms.uK.value = this.k;
+    this.mesh.visible = true;
+  }
+  dispose() {
+    this.mesh.removeFromParent();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+  }
+}
 const theKey = (m: Mason) =>
   piece(m, () => {
     // Lying down, its bow towards the string.
@@ -183,6 +256,7 @@ async function make(f: Fight): Promise<Body> {
     wave = new Wave(m, plain(0xb9c6d8)),
     hot = new Wave(m, plain(0xcfe8ff, 1)),
     under = new Under(game),
+    cast = new Cast(game),
     // What there is to walk on when it is down.
     tent = m.part(() => m.lathe(0, 0, 0, [[0, TENT], [0.1, TENT], [LIES - 0.06, 1.15], [LIES - 0.02, 0]], 12, { tex: 'stormcloth', tint: 0x59677f, cell: 3, solid: 'cloth' }), true),
     bolts = [0, 1].map((n) =>
@@ -220,6 +294,7 @@ async function make(f: Fight): Promise<Body> {
     called = false,
     hinted = false,
     lit = false,
+    flapped = true,
     /** Has it been off the slates yet, since it last lay down to sleep? */
     risen = false,
     base = f.floor;
@@ -295,6 +370,9 @@ async function make(f: Fight): Promise<Body> {
       // On the slates or on its back: a ridge is as high as it is from where one stands.
       f.floor = aboard() ? f.hero.pos.y : base;
       if (id === 'pass' || id === 'trail') round = -round;
+      // What it says before it does anything comes from where it is. Only the stoop has a cry to it: a fourth, upwards, and low, for it is large.
+      if (id === 'stoop') game.sound.play('kite.alert', pos, { pitch: 0.62 }), (flapped = false);
+      else game.sound.play('kite.tell', pos);
     },
     lands(id) {
       if (/^bolt/.test(id)) {
@@ -482,9 +560,16 @@ async function make(f: Fight): Promise<Body> {
           r = d.kind === 'disc' ? d.r : 2.3;
         v.copy(f.aim).setY(f.floor + 0.02);
         hot.set(v, r * (warn ? mix(2.1, 1, k) : 1), 0.1 + 0.16 * (warn ? k : 1));
-        under.set(v.copy(f.aim).setY(f.floor), r * (warn ? mix(0.55, 1, clamp(k * 1.3)) : 1), warn ? k : 1);
+        // First its own shadow gets there; then the middle of the ring goes black.
+        if (k > 0.44 || blow) under.set(v.copy(f.aim).setY(f.floor), r * (warn ? mix(0.7, 1, clamp((k - 0.44) * 3)) : 1), warn ? (k - 0.44) * 1.7 : 1);
+        else under.hide();
       } else hot.hide();
       if (id !== 'stoop' || !busy) under.hide();
+      // Pale while it only flies about. Coming down it is black all the way from where it was, and folds up into the ring.
+      const down = id === 'stoop' && busy,
+        fold = down ? ease(clamp(1 - (high - 1) / (FLIES + 1))) : 0;
+      if (down && !flapped && f.dur - t < (f.move.sure ?? 0.5)) (flapped = true), game.sound.play('kite.flap', pos, { pitch: 0.8 });
+      cast.set(pos, base, yaw, down ? 0.12 + 0.6 * k : high > 1.5 && high < 13 ? 0.045 : 0, 1 - 0.55 * fold, time, dt);
       const ringy = blow && id === 'shrug' ? f.move.danger[0] : null;
       if (ringy && ringy.kind === 'ring') {
         const r = mix(ringy.from, ringy.to, k);
@@ -512,6 +597,7 @@ async function make(f: Fight): Promise<Body> {
       wave.dispose();
       hot.dispose();
       under.dispose();
+      cast.dispose();
       if (lit) air.uBolt.value = 0;
       for (const o of Object.values(spots)) o.removeFromParent();
     },
