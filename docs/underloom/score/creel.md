@@ -22,3 +22,16 @@ What is wrong and what to do, in the order I would do it. Judged from pictures a
 | 15 | lowracks | Dark uprights, a pale walk, sun in strips, colour on the shelves. | leave |
 
 **Could be cut or joined:** `flue` is still the room one would miss least; its ways could leave from the Wind Gap.
+
+## An outside eye, 26 December (nothing here built by the judge)
+
+Walked with the real hero through every room; looked level, up, down and back at some fifty places, and at every door. The Dowager was seen to wake and strike; her fight as a whole, sound and the flip were not judged.
+
+1. **lowracks: no.** A town roof from the land outside stands in the room, over the lift door to the town (0,0,36) and across the Thrums door (-7.7,0,36). It has no body: the hero walks into it and is gone, and so is the door.
+2. **windgap: no.** The great view (stand at -7,40.4,11, look south) is haze under two plain slabs with a slit between them. No town, no lamps.
+3. **threadbridge: no.** The first look west (12,42,0) and from the balcony (-31,22,0) is one flat blank under a line of trees, over bare boards.
+4. **run: no.** The iron shaft and the black boards beside it (stand at 1,16,4, look south-east) are big bare boxes; the cloth on the other wall is right.
+5. **counting: no.** The desk from its end (-4,0,2, look west) is a wall of plain brown twice the hero's height and more.
+
+Also: hoist, bare wall at the head (2,98,5, south); crabshelf, the green carpet is torn open at its first bend (-12,18,9).
+**Yes as they are:** turning, spindles, dowager, reacher. The rest: mend.
