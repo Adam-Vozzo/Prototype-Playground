@@ -542,7 +542,7 @@ function cottage(k: Kit) {
   // Round the back of the loft, where the terrace has no rail: a seat for two, and what they were drinking.
   k.bench(-13.3, TOP, -22.86, 1.8, Math.PI);
   for (const s of [0, 1]) m.lathe(
-    -13.5 + s * 0.34, TOP + 0.5, -22.95, [[0, 0.05], [0.11, 0.07]], 7,
+    -13.5 + s * 0.34, TOP + 0.4, -22.95, [[0, 0.05], [0.11, 0.07]], 7,
     { tex: 'sv-wash', tint: s ? 0xd8c8a4 : 0x7f9a8a, solid: false, cell: 9 }, false
   );
 }

@@ -384,7 +384,7 @@ function stall(k: Kit) {
       k.lantern(-0.9, 2.55, 1.2, { drop: 0.1, radius: 7, power: 1.25, size: 0.85 });
       k.lantern(1.2, 2.5, 1.3, { drop: 0.15, radius: 5.5, power: 0.8, size: 0.7 });
       k.crate(2.05, 0, 1.4, 0.85);
-      k.sack(2.1, 0.85, 1.4, 0.4);
+      k.sack(2.1, 0.68, 1.4, 0.4);
       k.barrel(-2.15, 0, 1.55, 1, 0.38);
       k.crate(-2.2, 0, 0.7, 0.62);
     });

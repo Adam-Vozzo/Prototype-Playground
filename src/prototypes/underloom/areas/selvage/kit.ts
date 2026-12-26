@@ -51,6 +51,8 @@ export interface Hooks {
   /** Returns its number, for `level`. */
   halo(m: Mason, x: number, y: number, z: number, color: number, size: number, level?: number, waver?: number): number;
 }
+/** What people here handle, sit on or lean on is made for somebody a metre tall. Houses aren't. */
+export const HAND = 0.8;
 /** Bell-shaped lamp on its chain, hanging from the frame's origin. */
 export function lampShape(m: Mason, drop: number, s: number, out = false) {
   const cap: Coat = { tex: 'verdigris', tint: 0x55776a, solid: false, cell: 9 },
@@ -611,7 +613,7 @@ export class Kit {
     items.forEach((name, i) => {
       if (!name) return;
       const t = (i + 0.75) / (items.length + 0.5),
-        h = this.pick(1.05, 1.3) * (name === 'socks' ? 0.8 : name.includes('sheet') ? 1.15 : 1),
+        h = HAND * this.pick(1.05, 1.3) * (name === 'socks' ? 0.8 : name.includes('sheet') ? 1.15 : 1),
         w = Math.min(h * shape(name), (len / items.length) * 0.96);
       const y = a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t);
       m.at(a[0] + (b[0] - a[0]) * t, y, a[2] + (b[2] - a[2]) * t, yaw + this.pick(-0.06, 0.06), () =>
@@ -637,11 +639,11 @@ export class Kit {
   lantern(x: number, y: number, z: number, o: { drop?: number; radius?: number; power?: number; size?: number; color?: number } = {}) {
     const m = this.m,
       drop = o.drop ?? 0.3,
-      s = o.size ?? 1,
+      s = (o.size ?? 1) * HAND,
       color = o.color ?? tint.lamp;
     this.hooks.lamp(m, x, y, z, drop, s, this.r() * 9);
     this.light(x, y - drop - 0.36 * s, z, color, o.radius ?? 7, o.power ?? 1);
-    return this.halo(x, y - drop - 0.36 * s, z, color, 2.1 * s, 0.62 * Math.min(1, 0.4 + 0.65 * (o.power ?? 1)));
+    return this.halo(x, y - drop - 0.36 * s, z, color, 2.4 * s, 0.62 * Math.min(1, 0.4 + 0.65 * (o.power ?? 1)));
   }
   /** Iron lamp post: a crochet hook stuck in the deck with a bell on it. */
   lampPost(x: number, y: number, z: number, yaw: number, o: { h?: number; radius?: number; power?: number } = {}) {
@@ -700,6 +702,8 @@ export class Kit {
   /** Posts and rails along a line of points. You can vault it, not stroll off. */
   rail(pts: P[], h = 0.95, kind: 'wood' | 'rope' | 'lace' = 'wood') {
     const m = this.m;
+    // Taller than one can lean on, it's a fence.
+    if (h <= 1) h *= HAND;
     for (let i = 1; i < pts.length; i++)
       this.along(pts[i - 1], pts[i], (len) => {
         const n = Math.max(1, Math.round(len / 2.6)),
@@ -757,6 +761,7 @@ export class Kit {
 
   /* ---------- clutter ---------- */
   crate(x: number, y: number, z: number, s = 0.9, yaw = this.pick(-0.3, 0.3)) {
+    s *= HAND;
     this.m.at(x, y, z, yaw, () => {
       const c: Coat = { tex: 'sv-town', solid: 'wood', double: true, cell: 9, foot: 0.35 },
         k = s / 2,
@@ -768,6 +773,8 @@ export class Kit {
     });
   }
   barrel(x: number, y: number, z: number, h = 1, r = 0.36, color = tint.board) {
+    h *= HAND;
+    r *= HAND;
     const m = this.m;
     m.lathe(
       x, y, z, [[0, r * 0.84], [h * 0.5, r], [h, r * 0.84]], 8,
@@ -778,6 +785,8 @@ export class Kit {
     );
   }
   pot(x: number, y: number, z: number, h = 0.5, r = 0.2, color = tint.rust, leaf = true) {
+    h *= HAND;
+    r *= HAND;
     const m = this.m;
     m.lathe(
       x, y, z, [[0, r * 0.7], [h * 0.8, r], [h * 0.82, r * 1.14], [h, r * 1.14]], 7,
@@ -788,10 +797,12 @@ export class Kit {
     );
   }
   bucket(x: number, y: number, z: number, r = 0.17) {
+    r *= HAND;
     this.m.lathe(x, y, z, [[0, r * 0.8], [r * 1.8, r]], 7, { tex: 'plank', tint: tint.pale, uv: 1, solid: false, foot: 0.4 });
     this.m.lathe(x, y + r * 1.62, z, [[0, r * 0.94], [0.001, 0.01]], 7, { tex: 'iron', tint: 0x3a3a30, solid: false }, false);
   }
   sack(x: number, y: number, z: number, s = 0.5) {
+    s *= HAND;
     this.m.lathe(
       x, y, z, [[0, s * 0.42], [s * 0.4, s * 0.56], [s * 0.86, s * 0.4], [s, s * 0.14], [s * 1.18, s * 0.24]], 7,
       { tex: 'cloth', double: true, tint: 0xa8946c, uv: 1, solid: 'cloth', foot: 0.4 }
@@ -806,7 +817,7 @@ export class Kit {
     });
   }
   /** Bobbin with a button on it: the local stool. */
-  stool(x: number, y: number, z: number, h = 0.45) {
+  stool(x: number, y: number, z: number, h = 0.36) {
     this.m.lathe(
       x, y, z, [[0, 0.2], [0.05, 0.2], [0.09, 0.09], [h - 0.1, 0.09], [h - 0.06, 0.24], [h, 0.24]], 8,
       { tex: 'plank', tint: tint.board, uv: 1, solid: 'wood', cell: 9 }
@@ -814,9 +825,9 @@ export class Kit {
   }
   bench(x: number, y: number, z: number, w: number, yaw = 0, back = true) {
     this.m.at(x, y, z, yaw, () => {
-      this.m.box(0, 0.4, 0, w, 0.09, 0.42, { ...oak, tint: tint.board });
-      if (back) this.m.box(0, 0.62, -0.22, w, 0.42, 0.06, { ...oak, tint: tint.board });
-      for (const s of [-1, 1]) this.m.box(s * (w / 2 - 0.12), 0, -0.02, 0.12, back ? 0.95 : 0.4, 0.4, oak, 'b');
+      this.m.box(0, 0.32, 0, w, 0.07, 0.36, { ...oak, tint: tint.board });
+      if (back) this.m.box(0, 0.5, -0.19, w, 0.33, 0.05, { ...oak, tint: tint.board });
+      for (const s of [-1, 1]) this.m.box(s * (w / 2 - 0.12), 0, -0.02, 0.1, back ? 0.76 : 0.32, 0.34, oak, 'b');
     });
   }
   table(x: number, y: number, z: number, w: number, d: number, yaw = 0, h = 0.8) {

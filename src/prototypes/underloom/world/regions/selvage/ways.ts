@@ -171,7 +171,7 @@ export function gangway(k: Kit, r: ShapeKit) {
   k.rail([[-23.15, 0, z + 2.2], [-23.15, 0, -26.9], [-20.8, 0, -26.8]], 0.95, 'rope');
   // What the hoist brought up last, and when anybody last signed for it.
   k.crate(-21, 0, z - 1.5, 0.9);
-  k.crate(-21.1, 0.9, z - 1.5, 0.6);
+  k.crate(-21.1, 0.72, z - 1.5, 0.6);
   for (let i = 0; i < 4; i++) m.lathe(-22.5 + i * 0.45, 0, z + 1.6 - (i % 2) * 0.3, [[0, 0.2], [0.05, 0.2], [0.08, 0.1], [0.5, 0.1], [0.53, 0.2], [0.58, 0.2]], 8, { tex: 'plank', tint: [0xb0734c, 0x8a9a86, 0xc9ab7a][i % 3], solid: 'wood', cell: 9 });
   k.lantern(-22, 3.7, z + 0.2, { drop: 0.3, radius: 8, power: 1 });
   k.beam([-23.4, 3.8, z + 0.2], [-21.9, 3.75, z + 0.2], 0.1, 0.12, trim);
