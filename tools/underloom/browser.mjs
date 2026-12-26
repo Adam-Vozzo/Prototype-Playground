@@ -43,7 +43,7 @@ const own = process.env.UNDERLOOM_PLAYWRIGHT ?? join(homedir(), '.cache', 'under
 export function playwright() {
   for (const from of [import.meta.url, pathToFileURL(join(own, 'package.json')).href])
     try {
-      return createRequire(from)('playwright');
+      return hushed(createRequire(from)('playwright'));
     } catch (e) {
       if (e.code !== 'MODULE_NOT_FOUND') throw e;
     }
@@ -53,6 +53,16 @@ export function playwright() {
 
 That puts it in ${own} (UNDERLOOM_PLAYWRIGHT for another place) and fetches Chromium, about 300 MB. Once for all checkouts.`);
   process.exit(2);
+}
+/** Nobody at this computer wants to hear a test. Chromium is started mute when it has no window, Firefox never is: the owner heard one. Always start either from here. */
+function hushed(them) {
+  if (them.hushed) return them;
+  them.hushed = true;
+  const { chromium, firefox } = them,
+    [c, f] = [chromium.launch.bind(chromium), firefox.launch.bind(firefox)];
+  chromium.launch = (o = {}) => c({ ...o, args: [...(o.args ?? []), '--mute-audio'] });
+  firefox.launch = (o = {}) => f({ ...o, firefoxUserPrefs: { ...o.firefoxUserPrefs, 'media.volume_scale': '0.0' } });
+  return them;
 }
 function install() {
   mkdirSync(own, { recursive: true });
