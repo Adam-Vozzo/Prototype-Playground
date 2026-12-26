@@ -306,14 +306,14 @@ const parts = {
   // To the Larder: up between the two sheets, off the top, down past the gallery and up through the hole in its floor.
   async larder() {
     if (!(await run('hall', [-15.2, 14.2, -14], [up([-13.7, 14.2, -19], Math.PI / 2, [-11.8, 28.4, -19])], 'ladder+bias'))) return;
-    const hole = w.here.p(-11.9, 22, -26);
+    const hole = w.here.p(-11.9, 22, -24.5);
     let thrown = false;
     for (let t = 0; t < 9 && !(thrown && p.grounded); t += 1 / 30) {
       g.rigging.yaw = Math.atan2(hole.x - p.pos.x, hole.z - p.pos.z);
       const far = Math.hypot(hole.x - p.pos.x, hole.z - p.pos.z);
       g.input.virtual.y = !thrown ? Math.min(1, far) : p.pos.y > hole.y + 0.3 ? 1 : 0;
       if (thrown && p.pos.y > hole.y + 0.3) g.rigging.yaw = Math.PI / 2;
-      if (!thrown && p.pos.y < hole.y - 7 && !p.grounded) {
+      if (!thrown && p.pos.y < hole.y - 5 && !p.grounded) {
         g.input.virtual.y = 0;
         await frame();
         hold('jump');

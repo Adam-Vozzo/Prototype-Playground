@@ -88,6 +88,30 @@ const bias = (from, off, fall) => async (d) => {
   return Math.hypot(p.pos.x - goal.x, p.pos.z - goal.z) < 1.6 && p.pos.y > goal.y - 1 || d.fail(`fell short of ${off}, at ${d.at.toArray().map((v) => v.toFixed(1))}`);
 };
 
+/** Off the edge towards a hole in a floor, down past it, and on the bias straight up through it. */
+const upThrough = (hole, fall) => async (d) => {
+  const { g, w, p } = d,
+    goal = w.here.p(...hole),
+    y0 = p.pos.y;
+  let turned = 0;
+  for (let t = 0; t < 9 && !(turned && p.grounded); t += DT) {
+    const over = p.pos.y > goal.y + 0.3;
+    if (!turned) d.lean(goal, Math.min(1, Math.hypot(goal.x - p.pos.x, goal.z - p.pos.z)), false);
+    else if (over) d.lean(goal.clone().add({ x: 3, y: 0, z: 0 }), 1, false);
+    else d.still();
+    if (!turned && y0 - p.pos.y > fall && !p.grounded) {
+      d.still();
+      await d.frame();
+      turned = t;
+    }
+    d.press('jump', !!turned && t - turned < 0.1);
+    await d.frame();
+  }
+  d.press('jump', false);
+  d.still();
+  return p.pos.y > goal.y - 0.5 || d.fail(`not up through the hole at ${hole}, at ${d.at.toArray().map((v) => v.toFixed(1))}`);
+};
+
 export default {
   'moth.firstfold': {
     // Off the ledge the thread goes up to, down nearly to the ground, and all of it across to the button on the trunk.
@@ -118,6 +142,10 @@ export default {
     'mo-7>mo-8': [[9.9, 78, 9.6], [-2, 78, 9.6], ...eave],
     'mo-7>mo-6': [[9.9, 78, 6], ...fall],
     'mo-8>mo-6': [[-1.7, 82, 10], ...fall],
+  },
+  'moth.hall': {
+    // Up between the two folds at the end of the lower gallery, off the top, down past the panes and up through the floor behind them.
+    '>mo-14': [[1.4, 0, 1], [0, 0, 7], [-12, 0, 6], [-13.2, 14.4, 6, 'climb'], [-15.4, 14, 4], [-15.2, 14, -14], [-13.7, 14, -18.6], fold([-14.9, -19], [-12.6, -19], 28.4, [-11.8, -19]), [-11.8, 28.4, -20.4], upThrough([-11.9, 22, -24.5], 12), [-9.7, 22, -25.6], 'mo-14'],
   },
   'moth.moonroom': {
     // Between the two sheets under the button that looks back at you.
