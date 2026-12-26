@@ -750,6 +750,7 @@ function blend(a: Palette, b: Palette, k: number): Palette {
   out.hazy = n(a.hazy ?? 0, b.hazy ?? 0);
   out.relief = n(a.relief ?? 0, b.relief ?? 0);
   out.blind = n(a.blind ?? 0, b.blind ?? 0);
+  out.clear = n(a.clear ?? 0, b.clear ?? 0);
   out.grade = n(a.grade ?? 1, b.grade ?? 1);
   out.sunDir = a.sunDir.map((x, i) => n(x, b.sunDir[i])) as Palette['sunDir'];
   const low = (p: Palette) => p.low ?? { y: -7, color: -1, thickness: 0, soften: 26 },

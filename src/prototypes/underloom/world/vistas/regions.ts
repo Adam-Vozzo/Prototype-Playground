@@ -311,11 +311,15 @@ function crest(b: Brush, R: Rooms, whole: Box, m: Mat, wood = false) {
   });
 }
 /** A house is a frame first: a post at each corner, a sill it stands on and a plate its roof lies on, all thicker than what they hold. */
+/** What stands between the Wind Gap's gallery and the town: seen from there these are put away with all that is on them (vistas.ts). */
+export const AWAY = ['creel.turning', 'creel.spindles'];
 function framed(b: Brush, R: Rooms, x: Box, m: Mat, r = 0.9) {
   const [x0, x1, z0, z1] = [x.lo[0], x.hi[0], x.lo[2], x.hi[2]],
     { room } = b;
   b.room = 0;
   for (const [px, pz] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) if (!R.within([px, (x.lo[1] + x.hi[1]) / 2, pz], r)) b.box(px - r, x.lo[1] - 1.2, pz - r, px + r, x.hi[1] + 0.6, pz + r, m, 'nsewtb');
+  // A sill in mid air without its house is worse than none.
+  if (AWAY.includes(x.id)) b.room = room;
   for (const side of SIDES) {
     if (R.free(x, side, true) < r + 0.5) continue;
     const s = wallOf(x, side);
@@ -508,7 +512,10 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       rack(b, R, x);
       under(b, R, x);
       framed(b, R, x, { tex: 'blackoak', tint: 0xa08668 });
-      lid(b, R, x, { tex: 'shingle', tint: 0x9a7a5c }, { tex: 'plank', tint: 0x8f7656 }, 0.24);
+      const slates: Mat = { tex: 'shingle', tint: 0x9a7a5c }, gable: Mat = { tex: 'plank', tint: 0x8f7656 };
+      // Those that are put away have no eaves: they would reach into the next room, and it would be cut.
+      if (AWAY.includes(x.id)) b.roof(x.lo[0] + 0.1, x.lo[2] + 0.1, x.hi[0] - 0.1, x.hi[2] - 0.1, x.hi[1] + 0.05, 6.7, slates, gable, undefined, 0);
+      else lid(b, R, x, slates, gable, 0.24);
     }
     else if (region === 'moth') {
       folds(b, R, x);
