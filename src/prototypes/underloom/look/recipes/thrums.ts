@@ -322,16 +322,16 @@ function ragend() {
   const e = new Easel(128, 128, 359, 0.4),
     { r } = e,
     big = e.noise(4);
-  for (let n = 0; n < 330; n++) {
+  for (let n = 0; n < 120; n++) {
     let x = r() * 128,
       y = r() * 128,
       a = r() * tau;
-    const wide = 2 + ((r() * 4) | 0),
-      len = 14 + r() * 26,
-      bend = (r() - 0.5) * 0.16,
-      tone = 0.5 + (r() - 0.5) * 0.17,
-      up = (n / 330) * 2,
-      dye = r() < 0.16 ? 0.5 : 0;
+    const wide = 7 + ((r() * 9) | 0),
+      len = 34 + r() * 40,
+      bend = (r() - 0.5) * 0.05,
+      tone = 0.5 + (r() - 0.5) * 0.1,
+      up = (n / 120) * 2,
+      dye = r() < 0.1 ? 0.35 : 0;
     for (let k = 0; k < len; k++) {
       const [s, c] = [Math.sin(a), Math.cos(a)];
       for (let j = -1; j <= wide; j += 0.5) {
@@ -352,7 +352,7 @@ function ragend() {
     }
   }
   e.each((i) => (e.tone[i] += big[i] * 0.12));
-  return e.relief(0.03, 0.03).grime(0.07, 3).level(0.56, 0.06).done(ramps.cloth, ramps.rose);
+  return e.relief(0.03, 0.03).grime(0.07, 3).level(0.56, 0.042).done(ramps.cloth, ramps.rose);
 }
 /** 2 m by 4, upright. A blade that has been sharpened by hand for longer than it has been lost: drawn steel, scratches the long way, rust from the edge of the paint in. */
 function shear() {

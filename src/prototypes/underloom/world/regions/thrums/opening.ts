@@ -5,7 +5,7 @@ import { bales, ball, bundles, button, festoon, picture, torn, type Hole } from 
 import { c, dark, flight, k, lid, net, oak, onWall, planks, shelf, skyhole, timbers, windowed, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 /** Out of the hollow one wakes in and round to the top, the way the boot goes: x, how high, z. */
-const wound: P[] = [[-4.5, 3.2, 2.4], [-7.4, 3.9, 2.2], [-9, 4.8, -0.6], [-8.5, 5.7, -4], [-6.4, 6.4, -6.5], [-3.6, 7.1, -6.4], [-1.2, 8.5, -5.4], [0.4, 9.4, -4.7]],
+const wound: P[] = [[-4.5, 3.2, 2.4], [-7.4, 3.9, 2.2], [-9, 4.8, -0.6], [-8.6, 5.7, -4.2], [-6.9, 6.3, -7.1], [-3.9, 7.1, -6.4], [-1.4, 8.5, -5.4], [0.4, 9.4, -4.7]],
   /** What stands between that way and the cut, so that one comes upon it: a ridge on the inside of the bend, over a head high. */
   ridge: P[] = [[-5.2, 8.4, 0], [-5.9, 9.8, -2.4], [-4.4, 10.9, -3.8], [-1.6, 10.7, -3]],
   /** And down from the top to the door, trodden in by whoever comes to look. */
@@ -39,9 +39,9 @@ export function heapAt(x: number, z: number) {
   y = Math.max(y, ry - Math.max(0, rn - 0.5) * 1.9);
   const [tn, ty] = beside(wound, x, z);
   // Low in the south east, so that from the door one looks past the top and over the hollow, into the light.
-  y += Math.min(0, 6.3 - Math.max(0, x - 1) * 0.62 + bump - y) * ease(-1.6, 1.4, z) * ease(-0.6, 1.4, x);
+  y += Math.min(0, 6.3 - Math.max(0, x - 1) * 0.62 + bump - y) * ease(-2.8, -0.8, z) * ease(-0.6, 1.4, x);
   // It leans on the cloth all the way round the outside of the bend.
-  y = Math.max(y, ty + 0.9 - Math.max(0, tn - 3) * 0.6);
+  y = Math.max(y, ty + 0.9 - Math.max(0, tn - 3) * 0.6 - 9 * ease(-0.5, 1.5, x));
   // Out of the sides of the hollow, steep; longer towards the east, so that one can be looked at from behind.
   const cr = Math.hypot((x + 2.9) / 1.55, z - 2.5);
   y = Math.min(y, 3.2 + Math.max(0, cr - 2) * 2.7);
@@ -82,13 +82,13 @@ const shapes: Shapes = {
   /* 24 x 28 x 24. The bag under the hole in Selvage where the sweepings go: bag.ts. Out through the cut in it, east. */
   heap(m, r) {
     bagged(m, r);
-    r.mark('wake', -4.5, 3.3, 2.6, Math.PI * 0.9);
+    r.mark('wake', -4.5, 3.3, 2.6, -1.67);
     r.mark('ahead', -7.4, 4.1, 2.2);
     r.mark('crook', -5.6, 3.3, 1, 0.4);
-    r.mark('wake-cam', -3.4, 4.4, 4.6, 2.6);
+    r.mark('wake-cam', -1.5, 4.7, 3.4, 2.6);
     r.mark('lookup', -4.2, 27, 1.6);
     r.mark('summit', 0.4, 9.4, -4.7, Math.PI * 0.36);
-    for (const [x, z] of [[-9, -1], [-6.4, -6.4], [0.4, -4.7], [4, -2.7], [10.6, 0.3]]) r.mark('farthing', x, heapAt(x, z), z);
+    for (const [x, z] of [[-9, -1], [-6.7, -6.9], [0.4, -4.7], [4, -2.7], [10.6, 0.3]]) r.mark('farthing', x, heapAt(x, z), z);
     r.mark('nib', 8.6, heapAt(8.6, 4), 4);
     // Where the boot goes: along the trench to the top, and a little way down towards the door.
     for (const [x, , z] of [...wound, [2.4, 0, -3.9]] as P[]) r.mark('boot', x, heapAt(x, z), z, Math.PI / 2);

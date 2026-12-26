@@ -24,7 +24,8 @@ export const moth: SceneBook = {
       const nib = b.game.things.near(hero.pos, 9).find((e) => e.kind === 'nib' && !e.gone);
       if (nib) {
         // The picture stays where it is, and the boot goes across it.
-        const turn = hero.yaw + 1;
+        const way = b.has('ahead') ? b.at('ahead').sub(hero.pos) : feet,
+          turn = Math.atan2(way.x, way.z);
         await s.shot(eye, eye.clone().add(v(Math.sin(turn) * 3, 0.28, Math.cos(turn) * 3)), { over: 0.7, fov: 40 });
         await s.wait(2.9);
       }
@@ -33,19 +34,22 @@ export const moth: SceneBook = {
         // Somebody leans in, from beside the hat, with the ceiling behind them.
         const was = f.pos.clone(),
           yaw = f.yaw;
-        const here = hero.pos.clone().addScaledVector(feet, -0.75).add(v(feet.z * 0.55, 0, -feet.x * 0.55));
+        const here = hero.pos.clone().addScaledVector(feet, -0.42).add(v(0, 0.3, 0));
         // They have somewhere to be, and would be off there.
+        const held = f as { hold?: boolean };
+        held.hold = true;
         const stay = s.every(() => {
           f.pos.copy(here);
-          face(f, hero.pos);
+          face(f, eye);
         });
         const back = () => {
           stay();
+          held.hold = false;
           f.pos.copy(was);
           f.yaw = yaw;
         };
         s.finally(back);
-        await s.shot(here.clone().addScaledVector(feet, -0.62).add(v(-feet.z * 0.3, 0.1, feet.x * 0.3)), here.clone().setY(here.y + f.height * 0.8 + 0.12), { over: 0.6, fov: 62 });
+        await s.shot(hero.pos.clone().addScaledVector(feet, -1.12).add(v(0, 0.4, 0)), here.clone().setY(here.y + f.height * 0.75), { over: 0.6, fov: 56 });
         s.sound('talk-farthing', f.pos);
         await s.wait(1.3);
         (f as { play?(a: string, t: number): void }).play?.('tap', 1.4);
