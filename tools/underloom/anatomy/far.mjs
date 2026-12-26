@@ -16,7 +16,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..'),
   OUT = join(ROOT, 'src/prototypes/underloom/world/vistas/stand.ts'),
   names = process.argv.slice(2),
-  most = { 'selvage.town': 4200, 'drifts.field': 1100, 'selvage.mooring': 2600, 'selvage.undercroft': 1800, 'selvage.berth': 1400, 'thrums.tollroad': 1500, 'thrums.fringe': 1200, 'thrums.westfray': 1500, 'creel.lowracks': 1400, 'creel.highracks': 1200, 'creel.windgap': 1200, 'creel.washing': 1200, 'creel.threadbridge': 1200, 'harness.crownstair': 1500, 'crown.roost': 1200 },
+  most = { 'selvage.town': 4200, 'drifts.field': 1100, 'selvage.mooring': 2600, 'selvage.undercroft': 1800, 'selvage.berth': 1400, 'reed.rowend': 1100, 'thrums.tollroad': 1500, 'thrums.fringe': 1200, 'thrums.westfray': 1500, 'creel.lowracks': 1400, 'creel.highracks': 1200, 'creel.windgap': 1200, 'creel.washing': 1200, 'creel.threadbridge': 1200, 'harness.crownstair': 1500, 'crown.roost': 1200 },
   // Paint of the rooms, and the sheet of the far world nearest to it; '' for what isn't seen from there.
   as = {
     stone: 'rubble', slab: 'setts', rope: 'twist', cloth: 'weave', grass: 'turf', 'sv-town': 'plaster', 'sv-wound': 'tally', 'sv-setts': 'setts', 'sv-cut': 'window', glasslit: 'window', lace: '', crate: 'plank', net: '', numeral: '', threads: '', skein: 'thrum', tuft: 'thrum', frayed: '',
@@ -238,7 +238,7 @@ try {
     const lone = new Set(
       heaps([...out.map((t) => [...t.v.flatMap((i) => spots[i]), t]), ...few.map((t) => [...t.a, ...t.b, ...t.b, t]), ...panels.map((p) => [...[[p.u0, p.v0], [p.u1, p.v0], [p.u1, p.v1]].flatMap(([u, v]) => [0, 1, 2].map((k) => (k === p.ax ? p.at : k === p.u ? u : v))), p])], 1)
         .slice(1)
-        .filter((q) => q.lo[1] > y + 2.5)
+        .filter((q) => q.lo[1] > y + (q.list.length < 60 ? 1 : 2.5))
         .flatMap((q) => [...q.of]),
     );
     out = out.filter((t) => !lone.has(t));
