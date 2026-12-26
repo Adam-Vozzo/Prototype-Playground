@@ -115,8 +115,25 @@ export function oven(k: Kit, r: ShapeKit) {
   m.arch(x, 0, 46.2, 6.2, 4.3, 2.9, 3.2, 2.4, { ...brick, tint: 0x9a6c56, solid: 'stone' }, 8);
   m.at(x, 0, 45, Math.PI, () => {
     k.beam([-1.9, 3.42, 0.06], [1.9, 3.42, 0.06], 0.2, 0.24, { tex: 'iron', tint: tint.iron, solid: false });
-    for (const s of [-1, 1]) m.box(s * 2.3, 0, 0.35, 1.2, 0.8, 0.7, { ...brick, tint: 0x9a6c56 }, 'b', slab);
+    for (const s of [-1, 1]) m.box(s * 2.02, 0, 0.35, 1.76, 0.8, 0.7, { ...brick, tint: 0x9a6c56 }, 'b', slab);
+    // Pots all along it, so that nobody stands up there with their back to the bricks.
+    for (const s of [-1, 1]) for (const [i, r, h] of [[0, 0.27, 0.42], [1, 0.31, 0.62], [2, 0.22, 0.36]])
+      m.lathe(s * (1.52 + i * 0.58), 0.8, 0.36, [[0, r * 0.95], [h, r * 0.85], [h + 0.1, 0.03]], 6, { tex: 'iron', tint: 0x7a7270, solid: 'metal', cell: 2 }, false);
   });
+  // Inside, what was raked out of it lies against both walls, steeper than one can stand on and as high as she is: it keeps to the middle whoever goes
+  // through, and whoever stops there has air behind them.
+  for (const s of [-1, 1]) {
+    const p = (o: number, y: number, z: number): P => [x + s * o, y, z],
+      heap: Coat = { tex: 'stone', tint: 0x5a443c, solid: 'stone', cell: 1 },
+      [a, b, c, d] = [p(0.72, 0, 45), p(0.72, 0, 47.68), p(1.45, 1.9, 47.68), p(1.45, 1.9, 45)];
+    if (s > 0) m.quad(a, b, c, d, heap);
+    else m.quad(b, a, d, c, heap);
+    m.poly(s > 0 ? [p(1.45, 0, 45), a, d] : [a, p(1.45, 0, 45), d], { ...brick, tint: 0x9a6c56 });
+    for (let i = 0; i < 6; i++) {
+      const t = 0.06 + ((i * 5) % 6) * 0.1;
+      m.lathe(x + s * (0.7 + t * 0.73), t * 1.9 - 0.04, 45.25 + i * 0.4, [[0, 0.1], [0.12, 0]], 5, { tex: 'stone', tint: i % 3 ? 0x3a2e2c : 0xff9a4c, glow: i % 3 ? 0 : 0.9, solid: false, cell: 9 }, false);
+    }
+  }
   k.light(x, 1.1, 45.6, 0xff8a3c, 8.5, 2.6);
   k.halo(x, 1.1, 46.6, 0xff8a3c, 4.5, 0.4, 0.16);
   // Its chimney is the tallest she has.
