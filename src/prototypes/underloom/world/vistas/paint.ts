@@ -1,6 +1,6 @@
 /** How the far world is drawn: every sheet in one texture, light from the low sun, and the same air as everything near. A dozen draw calls at most: solid in eight pieces, water, threads, lamps. */
 import * as T from 'three';
-import { air, fogPars } from '../../look/air';
+import { air, fogPars as anyFog } from '../../look/air';
 import { painted, texture } from '../../look/paint';
 import { SUN } from '../../look/sun';
 import { members } from '../frame';
@@ -72,12 +72,19 @@ export const crossings = new Map(
     .map(([id, { at, size }]) => [id, new T.Vector4(at[0], at[2], size[0] / 2, size[2] / 2)]),
 );
 
+/** Out here, what is near may keep the haze that has gone from the far country (`clearFrom`). */
+const fogPars = anyFog
+  .replace('vec3 airy(', 'uniform float uClearFrom;\n  float hazy(float d){ return uClearFrom > 0. ? mix(1., uHaze.w, smoothstep(uClearFrom * .4, uClearFrom, d)) : uHaze.w; }\n  vec3 airy(')
+  .replace('f = mix(f, g * .95, uHaze.w)', 'f = mix(f, g * .95, hazy(d))')
+  .replace('far = mix(far, flat_, uHaze.w)', 'far = mix(far, flat_, hazy(d))');
+
 /** How the gorge fills up with haze: from which height down, how thick, over how many metres. */
 export const DEEP = [-70, 0.3, 120] as const;
 export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
   const uniforms = {
     ...air,
     uHaze: { value: new T.Vector4(0.4, 0.42, 0.45, 1) },
+    uClearFrom: { value: 0 },
     uSheets: { value: map },
     uReal: { value: real },
     uWater: { value: LAKE },

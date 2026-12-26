@@ -22,8 +22,11 @@ const palettes: Record<string, Palette> = {
     shadow: 0x171d26,
     fogNear: 16,
     fogFar: 260,
-    vista: [130, 2300],
-    low: { y: -70, color: 0xdcb878, thickness: 0.42, soften: 150 },
+    vista: [60, 3200],
+    low: { y: 0, color: 0xf4ae44, thickness: 0.55, soften: 190 },
+    clear: 0.9,
+    clearFrom: 300,
+    relief: 0.8,
   },
 };
 export default palettes;

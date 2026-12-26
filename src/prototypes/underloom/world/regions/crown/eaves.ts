@@ -11,7 +11,7 @@
  *   the gable     its empty windows carry a stair to y 30; there the tear goes through it, and one jumps, with the wind behind one
  */
 import { drape } from '../../kits/line';
-import { b, beam, bears, c, chance, dark, deck, deco, dist, duck, iron, k, knee, lead, mixP, porch, rod, shade, slab, slates, timber, tube, wall, type Coat, type Kit, type Mason, type P } from './roof';
+import { b, beam, bears, c, chance, dark, deck, deco, dist, duck, iron, k, knee, lead, mix, mixP, porch, rod, shade, slab, slates, timber, tube, wall, type Coat, type Kit, type Mason, type P } from './roof';
 
 const W = Math.PI / 2,
   /** One sheet of slates or boards, metres. */
@@ -307,13 +307,44 @@ function page(m: Mason) {
   for (const z of [-17.6, -12.4, -7.2]) beam(m, [0.2, LEADS - 0.66, z], [X1, LEADS - 0.66, z], 0.34, 0.4, deco(black));
   for (const z of [-19, -14.8]) beam(m, [-17.8, LEADS - 0.6, z], [-7.4, LEADS - 0.6, z], 0.34, 0.4, deco(black));
   const back: Coat = { ...stone, tint: 0x7e848c, cell: 5, foot: 0.7 };
-  m.box(6.4, 0.8, -21.5, 15, LEDGE - 1.3, 0.6, back, 'tb');
-  m.box(15.75, 0.8, -21.5, 3.9, LEDGE - 1.3, 0.6, back, 'tb');
-  m.box(-12.4, 0.8, -21.5, 11, LEDGE - 1.3, 0.6, back, 'tb');
+  workrooms(m, -17.9, -6.9, [1, 0, 1], back);
+  workrooms(m, -1.1, 13.9, [2, 1, 1, 0], back);
+  m.box(15.75, 0.8, -21.5, 3.7, LEDGE - 1.3, 0.6, back, 'tb');
   for (const [x0, x1] of [[-17.9, -5.2], [-3, 17.6]]) beam(m, [x0, 0.42, -21.35], [x1, 0.42, -21.35], 1, 0.8, { ...black, tint: 0x6e6660 });
   // Its west end, or one would look right through under the slates.
   m.quad([X1 + 0.3, 0, -1.9], [X1 + 0.3, 0, -21.6], [X1 + 0.3, LEDGE, -21.6], [X1 + 0.3, LEDGE, -16], { ...stone, cell: 5 });
   m.tri([X1 + 0.3, 0, -1.9], [X1 + 0.3, LEDGE, -16], [X1 + 0.3, roofY(-1.9), -1.9], { ...stone, cell: 5 });
+}
+
+/** The wall behind the lofts, from x0 to x1: tall windows between piers. In each there is still a light (1), or there isn't (0), or there is no glass and one sees out (2). */
+function workrooms(m: Mason, x0: number, x1: number, lit: number[], coat: Coat) {
+  const w = (x1 - x0) / lit.length,
+    Z = -21.5,
+    y = LEADS - 0.5,
+    top = LEDGE - 0.5,
+    [gap, sill, head] = [w * 0.56, y + 1.5, 8.8];
+  m.box((x0 + x1) / 2, 0.8, Z, x1 - x0, y - 0.8, 0.6, coat, 'tb');
+  lit.forEach((k, i) => {
+    const x = x0 + w * (i + 0.5),
+      [l, r] = [x - gap / 2, x + gap / 2];
+    m.arch(x, y, Z, w, top - y, gap, head, 0.6, coat, 6);
+    m.box(x, y, Z, gap + 0.5, sill - y, 0.86, { ...coat, tint: 0x9aa0a6, cell: 99 }, 'b');
+    if (k < 2) {
+      const [low, high] = k ? [0xffb45c, 0xc86a34] : [0x46566a, 0x2c3644];
+      m.quad([l - 0.1, sill, Z - 0.16], [r + 0.1, sill, Z - 0.16], [r + 0.1, y + head + 0.1, Z - 0.16], [l - 0.1, y + head + 0.1, Z - 0.16], deco({ glow: k ? 0.8 : 0.3 }), undefined, { tint: [low, low, high, high] });
+    }
+    // Its iron, and one bar of that hanging.
+    for (const t of [0.33, 0.67]) m.bar([mix(l, r, t), sill, Z - 0.02], [mix(l, r, t) + (k > 1 ? 0.3 : 0), y + head - (k > 1 ? 3 : 0.5), Z - 0.02], 0.06, deco(black), 4);
+    for (const h of [1.9, 3.8, 5.7]) if (k < 2 || h < 3) m.box(x, sill + h, Z - 0.02, gap, 0.1, 0.1, deco(black));
+    if (k === 1) m.lamp(x, sill + 2, Z + 1.6, 0xffb060, 8, 1);
+  });
+  // Piers, stepped, and a course along the top of them.
+  for (let i = 0; i <= lit.length; i++) {
+    const x = Math.min(x1 - 0.45, Math.max(x0 + 0.45, x0 + w * i));
+    m.box(x, 0.8, Z + 0.5, 0.9, y - 0.8, 0.6, { ...coat, cell: 99 }, 'b');
+    m.box(x, y, Z + 0.4, 0.7, 6.4, 0.4, { ...coat, cell: 99 }, 'b');
+  }
+  m.box((x0 + x1) / 2, top - 1.5, Z + 0.4, x1 - x0, 0.34, 0.3, { ...coat, tint: 0x9aa0a6 });
 }
 
 /** The ledge under the mill's gable, the gable's empty windows, the stair they carry, and the jump at the top of it. */
