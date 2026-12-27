@@ -354,6 +354,26 @@ const palettes: Record<string, Palette> = {
     grade: 0.5,
     faded: 0.05,
   },
+  /** First Fold after #tinea: they have eaten themselves out through the south half, and it is day down there, rose and gold. */
+  mothFoldWings: {
+    ...air,
+    vista: [10, 220],
+    fog: 0x9c90d0,
+    haze: 0xe4b8b4,
+    fogNear: 12,
+    fogFar: 170,
+    skyTop: 0xc8c0e4,
+    skyLow: 0xffe8c4,
+    cloud: 0xf8e0d4,
+    far: 0xa898cc,
+    sun: 0xffdc98,
+    sunPower: 2.9,
+    ambient: 0xc8c0f0,
+    ground: 0xb8a0c0,
+    shadow: 0x2a2450,
+    grade: 0.6,
+    faded: 0,
+  },
   /** After #tinea: every case has split, and there are white wings in it and light behind them. */
   mothWings: {
     ...air,

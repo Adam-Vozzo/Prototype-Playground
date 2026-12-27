@@ -2,9 +2,9 @@
 import type { Shape } from '../../types';
 import { bookWork } from './work';
 import { skin, smooth } from './skin';
-import { blend, shapes, steam, type Tone } from './steam';
-import { loftDress } from './dress';
-import { along, beam, boards, c, chance, d, deco, dry, flight, mix, portal, shade, shelf, shell, slab, steamMain, tap, WALL, type Coat, type Kit, type Mason, type P } from './cellar';
+import { blend, steam, type Tone } from './steam';
+import { loftDress, soak } from './dress';
+import { along, beam, boards, brick as rawBrick, c, chance, d, deck, deco, dry, flight, guard, mix, portal, shade, shelf, shell, slab, spar, steamMain, tap, WALL, type Coat, type Kit, type Mason, type P } from './cellar';
 
 /** A wall with tall arches in it from `y` up, open to the west; bars in them, which stop people and let the sun by. `at` in the wall's own x. */
 export function arches(m: Mason, r: Kit, side: 'w' | 'e' | 'n' | 's', from: number, y: number, to: number, holes: { at: number; w: number; h: number }[], coat: Coat, stones?: number) {
@@ -31,15 +31,21 @@ export function arches(m: Mason, r: Kit, side: 'w' | 'e' | 'n' | 's', from: numb
 }
 
 /* ---------- The Drying Loft ---------- */
+const LOFT: Coat = { ...boards, tint: 0xf6e2c0, cell: 4, glow: 0.3 };
 /** Linen with the day behind it: cream on a crest, the blue of milk in a fold, and wet along its hem. */
 const LINEN: [number, number] = [0xb09a78, 0xffeec8];
-/** A sail: hung from a pole at `y`, with the wind from the broken side in it. x, z: the middle of its pole. */
-function sail(m: Mason, x: number, y: number, z: number, w: number, long: number, belly: number) {
-  const [nu, nv] = [8, 7],
+/** A sail: hung from a pole at `y`, with the wind from the broken side in it. x, z: the middle of its pole. `tied`: drawn to that end of its pole, -1 or 1, with a cord round it, like a curtain. */
+function sail(m: Mason, x: number, y: number, z: number, w: number, long: number, belly: number, tied = 0) {
+  const [nu, nv] = tied ? [14, 9] : [8, 7],
     rows = Array.from({ length: nv + 1 }, (_, j) =>
       Array.from({ length: nu + 1 }, (_, i): P => {
         const [u, v] = [i / nu - 0.5, 1 - j / nv],
           full = Math.sin(Math.min(1, v * 1.12) * 2.6) * belly;
+        if (tied) {
+          const drawn = smooth(0, 0.45, v),
+            wide = w * mix(1, 0.3 - 0.17 * Math.exp(-(((v - 0.6) / 0.12) ** 2)), drawn);
+          return [x + tied * w * 0.4 * drawn + u * wide, y - v * long + 0.3 * Math.cos(u * 5 + x) * v, z - full * 0.2 + Math.sin(u * 22 + x) * (0.12 + 0.34 * drawn) * (wide / w + 0.35)];
+        }
         return [x + u * w * (1 - 0.1 * v) + full * 0.35, y - v * long + 0.35 * Math.cos(u * 5 + x) * v, z - full * (1 - 2.4 * u * u) + Math.sin(u * 19 + x) * 0.24 * (0.3 + v)];
       }),
     );
@@ -57,22 +63,31 @@ const green = (m: Mason) => {
     l = Math.hypot(dx, dz),
     [ux, uz] = [dx / l, dz / l],
     // It lies on the boards at either end before it dips.
-    at = (t: number, k: number): P => {
-      const s = -1.5 + t * (l + 4),
-        q = Math.max(0, Math.min(1, s / l)),
-        e = Math.abs(k) > 2 ? 1.1 + 0.22 * Math.sin(s * 0.55 + k) : 0,
-        a = Math.sign(k) * Math.min(1.72, Math.abs(k) * 0.86) * (1 + (e ? 0.06 : 0));
+    at = (s: number, k: number): P => {
+      const q = Math.max(0, Math.min(1, s / l)),
+        e = Math.abs(k) > 2 ? (1.1 + 0.22 * Math.sin(s * 0.55 + k)) * smooth(0, 0.07, q) : 0,
+        a = Math.sign(k) * Math.min(1.72, Math.abs(k) * 0.86) * (1 + (e ? 0.06 : 0)) * (s < 0 ? 0.8 : 1);
       return [FROM[0] + ux * s - uz * a, mix(FROM[1], TO[1], q) + 0.035 - 2.7 * Math.sin(q * Math.PI) - 0.1 * (1 - (a / 1.7) ** 2) * Math.sin(q * Math.PI) - (q > 0 && q < 1 ? e : e * 0.02), FROM[2] + uz * s + ux * a];
     };
-  skin(m, Array.from({ length: n + 1 }, (_, j) => [-2.5, -2, -1, 0, 1, 2, 2.5].map((k) => at(j / n, k))), { tex: 'plain', solid: 'cloth', cell: 99, double: true }, ([x, , z], nor) => {
+  skin(m, Array.from({ length: n + 1 }, (_, j) => [-2.5, -2, -1, 0, 1, 2, 2.5].map((k) => at(j ? ((j - 1) / (n - 1)) * (l + 2.5) : -1.15 + 0.15 * Math.sin(k * 4), k))), { tex: 'plain', solid: 'cloth', cell: 99, double: true }, ([x, , z], nor) => {
     const t = ((x - FROM[0]) * ux + (z - FROM[2]) * uz) / l,
       side = Math.abs((x - FROM[0]) * -uz + (z - FROM[2]) * ux) / 1.8;
     // Yellow vat first, blue vat after; it shows at which end somebody held it.
-    return [blend(blend(0x6fae3c, 0x0f8a62, smooth(0.05, 0.55, t)), 0x0c5e74, 0.6 * smooth(0.6, 1.05, t) + 0.3 * smooth(0.75, 1, side) + 0.25 * (1 - Math.abs(nor[1])) + 0.1 * Math.sin(t * 42)), 0.8];
+    return [blend(blend(0x6fae3c, 0x0f8a62, smooth(0.05, 0.55, t)), 0x087068, 0.6 * smooth(0.6, 1.05, t) + 0.3 * smooth(0.75, 1, side) + 0.25 * (1 - Math.abs(nor[1])) + 0.1 * Math.sin(t * 42)), 0.8];
+  });
+  // How it is made fast: over a round timber between two posts, which stand on the floor and carry the landing too, and nailed down behind under a batten.
+  m.at(FROM[0], FROM[1], FROM[2], Math.atan2(-dx, -dz), () => {
+    m.bar([-2.1, -0.18, 0.02], [2.1, -0.18, 0.02], 0.18, { ...boards, tint: 0xc8b08a, cell: 99, glow: 0.3 }, 10);
+    for (const x of [-2.1, 2.1]) {
+      m.box(x, -FROM[1], 0.02, 0.42, FROM[1] + 1.15, 0.42, { tex: 'plank', solid: 'wood', tint: 0xf0dcb4, cell: 4, glow: 0.5 }, 'b');
+      m.box(x, 1.15, 0.02, 0.52, 0.1, 0.52, { tex: 'plank', solid: 'wood', tint: 0xfff0cc, cell: 4, glow: 0.5 });
+    }
+    m.box(-0.1, 0.03, 0.7, 3, 0.05, 0.16, deco({ ...boards, tint: 0xe0c8a0, glow: 0.3 }));
+    for (let x = -1.5; x < 1.4; x += 0.45) m.box(x, 0.08, 0.7, 0.06, 0.02, 0.06, deco({ tex: 'iron', tint: 0x3a3430 }));
   });
   // Three ropes up to the poles, or nobody would believe it.
   for (const t of [0.26, 0.5, 0.74]) for (const k of [-2, 2]) {
-    const p = at(t, k);
+    const p = at(-1.5 + t * (l + 4), k);
     m.bar(p, [p[0] + uz * k * 0.7, 30.5, p[2] - ux * k * 0.7], 0.035, deco({ tex: 'twist', tint: 0xb8a888 }), 4);
   }
 };
@@ -97,33 +112,53 @@ const tail = (m: Mason) => {
     return [blend(blend(blend(0x005a68, 0x008c50, smooth(0, 0.4, v)), 0x62ac18, smooth(0.45, 1, v)), 0x063c40, 0.45 * Math.abs(n[2]) + 0.12 * Math.sin(a * 6)), 0.85];
   });
   // It has been dripping since before anybody can remember.
-  m.poly(Array.from({ length: 14 }, (_, i): P => { const a = (i / 14) * 6.2832, R = 1.7 + 0.35 * Math.sin(i * 2.3); return [x + 0.4 + Math.sin(a) * R, 0.016, z + 0.5 + Math.cos(a) * R * 1.25]; }), { tex: 'plain', tint: 0x4c8a54, glow: 0.5, solid: false, cell: 99 });
+  soak(m, LOFT, [[x + 0.4, z + 0.5, 0x6fd07c, 2.3]]);
 };
 /** What the air is like in there: milk, and over by the broken wall the sun in it. */
 const milk: Tone = (x, y, z) => blend(blend(0x9c9484, 0xd0c8b0, smooth(0, 22, y)), 0xfaecca, 0.75 * smooth(16, -18, x) + 0.25 * smooth(8, 34, y) + 0.05 * Math.sin(z * 0.5));
 
+/** Where the boards stop on the two walls beside the mill's, and how much of the steam lies on them: more the higher, more the further from it, little round the door. */
+const END = 0.4,
+  away: Tone = (x, y, z) => Math.min(1, Math.max(0.12 + 0.62 * smooth(5, 30, y), 0.95 * (z < -20 ? 0.78 * smooth(17, -17, x) : smooth(15, END, x))) - 0.34 * smooth(11, 3, Math.hypot(y - 25, z - 10)));
+
+/** How high the corner of the upper way is. */
+const TIP = 18,
+  /** And the landing where the stair down from it turns. */
+  TURN = 13.4;
 const dryingloft: Shape = (m, r) => {
   r.outlook();
   r.daylight();
   const wall: Coat = { tex: 'roving', solid: 'stone', tint: 0xf0d2a4, foot: 0.3, cell: 6, glow: 0.35 },
     wood: Coat = { ...d.bears.wood, tint: 0xb49c84, cell: 4, glow: 0.12 };
-  r.floor({ ...boards, tint: 0xf6e2c0, cell: 4, glow: 0.3 });
+  r.floor(LOFT);
+  /* Three walls stand, and one of them is near enough to be one: the mill's own, boards on posts, with the door high up in it. It turns the one corner by a bay and
+   * then goes into the steam, and goes along behind the bench to where one comes in at the foot of the vent, paler and paler. What is over there has no shape at all, or it would only be a grey pane that one takes for a house. */
   for (const s of ['n', 's', 'e'] as const) {
     r.wall(s, { ...wall, tex: 'plaster', cell: 14 });
-    steam(m, r, s, milk, { y0: 0.02, y1: 35, w: 6.4, h: 4.4, glow: 0.85 });
-    // The sails again, but only their shadows.
-    const at: [number, number, number][] = s === 'e' ? [[-21, 5, 12], [-12.4, 6, 7], [-3.2, 5, 14], [6, 7, 5], [16, 5, 9]] : [[-10, 5.4, 9], [0.4, 6.4, 5], [10.4, 5, 12]];
-    for (const [k, tone] of [[0, 0.16], [1, 0.3]] as const)
-      for (const [u, w, lo] of at) {
-        const [x, e] = [u + k * 1.6, w * (1 - k * 0.24)];
-        shapes(m, r, s, 0.85, 0.03 + k * 0.03 + 0.001 * Math.abs(u)).band([0, 1, 2, 3, 4].map((i): [number, number, number] => [x + (i / 4 - 0.5) * e, lo + k * 1.4 + 0.5 * Math.sin(i * 1.5 + u), 35]), (_a, y) => blend(milk(s === 'e' ? 17 : 0, y, 0), 0x8c7a62, tone), 9);
-      }
+    if (s === 's') steam(m, r, s, milk, { y0: 0.02, y1: 35, w: 6.4, h: 4.4, glow: 0.85, smooth: true, x0: -END });
+    steam(m, r, s, (x, y, z) => blend(0xe2caa2, milk(x, y, z), away(x, y, z)), { y0: 0.02, y1: 35, w: 3.2, h: 3.2, glow: (x, y, z) => 0.42 + 0.43 * away(x, y, z), on: { tex: 'plank' }, smooth: true, x1: s === 's' ? -END : undefined });
   }
-  // Posts of the mill overhead, all the way down, so that it is not only a wall.
-  for (const z of [-15.6, -9.8, 0]) m.box(17.1, 0, z, 0.6, 35, 0.8, wood, 'be');
-  // The west wall came down one night and took its windows with it. The piers are still there, and two ends, and what you can lean on.
+  // Its posts, from the floor to the roof, and three rails from one to the next.
+  const old = (x: number, y: number, z: number): Coat => ({ ...wood, tint: blend(0xb49c80, milk(x, y, z), 0.8 * away(x, y, z)), glow: 0.2 + 0.5 * away(x, y, z) });
+  const up = (x: number, z: number, w: number, e: number, skip: string) => {
+    for (let y = 0; y < 35; y += 7) m.box(x, y, z, w, 7, e, old(x, y + 3.5, z), 'bt' + skip);
+  };
+  const EAST = [-25.1, -15.6, -9.8, 0, 8.3, 11.96, 18.4, 25.1];
+  for (const z of EAST) if (z !== 8.3 && z !== 11.96) up(17.1, z, 0.6, 0.8, 'e');
+  const SIDES = [[-1, 16.8, 8.7, END, -8.4, -17.4], [1, 16.8, 8.7, END]];
+  for (const [s, , ...at] of SIDES) for (const x of at) if (x > -17) up(x, s * 25.1, 0.8, 0.6, s < 0 ? 'n' : 's');
+  for (const y of [8.7, 17.6, 30]) {
+    for (let i = 1; i < EAST.length; i++) m.box(17.2, y, (EAST[i - 1] + EAST[i]) / 2, 0.4, 0.5, EAST[i] - EAST[i - 1], old(17, y, (EAST[i - 1] + EAST[i]) / 2), 'ens');
+    for (const [s, ...at] of SIDES) for (let k = 1; k < at.length; k++) {
+      const [a, e] = [at[k - 1], at[k]];
+      m.box((a + e) / 2, y, s * 25.2, a - e, 0.5, 0.4, old((a + e) / 2, y, s * 25), s < 0 ? 'new' : 'sew');
+    }
+  }
+  // The west wall came down one night and took its windows with it. The piers are still there, and two ends, and what you can lean on; and where the book room stands
+  // against it from outside, all of it as high as that is, with its eaves on it.
   const T = r.h,
-    tops: [number, number, number][] = [[-26, -17.4, T], [-17.4, -14.4, 10.1], [-14.4, -11, 6.1], [-11, -4, 2.1], [-4, 1.4, 1.2], [1.4, 5, 2.6], [5, 8.6, 5.2], [8.6, 19, 8.4], [19, 21.6, 15], [21.6, 26, T]],
+    bricks: Coat = { ...rawBrick, tint: 0xe2c8a6, glow: 0.38, foot: 0, cell: 4 },
+    tops: [number, number, number][] = [[-26, -17.4, T], [0, 24, 14], [24, 26, T]],
     door = [r.doors['dy-15'], r.doors['dy-2']];
   for (const [a, e, h] of tops) {
     const holes = door.filter((q) => q.at[2] > a && q.at[2] < e);
@@ -136,9 +171,53 @@ const dryingloft: Shape = (m, r) => {
     }
     m.box(-17.7, 0, (z + e) / 2, 0.6, h, e - z, wall, 'b', slab);
   }
-  // What is left of it goes up like a stair for somebody with one more jump in them than you have.
-  m.box(-16.71, 0, -15.93, 1.4, 10.07, 2.9, wall, 'b', slab);
-  m.box(-16.71, 0, -12.75, 1.4, 6.07, 3.36, wall, 'b', slab);
+  m.box(-17.5, 13.7, 12.1, 1.3, 0.34, 25, wood, 'w');
+  for (let z = 0.6; z < 24.4; z += 2.36) m.box(-17, 13.45, z, 0.9, 0.26, 0.3, wood, 'wt');
+  /* The rest gave way where it was weakest: brick two hands thick under its plaster, down in courses and not along a line, and the plaster has come off further than that.
+   * In front of the high end stands what held it up, in two heights: a stair for somebody with one more jump in them than you have. */
+  type Line = [z: number, y: number][];
+  const fell: Line = [[-17.4, 15.4], [-16.4, 12.9], [-15.2, 11.6], [-14.3, 10.4], [-13.4, 7.9], [-12, 6.9], [-11.1, 5], [-10, 3], [-8.4, 2], [-4.6, 2.3], [-3.2, 1.4], [-2, 1.6], [-1, 3.6], [-0.3, 7.4], [0, 9.6]],
+    stay: Line = [[-17.4, 10.1], [-14.8, 10.1], [-14.3, 8.9], [-13.7, 6.2], [-11.7, 6.1], [-11.2, 4.6], [-10.6, 2.4], [-10, 0.9]],
+    course = 0.42,
+    odd = chance(m, 3, 1, 4, 1),
+    edge = (of: Line, z: number) => {
+      const i = Math.max(1, of.findIndex((q) => q[0] >= z));
+      return mix(of[i - 1][1], of[i][1], (z - of[i - 1][0]) / (of[i][0] - of[i - 1][0]));
+    },
+    laidUp = (of: Line, x: number, thick: number, least: number, rough: number) => {
+      const end = of[of.length - 1][0];
+      for (let z = of[0][0]; z < end - 0.01; ) {
+        const left = end - z,
+          long = left < 0.9 ? left : 0.4 + odd() * 0.5,
+          y = Math.max(least, Math.round((edge(of, z + long / 2) + (odd() - 0.5) * rough) / course) * course);
+        m.box(x, 0, z + long / 2, thick, y, long, { ...bricks, tint: shade(bricks.tint!, 0.93 + odd() * 0.14) }, 'b');
+        z += long;
+      }
+    };
+  laidUp(fell, -17.64, 0.7, 1.26, 0.9);
+  laidUp(stay, -16.75, 1.1, 0.42, 0.5);
+  for (let z = -10.4, y = 2; z < -0.01; ) {
+    const e = Math.min(0, z + 0.25 + odd() * 0.45),
+      h = Math.min(edge(fell, e) - 0.75, Math.max(0.35, edge(fell, e) - 1.1 - odd() * 1.1)),
+      q: Coat = { ...wall, solid: false, foot: 0 };
+    m.quad([-17.2, 0, e], [-17.2, 0, z], [-17.2, y, z], [-17.2, h, e], q);
+    m.quad([-17.2, h, e], [-17.2, y, z], [-17.29, y, z], [-17.29, h, e], { ...q, tint: 0xfff0d0 });
+    [z, y] = [e, h];
+  }
+  // And up the two ends of what still stands: every few courses a brick or three that held on.
+  for (const [z0, s, from, to] of [[-17.4, 1, 16.4, 34.4], [24, -1, 14.4, 34.4]] as const)
+    for (let y = from; y < to; ) {
+      const h = course * (1 + Math.floor(odd() * 3)),
+        out = (0.1 + odd() * 0.5) * mix(2.3, 0.7, (y - from) / (to - from)) + (odd() < 0.15 ? 0.5 : 0);
+      m.box(-17.64, y, z0 + (s * out) / 2, 0.7, Math.min(h, to - y), out, bricks, s > 0 ? 'n' : 's');
+      y += h;
+    }
+  // Two of its window heads are timber. One hangs on by its end.
+  spar(m, [-17.6, 13.1, -17], [-17.5, 12.5, -13.6], 0.34, 0.42, { ...wood, solid: false }, '');
+  spar(m, [-17.6, 22.6, -17.2], [-17.6, 22.6, -15], 0.34, 0.42, { ...wood, solid: false }, '');
+  // The steam comes in over what is left, and lies thickest there.
+  r.mist(-17.4, 0, -8.6, 6, 3.4, 16, 0xfaf0da, 0.075);
+  r.mist(-18.5, 0, -8.6, 5, 9, 18, 0xfaf0da, 0.04);
   for (const z of [-6, 10]) m.box(-16.6, 0, z, 1.6, 34.4, 2.4, { ...wall }, 'b');
   for (const [z, y] of [[-15, 0.4], [-9, 0.3], [2, 0.3]] as const) c.rubble(m, -14.6, 0, z, 2.2 + y, { ...wall, cell: 99 }, { n: 7, big: 0.9 });
   // Its roof is the mill's floor, and the drums stand on it.
@@ -146,22 +225,81 @@ const dryingloft: Shape = (m, r) => {
   for (const z of [-22, -14, -6, 2, 10, 18]) beam(m, [-17.4, 34.3, z], [17.4, 34.3, z], 0.6, 1.4, { ...wood, tint: 0xa8988a }, 'ns');
   for (const z of [-17, 1, 19]) d.poles(m, 0, 30.5, z, 26, 8, { every: 4, up: 4.55 });
   // What hangs there. All of it was going to be a colour by Friday.
-  for (const [x, z, w, long, belly] of [
-    [5.4, -21, 6, 25.6, 1.6], [11, -13, 6, 25, 1.4], [2, -13, 5.4, 25.2, 2], [8.4, -3, 7, 26, 1.8], [-0.2, -3, 5.4, 18.6, 1.5], [12.6, 1, 5, 17, 1.2],
-    [3.6, 5, 7, 24, 2], [-13, -3, 5, 24, 1.4], [-11.4, 5, 6, 23.6, 1.8], [-11, 15, 6.4, 19, 1.5], [6.4, 15, 6, 15.4, 1.5],
-  ] as const) sail(m, x, 30.4, z, w, long, belly);
+  for (const [x, z, w, long, belly, tied] of [
+    [5.4, -21, 6, 25.6, 1.6], [11, -13, 6, 25, 1.4], [2, -13, 5.4, 25.2, 2], [8.4, -3, 7, 26, 1.8, 1], [-14.4, -10, 4.4, 20, 1.2], [12.6, 1, 5, 17, 1.2],
+    [14, -7, 5, 24, 2], [-13, -3, 5, 24, 1.4], [-11.4, 5, 6, 23.6, 1.8], [-11, 15, 6.4, 19, 1.5], [-6.2, 22, 5.4, 15.4, 1.5],
+  ] as const) sail(m, x, 30.4, z, w, long, belly, tied);
   green(m);
   tail(m);
-  // From the warm door down: timber on brackets, and back again.
-  const way = { coat: { ...boards, tint: 0xa8947e }, top: { ...boards, tint: 0xfff0cc, glow: 0.4 }, thick: 0.34 };
-  shelf(m, [15.7, 24, 5], [15.7, 24, 13], 3.4, { ...way, hold: 'l', rail: 'r' });
-  flight(m, [15.7, 17, 22.2], [15.7, 24, 13], 3.2, { ...way, rail: 'l' });
-  shelf(m, [17.4, 17, 23.8], [12.6, 17, 23.8], 3.2, { ...way, hold: 'l' });
-  flight(m, [1.4, 10, 23.8], [12.6, 17, 23.8], 3.1, { ...way, rail: 'l' });
-  shelf(m, [1.4, 10, 23.8], [-2, 10, 23.8], 3.1, { ...way, hold: 'l' });
-  shelf(m, [-0.3, 10, 22.3], [-0.3, 10, 19], 3.4, { ...way });
-  for (const x of [-1.6, 1]) m.box(x, 0, 19.4, 0.4, 9.66, 0.4, wood, 'bt');
-  flight(m, [12.6, 3, 20.5], [1.4, 10, 20.5], 3, { ...way, rail: 'r' });
+  // From the warm door down, all of it timber.
+  const way = { coat: { ...boards, tint: 0xa8947e }, top: { ...boards, tint: 0xfff0cc, glow: 0.4 }, thick: 0.42 };
+  const ash: Coat = { tex: 'plank', solid: 'wood', tint: 0xfff0cc, cell: 4, glow: 0.5 },
+    timber: Coat = { ...wood, tint: 0xb8a284, glow: 0.3 },
+    band = deco({ tex: 'iron', tint: 0x6a6058 });
+  /* Out of the mill and down between two sails to a corner in the air. It points along the green one, to where that goes up into the white, and from it the stair
+   * folds back to where the green one starts. Six metres under the door: from any higher its own boards hide the cloth. */
+  const [T0, N, S, D, X]: [number, number][] = [[0.6, 5.4], [5.61, 10.13], [6.19, 13.07], [3.44, 14.27], [1.3, 11.4]];
+  /** Steps between two boards on edge, and those stand on what is below and lean on what is above. */
+  const steps = (a: P, e: P, w: number) => {
+    flight(m, a, e, w, way);
+    const [x, y, z] = [e[0] - a[0], e[1] - a[1], e[2] - a[2]],
+      l = Math.hypot(x, z),
+      [o, q] = [0.16 / l, 1 - 0.42 / l];
+    for (const k of [-w / 2, w / 2]) {
+      const [u, v] = [(-z / l) * k, (x / l) * k];
+      spar(m, [a[0] + x * o + u, a[1] + y * o + 0.02, a[2] + z * o + v], [a[0] + x * q + u, a[1] + y * q + 0.02, a[2] + z * q + v], 0.13, 0.66, deco(timber), '');
+    }
+  };
+  deck(m, 24, [[[13.61, 8.53], [13.57, 8.2], [17.4, 8.06], [17.4, 12.4], [14.4, 12.4], [14.19, 11.47]]], way);
+  steps([5.9, TIP, 11.6], [13.9, 24, 10], 3);
+  deck(m, TIP, [[T0, N, S, X], [X, S, D]], way);
+  steps([8.4, TURN, 21.9], [4.815, TIP, 13.67], 3);
+  deck(m, TURN, [[[7.02, 22.5], [9.78, 21.3], [10.2, 21.3], [10.2, 25.4], [7.02, 25.4]]], way);
+  steps([1.4, 10, 23.8], [7.02, TURN, 23.8], 3.1);
+  shelf(m, [1.4, 10, 23.8], [-2, 10, 23.8], 3.1, way);
+  deck(m, 10, [[[-2, 19.54], [1.4, 18.47], [1.4, 22.25], [-2, 22.25]]], way);
+  steps([12.6, 3, 20.5], [1.4, 10, 20.5], 3);
+  const [MX, MZ] = [6.55, 13.4];
+  for (const line of [
+    [[16.9, 24, 8.1], [13.6, 24, 8.26], [5.63, TIP, 10.15]],
+    [[1.3, TIP, 11.4], [3.44, TIP, 14.27], [7.02, TURN, 22.5], [1.4, 10, 22.25]],
+    [[16.9, 24, 12.27], [14.41, 24, 12.38], [14.19, 24, 11.47], [MX, TIP + 0.2, MZ - 0.36]],
+    [[MX + 0.1, TIP - 0.2, MZ + 0.2], [9.95, TURN, 21.34], [10.16, TURN, 25]],
+    [[15.66, 3, 19.02], [12.6, 3, 19.02], [1.8, 9.75, 19.02]],
+  ] as P[][]) guard(m, line, ash, { thick: 1.4, newel: 0.2 });
+  // At the corner itself there is one line, and that is thin.
+  guard(m, [[5.63, TIP, 10.15], [0.6, TIP, 5.4], [1.3, TIP, 11.4]], ash, { open: true, newel: 0.12 });
+  /* What carries it is one mast, that stands on the floor on its own stone. The stair folds round it. It has three arms with a knee under each: out to the corner, across
+   * under the foot of the upper stair, and back under the head of the lower. It ends as the corner post of the rail: further up it would hold nothing, and stand in the
+   * picture of whoever looks out from here. */
+  m.box(MX, 0, MZ, 2, 0.3, 2, { ...wall, foot: 0 }, 'b', slab);
+  m.box(MX, 0.3, MZ, 1.5, 0.45, 1.5, { ...wall, foot: 0 }, 'b', slab);
+  m.box(MX, 0.75, MZ, 0.86, TIP + 0.3, 0.86, timber, 'b');
+  m.box(MX, TIP + 1.05, MZ, 1, 0.14, 1, ash);
+  const arm = (x: number, z: number, from: number, reach: number, down = 0) => {
+    // Each a hair lower than the last, or where they cross in the mast's head their tops are one plane.
+    const y = TIP - 0.72 - down;
+    spar(m, [MX, y, MZ], [x, y, z], 0.5, 0.6, timber, '');
+    spar(m, [MX, from, MZ], [mix(MX, x, reach), y - 0.1, mix(MZ, z, reach)], 0.46, 0.5, timber, '');
+  };
+  arm(0.95, 5.95, 11.4, 0.62);
+  arm(5.55, 9.75, 13.9, 0.85, 0.015);
+  arm(3.15, 14.55, 13.9, 0.85, 0.03);
+  for (const [y, w] of [[0.9, 0.94], [11.1, 0.94], [13.4, 0.94], [TIP - 0.3, 0.94]]) m.box(MX, y, MZ, w, 0.16, w, band);
+  // The two landings by the walls are bolted to posts of the mill, two and two, and those go all the way down as well.
+  const held = (x: number, z: number, yaw: number, y: number, out: number) => m.at(x, 0, z, yaw, () => {
+    m.box(0, 0, 0.3, 0.8, 0.5, 0.8, { ...wall, foot: 0 }, 'b', slab);
+    // Without its back: that is on the wall, in one plane with the end of the landing.
+    m.box(0, 0.5, 0.27, 0.56, 34.5, 0.54, timber, 'btn');
+    m.box(0, y - 0.86, out / 2 + 0.2, 0.42, 0.44, out - 0.3, timber, '');
+    spar(m, [0, y - 0.55 - out, 0.4], [0, y - 0.8, out - 0.5], 0.38, 0.42, timber, '');
+    m.box(0, y - 0.72 - out, 0.27, 0.64, 0.16, 0.62, band);
+  });
+  for (const z of [8.3, 11.96]) held(17.4, z, -Math.PI / 2, 24, 3);
+  for (const x of [7.4, 9.9]) held(x, 25.4, Math.PI, TURN, 3.4);
+  // The one the green starts from has four legs, and two of them are the posts it is made fast between.
+  for (const x of [-1.6, 1]) m.box(x, 0, 25.1, 0.42, 9.58, 0.42, timber, 'bt');
+  for (const x of [-1.6, 1]) spar(m, [x, 9.36, 25.3], [x, 9.36, 19.6], 0.34, 0.4, timber, '');
   shelf(m, [12.6, 3, 20.5], [15.8, 3, 20.5], 3, { ...way, foot: 0 });
   flight(m, [14.2, 0, 14.4], [14.2, 3, 19], 3, { foot: 0 });
   // The mordant bath, smoking, and behind it the porch of the book room.
@@ -204,8 +342,9 @@ const dryingloft: Shape = (m, r) => {
   for (const z of [z0, z1]) for (const [a, b] of [[4.6, 9], [9.2, 13.5]] as const) (beam(m, [x0, a, z], [x1, b, z], 0.14, 0.2, deco(wood)), beam(m, [x1, a, z + 0.02], [x0, b, z + 0.02], 0.14, 0.2, deco(wood)));
   r.mark('lint', -13.6, 14.05, -20);
   // Under three wet ones, three pools; and over one of them something that spits, and over another a wire.
+  soak(m, LOFT, [[1, 1, 'red', 2.1], [-2.2, 8.6, 'yellow', 2.5], [4.4, -15.6, 'blue', 2.2]]);
   r.mark('red', 1, 0.02, 1);
-  r.mark('yellow', 7.4, 0.02, 7);
+  r.mark('yellow', -2.2, 0.02, 8.6);
   r.mark('blue', 4.4, 0.02, -15.6);
   r.mark('embers', 2, 6, 1.6);
   r.mark('wire', 4.9, 2.1, -16.4);
@@ -223,6 +362,9 @@ const samplebook: Shape = (m, r) => {
   const wall: Coat = { tex: 'plaster', tint: 0xb9ad9e, solid: 'stone', foot: 0.3 };
   shell(m, r, { open: 'w', wall, floor: { ...boards, tint: 0xa8937c } });
   r.ceiling({ ...boards, tint: 0x7a6a5c }, { y: 15 });
+  // From the loft one looks down on it, and along its side through what is left of the wall: so it has an outside there.
+  m.quad([-10, 15.9, 12], [10, 15.9, 12], [10, 15.9, -12], [-10, 15.9, -12], { ...boards, tint: 0xc8b496, cell: 5, glow: 0.3, solid: false });
+  m.quad([10, 0, -11.98], [-10, 0, -11.98], [-10, 15.9, -11.98], [10, 15.9, -11.98], { ...boards, tint: 0xc8b496, cell: 5, glow: 0.3, solid: false });
   for (const z of [-8, -4, 0, 4, 8]) beam(m, [-9.4, 14.6, z], [9.4, 14.6, z], 0.5, 0.8, { ...d.bears.wood, cell: 4 }, 'ns');
   // One window. It is a swatch too.
   along(m, r, 'w', (half) => {
@@ -243,12 +385,19 @@ const samplebook: Shape = (m, r) => {
   // And the first page of it is on the floor, where whoever comes in can't help reading it: across by kind, and towards the window by how light. One is missing.
   const hues = [0x8c2430, 0xc0402c, 0xd8762c, 0xdca83a, 0x9aa03c, 0x4c8a4c, 0x2c7c78, 0x34669c, 0x504c90, 0x84467c],
     q = chance(m, 2, 4, 6, 8);
+  // All on one length of linen, which is nailed down along its hem.
+  const [lx0, lx1, lz0, lz1] = [-8.15, 2.25, -3.85, 2.85];
+  m.quad([lx0, 0.012, lz1], [lx1, 0.012, lz1], [lx1, 0.012, lz0], [lx0, 0.012, lz0], { tex: 'rag', tint: 0xcabb9c, solid: 'cloth', cell: 2, foot: 0, glow: 0.12 });
+  for (const z of [lz0 + 0.07, lz1 - 0.07]) m.quad([lx0, 0.018, z + 0.07], [lx1, 0.018, z + 0.07], [lx1, 0.018, z - 0.07], [lx0, 0.018, z - 0.07], deco({ tex: 'rag', tint: 0x9c8c70, cell: 3 }));
+  for (let i = 0; i <= 13; i++) for (const z of [lz0 + 0.07, lz1 - 0.07]) m.box(mix(lx0 + 0.1, lx1 - 0.1, i / 13), 0.018, z, 0.05, 0.015, 0.05, deco({ tex: 'iron', tint: 0x4a4440 }), 'b');
   for (let i = 0; i < 16; i++) for (let k = 0; k < hues.length; k++) {
     const [x, z, a, s] = [1.7 - i * 0.62, -3.3 + k * 0.62, (q() - 0.5) * 0.16, 0.25],
       none = i === 5 && k === 4,
-      p = (u: number, v: number): P => [x + (u * Math.cos(a) - v * Math.sin(a)) * s, 0.018, z + (u * Math.sin(a) + v * Math.cos(a)) * s],
+      // Five of them have come loose at a corner.
+      loose = [23, 58, 71, 104, 139].indexOf(i * 10 + k),
+      p = (u: number, v: number, n = -1): P => [x + (u * Math.cos(a) - v * Math.sin(a)) * s * (loose >= 0 && n === loose % 4 ? 0.62 : 1), loose >= 0 && n === loose % 4 ? 0.15 : 0.026, z + (u * Math.sin(a) + v * Math.cos(a)) * s * (loose >= 0 && n === loose % 4 ? 0.62 : 1)],
       t = i / 15;
-    m.quad(p(-1, 1), p(1, 1), p(1, -1), p(-1, -1), deco({ tint: none ? 0xffffff : t < 0.4 ? blend(shade(hues[k], 0.42), hues[k], t / 0.4) : blend(hues[k], 0xf6ecdc, ((t - 0.4) / 0.6) * 0.86), glow: none ? 0.95 : 0.5 }));
+    m.quad(p(-1, 1, 0), p(1, 1, 1), p(1, -1, 2), p(-1, -1, 3), deco({ double: loose >= 0, tint: none ? 0xffffff : t < 0.4 ? blend(shade(hues[k], 0.42), hues[k], t / 0.4) : blend(hues[k], 0xf6ecdc, ((t - 0.4) / 0.6) * 0.86), glow: none ? 0.95 : 0.5 }));
   }
   m.box(-2, 0, -4.6, 5, 1, 1.6, { ...boards, cell: 99 }, 'b');
   r.mark('spool', -3, 1.05, -4.6);

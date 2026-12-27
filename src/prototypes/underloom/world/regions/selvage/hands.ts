@@ -1,21 +1,28 @@
 /** The town's own Kit (areas/selvage/kit.ts) for a shape: lamps and shutters are left as marks, for `limbs` in town.live.ts to hang there. */
-import { Kit } from '../../../areas/selvage/kit';
+import { Kit, lampShape, leafShape } from '../../../areas/selvage/kit';
 import { paintSelvage } from '../../../areas/selvage/paint';
 import type { Mason } from '../../../areas/mason';
+import { DREAMT } from '../../bake';
 import type { P3, Room, ShapeKit } from '../../types';
 
 paintSelvage();
 
-/** The Kit, and what to call when the shape is done: it writes down what each lamp and leaf is like, three numbers to a mark. */
+/**
+ * The Kit, and what to call when the shape is done: it writes down what each lamp and leaf is like, three numbers to a mark. In a dream nobody comes
+ * to hang them, and an arm with no lamp on it says nothing: there they are part of the walls.
+ */
 export function hands(m: Mason, r: ShapeKit): { k: Kit; note(): void } {
   const says: [string, P3][] = [];
   let halos = 0;
+  const dreamt = r.flag(DREAMT);
   const k = new Kit(m, {
     lamp(_m, x, y, z, drop, size, phase) {
+      if (dreamt) return _m.at(x, y, z, 0, () => lampShape(_m, drop, size));
       r.mark('lamp', x, y, z);
       says.push(['lamp is', [drop, size, phase]]);
     },
     leaf(_m, x, y, z, open, w, h, color, phase) {
+      if (dreamt) return _m.at(x, y, z, open, () => leafShape(_m, w, h, color));
       r.mark('leaf', x, y, z);
       says.push(['leaf is', [open, w, h]], ['leaf has', [color, phase, 0]]);
     },

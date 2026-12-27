@@ -50,7 +50,7 @@ export interface Soft {
   tint?: number[];
   glow?: number[];
 }
-interface Batch {
+export interface Batch {
   pos: number[];
   nor: number[];
   uv: number[];
@@ -519,6 +519,10 @@ export class Mason {
       step = bake.next();
     }
     for (const b of step.value) this.group.add(sceneryMesh(b));
+  }
+  /** Lay other colours on what is built, before its light is baked in. */
+  dye(over: (b: Batch) => void) {
+    for (const b of this.batches.values()) over(b);
   }
   /** Everything solid so far. */
   collider(): Collider {

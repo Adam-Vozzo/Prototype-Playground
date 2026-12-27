@@ -5,7 +5,7 @@ Everything under the player's hands: walking, jumping, the ten stitches, the Cro
 - `player/player.ts` puts it together and reads the stick. `moves.ts` ground, air, walls, dash, slide, ledges. `turn.ts` On the Bias. `line.ts` Catch. `flight.ts` the opening. `deep.ts` water. `combat.ts` blows, `heads.ts` the four Crook heads. `pins`, `toll`, `wick`, `unpick`, `weather` (wind, cold), `lesson` (learning a stitch), `tricks` (notions), `holds` (saffron lacing on climbable walls). `me.ts` is the state they share, private to this folder.
 - `player/hero.ts` and `player/hero/*` only draw what `Player` says: `acting.ts` has every pose, `pose.ts` the blending, `cloth.ts` scarf and smock. Model: `models/Ravel.glb` from `tools/underloom/Ravel/build.py` (Blender).
 - `player/camera.ts` the camera. `game/tuning.ts` every number of the feel, live in the Sampler's workbench.
-- `sim/notions.ts`, `sim/items.ts` (`give`, `learn`, `growth`, `setHead`, `itemEntity`), `sim/goods/standing.ts` (items in rooms), `sim/goods/seals.ts` (doors of thread, bell, wax, glass), `areas/sampler/opening.ts` (the flying dream).
+- `sim/notions.ts`, `sim/items.ts` (`give`, `learn`, `growth`, `setHead`, `itemEntity`), `sim/goods/standing.ts` (items in rooms), `sim/goods/seals.ts` (doors of thread, bell, wax, glass), `areas/dream/*` (the flying dream: `opening.ts` the bells and the two scenes, `town.ts` Selvage's own shape as a drawing, `linen.ts` how it is coloured, `needle.ts`).
 
 ## Where it stands
 All ten stitches, four heads, 26 notions and all growth work. `test-underloom-move.mjs` 130 of 130, `test-underloom-grow.mjs` 117 of 117, `checks/first.js` all right, production build passes.

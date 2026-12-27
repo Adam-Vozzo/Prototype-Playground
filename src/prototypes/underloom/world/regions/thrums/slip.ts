@@ -28,6 +28,9 @@ const RIBS = [-31, -24, -15, -7.6, 0, 10, 18, 25, 31],
   /** But one on the south makes room for the door up there. */
   stands = (x: number, s: number) => (s > 0 && x === -7.6 ? -6.3 : x);
 
+/** How far south the lift's cable runs: beside the cage, not over it, so that who gets on has the bow before them. */
+export const CABLE = 2.3;
+
 /** What lies on the stocks: short enough, and low enough, for the lift to clear its bow. */
 const SHIP = { x: -11, long: 36 };
 
@@ -129,7 +132,7 @@ function stocks(m: Mason, skin: (x: number, a: number) => P) {
   for (const s of [-1, 1])
     for (const [a, b] of [[-30, -17.42], [-17.3, -3.22], [-3.1, 9]]) {
       baulk(m, [a, 0.25, s * 2.4], [b, 0.25, s * 2.4], 0.9, 0.5, { ...log(0.78), cell: 2 }, { end: 0xa07a60, cut: 0.07 });
-      m.quad([a + 0.6, 0.507, s * 2.4 + 0.2], [b - 0.6, 0.507, s * 2.4 + 0.2], [b - 0.6, 0.507, s * 2.4 - 0.2], [a + 0.6, 0.507, s * 2.4 - 0.2], { tex: 'plain', tint: 0x96786a, solid: false, cell: 3 });
+      m.quad([a + 0.6, 0.507, s * 2.4 + 0.2], [b - 0.6, 0.507, s * 2.4 + 0.2], [b - 0.6, 0.507, s * 2.4 - 0.2], [a + 0.6, 0.507, s * 2.4 - 0.2], { tex: 'plain', solid: false, cell: 99 }, undefined, sheen([a + 0.6, b - 0.6, b - 0.6, a + 0.6].map((x) => 18 - x * 0.9)));
       for (const x of [a + 0.35, b - 0.35]) for (const t of [-0.28, 0.28]) c.turned(m, x, 0.48, s * 2.4 + t, [[0, 0.07], [0.09, 0.07]], 6, { ...iron, tint: 0xa8846c });
     }
 
@@ -205,6 +208,94 @@ function stocks(m: Mason, skin: (x: number, a: number) => P) {
   // The maul for the day, still leaning where it was to begin.
   c.beam(m, [3.3, 0.36, -1.9], [2.24, 1.36, -1.7], 0.09, 0.09, { ...sawn, tint: 0xe0b088, solid: false });
   baulk(m, [3.36, 0.24, -2.24], [3.24, 0.24, -1.56], 0.42, 0.42, { ...log(1.1), solid: false }, { end: saw, cut: 0.1 });
+}
+/**
+ * The ways she would have gone down: a bank of squared timber on either side, begun beside the stocks as high as a chest, that comes towards whoever boards the lift, sinks to an
+ * ankle and opens like two arms. Every course of it stops a stride before the one it lies on, so one can walk up by their ends. Between them the red bow stands still.
+ */
+const BANK = { from: 8, to: 25, high: 1.6, courses: 5 },
+  /** Its inner edge, and how broad it is, along the shed. */
+  inner = (x: number) => 3.05 + 2.5 * Math.max(0, (x - BANK.from) / (BANK.to - BANK.from)) ** 1.5,
+  broad = (x: number) => c.mix(2.1, 1.3, Math.min(1, Math.max(0, (x - BANK.from) / (BANK.to - BANK.from))));
+/** Grease on wood with the low sun in it: brighter and brighter towards the bow. One tint and one glow for each corner, by where it is along the shed. */
+const sheen = (xs: number[]) => {
+  const near = xs.map((x) => Math.min(1, Math.max(0, (24 - x) / 17)) ** 1.2);
+  return { tint: near.map((q) => blend(0xd88c48, 0xffa838, q)), glow: near.map((q) => 0.3 + q * 0.65) };
+};
+function banks(m: Mason) {
+  const rnd = c.chance(m, 17, 3, 9, 4),
+    one = BANK.high / BANK.courses,
+    iron: Coat = { tex: 'plain', tint: 0x4c4248, solid: false, cell: 99 };
+  for (const s of [-1, 1]) {
+    // How far each course comes: the lowest all the way.
+    const ends = Array.from({ length: BANK.courses }, (_, k) => BANK.to - k * 3.3 - (k ? rnd() * 0.5 : 0));
+    ends.forEach((to, k) => {
+      const [y, under] = [(k + 0.5) * one, ends[k + 1] ?? BANK.from],
+        // It leans back a little from the lane as it rises.
+        Z = (x: number, t: number) => s * (inner(x) + k * 0.07 + (broad(x) - k * 0.1) * t),
+        lay = (a: number, b: number, t: number, w: number, tint: number) =>
+          baulk(m, [a + 0.02, y, Z(a, t)], [b - 0.02, y, Z(b, t)], (broad((a + b) / 2) - k * 0.1) * w - 0.03, one, { ...sawn, tint: c.shade(tint, 0.9 + rnd() * 0.2), cell: 1.1 }, { end: t === 0.5 ? 0x8a6450 : 0xc4946c, cut: 0.05 });
+      // What lies under others is one timber broad; where one sees its top there are two.
+      const first = BANK.from - 0.1 + (k % 2) * 0.35,
+        parts = Math.max(1, Math.round((under - first) / 5));
+      if (under > first + 1) for (let i = 0; i < parts; i++) lay(c.mix(first, under - 0.6, i / parts), c.mix(first, under - 0.6, (i + 1) / parts), 0.5, 1, 0xa87c6c);
+      for (const t of [0.25, 0.75]) lay(under > first + 1 ? under - 0.6 : first, to, t, 0.5, 0xd09c80);
+    });
+    // Stakes hold it on both sides, driven through the floor, and a cord goes from one to the other over the top.
+    for (const x of [9.4, 13, 16.6, 20.2]) {
+      const k = ends.filter((e) => e > x + 0.3).length,
+        top = k * one,
+        z = [inner(x) - 0.14, inner(x) + broad(x) + 0.16];
+      z.forEach((q, i) => baulk(m, [x, 0, s * q], [x, top + 0.26 + rnd() * 0.16, s * (q + (i ? -0.02 : 0.1))], 0.26, 0.26, { ...tar, tex: 'plank', tint: 0x7c5a50, cell: 1.1, solid: false }, { end: 0xd0a080, up: [1, 0, 0] }));
+      c.tube(m, [[x + 0.02, top - 0.12, s * (z[0] - 0.14)], [x, top + 0.05, s * (z[0] + 0.2)], [x, top + 0.05, s * (z[1] - 0.2)], [x + 0.02, top - 0.12, s * (z[1] + 0.14)]], 0.055, { tex: 'twist', tint: HEMP, solid: false, cell: 99 }, { n: 5 });
+      c.tube(m, Array.from({ length: 7 }, (_, i): P => [x + Math.cos((i / 6) * TAU) * 0.17, top - 0.1, s * z[0] + Math.sin((i / 6) * TAU) * 0.17]), 0.05, { tex: 'twist', tint: HEMP, solid: false, cell: 99 }, { n: 5, caps: false });
+    }
+    // Where she would have slid: a strip of tallow on the inner timbers, and an iron at the end of each course.
+    ends.forEach((to, k) => {
+      const a = k === BANK.courses - 1 ? BANK.from + 0.6 : ends[k + 1] + 0.1,
+        z = (x: number, t: number) => s * (inner(x) + k * 0.07 + (broad(x) - k * 0.1) * t),
+        y = (k + 1) * one + 0.008;
+      const four: P[] = [[a, y, z(a, 0.36)], [to - 0.25, y, z(to - 0.25, 0.36)], [to - 0.25, y, z(to - 0.25, 0.14)], [a, y, z(a, 0.14)]];
+      m.quad(...((s > 0 ? four : [...four].reverse()) as [P, P, P, P]), { tex: 'plain', solid: false, cell: 99 }, undefined, sheen([a, to, to, a]));
+      for (const t of [0.25, 0.75]) m.box(to - 0.5, y - 0.002, z(to - 0.5, t), 0.09, 0.02, broad(to) / 2 - 0.1, iron, 'b');
+    });
+  }
+}
+/**
+ * What holds the cable down at its foot: a post let into the floor, with a knee to the wall and a shoe of two timbers, and the cable four times round it.
+ */
+function bitts(m: Mason, x: number, z: number) {
+  const oak: Coat = { ...tar, tex: 'plank', tint: 0x9c7264, cell: 1.1 },
+    iron: Coat = { tex: 'plain', tint: 0x4c4248, solid: false, cell: 99 },
+    end = 0xc4946c;
+  baulk(m, [x, 0, z], [x, 5.5, z], 0.68, 0.68, oak, { end, up: [1, 0, 0], cut: 0.1 });
+  for (const s of [-1, 1]) {
+    baulk(m, [x - 0.7, 0.16, z + s * 0.48], [31.6, 0.16, z + s * 0.48], 0.36, 0.32, oak, { end });
+    baulk(m, [x, 0.3, z + s * 1.5], [x, 1.7, z + s * 0.26], 0.26, 0.26, { ...oak, solid: false }, { end: 0 });
+  }
+  baulk(m, [x, 0.16, z - 1.75], [x, 0.16, z + 1.75], 0.4, 0.3, oak, { end });
+  baulk(m, [x + 0.1, 3.7, z], [31.6, 5, z], 0.34, 0.4, { ...oak, solid: false }, { end: 0 });
+  baulk(m, [x - 0.62, 5.2, z], [31.6, 5.2, z], 0.4, 0.46, oak, { end });
+  const band = (y: number, r: number, thick: number, coat: Coat) => c.tube(m, Array.from({ length: 13 }, (_, i): P => [x + Math.cos((i / 12) * TAU) * r, y, z + Math.sin((i / 12) * TAU) * r]), thick, coat, { n: 5, caps: false });
+  for (const y of [2.1, 4.7]) band(y, 0.37, 0.05, iron);
+  // Round and round, and what is left of it laid down in a coil beside.
+  const rope: Coat = { tex: 'twist', tint: HEMP, solid: false, cell: 99 },
+    turns = Array.from({ length: 41 }, (_, i): P => [x + Math.cos(Math.PI + (i / 40) * TAU * 3.7) * 0.43, 0.46 + (i / 40) * 0.8, z + Math.sin(Math.PI + (i / 40) * TAU * 3.7) * 0.43]),
+    l = turns[40];
+  c.tube(m, turns, 0.12, rope, { n: 6 });
+  c.tube(m, c.spline([l, [l[0] - 0.1, 0.7, l[2] + 0.5], [x - 0.5, 0.13, z + 1.5]], 8), 0.11, rope, { n: 6 });
+  k.coil(m, x - 0.5, 0, z + 2.4, 0.9, { tint: HEMP, high: 2 });
+}
+/** And up there: two timbers out from the wall, a wheel between them for the cable to go over, and a knee under each. */
+function sheave(m: Mason, z: number) {
+  const oak: Coat = { ...tar, tex: 'plank', tint: 0x8a6660, cell: 1.1, solid: false },
+    [x, y] = [-27.1, 34.72];
+  for (const s of [-1, 1]) {
+    baulk(m, [-31.4, y, z + s * 0.42], [-26.1, y, z + s * 0.42], 0.3, 0.52, oak, { end: 0xd0a080, cut: 0.06 });
+    baulk(m, [-31.3, 33, z + s * 0.42], [-29.2, y - 0.2, z + s * 0.42], 0.26, 0.34, oak, { end: 0 });
+    c.tube(m, [[x, y, z + s * 0.56], [x, y, z + s * 0.68]], 0.13, { tex: 'plain', tint: 0x4c4248, solid: false, cell: 99 }, { n: 8 });
+  }
+  c.tube(m, [[x, y, z - 0.24], [x, y, z - 0.15], [x, y, z], [x, y, z + 0.15], [x, y, z + 0.24]], (t) => 0.32 + 0.3 * Math.abs(t * 2 - 1), { tex: 'roving', tint: 0xb07c60, solid: false, cell: 99 }, { n: 16 });
 }
 /** A wedge: from its butt at a, `high` there (hanging down where that is less than nothing), to its edge at b. */
 function wedge(m: Mason, a: P, b: P, w: number, high: number, coat: Coat, end = 0xd8a47c) {
@@ -401,8 +492,10 @@ export function slip(m: Mason, r: ShapeKit) {
   const skin = ship(m, SHIP.x, 7, SHIP.long, 5);
   stocks(m, (x, a) => skin((x - SHIP.x) / SHIP.long + 0.5, a));
 
+  banks(m);
+
   /* On the floor: what they were at when somebody measured the door. */
-  for (const [x, z, yaw] of [[14.6, -3.6, 0.1], [13.4, 6.8, -0.25]] as const)
+  for (const [x, z, yaw] of [[12.4, -7.9, 0.08], [10.4, 8.3, -0.12]] as const)
     m.hand(x, 0, z, yaw, () => {
       m.box(0, 1.3, 0, 7, 0.24, 1, { ...sawn, cell: 2 });
       for (const s of [-1, 1]) for (const t of [-1, 1]) c.beam(m, [s * 2.6, 1.32, t * 0.2], [s * 2.8, 0, t * 0.75], 0.2, 0.2, prop);
@@ -484,12 +577,10 @@ export function slip(m: Mason, r: ShapeKit) {
     for (let i = 0; i < 8; i++) for (const [v0, v1] of [[0, 0.5], [0.5, 1]]) m.quad(at(i / 8, v1), at((i + 1) / 8, v1), at((i + 1) / 8, v0), at(i / 8, v0), cloth(i === 3 ? CREAM : SIGNAL));
   });
 
-  /* The lift: its cable, in one straight line past both its stops, through the iron yoke 2.7 m above its floor. */
-  c.beam(m, [-31.4, 34.9, 0.6], [-26, 34.9, 0.6], 0.5, 0.5, prop);
-  m.box(30.4, 0, 0.6, 0.6, 5.4, 0.6, tar, 'b');
-  k.cord(m, [30.4, 0.4, 0.6], [-27.1, 35, 0.6], { r: 0.135, tint: HEMP });
-  m.box(30.4, 0.08, 0.6, 0.86, 0.76, 0.86, prop);
-  c.beam(m, [30.4, 5.26, 0.6], [31.6, 5.26, 0.6], 0.52, 0.45, prop);
+  /* The lift: its cable, in one straight line past both its stops, 2.7 m above its floor and beside it. */
+  sheave(m, CABLE);
+  bitts(m, 30.4, CABLE);
+  k.cord(m, [30.4, 0.4, CABLE], [-27.1, 35, CABLE], { r: 0.135, tint: HEMP });
   r.mark('cage', 26, 0.35, 0.6);
   r.mark('cage', -26.6, 32, 0.6);
   r.mark('lintwall', -4.7, 27, S, -Math.PI / 2);

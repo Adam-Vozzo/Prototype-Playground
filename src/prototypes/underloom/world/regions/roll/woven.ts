@@ -403,7 +403,7 @@ export function woven(r: Room, folk: (Folk | null | false | undefined)[]): Crowd
 
 /** Six fronts side by side, 64 by 80 stitches each. The fifth has a stall in it, the last the stove and a door. */
 const street = () =>
-  sheet(64 * 6 * PX, 80 * PX, (c, rand) => {
+  sheet(64 * 6 * PX, 160 * PX, (c, rand) => {
     const wall = ['#8c5a44', '#b09468', '#5c6c74', '#7c6250', '#94785a', '#6c4a44'],
       roof = ['#54403c', '#7c4038', '#48424c', '#8a4c38', '#5a4a40', '#3e3a44'];
     for (let i = 0; i < 6; i++) {
@@ -446,7 +446,8 @@ const street = () =>
         b(-13, 16, 7, 5, '#8a9a98');
         b(-6, 19, 3, 1, '#8a9a98');
         b(8, 0, 10, 20, line);
-        b(9, 0, 8, 19, '#7c4038');
+        b(9, 0, 8, 19, '#c7372d');
+        b(10, 8, 2, 2, '#f8cf76');
       } else {
         b(-5, 0, 10, 19, line);
         b(-4, 0, 8, 18, roof[(i + 2) % 6]);
@@ -457,7 +458,7 @@ const street = () =>
       for (const x of [-w + 6, -4, w - 14]) lit(x, 27, 8, 8);
       if (peak > 20) lit(-3, h + 5, 6, 6);
     }
-    const { width: w, height: h } = c.canvas,
+    const w = c.canvas.width, h = 80 * PX,
       img = c.getImageData(0, 0, w, h);
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++) {
@@ -466,6 +467,13 @@ const street = () =>
         for (let j = 0; j < 3; j++) img.data[i + j] *= k;
       }
     c.putImageData(img, 0, 0);
+    // The lower row is the ink that soaked through. Keep the same weave and window lights.
+    for (let i = 0; i < img.data.length; i += 4) {
+      img.data[i] = 90 + img.data[i] * 0.32;
+      img.data[i + 1] = 80 + img.data[i + 1] * 0.32;
+      img.data[i + 2] = 98 + img.data[i + 2] * 0.32;
+    }
+    c.putImageData(img, 0, h);
   }, 733);
 /** Fronts flat against a wall. `wide`, metres; `n`, which of the six, -1 none in particular. */
 export function fronts(r: Room, list: ({ at: V3; yaw: number; wide?: number; n?: number } | null)[]) {
@@ -483,7 +491,7 @@ export function fronts(r: Room, list: ({ at: V3; yaw: number; wide?: number; n?:
   );
 }
 /** Houses on anything: the four corners of a piece in the world, from the left of its step round; which of the six; which way it looks; and what part of the house it is. */
-export function paste(r: Room, all: { at: V3[]; n: number; up: number[]; of?: [u0: number, v0: number, u1: number, v1: number] }[]) {
+export function paste(r: Room, all: { at: V3[]; n: number; up: number[]; reverse?: boolean; seam?: (readonly [number, number, number] | null)[]; of?: [u0: number, v0: number, u1: number, v1: number] }[]) {
   if (blind || !all.length) return;
   if (!inBook('wovenstreet')) recipe('wovenstreet', street);
   const pos: number[] = [],
@@ -498,12 +506,18 @@ export function paste(r: Room, all: { at: V3[]; n: number; up: number[]; of?: [u
     for (const p of f.at) mid.addScaledVector(p, 0.25);
     f.at.forEach((p, i) => {
       pos.push(p.x, p.y, p.z);
-      uv.push((f.n + (i % 3 ? u1 : u0)) / 6, i > 1 ? v1 : v0);
+      uv.push((f.n + (i % 3 ? u1 : u0)) / 6, ((f.reverse ? 0 : 1) + (i > 1 ? v1 : v0)) / 2);
       nor.push(f.up[0], f.up[1], f.up[2]);
+      const seam = f.seam?.[i];
+      if (seam) {
+        col.push(...seam);
+        return;
+      }
       q.copy(p).lerp(mid, 0.25);
       r.game.light.at(q.set(q.x + f.up[0] * 0.5, q.y + f.up[1] * 0.5, q.z + f.up[2] * 0.5), tone, key, dir);
       const k = Math.max(0.35, dir.x * f.up[0] + dir.y * f.up[1] + dir.z * f.up[2]);
-      col.push((tone.r + key.r * k) * 1.5, (tone.g + key.g * k) * 1.5, (tone.b + key.b * k) * 1.5);
+      const ink = f.reverse ? (i < 2 ? 0.53 : 0.31) : 1.5;
+      col.push((tone.r + key.r * k) * ink, (tone.g + key.g * k) * ink, (tone.b + key.b * k) * ink);
     });
   }
   const geo = new T.BufferGeometry(),
@@ -529,8 +543,10 @@ export function byDoors(r: Room, skip: string[] = []): Folk[] {
     if (q.face === 'up' || q.face === 'down' || skip.includes(q.id)) continue;
     const [s, c] = [Math.sin(q.yaw), Math.cos(q.yaw)];
     for (const e of [-1, 1]) {
-      const x = q.at[0] + s * 1.6 + c * e * (q.wide / 2 + 1.15),
-        z = q.at[2] + c * 1.6 - s * e * (q.wide / 2 + 1.15),
+      // At the Press stand close to the slot, inside the last railing.
+      const offset = q.wide / 2 + (q.id === 'ro-5' ? 0.6 : 1.15),
+        x = q.at[0] + s * 1.6 + c * e * offset,
+        z = q.at[2] + c * 1.6 - s * e * offset,
         w = onWall(r, x, q.at[1], z, q.yaw + Math.PI, 2.4);
       // Only where there is wall, and a floor to stand on.
       if (!w || r.game.solids.reach(v.copy(w.at).addScaledVector(dir.set(s, 0, c), 0.5).setY(w.at.y + 0.5), new T.Vector3(0, -1, 0), 1.2) < 0) continue;

@@ -263,7 +263,7 @@ export const needleEye = () => new T.Vector3(0, (eye.from + eye.to) / 2, 0).appl
 /** Lower slabs, hanging tails and pale giants, for depth. */
 export function depths(y: Yard) {
   const { m } = y,
-    far = palettes.sampler.far;
+    far = palettes.bare.far;
   // Older cloth, further down.
   slab(m, -4, -58, 24, 46, 30, { h: 6, cell: 12, blind: true });
   slab(m, 46, -74, 52, 36, 50, { h: 7, cell: 14, blind: true });

@@ -2,6 +2,7 @@
 import * as T from 'three';
 import type { Shape } from '../../types';
 import { spline } from '../../kits/line';
+import { CHAMFER, POST, SOUTH, WEST } from '../../frame';
 import { c, chance, deco, flight, iron, k, mix, oak, put, shade, slab, tau, tube, type Coat, type P } from './wound';
 import { OUTER, outerCells, outerWall } from './sheet';
 
@@ -135,6 +136,36 @@ export const west: Record<string, Shape> = {
     // Down the well.
     flight(m, [3.4, 0, 7.6], [-20.6, deck, 7.6], 4.6);
     c.railing(m, [[-20.5, deck, 3.5], [6, deck, 3.5], [6, deck, 11.2]], { style: 'cord', h: 1.1 });
+    // The Post goes on down through the platform. Ease the carpet up to a mitred oak curb, clamped under a fillet.
+    // Work in room coordinates so the woven stripes in the turn are still in register with the platform.
+    const [px, , pz] = r.plan.at!, half = POST / 2,
+      trim: Coat = { ...oak, solid: false, tint: 0x87614c },
+      tack: Coat = { ...k.gilt, solid: false, tint: 0xe6b974 },
+      skirt = (out: number, y: number): P[] => {
+        const d = half + out, a = d - CHAMFER - out * (2 - Math.SQRT2);
+        return [[-a, d], [a, d], [d, a], [d, -a], [a, -d], [-a, -d], [-d, -a], [-d, a]]
+          .map(([x, z]) => [WEST - px + x, deck + y, SOUTH - pz + z]);
+      };
+    const lap = (a: P[], b: P[], coat: Coat) => {
+      for (let i = 0; i < 8; i++) {
+        const j = (i + 1) % 8;
+        m.quad(a[i], a[j], b[j], b[i], coat);
+      }
+    };
+    lap(skirt(0.55, 0.006), skirt(0.25, 0.09), { ...stage, solid: false, tint: 0x9794a2 });
+    lap(skirt(0.25, 0.09), skirt(0.2, 0.18), { ...k.edge, solid: false, tint: 0x745242 });
+    lap(skirt(0.2, 0.18), skirt(0.2, 0.36), trim);
+    lap(skirt(0.2, 0.36), skirt(0.16, 0.4), { ...trim, tint: 0xc89870 });
+    lap(skirt(0.16, 0.4), skirt(0, 0.4), trim);
+    const corners = skirt(0.22, 0.24);
+    for (let i = 1; i < 8; i += 2) {
+      const [a, b] = [corners[i], corners[(i + 1) % 8]];
+      c.beam(m, a, b, 0.08, 0.19, { ...iron, solid: false });
+      for (const t of [0.16, 0.84]) {
+        const x = mix(a[0], b[0], t), z = mix(a[2], b[2], t);
+        m.bar([x, a[1], z], [x + Math.sign(a[2] - b[2]) * 0.065, a[1], z + Math.sign(b[0] - a[0]) * 0.065], 0.045, tack, 6);
+      }
+    }
     // The Post had to be got round, so the station has made something of it: where one asks. The blind is down and the light is on.
     m.at(9.96, deck, -3.9, -PI / 2, () => {
       const wood: Coat = { ...oak, tint: 0xe0b48c }, glass = deco({ tex: 'plain', tint: 0xffdc9c, glow: 1 });

@@ -49,8 +49,8 @@ const mixed = {
     shadow: 0x1f271d,
     accent: 0x7fe0cf,
   },
-  /** Testing space. Violet haze, bone light. */
-  sampler: {
+  /** Bare floors to try things on, and any open room nobody has mixed a palette for. Violet haze, bone light. */
+  bare: {
     outside: true,
     fog: 0x9f9ab8,
     fogNear: 17,
@@ -68,6 +68,28 @@ const mixed = {
     accent: 0x4a8a82,
     // The Terrarium's floor is at -14 and has air of its own.
     low: { y: -15, color: 0x716c90, thickness: 0.9, soften: 30 },
+  },
+  /** Before anything: the town, dreamt of. Linen and thick mist, a hair warm; what stands in it is drawn on it (areas/dream/linen.ts). */
+  dream: {
+    outside: true,
+    fog: 0xf9f3e7,
+    fogNear: 20,
+    fogFar: 200,
+    skyTop: 0xfffbf2,
+    skyLow: 0xfcf6ea,
+    cloud: 0xfffcf2,
+    far: 0xe6dfd2,
+    sun: 0xfff3dc,
+    sunDir: [0.62, 0.62, 0.42],
+    sunPower: 0.9,
+    ambient: 0xb4aca2,
+    ground: 0x9c9288,
+    shadow: 0x6e5c48,
+    accent: 0xd8922a,
+    grade: 0.8,
+    faded: 0,
+    // The mist she lies in comes up to her deck.
+    low: { y: -14.6, color: 0xfaf4e6, thickness: 1, soften: 7 },
   },
   /*
    * The full game's places, after the table in docs/underloom/world.md §8. Out of doors every one is `open`: the valley's one sky seen

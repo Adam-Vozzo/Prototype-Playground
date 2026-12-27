@@ -16,8 +16,8 @@ went hungry. The owner had both taken out: [owner.md](owner.md) 14.)
 
 - **Selvage** (hub, `selvage`): the finished edge of the cloth, the one place that doesn't fray. A market town built on a stopped shuttle the size of
   a street, moored against one enormous still heddle. Sepia, stoves, laundry, low bells.
-- **The Sampler** (testing space, `sampler`): in needlework, a sampler is where you practise stitches. A row of calibration slabs under violet haze,
-  each a "stitch" that tests one thing. In the fiction it's where the loom tries out ideas before it weaves them, animals included.
+- **The testing floor** (`sampler`; not part of the game, and nothing in it leads there): a row of calibration slabs under violet haze, each of which
+  tests one stitch, and the bare arena for bosses. For whoever works on the game: `#/underloom?area=sampler`.
 - **The Shaft**: the wild. Not built yet; glimpsed through a gate in Selvage as green fog.
 
 ## 2. The hero: Ravel
@@ -122,7 +122,8 @@ Edit only your own files. To need something elsewhere, message the owner or add 
 | ecology | `fauna/*.ts` (not rigs) |
 | systems | `sim/*` |
 | hub | `areas/selvage.ts`, `areas/selvage/*` |
-| sampler | `areas/sampler.ts`, `areas/sampler/*` |
+| opening | `areas/dream/*` |
+| testing floor | `areas/sampler.ts`, `areas/sampler/*` |
 | look | `look/*`, `areas/palettes.ts` |
 | ui | `ui/*`, `style.css` |
 | audio | `audio/*` |

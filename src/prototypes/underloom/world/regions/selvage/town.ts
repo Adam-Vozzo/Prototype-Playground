@@ -6,19 +6,23 @@ import { rim } from '../../../areas/selvage/rim';
 import { square } from '../../../areas/selvage/square';
 import { streets } from '../../../areas/selvage/streets';
 import { without } from '../../../areas/unseen';
+import { DREAMT } from '../../bake';
 import type { P3, Shape } from '../../types';
 import { changes, DRAIN, mood } from './changes';
 import { hands } from './hands';
-import { quay } from './quay';
+import { quay, WHEEL } from './quay';
 import { unseen } from './unseen';
 import { bellnet, hatch, mooring, oven, station, threshold } from './ways';
+import { greatWheel } from './wheel';
 
 export const town: Shape = (m, r) => {
   const { k, note } = hands(m, r),
     wet = mood(k, r);
   r.daylight();
   r.outlook();
-  without(m, unseen['selvage.town'], () => {
+  const dreamt = r.flag(DREAMT);
+  // In the dream one flies, and there is no telling where one looks from.
+  without(m, dreamt ? '' : unseen['selvage.town'], () => {
     hull(k);
     heddle(k);
     streets(k);
@@ -31,6 +35,8 @@ export const town: Shape = (m, r) => {
     station(k, r);
     hatch(k, r);
     quay(k);
+    // Awake, the great wheel turns (quay.live.ts). In a dream it stands with the walls, and one flies round it.
+    if (dreamt) m.at(WHEEL.x, WHEEL.y, WHEEL.z, 0, () => Object.values(greatWheel(k, true)).forEach((part) => part()));
     mooring(k, r);
     bellnet(k);
     threshold(k);
