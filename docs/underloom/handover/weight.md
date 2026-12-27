@@ -16,6 +16,7 @@ In the room's `live`:
 - **You cut the hole and make its edge**, in the shape. China only fills it. A dish needs something it stands on and something that holds it at the top; a lid needs a rim. What stays standing after the blow hangs from there.
 - `open(fresh)` runs at the blow and again whenever the room is made with it broken: put lint out only by `r.item`, which knows if it has been taken.
 - `both: true` for a dish people see from behind as well: flowers on both sides. `knock` runs at every blow that doesn't break it; `form.sheds` names what falls off at the first one (the pig's ear), and a cap with `seat()` jumps up and sits askew.
+- A lid is painted underneath too, without light: its border lies inside what the hole leaves to be seen (`framed`), and its cracks are dark there.
 - `broken: true` is one that somebody broke before we came.
 
 In the plan, whatever lies behind it gets `needs: 'weight'`:
@@ -41,8 +42,7 @@ Tried by script, not built: a sloped lid on the hole in the yard of the proof wo
 
 ## What is weak
 Rough, and nobody has judged it.
-- From straight below a lid is the brightest thing in the room: 20 m under the plate one sees a glowing cracked square, but not that it is china.
-- For a frame or two after the last blow the light in the cracks is out and the pieces have hardly moved.
+- From the far side of the Hall the plate overhead is hidden by the dresses; one sees it from under the gallery only.
 - The hatch: Quillon can stand in front of it, seen from the rug. From behind, the lintel hides the plate's upper edge. Coming into the Turning Stair by `cr-3` one sees it only at the side.
 - Mister Addle in the egg is only seen from close by.
 - On the Hall's floor the pieces are hard to tell from other scraps after a minute; nobody has asked whether they should stay for good.

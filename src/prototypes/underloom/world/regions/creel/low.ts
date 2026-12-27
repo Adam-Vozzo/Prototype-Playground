@@ -714,7 +714,6 @@ const shapes: Shapes = {
     nook(m, r, 11, 0, -14, 'bobbins', { s: 4 });
     bobbin(m, -11.4, 0, -2, 3.4, { tint: RED, loose: true });
     bobbin(m, 11.6, 0, 1, 3, { tint: threads[2], lie: true, yaw: 1.3, full: 0.5 });
-    ledge(m, 13.4, 0, 27.5, 3.6, 6.6, 3, { ...wood, cell: 3 }, { top: boards });
     lampOn(m, r, -5.55, 5, 20, W, { reach: 13, power: 1.3 });
     // An arm on the post at the end of the first road, for a basket.
     beam(m, [5.8, 8.4, 8], [3.9, 8.4, 8], 0.24, 0.3, deco(post));
