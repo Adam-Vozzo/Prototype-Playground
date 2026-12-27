@@ -319,16 +319,23 @@ function crest(b: Brush, R: Rooms, whole: Box, m: Mat, wood = false) {
 function framed(b: Brush, R: Rooms, x: Box, m: Mat, r = 0.9) {
   const [x0, x1, z0, z1] = [x.lo[0], x.hi[0], x.lo[2], x.hi[2]],
     { room } = b;
-  b.room = 0;
+  // Of a house that is put away nothing stays: four bare posts and a sill in mid air are worse than none.
+  b.room = AWAY.includes(x.id) ? room : 0;
   for (const [px, pz] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) if (!R.within([px, (x.lo[1] + x.hi[1]) / 2, pz], r)) b.box(px - r, x.lo[1] - 1.2, pz - r, px + r, x.hi[1] + 0.6, pz + r, m, 'nsewtb');
-  // A sill in mid air without its house is worse than none.
-  if (AWAY.includes(x.id)) b.room = room;
   for (const side of SIDES) {
     if (R.free(x, side, true) < r + 0.5) continue;
     const s = wallOf(x, side);
     for (const [y, h] of [[x.lo[1] - 0.8, 1.5], [x.hi[1] - 0.9, 1.5]]) if (clear(R, x, side, 0, Math.max(x.lo[1], y), s.w * 0.98, h - 0.8)) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2, 0, -0.4, s.w / 2, h, r + 0.1, m, 'stb'));
   }
   b.room = room;
+}
+/** A board on each corner that stands free, for the bands to run into: two houses side by side are seldom built on one level, and their bands ended in the air. */
+function cornered(b: Brush, R: Rooms, x: Box, m: Mat, r = 0.46) {
+  for (const px of [x.lo[0], x.hi[0]])
+    for (const pz of [x.lo[2], x.hi[2]]) {
+      const taken = R.all.some((c) => c !== x && c.lo[1] < x.hi[1] - 1 && c.hi[1] > x.lo[1] + 1 && px > c.lo[0] - r && px < c.hi[0] + r && pz > c.lo[2] - r && pz < c.hi[2] + r);
+      if (!taken) b.box(px - r, x.lo[1] - 0.45, pz - r, px + r, x.hi[1], pz + r, m, 'nsewb');
+    }
 }
 /** Something built of upright planks with bands round it. */
 function staves(b: Brush, R: Rooms, x: Box, band: Mat = strap, every = 9, from = 3) {
@@ -374,11 +381,12 @@ function keel(b: Brush, R: Rooms, whole: Box, felt: Mat) {
     for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) b.beam(at(p, u, v), at(q, u, v), 0.7, 0.6, rib);
   }
   b.box(x.lo[0] + k, low, x.lo[2] + k, x.hi[0] - k, low, x.hi[2] - k, { tex: 'underboards', tint: 0x8a7a64 }, 'b');
-  for (const [i, h, s] of [[-0.35, y - 0.1, 0.8], [k, low - 0.1, 0.55]])
-    for (const v of [0, 1]) {
-      b.beam([x.lo[0] + i, h, v ? x.hi[2] - i : x.lo[2] + i], [x.hi[0] - i, h, v ? x.hi[2] - i : x.lo[2] + i], s, s, rib);
-      b.beam([v ? x.hi[0] - i : x.lo[0] + i, h, x.lo[2] + i], [v ? x.hi[0] - i : x.lo[0] + i, h, x.hi[2] - i], s, s, rib);
-    }
+  for (const [i, h, s] of [[-0.35, y - 0.1, 0.8], [k, low - 0.1, 0.55]]) {
+    // Where the keel ends at another house's wall its rim lies before that wall, not in it.
+    const [x0, x1, z0, z1] = ([[0, 'lo'], [0, 'hi'], [2, 'lo'], [2, 'hi']] as const).map(([a, e]) => x[e][a] + (e === 'lo' ? 1 : -1) * (i < 0 && x[e][a] !== whole[e][a] ? s / 2 + 0.02 : i));
+    for (const z of [z0, z1]) b.beam([x0, h, z], [x1, h, z], s, s, rib);
+    for (const q of [x0, x1]) b.beam([q, h, z0], [q, h, z1], s, s, rib);
+  }
   // Ribs from the rim to the tray, on all four sides.
   for (const [a, long] of [[0, w], [2, d]]) {
     const n = Math.max(2, Math.round((long - 2 * k) / 4.4));
@@ -394,9 +402,11 @@ function keel(b: Brush, R: Rooms, whole: Box, felt: Mat) {
   const [cx, cz] = [(x.lo[0] + x.hi[0]) / 2, (x.lo[2] + x.hi[2]) / 2],
     room = (h: number) => Math.min(h, air - deep - 1);
   if (room(3) < 2) return;
-  b.tube([cx, low - 1, cz], [cx, low, cz], 0.08, 0.08, 3, strap);
-  b.box(cx - 0.5, low - 2, cz - 0.5, cx + 0.5, low - 1, cz + 0.5, { tex: 'window', tint: LIT, glow: 0.9 }, 'nsewb');
-  b.light(cx, low - 1.6, cz, 3.4, 0xffb860, 0.7);
+  // Its light is no wider than it hangs low: the boards over it would cut it off square.
+  const hangs = room(3.4) - 1;
+  b.tube([cx, low - hangs, cz], [cx, low, cz], 0.08, 0.08, 3, strap);
+  b.box(cx - 0.5, low - hangs - 1, cz - 0.5, cx + 0.5, low - hangs, cz + 0.5, { tex: 'window', tint: LIT, glow: 0.9 }, 'nsewtb');
+  b.light(cx, low - hangs - 0.5, cz, hangs + 0.4, 0xffb860, 0.7);
   for (const [u, v, l] of [[0.24, 0.3, 9], [0.7, 0.22, 6], [0.62, 0.74, 11]]) {
     const [px, pz, e] = [x.lo[0] + w * u, x.lo[2] + d * v, room(l)];
     if (R.within([px, low - e, pz], 0.5) || R.within([px, low - 1, pz], 0.5)) continue;
@@ -593,6 +603,8 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
   b.reseed(23);
   let n = 0;
   for (const whole of R.all) {
+    // The Low Racks have rafters, and from inside one sees the afternoon through them. From above they have the roof those carry.
+    if (whole.id === 'creel.lowracks') lid(b, R, whole, { tex: 'shingle', tint: 0x9a7a5c }, { tex: 'plank', tint: 0x8f7656 }, 0.24);
     if (whole.open || own.has(whole.id) || !stuff[whole.r.region.id]) continue;
     // Oakum's cellar is the after cabin of a boat: no broader than she is there, and no higher than the house before it. As a whole box it stood behind the town like a barn in the sky.
     const aft = whole.id === 'selvage.cellar',
@@ -629,6 +641,7 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       lid(b, R, x, { tex: 'verdigris', tint: 0xaebdac }, wall, 0.34);
       // The windows stand on it: a rail right through the panes was the first thing one saw of these houses.
       staves(b, R, x, { tex: 'limewood', tint: x.id === 'harness.cardlock' ? 0x86796a : 0xb39c78 }, 10.5, 1.6);
+      cornered(b, R, x, { tex: 'limewood', tint: x.id === 'harness.cardlock' ? 0x86796a : 0xb39c78 });
       keel(b, R, x, bottom);
     } else if (region === 'cards') {
       windows(b, R, x, { w: 0.7, h: 0.7, every: 1.9, storey: 1.9, from: 3, tex: 'plain', lit: 0.34, tint: 0xfff0cc, dark: 0x6b5a40 });
