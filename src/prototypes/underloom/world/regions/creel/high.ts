@@ -209,7 +209,8 @@ const shapes: Shapes = {
     // along the tops one crosses on what somebody laid over it, and down below one goes underneath.
     tilted(m, 2.2, 0, 14.4, 0, -0.343, 0, () => {
       press(m, 0, 0, 1.4, 5.6, 27, 2.8);
-      m.box(0, -0.16, 1.4, 5.9, 0.24, 3.1, { ...post, solid: false });
+      // Its foot, come up off the floor: a shelf at the height of a knee, not one to walk through.
+      m.box(0, -0.16, 1.4, 5.9, 0.24, 3.1, post);
     });
     gangway(m, [-4.6, 27.96, 14.7], [3, 26.42, 5], 2.2, { cloth: 0xd8745c, hung: false });
     {
