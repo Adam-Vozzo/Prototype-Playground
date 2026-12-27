@@ -32,7 +32,8 @@ const load = (p) => vite.ssrLoadModule(HOME + p),
   { makeShape, atlas } = await load('world/shapes.ts'),
   { Mason } = await load('areas/mason.ts'),
   { blinkers, named } = await load('areas/unseen.ts'),
-  { outlooks } = await load('world/vistas/stand.ts');
+  { outlooks } = await load('world/vistas/stand.ts'),
+  { DREAMT } = await load('world/bake.ts');
 (await load('areas/selvage/paint.ts')).paintSelvage();
 if (!atlas.rooms.has(id)) throw new Error(`No room is called ${id}`);
 blinkers.off = true;
@@ -277,11 +278,11 @@ async function look({ pos, kind, face, count, eyes, floor }) {
 const b64 = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64'),
   beyond = await around(),
   first = await built([]),
-  flags = Object.keys(first.s.asked).filter((f) => f.startsWith('#'));
+  flags = Object.keys(first.s.asked).filter((f) => f.startsWith('#') && f !== DREAMT);
 // All that has happened, and what is only asked for then.
 for (let was = -1; was !== flags.length; ) {
   was = flags.length;
-  for (const f of Object.keys((await built(flags)).s.asked)) if (f.startsWith('#') && !flags.includes(f)) flags.push(f);
+  for (const f of Object.keys((await built(flags)).s.asked)) if (f.startsWith('#') && f !== DREAMT && !flags.includes(f)) flags.push(f);
 }
 // Nothing yet, everything, and everything but one: whatever one thing hides shows without it.
 const stages = [[], ...(flags.length ? [flags, ...(flags.length > 1 ? flags.map((f) => flags.filter((g) => g !== f)) : [])] : [])],

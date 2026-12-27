@@ -53,6 +53,7 @@ try {
     { Nav } = await load('fauna/nav.ts'),
     { solidGeometry } = await load('areas/mason.ts'),
     { textureNames } = await load('look/paint.ts'),
+    { DREAMT } = await load('world/bake.ts'),
     // The town brings its own paints with it, once it is built.
     { paintSelvage } = await load('areas/selvage/paint.ts');
   paintSelvage();
@@ -111,7 +112,7 @@ try {
         while (!step.done) step = await it.next();
         return step.value;
       },
-      events = (s) => Object.keys(s.asked).filter((f) => f.startsWith('#')),
+      events = (s) => Object.keys(s.asked).filter((f) => f.startsWith('#') && f !== DREAMT),
       all = events(first),
       out = [];
     if (!all.length) return out;
