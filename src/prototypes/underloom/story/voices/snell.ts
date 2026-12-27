@@ -41,7 +41,7 @@ const opens: Exchange[] = [
     when: (m) => at(m, box),
     say: (m) => [
       S("Good evening. Do sit. I don't think this is anybody's box, but if it's yours I'll go.", 'nod'),
-      S(`I ought to say who I am, since you can't see. ${m.n.said('snell', 'bench') ? "It's Snell. We've had tea." : `Snell. ${before(m)}`}`, 'fold', leaves('box')),
+      S(`I ought to say who I am, since there's only this gap. ${m.n.said('snell', 'bench') ? "It's Snell. We've had tea." : `Snell. ${before(m)}`}`, 'fold', leaves('box')),
       S("There's a flask on the ledge, by your left hand. It's tea. I made it properly. Nobody has asked me to, so please don't feel that they did.", 'offer'),
       S('I had hoped to put a question to you. You are free to say no.'),
       ask(

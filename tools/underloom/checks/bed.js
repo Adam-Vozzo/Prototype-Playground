@@ -3,7 +3,7 @@
  * and not while a scene plays. Nothing is lost, nothing heals, no death is counted, and one can walk away afterwards.
  *   node tools/underloom/shot.mjs --room crown.weathercock --script tools/underloom/checks/bed.js [--film out/bed]
  */
-const d = await drive({ draw: true, god: false, stitches: 'running tacking ladder catch', budget: 200 }),
+const d = await drive({ draw: !!window.snapshot, god: false, stitches: 'running tacking ladder catch', budget: 200 }),
   { p, w } = d,
   want = (ok, what) => void (ok || d.fail(what)),
   snap = async (name) => void (await window.snapshot?.(name)),
