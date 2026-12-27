@@ -617,26 +617,53 @@ export const base = (m: Mason, r: Kit, coat: Coat = marble, cell = 1.6) => groun
 export function ascent(m: Mason, r: Kit, x: number, z: number, y: [number, number, number, number], laced: (m: Mason, x: number, y: number, z: number, h: number, o: { yaw: number }) => void, o: { north?: number; rope?: boolean } = {}) {
   const [y0, y1, y2, y3] = y,
     n = -(o.north ?? 5.5),
+    oak = deco({ ...timber, tint: 0x805036, glow: 0.23 }),
+    edge = deco({ tex: 'bellmetal', tint: 0xd48b43, glow: 0.43 }),
+    worn = { ...boards, tint: 0xa47b57 },
     chimney = (lo: number, hi: number, cx: number) => {
       for (const s of [-1, 1]) {
-        m.box(cx + s * 1.6, lo, -0.15, 0.2, hi - lo, 2.7, { ...boards, cell: 3 }, 'b');
+        m.box(cx + s * 1.6, lo, -0.15, 0.2, hi - lo, 2.7, { ...boards, tint: 0x76505a, cell: 3 }, 'b');
+        // Fasten both cheeks to the upper landing. The second pair
+        // hang below the take-off deck, braced on its underside.
+        const a = cx + s * 1.64;
+        for (const z of [-1.34, 1.05]) {
+          m.box(a, lo, z, 0.268, hi - lo, 0.32, oak, 'tb');
+          for (const h of [lo + 0.09, hi - 0.3]) m.box(a, h, z, 0.31, 0.2, 0.36, edge, 'tb');
+        }
+        beam(m, [a, hi - 1.92, -1.36], [a, hi - 0.92, -2.85], 0.29, 0.28, oak);
+        if (lo > y0) beam(m, [a, lo + 0.39, 1.04], [a, y2 - 0.57, 3.36], 0.29, 0.31, oak);
         laced(m, cx + s * 1.5, lo + 0.3, -0.1, hi - lo - 0.4, { yaw: (-s * Math.PI) / 2 });
       }
     };
   m.at(x, 0, z, 0, () => {
-    deck(m, -5.5, n, 5.5, -1.5, y1, { hung: '', open: 'n' });
-    deck(m, -5.5, 1.5, 5.5, 5.5, y2, { open: 's' });
-    deck(m, o.rope ? -1.5 : -5.5, n, 5.5, -1.5, y3, { open: 'n' });
+    deck(m, -5.5, n, 5.5, -1.5, y1, { coat: worn, open: 'n' });
+    deck(m, -5.5, 1.5, 5.5, 5.5, y2, { coat: worn, open: 's' });
+    deck(m, o.rope ? -1.5 : -5.5, n, 5.5, -1.5, y3, { coat: worn, open: 'n' });
+    if (o.rope) {
+      // Three sets of corbels take the stages back to the four
+      // uprights. Only the last stage stops short, below the hatch.
+      for (const [y, side] of [[y1, -1], [y2, 1], [y3, -1]]) {
+        const h = y - 0.84;
+        beam(m, [-6, h, side * 5.65], [6, h, side * 5.65], 0.62, 0.62, oak);
+        for (const a of [y === y3 ? -1.27 : -5.26, 5.26]) {
+          beam(m, [a, h, side * 5.7], [a, h, side * 1.55], 0.44, 0.48, oak);
+          beam(m, [Math.sign(a) * 5.7, h - 2.78, side * 5.9], [a, h, side * 2.17], 0.38, 0.39, oak);
+        }
+        m.box(y === y3 ? 2 : 0, y - 0.41, side * 1.54, y === y3 ? 6.9 : 10.9, 0.34, 0.19, edge);
+      }
+    }
     chimney(y0, y1 + 0.3, 3);
     // Begun well below its deck: one jumps in from the edge, and falls a bit before one has hold of anything.
     chimney(y2 - 3.2, y3 + 0.3, 3);
     m.zone('updraft', -3, y0, 0, 3.4, y2 + 1.5 - y0, 3.4, { force: 34 });
-    for (const q of [-1, 1]) beam(m, [-5.9, y2 + 5.4, q * 1.2 + 3], [5.9, y2 + 5.4, q * 1.2 + 3], 0.3, 0.4, deco(timber));
+    for (const q of [-1, 1]) beam(m, [-5.9, y2 + 5.4, q * 1.2 + 3], [5.9, y2 + 5.4, q * 1.2 + 3], 0.3, 0.4, oak);
     // Each just short of its deck's edge, so a line from below to it doesn't meet the deck.
     ringOn(m, r, [-3.5, y2 + 5.3, 1.8], [-3.5, y2 + 3.4, 0.9]);
-    ringOn(m, r, [o.rope ? 1 : -2, y3 + 4.3, -3.4], [o.rope ? 1 : -2, y3 + 2.9, -0.9]);
-    beam(m, [-5.9, y3 + 4.4, -3.4], [5.9, y3 + 4.4, -3.4], 0.3, 0.4, deco(timber));
+    // In the last bay the next room's floor is just four metres up.
+    const lintel = y3 + (o.rope ? 3.68 : 4.4);
+    ringOn(m, r, [o.rope ? 1 : -2, lintel - 0.1, -3.4], [o.rope ? 1 : -2, y3 + 2.9, -0.9]);
+    beam(m, [-5.9, lintel, -3.4], [5.9, lintel, -3.4], 0.3, 0.4, oak);
     // What those lie on: from post to post along the sides. The posts are six metres off on either hand, and there is nothing else out there to hold them.
-    for (const q of [-6, 6]) for (const h of [y2 + 5, y3 + 4]) beam(m, [q, h, -6], [q, h, 6], 0.3, 0.4, deco(timber));
+    for (const q of [-6, 6]) for (const h of [y2 + 5, lintel - 0.4]) beam(m, [q, h, -6], [q, h, 6], 0.3, 0.4, oak);
   });
 }
