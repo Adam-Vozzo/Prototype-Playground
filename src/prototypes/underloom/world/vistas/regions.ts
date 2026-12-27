@@ -156,8 +156,6 @@ function meets(at: Float32Array, p: number, q: number, s: number, lo: P3, hi: P3
  * Whatever of the land and the works stands inside a room that one looks out of is put away while that room is drawn (it goes under the name `room!`, or `region!`), and what
  * belongs to another room is taken away altogether. Triangles from the `from`th number on, up to `to`. `doorways`: only what stands in a doorway.
  */
-/** How far the hill may lean into a room before anybody would notice. */
-const IN = 0.25;
 export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) => number, spans: [from: number, to: number][], doorways = false): Generator<void> {
   const R = new Rooms(atlas),
     rooms = R.all.filter(() => !doorways).map((c) => ({ sees: c.sees, open: c.open, lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id, false), of(c.id + '+', false)], id: c.id, door: false })),
@@ -188,13 +186,8 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
         y1 = Math.max(at[p + 1], at[q + 1], at[s + 1]),
         z0 = Math.min(at[p + 2], at[q + 2], at[s + 2]),
         z1 = Math.max(at[p + 2], at[q + 2], at[s + 2]);
-      // The hill is made to lie round the rooms (mound.ts). Cut again here it would have gaps along them. Where it cuts the corner of
-      // an open one it is put away whole, and only for whoever is in there (the shader keeps it out of the others).
-      if (mine === hill) {
-        const r = doorways ? undefined : rooms.find(({ lo, hi, open }) => open && x1 > lo[0] + IN && x0 < hi[0] - IN && y1 > lo[1] + IN && y0 < hi[1] && z1 > lo[2] + IN && z0 < hi[2] - IN && meets(at, p, q, s, [lo[0] + IN, lo[1] + IN, lo[2] + IN], [hi[0] - IN, hi[1], hi[2] - IN]));
-        if (r) b.apart(i, of(r.id + '?!'));
-        continue;
-      }
+      // The hill turns round the rooms in mound.ts. A second cut opens the seam at the foot of the bank.
+      if (mine === hill) continue;
       let met = '',
         cut = false;
       for (const { lo, hi, own, id, door, sees } of rooms) {
@@ -527,10 +520,42 @@ function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3) {
     mill = x.lo[0] > -88 && x.hi[0] < 58 && x.lo[2] > -200 && x.lo[2] < -108 ? 209.8 - x.hi[1] : Infinity,
     rise = Math.min(R.free(x, 't') - 0.5, w * steep, mill);
   if (rise < 1.5) return;
-  // Nobody's own: eaves that reach over a neighbour one looks out of are cut there, where a room's own would be taken away with half the roof.
-  const { room } = b;
+  // Clip the slopes before triangulating. In plan a room takes a rectangle out of
+  // each slope, even if only its top corner reaches the roof. Leave a board on the cut.
+  const { room } = b,
+    a = x.hi[0] - x.lo[0] > x.hi[2] - x.lo[2] ? 0 : 2,
+    u = 2 - a,
+    y = x.hi[1],
+    thick = 0.22,
+    ridge = y + rise + thick,
+    pitch = rise * 2 / w,
+    mid = x.lo[u] + w / 2,
+    end = w / 2 + 0.8,
+    edge = { ...m, tint: shade(m.tint, 0.7) },
+    lip = (i: P3, j: P3) => b.quad(i, [i[0], i[1] - thick, i[2]], [j[0], j[1] - thick, j[2]], j, edge);
   b.room = 0;
-  b.roof(x.lo[0], x.lo[2], x.hi[0], x.hi[2], x.hi[1] + 0.05, rise, m, gable, undefined, 0.8);
+  for (const s of [-1, 1]) {
+    // v along the ridge, d out from it towards this eave.
+    const point = (v: number, d: number, h = ridge - pitch * d): P3 => a === 0 ? [v, h, mid + s * d] : [mid + s * d, h, v];
+    let parts: Rect[] = [[x.lo[a] - 0.8, x.hi[a] + 0.8, 0, end]];
+    for (const c of R.all) {
+      if (!c.sees || c === x || c.lo[1] >= ridge || c.hi[1] <= y - pitch * 0.8 || c.hi[a] <= x.lo[a] - 0.8 || c.lo[a] >= x.hi[a] + 0.8) continue;
+      const d0 = Math.max(s * ((s > 0 ? c.lo : c.hi)[u] - mid), (ridge - thick - c.hi[1]) / pitch),
+        d1 = Math.min(s * ((s > 0 ? c.hi : c.lo)[u] - mid), (ridge - c.lo[1]) / pitch);
+      if (d1 > 0 && d0 < end && d0 < d1) parts = parts.flatMap((p) => less(p, [c.lo[a], c.hi[a], d0, d1]));
+    }
+    for (const [v0, v1, d0, d1] of parts) {
+      const [l, r] = (a === 0 ? s : -s) > 0 ? [v0, v1] : [v1, v0],
+        p = point(l, d1), q = point(r, d1), t = point(r, d0), z = point(l, d0);
+      b.quad(p, q, t, z, m);
+      lip(p, q);
+      lip(q, t);
+      if (d0 > 0) lip(t, z);
+      lip(z, p);
+    }
+    const v = s > 0 ? x.hi[a] : x.lo[a], d = (a === 0 ? 1 : -1) * w / 2;
+    b.tri(point(v, d, y), point(v, -d, y), point(v, 0, y + rise), gable);
+  }
   b.room = room;
 }
 
