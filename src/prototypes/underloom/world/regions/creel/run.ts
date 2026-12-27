@@ -78,7 +78,7 @@ export function laps(m: Mason) {
   for (const [a, b, tint] of [[0, 55, 0xc06a58], [55, 56, 0xf0d8a0], [56, 57, 0xc06a58], [57, 58, 0xf0d8a0], [58, 60, 0xc06a58]])
     drape(m, 12, b - a, (u, v) => at(u, (a + v * (b - a)) / 60), wool(tint, 0.34), { wide: 3, high: (b - a) / 4 });
   m.clip(3.88, 16, 6.35, 3, 0.32, 4.3, 'cloth');
-  m.lamp(4, 20, 6, 0xffefd5, 8.5, 2.2);
+  m.lamp(4, 20, 6, 0xffefd5, 9, 4.6);
 }
 
 /** The cutter's gallery. Three knees come out from the wall to carry the sill. Behind it the passage turns north to a lit hatch. */
