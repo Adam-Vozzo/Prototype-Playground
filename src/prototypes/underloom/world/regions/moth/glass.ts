@@ -148,6 +148,8 @@ export function glass(r: Room) {
     const geometry = blown(size.x, size.y, r.has('bell'));
     // Put the bell's solid up after the bake, or the candle cannot light the room.
     const solid = r.game.solids.addMover(new Mover(show(geometry, at, size), geometry, 'glass'));
+    // The big one stands right before the climb to the high door: the eye goes into it rather than into the hero's hat.
+    solid.clear = r.has('bell');
     r.off(() => r.game.solids.removeMover(solid));
   });
   if (r.has('glass-sill')) {
