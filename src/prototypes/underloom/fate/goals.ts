@@ -34,6 +34,9 @@ export const goals: Goal[] = [
   { id: 'provost', room: 'harness.court', done: '#provost', needs: 'bell+#tuned', at: { spot: 'boss' } },
   // It is left lying there when that is over, and nobody should be led away from it.
   { id: 'toll', room: 'harness.court', done: 'toll', needs: '#provost', at: { item: 'toll' } },
+  // Toll opens the ear beside the court and breaks the wax at the Lace Stair.
+  { id: 'reader', room: 'cards.reading', done: '#reader', needs: 'catch|bell|toll', at: { spot: 'boss' } },
+  { id: 'unpick', room: 'cards.lastcard', done: 'unpick', needs: '#reader', at: { item: 'unpick' } },
   // The lamp next, for the dark below it: the Dyeworks are dry land, the Treadles are not.
   { id: 'pumps', room: 'dye.woad', done: '#pumps', needs: 'tacking|catch', at: { spot: 'riddle' } },
   { id: 'wick', room: 'dye.boiler', done: 'wick', at: { item: 'wick' } },
@@ -43,9 +46,6 @@ export const goals: Goal[] = [
   { id: 'left', room: 'treadles.left', done: '#left', needs: 'plumb', at: { thing: 'tr-rope' } },
   { id: 'right', room: 'treadles.right', done: '#right', needs: 'plumb', at: { thing: 'tr-vent' } },
   { id: 'treadler', room: 'treadles.foot', done: '#treadler', needs: 'plumb+#left+#right', at: { spot: 'boss' } },
-  // The last of the four Hands, and the one whose stitch undoes what the others tied.
-  { id: 'reader', room: 'cards.reading', done: '#reader', needs: 'catch|bell|toll', at: { spot: 'boss' } },
-  { id: 'unpick', room: 'cards.lastcard', done: 'unpick', needs: '#reader', at: { item: 'unpick' } },
   // Then only the road to the end is left.
   { id: 'truth', room: 'roll.names', done: '#truth', at: { item: 'ro-page-names' } },
   { id: 'row', room: 'roll.core', done: '#row', needs: '#caught+#truth+#dyer+#provost+#treadler+#reader', at: { thing: 'ro-core-thread' } },
