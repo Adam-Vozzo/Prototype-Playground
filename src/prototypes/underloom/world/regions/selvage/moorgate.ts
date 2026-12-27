@@ -62,16 +62,34 @@ export function townGate(m: Mason, r: Parameters<Shape>[1], x: number, z: number
     clad(m, [px + s * 0.23, 0, Z - 0.14], [X + s * 2.36, 0, Z - 0.14], () => -0.42, () => 4.08, [0, 0, -1], { tint: 0xb08a66, wide: 0.27, ragged: 0.03 });
     m.clip(X + s * 2.05, -0.4, Z - 0.16, 0.6, 4.4, 0.2, 'wood');
     // From its head a rope to each side of the button, to a ring on the rim.
-    const eyes: P[] = s < 0 ? [[x - R * 0.985, 0.1, z - 0.4], [x - R * 0.62, 0.1, z + R * 0.76]] : [[x + R * 0.94, 0.1, z - R * 0.3], [x + R * 0.84, 0.1, z + R * 0.52]];
+    const eyes: P[] = s < 0 ? [[x - R * 0.9, 0.24, z - 0.36], [x - R * 0.565, 0.24, z + R * 0.7]] : [[x + R * 0.86, 0.24, z - R * 0.27], [x + R * 0.77, 0.24, z + R * 0.47]];
     for (const [i, e] of eyes.entries()) {
       const top: P = [px + s * (0.42 + i * -0.2), head + 0.2, face - 0.02],
-        d: P = [e[0] - top[0], e[1] - top[1], e[2] - top[2]],
-        at = (t: number): P => [top[0] + d[0] * t, top[1] + (d[1] + 0.22) * t - 0.1 * Math.sin(t * Math.PI), top[2] + d[2] * t];
-      tube(m, [0, 0.25, 0.5, 0.75, 1].map(at), 0.055, rope, { n: 5, caps: false });
-      tube(m, Array.from({ length: 9 }, (_, k): P => [e[0] + d[0] * 0.02 * Math.cos((k / 8) * 6.283), e[1] + 0.13 * Math.sin((k / 8) * 6.283) + 0.1, e[2] + d[2] * 0.02 * Math.cos((k / 8) * 6.283) - 0.1 * Math.cos((k / 8) * 6.283)]), 0.032, steel, { n: 4, caps: false });
-      m.bar([e[0], -0.02, e[2]], [e[0], 0.1, e[2]], 0.07, steel, 6);
+        d: P = [e[0] - top[0], e[1] - top[1], e[2] - top[2]];
+      // An eye-bolt through the rim, with a plate and a nut below; the rope goes through the eye and back on itself, and is whipped where it does.
+      const L = Math.hypot(...d),
+        u: P = [d[0] / L, d[1] / L, d[2] / L],
+        flat = Math.hypot(u[0], u[2]),
+        across: P = [u[2] / flat, 0, -u[0] / flat],
+        round = (at: P, r: number, side: P, up: P, n: number): P[] => Array.from({ length: n + 1 }, (_, k): P => {
+          const [c, s] = [Math.cos((k / n) * 6.2832) * r, Math.sin((k / n) * 6.2832) * r];
+          return [at[0] + side[0] * c + up[0] * s, at[1] + side[1] * c + up[1] * s, at[2] + side[2] * c + up[2] * s];
+        }),
+        // Towards the head, from where the rope lies in the eye.
+        on = (k: number): P => [e[0] - u[0] * k, e[1] + 0.12 - u[1] * k, e[2] - u[2] * k];
+      m.bar([e[0], -0.66, e[2]], [e[0], e[1] - 0.09, e[2]], 0.045, steel, 6);
+      m.box(e[0], under - 0.07, e[2], 0.34, 0.05, 0.34, steel);
+      m.bar([e[0], under - 0.15, e[2]], [e[0], under - 0.07, e[2]], 0.085, { ...steel, tint: 0xb4bec4 }, 6);
+      m.box(e[0], 0.14, e[2], 0.26, 0.04, 0.26, steel, 'b');
+      tube(m, round([e[0], e[1] + 0.03, e[2]], 0.12, [u[0] / flat, 0, u[2] / flat], [0, 1, 0], 8), 0.034, steel, { n: 4, caps: false });
+      tube(m, round(on(0.1), 0.115, across, u, 8), 0.05, rope, { n: 4, caps: false });
+      tube(m, [on(0.19), on(0.3), on(0.62)], (t) => 0.095 - 0.03 * t, rope, { n: 6 });
+      for (const [k, long] of [[0.27, 0.12], [0.52, 0.07]]) tube(m, [on(k), on(k + long)], 0.108 - (k - 0.27) * 0.1, { ...rope, tint: 0xb8483c }, { n: 6 });
+      const end = on(0.5),
+        way = (t: number): P => [top[0] + (end[0] - top[0]) * t, top[1] + (end[1] - top[1]) * t - 0.1 * Math.sin(t * Math.PI), top[2] + (end[2] - top[2]) * t];
+      tube(m, [0, 0.25, 0.5, 0.75, 1].map(way), 0.055, rope, { n: 5, caps: false });
       // Three turns round the head.
-      for (const k of [-0.07, 0, 0.07]) tube(m, Array.from({ length: 7 }, (_, j): P => [top[0] + k, head + 0.2 + 0.27 * Math.sin((j / 6) * 6.283), face + 0.27 * Math.cos((j / 6) * 6.283)]), 0.045, rope, { n: 4, caps: false });
+      for (const k of [-0.07, 0, 0.07]) tube(m, [[1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]].map(([up, on]): P => [top[0] + k, head + 0.2 + 0.245 * up, face + 0.245 * on]), 0.045, rope, { n: 4, caps: false });
     }
     // And a low windbreak from the post to where the button begins.
     const from = z + Math.sqrt(Math.max(0, R * R - (px - x) ** 2)) + 0.05;

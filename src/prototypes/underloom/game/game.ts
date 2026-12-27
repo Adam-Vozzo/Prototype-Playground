@@ -17,6 +17,7 @@ import { Mason } from '../areas/mason';
 import { areas } from '../areas';
 import { makePlayer } from '../player/player';
 import { makeCamera, type Rigging } from '../player/camera';
+import type { Fate } from '../fate';
 import { startSystems } from '../sim';
 import { disposeModels } from '../fauna/rigs/kit';
 import { makeSound } from '../audio/sound';
@@ -56,6 +57,8 @@ export class Loom implements Game {
   mason: Mason | null = null;
   world: World | null = null;
   director?: Game['director'];
+  /** The Thread of Fate, for the checks: fate/index.ts. */
+  fate?: Fate;
   /** Put the engine's own test rooms into the world: `?proof=1`. */
   proof = false;
   onProgress: ((text: string, done: number) => void) | null = null;
