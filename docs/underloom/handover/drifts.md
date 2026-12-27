@@ -11,7 +11,7 @@ All rooms built and furnished. `room.mjs drifts`: nothing wrong.
 | --- | --- | --- |
 | lintgate, field | remade 26 December; all 18 pairs of doors walked, with the wind and after `#carder`, no way of their own needed; dr-lint-1 taken | the first picture after loading straight into lintgate by dr-1 can have the camera inside the hero; going there from the field doesn't |
 | fold | 2>12, 12>2, 27 December; page taken | |
-| walk | rebuilt and dressed 27 December: the way through the engines (`CUT` in `east.ts`). With the wind a slit under an iron, too low even crouching, with the fire behind it; after `#carder` a stair (22 s by the lane, 7 by the stair). All pairs of doors in both states; `checks/drifts.js` part herd, walkback, stair | One can still climb over the engines, from the bank north of the slit too, as before. The animals' map takes the slit for a hop: in 7 minutes none of them stood at it or jumped against it |
+| walk | rebuilt and dressed 27 December: the way through the engines (`CUT` in `east.ts`). With the wind a slit under an iron, too low even crouching, with the fire behind it; after `#carder` a stair (22 s by the lane, 7 by the stair). All pairs of doors in both states; `checks/drifts.js` part herd, walkback, stair | One can still climb over the engines, from the bank north of the slit too, as before. The animals' map takes the slit for a hop: in 7 minutes none got stuck there; one hung about its mouth for 7 seconds, the longest any stood still was 2, and they bob on the bank before it |
 | mill | all six pairs, with the wind and after `#carder`, 27 December; page taken | |
 | drums | all six pairs, both states, 27 December | with the wind the third drum carries you; `room.mjs` therefore says "no way by walking". After `#carder` the drums stand, so there is a stair over them (4.6, 8, 5.6) |
 | needleroom | 8>9 and 9>8, both states, 27 December, with one pin; dr-pin-coat taken. One pin as a ladder (`stitches.js`, `only=tacking`) goes up both faces of the board, except right under the paste shelf (x -6.2 to -4.6) | |
@@ -33,7 +33,7 @@ All rooms built and furnished. `room.mjs drifts`: nothing wrong.
 
 ## Next
 1. The shared camera keeps looking up after one has aimed up (Needle Room, from the pin on: 32 degrees up while one drops), and between two walls 3.9 m apart it has no room behind the hero (Picker Hall, 10, 5, -12).
-2. The Walk and the Field's gap against the other fifteen doors of `shapes-drifts`: only dr-4, dr-5 and the stair have been done.
+2. The Walk and the Field's gap against the other fifteen doors of `shapes-drifts`: only dr-4, dr-5 and the stair have been done. The pale house one sees over the Field's wheel is the White Den from outside (`footed` in `world/vistas/regions.ts`).
 3. The breath in the Vent with the bell.
 
 ## How to work on it
