@@ -578,8 +578,8 @@ export function towed(m: Mason, r: ShapeKit) {
   const notch: P[] = [[-1.45, 1.5, -0.4], [-1.42, 1.48, 0], [-1.42, 1.5, 0.4]],
     line: P[] = slack
       ? [POST, [-3.4, 1, -8], [-3.5, 0.3, -6.8], [-3, 0.26, -5.4], [-1.8, 0.26, -3.4], [-1.55, 0.5, -1.7], ...notch, [-1.5, 0.5, 1.7], [-1.5, 0.26, 3.2], [-0.8, 0.26, 5], [-1.9, 0.26, 7.2], [-2.2, 0.74, 8.7], [-2.2, 0.74, 11.3], [-1.85, 0.3, 12.6]]
-      : // Behind the great post in there, which it bears on (knot.ts lashes it).
-        [POST, [-2.3, 1.8, -2.6], ...notch, [-1.7, 1.72, 6], [-2.08, 1.96, 8.8], [-2.12, 2.18, 11.2], [-1.85, 2.4, 12.8]],
+      : // Behind the great post in there, which it bears on (knot.ts lashes it), over everybody's head.
+        [POST, [-2.3, 1.8, -2.6], ...notch, [-1.7, 2.78, 6], [-2.08, 3.5, 8.8], [-2.12, 3.68, 11.2], [-1.85, 3.7, 12.8]],
     // As fine as its strands are laid, or they would lie flat.
     fine = (pts: P[]) => pts.flatMap((p, i) => (i ? steps(0, 1, Math.max(1, Math.ceil(c.dist(pts[i - 1], p) / 0.3))).slice(1).map((q) => c.mixP(pts[i - 1], p, q)) : [p])),
     own = h.mine(fine(through(line)));
