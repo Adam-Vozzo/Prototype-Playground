@@ -12,6 +12,26 @@ A newcomer said: "My jumping hit flashed white and barely dented the bar. Hittin
 - **Sewing:** both hands come across the floor towards whoever does it, and stop short. They do no harm by that.
 **Look for the same in the others:** things meant to be plunged on to from the floor, made when one jumped higher. And `strain` without `wears` still counts what is dealt while it lies there, so that some can be kept down by whoever goes on hitting.
 
+## How long they take, 28 December
+The owner played it all and was bored by "bossfights that dragged on". Measured with `tools/underloom/boss/pace.js` in the real rooms, least kit, 40 stitches so that nobody dies of it; the mean of two seeds (9 and 86). *Best* is the careful script. *Middling* (`style=middling`) strikes only when it is open and 0.3 s late, never plunges, never uses pots or pins, and doesn't dodge every third move. *Shut* is the share of the time in which no blow or plunge within reach would give half or more: that is the drag. A person takes longer than either.
+
+| On the road | Best before | after | Middling before | after | Shut (middling) before | after |
+| --- | --- | --- | --- | --- | --- | --- |
+| Snarl | 66 s | 67 s | 78 s | 72 s | 40 % | 41 % |
+| Dowager | 83 s | 70 s | 70 s, and one run that stalled | 61 s | 53 % | 50 % |
+| Provost | 80 s | 79 s | 78 s | 77 s | 67 % | 66 % |
+| Reader, as second Hand | 83 s | 77 s | 126 s | 129 s | 62 % | 62 % |
+| Murrey, as third Hand | 91 s | 67 s | 208 s | 129 s | 68 % | 63 % |
+| Treadler (old body, first Hand) | 104 s, and one run that ran out | not measured | 258 s, and one run that ran out | not measured | the measure doesn't know climbing | |
+| Snell | 79 s | 81 s | 168 s | 150 s | 59 % | 52 % |
+| Carder | 88 s | 49 s | 308 s | 144 s | 29 % | 26 % |
+| Pike | 144 s | not measured | 272 s | not measured | 56 % | |
+| Tinea | 65 s | not measured | 81 s | not measured | 65 % | |
+| Kite | 70 s | not measured | 71 s | not measured | 43 % | |
+
+What was done: `choose()` asks nothing a third time while something in reach has been asked less than twice; what is asked a third time all the same leaves it open half as long again. The roll that sent an opponent straight on into another move, oftener with every Hand gone (`eager`), is taken out: it cost Murrey as third Hand 35 to 45 s, all of it time in which he is shut. (`eager` is still allowed on a plan so that the Treadler's file compiles; nothing reads it.) A blow beaten back counts as three, and puts it down for 2.2 s instead of 1.7. Murrey and the Carder have less health. No harm to the hero was added.
+**Not done:** the share shut has hardly moved for the Provost, the Reader and Murrey, because waits and openings are as they were; nobody has cut `rest` or lengthened `recover` yet. Pike, Tinea and Kite only have the shared changes. The way back after a death was timed for the Snarl alone. Why one middling run against the Dowager stalled before the change isn't known; it hasn't happened since, in two runs.
+
 ## Where it stands
 **Every fight can be begun, lost, tried again and won, sets its flag, leaves its prize and opens the way on. None is good enough yet** against [bar.md](../bar.md): they stand, they don't dance. Nobody has ever played one by hand; everything below is a scripted hero in the real room (`checks/arenas.js`, 25 December).
 
@@ -46,10 +66,10 @@ A person will take about twice as long as the script. "Late" was meant to have n
 | --- | --- | --- | --- | --- | --- |
 | Snarl | crown, heart (2.4 to 2.6 times a blow) | low, by design | yes | no: `wears`, not counted while down | **Yes.** It throws a hand at one, the hand lies there, goes pale where it is struck and drops lint; the bar moves (31 % in 30 s of bashing) |
 | Dowager | head (2.4 times) | 0.5 to 0.9 m | yes | no, the same | **Yes.** Points in the board, her head with the violet bow at one's feet, pale where struck, feathers (29 % before she flies). Then for two moves there is nothing to reach, only her shadow |
-| Carder | nothing worth it (trunk: no harm) | gears 3.2 to 3.5, trunk 4.4 m | no | **yes, with pins: down 60 of 78 s, twelve times** | **No.** One stands before the roller and beats it: 69 blows, nothing. The wheels are orange, at its sides, and give 8 % in 23 s; that a pin stops one nothing shows, not even its reason to look there |
-| Murrey | vat | 3.0 m | no | no. Only the wrong colour fells him; a pot is 13 s away | **That, yes; how well, no.** Beating the vat works (31 %), so nobody has a reason to look at the pots. The lit shirt is above what one hits |
+| Carder | a jammed or stuck arm's comb (2.4 or 1.6 times) | low while the arm lies there | yes | no: only the first pin in a wheel stops all of it, later ones only that arm | Meant to be **yes** since 28 December: somebody's old pin holds one arm, the drum carries blows off to the lit wheels. Judged from stills by its maker |
+| Murrey | the paddle, when it lies over the rim (2.4 times, and fells him) | low while he is open | yes | no | Meant to be **yes** since 28 December: the wrong pots are lit, run at him over the floor, and he looks at them. Judged from stills by his maker |
 | Tinea | body, head, tail | 2.7 to 2.9, 2.1 to 2.3, 2.2 to 2.4 m; head 1.5 for a moment after her dive | no: a minute of trying, not once | no. Only a dive into a lamp | **Yes, while she sits**: a big soft face (30 %). In the air **no**: white mist, legs overhead, and that a lamp brings her down only shows if she happens to hit one |
-| Provost | bell | 3.4 m, 4.1 while it swings | no | no. The bell, then deaf for 9 s | **That, yes; when, no.** The bell rings and the bar moves (31 %), but shut (a third) and open look alike; only the note differs. Behind it one can lose sight of oneself; that one's own bell stops it, nothing shows |
+| Provost | its crown, when its head is down (2.4 times) | low while it is open | yes | no. The bell, then deaf for 9 s | Meant to be **yes** since 28 December: upright it is shut and rings visibly, head down it is open. Judged from stills by its maker |
 | Pike | body, tail; the head counts too | 1.7 to 1.9 m; in his drop up to 8 | on the edge: a minute of trying, not once | nearly: a pin in his mouth, 3 to 5 s down, again after 6 | **Half.** Tail and flank take blows (30 %), his head is bone and rings. The mouth and the pin only by trying |
 | Treadler | nothing, nothing is to be hit | - | - | - | **No.** Nothing one does with the stick does anything, and that one has to climb to her ear nothing says. The owner was stuck here. (Somebody else has her) |
 | Reader | gown | 3.5 m | not on top; a plunge along its side counts and bounces | no. Its cards run out, or the bell, then 14 s | **That, yes; when, no.** The gown takes blows (31 %). For 20 s of bashing the hero was out of sight behind the gown |
@@ -58,6 +78,7 @@ A person will take about twice as long as the script. "Late" was meant to have n
 
 The last column: a hero who only bashes, filmed for the first half minute of each (`boss/film.js`, `style=masher&hp=12&every=2.7`), and what their blows took meanwhile. The judgement is from stills, by one who knows the answers; no newcomer has been asked. The game itself says nothing in words during a fight: `says` and `does` only appear in the Logbook's card. What nearly all share: a blow while it is shut takes a third and still turns the whole of it pale, only less; the ring instead of the dull sound is all that says so, and with the sound off *when* has to be guessed from the bar. `struck` and `pale` (see the Snarl) are there for that.
 
+(Carder, Murrey and Provost have been changed since; the next paragraph is how all nine stood on 27 December.)
 What it comes to: on none of the nine is a plunge worth more than a blow with the stick (a good stroke 1.0 to 1.7 % of the bar, a plunge at most the same), none of them has `poise`, so no blow ever makes any of them stagger, and all nine still go pale all over. The Carder is the one that can be locked. Its pins come back with every blow.
 
 **Broken or missing**
