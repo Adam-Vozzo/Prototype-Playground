@@ -55,7 +55,8 @@ d.each.push(() => {
   if (off && e && said.length === 1) {
     off = false;
     said.push('(breaks it off)');
-    return void window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+    for (const how of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(how, { code: 'Escape', key: 'Escape', bubbles: true }));
+    return;
   }
   said.push(text(e2));
   e2.click();
@@ -153,7 +154,7 @@ watching = false;
 want(w.here.id === 'selvage.town' && f['end.back'] === 1, 'back in the town, and it has been kept');
 let from = null,
   last = '';
-for (let i = 0; i < 90; i++) {
+for (let i = 0; i < 200; i++) {
   a = await ask();
   if (!a.course) {
     want(false, `${w.here.id}: the thread knows nothing`);
@@ -164,7 +165,7 @@ for (let i = 0; i < 90; i++) {
   if (last && last !== 'back' && goal.id !== last && absent(n()).includes(last.slice(5))) want(false, `${w.here.id}: leaves off ${last} for ${goal.id}`);
   last = goal.id;
   const how = a.laid?.how ?? 'nothing';
-  if (!a.seen || how === 'leans' || how === 'nothing') want(false, `${w.here.id} from ${from}: ${how} to ${doors[0] ?? goal.id}`);
+  if (!a.seen || how === 'leans' || how === 'nothing') want(false, `${w.here.id} from ${from}: ${how} to ${doors[0] ?? goal.id}${g.ui.busy ? `, behind ${[...document.querySelectorAll('.ul [role=dialog], .ul .is-in')].map((o) => o.className + ' ' + o.textContent.slice(0, 40)).join(' | ')}` : ''}`);
   if (doors.length) {
     const next = w.atlas.across(w.atlas.doors.get(doors[0]), w.here.id);
     list.push(`       ${w.here.id} > ${doors[0]} (${how})`);

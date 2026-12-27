@@ -64,6 +64,7 @@ These drive the real game in a headless browser, from a bundle of the files as t
 | `fate-ways.mjs` | The ways the Thread of Fate lies along, walked by the real hero in Node: `fate-ways.mjs drifts` walks a region's again after its rooms have changed, `--side` with the rooms beside the road, `--check` says which stored ones no longer fit |
 | `fate-each.mjs` | One table: is there a thread in every room of the road, how soon, and does it stay? `--doors` by every door one can have come in by, `--back` for "Go back for them" |
 | `checks/corners.js` | "Go back for them" from the last row to tying off, by the thread alone, talks and all. `checks/last-row.js`: the panel there, for looking at |
+| `life-road.mjs` | Who lives along the main road, room by room, and the longest stretches with nobody. In Node. `--report` makes the tables of `docs/underloom/handover/quiet.md` |
 | `checks/fate-rooms.js` | Rooms with something to be worked out, and fights: played by the thread alone. `checks/fate-tuning.js` for the Tuning Room, `checks/fate-follow.js` from goal to goal, `checks/fate-shots.js` for looking at any room by any door |
 | `plan/fate.mjs` | The goals the thread recommends, followed over the plan from the town to the end. `story/fate.mjs`: what the town says at each of them |
 | `films/fate.js` | The thread from Quillon to Wray, at the hero's eye; `fate-sheet.mjs` puts the pictures on one sheet |
