@@ -80,7 +80,7 @@ const hole = [
 ];
 /** From the second storey to the top, and off the top again: it is a long way, and nothing happens to you. */
 const higher = either({
-    ladder: [[19, 42, -1.4], fold([21.8, -3], [21.8, 0.2], 75.4, [20, -7])],
+    ladder: [[19, 42, -1.4], fold([21.4, -3], [21.4, 0.2], 75.4, [20, -7])],
     catch: [[17.6, 42, 1], rings([[14.6, 50.4, 4], [13.4, 58.8, -4], [14.6, 67, 3], [15.4, 76.8, -7]], [21, 74, -8])],
   }),
   down = [[20.4, 74, -3], [17, 42, -3, 'drop']],

@@ -6,6 +6,7 @@
  */
 import { Vector3 } from 'three';
 import { flat, silhouettes } from './air';
+import { runCloth } from './cloth';
 import { blend, festoon } from './dress';
 import { c, fold, k, marks, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
 import { laced } from '../../../player/holds';
@@ -77,7 +78,9 @@ const GAPS: Record<string, Gap> = {
 };
 const gaps = Object.values(GAPS),
   /** No hemp where the red cloth hangs. */
-  CLOTH: Gap = { a: 0, b: 7, lo: 41, hi: 76.6 };
+  CLOTH: Gap = { a: 0, b: 7, lo: 41, hi: 76.6 },
+  /** The same with the folds on either side of it: nothing is slung across there. */
+  FOLDS: Gap = { a: -5, b: 14, lo: 41, hi: 79 };
 /** From the middle of the shaft to the wall of the box. */
 const edge = (a: number) => 23.4 / Math.max(Math.abs(Math.cos(a * DEG)), Math.abs(Math.sin(a * DEG)));
 
@@ -279,12 +282,31 @@ function hanks(m: Mason) {
     }
   // One more beside the bed, where the wall would show.
   one(328.2, 3.4, 0.2, 16.6, WALL - 0.12, c.shade(HEMP, 0.94), true);
-  // The line that keeps them to the wall.
-  for (const y of [77.2, 44.2, 16.5])
+  // The line that keeps them to the wall. Where there is a way through, or the red cloth, it is made fast to a peg on either side.
+  const line: Coat = { tex: 'twist', tint: 0xd89c64, solid: false, cell: 99, glow: 0.2 },
+    q = WALL - 1.22;
+  for (const y of [77.2, 44.2, 16.5]) {
+    const free = (i: number) => {
+        const [a, b] = [i * 7.5, i * 7.5 + 7.5];
+        return ![...gaps, FOLDS].some((g) => g.lo < y + 1 && g.hi > y - 0.3 && [-360, 0, 360].some((o) => b + o > g.a + 1 && a + o < g.b - 1));
+      },
+      on = Array.from({ length: 48 }, (_, i) => free(i)),
+      h = (i: number) => y - (i % 2) * 0.14;
     for (let i = 0; i < 48; i++) {
-      const [a, b] = [i * 7.5, i * 7.5 + 7.5];
-      if (!gaps.some((g) => g.lo < y + 1 && g.hi > y - 0.3 && [-360, 0].some((o) => b + o > g.a + 1 && a + o < g.b - 1))) c.tube(m, [at(a, y - (i % 2) * 0.14, WALL - 1.22), at(b, y - ((i + 1) % 2) * 0.14, WALL - 1.22)], 0.15, { tex: 'twist', tint: 0xd89c64, solid: false, cell: 99, glow: 0.2 }, { n: 3, caps: false });
+      if (!on[i]) continue;
+      c.tube(m, [at(i * 7.5, h(i), q), at(i * 7.5 + 7.5, h(i + 1), q)], 0.15, line, { n: 3, caps: false });
+      for (const [end, next] of [[i, i + 47], [i + 1, i + 1]]) {
+        if (on[next % 48]) continue;
+        const a = end * 7.5;
+        m.bar(at(a, h(end) - 0.12, WALL + 0.3), at(a, h(end) + 0.16, q - 0.5), 0.17, peg, 6);
+        // Two turns round it, and what was left over hangs down.
+        m.at(...at(a, h(end), q), (a + 90) * DEG, () => {
+          for (const z of [-0.13, 0.13]) c.tube(m, c.ring(0, 0, z, 0.25, { up: true, n: 9 }), 0.13, line, { n: 5, caps: false });
+          c.tube(m, [[0.24, 0.05, 0.16], [0.29, -0.4, 0.2], [0.25, -0.95, 0.17]], (t) => 0.12 - 0.04 * t, line, { n: 5 });
+        });
+      }
     }
+  }
 }
 
 /** The wall behind the hemp, round, with its openings; and what is let into it: back to the square of the room, floor, sides and roof. */
@@ -681,7 +703,10 @@ function red(m: Mason, r: ShapeKit) {
   fold(m, r, 'e', -1.4, 42, 74, { deep: 3, tall: 1, tint: RED, tex: 'roving', stitch: false });
   onWall(r, m, 'e', () => {
     const dye = (k0: number): Coat => ({ tex: 'roving', tint: c.shade(RED, k0), solid: false, cell: 5, glow: 0.12 });
-    m.quad([-3.2, 42, 0.62], [0.4, 42, 0.62], [0.4, 76.9, 0.62], [-3.2, 76.9, 0.62], { ...dye(0.8), glow: 0.34 });
+    m.quad([-3.2, 74, 0.95], [0.4, 74, 0.95], [0.4, 76.9, 0.95], [-3.2, 76.9, 0.95], { ...dye(0.8), glow: 0.34 });
+    // Between the two it hangs from a sleeper as high as the top landing. After `#caught` a stitch has run in it, from the drift at its foot to there.
+    m.box(-1.4, 73.6, 0.7, 3.1, 0.4, 1.4, { ...timber, tint: 0x7a5a50 });
+    runCloth(m, r, -1.4, 42.02, 1.36, { x0: -2.95, x1: 0.15, top: 74, w: 1.5, ran: r.flag('#caught'), tint: (y) => c.shade(RED, 0.72 + ((y - 42) / 32) * 0.2), glow: 0.32, deep: 0.66, out: (x) => 0.05 * Math.sin(x * 5) });
     // What it is nailed to.
     m.box(-1.4, 76.9, 0.9, 6.4, 0.6, 1.8, { ...timber, solid: false, tint: 0x7a5a50 });
   });
@@ -780,8 +805,6 @@ export function ropewalk(m: Mason, r: ShapeKit) {
   red(m, r);
   pen(m, r);
   mouths(m, r);
-  // Torn down the red, between its two cheeks: from one landing up to the other.
-  if (r.flag('#caught')) k.ladder(m, r, 22.7, 42.1, -1.4, 2.8, 34, { yaw: -Math.PI / 2 });
 
   /* Light: what comes up out of the hole, on the point of the bob and the underside of everything; the evening; a little from the roof. */
   m.lamp(0, -3, 0, 0x4fe0c8, 21, 4.6);
