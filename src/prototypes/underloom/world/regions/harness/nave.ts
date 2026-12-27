@@ -529,7 +529,7 @@ const shapes: Shapes = {
     m.box(2.35, 0, F - 0.1, 2.3, 4.4, 0.14, { ...timber, tint: 0x5c343c, cell: 2 }, 'b');
     for (const y of [0.35, 2.3]) for (const s of [-1, 1]) m.box(2.35 + s * 0.52, y, F, 0.8, 1.6, 0.08, deco({ ...timber, tint: 0x76432f }));
     m.box(2.35, 4.4, F, 4.7, 1.02, 0.24, { ...timber, cell: 2 }, 'b');
-    m.box(2.35, 0, -7.14, 4.7, 5.4, 0.2, { ...timber, cell: 2 }, 'b');
+    m.box(2.33, 0, -7.17, 4.6, 5.46, 0.2, { ...timber, cell: 2 }, 'b');
     const walnut = deco({ ...timber, tint: 0x76432f });
     for (const y of [0.78, 2.94]) m.box(0, y, -4.19, 0.35, 0.14, 5.94, walnut);
     for (const z of [T + 0.12, F - 0.24]) m.box(0, 0, z, 0.42, 3.12, 0.34, walnut, 'b');
