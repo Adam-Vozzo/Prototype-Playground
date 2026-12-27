@@ -75,7 +75,10 @@ const crown: RegionPlan = {
       palettes: { '#kite': 'crown.clear' },
       idea: 'A thundercloud with a tail. It has hold of the reed\'s arm in both feet and it thinks it is an egg.',
       events: [{ flag: '#kite', what: 'Boss: the Old Kite. Fought on its back and in the air round it, with its own lightning. It can be talked down by a Small Toll at the pitch of its lost chick, which is in the Slate Field, asleep.', needs: 'bell|catch', mins: 11 }],
-      items: [{ id: 'bias', kind: 'stitch', what: 'bias', needs: '#kite' }],
+      items: [
+        { id: 'bias', kind: 'stitch', what: 'bias', needs: '#kite' },
+        { id: 'kr-lint-bow', kind: 'lint', what: 100, needs: '#kite+bias' },
+      ],
       life: { kite: 1 },
     },
     swordarm: {
