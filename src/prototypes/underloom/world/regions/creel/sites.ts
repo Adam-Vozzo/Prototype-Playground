@@ -8,7 +8,7 @@ export interface Run {
 }
 /** Belt Foot: the two flights of the roving belt, along the middle of its top. */
 export const BELTS: Run[] = [
-  { a: [8.6, 0.12, -13.6], b: [-9, 6.5, -13.6] },
+  { a: [8.6, 0.12, -13.6], b: [-12, 7.59, -13.6] },
   { a: [-11, 6.4, -8.4], b: [-11, 12.25, 12.2] },
 ];
 export const BELT_WIDE = 2.4;

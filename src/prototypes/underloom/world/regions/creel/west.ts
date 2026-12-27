@@ -163,14 +163,32 @@ const shapes: Shapes = {
     // The balcony: who came out here waited, and had something to sit on and a thing or two to put out to dry.
     // What the nine come off: the reel the whole balcony was built to carry. It is nearly down to the wood, all but the red. It stands back in the corner, for
     // what one comes out here to is the valley.
-    const [hx, hy] = [18.1, 44.05],
-      along = (z0: number, z1: number, r0: number, c: Coat, caps = false) => tube(m, [[hx, hy, z0], [hx, hy, z1]], r0, c, { n: 12, caps });
-    for (const [z0, z1] of [[2.5, 2.8], [6.2, 6.5]]) along(z0, z1, 1.75, { ...wood, foot: 0, tint: 0xd8a870, solid: 'wood', cell: 3 }, true);
-    for (const [z0, z1, r0, tint] of [[2.8, 3.9, 1.3, RED], [3.9, 5.2, 1.16, 0xe8d0a0], [5.2, 6.2, 0.98, 0xd8b888]] as const) along(z0, z1, r0, { tex: 'wound', uv: 0.6, tint, solid: 'cloth', glow: 0.12 });
-    for (const z of [2.44, 6.56]) for (let i = 0; i < 3; i++) m.at(hx, hy, z, z < 4 ? Math.PI : 0, () => beam(m, [Math.cos((i * Math.PI) / 3) * 1.6, Math.sin((i * Math.PI) / 3) * 1.6, 0.02], [-Math.cos((i * Math.PI) / 3) * 1.6, -Math.sin((i * Math.PI) / 3) * 1.6, 0.02], 0.1, 0.26, deco({ ...wood, foot: 0, tint: 0x8a5c40 })));
-    along(2, 7, 0.17, deco({ tex: 'iron', tint: 0x9a8078 }), true);
-    for (const z of [2.12, 6.86]) for (const s of [-1, 1]) beam(m, [hx + s * 1.5, 42, z], [hx, hy + 0.2, z], 0.26, 0.32, dark);
-    for (const z of [3, 4.5, 6]) beam(m, [hx - 0.5, hy + 1.05, z], [8.1, 42.08, z], 0.06, 0.06, deco({ tex: 'twist', uv: 0.5, tint: threads[2] }));
+    // Set the trestles across the corner so that the last red winding shows from the wash-house.
+    const yaw = 1.02, hx = 18.1, hy = 44.05, hz = 4;
+    m.at(hx, hy, hz, yaw, () => {
+      const along = (a: number, b: number, radius: number, coat: Coat, caps = false) =>
+        tube(m, [[0, 0, a], [0, 0, b]], radius, coat, { n: 20, caps });
+      for (const s of [-1, 1]) {
+        const z = 1.85 * s;
+        along(z - 0.15, z + 0.15, 1.75, { ...wood, foot: 0, tint: 0xa87652, solid: 'wood', cell: 3 }, true);
+        along(z - 0.17, z + 0.17, 1.77, deco({ tex: 'beech', tint: 0xf2c282 }));
+        for (let i = 0; i < 3; i++) {
+          const a = i * Math.PI / 3, x = Math.cos(a) * 1.66, y = Math.sin(a) * 1.66;
+          beam(m, [x, y, s * 2.04], [-x, -y, s * 2.04], 0.12, 0.21, deco(wood));
+        }
+        along(s * 2, s * 2.19, 0.44, deco({ tex: 'iron', tint: hue.brass }), true);
+        for (const side of [-1, 1]) beam(m, [side * 1.5, -2.05, s * 2.38], [0, 0.2, s * 2.38], 0.26, 0.32, dark);
+        beam(m, [0, 0, s * 2.38], [-2.1, 1.27, s * 2.38], 0.16, 0.2, deco(dark));
+      }
+      tube(m, [[-2.1, 1.27, -2.5], [-2.1, 1.27, 2.5]], 0.09, deco({ tex: 'iron', tint: hue.brass }), { n: 8 });
+      along(-2.64, 2.64, 0.17, deco({ tex: 'iron', tint: 0x786250 }), true);
+      for (const [a, b, radius, tint] of [[-1.7, -0.6, 1.3, RED], [-0.6, 0.7, 1.16, 0xe8d0a0], [0.7, 1.7, 0.98, 0xd8b888]])
+        along(a, b, radius, { tex: 'wound', uv: 0.6, tint, solid: 'cloth', glow: 0.28 }, true);
+    });
+    for (const [u, h, z] of [[-1.15, 1.28, 3], [0, 1.14, 4.5], [1.18, 0.96, 6]]) {
+      const x = hx + Math.sin(yaw) * u, v = hz + Math.cos(yaw) * u;
+      tube(m, [[x, hy + h, v], [x - 2.1 * Math.cos(yaw), hy + 1.36, v + 2.1 * Math.sin(yaw)], [8.1, 42.08, z]], 0.035, cord, { n: 5 });
+    }
     // The tower's west end is somebody's evening: a sheet against the sun, a rail to lean on, a lamp, and the whole valley to look at.
     for (const z of [-7.6, 6.6]) {
       m.box(-33.4, 22, z, 0.26, 4.5, 0.26, dark, 'b');
