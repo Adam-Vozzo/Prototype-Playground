@@ -142,7 +142,8 @@ export const casemakers: Shape = (m, r) => {
   for (const x of [-7.2, -3.6]) {
     const top = x < -5 ? 20.8 : 19.6;
     m.box(x, 11.4, -6.5, 1.1, top - 11.4, 2.4, body);
-    cable(m, x, 11.2, top + 0.2, -5.3, 0.54, (y) => blend(SNOW, SHADE, smooth(14, 11, y) * 0.5));
+    // Bed the twist in the face of the post so a sleeve cannot swallow the climber.
+    cable(m, x, 11.2, top + 0.2, -5.72, 0.54, (y) => blend(SNOW, SHADE, smooth(14, 11, y) * 0.5));
     m.lathe(x, top - 0.1, -6.4, [[0, 0.9], [0.3, 0.86], [0.56, 0.5], [0.62, 0.05]], 8, deco({ tex: 'stockinet', tint: SNOW, uv: 2 }));
   }
   chimney(m, [-6.65, 12, -6.3], [-4.15, 12, -6.3], 6.4);
@@ -248,7 +249,8 @@ export const casemakers: Shape = (m, r) => {
   m.lathe(bx - 1.55, 15.86, bz - 0.83, [[0, 0.12], [0.1, 0.3], [0.32, 0.3], [0.44, 0.05]], 9, deco({ tex: 'buttonhorn', tint: 0xe07a5a, uv: 1 }));
   k.grubCase(m, null, 3.9, ground(3.9, -2.6), -2.6, 1.7, { tint: 0xe8c0a0 });
   for (const [x, z, R, n] of [[5.4, -3.6, 0.5, 0], [5.3, -3.5, 0.42, 1], [2.9, -3.9, 0.55, 2], [5, -1.7, 0.36, 2]] as const) dish(m, x, ground(x, z) + (n === 1 ? 0.12 : 0.02), z, R, n);
-  plate(m, [4.9, 12.5, -2.7], [0.8, 0.5, 0.3], 0.55, { tint: 0x86aabc });
+  // The spare button has both sides and lies on the lap with the other findings.
+  k.button(m, 4.9, ground(4.9, -2.7), -2.7, 1.05, { tint: 0x86aabc, tilt: 0.09, yaw: 0.5, solid: false });
 
   post(m, r, 14.4, ground(14.4, 12.4), 12.4, { h: 3 });
   post(m, r, -9.6, ground(-9.6, 8.6), 8.6, { h: 3 });
