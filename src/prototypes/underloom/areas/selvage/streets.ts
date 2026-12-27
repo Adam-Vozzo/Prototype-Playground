@@ -38,6 +38,21 @@ const way: [number, number, number, number][] = [
   [-25, -3.6, 7.6, 2.2],
   [-29.4, -3.6, 7.6, 2],
 ];
+/** What of the deck lies under the paving, from south to north: a good step in from both its edges. */
+export function lane(s: number, n: number): [number, number] | null {
+  let [l, r] = [-99, 99];
+  if (s > way[0][0] || n < way.at(-1)![0]) return null;
+  for (let i = 1; i < way.length; i++) {
+    const [a, b] = [way[i - 1], way[i]];
+    if (b[0] >= s || a[0] <= n) continue;
+    for (const z of [Math.min(s, a[0]), Math.max(n, b[0])]) {
+      const t = (a[0] - z) / (a[0] - b[0]);
+      l = Math.max(l, a[1] + (b[1] - a[1]) * t);
+      r = Math.min(r, a[2] + (b[2] - a[2]) * t);
+    }
+  }
+  return [l + 0.5, r - 0.5];
+}
 function paving(k: Kit) {
   const { m } = k,
     y = 0.05,
@@ -60,13 +75,15 @@ function paving(k: Kit) {
       [r0, r1],
     ]) {
       const len = Math.hypot(b - a, s - n),
-        c = Math.max(1, Math.round(len / 1.5));
-      for (let j = 0; j < c; j++) {
+        c = Math.max(1, Math.round(len / 1.5)),
+        p = (t: number): P => [a + (b - a) * t, 0, s + (n - s) * t],
         // Kerbstones: one in seven has been borrowed for something.
-        if (k.r() < 0.14) continue;
-        const p = (t: number): P => [a + (b - a) * t, 0, s + (n - s) * t];
-        k.along(p(j / c), p((j + 0.97) / c), (l) => m.box(l / 2, 0, 0, l, k.pick(0.1, 0.15), 0.26, kerb, 'b'));
-      }
+        high = Array.from({ length: c }, () => (k.r() < 0.14 ? 0 : k.pick(0.1, 0.15)));
+      // Laid end to end, so an end shows only above a lower neighbour.
+      high.forEach((h, j) => {
+        const skip = 'b' + (high[j - 1] >= h ? 'w' : '') + (high[j + 1] >= h ? 'e' : '');
+        if (h) k.along(p(j / c), p((j + 1) / c), (l) => m.box(l / 2, 0, 0, l, h, 0.26, kerb, skip));
+      });
     }
   }
 }

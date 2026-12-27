@@ -257,7 +257,10 @@ const parts = {
   road: async () => (await cross('lintgate', 'dr-road', 'dr-1')) && (await out('dr-2')) && (await out('dr-2')) && (await out('dr-1')) && out('dr-road'),
   thicket: async () => (await cross('field', 'dr-1', 'dr-3')) && (await out('dr-15')) && (await out('dr-15')) && out('dr-3'),
   field: async () => (await cross('field', 'dr-3', 'dr-4')) && (await cross('field', 'dr-4', 'dr-1')),
-  walkback: async () => (await cross('walk', 'dr-6', 'dr-4')) && true,
+  /** While it blows: round by the lane, as the way between the engines is stopped up (the map thinks one can hop through the slit). */
+  walkback: async () => (await start('walk', 'dr-6', 'running')) && (await travel([3.4, 3.2, 29])) && (await go([[-7, 3.6, 32.4], [-12.4, 4, 28], [-12.6, 4.6, 14], [-12.5, 5.9, -1.4], [-12.5, 6.9, -12], [-15.9, 8.1, -23.6]].map((q) => [...q, '']))) && door('dr-4'),
+  /** Once it has settled: up the stair. */
+  stair: async () => (await cease(), await cross('walk', 'dr-6', 'dr-4')) && true,
   den: async () => (await cross('walk', 'dr-6', 'dr-5')) && (await out('dr-16')) && (await out('dr-16')) && out('dr-5'),
   mill: async () => (await cross('mill', 'dr-6', 'dr-14')) && (await out('dr-14')) && out('dr-6'),
   drumsback: async () => (await cross('drums', 'dr-8', 'dr-7', '')) && true,

@@ -638,7 +638,7 @@ export class World {
   /**
    * From one room into the next: by a doorway the two share. Rooms that are awake stand all round this one, above and below it as well, and whoever fell out of
    * an open side came down on the roof of one of them and was in it, with no way in or out. So over an edge there is one end: a little way down, and back up
-   * to where one last stood, for a stitch (player.ts). Out of doors, where two roofs meet, one may step across anywhere, but not drop.
+   * to where one last stood, for a stitch (player.ts). Whoever finds a gap and walks across on the level has arrived all the same.
    */
   private cross(here: Site) {
     const { player, director } = this.game,
@@ -651,22 +651,31 @@ export class World {
       return;
     }
     if (set) this.edge = null;
-    const next = here.contains(pos, SILL) ? null : [...this.sites.values()].find((s) => s !== here && s.awake && s.contains(pos)),
+    // The one they are in, or else the nearest: a floor that lies a hand below its room's box is still that room's. Asked only for the one they are in, a hero who
+    // walked in without a jump had never arrived; the door shut behind them, the room went to sleep, and its floor with it.
+    let next: Site | null = null;
+    if (!here.contains(pos, SILL)) {
+      let near = Math.min(2, here.box.distanceToPoint(pos));
+      for (const s of this.sites.values()) {
+        const far = s === here || !s.awake ? Infinity : s.box.distanceToPoint(pos);
+        if (far < near) (next = s), (near = far);
+      }
+    }
+    const to = next,
       top = (this.edge = Math.max(this.edge ?? pos.y, pos.y)),
       shared = here.placed.doors.map((d) => this.doors.get(d.id)).filter((d) => !!d),
       by = shared.filter((d) => d.fall?.on || d.spans(pos, 2)),
-      level = player.grounded && top - pos.y < SET;
-    if (next && (set || director?.on || by.some((d) => d.other(here.id) === next.id) || (level && here.placed.plan.open && next.placed.plan.open))) {
+      level = !!to && player.grounded && top - pos.y < (here.placed.plan.open && to.placed.plan.open ? SET : 1);
+    if (to && (set || director?.on || level || by.some((d) => d.other(here.id) === to.id))) {
       this.edge = null;
       player.astray = false;
-      this.enter(next, here);
-      if (player.vel.y < -3 && next.placed.doors.some((d) => d.kind === 'drop' && this.doors.get(d.id)?.other(next.id) === here.id)) this.game.sound.play('door.drop', pos);
+      this.enter(to, here);
+      if (player.vel.y < -3 && to.placed.doors.some((d) => d.kind === 'drop' && this.doors.get(d.id)?.other(to.id) === here.id)) this.game.sound.play('door.drop', pos);
       return;
     }
     // In a doorway, or on something of this room's that sticks out of it: nothing is lost.
     if (by.length || this.riding || director?.on) this.edge = pos.y;
-    else if (next && player.grounded) player.astray = true;
-    else if (top - pos.y > LOST) player.astray = true;
+    else if (top - pos.y > (to && player.grounded ? 0 : LOST)) player.astray = true;
     else if (player.grounded) this.edge = pos.y;
   }
   /** Where the hero was a step ago, and how high they have been since they left the room beside its doors. */

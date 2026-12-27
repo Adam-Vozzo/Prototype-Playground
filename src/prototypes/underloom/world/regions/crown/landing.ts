@@ -35,29 +35,34 @@ function stand(m: Mason) {
   m.box(11.3, head + 0.8, -43.8, 4.1, 0.9, 0.3, { ...oak, solid: false }, 'b');
 }
 
-/** A pair of bent trees, crossed at the top as such trees are, on a plate at each side; a ridge pole in the cross, two purlins, and over those a piece of that umbrella. */
-function porch(m: Mason, r: Kit) {
-  const q = r.doors['kr-4'],
+/**
+ * Two pairs of bent trees, crossed at the top as such trees are, on a plate at each side; a ridge pole in the cross, two purlins, and over those a piece of that umbrella.
+ * `light`: of withies, on a board, and with no wall behind them to go into.
+ */
+export function porch(m: Mason, r: Kit, id = 'kr-4', light = false) {
+  const q = r.doors[id],
+    f_ = light ? 0.6 : 1,
     wood: Coat = { ...timber, solid: 'wood', cell: 99 };
   m.at(q.at[0], q.at[1], q.at[2], q.yaw, () => {
     const X = 2.32,
+      iron = !light,
       top = 0.24,
       frames = [0.42, 1.86];
     for (const s of [-1, 1]) {
-      m.box(s * X, 0, 1.13, 0.42, top, 2.1, { ...timber, foot: 0.45, cell: 1 }, 'b');
-      for (const z of [0.98, 2.1]) for (const e of [-1, 1]) strap(m, [s * X + e * 0.215, 0.01, z - 0.14], [s * X + e * 0.215, top - 0.02, z - 0.14], [e, 0, 0], 0.08);
-      for (const z of [0.98, 2.1]) strap(m, [s * X - 0.2, top, z - 0.14], [s * X + 0.2, top, z - 0.14], [0, 1, 0], 0.08);
+      m.box(s * X, 0, 1.13, light ? 0.32 : 0.42, top, 2.1, { ...timber, foot: 0.45, cell: 1 }, 'b');
+      if (iron) for (const z of [0.98, 2.1]) for (const e of [-1, 1]) strap(m, [s * X + e * 0.215, 0.01, z - 0.14], [s * X + e * 0.215, top - 0.02, z - 0.14], [e, 0, 0], 0.08);
+      if (iron) for (const z of [0.98, 2.1]) strap(m, [s * X - 0.2, top, z - 0.14], [s * X + 0.2, top, z - 0.14], [0, 1, 0], 0.08);
       for (const z of frames) {
-        socket(m, s * X, top - 0.02, z, 0.38, { ...timber, tint: 0x9a948a }, { h: 0.2, out: 0.03 });
+        socket(m, s * X, top - 0.02, z, 0.38 * (light ? 0.74 : 1), { ...timber, tint: 0x9a948a }, { h: 0.2, out: 0.03 });
         const over = z + s * 0.1;
-        tube(m, spline([[s * X, top, z], [s * 2.44, 1.3, z], [s * 2.3, 2.5, z], [s * 1.72, 3.5, mix(z, over, 0.5)], [s * 0.85, 4.12, over], [-s * 0.24, 4.58, over]], 9), (t) => 0.215 - 0.075 * t, wood, { n: 6 });
+        tube(m, spline([[s * X, top, z], [s * 2.44, 1.3, z], [s * 2.3, 2.5, z], [s * 1.72, 3.5, mix(z, over, 0.5)], [s * 0.85, 4.12, over], [-s * 0.24, 4.58, over]], 9), (t) => (0.215 - 0.075 * t) * f_, wood, { n: 6 });
       }
     }
     // They go into the wall at one end and out over the last pair at the other.
-    m.bar([0, 4.72, 0.02], [0, 4.66, 2.36], 0.12, wood, 6, 0.1);
-    for (const s of [-1, 1]) m.bar([s * 1.98, 3.6, 0.02], [s * 1.98, 3.54, 2.3], 0.1, wood, 6, 0.085);
-    pocket(m, 0, 4.72, 0.02, 0.24, 0.24, stone);
-    for (const s of [-1, 1]) pocket(m, s * 1.98, 3.6, 0.02, 0.2, 0.2, stone);
+    m.bar([0, 4.72, 0.02], [0, 4.66, 2.36], 0.12 * f_, wood, 6, 0.1 * f_);
+    for (const s of [-1, 1]) m.bar([s * 1.98, 3.6, 0.02], [s * 1.98, 3.54, 2.3], 0.1 * f_, wood, 6, 0.085 * f_);
+    if (iron) pocket(m, 0, 4.72, 0.02, 0.24, 0.24, stone);
+    if (iron) for (const s of [-1, 1]) pocket(m, s * 1.98, 3.6, 0.02, 0.2, 0.2, stone);
     for (const z of frames) {
       b.lashing(m, [0, 4.5, z], 0.36, 0.05, [0, 0, 1], { turns: 3, tint: 0xe8e0cc });
       for (const s of [-1, 1]) b.lashing(m, [s * 1.9, 3.46, z], 0.4, 0.04, [s * 0.5, -0.7, 0], { turns: 3, tint: 0xe8e0cc });

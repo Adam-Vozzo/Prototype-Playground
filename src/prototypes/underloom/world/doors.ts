@@ -448,6 +448,8 @@ export class Door {
       if (!both && s.open && far > 6) s.snap(0);
       else s.want = both && !(bar && (!s.open || bar === 'held')) ? 1 : 0;
       s.stuck = mine && !both && far < 4 && !this.dead;
+      // A hole with a shape of its own has no blind to let down, not even while the room behind it is late.
+      s.bare = !!plan.outline;
     } else {
       // An opening without a leaf is open from as far away as one can see into it. The leaf is there for when it can't be: a fight, or a room that is late.
       const { sight = 12 } = plan,
