@@ -343,12 +343,12 @@ const shapes: Shapes = {
     }
     // The stitch disappears through the pierced edges. The last
     // loop climbs to the eye of the needle, point buried in the fold.
-    const silk = deco({ tex: 'twist', tint: 0xffc150, glow: 0.76, cell: 99 }),
+    const silk = deco({ tint: 0xffb632, glow: 0.46, cell: 99 }),
       steel = deco({ tint: 0xb6d4dc, glow: 0.37 }),
       hole = (s: number, h: number, d: number) => fall(cut + s * (split(h) + 0.23), h, d);
     for (let i = 0; i < 6; i++) {
       const h = 0.88 + i * 0.59, s = i % 2 ? -1 : 1;
-      tube(m, [hole(s, h, -0.085), hole(s, h, 0.14), fall(cut, h + 0.14, 0.29), hole(-s, h + 0.29, 0.16), hole(-s, h + 0.29, -0.1)], 0.062, silk, { n: 6, caps: false });
+      tube(m, [hole(s, h, -0.085), hole(s, h, 0.14), fall(cut, h + 0.14, 0.29), hole(-s, h + 0.29, 0.16), hole(-s, h + 0.29, -0.1)], 0.068, silk, { n: 6, caps: false });
     }
     const eye = fall(cut + 1.05, 5.78, 0.8),
       point = (t: number, b = 0, d = 0): P => [eye[0] + t * 0.92 - b * 0.39, eye[1] + t * 0.39 + b * 0.92, eye[2] + t * 0.108 + d];
