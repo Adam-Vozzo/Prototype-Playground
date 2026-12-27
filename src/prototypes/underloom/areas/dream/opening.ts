@@ -298,10 +298,9 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     await s.wait(1.6);
     s.sound('bell-low');
     // For whoever has the sound off: ten seconds of dark are ten seconds of a broken screen otherwise.
-    void s.caption('A bell, a long way down.', 2.4);
+    void s.caption('A bell, a long way down.', 5.2);
     await s.wait(3.1);
     s.sound('bell-low');
-    void s.caption('It asks again.', 2.4);
     await s.wait(3.1);
     // And a small one, quite close. It is on her head.
     s.sound('bell-high', null, { gain: 0.5 });
@@ -362,7 +361,7 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     await s.shot(game.camera.position.clone(), HIM.clone().add(AT_HIM), { fov: 48, drift: new T.Vector3(0, 0, -0.06) });
     await s.caption('‘I am so sorry.’', 2.3);
     await s.wait(0.5);
-    await s.caption('‘Would you mind?’', 2.4);
+    await s.caption('‘I am going to cut your thread. Would you mind?’', 3.6);
     // He is too polite to watch himself do it, and looks away: and so one sees, from the side, what he has for a bill.
     him.gaze = HIM.clone().add(ASIDE);
     await s.wait(1.5);
