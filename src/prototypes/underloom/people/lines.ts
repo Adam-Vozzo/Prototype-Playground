@@ -84,7 +84,7 @@ const oakum: Voice = {
               O('Somebody with a hook has to climb the Creel, where the bobbins are, and catch that stitch before it gets here.', 'point'),
               O("That's you. You've a hook. And you're leftover thread, so you'll go where we can't. We're woven in, and only stretch so far.", 'nod'),
             ]),
-        O(`Here's a thimble, for coming. It's bent, so it'll fit somebody.${m.n.is('#caught') ? '' : " The way out is the trapdoor round the back, by the blue rope."}`, 'offer', (g) => after(g, () => void give(g, { id: 'se-notion-first', kind: 'notion', what: 'thimble' }))),
+        O(`Here's a thimble, for coming. Wear it, and you'll bounce off whatever you land on.${m.n.is('#caught') ? '' : " The Creel's through that trapdoor round the back, by the blue rope: down a bit, and then a long way up."}`, 'offer', (g) => after(g, () => void give(g, { id: 'se-notion-first', kind: 'notion', what: 'thimble' }))),
       ],
     },
     {
@@ -180,15 +180,21 @@ const oakum: Voice = {
       say: () => [O("One short, last night. I count them, in bed. The one down in the net held its tongue.", 'nod'), O("Hob had two helpings. He never has two. He said it was for the nest.")],
     },
   ],
-  // What one needs for the climb, and the two places that have it, in whichever order: called after them, so it is the last thing they hear.
+  // What one needs for the climb, and the two places that have it: called after them, so it is the last thing they hear. The second is for whoever
+  // comes home from the first. Either will do for the Creel, and Quillon speaks to those who went to Wray first (story/next.ts).
   asides: [
     {
       id: 'worry',
       when: (m) => !m.n.is('#caught') && !m.n.is('tacking') && !m.n.is('ladder'),
       say: (m) => [
-        O("You'll want more than a hook for the Creel. Learn to go straight up walls, in Mothwood, or ask Teasel Wray, in the Drifts, for a pin you can stand on.", 'point', (g) => void (g.save.flags['told.wray'] = 1)),
+        O("You'll want more than a hook for the Creel. Go to Mothwood first, and learn to go straight up walls. After that, Teasel Wray, in the Drifts, has a pin you can stand on.", 'point', (g) => void (g.save.flags['told.wray'] = 1)),
         O(`That trapdoor's the way to all three.${m.n.met('wray') || m.flag('wray.down') ? '' : m.n.is('#carder') ? " Wray used to come up it for her tea. She's not been since that wind got up, and now it's dropped, and I've the lid off, listening." : " Wray used to come up it for her tea. She's not been since the wind got up, and I go on making it."}`, 'sad'),
       ],
+    },
+    {
+      id: 'worry-wray',
+      when: (m) => m.n.is('ladder') && !m.n.is('tacking') && !m.n.is('#caught') && !m.n.met('wray') && !m.flag('wray.down'),
+      say: () => [O("You can get up a wall now. Teasel Wray's next, then, in the Drifts, for that pin. She'll say it's a loan.", 'point', (g) => void (g.save.flags['told.wray'] = 1))],
     },
   ],
   asks: [
@@ -398,7 +404,7 @@ const quillon: Voice = {
       id: 'lens',
       when: (m) => m.met > 0,
       say: () => [
-        Q('Hold your lens on a thing until it has finished, and it will tell you what it is. Most people get as far as the title and wander off.', 'point'),
+        Q('You have a lens. Hold it on a thing until it has finished, and it will tell you what it is. Most people get as far as the title and wander off.', 'point'),
         Q('Every region has a map on a board. Copy it on to yours, and bring yours back dirty.', 'nod'),
       ],
     },

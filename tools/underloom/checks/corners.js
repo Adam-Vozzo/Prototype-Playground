@@ -33,10 +33,10 @@ const n = () => now(g);
 
 /* What to say, if it is on offer; else what leaves. */
 const SAY = {
-  murrey: ['note on your door', 'about the note', 'Forty-two', 'Blue to the elbow', "Nobody's cross"],
-  provost: ['a letter in one of your bells', 'About that letter', 'about the note', 'soon enough for Elsie'],
+  murrey: ['note on your door', 'about the note', 'Forty-two', "Nobody's cross"],
+  provost: ['a letter in one of your bells', 'About that letter', 'Elsie is four', 'fetched the neighbours', 'soon enough for Elsie'],
   treadler: ['I found your street', 'About your street', 'All sixty-four', 'still growing'],
-  reader: ['not in the index', 'turned corners', 'corners were turned down', 'in the drawer', 'He went home', 'if you did it'],
+  reader: ['not in the index', 'turned corners', 'Cards you never read out', 'You skipped his card', 'if you did it'],
   pim: ["Why don't you climb down", 'About getting down', 'frightened of the way down', 'I look at my feet', 'Would you?'],
 };
 let say = [],
