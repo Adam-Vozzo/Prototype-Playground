@@ -342,7 +342,7 @@ export async function makePlayer(game: Game): Promise<Player> {
       else if ((open.shut += dt) > 0.5) return dig(now.clone());
     }
     const through = g.solids.crossed(open.mid, now);
-    if (!through || !g.solids.buried(now)) return outdoors();
+    if (!through || !g.solids.buried(now) || g.solids.buried(open.mid)) return outdoors();
     const held = p.move === 'pole' || p.move === 'ledge' || p.move === 'cling' || p.move === 'swing';
     // It may have been the solid that moved: then it pushes.
     if (through !== 'fixed') through.carry(open.feet);
