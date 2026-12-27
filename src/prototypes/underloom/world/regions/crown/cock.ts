@@ -264,36 +264,56 @@ export function weathercock(m: Mason, r: Kit) {
   for (const [y, a] of [[19.4, -34], [55, -98]] as const) c.lamp(m, r, Math.cos(a * Q) * thick(y) * 1.04, y + 2.4, -Math.sin(a * Q) * thick(y) * 1.04, { kind: 'wall', color: k.hue.glow, reach: 9, power: 1.2, yaw: a * Q + Math.PI / 2 });
 }
 /**
- * Where they leap from: straight ahead lies the Old Kite's nest and looks like somewhere to land. So two spars go on out from under the crow's nest and carry a yard, and from it hangs
- * a sail in front of all that. On it is sewn what one does here. Before it hangs a hoop, lying flat, with nothing in it but the town.
+ * Where they leap from: straight ahead lies the Old Kite's nest and looks like somewhere to land. So one spar goes on out from under the crow's nest, north of the plank, and on it hangs a
+ * sail, turned a little towards whoever comes up, with what one does here sewn on. From the foot of the steps it stands beside them. It never hangs before the plank: who has climbed
+ * this high is given the whole country for it, and nothing may be in the way of that, nor of the town's lamps down there.
  */
 function leap(m: Mason, y: number) {
-  const [x, z, top, foot] = [23, -1, 104.4, 95.4],
-    w = (y: number) => 2.7 + 0.5 * ((y - foot) / (top - foot)),
-    /** A point of the sail: across it, and how high. */
-    on = (u: number, y: number, out = 0): P => [x + 0.7 * Math.sin((Math.PI * (y - foot)) / (top - foot)) * Math.cos((u * Math.PI) / 2) - out, y, z + u * w(y)],
-    wood: Coat = { ...spar, cell: 99, solid: false };
-  for (const s of [-1, 1]) {
-    m.bar([1.1, 90.4, z + s * 0.9], [x + 0.6, 105, z + s * 3.2], 0.24, spar, 8, 0.15);
-    lashing(m, [x - 0.4, 104.35, z + s * 3.1], [x + 0.4, 104.9, z + s * 3.2], 0.27, 2);
-    tube(m, Array.from({ length: 9 }, (_, i): P => [1.2 + ((x - 1.2) * i) / 8, 101.6 + (3 * i) / 8 - 0.9 * Math.sin((i / 8) * Math.PI), s * 2 + ((z + s * 1.7) * i) / 8]), 0.05, { ...cream, glow: 0.3 }, { n: 4 });
-  }
-  m.bar([x, top + 0.2, z - 4], [x, top + 0.2, z + 4], 0.2, spar, 8);
-  m.bar([x, foot, z - 3], [x, foot, z + 3], 0.11, wood, 6);
+  const [x, z, turn, K] = [24, -7.3, 0.36, 0.76],
+    [top, foot] = [95.6 + 13.3 * K, 95.6],
+    w = (y: number) => K * (2.7 + 0.6 * ((y - foot) / (top - foot))),
+    /** A point of the sail, by its own middle: across it, and how high. */
+    on = (u: number, y: number, out = 0): P => [0.55 * Math.sin((Math.PI * (y - foot)) / (top - foot)) * Math.cos((u * Math.PI) / 2) - out, y, u * w(y)],
+    /** The same, by the mast. */
+    from = ([a, h, b]: P): P => [x + a * Math.cos(turn) + b * Math.sin(turn), h, z - a * Math.sin(turn) + b * Math.cos(turn)],
+    wood: Coat = { ...spar, cell: 99, solid: false },
+    // The spar, a little on past the yard, for that hangs from its end by a rope as well.
+    root: P = [0.95, 91.9, -0.5],
+    held = from([-0.34, top + 0.2, -2.2]),
+    tip = root.map((a, q) => a + (held[q] - a) * 1.09) as P,
+    end = from([0, top + 0.2, 2.85]);
+  m.bar(root, tip, 0.25, spar, 8, 0.14);
+  lashing(m, from([-0.2, top + 0.2, -2.5]), from([-0.2, top + 0.2, -1.9]), 0.36, 3, { ...cream, cell: 99 });
+  const slack = (a: P, e: P, sag: number, r = 0.05) => tube(m, Array.from({ length: 9 }, (_, i): P => [0, 1, 2].map((q) => a[q] + ((e[q] - a[q]) * i) / 8 - (q === 1 ? sag * Math.sin((i / 8) * Math.PI) : 0)) as P), r, { ...cream, glow: 0.3 }, { n: 4 });
+  slack([1.2, 101.6, -2], tip, 0.8);
+  slack(tip, end, 0.05);
+  // Its foot is made fast to the end of the yard below, or it would turn with every wind.
+  for (const s of [-1, 1]) slack([14.2, 91.95, -6.28], from([0, foot, s * 2.2]), 0.3, 0.04);
+  m.at(x, 0, z, turn, () => {
+    m.bar([0, top + 0.2, -2.95], [0, top + 0.2, 2.95], 0.17, spar, 8);
+    m.bar([0, foot, -2.3], [0, foot, 2.3], 0.09, wood, 6);
+    sewn(m, on, w, top, foot, K);
+  });
+  // Where every one of them has stood last: two soles, worn pale.
+  for (const e of [-1, 1]) for (const [px, l, w] of [[17.72, 0.24, 0.13], [17.52, 0.12, 0.1]]) m.box(px, y + 0.012, e * 0.15 - 1, l, 0.012, w, { ...boards, tint: 0xc8ab86, cell: 99, solid: false }, 'b');
+}
+/** That sail, and what is on it; `K` is how large everything on it is. */
+function sewn(m: Mason, on: (u: number, y: number, out?: number) => P, w: (y: number) => number, top: number, foot: number, K: number) {
   const n = 6,
-    nv = 10;
+    nv = 12;
   for (let i = 0; i < n; i++) {
     const tint = [0xfff4dc, 0xf0dfc0, 0xfaecd0, 0xe8d6b6][(i * 3) % 4];
     drape(m, 1, nv, (u, v) => on(((i + u) / n) * 2 - 1, foot + (top - foot) * v), { ...cloth, tint, glow: 0.7 }, { wide: 2, high: 20 });
   }
-  m.clip(x + 0.4, foot, z, 0.2, top - foot, 5.8, 'cloth');
-  for (let i = 0; i <= n; i++) lashing(m, on((i / n) * 2 - 1, top - 0.1), on((i / n) * 2 - 1, top + 0.45), 0.07, 1);
-  for (const s of [-1, 1]) tube(m, Array.from({ length: nv + 1 }, (_, i) => on(s, foot + ((top - foot) * i) / nv)), 0.07, knot, { n: 4 });
-  // Sewn on it: three of them, one under the other with their hats open, a seam that goes down, and roofs with the lamps lit.
+  m.clip(0.3, foot, 0, 0.2, top - foot, 4.5, 'cloth');
+  for (let i = 0; i <= n; i++) lashing(m, on((i / n) * 2 - 1, top - 0.1), on((i / n) * 2 - 1, top + 0.4), 0.06, 1);
+  for (const s of [-1, 1]) tube(m, Array.from({ length: nv + 1 }, (_, i) => on(s, foot + ((top - foot) * i) / nv)), 0.06, cream, { n: 4 });
+  // Sewn on it: four of them, one under the other with their hats open, a seam that goes down, and roofs with the lamps lit.
+  const up = (y: number) => foot + (y - 95.4) * K;
   const patch = (tint: number, u: number, y: number, pts: [number, number][], out = 0.05, glow = 0.45) => {
-    for (let i = 1; i + 1 < pts.length; i++) m.tri(...([pts[0], pts[i], pts[i + 1]].map(([a, h]) => on(u + a / w(y + h), y + h, out)) as [P, P, P]), { ...cloth, double: true, tint, glow });
+    for (let i = 1; i + 1 < pts.length; i++) m.tri(...([pts[0], pts[i], pts[i + 1]].map(([a, h]) => on(u + (a * K) / w(up(y + h)), up(y + h), out)) as [P, P, P]), { ...cloth, double: true, tint, glow });
   };
-  for (const [u, y, s] of [[-0.34, 102.4, 1.05], [0.3, 100.9, 0.84], [-0.14, 99.6, 0.66]] as const) {
+  for (const [u, y, s] of [[0.24, 107.6, 1.25], [-0.36, 104, 1.1], [0.3, 101.5, 0.86], [-0.14, 99.6, 0.66]] as const) {
     patch(0x34404e, u, y, [[-0.42 * s, -1.25 * s], [0.42 * s, -1.25 * s], [0.2 * s, -0.4 * s], [-0.2 * s, -0.4 * s]]);
     patch(0xe8c4a4, u, y, [[-0.26 * s, -0.45 * s], [0.26 * s, -0.45 * s], [0.3 * s, 0], [-0.3 * s, 0]], 0.06);
     patch(0x3f8f7c, u, y, Array.from({ length: 9 }, (_, i): [number, number] => [Math.cos((i / 8) * Math.PI) * 0.95 * s, Math.sin((i / 8) * Math.PI) * 0.75 * s]), 0.07);
@@ -303,22 +323,10 @@ function leap(m: Mason, y: number) {
   for (let i = 0; i < 3; i++) patch(CORAL, -0.02, 98.5 - i * 0.36, [[-0.07, 0], [0.07, 0], [0.07, 0.26], [-0.07, 0.26]]);
   patch(CORAL, -0.02, 96.95, [[0, 0], [0.4, 0.46], [-0.4, 0.46]]);
   for (const [u, wide, h, tint] of [[-0.62, 0.75, 0.8, 0x7f98ac], [0, 0.72, 0.5, 0xcbb48c], [0.62, 0.72, 0.95, 0x9a86a0]] as const) {
-    patch(tint, u, foot + 0.2, [[-wide, 0], [wide, 0], [wide, h], [-wide, h]]);
-    patch(0xb8503c, u, foot + 0.2 + h, [[-wide - 0.14, 0], [wide + 0.14, 0], [0, 0.62]], 0.06);
-    for (const s of [-1, 1]) patch(0xffd070, u, foot + 0.3, [[s * wide * 0.45 - 0.15, 0.05], [s * wide * 0.45 + 0.15, 0.05], [s * wide * 0.45 + 0.15, 0.42], [s * wide * 0.45 - 0.15, 0.42]], 0.13, 1);
+    patch(tint, u, 95.6, [[-wide, 0], [wide, 0], [wide, h], [-wide, h]]);
+    patch(0x9a6656, u, 95.6 + h, [[-wide - 0.14, 0], [wide + 0.14, 0], [0, 0.62]], 0.06);
+    for (const s of [-1, 1]) patch(0xffd070, u, 95.7, [[s * wide * 0.45 - 0.15, 0.05], [s * wide * 0.45 + 0.15, 0.05], [s * wide * 0.45 + 0.15, 0.42], [s * wide * 0.45 - 0.15, 0.42]], 0.13, 1);
   }
-  // The hoop, on four ropes from the spars.
-  const [hx, hy, R] = [20.5, y - 0.9, 2],
-    at = (a: number): P => [hx + Math.cos(a) * R, hy, z + Math.sin(a) * R];
-  tube(m, Array.from({ length: 25 }, (_, i) => at((i / 24) * 2 * Math.PI)), 0.13, { ...wood, tint: 0xf0644a }, { n: 7, caps: false });
-  for (const a of [0.7, Math.PI - 0.7, Math.PI + 0.7, -0.7]) {
-    const p = at(a),
-      k = (p[0] - 1.1) / (x - 0.5);
-    tube(m, [p, [p[0], 90.4 + 14.6 * k, z + Math.sign(p[2] - z) * (0.9 + 2.3 * k)]], 0.05, { ...cream, glow: 0.3 }, { n: 4 });
-    lashing(m, [p[0] - 0.12, p[1], p[2]], [p[0] + 0.12, p[1], p[2]], 0.19, 1);
-  }
-  // Where every one of them has stood last: two soles, worn pale.
-  for (const e of [-1, 1]) for (const [px, l, w] of [[17.72, 0.24, 0.13], [17.52, 0.12, 0.1]]) m.box(px, y + 0.012, z + e * 0.15, l, 0.012, w, { ...boards, tint: 0xc8ab86, cell: 99, solid: false }, 'b');
 }
 /** Canvas stretched in a hoop, hung from the mast by three ropes and pushed out from it by two spars: made to be fallen on. */
 function hoop(m: Mason, x: number, y: number, z: number, R: number) {
