@@ -1,0 +1,62 @@
+/**
+ * What goes through the two mouths of the Eaves' broken gable, on both sides of the line between the rooms: through the upper the water, through the lower the tie.
+ * Each room lays its own half, up to its own sill.
+ */
+import { copper, deco, dist, duck, mix, mixP, type Coat, type Mason, type P } from './roof';
+
+/** The beasts' own colour. */
+export const GREEN = 0x9adcc4;
+const S = 2.4,
+  metal: Coat = { tex: 'brass', solid: false, cell: 99, glow: 0.1 },
+  patina: Coat = { ...copper, solid: false, cell: 99 },
+  planks: Coat = { ...duck, tint: 0xf6eee0, solid: false, cell: 99 };
+
+/** A strip along a line, `w` wide at each of its points, cut square at a sill (z of its last two points decides). */
+function strip(m: Mason, pts: P[], w: number[], coat: Coat, tint: (t: number) => number) {
+  const n = 3,
+    line: P[] = [],
+    wide: number[] = [];
+  for (let i = 0; i < pts.length - 1; i++) for (let j = i ? 1 : 0; j <= n; j++) line.push(mixP(pts[i], pts[i + 1], j / n)), wide.push(w[i] + ((w[i + 1] - w[i]) * j) / n);
+  const last = line.length - 1,
+    side = (i: number, s: number): P => {
+      const [a, e] = [line[Math.max(0, i - 1)], line[Math.min(last, i + 1)]],
+        l = Math.hypot(e[0] - a[0], e[2] - a[2]) || 1,
+        // Straight across at the sill, or the two halves don't meet.
+        [x, z] = i === last ? [Math.sign(e[2] - a[2]), 0] : [(e[2] - a[2]) / l, -(e[0] - a[0]) / l];
+      return [line[i][0] + (x * s * wide[i]) / 2, line[i][1], line[i][2] + (z * s * wide[i]) / 2];
+    };
+  let u = 0;
+  for (let i = 0; i < last; i++) {
+    const v = u + dist(line[i], line[i + 1]) / S,
+      [a, e] = [tint(i / last), tint((i + 1) / last)],
+      [p, q] = [wide[i] / S / 2, wide[i + 1] / S / 2];
+    m.quad(side(i, -1), side(i + 1, -1), side(i + 1, 1), side(i, 1), coat, [[u, -p], [v, -q], [v, q], [u, p]], { tint: [a, e, e, a] });
+    u = v;
+  }
+}
+const blend = (a: number, b: number, t: number) => [16, 8, 0].reduce((s, k) => s | (Math.round(((a >> k) & 255) * (1 - t) + ((b >> k) & 255) * t) << k), 0);
+
+/** A shallow copper on the boards, for the water: `bright` where it hurries, `green` where it only stands. From its first colour to its second. */
+export function wet(m: Mason, sort: 'bright' | 'green', pts: P[], w: number[], [a, b]: [number, number]) {
+  strip(m, pts, w, sort === 'bright' ? metal : patina, (t) => blend(a, b, t));
+}
+/** The tie's own boards, as they lie on the beam: the one dry line down there. */
+export const tie = (m: Mason, pts: P[], w = 1.24) => strip(m, pts, pts.map(() => w), planks, () => 0xf6eee0);
+/** Where it runs over: copper lapped over the edge of a floor that looks north, and hanging from there in tongues, green for as long as it has been wet. */
+export function spill(m: Mason, x0: number, x1: number, y: number, z: number) {
+  const cuts = [0, 0.16, 0.3, 0.52, 0.64, 0.85, 1],
+    at = (u: number) => x0 + (x1 - x0) * u,
+    out = z - 0.16,
+    coat = deco(patina),
+    both = (q: [P, P, P, P], tint?: [number, number, number, number]) => {
+      m.quad(q[0], q[1], q[2], q[3], coat, undefined, tint && { tint });
+      m.quad(q[3], q[2], q[1], q[0], coat, undefined, tint && { tint: [tint[3], tint[2], tint[1], tint[0]] });
+    };
+  cuts.slice(1).forEach((u, i) => {
+    const [a, e] = [at(cuts[i]), at(u)],
+      long = [1.5, 2.6, 0.9, 3.3, 1.7, 0.8][i];
+    both([[a, y, z + 0.8], [e, y, z + 0.8], [e, y + 0.02, out], [a, y + 0.02, out]]);
+    both([[a, y + 0.02, out], [e, y + 0.02, out], [e, y - 0.6, out], [a, y - 0.6, out]], [0xd2f4e4, 0xd2f4e4, GREEN, GREEN]);
+    both([[a, y - 0.6, out], [e, y - 0.6, out], [mix(a, e, 0.75), y - 0.6 - long, out + 0.05], [mix(a, e, 0.25), y - 0.6 - long, out + 0.05]], [GREEN, GREEN, 0x4e7868, 0x4e7868]);
+  });
+}

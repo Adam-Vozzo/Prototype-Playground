@@ -9,6 +9,7 @@
  *   south    a path that goes round one mast on the left and the next on the right; a gap; and an iron hoop as tall as a person, with an iron bird on it
  */
 import { b, beam, bears, c, copper, dark, deco, iron, k, masts, mix, ring, timber, tube, type Coat, type Kit, type Mason, type P } from './roof';
+import { tie } from './mouths';
 import { rope, round, spline, way } from './turns';
 
 const Q = Math.PI / 180,
@@ -23,10 +24,10 @@ const Q = Math.PI / 180,
   hemp: Coat = { tex: 'twist', tint: 0xd8d4c8, solid: false, uv: 0.4, cell: 99 };
 
 /** A way in: three withies bent over it, each a size larger, so that from the door they are one frame, and over them a piece of that umbrella. */
-function hoops(m: Mason, r: Kit, id: string, wider = 0.34) {
+function hoops(m: Mason, r: Kit, id: string, wider = 0.34, room = 0.5) {
   const q = r.doors[id];
   m.at(q.at[0], q.at[1], q.at[2], q.yaw, () => {
-    const w = q.wide / 2 + 0.5,
+    const w = q.wide / 2 + room,
       h = q.high + 1,
       arc = (d: number, n = 10): P[] => Array.from({ length: n + 1 }, (_, i): P => {
         const a = (i / n) * Math.PI;
@@ -122,10 +123,13 @@ function vane(m: Mason, r: Kit) {
 export function walk(m: Mason, r: Kit) {
   masts(m, r);
   umbrella(m);
-  hoops(m, r, 'kr-4');
+  hoops(m, r, 'kr-4', 0.1, 0.24);
   hoops(m, r, 'kr-5');
   // The landings, one over the other, each held off the wall by knees.
-  way(m, [[11.3, 26, -43.9], [11, 26, -41.6], [9.5, 26, -39.2]], [5.2, 5, 3.2], { coat: pale, under, n: 5, thick: 0.2, rail: 'l' });
+  way(m, [[11.3, 26, -43.9], [11, 26, -41.6], [9.5, 26, -39.2]], [5.2, 5.4, 3.2], { coat: pale, under, n: 5, thick: 0.2, rail: 'l' });
+  // The Eaves' tie goes on under it, and its boards on top, to where one jumps: its end sticks out into the wind.
+  tie(m, [[9.5, 26.03, -39.25], [10.5, 26.03, -40.9], [11.3, 26.03, -42.6], [11.3, 26.03, -43.98]]);
+  beam(m, [11.2, 25.42, -43.7], [8.9, 25.42, -38.3], 0.8, 0.62, { ...dark, cell: 6 });
   round(m, -1.7, 30, -43.9, 0, 5.2, { from: Math.PI, to: 2 * Math.PI, n: 12, coat: pale, under, ribs: 5, lip: 0.06, straight: true });
   // A tongue of boards from the higher: off its end one is on the lower.
   way(m, [[2.6, 29.97, -41.8], [5, 29.7, -41.7], [7.6, 29, -41.7]], [2.6, 2, 1.7], { coat: pale, under, n: 5, thick: 0.12 });
