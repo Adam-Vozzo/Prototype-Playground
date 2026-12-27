@@ -283,7 +283,7 @@ function hanks(m: Mason) {
       for (const [lo, hi, tied] of pieces) if (hi - lo > (tied ? 3.4 : 1.4)) one(a, w, lo, hi, q, tint, tied);
     }
   // One more beside the bed, where the wall would show.
-  one(328.2, 3.4, 0.2, 16.6, WALL - 0.12, c.shade(HEMP, 0.94), true);
+  one(329, 3.4, 0.2, 16.6, WALL - 0.12, c.shade(HEMP, 0.94), true);
   // The line that keeps them to the wall. Where there is a way through, or the red cloth, it is made fast to a peg on either side.
   const line: Coat = { tex: 'twist', tint: 0xd89c64, solid: false, cell: 99, glow: 0.2 },
     q = WALL - 1.22;
@@ -311,6 +311,18 @@ function hanks(m: Mason) {
   }
 }
 
+/** The shaft is lined like a great drum. At the foot of the staves the
+ * skirting follows each chord, with a rubbed lip where the hanks sweep it. */
+function stave(m: Mason, a: number, b: number, h: number) {
+  const oak: Coat = { ...timber, solid: false, cell: 4, tint: 0x755344 },
+    panel = (lo: number, hi: number, q: number, coat: Coat) =>
+      m.quad(at(b, lo, q), at(a, lo, q), at(a, hi, q), at(b, hi, q), coat);
+  panel(0, h, WALL, { ...timber, solid: 'cloth', cell: 3, tint: 0x997460, glow: 0.15, foot: 0.3 });
+  panel(0, 0.36, WALL - 0.09, oak);
+  panel(0.36, 0.44, WALL - 0.09, { ...oak, tint: 0xb28860 });
+  m.quad(at(b, 0.44, WALL - 0.09), at(a, 0.44, WALL - 0.09), at(a, 0.44, WALL), at(b, 0.44, WALL), oak);
+}
+
 /** The wall behind the hemp, round, with its openings; and what is let into it: back to the square of the room, floor, sides and roof. */
 function round(m: Mason) {
   const S = 4.5,
@@ -325,17 +337,46 @@ function round(m: Mason) {
       b = a + S * (two ? 2 : 1);
     for (const [lo, hi] of free(a)) {
       if (hi - lo < 0.05) continue;
-      const n = Math.max(1, Math.ceil((hi - lo) / 27));
+      const start = lo === 0 ? Math.min(8.2, hi) : lo;
+      if (lo === 0) stave(m, a, b, start);
+      if (start === hi) continue;
+      const n = Math.max(1, Math.ceil((hi - start) / 27));
       for (let j = 0; j < n; j++) {
-        const [p, q] = [c.mix(lo, hi, j / n), c.mix(lo, hi, (j + 1) / n)];
+        const [p, q] = [c.mix(start, hi, j / n), c.mix(start, hi, (j + 1) / n)];
         m.quad(at(b, p, WALL), at(a, p, WALL), at(a, q, WALL), at(b, q, WALL), { ...flat(blend(c.shade(air((p + q) / 2), 0.6), 0x54363c, 0.6), 0.7), solid: 'cloth' });
       }
     }
     if (two) i++;
   }
 }
+/** Where the drum opens at floor level, a pair of posts takes the cut
+ * ends of the staves. The joists run back into the square of the building. */
+function frameBay(m: Mason, g: Gap) {
+  const oak: Coat = { ...timber, tint: 0x886046, cell: 4, solid: false },
+    iron: Coat = { tex: 'iron', tint: 0x77645a, cell: 4, solid: false },
+    h = g.hi - 0.34;
+  for (const a of [g.a, g.b]) {
+    const reach = edge(a) - WALL;
+    m.at(...at(a, 0, WALL), a * DEG, () => {
+      m.box(0, 0, 0, 0.42, h, 0.4, { ...oak, solid: 'wood' }, 'bt');
+      m.box(0, 0, 0, 0.5, 0.55, 0.48, oak, 'b');
+      for (const y of [0.43, h - 0.26]) {
+        const w = y < 1 ? 0.52 : 0.44;
+        m.box(0, y, 0, w, 0.13, w - 0.02, iron, 'bt');
+        m.bar([-w / 2, y + 0.065, 0], [-w / 2 - 0.04, y + 0.065, 0], 0.047, { ...iron, tint: 0xe0ac60 }, 6);
+      }
+      m.box(reach / 2 - 0.12, h, 0, reach + 0.32, 0.34, 0.46, oak, 't');
+      if (reach > 2) {
+        m.box(reach / 2, 0, 0, reach, 0.44, 0.21, oak, 'bew');
+        c.beam(m, [0.16, h - 1.16, 0], [1.38, h + 0.04, 0], 0.25, 0.25, oak, 'ns');
+      }
+    });
+  }
+}
+
 /** The sides, the roof and, over the ground, the floor of an opening. */
 function let_in(m: Mason, g: Gap, coat: Coat, roof: Coat, floor?: Coat) {
+  if (!g.lo) frameBay(m, g);
   const n = Math.round((g.b - g.a) / 4.5),
     p = (a: number, y: number, far: boolean) => at(a, y, far ? edge(a) + 0.02 : WALL);
   for (const [a, s] of [[g.a, 1], [g.b, -1]]) m.quad(...((s > 0 ? [p(a, g.lo, false), p(a, g.lo, true), p(a, g.hi, true), p(a, g.hi, false)] : [p(a, g.lo, true), p(a, g.lo, false), p(a, g.hi, false), p(a, g.hi, true)]) as [P, P, P, P]), { ...coat, double: true });
@@ -687,6 +728,13 @@ function mouths(m: Mason, r: ShapeKit) {
   let_in(m, GAPS.south, dim, dim);
   panel(m, r, 's', -23.4, 4, 0, 8.4, wood(0xd0a488));
   panel(m, r, 'e', 8, 23.4, 0, 8.4, wood(0xc09478));
+  // A corner post and the two wall plates holding up the bed's ceiling.
+  m.box(23.18, 0, 23.18, 0.42, 7.86, 0.42, dim, 'bt');
+  for (const a of [GAPS.south.a, GAPS.south.b]) {
+    const [x, , z] = at(a, 0, edge(a));
+    for (const [y, h, w] of [[0, 0.44, 0.18], [7.86, 0.34, 0.38]])
+      c.beam(m, [Math.min(x, 23.4 - w * 0.6), y + h / 2, Math.min(z, 23.4 - w * 0.6)], [23.4 - w * 0.6, y + h / 2, 23.4 - w * 0.6], w, h, { ...dim, solid: false }, 'ns');
+  }
   k.light(m, r, 19.4, 0, 19.8, { kind: 'post', power: 3.4, reach: 17 });
   // One over the bed as well, on a line from the boards: somebody reads here.
   k.light(m, r, 17.2, 8.2, 16.8, { kind: 'hang', drop: 3.6, size: 1.5, power: 5, reach: 16 });
