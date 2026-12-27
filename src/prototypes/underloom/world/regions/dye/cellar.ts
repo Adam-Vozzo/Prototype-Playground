@@ -10,6 +10,7 @@
  *   launder    a brick channel in the air, on its own arches, that carries one colour to the mixing floor
  *   shelf      a walkway with a thick edge, on corbels or on a wall of its own; `flight` the same with steps
  */
+import * as T from 'three';
 import type { Coat, Kit, Mason, P } from '../../kits/line';
 import { laid } from '../../../look/paint';
 import { beam, chance, deco, dist, drape, mix, mixP, shade, tau, tube, turned } from '../../kits/line';
@@ -228,6 +229,38 @@ export function flight(m: Mason, a: P, e: P, w: number, o: WayOptions = {}) {
     if (low === null) m.quad([w / 2, skip * rise - t, -run * skip], [-w / 2, skip * rise - t, -run * skip], [-w / 2, rise - t, -run], [w / 2, rise - t, -run], { ...coat, foot: 0 });
     else m.quad([w / 2, low, -run], [-w / 2, low, -run], [-w / 2, rise - 0.02, -run], [w / 2, rise - 0.02, -run], { ...coat, foot: 0 });
     rails(m, w, run, rise, o.rail, o.edge);
+  });
+}
+export type Q = [x: number, z: number];
+/** A floor of any outline, out of convex pieces that share whole edges: a side only where there is no neighbour. */
+export function deck(m: Mason, y: number, feet: Q[][], o: { coat: Coat; top: Coat; thick?: number }) {
+  const t = o.thick ?? 0.7,
+    edges = feet.flatMap((f) => f.map((a, i): [Q, Q] => [a, f[(i + 1) % f.length]])),
+    same = (a: Q, b: Q) => a[0] === b[0] && a[1] === b[1];
+  for (const f of feet) (m.poly(f.map(([x, z]): P => [x, y, z]).reverse(), o.top), m.poly(f.map(([x, z]): P => [x, y - t, z]), o.coat));
+  for (const [a, b] of edges) if (!edges.some(([c, e]) => same(a, e) && same(b, c))) m.quad([b[0], y - t, b[1]], [a[0], y - t, a[1]], [a[0], y, a[1]], [b[0], y, b[1]], o.coat);
+}
+/** A timber from a to b with its grain along it: `beam` lays boards across. `w` across, `h` deep. */
+export function spar(m: Mason, a: P, e: P, w: number, h: number, coat: Coat, skip = 'bt') {
+  const A = new T.Vector3(...a),
+    y = new T.Vector3(...e).sub(A),
+    long = y.length(),
+    x = new T.Vector3(0, 1, 0).cross(y.normalize());
+  if (x.lengthSq() < 1e-4) x.set(1, 0, 0);
+  x.normalize();
+  m.with(new T.Matrix4().makeBasis(x, y, x.clone().cross(y)).setPosition(A), () => m.box(0, 0, 0, w, long, h, { ...coat, foot: 0 }, skip));
+}
+/** A rail low enough to see over, along any line, up and down too. `open`: only the upper of its two lines. `newel`: how thick its corner posts are, and then all of them are bolted to the edge of the floor and go down past it. */
+export function guard(m: Mason, pts: P[], hard: Coat = { tex: 'iron', solid: 'metal', tint: 0x6a6460, cell: 6 }, o: { thick?: number; open?: boolean; newel?: number } = {}) {
+  const { thick = 1, newel } = o,
+    post = (x: number, y: number, z: number, h: number, w = 0.07 * thick) => m.box(x, newel ? y - 0.5 : y, z, w, newel ? h + 0.5 : h, w, { ...hard, solid: false }, newel ? '' : 'b');
+  pts.forEach(([x, y, z], i) => {
+    post(x, y, z, 0.9 + (newel ? 0.06 : 0), newel);
+    if (!i) return;
+    const [a, c, b] = pts[i - 1],
+      n = Math.round(Math.hypot(x - a, z - b) / 2.4);
+    for (const [h, w] of [[0.8, 0.09], [0.4, 0.05]].slice(0, o.open ? 1 : 2)) (newel ? spar : beam)(m, [a, c + h, b], [x, y + h, z], w * thick, w * 0.8 * thick, hard, newel ? 'bt' : 'ns');
+    for (let k = 1; k < n; k++) post(a + ((x - a) * k) / n, c + ((y - c) * k) / n, b + ((z - b) * k) / n, 0.78);
   });
 }
 /** Three doors in the mixing floor are painted, and the paint is an instruction. The rest have a stone surround and a lamp. */
