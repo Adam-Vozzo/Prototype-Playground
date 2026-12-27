@@ -4,7 +4,8 @@ import type { Creature } from '../../../fauna/creature';
 import type { Entity } from '../../../game/types';
 import type { Room } from '../../types';
 import { handle, marks, own, SCALE } from './moving';
-import { NOTE, boards, deco, k, timber } from './office';
+import { grille } from './grille';
+import { boards, deco, k, timber } from './office';
 
 interface Voice {
   at: T.Vector3;
@@ -21,41 +22,48 @@ export async function hushing(r: Room) {
     [bell, string, plate] = marks(r, 'hum').map((q) => q.at),
     done = () => r.flag('#tuned');
 
-  // By hand. It stays hushed for as long as nobody rings anything at it.
+  // By hand. Once the damper is on, a toll elsewhere cannot undo it.
   let held = r.get('bell') > 0 || done();
   handle(r, 'hush-bell', bell.clone().setY(r.box.min.y + 0.1), 'Put a hand on it', () => {
     held = true;
     r.set('bell');
     sound.play('hero.toll', bell, { gain: 0.25, pitch: 0.6 });
   }, () => !held, 2.6);
-  r.off(
-    bus.on('toll', ({ at }) => {
-      if (done() || !r.box.containsPoint(at)) return;
-      held = false;
-      r.set('bell', 0);
-    }),
-  );
 
-  // By weight, or a pin, or by standing there. The crates have come up in the dumb waiter.
-  for (const q of marks(r, 'crate')) r.prop('crate', q.at, { yaw: q.yaw });
+  // The dumb waiter sends up iron-bound spares. They are weights, not an endless supply of lint.
+  for (const [i, q] of marks(r, 'crate').entries()) {
+    const chest = r.prop('crate', q.at, { yaw: q.yaw });
+    r.off(bus.on('break', ({ what }) => {
+      if (what !== chest) return;
+      const spare = r.prop('crate', [-14, 2.3, 6.25 + i * 2.1], { color: 0x778194 });
+      spare.traits = { buoyant: true };
+      spare.hit = () => 'clink';
+    }));
+  }
+
+  // The catches take the first full stroke. Feet, chests and pins all work, in any order.
   const pressed = (at: T.Vector3, R: number, key: string) => {
     let k = 0,
-      pinned = r.get(key) > 0;
+      caught = r.get(key) > 0 || done();
+    const latch = () => {
+      if (!caught) r.set(key);
+      caught = true;
+    };
     r.off(
       bus.on('pin', (e) => {
         if (e.kind !== 'stick' || Math.hypot(e.at.x - at.x, e.at.z - at.z) > R) return;
         if (key === 'plate' && e.at.y > at.y + 1) return;
-        pinned = true;
-        r.set(key);
+        latch();
       }),
     );
     const on = (e: Entity) => !e.gone && !e.carriedBy && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) < R && Math.abs(e.pos.y - at.y) < 0.8;
     return {
       get down() {
-        return pinned || done() || (p.grounded && on(p)) || game.things.near(at, R + 1).some((e) => e.kind === 'crate' && on(e));
+        return caught;
       },
       ease(dt: number) {
-        return (k += ((this.down ? 1 : 0) - k) * (1 - Math.exp(-dt * 9)));
+        if (!caught && ((p.grounded && on(p)) || game.things.near(at, R + 1).some((e) => e.kind === 'crate' && on(e)))) latch();
+        return (k += ((caught ? 1 : 0) - k) * (1 - Math.exp(-dt * 9)));
       },
     };
   };
@@ -79,67 +87,51 @@ export async function hushing(r: Room) {
     tucked = r.get('sleeper') > 0 || done();
   let turned = tucked,
     roll = tucked ? 1 : 0,
+    awake = 0,
     him: Creature | null = null;
   if (!game.save.flags['ha.beadle.dead']) him = (await r.spawn('beadle', q.at, { mood: 'asleep', den: q.at })) as Creature;
   if (him) {
     him.yaw = q.yaw;
     const c = him;
-    handle(r, 'hush-sleeper', q.at.clone().setY(q.at.y + 0.1), 'Turn him on his side', () => {
+    const bunk = handle(r, 'hush-sleeper', q.at.clone().setY(q.at.y + 0.1), 'Turn him on his side', () => {
       turned = true;
       r.set('sleeper');
       sound.play('beadle.idle', c.pos, { gain: 0.6, pitch: 0.8 });
-    }, () => !turned && c.asleep && !c.dead, 3);
+    }, () => !turned && c.asleep && !c.dead && !c.gone, 3);
+    // Lay the dozing figure along the mattress after the walking pose is applied.
+    bunk.update = (dt) => {
+      if (!c.asleep || c.dead || c.gone || c.pos.distanceTo(q.at) > 2.4) return;
+      c.needs.tired = Math.max(c.needs.tired, 0.8);
+      roll += ((turned ? 1 : 0) - roll) * (1 - Math.exp(-dt * 3));
+      c.node.rotation.set(0, (1 - roll) * 1.5, 1.68 - roll * 0.21, 'ZXY');
+      c.node.position.copy(c.pos).y += 0.42;
+    };
   }
 
   const voices: Voice[] = [
     { at: bell, pitch: SCALE[0], on: () => !held, title: 'A Bell, Humming', text: 'Nobody has struck it. It has been going since the last time somebody did, out of politeness. A hand would stop it.' },
-    { at: string, pitch: SCALE[1], on: () => !pedal.down, title: 'A Long String', text: 'Floor to roof, and humming all the way. The pedal that damps it is up. It would stay down under a weight, or a pin.' },
-    { at: plate, pitch: SCALE[2] * 1.0, on: () => !slab.down, title: 'A Loose Plate', text: 'One slab of the floor sits badly in its bed and buzzes. It stops if somebody stands on it. It starts again when they have somewhere to be.' },
-    { at: q.at.clone().setY(q.at.y + 1), pitch: SCALE[3], on: () => !!him && !him.dead && !him.gone && him.asleep && !turned, title: 'A Beadle, Asleep', text: 'He hums on his back and stops on his side. Everybody in the office knows it, and nobody has written it down.' },
+    { at: string, pitch: SCALE[1], on: () => !pedal.down, title: 'A Long String', text: 'Floor to roof, and humming all the way. The little pedal is worn as smooth as a spoon.' },
+    { at: plate, pitch: SCALE[2] * 1.0, on: () => !slab.down, title: 'A Loose Plate', text: 'One slab of the floor sits badly in its bed and buzzes. It stops if somebody stands on it.' },
+    { at: q.at.clone().setY(q.at.y + 1), pitch: SCALE[3], on: () => !!him && !him.dead && !him.gone && !turned, title: 'A Beadle, Asleep', text: 'He hums on his back and stops on his side. Everybody in the office knows it, and nobody has written it down.' },
   ];
-  voices.forEach((o, i) => r.read('ha-hum-' + i, o.at.clone().setY(o.at.y - 0.4), { title: o.title, sort: 'ONE OF FOUR', tone: 'use', text: o.text }, 0.9));
-  // The board under the landing: a lit eye for each that is still at it.
-  const eyes = marks(r, 'light').map((o, i) => {
-    const eye = m.part(() => {
-      const n = 10,
-        at = (a: number, R: number, z: number): [number, number, number] => [Math.sin((a / n) * 6.2832) * R, Math.cos((a / n) * 6.2832) * R, z];
-      m.poly(Array.from({ length: n }, (_, a) => at(n - a, 0.52, 0.04)), { tint: NOTE[i], glow: 0.9, solid: false });
-      m.poly(Array.from({ length: n }, (_, a) => at(n - a, 0.24, 0.07)), { tint: 0xfff0c8, glow: 1, solid: false });
-    }, false);
-    m.place(eye, ...own(r, o.at));
-    return { node: eye.node, s: done() ? 0 : 1 };
-  });
-  const bolts = [-1, 1].map((side) => {
-    const bolt = m.part(() => {
-      m.box(side * 0.81, 0, 0, 1.6, 1.31, 0.19, deco({ tex: 'iron', tint: 0xab3032, glow: 0.54 }));
-      m.box(side * 0.15, -0.04, 0, 0.19, 1.4, 0.26, deco({ tex: 'bellmetal', tint: 0xffb560, glow: 0.73 }));
-    }, false);
-    m.place(bolt, 7.4, 1.49, -14.69);
-    return { side, node: bolt.node };
-  });
-  let release = done() ? 1 : 0;
+  const pages = voices.map((o, i) => r.read('ha-hum-' + i, o.at.clone().setY(o.at.y - 0.4), { title: o.title, sort: 'ONE OF FOUR', tone: 'use', text: o.text }, 0.9));
+  const move = grille(r, done());
   let beat = 0,
     quiet = 0;
   const was = voices.map((o) => o.on());
   r.every((dt) => {
     lever.node.position.y = pedalAt.y - 0.22 * pedal.ease(dt);
     loose.node.position.y = slabAt.y - 0.08 * slab.ease(dt);
-    if (him && !him.dead) {
-      roll += ((turned && him.asleep ? 1 : 0) - roll) * (1 - Math.exp(-dt * 3));
-      him.rig.node.rotation.z = roll * 1.35;
-      if (him.asleep) him.needs.tired = Math.max(him.needs.tired, 0.8);
-      else if (turned && !done()) ((turned = false), r.set('sleeper', 0));
+    // An empty bunk cannot hum, even if its occupant falls asleep somewhere else.
+    // A newly spawned Beadle chooses sleep on his first turn. Give him that turn.
+    awake = him?.asleep ? 0 : awake + dt;
+    if (!turned && (!him || him.dead || him.gone || awake > 1 || him.pos.distanceTo(q.at) > 2.4)) {
+      turned = true;
+      r.set('sleeper');
     }
-    eyes.forEach((o, i) => {
-      o.s += ((voices[i].on() && !done() ? 1 + 0.1 * Math.sin(game.time * 6 + i) : 0.1) - o.s) * (1 - Math.exp(-dt * 7));
-      o.node.scale.set(o.s, o.s, 1);
-    });
-    if (done()) {
-      release = Math.min(1, release + dt * 1.35);
-      const travel = 1.7 * release * release * (3 - 2 * release);
-      for (const { node, side } of bolts) node.position.x = q.at.x + side * travel;
-      return;
-    }
+    if (!him || him.dead || him.gone || awake > 1 || him.pos.distanceTo(q.at) > 2.4) pages[3].gone = true;
+    move(dt, was, done());
+    if (done()) return;
     let n = 0;
     voices.forEach((o, i) => {
       const on = o.on();
@@ -162,9 +154,10 @@ export async function hushing(r: Room) {
     quiet = n ? 0 : quiet + dt;
     if (quiet > 1.4) {
       r.done('#tuned');
-      fx.burst('ring', r.p(7.4, 2.15, -14.57), { size: 3.6, color: 0xffcb64 });
-      sound.play('bell.unlock', r.mark('sleeper').at);
-      game.ui?.toast('Quiet. Somewhere above you a door lets go.', 'good');
+      const gate = r.mark('grille').at;
+      fx.burst('ring', gate, { size: 3.6, color: 0xffcb64 });
+      sound.play('bell.unlock', p.pos);
+      sound.play('door.shutter-up', gate);
       r.item('ha-pocket-tune', r.mark('pocket').at);
     }
   });
