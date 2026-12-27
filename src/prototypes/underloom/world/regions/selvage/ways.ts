@@ -178,6 +178,8 @@ export function oven(k: Kit, r: ShapeKit) {
       c: Coat = { ...board, tint: 0x5e4a3c, solid: false, cell: 3 };
     m.quad([-a, -0.02, -d], [0, 2.82, -d], [0, 2.82, d], [-a, -0.02, d], c);
     m.quad([0, 2.82, -d], [a, -0.02, -d], [a, -0.02, d], [0, 2.82, d], c);
+    // And its south end, over the bricks.
+    m.tri([a, -0.02, d - 0.02], [-a, -0.02, d - 0.02], [0, 2.82, d - 0.02], { ...c, tint: 0x6e5846 });
   });
   for (const z of [41, 43.6]) k.beam([x - w / 2 + 0.1, h - 0.1, z], [x + w / 2 - 0.1, h - 0.1, z], 0.24, 0.3, oak);
   // The oven itself: its mouth is the size of a door, because it is one. No deeper than an arm, so that whoever goes through is through at once.
