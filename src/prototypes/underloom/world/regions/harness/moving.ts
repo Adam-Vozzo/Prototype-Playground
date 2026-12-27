@@ -366,11 +366,12 @@ export function breathing(r: Room) {
       const at = (i: number, t: number): P3 => {
         const a = i * Math.PI / 16, arch = Math.sin(2 * a);
         const radius = 7.06 - arch * (t === 0.5 ? 2.15 : 0);
-        return [Math.sign(x) * (4.4 + radius * Math.cos(a)), y + 1.25 * arch - (y === 5 ? 5 : 6) * t, Math.sign(z) * (4.4 + radius * Math.sin(a))];
+        const height = y + 1.25 * arch;
+        return [Math.sign(x) * (4.4 + radius * Math.cos(a)), height - (y === 5 ? height : 6) * t, Math.sign(z) * (4.4 + radius * Math.sin(a))];
       };
       for (let i = 0; i < 8; i++) for (const t of [0, 0.5])
         m.quad(at(i, t), at(i + 1, t), at(i + 1, t + 0.5), at(i, t + 0.5),
-          deco({ tex: 'greyfelt', tint: t ? 0x54849a : 0x26385a, glow: 0.33, double: true, uv: 4 }));
+          deco({ tex: 'greyfelt', tint: t ? 0x54849a : 0x234961, glow: 0.43, double: true, uv: 4 }));
     }
   }, false);
   const skin: { at: T.BufferAttribute; of: Float32Array }[] = [];

@@ -402,6 +402,19 @@ const samplebook: Shape = (m, r) => {
   m.box(-2, 0, -4.6, 5, 1, 1.6, { ...boards, cell: 99 }, 'b');
   r.mark('spool', -3, 1.05, -4.6);
   r.mark('page', -0.6, 1.05, -4.6);
+  // What is missing has a label too. The pin holds only the paper.
+  m.at(-9.4, 2.4, 3.4, Math.PI / 2, () => {
+    const paper = deco({ tint: 0xffebbe, glow: 0.34 }),
+      brass = deco({ tint: 0xe2ac50, glow: 0.42 });
+    m.quad([-0.46, -0.34, 0.04], [0.48, -0.29, 0.04], [0.46, 0.1, 0.02], [-0.48, 0.05, 0.02], paper);
+    m.quad([-0.43, -0.49, 0.11], [0.51, -0.44, 0.11], [0.48, -0.29, 0.04], [-0.46, -0.34, 0.04], paper);
+    for (const [x, y, w] of [[-0.34, -0.12, 0.59], [-0.23, -0.22, 0.55]] as const) {
+      const point = (u: number, v: number): P => [x + u, y + v + 0.05 * u, 0.046];
+      m.quad(point(0, 0), point(w, 0), point(w, 0.032), point(0, 0.032), deco({ tint: 0x674c39 }));
+    }
+    m.bar([0, 0, 0], [0, 0.08, 0.27], 0.026, brass, 6);
+    m.bar([0, 0.07, 0.24], [0, 0.1, 0.32], 0.074, brass, 8);
+  });
   r.mark('pin', -9.1, 2.4, 3.4, Math.PI / 2);
   portal(m, r, 'dy-15');
   d.light(m, r, 2, 8, 3, { drop: 2.4, reach: 15, power: 2 });

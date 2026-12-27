@@ -578,8 +578,8 @@ export function towed(m: Mason, r: ShapeKit) {
   const notch: P[] = [[-1.45, 1.5, -0.4], [-1.42, 1.48, 0], [-1.42, 1.5, 0.4]],
     line: P[] = slack
       ? [POST, [-3.4, 1, -8], [-3.5, 0.3, -6.8], [-3, 0.26, -5.4], [-1.8, 0.26, -3.4], [-1.55, 0.5, -1.7], ...notch, [-1.5, 0.5, 1.7], [-1.5, 0.26, 3.2], [-0.8, 0.26, 5], [-1.9, 0.26, 7.2], [-2.2, 0.74, 8.7], [-2.2, 0.74, 11.3], [-1.85, 0.3, 12.6]]
-      : // Behind the great post in there, which it bears on (knot.ts lashes it).
-        [POST, [-2.3, 1.8, -2.6], ...notch, [-1.7, 1.72, 6], [-2.08, 1.96, 8.8], [-2.12, 2.18, 11.2], [-1.85, 2.4, 12.8]],
+      : // Behind the great post in there, which it bears on (knot.ts lashes it), over everybody's head.
+        [POST, [-2.3, 1.8, -2.6], ...notch, [-1.7, 2.78, 6], [-2.08, 3.5, 8.8], [-2.12, 3.68, 11.2], [-1.85, 3.7, 12.8]],
     // As fine as its strands are laid, or they would lie flat.
     fine = (pts: P[]) => pts.flatMap((p, i) => (i ? steps(0, 1, Math.max(1, Math.ceil(c.dist(pts[i - 1], p) / 0.3))).slice(1).map((q) => c.mixP(pts[i - 1], p, q)) : [p])),
     own = h.mine(fine(through(line)));
@@ -774,16 +774,18 @@ export function stairwell(m: Mason, r: ShapeKit) {
       pale: Coat = { ...wood, tint: 0xc89c80, solid: false },
       x = -CLOCK[0];
     m.box(x, 0, 1.15, 4.8, 2.9, 2.3, { ...wood, foot: 0.4 }, 'nb');
-    m.box(x, 2.9, 1.1, 5.1, 0.35, 2.5, pale, 'n');
+    // (Its ledges are stood on, so they are there to the foot as well as to the eye.)
+    const ledge: Coat = { ...pale, solid: 'wood' };
+    m.box(x, 2.9, 1.1, 5.1, 0.35, 2.5, ledge, 'n');
     m.quad([x - 1.8, 3.2, 0.12], [x + 1.8, 3.2, 0.12], [x + 1.8, 12.4, 0.12], [x - 1.8, 12.4, 0.12], { ...wood, tint: 0x50383c, solid: false });
     for (const q of [-1, 1]) m.box(x + q * 1.55, 3.25, 0.95, 0.7, 9.1, 1.9, wood, 'ntb');
     m.box(x, 11.5, 0.95, 2.4, 0.85, 1.9, wood, 'new');
     m.clip(x, 3.2, 1, 2.4, 8.4, 1.4, 'wood');
-    m.box(x, 12.3, 1.15, 4.9, 0.4, 2.5, pale, 'n');
+    m.box(x, 12.3, 1.15, 4.9, 0.4, 2.5, ledge, 'n');
     m.box(x, 12.7, 1.1, 4.3, 4.7, 2.2, wood, 'nb');
-    m.box(x, 17.4, 1.2, 5, 0.45, 2.6, pale, 'n');
-    for (const q of [-1, 1]) c.beam(m, [x + q * 2.45, 18, 1.1], [x + q * 0.3, 19.3, 1.1], 1.9, 0.5, pale);
-    c.turned(m, x, 18.6, 1.1, [[0, 0.3], [0.5, 0.36], [0.7, 0.6], [1.2, 0.68], [1.7, 0.4], [1.9, 0.1]], 10, { ...pale, tint: 0xd8b070 });
+    m.box(x, 17.4, 1.2, 5, 0.45, 2.6, ledge, 'n');
+    for (const q of [-1, 1]) c.beam(m, [x + q * 2.45, 18, 1.1], [x + q * 0.3, 19.3, 1.1], 1.9, 0.5, ledge);
+    c.turned(m, x, 18.6, 1.1, [[0, 0.3], [0.5, 0.36], [0.7, 0.6], [1.2, 0.68], [1.7, 0.4], [1.9, 0.1]], 10, { ...ledge, tint: 0xd8b070 });
     // Its face. It is always the same time here, whatever the pendulum says.
     const ring = (R: number, z: number, tint: number, glow = 0) => {
       for (let i = 0; i < 24; i++) {
@@ -836,7 +838,7 @@ export function stairwell(m: Mason, r: ShapeKit) {
   onPaper(m, 7.4, 13, (w) => portrait(m, w, 'n', 0, 30.6, 3.2, 4.2, 0xc8bcc4), 0.1);
 
   // Somebody sits in the window, evenings.
-  loft(m, [[foot, 0.9, 0.9, 12.7, -4.6], [foot + 0.35, 1, 1, 12.7, -4.6], [foot + 0.5, 0.8, 0.8, 12.7, -4.6]], { tex: 'rag', tint: 0xb89a9c, solid: false, cell: 99 }, { p: 5, n: 12 });
+  loft(m, [[foot, 0.9, 0.9, 12.7, -4.6], [foot + 0.24, 1, 1, 12.7, -4.6], [foot + 0.34, 0.8, 0.8, 12.7, -4.6]], { tex: 'rag', tint: 0xb89a9c, solid: 'cloth', cell: 99 }, { p: 5, n: 12 });
   k.light(m, r, 12.8, foot, -6, { kind: 'post', yaw: 3.4, h: 1.9 });
 
   // A lamp at every turn: somebody still goes round with the oil.

@@ -110,7 +110,7 @@ function* fields(b: Brush) {
     copse = (u: number, v: number, n: number, h: number) => {
       for (let k = 0; k < n; k++) {
         const p = at(u + b.pick(-0.3, 0.3), v + b.pick(-0.3, 0.3), -3);
-        if (!north(p)) tree(b, p[0], p[1], p[2], b.pick(h * 0.6, h), 5);
+        if (!north(p)) tree(b, p[0], p[1], p[2], b.pick(h * 0.6, h), 5, 4);
       }
     };
   // The folds of the wood lie over whatever would be nearer than the first of them.
@@ -144,7 +144,7 @@ function* fields(b: Brush) {
         for (let k = 0; k < 2; k++) {
           const t = b.rand() * (short ? 0.5 : 1),
             [r, s, w] = t < 0.5 ? [p, m, t * 2] : [m, q, t * 2 - 1];
-          tree(b, r[0] + (s[0] - r[0]) * w, r[1] - 3, r[2] + (s[2] - r[2]) * w, b.pick(12, 24), 5);
+          tree(b, r[0] + (s[0] - r[0]) * w, r[1] - 3, r[2] + (s[2] - r[2]) * w, b.pick(12, 24), 5, 4);
         }
       } else if (d < 0.3 && b.rand() < 0.36 && off(i + 0.5, j + 0.5) > 0.6) copse(i + 0.5, j + 0.5, 4, 22);
     }
@@ -258,14 +258,17 @@ function* linen(b: Brush) {
   yield;
 }
 const leaves = [0x7f9448, 0xa89a4c, 0x5f8048, 0x8aa050, 0xc07840, 0xc4a050, 0x6f8a50];
-/** Felt, stitched into something like a tree. */
-export function tree(b: Brush, x: number, y: number, z: number, h: number, sides = 5) {
+/** Felt, stitched into something like a tree. `root`: how far down it goes, for the far land is drawn in big pieces and lies up to three metres lower than `ground` says. */
+export function tree(b: Brush, x: number, y: number, z: number, h: number, sides = 5, root = 1) {
   const tint = leaves[Math.floor(b.rand() * leaves.length)],
     lean = b.pick(-0.6, 0.6),
     turn = b.rand() * 6,
+    squat = b.pick(0.8, 1.2),
     from = b.index.n;
-  b.tube([x, y - 1, z], [x + lean, y + h * 0.5, z], h * 0.045, h * 0.03, 3, { tex: 'wetwood', tint: 0x7d6a55 });
-  b.lathe(x + lean, z, [[y + h * 0.26, h * 0.12], [y + h * 0.44, h * 0.35], [y + h * 0.74, h * 0.34], [y + h, h * 0.06]], sides, { tex: 'mossfelt', tint, uv: 5, thin: 0.6 }, turn, b.pick(0.8, 1.2));
+  // Between two corners of a field the hill may rise over it altogether.
+  if (root > 1 && y + h < ground(x, z) - 4) return;
+  b.tube([x, y - root, z], [x + lean, y + h * 0.5, z], h * 0.045, h * 0.03, 3, { tex: 'wetwood', tint: 0x7d6a55 });
+  b.lathe(x + lean, z, [[y + h * 0.26, h * 0.12], [y + h * 0.44, h * 0.35], [y + h * 0.74, h * 0.34], [y + h, h * 0.06]], sides, { tex: 'mossfelt', tint, uv: 5, thin: 0.6 }, turn, squat);
   b.things.push([from, b.index.n]);
 }
 
@@ -557,7 +560,7 @@ function* walkers(b: Brush) {
     for (let i = 0; i < 5; i++) {
       const tx = x + b.pick(-26, 26),
         tz = z + b.pick(-26, 26);
-      if (Math.hypot(tx - x, tz - z) > 11) tree(b, tx, ground(tx, tz), tz, b.pick(9, 15), 5);
+      if (Math.hypot(tx - x, tz - z) > 11) tree(b, tx, ground(tx, tz), tz, b.pick(9, 15), 5, 4);
     }
   }
   yield;
@@ -568,7 +571,7 @@ function* walkers(b: Brush) {
       x = z > 250 ? river(z) + s * b.pick(46, 130) : s * b.pick(330, 520),
       y = ground(x, z);
     if (y < LAKE + 4) continue;
-    tree(b, x, y, z, b.pick(9, 18), 4);
+    tree(b, x, y, z, b.pick(9, 18), 4, 4);
     if (i % 30 === 29) yield;
   }
   yield;

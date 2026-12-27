@@ -250,6 +250,10 @@ const wares: Record<string, (y: Yard, tint: number) => void> = {
     disc(m, 0, 0.46, 0.05, 0.3, 0.2, 10, { tex: 'iron', tint: 0xb04a50, uv: 1 });
     disc(m, 0, 0.46, 0.25, 0.22, 0.03, 10, { tex: 'brass', tint: 0xc8b080, uv: 1 });
   },
+  fate: ({ m }, tint) => {
+    const pts = Array.from({ length: 41 }, (_, i) => v3(Math.sin(i * 0.47) * (0.2 + 0.05 * Math.sin(i * 1.3)), 0.48 + Math.cos(i * 0.47) * (0.24 + 0.04 * Math.cos(i * 0.9)), 0.1 + i * 0.004));
+    thread(m, pts, 0.025, { tex: 'sm-twist', tint, glow: 0.4 }, 4);
+  },
   'button-eye': ({ m }, tint) => {
     disc(m, 0, 0.48, 0.06, 0.32, 0.14, 10, { tint });
     m.box(-0.1, 0.58, 0.21, 0.1, 0.08, 0.01, { tint: 0xf0eadc, glow: 0.6, solid: false });

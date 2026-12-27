@@ -137,9 +137,9 @@ export function westfray(m: Mason, r: ShapeKit) {
     m.quad([-18.22, -1.5 - (i % 3) * 0.3, z], [-18.22, -1.5 - (i % 3) * 0.3, z + 0.49], [-18.22, 0, z + 0.49], [-18.22, 0, z], { tex: 'threads', tint: 0xd0ecff, solid: false, double: true, sway: true, cell: 99, glow: 0.8 }, [[0, 0], [1, 0], [1, 1], [0, 1]]);
   }
   m.lamp(-19.6, 2.4, w[2], 0xa8dcff, 9, 2.6);
-  // Rag by rag towards the lights, each darker than the last.
+  // Rag by rag towards the lights, each darker than the last. From one cord of the last one comes down on the hammock.
   way([[-10.7, 0.12, -1.6], [-13, 0.05, -2.6]], 3.4, 0xac90d8, { h: 0.4, hung, every: 1, bands: 2, cords: 1 });
-  way([[-15, 0.16, -4], [-16.6, 0.1, -4.8]], 3, 0x9c98e4, { h: 0.4, hung, every: 1, bands: 2, cords: 1 });
+  way([[-15, 0.16, -4], [-16.6, 0.1, -4.8]], 3, 0x9c98e4, { h: 0.4, hung, climb: (x, z) => Math.hypot(x + 17.3, z + 3.4) < 0.5, every: 1, bands: 2, cords: 1 });
   for (let i = 0; i < tops.length; i += 2) {
     const [[lx, lz], [rx, rz]] = [tops[i], tops[i + 1]],
       q = 0.5 / Math.hypot(rx - lx, rz - lz);
@@ -158,7 +158,7 @@ export function westfray(m: Mason, r: ShapeKit) {
   for (const [i, [x, z, ww, h, yaw]] of ([[-17, -10, 12, 22, 1.4], [-6, -13, 14, 28, 1.5], [5, -12, 13, 24, 1.65], [16, -10, 12, 27, 1.55], [16, 11, 13, 20, 1.5], [5, 13, 10, 17, 1.62], [-17, 10, 12, 24, 1.5]] as const).entries()) rag(m, x, z, ww, h, yaw, i);
   // One is a roof to stand under: it hangs by its corners and holds a little of the light.
   m.clip(6, 4.4, 0.6, 6.4, 0.2, 7.6, 'cloth');
-  const sag = (u: number, v: number) => 4.62 - 0.34 * Math.sin(u * Math.PI) * Math.sin(v * Math.PI),
+  const sag = (u: number, v: number) => 4.62 - 0.1 * Math.sin(u * Math.PI) * Math.sin(v * Math.PI),
     [ax, az] = [(u: number) => 2.7 + u * 6.6, (v: number) => 4.5 - v * 7.8];
   skin(m, 5, 5, (u, v) => [ax(u), sag(u, v), az(v)], (u) => [blend(0xd87888, 0xffa880, u), 0.4], { double: true });
   for (let i = 0; i < 5; i++) for (const v of [0, 1]) m.quad([ax(i / 5), 3.5, az(v)], [ax((i + 1) / 5), 3.7, az(v)], [ax((i + 1) / 5), 4.62, az(v)], [ax(i / 5), 4.62, az(v)], { tex: 'threads', tint: 0xffb898, solid: false, double: true, sway: true, cell: 99, glow: 0.4 }, [[0, 0], [1, 0], [1, 1], [0, 1]]);
@@ -169,10 +169,29 @@ export function westfray(m: Mason, r: ShapeKit) {
   m.quad([-18.6, 13.83, 13.6], [-15.4, 13.83, 13.6], [-15.4, 13.83, 10.4], [-18.6, 13.83, 10.4], { tex: 'roving', tint: 0xb498d4, solid: false, double: true, cell: 99, glow: 0.4 });
   for (const z of [10.2, 13.8]) for (const x of [-1, 1]) k.cord(m, [-17 + x * 1.5, 13.8, z], [-17, cable(-17, z), z], { r: 0.07, tint: 0x8c84c0 });
   r.mark('patch', -17, 14, 12);
-  if (r.flag('#caught')) {
-    k.weave(m, 7, 0.3, -2.7, 5.4, 27, { belly: 0.3, holes: 0, foot: false, solid: false, tint: 0xb47894 });
-    k.ladder(m, r, 7, 0.2, -2.45, 2.8, 26);
-    for (const s of [-1, 1]) k.cord(m, [7 + s * 2.4, 27, -2.7], [7 + s * 2, cable(7, -2.7), -2.7], { r: 0.1 });
+  // Its near end is let down to the way, on the side the wind comes from. After `#caught` a stitch has run in that.
+  {
+    const [X, Z, w, h] = [9.42, -0.78, 1.36, 4.62],
+      tint = (y: number) => blend(0xc86478, 0xffa880, Math.min(1, 0.35 + y * 0.14)),
+      /** From `a` to `b` along z. Past the edge of the way it goes on down. */
+      flap = (a: number, b: number, edge: (y: number) => [number, number]) => {
+        const nu = Math.max(2, Math.round((b - a) * 1.6));
+        skin(m, nu, 5, (u, v) => {
+          const z0 = c.mix(a, b, u),
+            foot = z0 < -1.7 ? -1.1 - 0.5 * Math.sin(z0 * 5) : 0.04,
+            y = c.mix(foot, h, v),
+            [p, q] = edge(Math.max(0, y));
+          return [X + 0.07 * Math.sin(z0 * 4.4) * (1 - v * 0.7), y, c.mix(q, p, 1 - u)];
+        }, (_, v) => [tint(v * h), 0.36], { double: true });
+      };
+    if (r.flag('#caught')) {
+      flap(-3.3, Z - w / 2, (y) => [-3.3, Z - k.runEdge(w, h, y, 1) - 0.12]);
+      flap(Z + w / 2, 0.72, (y) => [Z + k.runEdge(w, h, y, -1) + 0.12, 0.72]);
+      k.run(m, r, X, 0, Z, w, h, { yaw: Math.PI / 2, tint, deep: 0.9 });
+    } else flap(-3.3, 0.72, () => [-3.3, 0.72]);
+    m.clip(X - 0.12, 0, (0.72 - 3.3) / 2, 0.12, h - 0.1, 4.02, 'cloth');
+    c.tube(m, [[X - 0.04, h, -3.36], [X - 0.04, h, 4.5]], 0.09, { ...rope, tint: 0xffb898 }, { n: 5 });
+    c.tube(m, steps(0.03, h, 5).map((y): P => [X, y, 0.74 + 0.03 * Math.sin(y * 3)]), 0.07, { ...rope, tint: 0xf09c88 }, { n: 5 });
   }
   r.mark('lint', -8, 0.1, -1);
   for (const p of [[16, 14, -4], [5, 12, -6]] as P[]) r.mark('perch', ...p);

@@ -461,8 +461,9 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
     point(at);
     const place = () => p.pos.copy(at).addScaledVector(side, p.radius + 0.06).addScaledVector(UP, -0.8);
     place();
-    // A long cord is several end to end, and a knot in it is not the top.
-    const top = (up > 0 ? s > L - 0.06 : s < 0.06) && !g.solids.nearBar(up > 0 ? bar!.b : bar!.a, 0.12, bar!);
+    // A long cord is several end to end, and a knot in it is not the top. What is only tied to it there (a washing line) doesn't go on up.
+    const more = (up > 0 ? s > L - 0.06 : s < 0.06) && g.solids.nearBar(up > 0 ? bar!.b : bar!.a, 0.12, bar!),
+      top = more === null || (more && !steep(more.bar));
     if (top && i.move.y > 0.3) {
       q.copy(up > 0 ? bar!.b : bar!.a).y += THICK;
       if (g.solids.fits(q, p.radius * 0.8, STAND)) {

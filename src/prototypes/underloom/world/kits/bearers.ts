@@ -312,7 +312,7 @@ export function net(m: Mason, x: number, y: number, z: number, w: number, d: num
   const c: P[] = [at(0, 0), at(n, 0), at(n, n), at(0, n)];
   c.forEach((p, i) => {
     tube(m, [p, mixP(p, c[(i + 1) % 4], 0.5), c[(i + 1) % 4]], 0.05, cheap({ ...rope, tint: o.tint ?? rope.tint }), { n: 4, hold: 'cable' });
-    if (o.to?.[i]) cable(m, o.to[i], p, { r: 0.05, sag: 0.1, bare: 'b' });
+    if (o.to?.[i]) cable(m, o.to[i], p, { r: 0.05, sag: 0.1, bare: 'b', hold: false });
   });
 }
 /** The ceiling of a room under somebody's floor: its lowest face at y, w by d about (x,z). `light` colours the cracks. */

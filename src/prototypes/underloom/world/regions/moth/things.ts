@@ -242,7 +242,7 @@ export function climber(r: Room, at: Mark, high: number) {
 }
 
 /** The dark coming up the shaft at a walking pace, with one light in it that only wants to help. Gone when nobody is there. */
-export function rising(r: Room, from: number, to: number, light: V3) {
+export function rising(r: Room, from: number, to: number, light: V3, web: T.Mesh) {
   const { m, game: g } = r,
     w = r.box.max.x - r.box.min.x - 1.4,
     sheets = [0, 1, 2].map((i) => {
@@ -269,7 +269,11 @@ export function rising(r: Room, from: number, to: number, light: V3) {
     const you = g.player.pos.y - base.y;
     // It never has you: it comes as near as your boots, and waits there politely.
     y += Math.max(-dt * 3, Math.min(dt * 1.3, Math.min(to, you - 5) - y));
-    sheets.forEach((q, i) => q.position.set(base.x, base.y + y - i * 1.1 + Math.sin(t * 0.7 + i) * 0.16, base.z));
+    // Draw the web over the darkness only until it rises past the threads.
+    sheets.forEach((q, i) => {
+      q.position.set(base.x, base.y + y - i * 1.1 + Math.sin(t * 0.7 + i) * 0.16, base.z);
+      q.renderOrder = (q.position.y < web.position.y ? 4 : 8) + i;
+    });
     lamp.at.set(base.x + Math.sin(t * 0.3) * 4, base.y + y - 1.6, base.z + Math.cos(t * 0.23) * 4);
     shine.move(lamp.at);
   });

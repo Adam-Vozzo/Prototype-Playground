@@ -2,7 +2,7 @@
  * Ways through the Creel that the walker in tools/underloom/drive.js can't think of: things that roll under you, a stair that sinks, threads one
  * runs along, rings, a chimney. Points are in the room's own space. Everything here is real input; `d` is the driver.
  */
-import { fling, leap } from './hands.js';
+import { breaks, fling, leap } from './hands.js';
 
 const DOWN = { x: 0, y: -1, z: 0 },
   at = (d, x, y, z) => d.w.here.p(x, y, z),
@@ -258,8 +258,18 @@ export default {
     'cr-16>cr-1': [walk(-9, 18, -33), walk(-13.6, 14, -30), 'cr-1'],
     ...Object.fromEntries(['cr-1', 'cr-4'].flatMap((a) => [[`${a}>cr-2`, [...north, [-13.6, 14, -20], 'cr-2']], [`${a}>cr-3`, [...north, 'cr-3']]])),
   },
+  // The pay hatch, from either side of its plate.
+  'creel.counting': {
+    '>cr-pay': [[1.5, 0, 5], breaks([1.5, 0, 7.4], [1.5, 1, 9.1], 'plate'), [1.5, 0, 9.2], [1.5, 0, 11.4], 'cr-pay'],
+    'cr-pay>cr-2': [breaks([1.5, 0, 11.2], [1.5, 1, 9.1], 'plate'), [1.5, 0, 10.4], [1.5, 0, 7], 'cr-2'],
+    '>cr-lint-1': [
+      async (d) => (d.at.z > 9.3 ? breaks([1.5, 0, 11.2], [1.5, 1, 9.1], 'plate')(d) : (await d.find([d.w.here.p(1.5, 0, 5)], 'the hatch')) && (await breaks([1.5, 0, 7.4], [1.5, 1, 9.1], 'plate')(d)) && d.go([[1.5, 0, 9.2]])),
+      [1.5, 0, 11.4], [-0.6, 0, 11.6],
+    ],
+  },
   'creel.turning': {
     'cr-3>cr-5': [...stair, 'cr-5'],
+    'cr-pay>cr-5': [[5.5, 0, -8], [8, 0, -2], ...stair, 'cr-5'],
     // Off the stair, with the pin in its wheel, where it passes the lower shelf.
     '>cr-patch-stair': [[-1.6, 0, 11], pin(-4.9, 3.9, 10.6), [5, 0, 7.4], screw(2, 4, 4.2, 23.9, 90), hop(10.6, 24.2, 3.4), [12, 24.2, 2.6], leap(12, 26.6, 6.6, 3.2), [12.2, 26.6, 8.4]],
   },

@@ -66,8 +66,10 @@ function wheel(m: Parameters<Shape>[0], x: number, y: number, z: number, r: numb
 
 /** A turn of rope round the rail, which is square, and 8 m to a side: it lies on it flat, and bites at the corners. */
 function bind(m: Parameters<Shape>[0], z: number, r: number) {
-  const [q, c] = [4 + r * 0.8, 3.7];
-  tube(m, [[-c, q], [c, q], [q, c], [q, -c], [c, -q], [-c, -q], [-q, -c], [-q, c], [-c, q]].map(([x, y]): P => [14 + x, 8 + y, z]), r, { ...hawser, solid: false }, { n: 7, caps: false });
+  // On top, where one walks, it has bitten in until what is left of it is a thing to step over.
+  const [q, c, top] = [4 + r * 0.8, 3.7, 4 - r * 0.35];
+  tube(m, [[-c, top], [c, top], [q, c], [q, -c], [c, -q], [-c, -q], [-q, -c], [-q, c], [-c, top]].map(([x, y]): P => [14 + x, 8 + y, z]), r, { ...hawser, solid: false }, { n: 7, caps: false });
+  m.clip(14, 12, z, c * 2 + 0.3, r * 0.52, r * 1.7, 'cloth');
 }
 /** Boards on two stringers from a to b, hanging a little; with `rope`, a hand-rope on either side. */
 function gang(m: Parameters<Shape>[0], a: P, b: P, w: number, o: { drop?: number; rope?: boolean } = {}) {
@@ -175,8 +177,8 @@ export const undercroft: Shape = (m, r) => {
   railing(m, [[0.7, 6, 14.4], [0.7, 6, 20.6]], rail);
   steps(m, -11.4, 0, 15.4, -Math.PI / 2, 2.4, 6, 8.3, { coat: boards, frame: timber });
   for (const x of [-22.4, -15]) hanger(m, [x, 16.2, 20.95], [x, 13.7, 20.4]);
-  for (const x of [-2.6, 0.4]) hanger(m, [x, 8.2, 21.2], [x, 5.7, 20.4]);
-  for (const x of [0.6]) cable(m, [x, 16, 21], [x, 5.8, 14.4], { r: 0.07, sag: 0 });
+  for (const x of [-2.6, 0.4]) hanger(m, [x, 8.2, 21.2], [x, 5.7, 20.4], { hold: false });
+  for (const x of [0.6]) cable(m, [x, 16, 21], [x, 5.8, 14.4], { r: 0.07, sag: 0, hold: false });
   // Its hangers pick up two spars at the stern. Stays run back to the last rib.
   for (const [y, z, end] of [[16.2, 20.95, -14.7], [8.2, 21.2, 0.66]]) {
     beam(m, [-23.43, y, z], [end, y, z], 0.54, 0.62, oak);
@@ -268,8 +270,8 @@ export const undercroft: Shape = (m, r) => {
     const own = z < 0;
     if (own) m.box(14, 3.56, z, 9.4, 0.46, 0.62, oak);
     for (const [top, low] of [[10.4, across(z) - 3.7], [17.8, across(z) + 3.7]]) {
-      hanger(m, [top, own ? 3.8 : 3.5, z], [low, 0, z], { r: 0.09, clamp: 0.61 });
-      m.box(low, -0.03, z, 0.62, 0.3, 0.56, shoe, 'b');
+      hanger(m, [top, own ? 3.8 : 3.5, z], [low, 0, z], { r: 0.09, clamp: 0.61, hold: false });
+      m.box(low, -0.03, z, 0.62, 0.3, 0.56, { ...shoe, solid: 'metal' }, 'b');
       m.box(top, own ? 3.28 : 3.0, z, 0.62, own ? 0.34 : 0.3, 0.59, shoe);
     }
   }
@@ -285,10 +287,13 @@ export const undercroft: Shape = (m, r) => {
   m.box(-12.3, -0.7, lid.z0 - 0.14, 9.96, 0.7, 0.28, { ...timber, tint: green });
   for (const x of [-16.4, -8.2]) {
     beam(m, [x, 8.12, 21.2], [x, 8, 22.58], 0.4, 0.42, oak);
-    hanger(m, [x, 8, 22.4], [x, 0, 23.3]);
+    hanger(m, [x, 8, 22.4], [x, 0, 23.3], { hold: false });
   }
   cable(m, [-23, 14.4, 14.6], [-16.6, 0.1, 14.3], { r: 0.13, sag: 0 });
   cable(m, [-2.6, 5.3, 14.3], [-8, 0.1, 14.3], { r: 0.1, sag: 0 });
+  // Where the first of those comes down to the cover, one walks round it.
+  m.clip(-16.82, 0, 14.31, 0.42, 0.9, 0.3, 'cloth');
+  m.clip(-17.15, 0.7, 14.33, 0.36, 0.9, 0.3, 'cloth');
 
   // Planks from one to the other and to the doors. There is no other way across.
   gang(m, [-12.6, 0, 13.9], [-12.6, 0, reel.z + reel.out - 0.3], 2.3, { drop: 0.16, rope: true });
@@ -334,7 +339,7 @@ export const undercroft: Shape = (m, r) => {
 
   // What the neighbours have left here: a coil, sacks, a lamp of the treaders'.
   tube(m, ring(19.2, 0.13, -14.6, 0.92, { n: 40, turns: 3, rise: 0.56 }), 0.115, { ...hawser, solid: false }, { n: 6 });
-  clutter(m, -15.9, 0, 23, 0.8, ['basket', 'sack', 'jar'], {});
+  clutter(m, -15.9, 0, 23.45, 0.1, ['basket', 'sack', 'jar'], {});
   clutter(m, -22.9, 22, 2.5, 0.4, ['bucket', 'jar'], {});
   lamp(m, r, -16.2, 0, 14.6, { kind: 'post', h: 3, yaw: 0.6, reach: 12, power: 1.8 });
   lamp(m, r, 10.6, 4, 1.4, { drop: 1, reach: 14, power: 3 });

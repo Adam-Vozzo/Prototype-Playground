@@ -290,6 +290,11 @@ export const mixing: Shape = (m, r) => {
   bay(m, r, 'dy-4', tone, { to: [-8.95, -0.7], wing: { to: 4.95, low: (u) => Math.min(18, Math.max(14, 14 + ((5.4 - u) / 7) * 4)) + 3.1, high: 17.7 } });
   pilaster(m, 27.4, -8.15, -Math.PI / 2, { y0: 4.4, y1: 17.35, w: 1.6, deep: 0.1, tone });
 
+  // The cast-iron drain crosses the vault at z -19.4. It leaves through
+  // the corner pier, at the end of the same course as the gallery seats.
+  pilaster(m, 27.4, -19.4, -Math.PI / 2, { y0: 4.4, y1: 31.4, w: 4.6, deep: 1.5, tone });
+  m.box(26.58, 27.93, -19.4, 1.7, 0.68, 5, { ...pale, solid: false, cell: 4 }, 'e');
+
   stained(m, low);
   steamMain(m, r);
   for (const [id, dye] of [['dy-3', 'red'], ['dy-4', 'yellow'], ['dy-5', 'blue']] as const) portal(m, r, id, { dye });

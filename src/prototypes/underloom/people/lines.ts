@@ -1,6 +1,7 @@
 import type { Game, ScanCard, TalkLine } from '../game/types';
 import { commissionState, deliverNib, payCommission, progress, takeCommission } from '../sim/commissions';
 import { give } from '../sim/items';
+import { giveNotion } from '../sim/notions';
 import { rest } from '../sim/rest';
 import { advice, openShop } from '../sim/shop';
 import { after, ask, converse as talk, count, set, speaker, times, type Exchange, type Mind, type Speaker, type Voice } from './talk';
@@ -322,6 +323,10 @@ const oakum: Voice = {
 
 /* ------------------------------------------------------------------ Quillon Tace */
 const Q = speaker('Quillon Tace');
+const howItRuns = () => [
+  Q('Tie it round the handle of your lens, and hold the lens up. It goes off towards something that could be done next. It has only one opinion at a time, which is restful.', 'point'),
+  Q("You needn't go. It starts again from wherever you are, and it has never once sighed.", 'nod'),
+];
 const quillon: Voice = {
   line: Q,
   prompts: ['Any other business?', 'Next item.', 'Go on. I have a hand free. I have one hand free.', 'You have a question. It shows from here.'],
@@ -347,7 +352,19 @@ const quillon: Voice = {
       say: () => [
         Q('Three readings. Let me see. Yes. Yes. Oh, that one. You held it steady, too.', 'think'),
         Q("I had all three already, from the drawings. Yours are shorter and they're right. It's a horrible feeling. Thank you.", 'nod'),
-        Q('Here is your fee. I shall hang a proper lens in the street, where people can be looked at in comfort.', 'offer', (g) => void payCommission(g, 'three-readings')),
+        Q('I shall hang a proper lens in the street, where people can be looked at in comfort.', 'nod'),
+        Q("Here is your fee. This was in the envelope with it. A thread, wound on nothing, and on the label, 'Thread of Fate'. It isn't my label. I would have put a question mark.", 'offer', (g) => void payCommission(g, 'three-readings')),
+        ...howItRuns(),
+      ],
+    },
+    {
+      // Paid before there was a thread in it.
+      id: 'thread-owed',
+      when: (m) => job(m, 'three-readings') === 'paid' && !m.game.save.notions.fate,
+      say: () => [
+        Q("One moment. I have you down for three readings and one fee, and the envelope is still not empty. I've been using it as a bookmark.", 'think'),
+        Q("A thread, wound on nothing, and on the label, 'Thread of Fate'. It isn't my label. I would have put a question mark. It's yours.", 'offer', (g) => void giveNotion(g, 'fate')),
+        ...howItRuns(),
       ],
     },
     {
@@ -440,6 +457,15 @@ const quillon: Voice = {
       ask: 'How many readings is that?',
       when: (m) => job(m, 'three-readings') === 'open',
       say: (m) => [Q(`I make it ${progress(m.game, 'three-readings')}. Start with something that can't run. Then something that can. Then something that's running.`, 'think')],
+    },
+    {
+      id: 'thread',
+      ask: 'Where does the thread go?',
+      when: (m) => !!m.game.save.notions.fate,
+      say: () => [
+        Q('Ahead. Wear it, hold up the lens, and stand still while it makes up its mind. Where it only leans, it has not been that way itself.', 'point'),
+        Q("I followed it once, with a lamp and a sandwich. It went round the block and stopped at me. I've not liked to ask.", 'whisper'),
+      ],
     },
     {
       id: 'pins',

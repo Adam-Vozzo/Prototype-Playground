@@ -24,8 +24,9 @@ What makes the look, and where it is:
 
 | Room | Goes | Worth knowing |
 | --- | --- | --- |
-| lowracks | every pair, and cr-lint-1 | a red bobbin to step on before each rolling road; the chute goes with catch alone and with ladder alone |
-| turning | both ways, and cr-patch-stair | off the pinned stair to a lower shelf at 24.2, then up from well back: the step is 2.4 m. With ladder alone cr-5 is the top of the fold, and one kicks off its right side to the landing |
+| counting | every pair with the Weight, cr-2 and cr-13 without | the pay hatch in the south wall, `cr-pay`: `hatch()` in low.ts, its plate in index.ts, its other end in high.ts. The office itself is `office()`, drawn 2 m north of the room's middle (`m.at(0, 0, -2, ...)`), so what `live` puts in it is 2 m north as well. `cr-lint-1` lies behind the plate; the shelf it had in the Low Racks is gone |
+| lowracks | every pair | a red bobbin to step on before each rolling road; the chute goes with catch alone and with ladder alone |
+| turning | every pair, and cr-patch-stair | off the pinned stair to a lower shelf at 24.2, then up from well back: the step is 2.4 m. With ladder alone cr-5 is the top of the fold, and one kicks off its right side to the landing |
 | spindles | both ways | cr-notion-bobbin goes when one comes from cr-6; from cr-5 the walker clings to the tall spindle and doesn't catch its pole |
 | windgap | every pair, and cr-page-gap | cr-lint-gap hung 8.4 m over the gallery, more than a throw by bias gives; now 4.3 m, by a throw off the bobbin at (9.5, 41.4, 11.8), and still out of reach of a jump |
 | washing | both ways, and cr-pin-wash | three bobbins to get up by; the pin itself is taken hanging from the line. `sleepers()`: footsteps wake only those within a third of their loudness, so walking is safe; each woken one wakes its neighbours, and a flock is a noise (`flutter`) |
@@ -36,7 +37,8 @@ What makes the look, and where it is:
 ## How to work on it
     node tools/underloom/room.mjs creel --brief
     node tools/underloom/shot.mjs --room creel.lowracks --script tools/underloom/checks/through.js --query "rooms=creel&knows=running+catch&budget=420"
-About 150 s once it starts; the browser queue can add many minutes. `rooms=creel.windgap,creel.flue` does only those.
+    node tools/underloom/shot.mjs --blind --room creel.counting --script tools/underloom/checks/hatch.js      # the pay hatch; its head says how to ask from the stair's side
+With `knows=...+weight` the walker breaks the plate by itself. About 150 s once it starts; the browser queue can add many minutes. `rooms=creel.windgap,creel.flue` does only those.
 For one leg, a script with `drive()`, `d.start(room, door)`, `d.walk(to, from)` answers far quicker.
 
 ## Learnt the hard way
@@ -45,6 +47,7 @@ For one leg, a script with `drive()`, `d.start(room, door)`, `d.walk(to, from)` 
 - Every texture used with `double: true` is one more draw. The bobbins on pegs cost three that way.
 - The walker's own hop from the edge of a shelf fails where a run-up makes it easily (Wind Gap's side shelves). Give it points, not `walk()`.
 - The line reaches 17 m: the Wind Gap ring is about 16.4 m from the only comfortable throw.
+- What stands outside the Wind Gap, seen from it: the Turning Stair and the Spindle Wood are not drawn at all (`AWAY`), posts included. The dark posts with a log between them, low over the edge, are the loom's whip roll in its fork (`vistas/loom.ts`) and belong there. The Low Racks have rafters from inside and a shingled roof from above (`regions.ts`).
 - Spindle tops can be stood on (y 15); a thread ride that ends at a spindle's middle can send the walker up it. Stop short (`thread(a, b, null, 1.9)`).
 - The browser bundles the working tree: somebody else's half-saved file stops every run.
 - `lines()` puts uprights on a grid of the whole region: one stood in the fourth spindle's collar and nobody could get round it. When you move a thing people stand on, look for the post.

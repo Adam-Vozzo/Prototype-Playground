@@ -7,8 +7,14 @@ import { stand } from './stand';
 export const DECK = -14;
 const MID = -4,
   HALF = 48;
-export const breadth = (z: number) => 24 * Math.max(0.06, 1 - Math.abs((z - MID) / (HALF + 1.4)) ** 3.1);
-const stations = [-52, -47, -41, -33, -23, -12, 0, 12, 22, 31, 38, 44];
+/** The deck people walk on, z and half its width (areas/selvage/hull.ts `beam`): the planks go round just that, or it sticks out over them. */
+const deck: [number, number][] = [[48.4, 1.6], [47.3, 4.2], [43, 7.6], [38, 12.4], [32, 17], [25, 20.4], [16, 22.6], [0, 23.2], [-16, 22.6], [-25, 20.4], [-32, 17], [-38, 12.4], [-43, 7.6], [-47.3, 2.6], [-52, 1.2]];
+export function breadth(z: number) {
+  const i = Math.min(deck.length - 1, Math.max(1, deck.findIndex((d) => z >= d[0]))),
+    [[z0, w0], [z1, w1]] = [deck[i - 1], deck[i]];
+  return 0.3 + w0 + Math.min(1, Math.max(0, (z - z0) / (z1 - z0))) * (w1 - w0);
+}
+const stations = [-52, -47.3, -43, -38, -32, -25, -20.5, -16, -8, 0, 8, 16, 20.5, 25, 32, 38, 43, 47.3, 48.4];
 /** Half a rib: how far out, as a share of the breadth there, and how high. */
 const section: [out: number, y: number][] = [[1, DECK + 1.4], [1, DECK - 0.6], [0.93, -16.4], [0.66, -18.7], [0.24, -19.8], [0.06, -20]];
 
@@ -20,6 +26,8 @@ export function* town(b: Brush, of: (id: string) => number): Generator<void> {
   b.reseed(41);
   b.room = of('selvage.town');
   yield* hull(b, of('selvage.town'));
+  // The hull says of every piece of it whose it is. What comes next is all the town's own, and is put away when that is there itself.
+  b.room = of('selvage.town');
   if (!stand['selvage.town']) yield* houses(b);
   wheel(b);
   b.room = of('thrums.tollroad');
@@ -60,7 +68,7 @@ function wheel(b: Brush) {
  */
 function beacon(b: Brush) {
   const z = 8.3,
-    slope = [[0, -3.33], [1.55, -5.02], [3.28, -6.17], [4.75, -6.59]],
+    slope = [[0, -2.15], [2.6, -5.35], [5.55, -7.5]],
     glass: Mat = { tex: 'plain', tint: 0xffd48c, glow: 1 };
   for (const s of [-1, 1])
     for (let i = 1; i < slope.length; i++) {
@@ -68,12 +76,12 @@ function beacon(b: Brush) {
         l = Math.hypot(c - a, ya - yc),
         [ez, ey] = [(c - a) / l, (yc - ya) / l],
         p = (t: number, x: number): P3 => [x, ya + ey * t + ez * 0.24, z + s * (a + ez * t - ey * 0.24)];
-      const q = [p(i > 1 ? 0.06 : 0.2, -27.15), p(l - 0.06, -27.15), p(l - 0.06, -24.05), p(i > 1 ? 0.06 : 0.2, -24.05)] as const;
+      const q = [p(i > 1 ? 0.06 : 0.2, -28.4), p(l - 0.06, -28.4), p(l - 0.06, -24.05), p(i > 1 ? 0.06 : 0.2, -24.05)] as const;
       if (s > 0) b.quad(q[0], q[1], q[2], q[3], glass);
       else b.quad(q[3], q[2], q[1], q[0], glass);
     }
-  b.light(-25.6, -2.6, z, 10, 0xffb45c, 0.8);
-  for (const s of [-1, 1]) b.light(-27.2, -6.4, z + s * 4.6, 3, 0xffb45c, 0.8);
+  b.light(-28.2, -7.5, z, 10, 0xffb45c, 0.8);
+  for (const s of [-1, 1]) b.light(-28.4, -8.9, z + s * 5, 3, 0xffb45c, 0.8);
 }
 
 /** The town itself is made from its deck up. What is under the deck nobody else draws, so it stays when the town is there for real; but not under the Eye, which one looks down through. */
@@ -103,6 +111,33 @@ function* hull(b: Brush, town: number) {
         if (s < 0) b.quad(a, d, [d[0], y + h, z1], [a[0], y + h, z0], strap);
         else b.quad(d, a, [a[0], y + h, z0], [d[0], y + h, z1], strap);
       }
+    }
+  yield;
+  // She is built of strakes, each a hand over the one below it, and there are people in her: ports along her side, most of them lit.
+  b.room = 0;
+  for (const s of [-1, 1])
+    for (let j = 1; j < stations.length; j++) {
+      const [z0, z1] = [stations[j - 1], stations[j]];
+      for (const [i, k0, k1] of [[2, 0, 0.36], [2, 0.36, 0.72], [2, 0.72, 1], [3, 0.1, 0.4], [3, 0.4, 0.7]]) {
+        const p = (z: number, k: number, out: number): P3 => {
+            const [a, c] = [at(z, i - 1, s), at(z, i, s)];
+            return [a[0] + (c[0] - a[0]) * k + s * out, a[1] + (c[1] - a[1]) * k, z];
+          },
+          m: Mat = { ...side, tint: [0x9a8066, 0x86705a, 0x927860, 0x7a6550, 0x86705a][i * 2 - 4 + (k0 > 0.3 ? 1 : 0)] },
+          q = [p(z0, k1, 0.24), p(z1, k1, 0.24), p(z1, k0, 0.03), p(z0, k0, 0.03)],
+          e = [p(z0, k1, 0), p(z1, k1, 0), q[1], q[0]];
+        const uv: [number, number][] = [[z0 / 3, 0], [z1 / 3, 0], [z1 / 3, 0.3], [z0 / 3, 0.3]];
+        if (s < 0) (b.quad(q[0], q[1], q[2], q[3], m, uv as never), b.quad(e[0], e[1], e[2], e[3], low));
+        else (b.quad(q[1], q[0], q[3], q[2], m, [uv[1], uv[0], uv[3], uv[2]] as never), b.quad(e[1], e[0], e[3], e[2], low));
+      }
+    }
+  for (const s of [-1, 1])
+    for (let z = -38; z < 44; z += 4.1) {
+      const lit = b.rand() < 0.62,
+        x = s * (breadth(z) * 0.965 + 0.3),
+        yaw = s * (Math.PI / 2 + Math.atan2(breadth(z + 2) - breadth(z - 2), 4));
+      b.pane(x, DECK - 1.75, z, yaw, 1, 1, { tex: 'window', tint: lit ? LIT : 0x4c4a44, glow: lit ? 0.95 : 0 }, undefined, 0.12);
+      if (lit) b.light(x + s * 0.3, DECK - 1.2, z, 1.8, 0xffb060, 0.35);
     }
   yield;
   // Ribs outside the planks, every eight metres, and the keel between the two middle joists.
@@ -148,6 +183,19 @@ function* hull(b: Brush, town: number) {
     b.light(x, DECK + 1.6, z, 3.2, 0xffb060, 0.6);
   }
   b.room = 0;
+  // The first joist is what one sees her lie on from the Toll Road: straps where two trees were joined into it, trenails through them, and what the riggers have hung there out of the way.
+  for (let z = 19; z < 84; z += 8.6) {
+    b.box(-21.42, -20.1, z, -21.1, -15.9, z + 0.8, strap, 'wns');
+    for (const y of [-19.2, -16.9]) b.box(-21.56, y, z + 0.24, -21.4, y + 0.3, z + 0.54, { ...strap, tint: 0xb0a48c }, 'wnst');
+    if (z > 60) continue;
+    const y = -17.2 - b.rand() * 0.3,
+      w = b.pick(2.2, 3.4);
+    b.rope([-21.45, y, z + 1.6], [-21.45, y, z + 1.6 + w], 0.07, { tex: 'twist', tint: 0xc0b090 }, 0.35);
+    for (let i = 0; i < 4; i++) {
+      const u = z + 1.9 + (w - 0.9) * (i / 3);
+      b.pane(-21.5, y - 1.15 - b.rand() * 0.3, u, -Math.PI / 2, 0.62, 1, { tex: 'weave', tint: [0xe0d2b0, 0xa8483a, 0x5f86a0, 0xc9a04c, 0xe0d2b0][Math.floor(b.rand() * 5)], thin: 1, uv: 2 }, undefined, 0);
+    }
+  }
   // Lamps on short chains under the rim, one for each householder who has been asked to keep the bottom lit.
   for (let z = -40; z < 42; z += 10)
     for (const s of [-1, 1]) {

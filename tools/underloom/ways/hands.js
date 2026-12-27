@@ -90,6 +90,57 @@ export const fling = (to, fall, { steep = 45, step = to, run = 0 } = {}) => asyn
   d.log.push(`  thrown from ${text(d)} after a fall of ${fall}`);
   return true;
 };
+/** Through the best china in a floor: stand on it at (x, y, z), jump, and come down on it with the Weight (whichever head is on). Open already, it is only a step. `wet`: there is water under it. */
+export const smash = (x, y, z, wet = false) => async (d) => {
+  const { p } = d,
+    to = d.w.here.p(x, y, z),
+    over = async (most, test) => {
+      for (let t = 0; t < most && !test(); t += DT) d.lean(to, Math.min(1, flat(to, p.pos) * 1.5), false), await d.frame();
+      d.still();
+    };
+  await over(3, () => flat(to, p.pos) < 0.25 || p.pos.y < to.y - 1.5);
+  if (p.pos.y > to.y - 1.5) {
+    d.press('jump');
+    await d.wait(0.34);
+    d.press('jump', false);
+    d.press('crouch');
+    await d.frame();
+    d.press('strike');
+    await d.wait(0.1);
+    d.press('strike', false);
+    d.press('crouch', false);
+  }
+  return (await d.until(() => p.pos.y < to.y - 1.5, 3, 'the plate to give')) && d.until(() => (wet ? p.move === 'swim' : p.grounded), 5, wet ? 'the water under it' : 'the floor under it');
+};
+/** Out of the water by its edge: a stroke up with the button held, and forward, to (x, y, z) on dry ground. */
+export const ashore = (x, y, z) => async (d) => {
+  const to = d.w.here.p(x, y, z);
+  for (let i = 0; i < 150 && !(d.p.grounded && Math.abs(d.p.pos.y - to.y) < 0.5); i++) {
+    d.lean(to, 1, false);
+    d.press('jump', i % 40 > 8 && i % 40 < 26);
+    await d.frame();
+  }
+  d.press('jump', false);
+  d.still();
+  return d.p.grounded || d.fail('still in the water');
+};
+/** Through the best china that stands on edge: up to (x, y, z) in front of it, and as many blows as it takes at (a, b, c) in its middle. Open already, nothing. */
+export const breaks = (from, to, id, most = 6) => async (d) => {
+  const open = () => (d.g.save.rooms[d.w.here.id]?.[id] ?? 0) >= 2;
+  if (open()) return true;
+  if (!(await d.go([from]))) return false;
+  for (let i = 0; i < most && !open(); i++) {
+    d.lean(d.w.here.p(...to), 0.3, false);
+    await d.frame();
+    d.still();
+    d.press('strike');
+    await d.wait(0.1);
+    d.press('strike', false);
+    await d.until(() => !d.p.attack, 2);
+    await d.wait(0.3);
+  }
+  return open() || (d.failed.push(`${id} in ${d.w.here.id} is whole after ${most} blows; has the hero the Weight?`), false);
+};
 /** Up a cork wall on the pins there are, one after another. `at`: a point of the wall's face, `top`: what one gets over at. */
 export const pins = (at, top) => async (d) => {
   // The camera's pitch counts downwards; `aim` in drive.js has it the other way round.

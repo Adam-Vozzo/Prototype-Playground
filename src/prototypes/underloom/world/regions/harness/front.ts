@@ -30,6 +30,21 @@ const shapes: Shapes = {
     rail(m, [[-9.4, Y, 5.6], [-1, Y, 5.6]]);
     rail(m, [[-1, Y, 5.2], [-1, Y, -5.2]]);
     rail(m, [[-1, Y, -5.6], [-9.4, Y, -5.6]]);
+    // A rubbing strake round the drop. The rail pins sit on the
+    // polished inner edge and the corner straps bind both lengths.
+    const rim = deco({ ...boards, tint: 0x87634c, uv: 2.4 });
+    const strap = deco({ tex: 'bellmetal', tint: 0x915738, glow: 0.23 });
+    for (const s of [-1, 1]) {
+      m.box(-5.2, Y, s * 5.84, 9.6, 0.056, 0.88, rim, 'b');
+      m.box(-5.2, Y + 0.05, s * 5.55, 8.14, 0.064, 0.19, strap, 'b');
+      const x = -5.2 + 4.2 * s;
+      m.box(x + 0.28 * s, Y, 0, 0.64, 0.056, 10.8, rim, 'b');
+      m.box(x + 0.04 * s, Y + 0.05, 0, 0.21, 0.065, 10.4, strap, 'b');
+      for (const t of [-1, 1]) {
+        m.box(x + s * 0.21, Y + 0.053, t * 5.5, 0.78, 0.088, 0.94, strap, 'b');
+        for (const z of [5.22, 5.78]) turned(m, x + 0.43 * s, Y + 0.14, z * t, [[0, 0.084], [0.052, 0.057]], 6, deco(under));
+      }
+    }
     rail(m, [[-15.2, Y, 10.8], [15, Y, 10.8]]);
     rail(m, [[-15.2, Y, -14], [-15.2, Y, 10.8]]);
     side(m, r, 'n', { to: 4.6, coat: boards, rails: [4.4], posts: false });
@@ -89,10 +104,13 @@ const shapes: Shapes = {
     });
     const mooring = Array.from({ length: 25 }, (_, i): P => {
       const t = i / 24;
-      return [13.9 - 2.9 * t, 12.5 - 15 * t + 4.8 * t * t, 4.3 + 5.84 * t];
+      return [13.9 - 2.24 * t, 12.5 - 15 * t + 4.82 * t * t, 4.3 + 5.3 * t];
     });
     tube(m, mooring, 0.22, braid, { n: 7 });
-    tube(m, Array.from({ length: 33 }, (_, i): P => [11 + 0.54 * Math.sin(i * Math.PI / 8), 2.35 - i * 0.032, 9.6 + 0.54 * Math.cos(i * Math.PI / 8)]), 0.21, braid, { n: 6 });
+    // The last bitt takes the load of the porch. Both turns sit between its brass cheeks.
+    turned(m, 11, Y, 9.6, [[0, 0.76], [0.19, 0.76], [0.27, 0.48], [1.58, 0.48], [1.72, 0.71], [1.94, 0.71], [2.04, 0.47]], 12, timber);
+    for (const y of [Y + 0.03, Y + 1.73]) turned(m, 11, y, 9.6, [[0, 0.69], [0.03, 0.79], [0.13, 0.79], [0.16, 0.69]], 12, ferrule, { caps: false });
+    tube(m, Array.from({ length: 33 }, (_, i): P => [11 + 0.66 * Math.cos(i * Math.PI / 8), 2.32 - i * 0.028, 9.6 + 0.66 * Math.sin(i * Math.PI / 8)]), 0.21, braid, { n: 6 });
     m.lamp(12.5, 8.4, 4.3, 0xffac70, 14, 2.1);
     // The feet of the Crown's stair, and a way up it that nobody recommends.
     tower(m, [2, 14], [-14, -2], Y, 28, { ties: [11.4, 21, 27.6], skip: (x, z) => x === 14 && z === -2 });
@@ -128,14 +146,14 @@ const shapes: Shapes = {
     for (const p of [[-11, 14.3, -14.4], [4, 14.3, -14.4]]) r.mark('perch', p[0], p[1], p[2]);
     m.lamp(-10, 5, -8, k.hue.day, 12, 0.4);
     // It has been a landing stage: posts to tie up to, in mittens, and what people were asked to leave outside.
-    for (const [x, z] of [[-14.2, -8], [-14.2, 0], [-14.2, 7], [-6, 9.6], [4, 9.6], [11, 9.6]]) {
+    for (const [x, z] of [[-14.2, -8], [-14.2, 0], [-14.2, 7], [-6, 9.6], [4, 9.6]]) {
       turned(m, x, Y, z, [[0, 0.42], [0.2, 0.32], [0.9, 0.28], [1.05, 0.46], [1.25, 0.44], [1.35, 0.2]], 9, { ...timber, solid: 'wood', cell: 2 });
       turned(m, x, Y + 0.42, z, [[0, 0.36], [0.3, 0.38], [0.36, 0.3]], 9, deco({ tex: 'greyfelt', tint: k.hue.plum }));
     }
     for (let j = 0; j < 4; j++) tube(m, Array.from({ length: 13 }, (_, i): P => [-12.2 + Math.sin(i * 0.5236) * (0.85 - j * 0.06), Y + 0.08 + j * 0.13, 1.6 + Math.cos(i * 0.5236) * (0.85 - j * 0.06)]), 0.075, deco({ tex: 'twist', tint: k.hue.string }), { n: 5, caps: false });
     for (const [i, [x, z, w, h]] of ([[3.6, 8.4, 1.5, 0.8], [5.2, 8.7, 1.1, 0.7], [4.2, 8.5, 1, 0.55]] as const).entries()) m.box(x, i === 2 ? Y + 0.8 : Y, z, w, h, 0.8, { tex: 'crate', tint: [0xb0805c, 0x9a8a70, 0xa86a6a][i], solid: 'wood', cell: 2 }, 'b');
     bell(m, -7.4, Y, 8.6, after(r));
-    k.pew(m, 9, Y, 9.9, 4.6, { yaw: Math.PI });
+    k.pew(m, 8.4, Y, 9.9, 3.4, { yaw: Math.PI });
     boots(m, 12.2, Y, 0.9, 1.6, 1, 0xc79a6c, 1);
     boots(m, 12.4, Y, 7.6, 1.5, 0.8, 0x9a8078);
     // A tarpaulin over the bollards. Its high seam is hauled up to
@@ -371,7 +389,12 @@ const shapes: Shapes = {
             const coat = { ...boards, tint: shade(0x554a60, 0.8 + q() * 0.3), cell: 6 };
             // On the posts, whose faces are 0.9 in from the wall's line.
             m.box(u, y, 0.82, 13, h, 0.16, coat);
-            beam(m, [u - 5.8, y + 0.24, 0.97], [u + 5.8, y + h - 0.24, 0.97], 0.27, 0.23, deco(coat));
+            // The back of the shutter is outside the uprights. Its
+            // diagonal and bottom rail are on the side we climb past.
+            const batten = deco({ ...timber, tint: 0x957154, glow: 0.27 });
+            const mid = Math.sign(u) * 6;
+            m.box(mid, y + 0.06, 1.03, 11.16, 0.3, 0.32, batten);
+            beam(m, [mid - 5.5, y + 0.32, 1.04], [mid + 5.5, y + h - 0.24, 1.04], 0.27, 0.3, batten);
           }
       });
     // What is left of the slates it goes up through.
@@ -397,17 +420,22 @@ const shapes: Shapes = {
       }
       m.bar([x, y, z - 0.2], [x, y, z + size * 0.28], size * 0.19, brass, 10);
     };
-    rose(9.3, 28.6, -12.98, 1.17);
+    rose(9.3, 28.6, -12.68, 1.17);
+    m.bar([9.3, 28.6, -13.46], [9.3, 28.6, -12.27], 0.22, brass, 8);
     beam(m, [0, 27.8, 11.5], [12, 27.8, 11.5], 0.18, 0.22, deco(timber));
     rose(4.5, 27.8, 11.26, 3.92);
     for (const s of [-1, 1]) {
+      // Wind the silk off the spindle, over the front of the lintel
+      // and into the shoes. The east post leaves less room on that side.
+      const span = s < 0 ? 3.32 : 1.9;
       const edge = (t: number, w: number): P => [
-        9.3 + s * (3.37 * Math.sin(t * 1.67) + w * (0.11 + t * 0.35)),
-        28.6 - 4.45 * t + Math.sin(t * 6.28) * 0.43 + w * 0.16,
-        -12.79 + 0.16 * Math.sin(16 * t + w) + 0.74 * t ** 6,
+        9.3 + s * (span * Math.sin(t * 1.63) + w * (0.11 + t * 0.15 - 0.13 * t ** 5)),
+        28.6 - 4.52 * t + Math.sin(t * 6.28) * 0.43 + w * 0.048,
+        -12.38 + 0.13 * Math.sin(16 * t + w) * (1 - t) - 0.41 * t ** 6,
       ];
       for (let i = 0; i < 20; i++) m.quad(edge(i / 20, -1), edge(i / 20, 1), edge((i + 1) / 20, 1), edge((i + 1) / 20, -1), tie);
-      for (const r of [-1, 1]) m.bar(edge(1, r), [9.3 + s * 3.3, 24.08, -12], 0.04, brass, 4);
+      m.box(9.3 + s * span, 24, -12.79, 0.55, 0.095, 0.39, deco(under), 'b');
+      m.box(9.3 + s * span, 24.08, -12.79, 0.58, 0.08, 0.43, brass, 'b');
     }
     m.lamp(9.3, 27, -11.9, 0xffbe60, 9, 1.9);
     // Out of the wind of the one on to the wind of the other.
@@ -415,6 +443,20 @@ const shapes: Shapes = {
     deck(m, -13.4, -13.4, 0.46, 0.4, 24, { open: 'nw' });
     ascent(m, r, -6, -6, [24, 28.7, 33.4, 38], laced, { north: 7.4 });
     deck(m, 8, 9, 13.4, 13.4, 34, { open: 'es' });
+    // The exposed landings span the bays of the tower. Carry each
+    // edge on a transom with knees back to the post, clear of the slots.
+    const oak = deco({ ...timber, tint: 0x977054, glow: 0.22 });
+    for (const [x, y, z] of [[6, 8, -12], [6, 16, 0], [6, 24, -12], [-6, 28.7, -12], [-6, 33.4, 0], [-6, 38, -12]]) {
+      const h = y - 0.87, dir = z ? 1 : -1;
+      beam(m, [z ? x - 6 : -12, h, z], [z ? x + 6 : 12, h, z], 0.56, 0.65, oak);
+      m.box(x, h, z + dir * 3.85, 10.57, 0.35, 0.48, oak);
+      for (const s of [-1, 1]) {
+        const a = x + s * 5.36;
+        beam(m, [a, h, z], [a, h, z + 4.32 * dir], 0.38, 0.58, oak);
+        if (z || x * s > 0) beam(m, [x + s * 5.8, h - 3, z], [a, h, z + 3.7 * dir], 0.38, 0.43, oak);
+      }
+    }
+    for (const s of [-1, 1]) beam(m, [12, 30.8, 12], [10.25, 33.5, 11.5 + s * 1.7], 0.48, 0.56, oak);
     spot(r, 'ha-lint-3', 11.6, 34.1, 11.4);
     deck(m, 1.6, -13.4, 6, -9.8, 40.4, { open: 'n', hung: 's', to: 55.6 });
     r.mark('pim', 4, 40.4, -11.6, -Math.PI / 2);

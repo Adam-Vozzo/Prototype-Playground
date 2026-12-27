@@ -50,6 +50,53 @@ function eyes(m: Mason, bays: number[]) {
   }
 }
 
+/** The five lines close behind the ringer, spreading out to the conductor's
+ * desk. One stone slab to walk on. Its visible faces tile the same plane,
+ * sharing edges and the paving's grain all the way out to the walls. */
+function stave(m: Mason, r: Kit, x: number, z: number) {
+  const paving = deco({ ...marble, tint: 0xa3adbf, glow: 0.25 }),
+    slate = { ...paving, tint: 0x344664 },
+    ivory = { ...paving, tint: 0xffdf99, glow: 0.52 },
+    n = 56, w = r.w / 2 - 0.6, d = r.d / 2 - 0.6;
+  // A multiple of eight puts a joint exactly at each corner of the room.
+  const edges = Array.from({ length: n }, (_, i) => {
+    const angle = Math.PI * 2 * i / n, u = Math.sin(angle), v = Math.cos(angle),
+      scale = Math.max(Math.abs(u), Math.abs(v));
+    return {
+      eye: (radius: number): P => [x + radius * u, 0, z + radius * v],
+      line: (k: number, inset: number): P => {
+        // Each oval reaches four metres farther towards the desk but only
+        // a handspan farther back. Narrow the inlay on that side too.
+        const front = 3.6 + k * 4.1, back = 1.92 + k * 0.44,
+          cut = inset * (0.72 + 0.28 * v);
+        return [x - 0.7 * k + u * (2.66 + 2.7 * k - cut), 0,
+          z + (front - back) / 2 + v * ((front + back) / 2 - cut)];
+      },
+      wall: [w * u / scale, 0, d * v / scale] as P,
+    };
+  });
+  for (let i = 0; i < n; i++) {
+    const a = edges[i], b = edges[(i + 1) % n];
+    let left = a.eye(0.18), right = b.eye(0.18);
+    const lay = (nextLeft: P, nextRight: P, coat: typeof paving) => {
+      m.quad(left, nextLeft, nextRight, right, coat);
+      left = nextLeft;
+      right = nextRight;
+    };
+    m.tri([x, 0, z], left, right, slate);
+    lay(a.eye(0.32), b.eye(0.32), ivory);
+    lay(a.eye(1.38), b.eye(1.38), { ...paving, tint: 0xd6cbb8 });
+    lay(a.eye(1.52), b.eye(1.52), ivory);
+    for (let k = 0; k < 5; k++) {
+      lay(a.line(k, 0.52), b.line(k, 0.52), paving);
+      lay(a.line(k, 0.15), b.line(k, 0.15), slate);
+      lay(a.line(k, 0), b.line(k, 0), ivory);
+    }
+    lay(a.wall, b.wall, paving);
+  }
+  base(m, r, { ...marble, unseen: true });
+}
+
 const shapes: Shapes = {
   nave(m, r) {
     // Marble, with a darker band across it at every pair of posts.
@@ -202,7 +249,8 @@ const shapes: Shapes = {
   },
 
   choir(m, r) {
-    base(m, r, { ...marble, tint: 0x8b91ae, glow: 0.23 });
+    const xBell = 3.2, zBell = -13.4;
+    stave(m, r, xBell, zBell);
     // The walls fold up like two open wings behind the stalls.
     // The first two stalls carry the tune. After the Court all
     // the feathers catch the gold and every stall can answer.
@@ -274,7 +322,9 @@ const shapes: Shapes = {
     deck(m, -17.4, 14.7, -7, 17.4, 8, { open: 'sw' });
     flight(m, -15.4, 8, 14.7, 3, 8, 0, { pitch: 0.4, hung: top });
     // The bell-ringer's rope: for whoever would rather climb than ask.
-    k.sally(m, 3.2, 14.5, -13.4, 14);
+    k.sally(m, xBell, 14.5, zBell, 14);
+    turned(m, xBell, 0.35, zBell, [[0, 0.05], [0.07, 0.13], [0.18, 0.14], [0.27, 0.06], [0.34, 0.05]], 9, gilt);
+    m.lamp(xBell, 2.4, zBell, 0xffd98e, 8, 2.5);
     beam(m, [3.2, 14.6, -17.4], [3.2, 14.6, -12.6], 0.3, 0.4, timber);
     // Stalls, and who sits in them: note by note.
     // Low ones first: a bird finds the end of the row that is its own. Each note has a colour, and a cord of it goes from the seat over to its floor.
@@ -373,6 +423,20 @@ const shapes: Shapes = {
     flight(m, 12, 4, -8.4, 2.8, 20, Math.PI / 2, { pitch: 0.4, hung: 40 });
     deck(m, -13.4, -13.4, -10.4, -6.8, 24, { open: 'nw', hung: 'e', to: 42 });
     deck(m, -10.4, -13.4, 3.4, -10.2, 24, { open: 'nw', hung: 's', to: 42 });
+    // The flights hang on two wall brackets. The second row of cords
+    // goes up beyond the first beam to the landing's own header.
+    const oak = deco({ ...timber, tint: 0x95765b, glow: 0.28 });
+    for (const x of [-10.45, 3, 10]) {
+      beam(m, [x, 40.12, -13.55], [x, 40.12, -6.23], 0.55, 0.56, oak);
+      beam(m, [x, 35.3, -13.47], [x, 40, -7.15], 0.4, 0.46, oak);
+      if (x < 4) beam(m, [x, 40, -10.25], [x, 42.12, -10.25], 0.53, 0.53, oak);
+    }
+    for (const z of [-10.06, -6.74]) beam(m, [-10.7, 39.85, z], [15.5, 39.85, z], 0.42, 0.49, oak);
+    beam(m, [-10.45, 42, -13.48], [-10.45, 42, -6.88], 0.46, 0.5, oak);
+    beam(m, [-10.52, 42, -10.25], [3.45, 42, -10.25], 0.46, 0.51, oak);
+    // Behind the reed, the long sill's hangers bear on the arch.
+    beam(m, [-13.2, 35, 13.35], [15.46, 35, 13.35], 0.48, 0.61, oak);
+    for (const x of [-10.8, 12.4]) beam(m, [x, 35, 13.35], [x, 35, 11.5], 0.44, 0.47, oak);
     // The glazing bars are still there. Across the gap the two fans
     // almost meet, leaving the swing of the rope clear in the middle.
     const lead = deco({ tex: 'iron', tint: 0x617899, glow: 0.26 });

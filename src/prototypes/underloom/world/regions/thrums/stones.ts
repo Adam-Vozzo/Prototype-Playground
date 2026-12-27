@@ -5,7 +5,7 @@
  */
 import { flat, silhouettes } from './air';
 import { blend } from './dress';
-import { hidden, hung, ramp, skin, steps, type Look } from './cloth';
+import { hidden, hung, ramp, runCloth, skin, steps, type Look } from './cloth';
 import { c, fold, k, marks, onWall, shelf, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 const wood: Coat = { tex: 'plank', tint: 0xf8cfa0, solid: 'wood', cell: 2.4, glow: 0.16 },
@@ -174,7 +174,7 @@ export function weights(m: Mason, r: ShapeKit) {
   // From here to the cork every measure is as it was: a long shelf down from the gallery, what broke off it, and a strip of cork between two folds.
   shelf(m, r, 'n', 4.15, 7.4, 13.1, 4.7, { coat: wood, felt: false });
   m.box(9.45, 8.67, -17.27, 15.9, 0.66, 0.28, { ...oak, solid: 'metal' }, 'e');
-  // Leave the slot for the torn ladder by the wall.
+  // Something is missing between them, by the wall.
   shelf(m, r, 'n', -14.73, 9.35, 5.46, 4.85, { coat: wood, felt: false });
   m.box(-11.275, 8.79, -14.15, 1.45, 0.56, 3.2, oak, 'w', wood);
   c.beam(m, [-13.1, 8.27, -13.2], [-10.65, 8.65, -13.2], 0.35, 0.33, { ...oak, solid: false });
@@ -188,7 +188,17 @@ export function weights(m: Mason, r: ShapeKit) {
   fold(m, r, 'n', -0.9, 7.4, 12, { deep: 2, tall: 1, tex: 'roving', tint: 0x9c84c4, stitch: false });
   onWall(r, m, 'n', () => m.box(-0.9, 7.4, 0.2, 3, 5.6, 0.4, { tex: 'cork', tint: 0xf4b878, solid: 'cork', cell: 2 }, 'b'));
 
-  if (r.flag('#caught')) k.ladder(m, r, -10.4, 0, -17.2, 3, 24);
+  // A length of the hangings, let down over the ledge at the way north, with the cup to keep it there. It comes down on the broken length, and after
+  // `#caught` a stitch has run in it, from there to the ledge.
+  {
+    const on = (x: number) => 0.26 + (x + 14.17) * 0.632,
+      [x0, x1, X, top] = [-8.25, -3.9, -6.5, 12.03];
+    runCloth(m, r, X, on(X) - 0.5, -13.96, { x0, x1, top, w: 1.4, ran: r.flag('#caught'), tint: (y) => c.shade(dusk(y + 5), 1.02), glow: 0.34, deep: 0.95, out: (x) => 0.12 * Math.cos((x - X) * 3.6), foot: (x) => on(x) + 0.02 });
+    for (let i = 0; i < 6; i++) {
+      const [p, q] = [c.mix(x0, x1, i / 6), c.mix(x0, x1, (i + 1) / 6)];
+      for (const [[y, z], [v, g]] of [[[12.03, -13.84], [12.07, -14.3]], [[12.07, -14.3], [12.035, -16.2 - (i % 2) * 0.2]]] as const) m.quad([p, y, z], [q, y, z], [q, v, g], [p, v, g], { tex: 'roving', tint: c.shade(dusk(17), i % 2 ? 0.94 : 1.04), glow: 0.34, solid: false, cell: 99 });
+    }
+  }
   r.mark('ring', -3.4, 17, -13.6);
   const gone = r.doors['tr-hole']?.at;
   if (gone) r.mark('boards', ...gone);

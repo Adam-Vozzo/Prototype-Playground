@@ -142,6 +142,8 @@ export interface RoadOpts {
   top?: Coat;
   /** Hang it: a pair of cords every so many points up to this height, or to what a function of (x, z) and the road's own height says. */
   hung?: number | ((x: number, z: number, y: number) => number);
+  /** Which of those cords one can go up: those that lead to something. They have knots in them, as every cord has that one climbs. */
+  climb?: (x: number, z: number) => boolean;
   every?: number;
   /** Bands round it: one for every so many metres. */
   bands?: number;
@@ -203,7 +205,9 @@ export function road(m: Mason, pts: P[], w: number, o: RoadOpts = {}) {
       for (const [line, out] of [[L, -1], [R, 1]] as const) {
         const p = line[i],
           y = typeof o.hung === 'number' ? o.hung : o.hung(p[0], p[2], p[1]);
-        if (y > p[1] + 1) k.cord(m, [p[0] + s[i][0] * out * 0.1, p[1] - h * 0.4, p[2] + s[i][1] * out * 0.1], [p[0] + s[i][0] * out * 0.5, y, p[2] + s[i][1] * out * 0.5], { r: 0.07, tint: k.hue.old, hold: 'pole' });
+        const at: P = [p[0] + s[i][0] * out * 0.1, p[1] - h * 0.4, p[2] + s[i][1] * out * 0.1],
+          up = o.climb?.(at[0], at[2]);
+        if (y > p[1] + 1) k.cord(m, at, [p[0] + s[i][0] * out * 0.5, y, p[2] + s[i][1] * out * 0.5], { r: up ? 0.1 : 0.07, tint: k.hue.old, ...(up ? { hold: 'pole', knots: 7 } : {}) });
       }
   for (const side of o.rail ?? []) {
     const line = side < 0 ? L : R;
@@ -292,9 +296,9 @@ export function flight(m: Mason, x: number, y: number, z: number, w: number, n: 
   }
 }
 /** A blanket slung level by its corners: what catches you. Middle of its rim at (x,y,z); sags `belly`. Corner cords go to `to`. */
-export function net(m: Mason, x: number, y: number, z: number, w: number, d: number, belly: number, to: P[] = [], tint = k.hue.old) {
+export function net(m: Mason, x: number, y: number, z: number, w: number, d: number, belly: number, to: P[] = [], tint = k.hue.old, below = 'weave') {
   c.lie(m, x, z, w, d, 8, 8, (u, v) => y - belly * (1 - u * u) * (1 - v * v) - 0.25 * Math.abs(u * v), { tex: 'weave', tint, solid: 'cloth', cell: 2.5 });
-  c.lie(m, x, z, w, d, 8, 8, (u, v) => y - 0.05 - belly * (1 - u * u) * (1 - v * v) - 0.25 * Math.abs(u * v), { tex: 'weave', tint: c.shade(tint, 0.7), double: true, solid: false, cell: 4 });
+  c.lie(m, x, z, w, d, 8, 8, (u, v) => y - 0.05 - belly * (1 - u * u) * (1 - v * v) - 0.25 * Math.abs(u * v), { tex: below, tint: c.shade(tint, 0.7), double: true, solid: false, cell: 4 });
   const e: P[] = [[x - w / 2, y - 0.25, z - d / 2], [x + w / 2, y - 0.25, z - d / 2], [x + w / 2, y - 0.25, z + d / 2], [x - w / 2, y - 0.25, z + d / 2]];
   to.forEach((p, i) => k.cord(m, e[i % 4], p, { r: 0.09, tint: k.hue.cord }));
 }
@@ -350,6 +354,13 @@ export function well(m: Mason, r: ShapeKit, id: string, h: number, o: { ring?: n
       const yy = y + ((i + 0.5) * h) / n,
         q = (h / n) * 0.52;
       c.tube(m, [[x - w / 2 - t, yy, 0], [x - w / 2 - t, yy + 0.05, out + t * 0.6], [x - w / 2 - t * 0.6, yy + 0.05, out + t], [x + w / 2 + t * 0.6, yy - 0.04, out + t], [x + w / 2 + t, yy, out + t * 0.6], [x + w / 2 + t, yy + 0.03, 0]], q, c.deco({ tex: 'twist', tint: c.shade(tint, 0.86 + ((i * 5) % 4) * 0.08), cell: 4 }), { n: 6, caps: false });
+    }
+    // The turns stand out from what they are wound on, and one is stopped by the turns.
+    const round: [number, number][] = [[x - w / 2 - t, 0], [x - w / 2 - t, out + t * 0.6], [x - w / 2 - t * 0.6, out + t], [x + w / 2 + t * 0.6, out + t], [x + w / 2 + t, out + t * 0.6], [x + w / 2 + t, 0]],
+      thick = (h / n) * 0.52;
+    for (let i = 1; i < round.length; i++) {
+      const [[ax, az], [bx, bz]] = [round[i - 1], round[i]];
+      m.at((ax + bx) / 2, y, (az + bz) / 2, Math.atan2(az - bz, bx - ax), () => m.clip(0, 0, 0, Math.hypot(bx - ax, bz - az) + 0.1, h, thick * 1.8, 'cloth'));
     }
     // Two stumps to go up between.
     for (const s of [-1, 1]) {

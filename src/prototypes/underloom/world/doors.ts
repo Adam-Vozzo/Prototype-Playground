@@ -30,7 +30,9 @@ const reed: Coat = { tex: 'plank', tint: 0xb9a16c, cell: 9, solid: false },
   iron: Coat = { tex: 'iron', tint: 0x6a6056, cell: 9, solid: 'metal' };
 /** Where the plank texture has its joints, of 128: a slat is one board of it, laid across. */
 const JOINTS = [0, 15, 28, 45, 59, 71, 87, 100, 115, 128];
-const v = new T.Vector3();
+const v = new T.Vector3(),
+  q = new T.Vector3(),
+  back = new T.Matrix4();
 type Part = { node: T.Group; skin: Skin };
 const scrap = (p: Part) => {
   p.node.removeFromParent();
@@ -281,7 +283,7 @@ export class Door {
     } else this.shutters.push(new Shutter(game, world, this.ends[0].frame, wide, high));
     if (plan.kind === 'seal' && !byHand(plan) && !game.save.doors[plan.id]) this.tie(wide, high);
     if (long(plan)) this.fall = new Fall(world, this);
-    else if (plan.kind === 'drop' && plan.at && plan.atB) this.line(plan.at, plan.atB, wide, high);
+    else if (plan.kind === 'drop' && plan.at && plan.atB && !plan.outline) this.line(plan.at, plan.atB, wide, high);
   }
   /** Boards round what lies between two rooms that do not touch. */
   private line(from: readonly number[], to: readonly number[], wide: number, high: number) {
@@ -321,6 +323,22 @@ export class Door {
   /** An opening rather than a door: whoever is on one side can see the other. */
   get airy() {
     return airy(this.plan);
+  }
+  /** A drop with a shape of its own is no window: above it the room asks for the one below with `r.show`, below it there is a picture. But not halfway down. */
+  veiled(eye: V3) {
+    if (this.plan.kind !== 'drop' || !this.plan.outline) return false;
+    const [a, b] = this.ends.map((e) => e.frame.elements[13]);
+    return eye.y > a + 1 || eye.y < b - 1;
+  }
+  /** Is this in the opening, in front of it or on the way between its two ends? `pad`: how far beside it still counts. */
+  spans(p: V3, pad: number) {
+    const [a, b] = this.ends,
+      { wide, high } = this.shutters[0],
+      between = v.setFromMatrixPosition(a.frame).distanceTo(q.setFromMatrixPosition(b.frame));
+    return this.ends.some(({ frame }) => {
+      v.copy(p).applyMatrix4(back.copy(frame).invert());
+      return Math.abs(v.x) < wide / 2 + pad && v.y > -pad && v.y < high + pad && v.z > -pad - 1 && v.z < between + pad + 1;
+    });
   }
   /** Can anything be seen or go through it now? */
   get ajar() {
