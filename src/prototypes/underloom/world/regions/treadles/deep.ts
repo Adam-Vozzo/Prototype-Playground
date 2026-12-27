@@ -182,6 +182,17 @@ const shapes: Shapes = {
     piers(m, r, 'nsew', { to: 30, thick: 1.8, out: 0.9 });
     r.ceiling({ ...tile, foot: 0 });
     for (const z of lines(r, 2, 8)) if (z < 20) beam(m, [-19.4, 34.8, z], [19.4, 34.8, z], 1, 1.4, { ...iron, solid: false });
+    // The two journals are held against the long timber axle which comes through the south wall.
+    const casting = deco({ tex: 'plateiron', tint: 0xb2c4bc, glow: 0.18, uv: 3 }),
+      liner = deco({ tex: 'plateiron', tint: 0xffce74, glow: 0.47 });
+    for (const side of [-1, 1]) {
+      const x = LEFT.hinge[0] + side * 9.7;
+      beam(m, [x, 28.2, 22.6], [x, 30.2, 25.3], 1.54, 2, casting);
+      c.tilted(m, x, 28.2, 22.55, 0, 0, -side * W, () => {
+        turned(m, 0, -0.69, 0, [[0, 1.52], [0.09, 1.97], [1.28, 1.97], [1.36, 1.52]], 14, casting, { caps: false });
+        turned(m, 0, 0.64, 0, [[0, 1.78], [0.24, 1.73], [0.33, 1.44], [0.34, 0.52]], 14, liner);
+      });
+    }
     // In at the door, and along the west wall to where the pedal's free end is.
     deck(m, -19.4, -3, -17.2, 3, door[1], 1.2, stone, 'w');
     b.corbel(m, -19.38, door[1] - 1.2, 0, 2, 3, stone, { yaw: W });
@@ -193,7 +204,11 @@ const shapes: Shapes = {
     steps(m, 6, 12.4, -23.2, 4.2, 18.8, W, { run: 0.6, coat: stone });
     deck(m, 16.8, -25.4, 19.4, -20.6, 18.8, 1.2, stone, 'en');
     m.box(18, 0, -23.8, 2.4, 17.6, 3.2, dark, 'tb');
-    steps(m, 18, 18.8, -20.6, 2.7, sluice[1], 0, { run: 0.55, coat: stone });
+    const run = steps(m, 18, 18.8, -20.6, 2.7, sluice[1], 0, { run: 0.55, coat: stone });
+    deck(m, 16.65, -20.6 + run, 19.35, sluice[2] - 2.6, sluice[1], 1.1, stone, 'ns');
+    // The cart stair rests on raking irons let into the two landings.
+    for (const z of [-24.84, -21.56]) beam(m, [5.7, 11.55, z], [17, 18.1, z], 0.44, 0.64, casting);
+    for (const x of [16.94, 19.06]) beam(m, [x, 17.9, -20.88], [x, 23.48, sluice[2] - 2.48], 0.42, 0.62, casting);
     deck(m, 14, sluice[2] - 2.6, 19.4, sluice[2] + 4, sluice[1], 1.2, stone, 'e');
     m.box(17, 0, sluice[2] + 1.4, 3, sluice[1] - 1.2, 3, dark, 'tb');
     c.railing(m, [[14.1, sluice[1], sluice[2] - 2.4], [14.1, sluice[1], sluice[2] + 3.8], [19, sluice[1], sluice[2] + 3.8]], { style: 'iron' });
@@ -202,7 +217,10 @@ const shapes: Shapes = {
       m.box(-6 + s * 10.35, 0, -17.6, 1.9, 30, 2.4, stone, 'b');
       m.box(-6 + s * 9.15, 21, -17.6, 0.5, 2.4, 2.4, stone, s < 0 ? 'w' : 'e');
     }
-    for (const x of [-16.35, 4.35]) k.rod(m, [x, 29, -17.6], [x, 34.6, -17.6], 0.7);
+    for (const x of [-16.35, 4.35]) {
+      k.rod(m, [x, 29, -17.6], [x, 34.6, -17.6], 0.7);
+      beam(m, [x, 35.44, -22.1], [x, 35.44, -13.9], 1.26, 0.94, casting);
+    }
     // What is under a pedal: air, under its high end, and what people kept there.
     r.mark('pedal', ...LEFT.hinge);
     m.lamp(-6, 9, 2, k.hue.lamp, 24, 3);
@@ -223,7 +241,7 @@ const shapes: Shapes = {
     bubbles(m, r, -8, 12.4, -23.4, 11);
     bubbles(m, r, 10, 0, -4, 16);
     // The street under the pedal, strung up for a holiday that must have been the last one.
-    for (const [z, h] of [[14, 9.4], [4, 8.6], [-5, 8]]) festoon(m, r, [-17.6, h, z], [11.4, h + 0.6, z + 2.4], 9, { sag: 1.8, lamps: 2 });
+    for (const [z, h, x, end] of [[14, 9.4, 15.2, 12], [4, 8.6, 15.2, 5], [-5, 8, 19.5, -3]]) festoon(m, r, [-19.5, h, z], [x, h + 0.6, end], 9, { sag: 1.8, lamps: 2 });
     pillarBox(m, -12.6, 0, 14.6);
     bench(m, -16.6, 0, 6, W);
     bench(m, -16.6, 0, -6, W);

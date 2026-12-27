@@ -607,7 +607,8 @@ function rope(r: Room, at: V3, high: number, cut: () => void, card: { id: string
   const { m, game: g } = r,
     part = m.part(() => {
       const c: Coat = { tex: 'wetrope', tint: 0xffecc8, glow: 0.4, solid: false, cell: 99 };
-      tube(m, [[0, -0.4, 0], [0.1, high * 0.5, 0.06], [0, high, -0.3]], 0.17, c, { n: 7 });
+      // The part to cut stands up out of the cleat. The bight goes back through the eye on the wedge.
+      tube(m, [[0, -0.14, 0], [0.1, high * 0.5, 0.06], [0, high - 0.24, -0.18], [0, high, -0.56], [0, high, -1.1], [0, 1.42, -4.87], [0, 1.14, -5.04]], 0.17, c, { n: 7 });
       for (let i = 0; i < 3; i++) turned(m, 0.05, high * 0.4 + i * 0.2, 0.03, [[0, 0.2], [0.1, 0.27], [0.2, 0.2]], 8, { ...c, tint: 0xe04630 });
     });
   let hp = 3,
@@ -649,8 +650,10 @@ function rope(r: Room, at: V3, high: number, cut: () => void, card: { id: string
 export function leftPedal(r: Room) {
   const { m, game: g } = r,
     { hinge, wide, long, down, up } = LEFT,
+    shoe = deco({ tex: 'plateiron', tint: 0xd6b16b, glow: 0.31 }),
     pedal = m.part(() => {
       k.pedal(m, 0, 0, 0, wide, long, { pitch: 0, ribs: true });
+      for (const x of [-6, 6]) turned(m, x, 0, long - 11, [[0, 0.56], [0.14, 0.48], [0.17, 0.28], [0.37, 0.24]], 8, shoe);
       // They walked it, up from the hinge and off at two places: to the door, and to the sluice. The tread has gone there, all the way down to bright iron.
       const worn = (pts: [number, number][], w: number) => {
           const line = spline(pts.map(([x, z]): P3 => [x, 0.035, z]), pts.length * 4);
@@ -685,7 +688,11 @@ export function leftPedal(r: Room) {
       for (const e of [-1, 1]) {
         const x = e * (wide / 2 + 0.3);
         m.box(x, 0.02, long / 2, 0.24, 0.22, long, deco({ ...iron, tint: 0xffe2a8, glow: 0.42, cell: 99 }));
-        for (let i = 0; i < 11; i++) turned(m, x + e * 0.16, -1.15, 2.4 + i * 4, [[0, 0.12], [0.1, 0.27], [0.5, 0.3], [0.66, 0.08], [1.1, 0.03]], 6, { tint: k.hue.lamp, glow: 1, solid: false });
+        for (let i = 0; i < 11; i++) {
+          const z = 2.4 + i * 4;
+          m.box(x + e * 0.11, -0.22, z, 0.26, 0.32, 0.2, shoe);
+          turned(m, x + e * 0.16, -1.15, z, [[0, 0.12], [0.1, 0.27], [0.5, 0.3], [0.66, 0.08], [1, 0.06]], 6, { tint: k.hue.lamp, glow: 1, solid: false });
+        }
       }
     }, true),
     S = { w: wide + 1.6, long: 9, high: 8 },
@@ -699,7 +706,10 @@ export function leftPedal(r: Room) {
       m.quad([e, 0, L / 2], [e, 0, -L / 2], [e, H, -L / 2], [e, 0.1, L / 2], c);
       m.quad([a, 0, -L / 2], [a, 0, L / 2], [a, 0.1, L / 2], [a, H, -L / 2], c);
       m.quad([a, 0, -L / 2], [e, 0, -L / 2], [e, 0, L / 2], [a, 0, L / 2], c);
-      for (const x of [-8.4, 8.4]) m.box(x, H * 0.5, -L / 2 - 0.06, 0.8, H, 0.12, deco({ ...iron, cell: 99 }));
+      for (const x of [-8.4, 8.4]) m.box(x, 0, -L / 2 - 0.06, 0.8, H, 0.12, deco({ ...iron, cell: 99 }));
+      for (const x of [-6, 6]) {
+        tube(m, [[x - 0.56, 2.48, 1.6], [x - 0.4, 3.08, 1.6], [x, 3.26, 1.6], [x + 0.4, 3.08, 1.6], [x + 0.56, 2.48, 1.6]], 0.13, shoe, { n: 6, caps: false });
+      }
       // On its back, in chalk, by somebody about two metres tall at the time: a house, with smoke, and who lived there.
       const chalk = deco({ tint: 0xfff2d8, glow: 0.62, double: true }),
         Z = -L / 2 - 0.05,
