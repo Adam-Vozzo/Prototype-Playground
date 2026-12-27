@@ -85,12 +85,12 @@ function leads(atlas: Atlas, s: Standing, to: string) {
 /** Where everybody can always go on from. */
 const HOME = 'selvage.town';
 
-/** All that could be done now, the best first. `kept`: the goal that was set the last time. */
-export function courses(atlas: Atlas, s: Standing, kept?: string): Course[] {
+/** All that could be done now, the best first. `kept`: the goal that was set the last time. `list`: other goals than the road's, and then only how far they are counts. */
+export function courses(atlas: Atlas, s: Standing, kept?: string, list?: Goal[]): Course[] {
   const { secs, by } = roads(atlas, s),
     found: (Course & { weight: number })[] = [];
   let place = 0;
-  for (const goal of goals) {
+  for (const goal of list ?? goals) {
     if (met(goal.done, s.has) || !met(goal.needs, s.has) || !secs.has(goal.room)) continue;
     // Whoever has done it must be able to come away again. Not so the last road of all.
     const after = new Set(readNeed(goal.done).flat());
@@ -98,7 +98,7 @@ export function courses(atlas: Atlas, s: Standing, kept?: string): Course[] {
     const doors: string[] = [];
     for (let r = goal.room; r !== s.room; r = by.get(r)!.from) doors.unshift(by.get(r)!.door);
     const t = secs.get(goal.room)!;
-    found.push({ goal, doors, secs: t, weight: t + PLACE * place++ - (goal.id === kept ? LOYAL : 0) });
+    found.push({ goal, doors, secs: t, weight: t + (list ? 0 : PLACE * place++) - (goal.id === kept ? LOYAL : 0) });
   }
   return found.sort((a, b) => a.weight - b.weight);
 }

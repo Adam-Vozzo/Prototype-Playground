@@ -6,6 +6,7 @@
  *   ... --doors               by every door one can really have come in by, and not only the road's own (marked *)
  *   ... --route 1:8           only what is walked for the first to the eighth goal;  --not treadles,thrums.landing
  *   ... --side                the rooms beside the road as well
+ *   ... --back                only what "Go back for them" asks for, and the road doesn't
  *   ... --along               also while one walks on to the door, with the Lens up all the way
  *   ... --add room:from:has+has:#event+#event     a case of one's own
  *
@@ -16,7 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { atlas, entries, sides, stages } from './plan/fate-stages.mjs';
+import { atlas, backs, entries, sides, stages } from './plan/fate-stages.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..'),
   argv = process.argv.slice(2),
@@ -29,7 +30,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..'),
   [first, last] = (value('--route') || '1:99').split(':').map(Number),
   not = value('--not').split(',').filter(Boolean),
   within = (room, name) => room === name || room.startsWith(name + '.'),
-  road = argv.includes('--doors') ? entries() : stages().flatMap((s, stage) => s.legs.map((l) => ({ ...l, stage, own: true }))),
+  road = argv.includes('--back') ? backs().map((l) => ({ ...l, stage: 0, own: true })) : argv.includes('--doors') ? entries() : stages().flatMap((s, stage) => s.legs.map((l) => ({ ...l, stage, own: true }))),
   legs = [...road.filter((l) => l.stage + 1 >= first && l.stage < last), ...(argv.includes('--side') ? sides() : [])].filter((l) => (!where || within(l.room, where)) && !not.some((n) => within(l.room, n)));
 if (argv.includes('--list')) {
   for (const l of legs) console.log(`${l.room.padEnd(22)} ${l.own ? ' ' : '*'} ${l.from} > ${l.to}`);
@@ -41,7 +42,7 @@ argv.forEach((a, i) => {
   const [room, from, has, events = ''] = argv[i + 1].split(':');
   legs.push({ room, from, to: '?', has: has.split('+'), events: events.split('+').filter(Boolean) });
 });
-const jobs = legs.map(({ room, from, to, has, events, own }) => {
+const jobs = legs.map(({ room, from, to, has, events, own, flags }) => {
   const ways = walked(room.split('.')[0])[room] ?? {},
     came = Object.entries(ways).find(([k]) => k.endsWith('>' + from))?.[1],
     way = ways[`${from}>${to}`],
@@ -49,7 +50,7 @@ const jobs = legs.map(({ room, from, to, has, events, own }) => {
     // Half way along, where one stands.
     k = way && [...Array(points).keys()].filter((i) => (way.foot[i] ?? 'g') === 'g').sort((a, b) => Math.abs(a - points / 2) - Math.abs(b - points / 2))[0],
     at = (pts, i) => pts.slice(i * 3, i * 3 + 3).map((n) => n / 10);
-  return { room, from, to, has, events, own, ...(!atlas.doors.has(from) && came && { start: at(came.pts, came.pts.length / 3 - 1) }), ...(k > 0 && { mid: at(way.pts, k) }) };
+  return { room, from, to, has, events, own, flags, ...(!atlas.doors.has(from) && came && { start: at(came.pts, came.pts.length / 3 - 1) }), ...(k > 0 && { mid: at(way.pts, k) }) };
 });
 let bad = 0,
   asks = 0;

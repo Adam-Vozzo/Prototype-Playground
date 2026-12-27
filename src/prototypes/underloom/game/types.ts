@@ -622,6 +622,8 @@ export interface ChooseOption {
   id: string;
   label: string;
   detail?: string;
+  /** Under the detail, one to a line. */
+  lines?: string[];
   cost?: string;
   disabled?: boolean;
 }

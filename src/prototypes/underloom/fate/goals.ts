@@ -5,6 +5,7 @@
  * first evening is for. Each line says why it stands where it does. An order, not a rule: `choose.ts` passes over what can't be reached yet
  * and takes a later one that is much nearer.
  */
+import type { Entity } from '../game/types';
 import type { Need } from '../world/types';
 
 export interface Goal {
@@ -16,9 +17,10 @@ export interface Goal {
   needs?: Need;
   /**
    * What the thread ends at: a person, an item lying there, or a thing that is part of the room, by its name or its card. `spot`: a fight, or something to be
-   * worked out. There it ends at the threshold: from here it is theirs who came.
+   * worked out. There it ends at the threshold: from here it is theirs who came. `find`: whichever of
+   * these is nearest (back.ts).
    */
-  at: { person: string } | { item: string } | { thing: string } | { spot: 'boss' | 'riddle' };
+  at: { person: string } | { item: string } | { thing: string } | { spot: 'boss' | 'riddle' } | { find(all: Entity[]): Entity[] };
 }
 export const goals: Goal[] = [
   // Nearest thing to the town that changes how everything after it is played, on a road that asks for a run and a jump, and it ends at a person.
