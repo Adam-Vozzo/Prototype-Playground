@@ -76,7 +76,7 @@ const west: Palette = {
 const palettes: Record<string, Palette> = {
   creelSun: day,
   /** The Spindle Wood has one side off, over the town: its own light, and the air outside clear as far as the roofs, so that one knows whose they are. */
-  creelWood: { ...day, haze: 0xcf9a90, vista: [70, 560], clear: 0.95, relief: 0.4, low: { y: -40, color: 0x8c5c74, thickness: 0.36, soften: 90 } },
+  creelWood: { ...day, haze: 0xa87c8e, vista: [70, 560], clear: 1, relief: 0.9, low: { y: -40, color: 0x8c5c74, thickness: 0.36, soften: 90 } },
   creelLow: low,
   /** The same with walls round it, so with less air in it. */
   creelFoot: { ...low, fogNear: 26, fogFar: 230 },

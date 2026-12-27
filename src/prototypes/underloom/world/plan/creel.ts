@@ -43,6 +43,7 @@ const creel: RegionPlan = {
     },
     spindles: {
       name: 'Spindle Wood', role: 'test', palette: 'creelWood', mins: 5, secs: 18,
+      gaps: [['w', -20, 20, 5, 33], ['s', -20, -4.6, 5, 33]],
       idea: 'Upright spindles close as trees, humming. The Spinner lays lines between them, for flies. They will also hold you, and she can tell.',
       items: [{ id: 'cr-notion-bobbin', kind: 'notion', what: 'bobbin' }],
       life: { spinner: 1, nib: 3 },
