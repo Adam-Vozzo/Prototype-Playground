@@ -20,7 +20,7 @@ See ../bar.md for what the lines mean, and thrums.md for the model. Coordinates 
 | 6 | Crank Hall | From no door did one see more of the shaft than an elbow, black on black. Done 26 December, below. | **touched**: the shaft remade |
 | 7 | Left Treadle | A floor and a wall; that it is a pedal couldn't be told. Done 26 December, below. | **touched**: the chock remade |
 | 8 | Right Treadle | The room of air under a lid of water wasn't seen coming. Done 26 December, below. | **touched** |
-| 9 | The Foot | She was grey in grey, and small. Done 26 December, below. | **remade** |
+| 9 | The Last Pedal (`foot`) | She was grey in grey, and small. Done 26 December, below. | **remade** |
 | 10 | Chapel | From the door, a wall an arm's length away. The tower is open to the nave now. From the bed it is still a plank fence. | **touched** |
 | 11 | Low Road | Everything was lit alike. Done 27 December, below. | **touched** |
 | 12 | Under the Beam | The Roll's red cloth was a brown wall from the beach. Done 27 December, below. | **touched**: light, and the loose turn |
@@ -40,7 +40,7 @@ See ../bar.md for what the lines mean, and thrums.md for the model. Coordinates 
 - **Rest**: the stage under the lamp; the bench at the lake's mouth, by whoever trades there.
 - **Leave**: through somebody's warm room, down their stair. Over the shoulder, the window frames the lake.
 - **The short way**, for those who look: from the gap in the rail down the slates, across to the piece of walk under the washing, and a dash in at the window. Seven seconds. Needs the dash and nothing else, and so does the way home.
-- *When she has lifted her foot*: the lake is eleven metres lower and the street stands in the air, with its lamps lit. One can walk down it.
+- *When she has lifted her tail*: the lake is eleven metres lower and the street stands in the air, with its lamps lit. One can walk down it.
 - *Since*: a net crane with a lantern stands at the lake's end, black against the mouth from everywhere; chimneys with a fire in them come out of the water by the tall house, and somebody's boat lies there.
 - *Low water*: the top of the street is wet and in the air, and in the middle of the road is a hopscotch, eight squares, each as big as two of you. One sees it from the walk above first.
 - *Weak still*: close by, looking low over it, the water is a plain grey sheet between those things.
@@ -71,7 +71,7 @@ One phrase, and one thread. It comes off the slipper in the First Sump, goes out
 
 **Crank Hall** (`deep.ts`, `things.ts`). **Is**: a crankshaft as long as a street, and the street under it.
 - **Enter**: on the last of the giant's steps, which came through the wall and stopped four metres over the street, in the corner between the wall and the next house; it runs out to a point, and there the wool goes over the edge. Down after it, or by the street's own stair on the north. The shaft goes off both ways. **Question**: what does it drive? A left sole hangs lit over one door, a right one over the other.
-- *When she has lifted her foot*: it turns, and somebody's bedspread is on the third elbow; an elbow comes up out of the water, and goes down again.
+- *When she has lifted her tail*: it turns, and somebody's bedspread is on the third elbow; an elbow comes up out of the water, and goes down again.
 - *Since*: the tram's arches stop short of the two doors at the ends and it goes on over iron legs, so that one sees through.
 
 **Left Treadle.** **Is**: a red wedge, and on its back, in chalk, by a child two metres tall, a house and who lived there. The water is what the dyers next door have let go of for eleven generations. *Since*: lanterns are strung along both edges of the pedal's under side. From the door one sees a long black thing lit along its rim, and at the end of the line, red.
@@ -80,9 +80,9 @@ One phrase, and one thread. It comes off the slipper in the First Sump, goes out
 
 **The Chapel.** Its tower has two openings at the top now, so that one comes in over the lamps. Each weight has on it whose it is.
 
-**The Foot** (`street.ts`). **Is**: after all that dark, light; and in it, somebody very large in a rocking chair.
+**The Last Pedal** (`foot` in `street.ts`). **Is**: after all that dark, light; and in it, somebody very large in a rocking chair.
 - **Enter**: a board out over the middle, as at a swimming bath, and a pool of daylight below. **Question**: who sits there?
-- **Turn**: the end of the board, looking down (2.3, 32, 15). **Steps**: one lets oneself fall, thirty-two metres, slowly, past her face. Rings in the floor where her heel comes down.
+- **Turn**: the end of the board, looking down (2.3, 32, 15). **Steps**: one lets oneself fall, thirty-two metres, slowly, past her face. Rings in the floor where her tail comes down.
 - **Rest**: the other slipper, by the west wall. Nobody is in it. The lamp is on.
 - *Low water*: the haze is gone, the floor is a mirror, and she has colours.
 - *Since*: the view at the board comes round so that chair and hero stand side by side, and the ring over the floor is red.
@@ -100,7 +100,7 @@ Four doors out of the drowned part, and each has the colour of where it leads. *
 - *Weak still*: under water the cloth is only a red strip a long way off, and half way up the scaffold one looks at a plain wall.
 
 **The Climb** (`street.ts`). **Is**: a scarf as long as the way up, with the whole street knitted into it.
-- **Enter**: a foot, in wool, five metres high, and more of it going up out of sight. **Steps**: the lift goes past eleven pictures: a foot, a house, a tram, a lamp, two people; then water and fish, and fish, for as long as she has been at it. **Turn**: at the top it is still on the needles, and the picture that isn't done is you.
+- **Enter**: a tail, in wool, five metres high, and more of it going up out of sight. **Steps**: the lift goes past eleven pictures: a tail, a house, a tram, a lamp, two people; then water and fish, and fish, for as long as she has been at it. **Turn**: at the top it is still on the needles, and the picture that isn't done is you.
 - **The two landings**: on the first a basket as big as you and a ball of wool for every stripe still to come; on the second the wall they were all measured on, every year. Four of them going up in it, and low down one more, in red, with a hat on.
 
 **Tangle Kelp** (`pools.ts`). **Is**: under a wood, whose roots have grown together into a gate. Strong tea, black roots, the day behind them, and one red-gold light in the gate's shoulder, where a root has wound itself round a room.
@@ -114,8 +114,8 @@ Four doors out of the drowned part, and each has the colour of where it leads. *
 ## Closing
 
 What the outside eye asked for, and what was done:
-- **The Foot, her stamp.** While her foot is up, low red ripples run out over the whole floor, so one knows of it with one's back to her. Then the ridge, at 12 m a second instead of 20: it is past the camera half a second before it is at one's heels.
-- **The Foot, her ear.** The picture and the portrait stand before her face. She has eyes, and they go to one side, and then to the other.
+- **The Last Pedal, her stamp.** While her tail is up, low red ripples run out over the whole floor, so one knows of it with one's back to her. Then the ridge, at 12 m a second instead of 20: it is past the camera half a second before it is at one's heels.
+- **The Last Pedal, her ear.** The picture and the portrait stand before her face. She has eyes, and they go to one side, and then to the other.
 - **Right Treadle.** Under the raised lid a hat slides on one smooth sheet and catches on nothing.
 - **Left Treadle.** The way they walked is worn bright, up from the hinge and off at two pairs of lamps: to the door and to the sluice. Five plates out of something else. Nothing laid on it is solid: a post in the way of the soles would have spoilt the ropes.
 - **Dry Gallery.** The tram is shut; the lamp by the way home stands in a gap between two houses.
@@ -125,7 +125,7 @@ What the outside eye asked for, and what was done:
 - **Windlass.** One could see out behind the pale band; no longer.
 
 And the last round, the same day:
-- **The Foot.** The water is clear: what is near keeps its own colours, and only the far walls go to blue-green. The day falls in one pool, round her. Pink is hers and nobody else's: both slippers, the hems of her shawl, the tie in her hair. The ripples stay the only red on the floor.
+- **The Last Pedal.** The water is clear: what is near keeps its own colours, and only the far walls go to blue-green. The day falls in one pool, round her. Pink is hers and nobody else's: both slippers, the hems of her shawl, the tie in her hair. The ripples stay the only red on the floor.
 - **Her head.** White wool, combed back into the bun, with a soft hairline; a round skull, round cheeks, brows that lie on the face, lips. Skirts and shawl are knitted.
 - **Eel Race.** Every pier has a second orange gate wound up over the middle, with a lamp to it, so that one sees them one behind the other into the dark.
 - **The Climb.** A lamp on the wall over the basket.

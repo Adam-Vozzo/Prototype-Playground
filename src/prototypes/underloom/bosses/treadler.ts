@@ -208,6 +208,7 @@ async function make(f: Fight): Promise<Body> {
     noticed = 0,
     cut: typeof f.hero.attack = null,
     first = true,
+    told = false,
     said = 0,
     dur0 = 0;
   // The road follows the crown of the back. Height alone cannot tell a lap from the
@@ -477,7 +478,9 @@ async function make(f: Fight): Promise<Body> {
         of(v, -0.62, 8.93, 2.55);
         if (stage === 'settles') game.fx.burst('splash', face.position, { count: 2, speed: 1.8 });
       }
-      if (stage === 'talks') [ts, tn, tp] = [ASIDE, 0.25, f.phase === 2 ? 0.75 : 0];
+      // Until she has been told, her hand stays where it is, at her ear as well: the words say when she takes it away.
+      told = dead || (told && f.phase === 2);
+      if (stage === 'talks') [ts, tn, tp] = [ASIDE, 0.25, told ? 0.75 : 0];
       // She looks at whatever it is, as well as she can.
       if (f.on && !ts) ts = clamp(Math.atan2((p0.x - seat.at.x) * c - (p0.z - seat.at.z) * s, Math.max(1, (p0.x - seat.at.x) * s + (p0.z - seat.at.z) * c)) * 0.4, -0.5, 0.5);
       tn += 0.21 * Math.sin((noticed * Math.PI) / 0.76);
@@ -597,7 +600,7 @@ const plan: BossPlan = {
   id: 'treadler',
   name: 'The Treadler',
   flag: '#treadler',
-  wants: 'She has held the last pedal down for eleven generations and she is not going to stop now because something has got on to her tail.',
+  wants: 'She has held the last pedal down for eleven generations, and nobody has been able to reach her ear and say she can stop.',
   owns: ['plumb'],
   legs: under,
   eager: ['stamp', 'flap', 'brush', 'puff', 'shrug'],
@@ -609,7 +612,7 @@ const plan: BossPlan = {
   palette: 'treadles',
   phases: [
     {
-      says: 'She stamps, to keep things off the floor.',
+      says: 'She brings her tail down, to keep things off the floor.',
       hp: 200,
       rest: 1.6,
       moves: {

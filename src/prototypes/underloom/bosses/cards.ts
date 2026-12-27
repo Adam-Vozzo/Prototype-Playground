@@ -60,10 +60,10 @@ const pages: Record<BossId, Page> = {
   },
   treadler: {
     sort: 'TREADLER · ONE OF FOUR HANDS',
-    text: 'An old woman the size of a house, who sits on the bottom with one foot down. The step she is holding is the last there is. She has been knitting with the hands that were left over.',
-    soft: 'her good ear, at the top of her. Shout, or knock',
-    hint: 'Every hem of her is a step. Keep to the lead soles, or the water has you',
-    after: 'She has let go of the step. Both her feet are flat on the floor, and she keeps looking at them.',
+    text: 'She holds the last pedal down, so that the loom cannot go, and she is holding her breath. She has been down here so long that she has a tail, and nobody has told her.',
+    soft: 'her good ear, at the top of her',
+    hint: 'Climb the pink seam: tail, lap, arm, ear. Keep to the lead soles, or the water has you',
+    after: 'She has let go of the pedal and gone for a swim. She keeps looking round to see what is following her.',
   },
   reader: {
     sort: 'READER · ONE OF FOUR HANDS',

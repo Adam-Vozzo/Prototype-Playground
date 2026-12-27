@@ -66,7 +66,7 @@ Eleven fights, eleven rhythms. When two feel the same under the thumb, one of th
 - **Quiet (built):** an eel. **Afterwards:** the water comes back, clear; it hangs at the far end with its back to you. **Now:** 3 is `gulp` and repeats, and the water stays.
 
 ## The Treadler (treadles.foot)
-- **Seen first:** the thud from the Long Drop is her heel. In Crank Hall two columns with a knitted pattern, until one of them moves. **All of it is climbing:** skirt, lap, shoulder; one thing to do on each with the hands and the line, and nothing to hit. In with the tide, up when it is out. **The turn:** she opens her eyes.
+- **Seen first:** the thud from the Long Drop is her tail. In Crank Hall two columns with a knitted pattern, until one of them moves. **All of it is climbing:** tail, lap, arm, ear; one thing to do on each with the hands and the line, and nothing to hit. In with the tide, up when it is out. **The turn:** she opens her eyes.
 - **Afterwards:** she breathes out, the water goes down all over the region, and you are in her lap. **Now:** climbing works; the soft places are still struck like any boss's.
 
 ## The Reader (cards.reading)

@@ -3,14 +3,14 @@ import type { RegionPlan } from '../types';
 const treadles: RegionPlan = {
   id: 'treadles',
   title: 'The Treadles',
-  subtitle: 'Someone has their foot on it',
+  subtitle: 'Where somebody stopped the loom',
   palette: 'treadles',
   music: 'treadles',
   tint: 0x3f7f86,
   rule: 'Water, and what it weighs. It carries sound, current and shock; it holds you up or holds you down; and it is always in the way of the light.',
   was: 'Treaders, big slow families who walked the loom along with their feet and were proud of their calves. Their eldest let the river in, to drown the pedals, and stayed to make sure.',
   mood: 'One thud a minute, through your boots. Black-green, with lamps still burning under water because nobody told them.',
-  flip: '#treadler: she lifts her foot. The water goes down eleven metres in crankhall, left, right, chapel and firstsump: a road, a street and a tram line come up out of it, the swimmers crowd into two deep pools, and the shuttle upstairs can run.',
+  flip: '#treadler: she lifts her tail. The water goes down eleven metres in crankhall, left, right, chapel and firstsump: a road, a street and a tram line come up out of it, the swimmers crowd into two deep pools, and the shuttle upstairs can run.',
   sees: ['drygallery: the foot of the Long Drop, green light through the gaps, south-east and a little lower', 'underbeam: the Roll, overhead to the north-east, like the underside of a ship', 'climb: the undercroft of Selvage, up'],
   box: { min: [-90, -250, -90], max: [90, -130, 90] },
   rooms: {
@@ -100,11 +100,11 @@ const treadles: RegionPlan = {
     },
     foot: {
       palette: 'treadsFoot', palettes: { '#treadler': 'treadsDry' },
-      name: 'The Foot', role: 'boss', mins: 4, secs: 14,
-      idea: 'An old woman the size of a house, sitting on the bottom with her hands in her lap and one foot down. She has been holding her breath for eleven generations.',
-      events: [{ flag: '#treadler', what: 'Boss and third Hand: the Treadler. She will not hit you; she only stamps, and the water does the rest. You climb her, with a line, to be heard. Gives up a stay, breathes out, and lifts her foot.', needs: 'plumb+#left+#right', mins: 12 },
+      name: 'The Last Pedal', role: 'boss', mins: 4, secs: 14,
+      idea: 'An old woman the size of a house, grown into a long scaled tail, in the ruin of her chair, with a hand over her mouth and the tail on the last pedal. She thinks she has been holding her breath for eleven generations.',
+      events: [{ flag: '#treadler', what: 'Boss and third Hand: the Treadler. She brings her tail down, and the water does the rest. You climb her, with a line, along a pink seam, to be heard. Gives up a stay, finds that she can breathe, and lifts her tail.', needs: 'plumb+#left+#right', mins: 12 },
         // asked for, never pressed on you; the prize is a knot, worn on the smock and used at the last row
-        { flag: '#treadler-again', what: 'The Treadler dances. Both feet, no water, and the whole pedal street goes up and down like a keyboard. She calls the steps.', needs: '#reader+#treadler', mins: 9 }],
+        { flag: '#treadler-again', what: 'The Treadler dances, and the whole pedal street goes up and down like a keyboard. She calls the steps.', needs: '#reader+#treadler', mins: 9 }],
       items: [{ id: 'tr-notion-cushion', kind: 'notion', what: 'cushion', needs: '#treadler' }],
     },
     lowroad: {

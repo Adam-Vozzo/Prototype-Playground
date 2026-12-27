@@ -56,6 +56,6 @@ export const folk: Record<string, Folk> = {
   },
   murrey: { name: 'Master Murrey', line: 'The Dyer. Black, from never throwing a colour away.', said: (n) => (n.flag('forgiven.murrey') ? 'Went in and turned the kettle off. Then he turned it on again.' : 'Will not look at the street.') },
   provost: { name: 'The Provost', line: 'Keeper of the strings. A bell, with one long arm, and nobody in it.', said: (n) => (n.flag('forgiven.provost') ? 'Has opened a letter. It said thank you, near the bottom.' : 'Has two hundred and eleven letters, and thinks they are all the same one.') },
-  treadler: { name: 'The Treadler', line: 'Nan. Keeper of the pedals. The size of a house, and sitting.', said: (n) => (n.flag('forgiven.treadler') ? 'Has a foot up.' : n.is('#treadler') ? 'Asks you not to tell her if it is dry.' : 'Is holding her breath.') },
+  treadler: { name: 'The Treadler', line: 'Keeper of the pedals. The size of a house, and most of it tail.', said: (n) => (n.flag('forgiven.treadler') ? 'Goes round and round, for the pleasure of it.' : n.said('treadler', 'tail') ? 'Keeps looking round at her tail.' : n.is('#treadler') ? 'Thinks her legs have gone to sleep.' : 'Is holding her breath.') },
   reader: { name: 'The Reader', line: 'Reader of cards. All fingers, and eyes that go from side to side.', said: (n) => (n.flag('forgiven.reader') ? 'Let eleven people off, and a cat, and did not know it had.' : n.is('#reader') ? "Doesn't know what happens next. Says it is very wide." : 'Knows what you had for tea.') },
 };
