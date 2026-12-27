@@ -562,6 +562,25 @@ function footed(b: Brush, x: Box, m: Mat) {
     b.box(f - 0.15, h, p, f + 0.95, h + 0.3, q, snow, 'nsewt');
   }
 }
+/** Along the Ropewalk's west side, which is what the Toll Road looks down at: a gangway on brackets, a door to it, and a ladder up between the joists. No lower than this: there the West Fray begins. */
+function gangway(b: Brush, box: Box) {
+  const [X, y, z0, z1, door] = [box.lo[0], -24.7, 13, 45, 31],
+    wood: Mat = { tex: 'plank', tint: 0x6a5644 },
+    pale: Mat = { tex: 'plank', tint: 0xb0946c };
+  b.box(X - 1.7, y - 0.22, z0, X, y, z1, pale, 'wnstb');
+  for (let z = z0 + 0.4; z < z1; z += 3.47) {
+    b.beam([X - 1.5, y - 0.2, z], [X - 0.05, y - 1.2, z], 0.24, 0.26, wood);
+    b.box(X - 1.66, y, z - 0.07, X - 1.52, y + 1.15, z + 0.07, wood, 'nsewt');
+  }
+  b.box(X - 1.68, y + 1.1, z0, X - 1.5, y + 1.2, z1, pale, 'nsewtb');
+  b.box(X - 1.63, y + 0.55, z0, X - 1.55, y + 0.62, z1, wood, 'nsewtb');
+  b.pane(X, y, door, -Math.PI / 2, 1.3, 2.3, { tex: 'plank', tint: 0x4f7470 }, undefined, 0.1);
+  b.box(X - 0.55, y + 2.5, door - 0.95, X, y + 2.62, door + 0.95, wood, 'nswtb');
+  b.box(X - 0.42, y + 2.02, door + 0.98, X - 0.16, y + 2.4, door + 1.24, { tex: 'plain', tint: LIT, glow: 1 }, 'nswtb');
+  b.light(X - 0.4, y + 2.2, door + 1.1, 2.6, 0xffb060, 0.7);
+  for (const z of [36.3, 37]) b.tube([X - 0.5, y, z], [X - 0.5, -19.8, z], 0.07, 0.07, 4, pale);
+  for (let h = y + 0.4; h < -20; h += 0.62) b.tube([X - 0.5, h, 36.3], [X - 0.5, h, 37], 0.045, 0.045, 3, pale);
+}
 /** A pitched roof over the whole box, if nothing stands on it. `over`: its eaves. */
 function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3, over = 0.8) {
   // North of the works the mill's own roof is over it already: under its ties, or none.
@@ -635,6 +654,9 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
     plain(b, R, x, 'b', bottom);
     if (region === 'thrums') {
       if (mine.tex === 'plank' || brickShaft) staves(b, R, x, x.id === 'thrums.ropewalk' ? { tex: 'twist', tint: 0xb09a72, uv: 1.4 } : strap, x.id === 'thrums.ropewalk' ? 6 : 9);
+      // It hangs under the town like a second one, twenty storeys of people who go down to work.
+      if (x.id === 'thrums.ropewalk') windows(b, R, x, { w: 1.1, h: 1.8, every: 5.6, storey: 6, from: 3, lit: 0.42, dark: 0x4c5450, beside: true });
+      if (x.id === 'thrums.ropewalk') gangway(b, x);
       if (brickShaft) windows(b, R, x, { w: 1.4, h: 2.2, every: 14, storey: 14, lit: 0.6 });
     } else if (region === 'creel') {
       rack(b, R, x);
@@ -800,7 +822,7 @@ function* hanging(b: Brush, R: Rooms) {
       sway = b.pick(-1.4, 1.4),
       knot = low * b.pick(0.55, 0.8);
     b.tube([x + sway * 0.5, y - knot, z], [x, y, z], r, r, 3, m);
-    b.tube([x + sway, y - low, z + sway], [x + sway * 0.5, y - knot, z], r * 3.4, r * 0.8, 4, { tex: 'thrum', tint });
+    b.tube([x + sway * 0.6, y - low, z + sway * 0.3], [x + sway * 0.5, y - knot, z], r * 1.9, r, 6, { tex: 'thrum', tint });
   };
   for (const m of members) {
     if (!['joist', 'beam'].includes(m.sort) || m.min[1] > 0 || m.id === 'breast') continue;
@@ -872,6 +894,8 @@ function* open(b: Brush, R: Rooms, of: (id: string) => number) {
         piece = ([p, q, k, l]: Rect) => (a ? b.box(lo[0], k, p, hi[0], l, q, m, side) : b.box(p, k, lo[2], q, l, hi[2], m, side)),
         whole: Rect = [lo[a], hi[a], lo[1], hi[1]],
         doors = side === 't' || side === 'b' ? [] : R.doors(box, side).filter(([p, q, k, l]) => p < whole[1] && q > whole[0] && k < whole[3] && l > whole[2]);
+      // Under the town is a boat, pointed at both ends (./town.ts), not the corners of the box its room is kept in.
+      if (id === 'selvage.town' && side === 'b') continue;
       b.room = of(id + '+');
       if (!doors.length) {
         b.box(...lo, ...hi, m, side);
