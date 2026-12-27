@@ -140,7 +140,7 @@ function landmark(id, [x, y, z], tex) {
   }
   if (id === 'thrums.tollroad') {
     // The front of the town: the gable over the toll gate and the turret beside it. Welded to a grid they were a heap of folded boards.
-    const gable = x > 34.5 && y > 15.5 && Math.abs(z - 0.3) < 6.5 && tex !== 'twist';
+    const gable = x > 34.5 && y > 14.4 && Math.abs(z - 0.3) < 6.5 && tex !== 'twist';
     const turret = Math.hypot(x - TURRET[0], z - TURRET[1]) < 2.4 && y > 3;
     return gable || turret;
   }
