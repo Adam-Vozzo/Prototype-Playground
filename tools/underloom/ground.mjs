@@ -255,7 +255,9 @@ try {
     };
     for (const i of got) {
       const n = coarse.nodes[i];
-      for (const [dx, dz] of [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) seed(n.x + dx, n.y, n.z + dz);
+      // Beside it too, where the two nets don't share a point; but not through a wall.
+      for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]])
+        if (!(dx || dz) || !solids.ray(new T.Vector3(n.x, n.y + 0.5, n.z), new T.Vector3(dx, 0, dz), 0.4)) seed(n.x + dx * 0.4, n.y, n.z + dz * 0.4);
     }
     for (const p of doors) seed(p.x, p.y, p.z);
     for (const i of reached) {
