@@ -33,6 +33,8 @@ export interface Laid {
   /** 'walked' all the way, 'found' by the map, or only 'leans'. */
   how: 'walked' | 'found' | 'leans';
   end: End;
+  /** Which of `feet` stands on the sill of the door it ends at. */
+  sill?: number;
 }
 
 const files = import.meta.glob<{ default: Region }>('./walked/*.json');
@@ -126,7 +128,8 @@ function* find(g: Loom, site: Site, from: V3, to: V3): Work<V3[] | null> {
   yield;
   const path = nav.find(from, to, body);
   while (path.state === 'waiting') {
-    nav.tick(0, 60);
+    // One place at a time: looking round from one can take milliseconds in a big room.
+    nav.tick(0, 1);
     yield;
   }
   if (path.state !== 'ready' || !path.whole) return null;
@@ -182,8 +185,10 @@ export function* lay(g: Loom, site: Site, from: V3, end: End): Work<Laid | null>
   const last = goal(site, end);
   if (!last) return null;
   const done = function* (feet: V3[], how: Laid['how']): Work<Laid> {
-    if (how !== 'leans' && 'door' in end) yield* beyond(g, site, end, feet);
-    return { feet, how, end };
+    if (how === 'leans' || !('door' in end)) return { feet, how, end };
+    const sill = feet.length;
+    yield* beyond(g, site, end, feet);
+    return { feet, how, end, sill };
   };
   while (!regionOf(site.id)) yield;
   const mine = regionOf(site.id)![site.id] ?? {},
@@ -246,11 +251,28 @@ export function* lay(g: Loom, site: Site, from: V3, end: End): Work<Laid | null>
   const own = yield* find(g, site, from, last);
   if (own) return yield* done(own, 'found');
   // Honest: that way, and no more than that.
+  return lean(g, site, from, end);
+}
+/** What can be said at once: that way, as far as one sees, and four metres at the most. */
+export function lean(g: Loom, site: Site, from: V3, end: End): Laid | null {
+  const last = goal(site, end);
+  if (!last) return null;
   dir.subVectors(last, from);
-  const far = dir.length();
-  dir.y = Math.max(-0.35 * far, Math.min(0.6 * far, dir.y));
-  dir.normalize();
-  return yield* done([from.clone(), from.clone().addScaledVector(dir, Math.min(4, far * 0.6))], 'leans');
+  const flat = Math.hypot(dir.x, dir.z),
+    steep = Math.max(-0.35, Math.min(0.6, dir.y / Math.max(flat, 0.01)));
+  // Right over or under it: up or down is all there is to say.
+  if (flat < 1.2) return { feet: [from.clone(), from.clone().setY(from.y + Math.max(-1, Math.min(2.2, dir.y)))], how: 'leans', end };
+  dir.setY(0).normalize();
+  const wall = g.solids.ray(at.copy(from).setY(from.y + 0.7), dir, 4.4)?.distance ?? 4.4,
+    far = Math.min(4, flat * 0.8, Math.max(0.9, wall - 0.4)),
+    feet = [from.clone()];
+  for (let k = 1; k <= 4; k++) {
+    const p = from.clone().addScaledVector(dir, (far * k) / 4),
+      floor = g.solids.ray(at.copy(p).setY(feet[k - 1].y + 0.9), DOWN, 2.2);
+    p.y = Math.max(from.y + steep * ((far * k) / 4), floor ? floor.point.y : feet[k - 1].y);
+    feet.push(p);
+  }
+  return { feet, how: 'leans', end };
 }
 /** Out over the sill, and a little of what comes after it, if the next room stands. */
 function* beyond(g: Loom, site: Site, end: { door: string; then?: End }, feet: V3[]): Work<void> {

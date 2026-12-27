@@ -42,11 +42,24 @@ export function glassMaterial(lights: T.Vector4[] = []) {
 
         // A slight wave in the blowing, fixed in the glass. The catches of light travel over it.
         vec3 wave = sin(local.yzx * vec3(5., 3., 4.) + sin(local.zxy * 2.1));
+        // A negative roll gives the width of a bay of leaded lights. Each
+        // diamond was blown and cut separately, with a slight crown of its own.
         vec3 n = normalize(face + wave * .019);
+        vec3 stain = vec3(0.);
+        if (rolled < 0.) {
+          vec3 across = abs(face.x) > .5 ? vec3(0., 0., -1.) : vec3(1., 0., 0.);
+          vec2 p = vec2(dot(across, local) / -rolled, local.y / 2.3);
+          vec2 q = fract(p) - .5;
+          float cut = .5 - abs(q.x) - abs(q.y);
+          float tint = .5 + .5 * sin(dot(floor(p), vec2(14.21, 2.86)));
+          n = normalize(n + (across * q.x + vec3(0., q.y, 0.)) * (cut > 0. ? .21 : -.09));
+          stain = mix(vec3(.25, .57, .77), vec3(1., .51, .19), tint) *
+            ((cut > 0. ? .115 : .035) + .17 * exp(-16. * abs(cut)));
+        }
         vec3 v = reflect(ray, n);
         float edge = 1. - abs(dot(ray, n));
         float rim = edge * edge * edge;
-        vec3 glass = vec3(.28, .66, .77) * (.034 + .42 * rim + .15 * rolled);
+        vec3 glass = stain + vec3(.28, .66, .77) * (.034 + .42 * rim + .15 * max(0., rolled));
         // Broad light of the quilting above, with a narrow second return from the inner skin.
         float sky = smoothstep(.05, .85, v.y);
         float line = abs(dot(v.xz, vec2(.86, -.51)));
@@ -113,12 +126,8 @@ function blown(R: number, h: number, open: boolean) {
   return g;
 }
 
-/** Put the solid up after the bake, or the candle cannot light the room. */
 export function glass(r: Room) {
-  if (!r.has('glass-foot')) return;
-  r.marks('glass-foot').forEach(({ at }, i) => {
-    const size = r.marks('glass-size')[i].at.clone().sub(at);
-    const geometry = blown(size.x, size.y, r.has('bell'));
+  const show = (geometry: T.BufferGeometry, at: T.Vector3, size: T.Vector3) => {
     const lights = r.game.light.lamps.filter((l) => !l.live).map((l) =>
       new T.Vector4(l.at.x, l.at.y, l.at.z, Math.min(1, l.power / 3) * Math.max(0, 1 - at.distanceTo(l.at) / (l.radius + size.y)))
     ).sort((a, b) => b.w - a.w);
@@ -127,12 +136,34 @@ export function glass(r: Room) {
     mesh.renderOrder = 4;
     // Show and put away the glass with its plinth, including the room's first offscreen draw.
     r.m.group.add(mesh);
-    const solid = r.game.solids.addMover(new Mover(mesh, geometry, 'glass'));
     r.off(() => {
-      r.game.solids.removeMover(solid);
       mesh.removeFromParent();
       geometry.dispose();
       mesh.material.dispose();
     });
+    return mesh;
+  };
+  if (r.has('glass-foot')) r.marks('glass-foot').forEach(({ at }, i) => {
+    const size = r.marks('glass-size')[i].at.clone().sub(at);
+    const geometry = blown(size.x, size.y, r.has('bell'));
+    // Put the bell's solid up after the bake, or the candle cannot light the room.
+    const solid = r.game.solids.addMover(new Mover(show(geometry, at, size), geometry, 'glass'));
+    r.off(() => r.game.solids.removeMover(solid));
   });
+  if (r.has('glass-sill')) {
+    const origin = r.mark('glass-sill').at, pos: number[] = [], index: number[] = [], width: number[] = [];
+    r.marks('glass-sill').forEach(({ at }, i) => {
+      const a = at.clone().sub(origin), b = r.marks('glass-head')[i].at.clone().sub(origin), k = pos.length / 3;
+      pos.push(a.x, a.y, a.z, b.x, a.y, b.z, b.x, b.y, b.z, a.x, b.y, a.z);
+      const span = Math.hypot(a.x - b.x, a.z - b.z);
+      width.push(...Array(4).fill(-span / Math.round(span / 2.2)));
+      index.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    });
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('lip', new T.Float32BufferAttribute(width, 1));
+    g.setIndex(index);
+    g.computeVertexNormals();
+    show(g, origin, r.mark('glass-head').at.clone().sub(origin));
+  }
 }

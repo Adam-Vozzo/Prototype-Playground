@@ -92,7 +92,7 @@ function chairs(m: Mason) {
 /** What goes up to the Larder: the gallery where they stood and played, the wax, and two folds that stand near enough together. All of it as it was. */
 function galleries(m: Mason, r: ShapeKit) {
   const wool = (tint: number): Coat => ({ tex: WOOL, tint, solid: 'cloth', uv: 3, cell: 3 }),
-    pane: Coat = { tex: 'glasspane', tint: 0xf0c8a4, solid: 'glass', double: true, uv: 2.2, cell: 99, glow: 0.2 },
+    lead = deco({ tex: 'iron', tint: 0x936878, glow: 0.07 }),
     coat = { coat: { ...wool(0xc89aa8), cell: 2.4 }, under: { ...wool(0x7c5470), cell: 5 } };
   fell(m, [[-15.4, 14, 20], [-15.4, 14, -21]], 4, coat);
   thread(m, -13.2, 0.3, 14.7, 6, Math.PI / 2, 0xe07898);
@@ -112,20 +112,29 @@ function galleries(m: Mason, r: ShapeKit) {
   m.lathe(-11.9, 0.01, -24.4, [[0, 1.75], [0.05, 1.8], [0.11, 1.7], [0.13, 0.02]], 16, deco({ tex: WOOL, tint: 0xffd0c0, uv: 2, glow: 0.55 }));
   for (const e of [-1, 1]) stitching(m, () => 0.15, [[-12.9, 0, -24.4 - e], [-10.9, 0, -24.4 + e]], { side: 0, tint: ROSE, every: 1.2, wide: 0.5, glow: 0.5, hole: 0x2c1a34 });
   m.box(-10.9, 31.2, -25.2, 13, 0.7, 4.4, wool(0x6c4668));
+  // Leaded lights turning the corner, one of them open: that is the way in for whoever comes down from the folds. The rest is solid for the climb.
   const [W, E, SILL] = [-13.7, -9.9, 27.2],
-    lead = deco({ tex: 'iron', tint: 0xb89878, glow: 0.1 });
-  m.quad([-17.4, 22, -22.96], [W, 22, -22.96], [W, 31.2, -22.96], [-17.4, 31.2, -22.96], pane);
-  m.quad([E, 22, -22.96], [-4.4, 22, -22.96], [-4.4, 31.2, -22.96], [E, 31.2, -22.96], pane);
-  m.quad([W, 22, -22.96], [E, 22, -22.96], [E, SILL, -22.96], [W, SILL, -22.96], pane);
-  // Its frame, and the casement itself, folded back against the rest on its hinges.
-  for (const [a, b] of [[[W, SILL, -22.96], [E, SILL, -22.96]], [[W, SILL, -22.96], [W, 31.2, -22.96]], [[E, SILL, -22.96], [E, 31.2, -22.96]]] as [P, P][]) m.bar(a, b, 0.11, { ...lead, solid: 'glass', glow: 0.25 }, 6);
-  m.at(E, 0, -22.8, -0.42, () => {
-    m.quad([0.1, SILL + 0.12, 0], [3.5, SILL + 0.12, 0], [3.5, 31, 0], [0.1, 31, 0], { ...pane, solid: false, glow: 0.45 });
-    for (const [a, b] of [[[0, SILL, 0], [3.6, SILL, 0]], [[3.6, SILL, 0], [3.6, 31.1, 0]], [[0, 31.1, 0], [3.6, 31.1, 0]]] as [P, P][]) m.bar(a, b, 0.08, lead, 6);
-  });
+    light = (a: P, b: P, bays: number, rows: number, shut = true, posts = true) => {
+      const at = (i: number, j: number): P => [mix(a[0], b[0], i / bays), mix(a[1], b[1], j / rows), mix(a[2], b[2], i / bays)];
+      if (shut) m.quad(a, at(bays, 0), b, at(0, rows), { unseen: true, solid: 'glass' });
+      r.mark('glass-sill', ...a);
+      r.mark('glass-head', ...b);
+      for (let i = 0; i <= bays; i++) if (posts || i % bays) m.bar(at(i, 0), at(i, rows), 0.07, lead, 6);
+      for (let j = 0; j <= rows; j++) m.bar(at(0, j), at(bays, j), j === 0 || j === rows ? 0.1 : 0.05, lead, 5);
+      for (let i = 0; i < bays; i++) for (let j = 0; j < rows; j++) {
+        const diamond = [at(i, j + 0.5), at(i + 0.5, j + 1), at(i + 1, j + 0.5), at(i + 0.5, j)];
+        for (let n = 0; n < 4; n++) m.bar(diamond[n], diamond[(n + 1) % 4], 0.034, lead, 4);
+      }
+    };
+  light([-17.4, 22, -22.96], [W, 31.2, -22.96], 2, 4);
+  light([W, 22, -22.96], [E, SILL, -22.96], 2, 2, true, false); // between the posts of the two beside it
+  light([E, 22, -22.96], [-4.4, 31.2, -22.96], 3, 4);
+  light([-4.36, 22, -22.96], [-4.36, 31.2, -27.4], 2, 4);
+  // The casement, folded back on its hinges, and the sill one comes in over.
+  light([E + 0.05, SILL + 0.05, -22.78], [E + 3.3, 31.1, -21.33], 2, 2, false);
+  m.bar([W, SILL, -22.96], [E, SILL, -22.96], 0.13, { ...lead, solid: 'glass', glow: 0.25 }, 6);
   // A lamp in it: one sees that it is open, and what lies under it.
   k.lanternPost(m, r, -13, 31.2, -24.6, { kind: 'hang', drop: 1.2, reach: 11, power: 3 });
-  m.quad([-4.36, 22, -22.96], [-4.36, 22, -27.4], [-4.36, 31.2, -27.4], [-4.36, 31.2, -22.96], pane);
   // It hangs over in swags along the front, and that is what one sees of it from the floor.
   for (let i = 0; i < 6; i++) {
     const x = -16.4 + i * 2.2;

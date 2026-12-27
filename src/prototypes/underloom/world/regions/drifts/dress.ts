@@ -506,7 +506,7 @@ export function sheet(m: Mason, [x0, z0, x1, z1]: [number, number, number, numbe
     lay = (pts: P[]) => {
       for (let e = 1; e + 1 < pts.length; e += 2) {
         const f = [pts[0], pts[e], pts[e + 1], pts[Math.min(e + 2, pts.length - 1)]];
-        m.quad(put(f[0]), put(f[1]), put(f[2]), put(f[3]), { ...k.floor, cell: 99 }, f.map((q): [number, number] => [q[0] / 4, -q[2] / 4]), { nor: f.map((q) => nor(q[0], q[2])), tint: f.map((q) => tint(q[1])) });
+        m.quad(put(f[0]), put(f[1]), put(f[2]), put(f[3]), { ...k.floor, cell: 99, own: true }, f.map((q): [number, number] => [q[0] / 4, -q[2] / 4]), { nor: f.map((q) => nor(q[0], q[2])), tint: f.map((q) => tint(q[1])) });
       }
     };
   for (let j = 0; j < nz; j++)

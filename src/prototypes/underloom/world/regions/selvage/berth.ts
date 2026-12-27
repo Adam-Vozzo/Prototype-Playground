@@ -140,7 +140,7 @@ export const berth: Shape = (m, r) => {
   m.box(-2.3, 0, -9.55, 0.24, 0.012, 12.6, deco({ tex: 'plaster', tint: 0xf4ead2, cell: 3 }), 'b');
   // A plank's width of kerb to step on board from.
   m.box(-1.5, 0, -6.9, 0.5, 0.32, 4.6, { ...boards, tint: 0xe8dcc8 }, 'b');
-  for (const [a, b] of [[[-15.2, 24, -12], [-15.2, 0, -14.8]], [[-15.2, 24, -2], [-15.2, 0, 0.6]]] as [P, P][]) cable(m, a, b, { r: 0.12, sag: 0 });
+  for (const [a, b] of [[[-15.2, 24, -12], [-15.2, 0, -14.8]], [[-15.2, 24, -2], [-15.2, 0, 0.6]]] as [P, P][]) cable(m, a, b, { r: 0.12, sag: 0, hold: false });
   for (const z of [-13.4, -7.4]) beam(m, [-1.4, -0.75, z], [-7, -3.4, z], 0.34, 0.4, { ...oak, solid: false });
   beam(m, [-7, -3.4, -15], [-7, -3.4, -4], 0.5, 0.6, { ...oak, solid: false });
   for (const z of [-13.4, -7.4]) beam(m, [-7, -3.4, z], [-15.2, -0.7, z], 0.34, 0.4, { ...oak, solid: false });
@@ -246,7 +246,7 @@ export const berth: Shape = (m, r) => {
   steps(m, -12.2, 8, 14.3, -Math.PI / 2, 2, 8, 9.6, stair);
   joistFloor(m, 0.4, 15.96, 14.3, 6, 2.5, { b: frame, top: boards });
   skirt(m, 0.4, 15.96, 14.3, 6, 2.5, { coat, skip: 's', h: 0.5 });
-  for (const [px, y] of [[-14.7, 8], [-12.3, 8], [-2.3, 16], [3.1, 16]]) hanger(m, [px, 24, 15.3], [px, y, 15.3], { r: 0.06 });
+  for (const [px, y] of [[-14.7, 8], [-12.3, 8], [-2.3, 16], [3.1, 16]]) hanger(m, [px, 24, 15.3], [px, y, 15.3], { r: 0.06, hold: false });
   beam(m, [-15.3, -0.5, 3.6], [-14.7, 7.5, 13.2], 0.3, 0.36, oak);
   beam(m, [-11.7, -0.5, 3.6], [-12.4, 7.5, 13.2], 0.3, 0.36, oak);
   railing(m, [[-14.8, 8, 13.4], [-14.8, 8, 15.4], [-12.4, 8, 15.4]], rail);

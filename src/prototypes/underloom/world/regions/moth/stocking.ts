@@ -80,7 +80,7 @@ function cobweb(m: Parameters<Shape>[0], y: number, round: number, posts: [x: nu
   for (let x = -round; x < round; x += grid) for (let z = -round; z < round; z += grid) if (free(x, z)) open.set(key(x, z), [x, z]);
   const strand = (p: P, q: P, thick: number, light: number) => {
     m.bar(p, q, thick, deco({ tex: 'plain', tint: blend(0x46589c, 0xc4d2f4, light), glow: 0.1 + 0.34 * light }), 3);
-    const n = Math.ceil(Math.hypot(q[0] - p[0], q[2] - p[2]) / 0.25);
+    const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[2] - p[2]) / 0.25));
     for (let i = 0; i <= n; i++) open.delete(key(mix(p[0], q[0], i / n), mix(p[2], q[2], i / n)));
   };
   // Where the light from the top falls it is bright; out by the walls one makes it out just in time.
@@ -88,7 +88,20 @@ function cobweb(m: Parameters<Shape>[0], y: number, round: number, posts: [x: nu
     low = (d: number, l: number) => y - 0.02 - 0.16 * (1 - Math.min(1, d / l)) ** 2,
     /** Made fast: the end goes up what it is tied to, and holds on by two or three toes. */
     tie = (x: number, z: number, a: number, up: number) => {
-      for (const s of [-1, 0.2, 1]) strand([x - Math.sin(a) * 0.45, y - 0.02, z - Math.cos(a) * 0.45], [x + Math.cos(a) * s * 0.3 + Math.sin(a) * 0.12, y + up * (0.6 + 0.4 * Math.abs(s)), z - Math.sin(a) * s * 0.3 + Math.cos(a) * 0.12], 0.018, lit(x, z));
+      // A glancing thread stops short of the face. Sink its ends into the
+      // actual fold, including at a corner where the three used to miss it.
+      const dx = Math.sin(a), dz = Math.cos(a),
+        post = posts.find(([px, pz, w, d]) => Math.abs(x + dx * 0.1 - px) < w + 0.121 && Math.abs(z + dz * 0.1 - pz) < d + 0.121);
+      for (const s of [-1, 1]) {
+        let tx = x + dz * s * 0.25, tz = z - dx * s * 0.25;
+        if (post) {
+          const [px, pz, w, d] = post;
+          tx = Math.max(px - w + 0.08, Math.min(px + w - 0.08, tx));
+          tz = Math.max(pz - d + 0.08, Math.min(pz + d - 0.08, tz));
+        } else if (Math.abs(x) > Math.abs(z)) tx = Math.sign(x) * round;
+        else tz = Math.sign(z) * round;
+        strand([x, y - 0.02, z], [tx, y + up * (0.32 + s * 0.15), tz], 0.018, lit(x, z));
+      }
     };
   const N = 29,
     rays = Array.from({ length: N }, (_, i) => {
@@ -139,7 +152,7 @@ function cobweb(m: Parameters<Shape>[0], y: number, round: number, posts: [x: nu
 export const silkshaft: Shape = (m, r) => {
   outdoors(r);
   const back: Coat = { tex: 'plain', tint: 0x0e1630, solid: 'cloth', cell: 12 };
-  for (const side of ['n', 's', 'e', 'w'] as const) drapes(m, r, side, { top: 86.6, behind: back, tex: WOOL, uv: 4, deep: 0.3, swing: 0.12, every: 0.8, rows: 5.5, tint: (_x, y) => silk(y), glow: (_x, y) => through(y) });
+  for (const side of ['n', 's', 'e', 'w'] as const) drapes(m, r, side, { own: ['mo-8'], top: 86.6, behind: back, tex: WOOL, uv: 4, deep: 0.3, swing: 0.12, every: 0.8, rows: 5.5, tint: (_x, y) => silk(y), glow: (_x, y) => through(y) });
   r.floor({ tex: WOOL, tint: 0x3a4c84, solid: 'cloth', cell: 6 }, { y: 0.02 });
 
   /* The way in, a web below it for whoever slips, and the thread back up. */
@@ -224,6 +237,15 @@ export const silkshaft: Shape = (m, r) => {
   /* The last goes along to the moon; one up from there is the hall's back door. */
   fell(m, [[-2.8, 78, 9.5], [9.5, 78, 9.5], [9.5, 78, 1.6]], 3.9, shelf(78));
   fell(m, [[-4.6, 82, 10], [1.4, 82, 10]], 2.9, { thick: 0.5, ...shelf(82) });
+  // The door hangs from two stocking folds. Each turns under the sill and takes
+  // the weight back into the wall, clear of the spring from the mushroom.
+  for (const s of [-1, 1]) {
+    const x = -1.7 + s * 1.92;
+    const fold = deco({ tex: 'stockinet', tint: silk(79), uv: 1.6, glow: 0.12 });
+    tube(m, spline([[x + s * 0.36, 86.6, 11.32], [x, 84, 11], [x, 81.8, 11]], 7), 0.42, fold, { n: 9 });
+    tube(m, spline([[x, 81.7, 8.8], [x, 81.32, 9.25], [x, 81.05, 10.44], [x, 80.52, 11.15], [x, 80.4, 11.93]], 9), (t) => 0.24 + 0.38 * t, fold, { n: 9 });
+  }
+  tube(m, [[-4.57, 81.77, 11.38], [-4.57, 81.77, 8.95], [-4.15, 81.77, 8.48], [0.96, 81.77, 8.48], [1.38, 81.77, 8.95], [1.38, 81.77, 11.38]], 0.24, deco({ tex: 'twist', tint: silk(82), uv: 1.5, glow: 0.22 }), { n: 8 });
   cap(m, r, -4.6, 79.8, 6.6, 2, 78);
   k.lanternPost(m, r, -3.4, 16, 10.6, { kind: 'post', h: 2.8 });
   k.lanternPost(m, r, 10.6, 78, 7, { kind: 'post', h: 2.6 });

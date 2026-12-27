@@ -188,7 +188,8 @@ export function weights(m: Mason, r: ShapeKit) {
   fold(m, r, 'n', -0.9, 7.4, 12, { deep: 2, tall: 1, tex: 'roving', tint: 0x9c84c4, stitch: false });
   onWall(r, m, 'n', () => m.box(-0.9, 7.4, 0.2, 3, 5.6, 0.4, { tex: 'cork', tint: 0xf4b878, solid: 'cork', cell: 2 }, 'b'));
 
-  if (r.flag('#caught')) k.ladder(m, r, -10.4, 0, -17.2, 3, 24);
+  // Clear of the hangings, and no higher than where they begin to lean in.
+  if (r.flag('#caught')) k.ladder(m, r, -10.4, 0, -16.96, 3, 17.2);
   r.mark('ring', -3.4, 17, -13.6);
   const gone = r.doors['tr-hole']?.at;
   if (gone) r.mark('boards', ...gone);

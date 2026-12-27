@@ -6,6 +6,8 @@
  *
  * --query  every=   seconds of walking between two looks;  hold= how long the Lens is up before the picture (1.3)
  *          legs=    room:from:to, with commas between; the way to Wray if left out
+ *          turn=1   the camera turned along the thread; else it is the player's own, wherever that looks
+ *          away=150 the camera turned so many degrees from where it would look, as after a talk or in the wrong door
  *          grow=1   at the first look of each room a picture every fifth of a second, to see it grow
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),
@@ -29,6 +31,20 @@ const d = await drive({ stitches: (q.get('knows') ?? 'running').replace(/ /g, '+
   } }),
   { p, w } = d;
 let on = false;
+/** How much of the thread's near end lies under the card. */
+function covered() {
+  const slip = document.querySelector('.ul-slip.is-in');
+  if (!slip) return '';
+  const b = slip.getBoundingClientRect(),
+    near = g.fate.near(),
+    under = near.filter((v) => {
+      const s = v.clone().project(g.camera),
+        x = ((s.x + 1) / 2) * innerWidth,
+        y = ((1 - s.y) / 2) * innerHeight;
+      return s.z < 1 && x > b.left && x < b.right && y > b.top && y < b.bottom;
+    }).length;
+  return `, card ${slip.classList.contains('is-over') ? 'left' : 'right'}, over ${under} of ${near.length}`;
+}
 async function snap(what) {
   const name = `${String(n++).padStart(3, '0')}-${w.here.id.replace('.', '-')}-${what}`;
   // The Lens slides in by the browser's clock, not by the game's.
@@ -36,7 +52,7 @@ async function snap(what) {
   g.draw();
   await window.snapshot?.(name);
   const l = g.fate.laid;
-  notes.push(`${name}: ${d.at.toArray().map((v) => v.toFixed(1))} ${l ? `${l.how} to ${l.end.door ?? l.end.thing.kind}` : 'nothing yet'}, longest step ${g.fate.worst.toFixed(1)} ms (${g.fate.why})`);
+  notes.push(`${name}: ${d.at.toArray().map((v) => v.toFixed(1))} ${l ? `${l.how} to ${l.end.door ?? l.end.thing.kind}` : 'nothing yet'}, longest step ${g.fate.worst.toFixed(1)} ms (${g.fate.why})${g.fate.lost ? ', round the feet' : ''}${covered()}`);
 }
 async function look(what = 'look') {
   const { x, y } = g.input.virtual,
@@ -44,10 +60,11 @@ async function look(what = 'look') {
   g.input.virtual.x = g.input.virtual.y = 0;
   for (const k of keys) g.input.press(k, false);
   g.input.press('lens', true);
+  g.rigging.yaw += (+(q.get('away') ?? 0) * Math.PI) / 180;
   // Whoever raises it looks along the thread, once there is one.
   const turn = () => {
     const l = g.fate.laid;
-    if (!l) return;
+    if (!l || !q.has('turn')) return;
     let far = 0,
       i = 1;
     for (; i < l.feet.length - 1 && far < 5; i++) far += l.feet[i].distanceTo(l.feet[i - 1]);

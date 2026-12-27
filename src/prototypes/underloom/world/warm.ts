@@ -112,7 +112,7 @@ function samples(game: Loom): T.Object3D[] {
   add(tri({ position: f(3), flat2: f(2) }), underMaterial());
   add(tri(baked), bronzeMaterial(new Skin(), map));
   // The Thread of Fate, which nobody has until long after the loading is over.
-  add(tri({ position: f(3), aDir: f(3), aPly: f(3) }), strandMaterial());
+  add(tri({ position: f(3), aDir: f(3), aPly: f(3), aWas: f(3) }), strandMaterial());
   // Falls and snow in the Dyeworks. They only ask a room where its points are and what to hang from.
   const nowhere = { p: (x: number, y: number, z: number) => new T.Vector3(x, y, z), m: { group: new T.Group() } } as unknown as Room;
   out.push(fall(nowhere, [[0, 1, 0], [0, 0, 0]], [1, 0, 0], { color: 0, light: 0 }), snow(nowhere, [0, 0, 0], { wide: 1, top: 1, low: 0, n: 1 }));

@@ -2,15 +2,16 @@
 //   node docs.mjs          build; prints the db_write_files call for whatever changed
 //   node docs.mjs --sent   after that call went through: remember it
 import fs from 'node:fs';import path from 'node:path';import {execFileSync as run} from 'node:child_process';import {createHash} from 'node:crypto';
+import {KIND,FIND,ROLE,makeWords} from './words.mjs';
 const HERE=import.meta.dirname,WORK=path.join((await import('node:os')).tmpdir(),'underloom-progress'),GIT=process.env.REPO||path.join(HERE,'../../..'),REPO=WORK+'/snapshot',D=REPO+'/docs/underloom/',OUT=WORK+'/docs/',SENT=OUT+'sent.json';
 const SLUG=process.env.UNDERLOOM_PAGE||'(the page: ask the owner for its link)';
 fs.mkdirSync(OUT,{recursive:true});
 const sent=fs.existsSync(SENT)?JSON.parse(fs.readFileSync(SENT)):{};
 const hash=s=>createHash('sha1').update(s).digest('hex').slice(0,12);
 if(process.argv[2]==='--sent'){for(const f of JSON.parse(fs.readFileSync(OUT+'pending.json')))sent[f.id]={hash:f.hash,version:(sent[f.id]?.version||0)+1};fs.writeFileSync(SENT,JSON.stringify(sent,null,1));fs.writeFileSync(OUT+'pending.json','[]');console.log('remembered');process.exit()}
-const warn=[];
+const warn=[];const say=makeWords(warn),{after,and,cap,bossOf,needs}=say;
 /* always the last commit, never the half-finished edits of whoever is working */
-fs.rmSync(REPO,{recursive:true,force:true});fs.mkdirSync(REPO,{recursive:true});fs.writeFileSync(REPO+'.tar',run('git',['-C',GIT,'archive','HEAD','docs/underloom','src/prototypes/underloom','tools/underloom'],{maxBuffer:4e8}));run('tar',['-xf',REPO+'.tar','-C',REPO]);fs.rmSync(REPO+'.tar');
+fs.rmSync(REPO,{recursive:true,force:true});fs.mkdirSync(REPO,{recursive:true});fs.writeFileSync(REPO+'.tar',run('git',['-C',GIT,'archive','HEAD','docs/underloom','src/prototypes/underloom','tools/underloom'],{maxBuffer:4e8}));run('tar',['-xf','../snapshot.tar'],{cwd:REPO});fs.rmSync(REPO+'.tar');
 
 /* ---------- what each document is, in two sentences, and what its authors could not open ---------- */
 const DOCS=[
@@ -43,9 +44,7 @@ const DOCS=[
   gaps:'Most wikis and developers\' blogs were blocked and read as search excerpts. Only three Wikipedia articles were opened.'},
  {id:'plan-world',file:'world.md',title:'The world, written out',about:'Story, people, animals, bosses, looks and sound'}];
 
-/* ---------- words for the plan's own marks ---------- */
-const AFTER={'#arrived':'you arrive in town','#caught':'the dropped stitch is caught','#carder':'the Carder stops','#dyer':'Master Murrey gives up his stay','#provost':'the Provost gives up their stay','#treadler':'the Treadler lifts her foot','#reader':'the Reader stops reading','#row':'the loom takes its one step','#truth':'you read the names','#kite':'the Old Kite lets go','#tinea':'Dam Tinea wakes','#farthing':'Farthing is home','#finisher':'Mr Snell is beaten','#tuned':'the bells are in tune','#left':'the left pedal is free','#right':'the right pedal is free','#end':'the end'};
-const after=f=>AFTER[f]||(warn.push('no plain words for '+f),'something that happens later');
+/* ---------- words for the plan's own marks: words.mjs ---------- */
 const FIX={ // file-specific rewording, so nothing reads like code
  'world.md':[[/ \(a note on the blue door, `dye\.tidemark`\)/,' (a note on the blue door)'],[/ \(a complaint stuffed in a bell, `harness\.stopped`\)/,' (a complaint stuffed in a bell)'],[/ \(`treadles\.lowroad`\)/,''],[/ \(`cards\.misfile`\)/,''],[/Snell's bench is in `dye\.dryingloft`; his umbrella is in `treadles\.chapel`, under water/,'Snell\'s bench is in the drying loft of the Dyeworks; his umbrella is in the sunk chapel, under water'],[/\*\*Every page has a `room` line\*\* in `story\/pages\.ts` saying what must be true in the room it's found in\. Build it so\./,'Every page says what must be true in the room it is found in, and the room is built so.'],[/: `world\/land\.ts`, `world\/frame\.ts` and `world\/vistas\.ts`, by `architect`; the light and the sky by `look`\./,'.'],[/^The design of the full game\.[\s\S]*?\n\n/m,'The design of the full game. Every place has its own page in the plan, with its rule, its history, its mood and what changes it, and every room has its idea in a sentence.\n\n'],[/```[\s\S]*?```/,'@@MAP@@'],[/ \(`world\/vistas\.ts`\)/,''],[/from where its plan's `sees` says/,'from the spots its page names'],[/ \(in `reed\.hook`\)/,' (in the last room)'],[/are in the plan's `life`/,'are on each place\'s page'],[/Prose rules from \[design\.md\]\(design\.md\) §4 hold:/,'The prototype\'s rules for writing hold:'],[/Style rules in \[research-art\.md\]\(research-art\.md\)/,'Style rules are in [the art study](go:research-art)'],[/What each does is in its event in the plan\./,'What each does is on the page of the place it lives in.'],[/The palettes are in `areas\/palettes\.ts`:/,'The palettes:'],[/visible on the model from `#caught` on/,'visible from then on'],[/(\d) `(#\w+)` /g,(_,n,f)=>n+', once '+after(f)+': '],[/(after|until) `(#\w+)`/g,(_,w,f)=>w+' '+after(f)]],
  'research/metroid-prime.md':[[/ Companions: .*$/m,''],[/kept as data, which is how this file's tables were made/,'kept as data, which is how the tables here were made'],[/computed for this file from/,'worked out for this study from']],
@@ -94,21 +93,15 @@ for(const d of DOCS){let md=fs.readFileSync(D+d.file,'utf8');for(const[a,b]of FI
 
 /* ---------- the plan ---------- */
 const P=REPO+'/src/prototypes/underloom/world/plan/';
-const {pathToFileURL}=await import('node:url'),{regions}=await import(pathToFileURL(P+'index.ts').href),{stitches,heads}=await import(pathToFileURL(P+'stitches.ts').href);
+const {pathToFileURL}=await import('node:url'),{regions}=await import(pathToFileURL(P+'index.ts').href),{stitches}=await import(pathToFileURL(P+'stitches.ts').href);say.stitches=stitches;
 let walk;try{walk=JSON.parse(run(process.execPath,[REPO+'/tools/underloom/plan.mjs','--json'],{maxBuffer:1e8,stdio:['ignore','pipe','ignore']}))}catch(e){walk=JSON.parse(e.stdout)}
 const species={};for(const m of fs.readFileSync(D+'world.md','utf8').matchAll(/^\| \*\*(\w+)\*\* \| [^|]* \| ([^|]*) \|/gm))species[m[1].toLowerCase()]={name:m[1],line:m[2].trim()};
 const low=n=>n.replace(/^The /,'the '),names={};for(const r of regions)for(const k in r.rooms)names[r.id+'.'+k]=r.rooms[k].name;
-const bossOf=w=>{const m=w.match(/^(?:\w+ )?[Bb]oss[^:]*: (the )?([A-Z][\w' -]*?)(?=[,.]|$)/);return m&&(m[1]?'The ':'')+m[2]};
-const and=(a,w='and')=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' '+w+' '+a[a.length-1];
-const needs=n=>{if(!n)return'';const alts=n.split('|').map(a=>a.split('+')),st=[],fl=[];for(const a of alts){const s=a.filter(x=>stitches[x]).map(x=>stitches[x].name);if(s.length)st.push(and(s));for(const x of a)if(x[0]==='#')fl.push(after(x));else if(!stitches[x])warn.push('need '+x)}
- return cap([st.length?'needs '+and(st,'or'):'',fl.length?'opens once '+and([...new Set(fl)]):''].filter(Boolean).join(', and '))};
-const cap=s=>s&&s[0].toUpperCase()+s.slice(1);
 const flat=(s,r)=>{const ids=Object.keys(r.rooms).join('|'),said=k=>low(r.rooms[k].name);
  s=s.replace(/^It is the flip\./,'This is the change itself.');
  s=s.replace(new RegExp(`\\b([Ii]n|over|through) ((?:(?:${ids}), )*(?:${ids}) and (?:${ids}))\\b`,'g'),(_,w,l)=>w+' '+and(l.split(/, | and /).map(said)));
  return s.replace(/After (#\w+)/g,(_,f)=>'After '+after(f)).replace(/#\w+/g,f=>{return after(f)})};
 const flips=r=>{const o=[];let rest=r.flip;const parts=rest.split(/(?=(?:^|(?<=\. ))#\w+: )/);for(const p of parts){const m=p.match(/^(#\w+): ([\s\S]*)/);o.push(m?{when:cap('once '+after(m[1])),what:cap(flat(m[2].trim(),r))}:{when:'',what:flat(p.trim(),r)})}return o};
-const KIND={arch:'An open way',shutter:'A shutter',lift:'A lift',drop:'A drop, one way only',latch:'A shortcut',seal:'A sealed door'};
 const q=(x,r)=>x.includes('.')?x:r.id+'.'+x,links={},ways={};
 for(const r of regions)for(const d of r.doors){const a=q(d.a,r),b=q(d.b,r),ra=a.split('.')[0],rb=b.split('.')[0];if(ra===rb)continue;
  const base={how:KIND[d.kind],looks:d.looks||''};
@@ -153,8 +146,6 @@ const span=l=>{const f=i=>boxes.find(b=>b.id===i),a=f(l.a),b=f(l.b);return Math.
 const smooth=p=>{if(!p.length)return'';let s='M'+p[0].join(' ');for(let i=1;i<p.length-1;i++){const[a,b,c]=[p[i-1],p[i],p[i+1]],r=Math.min(6,Math.hypot(a[0]-b[0],a[1]-b[1])/2,Math.hypot(c[0]-b[0],c[1]-b[1])/2),t=(u)=>{const l=Math.hypot(u[0]-b[0],u[1]-b[1]);return[b[0]+(u[0]-b[0])/l*r,b[1]+(u[1]-b[1])/l*r].map(v=>Math.round(v*10)/10)};s+='L'+t(a).join(' ')+'Q'+b.join(' ')+' '+t(c).join(' ')}return s+'L'+p.at(-1).join(' ')};
 const lines=Object.values(links).sort((a,b)=>span(a)-span(b)).map(l=>({a:l.a,b:l.b,s:l.s,d:smooth(route(l.a,l.b))}));
 
-const FIND={patch:['a patch','patches'],spool:['a spool','spools'],temper:['a temper','tempers'],pin:['a pin','pins'],pocket:['a pocket','pockets'],page:['a page to read','pages to read'],notion:['a notion','notions'],head:['a head for the Crook','heads for the Crook'],key:['a key','keys']};
-const ROLE={hub:'Crossroads',test:'Test',fight:'Fight',boss:'Boss',secret:'Secret',story:'Story',vista:'View',shaft:'Climb',den:'Den',shop:'Shop',rest:'Rest'};
 const plan={at:when('src/prototypes/underloom/world/plan'),rooms:walk.rooms,doors:walk.doors,
  run:{typical:long(T.seconds),rush:long(walk.runs.rush.seconds),all:long(walk.runs.all.seconds),seen:T.explored?.length||new Set(T.steps.map(s=>s.room)).size},hours,
  map:{h:Math.round(H),boxes:boxes.map(b=>({id:b.id,side:b.side,x:b.x,w:b.w,y:Math.round(b.y),h:Math.round(b.b-b.y)})),lines},

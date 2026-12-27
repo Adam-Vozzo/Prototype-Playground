@@ -213,7 +213,7 @@ export const mooring: Shape = (m, r) => {
   for (const x of [8.5, 11.7]) {
     beam(m, [X + out - 0.3, 95.4, 4], [x, 95.5, 12], 0.4, 0.5, { ...iron, solid: false });
     beam(m, [X + out - 0.3, 91.6, 4], [x, 95.3, 12], 0.26, 0.32, { ...iron, solid: false });
-    hanger(m, [x, 95.8, 12], [x, 88, 12]);
+    hanger(m, [x, 95.8, 12], [x, 88, 12], { hold: false });
   }
   walk(m, a, b, 2.8);
   walk(m, [13.3, 88.03, 15.2], [13.3, 88.03, 17.95], 3.3);
@@ -324,7 +324,7 @@ function foot(m: Mason, r: Parameters<Shape>[1]) {
   r.halo(hx, 0.1, hz, 0xffb060, 4.4, 0.4, 0.15);
   r.mark('hole', hx, 0, hz);
   // The two small ones hang on by a thread, as buttons do, each from the mast its washing goes up from.
-  for (const [from, to] of [[[X - out, 26, Z - 1], [hx - 3.4, 5.4, hz + 0.6]], [[X + out, 26, Z + 3], [10.2, 5.8, 15.4]]] as [P, P][]) cable(m, from, to, { r: 0.09, sag: 0.5, hold: 'pole', tint: 0xf0e4c8 });
+  for (const [from, to] of [[[X - out, 26, Z - 1], [hx - 3.4, 5.4, hz + 0.6]], [[X + out, 26, Z + 3], [10.2, 5.8, 15.4]]] as [P, P][]) cable(m, from, to, { r: 0.09, sag: 0.5, hold: false, tint: 0xf0e4c8 });
 
   // Everybody who was on board tied her up, each with their own bit of washing line. For the look of the thing.
   const tied = [0xfff0d0, 0xe89068, 0x8cd4a4, 0xffe0a0, 0xc49cd0, 0xfff0d0, 0xf0b860, 0x80c4c0, 0xf8c0b0];

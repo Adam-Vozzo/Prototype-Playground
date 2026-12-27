@@ -84,16 +84,17 @@ export const market: Shape = (m, r) => {
       return v < 0.5 ? [a[0], Math.min(2.3, Math.max(0, ground(a[0], a[2])) + 0.06 + 2.4 * v), a[2]] : a;
     },
     ribbon = deco({ tex: WOOL, tint: LOUD, glow: 0.42, uv: 3 });
-  skin(m, frill, steps(0, 1, 1 / 156), [0, 0.5, 1], { tex: WOOL, solid: false }, { flip: true, feel: 0.002, uv: (u, v) => [u * 20, v], tint: (u, v) => shade(LOUD, 0.8 + 0.25 * Math.sin(u * 245) + 0.1 * v), glow: () => 0.42 });
+  skin(m, frill, steps(0, 1, 1 / 156), [0, 0.5, 1], { tex: WOOL, solid: 'cloth' }, { flip: true, feel: 0.002, uv: (u, v) => [u * 20, v], tint: (u, v) => shade(LOUD, 0.8 + 0.25 * Math.sin(u * 245) + 0.1 * v), glow: () => 0.42 });
   tube(m, steps(0, 1, 1 / 48).map((u) => at(u, 2.75, 0.22)), () => 0.16, ribbon, { n: 5 });
   // Its two edges, turned back and tied: a bow over the way in.
   for (const u of [0, 1]) tube(m, steps(0, slit + 0.2, 0.55).map((y) => at(u, Math.max(0.5, y), 0.06)), (t) => 0.34 - 0.18 * t, { ...lawn, tint: 0xffd8bc, glow: 0.4, solid: false, uv: 3 }, { n: 6 });
   const knot = at(0, slit + 0.5, 0.45),
     yaw = Math.atan2(Math.cos(SKIRT.open), Math.sin(SKIRT.open));
+  tube(m, [at(0, slit + 0.5), knot], 0.22, ribbon, { n: 6 });
   m.at(knot[0], knot[1], knot[2], yaw, () => {
     for (const e of [-1, 1]) {
       tube(m, spline([[0, 0, 0], [e * 0.9, 0.75, 0.2], [e * 1.9, 0.7, 0.1], [e * 1.8, -0.2, 0.15], [e * 0.8, -0.3, 0.2], [0, 0, 0.05]], 14), (t) => 0.13 + 0.16 * Math.sin(t * Math.PI), ribbon, { n: 5 });
-      tube(m, spline([[0, 0, 0.1], [e * 0.6, -1, 0.3], [e * 0.9, -2.1, 0.34], [e * 1.3, -3, 0.5]], 8), (t) => 0.12 + 0.12 * t, ribbon, { n: 5 });
+      tube(m, spline([[0, 0, 0.1], [e * 0.6, -1, 1], [e * 0.9, -2.1, 1.8], [e * 1.3, -3, 2.4]], 8), (t) => 0.12 + 0.12 * t, ribbon, { n: 5 });
     }
     m.lathe(0, -0.34, 0.1, [[0, 0.1], [0.15, 0.34], [0.5, 0.34], [0.66, 0.1]], 8, ribbon);
   });
@@ -101,27 +102,32 @@ export const market: Shape = (m, r) => {
   const band = (a: number, y: number): P => [SKIRT.x + Math.cos(a) * (SKIRT.rx * 0.13 + 0.12), y, SKIRT.z + Math.sin(a) * (SKIRT.rz * 0.13 + 0.12)];
   skin(m, (i, y) => band((-i / 16) * tau, y), steps(0, 16, 1), [13.2, 14.4], { tex: 'herringbone', tint: 0xf0c8b0, solid: 'cloth' }, { uv: (i, y) => [i / 4, y / 2], glow: () => 0.2 });
   for (let i = 0; i < 6; i++) tube(m, [band((i / 6) * tau, 14.3), [SKIRT.x + Math.cos((i / 6) * tau) * 0.5, 16.6, SKIRT.z + Math.sin((i / 6) * tau) * 0.5], [SKIRT.x, roof(SKIRT.x, SKIRT.z) + 0.2, SKIRT.z]], () => 0.07, deco({ tex: 'twist', tint: 0xf0c8b0, uv: 0.8 }), { n: 4 });
-  for (const i of [1, 4]) tube(m, spline([band((i / 6) * tau, 14.2), [band((i / 6) * tau, 0)[0] * 1.3 - SKIRT.x * 0.3, 12.8, band((i / 6) * tau, 0)[2] * 1.3 - SKIRT.z * 0.3]], 4), () => 0.07, ribbon, { n: 4 });
 
   // Another at the back, for whoever comes from the Cup: one end of it runs off along the skirt, downhill, the way round to the front.
-  const tied = at(0.585, 10.9, 0.3),
+  const tied = at(0.585, 10.9, 0.67),
     ends = [[0.6, 10.2], [0.63, 9.1], [0.66, 8.5], [0.69, 7.4], [0.72, 6.9], [0.75, 5.8], [0.78, 5.2], [0.81, 4]] as const;
+  tube(m, [at(0.585, 10.9), tied], 0.22, ribbon, { n: 6 });
   m.at(tied[0], tied[1], tied[2], Math.PI / 2 + 0.36, () => {
     for (const e of [-1, 1]) tube(m, spline([[0, 0, 0], [e * 0.9, 0.75, 0.2], [e * 1.9, 0.7, 0.1], [e * 1.8, -0.2, 0.15], [e * 0.8, -0.3, 0.2], [0, 0, 0.05]], 14), (t) => 0.13 + 0.16 * Math.sin(t * Math.PI), ribbon, { n: 5 });
-    tube(m, spline([[0, 0, 0.1], [0.4, -0.8, 0.4], [0.5, -1.7, 0.7]], 6), (t) => 0.12 + 0.12 * t, ribbon, { n: 5 });
+    tube(m, spline([[0, 0, 0.1], [0.4, -0.8, 1], [0.5, -1.7, 1.95]], 6), (t) => 0.12 + 0.12 * t, ribbon, { n: 5 });
     m.lathe(0, -0.34, 0.1, [[0, 0.1], [0.15, 0.34], [0.5, 0.34], [0.66, 0.1]], 8, ribbon);
   });
-  tube(m, spline([tied, ...ends.map(([u, y]) => at(u, y, 0.3))], 26), (t) => 0.13 + 0.17 * t, ribbon, { n: 5 });
+  tube(m, spline([tied, ...ends.map(([u, y]) => at(u, y, 0.48))], 26), (t) => 0.13 + 0.17 * t, ribbon, { n: 5 });
 
   /* Lamps, on its hoops from one end to the other. */
   for (const [y, n] of [[5.5, 20], [8.1, 12]])
     for (let i = 0; i < n; i++) {
-      const p = at((i + 0.5) / n, y, -0.5),
+      const u = (i + 0.5) / n, p = at(u, y, -0.58),
         t = [0xffc070, 0xff9a68, 0xffe0a8][i % 3];
-      m.lathe(p[0], p[1] - 0.86, p[2], [[0, 0.1], [0.2, 0.29], [0.48, 0.25], [0.86, 0.03]], 5, deco({ tint: t, glow: 0.95 }));
+      tube(m, [at(u, y, -0.2), p, [p[0], y - 0.2, p[2]]], 0.055, deco({ tex: 'iron', tint: 0x987458 }), { n: 5, caps: false });
+      m.lathe(p[0], p[1] - 0.86, p[2], [[0, 0.1], [0.2, 0.29], [0.48, 0.25], [0.69, 0.1], [0.74, 0.08]], 7, deco({ tint: t, glow: 0.95 }));
       if (i % 3 === 0) r.halo(p[0], p[1] - 0.6, p[2], t, 1.7, 0.45, 0.3);
     }
-  for (const [x, y, z] of [[-3.6, 5.4, -8.2], [6.6, 5.6, -7.6], [1.6, 6, -1.6]]) k.lanternPost(m, r, x, y + wide(y) * 3.6, z, { kind: 'hang', drop: wide(y) * 3.6, reach: 15, power: 2.5 });
+  for (const [x, y, z] of [[-3.6, 5.4, -8.2], [6.6, 5.6, -7.6], [1.6, 6, -1.6]]) {
+    // Stop the cord at the sloping silk. Its distance from the waist gives the drop.
+    const h = top * (2 * Math.acos((from(x, z) - 0.13) / 0.87) / Math.PI) ** 0.8;
+    k.lanternPost(m, r, x, h, z, { kind: 'hang', drop: h - y, reach: 15, power: 2.5 });
+  }
 
   /* What is under it. */
   k.button(m, 1.4, 0.02, -5.4, 5.2, { thick: 0.24, thread: red });
