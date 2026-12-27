@@ -1,7 +1,8 @@
 /**
  * What somebody in town has noticed of the place that comes next on the road most people take (fate/goals.ts has the order). A sight or a
- * smell, never a way and never "go there", and each only once. It comes after whatever news they have, in the same talk, so that one word
- * with somebody is enough; a talk that ends in a question is left alone, and it waits for the next one.
+ * smell, never a way and never "go there", and each only once. Somebody with nothing else to say opens with it. Whoever has news of their own
+ * calls it after you as you walk off (`asides` in people/talk.ts), so that one word with somebody is enough and nobody is kept standing for it;
+ * a talk that ends in a question is left alone, and it waits for the next one.
  *
  * Stages that aren't here have somebody already, or are quiet on purpose:
  * - before Wray: Oakum and Hob miss her (people/lines.ts);

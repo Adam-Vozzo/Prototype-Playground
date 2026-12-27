@@ -78,8 +78,9 @@ export async function play(i, { hear, reads = new Set(), seed = 1, chatty = 0.7 
       const game = make(s, room, o);
       if (!there(game, who, room)) return;
       try {
-        const { lines, after } = converse(game, who);
+        const { lines, after, parting } = converse(game, who);
         speak(game, who, lines);
+        speak(game, who, parting());
         void after;
         talks++;
       } catch (e) {

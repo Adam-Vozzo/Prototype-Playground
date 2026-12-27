@@ -1,6 +1,6 @@
 /**
  * What the town says of the place that comes next (story/next.ts), heard once each from the real people through the real panel: whoever comes home
- * at that stage hears it in the first talk or, if that one ends in a question, the second; and never again.
+ * at that stage hears it in the first talk, at once or called after them as they walk off, or, if that one ends in a question, the second; and never again.
  *
  *   node tools/underloom/shot.mjs --room selvage.town --hud --blind --script tools/underloom/checks/next.js
  */
@@ -40,6 +40,15 @@ async function talk(k) {
     g.run(1 / 60);
   }
   check(`${k}: the talk closes`, !g.ui.talking);
+  // And on, a few steps at a time, listening.
+  hero.place(e.pos.clone().add(hero.pos.clone().set(Math.sin(e.yaw) * (e.radius + 4), 0.05, Math.cos(e.yaw) * (e.radius + 4))), e.yaw);
+  for (let i = 0, still = 0; i < 200 && still < 25; i++) {
+    g.run(0.1);
+    still = $('.ul-toast.is-in') ? 0 : still + 1;
+    const text = ($('.ul-toast.is-in')?.textContent ?? '').replace(/^[^:]{3,24}: /, '');
+    if (text && said.at(-1) !== text) said.push(text);
+    if (i % 5 === 0) await tick();
+  }
   return said;
 }
 /** What has been done by then, on top of the stage before. */

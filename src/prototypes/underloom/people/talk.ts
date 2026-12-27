@@ -56,6 +56,8 @@ export interface Service {
 export interface Voice {
   /** Things they open with, most pressing first. */
   opens: Exchange[];
+  /** Called after you as you walk off, one of them after each talk: what is worth hearing, and not worth being kept standing for. */
+  asides?: Exchange[];
   /** Said in turn when there is nothing pressing. */
   idle: string[][];
   asks: Exchange[];
@@ -123,7 +125,7 @@ export interface Extras {
   /** Somewhere they've heard about, if the hero has had nothing new for a while (story/rumours.ts). */
   rumour?(game: Game): string | null;
 }
-export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}): { lines: TalkLine[]; after(): void } {
+export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}): { lines: TalkLine[]; after(): void; parting(): TalkLine[] } {
   const m = recall(game, who),
     f = game.save.flags,
     key = (x: Exchange) => `said.${who}.${x.id}`;
@@ -177,11 +179,12 @@ export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}
   const greet = (x: Exchange) => {
     const l = tell(x),
       more = extras.strange?.(m.n, who, m.room) ?? [],
-      at = l[l.length - 1]?.choices ? l.length - 1 : l.length,
-      // Hello, a blow, something handed over or a question put to you is enough for one talk.
-      full = x.id === 'first' || x.again || l.some((t) => t.choices);
-    return [...l.slice(0, at), ...more, ...l.slice(at), ...(full ? [] : (extras.next?.(m.n, who, m.room) ?? []))];
+      at = l[l.length - 1]?.choices ? l.length - 1 : l.length;
+    // A blow, something handed over or a question put to you is enough for one talk.
+    full = !!x.again || l.some((t) => t.choices);
+    return [...l.slice(0, at), ...more, ...l.slice(at)];
   };
+  let full = false;
   const open = v.opens.find(due),
     ahead = open ? [] : (extras.next?.(m.n, who, m.room) ?? []),
     news = open || ahead.length ? null : (extras.rumour?.(game) ?? null),
@@ -197,6 +200,12 @@ export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}
       gifts.delete(root(game));
       for (const f of all ?? []) f();
       m.later?.();
+    },
+    /** What they call after you. Said by whoever asks for it: from then on it has been. */
+    parting() {
+      Object.assign(m, recall(game, who), { met: m.met, later: null });
+      const x = v.asides?.find(due);
+      return x ? tell(x) : full || ahead.length ? [] : (extras.next?.(m.n, who, m.room) ?? []);
     },
   };
 }

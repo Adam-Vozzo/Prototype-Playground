@@ -30,6 +30,9 @@ export function makeSeam(host: HTMLElement, game: Game) {
     paleT = 0,
     loose = 0,
     tug = 0,
+    /** The whole seam jumps, by as much as was pulled out of it. */
+    jolt = 0,
+    dy = 0,
     clock = 0,
     /** Seconds since the end of it, and what kind. */
     over = -1,
@@ -51,7 +54,10 @@ export function makeSeam(host: HTMLElement, game: Game) {
     if (e.hp < left) {
       if (paleT <= 0) pale = left;
       paleT = LINGER;
-      tug = 1;
+      // By the size of it, on the frame of the blow: a scratch twitches the end, a good one shakes the seam.
+      const n = (left - e.hp) * N;
+      tug = Math.max(tug, Math.min(1, 0.2 + n * 1.2));
+      jolt = Math.max(jolt, Math.min(1, n));
     }
     left = e.hp;
     if (e.state === 'beaten' || e.state === 'settled' || e.state === 'lost') over = 0;
@@ -88,9 +94,9 @@ export function makeSeam(host: HTMLElement, game: Game) {
         p.dot(x, edge + s * 6, ink.void);
       }
     }
-    const stitch = (i: number, color: string, dark: string, y = 0) => {
+    const stitch = (i: number, color: string, dark: string, y = 0, out = 0) => {
       const x = X0 + i * STEP,
-        g = Math.round(loose * 1.4 + (loose > 0.4 && !still.matches ? Math.sin(clock * 9 + i) * 0.5 : 0));
+        g = Math.round(out + loose * 1.4 + (loose > 0.4 && !still.matches ? Math.sin(clock * 9 + i) * 0.5 : 0));
       for (let k = 0; k < 5; k++) {
         const w = k - 2;
         p.box(x + k, MID - 1 + w + (w < 0 ? -g : g) + y, 1, 2, ink.void);
@@ -102,7 +108,12 @@ export function makeSeam(host: HTMLElement, game: Game) {
       }
     };
     for (let i = Math.ceil(upto); i < ghost; i++) stitch(i, '#8d8166', '#5f5644');
-    for (let i = 0; i < upto; i++) stitch(i, ink.bone, '#b3a686');
+    for (let i = 0; i < upto; i++) {
+      // The last one still in is half out by as much as is gone of it, and pales as it is pulled.
+      const out = i + 1 > upto && upto < N ? 1 - (upto - i) : 0,
+        hot = tug > 0.35 && i > upto - 1 - tug * 3;
+      stitch(i, hot ? '#fffbea' : ink.bone, hot ? '#f0d79a' : '#b3a686', 0, out * 2.4);
+    }
     // the end that has come loose, and jumps when it is pulled
     if (upto > 0 && upto < N && sewn >= 1) {
       let x = X0 + upto * STEP,
@@ -151,6 +162,9 @@ export function makeSeam(host: HTMLElement, game: Game) {
       clock += dt;
       sewn = Math.min(1, sewn + dt / 0.8);
       tug = Math.max(0, tug - dt * 4);
+      jolt = Math.max(0, jolt - dt * 5);
+      const y = still.matches ? 0 : Math.round(3 * jolt * Math.cos(jolt * 9));
+      if (y !== dy) p.canvas.style.translate = `0 ${(dy = y)}px`;
       loose += ((on.state === 'open' ? 1 : 0) - loose) * (1 - Math.exp(-dt * 9));
       if (paleT > 0 && (paleT -= dt) <= 0) {
         for (let i = Math.floor(pale * N) - 1; i >= Math.ceil(left * N); i--) falling.push({ x: X0 + i * STEP, y: MID - 1, v: -14 - (i % 4) * 6, s: (i % 3) / 2 });

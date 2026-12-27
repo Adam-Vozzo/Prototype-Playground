@@ -4,12 +4,20 @@
 Eleven boss fights on one framework, each in its real room. Files, all in `src/prototypes/underloom/`: `bosses/fight.ts` (how every fight runs), `moves.ts` (moves as data, and the judge), `bits.ts` (ropes, cords, waves), `bot.ts` (a hero who plays by script), `yard.ts` (bare arena), `index.ts` (`boss(room, id)`, prizes, second bouts), then one file per boss; models in `models/`, made by `tools/underloom/<Boss>/`.
 Read in this order: [bosses.md](../bosses.md) (how to build one), [score/bosses.md](../score/bosses.md) (what each should become), then `bosses/snarl.ts`.
 
+## The Snarl, 27 December: how a blow is answered
+A newcomer said: "My jumping hit flashed white and barely dented the bar. Hitting fingers got old. Holding still to sew felt wonderfully risky." What was behind it:
+- **The top of the heap was out of reach.** Its open hand is worth 2.6 blows from above, but since the jump was lowered to 1.8 m nobody got up there from the floor: the careful hero took 110 to 158 s, up to 94 of them in the second phase, and the one who only bashes won faster (41 to 49 s). Now it falls flatter, what keeps the hero out sinks with it, and a plunge on to the top counts as one into the hand. Bashing loses again.
+- **Struck anywhere, all of it went white.** Now 1.5 m round the blow do, and only where it gives. The hand flies off and splays, thread comes out of it (grey from rope, gold from the end), a plunge into the hand stops the frame for 0.12 s and sounds of its own.
+- **Its hands were forgotten with every move.** `wears: true` on a phase: what it is dealt adds up until it goes down, its hands shake more and more on the way, and it can't be knocked down again out of being down.
+- **Sewing:** both hands come across the floor towards whoever does it, and stop short. They do no harm by that.
+**Look for the same in the others:** things meant to be plunged on to from the floor, made when one jumped higher. And `strain` without `wears` still counts what is dealt while it lies there, so that some can be kept down by whoever goes on hitting.
+
 ## Where it stands
 **Every fight can be begun, lost, tried again and won, sets its flag, leaves its prize and opens the way on. None is good enough yet** against [bar.md](../bar.md): they stand, they don't dance. Nobody has ever played one by hand; everything below is a scripted hero in the real room (`checks/arenas.js`, 25 December).
 
 | Boss, room | Least one can have | Late, other Hands gone | What its dance should be |
 | --- | --- | --- | --- |
-| Snarl, thrums.knot | won, 71-78 s | 69 s | Let it throw itself out, hit what it threw; its four cords go one by one |
+| Snarl, thrums.knot | won, 57-90 s | 66 s | Let it throw itself out, hit what it threw; its four cords go one by one |
 | Carder, drifts.blowroom | 79 s | 52 s | A machine in four; a pin takes a beat out of it |
 | Dowager, creel.dowager | 72 s | 85 s | Make her cut the wrong cord; then one stroke, both standing still |
 | Murrey, dye.redroom | 82-88 s | 93 s | Round and round with him, in the colour he isn't in |
