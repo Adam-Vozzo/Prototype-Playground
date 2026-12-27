@@ -129,7 +129,7 @@ export function pumps(r: Room, water: number, flash: () => void = () => {}) {
   r.off(g.bus.on('break', ({ what, at }) => void (jar(what as Entity) && (pool = r.p(0, 0, 0).setX(at.x).setZ(at.z)))));
   r.todo(() => {
     if (done()) return [];
-    const between = { id: 'gap', at: gap, wide: 0.4, high: 0.9 };
+    const between = { id: 'gap', at: gap, high: 1.2 };
     if (short < 2 || blue()) return [between];
     const jars = g.things.all.filter((e) => jar(e) && r.box.containsPoint(e.pos));
     if (jars.some((e) => e.carriedBy === g.player)) return [between];
