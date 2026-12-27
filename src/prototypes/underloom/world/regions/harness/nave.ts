@@ -273,6 +273,24 @@ const shapes: Shapes = {
     flight(m, 2.2, 0, 16, 2.7, 8, Math.PI / 2, { pitch: 0.4, foot: 0 });
     deck(m, -17.4, 14.7, -7, 17.4, 8, { open: 'sw' });
     flight(m, -15.4, 8, 14.7, 3, 8, 0, { pitch: 0.4, hung: top });
+    // Five lines of a stave spreading out from the ringer to the conductor.
+    // Inlaid in the same noisy marble, including the place where the rope ends.
+    const wave = (i: number, radius: number): P => {
+      const angle = (i / 32 - 0.5) * Math.PI;
+      return [3.2 + Math.sin(angle) * radius * 0.68, 0.012, -13.4 + Math.cos(angle) * radius];
+    };
+    for (let i = 0; i < 32; i++) {
+      const band = (a: number, b: number, tint: number, glow: number) =>
+        m.quad(wave(i, a), wave(i, b), wave(i + 1, b), wave(i + 1, a), { ...marble, tint, glow, solid: false, cell: 99 });
+      for (let j = 0; j < 5; j++) {
+        const edge = 3.4 + 4.03 * j;
+        band(edge - 0.41, edge, 0x334061, 0.22);
+        band(edge, edge + 0.13, 0xffdd87, 0.62);
+        if (j < 4) band(edge + 0.13, edge + 3.62, [0x557998, 0x6186a0, 0x80a7ba, 0x7294a8][i % 4], 0.32);
+      }
+    }
+    turned(m, 3.2, 0, -13.4, [[0, 1.79], [0.034, 1.77], [0.037, 1.5]], 32, gilt, { cap: deco({ ...marble, tint: 0x353350, solid: false }) });
+    m.lamp(3.2, 2.4, -13.4, 0xffd98e, 8, 2.5);
     // The bell-ringer's rope: for whoever would rather climb than ask.
     k.sally(m, 3.2, 14.5, -13.4, 14);
     beam(m, [3.2, 14.6, -17.4], [3.2, 14.6, -12.6], 0.3, 0.4, timber);

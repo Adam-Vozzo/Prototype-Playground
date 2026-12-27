@@ -8,8 +8,10 @@ import type { Coat } from '../../../areas/mason';
 import type { BufferAttribute } from 'three';
 import { Glows } from '../../../look/glow';
 import { cup } from './pot';
+import { oneJaw } from './jaw';
 import { lintWall, stuffed } from './lintwall';
 import { tail, TIED } from './comb';
+import { CABLE } from './slip';
 import { CLOCK, netted } from './well';
 import { ahead, beam, boards, boot, calls, cups, daylit, dusty, glance, HANK, hank, local, loosen, motes, outlook, pendulum, sunlit, swing, tarnish, thud } from './things';
 import { shuttleStop } from '../selvage/stop';
@@ -59,6 +61,7 @@ const lives: Lives = {
     beam(r, [-9, 23, 17], [2.6, -1.2, -2], 5, 0xffd08c, 0.42);
     calls(r, [{ at: [11, 13, 2], names: ['creak'], gain: 0.4, pitch: 0.6, far: 46 }, { at: [-8, 5, -14], names: ['cloth'], gain: 0.35, pitch: 0.6, far: 40 }]);
     r.read('th-comb', r.p(-2.9, 6, -5), { title: 'A Comb', sort: 'PROPERTY OF SOMEBODY LARGE', text: 'Horn, one row of teeth, five of them broken off short. By the hair left in it, a redhead.' }, 1.4);
+    r.read('th-ribbon', [3, 2.2, 2], { title: 'A Bit of Ribbon', sort: 'TIED TO A HAT PIN', text: 'First they tied a ribbon to it, to find it again in the wool. Then a rope, to get out.' }, 1.4);
     // On the comb's back they stop before what is tied across it, like anybody else.
     await farthing(r, (i) => i !== 10 || !!r.game.save.flags[HANK] || r.flag('#snarl'));
     await life(r);
@@ -115,6 +118,9 @@ const lives: Lives = {
     await farthing(r, (i) => i < 2 || r.flag('#snarl'), way);
   },
   async slipway(r) {
+    // Bow from the lift, broadside from the ways. Both go on the same page.
+    for (const z of [0, -5.3, 5.3])
+      r.read('th-shuttle', z === 0 ? [6.4, 2.7, 0] : [-6, 1.4, z], { title: 'A Shuttle', sort: 'ON THE STOCKS', text: 'They measured her twice, once before they laid the keel and once the day before the launch. That was the day somebody measured the door.' }, 3.6);
     lay(r, { 'th-notion-felt': 'notion' });
     daylit(r, [2, 15, 4], 0xffd8ac, 60, 1.5);
     motes(r, [-26, 2, -8], [22, 32, 10], 320, 0xffd8a8);
@@ -143,16 +149,15 @@ const lives: Lives = {
           iron: Coat = { tex: 'roving', tint: 0x6a5460, solid: false },
           strut: Coat = { tex: 'plank', tint: 0xc4927c, solid: false };
         m.box(0, -0.25, 0, 3.2, 0.25, 3.2, wood);
-        // The sling goes under the floor. One post a side and thin stays, so that whoever rides is seen from all round.
+        // It hangs by one side, from a sling that goes under the floor and two legs to the iron on the cable. So nothing stands before whoever rides, nor between them and the bow.
+        const Z = CABLE - a[2];
         for (const s of [-1, 1]) {
-          m.box(0, -0.37, s * 1.42, 3.3, 0.18, 0.28, iron);
-          m.box(0, -0.18, s * 1.5, 0.2, 2.3, 0.16, strut);
-          m.box(0, -0.17, s * 1.5, 0.3, 0.42, 0.24, iron);
-          m.bar([0, 2.08, s * 1.5], [0, 2.68, 0], 0.1, iron, 6);
-          for (const t of [-1, 1]) m.bar([t * 1.5, -0.1, s * 1.46], [0, 2.05, s * 1.5], 0.035, iron, 5);
+          m.box(s * 0.95, -0.38, 0.08, 0.2, 0.16, 3.36, iron);
+          m.bar([s * 0.95, -0.36, Z - 0.02], [s * 0.2, 2.62, Z], 0.075, strut, 6);
+          m.bar([s * 0.95, -0.05, 1.1], [s * 0.86, 0.42, Z - 0.02], 0.04, iron, 5);
         }
-        m.bar([-0.51, 3.01, 0], [0.51, 2.39, 0], 0.23, iron, 8);
-        m.bar([0, 2.68, -0.32], [0, 2.68, 0.32], 0.18, strut, 8);
+        m.bar([-0.72, 1.02, Z - 0.02], [0.72, 1.02, Z - 0.02], 0.05, strut, 6);
+        m.bar([-0.51, 3.01, Z], [0.51, 2.39, Z], 0.2, iron, 8);
       },
     });
     ahead(r, cage);
@@ -257,6 +262,7 @@ const lives: Lives = {
       r.m.bar([-0.16, -2, 0], [0.12, -3.3, 0], 0.07, bone, 6, 0.06);
       for (const [x, y] of [[-0.24, -1.98], [-0.08, -1.94], [0.06, -3.36], [0.2, -3.32]]) r.m.lathe(x, y - 0.1, 0, [[0, 0.03], [0.05, 0.11], [0.15, 0.11], [0.2, 0.03]], 6, bone);
     });
+    oneJaw(r, r.p(...r.doors['th-12'].at), r.mark('den').at, spots(r, 'walk'));
     await r.life({ dens: { shuttlejaw: [r.mark('den').at], nib: spots(r, 'nib') }, haunts: spots(r, 'walk'), lint: spots(r, 'nib') });
   },
   async westfray(r) {

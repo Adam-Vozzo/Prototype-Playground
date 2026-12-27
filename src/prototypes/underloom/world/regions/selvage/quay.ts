@@ -195,7 +195,7 @@ function goods(k: Kit) {
     k.stood(x, 1.1 * s, z, [[0, 0.62 * s], [0.14 * s, 0.62 * s]], 12, wood);
   }
   const way: P[] = [[-24, 0, -36.7], [-22.6, 0, -37.7], [-21.2, 0, -38.9], [-19.4, 0, -39.1], [-18, 0, -38.1], [-17.4, 0, -39.2], [-18.6, 0, -40.2], [-17.2, 0, -41], [-14.4, 0, -40], [-11, 0, -40.6], [-7, 0, -41.4], [-3.4, 0, -40.4], [-1, 0, -39.4], [0.2, 0, HEAD - 0.3]];
-  const lie = new CatmullRomCurve3(way.map(([x, y, z]) => new Vector3(x, y + 0.05, z))).getPoints(40);
+  const lie = new CatmullRomCurve3(way.map(([x, y, z]) => new Vector3(x, y + 0.05, z))).getPoints(32);
   const down: P[] = [];
   // Over each step it hangs a little, and then it has reached the gate.
   for (let i = 1; i <= FLIGHT.n; i++) down.push([0.3 + i * 0.1, 0.06 - ((i - 1) * UP) / FLIGHT.n, HEAD + i * FLIGHT.run - 0.38], [0.34 + i * 0.1, 0.06 - ((i - 1) * UP) / FLIGHT.n, HEAD + i * FLIGHT.run + 0.03]);

@@ -7,6 +7,7 @@ import { Matrix4, Vector3 } from 'three';
 import { skin } from './cloth';
 import { ball, blend } from './dress';
 import { fleece, smooth, south, tress, west } from './fleece';
+import { cuff, drift, mound } from './meet';
 import { c, k, onWall, shelf, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 const TAU = Math.PI * 2;
@@ -259,11 +260,18 @@ function sack(m: Mason, r: ShapeKit) {
         if (i && i !== NU / 2 && col((i - 0.5) / NU) !== col(u)) for (const k of [-0.25, 0.25]) stitch(out((i - 0.28) / NU, v + k / NV), out((i + 0.28) / NU, v + (k + 0.1) / NV));
         if (j && row(u, (j - 0.5) / NV) !== row(u, v)) stitch(out(u, (j - 0.3) / NV), out(u + 0.1 / NU, (j + 0.3) / NV));
       }
-    // The cord, and the cut with the day of in there behind it.
+    // Down to the floor the cloth is turned back round the opening and sewn, and the wool lies on its hem.
+    m.at(cx, 0, 0.03, 0, () =>
+      cuff(m, d.wide - 0.04, d.high - 0.02, 1.75, (x, y) => [blend(cloth[Math.abs(Math.floor(x * 0.55 + 7.3) * 2 + Math.floor(y * 0.5) * 3) % cloth.length], 0xc89878, 0.18 + 0.5 * smooth(1.8, 3.4, Math.abs(x))), 0.5], { tex: 'rag', glow: 0.5 }, { stitch: 0xffe8b8, fat: 0.36, n: 34, folds: 15, over: 1.1 }),
+    );
+    // Its lower edge has a hem of its own, over that; and one goes in over a fold of it.
+    c.tube(m, Array.from({ length: 17 }, (_, i): P => { const q = f(0.14 + (i / 16) * 0.72, 0); return [q[0], q[1] - 0.06 + Math.sin(i * 1.9) * 0.06, q[2] + 0.02]; }), 0.17, { tex: 'rag', tint: 0xc87048, solid: false, cell: 99, glow: 0.42 }, { n: 6 });
+    c.tube(m, [-1, -0.33, 0.33, 1].map((k): P => [cx + k * (d.wide / 2 + 0.25), 0.02 + 0.02 * Math.sin(k * 7), 0.04]), 0.11, { tex: 'rag', tint: 0xb87850, solid: false, cell: 99, glow: 0.3 }, { n: 6 });
+    // The cord, and the cut with the day of in there behind it. Below the roll it has been laced shut.
     c.tube(m, [-1, -0.5, 0, 0.5, 1].map((k): P => [cx + k * 1.15, 14.25 + (k * k) * 0.12, 0.32 - k * k * 0.22]), 0.2, { tex: 'twist', tint: 0x9c6c4c, solid: false, cell: 99, glow: 0.3 }, { n: 6 });
     const lip = (y: number) => 0.95 * ((13 - y) / (13 - foot)) ** 0.6;
     for (let i = 0; i < 6; i++) {
-      const [a, b] = [foot + ((13 - foot) * i) / 6, foot + ((13 - foot) * (i + 1)) / 6];
+      const [a, b] = [5.6 + (7.4 * i) / 6, 5.6 + (7.4 * (i + 1)) / 6];
       m.quad([cx - lip(a), a, 0.62], [cx + lip(a), a, 0.62], [cx + lip(b), b, 0.62], [cx - lip(b), b, 0.62], { tex: 'plain', tint: 0xffd890, glow: 1.3, solid: false, cell: 99 });
       for (const q of [-1, 1]) m.bar([cx + q * lip(a), a, 0.63], [cx + q * lip(b), b, 0.63], 0.1, { tex: 'twist', tint: 0xa87850, solid: false, cell: 99, glow: 0.35 }, 4);
     }
@@ -357,7 +365,9 @@ export function combed(m: Mason, r: ShapeKit) {
     lie = (x: number, z: number) => {
       const edge = Math.max(Math.abs(x) / 13.4, Math.abs(z) / 19.4),
         walked = Math.min(Math.hypot(x + 13, z - 6.3) - 3, 4);
-      return Math.max(0, edge - 0.8) * 4 * Math.min(1, Math.max(0, walked / 3)) + (Math.sin(x * 0.9 + z * 0.5) + Math.sin(z * 1.1 - x * 0.4)) * 0.03;
+      // Against the comb's back it has been trodden up into a ramp.
+      const back = 0.3 * smooth(1.1, 0.05, Math.abs(Math.abs(z + 5) - 1.3)) * (Math.abs(z + 5) > 1.25 ? 1 : 0);
+      return back + Math.max(0, edge - 0.8) * 4 * Math.min(1, Math.max(0, walked / 3)) + (Math.sin(x * 0.9 + z * 0.5) + Math.sin(z * 1.1 - x * 0.4)) * 0.03;
     };
   for (let j = 0; j < NZ; j++)
     for (let i = 0; i < NX; i++) {
@@ -425,6 +435,24 @@ export function combed(m: Mason, r: ShapeKit) {
   batts(m, 0.75, 0, 2.35, 3, 2.45, 2.8, 2, 0xffe8bc, false, { own: [[0xd8806c, 0xf4c490], [0xffe8bc, 0xf4b488]], n: 36 });
   batts(m, 10, 0, -4.2, 6.8, 7.6, 11, 6, 0xffe4b8, false, { own: [[0xc8806c, 0xf0b484], [0xf0c088, 0xd88c74], [0xd8988c, 0xf6d4a4], [0xf6d8a0, 0xe08c78], [0xe09478, 0xfadcac], [0xffe4b8, 0xf0a07c]], corded: [8.1], n: 44 });
   batts(m, 5.5, 4.9, -3.6, 2.2, 1.45, 3.3, 2, 0xffc8a4, false, { own: [[0xd87c68, 0xf6d0a0], [0xf0a890, 0xffe0b4]], n: 36 });
+
+  // The teeth go down through both, and the wool has come up round them: a rim at each foot, and a low ridge from one to the next.
+  for (const [x0, x1, z0, z1, top, nu, nv, tint] of [[-0.75, 6.25, -5.15, -3.1, 4.9, 30, 7, 0xfff0c8], [6.95, 13.1, -6.9, -3.1, 7.6, 26, 11, 0xffe4b8]] as const) {
+    const high = (x: number, z: number) => {
+      let h = 0.16 * Math.exp(-(((z + 5) / 1.3) ** 2)) * (1 + 0.5 * Math.sin(x * 2.3));
+      for (let i = 6; i < 14; i++) {
+        const [X, Z] = [-12.4 + i * 1.9, -5],
+          far = Math.hypot(Math.max(0, Math.abs(x - X) - 0.5), Math.max(0, Math.abs(z - Z) - 0.62));
+        h += (0.52 + 0.14 * Math.sin(i * 2.7 + x * 1.9)) * Math.exp(-((far / 0.42) ** 2));
+      }
+      const rim = Math.min(1, Math.min(x - x0, x1 - x, z1 - z, z0 < -5.5 ? z - z0 : 1) / 0.5);
+      return h * smooth(0, 1, rim) - 0.02;
+    };
+    skin(m, nu, nv, (u, v) => [c.mix(x0, x1, u), top + high(c.mix(x0, x1, u), c.mix(z1, z0, v)), c.mix(z1, z0, v)], (u, v) => {
+      const h = high(c.mix(x0, x1, u), c.mix(z1, z0, v));
+      return [blend(blend(tint, 0xffffff, 0.3), 0xc88460, smooth(0.16, 0.62, h) * 0.8), 0.24];
+    });
+  }
 
   // Off the rope one steps on to this: a lock that has stayed hanging between the stumps.
   batts(m, 10.75, 11.1, 0.75, 2.3, 0.75, 2.5, 1, 0xfff0c8);
@@ -495,7 +523,14 @@ export function combed(m: Mason, r: ShapeKit) {
     fluff([x - w / 2, y, z + d / 2 - 0.3], [x + w / 2 - 0.4, y, z + d / 2 - 0.3], 0.45);
     fluff([x - w / 2 + 0.3, y, z - d / 2], [x - w / 2 + 0.3, y, z + d / 2], 0.45);
   }
-  for (const [a, b] of [[[-1.6, 0, 1.6], [6.8, 0, 1.7]], [[-9.8, 0, 9.1], [-8, 0, 10]], [[-9.2, 0, 14.2], [4, 0, 14.8]], [[10.3, 0, 2.6], [10.3, 0, 14]], [[-10.6, 0, -2], [-10.6, 0, 3]]] as [P, P][]) fluff(a, b, 0.4, 1.3);
+  // What has worked loose of the rolls lies drawn up against the foot of each, and has filled the corner under it.
+  const loose = wool(0xffd69c, { solid: false, glow: 0.14 });
+  for (const [a, b, h, out, lean] of [
+    [[-10.9, 0, 3.4], [-10.9, 0, -2.4], 0.62, 1, 0.35], [[-8, 0, 9.75], [-12.5, 0, 9.05], 0.6, 0.95, 0.35], [[0.8, 0, 15.2], [-9.4, 0, 15], 0.66, 1.1, 0.4], [[10.2, 0, 15.9], [1.8, 0, 15.7], 0.55, 0.9, 0.35],
+    [[10, 0, 12.8], [10, 0, 3.2], 0.6, 1, 0.35], [[-2, 0, -12.7], [-12, 0, -12.8], 0.75, 1.2, 0.5], [[6.6, 0, 1.15], [-1, 0, 1.15], 0.4, 0.7, 0.1],
+  ] as [P, P, number, number, number][]) drift(m, a, b, h, out, loose, { dark: 0xc07c58, lean, n: Math.max(6, Math.round(c.dist(a, b) / 0.85)) });
+  // So have the posts of the porch sunk into it.
+  for (const [x, z] of [[5.2, 14.7], [5.2, 18.9], [10.3, 13.5]]) mound(m, x, 0, z, 0.44, 0.44, 0.34, 0.6, loose, { n: 12, dark: 0xb87858 });
   // Four hairs of whoever it belonged to.
   for (const [a, b, e] of [[[-0.9, 3, -5.9], [3.4, 12.2, -4.1], [9, 9, -5.9]], [[2.8, 14, -5.9], [6, 9.4, -4], [13, 15, -5.8]], [[7, 12.8, 5.8], [3.6, 9.7, 7.6], [0.4, 10.6, 11.4]], [[4.6, 12.4, -13.8], [1.8, 9.6, -9], [5.6, 11.9, -7]]] as [P, P, P][]) c.tube(m, c.spline([a, b, e], 14), 0.035, { tex: 'plain', tint: 0xc05a2c, solid: false, cell: 99, glow: 0.3 }, { n: 3 });
 

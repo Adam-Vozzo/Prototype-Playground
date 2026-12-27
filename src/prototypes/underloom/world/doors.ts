@@ -30,7 +30,9 @@ const reed: Coat = { tex: 'plank', tint: 0xb9a16c, cell: 9, solid: false },
   iron: Coat = { tex: 'iron', tint: 0x6a6056, cell: 9, solid: 'metal' };
 /** Where the plank texture has its joints, of 128: a slat is one board of it, laid across. */
 const JOINTS = [0, 15, 28, 45, 59, 71, 87, 100, 115, 128];
-const v = new T.Vector3();
+const v = new T.Vector3(),
+  q = new T.Vector3(),
+  back = new T.Matrix4();
 type Part = { node: T.Group; skin: Skin };
 const scrap = (p: Part) => {
   p.node.removeFromParent();
@@ -322,6 +324,16 @@ export class Door {
   get airy() {
     return airy(this.plan);
   }
+  /** Is this in the opening, in front of it or on the way between its two ends? `pad`: how far beside it still counts. */
+  spans(p: V3, pad: number) {
+    const [a, b] = this.ends,
+      { wide, high } = this.shutters[0],
+      between = v.setFromMatrixPosition(a.frame).distanceTo(q.setFromMatrixPosition(b.frame));
+    return this.ends.some(({ frame }) => {
+      v.copy(p).applyMatrix4(back.copy(frame).invert());
+      return Math.abs(v.x) < wide / 2 + pad && v.y > -pad && v.y < high + pad && v.z > -pad - 1 && v.z < between + pad + 1;
+    });
+  }
   /** Can anything be seen or go through it now? */
   get ajar() {
     if (this.fall) return this.fall.on;
@@ -436,6 +448,8 @@ export class Door {
       if (!both && s.open && far > 6) s.snap(0);
       else s.want = both && !(bar && (!s.open || bar === 'held')) ? 1 : 0;
       s.stuck = mine && !both && far < 4 && !this.dead;
+      // A hole with a shape of its own has no blind to let down, not even while the room behind it is late.
+      s.bare = !!plan.outline;
     } else {
       // An opening without a leaf is open from as far away as one can see into it. The leaf is there for when it can't be: a fight, or a room that is late.
       const { sight = 12 } = plan,

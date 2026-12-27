@@ -97,7 +97,19 @@ export function* loom(b: Brush, of: (id: string) => number): Generator<void> {
     const [y, z, r] = [(whip.min[1] + whip.max[1]) / 2, (whip.min[2] + whip.max[2]) / 2, (whip.max[1] - whip.min[1]) / 2];
     for (const [x, s] of [[-91, 1], [61, -1]]) {
       b.tube([x - s * 2, y, z], [x + s * 6, y, z], r - 0.3, r - 0.3, 10, oak);
-      for (const d of [-1, 1]) b.beam([x, -25, z + d * 11], [x, y + 3, z + d * 2.4], 2.6, 2.6, oak, true);
+      for (const d of [-1, 1]) {
+        // The south leg of the eastern fork straddles the Turning Stair door.
+        // Put away the whole storey between the Racks' floor and roof when
+        // looking through the door. Cutting individual faces leaves the back.
+        const leg = (h: number) => lerp([x, -25, z + d * 11], [x, y + 3, z + d * 2.4], (h + 25) / (y + 28));
+        if (x > 0 && d > 0) {
+          b.beam(leg(-25), leg(-8.2), 2.6, 2.6, oak);
+          const start = b.index.n;
+          b.beam(leg(-8.2), leg(24.2), 2.6, 2.6, oak);
+          b.things.push([start, b.index.n]);
+          b.beam(leg(24.2), leg(y + 3), 2.6, 2.6, oak);
+        } else b.beam(leg(-25), leg(y + 3), 2.6, 2.6, oak, true);
+      }
       b.beam([x, 14, z - 7], [x, 14, z + 7], 1.6, 2, oak, true);
       b.beam([x, y - r - 1, z - 4], [x, y - r - 1, z + 4], 3.4, 2, strap, true);
     }

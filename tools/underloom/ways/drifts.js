@@ -206,11 +206,15 @@ const stair = [[9.6, 0.6, -2.4], [11.4, 0.9, -1], [11.4, 8, 11.8]];
 const den = (d) => d.go(d.g.save.events['#carder'] ? [[-9.4, 0, 17], [12, 0.3, 17], [19.9, 0.2, 11.4]] : [[4, 2.2, 9.6], [11.2, 2.1, 8.8], [12.4, 2.8, 8.6], [18, 2.8, 8.2], [19.9, 2.3, 7.9]]);
 // And down again. With nothing soft left below, by the stairs.
 const down = (d) => d.go(d.g.save.events['#carder'] ? [[9.8, 14, -19.9], [18.6, 8.4, -19.6], [19.4, 8.4, -8], [19.9, 8.4, -2.4], [19.9, 0.2, 11.4], [12, 0.3, 17], [-9.4, 0, 17], rest('dr-5'), 'dr-5'] : [rest('dr-5'), 'dr-5']);
+// Between the engines there is a stair, once the lint has sunk off it. Until then one goes round by the lane.
+const gap = [[-8.4, 5.4, -16.6], [-5.8, 5.2, -18.9], [0.6, 0, -24.8], [2.2, 0, -27]];
+const out = (d) => d.go(d.g.save.events['#carder'] ? gap : lane);
+const home = (d) => d.go(d.g.save.events['#carder'] ? [...gap].reverse() : [[4.4, 0.8, -25], [4.4, 2.2, -4], [6, 2.8, 14], [3.4, 3.2, 29], [-7, 3.6, 32.4], [-12.4, 4, 28], [-12.6, 4.6, 14], [-12.5, 5.9, -1.4], [-12.5, 6.9, -12]]);
 export default {
   'drifts.ermineden': { 'dr-16>dr-5': [down], 'dr-5>dr-16': [den, [19.9, 8.4, -3], [19.2, 8.4, -8], [19.2, 8.4, -16.4], rest('dr-16'), 'dr-16'] },
-  'drifts.walk': { 'dr-4>dr-6': [...lane, rest('dr-6'), 'dr-6'], 'dr-4>dr-5': [...lane, rest('dr-5'), 'dr-5'],
+  'drifts.walk': { 'dr-4>dr-6': [out, rest('dr-6'), 'dr-6'], 'dr-6>dr-4': [home, rest('dr-4'), 'dr-4'], 'dr-4>dr-5': [...lane, rest('dr-5'), 'dr-5'],
     // Down beside the mill's window, and home with the wind behind you.
-    'dr-5>dr-4': [[12, 18, -36.9], [11.2, 0.4, -33.6, 'drop'], rest('dr-4'), 'dr-4'] },
+    'dr-5>dr-4': [[12, 18, -36.9], [11.2, 0.4, -33.6, 'drop'], home, rest('dr-4'), 'dr-4'] },
   // Low, under the feeder, where the draught is.
   'drifts.mill': {
     '>dr-7': [[-3.7, 0.1, -9], [-3.7, 0, -13.9, 'sprint'], [-3.7, 0, -20, 'slide'], 'dr-7'],

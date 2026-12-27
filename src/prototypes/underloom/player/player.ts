@@ -282,19 +282,22 @@ export async function makePlayer(game: Game): Promise<Player> {
   }
   /** Out of the bottom of the world: one stitch, and back to where you last stood. */
   function rescue(dt: number) {
-    if (p.pos.y >= g.area.floor) return;
+    const below = p.pos.y < g.area.floor;
+    if (!below && !p.astray) return;
     if (!lost) {
       line.release();
       void g.ui.fade(back, 0.35);
     }
     lost += dt;
-    p.vel.set(0, 0, 0);
-    p.pos.y = g.area.floor - 1;
+    // Past an edge they go on falling into the dark, but not on to whatever is down there.
+    if (below || p.grounded || lost > 0.4) p.vel.set(0, 0, 0);
+    if (below) p.pos.y = g.area.floor - 1;
     if (lost > 0.8) back();
   }
   function back() {
     if (!lost) return;
     lost = 0;
+    p.astray = false;
     const { pos, yaw } = me.safe,
       at = pos.clone();
     p.place(at, yaw);

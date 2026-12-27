@@ -8,7 +8,7 @@
  * a field without telling the coordinator, because several people build on it at once.
  */
 import type * as T from 'three';
-import type { Solids } from './solids';
+import type { Rung, Solids } from './solids';
 import type { Input } from './input';
 import type { Bus } from './bus';
 import type { Registry } from './registry';
@@ -303,11 +303,13 @@ export interface Player extends Entity {
    */
   line: { to: V3; taut: number; target: Entity | null; mode?: 'fire' | 'swing' | 'zip' | 'yank' | 'back' } | null;
   /** While `move` is 'pole'. `stand` on top, `hang` by the hands, `climb` a steep one (facing it). */
-  pole?: { a: V3; b: V3; stance: 'stand' | 'hang' | 'climb'; /** Hanging: turn round the bar, radians, + = feet towards `yaw`. */ turn: number } | null;
+  pole?: { a: V3; b: V3; stance: 'stand' | 'hang' | 'climb'; /** Hanging: turn round the bar, radians, + = feet towards `yaw`. */ turn: number; /** Climbing a ladder: its rungs. */ rung?: Rung | null } | null;
   /** While `move` is 'ledge': where the hands are, and 0..1 through pulling up (0 = hanging still). The hero faces the wall. */
   ledge?: { lip: V3; climb: number } | null;
   /** Metres the feet just jumped up a kerb, easing back to 0. Draw the model this much lower so stairs look smooth. */
   stepped?: number;
+  /** Over the edge of the world and past saving (world/stream.ts `cross`): back to the last safe ground, for a stitch. */
+  astray?: boolean;
   /** Running flat out (dash held). */
   sprint?: boolean;
   /** 0..1 through mending, while standing still for it. */
