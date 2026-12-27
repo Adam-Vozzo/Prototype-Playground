@@ -111,7 +111,7 @@ export function china(r: Room, o: ChinaOptions): China {
     broad = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
   parts.mesh.computeBoundingSphere();
   skin.uniforms.uThin.value = 0;
-  skin.uniforms.uLift.value = 0.92;
+  skin.uniforms.uLift.value = lid ? 0.5 : 0.88;
   e.stage = o.broken ? 2 : r.get(o.id);
   e.wants = 'weight';
   e.radius = dish ? Math.min(0.5, wide * 0.2) : (broad / 2) * (lid ? 0.75 : 0.9);
@@ -196,6 +196,7 @@ export function china(r: Room, o: ChinaOptions): China {
 
   let going = false,
     until = 0, // seconds before a lid lets go
+    aloft = 0,
     shiver = 0,
     leak = e.stage === 1 ? 1 : 0,
     tinkles = 0,
@@ -213,7 +214,8 @@ export function china(r: Room, o: ChinaOptions): China {
     e.stage = 2;
     e.hit = undefined;
     e.wants = undefined;
-    cracks.visible = false;
+    // While the blow holds everything still, the cracks stay: without them it would look whole again for that moment.
+    cracks.visible = fresh;
     solid((p) => p.stays);
     going = true;
     body.frustumCulled = false;
@@ -240,7 +242,7 @@ export function china(r: Room, o: ChinaOptions): China {
       f.v.y += heavy * (0.9 + r.rand() * 1.8);
       // End over end, away from the hammer.
       f.spin.copy(way).cross(UP).multiplyScalar(-(2 + 6 * near) * (0.6 + r.rand())).add(a.set(rnd() * 5, rnd() * 5, rnd() * 5));
-      if (form.cap && !f.piece.from) f.v.set(way.x * 2.2, 8.5, way.z * 2.2), f.spin.multiplyScalar(0.7);
+      if (form.cap && !f.piece.from) f.v.set(way.x * 3.4 + 1.2, 7.6, way.z * 3.4), f.spin.multiplyScalar(0.7);
       if (lid) f.spin.set(rnd() * 5, rnd() * 3, rnd() * 5);
     }
     drawn();
@@ -254,6 +256,7 @@ export function china(r: Room, o: ChinaOptions): China {
 
   function fly(dt: number, loud: boolean) {
     let any = false;
+    if ((aloft += dt) > 0.035) cracks.visible = false;
     for (const f of bits) {
       if (f.state !== 1) continue;
       any = true;
@@ -410,6 +413,8 @@ export function china(r: Room, o: ChinaOptions): China {
     return 'hurt';
   };
   function burst(at: V3, dir: V3) {
+    parts.cracks.setDrawRange(0, Infinity);
+    if (!lid) part_(where, way, 0.22);
     release(true);
     game.hitstop(lid ? 0.05 : 0.12);
     game.shake(lid ? 0.4 : 0.55, at);

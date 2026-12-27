@@ -175,7 +175,7 @@ export const larder: Shape = (m, r) => {
   r.mark('sweepings', 6.35, 0.7, -10.1);
   r.mark('dish', 7.17, 0.13, -6.22);
   // An egg cup, for the egg that is kept in it.
-  m.lathe(-2.9, 0.02, -1.6, [[0, 0.62], [0.08, 0.66], [0.18, 0.3], [0.42, 0.24], [0.6, 0.5], [0.95, 0.86], [1.02, 0.86], [0.98, 0.76], [0.7, 0.5], [0.66, 0.01]], 16, { tint: 0x7494dc, solid: 'glass', cell: 99, glow: 0.12 });
+  m.lathe(-2.9, 0.02, -1.6, [[0, 0.6], [0.07, 0.64], [0.13, 0.36], [0.2, 0.34], [0.3, 0.6], [0.52, 0.88], [0.58, 0.88], [0.56, 0.8], [0.5, 0.76], [0.49, 0.01]], 16, { tint: 0x7494dc, solid: 'glass', cell: 99, glow: 0.12 });
 
   // What comes in under the lid falls to the back of the case, on her.
   m.lamp(0, 14, 10.4, 0xffe0b4, 34, 3.6);

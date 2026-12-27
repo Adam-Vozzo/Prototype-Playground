@@ -3,9 +3,11 @@
  * the big dish with everything behind it that was ever broken, and three parcels that are not for you yet. By the Weight a bowl it has been through
  * already. One comes in by falling on the plate in the hall's gallery, and goes out through it.
  */
-import { Vector3 } from 'three';
+import { Group, Vector3 } from 'three';
 import type { Creature } from '../../../fauna/creature';
+import { ready } from '../../../fauna/fauna';
 import { thing } from '../../../game/registry';
+import type { Entity } from '../../../game/types';
 import { recipe, sheet } from '../../../look/paint';
 import { china, egg, turned } from '../../../sim/goods/china';
 import { pickup } from '../../../sim/goods/pickup';
@@ -76,6 +78,7 @@ function darning(r: Room, at: P3) {
   const g = r.game,
     p = r.p(...at);
   let who: Creature | null = null;
+  void ready('tatter');
   const sorry = async (fresh: boolean) => {
     who = (await r.spawn('tatter', p, { name: 'Mister Addle', den: p.clone() })) as Creature;
     if (fresh) g.sound.play('tatter.offend', p);
@@ -94,7 +97,7 @@ function darning(r: Room, at: P3) {
   };
   china(r, {
     id: 'egg',
-    form: turned(egg(0.84, 2.25, 0.5), { reps: 2, thick: 0.05, sectors: 14, cap: 2, rings: [0.24, 0.5, 0.74, 1], keep: 0.72, mend: 0.26 }),
+    form: turned(egg(0.84, 2.25, 0.5), { reps: 2, thick: 0.05, sectors: 14, cap: 2, rings: [0.24, 0.5, 0.74, 1], keep: 0.8, mend: 0.26 }),
     at,
     light: 0xffd890,
     title: 'A Darning Egg',
@@ -142,9 +145,9 @@ function parcels(r: Room, at: P3, yaw: number) {
   };
   show();
   if (n > 2) return;
-  const node = new (made[0].node.constructor as new () => (typeof made)[0]['node'])();
+  const node = new Group();
   let pop = 0;
-  r.add({
+  const parcel = r.add<Entity>({
     ...thing('parcel', node, ['prop'], p),
     radius: 0.8,
     height: 1.2,
@@ -160,9 +163,9 @@ function parcels(r: Room, at: P3, yaw: number) {
       r.set('parcels', ++n);
       show();
       pop = 1;
-      this.radius = 0.5;
+      parcel.radius = 0.5;
       if (n > 2) {
-        this.gone = true;
+        parcel.gone = true;
         r.add(pickup(g, 'bun', at));
         spill(r, at, 3, 5);
       }
@@ -173,6 +176,7 @@ function parcels(r: Room, at: P3, yaw: number) {
       if (n < 3) made[n].node.position.y = p.y + Math.abs(Math.sin(pop * 6)) * 0.22 * pop;
     },
   });
+  for (const b of made) if (b.mover) b.mover.owner = parcel;
 }
 
 export function things(r: Room) {
@@ -190,7 +194,7 @@ export function things(r: Room) {
   });
   r.read('mo-sweepings', r.mark('sweepings').at, { title: 'Sweepings', sort: 'SWEPT UP, AND SHUT UP', text: 'The other eleven. Every one went by accident, and was carried in here in an apron, and the big dish was put back in front. She never said a word, so nobody else had to.' }, 1.2);
   pig(r, [3.5, 0.02, -0.6], 2.75);
-  darning(r, [-2.9, 0.92, -1.6]);
+  darning(r, [-2.9, 0.5, -1.6]);
   parcels(r, [-3.4, 0.02, 6.2], 0.5);
   // The Weight has been through this one. It didn't notice.
   china(r, { id: 'bowl', form: turned([[0.9, 0.02], [0.92, 0.5], [0.7, 0.86], [0.3, 0.95], [0, 0.6]], { reps: 3, keep: 0.6, thick: 0.05, mend: 0 }), at: [2.5, 0.02, -4.6], broken: true, title: 'What Is Left of a Bowl', text: 'It was turned over something to keep the dust off. Then somebody put the loom weight down on it, only for a moment.' });

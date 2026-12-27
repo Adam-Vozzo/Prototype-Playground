@@ -232,8 +232,11 @@ export function platter(w: number, h: number, stand: boolean, over?: (x: number,
       return stand ? [x, B - z, y] : [x, y + (over?.(x, z) ?? 0), z];
     },
     uv: (_a, _q, p) => (stand ? [p[0] / w + 0.5, p[1] / h] : [p[0] / w + 0.5, 0.5 - p[2] / h]),
-    // Standing, nothing stays that one would trip on.
-    stays: (_a, q, p, r) => q > 0.8 && (stand ? p[1] > h * 0.2 && r < 0.72 : true),
+    // Standing, it hangs together from the top, further down on one side than on the other, and nothing stays that one would trip on.
+    stays: (_a, q, p) => {
+      const from = Math.atan2(p[0] / A, (p[1] - B) / B);
+      return q > 0.8 && (!stand || (from > -2.05 && from < 1.35));
+    },
   };
 }
 /** Anything turned: rows of [height, radius] from the top down. `lay` turns it on its side, top towards -z. */

@@ -123,7 +123,8 @@ function galleries(m: Mason, r: ShapeKit) {
     m.quad([0.1, SILL + 0.12, 0], [3.5, SILL + 0.12, 0], [3.5, 31, 0], [0.1, 31, 0], { ...pane, solid: false, glow: 0.45 });
     for (const [a, b] of [[[0, SILL, 0], [3.6, SILL, 0]], [[3.6, SILL, 0], [3.6, 31.1, 0]], [[0, 31.1, 0], [3.6, 31.1, 0]]] as [P, P][]) m.bar(a, b, 0.08, lead, 6);
   });
-  m.lamp(-11.8, 29.4, -24.6, 0xffc890, 8, 1.6);
+  // A lamp in it: one sees that it is open, and what lies under it.
+  k.lanternPost(m, r, -13, 31.2, -24.6, { kind: 'hang', drop: 1.2, reach: 11, power: 3 });
   m.quad([-4.36, 22, -22.96], [-4.36, 22, -27.4], [-4.36, 31.2, -27.4], [-4.36, 31.2, -22.96], pane);
   // It hangs over in swags along the front, and that is what one sees of it from the floor.
   for (let i = 0; i < 6; i++) {
