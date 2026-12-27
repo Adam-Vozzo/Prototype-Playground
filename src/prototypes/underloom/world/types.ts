@@ -95,6 +95,8 @@ export interface DoorPlan {
   /**
    * The opening as a shape of its own, the same from both sides: from the left foot over the top to the right one as one walks from a to b, in half
    * widths (-1 to 1) and heights (0 to 1). Then there is no frame and no leaf, whatever `kind` says. Each room builds its half: hollow.ts, `mouth` and `half`.
+   * A drop with one has no boards between its two ends either: the rooms have a throat of their own there. Nor does
+   * one see through it: the upper room shows the lower one with `r.show`, and the lower one has a picture of what is overhead.
    */
   outline?: [x: number, y: number][];
   /** For an `outline`: from how many metres away one can see into it, in a and in b. From there on the other room is there. Left out: 12. */

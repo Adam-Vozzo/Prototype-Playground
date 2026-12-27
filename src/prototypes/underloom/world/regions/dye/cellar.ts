@@ -214,20 +214,34 @@ export function shelf(m: Mason, a: P, e: P, w: number, o: WayOptions = {}) {
 export function flight(m: Mason, a: P, e: P, w: number, o: WayOptions = {}) {
   const coat = o.coat ?? brick;
   frameOf(m, a, e, (run, rise) => {
-    c.stair(m, 0, 0, 0, w, rise - 0.012, run, o.top ?? { ...slab, cell: 3 }, { side: false });
-    const low = o.foot === undefined ? null : o.foot - a[1],
+    const top = o.top ?? { ...slab, cell: 3 },
+      height = rise - 0.012,
+      end: Coat = { ...top, solid: false, cell: 99 },
+      step = 0.34,
+      n = Math.ceil(height / step),
+      low = o.foot === undefined ? null : o.foot - a[1],
       t = o.thick ?? 0.7,
-      // Never through the room's own floor.
-      bed = -a[1] - 1e-3 < -t ? -1e9 : 0,
-      skip = bed ? 0 : t / rise,
-      up = (s: number, z0: number, y0: number, z1: number, y1: number) => {
-        const lo = (y: number) => (low === null ? Math.max(y - t, bed) : low),
-          q: [P, P, P, P] = [[s, lo(y0), z0], [s, lo(y1), z1], [s, y1, z1], [s, y0, z0]];
-        m.quad(...((s > 0 ? q : [q[1], q[0], q[3], q[2]]) as [P, P, P, P]), { ...coat, foot: 0 });
-      };
-    for (const s of [-w / 2, w / 2]) up(s, 0, 0.1, -run, rise - 0.02);
-    if (low === null) m.quad([w / 2, skip * rise - t, -run * skip], [-w / 2, skip * rise - t, -run * skip], [-w / 2, rise - t, -run], [w / 2, rise - t, -run], { ...coat, foot: 0 });
-    else m.quad([w / 2, low, -run], [-w / 2, low, -run], [-w / 2, rise - 0.02, -run], [w / 2, rise - 0.02, -run], { ...coat, foot: 0 });
+      skip = a[1] < t ? (t - a[1]) / height : 0;
+    c.stair(m, 0, 0, 0, w, height, run, top, { side: false, step });
+    for (const s of [-w / 2, w / 2]) {
+      // From the heel of each riser to the next is the top of the string.
+      // Give the step its end grain above that line, even against bright steam.
+      const heel = (i: number): P => [s, (i * height) / n, (-i * run) / n];
+      for (let i = 0; i < n; i++) {
+        const p = heel(i),
+          q = heel(i + 1);
+        m.tri(s > 0 ? p : q, s > 0 ? q : p, [s, q[1], p[2]], end);
+      }
+      const edge: P[] = [heel(n), heel(0)];
+      if (low === null) edge.push([s, height * skip - t, -run * skip], [s, height - t, -run]);
+      else {
+        if (low < 0) edge.push([s, low, 0]);
+        edge.push([s, low, -run]);
+      }
+      m.poly(s > 0 ? edge : edge.reverse(), { ...coat, foot: 0 });
+    }
+    if (low === null) m.quad([w / 2, skip * height - t, -run * skip], [-w / 2, skip * height - t, -run * skip], [-w / 2, height - t, -run], [w / 2, height - t, -run], { ...coat, foot: 0 });
+    else m.quad([w / 2, low, -run], [-w / 2, low, -run], [-w / 2, height, -run], [w / 2, height, -run], { ...coat, foot: 0 });
     rails(m, w, run, rise, o.rail, o.edge);
   });
 }

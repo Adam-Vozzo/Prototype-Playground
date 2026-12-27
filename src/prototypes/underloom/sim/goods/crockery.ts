@@ -208,6 +208,14 @@ export interface Form {
   mend: number;
   /** The first so many rings are one piece: a lid that comes off whole. */
   cap?: number;
+  /** One can come at it from behind as well: painted on both sides. */
+  both?: boolean;
+  /** It lies over a hole, and may be looked at from far below. */
+  lying?: boolean;
+  /** How much of its underside the edge of the hole leaves to be seen, 0 to 1: its border is painted inside that. */
+  framed?: number;
+  /** What comes off at the first blow already: the pieces at these places. */
+  sheds?: [a: number, q: number][];
 }
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -220,6 +228,7 @@ export function platter(w: number, h: number, stand: boolean, over?: (x: number,
     deep = stand ? 0.16 : 0.2;
   return {
     tex: 'china:face',
+    lying: !stand,
     thick: Math.min(0.11, 0.035 * Math.min(w, h)),
     rings: [0.24, 0.5, 0.77, 1],
     sectors: 16,
@@ -240,7 +249,7 @@ export function platter(w: number, h: number, stand: boolean, over?: (x: number,
   };
 }
 /** Anything turned: rows of [height, radius] from the top down. `lay` turns it on its side, top towards -z. */
-export function turned(rows: [number, number][], o: { reps?: number; keep?: number; thick?: number; sectors?: number; lay?: number; mend?: number; cap?: number; rings?: number[]; lumps?: Form['lumps'] } = {}): Form {
+export function turned(rows: [number, number][], o: { reps?: number; keep?: number; thick?: number; sectors?: number; lay?: number; mend?: number; cap?: number; rings?: number[]; lumps?: Form['lumps']; sheds?: Form['sheds'] } = {}): Form {
   const along = [0];
   for (let i = 1; i < rows.length; i++) along.push(along[i - 1] + Math.hypot(rows[i][0] - rows[i - 1][0], rows[i][1] - rows[i - 1][1]));
   const all = along[along.length - 1];
@@ -263,6 +272,7 @@ export function turned(rows: [number, number][], o: { reps?: number; keep?: numb
     stays: (_a, q, p, r) => (o.lay === undefined ? q > (o.keep ?? 0.68) && r < 0.86 : p[1] < o.lay * 0.72),
     lumps: o.lumps,
     cap: o.cap,
+    sheds: o.sheds,
   };
 }
 /** Rows for something egg-shaped, `R` at its widest, from `top` down to a flat foot at 0. */
@@ -287,6 +297,7 @@ export interface Piece {
   over: number;
   under: number;
   stays: boolean;
+  sheds: boolean;
 }
 export interface Pieces {
   mesh: T.BufferGeometry;
@@ -402,8 +413,9 @@ export function cut(f: Form, seed: number): Pieces {
   };
   const cell = (i: number, j: number) => (j < 0 || j >= J ? -2 : label[Math.floor((((i % I) + I) % I) / SUB)][Math.floor(j / SUB)]);
   const net = (g: T.Vector3[][], i: number, j: number) => g[((i % I) + I) % I][j];
-  const RAW = 0xf0dcc0;
-  interface Edge { a: T.Vector3; b: T.Vector3; na: T.Vector3; nb: T.Vector3; ia: T.Vector3; ib: T.Vector3; star: boolean }
+  const RAW = 0xf0dcc0,
+    inside = (v: number) => Math.min(0.995, Math.max(0.005, 0.5 + (v - 0.5) / (f.framed ?? 1)));
+  interface Edge { a: T.Vector3; b: T.Vector3; na: T.Vector3; nb: T.Vector3; ia: T.Vector3; ib: T.Vector3; star: boolean; rim: boolean; tip: boolean }
   const edges: Edge[] = [];
   const parts: { i: number; j: number }[][] = Array.from({ length: count }, () => []);
   for (let i = 0; i < I; i++) for (let j = 0; j < J; j++) parts[cell(i, j)].push({ i, j });
@@ -442,7 +454,7 @@ export function cut(f: Form, seed: number): Pieces {
         },
         u = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)];
       face(o, n, u, 0xffffff);
-      face(b, n.map((x) => x.clone().negate()), [CLEAN, CLEAN, CLEAN, CLEAN], 0xe6e0d6);
+      face(b, n.map((x) => x.clone().negate()), f.both ? (f.framed ? u.map((q): [number, number] => [inside(q[0]), inside(q[1])]) : u) : [CLEAN, CLEAN, CLEAN, CLEAN], f.both ? 0xffffff : 0xe6e0d6);
       // Raw where it is broken, and glazed round the edge it was made with.
       for (const [di, dj, p, q] of [[-1, 0, 0, 1], [1, 0, 3, 2], [0, -1, 0, 3], [0, 1, 1, 2]] as const) {
         const next = cell(i + di, j + dj);
@@ -450,7 +462,7 @@ export function cut(f: Form, seed: number): Pieces {
         flat([o[p], o[q], b[q], b[p]], next === -2 ? 0xe4b45c : RAW, n1.set(0, 0, 0).add(o[p]).add(o[q]).sub(o[(p + 2) % 4]).sub(o[(q + 2) % 4]).clone());
         if (next !== -2 && (di + dj > 0 || next === lost)) {
           const old = di !== 0 && star.has(Math.floor(((di > 0 ? i + 1 : i) % I) / SUB)) && ((di > 0 ? i + 1 : i) % I) % SUB === 0;
-          edges.push({ a: o[p], b: o[q], na: n[p], nb: n[q], ia: b[p], ib: b[q], star: old || next === lost });
+          edges.push({ a: o[p], b: o[q], na: n[p], nb: n[q], ia: b[p], ib: b[q], star: old || next === lost, rim: j >= J - SUB, tip: di !== 0 && j === J - 1 });
         }
       }
     }
@@ -488,7 +500,7 @@ export function cut(f: Form, seed: number): Pieces {
       over = Math.max(over, h);
       under = Math.max(under, -h);
     }
-    list.push({ home, from, to, size: big, out, over, under, stays: id !== lost && f.stays(a0, q0, home.toArray() as P, r()) });
+    list.push({ home, from, to, size: big, out, over, under, stays: id !== lost && f.stays(a0, q0, home.toArray() as P, r()), sheds: !!f.sheds?.some(([a, q]) => nearest(a, q) === id) });
   });
   function nearest(a: number, q: number) {
     return cell(Math.floor(((((a % tau) + tau) % tau) / tau) * I), Math.min(J - 1, Math.floor(qs.findIndex((x) => x > q) * SUB - 1)));
@@ -536,15 +548,22 @@ export function cut(f: Form, seed: number): Pieces {
   let few = 0;
   const lip = new T.Color(0x1c100c),
     core = new T.Color(0xffb860),
+    dull = new T.Color(0x6a4428),
     side = new T.Vector3();
   for (const old of [true, false]) {
     for (const e of edges) {
       if (e.star !== old) continue;
-      const w = (old ? 0.05 : 0.03) * Math.min(1.25, f.mend * 3.4 || 1);
+      const thin = (old ? 0.05 : 0.03) * Math.min(1.25, f.mend * 3.4 || 1);
       for (const [p0, p1, s] of [[e.a, e.b, 1], [e.ia, e.ib, -1]] as const) {
+        // Under a lid one stands twenty metres down: there the old ones are broad and dark, and hardly any light gets out.
+        const under = s < 0 && !!f.lying,
+          w = thin * (under && old ? 1.15 : 1),
+          mid = under ? dull : core;
+        // Behind the rim of a dish nobody looks, and from the side one would see them stick out.
+        if (s < 0 && e.rim && f.tex === 'china:face' && !f.both) continue;
         const over = p1.clone().sub(p0).setLength(w * 0.45),
           a = p0.clone().sub(over),
-          b = p1.clone().add(over);
+          b = e.tip ? p1.clone() : p1.clone().add(over);
         const put = (p: T.Vector3, n: T.Vector3, x: number, c: T.Color) => {
           side.subVectors(b, a).cross(n).normalize();
           cp.push(p.x + side.x * x + n.x * s * 0.012, p.y + side.y * x + n.y * s * 0.012, p.z + side.z * x + n.z * s * 0.012);
@@ -558,8 +577,8 @@ export function cut(f: Form, seed: number): Pieces {
         };
         strip(-w, -w * 0.4, lip, lip);
         strip(w * 0.4, w, lip, lip);
-        strip(-w * 0.4, 0, lip, core);
-        strip(0, w * 0.4, core, lip);
+        strip(-w * 0.4, 0, lip, mid);
+        strip(0, w * 0.4, mid, lip);
       }
     }
     if (old) few = cp.length / 3;

@@ -6,7 +6,7 @@
  * --query  to=      rooms and doors in order; rooms that don't touch are joined by the shortest road the hero's stitches allow
  *                   '+ladder' in it: learn that now; '%23row': that has happened now. --visits 6 goes on for six sittings of 80 seconds.
  *          from=    where to start (else --room), at= a door, bed or spawn of it
- *          knows=   the hero's stitches, 'running+ladder' (else none); events=snarl,row
+ *          knows=   the hero's stitches, 'running+ladder' (else none), and '+weight' for the head that breaks the best china; events=snarl,row
  *          rooms=   instead of to: 'creel', or 'creel.belts,creel.run'. Every room by itself, from each of its doors to each of the others
  *          part=2/5 the second fifth of that; budget=80 seconds of real time, then it says where it was and what is left
  *          tell=1   writes down every step of whatever it misses

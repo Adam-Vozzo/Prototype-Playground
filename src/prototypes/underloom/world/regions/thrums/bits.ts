@@ -355,6 +355,13 @@ export function well(m: Mason, r: ShapeKit, id: string, h: number, o: { ring?: n
         q = (h / n) * 0.52;
       c.tube(m, [[x - w / 2 - t, yy, 0], [x - w / 2 - t, yy + 0.05, out + t * 0.6], [x - w / 2 - t * 0.6, yy + 0.05, out + t], [x + w / 2 + t * 0.6, yy - 0.04, out + t], [x + w / 2 + t, yy, out + t * 0.6], [x + w / 2 + t, yy + 0.03, 0]], q, c.deco({ tex: 'twist', tint: c.shade(tint, 0.86 + ((i * 5) % 4) * 0.08), cell: 4 }), { n: 6, caps: false });
     }
+    // The turns stand out from what they are wound on, and one is stopped by the turns.
+    const round: [number, number][] = [[x - w / 2 - t, 0], [x - w / 2 - t, out + t * 0.6], [x - w / 2 - t * 0.6, out + t], [x + w / 2 + t * 0.6, out + t], [x + w / 2 + t, out + t * 0.6], [x + w / 2 + t, 0]],
+      thick = (h / n) * 0.52;
+    for (let i = 1; i < round.length; i++) {
+      const [[ax, az], [bx, bz]] = [round[i - 1], round[i]];
+      m.at((ax + bx) / 2, y, (az + bz) / 2, Math.atan2(az - bz, bx - ax), () => m.clip(0, 0, 0, Math.hypot(bx - ax, bz - az) + 0.1, h, thick * 1.8, 'cloth'));
+    }
     // Two stumps to go up between.
     for (const s of [-1, 1]) {
       m.box(x + s * 2.1, y, out + t + 1.4, 1, h + 0.7, 2, { ...oak, cell: 2 }, 'b');

@@ -31,7 +31,7 @@ const SIZE = {
     drums: [28, 20, 52, 0.35], needleroom: [24, 12, 32, 0.3], pickerhall: [32, 48, 32, 0.3], blowroom: [48, 32, 48, 0.4], belt: [24, 44, 60, 0.7], sortingloft: [24, 12, 24, 0.6], vent: [28, 48, 28, 0.1], whiteout: [48, 24, 48, 0.8],
   },
   creel: {
-    beltfoot: [28, 24, 36, 0.05], lowracks: [36, 32, 72, 0.15], counting: [20, 12, 24, 0.35], turning: [28, 48, 28, 0.35], spindles: [40, 36, 40, 0.55], crabshelf: [32, 24, 36, 0.15], highracks: [36, 40, 72, 0.9],
+    beltfoot: [28, 24, 36, 0.05], lowracks: [36, 32, 72, 0.15], counting: [20, 12, 28, 0.35], turning: [28, 48, 28, 0.35], spindles: [40, 36, 40, 0.55], crabshelf: [32, 24, 36, 0.15], highracks: [36, 40, 72, 0.9],
     windgap: [28, 32, 28, 0.8], washing: [32, 32, 64, 0.8], threadbridge: [24, 48, 72, 0.8], dowager: [44, 32, 44, 0.9], run: [28, 60, 28, 0.8], hoist: [16, 112, 16, 0.5], reacher: [20, 12, 20, 0.1], flue: [24, 104, 24, 0.6],
   },
   dye: {

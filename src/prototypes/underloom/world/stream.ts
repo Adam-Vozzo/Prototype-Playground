@@ -748,7 +748,7 @@ export class World {
     for (const s of seen)
       for (const d of s.placed.doors) {
         const door = this.doors.get(d.id);
-        if (!door?.ajar) continue;
+        if (!door?.ajar || door.veiled(camera.position)) continue;
         const other = this.sites.get(door.other(s.id));
         if (!other?.awake || seen.has(other)) continue;
         if (door.fall) {

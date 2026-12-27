@@ -6,7 +6,7 @@
  * 36 x 24 x 36. In at 8 and at the floor, both from the east; up and round against the clock to the round door at 14 in the west.
  */
 import type { Shape } from '../../types';
-import { c, chance, deco, eye, mix, portal, shelf, steamMain, tap, tau, turned, type Coat, type P } from './cellar';
+import { c, chance, deco, eye, mix, portal, shelf, steamMain, tap, tau, tube, turned, type Coat, type P } from './cellar';
 import { hollow, limb, lumps, skin, smooth, type Dab } from './skin';
 import { blend } from './steam';
 
@@ -107,6 +107,15 @@ export const waxworks: Shape = (m, r) => {
 
   /* The pan the main keeps warm: it has boiled over more than once. */
   const pan: P = [-1, 0, 8];
+  // The main stops a hand above the lip. A reducer takes it down into
+  // the side of the pan, below the wax, with a bolted union at the joint.
+  const feed = { tex: 'roving', tint: 0xb96a42, glow: 0.42 };
+  tube(m, [[4.18, 3, 8], [3.85, 3, 8], [3.5, 2.8, 8], [3.15, 2.26, 8], [2.58, 2.15, 8]], (t) => 0.92 - 0.52 * t, deco(feed), { n: 12, caps: false });
+  for (const x of [4.04, 4.26]) m.bar([x, 3, 8], [x + 0.18, 3, 8], 1.08, deco({ ...feed, tint: 0x8e4d34 }), 12);
+  for (let i = 0; i < 8; i++) {
+    const a = ((i + 0.5) * tau) / 8, y = 3 + Math.sin(a), z = 8 + Math.cos(a);
+    m.bar([3.97, y, z], [4.51, y, z], 0.065, deco({ ...feed, tint: 0xe6b578 }), 5);
+  }
   turned(m, pan[0], 0, pan[2], [[0, 3], [0.3, 3.1], [0.5, 2.7], [1.4, 3.7], [2.6, 4.1], [3.1, 4.25], [3.2, 4.1]], 22, { tex: 'roving', tint: 0xc87c50, solid: 'metal', cell: 99, glow: 0.4 }, { caps: false });
   turned(m, pan[0], 2.7, pan[2], [[0, 4.05], [0.02, 0.05]], 22, { tex: 'plain', tint: 0xffdc9c, glow: 0.95, solid: 'stone', cell: 99 }, { caps: false });
   for (const [a, w, h] of [[0.4, 0.5, 2.7], [1.5, 0.8, 2.9], [2.6, 0.45, 1.6], [3.9, 0.7, 2.9], [4.6, 0.4, 1.9], [5.6, 0.6, 2.4]] as const) {

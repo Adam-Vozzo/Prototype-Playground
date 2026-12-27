@@ -13,6 +13,7 @@ import type { Lives, Room } from '../../types';
 import { things } from './larder';
 import { MOON } from './moon';
 import { glass } from './glass';
+import { gossamer } from './stocking';
 import { beam, breath, climber, cup, drips, diver, leader, local, rested, rising, sleeper, snuffer, swarm } from './things';
 import { shuttleStop } from '../selvage/stop';
 
@@ -166,7 +167,7 @@ const rooms: Lives = {
     await life(r);
   },
   async silkshaft(r) {
-    rising(r, 2, 70, r.mark('light').at);
+    rising(r, 2, 70, r.mark('light').at, gossamer(r));
     // What day there is comes down the middle of it.
     beam(r, r.p(0.6, 87, -0.6), new Vector3(0.02, -1, 0.03), 74, 5.2, 0xdce8ff, 0.3);
     await life(r, { counts: { moth: 3 } });

@@ -423,6 +423,20 @@ const shapes: Shapes = {
     flight(m, 12, 4, -8.4, 2.8, 20, Math.PI / 2, { pitch: 0.4, hung: 40 });
     deck(m, -13.4, -13.4, -10.4, -6.8, 24, { open: 'nw', hung: 'e', to: 42 });
     deck(m, -10.4, -13.4, 3.4, -10.2, 24, { open: 'nw', hung: 's', to: 42 });
+    // The flights hang on two wall brackets. The second row of cords
+    // goes up beyond the first beam to the landing's own header.
+    const oak = deco({ ...timber, tint: 0x95765b, glow: 0.28 });
+    for (const x of [-10.45, 3, 10]) {
+      beam(m, [x, 40.12, -13.55], [x, 40.12, -6.23], 0.55, 0.56, oak);
+      beam(m, [x, 35.3, -13.47], [x, 40, -7.15], 0.4, 0.46, oak);
+      if (x < 4) beam(m, [x, 40, -10.25], [x, 42.12, -10.25], 0.53, 0.53, oak);
+    }
+    for (const z of [-10.06, -6.74]) beam(m, [-10.7, 39.85, z], [15.5, 39.85, z], 0.42, 0.49, oak);
+    beam(m, [-10.45, 42, -13.48], [-10.45, 42, -6.88], 0.46, 0.5, oak);
+    beam(m, [-10.52, 42, -10.25], [3.45, 42, -10.25], 0.46, 0.51, oak);
+    // Behind the reed, the long sill's hangers bear on the arch.
+    beam(m, [-13.2, 35, 13.35], [15.46, 35, 13.35], 0.48, 0.61, oak);
+    for (const x of [-10.8, 12.4]) beam(m, [x, 35, 13.35], [x, 35, 11.5], 0.44, 0.47, oak);
     // The glazing bars are still there. Across the gap the two fans
     // almost meet, leaving the swing of the rope clear in the middle.
     const lead = deco({ tex: 'iron', tint: 0x617899, glow: 0.26 });
