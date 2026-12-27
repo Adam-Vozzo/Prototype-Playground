@@ -30,7 +30,7 @@ const on = (line: At[], x: number) => {
 
 const RED = 0xd0402c;
 /** The great wheel: where its middle is and how far out its rim. A part of it is all that anybody ever sees from the street. */
-export const WHEEL = { x: -11.5, y: 16.6, z: -49.75, r: 17.4 };
+export const WHEEL = { x: -11.5, y: 15.4, z: -49.75, r: 17.4 };
 /** The line of hooks: from a small wheel up in the great one's timbers to another over the hoist's side of the wharf. */
 const HERE = { x: -7.9, y: 9.4, z: -45.6 };
 export const FAR = { x: -22.4, y: 5.6 + UP, z: -39.7, r: 0.7 };
@@ -115,8 +115,8 @@ function flight(k: Kit) {
     const x = s < 0 ? x0 - 0.28 : x1 + 0.28;
     for (let i = 0; i < 3; i++) {
       const y = 0.55 + i * 0.86,
-        a = z + 0.35 - (i * (n * run + 0.2)) / 3,
-        b = a - (n * run + 0.2) / 3;
+        a = z - (i * (n * run - 0.15)) / 3,
+        b = a - (n * run - 0.15) / 3;
       m.box(x, 0, (a + b) / 2, 0.56, y, a - b, { ...stone, tint: 0xb09c80 }, 'b');
       m.box(x, y, (a + b) / 2, 0.7, 0.12, a - b + 0.1, { ...stone, tint: 0xd0bd9a, cell: 9 }, 'b');
       // A short iron with its lamp held out over the steps.
@@ -254,5 +254,5 @@ function corner(k: Kit, s: 1 | -1) {
       l = 1.5 - 0.08 * Math.abs(i - 2);
     k.m.bar([x, 1.2, -30], [x + s * Math.cos(a) * l, 1.2 + Math.sin(a) * l, -30], 0.05, { ...iron, tint: 0x5a534a }, 4, 0.015);
   }
-  k.m.clip(x + s * 0.75, -0.6, -30, 1.6, 3.6, 0.14, 'grate');
+  k.m.clip(x + s * 0.75, -0.6, -30, 1.6, 4.8, 0.14, 'grate');
 }

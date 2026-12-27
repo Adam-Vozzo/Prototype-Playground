@@ -78,10 +78,10 @@ export function laceGate(k: Kit) {
       }
       k.banner(s * 4.35, 7.7, s < 0 ? 'eye' : 'comb', 1.25, 3.3, 0.62);
       m.at(0, 0, FRONT + 0.05, 0, () => k.wallLamp(s * 3.55, 4.1, { out: 1, radius: 10, power: 1.5 }));
-      // Lace fence out to the rail on each side.
+      // Lace fence out to the rail on each side, higher than anybody's hands go from a jump.
       const far = s * half(z) - x;
-      k.rail([[e, 0, 0], [far - s * 0.3, 0, 0]], 2.7, 'lace');
-      for (let j = 0; j < 2; j++) scroll(k, e + s * (1.2 + j * 2.4), 2.77, 0, 0.42, s * -1.2, 0.045);
+      k.rail([[e, 0, 0], [far - s * 0.3, 0, 0]], 4.2, 'lace');
+      for (let j = 0; j < 2; j++) scroll(k, e + s * (1.2 + j * 2.4), 4.27, 0, 0.42, s * -1.2, 0.045);
     }
     // The way through, and a rib in it for the leaves to shut against.
     for (let i = 0; i < n; i++) {
