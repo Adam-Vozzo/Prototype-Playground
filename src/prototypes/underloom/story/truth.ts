@@ -26,10 +26,10 @@ const told: Record<string, (n: Now) => boolean> = {
   snell: (n) => !!n.flag('told.snell'),
   wray: (n) => !!n.flag('told.wray'),
   farthing: (n) => n.is('#farthing'),
-  murrey: (n) => n.is('#dyer') || n.page('sample') || n.page('tide'),
-  provost: (n) => n.is('#provost') || n.said('hob', 'refectory') || n.page('box'),
-  treadler: (n) => n.is('#treadler') || n.page('lamps') || n.page('chapel'),
-  reader: (n) => n.is('#reader') || n.page('copyists'),
+  murrey: (n) => !!n.flag('known.stays') || n.is('#dyer') || n.page('sample') || n.page('tide'),
+  provost: (n) => !!n.flag('known.stays') || n.is('#provost') || n.said('hob', 'refectory') || n.page('box'),
+  treadler: (n) => !!n.flag('known.stays') || n.is('#treadler') || n.page('lamps') || n.page('chapel'),
+  reader: (n) => !!n.flag('known.stays') || n.is('#reader') || n.page('copyists'),
 };
 
 export const rules: Rule[] = [
@@ -37,7 +37,7 @@ export const rules: Rule[] = [
   { says: /nobody goes anywhere|same evening/i, if: (n) => !n.is('#row'), why: 'time goes on now' },
   { says: /\bwhen it blows\b|\bin (that|this) wind\b|since th(e|is|at) wind got up$/i, if: (n, s) => !s.room.startsWith('drifts') || !n.is('#carder'), why: 'the wind in the Drifts has stopped' },
   { says: /climbing towards this town|there is a stitch loose/i, if: (n) => !n.is('#caught'), why: 'the stitch is caught' },
-  { says: /the loom is stuck/i, if: (n) => !n.is('#row'), why: 'the loom has moved' },
+  { says: /the loom is stuck|why the loom's stuck/i, if: (n) => !n.is('#row'), why: 'the loom has moved' },
   { says: /holding her breath/i, if: (n) => !n.is('#treadler'), why: 'she has let it out' },
   { says: /round the fountain|by the fountain/i, if: (n) => !n.is('#treadler') || !!n.flag('pim.down'), why: 'the square is under water' },
   { says: /outside the gate|gate's behind me|swept here|hear the town from here|floor has a lodger/i, if: (_n, s) => s.room === town, why: 'he is not at his gate' },

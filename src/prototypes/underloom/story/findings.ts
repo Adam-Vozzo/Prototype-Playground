@@ -10,8 +10,8 @@ export interface Finding {
   when: Need | ((n: Now) => boolean);
 }
 export const findings: Record<string, Finding> = {
-  wrist: { title: 'A thread, saffron, held', text: 'It is round your left wrist, and it goes up. It has stopped the climbing stitch. It pulls a little at night, when the reed comes down, as if somebody had remembered something.', when: '#caught' },
-  held: { title: 'Held in four places', text: "Quillon's working, in ink: the loom isn't broken. It is being kept from finishing. The fire, the strings, the pedals and the cards, each with somebody sat on it.", when: (n) => !!n.flag('quillon.sent') },
+  wrist: { title: 'A thread, saffron, held', text: 'It is round your left wrist. While you hold it, the tear stays shut. It was cut, not torn.', when: '#caught' },
+  held: { title: 'Held in four places', text: "The loom isn't broken. The Provost, the Reader, the Dyer and the Treadler are holding it still. If they let go, it can finish, and stop hitting us.", when: (n) => !!n.flag('quillon.sent') },
   dyer: { title: 'A stay: red thread', text: 'Master Murrey sewed the fire shut with the best red he ever made. A finished cloth is cut off, he says, and rolled up in the dark, with everybody in it.', when: '#dyer' },
   provost: { title: 'A stay: bell rope', text: 'The Provost told the strings not to move. The Toll was never a threat. It was as much warning as one arm could give.', when: '#provost' },
   treadler: { title: 'A stay: from under a tail', text: "The Treadler let the river in, sat on the last pedal, and held her breath. She only meant to do it until somebody came.", when: '#treadler' },
