@@ -1,5 +1,6 @@
 /** From the Snarl's hall to the gate of Selvage: Knot Hall, the Slipway, the Toll Road. */
 import type { Shapes } from '../../types';
+import { socket } from '../../kits/joinery';
 import { boards, c, dark, k, marks, net, oak, planks, road, type Coat, type Mason, type P, type ShapeKit } from './bits';
 import { cart, festoon, milestone, outside, perched, thicket, verge } from './dress';
 import { coiled, SIGNAL } from './knot';
@@ -131,6 +132,19 @@ function gatehouse(m: Mason, r: ShapeKit, z: number) {
 }
 
 /** The shade is hauled tight at the corners, full in the middle and fraying along its eastern edge. */
+/** Beside the road, not in it: a cleat bolted to the edging of the great beam for a post to stand on, and an iron round the post and back to the edging. `side`: 1 south, -1 north. */
+const EDGE = 4.62 + 0.345;
+function stirrup(m: Mason, x: number, side: number, w: number) {
+  const iron = c.deco({ tex: 'iron', tint: 0x736755 }),
+    z = (out: number) => -4 + side * (EDGE + out);
+  m.box(x, 2.85, z(w * 0.55), w + 0.34, 0.28, w * 1.1 + 0.12, c.deco(trim));
+  c.beam(m, [x, 2.9, z(w * 0.9)], [x, 2.36, z(-0.1)], w * 0.8, 0.2, c.deco(trim));
+  for (const y of [3.36, 3.94]) {
+    m.box(x, y, z(0.02), w + 0.62, 0.12, 0.05, iron);
+    m.box(x, y, z(w / 2 + 0.02), w + 0.07, 0.12, w + 0.09, iron);
+    for (const s of [-1, 1]) m.box(x + s * (w / 2 + 0.2), y + 0.03, z(0.06), 0.06, 0.06, 0.05, { ...iron, tint: 0xa89a80 });
+  }
+}
 function shade(m: Mason, r: ShapeKit) {
   const arch = (u: number, v: number): P => [
     5.6 - v * 8.4 + 0.35 * Math.sin(u * Math.PI) * (1 - v),
@@ -141,10 +155,12 @@ function shade(m: Mason, r: ShapeKit) {
     const edge = Array.from({ length: 19 }, (_, i) => arch(i / 9 - 1, end));
     c.tube(m, edge, 0.19, pale, { n: 8 });
     for (const side of [-1, 1]) {
-      const top = arch(side, end), foot: P = [top[0] - 0.46, 4.15, -4 + side * 4.44];
+      // Its trees stand on the great beam's shoulders, outside the road, and lean in over it.
+      const top = arch(side, end), foot: P = [top[0] - 0.46, 3.05, -4 + side * (EDGE + 0.2)];
       c.beam(m, foot, top, 0.34, 0.38, dark);
+      stirrup(m, foot[0], side, 0.38);
       c.beam(m, c.mixP(foot, top, 0.62), arch(side * 0.6, end), 0.21, 0.19, pale);
-      k.cord(m, top, [foot[0] - 3.8, 4.39, foot[2]], { r: 0.06 });
+      k.cord(m, top, [foot[0] - 3.8, 4.39, -4 + side * 4.44], { r: 0.06 });
     }
     if (!end) festoon(m, r, arch(-0.87, 0), arch(0.87, 0), 1.45, 1.4);
   }
@@ -268,7 +284,7 @@ const shapes: Shapes = {
     m.box(38.47, gate[1], gate[2], 2.86, 0.025, 3.1, { tex: 'roving', tint: 0xf7db9e, glow: 0.19, solid: false, cell: 0.8 });
     for (const side of [-1, 1]) m.box(38.47, gate[1] + 0.021, gate[2] + side * 1.48, 2.8, 0.025, 0.1, { tex: 'rag', tint: 0xad8052, solid: false, double: true }, 'b');
     for (const x of [30, 34, 37.6]) for (const z of [-2.2, 0.4]) m.box(x, TOP, z - (x < 32 ? 1.2 : 0), 0.5, c.mix(a[1], b[1], Math.min(1, (x - 26) / 11)) - TOP - 0.35, 0.5, dark, 'b');
-    for (const s of [-1, 1]) c.railing(m, [0, 0.35, 0.7, 1].map((t): P => [c.mix(27, 37.6, t), c.mix(5.1, b[1], t), c.mix(-3.9, b[2], t) + s * 3.1]), { tint: 0x8c8c70, gap: 2.6 });
+    for (const s of [-1, 1]) c.railing(m, [0, 0.35, 0.7, 1].map((t): P => [c.mix(27, 37.6, t), c.mix(5.1, b[1], t), c.mix(-3.9, b[2], t) + s * 3.1]).concat([[39.3, b[1], b[2] + s * 3.3]]), { tint: 0x8c8c70, gap: 2.6 });
     // The shutter runs in a pair of deep jambs on the end beam of the town.
     m.box(39.7, gate[1] - 1.1, 0, 0.58, 1.09, 9.6, tar);
     for (const z of [-3.6, 0.2]) c.beam(m, [39.5, 9.23, z], [35, 4, z], 0.69, 0.8, tar);
@@ -285,6 +301,8 @@ const shapes: Shapes = {
     const hut: Coat = { ...boards, tint: 0xa79f80, cell: 2 };
     m.at(23.4, TOP + 0.5, -7, 0, () => {
       m.box(0, 0, -0.2, 3, 2.5, 2, hut, 'b');
+      // On four sleepers laid in the turf, with its corner posts on the front one's ends.
+      for (const [x, z, w, d] of [[0, 0.87, 3.7, 0.42], [0, -1.26, 3.52, 0.3], [-1.61, -0.225, 0.3, 1.74], [1.61, -0.225, 0.3, 1.74]]) m.box(x, -0.2, z, w, w > 1 ? 0.44 : 0.37, d, { ...tar, solid: false }, 'b');
       m.box(0, 0.95, 0.86, 2.3, 0.12, 0.42, { ...oak, tint: 0xb0a883, cell: 1 });
       // A shutter across the whole hatch, with the bar dropped into its two shoes.
       m.box(0, 1.06, 0.82, 2.4, 1.18, 0.12, tar);
@@ -349,7 +367,7 @@ const shapes: Shapes = {
     // Under both sides something to fall into. The outer corners come back to the beam on outriggers.
     for (const x of [-11, 15]) {
       c.beam(m, [x, 3.62, 0.78], [x, 2.58, 17], 0.47, 0.58, tar);
-      k.cord(m, [x, 2.6, 17], [x < 0 ? -17.6 : 9, 8.86, 0.3], { r: 0.12, tint: k.hue.old });
+      k.cord(m, [x, 2.6, 17], [x < 0 ? -17.6 : 9, 8.86, 1.14], { r: 0.12, tint: k.hue.old });
     }
     // A bale on the line from the outrigger to the gate, low enough to look down on the lashings.
     const hook: P = [22.6, 2.14, 9.8], line = c.deco({ tex: 'twist', tint: 0x95744d });
@@ -377,6 +395,8 @@ const shapes: Shapes = {
     for (const [x, z] of [[8, 1.6], [-6, 1.6], [-9, -9.8]]) {
       const edge = z > 0 ? 0.24 : -8.25;
       m.box(x, TOP + 0.1, edge, 0.32, 3.55, 0.32, tar);
+      // Let into a block between the lashed cords.
+      socket(m, x, TOP + 0.4, edge, 0.32, { ...oak, tint: 0x8a7450 }, { h: 0.4, out: 0.2 });
       c.beam(m, [x, TOP + 3.47, edge], [x, TOP + 3.47, z], 0.31, 0.28, tar);
       c.beam(m, [x, TOP + 2.46, edge], [x, TOP + 3.47, z], 0.18, 0.19, tar);
       k.cord(m, [x, TOP + 3.4, z], [x, 0.8, z], { r: 0.09, hold: 'pole', knots: 3 });
@@ -433,9 +453,10 @@ const shapes: Shapes = {
       k.cord(m, [x, 26.2, 1.85], [x, 0.12, 14.7], { r: 0.16, tint: k.hue.old });
     }
     perched(m, r, -28, 0.36, 9.6, 0, { w: 5.4, d: 5, h: 4.2, tint: 0xa98c5e, roof: 0x55707c, stands: true });
-    // A line of lamps along the south side, all the way to the gate.
-    const post = (x: number, y: number, z: number, h: number) => (m.box(x, y - 0.14, z, 0.34, h + 0.14, 0.34, dark, 'b'), [x, y + h - 0.1, z] as P),
-      poles = [post(-17.6, TOP + 0.5, 0.3, 4.6), post(-3, TOP + 0.5, 0.5, 4.4), post(9, TOP + 0.5, 0.3, 4.6), post(25.4, TOP + 0.5, 0.4, 4.8), [39.36, 14.39, gate[2] + 2.6] as P];
+    // A line of lamps along the south side, all the way to the gate. By the sunshade it is tied to one of the trees that hold that up.
+    const post = (x: number, y: number, z: number, h: number) => (m.box(x, 3.05, z, 0.34, y + h - 3.05, 0.34, dark, 'b'), stirrup(m, x, 1, 0.34), [x, y + h - 0.1, z] as P),
+      at = -4 + EDGE + 0.18,
+      poles = [post(-17.6, TOP + 0.5, at, 4.6), [-2.95, TOP + 4.8, 1.06] as P, post(9, TOP + 0.5, at, 4.6), post(25.4, TOP + 0.5, at, 4.8), [39.36, 14.39, gate[2] + 2.6] as P];
     for (let i = 1; i < poles.length; i++) festoon(m, r, poles[i - 1], poles[i], 1.3);
     // Half a load, left where the news reached it. Nobody remembers which news.
     cart(m, 2.8, TOP + 0.5, -1.7, 0.24);
