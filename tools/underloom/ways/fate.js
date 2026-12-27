@@ -1,4 +1,5 @@
 import cards from './cards.js';
+import creel from './creel.js';
 
 /**
  * Ways only for the Thread of Fate, looked at before the others (which are for getting through a room quickly, by any means): the way one would show
@@ -12,6 +13,10 @@ const calm = (id) => async (d) => {
 export default {
   // Down the shelves one after another, and not off the top of the rack.
   'creel.highracks': { 'cr-6>cr-8': [calm('cr-8')], 'cr-6>cr-13': [calm('cr-13')] },
+  // Over the gap before the door by the boards that fell, and not at a run and a jump.
+  'creel.lowracks': { 'cr-waiter>cr-3': [...creel['creel.lowracks']['cr-waiter>cr-2'].slice(0, -2), 'cr-3'] },
+  // Out of the cage as well: the written way ends in it.
+  'creel.hoist': { 'cr-12>cr-hoist': [...creel['creel.hoist']['cr-12>cr-hoist'].slice(0, -1), [7.6, 58, 0.4]] },
   // By the landings, and not over the rail.
   'harness.crownstair': { 'ha-18>ha-19': [calm('ha-19')] },
   'cards.press': { 'ca-6>ca-4': [calm('ca-4')] },
@@ -28,6 +33,8 @@ export default {
       calm('ca-10'),
     ],
   },
+  // The cork is the way in, not the way out.
+  'thrums.weights': { 'th-14>th-8': [calm('th-8')] },
   // Off the end of the long board on to the next, all the way round; the walker jumps where one only has to step off.
   'thrums.longdrop': { 'th-11>th-18': [(d) => d.find([d.w.here.p(-15.2, 17.6, -8.4)], 'the boards under the shelf'), [-15.2, 15.4, -12, 'drop'], calm('th-18')] },
 };

@@ -73,3 +73,16 @@ export function trace(seen, acts = [], plain = () => null, slack = 0.18) {
   }
   return { pts, foot, ...(knots.length ? { knots } : {}) };
 }
+
+/**
+ * The rooms as they are in this state of the story. A room is made for whoever comes in, and its neighbours are made ahead, so with other stitches or
+ * later in the story every one that stands is out of date, not only the one the hero is in: a Court made too soon still has its fight in it.
+ */
+export async function afresh(g, d, room, state) {
+  if (g.__state === state) return;
+  g.__state = state;
+  // Away first: that is what gives the hero the stitches.
+  await d.start(room === 'thrums.heap' ? 'dye.madder' : 'thrums.heap');
+  for (const id of [...d.w.sites.keys()]) d.w.retire(id);
+  for (let i = 0; i < 300 && d.w.sites.get(room)?.stale; i++) await d.frame();
+}

@@ -3,7 +3,7 @@
  * (out/fate/jobs.json: [{ room, from, to, has, events, person, start }]) and stores what comes back.
  */
 const jobs = await (await fetch('/out/fate/jobs.json')).json(),
-  { trace } = await __load('/tools/underloom/trace.mjs'),
+  { trace, afresh } = await __load('/tools/underloom/trace.mjs'),
   { spread, misfit } = await __load('/src/prototypes/underloom/fate/way.ts'),
   out = [],
   DOWN = new T.Vector3(0, -1, 0),
@@ -80,14 +80,8 @@ function plain(a, b, o) {
 for (const j of jobs) {
   const d = await drive({ stitches: j.has.join('+'), events: j.events, budget: 1e6, gentle: true }),
     { p, w } = d,
-    key = JSON.stringify([j.room, j.has, j.events]);
-  if (w.here?.id === j.room && g.__made !== key) {
-    // Made for somebody else: out of it, and back when it has gone.
-    w.retire?.(j.room);
-    await d.start(j.room === 'thrums.heap' ? 'dye.madder' : 'thrums.heap');
-    for (let i = 0; i < 300 && w.sites.get(j.room)?.stale; i++) await d.frame();
-  }
-  g.__made = key;
+    key = JSON.stringify([j.has, j.events]);
+  await afresh(g, d, j.room, key);
   // From a door, or from in front of somebody.
   const person = (who) => g.things.all.find((e) => e.kind === who && e.tags.has('npc')),
     from = w.atlas.doors.has(j.from) ? j.from : undefined;
