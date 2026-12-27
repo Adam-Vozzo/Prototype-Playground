@@ -114,6 +114,64 @@ export function cliffs(m: Mason) {
   }
 }
 
+/** At the Yard latch. Two loose sheaves still caught by the ladder landings.
+ * Keep the right of the lower one open to the slipped cards on the floor. */
+export function burst(m: Mason) {
+  const face = { ...paper, tint: 0xffe5b8, glow: 0.37, cell: 99 },
+    edge = { ...pages, tint: 0xffdeb3, glow: 0.21, cell: 99 };
+  const lip = (sections: [P, P][]) => {
+    const beneath = ([x, y, z]: P): P => [x, y - 0.38, z],
+      // The rows of punches carry straight over the fold.
+      uv = ([x, , z]: P): [number, number] => [x / 2.4, -z / 2.4];
+    for (let i = 1; i < sections.length; i++) {
+      const [a, b] = sections[i - 1], [c, d] = sections[i],
+        [e, f, g, h] = [a, b, c, d].map(beneath);
+      m.quad(c, d, b, a, face, [c, d, b, a].map(uv));
+      m.quad(e, f, h, g, face, [e, f, h, g].map(uv));
+      m.quad(e, g, c, a, edge);
+      m.quad(h, f, b, d, edge);
+      if (i === sections.length - 1) m.quad(g, h, d, c, edge);
+    }
+  };
+  // The outside corner reaches far enough to look over the turn in the carpet.
+  lip([
+    [[-32, 26, -14.4], [-28.1, 26, -14.4]],
+    [[-31.7, 25.86, -13.3], [-26.6, 25.86, -13.3]],
+    [[-30.7, 25.15, -11.7], [-24.5, 25.15, -11.7]],
+    [[-29.7, 24.22, -10], [-24.15, 24.22, -10]],
+    [[-29.46, 24, -9.38], [-24.8, 24, -8.66]],
+  ]);
+  // The shorter return folds clear of the foot of one ladder and the head of the other.
+  lip([
+    [[-34.9, 13, -9], [-31.55, 13, -9]],
+    [[-34.2, 12.95, -7.9], [-28.5, 12.95, -8.17]],
+    [[-33.1, 12.7, -6.8], [-26.62, 12.7, -7.46]],
+    [[-31.6, 12.35, -5.42], [-26.52, 12.35, -6.12]],
+    [[-30.7, 12.3, -4.73], [-27.05, 12.3, -5.18]],
+  ]);
+  // One green binding goes over both broken edges, then loops back above the
+  // low walk before disappearing into the packet beside the runner.
+  const tie: Coat = { tex: 'rag', tint: 0x17b9a1, solid: false, double: true, glow: 0.52, cell: 99 };
+  const over: P[] = [
+    [-29.62, 26.035, -16.94], [-30.3, 26.035, -14.4], [-30, 25.895, -13.3],
+    [-29.52, 25.185, -11.7], [-29.07, 24.255, -10], [-28.88, 24.04, -9.19],
+    [-28.88, 23.72, -8.99], [-29.24, 21.5, -8.56], [-29.76, 17.1, -8.14],
+    [-30.32, 13.8, -7.73], [-30.32, 12.96, -7.52], [-30.08, 12.76, -7.04],
+    [-29.72, 12.41, -5.76], [-29.62, 12.34, -4.77],
+  ];
+  const loose = spline([
+    [-29.56, 12, -4.55], [-29.34, 9.3, -4.92], [-29.12, 7.8, -6.42],
+    [-28.3, 6.7, -8.26], [-27.5, 5.74, -8.84], [-26.86, 4.78, -8.59],
+    [-26.33, 2.58, -6.78], [-26.12, 0.28, -5.46],
+  ], 24);
+  const line = [...over, ...loose],
+    side = (j: number, s: number): P => {
+      const [x, y, z] = line[j], twist = Math.sin(Math.max(0, j - over.length) * PI / 24) * 0.84;
+      return [x + Math.cos(twist) * s, y, z + Math.sin(twist) * s];
+    };
+  for (let i = 1; i < line.length; i++) m.quad(side(i - 1, -0.52), side(i - 1, 0.52), side(i, 0.52), side(i, -0.52), tie);
+}
+
 /** The cross trees take the weight of the rotating cards. The rail over
  * their backs carries the keeper of the hoist and ends at her awning. */
 export function gantry(m: Mason) {
