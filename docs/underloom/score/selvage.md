@@ -35,7 +35,7 @@ Judged from pictures at 1600x900 by whoever built it last, not by somebody else:
 
 ## The yard behind the east houses
 
-The house at (20, 0, -26) is on legs now. From the gate one looks under it across the yard, over the rail and out; pale slabs go from there to the hatch, bulbs hang over them, and the winch by the hatch is wound with the same blue line one finds on the other side.
+The house at (20, 0, -26) is on legs now. From the gate one looks under it across the yard, over the rail and out; bulbs hang over them, and the winch by the hatch is wound with the same blue line one finds on the other side.
 
 ## The town: light and colour
 

@@ -18,6 +18,9 @@
  *   scales    2.6 m   a beam with two pans: wool in one, somebody's idea of a pound in the other
  *   skin      any     lint over a net of points, one soft thing whatever it lies on or hangs from
  *   lodged    a line  what has come to rest along a wall, a step or the edge of a board, so that nothing stands on a bare line
+ *   fringe    a ring  lint coming in over bare floor in tongues, round a place that is kept clear
+ *   sheet     a floor lint in one piece that runs out where it gets thin, so that what is bare can have any shape
+ *   clod      any     a loose bit of it
  *   tatters   a beam  lint hanging off the underside of something, thinner towards its ends, with the light in them
  *   bearing   a stand what holds one end of a great roller up: a block, two raking legs, a sill on timbers
  *   fallen    a heap  brick that came down from beside a gap and has sunk into the lint since
@@ -441,4 +444,131 @@ export function fallen(m: Mason, x: number, z: number, top: Ground, n: number, s
       lodged(m, [u - Math.sin(a) * s, 0, v - Math.cos(a) * s], [u + Math.sin(a) * s, 0, v + Math.cos(a) * s], s * 0.95, s * 0.42, { on: top, every: 0.4 });
     }
   }
+}
+/** Round (cx, cz) from angle `a0` to `a1` (0 is +z, a quarter turn +x): `edge` is how far out the lint lies as it lies, `reach` how far its longest tongue comes in from there, `on` the ground under all of it. */
+export function fringe(m: Mason, cx: number, cz: number, [a0, a1]: [number, number], edge: (a: number) => number, on: Ground, reach: number, o: { deep?: number; every?: number } = {}) {
+  const n = Math.max(6, Math.round(((a1 - a0) * edge((a0 + a1) / 2)) / (o.every ?? 0.32))),
+    deep = o.deep ?? 0.1,
+    q = chance(m, cx, n, cz)() * 9,
+    whole = a1 - a0 > tau - 0.01,
+    /** 0..1: mostly a little, and now and then a long one. A ring of it has to meet itself. */
+    tongue = (a: number) => {
+      const w = (k: number, p: number) => 0.5 + 0.5 * Math.sin((whole ? Math.round(k) : k) * a + p);
+      return Math.min(1, 0.1 + 0.55 * w(5, q) ** 2 + 0.45 * w(11, q * 2) ** 2 + 0.12 * w(19, q * 3));
+    },
+    // Its corners lie a finger above the ground, not in it: buried ones are baked dark and draw a line round the whole.
+    rows = [-1, -0.4, 0, 0.35, 0.7, 0.92, 1],
+    net = rows.map((t) =>
+      Array.from({ length: n + 1 }, (_, i): P => {
+        const a = mix(a0, a1, i / n),
+          R = Math.max(0.2, edge(a) - (t < 0 ? t * (1.5 + 0.6 * Math.sin(a * 4 + q)) : t * reach * tongue(a))),
+          [x, z] = [cx + Math.sin(a) * R, cz + Math.cos(a) * R];
+        return [x, on(x, z) + (t === -1 ? 0.018 : t === 1 ? 0.004 : t < 0 ? 0.03 : 0.015 + deep * (1 - t ** 2.4) * (0.4 + 0.6 * tongue(a))), z];
+      }),
+    );
+  skin(m, net, { ...k.floor, solid: false }, { flat: true });
+}
+/**
+ * Lint as one sheet over a floor at height `y`, that runs out where it gets thin: `deep` is how thick it lies, below 0 where the floor is bare. Its edge is a line
+ * of its own and not one of the grid's: cells it crosses are cut finer, and cut off. `box`: x0, z0, x1, z1.
+ */
+export function sheet(m: Mason, [x0, z0, x1, z1]: [number, number, number, number], y: number, deep: Ground, o: { step?: number; fine?: number; thin?: number } = {}) {
+  const step = o.step ?? 0.7,
+    F = o.fine ?? 3,
+    [nx, nz] = [Math.round((x1 - x0) / step), Math.round((z1 - z0) / step)],
+    [sx, sz] = [(x1 - x0) / nx, (z1 - z0) / nz],
+    [X, Z] = [(i: number) => x0 + i * sx, (j: number) => z0 + j * sz],
+    memo = new Map<number, number>(),
+    /** In fine steps, so that cells beside each other ask for the same corner. */
+    D = (u: number, v: number) => {
+      const key = v * (nx * F + 1) + u;
+      if (!memo.has(key)) memo.set(key, deep(X(u / F), Z(v / F)));
+      return memo.get(key)!;
+    },
+    lies = (i: number, j: number) => {
+      if (i < 0 || j < 0 || i >= nx || j >= nz) return 0;
+      let [dry, laid] = [0, 0];
+      for (let a = 0; a <= F; a++) for (let b = 0; b <= F; b++) D(i * F + a, j * F + b) > 0 ? laid++ : dry++;
+      return dry ? (laid ? 1 : 0) : 2;
+    },
+    kind = Array.from({ length: nz }, (_, j) => Array.from({ length: nx }, (_, i) => lies(i, j))),
+    whole = (i: number, j: number) => kind[j]?.[i] === 2,
+    nor = (x: number, z: number): P => {
+      const at = (a: number, b: number) => Math.max(0, deep(a, b)),
+        [p, q] = [(at(x - 0.3, z) - at(x + 0.3, z)) / 0.6, (at(x, z - 0.3) - at(x, z + 0.3)) / 0.6],
+        l = Math.hypot(p, 1, q);
+      return [p / l, 1 / l, q / l];
+    },
+    // Where it is thin the floor comes through it.
+    tint = (h: number) => [16, 8, 0].reduce((n, b) => n | (Math.round(mix(((o.thin ?? 0xc6b4b8) >> b) & 255, 255, smooth(0, 0.16, h))) << b), 0),
+    // Never in the floor, always a finger over it: a buried corner is baked dark.
+    put = (q: P): P => [q[0], y + Math.max(0.014, q[1]), q[2]],
+    lay = (pts: P[]) => {
+      for (let e = 1; e + 1 < pts.length; e += 2) {
+        const f = [pts[0], pts[e], pts[e + 1], pts[Math.min(e + 2, pts.length - 1)]];
+        m.quad(put(f[0]), put(f[1]), put(f[2]), put(f[3]), { ...k.floor, cell: 99 }, f.map((q): [number, number] => [q[0] / 4, -q[2] / 4]), { nor: f.map((q) => nor(q[0], q[2])), tint: f.map((q) => tint(q[1])) });
+      }
+    };
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      if (!kind[j][i]) continue;
+      const [u, v] = [i * F, j * F],
+        h = (a: number, b: number) => D(u + a, v + b);
+      if (whole(i, j)) {
+        // Beside a finer cell it takes that one's corners as well: two pieces that only meet at every third take the light differently, and one sees the line.
+        const at = (a: number, b: number): P => [X(i + a / F), h(a, b), Z(j + b / F)],
+          cut = [kind[j + 1]?.[i], kind[j][i + 1], kind[j - 1]?.[i], kind[j][i - 1]].map((q) => q === 1),
+          side = (n: number, t: number) => at(...([[t, F], [F, F - t], [F - t, 0], [0, t]][n] as [number, number]));
+        if (!cut.some(Boolean)) lay([side(0, 0), side(1, 0), side(2, 0), side(3, 0)]);
+        else {
+          const ring = cut.flatMap((fine, n) => (fine ? Array.from({ length: F }, (_, t) => side(n, t)) : [side(n, 0)])),
+            [x, z] = [X(i + 0.5), Z(j + 0.5)];
+          lay([[x, deep(x, z), z], ...ring, ring[0]]);
+        }
+        continue;
+      }
+      for (let b = 0; b < F; b++)
+        for (let a = 0; a < F; a++) {
+          const ring = [[a, b + 1], [a + 1, b + 1], [a + 1, b], [a, b]].map(([u, v]): P => [X(i + u / F), h(u, v), Z(j + v / F)]),
+            cut: P[] = [];
+          ring.forEach((p, n) => {
+            const q = ring[(n + 1) % 4];
+            if (p[1] > 0) cut.push(p);
+            if (p[1] > 0 !== q[1] > 0) {
+              const t = p[1] / (p[1] - q[1]);
+              cut.push([mix(p[0], q[0], t), 0, mix(p[2], q[2], t)]);
+            }
+          });
+          if (cut.length > 2) lay(cut);
+        }
+    }
+}
+/** A loose bit of lint, as round as such a thing is, `s` across and `h` high, on the ground `on`. */
+export function clod(m: Mason, x: number, z: number, s: number, h: number, on: Ground, r: () => number, tint = 0xf4f2fa) {
+  const n = s > 0.2 ? 7 : 5,
+    [turn, long] = [r() * tau, 0.65 + r() * 0.3],
+    out = Array.from({ length: n }, () => 0.8 + r() * 0.4),
+    ring = (k: number, up: number) =>
+      Array.from({ length: n }, (_, i): P => {
+        const a = (-i / n) * tau,
+          [u, v] = [(Math.cos(a) * out[i] * k * s) / 2, (Math.sin(a) * out[i] * k * s * long) / 2],
+          [px, pz] = [x + u * Math.cos(turn) - v * Math.sin(turn), z + u * Math.sin(turn) + v * Math.cos(turn)];
+        return [px, on(px, pz) + up, pz];
+      }),
+    rows = [ring(1, 0.012), ring(0.78, h * 0.68), ring(0.34, h)],
+    coat: Coat = { ...k.floor, tint, solid: false, cell: 99 },
+    uv = (p: P): [number, number] => [p[0] / 4, -p[2] / 4],
+    nor = (p: P, up: number): P => {
+      const [a, b] = [p[0] - x, p[2] - z],
+        l = Math.hypot(a, b) || 1,
+        w = Math.sqrt(1 - up * up);
+      return [(a / l) * w, up, (b / l) * w];
+    };
+  for (let j = 0; j < 2; j++)
+    for (let i = 0; i < n; i++) {
+      const e = (i + 1) % n,
+        f = [rows[j][i], rows[j][e], rows[j + 1][e], rows[j + 1][i]];
+      m.quad(f[0], f[1], f[2], f[3], coat, f.map(uv), { nor: f.map((p, q) => nor(p, [[0.55, 0.75], [0.75, 0.97]][j][q > 1 ? 1 : 0])) });
+    }
+  m.poly(rows[2], coat);
 }

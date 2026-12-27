@@ -76,7 +76,7 @@ export function figures(m: Mason, n: string, x: number, y: number, z: number, h:
 }
 /** A milestone: an old spool on end with a number on it, and a lamp bracket nobody lights. */
 export function milestone(m: Mason, x: number, y: number, z: number, n: string, yaw: number) {
-  c.turned(m, x, y, z, [[0, 0.42], [0.13, 0.42], [0.2, 0.28], [1.04, 0.28], [1.1, 0.42], [1.24, 0.4]], 10, { tex: 'wetwood', tint: 0xb3ad92, solid: 'wood', cell: 2, uv: 2 }, { cap: { ...k.floor, solid: 'wood' }, caps: 'top' });
+  c.turned(m, x, y, z, [[0, 0.42], [0.13, 0.42], [0.2, 0.28], [1.04, 0.28], [1.1, 0.42], [1.24, 0.4]], 10, { tex: 'wetwood', tint: 0xb3ad92, solid: 'wood', cell: 2, uv: 2 }, { cap: { tex: 'roving', tint: 0x8c9668, solid: 'wood' }, caps: 'top' });
   m.at(x, y, z, yaw, () => figures(m, n, 0, 0.29, 0.28, 0.67, 0, 0x3c3a30));
   k.tufts(m, x, y, z, { r: 0.7, n: 4, h: 0.35 });
 }
@@ -99,7 +99,7 @@ export function outside(m: Mason, w: number, y0: number, y1: number, holes: [x: 
     if (holes.some((o) => Math.abs(x - o[0]) < o[2] / 2 + 0.4)) continue;
     m.box(x, y0, 0.25, 0.62, y1 - y0, 0.5, { ...coat, tint: c.shade(tint, 0.62) }, 'b');
   }
-  m.box(0, y1 - 0.1, 0.3, w, 0.7, 0.9, { ...coat, tint: c.shade(tint, 0.7) }, 'b', { ...k.floor, solid: false });
+  m.box(0, y1 - 0.1, 0.3, w, 0.7, 0.9, { ...coat, tint: c.shade(tint, 0.7) }, 'b', { tex: 'roving', tint: 0x8c9668, solid: false });
 }
 /** Growth along an edge a -> b: tufts on top, and loose ends over the side. `out`: which way the side is, a yaw. */
 export function verge(m: Mason, a: P, b: P, o: { each?: number; h?: number; hang?: number; out?: number } = {}) {

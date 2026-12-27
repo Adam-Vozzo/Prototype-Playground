@@ -4,7 +4,7 @@ import {
   after, along, beam, boards, chance, columns, dark, deco, duct, dusk, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, shade, skirt, smooth, swell, tau, thread, track, tube, turned, warmth, windows,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
-import { bench, cans, mitts, skep } from './dress';
+import { bench, cans, clod, mitts, sheet, skep } from './dress';
 import * as c from '../../kits/common';
 import * as dye from '../../kits/dye';
 
@@ -302,7 +302,7 @@ const vent: Shape = (m, r) => {
     red: Coat = { tex: 'brick', tint: 0xa8685a, solid: 'stone', foot: 0.2 },
     wave = swell(r),
     // A multiple of eight, so that a spoke runs into each corner: with twenty the floor went straight across them and left four holes.
-    n = 24;
+    n = 48;
   // The flue of the Dyeworks' boilers, with one floor of the mill let in round its lip.
   r.walls(red, { reveal: old });
   r.floor({ tex: 'slab', tint: 0x7a5a52, solid: 'stone' });
@@ -313,14 +313,31 @@ const vent: Shape = (m, r) => {
       const s = 13.4 / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a)));
       return [Math.sin(a) * s, 0, Math.cos(a) * s];
     },
-    rows = [R, 6.4, 9.6],
-    at = (t: number, j: number): P => {
-      const p = j < 3 ? lip(t, rows[j]) : out(t),
-        // Hollows, the shape of whoever sleeps there.
-        nest = hump(p[0], p[2], 7.6, 4.4, 4, 4) + hump(p[0], p[2], -2, 9.6, 4, 4),
-        y = j === 0 ? 0 : j === 1 ? 0.12 : 0.5 + 0.5 * wave(p[0], p[2], 6) + (j === 3 ? 0.9 : 0) - 0.4 * nest,
-        door = 1 - smooth(1.6, 4.5, Math.hypot(p[0] + 13.4, p[2] + 2.7));
-      return [p[0], Y + mix(y, 0, door), p[2]];
+    // Where nobody lets it lie: from the door past the hole to where the herd sleeps, one way, as wide as the widest of them.
+    worn = c.spline([[-15, 0, -2.7], [-12.6, 0, -2.7], [-9.6, 0, -1.9], [-7.6, 0, 0.6], [-6.4, 0, 3.6], [-4.4, 0, 6.6], [-2.4, 0, 8.6]], 40) as P[],
+    /** How far into the lint a point is, below 0 on the bare stone. The warm air goes the same way as they do; on the other sides it lies up against the iron. */
+    into: Ground = (x, z) => {
+      const q = Math.hypot(x, z),
+        lee = smooth(-0.1, 0.9, (-x * 0.86 + z * 0.5) / (q || 1));
+      let way = 99;
+      worn.forEach((p, i) => (way = Math.min(way, Math.hypot(x - p[0], z - p[2]) - mix(1.45, 1.15, smooth(0, 16, i)) - 0.5 * smooth(28, 40, i))));
+      // Nothing about it is regular but the hole.
+      const rough = 0.34 * wave(x, z, 2.7) + 0.2 * wave(z + 5, x - 3, 1.1);
+      const [a, b] = [way + rough * smooth(-13.2, -11, x), q - 5.4 - mix(-1.7, 0.6, lee) + rough * lee],
+        both = Math.max(0, 1.5 - Math.abs(a - b)) / 1.5;
+      // Between the two no spit of it stays lying.
+      return Math.min(a, b) - both * both * 0.375 * lee;
+    },
+    deep: Ground = (x, z) => {
+      const q = Math.hypot(x, z),
+        d = into(x, z);
+      if (d <= 0 || q < 5.1) return Math.min(d, q - 5.1);
+      // Hollows, the shape of whoever sleeps there.
+      const nest = hump(x, z, 7.6, 4.4, 4, 4) + hump(x, z, -2, 9.6, 4, 4),
+        wall = 13.4 / Math.max(Math.abs(x), Math.abs(z), 0.01),
+        lies = mix(0.25, 0.5 + 0.5 * wave(x, z, 6) - 0.4 * nest, smooth(5.2, 9.6, q)) + 0.9 * Math.min(1, Math.max(0, (q - 9.6) / (q * wall - 9.6))),
+        door = smooth(1.2, 4.2, Math.hypot(x + 13.4, z + 2.7));
+      return Math.min(mix(0.1 * smooth(0, 0.9, d), Math.max(0.1, lies), smooth(0.1, 2.3, d) * mix(0.35, 1, door)) + 0.004, q - 5.1);
     };
   for (let i = 0; i < n; i++) {
     const a = (i / n) * tau,
@@ -329,10 +346,43 @@ const vent: Shape = (m, r) => {
       q = lip(b, R),
       u = out(a),
       v = out(b);
-    for (let j = 0; j < 3; j++) m.quad(at(a, j), at(a, j + 1), at(b, j + 1), at(b, j), j ? k.floor : { tex: 'slab', tint: 0xa08078, solid: 'stone', cell: 3 });
+    // The stone it lies on, as far as anybody sees any.
+    const ring = [lip(a, R), lip(a, 6.6), lip(a, 9.6), out(a)],
+      next = [q, lip(b, 6.6), lip(b, 9.6), v];
+    for (let j = 0; j < 3; j++) {
+      const [e, f] = [ring[j], next[j + 1]];
+      let seen = !j;
+      for (let g = 0; g <= 6 && !seen; g++) for (const w of [0, 0.5, 1]) if (into(mix(e[0], ring[j + 1][0], g / 6) * (1 - w) + mix(next[j][0], f[0], g / 6) * w, mix(e[2], ring[j + 1][2], g / 6) * (1 - w) + mix(next[j][2], f[2], g / 6) * w) < 0.5) seen = true;
+      // In small pieces, or a corner that lies under the lint pulls its shadow half across what doesn't.
+      if (seen) m.quad(...([e, ring[j + 1], f, next[j]].map((p): P => [p[0], Y, p[2]]) as [P, P, P, P]), { tex: 'slab', tint: 0xa08078, solid: 'stone', cell: 0.7 }, [e, ring[j + 1], f, next[j]].map((p): [number, number] => [p[0] / 3, -p[2] / 3]));
+    }
     // Its throat, and the vault that carries the floor.
     m.quad([q[0], Y - 3, q[2]], [p[0], Y - 3, p[2]], [p[0], Y, p[2]], [q[0], Y, q[2]], { ...red, cell: 2 });
     m.quad([v[0], Y - 7, v[2]], [u[0], Y - 7, u[2]], [p[0], Y - 3, p[2]], [q[0], Y - 3, q[2]], { ...red, cell: 3 });
+  }
+  // One sheet, and it goes on under the brick on every side: nobody slips down between the two.
+  sheet(m, [-13.95, -13.95, 13.95, 13.95], Y, deep);
+  // What came off somebody on the way through.
+  const loose = chance(m, 4, Y, 9);
+  for (let i = 0, n = 0; i < 400 && n < 22; i++) {
+    const p = worn[4 + Math.floor(loose() * 35)],
+      [x, z] = [p[0] + (loose() - 0.5) * 4, p[2] + (loose() - 0.5) * 4],
+      d = into(x, z);
+    if (d > -0.12 || d < -0.75 || Math.hypot(x, z) < 5.7 || x < -12.6) continue;
+    const s = 0.07 + 0.2 * loose() ** 2;
+    clod(m, x, z, s, s * 0.38, () => Y, loose);
+    n++;
+  }
+  // Round the hole an iron hoop, in eight lengths, riveted down, and the rail stands on that.
+  const cast: Coat = { ...iron, tint: 0x6f6670, solid: false, cell: 1.4 },
+    hoop: [number, number][] = [[R + 0.78, 0.02], [R + 0.72, 0.12], [R + 0.06, 0.15], [R - 0.05, 0.09], [R - 0.05, -0.5]];
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [(i / n) * tau, ((i + 1) / n) * tau],
+      on = (t: number, [q, h]: [number, number]): P => [Math.sin(t) * q, Y + h, Math.cos(t) * q];
+    for (let j = 1; j < hoop.length; j++) m.quad(on(a, hoop[j - 1]), on(b, hoop[j - 1]), on(b, hoop[j]), on(a, hoop[j]), cast);
+    const t = (a + b) / 2;
+    if (i % 2) for (const q of [R + 0.14, R + 0.62]) m.at(Math.sin(t) * q, Y + 0.12, Math.cos(t) * q, t, () => m.box(0, 0, 0, 0.09, 0.06, 0.09, { ...cast, tint: 0x9a8f96 }, 'b'));
+    if (i % 6 === 0) m.at(Math.sin(a) * (R + 0.39), Y + 0.1, Math.cos(a) * (R + 0.39), a, () => m.box(0, 0, 0, 0.34, 0.08, 0.74, { ...cast, tint: 0x5c5560 }, 'b'));
   }
   // The mouth of it, a long way up, with the sky in it. The mill's columns come down on the ring, and carry the arms.
   c.daylight(m, r, 0, 46.8, 0, 9, 9, { down: 24, color: 0xe6e4f6, power: 1.7, n: 2 });
@@ -350,6 +400,7 @@ const vent: Shape = (m, r) => {
       q = lip(a + tau / 20, R + 0.35);
     if (i === 6 || i === 7) continue;
     m.bar([p[0], Y - 0.1, p[2]], [p[0], Y + 1.05, p[2]], 0.05, dark, 5);
+    turned(m, p[0], Y + 0.13, p[2], [[0, 0.17], [0.05, 0.16], [0.09, 0.09], [0.2, 0.07]], 7, { ...cast, tint: 0x5c5560 }, { caps: false });
     if (i < 13 && i !== 5) m.bar([p[0], Y + 1.02, p[2]], [q[0], Y + 1.02, q[2]], 0.04, { ...dark, tint: 0xa79a94, solid: false }, 5);
   }
   // Up through the floor and away under the mill: what keeps the needle room's pipes warm.
