@@ -1,5 +1,5 @@
 /** Scenery under the water: First Sump (sump.ts), Crank Hall, the two Treadles, the Eel Race. The axle runs through four of them, at one height in the world. */
-import type { Shapes } from '../../types';
+import type { ShapeKit, Shapes } from '../../types';
 import { breach, fallen, LAID, wedged } from './breach';
 import { sump } from './sump';
 import { bench, cradle, festoon, guide, pillarBox, sole, tramcar, wool } from './town';
@@ -14,6 +14,13 @@ export const LEFT = { hinge: [-6, 29, 22.4] as P, wide: 17, long: 44, down: 0.37
 export const RIGHT = { hinge: [0, 22, -16.6] as P, wide: 50, long: 27.6, down: 0, up: -0.24, inside: [8.6, 21] as [number, number] };
 /** The crankshaft: middle of its line, how far it throws, and where its elbows stand. */
 export const CRANK = { y: 12.4, z: [-34, -10, 14, 38], s: 24, turn: [0.5, 2.1, 3.7, 5.3] };
+
+/** As the lake falls the street drains blow back. Walk right through the escaping air in lead soles. */
+function blowback(m: Mason, r: ShapeKit, x: number, y: number, z: number) {
+  bubbles(m, r, x, y, z, 5.6, 5);
+  turned(m, x, y + 0.15, z, [[0, 0.23], [0.04, 0.22]], 10, deco({ tint: 0xc2fff3, glow: 1 }));
+  r.halo(x, y + 0.22, z, 0x99ffeb, 1.6, 0.44);
+}
 
 /** A pair of ribbed lamps on the jambs. Seen end-on, their brass caps pick out the sill below the water. */
 function returnLights(m: Mason, x: number, y: number, z: number, yaw: number) {
@@ -199,6 +206,12 @@ const shapes: Shapes = {
     for (const [x, z] of [[-9.4, -44], [5.6, -36], [-9.4, -26], [5.6, -16], [-9.4, -4], [5.6, 6], [-9.4, 18], [5.6, 27], [-9.4, 33], [-13, 48]]) light(m, r, x, 0.1, z, 5.6, { reach: 18, power: 2.4 });
     holes.push(cup(m, r, -11.8, 0, -8), cup(m, r, 6.2, 0, 21), cup(m, r, -12.4, 0, 45, { tint: 0xd8e6ee }), cup(m, r, 8, 0, -47.4, { tint: 0xf4e4c8 }));
     bubbles(m, r, -6.6, 0.1, -32, 12);
+    if (dry) {
+      // Both thresholds, then the width of the cobbled street between them.
+      blowback(m, r, mouth, 0, -49.4);
+      for (const x of [-7, -3.6, -0.2]) blowback(m, r, x, 0.12, -3);
+      blowback(m, r, right[0], 0, 49.6);
+    }
     // The big wheel that a patch goes round on, once it does go round.
     r.mark('wheel', -13.4, 20.6, 24);
     m.box(-17.6, 19.6, 24, 7.6, 2, 2, iron, 'w');
@@ -411,6 +424,11 @@ const shapes: Shapes = {
     }
     for (const x of [-8, 6, 20]) k.house(m, r, x, Y, 18.2, 6.4, 8.6, { yaw: Math.PI, deep: 1.2, lit: 0.6 });
     bubbles(m, r, -21.6, 0, 15, 30, 3);
+    if (after(r)) {
+      // In the trench below the houses, then at the foot of the shaft to the Beam.
+      blowback(m, r, 0, 0, -12.9);
+      blowback(m, r, -20.4, 0, 6.8);
+    }
     for (const [x, h, z] of [[-4, 27, 4], [12, 28, -4], [-14, 26, 0], [0, 30, 10]]) r.mark('glim', x, h, z);
     r.mark('eel', 19, 27, 8);
     r.mark('inside', 0, inner, 0);
