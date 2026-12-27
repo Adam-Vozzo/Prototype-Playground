@@ -794,13 +794,15 @@ export function rightPedal(r: Room) {
           const [x, z] = [-19.4 + i * 9.7, 4.6 + j * 9];
           // A green pane seen from the air pocket. Above, a bevel of
           // bottle glass catches the lamplight round the four lights.
-          const rim = deco({ ...c, tint: 0xd0a860, cell: 99 }),
-            lead = deco({ ...c, tint: 0x45554e, cell: 99 }),
+          const rim = deco({ ...c, tint: 0xd0a860, cell: 99, solid: false }),
+            lead = deco({ ...c, tint: 0x45554e, cell: 99, solid: false }),
             light = deco({ tint: 0xffdd82, glow: loose ? 0.4 : 0.9, cell: 99 });
           turned(m, x, -0.88, z, [[0, 2.33], [0.1, 2.33]], 16, deco({ tint: loose ? 0x4fa090 : 0x74e0c4, glow: loose ? 0.4 : 0.9, cell: 99 }), { caps: 'bottom' });
           turned(m, x, -1.04, z, [[0.18, 2.26], [0, 2.26], [0, 2.68], [0.28, 2.7]], 16, rim, { caps: false });
           turned(m, x, 0, z, [[0, 2.66], [0.23, 2.48], [0.23, 2.23], [0.07, 2.14]], 16, rim, { caps: false });
           turned(m, x, 0.05, z, [[0, 2.2], [0.09, 1.93]], 16, deco({ tint: 0xd49748, glow: loose ? 0.22 : 0.54, cell: 99 }), { caps: 'top', cap: light });
+          m.box(x, -1, z, 4.62, 0.14, 0.145, lead, 't');
+          for (const side of [-1, 1]) m.box(x, -0.99, z + side * 1.16, 0.15, 0.12, 2.19, lead, 't');
           m.box(x, 0.08, z, 4.62, 0.13, 0.145, lead, 'b');
           for (const side of [-1, 1]) m.box(x, 0.09, z + side * 1.16, 0.15, 0.1, 2.19, lead, 'b');
         }

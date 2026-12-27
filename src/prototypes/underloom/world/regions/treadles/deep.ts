@@ -239,7 +239,15 @@ const shapes: Shapes = {
     // Benches in rows, all facing the wheel, and lanterns so that you could see whose shift it was.
     for (const z of [3.4, 6, 8.6]) for (const x of [1, 6]) bench(m, x, 9.6, z, Math.PI, 3.6);
     k.nook(m, r, -7, 9.6, 11, 'waiting', { yaw: W });
-    for (const [z, h] of [[-1, 17.4], [9.6, 15.4]]) festoon(m, r, [-11.6, h, z], [12.6, h - 0.4, z + 1], 9, { sag: 1.4, lamps: 2 });
+    // The lamp strings belong to the platform, clear of the moving lid.
+    for (const [z, h] of [[-1, 17.4], [9.6, 15.4]]) {
+      const post = { ...iron, solid: false, cell: 99 } as const;
+      for (const [x, top, at] of [[-11.6, h, z], [12.6, h - 0.4, z + 1]]) {
+        turned(m, x, 9.6, at, [[0, 0.26], [0.45, 0.23], [0.58, 0.11], [top - 9.45, 0.08]], 7, post);
+        turned(m, x, top - 0.08, at, [[0, 0.145], [0.18, 0.145], [0.27, 0.06]], 6, { ...post, tint: 0xe5b164 });
+      }
+      festoon(m, r, [-11.6, h, z], [12.6, h - 0.4, z + 1], 9, { sag: 1.4, lamps: 2 });
+    }
     pillarBox(m, 11.6, 9.6, 3.4);
     k.nook(m, r, 10, 9.6, 12, 'pump', { yaw: -W });
     for (const [x, z] of [[-10, 13], [11, -7], [11, 13]]) light(m, r, x, 9.6, z, 4, { reach: 17, power: 2.2 });
