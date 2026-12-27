@@ -233,12 +233,31 @@ const index: Shapes['index'] = (m, r) => {
   }
   ringDeck(m, 0, tau, RING.r0, R, RING.two, { open: [[PI - 0.16, PI + 0.16], [46 * deg, 60 * deg]] });
   ringStair(m, 104 * deg, 52 * deg, 15.4, 18.35, RING.one, RING.two);
+  // Seen from below first. Two bent oak strings carry the paper treads.
+  // A brass shoe under each string sits on the four suspended bearers.
+  const string = deco({ ...oak, tint: 0x885338, glow: 0.26, solid: false, double: true }),
+    brass = deco({ tex: 'brass', tint: 0xffbe68, glow: 0.51, double: true });
+  const soffit = (i: number, radius: number, drop: number) =>
+    at(mix(104, 52, i / 16) * deg, radius, mix(RING.one, RING.two, i / 16) - drop);
+  for (let i = 0; i < 16; i++) {
+    const strip = (r0: number, h0: number, r1: number, h1: number, coat: Coat) =>
+      m.quad(soffit(i, r0, h0), soffit(i + 1, r0, h0), soffit(i + 1, r1, h1), soffit(i, r1, h1), coat);
+    strip(15.66, 0.62, 18.05, 0.62, { ...string, tex: 'plank', tint: 0xe5ac71 });
+    for (const r of [15.66, 18.05]) {
+      for (const s of [-0.17, 0.17]) strip(r + s, 0.2, r + s, 0.91, string);
+      strip(r - 0.17, 0.91, r + 0.17, 0.91, brass);
+      if (!i) for (const j of [0, 16]) m.quad(soffit(j, r - 0.17, 0.2), soffit(j, r + 0.17, 0.2), soffit(j, r + 0.17, 0.91), soffit(j, r - 0.17, 0.91), brass);
+    }
+  }
   for (const t of [0.15, 0.4, 0.65, 0.9]) {
     const a = mix(104, 52, t) * deg,
       y = mix(RING.one, RING.two, t);
-    m.bar(at(a, 15.6, y - 0.3), at(a, 15.6, 39), 0.06, deco(iron), 4);
-    m.bar(at(a, 15.6, y - 0.5), at(a, 18.4, y - 0.5), 0.12, deco(oak), 4);
+    m.bar(at(a, 15.6, y - 1.16), at(a, 15.6, 39), 0.06, iron, 4);
+    m.bar(at(a, 18.23, y - 1.16), at(a, 18.23, 39), 0.06, { ...iron, solid: false }, 4);
+    beam(m, at(a, 15.22, y - 1), at(a, 18.32, y - 1), 0.24, 0.24, string);
+    for (const radius of [15.66, 18.05]) m.bar(at(a, radius, y - 1.21), at(a, radius, y - 1.1), 0.115, brass, 8);
   }
+  m.lamp(16.1, 23.75, 0.6, 0xffc179, 7, 1.8);
   // The river lies on both galleries, and shines on their rails. Its two lamps are of those there were, off the wall.
   for (const y of [RING.one, RING.two]) {
     if (y === RING.one) lain(m, y, last + 5 * deg, last - 5 * deg + tau);

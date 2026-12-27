@@ -118,7 +118,10 @@ export function roller(r: Room, q: Run & { start: number }, tint: number): { alo
       wish = on ? p.wish.dot(dir) : 0;
     alone = on ? 0 : alone + dt;
     if (on && Math.abs(wish) > 0.3 && !known) r.set('rolled', (known = 1));
-    const want = drawn ? drawn * (on ? 4.4 + wish * drawn * 2 : 3) : on ? wish * (r.game.input.held('dash') ? 7.6 : 5) : !known && Math.abs(state.along - home) < 1.6 ? Math.sin(r.game.time * 0.9) * 0.9 : alone > 5 && Math.abs(state.along - home) > 0.1 ? Math.sign(home - state.along) * 1.6 : 0;
+    // Only the demonstration by the lift rocks. Up on the presses a jump
+    // from the middle of the red bobbin must still meet the waiting tread.
+    const rocking = !known && q.a[1] < 1 && Math.abs(state.along - home) < 1.6;
+    const want = drawn ? drawn * (on ? 4.4 + wish * drawn * 2 : 3) : on ? wish * (r.game.input.held('dash') ? 7.6 : 5) : rocking ? Math.sin(r.game.time * 0.9) * 0.9 : alone > 5 && Math.abs(state.along - home) > 0.1 ? Math.sign(home - state.along) * 1.6 : 0;
     state.pace += (want - state.pace) * (1 - Math.exp(-dt * (on ? 3.4 : 1.2)));
     state.along += state.pace * dt;
     const end = state.along < 0 ? 0 : state.along > long ? long : null;

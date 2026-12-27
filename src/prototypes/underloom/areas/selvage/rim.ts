@@ -87,7 +87,7 @@ function tall(k: Kit, q: Rim) {
         return pane(k, w * 0.2, 0.95, k.r() < 0.34, 0.9, 1.2);
       }
       // At the height of one's eyes, along the side: something somebody painted there.
-      if (!i && !q.open && !view && !back) k.mural(0, 0.7, 1.25, w > 4.8 ? 'mneedle' : 'mflowers', 0xead6b2);
+      if (!i && !q.open && !view && !back && !(q.z === -12.2 && side === 'e')) k.mural(0, 0.7, 1.25, w > 4.8 ? 'mneedle' : 'mflowers', 0xead6b2);
       const n = view || back ? Math.max(1, Math.floor(w / 2.4)) : i % 2 ? 1 : 0;
       for (let j = 0; j < n; j++) {
         if (k.r() < 0.12) continue;

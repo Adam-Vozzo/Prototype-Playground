@@ -46,7 +46,7 @@ A few minutes each once started; the queue can add many more.
 - Ways use `on(x, z)` to find the lint's height, since it drops two metres after `#carder`.
 - `gallery()` and `trail()` in `mill.ts` are offset by a few mm on purpose (flicker). `k.cap` already hangs wisps on its edges; do not add a cornice on the same line.
 - Snow is soft because its corners are rounded: `land`, `k.soft` (and `m.quad`'s last argument). A flat quad of lint next to them looks like paper.
-- What lies or hangs is made with `skin`, `lodged`, `tatters` (`dress.ts`): a net of points with the light run over it, and edges that go under what they lie on. Packed lint is `lap` (layers), what fell last is `lint` (white); where the two meet the white one hangs over. A snow face steeper than about 50 degrees with a cut edge reads as a plate, whatever it is made of.
+- What lies or hangs is made with `skin`, `lodged`, `tatters` (`dress.ts`): a net of points with the light run over it, and edges that go under what they lie on. Packed lint is `lap` (layers), what fell last is `lint` (white); where the two meet the white one hangs over. A snow face steeper than about 50 degrees with a cut edge reads as a plate, whatever it is made of. Where the lint stops on a bare floor it never stops in a line: `fringe` lays tongues over the edge of a small bare place (the Ermine Den's door); where most of a floor is lint and some of it bare, `sheet` is the whole of it in one piece, thin where it ends, and what is bare is a shape you give it (the Vent: where the herd goes). A second piece laid on the first shows its rim from three metres, and a ring of tongues is a flower. No corner lies in the ground: buried ones are baked dark. A stair that ends on boards gets `flight(..., { shoe: true })`.
 - In the Walk nothing that hangs in the slit may come below 6.98, or it hides the fire; and no gap there may be .64 high: the clips behind the lint see to that.
 - What a great roller weighs goes down through a `bearing` on the boards. Nothing heavy may end in the air.
 - The screen's grade pulls every colour near the palette's `fog` into it. A pink or lilac fog ate the red wheel; a pale cream one leaves red and blue alone. The blue belongs in `haze`.
@@ -64,6 +64,7 @@ A few minutes each once started; the queue can add many more.
 - The warm door to the Dyeworks (dr-warm) is open from the start.
 - `skirt(m, r)` carries the floor under the walls to where the room's invisible sides are. No further than 0.42 m from the box, or `room.mjs` finds ground behind the wall and looks out from there.
 - A thing let into the ground goes black round its foot: the corners of `land` under it are in its shade, and it seems to hang. Lay it on the ground, or hide the join.
+- Any floor above the lowest one goes on under the brick too, as `skirt` does for the lowest: the Vent's sheet reaches to 5 cm from the room's side. Its corners had been open once (`4e5319c0`), which is most likely where somebody fell. Walked again on 27 December, every edge, corner and both doors, in wind and calm: nobody falls.
 - In the Vent a long press of jump takes one past the chain. A short one, leaning at it, gets hold of it.
 
 ## Against the bar (worst first)

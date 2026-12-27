@@ -188,7 +188,7 @@ const shapes: Shapes = {
   highracks(m, r) {
     bleached(m, 0.55);
     r.floor({ ...ground, cell: 4 });
-    doorways(m, r);
+    doorways(m, r, { long: { 'cr-8': 0 } });
     for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...walling, cell: 5 }, { reveal: boards });
     // The wind comes in where the boards went: at the west end, and through the roof.
     gapped(m, r, 'w', { ...walling, cell: 5 }, -3, 17, 15, r.h, { planks: 5 });
@@ -251,6 +251,8 @@ const shapes: Shapes = {
     m.box(-24, 0, 4, 1.2, 6, 1.2, post, 'tb');
     for (const x of [-34.6, -28, -21.2]) for (const z of [-14.4, 0.4]) m.box(x, 0, z, 0.5, 5.7, 0.5, post, 'tb');
     ledge(m, -24, 5.6, 2.6, 5, 0.42, 3.4, wood, { top: boards, lip: false });
+    // The same red as the bobbins. Bend before the upright so the turn shows from Washing Day.
+    curvedRunner(m, [[-35.97, -10.7], [-34.1, -10.7], [-30.8, -9], [-27.3, -4.8], [-25.8, -0.6], [-25.5, 3.8]], 6, 0xbc3822, 1.55, 1.28);
     railing(m, [[-20.6, 6, -14.6], [-20.6, 6, -5]], rail);
     // Up from the floor to that landing.
     for (let i = 0; i < 3; i++) bobbin(m, -18.4 + i * 0.2, 0, -8.6 + i * 2.6, 1.6 * (3 - i), { tint: threads[i % 2 ? 2 : 0], wide: [0.24, 0.36, 0.7][i], n: 10 });
@@ -388,10 +390,11 @@ const shapes: Shapes = {
     m.box(-2.6, top + 10.2, 13.22, 17.6, 1.19, 0.24, walling);
     railing(m, [[-11.2, top, 13], [-5.9, top, 13], [-5.9, top, 10.1], [0.4, top, 10.1]], rail);
     // The best seat in the house: drawers somebody carried up and stood one on another at the edge, no wider than one person, to see over the roller. From the top one the town is all there is.
-    [[4.95, 1.6, 1.05], [3.3, 1.6, 2.1], [1.6, 1.7, 3.15]].forEach(([x, w, h], i) => {
+    [[4.95, 1.6, 1.05], [3.32, 1.74, 2.1], [1.6, 1.82, 3.15]].forEach(([x, w, h], i) => {
       const q = m.world(x, top, 12),
         coat: Coat = { ...pale, tint: shade(kept(q.x + i * 9, q.y + i * 7, q.z), 0.9), glow: 0.2 };
-      for (let k = 0; k <= i; k++) m.box(x, top + k * 1.05, 12.5, w - k * 0.02 - (i - k) * 0.03, 1.03, 1.5 - (i - k) * 0.04, k % 2 ? { ...wood, foot: 0, tint: 0x9a7458, cell: 3 } : { ...wood, foot: 0, tint: 0xb48c70, cell: 3 }, 'b');
+      // Side by side and one on another without a crack: the sun is right behind them.
+      for (let k = 0; k <= i; k++) m.box(x, top + k * 1.05, 12.5, w - k * 0.02 - (i - k) * 0.03, k < i ? 1.05 : 1, 1.5 - (i - k) * 0.04, k % 2 ? { ...wood, foot: 0, tint: 0x9a7458, cell: 3 } : { ...wood, foot: 0, tint: 0xb48c70, cell: 3 }, 'b');
       ledge(m, x, top + h - 0.07, 12.5, w + 0.06, 0.07, 1.56, { ...wood, foot: 0, tint: 0xb48c70, cell: 3 }, { top: boards, lip: 0xffe6bc });
       m.box(x, top + h - 0.97, 11.71, w - 0.1, 0.84, 0.07, deco(coat), 's');
       m.box(x, top + h - 0.6, 11.63, 0.9, 0.11, 0.09, brass);
