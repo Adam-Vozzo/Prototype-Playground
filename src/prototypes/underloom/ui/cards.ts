@@ -69,7 +69,7 @@ export function makeCards(host: HTMLElement, input: Input) {
       new Promise<void>((done) => {
         const s = stitches[id];
         if (!s) return done();
-        add({ kind: 'stitch', name: s.name, line: s.gives, how: keysFor[id], picture: hung(motif(id), 3), done });
+        add({ kind: 'stitch', name: s.name, line: `${s.gives} ${s.leads}`, how: keysFor[id], picture: hung(motif(id), 3), done });
       }),
     /** `hold`: something has the screen, so nothing begins and nothing runs out. */
     update(dt: number, hold: boolean) {

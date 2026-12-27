@@ -11,21 +11,21 @@ const opens: Exchange[] = [
     id: 'first',
     when: (m) => thrums(m.room),
     say: () => [
-      F('(A Nib. It looks you over from the hat down, and gives the impression of having been told somebody larger.)'),
-      F('(It takes a list out from under its brim, reads the one thing on it, looks at you again, and puts the list away.)'),
+      F('(A small animal in a hat. It looks from a list to you, as if it had been told somebody larger.)'),
+      F('(You can read the list. It says: ONE PERSON WITH A BELL ON THEIR HEAD. BRING UP TO THE TOWN. SOUP.)'),
     ],
   },
   {
     // The last they are seen of, before the town. What happens next is somebody else's worry.
     id: 'other-side',
     when: (m) => m.room === 'thrums.ropewalk',
-    say: () => [F('(They get the list out and look at the other side of it. There is something on the other side. It has been underlined.)', 'tap'), F('(They look at a place in their hat where a button would go.)', 'sulk')],
+    say: () => [F('(They point: the town is up there. Then they turn the list over. The other side says ONE BUTTON, and that is somewhere else.)', 'tap')],
   },
 ];
 const asks: Exchange[] = [
-  { id: 'who', ask: 'Who sent you?', when: (m) => thrums(m.room), say: () => [F('(Farthing holds out both feet to an imaginary fire, and then stirs something, and then looks cross at having been made to do it.)', 'tap')] },
+  { id: 'who', ask: 'Who sent you?', when: (m) => thrums(m.room), say: () => [F('(Farthing stirs a pot that is not there, tastes it, and looks cross. A cook, then.)', 'tap')] },
   { id: 'name', ask: "What's your name?", when: (m) => thrums(m.room), say: () => [F("(They tip their head. Inside the brim somebody has written FARTHING, and under it, in a different hand, PLEASE RETURN TO COAT.)")] },
-  { id: 'where', ask: 'Where are we going?', when: (m) => thrums(m.room) && !m.n.is('#arrived'), say: () => [F('(Up. They point with the whole of themselves.)', 'tap')] },
+  { id: 'where', ask: 'Where are we going?', when: (m) => thrums(m.room) && !m.n.is('#arrived'), say: () => [F('(Up, to the town. They point with the whole of themselves.)', 'tap')] },
   { id: 'thanks', ask: 'Thank you for waiting.', when: (m) => thrums(m.room) && m.met > 0, say: () => [F('(Farthing looks as if you had said something rude, and then, when you have finished looking, does not.)', 'sulk')] },
   { id: 'coat', ask: 'Which coat?', when: (m) => m.n.said('farthing', 'name'), say: () => [ask(F('(Farthing sits down. It is a very small sit.)', 'sulk'), ['Never mind.', [F('(They get up again.)', 'tap')]])] },
 ];

@@ -9,17 +9,16 @@ const fold = 'drifts.fold',
 
 /** The long pin out of her own hat. */
 const pin = () => [
-  W("You've nothing to hold on with. Here.", 'comb'),
-  W("That's my hat pin. Throw it at something soft and it'll stay, and then you've somewhere to stand. In stone it only makes a remark."),
-  W("It's a loan. I want it understood that it's a loan.", 'point', (g) => after(g, () => void give(g, { id: 'tacking', kind: 'stitch', what: 'tacking' }))),
+  W("You've nothing to hold on with. Here. That's my hat pin. Throw it at something soft and it'll stay, and you can stand on it.", 'comb'),
+  W("Or stop a wheel with it. There's one in the Creel that makes the stair sink under you. It's a loan.", 'point', (g) => after(g, () => void give(g, { id: 'tacking', kind: 'stitch', what: 'tacking' }))),
 ];
 const opens: Exchange[] = [
   {
     id: 'first',
     say: (m) => [
-      m.room === town ? W("You're the kitchen's. I can smell barley. Don't stand upwind of them.", 'hark') : W("Shut the door. Was there a door? Shut it anyway.", 'hark'),
-      ...(m.flag('told.wray') && m.room !== town ? [m.n.is('#carder') ? W("Tea? Is it the barley? I can smell it from here. I couldn't smell anything from here, before.", 'hark') : W("Tea? Is it the barley? Tell her to keep it in the oven. I'm on my way. I've been on my way since this wind got up.", 'comb')] : []),
-      W("Teasel Wray. I comb. That's Bolster you're leaning on. Bolster has cold feet and wants everybody told."),
+      m.room === town ? W("You're the kitchen's. I can smell barley. Don't stand upwind of them.", 'hark') : W("Shut the door!", 'hark'),
+      ...(m.flag('told.wray') && m.room !== town ? [m.n.is('#carder') ? W("Is that Oakum's tea I can smell on you? I couldn't smell a thing up here, before.", 'hark') : W("Is that Oakum's tea I can smell on you? Tell her to keep it in the oven. I'm not leaving this lot in a wind.", 'comb')] : []),
+      W("Teasel Wray. I comb Fleeces. That's Bolster you're leaning on. Bolster has cold feet and wants everybody told."),
       ...(m.n.is('tacking') ? [] : pin()),
     ],
   },
@@ -80,8 +79,8 @@ const asides: Exchange[] = [
   {
     id: 'walk',
     say: (m) => [
-      W("Take your weight off your front. You walk like something that's coming to eat somebody.", 'point'),
-      ...(m.n.is('#carder') || m.room !== fold ? [] : [W("When it blows, get on the side of them that isn't blowing. Low down, hands in. They don't mind. They'll not mention it.")]),
+      W("You walk like something that's coming to eat somebody.", 'point'),
+      ...(m.n.is('#carder') || m.room !== fold ? [] : [W("And when it blows, get in behind a Fleece. They don't mind.")]),
     ],
   },
 ];

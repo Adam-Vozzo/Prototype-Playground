@@ -39,6 +39,8 @@ export function make(save, room = 'selvage.town', { reads, body = {}, arms = nul
     ui: { toast: quiet, title: quiet, hint: quiet, busy: false, choose: async () => null, got: quiet, talk: async () => {}, fade: async () => {} },
     bus: { emit: quiet, on: () => quiet }, things: { tagged: () => [], near: () => [] }, signal: new AbortController().signal,
     camera: { aspect: 16 / 9 }, persist: quiet, hitstop: quiet, shake: quiet, scene: { add: quiet, remove: quiet }, done: (f) => (save.events[f] = 1), go: async () => true, world: null,
+    // What a scene asks the room and the camera; there is neither here.
+    rigging: { yaw: 0, pitch: 0, reset: quiet }, solids: { ray: () => null },
   };
 }
 

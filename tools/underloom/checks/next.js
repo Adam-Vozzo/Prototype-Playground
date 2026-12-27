@@ -97,6 +97,6 @@ const meet = async (...has) => {
 };
 const late = await meet('running', 'tacking'),
   early = await meet('running');
-check('met after Wray, he speaks of the wood', /nineteen slips about Mothwood/.test(late) && !/past the Creel/.test(late), late);
-check('met before, of the stitch', /past the Creel/.test(early) && !/Mothwood/.test(early), early);
+check('met after Wray, he speaks of the wood', /nineteen slips about Mothwood/.test(late) && !/a stitch loose/.test(late), late);
+check('met before, of the stitch', /a stitch loose/.test(early) && !/Mothwood/.test(early), early);
 return out.join('\n') + `\n${out.filter((l) => l.startsWith('NOT')).length} wrong of ${out.filter((l) => /^(ok|NOT)/.test(l)).length}`;

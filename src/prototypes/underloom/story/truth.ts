@@ -36,6 +36,8 @@ export const rules: Rule[] = [
   { says: /quarter to\b/i, if: (n) => !n.is('#row'), why: 'the light has moved on' },
   { says: /nobody goes anywhere|same evening/i, if: (n) => !n.is('#row'), why: 'time goes on now' },
   { says: /\bwhen it blows\b|\bin (that|this) wind\b|since th(e|is|at) wind got up$/i, if: (n, s) => !s.room.startsWith('drifts') || !n.is('#carder'), why: 'the wind in the Drifts has stopped' },
+  { says: /climbing towards this town|there is a stitch loose/i, if: (n) => !n.is('#caught'), why: 'the stitch is caught' },
+  { says: /the loom is stuck/i, if: (n) => !n.is('#row'), why: 'the loom has moved' },
   { says: /holding her breath/i, if: (n) => !n.is('#treadler'), why: 'she has let it out' },
   { says: /round the fountain|by the fountain/i, if: (n) => !n.is('#treadler') || !!n.flag('pim.down'), why: 'the square is under water' },
   { says: /outside the gate|gate's behind me|swept here|hear the town from here|floor has a lodger/i, if: (_n, s) => s.room === town, why: 'he is not at his gate' },
