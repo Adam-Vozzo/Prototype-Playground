@@ -249,6 +249,25 @@ function plain(b: Brush, R: Rooms, x: Box, side: Side, mat: Mat) {
     if (side === 'b') b.box(p, lo[1], s, q, 0, t, mat, 'b');
   }
 }
+/** The Mooring stands on part of the Run. Fit the exposed boards to its
+ * west edge before tidy cuts triangles, or the joint looks like a saw.
+ * Under the landing the slates sit just below the real ones in foot(). */
+function runRoof(b: Brush, R: Rooms, x: Box, boards: Mat) {
+  const west = R.all.find(c => c.id === 'selvage.mooring')!.lo[0],
+    [left, , north] = x.lo, [, y, south] = x.hi,
+    slate: Mat = { tex: 'shingle', tint: 0x6c5450 },
+    oak: Mat = { tex: 'blackoak', tint: 0x956e55 };
+  // Leave room for the whole sash. The clear opening in the slates is
+  // wider than the drop in the plan, especially along the hinge.
+  for (const [p, q, s, t] of R.side(x, 't', 0.45)) {
+    if (p < west) b.box(p, y - 0.42, s, Math.min(q, west), y, t, boards, 't');
+    if (q > west) b.box(Math.max(p, west), y - 0.62, s, q, y - 0.34, t, slate, 't');
+  }
+  // An oak edge on the step and a return into the wall plate at either end.
+  b.box(west - 0.44, y - 0.44, north + 0.03, west, y + 0.16, south - 0.03, oak, 'tnsew');
+  for (const z of [north + 0.03, south - 0.49]) b.box(left, y - 0.42, z, west - 0.44, y + 0.16, z + 0.46, oak, 'tns');
+}
+
 /** Middle, length and yaw of an upright side, to hang things on. */
 function wallOf(x: Box, side: 'n' | 's' | 'e' | 'w') {
   const ew = side === 'e' || side === 'w',
@@ -329,7 +348,12 @@ function framed(b: Brush, R: Rooms, x: Box, m: Mat, r = 0.9) {
   for (const side of SIDES) {
     if (R.free(x, side, true) < r + 0.5) continue;
     const s = wallOf(x, side);
-    for (const [y, h] of [[x.lo[1] - 0.8, 1.5], [x.hi[1] - 0.9, 1.5]]) if (clear(R, x, side, 0, Math.max(x.lo[1], y), s.w * 0.98, h - 0.8)) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2, 0, -0.4, s.w / 2, h, r + 0.1, m, 'stb'));
+    for (const [y, h] of [[x.lo[1] - 0.8, 1.5], [x.hi[1] - 0.9, 1.5]]) {
+      if (!clear(R, x, side, 0, Math.max(x.lo[1], y), s.w * 0.98, h - 0.8)) continue;
+      // On the reel gate one stands level with the end grain of this plate.
+      const ends = x.id === 'creel.run' && side === 'w' && y + h > x.hi[1];
+      b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2, 0, -0.4, s.w / 2, h, r + 0.1, m, ends ? 'nsewtb' : 'stb'));
+    }
   }
   b.room = room;
 }
@@ -492,6 +516,16 @@ function above(b: Brush, R: Rooms, x: Box, side: 'n' | 's' | 'e' | 'w', wood: Ma
         for (const e of [-1, 1]) b.box(a + (e * bay) / 2 - 0.16, 0, 0, a + (e * bay) / 2 + 0.16, 4, deep * 0.7, wood, 'sew');
         if (!dark) return;
         // Somebody is in there, and has a light.
+        if (x.id === 'creel.run' && side === 'n' && y + 4 === x.hi[1]) {
+          // At the Bridge end of the roof the window shows at arm's length.
+          // Set it in front of the boarding and rebate the frame into the sill.
+          const frame: Mat = { tex: 'blackoak', tint: 0x80523c };
+          b.pane(a, 0.38, 0.17, 0, 2.56, 2.28, { tex: 'window', tint: LIT, glow: 0.8 }, undefined, 0);
+          for (const u of [-1.28, 0, 1.28]) b.box(a + u - 0.07, 0.29, 0.12, a + u + 0.07, 2.75, 0.23, frame, 'sew');
+          for (const v of [0.3, 1.5, 2.66]) b.box(a - 1.46, v, 0.12, a + 1.46, v + 0.14, 0.27, frame);
+          b.light(a, 1.43, 0.45, 2.4, 0xffc070, 0.48);
+          return;
+        }
         b.box(a - 0.5, 0.2, 0.05, a + 0.7, 2.3, 0.1, { tex: 'window', tint: LIT, glow: 0.8 }, 's');
         b.light(a + 0.1, 1.4, 0.9, 2.6, 0xffc070, 0.7);
       });
@@ -770,7 +804,8 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       tint = shade(wall.tint, b.pick(0.88, 1.06)),
       mine: Mat = brickShaft ? { tex: 'brick', tint: 0xa58a72, uv: 5 } : ['thrums.stair', 'thrums.longdrop', 'thrums.landing', 'thrums.ropewalk'].includes(x.id) ? { tex: 'plank', tint: 0x87795e } : { ...wall, tint: x.id === 'harness.cardlock' ? HAZED : tint };
     for (const s of SIDES) plain(b, R, x, s, mine);
-    plain(b, R, x, 't', top);
+    if (x.id === 'creel.run') runRoof(b, R, x, top);
+    else plain(b, R, x, 't', top);
     plain(b, R, x, 'b', bottom);
     if (region === 'thrums') {
       if (mine.tex === 'plank' || brickShaft) staves(b, R, x, x.id === 'thrums.ropewalk' ? { tex: 'twist', tint: 0xb09a72, uv: 1.4 } : strap, x.id === 'thrums.ropewalk' ? 6 : 9);
