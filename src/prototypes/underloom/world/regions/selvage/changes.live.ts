@@ -110,6 +110,14 @@ function thread(r: Room): (dt: number) => void {
     trail: T.Vector3[] = [],
     gone: T.Vector3[] = [],
     vel = new T.Vector3();
+  /** Is there a wall between the two, at knee height? */
+  const walled = (a: T.Vector3, b: T.Vector3) => {
+    const from = a.clone().setY(floor + 0.4),
+      dir = b.clone().setY(floor + 0.4).sub(from),
+      far = dir.length();
+    return far > 0.6 && !!game.solids.ray(from, dir.divideScalar(far), far - 0.5);
+  };
+  let home = false;
   let does: 'waits' | 'comes' | 'looks' | 'leaves' | 'drops' | 'done' = 'waits',
     next = 0,
     since = 0,
@@ -128,15 +136,13 @@ function thread(r: Room): (dt: number) => void {
   return (dt) => {
     if (does === 'done') return;
     const feet = game.player.pos;
-    if ((does === 'waits' || does === 'comes') && game.player.grounded && feet.y < floor + 1.5 && r.box.containsPoint(feet) && !(trail.at(-1)?.distanceTo(feet)! < 0.4)) trail.push(feet.clone().setY(floor));
+    if ((does === 'waits' || does === 'comes' || does === 'looks') && game.player.grounded && feet.y < floor + 1.5 && r.box.containsPoint(feet) && !(trail.at(-1)?.distanceTo(feet)! < 0.4)) trail.push(feet.clone().setY(floor));
     if (does === 'waits') {
       if (trail.length < 12 || feet.y > floor + 1.5 || !game.player.grounded) return;
       const far = Math.hypot(feet.x - hole.x, feet.z - hole.z);
       if (far > 17.5 || far < 3) return;
       // Not before there is nothing between you and its hole, or it would go through a house.
-      p.copy(feet).setY(floor + 0.4);
-      q.copy(hole).setY(floor + 0.4).sub(p).normalize();
-      if (game.solids.ray(p, q, far - 0.5)) return;
+      if (walled(feet, hole)) return;
       does = 'comes';
       next = Math.max(0, trail.length - 24);
       gone.push(trail[next].clone());
@@ -150,20 +156,27 @@ function thread(r: Room): (dt: number) => void {
     const before = feet.clone().setY(floor).addScaledVector(q, 2);
     before.x += q.z;
     before.z -= q.x;
+    if (walled(feet, before)) before.copy(trail[trail.length - 1]);
     let to = hole,
       fast = 7;
     if (does === 'comes') {
       fast = 10.5;
       while (next < trail.length - 1 && end.distanceTo(trail[next]) < 0.7) next++;
-      to = end.distanceTo(feet) < 3.4 || next >= trail.length - 1 ? before : trail[next];
+      to = next >= trail.length - 1 || (end.distanceTo(feet) < 3.4 && !walled(end, before)) ? before : trail[next];
       if (end.distanceTo(before) < 0.6 || since > 7) (does = 'looks'), (since = 0);
     } else if (does === 'looks') {
       to = before;
       fast = Math.min(3, end.distanceTo(before) * 2);
-      if (since > 1.7) does = 'leaves';
+      if (since > 1.7) (does = 'leaves'), (home = !walled(end, hole)), (next = trail.length - 1);
     } else if (does === 'leaves' && end.distanceTo(hole) < 0.35) {
       does = 'drops';
       game.sound.play('clink', hole, { pitch: 1.5, gain: 0.4 });
+    }
+    if (does === 'leaves' && !home) {
+      // You may have gone round a corner meanwhile: back along the way you came, then, until it sees its hole.
+      while (next > 0 && end.distanceTo(trail[next]) < 0.7) next--;
+      to = trail[next];
+      home = !next || !walled(end, hole);
     }
     looks = T.MathUtils.damp(looks, does === 'looks' ? 1 : 0, 6, dt);
     if (does === 'drops') vel.set(0, -7, 0);
