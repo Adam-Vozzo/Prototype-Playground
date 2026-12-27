@@ -34,7 +34,7 @@ const drifts: RegionPlan = {
       palette: 'driftsLantern',
       idea: 'A hut, a stove, and Teasel Wray, who combs the Fleeces and knows every one by its complaint. She will tell you how to stand on the lee side of an animal.',
       stands: { wray: 'Her own hearth.' },
-      items: [{ id: 'tacking', kind: 'stitch', what: 'tacking', how: 'The pin out of Wray\'s own hat. A loan.' }, { id: 'dr-page-wray', kind: 'page', what: 'wray' }],
+      items: [{ id: 'tacking', kind: 'stitch', what: 'tacking', how: 'The pin out of Wray\'s own hat. A loan.' }, { id: 'dr-page-wray', kind: 'page', what: 'wray', needs: 'tacking' }],
       life: { fleece: 2 },
     },
     thicket: {
