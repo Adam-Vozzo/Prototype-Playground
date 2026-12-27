@@ -1,5 +1,5 @@
 /** The first pair of sounding boards open like wings into the Nave. */
-import { boards, deco, k, marble, timber, type Coat, type Kit, type Mason, type P } from './office';
+import { NOTE, boards, deco, k, marble, timber, type Coat, type Kit, type Mason, type P } from './office';
 
 const brass = deco({ tex: 'washedoak', tint: 0xffd482, glow: 0.56 });
 const lining = deco({ ...timber, tint: 0x735346, glow: 0.23 });
@@ -107,43 +107,108 @@ function wing(m: Mason, s: number) {
   m.lamp(4.5 * s, 3.4, 3, 0xffe3b7, 8, 1.4);
 }
 
-/** An open stall has its pearl set into the outer cheek. Its roof is
- * a single pleated hood, with a golden face towards each room. */
-export function openStall(m: Mason, out: number) {
+/** The opening pair turn their backs outwards. The other six have
+ * shallower cases to fit between the ropes, under the same pleated hood. */
+export function choirStall(m: Mason, note: number, sung: boolean, out: number) {
+  const wood = { ...timber, tint: 0x724b41 };
+  if (out) {
+    m.box(out * 0.9, 0, -0.45, 0.18, 2.52, 1.69, wood, 'tb');
+    m.at(out * 0.81, 0, -0.45, -out * Math.PI / 2, () => soundingShell(m));
+    m.box(-out * 0.84, 0, -0.46, 0.2, 0.23, 1.68, lining, 'b');
+    for (const z of [-1.12, 0.2]) post(m, -out * 0.84, z);
+    m.box(-out * 0.84, 1.04, -0.46, 0.134, 0.12, 1.32, lining);
+  } else {
+    m.box(0, 0, -0.85, 1.68, 2.52, 0.1, wood, 'tbew');
+    m.at(0, 0, -0.8, 0, () => soundingShell(m));
+    for (const s of [-1, 1]) {
+      m.box(s * 0.9, 0, -0.45, 0.12, 2.52, 0.9, wood, 'tb');
+      post(m, s * 0.9, 0.045);
+    }
+  }
   m.box(0, 0, -0.45, 1.68, 0.5, 0.87, k.wood, 'b', { ...k.felt, tint: k.hue.plum });
-  m.bar([-0.83, 1.1, -0.14], [0.83, 1.1, -0.14], 0.045, brass, 6);
-  m.box(out * 0.9, 0, -0.45, 0.18, 2.52, 1.69, { ...timber, tint: 0x724b41 }, 'tb');
-  const disc = (angle: number, x: number, radius: number): P =>
-    [out * x, 1.55 + radius * Math.cos(angle), -0.45 + radius * Math.sin(angle)];
-  const pearl = deco({ tint: 0xffedc9, glow: 0.83, double: true });
-  for (let i = 0; i < 16; i++) {
-    const a = i * Math.PI / 8, b = (i + 1) * Math.PI / 8;
-    m.tri(disc(0, 0.7, 0), disc(a, 0.78, 0.65), disc(b, 0.78, 0.65), pearl);
-    m.quad(disc(a, 0.78, 0.65), disc(a, 0.74, 0.73), disc(b, 0.74, 0.73), disc(b, 0.78, 0.65), { ...pearl, tint: 0xc49358, glow: 0.48 });
-    m.quad(disc(a, 0.74, 0.73), disc(a, 0.82, 0.78), disc(b, 0.82, 0.78), disc(b, 0.74, 0.73), { ...pearl, tint: 0x885532, glow: 0.36 });
+  m.bar([-0.87, 1.1, -0.14], [0.87, 1.1, -0.14], 0.045, brass, 6);
+  cushion(m, NOTE[note]);
+  hood(m, note, sung, !!out);
+}
+
+function post(m: Mason, x: number, z: number) {
+  m.box(x, 0, z, 0.16, 2.52, 0.16, oak, 'tb');
+  m.box(x, 2.23, z, 0.23, 0.26, 0.23, brass);
+}
+
+/** Mother of pearl. The flutes spread up from the hinge. The pale
+ * rolled lip casts back more light than the hollow inside it. */
+function soundingShell(m: Mason) {
+  // Radius from the hinge, relief, colour in a valley and on a rib.
+  const rings = [
+    [0, 0.095, 0x402940, 0x402940],
+    [0.39, 0.035, 0x604865, 0xb57e85],
+    [0.81, 0.109, 0x55738b, 0x91b0af],
+    [0.94, 0.185, 0x887f8d, 0xcaac91],
+    [1, 0.125, 0x56455b, 0x977062],
+    [1.03, -0.012, 0x362536, 0x422c37],
+  ];
+  const rib = (i: number, j: number): P => {
+    const a = i * Math.PI / 10, [r, depth] = rings[j], valley = i % 2;
+    const size = r * (1 - 0.078 * valley);
+    const crest = valley || j === rings.length - 1 ? 0 : 0.046 * r;
+    return [-0.755 * Math.sin(a) * size, 1.02 + (0.58 + 0.75 * Math.cos(a)) * size, depth + crest];
+  };
+  const nacre = deco({ glow: 0.21 });
+  for (let i = 0; i < 20; i++) for (let j = 1; j < rings.length; j++) {
+    const a = 3 - i % 2, b = 2 + i % 2;
+    m.quad(rib(i, j - 1), rib(i, j), rib(i + 1, j), rib(i + 1, j - 1), nacre,
+      undefined, { tint: [rings[j - 1][a], rings[j][a], rings[j][b], rings[j - 1][b]] });
   }
-  m.box(-out * 0.84, 0, -0.46, 0.2, 0.23, 1.68, lining, 'b');
-  for (const z of [-1.12, 0.2]) {
-    m.box(-out * 0.84, 0, z, 0.16, 2.52, 0.16, oak, 'tb');
-    m.box(-out * 0.84, 2.23, z, 0.23, 0.26, 0.23, brass);
+}
+
+/** The colour of the note is a pad over the seat, turned down over
+ * its front rail. Its bottom hem hangs lower between the two ends. */
+function cushion(m: Mason, dye: number) {
+  const path = [[0.504, -0.77], [0.566, -0.42], [0.54, -0.032], [0.456, 0.06], [0.194, 0.073], [0.152, 0.075], [0.106, 0.079]];
+  const point = (s: number, j: number): P => {
+    const [y, z] = path[j], bow = 1 - s * s;
+    return [0.76 * s, y - (j > 3 ? 0.048 : 0.019) * bow, z + 0.024 * bow];
+  };
+  const cloth = deco({ ...k.felt, tint: dye, glow: 0.36, double: true });
+  for (let i = -2; i < 2; i++) for (let j = 1; j < path.length; j++) {
+    const a = i / 2, b = (i + 1) / 2;
+    m.quad(point(a, j), point(b, j), point(b, j - 1), point(a, j - 1),
+      j === 5 ? brass : cloth);
   }
-  m.box(-out * 0.84, 1.04, -0.46, 0.134, 0.12, 1.32, lining);
-  m.box(0, 2.48, -0.45, 2.14, 0.21, 1.85, lining);
-  m.box(0, 2.69, -0.45, 2.24, 0.085, 1.94, brass);
+  for (const s of [-1, 1]) {
+    const x = s * 0.76;
+    m.quad(point(s, 0), point(s, 1), point(s, 2), [x, 0.49, -0.04], cloth);
+    m.quad(point(s, 2), point(s, 3), point(s, 6), [x, 0.106, -0.04], cloth);
+  }
+}
+
+/** The roofs take the colour of the note until the silence lifts.
+ * Keep the main crossing gold and let the other roofs echo it. */
+function hood(m: Mason, note: number, sung: boolean, open: boolean) {
+  const wide = open ? 1.12 : 1.075, depth = open ? 0.97 : 0.535;
+  m.box(0, 2.48, -0.45, 2 * wide - 0.1, 0.21, 2 * depth - 0.09, lining);
+  m.box(0, 2.69, -0.45, 2 * wide, 0.085, 2 * depth, brass);
+  const colours = [
+    [0xffd655, 0xffac19], [0xdc9883, 0xa95a5a], [0x80a5c9, 0x47608f],
+    [0x95b9a4, 0x487b79], [0xe6bb7a, 0xa9764c],
+  ][sung ? 0 : note];
   const hem = (i: number, s: number, t: number): P => {
     const a = (i - 5) * 0.231;
-    return [(1.05 + 1.04 * t) * Math.sin(a), 2.774 + t * (0.21 + (1.3 + 0.13 * (i % 2)) * Math.cos(a)),
-      -0.45 + s * (0.85 + t * (0.08 + (i % 2) * 0.21))];
+    const reach = open ? 1.04 : 0.52, rise = open ? 1.3 : 1.02;
+    const flare = open ? 0.08 + (i % 2) * 0.21 : s > 0 ? 0.19 + (i % 2) * 0.18 : 0;
+    return [(1.05 + reach * t) * Math.sin(a), 2.774 + t * (0.21 + (rise + 0.13 * (i % 2)) * Math.cos(a)),
+      -0.45 + s * ((open ? 0.85 : 0.51) + t * flare)];
   };
   for (let i = 0; i < 10; i++) {
     for (const s of [-1, 1]) {
       const a = s > 0 ? i : i + 1, b = a + s;
-      m.quad(hem(a, s, 0), hem(b, s, 0), hem(b, s, 1), hem(a, s, 1),
-        deco({ tex: 'greyfelt', tint: i % 2 ? 0xffd655 : 0xffac19, glow: 1.12 }),
+      const face = deco({ tex: 'greyfelt', tint: colours[1 - i % 2], glow: open ? 1.12 : sung ? 0.93 : 0.68 });
+      m.quad(hem(a, s, 0), hem(b, s, 0), hem(b, s, 1), hem(a, s, 1), face,
         [[0.14, 0.22], [0.22, 0.22], [0.32, 0.72], [0.09, 0.72]]);
-      m.bar(hem(a, s, 1), hem(b, s, 1), 0.047, brass, 5);
+      if (open) m.bar(hem(a, s, 1), hem(b, s, 1), 0.047, brass, 5);
     }
-    m.quad(hem(i, 1, 1), hem(i + 1, 1, 1), hem(i + 1, -1, 1), hem(i, -1, 1), oak);
+    m.quad(hem(i, 1, 1), hem(i + 1, 1, 1), hem(i + 1, -1, 1), hem(i, -1, 1), open ? oak : brass);
   }
   for (const i of [0, 10])
     m.quad(hem(i, -1, 0), hem(i, 1, 0), hem(i, 1, 1), hem(i, -1, 1), { ...blue, tint: 0x9d6a37, double: true });
