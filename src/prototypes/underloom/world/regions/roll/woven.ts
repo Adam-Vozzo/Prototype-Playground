@@ -529,8 +529,10 @@ export function byDoors(r: Room, skip: string[] = []): Folk[] {
     if (q.face === 'up' || q.face === 'down' || skip.includes(q.id)) continue;
     const [s, c] = [Math.sin(q.yaw), Math.cos(q.yaw)];
     for (const e of [-1, 1]) {
-      const x = q.at[0] + s * 1.6 + c * e * (q.wide / 2 + 1.15),
-        z = q.at[2] + c * 1.6 - s * e * (q.wide / 2 + 1.15),
+      // At the Press stand close to the slot, inside the last railing.
+      const offset = q.wide / 2 + (q.id === 'ro-5' ? 0.6 : 1.15),
+        x = q.at[0] + s * 1.6 + c * e * offset,
+        z = q.at[2] + c * 1.6 - s * e * offset,
         w = onWall(r, x, q.at[1], z, q.yaw + Math.PI, 2.4);
       // Only where there is wall, and a floor to stand on.
       if (!w || r.game.solids.reach(v.copy(w.at).addScaledVector(dir.set(s, 0, c), 0.5).setY(w.at.y + 0.5), new T.Vector3(0, -1, 0), 1.2) < 0) continue;

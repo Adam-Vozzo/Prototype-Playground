@@ -12,6 +12,7 @@ import { HOLE } from './core';
 import { SOUP, TRACKS } from './heart';
 import { ROWS } from './names';
 import { DRY, HOUSES, onBelt, onHouse } from './presser';
+import { street } from './street';
 import { byDoors, fronts, kinds, late, onWall, paste, woven, type Folk } from './woven';
 
 const lay = (r: Room) => {
@@ -40,6 +41,9 @@ const along = (r: Room, x: number, y: number, z: number, yaw: number, n: number,
   }
   return out;
 };
+const printed = (r: Room, press: boolean) => street(press).map(({ face, n, of }) => ({
+  n, of, up: [0, 1, 0], at: face.map(([x, y, z]) => r.p(x, y + 0.022, z)),
+}));
 /** The town in the cloth of the press: on the lengths, through on the under side of them, and on the one that is done. */
 function pressed(r: Room) {
   const all: Parameters<typeof paste>[1] = [];
@@ -59,7 +63,7 @@ function pressed(r: Room) {
     const [z0, z1, x0, x1] = [DRY.z[i - 1], DRY.z[i], DRY.x + DRY.out[i - 1], DRY.x + DRY.out[i]];
     for (const s of [1, -1]) all.push({ n: [0, 3, 1, 5, 2][i - 1], up: [s, 0, 0], at: [[x1, DRY.y, z1], [x0, DRY.y, z0], [x0, DRY.y + 4, z0], [x1, DRY.y + 4, z1]].map(([x, y, z]) => r.p(x + s * 0.02, y, z)) });
   }
-  paste(r, all);
+  paste(r, [...all, ...printed(r, true)]);
 }
 /**
  * The rows round the lists. Empty, until one has read the last of them; then they fill, seat by seat, wherever one isn't looking, and everybody in them stands and looks
@@ -162,7 +166,8 @@ const rooms: Lives = {
     woven(r, [
       ...along(r, -12, 0, 2, W, 3, 6, { act: 'walk', go: [-4, 4] }),
       ...along(r, 11, 0, -4, E, 3, 2.4, { act: 'crowd', go: [-3, 3], off: 1.5 }),
-      ...along(r, 10, 18, 2, E, 2, 3, { act: 'stand' }),
+      // Give the attendant inside the railing room for a shoulder.
+      ...along(r, 10, 18, -1, E, 1, 3, { act: 'stand', kind: 3, size: 1.046 }),
       ...byDoors(r),
     ]);
     late(r);
@@ -192,6 +197,7 @@ const rooms: Lives = {
     r.read('ro-square', r.p(-7.4, 1.6, 4.6), { title: 'Selvage, Before', sort: 'THE SQUARE, IN THREAD', text: 'The same square. The pump is on the other side, and somebody has thought better of that since.' }, 2.4);
     await person(r, 'threes', r.mark('stall'));
     await r.breath();
+    paste(r, printed(r, false));
     // The town, up the steps of the picture: a row of fronts to every street, and the far side of the square.
     fronts(r, [
       ...[-8, -2.6, 2.8, 12].map((z, i) => ({ ...onWall(r, 10, 0, z, E)!, wide: 4.6, n: [0, 3, 1, 2][i] })),
@@ -214,7 +220,8 @@ const rooms: Lives = {
       ...along(r, -12, 0, 14, S, 5, 3.2, { act: 'crowd', go: [-6, 8], off: 1 }),
       ...along(r, -20, 0, -20, N, 6, 3.4, { act: 'walk', go: [-6, 6] }),
       ...along(r, 10, 0, -20, N, 5, 3.4, { act: 'walk', go: [-6, 6] }),
-      ...along(r, -33, 0, -10, W, 3, 2.6, { act: 'crowd', go: [-4, 4], off: 1 }),
+      // Keep the same walk along the west wall as the slot widens by 1.2 m on either side.
+      ...along(r, -33, 0, -10, W, 3, 2.6, { act: 'crowd', go: [-4, 4], off: 1 }).map((o) => ({ ...o, at: o.at.clone().setZ(o.at.z - 1.2) })),
       ...along(r, 33, 20.4, 0, E, 4, 3, { act: 'walk', go: [-3, 3] }),
       ...along(r, 4, 24, -21, N, 2, 7, {}),
       ...byDoors(r),

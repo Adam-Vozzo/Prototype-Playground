@@ -1,5 +1,7 @@
 /** Through under the beam from the dance: the town as it was one cloth ago, by night, and in the sky the seam between that cloth and the next. */
 import type { Shape } from '../../types';
+import { rim } from '../../hollow';
+import { street as printedStreet } from './street';
 import { beam, c, chance, deco, flight, k, lining, oak, put, slab, spline, tau, tube, type Coat, type P } from './wound';
 
 const PI = Math.PI,
@@ -20,6 +22,8 @@ export const town: Record<string, Shape> = {
       worn = deco({ tex: 'plain', tint: 0xc4a878, glow: 0.03 });
     r.walls(indigo(0x5460a0), { reveal: k.edge });
     r.floor(setts);
+    rim(m, r, 'ro-5', indigo(0x5460a0));
+    printedStreet(false, m);
     r.ceiling(indigo(0x303c74));
     beam(m, r);
     const sky = lining(m, r, 's', 42.5, indigo(0x4c5a9c), { holes: [{ x0: -24, x1: -13, y0: 2, y1: 12 }] });
