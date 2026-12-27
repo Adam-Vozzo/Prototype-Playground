@@ -50,6 +50,8 @@ export function heapAt(x: number, z: number) {
   const [dn, dy] = beside(down, x, z);
   y += (dy - y) * (1 - ease(1.2, 2.8, dn));
   y = ty + (y - ty) * ease(1.25, 2.35, tn);
+  // South of the door it slid down against the cloth and stopped there: no ditch between the two.
+  y = Math.max(-0.12, y) + 1.15 * ease(8.7, 10.6, Math.hypot(x, z)) * ease(2.2, 4.4, z) * ease(-5, -1, x) * (1 + bump);
   return Math.max(-0.12, y);
 }
 

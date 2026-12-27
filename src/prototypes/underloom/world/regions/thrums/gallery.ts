@@ -139,7 +139,10 @@ function sheets(m: Mason) {
   curtain(m, [[12.3, 0, -10], [12.3, 0, -15.4]].reverse() as P[], 0.02, 17.2, { deep: 0.4, tint: (y) => blend(tone(y), 0x5c2848, 0.3) });
   curtain(m, [[12.3, 0, -8.9], [12.3, 0, -15.4]].reverse() as P[], 18.05, 43, { plain: true, deep: 0.4, tint: (y) => blend(tone(y), 0x5c2848, 0.3) });
   // What one climbs is the rail itself, not its cover. It lies across the floor from wall to wall, as high as two of us, and the beam along the north, three times that.
-  for (const [x0, x1, z0, z1, y, top] of [[1.8, 10.2, -9.6, 15.4, 2.05, 0xf0b090], [-23.4, -0.4, -15.4, -10.8, 6.05, 0xc86c68]] as const) m.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], { ...cloth, tint: top, cell: 6, glow: 0.24, uv: 3 });
+  for (const [x0, x1, z0, z1, y, top] of [[1.52, 10.48, -9.6, 15.4, 2.05, 0xf0b090], [-23.4, -0.4, -15.4, -10.8, 6.05, 0xc86c68]] as const) m.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], { ...cloth, tint: top, cell: 6, glow: 0.24, uv: 3 });
+  // Both have their edges planed off under the cloth. It is stretched over that, so it carries out to its hem.
+  m.clip(6, 0.6, 2.9, 8.9, 1.42, 25, 'cloth');
+  m.clip(-11.9, 4.6, -13.1, 23, 1.42, 4.6, 'cloth');
   curtain(m, [[1.95, 0, 15.4], [1.95, 0, -9.6]], 0.02, 2.05, { thin: true, deep: 0.3, each: 1.3, tint: () => 0xc05060 });
   curtain(m, [[10.05, 0, -9.6], [10.05, 0, 15.4]], 0.02, 2.05, { thin: true, deep: 0.3, each: 1.3, tint: () => 0xc05060 });
   curtain(m, [[-0.4, 0, -10.95], [-23.4, 0, -10.95]], 0.02, 6.05, { deep: 0.42, tint: (y) => blend(tone(y), 0x5c2848, 0.25) });
@@ -358,18 +361,8 @@ export function gallery(m: Mason, r: ShapeKit) {
   const runner: P[] = c.spline([[-23, 0, 0.3], [-19, 0, 0.6], [-14.5, 0, 3.4], [-8, 0, 3.4], [-1, 0, 1.4], [1.5, 0, 1]], 64);
   const boards = stalls(m, runner, E, S);
   audience(m, runner, boards);
-  let along = 0;
-  for (let i = 1; i < runner.length; i++) {
-    const [p, q] = [runner[i - 1], runner[i]],
-      l = Math.hypot(q[0] - p[0], q[2] - p[2]),
-      side = (o: P, prev: P, next: P, s: number): P => {
-        const d = Math.hypot(next[0] - prev[0], next[2] - prev[2]);
-        return [o[0] - ((next[2] - prev[2]) / d) * s, 0.03, o[2] + ((next[0] - prev[0]) / d) * s];
-      },
-      [p0, p1] = [runner[Math.max(0, i - 2)], runner[Math.min(runner.length - 1, i + 1)]];
-    for (const [s0, s1, t] of [[-1.9, -1.4, GOLD], [-1.4, 1.4, 0xf8d8c0], [1.4, 1.9, GOLD]] as const) m.quad(side(p, p0, q, s1), side(q, p, p1, s1), side(q, p, p1, s0), side(p, p0, q, s0), { ...cloth, tint: t, glow: 0.22 }, [[along / 4, 0], [(along + l) / 4, 0], [(along + l) / 4, 1], [along / 4, 1]]);
-    along += l;
-  }
+  const band = (tint: number): Coat => ({ ...cloth, tint, glow: 0.22 });
+  c.strip(m, c.beside(runner.map(([x, , z]): P => [x, 0.03, z]), 3.8, 0), [[0, 0.13, band(GOLD)], [0.13, 0.87, band(0xf8d8c0)], [0.87, 1, band(GOLD)]], { size: 4 });
   // What was thrown when the curtain came down: petals, no bigger than a hand, where nobody walks.
   const petals = c.chance(m, 6, 1, 6);
   for (let i = 0; i < 90; i++) {

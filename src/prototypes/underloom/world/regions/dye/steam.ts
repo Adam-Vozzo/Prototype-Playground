@@ -23,9 +23,12 @@ export interface SteamOptions {
   /** Size of a patch. */
   w?: number;
   h?: number;
-  glow?: number;
+  /** 0 lit like anything else .. 1 light itself; with `smooth` it may change from place to place, as the colour does. */
+  glow?: number | Tone;
   /** Not bare air but this, with the steam's colour on it. */
   on?: Coat;
+  /** One patch runs into the next, instead of each having a colour of its own. */
+  smooth?: boolean;
 }
 /** The doorways in a wall, in its own measure. Whatever is painted there has to leave them open, or a door opens on paint. */
 const ways = (r: Kit, side: Side) =>
@@ -55,14 +58,20 @@ export function steam(m: Mason, r: Kit, side: Side, tone: Tone, o: SteamOptions)
         const u = (xs[i - 1] + xs[i]) / 2,
           y = (ys[j - 1] + ys[j]) / 2;
         if (holes.some((q) => u > q[0] && u < q[1] && y > q[2] && y < q[3])) continue;
-        const [x, z] = side === 'n' ? [u, -deep] : side === 's' ? [-u, deep] : side === 'e' ? [deep, u] : [-deep, -u];
-        m.quad([xs[i - 1], ys[j - 1], 0.02], [xs[i], ys[j - 1], 0.02], [xs[i], ys[j], 0.02], [xs[i - 1], ys[j], 0.02], { ...flat(0), ...o.on, tint: tone(x, y, z), glow: o.glow ?? 1 });
+        const of = (f: Tone) => (u: number, y: number) => {
+            const [x, z] = side === 'n' ? [u, -deep] : side === 's' ? [-u, deep] : side === 'e' ? [deep, u] : [-deep, -u];
+            return f(x, y, z);
+          },
+          hue = of(tone),
+          lit = o.glow ?? 1,
+          corners = (f: (u: number, y: number) => number) => [f(xs[i - 1], ys[j - 1]), f(xs[i], ys[j - 1]), f(xs[i], ys[j]), f(xs[i - 1], ys[j])];
+        m.quad([xs[i - 1], ys[j - 1], 0.02], [xs[i], ys[j - 1], 0.02], [xs[i], ys[j], 0.02], [xs[i - 1], ys[j], 0.02], { ...flat(0), ...o.on, tint: hue(u, y), glow: typeof lit === 'number' ? lit : of(lit)(u, y) }, undefined, o.smooth ? { tint: corners(hue), ...(typeof lit === 'number' ? {} : { glow: corners(of(lit)) }) } : undefined);
       }
   });
 }
 type Q = [x: number, y: number];
-/** Shapes on that wall, in its own measure; what is painted later lies in front. */
-export function shapes(m: Mason, r: Kit, side: Side, glow = 1, from = 0.03) {
+/** Shapes on that wall, in its own measure; what is painted later lies in front. `smooth`: a tint that changes does so without steps. */
+export function shapes(m: Mason, r: Kit, side: Side, glow = 1, from = 0.03, smooth = false) {
   let z = from;
   const holes = ways(r, side);
   /** The same piece without the doorways in it. Every piece has upright sides: left from `a` to `d`, right from `b` to `c`. */
@@ -91,7 +100,7 @@ export function shapes(m: Mason, r: Kit, side: Side, glow = 1, from = 0.03) {
     along(m, r, side, (half) => {
       z += 0.005;
       const p = ([x, y]: Q): P => [Math.max(-half, Math.min(half, x)), Math.max(0.02, Math.min(r.h - 0.62, y)), z];
-      build((a, b, c, d) => open(a, b, c, d, (a, b, c, d) => m.quad(p(a), p(b), p(c), p(d), { ...flat(typeof tint === 'number' ? tint : tint((a[0] + c[0]) / 2, (a[1] + c[1]) / 2), glow), double: true })));
+      build((a, b, c, d) => open(a, b, c, d, (a, b, c, d) => m.quad(p(a), p(b), p(c), p(d), { ...flat(typeof tint === 'number' ? tint : tint((a[0] + c[0]) / 2, (a[1] + c[1]) / 2), glow), double: true }, undefined, smooth && typeof tint !== 'number' ? { tint: [a, b, c, d].map((q) => tint(...q)) } : undefined)));
     });
   return {
     /** At each x from where to where it reaches; `rows` high if its tint changes on the way up. */

@@ -2,7 +2,8 @@
 import { regions } from './plan';
 import proof from './plan/proof';
 import { Atlas } from './atlas';
-import { shapeRoom, type Shaped } from './bake';
+import { palettes } from '../areas/palettes';
+import { DREAMT, shapeRoom, type Shaped } from './bake';
 import { paletteOf } from './palettes';
 import type { Shape, Shapes } from './types';
 
@@ -24,7 +25,7 @@ export async function* makeShape(id: string, flags: string[] = [], blind = false
   const placed = atlas.rooms.get(id)!,
     now = new Set(flags),
     asked: Record<string, boolean> = {},
-    s = yield* shapeRoom(atlas, id, shape, paletteOf(placed, (f) => (asked[f] = now.has(f))), now, blind);
+    s = yield* shapeRoom(atlas, id, shape, now.has(DREAMT) ? palettes.dream : paletteOf(placed, (f) => (asked[f] = now.has(f))), now, blind);
   Object.assign(s.asked, asked);
   if (lost) s.broken = lost;
   return s;

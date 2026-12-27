@@ -2,7 +2,7 @@
 import type { Mason } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { drape, ring, spline, tilted } from '../../kits/line';
-import { around, beam, board, c, climb, deck, deco, iron, k, LAMP, lip, mix, oak, pages, panel, paper, parquet, rail, shell, spill, tau, tube, WHITE, type Coat, type Kit, type P } from './hall';
+import { around, beam, board, c, climb, deck, deco, iron, k, LAMP, lip, mix, newel, oak, pages, panel, paper, parquet, rail, shell, spill, tau, tube, WHITE, type Coat, type Kit, type P } from './hall';
 import { scraps } from './cliffs';
 import { laced } from '../../../player/holds';
 import { cards } from './pattern';
@@ -123,6 +123,10 @@ const press: Shapes['press'] = (m, r) => {
     for (const { rods } of loads(i)) for (const x of rods) {
       const y = vault(x);
       m.lathe(s.x + x, y - 0.3, z, [[0, 0.62], [0.3, 0.7], [1.9, 0.7], [2.1, 0.56]], 8, deco({ ...casting, tint: 0xc09a7c }));
+      // And on top a dark flange with a gland in it, bolted down through the arch.
+      const ends = [-0.8, 0, 0.8].map((q) => vault(Math.max(-11.6, Math.min(11.6, x + q)), 1)), low = Math.min(...ends) - 0.05, top = Math.max(...ends) + 0.1, dark = deco({ ...iron, tint: 0x6c574e, glow: 0.2, cell: 99 });
+      m.lathe(s.x + x, low, z, [[0, 0.88], [top - low, 0.88], [top - low, 0.62], [top - low + 0.42, 0.56], [top - low + 0.42, 0.4]], 12, dark, false);
+      for (let q = 0; q < 6; q++) m.bar([s.x + x + 0.75 * Math.sin(q * tau / 6), top, z + 0.75 * Math.cos(q * tau / 6)], [s.x + x + 0.75 * Math.sin(q * tau / 6), top + 0.09, z + 0.75 * Math.cos(q * tau / 6)], 0.075, { ...dark, tint: 0xb08a6c, glow: 0.3 }, 5);
     }
     r.mark('stamp', s.x, 0.05, z);
   }
@@ -147,11 +151,14 @@ const press: Shapes['press'] = (m, r) => {
       tilted(m, x, y - 0.16, z, PI, 0, gone ? 0.02 : (-0.24 * s) / long, () => hammer(m, s, long, gone));
     }
   }
-  deck(m, x0, -20.4, -10.8, z1, 14, { wall: 'w' });
-  rail(m, [-10.9, 14, -20.4], [-10.9, 14, 19.7]);
-  deck(m, x0, z0, 9, -20.4, 14, { wall: 'n', rail: '' });
-  rail(m, [-10.8, 14, -20.5], [9, 14, -20.5]);
-  rail(m, [8.9, 14, z0], [8.9, 14, -20.4]);
+  // One walk round a corner: the boards go on, and the rails share a post.
+  deck(m, x0, -20.4, -10.8, z1, 14, { wall: 'w', open: 'n' });
+  rail(m, [-10.9, 14, -20.5], [-10.9, 14, 19.7]);
+  deck(m, x0, z0, 9, -20.4, 14, { wall: 'n', open: 'sw', rail: '' });
+  m.box(-0.96, 14, -20.46, 19.68, 0.014, 0.12, lip, 'b');
+  rail(m, [-10.9, 14, -20.5], [8.9, 14, -20.5]);
+  rail(m, [8.9, 14, z0], [8.9, 14, -20.5]);
+  for (const x of [-10.9, 8.9]) newel(m, x, 14, -20.5);
   r.mark('item:ca-notion-metro', s.x - 5.4, 0.05, 15.6);
   // Out of the way of the lot, for whoever is waiting: a step against the wall by the door.
   k.stack(m, -11, 0, -22.6, 4, 1.6, 3, {});

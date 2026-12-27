@@ -511,10 +511,10 @@ export class Nav {
     this.jobs = this.jobs.filter((j) => j.path !== path);
   }
   /** Do this frame's share of searching and exploring. */
-  tick() {
+  tick(until = Infinity) {
     let units = UNITS;
     while (units > 0 && this.jobs.length) units = this.search(this.jobs[0], units);
-    for (; units > UNITS * 0.4 && this.warm < this.nodes.length; this.warm++)
+    for (; units > UNITS * 0.4 && this.warm < this.nodes.length && performance.now() < until; this.warm++)
       if (!this.nodes[this.warm].links) {
         this.expand(this.warm);
         units -= 20;

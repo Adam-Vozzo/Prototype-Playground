@@ -51,25 +51,34 @@ One colour to a room, and it gives the light; steam, stone and timber are pewter
 - The Mixing Floor's stirrers stand on their blades once the vat is empty, on dry stones east of the puddles (a puddle hides the foot, and then it's a board in the air), and lean on the vat's wall.
 
 **The curtain at dy-12, and the lake.** Told: a red trickle runs from the old plug to the wax; chalked beside it, *no sparks*, and that they fall two paces up. Done: a jar of madder broken between the two makes them one, and one stands somewhere else; or, with a flame of one's own, one holds it to the curtain from the dry side of the doorway. That costs nothing, eight fresh pages out of eight, down after 9 s. Being red, or alight, and staying in it costs two hearts in four seconds. A burnt trickle comes up again after 11 s. A curtain comes down once to a page, so `part=wax` and `part=flame` are a run each and not in `part=all`. Of the lake, the check was right and the lake wasn't: its pieces lay in squares and the stumps cut them into ponds. They lie like bricks now, and a fire goes across (7 alight at most).
+- The upper way of the Drying Loft (27 December) goes from the mill down to a corner at (0.6, 18, 5.4), which points along the green cloth, and folds back round one mast. It is six metres under the door because from any higher its own boards hide the cloth from the resting camera; the sail that hung in that line is by the west wall now, and the next is tied back. Mast, wall posts and the legs of the cloth's landing all stand on the floor: `held`, `arm` and `steps` in `top.ts`, `spar` and `deck` in `cellar.ts`. `beam` lays boards across a timber, `spar` along it.
+- The Drying Loft has one wall that is a wall: the mill's, boards on posts, which goes along behind Snell's bench as well (`away` in `top.ts`: how much steam lies on them). What stood behind the green cloth as grey blocks was the Sample Book next door, seen through its own back, so the broken wall is whole where that stands against it, and the Sample Book has a roof and a side to be looked at. There is no far country past the breach any more (`blind` in `dyeLoft`), only steam. The mast ends as a post of the rail; above that it held nothing.
+- Whatever sticks out of a wall that is steam wants something under it: `pilaster` and `seats` in `bones.ts` put a strip of brick under every bracket of a `shelf`, from its foot to whatever stands below. `bay` takes a `wing`, to go on over the head of a stair.
+- A dye on a floor is `soak` in `dress.ts`: the floor's own sheet once more with the colour in it, so boards and joints go on through it. It has to be given the very coat the floor has, and two of them must not overlap, or the rim of one cuts the other. A wet pool on top of it is `spill`.
+- The gallery of the Mixing Floor (27 December) ends in a nose at (6.4, 21, -3.2). It is there, and not nearer the shutter or higher, for one picture: looking west, the piers of the works make three arches with one colour in each. Two metres to either side a pier stands on a colour; three metres higher the gallery's own stones hide the vat from the resting camera.
+- What bears that gallery: one long arch from the wall of the snow to one leg by the drain (11.2, -2.2), and where it is highest a second arch across, from the works' own pier (14, -10) to the wall of the weld. There were two legs; the second stood in the way of the blue door.
+- The way back up from the blue door is told by woad: a trodden blue line on the floor (`CARRIED` in `mixing.ts`), a line of cloths beside it, green to blue as woad does in the air (`mixingDress`), and blue on the first eight steps. The stair itself is behind a pier from the door, so all three have to stay together. The floor's line is laid in `stained`, with the three stains of the drained room, or they would lie in one plane and flicker.
+- `soaked`, `runs` and `tide` in `mixing.ts` put dye on a wall that stands: the wall's own stones go on through it, as long as it is laid in the wall's own frame and with the wall's coat.
+- `steam` and `shapes` take `smooth`: one patch runs into the next. The Mixing Floor and the Drying Loft use it; the other rooms still have a colour a patch.
 - Murrey's danger marks are limewash on wet stone (`bosses/murrey.ts`), and the drained Mixing Floor is stained where each colour ran. His vat runs empty with the room (`drain` in the same file, 5.5 to 10.5 s).
 
 | | triangles before / after `#dyer` | draws |
 |---|---|---|
-| Vent Foot | 10,100 | 14 |
-| Mixing Floor | 28,700 | 16 |
+| Vent Foot | 10,200 | 14 |
+| Mixing Floor | 33,600 | 16 |
 | Red Room | 15,000 | 13 |
 | Sluice Head | 13,100 | 15 |
-| Tidemark Street | 19,800 | 15 |
-| Madder Vat | 13,300 | 13 |
+| Tidemark Street | 20,100 | 16 |
+| Madder Vat | 15,100 | 13 |
 | Weld Vat | 10,100 | 10 |
 | Woad Vat | 16,200 | 15 |
 | Wax Room | 19,400 | 9 |
-| Kermes Wall | 11,300 | 14 |
-| Drying Loft | 16,900 | 15 |
-| Boiler | 12,700 | 10 |
+| Kermes Wall | 11,500 | 14 |
+| Drying Loft | 21,300 | 15 |
+| Boiler | 13,200 | 9 |
 | Steam Lift | 6,200 | 8 |
 | 'Prentice's Room | 5,400 | 11 |
-| Sample Book | 3,500 | 10 |
+| Sample Book | 3,800 | 11 |
 
 All within a third above the old ones, which was the limit set.
 
@@ -78,7 +87,7 @@ All within a third above the old ones, which was the limit set.
 **Weak, or not done:**
 - From the floor by dy-3 the Madder Vat is mostly its bank of earth: the picture is up on the rim.
 - The Kermes Wall's three built walls are plain.
-- The Drying Loft's walls are dun, and from the bath that is most of what one sees.
+- In the Drying Loft the south wall is steam from the middle on, and there one looks at nothing.
 - The upper gallery of the Boiler is still dark, on purpose; rail, edge and shoulder can be told apart.
 - The lake's fire makes two hedges where a knuckle stands in its way. From the far side, 20 m off, it is still small.
 - In Sluice Head the wheel hides half of the red field from the quay; from the door one sees only the hems and the line far off.

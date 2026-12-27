@@ -4,9 +4,9 @@
  * the cloth that stands across the end and out at the other side. That is the way. There are lights, too: they know a different one.
  */
 import type { Shape } from '../../types';
-import { blend, curtain, drapes, laid, once, plate, skin, steps, stitching, WOOL } from './coats';
+import { blend, curtain, doorstep, drapes, laid, once, plate, rolled, skin, steps, stitching, WOOL } from './coats';
 import { across, along, CREAM, fringe, knitted, LOUD } from './knit';
-import { c, chimney, deco, draped, k, land, mix, outdoors, post, shade, smooth, spline, swell, track, tube, type Coat, type Ground, type Mason, type P, type Track } from './wood';
+import { awake, c, chimney, deco, draped, k, land, mix, outdoors, post, shade, smooth, spline, swell, track, tube, type Coat, type Ground, type Mason, type P, type Track, wings } from './wood';
 
 const LODEN = 0x3f6a58,
   MOSS = 0x7ea68c,
@@ -18,8 +18,10 @@ const LODEN = 0x3f6a58,
  * The groove under the lip, lined. Striped cotton, dark, that has slipped and bunched; its edges bound, one seam across it, the maker's label, and
  * down in the corners the lint and the things that nobody has missed.
  */
-function pocket(m: Mason, cut: Track, broad: (z: number) => number, ground: Ground) {
+function pocket(m: Mason, cut: Track, broad: (z: number) => number, ground: Ground, main: Track) {
   const pts = cut.pts.filter((p) => p[2] < -2.6 && p[2] > -17.8),
+    // Beyond the hem, where one looks down on it, nothing of it stands over the edge of the coat.
+    past = (z: number) => smooth(-12.6, -13.6, z),
     // `u` along it by points, `v` metres to the right of its middle, going down.
     on = (u: number, v: number, up = 0.07): P => {
       const i = Math.max(0, Math.min(pts.length - 1.001, u)),
@@ -34,8 +36,8 @@ function pocket(m: Mason, cut: Track, broad: (z: number) => number, ground: Grou
         at = (d: number): [number, number] => [px - ((f[2] - e[2]) / l) * d, pz + ((f[0] - e[0]) / l) * d],
         [x, z] = at(w),
         [X, Z] = at(v);
-      // Its edges are turned under.
-      return [x, ground(X, Z) + up - 0.4 * smooth(3.4, 3.9, Math.abs(v)), z];
+      // Its edges are turned under, and beside the scarf it goes in under the cloth.
+      return [x, ground(X, Z) + up - 0.4 * smooth(3.4, 3.9, Math.abs(v)) - 0.5 * past(Z) * smooth(2.9, 3.3, Math.abs(v)) - 0.7 * past(Z) * smooth(2.9, 2.1, main.at(X, Z).off), z];
     },
     last = pts.length - 1,
     vs = [-3.9, -3.5, -3.1, -2.75, -2.4, -2.1, -1.7, -0.9, 0, 0.9, 1.7, 2.1, 2.4, 2.75, 3.1, 3.5, 3.9],
@@ -55,8 +57,8 @@ function pocket(m: Mason, cut: Track, broad: (z: number) => number, ground: Grou
   tube(m, steps(-3.85, 3.85, 0.35).map((v) => on(0, v, 0.02)), () => 0.08, bias, { n: 4, caps: false });
   // The seam, and its stitches to either side.
   const S = last * 0.62;
-  tube(m, steps(-3.8, 3.8, 0.3).map((v) => on(S, v, 0.08)), () => 0.07, deco({ tex: 'chalkstripe', tint: shade(LINING, 0.8), uv: 1 }), { n: 5 });
-  for (const e of [-0.32, 0.32]) for (let v = -3.6; v < 3.6; v += 0.62) tube(m, [0, 0.18, 0.36].map((t, i) => on(S + e, v + t, i === 1 ? 0.12 : 0.07)), () => 0.035, thread, { n: 4 });
+  tube(m, steps(-3, 3, 0.3).map((v) => on(S, v, 0.08)), () => 0.07, deco({ tex: 'chalkstripe', tint: shade(LINING, 0.8), uv: 1 }), { n: 5 });
+  for (const e of [-0.32, 0.32]) for (let v = -3; v < 2.8; v += 0.62) tube(m, [0, 0.18, 0.36].map((t, i) => on(S + e, v + t, i === 1 ? 0.12 : 0.07)), () => 0.035, thread, { n: 4 });
 
   /* The label, on the west side, where one sees it going down. How to wash what nobody will wash again. */
   {
@@ -103,7 +105,7 @@ function pocket(m: Mason, cut: Track, broad: (z: number) => number, ground: Grou
 
 export const gully: Shape = (m, r) => {
   outdoors(r);
-  const main = track([[0.3, 20, 32.4], [0.3, 20, 26.6], [6.6, 18, 19], [2.4, 16, 10], [-4.6, 14.4, 2], [2.6, 11.4, -5], [8.6, 8, -11.4], [1, 4.6, -16.4], [-7.6, 1.8, -20.4], [-7, 0.2, -26.4], [0.6, 0, -26]], 3),
+  const main = track([[0.3, 20, 32.4], [0.3, 20, 26.6], [6.6, 18, 19], [2.4, 16, 10], [-4.6, 14.4, 2], [2.6, 11.4, -5], [7.8, 9.9, -7], [8.6, 8, -11.4], [1, 4.6, -16.4], [-7.6, 1.8, -20.4], [-7, 0.2, -26.4], [0.6, 0, -26]], 3),
     // The lip of a pocket turned inside out: from the second bend over to the other door, and the groove worn down under it.
     lip = track([[-4.6, 14.4, 2], [-3.5, 14.1, -1.6], [-2.9, 14, -5], [-2.9, 14, -8.8], [-4.8, 14, -11.8], [-8.8, 14, -12.2], [-12, 14, -9.6], [-16.4, 14, -7.7]], 3.6),
     cut = track([[-4.6, 14.4, 2], [-5.5, 13.5, 0.2], [-7, 11.2, -5.4], [-7.6, 8.1, -11.6], [-8.8, 4.6, -17], [-9, 2, -20.4]], 4),
@@ -120,7 +122,9 @@ export const gully: Shape = (m, r) => {
         off = main.at(x, z).off,
         // Under the hem it lies a little lower, and towards the door less and less: there the hem runs out into it.
         lies = l.y - mix(-0.07, 0.3, smooth(-14.6, -10.4, x)),
-        up = mix(on, mix(Math.max(on, lies), lies, smooth(3.4, 2, l.off)), smooth(7.5, 1.9, l.off) * smooth(1.2, 3, off));
+        // (Further down the scarf has room, and the bank keeps off its edge; but not in the groove, which needs its floor.)
+        room = 1.1 * smooth(-12.8, -14.4, z) * smooth(1.7, 2.7, q.off),
+        up = mix(on, mix(Math.max(on, lies), lies, smooth(3.4, 2, l.off)), smooth(7.5, 1.9, l.off) * smooth(1.2 + room, 3 + room, off));
       return mix(up, Math.min(up, q.y), smooth(broad(z) + 1.3, broad(z), q.off) * smooth(1.2, 2.6, off));
     }),
     lies = laid(r, ground, { step: 1.2 }),
@@ -213,6 +217,9 @@ export const gully: Shape = (m, r) => {
     tube(m, [[x, 8, -28.2], [x, 8, -31.5]], () => 0.55, { ...wool(MOSS), solid: false }, { n: 8, caps: false });
     tube(m, [[x, 0, -28.2], [x, 7.9, -28.2]], () => 0.5, { ...wool(LODEN), solid: false }, { n: 8, caps: false });
   }
+  // Yarn that has worked loose from the scarf lies along the top of it, and its ends stand up in the air that comes over.
+  tube(m, spline([[4.9, 9.72, -24.5], [5.05, 9.76, -23.8], [4.88, 9.72, -22.9], [5.1, 9.76, -22], [4.95, 9.7, -21.2], [5.3, 9.74, -20.4]], 20), () => 0.055, deco({ tex: WOOL, tint: LOUD, uv: 1, glow: 0.3 }), { n: 5 });
+  for (const [y, z] of [[9.7, -26.7], [9.72, -26.2], [9.74, -25.3], [9.72, -24.7], [9.74, -24.1], [9.74, -23.5], [9.72, -23], [9.74, -22.5], [9.74, -22], [9.72, -21.5], [9.72, -20.9]]) r.mark('end', 4.95, y, z);
   chimney(m, [2.85, 0, -29.2], [4.95, 0, -29.2], 8);
   chimney(m, [5.85, 0, -29.2], [8.45, 0, -29.2], 8);
   for (const [x, z] of [[3.6, -22.6], [8, -24]]) {
@@ -256,10 +263,14 @@ export const gully: Shape = (m, r) => {
         }), (t) => 0.085 - 0.04 * Math.abs(t * 2 - 1) ** 4, deco({ tex: WOOL, tint: LOUD, uv: 1, glow: 0.3 }), { n: 6 });
   }
   /* Its two fronts, drawn in from both sides to the sill, so that one comes in between them and the place opens as one goes down. */
-  for (const [pts, q] of [[[[-15.7, 16.4], [-13, 19], [-9.4, 22.6], [-5.8, 26], [-3.4, 29], [-2.3, 30.8], [-2.06, 32.1]], 1], [[[15.7, 17.6], [10, 21], [7.6, 24.4], [5, 27.6], [3.5, 29.6], [2.86, 30.9], [2.66, 32.1]], -1]] as [[number, number][], number][])
-    curtain(m, pts, { foot: (x, z) => ground(x, z) - 0.8, top: (x) => high(x) + 0.3, flip: q > 0, deep: 0.55, uv: 3, draw: (u, v) => [q * 2.5 * smooth(0.35, 0.95, v) * smooth(0.6, 1, u), 0], tint: (v, f) => shade(blend(blend(DARK, LODEN, 0.3 + v), MOSS, smooth(0.3, 1, v) * 0.7), 0.74 + 0.4 * f), glow: (v) => 0.03 + 0.12 * v });
+  const fronts = { tint: (v: number, f: number) => shade(blend(blend(DARK, LODEN, 0.3 + v), MOSS, smooth(0.3, 1, v) * 0.7), 0.74 + 0.4 * f), glow: (v: number) => 0.03 + 0.12 * v };
+  for (const [pts, q] of [[[[-15.7, 16.4], [-13, 19], [-9.4, 22.6], [-5.8, 26], [-3.4, 29], [-2.3, 30.8], [-2.06, 32.1]], 1], [[[15.7, 17.6], [10, 21], [7.6, 24.4], [5, 27.6], [3.5, 29.6], [2.86, 30.9], [2.66, 32.1]], -1]] as [[number, number][], number][]) {
+    const at = curtain(m, pts, { foot: (x, z) => ground(x, z) - 0.8, top: (x) => high(x) + 0.3, flip: q > 0, deep: 0.55, uv: 3, draw: (u, v) => [q * 2.5 * smooth(0.35, 0.95, v) * smooth(0.6, 1, u), 0], ...fronts });
+    rolled(m, at, 0.965, lies, { into: -1, side: -q, thick: 0.34, tint: (v) => fronts.tint(v, 0.75), glow: fronts.glow });
+  }
+  doorstep(m, 0.3, 20, 2.5, 31.1, 32, lies, { tex: WOOL }, { uv: 3, tint: () => blend(LODEN, MOSS, 0.6) });
   /* The pocket itself. It has been turned out: this is its lining, and what was in the corners of it. */
-  pocket(m, cut, broad, ground);
+  pocket(m, cut, broad, ground, main);
   /* Two cheeks of the coat's side: one holds the landing up, the other keeps the end of the low way to itself. */
   for (const [z0, wide, deep] of [[1, 4.6, 6.9], [-15.4, 4, 3.9]]) {
     // It hangs in folds, deeper the further down.
@@ -286,7 +297,7 @@ export const gully: Shape = (m, r) => {
   /* The scarf. */
   const over = (x: number, y: number): P[] => across.map((w) => [x + 0.06 * Math.sin(w * 3 + y), y, -25.6 + w]),
     rows = [
-      ...along([[0.3, 20, 32] as P, ...main.pts.filter((p) => p[2] < 31.4 && !(p[2] < -25 && p[0] > 0.4)), [3.8, 0, -25.6]], 0.45, lies),
+      ...along([[0.3, 20, 32.15] as P, ...main.pts.filter((p) => p[2] < 31.4 && !(p[2] < -25 && p[0] > 0.4)), [3.8, 0, -25.6]], 0.45, lies),
       over(4.5, 0.5),
       ...steps(1, 9, 0.45).map((y) => over(4.58, y)),
       over(4.75, 9.6),
@@ -315,12 +326,15 @@ export const gully: Shape = (m, r) => {
     r.halo(-8.3, 12, -14.2, WARM, 5.2, 1, 0.12);
   }
   post(m, r, 13.4, ground(13.4, -24.4), -24.4, { h: 2.6 });
-  for (const [x, z] of [[-6, 6], [5, -8], [-1.9, -15.4], [-13.4, -27.8]]) k.mushroom(m, r, x, ground(x, z), z, 1.8, { tint: 0xa8b494 });
+  for (const [x, z] of [[-6, 6], [13.4, -11.6], [-1.9, -15.4], [-13.4, -27.8]]) k.mushroom(m, r, x, ground(x, z), z, 1.8, { tint: 0xa8b494 });
   // The day, down through the slit, brighter the further down one looks back from.
   for (const z of [20, 0, -20]) m.lamp(0, 25.4, z, 0xd0f0dc, 32, 1.7);
   m.lamp(-5, 7, -22, 0x90d8c8, 16, 0.9);
+  // Where the slit is widest it comes down on the standing cloth, and on the air in front of it.
+  m.lamp(2.6, 13.4, -22.8, 0xdcf4dc, 15, 2.2);
   m.lamp(10.6, 6.4, -24.4, 0xa8e0c8, 13, 1.5);
-  r.mist(0, 4, -14, 30, 12, 34, 0x6ca898, 0.012);
+  // (From under the floor up: where it began in the air, one saw its underside as a line across the room.)
+  r.mist(0, -1, -14, 30, 17, 34, 0x6ca898, 0.011);
 
   /* What the lights lead to, on the left. Nothing here was in a hurry: they lie one behind the other. */
   const bone: Coat = deco({ tex: 'bone', tint: 0xece6d8, glow: 0.12 });
@@ -333,6 +347,13 @@ export const gully: Shape = (m, r) => {
   }
   // And the light that goes there: along the scarf with you as far as its second bend, and there it doesn't turn.
   for (const [x, z] of [[5.8, 16.6], [2.4, 10], [-1.4, 5.6], [-5.4, 0.6], [-7, -5.4], [-7.6, -11.6], [-8.8, -17], [-11.4, -21.4]]) r.mark('lead', x, ground(x, z), z);
+  if (awake(r)) {
+    // It has been put down on a button, among them.
+    const [x, z] = [-10.2, -19.4];
+    k.button(m, x, ground(x, z) + 0.12, z, 0.8, { tilt: 0.12, tint: 0xb8b0a4, yaw: 0.6 });
+    r.mark('rest', x, ground(x, z) + 0.55, z);
+    for (const [a, b, s, yaw] of [[-11.6, -21.6, 0.5, 1], [-12.6, -23.2, 0.42, 3.4], [-9.4, -21.4, 0.36, 5]]) wings(m, a, ground(a, b) + 0.38, b, s, { yaw, open: 0.6 });
+  }
   r.mark('mo-notion-candle', -12.2, ground(-12.2, -24.6), -24.6);
   r.mark('den', -11.6, ground(-11.6, -22), -22);
   r.mark('den', 13, ground(13, 14), 14);

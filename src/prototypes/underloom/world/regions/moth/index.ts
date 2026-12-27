@@ -10,7 +10,7 @@ import { person, scene } from '../../../story';
 import { SUN } from '../../../look/sun';
 import type { Lives, Room } from '../../types';
 import { MOON } from './moon';
-import { beam, climber, cup, drips, diver, leader, local, rising, sleeper, snuffer, swarm } from './things';
+import { beam, breath, climber, cup, drips, diver, leader, local, rested, rising, sleeper, snuffer, swarm } from './things';
 import { shuttleStop } from '../selvage/stop';
 
 /** The planned things that need nothing but to stand where the shape left a mark of the same name. */
@@ -35,7 +35,7 @@ const shafts = (r: Room) => {
   const sun = new Vector3(...SUN).normalize();
   for (const [n, at] of spots(r, 'ray').entries()) {
     const long = Math.min((r.box.max.z - 0.9 - at.z) / sun.z, (r.box.max.y - 1.5 - at.y) / sun.y, (at.x - r.box.min.x - 0.7) / -sun.x);
-    beam(r, at.clone().addScaledVector(sun, long), sun.clone().negate(), long, 1.5 + (n % 2) * 0.5, 0xffeed2, 0.34);
+    beam(r, at.clone().addScaledVector(sun, long), sun.clone().negate(), long, 1.5 + (n % 2) * 0.5, r.flag('#tinea') ? 0xffdc9c : 0xffeed2, r.flag('#tinea') ? 0.6 : 0.34);
   }
   for (const at of spots(r, 'fall')) beam(r, at.clone().setY(r.box.max.y - 1.8), new Vector3(0, -1, 0), r.box.max.y - 1.8 - at.y, 1.5, 0xdfe2f6, 0.24);
 };
@@ -105,7 +105,12 @@ const rooms: Lives = {
   },
   async firstfold(r) {
     lay(r);
-    r.read('mo-mark', r.p(-10, 22, 15), { title: 'Laundry Mark', sort: 'CROSS-STITCH, FORTY METRES', text: 'BEST 12. Table, large. Not to be used.' }, 3);
+    if (r.flag('#tinea')) {
+      // Down where one walks, and round the lamp in the napkin.
+      swarm(r, 46, 2, 8.5, { at: r.p(-18, 0, 1), w: 13, d: 11, big: 0.7 });
+      swarm(r, 9, 2.7, 5, { at: r.p(-7.44, 0, -12.55), w: 1.7, d: 1.7, big: 0.55 });
+    }
+    r.read('mo-mark', r.p(-10, 22, 15), { title: 'Laundry Mark', sort: 'CROSS-STITCH, FORTY METRES', text: 'BEST 12: the good tablecloth, the one for twelve. Not to be used. The whole wood is in the folds of it, and so are you.' }, 3);
     await life(r);
   },
   async lantern(r) {
@@ -191,6 +196,20 @@ const rooms: Lives = {
     lay(r);
     // It is still alight when one stands by it, so that from the bottom one sees the two of them: its own, cold, and the warm one over the lip.
     if (!r.flag('#tinea')) leader(r, r.marks('lead').map((q) => q.at), 3);
+    else {
+      // She is awake, and nobody has to be led anywhere. It has lain down with those who came.
+      const rest = r.mark('rest').at;
+      rested(r, rest);
+      swarm(r, 9, 0.2, 2.6, { at: rest, w: 1.9, d: 1.9, big: 0.6 });
+      r.read('mo-rest', rest, { title: 'A Light, Put Down', sort: 'NOBODY IS HOLDING IT', text: 'It isn’t going anywhere. If one comes close it gets up, and bows, and lies down again.' }, 1.8);
+    }
+    // The air that comes up on both sides of the standing cloth. By it one gets over, with something to hold it in.
+    const feet = r.marks('breath').map((q) => q.at);
+    breath(r, feet, 13.4, r.marks('end').map((q, i) => ({ at: q.at, tint: i % 3 === 1 ? 0xf4e8d0 : 0xff3c88, long: 2.3 + ((i * 7) % 5) * 0.42 })));
+    for (const [i, x] of [1.2, 1.6].entries()) {
+      const from = r.p(x, 25.6, -23 - i);
+      beam(r, from, feet[i].clone().sub(from), from.distanceTo(feet[i]), 1.7, 0xdcf4dc, i ? 0.26 : 0.4);
+    }
     const bones = r.marks('den')[0].at;
     r.read('mo-bones', bones.clone().setY(bones.y + 0.4), { title: 'Bones', sort: 'SMALL, SEVERAL', text: 'They were shown the way. All of them had very good manners, by the look of it: they are lying in a queue.' }, 1.8);
     await life(r);

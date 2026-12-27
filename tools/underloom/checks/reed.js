@@ -27,6 +27,26 @@ await d.until(() => (g.time / 7.2) % 1 > 0.93, 9);
 out.board = d.at.toArray().map(r1);
 say(d.at.y > 26 && d.at.x < -20, `the board threw her off: ${out.board}`);
 
+// The centre and the east cheek both lead to the next head. Stopping
+// on the washer 46 cm below the head puts the next one out of reach.
+out.bolts = [];
+for (const x of [21.6, 22.28]) {
+  p.place(w.here.p(x, 15.03, 0.6), Math.PI);
+  await d.wait(0.55);
+  const heights = [];
+  for (let i = 1; i <= 5; i++) {
+    const y = 15 + 2.6 * i;
+    const target = w.here.p(i === 5 ? 25.4 : x, y, i < 5 && i % 2 ? -2 : 0.6);
+    const hit = await d.reach(target, 'jump', null, { near: 0.37, most: 2.2, quiet: true });
+    heights.push(r1(d.at.y));
+    const landed = hit && p.grounded && Math.abs(d.at.y - y) < 0.12;
+    say(landed, `bolt climb at x=${x}, expected ${y}, landed at ${heights.at(-1)}`);
+    if (!landed) break;
+    await d.wait(0.18);
+  }
+  out.bolts.push(heights);
+}
+
 // The steps, with nobody there but the two who always are.
 await d.start('reed.rowend', 're-3');
 const o = w.here.p(0, 0, 0),

@@ -1,10 +1,10 @@
 /** The way in: the gate the wool came by, and the field one comes out over. One move, tight and then wide. */
 import type { Shape } from '../../types';
 import {
-  after, along, beam, boards, c, chance, chill, column, dark, deco, flight, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, rags, ruin, smooth, swell, track, tube, turned, wall,
+  after, along, beam, boards, breach, c, chance, chill, column, dark, deco, flight, gallery, girder, hump, iron, k, land, lip, mix, old, portal, pressed, rags, ruin, smooth, swell, track, tube, turned, wall,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
-import { bench, boots, cart, mitts, scales, skep, sprouts, swept, tram } from './dress';
+import { bench, boots, cart, fallen, hooves, mitts, scales, skep, sprouts, swept, tram } from './dress';
 import { onWheel, redWool, wheel } from './wheel';
 
 /** Wind-made waves across x: a long back to the east, where it comes from, and a short steep face to the sun. 0..1. */
@@ -223,8 +223,8 @@ const field: Shape = (m, r) => {
     },
     hills = (x: number, z: number) =>
       4.4 * hump(x, z, 20, -3, 30, 15, 0.5) + 4.6 * hump(x, z, 27, 38, 32, 15) + 3.6 * hump(x, z, 35, 9, 17, 17) + 4.4 * hump(x, z, -2, -41, 44, 13) + 4.6 * hump(x, z, 42, -13, 12, 26) + 3 * hump(x, z, -8, 42, 40, 12) + 2 * hump(x, z, 9, -12, 20, 12, 0.2) + 2.4 * hump(x, z, 18, -39, 9, 12) + 3.4 * hump(x, z, 30, -40, 9, 12),
-    // Swept every morning, at both doors: as level as the boards laid there.
-    pads = [[38.6, -41], [41.4, 28.2]] as const,
+    // Swept every morning: as level as the boards laid there.
+    pads = [[38.6, -41]] as const,
     snow: Ground = pressed((x, z) => {
       const h = heap(x, z),
         base = Math.hypot(h, 1.6),
@@ -232,13 +232,15 @@ const field: Shape = (m, r) => {
       // Under the boards of the gallery, not through them; and as high in the wheel as at its door.
       return Math.max(0.03, mix(3.2, Math.min(y, x < -40 ? 25.94 : 99) - low, smooth(5, 9.5, Math.hypot(x - 8, z + 25))));
     }, [gully, way, side], 4),
-    ground: Ground = (x, z) => pads.reduce((y, [a, b]) => mix(0.04, y, smooth(3, 5, Math.max(Math.abs(x - a), Math.abs(z - b)))), snow(x, z));
+    // By the shed the wall is out, and the lint goes on through it.
+    through: Ground = (x, z) => mix(breach(z - 28.3), snow(x, z), Math.max(smooth(40, 34, x), smooth(5, 8, Math.abs(z - 28.3)))),
+    ground: Ground = (x, z) => pads.reduce((y, [a, b]) => mix(0.04, y, smooth(3, 5, Math.max(Math.abs(x - a), Math.abs(z - b)))), through(x, z));
 
   r.floor({ ...boards, tint: 0x857a78 });
   const top = land(m, r, ground, { step: 2.1, ways: low ? [] : [way, side], late: [[5, 4.6], [3.4, 4]], bare: low ? 0.09 : 0 });
   if (low) {
     tram(m, [[39.3, 0, -43.8], [38.6, 0, -35], [33, 0, -25], [27, 0, -20]]);
-    tram(m, [[43.8, 0, 28.3], [38, 0, 23.4], [30, 0, 19.4], [24.6, 0, 22], [23.6, 0, 29.4]]);
+    tram(m, [[36.4, 0, 22.2], [30, 0, 19.4], [24.6, 0, 22], [23.6, 0, 29.4]]);
     cart(m, 33.6, 0.16, -26, -2.5, { nose: 0.02, load: 0 });
     sprouts(m, [[20, -13, 9], [27.6, -8, 11], [36.4, -31, 7], [31.4, -34, 10], [22, 13.5, 12], [36.4, 17, 10], [30.6, 24, 8], [41, 10, 7], [12.6, 30, 6], [13, 16, 7], [24, -29, 6]], ground);
   }
@@ -246,9 +248,28 @@ const field: Shape = (m, r) => {
   // What is left of the walls. North it still stands, with its great windows; the rest is lower the further off it is, so that the snow goes on past it.
   const over = (y: number, x: number, z: number) => Math.max(y, ground(x, z) + low + 4.6);
   ruin(m, r, 'n', { top: (x) => mix(30.6, 27.8, smooth(-30, 20, x)) + 0.9 * Math.sin(x / 5), hole: { y: 8.6, w: 4.6, h: 13 }, wool: 0.5, rough: 0.5, piers: -1.4 });
-  ruin(m, r, 'w', { top: (z) => mix(31.4, 14, smooth(2, 40, z)) + 0.7 * Math.sin(z / 3), hole: { y: 26.9, w: 4, h: 3.2, skip: (z) => z > -20 }, wool: 0.4, rough: 0.9, piers: -1.6 });
-  ruin(m, r, 's', { top: (x) => over(mix(17, 8, smooth(-40, -12, x)) + 0.8 * Math.sin(x / 7), x, 43), hole: { y: 3.6, w: 4, h: 9, every: 3, skip: (x) => x < 0 }, wool: 0.6, rough: 0.7, piers: -1.8 });
-  ruin(m, r, 'e', { top: (z) => over(mix(30.4, 10, smooth(-33, -21, z)) + 0.8 * Math.sin(z / 5), 43, z), hole: { y: 3.4, w: 3.6, h: 9, every: 2, skip: (z) => z > 12 || z < -20 }, wool: 0.6, rough: 0.7, piers: -1.8 });
+  // Below the last rafters a whole bay has gone. Only the arch of the next
+  // window still ties its piers together. Beyond it the wall goes under the lint.
+  const west = (z: number) => mix(31.4, 14.3 + 2.7 * Math.cos((z - 9) / 4) + 1.7 * Math.sin(z / 2), smooth(-4, 10, z));
+  ruin(m, r, 'w', { top: west, hole: { y: 26.9, w: 4, h: 3.2, skip: (z) => z > -20 }, wool: 0.5, rough: 1.4, piers: -1.6 });
+  const spring = 22.4, brick = { ...wall, tint: 0x9c726c };
+  for (const z of [12, 20]) {
+    m.box(-42.78, 0, z, 1.36, spring - 0.47, 1.55, brick, 'bt');
+    m.box(-42.74, spring - 0.47, z, 1.66, 0.47, 1.96, wall);
+  }
+  const arch = (i: number, radius: number, x: number): P => [x, spring + Math.sin(i * Math.PI / 16) * radius, 16 + Math.cos(i * Math.PI / 16) * radius];
+  for (let i = 0; i < 16; i++) {
+    const a = (j: number, t: number) => arch(j, t, -42.12), b = (j: number, t: number) => arch(j, t, -43.44);
+    m.quad(a(i, 3.24), a(i + 1, 3.24), a(i + 1, 4.76), a(i, 4.76), { ...brick, tint: i === 7 || i === 8 ? 0xd2bfb2 : brick.tint });
+    m.quad(b(i, 3.24), b(i + 1, 3.24), a(i + 1, 3.24), a(i, 3.24), { ...brick, double: true });
+    m.quad(a(i, 4.76), a(i + 1, 4.76), b(i + 1, 4.76), b(i, 4.76), { ...brick, double: true });
+  }
+  tube(m, Array.from({ length: 13 }, (_, i) => arch(i + 2, 4.76, -42.7)), (t) => 0.08 + 0.64 * Math.sin(t * Math.PI), deco(k.floor), { n: 7 });
+  for (const z of [14.4, 16, 17.6]) beam(m, [-42.7, 6, z], [-42.7, spring + Math.sqrt(3.3 ** 2 - (z - 16) ** 2), z], 0.11, 0.11, deco(dark));
+  beam(m, [-42.7, 21, 12.2], [-42.7, 21, 19.8], 0.13, 0.13, deco(dark));
+  ruin(m, r, 's', { top: (x) => x < -8 ? 12.6 + 3.6 * Math.cos((x + 26) / 4) : over(8 + 0.8 * Math.sin(x / 7), x, 43), hole: { y: 3.6, w: 4, h: 9, every: 3, skip: (x) => x < 0 }, wool: 0.6, rough: 0.7, piers: -1.8 });
+  const cheek = (z: number) => Math.abs(z - 28.3);
+  ruin(m, r, 'e', { top: (z) => cheek(z) < 5 ? 3 : cheek(z) < 9 ? mix(6.6, 11, smooth(5, 9, cheek(z))) : over(mix(30.4, 10, smooth(-33, -21, z)) + 0.8 * Math.sin(z / 5), 43, z), hole: { y: 3.4, w: 3.6, h: 9, every: 2, skip: (z) => z > 12 || z < -20 }, wool: 0.6, rough: 0.7, piers: -1.8 });
 
   // The last piece of roof that still holds: one comes out under it, and it ends.
   lastRoof();
@@ -355,7 +376,10 @@ const field: Shape = (m, r) => {
   cart(m, 6.4, ground(6.4, 22.4) - 0.5, 22.4, 1.9, { nose: 0.1, load: low ? 0 : 3 });
   skep(m, 20.6, ground(20.6, 17) - 0.2, 17, 0.6);
   swept(m, 38.6, 0.05, -41, 4.6, 4, 0, [36.2, 2.6, -43.2]);
-  swept(m, 41.4, 0.05, 28.2, 3.6, 3.4, 0, [43.2, 2.6, 31]);
+  // Through the gap in the wall the herd goes every day, over what has come down from both sides of it.
+  fallen(m, 41.8, 22.3, top, 6, 3, wall);
+  fallen(m, 42, 34.4, top, 4, 2.4, wall);
+  hooves(m, [[43.6, 0, 28.5], [41, 0, 28], [37, 0, 26.4], [32, 0, 24.6], [26, 0, 22.4]], top, { every: 1.15, size: 0.3, gauge: 0.62 });
   mitts(m, [33.4, 5.4, 10.4], [34, 5, 26], 7);
   // The wheel's little sister.
   k.roller(m, 25, 4.35, 36.4, 8.4, 11, { stand: false, yaw: 0.2 });
@@ -365,7 +389,7 @@ const field: Shape = (m, r) => {
   portal(m, r, 'dr-1', { lamp: false });
   portal(m, r, 'dr-2');
   portal(m, r, 'dr-3');
-  portal(m, r, 'dr-4');
+  lip(m, top, 43.45, 44, 28.3, 0);
   rags(m, r, way, top, { every: 10, from: 9, lit: (i) => i % 3 === 1, blow: -Math.PI / 2 });
   rags(m, r, side, top, { every: 10, from: 7, lit: (i) => i === 2, blow: -Math.PI / 2 });
   for (const [x, z, yaw] of [[-13, 15, 0.5], [-6.6, 19, -0.4], [-9.6, 22.6, 2.4], [17.4, 7, 1.2], [36, -20, 0.1]] as const) r.mark('fleece', x, ground(x, z), z, yaw);

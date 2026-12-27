@@ -56,9 +56,48 @@ export const ring = (x: number, y: number, z: number, r: number, o: { from?: num
   });
 };
 
+/** A strip of cloth, row by row: where its left edge is and where its right one, for whoever goes along it. */
+export type Row = [left: P, right: P];
+/** Rows of a runner of even width along a smooth curve through a few points. Where it turns more sharply than half its width it folds over itself. */
+export function beside(pts: P[], wide: number, fine = 0.45): Row[] {
+  const long = pts.reduce((l, p, i) => (i ? l + dist(pts[i - 1], p) : 0), 0),
+    line = fine ? new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p)), false, 'centripetal').getSpacedPoints(Math.max(1, Math.ceil(long / fine))).map((p) => p.toArray() as P) : pts;
+  return line.map(([x, y, z], i): Row => {
+    const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]],
+      k = wide / 2 / (Math.hypot(b[0] - a[0], b[2] - a[2]) || 1),
+      [dx, dz] = [(b[2] - a[2]) * k, (a[0] - b[0]) * k];
+    return [[x + dx, y, z + dz], [x - dx, y, z - dz]];
+  });
+}
+/**
+ * The cloth between the rows: runners, carpets, sashes. `bands` say what it is woven of from its left edge (0) to its right one (1), `size` how many metres its sheet
+ * covers, `to` which way it faces where that isn't up, `glow` how much each row shines of itself where that isn't the same everywhere.
+ */
+export function strip(m: Mason, rows: Row[], bands: readonly (readonly [from: number, to: number, coat: Coat])[], o: { size?: number; to?: P; glow?: (row: number) => number } = {}) {
+  const { size = 3, to = [0, 1, 0] } = o;
+  let v = 0;
+  for (let i = 1; i < rows.length; i++) {
+    const [[a0, a1], [b0, b1]] = [rows[i - 1], rows[i]],
+      e = v + (dist(a0, b0) + dist(a1, b1)) / 2 / size,
+      wide = dist(a0, a1) / size,
+      n = new T.Vector3(...a1).sub(new T.Vector3(...b0)).cross(new T.Vector3(...a0).sub(new T.Vector3(...b1))),
+      over = n.dot(new T.Vector3(...to)) < 0,
+      soft = o.glow && { glow: over ? [o.glow(i - 1), o.glow(i - 1), o.glow(i), o.glow(i)] : [o.glow(i), o.glow(i), o.glow(i - 1), o.glow(i - 1)] };
+    for (const [s0, s1, coat] of bands) {
+      const four: P[] = [mixP(b0, b1, s0), mixP(b0, b1, s1), mixP(a0, a1, s1), mixP(a0, a1, s0)],
+        uv: [number, number][] = [[s0 * wide, e], [s1 * wide, e], [s1 * wide, v], [s0 * wide, v]];
+      if (over) m.quad(four[3], four[2], four[1], four[0], coat, [uv[3], uv[2], uv[1], uv[0]], soft);
+      else m.quad(four[0], four[1], four[2], four[3], coat, uv, soft);
+    }
+    v = e;
+  }
+}
+
 export interface TubeOpts {
   /** Sides. 4 for wires, 6 for cords, 8 for trunks. */
   n?: number;
+  /** Round shading across the facets of a cord. Ends stay flat. */
+  smooth?: boolean;
   /** Close the ends. Default true. */
   caps?: boolean;
   /** Can be swung from ('cable') or climbed ('pole'). */
@@ -90,6 +129,7 @@ export function tube(m: Mason, pts: P[], r: number | ((t: number) => number), co
       return p.clone().addScaledVector(s, Math.cos(a) * q).addScaledVector(t, Math.sin(a) * q).toArray() as P;
     });
   });
+  const normals = o.smooth ? rows.map((row, i) => row.map((p) => new T.Vector3(...p).sub(V[i]).normalize().toArray() as P)) : null;
   let v = 0;
   const turn = (tau * big) / round;
   for (let i = 1; i < rows.length; i++) {
@@ -99,7 +139,8 @@ export function tube(m: Mason, pts: P[], r: number | ((t: number) => number), co
     for (let k = 0; k < n; k++) {
       const u0 = (k / n) * round,
         u1 = ((k + 1) / n) * round;
-      m.quad(a[k], a[k + 1], b[k + 1], b[k], c, [[u0, v], [u1, v], [u1, w], [u0, w]]);
+      m.quad(a[k], a[k + 1], b[k + 1], b[k], c, [[u0, v], [u1, v], [u1, w], [u0, w]],
+        normals ? { nor: [normals[i - 1][k], normals[i - 1][k + 1], normals[i][k + 1], normals[i][k]] } : undefined);
     }
     v = w;
     if (o.hold) m.hold(pts[i - 1], pts[i], o.hold);

@@ -8,6 +8,7 @@ import type { Loom } from '../game/game';
 import { root } from '../game/bus';
 import { Fight, middle, type BossPlan, type Ring, type Voice } from './fight';
 import type { Entity } from '../game/types';
+import { pageAfter, pageOf } from './cards';
 
 const later = {
   straw: () => import('./straw'),
@@ -72,6 +73,7 @@ async function begin(ring: Ring, plan: BossPlan, again: boolean) {
   const f = new Fight(plan, ring, again);
   f.floor = middle(ring, plan.id).at.y;
   await f.make();
+  f.body.core.scan = () => pageOf(f);
   fights.set(root(ring.game), f);
   return f;
 }
@@ -79,6 +81,8 @@ async function begin(ring: Ring, plan: BossPlan, again: boolean) {
 async function stay(ring: Ring, plan: BossPlan, opts: BossOptions) {
   const { game } = ring,
     left = await plan.after(ring, ring.flag(plan.flag + '-settled'));
+  // What is left of it can be read as well. Somebody who talks has a page of their own.
+  for (const e of game.things.all) if ((e === left || e.name?.startsWith(plan.id)) && !e.scan && !e.gone && ring.box.containsPoint(e.pos)) e.scan = () => pageAfter(plan, ring.flag(plan.flag + '-settled'));
   if (!left) return;
   if (opts.voice) opts.voice(() => left).settle();
   const bout = plan.again;

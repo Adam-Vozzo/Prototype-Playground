@@ -1,6 +1,6 @@
 /** The Narthex. Some of these boots have been waiting three generations. */
 import type { Shapes } from '../../types';
-import { after, base, beam, boards, boots, bootRows, deck, deco, flight, four, hanging, k, lampHung, lid, onWall, plaster, plate, rail, row, shade, side, spot, tau, timber, tube, turned, type Kit, type Mason, type P } from './office';
+import { after, base, beam, bindMat, boards, boots, bootRows, deck, deco, flight, four, hanging, k, lampHung, lid, onWall, plaster, plate, rail, row, shade, side, spot, tau, timber, tube, turned, type Kit, type Mason, type P } from './office';
 
 const Y = 22, top = 27.4;
 const ash = { ...boards, tint: 0xc0b7c1, glow: 0.22 };
@@ -75,6 +75,7 @@ function muffler(m: Mason, r: Kit, id: string) {
       m.bar(tie, [tie[0], tie[1] - 0.66, 0.87], 0.027, silk, 4);
       m.bar([tie[0], tie[1] - 0.66, 0.87], [tie[0], tie[1] - 0.9, 0.87], 0.057, gold, 6, 0.13);
     }
+    bindMat(m, q.wide, 2.3);
     k.runner(m, [[0, 0, 0], [0, 0, 2.3]], q.wide, { tint: high ? 0x9e92ae : 0x62516f });
     lampHung(m, r, 0, rod, 0.54, rod - h - 0.55, { reach: high ? 14 : 9, power: high ? 3.5 : 1.6, size: 1.5 });
   }));

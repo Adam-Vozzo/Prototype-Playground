@@ -8,44 +8,16 @@
  *   west     back, wind in the face: half a round stage in the lee of every mast; and up a bent gangway to the Post
  *   south    a path that goes round one mast on the left and the next on the right; a gap; and an iron hoop as tall as a person, with an iron bird on it
  */
-import { b, beam, bears, c, copper, dark, deco, iron, k, masts, mix, ring, timber, tube, type Coat, type Kit, type Mason, type P } from './roof';
-import { rope, round, spline, way } from './turns';
+import { b, beam, bears, copper, dark, deco, iron, k, masts, mix, ring, timber, tube, type Coat, type Kit, type Mason, type P } from './roof';
+import { boards, socket } from '../../kits/joinery';
+import { landing, porch } from './landing';
+import { cloth, hemp, pale, silver, STAVES, under } from './stuff';
+import { gang, rope, slung, spline, wheel } from './turns';
 
 const Q = Math.PI / 180,
-  BLUE = 0x2f6fe0,
-  /** Boards that have been out in it longest: nearly white. */
-  pale: Coat = { tex: 'washedoak', tint: 0xaebccb, solid: 'wood', foot: 0, cell: 3 },
-  under: Coat = { ...dark, tint: 0x8a8c94 },
   /** How far east of the last mast the hoop stands, so as to be seen past it. */
   VX = 1.95,
-  cloth: Coat = { tex: 'rag', tint: BLUE, solid: false, double: true, cell: 99, uv: 1.8 },
-  steel: Coat = { ...iron, tint: 0xb8c0cc, solid: false, cell: 99 },
-  hemp: Coat = { tex: 'twist', tint: 0xd8d4c8, solid: false, uv: 0.4, cell: 99 };
-
-/** A way in: three withies bent over it, each a size larger, so that from the door they are one frame, and over them a piece of that umbrella. */
-function hoops(m: Mason, r: Kit, id: string, wider = 0.34) {
-  const q = r.doors[id];
-  m.at(q.at[0], q.at[1], q.at[2], q.yaw, () => {
-    const w = q.wide / 2 + 0.5,
-      h = q.high + 1,
-      arc = (d: number, n = 10): P[] => Array.from({ length: n + 1 }, (_, i): P => {
-        const a = (i / n) * Math.PI;
-        return [-Math.cos(a) * (w + d * wider) * (1 + 0.1 * Math.sin(a)), (h + d * wider * 0.35) * Math.sin(a) ** 0.7 - (i % n ? 0 : 0.5), d + 0.25 * Math.sin(a)];
-      }),
-      [A, B, C] = [arc(0.3), arc(1.3), arc(2.3)];
-    for (const a of [A, B, C]) tube(m, a, 0.13, { ...timber, solid: 'wood', cell: 99 }, { n: 6 });
-    for (let i = 3; i < 8; i++)
-      for (const [p, e] of [[A, B], [B, C]]) {
-        const low = (v: P, by: number): P => [v[0], v[1] + 0.12 - by, v[2]],
-          mid = (u: P, v: P): P => low([mix(u[0], v[0], 0.5), mix(u[1], v[1], 0.5), mix(u[2], v[2], 0.5)], 0.22);
-        m.quad(mid(p[i], e[i]), mid(p[i + 1], e[i + 1]), low(p[i + 1], 0), low(p[i], 0), { ...cloth, glow: 0.2 });
-        m.quad(low(e[i], 0), low(e[i + 1], 0), mid(p[i + 1], e[i + 1]), mid(p[i], e[i]), { ...cloth, glow: 0.2 });
-      }
-    for (const i of [2, 5, 8]) for (const a of [A, B, C]) m.bar([a[i][0], a[i][1] - 0.1, a[i][2] - 0.1], [a[i][0], a[i][1] + 0.1, a[i][2] + 0.1], 0.19, hemp, 6);
-    m.zone('shelter', 0, 0, 1.2, q.wide + 1, h, 2.4);
-    c.lamp(m, r, w - 0.35, q.high - 0.3, 1.3, { kind: 'wall', color: k.hue.glow, reach: 8, power: 1.2 });
-  });
-}
+  steel: Coat = { ...iron, tint: 0xb8c0cc, solid: false, cell: 99 };
 
 /** Stuck on the fourth mast. Eight widths; one is gone, and one has come off its rib and flies. */
 function umbrella(m: Mason) {
@@ -97,12 +69,18 @@ function umbrella(m: Mason) {
   m.bar(at(0, 0, 0.3), s0, 0.16, { ...steel, tint: 0xf0d890 }, 6, 0.03);
   m.bar(s0, s1, 0.2, steel, 7);
   m.bar(at(0, 0, -5.8), at(0, 0, -6.6), 0.36, { ...steel, tint: 0xf0d890 }, 8);
-  tube(m, spline([s1, [mix(s1[0], foot[0], 0.5), 23.4, mix(s1[2], foot[2], 0.5)], [foot[0], 20.9, 6.3], [foot[0], 19.7, 7.7], [foot[0], 20.3, 9], [foot[0], 21.7, 9.1]], 14), 0.34, { tex: 'limewood', tint: 0xf0b468, solid: 'wood', cell: 99 }, { n: 8 });
+  const crook = spline([s1, [mix(s1[0], foot[0], 0.5), 23.4, mix(s1[2], foot[2], 0.5)], [foot[0], 20.9, 6.3], [foot[0], 19.7, 7.7], [foot[0], 20.3, 9], [foot[0], 21.7, 9.1]], 14);
+  tube(m, crook, 0.34, { tex: 'limewood', tint: 0xf0b468, solid: 'wood', cell: 99 }, { n: 8 });
+  // Where it went through the boards somebody has sawn the hole square and framed it.
+  const i = crook.findIndex((p) => p[1] < 21.6),
+    [a, e] = [crook[i - 1], crook[i]],
+    t = (a[1] - 21.6) / (a[1] - e[1]);
+  socket(m, mix(a[0], e[0], t), 21.6, mix(a[2], e[2], t), 0.98, { ...timber, tint: 0xa89c8c }, { h: 0.2, out: 0.17 });
 }
 
 /** The spur's end. */
 function vane(m: Mason, r: Kit) {
-  round(m, 0.4, 24.6, 36.3, 0.1, 3.7, { n: 16, coat: pale, under, ribs: 6, lip: 0.06, straight: true });
+  wheel(m, 0.4, 24.6, 36.3, 3.7, { mast: 0.46, at: [0, 36], arms: [0, 60, 120, 180, 240, 300].map((a) => a * Q) });
   r.mark('vane', VX, 24.7, 36.4);
   const [y, z, R] = [26.3, 36.4, 1.55],
     hoop = Array.from({ length: 21 }, (_, i): P => [VX + Math.cos((i / 20) * 2 * Math.PI) * R, y + Math.sin((i / 20) * 2 * Math.PI) * R, z]);
@@ -122,49 +100,58 @@ function vane(m: Mason, r: Kit) {
 export function walk(m: Mason, r: Kit) {
   masts(m, r);
   umbrella(m);
-  hoops(m, r, 'kr-4');
-  hoops(m, r, 'kr-5');
-  // The landings, one over the other, each held off the wall by knees.
-  way(m, [[11.3, 26, -43.9], [11, 26, -41.6], [9.5, 26, -39.2]], [5.2, 5, 3.2], { coat: pale, under, n: 5, thick: 0.2, rail: 'l' });
-  round(m, -1.7, 30, -43.9, 0, 5.2, { from: Math.PI, to: 2 * Math.PI, n: 12, coat: pale, under, ribs: 5, lip: 0.06, straight: true });
+  porch(m, r, 'kr-5', true);
+  // The landings, one over the other. What the lower stands on is in landing.ts.
+  landing(m, r);
+  const half = (d: number) => Math.sqrt(5.2 ** 2 - d ** 2);
+  m.at(-1.7, 30, -43.92, 0, () => {
+    boards(m, Array.from({ length: 13 }, (_, i) => [-Math.cos((i / 12) * Math.PI) * 5.2, Math.sin((i / 12) * Math.PI) * 5.2]), 0, {
+      coat: silver, planks: STAVES, size: 4.8, under, wide: 0.5, thick: 0.11, gap: 0.022, ragged: 0.08,
+      darks: [-1, 1].map((s) => ({ at: [s * 2.35, 0.2] as [number, number], to: [s * 2.35, 2.4] as [number, number], r: 0.6, k: 0.5 })),
+      worn: { line: [[0, 0], [0.6, 1.6], [3.4, 2.2]], r: 1, tint: 0xdcdcd4 },
+    });
+    for (const d of [0.35, 1.72, 3.92]) beam(m, [-half(d) + 0.2, -0.24, d], [half(d) - 0.2, -0.24, d], 0.24, 0.26, { ...dark, solid: false, cell: 99 });
+  });
   // A tongue of boards from the higher: off its end one is on the lower.
-  way(m, [[2.6, 29.97, -41.8], [5, 29.7, -41.7], [7.6, 29, -41.7]], [2.6, 2, 1.7], { coat: pale, under, n: 5, thick: 0.12 });
-  for (const s of [-1, 1]) tube(m, [[s * 0.5, 35.8, -36], [7, 29.2, -41.7 + s * 0.8]], 0.045, hemp, { n: 4, caps: false });
-  for (const [x, y] of [[9.4, 26], [12.8, 26], [-4.6, 30], [1.2, 30]]) {
-    m.bar([x, y - 4.4, -43.7], [x, y - 0.4, -40.4], 0.17, { ...dark, solid: false, cell: 99 }, 6, 0.13);
-    m.bar([x, y - 4.6, -43.72], [x, y - 0.3, -43.72], 0.15, { ...dark, solid: false, cell: 99 }, 6);
-  }
+  slung(m, [0.3, 35.6, -36.2], gang(m, [[2.6, 29.97, -41.8], [5, 29.7, -41.7], [7.6, 29, -41.7]], [2.6, 2, 1.7], { n: 5 }), 4);
+  // One tree carries the higher, from the ridge beam up, with an arm to each side and one out.
+  const tree: Coat = { ...dark, tint: 0x9a9284, solid: false, cell: 5 };
+  m.bar([-1.7, 0, -43.5], [-1.7, 29.6, -43.5], 0.34, tree, 8, 0.28);
+  socket(m, -1.7, 0, -43.36, 0.62, tree, { h: 0.45 });
+  m.bar([-1.7, 24.3, -43.5], [-1.7, 24.75, -43.5], 0.36, { ...iron, solid: false, cell: 99 }, 8);
+  for (const [x, z] of [[-4.7, -42.2], [1.3, -42.2], [-1.7, -40]]) beam(m, [mix(-1.7, x, 0.05), 24.5, mix(-43.5, z, 0.05)], [x, 29.62, z], 0.32, 0.36, tree);
   ring(r, 8, 32.6, -33);
   tube(m, spline([[0, 31.6, -36], [2.6, 33.2, -35], [5.6, 33.9, -33.8], [8, 33.3, -33]], 7), (t) => 0.24 - 0.1 * t, { ...timber, solid: 'wood', cell: 99 }, { n: 6 });
   b.cable(m, [0, 35.7, -36], [6, 34, -33.7], { r: 0.05, sag: 0.05, bare: 'ab', hold: false, coat: bears.rope });
 
   // Out: hung in lengths, each with its ends in the air.
   const hang = (pts: P[], w: number[], mast: number) => {
-    const line = way(m, pts, w, { coat: pale, under, rail: 'l', n: 7, thick: 0.12, tint: 0xd8d4c8 });
-    for (const i of [1, 6]) tube(m, [[0.4, line[i][1] + 9 + i / 3, mast], [line[i][0] - 0.2, line[i][1], line[i][2]]], 0.045, hemp, { n: 4, caps: false });
+    const g = gang(m, pts, w, { rail: 'l', n: 7, tint: 0xd8d4c8 }),
+      { line } = g;
+    for (const i of [1, 6]) slung(m, [0.4, line[i][1] + 9 + i / 3, mast], g, i);
     // The last board at each end hangs by one nail.
     for (const [i, s] of [[0, -1], [7, 1]]) beam(m, [line[i][0] - 0.6, line[i][1] - 0.1, line[i][2] + s * 0.2], [line[i][0] + 0.5, line[i][1] - 0.75, line[i][2] + s * 0.55], 0.4, 0.09, { ...pale, solid: false, cell: 99 });
   };
   hang([[5.4, 24, -27.6], [4.8, 23.6, -24], [4.7, 23.1, -19.6]], [2.2, 4.8, 1.8], -24);
   hang([[4.8, 22.8, -16.2], [4.7, 22.6, -12], [4.5, 22.2, -7.6]], [1.8, 4.6, 1.8], -12);
-  way(m, [[4.2, 21.9, -4.4], [3.4, 21.62, -2.4]], [1.8, 2.4], { coat: pale, under, n: 2, thick: 0.1 });
   // The turn, dry in the middle and wet all round.
-  round(m, 0, 21.6, 0, 0.5, 6.4, { n: 22, coat: pale, under, ribs: 8, lip: 0.06, straight: true });
-  rope(m, Array.from({ length: 11 }, (_, i): P => [Math.cos((-60 + i * 14) * Q) * 6.2, 21.6, -Math.sin((-60 + i * 14) * Q) * 6.2]), 0xd8d4c8);
+  wheel(m, 0, 21.6, 0, 6.4, { yaw: 0.35, arms: [15, 60, 105, 150, 195, 240, 285, 330].map((a) => a * Q) });
+  // Its rope is open where the gangway lands one.
+  for (const [a0, n] of [[-60, 7], [66, 2]]) rope(m, Array.from({ length: n }, (_, i): P => [Math.cos((a0 + i * 14) * Q) * 6.2, 21.6, -Math.sin((a0 + i * 14) * Q) * 6.2]), 0xd8d4c8);
   // Back: in the lee.
   for (const [z, y, R] of [[-24, 23.6, 5.3], [-12, 22.6, 4.9]]) {
-    round(m, 0, y, z, 0.5, R, { from: 74 * Q, to: 286 * Q, n: 11, coat: pale, under, ribs: 5, lip: 0.06 });
-    for (const a of [110, 180, 250]) m.bar([Math.cos(a * Q) * 0.4, y - 3.8, z - Math.sin(a * Q) * 0.4], [Math.cos(a * Q) * (R - 0.6), y - 0.4, z - Math.sin(a * Q) * (R - 0.6)], 0.13, { ...dark, solid: false, cell: 99 }, 5);
+    wheel(m, 0, y, z, R, { from: 74 * Q, to: 286 * Q, yaw: z < -20 ? 0.2 : -0.25, arms: [84, 132, 180, 228, 276].map((a) => a * Q) });
   }
-  way(m, [[-3.4, 23.58, -26.6], [-5.8, 25, -30.4], [-5.9, 27.6, -35.4], [-3.6, 29.96, -39.8]], [2.8, 2, 2, 3], { coat: pale, under, rail: 'l', n: 12, thick: 0.12, tint: 0xd8d4c8 });
-  tube(m, [[0, 35.8, -36], [-5, 28, -36.2]], 0.05, hemp, { n: 4, caps: false });
+  const up = gang(m, [[-3.4, 23.64, -26.6], [-5.8, 25, -30.4], [-5.9, 27.6, -35.4], [-3.96, 29.97, -39.3]], [2.8, 2, 2, 2.5], { rail: 'l', n: 12, tint: 0xd8d4c8 });
+  slung(m, [-0.4, 35.6, -36], up, 8);
+  slung(m, [-0.4, 33.6, -36], up, 5);
   // South: round one, round the other.
-  const path = way(m, [[1.4, 21.56, 6], [2.9, 20.95, 9.2], [2.5, 20.6, 12.4], [0.2, 21.1, 16.4], [-2, 22.6, 19.6], [-2.5, 23.6, 22.8], [-1.2, 24.5, 25.8]], [2.4, 2, 2.6, 1.8, 1.8, 2.8, 1.4], { coat: pale, under, rail: 'r', n: 18, thick: 0.12, tint: 0xd8d4c8 });
-  for (const [i, z] of [[5, 12], [8, 12], [12, 24], [15, 24]]) tube(m, [[0, path[i][1] + 8, z], [path[i][0], path[i][1], path[i][2]]], 0.045, hemp, { n: 4, caps: false });
+  const path = gang(m, [[1.4, 21.56, 6], [2.9, 20.95, 9.2], [2.5, 20.6, 12.4], [0.2, 21.1, 16.4], [-2, 22.6, 19.6], [-2.5, 23.6, 22.8], [-1.2, 24.5, 25.8]], [2.4, 2, 2.6, 1.8, 1.8, 2.8, 1.4], { rail: 'r', n: 18, tint: 0xd8d4c8 });
+  for (const [i, z] of [[5, 12], [8, 12], [12, 24], [15, 24]]) slung(m, [0, path.line[i][1] + 8, z], path, i);
   vane(m, r);
   // And home from there, for whoever got over: the wind lets nobody jump back. A line of boards with its end in the air, too high to be a way out.
-  const home = way(m, [[-2.6, 24.56, 34.8], [-6.2, 24.5, 30], [-6.8, 24.3, 21], [-5.4, 24.1, 14], [-1.6, 23.9, 10.6]], [2, 1.5, 1.3, 1.4, 1.7], { coat: pale, under, rail: 'l', n: 16, thick: 0.12, tint: 0xd8d4c8 });
-  for (const [i, z] of [[4, 24], [8, 24], [11, 12], [15, 12]]) tube(m, [[0, home[i][1] + 7, z], [home[i][0], home[i][1], home[i][2]]], 0.045, hemp, { n: 4, caps: false });
+  const home = gang(m, [[-2.6, 24.56, 34.8], [-6.2, 24.5, 30], [-6.8, 24.3, 21], [-5.4, 24.1, 14], [-1.6, 23.9, 10.6]], [2, 1.5, 1.3, 1.4, 1.7], { rail: 'l', n: 16, tint: 0xd8d4c8 });
+  for (const [i, z] of [[4, 24], [8, 24], [11, 12], [15, 12]]) slung(m, [0, home.line[i][1] + 7, z], home, i);
 
   k.nook(m, r, -4.6, 21.6, 1.8, 'rope', { yaw: 0.6 });
   k.nook(m, r, 12.6, 26, -42.4, 'slater', { yaw: 3.6 });

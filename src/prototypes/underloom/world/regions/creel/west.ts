@@ -4,7 +4,7 @@ import type { Shapes } from '../../types';
 import { tau } from '../../kits/line';
 import { beam, chance, clutter, deco, drape, railing, sag, shade, sign, stair, tube, turned } from '../../kits/common';
 import { bobbin, hue, nook, pulley, RED, shelf, threads, turnedWood, wood } from '../../kits/creel';
-import { bleached, cracks, day, doorways, drift, DYES, ground, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, runner, stack, strap, tie, uprights, walling, warp } from './scaffold';
+import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, ground, racked, panels, gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, runner, shoe, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { awning, ends, form, lit, litter, scissors, skeins, slung, streamer, stub, trolley, worn } from './dress';
 import { CAGE, LANDINGS, REELS } from './sites';
 import { hem } from './hem';
@@ -61,6 +61,33 @@ function town(m: Mason, x: number, y: number, z: number, yaw: number) {
   });
 }
 
+/** The brake at the foot of the long crossing. Its axle sits in the crosshead between
+ * the two uprights that take the doorstep. The belt goes back under the last roller. */
+function brake(m: Mason) {
+  const oak = deco(post), brass = deco({ tex: 'iron', tint: 0xe2ad60, glow: 0.26 }),
+    rim = deco({ ...turnedWood, tint: 0xb77b47 }), belt = deco({ tex: 'wound', tint: 0x388887, glow: 0.32 }),
+    centre = 15.6, radius = 6.7;
+  for (const s of [-1, 1]) {
+    const z = s * 7.8;
+    m.box(35.02, 0, z, 0.86, 35.9, 1, oak, 'eb');
+    for (const h of [4, centre, 29]) m.box(34.94, h - 0.48, z, 1.1, 0.94, 1.17, strap, 'e');
+    beam(m, [35, 8, z], [35, centre, 0], 0.72, 0.7, oak);
+    beam(m, [35, 29, z], [35, centre, 0], 0.72, 0.7, oak);
+    beam(m, [35.3, 4, s * 6.4], [34.9, 4, z], 0.6, 0.5, oak);
+  }
+  for (const h of [8, centre, 29, 35.5]) m.box(35.04, h - 0.36, 0, 0.75, 0.72, 22.8, oak, 'e');
+  const at = (angle: number, r: number, x = 33.72): P => [x, centre + r * Math.cos(angle), r * Math.sin(angle)];
+  for (let i = 0; i < 10; i++) beam(m, at(i * tau / 10, 1), at(i * tau / 10, radius), 0.45, 0.55, rim);
+  for (const [x, r, size, paint] of [[33.72, radius, 0.66, rim], [33.13, radius, 0.13, brass], [33.72, radius + 0.61, 0.17, belt]] as const)
+    tube(m, Array.from({ length: 33 }, (_, i) => at(i * tau / 32, r, x)), size, paint, { n: 7, caps: false });
+  for (const [x, r, coat] of [[33.05, 1.55, rim], [32.78, 1.1, brass], [32.45, 0.56, strap]] as const)
+    tube(m, [[x, centre, 0], [x + 2, centre, 0]], r, coat, { n: 14 });
+  for (const s of [-1, 1]) {
+    const z = s * (radius + 0.61);
+    tube(m, [[33.72, centre, z], [33.72, 3.1, z], [33.3, 2.6, z], [30.1, 2.6, s * 6.85], [29.2, 3, s * 6.85], [29.2, 3.94, s * 6.85]], 0.17, belt, { n: 6 });
+  }
+}
+
 const shapes: Shapes = {
   threadbridge(m, r) {
     bleached(m, 0.4);
@@ -103,6 +130,8 @@ const shapes: Shapes = {
       for (const z of [-6.7, 6.7]) m.box(x + s * 0.55, y - 0.47, z, 1.3, 0.27, 0.2, post);
     }
     // The Perch's doorstep.
+    brake(m);
+    m.lamp(31.6, 13, 0, 0xffc578, 16, 2.6);
     deck(m, 30, -7, 35.4, 8, 4, { open: 'e' });
     for (const z of [-6, 7]) brace(m, [30.6, 3.6, z], [35.2, 0.2, z]);
     // A net somebody slung under the lot, tied to the wall and to the rail. From it a rope goes back up to the tower.
@@ -163,14 +192,40 @@ const shapes: Shapes = {
     // The balcony: who came out here waited, and had something to sit on and a thing or two to put out to dry.
     // What the nine come off: the reel the whole balcony was built to carry. It is nearly down to the wood, all but the red. It stands back in the corner, for
     // what one comes out here to is the valley.
-    const [hx, hy] = [18.1, 44.05],
-      along = (z0: number, z1: number, r0: number, c: Coat, caps = false) => tube(m, [[hx, hy, z0], [hx, hy, z1]], r0, c, { n: 12, caps });
-    for (const [z0, z1] of [[2.5, 2.8], [6.2, 6.5]]) along(z0, z1, 1.75, { ...wood, foot: 0, tint: 0xd8a870, solid: 'wood', cell: 3 }, true);
-    for (const [z0, z1, r0, tint] of [[2.8, 3.9, 1.3, RED], [3.9, 5.2, 1.16, 0xe8d0a0], [5.2, 6.2, 0.98, 0xd8b888]] as const) along(z0, z1, r0, { tex: 'wound', uv: 0.6, tint, solid: 'cloth', glow: 0.12 });
-    for (const z of [2.44, 6.56]) for (let i = 0; i < 3; i++) m.at(hx, hy, z, z < 4 ? Math.PI : 0, () => beam(m, [Math.cos((i * Math.PI) / 3) * 1.6, Math.sin((i * Math.PI) / 3) * 1.6, 0.02], [-Math.cos((i * Math.PI) / 3) * 1.6, -Math.sin((i * Math.PI) / 3) * 1.6, 0.02], 0.1, 0.26, deco({ ...wood, foot: 0, tint: 0x8a5c40 })));
-    along(2, 7, 0.17, deco({ tex: 'iron', tint: 0x9a8078 }), true);
-    for (const z of [2.12, 6.86]) for (const s of [-1, 1]) beam(m, [hx + s * 1.5, 42, z], [hx, hy + 0.2, z], 0.26, 0.32, dark);
-    for (const z of [3, 4.5, 6]) beam(m, [hx - 0.5, hy + 1.05, z], [8.1, 42.08, z], 0.06, 0.06, deco({ tex: 'twist', uv: 0.5, tint: threads[2] }));
+    // Set the trestles across the corner so that the last red winding shows from the wash-house.
+    const yaw = 1.02, hx = 18.1, hy = 44.05, hz = 4;
+    m.at(hx, hy, hz, yaw, () => {
+      const along = (a: number, b: number, radius: number, coat: Coat, caps = false) =>
+        tube(m, [[0, 0, a], [0, 0, b]], radius, coat, { n: 20, caps });
+      for (const s of [-1, 1]) {
+        const z = 1.85 * s;
+        along(z - 0.15, z + 0.15, 1.75, { ...wood, foot: 0, tint: 0xa87652, solid: 'wood', cell: 3 }, true);
+        along(z - 0.17, z + 0.17, 1.77, deco({ tex: 'beech', tint: 0xf2c282 }));
+        for (let i = 0; i < 3; i++) {
+          const a = i * Math.PI / 3, x = Math.cos(a) * 1.66, y = Math.sin(a) * 1.66;
+          beam(m, [x, y, s * 2.04], [-x, -y, s * 2.04], 0.12, 0.21, deco(wood));
+        }
+        along(s * 2, s * 2.19, 0.44, deco({ tex: 'iron', tint: hue.brass }), true);
+        // One sleeper under both legs of each trestle. The iron dogs on the outside take the thrust.
+        const foot = s * 2.38, oak = { ...wood, tint: 0xa87652, solid: false as const };
+        m.box(0, -2.05, foot, 3.68, 0.24, 0.58, oak, 'b');
+        m.box(0, -1.81, foot, 3.18, 0.045, 0.38, strap, 'b');
+        for (const side of [-1, 1]) {
+          beam(m, [side * 1.5, -2.05, foot], [0, 0.2, foot], 0.26, 0.32, dark);
+          m.box(side * 1.64, -2.05, foot, 0.22, 0.39, 0.61, strap, 'b');
+          tube(m, [[side * 1.64, -1.86, s * 2.67], [side * 1.64, -1.86, s * 2.73]], 0.07, deco({ tex: 'iron', tint: hue.brass }), { n: 6 });
+        }
+        beam(m, [0, 0, s * 2.38], [-2.1, 1.27, s * 2.38], 0.16, 0.2, deco(dark));
+      }
+      tube(m, [[-2.1, 1.27, -2.5], [-2.1, 1.27, 2.5]], 0.09, deco({ tex: 'iron', tint: hue.brass }), { n: 8 });
+      along(-2.64, 2.64, 0.17, deco({ tex: 'iron', tint: 0x786250 }), true);
+      for (const [a, b, radius, tint] of [[-1.7, -0.6, 1.3, RED], [-0.6, 0.7, 1.16, 0xe8d0a0], [0.7, 1.7, 0.98, 0xd8b888]])
+        along(a, b, radius, { tex: 'wound', uv: 0.6, tint, solid: 'cloth', glow: 0.28 }, true);
+    });
+    for (const [u, h, z] of [[-1.15, 1.28, 3], [0, 1.14, 4.5], [1.18, 0.96, 6]]) {
+      const x = hx + Math.sin(yaw) * u, v = hz + Math.cos(yaw) * u;
+      tube(m, [[x, hy + h, v], [x - 2.1 * Math.cos(yaw), hy + 1.36, v + 2.1 * Math.sin(yaw)], [8.1, 42.08, z]], 0.035, cord, { n: 5 });
+    }
     // The tower's west end is somebody's evening: a sheet against the sun, a rail to lean on, a lamp, and the whole valley to look at.
     for (const z of [-7.6, 6.6]) {
       m.box(-33.4, 22, z, 0.26, 4.5, 0.26, dark, 'b');
@@ -193,7 +248,7 @@ const shapes: Shapes = {
   },
 
   dowager(m, r) {
-    doorways(m, r);
+    doorways(m, r, { long: { 'cr-10': 0 } });
     r.floor(boards);
     for (const s of ['n', 'e', 'w'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
     // She has the whole of the south to look at, and the sun to see loose ends by.
@@ -216,7 +271,8 @@ const shapes: Shapes = {
       beam(m, [x0, H - 0.02, z0], [x1, H - 0.02, z1], 0.3, 0.28, { ...wood, tint: 0xe0c698 });
     });
     // One stair up to it from either side; the eastern one between the feet of her rail.
-    for (const [s, z, wide] of [[-1, 0, 5], [1, 4.2, 3.8]]) m.at(s * 18.4, 0, z, s * W, () => stair(m, 0, 0, 0, wide, H, 3.4, { ...wood, cell: 3 }, {}));
+    const steps = 8, rise = H / steps, run = 3.4 / steps;
+    for (const [s, z, wide] of [[-1, 0, 5], [1, 4.2, 3.8]]) m.at(s * 18.4, 0, z, s * W, () => stair(m, 0, 0, 0, wide, H, 3.4, { ...wood, cell: 3 }, { step: rise }));
     // Her rail, and what holds the threads up at either end.
     for (const z of [-9, 0, 9]) m.box(16.6, 0, z, 0.6, 12, 0.6, post, 'b');
     tube(m, [[16.6, 12.2, -10.4], [16.6, 12.2, 10.4]], 0.3, { ...turnedWood, solid: 'wood', tint: 0x6e4a34 }, { n: 9 });
@@ -244,6 +300,31 @@ const shapes: Shapes = {
     r.mark('dowager.red', -16.6, 5, -3.4);
     m.box(-16.6, 0, -3.4, 0.5, 5.6, 0.5, post, 'b');
     m.box(-16.4, 4.7, -3.4, 0.3, 0.2, 1.2, strap);
+    // The last lengths of her good cloth. One turns underfoot to the steps, the
+    // other is caught up on brass studs along the lip of the round.
+    const velvet = 0x2c7775, stripes = [-1, -0.86, -0.75, 0.75, 0.86, 1];
+    curvedRunner(m, [[-22, -11.7], [-19.8, -11.7], [-17.1, -10], [-17.5, -7.6], [-19.5, -4], [-20, -1.9], [-19.6, -0.4], [-18.43, 0]], 0, velvet, 1.8, 2.5);
+    for (let i = 0; i < steps; i++) {
+      const x = -18.43 + run * i, y = (i + 1) * rise + 0.03;
+      for (let j = 0; j < 5; j++) {
+        const a = stripes[j] * 1.25, b = stripes[j + 1] * 1.25, foot = i ? y - rise : 0.06,
+          cloth = deco({ tex: 'cloth', tint: j % 2 ? 0xe8cfa4 : velvet });
+        m.quad([x, foot, a], [x, foot, b], [x, y, b], [x, y, a], cloth);
+        m.quad([x, y, a], [x, y, b], [x + run, y, b], [x + run, y, a], cloth);
+      }
+    }
+    for (const [x0, z0, x1, z1] of [[-15, -6.2, -6.2, -15], [-6.2, -15, 6.2, -15]]) {
+      const dx = (x1 - x0) / 12.44, dz = (z1 - z0) / 12.44,
+        swag = (u: number, v: number): P => {
+          const arc = Math.sin(u * Math.PI) ** 0.7, out = 0.19 + arc * (0.16 + 0.09 * Math.sin(v * 17 + u * 8));
+          return [x0 + u * (x1 - x0) + dz * out, H - 0.04 - (0.42 + v) * arc - v * 0.21, z0 + u * (z1 - z0) - dx * out];
+        };
+      drape(m, 16, 6, swag, { tex: 'cloth', tint: velvet, glow: 0.36, double: true, solid: false, cell: 99 }, { wide: 12, high: 1.6 });
+      tube(m, Array.from({ length: 17 }, (_, i) => swag(i / 16, 1)), 0.065, deco({ tex: 'twist', tint: 0xf7c679, glow: 0.54 }), { n: 5 });
+      for (const u of [0, 1]) tube(m, [[u ? x1 : x0, H - 0.1, u ? z1 : z0], swag(u, 0.5)], 0.21, deco({ tex: 'brass', tint: hue.brass }), { n: 8 });
+    }
+    lampOn(m, r, -16.82, 3.9, -3.4, -W, { reach: 13, power: 2.4 });
+    m.lamp(-11.6, 3.4, -12.9, 0xffcf86, 11, 2.3);
     r.mark('dowager.floor', 0, H, 0);
     r.mark('dowager.leave', 13, 26, -13);
     r.mark('bed', -19.4, 0, -17.6, W);
@@ -423,7 +504,7 @@ const shapes: Shapes = {
 
   hoist(m, r) {
     // The town's side is no door: the whole face is open from its boards up, and the cage comes down through them.
-    doorways(m, r, { skip: ['cr-hoist'] });
+    doorways(m, r, { skip: ['cr-hoist'], long: { 'cr-12': 0 } });
     const { x: cx, z: cz, size, stops } = CAGE,
       lo = stops[0],
       hole = size / 2 + 0.08,
@@ -437,6 +518,7 @@ const shapes: Shapes = {
     deck(m, cx - hole, -7.4, 7.4, cz - hole, lo, { open: 'nw', joist: false });
     deck(m, cx - hole, cz + hole, 7.4, 7.4, lo, { open: 'sw', joist: false });
     m.box(-4, lo, -4, 0.8, r.h - lo, 0.8, post, 'tb');
+    shoe(m, -4, lo, -4, 0.8);
     r.outlook();
     // East: boards up to the town's roofs, then bands of nothing with bands of boards between. That side is what one rides down for.
     const e = 7.4;
@@ -490,7 +572,8 @@ const shapes: Shapes = {
     beam(m, [cx - 3, lo + 8.5, 4.6], [cx - 3, lo + 8.5, cz - 0.25], 0.2, 0.22, deco(post));
     beam(m, [cx - 3, lo + 6.9, 2.75], [cx - 3, lo + 8.36, cz + 0.8], 0.14, 0.16, deco(post));
     m.box(cx - 3, lo + 6.6, 2.72, 0.3, 2.06, 0.26, deco(post));
-    runner(m, [[-6.6, -3], [-2.4, -0.6], [cx - hole - 0.3, cz]], 1.6, 0xe07a5c, lo);
+    // One blue length, around the east side of the bearer and across to the cage.
+    curvedRunner(m, [[-3.7, -7.97], [-3.7, -7.18], [-2.46, -5.6], [-2.14, -3.8], [-1.58, -1.6], [0.4, 0], [2.18, cz], [cx - hole - 0.16, cz]], lo, 0x344c80, 1.3, 1.6, 'first');
     trolley(m, -0.6, lo, 5, 1.3, { load: [DYES[0], DYES[3], DYES[1]] });
     clutter(m, 3.2, lo, 6, 0.3, ['crate', 'crate', 'basket', 'jar'], { tint: 0xb8905c, wide: 3, n: 6 });
     racked(m, r, 's', -7, 7, lo, 38, 2.6);

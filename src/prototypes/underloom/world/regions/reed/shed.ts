@@ -35,19 +35,48 @@ function windows(m: Mason, x: number, y: number) {
   m.lamp(x, y + 1.4, -21.9, 0xffcf8f, 11, 3.8);
 }
 
+/** A quarter turn in the iron. Round off the corner that hid the roofs
+ * from the door. The worn part of the tread runs on to the hooks. */
+function landing(m: Mason) {
+  const n = 12, iron = { ...k.cast, cell: 99 },
+    worn = { tint: [0xffe5be, 0xffe5be, k.hue.cast, k.hue.cast], glow: [0.33, 0.33, 0, 0] };
+  const at = (i: number, u: number, y = 18): P => {
+    const a = i / n * Math.PI / 2;
+    return [-25.4 + 4.1 * u * Math.sin(a), y, 0.52 - 4.46 * u * Math.cos(a)];
+  };
+  for (let i = 0; i < n; i++) {
+    const a = (u: number, y = 18) => at(i, u, y),
+      b = (u: number, y = 18) => at(i + 1, u, y);
+    m.tri(a(0), b(0.28), a(0.28), iron);
+    m.quad(b(0.55), a(0.55), a(0.28), b(0.28), iron, undefined, worn);
+    m.quad(a(0.55), b(0.55), b(0.88), a(0.88), iron, undefined, worn);
+    m.quad(a(0.88), b(0.88), b(1), a(1), iron);
+    m.quad(b(1, 17.6), a(1, 17.6), a(1), b(1), iron);
+    m.tri(a(0, 17.6), a(1, 17.6), b(1, 17.6), iron);
+  }
+  m.quad(at(0, 1, 17.6), at(0, 0, 17.6), at(0, 0), at(0, 1), iron);
+  m.quad(at(n, 0, 17.6), at(n, 1, 17.6), at(n, 1), at(n, 0), iron);
+  for (const [x, z] of [[-24.66, -3.62], [-22.04, -1.61]])
+    m.box(x, 17.1, (z + 0.36) / 2, 0.42, 0.5, 0.36 - z, iron, 't');
+}
+
 export function shed(m: Mason, r: Kit) {
+  landing(m);
   const door = r.doors['re-7'], x = door.at[0], high = door.high + 0.86;
   windows(m, x, high);
-  // The hooks hang from the last bar. One shoulder of the warp
-  // gathers there, the rest goes on up and over the last knot.
+  // The old north bar is bare. Hang the hooks outside the western
+  // shoulder of the warp, between the two cross members.
   m.box(-20.37, 26.98, -12.37, 3.1, 0.61, 21.39, pearl);
-  m.box(1, 26.98, 22.96, 48, 0.73, 0.74, pearl);
+  m.box(-23, 27.03, -2, 3.5, 0.44, 0.44, pearl);
+  m.box(-24.5, 26.99, 10.48, 0.42, 0.52, 24.96, pearl);
+  m.box(0.1, 26.98, 22.96, 49.8, 0.73, 0.74, pearl);
   beam(m, [-20.45, 27.26, -2], [-21, 27.26, 22.96], 0.4, 0.56, pearl);
   for (const s of [-1, 1]) {
     const pin: P = [x + 4.18 * s, high - 0.26, -23.04];
     const end = s < 0 ? -22 : 24.55;
+    const shoulder = s < 0 ? -21 : end;
     const point = (u: number, v: number): P => [
-      pin[0] + s * 1.54 * u + (x + 3.5 * s + (end - x - 3.5 * s) * u - pin[0] - s * 1.54 * u) * v,
+      pin[0] + s * 1.54 * u + (x + 3.5 * s + (shoulder - x - 3.5 * s) * u - pin[0] - s * 1.54 * u) * v,
       pin[1] + (27.21 - pin[1]) * v - (1.9 + u * 1.42) * Math.sin(v * Math.PI),
       pin[2] + 46 * v,
     ];

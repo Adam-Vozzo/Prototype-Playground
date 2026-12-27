@@ -68,7 +68,11 @@ export function makeUnpick(me: Me): Unpick {
       ready: () => !!near && !p.unpicking && !p.carrying,
       use() {
         if (!near) return;
-        if (!me.knows('unpick')) return me.fumble('unpick', grip.pos);
+        if (!me.knows('unpick')) {
+          me.fumble('unpick', grip.pos);
+          g.ui.toast('Sewn shut, and it only pulls tighter. There is a knack to red thread, and you haven’t learnt it yet.');
+          return;
+        }
         start(near);
       },
     },

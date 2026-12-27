@@ -223,7 +223,7 @@ export function logbook(game: Game, onmap: (region: string) => void): [string, N
                 ],
               ),
               walked.length >= rooms.length * 0.4 && h('section', { class: 'ul-before' }, h('h4', {}, 'Before'), h('p', {}, curl(r.was))),
-              game.area.id !== 'sampler' && h('div', {}, button('Show it on the map', () => onmap(r.id), { icon: MapIcon })),
+              game.area.id !== 'sampler' && game.area.id !== 'dream' && h('div', {}, button('Show it on the map', () => onmap(r.id), { icon: MapIcon })),
             ],
           },
         ];

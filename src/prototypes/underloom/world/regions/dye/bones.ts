@@ -96,9 +96,10 @@ export function colonnade(m: Mason, r: Kit, side: Side, o: Colonnade) {
 /**
  * The wall a high door is in: brick from pier to pier, as far as one sees of it with one's back to the rail, with a relieving arch over the lintel and a
  * course of stone along the top. Without it the frame stands in white air and the lamp hangs on nothing. `to`: from where to where, in the wall's measure;
- * where a colonnade goes on, its last pier covers the edge, and on the sides named in `ends` it gets a pier of its own.
+ * where a colonnade goes on, its last pier covers the edge, and on the sides named in `ends` it gets a pier of its own. `wing`: it goes on past its right end
+ * over whatever is there, its top coming down in a slope to the height `high` at the next pier; heights in the room's.
  */
-export function bay(m: Mason, r: Kit, id: string, tone: Tone, o: { to: [number, number]; ends?: '' | 'l' | 'r' | 'lr'; tint?: number; high?: number; haze?: number; arch?: boolean }) {
+export function bay(m: Mason, r: Kit, id: string, tone: Tone, o: { to: [number, number]; ends?: '' | 'l' | 'r' | 'lr'; tint?: number; high?: number; haze?: number; arch?: boolean; wing?: { to: number; low: (u: number) => number; high: number } }) {
   const q = r.doors[id],
     side = q.face as Side,
     u = side === 'n' ? q.at[0] : side === 's' ? -q.at[0] : side === 'e' ? q.at[2] : -q.at[2],
@@ -137,6 +138,17 @@ export function bay(m: Mason, r: Kit, id: string, tone: Tone, o: { to: [number, 
       }
     const cap = (x: number, y: number, w: number, h: number, deep: number) => m.box(x, y0 + y, deep / 2, w, h, deep, { ...stone, tex: 'slab', tint: tint(x, y), glow: glow(y), solid: false, cell: 99, foot: 0 }, 'n');
     cap((a + b) / 2, top - 0.26, b - a, 0.24, 0.26);
+    if (o.wing) {
+      const { to, low, high } = o.wing,
+        n = 6,
+        crest = (x: number) => mix(top, high - y0, (x - b) / (to - b));
+      for (let i = 0; i < n; i++) {
+        const [x0, x1] = [mix(b, to, i / n), mix(b, to, (i + 1) / n)],
+          f = [[x0, Math.min(low(x0) - y0, crest(x0))], [x1, Math.min(low(x1) - y0, crest(x1))], [x1, crest(x1)], [x0, crest(x0)]];
+        m.quad(...(f.map(([x, y]) => [x, y0 + y, Z]) as [P, P, P, P]), { ...stone, solid: false, foot: 0, cell: 3 }, undefined, { tint: f.map(([x, y]) => tint(x, y)), glow: f.map(([, y]) => glow(y)) });
+      }
+      beam(m, [b, y0 + top - 0.14, 0.13], [to, high - 0.14, 0.13], 0.26, 0.24, { ...stone, tex: 'slab', tint: tint((b + to) / 2, top / 2), glow: glow(top / 2), solid: false, cell: 99, foot: 0 }, 'ns');
+    }
     for (const [k, x] of [['l', a + 0.3], ['r', b - 0.3]] as const) {
       if (!o.ends?.includes(k)) continue;
       const lo = y0 > 0.7 ? -0.7 : 0;
@@ -144,6 +156,38 @@ export function bay(m: Mason, r: Kit, id: string, tone: Tone, o: { to: [number, 
       cap(x, 3.4, 0.76, 0.18, 0.34);
     }
   });
+}
+/**
+ * A strip of wall from `y1` down to `y0`, under something that sticks out of the wall up there: brick at its head, and paler all the way down to what it stands on.
+ * x, z: its middle, on the wall's face. Without one a bracket is let into steam.
+ */
+export function pilaster(m: Mason, x: number, z: number, yaw: number, o: { y0: number; y1: number; w: number; deep?: number; tone: Tone; tint?: number }) {
+  const { y0, y1, w, deep = 0.3 } = o,
+    n = Math.max(1, Math.round((y1 - y0) / 2)),
+    at = (j: number): [y: number, tint: number, glow: number] => {
+      const k = 1 - j / n,
+        y = mix(y0, y1, j / n);
+      return [y, blend(o.tint ?? 0xa2a8a2, o.tone(x, y, z), smooth01(k * 1.2) * 0.72), 0.12 + 0.4 * smooth01(k * 1.2)];
+    };
+  if (y1 - y0 < 0.1) return;
+  m.at(x, 0, z, yaw, () => {
+    for (let j = 0; j < n; j++) {
+      const [[a, ta, ga], [b, tb, gb]] = [at(j), at(j + 1)],
+        face = (p: P, q: P) => m.quad([p[0], a, p[2]], [q[0], a, q[2]], [q[0], b, q[2]], [p[0], b, p[2]], { ...stone, solid: false, foot: 0, cell: 99 }, undefined, { tint: [ta, ta, tb, tb], glow: [ga, ga, gb, gb] });
+      (face([-w / 2, 0, deep], [w / 2, 0, deep]), face([w / 2, 0, deep], [w / 2, 0, 0]), face([-w / 2, 0, 0], [-w / 2, 0, deep]));
+    }
+  });
+}
+/** One of those under every bracket of a `shelf` that is held by the wall beside it: the same a, e, w and side as that has. Down to `y0`. */
+export function seats(m: Mason, a: P, e: P, w: number, hold: 'l' | 'r', y0: number, tone: Tone, thick = 0.7) {
+  const run = Math.hypot(e[0] - a[0], e[2] - a[2]),
+    yaw = Math.atan2(a[0] - e[0], a[2] - e[2]),
+    s = hold === 'r' ? 1 : -1,
+    n = Math.max(1, Math.round(run / 4));
+  for (let i = 0; i < n; i++) {
+    const [X, Z] = [(s * w) / 2, -((i + 0.5) * run) / n];
+    pilaster(m, a[0] + X * Math.cos(yaw) + Z * Math.sin(yaw), a[2] - X * Math.sin(yaw) + Z * Math.cos(yaw), yaw - (s * Math.PI) / 2, { y0, y1: a[1] - thick - w * 0.8 * 1.26, w: 0.74, tone });
+  }
 }
 const smooth01 = (t: number) => {
   const k = Math.min(1, Math.max(0, t));

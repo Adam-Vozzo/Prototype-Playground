@@ -87,8 +87,9 @@ const lives: Lives = {
     wheel.node.rotation.order = 'YZX';
     wheel.node.rotation.z = Math.PI / 2;
     r.every((dt) => void (wheel.node.rotation.x -= dt * 1.3));
-    const h = r.mark('hopper').at;
-    for (let i = 0; i < 5; i++) r.prop('lint', [h.x + (i % 2) * 0.9 - 0.4, h.y + 0.3 + i * 0.2, h.z - 1.6 + i * 0.8].map((n, k) => n - r.p(0, 0, 0).getComponent(k)) as [number, number, number]);
+    const h = r.mark('hopper').at.clone().sub(r.p(0, 0, 0));
+    for (const [x, z] of [[0.12, -1.51], [0.62, -1.16], [-0.31, 0.1], [1.35, 0.64], [0.88, 1.72]])
+      r.prop('lint', [h.x + x, h.y + 0.4, h.z + z]);
     await r.life({ dens: { quill: spots(r, 'den') } });
   },
   async lowracks(r) {
@@ -144,8 +145,8 @@ const lives: Lives = {
         const b = p[i + 1];
         if (i % 17 === 0) return;
         out.push(a.clone());
-        // Slide one pair of blades a peg east along the last low line. The red reel shows through the gap.
-        const between = name === 'near' && (i === 54 || i === 55) ? i === 54 : i % 3;
+        // Leave the last low line at one sleeper per peg. The red reel shows through the gap.
+        const between = name === 'near' && i >= 51 ? false : i % 3;
         if (b && b.distanceTo(a) < 5 && between) out.push(a.clone().lerp(b, 0.5));
       });
       return out;

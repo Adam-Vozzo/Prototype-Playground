@@ -59,7 +59,7 @@ export default async function ({ rest, load, wav }) {
     const short = Math.max(...windows(calm.mix, SR, 3, 1));
     if (short > L + 9) bad.push(`${name} jumps to ${short.toFixed(1)} dB`);
   }
-  const names = Object.keys(face).filter((n) => n !== 'sampler');
+  const names = Object.keys(face);
   if (names.length > 3) {
     console.log('\nhow unlike: tone (dB apart by third octaves), how often something starts, how much it moves');
     for (const a of names) {

@@ -156,8 +156,6 @@ function meets(at: Float32Array, p: number, q: number, s: number, lo: P3, hi: P3
  * Whatever of the land and the works stands inside a room that one looks out of is put away while that room is drawn (it goes under the name `room!`, or `region!`), and what
  * belongs to another room is taken away altogether. Triangles from the `from`th number on, up to `to`. `doorways`: only what stands in a doorway.
  */
-/** How far the hill may lean into a room before anybody would notice. */
-const IN = 0.25;
 export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) => number, spans: [from: number, to: number][], doorways = false): Generator<void> {
   const R = new Rooms(atlas),
     rooms = R.all.filter(() => !doorways).map((c) => ({ sees: c.sees, open: c.open, lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id, false), of(c.id + '+', false)], id: c.id, door: false })),
@@ -188,13 +186,8 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
         y1 = Math.max(at[p + 1], at[q + 1], at[s + 1]),
         z0 = Math.min(at[p + 2], at[q + 2], at[s + 2]),
         z1 = Math.max(at[p + 2], at[q + 2], at[s + 2]);
-      // The hill is made to lie round the rooms (mound.ts). Cut again here it would have gaps along them. Where it cuts the corner of
-      // an open one it is put away whole, and only for whoever is in there (the shader keeps it out of the others).
-      if (mine === hill) {
-        const r = doorways ? undefined : rooms.find(({ lo, hi, open }) => open && x1 > lo[0] + IN && x0 < hi[0] - IN && y1 > lo[1] + IN && y0 < hi[1] && z1 > lo[2] + IN && z0 < hi[2] - IN && meets(at, p, q, s, [lo[0] + IN, lo[1] + IN, lo[2] + IN], [hi[0] - IN, hi[1], hi[2] - IN]));
-        if (r) b.apart(i, of(r.id + '?!'));
-        continue;
-      }
+      // The hill turns round the rooms in mound.ts. A second cut opens the seam at the foot of the bank.
+      if (mine === hill) continue;
       let met = '',
         cut = false;
       for (const { lo, hi, own, id, door, sees } of rooms) {
@@ -338,11 +331,11 @@ function framed(b: Brush, R: Rooms, x: Box, m: Mat, r = 0.9) {
   b.room = room;
 }
 /** Something built of upright planks with bands round it. */
-function staves(b: Brush, R: Rooms, x: Box, band: Mat = strap, every = 9) {
+function staves(b: Brush, R: Rooms, x: Box, band: Mat = strap, every = 9, from = 3) {
   for (const side of SIDES) {
     if (R.free(x, side, true) < 0.6) continue;
     const s = wallOf(x, side);
-    for (let y = x.lo[1] + 3; y < x.hi[1] - 1; y += every) if (clear(R, x, side, 0, y, s.w * 0.98, 0.8)) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2 - 0.3, 0, -0.1, s.w / 2 + 0.3, 0.8, 0.35, band, 'stb'));
+    for (let y = x.lo[1] + from; y < x.hi[1] - 1; y += every) if (clear(R, x, side, 0, y, s.w * 0.98, 0.8)) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2 - 0.3, 0, -0.1, s.w / 2 + 0.3, 0.8, 0.35, band, 'stb'));
   }
 }
 /** Racks: shelves that stick out, with bobbins on them by colour, and gaps where somebody has been. Here and there a board to walk on, a ladder, a lamp. */
@@ -503,7 +496,7 @@ function folds(b: Brush, R: Rooms, x: Box) {
   }
 }
 /** Rows of windows, wherever a door leaves room for them. */
-function windows(b: Brush, R: Rooms, x: Box, o: { w: number; h: number; every: number; storey: number; from?: number; tex?: Mat['tex']; lit: number; tint?: number; dark?: number; cell?: boolean; beside?: boolean }) {
+function windows(b: Brush, R: Rooms, x: Box, o: { w: number; h: number; every: number; storey: number; from?: number; tex?: Mat['tex']; lit: number; tint?: number; dark?: number; cell?: boolean; beside?: boolean; none?: boolean }) {
   for (const side of SIDES) {
     // Where another room stands against a part of it, the rest may still have some. Those are lit by their place: what is drawn after them keeps its chances.
     const part = R.free(x, side) < 1.5;
@@ -515,31 +508,95 @@ function windows(b: Brush, R: Rooms, x: Box, o: { w: number; h: number; every: n
         const a = ((i + 0.5) / n - 0.5) * (s.w - 1.5),
           lit = part ? ((i * 7 + Math.round(y) * 3) % 10) / 10 < o.lit : b.rand() < o.lit;
         if (!clear(R, x, side, a, y, o.w, o.h) || (part && [0.2, o.h - 0.2].some((h) => R.filled([s.x + Math.sin(s.yaw) * 1.4 + Math.cos(s.yaw) * a, y + h, s.z + Math.cos(s.yaw) * 1.4 - Math.sin(s.yaw) * a])))) continue;
+        // Without any: the chances are taken all the same, or everything after it would look different.
+        if (o.none) {
+          if (lit && !part) b.rand();
+          continue;
+        }
         b.at(s.x, 0, s.z, s.yaw, () => b.pane(a, y, 0.08, 0, o.w, o.h, { tex: o.tex ?? 'window', tint: lit ? (o.tint ?? LIT) : (o.dark ?? 0x5c625c), glow: lit ? 0.9 : 0, ao: 0.9 }, undefined, 0.1));
         if (lit && !part && b.rand() < 0.12) b.at(s.x, 0, s.z, s.yaw, () => b.light(a, y + o.h * 0.5, 1, o.h * 0.9, 0xffb868, 0.3));
       }
   }
 }
-/** A pitched roof over the whole box, if nothing stands on it. */
-function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3) {
+/** What the White Den stands on: a low storey on the mill's roof, four metres of it, and buttresses up its front. From the Field one looks right at that line. */
+function footed(b: Brush, x: Box, m: Mat) {
+  const [w, y, n] = x.lo,
+    [e, , s] = x.hi,
+    down = y - 4,
+    dark: Mat = { tex: 'brick', tint: 0x6e5a5c, uv: 5 },
+    snow: Mat = { tex: 'lint', tint: 0xffffff, uv: 9 };
+  b.box(w, down, n, e, y, s, m, 'nsew');
+  // Up to its eaves, between the windows.
+  for (const i of [-1.5, -0.5, 0.5, 1.5]) b.box(w - 0.9, down, (n + s) / 2 + i * 8.5 - 0.7, w, x.hi[1] - 0.5, (n + s) / 2 + i * 8.5 + 0.7, dark, 'nsw');
+  // And what has slid off the roof lies along it.
+  b.beam([w - 0.5, down + 0.35, n], [w - 0.5, down + 0.35, s], 2.2, 0.9, snow, true);
+  // The mill's own wall goes on past its roof as a parapet, broken down here and there, or that roof is a white strip under the house and might be sky.
+  const f = w - 20;
+  for (let i = 0; i < 11; i++) {
+    const [p, q] = [n + ((s - n) * i) / 11, n + ((s - n) * (i + 1)) / 11],
+      h = down + 5.4 - 0.7 * ((i * 5) % 3 === 1 ? 1 : 0) - 0.5 * ((i * 7) % 4 === 2 ? 1 : 0);
+    b.box(f, down - 0.3, p, f + 0.8, h, q, m, 'nsew');
+    b.box(f - 0.15, h, p, f + 0.95, h + 0.3, q, snow, 'nsewt');
+  }
+}
+/** A pitched roof over the whole box, if nothing stands on it. `over`: its eaves. */
+function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3, over = 0.8) {
   // North of the works the mill's own roof is over it already: under its ties, or none.
   const w = Math.min(x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]),
     mill = x.lo[0] > -88 && x.hi[0] < 58 && x.lo[2] > -200 && x.lo[2] < -108 ? 209.8 - x.hi[1] : Infinity,
     rise = Math.min(R.free(x, 't') - 0.5, w * steep, mill);
   if (rise < 1.5) return;
-  // Nobody's own: eaves that reach over a neighbour one looks out of are cut there, where a room's own would be taken away with half the roof.
-  const { room } = b;
+  // Clip the slopes before triangulating. In plan a room takes a rectangle out of
+  // each slope, even if only its top corner reaches the roof. Leave a board on the cut.
+  const { room } = b,
+    a = x.hi[0] - x.lo[0] > x.hi[2] - x.lo[2] ? 0 : 2,
+    u = 2 - a,
+    y = x.hi[1],
+    thick = 0.22,
+    ridge = y + rise + thick,
+    pitch = rise * 2 / w,
+    mid = x.lo[u] + w / 2,
+    end = w / 2 + over,
+    edge = { ...m, tint: shade(m.tint, 0.7) },
+    lip = (i: P3, j: P3) => b.quad(i, [i[0], i[1] - thick, i[2]], [j[0], j[1] - thick, j[2]], j, edge);
   b.room = 0;
-  b.roof(x.lo[0], x.lo[2], x.hi[0], x.hi[2], x.hi[1] + 0.05, rise, m, gable, undefined, 0.8);
+  for (const s of [-1, 1]) {
+    // v along the ridge, d out from it towards this eave.
+    const point = (v: number, d: number, h = ridge - pitch * d): P3 => a === 0 ? [v, h, mid + s * d] : [mid + s * d, h, v];
+    let parts: Rect[] = [[x.lo[a] - over, x.hi[a] + over, 0, end]];
+    for (const c of R.all) {
+      if (!c.sees || c === x || c.lo[1] >= ridge || c.hi[1] <= y - pitch * over || c.hi[a] <= x.lo[a] - over || c.lo[a] >= x.hi[a] + over) continue;
+      const d0 = Math.max(s * ((s > 0 ? c.lo : c.hi)[u] - mid), (ridge - thick - c.hi[1]) / pitch),
+        d1 = Math.min(s * ((s > 0 ? c.hi : c.lo)[u] - mid), (ridge - c.lo[1]) / pitch);
+      if (d1 > 0 && d0 < end && d0 < d1) parts = parts.flatMap((p) => less(p, [c.lo[a], c.hi[a], d0, d1]));
+    }
+    for (const [v0, v1, d0, d1] of parts) {
+      const [l, r] = (a === 0 ? s : -s) > 0 ? [v0, v1] : [v1, v0],
+        p = point(l, d1), q = point(r, d1), t = point(r, d0), z = point(l, d0);
+      b.quad(p, q, t, z, m);
+      lip(p, q);
+      lip(q, t);
+      if (d0 > 0) lip(t, z);
+      lip(z, p);
+    }
+    const v = s > 0 ? x.hi[a] : x.lo[a], d = (a === 0 ? 1 : -1) * w / 2;
+    b.tri(point(v, d, y), point(v, -d, y), point(v, 0, y + rise), gable);
+  }
   b.room = room;
 }
+
+/** The Harness's house right behind the Lightning Walk: in the shade of the roof, or it is the palest thing in the picture. */
+const HAZED = 0xa09a90;
 
 export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Generator<void> {
   const R = new Rooms(atlas);
   b.reseed(23);
   let n = 0;
-  for (const x of R.all) {
-    if (x.open || own.has(x.id) || !stuff[x.r.region.id]) continue;
+  for (const whole of R.all) {
+    if (whole.open || own.has(whole.id) || !stuff[whole.r.region.id]) continue;
+    // Oakum's cellar is the after cabin of a boat: no broader than she is there, and no higher than the house before it. As a whole box it stood behind the town like a barn in the sky.
+    const aft = whole.id === 'selvage.cellar',
+      x: Box = aft ? { ...whole, lo: [-4.6, whole.lo[1], whole.lo[2]], hi: [8.6, whole.lo[1] + 6.8, whole.hi[2]] } : whole;
     const region = x.r.region.id,
       [wall, top, bottom] = stuff[region];
     // At the bottom of the lake nobody sees it.
@@ -547,7 +604,7 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
     b.room = of(x.id);
     const brickShaft = ['treadles.windlass', 'thrums.pipe'].includes(x.id),
       tint = shade(wall.tint, b.pick(0.88, 1.06)),
-      mine: Mat = brickShaft ? { tex: 'brick', tint: 0xa58a72, uv: 5 } : ['thrums.stair', 'thrums.longdrop', 'thrums.landing', 'thrums.ropewalk'].includes(x.id) ? { tex: 'plank', tint: 0x87795e } : { ...wall, tint };
+      mine: Mat = brickShaft ? { tex: 'brick', tint: 0xa58a72, uv: 5 } : ['thrums.stair', 'thrums.longdrop', 'thrums.landing', 'thrums.ropewalk'].includes(x.id) ? { tex: 'plank', tint: 0x87795e } : { ...wall, tint: x.id === 'harness.cardlock' ? HAZED : tint };
     for (const s of SIDES) plain(b, R, x, s, mine);
     plain(b, R, x, 't', top);
     plain(b, R, x, 'b', bottom);
@@ -570,7 +627,8 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
     else if (region === 'harness') {
       windows(b, R, x, { w: 1.9, h: 6.4, every: 5.4, storey: 10.5, from: 2.4, tex: 'lancet', lit: 0.6, tint: 0xffd48c, dark: 0x6d7276, beside: true });
       lid(b, R, x, { tex: 'verdigris', tint: 0xaebdac }, wall, 0.34);
-      staves(b, R, x, { tex: 'limewood', tint: 0xb39c78 }, 10.5);
+      // The windows stand on it: a rail right through the panes was the first thing one saw of these houses.
+      staves(b, R, x, { tex: 'limewood', tint: x.id === 'harness.cardlock' ? 0x86796a : 0xb39c78 }, 10.5, 1.6);
       keel(b, R, x, bottom);
     } else if (region === 'cards') {
       windows(b, R, x, { w: 0.7, h: 0.7, every: 1.9, storey: 1.9, from: 3, tex: 'plain', lit: 0.34, tint: 0xfff0cc, dark: 0x6b5a40 });
@@ -580,7 +638,10 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       // A mill up to its sills in lint: tall windows, dark ones and a few that aren't, piers between them, and its roof the whitest thing for miles.
       windows(b, R, x, { w: 3.6, h: 7.4, every: 8, storey: 12, from: 2.6, lit: 0.22, tint: 0xffb45c, dark: 0x3c3a52 });
       staves(b, R, x, { tex: 'brick', tint: 0xa07a68, uv: 5 }, 8);
-      lid(b, R, x, { tex: 'lint', tint: 0xffffff, uv: 9 }, wall, 0.42);
+      // The White Den stands right against the Thicket. Eaves that reached in there would be taken away, and metres of roof with them.
+      const den = x.id === 'drifts.ermineden';
+      lid(b, R, x, { tex: 'lint', tint: 0xffffff, uv: 9 }, wall, 0.42, den ? 0.2 : 0.8);
+      if (den) footed(b, x, mine);
       // Snow along the slope of each gable, and the attic's three windows in it, or it is one great dark triangle.
       const [X, Z] = [x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]],
         rise = Math.min(R.free(x, 't') - 0.5, Math.min(X, Z) * 0.42);
@@ -593,8 +654,9 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
         b.room = 0;
         for (const s of [-1, 1]) {
           const at = s < 0 ? x.lo[a] : x.hi[a],
+            rim = den ? -0.25 : 0.55,
             p = (q: number, h: number, off: number): P3 => (a === 2 ? [q, h, at + s * off] : [at + s * off, h, q]);
-          for (const e of [-1, 1]) b.beam(p(c + e * (half + 0.6), y - 0.1, 0.55), p(c, y + rise + 0.25, 0.55), 1.1, 1, { tex: 'lint', tint: 0xffffff, uv: 9 });
+          for (const e of [-1, 1]) b.beam(p(c + e * (half + (den ? 0.2 : 0.6)), y - 0.1, rim), p(c, y + rise + 0.25, rim), 1.1, 1, { tex: 'lint', tint: 0xffffff, uv: 9 });
           for (const i of [-1, 0, 1]) {
             const [w, h, off] = [half * 0.13, rise * (i ? 0.3 : 0.44), p(c + i * half * 0.3, y + rise * 0.14, 0)];
             b.pane(...off, a === 2 ? (s < 0 ? Math.PI : 0) : (s * Math.PI) / 2, w, h, i ? { tex: 'plain', tint: 0x3c3a52 } : { tex: 'plain', tint: 0xffb45c, glow: 0.8 } as Mat);
@@ -607,8 +669,8 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       lid(b, R, x, top, wall, 0.32);
     } else if (region === 'selvage' || region === 'roll' || region === 'treadles') {
       staves(b, R, x, strap, 11);
-      windows(b, R, x, { w: 1.1, h: 1.6, every: 5, storey: 7, lit: 0.4 });
-      if (region !== 'treadles') lid(b, R, x, { tex: 'shingle', tint: 0x9a6a50 }, wall, 0.36);
+      windows(b, R, whole, { w: 1.1, h: 1.6, every: 5, storey: 7, lit: 0.4, none: aft });
+      if (region !== 'treadles') lid(b, R, x, { tex: 'shingle', tint: 0x9a6a50 }, wall, aft ? 0.2 : 0.36);
     }
     if (++n % 3 === 0) yield;
   }
@@ -798,12 +860,53 @@ function* open(b: Brush, R: Rooms, of: (id: string) => number) {
     yield;
   }
   yield* crown(b, of);
+  b.room = 0;
+  ropeway(b);
   // The rag of the last row.
   b.room = 0;
 }
 
 /** The top of the loom, and what is left of the mill's roof on it: from the north wall over the cliff's edge to the Posts, with a hole in the west. Every timber ends on another one, and
  * none goes into a room (tidy would saw it off there): where the Field, the Roost and the Sword-Arm are, the slates stop at a purlin that stands on posts, and a board covers their ends. */
+/** Wray's wool lift, between its two houses: from under the town (regions/selvage/woollift.ts) to the wall of Lint Gate. It stopped with two loads out on it when the wind got up. */
+function ropeway(b: Brush) {
+  const twist: Mat = { tex: 'twist', tint: 0xb8a078, uv: 1 },
+    lint: Mat = { tex: 'twist', tint: 0xd6ccb8, uv: 0.8 },
+    oak: Mat = { tex: 'blackoak', tint: 0x9a9284 },
+    way = (k: number) => (t: number): P3 => [73.6 + k * 1.3 + 6.6 * t, -30.24 + 9.6 * t - 3.4 * 4 * t * (1 - t) * 0.5, -19 + 72.6 * t];
+  for (const k of [0, 1]) {
+    const at = way(k);
+    for (let i = 0; i < 14; i++) b.tube(at(i / 14), at((i + 1) / 14), 0.07, 0.07, 4, twist);
+    // What it has combed out of the wind.
+    for (let i = 0; i < 17; i++) {
+      const t = 0.03 + ((i + k * 0.4) / 17) * 0.95,
+        r = 0.12 + ((i * 7 + k * 3) % 5) * 0.03,
+        d = 0.005 + ((i * 3) % 4) * 0.0015;
+      b.tube(at(t - d), at(t), 0.05, r, 5, lint);
+      b.tube(at(t), at(t + d * 1.6), r, 0.05, 5, lint);
+    }
+  }
+  for (const [k, t, s] of [[1, 0.2, 1.25], [0, 0.52, 1.4]] as const) {
+    const [x, y, z] = way(k)(t),
+      from = b.index.n;
+    b.tube([x, y, z], [x, y - 1.5, z], 0.05, 0.05, 4, twist);
+    b.tube([x, y - 2.3, z], [x, y - 1.4, z], s, s * 0.3, 7, lint);
+    b.tube([x, y - 3.4, z], [x, y - 2.3, z], s * 0.55, s, 7, lint);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2,
+        [c, d] = [Math.cos(a), Math.sin(a)];
+      b.tube([x + c * s * 1.02, y - 2.3, z + d * s * 1.02], [x, y - 1.2, z], 0.04, 0.04, 3, twist);
+      b.tube([x + c * s * 0.56, y - 3.4, z + d * s * 0.56], [x + c * s * 1.02, y - 2.3, z + d * s * 1.02], 0.04, 0.04, 3, twist);
+    }
+    b.things.push([from, b.index.n]);
+  }
+  // At the other end: an arm out of the wall, with its knee.
+  const from = b.index.n;
+  b.beam([80.9, -20.9, 54.4], [80.9, -20.9, 52.6], 2.6, 0.5, oak, true);
+  b.beam([80.9, -23.4, 54.2], [80.9, -21.1, 52.9], 0.4, 0.4, oak, true);
+  b.things.push([from, b.index.n]);
+}
+
 function* crown(b: Brush, of: (id: string) => number) {
   const slate: Mat = { tex: 'shingle', tint: 0x98a0a2, uv: 6 },
     under: Mat = { tex: 'underboards', tint: 0x9c927e, uv: 5 },
@@ -838,6 +941,27 @@ function* crown(b: Brush, of: (id: string) => number) {
     for (const x of [L, T]) if (x >= x0 && z > -100) one(() => b.box(x - 1.3, TIE - 1.15, z - 0.85, x + 1.3, TOP + 0.12, z + 0.85, shoe));
   }
   for (const x of [L, T]) timber([x, TIE - 0.1, -94], [x, TIE - 0.1, 91], 2, 2);
+  yield;
+  // What carries the Eaves: on the ridge beam stand shores, on those lie three trees and one along their middle, and on these its walls. The one at its south end is in the
+  // Lightning Walk (regions/crown/landing.ts). In the north-east the tree has a post on the roof of the Cards' press.
+  timber([-35.55, 173.4, -107.6], [-35.55, 173.4, -64.15], 1.1, 1.1);
+  for (const z of [-75.4, -88, -106.6]) {
+    timber([-36.4, 172.3, z], [-0.4, 172.3, z], 1.2, 1.1);
+    for (const [x0, x1] of [[-42.4, -34.6], [-40.8, -19.4]]) {
+      timber([x0, 148.3, z], [x1, 171.8, z], 1.2, 1.3);
+      one(() => b.box(x0 - 1.7, 147.9, z - 1, x0 + 1.4, 148.6, z + 1, shoe));
+    }
+  }
+  timber([-19, 171.2, -107.4], [-19, 171.2, -74.6], 1.1, 1.1);
+  timber([-3, 152, -106.6], [-3, 171.8, -106.6], 1.1, 1.1);
+  // The Harness's little house between the Ear and the Crown's stair: posts at its corners, a plate under it, and knees to both neighbours.
+  const pale: Mat = { tex: 'limewood', tint: 0x86796a };
+  for (const x of [7.75, 28.25]) {
+    for (const z of [-87.5, -64.5]) timber([x, 159.4, z], [x, 176.2, z], 0.8, 0.9, pale);
+    timber([x, 159.5, -88], [x, 159.5, -64], 0.9, 1.1, pale);
+  }
+  for (const x of [11, 27]) timber([x, 152.6, -87.7], [x, 159.4, -80.5], 0.8, 0.8, pale);
+  for (const x of [8.4, 17]) timber([x, 152.6, -64.3], [x, 159.4, -71.5], 0.8, 0.8, pale);
   yield;
 
   // Slates in bays, from rafter to rafter and purlin to purlin.

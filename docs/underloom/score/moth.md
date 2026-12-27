@@ -202,3 +202,51 @@ The fringe of a shawl, in dark water. It drinks.
 - **Question:** Why are they brighter at the bottom?
 - **Steps:** Along its border to the end; or off it, and out again by a twisted cord.
 - **Leave:** Down, for whoever can sink.
+
+## First Fold and the Gully, walked by somebody who has never been there
+
+From the Hem to the wall at the bottom of the Gully and back, first visit and after `#tinea`. Twenty seconds down the Fold and fourteen down the Gully, for whoever runs and never stops. Four things on it have been mended since; what moved stands at the end.
+
+(How it was looked at: at every bend the picture is the one somebody has who comes running and doesn't turn the camera, so it still looks along the leg behind them. Whoever steers with the mouse sees round the bends earlier than this list says.)
+
+**One stops to look**
+
+1. Fold, the door at the top: letters as tall as houses, and no telling yet which.
+2. Fold, third bend (4, 15, 9): the beams across the valley, the button with something shining on it, the ledges opposite.
+3. Fold, by the mushrooms: the rose tent with one lamp at its far end.
+4. The split: the fringe, and green behind it.
+5. Gully, the fork: the light below, the lamp over it, the label.
+6. The bones, and the candle hanging over them.
+7. On the way home, at the split: the lamp in the napkin, and the red stitches going off under it.
+
+**One gets lost**
+
+1. **The wall at the end of the Gully.** The scarf goes straight up nine metres. Without `ladder` or `bell` nothing says "not yet", and the breath that comes up on both sides of it can't be seen at all. This is the worst of them.
+2. Gully, third bend (9, 8, -11): the scarf turns off behind one's back at hip height, and in front there is a bare green wall.
+3. Fold, second bend from below (5, 12, -1): the stitches leave the picture on the left, and a dark hump lies where one is looking.
+4. Fold, the bottom: from the last bend one sees two doors. The third way, by the tent, shows only its stitches, going off at the edge of the picture; the tent itself comes into view past the lamp.
+5. Whoever keeps to the scarf sees the light go off to the left and never learns what became of it. The bones lie ten metres from the scarf and nothing ties the two together.
+
+**One is bored**
+
+1. Gully, from the fork down to the bones (six seconds): bare walls, fog, one mushroom. Everything the room has to say, it has said above.
+2. Gully, the last bend (-7, 0, -26): the blackest corner of both rooms and nothing in it.
+3. Fold, second bend from above (24, 22, 5): a dark trunk, a dark wall and the foot of a letter too close to read.
+4. The Fold uphill: from the bottom to the third bend there is nothing ahead but ground. The day in the wall is behind one or beside one.
+
+**After `#tinea`**
+
+1. The Gully is better: the air is full of wings and one looks up. But the light is gone and nothing has come instead, so the pocket is a way to some old bones.
+2. The Fold is worse. It gets greyer, not brighter. There are a few wings high up and hardly one at the bottom, where one would stand among them. The plan says that the wood glows; it doesn't.
+3. The candle still hangs over the bones for whoever left it, and that is the only reason to go down there again.
+
+**Walked again after the mends, the same way**
+
+- Lost 1, the wall: from lost to stopping to look. The breath can be seen now, from the door on: day falls from the slit on both columns, and lint, ends of yarn and a bonnet go up in it, as fast as the scarf's own loose ends on top stir. One sees that things get over there, and with what. Turning round, one has the scarf and the candle over the bones in front of one; the lamp over the lip hangs above the picture unless one looks up.
+- Lost 2, the third bend: gone for whoever keeps to the scarf. It swings out before it turns, so one comes in heading for the breath and sees it curve off to the left. Whoever cuts the corner still has the wall in front, but the scarf crosses it.
+- Lost 3, half way down the Fold: gone. The stitches go round the outside of the bend, and one of them stands up in a loop right ahead.
+- After 1, the Gully without its light: gone. It lies on a button by the bones, gets up when one comes close, and has wings round it. From the scarf it is the brightest thing down there.
+- After 2, the Fold gone grey: gone. Three more holes low in the south cloth, warm day through them, wings at the bottom where one walks.
+- After 3: there is a second reason now.
+- Stays as it was: lost 4 (the third way at the bottom) and 5 (what became of the light, on the first visit), and all four bored stretches. Bored 2, the last corner, is a little less black.
+- Found on the way: the bank under the lip stuck up through the edge of the scarf in two places, and the haze began in the air, so that from below its underside was a line across the room. Both mended.

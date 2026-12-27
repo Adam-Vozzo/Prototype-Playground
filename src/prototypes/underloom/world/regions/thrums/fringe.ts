@@ -195,9 +195,37 @@ function hung(m: Mason) {
   });
 }
 
+/** The braid goes to ground here. The last loops of roving are packed against
+ * the bank around the latch, held together by the same red tape as the road. */
+function eye(m: Mason, r: ShapeKit) {
+  const { at: [x, , z], high, wide } = r.doors['th-13'],
+    tones = [SLATE, LILAC, CREAM, 0xbba998, 0xd8c098, 0xa9989c, 0xb49f8c],
+    radius = (i: number) => 0.5 + i * 0.035,
+    loop = (i: number, t: number): P => {
+      const a = t * Math.PI, c0 = Math.cos(a), s = Math.sin(a),
+        // The right leg is pinched into the corner of the bank.
+        span = wide / 2 + 0.56 + (c0 > 0 ? 0.26 : 0.68) * i,
+        side = span * Math.sign(c0) * Math.abs(c0) ** (c0 > 0 ? 0.57 - i * 0.056 : 0.64);
+      return [x + side, -0.32 + (high + 1.27 + i * 0.86) * s ** 0.48, z + 0.2 + 0.48 * s + 0.1 * Math.sin(3 * a + i)];
+    };
+  for (const [i, tint] of tones.entries())
+    c.tube(m, Array.from({ length: 21 }, (_, j) => loop(i, j / 20)), radius(i), { ...yarn, tint, glow: 0.23 }, { n: 8 });
+  for (const t of [0.5, 0.55]) {
+    const start = loop(0, t), end = loop(6, t);
+    const p = (v: number) => c.spline([[start[0] + v, start[1] - 0.47, z], [start[0] + v, start[1] - 0.57, start[2]], [start[0] + v, start[1] - 0.44, start[2] + 0.43], ...tones.map((_, i): P => {
+      const q = loop(i, t);
+      return [q[0] + v, q[1], q[2] + radius(i) + 0.06];
+    }), [end[0] + v, end[1] + 0.58, end[2] + 0.55], [end[0] + v, end[1] + 0.78, end[2]], [end[0] + v, end[1] + 0.52, z]], 30);
+    const l = p(-0.14), h = p(0.14);
+    for (let i = 1; i < l.length; i++) m.quad(l[i - 1], h[i - 1], h[i], l[i], { ...yarn, tex: 'cloth', double: true, tint: RED });
+  }
+  m.lamp(x, high + 0.24, z + 1.8, 0xffd09c, 8, 1.8);
+}
+
 /** 44 x 32 x 44, open. In at the west, y 0; from the Jaw Run at the north, y 0; on to the Drifts at the south, y 26. */
 export function fringe(m: Mason, r: ShapeKit) {
   cloth(m);
+  eye(m, r);
   braid(m, r, fringeRoad, 4.6, { lamps: 6 });
   braid(m, r, SIDE, 3.6, { bands: 6 });
   hung(m);

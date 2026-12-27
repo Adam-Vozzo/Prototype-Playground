@@ -1,7 +1,7 @@
 import type { Mason, P } from '../../../areas/mason';
 import type { Doorway } from '../../types';
 import { deco, mixP, railing, shade, tube } from '../../kits/common';
-import { boards } from './scaffold';
+import { boards, curvedRunner } from './scaffold';
 import { SEAMS } from './dress';
 
 // Thirteen actual board widths from the grain of the plank sheet. Both rooms take the same cut.
@@ -60,20 +60,13 @@ export function hem(m: Mason, door: Doorway) {
 
   // A single strip. Cut square across the sill so the selvedges meet between rooms,
   // and turn the last metre across the lip to meet the cloth hanging down the outside.
-  const cut = (u: number): P => [x - 0.5 + u * 0.8, y + 0.06, z],
-    rows = yard
-      ? [(u: number): P => [x + 3 + u * 0.8, y + 0.06, z - 9], cut]
-      : [cut, (u: number): P => [x - 4 + u * 0.7, y + 0.06, z + 10.8 + u * 0.5], (u: number): P => [9, y + 0.06, u * 0.65]];
-  for (let i = 1; i < rows.length; i++) {
-    const a = rows[i - 1], b = rows[i];
-    for (const [lo, hi, tint] of [[-1, -0.86, 0x4e3f70], [-0.86, -0.75, 0xe8cfa4], [-0.75, 0.75, 0x4e3f70], [0.75, 0.86, 0xe8cfa4], [0.86, 1, 0x4e3f70]])
-      m.quad(a(lo), b(lo), b(hi), a(hi), { tex: 'cloth', tint, solid: false, cell: 2 });
-  }
+  const sill: [number, number] = [x - 0.5, z];
   if (yard) {
+    curvedRunner(m, [[x + 3, z - 9], [x + 3, z - 8], [x + 0.9, z - 4], sill], y, 0x4e3f70, 1.6, 1.6, 'last');
     const roll = (u: number): P => [x + 3 + u * 0.8, y + 0.14, z - 9];
     tube(m, [roll(-1), roll(1)], 0.14, deco({ tex: 'cloth', tint: 0x58467c }), { n: 12 });
     tube(m, [roll(-1.035), roll(1.035)], 0.052, deco({ tex: 'beech', tint: 0xb49272 }), { n: 8 });
     for (const s of [-1, 1])
       tube(m, [roll(s * 0.75), roll(s * 0.86)], 0.151, deco({ tex: 'cloth', tint: 0xe8cfa4 }), { n: 12, caps: false });
-  }
+  } else curvedRunner(m, [sill, [x - 1.9, z + 4], [11.4, -2.7], [10.1, 0], [9, 0]], y, 0x4e3f70, 1.6, 1.3, 'first');
 }

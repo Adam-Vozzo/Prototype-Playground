@@ -2,7 +2,7 @@
 import type { Shapes } from '../../types';
 import { narthex } from './narthex';
 import { laced } from '../../../player/holds';
-import { NOTE, after, ascent, banner, base, beam, boards, boots, chance, cheer, deck, deco, four, furl, k, lampHung, lid, onWall, pennant, plaster, porch, porches, quilt, rail, row, ruleStone, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type Mason, type P } from './office';
+import { NOTE, after, ascent, banner, base, beam, boards, boots, chance, cheer, deck, deco, four, furl, k, lampHung, lid, onWall, pennant, plaster, porch, porches, quilt, rail, row, ruleStone, shade, sheet, shell, side, spot, timber, tube, turned, under, type Kit, type Mason, type P } from './office';
 
 /** Timbers of the Crown's stair: on 12 m of the world, from the mooring's stage to the slates. */
 const tower = (m: Mason, xs: number[], zs: number[], y0: number, y1: number, o: { skip?: (x: number, z: number) => boolean; ties?: number[]; braces?: boolean } = {}) => {
@@ -43,6 +43,15 @@ const shapes: Shapes = {
         };
       if (flat) deck(m, -12.6, -15.4, -8.8, -12.6, 0.001, { open: 'nsew', joist: false, lip: false });
       else deck(m, 13.2, 2.4, 15.4, 6.2, 0.001, { open: 'nsew', joist: false, lip: false });
+      // A closed well below each deck. Keep the treads and their
+      // walking surfaces, with a dark liner lapped behind every riser.
+      m.at(...q.at, q.yaw, () => {
+        const end = flat ? 3.4 : 2.8;
+        const liner = deco({ ...timber, tint: 0x966947 });
+        for (const s of [-1, 1]) m.box(s * 1.89, -0.11, (0.6 + end) / 2, 0.1, 1.085, end - 0.56, liner, 'b');
+        m.box(0, -0.11, end + 0.008, 3.78, 1.08, 0.084, liner, 'b');
+        m.box(0, 0.922, end + 0.028, 3.79, 0.099, 0.15, deco(boards), 'b');
+      });
       put(0.62, 2.4, 0.02);
       put(2.4, flat ? 2.9 : 2.6, 0.35);
       put(flat ? 2.9 : 2.6, flat ? 3.4 : 2.8, 0.68);
@@ -88,6 +97,27 @@ const shapes: Shapes = {
     // The feet of the Crown's stair, and a way up it that nobody recommends.
     tower(m, [2, 14], [-14, -2], Y, 28, { ties: [11.4, 21, 27.6], skip: (x, z) => x === 14 && z === -2 });
     m.box(14.6, Y, -2, 1.4, 27, 1, { ...timber, cell: 5 }, 'tb');
+    // Sills let into the stage, with a pair of wedges at each post.
+    const shoe = deco({ ...under, tint: 0x7c513e });
+    for (const z of [-14, -2]) {
+      m.box(8, Y, z, 13.94, 0.046, 1.48, shoe, 'b');
+      for (const x of [2, z === -2 ? 14.6 : 14]) {
+        const width = x > 14 ? 1.72 : 1.36;
+        m.box(x, Y + 0.036, z, width, 0.19, 1.35, shoe, 'b');
+        m.box(x, Y + 0.226, z, width - 0.14, 0.17, 1.18, ferrule, 'b');
+        for (const s of [-1, 1]) beam(m, [x, Y + 0.69, z + s * 0.47], [x, Y + 0.13, z + s * 0.83], 0.46, 0.15, shoe);
+      }
+    }
+    // Both sides of the jumping chimney are tenoned through the
+    // deck too. Keep the inside of the slot clear of the climb.
+    for (const s of [-1, 1]) {
+      const x = 11 + 1.6 * s;
+      m.box(x, Y, -8.15, 0.62, 0.12, 3.26, shoe, 'b');
+      for (const z of [-9.46, -6.84]) {
+        m.box(x, Y + 0.12, z, 0.49, 0.38, 0.58, shoe, 'b');
+        m.box(x, Y + 0.5, z, 0.52, 0.08, 0.61, ferrule, 'b');
+      }
+    }
     ascent(m, r, 8, -8, [Y, 11, 18.4, 24], laced, { rope: true });
     k.sally(m, 8, 27.95, -8, 5.4);
     r.mark('rope', 8, 23, -8);
@@ -310,6 +340,11 @@ const shapes: Shapes = {
     for (let i = 0; i < 3; i++) sheet(m, 9.1, 1.25, -0.9 + i * 0.75, Math.PI / 2 + i * 0.2, 0.7);
     k.nook(m, r, 6.4, 0, 1.6, 'stools', { s: 1.7 });
     k.runner(m, [[8, 0, 9.3], [-4.7, 0, 9.3]], 2.2);
+    // A turned stop between the keeper's rail and the door post.
+    const stop = deco({ ...timber, tint: 0x9c6849 });
+    m.box(8.56, 0, 6.81, 0.61, 0.38, 0.72, stop, 'b');
+    m.box(8.93, 0, 7.02, 0.97, 0.46, 0.51, stop, 'b');
+    turned(m, 8.61, 0.35, 6.95, [[0, 0.29], [0.18, 0.31], [0.25, 0.2]], 8, deco({ tex: 'bellmetal', tint: 0xca9366 }));
     // It is a bridge: its two rails go on into the card at the north end.
     for (const x of [-8.6, 8.6]) m.box(x, 0, x < 0 ? 0 : -2.4, 0.5, 0.3, x < 0 ? 22.7 : 17.8, timber, 'b');
   },
@@ -407,6 +442,15 @@ const shapes: Shapes = {
     const silk = deco({ tex: 'wool', tint: 0xffac1c, glow: 0.98 });
     for (const [x, y, h] of [[9, 0, 8], [9, 12.8, 24], [-3, 24, 28.7], [-3, 30.2, 38]]) {
       for (const s of [-1, 1]) {
+        if (y === 24) {
+          const iron = deco({ tex: 'iron', tint: 0x665143, glow: 0.22 });
+          const a = x + s * 1.6;
+          m.box(a, y, -6.15, 0.59, 0.13, 3.43, iron, 'b');
+          for (const z of [-7.48, -4.82]) {
+            m.box(a, y + 0.12, z, 0.44, 0.43, 0.54, iron, 'b');
+            m.box(a, y + 0.55, z, 0.48, 0.08, 0.58, brass, 'b');
+          }
+        }
         for (const z of [-7.24, -5.06]) m.box(x + s * 1.61, y, z, 0.26, h + 0.22 - y, 0.46, silk, 'tb');
         for (let v = y + 0.48; v < h - 0.57; v += 1.2) for (const dir of [-1, 1]) {
           const a = x + s * 1.72;

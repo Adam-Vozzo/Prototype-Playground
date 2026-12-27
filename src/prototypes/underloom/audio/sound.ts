@@ -612,8 +612,8 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
       tension = v;
     },
     area(name) {
-      region = pieces[name] ? name : name === 'hub' ? 'selvage' : name === 'sampler' ? 'sampler' : region;
-      open = name === 'sampler';
+      region = pieces[name] ? name : name === 'hub' || name === 'bare' ? 'selvage' : region;
+      open = name === 'bare';
       space = open ? 'sky' : 'hall';
       foresee(region, 2);
     },

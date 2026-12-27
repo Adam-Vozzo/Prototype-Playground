@@ -7,6 +7,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { Matrix4 } from 'three';
 import { Mason, solidGeometry, type Baked, type Collider } from '../areas/mason';
 import { makeChunk, Solids, type Bar, type Zone } from '../game/solids';
+import { undyed } from '../areas/dream/linen';
 import type { Palette } from '../game/types';
 import { Light } from '../look/light';
 import type { Atlas, PlacedRoom } from './atlas';
@@ -15,6 +16,9 @@ import { frame } from './frame';
 import type { P3, Shape } from './types';
 import * as T from 'three';
 
+/** Said of a room that is only dreamt of (areas/dream): the same walls in undyed cloth, and no lamp lit. */
+export const DREAMT = '#dreamt';
+
 export interface Shaped {
   id: string;
   meshes: Baked[];
@@ -22,7 +26,7 @@ export interface Shaped {
   solid: (Collider & { roots: ArrayBuffer[] }) | null;
   lamps: { at: P3; color: P3; radius: number; power: number }[];
   zones: (Omit<Zone, 'box'> & { min: P3; max: P3 })[];
-  bars: { a: P3; b: P3; kind: Bar['kind'] }[];
+  bars: { a: P3; b: P3; kind: Bar['kind']; rung?: Bar['rung'] }[];
   /** Room space. */
   marks: Shaping['marks'];
   halos: Halo[];
@@ -106,6 +110,10 @@ export function* shapeRoom(atlas: Atlas, id: string, shape: Shape | null, palett
     made = build(null, true);
   }
   const { solids, light, m, r } = made;
+  if (flags.has(DREAMT)) {
+    m.dye(undyed);
+    light.lamps.length = 0;
+  }
   ms.shape = since();
   yield 0;
   const col = m.collider(),
@@ -131,7 +139,7 @@ export function* shapeRoom(atlas: Atlas, id: string, shape: Shape | null, palett
     solid: chunk && { ...col, roots },
     lamps: light.lamps.map((l) => ({ at: arr(l.at), color: [l.color.r, l.color.g, l.color.b] as P3, radius: l.radius, power: l.power })),
     zones: solids.zones.map(({ box, ...z }) => ({ ...z, min: arr(box.min), max: arr(box.max) })),
-    bars: [...solids.bars].map((b) => ({ a: arr(b.a), b: arr(b.b), kind: b.kind })),
+    bars: [...solids.bars].map((b) => ({ a: arr(b.a), b: arr(b.b), kind: b.kind, rung: b.rung })),
     marks: r.marks,
     halos: r.halos.filter((h) => h.size > 0.04),
     waters: r.waters,

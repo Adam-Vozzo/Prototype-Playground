@@ -67,6 +67,8 @@ export class Loom implements Game {
   private wire: T.LineSegments | null = null;
   private moving = false;
   private unpicked = false;
+  /** Somebody is working on the game: the testing floor may be gone to. */
+  private yard = false;
   private systems: (dt: number) => void = () => {};
   /** Waits for the last shader (world/warm.ts). The first place to load does that before the loading screen goes. */
   /** Shaders built behind the loading screen and after it (world/warm.ts). */
@@ -106,11 +108,16 @@ export class Loom implements Game {
     const first = !begun(this.save);
     // Straight to somewhere by a link, with nothing saved: somebody is trying something out, and wants it to be possible.
     if (first && area) p.stitches = new Set((this.save.stitches = Object.keys(stitches)));
-    // Closed between the fall and the landing: they have landed.
-    const landed = this.save.station === 'opening' && !!this.save.events['#opened'];
+    // Closed in the middle of the dream: it is dreamt again. Closed between the fall and the landing: they have landed.
+    const dreaming = this.save.station === 'opening' && !this.save.events['#opened'],
+      stranded = this.save.area === 'sampler' && this.save.station !== 'opening';
+    if (area === 'sampler' && spawn === 'opening') area = 'dream';
+    this.yard = area === 'sampler' || /[?&]debug/.test(location.hash + location.search);
     if (!blind) this.warming = await (await import('../world/warm')).warmShaders(this);
-    if (first && !area) await this.load('sampler', 'opening');
-    else if (area || (this.save.area === 'sampler' && !landed)) await this.load(area ?? 'sampler', spawn ?? (area ? undefined : this.save.station));
+    if (area === 'dream' || (!area && (first || dreaming))) await this.load('dream', 'opening');
+    else if (area) await this.load(area, spawn);
+    // The testing floor used to have a door in the town.
+    else if (stranded) await this.load('world', 'selvage.town:start');
     else await this.load('world', spawn ?? `${this.save.bedRoom || this.save.room}:${this.save.spawn}`);
   }
 
@@ -129,7 +136,7 @@ export class Loom implements Game {
     // The bench's drawing of the walls is of walls that are about to go.
     this.cheats.showSolids = false;
     this.drawWire();
-    if (id === 'sampler') await this.loadSampler(spawn);
+    if (id === 'sampler' || id === 'dream') await this.loadArea(id, spawn);
     else await this.loadRoom(id === 'selvage' ? `selvage.town:${spawn}` : spawn, opts.patience);
     if (this.warming && !this.warmed) {
       this.warmed = true;
@@ -159,8 +166,8 @@ export class Loom implements Game {
     this.fx.clear();
     this.save.area = 'world';
   }
-  private async loadSampler(spawn: string) {
-    const id = 'sampler';
+  /** The places that aren't rooms of the world. */
+  private async loadArea(id: 'sampler' | 'dream', spawn: string) {
     this.empty();
     const def = areas[id];
     this.light.set(def.palette);
@@ -179,6 +186,7 @@ export class Loom implements Game {
     }
     await mason.finish((d) => this.onProgress?.(def.waiting, d));
     if (this.signal.aborted) return;
+    this.area.stood?.();
     this.solids.tick(STEP);
     const at = this.area.spawns[spawn] ?? this.area.spawns.start;
     this.player.place(at.pos, at.yaw);
@@ -189,6 +197,9 @@ export class Loom implements Game {
   /** Resolves true once they are there, false if somebody else was already taking them somewhere. */
   async go(id: AreaId, spawn = 'start', opts: Parameters<Game['go']>[2] = {}) {
     if (this.moving) return false;
+    // Nothing in the game leads to the testing floor.
+    if (id === 'sampler' && !this.yard) [id, spawn] = ['world', 'selvage.town:gate'];
+    if (id === 'sampler' && spawn === 'opening') id = 'dream';
     await this.ui.fade(() => this.load(id, spawn, opts), opts.seconds);
     return true;
   }

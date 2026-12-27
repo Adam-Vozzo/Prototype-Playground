@@ -1,14 +1,19 @@
 /**
- * The Dripping Stair: the stairwell of a house for somebody twenty times her size. Papered walls that go up into daylight, one window as high
- * as the house, and a red carpet that goes to the top. The second flight climbs straight at the window and the third crosses it, so that
- * whoever is under a step when the bell has gone sees what it was for.
+ * The Dripping Stair: the stairwell of a house for somebody twenty times her size. Papered walls that go up into daylight, flat where the window is
+ * and round everywhere else; a stair that goes up along them once and a third, round an open well that lies towards the glass; and a red runner that has
+ * slid down off its third flight, since somebody took the rods, and stands on its edge on the landing below. docs/underloom/score/thrums.md, 3.
+ *
+ * Along the stair everything is said in `t`, metres walked up it from the foot, and `q`, metres from the edge of the well.
  */
-import { Matrix4 } from 'three';
+import { Hollow, bent, half, through, type P2 } from '../../hollow';
+import { hawser } from './knot';
 import { blend, picture } from './dress';
 import { loft } from './comb';
+import { steps } from './cloth';
 import { c, k, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 const RED = 0xc4503c,
+  CREAM = 0xf0cfa0,
   DAY = 0xf2cc8c,
   /** What the day doesn't get to: the ceiling, and the undersides of the last flight. */
   SHADE = 0x7c5c54,
@@ -20,57 +25,228 @@ const RED = 0xc4503c,
   tread: Coat = { tex: 'plank', tint: 0xc0a48c, solid: 'wood', cell: 1.6 },
   RISE = 1.7,
   RUN = 2.8,
-  WIDE = 6.4;
+  /** Treads in a flight; the last is the edge of the landing. */
+  N = 5,
+  THICK = 0.62,
+  /** How wide the runner is, and what it is woven of from border to border. */
+  WIDE = 2.9,
+  WEAVE: [from: number, to: number, tint: number][] = [[0, 0.07, RED], [0.07, 0.12, CREAM], [0.12, 0.88, RED], [0.88, 0.93, CREAM], [0.93, 1, RED]],
+  /** Where the sheet called 'plank' has its joints, of its 128 dots. */
+  JOINTS = [0, 15, 28, 45, 59, 71, 87, 100, 115, 128];
 /** The window, along the east wall from north to south and up: its foot, where its head begins to be round, and how far across it is. */
-const PANE = { x: 1.6, half: 10.4, foot: 3.2, spring: 25.6 };
+const PANE = { x: 1.2, half: 9, foot: 3.2, spring: 25.6 };
+
+/* ---------- the plan ---------- */
+
+const EAST = 12.3,
+  R = 13.05,
+  arc = (x: number, z: number, r: number, n: number) => Array.from({ length: n + 1 }, (_, i): [number, number] => [x - Math.sin((i / n) * Math.PI) * r, z + Math.cos((i / n) * Math.PI) * r]),
+  /** The walls. In the north east they are cut short: the way to th-3 goes round behind there. */
+  WALL = bent([...arc(0, 0, R, 24), [4.2, -R, 7], [EAST, -9, 1.2], [EAST, R, 2.2]]),
+  /** The well, off the middle: seven metres of landing in the west, four of stair in front of the glass. */
+  WELL = bent([...arc(0.8, 0.8, 6.6, 16), [4.4, -5.8, 5], [8.1, -3.4, 3], [8.1, 7.4, 3.5]]);
+/** A place on the stair: the edge of the well there, which way is out to the wall, and how far. */
+interface Cut {
+  t: number;
+  x: number;
+  z: number;
+  ox: number;
+  oz: number;
+  wide: number;
+}
+/** All the way up, a step every few centimetres. It begins in front of the window and goes north. */
+const WAY: Cut[] = (() => {
+  const out: Cut[] = [],
+    q = WELL.near(8.1, 4.6),
+    from = WELL.dots[q.i].s + q.along;
+  let t = 0,
+    last: P2 | null = null;
+  for (let s = 0; s < WELL.long * 1.6; s += 0.1) {
+    const p = WELL.at(from - s);
+    // Softly round its corners: which way is out, taken over a few metres.
+    let [ox, oz] = [0, 0];
+    for (let i = -8; i <= 8; i++) {
+      const a = WELL.at(from - s + i * 0.25);
+      ox -= a.nx;
+      oz -= a.nz;
+    }
+    const l = Math.hypot(ox, oz);
+    [ox, oz] = [ox / l, oz / l];
+    let wide = 0;
+    for (let i = 0; i < 40; i++) {
+      const { d } = WALL.near(p.x + ox * wide, p.z + oz * wide);
+      if (d < 0.004) break;
+      wide += d;
+    }
+    const mid: P2 = [p.x + (ox * wide) / 2, p.z + (oz * wide) / 2];
+    if (last) t += Math.hypot(mid[0] - last[0], mid[1] - last[1]);
+    last = mid;
+    out.push({ t, x: p.x, z: p.z, ox, oz, wide });
+  }
+  return out;
+})();
+const cutAt = (t: number): Cut => {
+  let [a, b] = [0, WAY.length - 1];
+  while (b - a > 1) {
+    const m = (a + b) >> 1;
+    if (WAY[m].t <= t) a = m;
+    else b = m;
+  }
+  // Before the foot of it things go on as they were heading.
+  const [p, q] = t < 0 ? [WAY[0], WAY[10]] : [WAY[a], WAY[b]],
+    f = (t - p.t) / (q.t - p.t || 1),
+    on = (u: number, v: number) => u + (v - u) * f;
+  return { t, x: on(p.x, q.x), z: on(p.z, q.z), ox: on(p.ox, q.ox), oz: on(p.oz, q.oz), wide: on(p.wide, q.wide) };
+};
+/** `t` metres up the stair, `q` metres from the well (less than 0: from the wall; 'mid': the middle), at a height. */
+export const up = (t: number, q: number | 'mid', y: number): P => {
+  const e = cutAt(t),
+    d = q === 'mid' ? e.wide / 2 : q < 0 ? e.wide + q : q;
+  return [e.x + e.ox * d, y, e.z + e.oz * d];
+};
+/** Where each flight begins, and the landing at its head. */
+const FLIGHTS = [
+    { t: 0, y: 0 },
+    { t: 19, y: 8.5 },
+    { t: 41.5, y: 17 },
+    { t: 62.2, y: 25.5 },
+  ],
+  LANDINGS = FLIGHTS.map(({ t, y }, i) => ({ t0: t + (N - 1) * RUN - 0.15, t1: FLIGHTS[i + 1]?.t ?? 90, y: y + N * RISE }));
 
 /** Where the wall is paper, and how much of it has gone into the light by then. */
-const paper = (y: number, tint = 0xf6e6cc): Coat => {
+const papered = (y: number, tint = 0xf6e6cc): [number, number] => {
   const t = Math.min(1, Math.max(0, (y - 17) / 18)) ** 1.3;
   // Past the head of the window it goes into the shade of the ceiling again.
   const dim = Math.min(1, Math.max(0, (y - 27) / 11));
-  return { tex: 'paper', tint: blend(blend(tint, DAY, t), SHADE, dim * 0.75), glow: t * 1.1 * (1 - dim) + dim * 0.12, solid: 'stone', cell: 1.25 };
+  return [blend(blend(tint, DAY, t), SHADE, dim * 0.75), t * 1.1 * (1 - dim) + dim * 0.12];
+};
+
+/* ---------- what the stair is made of ---------- */
+
+type Four = [P, P, P, P];
+/** A quad that looks towards a direction, whichever way round its corners were given. */
+function seen(m: Mason, [a, b, d, e]: Four, to: P, coat: Coat, uv?: [number, number][]) {
+  const u = [d[0] - a[0], d[1] - a[1], d[2] - a[2]],
+    v = [e[0] - b[0], e[1] - b[1], e[2] - b[2]],
+    n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  if (n[0] * to[0] + n[1] * to[1] + n[2] * to[2] >= 0) m.quad(a, b, d, e, coat, uv);
+  else m.quad(b, a, e, d, coat, uv && [uv[1], uv[0], uv[3], uv[2]]);
+}
+/** Which way is up the stair, there. */
+const ahead = (t: number, s = 1): P => {
+  const [a, b] = [up(t - 0.05, 'mid', 0), up(t + 0.05, 'mid', 0)];
+  return [(b[0] - a[0]) * s, 0, (b[2] - a[2]) * s];
 };
 /** What a joiner's plane leaves along an edge, from the top down: how far out, and how far below the top. */
 type Line = readonly (readonly [out: number, down: number])[];
 const NOSE: Line = [[0, 0], [0.13, 0.012], [0.19, 0.06], [0.2, 0.11], [0.17, 0.17], [0.1, 0.2]],
   /** Under a nose: hollow, flat, a bead, and in again. */
   HOLLOW: Line = [[0.1, 0.2], [0.09, 0.245], [0.035, 0.275], [0.01, 0.33], [0, 0.38], [0, 0.47], [0.045, 0.5], [0.045, 0.555], [-0.02, 0.575], [-0.02, 0.62]];
-/** Run along the sides of a slab whose top is at `top`: x0 to x1, z0 to z1. `sides` which of them: they meet at the corners, and end flush where there is none. */
-function moulded(m: Mason, [x0, x1, z0, z1]: readonly [number, number, number, number], top: number, line: Line, coat: Coat, sides = 'nsew') {
-  const out = (side: string, o: number) => (sides.includes(side) ? o : 0),
-    grow = (o: number) => ({ w: x0 - out('w', o), e: x1 + out('e', o), n: z0 - out('n', o), s: z1 + out('s', o) });
-  for (let i = 1; i < line.length; i++) {
-    const [[a, p], [b, q]] = [line[i - 1], line[i]],
-      [A, B] = [grow(a), grow(b)],
+/** Under a landing: a frame to stand on, a hollow, a flat board, a lip, and back up behind it. */
+const FRAME: Line = [[-0.02, 0.62], [-0.3, 0.65], [-0.3, 0.74], [-0.24, 0.78], [-0.24, 1.3], [-0.15, 1.35], [-0.15, 1.5], [-0.42, 1.52], [-0.42, 0.62]],
+  /** On top of a skirting, and at its foot. */
+  RAIL: Line = [[0, 0], [0.32, 0], [0.36, 0.04], [0.36, 0.11], [0.27, 0.17], [0.22, 0.25]],
+  PLINTH: Line = [[0.16, 0], [0.24, 0.05], [0.29, 0.12], [0.29, 0.42]];
+/** A moulding along a path that lies level: `out(i)` is the way it faces on the piece before point i. It meets itself at the corners. */
+function sweep(m: Mason, path: P[], out: (i: number) => [x: number, z: number], line: Line, coat: Coat) {
+  const n = path.map((_, i) => out(Math.max(1, i))),
+    // At a corner, half way between the two, and longer.
+    way = path.map((_, i): [number, number] => {
+      const [a, b] = [n[i], n[Math.min(path.length - 1, i + 1)]],
+        k = 1 + a[0] * b[0] + a[1] * b[1];
+      return k < 0.2 ? a : [(a[0] + b[0]) / k, (a[1] + b[1]) / k];
+    }),
+    put = (i: number, [o, d]: Line[number]): P => [path[i][0] + way[i][0] * o, path[i][1] - d, path[i][2] + way[i][1] * o];
+  let long = 0;
+  for (let i = 1; i < path.length; i++) {
+    const e = long + c.dist(path[i - 1], path[i]);
+    let v = 0;
+    for (let j = 1; j < line.length; j++) {
+      const [p, q] = [line[j - 1], line[j]],
+        [o, d] = [q[0] - p[0], q[1] - p[1]],
+        w = v + Math.hypot(o, d);
       // What lies hollow never gets washed.
-      dirt = { ...coat, solid: false as const, cell: 3.3, tint: c.shade(coat.tint!, b < a - 0.02 && q > 0.2 ? 0.72 : 1) };
-    for (const [k0, from, to] of [['s', 'w', 'e'], ['e', 's', 'n'], ['n', 'e', 'w'], ['w', 'n', 's']] as const) {
-      if (!sides.includes(k0)) continue;
-      const at = (g: typeof A, end: 'n' | 's' | 'e' | 'w', y: number): P => (k0 === 's' || k0 === 'n' ? [g[end], top - y, g[k0]] : [g[k0], top - y, g[end]]),
-        v = (y: number) => y / 3;
-      m.quad(at(B, from, q), at(B, to, q), at(A, to, p), at(A, from, p), dirt, [[0, v(q)], [(k0 === 's' || k0 === 'n' ? x1 - x0 : z1 - z0) / 3, v(q)], [(k0 === 's' || k0 === 'n' ? x1 - x0 : z1 - z0) / 3, v(p)], [0, v(p)]]);
+      seen(m, [put(i - 1, q), put(i, q), put(i, p), put(i - 1, p)], [n[i][0] * d, o, n[i][1] * d], { ...coat, solid: false, cell: 3.3, tint: c.shade(coat.tint!, o < -0.02 && q[1] > 0.2 ? 0.76 : 1) }, [[long / 3, w / 3], [e / 3, w / 3], [e / 3, v / 3], [long / 3, v / 3]]);
+      v = w;
     }
+    long = e;
   }
 }
-const lipped = (m: Mason, on: readonly [number, number, number, number], top: number, white: Coat, sides: string, wood = tread) => {
-  moulded(m, on, top, NOSE, { ...wood, tex: 'roving', tint: c.shade(wood.tint!, 0.92) }, sides);
-  moulded(m, on, top, HOLLOW, white, sides);
-};
-/** A slab of the stair one can stand on: boards on top with a round nose, painted under that, and boards again from below. */
-function slab(m: Mason, x: number, top: number, z: number, w: number, d: number, white: Coat, sides = 'nsew', wood = tread) {
-  const t = 0.62,
-    on = [x - w / 2, x + w / 2, z - d / 2, z + d / 2] as const;
-  m.box(x, top - t, z, w, t, d, wood, 'nsewb');
-  m.clip(x, top - t, z, w, t, d, 'wood');
-  // Whole behind its mouldings, for when the eye comes so close that they give way to it.
-  m.box(x, top - t + 0.01, z, w - 0.06, t - 0.02, d - 0.06, { ...white, tint: c.shade(white.tint!, 0.8), cell: 3.3 }, 'tb');
-  lipped(m, on, top, white, sides, wood);
-  const [a, b, e, f] = on;
-  m.quad([a - 0.02, top - t, e - 0.02], [b + 0.02, top - t, e - 0.02], [b + 0.02, top - t, f + 0.02], [a - 0.02, top - t, f + 0.02], { ...wood, tint: c.shade(wood.tint!, 0.92), solid: false });
+/** Round what lies over the well between t0 and t1: from the wall along its front, along the well, and back to the wall. */
+function round(m: Mason, t0: number, t1: number, y: number, lines: [Line, Coat][]) {
+  const n = Math.max(1, Math.ceil((t1 - t0) / 0.7)),
+    path = [up(t0, -0.01, y), ...Array.from({ length: n + 1 }, (_, i) => up(t0 + ((t1 - t0) * i) / n, 0, y)), up(t1, -0.01, y)],
+    [a, b] = [ahead(t0, -1), ahead(t1)],
+    out = (i: number): [number, number] => {
+      const [p, q] = [path[i - 1], path[i]],
+        l = Math.hypot(q[0] - p[0], q[2] - p[2]),
+        o: [number, number] = [(q[2] - p[2]) / l, (p[0] - q[0]) / l],
+        e = cutAt(t0 + ((t1 - t0) * (i - 1.5)) / n),
+        to = i === 1 ? a : i === path.length - 1 ? b : [-e.ox, 0, -e.oz];
+      return o[0] * to[0] + o[1] * to[2] < 0 ? [-o[0], -o[1]] : o;
+    };
+  for (const [line, coat] of lines) sweep(m, path, out, line, coat);
 }
+/**
+ * Boards from the edge of the well to the wall, from t0 to t1, each cut as a wedge where the stair turns, as a joiner cuts them, and a moulding round them.
+ * One board is one board of the sheet: its joints run with it, and nothing has to fit.
+ */
+function deck(m: Mason, t0: number, t1: number, y: number, coat: Coat, frame = false) {
+  const lo = y - THICK,
+    out = (t: number, y: number) => up(t, cutAt(t).wide + 0.15, y),
+    mid = cutAt((t0 + t1) / 2).wide / 2,
+    long = c.dist(up(t0, mid, 0), up((t0 + t1) / 2, mid, 0)) + c.dist(up((t0 + t1) / 2, mid, 0), up(t1, mid, 0)),
+    n = Math.max(1, Math.round((long * 1.15) / 0.62)),
+    under = c.shade(tread.tint!, 0.9),
+    luck = (i: number) => Math.abs(Math.sin(t0 * 7.3 + y * 1.7 + i * 12.9) * 4375.85) % 1;
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [t0 + ((t1 - t0) * i) / n, t0 + ((t1 - t0) * (i + 1)) / n],
+      e = cutAt(a),
+      j = Math.floor(luck(i) * 9) % 9,
+      [u0, u1] = [JOINTS[j] / 128, JOINTS[j + 1] / 128],
+      [v0, v1] = [luck(i + 50), luck(i + 50) + e.wide / 5];
+    seen(m, [up(a, 0, y), out(a, y), out(b, y), up(b, 0, y)], [0, 1, 0], { ...tread, tint: c.shade(tread.tint!, 0.94 + luck(i + 90) * 0.1) }, [[u0, v0], [u0, v1], [u1, v1], [u1, v0]]);
+    seen(m, [up(a, 0, lo), out(a, lo), out(b, lo), up(b, 0, lo)], [0, -1, 0], { ...tread, tint: under, cell: 3.3 }, [[u0, v0], [u0, v1], [u1, v1], [u1, v0]]);
+    seen(m, [up(a, 0.04, lo), up(b, 0.04, lo), up(b, 0.04, y), up(a, 0.04, y)], [-e.ox, 0, -e.oz], coat);
+  }
+  for (const [t, s] of [[t0, -1], [t1, 1]]) seen(m, [up(t - s * 0.04, 0, lo), out(t - s * 0.04, lo), out(t - s * 0.04, y), up(t - s * 0.04, 0, y)], ahead(t, s), coat);
+  round(m, t0, t1, y, [[NOSE, { ...tread, tex: 'roving', tint: c.shade(tread.tint!, 0.92) }], [HOLLOW, coat], ...(frame ? [[FRAME, coat] as [Line, Coat]] : [])]);
+}
+/** The runner between rows. `both`: it stands free, and one can lean on it. */
+function runner(m: Mason, rows: c.Row[], o: { both?: boolean; to?: P; glow?: (i: number) => number } = {}) {
+  c.strip(m, rows, WEAVE.map(([a, b, tint]) => [a, b, { tex: 'rag', tint, solid: o.both ? 'cloth' : false, cell: 1.6, glow: 0.12, double: o.both }]), o);
+}
+/** The runner has a line of its own up the stair: the middle of it, but it takes the corners more gently than the walls do. */
+const LANE = WAY.map((e) => {
+    let [x, z, n] = [0, 0, 0];
+    for (const f of WAY) {
+      const k = 1 - ((f.t - e.t) / 3.6) ** 2;
+      if (k <= 0) continue;
+      x += (f.x + (f.ox * f.wide) / 2) * k;
+      z += (f.z + (f.oz * f.wide) / 2) * k;
+      n += k;
+    }
+    return (x / n - e.x) * e.ox + (z / n - e.z) * e.oz;
+  }),
+  lane = (t: number) => {
+    const i = Math.max(1, WAY.findIndex((e) => e.t >= t)),
+      [p, q] = [WAY[i - 1], WAY[i]];
+    return t <= 0 ? LANE[0] : LANE[i - 1] + (LANE[i] - LANE[i - 1]) * ((t - p.t) / (q.t - p.t || 1));
+  },
+  /** Across it as the treads lie, and so a little wider where it runs aslant over one: its edges stay even. */
+  row = (t: number, y: number): c.Row => {
+    const e = cutAt(t),
+      [a, b] = [up(t - 0.3, lane(t - 0.3), 0), up(t + 0.3, lane(t + 0.3), 0)],
+      l = Math.hypot(b[0] - a[0], b[2] - a[2]),
+      half = WIDE / 2 / Math.max(0.75, Math.abs((b[0] - a[0]) * e.oz - (b[2] - a[2]) * e.ox) / l);
+    return [up(t, lane(t) - half, y), up(t, lane(t) + half, y)];
+  },
+  rows = (t0: number, t1: number, y: number) => {
+    const n = Math.max(1, Math.ceil(Math.abs(t1 - t0) / 0.45));
+    return Array.from({ length: n + 1 }, (_, i) => row(t0 + ((t1 - t0) * i) / n, y));
+  };
 /** What holds up the end of a tread, sawn out to a pattern: flat, 0.3 thick, from the bearer at x out to `long`, along x. */
-function console(m: Mason, x: number, y: number, z: number, long: number, coat: Coat) {
+function bracket(m: Mason, x: number, y: number, z: number, long: number, coat: Coat) {
   const s = Math.sign(long),
     l = Math.abs(long),
     // Down from its outer end, in two hollows with a nose between them.
@@ -125,69 +301,203 @@ function panels(m: Mason, x0: number, x1: number, y0: number, y1: number, z: num
     m.quad(f[0], f[1], f[2], f[3], { ...g, tint: c.shade(coat.tint!, 0.97) });
   }
 }
-/** Round a door in a wall's frame: blocks at its feet, two boards a side with a step between them, a head with a shelf on it. */
-function cased(m: Mason, d: { x: number; y: number; w: number; h: number }, coat: Coat) {
-  const g: Coat = { ...coat, solid: false, foot: 0, cell: 2 },
-    dim = { ...g, tint: c.shade(coat.tint!, 0.82) };
-  for (const q of [-1, 1]) {
-    const x = d.x + (q * d.w) / 2;
-    m.box(x + q * 0.12, d.y + 0.55, 0.17, 0.2, d.h - 0.45, 0.34, dim, 'nb');
-    m.box(x + q * 0.38, d.y + 0.55, 0.21, 0.34, d.h - 0.45, 0.42, g, 'nb');
-    m.box(x + q * 0.6, d.y + 0.55, 0.17, 0.1, d.h - 0.45, 0.34, dim, 'nb');
-    m.box(x + q * 0.34, d.y, 0.24, 0.66, 0.55, 0.48, { ...g, tint: c.shade(coat.tint!, 0.92) }, 'nb');
+/** One flight, with nothing between its treads but the day: thick boards on two bearers that run underneath, and the runner over their noses. */
+function flight(m: Mason, i: number, o: { skip?: number[]; bare?: boolean; coat?: Coat } = {}) {
+  const { t, y } = FLIGHTS[i],
+    coat = o.coat ?? white,
+    // The bearer towards the well. Where one looks past it at the window from the landing below it keeps back.
+    near = o.bare ? 0.42 : 0.24;
+  for (let j = 0; j < N; j++) {
+    if (o.skip?.includes(j)) continue;
+    const top = y + (j + 1) * RISE,
+      [a, b] = [t + j * RUN - 0.15, t + (j + 1) * RUN],
+      e = cutAt(a),
+      [p, q] = [up(a + 0.2, 0.1, top - RISE), up(a + 0.2, -0.1, top - RISE)],
+      mid = c.mixP(p, q, 0.5);
+    if (j < N - 1) deck(m, a, b + 0.15, top, coat);
+    // What keeps one from putting a foot through is there all the same.
+    m.at(mid[0], mid[1], mid[2], Math.atan2(-e.oz, e.ox), () => m.clip(0, 0, 0, c.dist(p, q), RISE - THICK, 0.24, 'wood'));
+    if (o.bare) {
+      // The eyes the rods went through.
+      for (const s of [-1, 1]) {
+        const [x, h, z] = up(a - 0.02, lane(a) + (s * WIDE) / 2, top - 0.42);
+        c.turned(m, x, h, z, [[0, 0.05], [0.05, 0.14], [0.14, 0.14], [0.2, 0.05]], 7, c.deco({ tex: 'iron', tint: 0xc09a50 }));
+      }
+      continue;
+    }
+    // Over the nose, and down in front of it.
+    const front = ahead(a, -0.24 / Math.hypot(...ahead(a))),
+      [l, r] = row(a, top + 0.05).map((p): P => [p[0] + front[0], p[1], p[2] + front[2]]) as c.Row,
+      drop = (p: P): P => [p[0], top - THICK - 0.03, p[2]];
+    if (j < N - 1) runner(m, [[l, r], ...rows(a, b, top + 0.05)]);
+    runner(m, [[drop(l), drop(r)], [l, r]], { to: front });
   }
-  const top = d.y + d.h + 0.04;
-  m.box(d.x, top, 0.18, d.w + 1.24, 0.12, 0.36, dim, 'n');
-  m.box(d.x, top + 0.12, 0.2, d.w + 1.3, 0.36, 0.4, g, 'n');
-  m.box(d.x, top + 0.48, 0.25, d.w + 1.5, 0.08, 0.5, dim, 'n');
-  m.box(d.x, top + 0.56, 0.31, d.w + 1.7, 0.12, 0.62, g, 'n');
+  for (let j = 0; j < N; j++) {
+    if (o.skip?.includes(j)) continue;
+    // A bracket from the bearer to the end of every tread.
+    const t1 = t + j * RUN + 0.9,
+      e = cutAt(t1),
+      [x, h, z] = up(t1, e.wide * near - 0.2, y + (j + 1) * RISE - THICK);
+    m.at(x, h, z, Math.atan2(e.oz, -e.ox), () => bracket(m, 0, 0, 0, e.wide * near - 0.25, coat));
+  }
+  for (const s of [near, 0.76]) {
+    const at = (j: number) => up(t + j * RUN, cutAt(t + j * RUN).wide * s, y + j * RISE - THICK - 0.35);
+    for (let j = 0; j < N; j++) c.beam(m, at(i || j ? j : 0.75), at(j + 1), 0.45, 0.7, { ...coat, cell: 2.5 });
+  }
+}
+/** Wainscot along the wall, from t0 to t1, standing on a height: panels where it runs straight enough, plain boards round the corners, a plinth and a rail. */
+function wainscot(m: Mason, t0: number, t1: number, y: number, h: number, open: (x: number, z: number) => boolean) {
+  const s: number[] = [];
+  for (let t = t0; t <= t1 + 0.01; t += 0.5) {
+    const [x, , z] = up(t, 'mid', 0),
+      e = cutAt(t),
+      q = WALL.near(x + (e.ox * e.wide) / 2, z + (e.oz * e.wide) / 2),
+      at = WALL.dots[q.i].s + q.along,
+      was = s.at(-1) ?? at;
+    // The same way round as the stair, over the place where the wall begins.
+    s.push(was + ((((at - was) % WALL.long) + WALL.long * 1.5) % WALL.long) - WALL.long / 2);
+  }
+  const [from, to] = [Math.min(s[0], s.at(-1)!), Math.max(s[0], s.at(-1)!)],
+    n = Math.max(1, Math.round((to - from) / 2.2)),
+    step = (to - from) / n,
+    board: Coat = { ...white, solid: false },
+    turned = (a: number, b: number) => {
+      const [p, q] = [WALL.at(a), WALL.at(b)];
+      return p.nx * q.nx + p.nz * q.nz;
+    };
+  let run: number[] = [];
+  const done = () => {
+    if (run.length > 1) {
+      const at = (h: number) => run.map((s): P => ((p) => [p.x, h, p.z])(WALL.at(s))),
+        out = (i: number): [number, number] => ((p) => [p.nx, p.nz])(WALL.at((run[i - 1] + run[i]) / 2));
+      sweep(m, at(y + h + 0.25), out, RAIL, board);
+      sweep(m, at(y + 0.42), out, PLINTH, { ...board, tint: c.shade(white.tint!, 0.86) });
+    }
+    run = [];
+  };
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [from + step * i, from + step * (i + 1)],
+      free = [0, 0.25, 0.5, 0.75, 1].every((f) => ((p) => !open(p.x - p.nx * 0.4, p.z - p.nz * 0.4))(WALL.at(a + step * f)));
+    if (!free) {
+      // As near to an opening as there is a wall: plain boards up to its casing.
+      for (let k = 0; k < 4; k++) {
+        const [u, v] = [a + (step * k) / 4, a + (step * (k + 1)) / 4];
+        if (![0, 0.5, 1].every((f) => ((p) => !open(p.x - p.nx * 0.4, p.z - p.nz * 0.4))(WALL.at(u + (v - u) * f)))) {
+          done();
+          continue;
+        }
+        if (!run.length) run.push(u);
+        run.push(v);
+        const [p, q] = [WALL.at(u), WALL.at(v)],
+          put = (e: typeof p, h: number): P => [e.x + e.nx * 0.18, h, e.z + e.nz * 0.18];
+        seen(m, [put(p, y), put(q, y), put(q, y + h), put(p, y + h)], [p.nx, 0, p.nz], { ...board, tint: c.shade(white.tint!, 0.94) });
+      }
+      continue;
+    }
+    if (!run.length) run.push(a);
+    for (let k = 1; k <= 4; k++) run.push(a + (step * k) / 4);
+    if (turned(a, b) > 0.93 && turned(a, (a + b) / 2) > 0.97) {
+      const [p, q] = [WALL.at(a), WALL.at(b)],
+        w = Math.hypot(q.x - p.x, q.z - p.z);
+      m.at((p.x + q.x) / 2, 0, (p.z + q.z) / 2, Math.atan2(p.nx + q.nx, p.nz + q.nz), () => panels(m, -w / 2, w / 2, y, y + h, 0.16, white, { wide: 2.2, foot: 0.62, rail: 0.28 }));
+    } else
+      for (let k = 0; k < 4; k++) {
+        const [p, q] = [WALL.at(a + (step * k) / 4), WALL.at(a + (step * (k + 1)) / 4)],
+          put = (e: typeof p, h: number): P => [e.x + e.nx * 0.22, h, e.z + e.nz * 0.22];
+        seen(m, [put(p, y), put(q, y), put(q, y + h), put(p, y + h)], [p.nx, 0, p.nz], board);
+      }
+  }
+  done();
 }
 /**
- * One flight, with nothing between its treads but the day: thick boards on two bearers that run underneath, and the carpet over their noses.
- * Up along -z of the frame, front edge at z. What keeps one from putting a foot through is there all the same.
+ * Round a way through the wall, whatever shape it has where it comes out: a casing, painted like the wainscot that runs up to it, on two blocks; and across
+ * its foot a sill over the ends of both floors, trodden pale in the middle. (x, z) is near its middle, y its floor. One that is `up` in the wall has
+ * no blocks to stand on: a board like a window's carries it, with an apron under that.
  */
-function flight(m: Mason, x: number, y: number, z: number, w: number, n: number, skip: number[] = [], white = pale) {
-  const t = 0.62;
-  for (let i = 0; i < n; i++) {
-    if (skip.includes(i)) continue;
-    const top = y + (i + 1) * RISE,
-      zz = z - i * RUN,
-      deep = i < n - 1 ? RUN + 0.3 : RUN;
-    // The last one lies against the landing.
-    slab(m, x, top, zz - deep / 2, w, deep, white, i < n - 1 ? 'nsew' : 'sew');
-    m.clip(x, top - RISE, zz - 0.4, w, RISE - t, 0.3, 'wood');
-    runner(m, x, top, zz + 0.24, zz - RUN + 0.24, 0, -1);
-    carpet(m, [[x, top - t - 0.03, zz + 0.25], [x, top + 0.05, zz + 0.25]], [1, 0, 0]);
+function casing(m: Mason, x: number, y: number, z: number, open: (x: number, y: number, z: number) => boolean, up = false) {
+  const near = WALL.near(x, z),
+    mid = WALL.dots[near.i].s + near.along,
+    hole = (s: number, h: number) => ((p) => open(p.x - p.nx * 0.12, y + h, p.z - p.nz * 0.12))(WALL.at(s)),
+    N = 26,
+    foot = 0.12,
+    // From its middle outwards as far as it is open.
+    rim = Array.from({ length: N + 1 }, (_, i): [s: number, h: number] => {
+      const a = Math.PI * (1 - i / N),
+        [dx, dy] = [Math.cos(a), Math.sin(a)];
+      let [lo, hi] = [0, 6];
+      for (let k = 0; k < 14; k++) {
+        const q = (lo + hi) / 2;
+        if (hole(mid + dx * q, foot + 1.2 * Math.min(1, dy * 4) + dy * q)) lo = q;
+        else hi = q;
+      }
+      return [mid + dx * lo, foot + 1.2 * Math.min(1, dy * 4) + dy * lo];
+    });
+  rim[0][1] = rim[N][1] = 0;
+  rim[0][0] = rim[1][0];
+  rim[N][0] = rim[N - 1][0];
+  const line: [out: number, off: number][] = [[-0.03, -0.12], [-0.03, 0.2], [0.05, 0.27], [0.32, 0.27], [0.4, 0.34], [0.52, 0.34], [0.56, 0.02]],
+    out = rim.map((_, i): [number, number] => {
+      const [a, b] = [rim[Math.max(0, i - 1)], rim[Math.min(N, i + 1)]],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+    }),
+    put = (i: number, [o, d]: [number, number]): P => ((p): P => [p.x + p.nx * d, y + rim[i][1] + out[i][1] * o, p.z + p.nz * d])(WALL.at(rim[i][0] + out[i][0] * o)),
+    n = WALL.at(mid),
+    coat: Coat = { ...white, solid: false, cell: 3.3 };
+  let long = 0;
+  for (let i = 1; i <= N; i++) {
+    const e = long + Math.hypot(rim[i][0] - rim[i - 1][0], rim[i][1] - rim[i - 1][1]);
+    for (let j = 1; j < line.length; j++) {
+      const [p, q] = [line[j - 1], line[j]],
+        [g, w] = [q[1] - p[1], p[0] - q[0]];
+      // The way each strip of it faces: away from the hole, or into it, and into the room.
+      const f = [-out[i][0] * g, -out[i][1] * g];
+      const r = [-n.nz, n.nx];
+      const right = ((a, b) => Math.sign((b.x - a.x) * r[0] + (b.z - a.z) * r[1]) || 1)(WALL.at(mid - 0.2), WALL.at(mid + 0.2));
+      seen(m, [put(i - 1, p), put(i, p), put(i, q), put(i - 1, q)], [f[0] * r[0] * right - n.nx * w, f[1], f[0] * r[1] * right - n.nz * w], { ...coat, tint: c.shade(white.tint!, j === 1 ? 0.62 : j === 4 ? 0.8 : 1) }, [[long / 3, j / 8], [e / 3, j / 8], [e / 3, (j + 1) / 8], [long / 3, (j + 1) / 8]]);
+    }
+    long = e;
   }
-  for (const s of [-1, 1]) {
-    const X = x + s * w * 0.3,
-      low = y - t - 0.35,
-      // Out of the landing below, or the floor, and into the one above.
-      from = y ? -0.12 : 0.42;
-    c.beam(m, [X, low + RISE * from, z - RUN * from], [X, low + (n + 0.12) * RISE, z - (n + 0.12) * RUN], 0.45, 0.7, { ...white, cell: 2.5 });
-    // A bracket from it to the end of every tread.
-    for (let i = 0; i < n; i++) if (!skip.includes(i)) console(m, X + s * 0.2, y + (i + 1) * RISE - t, z - i * RUN - 0.75, s * w * 0.17, white);
+  if (up) {
+    const [a, b] = [Math.min(rim[0][0], rim[N][0]) - 0.78, Math.max(rim[0][0], rim[N][0]) + 0.78],
+      at = (k: number, d: number, h: number): P => ((p): P => [p.x + p.nx * d, y + h, p.z + p.nz * d])(WALL.at(c.mix(a, b, k / 8))),
+      board: [d: number, h: number, shade: number, in_: number][] = [[-0.12, 0.03, 1, 0], [0.58, 0.03, 1.04, 0], [0.64, -0.05, 1, 0], [0.58, -0.17, 0.9, 0], [0.24, -0.19, 0.5, 0], [0.2, -0.62, 0.86, 0.02], [0.02, -0.7, 0.6, 0.02]];
+    for (let k = 0; k < 8; k++)
+      for (let j = 1; j < board.length; j++) {
+        const [[d0, h0], [d1, h1, shade]] = [board[j - 1], board[j]];
+        seen(m, [at(k, d0, h0), at(k + 1, d0, h0), at(k + 1, d1, h1), at(k, d1, h1)], [n.nx * (h0 - h1), d1 - d0, n.nz * (h0 - h1)], { ...coat, tint: c.shade(white.tint!, shade) });
+      }
+    for (const k of [0, 8]) {
+      const e = WALL.at(k ? b : a),
+        q = WALL.at(k ? b - 0.2 : a + 0.2),
+        to: P = [e.x - q.x, 0, e.z - q.z];
+      seen(m, [at(k, -0.05, 0.03), at(k, 0.58, 0.03), at(k, 0.58, -0.17), at(k, -0.05, -0.17)], to, { ...coat, tint: c.shade(white.tint!, 0.9) });
+      seen(m, [at(k, -0.05, -0.17), at(k, 0.24, -0.19), at(k, 0.2, -0.62), at(k, -0.05, -0.62)], to, { ...coat, tint: c.shade(white.tint!, 0.8) });
+    }
+    return;
   }
-}
-/** A strip of the carpet along a line, 2.2 m wide, with its pale border. `side` is which way its width lies; `k` darker under a nose. */
-function carpet(m: Mason, pts: P[], side: P, dim = 1) {
-  const W = 2.2,
-    at = (p: P, s: number): P => [p[0] + side[0] * s * W, p[1] + side[1] * s * W, p[2] + side[2] * s * W];
-  let v = 0;
-  for (let i = 1; i < pts.length; i++) {
-    const [a, b] = [pts[i - 1], pts[i]],
-      e = v + c.dist(a, b) / 3;
-    for (const [s0, s1, t] of [[-0.5, -0.43, RED], [-0.43, -0.38, 0xf0cfa0], [-0.38, 0.38, RED], [0.38, 0.43, 0xf0cfa0], [0.43, 0.5, RED]] as const)
-      m.quad(at(a, s0), at(a, s1), at(b, s1), at(b, s0), { tex: 'rag', tint: c.shade(t, dim), solid: false, cell: 1.6, glow: 0.12 * dim }, [[(s0 * W) / 3, v], [(s1 * W) / 3, v], [(s1 * W) / 3, e], [(s0 * W) / 3, e]]);
-    v = e;
+  for (const [s, side] of [[rim[0][0], Math.sign(rim[0][0] - rim[N][0])], [rim[N][0], Math.sign(rim[N][0] - rim[0][0])]]) {
+    const p = WALL.at(s + side * 0.27);
+    m.at(p.x, y, p.z, Math.atan2(p.nx, p.nz), () => m.box(0, 0, 0.14, 0.68, 0.62, 0.52, { ...coat, tint: c.shade(white.tint!, 0.9), foot: 0.4 }, 'b'));
   }
+  // The sill, in the two curves of the wall.
+  const K = 10,
+    [s0, s1] = [rim[0][0], rim[N][0]],
+    at = (k: number, d: number, h: number): P => ((p): P => [p.x + p.nx * d, y + h, p.z + p.nz * d])(WALL.at(c.mix(s0, s1, k / K))),
+    worn = (k: number) => c.shade(0xb09a88, 0.6 + 0.42 * Math.sin((k / K) * Math.PI));
+  for (let k = 0; k < K; k++)
+    for (const [d0, h0, d1, h1] of [[-0.42, 0.005, -0.34, 0.05], [-0.34, 0.05, 0.3, 0.05], [0.3, 0.05, 0.4, 0.005]] as const) {
+      const four: Four = [at(k, d1, h1), at(k + 1, d1, h1), at(k + 1, d0, h0), at(k, d0, h0)];
+      seen(m, four, [0, 1, 0], { ...tread, solid: false, cell: 99, tint: worn(k + 0.5) }, [[0.24 + d1 * 0.16, k * 0.14], [0.24 + d1 * 0.16, (k + 1) * 0.14], [0.24 + d0 * 0.16, (k + 1) * 0.14], [0.24 + d0 * 0.16, k * 0.14]]);
+    }
 }
-/** The same lying flat, from z0 to z1 (or along x) at a height; `dx`, `dz` say which way it runs. */
-function runner(m: Mason, x: number, y: number, from: number, to: number, dx: number, dz: number) {
-  const h = y + 0.05;
-  if (dz) carpet(m, dz < 0 ? [[x, h, from], [x, h, to]] : [[x, h, from], [x, h, to]], dz < 0 ? [1, 0, 0] : [-1, 0, 0]);
-  else carpet(m, [[from, h, x], [to, h, x]], dx > 0 ? [0, 0, 1] : [0, 0, -1]);
+/** Something on the wall, at the place of it nearest to x, z: x runs along it, y up, z out into the room. `kit` is for what asks for a wall by its name: 'n'. */
+function onPaper(m: Mason, x: number, z: number, build: (kit: ShapeKit) => void, off = 0) {
+  const n = WALL.near(x, z),
+    q = WALL.at(WALL.dots[n.i].s + n.along);
+  m.at(q.x + q.nx * off, 0, q.z + q.nz * off, Math.atan2(q.nx, q.nz), () => build({ w: 99, d: 1.2, doors: {} } as unknown as ShapeKit));
 }
+
 /** A post at a turn of the stair, with a ball on it as big as a cart. */
 function newel(m: Mason, x: number, y0: number, y1: number, z: number, w = 1, white = pale) {
   c.turned(m, x, y0, z, ([[0, 0.72], [y1 - y0 - 3.4, 0.72], [y1 - y0 - 3.1, 0.92], [y1 - y0 - 2.8, 0.55], [y1 - y0 - 1.2, 0.68], [y1 - y0 - 0.3, 0.45], [y1 - y0, 0.8]] as [number, number][]).map(([y, q]): [number, number] => [y, q * w]), 10, { ...white, cell: 3 });
@@ -195,12 +505,13 @@ function newel(m: Mason, x: number, y0: number, y1: number, z: number, w = 1, wh
 }
 
 /** Where the tall clock stands against the south wall, x in the room, and how high and how far in its pendulum hangs. */
-export const CLOCK = [-1.3, 11.6, 12.9] as const;
+export const CLOCK = [-1.3, 11.6, 12.5] as const;
 const TAU = Math.PI * 2;
 
 /** What catches one, and how deep it hangs at u, v from -1 to 1. Its string is painted here; what bears one is in `live`, or it would throw a shadow like a floor. */
-export const NET = { y: 15.4, z: 0.6, w: 12.6, d: 12 },
-  sagged = (u: number, v: number) => NET.y - 0.25 - 1.2 * (1 - u * u) * (1 - v * v);
+export const NET = { x: 1.1, y: 15.4, z: 0.8, w: 12.4, d: 12 },
+  /** As round as the well is. */
+  netted = (u: number, v: number): P => [NET.x + (u * Math.sqrt(1 - (v * v) / 2) * NET.w) / 2, NET.y - 0.25 - 1.2 * (1 - u * u) * (1 - v * v), NET.z + (v * Math.sqrt(1 - (u * u) / 2) * NET.d) / 2];
 
 /** One of the family, cut out of dark paper, on a light ground in a gilt frame: x and y are the middle of its foot on the wall. */
 function portrait(m: Mason, r: ShapeKit, side: 'n' | 's' | 'w', x: number, y: number, w: number, h: number, tint: number) {
@@ -223,140 +534,210 @@ function portrait(m: Mason, r: ShapeKit, side: 'n' | 's' | 'w', x: number, y: nu
   });
 }
 
+/* ---------- th-3 ---------- */
+
+/** The runner on its way through, and the rope: in the opening's own space (hollow.ts, `half`), and each of the two rooms builds its half. */
+const THROUGH: P2[] = [[-2.85, -5.6], [-3.1, -4.1], [-2.05, -2.5], [-0.95, -1.75], [-0.2, -0.9], [0.15, 0.1], [0.25, 1.6], [0.5, 3.6], [0.9, 5.4], [0.7, 7]],
+  CLEAT: P = [-24, 3.2, -16.2],
+  POST: P = [-3.1, 2.9, -8.6],
+  ROPE = 0xf0c090;
+export function towed(m: Mason, r: ShapeKit) {
+  const h = half(r, 'th-3'),
+    slack = r.flag('#snarl'),
+    [o, f] = [h.at([0, 0, 0]), h.at([0, 0, 1])],
+    // How far beyond the opening something is, and how much it belongs to neither room: there it has a light of its own, the same from both.
+    beyond = (p: P) => (p[0] - o[0]) * (f[0] - o[0]) + (p[2] - o[2]) * (f[2] - o[2]),
+    between = (z: number) => Math.exp(-((z / 2.4) ** 2)),
+    top = LANDINGS[3],
+    laid = THROUGH.map(([x, z]) => h.at([x, 0.07, z])),
+    all = c
+      .beside(h.side > 0 ? laid.slice(2) : [...[-0.1, 0.8, 1.8].map((t) => up(top.t0 + t, lane(top.t0 + t), top.y + 0.07)), h.at([-1.9, 0.07, -7.6]), ...laid.slice(0, 8)], WIDE)
+      // Narrower where it had to go through.
+      .map(([a, b]): c.Row => ((k) => [c.mixP(a, b, k), c.mixP(b, a, k)])(0.06 * Math.exp(-((beyond(c.mixP(a, b, 0.5)) / 1.6) ** 2)))),
+    // As far as the opening, and to it exactly.
+    here = all.flatMap(([a, b], i): c.Row[] => {
+      const z = beyond(c.mixP(a, b, 0.5)) * h.side,
+        was = all[i - 1],
+        w = was && beyond(c.mixP(...was, 0.5)) * h.side,
+        cut = was && w * z < 0 ? ([c.mixP(was[0], a, w / (w - z)), c.mixP(was[1], b, w / (w - z))] as c.Row) : null;
+      return [...(cut ? [cut] : []), ...(z >= 0 ? [[a, b] as c.Row] : [])];
+    });
+  runner(m, here, { glow: (i) => 0.12 + 0.4 * between(beyond(c.mixP(...here[i], 0.5))) });
+  if (h.side > 0) {
+    // Its end, in threads.
+    const [a, b] = here[here.length - 1],
+      f = h.side * (r.doors['th-3'].face === 's' ? -1 : 1);
+    for (let i = 0; i < 17; i++) {
+      const p = c.mixP(a, b, (i + 0.5) / 17),
+        s = Math.sin(i * 5.3);
+      c.tube(m, [p, [p[0] + s * 0.12, 0.06, p[2] + f * 0.5], [p[0] + s * 0.4, 0.05, p[2] + f * (0.9 + Math.abs(s) * 0.7)]], 0.045, c.deco({ tex: 'twist', tint: i % 5 === 1 ? CREAM : RED }), { n: 4 });
+    }
+  }
+  // It lies in a notch of the hole, always at the one place and in the one direction: after the Snarl the two rooms aren't made again at the same moment,
+  // and a slack half has to go on where a tight one ends.
+  const notch: P[] = [[-1.45, 1.5, -0.4], [-1.42, 1.48, 0], [-1.42, 1.5, 0.4]],
+    line: P[] = slack
+      ? [POST, [-3.4, 1, -8], [-3.5, 0.3, -6.8], [-3, 0.26, -5.4], [-1.8, 0.26, -3.4], [-1.55, 0.5, -1.7], ...notch, [-1.5, 0.5, 1.7], [-1.5, 0.26, 3.2], [-0.8, 0.26, 5], [-1.9, 0.26, 7.2], [-2.2, 0.74, 8.7], [-2.2, 0.74, 11.3], [-1.85, 0.3, 12.6]]
+      : // Behind the great post in there, which it bears on (knot.ts lashes it).
+        [POST, [-2.3, 1.8, -2.6], ...notch, [-1.7, 1.72, 6], [-2.08, 1.96, 8.8], [-2.12, 2.18, 11.2], [-1.85, 2.4, 12.8]],
+    // As fine as its strands are laid, or they would lie flat.
+    fine = (pts: P[]) => pts.flatMap((p, i) => (i ? steps(0, 1, Math.max(1, Math.ceil(c.dist(pts[i - 1], p) / 0.3))).slice(1).map((q) => c.mixP(pts[i - 1], p, q)) : [p])),
+    own = h.mine(fine(through(line)));
+  // Both rooms lay it from the hole on, so that its strands meet there: seen from the other side they are a third of a turn less half a turn further round.
+  if (h.side < 0) own.reverse();
+  hawser(m, own, 0.24, ROPE, { lay: 2.6, turn: h.side < 0 ? Math.PI / 3 : 0, own: (i) => between(beyond(own[i])) });
+  if (h.side > 0) return;
+
+  // Once round the newel, and over the well to its cleat, with a week's washing on it.
+  const [n, w] = [h.at(POST), h.at(CLEAT)],
+    over = c.sag(n, w, 1.1, 14),
+    [dx, dz] = [w[0] - n[0], w[2] - n[2]],
+    long = Math.hypot(dx, dz);
+  hawser(m, fine(over), 0.24, ROPE, { lay: 2.6 });
+  for (const y of [-0.24, 0.24]) c.tube(m, c.ring(n[0], n[1] + y, n[2], 0.72, { n: 18 }), 0.22, c.deco({ tex: 'twist', tint: ROPE }), { n: 6, caps: false });
+  m.at(n[0], 0, n[2], Math.atan2(-dz, dx), () => {
+    const pegged = (x: number) => {
+        const f = (x / long) * (over.length - 1),
+          i = Math.min(over.length - 2, Math.floor(f));
+        return over[i][1] + (over[i + 1][1] - over[i][1]) * (f - i) - 0.2;
+      },
+      peg = (x: number, tint: number) => m.box(x, pegged(x) - 0.1, 0, 0.09, 0.6, 0.16, c.deco({ tex: 'plain', tint }));
+    for (const [x, wide, high, tint] of [[8.8, 2.4, 3.2, 0xe8e2cc], [11.3, 1.6, 2.3, 0xc8a090], [13.5, 2.2, 3.6, 0xd9c9a0], [18.6, 2.4, 2.4, 0x8fa0ac], [20.9, 1.5, 2.8, 0xe8e2cc]] as const) {
+      const y = pegged(x);
+      m.quad([x - wide / 2, y - high, 0.1], [x + wide / 2, y - high * 0.97, 0], [x + wide / 2, y, 0], [x - wide / 2, y, 0], { tex: 'rag', tint, solid: false, cell: 2, double: true });
+      for (const s of [-1, 1]) peg(x + s * (wide / 2 - 0.1), 0xc09a62);
+    }
+    // The one between them was hung out as a bell and taken in as a bell: its pegs are still up.
+    for (const x of [15.2, 16.9]) peg(x, 0xe0b44e);
+  });
+  onPaper(m, w[0], w[2], () => {
+    m.box(0, w[1] - 0.9, 0.2, 0.9, 1.5, 0.4, white, 'n');
+    c.tube(m, [[0, w[1] - 0.7, 0.3], [0, w[1] - 0.6, 0.8], [0, w[1] + 0.1, 0.95]], 0.2, { ...white, solid: false }, { n: 7 });
+  });
+}
+
+/**
+ * What they went to bed by. It was put down here one night, half way, and nobody came back for it: a pan with a ring to carry it by, and the end of a candle that
+ * has run down over everything. Where its flame was somebody has stood a lamp.
+ */
+function candle(m: Mason, r: ShapeKit, x: number, y: number, z: number) {
+  const brass: Coat = { tex: 'plain', tint: 0xb08648, solid: 'metal', cell: 3, glow: 0.06 },
+    wax: Coat = { tex: 'plain', tint: 0xcdb48c, solid: 'stone', cell: 3 };
+  m.at(x, y, z, 0, () => {
+    c.turned(m, 0, 0, 0, [[0, 1.2], [0.08, 1.36], [0.3, 1.58], [0.42, 1.66], [0.48, 1.62], [0.42, 1.52], [0.2, 1.3], [0.16, 0.7]], 28, brass, { caps: false });
+    c.turned(m, 0, 0.14, 0, [[0, 0.92], [0.1, 0.78], [0.18, 0.56], [0.62, 0.54], [0.7, 0.64], [0.78, 0.64], [0.8, 0.5]], 22, brass, { caps: false });
+    // The ring, and the plate for a thumb.
+    m.at(1.5, 0.52, 0.55, -0.35, () => c.tube(m, c.ring(0.62, 0, 0, 0.58, { up: true, n: 20 }), 0.1, { ...brass, solid: false }, { n: 8, caps: false }));
+    // The candle leans a little; it burnt on one side.
+    c.turned(m, 0, 0.8, 0, [[0, 0.46], [0.5, 0.47], [1.1, 0.45], [1.42, 0.47], [1.5, 0.44], [1.44, 0.36], [1.38, 0.05]], 18, wax, { caps: false });
+    for (const [a, from, to, w] of [[0.4, 2.26, 0.92, 0.12], [1.1, 2.24, 1.5, 0.09], [2.3, 2.26, 1.1, 0.11], [3.6, 2.25, 0.24, 0.15], [4.1, 2.26, 1.36, 0.1], [5.2, 2.24, 0.98, 0.11]]) {
+      const [s, q] = [Math.sin(a), Math.cos(a)],
+        out = to < 0.9 ? 0.72 : 0.47;
+      c.tube(m, c.spline([[s * 0.4, from, q * 0.4], [s * 0.48, from - 0.12, q * 0.48], [s * 0.48, (from + Math.max(to, 0.95)) / 2, q * 0.48], [s * out, to, q * out]], 10), (t) => w * (0.7 + 0.5 * t), { ...wax, solid: false }, { n: 7 });
+    }
+    c.turned(m, Math.sin(3.6) * 0.92, 0.2, Math.cos(3.6) * 0.92, [[0, 0.44], [0.08, 0.36], [0.12, 0.1]], 14, { ...wax, solid: false }, { caps: false });
+  });
+  k.light(m, r, x, y + 2.18, z, { kind: 'post', h: 1.5, power: 3, reach: 14, yaw: 0.6 });
+}
 /** The room itself. 28 x 40 x 28. */
 export function stairwell(m: Mason, r: ShapeKit) {
   r.outlook();
   r.daylight();
-  r.floor({ ...tread, tint: 0xb09890, uv: 3.8, cell: 1.1 });
-  for (const s of ['n', 's', 'w'] as const) for (let y = 0; y < r.h; y++) r.wall(s, paper(y + 0.5), { from: y, to: y + 1, reveal: { ...white, cell: 1.5 } });
-  r.ceiling({ tex: 'plain', tint: SHADE, glow: 0.45, solid: false, cell: 99 });
-  // Coved, so that there is no line where the wall ends and the shade begins.
-  for (const s of ['n', 's', 'e', 'w'] as const)
-    onWall(r, m, s, (long) => {
-      m.box(0, 37.5, 0.12, long * 2, 0.26, 0.24, { tex: 'plain', tint: 0xb48c70, glow: 0.4, solid: false, cell: 99 }, 'nb');
-      const at = (i: number): [number, number] => [37.76 + Math.sin((i / 6) * 1.5708) * 1.66, 2.6 * (1 - Math.cos((i / 6) * 1.5708))];
-      for (let i = 0; i < 6; i++) {
-        const [[y0, z0], [y1, z1]] = [at(i), at(i + 1)];
-        m.quad([-long, y0, z0], [long, y0, z0], [long, y1, z1], [-long, y1, z1], { tex: 'plain', tint: blend(0xa07c68, SHADE, (i + 1) / 6), glow: 0.45, solid: false, cell: 99 });
-      }
-    });
+  const { x: X, half: H, foot, spring } = PANE,
+    h = new Hollow(m, r, { wall: { tex: 'paper', solid: 'stone' }, floor: { ...tread, tint: 0xb09890, uv: 3.8 }, roof: { tex: 'plain', tint: SHADE, glow: 0.45, solid: false } });
+  /* The hall. Coved, so that there is no line where the wall ends and the shade begins. */
+  h.space({
+    line: WALL,
+    floor: 0,
+    wall: [[0, 0], [0, 37.6], [0.3, 38.2], [1, 38.9], [2.4, 39.3]],
+    roof: 39.3,
+    look: (p, n) => (n[1] > 0.9 ? [0xb09890, 0] : n[1] < -0.95 ? [SHADE, 0.45] : p[1] > 37.7 ? [blend(0xa07c68, SHADE, Math.min(1, (p[1] - 37.6) / 1.7)), 0.45] : papered(p[1])),
+  });
+  /* The window, as deep as the wall is thick, with a sill to sit on. */
+  const tall = spring + H - foot,
+    round = Array.from({ length: 17 }, (_, i): P2 => [-Math.cos((i / 16) * Math.PI), (spring - foot + Math.sin((i / 16) * Math.PI) * H) / tall]);
+  h.way({ path: [[14.02, foot, X], [EAST - 0.3, foot, X]], wide: H * 2, high: tall, section: [[-1, 0], ...round, [1, 0]], door: true, coat: { wall: white, floor: white, roof: white } });
+  h.mouth('th-2', { via: [[-8.5, 0, -11.6]], to: [-7.45, 0, -9.7], wide: 4.2, high: 4.4, coat: { floor: tread } });
+  // Round the corner behind the wall, to the hole the rope has made.
+  h.mouth('th-3', { via: [[10.6, 34, -12.1]], to: [6.6, 34, -9.6], wide: 4.4, high: 4.6, section: [[-1, 0], [-1, 0.34], [-0.9, 0.62], [-0.55, 0.9], [0, 1], [0.5, 0.92], [0.86, 0.66], [1, 0.3], [1, 0]], coat: { floor: tread } });
+  h.mouth('th-15', { wide: 3.4, high: 3.6 });
+  h.mouth('th-16', { wide: 3 });
+  const open = (y: number) => (x: number, z: number) => h.open(x, y, z) > 0;
+  // And round the one that begins above its foot.
+  wainscot(m, 0, 64.2, 0, 2.7, (x, z) => h.open(x, 1, z) > 0 || h.open(x, 2.5, z) > 0);
+  LANDINGS.forEach(({ t0, t1, y }, i) => i && wainscot(m, t0 + RUN, t1, y, 2.3, open(y + 1)));
+  const through = (x: number, y: number, z: number) => h.open(x, y, z) > 0;
+  casing(m, -7.5, 0, -10.2, through);
+  for (const id of ['th-15', 'th-16']) casing(m, r.doors[id].at[0], r.doors[id].at[1], r.doors[id].at[2], through, true);
+  h.done();
 
-  /* The window. */
-  const { x: X, half, foot, spring } = PANE,
-    crown = spring + half;
-  onWall(r, m, 'e', (long) => {
-    const L = long + 0.6;
-    for (let y = 0; y < 40; y++) {
-      const [a, b] = [y, y + 1],
-        lo = Math.max(a, foot);
-      if (a < foot) m.quad([-L, a, 0], [L, a, 0], [L, Math.min(b, foot), 0], [-L, Math.min(b, foot), 0], paper(y + 0.5));
-      if (b <= foot) continue;
-      const w = (v: number) => (v <= spring ? half : v >= crown ? 0 : Math.sqrt(half ** 2 - (v - spring) ** 2));
-      // Rounder than two metres at a time.
-      for (let q = lo; q < b - 1e-3; ) {
-        const e = q < spring && b <= spring ? b : Math.min(b, (Math.floor(q / 0.5 + 1e-6) + 1) * 0.5);
-        m.quad([-L, q, 0], [X - w(q), q, 0], [X - w(e), e, 0], [-L, e, 0], { ...paper(y + 0.5), cell: 4 });
-        m.quad([X + w(q), q, 0], [L, q, 0], [L, e, 0], [X + w(e), e, 0], { ...paper(y + 0.5), cell: 4 });
-        q = e;
-      }
-    }
-    // Its casing, proud of the wall and as deep as the wall is.
-    const rim: [number, number][] = [[-half, foot], [-half, spring], ...Array.from({ length: 15 }, (_, i): [number, number] => [-Math.cos(((i + 1) / 16) * Math.PI) * half, spring + Math.sin(((i + 1) / 16) * Math.PI) * half]), [half, spring], [half, foot]];
+  // Its casing, proud of the wall, and the bars. Most of its glass went the first year; what is left is up where nobody throws anything.
+  m.at(13.4, 0, 0, -Math.PI / 2, () => {
+    const rim: [number, number][] = [[-H, foot], [-H, spring], ...Array.from({ length: 15 }, (_, i): [number, number] => [-Math.cos(((i + 1) / 16) * Math.PI) * H, spring + Math.sin(((i + 1) / 16) * Math.PI) * H]), [H, spring], [H, foot]],
+      wall = 13.4 - EAST,
+      f: Coat = { ...white, solid: false };
     for (let i = 1; i < rim.length; i++) {
       const [[x0, y0], [x1, y1]] = [rim[i - 1], rim[i]],
-        out = ([x, y]: [number, number]): [number, number] => (y <= spring ? [x + Math.sign(x) * 0.9, y] : [(x / half) * (half + 0.9), spring + ((y - spring) / half) * (half + 0.9)]),
-        [a, b] = [out([x0, y0]), out([x1, y1])],
-        f: Coat = { ...white, solid: false };
-      m.quad([X + x0, y0, 0.3], [X + x1, y1, 0.3], [X + b[0], b[1], 0.3], [X + a[0], a[1], 0.3], f);
-      m.quad([X + a[0], a[1], 0.3], [X + b[0], b[1], 0.3], [X + b[0], b[1], 0], [X + a[0], a[1], 0], f);
-      m.quad([X + x0, y0, -0.55], [X + x1, y1, -0.55], [X + x1, y1, 0.3], [X + x0, y0, 0.3], f);
+        out = ([x, y]: [number, number]): [number, number] => (y <= spring ? [x + Math.sign(x) * 0.6, y] : [(x / H) * (H + 0.6), spring + ((y - spring) / H) * (H + 0.6)]),
+        [a, b] = [out([x0, y0]), out([x1, y1])];
+      m.quad([X + x0, y0, wall + 0.3], [X + x1, y1, wall + 0.3], [X + b[0], b[1], wall + 0.3], [X + a[0], a[1], wall + 0.3], f);
+      m.quad([X + a[0], a[1], wall + 0.3], [X + b[0], b[1], wall + 0.3], [X + b[0], b[1], wall - 0.05], [X + a[0], a[1], wall - 0.05], f);
+      m.quad([X + x0, y0, wall], [X + x1, y1, wall], [X + x1, y1, wall + 0.3], [X + x0, y0, wall + 0.3], f);
     }
-    // A sill to sit on.
-    m.box(X, foot - 0.5, 0.35, half * 2 + 2.2, 0.5, 1.9, white, 'n');
-    // The bars. Most of its glass went the first year; what is left is up where nobody throws anything.
+    m.box(X, foot - 0.5, wall + 0.2, H * 2 + 1.2, 0.51, 0.9, white, 'n');
     const bar: Coat = { ...white, solid: false, cell: 3, tint: 0xe0d0b4 };
-    for (const q of [-0.5, 0, 0.5]) m.box(X + q * half, foot, -0.3, q ? 0.42 : 0.62, spring - foot + Math.sqrt(1 - q * q) * half, 0.3, bar, 'tb');
-    for (let y = foot + 4.8; y <= spring + 0.5; y += 4.84) m.box(X, y - 0.13, -0.3, half * 2, y > spring - 1 ? 0.62 : 0.4, 0.28, bar, 'ew');
-    for (const a of [0.25, 0.75]) c.beam(m, [X, spring, -0.3], [X + Math.cos(a * Math.PI) * half, spring + Math.sin(a * Math.PI) * half, -0.3], 0.24, 0.24, bar);
+    for (const q of [-0.5, 0, 0.5]) m.box(X + q * H, foot, -0.3, q ? 0.42 : 0.62, spring - foot + Math.sqrt(1 - q * q) * H, 0.3, bar, 'tb');
+    for (let y = foot + 4.8; y <= spring + 0.5; y += 4.84) m.box(X, y - 0.13, -0.3, H * 2, y > spring - 1 ? 0.62 : 0.4, 0.28, bar, 'ew');
+    for (const a of [0.25, 0.75]) c.beam(m, [X, spring, -0.3], [X + Math.cos(a * Math.PI) * H, spring + Math.sin(a * Math.PI) * H, -0.3], 0.24, 0.24, bar);
   });
 
-  /* Its skirting, higher than a door for the likes of her: along the floor, and up beside every flight. */
-  const board: Coat = { ...white, foot: 0.35 };
-  // Panels on it, a plinth at its foot that boots have been at, and a hollow under its rail.
-  const dado = (x: number, half: number) => {
-    panels(m, x - half + 0.03, x + half - 0.03, 0, 2.7, 0.2, white, { wide: 2.3, foot: 0.75 });
-    m.box(x, 0, 0.17, half * 2 - 0.03, 0.4, 0.34, { ...white, tint: 0xb09c88, foot: 0.4, solid: false }, 'nbt');
-    m.quad([x - half, 0.4, 0.34], [x + half, 0.4, 0.34], [x + half, 0.5, 0.26], [x - half, 0.5, 0.26], { ...white, solid: false });
-    m.quad([x - half, 2.56, 0.262], [x + half, 2.56, 0.262], [x + half, 2.7, 0.3], [x - half, 2.7, 0.3], { ...white, tint: 0xb4a088, solid: false });
-  };
-  for (const s of ['n', 's', 'e', 'w'] as const)
-    onWall(r, m, s, (long, doors) => {
-      let a = -long;
-      for (const d of [...doors.filter((q) => q.y < 3).sort((p, q) => p.x - q.x), { x: 1e3, w: 0 }]) {
-        const b = Math.min(long, d.x - d.w / 2 - 0.1);
-        if (b - a > 0.4 && !(s === 'e')) m.box((a + b) / 2, 0, 0.1, b - a - (s === 'w' ? 0.7 : 0), 2.7, 0.2, board, 'nb'), m.box((a + b) / 2, 2.7, 0.14, b - a - (s === 'w' ? 0.7 : 0), 0.22, 0.32, { ...board, foot: 0 }, 'nb'), dado((a + b) / 2, (b - a) / 2 - (s === 'w' ? 0.35 : 0));
-        a = d.x + d.w / 2 + 0.1;
-      }
-      for (const d of doors) if (d.y < 0.5) cased(m, d, board);
-    });
-  for (const [s, y0] of [['w', 0], ['n', 8.5]] as const)
-    onWall(r, m, s, () => {
-      const f = (x: number, h: number, z: number): P => [x, y0 + ((x + 7) / 14) * 8.5 + h, z];
-      m.quad(f(-6.6, 0.2, 0.24), f(7, 0.2, 0.24), f(7, 3, 0.24), f(-6.6, 3, 0.24), { ...board, solid: false });
-      m.with(new Matrix4().set(1, 0, 0, 0, 8.5 / 14, 1, 0, y0 + 4.25, 0, 0, 1, 0, 0, 0, 0, 1), () => {
-        panels(m, -6.6, 7, 0.2, 3, 0.265, white, { wide: 2.3, foot: 0.4 });
-        m.quad([-6.6, 2.86, 0.327], [7, 2.86, 0.327], [7, 3, 0.34], [-6.6, 3, 0.34], { ...white, tint: 0xb4a088, solid: false });
-      });
-      m.quad(f(-6.6, 3, 0.34), f(7, 3, 0.34), f(7, 3.24, 0.34), f(-6.6, 3.24, 0.34), { ...board, foot: 0, solid: false });
-      m.quad(f(-6.6, 3.24, 0.34), f(7, 3.24, 0.34), f(7, 3.24, 0), f(-6.6, 3.24, 0), { ...board, foot: 0, solid: false });
-    });
-
-  /* The stair. Up the west wall, along the north towards the window, up across it, and back over itself to the door. */
-  flight(m, -10.2, 0, 7, WIDE, 5);
-  m.at(-7, 0, -10.2, -Math.PI / 2, () => flight(m, 0, 8.5, 0, WIDE, 5, [2]));
-  m.at(10.2, 0, -7, Math.PI, () => flight(m, 0, 17, 0, WIDE, 5));
-  flight(m, 3.9, 25.5, 7, WIDE - 0.4, 5, [], sunlit);
-  for (const [x, top, z, w, open] of [[-10.22, 8.5, -10.22, 6.44, 'e'], [10.22, 17, -10.22, 6.44, 's'], [7.12, 25.5, 10.22, 12.64, ''], [7.02, 34, -10.22, 12.84, '']] as const) {
-    slab(m, x, top, z, w, 6.44, white, open);
-    // On a frame of its own, panelled where one sees it, and boarded between.
-    const [fw, fd] = [w - 0.3, 6.1];
-    m.box(x, top - 1.5, z, fw, 0.88, fd, { ...white, tint: 0xd8c4a8, solid: false }, 'tb');
-    for (const [yaw, half, far] of [[0, fw / 2, fd / 2], [Math.PI / 2, fd / 2, fw / 2], [Math.PI, fw / 2, fd / 2], [-Math.PI / 2, fd / 2, fw / 2]]) {
-      // None against a wall.
-      const [ex, ez] = [x + Math.sin(yaw) * far, z + Math.cos(yaw) * far];
-      if (Math.max(Math.abs(ex) - 0.3 * Math.abs(Math.sin(yaw)), Math.abs(ez) - 0.3 * Math.abs(Math.cos(yaw))) > 12.7) continue;
-      m.at(x, 0, z, yaw, () => panels(m, -half, half, top - 1.5, top - 0.62, far, white, { rail: 0.16, wide: 2 }));
-    }
-    m.box(x, top - 1.44, z, fw - 0.5, 0.1, fd - 0.5, { ...tread, tint: 0x9c8474, solid: false }, 'tnsew');
-    for (const q of [-1, 1]) {
-      m.box(x, top - 1.56, z + q * (fd / 2 - 0.16), fw + 0.18, 0.16, 0.5, { ...white, solid: false }, 't');
-      m.box(x + q * (fw / 2 - 0.16), top - 1.555, z, 0.5, 0.16, fd - 0.9, { ...white, solid: false }, 'tns');
-    }
-  }
-  // Where a flight comes up to only half the side of one.
-  lipped(m, [0.8, 6.98, 7, 13.44], 25.5, white, 'nw');
-  lipped(m, [6.92, 13.44, -13.44, -7], 34, white, 's');
-  lipped(m, [0.6, 0.88, -13.44, -7], 34, white, 'sw');
-  // The carpet over the landings, round each corner as far as it needs to go.
-  runner(m, -10.2, 8.5, -6.9, -11.8, 0, -1);
-  runner(m, -10.2, 8.51, -8.6, -6.9, 1, 0);
-  runner(m, -10.2, 17, 6.9, 8.6, 1, 0);
-  runner(m, 10.2, 17.01, -11.8, -6.9, 0, 1);
-  runner(m, 10.2, 25.5, 6.9, 11.8, 0, 1);
-  runner(m, 10.2, 25.51, 8.6, 2.3, -1, 0);
-  runner(m, 3.9, 25.52, 8.6, 6.9, 0, -1);
-  // Up here it goes round in front of the bed and out by the door.
-  runner(m, 3.9, 34, -6.9, -9.25, 0, -1);
-  runner(m, -8.15, 34.01, 2.8, 12.4, 1, 0);
-  runner(m, 11.3, 34, -9.25, -13.5, 0, -1);
+  /* The stair: up along the glass, round the back of the hall, down in the south to where one sees it all, and once more across the light. */
+  flight(m, 0);
+  flight(m, 1, { skip: [2] });
+  flight(m, 2, { bare: true });
+  flight(m, 3, { coat: sunlit });
+  LANDINGS.forEach(({ t0, t1, y }, i) => {
+    const coat = i > 2 ? sunlit : white;
+    // The last one lies a hair over the floor that comes in from th-3.
+    deck(m, t0, t1 + (i < 3 ? 0.15 : 0), i < 3 ? y : y + 0.02, coat, true);
+  });
+  // The runner over the landings. On the broad one it is something else.
+  runner(m, rows(LANDINGS[0].t0, LANDINGS[0].t1, LANDINGS[0].y + 0.05));
+  runner(m, rows(LANDINGS[1].t0, LANDINGS[1].t0 + 2.2, LANDINGS[1].y + 0.05));
+  runner(m, rows(LANDINGS[2].t0 + 5.2, LANDINGS[2].t1, LANDINGS[2].y + 0.05));
+  const top = LANDINGS[3];
+  towed(m, r);
   // At the bottom it has come a little way out to meet one, and the rest of it is still rolled up.
-  runner(m, -10.2, 0.02, 11, 7, 0, -1);
-  c.tube(m, [[-11.3, 0.5, 11.3], [-10.2, 0.48, 11.3], [-9.1, 0.5, 11.3]], 0.48, { tex: 'rag', tint: RED, solid: 'cloth', cell: 99, glow: 0.12 }, { n: 12 });
-  newel(m, -6.3, 0, 5.4, 8.1);
-  newel(m, 7.75, 17, 21.6, -7.75, 0.8);
-  newel(m, 7.05, 25.5, 29.8, 7.7, 0.62, sunlit);
+  runner(m, rows(-3.4, 0, 0.03));
+  {
+    const [a, b] = row(-3.7, 0.5);
+    c.tube(m, [a, c.mixP(a, b, 0.5), b], 0.5, { tex: 'rag', tint: RED, solid: 'cloth', cell: 99, glow: 0.12 }, { n: 14 });
+  }
+  /* What slid down off the third flight: it stands on its edge on the landing, in folds, and one goes round behind it. */
+  {
+    const { t0, y } = LANDINGS[1],
+      at = (t: number, q: number): P => up(t0 + 2.8 + t, q, y),
+      line = c.spline([at(5.6, 0.7), at(4.2, 0.45), at(2.4, 0.5), at(0.9, 0.9), at(0.1, 2.1), at(0.5, 3.4), at(2, 4), at(3.6, 3.7), at(4.3, 3.1), at(4, 2.5)], 44);
+    runner(
+      m,
+      line.map((p, n): [P, P] => {
+        const [a, b] = [line[Math.max(0, n - 1)], line[Math.min(line.length - 1, n + 1)]],
+          i = n * 0.42,
+          l = Math.hypot(b[0] - a[0], b[2] - a[2]),
+          lean = Math.sin(i * 0.55) * 0.28;
+        return [[p[0], y, p[2]], [p[0] - ((b[2] - a[2]) / l) * lean, y + 3.05 + Math.sin(i * 0.9) * 0.12, p[2] + ((b[0] - a[0]) / l) * lean]];
+      }),
+      { both: true },
+    );
+  }
+  const post = (t: number, q: number, y0: number, y1: number, w: number, coat = white) => ((p) => newel(m, p[0], y0, y1, p[2], w, coat))(up(t, q, 0));
+  post(-0.6, 0.05, 0, 5.4, 0.9);
+  post(61.7, 0.3, 25.5, 29.8, 0.62, sunlit);
+  const [px, , pz] = half(r, 'th-3').at(POST);
+  newel(m, px, top.y, top.y + 4.4, pz, 0.62, sunlit);
   // Where a tread is gone somebody has laid a board, from the one below it on to the edge of the one above.
-  c.beam(m, [-4, 11.95, -8.4], [2.1, 15.78, -8.6], 1.5, 0.24, { ...tread, tint: 0xd8b48c, cell: 1.5 });
+  const gap = FLIGHTS[1];
+  c.beam(m, up(gap.t + 1.45 * RUN, 2.6, gap.y + 2 * RISE + 0.06), up(gap.t + 3 * RUN + 0.35, 2.6, gap.y + 4 * RISE + 0.1), 1.6, 0.24, { ...tread, tint: 0xd8b48c, cell: 1.5 });
 
   // Down from the door of the Ropewalk.
   const t = r.doors['th-16'].at;
@@ -365,20 +746,8 @@ export function stairwell(m: Mason, r: ShapeKit) {
     m.at(0, 0, 0, Math.PI, () => c.stair(m, 0, 0, 2.4, 3.4, 2, 2.4, tread, { side: tread }));
   });
 
-  // A week's washing between the walls. The one between the shirts was hung out as a bell and taken in as a bell: its pegs are still up.
-  const line: P[] = c.sag([-13.95, 23.4, 3.4], [7.05, 23.45, 3.4], 0.9, 10);
-  for (const [x, y, z] of [line[0], line[line.length - 1]]) c.turned(m, x + (x < 0 ? 0.12 : -0.02), y - 0.14, z, [[0, 0.03], [0.06, 0.14], [0.22, 0.14], [0.28, 0.03]], 8, c.deco({ tex: 'iron', tint: 0x6a625c }));
-  c.tube(m, line, 0.05, c.deco({ tex: 'twist', tint: 0xd8d0b4 }), { n: 4, hold: 'cable' });
-  const pegged = (x: number) => 23.42 - 0.9 * (1 - ((x + 3.45) / 10.5) ** 2);
-  for (const [x, w, h, tint] of [[-10.6, 2.2, 3, 0xe8e2cc], [-7.7, 1.5, 2.2, 0xc8a090], [-5.4, 2, 3.4, 0xd9c9a0], [1.9, 2, 3.2, 0xe8e2cc], [4.6, 2.2, 2, 0x8fa0ac]] as const) {
-    const y = pegged(x);
-    m.quad([x - w / 2, y - h, 3.5 + (x % 1) * 0.3], [x + w / 2, y - h * 0.97, 3.4], [x + w / 2, y, 3.42], [x - w / 2, y, 3.42], { tex: 'rag', tint, solid: false, cell: 2, double: true });
-    for (const s of [-1, 1]) m.box(x + s * (w / 2 - 0.1), pegged(x + s * (w / 2 - 0.1)) - 0.14, 3.42, 0.07, 0.3, 0.12, c.deco({ tex: 'plain', tint: 0xc09a62 }));
-  }
-  for (const x of [-3.7, 0.1]) m.box(x, pegged(x) - 0.14, 3.42, 0.07, 0.3, 0.12, c.deco({ tex: 'plain', tint: 0xe0b44e }));
-
   // The master's umbrella, where he left it to dry.
-  m.at(8.6, 0, 11.4, 0.5, () => {
+  m.at(1.9, 0, 11, 0.5, () => {
     c.turned(m, 0, 0, 0, [[0, 1.5], [0.3, 1.62], [3.6, 1.5], [3.9, 1.66], [4.1, 1.5]], 14, { ...white, tint: 0xb8a4a0, cell: 2 }, { caps: 'bottom' });
     m.clip(0, 0, 0, 2.6, 4, 2.6, 'wood');
     c.tilted(m, -0.4, 0.4, 0, 0, 0, -0.11, () => {
@@ -390,7 +759,7 @@ export function stairwell(m: Mason, r: ShapeKit) {
   });
 
   // And his boots, where he stepped out of them.
-  for (const [x, z, yaw, lean] of [[-0.6, -4.6, 2.5, 0], [2.6, -6.8, 2.1, 0.05]])
+  for (const [x, z, yaw, lean] of [[-8.4, -3.4, 0.5, 0], [-2.4, -7.6, 1.1, 0.05]])
     m.at(x, 0, z, yaw, () => {
       const rubber: Coat = { tex: 'rag', tint: 0xa8848a, solid: 'cloth', cell: 1.4, uv: 4 },
         up = lean * 6;
@@ -400,7 +769,7 @@ export function stairwell(m: Mason, r: ShapeKit) {
     });
 
   // The clock at the foot of the stair, and it goes. Its pendulum is in `live`.
-  onWall(r, m, 's', () => {
+  m.at(0, 0, 13, Math.PI, () => {
     const wood: Coat = { tex: 'plank', tint: 0xa87a68, solid: 'wood', cell: 2 },
       pale: Coat = { ...wood, tint: 0xc89c80, solid: false },
       x = -CLOCK[0];
@@ -435,80 +804,62 @@ export function stairwell(m: Mason, r: ShapeKit) {
     hand(5.5, -0.25, 0.8, 0.13, 2.33);
   });
 
-  // What the household goes out in, on its pegs, past the net and up where the light is.
-  onWall(r, m, 'w', () => {
-    m.box(-1.6, 36.5, 0.14, 13, 0.9, 0.28, white, 'n');
-    for (const x of [-6.6, -3.2, 0.2, 3.6]) c.tube(m, [[x, 36.9, 0.2], [x, 36.95, 0.9], [x, 37.25, 1.1]], 0.16, { ...white, solid: false }, { n: 6 });
-    const hang = (x: number, w: number, foot: number, tint: number, sleeve: boolean) => {
+  // What the household goes out in, on its pegs, up where the light is.
+  const hang = (px: number, pz: number, w: number, foot: number, tint: number, sleeve: boolean) =>
+    onPaper(m, px, pz, () => {
       const cloth: Coat = { tex: 'rag', tint, solid: false, cell: 1.6, uv: 4 };
-      loft(m, [[foot, w * 1.28, 1.3, x, 0.85], [foot + 4, w * 1.12, 1.35, x, 0.85], [foot + 8, w, 1.5, x, 0.9], [34.9, w * 1.02, 1.4, x, 0.9], [36, w * 0.82, 1.1, x, 0.85], [36.7, w * 0.3, 0.7, x, 0.85], [37.15, w * 0.26, 0.6, x, 0.9]], cloth, { p: 2.6, n: 16, wob: 0.05 });
-      if (sleeve) for (const q of [-1, 1]) loft(m, [[foot + 3.6, 1.25, 1.2, x + q * w * 0.68, 1], [foot + 6, 1.35, 1.25, x + q * w * 0.66, 1], [34.6, 1.5, 1.2, x + q * w * 0.52, 0.95], [36, 0.9, 0.8, x + q * w * 0.34, 0.9]], { ...cloth, tint: c.shade(tint, 0.9) }, { p: 2.2, n: 10 });
-    };
-    hang(-3.2, 4.4, 24.6, 0x8c7488, true);
-    hang(3.6, 2.6, 28.4, 0xb08878, false);
-    // A hat, on the peg between, brim to the wall.
-    c.tilted(m, 0.2, 36.4, 0.55, 0, Math.PI / 2 - 0.1, 0, () => c.turned(m, 0, 0, 0, [[0, 1.75], [0.1, 1.8], [0.2, 1.05], [1.1, 0.98], [1.5, 0.7], [1.6, 0.1]], 16, { tex: 'rag', tint: 0x6c5868, solid: false, cell: 99 }));
-  });
-  // Upstairs and on the landing under it the panelling goes on, and a frame goes round every door.
-  for (const [s, y, a, b] of [['n', 34, 0.7, 13.4], ['e', 34, -13.05, -7.1], ['s', 25.5, -13.4, -0.9]] as const)
-    onWall(r, m, s, (_, doors) => {
-      let from: number = a;
-      const stop = doors.filter((d) => Math.abs(d.y - y) < 1 && d.x > a && d.x < b);
-      for (const d of [...stop, { x: 1e3, w: 0 }]) {
-        const to = Math.min(b, d.x - d.w / 2 - 0.5);
-        if (to - from > 0.4) {
-          m.box((from + to) / 2, y, 0.08, to - from, 2.3, 0.16, { ...board, solid: false }, 'nb');
-          panels(m, from + 0.03, to - 0.03, y, y + 2.3, 0.16, white, { wide: 1.9, foot: 0.5, rail: 0.26 });
-          m.box((from + to) / 2, y + 2.3, 0.14, to - from, 0.24, 0.32, { ...board, foot: 0, solid: false }, 'n');
-        }
-        from = d.x + d.w / 2 + 0.5;
-      }
-      for (const d of stop) cased(m, d, board);
+      m.box(0, 36.5, 0.24, 4.6, 0.9, 0.3, white, 'n');
+      for (const x of [-1.5, 0, 1.5]) c.tube(m, [[x, 36.9, 0.3], [x, 36.95, 1], [x, 37.25, 1.2]], 0.16, { ...white, solid: false }, { n: 6 });
+      loft(m, [[foot, w * 1.28, 1.3, 0, 0.95], [foot + 4, w * 1.12, 1.35, 0, 0.95], [foot + 8, w, 1.5, 0, 1], [34.9, w * 1.02, 1.4, 0, 1], [36, w * 0.82, 1.1, 0, 0.95], [36.7, w * 0.3, 0.7, 0, 0.95], [37.15, w * 0.26, 0.6, 0, 1]], cloth, { p: 2.6, n: 16, wob: 0.05 });
+      if (sleeve) for (const q of [-1, 1]) loft(m, [[foot + 3.6, 1.25, 1.2, q * w * 0.68, 1.1], [foot + 6, 1.35, 1.25, q * w * 0.66, 1.1], [34.6, 1.5, 1.2, q * w * 0.52, 1.05], [36, 0.9, 0.8, q * w * 0.34, 1]], { ...cloth, tint: c.shade(tint, 0.9) }, { p: 2.2, n: 10 });
+      // A hat, on the peg beside it, brim to the wall.
+      else c.tilted(m, 2.6, 36.4, 0.65, 0, Math.PI / 2 - 0.1, 0, () => c.turned(m, 0, 0, 0, [[0, 1.75], [0.1, 1.8], [0.2, 1.05], [1.1, 0.98], [1.5, 0.7], [1.6, 0.1]], 16, { tex: 'rag', tint: 0x6c5868, solid: false, cell: 99 }));
     });
+  hang(-12, 5, 4.4, 24.6, 0x8c7488, true);
+  hang(-13, -3.4, 2.6, 28.4, 0xb08878, false);
 
   // What catches one: string, tied by somebody who has seen it needed. One can look through it.
   const string = c.deco({ tex: 'twist', tint: 0xb8ae98 });
   for (let i = 0; i <= 8; i++) {
-    const u = i / 4 - 1,
-      at = (a: number, b: number): P => [(a * NET.w) / 2, sagged(a, b), NET.z + (b * NET.d) / 2];
-    for (const turn of [false, true]) c.tube(m, Array.from({ length: 7 }, (_, j) => (turn ? at(j / 3 - 1, u) : at(u, j / 3 - 1))), i % 8 ? 0.035 : 0.08, string, { n: 3, caps: false });
+    const u = i / 4 - 1;
+    for (const turn of [false, true]) c.tube(m, Array.from({ length: 9 }, (_, j) => (turn ? netted(j / 4 - 1, u) : netted(u, j / 4 - 1))), i % 8 ? 0.035 : 0.08, string, { n: 3, caps: false });
   }
-  for (const [a, b] of [[[-6.3, 15.15, -5.4], [-13.95, 18.6, -5.4]], [[6.3, 15.15, -5.4], [7.4, 18.1, -7.4]], [[6.3, 15.15, 6.6], [6.7, 24.3, 7.25]], [[-6.3, 15.15, 6.6], [-8, 19, 13.95]]] as [P, P][]) {
-    k.cord(m, a, b, { r: 0.07, tint: 0xb8ae98 });
-    // Two to staples in the walls, one knotted through the edge of a landing, one twice round the post.
-    if (b[0] === 7.4) for (const y of [17.98, 18.2]) c.tube(m, Array.from({ length: 13 }, (_, i): P => [7.75 + Math.cos((i / 12) * TAU) * 0.66, y + i * 0.01, -7.75 + Math.sin((i / 12) * TAU) * 0.66]), 0.075, string, { n: 4, caps: false });
-    else c.turned(m, b[0], b[1] - 0.1, b[2], [[0, 0.03], [0.05, 0.12], [0.15, 0.12], [0.2, 0.03]], 8, Math.max(-b[0], b[2]) > 13 ? c.deco({ tex: 'iron', tint: 0x9a8c80 }) : string);
-  }
+  // Two to the edge of the stair, two to staples beside the window.
+  for (const [u, v, to] of [[-1, -1, up(FLIGHTS[1].t + 12.4, 0.05, 16.6)], [-1, 1, up(LANDINGS[1].t1 + 4, 0.05, 19.4)], [1, -1, [12.1, 21, -8.4]], [1, 1, [12.1, 21, 10.9]]] as [number, number, P][]) k.cord(m, netted(u, v), to, { r: 0.07, tint: 0xb8ae98 });
 
-  // The family, up the wall as one goes up the stair. One is out at present.
-  portrait(m, r, 'w', -0.6, 8.6, 2.8, 3.6, 0xd8ccb0);
-  portrait(m, r, 'n', -4.4, 15.4, 2.6, 3.4, 0xc8ccc0);
-  picture(m, r, 'n', 0.4, 18.2, 2.8, 3.6);
-  portrait(m, r, 'n', 4.6, 20.6, 2.4, 3.2, 0xd8c4b4);
-  // And those whose turn it is to be looked at from the top.
-  portrait(m, r, 's', 1.6, 28.2, 5.6, 7, 0xe0c0a8);
-  portrait(m, r, 's', 8.6, 30.6, 3.2, 4.2, 0xc8bcc4);
-  portrait(m, r, 's', -5.6, 30, 3.8, 4.8, 0xd8ccb0);
+  // The family, up the wall as one goes up the stair, and those whose turn it is to be looked at from across the well. One is out at present.
+  onPaper(m, 1, -13, (w) => portrait(m, w, 'n', 0, 14.6, 2.8, 3.6, 0xd8ccb0), 0.1);
+  onPaper(m, -4, -12.4, (w) => portrait(m, w, 'n', 0, 17.6, 2.6, 3.4, 0xc8ccc0), 0.1);
+  onPaper(m, -8, -10.2, (w) => picture(m, w, 'n', 0, 20, 2.8, 3.6), 0.1);
+  onPaper(m, 1.6, 13, (w) => portrait(m, w, 'n', 0, 29.6, 5, 6.4, 0xe0c0a8), 0.15);
+  onPaper(m, -4.2, 12.4, (w) => portrait(m, w, 'n', 0, 30.4, 3.4, 4.4, 0xd8ccb0), 0.1);
+  onPaper(m, 7.4, 13, (w) => portrait(m, w, 'n', 0, 30.6, 3.2, 4.2, 0xc8bcc4), 0.1);
 
   // Somebody sits in the window, evenings.
-  loft(m, [[foot, 0.9, 0.9, 12.7, -5.6], [foot + 0.35, 1, 1, 12.7, -5.6], [foot + 0.5, 0.8, 0.8, 12.7, -5.6]], { tex: 'rag', tint: 0xb89a9c, solid: false, cell: 99 }, { p: 5, n: 12 });
-  k.light(m, r, 12.7, foot, -3.8, { kind: 'post', yaw: 3.4, h: 1.9 });
+  loft(m, [[foot, 0.9, 0.9, 12.7, -4.6], [foot + 0.35, 1, 1, 12.7, -4.6], [foot + 0.5, 0.8, 0.8, 12.7, -4.6]], { tex: 'rag', tint: 0xb89a9c, solid: false, cell: 99 }, { p: 5, n: 12 });
+  k.light(m, r, 12.8, foot, -6, { kind: 'post', yaw: 3.4, h: 1.9 });
 
-  // A lamp at every turn, on the wall: somebody still goes round with the oil.
-  k.light(m, r, -6.3, 7.2, 8.1, { kind: 'post', h: 1.5, power: 3.4, reach: 13, size: 1.3, yaw: -2 });
-  k.light(m, r, -13.3, 11.9, -10.4, { kind: 'wall', yaw: Math.PI / 2, power: 4, reach: 15, size: 1.4 });
-  k.light(m, r, 13.3, 20, -11.4, { kind: 'wall', yaw: -Math.PI / 2, power: 3.4, reach: 13, size: 1.4 });
-  k.light(m, r, 13.3, 28.6, 11.4, { kind: 'wall', yaw: -Math.PI / 2, power: 3.4, reach: 13, size: 1.4 });
-  k.light(m, r, 5.6, 34, -12.4, { kind: 'post' });
+  // A lamp at every turn: somebody still goes round with the oil.
+  for (const [t, y, power] of [[15.5, 8.5, 4], [37, 17, 4]]) {
+    const e = cutAt(t),
+      [x, , z] = up(t, -0.1, y);
+    k.light(m, r, x, y + 3.2, z, { kind: 'wall', yaw: Math.atan2(-e.ox, -e.oz), power, reach: 14, size: 1.4 });
+  }
+  candle(m, r, ...up(56.4, -2.1, 25.5));
+  k.light(m, r, 9.9, 34, -8.6, { kind: 'post', power: 3, reach: 11, yaw: 2.4 });
+  // Beside either of the two north doors, so that both can be found from the far landing.
+  k.light(m, r, -5.4, 0, -10.3, { kind: 'post', power: 4, reach: 13, size: 1.3, yaw: -2 });
+  m.lamp(-8.4, 3, -12, 0xffd08a, 9, 2);
+  m.lamp(10.4, 37, -11.6, 0xffd08a, 9, 2);
   /* The day, through the window: it lays the bars of it across the paper opposite. */
   for (const [x, y, z] of [[62, 54, 7], [64, 52, 10]]) m.lamp(x, y, z, 0xffe0a8, 180, 6.5);
-  // And under the third flight, along the floor to whoever has just come in.
+  // And under the last flight, along the floor to whoever has just come in.
   m.lamp(58, 27, 16, 0xffd090, 180, 8);
   m.lamp(22, 14, 1, 0xf4e6c4, 40, 1.7);
 
   r.mark('bed', 2.6, 34, -11.6, 0);
-  r.mark('page', 9, 34, -8.6);
-  r.mark('hide', -10.2, 0, -1);
-  for (const p of [[-8.7, 0, -11], [-10, 0, 8], [-10, 8.5, -10], [10, 17, -10], [10, 25.5, 10], [11.3, 34, -11]] as P[]) r.mark('farthing', ...p);
-  for (const [x, z] of [[6, 4], [2, 1], [9, -2]]) r.mark('nib', x, 0, z);
+  r.mark('page', ...up(88.4, 3, 34));
+  r.mark('hide', -10.2, 0, 0);
+  for (const p of [[-7.4, 0, -9.6], up(-4, 'mid', 0), up(16, 'mid', 8.5), up(39.5, 'mid', 17), up(59, 'mid', 25.5), up(77, 'mid', 34)] as P[]) r.mark('farthing', ...p);
+  for (const [x, z] of [[4, 6], [1, 1], [-2, 4]]) r.mark('nib', x, 0, z);
 }

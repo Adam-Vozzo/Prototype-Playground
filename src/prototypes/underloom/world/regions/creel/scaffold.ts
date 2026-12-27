@@ -5,7 +5,8 @@
 import type { Coat, Mason, P } from '../../../areas/mason';
 import type { ShapeKit } from '../../types';
 import { THICK } from '../../kit';
-import { beam, chance, deco, dist, joists, ledge, ramp, shade, tube } from '../../kits/common';
+import { socket } from '../../kits/joinery';
+import { beam, chance, deco, dist, joists, ledge, mix, ramp, shade, spline, tube } from '../../kits/common';
 import { floor, hue, kept, light, rack, sheet, stood, threads, wall, wood } from '../../kits/creel';
 import { SUN } from '../../../look/sun';
 
@@ -68,6 +69,14 @@ function painted(m: Mason, x: number, z: number, t: number, tint: number, under:
   }
 }
 
+/** The landing's wedged socket on an iron sole that spans the boards, pinned through to the bearer at either end. */
+export function shoe(m: Mason, x: number, y: number, z: number, t: number) {
+  const head = { ...strap, tint: 0xca9a73 };
+  m.box(x, y, z, t + 0.92, 0.045, t + 0.48, { ...strap, tint: 0x473336 }, 'b');
+  m.box(x, y + 0.045, z, t + 0.84, 0.105, t + 0.4, strap, 'b', { ...strap, tint: 0x9c7970 });
+  socket(m, x, y + 0.15, z, t, { ...strap, tint: 0xa38270 }, { h: 0.29, out: 0.17 });
+  for (const s of [-1, 1]) m.box(x + s * (t / 2 + 0.29), y + 0.15, z, 0.16, 0.085, 0.16, head, 'b');
+}
 /** The uprights, floor to ceiling, strapped every ten metres of the world's height. `band`: painted round as high as one reaches, in the colour of the row. */
 export function uprights(m: Mason, r: ShapeKit, o: { skip?: (x: number, z: number) => boolean; to?: number; thick?: number; coat?: Coat; band?: (x: number, z: number) => number } = {}) {
   const t = o.thick ?? 0.8,
@@ -77,6 +86,7 @@ export function uprights(m: Mason, r: ShapeKit, o: { skip?: (x: number, z: numbe
     for (const z of lines(r, 2)) {
       if (o.skip?.(x, z)) continue;
       m.box(x, 0, z, t, top, t, o.coat ?? post, 'tb');
+      shoe(m, x, 0, z, t);
       // As high as an arm reaches, its row's own colour.
       if (o.band) painted(m, x, z, t, o.band(x, z), o.coat ?? post);
       for (let y = Math.ceil(base / 10) * 10 - base; y < top - 0.4; y += 10) if (y > 0.4) m.box(x, y - 0.2, z, t + 0.12, 0.4, t + 0.12, strap);
@@ -123,7 +133,7 @@ function fringe(m: Mason, x0: number, z0: number, x1: number, z1: number, y: num
  * What every doorway here is lined with, `skip` aside: thread on both sides as one goes through, a lamp over the sill, a pale frame round it with a few reels
  * on top, and a runner that comes out of it into the room, `long` metres. Seen from behind the hero this is the first picture of any room.
  */
-export function doorways(m: Mason, r: ShapeKit, o: { skip?: string[]; long?: Record<string, number> } = {}) {
+export function doorways(m: Mason, r: ShapeKit, o: { skip?: string[]; long?: Record<string, number>; lampX?: Record<string, number> } = {}) {
   const frame = deco({ ...wood, tint: 0xf0d0a0, foot: 0, glow: 0.12 });
   for (const q of Object.values(r.doors)) {
     if (q.face === 'up' || q.face === 'down' || o.skip?.includes(q.id)) continue;
@@ -147,7 +157,7 @@ export function doorways(m: Mason, r: ShapeKit, o: { skip?: string[]; long?: Rec
           if (c() < 0.75) stood(m, k * w, h + 0.26, THICK + 0.18, 0.15, 0.34 + c() * 0.2, kept(p.x, p.y, p.z), 6, false);
         }
       });
-      light(m, r, 0, h, THICK * 0.72, { drop: 0.42, reach: 6.5, power: 1.5, size: 0.62, color: hue.lamp });
+      light(m, r, o.lampX?.[q.id] ?? 0, h, THICK * 0.72, { drop: 0.42, reach: 6.5, power: 1.5, size: 0.62, color: hue.lamp });
       // Every other one has ends of thread hung in it, long at the sides and tied up in the middle, against the draught.
       if (c() < 0.5) {
         const z = THICK - 0.06;
@@ -165,6 +175,31 @@ export function doorways(m: Mason, r: ShapeKit, o: { skip?: string[]; long?: Rec
     });
   }
 }
+// The two pale borders, measured across half a runner. Keep them in register on slopes as well as level boards.
+const stripes = [-1, -0.86, -0.75, 0.75, 0.86, 1];
+
+/** As in the Gallery, lay both edges off the same tangent. At a shared sill, cut across the grain along the room boundary. */
+export function curvedRunner(m: Mason, line: [number, number][], y: number, tint: number, wide: number, end = wide, sill?: 'first' | 'last') {
+  const path = spline(line.map(([x, z]) => [x, y + 0.06, z]), line.length * 5),
+    last = path.length - 1;
+  let along = 0;
+  const rows = path.map(([x, h, z], i) => {
+    const [a, , b] = path[Math.max(0, i - 1)], [u, , v] = path[Math.min(last, i + 1)],
+      [dx, dz] = i === 0 ? [line[1][0] - x, line[1][1] - z] : i === last ? [x - line.at(-2)![0], z - line.at(-2)![1]] : [u - a, v - b],
+      cut = (i === 0 && sill === 'first') || (i === last && sill === 'last'),
+      half = mix(wide, end, i / last) / 2, length = Math.hypot(dx, dz),
+      across = cut ? half * length / dz : half * dz / length, back = cut ? 0 : half * dx / length;
+    return stripes.map((s): P => [x + across * s, h, z - back * s]);
+  });
+  for (let i = 1; i <= last; i++) {
+    const a = rows[i - 1], b = rows[i], next = along + dist(path[i - 1], path[i]) / 3;
+    for (let k = 0; k < 5; k++)
+      m.quad(a[k], b[k], b[k + 1], a[k + 1], { tex: 'cloth', tint: k % 2 ? 0xe8cfa4 : tint, solid: false, cell: 99 },
+        [[along, 0], [next, 0], [next, 1], [along, 1]]);
+    along = next;
+  }
+}
+
 /** A strip of cloth on the floor from point to point, for feet: dark, with a pale edge, and not quite flat any more. */
 export function runner(m: Mason, line: [number, number][], wide: number, tint: number, y = 0) {
   const c = chance(m, line[0][0], y, line[0][1], 87),
@@ -203,7 +238,7 @@ export function runner(m: Mason, line: [number, number][], wide: number, tint: n
  * A board walk that goes up or down from a to b: pale edges, a strip of `cloth` down the middle, and an underside that is something, for it is seen from below
  * by everybody who isn't on it. Joists stick out of it, and what people had no more use for hangs off them.
  */
-export function gangway(m: Mason, a: P, b: P, wide: number, o: { cloth?: number; hung?: boolean } = {}) {
+export function gangway(m: Mason, a: P, b: P, wide: number, o: { cloth?: number; hung?: boolean; landing?: number; toFloor?: boolean } = {}) {
   ramp(m, a, b, wide, 0.3, { ...boards, cell: 3 });
   const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
     long = Math.hypot(dx, dz),
@@ -231,6 +266,31 @@ export function gangway(m: Mason, a: P, b: P, wide: number, o: { cloth?: number;
     }
   }
   if (o.cloth === undefined) return;
+  if (o.landing) {
+    // The ramp starts under the landing. Follow each stripe to the first edge it crosses, then fold down onto the slope.
+    // At the sharp bends the cloth straddles a corner, so that corner needs its own crease.
+    const edge = o.landing, corner = edge * (Math.sign(dx) * nx + Math.sign(dz) * nz);
+    const fold = (s: number): P[] => {
+      const lip = Math.min((edge - Math.sign(dx) * nx * s) / Math.abs(dx), (edge - Math.sign(dz) * nz * s) / Math.abs(dz)),
+        flat = (t: number, h: number) => at(t, s, h - dy * t),
+        over = lip + 0.09 / long;
+      const row = [flat(0, 0.06), flat(lip - 0.05 / long, 0.06), flat(lip + 0.045 / long, 0.035),
+        flat(over, -0.04), at(over, s, 0.09), at(lip + 0.18 / long, s, 0.035), at(1, s, 0.035)];
+      if (o.toFloor) row.push(at(1 + 0.06 / long, s, 0), at(1 + 0.12 / long, s, 0.06 - b[1] - dy * 0.12 / long));
+      return row;
+    };
+    const cuts = stripes.map(s => s * 0.75);
+    for (let i = 1; i < cuts.length; i++) {
+      const a = cuts[i - 1], b = cuts[i], tint = i % 2 ? o.cloth : 0xe8cfa4;
+      let left = fold(a);
+      for (const end of corner > a && corner < b ? [corner, b] : [b]) {
+        const right = fold(end);
+        for (let k = 1; k < left.length; k++) m.quad(left[k], right[k], right[k - 1], left[k - 1], { tex: 'cloth', tint, solid: false, cell: 2 });
+        left = right;
+      }
+    }
+    return;
+  }
   const strip = (s0: number, s1: number, up: number, tint: number) => m.quad(at(1, s0, up), at(1, s1, up), at(0, s1, up), at(0, s0, up), { tex: 'cloth', tint, solid: false, cell: 2 });
   strip(-0.75, 0.75, 0.03, o.cloth);
   for (const s of [-1, 1]) strip(s * 0.62 - 0.05, s * 0.62 + 0.05, 0.042, 0xe8cfa4);
