@@ -540,9 +540,10 @@ function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3) {
   return rise;
 }
 /** What makes a gable of planks a house and not a board cut to a point: a tie across its foot, which also covers the joint, verge boards up to the ridge, corner posts, and somebody's light up there. */
-function verges(b: Brush, x: Box, rise: number, m: Mat, lit = true) {
+function verges(b: Brush, x: Box, rise: number, m: Mat, not?: Side) {
   const wide = x.hi[0] - x.lo[0] > x.hi[2] - x.lo[2];
   for (const side of wide ? (['e', 'w'] as const) : (['n', 's'] as const)) {
+    if (side === not) continue;
     const s = wallOf(x, side),
       [w, y] = [s.w / 2, x.hi[1]],
       e = 0.8,
@@ -553,7 +554,7 @@ function verges(b: Brush, x: Box, rise: number, m: Mat, lit = true) {
         b.beam([k * (w + e), y - dip - 0.1, 0.55], [0, y + rise - 0.1, 0.55], 0.14, 0.6, m, true);
         b.box(k * (w - 0.2) - 0.25, y - 7, 0, k * (w - 0.2) + 0.25, y - 0.35, 0.16, m, 'sew');
       }
-      if (lit) b.pane(0, y + rise * 0.22, 0, 0, 1.3, 1.7, { tex: 'window', tint: LIT, glow: 0.9, ao: 0.9 });
+      b.pane(0, y + rise * 0.22, 0, 0, 1.3, 1.7, { tex: 'window', tint: LIT, glow: 0.9, ao: 0.9 });
     });
   }
 }
@@ -638,7 +639,7 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       windows(b, R, whole, { w: 1.1, h: 1.6, every: 5, storey: 7, lit: 0.4, none: aft });
       if (region !== 'treadles') {
         const rise = lid(b, R, x, { tex: 'shingle', tint: 0x9a6a50 }, wall, aft ? 0.2 : 0.36);
-        if (rise) verges(b, x, rise, strap);
+        if (rise) verges(b, x, rise, strap, aft ? 'n' : undefined); // the cabin's north end stands in the house before it
       }
     }
     if (++n % 3 === 0) yield;
