@@ -22,6 +22,8 @@ export interface Moves {
   refresh(): void;
   /** Thrown off by a drum, a pogo or a line: rises without being cut short. */
   toss(up: number): void;
+  /** Up over the edge right ahead in direction `dir`, off the top of a ladder. */
+  over(dir: V3): boolean;
   /** Dead weight. */
   limp(dt: number): void;
 }
@@ -830,7 +832,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
   /** An edge within reach of the hands, in direction `dir`. */
   function findLip(dir: V3, lo: number, hi: number, reach = 0.34): Lip | null {
     const s = g.solids;
-    for (const out of [0.12, reach]) {
+    for (const out of reach > 0.5 ? [0.12, 0.45, reach] : [0.12, reach]) {
       const o = q.copy(p.pos).addScaledVector(dir, p.radius + out);
       o.y = p.pos.y + hi + 0.02;
       const top = s.ray(o, DOWN, hi - lo);
@@ -888,6 +890,13 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     g.sound.play('grab', f.lip);
     // Low enough to vault without stopping.
     if (h < 0.95) pull(0.2);
+  }
+  function over(dir: V3): boolean {
+    const f = findLip(dir, 0.35, 1.4, 0.8);
+    if (!f) return false;
+    take(f);
+    if (!p.ledge!.climb) pull(0.42);
+    return true;
   }
   function pull(time: number) {
     edge.time = time;
@@ -1090,5 +1099,5 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     else aloft(dt);
     if (!p.grounded && p.move !== 'pole') p.sprint = p.sprint && p.move === 'air';
   }
-  return { update, leap, fall, refresh, toss, limp };
+  return { update, leap, fall, refresh, toss, over, limp };
 }

@@ -379,7 +379,19 @@ function wainscot(m: Mason, t0: number, t1: number, y: number, h: number, open: 
     const [a, b] = [from + step * i, from + step * (i + 1)],
       free = [0, 0.25, 0.5, 0.75, 1].every((f) => ((p) => !open(p.x - p.nx * 0.4, p.z - p.nz * 0.4))(WALL.at(a + step * f)));
     if (!free) {
-      done();
+      // As near to an opening as there is a wall: plain boards up to its casing.
+      for (let k = 0; k < 4; k++) {
+        const [u, v] = [a + (step * k) / 4, a + (step * (k + 1)) / 4];
+        if (![0, 0.5, 1].every((f) => ((p) => !open(p.x - p.nx * 0.4, p.z - p.nz * 0.4))(WALL.at(u + (v - u) * f)))) {
+          done();
+          continue;
+        }
+        if (!run.length) run.push(u);
+        run.push(v);
+        const [p, q] = [WALL.at(u), WALL.at(v)],
+          put = (e: typeof p, h: number): P => [e.x + e.nx * 0.18, h, e.z + e.nz * 0.18];
+        seen(m, [put(p, y), put(q, y), put(q, y + h), put(p, y + h)], [p.nx, 0, p.nz], { ...board, tint: c.shade(white.tint!, 0.94) });
+      }
       continue;
     }
     if (!run.length) run.push(a);
@@ -396,6 +408,88 @@ function wainscot(m: Mason, t0: number, t1: number, y: number, h: number, open: 
       }
   }
   done();
+}
+/**
+ * Round a way through the wall, whatever shape it has where it comes out: a casing, painted like the wainscot that runs up to it, on two blocks; and across
+ * its foot a sill over the ends of both floors, trodden pale in the middle. (x, z) is near its middle, y its floor. One that is `up` in the wall has
+ * no blocks to stand on: a board like a window's carries it, with an apron under that.
+ */
+function casing(m: Mason, x: number, y: number, z: number, open: (x: number, y: number, z: number) => boolean, up = false) {
+  const near = WALL.near(x, z),
+    mid = WALL.dots[near.i].s + near.along,
+    hole = (s: number, h: number) => ((p) => open(p.x - p.nx * 0.12, y + h, p.z - p.nz * 0.12))(WALL.at(s)),
+    N = 26,
+    foot = 0.12,
+    // From its middle outwards as far as it is open.
+    rim = Array.from({ length: N + 1 }, (_, i): [s: number, h: number] => {
+      const a = Math.PI * (1 - i / N),
+        [dx, dy] = [Math.cos(a), Math.sin(a)];
+      let [lo, hi] = [0, 6];
+      for (let k = 0; k < 14; k++) {
+        const q = (lo + hi) / 2;
+        if (hole(mid + dx * q, foot + 1.2 * Math.min(1, dy * 4) + dy * q)) lo = q;
+        else hi = q;
+      }
+      return [mid + dx * lo, foot + 1.2 * Math.min(1, dy * 4) + dy * lo];
+    });
+  rim[0][1] = rim[N][1] = 0;
+  rim[0][0] = rim[1][0];
+  rim[N][0] = rim[N - 1][0];
+  const line: [out: number, off: number][] = [[-0.03, -0.12], [-0.03, 0.2], [0.05, 0.27], [0.32, 0.27], [0.4, 0.34], [0.52, 0.34], [0.56, 0.02]],
+    out = rim.map((_, i): [number, number] => {
+      const [a, b] = [rim[Math.max(0, i - 1)], rim[Math.min(N, i + 1)]],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+    }),
+    put = (i: number, [o, d]: [number, number]): P => ((p): P => [p.x + p.nx * d, y + rim[i][1] + out[i][1] * o, p.z + p.nz * d])(WALL.at(rim[i][0] + out[i][0] * o)),
+    n = WALL.at(mid),
+    coat: Coat = { ...white, solid: false, cell: 3.3 };
+  let long = 0;
+  for (let i = 1; i <= N; i++) {
+    const e = long + Math.hypot(rim[i][0] - rim[i - 1][0], rim[i][1] - rim[i - 1][1]);
+    for (let j = 1; j < line.length; j++) {
+      const [p, q] = [line[j - 1], line[j]],
+        [g, w] = [q[1] - p[1], p[0] - q[0]];
+      // The way each strip of it faces: away from the hole, or into it, and into the room.
+      const f = [-out[i][0] * g, -out[i][1] * g];
+      const r = [-n.nz, n.nx];
+      const right = ((a, b) => Math.sign((b.x - a.x) * r[0] + (b.z - a.z) * r[1]) || 1)(WALL.at(mid - 0.2), WALL.at(mid + 0.2));
+      seen(m, [put(i - 1, p), put(i, p), put(i, q), put(i - 1, q)], [f[0] * r[0] * right - n.nx * w, f[1], f[0] * r[1] * right - n.nz * w], { ...coat, tint: c.shade(white.tint!, j === 1 ? 0.62 : j === 4 ? 0.8 : 1) }, [[long / 3, j / 8], [e / 3, j / 8], [e / 3, (j + 1) / 8], [long / 3, (j + 1) / 8]]);
+    }
+    long = e;
+  }
+  if (up) {
+    const [a, b] = [Math.min(rim[0][0], rim[N][0]) - 0.78, Math.max(rim[0][0], rim[N][0]) + 0.78],
+      at = (k: number, d: number, h: number): P => ((p): P => [p.x + p.nx * d, y + h, p.z + p.nz * d])(WALL.at(c.mix(a, b, k / 8))),
+      board: [d: number, h: number, shade: number, in_: number][] = [[-0.12, 0.03, 1, 0], [0.58, 0.03, 1.04, 0], [0.64, -0.05, 1, 0], [0.58, -0.17, 0.9, 0], [0.24, -0.19, 0.5, 0], [0.2, -0.62, 0.86, 0.02], [0.02, -0.7, 0.6, 0.02]];
+    for (let k = 0; k < 8; k++)
+      for (let j = 1; j < board.length; j++) {
+        const [[d0, h0], [d1, h1, shade]] = [board[j - 1], board[j]];
+        seen(m, [at(k, d0, h0), at(k + 1, d0, h0), at(k + 1, d1, h1), at(k, d1, h1)], [n.nx * (h0 - h1), d1 - d0, n.nz * (h0 - h1)], { ...coat, tint: c.shade(white.tint!, shade) });
+      }
+    for (const k of [0, 8]) {
+      const e = WALL.at(k ? b : a),
+        q = WALL.at(k ? b - 0.2 : a + 0.2),
+        to: P = [e.x - q.x, 0, e.z - q.z];
+      seen(m, [at(k, -0.05, 0.03), at(k, 0.58, 0.03), at(k, 0.58, -0.17), at(k, -0.05, -0.17)], to, { ...coat, tint: c.shade(white.tint!, 0.9) });
+      seen(m, [at(k, -0.05, -0.17), at(k, 0.24, -0.19), at(k, 0.2, -0.62), at(k, -0.05, -0.62)], to, { ...coat, tint: c.shade(white.tint!, 0.8) });
+    }
+    return;
+  }
+  for (const [s, side] of [[rim[0][0], Math.sign(rim[0][0] - rim[N][0])], [rim[N][0], Math.sign(rim[N][0] - rim[0][0])]]) {
+    const p = WALL.at(s + side * 0.27);
+    m.at(p.x, y, p.z, Math.atan2(p.nx, p.nz), () => m.box(0, 0, 0.14, 0.68, 0.62, 0.52, { ...coat, tint: c.shade(white.tint!, 0.9), foot: 0.4 }, 'b'));
+  }
+  // The sill, in the two curves of the wall.
+  const K = 10,
+    [s0, s1] = [rim[0][0], rim[N][0]],
+    at = (k: number, d: number, h: number): P => ((p): P => [p.x + p.nx * d, y + h, p.z + p.nz * d])(WALL.at(c.mix(s0, s1, k / K))),
+    worn = (k: number) => c.shade(0xb09a88, 0.6 + 0.42 * Math.sin((k / K) * Math.PI));
+  for (let k = 0; k < K; k++)
+    for (const [d0, h0, d1, h1] of [[-0.42, 0.005, -0.34, 0.05], [-0.34, 0.05, 0.3, 0.05], [0.3, 0.05, 0.4, 0.005]] as const) {
+      const four: Four = [at(k, d1, h1), at(k + 1, d1, h1), at(k + 1, d0, h0), at(k, d0, h0)];
+      seen(m, four, [0, 1, 0], { ...tread, solid: false, cell: 99, tint: worn(k + 0.5) }, [[0.24 + d1 * 0.16, k * 0.14], [0.24 + d1 * 0.16, (k + 1) * 0.14], [0.24 + d0 * 0.16, (k + 1) * 0.14], [0.24 + d0 * 0.16, k * 0.14]]);
+    }
 }
 /** Something on the wall, at the place of it nearest to x, z: x runs along it, y up, z out into the room. `kit` is for what asks for a wall by its name: 'n'. */
 function onPaper(m: Mason, x: number, z: number, build: (kit: ShapeKit) => void, off = 0) {
@@ -483,8 +577,9 @@ export function towed(m: Mason, r: ShapeKit) {
   // and a slack half has to go on where a tight one ends.
   const notch: P[] = [[-1.45, 1.5, -0.4], [-1.42, 1.48, 0], [-1.42, 1.5, 0.4]],
     line: P[] = slack
-      ? [POST, [-3.4, 1, -8], [-3.5, 0.3, -6.8], [-3, 0.26, -5.4], [-1.8, 0.26, -3.4], [-1.55, 0.5, -1.7], ...notch, [-1.5, 0.5, 1.7], [-1.5, 0.26, 3.2], [-0.8, 0.26, 5], [-1.9, 0.26, 7.2], [-1.2, 0.26, 9.6], [-1.85, 0.3, 12.6]]
-      : [POST, [-2.3, 1.8, -2.6], ...notch, [-1.62, 1.75, 6.4], [-1.85, 2.4, 12.8]],
+      ? [POST, [-3.4, 1, -8], [-3.5, 0.3, -6.8], [-3, 0.26, -5.4], [-1.8, 0.26, -3.4], [-1.55, 0.5, -1.7], ...notch, [-1.5, 0.5, 1.7], [-1.5, 0.26, 3.2], [-0.8, 0.26, 5], [-1.9, 0.26, 7.2], [-2.2, 0.74, 8.7], [-2.2, 0.74, 11.3], [-1.85, 0.3, 12.6]]
+      : // Behind the great post in there, which it bears on (knot.ts lashes it).
+        [POST, [-2.3, 1.8, -2.6], ...notch, [-1.7, 1.72, 6], [-2.08, 1.96, 8.8], [-2.12, 2.18, 11.2], [-1.85, 2.4, 12.8]],
     // As fine as its strands are laid, or they would lie flat.
     fine = (pts: P[]) => pts.flatMap((p, i) => (i ? steps(0, 1, Math.max(1, Math.ceil(c.dist(pts[i - 1], p) / 0.3))).slice(1).map((q) => c.mixP(pts[i - 1], p, q)) : [p])),
     own = h.mine(fine(through(line)));
@@ -562,14 +657,18 @@ export function stairwell(m: Mason, r: ShapeKit) {
   const tall = spring + H - foot,
     round = Array.from({ length: 17 }, (_, i): P2 => [-Math.cos((i / 16) * Math.PI), (spring - foot + Math.sin((i / 16) * Math.PI) * H) / tall]);
   h.way({ path: [[14.02, foot, X], [EAST - 0.3, foot, X]], wide: H * 2, high: tall, section: [[-1, 0], ...round, [1, 0]], door: true, coat: { wall: white, floor: white, roof: white } });
-  h.mouth('th-2', { via: [[-8.5, 0, -11.6]], to: [-6.6, 0, -7.6], wide: 4.2, high: 4.4, coat: { floor: tread } });
+  h.mouth('th-2', { via: [[-8.5, 0, -11.6]], to: [-7.45, 0, -9.7], wide: 4.2, high: 4.4, coat: { floor: tread } });
   // Round the corner behind the wall, to the hole the rope has made.
   h.mouth('th-3', { via: [[10.6, 34, -12.1]], to: [6.6, 34, -9.6], wide: 4.4, high: 4.6, section: [[-1, 0], [-1, 0.34], [-0.9, 0.62], [-0.55, 0.9], [0, 1], [0.5, 0.92], [0.86, 0.66], [1, 0.3], [1, 0]], coat: { floor: tread } });
   h.mouth('th-15', { wide: 3.4, high: 3.6 });
   h.mouth('th-16', { wide: 3 });
   const open = (y: number) => (x: number, z: number) => h.open(x, y, z) > 0;
-  wainscot(m, 0, 64.2, 0, 2.7, open(1));
+  // And round the one that begins above its foot.
+  wainscot(m, 0, 64.2, 0, 2.7, (x, z) => h.open(x, 1, z) > 0 || h.open(x, 2.5, z) > 0);
   LANDINGS.forEach(({ t0, t1, y }, i) => i && wainscot(m, t0 + RUN, t1, y, 2.3, open(y + 1)));
+  const through = (x: number, y: number, z: number) => h.open(x, y, z) > 0;
+  casing(m, -7.5, 0, -10.2, through);
+  for (const id of ['th-15', 'th-16']) casing(m, r.doors[id].at[0], r.doors[id].at[1], r.doors[id].at[2], through, true);
   h.done();
 
   // Its casing, proud of the wall, and the bars. Most of its glass went the first year; what is left is up where nobody throws anything.

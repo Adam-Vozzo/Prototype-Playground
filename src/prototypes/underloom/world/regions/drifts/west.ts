@@ -84,6 +84,13 @@ const fold: Shape = (m, r) => {
   teasel(m, r);
   k.stove(m, r, 4.9, 0, -8.1, { yaw: -0.4, pipe: 10, power: 2.4 });
   k.light(m, r, -3.4, 11, 8.6, { drop: 2.4, reach: 10, power: 1.8 });
+  // The higher line, in the warm air above the stove. The two ends are pegged
+  // to the brick and the girder post, just out beyond the loft rail.
+  const peg: P = [-11.36, 8.8, 2.6], post: P = [-4, 9.2, 4];
+  mitts(m, peg, post, 7);
+  for (const p of [peg, post]) m.box(p[0], p[1] - 0.1, p[2], 0.42, 0.2, 0.45, { ...old, solid: false });
+  k.light(m, r, -8.4, 10.18, 4.25, { drop: 2.6, reach: 13, power: 5.4, size: 1.4 });
+  k.light(m, r, 11.38, 8.1, 7, { kind: 'wall', yaw: -Math.PI / 2, reach: 13, power: 4.8, size: 1.4 });
   portal(m, r, 'dr-2', { lamp: false });
   portal(m, r, 'dr-12', { lamp: false });
   // Everything she needs is within reach of the stove; everything the Fleeces need is on the floor.

@@ -4,7 +4,8 @@
  * One family of old cloth everywhere, and one loud thing: the red patch beside the cut, which is the way out.
  */
 import { blend } from './dress';
-import { c, k, type Coat, type Mason, type P, type ShapeKit } from './bits';
+import { c, k, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
+import { cuff } from './meet';
 import { heapAt } from './opening';
 
 const TAU = Math.PI * 2,
@@ -155,6 +156,20 @@ function bag(m: Mason, r: ShapeKit) {
       m.bar(p, [p[0] - 0.1, p[1] - 0.35 - rnd() * 0.7, p[2] + (u < 0.5 ? -1 : 1) * (0.15 + rnd() * 0.5)], 0.022, thread, 3);
     }
   }
+  // The way out is hemmed all round with what was cut away, and the lips are laced down to the hem, or it would have torn on.
+  const out = r.doors['th-1'];
+  onWall(r, m, 'e', () =>
+    m.at(out.at[2], 0, 0.03, 0, () => {
+      cuff(m, out.wide - 0.04, out.high - 0.03, 0.62, (_, y) => [blend(0xb88e64, 0xe8b878, smooth(1.2, 3.4, y)), 0.3 + 0.35 * smooth(1.2, 3.4, y)], { tex: 'rag', glow: 0.4 }, { stitch: 0xe8d8b4, fat: 0.27, n: 28, folds: 11, over: 1.4 });
+      for (const s of [-1, 1])
+        for (const [y, x, up] of [[3.55, 0.92, 0.18], [4.35, 0.66, 0.24], [5.2, 0.4, 0.3]]) {
+          const lip = cloth(s < 0 ? 0.9999 : 0.0001, y, 0.06),
+            a: P = [lip[2] - out.at[2], y, 11.4 - lip[0]],
+            b: P = [s * x * (out.wide / 2), out.high + up, 0.2];
+          c.tube(m, [a, c.mixP(a, b, 0.5), b], 0.045, c.deco({ tex: 'twist', tint: 0xe0cca0, glow: 0.3 }), { n: 4 });
+        }
+    }),
+  );
   // The cord round its neck, and the two ends of it, which don't come down far enough.
   const [X, Z] = NECK,
     cord = c.deco({ tex: 'twist', tint: 0xa88468 });

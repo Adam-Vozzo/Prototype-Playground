@@ -711,6 +711,7 @@ function pole(s: Scene, o: Pose) {
     o.legs[1].set(-0.02 - swing * 0.6 - 0.05 * sin(t * 2.2), 0.32 + 0.35 * abs(swing), 0.75, 0.05);
     return;
   }
+  if (p.pole.rung) return ladder(s, o, p.pole.rung);
   // Climbing: hand over hand, the pole pinched between knees and boots.
   const n = p.pos.y * 2 * PI * 1.35;
   onBar(s, a.set(0, 0.8, 0), a);
@@ -730,6 +731,45 @@ function pole(s: Scene, o: Pose) {
   o.hips.x = -0.1;
   o.chest.x = 0.1;
   o.head.x = -0.25;
+}
+/** Up the rungs: a hand or a boot keeps its rung as the body goes past, and lets go of it for the next one when that is nearer. No two of the four at once. */
+function ladder(s: Scene, o: Pose, rung: NonNullable<NonNullable<Scene['p']['pole']>['rung']>) {
+  onBar(s, a.set(0, 0.8, 0), a);
+  const up = b.y < 0 ? -1 : 1,
+    rise = b.multiplyScalar(up),
+    // Height over the feet of the first rung, and from there one every so often.
+    foot = c.y + up * rung.first * rise.y,
+    gap = rung.every * rise.y,
+    /** Where on the ladder a limb that likes to be `want` high is now, and how far it has let go. */
+    hold = (want: number) => {
+      const k = (want - foot) * up / gap,
+        n = Math.floor(k),
+        go = smooth(k - n, 0.62, 1);
+      return { y: foot + (n + go) * gap * up, off: sin(go * PI) };
+    },
+    x = a.x,
+    z = (y: number) => a.z + (rise.z / (rise.y || 1)) * (y - a.y),
+    reach = Math.min(gap, 0.8),
+    half = min(0.15, rung.wide * 0.3);
+  // The hands stay on it when the body is out at its side.
+  const mid = clamp(0, x - rung.wide / 2 + half, x + rung.wide / 2 - half);
+  for (const h of o.arms) {
+    const t = hold(1.12 + 0.25 * reach + (h.side > 0 ? 0 : -0.5 * gap * (gap > 0.6 ? 0.45 : 1)));
+    h.to(mid + h.side * half, t.y + 0.03, z(t.y) - 0.05 - 0.09 * t.off, 1);
+    h.grip.set(-h.side, 0, 0);
+    h.elbow.set(h.side * 0.8, -0.9, -0.35);
+  }
+  let low = 0;
+  for (const l of o.legs) {
+    const t = hold(0.08 + 0.3 * reach + (l.side > 0 ? -0.5 * gap * (gap > 0.6 ? 0.45 : 1) : 0));
+    l.on(mid + l.side * 0.1, t.y + 0.02, z(t.y) - 0.13 - 0.07 * t.off, 0.15, l.side * 0.12);
+    l.knee.set(l.side * 0.55, 0.15, 1);
+    low += l.side * t.y;
+  }
+  o.hipsAt.set(0, -0.03, -0.02);
+  o.hips.set(0.06, 0, clamp(low * 0.25, -0.12, 0.12));
+  o.chest.set(0.05, 0, -o.hips.z);
+  o.head.x = -0.28;
 }
 function swing(s: Scene, o: Pose) {
   const line = s.p.line;

@@ -297,7 +297,7 @@ export function ropeLadder(r: Room, at: Mark, foot: number, key: string) {
   const down = (quiet: boolean) => {
     roll.node.visible = false;
     ladder.node.visible = true;
-    m.hold([x, foot + 0.1, z], [x, top + 0.7, z], 'pole');
+    m.hold([x, foot + 0.1, z], [x, top + 0.7, z], 'pole', { face: [Math.sin(at.yaw), 0, Math.cos(at.yaw)], first: (long - 0.2) % 0.42, every: 0.42, wide: 0.68 });
     if (!quiet) r.game.sound.play('line-latch', at.at, { pitch: 0.7 });
   };
   ladder.node.visible = false;
