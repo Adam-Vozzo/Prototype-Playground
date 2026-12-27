@@ -551,6 +551,9 @@ export function slip(m: Mason, r: ShapeKit) {
   const kerb: Coat = { ...spar, tint: 0xd8a484, cell: 3 };
   c.beam(m, [-23.9, 32.21, -4.38], [-23.9, 32.21, -1.14], 0.3, 0.9, kerb);
   c.beam(m, [-24, 32.19, -1.31], [-24.9, 32.19, -1.31], 0.29, 0.88, kerb);
+  // The first lamp on the run sits on the end of the kerb, just where the boards turn.
+  m.box(-23.9, 32.59, -4.23, 0.34, 0.11, 0.34, prop);
+  k.light(m, r, -23.9, 32.69, -4.23, { kind: 'post', h: 1.44, yaw: -1.2, reach: 8, power: 2.8, size: 1.25 });
   plank([-8.6, 30, N], [8, 28.3, N]);
   low(-1.4, 29.3, N);
   planks(m, 10.4, 28.3, 0, 4.8, 19, sawn, bed);

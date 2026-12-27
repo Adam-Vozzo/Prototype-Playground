@@ -98,11 +98,11 @@ export const larder: Shape = (m, r) => {
   for (const e of ['n', 's', 'e', 'w'] as const) {
     drapes(m, r, e, { top: RIM, behind: back, tex: WOOL, uv: 3, quilt: Q, deep: 0.62, round: 1, every: Q / 4, rows: Q / 4, tint: (x, y) => blend(SEAM, every2(x, y) ? blend(0xd87888, 0xf0b4a8, 0.3 + 0.5 * lit(y)) : blend(BLUSH, IVORY, 0.55 + 0.45 * lit(y)), smooth(0.1, 0.62, puff(x, y, Q))), glow: (_x, y) => 0.12 + 0.22 * lit(y) });
   }
-  tube(m, [[-9.3, RIM, -11.3], [9.3, RIM, -11.3], [9.3, RIM, 11.3], [-9.3, RIM, 11.3], [-9.3, RIM, -11.3]], () => 0.3, { tint: GOLD, solid: false, cell: 99, glow: 0.2 }, { n: 7, caps: false });
+  tube(m, [[-9.3, RIM, -11.3], [9.3, RIM, -11.3], [9.3, RIM, 11.3], [-9.3, RIM, 11.3], [-9.3, RIM, -11.3]], () => 0.3, { tint: GOLD, solid: false, cell: 99, glow: 0.2 }, { mitre: true, n: 7, caps: false });
   const day = (y: number) => 1.5 - 0.05 * (y - RIM);
   for (const [a, b] of [[[-9.62, 11.62], [-9.62, -11.62]], [[9.62, -11.62], [9.62, 11.62]], [[9.62, 11.62], [-9.62, 11.62]]] as const) m.quad([a[0], RIM - 0.6, a[1]], [b[0], RIM - 0.6, b[1]], [b[0], 15.6, b[1]], [a[0], 15.6, a[1]], { tex: 'plain', solid: 'cloth', cell: 99 }, undefined, { tint: [0xffe0b8, 0xffe0b8, 0xfff4e4, 0xfff4e4], glow: [day(RIM), day(RIM), day(15), day(15)] });
   skin(m, (x, z) => [x, lidAt(z) - 0.75 * puff(x, z, Q) * smooth(9.6, 8.2, Math.abs(x)) * smooth(11.6, 10.4, Math.abs(z)), z], steps(-9.5, 9.5, Q / 4), steps(-11.6, 11.2, Q / 4), satin, { feel: 0.05, uv: (x, z) => [x / 3, z / 3], tint: (x, z) => blend(shade(BLUSH, 0.74 + 0.4 * puff(x, z, Q)), IVORY, smooth(-6, 11, z) * 0.7), glow: (x, z) => 0.05 + 0.3 * smooth(-4, 11, z) * (0.5 + 0.5 * puff(x, z, Q)) });
-  tube(m, [[-9.4, lidAt(-11.3), -11.3], [-9.4, lidAt(11.2), 11.2], [9.4, lidAt(11.2), 11.2], [9.4, lidAt(-11.3), -11.3]], () => 0.26, { tint: GOLD, solid: false, cell: 99, glow: 0.2 }, { n: 7 });
+  tube(m, [[-9.4, lidAt(-11.3), -11.3], [-9.4, lidAt(11.2), 11.2], [9.4, lidAt(11.2), 11.2], [9.4, lidAt(-11.3), -11.3]], () => 0.26, { tint: GOLD, solid: false, cell: 99, glow: 0.2 }, { mitre: true, n: 7 });
   // Two stays that ought to let it down.
   for (const x of [-8.9, 8.9]) m.bar([x, RIM, 1], [x, lidAt(5.4) - 0.2, 5.4], 0.09, deco({ tint: GOLD, glow: 0.14 }), 6);
 
@@ -118,9 +118,9 @@ export const larder: Shape = (m, r) => {
       m.box(x, 0.02, z, w, h - 0.02, d, { ...velvet, tint }, 'b');
       // Its edges are worn round and pale.
       const [a, b] = [w / 2 - 0.1, d / 2 - 0.1];
-      tube(m, [[x - a, h - 0.13, z - b], [x + a, h - 0.13, z - b], [x + a, h - 0.13, z + b], [x - a, h - 0.13, z + b], [x - a, h - 0.13, z - b]], () => 0.17, { ...velvet, tint: shade(tint, 1.35), solid: false }, { n: 7, caps: false });
+      tube(m, [[x - a, h - 0.13, z - b], [x + a, h - 0.13, z - b], [x + a, h - 0.13, z + b], [x - a, h - 0.13, z + b], [x - a, h - 0.13, z - b]], () => 0.17, { ...velvet, tint: shade(tint, 1.35), solid: false }, { mitre: true, n: 7, caps: false });
       for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) tube(m, [[x + i * a, 0, z + j * b], [x + i * a, h - 0.13, z + j * b]], () => 0.17, { ...velvet, tint: shade(tint, 1.2), solid: false }, { n: 7 });
-      for (const y of [h * 0.62, h * 0.7]) tube(m, [[x - w / 2, y, z - d / 2], [x + w / 2, y, z - d / 2], [x + w / 2, y, z + d / 2], [x - w / 2, y, z + d / 2], [x - w / 2, y, z - d / 2]], () => 0.05, deco({ tint: GOLD, glow: 0.12 }), { n: 4, caps: false });
+      for (const y of [h * 0.62, h * 0.7]) tube(m, [[x - w / 2, y, z - d / 2], [x + w / 2, y, z - d / 2], [x + w / 2, y, z + d / 2], [x - w / 2, y, z + d / 2], [x - w / 2, y, z - d / 2]], () => 0.05, deco({ tint: GOLD, glow: 0.12 }), { mitre: true, n: 4, caps: false });
       m.lathe(x + (x < 0 ? w / 2 : -w / 2), h * 0.56, z, [[0, 0.02], [0.05, 0.16], [0.3, 0.16], [0.36, 0.02]], 8, deco({ tint: GOLD, glow: 0.14 }));
     };
   box(-6, -2, 3, 1.5, 4, WINE);

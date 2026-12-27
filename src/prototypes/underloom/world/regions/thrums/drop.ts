@@ -235,7 +235,7 @@ function perch(m: Mason, r: ShapeKit, side: Hole['side'], x: number, y: number, 
     for (let i = 0; i < ties; i++)
       for (let j = 0; j < 3; j++) {
         const z = c.mix(0.7, d - 0.6, i / (ties - 1)) + (j - 1) * 0.17;
-        c.tube(m, [[x - w / 2 - 0.05, y - 0.5, z], [x - w / 2 - 0.05, y + 0.04, z], [x + w / 2 + 0.05, y + 0.04, z], [x + w / 2 + 0.05, y - 0.5, z], [x - w / 2 - 0.05, y - 0.5, z]], 0.085, { tex: 'twist', tint: c.shade(blend(tone(y + 8), 0x2c8c70, 0.4), 0.9 + j * 0.08), solid: false, cell: 99, glow: 0.3 }, { n: 5, caps: false });
+        c.tube(m, [[x - w / 2 - 0.05, y - 0.5, z], [x - w / 2 - 0.05, y + 0.04, z], [x + w / 2 + 0.05, y + 0.04, z], [x + w / 2 + 0.05, y - 0.5, z], [x - w / 2 - 0.05, y - 0.5, z]], 0.085, { tex: 'twist', tint: c.shade(blend(tone(y + 8), 0x2c8c70, 0.4), 0.9 + j * 0.08), solid: false, cell: 99, glow: 0.3 }, { mitre: true, n: 5, caps: false });
       }
     m.quad([x - w * 0.24, y + 0.012, d - 0.1], [x + w * 0.2, y + 0.012, d - 0.1], [x + w * 0.27, y + 0.012, 0.1], [x - w * 0.28, y + 0.012, 0.1], { tex: 'roving', tint: 0xfff4d0, solid: false, cell: 99, glow: 0.55 });
     for (const s of w > 7 ? [-1, 0, 1] : [-1, 1]) {

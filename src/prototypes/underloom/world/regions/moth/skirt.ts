@@ -75,8 +75,8 @@ export const market: Shape = (m, r) => {
     lit = (y: number) => 0.35 + 0.65 * Math.exp(-(((y - 5.4) / 4.4) ** 2)),
     lawn: Coat = { tex: WOOL, solid: 'cloth', cell: 99 },
     uv = (u: number, y: number): [number, number] => [u * 16, y / 4];
-  skin(m, (u, y) => at(u, y), us, ys, lawn, { flip: true, feel: 0.006, uv, tint: (_, y) => shade(blend(0xc0607e, 0xffdcbc, lit(y)), 1 - 0.4 * hoop(y)), glow: (_, y) => 0.75 * lit(y) * (1 - 0.6 * hoop(y)) });
-  skin(m, (u, y) => at(u, y, -0.12), us, ys, { ...lawn, solid: false }, { feel: 0.006, uv, tint: (_, y) => shade(blend(0xc87888, 0xffe8cc, lit(y)), 1 - 0.3 * hoop(y)), glow: (_, y) => 0.34 * lit(y) });
+  skin(m, (u, y) => at(u, y), us, ys, lawn, { flip: true, sampled: true, uv, tint: (_, y) => shade(blend(0xc0607e, 0xffdcbc, lit(y)), 1 - 0.4 * hoop(y)), glow: (_, y) => 0.75 * lit(y) * (1 - 0.6 * hoop(y)) });
+  skin(m, (u, y) => at(u, y, -0.12), us, ys, { ...lawn, solid: false }, { sampled: true, uv, tint: (_, y) => shade(blend(0xc87888, 0xffe8cc, lit(y)), 1 - 0.3 * hoop(y)), glow: (_, y) => 0.34 * lit(y) });
   for (const [i, h] of HOOPS.entries()) tube(m, steps(0, 1, h > 9 ? 1 / 16 : 1 / 30).map((u) => at(u, h, -0.26)), () => (i === 0 ? 0.13 : 0.1), deco({ tex: 'iron', tint: 0xa88c94, glow: 0.05 }), { n: 4, caps: false });
   // A flounce round the foot of it, and the ribbon it is gathered on. It runs all the way round to where one goes in.
   const frill = (u: number, v: number): P => {
@@ -84,7 +84,7 @@ export const market: Shape = (m, r) => {
       return v < 0.5 ? [a[0], Math.min(2.3, Math.max(0, ground(a[0], a[2])) + 0.06 + 2.4 * v), a[2]] : a;
     },
     ribbon = deco({ tex: WOOL, tint: LOUD, glow: 0.42, uv: 3 });
-  skin(m, frill, steps(0, 1, 1 / 156), [0, 0.5, 1], { tex: WOOL, solid: 'cloth' }, { flip: true, feel: 0.002, uv: (u, v) => [u * 20, v], tint: (u, v) => shade(LOUD, 0.8 + 0.25 * Math.sin(u * 245) + 0.1 * v), glow: () => 0.42 });
+  skin(m, frill, steps(0, 1, 1 / 156), [0, 0.5, 1], { tex: WOOL, solid: 'cloth' }, { flip: true, sampled: true, uv: (u, v) => [u * 20, v], tint: (u, v) => shade(LOUD, 0.8 + 0.25 * Math.sin(u * 245) + 0.1 * v), glow: () => 0.42 });
   tube(m, steps(0, 1, 1 / 48).map((u) => at(u, 2.75, 0.22)), () => 0.16, ribbon, { n: 5 });
   // Its two edges, turned back and tied: a bow over the way in.
   for (const u of [0, 1]) tube(m, steps(0, slit + 0.2, 0.55).map((y) => at(u, Math.max(0.5, y), 0.06)), (t) => 0.34 - 0.18 * t, { ...lawn, tint: 0xffd8bc, glow: 0.4, solid: false, uv: 3 }, { n: 6 });
