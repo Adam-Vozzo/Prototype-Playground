@@ -71,7 +71,7 @@ export async function boot(r: Room, way: Mark[]) {
     const lying = p.lain != null && p.lain < 0;
     let want = 0;
     // Past their feet while they look at the ceiling, and across what they see next (`wake` in story/scenes/moth.ts).
-    if (lying) want = (lain += dt) > 2.7 && gone < 4 ? 1.05 : 0;
+    if (lying) want = !r.game.ui.busy && (lain += dt) > 2.7 && gone < 4 ? 1.05 : 0;
     else if (!(up ||= p.lain != null || Math.hypot(p.vel.x, p.vel.z) > 1)) want = 0;
     else if (fright > 0) {
       if (fright === 0.45) sound.play('nib-squeak', nib.pos, { pitch: 1.15 });
