@@ -92,7 +92,7 @@ function chairs(m: Mason) {
 /** What goes up to the Larder: the gallery where they stood and played, the wax, and two folds that stand near enough together. All of it as it was. */
 function galleries(m: Mason, r: ShapeKit) {
   const wool = (tint: number): Coat => ({ tex: WOOL, tint, solid: 'cloth', uv: 3, cell: 3 }),
-    pane: Coat = { tex: 'glasspane', tint: 0xf0c8a4, solid: 'glass', double: true, uv: 2.2, cell: 99, glow: 0.2 },
+    lead = deco({ tex: 'iron', tint: 0x936878, glow: 0.07 }),
     coat = { coat: { ...wool(0xc89aa8), cell: 2.4 }, under: { ...wool(0x7c5470), cell: 5 } };
   fell(m, [[-15.4, 14, 20], [-15.4, 14, -21]], 4, coat);
   thread(m, -13.2, 0.3, 14.7, 6, Math.PI / 2, 0xe07898);
@@ -110,8 +110,22 @@ function galleries(m: Mason, r: ShapeKit) {
   m.lathe(-11.9, 0.01, -24.4, [[0, 1.75], [0.05, 1.8], [0.11, 1.7], [0.13, 0.02]], 16, deco({ tex: WOOL, tint: 0xffd0c0, uv: 2, glow: 0.55 }));
   for (const e of [-1, 1]) stitching(m, () => 0.15, [[-12.9, 0, -24.4 - e], [-10.9, 0, -24.4 + e]], { side: 0, tint: ROSE, every: 1.2, wide: 0.5, glow: 0.5, hole: 0x2c1a34 });
   m.box(-10.9, 31.2, -25.2, 13, 0.7, 4.4, wool(0x6c4668));
-  m.quad([-17.4, 22, -22.96], [-4.4, 22, -22.96], [-4.4, 31.2, -22.96], [-17.4, 31.2, -22.96], pane);
-  m.quad([-4.36, 22, -22.96], [-4.36, 22, -27.4], [-4.36, 31.2, -27.4], [-4.36, 31.2, -22.96], pane);
+  // A pair of leaded lights turning the corner. Keep the glass solid for the
+  // climb, with the same clear opening under the sill for the turn on the Bias.
+  const light = (a: P, b: P, bays: number) => {
+    const at = (i: number, j: number): P => [mix(a[0], b[0], i / bays), mix(a[1], b[1], j / 4), mix(a[2], b[2], i / bays)];
+    m.quad(a, at(bays, 0), b, at(0, 4), { unseen: true, solid: 'glass' });
+    r.mark('glass-sill', ...a);
+    r.mark('glass-head', ...b);
+    for (let i = 0; i <= bays; i++) m.bar(at(i, 0), at(i, 4), 0.07, lead, 6);
+    for (let j = 0; j <= 4; j++) m.bar(at(0, j), at(bays, j), j === 0 || j === 4 ? 0.1 : 0.05, lead, 5);
+    for (let i = 0; i < bays; i++) for (let j = 0; j < 4; j++) {
+      const diamond = [at(i, j + 0.5), at(i + 0.5, j + 1), at(i + 1, j + 0.5), at(i + 0.5, j)];
+      for (let n = 0; n < 4; n++) m.bar(diamond[n], diamond[(n + 1) % 4], 0.034, lead, 4);
+    }
+  };
+  light([-17.4, 22, -22.96], [-4.4, 31.2, -22.96], 6);
+  light([-4.36, 22, -22.96], [-4.36, 31.2, -27.4], 2);
   // It hangs over in swags along the front, and that is what one sees of it from the floor.
   for (let i = 0; i < 6; i++) {
     const x = -16.4 + i * 2.2;
