@@ -1064,8 +1064,9 @@ function* standing(b: Brush, R: Rooms) {
     // It is cut where one can look out: the room there has its own.
     const cut = R.all.filter((c) => c.sees && x > c.lo[0] - 1 && x < c.hi[0] + 1 && z > c.lo[2] - 1 && z < c.hi[2] + 1).sort((p, q) => p.lo[1] - q.lo[1]);
     for (const c of [...cut, null]) {
-      const y = c ? Math.min(y1, c.lo[1]) : y1;
-      if (y > y0) b.box(x - 0.55, y0, z - 0.55, x + 0.55, y, z + 0.55, wood, 'nsew');
+      // Its head stays a hand below that room: at the very edge tidy would cut it off aslant. Under the Thread Bridge there is no floor to carry, only air to fall through, so none stands there.
+      const y = c ? Math.min(y1, c.lo[1] - 0.12) : y1;
+      if (y > y0 && !(c?.id === 'creel.threadbridge' && x > c.lo[0] + 1 && x < c.hi[0] - 1 && z > c.lo[2] + 1 && z < c.hi[2] - 1)) b.box(x - 0.55, y0, z - 0.55, x + 0.55, y, z + 0.55, wood, 'nsew');
       if (y0 > 40 && y - y0 > 24) high.set(k, [y0, y]);
       if (c) y0 = c.hi[1];
     }
