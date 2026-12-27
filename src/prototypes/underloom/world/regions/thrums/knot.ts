@@ -8,6 +8,7 @@ import { Vector3 } from 'three';
 import { flat, silhouettes, type Side } from './air';
 import { blend } from './dress';
 import { rim } from '../../hollow';
+import { socket } from '../../kits/joinery';
 import { towed } from './well';
 import { c, k, onWall, shelf, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
@@ -414,7 +415,15 @@ export function coiled(m: Mason, r: ShapeKit) {
   for (const [x, y, z] of ties) {
     m.box(x, 0, z, 1.8, 23.4, 1.8, { ...gloom, tint: 0x6c5054, foot: 0.3, cell: 2 }, 'bt');
     c.tube(m, c.ring(x, y, z, 1.35, { turns: 3, rise: 1, n: 30 }), 0.2, c.deco({ tex: 'twist', tint: k.hue.rust }), { n: 5 });
+    socket(m, x, 0, z, 1.8, { ...timber, tint: 0x6a5058 }, { h: 0.5, out: 0.3 });
     r.mark('snarl-tie', x + (x > 0 ? -1 : 1), y + 0.5, z + (z > 0 ? -1 : 1));
+  }
+  // The hand rope goes round the back of the one by the way up, and has been lashed to it there.
+  if (!r.flag('#snarl')) {
+    k.knot(m, -18.56, 2.02, 12.42, 0.24, 0xb08458);
+    c.tube(m, [[-18.56, 1.95, 12.42], [-18.46, 1.5, 12.5], [-18.52, 1.02, 12.44]], 0.1, c.deco({ tex: 'twist', tint: 0xb08458 }), { n: 6 });
+    for (let i = 0; i < 3; i++)
+      c.tube(m, ([[-21.02, 11.2], [-20.72, 11.02], [-18.8, 11.02], [-18.62, 11.2], [-18.62, 12.8], [-18.8, 12.98], [-20.72, 12.98], [-21.02, 12.8], [-21.02, 11.2]] as const).map(([x, z], j): P => [x, 1.74 + i * 0.26 + j * 0.032 + Math.sin(j * 2.3 + i) * 0.02, z]), 0.135, c.deco({ tex: 'twist', uv: 0.7, tint: c.shade(0xb08458, 0.9 + (i % 2) * 0.12) }), { n: 7 });
   }
   m.box(0, 17.75, -17.4, 42.8, 1.05, 1, gloom, 'ew');
   for (const x of [-20.6, 20.6]) c.beam(m, [x, 15.4, -21.2], [x, 17.9, -17.5], 0.6, 0.6, { ...gloom, solid: false });
