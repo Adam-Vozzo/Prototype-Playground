@@ -57,7 +57,7 @@ export const nexts: Next[] = [
   {
     id: 'vinegar',
     who: 'oakum',
-    when: (n) => n.is('#provost') && !n.is('#dyer'),
+    when: (n) => n.is('unpick') && !n.is('#dyer'),
     lines: [O("The washing's come in smelling of vinegar. That's the Dyeworks. Somebody down there has had the one pan on since the wet winter, and I know what that does to a pan.", 'sad')],
   },
   {
@@ -75,7 +75,7 @@ export const nexts: Next[] = [
   {
     id: 'cliff',
     who: 'quillon',
-    when: (n) => n.is('#treadler') && !n.is('#reader'),
+    when: (n) => n.is('toll') && !n.is('#reader'),
     lines: [Q('That cliff that flutters, up there, is all cards. I am told that one of them has me saying this on it. I am told it has the pause in.', 'whisper')],
   },
   {
