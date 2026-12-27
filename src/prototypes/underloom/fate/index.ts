@@ -103,16 +103,20 @@ export function startFate(game: Game): (dt: number) => void {
   function thingOf({ at }: Goal): Entity | null {
     if ('person' in at) return g.things.all.find((e) => e.kind === at.person && e.tags.has('npc') && !e.gone) ?? null;
     if ('item' in at) return g.things.all.find((e) => e.planned === at.item && !e.gone) ?? null;
+    if ('thing' in at) {
+      const there = g.things.all.filter((e) => !e.gone && (e.name === at.thing || (e.kind === 'prop' && e.scan?.().id === at.thing)));
+      return there.sort((a, b) => a.pos.distanceToSquared(p.pos) - b.pos.distanceToSquared(p.pos))[0] ?? null;
+    }
     return null;
   }
   function end({ doors, goal }: Course): End | null {
     if (doors.length) {
       // Not while the room holds its doors: whatever does that is what there is to do.
       if (g.world!.doors.get(doors[0])?.barred(site!.id) === 'held') return null;
-      return { door: doors[0], ...(doors[1] && { then: { door: doors[1] } }) };
+      return { door: doors[0], ...(doors[1] ? { then: { door: doors[1] } } : 'spot' in goal.at && { stop: true }) };
     }
     const thing = thingOf(goal);
-    return thing && { thing };
+    return thing && { thing, id: Object.values(goal.at)[0] };
   }
   function* hung(from: V3, to: End): Work<Hung | null> {
     const l = yield* lay(g, site!, from, to);
@@ -120,7 +124,7 @@ export function startFate(game: Game): (dt: number) => void {
   }
   /** All of it; out of what hangs there already, if that was only the direction. */
   function show(l: Hung) {
-    const open = !('thing' in l.end);
+    const open = !('thing' in l.end || l.end.stop);
     if (now && guess) now.hang(l.line, open, hand, true);
     else hang(l.line, open), g.sound.play('fate.catch', null);
     laid = l;
@@ -176,6 +180,16 @@ export function startFate(game: Game): (dt: number) => void {
     // Round the feet, or as high as the glass reaches down.
     const high = aspect > 1 && inside(way.copy(p.pos).setY(p.pos.y + 0.1)) ? 0.16 : aspect > 1 ? 0.95 : 0.7;
     ring.hang(coil(g, p.pos, yaw, high), false, new T.Vector3(0, -9, 0), again);
+  }
+  /** In a room with a fight in it, or something to be worked out: from here it is theirs. */
+  const theirs = () => !!course && !course.doors.length && 'spot' in course.goal.at;
+  /** So it lies round their feet, and goes nowhere. */
+  function here() {
+    if (!ring || (lost && ringed.at.distanceTo(p.pos) < 0.7)) return;
+    if (!lost) (ringed.yaw = p.yaw), g.sound.play('fate.catch', null);
+    ringed.at = p.pos.clone();
+    ring.hang(coil(g, p.pos, ringed.yaw, g.camera.aspect > 1 ? 0.16 : 0.7, false), false, new T.Vector3(0, -9, 0), ring.fade > 0.05);
+    lost = true;
   }
   function hang(line: V3[], open: boolean) {
     const free = strands.find((s) => s !== now && s.fade < 0.01) ?? strands.find((s) => s !== now)!;
@@ -246,11 +260,12 @@ export function startFate(game: Game): (dt: number) => void {
           break;
         }
       // It doesn't know yet: a loose end, feeling about.
-      if (lens && !laid && !now && course && (waited += dt) > 0.4) feel();
+      if (lens && !laid && !now && !theirs() && (waited += dt) > 0.4) feel();
       // Gone another way: it starts again from here.
       if (now && laid && now.pass(hand) > 3.2 && rest < 0 && p.grounded) laid = null;
       if (lens && now && (look -= dt) < 0) (look = 0.12), sought();
-      if (!lens || !now) lost = false;
+      if (!lens || (!now && !theirs())) lost = false;
+      else if (!now) here();
       const t = performance.now() - began;
       if (t > tell.worst) (tell.worst = t), (tell.why = `choosing ${(chosen - began).toFixed(1)}, ${laying ? 'laying' : now ? 'shown' : 'map'}`);
     }

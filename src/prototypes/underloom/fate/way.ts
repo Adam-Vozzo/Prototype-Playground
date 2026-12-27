@@ -25,8 +25,8 @@ export interface Walked {
 }
 type Region = Record<string, Record<string, Walked>>;
 export type Work<R> = Generator<void, R>;
-/** What it ends at. `door`: goes on through it, and on to `then` if the next room is there. */
-export type End = { door: string; then?: End } | { thing: Entity };
+/** What it ends at. `door`: goes on through it, and on to `then` if the next room is there; `stop`: no further than the threshold. `id`: what a way to it is called. */
+export type End = { door: string; then?: { door: string }; stop?: boolean } | { thing: Entity; id: string };
 export interface Laid {
   /** Where feet would go, in the world. */
   feet: V3[];
@@ -178,7 +178,7 @@ export function spread(w: Walked, site: Site) {
 const away = (a: V3, b: V3) => Math.hypot(a.x - b.x, a.z - b.z) + Math.abs(a.y - b.y) * 2;
 
 /** What a way to this end is called in walked/. */
-const named = (end: End) => ('door' in end ? end.door : (end.thing.planned ?? end.thing.kind));
+const named = (end: End) => ('door' in end ? end.door : end.id);
 /** Where it ends: the sill, or at arm's length of the thing. */
 function goal(site: Site, end: End) {
   if ('thing' in end) return end.thing.pos.clone();
@@ -193,7 +193,8 @@ export function* lay(g: Loom, site: Site, from: V3, end: End): Work<Laid | null>
   const done = function* (feet: V3[], how: Laid['how']): Work<Laid> {
     if (how === 'leans' || !('door' in end)) return { feet, how, end };
     const sill = feet.length;
-    yield* beyond(g, site, end, feet);
+    if (end.stop) feet.push(site.p(...site.doors[end.door].at));
+    else yield* beyond(g, site, end, feet);
     return { feet, how, end, sill };
   };
   while (!regionOf(site.id)) yield;
@@ -281,7 +282,7 @@ export function lean(g: Loom, site: Site, from: V3, end: End): Laid | null {
   return { feet, how: 'leans', end };
 }
 /** Out over the sill, and a little of what comes after it, if the next room stands. */
-function* beyond(g: Loom, site: Site, end: { door: string; then?: End }, feet: V3[]): Work<void> {
+function* beyond(g: Loom, site: Site, end: { door: string; then?: { door: string } }, feet: V3[]): Work<void> {
   const q = site.doors[end.door],
     out = (d: number) => site.p(q.at[0] - Math.sin(q.yaw) * d, q.at[1], q.at[2] - Math.cos(q.yaw) * d);
   if (q.face === 'up' || q.face === 'down') return void feet.push(site.p(q.at[0], q.at[1] + (q.face === 'up' ? 1.5 : -2.5), q.at[2]));
@@ -290,7 +291,7 @@ function* beyond(g: Loom, site: Site, end: { door: string; then?: End }, feet: V
     then = end.then;
   yield;
   if (q.plan.kind !== 'lift' && next?.ready && then) {
-    const w = regionOf(q.to)?.[q.to]?.[`${end.door}>${named(then)}`];
+    const w = regionOf(q.to)?.[q.to]?.[`${end.door}>${then.door}`];
     if (w) {
       let far = 0;
       for (const p of spread(w, next).pts) {
