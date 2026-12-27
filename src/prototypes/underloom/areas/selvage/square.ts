@@ -335,7 +335,7 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
   // Wood, coal, onions.
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3 - i; j++) m.bar(
     [-1.75 - j * 0.3 - i * 0.15, 0.2 + i * 0.26, back + 0.1], [-1.75 - j * 0.3 - i * 0.15, 0.2 + i * 0.26, back + 1],
-    0.14, { ...trim, tint: 0x7a5c42 }, 6
+    0.14, { ...trim, tint: 0x7a5c42, solid: 'wood' }, 6
   );
   k.sack(1.9, 0.05, back + 0.5, 0.6);
   k.barrel(-4.8, 0.05, 3.2, 0.9, 0.34);

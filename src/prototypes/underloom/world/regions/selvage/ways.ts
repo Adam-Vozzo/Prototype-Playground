@@ -306,7 +306,7 @@ export function mooring(k: Kit, r: ShapeKit) {
     // One of them has the end of the rail made fast to it.
     if (s < 0) for (const h of [0.74, 0.83, 0.92]) m.box((h - 0.83) * 0.1, y + h, 0, 0.57, 0.085, 1.77, turns, 'b');
   });
-  k.cord([x - 2.2, y + 0.86, -44.2], [x - 1.76, y + 0.84, -43.9], 0.05, 0.05, turns);
+  k.cord([x - 2.2, y + 0.67, -44.18], [x - 1.77, y + 0.8, -43.9], 0.04, 0.035, turns);
   // Bars between them, too far apart for a ladder.
   for (const h of [EYE - 10.2, EYE - 4]) m.box(x, h, -43.9, 2.6, 0.3, 1.2, bone);
   for (const s of [-1, 1]) k.beam([x + s * 2, y - 0.3, -47.6], [x + s * 1.6, y - 4, -44.4], 0.2, 0.24, oak);
