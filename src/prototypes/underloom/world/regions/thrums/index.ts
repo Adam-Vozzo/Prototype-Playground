@@ -168,6 +168,16 @@ const lives: Lives = {
             m.box(x + (w > 1 ? t : 0), -0.004, z + (w > 1 ? 0 : t), w > 1 ? 0.32 : w + 0.012, 0.14, w > 1 ? d + 0.012 : 0.32, { tex: 'plank', tint: 0xd8442c, solid: false, glow: 0.14 }, 'b');
           }
         }
+        // A low gunwale on the two striped sills. Leave the other two sides open to the quay and the run.
+        const oak: Coat = { ...wood, tint: 0xab7454 }, strap: Coat = { ...iron, tex: 'iron' };
+        for (const [x, z] of [[1.5, -1.49], [1.5, 1.5], [-1.49, 1.5]]) {
+          m.box(x, -0.24, z, 0.18, 0.89, 0.18, oak, 't');
+          for (const y of [0.13, 0.54]) m.box(x, y, z, 0.21, 0.1, 0.21, strap, 'b');
+        }
+        for (const [x, z, w, d] of [[1.5, 0, 0.2, 3.2], [-0.1, 1.5, 3, 0.2]]) {
+          m.box(x, 0.65, z, w, 0.14, d, wood);
+          m.box(x, 0.31, z, w - 0.08, 0.13, d - 0.08, oak);
+        }
         // It hangs by one side, from a sling that goes under the floor and two legs to the iron on the cable. So nothing stands before whoever rides, nor between them and the bow.
         const Z = CABLE - a[2];
         for (const s of [-1, 1]) {
