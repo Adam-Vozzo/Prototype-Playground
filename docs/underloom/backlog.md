@@ -2,6 +2,12 @@
 
 28 December 2026. **A plan, not started: the owner asked for a list first.** Theirs are marked (O). What stands today is in [stock.md](stock.md). Sizes: S small, M a region or a system touched, L several regions.
 
+## Decided by the owner, 28 December, night
+- **The Old Kite is on the main road** (12). **Fast travel starts after the first of the four** (15). Both move up into part 1.
+- **Nothing is found long before it can be used**, or it says what it needs. See "Trinkets".
+- **The Carder is easier, and weak to the Loom Weight. Every boss has a weakness**: a weak spot, an item, or a way of fighting that works especially well. See "Weaknesses".
+- **The player should feel something**: begin weak, to feel powerful later. See "Small, then strong". This is what the rest of the list serves.
+
 ## 1. First: a player would notice these most
 1. (O) **Plain talk to the end**: Snell, Roll, Core, last row, endings, hints; then one reading of the whole road, start to end, by somebody new. L. [plain.md](plain.md) steps 4 to 6.
 2. (O) **Every ability pays three times**: something to use it on beside where it is found, something left behind in an earlier area, something seen in a later one. L. Table below.
@@ -56,3 +62,54 @@ Proposals. "Have" means it stands already.
 | Flame (Dyeworks) | Have: webs and wax | Have: Drifts. Add webs in Mothwood's Silk Shaft | A cold lamp chain in the Roll |
 | Dive (Treadles) | Have: all of it | Have: Dyeworks, Thrums. Add the town's basin | The flooded floor of the Roll |
 | Air turn (Crown) | Have: the mast | Have: seven finds | The Reed holds nothing optional: one there |
+
+## Small, then strong
+One arc for the whole game; every item above is judged by whether it helps it. No new animals, rooms or systems.
+
+| Part | To feel | How |
+|---|---|---|
+| Waking, Thrums | Small | Three stitches of health, not five. Something far too strong for you (the Shuttlejaw that is there already) that one hides from in the gauze and does not beat. A climb that costs effort. The first room's prize, out of reach. |
+| Town, first time | Cared for | Oakum sews you up: two stitches back, for good. The first gain in strength is a kindness. |
+| Mothwood, Drifts, Creel | Able | Each ability is used at once on something that stopped you before. The rooms of the first ten minutes are crossed again in seconds. |
+| The stitch caught | Brave | You save the town with your own hand. They show it. |
+| The first of the four | Doubt | You learn what "finished" means for the people you have come to like. |
+| The other three | Heavy | Each lets go of a guilt. The town grows more alive every time, and there is more to lose. |
+| Treadles, Roll | Alone | Dark, slow, deep. The truth about what you are. |
+| The Core | It hurts | The last one holding it is you. |
+| Crown | Free | The Old Kite, the last ability, and a climb that uses everything, without stopping. The Shuttlejaw's kind now gets out of your way. |
+| Mr Snell, the last row | Sure | The weakest thing in the world is the only one who gets a say. The dream's tune, one note short all game, is whole. |
+
+Risk: the Snarl is tuned for five stitches. It has to be made kinder to suit three, and tried by somebody new.
+
+## Weaknesses
+Today no boss minds which head is on the Crook. "Have" stands already. Each is hinted at in the room before, and the Lens says it plainly.
+
+| Boss | Weak spot | Especially good against it |
+|---|---|---|
+| Snarl | Have: the hand it has just thrown, and its open heart from above | Standing still: it only grabs what moves |
+| Dam Tinea | Have: a lamp she flies into | Have: put the lights out. Add the Candle End as bait |
+| Carder | Have: the lit wheels | **Loom Weight**: one full swing jams a wheel and drops an arm. Have: a pin in a wheel |
+| Dowager | Have: her head when she lands | Have: make her cut the chandelier down. Add: the Gaff reaches her in the air |
+| Provost | Have: its crown, head down | It goes for noise: make some elsewhere. The Baize Muffle, from two rooms before, and it cannot hear your blows |
+| Reader | The gown, when its cards run out | Changing the head of the Crook in the fight: it has no card for that |
+| Murrey | Have: his own pots, in the colour he is not in | Cake of Beeswax, from the room before: his dye runs off you |
+| Old Pike | Have: his open mouth | Have: a pin in it, or an eel |
+| Treadler | Have: the seam, then the ear | Small Toll at her ear: she has to be heard, and that is a bell. The first-timer tried exactly this |
+| Old Kite | Have: the knot | Have: its chick's note. Copper Finial: its own lightning comes back at it |
+| Mr Snell | Have: struck at the very moment | Pocket Metronome: one hears his beat |
+
+The Carder besides: the Loom Weight lies one room off the main road in Mothwood, before the Drifts. Less health again, and the last part shorter.
+
+## Trinkets
+Rule: found beside or after the ability it needs. If a shop has it early, the label says "Requires ...", greyed out, and it cannot be worn yet.
+
+| Trinket | Needs | Today | Move to |
+|---|---|---|---|
+| Candle End | Flame | the first town shop, and Mothwood | The Dyeworks |
+| Moth Button | Glide | the Ropewalk stall, and the Long Drop | The Harness |
+| Spare Bodkin | Pin | the Ropewalk stall, and the White Den | White Den only |
+| Bosun's Thimble | Ring | the Warm Vent stall, and the Bell Pull | Bell Pull only |
+| Tailor's Chalk | Air turn, for half of it | the Tatter Market, and Penitents' Stair | Its first half works at once: say so. The other half says what it needs |
+| Kite Tail | Glide | the Narthex, a few rooms too early, and the Rising Room | Narthex after the Bell |
+
+For the freed places in the first shops: trinkets that work at once, showy ones first (Snuff, Puffball).
