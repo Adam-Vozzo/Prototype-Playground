@@ -8,7 +8,8 @@
  */
 import type { Shape } from '../../types';
 import { bearer, cable, hanger, joistFloor, net } from '../../kits/bearers';
-import { beam, clutter, deco, lamp, railing, ring, sag, strands, tube, turned, type Coat, type P } from './kit';
+import { beam, clutter, deco, lamp, railing, ring, sag, shade, tube, turned, type Coat, type P } from './kit';
+import { at as wool, woolLift } from './woollift';
 import { boards as plank, green, iron as grey, portal, steps, timber as dark, skirt } from './bits';
 
 /** Nobody has painted anything down here, and it has rained on it for eleven generations: silver. */
@@ -216,8 +217,14 @@ export const undercroft: Shape = (m, r) => {
       const x = (i - 3.5) * 1.06,
         [a, b] = [-logs.long / 2 + ((i * 5) % 7) * 0.22 - 0.6, logs.long / 2 + ((i * 3) % 5) * 0.3 - 0.8],
         tint = [0xc8cec0, 0xb0b8ac, 0xd2d4c4, 0xa6b0a6][(i * 3) % 4];
-      tube(m, [[x, -0.6, a], [x, -0.6, (a + b) / 2], [x, -0.6, b]], (t) => 0.62 - 0.05 * Math.abs(t - 0.4), { tex: 'beech', tint, solid: false, cell: 2 }, { n: 9 });
-      for (const e of [a, b]) m.bar([x, -0.6, e - 0.03], [x, -0.6, e + 0.03], 0.48, deco({ tex: 'plank', tint: 0xf0ead2, cell: 9 }), 9);
+      tube(m, [[x, -0.6, a], [x, -0.6, (a + b) / 2], [x, -0.6, b]], (t) => 0.62 - 0.05 * Math.abs(t - 0.4), { tex: 'beech', tint, solid: false, cell: 2 }, { n: 11, caps: false });
+      // Sawn off: a pale face with the bark round it, two of its years, and a check from the middle out.
+      for (const [e, s] of [[a, -1], [b, 1]] as const) {
+        const R = 0.62 - 0.05 * (e === a ? 0.4 : 0.6),
+          face = (q: number, k: number): P[] => Array.from({ length: 11 }, (_, j): P => [x + Math.cos((j / 11) * Math.PI * 2) * q, -0.6 + Math.sin((j / 11) * Math.PI * 2) * q, e + s * k]);
+        for (const [q, k, c] of [[R, 0, 0x8a8068], [R * 0.9, 0.006, 0xe0d4b4], [R * 0.58, 0.012, 0xc4b48e], [R * 0.52, 0.018, 0xe6dabc], [R * 0.2, 0.024, 0xb09c74]] as const) m.poly(s > 0 ? face(q, k) : face(q, k).reverse(), deco({ tex: 'plain', tint: shade(c, 0.86 + ((i * 5) % 4) * 0.05), cell: 99 }));
+        beam(m, [x, -0.6, e + s * 0.026], [x + Math.cos(i * 1.9) * R * 0.86, -0.6 + Math.sin(i * 1.9) * R * 0.86, e + s * 0.026], 0.03, 0.012, deco({ tex: 'plain', tint: 0x5a4c38, cell: 99 }));
+      }
       m.clip(x, -0.5, (a + b) / 2, 1.06, 0.5, b - a, 'wood');
     }
     // Lashed across, over and under.
@@ -256,12 +263,14 @@ export const undercroft: Shape = (m, r) => {
     });
   });
   const across = (z: number) => logs.x - (z - logs.z) * Math.tan(-logs.yaw);
-  for (const z of [-20, -9, 1.4]) {
-    m.box(14, 3.56, z, 9.4, 0.46, 0.62, oak);
+  // The third pair hangs from the wool lift's own timber (woollift.ts), beside the way to its door and not before it.
+  for (const z of [-20, -9, wool.z + wool.side]) {
+    const own = z < 0;
+    if (own) m.box(14, 3.56, z, 9.4, 0.46, 0.62, oak);
     for (const [top, low] of [[10.4, across(z) - 3.7], [17.8, across(z) + 3.7]]) {
-      hanger(m, [top, 3.8, z], [low, 0, z], { r: 0.09, clamp: 0.61 });
+      hanger(m, [top, own ? 3.8 : 3.5, z], [low, 0, z], { r: 0.09, clamp: 0.61 });
       m.box(low, -0.03, z, 0.62, 0.3, 0.56, shoe, 'b');
-      m.box(top, 3.28, z, 0.62, 0.34, 0.59, shoe);
+      m.box(top, own ? 3.28 : 3.0, z, 0.62, own ? 0.34 : 0.3, 0.59, shoe);
     }
   }
 
@@ -285,7 +294,6 @@ export const undercroft: Shape = (m, r) => {
   gang(m, [-12.6, 0, 13.9], [-12.6, 0, reel.z + reel.out - 0.3], 2.3, { drop: 0.16, rope: true });
   gang(m, [reel.x + reel.out - 0.3, 0.02, 1], [across(-1) - 4.1, 0.02, -1.4], 2.3, { drop: 0.85, rope: true });
   gang(m, [-23.94, 0.01, -1], [reel.x - reel.out + 1.4, 0.01, -1], 3.4, {});
-  gang(m, [across(-1) + 3.9, 0.02, -1], [23.94, 0.02, -1], 3, { drop: 0.1 });
   gang(m, [19.3, 0.02, -20.2], [19.3, 0.02, -23.94], 3, {});
 
   // The west hatch: a shed's front, a cloth over it with a lamp behind, and the wheel that the bucket's line comes home to.
@@ -309,7 +317,7 @@ export const undercroft: Shape = (m, r) => {
   lamp(m, r, -23.41, 2.9, -2.75, { kind: 'wall', yaw: Math.PI / 2, reach: 9, power: 2.4 });
   portal(m, d['th-hatch'], timber, { side: 0.8, over: 0.8 });
   portal(m, d['cr-waiter'], timber, { side: 0.8, over: 0.8 });
-  portal(m, d['dr-wool'], timber, { side: 0.8, over: 0.8 });
+  woolLift(m, r);
   portal(m, d['tr-climb'], iron, { side: 0.8, over: 0.6 });
 
   // Mooring ropes as thick as houses. The first is a way down: out of her side by the hatch, over the rail, and there it ends in an eye.
@@ -324,8 +332,7 @@ export const undercroft: Shape = (m, r) => {
   // What catches people. It has a good record. It is tied to the rail and to the rope they fell off, low enough to walk out of under the rail.
   net(m, 5.2, 2.6, eye[2], 8.8, 9, { sag: 0.7, to: [[-1.4, 14.4, -5.6], [10.1, 6.4, eye[2] - 4.2], [10.1, 6.4, eye[2] + 4.2], [-1.4, 14.4, -4.4]] });
 
-  // What the neighbours have left here: Wray's lint, a coil, sacks, a lamp of the treaders'.
-  strands(m, [23.3, 3.6, 1.2], [23.3, 3.6, -3.2], 2.6, { tex: 'cloth', tint: 0xe8e0cc, sway: true });
+  // What the neighbours have left here: a coil, sacks, a lamp of the treaders'.
   tube(m, ring(19.2, 0.13, -14.6, 0.92, { n: 40, turns: 3, rise: 0.56 }), 0.115, { ...hawser, solid: false }, { n: 6 });
   clutter(m, -15.9, 0, 23, 0.8, ['basket', 'sack', 'jar'], {});
   clutter(m, -22.9, 22, 2.5, 0.4, ['bucket', 'jar'], {});

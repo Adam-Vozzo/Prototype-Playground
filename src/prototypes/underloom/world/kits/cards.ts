@@ -135,7 +135,7 @@ export function ladder(m: Mason, x: number, y: number, z: number, h: number, o: 
       const t = (i * 0.34) / h;
       m.box(0, h * t - 0.03, -lean * t, 0.62, 0.05, 0.1, c);
     }
-    m.hold([0, 0.3, 0.02], [0, h, -lean + 0.02], 'pole');
+    m.hold([0, 0.3, 0.02], [0, h, -lean + 0.02], 'pole', { face: [0, 0, 1], first: 0.04, every: (0.34 * Math.hypot(h, lean)) / h, wide: 0.62 });
     m.bar([-1.2, h - 0.12, -lean - 0.06], [1.2, h - 0.12, -lean - 0.06], 0.03, brass, 6);
   });
 }

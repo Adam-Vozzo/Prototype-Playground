@@ -96,6 +96,8 @@ export function strip(m: Mason, rows: Row[], bands: readonly (readonly [from: nu
 export interface TubeOpts {
   /** Sides. 4 for wires, 6 for cords, 8 for trunks. */
   n?: number;
+  /** Round shading across the facets of a cord. Ends stay flat. */
+  smooth?: boolean;
   /** Close the ends. Default true. */
   caps?: boolean;
   /** Can be swung from ('cable') or climbed ('pole'). */
@@ -127,6 +129,7 @@ export function tube(m: Mason, pts: P[], r: number | ((t: number) => number), co
       return p.clone().addScaledVector(s, Math.cos(a) * q).addScaledVector(t, Math.sin(a) * q).toArray() as P;
     });
   });
+  const normals = o.smooth ? rows.map((row, i) => row.map((p) => new T.Vector3(...p).sub(V[i]).normalize().toArray() as P)) : null;
   let v = 0;
   const turn = (tau * big) / round;
   for (let i = 1; i < rows.length; i++) {
@@ -136,7 +139,8 @@ export function tube(m: Mason, pts: P[], r: number | ((t: number) => number), co
     for (let k = 0; k < n; k++) {
       const u0 = (k / n) * round,
         u1 = ((k + 1) / n) * round;
-      m.quad(a[k], a[k + 1], b[k + 1], b[k], c, [[u0, v], [u1, v], [u1, w], [u0, w]]);
+      m.quad(a[k], a[k + 1], b[k + 1], b[k], c, [[u0, v], [u1, v], [u1, w], [u0, w]],
+        normals ? { nor: [normals[i - 1][k], normals[i - 1][k + 1], normals[i][k + 1], normals[i][k]] } : undefined);
     }
     v = w;
     if (o.hold) m.hold(pts[i - 1], pts[i], o.hold);

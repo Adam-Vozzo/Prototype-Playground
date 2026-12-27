@@ -2,6 +2,7 @@
 import * as T from 'three';
 import type { Coat, P } from '../mason';
 import { oak, tint, trim, type Kit } from './kit';
+import { lane } from './streets';
 
 /** Half the width of the deck at each z, stern (+z) to bow. The same boat as world/vistas/town.ts draws from outside, a gunwale narrower. */
 const beam: [number, number][] = [
@@ -40,12 +41,12 @@ const QUAY = [-41.5, -32];
 export const WHARF = 2;
 export const boards: Coat = { tex: 'plank', tint: 0x9a8264, uv: 3, solid: 'wood', cell: 2.6 };
 
-/** What of the deck lies under the terrace: from and to along z, and how far in. */
-const TERRACE: [number, number, number][] = [[1.6, -11, -9.4], [-11, -23.6, -2.9]];
+/** What of the deck lies under the terrace, and under the goods quay: from and to along z, and how far in. */
+const COVERED: [number, number, number][] = [[1.6, -11, -9.4], [-11, -23.6, -2.9], [-36.6, -38.4, -1.8], [-38.4, -45, 5.2], [-45, -99, 3]];
 
 export function hull(k: Kit) {
   const { m } = k,
-    cuts = [...new Set([...beam.map((b) => b[0]), eye.z0, eye.z1, ...TERRACE.flatMap(([z0, z1]) => [z0, z1])])].sort((a, b) => b - a),
+    cuts = [...new Set([...beam.map((b) => b[0]), eye.z0, eye.z1, ...COVERED.flatMap(([z0, z1]) => (z1 < -90 ? [z0] : [z0, z1]))])].sort((a, b) => b - a),
     side: Coat = { tex: 'plank', tint: 0x6f5a44, solid: 'wood', cell: 3 };
   for (let i = 1; i < cuts.length; i++) {
     const s = cuts[i - 1],
@@ -55,10 +56,25 @@ export function hull(k: Kit) {
       strip(-half(s), eye.x0, -half(n), eye.x0);
       strip(eye.x1, half(s), eye.x1, half(n));
     } else {
-      // Under the terrace nobody ever comes: there it is one board, not forty.
-      const over = TERRACE.find(([z0, z1]) => s <= z0 && n >= z1);
-      if (over) strip(-half(s), over[2], -half(n), over[2], { ...boards, cell: 99 });
-      strip(over ? over[2] : -half(s), half(s), over ? over[2] : -half(n), half(n));
+      // Under the terrace, the quay and the paving nobody ever comes: there it is one board, and that isn't drawn.
+      const over = COVERED.find(([z0, z1]) => s <= z0 && n >= z1),
+        street = lane(s, n),
+        blind = { ...boards, cell: 99, unseen: true };
+      let [a, b] = [-half(s), -half(n)];
+      const upTo = (x: number) => {
+        strip(a, x, b, x);
+        a = b = x;
+      };
+      if (over) {
+        strip(a, over[2], b, over[2], blind);
+        a = b = over[2];
+      }
+      if (street && street[1] > a) {
+        if (street[0] > a) upTo(street[0]);
+        strip(a, street[1], b, street[1], blind);
+        a = b = street[1];
+      }
+      strip(a, half(s), b, half(n));
     }
   }
   // Rail all round, a plank wide on top and worn, with a strap every few metres.

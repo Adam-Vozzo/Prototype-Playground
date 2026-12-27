@@ -3,7 +3,8 @@
 //   --blank                also those nobody has built yet, as the bare boxes the game shows
 //   --brief                only what is wrong
 //   --map                  how you get from each door to each other door: on foot, by jumping (how high, how far), or not without a stitch
-//   --flags '#carder,#row' as the rooms are after those events
+//   --flags '#carder,#row' as the rooms are after those events. Without it, a room that asks what has happened is also made as it is when all of it has,
+//                          and all but one thing, and measured against the limits: a town that is within them at first can grow out of them
 //   --out a.png            a quick picture of one room, light and tint but no textures, in a second or two and with no queue:
 //       --door th-3        from that door, as you come in (or --cam 4,3,8 --look 0,1,0 in the room's own space; --fov 62)
 //       --top [y]          straight down instead, cut off at height y; --side n|s|e|w: from that side with its wall cut away
@@ -52,6 +53,7 @@ try {
     { Nav } = await load('fauna/nav.ts'),
     { solidGeometry } = await load('areas/mason.ts'),
     { textureNames } = await load('look/paint.ts'),
+    { DREAMT } = await load('world/bake.ts'),
     // The town brings its own paints with it, once it is built.
     { paintSelvage } = await load('areas/selvage/paint.ts');
   paintSelvage();
@@ -81,12 +83,14 @@ try {
     built++;
     const bad = [],
       odd = [],
-      notes = look(id, room, s, bad, odd);
+      notes = look(id, room, s, bad, odd),
+      late = args.flags || s.broken ? [] : await later(id, s, bad);
     failed += bad.length;
     if (!args.brief || bad.length || odd.length) {
       const ms = Math.round(s.ms.shape + s.ms.tree + s.ms.light);
       console.log(`${paint(bad.length ? 31 : odd.length ? 33 : 32, id)}${s.bare ? ' (nobody has built it)' : ''}  ${s.tris} triangles, ${s.meshes.length} draws, ${s.lamps.length} lamps, ${ms} ms`);
       for (const b of bad) console.log('  ' + paint(31, 'wrong: ') + b);
+      if (late.length && !args.brief) console.log(`  later: ${late.map((l) => l.tris).sort((a, b) => b - a)[0]} triangles and ${Math.max(...late.map((l) => l.draws))} draws at the most, over ${late.length} stages of the story`);
       for (const b of odd) console.log('  ' + paint(33, 'look at: ') + b);
       if (!args.brief) for (const n of notes) console.log('  ' + n);
     }
@@ -99,6 +103,35 @@ try {
   console.log(`${built} room${built === 1 ? '' : 's'} looked at${bare ? `, ${bare} not built yet` : ''}. ${failed ? failed + ' things wrong' : 'Nothing wrong'}`);
 
   /* ---------- the checks ---------- */
+
+  /** The room once everything it asks about has happened, and everything but one thing: is it still within the limits? */
+  async function later(id, first, bad) {
+    const make = async (flags) => {
+        const it = makeShape(id, flags);
+        let step = await it.next();
+        while (!step.done) step = await it.next();
+        return step.value;
+      },
+      events = (s) => Object.keys(s.asked).filter((f) => f.startsWith('#') && f !== DREAMT),
+      all = events(first),
+      out = [];
+    if (!all.length) return out;
+    // Some things are only asked once others have happened.
+    let s = await make(all);
+    for (let more; (more = events(s).filter((f) => !all.includes(f))).length; s = await make(all)) all.push(...more);
+    const stages = [[all, s], ...(all.length > 1 ? all.map((f) => [all.filter((g) => g !== f)]) : [])];
+    for (const [flags, made] of stages) {
+      const q = made ?? (await make(flags));
+      out.push({ flags, tris: q.tris, draws: q.meshes.length });
+      if (q.broken) bad.push(`after ${flags.join(' ')} the shape fails: ${q.broken.split('\n')[0]}`);
+    }
+    // The worst of them says it for all.
+    for (const [k, what] of [['tris', 'triangles'], ['draws', 'textures, so as many draws,']]) {
+      const over = out.filter((l) => l[k] > LIMIT[k]).sort((a, b) => b[k] - a[k]);
+      if (over.length) bad.push(`${over[0][k]} ${what} after ${over[0].flags.join(' ')}; the most is ${LIMIT[k]}, and ${over.length} of ${out.length} later stages are over it`);
+    }
+    return out;
+  }
 
   function look(id, room, s, bad, odd) {
     const [ox, oy, oz] = room.plan.at,

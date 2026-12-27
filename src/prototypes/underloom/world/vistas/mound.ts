@@ -53,7 +53,8 @@ function fieldOf(all: Room[]) {
   const spread = (r: { y0: number; y1: number }, y: number) => clamp(r.y1 - y, 0, r.y1 - r.y0) * 0.1 + Math.max(0, r.y0 - y) * RUN;
   const near = (x: number, y: number, z: number) => {
     const lump = swell(x + y * 0.4, z - y * 0.3, 21, 3) * 1.7 + swell(x - y * 0.8, z + y * 0.7, 9, 8) * 0.8;
-    let d = 1e3;
+    let d = 1e3,
+      valley = -1e3;
     for (const r of A) {
       const out = spread(r, y),
         e = off(Math.abs(x - r.x) - r.w - out + 3, y - r.y1 + 3, Math.abs(z - r.z) - r.d - out + 3) - 3;
@@ -62,18 +63,30 @@ function fieldOf(all: Room[]) {
     d -= 2.6 + lump;
     // Valleys: from the floor of a room without walls outwards and up.
     for (const r of C) {
-      const up = y - r.y0,
-        out = r.open ? clamp(up, 0, 26) * 0.5 + 0.4 : 0.4,
-        e = off(Math.abs(x - r.x) - r.w - out, r.y0 - y, Math.abs(z - r.z) - r.d - out);
+      const up = y - r.y0;
       if (up < -4 || y > r.y1 + (r.open ? 30 : 0.5)) continue;
+      const dx = Math.abs(x - r.x) - r.w,
+        dz = Math.abs(z - r.z) - r.d,
+        out = r.open ? clamp(up, 0, 26) * 0.5 + 0.4 : 0.4,
+        e = off(dx - out, -up, dz - out);
+      if (r.open) {
+        // At the turn a face can cross the corner even with both ends outside.
+        // Allow for that span, easing back up to the floor one cell in.
+        const rim = Math.max(dx, dz),
+          below = 0.15 + 1.65 * clamp(1 + rim / CELL);
+        valley = Math.max(valley, Math.min(up + below, CELL * 0.7 + lump * 0.15 - rim));
+      }
       d = -melt(-d, e, 2.5);
     }
     // The rooms next to a valley still have something over their walls.
     for (const r of A) {
+      if (y < r.y0 - 8 || y > r.y1 + 8) continue;
       const out = spread(r, y) * 0.6,
         e = off(Math.abs(x - r.x) - r.w - out + 4, Math.max(y - r.y1, r.y0 - y) + 4, Math.abs(z - r.z) - r.d - out + 4) - 7;
       if (e < 5) d = melt(d, e - clamp(lump * 0.7, 0, 2), 4);
     }
+    // Turn that covering down to meet the valley floor before the skin is drawn.
+    d = Math.max(d, valley);
     // What a window sees: wider the further it is.
     for (const h of views) {
       const far = ((h.z ? z : x) - h.at) * h.s;
