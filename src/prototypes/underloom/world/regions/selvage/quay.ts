@@ -115,8 +115,8 @@ function flight(k: Kit) {
     const x = s < 0 ? x0 - 0.28 : x1 + 0.28;
     for (let i = 0; i < 3; i++) {
       const y = 0.55 + i * 0.86,
-        a = z - (i * (n * run - 0.15)) / 3,
-        b = a - (n * run - 0.15) / 3;
+        a = z - (i * n * run) / 3,
+        b = a - (n * run) / 3;
       m.box(x, 0, (a + b) / 2, 0.56, y, a - b, { ...stone, tint: 0xb09c80 }, 'b');
       m.box(x, y, (a + b) / 2, 0.7, 0.12, a - b + 0.1, { ...stone, tint: 0xd0bd9a, cell: 9 }, 'b');
       // A short iron with its lamp held out over the steps.
@@ -224,10 +224,10 @@ function scales(k: Kit, x: number, z: number) {
   k.beam(a, b, 0.1, 0.16, brass);
   for (const [p, drop] of [[a, 1.75], [b, 1.75]] as const) {
     for (const [dx, dz] of [[-0.42, 0.24], [0.42, 0.24], [0, -0.48]]) m.bar(p, [p[0] + dx, p[1] - drop, p[2] + dz], 0.016, iron, 3);
-    m.lathe(p[0], p[1] - drop - 0.05, p[2], [[0, 0.3], [0.08, 0.5]], 10, { ...brass, double: false }, false);
-    m.lathe(p[0], p[1] - drop - 0.02, p[2], [[0, 0.46], [0.001, 0.01]], 10, brass, false);
+    m.lathe(p[0], p[1] - drop - 0.05, p[2], [[0, 0.3], [0.08, 0.5]], 10, { ...brass, double: false, solid: 'metal' }, false);
+    m.lathe(p[0], p[1] - drop - 0.02, p[2], [[0, 0.46], [0.001, 0.01]], 10, { ...brass, solid: 'metal' }, false);
   }
-  m.lathe(a[0], a[1] - 1.72, a[2], [[0, 0.26], [0.3, 0.2], [0.34, 0.08], [0.46, 0.07]], 6, { ...iron, tint: 0x4a4540 });
+  m.lathe(a[0], a[1] - 1.72, a[2], [[0, 0.26], [0.3, 0.2], [0.34, 0.08], [0.46, 0.07]], 6, { ...iron, tint: 0x4a4540, solid: 'metal' });
 }
 
 /** A handcart, let down on its shafts. */

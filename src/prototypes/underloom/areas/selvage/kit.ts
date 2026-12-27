@@ -696,7 +696,7 @@ export class Kit {
     this.lantern(x, y + 0.05, out, { drop: 0.1, radius: o.radius ?? 7, power: o.power ?? 1, size: 0.9 });
   }
   /** String of small bulbs. Real light comes from one lamp in the middle, if any. */
-  festoon(a: P, b: P, sag: number, n: number, power = 0.7) {
+  festoon(a: P, b: P, sag: number, n: number, power = 0.7, glow = 1) {
     const m = this.m;
     this.cord(a, b, sag, 0.018, { tex: 'iron', tint: 0x2f2820, cell: 9 });
     const halo: number[] = [];
@@ -709,7 +709,7 @@ export class Kit {
         x, y - 0.1, z, [[0, 0.03], [0.07, 0.1], [0.16, 0.03]], 3, { tex: 'iron', tint: 0xffe2a4, glow: 1, solid: false, cell: 9 },
         false
       );
-      halo.push(this.halo(x, y, z, tint.lamp, 0.95, 0.5));
+      halo.push(this.halo(x, y, z, tint.lamp, 0.95 * glow, 0.5));
     }
     if (power) this.light((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag - 0.2, (a[2] + b[2]) / 2, tint.lamp, 7.5, power);
     return halo;
@@ -815,7 +815,7 @@ export class Kit {
     r *= HAND;
     const m = this.m;
     this.stood(
-      x, y, z, [[0, r * 0.7], [h * 0.8, r], [h * 0.82, r * 1.14], [h, r * 1.14]], 7,
+      x, y, z, [[0, r * 0.7], [h * 0.8, r], [h * 0.82, r * 1.14], [h, r * 1.14]], 6,
       { tex: 'sv-wash', tint: color, solid: 'stone', cell: 9 }
     );
     if (leaf) for (const a of [0.3, 1.9]) m.card(
@@ -845,7 +845,7 @@ export class Kit {
   /** Bobbin with a button on it: the local stool. */
   stool(x: number, y: number, z: number, h = 0.36) {
     this.stood(
-      x, y, z, [[0, 0.2], [0.05, 0.2], [0.09, 0.09], [h - 0.1, 0.09], [h - 0.06, 0.24], [h, 0.24]], 8,
+      x, y, z, [[0, 0.2], [0.05, 0.2], [0.09, 0.09], [h - 0.1, 0.09], [h - 0.06, 0.24], [h, 0.24]], 7,
       { tex: 'plank', tint: tint.board, uv: 1, solid: 'wood', cell: 9 }
     );
   }

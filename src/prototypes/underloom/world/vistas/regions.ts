@@ -587,7 +587,7 @@ function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3, over =
   const w = Math.min(x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]),
     mill = x.lo[0] > -88 && x.hi[0] < 58 && x.lo[2] > -200 && x.lo[2] < -108 ? 209.8 - x.hi[1] : Infinity,
     rise = Math.min(R.free(x, 't') - 0.5, w * steep, mill);
-  if (rise < 1.5) return;
+  if (rise < 1.5) return 0;
   // Clip the slopes before triangulating. In plan a room takes a rectangle out of
   // each slope, even if only its top corner reaches the roof. Leave a board on the cut.
   const { room } = b,
@@ -607,7 +607,7 @@ function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3, over =
     const point = (v: number, d: number, h = ridge - pitch * d): P3 => a === 0 ? [v, h, mid + s * d] : [mid + s * d, h, v];
     let parts: Rect[] = [[x.lo[a] - over, x.hi[a] + over, 0, end]];
     for (const c of R.all) {
-      if (!c.sees || c === x || c.lo[1] >= ridge || c.hi[1] <= y - pitch * over || c.hi[a] <= x.lo[a] - over || c.lo[a] >= x.hi[a] + over) continue;
+      if (!c.sees || c.id === x.id || c.lo[1] >= ridge || c.hi[1] <= y - pitch * over || c.hi[a] <= x.lo[a] - over || c.lo[a] >= x.hi[a] + over) continue;
       const d0 = Math.max(s * ((s > 0 ? c.lo : c.hi)[u] - mid), (ridge - thick - c.hi[1]) / pitch),
         d1 = Math.min(s * ((s > 0 ? c.hi : c.lo)[u] - mid), (ridge - c.lo[1]) / pitch);
       if (d1 > 0 && d0 < end && d0 < d1) parts = parts.flatMap((p) => less(p, [c.lo[a], c.hi[a], d0, d1]));
@@ -625,6 +625,26 @@ function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3, over =
     b.tri(point(v, d, y), point(v, -d, y), point(v, 0, y + rise), gable);
   }
   b.room = room;
+  return rise;
+}
+/** What makes a gable of planks a house and not a board cut to a point: a tie across its foot, which also covers the joint, verge boards up to the ridge, corner posts, and somebody's light up there. */
+function verges(b: Brush, x: Box, rise: number, m: Mat, not?: Side) {
+  const wide = x.hi[0] - x.lo[0] > x.hi[2] - x.lo[2];
+  for (const side of wide ? (['e', 'w'] as const) : (['n', 's'] as const)) {
+    if (side === not) continue;
+    const s = wallOf(x, side),
+      [w, y] = [s.w / 2, x.hi[1]],
+      e = 0.8,
+      dip = (rise / w) * e;
+    b.at(s.x, 0, s.z, s.yaw, () => {
+      b.box(-w - 0.1, y - 0.35, 0, w + 0.1, y + 0.2, 0.3, m, 'sewtb');
+      for (const k of [-1, 1]) {
+        b.beam([k * (w + e), y - dip - 0.1, 0.55], [0, y + rise - 0.1, 0.55], 0.14, 0.6, m, true);
+        b.box(k * (w - 0.2) - 0.25, y - 7, 0, k * (w - 0.2) + 0.25, y - 0.35, 0.16, m, 'sew');
+      }
+      b.pane(0, y + rise * 0.22, 0, 0, 1.3, 1.7, { tex: 'window', tint: LIT, glow: 0.9, ao: 0.9 });
+    });
+  }
 }
 
 /** The Harness's house right behind the Lightning Walk: in the shade of the roof, or it is the palest thing in the picture. */
@@ -718,7 +738,10 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
     } else if (region === 'selvage' || region === 'roll' || region === 'treadles') {
       staves(b, R, x, strap, 11);
       windows(b, R, whole, { w: 1.1, h: 1.6, every: 5, storey: 7, lit: 0.4, none: aft });
-      if (region !== 'treadles') lid(b, R, x, { tex: 'shingle', tint: 0x9a6a50 }, wall, aft ? 0.2 : 0.36);
+      if (region !== 'treadles') {
+        const rise = lid(b, R, x, { tex: 'shingle', tint: 0x9a6a50 }, wall, aft ? 0.2 : 0.36);
+        if (rise) verges(b, x, rise, strap, aft ? 'n' : undefined); // the cabin's north end stands in the house before it
+      }
     }
     if (++n % 3 === 0) yield;
   }
