@@ -18,6 +18,8 @@ Play it before you plan anything: `npm install`, `npm run dev`, `#/underloom`. *
 
 ## Where it stands (27 December)
 
+**Newer than this section and the next: [stock.md](stock.md), 28 December, after the owner finished the game.** Where the two differ, that page is right.
+
 A room goes through three states: it stands, it dances, it sings (bar.md). **All 156 rooms stand, and every region has been gone over once in the look the owner chose. None has been signed off by the owner except the Heap.** What the outside judges found is in `score/<region>-verdict.md`, and what is still open on each region's page in `handover/`.
 
 | | Now | Not yet |
