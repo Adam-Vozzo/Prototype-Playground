@@ -18,12 +18,25 @@ may depend on it, and somebody who goes another way finds it starting quietly fr
   off where the glass isn't looking; round the waist on a tall screen, whose glass doesn't reach the feet. The scan card changes sides rather than lie
   over its first nine metres (`place` in `ui/lens.ts`).
 
+- What it recommends is for somebody who has just learnt to walk, not the shortest: `STEEP` in `choose.ts` makes a door dear that is hard to get to (the high
+  gallery above the Thrums; the road to the Creel goes by the town's hoist), and `tools/underloom/ways/fate.js` holds the few ways of its own where the
+  written one is quick and unkind. `fate-ways.mjs` marks with `!` what such a person wouldn't enjoy: long falls, leaps, dashes, long climbs.
+
+## Walking it again
+- `fate-ways.mjs <region> --side` walks the road and the rooms beside it, from every door one can have strayed in by. A way is walked in the state the story
+  is in when the thread asks for it (stitches and events), and `--check` builds the room in that same state.
+- `fate-ways.mjs <room> --only from:to --own --tell` walks it without the written ways: often slower and kinder. If it is, `calm('<door>')` in `ways/fate.js` keeps it.
+- `story/fate.mjs` puts what the town says beside the thread's goal, stage by stage. Where they part, neither is bent: it is a question for the story.
+
 ## Where it stands (27 December)
-- Rough. Only the road from the town to Wray is walked (seven rooms). Everywhere else it looks for its own way or leans.
-- Goals that are a fight or an event (`spot`) end at nothing yet. No model on the hero. Goals' stitches have not been matched with what stands in the rooms.
+- Walked, with the rooms beside the road: Selvage, Thrums, Drifts, Creel, Cards, Harness. Elsewhere it looks for its own way or leans.
+- Goals that are a fight or an event (`spot`) end at nothing yet. No model on the hero.
 - No proof yet that a hero who does nothing but follow it gets through the game. `plan/fate.mjs` says so of the plan only.
 
 ## Learnt the hard way
 - The walker takes leaps nobody should be advised to take: `drive({ gentle: true })` makes drops, high steps and sprint jumps dear.
 - What is already cheap to walk may still need a written way in `ways/<region>.js`: the walker hops over whatever lies on the floor.
 - A big room's map costs 200 to 500 ms of work. It is made while the Lens is down, 1.2 ms a step.
+- "Doesn't fit its room" straight after walking it was the room built in another state of the story, or a post between the hero's shoulders. Look there first.
+- A room's neighbours are made ahead, in the state the story is in then. Change the state in a check and every room that stands is out of date (`afresh` in
+  `trace.mjs`): the Court still had its fight in it, and the scene before it, which has no page in Node to be on, held the hero through forty walks.
