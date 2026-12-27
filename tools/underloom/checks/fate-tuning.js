@@ -49,13 +49,16 @@ async function ask(what) {
   const at = l && ('thing' in l.end ? l.end.thing.pos.clone() : null),
     id = l ? (l.end.id ?? l.end.door) : null;
   say(`${what.padEnd(14)} hero ${own(p.pos).padEnd(18)} ${l ? `${l.how} to ${id}${at ? ' at ' + own(at) : ''}` : g.fate.lost ? 'round the feet' : `NOTHING (lens ${p.lens}, goal ${g.fate.course?.goal.id}, held ${p.move} ${g.ui.busy})`}  ${d.time.toFixed(0)} s`);
+  const wait = !l && g.fate.lost;
   g.input.press('lens', false);
   await d.wait(0.2);
-  return { l, at, id };
+  return { l, at, id, wait };
 }
 for (let n = 0; n < 16 && !p.has('#tuned'); n++) {
-  const { l, at, id } = await ask(last || 'in');
+  const { l, at, id, wait } = await ask(last || 'in');
   // The last of them stopped while one was looking: that is all.
+  // Four are quiet, and the door takes a breath to hear it: the ring round the feet says wait.
+  if (wait) await d.until(() => p.has('#tuned'), 2.5);
   if (p.has('#tuned')) break;
   if (l && l.end.door) {
     const { then } = l.end,
@@ -89,6 +92,9 @@ for (let n = 0; n < 16 && !p.has('#tuned'); n++) {
     }
     last = 'pin-in-string';
   } else if (crate) {
+    // Up to it, as near as arms reach.
+    for (let i = 0; i < 20 && Math.hypot(at.x - p.pos.x, at.z - p.pos.z) > crate.radius + 0.6; i++) d.lean(at, 0.5), await d.wait(0.05);
+    d.still();
     p.yaw = Math.atan2(at.x - p.pos.x, at.z - p.pos.z);
     await d.tap('use');
     if (!p.carrying) { d.fail('no crate in the arms'); break; }
