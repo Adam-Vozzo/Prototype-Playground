@@ -49,6 +49,7 @@ function lantern(m: Mason, r: ShapeKit, x: number, y: number, z: number, s = 1, 
   c.turned(m, x, y + 0.5 * s, z, [[0, 0.2 * s], [0.12 * s, 0.29 * s], [0.5 * s, 0.29 * s], [0.62 * s, 0.2 * s]], 8, { tex: 'plain', tint: AMBER, glow: 0.95, solid: false, cell: 99 }, { caps: false });
   c.turned(m, x, y + 1.1 * s, z, [[0, 0.38 * s], [0.08 * s, 0.38 * s], [0.34 * s, 0.1 * s], [0.5 * s, 0.05 * s]], 8, iron);
   r.halo(x, y + 0.8 * s, z, AMBER, 4 * s, 0.4, 0.1);
+  m.clip(x, y, z, 0.6 * s, 1.3 * s, 0.6 * s, 'metal');
   if (lamp) m.lamp(x, y + 0.9 * s, z, AMBER, lamp, 1.5);
 }
 

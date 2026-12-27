@@ -83,12 +83,12 @@ function landing(m: Mason, r: ShapeKit) {
   spool(16.5, 0, -13.4, 1.4, 1.26, true);
   c.tube(m, c.spline([[16.52, 0.52, -14.55], [16.8, 0.12, -14.64], [17.2, 0.05, -14.83], [18.13, 0.05, -14.9], [18.4, 0.05, -15.4], [18.15, 0.05, -15.82], [17.86, 0.05, -15.88]], 25), 0.045, { tex: 'twist', tint: SIGNAL, glow: 0.32, solid: false }, { n: 6 });
   // The last of the canvas lies over the beam beside the jump.
-  const hanging: P[] = [[19.1, 4.56, -6.84], [19, 4.83, -8.2], [19, 4.76, -9.05], [19, 4.53, -9.32], [19.12, 3.5, -9.51], [19, 2.6, -9.46], [19.13, 2.32, -9.49], [19.14, 2.18, -9.52], [19.1, 1.89, -9.59], [19.01, 1.47, -9.69]];
+  const hanging: P[] = [[19.1, 4.56, -6.84], [19, 4.7, -8.2], [19, 4.68, -9.05], [19, 4.53, -9.32], [19.12, 3.5, -9.51], [19, 2.6, -9.46], [19.13, 2.32, -9.49], [19.14, 2.18, -9.52], [19.1, 1.89, -9.59], [19.01, 1.47, -9.69]];
   const at = ([x, y, z]: P, i: number): P => [x + i * 0.23, y + 0.05 * Math.sin(i * 0.7), z + Math.sin(i * 1.21 + y) * 0.09];
   for (let i = -8; i < 8; i++) {
     for (let j = 1; j < hanging.length; j++) {
       const a = hanging[j - 1], b = hanging[j], stripe = j === 6 || j === 8 || i === -7 || i === 6;
-      m.quad(at(a, i), at(a, i + 1), at(b, i + 1), at(b, i), { tex: 'rag', double: true, solid: false, tint: stripe ? 0xffe3ad : SIGNAL, glow: 0.36, cell: 99 });
+      m.quad(at(a, i), at(a, i + 1), at(b, i + 1), at(b, i), { tex: 'rag', double: true, solid: j < 3 && 'cloth', tint: stripe ? 0xffe3ad : SIGNAL, glow: 0.36, cell: 99 });
     }
     const [x, y, z] = at(hanging[hanging.length - 1], i);
     m.card(x, y - 0.39, z, 0.4, 0.46, i * 0.05, { tex: 'threads', tint: 0xf2d899, cell: 99 });
@@ -188,7 +188,7 @@ const shapes: Shapes = {
       colours = [0xf7dfac, 0xf1d8a2, 0xb79a69, 0xe5c48c, 0x8f7955, 0x9f9b66, 0x7d8651],
       nap = (x: number, z: number): P => {
         const edge = Math.max(0, Math.abs(z) - 1.8);
-        return [x, 4.554 + Math.sin(x * 0.7) * 0.02 + edge * (0.07 + 0.06 * Math.sin(x * 1.3 + z)),
+        return [x, 4.554 + Math.sin(x * 0.7) * 0.02 + edge * (0.045 + 0.035 * Math.sin(x * 1.3 + z)),
           -4 + wob(x) + z + Math.sin(x * 0.6) * 0.08 + Math.sin(z * 2 + x * 0.5) * 0.05];
       };
     for (const side of [-1, 1]) {
@@ -202,14 +202,14 @@ const shapes: Shapes = {
         }
       }
       for (const [i, o] of [2.97, 3.55, 4.14].entries())
-        c.tube(m, pts.map(([x, y, z], j): P => [x + (j === 0 ? -0.4 - i * 0.36 : 0), y - 0.17 + Math.sin(x * 0.4 + i * 2) * 0.06, z + side * o + Math.sin(x * 0.31 + i) * 0.09]), 0.32, { tex: 'twist', tint: [0xb3a878, 0x848455, 0x9e925e][i], solid: false, cell: 4 }, { n: 7 });
+        c.tube(m, pts.map(([x, y, z], j): P => [x + (j === 0 ? -0.4 - i * 0.36 : 0), y - 0.22 + Math.sin(x * 0.4 + i * 2) * 0.05, z + side * o + Math.sin(x * 0.31 + i) * 0.09]), 0.32, { tex: 'twist', tint: [0xb3a878, 0x848455, 0x9e925e][i], solid: false, cell: 4 }, { n: 7 });
       for (let x = X0 + 3; x < X1; x += 6.1) {
         const z = -4 + wob(x);
-        c.tube(m, [[x, 4.48, z + side * 2.54], [x, 4.7, z + side * 2.9], [x, 4.72, z + side * 4.25], [x, 4.48, z + side * 4.64], [x, 4, z + side * 4.65]], 0.087, { tex: 'twist', tint: 0x95744d, solid: false }, { n: 5 });
+        c.tube(m, [[x, 4.48, z + side * 2.54], [x, 4.6, z + side * 2.9], [x, 4.65, z + side * 4.25], [x, 4.48, z + side * 4.64], [x, 4, z + side * 4.65]], 0.087, { tex: 'twist', tint: 0x95744d, solid: false }, { n: 5 });
         k.tufts(m, x - 0.5, 4.59, z + side * 3.36, { n: 9, h: 0.48, r: 0.8 });
       }
       // The great beam has chamfered shoulders. Bolt the edging to them below the lashings.
-      m.box(2.4, 3.21, -4 + side * 4.62, 48.12, 1.02, 0.69, { ...trim, tint: 0x726143 });
+      m.box(2.4, 3.21, -4 + side * 4.62, 48.12, 1.02, 0.69, { ...trim, tint: 0x726143, solid: 'wood' });
       for (let x = X0 + 2; x < X1; x += 4.8)
         m.box(x, 2.95, -4 + side * 4.93, 0.25, 1.44, 0.22, c.deco({ tex: 'iron', tint: 0x736755 }));
       verge(m, [X0, 4.4, -4 + side * 4.55], [X1, 4.4, -4 + side * 4.55], { hang: 2.4, out: side > 0 ? 0 : Math.PI });
@@ -220,8 +220,8 @@ const shapes: Shapes = {
     // The shutter runs in a pair of deep jambs.
     for (const side of [-1, 1]) {
       const z = gate[2] + side * 1.94;
-      m.box(39.6, gate[1], z, 0.78, 4.35, 0.72, tar);
-      for (const dy of [0.1, 3.55]) m.box(39.57, gate[1] + dy, z, 0.83, 0.28, 0.85, { ...oak, solid: false });
+      m.box(39.6, gate[1], z, 0.78, 4.35, 0.72, { ...tar, solid: 'wood' });
+      for (const dy of [0.1, 3.55]) m.box(39.57, gate[1] + dy, z, 0.83, 0.28, 0.85, { ...oak, solid: 'wood' });
       k.light(m, r, 39.22, gate[1] + 2.65, z, { kind: 'wall', yaw: -Math.PI / 2, reach: 7, power: 1.4 });
     }
     m.box(39.48, gate[1] + 3.94, gate[2], 0.9, 0.68, 5.6, { ...oak, solid: false });
@@ -326,6 +326,7 @@ const shapes: Shapes = {
       m.box(x, TOP + 0.1, edge, 0.32, 3.55, 0.32, tar);
       // Let into a block between the lashed cords.
       socket(m, x, TOP + 0.4, edge, 0.32, { ...oak, tint: 0x8a7450 }, { h: 0.4, out: 0.2 });
+      m.clip(x, TOP + 0.4, edge, 0.72, 0.4, 0.72, 'wood');
       c.beam(m, [x, TOP + 3.47, edge], [x, TOP + 3.47, z], 0.31, 0.28, tar);
       c.beam(m, [x, TOP + 2.46, edge], [x, TOP + 3.47, z], 0.18, 0.19, tar);
       k.cord(m, [x, TOP + 3.4, z], [x, 0.8, z], { r: 0.09, hold: 'pole', knots: 3 });
