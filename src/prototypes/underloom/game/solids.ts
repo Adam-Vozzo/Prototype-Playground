@@ -89,6 +89,8 @@ export class Mover {
   bounds = new T.Box3();
   private local = new T.Box3();
   solid = true;
+  /** Stops bodies like any other, but the camera looks through it: a big glass. */
+  clear = false;
   owner: Entity | null = null;
   surface: Uint8Array;
 
@@ -524,7 +526,7 @@ export class Solids {
     reachBox.makeEmpty().expandByPoint(from).expandByPoint(end.copy(from).addScaledVector(dir, far)).expandByScalar(r);
     for (const c of this.chunks) if (c.bounds.intersectsBox(reachBox)) cast(c.bvh);
     for (const m of this.movers) {
-      if (!m.solid || !m.bounds.intersectsBox(reachBox)) continue;
+      if (!m.solid || m.clear || !m.bounds.intersectsBox(reachBox)) continue;
       o.copy(from).applyMatrix4(m.inverse);
       d.copy(dir).transformDirection(m.inverse);
       cast(m.bvh);
