@@ -411,9 +411,10 @@ function wainscot(m: Mason, t0: number, t1: number, y: number, h: number, open: 
 }
 /**
  * Round a way through the wall, whatever shape it has where it comes out: a casing, painted like the wainscot that runs up to it, on two blocks; and across
- * its foot a sill over the ends of both floors, trodden pale in the middle. (x, z) is near its middle, y its floor.
+ * its foot a sill over the ends of both floors, trodden pale in the middle. (x, z) is near its middle, y its floor. One that is `up` in the wall has
+ * no blocks to stand on: a board like a window's carries it, with an apron under that.
  */
-function casing(m: Mason, x: number, y: number, z: number, open: (x: number, y: number, z: number) => boolean) {
+function casing(m: Mason, x: number, y: number, z: number, open: (x: number, y: number, z: number) => boolean, up = false) {
   const near = WALL.near(x, z),
     mid = WALL.dots[near.i].s + near.along,
     hole = (s: number, h: number) => ((p) => open(p.x - p.nx * 0.12, y + h, p.z - p.nz * 0.12))(WALL.at(s)),
@@ -456,6 +457,24 @@ function casing(m: Mason, x: number, y: number, z: number, open: (x: number, y: 
       seen(m, [put(i - 1, p), put(i, p), put(i, q), put(i - 1, q)], [f[0] * r[0] * right - n.nx * w, f[1], f[0] * r[1] * right - n.nz * w], { ...coat, tint: c.shade(white.tint!, j === 1 ? 0.62 : j === 4 ? 0.8 : 1) }, [[long / 3, j / 8], [e / 3, j / 8], [e / 3, (j + 1) / 8], [long / 3, (j + 1) / 8]]);
     }
     long = e;
+  }
+  if (up) {
+    const [a, b] = [Math.min(rim[0][0], rim[N][0]) - 0.78, Math.max(rim[0][0], rim[N][0]) + 0.78],
+      at = (k: number, d: number, h: number): P => ((p): P => [p.x + p.nx * d, y + h, p.z + p.nz * d])(WALL.at(c.mix(a, b, k / 8))),
+      board: [d: number, h: number, shade: number, in_: number][] = [[-0.12, 0.03, 1, 0], [0.58, 0.03, 1.04, 0], [0.64, -0.05, 1, 0], [0.58, -0.17, 0.9, 0], [0.24, -0.19, 0.5, 0], [0.2, -0.62, 0.86, 0.02], [0.02, -0.7, 0.6, 0.02]];
+    for (let k = 0; k < 8; k++)
+      for (let j = 1; j < board.length; j++) {
+        const [[d0, h0], [d1, h1, shade]] = [board[j - 1], board[j]];
+        seen(m, [at(k, d0, h0), at(k + 1, d0, h0), at(k + 1, d1, h1), at(k, d1, h1)], [n.nx * (h0 - h1), d1 - d0, n.nz * (h0 - h1)], { ...coat, tint: c.shade(white.tint!, shade) });
+      }
+    for (const k of [0, 8]) {
+      const e = WALL.at(k ? b : a),
+        q = WALL.at(k ? b - 0.2 : a + 0.2),
+        to: P = [e.x - q.x, 0, e.z - q.z];
+      seen(m, [at(k, -0.05, 0.03), at(k, 0.58, 0.03), at(k, 0.58, -0.17), at(k, -0.05, -0.17)], to, { ...coat, tint: c.shade(white.tint!, 0.9) });
+      seen(m, [at(k, -0.05, -0.17), at(k, 0.24, -0.19), at(k, 0.2, -0.62), at(k, -0.05, -0.62)], to, { ...coat, tint: c.shade(white.tint!, 0.8) });
+    }
+    return;
   }
   for (const [s, side] of [[rim[0][0], Math.sign(rim[0][0] - rim[N][0])], [rim[N][0], Math.sign(rim[N][0] - rim[0][0])]]) {
     const p = WALL.at(s + side * 0.27);
@@ -644,9 +663,12 @@ export function stairwell(m: Mason, r: ShapeKit) {
   h.mouth('th-15', { wide: 3.4, high: 3.6 });
   h.mouth('th-16', { wide: 3 });
   const open = (y: number) => (x: number, z: number) => h.open(x, y, z) > 0;
-  wainscot(m, 0, 64.2, 0, 2.7, open(1));
+  // And round the one that begins above its foot.
+  wainscot(m, 0, 64.2, 0, 2.7, (x, z) => h.open(x, 1, z) > 0 || h.open(x, 2.5, z) > 0);
   LANDINGS.forEach(({ t0, t1, y }, i) => i && wainscot(m, t0 + RUN, t1, y, 2.3, open(y + 1)));
-  casing(m, -7.5, 0, -10.2, (x, y, z) => h.open(x, y, z) > 0);
+  const through = (x: number, y: number, z: number) => h.open(x, y, z) > 0;
+  casing(m, -7.5, 0, -10.2, through);
+  for (const id of ['th-15', 'th-16']) casing(m, r.doors[id].at[0], r.doors[id].at[1], r.doors[id].at[2], through, true);
   h.done();
 
   // Its casing, proud of the wall, and the bars. Most of its glass went the first year; what is left is up where nobody throws anything.
