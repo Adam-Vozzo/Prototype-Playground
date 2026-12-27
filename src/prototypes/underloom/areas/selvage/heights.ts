@@ -25,9 +25,12 @@ function terrace(k: Kit) {
   const { m } = k,
     flags: Coat = { tex: 'slab', tint: 0xb3a284, cell: 1.8 },
     rubble: Coat = { tex: 'stone', tint: 0xb8a0a4, foot: 0.45, cell: 2.4 };
+  // Under the moss they aren't drawn.
+  for (const [a, b, unseen] of [[-18, -11.1, true], [-11.1, -9, false]] as const) m.quad([a, TOP, 0.8], [b, TOP, 0.8], [b, TOP, -7], [a, TOP, -7], { ...flags, unseen });
+  m.quad([rim(0.8), TOP, 0.8], [-18, TOP, 0.8], [-18, TOP, -7], [rim(-7), TOP, -7], flags);
   for (const [s, n, x] of [
-    [2, -5.6, -9],
-    [-5.6, -11, -9],
+    [2, 0.8, -9],
+    [-7, -11, -9],
     [-11, -14, -2.5],
     [-14, -19, -2.5],
     [-19, -24, -2.5],

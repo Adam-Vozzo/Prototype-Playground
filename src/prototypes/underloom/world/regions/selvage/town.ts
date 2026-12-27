@@ -5,10 +5,12 @@ import { heddle, heddleYaw, hull, wire } from '../../../areas/selvage/hull';
 import { rim } from '../../../areas/selvage/rim';
 import { square } from '../../../areas/selvage/square';
 import { streets } from '../../../areas/selvage/streets';
+import { without } from '../../../areas/unseen';
 import type { P3, Shape } from '../../types';
 import { changes, DRAIN, mood } from './changes';
 import { hands } from './hands';
 import { quay } from './quay';
+import { unseen } from './unseen';
 import { bellnet, hatch, mooring, oven, station, threshold } from './ways';
 
 export const town: Shape = (m, r) => {
@@ -16,22 +18,24 @@ export const town: Shape = (m, r) => {
     wet = mood(k, r);
   r.daylight();
   r.outlook();
-  hull(k);
-  heddle(k);
-  streets(k);
-  square(k);
-  heights(k);
-  rim(k);
-  laceGate(k);
-  shaftGate(k, r);
-  oven(k, r);
-  station(k, r);
-  hatch(k, r);
-  quay(k);
-  mooring(k, r);
-  bellnet(k);
-  threshold(k);
-  changes(k, r, wet);
+  without(m, unseen['selvage.town'], () => {
+    hull(k);
+    heddle(k);
+    streets(k);
+    square(k);
+    heights(k);
+    rim(k);
+    laceGate(k);
+    shaftGate(k, r);
+    oven(k, r);
+    station(k, r);
+    hatch(k, r);
+    quay(k);
+    mooring(k, r);
+    bellnet(k);
+    threshold(k);
+    changes(k, r, wet);
+  });
   for (const f of k.flues) r.mark('flue', f.x - r.plan.at![0], f.y - r.plan.at![1], f.z - r.plan.at![2]);
 
   // Smoke from forty suppers, with the sun in it: the far end of every street is paler than the near one.
