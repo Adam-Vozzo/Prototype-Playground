@@ -81,7 +81,7 @@ export function coats(m: Mason, r: ShapeKit) {
       return { tint: blend(blend(blend(FELT, DEEP, 0.25 + smooth(0.3, 1.5, lean) * 0.6), WORN, on * 0.75), DAY, p * 0.7), glow: p * 0.26 };
     },
   });
-  stitching(m, laid(r, ground, { step: 1 }), way.pts.filter((p) => Math.abs(p[0]) < 15.4), { side: 1.15, tint: 0xd896a6, loose: [9, 21.4, 36.5, 38.6, 47], free: (x, z) => Math.abs(z) < 13.4 && x < 14.6 });
+  stitching(m, laid(r, ground, { step: 1 }), way.pts.filter((p) => Math.abs(p[0]) < 15.4), { side: 1.15, tint: 0xd896a6, loose: [9, 21.4, 36.5, 38.6, 47], cloth: blend(FELT, WORN, 0.55), free: (x, z) => Math.abs(z) < 13.4 && x < 14.6 });
 
   /* What is round it. */
   const high = (_x: number, y: number) => blend(0x3a3678, 0xc6bcec, smooth(1, 25, y) ** 1.4),

@@ -1,4 +1,4 @@
-/** Two gates: lace to the Sampler, and one nobody opens, with the green coming through it. */
+/** Two gates: the lace one, with the goods quay behind it, and one nobody opens, with the green coming through it. */
 import type { ShapeKit } from '../../world/types';
 import type { Coat, P } from '../mason';
 import { tube } from '../../world/kits/line';
@@ -23,105 +23,153 @@ function scroll(k: Kit, x: number, y: number, z: number, r: number, turns: numbe
   curl(k, x, y + r, z, r, (-0.5 - 2 * turns) * Math.PI, turns, w);
   k.m.bar([x - Math.sign(turns) * 0.06, y, z], [x + Math.sign(turns) * r * 1.5, y, z], w, wire, 4);
 }
-/** An iron hoop, flat to the gate. */
-function hoop(k: Kit, x: number, y: number, a: number, b: number, n: number, w: number) {
-  const p = (i: number): P => [x + Math.cos((i / n) * 2 * Math.PI) * a, y + Math.sin((i / n) * 2 * Math.PI) * b, 0];
-  tube(k.m, Array.from({ length: n + 1 }, (_, i) => p(i)), w, wire, { n: w > 0.06 ? 5 : 3 });
-}
+/** The goods gate's opening: its middle, how wide it is, how high its sides go before they begin to lean together, and how high it is in the middle. */
+export const GATE = { x: 2, z: -30, w: 5.8, h: 4.9, top: 8.1 };
+/** From the street's side of it to the quay's, seen from GATE.z. */
+const FRONT = 0.1,
+  BACK = -2.7,
+  /** Where its leaves hang. */
+  LEAF = -1.1;
+/** The opening's outline from left to right, u 0..1. Nobody drew it with compasses: it leans a hand towards the river. */
+const bow = (u: number, wide = 0): [number, number] => {
+  const a = Math.PI * (1 - u),
+    r = GATE.w / 2 + wide;
+  return [Math.cos(a) * r - Math.sin(a) * 0.14, GATE.h + Math.sin(a) * (GATE.top - GATE.h + wide)];
+};
+/** How high the gatehouse is over x: it hangs between its shoulders like a cloth between pegs, the other way up. */
+const HALF = 5.7,
+  eaves = (x: number) => 11.3 - 0.052 * (x + 0.5) ** 2 - (Math.abs(x) > 3.4 ? 0.5 : 0) + 0.06 * Math.sin(x * 2.3);
 
-export const GATE = { x: 2, z: -30, w: 5, h: 5 };
-/** The gate to the Sampler, without the leaf that goes up and down in it. */
-export function samplerGate(k: Kit) {
+/** The goods gate, without its leaves: a house of stone with a way through it, stitched round the edge with rope so that it shan't fray. */
+export function laceGate(k: Kit) {
   const { m } = k,
-    { x, z, w, h } = GATE;
+    { x, z, w, h } = GATE,
+    rubble: Coat = { tex: 'stone', tint: 0xb8a07e, foot: 0.45, cell: 2.4 },
+    dressed: Coat = { tex: 'slab', tint: 0xcbb592, solid: 'stone', cell: 3 },
+    n = 12;
   m.at(x, 0, z, 0, () => {
-    const stone: Coat = { tex: 'slab', tint: 0xb5a486, foot: 0.45, cell: 1.6 };
+    // Both faces: what is over the way through, and what is beside it.
+    const face = (a: P, b: P, c: P, d: P, front: boolean, coat = rubble) => (front ? m.quad(a, b, c, d, coat) : m.quad(b, a, d, c, coat));
+    for (const [q, front] of [[FRONT, true], [BACK, false]] as const) {
+      for (let i = 0; i < n; i++) {
+        const [x0, y0] = bow(i / n),
+          [x1, y1] = bow((i + 1) / n);
+        face([x0, y0, q], [x1, y1, q], [x1, eaves(x1), q], [x0, eaves(x0), q], front);
+      }
+      for (const s of [-1, 1]) {
+        const [u, v] = s < 0 ? [-HALF, -w / 2] : [w / 2, HALF],
+          c = (u + v) / 2;
+        for (const [e, f] of [[u, c], [c, v]]) face([e, 0, q], [f, 0, q], [f, eaves(f), q], [e, eaves(e), q], front);
+      }
+    }
     for (const s of [-1, 1]) {
-      const px = s * (w / 2 + 1.15);
-      // Piers cast like bells, mouth down.
-      m.box(px, 0, 0, 2.3, 0.35, 2.3, stone, 'b');
-      m.lathe(
-        px, 0.35, 0, [[0, 1.08], [0.3, 1.0], [2.6, 0.74], [4.2, 0.66], [4.8, 0.5], [5.1, 0.24]], 10,
-        { ...stone, tex: 'stone' }, false
-      );
-      m.lathe(px, 0.75, 0, [[0, 0.99], [0.16, 0.97]], 10, { tex: 'iron', tint: tint.brass, solid: false, cell: 9 }, false);
-      m.lathe(
-        px, 5.4, 0, [[0, 0.3], [0.12, 0.34], [0.2, 0.16], [0.9, 0.1]], 8,
-        { tex: 'verdigris', tint: tint.copper, solid: false, cell: 9 }
-      );
-      k.lantern(px, 6.95, 0, { drop: 0.05, radius: 9, power: 1.3, size: 1.5 });
-      curl(k, px, 6.5, 0, 0.55, -Math.PI / 2, s * 1.1, 0.05);
-      k.banner(px, 4.3, s < 0 ? 'eye' : 'comb', 0.9, 2.3, 0.95);
-      // Lace fence out to the rail on each side.
+      const e = s * HALF,
+        i = (s * w) / 2,
+        side = (at: number, top: number, out: number) => (out > 0 ? m.quad([at, 0, FRONT], [at, 0, BACK], [at, top, BACK], [at, top, FRONT], rubble) : m.quad([at, 0, BACK], [at, 0, FRONT], [at, top, FRONT], [at, top, BACK], rubble));
+      side(e, eaves(e), s);
+      side(i, h, -s);
+      // A foot to each pier, and a ledge where the arch begins.
+      m.box((e + i) / 2, 0, (FRONT + BACK) / 2, HALF - w / 2 + 0.36, 0.8, FRONT - BACK + 0.4, { ...dressed, foot: 0.4 }, 'b');
+      m.box((e + i) / 2 - s * 0.06, h - 0.24, (FRONT + BACK) / 2, HALF - w / 2 + 0.3, 0.3, FRONT - BACK + 0.36, dressed);
+      // Long and short stones up the edge of the opening.
+      for (let j = 0; j < 6; j++) {
+        const long = j % 2 ? 0.62 : 0.98;
+        m.box(i + (s * long) / 2 - s * 0.05, 0.8 + j * 0.645, FRONT + 0.02, long, 0.6, 0.3, { ...dressed, tint: [0xd2bd98, 0xbfa888, 0xc9b08a][j % 3], cell: 9 }, 'n');
+      }
+      k.banner(s * 4.35, 7.7, s < 0 ? 'eye' : 'comb', 1.25, 3.3, 0.62);
+      m.at(0, 0, FRONT + 0.05, 0, () => k.wallLamp(s * 3.55, 4.1, { out: 1, radius: 10, power: 1.5 }));
+      // Lace fence out to the rail on each side, higher than anybody's hands go from a jump.
       const far = s * half(z) - x;
-      k.rail([[px + s * 0.9, 0, 0], [far - s * 0.3, 0, 0]], 2.7, 'lace');
-      for (let i = 0; i < 3; i++) scroll(k, px + s * (1.8 + i * 2), 2.77, 0, 0.42, s * -1.2, 0.045);
-      m.box(s * (w / 2 + 0.05), 0, -0.02, 0.16, h + 0.4, 0.3, { ...iron, solid: 'metal' }, 'b');
-      curl(k, s * 0.95, h + 1.25, 0, 0.8, s > 0 ? 0 : Math.PI, s * 1.4, 0.06);
-      curl(k, s * 2.05, h + 0.92, 0, 0.42, s > 0 ? 0 : Math.PI, s * 1.3, 0.05);
-      curl(k, s * 1.4, h + 3.3, 0, 0.62, s > 0 ? Math.PI : 0, s * -1.35, 0.055);
-      curl(k, s * 2.7, h + 2.4, 0, 0.45, s > 0 ? Math.PI : 0, s * -1.25, 0.05);
+      k.rail([[e, 0, 0], [far - s * 0.3, 0, 0]], 4.2, 'lace');
+      for (let j = 0; j < 2; j++) scroll(k, e + s * (1.2 + j * 2.4), 4.27, 0, 0.42, s * -1.2, 0.045);
     }
-    // Crown: two arcs with rings between, and one eyelet at the top.
-    const arcAt = (r: number, a: number): P => [Math.cos(a) * r, h + 0.35 + Math.sin(a) * r * 0.82, 0];
-    for (const r of [2.55, 3.2])
-      for (let i = 0; i < 10; i++) m.bar(
-        arcAt(r, (Math.PI * i) / 10), arcAt(r, (Math.PI * (i + 1)) / 10), r > 3 ? 0.1 : 0.075, iron, 4
-      );
-    for (let i = 0; i < 11; i++) {
-      const [cx, cy] = arcAt(2.875, (Math.PI * (i + 0.5)) / 11);
-      hoop(k, cx, cy, 0.27, 0.27, 6, 0.045);
+    // The way through, and a rib in it for the leaves to shut against.
+    for (let i = 0; i < n; i++) {
+      const [x0, y0] = bow(i / n),
+        [x1, y1] = bow((i + 1) / n);
+      m.quad([x0, y0, BACK], [x1, y1, BACK], [x1, y1, FRONT], [x0, y0, FRONT], { ...rubble, tint: 0x9c866c });
+      const [a0, b0] = bow(i / n, -0.22),
+        [a1, b1] = bow((i + 1) / n, -0.22),
+        [f, g] = [LEAF + 0.5, LEAF + 0.12];
+      m.quad([a0, b0, f], [a1, b1, f], [x1, y1, f], [x0, y0, f], dressed);
+      m.quad([a0, b0, g], [a1, b1, g], [a1, b1, f], [a0, b0, f], dressed);
     }
-    k.beam([-w / 2 - 0.9, h + 0.32, 0], [w / 2 + 0.9, h + 0.32, 0], 0.2, 0.24, { ...iron, solid: 'metal' });
-    hoop(k, 0, h + 4.15, 0.5, 1.02, 14, 0.08);
-    m.lathe(
-      0, h + 3.75, 0, [[0, 0.26], [0.07, 0.2], [0.3, 0.15], [0.4, 0.05]], 8,
-      { tex: 'verdigris', tint: tint.copper, solid: false, cell: 9 }, false
-    );
-    m.box(0, 0, 0, w + 0.4, 0.07, 0.9, stone, 'b');
-
+    // Its stones, no two as long, and the stitches over them: down the face, round the edge, and on to the next.
+    const q = 15,
+      out = FRONT + 0.24,
+      thread: Coat = { tex: 'rope', tint: 0xd8b878, cell: 9, solid: false },
+      hem: P[] = [];
+    for (let i = 0; i < q; i++) {
+      const [u, v] = [(i + 0.04) / q, (i + 0.96) / q],
+        long = i === 7 ? 1.35 : i % 2 ? 0.8 : 1.05,
+        [a, b, c, d] = [bow(u, -0.03), bow(v, -0.03), bow(v, long), bow(u, long)],
+        coat: Coat = { ...dressed, tint: [0xd6c29c, 0xbca482, 0xcab28c, 0xb89c80][(i * 7) % 4], cell: 9 },
+        at = ([e, f]: [number, number], g: number): P => [e, f, g];
+      m.quad(at(a, out), at(b, out), at(c, out), at(d, out), coat);
+      m.quad(at(d, out), at(c, out), at(c, FRONT), at(d, FRONT), coat);
+      m.quad(at(a, out), at(d, out), at(d, FRONT), at(a, FRONT), coat);
+      m.quad(at(c, out), at(b, out), at(b, FRONT), at(c, FRONT), coat);
+      const [e, f] = bow(i / q, 1.32);
+      hem.push([e, f, FRONT + 0.1]);
+      if (i) tube(m, [[e, f, FRONT + 0.1], [...bow(i / q, 0.6), out + 0.1], [...bow(i / q, -0.06), out + 0.02], [...bow(i / q, -0.08), FRONT - 0.5]] as P[], 0.075, thread, { n: 5 });
+    }
+    hem.push([...bow(1, 1.32), FRONT + 0.1] as P);
+    tube(m, hem, 0.085, thread, { n: 5 });
+    // The roof: a course of slabs that stick out, and tiles going back from it.
+    const cuts = [-HALF - 0.3, -4.6, -3.4, -3.39, -1.7, 0, 1.7, 3.39, 3.4, 4.6, HALF + 0.3];
+    for (let i = 1; i < cuts.length; i++) {
+      const [x0, x1] = [cuts[i - 1], cuts[i]],
+        [y0, y1] = [eaves(x0), eaves(x1)];
+      if (x1 - x0 < 0.1) {
+        m.box(x0, Math.min(y0, y1) - 0.1, (FRONT + BACK) / 2, 0.3, Math.abs(y1 - y0) + 0.5, FRONT - BACK + 0.8, dressed, 'b');
+        continue;
+      }
+      k.beam([x0, y0, FRONT + 0.16], [x1, y1, FRONT + 0.16], 0.5, 0.34, dressed);
+      k.beam([x0, y0, BACK - 0.16], [x1, y1, BACK - 0.16], 0.5, 0.34, dressed);
+      const c = (FRONT + BACK) / 2,
+        tile: Coat = { tex: 'shingle', tint: 0x7a5a4c, cell: 2 };
+      m.quad([x0, y0 + 0.14, FRONT + 0.3], [x1, y1 + 0.14, FRONT + 0.3], [x1, y1 + 1, c], [x0, y0 + 1, c], tile);
+      m.quad([x1, y1 + 0.14, BACK - 0.3], [x0, y0 + 0.14, BACK - 0.3], [x0, y0 + 1, c], [x1, y1 + 1, c], tile);
+    }
+    // Somebody lives up there, or did: two small windows, not level.
+    m.at(0, 0, FRONT + 0.02, 0, () => {
+      for (const [px, py] of [[-2.55, 8.55], [2.7, 8.75]]) {
+        k.panel(px, py, 0.72, 1, 'lit', 0.03, { glow: 0.88 });
+        m.box(px, py - 0.12, 0.08, 1, 0.12, 0.24, { ...trim, cell: 9 }, 'nb');
+      }
+    });
+    k.pennants([-3.3, eaves(-3.3) - 0.35, FRONT + 0.4], [3.3, eaves(3.3) - 0.35, FRONT + 0.4], 0.5);
+    k.lantern(-0.1, GATE.top - 0.05, LEAF + 1.1, { drop: 0.9, radius: 11, power: 1.5, size: 1.7 });
+    m.box(0, 0, (FRONT + BACK) / 2, w, 0.05, FRONT - BACK, { ...dressed, tint: tint.pale }, 'b');
   });
   watchBox(k);
-  // What he stands on to see to his roof.
-  k.crate(9.35, 0, -29.15, 1.3, 0.1);
-  k.crate(9.35, 1.04, -29.15, 0.85, -0.25);
-  k.barrel(9.3, 0, -28, 1.2, 0.42);
-  // Beyond: the bow, two lamps, and whatever is past them.
-  for (const [q, side] of [[-35.4, 1], [-40.6, -1]] as const) {
-    m.bar([x + side * 1.6, 0, q], [x + side * 1.6, 2.7, q], 0.08, { ...oak, tint: 0x7d6a50 }, 5);
-    k.beam([x + side * 1.6, 2.65, q], [x + side * 1.1, 2.72, q], 0.06, 0.06);
-    k.lantern(x + side * 1.15, 2.7, q, { drop: 0.1, radius: 6.5, power: 0.95 });
-  }
-  k.pot(x + 1.6, 0, z - 1.2, 0.5, 0.24);
-  k.pot(x + 2.2, 0, z - 1, 0.4, 0.2, 0x7a6a5a);
-  k.pot(x + 1.1, 0, z - 0.9, 0.35, 0.17);
+  // Beyond: three pots at the end of a long arm, and the quay (world/regions/selvage/quay.ts).
+  for (const [i, h0, r, c] of [[0, 0.5, 0.24, undefined], [1, 0.4, 0.2, 0x7a6a5a], [2, 0.35, 0.17, undefined]] as const) k.pot(x + 2.5 - i * 0.46, 0, z - 3.1 + (i % 2) * 0.14, h0, r, c);
 }
 
-/** What goes up. Built round the middle of its sill. */
-export function gateLeaf(k: Kit) {
+/** Where a leaf turns: `s` -1 west, 1 east. */
+export const hinge = (s: number): P => [GATE.x + s * (GATE.w / 2 - 0.08), 0, GATE.z + LEAF];
+/** One of the two leaves, from its hinge towards the middle. Wrought, and as high as the arch is where it stands. */
+export function gateLeaf(k: Kit, s: number) {
   const { m } = k,
-    { w, h } = GATE;
-  const a = w / 2 - 0.06;
-  for (const [p, q, r] of [
-    [[-a, 0.1, 0], [a, 0.1, 0], 0.07],
-    [[-a, h - 0.05, 0], [a, h - 0.05, 0], 0.08],
-    [[-a, 1.3, 0], [a, 1.3, 0], 0.05],
-    [[-a, 0, 0], [-a, h, 0], 0.07],
-    [[a, 0, 0], [a, h, 0], 0.07],
-  ] as [P, P, number][])
-    m.bar(p, q, r, iron, 5);
-  for (let i = 1; i < 11; i++) {
-    if (i === 7) continue; // one bar short: Hob can fit an arm through and water the pots outside
-    const q = -a + (2 * a * i) / 11;
-    m.bar([q, 0.1, 0], [q, h, 0], 0.035, iron, 4);
+    long = GATE.w / 2 - 0.14,
+    high = (u: number) => GATE.h + (GATE.top - GATE.h) * Math.sqrt(Math.max(0, 1 - ((long - u) / (GATE.w / 2 + 0.02)) ** 2)) - 0.34,
+    at = (u: number, y: number): P => [-s * u, y, 0],
+    n = 8;
+  for (const [y, r] of [[0.12, 0.07], [0.34, 0.05], [1.5, 0.05], [3.6, 0.055], [4.6, 0.06]]) m.bar(at(0, y), at(long, y), r, iron, 5);
+  m.bar(at(0, 0.05), at(0, high(0.02)), 0.085, iron, 6);
+  m.bar(at(long, 0.05), at(long, high(long)), 0.075, iron, 6);
+  for (let i = 0; i < 8; i++) m.bar(at((long * i) / 8, high((long * i) / 8)), at((long * (i + 1)) / 8, high((long * (i + 1)) / 8)), 0.075, iron, 5);
+  for (let i = 1; i < n; i++) {
+    if (s > 0 && i === 3) continue; // one bar short: Hob can fit an arm through and water the pots outside
+    m.bar(at((long * i) / n, 0.34), at((long * i) / n, high((long * i) / n)), 0.035, iron, 4);
   }
-  m.quad(
-    [-a, 1.35, 0.02], [a, 1.35, 0.02], [a, h - 0.1, 0.02], [-a, h - 0.1, 0.02],
-    { tex: 'lace', tint: 0x3c362f, solid: false, double: true }, [[0, 0], [2, 0], [2, 1.5], [0, 1.5]]
-  );
-  for (const s of [-1, 1])
-    for (const t of [-1, 1]) curl(k, s * 0.75, 2.9, 0.05, 0.62, s > 0 ? Math.PI : 0, s * t * 1.5, 0.05);
-  m.clip(0, 0, 0, w, h, 0.16, 'grate');
+  // Sheet iron at the foot, a band of lace over one's head, and scrolls: the way between is for looking through.
+  m.quad(at(s < 0 ? 0 : long, 0.15), at(s < 0 ? long : 0, 0.15), at(s < 0 ? long : 0, 0.34), at(s < 0 ? 0 : long, 0.34), { ...iron, double: true });
+  m.quad(at(s < 0 ? 0 : long, 3.6), at(s < 0 ? long : 0, 3.6), at(s < 0 ? long : 0, 4.6), at(s < 0 ? 0 : long, 4.6), { tex: 'lace', tint: 0x3c362f, solid: false, double: true }, [[0, 0.5], [2, 0.5], [2, 1], [0, 1]]);
+  for (const [u, y, r, t] of [[0.8, 5.5, 0.46, 1.4], [1.9, 5.7, 0.62, -1.5], [2.15, 6.85, 0.36, 1.3], [0.62, 2.3, 0.3, 1.2], [2.2, 2.3, 0.3, -1.2]]) curl(k, -s * u, y, 0.05, r, t > 0 ? 0 : Math.PI, s * t, 0.045);
+  for (const y of [0.9, 4.6]) m.box(-s * 0.1, y - 0.12, 0, 0.5, 0.24, 0.12, { ...iron, tint: 0x8a7358 });
+  m.clip((-s * long) / 2, 0, 0, long, GATE.top - 0.6, 0.16, 'grate');
 }
 
 /** Where Hob sits out the rain: a clock-case of a hut, tarred inside, with everything he owns on two shelves. */

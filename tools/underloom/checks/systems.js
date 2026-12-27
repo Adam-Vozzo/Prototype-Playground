@@ -217,6 +217,12 @@ await stage(() => {
     check('new lint lies about in the morning', things('lint').length > 6, things('lint').length);
   }
   g.ui.choose = choose;
+  // The Three's wager is about one bed and no other.
+  check('sleeping just anywhere is no wager won', jobs.commissionState(g, 'sleep-beat') === 'open');
+  const was = g.area;
+  g.area = { ...was, room: 'drifts.mill' };
+  g.bus.emit('sleep', { at: V(0, 0, 0) });
+  g.area = was;
 }
 
 /* death */
@@ -254,7 +260,7 @@ await stage(() => {
 {
   const seen = [];
   g.bus.on('commission', (e) => seen.push(e.id + ':' + e.state));
-  check('sleeping in the Sampler finished a job', jobs.commissionState(g, 'sleep-beat') === 'done');
+  check('a night in the Buried Mill finished a job', jobs.commissionState(g, 'sleep-beat') === 'done');
   const lint = p.lint,
     job = jobs.commission('sleep-beat'),
     had = !!g.save.notions[job.notion],

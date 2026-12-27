@@ -31,8 +31,7 @@ export function lines(r: ShapeKit, axis: 0 | 2, edge = 1.2): number[] {
   return out;
 }
 /**
- * A band of paint round an upright, in strokes a hand wide that don't end at the same height. It runs out thin at the top, one stroke in
- * six ran down, and where hands and shoulders go by, a metre to a metre and a half up and at the corners most, the wood is back.
+ * A band of paint round an upright, laid on by eye with a wide brush: its two edges waver by a finger or two and are thin, and where hands and shoulders go by, a metre to a metre and a half up and at the corners most, the wood is back.
  */
 function painted(m: Mason, x: number, z: number, t: number, tint: number, under: Coat) {
   const n = 8,
@@ -50,8 +49,9 @@ function painted(m: Mason, x: number, z: number, t: number, tint: number, under:
         edge = Math.min(i, n - 1 - i),
         lit = 0.93 + rnd() * 0.1,
         step = (k: number) => Math.round(rnd() * k) * 0.05,
-        low = 0.5 + step(3) - (rnd() < 0.17 ? 0.15 + step(3) : 0),
-        high = 2.45 + step(3),
+        wave = Math.sin(side * 2.1 + i * 0.55 + x + z) * 0.022,
+        low = 0.5 + wave + step(1) * 0.4,
+        high = 2.5 - wave + step(1) * 0.4,
         stroke = (y0: number, y1: number, k: number) => y1 - y0 > 0.02 && m.quad(at(u, y0), at(u + w, y0), at(u + w, y1), at(u, y1), coat(k, lit));
       const worn = rnd() < [0.9, 0.5, 0.2, 0.1][edge],
         a = worn ? 1 + step(6) : high,
@@ -62,7 +62,8 @@ function painted(m: Mason, x: number, z: number, t: number, tint: number, under:
         stroke(b, b + 0.1, 0.5);
         stroke(b + 0.1, high, 1);
       }
-      stroke(high, high + 0.05 + step(3), 0.45);
+      stroke(low - 0.05, low, 0.45);
+      stroke(high, high + 0.05, 0.45);
     }
   }
 }

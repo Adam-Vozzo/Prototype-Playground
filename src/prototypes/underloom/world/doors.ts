@@ -440,7 +440,7 @@ export class Door {
       // An opening without a leaf is open from as far away as one can see into it. The leaf is there for when it can't be: a fight, or a room that is late.
       const { sight = 12 } = plan,
         reach = plan.outline ? (typeof sight === 'number' ? sight : sight[here === plan.a ? 0 : 1]) : 0,
-        near = mine && far < (reach ? reach + (s.open ? 1.5 : 0) : s.open ? 4.4 : 3.3);
+        near = mine && far < (reach ? reach + (s.open ? 1.5 : 0) : s.open || (plan.stays && !bar) ? (plan.stays ?? 4.4) : 3.3);
       s.bare = !!reach && (!near || (both && !bar));
       if (this.seal && (this.seal.t || (near && both && met(plan.needs, (t) => game.player.has(t))))) this.untie(dt);
       // Whatever it wanted a hand for may have come about in some other way.
