@@ -1,5 +1,5 @@
 /** How one leaves the town by other ways than the toll gate: the oven at the stern, the stair to the Berth, the hatch, the ledge up at the mooring. The goods quay behind the lace gate is in quay.ts. */
-import { CatmullRomCurve3, Matrix4, Vector3 } from 'three';
+import { Matrix4 } from 'three';
 import type { Coat, P } from '../../../areas/mason';
 import { oak, tint, trim, type Kit } from '../../../areas/selvage/kit';
 import { TOLL } from '../../../areas/selvage/streets';
@@ -243,18 +243,6 @@ export function hatch(k: Kit, r: ShapeKit) {
   k.lantern(22.2, 3.2, z, { drop: 0.3, radius: 9, power: 1.9 });
   // Bulbs over the yard, from the gallery to the porch.
   k.festoon([15.2, 4.75, -21.1], [22, 3.4, z - 2.1], 0.5, 11, 1.7);
-  // The way there, worn pale: slabs from under the house on legs to the door.
-  // They lie in a bed let into the boards, close together, from the kerb of the street on.
-  const lane = new CatmullRomCurve3([[7.95, -26.5], [10.4, -26.5], [13.2, -25.8], [15.9, -24], [18, -21.6], [19.8, -19.5], [21.9, -18.2]].map(([a, b]) => new Vector3(a, 0, b))).getSpacedPoints(12);
-  lane.slice(1).forEach((b, i) => {
-    const a = lane[i],
-      w = [1.5, 1.32, 1.42][i % 3];
-    k.along([a.x, 0, a.z], [b.x, 0, b.z], (l) => {
-      const y = 0.012 + (i % 2) * 0.004;
-      m.quad([-0.06, y, 0.86], [l + 0.06, y, 0.86], [l + 0.06, y, -0.86], [-0.06, y, -0.86], { ...board, tint: 0x3a2a24, solid: false, cell: 9 });
-      m.box(l / 2, 0.01, (i % 2 ? 0.05 : -0.05), l - 0.09, 0.045, w, { ...slab, tint: i % 2 ? 0xd2bb94 : 0xe0caa2, cell: 9 }, 'b');
-    });
-  });
   // The winch, its rope going in at the top of the door. The rope is the blue one that one meets again on the other side.
   m.at(20.6, 0, z + 3.2, 0, () => {
     for (const s of [-1, 1]) k.beam([0, 0, s * 0.7], [0, 1.5, s * 0.6], 0.18, 0.18, oak);

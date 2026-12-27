@@ -122,7 +122,7 @@ function arch(k: Kit) {
     // The piers stand on broad feet, and between the feet lies a sill that the setts of the alley begin at.
     const foot: Coat = { tex: 'slab', tint: 0xa8987c, foot: 0.45, solid: 'stone', cell: 9 };
     for (const s of [-1, 1]) m.box(s * 4.84, 0, -0.02, 3.68, 0.2, 3.8, foot, 'b');
-    m.box(0, 0, -0.68, 6, 0.075, 1.24, { ...foot, tint: 0xc4b292 }, 'bew');
+    m.box(0, 0, -0.68, 6, 0.075, 1.24, { ...foot, foot: 0, cell: 1.6, tint: 0xc4b292 }, 'bew');
     // Walk along the top.
     m.box(0, H, 0, 13.4, 0.24, 3.5, { tex: 'slab', tint: tint.pale, cell: 2.2 }, 'b');
     for (const z of [-1.55, 1.55])
