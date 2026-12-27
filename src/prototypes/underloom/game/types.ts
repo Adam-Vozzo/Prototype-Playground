@@ -91,6 +91,8 @@ export interface Interact {
   radius: number;
   /** Return false to hide the prompt for now. */
   ready?(): boolean;
+  /** A kindness, and no errand: whatever else one could do here comes first, and so does what is in one's arms. */
+  aside?: boolean;
   use(game: Game): void;
 }
 
@@ -480,11 +482,13 @@ export interface Area {
   stations?: { id: string; label: string; detail?: string }[];
   /** A composed view for the title screen; the camera drifts slowly around it. */
   vista?: { pos: V3; look: V3 };
+  /** Its solids are in place: whatever was made elsewhere can join them. */
+  stood?(): void;
   update?(dt: number, game: Game): void;
   dispose?(): void;
 }
-/** 'world': a room of the world; which one is in `Area.room`. The rooms of Selvage still answer to 'selvage'. */
-export type AreaId = 'selvage' | 'sampler' | 'world';
+/** 'dream': the opening. 'sampler': a bare floor to try things on, which nothing in the game leads to. 'world': a room of the world; which one is in `Area.room`. The rooms of Selvage still answer to 'selvage'. */
+export type AreaId = 'selvage' | 'sampler' | 'dream' | 'world';
 /** `breath`: await it now and then while building, so that the game can go on meanwhile. */
 /** `spawn`: where the hero is going to be put, for a place that is built differently depending on it. */
 export type AreaBuilder = (game: Game, mason: Mason, breath?: () => Promise<void>, spawn?: string) => Promise<Area>;

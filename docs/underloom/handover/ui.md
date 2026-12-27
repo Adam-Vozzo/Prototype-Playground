@@ -34,7 +34,7 @@ Checked with `node tools/underloom/ui-check.mjs <part>` on 25 December, against 
 - A thing's own collider hides it from `solids.sight`; `plain()` in hints.ts and `clear()` in known.ts allow for that. Without it no player was told to strike a bell.
 - Hint flags: 1 learnt, 2 shown once, 3 shown twice. No hint says where to go, and the map has no such marker: that is on purpose (the owner: the route is the player's curiosity).
 - The map is texels: thread length doubles with distance (`chart.ts`), or it flickers. `open: true` in the plan draws a field with a hem.
-- A new game begins in area `sampler` with `save.station === 'opening'`; Practise is the same area without it. The menu tells them apart (`practice`).
+- A new game begins in area `dream` with `save.station === 'opening'`. The testing floor is area `sampler`, by its address only; the menu tells it by that (`practice`: Travel, and Leave). A save that stands there wakes in the town.
 - `im-fell` draws straight quotes as closing ones: pass text through `curl()`.
 - Bells turned down must never hide a warning: quiet bells force "Show bells as well".
 - The checks begin in Selvage with a pretend bell and `lines()`; when the town's start moves, look there first.

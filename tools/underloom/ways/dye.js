@@ -1,6 +1,8 @@
 /** Follow the galleries to their ends. Looking for the nearest floor from above tends to find a rail. */
 const foot = (x, y, z) => (d) => d.find([d.w.here.p(x, y, z)], 'the foot of the stair');
 
+// The loft's stair: from the floor by the south wall to where the green cloth starts, round the mast, and to the mill.
+const LOFT = [[14.2, 0, 12.8], [14.2, 3, 20.5], [0.4, 10, 20.8], [-0.2, 10, 23.8], [8.4, 13.4, 23], [4.8, 18, 12.6], [10, 21, 10.8]];
 const NOSE = [[18.4, 24, -17.8], [18.4, 21, -10.8], [18.4, 21, -8.6], [11, 21, -2.6], [12.6, 21, 0.6], [20.8, 18, -3], [25.2, 18, -3.4]];
 export default {
   'dye.ventfoot': {
@@ -17,6 +19,7 @@ export default {
     'dy-1>dy-4': NOSE,
     'dy-4>dy-1': [...NOSE].reverse(),
   },
+  'dye.dryingloft': Object.fromEntries(['dy-2', 'dy-8', 'dy-15'].map((a) => [`${a}>dr-warm`, [foot(...LOFT[0]), ...LOFT.slice(1)]])),
   'dye.tidemark': {
     // Down the stair in front of No. 4, and back under it to the lock.
     'dy-18>dy-19': [[5.9, 8, 21.3], [5.9, 2, 9.6], [2.6, 2, 9.6], [2.6, 0, 25.4], [5.3, 0, 26.4], [5.3, 0, 34.2]],

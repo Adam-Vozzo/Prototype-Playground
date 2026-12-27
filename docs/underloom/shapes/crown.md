@@ -20,9 +20,13 @@ From the gully bend, a green run drops over that beam and a hoop stands under it
 
 Keep the curved gangway landing at (10.4, 17.2), the curled green tail seated on the boards and a clear passage behind the mast at (6, 20). A notch on its north-east side, x 6.8–9 and z 16.8–19, lets the eye fall past the ends of the boards. Brace the exposed ends back to the mast. Cut the unused south-east corner diagonally to the stair, keeping the nook and a rail. The +28 hatch run, its jump, both lamps and the last straight approach to the hatch remain. Return from the Cellar facing the fork. The slide leaves at +21.5, shows the stop at +14.8 and discloses the next at +7.4 only on turning. Preserve the three live runs, their timing and the wood beside them. Wood still leaves you exposed to the sixth stroke.
 
+**Looked at, and left as it is (27 December).** Coming up the gangway one has the whole first run and the stop at +14.8 in view, from below the landing until one is past the mast; the boards hide nothing there, neither north-east nor north-west. In the middle of the landing they do hide the stop, but behind them the run's own flank hides most of it too, so a notch would show copper and sky. A lamp on the stop was tried and is too small to help.
+
 **3 · Follow the reel string under the rain. Small, Field to Roost.** When I leave the last sleeper I want to know which edge of the roof is safe without seeing into the nest. Open the low wall into a 6 m fan and carry the cord into the flashing along one cheek.
 
 Keep the Field at 0 and the Roost entry at +2. Flue bases step back outside the new cheeks. See one strip of dry straw beyond the water first. The lip of the nest screens its middle. Going back, the same pale string bends behind the reel towards the high launch on the eastern sleeper. Keep the ring, both 2.6 m backs and the full 8.2 m gap. Remain outside the 15 m waking distance at the threshold. No work inside the fighting circle.
+
+**Not to be built (27 December).** From the last sleeper the pale cord and the two chimneys with their lamp already say which edge is safe, and from the sill the nest stands framed in its rim. An opening of 6 m would give the nest away sooner and gain little. Field and Roost stay.
 
 ## Where the shapes already belong
 

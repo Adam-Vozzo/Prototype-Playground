@@ -11,11 +11,11 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
-const parts = { grow: [], opening: ['--spawn', 'opening'] };
+const parts = { grow: ['--area', 'sampler'], opening: ['--area', 'dream'] };
 const named = process.argv.slice(2).filter((a) => parts[a]);
 const rows = [];
 for (const part of named.length ? named : Object.keys(parts)) {
-  const text = execFileSync(process.execPath, [root + 'tools/underloom/shot.mjs', '--area', 'sampler', '--size', '320x180', ...parts[part], '--script', root + `tools/underloom/checks/${part}.js`], {
+  const text = execFileSync(process.execPath, [root + 'tools/underloom/shot.mjs', '--size', '320x180', ...parts[part], '--script', root + `tools/underloom/checks/${part}.js`], {
     encoding: 'utf8',
     maxBuffer: 1 << 26,
     stdio: ['ignore', 'pipe', 'inherit'],

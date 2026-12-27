@@ -100,7 +100,7 @@ const plan: BossPlan = {
   wakes: 1.5,
   turns: 1.2,
   ends: 2,
-  palette: 'sampler',
+  palette: 'bare',
   phases: [
     {
       says: 'It copies what was done to it.',

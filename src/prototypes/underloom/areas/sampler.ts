@@ -15,8 +15,7 @@ import { stations } from './sampler/stations';
 import { terrarium } from './sampler/terrarium';
 
 /** The Sampler: a testing yard laid out as the cloth on which stitches are practised. See areas/sampler/plan.ts for the map. */
-export const build: AreaBuilder = async (game, m, _breath, spawn?: string) => {
-  if (spawn === 'opening') return (await import('./sampler/opening')).opening(game, m);
+export const build: AreaBuilder = async (game, m) => {
   const y: Yard = { game, m, spawns: {}, every: [], off: [], small: [] };
   wall(y);
   needle(y);
@@ -38,14 +37,14 @@ export const build: AreaBuilder = async (game, m, _breath, spawn?: string) => {
     id: 'sampler',
     title: 'The Sampler',
     subtitle: 'Where every stitch is tried first',
-    palette: palettes.sampler,
+    palette: palettes.bare,
     spawns: y.spawns,
     stations: stations.map((s) => ({ id: s.id, label: s.name, detail: s.blurb })),
     vista: { pos: new T.Vector3(9, 7, 62), look: new T.Vector3(-6, 9, 0) },
     floor: -26,
     // Animals keep to the pit and the Terrarium.
     bounds: new T.Box3(new T.Vector3(-17, -19, -23), new T.Vector3(59, 5, 25)),
-    ambience: 'sampler',
+    ambience: 'bare',
     update(dt, g) {
       for (const f of y.every) f(dt, g);
       // Small things a long way off are a few grey pixels in the haze: don't draw them.

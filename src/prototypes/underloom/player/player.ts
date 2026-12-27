@@ -250,9 +250,9 @@ export async function makePlayer(game: Game): Promise<Player> {
     hands: () => hands,
   });
 
-  // Everything is lent in the Sampler, and handed back at the gate.
+  // Everything is lent on the testing floor and in the dream, and handed back.
   g.bus.on('area', ({ id }) => {
-    p.lent = id === 'sampler';
+    p.lent = id === 'sampler' || id === 'dream';
     fitNotions(g);
     p.pins = p.pinsMax;
   });

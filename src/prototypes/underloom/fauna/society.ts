@@ -164,7 +164,9 @@ export class Society {
     const { game } = this;
     if (game.time === this.last) return;
     this.last = game.time;
-    for (const n of this.navs.values()) if (!this.grounds.size || game.solids.chunks.includes(n.chunk!)) n.tick();
+    // All of them together: exploring ahead may wait, the next picture may not.
+    const until = performance.now() + 3;
+    for (const n of this.navs.values()) if (!this.grounds.size || game.solids.chunks.includes(n.chunk!)) n.tick(until);
     if ((this.soon -= dt) <= 0) {
       this.soon = 0.35;
       this.bodies = game.things.all.filter((e) => !e.gone && (e.tags.has('creature') || e.tags.has('player') || e.tags.has('npc')));
