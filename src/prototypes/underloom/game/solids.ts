@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { MeshBVH, type ExtendedTriangle, SAH } from 'three-mesh-bvh';
 import type { Entity, SurfaceName, V3 } from './types';
-import { surfaceNames } from './surfaces';
+import { SURFACES, surfaceNames } from './surfaces';
 import { feeler } from './feeler';
 
 export const GROUND_Y = 0.64; // steepest walkable normal, about 50 degrees
@@ -168,6 +168,8 @@ export interface Chunk {
   bvh: MeshBVH;
   surf: Uint8Array;
   bounds: T.Box3;
+  /** Is there anything in it that hurts to touch? Worked out when somebody first asks. */
+  sharp?: boolean;
 }
 /** `ready`: the tree, when a worker has already built it. */
 export function makeChunk(geometry: T.BufferGeometry, ready?: MeshBVH): Chunk | null {
@@ -551,6 +553,22 @@ export class Solids {
     p.y -= r;
     this.resolve(p, r, 2 * r, null);
     p.y += r;
+  }
+  /** Is there anything fixed within `r` of a point that hurts to touch or to be in? */
+  harm(p: V3, r: number): boolean {
+    for (const z of this.zones) if (z.kind === 'hurt' && z.on !== false && z.box.distanceToPoint(p) < r) return true;
+    for (const c of this.chunks) {
+      if (!(c.sharp ??= c.surf.some((s) => SURFACES[surfaceNames[s]]?.hurt)) || c.bounds.distanceToPoint(p) > r) continue;
+      const index = c.geometry.index!;
+      if (
+        c.bvh.shapecast({
+          intersectsBounds: (cell) => cell.distanceToPoint(p) < r,
+          intersectsTriangle: (tri: ExtendedTriangle, i: number) => !!SURFACES[surfaceNames[c.surf[index.getX(i * 3)]]]?.hurt && tri.closestPointToPoint(p, onTri).distanceTo(p) < r,
+        })
+      )
+        return true;
+    }
+    return false;
   }
   /** Zones of a kind containing a point. */
   zone(kind: Zone['kind'], p: V3): Zone | null {

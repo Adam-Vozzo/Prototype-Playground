@@ -97,8 +97,8 @@ const fold: Shape = (m, r) => {
   bench(m, [0.1, 0, -7.2], [1.9, 0, -9]);
   boots(m, [8.4, 0, -10.6], [9.6, 0, -10.6], 1);
   k.hooks(m, [11.3, 2.9, -10.6], [11.3, 2.9, -6.6], { each: 1.1, coats: 0.6 });
-  // Where she combs them: in the light from the door.
-  k.hackle(m, -1.6, 0, 2.6, 2, 1.5, { yaw: 2.6, rows: 1, fluff: 4 });
+  // Where she combs them: by the wall between the two, and off the way from the loft to her door, which one runs with one's eyes on the light.
+  k.hackle(m, -10.6, 0, -1.3, 2, 1.5, { yaw: Math.PI / 2, rows: 1, fluff: 4 });
   mitts(m, [0.2, 3.7, -8.2], [6.9, 3.6, -7.4], 7);
   skep(m, 6.7, 0, -4.4, 0.4);
   skep(m, -10, 0, -4.6, 0.1);
@@ -114,7 +114,7 @@ const fold: Shape = (m, r) => {
   r.mark('bed', -8.6, 0, -8.8, 0.9);
   r.mark('page', -9.6, 6.82, 10.9);
   m.box(-9.6, 6, 10.9, 1.6, 0.8, 0.7, { ...old, tint: 0x8d7c70 }, 'b');
-  for (const [x, z] of [[-4, 2], [3.4, 2.6], [-8, -3]] as const) r.mark('haunt', x, 0, z);
+  for (const [x, z] of [[-4, 2], [3.4, 2.6], [-7, -2.8]] as const) r.mark('haunt', x, 0, z);
 };
 
 export default { fold };
