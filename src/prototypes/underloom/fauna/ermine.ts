@@ -12,6 +12,7 @@ import { drawn, dread, foremost, investigate, panic, sleep, wander, type Behavio
 import type { Creature, Nature } from './creature';
 import { opine, regard } from './relations';
 import type { ErmineRig } from './rigs/ermine';
+import { Ruck } from './ruck';
 import { clamp, flat, forward, yawTo } from './society';
 
 const WARN = 0.62;
@@ -391,6 +392,7 @@ const ermine: Nature = {
       m: Mood = { rig, home: true, out: false, left: null },
       { height } = rig.size;
     let wake = 0;
+    rig.plough(new Ruck(c.game.scene, rig.skin));
     c.focus = (v) => v.copy(c.pos).setY(c.pos.y + (rig.sunk > 0.5 && c.act !== 'peep' ? 0.12 : 0.45));
     c.keeps = (at) => !m.home || loose(c, at);
     c.each = (dt) => {

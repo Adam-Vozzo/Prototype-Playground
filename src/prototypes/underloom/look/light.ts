@@ -86,12 +86,12 @@ export class Light {
   }
   /**
    * Feelers: short ones find corners, eaves and the feet of walls; those that point up also look for the sky.
-   * Shared by everything that faces the same way within a hand's breadth, or small props would cost as much as a street.
+   * Shared by everything that faces the same way within a hand's breadth, or small props would cost as much as a street. Not by what is `own`: that neither borrows nor lends.
    */
-  private feel(o: V3, n: V3, rays: V3[]): Feel {
+  private feel(o: V3, n: V3, rays: V3[], own: boolean): Feel {
     const at = (v: number) => (Math.round(v * 2.4) & 2047) >>> 0,
       key = (at(o.x) + at(o.y) * 2048) * 2048 + at(o.z) + (Math.round(n.x * 1.6 + 2) * 25 + Math.round(n.y * 1.6 + 2) * 5 + Math.round(n.z * 1.6 + 2)) * 2 ** 33;
-    let f = this.felt.get(key);
+    let f = own ? undefined : this.felt.get(key);
     if (f) return f;
     let near = 0,
       total = 0,
@@ -118,7 +118,7 @@ export class Light {
     }
     const k = total ? 1.5 / total : 0;
     f = { ao: total ? near / total : 1, open: skies ? sky / skies : 0.45, r: bounce.r * k, g: bounce.g * k, b: bounce.b * k };
-    this.felt.set(key, f);
+    if (!own) this.felt.set(key, f);
     return f;
   }
   /** Does a ray that found nothing here still not reach the sky? */
@@ -130,10 +130,10 @@ export class Light {
     return false;
   }
   /** Colour arriving at a wall vertex. `rays` are the feelers, evenly spread over the whole sphere. */
-  bake(p: V3, n: V3, out: T.Color, rays: V3[]): T.Color {
+  bake(p: V3, n: V3, out: T.Color, rays: V3[], own = false): T.Color {
     const o = probe.copy(p).addScaledVector(n, 0.05),
       solids = this.solids,
-      { ao, open, r, g, b } = this.feel(o, n, rays),
+      { ao, open, r, g, b } = this.feel(o, n, rays, own),
       deep = ao * ao * (1.45 - 0.45 * ao);
     // Shade is the zone's own dark, never grey.
     tone.copy(this.ground).lerp(this.ambient, (0.5 + 0.5 * n.y) * (0.35 + 0.65 * open));
