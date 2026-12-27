@@ -148,19 +148,52 @@ const shapes: Shapes = {
     piers(m, r, 'nsew', { to: 40, thick: 2.2, out: 0.9 });
     barrel(m, r, 'x', 36, 43.3, { coat: { ...tile, foot: 0, cell: 5 } });
     // From one door to the other, for later, when nobody floats: a ledge round the corner, and from there steps to the floor along the north-east.
-    deck(m, inn[0] - 4, 20.2, inn[0] + 4, 23.4, inn[1], 1.2, stone, 's');
+    // A short water lock on the landing. Through both gates the wool stays on the centre stone.
+    const bronze = deco({ ...iron, solid: false, tint: 0xe1b478, glow: 0.26 }),
+      casing = deco({ ...iron, solid: false, tint: 0x679490, glow: 0.12 });
+    m.at(inn[0], inn[1], 0, 0, () => {
+      deck(m, -4, 20.2, 4, 23.4, -0.15, 1.05, stone, 's');
+      m.clip(0, -0.16, 21.8, 8, 0.16, 3.2, 'stone');
+      // The two channels are open between the grate bars.
+      for (const [x, w] of [[-2.73, 2.54], [0, 1.8], [2.73, 2.54]])
+        m.box(x, -0.15, 21.8, w, 0.15, 3.2, deco({ ...slabs, solid: false }), 'bs');
+      for (const s of [-1, 1]) {
+        const x = s * 1.79;
+        for (let i = 0; i < 18; i++) m.box(s * 1.18, -0.14, 20.3 + i * 0.176, 0.58, 0.13, 0.078, casing, 'b');
+        m.box(x, 0, 22.26, 0.54, 3.32, 2.36, stone, 'bs');
+        m.box(x, 0.01, 21.15, 0.73, 3.48, 0.66, casing, 'b');
+        for (const y of [0.21, 2.83]) m.box(x, y, 21.14, 0.87, 0.28, 0.78, bronze);
+        m.box(x, 0.45, 20.8, 0.13, 2.42, 0.16, bronze);
+      }
+      m.box(0, 3.29, 22.23, 4.14, 0.52, 2.49, stone, 's');
+      m.bar([-2.26, 3.48, 21.09], [2.26, 3.48, 21.09], 0.45, casing, 10);
+      for (const x of [-1.79, 1.79]) m.bar([x - 0.15, 3.48, 21.09], [x + 0.15, 3.48, 21.09], 0.51, bronze, 10);
+    });
     b.corbel(m, inn[0], inn[1] - 1.2, 23.38, 3, 4, stone, { yaw: Math.PI });
     // A board out over the middle of it, as at a swimming bath. One stands at the end of it, and she is underneath.
     deck(m, inn[0] - 1.3, 14.4, inn[0] + 1.3, 20.2, inn[1], 0.35, oak, 's', { ...oak, tint: 0xe4e8d4 });
     for (const e of [-0.9, 0.9]) beam(m, [inn[0] + e, inn[1] - 6, 23.2], [inn[0] + e, inn[1] - 0.45, 15.4], 0.4, 0.5, { ...oak, solid: 'wood' });
     c.lamp(m, r, inn[0], inn[1] - 0.35, 14.8, { kind: 'hang', drop: 1.2, size: 1.6, color: k.hue.lamp, reach: 12 });
-    steps(m, 21.4, 24, 21.8, 3.2, inn[1], -W, { run: 0.68, coat: stone });
+    steps(m, 21.4, 24, 21.8, 3.2, inn[1], -W, { run: (21.4 - inn[0] - 4) / 22, coat: stone });
     deck(m, 21, 9, 25.4, 23.4, out[1], 1.2, stone, 'es');
     for (const z of [11, 20]) b.corbel(m, 25.38, out[1] - 1.2, z, 3.4, 1.6, stone, { yaw: -W });
-    steps(m, 23.6, 12, -9.6, 3.2, out[1], 0, { run: 0.56, coat: stone });
+    steps(m, 23.6, 12, -9.6, 3.2, out[1], 0, { run: 18.6 / 33, coat: stone });
     deck(m, 21.6, -23.4, 25.4, -9.6, 12, 1.2, stone, 'en');
     b.corbel(m, 25.38, 10.8, -16, 3.4, 2, stone, { yaw: -W });
-    steps(m, 1.6, 0, -21.8, 3.2, 12, W, { run: 0.6, base: 0 });
+    steps(m, 1.6, 0, -21.8, 3.2, 12, W, { run: 20 / 33, base: 0 });
+    // A brass ball runs on the inboard rod beside the exit. Its latch comes down with it.
+    m.at(25.36, out[1], out[2], -W, () => {
+      for (const side of [-1, 1]) {
+        m.box(side * 1.73, 0, 0.19, 0.78, 3.56, 0.57, deco({ ...stone, solid: false }), 'bn');
+        m.box(side * 1.73, 2.97, 0.24, 0.9, 0.24, 0.67, bronze);
+      }
+      m.box(0, 3.23, 0.26, 4.74, 0.64, 0.68, casing, 'n');
+      m.box(0, 3.75, 0.21, 4.96, 0.18, 0.84, bronze);
+      m.box(-1.77, 0.04, 0.51, 0.61, 4.83, 0.37, casing, 'n');
+      m.bar([-1.77, 0.04, 0.95], [-1.77, 4.97, 0.95], 0.074, bronze, 7);
+      for (const y of [0.02, 4.83]) m.box(-1.77, y, 0.59, 0.74, 0.19, 1.1, bronze, 'n');
+      for (let i = 1; i < 10; i++) m.box(-1.61, 0.48 * i, 0.71, i % 2 ? 0.26 : 0.49, 0.07, 0.065, bronze);
+    });
     for (const [x, h, z] of [[inn[0] - 3.4, inn[1], 21], [24.6, out[1], 15.6], [24.8, 12, -22.6]]) light(m, r, x, h, z, 3.2, { reach: 18, power: 2.2 });
     for (const [x, z] of [[-23, -20], [-23, 20], [23, 20]]) light(m, r, x, 0, z, 7, { reach: 24, power: 2.6 });
     r.mark('treadler', -2, 0, -8, 0);

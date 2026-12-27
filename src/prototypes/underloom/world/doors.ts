@@ -252,6 +252,8 @@ export class Door {
   readonly ends: { room: string; frame: T.Matrix4; face: Face }[];
   /** A moving threshold can be absent even while its room is awake. */
   hidden = false;
+  /** Local machinery can hold a released shutter down without changing its key or the save. */
+  interlock?: () => boolean;
   shutters: Shutter[] = [];
   car: Car | null = null;
   /** The way down, when the other end is far away. */
@@ -471,7 +473,7 @@ export class Door {
         game.sound.play('door.latch', s.mid);
         game.shake(0.08);
       }
-      s.want = near && both && !this.barred(here) && !this.seal ? 1 : 0;
+      s.want = near && both && !this.barred(here) && !this.seal && !this.interlock?.() ? 1 : 0;
       s.stuck = near && !both && !bar && !this.dead;
     }
     if (s.stuck && (this.told -= dt) < 0) {

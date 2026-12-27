@@ -225,6 +225,77 @@ export function ebb(r: Room, secs = 26) {
   });
 }
 
+/** The Foot drains, the Chapel does not. Both shutters follow the water, including an already dry load. */
+export function sluices(r: Room) {
+  const { game: g, m } = r,
+    [x, landing] = r.doors['tr-13'].at,
+    [, sill, z] = r.doors['tr-14'].at,
+    origin = r.p(0, 0, 0),
+    lake = g.solids.zones.find((q) => q.kind === 'water'),
+    level = () => lake?.on ? lake.box.max.y - origin.y : 0,
+    brass = deco({ tex: 'plateiron', tint: 0xffb235, glow: 0.69 }),
+    band = deco({ tex: 'plateiron', tint: 0x604037, glow: 0.22 }),
+    float = m.part(() => {
+      turned(m, 0, -0.47, 0, [[0, 0.13], [0.14, 0.34], [0.34, 0.45], [0.62, 0.45], [0.8, 0.34], [0.94, 0.13]], 12, brass);
+      turned(m, 0, -0.06, 0, [[0, 0.47], [0.12, 0.47]], 12, band);
+    }),
+    lock = pool(r, landing, [[x - 1.54, landing, 21.15, x + 1.54, landing + 3.31, 24]], [[x - 1.54, 21.15, x + 1.54, 23.96]], { color: HUE.chapel, murk: 0.16 }),
+    leaf = m.part(() => {
+      m.box(0, -3.32, 0, 3.05, 3.32, 0.21, { ...oak, solid: 'wood', cell: 4 });
+      for (const h of [-3.23, -2.49, -1.73, -0.97, -0.22]) m.box(0, h, 0, 3.11, 0.12, 0.29, band);
+      for (const s of [-1, 1]) m.box(s * 1.19, -3.27, 0, 0.16, 3.24, 0.31, brass);
+    }, true);
+  m.place(float, 24.41, sill, z - 1.77);
+  m.place(leaf, x, landing + 3.32, 21.15);
+  let open = 1, wet = false, depth = 0;
+  const high = () => level() > sill && g.world?.here?.id === r.id,
+    pumping = () => g.world?.here?.id === r.id && level() < landing + 3.3 && (!wet || depth < 3.3);
+  // Binding lasts only as long as this particular live room. The old room can go after its replacement is ready.
+  const bind = (id: string, test: () => boolean) => {
+    const door = g.world?.doors.get(id);
+    if (door) {
+      door.interlock = test;
+      r.off(() => {
+        if (door.interlock === test) door.interlock = undefined;
+      });
+    }
+    return door;
+  };
+  // The world hangs the doors after the room is furnished.
+  let chapel: ReturnType<typeof bind>, climb: ReturnType<typeof bind>;
+  r.every((dt) => {
+    chapel ??= bind('tr-13', pumping);
+    climb ??= bind('tr-14', high);
+    const y = level();
+    float.node.position.y = origin.y + sill + clamp(y - sill + 0.68, 0.68, 4.33);
+    // At high water both sides are flooded. As the lake drops the lip closes before the Chapel can open.
+    if (y >= landing + 3.3) wet = false;
+    else if (g.world?.here?.id === r.doors['tr-13'].to) {
+      // A closed door puts the room behind it to sleep. On first sight from the Chapel the lock is already full.
+      wet = true;
+      depth = 3.3;
+      open = 0;
+    } else {
+      const p = v.copy(g.player.pos).sub(origin),
+        aligned = Math.abs(p.x - x) < 1.53 && p.y > landing - 0.6 && p.y < landing + 3.32;
+      if (!aligned || p.z < 21.92) wet = false;
+      else if (p.z >= 24) wet = true;
+      else if (p.z > 22.02 && g.player.vel.z > 0.1) wet = true;
+      else if (p.z < 23.06 && g.player.vel.z < -0.1) wet = false;
+    }
+    // Never drain into an open outer door or fill against an open inner one.
+    const want = wet ? 3.3 : 0;
+    if (wet ? open === 0 : !chapel?.ajar) depth += clamp(want - depth, -dt * 6, dt * 6);
+    const lift = wet || depth > 0 ? 0 : 1;
+    open += clamp(lift - open, -dt * 2.8, dt * 2.8);
+    leaf.node.scale.y = Math.max(0.01, 1 - open);
+    leaf.node.visible = open < 1;
+    leaf.mover!.solid = open < 0.97;
+    lock.set(landing + depth);
+    lock.sheets[0].visible = depth > 0.04 && depth < 3.29 && y < landing + depth;
+  });
+}
+
 /* ---------- pumps ---------- */
 
 /** A hand wheel on a post. It turns when it is turned. */
