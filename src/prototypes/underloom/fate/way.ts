@@ -82,18 +82,22 @@ function* plain(g: Loom, a: V3, b: V3): Work<V3[] | null> {
       floor = hit.point.y;
       for (const h of [0.5, 0.95]) if (g.solids.ray(at.setY(floor + h).addScaledVector(dir, -0.3), dir, 0.35)) return null;
     }
+    // A post that goes between the shoulders.
+    if (g.solids.ray(at.lerpVectors(a, b, k / n).setY(floor + 0.95).addScaledVector(dir, -0.3), dir, 0.35)) return null;
     y = floor;
     if (k < n) out.push(a.clone().lerp(b, k / n).setY(y));
   }
   return Math.abs(y - b.y) < 0.6 ? out : null;
 }
+/** Under the middle of the foot, and round it: one can stand on an edge. */
+const ROUND = [[0, 0], [0.26, 0], [-0.26, 0], [0, 0.26], [0, -0.26]];
 /** The first point where there is no ground any more though the hero had some, or something across the way after it; -1 if it all fits still. */
 export function* misfit(g: Loom, pts: V3[], foot: string, from = 0): Work<number> {
   let gone = 0;
   for (let k = from; k < pts.length; k++) {
     if (k % 6 === 0) yield;
     if (foot[k] !== 'g') continue;
-    gone = g.solids.ray(at.copy(pts[k]).setY(pts[k].y + 0.6), DOWN, 1.3) ? 0 : gone + 1;
+    gone = ROUND.some(([x, z]) => g.solids.ray(at.set(pts[k].x + x, pts[k].y + 0.6, pts[k].z + z), DOWN, 1.3)) ? 0 : gone + 1;
     if (gone > 1) return k;
     if (foot[k + 1] !== 'g') continue;
     dir.subVectors(pts[k + 1], pts[k]);

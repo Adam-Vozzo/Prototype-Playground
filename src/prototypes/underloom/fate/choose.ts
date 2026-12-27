@@ -31,6 +31,15 @@ const CROSS = 20,
   /** And so much nearer before a goal that has been set is dropped for it. */
   LOYAL = 180;
 
+/**
+ * Seconds more for a door that is a hard way to go for somebody new, though a short one: the thread shows the road one enjoys. By the door, and
+ * the room it is gone through from.
+ */
+const STEEP: Record<string, Record<string, number>> = {
+  // Up a seam of the Gallery hold by hold, out over the lip of the goods chute, and seventeen metres down. The bobbin hoist goes there from under the town.
+  'cr-thrums': { 'thrums.gallery': 240 },
+};
+
 export function passable(atlas: Atlas, s: Pick<Standing, 'has' | 'open'>, door: DoorPlan, from: string) {
   const need = atlas.need(door, from);
   if (!need?.some((all) => all.every(s.has))) return false;
@@ -54,7 +63,7 @@ function roads(atlas: Atlas, s: Standing) {
       if (!atlas.rooms.has(to)) continue;
       // Its own latch is open behind whoever comes through it.
       const back = passable(atlas, { has: s.has, open: (d) => d === door.id || s.open(d) }, door, to),
-        t = secs.get(room)! + cross + (door.kind === 'lift' ? RIDE : 0) + (back ? 0 : ONEWAY);
+        t = secs.get(room)! + cross + (door.kind === 'lift' ? RIDE : 0) + (back ? 0 : ONEWAY) + (STEEP[door.id]?.[room] ?? 0);
       if (t >= (secs.get(to) ?? Infinity)) continue;
       secs.set(to, t);
       by.set(to, { from: room, door: door.id });
