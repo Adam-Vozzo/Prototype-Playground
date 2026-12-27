@@ -87,9 +87,9 @@ const crown: RegionPlan = {
   doors: [
     { id: 'kr-stair', a: 'harness.crownstair', b: 'eaves', kind: 'arch', needs: 'ladder+bell|catch+bell|catch+ladder', back: '' },
     { id: 'kr-1', a: 'eaves', b: 'loft', kind: 'shutter' },
-    { id: 'kr-2', a: 'eaves', b: 'gutters', kind: 'arch' },
+    { id: 'kr-2', a: 'eaves', b: 'gutters', kind: 'arch', wide: 4 },
     { id: 'kr-3', a: 'gutters', b: 'arch', kind: 'arch', needs: 'running' },
-    { id: 'kr-4', a: 'eaves', b: 'walk', kind: 'arch', needs: 'tacking|catch|bell' },
+    { id: 'kr-4', a: 'eaves', b: 'walk', kind: 'arch', wide: 4, needs: 'tacking|catch|bell' },
     { id: 'kr-5', a: 'walk', b: 'arch', kind: 'arch' },
     { id: 'kr-6', a: 'arch', b: 'weathercock', kind: 'arch', needs: 'catch+ladder+bias', back: '', looks: 'The mast goes on from a ring you cannot reach by climbing, over the longest drop on the roof.' },
     { id: 'kr-7', a: 'gutters', b: 'cellar', kind: 'shutter', needs: 'toll', looks: 'A glass hatch, humming.' },

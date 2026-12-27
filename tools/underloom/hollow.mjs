@@ -56,6 +56,8 @@ for (let n = from; n < to; n++) {
       e: { id: 'e', at: [20, 0, R(-12, 12)], face: 'e', wide: 4, high: 3.4 },
     };
   if (R() < 0.4) doors.d = { id: 'd', at: [R(-4, 4), 0, R(-4, 4)], face: 'down', wide: 3, high: 3 };
+  // One in three of the wide ones is a hole of a shape of its own.
+  for (const q of Object.values(doors)) q.plan = { a: `chance ${n}`, outline: q.id === 'e' && n % 3 === 0 ? [[-1, 0], [-1, 0.34], [-0.62, 0.6], [-0.2, 0.97], [0.42, 0.9], [0.72, 0.42], [0.86, 0.2], [0.8, 0]] : undefined };
   const h = new Hollow(mason, { id: `chance ${n}`, w: 40, h: 24, d: 40, doors, mark() {}, rand: R }, { wall: { tex: 'plaster' }, floor: { tex: 'slab' } }),
     ring = (x, z, r, k) =>
       Array.from({ length: k }, (_, i) => {

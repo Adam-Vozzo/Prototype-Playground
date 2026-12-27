@@ -51,12 +51,17 @@ One colour to a room, and it gives the light; steam, stone and timber are pewter
 - The Mixing Floor's stirrers stand on their blades once the vat is empty, on dry stones east of the puddles (a puddle hides the foot, and then it's a board in the air), and lean on the vat's wall.
 
 **The curtain at dy-12, and the lake.** Told: a red trickle runs from the old plug to the wax; chalked beside it, *no sparks*, and that they fall two paces up. Done: a jar of madder broken between the two makes them one, and one stands somewhere else; or, with a flame of one's own, one holds it to the curtain from the dry side of the doorway. That costs nothing, eight fresh pages out of eight, down after 9 s. Being red, or alight, and staying in it costs two hearts in four seconds. A burnt trickle comes up again after 11 s. A curtain comes down once to a page, so `part=wax` and `part=flame` are a run each and not in `part=all`. Of the lake, the check was right and the lake wasn't: its pieces lay in squares and the stumps cut them into ponds. They lie like bricks now, and a fire goes across (7 alight at most).
+- The gallery of the Mixing Floor (27 December) ends in a nose at (6.4, 21, -3.2). It is there, and not nearer the shutter or higher, for one picture: looking west, the piers of the works make three arches with one colour in each. Two metres to either side a pier stands on a colour; three metres higher the gallery's own stones hide the vat from the resting camera.
+- What bears that gallery: one long arch from the wall of the snow to one leg by the drain (11.2, -2.2), and where it is highest a second arch across, from the works' own pier (14, -10) to the wall of the weld. There were two legs; the second stood in the way of the blue door.
+- The way back up from the blue door is told by woad: a trodden blue line on the floor (`CARRIED` in `mixing.ts`), a line of cloths beside it, green to blue as woad does in the air (`mixingDress`), and blue on the first eight steps. The stair itself is behind a pier from the door, so all three have to stay together. The floor's line is laid in `stained`, with the three stains of the drained room, or they would lie in one plane and flicker.
+- `soaked`, `runs` and `tide` in `mixing.ts` put dye on a wall that stands: the wall's own stones go on through it, as long as it is laid in the wall's own frame and with the wall's coat.
+- `steam` and `shapes` take `smooth`: one patch runs into the next. Only the Mixing Floor uses it; the other rooms still have a colour a patch.
 - Murrey's danger marks are limewash on wet stone (`bosses/murrey.ts`), and the drained Mixing Floor is stained where each colour ran. His vat runs empty with the room (`drain` in the same file, 5.5 to 10.5 s).
 
 | | triangles before / after `#dyer` | draws |
 |---|---|---|
 | Vent Foot | 10,100 | 14 |
-| Mixing Floor | 28,700 | 16 |
+| Mixing Floor | 33,100 | 16 |
 | Red Room | 15,000 | 13 |
 | Sluice Head | 13,100 | 15 |
 | Tidemark Street | 19,800 | 15 |

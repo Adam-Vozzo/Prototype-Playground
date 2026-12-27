@@ -358,18 +358,8 @@ export function gallery(m: Mason, r: ShapeKit) {
   const runner: P[] = c.spline([[-23, 0, 0.3], [-19, 0, 0.6], [-14.5, 0, 3.4], [-8, 0, 3.4], [-1, 0, 1.4], [1.5, 0, 1]], 64);
   const boards = stalls(m, runner, E, S);
   audience(m, runner, boards);
-  let along = 0;
-  for (let i = 1; i < runner.length; i++) {
-    const [p, q] = [runner[i - 1], runner[i]],
-      l = Math.hypot(q[0] - p[0], q[2] - p[2]),
-      side = (o: P, prev: P, next: P, s: number): P => {
-        const d = Math.hypot(next[0] - prev[0], next[2] - prev[2]);
-        return [o[0] - ((next[2] - prev[2]) / d) * s, 0.03, o[2] + ((next[0] - prev[0]) / d) * s];
-      },
-      [p0, p1] = [runner[Math.max(0, i - 2)], runner[Math.min(runner.length - 1, i + 1)]];
-    for (const [s0, s1, t] of [[-1.9, -1.4, GOLD], [-1.4, 1.4, 0xf8d8c0], [1.4, 1.9, GOLD]] as const) m.quad(side(p, p0, q, s1), side(q, p, p1, s1), side(q, p, p1, s0), side(p, p0, q, s0), { ...cloth, tint: t, glow: 0.22 }, [[along / 4, 0], [(along + l) / 4, 0], [(along + l) / 4, 1], [along / 4, 1]]);
-    along += l;
-  }
+  const band = (tint: number): Coat => ({ ...cloth, tint, glow: 0.22 });
+  c.strip(m, c.beside(runner.map(([x, , z]): P => [x, 0.03, z]), 3.8, 0), [[0, 0.13, band(GOLD)], [0.13, 0.87, band(0xf8d8c0)], [0.87, 1, band(GOLD)]], { size: 4 });
   // What was thrown when the curtain came down: petals, no bigger than a hand, where nobody walks.
   const petals = c.chance(m, 6, 1, 6);
   for (let i = 0; i < 90; i++) {
