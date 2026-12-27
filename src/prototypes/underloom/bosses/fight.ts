@@ -801,6 +801,7 @@ export class Fight {
   private next() {
     if (this.hero.seizedBy === this.body.core) this.hero.letGo();
     this.phase++;
+    this.strain = 0;
     this.hp = this.now.hp;
     this.last = ['', ''];
     this.game.hitstop(0.16);
