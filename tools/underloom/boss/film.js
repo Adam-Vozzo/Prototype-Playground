@@ -4,7 +4,7 @@
  *   node tools/underloom/shot.mjs --room thrums.knot --script tools/underloom/boss/film.js --hud --size 1920x1620 --lines 405 --out snarl.png \
  *     --query "who=snarl&real=thrums.knot&at=th-3&knows=-&every=4"
  *
- * at: the door they come in by   knows: stitches, with + between, - for none   every, from: seconds   n, cols: how many stills, how many a row
+ * at: the door they come in by, else the first   knows: stitches, with + between, - for none   every, from: seconds   n, cols: how many stills, how many a row
  * after: stills once it is over (2.5 s apart)   style=careful|masher|idler   fight=0: only what is seen from the door   seed, hp
  */
 const q = new URLSearchParams(location.hash.split('?')[1]), who = q.get('who'), room = q.get('real'), door = q.get('at'), kit = (q.get('knows') ?? 'running').split(/[+ ]/);
@@ -23,13 +23,15 @@ const snap = (label) => {
 };
 const out = [];
 g.drawing = false;
-await d.start(room, door);
+await d.start(room, door ?? d.w.atlas.rooms.get(room).doors[0].id);
 if (q.get('look') !== '0') { snap('in the door'); }
 if (q.get('fight') !== '0') {
   await d.until(() => fightOf(g)?.ring.id === room && !fightOf(g).shutDown, 8);
   const f = fightOf(g); f.rand = random(+(q.get('seed') ?? 9));
   // Some of them are fought up on something: up to it first.
   if (f.above) { await d.wait(1); const at = f.ring.mark([who, who + '.floor'].find((m) => f.ring.has(m))).at; await d.find([[7, 0], [-7, 0], [0, 7]].map(([a, b]) => at.clone().add(new T.Vector3(a, 0, b))), 'floor'); }
+  // This one turns over in its sleep until somebody has come round the rolls.
+  if (who === 'carder') { await d.wait(6); await d.find([f.ring.mark(who).at.clone().add(new T.Vector3(0, 0, 12.5))], 'edge'); }
   const r = await play(g, f, q.get('style') ?? 'careful', 240, () => { t += 1 / 60; if (t >= next) { next += every; snap(`${t.toFixed(0)} s  ${f.phase + 1} ${f.stage} ${f.id ?? ''} ${f.k.toFixed(1)}`); } });
   out.push(`${r.how} ${r.seconds} s, lost ${r.lost}`);
   for (let i = 0; i < +(q.get('after') ?? 3); i++) { g.run(2.5); await new Promise((o) => setTimeout(o, 60)); snap(`after ${(i + 1) * 2.5} s`); }
