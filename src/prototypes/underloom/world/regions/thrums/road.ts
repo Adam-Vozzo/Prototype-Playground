@@ -164,7 +164,7 @@ const shapes: Shapes = {
       [-5.6, 0.4, 6.1, 4.3, 4.3, 0x9c997a], [0.2, 4.5, 5.4, 3.8, 4.3, 0xb7b191],
       [4.4, 9.7, 5.5, 4, 3.2, 0xcac4a3], [21.1, 27, 5.3, 3.6, 5, 0xc9c6a1],
       [26.8, 33.8, 5.5, 4.4, 4.5, 0xa79579],
-    ]) awning(m, x, end, y, h, d, tint, x < 10);
+    ]) awning(m, x, end, y, h, d, tint, true);
     // Nobody gets down between the yard's wall and the net under the road.
     m.clip(-1.9, 0.6, -17.4, 24.4, 24, 0.3, 'wood');
     // An upper valance, gathered where the windows need light.

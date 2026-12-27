@@ -97,9 +97,10 @@ function box(m: Mason, r: ShapeKit, side: 'n' | 's' | 'e' | 'w', x: number, y: n
     c.tube(m, [[L, y - 0.22, 0], [L, y - 0.22, d - 0.2], [L + 0.2, y - 0.22, d], [R - 0.2, y - 0.22, d], [R, y - 0.22, d - 0.2], [R, y - 0.22, 0]], 0.26, { ...gilt, solid: 'wood' }, { n: 6, caps: false });
     // Its belly: a shell of old plaster, back to the wall, in gores, with a gilt rib up every seam.
     const n = Math.max(4, Math.round(w / 1.3)),
+      low = y < 4, // the lowest one comes down to the boards: nobody walks into it
       rows = 4,
       p = (i: number, t: number): P => [x + (i / n - 0.5) * w * (1 - 0.5 * t), y - 0.42 - Math.sin((t * Math.PI) / 2) * 2.3, d * 0.96 * Math.cos((t * Math.PI) / 2)],
-      gore = (j: number, k0: number) => ({ ...flat(c.shade(blend(0xe08c68, 0x843850, (j + 0.5) / rows), k0), 0.3), tex: 'plain' as const }),
+      gore = (j: number, k0: number) => ({ ...flat(c.shade(blend(0xe08c68, 0x843850, (j + 0.5) / rows), k0), 0.3), tex: 'plain' as const, solid: low && ('wood' as const) }),
       rib: Coat = { ...gilt, tint: 0xe09430, glow: 0.45 };
     for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) m.quad(p(i, (j + 1) / rows), p(i + 1, (j + 1) / rows), p(i + 1, j / rows), p(i, j / rows), gore(j, i % 2 ? 1 : 0.86));
     for (let i = 0; i <= n; i++) c.tube(m, Array.from({ length: rows + 1 }, (_, j) => p(i, j / rows)), 0.07, rib, { n: 4, caps: false });
@@ -107,7 +108,7 @@ function box(m: Mason, r: ShapeKit, side: 'n' | 's' | 'e' | 'w', x: number, y: n
     for (const s of [0, n])
       for (let j = 0; j < rows; j++) {
         const [a, b, o] = [p(s, j / rows), p(s, (j + 1) / rows), [p(s, 0)[0] + (s ? -0.3 : 0.3), y - 0.45, 0] as P];
-        m.quad(...((s ? [b, a, o, o] : [a, b, o, o]) as [P, P, P, P]), { ...cloth, tex: 'corduroy', uv: 1.4, tint: c.shade(0xc05058, j % 2 ? 0.95 : 0.68), glow: 0.4, double: true });
+        m.quad(...((s ? [b, a, o, o] : [a, b, o, o]) as [P, P, P, P]), { ...cloth, tex: 'corduroy', uv: 1.4, tint: c.shade(0xc05058, j % 2 ? 0.95 : 0.68), glow: 0.4, double: true, solid: low && 'cloth' });
         if (j) c.tube(m, [a, o], 0.05, rib, { n: 4, caps: false });
       }
     // Swags along the front and round both ends, each with its tassel where it is caught up.

@@ -316,7 +316,7 @@ export const undercroft: Shape = (m, r) => {
   for (let i = 0; i < 6; i++) {
     const [z0, z1] = [-4.6 + i * 1.2, -3.4 + i * 1.2],
       dip = (z: number) => 3.3 - 0.16 * Math.sin(((z + 4.6) / 7.2) * Math.PI);
-    m.quad([-20.6, dip(z0), z0], [-20.6, dip(z1), z1], [-23.5, 4.3, z1], [-23.5, 4.3, z0], { ...cloth, tint: i % 2 ? 0xf6e8cc : 0xe8d0a4, glow: 0.4 });
+    m.quad([-20.6, dip(z0), z0], [-20.6, dip(z1), z1], [-23.5, 4.3, z1], [-23.5, 4.3, z0], { ...cloth, solid: 'cloth', tint: i % 2 ? 0xf6e8cc : 0xe8d0a4, glow: 0.4 });
     m.quad([-20.56, dip(z0) - 0.5, z0], [-20.56, dip(z1) - 0.5, z1], [-20.6, dip(z1), z1], [-20.6, dip(z0), z0], { ...cloth, tint: i % 2 ? 0xf6e8cc : 0xe8d0a4, glow: 0.4, sway: false });
   }
   for (const s of [-3.6, 3.6]) m.bar([-23.3, 2, -1 + s], [-20.6, 3.2, -1 + s], 0.07, { ...timber, solid: false }, 5);

@@ -10,7 +10,7 @@ import { hushing } from './hushing';
 import { breathing, furnish as lay, handle, harp, hungFloor, marks, once, own, plates, SCALE, slippered, slippers, spots, swing, tollGlass, trips, TUNE, type Lift, rule } from './moving';
 import { HARP } from './nave';
 import { NOTE, boards, k } from './office';
-import { sunlight } from './sunlight';
+import { skylight, sunlight } from './sunlight';
 import { TREADS } from './upper';
 import { shuttleStop } from '../selvage/stop';
 
@@ -27,6 +27,8 @@ const lives: Lives = {
   async moorhead(r) {
     shuttleStop(r, [-1.85, 1, -8.94], [-3.57, 1, -8.03], Math.PI / 2, [-3.7, 2.23, -11.54, Math.PI / 2]);
     furnish(r);
+    // Down the Crown's stair and in at the hatch.
+    skylight(r, r.mark('hatch').at, 2.7, 26, 0.42);
     await r.life({ perches: spots(r, 'perch') });
   },
 
