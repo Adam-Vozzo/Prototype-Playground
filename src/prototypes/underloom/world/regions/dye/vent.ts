@@ -35,7 +35,7 @@ export const ventfoot: Shape = (m, r) => {
   arches(m, r, 'w', 15.4, 16.6, 28, [{ at: -9, w: 6, h: 8 }, { at: 0, w: 6, h: 8 }, { at: 9, w: 6, h: 8 }], { ...wall, cell: 4 }, 7);
   // Brick as far as one can touch it, then what the breath has made of it.
   const near: Coat = { ...stone, solid: false, foot: 0, cell: 99 };
-  for (const [s, top] of [['n', 25.4], ['s', 25.4], ['e', 25.4], ['w', 15]] as const) {
+  for (const [s, top] of [['n', 25.4], ['s', 25.4], ['e', 25.4], ['w', 15.4]] as const) {
     // Along the stair the arches begin at the first tread, and there is nothing behind them to touch.
     const from = s === 'n' ? 6.2 : -15.4;
     steam(m, r, s, tone, { x0: from, y0: 0.02, y1: 4.2, w: 3.9, h: 2.1, on: near, glow: 0.42 });
@@ -58,7 +58,17 @@ export const ventfoot: Shape = (m, r) => {
   relief(m, r, 'e', arcade([-14.6, -5, 4.6, 14.2], 1.7, 4.24, 13.4, 21), 0.95, dim('e', 0.3));
   relief(m, r, 'n', arcade([-14.7, -5, 5, 14.7], 1.5, 11.2, 15.4, 22.4), 0.8, dim('n', 0.24));
   relief(m, r, 's', arcade([-14.7, -4.6, 4.8, 14.7], 1.4, 4.24, 9.4, 14), 0.95, dim('s', 0.28));
-  relief(m, r, 'w', arcade([-14.8, -8, -1.6], 1.1, 4.24, 8.1, 11.3), 0.9, dim('w', 0.24));
+  // The windows bear on the same arcade as the gallery. Two piers under
+  // the corbels, the rest behind the flight where the steam used to cut it off.
+  along(m, r, 'w', () => {
+    const at = [-14.6, -9.9, -5.3, -0.7, 4.5, 9.6, 14.6],
+      brick: Coat = { ...stone, solid: false, tint: 0x98a4a8, glow: 0.4, cell: 99 };
+    for (let i = 1; i < at.length; i++) {
+      const [a, e] = [at[i - 1], at[i]];
+      m.arch((a + e) / 2, 4.24, 0.16, e - a, 10.78, e - a - 1.34, 9.28, 0.44, brick);
+    }
+    m.box(0, 15.02, 0.2, 30.8, 0.38, 0.62, { ...pale, solid: false, cell: 4 }, 'nt');
+  });
   // Its ledge comes out of the wall in two courses, and is as much steam as what stands on it.
   relief(m, r, 'n', [[-15.4, 10.72, 11.2], [15.4, 10.72, 11.2]], 1, dim('n', 0.12));
   relief(m, r, 'n', [[-15.4, 10.2, 10.72], [15.4, 10.2, 10.72]], 0.5, dim('n', 0.3));
@@ -126,7 +136,6 @@ export const ventfoot: Shape = (m, r) => {
   rail(m, [-2.7, 7, -12.35], [-12.15, 7, -12.35]);
   rail(m, [-12.15, 15, 12.35], [-7.1, 15, 12.35]);
   colonnade(m, r, 'n', { at: [-15, -10.8, -6.6, -2.4, 1.8, 6], base: (x) => Math.min(7, Math.max(0, ((11 - x) / 13.6) * 7)), tone, far: far.n });
-  colonnade(m, r, 'w', { at: [2.5, 6.6, 10.8, 15], base: (u) => Math.min(15.01, Math.max(7.01, 7.01 + ((12.2 - u) / 15.2) * 8)), tone, far: far.w, high: 3 });
   colonnade(m, r, 's', { at: [-15, -10.7, -6.4, -2.1, 2.2, 6.5], base: (u) => Math.min(22, Math.max(15, 22 - ((u + 6.6) / 13.6) * 7)), tone, far: far.s, high: 2.75 });
   bay(m, r, 'dy-2', tone, { to: [6.6, 15.4], ends: 'l' });
   // Under the first flight they keep the rakes: three blind arches, the last one low.

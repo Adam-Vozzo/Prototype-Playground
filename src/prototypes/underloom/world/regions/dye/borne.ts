@@ -85,54 +85,27 @@ const hash = (n: number) => {
   const s = Math.sin(n * 127.1) * 43758.5453;
   return s - Math.floor(s);
 };
-/** The courses of 'slab', bottom to top of its four metres, and where in each of them one stone ends and the next begins. */
-const COURSES: readonly (readonly [lo: number, hi: number, joints: readonly number[]])[] = [[0, 0.25, [0.117, 0.46, 0.773]], [0.25, 0.5, [0.015, 0.352, 0.57, 0.773]], [0.5, 0.77, [0.14, 0.41, 0.766]], [0.77, 1, [0.04, 0.273, 0.488, 0.76]]];
-/** What one still sees of the stones round a door that is higher up than one sees stones: whole ones, course by course, fewer the further from it, and the last of them hardly there. */
-function shown(m: Mason, [u0, y0]: Q, [wide, high]: Q, tone: (y: number) => number, clear: (u0: number, u1: number, y0: number, y1: number) => boolean) {
-  for (let i = Math.floor((y0 - high) / 4) * 4; i < (y0 + high) / 4 + 4 * 8; i++) {
-    const tile = Math.floor(i / 4),
-      [lo, hi, joints] = COURSES[i - tile * 4],
-      [a, b] = [(tile + lo) * 4, (tile + hi) * 4],
-      v = Math.abs((a + b) / 2 - y0) / high;
-    if (v >= 1) continue;
-    const reach = wide * Math.sqrt(1 - v * v),
-      ends = Array.from({ length: 9 }, (_, t) => joints.map((j) => (t - 4 + j) * 4)).flat();
-    for (let e = 1; e < ends.length; e++) {
-      const [p, q] = [ends[e - 1], ends[e]],
-        far = Math.abs((p + q) / 2 - u0) / reach,
-        faint = Math.max(far, v);
-      // One is missing here and there, and one or two are still there where the others aren't.
-      if (far > 0.72 + 0.5 * hash(i * 13 + e * 7) || !clear(p, q, a, b)) continue;
-      // The outermost are only a shade in the white, each its own, with a joint's width of wall round it.
-      const gone = far + 0.35 * hash(i * 5 + e * 3) > 1 || v > 0.86;
-      if (gone) m.quad([p + 0.04, a + 0.04, 0.032], [q - 0.04, a + 0.04, 0.032], [q - 0.04, b - 0.04, 0.032], [p + 0.04, b - 0.04, 0.032], flat(blend(tone(a), 0xaab2ac, 0.42 - 0.24 * Math.min(1, faint) + 0.1 * hash(e + i * 3)), 0.9));
-      else m.quad([p, a, 0.032], [q, a, 0.032], [q, b, 0.032], [p, b, 0.032], { tex: 'slab', solid: false, foot: 0, cell: 99, tint: tone(a), glow: 1.75 + 0.3 * faint }, [[p / 4, lo], [q / 4, lo], [q / 4, hi], [p / 4, hi]]);
-    }
-  }
-}
-/** The wall. `hoop`: how high each of them is; `stones`: up to where one could count them; `door`: a wall in which there is a door higher up than that, so that round it one sees stones once more. */
-export function chimney(m: Mason, r: ShapeKit, breath: Tone, o: { stones: number; joints: number; hoop: (i: number) => number; door: Side }) {
+// The fifth hoop crosses the door. Keep whole courses behind the last flight and
+// its consoles, up to the first unbroken hoop over the lintel.
+export function chimney(m: Mason, r: ShapeKit, breath: Tone, o: { hoop: (i: number) => number }) {
   const big: Coat = { tex: 'slab', solid: false, foot: 0, cell: 99 },
-    tone = (y: number) => breath(0, y, 0);
+    tone = (y: number) => breath(0, y, 0),
+    stones = o.hoop(5),
+    joints = o.hoop(7);
   for (const [n, side] of (['n', 's', 'e', 'w'] as const).entries()) {
     // The higher, the more light there is in it, until there is nothing else.
-    for (const [y0, y1, glow] of [[0.02, o.hoop(0), 0.62], [o.hoop(0), o.hoop(1), 0.92], [o.hoop(1), o.stones, 1.7]] as const) steam(m, r, side, breath, { y0, y1, w: 5.7, h: 3.2, glow, on: big });
-    steam(m, r, side, breath, { y0: o.stones, y1: 55.3, w: 7.8, h: 7.6, glow: 0.9 });
+    for (const [y0, y1, glow] of [[0.02, o.hoop(0), 0.62], [o.hoop(0), o.hoop(1), 0.92], [o.hoop(1), o.hoop(2), 1.7], [o.hoop(2), stones, 1.92]] as const) steam(m, r, side, breath, { y0, y1, w: 5.7, h: 3.2, glow, on: big });
+    steam(m, r, side, breath, { y0: stones, y1: 55.3, w: 7.8, h: 7.6, glow: 0.9 });
     const holes = Object.values(r.doors).filter((q) => q.face === side);
     along(m, r, side, (half) => {
-      const line = (u0: number, u1: number, y0: number, y1: number, tint: number) => {
+      const line = (u0: number, u1: number, y0: number, y1: number, tint: number, depth = 0.03) => {
         if (holes.some((q) => y1 > q.at[1] - 0.1 && y0 < q.at[1] + q.high + 0.7)) return;
-        m.quad([u0, y0, 0.03], [u1, y0, 0.03], [u1, y1, 0.03], [u0, y1, 0.03], flat(tint, 0.9));
+        m.quad([u0, y0, depth], [u1, y0, depth], [u1, y1, depth], [u0, y1, depth], flat(tint, 0.9));
       };
-      for (const q of holes) {
-        if (side !== o.door) continue;
-        const u = side === 's' ? -q.at[0] : side === 'w' ? -q.at[2] : side === 'n' ? q.at[0] : q.at[2];
-        shown(m, [u, q.at[1] + 1.4], [8.4, 5.6], tone, (a, b, lo, hi) => a >= -half && b <= half && !(b > u - q.wide / 2 && a < u + q.wide / 2 && hi > q.at[1] && lo < q.at[1] + q.high));
-      }
       // Joints: every one a little fainter than the one under it, and then there is only white.
       const high = 1.78;
-      for (let y = o.stones, j = 0; y < o.joints; y += high, j++) {
-        const k = 0.46 * (1 - (y - o.stones) / (o.joints - o.stones)) ** 1.2 + 0.04,
+      for (let y = stones, j = 0; y < joints; y += high, j++) {
+        const k = 0.46 * (1 - (y - stones) / (joints - stones)) ** 1.2 + 0.04,
           ink = blend(tone(y), 0x76878a, k);
         line(-half, half, y - 0.035, y + 0.035, ink);
         if (k > 0.16) for (let i = 0; i < 2; i++) {
@@ -156,15 +129,16 @@ export function chimney(m: Mason, r: ShapeKit, breath: Tone, o: { stones: number
             z = 0.034 + j * 0.003;
           if (holes.some((q) => Math.abs(u - (side === 's' ? -q.at[0] : side === 'w' ? -q.at[2] : q.at[0])) < q.wide / 2 + 0.6 && lo < q.at[1] + q.high + 0.7 && y > q.at[1])) continue;
           const top = blend(tone(y), rust ? 0xa8562a : 0x5f7674, (rust ? 0.78 : 0.5) * fade),
-            end = tone(lo);
-          m.quad([u - w * 0.18, lo, z], [u + w * 0.18, lo, z], [u + w / 2, y, z], [u - w / 2, y, z], { ...(y < o.stones + 0.1 ? big : flat(0)) }, undefined, { tint: [end, end, top, top], glow: Array(4).fill(y < o.stones + 0.1 ? (y > 12 ? 1.7 : 0.8) : 0.9) as [number, number, number, number] });
+            end = tone(lo),
+            lit = y > 18 ? 1.92 : y > 12 ? 1.7 : 0.8;
+          m.quad([u - w * 0.18, lo, z], [u + w * 0.18, lo, z], [u + w / 2, y, z], [u - w / 2, y, z], big, undefined, { tint: [end, end, top, top], glow: [lit, lit, lit, lit] });
         }
       }
       // The hoops one can still touch are iron, with a clasp; those over them are only a line round the white.
       for (let i = 0; i < 8; i++) {
         const y = o.hoop(i),
           t = blend(0x6a7672, tone(y), 0.12 + 0.09 * i);
-        if (i > 3) line(-half, half, y, y + 0.6, blend(tone(y), 0x5c706e, 0.62 * (1 - i / 8)));
+        if (i > 3) line(-half, half, y, y + 0.6, blend(tone(y), 0x5c706e, 0.62 * (1 - i / 8)), 0.06);
         else {
           const c: Coat = { tex: 'iron', tint: t, solid: false, cell: 99, foot: 0, glow: 0.2 + 0.1 * i };
           course(m, [-half, y], [half, y], 0, 0.6, 0, 0.13, c, 'klr');

@@ -1,7 +1,7 @@
 /** The work that went on in the other eleven rooms, and what it was done with. Nothing here is in anybody's way. */
 import type { Mason, P } from '../../kits/line';
 import type { ShapeKit } from '../../types';
-import { along, beam, c, chance, d, deco, drained, shade, tau, tube, turned, type Coat } from './cellar';
+import { along, beam, c, chance, d, deco, drained, mix, shade, tau, tube, turned, type Coat } from './cellar';
 import { soak } from './dress';
 
 const plank: Coat = { tex: 'plank', tint: 0x968470, cell: 99, solid: 'wood' },
@@ -66,13 +66,21 @@ export function bookWork(m: Mason, r: ShapeKit) {
         const p = leaf(s, i, 4);
         for (let k = 1; k < p.length; k++) {
           const [a, e] = s > 0 ? [p[k - 1], p[k]] : [p[k], p[k - 1]];
-          m.quad([a[0], a[1], 0.98], [e[0], e[1], 0.98], [e[0], e[1], -0.98], [a[0], a[1], -0.98], deco({ tint: 0xe4d8c0, double: true }));
+          m.quad([a[0], a[1], 0.98], [e[0], e[1], 0.98], [e[0], e[1], -0.98], [a[0], a[1], -0.98], { tint: shade(0xe4d8c0, 1 - i * 0.09), solid: i ? false : 'wood', double: true });
         }
         if (i) continue;
-        // Pinned to the open leaves: twelve of a red, and a space for the thirteenth.
+        // Eleven reds and one space. Follow the creases of the actual page.
         for (let g = 0; g < 6; g++) if (s < 0 || g < 5) {
           const [u, v] = [0.34 + (g % 3) * 0.4, g < 3 ? -0.46 : 0.4];
-          m.box(s * u, 0.3, v, 0.3, 0.012, 0.6, deco({ tint: shade(0xc8503c, 0.5 + (g + (s > 0 ? 6 : 0)) * 0.055) }));
+          for (let k = 1; k < p.length; k++) {
+            const [a, b] = [p[k - 1], p[k]],
+              lo = Math.max(s * a[0], u - 0.15),
+              hi = Math.min(s * b[0], u + 0.15),
+              at = (x: number, z: number): P => [s * x, mix(a[1], b[1], (s * x - a[0]) / (b[0] - a[0])) + 0.009, v + z];
+            if (lo >= hi) continue;
+            const [l, r] = s > 0 ? [lo, hi] : [hi, lo];
+            m.quad(at(l, 0.3), at(r, 0.3), at(r, -0.3), at(l, -0.3), deco({ tint: shade(0xc8503c, 0.5 + (g + (s > 0 ? 6 : 0)) * 0.055) }));
+          }
         }
       }
     });
@@ -135,14 +143,16 @@ export function redWork(m: Mason, r: ShapeKit, vault: (x: number, z: number) => 
 /** It eats candle ends, tenters nobody mended, and once a pianola. */
 export function boilerWork(m: Mason, r: ShapeKit) {
   const q = chance(m, 9, 9, 9, 9);
-  // The heap, against the wall, and the shovel in it.
-  for (let i = 0; i < 26; i++) {
-    const t = i / 26,
-      y = Math.floor(t * 3) * 0.42,
-      x = 12.4 + (q() - 0.5) * (4.6 - y * 2.4),
-      z = -10 + (q() - 0.5) * (5 - y * 2.4),
-      a = (q() - 0.5) * 0.9;
-    m.at(x, y + i * 0.013, z, a, () => m.box(0, 0, 0, 0.3 + q() * 0.3, 0.4, 1.5 + q() * 1.2, { ...plank, tint: shade(0x8a7460, 0.75 + q() * 0.4) }));
+  // The stokers stack the billets crosswise. The last course is the
+  // surface of the woodpile, right out to its four corners.
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 8; i++) {
+    const cross = j === 1,
+      pitch = (cross ? 4.6 : 4.4) / 8,
+      long = (cross ? 4.4 : 4.6) + q() * 0.24,
+      colour = shade(0xa58463, 0.72 + q() * 0.42);
+    m.at(12.4, j / 3, -10, cross ? Math.PI / 2 : 0, () => {
+      m.box((i - 3.5) * pitch, 0, (q() - 0.5) * 0.24, pitch - 0.016, 1 / 3, long, { ...plank, solid: false, tint: colour, glow: 0.08 }, 'b');
+    });
   }
   m.clip(12.4, 0, -10, 4.4, 1, 4.6, 'wood');
   tools(m, 17.35, 0, -4, -Math.PI / 2, ['shovel', 'rake', 'shovel']);
@@ -177,7 +187,6 @@ export function liftWork(m: Mason, r: ShapeKit) {
     m.box(0, 0.2, -0.9, 1.6, 0.4, 0.4, plank);
     tube(m, [[0, 3.04, 0], [0.2, 3.5, 0.1], [0.9, 3.4, 0.5], [1.5, 3.1, 1.2], [1.7, 1.2, 1.7], [1.9, 0.06, 2.4], [2.8, 0.06, 2.6]], 0.05, deco(iron), { n: 5 });
   });
-  tube(m, [[-3.6, 55, -3.6], [-3.7, 44, -3.6], [-3.6, 36, -3.6]], 0.06, deco(iron), { n: 5 });
   c.clutter(m, 8.4, 0, -8.2, -0.8, ['bucket', 'reel', 'bucket'], { n: 3 });
   void r;
 }
