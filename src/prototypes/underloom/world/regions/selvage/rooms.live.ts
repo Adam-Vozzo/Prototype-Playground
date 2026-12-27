@@ -8,7 +8,7 @@ import { iron } from './bits';
 import { DECKS } from './mooring';
 import { knocked, port, queue } from './habits';
 import { shuttle } from './shuttle';
-import { shutForWind } from './woollift';
+import { furled, shutForWind } from './woollift';
 
 export const undercroft: Live = (r) => {
   r.item('se-lint-moor', r.mark('se-lint-moor').at);
@@ -29,11 +29,13 @@ export const undercroft: Live = (r) => {
     facts: ['It bears a walker. It bears a house.'],
   }, 1.4);
   port(r, [-23.42, 22.66, 4.3]);
-  if (!r.flag('#carder')) {
-    const shut = r.m.part(() => shutForWind(r.m)).node;
-    shut.position.copy(r.p(0, 0, 0));
-    r.m.group.add(shut);
-    r.every(() => void (shut.visible = !r.flag('#carder')));
+  // The wool lift's canvas: laced while it blows, rolled up after.
+  for (const [make, still] of [[shutForWind, false], [furled, true]] as const) {
+    if (!still && r.flag('#carder')) continue;
+    const { node } = r.m.part(() => make(r.m));
+    node.position.copy(r.p(0, 0, 0));
+    r.m.group.add(node);
+    r.every(() => void (node.visible = r.flag('#carder') === still));
   }
   r.read('se-net', [5.2, 2.2, -6], { title: 'Net', sort: 'KEPT UP', text: 'Mended every spring by whoever fell in it that year. The knots are all different and one is a bow.' }, 1.2);
 };
