@@ -630,8 +630,8 @@ export function ascent(m: Mason, r: Kit, x: number, z: number, y: [number, numbe
           m.box(a, lo, z, 0.268, hi - lo, 0.32, oak, 'tb');
           for (const h of [lo + (lo === y0 ? 0.66 : 0.14), hi - 0.36]) m.box(a, h, z, 0.31, 0.2, 0.36, edge, 'tb');
         }
-        beam(m, [a, hi - 1.92, -1.36], [a, hi - 0.92, -2.85], 0.29, 0.28, oak);
-        if (lo > y0) beam(m, [a, lo + 0.39, 1.04], [a, y2 - 0.57, 3.36], 0.29, 0.31, oak);
+        beam(m, [a, hi - 1.92, -1.36], [a, hi - 0.54, -2.85], 0.29, 0.28, oak);
+        if (lo > y0) beam(m, [a, lo + 0.39, 1.04], [a, y2 - 0.24, 3.36], 0.29, 0.31, oak);
         laced(m, cx + s * 1.5, lo + 0.3, -0.1, hi - lo - 0.4, { yaw: (-s * Math.PI) / 2 });
       }
     };
