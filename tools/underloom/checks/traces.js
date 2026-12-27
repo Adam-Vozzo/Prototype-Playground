@@ -1,12 +1,15 @@
 /**
  * Walks ways and writes down where the hero went: the backbone of the Thread of Fate. Run by tools/underloom/fate-ways.mjs, which says what to walk
- * (out/fate/jobs.json: [{ room, from, to, has, events, person }]) and stores what comes back.
+ * (out/fate/jobs.json: [{ room, from, to, has, events, person, start }]) and stores what comes back.
  */
 const jobs = await (await fetch('/out/fate/jobs.json')).json(),
   { trace } = await __load('/tools/underloom/trace.mjs'),
+  { spread, misfit } = await __load('/src/prototypes/underloom/fate/way.ts'),
   out = [],
   DOWN = new T.Vector3(0, -1, 0),
-  at = new T.Vector3();
+  at = new T.Vector3(),
+  /** Where a way to a thing ended: the way on begins there. */
+  ends = new Map();
 g.drawing = false;
 /** A hop on the spot, because an animal was in the way or the feet were stuck: walked, if there is floor under it. */
 function level(seen, o) {
@@ -28,6 +31,21 @@ function level(seen, o) {
     for (let n = i; n < k; n++) seen[n] = [...mid((n - i + 1) / (k - i + 1)), 1, 0];
   }
   return seen;
+}
+/** As few points as will do: with the corners cut it must still pass what the game asks of a stored way before it shows it. */
+function fitting(seen, acts, here, o) {
+  const flat = level(seen, o);
+  let way;
+  // The last time with every step as it was walked.
+  for (const slack of [0.18, 0.08, 0.05]) {
+    way = trace(flat, acts, slack < 0.06 ? () => null : (a, b) => plain(a, b, o), slack);
+    const { pts, foot } = spread(way, here),
+      it = misfit(g, pts, foot);
+    let r = it.next();
+    while (!r.done) r = it.next();
+    if (r.value < 0) return way;
+  }
+  return { ...way, misfit: true };
 }
 /** With nobody standing in the way. */
 function still(f) {
@@ -52,6 +70,9 @@ function plain(a, b, o) {
       if (s > 0) y = floor.point.y;
       for (const h of [0.55, 1]) if (g.solids.ray(at.setY(floor.point.y + h).addScaledVector(dir, -0.25), dir, 0.3)) return null;
     }
+    // And a post that goes between the shoulders.
+    at.set(a[0] + ((b[0] - a[0]) * k) / n, 0, a[2] + ((b[2] - a[2]) * k) / n).add(o).setY(y + 1).addScaledVector(dir, -0.25);
+    if (g.solids.ray(at, dir, 0.3)) return null;
     if (k < n) out.push([a[0] + ((b[0] - a[0]) * k) / n, y - o.y, a[2] + ((b[2] - a[2]) * k) / n, 1, 0]);
   }
   return Math.abs(y - b[1] - o.y) < 0.3 ? out : null;
@@ -80,12 +101,31 @@ for (const j of jobs) {
     p.place(e.pos.clone().add(new T.Vector3(Math.sin(yaw) * 1.8, 0.3, Math.cos(yaw) * 1.8)), yaw);
     await d.until(() => p.grounded, 3);
   }
+  const left = !from && (ends.get(`${j.room}>${j.from}`) ?? j.start);
+  if (left) {
+    p.place(w.here.p(left[0], left[1] + 0.2, left[2]), 0);
+    await d.until(() => p.grounded, 3);
+  }
   const here = w.here,
     o = here.p(0, 0, 0),
     seen = [],
     acts = [],
     used = new Set(),
+    /** What a newcomer wouldn't thank anybody for. */
+    hard = { fall: 0, leap: 0, dashes: 0, walls: 0, hurt: 0 },
+    /** And where. */
+    spots = [],
     t0 = d.time;
+  let off = null,
+    top = 0,
+    held = false,
+    move = '';
+  const hurt = p.hurt;
+  p.hurt = (hit, ...more) => {
+    hard.hurt++;
+    spots.push(`${hit.kind} at ${d.at.toArray().map((n) => n.toFixed(1))}`);
+    return hurt.call(p, hit, ...more);
+  };
   const use = d.use;
   d.use = (kind) => {
     acts.push(seen.length);
@@ -97,11 +137,34 @@ for (const j of jobs) {
     if (p.move === 'cling') used.add('ladder');
     if (p.move === 'glide') used.add('bell');
     const a = p.pos.clone().sub(o);
+    // A fall or a leap counts from foot to foot, if nothing carried one on the way.
+    if (p.move === 'dash' && move !== 'dash') hard.dashes++, spots.push(`dash at ${a.toArray().map((n) => n.toFixed(1))}`);
+    if (p.move === 'cling' && move !== 'cling') hard.walls++;
+    move = p.move;
+    if (p.grounded) {
+      if (off && !held) {
+        const wide = Math.hypot(a.x - off.x, a.z - off.z);
+        if (wide > 4.2 || top - a.y > 4) spots.push(`${off.toArray().map((n) => n.toFixed(1))} to ${a.toArray().map((n) => n.toFixed(1))}`);
+        hard.fall = Math.max(hard.fall, top - a.y);
+        if (off.distanceTo(a) > 1) hard.leap = Math.max(hard.leap, Math.hypot(a.x - off.x, a.z - off.z));
+      }
+      off = a;
+      top = a.y;
+      held = false;
+    } else {
+      top = Math.max(top, a.y);
+      if (!['air', 'dash'].includes(p.move)) held = true;
+    }
     seen.push([a.x, a.y, a.z, p.grounded && p.move !== 'dash' ? 1 : 0, here.rides.some((r) => r.aboard(p.pos)) || (p.grounded && g.solids.ray(at.copy(p.pos).setY(p.pos.y + 0.3), DOWN, 0.7)?.mover) ? 1 : 0]);
   });
   let ok = false;
   try {
-    if (here.doors[j.to]) ok = await d.walk(j.to, j.from);
+    const kind = (await __load('/tools/underloom/ways/fate.js')).default[j.room],
+      shown = !j.quick && (kind?.[`${j.from}>${j.to}`] ?? kind?.['>' + j.to]),
+      at = here.doors[j.to];
+    if (shown) ok = await d.go(shown);
+    else if (at && j.own) ok = await d.find([here.p(at.at[0] + Math.sin(at.yaw) * 0.6, at.at[1], at.at[2] + Math.cos(at.yaw) * 0.6)], j.to);
+    else if (at) ok = await d.walk(j.to, j.from);
     else if (j.person) {
       const e = person(j.to);
       if (!e) d.fail(`${j.to} isn't there, but ` + g.things.all.filter((k) => k.tags.has('npc')).map((k) => k.kind));
@@ -116,11 +179,14 @@ for (const j of jobs) {
     d.fail('stopped: ' + String(e.stack ?? e).slice(0, 200));
   }
   d.still();
+  p.hurt = hurt;
   // A written way may stop short of the sill.
   const q = here.doors[j.to],
     sill = q && here.p(q.at[0] + Math.sin(q.yaw) * 0.6, q.at[1], q.at[2] + Math.cos(q.yaw) * 0.6),
-    short = () => q && w.here === here && Math.hypot(sill.x - p.pos.x, sill.z - p.pos.z) > 1.4;
+    short = () => q && w.here === here && Math.hypot(sill.x - p.pos.x, sill.z - p.pos.z) > (q.plan.kind === 'lift' ? 2.6 : 1.4);
   if (ok && short() && !((await d.find([sill], j.to)) && !short())) (ok = false), d.fail(`says it arrived, ${Math.hypot(sill.x - p.pos.x, sill.z - p.pos.z).toFixed(1)} m from the sill at ${q.at.map((n) => n.toFixed(1))}`);
-  out.push({ ...j, ok, secs: +(d.time - t0).toFixed(1), used: [...used], ...(ok ? still(() => trace(level(seen, o), acts, (a, b) => plain(a, b, o))) : { why: d.failed.at(-1), log: d.log.slice(-8), last: seen.at(-1) }) });
+  if (ok && !here.doors[j.to] && w.here === here) ends.set(`${j.room}>${j.to}`, d.at.toArray());
+  for (const k in hard) hard[k] = +hard[k].toFixed(1);
+  out.push({ ...j, ok, hard: { ...hard, spots }, secs: +(d.time - t0).toFixed(1), used: [...used], ...(ok ? still(() => fitting(seen, acts, here, o)) : { why: d.failed.at(-1), log: d.log.slice(-8), last: seen.at(-1) }) });
 }
 return '@@' + JSON.stringify(out);

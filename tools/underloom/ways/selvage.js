@@ -204,6 +204,9 @@ const all = {
   },
 };
 const town = all['selvage.town'];
+// Down again as one came up, through Quillon's house: over the balcony's rail there is only a drop.
+const down = [up([-7.9, 9.8, -18.4], 'the balcony'), up([-15.6, 7.6, -18.4], 'half way down inside'), up([-12.6, 5.1, -15.6], "Quillon's floor"), up([-7.6, 5.05, -6.2], 'the head of the stair')];
+for (const id of ['th-gate', 'se-hatch', 'se-berth', 'se-stove']) town['se-mooring>' + id] = [...down, ...(town['>' + id] ?? [id])];
 for (const id of ['th-gate', 'se-hatch', 'se-berth', 'se-stove', 'se-mooring']) town['cr-hoist>' + id] = [...home, ...(town['>' + id] ?? [id])];
 town['>cr-hoist'] = [...out, 'cr-hoist'];
 export default all;

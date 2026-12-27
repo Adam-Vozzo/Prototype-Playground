@@ -1,15 +1,24 @@
 /**
  * Do the stored ways of the Thread of Fate still fit their rooms? Asks of each what the game asks before it shows it: ground where there was ground,
- * and nothing across the way. Run by tools/underloom/fate-ways.mjs --check, which writes out/fate/jobs.json: [{ room, ways }].
+ * and nothing across the way. Run by tools/underloom/fate-ways.mjs --check, which writes out/fate/jobs.json: [{ room, ways, has, events }]:
+ * a room is not the same with other stitches, or later in the story.
  */
 const jobs = await (await fetch('/out/fate/jobs.json')).json(),
   { spread, misfit } = await __load('/src/prototypes/underloom/fate/way.ts'),
   out = [];
 g.drawing = false;
-for (const { room, ways } of jobs) {
-  const d = await drive({ stitches: 'running', events: ['#snarl', '#arrived'], budget: 1e6 }),
+let made = '';
+for (const { room, ways, has, events } of jobs) {
+  const d = await drive({ stitches: has.join('+'), events, budget: 1e6 }),
     { w } = d,
     at = (i, pts) => d.own(pts[i]).toArray().map((n) => +n.toFixed(1)).join(', ');
+  const state = JSON.stringify([room, has, events]);
+  if (w.here?.id === room && made !== state) {
+    w.retire?.(room);
+    await d.start(room === 'thrums.heap' ? 'dye.madder' : 'thrums.heap');
+    for (let i = 0; i < 300 && w.sites.get(room)?.stale; i++) await d.frame();
+  }
+  made = state;
   if (!(await d.start(room))) {
     out.push({ room, way: 'all', bad: 'could not get in: ' + d.failed[0] });
     continue;
