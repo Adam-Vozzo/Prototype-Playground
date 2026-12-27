@@ -79,6 +79,7 @@ export function makeCamera(game: Game): Rigging {
     grip = 0, // held in something's jaws
     talk = 0,
     show = 0, // Ravel is busy with something found: come round to the front and look
+    homePitch: number | undefined,
     home: number | null = null, // which way it was facing before that
     front = 0,
     dread = 0, // something means the hero harm, and they haven't locked on to it
@@ -429,6 +430,7 @@ export function makeCamera(game: Game): Rigging {
             const ways = [2.55, -2.55, 1.9, -1.9, 0.6, 0].map((o) => p.yaw + o);
             front = ways.find((w) => room(w, 0.12, 2.6 * size) > 2.3 * size) ?? home;
           }
+          homePitch = p.learning?.pitch;
           if (p.learning?.face) home = headingOf(q.copy(p.learning.face).sub(p.pos));
           back = 2.6 * size;
           r.yaw += turnTo(r.yaw, front) * damp(5, dt);
@@ -445,6 +447,7 @@ export function makeCamera(game: Game): Rigging {
           const left = turnTo(r.yaw, round),
             by = along ? (whirl += (clamp(left * 7, -SPIN, SPIN) - whirl) * damp(40, dt)) * dt : left * damp(4, dt);
           r.yaw += by;
+          if (homePitch !== undefined) r.pitch += (homePitch - r.pitch) * damp(6, dt);
           if (offWall < 0.9 || along) hold -= by;
           if (Math.abs(left) < 0.03) round = null;
         } else if (!spent && offWall < 0.9 && !p.aiming && (hand ? idle > 0.8 && !theirs && room(r.yaw, r.pitch, 2.6) < 1.7 * size : idle > 0.5 && room(r.yaw, r.pitch, 2.6) < 2.3)) {
@@ -531,7 +534,10 @@ export function makeCamera(game: Game): Rigging {
         pitch += (Math.min(pitch, bow) - pitch) * duck;
       }
       // While it turns along between two walls it goes on ahead, as far as the hero stays in the picture: there is no room to turn first.
-      if (round === null) along = false;
+      if (round === null) {
+        along = false;
+        if (!busy) homePitch = undefined;
+      }
       ahead += ((along ? further(p, turnTo(r.yaw, round!), pitch, back) : 0) - ahead) * damp(along ? 20 : 8, dt);
       behind(r.yaw + ahead, pitch, dir);
       g.solids.nudge(pivot.copy(chest), BALL + 0.01);

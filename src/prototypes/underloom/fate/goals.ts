@@ -23,10 +23,9 @@ export interface Goal {
   at: { person: string } | { item: string } | { thing: string } | { spot: 'boss' | 'riddle' } | { find(all: Entity[]): Entity[] };
 }
 export const goals: Goal[] = [
-  // Nearest thing to the town that changes how everything after it is played, on a road that asks for a run and a jump, and it ends at a person.
-  { id: 'tacking', room: 'drifts.fold', done: 'tacking', at: { person: 'wray' } },
-  // The other early toy. It opens the way up out of the town, and the shafts that most later roads go through.
+  // Home over First Fold, then out through the wool wicket at Wray's.
   { id: 'ladder', room: 'moth.casemakers', done: 'ladder', at: { item: 'ladder' } },
+  { id: 'tacking', room: 'drifts.fold', done: 'tacking', at: { person: 'wray' } },
   // The line. The Dowager stands before it and both pins and walls are answers to her, so not before those.
   { id: 'dowager', room: 'creel.dowager', done: '#dowager', needs: 'tacking|ladder', at: { spot: 'boss' } },
   { id: 'catch', room: 'creel.run', done: 'catch+#caught', at: { item: 'catch' } },

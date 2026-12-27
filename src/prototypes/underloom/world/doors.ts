@@ -379,12 +379,15 @@ export class Door {
     const { plan, game, world } = this;
     if (world.sites.get(plan.a)?.held || world.sites.get(plan.b)?.held) return 'held';
     if (game.save.doors[plan.id]) return null;
-    if (plan.kind === 'latch') return 'latched';
     if (plan.kind === 'seal') return 'sealed';
     if (plan.kind === 'arch') return null;
     // A stitch is something the room asks of you on the way here. A key or an event is something only the door can ask.
     const need = room === plan.a ? plan.needs : (plan.back ?? (plan.kind === 'drop' ? undefined : plan.needs));
-    return met(need, (term) => term in stitches || game.player.has(term)) ? null : 'locked';
+    // The bar can be under load even on the side that lifts it.
+    if (plan.kind === 'latch') return room === plan.from && !met(need, (t) => game.player.has(t)) ? 'locked' : 'latched';
+    // A two-way carrier may need a stitch at the catch itself. A climb to a lift (the Vent) only asks on the way up.
+    const carrier = plan.kind === 'lift' && plan.back === undefined;
+    return met(need, (term) => (!carrier && term in stitches) || game.player.has(term)) ? null : 'locked';
   }
   private unlatch() {
     if (this.game.save.doors[this.id]) return;
@@ -488,10 +491,13 @@ export class Door {
         reach = plan.outline ? (typeof sight === 'number' ? sight : sight[here === plan.a ? 0 : 1]) : 0,
         near = mine && far < (reach ? reach + (s.open ? 1.5 : 0) : s.open || (plan.stays && !bar) ? (plan.stays ?? 4.4) : 3.3);
       s.bare = !!reach && (!near || (both && !bar));
-      if (this.seal && (this.seal.t || (near && both && met(plan.needs, (t) => game.player.has(t))))) this.untie(dt);
+      // A shutter meant to stand open in sight can shed its ties at the same distance.
+      // Wait for the hero to look back up from the gift.
+      const inSight = mine && !game.player.learning && far < (plan.stays ?? 0);
+      if (this.seal && (this.seal.t || ((near || inSight) && both && met(plan.needs, (t) => game.player.has(t))))) this.untie(dt);
       // Whatever it wanted a hand for may have come about in some other way.
       else if (near && both && bar === 'sealed' && byHand(plan) && met(plan.needs, (t) => !hands.includes(t) && game.player.has(t))) this.unlatch();
-      // On its own side a latch asks for nothing: it goes up as they come to it, and stays up.
+      // On its own side an unblocked latch goes up as they come to it, and stays up.
       else if (near && both && bar === 'latched' && here === plan.from) {
         this.unlatch();
         game.sound.play('door.latch', s.mid);

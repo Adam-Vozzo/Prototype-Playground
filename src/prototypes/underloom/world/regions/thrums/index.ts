@@ -245,6 +245,10 @@ const lives: Lives = {
     r.show('thrums.landing', true);
     thud(r, 47, [0, -30, 0]);
     beam(r, [0, -20, 0], [0, 15, 0], 15, 0x40dcc0, 1.1, 0.8);
+    // The Fray catches moonlight, the Fringe blows white lint in from the Field.
+    beam(r, [-23, 37.5, -3.7], [-14.7, 30.3, -10.3], 3.2, 0x89ffdb, 0.85, 1.45, () => !r.is('ladder'));
+    beam(r, [23, 45, 3.3], [12, 37.5, 9], 3.6, 0xfffbe6, 1.15, 1.7, () => r.is('ladder'));
+    motes(r, [16, 41.9, 1], [22.5, 46, 6.2], 38, 0xfff8e9, 2.8);
     // The evening, twice: low across the shaft from the west, and high up from the south.
     beam(r, [-24, 26, 1.6], [6, 6, -24], 9, 0xffc070, 0.55, 1.2);
     beam(r, [-9, 60, 24], [23, 39, -11], 11, 0xffd89a, 0.5, 1.2);
