@@ -75,7 +75,8 @@ const route = opt('route'),
 const road = stages().slice(0, route ? +route : undefined).flatMap((s) => s.legs);
 for (const l of argv.includes('--side') ? [...road, ...sides()] : road) {
   const key = [l.room, l.from, l.to].join();
-    if (asked.has(key) || l.spot || !inside(l.room) || (only && only !== `${l.from}:${l.to}`)) continue;
+    // Out again by the door one came in by, after a fight behind it: one stands there already.
+    if (asked.has(key) || l.spot || l.from === l.to || !inside(l.room) || (only && only !== `${l.from}:${l.to}`)) continue;
     asked.add(key);
     // From a thing: where the way to it ended.
     const to = Object.entries(read(l.room.split('.')[0])[l.room] ?? {}).find(([k]) => k.endsWith('>' + l.from))?.[1];

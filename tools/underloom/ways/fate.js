@@ -1,5 +1,6 @@
 import cards from './cards.js';
 import creel from './creel.js';
+import treadles, { adrift, heavy } from './treadles.js';
 
 /**
  * Ways only for the Thread of Fate, looked at before the others (which are for getting through a room quickly, by any means): the way one would show
@@ -9,6 +10,15 @@ const calm = (id) => async (d) => {
   const q = d.w.here.doors[id];
   return d.find([d.w.here.p(q.at[0] + Math.sin(q.yaw) * 0.6, q.at[1], q.at[2] + Math.cos(q.yaw) * 0.6)], id);
 };
+/** Up to a thing that can be used, at arm's length. */
+const upTo = (id) => async (d) => {
+  const e = [...d.g.things.all].filter((k) => !k.gone && (k.name === id || (k.kind === 'prop' && k.scan?.().id === id))).sort((a, b) => a.pos.distanceTo(d.p.pos) - b.pos.distanceTo(d.p.pos))[0];
+  if (!e) return d.fail(`no ${id} here`);
+  for (let i = 0; i < 80 && Math.hypot(e.pos.x - d.p.pos.x, e.pos.z - d.p.pos.z) > e.radius + 1.2; i++) d.lean(e.pos, 0.6), await d.wait(0.1);
+  d.still();
+  return Math.hypot(e.pos.x - d.p.pos.x, e.pos.z - d.p.pos.z) < e.radius + 1.5 || d.fail(`not up to ${id}`);
+};
+const bubbles = (d) => d.find([d.w.here.p(-6.7, 0, -32)], 'the bubbles');
 
 export default {
   // Down the shelves one after another, and not off the top of the rack.
@@ -35,6 +45,14 @@ export default {
       calm('ca-10'),
     ],
   },
+  // Inside the bell still, with the soles just put on.
+  'treadles.divingbell': { 'plumb>tr-4': treadles['treadles.divingbell']['tr-3>tr-4'] },
+  // By the column of bubbles on the way: straight across takes as long as the air in a hat lasts, and that is no road to show anybody.
+  'treadles.crankhall': { 'tr-7>tr-8': [bubbles, calm('tr-8')], 'tr-8>tr-7': [bubbles, calm('tr-7')] },
+  // Over from the ledge afloat, and down on to the low end of the pedal: that moves, so the walker finds no floor on it.
+  'treadles.left': { 'tr-6>tr-rope': [adrift(-12, -5), heavy, upTo('tr-rope')] },
+  // From the foot of the spindle, and not from the top of it.
+  'roll.core': { 'ro-core-thread>ro-10': [calm('ro-10')] },
   // The cork is the way in, not the way out.
   'thrums.weights': { 'th-14>th-8': [calm('th-8')] },
   // Off the end of the long board on to the next, all the way round; the walker jumps where one only has to step off.

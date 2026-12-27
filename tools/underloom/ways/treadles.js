@@ -42,13 +42,13 @@ const surface = (d) => {
   return z ? z.box.max.y - d.w.here.p(0, 0, 0).y : 0;
 };
 /** The lead back on, and down to whatever is underneath. */
-const heavy = async (d) => {
+export const heavy = async (d) => {
   if (d.p.grounded) return true;
   if (!d.p.deep) await d.tap('crouch');
   return d.until(() => d.p.grounded, 12, 'something to stand on');
 };
 /** Afloat, as deep as the water lets one, to over (x, z) of the room. */
-const adrift = (x, z) => async (d) => {
+export const adrift = (x, z) => async (d) => {
   if (d.p.deep) await d.tap('crouch');
   for (let i = 0; i < 260; i++) {
     const to = d.w.here.p(x, d.at.y, z).setY(d.p.pos.y);

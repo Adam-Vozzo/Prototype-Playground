@@ -100,6 +100,8 @@ for (const j of jobs) {
     p.place(w.here.p(left[0], left[1] + 0.2, left[2]), 0);
     await d.until(() => p.grounded, 3);
   }
+  // Each way with a hatful of air: what the one before it used up is not its fault. Whether it lasts from room to room, fate-follow.js finds out.
+  p.breath = undefined;
   const here = w.here,
     o = here.p(0, 0, 0),
     seen = [],
