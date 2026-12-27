@@ -174,8 +174,8 @@ function shoe(m: Mason, x: number, y: number, z: number, r: number, lean: number
   for (const u of [-1, 1]) for (const v of [-1, 1]) m.box(x + 0.105, y + v * (h / 2 - 0.07) - 0.035, z + u * (w / 2 - 0.07), 0.05, 0.07, 0.07, { ...c, tint: 0xb4bec4 }, 'wtb');
 }
 
-/** The window in the Creel's roof: how far its frame goes each way, and where its sash is hinged, for that is something that moves (rooms.live.ts). */
-export const WINDOW = { x: 1.72, z: 1.92, rim: 0.22, y: 0.3 };
+/** The window in the Creel's roof: how far its frame goes each way, and how high its sash is hinged, for that is something that moves (rooms.live.ts). Waist high: one falls in on purpose. */
+export const WINDOW = { x: 1.72, z: 1.92, rim: 0.22, y: 0.9 };
 
 /** The foot: the big landing, the Creel's roof that half of it lies on, and in the roof a window. */
 function foot(m: Mason, r: Parameters<Shape>[1]) {
@@ -234,8 +234,8 @@ function foot(m: Mason, r: Parameters<Shape>[1]) {
   }
   // The roof: long courses, the same as on the houses down there. It has nothing on it but a window.
   const roof: Coat = { tex: 'shingle', tint: 0x6c5450, solid: 'wood', cell: 3 },
-    { x: wx, z: wz, rim } = WINDOW;
-  for (const [x0, x1, z0, z1] of [[-18, hx - wx, -10, 18], [hx + wx, 2, -10, 18], [hx - wx, hx + wx, -10, hz - wz], [hx - wx, hx + wx, hz + wz, 18]]) m.box((x0 + x1) / 2, -0.62, (z0 + z1) / 2, x1 - x0, 0.32, z1 - z0, roof, '');
+    { x: wx, z: wz, rim, y: sill } = WINDOW;
+  for (const [x0, x1, z0, z1] of [[-18, hx - wx, -10, 18], [hx + wx, 2, -10, 18], [hx - wx, hx + wx, -10, hz - wz], [hx - wx, hx + wx, hz + wz, 18]]) m.box((x0 + x1) / 2, -0.62, (z0 + z1) / 2, x1 - x0, 0.32, z1 - z0, roof, 'b'), m.quad([x0, -0.62, z0], [x1, -0.62, z0], [x1, -0.62, z1], [x0, -0.62, z1], { tex: 'plank', tint: 0x967869, solid: false, cell: 6 });
   // Where the landing lies on it, lead is dressed up against the boards, and the ends of the timbers it lies on look out over that.
   for (let i = 0; i < 30; i++) {
     const [a, b] = [i, i + 1].map((k) => 3.42 + (k / 30) * 2.72),
@@ -256,14 +256,31 @@ function foot(m: Mason, r: Parameters<Shape>[1]) {
       for (const s of [-1, 1]) m.tri([s * 2.3, -0.3, 0], [s * 2.3, -0.3, 1.75], [s * 2.3, 0, 0], { ...rib, double: true });
     });
   }
-  for (const s of [-1, 1]) {
-    m.box(hx + s * (wx - rim / 2), -0.62, hz, rim, 0.9, wz * 2, rib);
-    m.box(hx, -0.62, hz + s * (wz - rim / 2), (wx - rim) * 2, 0.9, rim, rib, 'ew');
-    // What the sash lies back against when it is open.
-    m.box(hx - wx - 0.91, -0.32, hz + s * 1.5, 0.16, 2.55, 0.16, { ...rib, solid: 'wood' }, 'b');
-    beam(m, [hx - wx - 2.1, -0.32, hz + s * 1.5], [hx - wx - 0.97, 1.6, hz + s * 1.5], 0.13, 0.15, deco(rib));
+  // Where the coping all but touches the frame it carries a breast of boards. Without it one ran off the edge there and was over the coaming and in before one had meant to.
+  {
+    const [from, to, bays, d] = [-1.14, -0.64, 3, BIG - 0.25],
+      da = (to - from) / bays,
+      long = 2 * d * Math.sin(da / 2);
+    for (let i = 0; i <= bays; i++) {
+      const a = from + i * da,
+        [x, z] = on(a, d);
+      m.at(x, 0.14, z, a, () => m.box(0, 0, 0, 0.2, 0.86, 0.2, { ...rib, solid: 'wood' }, 'b'));
+      if (i === bays) continue;
+      const [u, w] = on(a + da / 2, d * Math.cos(da / 2));
+      m.at(u, 0.14, w, a + da / 2, () => {
+        m.box(0, 0.04, 0, long - 0.16, 0.6, 0.09, { ...floor, tint: shade(0xb8966c, 0.96 + (i % 2) * 0.05) });
+        m.box(0, 0.68, 0, long - 0.16, 0.1, 0.17, rib);
+      });
+    }
   }
-  m.bar([hx - wx - 0.91, 2.23, hz - 1.75], [hx - wx - 0.91, 2.23, hz + 1.75], 0.1, { ...rib, solid: 'wood' }, 7);
+  for (const s of [-1, 1]) {
+    m.box(hx + s * (wx - rim / 2), -0.62, hz, rim, sill + 0.6, wz * 2, rib);
+    m.box(hx, -0.62, hz + s * (wz - rim / 2), (wx - rim) * 2, sill + 0.6, rim, rib, 'ew');
+    // What the sash lies back against when it is open.
+    m.box(hx - wx - 0.91, -0.32, hz + s * 1.5, 0.16, sill + 2.25, 0.16, { ...rib, solid: 'wood' }, 'b');
+    beam(m, [hx - wx - 2.1, -0.32, hz + s * 1.5], [hx - wx - 0.97, sill + 1.3, hz + s * 1.5], 0.13, 0.15, deco(rib));
+  }
+  m.bar([hx - wx - 0.91, sill + 1.93, hz - 1.75], [hx - wx - 0.91, sill + 1.93, hz + 1.75], 0.1, { ...rib, solid: 'wood' }, 7);
   m.lamp(hx, -0.9, hz, 0xffb060, 10, 2.4);
   r.halo(hx, 0.2, hz, 0xffb060, 5, 0.5, 0.1);
   r.mark('hole', hx, 0.3, hz);

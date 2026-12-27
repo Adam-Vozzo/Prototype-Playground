@@ -88,8 +88,8 @@ export function stood(m: Mason, x: number, y: number, z: number, R: number, h: n
   turned(m, x, y + h - e, z, [[0, R], [e, R]], n, w);
   if (solid) m.clip(x, y, z, R * 1.5, h, R * 1.5, 'cloth');
 }
-/** Bottom middle of its open front at (x,y,z), going back (-z) by `deep`. */
-export function rack(m: Mason, x: number, y: number, z: number, w: number, h: number, o: { yaw?: number; deep?: number; shelf?: number; each?: number; full?: number; flat?: boolean; back?: boolean; stand?: number; lit?: number } = {}) {
+/** Bottom middle of its open front at (x,y,z), going back (-z) by `deep`. `free`: is there room for a reel of that radius at this place of the world, or does something stand there? */
+export function rack(m: Mason, x: number, y: number, z: number, w: number, h: number, o: { yaw?: number; deep?: number; shelf?: number; each?: number; full?: number; flat?: boolean; back?: boolean; stand?: number; lit?: number; free?: (x: number, z: number, R: number) => boolean } = {}) {
   let left = o.lit ?? 0;
   const deep = o.deep ?? 1.5,
     sh = o.shelf ?? 2.2,
@@ -108,10 +108,31 @@ export function rack(m: Mason, x: number, y: number, z: number, w: number, h: nu
       m.box(0, yy, -deep / 2 + 0.05, w, 0.12, deep + 0.1, { ...wood, cell: 3, foot: 0 }, (j ? '' : 'b') + hid, { ...floor, cell: 3 });
       if (j) m.quad([-w / 2, yy + 0.133, 0.1], [w / 2, yy + 0.133, 0.1], [w / 2, yy + 0.133, 0.02], [-w / 2, yy + 0.133, 0.02], deco({ tex: 'beech', tint: 0xf4dcae }));
       if (o.flat || j === rows) continue;
-      const n = Math.max(1, Math.floor((w - 0.4) / each)),
-        R = Math.min(each * 0.44, (sh - 0.4) * 0.42);
-      for (let i = 0; i < n; i++) {
-        const px = ((i + 0.5) / n - 0.5) * (w - 0.4);
+      const R = Math.min(each * 0.44, (sh - 0.4) * 0.42),
+        // One that stands goes no further back than the boards do.
+        small = Math.min(R, (deep - 0.3) / 2),
+        clear = w / bays - 0.3,
+        row: { px: number; R: number; up: boolean }[] = [];
+      // Each bay is filled for itself, with what fits between its two uprights.
+      for (let b = 0; b < bays; b++) {
+        const these: { R: number; up: boolean }[] = [];
+        for (let sum = 0; ; ) {
+          const up = r() < (o.stand ?? 0.62),
+            one = up ? small : R;
+          if (these.length && sum + one * 1.7 > clear) break;
+          these.push({ R: one, up });
+          sum += one * 2.06;
+        }
+        const wide = these.reduce((s, t) => s + t.R * 2, 0),
+          k = Math.min(1, (clear - 0.04 * these.length) / wide),
+          air = (clear - wide * k) / these.length;
+        let u = (b / bays - 0.5) * w + 0.15;
+        for (const t of these) {
+          row.push({ px: u + air / 2 + t.R * k, R: t.R * k, up: t.up });
+          u += air + t.R * k * 2;
+        }
+      }
+      for (const [i, { px, R, up }] of row.entries()) {
         if (r() > (o.full ?? 0.86)) {
           // Somebody was in the middle of this one: a stub of candle, and a bobbin half wound off.
           if (left > 0 && j < 3 && (i * 7 + j * 5) % 3 === 0) {
@@ -123,11 +144,11 @@ export function rack(m: Mason, x: number, y: number, z: number, w: number, h: nu
           }
           continue;
         }
-        // Not through an upright.
-        if (Math.abs((((px / w + 0.5) * bays + 0.5) % 1) - 0.5) * (w / bays) < R * 0.4 && bays > 1) continue;
         const w0 = m.world(px, yy, 0),
-          tint = kept(w0.x, w0.y, w0.z);
-        if (r() < (o.stand ?? 0.62)) stood(m, px, yy + 0.13, -0.2 - R - r() * 0.2, R, Math.min(sh * 0.74, R * 2.7), tint);
+          tint = kept(w0.x, w0.y, w0.z),
+          mid = m.world(px, yy, -0.1 - R);
+        if (o.free && !o.free(mid.x, mid.z, R)) continue;
+        if (up) stood(m, px, yy + 0.13, -0.05 - R - r() * Math.min(0.2, deep - 0.1 - 2 * R), R, Math.min(sh * 0.74, R * 2.7), tint);
         else pegged(m, px, yy + 0.12 + R, -0.12 - r() * 0.2, R, deep * 0.7, tint, true);
       }
     }

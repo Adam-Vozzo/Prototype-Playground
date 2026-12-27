@@ -73,6 +73,16 @@ const hop = (x, y, z, near = 1.6) => (d) => {
   const to = at(d, x, y, z);
   return towards(d, to, (t) => t > 0.3 && d.p.grounded && flat(to, d.p.pos) < near && Math.abs(d.p.pos.y - to.y) < 0.9, { jump: true, most: 4 });
 };
+/** In at the Run's window. The walker starts on the slates beside it: open it as whoever comes this way has, over the coaming, and down. */
+const window = async (d) => {
+  const sash = d.g.things.all.find((e) => e.kind === 'window'),
+    [under, floor] = [at(d, 4, 59, 6), at(d, 4, 16, 5.6)];
+  sash?.interact.use();
+  await d.wait(2);
+  for (let i = 0; i < 4 && d.p.pos.y > under.y; i++) await towards(d, under, (t) => d.p.pos.y < under.y || (t > 0.4 && d.p.grounded), { jump: true, most: 2 });
+  // Whoever falls that far takes a moment to get up.
+  return (await towards(d, floor, () => d.p.grounded, { most: 6, free: true })) && d.until(() => d.p.move === 'ground', 3);
+};
 /** On to an upright pole within a jump, and up it. */
 const shin = (x, z, y) => async (d) => {
   const upright = () => d.p.move === 'pole' && Math.abs(d.p.pole.a.y - d.p.pole.b.y) > 2;
@@ -327,13 +337,13 @@ export default {
     '>cr-wind': [...drawers, ring(4.6, 38.4, 7.7), land(10.8, 32, 8.4), [11.8, 32, 7], 'cr-wind'],
   },
   'creel.threadbridge': {
-    'cr-9>cr-10': [[12, 42, 0], ...thread([8.1, 41.9, 0], [-19.8, 27.1, 0], [9.5, 42, 0]), land(-24, 27, 0), drop(-31, 22, 0), [-22, 22, 0], ...thread([-19.8, 21.9, 0], [29.2, 4.1, 0], [-21.1, 22, 0]), land(32, 4, 1), 'cr-10'],
+    'cr-9>cr-10': [[12, 42, 0], ...thread([8.1, 41.9, 0], [-19.8, 27.1, 0], [9.5, 42, 0]), land(-24, 27, 0), walk(-30.6, 24.6, -9.4), walk(-22, 22, 0), ...thread([-19.8, 21.9, 0], [29.2, 4.1, 0], [-21.1, 22, 0]), land(32, 4, 1), 'cr-10'],
     'cr-10>cr-9': [[32, 4, 1], ...thread([29.2, 4.1, 0], [-19.8, 21.9, 0], [30.5, 4, 0]), land(-23, 22, 0), walk(-30.6, 24.6, -9.4), walk(-22.6, 27, 0), ...thread([-19.8, 27.1, 0], [8.1, 41.9, 0], [-21.1, 27, 0]), land(12, 42, 0), 'cr-9'],
   },
   'creel.run': {
     'cr-11>cr-12': [walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
-    'cr-behind>cr-11': [drop(4, 16, 5), 'cr-11'],
-    'cr-behind>cr-12': [drop(4, 16, 5), walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
+    'cr-behind>cr-11': [window, 'cr-11'],
+    'cr-behind>cr-12': [window, walk(1, 16, 4), ring(9, 26.5, 7.4), drop(10.3, 0, 7.6), [10.3, 0, 11], 'cr-12'],
   },
   'creel.flue': {
     '>cr-harness': [rise(52.6, [0.3, 50, 8.6]), 'cr-harness'],

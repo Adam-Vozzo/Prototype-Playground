@@ -5,6 +5,7 @@ import type { Lives, Room } from '../../types';
 import { made } from '../../../fauna/fauna';
 import { person, scene, seen } from '../../../story';
 import { boss, bosses, type BossId } from '../../../bosses';
+import { shaft } from '../../../look/glow';
 import { beam, deco, turned } from '../../kits/common';
 import { china } from '../../../sim/goods/china';
 import { hue, RED } from '../../kits/creel';
@@ -233,6 +234,14 @@ const lives: Lives = {
   },
   async run(r) {
     furnish(r);
+    // What day there is up at the window comes straight down through the dust, on to the cloth.
+    const down = shaft(r.p(4, 59.2, 6), new T.Vector3(0, -1, 0), 43, 2.7, hue.day, 0.4, 1.35);
+    r.game.scene.add(down);
+    r.off(() => {
+      down.removeFromParent();
+      down.geometry.dispose();
+      (down.material as T.Material).dispose();
+    });
     r.read('cr-cut', r.mark('cut').at, { title: 'A Sample', sort: 'ONE END', text: 'The same thread as the one coming loose below. Both ends cut clean. Somebody tried the scissors first.' }, 0.45);
     // The ladder in the cloth. One row goes every second or so, slower the higher it has got, and what is behind it is daylight.
     const rows = 82,

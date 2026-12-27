@@ -3,8 +3,8 @@ import { boss, bosses, type BossId } from '../../../bosses';
 import type { Species } from '../../../game/types';
 import { hand, person } from '../../../story';
 import type { Lives, Room } from '../../types';
-import { iron, oak, tau, tube, turned, type P } from './bed';
-import { beams, crankshaft, divingBell, ebb, flap, follower, furnish, glance, leftPedal, marks, paddles, rightPedal, spots, streams, thud, watch, weights, wick, windlass } from './things';
+import { iron, oak, tau, tube, type Coat, type P } from './bed';
+import { beams, crankshaft, divingBell, ebb, flap, follower, furnish, glance, leftPedal, marks, paddles, rightPedal, sluices, spots, streams, thud, watch, weights, wick, windlass } from './things';
 import { CLIMB } from './street';
 
 /** Whoever the plan has living here, by the marks the shape left with their names. */
@@ -126,6 +126,7 @@ const lives: Lives = {
   async foot(r) {
     furnish(r, ['tr-notion-cushion']);
     ebb(r, 34);
+    sluices(r);
     // The day comes down on her in three strips, from where the top of the water is, and the rest of the floor goes without.
     beams(r, 'day', { long: 41, wide: 7, color: 0xd8f4dc, level: 0.24, lean: [-0.08, -1, 0.02] });
     beams(r, 'day', { long: 40, wide: 3, color: 0xfff4d0, level: 0.3, lean: [0.13, -1, 0.09] });
@@ -133,14 +134,6 @@ const lives: Lives = {
     glance(r, 'tr-13', Math.PI + 0.42, 0.2);
     if (r.flag('#treadler')) r.item('tr-notion-cushion', r.mark('tr-notion-cushion').at);
     if ((bosses as string[]).includes('treadler')) await boss(r, 'treadler' as BossId, { voice: (body) => hand(r, 'treadler', body) });
-    // The chapel is still full. A little of it comes in whenever that door is up.
-    const d = r.doors['tr-13'];
-    let drip = 0;
-    r.every((dt) => {
-      if (!r.flag('#treadler') || (drip -= dt) > 0) return;
-      drip = 0.2;
-      r.game.fx.burst('splash', r.p(d.at[0] + (Math.random() - 0.5) * 2, d.at[1] + 0.1, d.at[2] - 0.8), { count: 2, speed: 1.6 });
-    });
   },
   async lowroad(r) {
     furnish(r);
@@ -170,14 +163,32 @@ const lives: Lives = {
         m.box(0, -0.3, 0, 6.8, 0.3, 8.2, { ...oak, tint: 0xd0d6c4, cell: 3 });
         for (const x of [-3.2, 3.2]) for (const z of [-3.8, 3.8]) m.box(x, 0, z, 0.24, 5, 0.24, { ...oak, cell: 4 }, 'b');
         for (const z of [-3.8, 3.8]) m.box(0, 5, z, 6.8, 0.3, 0.4, { ...oak, cell: 4 });
-        // The wheel one walks in, at the back of it, and the rope drum it turns.
-        const R = 2.1;
-        for (const x of [-2.9, -1.3]) tube(m, Array.from({ length: 17 }, (_, i): P => [x, 2.35 + Math.cos((i / 16) * tau) * R, -1.4 + Math.sin((i / 16) * tau) * R]), 0.1, { ...iron, solid: false }, { n: 5, caps: false });
-        for (let i = 0; i < 16; i++) m.box(-2.1, 2.35 + Math.cos((i / 16) * tau) * R - 0.05, -1.4 + Math.sin((i / 16) * tau) * R, 1.6, 0.1, 0.3, { ...oak, solid: false, cell: 99 });
-        turned(m, 0, 5.3, 0, [[0, 0.5], [0.4, 0.3], [0.9, 0.12]], 8, { ...iron, cell: 99 });
+        // Hang both bearings from the head beams. The near cheek of the drum
+        // stands outside the cage, where it takes the standing rope.
+        const R = 1.73, z = -1.86, hub = 2.12,
+          rim: Coat = { ...iron, tint: 0x665747, solid: false },
+          tread: Coat = { ...oak, tint: 0xc79462, solid: false, cell: 99 },
+          point = (x: number, i: number): P => [x, hub + Math.cos(i * tau / 16) * R, z + Math.sin(i * tau / 16) * R];
+        for (const x of [-3.1, -1.08]) {
+          m.box(x, 5, 0, 0.24, 0.3, 7.2, tread);
+          m.box(x, hub, z, 0.22, 5 - hub, 0.3, rim, 't');
+          m.bar([x - 0.19, hub, z], [x + 0.19, hub, z], 0.32, rim, 8);
+        }
+        m.bar([-3.94, hub, z], [-0.82, hub, z], 0.14, rim, 8);
+        for (const x of [-2.8, -1.42]) {
+          tube(m, Array.from({ length: 17 }, (_, i) => point(x, i)), 0.1, rim, { n: 6, caps: false });
+          for (let i = 0; i < 8; i += 2) m.bar(point(x, i), point(x, i + 8), 0.075, tread, 5);
+        }
+        for (let i = 0; i < 16; i++) {
+          const [, y, at] = point(0, i);
+          m.box(-2.11, y - 0.05, at, 1.38, 0.1, 0.29, tread);
+        }
+        m.bar([-3.86, hub, z], [-3.38, hub, z], 0.42, tread, 10);
+        for (const x of [-3.9, -3.42]) m.bar([x, hub, z], [x + 0.08, hub, z], 0.55, rim, 10);
       },
     });
-    watch(r, ride, Math.PI / 2 + 0.12, 0);
+    // Look just past the wheel at the scarf. Looking around still releases the camera.
+    watch(r, ride, Math.PI / 2 + 0.31, 0.08);
     // Straight ahead, and up.
     glance(r, 'tr-14', Math.PI / 2, -0.24);
     r.read('tr-scarf', r.p(8, 3, 0), { title: 'A Scarf', sort: 'ELEVEN PICTURES', text: 'It goes up, and so do you. A foot, a house, a tram, a lamp, two people holding hands. Then water, and after that it is fish for a while.' }, 2.4);

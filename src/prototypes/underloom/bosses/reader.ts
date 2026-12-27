@@ -249,6 +249,8 @@ async function make(f: Fight): Promise<Body> {
   // In a talk one looks it in the face; in the fight, at where to hit it.
   core.focus = (o) => (f.stage === 'talks' ? b.face(o) : o.copy(mid.position).setY(f.floor + 2.4));
   core.face = 0.8;
+  // Its cap, and once it fights, as high as it lifts a card.
+  core.tops = (o) => o.copy(mid.position).setY(f.floor + (f.on && f.stage !== 'down' ? 5.1 : 4.2));
   offs.push(likeness(game, () => core, b.likes));
   const dirs = (yaw: number) => (fwd.set(Math.sin(yaw), 0, Math.cos(yaw)), left.set(Math.cos(yaw), 0, -Math.sin(yaw)));
 

@@ -138,6 +138,8 @@ export interface Entity {
   lockable?: boolean;
   /** Middle of the interesting part, for lock-on, looking and the line. Default: half its height. */
   focus?(out: V3): V3;
+  /** The highest of it one has to see coming (a raised blade, a fist), for something that towers: locked on to it, the camera keeps that and the hero's boots both in the picture. */
+  tops?(out: V3): V3;
 
   /** For the talking portrait: metres from the middle of the face to the edge of the picture. Default from its size. */
   face?: number;
