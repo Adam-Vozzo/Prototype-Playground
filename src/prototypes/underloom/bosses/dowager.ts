@@ -82,6 +82,12 @@ async function her(ring: Ring) {
     rig,
     s,
     head,
+    /** The highest of her blades: a point, or a finger ring when she holds her beak level. */
+    tops(out: V3) {
+      out.y = -Infinity;
+      for (const [blade, y, z] of [[upper, -0.04, 0.62], [upper, 0.16, -0.26], [lower, 0.21, -0.38]] as const) if (blade.localToWorld(axis.set(0, y, z)).y > out.y) out.copy(axis);
+      return out;
+    },
     /** Forget where she was. */
     fresh: () => void (fresh = true),
     step(dt: number, at: V3, yaw: number, grounded: boolean, act: string, k: number, want: { neck?: number; nod?: number; open?: number }, quick = 10) {
@@ -186,6 +192,12 @@ async function make(f: Fight): Promise<Body> {
   core.skin = she.rig.skin;
   // Where to hit her, and as much higher as it takes to have her face in the picture.
   core.focus = (o) => ((o.copy(core3.position).y += clamp((skull.position.y - core3.position.y) * 0.75, 0, 1.35) * clamp(1.6 - high)), o);
+  // With her neck up and her blades wide she is this high. She does that in half a second, so the picture leaves room for it as long as she stands there.
+  core.tops = (o) => {
+    she.tops(o);
+    if (high < 1 && f.on && f.stage !== 'down') o.y = Math.max(o.y, f.floor + 5.3);
+    return o;
+  };
   f.part({ name: 'head', on: skull, radius: 0.55, height: 1, live: () => high < 3, soft: () => (f.open ? 1 : 0.5) });
 
   /** Is the red thread in the way of that? From where she stands, so far out. */

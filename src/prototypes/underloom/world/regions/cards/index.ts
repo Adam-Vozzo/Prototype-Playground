@@ -104,7 +104,7 @@ const lives: Lives = {
   async lacestair(r) {
     furnish(r);
     paternoster(r);
-    barred(r, 'ca-11', ['wax', 'glass']);
+    barred(r, 'ca-11', ['glass', 'wax']);
     await stock(r);
   },
 
@@ -127,7 +127,7 @@ const lives: Lives = {
 
   blanks(r) {
     furnish(r, { quiet: true });
-    barred(r, 'ca-11', ['wax', 'glass']);
+    barred(r, 'ca-11', ['glass', 'wax']);
     const at = r.mark('heart').at;
     let t = 0;
     r.every((dt) => {

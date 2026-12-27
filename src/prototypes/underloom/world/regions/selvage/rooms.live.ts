@@ -98,8 +98,8 @@ export const mooring: Live = (r) => {
     interact: {
       label: 'Open the window',
       radius: 2.6,
-      // Not while somebody stands on it.
-      ready: () => !wide && !(Math.abs(game.player.pos.x - r.p(at.x, 0, 0).x) < wx && Math.abs(game.player.pos.z - r.p(0, 0, at.z).z) < wz),
+      // Not while somebody stands on it, nor from under it.
+      ready: () => !wide && game.player.pos.y > r.p(0, -0.5, 0).y && !(Math.abs(game.player.pos.x - r.p(at.x, 0, 0).x) < wx && Math.abs(game.player.pos.z - r.p(0, 0, at.z).z) < wz),
       use() {
         wide = 0.001;
         r.set('window');
