@@ -2,7 +2,7 @@
  * What tools/underloom/drive.js can't think of in the Thrums: rings, folds, things to pull, and a few places where it would sooner climb the bed.
  * `fold` and `rings` are for any region's file: import { fold, rings } from './thrums.js'.
  */
-import { fling, glide, land, leap, pins, ring } from './hands.js';
+import { ashore, fling, glide, land, leap, pins, ring, smash } from './hands.js';
 
 const DEG = Math.PI / 180;
 /** Up between two walls that face each other, `a` and `b` ([x, z] at their feet), to a height, then off towards `out` ([x, z]). */
@@ -131,6 +131,8 @@ const hop = (i) => async (d) => {
   }
   return d.fail(`no foothold on cup ${i}, feet no higher than ${high.toFixed(1)}`);
 };
+/** Down through the dish in the net. */
+const net = [(d) => d.find([d.w.here.p(12.4, 0, 0)], 'the coils by the bucket'), [8, -1.7, 0], smash(5, -1.4, 0, true)];
 /** Round the lake by the shelves: a jump missed ends in the water, where the driver doesn't know the ground. */
 const quay = [[14, 12, 11], [17, 14, 4.6], [17, 16, -2.4], [17, 18, -9.6], [11, 20, -13], [4.4, 22, -13], [-2.4, 24, -13], [-10.6, 25.4, -13], [-13, 25.4, -12.4], [-17, 26, -10.6], [-17, 26, -5], [-17, 26, 0.3]];
 
@@ -175,6 +177,9 @@ export default {
       ]),
     ),
     '>th-11': hole,
+    // Through the dish in the net. The bob hangs over the middle: round it, not under.
+    '>th-net': net,
+    'th-10>th-net': [...down, ...net],
     // On to the bob, off the rope road where that passes over it.
     '>th-patch-bob': [
       (d) => (d.at.y > 60 ? d.go(down) : d.at.y > 40 ? d.go([[17, 42, 3.3, 'drop']]) : true),
@@ -246,6 +251,8 @@ export default {
     ],
   },
   'thrums.landing': {
+    // Out of the water, wherever the net let one down.
+    ...Object.fromEntries(['th-17', 'tr-door', 'th-20'].map((id) => [`th-net>${id}`, [[13.4, 11.3, 5.6, 'swim'], ashore(14, 12, 9), [14, 12, 11], ...(id === 'th-20' ? quay : []), id]])),
     // Over the lake: a jump it misses ends in the water, where it doesn't know the ground.
     // Take the lead off after diving for the lint, and come up clear of the first shelf.
     '>th-20': [

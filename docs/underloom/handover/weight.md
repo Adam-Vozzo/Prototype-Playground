@@ -2,7 +2,7 @@
 
 ## What this is
 One material, the best china: white, blue flowers, a star of old cracks with light in them, brass mends. Only the Weight goes through it. A dish on edge walls something up (a swing), a dish on its back lies over a hole (a plunge).
-Where else in the world it should go: `docs/underloom/shapes/weight.md`. Built: Mother's Larder, the plate in the gallery floor above the Hall, and the pay hatch between the Counting House and the Turning Stair (`regions/creel/low.ts`, `hatch()`).
+Where else in the world it should go: `docs/underloom/shapes/weight.md`. Built: Mother's Larder, the plate in the gallery floor above the Hall, the pay hatch between the Counting House and the Turning Stair (`regions/creel/low.ts`, `hatch()`), and the dish in the net between the Ropewalk and the Drowned Landing (`regions/thrums/walk.ts`, `patch()`).
 Files: `sim/goods/china.ts` (the call, the blows, the falling), `sim/goods/crockery.ts` (shapes, paint, how it is cut), `audio/bank/china.ts`, `player/combat.ts` (`fit`), and as the example `world/regions/moth/larder.ts`.
 
 ## Putting one in a room
@@ -22,7 +22,7 @@ In the room's `live`:
 In the plan, whatever lies behind it gets `needs: 'weight'`:
 - **Into a room beside it:** the wall gets thick. The hatch is a trough 4.6 m long inside the Counting House, with a door `kind: 'arch'` at its far end, so that the room with the china keeps both sides of it. What was behind it lies in a pocket at the side, out of sight until one is through.
 - An item or a door inside the room: `needs: 'weight'` on it, `back` if the other side has another way. A way that is open for everybody once broken still says `weight`: the plan thinks of the first time.
-- **Into a room below:** a door `kind: 'drop'`, `needs: 'weight'`, and in `places.ts` `face: 'down'` at the floor of the upper room. If the two boxes don't touch, add `atB` and `faceB: 'up'` at the ceiling of the lower one: the engine then boards the sides between them (up to 12 m) and loads the room below as for any hole. The china belongs to the UPPER room and lies on the door: `at: r.doors['th-x'].at`.
+- **Into a room below:** a door `kind: 'drop'`, `needs: 'weight'`, and in `places.ts` `face: 'down'` at the floor of the upper room. If the two boxes don't touch, add `atB` and `faceB: 'up'` at the ceiling of the lower one: the engine then boards the sides between them (up to 12 m) and loads the room below as for any hole. If the rooms have a throat of their own there (the Ropewalk's), give the door an `outline`, `[[-1, 0], [-1, 1], [1, 1], [1, 0]]`: then no boards are put in, and neither room is drawn from the other. The upper one asks with `r.show`, the lower one paints what is overhead and puts `beneath(r, { room, id, at, wide, high })` into it. Its `at` stays on the floor of the box, also where the net hangs lower. The china belongs to the UPPER room and lies on the door: `at: r.doors['th-x'].at`.
 - The break is saved once, with the room that has the china. The other room asks `broken(r, 'thrums.ropewalk', 'patch')` if it has something of its own to change (a patch of daylight, a shadow).
 
 ## With another head on
@@ -36,6 +36,7 @@ Whoever owns the Weight needn't wear it. China says `wants: 'weight'`; a blow or
 ## Checking
     node tools/underloom/shot.mjs --room moth.hall --script tools/underloom/checks/larder.js      # in, everything broken, out, all still open, back in the hall
     node tools/underloom/shot.mjs --blind --room creel.counting --script tools/underloom/checks/hatch.js      # the hatch from the office; from the stair: --room thrums.fringe --query from=stair
+    node tools/underloom/shot.mjs --blind --room thrums.ropewalk --script tools/underloom/checks/net.js      # holds, breaks, the fall, no stitch lost, home, in again
     node tools/underloom/film.mjs tools/underloom/films/china.js out/dish.jpg --room moth.larder --query "do=dish"      # or pig, egg, parcels, chip; plate with --room moth.hall
 
 Tried by script, not built: a sloped lid on the hole in the yard of the proof world, and lids level and sloped on `tr-hole` (The Weights into the Dry Gallery, 2 m of nothing between): one stands on it, falls through, and arrives.
@@ -44,5 +45,6 @@ Tried by script, not built: a sloped lid on the hole in the yard of the proof wo
 Rough, and nobody has judged it.
 - From the far side of the Hall the plate overhead is hidden by the dresses; one sees it from under the gallery only.
 - The hatch: Quillon can stand in front of it, seen from the rug. From behind, the lintel hides the plate's upper edge. Coming into the Turning Stair by `cr-3` one sees it only at the side.
+- The net: the lake's bed is dark under the place one falls to, and there is nothing to find down there without the lead soles. What one gets is the fall, a bed and a way home.
 - Mister Addle in the egg is only seen from close by.
 - On the Hall's floor the pieces are hard to tell from other scraps after a minute; nobody has asked whether they should stay for good.

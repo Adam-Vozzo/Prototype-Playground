@@ -338,12 +338,65 @@ export function panel(m: Mason, r: ShapeKit, side: 'n' | 's' | 'e' | 'w', x0: nu
   });
 }
 
+/** Where the net wore through under everybody who came off the bucket and went to look down: how far east of the middle, and half as wide as the hole that was cut. */
+const PATCH = 5,
+  WIDE = 1.55,
+  /** Half of what the platter hangs in: a square of rope with its corners off. */
+  FRAME = 1.92,
+  within = (x: number, z: number, half: number) => Math.abs(x - PATCH) < half && Math.abs(z) < half;
+/** What was the right size: a serving dish, hung in a frame of rope by hooks over its rim, and the frame made fast to the lip by four lines. The dish is in index.ts. */
+function patch(m: Mason, ends: P[]) {
+  const on = (x: number, z: number, h = 0): P => [x, dish(x, z) + h, z],
+    tarred: Coat = { tex: 'twist', tint: 0xb87848, solid: false, cell: 99, glow: 0.12 },
+    hemp: Coat = { ...tarred, tint: HEMP, glow: 0.2 },
+    brass: Coat = { tex: 'plain', tint: 0xd8a45c, solid: false, cell: 99, glow: 0.16 },
+    square = (half: number, cut: number, h: number): P[] => [[-half + cut, -half], [half - cut, -half], [half, -half + cut], [half, half - cut], [half - cut, half], [-half + cut, half], [-half, half - cut], [-half, -half + cut], [-half + cut, -half]].map(([x, z]) => on(PATCH + x, z, h));
+  c.tube(m, square(FRAME, 0.42, 0.04), 0.13, hemp, { n: 6, caps: false });
+  c.tube(m, square(FRAME + 0.16, 0.5, -0.07), 0.1, tarred, { n: 5, caps: false });
+  // The mesh's cut ends are knotted on to it, and the tails hang down.
+  for (const [i, [x, y, z]] of ends.entries()) {
+    const dx = Math.max(-FRAME, Math.min(FRAME, x - PATCH)),
+      dz = Math.max(-FRAME, Math.min(FRAME, z));
+    m.box(PATCH + dx, y - 0.12, dz, 0.36, 0.32, 0.36, hemp);
+    c.tube(m, [[PATCH + dx, y - 0.1, dz], [PATCH + dx * 1.04, y - 0.5, dz * 1.04 + 0.05], [PATCH + dx * 1.02, y - 0.8 - (i % 3) * 0.25, dz * 1.02 - 0.06]], (t) => 0.06 * (1 - t * 0.6), hemp, { n: 3 });
+  }
+  for (const s of [-1, 1])
+    for (const [x, a] of [[FRAME - 0.2, 21], [0.2 - FRAME, 66]] as const) {
+      // Four lines to the lip, each with a turn round it.
+      const from = on(PATCH + x, s * (FRAME - 0.2), 0.08),
+        to = low(s * -a, 0.16, HOLE + 0.1);
+      c.tube(m, [from, c.mixP(from, to, 0.5).map((v, k) => (k === 1 ? v - 0.06 : v)) as P, to], 0.085, tarred, { n: 5 });
+      m.box(from[0], from[1] - 0.12, from[2], 0.42, 0.34, 0.42, tarred);
+      m.at(to[0], to[1], to[2], (s * -a * Math.PI) / 180, () => m.box(0, -0.28, 0, 0.56, 0.5, 0.36, tarred));
+    }
+  // Two hooks over each side of it, on a lashing.
+  for (let k = 0; k < 4; k++)
+    for (const s of [-1, 1]) {
+      const p = (out: number, h: number): P => {
+        const [x, z] = [out, s * 0.85],
+          a = (k * Math.PI) / 2,
+          [X, Z] = [PATCH + x * Math.cos(a) - z * Math.sin(a), x * Math.sin(a) + z * Math.cos(a)];
+        return on(X, Z, h);
+      };
+      c.tube(m, [p(FRAME + 0.16, 0.06), p(FRAME - 0.06, 0.27), p(FRAME - 0.3, 0.27), p(FRAME - 0.42, 0.19)], 0.055, brass, { n: 5 });
+      m.at(...p(FRAME + 0.06, -0.06), (-k * Math.PI) / 2, () => m.box(0, 0, 0, 0.46, 0.27, 0.3, tarred));
+    }
+  // Nobody ever bought a new one: a little way round, somebody has darned it.
+  const red: Coat = { tex: 'roving', tint: RED, solid: false, cell: 99, glow: 0.14 };
+  for (let i = 0; i < 6; i++) {
+    const v = -0.8 + i * 0.32;
+    m.bar(on(1.9 + v, 4.7, 0), on(1.9 + v + 0.05, 6.4, 0), 0.055, red, 3);
+    m.bar(on(1, 5.55 + v, 0.03), on(2.8, 5.55 + v - 0.05, 0.03), 0.055, red, 3);
+  }
+}
+
 /** The floor, the hole in it, and what is under that. */
 function ground(m: Mason) {
   // The rest of the rope, laid down round the hole, ring after ring, all the way out to the hemp. One walks on it, and it gives a little.
   const N = 42,
     wide = 1.06,
     rings = Math.floor((21.3 - HOLE) / wide);
+  // Between the bucket and the hole everybody's feet have worn it pale.
   // Under the road and the hemp nobody sees that a rope is round.
   const round3 = [[0, 0, 0.34, 0.11, 0], [0.34, 0.11, 0.72, 0.11, 0.34], [0.72, 0.11, wide, 0, 0.72]],
     round2 = [[0, 0, 0.5, 0.11, 0], [0.5, 0.11, wide, 0, 0.34]];
@@ -354,7 +407,7 @@ function ground(m: Mason) {
       const [a, b] = [(i / N) * 360, ((i + 1) / N) * 360],
         [v0, v1] = [(i * TAU * q) / N / 1.5, ((i + 1) * TAU * q) / N / 1.5];
       for (const [p0, h0, p1, h1, u] of j < 4 ? round3 : round2)
-        m.quad(low(b, h0, q + p0), low(a, h0, q + p0), low(a, h1, q + p1), low(b, h1, q + p1), { tex: 'twist', tint: c.shade(tint, u === 0.34 ? (j < 4 ? 1.06 : 0.92) : 0.74), solid: false, cell: 99, glow: 0.24 }, [[u, v1], [u, v0], [u + 0.36, v0], [u + 0.36, v1]]);
+        m.quad(low(b, h0, q + p0), low(a, h0, q + p0), low(a, h1, q + p1), low(b, h1, q + p1), { tex: 'twist', tint: c.shade(tint, (u === 0.34 ? (j < 4 ? 1.06 : 0.92) : 0.74) * (i === 0 || i === N - 1 ? 1.16 : 1)), solid: false, cell: 99, glow: 0.24 }, [[u, v1], [u, v0], [u + 0.36, v0], [u + 0.36, v1]]);
     }
   }
   // Boards beyond it, under the wall and in the corners; and what bears a foot on the coils.
@@ -383,14 +436,45 @@ function ground(m: Mason) {
   m.quad([-10, -3.9, -7.1], [10, -3.9, -7.1], [10, -3.9, -10], [-10, -3.9, -10], { ...flat(0x2c6a62, 0.4), double: true });
   // A net over it, so that nobody goes the short way: a line from the lip to the ring, sixteen times, and five round.
   const cord: Coat = { tex: 'twist', tint: 0xf8e2b8, solid: false, cell: 99, glow: 0.3 };
-  for (let i = 0; i < 20; i++) m.bar(low(i * 18, 0, HOLE), low(i * 18, -0.1, 1.15), 0.05, cord, 3);
-  for (const q of [2.6, 4.1, 5.7, 7.5]) c.tube(m, sunk(c.ring(0, -0.07, 0, q, { n: 30 })), 0.045, cord, { n: 3, caps: false });
+  // Where the platter is let in it is cut, and each end tied to the platter's frame.
+  const ends: P[] = [],
+    whole = (line: P[], draw: (line: P[]) => void) => {
+      let run: P[] = [];
+      for (const [i, p] of line.entries()) {
+        const out = !within(p[0], p[2], FRAME);
+        if (out) run.push(p);
+        if (out && i < line.length - 1) continue;
+        if (run.length > 1) {
+          draw(run);
+          if (run[0] !== line[0]) ends.push(run[0]);
+          if (run.at(-1) !== line.at(-1)) ends.push(run.at(-1)!);
+        }
+        run = [];
+      }
+    };
+  for (let i = 0; i < 20; i++) whole(Array.from({ length: 121 }, (_, j) => low(i * 18, -0.1 * (j / 120), c.mix(HOLE, 1.15, j / 120))), (l) => m.bar(l[0], l.at(-1)!, 0.05, cord, 3));
+  for (const q of [2.6, 4.1, 5.7, 7.5]) {
+    const all = sunk(c.ring(0, -0.07, 0, q, { n: 180 }));
+    whole(all, (l) => c.tube(m, l.filter((_, i) => i % 6 === 0 || i === l.length - 1), 0.045, cord, { n: 3, caps: false }));
+  }
+  patch(m, ends);
   // A finger and a half out.
   c.tube(m, sunk(c.ring(0.12, -0.06, 0.06, 1.15, { n: 18 })), 0.13, { tex: 'plain', tint: 0xe8b860, solid: false, cell: 99, glow: 0.25 }, { n: 6, caps: false });
   // It bears: to a foot, a stair of steps nobody can feel.
   for (let i = 0; i < 20; i++) {
-    const x = c.mix(-HOLE, HOLE, (i + 0.5) / 20);
-    m.clip(x, dish(x, 0) - 0.5, 0, 0.98, 0.47, 2 * Math.sqrt(HOLE * HOLE - Math.min(Math.abs(x) - 0.4, HOLE - 0.5) ** 2) + 0.5, 'cloth');
+    const x = c.mix(-HOLE, HOLE, (i + 0.5) / 20),
+      half = Math.sqrt(HOLE * HOLE - Math.min(Math.abs(x) - 0.4, HOLE - 0.5) ** 2) + 0.25,
+      [a, b] = [x - 0.49, x + 0.49],
+      [p, q] = [Math.max(a, PATCH - WIDE), Math.min(b, PATCH + WIDE)],
+      bear = (x0: number, x1: number, z0: number, z1: number) => x1 - x0 > 0.01 && m.clip((x0 + x1) / 2, dish(x, 0) - 0.5, (z0 + z1) / 2, x1 - x0, 0.47, z1 - z0, 'cloth');
+    if (q <= p) {
+      bear(a, b, -half, half);
+      continue;
+    }
+    // Round the platter, and not under it.
+    for (const s of [-1, 1]) bear(a, b, s < 0 ? -half : WIDE, s < 0 ? -WIDE : half);
+    bear(a, p, -WIDE, WIDE);
+    bear(q, b, -WIDE, WIDE);
   }
 }
 
@@ -704,6 +788,7 @@ export function ropewalk(m: Mason, r: ShapeKit) {
   r.mark('patch', 0, 25.8, 6.4);
   r.mark('shaft', -8, 78.6, 8);
   r.mark('bed', 14, 0, 17.6, Math.PI);
+  r.mark('net', PATCH, dish(PATCH, 0), 0);
   r.mark('stall', -8, 0, -21.6, 0);
   r.mark('farthing', 20, 0, -1);
   r.mark('farthing', 10, dish(10, 8), 8);

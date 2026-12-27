@@ -7,6 +7,7 @@ import * as k from '../../kits/thrums';
 import type { Coat } from '../../../areas/mason';
 import type { BufferAttribute } from 'three';
 import { Glows } from '../../../look/glow';
+import { beneath, broken, china } from '../../../sim/goods/china';
 import { cup } from './pot';
 import { oneJaw } from './jaw';
 import { lintWall, stuffed } from './lintwall';
@@ -198,6 +199,8 @@ const lives: Lives = {
     lay(r, { 'th-patch-bob': 'patch' });
     rings(r);
     r.read('th-bob', r.p(0, 8, 6), { title: 'The Plumb-bob', sort: 'LEAD, FORTY TONS', text: 'Hung to find out which way is down. It has been pointing at the same brass ring in the floor for longer than there have been stairs to it. It is a finger and a half out.' }, 3);
+    // The net falls a tenth of a metre with every metre east.
+    china(r, { id: 'net', form: 'lid', at: local(r, r.mark('net').at), wide: 3.6, high: 3.6, over: (x) => -0.1 * x, light: 0x9cf0d0, title: 'The Big Dish', text: 'There was a hole in the net, from everybody who ever got off the bucket and went to look down. This was the right size. It hangs by its rim, on hooks, and it has been carrying people ever since, not gladly.' });
     // Up out of the Long Drop one stands in a pen: the way on is overhead.
     glance(r, 'th-11');
     // Each road has a sound at the end of it. Nobody says which.
@@ -350,6 +353,9 @@ const lives: Lives = {
     // Through the net, in one piece and in three.
     beam(r, [4, 36, -8], [4, 2, -7], 13, 0x9cf4d4, 0.7, 1.1);
     for (const [x, z, X, Z, w] of [[1, -10, -1.4, -5, 1.6], [6.4, -5.6, 8, -1.4, 2.2], [3.6, -4, 3, 0.4, 1.2]]) beam(r, [x, 36, z], [X, 3, Z], w, 0xd8ffe4, 0.8, 1.2);
+    // The dish in the net, from below; and once it is gone the day comes down there as well.
+    beneath(r, { room: 'thrums.ropewalk', id: 'net', at: [9, 33.5, -8], wide: 3.6, high: 3.6 });
+    beam(r, [9, 34, -8], [8.7, 2, -7.4], 3, 0xffe8b0, 1, 1.25, () => broken(r, 'thrums.ropewalk', 'net'));
     motes(r, [-3, 12, -14], [11, 31, -1], 110, 0xd4ffe6);
     await life(r, { haunts: spots(r, 'glim') });
   },
