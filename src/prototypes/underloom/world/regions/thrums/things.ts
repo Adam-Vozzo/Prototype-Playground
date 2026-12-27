@@ -522,20 +522,24 @@ export function glance(r: Room, door: string, tilt = -1) {
 }
 
 /** While `ride` takes the hero along, the picture comes round to where it is going. Once they turn it themselves it is theirs, until the next time. */
-export function ahead(r: Room, ride: Ride) {
-  const { game: g } = r;
+export function ahead(r: Room, ride: Ride, off: (P3 | null)[] = []) {
+  const { game: g } = r,
+    // Where one goes from each stop, if that isn't straight on: they look there before it stands.
+    away = off.map((p) => p && r.p(...p));
   let theirs = false;
   r.every((dt) => {
     if (!ride.moving || !ride.aboard(g.player.pos)) return void (theirs = false);
     if (g.input.look.x || g.input.look.y) theirs = true;
     if (theirs) return;
     const [a, b] = [ride.spots[ride.stop], ride.spots[ride.goal]],
+      go = away[ride.goal],
+      on = go && ride.node.position.distanceTo(b) < 17 ? go : null,
       // A little off the line, so that what it hangs from isn't in the way.
-      d = Math.atan2(b.x - a.x, b.z - a.z) + 0.17 - g.rigging.yaw,
+      d = (on ? Math.atan2(on.x - b.x, on.z - b.z) : Math.atan2(b.x - a.x, b.z - a.z) + 0.17) - g.rigging.yaw,
       left = Math.atan2(Math.sin(d), Math.cos(d));
     g.rigging.yaw += Math.sign(left) * Math.min(Math.abs(left) * 1.6, 1.1) * dt;
-    // Level: what there is to see is up there.
-    g.rigging.pitch += (0.02 - g.rigging.pitch) * (1 - Math.exp(-dt));
+    // Level: what there is to see is up there. But where one gets off one sees the floor, and where it ends.
+    g.rigging.pitch += ((on ? 0.3 : 0.02) - g.rigging.pitch) * (1 - Math.exp(-dt));
   });
 }
 
