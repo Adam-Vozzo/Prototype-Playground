@@ -3,7 +3,7 @@
  * and nothing across the way. Run by tools/underloom/fate-ways.mjs --check, which writes out/fate/jobs.json: [{ room, ways, has, events }]:
  * a room is not the same with other stitches, or later in the story.
  */
-const jobs = await (await fetch('/out/fate/jobs.json')).json(),
+const jobs = await (await fetch(new URLSearchParams(location.hash.split('?')[1]).get('jobs') ?? '/out/fate/jobs.json')).json(),
   { afresh } = await __load('/tools/underloom/trace.mjs'),
   { spread, misfit } = await __load('/src/prototypes/underloom/fate/way.ts'),
   out = [];

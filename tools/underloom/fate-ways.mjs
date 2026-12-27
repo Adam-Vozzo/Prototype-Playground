@@ -37,8 +37,10 @@ if (odd) {
 /** Runs a script of checks/ in Node for some work, and gives back what it returns. */
 function walk(script, room, work) {
   mkdirSync(join(root, 'out/fate'), { recursive: true });
-  writeFileSync(join(root, 'out/fate/jobs.json'), JSON.stringify(work));
-  const run = spawnSync(process.execPath, [join(root, 'tools/underloom/walk-node.mjs'), '--room', room, '--script', join(root, `tools/underloom/checks/${script}`)], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }),
+  // A file for each run: two at once read each other's work.
+  const mine = `out/fate/jobs-${process.pid}.json`;
+  writeFileSync(join(root, mine), JSON.stringify(work));
+  const run = spawnSync(process.execPath, [join(root, 'tools/underloom/walk-node.mjs'), '--room', room, '--script', join(root, `tools/underloom/checks/${script}`), '--query', `jobs=/${mine}`], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }),
     line = run.stdout.split('\n').find((l) => l.startsWith('@@'));
   if (!line) throw new Error(`${script} said nothing: ${(run.stdout + run.stderr).slice(-1500)}`);
   return JSON.parse(line.slice(2));

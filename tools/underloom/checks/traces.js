@@ -2,7 +2,7 @@
  * Walks ways and writes down where the hero went: the backbone of the Thread of Fate. Run by tools/underloom/fate-ways.mjs, which says what to walk
  * (out/fate/jobs.json: [{ room, from, to, has, events, person, start }]) and stores what comes back.
  */
-const jobs = await (await fetch('/out/fate/jobs.json')).json(),
+const jobs = await (await fetch(new URLSearchParams(location.hash.split('?')[1]).get('jobs') ?? '/out/fate/jobs.json')).json(),
   { trace, afresh } = await __load('/tools/underloom/trace.mjs'),
   { spread, misfit } = await __load('/src/prototypes/underloom/fate/way.ts'),
   out = [],
