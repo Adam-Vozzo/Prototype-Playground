@@ -601,7 +601,9 @@ function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3, over =
     end = w / 2 + over,
     edge = { ...m, tint: shade(m.tint, 0.7) },
     lip = (i: P3, j: P3) => b.quad(i, [i[0], i[1] - thick, i[2]], [j[0], j[1] - thick, j[2]], j, edge);
-  b.room = 0;
+  // From the top of the Canyon the west gable would stand between the camera
+  // and the player. Its roof belongs only to the distant view of the stacks.
+  b.room = x.id === 'cards.canyon' ? room : 0;
   for (const s of [-1, 1]) {
     // v along the ridge, d out from it towards this eave.
     const point = (v: number, d: number, h = ridge - pitch * d): P3 => a === 0 ? [v, h, mid + s * d] : [mid + s * d, h, v];
