@@ -154,11 +154,11 @@ export function side(m: Mason, r: Kit, face: Side, o: SideOptions = {}) {
     flat = face === 'n' || face === 's',
     long = (flat ? r.w : r.d) / 2 - 0.6,
     t = 0.6,
-    ways: Hole[] = Object.values(r.doors)
+    ways = Object.values(r.doors)
       .filter((q) => q.face === face)
       .map((q) => {
         const u = along(face, q.at[0], q.at[2]);
-        return { x0: u - q.wide / 2, x1: u + q.wide / 2, y0: q.at[1], y1: q.at[1] + q.high };
+        return { x0: u - q.wide / 2, x1: u + q.wide / 2, y0: q.at[1], y1: q.at[1] + q.high, outlined: !!q.plan.outline };
       }),
     wins = (o.wins ?? []).map((q) => {
       const u = along(face, q.at, q.at);
@@ -168,6 +168,7 @@ export function side(m: Mason, r: Kit, face: Side, o: SideOptions = {}) {
   onWall(m, r, face, () => {
     around(-long, long, y0, y1, [...ways, ...wins], (a, b, lo, hi) => m.quad([a, lo, 0], [b, lo, 0], [b, hi, 0], [a, hi, 0], coat));
     for (const q of ways) {
+      if (q.outlined) continue; // The room supplies its own reveal and sill.
       const lo = Math.max(q.y0, y0),
         hi = Math.min(q.y1, y1),
         s = q.y0 + 0.012;

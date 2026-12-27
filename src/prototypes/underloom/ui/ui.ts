@@ -4,7 +4,6 @@ import { h } from '../../../lib/dom';
 import type { Action } from '../game/input';
 import type { Entity, Game, Ui } from '../game/types';
 import type { Loom } from '../game/game';
-import { current } from '../game/save';
 import { pages } from '../story/pages';
 import { unpack } from './basket';
 import { makeBench } from './bench';
@@ -25,7 +24,7 @@ import { ink, surfaces } from './pix';
 import { rehearse } from './rehearse';
 import { makeRinging } from './ringing';
 import { makeSeam } from './seam';
-import { cameFor } from './saves';
+import { tidy } from './saves';
 import { applyPrefs } from './settings';
 import { makeStart, makeWait } from './start';
 import { makeTalk } from './talk';
@@ -41,8 +40,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   const { input } = game,
     loom = game as Loom,
     straight = straightIn();
-  // Practising is written down nowhere: the game that is open stays as it is.
-  if (cameFor() === 'practise') loom.leave(current());
+  tidy();
   root.append(h('style', {}, fontCss));
   for (const [k, v] of Object.entries(surfaces())) root.style.setProperty(k, v);
 
@@ -252,7 +250,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   /* ---------- the map ---------- */
   const CORNER = { w: 66, h: 50 };
   /** The small view is for a screen with room to spare; on a phone it has to be asked for. */
-  const cornerOn = () => (game.save.settings.corner ?? input.device !== 'touch') && !bench.open && !loom.director?.on && game.area?.id !== 'sampler';
+  const cornerOn = () => (game.save.settings.corner ?? input.device !== 'touch') && !bench.open && !loom.director?.on && game.area?.id !== 'sampler' && game.area?.id !== 'dream';
   let calm = 1.5;
   /** The map is laid out while nothing much is happening, so that opening it is instant. */
   function idle(dt: number) {
@@ -320,7 +318,9 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
 
   function hang(show: boolean) {
     const e = show ? using : null,
-      label = e?.interact?.label ?? (e ? (e.carry ? 'Pick up' : 'Use') : '');
+      // What pressing would do now, and not what it would do if one had what it takes.
+      does = e?.interact?.ready?.() !== false ? e?.interact?.label : undefined,
+      label = does ?? (e ? (e.carry ? 'Pick up' : 'Use') : '');
     const key = e ? `${e.id}|${label}|${input.device}` : '';
     if (key !== asked) {
       asked = key;
@@ -437,10 +437,10 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       }
       if (input.pressed('bench') && !busy) bench.show();
       if (input.pressed('map') && !busy) {
-        // the Sampler is on no map, and what it has instead is a workbench
-        if (game.area.id !== 'sampler') map.show();
-        else if (bench.open) bench.close(true);
-        else bench.show();
+        // the testing floor is on no map, and what it has instead is a workbench. Nor is a dream.
+        const { id } = game.area;
+        if (id === 'sampler') bench.open ? bench.close(true) : bench.show();
+        else if (id !== 'dream') map.show();
       }
       known.look(dt);
       map.update(dt);
@@ -499,7 +499,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       tellNews(dt);
       cardLeft -= dt;
       if (cardLeft <= 0) card.classList.remove('is-in');
-      unheld = input.device === 'keys' && !input.locked && !busy && !bench.open ? unheld + dt : 0;
+      unheld = input.device === 'keys' && !input.locked && !input.loose && !busy && !bench.open ? unheld + dt : 0;
       // It stays until they have it: without the mouse there is no looking round.
       grab.classList.toggle('is-in', unheld > (input.refused ? 0.2 : 1.5));
     },

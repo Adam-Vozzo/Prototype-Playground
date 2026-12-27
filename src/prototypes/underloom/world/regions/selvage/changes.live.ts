@@ -6,10 +6,11 @@ import * as T from 'three';
 import { bridgeY, SUMMIT } from '../../../areas/selvage/heights';
 import { half } from '../../../areas/selvage/hull';
 import { tint, type Kit } from '../../../areas/selvage/kit';
-import type { Coat } from '../../../areas/mason';
+import type { Coat, P } from '../../../areas/mason';
 import { waterSheet, type WaterLook } from '../../../look/water';
 import { now, person, type Standing } from '../../../story';
 import type { Room } from '../../types';
+import { tube } from '../../kits/common';
 import { boat, boats, CRACK, DRAIN, FLOOD, NEST } from './changes';
 import { ropeway } from './quay.live';
 
@@ -76,73 +77,151 @@ function cards(r: Room, wet: boolean) {
 }
 
 /* ------------------------------------------------------------------ 1: a thread runs across the square */
-/** It comes in behind you, passes your feet, thinks about it, and goes down the crack by the fountain. Once. */
+/** It comes after you the way you came, gets in front of your feet, lifts its end and has a look at you, and goes down the crack by the fountain. Once. */
 function thread(r: Room): (dt: number) => void {
   const { game } = r,
-    N = 40,
+    N = 44,
     LONG = 6.5,
-    geo = new T.BufferGeometry(),
-    at = new T.BufferAttribute(new Float32Array(N * 6), 3).setUsage(T.DynamicDrawUsage),
-    index: number[] = [];
-  for (let i = 1; i < N; i++) index.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1);
-  geo.setAttribute('position', at);
-  geo.setIndex(index);
-  const mesh = new T.Mesh(geo, new T.MeshBasicMaterial({ color: 0xc8402e, side: T.DoubleSide }));
+    THICK = 0.045;
+  // Laid out straight first, a metre to every joint: from there on each corner of it knows its joint and its place round it.
+  const part = r.m.part(() =>
+    tube(r.m, Array.from({ length: N }, (_, i): P => [0, 0, i]), (t) => THICK * (t < 0.86 ? 1 : 1 - (t - 0.86) * 4), { tex: 'rope', tint: 0xd8402c, solid: false, glow: 0.08, cell: 9 }, { n: 6 }),
+  );
+  const mesh = part.node.children[0] as T.Mesh,
+    at = mesh.geometry.getAttribute('position') as T.BufferAttribute,
+    rest = Float32Array.from(at.array),
+    turn = mesh.geometry.getAttribute('normal') as T.BufferAttribute | undefined,
+    line = Array.from({ length: N }, () => new T.Vector3()),
+    side = new T.Vector3(),
+    up = new T.Vector3();
+  at.setUsage(T.DynamicDrawUsage);
+  // Its twist was laid out a metre to a joint as well.
+  const twist = mesh.geometry.getAttribute('uv') as T.BufferAttribute;
+  for (let i = 0; i < twist.count; i++) twist.setY(i, (twist.getY(i) * LONG) / (N - 1));
   mesh.frustumCulled = false;
-  mesh.visible = false;
   mesh.name = 'loose thread';
-  r.m.group.add(mesh);
-  r.off(() => (geo.dispose(), (mesh.material as T.Material).dispose()));
-  let path: T.CatmullRomCurve3 | null = null,
-    length = 0,
-    run = 0,
-    done = false;
+  part.node.visible = false;
+  r.m.place(part, 0, 0, 0);
   const p = new T.Vector3(),
     q = new T.Vector3(),
-    hole = r.p(CRACK[3][0], 0.05, CRACK[3][1]);
-  return (dt) => {
-    if (done) return;
-    const feet = game.player.pos,
-      floor = r.p(0, 0.07, 0).y;
-    if (!path) {
-      if (!r.box.containsPoint(feet) || !game.player.grounded || feet.y > floor + 1.5) return;
-      const far = Math.hypot(feet.x - hole.x, feet.z - hole.z),
-        o = r.p(0, 0, 0);
-      // Well inside the arch, or wherever else you came in, once you are out on the open deck.
-      if (far > 17.5 || far < 5) return;
-      const to = hole.clone().sub(feet).setY(0).normalize(),
-        off = new T.Vector3(-to.z, 0, to.x),
-        pt = (a: number, b: number, up = 0) => feet.clone().addScaledVector(to, a).addScaledVector(off, b).setY(floor + up);
-      const back = pt(-9, 1.6);
-      back.x = Math.max(o.x - 23.4, back.x);
-      path = new T.CatmullRomCurve3([back, pt(-4, 0.4), pt(-0.6, 0.75), pt(1.4, 0.2), pt(1.9, -0.7), pt(1.2, -1), pt(1.3, -0.1), pt(far * 0.45, 0.9), pt(far * 0.7, -0.6), pt(far - 1, 0.15), hole.clone().setY(floor + 0.02), hole.clone().setY(floor - 1.2), hole.clone().setY(floor - LONG)]);
-      length = path.getLength();
-      mesh.visible = true;
-      game.sound.play('cloth', back, { pitch: 1.6, gain: 0.6 });
-      return;
+    hole = r.p(CRACK[3][0], 0.05, CRACK[3][1]),
+    floor = r.p(0, 0.07, 0).y,
+    // Where you have been, which is how it comes, and where its own end has been, which is where the rest of it goes.
+    trail: T.Vector3[] = [],
+    gone: T.Vector3[] = [],
+    vel = new T.Vector3();
+  /** Is there a wall between the two, at knee height? */
+  const walled = (a: T.Vector3, b: T.Vector3) => {
+    const from = a.clone().setY(floor + 0.4),
+      dir = b.clone().setY(floor + 0.4).sub(from),
+      far = dir.length();
+    return far > 0.6 && !!game.solids.ray(from, dir.divideScalar(far), far - 0.5);
+  };
+  let home = false;
+  let does: 'waits' | 'comes' | 'looks' | 'leaves' | 'drops' | 'done' = 'waits',
+    next = 0,
+    since = 0,
+    run = 0,
+    looks = 0;
+  /** `back` metres behind its end. */
+  const along = (back: number, out: T.Vector3) => {
+    let i = gone.length - 1;
+    for (; i > 0; i--) {
+      const d = gone[i].distanceTo(gone[i - 1]);
+      if (d >= back) return out.copy(gone[i]).lerp(gone[i - 1], back / d);
+      back -= d;
     }
-    // It slows down to have a look at you.
-    const looks = Math.min(1, Math.abs(run - length * 0.36) / (length * 0.09));
-    run += dt * (2.2 + 6.2 * looks);
+    return out.copy(gone[0]);
+  };
+  return (dt) => {
+    if (does === 'done') return;
+    const feet = game.player.pos;
+    if ((does === 'waits' || does === 'comes' || does === 'looks') && game.player.grounded && feet.y < floor + 1.5 && r.box.containsPoint(feet) && !(trail.at(-1)?.distanceTo(feet)! < 0.4)) trail.push(feet.clone().setY(floor));
+    if (does === 'waits') {
+      if (trail.length < 12 || feet.y > floor + 1.5 || !game.player.grounded) return;
+      const far = Math.hypot(feet.x - hole.x, feet.z - hole.z);
+      if (far > 17.5 || far < 3) return;
+      // Not before there is nothing between you and its hole, or it would go through a house.
+      if (walled(feet, hole)) return;
+      does = 'comes';
+      next = Math.max(0, trail.length - 24);
+      gone.push(trail[next].clone());
+      part.node.visible = true;
+      game.sound.play('cloth', gone[0], { pitch: 1.6, gain: 0.6 });
+    }
+    since += dt;
+    const end = p.copy(gone[gone.length - 1]);
+    // Two steps from you, on the side its hole is, and a step aside, or you would stand in your own view of it.
+    q.copy(hole).sub(feet).setY(0).normalize();
+    const before = feet.clone().setY(floor).addScaledVector(q, 2);
+    before.x += q.z;
+    before.z -= q.x;
+    if (walled(feet, before)) before.copy(trail[trail.length - 1]);
+    let to = hole,
+      fast = 7;
+    if (does === 'comes') {
+      fast = 10.5;
+      while (next < trail.length - 1 && end.distanceTo(trail[next]) < 0.7) next++;
+      to = next >= trail.length - 1 || (end.distanceTo(feet) < 3.4 && !walled(end, before)) ? before : trail[next];
+      if (end.distanceTo(before) < 0.6 || since > 7) (does = 'looks'), (since = 0);
+    } else if (does === 'looks') {
+      to = before;
+      fast = Math.min(3, end.distanceTo(before) * 2);
+      if (since > 1.7) (does = 'leaves'), (home = !walled(end, hole)), (next = trail.length - 1);
+    } else if (does === 'leaves' && end.distanceTo(hole) < 0.35) {
+      does = 'drops';
+      game.sound.play('clink', hole, { pitch: 1.5, gain: 0.4 });
+    }
+    if (does === 'leaves' && !home) {
+      // You may have gone round a corner meanwhile: back along the way you came, then, until it sees its hole.
+      while (next > 0 && end.distanceTo(trail[next]) < 0.7) next--;
+      to = trail[next];
+      home = !next || !walled(end, hole);
+    }
+    looks = T.MathUtils.damp(looks, does === 'looks' ? 1 : 0, 6, dt);
+    if (does === 'drops') vel.set(0, -7, 0);
+    else {
+      q.copy(to).sub(end).setY(0);
+      if (q.lengthSq() > 1e-6) q.normalize();
+      vel.lerp(q.multiplyScalar(fast), 1 - Math.exp(-dt * 9));
+      vel.y = 0;
+    }
+    run += vel.length() * dt;
+    gone.push(end.clone().addScaledVector(vel, dt));
+    if (gone.length > 900) gone.splice(0, 300);
     for (let i = 0; i < N; i++) {
-      const s = Math.max(0, Math.min(length, run - (i / (N - 1)) * LONG)),
-        u = s / length;
-      path.getPointAt(u, p);
-      path.getPointAt(Math.min(1, u + 0.004), q).sub(p).normalize();
-      const w = Math.sin(s * 3.4 - run * 0.8) * 0.13 * Math.min(1, i / 6),
-        hop = p.y > floor - 0.01 ? Math.max(0, Math.sin(s * 2.1)) * 0.07 : 0,
-        thick = 0.026;
-      p.x += -q.z * w;
-      p.z += q.x * w;
-      p.y += hop + 0.03;
-      at.setXYZ(i * 2, p.x - q.z * thick, p.y + thick * 0.8, p.z + q.x * thick);
-      at.setXYZ(i * 2 + 1, p.x + q.z * thick, p.y - thick * 0.8, p.z - q.x * thick);
+      const back = (i / (N - 1)) * LONG,
+        s = run - back;
+      along(back, p);
+      along(Math.max(0, back - 0.12), q).sub(along(back + 0.12, side)).normalize();
+      const w = Math.sin(s * 3.4 - run * 0.8) * 0.12 * Math.min(1, i / 8),
+        hop = p.y > floor - 0.01 ? Math.max(0, Math.sin(s * 2.1)) * 0.06 : 0,
+        // Its first metre: off the ground while it looks, and turned a little from side to side.
+        head = Math.max(0, 1 - back) ** 2 * looks,
+        sway = w + head * 0.16 * Math.sin(game.time * 3.1);
+      line[i].set(p.x - q.z * sway, p.y + hop + THICK * 0.6 + head * 0.55, p.z + q.x * sway);
+    }
+    part.node.position.copy(line[4]);
+    for (let k = 0; k < at.count; k++) {
+      const i = Math.round(rest[k * 3 + 2]),
+        a = line[Math.max(0, i - 1)],
+        b = line[Math.min(N - 1, i + 1)];
+      q.subVectors(b, a);
+      if (q.lengthSq() < 1e-8) q.set(0, -1, 0);
+      q.normalize();
+      side.set(q.z, 0, -q.x);
+      if (side.lengthSq() < 1e-4) side.set(1, 0, 0);
+      side.normalize();
+      up.crossVectors(q, side);
+      p.copy(line[i]).addScaledVector(side, rest[k * 3]).addScaledVector(up, rest[k * 3 + 1]).sub(part.node.position);
+      at.setXYZ(k, p.x, p.y, p.z);
+      if (turn) p.set(0, 0, 0).addScaledVector(side, rest[k * 3]).addScaledVector(up, rest[k * 3 + 1]).normalize(), turn.setXYZ(k, p.x, p.y, p.z);
     }
     at.needsUpdate = true;
-    if (run < length) return;
-    done = true;
-    mesh.visible = false;
-    game.sound.play('clink', hole, { pitch: 1.5, gain: 0.4 });
+    if (turn) turn.needsUpdate = true;
+    if (does !== 'drops' || along(LONG, p).y > floor - 0.6) return;
+    does = 'done';
+    part.node.visible = false;
     r.done('#arrived');
   };
 }

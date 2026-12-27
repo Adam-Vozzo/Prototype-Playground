@@ -1,7 +1,8 @@
 /** Scenery of the lower Creel: where the belt comes in, the long aisle, the Counting House, the crabs' shelf and the last Reacher. */
 import type { Coat, Mason, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
-import { beam, chance, clutter, deco, ledge, lump, pillar, railing, sag, shade, sign, stair, tilted, tube, turned } from '../../kits/common';
+import { beam, chance, clutter, deco, ledge, pillar, railing, sag, shade, sign, stair, tilted, tube, turned } from '../../kits/common';
+import { soft } from '../../kits/drifts';
 import { bobbin, hue, kept, nook, quills, RED, shelf, stood, threads, turnedWood, wood } from '../../kits/creel';
 import { hanger } from '../../kits/bearers';
 import { bleached, cracks, day, doorways, drift, DYES, gangway, gapped, ground, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, panels, post, press, rails, ringArm, runner, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
@@ -143,14 +144,11 @@ function scales(m: Mason, x: number, z: number) {
     }
     turned(m, px, y, pz, [[0, 1.1], [0.1, 1.6], [0.32, 1.86], [0.34, 1.76], [0.2, 1.5]], 14, brass);
     if (s > 0) for (const [dx, dz, R] of [[-0.6, 0.1, 0.52], [0.55, 0.5, 0.42], [0.35, -0.65, 0.34]]) turned(m, px + dx, y + 0.2, pz + dz, [[0, R], [R * 1.5, R], [R * 1.7, R * 0.4], [R * 2, R * 0.4], [R * 2.3, R * 0.6]], 9, { ...strap, solid: 'metal' });
-    else {
-      const c = chance(m, px, y, pz, 19);
-      lump(m, px, y + 0.1, pz, 2.7, 2.1, 2.7, { tex: 'lint', tint: 0xf4d8a4, solid: 'cloth', glow: 0.1 }, c, 8);
-      for (let i = 0; i < 11; i++) {
-        const [a, up, w] = [i * 2.4, i / 11, 1.05 + c() * 0.45];
-        lump(m, px + Math.sin(a) * (1.12 - up * 0.95), y + 0.12 + up * 1.65, pz + Math.cos(a) * (1.12 - up * 0.95), w, w * 0.85, w, { tex: 'lint', tint: i % 3 ? 0xf8e2ba : 0xf0c890, solid: false, glow: 0.12 }, c, 6);
-      }
-    }
+    // A roll folded back on itself, packed down between the four cords.
+    else soft(m, px, pz, 2.42, 2.42, 18, 18, (u, v) => {
+      const fold = v + 0.17 * Math.sin(3 * u);
+      return y + 0.18 + ((1 - u * u) * (1 - v * v)) ** 0.52 * (1.94 + 0.2 * Math.sin(fold * 9) + 0.1 * Math.cos(u * 6));
+    }, { tex: 'lint', tint: 0xf1c999, solid: 'cloth', glow: 0.06, uv: 1.9 });
   }
 }
 

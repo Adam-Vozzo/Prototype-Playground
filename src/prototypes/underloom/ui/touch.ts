@@ -231,7 +231,7 @@ export function makeTouch(host: HTMLElement, game: Game, onmenu: () => void, onb
       // the hero can be made to drop the lens; the button must not go on claiming it's up
       if (lens.getAttribute('aria-pressed') === 'true' && !v.down.has('lens')) lens.setAttribute('aria-pressed', 'false');
       bench.hidden = game.area.id !== 'sampler';
-      map.hidden = !bench.hidden;
+      map.hidden = !bench.hidden || game.area.id === 'dream';
     },
     letGo,
     dispose() {

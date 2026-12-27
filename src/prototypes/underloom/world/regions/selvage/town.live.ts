@@ -209,9 +209,9 @@ function belongings(r: Room): Entity[] {
   ] as ['crate' | 'oil' | 'water' | 'spark' | 'bobbin' | 'drum' | 'brazier' | 'lint' | 'ring', number, number, number, number][])
     small.push(prop(game, kind, v([x, y, z]), { yaw }));
 
-  pickup(game, 'button', v([0.95, BOBBIN + 0.6, 0.55]));
-  pickup(game, 'eyelet', v([wire[0] + 1.1, SEAT + 0.3, wire[1] + 0.3]));
-  small.push(pickup(game, 'stitch', v([13.8, 3, 4.4])));
+  pickup(game, 'button', v([0.95, BOBBIN + 0.6, 0.55]), 1, 'selvage.town');
+  pickup(game, 'eyelet', v([wire[0] + 1.1, SEAT + 0.3, wire[1] + 0.3]), 1, 'selvage.town');
+  small.push(pickup(game, 'stitch', v([13.8, 3, 4.4]), 1, 'selvage.town'));
   for (const [x, y, z, n] of [
     [11.3, 15, -14.4, 8], // ridge of the drying house
     [-20.4, 0.2, 3.6, 4], // behind the toll house
@@ -223,7 +223,7 @@ function belongings(r: Room): Entity[] {
     [17.8, 12.3, 26.2, 5], // half way to the Berth
     [15.4, 0.2, 18.4, 4], // behind the tall houses, by the wood
   ])
-    small.push(pickup(game, 'lint', v([x, y, z]), n));
+    small.push(pickup(game, 'lint', v([x, y, z]), n, 'selvage.town'));
   return small;
 }
 

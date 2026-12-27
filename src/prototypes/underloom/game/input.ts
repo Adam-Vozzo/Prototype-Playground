@@ -108,6 +108,8 @@ export class Input {
   /** While true (menus, talking) game actions read as released; menu keys still work. */
   blocked = false;
   locked = false;
+  /** The mouse turns the picture without having been caught first: for the opening, which nobody has clicked on yet. */
+  loose = false;
 
   private raw = new Set<string>();
   private now = new Set<Action>();
@@ -170,8 +172,10 @@ export class Input {
     addEventListener(
       'mousemove',
       (e) => {
-        if (!this.locked && !(e.buttons & 1 && e.target === canvas)) return;
+        if (!this.locked && !this.loose && !(e.buttons & 1 && e.target === canvas)) return;
         const { movementX: x, movementY: y } = e;
+        // Out of the window and in again somewhere else is one jump, and nobody meant it.
+        if (!this.locked && (Math.abs(x) > innerWidth * 0.25 || Math.abs(y) > innerHeight * 0.25)) return;
         // Only putting the pointer back in the middle moves it a third of the window at once.
         if (!this.plain && (Math.abs(x) > innerWidth * 0.33 || Math.abs(y) > innerHeight * 0.33)) return;
         this.dx += x;

@@ -23,19 +23,21 @@ export function makeHands(me: Me, recallAll: () => boolean): Hands {
   function pick(): Entity | null {
     if (me.frozen || me.stun > 0 || p.aiming || p.move === 'cling' || p.move === 'ledge' || p.move === 'swing') return null;
     let best: Entity | null = null,
-      top = -9;
+      top = -19;
     for (const e of g.things.near(q.copy(p.pos).addScaledVector(UP, 0.6), 3.2)) {
       if (e === p || e === p.carrying || e.carriedBy) continue;
       const talks = !!e.interact && e.interact.ready?.() !== false;
       const lifts = !!e.carry && !p.carrying && !e.tags.has('pin');
       if (!talks && !lifts) continue;
+      const aside = !!e.interact?.aside;
+      if (aside && p.carrying) continue;
       const dx = e.pos.x - p.pos.x,
         dz = e.pos.z - p.pos.z,
         d = Math.max(0, Math.hypot(dx, dz) - e.radius);
       if (d > (talks ? e.interact!.radius : 1.1)) continue;
       const turn = Math.hypot(dx, dz) < 0.3 ? 0 : Math.abs(turnTo(p.yaw, Math.atan2(dx, dz))),
         seen = Math.abs(turnTo(me.view, Math.atan2(dx, dz)));
-      const score = 1.6 - d - turn * 0.45 - seen * 0.2 + (e.tags.has('npc') ? 0.7 : 0) - (e.tags.has('pin') ? 0.5 : 0);
+      const score = 1.6 - d - turn * 0.45 - seen * 0.2 + (e.tags.has('npc') ? 0.7 : 0) - (e.tags.has('pin') ? 0.5 : 0) - (aside ? 5 : 0);
       if (score > top) {
         top = score;
         best = e;
@@ -111,8 +113,8 @@ export function makeHands(me: Me, recallAll: () => boolean): Hands {
     const busy = me.frozen || me.stun > 0;
     if (i.pressed('use') && !busy) {
       age = 0;
-      // With empty hands it happens on the press; with full hands a tap uses and a hold puts down.
-      if (!p.carrying && target) {
+      // With empty hands it happens on the press; with full hands a tap uses and a hold puts down. With pins out a hold calls them, whatever is at one's feet.
+      if (!p.carrying && target && !(target.interact?.aside && p.pins < p.pinsMax)) {
         age = -1;
         act(target);
         return;
@@ -132,7 +134,10 @@ export function makeHands(me: Me, recallAll: () => boolean): Hands {
     } else if (age > 0.4) {
       if (!recallAll()) g.sound.play('ui-no');
       age = -1;
-    } else if (!i.held('use')) age = -1;
+    } else if (!i.held('use')) {
+      if (target?.interact?.aside) act(target);
+      age = -1;
+    }
   }
   return { update, hold, take, toss, drop };
 }

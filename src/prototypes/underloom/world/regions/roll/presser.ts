@@ -1,5 +1,7 @@
 /** The Pressing Room: three in the afternoon, hot. A cloth with a street in it comes in at the top still puffed up, and goes out at the bottom quite flat. */
 import type { Shape } from '../../types';
+import { rim } from '../../hollow';
+import { street as printedStreet } from './street';
 import { beam, c, chance, deco, facing, flight, mix, put, slab, spline, tau, tube, type Coat, type P } from './wound';
 
 const PI = Math.PI,
@@ -105,6 +107,8 @@ export const presser: Shape = (m, r) => {
   slab(m, -10.6, 16, 5, 20.4, 13, 0.5, deck);
   slab(m, -10.6, -7, 13.4, -2, 18, 0.5, { open: 'e', ...deck });
   slab(m, 7, -2, 13.4, 8, 18, 0.5, { open: 'en', ...deck });
+  rim(m, r, 'ro-5', rust(0xffb088));
+  printedStreet(true, m);
   const rail = { style: 'iron' as const, tint: 0xa85c44, gap: 2.6 };
   c.railing(m, [[-10.4, 7.4, -15.4], [-10.4, 7.4, -19.8], [4.8, 7.4, -19.8], [4.8, 7.4, -15.4]], rail);
   c.railing(m, [[-10.4, 13, 16.4], [-10.4, 13, 20.2], [4.8, 13, 20.2], [4.8, 13, 16.4]], rail);
