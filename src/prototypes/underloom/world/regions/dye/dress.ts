@@ -56,6 +56,19 @@ export function mixingDress(m: Mason, r: ShapeKit) {
   d.nook(m, r, 11, 0, 19.6, 'hanks', { yaw: 1.7 });
   c.clutter(m, 20.6, 0, 8.4, 2.2, ['bucket', 'reel', 'jar', 'bucket'], { n: 4 });
   c.clutter(m, 2, 0, -4.4, 1.57, ['bucket', 'reel', 'bucket'], { n: 3 });
+  // Woad comes out of its vat green and turns blue in the air: hung on a line from its own channel to over the foot of the stair, the further the bluer.
+  const from: P = [9.6, 8.3, -20.9],
+    to: P = [-0.75, 9.4, 6],
+    on = (t: number): P => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - 2 * t * (1 - t), from[2] + (to[2] - from[2]) * t],
+    along = Math.atan2(to[2] - from[2], from[0] - to[0]);
+  for (let i = 0; i < 12; i++) m.bar(on(i / 12), on((i + 1) / 12), 0.045, deco({ tex: 'plank', tint: 0x8a7c66, cell: 99 }), 5);
+  for (const p of [from, to]) m.box(p[0], p[1] - 0.16, p[2], 0.3, 0.32, 0.3, deco(iron));
+  for (const [t, tint, long] of [[0.2, 0xe2e098, 4], [0.42, 0xa4d2be, 4.6], [0.64, 0x62a8e0, 4.3], [0.86, 0x3a7cf0, 5]] as const) d.bolt(m, ...on(t), 2.6, long, { tint, yaw: along, wet: true, back: long * 0.55, pole: false });
+  for (const t of [0.31, 0.75]) d.light(m, r, ...on(t), { drop: 1.3, reach: 14, power: 1.7 });
+  // The lamp there.
+  d.light(m, r, 3.2, 0, 5.8, { kind: 'post', h: 3.6, yaw: -Math.PI / 2, reach: 13, power: 1.3 });
+  // And one up at the snow, at the head of the way down.
+  d.light(m, r, 16.4, 24, -20, { kind: 'post', h: 2.2, yaw: 0.9, reach: 9, power: 1.6 });
   // Hung to drip over the gallery's rail, out of everybody's way.
   for (const [z, dye, long] of [[9.4, 'yellow', 6], [12.6, 'red', 8]] as const) d.bolt(m, 22.6, 14.6, z, 2.4, long, { tint: dye === 'red' ? 0xf0e9da : 0xdcd6c8, yaw: Math.PI / 2, wet: true, back: long * 0.6, pole: false });
   m.bar([22.6, 14.6, 8], [22.6, 14.6, 14], 0.1, { ...d.bears.wood, cell: 4 }, 6);
