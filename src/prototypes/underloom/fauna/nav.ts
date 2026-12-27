@@ -510,11 +510,11 @@ export class Nav {
     path.state = 'none';
     this.jobs = this.jobs.filter((j) => j.path !== path);
   }
-  /** Do this frame's share of searching and exploring. */
-  tick(until = Infinity) {
-    let units = UNITS;
+  /** Do this frame's share of searching and exploring. `share`: how much that is, for whoever has less time than the animals. */
+  tick(until = Infinity, share = UNITS) {
+    let units = share;
     while (units > 0 && this.jobs.length) units = this.search(this.jobs[0], units);
-    for (; units > UNITS * 0.4 && this.warm < this.nodes.length && performance.now() < until; this.warm++)
+    for (; units > share * 0.4 && this.warm < this.nodes.length && performance.now() < until; this.warm++)
       if (!this.nodes[this.warm].links) {
         this.expand(this.warm);
         units -= 20;

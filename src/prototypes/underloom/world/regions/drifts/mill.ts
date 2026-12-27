@@ -470,6 +470,8 @@ export interface RuinOptions {
   wool?: number;
   /** How uneven its top is from strip to strip, metres. Left out: 1.5. */
   rough?: number;
+  /** Shorter runs of brick where the wall has crumbled down to the drift. */
+  crumble?: (x: number) => boolean;
   /** How far the piers stand up over it. A row that all do so is a castle: below 0 the wall is what one sees. Left out: 0.6. */
   piers?: number;
 }
@@ -520,7 +522,9 @@ export function ruin(m: Mason, r: Kit, side: Side, o: RuinOptions) {
     for (const v of cuts) {
       const p = fine.at(-1)!;
       if (v - p < 0.02) continue;
-      if (v - p > 2.6) fine.push(p + (v - p) * (0.35 + 0.3 * rnd()));
+      if (v - p > 5 && o.crumble?.((p + v) * flip / 2)) {
+        for (let j = 1; j < 5; j++) fine.push(p + (v - p) * (j - 0.28 + 0.56 * rnd()) / 5);
+      } else if (v - p > 2.6) fine.push(p + (v - p) * (0.35 + 0.3 * rnd()));
       fine.push(v);
     }
     // What stands of each strip, bottom to top. Between two of them only the difference has a face.
@@ -677,7 +681,7 @@ export function gallery(m: Mason, a: P, b: P, w: number, o: GalleryOptions = {})
   }
 }
 /** Wooden stairs in iron cheeks, open below, from a (foot) to b (head): middles of their first and last edges. `rail` as you climb. */
-export function flight(m: Mason, a: P, b: P, w: number, o: { rail?: '' | 'l' | 'r' | 'lr'; coat?: Coat; floor?: Ground } = {}) {
+export function flight(m: Mason, a: P, b: P, w: number, o: { rail?: '' | 'l' | 'r' | 'lr'; coat?: Coat; floor?: Ground; shoe?: boolean } = {}) {
   const run = Math.hypot(b[0] - a[0], b[2] - a[2]),
     // A hair short of the floor it leads to, or the two would flicker.
     rise = b[1] - a[1] - 0.012,
@@ -688,6 +692,16 @@ export function flight(m: Mason, a: P, b: P, w: number, o: { rail?: '' | 'l' | '
     for (const s of [-1, 1]) beam(m, [(s * w) / 2, 0.02, 0.15], [(s * w) / 2, rise + 0.02, -run + 0.1], 0.1, 0.42, { ...dark });
     m.quad([w / 2, -0.12, 0], [-w / 2, -0.12, 0], [-w / 2, rise - 0.12, -run], [w / 2, rise - 0.12, -run], { tex: 'plank', tint: 0x6a6064, solid: 'wood', cell: 3 });
     for (const [n, s] of [['l', -1], ['r', 1]] as const) if (o.rail?.includes(n)) rail(m, [s * (w / 2 - 0.05), 0.2, -0.2], [s * (w / 2 - 0.05), rise + 0.1, -run]);
+    // Its strings stand in iron, on a plate that takes in both of them: or they are two planks stuck in the floor.
+    if (o.shoe) {
+      const cast = deco({ ...dark, tint: 0x6e6a78, solid: false });
+      m.box(0, -0.02, 0.2, w + 0.86, 0.08, 0.72, cast, 'b');
+      for (const s of [-1, 1]) {
+        m.box((s * w) / 2, 0.05, 0.06, 0.3, 0.36, 0.62, cast, 'b');
+        m.box((s * w) / 2, 0.41, 0.06, 0.36, 0.06, 0.68, deco({ ...dark, solid: false }), '');
+        for (const z of [-0.02, 0.42]) m.box(s * (w / 2 + 0.29), 0.05, z, 0.11, 0.06, 0.11, deco({ ...dark, solid: false, tint: 0x4a4654 }), 'b');
+      }
+    }
     // On legs, every five metres.
     if (o.floor)
       for (let t = Math.min(run - 0.2, 5); t < run; t += 5)

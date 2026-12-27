@@ -187,6 +187,7 @@ staged: [
 | | Limit |
 | --- | --- |
 | Triangles in a room | 60,000, typical 25,000 |
+| The town in the dream (`--flags '#dreamt'`) | 70,000 and 17 draws: the whole picture there is 82,000 to 111,000 triangles, against 435,000 in the town awake, and 13% fewer changed nothing one can measure |
 | Scenery draw calls in a room | 16; everything on screen together 120 |
 | `shape` in the worker, bake included | 1.5 s on this machine |
 | Live creatures at once | 14, plus small swarm life that isn't entities |

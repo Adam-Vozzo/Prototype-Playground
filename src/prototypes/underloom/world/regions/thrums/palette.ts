@@ -22,8 +22,8 @@ const { thrums: out } = shared,
     ...more,
   });
 const palettes: Record<string, Palette> = {
-  /** The Toll Road and what hangs over it: the wood with the evening in it. Shade stays green, so the sun has something to be gold against. */
-  thrumsRoad: { ...out, fog: 0xc6bc84, skyTop: 0xa3a985, skyLow: 0xebd79e, cloud: 0xf2e6bc, far: 0xdccf98, sun: 0xffe0a0, sunPower: 2.9, ambient: 0xa4cbb0, ground: 0x8d9a68, shadow: 0x1c2c22, fogNear: 16, fogFar: 250, low: { y: -10, color: 0x97a880, thickness: 0.45, soften: 60 } },
+  /** The Toll Road: evening behind one's back, so that all it falls on is gold, and whatever stands beyond that goes pale and cool. */
+  thrumsRoad: { ...out, fog: 0xb9c6cc, skyTop: 0x5c8cb4, skyLow: 0xf4dcb8, cloud: 0xfff0dc, far: 0xc6d0d2, sun: 0xffd08a, sunPower: 3, ambient: 0x8aa8cc, ground: 0x9c8878, shadow: 0x1a2448, fogNear: 14, fogFar: 210, haze: 0xa9bcc8, faded: 0.12, low: { y: -10, color: 0x8d9fb4, thickness: 0.6, soften: 46 } },
   /** The edge of the cloth: cream where the sun is, lilac where it isn't, and past the last thread white. It leads over to the Drifts. */
   thrumsFringe: { ...out, fog: 0xffeeda, skyTop: 0x84b0ec, skyLow: 0xfff0dc, cloud: 0xfffaf0, far: 0xe8dce0, sun: 0xffecd0, sunPower: 3, ambient: 0xf0eaf0, ground: 0xe4c8b8, shadow: 0x5c4a68, fogNear: 10, fogFar: 120, vista: [8, 120], grade: 0.32, faded: 0.05, haze: 0xffeedc, low: { y: 1, color: 0xfff6ee, thickness: 0.7, soften: 34 } },
   /** Old cloth with the sun behind it. Shade is cool and deep, so that the light has something to be warm against; the dust in it is rose. */

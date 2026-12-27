@@ -119,6 +119,10 @@ function arch(k: Kit) {
         }
         for (const s of [-1, 1]) m.box(s * 3.72, 0, 0, 1.05, 1.5, 0.34, { ...stone, tint: 0xa39073, solid: 'stone' }, 'nb');
       });
+    // The piers stand on broad feet, and between the feet lies a sill that the setts of the alley begin at.
+    const foot: Coat = { tex: 'slab', tint: 0xa8987c, foot: 0.45, solid: 'stone', cell: 9 };
+    for (const s of [-1, 1]) m.box(s * 4.84, 0, -0.02, 3.68, 0.2, 3.8, foot, 'b');
+    m.box(0, 0, -0.68, 6, 0.075, 1.24, { ...foot, foot: 0, cell: 1.6, tint: 0xc4b292 }, 'bew');
     // Walk along the top.
     m.box(0, H, 0, 13.4, 0.24, 3.5, { tex: 'slab', tint: tint.pale, cell: 2.2 }, 'b');
     for (const z of [-1.55, 1.55])
@@ -192,9 +196,10 @@ function eastRow(k: Kit) {
   });
   const pole: Coat = { ...oak, tint: 0x7d6a50, solid: 'wood', cell: 9 };
   for (const z of [19.8, 22.4, 25.2]) {
-    m.bar([6.35, 0, z], [6.3, 7.1, z], 0.075, pole, 5);
-    m.hold([6.35, 0.4, z], [6.3, 7, z], 'pole');
-    if (z !== 22.4) k.beam([6.35, 2.2, z], [7.7, 2.15, z], 0.09, 0.09, trim);
+    // Outside the landings, so that whoever climbs the first one gets past them and can step off on to the upper.
+    m.bar([6.1, 0, z], [6.08, 7.1, z], 0.075, pole, 5);
+    if (z === 19.8) m.hold([6.1, 0.4, z], [6.08, 7.1, z], 'pole');
+    if (z !== 22.4) k.beam([6.1, 2.2, z], [7.7, 2.15, z], 0.09, 0.09, trim);
   }
   k.deck(7, 2.3, 23.9, 1.45, 2.9, 0.1);
   k.deck(7.02, 4.35, 22.4, 1.45, 5.9, 0.1);
@@ -404,6 +409,11 @@ function dryingHouse(k: Kit) {
       }
       if (side === 'w' && !f) k.window(0, 1.2, 1.2, 1.4, 'dark', { shutters: true });
       if (side === 'w' && f === 1) k.window(0.9, 0.8, 1, 1.3, 'home', { shutters: true });
+      // What one sees first, coming in at the hatch: a needle with its thread, going the way one should.
+      if (side === 'n' && !f) {
+        k.mural(3.75, 0.95, 1.3, 'mneedle', 0xead6b2);
+        k.wallLamp(4.6, 2.75, { radius: 7, power: 1.1 });
+      }
       if (side === 'n' && f) for (const x of [-3, 0, 3]) k.window(
         x, 0.75, 1, 1.25, x && f === 1 ? 'dark' : f === 1 ? 'lit' : 'dark', { box: f === 1 }
       );
@@ -468,7 +478,9 @@ function yard(k: Kit) {
       a, b, c, d, setts, [a, b, c, d].map(([x, , z]): [number, number] => [(z - 13.4) / 6.4 + 0.5, x / 3.2])
     );
   lay([-7.6, 0.04, 15.2], [0.5, 0.034, 15.2], [0.2, 0.034, 11.8], [-7.6, 0.04, 11.8]);
-  lay([-20.6, 0.04, 15.4], [-7.6, 0.04, 15.2], [-7.6, 0.04, 11.8], [-20.6, 0.04, 11.4]);
+  lay([-20.62, 0.04, 15.3], [-7.6, 0.04, 15.2], [-7.6, 0.04, 11.8], [-20.62, 0.04, 9.3]);
+  // Round the corner into the square, as far as its kerb.
+  lay([-7.6, 0.04, 11.8], [-2.9, 0.036, 11.8], [-5.25, 0.036, 9.95], [-5.9, 0.036, 9.4]);
   k.washing([-7.2, 4, 23.6], [-14.2, 3.4, 25.2], 0.45, ['sheet', 'shirt', 'socks', '', 'greensheet', 'apron']);
   k.washing([-7.1, 3.7, 16.2], [-15.6, 3.3, 16.6], 0.5, ['combis', '', 'rustshirt', 'towel', 'sheet', '', 'socks']);
   for (const [x, z, h] of [

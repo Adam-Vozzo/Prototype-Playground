@@ -51,4 +51,10 @@ Built by a script from the last commit: the four studies, the two prototype stud
 3. the same with `--sent`, so the next run knows. Open pages change by themselves; nothing to republish.
 A new study: add a line to `DOCS` (title, two plain sentences on what we took, what could not be opened).
 
+## The 3-D map (files beside the page, not rows)
+The game's own map drawing, with everything known. When rooms have moved, or the plan's words have changed:
+1. `node tools/underloom/progress/map.mjs` writes `out/progress-map/map/*`. Lines starting `LOOK` need plain words in `words.mjs`.
+2. `list_files`, then `publish_files` with the live version as `base_version` and only the files that changed, as `map/data.json` and so on. This is the one thing that does republish.
+Its screen is `tools/underloom/progress/map/world.js` and `world.css`; the drawing is `ui/map/chart.ts`, so a change there reaches the page too.
+
 The page's own source isn't in the repo; `read_artifact` gives it whole, if its look has to change.

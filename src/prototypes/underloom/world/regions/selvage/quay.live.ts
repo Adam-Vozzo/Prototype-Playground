@@ -30,7 +30,7 @@ function works(r: Room, k: Kit): { turn(a: number): void; seen(away: number): vo
     irons: Coat = { tex: 'iron', tint: 0x5c5250, solid: false, cell: 9 };
   // Its shadow on the drawers behind.
   const dark: Coat = { tex: 'iron', solid: false, double: true, cell: 9 },
-    veil = new T.MeshBasicMaterial({ color: 0x08050c, side: T.DoubleSide, transparent: true, depthWrite: false, fog: false }),
+    veil = new T.MeshBasicMaterial({ color: 0x08050c, side: T.DoubleSide, transparent: true, opacity: 0, depthWrite: false, fog: false }),
     shadow = put(() => {
       for (let i = 0; i < n; i++) {
         const [a, b] = [(i / n) * TAU, ((i + 1) / n) * TAU];
@@ -43,6 +43,9 @@ function works(r: Room, k: Kit): { turn(a: number): void; seen(away: number): vo
     if (!(o instanceof T.Mesh)) return;
     o.material = veil;
     o.renderOrder = 1;
+    o.onBeforeRender = () => {
+      if (r.game.world?.here?.id !== r.id) veil.opacity = 0;
+    };
   });
   for (const x of shadow.skin.materials.splice(0)) x.dispose();
   // Four lamps ride on it, each on its iron. They hang as lamps do, whichever way up the wheel is. One is always near the bottom, and while it stands that one is where the arch shows it.
@@ -56,12 +59,21 @@ function works(r: Room, k: Kit): { turn(a: number): void; seen(away: number): vo
   lights.show(m.group);
   const spot = lights.mesh.geometry.getAttribute('aAt') as T.InstancedBufferAttribute;
   // Distance turns a thing the colour of the air here, and the air is a pale violet: red came out pink. So this has an air of its own, of the same depth, with less light in it.
-  const lend = (part: ReturnType<typeof put>, tone: [number, number, number]) => {
-    const own = { value: new T.Vector4(...tone, 0) };
+  // But only for whoever stands in the town: out on the Toll Road all round it is pale with distance, and there it was black scraps in the sky. It is
+  // asked as it is drawn, since nothing here moves while nobody is in the town. The shadow on the wall is only seen from the town, too.
+  const lend = (part: ReturnType<typeof put>, tone: T.Vector3, keeps: number) => {
+    const own = { value: new T.Vector4() };
     for (const x of part.skin.materials) x.uniforms.uHaze = own;
-    return own.value;
+    part.node.traverse((o) => {
+      o.onBeforeRender = () => {
+        const { x, y, z, w } = air.uHaze.value,
+          keep = r.game.world?.here?.id === r.id ? 1 : keeps;
+        own.value.set(x + (tone.x - x) * keep, y + (tone.y - y) * keep, z + (tone.z - z) * keep, w);
+      };
+    });
   };
-  const airs = [lend(rims, [0.2, 0.022, 0.026]), lend(frame, [0.12, 0.075, 0.1])];
+  lend(rims, new T.Vector3(0.2, 0.022, 0.026), 0.3);
+  lend(frame, new T.Vector3(0.12, 0.075, 0.1), 0.08);
   return {
     turn(a) {
       for (const p of [rims, frame, shadow]) p.node.rotation.z = a;
@@ -73,7 +85,6 @@ function works(r: Room, k: Kit): { turn(a: number): void; seen(away: number): vo
       spot.needsUpdate = true;
     },
     seen(away) {
-      for (const h of airs) h.w = air.uHaze.value.w;
       veil.opacity = 0.62 * Math.exp(-(((away * 1.1) / 92) ** 1.3));
     },
   };
@@ -84,6 +95,9 @@ export function ropeway(r: Room, k: Kit): (dt: number) => void {
   const { m, game } = r,
     wood = (tint: number): Coat => ({ tex: 'plank', tint, solid: false, cell: 9 }),
     wheel = works(r, k);
+  // Coming through the gate one sees the lamp at the rim. From the hoist one looks straight at the axle.
+  for (const [x, y] of [[2.7, 1.1], [WHEEL.x, WHEEL.y - 5.5]])
+    r.read('se-works', [x, y, -46.8], { title: 'The Great Wheel', sort: 'FOUR LAMPS', text: 'The lamplighter does all four from the same step. For the second he has to wait for somebody to bring the hoist down from the Creel.' }, 5);
   const hooks = Array.from({ length: HOOKS }, () => m.place(m.part(() => hook(k, [0, 0, 0], 0.55, 1.15)), 0, 0, 0).node),
     // What comes up from the Creel is thread. One in three hooks is on its way back for more.
     bales = [0xc8553c, 0x5f9c84, 0xd8a848, 0x5878a8].map((tint, i) =>

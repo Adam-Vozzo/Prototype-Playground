@@ -454,6 +454,8 @@ export async function drive(g, T, opts = {}) {
     }
     return out;
   }
+  /** `gentle`: the way one would show somebody. No leap off a landing while there is a stair, and no jump that wants a run-up while there is one that doesn't. */
+  const dear = (l) => (opts.gentle ? Math.max(0, -l.rise - 3) * 14 + Math.max(0, l.rise - 1.3) * 12 + (l.sprint ? 30 : 0) + (l.across > 3 ? 8 : 0) : 0);
   /** A way between two places of a room, or as near as it gets. */
   function search(c, start, goals) {
     const { nav, nodes, hubs, first, board, bad } = c,
@@ -536,7 +538,7 @@ export async function drive(g, T, opts = {}) {
         // Whoever walks in too deep is swimming.
         else if (l.kind === 'walk' && l.rise <= 0.42 && stands(o) && (m.deep || !o.deep)) relax(i, l.to, l.cost, l);
       }
-      for (const l of (m.leaps ??= leaps(nav, i))) relax(i, l.to, l.cost, l);
+      for (const l of (m.leaps ??= leaps(nav, i))) relax(i, l.to, l.cost + dear(l), l);
       for (const l of knack.scales(c, i)) relax(i, l.to, l.cost, l);
       for (const h of board.get(i) ?? []) if (!h.sees || h.sees(i)) relax(i, h.id, h.sees ? 6 : 2, { kind: 'on', hub: h });
     }

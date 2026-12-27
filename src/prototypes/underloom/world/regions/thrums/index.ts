@@ -61,6 +61,7 @@ const lives: Lives = {
     beam(r, [-9, 23, 17], [2.6, -1.2, -2], 5, 0xffd08c, 0.42);
     calls(r, [{ at: [11, 13, 2], names: ['creak'], gain: 0.4, pitch: 0.6, far: 46 }, { at: [-8, 5, -14], names: ['cloth'], gain: 0.35, pitch: 0.6, far: 40 }]);
     r.read('th-comb', r.p(-2.9, 6, -5), { title: 'A Comb', sort: 'PROPERTY OF SOMEBODY LARGE', text: 'Horn, one row of teeth, five of them broken off short. By the hair left in it, a redhead.' }, 1.4);
+    r.read('th-ribbon', [3, 2.2, 2], { title: 'A Bit of Ribbon', sort: 'TIED TO A HAT PIN', text: 'First they tied a ribbon to it, to find it again in the wool. Then a rope, to get out.' }, 1.4);
     // On the comb's back they stop before what is tied across it, like anybody else.
     await farthing(r, (i) => i !== 10 || !!r.game.save.flags[HANK] || r.flag('#snarl'));
     await life(r);
@@ -117,6 +118,9 @@ const lives: Lives = {
     await farthing(r, (i) => i < 2 || r.flag('#snarl'), way);
   },
   async slipway(r) {
+    // Bow from the lift, broadside from the ways. Both go on the same page.
+    for (const z of [0, -5.3, 5.3])
+      r.read('th-shuttle', z === 0 ? [6.4, 2.7, 0] : [-6, 1.4, z], { title: 'A Shuttle', sort: 'ON THE STOCKS', text: 'They measured her twice, once before they laid the keel and once the day before the launch. That was the day somebody measured the door.' }, 3.6);
     lay(r, { 'th-notion-felt': 'notion' });
     daylit(r, [2, 15, 4], 0xffd8ac, 60, 1.5);
     motes(r, [-26, 2, -8], [22, 32, 10], 320, 0xffd8a8);

@@ -13,14 +13,14 @@ const silver: Coat = { tex: 'washedoak', tint: 0xc6cec6, solid: 'wood', cell: 99
   steel: Coat = { ...girder, tint: 0x8c9a98, solid: false, cell: 99 },
   rope: Coat = { tex: 'twist', tint: 0xe2c594, solid: false, cell: 99 },
   sack: Coat = { tex: 'cloth', double: true, solid: false, cell: 1.2, tint: 0xd8c49c },
-  fleece: Coat = { tex: 'lint', tint: 0xf6ecd8, solid: false, cell: 99 },
+  fleece: Coat = { tex: 'plain', tint: 0xfff0cc, glow: 0.2, solid: false, cell: 99 },
   /** Its sheet is eight boards wide: where each lies. */
   STAVES = Array.from({ length: 8 }, (_, i) => [(i * 18 + 1.5) / 144, (i * 18 + 16.5) / 144] as const);
 /** The door's middle; how far to each side of it the house's posts stand, and the timbers outside them; where the house begins and ends; its eaves and its ridge. */
 export const at = { x: 24, z: -1, post: 2.5, side: 2.98, front: 23.72, back: 28.8, eaves: 6.1, ridge: 8.1 };
 
 /** Single boards side by side from a to b, each from `lo` to `hi` there, `out` being the way they look. */
-function clad(m: Mason, a: P, b: P, lo: (t: number) => number, hi: (t: number) => number, out: P, o: { wide?: number; gap?: number; ragged?: number; tint?: number; thick?: number } = {}) {
+export function clad(m: Mason, a: P, b: P, lo: (t: number) => number, hi: (t: number) => number, out: P, o: { wide?: number; gap?: number; ragged?: number; tint?: number; thick?: number } = {}) {
   // They look along `out` whichever way round one says it.
   if ((b[2] - a[2]) * -out[0] + (b[0] - a[0]) * out[2] < 0) return clad(m, b, a, (t) => lo(1 - t), (t) => hi(1 - t), out, o);
   const long = Math.hypot(b[0] - a[0], b[2] - a[2]),
@@ -64,6 +64,86 @@ function fluff(m: Mason, x: number, y: number, z: number, rx: number, ry: number
     m.quad(q[0].p, q[1].p, q[2].p, q[3].p, fleece, undefined, { nor: q.map((o) => o.d), tint: q.map((o) => o.tint) });
   }
 }
+/** Where the net's ropes run on it: rope `i` of seven, t from its neck to its foot. */
+const net = ([x, y, z]: P, i: number, t: number, out = 1.1): P => {
+  const R = out * Math.sin(mix(0.05, 0.92, t) * Math.PI),
+    w = (i / 7) * Math.PI * 2 + t * 0.9;
+  return [x + Math.cos(w) * R, mix(y + 1.15, y - 1.02, t), z + Math.sin(w) * R];
+};
+/**
+ * A net full of fleeces: they push out between its ropes in small curls, no two alike, and between those hang locks. Every curl is lit as a piece of the whole, which is what makes it soft,
+ * and is dark only where it goes down between its neighbours. No sheet on it: the paler ones are blue, and under the rail wool in blue is a boulder.
+ */
+function fleeces(m: Mason, at: P) {
+  const r = chance(m, ...at, 5),
+    wool: Coat = { ...fleece, tint: undefined },
+    /** The way the whole looks at p, and how far out that is. */
+    from = (p: P): [P, number] => {
+      const d: P = [p[0] - at[0], (p[1] - at[1]) * 0.92, p[2] - at[2]],
+        l = Math.hypot(...d) || 1;
+      return [[d[0] / l, d[1] / l, d[2] / l], l];
+    },
+    hue = (p: P, own: number) => {
+      const [n, l] = from(p);
+      return shade(own, Math.min(1.06, Math.max(0.64, 0.64 + (l - 0.8) * 1.15)) * (0.93 + 0.1 * n[1]));
+    },
+    curl = (c: P, big: number, own: number, seed: number) => {
+      const [N, R] = [7, 4],
+        [out] = from(c),
+        q = (i: number, j: number): P => {
+          const [a, b] = [((i % N) / N) * Math.PI * 2 + seed + j * 0.5, (j / R) * Math.PI],
+            k = big * (1 + 0.09 * Math.sin(a * 2 + seed * 3 + j));
+          return [c[0] + Math.cos(a) * Math.sin(b) * k, c[1] + Math.cos(b) * k * 0.86, c[2] + Math.sin(a) * Math.sin(b) * k];
+        };
+      for (let j = 0; j < R; j++) for (let i = 0; i < N; i++) {
+        const f = [q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)] as [P, P, P, P],
+          mid = [0, 1, 2].map((k) => (f[0][k] + f[1][k] + f[2][k] + f[3][k]) / 4 - c[k]) as P;
+        // Its back is in the others.
+        if (mid[0] * out[0] + mid[1] * out[1] + mid[2] * out[2] < -0.4 * big) continue;
+        m.quad(...f, wool, undefined, { nor: f.map((p) => { const [n] = from(p); return n.map((v, k) => v * 0.8 + ((p[k] - c[k]) / big) * 0.3) as P; }), tint: f.map((p) => hue(p, own)) });
+      }
+    },
+    tints = [0xffeabc, 0xf4deb0, 0xfff0cc, 0xecd6a6];
+  // What the curls grow out of: without it there is sky between them.
+  const [N, R] = [10, 6],
+    heart = (i: number, j: number): P => {
+      const [a, b] = [((i % N) / N) * Math.PI * 2, (j / R) * Math.PI];
+      return [at[0] + Math.cos(a) * Math.sin(b) * 0.84, at[1] + Math.cos(b) * 0.88, at[2] + Math.sin(a) * Math.sin(b) * 0.84];
+    };
+  for (let j = 0; j < R; j++) for (let i = 0; i < N; i++) {
+    const f = [heart(i, j), heart(i + 1, j), heart(i + 1, j + 1), heart(i, j + 1)] as [P, P, P, P];
+    m.quad(...f, wool, undefined, { nor: f.map((p) => from(p)[0]), tint: f.map(() => shade(0xecd6a6, 0.66)) });
+  }
+  // As the seeds lie in a sunflower, so that there is no row to see.
+  const many = 58,
+    ropes = Array.from({ length: 7 * 13 }, (_, i) => net(at, i % 7, Math.floor(i / 7) / 12));
+  for (let i = 0; i < many; i++) {
+    const v = 1 - (2 * (i + 0.5)) / many,
+      a = i * 2.39996 + r() * 0.3,
+      w = Math.sqrt(1 - v * v),
+      lie = (R: number): P => [at[0] + Math.cos(a) * w * R, at[1] + 0.02 + v * (R + 0.04), at[2] + Math.sin(a) * w * R],
+      [R, big] = [0.84 + r() * 0.17, 0.2 + r() * 0.12],
+      // A rope over it presses it in.
+      near = Math.min(...ropes.map((q) => Math.hypot(...lie(1.08).map((c, k) => c - q[k]))));
+    curl(lie(R - Math.max(0, 0.3 - near) * 0.7), big, tints[i % 4], i * 1.7);
+  }
+  // Locks: most of them below, where they have slipped through. Each hangs in two or three bends, and ends in a point.
+  for (let i = 0; i < 26; i++) {
+    const v = i < 9 ? -0.1 + r() * 0.5 : -0.45 - r() * 0.45,
+      a = i * 2.39996 + 0.7,
+      w = Math.sqrt(1 - v * v),
+      R = 1.08,
+      p: P = [at[0] + Math.cos(a) * w * R, at[1] + v * R, at[2] + Math.sin(a) * w * R],
+      [long, bend] = [0.24 + r() * 0.36, r() * 6.3],
+      own = tints[(i + 1) % 4],
+      fat = 0.05 + r() * 0.025;
+    tube(m, [0, 0.25, 0.5, 0.75, 1].map((u): P => [
+      p[0] + Math.cos(a) * 0.12 * Math.sin(u * 2.2) + Math.cos(bend) * 0.05 * Math.sin(u * 7),
+      p[1] - long * u,
+      p[2] + Math.sin(a) * 0.12 * Math.sin(u * 2.2) + Math.sin(bend) * 0.05 * Math.sin(u * 7),
+    ]), (u) => fat * (1 - u) ** 0.5 + 0.004, { ...wool, tint: shade(own, 0.86) }, { n: 4, caps: false, smooth: true });
+  }
+}
 /** A sack of wool, sewn up: fat in the middle, two ropes round it, and at one end it is coming out. */
 function woolsack(m: Mason, x: number, y: number, z: number, w: number, h: number, d: number, yaw: number, open = 0) {
   const r = chance(m, x, y, z, 3);
@@ -78,6 +158,29 @@ function woolsack(m: Mason, x: number, y: number, z: number, w: number, h: numbe
     if (open) for (const [up, q, R] of [[0.42, -0.2, 0.24], [0.56, 0.14, 0.27], [0.32, 0.18, 0.2]]) fluff(m, (open * w) / 2, h * up, q * d, R * 0.8, R, R, q, 7, 5);
     m.clip(0, 0, 0, w, h, d, 'cloth');
   });
+}
+
+/** A gate of crossed laths in a frame, standing on (x, y, z), `w` wide and `h` high, along x. Its upright on the side `hang` is the thin one, by which it meets the other. */
+function gate(m: Mason, x: number, y: number, z: number, w: number, h: number, hang: number) {
+  const c: Coat = { ...oak, tint: 0xa8b0a4 },
+    lath: Coat = { ...silver, solid: false, tint: 0xb4beb4 };
+  for (const s of [-1, 1]) m.box(x + (s * (w - 0.13)) / 2, y, z, s === hang ? 0.1 : 0.15, h, 0.1, c);
+  for (const Y of [y, y + h * 0.42, y + h - 0.14]) m.box(x, Y, z, w - 0.24, 0.14, 0.09, c, 'ew');
+  // Each lath from edge to edge of the frame, one way in front, the other way behind.
+  const [a, b, step] = [w - 0.24, h - 0.1, 0.42];
+  for (const s of [-1, 1]) for (let o = step * 0.6 - b; o < a; o += step) {
+    // u - v = o, cut to the frame
+    const [u0, u1] = [Math.max(0, o), Math.min(a, o + b)];
+    if (u1 - u0 < 0.2) continue;
+    const at = (u: number, k: number): P => [x + s * (u - a / 2) + s * k * 0.035, y + 0.05 + (u - o) - k * 0.035, z + s * 0.018],
+      q: P[] = [at(u0, 1), at(u1, 1), at(u1, -1), at(u0, -1)],
+      [v0, v1] = STAVES[Math.abs(Math.round(o * 7)) % 8],
+      uv: [number, number][] = [[v0, 0], [v0, (u1 - u0) / 3], [v1, (u1 - u0) / 3], [v1, 0]];
+    const c = { ...lath, tint: shade(lath.tint!, s > 0 ? 1 : 0.72) },
+      back = (q: P, k: number): P => [q[0], q[1], q[2] - k];
+    m.quad(q[0], q[1], q[2], q[3], c, uv);
+    m.quad(back(q[1], 0.012), back(q[0], 0.012), back(q[3], 0.012), back(q[2], 0.012), c, [uv[1], uv[0], uv[3], uv[2]]);
+  }
 }
 
 export function woolLift(m: Mason, r: Kit) {
@@ -158,15 +261,20 @@ export function woolLift(m: Mason, r: Kit) {
   const S = z + post,
     top = 4.35;
   beam(m, [front, top + 0.1, S], [back, top + 0.1, S], 0.24, 0.28, oak);
-  m.clip((front + back) / 2, -0.4, S + 0.1, back - front, 5, 0.3, 'cloth');
+  // Two gates of crossed laths shut it when there is no cage in it, as they do any hoist, wind or no wind: each on its post, and they meet in the middle.
+  for (const k of [-1, 1]) gate(m, (front + back) / 2 + k * 1.19, -0.3, S + 0.02, 2.3, top + 0.24, -k);
+  m.clip((front + back) / 2, -0.3, S + 0.02, back - front, top + 0.3, 0.14, 'wood');
+  // Over the cage a loft, where whoever greases the wheels can stand. The ropes go down through it.
+  for (const Z of [z - post + 0.2, z, S - 0.25]) beam(m, [front + 0.1, 3.98, Z], [back - 0.1, 3.98, Z], 0.16, 0.14, oak);
+  m.box((front + back) / 2, 4.05, z - 0.36, back - front - 0.4, 0.07, post * 2 - 1, { ...silver, tint: 0x8c968c });
+  m.box((front + back) / 2, 4.05, S - 0.33, back - front - 0.4, 0.07, 0.42, { ...silver, tint: 0x9aa29a });
   // Over the canvas the two ropes come in, each over its wheel.
   for (const X of [25.6, 26.9]) {
     m.at(X, 5.2, S - 0.1, Math.PI / 2, () => {
       m.bar([0, 0, -0.07], [0, 0, 0.07], 0.52, { ...oak, tint: 0x9aa096 }, 14);
       tube(m, Array.from({ length: 15 }, (_, i): P => [Math.cos((i / 14) * Math.PI * 2) * 0.55, Math.sin((i / 14) * Math.PI * 2) * 0.55, 0]), 0.075, steel, { n: 5, caps: false });
     });
-    tube(m, [[X, 5.77, S + 1.2], [X, 5.79, S - 0.1], [X, 5.2, S - 0.7], [X, 3.9, S - 0.72]], 0.055, rope, { n: 5 });
-    tube(m, [[X, 5.7, S + 0.5], [X, 5.78, S + 1.1], [X, 5.77, S + 1.5]], (t) => 0.12 - 0.05 * t, fleece, { n: 5 });
+    tube(m, [[X, 5.42, S + 1.55], [X, 5.79, S - 0.05], [X, 5.2, S - 0.7], [X, 3.9, S - 0.72]], 0.06, { ...rope, tint: 0xc8ae84 }, { n: 5 });
   }
   m.bar([25.2, 5.2, S - 0.1], [27.3, 5.2, S - 0.1], 0.07, steel, 6);
   // Its roof: boards from the ridge down, and lint along the ridge, where the wind leaves it.
@@ -175,24 +283,33 @@ export function woolLift(m: Mason, r: Kit) {
       low = mix(ridge + 0.14, eaves + 0.34, run / (post + 0.2)),
       cnt = 13;
     for (let i = 0; i < cnt; i++) {
-      const [X0, X1] = [mix(front - 0.75, back + 0.6, i / cnt), mix(front - 0.75, back + 0.6, (i + 1) / cnt) - 0.02],
+      const [X0, X1] = [mix(front - 0.75, back + 0.6, i / cnt), mix(front - 0.75, back + 0.6, (i + 1) / cnt)],
         up = ((i * 7) % 3) * 0.012,
-        end = run + ((i * 5) % 4) * 0.015,
+        end = run + (i % 2) * 0.012,
         [u0, u1] = STAVES[(i * 3) % 8],
         A = (X: number, t: number, d = 0): P => [X, mix(ridge + 0.14, low, t * (end / run)) + up - d, z + k * end * t],
         tint = shade(0xa8b0a8, 0.85 + ((i * 11) % 5) * 0.07),
         face = (p: P, q: P, a: P, b: P, c: Coat, uv?: [number, number][]) => (k > 0 ? m.quad(p, q, a, b, c, uv) : m.quad(q, p, b, a, c, uv && [uv[1], uv[0], uv[3], uv[2]]));
       face(A(X0, 1), A(X1, 1), A(X1, 0), A(X0, 0), { ...silver, tint }, [[u0, 0.7], [u1, 0.7], [u1, 0], [u0, 0]]);
-      face(A(X1, 1, 0.08), A(X0, 1, 0.08), A(X0, 0, 0.08), A(X1, 0, 0.08), { ...silver, solid: false, tint: 0x6a7068 });
       face(A(X0, 1, 0.08), A(X1, 1, 0.08), A(X1, 1), A(X0, 1), { ...silver, solid: false, tint: shade(tint, 0.7) });
     }
+    // What they are nailed to, and what shuts their ends: a purlin half way, a board along the eaves, and one up each verge.
+    const on = (X: number, t: number, d: number): P => [X, mix(ridge + 0.14, low, t) - d, z + k * run * t],
+      sark: P[] = [on(front - 0.75, 0, 0.08), on(back + 0.6, 0, 0.08), on(back + 0.6, 1, 0.08), on(front - 0.75, 1, 0.08)];
+    // From below one sheet, so that no sky comes through between them.
+    m.quad(...((k > 0 ? sark : sark.reverse()) as [P, P, P, P]), { ...oak, tint: 0x7a8078 });
+    beam(m, on(front - 0.7, 0.5, 0.17), on(back + 0.55, 0.5, 0.17), 0.18, 0.18, oak);
+    beam(m, on(front - 0.78, 0.985, 0.13), on(back + 0.63, 0.985, 0.13), 0.07, 0.26, { ...oak, tint: 0x9ca49a });
+    for (const X of [front - 0.76, back + 0.61]) beam(m, on(X, 0, 0.1), on(X, 1.01, 0.1), 0.07, 0.3, { ...oak, tint: 0xa8b0a4 });
   }
+  beam(m, [front - 0.7, ridge - 0.06, z], [back + 0.55, ridge - 0.06, z], 0.2, 0.24, oak);
   tube(m, Array.from({ length: 9 }, (_, i): P => [mix(front - 0.7, back + 0.5, i / 8), ridge + 0.16 + 0.05 * Math.sin(i * 2.3), z]), (t) => 0.2 + 0.09 * Math.sin(t * 17), fleece, { n: 6 });
 
   // Over the door, cut out of a board: what it is for.
-  m.at(front - 0.36, 4.42, z, -Math.PI / 2, () => {
+  // Hung low, before the lintel: from the reel, where one first sees it, her rail cuts off whatever is higher than four metres.
+  m.at(front - 0.42, 3.7, z, -Math.PI / 2, () => {
     const disc = (a: number, up: number, R: number, k: number, c: Coat) => m.bar([a, up, -k * 0.005], [a, up, 0.06 + k * 0.009], R, { ...c, solid: false, cell: 99 }, 12),
-      white: Coat = { tex: 'plain', tint: 0xf4ecd6 },
+      white: Coat = { tex: 'plain', tint: 0xf4ecd6, glow: 0.22 },
       black: Coat = { tex: 'plain', tint: 0x3a3430 };
     for (const a of [-0.42, -0.24, 0.2, 0.36]) m.bar([a, -0.3, 0.03], [a * 1.04, -0.78, 0.03], 0.075, { ...black, solid: false }, 5);
     [[-0.46, 0.02, 0.3], [-0.2, 0.17, 0.32], [0.12, 0.19, 0.33], [0.4, 0.06, 0.3], [0.2, -0.14, 0.31], [-0.22, -0.13, 0.32], [0, 0.02, 0.36]].forEach(([a, up, R], i) => disc(a, up, R, i, white));
@@ -200,7 +317,7 @@ export function woolLift(m: Mason, r: Kit) {
     disc(0.86, 0.02, 0.14, 8, black);
     tube(m, Array.from({ length: 12 }, (_, i): P => [0.68 + Math.cos(i * 0.62) * (0.2 - i * 0.012), 0.22 + Math.sin(i * 0.62) * (0.2 - i * 0.012), 0.14]), 0.035, { tex: 'plain', tint: 0xc8a468, solid: false, cell: 99 }, { n: 5 });
   });
-  for (const a of [-0.4, 0.4]) m.bar([front - 0.34, 4.6, z + a], [front, 4.6, z + a], 0.03, steel, 5);
+  for (const a of [-0.4, 0.4]) m.bar([front - 0.4, 3.88, z + a], [front, 3.88, z + a], 0.03, steel, 5);
 
   // A jib on the corner post, with the last net of the last load still on its hook. Nobody has had a cage to put it in.
   const root: P = [front - 0.1, 4.5, z - post],
@@ -210,20 +327,22 @@ export function woolLift(m: Mason, r: Kit) {
   beam(m, [front - 0.15, 2.5, z - post - 0.1], [mix(root[0], nose[0], 0.62), 4.42, mix(root[2], nose[2], 0.62)], 0.17, 0.2, oak);
   m.bar([netAt[0], 4.6, netAt[2]], [netAt[0], 2.95, netAt[2]], 0.045, rope, 5);
   m.bar([netAt[0], 3.05, netAt[2]], [netAt[0], 2.8, netAt[2]], 0.09, steel, 6);
-  fluff(m, netAt[0], netAt[1] + 0.02, netAt[2], 0.97, 1.02, 0.97, 3, 12, 8);
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2;
-    tube(m, [0, 0.25, 0.5, 0.75, 1].map((t): P => {
-      const R = 1.1 * Math.sin(mix(0.05, 0.92, t) * Math.PI), w = a + t * 0.9;
-      return [netAt[0] + Math.cos(w) * R, mix(2.85, 0.68, t), netAt[2] + Math.sin(w) * R];
-    }), 0.03, rope, { n: 4, caps: false });
-  }
+  fleeces(m, netAt);
+  for (let i = 0; i < 7; i++) tube(m, [0, 0.17, 0.34, 0.5, 0.67, 0.84, 1].map((t) => net(netAt, i, t)), 0.035, rope, { n: 4, caps: false });
 
   // What has landed: sacks against the north side, out of the way.
   woolsack(m, 21.9, 0, z - 1.95, 1.7, 0.95, 1.05, 0.05, 0);
   woolsack(m, 20.55, 0, z - 2.05, 0.95, 0.9, 0.95, 0.2, 0);
   woolsack(m, 21.6, 0.94, z - 1.95, 1.35, 0.8, 0.9, -0.12, -1);
   lamp(m, r, front - 0.32, 2.75, z + 1.95, { kind: 'wall', yaw: -Math.PI / 2, reach: 10, power: 2.4 });
+}
+/** The canvas when it is not needed: rolled up under the beam, and tied. */
+export function furled(m: Mason) {
+  const { z, post, front, back } = at,
+    n = 8,
+    Z = z + post + 0.24;
+  tube(m, Array.from({ length: n + 1 }, (_, i): P => [mix(front + 0.25, back - 0.25, i / n), 4.42 - 0.05 * Math.sin((i / n) * Math.PI * 4), Z]), (t) => 0.17 + 0.03 * Math.sin(t * 25), { ...sack, tint: 0xe0d0a8 }, { n: 7 });
+  for (const i of [1, 3, 5, 7]) tube(m, Array.from({ length: 9 }, (_, a): P => [mix(front + 0.25, back - 0.25, i / n), 4.43 + 0.24 * Math.sin((a / 8) * Math.PI * 2), Z - 0.07 + 0.32 * Math.cos((a / 8) * Math.PI * 2)]), 0.03, rope, { n: 4, caps: false });
 }
 /** What Wray does when it blows: canvas over the side the cage leaves by, laced to both posts, and a storm cone up where the whole Undercroft sees it. It comes down with the wind (#carder). */
 export function shutForWind(m: Mason) {

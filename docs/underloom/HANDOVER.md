@@ -85,6 +85,7 @@ The owner asked for fewer agents and more intention, and on the evening of 26 De
 | For | Look in |
 | --- | --- |
 | The hero, stitches, camera | [handover/hero.md](handover/hero.md) |
+| What the Loom Weight breaks | [handover/weight.md](handover/weight.md), places for it: [shapes/weight.md](shapes/weight.md) |
 | Rooms, streaming, saves, all commands | [handover/engine.md](handover/engine.md), [engine.md](engine.md), [handover/living-world.md](handover/living-world.md) |
 | Where a hero walking by itself gets stuck | [handover/road.md](handover/road.md) |
 | Regions | `handover/<region>.md` (state), `score/<region>.md` (what it should become), `world/plan/<region>.ts` (doors, items, events) |

@@ -313,29 +313,33 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
     const s = 0.1 + i * 0.02;
     m.at(-4.4 + i * 0.52, h - 0.8 - s * 3.2, 2.9, i, () => {
       m.lathe(
-        0, 0, 0, [[0, s * 0.9], [s * 0.8, s * 1.2], [s * 1.6, s * 0.7], [s * 1.8, 0.02]], 7,
+        0, 0, 0, [[0, s * 0.9], [s * 0.8, s * 1.2], [s * 1.6, s * 0.7], [s * 1.8, 0.01]], 7,
         { tex: 'verdigris', tint: i % 2 ? 0xa8785a : 0x6f8a7a, solid: false, cell: 9 }
       );
       m.bar([0, s * 1.6, 0], [0, s * 3.2, 0], 0.012, { tex: 'iron', tint: 0x2a241e, solid: false }, 3);
     });
   }
-  // A shelf to sleep on, under the south eave. The ladder is a formality.
+  // A shelf to sleep on, under the south eave, and its ladder.
   const side = w / 2 - 0.35;
   k.deck(side - 0.75, 2.35, -1.6, 1.5, 4.2);
   k.beam([side - 1.4, 0, 0.4], [side - 1.4, 2.2, 0.4], 0.16, 0.16, oak);
   m.at(
     side - 1.52, 0, -0.4, -Math.PI / 2,
-    () => m.quad(
-      [-0.35, 0, 0.12], [0.35, 0, 0.12], [0.35, 2.5, 0], [-0.35, 2.5, 0],
-      { tex: 'sv-cut', solid: 'web', double: true, sway: true, cell: 9 }, cut('ladder')
-    )
+    () => {
+      m.quad(
+        [-0.35, 0, 0.12], [0.35, 0, 0.12], [0.35, 2.5, 0], [-0.35, 2.5, 0],
+        { tex: 'sv-cut', solid: false, double: true, sway: true, cell: 9 }, cut('ladder')
+      );
+      // Where the rungs are in the picture of it.
+      m.hold([0, 0.02, 0.14], [0, 2.5, 0.02], 'pole', { face: [0, 0, 1], first: 0.06, every: 0.254, wide: 0.7 });
+    }
   );
   m.box(side - 0.72, 2.35, -2.4, 1.2, 0.22, 2, { tex: 'cloth', double: true, tint: 0x5f9c84, solid: 'cloth', uv: 1.4 }, 'b');
   m.box(side - 0.72, 2.57, -3.2, 0.9, 0.15, 0.4, { tex: 'cloth', double: true, tint: 0xd8caa8, solid: false }, 'b');
   // Wood, coal, onions.
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3 - i; j++) m.bar(
     [-1.75 - j * 0.3 - i * 0.15, 0.2 + i * 0.26, back + 0.1], [-1.75 - j * 0.3 - i * 0.15, 0.2 + i * 0.26, back + 1],
-    0.14, { ...trim, tint: 0x7a5c42 }, 6
+    0.14, { ...trim, tint: 0x7a5c42, solid: 'wood' }, 6
   );
   k.sack(1.9, 0.05, back + 0.5, 0.6);
   k.barrel(-4.8, 0.05, 3.2, 0.9, 0.34);
@@ -366,6 +370,8 @@ function stall(k: Kit) {
       k.panel(0, 0.1, 2.9, 2.35, 'shelf', 0.05, { glow: 0.12 });
       for (const s of [-1, 1]) k.beam([s * 1.55, 0, 0.1], [s * 1.55, 2.6, 0.1], 0.18, 0.18, trim);
       k.awning(0, 3.05, 4, 2.7, 0.75, 0x7f9f94);
+      // What its stays stand on: a rail across both posts, longer than the shop is wide.
+      k.beam([-2.14, 1.22, 0.1], [2.14, 1.22, 0.1], 0.16, 0.2, trim);
       k.fascia(0, 3.35, 'three', 2.6);
       // Counter with a front of quilt squares; three round holes at three heights to look out of.
       m.box(
@@ -384,7 +390,7 @@ function stall(k: Kit) {
         );
         else if (i % 3 === 1) k.pot(x, 0.9, 1.5, 0.22, 0.09, i > 4 ? 0x7f8f82 : tint.rust, false);
         else m.lathe(
-          x, 0.9, 1.5, [[0, 0.1], [0.05, 0.11], [0.2, 0.05], [0.23, 0.02]], 7,
+          x, 0.9, 1.5, [[0, 0.1], [0.05, 0.11], [0.2, 0.05], [0.23, 0.01]], 7,
           { tex: 'verdigris', tint: tint.copper, solid: false, cell: 9 }
         );
       }
@@ -439,7 +445,7 @@ function promenade(k: Kit) {
   // Number four went over the side in the spring. Its frame has been swept daily since.
   k.bench(19.8, 0, 5.5, 1.8, Math.PI / 2);
   k.bench(19.8, 0, -2.1, 1.8, Math.PI / 2);
-  k.lampPost(19.6, 0, 9.6, 0.9, { radius: 9, power: 1.4 });
+  k.lampPost(16.4, 0, 18.3, -Math.PI / 2, { radius: 9, power: 1.4 });
   k.lampPost(16.2, 0, -7.6, 1.2, { radius: 9 });
   k.tufts([half(8) - 0.7, 0, 9], [half(-8) - 0.7, 0, -9], 9, 0.45);
 }

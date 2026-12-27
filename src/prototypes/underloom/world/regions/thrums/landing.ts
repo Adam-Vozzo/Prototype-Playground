@@ -226,6 +226,17 @@ function up(m: Mason, r: ShapeKit) {
       const n = Math.max(2, Math.round(w / 4));
       for (let j = 0; j < n; j++) {
         const X0 = x - w / 2 + 0.7 + ((w - 1.4) * j) / (n - 1);
+        // Paired piles down to the cistern bed. Set them a little farther
+        // out around the bend, clear of the curve of the old masonry.
+        if (side !== 'w') {
+          const out = side === 'e' && X0 < -10 ? 1.06 : 0.38,
+            wet: Coat = { ...stone, solid: false, tint: 0x356d68, cell: 5 },
+            oak: Coat = { ...wood, solid: false, tint: 0x497069, glow: 0.12 };
+          m.box(X0, 0, out, 1.25, LAKE + 0.38, 1.3, wet, 'b');
+          m.box(X0, LAKE + 0.38, out, 0.85, y - LAKE - 0.88, 0.92, oak, 'tb');
+          m.box(X0, LAKE + 0.21, out, 1.35, 0.36, 1.42, { ...wet, tint: 0x77a892 });
+          m.box(X0, y - 1.12, out, 1.03, 0.6, 1.42, { ...oak, tint: 0x608a76 });
+        }
         c.tube(m, [[X0, y - 3.8, 0], [X0, y - 2.7, 0.5], [X0, y - 1.5, 1.5], [X0, y - 0.85, d - 0.7], [X0, y - 0.6, d - 0.2]], (t) => 0.38 - t * 0.12, { ...wood, solid: false, tint: 0x68a494, cell: 99 }, { n: 6 });
       }
     });

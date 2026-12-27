@@ -39,6 +39,8 @@ export interface Coat {
   /** Extra darkness 0..1 at the bottom edge of upright faces. */
   foot?: number;
   double?: boolean;
+  /** Each corner feels for its own shade and doesn't share it with what lies within a hand's breadth: smooth ground with a thin edge, where a shared one shows as a dent. Dearer. */
+  own?: boolean;
   /** Moves in the wind; the top of the card (v=1) moves most. */
   sway?: boolean;
   /** There, solid, throwing its shadow, and not drawn: for what lies under or behind something else, where nobody can ever look. */
@@ -60,6 +62,8 @@ export interface Batch {
   glow: number[];
   /** Per corner: 0 stays, 1 may thin out, .5 may unless it turns out to lie on something solid. */
   thin: number[];
+  /** Corners that share their shade with nobody. */
+  own?: Set<number>;
   double: boolean;
   sway: boolean;
 }
@@ -238,6 +242,7 @@ export class Mason {
         else out.rgb.push(tint.r * shade, tint.g * shade, tint.b * shade);
         out.glow.push(soft?.glow ? weigh(s, t, (k) => soft.glow![k]) : (coat.glow ?? 0));
         out.thin.push(thin);
+        if (coat.own) (out.own ??= new Set()).add(out.thin.length - 1);
       }
     for (let j = 0; j < nv; j++)
       for (let i = 0; i < nu; i++) {
@@ -549,11 +554,12 @@ export class Mason {
       for (let i = 0; i < b.pos.length / 3; i++) {
         p.fromArray(b.pos, i * 3);
         n.fromArray(b.nor, i * 3);
-        const k = `${(p.x * 20) | 0},${(p.y * 20) | 0},${(p.z * 20) | 0},${(n.x * 4) | 0},${(n.y * 4) | 0},${(n.z * 4) | 0}`;
+        const own = !!b.own?.has(i),
+          k = `${own ? 'o' : ''}${(p.x * 20) | 0},${(p.y * 20) | 0},${(p.z * 20) | 0},${(n.x * 4) | 0},${(n.y * 4) | 0},${(n.z * 4) | 0}`;
         // What shines by itself takes nothing from any lamp.
         let l = blind || b.glow[i] >= 1 ? WHITE : memo.get(k);
         if (!l) {
-          this.light.bake(p, n, c, rays);
+          this.light.bake(p, n, c, rays, own);
           memo.set(k, (l = [c.r, c.g, c.b]));
         }
         // Paint on a wall, a mat, a kerb's pale lip: these belong to what they lie on, and that never opens up.

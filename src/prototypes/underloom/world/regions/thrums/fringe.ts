@@ -190,7 +190,9 @@ function hung(m: Mason) {
       const [x, z] = [p[0] - ((b[2] - a[2]) / l) * s * 2.25, p[2] + ((b[0] - a[0]) / l) * s * 2.25],
         over = fringeRoad.filter((q) => q[1] > p[1] + 4 && Math.hypot(q[0] - x, q[2] - z) < 3).sort((q, t) => q[1] - t[1])[0],
         to: P = over ? [x, over[1] - 0.5, z] : x > 3.7 && x < 12.3 ? [x, 25.6, z] : z < hem(x) ? [x, sheet(x, z), z] : [x + 0.4, cable(z, x), Math.abs(z - 10) < Math.abs(z - 17) ? 10 : 17];
-      if (to[1] > p[1] + 1) k.cord(m, [x, p[1] - 0.3, z], to, { r: 0.085, tint: 0xffecd4, hold: 'pole' });
+      // Four of them pass close by the road higher up: a way for whoever is in a hurry, with knots in it. The rest end under it, or in nothing.
+      const up = p[1] < 12 && [[1.7, -9.2], [15.4, -9.5], [13, -5.7], [19.5, 3.1]].some((q) => Math.hypot(q[0] - x, q[1] - z) < 0.3);
+      if (to[1] > p[1] + 1) k.cord(m, [x, p[1] - 0.3, z], to, { r: up ? 0.11 : 0.085, tint: 0xffecd4, ...(up ? { hold: 'pole', knots: 5 } : {}) });
     }
   });
 }
@@ -206,7 +208,9 @@ function eye(m: Mason, r: ShapeKit) {
         // The right leg is pinched into the corner of the bank.
         span = wide / 2 + 0.56 + (c0 > 0 ? 0.26 : 0.68) * i,
         side = span * Math.sign(c0) * Math.abs(c0) ** (c0 > 0 ? 0.57 - i * 0.056 : 0.64);
-      return [x + side, -0.32 + (high + 1.27 + i * 0.86) * s ** 0.48, z + 0.2 + 0.48 * s + 0.1 * Math.sin(3 * a + i)];
+      // Fold the outer turns forward along the bank, where the braid pulls away.
+      const fold = Math.max(0, i - 3) * Math.min(1, Math.max(0, c0 - 0.16) * 1.8);
+      return [x + side, -0.32 + (high + 1.27 + i * 0.86) * s ** 0.48, z + 0.2 + 0.48 * s + 0.1 * Math.sin(3 * a + i) + 0.85 * fold];
     };
   for (const [i, tint] of tones.entries())
     c.tube(m, Array.from({ length: 21 }, (_, j) => loop(i, j / 20)), radius(i), { ...yarn, tint, glow: 0.23 }, { n: 8 });

@@ -23,6 +23,9 @@ The owner is a designer. They look at pictures and play; they don't read code. T
 19. **On where to work**, 27 December: "focus efforts on the biggest impact areas." The first hours, and the faults they meet while playing.
 20. **The thread of fate**, 27 December: "an optional 'thread of fate' guidance notion given by the cricket in the town as a reward for his scanning quest. it makes it so when the player is holding the monocle up they are shown a shimmering thread guiding them to a recommended path of progression." Their own wish, and the one exception to "no new systems".
 21. **On being stopped**, 27 December, at a door sewn with red thread: "not explained why I can't get through here." Whatever is shut looks shut, and says why to whoever tries it.
+22. **On reading things**, 27 December: "bosses often aren't scannable despite being some of the most interesting things the player would want to scan." Whatever is worth stopping for can be read from where one stops, and the page explains it. Of the letters BEST 12 in the First Fold they had to ask "what does this mean".
+23. **On webs**, 27 December: "the spiderwebs need to look less like repeating circles and more like an integrated cobweb." Goes for any pattern that shows it repeats.
+24. **On ladders**, 27 December: "the ladder climbs odd." One climbed them sideways, as poles. A held bar drawn with rungs gets a `rung` (game/solids.ts).
 
 ## Working with them
 
@@ -32,3 +35,7 @@ The owner is a designer. They look at pictures and play; they don't read code. T
 - Wikis that turned our browsers away (hollowknight.wiki, rainworld.miraheze.org, Fandom, strategywiki.org) and YouTube's and Reddit's checks were left alone. The owner was told and hasn't answered. Leave them unless they say otherwise.
 - Merging to `main` publishes the site at once. Their standing instruction is in CLAUDE.md: work on a branch, open a pull request, merge it yourself when its checks are green.
 - They own a private progress page (a claude.ai artifact) with the plan, the studies, every place, animal and picture. Its recipe is in [handover/progress-page.md](handover/progress-page.md). If your tools can't write to it, keep `docs/underloom/PROGRESS.md` instead and tell them.
+
+**27 December, 14:50.** The owner's page had been open since the 07:31 version, so several of their pictures show things mended since (the moth's old body; most of the Wind Gap). **With every picture, first ask which version it shows** (compare with what each merge to `main` changed), then reproduce.
+
+**27 December, afternoon.** In Mother's Larder with the Loom Weight: "does this new crook head allow new functionality in the world, like can it break things open, it would be cool to have it get picked up here and this box be full of things that can be broken open. But would need to be integrated into the world, like opening new routes and access to items etc". So the Weight gets a use in the world: one material only it breaks, learnt in the Larder, with places elsewhere (`shapes/weight.md`, `handover/weight.md`). Optional, never needed for the ending.

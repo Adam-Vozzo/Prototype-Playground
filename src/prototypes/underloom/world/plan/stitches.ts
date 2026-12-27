@@ -124,5 +124,5 @@ export const heads: Record<string, { name: string; does: string; room: string }>
   plain: { name: 'Plain Hook', does: 'Three cuts, middling reach.', room: 'thrums.heap' },
   teasel: { name: 'Teasel Comb', does: 'Quick and short. The fourth cut rakes, and thread comes in twice as fast.', room: 'drifts.sortingloft' },
   gaff: { name: 'Gaff', does: 'Long and straight. Pokes from out of reach; the plunge goes through armour.', room: 'creel.crabshelf' },
-  weight: { name: 'Loom Weight', does: 'Two slow swings that carry you round. The plunge shakes the floor.', room: 'moth.larder' },
+  weight: { name: 'Loom Weight', does: 'Two slow swings that carry you round. The plunge shakes the floor, and goes through old china.', room: 'moth.larder' },
 };

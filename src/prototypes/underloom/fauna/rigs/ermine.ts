@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { Rig, RigMaker, RigState, V3 } from '../../game/types';
+import type { Heap, Ruck } from '../ruck';
 import url from '../../models/Ermine.glb?url';
 import { Body, clamp, mix, Pose, pulse, ramp, Spring } from './kit';
 import { Spine } from './spine';
@@ -20,15 +21,15 @@ export interface ErmineRig extends Rig {
   under: number;
   /** Where it really is, 0..1. */
   sunk: number;
+  /** The lint it goes about in, which it lifts and leaves. */
+  plough(ruck: Ruck): void;
 }
 const UP = new T.Vector3(0, 1, 0);
 const a = new T.Vector3(),
   b = new T.Vector3(),
-  c = new T.Vector3(),
   q = new T.Quaternion(),
   q0 = new T.Quaternion(),
-  e = new T.Euler(),
-  m = new T.Matrix4();
+  e = new T.Euler();
 
 /** The Ermine: two metres of white animal, and the lint it shoulders up on its way. */
 const make: RigMaker = async (seed) => {
@@ -45,6 +46,8 @@ const make: RigMaker = async (seed) => {
     combs = [0, 1, 2].map((i) => j(`Comb${i}`)),
     arms = [1, -1].map((s) => ({ s, arm: j(s > 0 ? 'ArmL' : 'ArmR'), hand: j(s > 0 ? 'HandL' : 'HandR'), leg: j(s > 0 ? 'LegL' : 'LegR') })),
     drift = LAID.map((_, i) => j(`Drift${i}`)),
+    /** Under it along the way it came, a third of a metre apart, from just before its nose. */
+    heaps = Array.from({ length: 11 }, (): Heap => ({ at: new T.Vector3(), high: 0, wide: 0.8, open: 0 })),
     back = new Spine(
       Array.from({ length: 10 }, (_, i) => j(`Spine${i}`)),
       0.27,
@@ -94,7 +97,6 @@ const make: RigMaker = async (seed) => {
   const mouth = body.point('Head', 0, -2, 19, 'mouth'),
     eye = body.point('Head', 0, 3, 30, 'eye');
   const sink = back.at.map(() => 0),
-    piles = LAID.map(() => new Spring()),
     lean = new Spring(),
     fore = new T.Vector3(),
     was = new T.Vector3();
@@ -106,7 +108,8 @@ const make: RigMaker = async (seed) => {
     spin = 0,
     air = 0,
     act = '',
-    fresh = true;
+    fresh = true,
+    ruck: Ruck | null = null;
 
   const rig: ErmineRig = {
     node,
@@ -118,7 +121,8 @@ const make: RigMaker = async (seed) => {
     sunk: 0,
     size: { radius: 0.34 * SIZE, height: 0.42 * SIZE, length: 2.6 * SIZE },
     flash: (v) => body.struck(v, 0.2),
-    dispose: () => body.dispose(),
+    dispose: () => (ruck?.dispose(), body.dispose()),
+    plough: (r) => void (ruck = r),
     update,
   };
 
@@ -254,6 +258,8 @@ const make: RigMaker = async (seed) => {
     const g = (k: Parameters<typeof pose.get>[0]) => pose.get(k),
       over = g('dead') * (rand0 ? 1.5 : -1.5);
     body.rest(s.dt);
+    // The model has a ridge of its own, a strip of lint in the animal's paint, and it lay on the floor like a sheet. The floor does that itself now.
+    for (const d of drift) d.o.scale.setScalar(0.0001);
     lean.to(s.look && s.act !== 'peep' ? clamp(turnOf(s), -0.6, 0.6) : 0, dt, 8);
     trunk.move(0, (g('y') * SIZE - rig.sunk * DEEP * (1 - air)) / body.scale + 0.04 * Math.abs(over), g('z'));
     trunk.turn(-g('pitch'), 0, g('roll') + over * 0.9);
@@ -307,28 +313,24 @@ const make: RigMaker = async (seed) => {
 
     /* ---------- lint, shouldered up ---------- */
 
-    base.o.getWorldQuaternion(q0).invert();
-    base.o.matrixWorld.decompose(c, q, a);
-    m.copy(base.o.matrixWorld).invert();
-    const pile = g('heap');
-    drift.forEach((d, i) => {
-      // What it leaves behind takes a while to lie down again.
-      const still = i < 4 ? 1 : 0.25 + 0.75 * going;
-      piles[i].to(rig.lint ? HEAP[i] * pile * still * (i > 4 || s.act === 'windup' ? 1 : 0.35 + 0.65 * sink[Math.min(10, i * 3)]) : 0, dt, i ? 9 - i * 0.7 : 12, 0.8);
-      const h = Math.max(0, piles[i].x);
+    const pile = g('heap'),
       // The mound before it comes up is all in one place.
-      const bunch = s.act === 'windup' ? ramp(s.actPhase, 0.36, 0.9) : 0;
-      along(LAID[i] * SIZE * (1 - 0.35 * bunch), a);
-      along(LAID[i] * SIZE + 0.14, b);
-      c.copy(a).sub(b).setY(0);
-      if (c.lengthSq() < 1e-6) c.copy(fore);
-      c.normalize();
-      a.y += h > 0.02 ? -0.012 : -0.3;
-      d.o.position.copy(a.applyMatrix4(m));
-      d.o.quaternion.copy(q0).multiply(q.setFromAxisAngle(UP, Math.atan2(c.x, c.z)));
-      const w = rig.lint && h > 0.02 ? 1 : 0.02;
-      d.o.scale.set(w * (0.62 + 0.38 * Math.min(1.3, h) + (i > 3 ? 0.12 * (i - 3) : 0)), Math.max(0.02, h), w);
+      bunch = s.act === 'windup' ? ramp(s.actPhase, 0.36, 0.9) : 0;
+    heaps.forEach((h, i) => {
+      const d = -0.3 + i * 0.34;
+      if (d < 0) h.at.copy(trail[0]).addScaledVector(fore, -d);
+      else along(d, h.at);
+      const t = d / SIZE,
+        k = LAID.findIndex((l) => l >= t),
+        lies = d < 0 ? 0.3 : k < 1 ? HEAP[k ? HEAP.length - 1 : 0] : mix(HEAP[k - 1], HEAP[k], (t - LAID[k - 1]) / (LAID[k] - LAID[k - 1])),
+        deep = sink[clamp(Math.round((t - 0.6) / 0.16), 0, 10)];
+      const back = mix(lies * (d > 1.6 ? 0.25 + 0.75 * going : 1), Math.exp(-(((d - 0.35) / 0.5) ** 2)), bunch);
+      h.high = rig.lint ? 0.34 * back * Math.max(0, pile) * mix(1, deep, 1 - bunch) : 0;
+      h.wide = 0.8 + 0.25 * bunch;
+      h.open = rig.lint && s.grounded ? clamp((1 - deep) * (1 - air) * (1 - bunch) * 1.2 - 0.1) : 0;
     });
+    ruck?.step(s.time, heaps);
+
     body.tell(clamp(g('tell')), s.dt);
     fresh = false;
   }

@@ -112,7 +112,7 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, b
         for (const [name, n] of ids) if (name === WIDE + '?' || name.endsWith('?!')) seen[n] = 255;
         for (const [id, room] of atlas.rooms) if (id.startsWith('thrums.') && !room.plan.open) seen[ids.get(id) ?? 0] = 255;
       }
-      // From the missing plank one looks over the Turning Stair and past the Spindle Wood at the town. They would hide all of it: from up there only their posts are left.
+      // From the missing plank one looks over the Turning Stair and past the Spindle Wood at the town. They would hide all of it, so from up there they are not drawn.
       if (here === 'creel.windgap') for (const id of AWAY) seen[ids.get(id) ?? 0] = 255;
       seen[0] = 0;
       list.needsUpdate = true;

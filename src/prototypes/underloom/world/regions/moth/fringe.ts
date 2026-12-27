@@ -97,6 +97,23 @@ export const rootdrop: Shape = (m, r) => {
   for (let i = 0; i < 9; i++) fringe([-10.45 + 0.12 * Math.sin(i), 31.7, 11.6 - i * 2.3], 7 + 2 * Math.sin(i * 1.7), i);
   for (let i = 0; i < 8; i++) fringe([-8.4 + i * 2.2, 31.3 - i * 0.12, -11.1], 7.4 + 2 * Math.sin(i * 2.1), i + 20);
 
+  // The torn corner. Both borders turn down with the cut, leaving the jump clear.
+  // Tie the ends with the same knots as the long fringe.
+  for (const [pts, i, width, band] of [[west, 2, 2.5, 1.5], [north, 0, 2, 1.2]] as const) {
+    const [x, h, z] = pts[i], other = pts[1], l = Math.hypot(x - other[0], z - other[2]),
+      dx = (x - other[0]) / l, dz = (z - other[2]) / l, side = i === 0 ? -1 : 1,
+      at = (u: number, out: number, down: number): P => [x + dx * out - side * dz * u, h - down, z + dz * out + side * dx * u];
+    tube(m, [at(-width, -0.09, 0.26), at(0, -0.045, 0.26), at(width, -0.08, 0.26)], 0.35, deco({ tex: 'stockinet', tint: LINEN, uv: 1.6 }), { n: 9 });
+    for (const [u, w] of [[band, 0.3], [band - 0.42, 0.1]]) {
+      const turn = [[-l * 0.02, -0.05 + (h - other[1]) * 0.02], [-0.085, -0.116], [0.1, -0.078], [0.284, 0.05], [0.33, 0.29], [0.245, 0.62], [0.06, 0.8], [-0.2, 0.96]];
+      for (let i = 1; i < turn.length; i++) {
+        const p = (side: number, j: number) => at(u + side * w, turn[j][0], turn[j][1]);
+        m.quad(p(-1, i - 1), p(1, i - 1), p(1, i), p(-1, i), deco({ tex: WOOL, tint: DYE, glow: 0.34, double: true }));
+      }
+    }
+    for (let i = 0; i < 4; i++) fringe(at(band - i * 0.82, 0, 0), 1.4 + 0.8 * Math.sin(i * 4 + z), 39 + i);
+  }
+
   /* The fringe: threads as thick as trees, from up where it is day into the water. */
   for (const [x, z, R, top, sx, sz] of [[-6, 2, 1.7, 74, 1.4, -0.6], [5, -5, 2.1, 72, -1, 1.2], [9, 6, 1.6, 74, 0.6, -1.2], [-3, 10, 1.4, 74, -0.8, -1], [2, -2, 1.1, 60, 1, 1]] as const) {
     tassel(m, x, z, top, low ? 4 : 14, R, y, { sway: [sx * 0.6, sz * 0.6] });

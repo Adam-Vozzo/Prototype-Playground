@@ -3,7 +3,7 @@
 ## What this is
 The wood off the town and the Thrums, made of a giant's clothes: lamps, moths, Tinea the boss.
 **All fifteen rooms have been remade and judged**, each one piece of clothing in plain cloth with one loud thing in it: read `docs/underloom/score/moth.md` first (idea, order, what is wrong in each room).
-Files: `src/prototypes/underloom/world/regions/moth/` (`hem.ts`, `fold.ts`, `bell.ts` the Lantern, `beds.ts` the Mushroom Beds, `skirt.ts` the Market, `jumper.ts` the Case-Makers, `stocking.ts` the Silk Shaft, `moon.ts` the Moon Room, `feast.ts` the Hall, `scarf.ts` the Gully, `hankie.ts` Under the Cup, `casket.ts` the Larder, `fur.ts` Dam Tinea, `flannel.ts` the Hole, `fringe.ts` the Root, `coats.ts`, `low.ts`, `high.ts`, `wood.ts`, `index.ts`, `things.ts`, `palette.ts`), plan `world/plan/moth.ts`,
+Files: `src/prototypes/underloom/world/regions/moth/` (`hem.ts`, `fold.ts`, `bell.ts` the Lantern, `beds.ts` the Mushroom Beds, `skirt.ts` the Market, `jumper.ts` the Case-Makers, `stocking.ts` the Silk Shaft, `moon.ts` the Moon Room, `feast.ts` the Hall, `scarf.ts` the Gully, `hankie.ts` Under the Cup, `casket.ts` the Larder, `larder.ts` what breaks in it, `fur.ts` Dam Tinea, `flannel.ts` the Hole, `fringe.ts` the Root, `coats.ts`, `low.ts`, `high.ts`, `wood.ts`, `index.ts`, `things.ts`, `palette.ts`), plan `world/plan/moth.ts`,
 walker hints `tools/underloom/ways/moth.js`, region check `tools/underloom/checks/mothwood.js` (`checks/moth.js` is the Moth animal, not the region).
 
 ## Where it stands
@@ -24,7 +24,7 @@ walker hints `tools/underloom/ways/moth.js`, region check `tools/underloom/check
 - The high road past Tinea has a bend more, at (-0.4, 9.5, -14.4). No fur grows between it and her.
 - The first two piles of the Case-Makers' stair changed places in depth: tops at (14.6, 1.7, -13.3) and (11.7, 3.4, -11.2).
 - `drapes` puts an invisible solid between the cloth and the wall, so that nobody drops in there. Not where it is given `keep`.
-- Way to the Larder: thread to the west gallery, chimney to 28.4, off the top past the glass, `bias` without a stick up through the hole at the FRONT of the gallery floor. It was the room: the hole lay too far back and the roof cloth hung into the corner.
+- Way to the Larder: thread to the west gallery, chimney to 28.4 (`ladder`), off the top and in by the open casement with the lamp in it. The way out is the plate in the gallery floor, broken with the Loom Weight that lies in there: `weight.md`. What breaks in the room is in `larder.ts`, the room itself in `casket.ts`.
 - `mothwood.js` parts `moon`, `hole` and `cup` were wrong, not the rooms: latches lift by themselves, and Farthing is there only after `#arrived`.
 - `hem.ts` and `fold.ts` are the rooms; `coats.ts` the pieces for the next ones: `drapes` (a side of a room, parted at its doors), `gather` (a trunk; give it `over: ground` or its skirt floats on a slope), `eaten` (a sheet with real holes), `coat`, `plate` (a button), `nibble`, `stitching`, `skin` (any curved piece of cloth).
 - One plain weave to a garment, all in `look/recipes/moth.ts`: `herringbone`, `chalkstripe`, `corduroy`, `heather` (felt with a seam), and `roving` for thin sheets far off. A light tint per weave; the pattern does the rest.
@@ -54,7 +54,8 @@ The critic saw two test runs go wrong that passed on fresh starts (a Button Eye 
 ## How to work on it
     node tools/underloom/room.mjs moth --brief
     node tools/underloom/shot.mjs --room moth.hem --script tools/underloom/checks/through.js --query "rooms=moth&knows=running+ladder&budget=200"   # ~2.5 min
-    node tools/underloom/shot.mjs --blind --room moth.hem --script tools/underloom/checks/mothwood.js --query part=larder
+    node tools/underloom/shot.mjs --blind --room moth.hem --script tools/underloom/checks/mothwood.js --query part=gully
+    node tools/underloom/shot.mjs --room moth.hall --script tools/underloom/checks/larder.js
 
 ## Learnt the hard way
 - `hung(..., roof, clear)` in wood.ts takes a cocoon's threads up to the cloth overhead. A thread that ended in the air was the commonest thing hanging loose here.

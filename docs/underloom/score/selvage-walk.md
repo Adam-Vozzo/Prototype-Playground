@@ -4,7 +4,7 @@ Walked with the real hero in legs, each begun where the one before ended, by a s
 
 ## In from the Drifts, by the wool lift and the hatch
 
-1. **The yard (22, -18).** Blue rope, a lamp, the first lit house, and in the middle of it a bare ochre wall (12, -20). The rope says left, the slabs say right. One goes right, for the light.
+1. **The yard (22, -18).** Blue rope, a lamp, the first lit house, and in the middle of it a bare ochre wall (12, -20). The rope says left, the slabs (gone since) say right. One goes right, for the light.
 2. **The goods gate.** The first great stop: red wheel behind bars, Hob beside it, steps one can't get to.
 3. **The brazier (-3, -27) and the corner behind it (-20, -25).** Fire and a long fence draw one in. Thirteen metres of bare brick, then a rail with the best view west from the deck, and nothing to stay for. The first disappointment.
 4. **The street and the square.** The green tower stands where one looks, Quillon on his bridge above. From (1.5, -6) one sees kettle, stall, stair, post and green grating at once: the best place in town.
@@ -21,7 +21,7 @@ The Mooring: one sees the pale heddle from the square, but nothing says that the
 
 Wheel, wharf, scales, steps, gate, Hob, street: every ten steps something, and the street opens under the arch. Two small things: seen from the wharf the gatehouse is a bare brick block, and the red rope ends inside the gate, so nothing red leads on to the kettle.
 
-## Mends to choose from (nothing built)
+## Mends (all five built, 27 December)
 
 - **A. Yard:** the painted panel and lamp from the lilac house to the bare ochre wall, by the gap to the street. The first wall one sees should say which way.
 - **B. Corner behind the brazier:** a bench and a table from the terrace to the rail. The fire promises something, and the view is worth a seat.
@@ -30,6 +30,8 @@ Wheel, wharf, scales, steps, gate, Hob, street: every ten steps something, and t
 - **E. Bell lane:** its last lamp to the corner by the firewood, so that one looks round it.
 
 Against `shapes/selvage.md`: the view north is as good as it says. "A first arrival should still follow a neighbour home" holds only for the toll arch; from the hatch nothing red and nobody leads. And its "unremarkable door" by the stove is at present the most remarkable thing in the street.
+
+Built with them: the slabs that lay loose on the yard's boards are gone (the blue rope, the wall with the needle on it and the bulbs show the way); the gate has a sill and its piers have feet; the alley's setts reach the square's kerb; the stays of the Threes' awning stand on a rail; the oven house has a roof from inside as well. Behind it stood two flat grey boards: they were the far likenesses of the cellar and of the Roll's stair, and are houses now.
 
 ## Found on the way, not looked into
 

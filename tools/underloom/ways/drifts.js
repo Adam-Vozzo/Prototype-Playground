@@ -223,6 +223,8 @@ export default {
     'dr-7>dr-14': [[-3.7, 0, -18.6, 'sprint'], [-3.7, 0, -11, 'slide'], rest('dr-14'), 'dr-14'],
   },
   // The columns are lagged with cork.
+  // Along the loft to the stair and not over its rail, and round the end of what lies on the floor.
+  'drifts.fold': { '>wray': [[8.8, 6, 8.6], [10.1, 6, 7.6], [10.1, 0.1, -1.4], [8.4, 0, -1.6], [7.3, 0, -0.4], [7.2, 0, 1.2], [6.2, 0, 1.6], [5.2, 0, 0.6], (d) => d.find([d.w.here.p(3.8, 0, -4.7), d.w.here.p(2.6, 0, -3.2)], 'Wray')] },
   'drifts.needleroom': { 'dr-8>dr-9': [board, [-2.4, 4.8, 12.2, 'drop'], [-0.1, 2.9, 12.2, 'drop'], [1.6, 0, 13.6, 'drop'], rest('dr-9'), 'dr-9'] },
   'drifts.pickerhall': {
     // With the line, straight up to it. Without, up the cork and round by what is left of the floor.

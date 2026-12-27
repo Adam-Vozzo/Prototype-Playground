@@ -170,6 +170,10 @@ export interface Entity {
   /** What it is after, and how much harm it means, 0..1. The camera leans toward anything that is after the hero. */
   target?: Entity | null;
   menace?: number;
+  /** Only this head of the Crook does anything to it: whoever owns it fits it for the one blow (player/combat.ts). */
+  wants?: string;
+  /** Lies there to be walked and fought on: only a plunge finds it. */
+  underfoot?: boolean;
   /** Red stitching that can be pulled out of it. */
   seam?: Seam | null;
 }
@@ -308,6 +312,10 @@ export interface Player extends Entity {
   ledge?: { lip: V3; climb: number } | null;
   /** Metres the feet just jumped up a kerb, easing back to 0. Draw the model this much lower so stairs look smooth. */
   stepped?: number;
+  /** Over the edge of the world and past saving (world/stream.ts `cross`): back to the last safe ground, for a stitch. */
+  astray?: boolean;
+  /** In the air of another room, on the way to its floor: the bottom of the room they come from doesn't count there. Set by the world. */
+  guest?: boolean;
   /** Running flat out (dash held). */
   sprint?: boolean;
   /** 0..1 through mending, while standing still for it. */

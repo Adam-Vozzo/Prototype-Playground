@@ -233,12 +233,44 @@ const index: Shapes['index'] = (m, r) => {
   }
   ringDeck(m, 0, tau, RING.r0, R, RING.two, { open: [[PI - 0.16, PI + 0.16], [46 * deg, 60 * deg]] });
   ringStair(m, 104 * deg, 52 * deg, 15.4, 18.35, RING.one, RING.two);
+  // Seen from below first. Two bent oak strings carry the paper treads.
+  // A brass shoe under each string sits on the four suspended bearers.
+  const string = deco({ ...oak, tint: 0x885338, glow: 0.26, solid: false, double: true }),
+    brass = deco({ tex: 'brass', tint: 0xffbe68, glow: 0.51, double: true });
+  const soffit = (i: number, radius: number, drop: number) =>
+    at(mix(104, 52, i / 16) * deg, radius, mix(RING.one, RING.two, i / 16) - drop);
+  for (let i = 0; i < 16; i++) {
+    const strip = (r0: number, h0: number, r1: number, h1: number, coat: Coat) =>
+      m.quad(soffit(i, r0, h0), soffit(i + 1, r0, h0), soffit(i + 1, r1, h1), soffit(i, r1, h1), coat);
+    strip(15.66, 0.62, 18.05, 0.62, { ...string, tex: 'plank', tint: 0xe5ac71 });
+    for (const r of [15.66, 18.05]) {
+      for (const s of [-0.17, 0.17]) strip(r + s, 0.2, r + s, 0.91, string);
+      strip(r - 0.17, 0.91, r + 0.17, 0.91, brass);
+      if (!i) for (const j of [0, 16]) m.quad(soffit(j, r - 0.17, 0.2), soffit(j, r + 0.17, 0.2), soffit(j, r + 0.17, 0.91), soffit(j, r - 0.17, 0.91), brass);
+    }
+  }
+  // The copyists' lamps are rolled cards with two bands of the same green as the runner.
+  // One under a bearer where the stair crosses the way, the others just inside the three open passages.
+  const pendant = (x: number, top: number, z: number, drop: number) => {
+    const y = top - drop;
+    m.bar([x, top, z], [x, y + 0.34, z], 0.038, { ...iron, solid: false }, 5);
+    m.lathe(x, y, z, [[-0.36, 0.29], [0.36, 0.29]], 10, deco({ tex: 'punched', tint: WHITE, glow: 1.65 }));
+    for (const h of [-0.37, 0.27]) m.lathe(x, y + h, z, [[0, 0.28], [0.018, 0.31], [0.082, 0.31], [0.1, 0.28]], 10, deco({ tex: 'brass', tint: 0x31b4a4, glow: 0.82 }), false);
+    m.lamp(x, y - 0.44, z, 0xffbe73, 12, 6.4);
+    r.halo(x, y, z, LAMP, 2.5, 0.52);
+  };
   for (const t of [0.15, 0.4, 0.65, 0.9]) {
     const a = mix(104, 52, t) * deg,
       y = mix(RING.one, RING.two, t);
-    m.bar(at(a, 15.6, y - 0.3), at(a, 15.6, 39), 0.06, deco(iron), 4);
-    m.bar(at(a, 15.6, y - 0.5), at(a, 18.4, y - 0.5), 0.12, deco(oak), 4);
+    m.bar(at(a, 15.6, y - 1.16), at(a, 15.6, 39), 0.06, iron, 4);
+    m.bar(at(a, 18.23, y - 1.16), at(a, 18.23, 39), 0.06, { ...iron, solid: false }, 4);
+    beam(m, at(a, 15.22, y - 1), at(a, 18.32, y - 1), 0.24, 0.24, string);
+    for (const radius of [15.66, 18.05]) m.bar(at(a, radius, y - 1.21), at(a, radius, y - 1.1), 0.115, brass, 8);
+    if (t === 0.65) pendant(...at(a, 17.8, y - 1.05), 2.2);
   }
+  pendant(15.9, 26, -16, 1.16);
+  pendant(-11.8, 37.4, 19, 1.65);
+  pendant(-21.3, 4, 9.3, 1.04);
   // The river lies on both galleries, and shines on their rails. Its two lamps are of those there were, off the wall.
   for (const y of [RING.one, RING.two]) {
     if (y === RING.one) lain(m, y, last + 5 * deg, last - 5 * deg + tau);
@@ -332,8 +364,15 @@ const index: Shapes['index'] = (m, r) => {
   m.lamp(0, 19.2, 0, WHITE, 26, 3.4);
   m.lamp(4.1, 16.7, 5, 0xffce85, 12, 3.2);
   r.halo(3.54, 15.6, 1.84, LAMP, 3.1, 0.5);
-  m.lamp(-11.5, 14, -9, LAMP, 18, 2.5);
-  m.lamp(8, 29, 12, WHITE, 19, 2.5);
+  c.lamp(m, r, 1.9, 3.7, -17.77, { kind: 'wall', color: LAMP, reach: 16, power: 4 });
+  // The two barred windows face the afternoon. Stop the spill just short of the rail on each gallery.
+  for (const y of [RING.one, RING.two]) {
+    m.lamp(3.8, y + 2.4, 20.3, WHITE, 16, 4.6);
+    for (let i = 0; i < 8; i++) {
+      const x = -2.2 + i * 0.55, pane = (u: number, d: number): P => [x + u + 0.94 * d, y + 0.016, 23.7 - d];
+      m.quad(pane(0.04, 3.15), pane(0.51, 3.15), pane(0.51, 5.2), pane(0.04, 5.2), { ...parquet, solid: false, tint: WHITE }, undefined, { glow: [1.5, 1.5, 0.48, 0.48] });
+    }
+  }
   board(m, r, cards.index, ...(at(222 * deg, 13, 0.7) as P), 222 * deg + PI, 5.2, { h: 4.4 });
   for (const [a, d] of [[20, 12], [70, 15], [150, 13], [330, 14]]) {
     const [x, , z] = at(a * deg, d);
@@ -356,9 +395,9 @@ const index: Shapes['index'] = (m, r) => {
     r.mark('item:ca-patch-index', 0, 0.95, -0.5);
   });
   r.mark('name', 16.6, 1.6, 16.6);
-  for (const [a, y] of [[60, 3.4], [130, 3.4], [300, 3.4], [330, 25.4], [120, 25.4], [20, 35.4]]) {
-    const [x, , z] = at(a * deg, R - 0.3);
-    c.lamp(m, r, x, y, z, { kind: 'wall', yaw: a * deg + PI, color: LAMP, reach: 13, power: 1 });
+  for (const [a, y] of [[130, 3.4], [102, 25.2]]) {
+    const [x, , z] = at(a * deg, R - 0.02);
+    c.lamp(m, r, x, y, z, { kind: 'wall', yaw: a * deg + PI, color: LAMP, reach: 14, power: y > 22 ? 4.8 : 2.2 });
   }
   for (const a of [30, 110, 290]) r.mark('den', ...at(a * deg, 14, 0));
   for (const a of [0, 60, 130, 210, 300]) r.mark('haunt', ...at(a * deg, 10, 0));

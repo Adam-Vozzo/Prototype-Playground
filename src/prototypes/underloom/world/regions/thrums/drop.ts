@@ -291,7 +291,7 @@ export function longdrop(m: Mason, r: ShapeKit) {
     m.bar([q[0], q[1] + 0.5, q[2]], [q[0] * 0.8, 86.4, q[2] * 0.8], 0.055, { ...pale, tint: 0xffe08c }, 4);
     r.halo(q[0], q[1], q[2], 0xffd070, 3, 0.4, 0);
   }
-  if (r.flag('#caught')) k.ladder(m, r, 3.9, 9.4, -17.2, 2.8, 41);
+  if (r.flag('#caught')) k.ladder(m, r, 3.9, 9.4, -17.03, 2.8, 41);
   // Honest ropes, and long ones. Two of what hangs here is not.
   for (const [x, z, top, foot, q] of [[-16.2, 6.4, 85, 24, 0.3], [-16.3, -5.4, 85, 25, 0.26], [16.2, -1.6, 84, 20, 0.3], [16.1, 11.6, 84, 15, 0.26], [8.4, 16.2, 84, 30, 0.3], [-5.8, 16.3, 58, 11, 0.24]] as const) {
     const sway = (t: number) => Math.sin(t * 5 + x) * 0.3;

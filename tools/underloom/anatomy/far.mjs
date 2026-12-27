@@ -16,7 +16,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..'),
   OUT = join(ROOT, 'src/prototypes/underloom/world/vistas/stand.ts'),
   names = process.argv.slice(2),
-  most = { 'selvage.town': 4200, 'drifts.field': 1100, 'selvage.mooring': 2600, 'selvage.undercroft': 1800, 'selvage.berth': 1400, 'reed.rowend': 1100, 'thrums.tollroad': 1500, 'thrums.fringe': 1200, 'thrums.westfray': 1500, 'creel.lowracks': 1400, 'creel.highracks': 1200, 'creel.windgap': 1200, 'creel.washing': 1200, 'creel.threadbridge': 1200, 'harness.crownstair': 1500, 'crown.roost': 1200 },
+  most = { 'selvage.town': 4200, 'drifts.field': 1100, 'selvage.mooring': 2600, 'selvage.undercroft': 1800, 'selvage.berth': 1400, 'reed.rowend': 1100, 'thrums.tollroad': 1700, 'thrums.fringe': 1200, 'thrums.westfray': 1500, 'creel.lowracks': 1400, 'creel.highracks': 1200, 'creel.windgap': 1200, 'creel.washing': 1200, 'creel.threadbridge': 1200, 'harness.crownstair': 1500, 'crown.roost': 1200 },
   // Paint of the rooms, and the sheet of the far world nearest to it; '' for what isn't seen from there.
   as = {
     stone: 'rubble', slab: 'setts', rope: 'twist', cloth: 'weave', grass: 'turf', 'sv-town': 'plaster', 'sv-wound': 'tally', 'sv-setts': 'setts', 'sv-cut': 'window', glasslit: 'window', lace: '', crate: 'plank', net: '', numeral: '', threads: '', skein: 'thrum', tuft: 'thrum', frayed: '',
@@ -116,6 +116,8 @@ const { kept } = await load('world/regions/creel/kept.ts');
 // The nearest button and the reel gate are only thirty metres apart.
 // Keep the small pieces you recognise from the other end. Positions
 // are relative to the room, taken at the centre of each connected piece.
+/** Where the turret stands on the Toll Road, along and across it. */
+const TURRET = [37.5, 6];
 function landmark(id, [x, y, z], tex) {
   if (id === 'creel.threadbridge') {
     const gate = Math.abs(x - 9.5) < 0.3 && y > 44 && Math.abs(z) < 9;
@@ -135,6 +137,12 @@ function landmark(id, [x, y, z], tex) {
     // button to its binding, leaving gaps in the underside of the dish.
     const buttons = Math.abs(x - 3) < 0.5 && Math.abs(z - 1) < 0.5 && (Math.abs(y) < 0.4 || (y > 12 && y < 36));
     return arms || buttons;
+  }
+  if (id === 'thrums.tollroad') {
+    // The front of the town: the gable over the toll gate and the turret beside it. Welded to a grid they were a heap of folded boards.
+    const gable = x > 34.5 && y > 14.4 && Math.abs(z - 0.3) < 6.5 && tex !== 'twist';
+    const turret = Math.hypot(x - TURRET[0], z - TURRET[1]) < 2.4 && y > 3;
+    return gable || turret;
   }
   return false;
 }

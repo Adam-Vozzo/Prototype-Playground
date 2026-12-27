@@ -97,8 +97,9 @@ bulb, crate, brazier, gauze curtain, hanging lamp (cut it down), drum, bell, bob
 | `chalk` | Tailor's Chalk | One more jump in the air | chalk triangle, leaves dust |
 | `pinch` | Pinch of Snuff | Every third strike sparks | tin at the collar |
 | `button-eye` | Second Button Eye | The Lens reads faster and further | button sewn on the hat |
+| `fate` | Thread of Fate | With the Lens up, a thread runs ahead to something that could be done next ([how](handover/fate.md)) | round the handle of the Lens (no model yet) |
 
-**Commissions** are odd jobs from Selvage's board: *A live Nib, unharmed* (Oakum), *Three readings* (Quillon), *Ring the five bells* (Hob), *Sleep one Beat in the
+**Commissions** are odd jobs from Selvage's board: *A live Nib, unharmed* (Oakum), *Three readings* (Quillon, pays the Thread of Fate), *Ring the five bells* (Hob), *Sleep one Beat in the
 Sampler* (the Three). Each pays lint and a notion, and changes something you can see in Selvage.
 
 ## 6. Screen, sound, feel
