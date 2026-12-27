@@ -29,7 +29,7 @@ export function* town(b: Brush, of: (id: string) => number): Generator<void> {
 
 /** The great wheel at the bow as the other rooms see it, from the Dowager's gaps to the Wind Gap. In the town itself it is made of parts, and goes round (regions/selvage/quay.live.ts; the place and the measure are its `WHEEL`). */
 function wheel(b: Brush) {
-  const [x, y, z, R] = [-11.5, 2.6, -53.75, 17.4],
+  const [x, y, z, R] = [-11.5, 1.4, -53.75, 17.4],
     n = 24,
     at = (a: number, q: number, d: number): P3 => [x + Math.sin(a) * q, y - Math.cos(a) * q, z + d],
     red: Mat = { tex: 'plank', tint: 0xb02c1c },
