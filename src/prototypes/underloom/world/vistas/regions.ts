@@ -195,20 +195,27 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
         if (r) b.apart(i, of(r.id + '?!'));
         continue;
       }
-      let met = '';
+      let met = '',
+        cut = false;
       for (const { lo, hi, own, id, door, sees } of rooms) {
         // From a room without a view of its own one still sees through the next. No other room's roof may stand in it.
         if (sees ? door && mine : !mine) continue;
         if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] - 0.4 || y0 > hi[1] || z1 < lo[2] || z0 > hi[2] || (mine && own.includes(mine))) continue;
-        // The roof of a room below, which is this one's floor, goes too. A beam under it stays.
-        if (!meets(at, p, q, s, mine ? [lo[0], lo[1] - 0.4, lo[2]] : lo, hi)) continue;
+        // The roof of a room below, which is this one's floor, goes too. A beam under it stays, and so do that room's walls: they end where this one begins, and are one piece from top to bottom.
+        if (!meets(at, p, q, s, mine && y1 - y0 < 0.5 ? [lo[0], lo[1] - 0.4, lo[2]] : lo, hi)) continue;
         // Nothing is drawn of a triangle whose corners are one.
         if (mine) {
-          index[i + 1] = index[i + 2] = index[i];
+          // A roof that somebody lives on one corner of keeps the rest: cut like the land below, until only what is under them goes.
+          if (y1 - y0 < 0.5 && b.halve(i, 6)) cut = true;
+          else index[i + 1] = index[i + 2] = index[i];
           break;
         }
         // In two rooms of a region at once: put away in all of them.
         met = met && met !== id ? id.split('.')[0] : id;
+      }
+      if (cut) {
+        i -= 3;
+        continue;
       }
       // A large piece of land is cut in two until only what is in the room goes. Its other half is looked at at the end.
       if (met && !part[i / 3] && b.halve(i, 11)) {
@@ -408,17 +415,24 @@ function rack(b: Brush, R: Rooms, x: Box) {
   const wood: Mat = { tex: 'plank', tint: 0xc09c84 };
   for (const side of SIDES) {
     if (R.free(x, side, true) < 1.2) continue;
+    // Its dice are thrown all the same, or everything drawn after it would change.
+    const other = x.id === 'creel.dowager' && side === 's';
+    if (other) drawers(b, R, x);
     const s = wallOf(x, side),
       n = Math.max(1, Math.round(s.w / 7)),
       bay = s.w / n;
     for (let y = x.lo[1]; y <= x.hi[1]; y += 4) {
       const whole = clear(R, x, side, 0, Math.min(y, x.hi[1] - 0.5), s.w * 0.98, 0.4);
-      if (whole) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2 - 0.7, -0.2, 0, s.w / 2 + 0.7, 0.2, 0.75, wood, 'stb'));
+      if (whole && !other) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2 - 0.7, -0.2, 0, s.w / 2 + 0.7, 0.2, 0.75, wood, 'stb'));
       if (y + 4 > x.hi[1] + 0.1) break;
       for (let i = 0; i < n; i++) {
         const at = (i + 0.5) * bay - s.w / 2;
         if (!clear(R, x, side, at, y, bay, 3.9)) continue;
         const none = b.rand() < 0.13;
+        if (other) {
+          if (none) b.rand();
+          continue;
+        }
         b.at(s.x, y, s.z, s.yaw, () => {
           b.pane(at, 0.2, 0.12, 0, bay, 3.6, none ? { tex: 'plank', tint: 0x5a443e, ao: 0.5 } : { tex: 'spools', tint: kept(s.x + Math.cos(s.yaw) * at, y, s.z - Math.sin(s.yaw) * at) }, undefined, 0.02);
           if (i) b.box(at - bay / 2 - 0.16, 0, 0, at - bay / 2 + 0.16, 4, 0.5, wood, 'sew');
@@ -440,6 +454,31 @@ function rack(b: Brush, R: Rooms, x: Box) {
         for (const o of [0, 0.7]) b.beam([l + o, -8, 1], [l + o, 1, 2.6], 0.14, 0.14, wood);
         for (let k = -7.5; k < 0.6; k += 0.9) b.box(l, k, 1 + ((k + 8) / 9) * 1.6 - 0.05, l + 0.7, k + 0.1, 1 + ((k + 8) / 9) * 1.6 + 0.05, wood, 'nst');
       });
+  }
+}
+/** The Creel's side towards the town's goods quay, right behind the great wheel (regions/selvage/quay.live.ts): drawers from top to bottom, tarred against the damp. All of it is dim, so that the wheel stands out from it, and near by there is still something to look at: knobs, a drawer left open, a crack of light where somebody is at work behind. */
+function drawers(b: Brush, R: Rooms, x: Box) {
+  const z = x.hi[2],
+    frame: Mat = { tex: 'plank', tint: 0x4e4048 };
+  for (const [p, q, k, l] of R.side(x, 's', 0.05)) {
+    const n = Math.max(1, Math.round((q - p) / 2.5)),
+      rows = Math.max(1, Math.round((l - k) / 1.9)),
+      [w, h] = [(q - p) / n, (l - k) / rows];
+    b.pane((p + q) / 2, k, z, 0, q - p, l - k, { tex: 'plank', tint: 0x2a2028 }, undefined, 0.1);
+    for (let j = 0; j <= rows; j += 2) b.box(p, k + j * h - 0.14, z, q, k + j * h + 0.14, z + 0.6, frame, 'stb');
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < n; i++) {
+        // By its place and not by chance, or everything drawn after it would have other chances.
+        const d = (i * 7 + j * 13 + ((i * j) % 5) * 3) % 31,
+          [cx, y] = [p + (i + 0.5) * w, k + j * h + 0.2],
+          out = d === 4 || d === 17 ? 0.75 : 0.26 + (d % 3) * 0.05,
+          tint = [0x7c6670, 0x6c5a66, 0x8a7068, 0x5e5262, 0x74625a][d % 5];
+        b.box(cx - w / 2 + 0.12, y, z, cx + w / 2 - 0.12, y + h - 0.4, z + out, { tex: 'plank', tint, uv: 2 }, 'sewtb');
+        b.box(cx - 0.16, y + h * 0.36, z + out, cx + 0.16, y + h * 0.36 + 0.14, z + out + 0.14, { tex: 'verdigris', tint: 0xb09a6c }, 'stew');
+        if (d % 11 !== 5) continue;
+        b.box(cx - w / 2 + 0.3, y + h - 0.37, z + 0.05, cx + w / 2 - 0.3, y + h - 0.29, z + 0.16, { tex: 'plain', tint: 0xffb45e, glow: 1 }, 's');
+        b.light(cx, y + h - 0.3, z + 0.6, 2.4, 0xffb060, 0.3);
+      }
   }
 }
 /** Folded cloth: every fold bulges a little and hangs over the one below. */

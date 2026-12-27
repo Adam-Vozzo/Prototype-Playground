@@ -63,8 +63,7 @@ async function watch(dt) {
   } else line = '';
   if (why || t - last >= (room === 'thrums.slipway' || room === 'thrums.tollroad' ? 1 : 2.5)) await snap(why ?? p.move);
 }
-const find = (x, y, z) => d.find([w.here.p(x, y, z)], 'the way to ' + [x, y, z]),
-  go = async (...points) => expect(await d.go(points), 'walking to ' + points.at(-1)),
+const go = async (...points) => expect(await d.go(points), 'walking to ' + points.at(-1)),
   door = async (id, from) => expect(await d.door(id, from), id);
 try {
   p.lent = false;
@@ -72,7 +71,9 @@ try {
   g.save.stitches = [];
   expect(w.here.id === 'thrums.combings' && !g.cheats.god, 'start in Combings');
   await watch(0);
-  expect(await find(12.1, 13.2, 7.1), 'up to the beam');
+  // The way that is written down for the walker: by itself it takes the folds of the blankets for steps.
+  const { default: ways } = await import('/tools/underloom/ways/thrums.js');
+  await go(...ways['thrums.combings']['th-1>th-2'].slice(0, -1));
   await go([12.1, 13.2, 7.1]);
   d.still();
   expect(await d.until(() => p.seizedBy, 3), 'Small Bight');

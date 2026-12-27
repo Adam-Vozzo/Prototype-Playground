@@ -69,7 +69,17 @@ try {
         const g = new T.BufferGeometry();
         g.setAttribute('position', new T.BufferAttribute(Float32Array.from(list.flatMap((t) => t.slice(0, 9))), 3));
         const bvh = new MeshBVH(g);
-        return (q) => q.list.some((t) => [0, 3, 6].some((k) => bvh.closestPointToPoint(v.set(t[k], t[k + 1], t[k + 2]), {}, 0, 1.6)));
+        const near = (t, k) => (bvh.closestPointToPoint(v.set(t[k], t[k + 1], t[k + 2]), {}, 0, 1.6)?.distance ?? 9) < 1.6,
+          // Or it goes right through: a trunk whose foot is three metres down in the hill has no corner near the turf.
+          ray = new T.Ray(),
+          through = (t, k, j) => {
+            const far = ray.direction.set(t[j] - t[k], t[j + 1] - t[k + 1], t[j + 2] - t[k + 2]).length();
+            if (far < 0.01) return false;
+            ray.origin.set(t[k], t[k + 1], t[k + 2]);
+            ray.direction.divideScalar(far);
+            return (bvh.raycastFirst(ray, T.DoubleSide)?.distance ?? Infinity) <= far;
+          };
+        return (q) => q.list.some((t) => [0, 3, 6].some((k) => near(t, k))) || q.list.some((t) => [0, 3, 6].some((k) => through(t, k, (k + 3) % 9)));
       },
       held = stands(big);
     for (const q of whole) {
@@ -88,11 +98,14 @@ try {
         by = stands(bare),
         near = whole.filter((q) => q.firm && q.flat >= 0.6 && all.intersectsBox(q.box) && (q.list.some((t) => gone.includes(t[10])) || by(q)));
       if (!near.length) continue;
+      // A room with walls is still there when one is in it: its roof lies on them.
+      const { at, size, open } = r.plan,
+        on = (h) => !open && h.list.some((t) => [0, 3, 6].some((k) => [0, 1, 2].every((i) => t[k + i] > at[i] - (i === 1 ? 0 : size[i] / 2) - 1.6 && t[k + i] < at[i] + (i === 1 ? size[i] : size[i] / 2) + 1.6)));
       const still = stands(big.filter((t) => !gone.includes(t[10]))),
         bad = [];
       for (const q of near) {
         const left = q.list.filter((t) => !gone.includes(t[10]));
-        if (left.length) for (const h of left.length === q.list.length ? [q] : heaps(left, 1)) if (h.list.length < 4000 && h.flat > 0.6 && !still(h)) bad.push(h);
+        if (left.length) for (const h of left.length === q.list.length ? [q] : heaps(left, 1)) if (h.list.length < 4000 && h.flat > 0.6 && !on(h) && !still(h)) bad.push(h);
       }
       wrong += tell(`from ${id}`, bad);
     }

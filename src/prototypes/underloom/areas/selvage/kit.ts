@@ -157,6 +157,12 @@ export class Kit {
     return a + (b - a) * this.r();
   }
 
+  /** Turned, and standing on something: a lathe with a lid and nothing underneath, where nobody will ever look. */
+  stood(x: number, y: number, z: number, rows: [number, number][], n: number, coat: Coat) {
+    const [h, r] = rows[rows.length - 1];
+    this.m.lathe(x, y, z, rows, n, coat, false);
+    this.m.poly(Array.from({ length: n }, (_, i): P => [x + r * Math.sin((i * 2 * Math.PI) / n), y + h, z + r * Math.cos((i * 2 * Math.PI) / n)]), coat);
+  }
   /* ---------- timber ---------- */
   /** Squared beam from a to b. Grain runs along it. `skip` 't'/'b' leaves out the far and near ends. */
   beam(a: P, b: P, w: number, h = w, coat: Coat = trim, skip = '') {
@@ -274,8 +280,10 @@ export class Kit {
             solid: tex === 'plank' || tex === 'plank' ? 'wood' : 'stone',
           };
           // Sink the ground floor a little so a lean never shows daylight under a wall.
-          m.box(0, i ? y : -0.3, z, o.w, i ? h : h + 0.3, d, coat, i && jet ? 't' : 'tb', undefined);
+          m.box(0, i ? y : -0.3, z, o.w, i ? h : h + 0.3, d, coat, 'tb');
           if (i && jet) {
+            // Of its underside one sees what hangs over the street; the rest lies on the storey below.
+            for (const [q0, q1, cell] of [[z + d / 2, z + d / 2 - jet - 0.3, coat.cell], [z + d / 2 - jet - 0.3, z - d / 2, 99]] as const) m.quad([-o.w / 2, y, q1], [o.w / 2, y, q1], [o.w / 2, y, q0], [-o.w / 2, y, q0], { ...coat, cell });
             const c: Coat = { ...trim, foot: 0 };
             this.beam([-o.w / 2 - 0.06, y + 0.06, z + d / 2 + 0.02], [o.w / 2 + 0.06, y + 0.06, z + d / 2 + 0.02], 0.2, 0.2, c);
             const n = Math.max(2, Math.round(o.w / 1.5));
@@ -451,7 +459,7 @@ export class Kit {
     m.quad([x - w / 2, y - h, out - 0.05], [x + w / 2, y - h + 0.08, out + 0.02], [x + w / 2, y + 0.05, out + 0.05], [x - w / 2, y + 0.05, out + 0.05], c, cell(name));
   }
   /** Red flags on a line from a to b. Both ends are made fast: a ring and a knot, on whatever stands there. */
-  pennants(a: P, b: P, sag: number, size = 0.62) {
+  pennants(a: P, b: P, sag: number, size = 0.62, knots = [a, b]) {
     const m = this.m,
       len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
       n = Math.max(3, Math.round(len / 1.05)),
@@ -466,7 +474,7 @@ export class Kit {
       // Each hangs by a loop and has turned its own way, so that they are flags from under the line as well as from beside it.
       m.at(...p(t), go + (i % 2 ? 0.75 : -0.95), () => m.quad([0.05, -s, 0.08], [0.05, -s, 0.08], [w, -0.02, 0], [-w, -0.02, 0], red, [[0.5, 0], [0.5, 0], [1, 1], [0, 1]]));
     }
-    for (const q of [a, b]) m.lathe(q[0], q[1] - 0.09, q[2], [[0, 0.05], [0.05, 0.1], [0.14, 0.1], [0.19, 0.05]], 6, drawn({ tex: 'rope', tint: 0xa8452f, solid: false, cell: 9 }));
+    for (const q of knots) m.lathe(q[0], q[1] - 0.09, q[2], [[0, 0.05], [0.05, 0.1], [0.14, 0.1], [0.19, 0.05]], 6, drawn({ tex: 'rope', tint: 0xa8452f, solid: false, cell: 9 }), false);
   }
   /** Window with frame and sill. `lit` kinds: lit, home, reader, shop. */
   window(x: number, y: number, w: number, h: number, kind = 'dark', o: { shutters?: boolean; box?: boolean; hood?: boolean; cast?: number } = {}) {
@@ -668,7 +676,7 @@ export class Kit {
       h = o.h ?? 3.3,
       c: Coat = { tex: 'iron', tint: 0x6a6258, solid: false, cell: 9 };
     m.at(x, y, z, yaw, () => {
-      m.lathe(0, 0, 0, [[0, 0.26], [0.16, 0.24], [0.24, 0.12], [0.5, 0.1]], 7, { ...c, solid: 'metal' });
+      m.lathe(0, 0, 0, [[0, 0.26], [0.16, 0.24], [0.24, 0.12], [0.5, 0.07]], 7, { ...c, solid: 'metal' }, false);
       const pts: P[] = [
         [0, 0.4, 0], [0, h - 0.5, 0], [0, h - 0.08, 0.12], [0, h + 0.14, 0.42], [0, h + 0.06, 0.74], [0, h - 0.16, 0.8]
       ];
@@ -713,7 +721,7 @@ export class Kit {
     const n = Math.max(1, Math.round(w / 1.6));
     for (let i = 0; i <= n; i++) {
       const q = x - w / 2 + 0.12 + ((w - 0.24) * i) / n;
-      this.beam([q, y - t - 0.07, z - d / 2 + 0.05], [q, y - t - 0.07, z + d / 2 - 0.05], 0.12, 0.14, trim, '');
+      this.beam([q, y - t - 0.07, z - d / 2 + 0.05], [q, y - t - 0.07, z + d / 2 - 0.05], 0.12, 0.14, trim, 'n');
     }
   }
   /** Posts and rails along a line of points. You can vault it, not stroll off. */
@@ -793,7 +801,7 @@ export class Kit {
     h *= HAND;
     r *= HAND;
     const m = this.m;
-    m.lathe(
+    this.stood(
       x, y, z, [[0, r * 0.84], [h * 0.5, r], [h, r * 0.84]], 8,
       { tex: 'plank', tint: color, solid: 'wood', uv: 1.6, foot: 0.3 }
     );
@@ -805,7 +813,7 @@ export class Kit {
     h *= HAND;
     r *= HAND;
     const m = this.m;
-    m.lathe(
+    this.stood(
       x, y, z, [[0, r * 0.7], [h * 0.8, r], [h * 0.82, r * 1.14], [h, r * 1.14]], 7,
       { tex: 'sv-wash', tint: color, solid: 'stone', cell: 9 }
     );
@@ -815,12 +823,12 @@ export class Kit {
   }
   bucket(x: number, y: number, z: number, r = 0.17) {
     r *= HAND;
-    this.m.lathe(x, y, z, [[0, r * 0.8], [r * 1.8, r]], 7, { tex: 'plank', tint: tint.pale, uv: 1, solid: false, foot: 0.4 });
+    this.m.lathe(x, y, z, [[0, r * 0.8], [r * 1.8, r]], 7, { tex: 'plank', tint: tint.pale, uv: 1, solid: false, foot: 0.4 }, false);
     this.m.lathe(x, y + r * 1.62, z, [[0, r * 0.94], [0.001, 0.01]], 7, { tex: 'iron', tint: 0x3a3a30, solid: false }, false);
   }
   sack(x: number, y: number, z: number, s = 0.5) {
     s *= HAND;
-    this.m.lathe(
+    this.stood(
       x, y, z, [[0, s * 0.42], [s * 0.4, s * 0.56], [s * 0.86, s * 0.4], [s, s * 0.14], [s * 1.18, s * 0.24]], 6,
       { tex: 'cloth', double: true, tint: 0xa8946c, uv: 1, solid: 'cloth', foot: 0.4 }
     );
@@ -835,7 +843,7 @@ export class Kit {
   }
   /** Bobbin with a button on it: the local stool. */
   stool(x: number, y: number, z: number, h = 0.36) {
-    this.m.lathe(
+    this.stood(
       x, y, z, [[0, 0.2], [0.05, 0.2], [0.09, 0.09], [h - 0.1, 0.09], [h - 0.06, 0.24], [h, 0.24]], 8,
       { tex: 'plank', tint: tint.board, uv: 1, solid: 'wood', cell: 9 }
     );

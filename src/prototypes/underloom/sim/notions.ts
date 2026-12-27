@@ -192,7 +192,7 @@ export const notions: Record<string, Notion> = {
     effect: 'Crouch and light the wick to leave a candle standing where you are. A flame you carry no longer blows out',
     text: 'Tallow, with a tooth mark in it. It has been the last candle for years.',
     worn: 'on the brim',
-    price: 40,
+    price: 10,
     tint: 0xe8dcb4,
   },
   partner: {

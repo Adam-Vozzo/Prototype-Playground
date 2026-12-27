@@ -1,14 +1,16 @@
 /** What moves, lives and can be used in the Creel, by room. See "How to build a room" in docs/underloom/engine.md. */
 import * as T from 'three';
+import type { Palette } from '../../../game/types';
 import type { Lives, Room } from '../../types';
 import { made } from '../../../fauna/fauna';
 import { person, scene } from '../../../story';
 import { boss, bosses, type BossId } from '../../../bosses';
 import { beam, deco, turned } from '../../kits/common';
-import { hue, RED, threads } from '../../kits/creel';
+import { hue, RED } from '../../kits/creel';
 import { cage, conveyor, furnish, marks, roller, ropeLadder, spots, stairOnThread, threadOf } from './machines';
-import { basket, feathers, handle, many, queue, sleepers } from './crowds';
-import { BELTS, BELT_WIDE, CAGE, ROADS, THREADS, WEB, WHEEL } from './sites';
+import { basket, feathers, handle, jealous, late, many, queue, sleepers } from './crowds';
+import { BELTS, BELT_WIDE, CAGE, LATE, NEST, REELS, ROADS, THREADS, WEB, WHEEL } from './sites';
+import selvage from '../selvage/palette';
 import { shuttleStop } from '../selvage/stop';
 
 const bedAt = (r: Room) => {
@@ -36,6 +38,34 @@ const cards: Record<string, Card[]> = {
 const read = (r: Room) => {
   for (const [id, at, title, sort, text, radius] of cards[r.id.split('.')[1]] ?? []) r.read(id, r.p(...at), { title, sort, text }, radius);
 };
+/** Where the hoist's side is open to the town, the town's air comes in: one is in its light while the cage is still coming down through its roofs. */
+function outdoors(r: Room) {
+  const { game } = r,
+    world = game.world!,
+    base = r.p(0, 0, 0).y,
+    air = { ...selvage.selvageSun, ...selvage.selvageSun.out },
+    [fogNear, fogFar] = air.vista ?? [24, 442],
+    // As world/stream.ts tunes it for the town itself. That hair of `blind` is so that the country behind the roofs is seen through it too.
+    town: Palette = { ...air, hazy: 1, fogNear, fogFar, low: { color: -1, thickness: 0.75, soften: 26, ...air.low, y: base + CAGE.stops[1] + (air.low?.y ?? -7) }, blind: 0.01 };
+  let on = false,
+    since = 9;
+  const lay = (k: number) => {
+    if (k > 0 || on) world.veil(town, k);
+    on = k > 0;
+  };
+  r.every((dt) => {
+    const id = world.here?.id,
+      up = game.player.pos.y - base;
+    since = id === 'selvage.town' ? since + dt : 0;
+    // Down from the roofs, and gone again as soon as the boards under the quay are overhead.
+    if (id === r.id) lay(world.doors.get('cr-hoist')?.ajar ? T.MathUtils.smoothstep(up, 47, 53) * (1 - T.MathUtils.smoothstep(up, 66, 78)) : 0);
+    // In town that air is there of itself, as soon as it has turned.
+    else if (id === 'selvage.town') lay(since < 1.3 && on ? 1 : 0);
+  });
+  r.off(game.bus.on('room', ({ id }) => void (id !== r.id && id !== 'selvage.town' && lay(0))));
+  r.off(() => lay(0));
+}
+
 const lives: Lives = {
   async beltfoot(r) {
     furnish(r);
@@ -66,9 +96,11 @@ const lives: Lives = {
     const [first] = ROADS.map((q) => roller(r, q, RED));
     basket(r, () => first.along / first.long, 'basket', 0.3);
     ropeLadder(r, r.mark('ladder'), 0, 'ladder');
+    late(r, LATE);
     await r.breath();
     await person(r, 'threes', r.mark('stall'));
-    await r.life({ dens: { quill: spots(r, 'den'), nib: spots(r, 'den') }, haunts: spots(r, 'haunt') });
+    jealous(r, r.p(...NEST));
+    await r.life({ dens: { quill: spots(r, 'den'), nib: spots(r, 'den'), snips: [r.p(...NEST)] }, haunts: spots(r, 'haunt'), perches: spots(r, 'perch') });
   },
   async counting(r) {
     shuttleStop(r, [5.2, 0, 9.1], [7.4, 0, 7.6], -Math.PI / 2);
@@ -112,7 +144,9 @@ const lives: Lives = {
         const b = p[i + 1];
         if (i % 17 === 0) return;
         out.push(a.clone());
-        if (b && b.distanceTo(a) < 5 && i % 3) out.push(a.clone().lerp(b, 0.5));
+        // Slide one pair of blades a peg east along the last low line. The red reel shows through the gap.
+        const between = name === 'near' && (i === 54 || i === 55) ? i === 54 : i % 3;
+        if (b && b.distanceTo(a) < 5 && between) out.push(a.clone().lerp(b, 0.5));
       });
       return out;
     });
@@ -126,7 +160,7 @@ const lives: Lives = {
     furnish(r);
     const nine = Array.from({ length: THREADS.n }, (_, i) => {
       const z = (i - (THREADS.n - 1) / 2) * THREADS.apart;
-      return [THREADS.one, THREADS.two].map((q) => threadOf(r, [q.a[0], q.a[1], z], [q.b[0], q.b[1], z], i === 4 ? RED : threads[2]));
+      return [THREADS.one, THREADS.two].map((q) => threadOf(r, [q.a[0], q.a[1], z], [q.b[0], q.b[1], z], REELS[i]));
     });
     // Every half minute she comes by and takes one. It sings before it goes, and the Creel pays out another.
     let next = 14,
@@ -212,6 +246,7 @@ const lives: Lives = {
   },
   hoist(r) {
     furnish(r);
+    outdoors(r);
     const { x, z, size, stops } = CAGE,
       side = z + size / 2 + 1;
     // Whoever comes in from the town steps on to it. A latch lifted by a leap from the landing, and it had never been called: then it has been now.
@@ -248,6 +283,13 @@ const lives: Lives = {
       said = 0;
     ride.locked = !r.get('head');
     r.every(() => {
+      // Its rope lifts the latch below as it takes the weight, so that whoever comes down never sees the blind go up: only the town.
+      const { doors } = r.game.save;
+      if (!doors['cr-hoist'] && ride.moving && ride.stop === 0) {
+        doors['cr-hoist'] = 1;
+        r.game.persist();
+        r.game.sound.play('door.latch', r.p(7.4, 62, z), { gain: 0.7 });
+      }
       if (ride.locked && r.game.player.grounded && r.game.player.pos.y - floor > stops[2] - 0.5) (ride.locked = false), r.set('head', 1);
       const y = ride.node.position.y - floor,
         w = stops[0] + stops[2] - y;

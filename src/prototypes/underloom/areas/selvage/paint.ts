@@ -447,7 +447,7 @@ const cells: Record<string, [Rect, Pen]> = {
   stove: [[148, 196, 104, 28], board('oakum', bone, [98, 52, 38], kettleMark)],
   lenses: [[148, 226, 104, 28], board('tace', bone, [50, 74, 66], lensMark)],
   three: [[290, 164, 104, 28], board('three', bone, [92, 72, 44], threeMark)],
-  gate: [[290, 194, 104, 28], board('sampler', '#d8cbb0', [70, 62, 72])],
+  gate: [[290, 194, 104, 28], board('goods', '#d8cbb0', [70, 62, 72])],
   shaft: [[290, 224, 104, 28], board('no', '#cfe0b4', [44, 58, 42])],
   // The fingerpost: a picture on each arm, since not everybody who comes to town can read it.
   toCreel: [[396, 164, 104, 22], arm([92, 66, 40], (c) => [0, 1, 2].forEach((i) => (box(c, bone, 26 + i * 14, 4, 10, 2), box(c, bone, 28 + i * 14, 6, 6, 9), box(c, bone, 26 + i * 14, 15, 10, 2))))],

@@ -134,7 +134,7 @@ const moth: RegionPlan = {
     { id: 'mo-7', a: 'silkshaft', b: 'moonroom', kind: 'arch' },
     { id: 'mo-8', a: 'silkshaft', b: 'hall', kind: 'shutter' },
     { id: 'mo-9', a: 'hall', b: 'tinea', kind: 'shutter' },
-    { id: 'mo-10', a: 'firstfold', b: 'gully', kind: 'arch' },
+    { id: 'mo-10', a: 'firstfold', b: 'gully', kind: 'arch', wide: 5, high: 5 },
     { id: 'mo-11', a: 'gully', b: 'farthing', kind: 'shutter' },
     { id: 'mo-12', a: 'farthing', b: 'market', kind: 'latch', from: 'farthing' },
     { id: 'mo-13', a: 'moonroom', b: 'lantern', kind: 'latch', from: 'moonroom', looks: 'A thread hanging down the glass from a very long way up.' },

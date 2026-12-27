@@ -52,7 +52,6 @@ const down = { tex: 'plain', cell: 99, solid: false } as const satisfies Coat,
   metal = { tex: 'snellmetal', cell: 99, solid: false } as const satisfies Coat,
   /** The light in his eye. */
   light = { tex: 'cloth', cell: 99, solid: false, glow: 1 } as const satisfies Coat;
-const SHEETS = [gilded.tex, metal.tex, light.tex] as const;
 const PALE = 0xf2ecdf,
   ASH = 0xa9a59e,
   ROSY = 0xb98f86,
@@ -507,8 +506,8 @@ const FINGERS = [[5, 4.6], [6, 5.6], [6.6, 6], [5.6, 5.2]];
 interface Cut {
   /** The figure's own model without what is modelled here. */
   rest: T.BufferGeometry;
-  /** The cloth by its name: the game may have been closed since, and every sheet painted anew. */
-  made: { shape: T.BufferGeometry; tex?: (typeof SHEETS)[number]; map: T.Texture; glow: number }[];
+  /** The cloth by its name: this outlives the game it was made in, and the next one paints its own. */
+  made: { shape: T.BufferGeometry; cloth: string; glow: number }[];
 }
 let cut: Cut | null = null,
   cutting: Promise<void> | null = null;
@@ -588,12 +587,10 @@ async function make() {
     await new Promise((r) => setTimeout(r));
     from = performance.now();
   });
+  const cloths = [...c.lumps.keys()];
   cut = {
     rest: kept,
-    made: c.dress(skin, bare.skeleton).map((o) => {
-      const u = (o.material as T.ShaderMaterial).uniforms;
-      return { shape: o.geometry, tex: SHEETS.find((s) => texture(s) === u.map.value), map: u.map.value, glow: u.uGlow.value };
-    }),
+    made: c.dress(skin, bare.skeleton).map((o, i) => ({ shape: o.geometry, cloth: cloths[i], glow: (o.material as T.ShaderMaterial).uniforms.uGlow.value })),
   };
   fig.dispose();
   skin.dispose();
@@ -612,8 +609,8 @@ export function dressed(fig: Figure) {
   const skin = (bare.material as T.ShaderMaterial).userData.skin as Skin,
     on = new T.Group();
   bare.geometry = cut.rest;
-  for (const { shape, tex, map, glow } of cut.made) {
-    const o = new T.SkinnedMesh(shape, skin.material(tex ? texture(tex) : map, { glow }));
+  for (const { shape, cloth, glow } of cut.made) {
+    const o = new T.SkinnedMesh(shape, skin.material(cloth === 'plain' ? null : texture(cloth), { glow }));
     o.bind(bare.skeleton, new T.Matrix4());
     o.boundingSphere = bare.boundingSphere;
     on.add(o);

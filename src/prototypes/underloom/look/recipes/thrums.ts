@@ -415,7 +415,8 @@ function roving() {
   return e.relief(0.024, 0.014).grime(0.028, 3).level(0.7, 0.036).done(ramps.cloth, ramps.wool);
 }
 
-/** Card, 2 m by 1, standing on its long edge. What wool does at its edges: hairs so fine and so many that it has no edge. */
+/** Card, 2 m by 1, standing on its long edge. What wool does at its edges: hairs so fine and so many that it has no edge. Nothing grows out of its lowest
+ *  rows: a sheet goes round, and what stood there showed again as crumbs along the top of every card. */
 function fluff() {
   const e = new Easel(96, 48, 383).clear(),
     { r } = e;
@@ -426,7 +427,7 @@ function fluff() {
       lean = out * 16 + (r() - 0.5) * 22,
       curl = (r() - 0.5) * 15,
       tone = 0.78 + (r() - 0.5) * 0.12;
-    e.curve((t) => [x + lean * t * t + curl * Math.sin(t * 5) * t, 47.5 - len * (t - 0.3 * t * t)], len * 1.2, () => 0.5, tone, false);
+    e.curve((t) => [x + lean * t * t + curl * Math.sin(t * 5) * t, 43 - len * (t - 0.3 * t * t)], len * 1.2, () => 0.5, tone, false);
   }
   return e.done(ramps.cloth, ramps.wool);
 }

@@ -4,8 +4,9 @@
  * from end to end, and that is the one loud thing: from the door one sees that there is something, and from half way down it is a word.
  */
 import type { Shape } from '../../types';
-import { blend, drapes, eaten, gather, laid, once, outside, skin, steps, stitching, WOOL, type Hole } from './coats';
-import { deco, fell, hung, k, land, marking, mix, mothball, outdoors, post, smooth, swell, thread, track, tube, type Coat, type Ground, type Mason, type P } from './wood';
+import { blend, curtain, drapes, eaten, gather, laid, once, outside, skin, steps, stitching, WOOL, type Hole } from './coats';
+import { along, CREAM, fringe, knitted, LOUD as RASP } from './knit';
+import { deco, fell, hung, k, land, marking, mix, mothball, outdoors, post, shade, smooth, swell, thread, track, tube, type Coat, type Ground, type Mason, type P } from './wood';
 
 const LINEN = 0x8c96be,
   WORN = 0xd0d2e2,
@@ -71,7 +72,8 @@ export const firstfold: Shape = (m, r) => {
         sum += q.y * f;
         w += f;
       }
-      return Math.max(0, sum / w + smooth(0, 3, near) * (s(x, z, 9) * 0.8 + 0.3 + 1.8 * smooth(6, 0, 18 - Math.abs(z))));
+      // Level at the split in the north: it is five metres wide.
+      return Math.max(0, sum / w + smooth(0, 3, near) * (s(x, z, 9) * 0.8 + 0.3 + 1.8 * smooth(6, 0, 18 - Math.abs(z)))) * (1 - smooth(4.6, 3.2, Math.abs(x + 3.7)) * smooth(-13, -16, z));
     }),
     off = once((x: number, z: number) => Math.min(...ways.map((q) => q.at(x, z).off))),
     pools = SPOTS.map(([x, z, R]) => {
@@ -93,13 +95,13 @@ export const firstfold: Shape = (m, r) => {
     },
   });
   // (What one steps on at the north door: the ground stops a hand short of the sill.)
-  m.box(-3.7, -0.22, -17.4, 4.6, 0.2, 1.4, { tex: 'herringbone', tint: DEEP, solid: false, uv: 1.7, cell: 99 });
+  m.box(-3.7, -0.22, -17.4, 7, 0.2, 1.4, { tex: 'herringbone', tint: DEEP, solid: false, uv: 1.7, cell: 99 });
   // The same thread as in the Hem goes on, and where it goes there is a way.
   const free = (x: number, z: number) => Math.abs(x) < 34.6 && Math.abs(z) < 16.6;
   const lies = laid(r, ground, { step: 1.6 });
-  stitching(m, lies, main.pts, { side: 1.5, tint: 0xd896a6, loose: [13, 40, 71], every: 2.4, free });
+  stitching(m, lies, main.pts, { side: 1.5, tint: 0xd896a6, loose: [13, 40, 71], every: 2.4, free, cloth: blend(DEEP, LINEN, 0.72) });
   // (Lit, so that whoever comes in by the north sees where the next one is; and up on the ledge, for whoever comes out of the Hollow.)
-  stitching(m, lies, north.pts, { side: 1.3, tint: LOUD, every: 2.4, free, glow: 0.42 });
+  stitching(m, lies, north.pts, { side: 1.3, tint: LOUD, every: 2.4, free, glow: 0.42, cloth: blend(DEEP, LINEN, 0.72) });
 
   /* The two halves of it, and the ends. */
   const back: Coat = { tex: 'plain', tint: 0x2a2c48, solid: 'cloth', cell: 40 },
@@ -110,7 +112,7 @@ export const firstfold: Shape = (m, r) => {
     },
     high = (_: number, y: number) => blend(0x343a6c, 0xc4c8ea, smooth(3, 44, y) ** 1.2),
     half = { tex: WOOL, uv: 4, top: 47, over: ground, behind: back } as const;
-  drapes(m, r, 'n', { ...half, tint: high, glow: (_, y) => 0.04 + 0.3 * smooth(12, 44, y), deep: 1.5, every: 1.9, rows: 6.6, nibbles: [[-24, 31, 0.4], [-22.6, 33, 0.24], [-9, 36, 0.45], [6, 30.6, 0.36], [7.2, 32, 0.2], [21, 34, 0.4], [14, 12, 0.3]] });
+  drapes(m, r, 'n', { ...half, own: ['mo-10'], tint: high, glow: (_, y) => 0.04 + 0.3 * smooth(12, 44, y), deep: 1.5, every: 1.9, rows: 6.6, nibbles: [[-24, 31, 0.4], [-22.6, 33, 0.24], [-9, 36, 0.45], [6, 30.6, 0.36], [7.2, 32, 0.2], [21, 34, 0.4], [14, 12, 0.3]] });
   const holes: Hole[] = [...pools.map((p) => p.hole), { u: -16, v: 38, r: 1.7 }, { u: 25, v: 35, r: 1.5 }],
     day = (tint: number, glow: number): Coat => ({ tex: 'plain', tint, glow, solid: false, cell: 99 });
   // The day itself behind each of them, close, so that nobody sees past its edge.
@@ -143,13 +145,36 @@ export const firstfold: Shape = (m, r) => {
   for (const pts of run) {
     fell(m, pts, 3.6, { coat: { tex: 'herringbone', tint: 0xb4bcdc, solid: 'cloth', uv: 1.7 }, under: { tex: 'herringbone', tint: 0x6c76a4, solid: 'cloth', uv: 1.7, cell: 5 } });
   }
-  for (const x of [17, 0, -11, -30]) {
+  for (const x of [17, 1.7, -11, -30]) {
     const y = ground(x, -15.6) - 0.5;
     gather(m, x, y, -15.8, (x > 10 ? 25 : x > -2 ? 23 : x > -16 ? 21.6 : 20) - 0.9, 0.95, { crown: 1.9, foot: 2, over: ground, tex: WOOL, uv: 4, tint: (t) => blend(0x3e4478, 0x7c84b8, t) });
   }
   // And from the bottom, up the thread.
   thread(m, -27.4, ground(-27.4, -13) + 0.2, 20.7, -13.35, 0);
   stitching(m, () => 20.06, [[-31.7, 20, -15.6], [-30.4, 20, -14.7], [-26, 20, -14.7], [-20, 20, -14.9]], { side: 0, tint: LOUD, every: 2.2, glow: 0.42 });
+
+  // Under the second jump the cloth has been drawn aside, five metres of it, and something quite different comes out from there.
+  const REST = 15;
+  for (const [pts, q] of [[[[-1.34, -18.1], [-1.2, -16.8], [-1.1, -15.2], [-0.6, -13.7], [0.5, -13], [2.6, -13.7], [4.4, -12.4], [6, -11.2], [8, -12.4], [9.8, -15], [11, -17.6]], -1], [[[-6.06, -18.1], [-6.2, -17], [-6.9, -16.2], [-8.4, -16.4], [-9.8, -17], [-11, -17.6]], 1]] as [[number, number][], number][]) {
+    curtain(m, pts, {
+      foot: (x, z) => ground(x, z) - 0.6,
+      top: () => REST,
+      flip: q > 0,
+      deep: 0.6,
+      tex: WOOL,
+      uv: 4,
+      // It falls back to the wall as it goes up, and above the opening its two edges come together.
+      draw: (u, v, z) => [q * 2.7 * smooth(0.16, 0.5, v) * smooth(0.45, 0, u), (-17.5 - z) * smooth(0.1, 1, v) ** 1.3],
+      tint: (v, f, u) => shade(blend(blend(DEEP, LINEN, 0.35 + 0.4 * v), 0xb88aa0, 0.5 * smooth(0.3, 0, u) * smooth(0.6, 0, v)), 0.72 + 0.42 * f),
+      glow: (v) => 0.04 + 0.05 * v,
+    });
+  }
+  {
+    // The end of a scarf. Its other end is a long way down.
+    const rows = along([[-3.7, 0, -18], [-3.7, 0, -16.4], [-3.9, 0, -14.9]], 0.45, lies);
+    knitted(m, rows, (j) => ((j + 4) % 6 < 2 ? CREAM : RASP), 0.4);
+    fringe(m, rows, -1, lies, 1.2);
+  }
 
   // Somebody's napkin, folded once and stood over the way north. There is a lamp in it, and it is the only warm thing as big as a house.
   napkin(m, ground, [-12.6, -8.5], [-7, -12.9], 3.7, 7.6);
@@ -177,7 +202,7 @@ export const firstfold: Shape = (m, r) => {
   /* What has been left. */
   for (const [x, z, w, tilt] of [[-16, 6.4, 2, 0.16], [29.4, 0.4, 1.7, 0.2]]) k.button(m, x, ground(x, z) + 0.06, z, w, { tilt, tint: 0xb8b0a4, yaw: x });
   for (const [x, z, w] of [[-20.6, -9.6, 0.9], [-19.6, -10.2, 0.6], [25.6, -9.4, 0.6]]) mothball(m, x, ground(x, z), z, w);
-  hung(m, r, 3, 28, 38, (_x, z) => z > -9);
+  hung(m, r, 3, 28, 38, roof, (_x, z) => z > -9);
   // Somebody's lint, on a button sewn to a trunk, higher than anybody jumps and too far from the ledge. Fall off that, and turn it into a flight.
   k.button(m, -13.2, 11.6, -0.2, 3, { thread: 0xd8486c });
   r.mark('mo-lint-1', -13, 12.1, -0.5);

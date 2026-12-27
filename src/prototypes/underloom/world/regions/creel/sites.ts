@@ -1,5 +1,6 @@
 /** Numbers both halves of a room need: where a moving thing runs, in the room's own space. No code that draws or plays in here. */
 import type { P } from '../../../areas/mason';
+import { RED } from '../../kits/creel';
 
 export interface Run {
   a: P;
@@ -20,6 +21,10 @@ export const ROADS: (Run & { start: number })[] = [
   { a: [0, 4.2, -8], b: [0, 4.2, -27], start: 0.03 },
   { a: [0, 10, -30], b: [0, 10, -7.6], start: 0.06 },
 ];
+/** The way of the crab that is late, across the floor of the Low Racks: by the east like everybody, so that whoever goes that way has it before their eyes and whoever stands between the presses sees it go by. */
+export const LATE: [number, number][] = [[4.6, 26], [8, 20], [8.4, -5], [7.6, -11], [8.2, -20.4], [13, -25.6], [16.4, -26.7]];
+/** The Low Racks: a Snips' nest, on the first press. */
+export const NEST: P = [-3.9, 4.2, -5];
 /** The Turning Stair: a helix round the upright at (x, z). `turn` radians and `rise` metres a bobbin. */
 export const STAIR = { x: 2, z: 4, r: 4.2, turn: 0.5, rise: 0.9, size: 1.8, from: 1.108, low: -1.8, high: 36 };
 /** The wheel the stair's belt goes over, beside the foot of it: its middle, its radius. It turns about x. A pin through it holds the stair. */
@@ -64,9 +69,11 @@ export const WEB: [P, P][] = [
 ];
 /** Washing Day: sheets that reach the ground. x, from z, to z, colour. */
 export const LANES: [number, number, number, number][] = [[20, 2, 15, 0xe6dcc4], [11, -15, 4, 0xd8c6b0], [-3, 1, 15, 0xc98a72], [-16, -15, 6, 0xe6dcc4], [-23, 0, 15, 0xd8c6b0]];
+/** The same dye on the reel and both lengths it pays out. Only the middle one is scarlet. */
+export const REELS = [0x299fa5, 0xf8b457, 0x704cbd, 0x68d5bc, RED, 0xffcf66, 0x4683ce, 0xb666a1, 0x2eaaa1];
 /** The Thread Bridge: nine threads, from the rail they start at, over the tower, to the Dowager's door. `z` of each is (i - 4) * apart. */
 export const THREADS = { n: 9, apart: 1.5, one: { a: [8.1, 41.9, 0], b: [-19.8, 27.1, 0] } as Run, two: { a: [-19.8, 21.9, 0], b: [29.2, 4.1, 0] } as Run };
 /** The hoist: the cage's middle, its side, and where it stops: the Run, Selvage, the head. */
-export const CAGE = { x: 5.3, z: 0.3, size: 3.4, stops: [30, 56, 98] };
+export const CAGE = { x: 5.3, z: 0.3, size: 3.4, stops: [30, 58, 98] };
 /** The landings of the zigzag: height, and which side of the shaft. An eye hangs over the lip of each. */
 export const LANDINGS: [number, 1 | -1][] = [[39, 1], [48, -1], [57, 1], [66, -1], [77, 1], [88, -1], [98, 1]];
