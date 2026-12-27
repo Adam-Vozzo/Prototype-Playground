@@ -51,6 +51,8 @@ class Shutter {
   want = 0;
   /** Can't open yet though somebody wants it to: it shivers. */
   stuck = false;
+  /** Nothing hangs there: it opens before anybody can see it, and neither shows nor sounds. */
+  bare = false;
   readonly frame: T.Matrix4;
   readonly back: T.Matrix4;
   readonly wide: number;
@@ -128,17 +130,17 @@ class Shutter {
     else this.open = this.want ? Math.min(1, was + dt * 2.6) : Math.max(0, was - dt * 2);
     if (!was && this.open) {
       this.solid.solid = false;
-      if (seen) sound.play('door.shutter-up', this.mid);
+      if (seen && !this.bare) sound.play('door.shutter-up', this.mid);
     }
     if (was && !this.open) {
       if (this.blocked()) this.open = 0.01;
       else {
         this.solid.solid = true;
-        if (seen) sound.play('door.shutter-down', this.mid);
+        if (seen && !this.bare) sound.play('door.shutter-down', this.mid);
       }
     }
     const { node, skin } = this.part;
-    node.visible = seen && this.open < 0.999;
+    node.visible = seen && !this.bare && this.open < 0.999;
     if (!node.visible) return;
     skin.light(light, this.mid, dt);
     node.position.setFromMatrixPosition(this.frame);
@@ -378,7 +380,11 @@ export class Door {
       else s.want = both && !(bar && (!s.open || bar === 'held')) ? 1 : 0;
       s.stuck = mine && !both && far < 4 && !this.dead;
     } else {
-      const near = mine && far < (s.open ? 4.4 : 3.3);
+      // An opening without a leaf is open from as far away as one can see into it. The leaf is there for when it can't be: a fight, or a room that is late.
+      const { sight = 12 } = plan,
+        reach = plan.outline ? (typeof sight === 'number' ? sight : sight[here === plan.a ? 0 : 1]) : 0,
+        near = mine && far < (reach ? reach + (s.open ? 1.5 : 0) : s.open ? 4.4 : 3.3);
+      s.bare = !!reach && (!near || (both && !bar));
       if (this.seal && (this.seal.t || (near && both && met(plan.needs, (t) => game.player.has(t))))) this.untie(dt);
       // Whatever it wanted a hand for may have come about in some other way.
       else if (near && both && bar === 'sealed' && byHand(plan) && met(plan.needs, (t) => !hands.includes(t) && game.player.has(t))) this.unlatch();
