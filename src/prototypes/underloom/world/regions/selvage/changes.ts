@@ -162,8 +162,9 @@ function crack(k: Kit, shut: boolean) {
   // Two of its fingers, and what has come off it.
   if (!shut)
     for (const [i, x, z] of [[4, -0.3, 0.75], [8, 0.55, -0.7], [13, -0.2, 0.6]]) {
-      const [a, b] = [lip(i, Math.sign(z), 0), lip(i + 1, Math.sign(z), 0)];
-      m.tri(a, [a[0] + x, y, a[2] + z], [a[0] + (b[0] - a[0]) * 0.35, y, a[2] + (b[2] - a[2]) * 0.35], { ...iron, tint: 0x2a1f18, double: true });
+      const [a, b] = [lip(i, Math.sign(z), 0), lip(i + 1, Math.sign(z), 0)],
+        [c, e]: P[] = [[a[0] + x, y, a[2] + z], [a[0] + (b[0] - a[0]) * 0.35, y, a[2] + (b[2] - a[2]) * 0.35]];
+      m.tri(a, ...((z > 0 ? [c, e] : [e, c]) as [P, P]), { ...iron, tint: 0x2a1f18 });
       m.box(a[0] + x * 0.5 + 0.16, 0.05, a[2] + z * 0.4, 0.11, 0.06, 0.08, { ...plain, tint: 0xb09a88, solid: false }, 'b');
     }
   for (let i = 1; i < CRACK.length; i++) {
