@@ -247,8 +247,12 @@ const shapes: Shapes = {
       a = chance(m, 4, 8, 15, 16);
     r.floor(dry ? { ...silt, tint: 0x9c9c80 } : silt);
     walling(r, 8, { high: { ...brick, tint: 0x84786c } });
-    piers(m, r, 'ns', { to: 13 });
-    barrel(m, r, 'x', 12, 19.3, { coat: roof, ribs: 6, n: 10 });
+    // A shallow vault on the pier grid. Even at the haunch there must be room for the
+    // lamp-man and his lantern above the top step. A wall plate takes the thrust over the doors.
+    const spring = 17.3;
+    piers(m, r, 'ns', { to: spring - 0.52 });
+    for (const side of [-1, 1]) m.box(0, spring - 0.52, side * 12.96, 70.8, 0.56, 0.96, stone, 'ew' + (side < 0 ? 'n' : 's'));
+    barrel(m, r, 'x', spring, 19.3, { coat: roof, ribs: 8, n: 10 });
     g.road(m, [[-22, 0.04, 1.2], [-8, 0.04, 0.6], [10, 0.04, 1.6], [35, 0.04, 1]], 5.4, { coat: setts, kerb: false });
     const out = r.doors['tr-16'].at;
     // Houses on the north side, their gardens in front of them; on the south, walls with gates.
@@ -310,7 +314,8 @@ const shapes: Shapes = {
     steps(m, -13.6, 0, out[2], 3.4, out[1], -W, { run: 0.48, base: 0 });
     deck(m, -35.4, out[2] - 2.4, -32.32, out[2] + 2.4, out[1], out[1], stone, 'wb');
     light(m, r, -33, out[1], out[2] - 1.8, 3, { reach: 12, power: 2 });
-    for (const [x, h] of [[-27, 6.6], [-14, 7.4], [2, 7], [14, 7.6], [25, 6.8]]) festoon(m, r, [x, h, -9.4], [x + 3, h + 0.6, 10.6], 7, { sag: 1.6, lamps: 1 });
+    // From the houses to the opposite brickwork. The west span clears the stairs.
+    for (const [x, h] of [[-25, 10.4], [-12, 7.4], [-2, 7], [16, 7.6], [25, 6.8]]) festoon(m, r, [x, h, x === -25 ? -13.45 : -9.4], [x + 3, h + 0.6, 13.45], 7, { sag: 1.6, lamps: 1 });
     bench(m, -3.4, 0.05, 4.8, Math.PI);
     pillarBox(m, 10.8, 0.05, -3.2);
     for (const [x, z] of [[-26, -2.6], [-6.6, 4.6], [-1.6, -3], [13, 4.8], [22, -3], [33, 4]]) light(m, r, x, 0, z, 4.6, { reach: 15, power: 2.2 });
@@ -343,6 +348,8 @@ const shapes: Shapes = {
     }
     for (const x of [-3.4, 5.4]) for (const z of [-4.4]) m.box(x, 0, z, 0.5, 214, 0.5, { ...oak, tint: 0xb4b89c, cell: 8 }, 'tb');
     r.mark('lift', 1, 0, 0);
+    // The treadwheel's hauling line runs still, from the floor to the roof.
+    m.bar([-2.62, 0, -1.28], [-2.62, r.h - 0.4, -1.28], 0.082, deco({ tex: 'twist', tint: 0xe1bf8a, cell: 12 }), 6);
     const q = r.doors['tr-climb'].at;
     // Landings: a ledge at the south under each stop.
     deck(m, -9.4, 4.4, 9.4, 9.4, q[1], 0.8, oak, 'sew', { ...oak, tint: 0xd0d6c4 });
