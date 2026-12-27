@@ -19,16 +19,21 @@ for (const what of q.get('at').split(',')) {
   }
   await d.wait(+(q.get('wait') ?? 1));
   d.press('lens');
-  let t = 0;
+  let t = 0,
+    first = Infinity;
   const f = g.fate;
   f.worst = 0;
-  while (t < 8 && !f.laid) await d.frame(), (t += 1 / 30);
+  while (t < 8 && !f.laid) {
+    await d.frame();
+    t += 1 / 30;
+    if (f.near().length > 3) first = Math.min(first, t);
+  }
   const l = f.laid;
   if (!l) out.push(`${what}: nothing after ${t.toFixed(1)} s, goal ${f.course?.goal.id}`);
   else {
     let far = 0;
     for (let i = 1; i < l.feet.length; i++) far += l.feet[i].distanceTo(l.feet[i - 1]);
-    out.push(`${what}: ${l.how} to ${l.end.door ?? l.end.thing.kind} (${f.course.goal.id}) after ${t.toFixed(2)} s, ${far.toFixed(0)} m, longest step ${f.worst.toFixed(1)} ms (${f.why}); begins ${l.feet.slice(0, 5).map((v) => d.own(v).toArray().map((n) => n.toFixed(1)).join(' ')).join(' | ')}`);
+    out.push(`${what}: ${l.how} to ${l.end.door ?? l.end.thing.kind} (${f.course.goal.id}) something after ${Math.min(first, t).toFixed(2)} s, all of it after ${t.toFixed(2)} s, ${far.toFixed(0)} m, longest step ${f.worst.toFixed(1)} ms (${f.why}); begins ${l.feet.slice(0, 5).map((v) => d.own(v).toArray().map((n) => n.toFixed(1)).join(' ')).join(' | ')}`);
   }
   d.press('lens', false);
   await d.wait(0.6);
