@@ -19,7 +19,7 @@ A newcomer said: "My jumping hit flashed white and barely dented the bar. Hittin
 | --- | --- | --- | --- |
 | Snarl, thrums.knot | won, 57-90 s | 66 s | Let it throw itself out, hit what it threw; its four cords go one by one |
 | Carder, drifts.blowroom | 79 s | 52 s | A machine in four; a pin takes a beat out of it |
-| Dowager, creel.dowager | 72 s | 85 s | Make her cut the wrong cord; then one stroke, both standing still |
+| Dowager, creel.dowager | 72-87 s; with the Ladder alone 85 s | 78 s | Make her cut the wrong cord; then one stroke, both standing still |
 | Murrey, dye.redroom | 82-88 s | 93 s | Round and round with him, in the colour he isn't in |
 | Tinea, moth.tinea | 60 s | 66 s | Which light can you do without? |
 | Provost, harness.court | 75 s | 85 s | Make your noise where you aren't |
@@ -37,6 +37,27 @@ A person will take about twice as long as the script. "Late" was meant to have n
 **Master Murrey is an old badger now** (27 December, `bosses/murrey-body.ts`), as his card in the Logbook has it, dyed black. `Dyed` is `Clay` with two colours at every point, wet and dry, and `Steeping` goes from one to the other: when the room drains he dries from the cap down (4 to 10.5 s), and his stripes and his pale beard come up. The white shirt is where to strike, and it brightens softly while he is open to it. `stand` in `murrey.ts` keeps the paddle either in the vat or out over its rim; it still brushes the staves for a frame or two on the way across. None of it touches `f.rand`, so seeded fights come out as they did.
 
 **Mr Snell has a face, hands and a waistcoat** (27 December, `people/snell-body.ts`). His model is as it was, with its bones, coat, hat, gloves and tape; head, neck, bill, hands, legs and what he wears under the coat are modelled over it when he is first wanted, once for the whole game, and shared by the person and the fighter. `ready()` in `people/snell.ts` waits for that, so load him through it. The waistcoat is where to strike: `shines` brightens it softly while he is open, and takes the gilt out of his bill, fingers and edges while he is about to cut: dark blue steel, because he lifts it against a pale sky. What goes under the coat has to stay slimmer than the coat (look at him in `roll.office`). Neighbouring points of a thin strip must not differ much in colour: seen edge on it twinkles in black and white.
+**The Dowager answers a blow** (27 December). "She flies down and then doesn't fight" was true: a step off her round of boards into the gallery (2.4 m) and she buffeted the air overhead for ten seconds, then from one frame to the next was back on her rail, whole and asleep. Standing on one of her own shelves counted as gone too. Now she stops eight metres off, bends down to look, calls, waits 20 s, and flies home where one can see it; the shelves count (`over`, `patience` on a plan). In the air she keeps to 7.5 m round the middle and 5.6 m up, and after two moves up there the third is always the stoop. Her points really stick in the boards now (`stuck` in `fauna/rigs/shears.ts`; before, her head stayed 3 m up): that is the place to come down on, her head at 0.5 to 0.9 m, for whoever has the pin or only the Ladder. She wears down (`poise`, `wears`) in the first and last part. Her umbrella thins when the picture is taken through it (`uThin`).
+**The Snarl's first part tells one why** (27 December). Somebody who only bashes was watched, stitch by stitch: the first blow of the whole fight came from an arm that went up over and behind its head, out of the picture, while they were beating the other hand. Now the arm goes up that they are standing at, and the slap and the clap lay the same shadow on the floor as the second part does. No number is softer. Such a hero still loses three of three after 27 to 31 s, and is on their feet after 3.5 s, back in the room after 6.
+
+**Where one can come down on them, and does hitting keep them down?** Measured on 27 December, the careful script in the real room with the least kit; a plain jump is 1.8 m, so a top up to about 1.7 m can be landed on, and up to about 2.2 m only just caught. Nothing here has been mended.
+
+| Opponent | Can be plunged on (`pogo`) | Its top when open | From the floor? | Kept down by going on hitting? |
+| --- | --- | --- | --- | --- |
+| Snarl | crown, heart (2.4 to 2.6 times a blow) | low, by design | yes | no: `wears`, not counted while down |
+| Dowager | head (2.4 times) | 0.5 to 0.9 m | yes | no, the same |
+| Carder | nothing worth it (trunk: no harm) | gears 3.2 to 3.5, trunk 4.4 m | no | **yes, with pins: down 60 of 78 s, twelve times** |
+| Murrey | vat | 3.0 m | no | no. Only the wrong colour fells him; a pot is 13 s away |
+| Tinea | body, head, tail | 2.7 to 2.9, 2.1 to 2.3, 2.2 to 2.4 m; head 1.5 for a moment after her dive | no: a minute of trying, not once | no. Only a dive into a lamp |
+| Provost | bell | 3.4 m, 4.1 while it swings | no | no. The bell, then deaf for 9 s |
+| Pike | body, tail; the head counts too | 1.7 to 1.9 m; in his drop up to 8 | on the edge: a minute of trying, not once | nearly: a pin in his mouth, 3 to 5 s down, again after 6 |
+| Treadler | nothing, nothing is to be hit | - | - | - |
+| Reader | gown | 3.5 m | not on top; a plunge along its side counts and bounces | no. Its cards run out, or the bell, then 14 s |
+| Kite | body, head, knot | 1.8, 2.3 to 2.5, 2.5 m on the ground; 8 m in the air | body yes, 19 times in a minute; head and knot from its back | no. Only its own lightning |
+| Snell | him | 2.3 m striding, 2.6 otherwise | no | never down at all |
+
+What it comes to: on none of the nine is a plunge worth more than a blow with the stick (a good stroke 1.0 to 1.7 % of the bar, a plunge at most the same), none of them has `poise`, so no blow ever makes any of them stagger, and all nine still go pale all over. The Carder is the one that can be locked. Its pins come back with every blow.
+
 **Broken or missing**
 - Murrey: from the floor of the Red Room the scripted hero can't get back up to dy-13 and dy-16 (stuck at -18.3, 0, -14.8 and 12.4, 0, -19.2), fight or no fight. dy-17, the way on, is fine. It is the room or `ways/dye.js`.
 - Pike: the scripted walk down to its floor complains ("no floor at its floor"), then it fights anyway. The check, not the pool.
@@ -54,7 +75,7 @@ The owner had just raised the bar. The dances are written, unread by `architect`
 - `node tools/underloom/boss/judge.mjs` (2 s, no browser): is every blow answered by every answer it lists? All fair today. `judge.mjs moves` prints every fight as text: read that first.
 - `node tools/underloom/shot.mjs --room thrums.knot --script tools/underloom/checks/arenas.js --query "who=snarl"`: the real room, from the way in to the way on, 1 to 3 minutes a boss. `kit=late`, `lose=0`, `seed=2`, `budget=400` for all eleven in one go (about six minutes; give the command ten).
 - `node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/bosses.js --query "who=snarl&runs=3&moves=1"`: bare floor; careful, masher and idler, every corner, the second bout.
-- `tools/underloom/boss/`: `film.js` a whole fight on a sheet, `tells.js` one warning at a time, `trace.js` where the time went and how each stitch was lost. The command is at the top of each. `film.js` is new and has never finished a run.
+- `tools/underloom/boss/`: `film.js` a whole fight on a sheet, `tells.js` one warning at a time, `trace.js` where the time went and how each stitch was lost. The command is at the top of each. `film.js` climbs up to the fight first, where it is fought on something.
 - By hand: `#/underloom?area=sampler&boss=snarl`. Types: `npx tsc --noEmit`.
 
 ## Learnt the hard way
