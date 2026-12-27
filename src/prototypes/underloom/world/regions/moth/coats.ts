@@ -31,16 +31,36 @@ export interface SkinOptions {
   flip?: boolean;
   /** How far apart to feel for the slope, in u and v. */
   feel?: number;
+  /** On pleats and bends that change at a row, take the slope between the actual rows. */
+  sampled?: boolean;
 }
 /** A piece of cloth over a grid of (u, v), as smooth as what it is drawn from. */
 export function skin(m: Mason, at: (u: number, v: number) => P, us: number[], vs: number[], paint: Coat, o: SkinOptions = {}) {
   const uv = o.uv ?? ((u: number, v: number): [number, number] => [u, v]),
-    pts = vs.map((v) => us.map((u) => ({ p: at(u, v), n: facing(at, u, v, o.feel ?? 0.01, o.flip), t: o.tint?.(u, v) ?? paint.tint ?? 0xffffff, g: o.glow?.(u, v) ?? paint.glow ?? 0, uv: uv(u, v) })));
+    pts = vs.map((v) => us.map((u) => ({
+      p: at(u, v), n: o.sampled ? null : facing(at, u, v, o.feel ?? 0.01, o.flip),
+      t: o.tint?.(u, v) ?? paint.tint ?? 0xffffff, g: o.glow?.(u, v) ?? paint.glow ?? 0, uv: uv(u, v),
+    }))),
+    grid = (i: number, j: number) => pts[Math.max(0, Math.min(vs.length - 1, j))][Math.max(0, Math.min(us.length - 1, i))].p;
+  if (o.sampled) pts.forEach((row, j) => row.forEach((p, i) => (p.n = facing(grid, i, j, 1, o.flip))));
   for (let j = 1; j < vs.length; j++)
     for (let i = 1; i < us.length; i++) {
       const q = [pts[j - 1][i - 1], pts[j - 1][i], pts[j][i], pts[j][i - 1]];
       if (o.flip) (q[0] = pts[j - 1][i]), (q[1] = pts[j - 1][i - 1]), (q[2] = pts[j][i - 1]), (q[3] = pts[j][i]);
-      m.quad(q[0].p, q[1].p, q[2].p, q[3].p, { cell: 99, ...paint }, q.map((e) => e.uv), { nor: q.map((e) => e.n), tint: q.map((e) => e.t), glow: q.map((e) => e.g) });
+      const nor = q.map((e) => e.n!);
+      if (o.sampled) {
+        // At an actual crease the far side mustn't light this one. The two corners on
+        // the diagonal belong to both triangles, so split the angle between them.
+        const [a, b, c, d] = q.map((e) => new T.Vector3(...e.p)),
+          left = T.Triangle.getNormal(a, b, c, new T.Vector3()),
+          right = T.Triangle.getNormal(a, c, d, new T.Vector3());
+        nor.forEach((v, k) => {
+          const n = new T.Vector3(...v);
+          if ((k !== 3 && n.dot(left) < 0) || (k !== 1 && n.dot(right) < 0))
+            nor[k] = (k === 1 ? left : k === 3 ? right : left.clone().add(right).normalize()).toArray();
+        });
+      }
+      m.quad(q[0].p, q[1].p, q[2].p, q[3].p, { cell: 99, ...paint }, q.map((e) => e.uv), { nor, tint: q.map((e) => e.t), glow: q.map((e) => e.g) });
     }
 }
 export type Hole = { u: number; v: number; r: number };

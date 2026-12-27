@@ -212,8 +212,9 @@ export class Kit {
     m.quad([l, y - drop, 0.02], [r, y - drop, 0.02], [r, y - j, k], [l, y - j, k], c);
     m.quad([l, y - j, k], [r, y - j, k], [r, y - 0.1, o], [l, y - 0.1, o], c);
     m.quad([l, y - 0.1, o], [r, y - 0.1, o], [r, y, o], [l, y, o], c);
-    m.quad([r, y - drop, 0], [r, y, 0], [r, y, o], [r, y - j, k], c);
-    m.quad([l, y, 0], [l, y - drop, 0], [l, y - j, k], [l, y, o], c);
+    // Split both cheeks from the wall head to the inside of the bend.
+    m.poly([[r, y, 0], [r, y, o], [r, y - 0.1, o], [r, y - j, k], [r, y - drop, 0.02]], c);
+    m.poly([[l, y, 0], [l, y - drop, 0.02], [l, y - j, k], [l, y - 0.1, o], [l, y, o]], c);
   }
 
   /* ---------- walls with holes ---------- */

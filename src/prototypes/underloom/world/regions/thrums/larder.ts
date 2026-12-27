@@ -214,7 +214,7 @@ export function jawrun(m: Mason, r: ShapeKit) {
   }
   onWall(r, m, 's', () => {
     const e = r.doors['th-13'];
-    c.tube(m, [[-e.at[0] - e.wide / 2, 12, 0.1], [-e.at[0] - e.wide / 2, 12 + e.high, 0.1], [-e.at[0] + e.wide / 2, 12 + e.high, 0.1], [-e.at[0] + e.wide / 2, 12, 0.1]], 0.2, bone, { n: 6 });
+    c.tube(m, [[-e.at[0] - e.wide / 2, 12, 0.1], [-e.at[0] - e.wide / 2, 12 + e.high, 0.1], [-e.at[0] + e.wide / 2, 12 + e.high, 0.1], [-e.at[0] + e.wide / 2, 12, 0.1]], 0.2, bone, { mitre: true, n: 6 });
   });
   r.mark('den', 0, 0, -23.6, 0);
   r.mark('temper', -5.6, 0.2, -25);
