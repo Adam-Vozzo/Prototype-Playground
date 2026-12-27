@@ -90,8 +90,8 @@ const mill: Shape = (m, r) => {
   // The wind main, through the attic from end to end.
   duct(m, [[-6, 28, -21.5], [-6, 28, 21.5]], 1.3);
   // Down.
-  flight(m, [-13, B, -18.2], [-13, A, -7.9], 2.4, { rail: 'r' });
-  flight(m, [10.2, 0, 14], [10.2, B, 3.9], 2.3, { rail: 'l' });
+  flight(m, [-13, B, -18.2], [-13, A, -7.9], 2.4, { rail: 'r', shoe: true });
+  flight(m, [10.2, 0, 14], [10.2, B, 3.9], 2.3, { rail: 'l', shoe: true });
   // Glass, with the drift against it.
   for (const s of ['e', 'w'] as const) {
     // Down here it has them all but covered. Only up in the attic does the day get over it, and in the evening some sun.
