@@ -210,7 +210,8 @@ const shapes: Shapes = {
     r.floor(silt);
     walling(r, 24);
     piers(m, r, 'ew', { from: 24, to: 35 });
-    r.ceiling({ ...tile, foot: 0 });
+    // Just a metre of headroom here. The vault stays wet above the tide.
+    r.ceiling({ ...tile, tint: 0x40615b, foot: 0 });
     // The skirt the pedal closes on: from the floor all round, but for the shaft in the south-west corner, where it stops short of it.
     const skirt: Coat = { ...stone, cell: 4 };
     m.box(-17.4, 4.6, 14.8, 1.2, Y - 0.2 - 4.6, 9.4, skirt, '');
@@ -276,12 +277,10 @@ const shapes: Shapes = {
     // Water: over the lid, down the shaft, and along the bottom of the room as high as its air lets it. What is inside rises in `live` while the chock goes.
     const [x0, x1, z0, z1] = [-r.w / 2, r.w / 2, -r.d / 2, r.d / 2];
     const jade = { color: HUE.right, murk: 0.05, mirror: 0x1c6456 };
-    if (loose) flood(m, r, all, jade);
-    else {
-      flood(m, r, all, { ...jade, box: [x0, Y - 0.1, z0, x1, all, 10], sheet: true });
-      flood(m, r, all, { ...jade, box: [-18, Y - 0.1, 10, x1, all, z1] });
-      flood(m, r, all, { ...jade, box: [x0, 0, 10, -18, all, z1] });
-    }
+    // One unbroken reflection. The shaft needs a deeper swim volume
+    // but has no surface of its own. Both volumes share the same tide.
+    flood(m, r, all, { ...jade, box: [x0, loose ? 0 : Y - 0.1, z0, x1, all, z1] });
+    if (!loose) flood(m, r, all, { ...jade, box: [x0, 0, 10, -18, all, z1], sheet: false });
   },
 
   /*
