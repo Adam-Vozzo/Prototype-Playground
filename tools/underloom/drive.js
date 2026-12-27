@@ -64,10 +64,11 @@ export async function drive(g, T, opts = {}) {
     if (!opts.manual && p.seizedBy) press('jump', frames % 6 < 3);
     // A scene, or somebody talking: on with it.
     if (!opts.manual && g.director?.on) g.director.skip();
-    if (!opts.manual && g.ui.talking) {
-      press('use', frames % 12 < 3);
+    // Clicked, not pressed: with the interface hidden nothing on the screen can have the keys, and they would go on talking for ever.
+    if (!opts.manual && g.ui.talking && frames % 12 === 6) {
       // Asked something: the first answer there is.
-      if (frames % 12 === 6) document.querySelector('.ul-talk .ul-answer')?.click();
+      document.querySelector('.ul-talk .ul-answer')?.click();
+      document.querySelector('.ul-talk .ul-talk-label')?.click();
     }
     for (const f of d.each) f();
     if (opts.afterFrame) await opts.afterFrame();
@@ -1070,6 +1071,8 @@ export async function drive(g, T, opts = {}) {
     if (opts.stitches !== undefined) {
       p.lent = false;
       p.stitches = new Set([].concat(opts.stitches).flatMap((s) => s.split(/[+ ]/)).filter(Boolean));
+      // People go by the save, and a visit for testing begins with everything in it: Wray kept her pin to herself.
+      g.save.stitches = [...p.stitches].filter((s) => s !== 'weight');
       // The Loom Weight is a head and no stitch: it lies in the kit, and is put on for what only it breaks.
       if (p.stitches.delete('weight')) {
         const kit = kitOf(g);
