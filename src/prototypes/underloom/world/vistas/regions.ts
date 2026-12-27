@@ -873,7 +873,8 @@ function ropeway(b: Brush) {
   const twist: Mat = { tex: 'twist', tint: 0xb8a078, uv: 1 },
     lint: Mat = { tex: 'twist', tint: 0xd6ccb8, uv: 0.8 },
     oak: Mat = { tex: 'blackoak', tint: 0x9a9284 },
-    way = (k: number) => (t: number): P3 => [73.6 + k * 1.3 + 6.6 * t, -30.24 + 9.6 * t - 3.4 * 4 * t * (1 - t) * 0.5, -19 + 72.6 * t];
+    // Low enough in the middle to pass under the Gallery's floor, and far enough east to clear the Fringe.
+    way = (k: number) => (t: number): P3 => [73.6 + k * 1.3 + 8.4 * t, -30.58 + 9.94 * t - 6.6 * 4 * t * (1 - t), -19 + 72 * t];
   for (const k of [0, 1]) {
     const at = way(k);
     for (let i = 0; i < 14; i++) b.tube(at(i / 14), at((i + 1) / 14), 0.07, 0.07, 4, twist);
@@ -886,7 +887,7 @@ function ropeway(b: Brush) {
       b.tube(at(t), at(t + d * 1.6), r, 0.05, 5, lint);
     }
   }
-  for (const [k, t, s] of [[1, 0.2, 1.25], [0, 0.52, 1.4]] as const) {
+  for (const [k, t, s] of [[0, 0.2, 1.25], [1, 0.52, 1.4]] as const) {
     const [x, y, z] = way(k)(t),
       from = b.index.n;
     b.tube([x, y, z], [x, y - 1.5, z], 0.05, 0.05, 4, twist);
@@ -900,10 +901,20 @@ function ropeway(b: Brush) {
     }
     b.things.push([from, b.index.n]);
   }
-  // At the other end: an arm out of the wall, with its knee.
-  const from = b.index.n;
-  b.beam([80.9, -20.9, 54.4], [80.9, -20.9, 52.6], 2.6, 0.5, oak, true);
-  b.beam([80.9, -23.4, 54.2], [80.9, -21.1, 52.9], 0.4, 0.4, oak, true);
+  // At the other end: two arms out of the gate's wall, each on its knee, and between them the axle with a wheel for each rope. All of it stays in front of the wall: what reaches into a room is put away with it.
+  const from = b.index.n,
+    [Y, Z] = [-21.22, 53];
+  for (const x of [81.45, 83.85]) {
+    b.beam([x, Y - 0.12, 53.97], [x, Y - 0.12, 52.3], 0.34, 0.42, oak, true);
+    b.beam([x, Y - 2.3, 53.85], [x, Y - 0.3, 52.7], 0.24, 0.26, oak, true);
+    b.beam([x, Y - 2.7, 53.88], [x, Y + 0.6, 53.88], 0.34, 0.16, oak, true, [0, 0, 1]);
+  }
+  b.tube([81.3, Y + 0.12, Z], [84, Y + 0.12, Z], 0.08, 0.08, 6, oak);
+  for (const k of [0, 1]) {
+    const x = 82 + k * 1.3;
+    b.tube([x - 0.08, Y + 0.12, Z], [x + 0.08, Y + 0.12, Z], 0.5, 0.5, 12, oak);
+    for (const s of [-1, 1]) b.tube([x + s * 0.08, Y + 0.12, Z], [x + s * 0.085, Y + 0.12, Z], s < 0 ? 0.001 : 0.5, s < 0 ? 0.5 : 0.001, 12, oak);
+  }
   b.things.push([from, b.index.n]);
 }
 
