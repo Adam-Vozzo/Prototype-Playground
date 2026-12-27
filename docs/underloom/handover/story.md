@@ -59,7 +59,7 @@ A plain fact, then an odd one. Funny because it is exact. People mention the plo
 - `s.frame(e)` stands in front of a face at its own height: right for people, wrong for anything in the air. For the Kite the camera stays on the roof and looks up, within 11 m: further off it is among the timbers.
 - Load `people/lines.ts` before `sim/errands.ts` in Node: they import each other in a ring.
 - Checks must send keyup as well as keydown, or `input.blocked` stays on. Hob won't speak twice within 26 s.
-- Interacts with others: `areas/sampler/opening.ts` and the scene `wake` are the hero's; `bosses/index.ts` offers second fights and `bouts.ts` words them; `ui/` hides itself while the root has `is-scene`.
+- Interacts with others: `areas/dream/opening.ts` and the scene `wake` are the hero's; `bosses/index.ts` offers second fights and `bouts.ts` words them; `ui/` hides itself while the root has `is-scene`.
 
 ## Against the bar (worst first)
 1. Forgiving a Hand has not been judged as a picture. It should be the best minute of each region.

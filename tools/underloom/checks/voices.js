@@ -3,7 +3,7 @@
  * Nothing is played: names are written down as they are asked for, on the way into the player.
  *
  *   node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/voices.js --query "who=snarl,snell,treadler"
- *   node tools/underloom/shot.mjs --area sampler --spawn opening --script tools/underloom/checks/voices.js --query part=opening
+ *   node tools/underloom/shot.mjs --area dream --script tools/underloom/checks/voices.js --query part=opening
  *
  * who: which fights (default: every one). Each is gone through move by move on a bare floor, every phase, with everything that can be said in it: waking, warnings,
  * being caught, struck soft and hard, thrown down, turning, its end, and parting. fight=60 adds that many seconds of the careful hero, for what a body plays by itself.

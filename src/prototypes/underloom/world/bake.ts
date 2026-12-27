@@ -7,6 +7,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { Matrix4 } from 'three';
 import { Mason, solidGeometry, type Baked, type Collider } from '../areas/mason';
 import { makeChunk, Solids, type Bar, type Zone } from '../game/solids';
+import { undyed } from '../areas/dream/linen';
 import type { Palette } from '../game/types';
 import { Light } from '../look/light';
 import type { Atlas, PlacedRoom } from './atlas';
@@ -14,6 +15,9 @@ import { blank, Shaping, type Halo } from './kit';
 import { frame } from './frame';
 import type { P3, Shape } from './types';
 import * as T from 'three';
+
+/** Said of a room that is only dreamt of (areas/dream): the same walls in undyed cloth, and no lamp lit. */
+export const DREAMT = '#dreamt';
 
 export interface Shaped {
   id: string;
@@ -106,6 +110,10 @@ export function* shapeRoom(atlas: Atlas, id: string, shape: Shape | null, palett
     made = build(null, true);
   }
   const { solids, light, m, r } = made;
+  if (flags.has(DREAMT)) {
+    m.dye(undyed);
+    light.lamps.length = 0;
+  }
   ms.shape = since();
   yield 0;
   const col = m.collider(),

@@ -231,11 +231,6 @@ export const beds: Record<string, BedCard> = {
     held(d, L, hz(45), 0.13, 5, 1.3, 0.8);
     wash(d, L, { f: 420, q: 0.5, gain: 0.14, wander: 0.5, gust: 0.7 });
   }),
-  'bed.sampler': bed(-35, 14, (d, L) => {
-    held(d, L, hz(35), 0.35, 6, 1.2, 0.6);
-    held(d, L, hz(42), 0.2, 5, 1.2, 0.8);
-    wash(d, L, { f: 420, q: 0.6, gain: 0.5, wander: 0.8, gust: 0.8 });
-  }),
   /** Live thread: warm, and never quite still. It comes back into the world a place at a time. */
   'bed.live': bed(-37, 10, (d, L) => {
     for (const [i, m] of [69, 76, 81, 88].entries()) for (let k = 0; k < 2; k++) drone(d, L, hz(m) * (1 + k * 0.0011), 0.05 / (1 + i * 0.6), [3 + i * 2 + k, 0.95]);
