@@ -12,7 +12,7 @@
  *   tread       2-8 m wide, 1-2 m high        one step of a stair for somebody much larger, with a turned baluster if asked
  *   baluster    3-14 m tall                   turned post from that stair
  *   braid       hole 2-4 m wide               a round doorway plaited out of cord, to stand in front of any opening
- *   ladder      1.5-4 m wide, any height      the dropped stitch: a bright slit with rungs of loose thread every 0.9 m, all of them to be climbed
+ *   run         1.4-1.7 m wide, any height    the dropped stitch: a run in cloth of the room's own, light behind it, a thread to climb by every 0.42 m
  *   coil        0.8-3 m                       rope laid down in a coil; low ones are a step
  *   fallen      2-8 m                         a tassel that came down, on its side: walk along it
  *   nook        2-5 m                         a cluster to scatter at eye level: 'coils', 'fallen', 'tea', 'clay'
@@ -298,29 +298,6 @@ export function braid(m: Mason, x: number, y: number, z: number, w: number, h: n
     }
   });
 }
-/** The dropped stitch, from (x,y,z) up `h`, facing +z: a slit with light in it and rungs to go up by, as on any ladder. */
-export function ladder(m: Mason, r: Kit | null, x: number, y: number, z: number, w: number, h: number, o: { yaw?: number; color?: number; gap?: number; dark?: boolean } = {}) {
-  const c = chance(m, x, y, z),
-    color = o.color ?? 0xeef4d8,
-    n = Math.round(h / (o.gap ?? 0.9));
-  m.at(x, y, z, o.yaw ?? 0, () => {
-    const edge = (s: number, i: number): P => [s * (w / 2) * (0.82 + 0.2 * Math.sin(i * 1.7 + s) + (i === n ? -0.5 : 0)), (h * i) / n, 0];
-    for (let i = 0; i < n; i++) {
-      const [a, b, e, g] = [edge(-1, i), edge(1, i), edge(1, i + 1), edge(-1, i + 1)];
-      if (!o.dark) m.quad([a[0], a[1], 0.03], [b[0], b[1], 0.03], [e[0], e[1], 0.03], [g[0], g[1], 0.03], { tint: color, glow: 0.9, solid: false, cell: 99 });
-      // Torn selvedge: loops of what used to go across.
-      for (const [s, p] of [[-1, a], [1, b]] as const) if (c() < 0.75) tube(m, spline([[p[0], p[1], 0], [p[0] - s * 0.35, p[1] - 0.3 - c() * 0.4, 0.22], [p[0] + s * 0.05, p[1] + 0.5, 0.05]], 5), 0.06, deco({ tex: 'twist', uv: 0.6, tint: hue.cord }), { n: 4 });
-      const yy = a[1] + h / n / 2,
-        d = 0.08 + c() * 0.22,
-        A: P = [mix(a[0], g[0], 0.5) - 0.2, yy + 0.05, 0.02],
-        B: P = [mix(b[0], e[0], 0.5) + 0.2, yy + (c() - 0.5) * 0.24, 0.02];
-      tube(m, sag(A, B, d, 5), 0.055, deco({ tex: 'twist', uv: 0.6, tint: 0xd9c08a }), { n: 5 });
-    }
-    m.hold([0, 0.2, 0.1], [0, h, 0.1], 'pole', { face: [0, 0, 1], first: (0.5 * h) / n - 0.35, every: h / n, wide: w * 0.75 });
-    if (!o.dark) for (let k = 0; k < Math.max(1, Math.round(h / 8)); k++) m.lamp(0, 3 + k * 8, 1.2, color, 11, 0.9);
-    r?.mark?.('ladder', 0, 0, 0);
-  });
-}
 /** How far to either side of the middle the edge of a run is, `y` up of `h`: what the cloth it has run in is cut to. */
 export const runEdge = (w: number, h: number, y: number, s: number) => (w / 2) * (1 + 0.1 * Math.sin(y * 0.8 + s * 1.3) + 0.12 * Math.max(0, 1 - y / 1.5) - 0.3 * Math.max(0, 1 - (h - y) / 1.6) ** 2);
 /**
@@ -334,6 +311,8 @@ export function run(m: Mason, r: Kit | null, x: number, y: number, z: number, w:
     n = Math.round((h - 0.3) / every),
     first = 0.34,
     deep = o.deep ?? 1.1,
+    /** Above this nobody sees how round a thread is but whoever hangs on it. */
+    NEAR = 9,
     light = o.light ?? 0xe6f0b8;
   m.at(x, y, z, o.yaw ?? 0, () => {
     const e = (s: number, v: number) => s * runEdge(w, h, v, s),
@@ -350,12 +329,12 @@ export function run(m: Mason, r: Kit | null, x: number, y: number, z: number, w:
     for (let j = 0; j < high; j++) {
       const [a, b] = [(top * j) / high, (top * (j + 1)) / high];
       for (let i = 0; i < 3; i++) {
-        const [near, far] = [-deep * [0.12, 0.42, 0.72][i], -deep * [0.42, 0.72, 1][i]],
-          [dim, lit] = [[0, 0.3], [0.1, 0.68], [0.38, 1]][i];
+        const [dim, lit] = [[0, 0.3], [0.1, 0.68], [0.38, 1]][i];
         for (const s of [-1, 1]) {
           // Out at its root, at its edge nearer to one: so it has a side that the light gets at and one that it doesn't.
-          const root = (v: number): P => [fold(i, s, v) * 1.06, v, near],
-            lip = (v: number): P => [fold(i + 1, s, v), v, far + deep * 0.14],
+          const back = (v: number, k: number) => -deep * Math.min(1, [0.12, 0.42, 0.72, 1][k] + (k && k < 3 ? 0.12 * Math.sin(v * 1.7 + wild[k][s < 0 ? 1 : 0]) : 0)),
+            root = (v: number): P => [fold(i, s, v) * 1.06, v, back(v, i)],
+            lip = (v: number): P => [fold(i + 1, s, v), v, back(v, i + 1) + deep * 0.14],
             q = s < 0 ? [root(a), lip(a), lip(b), root(b)] : [lip(a), root(a), root(b), lip(b)],
             [l, k] = s < 0 ? [dim, lit] : [lit, dim];
           m.quad(q[0], q[1], q[2], q[3], plain, undefined, { tint: [hue(a, l), hue(a, k), hue(b, k), hue(b, l)], glow: [l, k, k, l].map((t) => 0.12 + 0.62 * t) });
@@ -363,25 +342,32 @@ export function run(m: Mason, r: Kit | null, x: number, y: number, z: number, w:
       }
       m.quad([fold(3, -1, a) * 1.2, a, -deep], [fold(3, 1, a) * 1.2, a, -deep], [fold(3, 1, b) * 1.2, b, -deep], [fold(3, -1, b) * 1.2, b, -deep], { ...plain, tint: light, glow: 1.05 });
     }
-    // Over it, under the edge of the cloth.
-    m.quad([e(-1, h) * 0.5, h - 0.5, -deep], [e(1, h) * 0.5, h - 0.5, -deep], [e(1, h) * 1.3, h - 0.02, 0], [e(-1, h) * 1.3, h - 0.02, 0], { ...plain, tint: shade(o.tint(h), 0.4), glow: 0.2 });
+    // Over it, where it has not run yet: what is left of the cloth, right behind the last of the threads.
+    for (let i = 0; i < 6; i++) {
+      const at = (u: number, up: boolean): P => [e(u < 0 ? -1 : 1, h) * 1.35 * Math.abs(u), up ? h - 0.02 : h - 0.62 - 0.6 * u * u, -0.1];
+      m.quad(at(i / 3 - 1, false), at((i + 1) / 3 - 1, false), at((i + 1) / 3 - 1, true), at(i / 3 - 1, true), { ...plain, tint: shade(o.tint(h), 0.5), glow: 0.24 });
+    }
     // Threads further in that nobody can reach.
     for (let i = 1; i < n; i += 4) {
       const v = first + (i + 0.5) * every;
       tube(m, sag([fold(2, -1, v), v, -deep * 0.56], [fold(2, 1, v), v + (c() - 0.5) * 0.3, -deep * 0.56], 0.1, 4), 0.026, yarn(v, 0.95, 0.5), { n: 3, caps: false });
     }
+    // One in nine or so has given more than the others.
     for (let i = 0; i < n; i++) {
-      const v = first + i * every;
+      const v = first + i * every,
+        slipped = i > 2 && c() < 0.11 ? 0.17 : 0;
       if (v > h - 0.12) break;
-      tube(m, sag([e(-1, v) * 1.02, v + 0.03, 0.05], [e(1, v) * 1.02, v + 0.03, 0.05], 0.07 + c() * 0.05, 5), 0.05, yarn(v, 1.2, 0.42), { n: 5, caps: false });
+      tube(m, sag([e(-1, v) * 1.02, v + 0.03, 0.05], [e(1, v) * 1.02, v + 0.03, 0.05], 0.07 + c() * 0.05 + slipped, v < NEAR ? 5 : 3), 0.05, yarn(v, slipped ? 1.05 : 1.2, 0.42), { n: v < NEAR ? 5 : 3, caps: false });
     }
     // The loops: out over the thread, round it, and back into the cloth.
     for (const s of [-1, 1]) {
       for (let i = -1; i < n; i++) {
         const v = first + (i + 0.5) * every,
           q = e(s, Math.max(0, v)),
-          big = 0.85 + c() * 0.4;
-        tube(m, spline([[q + s * 0.3, Math.max(0.03, v - 0.3), 0.02], [q + s * 0.06, Math.max(0.05, v - 0.24 * big), 0.13], [q - s * 0.1 * big, v, 0.17], [q + s * 0.05, v + 0.25 * big, 0.12], [q + s * 0.3, v + 0.31, 0.02]], 7), 0.075, yarn(Math.max(0, v), 0.92 + c() * 0.22, 0.34), { n: 5 });
+          near = v < NEAR,
+          // Some have slipped a good deal further out than the rest.
+          big = i > 1 && c() < 0.1 ? 2.1 : 0.85 + c() * 0.4;
+        tube(m, spline([[q + s * 0.3, Math.max(0.03, v - 0.3), 0.02], [q + s * 0.06, Math.max(0.05, v - 0.24 * big), 0.13], [q - s * 0.1 * big, v, 0.17], [q + s * 0.05, v + 0.25 * big, 0.12], [q + s * 0.3, v + 0.31, 0.02]], near ? 7 : 4), 0.075, yarn(Math.max(0, v), 0.92 + c() * 0.22, 0.34), { n: near ? 5 : 3, caps: near });
       }
       tube(m, steps(0, h, rows).map((v): P => [e(s, v) + s * 0.24, v, 0]), 0.13, yarn(h / 2, 0.8, 0.28), { n: 6 });
     }
@@ -401,7 +387,7 @@ export function run(m: Mason, r: Kit | null, x: number, y: number, z: number, w:
     }
     m.hold([0, 0.1, 0.1], [0, h, 0.1], 'pole', { face: [0, 0, 1], first: first - 0.1, every, wide: w * 0.7 });
     m.lamp(0, 0.9, 1, light, 6.5, 4.5);
-    for (let v = 5; v < h; v += 7) m.lamp(0, v, 0.9, light, 6, 1);
+    for (let v = 5; v < h; v += 7) m.lamp(0, v, 1.3, light, 6, 0.7);
     r?.halo?.(0, 1.8, 0.1, light, 4.2, 0.4, 0.1);
     r?.mark?.('ladder', 0, 0, 0);
   });

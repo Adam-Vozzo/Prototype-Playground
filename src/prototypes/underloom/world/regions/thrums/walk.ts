@@ -6,6 +6,7 @@
  */
 import { Vector3 } from 'three';
 import { flat, silhouettes } from './air';
+import { runCloth } from './cloth';
 import { blend, festoon } from './dress';
 import { c, fold, k, marks, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
 import { laced } from '../../../player/holds';
@@ -590,7 +591,10 @@ function red(m: Mason, r: ShapeKit) {
   fold(m, r, 'e', -1.4, 42, 74, { deep: 3, tall: 1, tint: RED, tex: 'roving', stitch: false });
   onWall(r, m, 'e', () => {
     const dye = (k0: number): Coat => ({ tex: 'roving', tint: c.shade(RED, k0), solid: false, cell: 5, glow: 0.12 });
-    m.quad([-3.2, 42, 0.62], [0.4, 42, 0.62], [0.4, 76.9, 0.62], [-3.2, 76.9, 0.62], { ...dye(0.8), glow: 0.34 });
+    m.quad([-3.2, 74, 0.95], [0.4, 74, 0.95], [0.4, 76.9, 0.95], [-3.2, 76.9, 0.95], { ...dye(0.8), glow: 0.34 });
+    // Between the two it hangs from a sleeper as high as the top landing. After `#caught` a stitch has run in it, from the drift at its foot to there.
+    m.box(-1.4, 73.6, 0.7, 3.1, 0.4, 1.4, { ...timber, tint: 0x7a5a50 });
+    runCloth(m, r, -1.4, 42.02, 1.36, { x0: -2.95, x1: 0.15, top: 74, w: 1.5, ran: r.flag('#caught'), tint: (y) => c.shade(RED, 0.72 + ((y - 42) / 32) * 0.2), glow: 0.32, deep: 0.66, out: (x) => 0.05 * Math.sin(x * 5) });
     // What it is nailed to.
     m.box(-1.4, 76.9, 0.9, 6.4, 0.6, 1.8, { ...timber, solid: false, tint: 0x7a5a50 });
   });
@@ -686,8 +690,6 @@ export function ropewalk(m: Mason, r: ShapeKit) {
   red(m, r);
   pen(m, r);
   mouths(m, r);
-  // Torn down the red, between its two cheeks: from one landing up to the other.
-  if (r.flag('#caught')) k.ladder(m, r, 22.7, 42.1, -1.4, 2.8, 34, { yaw: -Math.PI / 2 });
 
   /* Light: what comes up out of the hole, on the point of the bob and the underside of everything; the evening; a little from the roof. */
   m.lamp(0, -3, 0, 0x4fe0c8, 21, 4.6);

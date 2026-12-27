@@ -5,6 +5,7 @@
  * Landing's green door, and the drain at the bottom, which is warm.
  */
 import { flat, silhouettes } from './air';
+import { runCloth } from './cloth';
 import { blend } from './dress';
 import { c, fold, k, marks, onWall, well, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
@@ -139,6 +140,8 @@ function wound(m: Mason, r: ShapeKit) {
     for (let i = 1; i < line.length; i++) {
       if (open[i - 1].some(([lo, hi]) => y > lo - 0.4 && y < hi + 0.4)) continue;
       const [p, q] = [line[i - 1], line[i]];
+      // Nor through the cloth that hangs between the two folds.
+      if (y > 22 && y < 46 && p.nz > 0.9 && (p.x + q.x) / 2 < -8 && (p.x + q.x) / 2 > -11.2) continue;
       c.tube(m, [on(p, 0.36, y), on(q, 0.36, y)], 0.17, { ...pale, tint: blend(0xf4f4bc, tone(y), y < 40 ? 0.45 : 0.15) }, { n: 5, caps: false });
     }
   return line;
@@ -284,6 +287,11 @@ export function longdrop(m: Mason, r: ShapeKit) {
   }
   k.light(m, r, b[0] + 3.4, b[1], b[2] + 1.6, { kind: 'post', power: 2.4 });
   fold(m, r, 'n', -9.6, b[1], a[1], { deep: 3, tall: -1, tex: 'corduroy', tint: 0xb8dc90, stitch: false, gate: { s: 1, from: 33, to: 34.9 } });
+  // Between them hangs the same cloth, from a sleeper as high as the boards up there. After `#caught` a stitch has run in it, all the way.
+  onWall(r, m, 'n', () => {
+    m.box(-9.6, a[1] - 0.4, 0.5, 3.1, 0.4, 1, { ...board, tint: 0xc8d8a0 });
+    runCloth(m, r, -9.6, b[1] + 0.02, 0.96, { x0: -11.15, x1: -8.05, top: a[1], w: 1.5, ran: r.flag('#caught'), tint: (y) => c.shade(0xb8dc90, 0.62 + ((y - 22) / 24) * 0.24), coat: { tex: 'corduroy', uv: 1.6 }, glow: 0.3, deep: 0.56 });
+  });
   // Out of the bottom again without a line: round the wall to the Landing's door.
   for (const [side, x, y, w, d, lamp] of [['e', -6, 2.2, 5, 3.4, 0], ['e', -13, 4.4, 5, 3.6, 0], ['n', 9.6, 6.6, 5.6, 3.6, 1], ['n', 3.2, 8.8, 4.4, 3.4, 0], ['n', -2.6, 11, 4.4, 3.4, 0], ['n', -9.2, 13.2, 5.8, 3.6, -1], ['w', 13.2, 15.4, 4.4, 3.6, 0], ['w', 7.1, 17.6, 5.4, 3.4, 0], ['w', 13.6, 19.8, 4.4, 3.8, 0]] as const) perch(m, r, side, x, y, w, d, { lamp: lamp || undefined });
   for (const q of [[-1, 55, -6.6], [-4, 44, 3], [2, 33, -4], [3, 12, 3]] as P[]) {
@@ -291,7 +299,6 @@ export function longdrop(m: Mason, r: ShapeKit) {
     m.bar([q[0], q[1] + 0.5, q[2]], [q[0] * 0.8, 86.4, q[2] * 0.8], 0.055, { ...pale, tint: 0xffe08c }, 4);
     r.halo(q[0], q[1], q[2], 0xffd070, 3, 0.4, 0);
   }
-  if (r.flag('#caught')) k.ladder(m, r, 3.9, 9.4, -17.03, 2.8, 41);
   // Honest ropes, and long ones. Two of what hangs here is not.
   for (const [x, z, top, foot, q] of [[-16.2, 6.4, 85, 24, 0.3], [-16.3, -5.4, 85, 25, 0.26], [16.2, -1.6, 84, 20, 0.3], [16.1, 11.6, 84, 15, 0.26], [8.4, 16.2, 84, 30, 0.3], [-5.8, 16.3, 58, 11, 0.24]] as const) {
     const sway = (t: number) => Math.sin(t * 5 + x) * 0.3;

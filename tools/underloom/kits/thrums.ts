@@ -19,7 +19,7 @@ export default {
     tread: { size: '2-8 m wide, 1-2 m high', draw: (m) => (k.tread(m, 0, 0, 0, 5, 1.4, 2.4, { post: 1, tall: 5 }), k.tread(m, 0, 1.4, -2.4, 5, 1.4, 2.4)) },
     baluster: { size: '3-14 m tall', draw: (m) => k.baluster(m, 0, 0, 0, 6) },
     braid: { size: 'hole 2-4 m wide', draw: (m) => (m.box(-2.4, 0, -0.5, 2, 4.4, 1, k.wall), m.box(2.4, 0, -0.5, 2, 4.4, 1, k.wall), m.box(0, 3, -0.5, 2.8, 1.4, 1, k.wall), k.braid(m, 0, 0, 0, 2.6, 3)), turn: 10 },
-    ladder: { size: '1.5-4 m wide, any height', draw: (m, r) => (m.box(0, 0, -0.8, 6, 7, 1, k.wall), k.ladder(m, r, 0, 0, -0.3, 2.2, 6.4)), turn: 12 },
+    run: { size: '1.4-1.7 m wide, any height', draw: (m, r) => { for (const s of [-1, 1]) m.box(s * 1.95, 0, -0.3, 2, 6.4, 0.5, k.wall); k.run(m, r, 0, 0, 0, 1.7, 6.4, { tint: () => k.wall.tint! }); }, turn: 12 },
     burrow: { size: '0.6-1.4 m', draw: (m) => (k.heap(m, 0, 0, -1, 5, 4, 1.8), k.burrow(m, 0, 0.2, 0.6, 0.8), k.burrow(m, 1.2, 0.1, 0.4, 0.6, { yaw: 0.5 })) },
     tufts: { size: 'cards, sway', draw: (m) => k.tufts(m, 0, 0, 0, { r: 1.6, n: 9 }) },
     coil: { size: '0.8-3 m', draw: (m) => k.coil(m, 0, 0, 0, 1.8) },
