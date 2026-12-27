@@ -1,7 +1,7 @@
 /** The String Nave, the Choir beside it, the West Window and the box behind it. */
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
-import { crossing, openStall } from './crossing';
+import { choirStall, crossing } from './crossing';
 import { NOTE, along, banner, base, boots, cheer, beam, boards, chance, deck, deco, flight, ground, k, lampHung, lid, lines, marble, onWall, plaster, porches, quilt, rail, ruleStone, row, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type Mason, type P } from './office';
 
 /** Where the harp stands, down the middle of the nave; `live` plucks it. */
@@ -216,9 +216,11 @@ const shapes: Shapes = {
       for (let i = -7; i <= 7; i++) {
         if (s === 'w' && Math.abs(i) < 3) continue;
         const x = i * 2.27, toe = 3 + 10 * (Math.abs(i) / 7) ** 1.8;
+        // Draw the wall flutes in behind the two stalls on the east shelf.
+        const relief = s === 'e' && Math.abs(i) <= 3 ? 0.13 : 1;
         const feather = (t: number, w: number): P => [
           x * (0.66 + 0.34 * t) + w * (0.16 + Math.sin(t * 2.17) * 1.08),
-          toe + t * (27.36 - toe), 0.16 + (1 - w * w) * 0.57 + Math.sin(t * Math.PI) * 0.18,
+          toe + t * (27.36 - toe), relief * (0.16 + (1 - w * w) * 0.57 + Math.sin(t * Math.PI) * 0.18),
         ];
         for (const sign of [-1, 1]) for (let j = 0; j < 5; j++)
           m.quad(feather(j / 5, 0), feather(j / 5, sign), feather((j + 1) / 5, sign), feather((j + 1) / 5, 0),
@@ -233,9 +235,10 @@ const shapes: Shapes = {
     crossing(m, r, sky);
     for (const d of Object.values(r.doors)) if (d.id !== 'ha-4') m.at(...d.at, d.yaw, () => {
       const a = Array.from({ length: 15 }, (_, j): P => [Math.cos(j * Math.PI / 14) * (d.wide / 2 + 0.22), d.high + Math.sin(j * Math.PI / 14), 0.83]);
-      tube(m, a, 0.18, gilt, { caps: false });
-      for (const end of [a[0], a[14]]) m.bar(end, [end[0], -0.035, end[2]], 0.18, gilt, 6);
-      m.lamp(0, d.high, 1.5, 0xffecb7, 9, 2);
+      const light = { ...gilt, tint: 0xffecaf, glow: 1.48 };
+      tube(m, a, 0.18, light, { caps: false });
+      for (const end of [a[0], a[14]]) m.bar(end, [end[0], -0.035, end[2]], 0.18, light, 6);
+      m.lamp(0, d.high, 1.5, 0xffecb7, 9, 2.7);
     });
     const top = 27.38;
     const chalk = { ...boards, tint: 0xd5e8f6, glow: 0.27 };
@@ -279,30 +282,14 @@ const shapes: Shapes = {
       of = [0, 0, 1, 1, 2, 3, 3, 4],
       seats: [number, number, number, number][] = [[-15.6, 16, -4.2, Math.PI / 2], [-15.6, 16, 4.4, Math.PI / 2], [-1.6, 13, 3.9, Math.PI], [1.6, 13, 3.9, Math.PI], [16.3, 17, -3.4, -Math.PI / 2], [16.3, 17, 3.4, -Math.PI / 2], [-9.4, 10, -16.4, 0], [12, 21.6, -16.4, 0]];
     for (const [i, [x, y, z, yaw]] of seats.entries()) {
-      if (i < 2) m.at(x, y, z, yaw, () => openStall(m, i === 0 ? 1 : -1));
-      else k.stall(m, x, y, z, { yaw, perch: true });
-      // A bird against a round, pearl-coloured sounding board.
       m.at(x, y, z, yaw, () => {
-        if (i >= 2) {
-          const pearl = deco({ tint: 0xfff1c6, glow: 0.89, double: true });
-          m.poly(Array.from({ length: 16 }, (_, j): P => [0.81 * Math.sin(j * Math.PI / 8), 1.62 + 0.84 * Math.cos(j * Math.PI / 8), -0.74]), pearl);
-          // Fan of feathers on the roof, readable from across the void.
-          for (let j = -4; j <= 4; j++) {
-            const tip = (t: number): P => [1.69 * Math.sin(t * 0.28), 2.28 + (j % 2 ? 1.98 : 2.22) * Math.cos(t * 0.28), -0.65];
-            m.tri([0, 2.18, -0.66], tip(j - 0.48), tip(j + 0.48), deco({ tint: sung ? 0xffc02c : j % 2 ? 0x697fa7 : 0x556481, glow: 0.6, double: true }));
-          }
-        }
-        const dye = deco({ tex: 'greyfelt', tint: sung || i < 2 ? 0xffbd16 : 0x71819d, glow: 0.72 });
-        m.box(0, 0.012, 0.52, 1.6, 0.036, 1.02, dye, 'b');
+        choirStall(m, of[i], sung, i === 0 ? 1 : i === 1 ? -1 : 0);
         m.bar([0, 3.42, -0.37], [0, 26.96 - y, -0.37], 0.04, gilt, 4);
-        if (sung && i >= 2) m.box(0, 3.75, -0.37, 0.48, 2, 0.063, dye);
       });
-      m.lamp(x + Math.sin(yaw), y + 2.1, z + Math.cos(yaw), 0xffebbb, 6, 1.65);
-      const note = deco({ tex: 'greyfelt', tint: NOTE[of[i]], uv: 2 }),
-        back: P = [x - Math.sin(yaw) * 0.95, y + 3.5, z - Math.cos(yaw) * 0.95],
+      m.lamp(x + Math.sin(yaw), y + 2.7, z + Math.cos(yaw), 0xffebbb, 6, 0.84);
+      const back: P = [x - Math.sin(yaw) * 0.95, y + 3.5, z - Math.cos(yaw) * 0.95],
         over = floors[Math.min(3, of[i])],
         cord = deco({ tint: NOTE[of[i]], glow: 0.28 });
-      m.at(x, y, z, yaw, () => m.quad([-0.7, 0.04, 0.03], [0.7, 0.04, 0.03], [0.7, 0.47, 0.03], [-0.7, 0.47, 0.03], note));
       m.bar(back, [back[0], top - 0.9, back[2]], 0.047, cord, 3);
       m.bar([back[0], top - 0.9, back[2]], [over[0], top - 0.9, over[2]], 0.03, cord, 3);
       turned(m, back[0], top - 1.05, back[2], [[0, 0.05], [0.1, 0.16], [0.3, 0.16], [0.4, 0.05]], 6, deco({ tex: 'bellmetal', tint: k.hue.bell }));
@@ -314,8 +301,8 @@ const shapes: Shapes = {
       m.box(x, top - 1.3, z, 4.2, 0.4, 0.4, deco(timber));
       m.box(x, top - 0.9, z, 0.3, 0.9, 0.3, deco(timber), 'tb');
     }
-    // Ribs, and what was being sung when the notice went up.
-    k.vault(m, 0, 20.4, 0, 34.6, 34.6, 6.4, { web: false, r: 0.28 });
+    // Spring the ribs above the high stall and its spool.
+    k.vault(m, 0, 25.8, 0, 34.6, 34.6, 1, { web: false, r: 0.28 });
     const q = chance(m, 0, 0, 0, 12);
     for (let i = 0; i < 20; i++) sheet(m, -12 + q() * 26, 0, -12 + q() * 22, q() * 6, 0.8 + q() * 0.7);
     m.at(0.4, 0, 6.4, 0, () => {
