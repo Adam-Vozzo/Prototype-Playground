@@ -2,7 +2,8 @@
 import type { Game, TalkLine } from '../../game/types';
 import { ask, speaker } from '../../people/talk';
 import { now, type Hand } from '../now';
-import type { SceneBook, SceneDef } from '../scenes';
+import type { Stage } from '../director';
+import type { Board, SceneBook, SceneDef } from '../scenes';
 import { M, N, P, R } from '../voices/hands';
 import { guest, v } from './parts';
 
@@ -34,9 +35,28 @@ const reads = (needs: string, lines: (g: Game) => TalkLine[]): SceneDef => ({
     await s.say(who, lines(game));
   },
 });
+// Sit just past the lamp, on the listening side. Keep the same frame through
+// both halves of the exchange, with the hand above the words.
+const ear = (s: Stage, b: Board, over = 0) => {
+  const seat = b.at('treadler');
+  return s.shot(seat.clone().add(v(9.6, 13.05, 4.8)), seat.add(v(-0.2, 11.36, -1)), { fov: 43, over });
+};
+
 /** The stay comes out. Whatever else happens in the room follows from the flag. */
 const gives = (h: Hand, needs: string, lines: (g: Game) => TalkLine[]): SceneDef => ({
   ...talk(needs + ' `who`: the Hand. Sets the flag at the end.', lines, 1.4),
+  ...(h === 'treadler' && {
+    async run(s: Stage, b: Board) {
+      if (!b.who) return false;
+      await ear(s, b);
+      await s.say(b.who, lines(b.game));
+      // See her lift clear of the pedal, and the light come up at the Climb.
+      b.room.done('#treadler');
+      const seat = b.at('treadler');
+      await s.shot(seat.clone().add(v(-19.5, 11, 29.9)), seat.add(v(6, 11.35, 5)), { fov: 60, drift: v(0, 0.26, 0) });
+      await s.wait(4.2);
+    },
+  }),
   after(g, b) {
     g.sound.play('moment.stay', b.who?.pos);
     b.room.done({ murrey: '#dyer', provost: '#provost', treadler: '#treadler', reader: '#reader' }[h]);
@@ -142,15 +162,16 @@ export const hands: SceneBook = {
     async run(s, b) {
       const e = b.who;
       if (!e) return false;
-      await s.frame(e, 'face', { over: 0.9 });
+      await ear(s, b, 0.75);
       await s.say(e, [
         ask(
           N('(Her ear. It is the size of a door, and there is a lamp in it. She holds quite still, to be told.)'),
           ['You can let go now.', [N('(She shakes her head. Then she stops, and thinks about it.)')]],
           ['You are breathing already.', [N('(She looks down at her ribs. They are going in and out. They have been for years.)')]],
         ),
-        N('(She takes her hand away from her mouth.)'),
+        N('(She takes her hand away from her mouth.)', 'breathe'),
       ]);
+      await s.wait(0.38);
     },
   },
   'treadler.after': gives('treadler', 'treadles.foot, once she has breathed out.', (g) => [
