@@ -129,7 +129,7 @@ export function coil(g: Loom, foot: V3, yaw: number, high: number, tail = true):
   for (let k = 0; k <= 14; k++) {
     // It leaves the ring sideways, as a thread does, already on its way.
     const a = yaw - Math.PI / 2 - turn * (1 - k / 14),
-      r = tail ? 0.62 + 0.16 * (k / 14) : 0.68 - 0.06 * (k / 14);
+      r = tail ? 0.62 + 0.16 * (k / 14) : 0.62 + 0.03 * (k / 14);
     lay(Math.sin(a) * r, Math.cos(a) * r, high);
   }
   const last = out[out.length - 1].clone();
