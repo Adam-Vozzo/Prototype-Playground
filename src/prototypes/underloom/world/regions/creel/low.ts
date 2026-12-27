@@ -158,23 +158,23 @@ function scales(m: Mason, x: number, z: number) {
 
 /**
  * The way on through the Low Racks, for whoever stands on the floor of it with a dozen ways out: a reel as big as a cart over the door to the Turning Stair, and its
- * red thread, which runs back over all three roads to the door one came in by, from arm to arm along the uprights. Red carries you, here as well.
+ * red thread, which runs back over all three roads to the chute by the town hoist, from arm to arm along the uprights. Red carries you, here as well.
  */
 function redline(m: Mason) {
-  const eye: P[] = [[-1.65, 6.6, 35.36], [-5, 7.4, 32], [-5, 8.2, 20], [-5, 8.9, 8], [-5, 10.4, -4], [-5, 11.2, -16], [-5, 12.7, -28], [5, 13.2, -28], [5, 14.8, -16], [5, 16.4, -4], [-5, 17.2, -4]],
+  const eye: P[] = [[-5, 6.045, 28.26], [-5, 8.2, 20], [-5, 8.9, 8], [-5, 10.4, -4], [-5, 11.2, -16], [-5, 12.7, -28], [5, 13.2, -28], [5, 14.8, -16], [5, 16.4, -4], [-5, 17.2, -4]],
     reel: P = [-15.9, 20.6, -7.7],
     red = deco({ tex: 'twist', uv: 0.5, tint: RED, glow: 0.3 }),
     all: P[] = [...eye, [reel[0] + 1.6, reel[1] + 0.9, reel[2]]];
-  // The first end is wound on a peg sunk in the south planking.
-  m.bar([-1.65, 6.6, 35.5], [-1.65, 6.6, 35.05], 0.16, strap, 8);
-  m.bar([-1.65, 6.6, 35.1], [-1.65, 6.6, 35.03], 0.24, deco({ tex: 'brass', tint: hue.brass }), 8);
+  // The first end winds onto the chute's cross strap, clear of the packers and the wire.
+  m.bar([-5, 5.79, 28.45], [-5, 5.79, 28.12], 0.16, strap, 8);
+  m.bar([-5, 5.79, 28.17], [-5, 5.79, 28.1], 0.24, deco({ tex: 'brass', tint: hue.brass }), 8);
   for (let i = 1; i < all.length; i++) {
     const [a, b] = [all[i - 1], all[i]],
       far = Math.hypot(b[0] - a[0], b[2] - a[2]),
       line = sag(a, b, far * 0.055, 7);
     tube(m, line, 0.1, red, { n: 5, caps: false });
     // Every few metres a hank of the same hangs on it, or one would take it for a rope. Over the floor between the presses they reach down to where one looks.
-    for (const k of far > 9 ? [2, 5] : [3]) if (i < all.length - 1) skeins(m, [line[k][0], line[k][1], line[k][2]], [line[k][0] + (b[0] - a[0]) * 0.02, line[k][1], line[k][2] + (b[2] - a[2]) * 0.02], 1, { long: i === 5 ? 5.6 : 1.5, rod: false, tints: [RED] });
+    for (const k of far > 9 ? [2, 5] : [3]) if (i < all.length - 1) skeins(m, [line[k][0], line[k][1], line[k][2]], [line[k][0] + (b[0] - a[0]) * 0.02, line[k][1], line[k][2] + (b[2] - a[2]) * 0.02], 1, { long: i === 4 ? 5.6 : 1.5, rod: false, tints: [RED] });
   }
   // Two draws have run slack. First from the bobbin in the sling, then all the way down to the one on the boards.
   for (const [z, x, y, end, drop] of [[20, -11.38, 9.92, 20, 6.14], [8, -11.15, 2.35, -1.5, 1.94]]) {
@@ -568,7 +568,15 @@ const shapes: Shapes = {
     // Ties across at the level every room of the Creel has them.
     for (const z of Z) tie(m, [-17.4, 20, z], [17.4, 20, z], 0.6);
     for (const z of [-28, -16, -4]) tie(m, [-17.4, 13.7, z], [-6, 13.7, z], 0.5);
-    for (const x of X) tie(m, [x, 19.4, -35.4], [x, 19.4, 35.4], 0.5);
+    // Headroom over the chute's lookout. The last length bears on the same posts, one storey higher.
+    for (const x of X) {
+      if (x !== -6) tie(m, [x, 19.4, -35.4], [x, 19.4, 35.4], 0.5);
+      else {
+        tie(m, [x, 19.4, -35.4], [x, 19.4, 20], 0.5);
+        tie(m, [x, 22.6, 20], [x, 22.6, 32], 0.5);
+        tie(m, [x, 19.4, 32], [x, 19.4, 35.4], 0.5);
+      }
+    }
     // Shelves to the vanishing point. Those within reach are real, the rest are painted on boards that are real.
     stack(m, -15.4, 0, -22, 26, 4, { yaw: W, deep: 1.9, each: 2.5, full: 0.9, flat: false });
     // Under the gallery it would be night, and that is the side one goes up on.
@@ -686,6 +694,10 @@ const shapes: Shapes = {
     m.box(w0, 0, cheek, 0.2, 17, seat - z0, { ...iron, cell: 4 }, 'b');
     m.box(w0, 0, seat, 0.29, 17.03, 0.38, strap, 'b');
     m.box(w0, 0, cheek, 0.27, 0.3, seat - z0 - 0.12, strap, 'b');
+    // Behind the packers the next wall is only inches away. Line that bay right up to the tie.
+    m.box(-5.9, 8.6, 35.52, 8.2, 10.8, 0.24, walling, 'b');
+    for (const x of [-9.87, -6, -1.93]) m.box(x, 8.56, 35.42, 0.26, 10.84, 0.33, post);
+    for (const y of [11.31, 16.56, 19.13]) m.box(-5.9, y, 35.32, 8.2, 0.27, 0.2, post);
     // Somebody could not see that much bare iron without putting shelves on it.
     m.at(e0 + 0.1, 0, zm, W, () => {
       const wide = dz - 0.5, frame = deco({ ...post, foot: 0, cell: 6 });
@@ -712,15 +724,70 @@ const shapes: Shapes = {
     ringArm(m, r, [w0, 8.3, 30.1], [-8.55, 7.45, 30.1]);
     // Beside the upright the wire is patched, all the way up, and at the top is where the packers stood: their boards, their lamp, and a bale that never went down.
     const patch = 3.6, zp = 32.1;
+    for (const z of [30.66, 33.54]) m.box(e0 - 0.015, 0, z, 0.112, 17.1, 0.22, deco(post), 'b');
     m.at(e0 - 0.02, 0, zp, -W, () => crated(m, patch, 17.1));
     m.clip(e0 - 0.03, 0, zp, 0.2, 17.1, patch, 'wood');
-    deck(m, e0 - 0.3, zp - patch / 2, -2.4, zp + patch / 2, 17.25, { open: 'w', joist: false });
-    for (const z of [-1.3, 1.3]) brace(m, [-2.7, 16.6, zp + z], [e0 + 0.5, 14.9, zp + z]);
-    m.at(-4, 17.25, zp + 1.05, 0.12, () => {
+    // Three short flights round the post. The next floor is always beside the climber.
+    // Turn on the boards, then come back the other way. A missed kick only costs this flight.
+    const tread = { ...boards, tint: 0xf1bb80, foot: 0, cell: 2 },
+      bolt = deco({ tex: 'brass', tint: hue.brass });
+    for (const z of [28.83, 35.26]) m.box(-4.29, 0, z, 0.22, 17, 0.21, post, 'b');
+    for (const [i, y] of [0, 5.75, 11.5].entries()) {
+      const south = i === 1, inner = south ? 32.5 : 31.5, outer = south ? 35.26 : 28.83;
+      for (const z of [inner, outer]) {
+        m.box(-5.36, y, z, 2.08, 5.75, 0.2, tread, y ? '' : 'b');
+        for (const h of [0.13, 2.85, 5.47]) {
+          m.box(-5.36, y + h, z, 2.11, 0.12, 0.23, strap);
+          for (const x of [-6.24, -4.48]) m.box(x, y + h + 0.022, z, 0.07, 0.076, 0.27, bolt);
+        }
+        // Cap the exposed end grain.
+        m.box(-6.4, y, z, 0.08, 5.75, 0.215, deco(post));
+      }
+      if (i === 2) break;
+      const z1 = south ? 28.73 : 32.4, z2 = south ? 31.6 : 35.38, top = y + 5.75;
+      deck(m, -6.4, z1, -4.31, z2, top, { open: 'w', joist: false });
+      deck(m, -7.72, south ? z1 : 29.45, -6.4, south ? 34.6 : z2, top, { open: 'e', joist: false });
+      for (const z of [31.73, 32.27]) brace(m, [-7.49, top - 0.49, z], [-6.35, top - 1.7, z]);
+      // The landing's underside, bright enough to pick out from the shutter.
+      const lining = deco({ ...boards, tint: 0xffcf91, cell: 0.58, glow: 0.09 }),
+        lampZ = south ? 30.56 : 33.66;
+      m.box(-6.88, top - 0.38, south ? 31.67 : 32.41, 0.98, 0.08, 5.19, lining, 't');
+      m.box(-5.36, top - 0.38, (z1 + z2) / 2, 1.43, 0.08, z2 - z1 - 0.68, lining, 't');
+      lampHung(m, r, -6.94, top - 0.37, lampZ, 1.13, { reach: 8, power: 2.4, size: 1.28, color: 0xffb348 });
+    }
+    lampOn(m, r, -6.43, 2.3, 31.5, -W, { reach: 6, power: 1.45 });
+    // Step out on the hall side with the red draw and the first reel straight ahead.
+    deck(m, -7.55, 27.04, -4.28, 28.73, 17.25, { open: 's', joist: false });
+    for (const x of [-7.31, -4.56]) brace(m, [x, 16.77, 27.29], [x, 15.22, 28.56]);
+    // Outside, the two ends of the empty bay stand a kick apart. Only the full bay has a floor overhead.
+    const end = -1.82, back = -3.76, span = end - back, middle = (end + back) / 2;
+    for (const z of [28.85, 32, 35.15]) {
+      const top = z === 28.85 ? 17.25 : 16.59;
+      m.box(end - 0.16, 0, z, 0.32, top, 0.32, post, 'b');
+      socket(m, end - 0.16, 0, z, 0.32, strap, { h: 0.3, out: 0.055 });
+      const side = z === 32 ? -1 : 1;
+      if (z !== 35.15) m.box(middle, 0, z + side * 0.2, span, top, 0.12, { ...boards, tint: 0xdc7854, cell: 2.5 }, 'b');
+      for (let i = 0; i < 6; i++) {
+        const y = 0.42 + i * 3.2;
+        m.box(middle - 0.16, y, z, span - 0.25, 0.14, 0.31, deco(post));
+        m.box(end, y, z, 0.035, 0.14, 0.19, strap);
+        if (z === 35.15) continue;
+        m.box(middle, y, z + side * 0.264, span, 0.14, 0.018, strap);
+        for (const x of [back + 0.12, end - 0.16]) m.box(x, y + 0.03, z + side * 0.28, 0.08, 0.08, 0.04, bolt);
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      const y = 0.42 + i * 3.2;
+      m.box(middle, y, 33.575, span, 0.14, 2.84, post);
+      if (i < 5) for (const [j, z] of [33.04, 34.35].entries())
+        bobbin(m, middle, y + 0.14, z, 1.8 + ((i + j) % 3) * 0.35, { wide: 0.24, tint: DYES[(i + 2 * j) % DYES.length], n: 9 });
+    }
+    deck(m, e0 - 0.3, 31.74, end + 0.1, 35.35, 17.25, { open: 'w', joist: false });
+    m.at(-2.68, 17.25, 34.5, 0.12, () => {
       m.box(0, 0, 0, 1.1, 0.8, 1, { tex: 'lint', tint: 0xf0dcb4, solid: 'cloth', cell: 2 });
       for (const s of [-0.28, 0.28]) tube(m, [[s, 0, 0.52], [s, 0.8, 0.52], [s, 0.83, 0], [s, 0.8, -0.52], [s, 0, -0.52]], 0.035, deco({ tex: 'twist', tint: DYES[1] }), { n: 4, caps: false });
     });
-    lampOn(m, r, -5.55, 18.9, 32, W, { reach: 9, power: 1.4 });
+    lampOn(m, r, -6.4, 15.9, 32, -W, { reach: 11, power: 2.25 });
     ringArm(m, r, [-6, 11.4, 20], [-8, 11.4, 24]);
     // Where the chimney lets you out: high on the north wall, and down from there by two shelves.
     deck(m, -6.4, -35.4, 3.4, -30.6, 22, { open: 'n' });
