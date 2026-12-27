@@ -3,6 +3,7 @@
  * Fringe in it, lights the far corner like a stage; five boxes go up the walls; and the audience hangs over it all, asleep. The curtains are old
  * rose. The one red thing is the cloth from the Ropewalk, which goes on in here, in the corner the light falls into: that is the way up.
  */
+import { laid } from '../../../look/paint';
 import { flat, silhouettes } from './air';
 import { blend, dolls } from './dress';
 import { c, fold, k, marks, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
@@ -165,6 +166,48 @@ function roof(m: Mason, r: ShapeKit) {
   c.turned(m, X, 41.2, Z, [[0, 0.2], [0.3, 1], [0.8, 1.7], [1.9, 1.6]], 14, gilt, { caps: false });
 }
 
+/** The stalls follow the bleached walk. Three metres clear of its braid,
+ * then up into the wings. The short bank rolls back down before the boxes. */
+function stalls(m: Mason, runner: P[], east: number, south: number) {
+  const west = -17, back = -15, apron = 11, grain = laid('plank'),
+    wood: Coat = { tex: 'plank', tint: 0xb87468, solid: 'wood', cell: 5 },
+    level = (a: number, b: number, n: number, s: number) => m.quad([a, 0, s], [b, 0, s], [b, 0, n], [a, 0, n], wood);
+  level(-east, west, -south, south);
+  level(0, east, -south, south);
+  level(west, 0, -south, back);
+  level(west, 0, apron, south);
+
+  const rise = (x: number, z: number) => {
+    let near = Infinity;
+    for (let i = 1; i < runner.length; i++) {
+      const [a, , b] = runner[i - 1], dx = runner[i][0] - a, dz = runner[i][2] - b,
+        u = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz)));
+      near = Math.min(near, Math.hypot(x - a - u * dx, z - b - u * dz));
+    }
+    const end = Math.min(1, (x - west) / 5, -x / 5),
+      // Keep the second balcony out of reach from the floor.
+      wing = z < 0 ? Math.min(1.8, (near - 4.9) * 0.32, (z - back) * 0.45)
+        : Math.min(1, (near - 4.9) * 0.44, (apron - z) * 0.6);
+    return Math.max(0, wing) * end * end * (3 - 2 * end);
+  };
+  const rows = Array.from({ length: 1 - west }, (_, i) => Array.from({ length: 2 * (apron - back) + 1 }, (_, j): P => {
+    const x = west + i, z = back + j / 2;
+    return [x, rise(x, z), z];
+  }));
+  for (let i = 1; i < rows.length; i++) for (let j = 1; j < rows[i].length; j++) {
+    const corners: [P, P, P, P] = [rows[i - 1][j], rows[i][j], rows[i][j - 1], rows[i - 1][j - 1]];
+    m.quad(...corners, wood, corners.map(([x, , z]) => [x / grain, -z / grain]), { tint: corners.map(([, y]) => blend(wood.tint!, 0x804050, y / 1.8)) });
+  }
+  // Petals lie on the same diagonal as the boards, including at the rounded ends.
+  return (x: number, z: number) => {
+    if (x <= west || x >= 0 || z <= back || z >= apron) return 0;
+    const i = Math.floor(x - west), j = Math.floor(2 * (z - back)), u = x - west - i, v = 2 * (z - back) - j,
+      sw = rows[i][j + 1][1], ne = rows[i + 1][j][1];
+    return u + v < 1 ? rows[i][j][1] * (1 - u - v) + sw * v + ne * u
+      : rows[i + 1][j + 1][1] * (u + v - 1) + sw * (1 - u) + ne * (1 - v);
+  };
+}
+
 /** 48 x 44 x 32. In at the west, y 0; on to the Creel at the north, y 18. */
 export function gallery(m: Mason, r: ShapeKit) {
   const n = r.doors['cr-thrums'].at,
@@ -217,8 +260,8 @@ export function gallery(m: Mason, r: ShapeKit) {
   sheets(m);
 
   // The floor: wine-dark boards, and down the middle what the light has bleached, from the door to the first box.
-  r.floor({ tex: 'plank', tint: 0xb87468, solid: 'wood', cell: 5 });
   const runner: P[] = c.spline([[-23, 0, 0.3], [-19, 0, 0.6], [-14.5, 0, 3.4], [-8, 0, 3.4], [-1, 0, 1.4], [1.5, 0, 1]], 12);
+  const boards = stalls(m, runner, E, S);
   for (let i = 1; i < runner.length; i++) {
     const [p, q] = [runner[i - 1], runner[i]],
       l = Math.hypot(q[0] - p[0], q[2] - p[2]),
@@ -233,7 +276,7 @@ export function gallery(m: Mason, r: ShapeKit) {
   const petals = c.chance(m, 6, 1, 6);
   for (let i = 0; i < 90; i++) {
     const [x, z, s, t] = [-21 + petals() * 42, 2 + (petals() < 0.5 ? -1 : 1) * (2.4 + petals() * 10), 0.05 + petals() * 0.07, petals() * 6];
-    if (z > -9.4 && z < 15) m.at(x, 0.02 + (x > 1.8 && x < 10.2 ? 2.06 : 0), z, t, () => m.quad([-s, 0.02, s * 0.8], [s * 1.2, 0.05, s * 0.4], [s, 0.01, -s], [-s * 0.6, 0.06, -s * 0.7], { ...flat(c.pick(petals, [0xd8485c, 0xf08c8c, 0xc83c44, 0xffc4a8]), 0.5), double: true }));
+    if (z > -9.4 && z < 15) m.at(x, 0.02 + (x > 1.8 && x < 10.2 ? 2.06 : boards(x, z)), z, t, () => m.quad([-s, 0.02, s * 0.8], [s * 1.2, 0.05, s * 0.4], [s, 0.01, -s], [-s * 0.6, 0.06, -s * 0.7], { ...flat(c.pick(petals, [0xd8485c, 0xf08c8c, 0xc83c44, 0xffc4a8]), 0.5), double: true }));
   }
   // The rail across the floor is dressed for a first night: swags along both its sides, caught up with gold.
   for (const [x, s] of [[1.95, -1], [10.05, 1]] as const) {

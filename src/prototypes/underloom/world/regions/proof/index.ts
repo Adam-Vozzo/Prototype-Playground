@@ -75,5 +75,8 @@ const lives: Lives = {
     r.item('proof-patch', r.mark('patch').at);
     r.onEnter(() => r.done('proof-end'));
   },
+  hollow() {},
+  nook() {},
+  cellar() {},
 };
 export default lives;
