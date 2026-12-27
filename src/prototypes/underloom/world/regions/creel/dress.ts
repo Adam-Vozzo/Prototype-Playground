@@ -17,7 +17,7 @@ import { bobbin, hue, kept, wood } from '../../kits/creel';
 import { boards, DYES, strap } from './scaffold';
 
 /** Where each of the nine boards of the sheet `plank` begins, of its width. */
-const SEAMS = [0, 15, 28, 45, 59, 71, 87, 100, 115, 128].map((n) => n / 128);
+export const SEAMS = [0, 15, 28, 45, 59, 71, 87, 100, 115, 128].map((n) => n / 128);
 /**
  * From point to point on the floor at `y`, `wide` metres of it trodden pale. It is the floor's own boards that are paler, each as far as it was walked on,
  * so its edge runs in steps along the seams whichever way the path goes.
@@ -71,7 +71,9 @@ export function skeins(m: Mason, a: P, b: P, n: number, o: { long?: number; rod?
       wide = 0.2 + c() * 0.08;
     m.at(a[0] + dir[0] * t, a[1] + (b[1] - a[1]) * t, a[2] + dir[1] * t, yaw, () => {
       const coat = deco({ tex: 'twist', uv: 0.5, tint });
-      tube(m, [[-wide, -long * 0.9, 0], [-wide * 1.1, -long * 0.4, 0.05], [-0.09, 0.04, 0], [0.09, 0.04, 0], [wide * 1.1, -long * 0.4, -0.05], [wide, -long * 0.9, 0], [0, -long, 0], [-wide, -long * 0.9, 0]], 0.1, coat, { n: 5, caps: false });
+      // One loop, joined on top, where the rod or the rope lies over the join. Below it is round, however long it is.
+      const foot = Math.min(0.34, long * 0.2);
+      tube(m, [[0, 0.06, 0], [-0.1, 0.02, 0], [-wide * 1.1, -long * 0.4, 0.05], [-wide, foot - long, 0], [-wide * 0.62, foot * 0.25 - long, 0], [wide * 0.62, foot * 0.25 - long, 0], [wide, foot - long, 0], [wide * 1.1, -long * 0.4, -0.05], [0.1, 0.02, 0], [0, 0.06, 0]], 0.1, coat, { n: 5, caps: false });
     });
   }
 }

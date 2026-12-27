@@ -189,7 +189,8 @@ const rooms: Lives = {
   },
   async gully(r) {
     lay(r);
-    if (!r.flag('#tinea')) leader(r, r.marks('lead').map((q) => q.at));
+    // It is still alight when one stands by it, so that from the bottom one sees the two of them: its own, cold, and the warm one over the lip.
+    if (!r.flag('#tinea')) leader(r, r.marks('lead').map((q) => q.at), 3);
     const bones = r.marks('den')[0].at;
     r.read('mo-bones', bones.clone().setY(bones.y + 0.4), { title: 'Bones', sort: 'SMALL, SEVERAL', text: 'They were shown the way. All of them had very good manners, by the look of it: they are lying in a queue.' }, 1.8);
     await life(r);

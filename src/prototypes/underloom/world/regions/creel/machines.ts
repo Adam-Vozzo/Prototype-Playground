@@ -1,6 +1,6 @@
 /** The Creel's moving parts: belts, bobbins that roll, the stair on a thread, the hoist's cage. Everything here runs in the game. */
 import * as T from 'three';
-import type { P } from '../../../areas/mason';
+import type { Coat, P } from '../../../areas/mason';
 import type { V3 } from '../../../game/types';
 import type { Mover } from '../../../game/solids';
 import { shaft } from '../../../look/glow';
@@ -319,19 +319,65 @@ export function ropeLadder(r: Room, at: Mark, foot: number, key: string) {
   });
 }
 
-/** The hoist's cage, floor at y 0: posts, a roof with a lamp, a brass plate. Shut to the north, where the rail is. */
+/**
+ * The hoist's cage, floor at y 0: made by whoever made the crane on the quay it goes to. Four posts with irons round their ends, beams laid across
+ * each other, boards on top with the day between them. Open all round but to the north, where its rails are and one could step into the shaft.
+ */
 export function cage(r: Room, size: number) {
   const { m } = r,
     s = size,
     h = 3.1,
-    c = deco({ ...wood, tint: 0x8a6a48 });
-  m.box(0, -0.3, 0, s, 0.3, s, { ...wood, cell: 99 }, '', { ...boards, cell: 99 });
-  m.box(0, h, 0, s, 0.24, s, { ...wood, cell: 99 });
-  for (const x of [-1, 1]) for (const z of [-1, 1]) m.box((x * (s - 0.16)) / 2, 0, (z * (s - 0.16)) / 2, 0.16, h, 0.16, { ...wood, cell: 99 }, 'tb');
-  m.box(0, 0, -s / 2 + 0.08, s - 0.3, 1, 0.1, { ...wood, cell: 99 }, 'b');
-  for (let i = 0; i < 8; i++) m.bar([(i / 7 - 0.5) * (s - 0.5), 1, -s / 2 + 0.08], [(i / 7 - 0.5) * (s - 0.5), h, -s / 2 + 0.08], 0.025, strap, 3);
-  m.box(0, h - 0.62, s / 2 - 0.04, 1.7, 0.5, 0.06, { tex: 'label', tint: hue.brass, solid: false, cell: 99 });
-  turned(m, 0, h - 0.42, 0, [[0, 0.05], [0.08, 0.14], [0.26, 0.15], [0.36, 0.06]], 7, { tint: hue.lamp, glow: 1, solid: false });
-  for (const x of [-0.5, 0.5]) beam(m, [x, h + 0.24, -0.2], [0, h + 1.1, 0], 0.1, 0.12, c);
+    e = s / 2 - 0.12,
+    oak: Coat = { tex: 'plank', tint: 0xb87a50, solid: 'wood', uv: 2 },
+    slim = deco({ ...oak, tint: 0x946a5c }),
+    pale = deco({ tex: 'iron', tint: 0xb09a84 }),
+    // The grain goes along it, as it grew.
+    stick = (a: P, b: P, w: number, d: number, coat: Coat) => {
+      const A = new T.Vector3(...a),
+        up = new T.Vector3(...b).sub(A),
+        long = up.length(),
+        x = new T.Vector3(up.z, 0, -up.x);
+      if (x.lengthSq() < 1e-4) x.set(1, 0, 0);
+      x.normalize();
+      up.normalize();
+      m.with(new T.Matrix4().makeBasis(x, up, x.clone().cross(up)).setPosition(A), () => m.box(0, 0, 0, w, long, d, coat));
+    },
+    // Iron round something square: a band, and a nail's head on each face of it.
+    band = (x: number, y: number, z: number, w: number, high: number) => {
+      m.box(x, y, z, w, high, w, { ...strap, tint: 0x94808a });
+      for (const u of [-1, 1]) {
+        m.box(x + (u * w) / 2, y + high / 2 - 0.03, z, 0.03, 0.06, 0.06, pale);
+        m.box(x, y + high / 2 - 0.03, z + (u * w) / 2, 0.06, 0.06, 0.03, pale);
+      }
+    };
+  m.box(0, -0.3, 0, s, 0.3, s, { ...oak, tint: 0x6f5a44 }, '', boards);
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) {
+      stick([x * e, 0, z * e], [x * e, h, z * e], 0.2, 0.2, oak);
+      band(x * e, 0, z * e, 0.25, 0.14);
+      band(x * e, h - 0.36, z * e, 0.25, 0.2);
+      // Shoes round the corners of the floor.
+      m.box((x * s) / 2 - x * 0.16, -0.31, (z * s) / 2, 0.36, 0.32, 0.04, strap);
+      m.box((x * s) / 2, -0.31, (z * s) / 2 - z * 0.16, 0.04, 0.32, 0.36, strap);
+      stick([x * e, h - 0.72, z * e], [x * (e - 0.62), h + 0.02, z * e], 0.09, 0.12, slim);
+      stick([x * e, h - 0.72, z * e], [x * e, h + 0.02, z * (e - 0.62)], 0.09, 0.12, slim);
+    }
+    stick([x * e, h + 0.11, -s / 2 - 0.16], [x * e, h + 0.11, s / 2 + 0.16], 0.2, 0.22, oak);
+  }
+  for (const z of [-1, 1]) stick([-s / 2 - 0.16, h + 0.3, z * e], [s / 2 + 0.16, h + 0.3, z * e], 0.2, 0.18, oak);
+  for (let i = 0; i < 8; i++) {
+    const x = ((i + 0.5) / 8 - 0.5) * (s + 0.1);
+    stick([x, h + 0.42, -s / 2 - 0.02 - (i % 3) * 0.05], [x, h + 0.42, s / 2 + 0.04 + ((i * 2) % 3) * 0.05], 0.37, 0.06, { ...oak, tint: [0x9a8060, 0x8e7354, 0xa3886a][i % 3] });
+  }
+  // A rail for the hand and one for the knee.
+  for (const [y, d] of [[1, 0.09], [0.52, 0.07]]) stick([-e, y, -e], [e, y, -e], d, d + 0.02, deco({ ...oak, tint: 0xb09672 }));
+  stick([0, 0, -e], [0, 1, -e], 0.08, 0.08, slim);
+  m.clip(0, 0, -e, s - 0.4, 1.06, 0.1, 'wood');
+  m.box(0, h - 0.56, e, 1.7, 0.5, 0.06, { tex: 'label', tint: hue.brass, solid: false });
+  for (const x of [-0.6, 0.6]) m.bar([x, h - 0.08, e], [x, h + 0.02, e], 0.02, strap, 3);
+  m.bar([0, h - 0.12, 0], [0, h + 0.4, 0], 0.02, strap, 3);
+  turned(m, 0, h - 0.46, 0, [[0, 0.05], [0.08, 0.14], [0.26, 0.15], [0.36, 0.06]], 7, { tint: hue.lamp, glow: 1, solid: false });
+  for (const x of [-1, 1]) stick([x * (e - 0.3), h + 0.42, 0], [x * 0.03, h + 1.12, 0], 0.13, 0.13, slim);
+  band(0, h + 0.94, 0, 0.24, 0.2);
 }
 export type { Mover };

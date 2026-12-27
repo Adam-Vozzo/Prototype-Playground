@@ -296,6 +296,8 @@ try {
       for (let z = -d / 2 + 1; z < d / 2 - 0.9; z += 1) {
         if (ways.some((q) => q.face === 'down' && Math.abs(x - q.at[0]) < q.wide / 2 + 0.3 && Math.abs(z - q.at[2]) < q.high / 2 + 0.3)) continue;
         if (solids.ray(new T.Vector3(ox + x, oy + h - 0.7, oz + z), down, h + 1)) continue;
+        // Outside a room that is no box there is only rock, and nobody falls there.
+        if (!room.plan.open && !solids.ray(new T.Vector3(ox + x, oy - 0.5, oz + z), new T.Vector3(0, 1, 0), h + 1)) continue;
         pits++;
         pit ??= new T.Vector3(ox + x, oy, oz + z);
       }

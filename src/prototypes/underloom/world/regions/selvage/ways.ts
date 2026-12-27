@@ -1,4 +1,4 @@
-/** How one leaves the town by other ways than the toll gate: the oven at the stern, the stair to the Berth, the hatch, the hoist's gangway, the ledge up at the mooring. */
+/** How one leaves the town by other ways than the toll gate: the oven at the stern, the stair to the Berth, the hatch, the ledge up at the mooring. The goods quay behind the lace gate is in quay.ts. */
 import { Matrix4 } from 'three';
 import type { Coat, P } from '../../../areas/mason';
 import { oak, tint, trim, type Kit } from '../../../areas/selvage/kit';
@@ -264,25 +264,6 @@ function blueLine(k: Kit) {
       m.lathe(0, 0, 0, [[0, 0.46], [0.08, 0.52], [0.16, 0.46], [0.16, 0.3], [0.08, 0.26]], 9, { ...blue, tint: i % 2 ? 0x3a98f0 : 0x2b80d8 }, false)));
   }
   for (const y of [3.5, 3.6, 3.7]) m.lathe(-0.9, y, 11.6, [[0, 0.12], [0.05, 0.16], [0.1, 0.12]], 7, blue, false);
-}
-
-/** From the goods hoist's cage, along her side to the backs of the market. */
-export function gangway(k: Kit, r: ShapeKit) {
-  const { m } = k,
-    q = r.doors['cr-hoist'],
-    z = q.at[2];
-  doorWall(k, q, 4.2, 4, { ...board, tint: 0x7a6450 });
-  k.deck(-22, 0, z, 4, 4.2);
-  k.deck(-21.9, -0.03, z + 6.6, 2.4, 9);
-  k.deck(-20.6, 0.015, -28.4, 5.2, 3);
-  k.rail([[-20, 0, z - 2], [-20, 0, z + 2], [-20.65, 0, z + 2.2], [-20.65, 0, -30.1], [-18.4, 0, -30.1]], 0.95, 'rope');
-  k.rail([[-23.15, 0, z + 2.2], [-23.15, 0, -26.9], [-20.8, 0, -26.8]], 0.95, 'rope');
-  // What the hoist brought up last, and when anybody last signed for it.
-  k.crate(-21, 0, z - 1.5, 0.9);
-  k.crate(-21.1, 0.72, z - 1.5, 0.6);
-  for (let i = 0; i < 4; i++) m.lathe(-22.5 + i * 0.45, 0, z + 1.6 - (i % 2) * 0.3, [[0, 0.2], [0.05, 0.2], [0.08, 0.1], [0.5, 0.1], [0.53, 0.2], [0.58, 0.2]], 8, { tex: 'plank', tint: [0xb0734c, 0x8a9a86, 0xc9ab7a][i % 3], solid: 'wood', cell: 9 });
-  k.lantern(-22, 3.7, z + 0.2, { drop: 0.3, radius: 8, power: 1 });
-  k.beam([-23.4, 3.8, z + 0.2], [-21.9, 3.75, z + 0.2], 0.1, 0.12, trim);
 }
 
 /** Up beside the eye: the ledge the rings lead to. Two staves stand close under it, close enough for a back and two feet. */
