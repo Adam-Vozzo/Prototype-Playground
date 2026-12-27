@@ -491,13 +491,13 @@ export class Solids {
   /**
    * Is this point inside something solid? Solids are only skins: whoever is past one has room and could stand, hold on and climb in there. So look all round,
    * level, as posts are often open at the ends, and upwards at a slant, where one looks out of the belly of a cloth; from inside, every skin is met from
-   * behind. Two of the twelve may meet something that is stuck into it.
+   * behind. Two of the twelve may meet something that is stuck into it, or find the way out at the ends of a drum that lies on its side.
    */
   buried(p: V3): boolean {
     let front = 0;
     for (const dir of round) {
       const h = this.ray(p, dir, 12);
-      if (!h || (!h.behind && ++front > 2)) return false;
+      if (!h?.behind && ++front > 2) return false;
     }
     return true;
   }

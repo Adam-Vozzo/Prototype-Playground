@@ -136,7 +136,7 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
       const far = Math.hypot(at.x - p.pos.x, at.z - p.pos.z),
         top = at.y + THICK;
       // Feet: the sole crossed it this step, or is a hand's breadth under it.
-      if (!crouching && far < 0.42 && was.y >= top - 0.12 && p.pos.y <= top + 0.1 && p.pos.y > top - 0.55) {
+      if (!crouching && far < 0.42 && was.y >= top - 0.12 && p.pos.y <= top + 0.1 && p.pos.y > top - 0.55 && !inside(q.copy(at).setY(top))) {
         const impact = -p.vel.y;
         pace = p.vel.x * dir.x + p.vel.z * dir.z;
         hold(b, k, 'stand');
