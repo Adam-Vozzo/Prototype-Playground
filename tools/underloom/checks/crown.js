@@ -3,7 +3,7 @@
  *
  *   node tools/underloom/shot.mjs --room crown.eaves --script tools/underloom/checks/crown.js --query "part=storm"
  *
- * --query part=walks|storm|roads|ring   (default walks; several with commas), only=field,arch   just these rooms, road=0|1|2|3   one of the roads, events=#kite   what has happened already, budget=80   seconds of real time
+ * --query part=walks|storm|roads|ring|bias   (default walks; several with commas), only=field,arch   just these rooms, road=0|1|2|3   one of the roads, events=#kite   what has happened already, budget=80   seconds of real time
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),
   only = (q.get('only') ?? '').split(',').filter(Boolean),
@@ -14,6 +14,38 @@ const { g, p, w } = d,
   out = {};
 for (const e of (q.get('events') ?? '').split(',').filter(Boolean)) g.done(e);
 const air = [[-9, 0, 2], ...(await import('/tools/underloom/ways/crown.js')).upTheAir];
+// --room crown.roost --query part=bias   Add &standing=1 to jump straight up instead.
+if (part.includes('bias')) {
+  await d.start('crown.roost', 'kr-9');
+  know('bell+ladder+tacking+catch');
+  g.save.stitches.splice(0, Infinity, ...p.stitches);
+  const { fightOf } = await import('/src/prototypes/underloom/bosses/index.ts');
+  fightOf(g)?.settle();
+  await d.until(() => g.save.events['#kite'], 10, 'the Kite to go');
+  const r = w.here, id = 'kr-lint-bow', taken = () => !!g.save.taken[id];
+  p.place(r.p(4, 0.1, 2), 0);
+  await d.wait(0.4);
+  await d.tap('jump', 0.4);
+  await d.wait(0.5);
+  if (taken() || p.has('bias')) d.fail('a plain jump took the combing or the stitch');
+  await d.to(4, 0, -4);
+  d.still();
+  await d.until(() => p.has('bias') && !p.learning, 8, 'Bias');
+  const start = d.time;
+  if (q.get('standing')) {
+    await d.to(4, 0, 2);
+    d.still();
+  } else {
+    d.lean(r.p(4, 0, 2));
+    await d.until(() => d.at.z > -1.7, 2, 'the edge of the iron');
+  }
+  await d.tap('jump', 0.23);
+  await d.frame();
+  await d.tap('jump', 0.36);
+  await d.until(taken, 1, 'the combing off the string');
+  d.still();
+  out.bias = { taken: taken(), seconds: d.time - start };
+}
 if (part.includes('walks')) {
   // Whoever comes by the Crown Stair has two of ladder, bell and catch; by the storm door, bell or catch.
   const WALKS = [
