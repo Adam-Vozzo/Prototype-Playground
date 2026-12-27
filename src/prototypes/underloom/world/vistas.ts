@@ -100,7 +100,7 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas, b
         if (room && !room.plan.open && uShut.value < SHUT) {
           const { at, size } = room.plan,
             i = uShut.value++;
-          uShutLow.value[i].set(at![0] - size![0] / 2 + 0.04, at![1] + 0.04, at![2] - size![2] / 2 + 0.04);
+          uShutLow.value[i].set(at![0] - size![0] / 2 + 0.04, at![1], at![2] - size![2] / 2 + 0.04);
           uShutHigh.value[i].set(at![0] + size![0] / 2 - 0.04, at![1] + size![1] - 0.04, at![2] + size![2] / 2 - 0.04);
         }
         const box = crossings.get(id);
