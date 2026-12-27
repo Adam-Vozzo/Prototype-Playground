@@ -46,6 +46,16 @@ export interface Bar {
   owner: Entity | null;
   /** How far it bends under weight, metres. The pin entity reads `load` to draw it. */
   load: number;
+  /** A ladder and no pole: one stays on the side it is climbed from, with hands and feet on what goes across. */
+  rung?: Rung;
+}
+export interface Rung {
+  /** Level, out of the wall it is on, towards whoever climbs it. */
+  face: [number, number, number];
+  /** Metres along the bar from `a` to the first of them, between two, and across. */
+  first: number;
+  every: number;
+  wide: number;
 }
 
 /** A box (optionally turned around Y) that does something to what is inside. */

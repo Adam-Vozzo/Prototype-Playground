@@ -19,7 +19,7 @@ const LIT = 0xffc67a,
 export function* town(b: Brush, of: (id: string) => number): Generator<void> {
   b.reseed(41);
   b.room = of('selvage.town');
-  yield* hull(b);
+  yield* hull(b, of('selvage.town'));
   if (!stand['selvage.town']) yield* houses(b);
   wheel(b);
   b.room = of('thrums.tollroad');
@@ -76,7 +76,9 @@ function beacon(b: Brush) {
   for (const s of [-1, 1]) b.light(-27.2, -6.4, z + s * 4.6, 3, 0xffb45c, 0.8);
 }
 
-function* hull(b: Brush) {
+/** The town itself is made from its deck up. What is under the deck nobody else draws, so it stays when the town is there for real; but not under the Eye, which one looks down through. */
+function* hull(b: Brush, town: number) {
+  const below = (s: number, i: number, z0: number, z1: number) => (b.room = i < 2 || (s < 0 && i === 4 && z0 < 21.6 && z1 > 17.4) ? town : 0);
   const side: Mat = { tex: 'plank', tint: 0x86705a },
     low: Mat = { tex: 'plank', tint: 0x6d5a48, ao: 0.75 },
     at = (z: number, i: number, s: number): P3 => [s * section[i][0] * breadth(z), section[i][1], z];
@@ -85,6 +87,7 @@ function* hull(b: Brush) {
       const z0 = stations[j - 1],
         z1 = stations[j];
       for (let i = 1; i < section.length; i++) {
+        below(s, i, z0, z1);
         const m = i < 3 ? side : low,
           l = i * 1.1,
           c = [at(z0, i, s), at(z1, i, s), at(z1, i - 1, s), at(z0, i - 1, s)],
@@ -92,8 +95,9 @@ function* hull(b: Brush) {
         if (s < 0) b.quad(c[0], c[1], c[2], c[3], m, t as never);
         else b.quad(c[1], c[0], c[3], c[2], m, [t[1], t[0], t[3], t[2]]);
       }
-      // Two bands of iron along her side.
-      for (const [y, h] of [[DECK - 0.5, 0.5], [DECK + 1, 0.5]]) {
+      // Two bands of iron along her side. The lower one closes the joint between the deck and what is under it.
+      for (const [y, h] of [[DECK - 0.7, 0.7], [DECK + 1, 0.5]]) {
+        b.room = y < DECK ? 0 : town;
         const a: P3 = [s * (breadth(z0) + 0.16), y, z0],
           d: P3 = [s * (breadth(z1) + 0.16), y, z1];
         if (s < 0) b.quad(a, d, [d[0], y + h, z1], [a[0], y + h, z0], strap);
@@ -105,10 +109,12 @@ function* hull(b: Brush) {
   for (let z = -48; z <= 42; z += 7.5)
     for (const s of [-1, 1])
       for (let i = 2; i < section.length - 1; i++) {
+        below(s, i + 1, z - 0.5, z + 0.5);
         const p = at(z, i, s),
           q = at(z, i + 1, s);
         b.beam([p[0] + s * 0.12, p[1] - 0.12, z], [q[0], q[1] - 0.12, z], 1, 0.7, i % 2 ? oak : edge, false, [0, 0, 1]);
       }
+  b.room = 0;
   b.box(-1.5, -22.4, -50, 1.5, -19.4, 42.5, oak, 'nsewb');
   b.box(-1.7, -22.7, -50.4, 1.7, -22.2, 43, strap);
   for (let z = -45; z < 42; z += 15) b.box(-1.7, -22.5, z, 1.7, -19.6, z + 1.2, strap, 'nsewb');
@@ -118,6 +124,7 @@ function* hull(b: Brush) {
     for (const s of [-1, 1])
       for (const i of [3, 4]) {
         if (b.rand() < 0.42) continue;
+        below(s, i + 1, stations[j - 1], stations[j]);
         const z0 = stations[j - 1] + 1.2,
           z1 = stations[j] - 1.2,
           k0 = b.pick(0.1, 0.6),
@@ -131,6 +138,7 @@ function* hull(b: Brush) {
         if (s < 0) b.quad(p(z0, k1), p(z1, k1), p(z1, k0), p(z0, k0), m);
         else b.quad(p(z1, k1), p(z0, k1), p(z0, k0), p(z1, k0), m);
       }
+  b.room = town;
   // And lanterns held out from her west side, where the road comes from: from above they draw the town's edge.
   for (let z = -40; z < 36; z += 5.4) {
     if (z > 0 && z < 16) continue;
@@ -139,6 +147,7 @@ function* hull(b: Brush) {
     b.box(x - 0.4, DECK + 1, z - 0.4, x + 0.4, DECK + 2.1, z + 0.4, { tex: 'plain', tint: LIT, glow: 1 });
     b.light(x, DECK + 1.6, z, 3.2, 0xffb060, 0.6);
   }
+  b.room = 0;
   // Lamps on short chains under the rim, one for each householder who has been asked to keep the bottom lit.
   for (let z = -40; z < 42; z += 10)
     for (const s of [-1, 1]) {

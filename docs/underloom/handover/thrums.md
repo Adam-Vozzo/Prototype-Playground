@@ -88,6 +88,10 @@ What was mended outside this folder for it: the Snarl's swing and drop throw a h
 - A gap in the floor straight in from a door is a trap, however good it looks: on the Toll Road five out of five fell in. There are gangboards with rope rails now between landing and beam (x 10.9 to 20.5, z -11.5 to -9); who wants down goes over the east rail.
 - Whatever is piled of cloth needs a core that holds. Try it with walk, dash and leap from eight sides.
 - Something with thousands of corners in a live half is made in portions (`stuffed` in `lintwall.ts`): both lint walls in one go were 50 ms while somebody stood in the Knot. `slow` doesn't list it; a processor record does.
+- **Where two stuffs meet:** `thrums/meet.ts` has `mound` (what has come up round a foot), `drift` (along one) and `cuff` (the turned and sewn edge of a hole in cloth); `casing` in `well.ts` puts an architrave round whatever shape a `mouth` has where it comes out, with `up` for a hole above the floor. Timber and iron: `world/kits/joinery.ts`.
+- A hollow's `mouth` that runs far into the hall leaves slivers of its own wall on the floor, a bright hairline: end it at the wall (`to`).
+- A floor ends in the very plane of its walls. With a lamp behind a wall its foot gets a bright strip as wide as one `cell`: a second skin 5 cm behind the wall stops it (Knot, south).
+- What belongs to a vista carries its room's name and goes when that room is there for real. If the room doesn't draw it too, it is a hole: the town had no hull until `b.room = 0`.
 - A picture that repeats (`fluff`) shows its other edge along its own: white crumbs. Keep both edges of the drawing clear.
 - With their back to a wall the hero used to be drawn as a quarter to a half of their dots, and hat and feather that near are see-through shards. `player/camera.ts` now takes them out of the picture whole under 0.8 m and puts them back at 0.9.
 - Room measure: (0, 0, 0) middle of the floor, x east, y up, z south, walls 0.6 in. `onWall` x runs left to right as seen from inside.

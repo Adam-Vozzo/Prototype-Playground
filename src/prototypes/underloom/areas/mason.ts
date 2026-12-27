@@ -12,7 +12,7 @@
 import * as T from 'three';
 import { blind } from '../game/blind';
 import type { SurfaceName, V3 } from '../game/types';
-import type { Zone } from '../game/solids';
+import type { Rung, Zone } from '../game/solids';
 import { Mover, type Bar, type Solids } from '../game/solids';
 import { surfaceNames } from '../game/surfaces';
 import { sphere, type Lamp, type Light } from '../look/light';
@@ -349,8 +349,13 @@ export class Mason {
     }
   }
   /** Something to grab. Draw it yourself with bar(). */
-  hold(a: P, b: P, kind: Bar['kind'] = 'pole'): Bar {
+  hold(a: P, b: P, kind: Bar['kind'] = 'pole', rung?: Rung): Bar {
     const bar: Bar = { a: this.world(...a), b: this.world(...b), kind, owner: null, load: 0 };
+    if (rung) {
+      const [x, y, z] = rung.face,
+        out = this.world(a[0] + x, a[1] + y, a[2] + z).sub(bar.a).setY(0).normalize();
+      bar.rung = { ...rung, face: [out.x, 0, out.z] };
+    }
     this.solids.bars.add(bar);
     return bar;
   }

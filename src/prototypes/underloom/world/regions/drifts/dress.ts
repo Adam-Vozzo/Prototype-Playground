@@ -16,8 +16,14 @@
  *   tram      a road  rails on sleepers along the floor, that the carts ran on before the lint; what lies over it is not its business
  *   sprouts   a bed   what forty years of seed does in the first week without wind
  *   scales    2.6 m   a beam with two pans: wool in one, somebody's idea of a pound in the other
+ *   skin      any     lint over a net of points, one soft thing whatever it lies on or hangs from
+ *   lodged    a line  what has come to rest along a wall, a step or the edge of a board, so that nothing stands on a bare line
+ *   tatters   a beam  lint hanging off the underside of something, thinner towards its ends, with the light in them
+ *   bearing   a stand what holds one end of a great roller up: a block, two raking legs, a sill on timbers
+ *   fallen    a heap  brick that came down from beside a gap and has sunk into the lint since
+ *   hooves    a way   where the herd has gone, two toes to a print
  */
-import { beam, c, chance, dark, dist, k, mixP, old, tau, tube, turned, type Coat, type Mason, type P } from './mill';
+import { beam, c, chance, dark, deco, dist, iron, k, mix, mixP, old, smooth, tau, tube, turned, type Coat, type Ground, type Mason, type P } from './mill';
 
 const spoke: Coat = { ...old, tint: 0x9a8472, solid: 'wood' },
   wicker: Coat = { tex: 'wool', tint: 0xb08a58, solid: 'wood' };
@@ -274,6 +280,165 @@ export function sprouts(m: Mason, at: [number, number, number][], y: (x: number,
         tall = r() < 0.3,
         h = tall ? 0.8 + r() * 0.5 : 0.35 + r() * 0.3;
       for (const t of [0, 1.5]) m.card(u, y(u, v) - 0.04, v, h * (tall ? 0.9 : 1.6), h, a + t, { tex: tall ? 'meadowstalk' : 'grass', tint: tall ? 0xd8c4dc : 0xb9cf8a, glow: 0.12, sway: true });
+    }
+  }
+}
+/** `net[j][i]`: rows from the bottom up, each from left to right for somebody who looks at it (or, lying down, from west to east, the southern row first). */
+export function skin(m: Mason, net: P[][], coat: Coat, o: { tint?: (j: number, i: number) => number; glow?: (j: number, i: number) => number; flat?: boolean } = {}) {
+  const [nj, ni] = [net.length - 1, net[0].length - 1],
+    size = coat.uv ?? (coat.tex === 'lap' ? 1.5 : 4),
+    run = (pts: P[]) => pts.reduce<number[]>((l, p, i) => [...l, i ? l[i - 1] + dist(pts[i - 1], p) : 0], []),
+    U = run(net[nj >> 1]),
+    V = run(net.map((row) => row[ni >> 1])),
+    uv = (j: number, i: number): [number, number] => (o.flat ? [net[j][i][0] / size, -net[j][i][2] / size] : [(net[0][0][0] + net[0][0][2] + U[i]) / size, V[j] / size]),
+    nor = (j: number, i: number): P => {
+      const [a, b, e, f] = [net[j][Math.max(0, i - 1)], net[j][Math.min(ni, i + 1)], net[Math.max(0, j - 1)][i], net[Math.min(nj, j + 1)][i]],
+        [p, q] = [[b[0] - a[0], b[1] - a[1], b[2] - a[2]], [f[0] - e[0], f[1] - e[1], f[2] - e[2]]],
+        n: P = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]],
+        l = Math.hypot(...n) || 1;
+      return [n[0] / l, n[1] / l, n[2] / l];
+    };
+  for (let j = 0; j < nj; j++)
+    for (let i = 0; i < ni; i++) {
+      const at = [[j, i], [j, i + 1], [j + 1, i + 1], [j + 1, i]] as const,
+        [a, b, e, g] = at.map(([v, u]) => net[v][u]);
+      m.quad(a, b, e, g, { cell: 99, ...coat }, at.map(([v, u]) => uv(v, u)), { nor: at.map(([v, u]) => nor(v, u)), tint: o.tint && at.map(([v, u]) => o.tint!(v, u)), glow: o.glow && at.map(([v, u]) => o.glow!(v, u)) });
+    }
+}
+/**
+ * Lint along the line from a to b. `lean` 0 lies over it to both sides; 1 or -1 lies against something on the left or right of whoever goes from a to b.
+ * `on` is the ground, if that isn't level. It comes and goes as it likes, and its edges go under what it lies on, so that no line of it is ever a line.
+ */
+export function lodged(m: Mason, a: P, b: P, wide: number, high: number, o: { lean?: -1 | 0 | 1; every?: number; bare?: number; tint?: number; solid?: boolean; on?: Ground } = {}) {
+  const L = dist(a, b),
+    n = Math.max(3, Math.round(L / (o.every ?? 0.55))),
+    r = chance(m, a[0] + b[0], a[1], a[2] + b[2]),
+    [p, q] = [r() * 9, r() * 9],
+    lean = o.lean ?? 0,
+    // To the right of a -> b.
+    [ox, oz] = [-(b[2] - a[2]) / L, (b[0] - a[0]) / L],
+    much = (i: number) => {
+      const t = i / n,
+        f = 1.5 / Math.max(0.6, wide),
+        lump = 0.62 + 0.3 * Math.sin(t * L * f + p) + 0.16 * Math.sin(t * L * f * 2.3 + q) - (o.bare ?? 0);
+      return Math.max(0, lump) * smooth(0, 0.6 / L, t) * smooth(1, 1 - 0.6 / L, t);
+    },
+    rows = lean ? [0, 0.25, 0.5, 0.75, 1] : [-1, -0.6, 0, 0.6, 1],
+    net = rows.map((u) =>
+      Array.from({ length: n + 1 }, (_, i): P => {
+        const w = much(i),
+          [x, y, z] = mixP(a, b, i / n),
+          out = u * wide * (0.35 + 0.65 * Math.min(1.2, w)) * (lean || 1),
+          up = lean ? high * w * (1 - smooth(-0.15, 1.05, u)) : high * w * (1 - u * u) ** 1.3;
+        return [x + ox * out, y + (o.on?.(x + ox * out, z + oz * out) ?? 0) + up - 0.05 - (Math.abs(u) > 0.9 ? 0.04 : 0), z + oz * out];
+      }),
+    );
+  // Seen from above, the row further right comes first.
+  skin(m, lean < 0 ? net : net.reverse(), { ...k.floor, tint: o.tint ?? k.floor.tint, solid: o.solid ? 'earth' : false });
+}
+/** Hanging off the line a - b, seen from its right: tongues of lint, `low` the longest, each with a thick root and next to nothing at its tip. `lit` is the light behind them. */
+export function tatters(m: Mason, a: P, b: P, low: number, o: { every?: number; lit?: number; thick?: number } = {}) {
+  const L = dist(a, b),
+    n = Math.round(L / (o.every ?? 0.5)),
+    r = chance(m, ...a),
+    [tx, tz] = [(b[0] - a[0]) / L, (b[2] - a[2]) / L],
+    [ox, oz] = [-tz, tx],
+    yaw = Math.atan2(-tz, tx),
+    lit = o.lit ?? 0,
+    rows = 5,
+    across = [-1, -0.5, 0, 0.5, 1];
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5 + (r() - 0.5) * 0.5) / n,
+      root = mixP(a, b, t),
+      long = low * (i % 3 === 1 ? 0.92 + 0.08 * r() : 0.55 + 0.4 * r()),
+      w = 0.44 + 0.38 * r(),
+      thick = (o.thick ?? 0.2) * (0.75 + 0.5 * r()),
+      off = (r() - 0.5) * 0.16,
+      drift = (r() - 0.5) * 0.3,
+      // Pinched where it hangs, fattest a third of the way down, then torn to a point.
+      wide = (v: number) => w * (v < 0.3 ? 0.82 + 0.6 * v : Math.max(0.05, 1 - ((v - 0.3) / 0.7) ** 1.7)) * (1 + 0.12 * Math.sin(v * 9 + i * 2)),
+      fat = (v: number) => thick * (1 - v) ** 0.7 + 0.012,
+      at = (v: number, u: number, face: 1 | -1): P => {
+        const s = u * wide(v) + drift * v * v,
+          d = off + face * fat(v) * (1 - u * u);
+        return [root[0] + tx * s + ox * d, root[1] - long * v, root[2] + tz * s + oz * d];
+      },
+      // White at the root; warm where it is thin enough for the fire to come through.
+      thin = (j: number, i: number) => Math.max((rows - j) / rows, Math.abs(across[i]) ** 3 * 0.75) ** 1.5,
+      tint = (j: number, i: number) => (thin(j, i) > 0.6 && lit ? 0xffece0 : 0xf6f1f8),
+      glow = (j: number, i: number) => lit * (0.3 + 0.7 * thin(j, i));
+    for (const face of [1, -1] as const) {
+      const line = face > 0 ? across : [...across].reverse();
+      skin(m, Array.from({ length: rows + 1 }, (_, j) => line.map((u) => at(1 - j / rows, u, face))), { ...k.floor, uv: 2, solid: false }, { tint, glow });
+    }
+    const [x, y, z] = at(0.8, 0, 1);
+    m.at(x, y - long * 0.3, z, yaw + (r() - 0.5) * 0.3, () => {
+      const [q, h] = [w * 0.65, long * 0.55];
+      m.quad([-q, 0, 0], [q, 0, 0], [q, h, 0], [-q, h, 0], { tex: 'wisps', tint: 0xfff6f0, glow: lit * 0.8, solid: false, double: true, cell: 99 }, [[0.02, 0.03], [0.98, 0.03], [0.98, 0.97], [0.02, 0.97]]);
+    });
+  }
+}
+/** Holds up a roller whose axle ends at (x, y, z), its axle along x. `floor` is what the timbers lie on; `spread` how far its legs stand apart, along z. */
+export function bearing(m: Mason, x: number, y: number, z: number, floor: number, spread: number, R = 0.3) {
+  const cast: Coat = { ...iron, tint: 0x716c7c },
+    foot = floor + 0.46;
+  // Two timbers across, a sill on them, and the legs let into it.
+  for (const s of [-1, 1]) m.box(x, floor - 0.3, z + s * (spread - 0.3), 1.5, 0.52, 0.46, { ...old, tint: 0x8a7668 }, 'b');
+  m.box(x, floor + 0.22, z, 0.42, 0.26, spread * 2 + 0.3, cast);
+  for (const s of [-1, 1]) {
+    beam(m, [x, foot - 0.06, z + s * (spread - 0.22)], [x, y - R - 0.1, z + s * 0.34], 0.34, 0.36, cast);
+    m.box(x, foot, z + s * (spread - 0.24), 0.56, 0.12, 0.62, deco({ ...cast, tint: 0x5c5866 }), 'b');
+  }
+  if (y - foot > 2.6) beam(m, [x, mix(foot, y, 0.42), z - mix(spread, 0.3, 0.47)], [x, mix(foot, y, 0.42), z + mix(spread, 0.3, 0.47)], 0.2, 0.26, cast);
+  // The block, in two halves, with the cap bolted down over the axle.
+  m.box(x, y - R - 0.42, z, 0.62, 0.46, 1.36, cast);
+  m.box(x, y - R + 0.04, z, 0.5, R * 2 + 0.1, R * 2 + 0.42, cast, 'b');
+  m.box(x, y + R + 0.14, z, 0.56, 0.14, 0.7, deco({ ...cast, tint: 0x5c5866 }), 'b');
+  for (const s of [-1, 1]) m.box(x, y - R + 0.04, z + s * 0.56, 0.16, 0.3, 0.14, deco({ ...cast, tint: 0x4a4654 }), 'b');
+}
+/** Four feet at a time, left and right of the way, each a pair of toes pressed into it. Nothing to step on. */
+export function hooves(m: Mason, pts: P[], top: Ground, o: { gauge?: number; every?: number; size?: number; from?: number; seed?: number } = {}) {
+  const r = chance(m, pts[0][0], o.seed ?? 3, pts[0][2]),
+    way = c.spline(pts, pts.length * 12) as P[],
+    [gauge, every, size] = [o.gauge ?? 0.85, o.every ?? 1.05, o.size ?? 0.42];
+  let [run, next, odd] = [0, o.from ?? 0.3, 0];
+  for (let i = 1; i < way.length; i++) {
+    const [p, q] = [way[i - 1], way[i]],
+      L = Math.hypot(q[0] - p[0], q[2] - p[2]),
+      [tx, tz] = [(q[0] - p[0]) / (L || 1), (q[2] - p[2]) / (L || 1)];
+    for (; run + L > next; next += (every / 2) * (0.8 + 0.4 * r())) {
+      const t = (next - run) / L,
+        s = odd++ % 2 ? 1 : -1,
+        side = s * gauge * (0.7 + 0.5 * r()),
+        [x, z] = [mix(p[0], q[0], t) - tz * side, mix(p[2], q[2], t) + tx * side],
+        a = (r() - 0.5) * 0.5,
+        [fx, fz] = [tx * Math.cos(a) - tz * Math.sin(a), tz * Math.cos(a) + tx * Math.sin(a)],
+        S = size * (0.85 + 0.3 * r()),
+        at = (f: number, g: number, up: number): P => {
+          const [u, v] = [x + fx * f * S - fz * g * S, z + fz * f * S + fx * g * S];
+          return [u, top(u, v) + up, v];
+        };
+      if (r() < 0.1) continue;
+      // What it pushed up around itself, and the two toes, deepest in front.
+      for (const e of [-1, 1]) {
+        const toe = ([[-0.5, 0.1], [-0.42, 0.36], [0.05, 0.42], [0.42, 0.26], [0.56, 0.07], [0.1, 0.05]] as const).map(([f, g]) => at(f, g * e, 0.022));
+        m.poly(e > 0 ? toe : toe.reverse(), { ...k.floor, tint: 0xb2aec8, solid: false, cell: 99 });
+      }
+    }
+    run += L;
+  }
+}
+/** `n` pieces of a wall about (x, z), the big ones first, `spread` along the wall and half that across it. */
+export function fallen(m: Mason, x: number, z: number, top: Ground, n: number, spread: number, coat: Coat) {
+  const r = chance(m, x, n, z);
+  for (let i = 0; i < n; i++) {
+    const [u, v] = [x + (r() - 0.5) * spread * 0.6, z + (r() - 0.5) * spread],
+      s = 1.15 * (1 - (0.65 * i) / n) * (0.8 + 0.4 * r()),
+      y = top(u, v);
+    c.tilted(m, u, y - s * 0.2, v, r() * tau, (r() - 0.5) * 0.7, (r() - 0.5) * 0.6, () => m.box(0, -0.2, 0, s * 1.25, s * 0.5 + 0.2, s * 0.62, { ...coat, foot: 0 }, 'b'));
+    if (i < 3) {
+      const a = r() * 3;
+      lodged(m, [u - Math.sin(a) * s, 0, v - Math.cos(a) * s], [u + Math.sin(a) * s, 0, v + Math.cos(a) * s], s * 0.95, s * 0.42, { on: top, every: 0.4 });
     }
   }
 }

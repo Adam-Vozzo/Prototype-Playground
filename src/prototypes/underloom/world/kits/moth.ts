@@ -322,7 +322,7 @@ export function stitches(m: Mason, a: P, b: P, yaw: number, o: { w?: number; eve
       e = (k: number, f: number, up: number): P => [p[0] + sx * k * w + fx * f, p[1] + up, p[2] + sz * k * w + fz * f];
     tube(m, spline([e(-1, -0.04, -0.06), e(-0.8, out * 0.8, -0.05), e(0, out, 0), e(0.8, out * 0.8, 0.06), e(1, -0.04, 0.07)], 7), q, deco({ tex: 'twist', uv: 0.4, tint: o.tint ?? hue.thread }), { n: 5 });
   }
-  if (o.hold ?? Math.abs(b[1] - a[1]) > 1.5) m.hold([a[0] + fx * 0.2, a[1], a[2] + fz * 0.2], [b[0] + fx * 0.2, b[1], b[2] + fz * 0.2], 'pole');
+  if (o.hold ?? Math.abs(b[1] - a[1]) > 1.5) m.hold([a[0] + fx * 0.2, a[1], a[2] + fz * 0.2], [b[0] + fx * 0.2, b[1], b[2] + fz * 0.2], 'pole', { face: [fx, 0, fz], first: 0, every: dist(a, b) / n, wide: w * 2 });
 }
 /** Sill at (x,y,z), facing +z. Closed is a wall of its own; `open` 0..1 lets the two sides hang apart. */
 export function sewnDoor(m: Mason, x: number, y: number, z: number, w: number, h: number, o: { yaw?: number; open?: number; tint?: number } = {}) {

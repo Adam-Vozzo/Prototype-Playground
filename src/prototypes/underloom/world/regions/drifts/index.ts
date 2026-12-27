@@ -17,6 +17,7 @@ const lay = (r: Room, items: Record<string, string>) => {
 };
 const fires = (r: Room) => {
   for (const at of spots(r, 'brazier')) r.prop('brazier', at);
+  for (const at of spots(r, 'beacon')) r.prop('brazier', at, { size: 1.8 });
 };
 const bed = (r: Room) => {
   const b = r.mark('bed');

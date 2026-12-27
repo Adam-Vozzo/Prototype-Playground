@@ -176,6 +176,7 @@ const lives: Lives = {
 
   chute(r) {
     furnish(r);
+    barred(r, 'ca-17', ['thread']);
     slide(r);
     const dots = falling('dust', r.p(-11, 0, -10), r.p(13, 61, 10), { n: 480, size: 3.1, color: 0xffefcb, wind: [0.52, 0.3] });
     r.m.group.add(dots.mesh);
