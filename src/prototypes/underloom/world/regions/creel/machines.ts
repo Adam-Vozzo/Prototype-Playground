@@ -138,8 +138,10 @@ export function roller(r: Room, q: Run & { start: number }, tint: number): { alo
       if (drawn) drawn = end ? -1 : 1;
     }
     put();
-    // Feet run, the bobbin goes, and one stays on top of it, standing still as well: its back is round, and near its edge there is nothing under one's boots. At the buffers one may run off the end.
-    if (on && Math.abs(wish) > 0.1 && !(end !== null && Math.sign(wish) === (end ? 1 : -1))) {
+    // Feet run, the bobbin goes, and one stays on top of it, standing still as well: its back is round, and near its edge there is nothing under one's boots. At the buffers it lets go: there one runs off the end.
+    const leaves = (wish > 0.1 && long - state.along < 0.12) || (wish < -0.1 && state.along < 0.12);
+    if (leaves) goal = null;
+    else if (on && Math.abs(wish) > 0.1) {
       const off = v.copy(at).sub(p.pos).dot(dir);
       p.pos.addScaledVector(dir, off * (1 - Math.exp(-dt * 14)));
     } else if (on && !known && Math.abs(state.pace) > 0.25) {
