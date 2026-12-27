@@ -42,19 +42,21 @@ A person will take about twice as long as the script. "Late" was meant to have n
 
 **Where one can come down on them, and does hitting keep them down?** Measured on 27 December, the careful script in the real room with the least kit; a plain jump is 1.8 m, so a top up to about 1.7 m can be landed on, and up to about 2.2 m only just caught. Nothing here has been mended.
 
-| Opponent | Can be plunged on (`pogo`) | Its top when open | From the floor? | Kept down by going on hitting? |
-| --- | --- | --- | --- | --- |
-| Snarl | crown, heart (2.4 to 2.6 times a blow) | low, by design | yes | no: `wears`, not counted while down |
-| Dowager | head (2.4 times) | 0.5 to 0.9 m | yes | no, the same |
-| Carder | nothing worth it (trunk: no harm) | gears 3.2 to 3.5, trunk 4.4 m | no | **yes, with pins: down 60 of 78 s, twelve times** |
-| Murrey | vat | 3.0 m | no | no. Only the wrong colour fells him; a pot is 13 s away |
-| Tinea | body, head, tail | 2.7 to 2.9, 2.1 to 2.3, 2.2 to 2.4 m; head 1.5 for a moment after her dive | no: a minute of trying, not once | no. Only a dive into a lamp |
-| Provost | bell | 3.4 m, 4.1 while it swings | no | no. The bell, then deaf for 9 s |
-| Pike | body, tail; the head counts too | 1.7 to 1.9 m; in his drop up to 8 | on the edge: a minute of trying, not once | nearly: a pin in his mouth, 3 to 5 s down, again after 6 |
-| Treadler | nothing, nothing is to be hit | - | - | - |
-| Reader | gown | 3.5 m | not on top; a plunge along its side counts and bounces | no. Its cards run out, or the bell, then 14 s |
-| Kite | body, head, knot | 1.8, 2.3 to 2.5, 2.5 m on the ground; 8 m in the air | body yes, 19 times in a minute; head and knot from its back | no. Only its own lightning |
-| Snell | him | 2.3 m striding, 2.6 otherwise | no | never down at all |
+| Opponent | Can be plunged on (`pogo`) | Its top when open | From the floor? | Kept down by going on hitting? | Would a newcomer know within 30 s HOW it is hurt, and by what? |
+| --- | --- | --- | --- | --- | --- |
+| Snarl | crown, heart (2.4 to 2.6 times a blow) | low, by design | yes | no: `wears`, not counted while down | **Yes.** It throws a hand at one, the hand lies there, goes pale where it is struck and drops lint; the bar moves (31 % in 30 s of bashing) |
+| Dowager | head (2.4 times) | 0.5 to 0.9 m | yes | no, the same | **Yes.** Points in the board, her head with the violet bow at one's feet, pale where struck, feathers (29 % before she flies). Then for two moves there is nothing to reach, only her shadow |
+| Carder | nothing worth it (trunk: no harm) | gears 3.2 to 3.5, trunk 4.4 m | no | **yes, with pins: down 60 of 78 s, twelve times** | **No.** One stands before the roller and beats it: 69 blows, nothing. The wheels are orange, at its sides, and give 8 % in 23 s; that a pin stops one nothing shows, not even its reason to look there |
+| Murrey | vat | 3.0 m | no | no. Only the wrong colour fells him; a pot is 13 s away | **That, yes; how well, no.** Beating the vat works (31 %), so nobody has a reason to look at the pots. The lit shirt is above what one hits |
+| Tinea | body, head, tail | 2.7 to 2.9, 2.1 to 2.3, 2.2 to 2.4 m; head 1.5 for a moment after her dive | no: a minute of trying, not once | no. Only a dive into a lamp | **Yes, while she sits**: a big soft face (30 %). In the air **no**: white mist, legs overhead, and that a lamp brings her down only shows if she happens to hit one |
+| Provost | bell | 3.4 m, 4.1 while it swings | no | no. The bell, then deaf for 9 s | **That, yes; when, no.** The bell rings and the bar moves (31 %), but shut (a third) and open look alike; only the note differs. Behind it one can lose sight of oneself; that one's own bell stops it, nothing shows |
+| Pike | body, tail; the head counts too | 1.7 to 1.9 m; in his drop up to 8 | on the edge: a minute of trying, not once | nearly: a pin in his mouth, 3 to 5 s down, again after 6 | **Half.** Tail and flank take blows (30 %), his head is bone and rings. The mouth and the pin only by trying |
+| Treadler | nothing, nothing is to be hit | - | - | - | **No.** Nothing one does with the stick does anything, and that one has to climb to her ear nothing says. The owner was stuck here. (Somebody else has her) |
+| Reader | gown | 3.5 m | not on top; a plunge along its side counts and bounces | no. Its cards run out, or the bell, then 14 s | **That, yes; when, no.** The gown takes blows (31 %). For 20 s of bashing the hero was out of sight behind the gown |
+| Kite | body, head, knot | 1.8, 2.3 to 2.5, 2.5 m on the ground; 8 m in the air | body yes, 19 times in a minute; head and knot from its back | no. Only its own lightning | **Half.** When it stoops it lies there, and one beats it (16 % in 23 s). In the air nothing to reach; that lightning down its key fells it one learns by being struck oneself |
+| Snell | him | 2.3 m striding, 2.6 otherwise | no | never down at all | **Yes, from being a person**: one hits him (31 %), and his waistcoat brightens while he is open. After a minute and a half of talk, though, if nobody presses on |
+
+The last column: a hero who only bashes, filmed for the first half minute of each (`boss/film.js`, `style=masher&hp=12&every=2.7`), and what their blows took meanwhile. The judgement is from stills, by one who knows the answers; no newcomer has been asked. The game itself says nothing in words during a fight: `says` and `does` only appear in the Logbook's card. What nearly all share: a blow while it is shut takes a third and still turns the whole of it pale, only less; the ring instead of the dull sound is all that says so, and with the sound off *when* has to be guessed from the bar. `struck` and `pale` (see the Snarl) are there for that.
 
 What it comes to: on none of the nine is a plunge worth more than a blow with the stick (a good stroke 1.0 to 1.7 % of the bar, a plunge at most the same), none of them has `poise`, so no blow ever makes any of them stagger, and all nine still go pale all over. The Carder is the one that can be locked. Its pins come back with every blow.
 
