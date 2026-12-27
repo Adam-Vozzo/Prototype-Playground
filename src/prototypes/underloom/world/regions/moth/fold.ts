@@ -97,9 +97,9 @@ export const firstfold: Shape = (m, r) => {
   // The same thread as in the Hem goes on, and where it goes there is a way.
   const free = (x: number, z: number) => Math.abs(x) < 34.6 && Math.abs(z) < 16.6;
   const lies = laid(r, ground, { step: 1.6 });
-  stitching(m, lies, main.pts, { side: 1.5, tint: 0xd896a6, loose: [13, 40, 71], every: 2.4, free });
+  stitching(m, lies, main.pts, { side: 1.5, tint: 0xd896a6, loose: [13, 40, 71], every: 2.4, free, cloth: blend(LINEN, WORN, 0.4) });
   // (Lit, so that whoever comes in by the north sees where the next one is; and up on the ledge, for whoever comes out of the Hollow.)
-  stitching(m, lies, north.pts, { side: 1.3, tint: LOUD, every: 2.4, free, glow: 0.42 });
+  stitching(m, lies, north.pts, { side: 1.3, tint: LOUD, every: 2.4, free, glow: 0.42, cloth: blend(LINEN, WORN, 0.4) });
 
   /* The two halves of it, and the ends. */
   const back: Coat = { tex: 'plain', tint: 0x2a2c48, solid: 'cloth', cell: 40 },

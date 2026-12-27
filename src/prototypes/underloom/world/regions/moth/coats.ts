@@ -567,7 +567,7 @@ export function laid(r: ShapeKit, y: Ground, o: { step: number; x?: [number, num
  * A ribbon sewn down along a line: one long stitch after the other, all alike, each coming up out of a hole a needle has made and going down into the
  * next. `y` is the ground as it is laid. Where one has come out it stands up in a loop.
  */
-export function stitching(m: Mason, y: Ground, pts: P[], o: { side: number; tint: number; wide?: number; every?: number; glow?: number; hole?: number; loose?: number[]; free?: (x: number, z: number) => boolean }) {
+export function stitching(m: Mason, y: Ground, pts: P[], o: { side: number; tint: number; wide?: number; every?: number; glow?: number; hole?: number; loose?: number[]; cloth?: number | ((x: number, z: number) => number); free?: (x: number, z: number) => boolean }) {
   const long: { p: P; d: P; s: number }[] = [];
   let s = 0;
   for (let i = 1; i < pts.length; i++) {
@@ -601,29 +601,40 @@ export function stitching(m: Mason, y: Ground, pts: P[], o: { side: number; tint
     gone = (d: number) => o.free && !o.free(...((p) => [p[0], p[2]] as [number, number])(at(d, 0))),
     thread = c.deco({ tex: 'twist', uv: 0.8, tint: o.tint }),
     band: Coat = { tex: WOOL, tint: o.tint, solid: false, cell: 99 },
-    hole: Coat = { tex: 'plain', tint: o.hole ?? 0x0c0810, solid: false, cell: 99 };
+    hole: Coat = { tex: 'plain', tint: o.hole ?? 0x0c0810, solid: false, cell: 99 },
+    N = 12,
+    R = Math.max(0.13, half * 0.9);
   for (let k = 0; k < n; k++) {
     const a = 0.2 + k * step,
       from = a + 0.28,
       to = a + step - 0.28;
     if (gone(from) || gone(to) || gone((from + to) / 2)) continue;
-    // The two holes, a little wider than the ribbon, which ends in the middle of them: it goes in, it doesn't stop before.
+    // Two holes, punched: round, and the cloth has puckered up round each where the thread pulls at it.
     for (const d of [from, to]) {
-      const R = half * 1.12,
-        rim = (i: number, w: number): P => at(d + Math.cos((i / 8) * Math.PI * 2) * 0.13 * w, 0.03, Math.sin((i / 8) * Math.PI * 2) * R * w);
-      for (let i = 0; i < 8; i += 2) m.quad(at(d, 0.035), rim(i, 1), rim(i + 1, 1), rim(i + 2, 1), hole);
+      const rim = (i: number, w: number, up: number): P => at(d + Math.cos((i / N) * Math.PI * 2) * R * w, up, Math.sin((i / N) * Math.PI * 2) * R * w),
+        mid = at(d, 0),
+        cloth = typeof o.cloth === 'function' ? o.cloth(mid[0], mid[2]) : o.cloth;
+      for (let i = 0; i < N; i += 2) m.quad(at(d, 0.03), rim(i, 1.06, 0.03), rim(i + 1, 1.06, 0.03), rim(i + 2, 1.06, 0.03), hole);
+      if (cloth !== undefined)
+        for (let i = 0; i < N; i++) {
+          const out = (j: number) => (j % 2 ? 2 : 1.65),
+            up = (j: number) => (j % 2 ? 0.095 : 0.075),
+            t = (j: number) => c.shade(cloth, j % 2 ? 1.14 : 0.9);
+          m.quad(rim(i, out(i), 0.004), rim(i, 1, up(i)), rim(i + 1, 1, up(i + 1)), rim(i + 1, out(i + 1), 0.004), { ...band, tint: cloth, double: true }, [[i / 4, 0], [i / 4, 0.12], [(i + 1) / 4, 0.12], [(i + 1) / 4, 0]], { nor: [0, 1, 2, 3].map(() => [0, 1, 0] as P), tint: [cloth, t(i), t(i + 1), cloth], glow: [0.05, 0.06, 0.06, 0.05] });
+        }
     }
     if (o.loose?.some((l) => Math.abs(l - (from + to) / 2) < step / 2)) {
       const h = 1.7;
       c.tube(m, c.spline([at(from, -0.1), at(from - 0.05, h * 0.55, 0.1), at(c.mix(from, to, 0.35), h, 0.3), at(c.mix(from, to, 0.75), h * 0.7, 0.3), at(to + 0.05, h * 0.35, 0.1), at(to, -0.1)], 12), half * 0.45, thread, { n: 5, caps: false });
       continue;
     }
-    const cuts = steps(from, to, 0.3),
+    const cuts = [from, from + R * 0.6, from + R * 1.15, ...steps(from + R * 2.2, to - R * 2.2, 0.3), to - R * 1.15, to - R * 0.6, to],
       row = cuts.map((d) => {
         const e = Math.min(d - from, to - d),
-          w = half * (0.78 + 0.22 * Math.min(1, e / 0.22)),
-          up = 0.045;
-        return [at(d, up, -w), at(d, up + (e < 0.01 ? 0.005 : 0.05), 0), at(d, up, w)];
+          // Drawn together, over the rim and in.
+          w = half * (0.45 + 0.55 * smooth(0, R * 2.4, e)),
+          up = e < 0.01 ? 0.034 : e < R ? 0.09 : e < R * 1.6 ? 0.12 : 0.045;
+        return [at(d, up, -w), at(d, up + (e < 0.01 ? 0.004 : 0.05), 0), at(d, up, w)];
       });
     for (let i = 1; i < row.length; i++)
       for (const e of [0, 1]) {
