@@ -140,6 +140,8 @@ export const weld: Shape = (m, r) => {
   turned(m, 19, 7, 6, [[0, 0.4], [0.24, 1.7], [0.8, 2.5], [1.6, 2.8]], 20, { ...metal, tint: spoon, glow: 0.55 }, { cap: { ...metal, tint: low ? 0xc8b478 : 0xffd250, glow: 0.7 }, caps: 'top' });
   turned(m, 19, 8.6, 6, [[0, 2.8], [0.1, 2.86], [0.1, 2.6], [0.012, 2.56]], 20, { ...metal, tint: shade(spoon, 1.2), glow: 0.6 }, { caps: false });
   turned(m, 19, 8.6, 6, [[0.006, 2.1], [0.02, 2.02]], 20, deco({ tint: shade(spoon, 1.15), glow: 0.7 }), { caps: false });
+  // Full of something hard, as far as hands know: they found the bottom of it through its side, and one stood inside.
+  m.clip(19, 7.3, 6, 2.6, 1.25, 2.6, 'metal');
   limb(m, [[16.4, 8.5, 6], [14.6, 9.2, 5.6], [12.6, 11.4, 4.6], [10.4, 12.8, 3.6], [9.2, 15.2, 3]], (t) => 0.3 - 0.12 * t, metal, () => [spoon, 0.55], { n: 7, fine: 2 });
   for (const s of [-1, 1]) m.bar([19, 8.68, 6 + s * 2.7], [19, 13.4, 6 + s * 2.4], 0.05, deco({ tex: 'iron', tint: 0x8a7a58, glow: 0.2 }), 4);
   r.mark('soap', 19.8, 8.6, 6);

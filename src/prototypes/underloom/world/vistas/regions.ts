@@ -518,8 +518,29 @@ function windows(b: Brush, R: Rooms, x: Box, o: { w: number; h: number; every: n
       }
   }
 }
-/** A pitched roof over the whole box, if nothing stands on it. */
-function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3) {
+/** What the White Den stands on: a low storey on the mill's roof, four metres of it, and buttresses up its front. From the Field one looks right at that line. */
+function footed(b: Brush, x: Box, m: Mat) {
+  const [w, y, n] = x.lo,
+    [e, , s] = x.hi,
+    down = y - 4,
+    dark: Mat = { tex: 'brick', tint: 0x6e5a5c, uv: 5 },
+    snow: Mat = { tex: 'lint', tint: 0xffffff, uv: 9 };
+  b.box(w, down, n, e, y, s, m, 'nsew');
+  // Up to its eaves, between the windows.
+  for (const i of [-1.5, -0.5, 0.5, 1.5]) b.box(w - 0.9, down, (n + s) / 2 + i * 8.5 - 0.7, w, x.hi[1] - 0.5, (n + s) / 2 + i * 8.5 + 0.7, dark, 'nsw');
+  // And what has slid off the roof lies along it.
+  b.beam([w - 0.5, down + 0.35, n], [w - 0.5, down + 0.35, s], 2.2, 0.9, snow, true);
+  // The mill's own wall goes on past its roof as a parapet, broken down here and there, or that roof is a white strip under the house and might be sky.
+  const f = w - 20;
+  for (let i = 0; i < 11; i++) {
+    const [p, q] = [n + ((s - n) * i) / 11, n + ((s - n) * (i + 1)) / 11],
+      h = down + 5.4 - 0.7 * ((i * 5) % 3 === 1 ? 1 : 0) - 0.5 * ((i * 7) % 4 === 2 ? 1 : 0);
+    b.box(f, down - 0.3, p, f + 0.8, h, q, m, 'nsew');
+    b.box(f - 0.15, h, p, f + 0.95, h + 0.3, q, snow, 'nsewt');
+  }
+}
+/** A pitched roof over the whole box, if nothing stands on it. `over`: its eaves. */
+function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3, over = 0.8) {
   // North of the works the mill's own roof is over it already: under its ties, or none.
   const w = Math.min(x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]),
     mill = x.lo[0] > -88 && x.hi[0] < 58 && x.lo[2] > -200 && x.lo[2] < -108 ? 209.8 - x.hi[1] : Infinity,
@@ -535,16 +556,16 @@ function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3) {
     ridge = y + rise + thick,
     pitch = rise * 2 / w,
     mid = x.lo[u] + w / 2,
-    end = w / 2 + 0.8,
+    end = w / 2 + over,
     edge = { ...m, tint: shade(m.tint, 0.7) },
     lip = (i: P3, j: P3) => b.quad(i, [i[0], i[1] - thick, i[2]], [j[0], j[1] - thick, j[2]], j, edge);
   b.room = 0;
   for (const s of [-1, 1]) {
     // v along the ridge, d out from it towards this eave.
     const point = (v: number, d: number, h = ridge - pitch * d): P3 => a === 0 ? [v, h, mid + s * d] : [mid + s * d, h, v];
-    let parts: Rect[] = [[x.lo[a] - 0.8, x.hi[a] + 0.8, 0, end]];
+    let parts: Rect[] = [[x.lo[a] - over, x.hi[a] + over, 0, end]];
     for (const c of R.all) {
-      if (!c.sees || c === x || c.lo[1] >= ridge || c.hi[1] <= y - pitch * 0.8 || c.hi[a] <= x.lo[a] - 0.8 || c.lo[a] >= x.hi[a] + 0.8) continue;
+      if (!c.sees || c === x || c.lo[1] >= ridge || c.hi[1] <= y - pitch * over || c.hi[a] <= x.lo[a] - over || c.lo[a] >= x.hi[a] + over) continue;
       const d0 = Math.max(s * ((s > 0 ? c.lo : c.hi)[u] - mid), (ridge - thick - c.hi[1]) / pitch),
         d1 = Math.min(s * ((s > 0 ? c.hi : c.lo)[u] - mid), (ridge - c.lo[1]) / pitch);
       if (d1 > 0 && d0 < end && d0 < d1) parts = parts.flatMap((p) => less(p, [c.lo[a], c.hi[a], d0, d1]));
@@ -614,7 +635,10 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       // A mill up to its sills in lint: tall windows, dark ones and a few that aren't, piers between them, and its roof the whitest thing for miles.
       windows(b, R, x, { w: 3.6, h: 7.4, every: 8, storey: 12, from: 2.6, lit: 0.22, tint: 0xffb45c, dark: 0x3c3a52 });
       staves(b, R, x, { tex: 'brick', tint: 0xa07a68, uv: 5 }, 8);
-      lid(b, R, x, { tex: 'lint', tint: 0xffffff, uv: 9 }, wall, 0.42);
+      // The White Den stands right against the Thicket. Eaves that reached in there would be taken away, and metres of roof with them.
+      const den = x.id === 'drifts.ermineden';
+      lid(b, R, x, { tex: 'lint', tint: 0xffffff, uv: 9 }, wall, 0.42, den ? 0.2 : 0.8);
+      if (den) footed(b, x, mine);
       // Snow along the slope of each gable, and the attic's three windows in it, or it is one great dark triangle.
       const [X, Z] = [x.hi[0] - x.lo[0], x.hi[2] - x.lo[2]],
         rise = Math.min(R.free(x, 't') - 0.5, Math.min(X, Z) * 0.42);
@@ -627,8 +651,9 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
         b.room = 0;
         for (const s of [-1, 1]) {
           const at = s < 0 ? x.lo[a] : x.hi[a],
+            rim = den ? -0.25 : 0.55,
             p = (q: number, h: number, off: number): P3 => (a === 2 ? [q, h, at + s * off] : [at + s * off, h, q]);
-          for (const e of [-1, 1]) b.beam(p(c + e * (half + 0.6), y - 0.1, 0.55), p(c, y + rise + 0.25, 0.55), 1.1, 1, { tex: 'lint', tint: 0xffffff, uv: 9 });
+          for (const e of [-1, 1]) b.beam(p(c + e * (half + (den ? 0.2 : 0.6)), y - 0.1, rim), p(c, y + rise + 0.25, rim), 1.1, 1, { tex: 'lint', tint: 0xffffff, uv: 9 });
           for (const i of [-1, 0, 1]) {
             const [w, h, off] = [half * 0.13, rise * (i ? 0.3 : 0.44), p(c + i * half * 0.3, y + rise * 0.14, 0)];
             b.pane(...off, a === 2 ? (s < 0 ? Math.PI : 0) : (s * Math.PI) / 2, w, h, i ? { tex: 'plain', tint: 0x3c3a52 } : { tex: 'plain', tint: 0xffb45c, glow: 0.8 } as Mat);

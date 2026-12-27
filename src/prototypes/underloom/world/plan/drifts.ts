@@ -134,7 +134,7 @@ const drifts: RegionPlan = {
     { id: 'dr-1', a: 'lintgate', b: 'field', kind: 'arch' },
     { id: 'dr-2', a: 'field', b: 'fold', kind: 'shutter' },
     { id: 'dr-3', a: 'field', b: 'thicket', kind: 'arch' },
-    { id: 'dr-4', a: 'field', b: 'walk', kind: 'arch' },
+    { id: 'dr-4', a: 'field', b: 'walk', kind: 'arch', wide: 10, high: 6 },
     { id: 'dr-5', a: 'walk', b: 'ermineden', kind: 'arch' },
     { id: 'dr-6', a: 'walk', b: 'mill', kind: 'shutter', looks: 'An attic window, level with the ground.' },
     { id: 'dr-7', a: 'mill', b: 'drums', kind: 'shutter', needs: 'running', back: '' },
