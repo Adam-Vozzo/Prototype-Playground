@@ -60,7 +60,7 @@ const shapes: Shapes = {
     deck(m, x0 + 0.4, 10.6, x1 - 0.4, z1, q[1], 1, stone, 'swe');
     for (const [x, h] of [[x0 + 1.9, 13.6], [x1 - 1.9, 9.2], [x0 + 1.9, 4.8]]) deck(m, x - 1.5, 9.4, x + 1.5, z1, h, 0.8, stone, 's');
     light(m, r, q[0] + 2.6, q[1], 11.2, 2.4, { reach: 10, power: 1.8 });
-    // Pews for people with very large knees, five rows each side of a way up the middle.
+    // Pews for people with very large knees, four rows each side of a way up the middle.
     for (let i = 0; i < 4; i++)
       for (const s of [-1, 1]) {
         const z = -6.2 + i * 3.6,
@@ -81,12 +81,25 @@ const shapes: Shapes = {
         r.halo(x, 4, z + 0.86, k.hue.lamp, 3, 0.25);
       }
     // The door they came to sit in front of, and the two weights that hold it.
-    c.archway(m, north[0], 0, -12.6, 9, 12, 3.4, 4.4, 1.4, stone);
+    c.archway(m, north[0], 0, -12.68, 9, 12, 3.4, 4.4, 1.52, stone);
+    // Two windlasses, one to each pedal. The journals sit in the piers and the fall comes off the inside of each drum.
+    const pin = deco({ ...iron, solid: false, tint: 0xe5b876, glow: 0.34 }),
+      casting = deco({ ...iron, solid: false, tint: 0x948582, glow: 0.21 });
     for (const s of [-1, 1]) {
-      m.box(north[0] + s * 6.4, 0, -12, 2, 9, 2, stone, 'b');
-      r.mark('weight', north[0] + s * 6.4, 9, -10.4);
+      const post = north[0] + s * 6.4, hub = north[0] + s * 2.94;
+      m.box(post, 0, -12, 2, 9, 2, stone, 'b');
+      m.box(post, 9, -12, 1.68, 6.04, 1.86, deco({ ...stone, solid: false }), 'b');
+      m.box(post, 14.8, -11.88, 2.32, 0.55, 2.44, casting);
+      m.box((post + hub) / 2, 15.32, -11.75, 5.02, 1.15, 2.9, casting);
+      beam(m, [post, 12.2, -11.24], [hub, 15.68, -11.24], 0.64, 0.62, casting);
+      tilted(m, hub, 15.91, -11.5, 0, W, 0, () =>
+        turned(m, 0, 0, 0, [[0, 0.48], [0.62, 0.48], [0.65, 1.27], [0.85, 1.27], [0.9, 1.08], [1.3, 1.08], [1.35, 1.27], [1.55, 1.27], [1.6, 0.54], [1.86, 0.38]], 14, pin));
+      m.bar([hub, 15.91, -9.72], [hub, 15.91, -9.45], 0.28, deco({ tint: 0xe6b468, glow: 0.4 }), 8);
+      r.mark('weight', post, 9, -10.4);
     }
-    rose(m, r, north[0], 15.4, -13.1, 2.9);
+    // Let the window clear the lifted weights. Its lead is packed back to the tile.
+    tilted(m, north[0], 18.52, -13.44, 0, W, 0, () => turned(m, 0, 0, 0, [[0, 2.98], [0.36, 2.92], [0.48, 2.68], [0.48, 2.58]], 16, casting, { caps: false }));
+    rose(m, r, north[0], 18.52, -13.1, 2.64);
     deck(m, north[0] - 4, -11.8, north[0] + 4, -8.6, 0.3, 0.3, stone, 'b');
     // The loft: a floor just over where the water will stand, a bed on a dais, and over it a sounding board that has kept its air.
     const L = 12.6,
@@ -97,6 +110,11 @@ const shapes: Shapes = {
     steps(m, 12.5, L, 7.2, 3, 14.3, 0, { run: 0.44, base: L });
     deck(m, D[0] - 0.4, D[2] - 0.4, D[3] + 0.4, 13.4, 18.2, 0.5, { ...oak, tint: 0xd0c098 }, 's');
     for (const [a, z, w, d] of [[(D[0] + D[3]) / 2, D[2] - 0.2, D[3] - D[0] + 0.8, 0.4], [D[0] - 0.2, 10.61, 0.4, 5.58], [D[3] + 0.2, 10.61, 0.4, 5.58]]) m.box(a, 14.6, z, w, 3.1, d, { ...oak, tint: 0xd0c098 }, 't');
+    // The air hood has an open lip over the step. Its back corners are socketed in the dais.
+    for (const x of [8.6, 16.4]) {
+      m.box(x, 14.28, 12.74, 0.48, 3.48, 0.58, deco({ ...oak, solid: false }));
+      beam(m, [x, 15.95, 12.74], [x, 17.8, 10.8], 0.26, 0.34, deco({ ...oak, solid: false }));
+    }
     c.lamp(m, r, 15.4, 17.7, 11.6, { kind: 'hang', drop: 1, color: k.hue.lamp, reach: 9 });
     r.mark('bed', 10.4, 14.3, 11.6, Math.PI);
     r.mark('out', 13.4, 14.3, 10.8);
@@ -130,19 +148,52 @@ const shapes: Shapes = {
     piers(m, r, 'nsew', { to: 40, thick: 2.2, out: 0.9 });
     barrel(m, r, 'x', 36, 43.3, { coat: { ...tile, foot: 0, cell: 5 } });
     // From one door to the other, for later, when nobody floats: a ledge round the corner, and from there steps to the floor along the north-east.
-    deck(m, inn[0] - 4, 20.2, inn[0] + 4, 23.4, inn[1], 1.2, stone, 's');
+    // A short water lock on the landing. Through both gates the wool stays on the centre stone.
+    const bronze = deco({ ...iron, solid: false, tint: 0xe1b478, glow: 0.26 }),
+      casing = deco({ ...iron, solid: false, tint: 0x679490, glow: 0.12 });
+    m.at(inn[0], inn[1], 0, 0, () => {
+      deck(m, -4, 20.2, 4, 23.4, -0.15, 1.05, stone, 's');
+      m.clip(0, -0.16, 21.8, 8, 0.16, 3.2, 'stone');
+      // The two channels are open between the grate bars.
+      for (const [x, w] of [[-2.73, 2.54], [0, 1.8], [2.73, 2.54]])
+        m.box(x, -0.15, 21.8, w, 0.15, 3.2, deco({ ...slabs, solid: false }), 'bs');
+      for (const s of [-1, 1]) {
+        const x = s * 1.79;
+        for (let i = 0; i < 18; i++) m.box(s * 1.18, -0.14, 20.3 + i * 0.176, 0.58, 0.13, 0.078, casing, 'b');
+        m.box(x, 0, 22.26, 0.54, 3.32, 2.36, stone, 'bs');
+        m.box(x, 0.01, 21.15, 0.73, 3.48, 0.66, casing, 'b');
+        for (const y of [0.21, 2.83]) m.box(x, y, 21.14, 0.87, 0.28, 0.78, bronze);
+        m.box(x, 0.45, 20.8, 0.13, 2.42, 0.16, bronze);
+      }
+      m.box(0, 3.29, 22.23, 4.14, 0.52, 2.49, stone, 's');
+      m.bar([-2.26, 3.48, 21.09], [2.26, 3.48, 21.09], 0.45, casing, 10);
+      for (const x of [-1.79, 1.79]) m.bar([x - 0.15, 3.48, 21.09], [x + 0.15, 3.48, 21.09], 0.51, bronze, 10);
+    });
     b.corbel(m, inn[0], inn[1] - 1.2, 23.38, 3, 4, stone, { yaw: Math.PI });
     // A board out over the middle of it, as at a swimming bath. One stands at the end of it, and she is underneath.
     deck(m, inn[0] - 1.3, 14.4, inn[0] + 1.3, 20.2, inn[1], 0.35, oak, 's', { ...oak, tint: 0xe4e8d4 });
     for (const e of [-0.9, 0.9]) beam(m, [inn[0] + e, inn[1] - 6, 23.2], [inn[0] + e, inn[1] - 0.45, 15.4], 0.4, 0.5, { ...oak, solid: 'wood' });
     c.lamp(m, r, inn[0], inn[1] - 0.35, 14.8, { kind: 'hang', drop: 1.2, size: 1.6, color: k.hue.lamp, reach: 12 });
-    steps(m, 21.4, 24, 21.8, 3.2, inn[1], -W, { run: 0.68, coat: stone });
+    steps(m, 21.4, 24, 21.8, 3.2, inn[1], -W, { run: (21.4 - inn[0] - 4) / 22, coat: stone });
     deck(m, 21, 9, 25.4, 23.4, out[1], 1.2, stone, 'es');
     for (const z of [11, 20]) b.corbel(m, 25.38, out[1] - 1.2, z, 3.4, 1.6, stone, { yaw: -W });
-    steps(m, 23.6, 12, -9.6, 3.2, out[1], 0, { run: 0.56, coat: stone });
+    steps(m, 23.6, 12, -9.6, 3.2, out[1], 0, { run: 18.6 / 33, coat: stone });
     deck(m, 21.6, -23.4, 25.4, -9.6, 12, 1.2, stone, 'en');
     b.corbel(m, 25.38, 10.8, -16, 3.4, 2, stone, { yaw: -W });
-    steps(m, 1.6, 0, -21.8, 3.2, 12, W, { run: 0.6, base: 0 });
+    steps(m, 1.6, 0, -21.8, 3.2, 12, W, { run: 20 / 33, base: 0 });
+    // A brass ball runs on the inboard rod beside the exit. Its latch comes down with it.
+    m.at(25.36, out[1], out[2], -W, () => {
+      for (const side of [-1, 1]) {
+        m.box(side * 1.73, 0, 0.19, 0.78, 3.56, 0.57, deco({ ...stone, solid: false }), 'bn');
+        m.box(side * 1.73, 2.97, 0.24, 0.9, 0.24, 0.67, bronze);
+      }
+      m.box(0, 3.23, 0.26, 4.74, 0.64, 0.68, casing, 'n');
+      m.box(0, 3.75, 0.21, 4.96, 0.18, 0.84, bronze);
+      m.box(-1.77, 0.04, 0.51, 0.61, 4.83, 0.37, casing, 'n');
+      m.bar([-1.77, 0.04, 0.95], [-1.77, 4.97, 0.95], 0.074, bronze, 7);
+      for (const y of [0.02, 4.83]) m.box(-1.77, y, 0.59, 0.74, 0.19, 1.1, bronze, 'n');
+      for (let i = 1; i < 10; i++) m.box(-1.61, 0.48 * i, 0.71, i % 2 ? 0.26 : 0.49, 0.07, 0.065, bronze);
+    });
     for (const [x, h, z] of [[inn[0] - 3.4, inn[1], 21], [24.6, out[1], 15.6], [24.8, 12, -22.6]]) light(m, r, x, h, z, 3.2, { reach: 18, power: 2.2 });
     for (const [x, z] of [[-23, -20], [-23, 20], [23, 20]]) light(m, r, x, 0, z, 7, { reach: 24, power: 2.6 });
     r.mark('treadler', -2, 0, -8, 0);
@@ -196,8 +247,12 @@ const shapes: Shapes = {
       a = chance(m, 4, 8, 15, 16);
     r.floor(dry ? { ...silt, tint: 0x9c9c80 } : silt);
     walling(r, 8, { high: { ...brick, tint: 0x84786c } });
-    piers(m, r, 'ns', { to: 13 });
-    barrel(m, r, 'x', 12, 19.3, { coat: roof, ribs: 6, n: 10 });
+    // A shallow vault on the pier grid. Even at the haunch there must be room for the
+    // lamp-man and his lantern above the top step. A wall plate takes the thrust over the doors.
+    const spring = 17.3;
+    piers(m, r, 'ns', { to: spring - 0.52 });
+    for (const side of [-1, 1]) m.box(0, spring - 0.52, side * 12.96, 70.8, 0.56, 0.96, stone, 'ew' + (side < 0 ? 'n' : 's'));
+    barrel(m, r, 'x', spring, 19.3, { coat: roof, ribs: 8, n: 10 });
     g.road(m, [[-22, 0.04, 1.2], [-8, 0.04, 0.6], [10, 0.04, 1.6], [35, 0.04, 1]], 5.4, { coat: setts, kerb: false });
     const out = r.doors['tr-16'].at;
     // Houses on the north side, their gardens in front of them; on the south, walls with gates.
@@ -259,7 +314,8 @@ const shapes: Shapes = {
     steps(m, -13.6, 0, out[2], 3.4, out[1], -W, { run: 0.48, base: 0 });
     deck(m, -35.4, out[2] - 2.4, -32.32, out[2] + 2.4, out[1], out[1], stone, 'wb');
     light(m, r, -33, out[1], out[2] - 1.8, 3, { reach: 12, power: 2 });
-    for (const [x, h] of [[-27, 6.6], [-14, 7.4], [2, 7], [14, 7.6], [25, 6.8]]) festoon(m, r, [x, h, -9.4], [x + 3, h + 0.6, 10.6], 7, { sag: 1.6, lamps: 1 });
+    // From the houses to the opposite brickwork. The west span clears the stairs.
+    for (const [x, h] of [[-25, 10.4], [-12, 7.4], [-2, 7], [16, 7.6], [25, 6.8]]) festoon(m, r, [x, h, x === -25 ? -13.45 : -9.4], [x + 3, h + 0.6, 13.45], 7, { sag: 1.6, lamps: 1 });
     bench(m, -3.4, 0.05, 4.8, Math.PI);
     pillarBox(m, 10.8, 0.05, -3.2);
     for (const [x, z] of [[-26, -2.6], [-6.6, 4.6], [-1.6, -3], [13, 4.8], [22, -3], [33, 4]]) light(m, r, x, 0, z, 4.6, { reach: 15, power: 2.2 });
@@ -292,6 +348,8 @@ const shapes: Shapes = {
     }
     for (const x of [-3.4, 5.4]) for (const z of [-4.4]) m.box(x, 0, z, 0.5, 214, 0.5, { ...oak, tint: 0xb4b89c, cell: 8 }, 'tb');
     r.mark('lift', 1, 0, 0);
+    // The treadwheel's hauling line runs still, from the floor to the roof.
+    m.bar([-2.62, 0, -1.28], [-2.62, r.h - 0.4, -1.28], 0.082, deco({ tex: 'twist', tint: 0xe1bf8a, cell: 12 }), 6);
     const q = r.doors['tr-climb'].at;
     // Landings: a ledge at the south under each stop.
     deck(m, -9.4, 4.4, 9.4, 9.4, q[1], 0.8, oak, 'sew', { ...oak, tint: 0xd0d6c4 });
