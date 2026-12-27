@@ -21,6 +21,7 @@ const KNIT = [
 ];
 /** Stops of the treadwheel lift, from the bottom. */
 export const CLIMB = [0, 64, 128, 192];
+export const LINE = -0.4, DRUM = 1.36;
 
 const shapes: Shapes = {
   /*
@@ -349,7 +350,7 @@ const shapes: Shapes = {
     for (const x of [-3.4, 5.4]) for (const z of [-4.4]) m.box(x, 0, z, 0.5, 214, 0.5, { ...oak, tint: 0xb4b89c, cell: 8 }, 'tb');
     r.mark('lift', 1, 0, 0);
     // The treadwheel's hauling line runs still, from the floor to the roof.
-    m.bar([-2.62, 0, -1.28], [-2.62, r.h - 0.4, -1.28], 0.082, deco({ tex: 'twist', tint: 0xe1bf8a, cell: 12 }), 6);
+    m.bar([-2.62, 0, LINE], [-2.62, r.h - 0.4, LINE], 0.082, deco({ tex: 'twist', tint: 0xe1bf8a, cell: 12 }), 6);
     const q = r.doors['tr-climb'].at;
     // Landings: a ledge at the south under each stop.
     deck(m, -9.4, 4.4, 9.4, 9.4, q[1], 0.8, oak, 'sew', { ...oak, tint: 0xd0d6c4 });

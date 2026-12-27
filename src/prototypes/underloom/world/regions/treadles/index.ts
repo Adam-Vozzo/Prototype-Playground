@@ -3,9 +3,9 @@ import { boss, bosses, type BossId } from '../../../bosses';
 import type { Species } from '../../../game/types';
 import { hand, person } from '../../../story';
 import type { Lives, Room } from '../../types';
-import { iron, oak, tau, tube, type Coat, type P } from './bed';
+import { iron, oak, tau, tilted, tube, type Coat, type P } from './bed';
 import { beams, crankshaft, divingBell, ebb, flap, follower, furnish, glance, leftPedal, marks, paddles, rightPedal, sluices, spots, streams, thud, watch, weights, wick, windlass } from './things';
-import { CLIMB } from './street';
+import { CLIMB, DRUM, LINE } from './street';
 
 /** Whoever the plan has living here, by the marks the shape left with their names. */
 const life = (r: Room, more: Parameters<Room['life']>[0] = {}) => {
@@ -149,7 +149,11 @@ const lives: Lives = {
   async climb(r) {
     furnish(r);
     const { m } = r,
-      at = r.mark('lift').at.clone().sub(r.p(0, 0, 0));
+      at = r.mark('lift').at.clone().sub(r.p(0, 0, 0)),
+      z = LINE - at.z - 0.1 - DRUM, hub = 2.12, count = 16,
+      rim: Coat = { ...iron, tint: 0x665747, solid: false },
+      bush: Coat = { ...rim, tint: 0xd9a462, glow: 0.12 },
+      tread: Coat = { ...oak, tint: 0xc79462, solid: false, cell: 99 };
     const ride = r.ride({
       id: 'treadwheel',
       at: [at.x, at.y + 0.3, at.z + 0.1],
@@ -163,29 +167,47 @@ const lives: Lives = {
         m.box(0, -0.3, 0, 6.8, 0.3, 8.2, { ...oak, tint: 0xd0d6c4, cell: 3 });
         for (const x of [-3.2, 3.2]) for (const z of [-3.8, 3.8]) m.box(x, 0, z, 0.24, 5, 0.24, { ...oak, cell: 4 }, 'b');
         for (const z of [-3.8, 3.8]) m.box(0, 5, z, 6.8, 0.3, 0.4, { ...oak, cell: 4 });
-        // Hang both bearings from the head beams. The near cheek of the drum
-        // stands outside the cage, where it takes the standing rope.
-        const R = 1.73, z = -1.86, hub = 2.12,
-          rim: Coat = { ...iron, tint: 0x665747, solid: false },
-          tread: Coat = { ...oak, tint: 0xc79462, solid: false, cell: 99 },
-          point = (x: number, i: number): P => [x, hub + Math.cos(i * tau / 16) * R, z + Math.sin(i * tau / 16) * R];
+        // Strapped journals, fixed to the beams. Only the axle turns inside them.
         for (const x of [-3.1, -1.08]) {
           m.box(x, 5, 0, 0.24, 0.3, 7.2, tread);
           m.box(x, hub, z, 0.22, 5 - hub, 0.3, rim, 't');
-          m.bar([x - 0.19, hub, z], [x + 0.19, hub, z], 0.32, rim, 8);
+          for (const side of [-1, 1]) m.bar([x, hub + 0.15, z + 0.16 * side], [x, 5, z + 1.2 * side], 0.055, rim, 5);
+          m.bar([x - 0.18, hub, z], [x + 0.18, hub, z], 0.39, rim, 12);
+          m.bar([x - 0.21, hub, z], [x + 0.21, hub, z], 0.26, bush, 12);
         }
-        m.bar([-3.94, hub, z], [-0.82, hub, z], 0.14, rim, 8);
-        for (const x of [-2.8, -1.42]) {
-          tube(m, Array.from({ length: 17 }, (_, i) => point(x, i)), 0.1, rim, { n: 6, caps: false });
-          for (let i = 0; i < 8; i += 2) m.bar(point(x, i), point(x, i + 8), 0.075, tread, 5);
-        }
-        for (let i = 0; i < 16; i++) {
-          const [, y, at] = point(0, i);
-          m.box(-2.11, y - 0.05, at, 1.38, 0.1, 0.29, tread);
-        }
-        m.bar([-3.86, hub, z], [-3.38, hub, z], 0.42, tread, 10);
-        for (const x of [-3.9, -3.42]) m.bar([x, hub, z], [x + 0.08, hub, z], 0.55, rim, 10);
       },
+    });
+    const wheel = m.part(() => {
+      const point = (x: number, i: number): P => [x, Math.cos(i * tau / count) * 1.73, Math.sin(i * tau / count) * 1.73];
+      m.bar([-3.94, 0, 0], [-0.78, 0, 0], 0.16, rim, 8);
+      m.bar([-0.8, 0, 0], [-0.73, 0, 0], 0.19, bush, 6);
+      for (const x of [-2.8, -1.42]) {
+        tube(m, Array.from({ length: count + 1 }, (_, i) => point(x, i)), 0.1, rim, { n: 6, caps: false });
+        for (let i = 0; i < count / 2; i += 2) m.bar(point(x, i), point(x, i + count / 2), 0.075, tread, 5);
+        m.bar([x - 0.088, 0, 0], [x + 0.088, 0, 0], 0.29, tread, 8);
+      }
+      for (let i = 0; i < count; i++) {
+        const [, y, d] = point(0, i);
+        tilted(m, -2.11, y, d, 0, i * tau / count, 0, () => m.box(0, -0.05, 0, 1.38, 0.1, 0.29, i ? tread : bush));
+      }
+      // The rope beds in the groove; measure at its centre.
+      m.bar([-3.86, 0, 0], [-3.38, 0, 0], DRUM - 0.082, tread, 24);
+      for (const x of [-3.9, -3.42]) m.bar([x, 0, 0], [x + 0.08, 0, 0], DRUM + 0.06, rim, 24);
+    });
+    m.place(wheel, 0, 0, 0);
+    ride.node.add(wheel.node);
+    wheel.node.position.set(0, hub, z);
+    const angle = () => (ride.node.position.y - ride.spots[0].y) / DRUM;
+    let last = wheel.node.rotation.x = angle(), quiet = 0;
+    r.every((dt) => {
+      // At +z, positive rotation takes the tread down as the cage goes up.
+      const a = wheel.node.rotation.x = angle();
+      quiet -= dt;
+      if (quiet <= 0 && Math.abs(a - last) < 1 && Math.round(a * count / tau) !== Math.round(last * count / tau)) {
+        r.game.sound.play('creak', ride.node.position, { gain: 0.46, pitch: 0.93 });
+        quiet = 0.64; // Let the previous board die away at speed.
+      }
+      last = a;
     });
     // Look just past the wheel at the scarf. Looking around still releases the camera.
     watch(r, ride, Math.PI / 2 + 0.31, 0.08);
