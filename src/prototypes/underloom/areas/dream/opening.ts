@@ -1,8 +1,8 @@
 /**
  * How it starts. Ten seconds of dark and a bell; then a needle to stand on, and under it, in the white, a town nobody has coloured in yet
- * (town.ts). A thread strung with bells goes down its street, under the washing, over the square, past the tower and through the eye it is moored by,
- * round by the chimneys and home over the toll arch, along the alley, to the square where somebody is waiting: the way one walks in on a good while
- * later, on one's own feet.
+ * (town.ts). A thread strung with bells goes down its street, under the washing, over the gate and through the eye it is moored by; round in the white,
+ * where the great wheel comes out of the mist with the whole town inside it, and in between its spokes; over the roofs, round by the towers and home
+ * over the toll arch, along the alley, to the square where somebody is waiting: the way one walks in on a good while later, on one's own feet.
  * A little over half a minute for whoever flies well. One key does everything (player/flight.ts). The bells play the tune that is everywhere
  * in the valley short of one note, and here it has all of them, until the last one, which hangs at the top of the best jump there is.
  */
@@ -23,8 +23,10 @@ import { deck, raise, townShape } from './town';
 
 /**
  * Where the bells hang, from the middle of the town's deck. Six to the tune, so that the last is the last note of it. Down the street and under the
- * washing, between the eaves, out over the square; up and through the heddle's eye; back over the roofs, down through the yard behind the west houses
- * and out between the towers; round in the white, once; in over the toll arch, and along the alley to the corner of the square. The last is over the square itself. A 1: it hangs between walls, and one is led right up to it.
+ * washing, between the eaves, out over the square and the gate; up and through the heddle's eye; round, and back between the spokes of the great wheel;
+ * over the roofs, down through the yard behind the west houses and out between the towers; round in the white once more; in over
+ * the toll arch, and along the alley to the corner of the square. The last is over the square itself. A 1: it hangs between walls, and one is led
+ * right up to it.
  */
 const way: [x: number, y: number, z: number, close?: 1][] = [
   [1, 27, 112],
@@ -37,41 +39,52 @@ const way: [x: number, y: number, z: number, close?: 1][] = [
   [3, 13, -24],
   [-6, 23, -34, 1],
   [-16.4, 33, -43.4, 1],
-  [-16, 39, -64],
-  [4, 36, -70],
-  [21, 28, -50],
-  [14, 17, -22],
+  [-25, 40, -61],
+  [-35, 35, -78],
+  [-32, 29, -97],
+  [-17, 26, -100],
+  [-13, 25, -86],
+  [-12, 23.6, -67],
+  [-10.7, 22.4, -49.7, 1],
+  [1, 19, -27],
   [9.5, 13, 5],
-  [13, 18, 34],
-  [1, 17, 56],
-  [-13, 10, 46],
+  [14, 18, 33],
+  [16, 19, 53],
+  [3, 18, 67],
+  [-11, 13, 58],
+  [-13, 8, 43],
   [-7.6, 3.2, 29, 1],
   [-7.5, 3, 17, 1],
   [-13, 5, 13.4, 1],
   [-22.5, 9.5, 12.5, 1],
-  [-38, 14, 3],
-  [-53, 16, 9],
-  [-50, 15, 25],
-  [-36, 12, 14.5],
+  [-37, 14, 3],
+  [-51, 16, 8],
+  [-50, 15, 23],
+  [-36, 12.5, 17],
   [-22.5, 9, 12.4, 1],
   [-11, 4, 13.4, 1],
   [3, 4, 11.5, 1],
   [4, 18, -4],
 ];
 const BELLS = way.length;
+/** Which of them hangs between the spokes of the great wheel. */
+const WHEEL = 16;
 /** How near one has to come: a bell between the houses wants to be flown at, not over. */
 const wide = (i: number) => (way[i][3] ? 3.4 : 5.5);
 /** Semitones under or over the bell as it was cast, tune by tune. */
-const KEYS = [-12, -7, -7, 0, 0];
+const KEYS = [-12, -7, -7, -5, 0, 0];
 /** Where the thread runs on to, past the last bell: up into the white, where something has the other end. */
 const ON = new T.Vector3(70, 130, -40).add(deck);
 /** Where somebody is waiting for it: at the far side of the square, small, for whoever comes round the corner. */
-const HIM = new T.Vector3(3.6, 0.05, -14).add(deck);
+const HIM = new T.Vector3(3.6, 0.05, -19.5).add(deck);
 /** Where the picture is taken from as the thread goes, and when he speaks. */
-const CORNER = new T.Vector3(2.4, 5.6, 15).add(deck),
+const CORNER = new T.Vector3(2.7, 5.8, 13).add(deck),
   /** Seen from him: the arch of the north gate stands round his head. */
-  NEAR_HIM = new T.Vector3(0.5, 0.9, 4.4),
-  COAT = { value: new T.Color(0.2, 0.24, 0.52) };
+  NEAR_HIM = new T.Vector3(0.45, 0.75, 4.6),
+  /** Where he looks when he would rather not look. */
+  ASIDE = new T.Vector3(-9, 2.4, 1.2),
+  /** What it looks at, over his feet: the wheel stands above the gate. */
+  AT_HIM = new T.Vector3(0, 2.3, 0);
 /** Seconds of standing about after which one is called, and called again. */
 const CALL = 15,
   /** Seconds from the first throw to the last bell, flown well. */
@@ -100,14 +113,13 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
   needle(m);
   const shape = await townShape(game.signal),
     town = shape && raise(game, m, shape, HIM),
-    // Somebody to say it. He stands there all the while, for whoever looks down into the square.
+    // Somebody to say it. He comes while one is away behind the wheel: flying out over the square, one finds it empty.
     { person } = await import('../../people/people'),
     him = await person(game, 'snell', HIM, 0);
   him.interact = undefined;
   // What he wears is dove grey by daylight. Here it is the one deep colour there is; what cuts stays bright.
   const skin = him.skin!;
   shines(skin)(0.25, 0);
-  for (const { uniforms: u } of skin.materials) if (u.uTint === skin.uniforms.uTint) u.uTint = COAT;
   // He says one thing here, and that at the end: not good evening to whoever flies by.
   const live = him.update.bind(him),
     hushed = Object.create(game, { ui: { value: Object.create(game.ui, { busy: { value: true } }) } }) as Game;
@@ -254,7 +266,7 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     game.cheats.timescale = 0.16;
     // From the corner: her going on up without the thread, and stopping, as anything does; and under her the square, and who stands at the end of it.
     const from = CORNER.clone();
-    await s.shot(from, p.pos.clone().lerp(HIM, 0.5), { fov: 58, over: 0.9, drift: HIM.clone().sub(from).setY(0).setLength(0.7) });
+    await s.shot(from, p.pos.clone().lerp(HIM, 0.5), { fov: 52, over: 0.9, drift: HIM.clone().sub(from).setY(0).setLength(0.7) });
     await s.wait(1.4);
     game.cheats.timescale = 0.45;
     await s.wait(1.1);
@@ -265,17 +277,19 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     game.cheats.timescale = scale;
     away(s);
     him.play('fold');
-    await s.shot(HIM.clone().add(NEAR_HIM), HIM.clone().add(new T.Vector3(0, 1.75, 0)), { fov: 42, drift: new T.Vector3(0, 0, -0.06) });
+    await s.shot(HIM.clone().add(NEAR_HIM), HIM.clone().add(AT_HIM), { fov: 48, drift: new T.Vector3(0, 0, -0.06) });
     dark.classList.remove('is-in');
     await s.wait(1.7);
   }
   async function ask(s: Stage) {
     away(s);
-    await s.shot(game.camera.position.clone(), HIM.clone().add(new T.Vector3(0, 1.75, 0)), { fov: 42, drift: new T.Vector3(0, 0, -0.06) });
+    await s.shot(game.camera.position.clone(), HIM.clone().add(AT_HIM), { fov: 48, drift: new T.Vector3(0, 0, -0.06) });
     await s.caption('‘I am so sorry.’', 2.3);
     await s.wait(0.5);
     await s.caption('‘Would you mind?’', 2.4);
-    await s.wait(0.3);
+    // He is too polite to watch himself do it, and looks away: and so one sees, from the side, what he has for a bill.
+    him.gaze = HIM.clone().add(ASIDE);
+    await s.wait(1.5);
     // The stitches go, and with them all that was only drawn.
     s.sound('snips-snip', HIM);
     await s.over(2.1, (k) => town?.undo(k));
@@ -316,11 +330,14 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
         r.rung += dt;
         // The one to fly at is the big one. They shrink again once they have been rung.
         const size = i === BELLS - 1 ? 2.4 : i === at ? (way[i][3] ? 1.2 : 1.9) : 1;
-        r.mesh.scale.setScalar(r.mesh.scale.x + (size - r.mesh.scale.x) * Math.min(1, dt * 7));
+        // One that has rung is in nobody's way: it isn't there when the picture goes by it.
+        const room = i < at ? T.MathUtils.smoothstep(g.camera.position.distanceTo(r.at), 1.2, 4.5) : 1;
+        r.mesh.scale.setScalar(Math.max(0.01, r.mesh.scale.x + (size * room - r.mesh.scale.x) * Math.min(1, dt * (room < 1 ? 20 : 7))));
         const k = Math.exp(-r.rung * 1.5);
         r.mesh.rotation.set(Math.sin(g.time * 0.9 + r.at.x) * 0.06 + Math.sin(r.rung * 9) * 0.75 * k, 0, Math.cos(g.time * 0.7 + r.at.z) * 0.05 + Math.cos(r.rung * 8) * 0.4 * k);
       }
       draw(dt);
+      him.node.visible = at > WHEEL || phase === 'snip' || phase === 'over';
       if (phase === 'wait') {
         p.thread = p.threadMax;
         if (g.ui.busy || directorOf(g).on) return;
