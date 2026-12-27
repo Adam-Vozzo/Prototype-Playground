@@ -2,7 +2,7 @@
 import * as T from 'three';
 import type { Creature } from '../../../fauna/creature';
 import type { Entity } from '../../../game/types';
-import type { Room } from '../../types';
+import type { Place, Room } from '../../types';
 import { handle, marks, own, SCALE } from './moving';
 import { NOTE, boards, deco, k, timber } from './office';
 
@@ -37,7 +37,7 @@ export async function hushing(r: Room) {
   );
 
   // By weight, or a pin, or by standing there. The crates have come up in the dumb waiter.
-  for (const q of marks(r, 'crate')) r.prop('crate', q.at, { yaw: q.yaw });
+  const crates = marks(r, 'crate').map((q) => r.prop('crate', q.at, { yaw: q.yaw }));
   const pressed = (at: T.Vector3, R: number, key: string) => {
     let k = 0,
       pinned = r.get(key) > 0;
@@ -49,12 +49,23 @@ export async function hushing(r: Room) {
         r.set(key);
       }),
     );
+    let tried = false;
     const on = (e: Entity) => !e.gone && !e.carriedBy && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) < R && Math.abs(e.pos.y - at.y) < 0.8;
     return {
       get down() {
         return pinned || done() || (p.grounded && on(p)) || game.things.near(at, R + 1).some((e) => e.kind === 'crate' && on(e));
       },
+      /** Without anybody having to stay. */
+      get kept() {
+        return pinned || done() || game.things.near(at, R + 1).some((e) => e.kind === 'crate' && on(e));
+      },
+      on,
+      /** Has somebody stood on it, and heard it start again? */
+      get tried() {
+        return tried;
+      },
       ease(dt: number) {
+        tried ||= p.grounded && on(p);
         return (k += ((this.down ? 1 : 0) - k) * (1 - Math.exp(-dt * 9)));
       },
     };
@@ -98,6 +109,27 @@ export async function hushing(r: Room) {
     { at: q.at.clone().setY(q.at.y + 1), pitch: SCALE[3], on: () => !!him && !him.dead && !him.gone && him.asleep && !turned, title: 'A Beadle, Asleep', text: 'He hums on his back and stops on his side. Everybody in the office knows it, and nobody has written it down.' },
   ];
   voices.forEach((o, i) => r.read('ha-hum-' + i, o.at.clone().setY(o.at.y - 0.4), { title: o.title, sort: 'ONE OF FOUR', tone: 'use', text: o.text }, 0.9));
+  // Where one does something about each. What only stays down while somebody stands on it isn't done: then there is a crate to be fetched for it.
+  const weights = [{ id: 'string', at: pedalAt, wide: 0.85, it: pedal }, { id: 'plate', at: slabAt, wide: 1.6, it: slab }];
+  r.todo(() => {
+    if (done()) return [];
+    const open: Place[] = [],
+      hands = p.carrying?.kind === 'crate',
+      free = crates.filter((e) => !e.gone && !e.carriedBy && !weights.some(({ it }) => it.on(e))),
+      near = (at: T.Vector3) => free.reduce<Entity | null>((a, b) => (!a || b.pos.distanceTo(at) < a.pos.distanceTo(at) ? b : a), null);
+    for (const { id, at, wide, it } of weights) {
+      // Nothing left to put on the plate: then somebody has to stay on it, and that comes last. While they do, there is nowhere else to go.
+      if (it.kept || (it === slab && !hands && !free.length)) continue;
+      const crate = it.tried && !hands ? near(at) : null;
+      open.push(crate ? { id, at: crate.pos, wide: crate.radius, high: crate.height } : { id, at, wide, high: 0.8 });
+    }
+    // With a crate in one's arms it is about where that goes.
+    if (hands && open.length) return open;
+    if (voices[0].on()) open.push({ id: 'bell', at: bell.clone().setY(r.box.min.y + 0.1), wide: 0.9, high: 1.4 });
+    if (voices[3].on()) open.push({ id: 'beadle', at: him!.pos, wide: 0.8, high: 0.9 });
+    if (!open.length && !slab.down) open.push({ id: 'plate', at: slabAt, wide: 1.6, high: 0.8 });
+    return open;
+  });
   // The board under the landing: a lit eye for each that is still at it.
   const eyes = marks(r, 'light').map((o, i) => {
     const eye = m.part(() => {
