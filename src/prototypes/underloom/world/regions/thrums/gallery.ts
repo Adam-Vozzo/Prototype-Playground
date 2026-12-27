@@ -316,7 +316,7 @@ function letDown(m: Mason, r: ShapeKit) {
   if (ran) {
     side(x0, x - w / 2);
     side(x + w / 2, x1);
-    k.run(m, r, x, 0, z + 0.32, w, h, { tint: tone, deep: 0.95, floor: { tex: 'plank', tint: 0xb87468 } });
+    k.run(m, r, x, 0, z + 0.32, w, h, { tint: tone, deep: 0.95, cloth: { tex: 'corduroy', uv: 1.6 }, floor: { tex: 'plank', tint: 0xb87468 } });
   } else side(x0, x1);
   // Over the rail, and what there is left of it on the boards behind.
   const n = 6,

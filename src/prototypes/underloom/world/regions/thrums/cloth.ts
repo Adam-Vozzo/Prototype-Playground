@@ -83,7 +83,7 @@ export function runCloth(m: Mason, r: ShapeKit, x: number, y: number, z: number,
   if (o.ran) {
     panel(() => o.x0, (v) => x - k.runEdge(o.w, h, v, -1) - 0.1, x - o.w / 2 - o.x0);
     panel((v) => x + k.runEdge(o.w, h, v, 1) + 0.1, () => o.x1, o.x1 - x - o.w / 2);
-    k.run(m, r, x, y, z + 0.06, o.w, h, { tint: (v) => o.tint(y + v), deep: o.deep });
+    k.run(m, r, x, y, z + 0.06, o.w, h, { tint: (v) => o.tint(y + v), deep: o.deep, cloth: o.coat });
   } else panel(() => o.x0, () => o.x1, o.x1 - o.x0);
   m.clip((o.x0 + o.x1) / 2, y, z - 0.1, o.x1 - o.x0, h - 0.05, 0.1, 'cloth');
 }
