@@ -73,3 +73,32 @@ export function sides() {
   }
   return out;
 }
+
+/**
+ * The rooms of the road by every door somebody can really have come in by at that stage, and not only by the road's own: people wander. One of each room, door
+ * and way on, in the first state it comes up in.
+ */
+export function entries() {
+  const known = new Set(),
+    out = [];
+  stages().forEach(({ goal, legs }, n) => {
+    for (const [i, leg] of legs.entries()) {
+      const own = new Set([...leg.has, ...leg.events]),
+        s = { has: (t) => own.has(t), open: () => false },
+        seen = new Set([FIRST.room]);
+      for (const r of seen)
+        for (const d of atlas.rooms.get(r).doors) {
+          const to = atlas.across(d, r);
+          if (passable(atlas, s, d, r) && atlas.rooms.has(to)) seen.add(to);
+        }
+      for (const d of atlas.rooms.get(leg.room).doors) {
+        const before = atlas.across(d, leg.room);
+        // From where the road starts one hasn't come anywhere yet.
+        if (!seen.has(before) || !passable(atlas, s, d, before) || known.has([leg.room, d.id, leg.to].join())) continue;
+        known.add([leg.room, d.id, leg.to].join());
+        out.push({ ...leg, from: d.id, stage: n, step: i, goal: goal.id, own: d.id === leg.from });
+      }
+    }
+  });
+  return out;
+}
