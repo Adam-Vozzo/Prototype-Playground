@@ -152,6 +152,21 @@ export const madder: Shape = (m, r) => {
   // Over the edge of the vat and down, with the bank between their toes.
   for (const [z, a, dz] of [[-9.6, 0.62, 1.6], [8.4, 0.8, -1.4], [15.4, 0.55, 1]] as const) limb(m, [[-8.4, 5.4, z - dz], [-9.8, 7.1, z - dz * 0.6], [-11.7, 7, z], [-13.2, 4.6, z + dz * 0.4], [-13.8, 2, z + dz], [-15.4, 0.2, z + dz * 1.8], [-17, -0.3, z + dz * 2.6]], (t, k) => a * (1.15 - 0.8 * t) * gnarl(t, k), bark, wood, { n: 8, fine: 2, cut });
   for (const [x, a] of [[-6.4, 0.7], [-9.9, 0.45]] as const) limb(m, [[x + 0.6, 5.4, -12.2], [x + 0.4, 7.1, -13.4], [x, 7, -15.2], [x - 0.5, 4.6, -16.4], [x - 0.9, 2, -16.9], [x - 0.4, 0.3, -17.8], [x + 0.6, -0.3, -18.8]], (t, k) => a * (1.15 - 0.8 * t) * gnarl(t, k), bark, wood, { n: 8, fine: 2, cut });
+  // Where one goes into the ground the ground has come up round it, and a few thin ones go on along the top of it.
+  for (const [x, z, a, k] of [[-15.7, -6.4, -1.2, 1], [-15.7, 5.6, -1.9, 1.1], [-15.7, 17, -1.2, 0.9], [-6.7, -18.1, 2.75, 1.1], [-10.2, -18.1, 2.75, 0.8], [-18.6, -15.9, -0.7, 1.4]] as const) {
+    const up = 0.52 * k;
+    // Longer the way the root goes than across, and no two of its sides alike.
+    skin(m, [1, 0.72, 0.4, 0.02].map((t, j) => Array.from({ length: 11 }, (_, i): P => {
+      const b = (i / 11) * tau,
+        o = t * k * (1.5 + 0.22 * Math.sin(b * 3 + x) + 0.16 * Math.sin(b * 5 + z)),
+        [u, v] = [Math.sin(b) * o * 0.85, Math.cos(b) * o * 1.3];
+      return [x + u * Math.cos(a) + v * Math.sin(a), [-0.05, 0.42, 0.86, 1][j] * up, z - u * Math.sin(a) + v * Math.cos(a)];
+    })), mat, soil, { closed: true });
+    for (const [w, long] of [[-0.8, 1.9], [0.2, 2.4], [0.95, 1.7]] as const) {
+      const at = (t: number, y: number): P => [x + Math.sin(a + w + 0.5 * Math.sin(t * 6 + x + w * 3)) * t * long * k, y, z + Math.cos(a + w + 0.5 * Math.sin(t * 6 + x + w * 3)) * t * long * k];
+      limb(m, [at(0.2, up * 0.95), at(0.42, up * 0.7), at(0.62, up * 0.3), at(0.82, 0.03), at(1, -0.04)], (t) => 0.1 * k * (1.15 - t), { ...bark, solid: false }, wood, { n: 5, fine: 2 });
+    }
+  }
   // And along the roof, to where the water is.
   for (const [x0, z0, x1, z1, R] of [[-17, 17, -3, 4, 0.9], [20, -9, 8, -3, 1], [2, -20, 6, -6, 0.7], [-20, 0, -8, -8, 0.8], [20, 10, 11, 5, 0.7], [-10, 20, 3, 10, 0.6]] as const) {
     const pts: P[] = [0, 0.25, 0.5, 0.75, 1].map((t) => {
