@@ -35,3 +35,5 @@ The owner is a designer. They look at pictures and play; they don't read code. T
 - Wikis that turned our browsers away (hollowknight.wiki, rainworld.miraheze.org, Fandom, strategywiki.org) and YouTube's and Reddit's checks were left alone. The owner was told and hasn't answered. Leave them unless they say otherwise.
 - Merging to `main` publishes the site at once. Their standing instruction is in CLAUDE.md: work on a branch, open a pull request, merge it yourself when its checks are green.
 - They own a private progress page (a claude.ai artifact) with the plan, the studies, every place, animal and picture. Its recipe is in [handover/progress-page.md](handover/progress-page.md). If your tools can't write to it, keep `docs/underloom/PROGRESS.md` instead and tell them.
+
+**27 December, 14:50.** The owner's page had been open since the 07:31 version, so several of their pictures show things mended since (the moth's old body; most of the Wind Gap). **With every picture, first ask which version it shows** (compare with what each merge to `main` changed), then reproduce.
