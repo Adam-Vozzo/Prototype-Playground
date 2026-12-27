@@ -3,7 +3,7 @@ import type { Coat, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { beam, chance, deco, drape, ledge, railing, sag, shade, sign, tau, tilted, tube, turned } from '../../kits/common';
 import { bobbin, bobbinStair, hue, kept, nook, pulley, quills, RED, sheet, shelf, slats, spindle, threads, turnedWood, vent, wood } from '../../kits/creel';
-import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, ground, racked, gapped, rafters, boards, brace, darker, deck, lampHung, lampOn, lines, post, press, spot, stack, strap, tie, uprights, walling, runner, gangway, panel, panels, warp } from './scaffold';
+import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, ground, racked, gapped, rafters, boards, brace, darker, deck, lampHung, lampOn, lines, payBoard, post, press, spot, stack, strap, tie, uprights, walling, runner, gangway, panel, panels, warp } from './scaffold';
 import { hank, lit, litter, skeins, streamer, stub, trolley, worn } from './dress';
 import { laced } from '../../../player/holds';
 import { LANES, SPINDLES, STAIR, WEB, WHEEL } from './sites';
@@ -95,7 +95,10 @@ const shapes: Shapes = {
     spot(r, 'cr-patch-stair', 12.2, 26.6, 8.4, -W);
     lampOn(m, r, 13.3, 29.6, 8.2, -W, { reach: 9, power: 1.2 });
     stack(m, -11.6, 6, 0, 12, 3, { yaw: W, deep: 1.6 });
-    stack(m, 4, 0, -11.8, 16, 1, { deep: 1.4, shelf: 5, each: 1.5, flat: false, stand: 1 });
+    // The rack along the north side stands clear of the pay hatch, and what is over it goes across on a beam.
+    for (const [x, w] of [[-0.2, 7.6], [9.7, 4.6]]) stack(m, x, 0, -11.8, w, 1, { deep: 1.4, shelf: 5, each: 1.5, flat: false, stand: 1 });
+    m.box(5.5, 5, -12.5, 3.8, 0.3, 1.5, post, '');
+    payBoard(m, 5.5, 3.72, -13.4);
     stack(m, 0, 6, -11.8, 14, 7, { deep: 1.4 });
     slats(m, r, 5, 7, 13.1, 9, 30, { yaw: Math.PI, reach: 20, power: 1.2, gap: 0.24 });
     lampOn(m, r, 13.3, 4.2, 4, -W, { reach: 11, power: 1.3 });
@@ -109,6 +112,8 @@ const shapes: Shapes = {
     racked(m, r, 'e', 3, 13, 0, 24);
     racked(m, r, 'e', -13, -3, 0, 40);
     worn(m, [[12.7, 0.3], [5.6, 0.3]]);
+    // They stood in line here on Saturdays.
+    worn(m, [[5.5, -13], [5.5, -6.6], [9.6, -1.6]]);
     // The first storey was where they sat and waited for it to stop: a long cloth, and what they dropped.
     runner(m, [[-12.4, -8.4], [-4, -8], [6.8, -8.6]], 1.7, 0x7e66b4, 6);
     runner(m, [[-11.6, -5.4], [-11.4, 6.6]], 1.4, 0x4cb0ac, 18);

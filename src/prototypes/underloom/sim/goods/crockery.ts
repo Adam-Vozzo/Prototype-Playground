@@ -208,6 +208,8 @@ export interface Form {
   mend: number;
   /** The first so many rings are one piece: a lid that comes off whole. */
   cap?: number;
+  /** One can come at it from behind as well: painted on both sides. */
+  both?: boolean;
   /** What comes off at the first blow already: the pieces at these places. */
   sheds?: [a: number, q: number][];
 }
@@ -446,7 +448,7 @@ export function cut(f: Form, seed: number): Pieces {
         },
         u = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)];
       face(o, n, u, 0xffffff);
-      face(b, n.map((x) => x.clone().negate()), [CLEAN, CLEAN, CLEAN, CLEAN], 0xe6e0d6);
+      face(b, n.map((x) => x.clone().negate()), f.both ? u : [CLEAN, CLEAN, CLEAN, CLEAN], f.both ? 0xffffff : 0xe6e0d6);
       // Raw where it is broken, and glazed round the edge it was made with.
       for (const [di, dj, p, q] of [[-1, 0, 0, 1], [1, 0, 3, 2], [0, -1, 0, 3], [0, 1, 1, 2]] as const) {
         const next = cell(i + di, j + dj);
@@ -547,7 +549,7 @@ export function cut(f: Form, seed: number): Pieces {
       const w = (old ? 0.05 : 0.03) * Math.min(1.25, f.mend * 3.4 || 1);
       for (const [p0, p1, s] of [[e.a, e.b, 1], [e.ia, e.ib, -1]] as const) {
         // Behind the rim of a dish nobody looks, and from the side one would see them stick out.
-        if (s < 0 && e.rim && f.tex === 'china:face') continue;
+        if (s < 0 && e.rim && f.tex === 'china:face' && !f.both) continue;
         const over = p1.clone().sub(p0).setLength(w * 0.45),
           a = p0.clone().sub(over),
           b = e.tip ? p1.clone() : p1.clone().add(over);

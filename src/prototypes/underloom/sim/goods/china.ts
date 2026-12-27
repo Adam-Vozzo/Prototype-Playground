@@ -37,6 +37,8 @@ export interface ChinaOptions {
   high?: number;
   /** Lid: the lie of the floor it is in, metres above `at` at (x, z) from the middle. A sagging net, a slope. Left out, level. */
   over?(x: number, z: number): number;
+  /** Dish: it can be come at from both sides, and shows its flowers on both. */
+  both?: boolean;
   /** Blows of the Weight it takes. Default 2; a lid always goes at one. */
   blows?: number;
   /** What shines out through the cracks. 0 for nothing. */
@@ -94,7 +96,7 @@ export function china(r: Room, o: ChinaOptions): China {
     dish = o.form === 'dish',
     wide = o.wide ?? 3,
     high = o.high ?? 3,
-    form = typeof o.form === 'string' ? platter(wide, high, dish, o.over) : o.form,
+    form = typeof o.form === 'string' ? { ...platter(wide, high, dish, o.over), both: o.both } : o.form,
     seed = [...(r.id + o.id)].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 99991, 7),
     parts = cut(form, seed),
     skin = new Skin(),
@@ -284,7 +286,7 @@ export function china(r: Room, o: ChinaOptions): China {
 
   function fly(dt: number, loud: boolean) {
     let any = false;
-    if (e.stage > 1 && (aloft += dt) > 0.035) cracks.visible = false;
+    if (e.stage > 1 && (aloft += dt) > 0.075) cracks.visible = false;
     for (const f of bits) {
       if (f.state !== 1) continue;
       any = true;
@@ -499,6 +501,8 @@ export function china(r: Room, o: ChinaOptions): China {
       if (light) chemistry(g).strokes.card(put(a, b.set(0, lid ? 0.35 : tall * 0.52, 0)), broad * (0.9 + 0.12 * leak), 'halo', 0, ink.setHex(light), 0.3 * leak * (0.9 + 0.1 * Math.sin(g.time * 2.3)), 1);
       return;
     }
+    // In pieces it is no lamp any more, only china.
+    skin.uniforms.uLift.value += (0.5 - skin.uniforms.uLift.value) * (1 - Math.exp(-dt * 6));
     if (going) fly(Math.min(dt, 1 / 30), true);
     // Whoever walks through it kicks it about.
     const p = g.player;
