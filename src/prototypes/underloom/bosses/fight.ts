@@ -78,6 +78,10 @@ export interface BossPlan {
    * and one who climbs out and stays out for ten seconds is let go: it settles, and the doors open.
    */
   level?: number;
+  /** Metres above it that count as well, where there is something of its own to stand on; as much as `level` if left out. */
+  over?: number;
+  /** Seconds one can be out of there before it is let go; 10 if left out. */
+  patience?: number;
   /** For one that nobody has to fight, on somebody's road: the doors stay as they are, and whoever gets to one has got away. */
   loose?: boolean;
   /** Kinds of creature that live in the room and may stay for the fight. Everybody else steps out. */
@@ -299,7 +303,9 @@ export class Fight {
   }
   /** The hero is on some other floor than it is. */
   private get above() {
-    return Math.abs(this.hero.pos.y - middle(this.ring, this.plan.id).at.y) > (this.plan.level ?? 5);
+    const { level = 5, over = level } = this.plan,
+      up = this.hero.pos.y - middle(this.ring, this.plan.id).at.y;
+    return up > over || up < -level;
   }
   private aloft = 0;
   get open() {
@@ -449,7 +455,7 @@ export class Fight {
     if (this.stage === 'asleep') this.wait(dt);
     // Up on a ledge with their legs over the side: nobody has to go on being fought from there.
     this.aloft = this.on && hero.grounded && this.above ? this.aloft + dt : this.on && !hero.grounded ? this.aloft : 0;
-    if (this.aloft > 10 && !this.again) {
+    if (this.aloft > (this.plan.patience ?? 10) && !this.again) {
       this.reset();
       this.music(null);
     }
