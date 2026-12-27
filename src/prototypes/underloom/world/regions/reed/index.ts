@@ -367,7 +367,7 @@ const rooms: Lives = {
     }
   },
   async shed(r) {
-    glance(r, r.p(-22.4, 18, -1.72), 0.56, 2.67);
+    glance(r, r.p(-22.4, 18, -1.72), 1.06, 0.09);
     glance(r, r.p(-5.7, 0, 17.5), -0.07);
     // No sound at all. The light goes along the threads instead, once a stroke.
     const b = stroke(r, 5.2, { loud: 0 }),

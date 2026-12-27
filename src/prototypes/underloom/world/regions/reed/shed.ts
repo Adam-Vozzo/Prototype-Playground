@@ -38,16 +38,19 @@ function windows(m: Mason, x: number, y: number) {
 export function shed(m: Mason, r: Kit) {
   const door = r.doors['re-7'], x = door.at[0], high = door.high + 0.86;
   windows(m, x, high);
-  // The hooks hang from the last bar. One shoulder of the warp
-  // gathers there, the rest goes on up and over the last knot.
+  // The old north bar is bare. Hang the hooks outside the western
+  // shoulder of the warp, between the two cross members.
   m.box(-20.37, 26.98, -12.37, 3.1, 0.61, 21.39, pearl);
-  m.box(1, 26.98, 22.96, 48, 0.73, 0.74, pearl);
+  m.box(-23, 27.03, -2, 3.5, 0.44, 0.44, pearl);
+  m.box(-24.5, 26.99, 10.48, 0.42, 0.52, 24.96, pearl);
+  m.box(0.1, 26.98, 22.96, 49.8, 0.73, 0.74, pearl);
   beam(m, [-20.45, 27.26, -2], [-21, 27.26, 22.96], 0.4, 0.56, pearl);
   for (const s of [-1, 1]) {
     const pin: P = [x + 4.18 * s, high - 0.26, -23.04];
     const end = s < 0 ? -22 : 24.55;
+    const shoulder = s < 0 ? -21 : end;
     const point = (u: number, v: number): P => [
-      pin[0] + s * 1.54 * u + (x + 3.5 * s + (end - x - 3.5 * s) * u - pin[0] - s * 1.54 * u) * v,
+      pin[0] + s * 1.54 * u + (x + 3.5 * s + (shoulder - x - 3.5 * s) * u - pin[0] - s * 1.54 * u) * v,
       pin[1] + (27.21 - pin[1]) * v - (1.9 + u * 1.42) * Math.sin(v * Math.PI),
       pin[2] + 46 * v,
     ];

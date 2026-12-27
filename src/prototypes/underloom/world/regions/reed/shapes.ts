@@ -153,7 +153,7 @@ const shapes: Shapes = {
    */
   shed(m, r) {
     for (const id of ['re-4', 're-5', 're-7']) porch(m, r, id);
-    r.mark('spawn.re-4', -22.4, 18.03, -1.72, 2.67);
+    r.mark('spawn.re-4', -22.4, 18.03, -1.72, 0.09);
     r.mark('spawn.re-5', -5.7, 0.03, 17.5, Math.PI);
     shed(m, r);
     const zs = [-23.4, -16, -8, 0, 8, 16, 23.4],
@@ -163,16 +163,20 @@ const shapes: Shapes = {
       m.quad([-W, 0, b], [W, 0, b], [W, 0, a], [-W, 0, a], { ...k.warp, cell: 4, tint: 0xf0f7ff, glow: 0.46 }, [[0, b / 2], [W, b / 2], [W, a / 2], [0, a / 2]]);
       m.quad([-W, -0.35, a], [W, -0.35, a], [W, -0.35, b], [-W, -0.35, b], { ...k.warp, cell: 6 }, [[0, a / 2], [W, a / 2], [W, b / 2], [0, b / 2]]);
     }
-    // Down from the row's end: the hooks that lift the threads, one below the other.
-    gallery(m, -25.4, -4.4, -21.3, 1.4, 18, { open: 'w' });
+    // Down towards the bed. Keep the stems on the outside of the turn
+    // so the jump between two hooks and the drop to the cloth stay clear.
+    gallery(m, -25.4, -4.4, -21.3, 0.52, 18, { open: 'ws' });
     for (let i = 0; i < 9; i++) {
-      const [x, y, z] = [-22.8 + (i % 2) * 2.2, 16.2 - i * 1.8, -6 - i * 1.9];
-      m.box(x, y - 0.4, z, 3, 0.4, 2.2, { ...k.cast, cell: 4 });
-      tube(m, [[x + 1.3, y, z], [x + 1.3, 27.3, z]], 0.08, { ...k.iron, solid: 'metal', cell: 9 }, { n: 6 });
+      const [x, y, z] = [-22.8 + (i % 2) * 2.2, 16.2 - i * 1.8, 3 + i * 1.9];
+      // The inner hooks catch more of the light off the silk.
+      m.box(x, y - 0.4, z, 3, 0.4, 2.2, { ...k.cast, cell: 4 }, '',
+        { ...k.cast, tint: 0xffe5be, glow: i % 2 ? 0.41 : 0.21, cell: 4 });
+      tube(m, [[x - 1.3, y, z], [x - 1.3, 27, z], [x - 1.42, 27.25, z], [-24.5, 27.25, z]],
+        0.08, { ...k.iron, solid: 'metal', cell: 9 }, { n: 6 });
     }
     // Somebody slung a hammock between two of the threads.
     r.mark('bed', -17, 0, 16, Math.PI / 2);
-    c.lamp(m, r, -20, 0, 18, { kind: 'post', h: 2.6, color: 0xffd8a0, reach: 14, power: 2 });
+    c.lamp(m, r, -18, 0, 19, { kind: 'post', h: 2.6, color: 0xffd8a0, reach: 14, power: 2 });
     m.lamp(6, 9, 4, 0xfff4e0, 34, 1.2);
     m.zone('shelter', 0, 0, 0, 50, 3, 46);
   },
