@@ -297,7 +297,7 @@ export function braid(m: Mason, x: number, y: number, z: number, w: number, h: n
     }
   });
 }
-/** The dropped stitch, from (x,y,z) up `h`, facing +z: a slit with light in it and rungs you can hang from. */
+/** The dropped stitch, from (x,y,z) up `h`, facing +z: a slit with light in it and rungs to go up by, as on any ladder. */
 export function ladder(m: Mason, r: Kit | null, x: number, y: number, z: number, w: number, h: number, o: { yaw?: number; color?: number; gap?: number; dark?: boolean } = {}) {
   const c = chance(m, x, y, z),
     color = o.color ?? 0xeef4d8,
@@ -313,8 +313,9 @@ export function ladder(m: Mason, r: Kit | null, x: number, y: number, z: number,
         d = 0.08 + c() * 0.22,
         A: P = [mix(a[0], g[0], 0.5) - 0.2, yy + 0.05, 0.02],
         B: P = [mix(b[0], e[0], 0.5) + 0.2, yy + (c() - 0.5) * 0.24, 0.02];
-      tube(m, sag(A, B, d, 5), 0.055, deco({ tex: 'twist', uv: 0.6, tint: 0xd9c08a }), { n: 5, hold: 'cable' });
+      tube(m, sag(A, B, d, 5), 0.055, deco({ tex: 'twist', uv: 0.6, tint: 0xd9c08a }), { n: 5 });
     }
+    m.hold([0, 0.2, 0.1], [0, h, 0.1], 'pole', { face: [0, 0, 1], first: (0.5 * h) / n - 0.35, every: h / n, wide: w * 0.75 });
     if (!o.dark) for (let k = 0; k < Math.max(1, Math.round(h / 8)); k++) m.lamp(0, 3 + k * 8, 1.2, color, 11, 0.9);
     r?.mark?.('ladder', 0, 0, 0);
   });

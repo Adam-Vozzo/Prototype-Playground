@@ -417,7 +417,7 @@ function bob(m: Mason) {
   c.turned(m, 0, y + 21, 0, [[0, 7.35], [0.7, 7.2], [1.2, 6.75]], n, { ...lead(0x98a0a8), solid: 'metal' }, { caps: 'top', cap: { ...lead(0xc4c0b8), solid: 'metal', cell: 4 } });
   c.turned(m, 0, y + 22.2, 0, [[0, 2.55], [1.2, 2.25], [3.6, 1.8], [4.2, 2.4], [5.4, 2.4], [6, 1.05]], 14, { tex: 'plain', tint: 0xb88c5c, solid: 'metal', cell: 3 }, { caps: 'top' });
   c.tube(m, c.ring(0, y + 29, 0, 1.35, { up: true, n: 12 }), 0.4, { tex: 'plain', tint: 0x9c7850, solid: 'metal', cell: 99 }, { n: 6, caps: false });
-  k.cord(m, [0, y + 30, 0], [0, 76.4, 0], { r: 0.5, tint: ROPE, hold: 'pole' });
+  k.cord(m, [0, y + 30, 0], [0, 76.4, 0], { r: 0.5, tint: ROPE });
   // Forty tons, brushed on by somebody on a ladder. To the east, where the bucket comes down, and to the west.
   for (const s of [90, 270]) {
     const on = (x: number, h: number): P => {
@@ -686,7 +686,8 @@ export function ropewalk(m: Mason, r: ShapeKit) {
   red(m, r);
   pen(m, r);
   mouths(m, r);
-  if (r.flag('#caught')) k.ladder(m, r, 22.4, 42.2, 9.4, 3, 35, { yaw: -Math.PI / 2 });
+  // Torn down the red, between its two cheeks: from one landing up to the other.
+  if (r.flag('#caught')) k.ladder(m, r, 22.7, 42.1, -1.4, 2.8, 34, { yaw: -Math.PI / 2 });
 
   /* Light: what comes up out of the hole, on the point of the bob and the underside of everything; the evening; a little from the roof. */
   m.lamp(0, -3, 0, 0x4fe0c8, 21, 4.6);
