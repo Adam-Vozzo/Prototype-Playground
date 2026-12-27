@@ -267,8 +267,12 @@ try {
         if (cx + dx < 0 || cz + dz < 0 || cx + dx >= fine.nx || cz + dz >= fine.nz) continue;
         let best = -1;
         for (const j of fine.columns[(cz + dz) * fine.nx + cx + dx]) {
-          const m = standing(j);
-          if (m !== null && m <= y + STEP && y - m <= 14 && (best < 0 || m > standing(best))) best = j;
+          const m = standing(j),
+            over = fine.nodes[j];
+          if (m === null || m > y + STEP || y - m > 14 || (best >= 0 && m <= standing(best))) continue;
+          // And nothing in the way down to it, or the walk goes through boards into whatever hollow is under them.
+          if (y + STEP - m > 0.1 && solids.ray(new T.Vector3(over.x, y + STEP, over.z), down, y + STEP - m - 0.1)) continue;
+          best = j;
         }
         if (best >= 0 && !reached.has(best)) (reached.add(best), from.set(best, i));
       }
