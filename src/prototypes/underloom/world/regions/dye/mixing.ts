@@ -7,7 +7,7 @@
  */
 import type { Shape } from '../../types';
 import { bay, blind, colonnade, iron, pale, stone } from './bones';
-import { b, beam, d, drained, eye, flight, floor, launder, piers, portal, rail, roof, shelf, shell, shade, steamMain, tap, tub, turned, type Coat, type Dye, type Mason, type P, type Side } from './cellar';
+import { b, d, deck as floorOf, drained, eye, flight, floor, guard as guardOf, launder, piers, portal, rail, roof, shelf, shell, shade, steamMain, tap, tub, turned, type Coat, type Dye, type Mason, type P, type Q, type Side } from './cellar';
 import { gutters, mixingDress, PLUM, RIBBON } from './dress';
 import { arcade, blend, shapes, steam, type Tone } from './steam';
 
@@ -164,27 +164,8 @@ export const mixing: Shape = (m, r) => {
     out = { ...o, hold: 'l' as const, rail: 'r' as const };
   /* The gallery: out from the snow shutter between two piers, down a few steps, and to a nose over the middle of the floor. From there the vat lies
    * open in one bay of the works, all three colours side by side; round the nose, with the yellow channel at one's elbow, and down to its door. */
-  type Q = [x: number, z: number];
-  /** Paving of any outline, out of convex pieces that share whole edges: a side only where there is no neighbour. */
-  const deck = (y: number, ...feet: Q[][]) => {
-      const edges = feet.flatMap((f) => f.map((a, i): [Q, Q] => [a, f[(i + 1) % f.length]])),
-        same = (a: Q, b: Q) => a[0] === b[0] && a[1] === b[1];
-      for (const f of feet) (m.poly(f.map(([x, z]): P => [x, y, z]).reverse(), o.top), m.poly(f.map(([x, z]): P => [x, y - 0.7, z]), o.coat));
-      for (const [a, b] of edges) if (!edges.some(([c, e]) => same(a, e) && same(b, c))) m.quad([b[0], y - 0.7, b[1]], [a[0], y - 0.7, a[1]], [a[0], y, a[1]], [b[0], y, b[1]], o.coat);
-    },
-    /** A rail low enough to see over, along any line. */
-    guard = (y: number, ...pts: Q[]) => {
-      const hard: Coat = { ...iron, tint: 0x6a6460, cell: 6 },
-        post = (x: number, z: number, h: number) => m.box(x, y, z, 0.07, h, 0.07, { ...hard, solid: false }, 'b');
-      pts.forEach(([x, z], i) => {
-        post(x, z, 0.9);
-        if (!i) return;
-        const [a, b] = pts[i - 1],
-          n = Math.round(Math.hypot(x - a, z - b) / 2.4);
-        for (const [h, w] of [[0.8, 0.09], [0.4, 0.05]]) beam(m, [a, y + h, b], [x, y + h, z], w, w * 0.8, hard, 'ns');
-        for (let k = 1; k < n; k++) post(a + ((x - a) * k) / n, b + ((z - b) * k) / n, 0.78);
-      });
-    },
+  const deck = (y: number, ...feet: Q[][]) => floorOf(m, y, feet, o),
+    guard = (y: number, ...pts: Q[]) => guardOf(m, pts.map(([x, z]): P => [x, y, z]), { ...iron, tint: 0x6a6460, cell: 6 }),
     leg = (x: number, z: number, top: number, yaw = 0) => m.at(x, 0, z, yaw, () => d.pier(m, 0, 0, 0, 1.5, top, { coat: { ...stone, tint: 0xb0b6b0, glow: 0.15, cell: 3.6 } }));
   deck(24, [[14.3, -23.4], [16.6, -23.4], [16.6, -20.2], [14.3, -20.2]], [[16.6, -23.4], [20.2, -23.4], [20.2, -20.2], [16.6, -20.2]], [[20.2, -23.4], [22.6, -23.4], [22.6, -20.2], [20.2, -20.2]], [[16.6, -20.2], [20.2, -20.2], [20.2, -17.6], [16.6, -17.6]]);
   flight(m, [18.4, NOSE, -11.2], [18.4, 24, -17.6], 3.6, { ...o, rail: 'lr' });
