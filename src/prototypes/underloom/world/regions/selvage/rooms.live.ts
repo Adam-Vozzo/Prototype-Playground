@@ -66,7 +66,7 @@ export const mooring: Live = (r) => {
   r.read('se-lintel', [3, 4, 4.7], { title: 'The Still Heddle', sort: 'ONE OF 1,296', text: 'The rest go up and down. This one was let go of, the day it all stopped, by a hand that didn’t want to. So it is the one they tied a town to.' }, 1.4);
   r.read('se-view', r.mark('bench').at, { title: 'A Bench', sort: `${DECKS[4] + 270} M UP`, text: 'Somebody carried it here a plank at a time. From it one can see that the weather is quite small, and only over us.' }, 1.1);
 
-  // Something saffron goes past the hole, climbing, the first time anybody looks into it. It was not going to wait.
+  // Something saffron comes climbing up under the window, the first time anybody looks into it, finds it shut, and goes off along the roof. It was not going to wait.
   const hole = r.mark('hole').at,
     rag = r.m.part(() => {
       r.m.quad([-0.16, -0.5, 0], [0.16, -0.5, 0], [0.12, 0.3, 0], [-0.12, 0.3, 0], deco({ tex: 'cloth', tint: 0xe9b44c, glow: 0.5, double: true }));
@@ -76,7 +76,7 @@ export const mooring: Live = (r) => {
   r.m.group.add(rag);
   let t = r.get('went') ? -2 : -1;
   r.every((dt) => {
-    if (Math.random() < dt * 3) game.fx.burst('dust', hole.clone().setY(hole.y + 0.3), { count: 1 });
+    if (Math.random() < dt * 3) game.fx.burst('dust', hole.clone().setY(hole.y - 1.2), { count: 1 });
     if (t === -1 && game.player.pos.distanceTo(hole) < 4.5) {
       t = 0;
       r.set('went');
@@ -84,8 +84,8 @@ export const mooring: Live = (r) => {
     }
     if (t < 0) return;
     t += dt;
-    rag.visible = t < 7;
-    const up = t * t * 0.9 + t * 1.4;
+    rag.visible = t < 5.5;
+    const up = Math.min(4.1, t * t * 0.9 + t * 1.4);
     rag.position.set(hole.x + Math.sin(t * 2.1) * 0.7 - Math.max(0, t - 2.2) * 1.1, hole.y - 5 + up, hole.z + Math.cos(t * 2.1) * 0.7 + Math.max(0, t - 2.2) * 0.4);
     rag.rotation.set(0, t * 3, Math.sin(t * 5) * 0.4);
     if (t > 7) t = -2;
