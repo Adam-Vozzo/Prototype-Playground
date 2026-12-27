@@ -89,6 +89,16 @@ function* plain(g: Loom, a: V3, b: V3): Work<V3[] | null> {
   }
   return Math.abs(y - b.y) < 0.6 ? out : null;
 }
+/** Through the water from a to b, with the room a swimmer needs. */
+function afloat(g: Loom, a: V3, b: V3) {
+  if (!g.solids.zone('water', at.copy(b).setY(b.y + 0.6))) return null;
+  const far = dir.subVectors(b, a).length();
+  if (far < 0.1) return [a.clone()];
+  dir.divideScalar(far);
+  side.set(dir.z, 0, -dir.x).multiplyScalar(0.3);
+  for (const s of [-1, 1]) for (const h of [0.35, 1]) if (g.solids.ray(at.copy(a).addScaledVector(side, s).setY(a.y + h + side.y * s), dir, far)) return null;
+  return [a.clone()];
+}
 /** Under the middle of the foot, and round it: one can stand on an edge. */
 const ROUND = [[0, 0], [0.26, 0], [-0.26, 0], [0, 0.26], [0, -0.26]];
 /** The first point where there is no ground any more though the hero had some, or something across the way after it; -1 if it all fits still. */
@@ -229,16 +239,18 @@ export function* lay(g: Loom, site: Site, from: V3, end: End): Work<Laid | null>
         }
     return yield* done([...lead, ...j.pts.slice(k)], 'walked');
   };
-  const tried = new Set<string>();
+  const tried = new Set<string>(),
+    wet = !!g.solids.zone('water', at.copy(from).setY(from.y + 0.6));
   for (const j of joints.slice(0, 40)) {
     if (bad.has(j.key) || tried.size > 7 || tried.has(j.key + (j.k >> 1))) continue;
     const near = away(from, j.pts[j.k]);
     let lead: V3[] | null = [from.clone()];
     // On it already, in the air or not.
     if (near > 1.1) {
-      if (near > 12 || j.foot[j.k] !== 'g') continue;
+      if (near > 12 || (j.foot[j.k] !== 'g' && !(wet && j.foot[j.k] === 'a'))) continue;
       tried.add(j.key + (j.k >> 1));
-      lead = yield* plain(g, from, j.pts[j.k]);
+      // Where it swims one swims to it.
+      lead = j.foot[j.k] === 'g' ? yield* plain(g, from, j.pts[j.k]) : afloat(g, from, j.pts[j.k]);
       if (!lead) continue;
     }
     const laid = yield* join(j, lead, true);
