@@ -287,8 +287,10 @@ const shapes: Shapes = {
     // The riggers' shelf on the Post, and their rungs.
     planks(m, -20.7, 10, -4, 2.8, 6);
     for (const z of [-6.4, -1.6]) c.beam(m, [-19.6, 9.6, z], [-22, 7.4, z], 0.3, 0.3, dark);
-    for (let y = TOP + 1.3; y < 11; y += 0.8) c.tube(m, [[-21.7, y, -0.4], [-21.7, y, 0.7]], 0.06, { tex: 'iron', tint: 0x77726c }, { n: 5 });
-    m.hold([-21.6, TOP + 0.6, 0.15], [-21.6, 11.6, 0.15], 'pole', { face: [1, 0, 0], first: 0.7, every: 0.8, wide: 1.1 });
+    // Up the open edge of it, over which one gets off. The stiles go on up, to hold on by.
+    for (const s of [-1, 1]) c.beam(m, [-19.18, TOP + 0.4, -3.6 + s * 0.5], [-19.18, 11, -3.6 + s * 0.5], 0.1, 0.12, { ...dark, solid: false });
+    for (let y = TOP + 0.9; y < 10; y += 0.45) c.tube(m, [[-19.16, y, -4.1], [-19.16, y, -3.1]], 0.05, { tex: 'iron', tint: 0x77726c }, { n: 5 });
+    m.hold([-19.1, TOP + 0.6, -3.6], [-19.1, 10, -3.6], 'pole', { face: [1, 0, 0], first: 0.3, every: 0.45, wide: 0.9 });
     k.coil(m, -20.7, 10, -6, 1.2, { tint: k.hue.rust });
     k.light(m, r, -20.2, 10, -1.6, { kind: 'post', h: 1.8 });
     r.mark('page', -20.8, 10, -4);
