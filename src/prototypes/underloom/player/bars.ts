@@ -1,5 +1,5 @@
 import * as T from 'three';
-import type { V3 } from '../game/types';
+import type { Entity, V3 } from '../game/types';
 import type { Bar, Rung } from '../game/solids';
 import type { Moves } from './moves';
 import { ahead, clamp, damp, flat, headingOf, LOW, REACH, STAND, turnTo, UP, type Me } from './me';
@@ -32,7 +32,7 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
     apart = 0,
     left: Bar | null = null,
     leftFor = 0;
-  const pole = { a: new T.Vector3(), b: new T.Vector3(), stance: 'stand' as 'stand' | 'hang' | 'climb', turn: 0, rung: null as Rung | null };
+  const pole = { a: new T.Vector3(), b: new T.Vector3(), stance: 'stand' as 'stand' | 'hang' | 'climb', turn: 0, rung: null as Rung | null, owner: null as Entity | null };
   const side = new T.Vector3(1, 0, 0),
     dir = new T.Vector3(),
     at = new T.Vector3(),
@@ -64,6 +64,7 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
     pole.b.copy(b.b);
     pole.turn = 0;
     pole.rung = stance === 'climb' ? (b.rung ?? null) : null;
+    pole.owner = bar!.owner;
     p.pole = pole;
     p.ledge = null;
     p.wallNormal = null;

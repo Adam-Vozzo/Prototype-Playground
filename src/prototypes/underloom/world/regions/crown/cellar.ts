@@ -12,9 +12,15 @@ import { round, way } from './turns';
 
 const tau = Math.PI * 2;
 /** The big bottle: its middle, how high its cradle is, and its shape from there up. */
-const C: P = [3, 0, 1.6],
+export const C: P = [3, 0, 1.6],
   LIFT = 1.75,
-  GLASS: [number, number][] = [[0, 1.5], [0.5, 2.7], [1.5, 3.25], [2.8, 3.3], [4, 2.85], [5, 1.9], [5.7, 1.05], [6.8, 0.84], [6.95, 1.06], [7.2, 1.06]],
+  // Height, radius, and where the blower rolled the foot and lip back on themselves.
+  GLASS = [
+    [0, 1.72, 1], [0.09, 2.18, 1], [0.23, 2.44, 0.45], [0.51, 2.79], [0.94, 3.08],
+    [1.57, 3.29], [2.24, 3.36], [2.94, 3.29], [3.52, 3.14], [4.05, 2.87], [4.58, 2.43],
+    [5.05, 1.83], [5.43, 1.27], [5.72, 1.03], [6.06, 0.92], [6.68, 0.9],
+    [6.82, 0.99, 0.6], [6.9, 1.073, 1], [7.13, 1.074, 1], [7.21, 0.98, 1], [7.18, 0.88, 1],
+  ],
   CORK = LIFT + 7.5;
 /** The vault, seen from above: half as wide as this, x and z; its bins go in another metre. */
 const [RX, RZ, SPRING, TOP] = [10.8, 8.8, 5.6, 11.8];
@@ -157,43 +163,47 @@ export function cellar(m: Mason, r: Kit) {
   for (const p of [[-6, 6.4, 5], [6.4, 6.4, 3], [-6, 6.8, -4]]) r.mark('den', p[0], p[1], p[2]);
 }
 
-/** One sees its far side through it, so its far side is what is drawn; and on the near one, only what light would leave on glass. */
+// Each point on the far side carries a little of the weather. The
+// blown outside is separate so the reflections can follow the eye.
 function demijohn(m: Mason, r: Kit) {
-  const [x, , z] = C,
-    n = chance(m, x, 0, z, 9),
-    S = 18,
-    at = (a: number, [y, d]: [number, number], k_ = 1): P => [x + Math.cos(a) * d * k_, LIFT + y, z + Math.sin(a) * d * k_],
-    sky = [0x9cdcff, 0x3c8cff, 0x2c50e8, 0x3c2cb8, 0x401c88, 0x34145c, 0x2c4470, 0x4c7ca8, 0x6c9cc8];
-  for (let j = 1; j < GLASS.length; j++)
-    for (let i = 0; i < S; i++) {
-      const [a, e] = [(i / S) * tau, ((i + 1) / S) * tau];
-      m.quad(at(a, GLASS[j - 1]), at(e, GLASS[j - 1]), at(e, GLASS[j]), at(a, GLASS[j]), { tint: sky[j - 1], glow: j < 6 ? 0.75 : 0.5, solid: false, cell: 99 });
+  const [x, , z] = C, n = chance(m, x, 0, z, 9);
+  const at = (a: number, j: number, d = -0.06): P => [
+    x + Math.cos(a) * (GLASS[j][1] + d), LIFT + GLASS[j][0], z + Math.sin(a) * (GLASS[j][1] + d),
+  ];
+  const sky = [0x41ecff, 0x89faff, 0x35c8fe, 0x277efa, 0x125af4, 0x2735ca, 0x441cac, 0x451783,
+    0x391063, 0x211349, 0x210e51, 0x332078, 0x39329f, 0x394eac, 0x4974bf, 0x65add4, 0xaacbef];
+  for (let j = 1; j < sky.length; j++)
+    for (let i = 0; i < 28; i++) {
+      const a = i * tau / 28, b = (i + 1) * tau / 28;
+      const color = (t: number, h: number) => shade(sky[h], 0.85 + 0.15 * Math.sin(t * 4 + h * 0.5));
+      m.quad(at(a, j - 1), at(b, j - 1), at(b, j), at(a, j), { solid: false, glow: 0.86, cell: 99 }, undefined,
+        { tint: [color(a, j - 1), color(b, j - 1), color(b, j), color(a, j)] });
     }
-  // What the light leaves on it: two long panes, a bead along the shoulder, the lip.
-  const strip = (a0: number, a1: number, j0: number, j1: number, tint: number) => {
-    for (let j = j0; j < j1; j++) m.quad(at(a1, GLASS[j], 1.012), at(a0, GLASS[j], 1.012), at(a0, GLASS[j + 1], 1.012), at(a1, GLASS[j + 1], 1.012), { tint, glow: 0.9, solid: false, cell: 99 });
-  };
-  for (const a of [-0.9, 0.75, 2.5, 4.1]) strip(a, a + 0.1, 1, 4, 0xf0f8ff), strip(a + 0.17, a + 0.2, 1, 5, 0xb8d0f0);
-  tube(m, ring(x, LIFT + 7.08, z, 1.08, { n: 16 }), 0.13, { tint: 0xa8c8e8, glow: 0.4, solid: false, cell: 99 }, { n: 5, caps: false });
-  // Rope round it, as one does with those.
-  const cord = deco({ ...bears.rope, tint: 0xc8a890 });
-  for (const j of [1, 3, 5]) tube(m, ring(x, LIFT + GLASS[j][0], z, GLASS[j][1] + 0.06, { n: 20 }), 0.07, cord, { n: 4, caps: false });
-  for (let i = 0; i < 7; i++) tube(m, GLASS.slice(0, 7).map((g) => at((i / 7) * tau + 0.3, [g[0], g[1] + 0.05])), 0.05, cord, { n: 4, caps: false });
 
-  // The weather in it. A cloud with a flat foot, and what comes out from under that.
-  for (const [dx, y, dz, w, h, d] of [[0, 2.9, 0, 4.4, 1.5, 4], [-1.2, 3.4, 0.5, 2.4, 1.4, 2.2], [1.1, 3.5, -0.5, 2.5, 1.5, 2.3], [0.1, 4.1, 0.2, 2.6, 1.4, 2.4], [0.2, 5, 0, 1.4, 0.8, 1.3]] as const) lumpy(m, [x + dx, LIFT + y, z + dz], w, h, d, n);
-  let p: P = [x - 0.3, LIFT + 3, z + 0.1];
-  for (const [dx, dy] of [[0.5, -0.7], [-0.55, -0.55], [0.7, -0.8], [-0.35, -0.7]] as const) {
-    const q: P = [p[0] + dx, p[1] + dy, p[2] - dx * 0.5];
-    m.bar(p, q, 0.07, { tint: 0xffffff, glow: 1, solid: false, cell: 99 }, 4, 0.05);
-    p = q;
+  // Rain boiling up into cold towers, lit from the charge under them.
+  cloud(m, [x, 4.97, z], 2.04, 0.71, 1.92);
+  for (let i = 0; i < 8; i++) {
+    const a = i * tau / 8, size = 0.57 + n() * 0.38;
+    cloud(m, [x + Math.cos(a) * 1.54, 4.89 + n() * 0.43, z + Math.sin(a) * 1.49], size, size * 0.84, size);
   }
-  for (let i = 0; i < 16; i++) {
-    const a = n() * tau,
-      d = 0.5 + n() * 1.6,
-      y = LIFT + 0.6 + n() * 1.6;
-    m.bar([x + Math.cos(a) * d, y, z + Math.sin(a) * d], [x + Math.cos(a) * d + 0.1, y + 0.6, z + Math.sin(a) * d], 0.014, { tint: 0xd0e8ff, glow: 0.8, solid: false, cell: 99 }, 3);
+  cloud(m, [x - 0.89, 5.65, z + 0.09], 1.25, 0.94, 1.07);
+  cloud(m, [x + 0.78, 5.64, z - 0.41], 1.15, 1.02, 1.21);
+  cloud(m, [x + 0.04, 6.35, z], 0.99, 0.98, 1.02);
+  for (let i = 0; i < 7; i++) {
+    const a = i * tau / 7 + 0.31;
+    cloud(m, [x + Math.cos(a) * 1.06, 5.66 + 0.39 * Math.sin(3 * a), z + Math.sin(a) * 1.07], 0.76, 0.74, 0.75);
   }
+  for (let i = 0; i < 42; i++) {
+    const a = n() * tau, d = 0.55 + n() * 1.24, y = 2.41 + n() * 1.84;
+    const p: P = [x + Math.cos(a) * d, y, z + Math.sin(a) * d];
+    m.bar(p, [p[0] + 0.08, y + 0.11 + n() * 0.32, p[2] + 0.03], 0.009, { tint: 0x77bcfd, glow: 0.95, solid: false }, 3, 0.003);
+  }
+  // The afterimage forks down to the middle of the copper dish.
+  const bolt = (points: P[], w: number) => tube(m, points.map(([u, y, v]): P => [x + u, y, z + v]),
+    (t) => w * (1 - 0.75 * t), { tint: 0xe0fcff, glow: 1, solid: false }, { n: 4, caps: false });
+  bolt([[-0.42, 4.77, 0.38], [-0.26, 4.02, 0.2], [-0.02, 3.67, -0.16], [-0.22, 3.36, -0.35], [0.46, 2.86, 0.11], [0.2, 2.68, 0.04], [0, 1.79, 0]], 0.062);
+  bolt([[-0.02, 3.67, -0.16], [0.72, 3.38, -0.27], [0.97, 3.02, -0.53], [1.62, 2.55, -0.78]], 0.029);
+  bolt([[-0.22, 3.36, -0.35], [-0.83, 3.17, -0.82], [-1.19, 2.71, -0.81]], 0.023);
   // Nobody walks through it.
   for (const yaw of [0, Math.PI / 4]) {
     m.at(x, 0, z, yaw, () => {
@@ -202,23 +212,52 @@ function demijohn(m: Mason, r: Kit) {
     });
   }
   m.clip(x, LIFT, z, 3, CORK - LIFT, 3);
+  // Condensation runs down into a copper gutter. Six straps
+  // continue down the legs to the drain let into the flags.
+  const copper = deco({ ...k.copper, tint: 0xe68b46, glow: 0.39 });
+  const patina = deco({ ...k.copper, tint: 0x4a8899, glow: 0.43 });
+  turned(m, x, 0, z, [[0.018, 3.21], [0.026, 3.07], [0.026, 2.71], [0.018, 2.62]], 36, patina, { caps: false });
+  for (const d of [2.69, 3.12]) tube(m, ring(x, 0.022, z, d, { n: 36 }), 0.029, copper, { n: 4, caps: false });
+  turned(m, x, LIFT, z, [[-0.3, 2.71], [-0.23, 2.79], [-0.07, 2.85], [0.04, 2.85], [0.08, 2.71], [0.04, 2.61]], 32, copper, { caps: false });
+  turned(m, x, LIFT, z, [[0.026, 2.66], [0.046, 2.27], [0.074, 1.58], [0.044, 0.3]], 32, patina, { caps: 'top' });
+  for (const d of [0.34, 0.69, 1.42])
+    tube(m, ring(x, LIFT + 0.075, z, d, { n: 24 }), 0.028, deco({ tint: 0x76efff, glow: 1 }), { n: 4, caps: false });
   // Its cradle: a ring of iron and boards on short legs, high enough to lie down under.
   turned(m, x, LIFT - 0.32, z, [[0, 2.72], [0.32, 2.72]], 16, { ...iron, tint: 0x8c8090, cell: 4 }, { caps: 'top' });
   m.poly(Array.from({ length: 16 }, (_, i): P => [x + Math.cos((i / 16) * tau) * 2.72, LIFT - 0.32, z + Math.sin((i / 16) * tau) * 2.72]), { ...dark, cell: 4 });
   for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * tau + 0.2;
-    beam(m, [x + Math.cos(a) * 2.9, 0, z + Math.sin(a) * 2.9], [x + Math.cos(a) * 2.6, LIFT + 0.5, z + Math.sin(a) * 2.6], 0.34, 0.34, { ...timber, tint: 0xa08c94, cell: 99 });
+    const a = (i / 6) * tau + 0.2, foot: P = [x + Math.cos(a) * 2.9, 0, z + Math.sin(a) * 2.9];
+    beam(m, foot, [x + Math.cos(a) * 2.6, LIFT - 0.13, z + Math.sin(a) * 2.6], 0.34, 0.34, { ...timber, tint: 0xa08c94, cell: 99 });
+    turned(m, ...foot, [[0.01, 0.32], [0.09, 0.32], [0.2, 0.26]], 8, copper);
+    const strap: P[] = [
+      [foot[0], 0.13, foot[2]],
+      [x + Math.cos(a) * 2.86, LIFT, z + Math.sin(a) * 2.86],
+      [x + Math.cos(a) * 2.81, LIFT + 0.42, z + Math.sin(a) * 2.81],
+      at(a, 4, 0.014),
+    ];
+    tube(m, strap, 0.066, copper, { n: 6 });
   }
   // Its cork, and what stands on that.
   turned(m, x, LIFT + 6.4, z, [[0, 0.8], [0.4, 0.86], [1.1, 0.99]], 10, { tex: 'greyfelt', tint: 0xd8a878, cell: 99, solid: 'wood' });
-  // Blue glass, darker to its foot; light along two of its sides; a cork with string over it.
-  const last: [number, number, number][] = [[0, 0.2, 0], [0.05, 0.24, 0x1c3aa0], [0.2, 0.25, 0x2454d0], [0.36, 0.255, 0x3a86f4], [0.5, 0.24, 0x2c66e0], [0.62, 0.12, 0x2450c0], [0.68, 0.085, 0x4c90e8], [0.8, 0.085, 0x3a78dc], [0.86, 0.115, 0x8cc4f4]];
-  for (let i = 1; i < last.length; i++) turned(m, x, CORK, z, last.slice(i - 1, i + 1).map(([y, d]) => [y, d]), 8, { tint: last[i][2], glow: 0.62, solid: false, cell: 99 }, { caps: false });
-  for (const [a, w] of [[0.5, 0.1], [2.7, 0.07], [4.6, 0.1]])
-    for (const [j, k_] of [[2, 3], [3, 4]]) {
-      const p = (t: number, i: number): P => [x + Math.cos(t) * (last[i][1] + 0.012), CORK + last[i][0], z + Math.sin(t) * (last[i][1] + 0.012)];
-      m.quad(p(a + w * 2, j), p(a, j), p(a, k_), p(a + w * 2, k_), { tint: 0xd8f0ff, glow: 0.9, solid: false, cell: 99 });
-    }
+  // A crimp over the cork, pegged to the ring of boards.
+  turned(m, x, CORK, z, [[-0.52, 1.12], [-0.32, 1.15], [-0.27, 1.06], [-0.08, 1.02], [0.025, 0.95], [0.011, 0.8]], 24, copper, { caps: false });
+  for (let j = 0; j < 12; j++) {
+    const c = Math.cos(j * tau / 12), s = Math.sin(j * tau / 12);
+    beam(m, [x + c * 1.03, CORK - 0.34, z + s * 1.03], [x + c * 1.39, CORK - 0.404, z + s * 1.39], 0.15, 0.068, copper);
+  }
+  // Under its own stopper a horizon as fine as a hair.
+  const last = [
+    [0, 0.2, 0x142579], [0.05, 0.24, 0x1245b7], [0.24, 0.25, 0x147ad6],
+    [0.34, 0.255, 0x71eaff], [0.37, 0.255, 0xf2ffff], [0.42, 0.25, 0x9ddeff],
+    [0.53, 0.22, 0x499cec], [0.65, 0.085, 0x155cc1], [0.8, 0.085, 0x366ce0], [0.86, 0.115, 0x8cc4f4],
+  ];
+  for (let j = 1; j < last.length; j++) {
+    const p = (i: number, k: number): P => [x + Math.sin(i * tau / 12) * last[k][1], CORK + last[k][0], z + Math.cos(i * tau / 12) * last[k][1]];
+    const a = last[j - 1][2], b = last[j][2];
+    for (let i = 0; i < 12; i++)
+      m.quad(p(i, j - 1), p(i + 1, j - 1), p(i + 1, j), p(i, j), { solid: false, glow: 1 }, undefined,
+        { tint: [a, a, b, b] });
+  }
   turned(m, x, CORK + 0.84, z, [[0, 0.08], [0.1, 0.095]], 7, deco({ tex: 'greyfelt', tint: 0xd8a878 }), { caps: 'top' });
   tube(m, ring(x, CORK + 0.7, z, 0.1, { n: 8 }), 0.022, deco({ ...bears.rope, tint: 0xe0c8a0 }), { n: 4, caps: false });
   // One goes round it, hat and all.
@@ -227,21 +266,27 @@ function demijohn(m: Mason, r: Kit) {
   m.lamp(x, LIFT + 2, z, 0xa8c4ff, 13, 2.4);
   m.lamp(x, CORK + 1, z, 0xc8a8ff, 10, 2);
   m.lamp(-4, 7.4, 0, 0x8c78ff, 9, 1.1);
-  r.halo(x, LIFT + 2, z, 0x90b4ff, 6.5, 0.22, 0.3);
+  r.halo(x, LIFT + 0.29, z, 0x90dfff, 2.4, 0.54, 0.3);
+  r.halo(x, CORK + 0.36, z, 0x88daff, 2.4, 0.29, 0.23);
 }
-function lumpy(m: Mason, [x, y, z]: P, w: number, h: number, d: number, n: () => number) {
-  const S = 8,
-    turn = n() * tau,
-    row = (up: number, k_: number): P[] => Array.from({ length: S }, (_, i) => {
-      const a = (i / S) * tau + turn,
-        q = k_ * (0.85 + n() * 0.28);
-      return [x + (Math.sin(a) * w * q) / 2, y + h * up, z + (Math.cos(a) * d * q) / 2];
-    }),
-    rows = [row(0, 0.8), row(0.35, 1), row(0.75, 0.75), row(1, 0.3)];
-  for (let j = 1; j < 4; j++)
-    for (let i = 0; i < S; i++) m.quad(rows[j - 1][i], rows[j - 1][(i + 1) % S], rows[j][(i + 1) % S], rows[j][i], { tint: [0x7c84f0, 0x5c4cc0, 0x442c88][j - 1], glow: 0.55, solid: false, cell: 99 });
-  m.poly([...rows[0]].reverse(), { tint: 0xa8c4ff, glow: 0.8, solid: false, cell: 99 });
-  m.poly(rows[3], { tint: 0x442c88, glow: 0.5, solid: false, cell: 99 });
+function cloud(m: Mason, [x, y, z]: P, w: number, h: number, d: number) {
+  const rows = [0xf6ffff, 0xbcefff, 0x529eff, 0x5b46e2, 0x6641c7, 0xb88cef, 0xd8e3ff];
+  const count = w < 1 ? 8 : 12;
+  const point = (i: number, j: number) => {
+    const a = i * tau / count, t = j * Math.PI / 6;
+    const u = Math.sin(t) * Math.sin(a), v = Math.sin(t) * Math.cos(a), b = -Math.cos(t);
+    const scale = 1 + 0.065 * Math.sin(a * 3 + x + t * 2) * Math.sin(t);
+    const p: P = [x + w * u * scale, y + h * b, z + d * v * scale];
+    const k = Math.hypot(p[0] - C[0], p[2] - C[2]);
+    const light = 0.94 + 0.13 * u - k * 0.11 + Math.cos(a * 3 + z) * Math.sin(t) * 0.073;
+    return { p, normal: [u, b, v] as P, tint: shade(rows[j], light) };
+  };
+  const grid = Array.from({ length: count + 1 }, (_, i) => rows.map((_, j) => point(i, j)));
+  for (let i = 0; i < count; i++) for (let j = 0; j < 6; j++) {
+    const q = [grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]];
+    m.quad(q[0].p, q[1].p, q[2].p, q[3].p, { solid: false, glow: 0.91, cell: 99 }, undefined,
+      { nor: q.map((p) => p.normal), tint: q.map((p) => p.tint) });
+  }
 }
 
 /** The glass, by the weather in it. */

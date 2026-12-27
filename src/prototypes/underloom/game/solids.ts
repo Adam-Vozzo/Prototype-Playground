@@ -119,6 +119,9 @@ export class Mover {
     this.previous.copy(this.matrix);
     this.dt = Math.max(dt, 1e-4);
     this.read();
+    // Further in one step than anything travels: it has been put somewhere, or its pose has jumped. Whoever stood on it isn't taken along, nor thrown.
+    this.local.getCenter(tmpA).applyMatrix4(this.previous);
+    if (this.local.getCenter(tmpB).applyMatrix4(this.matrix).distanceTo(tmpA) > FASTEST * this.dt) this.previous.copy(this.matrix);
   }
   /** Is this point inside its box? The box, not the skin: near enough for telling whose hide a line starts or ends under. */
   holds(p: V3): boolean {
@@ -151,6 +154,8 @@ export class Mover {
   }
 }
 
+/** Metres a second. The quickest thing that carries anybody, a boss in a charge, does under thirty. */
+const FASTEST = 45;
 const tmpM = new T.Matrix4(),
   tmpA = new T.Vector3(),
   tmpB = new T.Vector3(),
