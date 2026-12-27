@@ -341,6 +341,8 @@ export async function makePlayer(game: Game): Promise<Player> {
       if (!g.solids.buried(now)) open.shut = -1;
       else if ((open.shut += dt) > 0.5) return dig(now.clone());
     }
+    // Pulling themselves up over an edge: past its corner, to a place that was looked at before.
+    if (p.ledge?.climb) return void (open.ago = 0);
     const through = g.solids.crossed(open.mid, now);
     if (!through || !g.solids.buried(now) || g.solids.buried(open.mid)) return outdoors();
     const held = p.move === 'pole' || p.move === 'ledge' || p.move === 'cling' || p.move === 'swing';
@@ -374,7 +376,11 @@ export async function makePlayer(game: Game): Promise<Player> {
       best = h.distance;
       to.copy(at);
     }
-    if (best === 12) return;
+    if (best === 12) {
+      // Walls all round it: out at the top.
+      const h = g.solids.ray(from, UP, best);
+      if (!h?.behind || !g.solids.fits(to.copy(h.point).setY(h.point.y + 0.05), p.radius, STAND) || g.solids.buried(h.point.setY(h.point.y + STAND / 2))) return;
+    }
     line.release();
     moves.fall();
     p.pos.copy(to);
