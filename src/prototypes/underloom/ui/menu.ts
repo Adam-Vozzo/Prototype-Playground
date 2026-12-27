@@ -1,8 +1,9 @@
-/** Stopped time: resume, map, logbook, sewing basket, settings, travel, and the way out. */
-import { ArrowLeft } from 'lucide';
+/** Stopped time: resume, map, logbook, sewing basket, settings, travel, the way back to bed, and the way out. */
+import { ArrowLeft, BedSingle } from 'lucide';
 import { h } from '../../../lib/dom';
 import type { Game } from '../game/types';
 import type { Loom } from '../game/game';
+import { bed, home } from '../sim/rest';
 import { basket } from './basket';
 import { logbook, unread } from './logbook';
 import type { PageKeys } from './shelf';
@@ -11,7 +12,7 @@ import { again } from './saves';
 import { settings } from './settings';
 import { wordmark } from './start';
 
-export type Page = 'log' | 'basket' | 'settings' | 'travel';
+export type Page = 'log' | 'basket' | 'settings' | 'travel' | 'bed';
 
 export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (region?: string) => void, refit: () => void) {
   let open = false,
@@ -57,6 +58,7 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
       tab('basket', 'Sewing basket'),
       tab('settings', 'Settings'),
       practice && game.area.stations?.length ? tab('travel', 'Travel') : null,
+      bed(game) ? tab('bed', 'Back to your bed') : null,
       item(practice ? 'Leave' : 'Save and leave', () => {
         (game as Loom).persist();
         again('title');
@@ -115,6 +117,26 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
       }),
     basket: () => basket(game),
     settings: () => settings(game, refit),
+    bed() {
+      const r = game.world!.atlas.rooms.get(bed(game)!)!,
+        scene = !!(game as Loom).director?.on,
+        name = r.plan.name === r.region.title ? r.plan.name : `${r.plan.name}, ${r.region.title}`;
+      return [
+        'Back to your bed',
+        [
+          h('p', { class: 'ul-note' }, 'You last slept in ', h('strong', {}, name), '.'),
+          h('p', { class: 'ul-note' }, scene ? 'Not in the middle of this. Wait until it is over.' : 'You keep everything you carry, and nothing heals. The way back here is yours to walk.'),
+          button(
+            'Go back to bed',
+            () => {
+              close();
+              void home(game);
+            },
+            { icon: BedSingle, class: 'is-main ul-bed-go', disabled: scene },
+          ),
+        ],
+      ];
+    },
     travel() {
       return [
         'Travel',

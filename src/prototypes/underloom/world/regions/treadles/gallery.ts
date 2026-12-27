@@ -294,18 +294,39 @@ function walk(m: Mason, r: ShapeKit) {
     const [x, y_, z] = arm(0.97, 0.2);
     c.lamp(m, r, x, y_, z, { kind: 'hang', drop: 3.4, size: 2.1, color: k.hue.lamp, reach: 15, power: 3 });
   }
-  // A net on it, drying since the morning: only cords, so that one sees through.
+  // The bottom line of the net sags. All three runs of mesh
+  // share knots with the seven drops, including the short ends.
+  const net = deco({ tint: 0x839475 }),
+    knot = (i: number, j: number) => {
+      const v = j / 3;
+      return arm(0.4 + i * 0.075 + v * (i % 2 ? 0.02 : -0.015), 0.16 + v * (2.54 - Math.abs(i - 3) * 0.26));
+    };
   for (let i = 0; i < 7; i++) {
-    const u = 0.4 + i * 0.075;
-    m.bar(arm(u, 0.2), arm(u + (i % 2 ? 0.02 : -0.015), 2.7 - Math.abs(i - 3) * 0.26), 0.025, deco({ tint: 0x6c7c64 }), 3);
-    if (i) for (const d of [0.8, 1.5, 2]) m.bar(arm(u - 0.075, d), arm(u, d + 0.12), 0.02, deco({ tint: 0x6c7c64 }), 3);
+    if (i % 3 === 0) {
+      const u = 0.4 + i * 0.075;
+      beam(m, arm(u - 0.007), arm(u + 0.007), 0.4, 0.48, deco({ ...iron, tint: 0xd7af75 }));
+      m.bar(knot(i, 0), knot(i, 3), 0.045, deco({ tex: 'twist', tint: 0xd5bf94 }), 5);
+    } else m.bar(knot(i, 0), knot(i, 3), 0.025, net, 3);
+    if (i) for (let j = 1; j <= 3; j++) m.bar(knot(i - 1, j), knot(i, j), 0.02, net, 3);
   }
+  // The two wick brackets at the open end fasten to the mooring
+  // posts. The slack guard line marks where the covered walk ends.
+  const tar = deco({ ...oak, tint: 0x94816a }), hemp = deco({ tex: 'twist', tint: 0xc7ad79 });
+  for (const z of [-8, 6]) {
+    const top = z < 0 ? Y + 2.98 : Y + 3.38;
+    m.box(-29.28, Y - 0.12, z, 0.42, top - Y + 0.12, 0.44, tar, 'b');
+    for (const h of [0.06, 2.36, top - Y - 0.25]) m.box(-29.28, Y + h, z, 0.48, 0.15, 0.5, deco(iron));
+    for (let j = 0; j < 3; j++) m.box(-29.28, Y + 1.05 + j * 0.094, z, 0.5, 0.09, 0.52, hemp);
+  }
+  tube(m, Array.from({ length: 13 }, (_, i): P => [-29.08, Y + 1.2 - 0.48 * Math.sin(i * Math.PI / 12), -8 + 14 * i / 12]), 0.054, hemp, { n: 5, caps: false });
+  tube(m, [[-29.08, Y + 1.2, 6], [-29.2, Y + 1.14, 6.83], [-29.46, Y + 1.26, 7.64]], 0.054, hemp, { n: 5, caps: false });
   // Somebody rows home to the tall house. There is a light in the boat.
   const by = level(r) + 0.1;
   if (by > 6) {
     k.boat(m, 18.3, by, -1.5, 4.2, { yaw: 2.5, tint: 0xd8b888 });
     m.bar([19.2, by + 0.4, -2.8], [20.3, by + 1.4, -3.7], 0.03, deco({ tint: 0xc8bc98 }), 3);
-    m.bar([17.4, by, -0.4], [17.4, by + 1.5, -0.4], 0.04, deco(oak), 5);
+    m.bar([17.83, by, -0.4], [17.83, by + 1.95, -0.4], 0.05, deco(oak), 5);
+    m.bar([17.83, by + 1.9, -0.4], [17.34, by + 1.9, -0.4], 0.04, deco(iron), 5);
     c.lamp(m, r, 17.4, by + 1.9, -0.4, { kind: 'hang', drop: 0.5, size: 1.3, color: k.hue.lamp, reach: 9, power: 2.2 });
     // What the water makes of it.
     r.halo(17.2, by + 0.02, -0.2, k.hue.lamp, 2.4, 0.3, 0.3);
@@ -403,7 +424,15 @@ function tall(m: Mason, r: ShapeKit) {
   // Inside: a room at last. A shelf under the sill, a stair down, a lamp; and the door to the pumps.
   deck(m, 21.2, -11.4, 29.4, -4.4, 16, 0.6, inner, 'nesw', { ...oak, tint: 0xe0c8a0, cell: 3 });
   deck(m, 21.2, -9.6, 23.4, -4.4, 21.2, 5.2, inner, 'swb', { ...oak, tint: 0xe0c8a0, cell: 3 });
-  steps(m, 29.2, 16, -5.3, 1.8, 21.2, -W, { run: 0.4, base: 16, coat: inner });
+  const flight = steps(m, 29.2, 16, -5.3, 1.8, 21.2, -W, { run: 0.4, base: 16, coat: inner });
+  // Coming back from the pumps the stair is brick against the same
+  // brick. Show the edge of each flag and put the handrail on the wall.
+  const flag = deco({ ...slabs, tint: 0xc4bc9c }), count = Math.round(flight / 0.4);
+  for (let i = 0; i < count; i++)
+    m.box(29 - i * 0.4, 16 + 5.2 * (i + 1) / count - 0.14, -6.24, 0.398, 0.14, 0.08, flag, 's');
+  const grip = (u: number): P => [29.2 - u * flight, 17.05 + u * 5.2, -4.63];
+  for (const u of [0.04, 0.5, 0.96]) m.bar(grip(u), [grip(u)[0], grip(u)[1] - 0.1, -4.4], 0.055, deco(iron), 5);
+  m.bar(grip(0), grip(1), 0.077, trim, 7);
   // The walls' inner faces, warm.
   m.quad([29.38, 16, -4.42], [21.2, 16, -4.42], [21.2, 24.7, -4.42], [29.38, 24.7, -4.42], { ...inner, solid: false });
   m.lamp(26, 20.4, -8, k.hue.lamp, 14, 4);

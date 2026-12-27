@@ -83,11 +83,27 @@ for (const d of atlas.doors.values()) {
   if (doors.includes(undefined)) warn.push('the first road jumps: ' + rooms.join(' '));
   rows.push({ t: 'step', name: 'Wake up, and find the town', room: 'selvage.town', from: rooms[0], doors });
 }
-for (const s of stages()) {
+// Which stitches the doors of a step ask for, and at which step one got them.
+const got = new Map();
+stages().forEach((s, i) => {
   const word = s.goal.done.split('+')[0],
-    stitch = stitches[word];
-  rows.push({ t: 'step', name: stitch ? `Get ${stitch.name.replace(/^The /, 'the ')}` : cap(word === '#end' ? 'The end' : after(word)), room: s.goal.room, from: s.legs[0]?.room ?? s.goal.room, doors: s.doors });
-}
+    stitch = stitches[word],
+    row = { t: 'step', name: stitch ? `Get ${stitch.name.replace(/^The /, 'the ')}` : cap(word === '#end' ? 'The end' : after(word)), room: s.goal.room, from: s.legs[0]?.room ?? s.goal.room, doors: s.doors },
+    use = new Set();
+  let here = row.from;
+  for (const id of s.doors) {
+    const d = atlas.doors.get(id),
+      ask = d.a === here || d.back === undefined ? d.needs : d.back,
+      ways = (ask ?? '').split('|').map((w) => w.split('+').filter((x) => stitches[x])),
+      way = ways.find((w) => w.every((x) => got.has(x))) ?? [];
+    for (const x of way) use.add(x);
+    here = atlas.across(d, here);
+  }
+  const has = [...use].filter((x) => got.get(x)).sort((a, b) => got.get(a) - got.get(b));
+  if (has.length) row.use = has.map((x) => `${stitches[x].name.replace(/^The /, 'the ')} (step ${got.get(x)})`);
+  rows.push(row);
+  if (stitch) got.set(word, i + 2);
+});
 writeFileSync(join(out, 'data.json'), '[\n' + rows.map((r) => JSON.stringify(r)).join(',\n') + '\n]\n');
 
 /* ---------- the game's drawing ---------- */

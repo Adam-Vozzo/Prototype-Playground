@@ -1,0 +1,254 @@
+/** The checking floor. They drew the cloth against daylight before it went down to the carts. */
+import type { Coat, Mason, P } from '../../../areas/mason';
+import { SUN } from '../../../look/sun';
+import type { ShapeKit } from '../../types';
+import { beam, deco, drape, railing, spline, tube } from '../../kits/common';
+import { hue, pulley, turnedWood } from '../../kits/creel';
+import { boards, curvedRunner, deck, lampOn, post, shoe, strap, tie } from './scaffold';
+import { lit } from './dress';
+
+const brass = deco({ tex: 'brass', tint: hue.brass, glow: 0.2 });
+const wool = (tint: number, glow = 0.18): Coat => deco({ tex: 'cloth', tint, glow, double: true, cell: 6 });
+const bar = (m: Mason, a: P, b: P, thick = 0.36) => beam(m, a, b, thick, thick, deco(post));
+
+export function checking(m: Mason) {
+  // The loose breadths draw in at the roller and open like an eye against the slit. The middle 2.4 m comes apart row by row.
+  const axle = { ...turnedWood, tint: 0xa47348 };
+  tube(m, [[-11, 57.4, -13.4], [-11, 57.4, 10.3]], 0.72, axle, { n: 12 });
+  tube(m, [[-10.9, 16.43, -13.4], [-10.9, 16.43, 10.3]], 0.47, axle, { n: 12 });
+  for (const z of [-13, 9.5]) {
+    m.box(-11, 16, z, 1.9, 41.8, 0.42, post);
+    for (const y of [16.5, 57.4]) m.box(-10.6, y - 0.6, z, 1.65, 1.2, 0.55, strap);
+  }
+  for (const s of [-1, 1]) {
+    const breadth = (u: number, v: number, lift = 0): P => {
+      const y = 16.42 + v * 41,
+        bow = Math.sin(Math.PI * v),
+        fold = Math.sin(Math.PI * u),
+        x = -10.95 + fold * (0.32 + 1.1 * bow + (0.13 + bow * 0.22) * Math.sin(u * 24 + v * 4));
+      return [x + lift, y, -2 + s * (1.15 + 9.45 * u + fold * 0.42 * Math.sin(v * 6))];
+    };
+    drape(m, 28, 18, breadth, { tex: 'cloth', tint: 0xf3ddac, solid: 'cloth', cell: 6, glow: 0.34 }, { wide: 9.45, high: 41 });
+    // Two deep blue lengths held back by the inspection hooks. The brass edge goes round the turn with them.
+    const wing = (u: number, v: number): P => {
+      const y = 16.28 + 41.12 * v, taut = Math.exp(-(((v - 0.2) / 0.145) ** 2)),
+        span = 2 + 6.4 * (1 - Math.exp(-(((v - 0.2) / 0.125) ** 2))),
+        z = 10.6 - span * (1 - u),
+        edge = Math.sin(v * Math.PI),
+        x = -10.38 + (1 - u) * (0.12 + 2.48 * Math.sin(Math.PI * Math.pow(v, 0.64))) + Math.sin(u * 31 + 0.75 * v) * (0.16 + 0.34 * edge) * (1 - taut * 0.65);
+      return [x, y, -2 + s * z];
+    };
+    for (const [a, b, tint] of [[0, 1, 0xe8ac52], [1, 2, 0x384675], [2, 3, 0xf2d992], [3, 30, 0x384675]]) {
+      drape(m, b - a, 35, (u, v) => wing((a + (b - a) * u) / 30, v), wool(tint, tint === 0x384675 ? 0.18 : 0.42), { wide: (b - a) * 0.26, high: 41 });
+    }
+    // Stepped diamonds follow the cloth instead of floating in front of it.
+    for (let j = 0; j < 7; j++) {
+      const v = (j + 0.55) / 7;
+      for (const u of [0.24, 0.58]) {
+        const q = (i: number, k: number) => breadth(u + i * 0.084, v + k * 0.032, 0.045);
+        for (const h of [-1, 1]) for (const l of [-1, 1])
+          drape(m, 4, 3, (a, b) => q(h * a * (1 - 0.99 * b), l * 0.99 * b), wool(j % 2 ? 0xc18b61 : 0x63817f), { wide: 1.4, high: 2.4 });
+      }
+    }
+    const hook = wing(0, 0.2);
+    bar(m, [-13.38, hook[1], hook[2]], hook, 0.22);
+    tube(m, [hook, [hook[0] + 0.28, hook[1] + 0.1, hook[2]], [-10, hook[1] + 0.3, -2 + s * 10.9]], 0.14, brass, { n: 7 });
+  }
+  m.quad([-13.2, 16, 9.6], [-13.2, 16, -13], [-13.2, 58, -13], [-13.2, 58, 9.6], { tint: hue.day, glow: 0.98, solid: 'wood', cell: 6 });
+  for (const h of [19, 31, 44]) m.lamp(-8, h, -2, hue.day, 19, 2.8);
+}
+
+/** The last bolt on the crossbeam ran out of room. Three laps of it lie under the skylight. */
+export function laps(m: Mason) {
+  // From the beam down the back of the pile, round the toe twice, then the end and its two woven bars.
+  const path = spline([
+    [4.1, 20.05, 9.8], [4.1, 17.1, 9.6], [4, 16.23, 9.24], [3.94, 16.04, 8.56],
+    [3.8, 16.04, 5], [3.82, 16.09, 4], [3.83, 16.17, 3.92], [3.86, 16.19, 4.36],
+    [3.96, 16.19, 7.36], [3.94, 16.23, 8.56], [3.92, 16.32, 8.64], [3.89, 16.36, 8.25],
+    [3.86, 16.31, 6.6], [3.86, 16.34, 4.66], [3.76, 16.25, 4.25], [3.7, 16.07, 3.74],
+  ], 60);
+  const at = (u: number, v: number): P => {
+    const [x, y, z] = path[Math.round(v * 60)], spread = Math.min(1, v * 4), side = 2 * u - 1;
+    return [
+      x + side * (1.15 + 0.41 * spread) + 0.05 * Math.sin(v * 9),
+      y + spread * (0.025 * Math.sin(16 * u + v * 3) - 0.048 * side ** 2),
+      z - (1 - spread) * 0.13 * (1 + Math.sin(u * 9)) + spread * (0.08 * Math.cos(u * 10) + 0.17 * side),
+    ];
+  };
+  for (const [a, b, tint] of [[0, 55, 0xc06a58], [55, 56, 0xf0d8a0], [56, 57, 0xc06a58], [57, 58, 0xf0d8a0], [58, 60, 0xc06a58]])
+    drape(m, 12, b - a, (u, v) => at(u, (a + v * (b - a)) / 60), wool(tint, 0.34), { wide: 3, high: (b - a) / 4 });
+  m.clip(3.88, 16, 6.35, 3, 0.32, 4.3, 'cloth');
+  m.lamp(4, 20, 6, 0xffefd5, 8.5, 2.2);
+}
+
+/** The cutter's gallery. Three knees come out from the wall to carry the sill. Behind it the passage turns north to a lit hatch. */
+export function gallery(m: Mason, r: ShapeKit) {
+  deck(m, 5.8, -13.4, 13.4, -4, 32, { open: 'ne' });
+  for (const z of [-12.7, -8.3, -4.6]) {
+    tie(m, [5.8, 31.36, z], [13.4, 31.36, z], 0.58);
+    bar(m, [6.45, 30.88, z], [13.35, 24.2, z], 0.55);
+    m.box(13.12, 23.6, z, 0.62, 7.6, 0.65, post);
+  }
+  railing(m, [[6, 32, -13.2], [6, 32, -9.6]], { style: 'wood', tint: 0xaa7040 });
+  railing(m, [[6, 32, -6.4], [6, 32, -4.24]], { style: 'wood', tint: 0xaa7040 });
+  // The cutter could look down the full drop through the corner of the booth.
+  // Carry the eaves right round it on a post. Leave the two lights beside it open.
+  const lining = { ...boards, tint: 0xbc8152, glow: 0.21 }, rail = { ...post, tint: 0x895131, glow: 0.16 };
+  m.box(10, 32, -11.36, 0.38, 5.8, 3.32, lining, 'bnt');
+  m.box(10, 36.35, -8, 0.38, 1.45, 3.2, lining);
+  m.box(11.5, 37.8, -8.55, 3.82, 0.32, 9.7, boards);
+  for (const [x, z] of [[10, -13.16], [10, -4.23], [13.16, -4.23]]) m.box(x, 32, z, 0.48, 5.8, 0.48, rail, 'bt');
+  for (const [y, h, w, c] of [[32, 1.14, 0.23, lining], [33.14, 0.16, 0.6, rail], [36.75, 1.05, 0.23, lining], [36.32, 0.43, 0.53, rail]] as const) {
+    m.box(10, y, -5.29, w, h, 1.64, c, 'ns');
+    m.box(11.58, y, -4.23, 2.68, h, w, c, 'ew');
+  }
+  for (const [y, h] of [[32, 0.26], [33.12, 0.18], [36.32, 0.43]])
+    m.box(9.81, y, -11.4, 0.28, h, 3.24, rail);
+  m.box(9.67, 37.42, -8.62, 0.38, 0.38, 9.56, rail, 'nt');
+  m.box(11.63, 37.42, -3.84, 3.54, 0.38, 0.28, rail, 'et');
+  for (const z of [-12, -10.8, -5.36]) m.box(9.81, 33.27, z, 0.25, 3.05, 0.14, rail);
+  for (const x of [11.05, 12.14]) m.box(x, 33.27, -4.23, 0.14, 3.05, 0.2, rail);
+  m.lamp(11.85, 34.35, -5.62, 0xffc176, 6.2, 3.5);
+  for (const s of [-1, 1]) {
+    const z = -8 + s * 1.72;
+    m.box(9.77, 32, z, 0.76, 5.8, 0.32, post, 'bt');
+    beam(m, [9.6, 35.32, z], [9.6, 36.44, z - s * 0.98], 0.46, 0.32, deco(post));
+  }
+  m.box(9.68, 36.32, -8, 0.65, 0.43, 3.12, post, 'ns');
+  curvedRunner(m, [[6.4, -8], [10, -8], [11.6, -8.3], [11.9, -10], [11.9, -13.2]], 32, 0x9f3832, 1.66);
+  lit(m, 11.9, 33, -13.24, 0, 0xf0c880, { w: 1.7, h: 2.6, reach: 8 });
+  lampOn(m, r, 9.38, 35.7, -5.8, -Math.PI / 2, { reach: 11, power: 2 });
+  m.lamp(11.8, 34.4, -10.2, 0xffb96c, 6.4, 2.5);
+  m.lamp(5, 35.4, -7.8, 0xffe3b8, 9, 2.5);
+  for (const z of [-11.9, -10]) bar(m, [12.57, 32.91, z], [13.36, 32.28, z], 0.15);
+  m.box(12.96, 32.96, -10.9, 0.88, 0.2, 2.6, post);
+  tube(m, [[12.7, 33.19, -10], [12.8, 33.2, -10.7], [12.62, 33.19, -11.4]], 0.065, wool(0xffc346, 0.82), { n: 6 });
+  r.mark('cut', 12.61, 33.06, -10.7);
+  r.mark('snell', 6.65, 32, -8, -Math.PI / 2);
+  r.mark('snell-way', 11.85, 32, -8);
+  r.mark('snell-turn', 11.85, 32, -11.5);
+}
+
+/** The cage came down and the balance went up. The bright faces are where the shoes have worn the castings smooth. */
+function balance(m: Mason) {
+  const cast: Coat = { tex: 'iron', tint: 0x796360, solid: 'metal', cell: 3 },
+    edge = deco({ tex: 'brass', tint: 0xf9bc6e, glow: 0.52 }),
+    enamel = deco({ tex: 'beech', tint: 0x338b89, glow: 0.25 });
+  for (const z of [6.06, 8.08]) {
+    m.box(6.26, 0, z, 0.34, 21.6, 0.26, cast, 'b');
+    m.box(6.46, 0.4, z, 0.1, 21.2, 0.17, edge);
+    m.box(6.37, 0, z, 0.8, 0.47, 0.7, cast, 'b');
+    for (const y of [2.6, 6, 14, 18.8]) m.box(6.17, y, z, 0.2, 0.35, 0.65, enamel);
+  }
+  // Spring stop and the stack of separate weights held in a stirrup.
+  m.box(6.57, 0, 7.07, 0.94, 0.45, 1.65, post, 'b');
+  for (const z of [6.54, 7.6]) {
+    tube(m, [[6.65, 0.45, z], [6.65, 0.84, z]], 0.21, cast, { n: 8 });
+    m.box(6.65, 0.84, z, 0.48, 0.14, 0.5, brass);
+    m.box(7.08, 8, z, 0.15, 3.94, 0.17, brass);
+  }
+  for (const y of [7.8, 11.76]) {
+    m.box(6.69, y, 7.07, 1, 0.32, 2.35, cast);
+    m.box(7.2, y, 7.07, 0.08, 0.32, 2.35, edge);
+  }
+  for (let k = 0; k < 6; k++) {
+    m.box(6.65, 8.12 + 0.605 * k, 7.07, 0.86, 0.59, 1.68, cast);
+    m.box(7.09, 8.14 + 0.605 * k, 7.07, 0.04, 0.5, 1.66, enamel);
+  }
+  // A single strand goes over the wheel and down to the skid at the back. The centre of the well stays clear.
+  m.box(6.7, 21.56, 7.67, 1.2, 0.6, 4.36, post);
+  pulley(m, 6.74, 19.8, 7.93, 1.8, { yaw: Math.PI / 2, hang: 0.68 });
+  const link = deco({ tex: 'brass', tint: 0xd8a975, glow: 0.3 });
+  for (const [z, foot, count] of [[7.07, 12.07, 19], [8.79, 0.24, 48]]) {
+    const step = (19.8 - foot) / count;
+    for (let i = 0; i < count; i++) {
+      const y = foot + (i + 0.5) * step;
+      const loop = Array.from({ length: 9 }, (_, j): P => {
+        const a = j * Math.PI / 4, s = 0.126 * Math.sin(a);
+        return [6.74 + (i % 2 ? s : 0), y + (step / 2 + 0.065) * Math.cos(a), z + (i % 2 ? 0 : s)];
+      });
+      tube(m, loop, 0.045, link, { n: 4, caps: false });
+    }
+  }
+  m.box(6.9, 0.17, 8.79, 0.6, 0.18, 0.37, cast);
+  m.lamp(8.4, 7.3, 7.2, 0xffdda0, 8, 3);
+  m.lamp(7.8, 17, 8, 0xffddaa, 8, 2.6);
+}
+
+/** A lower testing light beside the exit. The same narrow bars of day as upstairs fall across the boards. */
+function footlight(m: Mason, r: ShapeKit) {
+  const sill = 0.84, x = 7.24, z = 13.28, h = 4.12;
+  m.box(x, sill, z, 1.96, h, 0.13, deco({ tint: 0xffe1a0, glow: 1.25 }), 'tb');
+  for (const s of [-1, 1]) m.box(x + s, sill, z - 0.08, 0.17, h, 0.31, post);
+  for (const y of [sill - 0.16, sill + h]) m.box(x, y, z - 0.17, 2.33, 0.16, 0.47, post);
+  for (let i = 1; i < 9; i++) m.box(x, sill + i * h / 9 - 0.05, z - 0.12, 1.86, 0.1, 0.2, strap);
+  m.box(x, sill, z - 0.21, 0.1, h, 0.13, strap);
+  // One tread of the ladder of light per gap. The red length lies above these boards.
+  for (let i = 0; i < 6; i++) {
+    const y = sill + i * h / 9;
+    const point = (u: number, v: number): P => [x + u - (y + v) * SUN[0] / SUN[1], 0.025, z - (y + v) * SUN[2] / SUN[1]];
+    m.quad(point(-0.87, 0.04), point(0.87, 0.04), point(0.87, 0.385), point(-0.87, 0.385), { ...boards, tint: 0xffdc9f, glow: 1.32, solid: false });
+  }
+  r.mark('shine', x, 2.74, z - 0.32);
+  m.lamp(10.2, 2.45, 10.96, 0xffe7ae, 9, 4.2);
+}
+
+/** Two guide rails run down under the boarded landing. The goods are still there, one roll spilling out across the floor. */
+export function shaft(m: Mason, r: ShapeKit) {
+  const iron = { ...post, tex: 'iron' as const, tint: 0x655053 };
+  for (const x of [6, 13.05]) for (const z of [5.47, 9.85]) {
+    m.box(x, 0, z, 0.46, 22.25, 0.52, iron, 'b');
+    shoe(m, x, 0, z, 0.48);
+    for (const y of [3, 10, 15.35]) m.box(x, y, z, 0.62, 0.36, 0.64, strap);
+  }
+  for (const y of [4.6, 9.6, 15.35]) {
+    tie(m, [6, y, 5.45], [13.4, y, 5.45], 0.55);
+    bar(m, [13.05, y - 0.4, 5.47], [13.05, y - 4.4, 9.85]);
+  }
+  balance(m);
+  // Rope passed over the arm and tied off at the foot. Keep the middle open, even to a fall from above.
+  tube(m, [[12.9, 27.55, 7.4], [12.9, 25.6, 7.4]], 0.075, deco({ tex: 'twist', tint: hue.dust }), { n: 6 });
+  m.box(12.94, 0, 7.4, 0.78, 0.36, 0.76, iron, 'b');
+  // The lower half of the cage, under the opening. An empty cart track between the two skids.
+  for (const x of [7, 12]) {
+    m.box(x, 0, 7.4, 0.46, 0.24, 4.9, post, 'b');
+    bar(m, [x, 0.14, 5.18], [x, 2.42, 5.86], 0.24);
+  }
+  bar(m, [6.75, 2.42, 5.86], [12.2, 2.42, 5.86], 0.28);
+  for (const [x, y, z, rad, dye] of [[8, 0.7, 4.52, 0.7, 0x405a89], [8, 0.76, 2.95, 0.76, 0xdc984a], [8, 1.93, 3.82, 0.68, 0xad3730], [4.1, 0.77, 3.3, 0.77, 0x3d8280]]) {
+    tube(m, [[x - 1.76, y, z], [x + 1.76, y, z]], rad, wool(dye), { n: 16 });
+    tube(m, [[x - 1.95, y, z], [x + 1.95, y, z]], 0.22, deco(turnedWood), { n: 8 });
+    m.clip(x, y - rad, z, 3.5, 2 * rad, 1.72 * rad, 'cloth');
+  }
+  // Leave the red roll on the common tangent, ride over the blue and meet the floor on the runner's grain.
+  const contact = Math.atan2(1.23, 0.7);
+  const wrap = (y: number, z: number, radius: number, start: number, end: number, steps: number) =>
+    Array.from({ length: steps + 1 }, (_, i): P => {
+      const a = start + (end - start) * i / steps;
+      return [8, y + radius * Math.cos(a), z + radius * Math.sin(a)];
+    });
+  const path: P[] = [
+    ...wrap(1.93, 3.82, 0.72, -2, contact, 15),
+    ...wrap(0.7, 4.52, 0.74, contact, 1.6, 4),
+    [8, 0.39, 5.31], [8, 0.2, 5.42], [8, 0.09, 5.59], [8, 0.06, 5.8],
+  ];
+  const bands = [-1, -0.86, -0.75, 0.75, 0.86, 1];
+  let along = 0;
+  for (let i = path.length - 1; i > 0; i--) {
+    const [, y, z] = path[i], [, h, d] = path[i - 1], before = along - Math.hypot(y - h, z - d) / 3;
+    for (let k = 0; k < 5; k++) {
+      const a = 8 + 1.73 * bands[k], b = 8 + 1.73 * bands[k + 1];
+      m.quad([a, h, d], [a, y, z], [b, y, z], [b, h, d], wool(k % 2 ? 0xe8cfa4 : 0xb83326, 0),
+        [[before, 0], [along, 0], [along, 1], [before, 1]]);
+    }
+    along = before;
+  }
+  curvedRunner(m, [[8, 5.8], [8, 6.7], [8.35, 8.4], [9.9, 10.6], [10.3, 12], [10.3, 13.97]], 0, 0xb83326, 3.46, 1.3, 'last');
+  lampOn(m, r, 6.26, 3.6, 5.47, Math.PI / 2, { reach: 10, power: 2.4 });
+  footlight(m, r);
+  m.lamp(9, 24, 7.4, 0xffde92, 12, 3);
+  // Day from above the ring. The Mooring owns the opening, so nothing crosses the fall.
+  m.lamp(4, 53.5, 6, 0xc2e6ff, 24, 3);
+  tie(m, [9, 57, -13.4], [9, 57, 13.4], 0.58);
+  for (const z of [-12.6, -0.5, 12.6]) bar(m, [9, 56.8, z], [9, 59.6, z], 0.28);
+}

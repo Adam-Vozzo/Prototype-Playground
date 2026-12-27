@@ -6,10 +6,11 @@ import { NOTE, after, ascent, banner, base, beam, boards, boots, chance, cheer, 
 
 /** Timbers of the Crown's stair: on 12 m of the world, from the mooring's stage to the slates. */
 const tower = (m: Mason, xs: number[], zs: number[], y0: number, y1: number, o: { skip?: (x: number, z: number) => boolean; ties?: number[]; braces?: boolean } = {}) => {
-  for (const x of xs) for (const z of zs) if (!o.skip?.(x, z)) m.box(x, y0, z, 1, y1 - y0, 1, { ...timber, cell: 5 }, 'tb');
+  const post = { ...timber, tint: 0x926b4a, cell: 5 };
+  for (const x of xs) for (const z of zs) if (!o.skip?.(x, z)) m.box(x, y0, z, 1, y1 - y0, 1, post, 'tb');
   for (const y of o.ties ?? []) {
-    for (const z of zs) for (let i = 1; i < xs.length; i++) beam(m, [xs[i - 1] + 0.5, y, z], [xs[i] - 0.5, y, z], 0.5, 0.6, timber);
-    for (const x of xs) for (let i = 1; i < zs.length; i++) beam(m, [x, y, zs[i - 1] + 0.5], [x, y, zs[i] - 0.5], 0.5, 0.6, timber);
+    for (const z of zs) for (let i = 1; i < xs.length; i++) beam(m, [xs[i - 1] + 0.5, y, z], [xs[i] - 0.5, y, z], 0.5, 0.6, post);
+    for (const x of xs) for (let i = 1; i < zs.length; i++) beam(m, [x, y, zs[i - 1] + 0.5], [x, y, zs[i] - 0.5], 0.5, 0.6, post);
   }
 };
 
@@ -114,7 +115,7 @@ const shapes: Shapes = {
     m.lamp(12.5, 8.4, 4.3, 0xffac70, 14, 2.1);
     // The feet of the Crown's stair, and a way up it that nobody recommends.
     tower(m, [2, 14], [-14, -2], Y, 28, { ties: [11.4, 21, 27.6], skip: (x, z) => x === 14 && z === -2 });
-    m.box(14.6, Y, -2, 1.4, 27, 1, { ...timber, cell: 5 }, 'tb');
+    m.box(14.6, Y, -2, 1.4, 27, 1, { ...timber, tint: 0x926b4a, cell: 5 }, 'tb');
     // Sills let into the stage, with a pair of wedges at each post.
     const shoe = deco({ ...under, tint: 0x7c513e });
     for (const z of [-14, -2]) {
@@ -404,6 +405,28 @@ const shapes: Shapes = {
     beam(m, [-12, 8, 6], [0, 8, 6], 0.4, 0.5, timber);
     beam(m, [-6, 8, 4.4], [-6, 8, 7.6], 0.3, 0.4, timber);
     k.sally(m, -6, 7.8, 6, 7.7);
+    // A hawse lined in turned oak. The grain runs round the mouth,
+    // with a brass wear strip where the line rubs as it swings.
+    const hole = r.doors['ha-19'];
+    const lining = deco({ ...boards, tint: 0xa4673a, glow: 0.28, double: true });
+    const wear = deco({ tex: 'bellmetal', tint: 0xe79437, glow: 0.6, double: true });
+    const lip = (i: number, d: number, y: number): P => {
+      const a = i * Math.PI / 16;
+      const c = Math.cos(a), s = Math.sin(a);
+      const q = (c ** 8 + s ** 8) ** (-1 / 8);
+      return [-6 + (hole.wide / 2 + d) * q * c, y, 6 + (hole.high / 2 + d) * q * s];
+    };
+    const profile = [[0, -0.35], [-0.04, 0.01], [0.05, 0.083], [0.16, 0.082], [0.21, 0.05], [0.48, 0.047], [0.55, -0.01]];
+    for (let j = 1; j < profile.length; j++) {
+      const [a, h] = profile[j - 1], [b, k] = profile[j];
+      for (let i = 0; i < 32; i++)
+        m.quad(lip(i, a, h), lip(i + 1, a, h), lip(i + 1, b, k), lip(i, b, k), j >= 2 && j <= 4 ? wear : lining);
+    }
+    for (let i = 2; i < 32; i += 4) {
+      const [x, y, z] = lip(i, 0.34, 0.044);
+      turned(m, x, y, z, [[0, 0.074], [0.048, 0.053]], 6, wear);
+    }
+    tube(m, [[-6, -0.11, 6], [-6, 0.19, 6]], 0.093, wear, { n: 7, caps: false });
     rail(m, [[-7.8, 0, 4], [-7.8, 0, 8]], false);
     // The same brass wind rose as the one over the exit, seen through
     // the southern timbers on turning back. One long saffron storm tie.

@@ -236,7 +236,7 @@ export function wheel(r: Room, at: Mark, label: () => string, use: () => void, r
       turned(m, 0, 0.24, 0, [[0, 0.2], [0.1, 0.13], [1.02, 0.11]], 8, { ...iron, cell: 99 });
     }, true),
     head = m.part(() => {
-      const red = deco({ ...iron, tint: 0xb4573a }),
+      const red = deco({ ...iron, tint: r.id === 'treadles.windlass' ? 0xfe4523 : 0xb4573a, glow: r.id === 'treadles.windlass' ? 0.52 : 0 }),
         n = 14;
       tube(m, Array.from({ length: n + 1 }, (_, i): P => [Math.sin((i / n) * tau) * 0.62, 0, Math.cos((i / n) * tau) * 0.62]), 0.06, red, { n: 5, caps: false });
       for (let i = 0; i < 4; i++) m.bar([0, 0, 0], [Math.sin((i * tau) / 4) * 0.6, 0, Math.cos((i * tau) / 4) * 0.6], 0.045, red, 5);

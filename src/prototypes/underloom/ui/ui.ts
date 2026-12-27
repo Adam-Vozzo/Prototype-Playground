@@ -90,6 +90,8 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   /* ---------- who has the controls ---------- */
   const layers: Layer[] = [];
   const back: (Element | null)[] = [];
+  /** Those that are fading, and the clock that takes each away. */
+  const leaving = new Map<Layer, number>();
   /** Keys pressed while a panel was open. The game hears nothing until they're let go, so the press that closes a menu doesn't also jump. */
   const stale = new Set<string>();
   let freeing = false,
@@ -103,6 +105,12 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     open(layer) {
       layers.at(-1)?.el.setAttribute('inert', '');
       if (!layers.length) letMouseGo();
+      // Closed a moment ago and wanted again before it had faded: it is let back in, or it would stay unseen and deaf with the hero held still.
+      layer.el.removeAttribute('inert');
+      (layer.el.closest('.ul-veil') ?? layer.el).classList.remove('is-out');
+      const going = leaving.get(layer);
+      if (going) clearTimeout(going);
+      leaving.delete(layer);
       layers.push(layer);
       if (layer.pause) game.hitstop(0.05);
       back.push(document.activeElement);
@@ -120,12 +128,12 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       const el = layer.el.closest('.ul-veil') ?? layer.el;
       el.classList.add('is-out');
       layer.el.setAttribute('inert', '');
-      setTimeout(() => {
-        if (layers.includes(layer)) return;
+      leaving.set(layer, window.setTimeout(() => {
+        leaving.delete(layer);
         el.remove();
         el.classList.remove('is-out');
         layer.el.removeAttribute('inert');
-      }, 200);
+      }, 200));
       const under = layers.at(-1);
       if (under) {
         under.el.removeAttribute('inert');

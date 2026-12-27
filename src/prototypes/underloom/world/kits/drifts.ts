@@ -200,7 +200,7 @@ export function hackle(m: Mason, x: number, y: number, z: number, w: number, h: 
   });
 }
 /** Axle along x at (x,y,z). */
-export function roller(m: Mason, x: number, y: number, z: number, thick: number, long: number, o: { yaw?: number; stand?: number | false; tint?: number; wool?: boolean } = {}) {
+export function roller(m: Mason, x: number, y: number, z: number, thick: number, long: number, o: { yaw?: number; stand?: number | false; tint?: number; wool?: boolean; /** The ends of the axle are walked into. */ axle?: boolean } = {}) {
   const R = thick / 2,
     n = thick > 4 ? 16 : 12;
   m.at(x, y, z, o.yaw ?? 0, () => {
@@ -208,7 +208,7 @@ export function roller(m: Mason, x: number, y: number, z: number, thick: number,
       tilted(m, -long / 2, 0, 0, 0, 0, -Math.PI / 2, () => {
         turned(m, 0, 0, 0, [[0, R], [long, R]], n, { tex: o.wool ? 'wool' : 'wire', uv: o.wool ? 1.5 : 1.5, tint: o.tint ?? (o.wool ? hue.lint : 0x9c98a8), solid: o.wool ? 'cloth' : 'metal', cell: 3 }, { caps: true, cap: { ...wood, tint: shade(hue.wood, 0.8) } });
         for (const q of [0.03, long - 0.12]) turned(m, 0, q, 0, [[0, R + 0.06], [0.1, R + 0.06]], n, deco(iron));
-        turned(m, 0, -0.6, 0, [[0, thick * 0.07], [long + 1.2, thick * 0.07]], 8, { ...iron, solid: false });
+        turned(m, 0, -0.6, 0, [[0, thick * 0.07], [long + 1.2, thick * 0.07]], 8, { ...iron, solid: o.axle ? 'metal' : false });
       }),
     );
     if (o.stand !== false) for (const s of [-1, 1]) {
@@ -261,7 +261,7 @@ export function bale(m: Mason, x: number, y: number, z: number, w: number, h: nu
   });
 }
 /** Lying on y with its axis along x. */
-export function lapRoll(m: Mason, x: number, y: number, z: number, thick: number, long: number, o: { yaw?: number; tint?: number; loose?: boolean; tied?: boolean } = {}) {
+export function lapRoll(m: Mason, x: number, y: number, z: number, thick: number, long: number, o: { yaw?: number; tint?: number; loose?: boolean; tied?: boolean; /** The loose end holds a foot. */ trod?: boolean } = {}) {
   const R = thick / 2,
     tint = o.tint ?? 0xd8c8b0;
   m.at(x, y, z, o.yaw ?? 0, () => {
@@ -280,7 +280,7 @@ export function lapRoll(m: Mason, x: number, y: number, z: number, thick: number
       for (const q of [0.9, 1.02]) m.quad([-0.28, R * q, R + 0.06], [0.24, R * q, R + 0.06], [0.24, R * (q + 0.035), R + 0.06], [-0.28, R * (q + 0.035), R + 0.06], { tex: 'plain', tint: 0x4a4458, solid: false, cell: 99 });
     }
     // The loose end.
-    if (o.loose ?? true) drape(m, 2, 3, (u, v) => [(u - 0.5) * long * 0.96, 0.02 + v * v * R * 0.5, R * 0.75 + (1 - v) * 1.1], { tex: 'wool', tint: shade(tint, 1.1) }, { wide: long, high: 1.4 });
+    if (o.loose ?? true) drape(m, 2, 3, (u, v) => [(u - 0.5) * long * 0.96, 0.02 + v * v * R * 0.5, R * 0.75 + (1 - v) * 1.1], { tex: 'wool', tint: shade(tint, 1.1), solid: o.trod ? 'cloth' : false }, { wide: long, high: 1.4 });
   });
 }
 export function burr(m: Mason, x: number, y: number, z: number, s: number, o: { tint?: number; solid?: boolean; spikes?: number } = {}) {

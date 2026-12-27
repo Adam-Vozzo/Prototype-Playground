@@ -146,7 +146,7 @@ export const casemakers: Shape = (m, r) => {
     cable(m, x, 11.2, top + 0.2, -5.72, 0.54, (y) => blend(SNOW, SHADE, smooth(14, 11, y) * 0.5));
     m.lathe(x, top - 0.1, -6.4, [[0, 0.9], [0.3, 0.86], [0.56, 0.5], [0.62, 0.05]], 8, deco({ tex: 'stockinet', tint: SNOW, uv: 2 }));
   }
-  chimney(m, [-6.65, 12, -6.3], [-4.15, 12, -6.3], 6.4);
+  chimney(m, [-6.65, 12, -6.3], [-4.15, 12, -6.3], 6.4, true);
   for (const [x, t] of [[-14, 18], [-10.9, 18], [0.4, 18], [5.4, 24.2], [9.4, 24.2], [13.6, 24.2]] as const) cable(m, x, 11, t - 0.6, -7.2, 0.6, (y) => blend(SNOW, SHADE, 0.2 + 0.5 * smooth(15, 11, y)));
   // The darn, over and under.
   const q = 0.56;

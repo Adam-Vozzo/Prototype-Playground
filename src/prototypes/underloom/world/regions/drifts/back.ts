@@ -273,15 +273,16 @@ const belt: Shape = (m, r) => {
           a = t * tau * 2.4 + i * 1.9,
           x = mix(-6.1, -11.2, t) + Math.cos(a) * (0.5 + 0.35 * i) * Math.min(1, t * 5),
           z = mix(-6, -6.7 - i * 0.5, t) + Math.sin(a) * (0.6 + 0.25 * i) * Math.min(1, t * 5);
-        return [x, lies(x, z) + 0.08 + 0.03 * i + 0.05 * Math.sin(a) - 0.4 * smooth(0.93, 1, t), z];
+        return [x, lies(x, z) + 0.03 + 0.02 * i + 0.03 * Math.sin(a) - 0.4 * smooth(0.93, 1, t), z];
       });
-    tube(m, [mouth, c.mixP(mouth, loops[1], 0.45), ...loops.slice(1)], 0.1, deco({ tex: 'roving', tint: 0xffffff, glow: 0.22, uv: 1 }), { n: 6 });
+    // Low enough on the floor to be stepped over.
+    tube(m, [mouth, c.mixP(mouth, loops[1], 0.45), ...loops.slice(1)], 0.08, deco({ tex: 'roving', tint: 0xffffff, glow: 0.22, uv: 1 }), { n: 6 });
   }
   // The longest of them somebody has picked up by its end, and drawn after them to the foot of the road. They stood their lamp there.
-  tube(m, c.spline(([[-6.4, -6.2], [-6.8, -7.4], [-5.4, -8], [-3, -7.5], [-0.4, -7.2], [2.4, -6.6], [5, -7], [8, -6.4], [11, -6.6], [14, -5.9], [16.6, -5.2], [18.4, -4.2], [19, -3.4]] as const).map(([x, z]): P => [x, lies(x, z) + 0.1, z]), 60), 0.11, deco({ tex: 'roving', tint: 0xffffff, glow: 0.22, uv: 1 }), { n: 6 });
+  tube(m, c.spline(([[-6.4, -6.2], [-6.8, -7.4], [-5.4, -8], [-3, -7.5], [-0.4, -7.2], [2.4, -6.6], [5, -7], [8, -6.4], [11, -6.6], [14, -5.9], [16.6, -5.2], [18.4, -4.2], [19, -3.4]] as const).map(([x, z]): P => [x, lies(x, z) + 0.07, z]), 60), 0.11, deco({ tex: 'roving', tint: 0xffffff, glow: 0.22, uv: 1 }), { n: 6 });
   k.light(m, r, 18.2, lies(18.2, -5.2), -5.2, { kind: 'post', h: 2.4, yaw: -0.5, reach: 11, power: 2.4 });
-  k.lapRoll(m, 21, ground(21, -7), -7.6, 1.7, 3, { yaw: 0.3 });
-  k.lapRoll(m, 20.4, ground(20.4, -9.4), -9.8, 1.7, 3, { yaw: 0.2 });
+  k.lapRoll(m, 21, ground(21, -7), -7.6, 1.7, 3, { yaw: 0.3, trod: true });
+  k.lapRoll(m, 20.4, ground(20.4, -9.4), -9.8, 1.7, 3, { yaw: 0.2, trod: true });
   skep(m, -28.4, 14, 5.6, 0.3);
   // What the drive wheel hangs on, and the shaft that still goes round in it.
   const [hx, hy, hz] = RUN.hub;

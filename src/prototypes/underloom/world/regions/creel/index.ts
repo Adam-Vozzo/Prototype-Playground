@@ -3,7 +3,7 @@ import * as T from 'three';
 import type { Palette } from '../../../game/types';
 import type { Lives, Room } from '../../types';
 import { made } from '../../../fauna/fauna';
-import { person, scene } from '../../../story';
+import { person, scene, seen } from '../../../story';
 import { boss, bosses, type BossId } from '../../../bosses';
 import { beam, deco, turned } from '../../kits/common';
 import { china } from '../../../sim/goods/china';
@@ -233,6 +233,7 @@ const lives: Lives = {
   },
   async run(r) {
     furnish(r);
+    r.read('cr-cut', r.mark('cut').at, { title: 'A Sample', sort: 'ONE END', text: 'The same thread as the one coming loose below. Both ends cut clean. Somebody tried the scissors first.' }, 0.45);
     // The ladder in the cloth. One row goes every second or so, slower the higher it has got, and what is behind it is daylight.
     const rows = 82,
       step = 0.5,
@@ -256,22 +257,42 @@ const lives: Lives = {
       r.game.sound.play('heddle-string', r.p(-11, 15.6 + open * step, -2), { gain: 0.25, pitch: 1.6 });
     });
     await r.breath();
-    if (held()) return;
-    const c = r.mark('catch').at,
-      hat = scene(r, 'snell.hat', {}),
-      e = handle(
-        r,
-        'dropped-stitch',
-        c,
-        'Catch it',
-        () => {
-          r.set('rows', open);
-          r.done('#caught');
-          e.gone = true;
-          void hat.play();
-        },
-        () => r.is('catch'),
-      );
+    // The stitch is saved on contact, before the lesson takes the camera. Also catches a return from an older save.
+    const g = r.game, p = g.player, hat = scene(r, 'snell.hat');
+    // From the skylight the cage is right behind one's head. Bring the slit into view during a free fall.
+    // As soon as they steer or look, leave the camera entirely to them.
+    let landing = 0;
+    const selvedge = r.p(-11, 21, -9);
+    r.onEnter((from) => { landing = from === 'selvage.mooring' ? 0.65 : 0; });
+    r.every((dt) => {
+      if (landing <= 0) return;
+      const { move, look } = g.input;
+      if (p.aiming || p.vel.y > 0 || p.move === 'glide' || move.x || move.y || look.x || look.y || g.world?.here?.id !== r.id) {
+        landing = 0;
+        return;
+      }
+      if (p.grounded) landing -= dt;
+      const camera = g.rigging, t = 1 - Math.exp(-2.6 * dt),
+        turn = Math.atan2(selvedge.x - p.pos.x, selvedge.z - p.pos.z) - camera.yaw;
+      camera.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * t;
+      camera.pitch += (-0.21 - camera.pitch) * t;
+    });
+    let busy = false, settled = 0;
+    r.every((dt) => {
+      // A direct room link lends the whole kit for testing. Only the real pickup leaves a receipt.
+      if (busy || g.world?.here?.id !== r.id || (!g.save.taken.catch && !held()) || seen(g, hat.id)) return;
+      if (!held()) {
+        r.set('rows', open);
+        r.done('#caught');
+      }
+      if (!p.grounded || p.hp <= 0 || p.learning || p.sewing || g.director?.on || g.ui.talking || g.input.blocked) {
+        settled = 0;
+        return;
+      }
+      if ((settled += dt) < 0.15) return;
+      busy = true;
+      void hat.play().finally(() => { busy = false; });
+    });
   },
   hoist(r) {
     furnish(r);
