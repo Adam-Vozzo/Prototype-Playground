@@ -12,7 +12,7 @@
  */
 import { drape } from '../../kits/line';
 import { b, beam, bears, c, chance, dark, deck, deco, dist, duck, iron, k, knee, lead, mix, mixP, porch, rod, shade, slab, slates, timber, tube, wall, type Coat, type Kit, type Mason, type P } from './roof';
-import { GREEN, spill, tie, wet } from './mouths';
+import { GREEN, SILL, spill, tie, tongue, wet } from './mouths';
 
 const W = Math.PI / 2,
   /** One sheet of slates or boards, metres. */
@@ -106,12 +106,15 @@ function launder(m: Mason) {
     flat = Math.hypot(d[0], d[2]),
     s = [-d[2] / flat, d[0] / flat],
     at = (t: number, side: number, up: number): P => [a[0] + d[0] * t + s[0] * side, a[1] + d[1] * t + up, a[2] + d[2] * t + s[1] * side],
-    n = 7;
-  for (let i = 0; i < n; i++) {
-    const [t0, t1] = [(i / n) * l, ((i + 1) / n) * l],
+    // It has no end down there: its sides are beaten flat over the last two metres, and it goes on as a tongue on the lead.
+    cuts = [0, 0.5, 1.1, 1.9, ...Array.from({ length: 6 }, (_, i) => 1.9 + ((l - 1.9) * (i + 1)) / 6)],
+    rim = (t: number) => mix(0.025, 0.44, Math.min(1, t / 1.9) ** 0.8);
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const [t0, t1] = [cuts[i], cuts[i + 1]],
       uv = (x: number, t: number): [number, number] => [x / S, t / S],
+      up_ = (y: number, t: number) => (y === 0.44 ? rim(t) : y),
       strip = (x0: number, y0: number, x1: number, y1: number, coat: Coat, flip = false) => {
-        const q: [P, P, P, P] = [at(t0, x0, y0), at(t0, x1, y1), at(t1, x1, y1), at(t1, x0, y0)],
+        const q: [P, P, P, P] = [at(t0, x0, up_(y0, t0)), at(t0, x1, up_(y1, t0)), at(t1, x1, up_(y1, t1)), at(t1, x0, up_(y0, t1))],
           v = [uv(x0 + y0, t0), uv(x1 + y1, t0), uv(x1 + y1, t1), uv(x0 + y0, t1)];
         if (flip) m.quad(q[1], q[0], q[3], q[2], coat, [v[1], v[0], v[3], v[2]]);
         else m.quad(q[0], q[1], q[2], q[3], coat, v);
@@ -128,7 +131,10 @@ function launder(m: Mason) {
     strip(-w / 2 - 0.24, -0.12, w / 2 + 0.24, -0.12, { ...boards, cell: 3 }, true);
   }
   // Its sides, where they are cut off.
-  for (const q of [-1, 1]) for (const t of [0, l]) m.quad(at(t, (q * w) / 2, 0), at(t, q * (w / 2 + 0.24), -0.12), at(t, q * (w / 2 + 0.24), 0.44), at(t, q * (w / 2 + 0.05), 0.44), deco({ ...bright, tint: 0xc07c40, double: true, cell: 99 }));
+  for (const q of [-1, 1]) for (const t of [0, l]) m.quad(at(t, (q * w) / 2, 0), at(t, q * (w / 2 + 0.24), -0.12), at(t, q * (w / 2 + 0.24), rim(t)), at(t, q * (w / 2 + 0.05), rim(t)), deco({ ...bright, tint: 0xc07c40, double: true, cell: 99 }));
+  tongue(m, (t, side) => [a[0] + (d[0] / flat) * t + s[0] * side, LEADS, a[2] + (d[2] / flat) * t + s[1] * side], w);
+  // Two seams, where the sheets lap.
+  for (const t of [1.9, 1.9 + (l - 1.9) / 2]) m.quad(at(t - 0.09, -w / 2, 0.012), at(t - 0.09, w / 2, 0.012), at(t + 0.09, w / 2, 0.012), at(t + 0.09, -w / 2, 0.012), deco({ ...bright, tint: 0x9a5a34, cell: 99 }));
   // Sleepers, on two raking spars.
   for (const q of [-1, 1]) beam(m, at(-0.1, q * 0.62, -0.5), at(l, q * 0.62, -0.5), 0.26, 0.46, black);
   for (let i = 0; i <= 8; i++) beam(m, at((i / 8) * (l - 0.4) + 0.2, -1.25, -0.2), at((i / 8) * (l - 0.4) + 0.2, 1.25, -0.2), 0.2, 0.17, deco(black));
@@ -413,7 +419,7 @@ function corner(m: Mason, r: Kit) {
   // By the upper one: clear of its walls and turned to where the copper begins.
   r.mark('spawn.kr-2', -15.3, 10.02, 17.6, 2.3);
   const at = launder(m),
-    ends: [P, P] = [[0.1, LEADS - 0.02, 8.1], [-12.15, 0.5, 19.6]],
+    ends: [P, P] = [[0.1, LEADS - 0.02, 8.1], [-12.6, 0.5, 18.7]],
     [a, e] = ends;
   // The tie beam: a tree, squared, with boards on it where people go.
   beam(m, [a[0] + 0.6, a[1] - 0.52, a[2] - 0.5], [e[0] - 0.6, e[1] - 0.52, e[2] + 0.5], 1.1, 0.9, black);
@@ -421,8 +427,10 @@ function corner(m: Mason, r: Kit) {
   for (let i = 0; i < n; i++) {
     const [p, q] = [mixP(a, e, i / n), mixP(a, e, (i + 0.985) / n)],
       up = (i % 3) * 0.012;
-    beam(m, [p[0], p[1] - 0.04 + up, p[2]], [q[0], q[1] - 0.04 + up, q[2]], 1.24, 0.08, { ...duck, tint: 0xf6eee0, cell: 1.6 });
+    beam(m, [p[0], p[1] - 0.04 + up, p[2]], [q[0], q[1] - 0.04 + up, q[2]], 1.24, 0.08, { ...duck, tint: 0xf6eee0, cell: 1.6, glow: 0.06 + 0.2 * (i / n) });
   }
+  // Its boards begin on the lead: a way starts here, and not only an edge.
+  tie(m, [[2.7, LEADS + 0.03, 5.9], [1.5, LEADS + 0.03, 6.9], [0.05, LEADS + 0.03, 8.13]]);
   // What stands on the beam and holds the copper up.
   const long = dist(...LAUNDER);
   for (const [t, u, w] of [[0.24, 0.16, 1.25], [0.5, 0.44, 1.25], [0.76, 0.72, 1.25], [0.5, 0.2, 0.4], [0.76, 0.48, 0.4]]) {
@@ -458,7 +466,7 @@ function storeys(m: Mason, r: Kit) {
   beam(m, [W0 + 0.1, 9.68, Z], [E1 + 1.2, 9.68, Z], 0.58, 0.56, tree);
   beam(m, [W0 + 0.1, 13.27, Z], [E1 + 0.7, 13.27, Z], 0.5, 0.54, tree);
   // Between the storeys: boards, and on both sides of them the braces; and the stone that held to the posts.
-  m.box(X, 3.54, Z, half * 2, 5.86, 0.12, { ...boards, tint: 0x7c7672, cell: 4 }, 'tb');
+  m.box(X, 3.54, Z, half * 2, 5.86, 0.12, { ...boards, tint: 0xb0a090, cell: 4 }, 'tb');
   for (const z of [Z - 0.2, Z + 0.17]) for (const s of [-1, 1]) beam(m, [X + s * (half - 0.1), 3.7, z], [X + s * 0.25, 9.3, z], 0.3, 0.22, tree);
   for (const [s, y, w, h] of [[-1, 3.54, 1.1, 1.1], [-1, 4.64, 0.6, 1.5], [-1, 6.14, 0.28, 1], [1, 3.54, 0.7, 0.7], [1, 4.24, 0.4, 1.2], [1, 8.3, 0.75, 1.1]]) m.box(X + s * (half + 0.04 - w / 2), y, Z, w + 0.08, h, 0.3, { ...st, cell: 99 }, '');
   // East: the cheek. It kicks out at its foot, as slates on a wall do, and the storm has had the corner of it.
@@ -493,7 +501,8 @@ function storeys(m: Mason, r: Kit) {
   c.ramp(m, [(W0 + E1) / 2 + 0.3, 0.45, 19.86], [(W0 + E1) / 2 + 0.3, 0.008, 21.42], E1 - W0 - 0.66, 0.2, { ...lead, tint: 0xb4bcc4 });
   for (const y of [0, 10]) m.box(X, y - 0.04, Z, half * 2, 0.056, 0.58, { ...lead, cell: 99 }, 'b');
   // Two things go through: down there the tie, dry; up here the water, off the green ones' backs, and it wears the copper bright where it hurries.
-  tie(m, [[-12.15, 0.5, 19.6], [-12.7, 0.49, 19.95], [-14.2, 0.09, 21.3], [X, 0.04, 21.98]]);
+  // The last of the boards lies in line with the umbrella's mast, so that one walks towards that and it stands in the opening.
+  tie(m, [[-12.6, 0.52, 18.7], [-13.4, 0.5, 19.3], [-14.05, 0.32, 20.45], [X + SILL, 0.04, 21.98]]);
   // The trough comes in askew, and the corner between it and the boards is made good in copper.
   const lap: P[] = [[-13.5, 10.03, 14.92], [-14.72, 10.03, 12.95], [-16.3, 10.03, 14.75]];
   m.tri(lap[0], lap[1], lap[2], { ...bright, cell: S });
@@ -503,4 +512,6 @@ function storeys(m: Mason, r: Kit) {
   wet(m, 'green', [[-14.8, 10.025, 19.7], [-14.75, 10.025, 20.8], [X, 10.03, 21.98]], [0.85, 1, 1.05], [0x6c8878, GREEN]);
   spill(m, E1 - 0.04, -12.6, 10.02, 14.56);
   for (const y of [0.3, 10]) c.lamp(m, r, E0 + 0.2, y + 2.5, 21.2, { kind: 'wall', yaw: Math.PI, color: k.hue.glow, reach: 10, power: 1.7 });
+  // One more, on a long cord from the joists: it is what one sees of the lower road from the foot of the copper.
+  c.lamp(m, r, -13.1, 9.2, 18.6, { drop: 4.2, color: 0xffb45c, reach: 13, power: 2.6, size: 1.7 });
 }
