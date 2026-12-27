@@ -72,8 +72,8 @@ function works(r: Room, k: Kit): { turn(a: number): void; seen(away: number): vo
       };
     });
   };
-  lend(rims, new T.Vector3(0.2, 0.022, 0.026), 0.6, 0.3);
-  lend(frame, new T.Vector3(0.12, 0.075, 0.1), 0.5, 0.08);
+  lend(rims, new T.Vector3(0.2, 0.022, 0.026), 0.8, 0.3);
+  lend(frame, new T.Vector3(0.12, 0.075, 0.1), 0.75, 0.08);
   return {
     turn(a) {
       for (const p of [rims, frame, shadow]) p.node.rotation.z = a;
