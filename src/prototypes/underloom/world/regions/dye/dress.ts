@@ -1,9 +1,11 @@
 /** What people left lying about: the furniture of the rooms one comes back through. None of it is needed to get anywhere. */
 import type { Mason, P } from '../../kits/line';
 import type { ShapeKit } from '../../types';
-import { beam, c, chance, d, deco, drained, shade, tau, tube, turned } from './cellar';
+import { beam, c, chance, d, deco, drained, mix, shade, tau, tube, turned } from './cellar';
 import type { Coat } from '../../../areas/mason';
 import type { Dye } from '../../kits/dye';
+import { laid } from '../../../look/paint';
+import { blend } from './steam';
 
 const plank: Coat = { tex: 'plank', tint: 0x9a8876, cell: 99 },
   iron: Coat = { tex: 'iron', tint: 0x6a6460, cell: 6, solid: 'metal' };
@@ -216,6 +218,50 @@ export function stains(m: Mason, at: readonly (readonly [x: number, z: number, d
     }
   });
 }
+/** Where the joints of `plank` are on its sheet, 128 across. Its boards run along z. */
+const JOINTS = [0, 15, 28, 45, 59, 71, 87, 100, 115, 128];
+/**
+ * A dye that has gone into a floor and not one that lies on it: `coat` once more, the very sheet that is there, so that every board and joint goes on through it, only
+ * coloured, and out at its edge it is the floor again. On boards it has run along the grain, on each as far as that one would let it. The colour is a dye's or your own.
+ */
+export function soak(m: Mason, coat: Coat, at: readonly (readonly [x: number, z: number, dye: Dye | number, R?: number])[]) {
+  const q = chance(m, 5, 0, 2, 47),
+    bare = coat.tint ?? 0xffffff,
+    size = laid(coat.tex),
+    lay: Coat = { ...coat, solid: false, foot: 0, cell: 99 };
+  at.forEach(([x, z, dye, R = 1.5], i) => {
+    const y = 0.008 + (i % 4) * 0.002,
+      full = blend(bare, typeof dye === 'number' ? dye : d.dyes[dye].glow, 0.9),
+      dry = coat.glow ?? 0,
+      put = (u: number, v: number, t: number): [P, number, number] => [[u, y, v], blend(full, bare, t), mix(Math.max(dry, 0.75), dry, t)],
+      quad = (f: [P, number, number][]) => m.quad(f[0][0], f[1][0], f[2][0], f[3][0], lay, undefined, { tint: f.map((k) => k[1]), glow: f.map((k) => k[2]) });
+    if (coat.tex === 'plank') {
+      for (let n = Math.floor((x - R) / size); n * size < x + R; n++)
+        for (let k = 1; k < JOINTS.length; k++) {
+          const [a, b] = [(n + JOINTS[k - 1] / 128) * size, (n + JOINTS[k] / 128) * size],
+            u = Math.abs((a + b) / 2 - x) / R;
+          if (u >= 0.98) continue;
+          const half = R * Math.sqrt(1 - u * u),
+            thin = 0.75 * u * u * u,
+            [l, r] = [half * (0.8 + q() * 0.75), half * (0.8 + q() * 0.75)],
+            row = [[-l, 1], [-l * 0.6, thin + (1 - thin) * 0.3], [0, thin], [r * 0.6, thin + (1 - thin) * 0.3], [r, 1]];
+          for (let j = 1; j < row.length; j++) quad([put(a, z + row[j][0], row[j][1]), put(b, z + row[j][0], row[j][1]), put(b, z + row[j - 1][0], row[j - 1][1]), put(a, z + row[j - 1][0], row[j - 1][1])]);
+        }
+      return;
+    }
+    // On stone it spreads, and a tongue of it goes off here and there.
+    const n = 22,
+      own = Array.from({ length: n }, () => 0.72 + q() * 0.5 + (q() < 0.2 ? 0.4 : 0)),
+      on = (j: number, k: number, t: number) => {
+        const a = ((j % n) / n) * tau;
+        return put(x + Math.sin(a) * R * own[j % n] * k, z + Math.cos(a) * R * own[j % n] * k, t);
+      };
+    for (let j = 0; j < n; j++) {
+      quad([on(j, 0.7, 0.24), on(j + 1, 0.7, 0.24), put(x, z, 0), put(x, z, 0)]);
+      quad([on(j, 1, 1), on(j + 1, 1, 1), on(j + 1, 0.7, 0.24), on(j, 0.7, 0.24)]);
+    }
+  });
+}
 /** A tenter: a fence of rails with a hook every hand, and wet cloth hung on it by its edges until it learns to be flat. 2: a piece of the green one. */
 function tenter(m: Mason, x: number, z: number, long: number, yaw: number, cloth: (0 | 1 | 2)[]) {
   const wood: Coat = { ...plank, tint: 0xa8927a, solid: 'wood' };
@@ -227,6 +273,9 @@ function tenter(m: Mason, x: number, z: number, long: number, yaw: number, cloth
       m.box(X, 0, 0, 0.18, 2.5, 0.18, { ...wood, tex: 'plank' }, 'b');
       beam(m, [X, 0, 0.9], [X, 1.7, 0.05], 0.1, 0.1, deco(wood));
     }
+    // All its legs stand on one runner, and that on a skid under every one, or it would go over with the first wind.
+    m.box(0, 0.1, 0, long + 0.5, 0.14, 0.24, deco({ ...wood, tint: 0x94806a }));
+    for (let i = 0; i <= n; i++) m.box(-long / 2 + i * w, 0, 0.42, 0.24, 0.12, 1.5, deco({ ...wood, tint: 0x94806a }), 'b');
     for (const y of [0.42, 2.3]) m.box(0, y, 0, long, 0.12, 0.1, wood);
     cloth.forEach((on, i) => {
       const X = -long / 2 + (i + 0.5) * w;
