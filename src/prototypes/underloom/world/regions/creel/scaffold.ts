@@ -133,7 +133,7 @@ function fringe(m: Mason, x0: number, z0: number, x1: number, z1: number, y: num
  * What every doorway here is lined with, `skip` aside: thread on both sides as one goes through, a lamp over the sill, a pale frame round it with a few reels
  * on top, and a runner that comes out of it into the room, `long` metres. Seen from behind the hero this is the first picture of any room.
  */
-export function doorways(m: Mason, r: ShapeKit, o: { skip?: string[]; long?: Record<string, number> } = {}) {
+export function doorways(m: Mason, r: ShapeKit, o: { skip?: string[]; long?: Record<string, number>; lampX?: Record<string, number> } = {}) {
   const frame = deco({ ...wood, tint: 0xf0d0a0, foot: 0, glow: 0.12 });
   for (const q of Object.values(r.doors)) {
     if (q.face === 'up' || q.face === 'down' || o.skip?.includes(q.id)) continue;
@@ -157,7 +157,7 @@ export function doorways(m: Mason, r: ShapeKit, o: { skip?: string[]; long?: Rec
           if (c() < 0.75) stood(m, k * w, h + 0.26, THICK + 0.18, 0.15, 0.34 + c() * 0.2, kept(p.x, p.y, p.z), 6, false);
         }
       });
-      light(m, r, 0, h, THICK * 0.72, { drop: 0.42, reach: 6.5, power: 1.5, size: 0.62, color: hue.lamp });
+      light(m, r, o.lampX?.[q.id] ?? 0, h, THICK * 0.72, { drop: 0.42, reach: 6.5, power: 1.5, size: 0.62, color: hue.lamp });
       // Every other one has ends of thread hung in it, long at the sides and tied up in the middle, against the draught.
       if (c() < 0.5) {
         const z = THICK - 0.06;
