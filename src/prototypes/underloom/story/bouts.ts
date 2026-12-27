@@ -47,12 +47,12 @@ const asking: Record<Hand, (say: Say) => Asking> = {
     back: [P('We were hoping. We have been practising. You will not have heard.', 'nod')],
   }),
   treadler: (N) => ({
-    first: [N("I've two feet, did you know that, love, I'd only ever thought of them as down.", 'laugh')],
-    question: N("There was a dance we did, the whole street, up and down the pedals, and I've nobody my size to do it with, but you're the right shape.", 'offer'),
-    yes: ["I'd love to.", [N("Then you mind your toes, dear, and I'll mind everything else.", 'laugh')]],
-    no: ['My feet hurt.', [N('Oh, do they, sit down, sit down, that comes first.', 'nod')]],
+    first: [N("I can dance, did you know, I'd only ever done the up and down.", 'laugh')],
+    question: N("There was one we did, the whole street, and I've nobody left my size, but you're a good shape for it, would you?", 'offer'),
+    yes: ["I'd love to.", [N("Then you mind yourself, and I'll mind everything else.", 'laugh')]],
+    no: ['I need a sit-down.', [N("Then sit, it's nothing to be ashamed of, I did it for years.", 'nod')]],
     again: 'Do you want to go round again?',
-    back: [N("I've been stood here tapping, haven't you seen the water in the glasses, come on.", 'laugh')],
+    back: [N("I've not stopped.", 'laugh')],
   }),
   reader: (R) => ({
     first: [R('I threw the cards away.', 'nod'), R('It took all day. I kept reading them on the way to the bin.', 'laugh')],
@@ -94,6 +94,6 @@ export const knots: Record<Hand | 'dowager', { event: Need; name: string; text: 
   dowager: { event: '#dowager-again', name: 'The Curtsey', text: "Tied round the handles of her scissors, so that they don't quite shut. She did it herself, with her teeth." },
   murrey: { event: '#dyer-again', name: 'Never Again', text: 'A square knot in eleven colours, all of them wrong. The recipe is on the label. It ends NEVER AGAIN, and under that, in fresher ink, AGAIN.' },
   provost: { event: '#provost-again', name: 'The Rest', text: 'In music, the place where nobody plays. It is tied in bell rope, round nothing, and it has kept its shape.' },
-  treadler: { event: '#treadler-again', name: "Nan's Bow", text: 'The kind you do up for somebody else, kneeling down. It is the size of a gate, and it is on your boot.' },
+  treadler: { event: '#treadler-again', name: "The Treadler's Bow", text: 'The kind you do up for somebody else, from behind. It is the size of a gate.' },
   reader: { event: '#reader-again', name: 'A Guess', text: "It has three ends. The Reader hadn't known there would be three, and was up half the night about it." },
 };

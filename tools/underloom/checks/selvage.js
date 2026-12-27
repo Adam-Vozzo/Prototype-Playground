@@ -75,7 +75,7 @@ const parts = {
     if (d.at.y < 5) d.fail(`the net has not caught anybody: ${d.at.y.toFixed(1)}`);
   }],
   /**
-   * She lifts her foot, one walks home, and from the town one goes out to the Berth: the shuttle comes in, one gets on, and it goes somewhere.
+   * She lifts her tail, one walks home, and from the town one goes out to the Berth: the shuttle comes in, one gets on, and it goes somewhere.
    * It has to begin down there. A Berth that is standing when it happens stays as it was until nobody can see it, and nobody can be in the town just then.
    */
   shuttle: ['running', ['#arrived', '#treadler'], async (d) => {

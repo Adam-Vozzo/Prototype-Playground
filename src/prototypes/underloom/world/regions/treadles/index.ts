@@ -61,7 +61,7 @@ const lives: Lives = {
   async firstsump(r) {
     wet(r);
     streams(r);
-    r.read('tr-slipper', r.p(0, 2, 4), { title: 'A Slipper', sort: 'LEFT FOOT', text: 'Somebody went on down in the other one. There is a lamp lit in the toe, and the wool is worn where somebody sits.' }, 3);
+    r.read('tr-slipper', r.p(0, 2, 4), { title: 'A Slipper', sort: 'ONE OF A PAIR', text: 'As big as a boat. Somebody came down here in it, and has not needed it since. There is a lamp lit inside.' }, 3);
     await life(r);
   },
   async crankhall(r) {
