@@ -60,7 +60,9 @@ async function dyer(ring: Ring) {
     now = new T.Color(COLOURS[0]),
     up = new T.Vector3(),
     other = new T.Color(),
-    linen = shirt.skin.materials[0].uniforms;
+    linen = shirt.skin.materials[0].uniforms,
+    /** What goes white with him when he is hit. Not the shirt and the eyes: they are white already, and would be lost in it. */
+    struck = [head, lids, ...arms.flatMap((a) => [a.one, a.two, a.hand])];
   /** How much of it has run off, him and the vat. */
   let dry = 0,
     sunk = 0,
@@ -108,6 +110,7 @@ async function dyer(ring: Ring) {
       });
       lids.node.position.set(0, EYE.y, EYE.z).applyMatrix4(head.node.matrixWorld);
       lids.node.quaternion.copy(head.node.quaternion).multiply(twist.setFromEuler(tilt.set(mix(gaze.shut, 1, blink) * 0.75, 0, 0)));
+      for (const p of struck) p.skin.uniforms.uFlash.value = body.skin.uniforms.uFlash.value;
       // Into it and out of it slowly enough that it never is a flash.
       shows += (white - shows) * damp(7, dt);
       const open = Math.max(0, shows - 1);

@@ -72,6 +72,8 @@ export class World {
   private riding: string | null = null;
   /** The rest of the world, seen from far (world/vistas.ts). */
   outside: Outside | null = null;
+  /** Stops whoever is still drawing it. */
+  private unwanted = new AbortController();
   private building: Generator<void, void> | null = null;
   private discardSamples?: () => void;
   private real = '';
@@ -210,7 +212,7 @@ export class World {
   private async warmOutside() {
     const v = await import('./vistas');
     if (this.gone) return null;
-    const drawn = v.sent(this.atlas === everywhere, this.works.alone, this.game.signal);
+    const drawn = v.sent(this.atlas === everywhere, this.works.alone, this.unwanted.signal);
     const { group, parts, ink } = v.samples();
     this.discardSamples = () => {
       ink.uniforms.uReal.value.dispose();
@@ -762,6 +764,7 @@ export class World {
   dispose() {
     this.gone = true;
     clearInterval(this.timer);
+    this.unwanted.abort();
     this.works.dispose();
     this.unhook();
     this.outside?.group.removeFromParent();

@@ -126,7 +126,7 @@ function gate(k: Kit) {
       d = 3.9;
     m.box(x, y0, z, w, y1 - y0, d, stone, 't');
     m.box(x, y1, z, w + 0.8, 0.8, d + 0.8, slab, '');
-    m.at(x, y1 + 0.8, z, 0, () => k.roof(w, d, { kind: 'x', rise: 4.6, eave: 0.6, sag: 0.06, coat: { tex: 'verdigris', tint: 0x9fb8a4, uv: 2, solid: 'metal' } }, stone));
+    m.at(x, y1 + 0.8, z, 0, () => k.roof(w, d, { kind: 'x', rise: 4.6, eave: 0.6, sag: 0.06, far: true, coat: { tex: 'verdigris', tint: 0x9fb8a4, uv: 2, solid: 'metal' } }, stone));
     // On four legs, so that the walk along the top of the arch goes on under them.
     for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
       const p: P = [x + a * (w / 2 - 0.34), 0, z + b * (d / 2 - 0.34)];

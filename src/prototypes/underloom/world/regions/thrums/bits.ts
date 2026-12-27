@@ -2,6 +2,7 @@
  * What rooms in the Thrums are put together from, so that every one of them is visibly borne by something: the bay between timbers,
  * the bundled road on its cables, the shelf on its brackets. Finer pieces are in world/kits/thrums.ts.
  */
+import { Matrix4, Vector3 } from 'three';
 import * as c from '../../kits/common';
 import * as k from '../../kits/thrums';
 import type { Coat, P } from '../../../areas/mason';
@@ -15,6 +16,63 @@ export const oak: Coat = { tex: 'wetwood', tint: 0x75644c, solid: 'wood', foot: 
 export const boards: Coat = { tex: 'wetwood', tint: 0x9c8a6a, solid: 'wood', foot: 0.3 };
 export const dark: Coat = { tex: 'wetwood', tint: 0x40362a, solid: 'wood', cell: 4 };
 type Side = 'n' | 's' | 'e' | 'w';
+
+/** Boards of the sheet called 'plank' that have no knot in them: from where to where each lies, and where the joint across it is, in its 128 dots. */
+const GRAIN = [[30, 44, 32], [73, 85, 50], [102, 113, 112], [61, 70, 32]] as const;
+/**
+ * A squared timber from a to b, as an adze leaves it: its edges off and worn pale, the grain along it without a joint, and at either end the
+ * rings it grew by. `up` says which way its height lies, for one that stands. `end` is what colour it is where it was sawn (0 for none to be
+ * seen), `cut` how wide its chamfers are. Its coat's sheet has to be 'plank'.
+ */
+export function baulk(m: Mason, a: P, b: P, w: number, h: number, coat: Coat, o: { end?: number; cut?: number; up?: P } = {}) {
+  const [A, z] = [new Vector3(...a), new Vector3(...b).sub(new Vector3(...a))],
+    long = z.length(),
+    x = new Vector3(...(o.up ?? [0, 1, 0])).cross(z.normalize());
+  if (x.lengthSq() < 1e-4) x.set(1, 0, 0);
+  x.normalize();
+  const [W, H, k] = [w / 2, h / 2, o.cut ?? Math.min(w, h) * 0.13],
+    // No two alike, and each the same every time.
+    luck = (n: number) => Math.abs(Math.sin(a[0] * 12.9 + a[1] * 78.2 + a[2] * 37.7 + n * 4.1) * 43758.5) % 1,
+    ring: [number, number][] = [[-W + k, H], [W - k, H], [W, H - k], [W, k - H], [W - k, -H], [k - W, -H], [-W, k - H], [-W, H - k]],
+    tint = coat.tint ?? 0xffffff,
+    // As far as a board of that sheet goes without its joint; what is longer goes back along it.
+    RUN = 2.6;
+  m.with(new Matrix4().makeBasis(x, z.clone().cross(x), z).setPosition(A), () => {
+    ring.forEach((p, i) => {
+      const q = ring[(i + 1) % 8],
+        wide = Math.hypot(q[0] - p[0], q[1] - p[1]),
+        [lo, hi, joint] = GRAIN[Math.floor(luck(i) * 4) % 4],
+        parts = i % 2 ? 1 : Math.max(1, Math.round(wide / 0.34)),
+        face = i % 2 ? { ...coat, tint: c.shade(tint, 1.2) } : coat,
+        off = luck(i + 9) * Math.max(0, RUN - long),
+        at = (t: number, l: number): P => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, l];
+      for (let l = 0, turn = 0; l < long - 0.01; l += RUN, turn++) {
+        const e = Math.min(long, l + RUN),
+          v = (d: number) => (joint + 6 + ((turn % 2 ? RUN - d : d) + (turn ? 0 : off)) * 42.6) / 128;
+        for (let n = 0; n < parts; n++) {
+          const u = (t: number) => (lo + (hi - lo) * (i % 2 ? t * 0.3 : (n + t) % 2 ? 1 : 0)) / 128;
+          m.quad(at(n / parts, e), at((n + 1) / parts, e), at((n + 1) / parts, l), at(n / parts, l), face, [[u(0), v(e - l)], [u(1), v(e - l)], [u(1), v(0)], [u(0), v(0)]]);
+        }
+      }
+    });
+    if (o.end === 0) return;
+    const end = c.shade(o.end ?? c.shade(tint, 1.2), 0.9 + luck(3) * 0.2);
+    for (const far of [false, true]) {
+      const [hx, hy] = [(luck(far ? 5 : 6) - 0.5) * W, (luck(far ? 7 : 8) - 0.5) * H],
+        at = (s: number, out: number) => (far ? [...ring].reverse() : ring).map(([p, q]): P => [p * s + hx * (1 - s), q * s + hy * (1 - s), far ? long + out : -out]),
+        face: Coat = { tex: 'plain', tint: end, solid: coat.solid, cell: 99, glow: coat.glow };
+      m.poly(at(1, 0), face);
+      for (const [s, t, out] of [[0.74, 0.88, 0.008], [0.6, 1, 0.014], [0.24, 0.8, 0.02]] as const) m.poly(at(s, out), { ...face, tint: c.shade(end, t), solid: false });
+      // And the crack every squared log gets, from its heart to the nearest side.
+      const Z = far ? long + 0.026 : -0.026,
+        way = luck(far ? 1 : 2) * Math.PI * 2,
+        [cx, cy] = [Math.cos(way), Math.sin(way)],
+        far1 = Math.min(Math.abs((W * 0.9 - hx * Math.sign(cx)) / (cx || 1e-3)), Math.abs((H * 0.9 - hy * Math.sign(cy)) / (cy || 1e-3))),
+        t = Math.min(W, H) * 0.07;
+      m.quad([hx, hy, Z], [hx + cx * far1 - cy * t, hy + cy * far1 + cx * t, Z], [hx + cx * far1 + cy * t, hy + cy * far1 - cx * t, Z], [hx, hy, Z], { ...face, tint: c.shade(end, 0.45), solid: false, double: true });
+    }
+  });
+}
 
 /** Do something in the frame of one wall: x runs along it left to right seen from inside, y up, z = 0 its inner face, +z into the room. */
 export function onWall(r: ShapeKit, m: Mason, side: Side, build: (long: number, doors: { x: number; y: number; w: number; h: number }[]) => void, thick = 0.6) {

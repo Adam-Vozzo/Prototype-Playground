@@ -88,6 +88,7 @@ All within a third above the old ones, which was the limit set.
 - Vent Foot's middle gallery is mostly pale steam.
 
 ## Where the rest stands (older than the rework: all fifteen rooms have changed since, so read it as history)
+- 27 Dec: the ladle in the Weld Vat can be got into through its side: hands find its bottom from outside, and one stands inside (17.7, 6.1, 5.5). A clip in the bowl stops that, tried, not put in. The soap itself is reached on a held line from about (0, 0, 2 to 4); straight at it one goes in under the bowl.
 I did not run anything here except `room.mjs dye` (nothing wrong). What follows is the builder's last runs, about 14:00 on 25 Dec; the walker has changed since.
 Ways walked, door to door (`checks/through.js`):
 - go: ventfoot (6/6), dryingloft (12/12), weld (dy-4 and dy-7), prentice, sluicehead (dy-17/19), mixing (nearly all pairs, some 90 s detours round to dy-4), woad (dy-5/9), steamlift, tidemark; kermeswall dy-7>dy-8 once, boiler dy-11>dy-10 once.

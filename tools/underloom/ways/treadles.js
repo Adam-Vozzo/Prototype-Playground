@@ -12,13 +12,17 @@ const wheel = (at, what) => async (d) => {
 async function piers(d) {
   const { p } = d,
     own = () => p.pos.clone().sub(d.w.here.p(0, 0, 0));
-  let to = 9.8;
+  let to = 9.8,
+    rise = 0;
   for (let n = 0; n < 900 && !(p.grounded && own().y > 22.7); n++) {
     const at = own(),
       held = p.move === 'cling' || p.move === 'ledge';
     if (held) to = at.x < 8.6 ? (at.y > 23 ? 12 : 9.8) : 7.4;
     d.lean(d.w.here.p(to, 0, -10.1), 1, false);
-    d.press('jump', (held || (p.grounded && at.y < 20)) && n % 8 < 4);
+    // The first one off the ground is held for as long as it carries.
+    if (p.grounded && at.y < 20 && n % 8 < 1) rise = 18;
+    d.press('jump', held ? n % 8 < 4 : rise-- > 0);
+    if (held) rise = 0;
     await d.frame();
   }
   d.still();
@@ -55,6 +59,10 @@ const adrift = (x, z) => async (d) => {
   d.still();
   return d.fail(`could not float to ${x}, ${z}`);
 };
+const offGate = async (d) => {
+  if (!(await heavy(d))) return false;
+  return d.at.y < 11 || d.to(-5.4, 2.7, -7, 'drop');
+};
 const stands = (n) => (d) => d.until(() => Math.abs(surface(d) - STOPS[n]) < 0.3, 14, `the water to stand at ${STOPS[n]}`);
 /** From the top landing to the floor, a landing at a time, on the lake. */
 const edges = [[-6, 7.6], [7.6, 5.6], [5.4, -7.6], [-7.6, -2.6]];
@@ -76,13 +84,23 @@ const down = [
   ...[1, 2, 3].flatMap((i) => [stands(i), ashore(i), (d) => d.use('lever')]),
   stands(4),
 ];
+/** Put down here by a script with the lake still in, one floats, and rides it down. */
+const dry = (d) => d.until(() => surface(d) < 0.3 && d.p.grounded, 20, 'dry ground');
 /** Let it in, and go up with it. */
-const up = [wheel(WHEELS[4], 'the wheel at the bottom'), [-5, 24.4, 4, 'swim'], stands(0), ashore(0), [-10.7, 26, 12]];
+const up = [dry, wheel(WHEELS[4], 'the wheel at the bottom'), [-5, 24.4, 4, 'swim'], stands(0), ashore(0), [-10.7, 26, 12]];
 
 export default {
   'treadles.drygallery': {
     // Between the two piers, and along the piece of walk that held to the window. With a line, by the eyes. With neither, from the landing over the rail.
     '>tr-1': [
+      // Put down here by a script from the hole overhead, one stands on the boards beside it. What people do is come through it.
+      async (d) => {
+        if (d.at.y < 38) return true;
+        d.p.place(d.w.here.p(6, 37.4, 4), 0);
+        if (!(await d.until(() => d.p.move === 'swim', 8, 'the water'))) return false;
+        await d.wait(1.5);
+        return d.to(-0.4, 16.4, 7.6, 'swim');
+      },
       async (d) => {
         const inside = d.at.x > 21.2 && d.at.y < 24 && d.at.z < -4.4 && d.at.y > 15.8;
         if (inside) return true;
@@ -99,10 +117,29 @@ export default {
     'tr-1>tr-2': [...down, (d) => d.walk('tr-2', 'walk')],
     'tr-1>tr-3': [...down, (d) => d.walk('tr-3', 'walk')],
     // Put down here by a script with the lake still in, one floats, and rides it down. From the Lamp Room or the bell it is dry at once.
-    'tr-2>tr-3': [(d) => d.until(() => surface(d) < 0.3 && d.p.grounded, 20, 'dry ground'), 'tr-3'],
-    'tr-3>tr-2': [(d) => d.until(() => surface(d) < 0.3 && d.p.grounded, 20, 'dry ground'), 'tr-2'],
+    'tr-2>tr-3': [dry, 'tr-3'],
+    'tr-3>tr-2': [dry, 'tr-2'],
     'tr-2>tr-1': [...up, 'tr-1'],
     'tr-3>tr-1': [...up, 'tr-1'],
+  },
+  'treadles.crankhall': {
+    // It goes round on the wheel, once a minute, and passes the top of the low water twice. Float beside it and take it as it comes by.
+    '>tr-patch-crank': [
+      async (d) => {
+        if (!(await heavy(d)) || !(await d.find([d.w.here.p(-7.5, 0, 31), d.w.here.p(-7.5, 0, 24)], 'the street below the wheel'))) return false;
+        return adrift(-10.6, 29.8)(d);
+      },
+      async (d) => {
+        const it = [...d.g.things.all].find((e) => e.planned === 'tr-patch-crank');
+        for (let i = 0; i < 700 && !d.g.save.taken['tr-patch-crank']; i++) {
+          const z = it ? it.pos.z - d.w.here.p(0, 0, 0).z : 29.8;
+          d.lean(d.w.here.p(-11, d.at.y, z > 27 ? z : 29.8), 0.6);
+          await d.wait(0.1);
+        }
+        d.still();
+        return !!d.g.save.taken['tr-patch-crank'] || d.fail('the wheel has gone round and brought nothing');
+      },
+    ],
   },
   'treadles.divingbell': {
     // The soles are inside the bell. Drop through the hole in its floor, then sink.
@@ -117,6 +154,11 @@ export default {
       },
       [1.3, 0, 12],
     ],
+  },
+  'treadles.eelrace': {
+    // The race has him before a script has let go of him, and sets him down on the wound-up gate of the third pier.
+    'tr-11>tr-9': [offGate, (d) => d.walk('tr-9', 'walk')],
+    'tr-11>tr-10': [offGate, (d) => d.walk('tr-10', 'walk')],
   },
   'treadles.chapel': {
     // In at the top of the tower there is a window to the nave: with the soles on, a hop on to its sill, and down behind the last pew. When the nave has run

@@ -37,18 +37,26 @@ const ways: [number, number, number][] = [
 ];
 export const boards: Coat = { tex: 'plank', tint: 0x9a8264, uv: 3, solid: 'wood', cell: 2.6 };
 
+/** What of the deck lies under the terrace: from and to along z, and how far in. */
+const TERRACE: [number, number, number][] = [[1.6, -11, -9.4], [-11, -23.6, -2.9]];
+
 export function hull(k: Kit) {
   const { m } = k,
-    cuts = [...new Set([...beam.map((b) => b[0]), eye.z0, eye.z1])].sort((a, b) => b - a),
+    cuts = [...new Set([...beam.map((b) => b[0]), eye.z0, eye.z1, ...TERRACE.flatMap(([z0, z1]) => [z0, z1])])].sort((a, b) => b - a),
     side: Coat = { tex: 'plank', tint: 0x6f5a44, solid: 'wood', cell: 3 };
   for (let i = 1; i < cuts.length; i++) {
     const s = cuts[i - 1],
       n = cuts[i];
-    const strip = (a0: number, b0: number, a1: number, b1: number) => m.quad([a0, 0, s], [b0, 0, s], [b1, 0, n], [a1, 0, n], boards);
+    const strip = (a0: number, b0: number, a1: number, b1: number, coat = boards) => m.quad([a0, 0, s], [b0, 0, s], [b1, 0, n], [a1, 0, n], coat);
     if (s === eye.z1) {
       strip(-half(s), eye.x0, -half(n), eye.x0);
       strip(eye.x1, half(s), eye.x1, half(n));
-    } else strip(-half(s), half(s), -half(n), half(n));
+    } else {
+      // Under the terrace nobody ever comes: there it is one board, not forty.
+      const over = TERRACE.find(([z0, z1]) => s <= z0 && n >= z1);
+      if (over) strip(-half(s), over[2], -half(n), over[2], { ...boards, cell: 99 });
+      strip(over ? over[2] : -half(s), half(s), over ? over[2] : -half(n), half(n));
+    }
   }
   // Rail all round, a plank wide on top and worn, with a strap every few metres.
   for (const way of [-1, 1])
@@ -58,11 +66,16 @@ export function hull(k: Kit) {
         len = Math.hypot(w0 - w1, z0 - z1),
         n = Math.max(1, Math.round(len / 2.6)),
         at = (t: number): P => [way * (w0 + (w1 - w0) * t), 0, z0 + (z1 - z0) * t];
-      for (let j = 0; j < n; j++) {
+      const rises = Array.from({ length: n }, (_, j) => {
         const mid = at((j + 0.5) / n)[2];
-        if (ways.some(([w, a, b]) => w === way && mid > a && mid < b)) continue;
-        const rise = k.pick(0.5, 0.62);
-        k.along(at(j / n), at((j + 1) / n), (l) => m.box(l / 2, 0, 0, l + 0.1, rise, 0.42, { ...side, cell: 9 }, 'b', { ...boards, tint: 0xb09a78, cell: 9 }));
+        return ways.some(([w, a, b]) => w === way && mid > a && mid < b) ? 0 : k.pick(0.5, 0.62);
+      });
+      for (let j = 0; j < n; j++) {
+        const rise = rises[j];
+        if (!rise) continue;
+        // Of two that meet, the lower one's end is inside the other.
+        const ends = (j && rises[j - 1] >= rise ? 'w' : '') + (j + 1 < n && rises[j + 1] > rise ? 'e' : '');
+        k.along(at(j / n), at((j + 1) / n), (l) => m.box(l / 2, 0, 0, l + 0.1, rise, 0.42, { ...side, cell: 9 }, 'b' + ends, { ...boards, tint: 0xb09a78, cell: 9 }));
         if (j % 2) m.box(...at(j / n), 0.5, rise + 0.04, 0.24, { tex: 'iron', tint: tint.brass, solid: false, cell: 9 }, 'b');
       }
     }
@@ -78,7 +91,7 @@ function well(k: Kit) {
     lining: Coat = { tex: 'iron', tint: 0x8f7a56, solid: 'metal', cell: 2.4, uv: 2 };
   for (let i = 0; i < 4; i++) m.at(x, -0.55, z, (i * Math.PI) / 2, () => m.quad([-w / 2, 0, -w / 2], [w / 2, 0, -w / 2], [w / 2, 0.55, -w / 2], [-w / 2, 0.55, -w / 2], lining));
   m.quad([eye.x0, -0.55, eye.z1], [eye.x1, -0.55, eye.z1], [eye.x1, -0.55, eye.z0], [eye.x0, -0.55, eye.z0], { tex: 'cloth', double: true, tint: 0x6f9a5c, glow: 0.35, solid: 'metal', cell: 9 });
-for (let i = 0; i < 9; i++) m.box(eye.x0 + 0.22 + i * 0.42, -0.16, z, 0.07, 0.1, w, { tex: 'iron', tint: 0x6a6058, solid: false, cell: 9 }, 'b');
+for (let i = 0; i < 9; i++) m.box(eye.x0 + 0.22 + i * 0.42, -0.16, z, 0.07, 0.1, w, { tex: 'iron', tint: 0x6a6058, solid: false, cell: 9 }, 'bns');
   m.clip(x, -0.2, z, w, 0.14, w, 'grate');
   m.lamp(x, 0.3, z, 0x9fe08c, 6, 0.7);
   k.halo(x, 0.1, z, 0x7fae74, 5, 0.34, 0.02);
@@ -147,6 +160,6 @@ export function heddle(k: Kit) {
   // Four lines from the bow to its foot. They have never been anything but tight.
   for (const [q, r] of [[-7.4, -42.4], [-11.6, -38.4], [-3.2, -46], [-14.6, -34.6]] as const) {
     m.bar([q, 0.4, r], [x, EYE - b - 2, z], 0.09, { tex: 'rope', tint: tint.rope, solid: false, cell: 9 }, 5);
-    m.lathe(q, 0, r, [[0, 0.3], [0.3, 0.22], [0.7, 0.2], [0.75, 0.34], [0.9, 0.34]], 8, { tex: 'iron', tint: tint.iron, solid: 'metal', cell: 9 });
+    k.stood(q, 0, r, [[0, 0.3], [0.3, 0.22], [0.7, 0.2], [0.75, 0.34], [0.9, 0.34]], 8, { tex: 'iron', tint: tint.iron, solid: 'metal', cell: 9 });
   }
 }

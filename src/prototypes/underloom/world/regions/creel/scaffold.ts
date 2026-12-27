@@ -30,15 +30,54 @@ export function lines(r: ShapeKit, axis: 0 | 2, edge = 1.2): number[] {
   for (let k = Math.ceil((at - half) / GRID); k * GRID <= at + half; k++) out.push(k * GRID - at);
   return out;
 }
-/** The uprights, floor to ceiling, strapped every ten metres of the world's height, with a plate that says which row this is. */
-export function uprights(m: Mason, r: ShapeKit, o: { skip?: (x: number, z: number) => boolean; to?: number; thick?: number } = {}) {
+/**
+ * A band of paint round an upright, in strokes a hand wide that don't end at the same height. It runs out thin at the top, one stroke in
+ * six ran down, and where hands and shoulders go by, a metre to a metre and a half up and at the corners most, the wood is back.
+ */
+function painted(m: Mason, x: number, z: number, t: number, tint: number, under: Coat) {
+  const n = 8,
+    w = (t + 0.024) / n,
+    out = t / 2 + 0.012,
+    rnd = chance(m, x, 1, z, 7),
+    over = (k: number, lit: number) => [16, 8, 0].reduce((c, s) => c | (Math.min(255, Math.round((((tint >> s) & 255) * k + (((under.tint ?? 0xffffff) >> s) & 255) * (1 - k)) * lit)) << s), 0),
+    coat = (k: number, lit: number) => deco({ ...wood, tint: over(k, lit), glow: 0.1 * k, cell: 4 });
+  for (let side = 0; side < 4; side++) {
+    const c = Math.cos((side * Math.PI) / 2),
+      s = Math.sin((side * Math.PI) / 2),
+      at = (u: number, y: number): P => [x + u * c + out * s, y, z - u * s + out * c];
+    for (let i = 0; i < n; i++) {
+      const u = -t / 2 - 0.012 + i * w,
+        edge = Math.min(i, n - 1 - i),
+        lit = 0.93 + rnd() * 0.1,
+        step = (k: number) => Math.round(rnd() * k) * 0.05,
+        low = 0.5 + step(3) - (rnd() < 0.17 ? 0.15 + step(3) : 0),
+        high = 2.45 + step(3),
+        stroke = (y0: number, y1: number, k: number) => y1 - y0 > 0.02 && m.quad(at(u, y0), at(u + w, y0), at(u + w, y1), at(u, y1), coat(k, lit));
+      const worn = rnd() < [0.9, 0.5, 0.2, 0.1][edge],
+        a = worn ? 1 + step(6) : high,
+        b = worn ? a + 0.1 + step(edge ? 4 : 10) : high;
+      stroke(low, a - (worn ? 0.1 : 0), 1);
+      if (worn) {
+        stroke(a - 0.1, a, 0.5);
+        stroke(b, b + 0.1, 0.5);
+        stroke(b + 0.1, high, 1);
+      }
+      stroke(high, high + 0.05 + step(3), 0.45);
+    }
+  }
+}
+
+/** The uprights, floor to ceiling, strapped every ten metres of the world's height. `band`: painted round as high as one reaches, in the colour of the row. */
+export function uprights(m: Mason, r: ShapeKit, o: { skip?: (x: number, z: number) => boolean; to?: number; thick?: number; coat?: Coat; band?: (x: number, z: number) => number } = {}) {
   const t = o.thick ?? 0.8,
     top = o.to ?? r.h,
     base = r.plan.at![1];
   for (const x of lines(r, 0))
     for (const z of lines(r, 2)) {
       if (o.skip?.(x, z)) continue;
-      m.box(x, 0, z, t, top, t, post, 'tb');
+      m.box(x, 0, z, t, top, t, o.coat ?? post, 'tb');
+      // As high as an arm reaches, its row's own colour.
+      if (o.band) painted(m, x, z, t, o.band(x, z), o.coat ?? post);
       for (let y = Math.ceil(base / 10) * 10 - base; y < top - 0.4; y += 10) if (y > 0.4) m.box(x, y - 0.2, z, t + 0.12, 0.4, t + 0.12, strap);
     }
 }
@@ -501,10 +540,10 @@ export function bleached(m: Mason, k = 0.6) {
     },
     quad = m.quad.bind(m),
     geo = m.geo.bind(m);
-  m.quad = (a, b, c, d, coat, uv) => {
+  m.quad = (a, b, c, d, coat, uv, soft) => {
     const [p, q, s] = [m.world(...a), m.world(...b), m.world(...d)],
       n = q.sub(p).cross(s.sub(p));
-    quad(a, b, c, d, fade(coat, n.x * -0.62 + n.y * 0.42 + n.z * 0.66 > 0.05 * n.length() ? k : k / 2), uv);
+    quad(a, b, c, d, fade(coat, n.x * -0.62 + n.y * 0.42 + n.z * 0.66 > 0.05 * n.length() ? k : k / 2), uv, soft);
   };
   m.geo = (g, at, coat) => geo(g, at, fade(coat, k * 0.75));
 }

@@ -266,8 +266,8 @@ export function cased(m: Mason, r: ShapeKit, x: number, y: number, z: number, h:
   r.halo(x, y + h * 0.6, z, 0xf2f2d0, h * 0.8, 0.4, 0.3);
   wings(m, x, y + h * 0.56, z, h * 0.3, { yaw: q() * tau, open: 0.7 });
 }
-/** Hung in the crowns: cocoons on their threads, some with somebody in. `n` of them between `low` and `high`. */
-export function hung(m: Mason, r: ShapeKit, n: number, low: number, high: number, clear: (x: number, z: number) => boolean = () => true) {
+/** Hung in the crowns: cocoons on their threads, some with somebody in. `n` of them between `low` and `high`, from the cloth overhead, which is at `roof(x, z)`. */
+export function hung(m: Mason, r: ShapeKit, n: number, low: number, high: number, roof: (x: number, z: number) => number, clear: (x: number, z: number) => boolean = () => true) {
   const q = chance(m, n, low, high, 233);
   for (let i = 0, tries = 0; i < n && tries < n * 5; tries++) {
     const x = (q() - 0.5) * (r.w - 6),
@@ -276,8 +276,9 @@ export function hung(m: Mason, r: ShapeKit, n: number, low: number, high: number
     i++;
     const s = 0.8 + q() * 1.5,
       y = mix(low, high, q());
-    const split = awake(r);
-    k.cocoon(m, i % 3 === 0 ? r : null, x, high + 2, z, split ? s * 0.6 : s, { thread: Math.max(0.5, high + 2 - y - s), lit: i % 3 === 0 });
+    const split = awake(r),
+      top = roof(x, z) + 0.15;
+    k.cocoon(m, i % 3 === 0 ? r : null, x, top, z, split ? s * 0.6 : s, { thread: Math.max(0.5, top - y - s), lit: i % 3 === 0 });
     if (split) wings(m, x, y + s * 0.35, z, s * 0.7, { yaw: q() * tau, open: q() });
   }
 }
@@ -323,6 +324,10 @@ export function marking(m: Mason, r: ShapeKit, f: Face, text: string, x: number,
 /** Red thread, stitched up a face that looks along `yaw`: a ladder for anybody. */
 export function thread(m: Mason, x: number, y0: number, y1: number, z: number, yaw: number, tint = red) {
   k.stitches(m, [x, y0, z], [x, y1, z], yaw, { w: 1.1, every: 0.8, r: 0.09, tint, loose: 0.1 });
+  // The cloth hangs in folds and is a metre and more behind some of them: so it is one thread, from the end of each to the beginning of the next, and hangs by itself.
+  const n = Math.max(1, Math.round(Math.abs(y1 - y0) / 0.8)),
+    end = (i: number, side: number): P => [x + side * 0.53 * Math.cos(yaw), y0 + ((y1 - y0) * i) / n, z - side * 0.53 * Math.sin(yaw)];
+  for (let i = 0; i < n; i++) m.bar(end(i, 1), end(i + 1, -1), 0.045, deco({ tex: 'twist', uv: 0.4, tint: shade(tint, 0.8) }), 4);
 }
 /** Something to hop on whose top is at (x,y,z): a mushroom on its stem from the ground under it. */
 export function cap(m: Mason, r: ShapeKit | null, x: number, y: number, z: number, w: number, foot: number, o: { lit?: number; tint?: number } = {}) {

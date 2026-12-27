@@ -92,11 +92,18 @@ export function frameOf(e: Entity, camera: T.PerspectiveCamera, W: number, H: nu
   return { x, y, w, h };
 }
 
+const small = (canvas: HTMLCanvasElement, x: number, y: number, w: number, h: number, size: typeof PLATE) =>
+  createImageBitmap(canvas, x, y, w, h, { resizeWidth: size.w * 2, resizeHeight: size.h * 2, resizeQuality: 'high' });
+
 /** Waits for the right moment to cut each plate the book has no picture for yet. `take` right after the frame is drawn. */
 export function makePress(game: Game) {
   let want: { key: string; e?: Entity; wait: number; left: number }[] = [];
+  /** Taken, and not yet engraved. */
+  const busy = new Set<string>();
+  let gone = false;
   const plates = () => (knownOf(game).plates ??= {});
   const ask = (key: string, wait: number, e?: Entity) => {
+    if (busy.has(key)) return;
     want = want.filter((w) => w.key !== key);
     want.push({ key, e, wait, left: e ? 4 : 30 });
   };
@@ -110,19 +117,23 @@ export function makePress(game: Game) {
   ];
   /** Kept small on the card now, cut a little later: reading the picture back at once holds up the game until all of it is drawn, 20 ms. */
   const cut = (key: string, canvas: HTMLCanvasElement, x: number, y: number, w: number, h: number, size = PLATE) => {
-    const at = { resizeWidth: size.w * 2, resizeHeight: size.h * 2, resizeQuality: 'high' } as const;
-    createImageBitmap(canvas, x, y, w, h, at)
-      .then((still) => new Promise<ImageBitmap>((r) => setTimeout(r, 120, still)))
-      .then((still) => {
-        plates()[key] = engrave(still, 0, 0, still.width, still.height, size);
-        still.close();
+    busy.add(key);
+    small(canvas, x, y, w, h, size)
+      .then(async (still) => {
+        await new Promise((r) => setTimeout(r, 120));
+        try {
+          if (!gone) plates()[key] = engrave(still, 0, 0, still.width, still.height, size);
+        } finally {
+          still.close();
+        }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => busy.delete(key));
   };
   return {
     take(canvas: HTMLCanvasElement, dt: number) {
       const region = hereOf(game)?.split('.')[0];
-      if (region && !plates()['place:' + region] && !want.some((w) => w.key === 'place:' + region)) ask('place:' + region, 2.5);
+      if (region && !plates()['place:' + region] && !busy.has('place:' + region) && !want.some((w) => w.key === 'place:' + region)) ask('place:' + region, 2.5);
       const w = want[0];
       if (!w) return;
       w.left -= dt;
@@ -139,6 +150,16 @@ export function makePress(game: Game) {
       }
       want.shift();
     },
-    dispose: () => offs.forEach((f) => f()),
+    /** Shrinks a picture and stretches one, and throws them away, behind the loading screen: a browser builds what it needs for each the first time, 60 ms. */
+    warm(canvas: HTMLCanvasElement) {
+      for (const [w, h] of [[canvas.width, canvas.height], [PLATE.w, PLATE.h]])
+        small(canvas, 0, 0, w, h, PLATE)
+          .then((still) => still.close())
+          .catch(() => {});
+    },
+    dispose() {
+      gone = true;
+      offs.forEach((f) => f());
+    },
   };
 }

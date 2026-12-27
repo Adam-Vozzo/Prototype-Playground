@@ -98,7 +98,7 @@ export const garden: Shape = (m, r) => {
     r.mark('fall', h.u, ground(h.u, h.v), h.v);
   }
   r.mist(0, 0, -11, 42, 3, 13, 0x3c7c80, 0.012);
-  hung(m, r, 5, 14, 19, (_x, z) => z > -4);
+  hung(m, r, 5, 14, 19, roof, (_x, z) => z > -4);
   for (const [x, z, w, tilt] of [[-13, 0.6, 1.8, 0.2], [7.6, 13.8, 1.4, 0.1]]) k.button(m, x, ground(x, z) + 0.05, z, w, { tilt, tint: 0x8aa09c, yaw: x });
 
   // The spore: up on a button you would have to be pulled to.

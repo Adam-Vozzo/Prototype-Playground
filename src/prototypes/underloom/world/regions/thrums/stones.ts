@@ -88,20 +88,47 @@ function walls(m: Mason, r: ShapeKit) {
   r.ceiling({ ...flat(0x6c6cac, 0.4), solid: 'stone' });
 }
 
+/** Two ranks of slate rise away from the missing weight. Leave the boards over
+ * the drop, the foot of the stair, the broken ramp and the bed on level ground. */
+function rise(x: number, z: number) {
+  const d = Math.hypot(x - MID[0], z - MID[1]),
+    // A whole stone clear of the cut edge and the plaited mat.
+    drop = Math.max(x + 1.5, -6.6 - z),
+    stair = Math.max(-1.8 - x, 13 - z),
+    bed = Math.hypot(x + 10.6, z - 13.4) - 4,
+    side = z < 0 ? Math.min(drop, z + 11.8) : Math.min(stair, bed);
+  return 1.2 * Math.max(0, Math.min(1, (d - 4.6) / 5, (15.1 - d) / 4,
+    (Math.abs(z - MID[1]) - 3) / 3, (x + 9) / 3, (10 - x) / 3, side / 2.7));
+}
+
 /** Round after round of slate about the place, paler the nearer. */
 function floor(m: Mason, r: ShapeKit) {
   r.floor({ tex: 'quaystone', tint: 0x7078b0, solid: 'stone', cell: 4, glow: 0.12 });
   const rnd = c.chance(m, 5, 3, 5),
     hole = (x: number, z: number) => x > -8.4 && x < -3.6 && z > -4.4 && z < 0.4;
   for (let j = 0; j < 9; j++) {
-    const [p, q] = [1.1 + j * 1.75, 1.1 + (j + 1) * 1.75 - 0.09],
-      n = Math.round((p * Math.PI * 2) / 1.5);
+    // Common spokes across the two slopes so that the stones meet edge to edge.
+    const p = 1.1 + j * 1.75, q = p + 1.75,
+      n = j < 2 ? Math.round((p * Math.PI * 2) / 1.5) : 48;
     for (let i = 0; i < n; i++) {
-      const [a, b] = [((i + (j % 2) * 0.5) / n) * Math.PI * 2, ((i + 0.95 + (j % 2) * 0.5) / n) * Math.PI * 2],
-        at = (a: number, q: number): P => [MID[0] + Math.cos(a) * q, 0.03, MID[1] + Math.sin(a) * q],
+      const [a, b] = [(i / n) * Math.PI * 2, ((i + 1) / n) * Math.PI * 2],
+        at = (a: number, q: number): P => {
+          const x = MID[0] + Math.cos(a) * q, z = MID[1] + Math.sin(a) * q;
+          return [x, 0.03 + rise(x, z), z];
+        },
         four: [P, P, P, P] = [at(a, p), at(b, p), at(b, q), at(a, q)];
       if (four.some(([x, , z]) => Math.abs(x) > 17.3 || Math.abs(z) > 17.3 || hole(x, z))) continue;
-      m.quad(four[0], four[1], four[2], four[3], { tex: 'roving', tint: c.shade(blend(0xf4dcd0, 0x747cb8, Math.min(1, 0.12 + j * 0.16)), 0.88 + rnd() * 0.2), solid: false, cell: 99, glow: 0.42 - j * 0.03 }, [[i, j], [i + 0.5, j], [i + 0.5, j + 0.5], [i, j + 0.5]]);
+      const [nw, ne, se, sw] = four,
+        raised = four.some(([, y]) => y > 0.031),
+        slate: Coat = { tex: 'roving', tint: c.shade(blend(0xf4dcd0, 0x747cb8, Math.min(1, 0.12 + j * 0.16)), 0.88 + rnd() * 0.2), solid: raised ? 'stone' : false, cell: 99, glow: 0.42 - j * 0.03 },
+        joint: Coat = { ...slate, tint: 0x535c94, glow: 0.12 },
+        inset = (u: P, v: P): P => [c.mix(u[0], v[0], 0.95), c.mix(u[1], v[1], 0.95), c.mix(u[2], v[2], 0.95)],
+        e = inset(nw, ne), f = inset(nw, sw), g = inset(ne, se), h = inset(f, g);
+      m.quad(nw, e, h, f, slate, [[i, j], [i + 0.5, j], [i + 0.5, j + 0.5], [i, j + 0.5]]);
+      if (raised) {
+        m.quad(e, ne, g, h, joint);
+        m.quad(f, g, se, sw, joint);
+      }
     }
   }
   c.turned(m, MID[0], 0, MID[1], [[0, 0.95], [0.07, 0.9]], 20, { tex: 'plain', tint: 0xffecc8, glow: 0.8, solid: false, cell: 99 }, { caps: 'top' });
@@ -168,8 +195,8 @@ export function weights(m: Mason, r: ShapeKit) {
   r.mark('bed', -13.6, 0, 14, Math.PI / 2);
   r.mark('cord212', MID[0], 0.2, MID[1]);
   r.mark('page', -4.4, 0, 1.6);
-  r.mark('heddle', -4, 0, -8);
-  marks(r, 'nib', [[-10, 0, 1], [0, 0, 8], [6, 0, -8]]);
+  r.mark('heddle', -4, rise(-4, -8), -8);
+  marks(r, 'nib', [[-10, 0, 1], [0, rise(0, 8), 8], [6, rise(6, -8), -8]]);
   for (const [x, y, z] of [[-12.6, 9.35, -13], [-11.4, 0, 15.8], [13, 10, 3.4]]) k.light(m, r, x, y, z, { kind: 'post', tint: 0x4c4468, color: 0xffb868, power: 2.6, reach: 11 });
   // Somebody comes and sets out lights along the foot of the wall, one for each they can remember.
   const lit = c.chance(m, 8, 8, 8);

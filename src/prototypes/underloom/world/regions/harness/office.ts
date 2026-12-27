@@ -611,5 +611,7 @@ export function ascent(m: Mason, r: Kit, x: number, z: number, y: [number, numbe
     ringOn(m, r, [-3.5, y2 + 5.3, 1.8], [-3.5, y2 + 3.4, 0.9]);
     ringOn(m, r, [o.rope ? 1 : -2, y3 + 4.3, -3.4], [o.rope ? 1 : -2, y3 + 2.9, -0.9]);
     beam(m, [-5.9, y3 + 4.4, -3.4], [5.9, y3 + 4.4, -3.4], 0.3, 0.4, deco(timber));
+    // What those lie on: from post to post along the sides. The posts are six metres off on either hand, and there is nothing else out there to hold them.
+    for (const q of [-6, 6]) for (const h of [y2 + 5, y3 + 4]) beam(m, [q, h, -6], [q, h, 6], 0.3, 0.4, deco(timber));
   });
 }

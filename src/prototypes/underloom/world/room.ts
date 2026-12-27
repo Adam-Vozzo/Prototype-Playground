@@ -351,7 +351,9 @@ export class Site {
     if (this.gone) return new Promise(() => {});
     const now = performance.now();
     if (now - this.breathed < this.world.slice * 0.6) return Promise.resolve();
-    return new Promise((done) => this.breaths.push({ done }));
+    // Count from when the work really starts again. It was from `inhale`, and the picture is drawn in between: that alone took the whole share, so only one
+    // piece was made per picture, and the Snarl, six hundred rows of it, kept the Knot's door shut for ten seconds and more.
+    return new Promise<void>((done) => this.breaths.push({ done })).then(() => void (this.breathed = performance.now()));
   }
   /** The world calls this once a frame while the room is being made. */
   inhale() {

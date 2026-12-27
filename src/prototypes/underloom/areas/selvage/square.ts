@@ -28,13 +28,18 @@ function fountain(k: Kit) {
     stone: Coat = { tex: 'stone', tint: 0xa8977a, foot: 0.4, cell: 1.4 },
     n = 8,
     p = (r: number, i: number): [number, number] => [Math.sin(((i + 0.5) / n) * 2 * Math.PI) * r, Math.cos(((i + 0.5) / n) * 2 * Math.PI) * r];
-  m.prism(Array.from({ length: n }, (_, i) => p(4.1, i)), 0, 0.2, { ...stone, tex: 'slab', tint: tint.pale });
   // Basin wall, coping and the dry floor.
   for (let i = 0; i < n; i++) {
     const [ax, az] = p(3.3, i),
       [bx, bz] = p(3.3, i + 1),
       [cx, cz] = p(2.85, i),
       [dx, dz] = p(2.85, i + 1);
+    // The step it stands on, as far in as one sees of it.
+    const [qx, qz] = p(4.1, i),
+      [rx, rz] = p(4.1, i + 1),
+      step: Coat = { ...stone, tex: 'slab', tint: tint.pale };
+    m.quad([qx, 0, qz], [rx, 0, rz], [rx, 0.2, rz], [qx, 0.2, qz], step);
+    m.quad([qx, 0.2, qz], [rx, 0.2, rz], [bx, 0.2, bz], [ax, 0.2, az], step);
     m.quad([ax, 0.2, az], [bx, 0.2, bz], [bx, 0.78, bz], [ax, 0.78, az], stone);
     m.quad([dx, 0.24, dz], [cx, 0.24, cz], [cx, 0.78, cz], [dx, 0.78, dz], { ...stone, foot: 0.7 });
     const [ex, ez] = p(3.42, i),
@@ -69,12 +74,12 @@ function fountain(k: Kit) {
   const wood: Coat = { tex: 'plank', tint: 0x9a7a58, solid: 'wood', uv: 2, cell: 1.4 },
     seg = 12;
   m.with(new T.Matrix4().makeRotationFromEuler(new T.Euler(0.03, 0.3, -0.045)), () => {
-    m.lathe(0, 0.2, 0, [[0, 1.75], [0.3, 1.82], [0.42, 1.7], [0.7, 1.05]], seg, wood);
+    m.lathe(0, 0.2, 0, [[0, 1.75], [0.3, 1.82], [0.42, 1.7], [0.7, 1.05]], seg, wood, false);
     m.lathe(
       0, 0.9, 0, [[0, 1.02], [0.25, 1.3], [1.9, 1.42], [3.2, 1.24], [3.9, 1.0]], seg,
       { tex: 'sv-wound', tint: 0x6cc0c4, solid: 'cloth', uv: 1.4, cell: 1.3 }, false
     );
-    m.lathe(0, 4.75, 0, [[0, 1], [0.24, 1.6], [0.4, 1.78], [0.64, 1.78], [0.75, 1.62]], seg, { ...wood, tint: 0xa88762 });
+    k.stood(0, 4.75, 0, [[0, 1], [0.24, 1.6], [0.4, 1.78], [0.64, 1.78], [0.75, 1.62]], seg, { ...wood, tint: 0xa88762 });
     m.lathe(
       0, BOBBIN, 0,
       [[0, 0.42], [0.2, 0.5], [0.34, 0.3], [0.9, 0.22], [1.0, 0.36], [1.24, 0.36], [1.36, 0.12], [2.1, 0.05]], 8,
@@ -423,8 +428,8 @@ function promenade(k: Kit) {
   bells.forEach(([x, , z], i) => {
     m.box(x, 0, z, 1.2, 0.42, 1.2, { tex: 'slab', tint: tint.pale, foot: 0.3, cell: 9 }, 'b');
     for (const s of [-1, 1]) {
-      k.beam([x, 0.3, z + s * 0.62], [x, 2.75, z + s * 0.5], 0.17, 0.17, wood);
-      k.beam([x + 0.7, 0, z + s * 0.62], [x, 1.7, z + s * 0.56], 0.1, 0.1, trim);
+      k.beam([x, 0.3, z + s * 0.62], [x, 2.75, z + s * 0.5], 0.17, 0.17, wood, 'tb');
+      k.beam([x + 0.7, 0, z + s * 0.62], [x, 1.7, z + s * 0.56], 0.1, 0.1, trim, 'tb');
     }
     k.beam([x, 2.72, z - 0.85], [x, 2.72, z + 0.85], 0.22, 0.24, wood);
     m.at(x, 0, z, -Math.PI / 2, () => k.panel(0, 0.09, 0.44, 0.3, 'n' + (i + 1), 0.62));
