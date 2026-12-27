@@ -3,82 +3,88 @@ import type { Loom } from '../../game/game';
 import type { V3 } from '../../game/types';
 import { SIZE } from '../../player/me';
 import type { SceneBook } from '../scenes';
-import { face, guest, over, v, walk } from './parts';
+import { face, guest, v, walk } from './parts';
 
 export const moth: SceneBook = {
   wake: {
-    needs: "thrums.heap, on: 'enter'. Marks: 'wake', 'wake-cam', 'lookup', 'ahead' (which way they get up); `who`: Farthing, if they are there.",
+    needs: "thrums.heap, as they land in it. Marks: 'wake', 'lookup', 'ahead' (which way they get up); `who`: Farthing, if they are there.",
     when: (n) => !n.is('#snarl'),
     async run(s, b) {
-      const hero = b.game.player,
+      const { game } = b,
+        hero = game.player,
+        { rigging } = game as Loom,
         k = SIZE,
         up = b.has('lookup') ? b.at('lookup') : hero.pos.clone().add(v(0, 14, 0)),
         feet = v(Math.sin(hero.yaw), 0, Math.cos(hero.yaw)),
+        way = b.has('ahead') ? b.at('ahead').sub(hero.pos).setY(0).normalize() : feet.clone(),
+        aside = v(way.z, 0, -way.x),
         // On their back their head is a metre behind where they stood. The picture is what they see: it all, and their own boots.
-        eye = hero.pos.clone().addScaledVector(feet, -1.2 * k).add(v(0, 0.42 * k, 0));
+        eye = hero.pos.clone().addScaledVector(feet, -1.2 * k).add(v(0, 0.42 * k, 0)),
+        /** On the floor, this far along the way and to the side of it. */
+        floor = (on: number, by: number) => {
+          const p = hero.pos.clone().addScaledVector(way, on * k).addScaledVector(aside, by * k),
+            h = game.solids.ray(p.clone().setY(p.y + 1.6), v(0, -1, 0), 4);
+          // On what lies there, too, which is a rag or two.
+          return h ? p.setY(h.point.y + 0.08) : p;
+        };
       hero.lie?.(true);
       s.finally(() => hero.lie?.(false));
+      // The player's own picture stands behind them from now on, looking the way out, so that all this can end in it.
+      rigging.yaw = Math.atan2(way.x, way.z);
+      const own = { from: v(0, 0, 0), look: v(0, 0, 0), fov: 60 };
+      s.every(() => {
+        const { camera } = game;
+        own.from.copy(camera.position);
+        camera.getWorldDirection(own.look).multiplyScalar(6).add(own.from);
+        own.fov = camera.fov;
+      });
       // Looking at the hole it all fell through.
       await s.shot(eye, up, { fov: 58 });
       s.sound('moment.snip', up, { gain: 0.35, pitch: 0.8 });
-      await s.wait(2.4);
-      // Something walks past, in one boot. It is your boot. The room looks after what happens to it (world/regions/thrums/things.ts).
-      const nib = b.game.things.near(hero.pos, 9).find((e) => e.kind === 'nib' && !e.gone);
-      if (nib) {
-        // The picture stays where it is, and the boot goes across it.
-        const way = b.has('ahead') ? b.at('ahead').sub(hero.pos) : feet,
-          turn = Math.atan2(way.x, way.z);
-        await s.shot(eye, eye.clone().add(v(Math.sin(turn) * 3, 0.28, Math.cos(turn) * 3)), { over: 0.7, fov: 40 });
-        await s.wait(2.9);
-      }
-      const f = b.who;
+      await s.wait(2.3);
+      // Down from there, and something walks past, in one boot. It is your boot. The room looks after what happens to it (world/regions/thrums/things.ts).
+      const past = eye.clone().addScaledVector(way, 3).add(v(0, 0.28, 0));
+      await s.shot(eye, past, { over: 1.5, fov: 44 });
+      await s.wait(2);
+      const f = b.who as (typeof b.who & { hold?: boolean; play?(a: string, t: number): void }) | null;
       if (f) {
-        // Somebody leans in, from beside the hat, with the ceiling behind them.
+        // Somebody comes and has a look, from the side, on foot. They have somewhere to be, and would be off there.
         const was = f.pos.clone(),
-          yaw = f.yaw;
-        const here = hero.pos.clone().addScaledVector(feet, -0.42 * k).add(v(0, 0.3 * k, 0));
-        // They have somewhere to be, and would be off there.
-        const held = f as { hold?: boolean };
-        held.hold = true;
-        const stay = s.every(() => {
-          f.pos.copy(here);
-          face(f, eye);
+          yaw = f.yaw,
+          from = 2.3,
+          to = 0.62,
+          on = 0.75;
+        f.hold = true;
+        s.finally(() => {
+          f.hold = false;
+          if (s.skipped) (f.yaw = yaw), f.pos.copy(was);
         });
-        const back = () => {
-          stay();
-          held.hold = false;
-          f.pos.copy(was);
-          f.yaw = yaw;
-        };
-        s.finally(back);
-        await s.shot(hero.pos.clone().addScaledVector(feet, -0.42 * k - 0.7).add(v(0, 0.1 + 0.3 * k, 0)), here.clone().setY(here.y + f.height * 0.75), { over: 0.6, fov: 56 });
+        void s.shot(eye, floor(on, to * 0.6).add(v(0, f.height * 0.62, 0)), { over: 1.6, fov: 44 });
+        await s.over(1.25, (q) => {
+          const hops = q * 4;
+          f.pos.copy(floor(on, from + (to - from) * q)).y += Math.abs(Math.sin(hops * Math.PI)) * 0.13;
+          if (q < 0.9) f.yaw = Math.atan2(-aside.x, -aside.z);
+          else face(f, eye);
+        });
         s.sound('talk-farthing', f.pos);
-        await s.wait(1.3);
-        (f as { play?(a: string, t: number): void }).play?.('tap', 1.4);
-        await s.wait(1.4);
-        back();
+        await s.wait(1.1);
+        f.play?.('tap', 1.4);
+        await s.wait(1.5);
+        // That will do. They are off, the way out.
+        f.hold = false;
       }
-      const from = b.has('wake-cam') ? b.at('wake-cam') : over(hero, up, 3, 0.6);
-      await s.shot(from, hero, { fov: 50 });
-      await s.wait(0.5);
+      // Up, and back out of their own head, to where the player will be looking from: one move, and nothing after it.
+      void s.shot(own.from, own.look, { over: 2.4, fov: own.fov });
+      await s.wait(0.7);
       hero.lie?.(false);
       // They get up facing the way out, not the wall they fell down beside: the first step anybody takes is forward.
-      if (b.has('ahead')) {
-        const to = b.at('ahead').sub(hero.pos),
-          turn = Math.atan2(to.x, to.z) - hero.yaw,
-          by = Math.atan2(Math.sin(turn), Math.cos(turn)),
-          want = hero.yaw + by;
-        const stop = s.every((dt) => {
-          const left = want - hero.yaw;
-          hero.yaw += Math.sign(left) * Math.min(Math.abs(left), dt * 3);
-        });
-        s.finally(() => {
-          stop();
-          hero.yaw = want;
-          (b.game as Loom).rigging.reset(b.game);
-        });
-      }
-      await s.wait(1.35);
+      const want = hero.yaw + Math.atan2(Math.sin(rigging.yaw - hero.yaw), Math.cos(rigging.yaw - hero.yaw));
+      s.every((dt) => {
+        const left = want - hero.yaw;
+        hero.yaw += Math.sign(left) * Math.min(Math.abs(left), dt * 1.5);
+      });
+      s.finally(() => (hero.yaw = want));
+      await s.wait(1.75);
     },
   },
   'farthing.out': {

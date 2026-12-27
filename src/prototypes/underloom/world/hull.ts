@@ -40,6 +40,7 @@ export function hull(atlas: Atlas, room: PlacedRoom, doors: Record<string, Doorw
           v = at[1] + d.at[1];
         pane.holes.push([u - d.wide / 2 - PAD, u + d.wide / 2 + PAD, v - PAD, v + d.high + PAD]);
       }
+    for (const [side, a, b, y0, y1] of room.plan.gaps ?? []) if (side === face) pane.holes.push([at[along] + a, at[along] + b, at[1] + y0, at[1] + y1]);
     // The way between two other rooms may cut a corner of this one's box.
     for (const door of atlas.doors.values()) {
       if (door.id in doors) continue;

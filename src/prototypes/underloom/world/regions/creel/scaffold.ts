@@ -498,9 +498,9 @@ export function panel(m: Mason, r: ShapeKit, side: Side, a: number, b: number, y
 }
 /**
  * Where the boards have gone and the afternoon comes in: a frame round nothing from `a` to `b` and `y0` to `y1`, posts on the grid between, and
- * the few planks nobody got round to. The room has to say `r.outlook()` and `r.daylight()`.
+ * the few planks nobody got round to; `posts: false` where the beam over it is to span it alone, for a view. The room has to say `r.outlook()` and `r.daylight()`.
  */
-export function bay(m: Mason, r: ShapeKit, side: Side, a: number, b: number, y0: number, y1: number, o: { planks?: number; rail?: number } = {}) {
+export function bay(m: Mason, r: ShapeKit, side: Side, a: number, b: number, y0: number, y1: number, o: { planks?: number; rail?: number; posts?: false } = {}) {
   const [u0, u1] = across(side, a, b),
     c = chance(m, a, y0, b, 7),
     frame = { ...post, cell: 6 },
@@ -510,7 +510,7 @@ export function bay(m: Mason, r: ShapeKit, side: Side, a: number, b: number, y0:
       long = u1 - u0;
     m.box(mid, y0 - 0.5, -THICK / 2, long + 0.5, 0.5, THICK - 0.04, frame);
     m.box(mid, y1, -THICK / 2, long + 0.5, 0.6, THICK - 0.04, frame);
-    for (const u of [u0, ...grid.filter((q) => q > u0 + 1.5 && q < u1 - 1.5), u1]) m.box(u, y0, -THICK / 2, 0.5, y1 - y0, THICK - 0.08, frame, 'tb');
+    for (const u of [u0, ...grid.filter((q) => o.posts !== false && q > u0 + 1.5 && q < u1 - 1.5), u1]) m.box(u, y0, -THICK / 2, 0.5, y1 - y0, THICK - 0.08, frame, 'tb');
     for (const h of o.rail ? [o.rail] : []) m.box(mid, h, -THICK / 2 + 0.02, long, 0.3, 0.3, frame);
     for (let i = 0; i < (o.planks ?? 0); i++) {
       const u = u0 + 0.8 + ((i + 0.2 + c() * 0.6) * (long - 1.6)) / o.planks!,
@@ -521,7 +521,7 @@ export function bay(m: Mason, r: ShapeKit, side: Side, a: number, b: number, y0:
   });
 }
 /** A whole wall with one such opening in it. */
-export function gapped(m: Mason, r: ShapeKit, side: Side, coat: Coat, a: number, b: number, y0: number, y1: number, o: { planks?: number; rail?: number } = {}) {
+export function gapped(m: Mason, r: ShapeKit, side: Side, coat: Coat, a: number, b: number, y0: number, y1: number, o: { planks?: number; rail?: number; posts?: false; sun?: false | readonly [number, number] } = {}) {
   const half = (side === 'n' || side === 's' ? r.w : r.d) / 2,
     roof = y1 > r.h - 1;
   if (a > -half + 1) panel(m, r, side, -half, a, 0, r.h, coat);
@@ -531,9 +531,9 @@ export function gapped(m: Mason, r: ShapeKit, side: Side, coat: Coat, a: number,
   panel(m, r, side, from, to, 0, y0 - 0.3, coat);
   if (!roof) panel(m, r, side, from, to, y1 + 0.3, r.h, coat);
   bay(m, r, side, Math.max(a, 0.85 - half), Math.min(b, half - 0.85), y0, roof ? r.h - 0.8 : y1, o);
-  // The sun is in the south-west: by these two sides it comes in, and stands in the dust.
-  if (side === 'n' || side === 'e') return;
-  const [u0, u1] = across(side, from, to),
+  // The sun is in the south-west: by these two sides it comes in, and stands in the dust. `sun`: only from here to there; not in front of a view, where it would be a curtain.
+  if (side === 'n' || side === 'e' || o.sun === false) return;
+  const [u0, u1] = across(side, ...(o.sun ?? ([from, to] as const))),
     n = Math.max(1, Math.round((u1 - u0) / 13));
   onWall(m, r, side, () => {
     for (let i = 0; i < n; i++) r.mark('shine', u0 + ((i + 0.5) * (u1 - u0)) / n, y0 + (Math.min(y1, r.h - 1) - y0) * (0.45 + 0.35 * ((i * 0.618) % 1)), 0.3);

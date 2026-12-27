@@ -217,7 +217,8 @@ export async function makePlayer(game: Game): Promise<Player> {
     if (p.lain == null) return;
     if (p.lain < 0) return void (held || up());
     const was = p.lain;
-    p.lain += dt;
+    // While somebody is telling it, it takes its time.
+    p.lain += dt * (held ? 0.75 : 1);
     if (was < 0.62 && p.lain >= 0.62) g.sound.play('bell-low', p.pos, { gain: 0.12, pitch: 2.4 });
     if (was < 1 && p.lain >= 1) g.sound.play('step-cloth', p.pos, { gain: 0.6 });
     // In a hurry: the last of it is only standing up straight.

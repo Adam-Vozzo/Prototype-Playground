@@ -42,8 +42,6 @@ const shapes: Shapes = {
       m.lamp(-3.4, 5, z, k.hue.lamp, 17, 3.4);
       m.lamp(4, 3.4, z + 4, 0xffb070, 14, 2.2);
     }
-    // The gear at its south end, on the axle.
-    m.at(0, 14, 47, 0, () => c.tilted(m, 0, 0, 0, 0, W, 0, () => turned(m, 0, -0.8, 0, [[0, 5.4], [0.5, 5.8], [1.4, 5.4], [1.6, 2]], 18, { ...iron, cell: 3 })));
 
     // The tram.
     const T = 20,
@@ -64,23 +62,62 @@ const shapes: Shapes = {
     pillarBox(m, 13.8, T, 16.6);
     // Who lived under the arches.
     for (const [z, w, h] of [[38.5, 7, 11], [8.5, 8, 12.4], [-21.5, 7.4, 11.6]]) k.house(m, r, 15, 0, z, w, h, { yaw: -W, deep: 3.4, lit: 0.6 });
-    for (const [z, y0, y1] of [[-33, 9, 10.6], [-15.5, 9.6, 11.6], [12, 9.4, 10.4]]) festoon(m, r, [-17.2, y0, z], [13.4, y1, z + 5], 9, { sag: 2.2, lamps: 2 });
+    // Between the pairs of bearings, clear of the whole throw. The last line hooks under the tram stair.
+    for (const [a, end] of [[[-17.6, 9, -22], [15.2, 9.6, -22]], [[-21.5, 10, 2], [13.7, 10.6, 1.4]], [[-21.5, 10, 26], [10.52, 11.64, 26]]] as [P, P][])
+      festoon(m, r, a, end, 9, { sag: 2.7, lamps: 2 });
     for (const z of [40, 8, -24]) light(m, r, 13.6, T, z, 4, { reach: 14, power: 1.6 });
-    steps(m, 11.6, 0.1, 46.6, 2.6, T, Math.PI, { run: 0.6, coat: tram });
+    // Stone treads in a pair of iron channels. A knee runs out of each pier, leaving the houses clear.
+    const run = steps(m, 11.6, 0.1, 46.6, 2.6, T, Math.PI, { run: 0.6, coat: tram }),
+      stringer = deco({ tex: 'plateiron', tint: 0x91a39c, glow: 0.16, uv: 3 }),
+      brass = deco({ tint: 0xc4894b, glow: 0.28 });
+    for (const x of [10.51, 12.69]) {
+      beam(m, [x, 0.23, 45], [x, T - 0.74, 46.6 - run], 0.48, 0.74, stringer);
+      const edge = x + (x < 11.6 ? -0.24 : 0.24);
+      beam(m, [edge, 0.12, 45], [edge, T - 0.85, 46.6 - run], 0.06, 0.12, brass);
+    }
+    // A landing to turn on, flush with the last tread and the projecting coping of the viaduct.
+    m.box(11.675, T - 1.1, 46.6 - run - 0.79, 2.75, 1.1, 1.58, tram, 'se', slabs);
+    beam(m, [10.55, T - 1.31, 46.6 - run - 1.4], [10.55, T - 1.31, 46.6 - run + 0.38], 0.46, 0.46, stringer);
+    m.box(11.96, T - 1.47, 46.6 - run - 0.86, 3.4, 0.41, 0.86, stringer);
+    for (const z of [31, 16]) {
+      const h = 0.1 + (46.6 - z) / run * (T - 0.1) - 1.23;
+      m.box(12, h - 0.54, z, 3.8, 0.54, 1.4, stringer);
+      for (const off of [-0.48, 0.48]) beam(m, [13.6, h - 3.7, z + off], [10.6, h - 0.42, z + off], 0.32, 0.45, stringer);
+    }
 
     // Doors that aren't at the bottom.
     const [s, e] = [r.doors['tr-5'].at, r.doors['tr-9'].at];
     // Which door is which: a left sole over the left one's, a right one over the right one's, as a cobbler has it.
     const [left, right, north] = [r.doors['tr-6'].at, r.doors['tr-7'].at, r.doors['tr-8'].at],
-      cream: Coat = { tint: 0xffe6b8, glow: 0.62 };
-    for (const [x, h, z, yaw, side] of [[13.05, 11.6, left[2] - 2.4, -W, 1], [right[0] + 1, 8.6, 50.9, Math.PI, -1]] as const) {
-      sole(m, x, h, z, yaw, 6, side, cream, true);
-      sole(m, x + Math.sin(yaw) * -0.04, h, z + Math.cos(yaw) * -0.04, yaw, 6.7, side, { tint: 0xd8482e, glow: 0.3 }, true);
+      toe = left[2] - 2.4,
+      enamel = deco({ tint: 0x92372b, glow: 0.18 });
+    for (const [x, h, z, yaw, side] of [[10.16, 7.45, toe, -W, 1], [right[0] + 1, 8.6, 50.9, Math.PI, -1]] as const) {
+      // Toe and heel lights in one enamelled case, narrow at the instep.
+      m.at(x, h, z, yaw, () => {
+        const outline = [[-3.2, 0.12, 0.35], [-2.8, 0.12, 0.8], [-2.1, 0.12, 0.9], [-1.16, 0.1, 0.69], [-0.4, 0, 0.99], [0.7, -0.19, 1.21], [1.58, -0.31, 1.22], [2.52, -0.45, 0.9], [3.04, -0.48, 0.35]],
+          at = (i: number, e: number, depth = -0.04): P => [side * outline[i][1] + e * outline[i][2], outline[i][0], depth];
+        for (let i = 1; i < outline.length; i++) {
+          m.quad(at(i - 1, -1), at(i - 1, 1), at(i, 1), at(i, -1), enamel);
+          m.quad(at(i, -1, -0.24), at(i, 1, -0.24), at(i - 1, 1, -0.24), at(i - 1, -1, -0.24), enamel);
+          m.quad(at(i, -1), at(i, -1, -0.24), at(i - 1, -1, -0.24), at(i - 1, -1), enamel);
+          m.quad(at(i, 1), at(i - 1, 1), at(i - 1, 1, -0.24), at(i, 1, -0.24), enamel);
+        }
+        const last = outline.length - 1;
+        m.quad(at(0, 1), at(0, -1), at(0, -1, -0.24), at(0, 1, -0.24), enamel);
+        m.quad(at(last, -1), at(last, 1), at(last, 1, -0.24), at(last, -1, -0.24), enamel);
+        // The tread of a lead sole, across the ball of the foot and the heel.
+        for (const [up, over, width] of [[-2.28, 0.12, 1.56], [0.52, -0.13, 2.16], [1.06, -0.23, 2.26], [1.6, -0.3, 2.25]]) m.box(side * over, up, -0.015, width, 0.105, 0.13, enamel);
+      });
+      sole(m, x, h, z, yaw, 6, side, { tint: 0xffdb9f, glow: 0.52 }, true);
       m.lamp(x + Math.sin(yaw) * 2, h - 1, z + Math.cos(yaw) * 2, k.hue.lamp, 11, 2);
       r.halo(x + Math.sin(yaw), h, z + Math.cos(yaw), k.hue.lamp, 5, 0.18);
     }
-    // The left one hangs in the arch before its door, on two chains.
-    for (const e_ of [-0.8, 0.8]) m.bar([13.05, 14.2, left[2] - 2.4 + e_], [13.6, 17.4, left[2] - 2.4 + e_], 0.06, deco(iron), 4);
+    // Hung from the near channel so the steps cannot cut the toe off. The other is bolted to the wall.
+    for (const off of [-0.84, 0.12]) {
+      const z = toe + off;
+      m.bar([10.3, 9.74, z], [10.43, 0.1 + (46.6 - z) / run * (T - 0.1) - 0.99, z], 0.07, brass, 5);
+    }
+    for (const y of [6.6, 10.3]) m.box(right[0] + 1, y, 51.24, 0.6, 0.24, 0.64, stringer);
     // The way north is violet, as the window behind it is.
     for (const e_ of [-2.6, 2.6]) m.lamp(north[0] + e_, 3, -49, 0xc08ae0, 11, 3);
     r.halo(north[0], 2.6, -50.6, 0xb48ae0, 4, 0.4);
@@ -145,6 +182,17 @@ const shapes: Shapes = {
     piers(m, r, 'nsew', { to: 30, thick: 1.8, out: 0.9 });
     r.ceiling({ ...tile, foot: 0 });
     for (const z of lines(r, 2, 8)) if (z < 20) beam(m, [-19.4, 34.8, z], [19.4, 34.8, z], 1, 1.4, { ...iron, solid: false });
+    // The two journals are held against the long timber axle which comes through the south wall.
+    const casting = deco({ tex: 'plateiron', tint: 0xb2c4bc, glow: 0.18, uv: 3 }),
+      liner = deco({ tex: 'plateiron', tint: 0xffce74, glow: 0.47 });
+    for (const side of [-1, 1]) {
+      const x = LEFT.hinge[0] + side * 9.7;
+      beam(m, [x, 28.2, 22.6], [x, 30.2, 25.3], 1.54, 2, casting);
+      c.tilted(m, x, 28.2, 22.55, 0, 0, -side * W, () => {
+        turned(m, 0, -0.69, 0, [[0, 1.52], [0.09, 1.97], [1.28, 1.97], [1.36, 1.52]], 14, casting, { caps: false });
+        turned(m, 0, 0.64, 0, [[0, 1.78], [0.24, 1.73], [0.33, 1.44], [0.34, 0.52]], 14, liner);
+      });
+    }
     // In at the door, and along the west wall to where the pedal's free end is.
     deck(m, -19.4, -3, -17.2, 3, door[1], 1.2, stone, 'w');
     b.corbel(m, -19.38, door[1] - 1.2, 0, 2, 3, stone, { yaw: W });
@@ -156,7 +204,11 @@ const shapes: Shapes = {
     steps(m, 6, 12.4, -23.2, 4.2, 18.8, W, { run: 0.6, coat: stone });
     deck(m, 16.8, -25.4, 19.4, -20.6, 18.8, 1.2, stone, 'en');
     m.box(18, 0, -23.8, 2.4, 17.6, 3.2, dark, 'tb');
-    steps(m, 18, 18.8, -20.6, 2.7, sluice[1], 0, { run: 0.55, coat: stone });
+    const run = steps(m, 18, 18.8, -20.6, 2.7, sluice[1], 0, { run: 0.55, coat: stone });
+    deck(m, 16.65, -20.6 + run, 19.35, sluice[2] - 2.6, sluice[1], 1.1, stone, 'ns');
+    // The cart stair rests on raking irons let into the two landings.
+    for (const z of [-24.84, -21.56]) beam(m, [5.7, 11.55, z], [17, 18.1, z], 0.44, 0.64, casting);
+    for (const x of [16.94, 19.06]) beam(m, [x, 17.9, -20.88], [x, 23.48, sluice[2] - 2.48], 0.42, 0.62, casting);
     deck(m, 14, sluice[2] - 2.6, 19.4, sluice[2] + 4, sluice[1], 1.2, stone, 'e');
     m.box(17, 0, sluice[2] + 1.4, 3, sluice[1] - 1.2, 3, dark, 'tb');
     c.railing(m, [[14.1, sluice[1], sluice[2] - 2.4], [14.1, sluice[1], sluice[2] + 3.8], [19, sluice[1], sluice[2] + 3.8]], { style: 'iron' });
@@ -165,7 +217,10 @@ const shapes: Shapes = {
       m.box(-6 + s * 10.35, 0, -17.6, 1.9, 30, 2.4, stone, 'b');
       m.box(-6 + s * 9.15, 21, -17.6, 0.5, 2.4, 2.4, stone, s < 0 ? 'w' : 'e');
     }
-    for (const x of [-16.35, 4.35]) k.rod(m, [x, 29, -17.6], [x, 34.6, -17.6], 0.7);
+    for (const x of [-16.35, 4.35]) {
+      k.rod(m, [x, 29, -17.6], [x, 34.6, -17.6], 0.7);
+      beam(m, [x, 35.44, -22.1], [x, 35.44, -13.9], 1.26, 0.94, casting);
+    }
     // What is under a pedal: air, under its high end, and what people kept there.
     r.mark('pedal', ...LEFT.hinge);
     m.lamp(-6, 9, 2, k.hue.lamp, 24, 3);
@@ -186,7 +241,7 @@ const shapes: Shapes = {
     bubbles(m, r, -8, 12.4, -23.4, 11);
     bubbles(m, r, 10, 0, -4, 16);
     // The street under the pedal, strung up for a holiday that must have been the last one.
-    for (const [z, h] of [[14, 9.4], [4, 8.6], [-5, 8]]) festoon(m, r, [-17.6, h, z], [11.4, h + 0.6, z + 2.4], 9, { sag: 1.8, lamps: 2 });
+    for (const [z, h, x, end] of [[14, 9.4, 15.2, 12], [4, 8.6, 15.2, 5], [-5, 8, 19.5, -3]]) festoon(m, r, [-19.5, h, z], [x, h + 0.6, end], 9, { sag: 1.8, lamps: 2 });
     pillarBox(m, -12.6, 0, 14.6);
     bench(m, -16.6, 0, 6, W);
     bench(m, -16.6, 0, -6, W);
@@ -210,7 +265,8 @@ const shapes: Shapes = {
     r.floor(silt);
     walling(r, 24);
     piers(m, r, 'ew', { from: 24, to: 35 });
-    r.ceiling({ ...tile, foot: 0 });
+    // Just a metre of headroom here. The vault stays wet above the tide.
+    r.ceiling({ ...tile, tint: 0x40615b, foot: 0 });
     // The skirt the pedal closes on: from the floor all round, but for the shaft in the south-west corner, where it stops short of it.
     const skirt: Coat = { ...stone, cell: 4 };
     m.box(-17.4, 4.6, 14.8, 1.2, Y - 0.2 - 4.6, 9.4, skirt, '');
@@ -222,7 +278,7 @@ const shapes: Shapes = {
     deck(m, -17.7, 11.4, -11.6, 17.4, 29.2, 0.8, stone, '');
     for (const x of [-16.6, -12.6]) m.box(x, Y, 16.2, 1, 6.4, 1, stone, 'tb');
     // A floor in the air, where they sat and waited for their shift. Steps out of the water at the east.
-    deck(m, -12, -9, 13, 16, 9.6, 9.6, stone, 'b');
+    deck(m, -12, -9, 13, 16, 9.6, 9.6, stone, 'b', { ...slabs, cell: 1 });
     deck(m, 13, -19.4, 25.4, -11, 4, 4, stone, 'enb');
     steps(m, 21, 4, -11, 4, 9.6, 0, { run: 0.55, base: 0 });
     deck(m, 13, -2.2, 25.4, 6, 9.6, 1, stone, 'ew');
@@ -238,7 +294,15 @@ const shapes: Shapes = {
     // Benches in rows, all facing the wheel, and lanterns so that you could see whose shift it was.
     for (const z of [3.4, 6, 8.6]) for (const x of [1, 6]) bench(m, x, 9.6, z, Math.PI, 3.6);
     k.nook(m, r, -7, 9.6, 11, 'waiting', { yaw: W });
-    for (const [z, h] of [[-1, 17.4], [9.6, 15.4]]) festoon(m, r, [-11.6, h, z], [12.6, h - 0.4, z + 1], 9, { sag: 1.4, lamps: 2 });
+    // The lamp strings belong to the platform, clear of the moving lid.
+    for (const [z, h] of [[-1, 17.4], [9.6, 15.4]]) {
+      const post = { ...iron, solid: false, cell: 99 } as const;
+      for (const [x, top, at] of [[-11.6, h, z], [12.6, h - 0.4, z + 1]]) {
+        turned(m, x, 9.6, at, [[0, 0.26], [0.45, 0.23], [0.58, 0.11], [top - 9.45, 0.08]], 7, post);
+        turned(m, x, top - 0.08, at, [[0, 0.145], [0.18, 0.145], [0.27, 0.06]], 6, { ...post, tint: 0xe5b164 });
+      }
+      festoon(m, r, [-11.6, h, z], [12.6, h - 0.4, z + 1], 9, { sag: 1.4, lamps: 2 });
+    }
     pillarBox(m, 11.6, 9.6, 3.4);
     k.nook(m, r, 10, 9.6, 12, 'pump', { yaw: -W });
     for (const [x, z] of [[-10, 13], [11, -7], [11, 13]]) light(m, r, x, 9.6, z, 4, { reach: 17, power: 2.2 });
@@ -251,11 +315,11 @@ const shapes: Shapes = {
     // The day comes down on the stair.
     if (!loose) for (const [h, z, p] of [[14, -4, 3.4], [9.6, -8, 3]]) m.lamp(19.4, h, z, 0x7cf0d0, 13, p);
     light(m, r, 14, 9.6, -1.2, 3.4, { reach: 14, power: 2.6 });
-    // Under each round of glass its own patch of green day.
+    // Under each round of glass its own patch of green day, laid by a light and not by a disc: one of those stuck out over the steps.
     if (!loose) for (const [x, z] of [[-9.7, -3], [0, 6], [9.7, -3], [9.7, 6], [-9.7, 6], [19.4, -3]]) {
       m.lamp(x, 17, z, 0x6fe0c4, 13, x > 15 ? 3.4 : 2);
       r.mark('day', x, 21, z);
-      turned(m, x, 9.62, z, [[0, 2.1], [0.01, 2.1]], 16, { ...slabs, tint: 0xa8f0dc, glow: 0.1, solid: false, cell: 99 });
+      if (x < 15) m.lamp(x, 11.6, z, 0x7cf0d0, 4.6, 2.6);
     }
     r.mark('pedal', ...RIGHT.hinge);
     r.mark('chock', 6, Y, -2);
@@ -276,12 +340,10 @@ const shapes: Shapes = {
     // Water: over the lid, down the shaft, and along the bottom of the room as high as its air lets it. What is inside rises in `live` while the chock goes.
     const [x0, x1, z0, z1] = [-r.w / 2, r.w / 2, -r.d / 2, r.d / 2];
     const jade = { color: HUE.right, murk: 0.05, mirror: 0x1c6456 };
-    if (loose) flood(m, r, all, jade);
-    else {
-      flood(m, r, all, { ...jade, box: [x0, Y - 0.1, z0, x1, all, 10], sheet: true });
-      flood(m, r, all, { ...jade, box: [-18, Y - 0.1, 10, x1, all, z1] });
-      flood(m, r, all, { ...jade, box: [x0, 0, 10, -18, all, z1] });
-    }
+    // One unbroken reflection. The shaft needs a deeper swim volume
+    // but has no surface of its own. Both volumes share the same tide.
+    flood(m, r, all, { ...jade, box: [x0, loose ? 0 : Y - 0.1, z0, x1, all, z1] });
+    if (!loose) flood(m, r, all, { ...jade, box: [x0, 0, 10, -18, all, z1], sheet: false });
   },
 
   /*
@@ -299,6 +361,9 @@ const shapes: Shapes = {
     deck(m, -31.4, -11.4, -10, 8, 5.4, 2.7, stone, 'wnb');
     deck(m, -31.4, -11.4, -15, 8, 8, 2.6, stone, 'wnb');
     for (const x of [-2, -10, -15]) m.box(x + 1.2, x === -2 ? 0 : x === -10 ? 2.7 : 5.4, -2, 2.4, 1.3, 5, stone, 'bw');
+    const beamIron = deco({ ...iron, solid: false, cell: 4, tint: 0xb3b6a6, glow: 0.15 }),
+      brass = deco({ tex: 'plateiron', tint: 0xffda86, glow: 0.44 }),
+      jamb = deco({ ...stone, solid: false, cell: 4, tint: 0xbbc8be });
     // Four piers to stand behind, by turns to the left and right.
     const lee: P[] = [[9, 0, -4], [2.5, 0, 4], [-6.6, 2.7, -5], [-12.6, 5.4, 3.4]];
     for (const [x, h, z] of lee) m.box(x, h, z, 1.6, 15 - h, 3.4, { ...stone, tint: 0xb0c0b4 }, 'bt');
@@ -311,6 +376,7 @@ const shapes: Shapes = {
       },
       wound = (x: number, y: number, z: number, R: number) => {
         const rim = deco({ ...iron, tint: 0xffe6b0, glow: 0.5, cell: 99 });
+        c.tilted(m, x, y, z, 0, 0, -W, () => turned(m, 0, -0.36, 0, [[0, 0.38], [0.12, 0.38], [0.2, 0.22], [0.56, 0.22], [0.63, 0.13]], 8, brass));
         tube(m, Array.from({ length: 13 }, (_, i): P => [x, y + Math.cos((i / 12) * tau) * R, z + Math.sin((i / 12) * tau) * R]), 0.11, rim, { n: 5, caps: false });
         for (let i = 0; i < 3; i++) m.bar([x, y + Math.cos((i / 3) * Math.PI) * R, z + Math.sin((i / 3) * Math.PI) * R], [x, y - Math.cos((i / 3) * Math.PI) * R, z - Math.sin((i / 3) * Math.PI) * R], 0.07, rim, 4);
       };
@@ -329,26 +395,41 @@ const shapes: Shapes = {
         over = -s * 0.9;
       // The further off, the more it has to shine to be the same orange from there.
       m.at(x, top, over, W, () => leaf(6.2, 3.4, 0.08 + i * 0.16));
-      beam(m, [x, 15.2, s * 2.2], [x, 15.2, -s * 9.6], 0.6, 0.6, { ...iron, cell: 4 });
+      // Seat the headstock on the actual pier and in a shoe in the curve of the vault.
+      beam(m, [x, 15.2, a - s * 2.5], [x, 15.2, -s * 10.6], 0.6, 0.6, { ...iron, cell: 4 });
+      m.box(x, 14.42, -s * 10.72, 1.24, 1.1, 1.58, jamb);
+      m.box(x, 14.84, z, 1.88, 0.52, 3.76, jamb);
+      // Guide for the moving edge. The third pier stands further out than its neighbours.
+      const foot = over + s * 3.1;
+      m.box(x, top - 0.18, foot + s * 0.12, 0.52, 14.9 - top, 0.26, beamIron);
+      for (const height of [top + 0.16, top + 3]) beam(m, [x, height, z], [x, height, foot], 0.36, 0.25, beamIron);
       for (const e of [-2.6, 2.6]) m.box(x, top + 3.4, over + e, 0.2, 15 - top - 3.4, 0.26, deco({ ...iron, tint: 0xf2d8a0, cell: 99 }), 'b');
       // A lamp to each, low and in front of it, so that it is the gate one sees and not the lamp.
       m.lamp(x + 2.4, top - 0.6, over, 0xffb070, 8, 3.4 + i * 0.5);
       m.lamp(x + 2.4, up + 0.4, mid, 0xffb070, 8, 2.8);
-      wound(x + 1, 13.2, z, 1.25);
+      wound(x + 1.12, i === 3 ? 13.85 : 13.2, z, i === 3 ? 1.03 : 1.25);
       // Its number, to whoever swims up against it.
-      m.at(x + 0.83, h + 6.6, z, W, () => b.numerals(m, 0, 0, 0, 0, i + 1, 1.7, 0xf6ecd0));
+      m.at(x + 0.83, Math.min(h + 6.6, 11.04), z, W, () => b.numerals(m, 0, 0, 0, 0, i + 1, 1.7, 0xf6ecd0));
       // Caught on it: boards, a door, a wheel, half a fence.
       const w0 = x - 0.9;
+      // The water has driven the boards against two bent uprights of the same fence.
+      for (const j of [-1.24, 1.1]) beam(m, [w0 - 0.52, h - 0.02, z + j], [w0 - 0.32, h + 3.8, z + j + 0.14], 0.32, 0.44, deco({ ...oak, solid: false, cell: 99 }));
       for (let n = 0; n < 5; n++) beam(m, [w0 - 0.2 - (n % 3) * 0.3, h + 0.2 + n * 0.75, z - 2.3 + (n % 2) * 0.5], [w0 - (n % 2) * 0.4, h + 0.9 + n * 0.9 - (n % 3) * 0.5, z + 1.9 + (n % 3) * 0.4], 0.34, 0.1, deco({ ...oak, tint: [0xd0c8a8, 0xa89c80, 0xc88a68][n % 3], cell: 99 }));
       if (i % 2) tube(m, Array.from({ length: 11 }, (_, n): P => [w0 - 0.5 + Math.sin((n / 10) * tau) * 0.3, h + 1.6 + Math.cos((n / 10) * tau) * 1.1, z + Math.sin((n / 10) * tau) * 1.1]), 0.1, deco({ ...oak, cell: 99 }), { n: 4, caps: false });
       else c.tilted(m, w0 - 0.6, h + 0.3, z - 0.4, W, 0.2, 0.3, () => m.box(0, 0, 0, 1.5, 2.8, 0.12, deco({ ...oak, tint: 0x6c9c94, cell: 99 })));
     });
     // Where it comes from: a grating, with something small stuck in the middle of it.
-    for (let i = 0; i < 7; i++) m.bar([-31, 7.9, -9 + i * 2.6], [-31, 17, -9 + i * 2.6], 0.14, iron, 5);
+    // Close enough set that one could not mistake the intake for a way through.
+    m.box(-31.32, 8, -1.2, 0.21, 8.95, 16.3, deco({ tex: 'plateiron', uv: 3, tint: 0x385854, glow: 0.18 }), 'wnstb');
+    for (let i = 1; i < 24; i++) if (i % 4) m.bar([-31.1, 8, -9 + i * 0.65], [-31.1, 16.65, -9 + i * 0.65], 0.065, beamIron, 4);
+    for (let i = 0; i < 7; i++) m.bar([-31, 7.9, -9 + i * 2.6], [-31, 16.65, -9 + i * 2.6], 0.14, iron, 5);
+    for (const h of [8.27, 11.1, 14.18, 16.62]) m.box(-31, h - 0.16, -1.2, 0.46, 0.32, 16.08, beamIron);
+    for (const z of [-9.46, 7.06]) m.box(-31.05, 8, z, 0.79, 8.96, 0.74, jamb);
+    m.box(-31.04, 16.6, -1.2, 0.8, 0.52, 17.7, jamb);
     r.mark('tr-notion-lead', -28.4, 8.1, -2);
     light(m, r, 28, 0, 5, 4, { reach: 16, power: 2.4 });
     // Lanterns in a row along the vault, that lean the way the water goes.
-    for (const [x, h] of [[24, 9], [10, 9.4], [-4, 10.6], [-20, 14.6]]) festoon(m, r, [x, h, -11], [x + 3, h, 8.4], 6, { sag: 1.2, lamps: 2 });
+    for (const [x, h] of [[24, 9], [10, 9.4], [-4, 10.6], [-20, 14.6]]) festoon(m, r, [x, h, -11.49], [x + 3, h, 11.5], 6, { sag: 1.2, lamps: 2 });
     light(m, r, 17.6, 0, -9.6, 3.6, { reach: 13, power: 2 });
     light(m, r, 2.6, 0, 7, 4, { reach: 14, power: 2 });
     light(m, r, -22.4, 8, -9.8, 3.4, { reach: 14, power: 2.4 });
@@ -356,19 +437,47 @@ const shapes: Shapes = {
     bubbles(m, r, 24, 0, -4, 9);
     bubbles(m, r, -5, 2.7, -5.4, 8);
     bubbles(m, r, -21, 8, 5, 7);
-    // There was a fifth. It lies where it fell, against the wall; and everything that grows here points the way it runs.
-    c.tilted(m, 24.4, 0.16, 8.4, Math.PI, 0.5, 0, () => leaf(7, 4.4));
-    wound(21, 1.3, 9.6, 1.25);
+    // One corner of the fallen fifth gate jammed under the axle. The broken fence props its back.
+    c.tilted(m, 21.9, -0.08, 6.34, -0.52, 0.72, 0, () => {
+      leaf(8.3, 4.6);
+      for (let i = 0; i < 4; i++) {
+        const x = -3.5 + i * 1.8, z = 1.35 + 0.24 * i;
+        beam(m, [x, 0.88 * z, z], [x + 0.61, 2.1 + i * 0.27, 0.22], 0.58, 0.28, deco({ ...oak, cell: 99, solid: false }));
+      }
+    });
+    m.at(18.52, 0, 3.4, 0.49, () => wound(0, 1.15, 0, 1.28));
     for (const [x, h, z] of lee) k.weeds(m, [x + 0.86, h + 6, z - 1.6], [x + 0.86, h + 6, z + 1.6], 4);
-    guide(m, [[29.6, 0.9, 2.6], [17, 0.9, -8.4], [4.6, 0.9, -6.6], [-0.4, 3.6, 5.8], [-8.4, 6.3, -7.6], [-17, 8.9, 5.6], [-22.4, 8.9, -8.6]]);
+    // The tall outlet on the last step and the low one in the current use the same worn stone.
+    const [exit, high] = r.doors['tr-11'].at;
+    for (const side of [-1, 1]) {
+      const post = exit + side * 1.86;
+      m.box(post, high, -11.18, 0.82, 3.73, 0.64, jamb, 'bn');
+      m.box(post, high + 3.02, -11.12, 1.02, 0.32, 0.78, brass);
+    }
+    m.box(exit, high + 3.37, -11.12, 4.76, 0.71, 0.94, jamb, 'n');
+    m.box(exit, high + 3.44, -10.64, 1.06, 0.45, 0.18, beamIron);
+    m.box(exit, high + 3.5, -10.54, 0.91, 0.29, 0.08, deco({ tint: 0xffe6a0, glow: 1 }));
+    m.lamp(exit, high + 2.75, -10.2, 0xffd58c, 8, 2.2);
+    // At the split, follow the corks upstream or let go and take the drain.
+    const hole = r.doors['tr-10'].at[0];
+    for (const sign of [-1, 1]) {
+      const x = hole + sign * 1.82;
+      m.box(x, 0, -11.32, 0.9, 3.52, 0.84, jamb, 'bn');
+      m.box(x, 0.89, -10.83, 0.56, 0.35, 0.5, beamIron);
+      m.box(x, 0.1, -10.86, 0.24, 3.22, 0.16, brass);
+    }
+    m.box(hole, 3.12, -11.23, 4.96, 0.66, 1.15, jamb, 'n');
+    m.box(hole, 3.22, -10.64, 4.32, 0.23, 0.12, brass);
+    guide(m, [[29.6, 0.9, 2.6], [17.3, 0.9, -6.8], [hole + 1.82, 1.09, -10.81]]);
+    guide(m, [[hole - 1.82, 1.09, -10.81], [11.28, 0.9, -6.72], [4.6, 0.9, -6.6], [-0.4, 0.9, 5.8], [-3, 3.6, 5.8], [-8.4, 3.6, -7.6], [-11.3, 6.3, -6.9], [-14.2, 6.3, 5.6], [-15.3, 8.9, 5.6], [-22.4, 8.9, -8.6]]);
     lee.forEach(([x, h, z], i) => r.mark('eel', x + 3 + (i % 2), h + 4 + i, -z * 0.5, -W));
     // It runs west to east, turns at the drain, and leaves by it. East of that nothing moves.
     const [a, e] = [-r.w / 2, r.w / 2],
       n = -r.d / 2,
       t = r.d / 2,
-      hole = r.doors['tr-10'].at[0],
-      // It runs, so it is clear.
-      clear_ = { color: 0x1c5450, clear: 0.6 };
+      // Four directions of flow under a single unbroken surface.
+      clear_ = { color: 0x1c5450, clear: 0.6, sheet: false };
+    r.water(0, y, 0, r.w, r.d, 0.1, clear_.color, { shallow: true, murk: 0.35, mirror: 0x2e5a52, flow: [S * 0.05, 0] });
     flood(m, r, y, { ...clear_, box: [a, 0, n, hole - 3, y, t], way: [S, 0, 0] });
     flood(m, r, y, { ...clear_, box: [hole - 3, 0, n, hole + 3, y, -4], way: [0.4, 0, -S] });
     flood(m, r, y, { ...clear_, box: [hole - 3, 0, -4, hole + 3, y, t], way: [0.6, 0, -S * 0.6] });

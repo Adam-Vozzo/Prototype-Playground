@@ -20,7 +20,7 @@ const shapes: Shapes = {
    */
   lamproom(m, r) {
     const wall: Coat = { ...brick, tint: 0xa8947c, foot: 0.4, cell: 3 },
-      soot: Coat = { ...brick, tint: 0x5c4e40, foot: 0.3, cell: 2 };
+      soot: Coat = { ...brick, tint: 0x826951, foot: 0.27, cell: 0.7 };
     r.floor({ ...slabs, tint: 0xc8bca0 });
     for (const s of 'nse' as Iterable<'n' | 's' | 'e'>) r.wall(s, wall, { reveal: slabs });
     r.wall('w', soot, { reveal: slabs });
@@ -35,20 +35,32 @@ const shapes: Shapes = {
     deck(m, 3.5, 8.9, 5.9, 11.38, 6, 0.5, oak, 'e', { ...oak, tint: 0xd0d6c4 });
     for (const [x, z] of [[6.2, 3], [3.8, 11]]) m.box(x, 0, z, 0.34, 5.5, 0.34, oak, 'tb');
     steps(m, -5, 0, 10.3, 2, 6, W, { run: 0.5, coat: oak });
+    // The two strings enclose the ends of the steps and both land
+    // on the same crosshead. The flight rises 6 in 8.5.
+    const frame = deco({ ...oak, tint: 0xdeba82, glow: 0.09 });
+    for (const z of [9.27, 11.31])
+      beam(m, [-3.71, 0.37, z], [3.69, 5.6, z], 0.19, 0.93, frame);
+    for (const x of [3.76, 6.12]) {
+      beam(m, [x, 5.39, 9.06], [x, 5.39, 11.43], 0.36, 0.36, frame);
+      beam(m, [x, 3.1, 11.36], [x, 5.28, 9.24], 0.28, 0.34, frame);
+    }
+    beam(m, [6.22, 5.34, 2.78], [6.22, 5.34, 11.41], 0.36, 0.4, frame);
+    beam(m, [6.23, 3.68, 3], [6.23, 5.33, 5.13], 0.28, 0.32, frame);
+    for (const [x, z] of [[6.2, 3], [3.8, 11]]) m.box(x, 0, z, 0.55, 0.28, 0.55, deco(iron), 'b');
     c.railing(m, [[3.5, 6, 9], [6, 6, 9], [6, 6, 2.8], [9.2, 6, 2.8]], { style: 'iron', solid: true });
     // Eight by eight, numbered. Where each hung for years the brick behind it is clean.
     const X = -9.33,
-      ghost = deco({ tint: 0x8c7658, cell: 99 });
+      ghost = deco({ ...brick, tint: 0xf8ce91, glow: 0.17, cell: 99 });
     for (let i = 0; i < 8; i++) {
       const y = 1.75 + i * 1.02;
-      beam(m, [X, y, -11], [X, y, 5.2], 0.06, 0.2, deco({ ...oak, tint: 0xb8a888 }));
+      beam(m, [X, y, -11], [X, y, 5.2], 0.17, 0.3, deco({ ...oak, tint: 0xb8a888 }));
       for (let j = 0; j < 8; j++) {
         const z = -10.2 + j * 2.1,
           at = (u: number, v: number): P => [X + 0.012, y - 0.16 + v, z - u];
         for (const [w0, y0, w1, y1] of [[0.25, -0.76, 0.25, -0.67], [0.16, -0.67, 0.2, -0.32], [0.27, -0.32, 0.08, -0.12]]) m.quad(at(-w0, y0), at(w0, y0), at(w1, y1), at(-w1, y1), ghost);
         m.bar([X, y - 0.06, z], [-8.98, y - 0.1, z], 0.035, deco({ ...iron, tint: 0xf0cc70 }), 4);
         m.bar([-8.98, y - 0.1, z], [-8.95, y + 0.1, z], 0.035, deco({ ...iron, tint: 0xf0cc70 }), 4);
-        c.sign(m, X + 0.05, y + 0.14, z + 0.42, 0.34, 0.2, W, { tex: 'label', tint: 0xe8e2c8 });
+        c.sign(m, X + 0.076, y - 0.079, z + 0.42, 0.34, 0.18, W, { tex: 'label', tint: 0xd4b587 });
       }
     }
     // Yours. It lights the row next to it, and what the row is missing.
@@ -56,12 +68,10 @@ const shapes: Shapes = {
     turned(m, -8.9, 1.42, 6.6, [[0, 0.2], [0.08, 0.2]], 8, deco({ ...iron, tint: 0xf0cc70, cell: 99 }));
     turned(m, -8.9, 1.98, 6.6, [[0, 0.22], [0.1, 0.16], [0.16, 0.05]], 8, deco({ ...iron, tint: 0xf0cc70, cell: 99 }));
     m.bar([X, 2.3, 6.6], [-8.9, 2.24, 6.6], 0.04, deco(iron), 4);
-    // Its light on the bricks, in two rounds, as a lamp throws it: from up at the door one sees this before anything else.
-    for (const [rad, glow, tint, off] of [[4.3, 0.2, 0xb08454, 0.02], [2.5, 0.42, 0xe8b468, 0.035]]) {
-      const at = (i: number): P => [X + off, Math.max(0.02, 2.5 + Math.sin((i * Math.PI) / 10) * rad), Math.min(11.36, Math.max(5.3, 6.6 - Math.cos((i * Math.PI) / 10) * rad))];
-      for (let i = 0; i < 20; i++) m.tri([X + off, 2.5, 6.6], at(i), at(i + 1), deco({ ...brick, tint, glow, cell: 99 }));
-    }
-    m.lamp(-7.4, 2.2, 5.8, k.hue.lamp, 15, 6);
+    m.box(-9.34, 2.09, 6.6, 0.16, 0.51, 0.35, frame, 'w');
+    tube(m, [[-8.9, 2.1, 6.6], [-8.84, 2.21, 6.6], [-8.9, 2.3, 6.6], [-8.98, 2.25, 6.6], [-8.9, 2.1, 6.6]], 0.026, deco(iron), { n: 5, caps: false });
+    // The brick itself takes the pool, fading into the soot.
+    m.lamp(-7.24, 2.45, 6.4, 0xffb45b, 12, 10);
     m.lamp(4.6, 7.6, 6, k.hue.lamp, 9, 1.6);
     m.lamp(-7, 3.6, 0.6, k.hue.lamp, 12, 2);
     r.halo(-8.9, 1.76, 6.6, k.hue.lamp, 3.6, 0.85);
@@ -70,7 +80,10 @@ const shapes: Shapes = {
     m.box(-3, 1, -8.4, 1.4, 0.12, 0.8, deco({ tex: 'register', tint: 0xe6dcc0 }), 'b');
     c.lamp(m, r, -1.8, 1, -8.2, { kind: 'post', h: 0.7, size: 0.7, reach: 6, power: 1, color: k.hue.lamp });
     turned(m, 1.4, 0, -10.2, [[0, 0.8], [0.3, 0.9], [1.5, 0.7], [1.7, 0.3]], 10, { ...iron, tint: 0x6a6e68 });
-    c.sign(m, 1.4, 0.45, -9.32, 0.7, 0.5, 0, { tint: 0xff8a3c, glow: 1, cell: 99 });
+    // A cast fire door against the round belly of the stove.
+    m.box(1.4, 0.32, -9.41, 0.9, 0.81, 0.4, deco(iron));
+    c.sign(m, 1.4, 0.45, -9.23, 0.69, 0.53, 0, { tint: 0xff8a3c, glow: 1, cell: 99 });
+    for (const x of [1.17, 1.4, 1.63]) m.box(x, 0.415, -9.18, 0.055, 0.61, 0.12, deco(iron));
     tube(m, [[1.4, 1.6, -10.2], [1.4, 9.4, -10.2], [1, 11.5, -10.2]], 0.2, iron, { n: 7 });
     m.lamp(1.4, 1, -8.2, 0xff8a40, 11, 3.6);
     // Beside the gallery and not under it: it hangs by a line from the roof, which would go through the boards.
@@ -105,8 +118,14 @@ const shapes: Shapes = {
     steps(m, 12.1, 6, 10.5, 2.5, by, Math.PI, { run: 0.435, base: 0 });
     deck(m, 10.6, 10.5, 13.4, 13.3, 6, 6, stone, 'b');
     steps(m, 2.8, 0, 11.9, 2.7, 6, W, { run: 0.46, base: 0 });
-    // Soles for eight sizes of foot, in a row on a kerb by the way out.
-    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) m.box(-11.6, 0.42, -8 + i * 1.9 + s * (0.3 - i * 0.03), 1.7 - i * 0.2, 0.16, 0.5 - i * 0.05, { ...iron, solid: false, tint: 0x8c948e, cell: 99 }, 'b');
+    // Seven pairs in lead, the shape of the wet prints that lead away from them.
+    for (let i = 0; i < 7; i++) for (const side of [-1, 1]) {
+      const long = 1.86 - i * 0.19;
+      m.at(-11.6, 0.42, -8 + i * 1.9 + side * long * 0.23, side * 0.09, () => {
+        const edge = (s: number): [number, number][] => [[-0.49, 0.07], [-0.39, 0.13], [-0.1, 0.16], [0.21, 0.18], [0.4, 0.14], [0.49, 0.06]].map(([u, w]) => [long * u, long * (s * w - side * u * 0.08)]);
+        m.prism([...edge(1), ...edge(-1).reverse()], -0.025, 0.16, { ...iron, solid: false, tint: 0x8c948e, cell: 99 }, deco({ tex: 'iron', tint: 0xb5cbc5, glow: 0.21 }));
+      });
+    }
     m.box(-11.6, 0, -2.4, 2.4, 0.42, 14, stone, 'b');
     // Hats, for the same eight sizes of head, on two boards along the north wall. One of them is lit from inside.
     for (const [row, z] of [[2, 1], [4.4, 1.3]]) {

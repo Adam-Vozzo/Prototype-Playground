@@ -4,7 +4,7 @@
 Everybody's lines, the found pages, scripted scenes, opening and endings, errands, shops, rumours, what is said on waking. Paths from `src/prototypes/underloom/`. What happened is in `docs/underloom/world.md`, who people are in `docs/underloom/cast.md`.
 - **Who is where:** `story/where.ts`. Rooms call `person(room, 'pim', at)`; it puts them there if the story says so, else nobody.
 - **What may be asked about a save:** `story/now.ts`. **What stops being true:** `story/truth.ts` (idle lines and barks are held against it).
-- **Lines:** `people/lines.ts` (Oakum, Quillon, the Three, Hob), `story/voices/*` (the rest, and later lines for the town), `story/strangers.ts` (whoever comes far too early or late), `story/bouts.ts` (second fights), `story/gossip.ts`, `story/heard.ts`, `story/rumours.ts`.
+- **Lines:** `people/lines.ts` (Oakum, Quillon, the Three, Hob), `story/voices/*` (the rest, and later lines for the town), `story/strangers.ts` (whoever comes far too early or late), `story/bouts.ts` (second fights), `story/gossip.ts`, `story/heard.ts`, `story/rumours.ts`, `story/next.ts` (what the town has noticed of the next place on the main road, stage by stage, and which stages are quiet on purpose).
 - **Scenes:** `story/scenes/*`, run by `director.ts` (`Stage`: shot, frame, caption, wait, travel), drawn by `screen.ts`; `story/last.ts` is the live half of the last six rooms and `kite`.
 - `story/pages.ts`, `story/epitaphs.ts`, `story/notes.ts`; `sim/errands.ts` + `commissions.ts`, `sim/shop.ts`. Models and acting in `people/` are not mine.
 
@@ -41,6 +41,7 @@ Not in, or not right:
 - `node tools/underloom/story/hearsay.mjs --n 20`: what somebody stuck would hear. `node tools/underloom/story/text.mjs snell` prints his words; without a name, all 34,783.
 - `node tools/underloom/story/film.mjs kite --room crown.roost --out out/kite`: films a scene in its room as a sheet of frames with the words. Also `opening --room none`, `endings --room reed.fell`. One to five minutes.
 - `node tools/underloom/shot.mjs --room selvage.town --hud --blind --script tools/underloom/checks/people.js --query "part=1/2"`, then `2/2`: talk in the real page. Last: 0 wrong of 19, 0 of 12.
+- The same with `checks/next.js`: every line of `story/next.ts` heard once at its stage. Last: 0 wrong of 38, also at 390x844.
 
 ## The voice
 A plain fact, then an odd one. Funny because it is exact. People mention the plot; nobody explains it. British spelling, no em dashes, no symbols.

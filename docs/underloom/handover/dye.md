@@ -5,6 +5,10 @@
 Plan `world/plan/dye.ts`; code `world/regions/dye/*` (soak.ts is the dye rules); checks `tools/underloom/checks/dye.js`. Ways: `tools/underloom/ways/dye.js`. Which colour belongs to which room, and what each still needs: [score/dye.md](../score/dye.md).
 Paths are under src/prototypes/underloom/ unless they begin with tools/.
 
+## Above the Drying Loft, 27 December
+
+In `top.ts` the Sample Book's eave now carries shutters. Pin the lip just south of the break, pull up and step along to the boards below the fan. The hole in the brickwork **north** of that first post is still a ruin open to the steam. The view across to the fan is best from the pole at z = -3. The two short poles between the banks hold the outer pieces of linen.
+
 ## The rework (from 26 December)
 One colour to a room, and it gives the light; steam, stone and timber are pewter and linen. **Sluice Head, Tidemark Street, the Red Room, the Mixing Floor and Vent Foot are remade** (one road, from the way in off the Drifts to the way out to the Treadles), and since then **the Madder, Weld and Woad Vats and the Wax Room**. The last phrase took the other six: **the Kermes Wall and the Boiler made again**, the Drying Loft, the Steam Lift, the 'Prentice's Room and the Sample Book touched. Scores of all fifteen in score/dye.md.
 - `regions/dye/sluice.ts` the shape, `sluicelive.ts` what moves (the fall; after `#dyer` the wheel turns), palette `dyeSluice` (one for before and after).

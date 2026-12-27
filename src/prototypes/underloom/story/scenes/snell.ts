@@ -3,28 +3,45 @@ import type { TalkLine } from '../../game/types';
 import { ask } from '../../people/talk';
 import type { SceneBook } from '../scenes';
 import { S } from '../voices/snell';
-import { face, guest, over, v, walk } from './parts';
+import { face, guest, v, walk } from './parts';
 
 export const snell: SceneBook = {
   'snell.hat': {
-    needs: "creel.run, once the stitch is caught. Marks: 'snell' (across the gap, in sight of where the hero stands), 'snell-way' (where he goes, out of sight, on the level or down).",
+    needs: "creel.run, after learning Catch. Marks: snell on the gallery, snell-way inside the door, snell-turn round the corner.",
     when: (n) => n.is('#caught'),
     async run(s, b) {
-      const hero = b.game.player,
-        tall = await guest(s, b, 'snell', 'snell');
-      face(tall, hero.pos);
-      tall.gaze = hero.pos.clone().setY(hero.pos.y + 0.7);
-      await s.shot(over(hero, tall.pos, 2.2, 0.7, 0.1), tall, { over: 1.6, fov: 24 });
-      await s.wait(1.2);
+      const { room } = b, { player: hero, rigging } = room.game,
+        tall = await guest(s, b, 'snell', 'snell'),
+        at = b.at('snell'), foot = room.p(-5.6, 16, -2),
+        here = Math.abs(hero.pos.y - foot.y) < 2 && hero.pos.distanceTo(foot) < 5;
+      // The ordinary shoulder camera backs into the cloth. Stand just inside it, even on a return from below.
+      face(tall, here ? hero.pos : foot);
+      tall.gaze = (here ? hero.pos : foot).clone().add(v(0, 1, 0));
+      if (here) face(hero, at);
+      await s.shot(room.p(-9.5, 17, -0.4), at.clone().add(v(0, -3, 0)), { fov: 48 });
+      await s.wait(1.35);
+      await s.shot(at.clone().add(v(-6.7, 1.05, 2.6)), at.clone().add(v(0, 1.85, 0)), { fov: 39 });
+      await s.wait(0.45);
       tall.play('hat', 2.6);
       s.sound('moment.hat', tall.pos);
       await s.wait(2.6);
-      await s.frame(hero, 'face', { side: 0.9 });
-      await s.wait(1.3);
-      await s.shot(over(hero, tall.pos, 2.2, 0.7, 0.1), tall, { fov: 24 });
+      if (here) {
+        await s.frame(hero, 'face', { side: 0.65 });
+        await s.wait(1);
+      }
+      await s.shot(at.clone().add(v(-6, 1.8, 4)), b.at('snell-way').add(v(-1.8, 1.7, 0)), { fov: 38 });
       tall.gaze = null;
-      if (b.has('snell-way')) await walk(s, tall, b.at('snell-way'), 1.5);
-      else await s.wait(0.6);
+      await walk(s, tall, b.at('snell-way'), 2);
+      await walk(s, tall, b.at('snell-turn'), 2);
+      // Skipping runs the same last beat. From below, hand back the way to the hoist instead.
+      const way = hero.pos.y < foot.y - 3 ? room.p(10.3, 1, 13) : b.at('ring');
+      face(hero, way);
+      rigging.reset(room.game);
+      rigging.pitch = here ? -0.39 : 0.1;
+      if (here) {
+        await s.shot(room.p(-8.3, 17, -3.4), way, { fov: 57 });
+        await s.wait(0.65);
+      }
     },
   },
   'snell.fell': {
