@@ -157,12 +157,17 @@ function timbers(k: Kit) {
   // The bearing.
   m.box(x, y - 1, z, 2.6, 0.7, 1.3, great);
   m.box(x, y - 0.3, z, 1.9, 1.5, 1, { ...iron, tint: 0x8a7a68, solid: 'metal' });
-  // By it a landing with a rail, no bigger than a cart, and the hut of whoever greased it. The ladder up has lost its foot.
+  // By it a landing with a rail, no bigger than a cart, and the hut of whoever greased it. Their ladder goes up from the wharf, through a gap in the rail.
   const floor = y - 3.2,
-    [a, b] = [x - 3.6, x + 3.6];
+    [a, b] = [x - 3.6, x + 3.6],
+    // Between the two legs, where there is room for whoever is on it.
+    up = x - 0.15;
   m.box(x, floor - 0.18, z + 0.9, 7.2, 0.18, 2.2, { ...board, cell: 4 });
   for (const s of [-1, 1]) k.beam([x + s * 2.6, floor - 0.15, z + 1.9], [x + s * 2.2, floor - 1.9, z + 0.3], 0.18, 0.18, trim, 'tb');
-  k.rail([[a, floor, z + 0.1], [a, floor, z + 1.95], [b, floor, z + 1.95], [b, floor, z + 0.1]], 0.95);
+  k.rail([[a, floor, z + 0.1], [a, floor, z + 1.95], [up - 0.55, floor, z + 1.95]], 0.95);
+  k.rail([[up + 0.55, floor, z + 1.95], [b, floor, z + 1.95], [b, floor, z + 0.1]], 0.95);
+  // And one along the back, for whoever comes over the edge with a run at it.
+  k.rail([[a, floor, z - 0.12], [b, floor, z - 0.12]], 0.95);
   m.at(x + 2.2, floor, z + 0.85, 0, () => {
     m.box(0, 0, 0, 1.9, 2.1, 1.5, { tex: 'plank', tint: 0x9a5a44, solid: 'wood', cell: 3 }, 'b');
     for (const s of [-1, 1]) m.quad([s < 0 ? -1.15 : 0, s < 0 ? 2 : 2.9, 0.95], [s < 0 ? 0 : 1.15, s < 0 ? 2.9 : 2, 0.95], [s < 0 ? 0 : 1.15, s < 0 ? 2.9 : 2, -0.95], [s < 0 ? -1.15 : 0, s < 0 ? 2 : 2.9, -0.95], { tex: 'shingle', tint: 0x7a5a48, cell: 3, double: false });
@@ -174,8 +179,10 @@ function timbers(k: Kit) {
   k.beam([a, floor, z + 1.95], [a, floor + 2.2, z + 1.95], 0.12, 0.12, trim);
   for (const [lx, h, lz] of [[x - 1.7, 8.4, z + 1.4], [x + 2.6, 7.6, z + 1]]) k.lantern(lx, UP + h, lz, { drop: 1.6, radius: 11, power: 1.4, size: 1.2 });
   const rung: Coat = { ...trim, tint: 0xb09672, cell: 9 };
-  for (const s of [-0.28, 0.28]) k.beam([x - 2.2 + s, floor - 6.6, z + 2.6], [x - 2.2 + s, floor + 0.9, z + 2.02], 0.08, 0.1, rung);
-  for (let i = 0; i < 13; i++) m.bar([x - 2.5, floor - 6.3 + i * 0.52, z + 2.58 - i * 0.04], [x - 1.9, floor - 6.3 + i * 0.52, z + 2.58 - i * 0.04], 0.035, rung, 3);
+  for (const s of [-0.28, 0.28]) k.beam([up + s, UP, z + 2.14], [up + s, floor + 1, z + 2.14], 0.08, 0.1, rung);
+  const steps = Math.floor((floor - UP) / 0.42);
+  for (let i = 1; i <= steps; i++) m.bar([up - 0.3, UP + i * 0.42, z + 2.14], [up + 0.3, UP + i * 0.42, z + 2.14], 0.035, rung, 3);
+  m.hold([up, UP + 0.1, z + 2.2], [up, floor + 0.1, z + 2.2], 'pole', { face: [0, 0, 1], first: 0.32, every: 0.42, wide: 0.6 });
   // The small wheel the line of hooks comes round, and its rope.
   hoop(k, HERE.x, HERE.y, HERE.z, 0.62, 10, 0.08, 0xc8553c);
   k.beam([HERE.x, HERE.y, HERE.z - 0.1], [HERE.x + 0.2, HERE.y + 0.2, z], 0.16, 0.16, great);
