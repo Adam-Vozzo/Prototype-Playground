@@ -310,6 +310,8 @@ export interface Player extends Entity {
   stepped?: number;
   /** Over the edge of the world and past saving (world/stream.ts `cross`): back to the last safe ground, for a stitch. */
   astray?: boolean;
+  /** In the air of another room, on the way to its floor: the bottom of the room they come from doesn't count there. Set by the world. */
+  guest?: boolean;
   /** Running flat out (dash held). */
   sprint?: boolean;
   /** 0..1 through mending, while standing still for it. */
