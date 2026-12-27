@@ -148,10 +148,13 @@ export async function dress(m: Mason, node: T.Object3D, breath?: () => Promise<v
     up = v3(0, 1, 0);
   tails.node.position.copy(THROAT).addScaledVector(FRONT, 0.064);
   return {
-    each(yaw: number, like: { uFlash: { value: number }; uHeat: { value: number } }) {
+    each(yaw: number, like: { uFlash: { value: number }; uFlashAt: { value: T.Vector4 }; uHeat: { value: number } }) {
       tails.node.parent!.getWorldQuaternion(q);
       tails.node.quaternion.setFromAxisAngle(up, yaw).premultiply(q.invert());
-      for (const p of worn) [p.skin.uniforms.uFlash.value, p.skin.uniforms.uHeat.value] = [like.uFlash.value, like.uHeat.value];
+      for (const p of worn) {
+        [p.skin.uniforms.uFlash.value, p.skin.uniforms.uHeat.value] = [like.uFlash.value, like.uHeat.value];
+        p.skin.uniforms.uFlashAt.value.copy(like.uFlashAt.value);
+      }
     },
     dispose: () => skin.geometry.dispose(),
   };
