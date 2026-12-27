@@ -143,12 +143,32 @@ function green(k: Kit, wooled: boolean) {
 function crack(k: Kit, shut: boolean) {
   const { m } = k,
     y = 0.064;
+  // Stone doesn't break in straight lines of one width: three breaks to a stretch, the two sides each in their own way, worn brown along the lip
+  // and dark only where it is deep, and finer than a hair at both ends.
+  const line = CRACK.slice(1).flatMap(([bx, bz], i) => [0, 1, 2].map((j): P => [CRACK[i][0] + ((bx - CRACK[i][0]) * j) / 3, i * 3 + j, CRACK[i][1] + ((bz - CRACK[i][1]) * j) / 3]));
+  line.push([CRACK[CRACK.length - 1][0], line.length, CRACK[CRACK.length - 1][1]]);
+  const last = line.length - 1,
+    rough = (n: number) => ((Math.sin(n * 127.1) * 43758.5) % 1) * 0.5,
+    lip = (i: number, s: number, out: number): P => {
+      const deep = Math.sin((i / last) * Math.PI),
+        wide = shut ? 0.018 * deep : (0.1 + 0.05 * rough(i * 2 + s)) * deep;
+      return [line[i][0] + (i % 3 ? 0.09 * rough(i) : 0), y + (out ? 0 : 0.004), line[i][2] + (i % 3 ? 0.12 * rough(i + 40) : 0) + s * (wide + out * deep * (0.05 + 0.05 * rough(i * 3 + s)))];
+    },
+    band = (a: number, b: number, out: number, coat: Coat) => m.quad(lip(a, 1, out), lip(b, 1, out), lip(b, -1, out), lip(a, -1, out), coat);
+  for (let i = 1; i <= last; i++) {
+    if (!shut) band(i - 1, i, 1, { ...plain, tint: 0x5c463a, solid: false });
+    band(i - 1, i, 0, { ...iron, tint: shut ? 0x4a3c30 : 0x1c1410 });
+  }
+  // Two of its fingers, and what has come off it.
+  if (!shut)
+    for (const [i, x, z] of [[4, -0.3, 0.75], [8, 0.55, -0.7], [13, -0.2, 0.6]]) {
+      const [a, b] = [lip(i, Math.sign(z), 0), lip(i + 1, Math.sign(z), 0)];
+      m.tri(a, [a[0] + x, y, a[2] + z], [a[0] + (b[0] - a[0]) * 0.35, y, a[2] + (b[2] - a[2]) * 0.35], { ...iron, tint: 0x2a1f18, double: true });
+      m.box(a[0] + x * 0.5 + 0.16, 0.05, a[2] + z * 0.4, 0.11, 0.06, 0.08, { ...plain, tint: 0xb09a88, solid: false }, 'b');
+    }
   for (let i = 1; i < CRACK.length; i++) {
     const [ax, az] = CRACK[i - 1],
-      [bx, bz] = CRACK[i],
-      wide = (j: number) => (shut ? 0.018 : 0.035 + 0.13 * Math.sin((j / (CRACK.length - 1)) * Math.PI)),
-      [p, q] = [wide(i - 1), wide(i)];
-    m.quad([ax, y, az + p], [bx, y, bz + q], [bx, y, bz - q], [ax, y, az - p], { ...iron, tint: shut ? 0x4a3c30 : 0x0c0a08 });
+      [bx, bz] = CRACK[i];
     if (!shut) continue;
     const n = 3;
     for (let j = 0; j < n; j++) {
