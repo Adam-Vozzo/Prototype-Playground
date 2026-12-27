@@ -144,7 +144,8 @@ export const casemakers: Shape = (m, r) => {
     m.box(x, 11.4, -6.5, 1.1, top - 11.4, 2.4, body);
     // Bed the twist in the face of the post so a sleeve cannot swallow the climber.
     cable(m, x, 11.2, top + 0.2, -5.72, 0.54, (y) => blend(SNOW, SHADE, smooth(14, 11, y) * 0.5));
-    m.lathe(x, top - 0.1, -6.4, [[0, 0.9], [0.3, 0.86], [0.56, 0.5], [0.62, 0.05]], 8, deco({ tex: 'stockinet', tint: SNOW, uv: 2 }));
+    // (A skin of snow, no deeper than a boot: one climbs out on to it.)
+    m.lathe(x, top - 0.1, -6.4, [[0, 0.9], [0.14, 0.86], [0.25, 0.5], [0.28, 0.05]], 8, deco({ tex: 'stockinet', tint: SNOW, uv: 2 }));
   }
   chimney(m, [-6.65, 12, -6.3], [-4.15, 12, -6.3], 6.4);
   for (const [x, t] of [[-14, 18], [-10.9, 18], [0.4, 18], [5.4, 24.2], [9.4, 24.2], [13.6, 24.2]] as const) cable(m, x, 11, t - 0.6, -7.2, 0.6, (y) => blend(SNOW, SHADE, 0.2 + 0.5 * smooth(15, 11, y)));
@@ -224,7 +225,7 @@ export const casemakers: Shape = (m, r) => {
       }
     });
     r.halo(x + Math.sin(yaw) * R * 1.5, y + 0.9, z + Math.cos(yaw) * R * 1.5, 0xffc070, 2.2, 0.35, 0.2);
-    dish(m, x, y + h - 0.1, z, R * (1.6 + (i % 3) * 0.25), i);
+    dish(m, x, y + h - 0.2, z, R * (1.6 + (i % 3) * 0.25), i);
   }
   // Washing: what they have sorted, on a line from one to the next.
   strand(m, r, [2.6, 15.1, -5.2], [7.4, 15.4, 3.2], 6);
