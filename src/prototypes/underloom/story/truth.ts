@@ -41,10 +41,10 @@ export const rules: Rule[] = [
   { says: /holding her breath/i, if: (n) => !n.is('#treadler'), why: 'she has let it out' },
   { says: /round the fountain|by the fountain/i, if: (n) => !n.is('#treadler') || !!n.flag('pim.down'), why: 'the square is under water' },
   { says: /outside the gate|gate's behind me|swept here|hear the town from here|floor has a lodger/i, if: (_n, s) => s.room === town, why: 'he is not at his gate' },
-  { says: /\bone out, and three in\b/i, if: (n) => n.hands === 0, why: 'it is not the first' },
+  { says: /three (more|others) (of us|like us|are) /i, if: (n) => n.hands === 0, why: 'it is not the first' },
   { says: /\bhen\b/i, if: (n) => n.been('crown.weathercock'), why: 'gives away what is at the top' },
   { says: /\bthrum\b|made you\b|you made me/i, if: (n) => n.is('#truth'), why: 'gives away who made them' },
-  { says: /forty-one of us|^forty-two\.?$|forty-two in off/i, if: (n) => n.page('tide'), why: 'gives away that the street got out' },
+  { says: /forty-one of us|^all of them\. forty-two\.?$|forty-two in off/i, if: (n) => n.page('tide'), why: 'gives away that the street got out' },
   { says: /sixty-four/i, if: (n) => n.page('lowroad') || n.page('lamps') || n.is('#treadler'), why: 'gives away that they got out' },
 ];
 const labels: [RegExp, string][] = [

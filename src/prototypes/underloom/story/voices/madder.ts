@@ -11,10 +11,12 @@ const opens: Exchange[] = [
   {
     id: 'first',
     say: (m) => [
-      D(at(m, town) ? "Oh. Sorry. Mind the bucket. Mind the other bucket." : "Oh. Sorry. It's wet. I've just done it. You've done it again, look, all the way in. It's all right.", 'mop'),
-      D('Madder. I know. It was going to suit me.'),
-      D("Your scarf's four reds. One's a real one. You don't see that one much. Can I hold my hand next to it?", 'match'),
-      D("No. Nothing. I only like to check.", 'sad'),
+      D(at(m, town) ? "Oh. Sorry. Mind the bucket. Mind the other bucket." : "Oh. Sorry. It's wet. I've just done it.", 'mop'),
+      D("Madder. I'm the 'prentice. It's the name of a red. It was going to suit me."),
+      // The way down from the cards: they have come in with the dots.
+      ...(at(m, room) && m.n.been('cards.chute') ? [D("Those dots on you are the bits they punch out of the cards. They come down white, and we try the dye on them.", 'point')] : []),
+      D("Can I hold my hand next to your scarf? No. Nothing. I only like to check.", 'match'),
+      ...(at(m, room) && !m.n.is('#dyer') ? [D(`Master Murrey's the Dyer. He's past the red vat, behind the wax, and he won't stop stirring. ${m.n.is('wick') ? "You could melt the wax. You've a light." : "You'd want a flame for the wax. There's one in the boiler."}`, 'point')] : []),
     ],
   },
   {

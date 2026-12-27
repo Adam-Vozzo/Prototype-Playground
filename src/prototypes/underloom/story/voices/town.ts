@@ -281,9 +281,11 @@ const hob: More = {
       id: 'refectory',
       when: (m) => at(m, ref),
       say: (m) => [
-        ...(m.met ? [H("I thought I'd walk up. The Provost's only through there. I've not been, since.", 'think')] : [H('Evening. Hob. I mind a gate, down in the town. I used to be a Beadle, for the Provost, and I thought I would walk up. I have not been, since.', 'think')]),
-        H("I got as far as the tables. It's laid, look. Four hundred. It was going cold when I left.", 'sad'),
-        H("I'm all right here. I've the end seat. Nobody ever takes the end seat."),
+        m.met
+          ? H("I thought I'd walk up behind you. The Provost's through there. It's the one holding the strings still. I used to work for it. I've not been, since.", 'think')
+          : H("Evening. Hob. I mind a gate, down in the town. The Provost's through there. It's the one holding the strings still. I used to work for it. I've not been, since.", 'think'),
+        H("It's laid for four hundred, look. It was going cold when I left.", 'sad'),
+        ...(m.n.is('#provost') ? [] : [m.n.is('#tuned') ? H("The door's open. I heard it go. I'd come in with you, if you asked me.", 'nod') : H("There's a chord holding that door shut. There are four things humming it, in the Tuning Room, up where the air rises. Hush them, and it opens.", 'point')]),
         H("There's a bed behind the hatch. The kitchen won't mind. The kitchen went home."),
       ],
     },
