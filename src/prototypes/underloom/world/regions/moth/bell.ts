@@ -61,7 +61,7 @@ export const lantern: Shape = (m, r) => {
     tail: P[] = [[8.6, 8.8, 4.8], [8.5, 5.4, 5.4], [8.3, 2.6, 5.8], [8, ground(8, 6.4) + 0.3, 6.4], [7.8, ground(7.8, 3.6) + 0.24, 3.6], [6.6, ground(6.6, 1.4) + 0.24, 1.4], [5.8, ground(5.8, -1) + 0.24, -1]],
     rope = deco({ tex: 'twist', tint: CORD, uv: 0.9, glow: 0.1 });
   tube(m, spline(loop, 26), () => 0.24, rope, { n: 6 });
-  tube(m, spline(tail, 26), () => 0.24, rope, { n: 6, caps: false });
+  tube(m, spline([loop[0], ...tail], 32), () => 0.24, rope, { n: 6, caps: false });
   // A tassel at the end of it.
   const [tx, tz] = [5.8, -1.2];
   m.lathe(tx, ground(tx, tz), tz, [[0, 0.62], [0.2, 0.6], [0.7, 0.34], [0.9, 0.4], [1.12, 0.3], [1.2, 0.05]], 9, { ...rope, solid: 'cloth' });
@@ -77,35 +77,39 @@ export const lantern: Shape = (m, r) => {
   tube(m, spline([[-6, 9.7, -6.7], [-5.86, 9.72, -2.7], [-6, 9.7, 1.3]], 10), () => 0.26, deco({ tex: 'corduroy', tint: 0xc88890, uv: 1.4 }), { n: 6 });
   stripe(m, [[-7.6, 10, -6.4], [-7.6, 10, 1]], -0.9, 0.2);
   thread(m, -5.5, 0.2, 10.1, -2.7, Math.PI / 2);
+  // The climbing stitches bite into the pocket on both sides and turn over the piping at the top.
+  for (let i = 0; i <= 12; i++) for (const s of [-1, 1]) {
+    const y = 0.2 + 9.9 * i / 12 + s * 0.065, z = -2.7 - s * 0.55;
+    const into = i === 12 ? [-6.32, 9.88, z] as P : pocket(z, y);
+    tube(m, [[-5.52, y, z], [-5.7, y, z - s * 0.05], [into[0] - 0.12, into[1], z]], 0.077, deco({ tex: 'twist', uv: 0.4, tint: 0xb03a32 }), { n: 5, caps: false });
+  }
 
   /* The bell: big enough to walk in by, where a piece of it is out. */
-  const { R } = BELL,
-    dome: [number, number][] = [[0.16, 1], [1.8, 1.02], [3.4, 1], [4.9, 0.9], [6, 0.66], [6.7, 0.3], [6.86, 0.04]],
-    along = (j: number) => {
-      const i = Math.min(dome.length - 2, Math.floor(j));
-      return [mix(dome[i][0], dome[i + 1][0], j - i), mix(dome[i][1], dome[i + 1][1], j - i)];
-    };
+  const { R } = BELL;
+  r.mark('glass-foot', BELL.x, 0.16, BELL.z);
+  r.mark('glass-size', BELL.x + R, 6.86, BELL.z);
   m.at(BELL.x, 0, BELL.z, 0, () => {
-    const at = (i: number, j: number): P => {
-        const [y, w] = along(Math.max(0, j)),
-          a = (i / 18) * Math.PI * 2;
-        return [Math.sin(a) * w * R, y, Math.cos(a) * w * R];
-      },
-      shine = deco({ tex: 'plain', tint: 0xf4d4cc, glow: 0.34 });
-    m.lathe(0, 0, 0, [[0, R * 1.12], [0.1, R * 1.1], [0.16, R * 1.05]], 24, { tex: 'blackoak', tint: 0xb89080, solid: 'wood' });
-    // Glass is not to be seen, only felt (index.ts, `glass`: it would stop the light if it were here). What one sees of it is its edges, and the light
-    // that runs along it.
-    for (const [i, j0, j1, w] of [[5.4, 0.5, 4.6, 0.07], [5.75, 1.6, 3.8, 0.035], [8.6, 1.2, 4.9, 0.05], [12.3, 0.4, 4.4, 0.06], [12.65, 1, 3, 0.03], [15.4, 0.8, 4.8, 0.05], [17.8, 2.4, 4.9, 0.06], [18.2, 2.8, 4.2, 0.03]]) tube(m, steps(j0, j1, (j1 - j0) / 9).map((j) => at(i, j)), (t) => w * Math.sin(Math.PI * Math.min(0.96, Math.max(0.04, t))), shine, { n: 4, caps: false });
-    // The edge of it, blown thick, round its foot and round the way in.
-    const rim = deco({ tex: 'plain', tint: 0xe8b8a8, glow: 0.24 });
-    tube(m, steps(4, 19, 0.75).map((i) => at(i, 0.06)), () => 0.09, rim, { n: 5 });
-    tube(m, spline([at(4, 0), at(4.02, 0.8), at(3.8, 1.6), at(3.2, 2), at(2.5, 2.1), at(1.8, 2), at(1.2, 1.6), at(0.98, 0.8), at(1, 0)], 22), () => 0.075, rim, { n: 5 });
-    tube(m, steps(0, 18, 0.75).map((i) => at(i, 4)), () => 0.045, rim, { n: 4, caps: false });
-    m.lathe(0, 6.8, 0, [[0, 0.2], [0.2, 0.44], [0.6, 0.4], [0.8, 0.12]], 10, { tint: 0xf4dcd4, glow: 0.3, solid: false });
-    // The candle, taller than you, and it has been burning for a while.
-    m.lathe(-1.7, 0.16, -1.9, [[0, 0.95], [0.08, 0.8], [0.2, 0.56], [1, 0.47], [2, 0.44], [2.24, 0.46], [2.3, 0.36]], 12, { tex: 'plaster', tint: 0xffe6c8, glow: 0.4, solid: 'cloth' });
-    for (const [a, l] of [[0.2, 1.3], [0.9, 0.6], [1.9, 0.9], [2.8, 1.5], [3.6, 0.7], [4.4, 1.2], [5.4, 0.8]]) tube(m, [2.44, 2.38 - l * 0.5, 2.36 - l].map((y, n): P => [-1.7 + Math.sin(a) * (0.42 + 0.03 * n), y, -1.9 + Math.cos(a) * (0.42 + 0.03 * n)]), (t) => 0.045 + 0.05 * t * t, deco({ tex: 'plain', tint: 0xffecd4, glow: 0.4 }), { n: 5 });
-    m.lathe(-1.7, 2.62, -1.9, [[0, 0.04], [0.16, 0.17], [0.34, 0.15], [0.62, 0.05], [0.8, 0.01]], 8, { tint: 0xffe4b0, glow: 1.6, solid: false });
+    m.lathe(0, 0, 0, [[0, R * 1.12], [0.1, R * 1.1], [0.16, R * 1.05]], 36, { tex: 'blackoak', tint: 0xb89080, solid: 'wood' });
+    // Brass rebate round the foot. The opening has no step.
+    const brass = deco({ tex: 'brass', tint: 0xe2ab73, glow: 0.2 });
+    tube(m, steps(4, 19, 1 / 3).map((i): P => [Math.sin(i * Math.PI / 9) * 4.56, 0.18, Math.cos(i * Math.PI / 9) * 4.56]), 0.074, brass, { n: 6 });
+    // A ferrule where the sleeping bell's lifting cable passes through the shoulder.
+    m.lathe(1.2, 6.37, -1.2, [[0, 0.14], [0.23, 0.2], [0.32, 0.24], [0.38, 0.24], [0.42, 0.13], [0.52, 0.11]], 12, brass);
+
+    // Each run swells out of the same skin as the candle, with a round toe and a shallow pool at the wick.
+    const wax = { tex: 'plaster', tint: 0xffe6c8, glow: 0.4, solid: 'cloth' } as const;
+    m.at(-1.7, 0.16, -1.9, 0, () => {
+      m.lathe(0, 0, 0, [[0, 0.95], [0.08, 0.8], [0.2, 0.56], [0.45, 0.48], [1.8, 0.44], [2.16, 0.45], [2.26, 0.47], [2.31, 0.38], [2.24, 0.26]], 24, wax);
+      for (const [a, length] of [[0.2, 1.3], [0.9, 0.6], [1.9, 0.9], [2.8, 1.5], [3.6, 0.7], [4.4, 1.2], [5.4, 0.8]]) {
+        const pts = [0, 0.08, 0.31, 0.72, 0.9, 0.97, 1].map((t): P => {
+          const rad = 0.412 + 0.024 * t * length, angle = a + 0.045 * Math.sin(t * 5);
+          return [Math.sin(angle) * rad, 2.25 - length * t, Math.cos(angle) * rad];
+        });
+        tube(m, pts, (t) => [0.095, 0.115, 0.084, 0.063, 0.082, 0.062, 0.012][Math.round(t * 6)], { ...wax, solid: false }, { n: 8 });
+      }
+      m.bar([0, 2.23, 0], [0, 2.6, 0], 0.035, deco({ tint: 0x402732 }), 6);
+      m.lathe(0, 2.46, 0, [[0, 0.04], [0.16, 0.17], [0.34, 0.15], [0.62, 0.05], [0.8, 0.01]], 8, { tint: 0xffe4b0, glow: 1.6, solid: false });
+    });
   });
   r.mark('bell', 0, 0, -1.4);
   r.mark('bed', 1.2, 0.18, -2.6, Math.PI / 2);

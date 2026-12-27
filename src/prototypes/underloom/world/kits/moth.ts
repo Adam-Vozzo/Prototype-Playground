@@ -359,12 +359,10 @@ export function moonHole(m: Mason, r: Kit | null, x: number, y: number, z: numbe
 export function bellGlass(m: Mason, r: Kit | null, x: number, y: number, z: number, h: number, o: { inside?: () => void; candle?: boolean; w?: number } = {}) {
   const R = (o.w ?? h * 0.8) / 2;
   turned(m, x, y, z, [[0, R * 1.24], [h * 0.03, R * 1.24], [h * 0.05, R * 1.1], [h * 0.08, R * 1.08]], 16, { ...wood, tint: 0x9a8878 });
-  const prof: [number, number][] = [[h * 0.08, R], [h * 0.5, R], [h * 0.72, R * 0.9], [h * 0.87, R * 0.62], [h * 0.93, R * 0.24]];
-  turned(m, x, y, z, prof, 16, { tex: 'clearglass', tint: 0xdcecf4, solid: 'glass', double: true, glow: 0.35, cell: 99 }, { caps: false });
-  // Lead ribs, so that one knows how big it is.
-  for (let i = 0; i < 8; i++) tube(m, prof.map(([a, b]): P => [x + Math.sin((i / 8) * tau) * b, y + a, z + Math.cos((i / 8) * tau) * b]), h * 0.007 + 0.01, deco({ tex: 'iron', tint: 0x7c8898 }), { n: 4, caps: false });
-  for (const [a, b] of [prof[1], prof[3]]) tube(m, ring(x, y + a, z, b, { n: 16 }), h * 0.007 + 0.01, deco({ tex: 'iron', tint: 0x7c8898 }), { n: 4, caps: false });
-  turned(m, x, y + h * 0.92, z, [[0, R * 0.1], [h * 0.03, R * 0.16], [h * 0.06, R * 0.06]], 8, deco({ tint: 0xd8e8f0, glow: 0.3 }));
+  // The live bell shares the resting room's glass. Foot and shoulder give the blower its size.
+  r?.mark('glass-foot', x, y + h * 0.08, z);
+  r?.mark('glass-size', x + R, y + h * 0.91, z);
+  turned(m, x, y + h * 0.079, z, [[0, R * 1.07], [0.035, R * 1.07], [0.06, R * 1.03]], 32, deco({ tex: 'brass', tint: 0xdca571 }), { caps: false });
   m.at(x, y + h * 0.08, z, 0, () => o.inside?.());
   if (o.candle ?? true) {
     const q = h * 0.05;

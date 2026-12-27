@@ -183,61 +183,62 @@ function porch(m: Mason, r: ShapeKit) {
   m.box(38.25, 2.9, -1.8, 3.7, 6.5, 14.2 - 0.2, old, 't');
   for (const [x, w, out, low] of [[30.2, 1.1, 1.05, 0.6], [33.4, 1.28, 2.3, 0.2], [36.9, 1.3, 4.1, -0.1], [39.4, 1.3, 4.1, -0.1]] as const) bracket(m, x, w, out, 2.95, low);
   m.at(X, 10, Z, -Math.PI / 2, () => {
-    c.archway(m, 0, 0, 0, 9.6, 7, 5.2, 5.2, D, { ...stone, cell: 1.6 }, { ring: { ...cap, tint: 0xc8a87c }, stones: 13 });
-    // Buttresses on its corners, in two lifts, each with a coping that sheds the rain.
+    c.archway(m, 0, 0, 0, 9.6, 4.7, 4.9, 4.25, D, { ...stone, cell: 1.6 }, { ring: { ...cap, tint: 0xc8a87c }, stones: 13 });
+    // Buttresses on its corners, each with a coping that sheds the rain.
     for (const s of [-1, 1]) {
-      m.box(s * 4.35, -7, D / 2 + 0.5, 1.5, 11.6, 1.2, stone, 'b');
+      m.box(s * 4.35, -7, D / 2 + 0.5, 1.5, 10.8, 1.2, stone, 'b');
       // Where the arch springs from: a stone that sticks out, at the height one looks at from the stairs.
-      m.box(s * 2.72, 2.34, D / 2 - 0.35, 0.62, 0.3, 0.95, cap, '');
-      m.box(s * 2.66, 0, D / 2 - 0.35, 0.34, 0.5, 0.86, cap, 'b');
-      m.quad([s * 4.35 - 0.85, 4.5, D / 2 + 1.2], [s * 4.35 + 0.85, 4.5, D / 2 + 1.2], [s * 4.35 + 0.85, 5.5, D / 2 + 0.3], [s * 4.35 - 0.85, 5.5, D / 2 + 0.3], cap);
-      m.box(s * 4.35, 4.6, D / 2 + 0.2, 1.2, 2.4, 0.6, stone, 'bt');
+      m.box(s * 2.57, 1.5, D / 2 - 0.35, 0.62, 0.3, 0.95, cap, '');
+      m.box(s * 2.51, 0, D / 2 - 0.35, 0.34, 0.5, 0.86, cap, 'b');
+      m.quad([s * 4.35 - 0.85, 3.7, D / 2 + 1.2], [s * 4.35 + 0.85, 3.7, D / 2 + 1.2], [s * 4.35 + 0.85, 4.55, D / 2 + 0.1], [s * 4.35 - 0.85, 4.55, D / 2 + 0.1], cap);
     }
-    m.box(0, 6.9, 0.1, 10.2, 0.34, D + 0.5, cap, '');
-    // The watch's room: a house's gable, its foot on brackets, its one round window lit.
+    // The watch's room: a house's gable, its foot on brackets, its one round window lit. It sits low over the arch, and the window low in it: from the bend
+    // in the road, with the picture as it comes to rest by itself, nothing over y 16 to 18 is in sight.
     const F = D / 2 + 0.75,
       W = 4.5,
-      Y = 7.24,
+      Y = 4.75,
       plaster = c.deco({ tex: 'plain', tint: 0xf0dcb0, cell: 1.6 });
     m.box(0, Y, F / 2 - 0.9, W * 2, 2.2, F + 1.8, { ...plaster, solid: 'wood' }, 'bn');
     m.tri([-W, Y + 2.2, F], [W, Y + 2.2, F], [0, Y + 6.6, F], plaster);
     m.box(0, Y - 0.16, F - 0.2, W * 2 + 0.5, 0.42, 0.7, trim);
-    m.box(0, Y + 2.05, F, W * 2 + 0.1, 0.26, 0.24, trim);
+    for (const s of [-1, 1]) m.box((s * (W + 1.56)) / 2, Y + 2.05, F, W - 1.44, 0.26, 0.24, trim);
+    m.box(0, Y + 3.3, F, 5.2, 0.24, 0.24, trim);
+    m.box(0, Y + 3.5, F, 0.26, 2.7, 0.22, trim, 'bt');
     for (const s of [-1, 1]) {
-      for (const x of [1.75, W - 0.13]) m.box(s * x, Y + 0.2, F, 0.28, 2, 0.22, trim, 'bt');
+      for (const x of [1.75, W - 0.13]) m.box(s * x, Y + 0.2, F, 0.28, x < 2 ? 3.2 : 2, 0.22, trim, 'bt');
       c.beam(m, [s * 1.9, Y + 0.3, F + 0.02], [s * (W - 0.3), Y + 2.05, F + 0.02], 0.2, 0.22, trim);
-      for (const x of [1.5, 3.6]) c.beam(m, [s * x, Y - 1.3, D / 2 - 0.05], [s * x, Y - 0.05, F + 0.05], 0.3, 0.34, trim);
+      for (const x of [2.95, 3.5]) c.beam(m, [s * x, Y - 0.9, D / 2 - 0.05], [s * x, Y - 0.05, F + 0.05], 0.3, 0.34, trim);
       const [ridge, eave]: P[] = [[0, Y + 7.1, 0.75], [s * (W + 1.05), Y + 1.75, 0.75]],
         knee: P = [s * 2.6, Y + 3.9, 0.75];
       c.beam(m, ridge, knee, F * 2 - 0.2, 0.3, slate);
       c.beam(m, knee, eave, F * 2 - 0.2, 0.3, { ...slate, tint: 0x55797f });
       for (const [p, q] of [[ridge, knee], [knee, eave]]) c.beam(m, [p[0], p[1] - 0.2, F + 0.78], [q[0], q[1] - 0.2, F + 0.78], 0.26, 0.36, trim);
     }
-    const disc = (R: number, z: number, coat: Coat) => m.poly(Array.from({ length: 20 }, (_, i): P => [R * Math.cos((i * Math.PI) / 10), Y + 3.3 + R * Math.sin((i * Math.PI) / 10), z]), coat);
-    disc(1.5, F + 0.05, trim);
+    const disc = (R: number, z: number, coat: Coat) => m.poly(Array.from({ length: 20 }, (_, i): P => [R * Math.cos((i * Math.PI) / 10), Y + 1.75 + R * Math.sin((i * Math.PI) / 10), z]), coat);
+    disc(1.45, F + 0.05, trim);
     disc(1.24, F + 0.09, c.deco({ tex: 'plain', tint: 0xffa848, glow: 1 }));
     for (const s of [-1, 1]) {
-      m.box(0.42 * s, Y + 2.14, F + 0.14, 0.1, 2.34, 0.08, trim);
-      m.box(0, Y + 3.25 + 0.42 * s, F + 0.16, 2.34, 0.1, 0.08, trim);
+      m.box(0.42 * s, Y + 0.58, F + 0.14, 0.1, 2.34, 0.08, trim);
+      m.box(0, Y + 1.7 + 0.42 * s, F + 0.16, 2.34, 0.1, 0.08, trim);
     }
     // Under it, in the porch, a lamp as big as a barrel, and on the arch's two feet a smaller one each, at the height of a hand held up.
     const iron = c.deco({ tex: 'iron', tint: 0x5a4a3c }),
       lit: Coat = { tex: 'plain', tint: AMBER, glow: 1, solid: false, cell: 99 };
-    c.tube(m, [[0, 5.2, 0.5], [0, 4.5, 0.5]], 0.05, iron, { n: 5 });
-    c.turned(m, 0, 3.35, 0.5, [[0, 0.22], [0.16, 0.42], [0.84, 0.42], [1, 0.24]], 8, lit);
-    c.turned(m, 0, 4.3, 0.5, [[0, 0.56], [0.1, 0.56], [0.36, 0.1]], 8, iron);
+    c.tube(m, [[0, 4.25, 0.5], [0, 3.9, 0.5]], 0.05, iron, { n: 5 });
+    c.turned(m, 0, 2.75, 0.5, [[0, 0.22], [0.16, 0.42], [0.84, 0.42], [1, 0.24]], 8, lit);
+    c.turned(m, 0, 3.7, 0.5, [[0, 0.56], [0.1, 0.56], [0.36, 0.1]], 8, iron);
     for (const s of [-1, 1]) {
       const F2 = D / 2 + 0.52;
-      c.tube(m, [[s * 3.08, 2.95, D / 2 - 0.02], [s * 3.08, 2.95, F2], [s * 3.08, 2.6, F2]], 0.04, iron, { n: 5 });
-      c.turned(m, s * 3.08, 1.72, F2, [[0, 0.12], [0.1, 0.23], [0.52, 0.23], [0.62, 0.15]], 8, lit);
-      c.turned(m, s * 3.08, 2.32, F2, [[0, 0.33], [0.07, 0.33], [0.3, 0.06]], 8, iron);
+      c.tube(m, [[s * 3.08, 2.75, D / 2 - 0.02], [s * 3.08, 2.75, F2], [s * 3.08, 2.4, F2]], 0.04, iron, { n: 5 });
+      c.turned(m, s * 3.08, 1.52, F2, [[0, 0.12], [0.1, 0.23], [0.52, 0.23], [0.62, 0.15]], 8, lit);
+      c.turned(m, s * 3.08, 2.12, F2, [[0, 0.33], [0.07, 0.33], [0.3, 0.06]], 8, iron);
       // The town's cloth, one length on each buttress, down to where one can touch it.
       const n = 7,
-        y = (t: number) => 4.4 - t * 3.7,
+        y = (t: number) => 3.6 - t * 3,
         z = (t: number) => D / 2 + 1.16 + 0.07 * Math.sin(t * 6 + s) + t * 0.08,
         q = (u: number, t: number, drop = 0): P => [s * 4.35 + u * (1 - t * 0.06), y(t) - drop, z(t)],
         cloth = (tint: number): Coat => ({ tex: 'roving', tint, solid: false, cell: 99, uv: 1.8 });
-      c.beam(m, [s * 4.35 - 0.68, 4.42, D / 2 + 1.2], [s * 4.35 + 0.68, 4.42, D / 2 + 1.2], 0.08, 0.08, trim);
+      c.beam(m, [s * 4.35 - 0.68, 3.62, D / 2 + 1.2], [s * 4.35 + 0.68, 3.62, D / 2 + 1.2], 0.08, 0.08, trim);
       for (let i = 0; i < n; i++)
         for (const [u0, u1, tint] of [[-0.56, -0.46, HEM], [-0.46, 0, RED], [0, 0.46, RED], [0.46, 0.56, HEM]]) {
           // It ends in two points.
@@ -245,27 +246,27 @@ function porch(m: Mason, r: ShapeKit) {
           m.quad(q(u0, (i + 1) / n, tail(u0)), q(u1, (i + 1) / n, tail(u1)), q(u1, i / n), q(u0, i / n), cloth(c.shade(tint, 1.04 - i * 0.02)));
         }
       // On it what the town was before it was a town: a shuttle, and the thread through its eye.
-      for (const [e, w] of [[-1, 0.3], [1, 0.3]]) m.tri([s * 4.35 - w, 2.6, z(0.5) + 0.05], [s * 4.35 + w, 2.6, z(0.5) + 0.05], [s * 4.35, 2.6 + e * 0.85, z(0.5) + 0.05], cloth(0xe6cf9c));
-      for (const [e, w] of [[-1, 0.3], [1, 0.3]]) m.tri([s * 4.35 + w, 2.6, z(0.5) + 0.05], [s * 4.35 - w, 2.6, z(0.5) + 0.05], [s * 4.35, 2.6 + e * 0.85, z(0.5) + 0.05], cloth(0xe6cf9c));
-      c.turned(m, s * 4.35, 2.6, z(0.5) + 0.06, [[0, 0.09], [0.01, 0.08]], 8, c.deco({ tex: 'plain', tint: 0x5c2018 }), { caps: 'top' });
-      r.halo(s * 3.08, 2.05, F2, AMBER, 3.4, 0.42, 0.1);
+      for (const [e, w] of [[-1, 0.3], [1, 0.3]]) m.tri([s * 4.35 - w, 2.1, z(0.5) + 0.05], [s * 4.35 + w, 2.1, z(0.5) + 0.05], [s * 4.35, 2.1 + e * 0.75, z(0.5) + 0.05], cloth(0xe6cf9c));
+      for (const [e, w] of [[-1, 0.3], [1, 0.3]]) m.tri([s * 4.35 + w, 2.1, z(0.5) + 0.05], [s * 4.35 - w, 2.1, z(0.5) + 0.05], [s * 4.35, 2.1 + e * 0.75, z(0.5) + 0.05], cloth(0xe6cf9c));
+      c.turned(m, s * 4.35, 2.1, z(0.5) + 0.06, [[0, 0.09], [0.01, 0.08]], 8, c.deco({ tex: 'plain', tint: 0x5c2018 }), { caps: 'top' });
+      r.halo(s * 3.08, 1.85, F2, AMBER, 3.4, 0.42, 0.1);
     }
   });
-  m.lamp(X - 0.5, 13.8, Z, AMBER, 11, 2.6);
+  m.lamp(X - 0.5, 13.2, Z, AMBER, 11, 2.6);
   m.lamp(X - 2.4, 11.7, Z, 0xffb866, 9, 3);
-  r.halo(X - 0.5, 13.9, Z, AMBER, 6, 0.5, 0.1);
+  r.halo(X - 0.5, 13.3, Z, AMBER, 6, 0.5, 0.1);
   // What spills out over the last steps: from the foot of the stairs it is all one sees of the porch.
   r.halo(35.6, 10.9, Z, 0xffb45a, 7.5, 0.5, 0.05);
-  r.halo(35.9, 20.6, Z, 0xffbf68, 7, 0.42, 0.08);
+  r.halo(35.9, 16.5, Z, 0xffbf68, 7, 0.42, 0.08);
   // A turret on the corner that looks over the edge, for whoever has to see who is coming. It is corbelled out of the wall under it.
   const [tx, tz] = [37.5, 6];
   c.turned(m, tx, 3.6, tz, [[0, 0.5], [0.9, 1.05], [1, 1.25], [1.9, 1.5], [2, 1.75], [2.9, 1.95], [3.1, 2.1]], 12, { ...old, foot: 0 }, { caps: false });
-  c.turned(m, tx, 6.7, tz, [[0, 2], [3, 1.95], [6.6, 1.95]], 12, stone, { caps: false });
-  c.turned(m, tx, 13.1, tz, [[0, 2.2], [0.3, 2.2]], 12, cap, { caps: 'top' });
-  c.turned(m, tx, 13.4, tz, [[0, 2.65], [0.12, 2.65], [1.6, 1.5], [3.4, 0.6], [4.6, 0.12]], 12, slate, { caps: false });
-  c.turned(m, tx, 17.9, tz, [[0, 0.1], [0.9, 0.06], [0.95, 0.2], [1.2, 0.3], [1.45, 0.2], [1.55, 0.02]], 8, c.deco({ tex: 'plain', tint: 0xd8482e }));
+  c.turned(m, tx, 6.7, tz, [[0, 2], [2, 1.95], [4.7, 1.95]], 12, stone, { caps: false });
+  c.turned(m, tx, 11.2, tz, [[0, 2.2], [0.3, 2.2]], 12, cap, { caps: 'top' });
+  c.turned(m, tx, 11.5, tz, [[0, 2.65], [0.12, 2.65], [1.3, 1.4], [2.6, 0.55], [3.5, 0.12]], 12, slate, { caps: false });
+  c.turned(m, tx, 14.9, tz, [[0, 0.1], [0.5, 0.06], [0.55, 0.17], [0.75, 0.25], [0.95, 0.17], [1.03, 0.02]], 8, c.deco({ tex: 'plain', tint: 0xd8482e }));
   for (const a of [-2.5, -1.3, -0.1, 0.9])
-    for (const y of [7.6, 11]) {
+    for (const y of [7.2, 9.6]) {
       if (y < 8 && a < -1) continue;
       m.at(tx, y, tz, a, () => {
         m.quad([-0.36, 0, 1.99], [0.36, 0, 1.99], [0.36, 1.3, 1.99], [-0.36, 1.3, 1.99], { tex: 'plain', tint: 0xffc468, glow: 0.95, solid: false, cell: 99 });
@@ -273,7 +274,7 @@ function porch(m: Mason, r: ShapeKit) {
         m.box(0, 0, 2.01, 0.07, 1.3, 0.05, trim);
       });
     }
-  r.halo(tx - 1, 11.6, tz + 1, 0xffc468, 5, 0.3, 0.1);
+  r.halo(tx - 1, 10.2, tz + 1, 0xffc468, 5, 0.3, 0.1);
 }
 
 /* ---------- the north wing ---------- */
@@ -316,41 +317,51 @@ function wing(m: Mason, r: ShapeKit) {
 }
 
 /* ---------- the toll ---------- */
-/** A roof over the road, beside the keeper's box. Under it one sees the lit stairs and nothing of what stands over them. */
+/**
+ * What is left of the gate across the road: a little roof before the keeper's box, for whoever had to wait, and over on the far side the post the bar
+ * swings on. Between them the way is open, and over it one sees the town's gable from the bend.
+ */
 export function lychgate(m: Mason, r: ShapeKit, x: number): P {
-  const Y = 9.3,
-    [n, s] = [-4 - EDGE - 0.22, -4 + EDGE + 0.22],
-    shingle: Coat = { tex: 'wetwood', tint: 0x9a4a34, solid: 'wood', cell: 1.8 };
-  for (const [z, side] of [[n, -1], [s, 1]] as const) {
-    m.box(x, 3.05, z, 0.46, Y - 3.05, 0.46, { ...oak, tint: 0x5e4a36 }, 'b');
-    stirrup(m, x, side, 0.46);
-    c.beam(m, [x, Y - 1.9, z], [x, Y - 0.1, z - side * 1.8], 0.24, 0.28, trim);
-    for (const e of [-1, 1]) c.beam(m, [x, Y - 1.1, z], [x + e * 1.35, Y + 0.1, z], 0.2, 0.22, trim);
-    c.beam(m, [x - 1.75, Y + 0.2, z], [x + 1.75, Y + 0.2, z], 0.28, 0.3, trim);
-    m.tri(...((side > 0 ? [[x - 1.5, Y + 0.3, z], [x + 1.5, Y + 0.3, z], [x, Y + 1.75, z]] : [[x + 1.5, Y + 0.3, z], [x - 1.5, Y + 0.3, z], [x, Y + 1.75, z]]) as [P, P, P]), c.deco({ tex: 'wetwood', tint: 0xc9a878, cell: 2 }));
+  const Y = 8.5,
+    [n, mid, s] = [-4 - EDGE - 0.22, -5.75, -4 + EDGE + 0.22],
+    old: Coat = { ...oak, tint: 0x5e4a36 },
+    shingle: Coat = { tex: 'wetwood', tint: 0x9a4a34, solid: 'wood', cell: 1.8 },
+    centre = (n + mid) / 2,
+    long = mid - n + 1.3;
+  for (const [z, side] of [[n, -1], [mid, 1]] as const) {
+    const foot = side < 0 ? 3.05 : 4.45;
+    m.box(x, foot, z, 0.42, Y - foot, 0.42, old, 'b');
+    if (side < 0) stirrup(m, x, side, 0.42);
+    else m.box(x, foot, z, 0.7, 0.42, 0.7, { ...stone, foot: 0 }, 'b');
+    c.beam(m, [x, Y - 1.1, z], [x, Y - 0.1, z - side * 0.95], 0.2, 0.24, trim);
+    for (const e of [-1, 1]) c.beam(m, [x, Y - 0.85, z], [x + e * 1.05, Y + 0.1, z], 0.18, 0.2, trim);
+    c.beam(m, [x - 1.35, Y + 0.18, z], [x + 1.35, Y + 0.18, z], 0.24, 0.26, trim);
+    m.tri(...((side > 0 ? [[x - 1.15, Y + 0.28, z], [x + 1.15, Y + 0.28, z], [x, Y + 1.3, z]] : [[x + 1.15, Y + 0.28, z], [x - 1.15, Y + 0.28, z], [x, Y + 1.3, z]]) as [P, P, P]), c.deco({ tex: 'wetwood', tint: 0xc9a878, cell: 2 }));
   }
-  c.beam(m, [x, Y, n - 0.5], [x, Y, s + 0.5], 0.42, 0.5, { ...oak, tint: 0x5e4a36 });
+  c.beam(m, [x, Y, n - 0.45], [x, Y, mid + 0.45], 0.38, 0.44, old);
   for (const e of [-1, 1]) {
     for (let i = 0; i < 3; i++) {
-      const p = (t: number): P => [x + e * (2.15 - 2.1 * t), Y + 0.18 + 1.9 * t + i * 0.04, -4];
-      c.beam(m, p(i / 3), p((i + 1.12) / 3), s - n + 1.6, 0.14, { ...shingle, tint: c.shade(shingle.tint!, 0.86 + i * 0.12) });
+      const p = (t: number): P => [x + e * (1.7 - 1.65 * t), Y + 0.14 + 1.45 * t + i * 0.04, centre];
+      c.beam(m, p(i / 3), p((i + 1.12) / 3), long, 0.13, { ...shingle, tint: c.shade(shingle.tint!, 0.86 + i * 0.12) });
     }
   }
-  for (const z of [-6.6, -1.4]) {
-    c.tube(m, [[x, Y - 0.2, z], [x, Y - 0.75, z]], 0.03, c.deco({ tex: 'iron', tint: 0x5a4a3c }), { n: 4 });
-    lantern(m, r, x, Y - 2.2, z, 0.95);
-  }
-  m.lamp(x, Y - 1.4, -4, AMBER, 9, 1.8);
+  c.tube(m, [[x, Y - 0.2, centre + 0.5], [x, Y - 0.6, centre + 0.5]], 0.03, c.deco({ tex: 'iron', tint: 0x5a4a3c }), { n: 4 });
+  lantern(m, r, x, Y - 1.95, centre + 0.5, 0.9);
+  m.lamp(x, Y - 1.2, -5.4, AMBER, 9, 1.8);
+  // The bar's own post, as high as a lamp's, with a cap of the same shingles.
+  m.box(x, 3.05, s, 0.46, 8.3 - 3.05, 0.46, old, 'b');
+  stirrup(m, x, 1, 0.46);
+  c.turned(m, x, 8.28, s, [[0, 0.62], [0.08, 0.62], [0.62, 0.05]], 4, { ...shingle, solid: false }, { turn: Math.PI / 4 } as never);
   // The bar has been swung open along the road for years, its end in a fork on the stairs' first pier.
   const [p, q]: P[] = [[x + 0.3, 5.75, 0.72], [25.28, 5.85, 0.4]];
   for (let i = 0; i < 6; i++) c.tube(m, [c.mixP(p, q, i / 6), c.mixP(p, q, (i + 1) / 6)], 0.13, { tex: 'plain', tint: i % 2 ? 0xf3e3bd : RED, solid: 'wood', cell: 99 }, { n: 7 });
   c.turned(m, x + 0.05, 5.3, 0.74, [[0, 0.3], [0.16, 0.42], [0.66, 0.42], [0.84, 0.26]], 8, { tex: 'iron', tint: 0x6a5a4a, solid: 'metal' });
-  return [x, Y, s + 0.3];
+  return [x, 8.1, s + 0.24];
 }
 
 export function approach(m: Mason, r: ShapeKit) {
   stairs(m, r);
   wing(m, r);
   porch(m, r);
-  festoon(m, r, [21.3, 9.4, 1.5], [36.1, 14.2, HEAD[2] + 4.6], 1.6);
+  festoon(m, r, [21.3, 8.3, 1.2], [36.1, 13.4, HEAD[2] + 4.6], 1.6);
 }

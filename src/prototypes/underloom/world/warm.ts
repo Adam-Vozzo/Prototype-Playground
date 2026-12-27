@@ -24,6 +24,7 @@ import { glimMaterial } from '../fauna/rigs/glim';
 import { shadowMaterial } from '../fauna/rigs/shears';
 import { fanMaterial } from '../fauna/rigs/verger';
 import { barsMaterial } from './regions/harness/sunlight';
+import { glassMaterial } from './regions/moth/glass';
 import { underMaterial } from '../bosses/under';
 import { bronzeMaterial } from '../bosses/bronze';
 import { fall } from './regions/dye/fall';
@@ -106,6 +107,7 @@ function samples(game: Loom): T.Object3D[] {
   add(tri(baked), shadowMaterial(map));
   add(tri({ position: f(3), aFar: f(1) }), fanMaterial(new T.Color()));
   add(tri({ position: f(3), aFrom: f(4), aSize: f(3) }), barsMaterial({ value: 1 }));
+  add(tri({ position: f(3), normal: f(3), lip: f(1) }), glassMaterial());
   add(tri(baked), clothMaterial(map, { value: 0 }));
   add(tri({ position: f(3), flat2: f(2) }), underMaterial());
   add(tri(baked), bronzeMaterial(new Skin(), map));

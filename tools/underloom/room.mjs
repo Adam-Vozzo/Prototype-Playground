@@ -34,6 +34,8 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const paint = (code, s) => (process.stdout.isTTY || process.env.FORCE_COLOR ? `\x1b[${code}m${s}\x1b[0m` : s);
 const LIMIT = { tris: 60000, draws: 16, ms: 1500 };
+// Dreamt of, the town has its wheel, lamps and shutters among the walls, and little else is drawn with it: the whole picture is a quarter of what it is when one stands in the town awake.
+if (String(args.flags ?? '').split(',').includes('#dreamt')) Object.assign(LIMIT, { tris: 70000, draws: 17 });
 
 // Vite reads the files as the game does. It listens to nobody, watches nothing and keeps its notes away from the running dev server's.
 const vite = await createServer({
