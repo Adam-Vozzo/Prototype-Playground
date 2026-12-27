@@ -695,9 +695,9 @@ const shapes: Shapes = {
     m.box(w0, 0, seat, 0.29, 17.03, 0.38, strap, 'b');
     m.box(w0, 0, cheek, 0.27, 0.3, seat - z0 - 0.12, strap, 'b');
     // Behind the packers the next wall is only inches away. Line that bay right up to the tie.
-    m.box(-5.9, 8.6, 35.52, 8.2, 10.8, 0.24, walling, 'b');
-    for (const x of [-9.87, -6, -1.93]) m.box(x, 8.56, 35.42, 0.26, 10.84, 0.33, post);
-    for (const y of [11.31, 16.56, 19.13]) m.box(-5.9, y, 35.32, 8.2, 0.27, 0.2, post);
+    m.box(-5.9, 8.6, 35.52, 8.1, 10.8, 0.24, walling, 'b');
+    for (const x of [-9.87, -6, -1.93]) m.box(x, 8.56, 35.42, 0.26, 10.86, 0.33, post);
+    for (const y of [11.31, 16.56, 19.13]) m.box(-5.9, y, 35.32, 8.15, 0.27, 0.2, post);
     // Somebody could not see that much bare iron without putting shelves on it.
     m.at(e0 + 0.1, 0, zm, W, () => {
       const wide = dz - 0.5, frame = deco({ ...post, foot: 0, cell: 6 });
@@ -731,13 +731,13 @@ const shapes: Shapes = {
     // Turn on the boards, then come back the other way. A missed kick only costs this flight.
     const tread = { ...boards, tint: 0xf1bb80, foot: 0, cell: 2 },
       bolt = deco({ tex: 'brass', tint: hue.brass });
-    for (const z of [28.83, 35.26]) m.box(-4.29, 0, z, 0.22, 17, 0.21, post, 'b');
+    for (const z of [28.83, 35.26]) m.box(-4.29, 0, z, 0.23, 16.97, 0.22, post, 'b');
     for (const [i, y] of [0, 5.75, 11.5].entries()) {
       const south = i === 1, inner = south ? 32.5 : 31.5, outer = south ? 35.26 : 28.83;
       for (const z of [inner, outer]) {
         m.box(-5.36, y, z, 2.08, 5.75, 0.2, tread, y ? '' : 'b');
         for (const h of [0.13, 2.85, 5.47]) {
-          m.box(-5.36, y + h, z, 2.11, 0.12, 0.23, strap);
+          m.box(-5.36, y + h, z, 2.11, 0.12, 0.24, strap);
           for (const x of [-6.24, -4.48]) m.box(x, y + h + 0.022, z, 0.07, 0.076, 0.27, bolt);
         }
         // Cap the exposed end grain.
