@@ -234,11 +234,14 @@ const palettes: Record<string, Palette> = {
   /** Linen with the sun behind it. */
   dyeLoft: {
     ...air,
+    // The wall towards the west is down, and what one sees there is steam with the sun in it.
+    blind: 1,
     fog: 0xf0deb6,
     haze: 0xeed8a6,
     fogNear: 28,
     fogFar: 240,
-    skyTop: 0xa8b4b8,
+    vista: [12, 120],
+    skyTop: 0xdad4c2,
     skyLow: 0xf4ecd8,
     cloud: 0xf6f0e0,
     far: 0xd2d2c6,

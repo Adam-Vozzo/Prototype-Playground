@@ -2,8 +2,8 @@
 import type { Shape } from '../../types';
 import { bookWork } from './work';
 import { skin, smooth } from './skin';
-import { blend, shapes, steam, type Tone } from './steam';
-import { loftDress } from './dress';
+import { blend, steam, type Tone } from './steam';
+import { loftDress, soak } from './dress';
 import { along, beam, boards, c, chance, d, deck, deco, dry, flight, guard, mix, portal, shade, shelf, shell, slab, spar, steamMain, tap, WALL, type Coat, type Kit, type Mason, type P } from './cellar';
 
 /** A wall with tall arches in it from `y` up, open to the west; bars in them, which stop people and let the sun by. `at` in the wall's own x. */
@@ -31,6 +31,7 @@ export function arches(m: Mason, r: Kit, side: 'w' | 'e' | 'n' | 's', from: numb
 }
 
 /* ---------- The Drying Loft ---------- */
+const LOFT: Coat = { ...boards, tint: 0xf6e2c0, cell: 4, glow: 0.3 };
 /** Linen with the day behind it: cream on a crest, the blue of milk in a fold, and wet along its hem. */
 const LINEN: [number, number] = [0xb09a78, 0xffeec8];
 /** A sail: hung from a pole at `y`, with the wind from the broken side in it. x, z: the middle of its pole. `tied`: drawn to that end of its pole, -1 or 1, with a cord round it, like a curtain. */
@@ -111,10 +112,14 @@ const tail = (m: Mason) => {
     return [blend(blend(blend(0x005a68, 0x008c50, smooth(0, 0.4, v)), 0x62ac18, smooth(0.45, 1, v)), 0x063c40, 0.45 * Math.abs(n[2]) + 0.12 * Math.sin(a * 6)), 0.85];
   });
   // It has been dripping since before anybody can remember.
-  m.poly(Array.from({ length: 14 }, (_, i): P => { const a = (i / 14) * 6.2832, R = 1.7 + 0.35 * Math.sin(i * 2.3); return [x + 0.4 + Math.sin(a) * R, 0.016, z + 0.5 + Math.cos(a) * R * 1.25]; }), { tex: 'plain', tint: 0x4c8a54, glow: 0.5, solid: false, cell: 99 });
+  soak(m, LOFT, [[x + 0.4, z + 0.5, 0x6fd07c, 2.3]]);
 };
 /** What the air is like in there: milk, and over by the broken wall the sun in it. */
 const milk: Tone = (x, y, z) => blend(blend(0x9c9484, 0xd0c8b0, smooth(0, 22, y)), 0xfaecca, 0.75 * smooth(16, -18, x) + 0.25 * smooth(8, 34, y) + 0.05 * Math.sin(z * 0.5));
+
+/** Where the boards stop on the two walls beside the mill's, and how much of the steam lies on them: more the higher, more the further from it, little round the door. */
+const END = 0.4,
+  away: Tone = (x, y, z) => Math.min(1, Math.max(0.12 + 0.62 * smooth(5, 30, y), 0.95 * (z < -20 ? 0.78 * smooth(17, -17, x) : smooth(15, END, x))) - 0.34 * smooth(11, 3, Math.hypot(y - 25, z - 10)));
 
 /** How high the corner of the upper way is. */
 const TIP = 18,
@@ -125,23 +130,34 @@ const dryingloft: Shape = (m, r) => {
   r.daylight();
   const wall: Coat = { tex: 'roving', solid: 'stone', tint: 0xf0d2a4, foot: 0.3, cell: 6, glow: 0.35 },
     wood: Coat = { ...d.bears.wood, tint: 0xb49c84, cell: 4, glow: 0.12 };
-  r.floor({ ...boards, tint: 0xf6e2c0, cell: 4, glow: 0.3 });
+  r.floor(LOFT);
+  /* Three walls stand, and one of them is near enough to be one: the mill's own, boards on posts, with the door high up in it. It turns the one corner by a bay and
+   * then goes into the steam, and goes along behind the bench to where one comes in at the foot of the vent, paler and paler. What is over there has no shape at all, or it would only be a grey pane that one takes for a house. */
   for (const s of ['n', 's', 'e'] as const) {
     r.wall(s, { ...wall, tex: 'plaster', cell: 14 });
-    steam(m, r, s, milk, { y0: 0.02, y1: 35, w: 6.4, h: 4.4, glow: 0.85 });
-    // The sails again, but only their shadows.
-    const at: [number, number, number][] = s === 'e' ? [[-21, 5, 12], [-12.4, 6, 7], [-3.2, 5, 14], [6, 7, 5], [16, 5, 9]] : [[-10, 5.4, 9], [0.4, 6.4, 5], [10.4, 5, 12]];
-    for (const [k, tone] of [[0, 0.16], [1, 0.3]] as const)
-      for (const [u, w, lo] of at) {
-        const [x, e] = [u + k * 1.6, w * (1 - k * 0.24)];
-        shapes(m, r, s, 0.85, 0.03 + k * 0.03 + 0.001 * Math.abs(u)).band([0, 1, 2, 3, 4].map((i): [number, number, number] => [x + (i / 4 - 0.5) * e, lo + k * 1.4 + 0.5 * Math.sin(i * 1.5 + u), 35]), (_a, y) => blend(milk(s === 'e' ? 17 : 0, y, 0), 0x8c7a62, tone), 9);
-      }
+    if (s === 's') steam(m, r, s, milk, { y0: 0.02, y1: 35, w: 6.4, h: 4.4, glow: 0.85, smooth: true, x0: -END });
+    steam(m, r, s, (x, y, z) => blend(0xe2caa2, milk(x, y, z), away(x, y, z)), { y0: 0.02, y1: 35, w: 3.2, h: 3.2, glow: (x, y, z) => 0.42 + 0.43 * away(x, y, z), on: { tex: 'plank' }, smooth: true, x1: s === 's' ? -END : undefined });
   }
-  // Posts of the mill overhead, all the way down, so that it is not only a wall.
-  for (const z of [-15.6, -9.8, 0]) m.box(17.1, 0, z, 0.6, 35, 0.8, wood, 'be');
-  // The west wall came down one night and took its windows with it. The piers are still there, and two ends, and what you can lean on.
+  // Its posts, from the floor to the roof, and three rails from one to the next.
+  const old = (x: number, y: number, z: number): Coat => ({ ...wood, tint: blend(0xb49c80, milk(x, y, z), 0.8 * away(x, y, z)), glow: 0.2 + 0.5 * away(x, y, z) });
+  const up = (x: number, z: number, w: number, e: number, skip: string) => {
+    for (let y = 0; y < 35; y += 7) m.box(x, y, z, w, 7, e, old(x, y + 3.5, z), 'bt' + skip);
+  };
+  const EAST = [-25.1, -15.6, -9.8, 0, 8.3, 11.96, 18.4, 25.1];
+  for (const z of EAST) if (z !== 8.3 && z !== 11.96) up(17.1, z, 0.6, 0.8, 'e');
+  const SIDES = [[-1, 16.8, 8.7, END, -8.4, -17.4], [1, 16.8, 8.7, END]];
+  for (const [s, , ...at] of SIDES) for (const x of at) if (x > -17) up(x, s * 25.1, 0.8, 0.6, s < 0 ? 'n' : 's');
+  for (const y of [8.7, 17.6, 30]) {
+    for (let i = 1; i < EAST.length; i++) m.box(17.2, y, (EAST[i - 1] + EAST[i]) / 2, 0.4, 0.5, EAST[i] - EAST[i - 1], old(17, y, (EAST[i - 1] + EAST[i]) / 2), 'ens');
+    for (const [s, ...at] of SIDES) for (let k = 1; k < at.length; k++) {
+      const [a, e] = [at[k - 1], at[k]];
+      m.box((a + e) / 2, y, s * 25.2, a - e, 0.5, 0.4, old((a + e) / 2, y, s * 25), s < 0 ? 'new' : 'sew');
+    }
+  }
+  // The west wall came down one night and took its windows with it. The piers are still there, and two ends, and what you can lean on; and where the book room stands
+  // against it from outside, all of it as high as that is, with its eaves on it.
   const T = r.h,
-    tops: [number, number, number][] = [[-26, -17.4, T], [-17.4, -14.4, 10.1], [-14.4, -11, 6.1], [-11, -4, 2.1], [-4, 1.4, 1.2], [1.4, 5, 2.6], [5, 8.6, 5.2], [8.6, 19, 8.4], [19, 21.6, 15], [21.6, 26, T]],
+    tops: [number, number, number][] = [[-26, -17.4, T], [-17.4, -14.4, 10.1], [-14.4, -11, 6.1], [-11, -4, 2.1], [-4, -1.6, 1.2], [-1.6, 0, 3.4], [0, 24, 14], [24, 26, T]],
     door = [r.doors['dy-15'], r.doors['dy-2']];
   for (const [a, e, h] of tops) {
     const holes = door.filter((q) => q.at[2] > a && q.at[2] < e);
@@ -154,6 +170,8 @@ const dryingloft: Shape = (m, r) => {
     }
     m.box(-17.7, 0, (z + e) / 2, 0.6, h, e - z, wall, 'b', slab);
   }
+  m.box(-17.5, 13.7, 12.1, 1.3, 0.34, 25, wood, 'w');
+  for (let z = 0.6; z < 24.4; z += 2.36) m.box(-17, 13.45, z, 0.9, 0.26, 0.3, wood, 'wt');
   // What is left of it goes up like a stair for somebody with one more jump in them than you have.
   m.box(-16.71, 0, -15.93, 1.4, 10.07, 2.9, wall, 'b', slab);
   m.box(-16.71, 0, -12.75, 1.4, 6.07, 3.36, wall, 'b', slab);
@@ -208,13 +226,13 @@ const dryingloft: Shape = (m, r) => {
   ] as P[][]) guard(m, line, ash, { thick: 1.4, newel: 0.2 });
   // At the corner itself there is one line, and that is thin.
   guard(m, [[5.63, TIP, 10.15], [0.6, TIP, 5.4], [1.3, TIP, 11.4]], ash, { open: true, newel: 0.12 });
-  /* What carries it is one mast, that stands on the floor on its own stone and holds two beams of the mill up while it is about it. The stair folds round it. It has three
-   * arms with a knee under each: out to the corner, across under the foot of the upper stair, and back under the head of the lower. */
+  /* What carries it is one mast, that stands on the floor on its own stone. The stair folds round it. It has three arms with a knee under each: out to the corner, across
+   * under the foot of the upper stair, and back under the head of the lower. It ends as the corner post of the rail: further up it would hold nothing, and stand in the
+   * picture of whoever looks out from here. */
   m.box(MX, 0, MZ, 2, 0.3, 2, { ...wall, foot: 0 }, 'b', slab);
   m.box(MX, 0.3, MZ, 1.5, 0.45, 1.5, { ...wall, foot: 0 }, 'b', slab);
-  m.box(MX, 0.75, MZ, 0.86, 32.05, 0.86, timber, 'b');
-  m.box(MX, 32.8, 14, 0.7, 0.8, 9, timber, '');
-  for (const s of [-1, 1]) spar(m, [MX, 29.8, MZ], [MX, 32.9, MZ + s * 3], 0.5, 0.5, timber, '');
+  m.box(MX, 0.75, MZ, 0.86, TIP + 0.3, 0.86, timber, 'b');
+  m.box(MX, TIP + 1.05, MZ, 1, 0.14, 1, ash);
   const arm = (x: number, z: number, from: number, reach: number) => {
     const y = TIP - 0.72;
     spar(m, [MX, y, MZ], [x, y, z], 0.5, 0.6, timber, '');
@@ -223,7 +241,7 @@ const dryingloft: Shape = (m, r) => {
   arm(0.95, 5.95, 11.4, 0.62);
   arm(5.55, 9.75, 13.9, 0.85);
   arm(3.15, 14.55, 13.9, 0.85);
-  for (const y of [0.9, 11.1, 13.4, TIP - 0.3, 29.4]) m.box(MX, y, MZ, 0.94, 0.16, 0.94, band);
+  for (const [y, w] of [[0.9, 0.94], [11.1, 0.94], [13.4, 0.94], [TIP - 0.3, 0.94]]) m.box(MX, y, MZ, w, 0.16, w, band);
   // The two landings by the walls are bolted to posts of the mill, two and two, and those go all the way down as well.
   const held = (x: number, z: number, yaw: number, y: number, out: number) => m.at(x, 0, z, yaw, () => {
     m.box(0, 0, 0.3, 0.8, 0.5, 0.8, { ...wall, foot: 0 }, 'b', slab);
@@ -279,8 +297,9 @@ const dryingloft: Shape = (m, r) => {
   for (const z of [z0, z1]) for (const [a, b] of [[4.6, 9], [9.2, 13.5]] as const) (beam(m, [x0, a, z], [x1, b, z], 0.14, 0.2, deco(wood)), beam(m, [x1, a, z + 0.02], [x0, b, z + 0.02], 0.14, 0.2, deco(wood)));
   r.mark('lint', -13.6, 14.05, -20);
   // Under three wet ones, three pools; and over one of them something that spits, and over another a wire.
+  soak(m, LOFT, [[1, 1, 'red', 2.1], [-2.2, 8.6, 'yellow', 2.5], [4.4, -15.6, 'blue', 2.2]]);
   r.mark('red', 1, 0.02, 1);
-  r.mark('yellow', 7.4, 0.02, 7);
+  r.mark('yellow', -2.2, 0.02, 8.6);
   r.mark('blue', 4.4, 0.02, -15.6);
   r.mark('embers', 2, 6, 1.6);
   r.mark('wire', 4.9, 2.1, -16.4);
@@ -298,6 +317,9 @@ const samplebook: Shape = (m, r) => {
   const wall: Coat = { tex: 'plaster', tint: 0xb9ad9e, solid: 'stone', foot: 0.3 };
   shell(m, r, { open: 'w', wall, floor: { ...boards, tint: 0xa8937c } });
   r.ceiling({ ...boards, tint: 0x7a6a5c }, { y: 15 });
+  // From the loft one looks down on it, and along its side through what is left of the wall: so it has an outside there.
+  m.quad([-10, 15.9, 12], [10, 15.9, 12], [10, 15.9, -12], [-10, 15.9, -12], { ...boards, tint: 0xc8b496, cell: 5, glow: 0.3, solid: false });
+  m.quad([10, 0, -11.98], [-10, 0, -11.98], [-10, 15.9, -11.98], [10, 15.9, -11.98], { ...boards, tint: 0xc8b496, cell: 5, glow: 0.3, solid: false });
   for (const z of [-8, -4, 0, 4, 8]) beam(m, [-9.4, 14.6, z], [9.4, 14.6, z], 0.5, 0.8, { ...d.bears.wood, cell: 4 }, 'ns');
   // One window. It is a swatch too.
   along(m, r, 'w', (half) => {
