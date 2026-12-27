@@ -91,12 +91,15 @@ export function roller(r: Room, q: Run & { start: number }, tint: number): { alo
     }, true),
     state = { along: q.start * long, pace: 0, long },
     home = state.along,
+    page = r.read('cr-roller', a, { title: 'A Bobbin', sort: 'ON RAILS', text: 'Somebody once walked all the way to the buffers on one of these. He stepped off for a rest and it went back without him.' }, 1.6),
     at = new T.Vector3();
   dir.normalize();
   const put = () => {
     at.copy(a).addScaledVector(dir, ROLL + state.along).y += ROLL;
     skin.node.position.copy(at);
     body.node.position.copy(at);
+    // Aim at the winding. The second sightline clears the solid tread on its back.
+    page.pos.copy(at).y -= ROLL;
     skin.node.rotation.x = (state.along / ROLL) * Math.sign(dir.z || 1);
   };
   m.place(skin, 0, 0, 0);

@@ -23,6 +23,9 @@ The owner is a designer. They look at pictures and play; they don't read code. T
 19. **On where to work**, 27 December: "focus efforts on the biggest impact areas." The first hours, and the faults they meet while playing.
 20. **The thread of fate**, 27 December: "an optional 'thread of fate' guidance notion given by the cricket in the town as a reward for his scanning quest. it makes it so when the player is holding the monocle up they are shown a shimmering thread guiding them to a recommended path of progression." Their own wish, and the one exception to "no new systems".
 21. **On being stopped**, 27 December, at a door sewn with red thread: "not explained why I can't get through here." Whatever is shut looks shut, and says why to whoever tries it.
+22. **On reading things**, 27 December: "bosses often aren't scannable despite being some of the most interesting things the player would want to scan." Whatever is worth stopping for can be read from where one stops, and the page explains it. Of the letters BEST 12 in the First Fold they had to ask "what does this mean".
+23. **On webs**, 27 December: "the spiderwebs need to look less like repeating circles and more like an integrated cobweb." Goes for any pattern that shows it repeats.
+24. **On ladders**, 27 December: "the ladder climbs odd." One climbed them sideways, as poles. A held bar drawn with rungs gets a `rung` (game/solids.ts).
 
 ## Working with them
 
