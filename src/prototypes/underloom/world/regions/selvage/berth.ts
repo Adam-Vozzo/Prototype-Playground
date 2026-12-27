@@ -202,8 +202,8 @@ export const berth: Shape = (m, r) => {
       tube(m, arch, (i === 0 ? 0.2 : 0.14) - k * 0.04, i === 0 ? { ...hoop, tint: green } : hoop, { n: 6 });
     }
     for (const s of [-1, 1]) m.box(x + s * (w - 0.24), on(z) - 0.66, z, 0.9, 0.24, 0.3, { ...oak, solid: false });
-    // Two of them have something leaning on them, and a sleeper long enough for its foot.
-    if (i === 3 || i === 4) m.box(x + (i === 3 ? 0.9 : -0.8), on(z) - 0.64, z, w * 2 + 1.8, 0.2, 0.42, { ...oak, solid: false });
+    // One of them has something leaning on it, and a sleeper long enough for its foot.
+    if (i === 3) m.box(x + 0.9, on(z) - 0.64, z, w * 2 + 1.8, 0.2, 0.42, { ...oak, solid: false });
     // The lamp hangs in the crown, and the crown of the bent one is no longer in the middle.
     const [side, top, near] = at(knock * 0.2, (i === 0 ? h - w * 0.38 : h) - 0.12);
     m.lathe(side, top - 0.36, near, [[0, 0.05], [0.05, 0.12], [0.18, 0.14], [0.24, 0.05]], 8, deco({ tex: 'plain', tint: out ? 0x54505e : tint, glow: out ? 0 : 1.5, cell: 9 }));
@@ -215,12 +215,6 @@ export const berth: Shape = (m, r) => {
       // Somebody has put a prop under it, and somebody else a splint round it.
       beam(m, at(w + 1.3, 0.1), at(w - 0.1, h - w + 0.2), 0.16, 0.18, { ...boards, solid: false });
       tube(m, [at(-w, 1.45), at(-w, (h - w) / 2), at(-w, 2.15)], 0.2, { tex: 'twist', tint: 0xf0dcb8, solid: false, cell: 9 }, { n: 7 });
-    }
-    if (i === 4) {
-      // It is seen to. The ladder has been there since; the lamp is lit again the day there is something to light.
-      const [foot, head] = [at(-w - 0.95, 0.1), at(-0.5, h - 0.15)];
-      for (const s of [-0.24, 0.24]) beam(m, [foot[0], foot[1], foot[2] + s], [head[0], head[1], head[2] + s], 0.08, 0.1, { ...boards, solid: false });
-      for (let q = 1; q < 10; q++) m.bar([foot[0] + (head[0] - foot[0]) * q * 0.1, foot[1] + (head[1] - foot[1]) * q * 0.1, foot[2] + (head[2] - foot[2]) * q * 0.1 - 0.24], [foot[0] + (head[0] - foot[0]) * q * 0.1, foot[1] + (head[1] - foot[1]) * q * 0.1, foot[2] + (head[2] - foot[2]) * q * 0.1 + 0.24], 0.035, { ...boards, solid: false, cell: 9 }, 4);
     }
   }
   // What stops here: a shuttle, on a board over the end of the line, as on the posts where it stops elsewhere.
