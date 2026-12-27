@@ -18,6 +18,18 @@ const upTo = (id) => async (d) => {
   d.still();
   return Math.hypot(e.pos.x - d.p.pos.x, e.pos.z - d.p.pos.z) < e.radius + 1.5 || d.fail(`not up to ${id}`);
 };
+// The lead catches for a quarter second after it goes on. Let it settle
+// before swimming up from a sill or the first knot to the next one.
+const afloat = async (d) => {
+  if (d.p.deep) {
+    await d.wait(0.36);
+    await d.tap('crouch');
+  }
+  return d.until(() => d.p.move === 'swim', 2, 'clear of the lead');
+};
+// Drifting back in from the sluice one is often at the surface before looking.
+// Float up beside the handrail so the same way can be joined there or on the sill.
+const surface = async (d) => (await afloat(d)) && d.until(() => d.at.y >= 32.4, 8, 'above the tread');
 const bubbles = (d) => d.find([d.w.here.p(-6.7, 0, -32)], 'the bubbles');
 
 export default {
@@ -52,7 +64,20 @@ export default {
   // By the column of bubbles on the way: straight across takes as long as the air in a hat lasts, and that is no road to show anybody.
   'treadles.crankhall': { 'tr-7>tr-8': [bubbles, calm('tr-8')], 'tr-8>tr-7': [bubbles, calm('tr-7')] },
   // Over from the ledge afloat, and down on to the low end of the pedal: that moves, so the walker finds no floor on it.
-  'treadles.left': { 'tr-6>tr-rope': [heavy, adrift(-12, -5), heavy, upTo('tr-rope')] },
+  'treadles.left': {
+    'tr-6>tr-rope.2': [surface, adrift(0, -5), heavy, upTo('tr-rope')],
+    'dy-sluice>tr-rope.2': [surface, adrift(0, -5), heavy, upTo('tr-rope')],
+    'dy-sluice>tr-rope': [surface, adrift(-12, -5), heavy, upTo('tr-rope')],
+    // Once loose the chock floats across the direct line. Pass round its north end.
+    'dy-sluice>tr-6': [surface, adrift(17, -16.5), adrift(4, -16.5), adrift(-18.3, 0.3), (d) => d.wait(0.4), heavy, calm('tr-6')],
+    '>tr-rope': [afloat, adrift(-12, -5), heavy, upTo('tr-rope')],
+    '>tr-rope.2': [afloat, adrift(0, -5), heavy, upTo('tr-rope')],
+    '>tr-6': [afloat, adrift(-18.3, 0.3), heavy, calm('tr-6')],
+  },
+  'treadles.right': {
+    // Keep the lead on to the foot of the stair. Afloat, the thread leads into its risers.
+    'tr-7>tr-vent': [heavy, [21, 4, -11.7], [21, 9.6, 0], [14, 9.6, 0], (d) => d.find([d.w.here.p(3.4, 17.6, -3.6)], 'the vent')],
+  },
   // From the foot of the spindle, and not from the top of it.
   'roll.core': { 'ro-core-thread>ro-10': [calm('ro-10')] },
   // The cork is the way in, not the way out.

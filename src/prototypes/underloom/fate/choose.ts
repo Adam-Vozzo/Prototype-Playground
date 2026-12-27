@@ -36,6 +36,8 @@ const CROSS = 20,
  * the room it is gone through from.
  */
 const STEEP: Record<string, Record<string, number>> = {
+  // Back up the Long Drop takes longer than going on through the door at the water's edge.
+  'th-17': { 'thrums.landing': 35 },
   // Up a seam of the Gallery hold by hold, out over the lip of the goods chute, and seventeen metres down. The bobbin hoist goes there from under the town.
   'cr-thrums': { 'thrums.gallery': 240 },
 };

@@ -141,7 +141,8 @@ const early = ['snarl', 'arrived', 'dowager', 'caught'],
       await leads('gap', 'and blue');
     },
     async left() {
-      await begin('treadles.left', undefined, all + '+toll+wick+plumb', [...early, 'tuned', 'provost', 'pumps', 'dyer']);
+      // The default spawn is the sluice, beside the other mooring. Come by the Crank Hall.
+      await begin('treadles.left', 'tr-6', all + '+toll+wick+plumb', [...early, 'tuned', 'provost', 'pumps', 'dyer']);
       const l = await leads('tr-rope', 'coming in');
       const ropes = g.things.all.filter((e) => !e.gone && (e.name === 'tr-rope' || e.scan?.().id === 'tr-rope'));
       want(ropes.length === 2, `${ropes.length} moorings`);
