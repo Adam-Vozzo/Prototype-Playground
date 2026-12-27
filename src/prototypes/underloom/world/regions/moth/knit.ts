@@ -46,7 +46,6 @@ export function along(pts: P[], every: number, lies: Ground): P[][] {
       [dx, dz] = [(b[0] - a[0]) / l, (b[2] - a[2]) / l];
     return across.map((w): P => {
       const [x, z] = [p[0] - dz * w, p[2] + dx * w];
-      // Thick, and it has rucked up here and there as it was walked on.
       return [x, 0, z];
     });
   });
@@ -66,9 +65,10 @@ export function along(pts: P[], every: number, lies: Ground): P[][] {
   ease(2, 24);
   const down = rows.map((row) => row.map((p) => lies(p[0], p[2])));
   rows.forEach((row, i) => row.forEach((p, n) => (p[1] = down[i][n])));
-  ease(1, 5);
-  // Thick, and it has rucked up here and there as it was walked on.
-  rows.forEach((row, i) => row.forEach((p, n) => (p[1] = Math.max(p[1], down[i][n]) + (n === 0 || n === across.length - 1 ? 0.03 : 0.13) + 0.05 * Math.min(1, i / 3) * Math.sin(i * 0.9 + across[n]))));
+  ease(1, 3);
+  // Thick, and it has rucked up here and there as it was walked on. (Never a hand's breadth: what lies that close to the ground doesn't thin out
+  // for the camera, and a hole in the scarf that follows one about is no scarf.)
+  rows.forEach((row, i) => row.forEach((p, n) => (p[1] = Math.max(p[1], down[i][n]) + (n === 0 || n === across.length - 1 ? 0.03 : 0.09) + 0.03 * Math.min(1, i / 3) * Math.sin(i * 0.9 + across[n]))));
   return rows;
 }
 /**
