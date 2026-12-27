@@ -1,11 +1,12 @@
 /** Scenery of the lower Creel: where the belt comes in, the long aisle, the Counting House, the crabs' shelf and the last Reacher. */
 import type { Coat, Mason, P } from '../../../areas/mason';
 import { CHAMFER } from '../../frame';
-import type { Shapes } from '../../types';
+import type { ShapeKit, Shapes } from '../../types';
 import { beam, chance, clutter, deco, ledge, pillar, railing, sag, shade, sign, stair, tilted, tube, turned } from '../../kits/common';
 import { soft } from '../../kits/drifts';
 import { bobbin, hue, kept, nook, quills, RED, shelf, stood, threads, turnedWood, wood } from '../../kits/creel';
 import { hanger } from '../../kits/bearers';
+import { socket } from '../../kits/joinery';
 import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, gangway, gapped, ground, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, panels, post, press, rails, ringArm, runner, shoe, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { hank, lit, litter, skeins, slung, stub, trolley, worn } from './dress';
 import { bank, hopper } from './fleece';
@@ -158,10 +159,13 @@ function scales(m: Mason, x: number, z: number) {
  * red thread, which runs back over all three roads to the door one came in by, from arm to arm along the uprights. Red carries you, here as well.
  */
 function redline(m: Mason) {
-  const eye: P[] = [[-1.2, 6.6, 35], [-5, 7.4, 32], [-5, 8.2, 20], [-5, 8.9, 8], [-5, 10.4, -4], [-5, 11.2, -16], [-5, 12.7, -28], [5, 13.2, -28], [5, 14.8, -16], [5, 16.4, -4], [-5, 17.2, -4]],
+  const eye: P[] = [[-1.65, 6.6, 35.36], [-5, 7.4, 32], [-5, 8.2, 20], [-5, 8.9, 8], [-5, 10.4, -4], [-5, 11.2, -16], [-5, 12.7, -28], [5, 13.2, -28], [5, 14.8, -16], [5, 16.4, -4], [-5, 17.2, -4]],
     reel: P = [-15.9, 20.6, -7.7],
     red = deco({ tex: 'twist', uv: 0.5, tint: RED, glow: 0.3 }),
     all: P[] = [...eye, [reel[0] + 1.6, reel[1] + 0.9, reel[2]]];
+  // The first end is wound on a peg sunk in the south planking.
+  m.bar([-1.65, 6.6, 35.5], [-1.65, 6.6, 35.05], 0.16, strap, 8);
+  m.bar([-1.65, 6.6, 35.1], [-1.65, 6.6, 35.03], 0.24, deco({ tex: 'brass', tint: hue.brass }), 8);
   for (let i = 1; i < all.length; i++) {
     const [a, b] = [all[i - 1], all[i]],
       far = Math.hypot(b[0] - a[0], b[2] - a[2]),
@@ -171,13 +175,19 @@ function redline(m: Mason) {
     for (const k of far > 9 ? [2, 5] : [3]) if (i < all.length - 1) skeins(m, [line[k][0], line[k][1], line[k][2]], [line[k][0] + (b[0] - a[0]) * 0.02, line[k][1], line[k][2] + (b[2] - a[2]) * 0.02], 1, { long: i === 5 ? 5.6 : 1.5, rod: false, tints: [RED] });
   }
   // Two draws have run slack. First from the bobbin in the sling, then all the way down to the one on the boards.
-  for (const [z, x, y, end, drop] of [[20, -11.35, 9.92, 20, 6.14], [8, -11.15, 2.35, -1.23, 1.94]]) {
-    m.bar([-6.35, 7.4, z], [-7.02, 7.4, z], 0.11, strap, 6);
+  for (const [z, x, y, end, drop] of [[20, -11.38, 9.92, 20, 6.14], [8, -11.15, 2.35, -1.5, 1.94]]) {
+    const slung = z === 20;
+    m.bar([-6.35, 7.4, z], [-7.08, 7.4, z], 0.13, strap, 7);
+    m.bar([-7.03, 7.4, z], [-7.13, 7.4, z], 0.23, deco({ tex: 'brass', tint: hue.brass }), 8);
     for (const [i, slack] of [0, 0.51, 0.8, 1.01, 1.17].entries()) {
       const off = (i - 2) * 0.065;
-      const draw = sag([-6.82 + off, 7.4, z + off * 0.5], [x, y + off, end + off * 1.4], drop - slack, 14);
-      if (z === 20) draw.push([-11.8, y + off, end + off]);
-      tube(m, draw, i === 0 ? 0.046 : 0.094, { ...red, tint: i % 2 ? 0xc5240d : RED }, { n: 5, caps: false });
+      // More samples in the deep bight. Fan the strands along the reel, the ends buried inside the winding.
+      const draw = sag([-6.82 + off, 7.4, z + off * 0.5], [x - off * 0.6, y + off, end + off], drop - slack, slung ? 30 : 16);
+      if (slung) {
+        draw.at(-1)![1] -= 0.16;
+        draw.push([-11.46, y + off - 0.045, end + off], [-11.58, y + off, end + off], [-11.84, y + off, end + off]);
+      }
+      tube(m, draw, i === 0 ? 0.046 : 0.094, { ...red, tint: i % 2 ? 0xc5240d : RED }, { n: 5, smooth: true, caps: false });
     }
   }
   // An arm with an eye in it wherever it touches a post.
@@ -192,6 +202,28 @@ function redline(m: Mason) {
     beam(m, [-17.5, reel[1] - 2.6, reel[2] + s * 2.9], [reel[0], reel[1] - 0.2, reel[2] + s * 2.9], 0.26, 0.34, deco({ ...wood, foot: 0 }));
   }
   m.bar([reel[0], reel[1], reel[2] - 3.1], [reel[0], reel[1], reel[2] + 3.1], 0.16, deco(strap), 7);
+}
+
+/** The same saffron that binds a usable ring, paid out from the little reel at eye height all the way to the hook. */
+function lineReel(m: Mason, r: ShapeKit, wall: number) {
+  const z = 30.1, face = z + 0.2,
+    gold = deco({ tex: 'twist', tint: 0xffb635, glow: 0.57, uv: 0.46 }),
+    brass = deco({ tex: 'brass', tint: hue.brass });
+  ringArm(m, r, [wall, 8.3, z], [-8.55, 7.45, z]);
+  m.bar([wall, 1.1, z], [-9.46, 1.1, z], 0.14, strap, 8);
+  for (const x of [-9.85, -9.54]) m.bar([x - 0.035, 1.1, z], [x + 0.035, 1.1, z], 0.25, strap, 9);
+  m.bar([-9.82, 1.1, z], [-9.56, 1.1, z], 0.205, gold, 10);
+  m.bar([-9.47, 1.1, z], [-9.43, 1.1, z], 0.084, brass, 6);
+  // Two sheaves on the front of the arm leave the pull up to the high ring clear.
+  for (const [x, y] of [[-9.52, 8.33], [-8.55, 8.4]]) {
+    m.bar([x, y, z], [x, y, face + 0.06], 0.13, strap, 9);
+    m.bar([x, y, face + 0.05], [x, y, face + 0.1], 0.2, strap, 9);
+    m.bar([x, y, face + 0.09], [x, y, face + 0.13], 0.074, brass, 6);
+  }
+  tube(m, [[-9.68, 1.1, face], [-9.68, 8.33, face], [-9.64, 8.44, face], [-9.52, 8.49, face],
+    [-8.55, 8.56, face], [-8.44, 8.51, face], [-8.39, 8.4, face], [-8.41, 8.24, face], [-8.55, 7.77, z]],
+    0.055, gold, { n: 6, smooth: true });
+  m.lamp(-8.8, 7.9, z + 0.55, hue.lamp, 4.5, 1.5);
 }
 
 /** Whatever it has cut in a lifetime, trodden round into a ring, with the bright things stuck in upright so that they can be counted. */
@@ -447,8 +479,14 @@ const shapes: Shapes = {
     m.at(e0 + 0.1, 0, zm, W, () => {
       const wide = dz - 0.5, frame = deco({ ...post, foot: 0, cell: 6 });
       panels(m, 3.2, () => m.quad([-wide / 2, head, 0.06], [wide / 2, head, 0.06], [wide / 2, 16.5, 0.06], [-wide / 2, 16.5, 0.06], { tex: 'spools', solid: false, cell: 4, glow: 0.3 }));
-      for (let j = 0; j <= 5; j++) m.box(0, 0.42 + j * 3.2, 0.2, wide + 0.3, 0.14, 0.4, frame, 'n');
-      for (const s of [-1, 0, 1]) m.box((s * wide) / 2, 0, 0.17, 0.24, 16.6, 0.34, frame, 'nb');
+      // The backs of the three empty bays now show through the wire.
+      for (let j = 0; j <= 5; j++) m.box(0, 0.42 + j * 3.2, 0.2, wide + 0.3, 0.14, 0.4, frame, j < 3 ? '' : 'n');
+      for (const s of [-1, 0, 1]) {
+        const x = (s * wide) / 2;
+        m.box(x, 0, 0.17, 0.24, 16.6, 0.34, frame, 'nb');
+        socket(m, x, 0, 0.17, 0.34, strap, { h: 0.22, out: 0.075 });
+        m.quad([x + 0.12, 0, 0.01], [x - 0.12, 0, 0.01], [x - 0.12, head, 0.01], [x + 0.12, head, 0.01], { ...frame, solid: false });
+      }
     });
     for (const y of [5.6, 11, 16.6]) {
       m.box(cx, y + 0.02, z0, e0 - w0 + 0.34, 0.34, 0.4, strap);
@@ -460,7 +498,7 @@ const shapes: Shapes = {
     day(m, r, -9.2, 0, 5, 3.4, { long: 8, seen: false });
     // One purchase on each side, then the same high ring over the lip. Neither pull crosses the iron.
     ringArm(m, r, [-6, 21.6, 32], [-7.8, 19.6, z0]);
-    ringArm(m, r, [w0, 12.4, 33.6], [-8, 11.4, 33.6]);
+    lineReel(m, r, w0);
     ringArm(m, r, [-6, 11.4, 20], [-8, 11.4, 24]);
     // Where the chimney lets you out: high on the north wall, and down from there by two shelves.
     deck(m, -6.4, -35.4, 3.4, -30.6, 22, { open: 'n' });
