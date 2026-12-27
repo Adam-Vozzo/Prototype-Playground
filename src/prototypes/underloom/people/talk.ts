@@ -118,6 +118,8 @@ function recall(game: Game, who: Speaker): Mind {
 export interface Extras {
   /** What else they say to somebody who has come early, or late (story/strangers.ts). */
   strange?(n: Now, who: string, room: string): TalkLine[];
+  /** What they've noticed of the place that comes next (story/next.ts). Asked only when it will be said. */
+  next?(n: Now, who: string, room: string): TalkLine[];
   /** Somewhere they've heard about, if the hero has had nothing new for a while (story/rumours.ts). */
   rumour?(game: Game): string | null;
 }
@@ -175,13 +177,16 @@ export function converse(game: Game, who: Speaker, v: Voice, extras: Extras = {}
   const greet = (x: Exchange) => {
     const l = tell(x),
       more = extras.strange?.(m.n, who, m.room) ?? [],
-      at = l[l.length - 1]?.choices ? l.length - 1 : l.length;
-    return [...l.slice(0, at), ...more, ...l.slice(at)];
+      at = l[l.length - 1]?.choices ? l.length - 1 : l.length,
+      // Hello, a blow, something handed over or a question put to you is enough for one talk.
+      full = x.id === 'first' || x.again || l.some((t) => t.choices);
+    return [...l.slice(0, at), ...more, ...l.slice(at), ...(full ? [] : (extras.next?.(m.n, who, m.room) ?? []))];
   };
   const open = v.opens.find(due),
-    news = open ? null : (extras.rumour?.(game) ?? null),
-    lines = follow(news ? [v.line(news)] : open ? greet(open) : idle[(f['idle.' + who] ?? 0) % idle.length].map((t) => v.line(t)));
-  if (!open && !news) bump(game, 'idle.' + who);
+    ahead = open ? [] : (extras.next?.(m.n, who, m.room) ?? []),
+    news = open || ahead.length ? null : (extras.rumour?.(game) ?? null),
+    lines = follow(ahead.length ? ahead : news ? [v.line(news)] : open ? greet(open) : idle[(f['idle.' + who] ?? 0) % idle.length].map((t) => v.line(t)));
+  if (!open && !ahead.length && !news) bump(game, 'idle.' + who);
   bump(game, 'met.' + who);
   f['forgave.' + who] = f['hit.' + who] ?? 0;
   return {
