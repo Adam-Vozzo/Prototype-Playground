@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { recipe, sheet as paint } from '../look/paint';
+import { recipe, sheet as paint, weather } from '../look/paint';
 import type { Coat, Mason, P } from '../areas/mason';
 import { bell, type Clay, egg, hoop, turned, mixed, type Slow, sheet, strand, tau, v3 } from './clay';
 
@@ -37,6 +37,56 @@ recipe('nacre', () =>
         ink.fillStyle = '#f4eedb';
         ink.fillRect(x + 2, y - 6, rand() < 0.22 ? 3 : 1, 1);
       }
+  }),
+);
+// One length from shoulder to wrist. The last scales break into freckles,
+// leaving thin blue vessels visible through the skin. Negative V runs back
+// from the bare wrist end of the same sheet for the palm and fingers.
+const tide = { ...pearl, tex: 'tide-skin', glow: 0.1 } as const;
+recipe('tide-skin', () =>
+  paint(112, 384, (ink, rand) => {
+    ink.fillStyle = '#e1dfd1';
+    ink.fillRect(0, 0, 112, 384);
+    for (let i = 0; i < 16; i++) {
+      const x = rand() * 112,
+        y = rand() * 313;
+      ink.strokeStyle = '#46767843';
+      ink.beginPath();
+      ink.moveTo(x, y);
+      ink.bezierCurveTo(x + 3, y + 23, x - 11, y + 28, x - 7, y + 63);
+      ink.moveTo(x - 5, y + 31);
+      ink.lineTo(x + 5, y + 48);
+      ink.stroke();
+    }
+    for (let i = 0; i < 430; i++) {
+      const x = rand() * 112,
+        y = rand() * 384,
+        r = rand() ** 4 * 2.2 + 0.4;
+      ink.fillStyle = i % 3 ? '#75433063' : '#fffaeaa0';
+      ink.beginPath();
+      ink.arc(x, y, r, 0, tau);
+      ink.fill();
+    }
+    for (let y = 392; y > 96; y -= 8) {
+      for (let j = 0; j < 8; j++) {
+        const x = j * 14 + (y % 16 ? 7 : 0),
+          deep = smoothstep(y + 33 * Math.sin((x * tau) / 112), 112, 292);
+        if (rand() > deep) continue;
+        for (const dx of x === 0 ? [0, 112] : [x]) {
+          ink.fillStyle = '#5b7a7b';
+          ink.beginPath();
+          ink.ellipse(dx, y, 7.5, 9, 0, 0, tau);
+          ink.fill();
+          ink.fillStyle = j % 3 ? '#abc5bf' : '#c2cebd';
+          ink.beginPath();
+          ink.ellipse(dx, y + 0.5, 6.9, 8.3, 0, 0, tau);
+          ink.fill();
+          ink.fillStyle = '#fff6d4';
+          ink.fillRect(dx + 1, y - 7, 3, 1);
+        }
+      }
+    }
+    weather(ink, 42, 43);
   }),
 );
 const spine = [
@@ -164,13 +214,13 @@ const arm = new T.CatmullRomCurve3([
   v3(0.58, 11.77, -3.08),
 ]);
 export function* drape(c: Clay): Slow {
-  const line = (pts: P[], r: number | ((t: number) => number), flat = 1, out = v3(0, 0, 1)) =>
+  const line = (pts: P[], r: number | ((t: number) => number), flat = 1, out = v3(0, 0, 1), wraps = 4) =>
     strand(
       c,
       pts.map((p) => v3(...p)),
       r,
-      pearl,
-      { flat, n: 18, bits: 20, out: () => out, tint: (t, u) => mixed(0x527778, 0xa0aea1, 0.19 + 0.54 * t + 0.13 * Math.cos(tau * u * 5)) },
+      tide,
+      { flat, n: 18, bits: 32, uv: [wraps, 1], out: () => out, tint: (t, u) => mixed(0x306374, 0xb5bfab, 0.18 + 0.58 * t + 0.09 * Math.cos(tau * u * 5)) },
     );
   yield* line(
     [
@@ -181,8 +231,10 @@ export function* drape(c: Clay): Slow {
       [-2.1, 11.81, -2.4],
       [-1.22, 12.58, -1.15],
     ],
-    (t) => 2.29 - 1.14 * t + 0.65 * Math.exp(-(((t - 0.6) * 7) ** 2)) - 0.53 * smoothstep(t, 0.61, 0.82),
+    (t) => 2.29 - 1.14 * t + 0.65 * Math.exp(-(((t - 0.6) * 7) ** 2)) - 0.53 * smoothstep(t, 0.61, 0.82) + 0.076 * bell(t - 0.85, 0.1) * Math.cos(tau * t * 12),
     0.77,
+    v3(0, 0, 1),
+    5,
   );
   yield* line(
     [
@@ -193,9 +245,10 @@ export function* drape(c: Clay): Slow {
       [2.64, 8.56, -1.7],
       [2.75, 8.11, -0.81],
     ],
-    (t) => 1.18 - 0.73 * t + 0.14 * Math.cos(7 * t),
+    (t) => 1.18 - 0.73 * t + 0.14 * Math.cos(7 * t) + 0.069 * bell(t - 0.63, 0.09) * Math.cos(tau * t * 11),
     1,
     v3(0, 1, 0),
+    3,
   );
   // The loose fold under the listening arm runs right out on to her lap.
   yield* line(
@@ -223,16 +276,27 @@ export function* drape(c: Clay): Slow {
     0.77,
     v3(0, 0, 1),
   );
-  yield* egg(c, [2.66, 8.11, -0.68], [0.84, 0.43, 0.74], pearl, { n: 18 });
-  for (let i = 0; i < 5; i++)
-    yield* line(
-      [
-        [2.74, 8.26, -1],
-        [2.17 + i * 0.29, 7.8, -0.58 + i * 0.1],
-        [1.75 + i * 0.3, 7.3, 0.38 + i * 0.15],
-      ],
-      (t) => 0.2 * (1 - t ** 5),
+  // Thumb towards her body, long fingers resting over the fall of the hip.
+  const palm = { ...tide, tint: 0xb9c5b1 };
+  yield* egg(c, [2.76, 8.26, -0.52], [0.81, 0.39, 0.85], palm, { n: 18, uv: [2, -0.28] });
+  for (let i = 0; i < 4; i++) {
+    const x = 2.22 + 0.37 * i,
+      z = [1.42, 1.49, 1.17, 0.76][i],
+      y = 7.98 - 0.18 * i,
+      tip = x + 0.14 * (i - 1);
+    yield* strand(
+      c,
+      [v3(x, 8.35, -0.61), v3(x, 8.38 - 0.036 * i, 0.07), v3(lerp(x, tip, 0.6), 8.24 - 0.112 * i, 0.66 * z), v3(tip, y, z), v3(tip - 0.02, y - 0.24, z + 0.04)],
+      (t) => (0.204 - 0.078 * t + 0.029 * bell(t - 0.52, 0.09)) * (1 - t ** 15),
+      palm,
+      { n: 10, bits: 16, uv: [1, -0.32] },
     );
+  }
+  yield* strand(c, [v3(2.48, 8.25, -0.8), v3(2.09, 8.3, -0.44), v3(1.68, 8.31, 0.05), v3(1.53, 8.09, 0.49)], (t) => (0.31 - t * 0.15) * (1 - t ** 9), palm, {
+    n: 12,
+    bits: 14,
+    uv: [1, -0.29],
+  });
 }
 
 export function* reachFrom(c: Clay, upper: boolean): Slow {
@@ -241,11 +305,11 @@ export function* reachFrom(c: Clay, upper: boolean): Slow {
     c,
     [v3(0, 0, -0.16), v3(0, 0.11, length * 0.37), v3(0, 0.075, length * 0.7), v3(0, 0, length + 0.06)],
     (t) => (upper ? 0.8 - 0.31 * t : 0.37 + 0.17 * bell(t - 0.24, 0.33) - 0.05 * t),
-    pearl,
-    { bits: 16, n: 16, tint: (t, u) => mixed(0x486b70, 0xb9b69f, 0.19 + Math.sin(u * tau * 6) * 0.074 + 0.62 * (upper ? 0.46 * t : 0.46 + 0.54 * t)) },
+    tide,
+    { bits: 16, n: 16, uv: [2, upper ? 1 : -0.48], tint: (t, u) => mixed(0x486b70, 0xb9b69f, 0.19 + Math.sin(u * tau * 6) * 0.074 + 0.62 * (upper ? 0.46 * t : 0.46 + 0.54 * t)) },
   );
   if (!upper) for (const z of [3.12, 3.29, 3.51]) yield* hoop(c, v3(0, 0.05, z), v3(0, 0, 1), 0.39, 0.056, { ...pearl, tint: z === 3.29 ? 0xd6aa5d : 0x426060 });
-  if (upper) yield* egg(c, [0, 0, length], [0.52, 0.55, 0.51], { ...pearl, tint: 0x7c8e84 }, { n: 16 });
+  if (upper) yield* egg(c, [0, 0, length], [0.52, 0.55, 0.51], { ...tide, tint: 0x91a69b }, { n: 16, uv: [2, -0.36] });
 }
 export function* mane(c: Clay): Slow {
   const line = (pts: P[], r: number | ((t: number) => number), flat = 1, out = v3(0, 0, 1)) =>
@@ -410,6 +474,8 @@ export function* fluke(c: Clay): Slow {
 export function* fringe(c: Clay): Slow {
   const brass = { ...pearl, tint: 0xb99156 },
     lip = { ...pearl, tint: 0xe1c182 };
+  // The matching ring sits just behind the first knuckle on the resting hand.
+  yield* hoop(c, v3(2.97, 8.27, 0.24), v3(0.09, -0.41, 1), 0.2, 0.047, brass);
   // A scalloped cape folded over the shoulder. The outer ray and the two shells
   // that weight it are what one sees looking back down from the ear.
   for (let i = 0; i < 13; i++) {

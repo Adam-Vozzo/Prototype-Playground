@@ -8,6 +8,7 @@
  */
 import * as T from 'three';
 import type { Coat, Mason, P } from '../areas/mason';
+import { chemistry } from '../sim/elements';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
 import { away, likeness, limb, piece, put, Wave } from './bits';
@@ -81,13 +82,17 @@ async function woman(ring: Ring, at: V3, yaw: number) {
   // loose weed does. The climb underneath stays solid.
   for (const q of [head, shoulderFold]) if (q.mover) q.mover.clear = true;
   for (const q of still) q.skin.uniforms.uThin.value = 1;
-  const edge = [];
+  for (const q of [shoulderFold, upper, fore]) {
+    q.skin.uniforms.uWet.value = 0.46;
+    q.skin.uniforms.uRim.value = 0.12;
+  }
+  const edge: typeof still = [];
   for (let step = 0; step < TOP; step++) edge.push(await model((c) => fin(c, step)));
   still.push(...edge);
   for (let k = 0; k < 18; k++) {
     const skin = m.part(() => back(m, k, k + 1), true);
     skin.skin.uniforms.uWet.value = 0.53;
-    skin.skin.uniforms.uRim.value = 0.6;
+    skin.skin.uniforms.uRim.value = 0.27;
     skin.skin.uniforms.uLift.value = 1.42;
     still.push(skin);
     await breath();
@@ -105,6 +110,7 @@ async function woman(ring: Ring, at: V3, yaw: number) {
   const free = new T.Group();
   m.group.add(free);
   for (const q of [...still, ...all]) free.add(q.node);
+  let close = 0;
   const origin = v3(),
     up = v3(0, 1, 0),
     axis = v3(Math.sin(yaw), 0, Math.cos(yaw));
@@ -117,18 +123,36 @@ async function woman(ring: Ring, at: V3, yaw: number) {
       free.position.copy(at).sub(delta.copy(at).applyQuaternion(free.quaternion));
       free.updateMatrixWorld(true);
     },
-    swim(t: number) {
-      const k = ease(clamp(t / 7)),
-        sail = ease(clamp((t - 2) / 8));
+    swim(t: number, dt: number, speaking: boolean) {
+      // When the road has served, let the colour die away into the water.
+      const pale = ease(clamp(t / 3.5));
+      for (const q of edge) {
+        q.skin.uniforms.uTint.value.setRGB(1 - 0.87 * pale, 5.4 - 3.8 * pale, 2.3 - 1.48 * pale);
+        q.skin.uniforms.uLift.value = 1;
+      }
+      close += (Number(speaking) - close) * damp(2.8, dt);
+      const k = ease(clamp(t / 5.5)),
+        sail = ease(clamp((t - 1.35) / 6.2));
       free.rotation.set(0.13 * sail + 0.035 * Math.sin(t * 0.92) * k, -0.16 * sail + 0.17 * Math.sin(t * 0.43) * sail, 0.052 * k * Math.sin(t * 0.61), 'YXZ');
       origin.set((-4.25 + 2.74 * Math.sin(t * 0.38)) * sail, (4.04 + 0.72 * Math.sin(t * 0.75)) * k, (6.31 + 2.26 * Math.sin(t * 0.46)) * sail).applyAxisAngle(up, yaw);
+      origin.z += 1.35 * close;
+      origin.y -= 0.55 * close;
       free.position.copy(at).sub(delta.copy(at).applyQuaternion(free.quaternion)).add(origin);
       free.updateMatrixWorld(true);
     },
     edge,
     head,
-    /** What she is known by. */
-    likes: [head, roots, lamp, grip],
+    /** The portrait has its own camera. The hero behind the ear can otherwise
+     * cut a hole in it even when the main shot is clear. */
+    portrait(who: () => Entity) {
+      const parts = [head, roots, lamp, grip];
+      ring.off(likeness(ring.game, who, parts));
+      ring.off(
+        ring.game.bus.on('talk', ({ who: speaker, open }) => {
+          if (speaker === who()) for (const q of parts) q.skin.uniforms.uThin.value = open ? 0 : 1;
+        }),
+      );
+    },
     /** The middle of her face. */
     face: (o: V3) => o.set(0, 1.05, 0.9).applyMatrix4(head.node.matrixWorld),
     knuckle,
@@ -194,6 +218,7 @@ async function make(f: Fight): Promise<Body> {
     palm = new T.Vector3(),
     v = new T.Vector3(),
     w = new T.Vector3();
+  const silver = new T.Color(0xd4f2ea);
   let loose = 0,
     lift = 0,
     nod = 0,
@@ -209,6 +234,7 @@ async function make(f: Fight): Promise<Body> {
     cut: typeof f.hero.attack = null,
     first = true,
     told = false,
+    exhale = 0,
     said = 0,
     dur0 = 0;
   // The road follows the crown of the back. Height alone cannot tell a lap from the
@@ -265,18 +291,29 @@ async function make(f: Fight): Promise<Body> {
     // Nothing one does to her with a stick is anything to her.
     soft: () => 0,
     struck() {
-      if (game.time - said > 6) ((said = game.time), f.voice?.says('seen'));
+      if (game.time - said > 6 && stepOf(f.hero.pos.y) < TOP) ((said = game.time), f.voice?.says('seen'));
       return 'clink';
     },
   });
-  f.part({ name: 'hand', on: knuckles, radius: 1.1, height: 1.6, live: () => f.id === 'pat' && f.stage === 'warn', soft: () => 0 });
+  // A parry turns the hand away. Only the time spent at her ear counts.
+  f.part({
+    name: 'hand',
+    on: knuckles,
+    radius: 1.1,
+    height: 1.6,
+    live: () => f.id === 'pat' && f.stage === 'warn',
+    soft: () => 0,
+    deflectOnly: true,
+  });
+  const listening = () => f.phase === 2 && f.hp <= f.now.hp * 0.2;
   core.skin = she.head.skin;
-  core.focus = (o) => (f.stage === 'talks' ? she.face(o) : o.copy(face.position));
+  core.focus = (o) => (f.stage === 'talks' || f.stage === 'over' ? she.face(o) : o.copy(face.position));
   core.face = 1.7;
-  ring.off(likeness(game, () => core, she.likes));
+  she.portrait(() => core);
 
   return {
     core,
+    roam: () => !listening(),
     climb(o) {
       const p = f.hero.pos,
         h = p.y - seat.at.y;
@@ -366,7 +403,7 @@ async function make(f: Fight): Promise<Body> {
 
       // The crook glances off the scales. The stroke goes on up the dorsal fin.
       const swing = f.hero.attack;
-      if (f.on && swing && swing !== cut && swing.t >= swing.hitAt) {
+      if (f.on && !listening() && swing && swing !== cut && swing.t >= swing.hitAt) {
         cut = swing;
         const h = game.solids.ray(v.copy(p0).setY(p0.y + 0.72), w.set(Math.sin(f.hero.yaw), 0, Math.cos(f.hero.yaw)), 2.2);
         const onBoard = p0.distanceToSquared(of(v, 1.9, 0.35, 8.2)) < 11;
@@ -404,7 +441,11 @@ async function make(f: Fight): Promise<Body> {
             // Whoever films her, and draws her beside her words, has to know where her face is: ahead of her, not at whoever sits at her ear.
             f.yaw = core.yaw = seat.yaw + ASIDE;
             f.hear();
-          } else if (n >= TOP) f.wound((total * dt) / LISTEN);
+          } else if (n >= TOP) {
+            const still = listening();
+            f.wound((total * dt) / LISTEN);
+            if (!still && listening()) f.down(0.45);
+          }
         } else if (done >= 1) f.wound(9999);
         else if (left < f.hp - 1) f.wound(f.hp - Math.max(1, left));
       }
@@ -476,12 +517,29 @@ async function make(f: Fight): Promise<Body> {
       if (dead) {
         [tn, ts, tp] = [0.08, ASIDE, 1];
         of(v, -0.62, 8.93, 2.55);
-        if (stage === 'settles') game.fx.burst('splash', face.position, { count: 2, speed: 1.8 });
       }
       // Until she has been told, her hand stays where it is, at her ear as well: the words say when she takes it away.
-      told = dead || (told && f.phase === 2);
-      if (stage === 'talks') [ts, tn, tp] = [ASIDE, 0.25, told ? 0.75 : 0];
+      told = dead || (f.phase === 2 && (told || (stage === 'talks' && game.ui.act?.act === 'breathe')));
+      if (stage === 'talks') {
+        [ts, tn, tp] = [ASIDE, told ? -0.21 : 0.25, told ? 1 : 0];
+        if (told) of(v, -2.25, 9.06, 2.25);
+      }
+      if (told && exhale < 2.9) {
+        exhale += dt;
+        const { strokes } = chemistry(game);
+        for (let i = 0; i < 22; i++) {
+          const age = exhale - 0.18 - i * 0.056;
+          if (age < 0 || age > 1.5) continue;
+          const a = i * 2.4 + age * 4;
+          w.set(0, 0.33, 1.62).applyMatrix4(she.head.node.matrixWorld);
+          w.z += 0.87 * (1 - Math.exp(-5 * age)) + Math.sin(a) * 0.26;
+          w.y += age * (2.2 + 0.32 * Math.cos(i));
+          w.x += Math.cos(a) * 0.22;
+          strokes.card(w, 0.11 + (i % 5) * 0.09, 'bubble', 0, silver, 0.94 * clamp(3 - 2 * age), 0.35);
+        }
+      }
       // She looks at whatever it is, as well as she can.
+      if (listening()) ts = ASIDE;
       if (f.on && !ts) ts = clamp(Math.atan2((p0.x - seat.at.x) * c - (p0.z - seat.at.z) * s, Math.max(1, (p0.x - seat.at.x) * s + (p0.z - seat.at.z) * c)) * 0.4, -0.5, 0.5);
       tn += 0.21 * Math.sin((noticed * Math.PI) / 0.76);
       if (first) (palm.copy(v), hand.copy(v));
@@ -492,17 +550,17 @@ async function make(f: Fight): Promise<Body> {
       nod += (tn - nod) * damp(3, dt);
       shake += (ts - shake) * damp(3.4, dt);
       reach += (tp - reach) * damp(fast, dt);
-      if (stage === 'over') {
-        loose += dt;
+      const released = stage === 'over' || (stage === 'talks' && ring.flag('#treadler'));
+      if (released) {
+        if (game.ui.talking !== core) loose += dt;
         lift = 1.53 + 0.84 * Math.sin(loose * 1.6);
-      }
-      if (stage !== 'over') {
+      } else {
         const roll = stage === 'turns' && f.phase === 1 ? Math.sin(k * Math.PI) : f.phase === 1 && id === 'flap' && busy ? (warn ? ease(k) : 1 - ease(k)) : 0;
         she.roll(roll * 0.072);
       }
       she.pose(lift, hand, turn, nod, shake, reach);
-      if (stage === 'over') {
-        she.swim(loose);
+      if (released) {
+        she.swim(loose, dt, game.ui.talking === core);
         for (const breath of airs) breath.on = false;
       }
       she.head.node.getWorldPosition(face.position).y += 1.2;
@@ -541,7 +599,8 @@ async function make(f: Fight): Promise<Body> {
       of(f.at, 1.9, 0, 8.2);
       f.yaw = f.way = seat.yaw;
       for (const q of she.edge) q.skin.uniforms.uTint.value.setScalar(1);
-      level = answering = noticed = 0;
+      level = answering = noticed = exhale = loose = 0;
+      told = false;
       cut = null;
       lift = shake = reach = 0;
       first = true;
@@ -608,7 +667,7 @@ const plan: BossPlan = {
   wakes: 2.6,
   turns: 1,
   keeps: 24,
-  ends: 3,
+  ends: 0.05,
   palette: 'treadles',
   phases: [
     {
@@ -711,7 +770,7 @@ const plan: BossPlan = {
       h = at.clone().add(v3(-0.62, 8.93, 2.55).applyAxisAngle(v3(0, 1, 0), yaw));
     let t = 0;
     r.off(() => she.dispose());
-    r.off(likeness(r.game, () => e, she.likes));
+    she.portrait(() => e);
     const e: Entity = r.add({
       ...(thing('scenery', new T.Group(), [], at.clone()) as Entity),
       name: 'treadler',
@@ -721,9 +780,10 @@ const plan: BossPlan = {
       radius: 6.4,
       height: 14,
       update(dt: number) {
-        t += dt;
+        const speaking = r.game.ui.talking === e;
+        if (!speaking) t += dt;
         she.pose(1.53 + 0.84 * Math.sin(t * 1.6), h, yaw - 0.9, 0.08 + 0.06 * Math.sin(t * 0.7), 0.31 * Math.sin(t * 0.3), 1);
-        she.swim(t + 10);
+        she.swim(t + 10, dt, speaking);
         she.head.node.getWorldPosition(e.pos).y -= 12;
       },
     });
