@@ -18,6 +18,7 @@
  *   scales    2.6 m   a beam with two pans: wool in one, somebody's idea of a pound in the other
  *   skin      any     lint over a net of points, one soft thing whatever it lies on or hangs from
  *   lodged    a line  what has come to rest along a wall, a step or the edge of a board, so that nothing stands on a bare line
+ *   fringe    a ring  lint coming in over bare floor in tongues, round a place that is kept clear
  *   tatters   a beam  lint hanging off the underside of something, thinner towards its ends, with the light in them
  *   bearing   a stand what holds one end of a great roller up: a block, two raking legs, a sill on timbers
  *   fallen    a heap  brick that came down from beside a gap and has sunk into the lint since
@@ -441,4 +442,27 @@ export function fallen(m: Mason, x: number, z: number, top: Ground, n: number, s
       lodged(m, [u - Math.sin(a) * s, 0, v - Math.cos(a) * s], [u + Math.sin(a) * s, 0, v + Math.cos(a) * s], s * 0.95, s * 0.42, { on: top, every: 0.4 });
     }
   }
+}
+/** Round (cx, cz) from angle `a0` to `a1` (0 is +z, a quarter turn +x): `edge` is how far out the lint lies as it lies, `reach` how far its longest tongue comes in from there, `on` the ground under all of it. */
+export function fringe(m: Mason, cx: number, cz: number, [a0, a1]: [number, number], edge: (a: number) => number, on: Ground, reach: number, o: { deep?: number; every?: number } = {}) {
+  const n = Math.max(6, Math.round(((a1 - a0) * edge((a0 + a1) / 2)) / (o.every ?? 0.32))),
+    deep = o.deep ?? 0.1,
+    q = chance(m, cx, n, cz)() * 9,
+    whole = a1 - a0 > tau - 0.01,
+    /** 0..1: mostly a little, and now and then a long one. A ring of it has to meet itself. */
+    tongue = (a: number) => {
+      const w = (k: number, p: number) => 0.5 + 0.5 * Math.sin((whole ? Math.round(k) : k) * a + p);
+      return Math.min(1, 0.1 + 0.55 * w(5, q) ** 2 + 0.45 * w(11, q * 2) ** 2 + 0.12 * w(19, q * 3));
+    },
+    // Its corners lie a finger above the ground, not in it: buried ones are baked dark and draw a line round the whole.
+    rows = [-1, -0.4, 0, 0.35, 0.7, 0.92, 1],
+    net = rows.map((t) =>
+      Array.from({ length: n + 1 }, (_, i): P => {
+        const a = mix(a0, a1, i / n),
+          R = Math.max(0.2, edge(a) - (t < 0 ? t * (1.5 + 0.6 * Math.sin(a * 4 + q)) : t * reach * tongue(a))),
+          [x, z] = [cx + Math.sin(a) * R, cz + Math.cos(a) * R];
+        return [x, on(x, z) + (t === -1 ? 0.018 : t === 1 ? 0.004 : t < 0 ? 0.03 : 0.015 + deep * (1 - t ** 2.4) * (0.4 + 0.6 * tongue(a))), z];
+      }),
+    );
+  skin(m, net, { ...k.floor, solid: false }, { flat: true });
 }

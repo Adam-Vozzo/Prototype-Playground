@@ -4,7 +4,7 @@ import {
   after, along, beam, boards, chance, columns, dark, deco, duct, dusk, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, shade, skirt, smooth, swell, tau, thread, track, tube, turned, warmth, windows,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
-import { bench, cans, mitts, skep } from './dress';
+import { bench, cans, fringe, mitts, skep } from './dress';
 import * as c from '../../kits/common';
 import * as dye from '../../kits/dye';
 
@@ -302,7 +302,7 @@ const vent: Shape = (m, r) => {
     red: Coat = { tex: 'brick', tint: 0xa8685a, solid: 'stone', foot: 0.2 },
     wave = swell(r),
     // A multiple of eight, so that a spoke runs into each corner: with twenty the floor went straight across them and left four holes.
-    n = 24;
+    n = 48;
   // The flue of the Dyeworks' boilers, with one floor of the mill let in round its lip.
   r.walls(red, { reveal: old });
   r.floor({ tex: 'slab', tint: 0x7a5a52, solid: 'stone' });
@@ -334,6 +334,24 @@ const vent: Shape = (m, r) => {
     m.quad([q[0], Y - 3, q[2]], [p[0], Y - 3, p[2]], [p[0], Y, p[2]], [q[0], Y, q[2]], { ...red, cell: 2 });
     m.quad([v[0], Y - 7, v[2]], [u[0], Y - 7, u[2]], [p[0], Y - 3, p[2]], [q[0], Y - 3, q[2]], { ...red, cell: 3 });
   }
+  // The heat keeps the stone clear, more or less: the lint creeps back over it in tongues.
+  const laid: Ground = (x, z) => {
+    const [a, q] = [Math.atan2(x, z), Math.hypot(x, z)],
+      j = q < rows[1] ? 0 : 1;
+    return mix(at(a, j)[1], at(a, j + 1)[1], Math.min(1, Math.max(0, (q - rows[j]) / (rows[j + 1] - rows[j]))));
+  };
+  fringe(m, 0, 0, [0, tau], () => rows[1], laid, 1.05, { deep: 0.13 });
+  // Round the hole an iron hoop, in eight lengths, riveted down, and the rail stands on that.
+  const cast: Coat = { ...iron, tint: 0x6f6670, solid: false, cell: 1.4 },
+    hoop: [number, number][] = [[R + 0.78, 0.02], [R + 0.72, 0.12], [R + 0.06, 0.15], [R - 0.05, 0.09], [R - 0.05, -0.5]];
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [(i / n) * tau, ((i + 1) / n) * tau],
+      on = (t: number, [q, h]: [number, number]): P => [Math.sin(t) * q, Y + h, Math.cos(t) * q];
+    for (let j = 1; j < hoop.length; j++) m.quad(on(a, hoop[j - 1]), on(b, hoop[j - 1]), on(b, hoop[j]), on(a, hoop[j]), cast);
+    const t = (a + b) / 2;
+    if (i % 2) for (const q of [R + 0.14, R + 0.62]) m.at(Math.sin(t) * q, Y + 0.12, Math.cos(t) * q, t, () => m.box(0, 0, 0, 0.09, 0.06, 0.09, { ...cast, tint: 0x9a8f96 }, 'b'));
+    if (i % 6 === 0) m.at(Math.sin(a) * (R + 0.39), Y + 0.1, Math.cos(a) * (R + 0.39), a, () => m.box(0, 0, 0, 0.34, 0.08, 0.74, { ...cast, tint: 0x5c5560 }, 'b'));
+  }
   // The mouth of it, a long way up, with the sky in it. The mill's columns come down on the ring, and carry the arms.
   c.daylight(m, r, 0, 46.8, 0, 9, 9, { down: 24, color: 0xe6e4f6, power: 1.7, n: 2 });
   for (const [x, z] of [[-8.6, -8.6], [8.6, -8.6], [8.6, 8.6], [-8.6, 8.6]] as const) turned(m, x, Y, z, [[0, 0.62], [0.5, 0.6], [0.7, 0.4], [14, 0.36], [14.6, 0.7], [15, 0.72]], 8, { ...iron, tint: 0x7c7076, cell: 2 });
@@ -350,6 +368,7 @@ const vent: Shape = (m, r) => {
       q = lip(a + tau / 20, R + 0.35);
     if (i === 6 || i === 7) continue;
     m.bar([p[0], Y - 0.1, p[2]], [p[0], Y + 1.05, p[2]], 0.05, dark, 5);
+    turned(m, p[0], Y + 0.13, p[2], [[0, 0.17], [0.05, 0.16], [0.09, 0.09], [0.2, 0.07]], 7, { ...cast, tint: 0x5c5560 }, { caps: false });
     if (i < 13 && i !== 5) m.bar([p[0], Y + 1.02, p[2]], [q[0], Y + 1.02, q[2]], 0.04, { ...dark, tint: 0xa79a94, solid: false }, 5);
   }
   // Up through the floor and away under the mill: what keeps the needle room's pipes warm.

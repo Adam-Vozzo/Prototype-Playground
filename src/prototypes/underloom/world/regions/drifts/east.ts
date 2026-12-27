@@ -5,7 +5,7 @@ import {
   type Coat, type Ground, type Mason, type P,
 } from './mill';
 import { beam, drape } from '../../kits/line';
-import { bearing, cart, fallen, hooves, lodged, rubbed, skep, skin, sprouts, swept, tatters, tram } from './dress';
+import { bearing, cart, fallen, fringe, hooves, lodged, rubbed, skep, skin, sprouts, swept, tatters, tram } from './dress';
 import { redWool } from './wheel';
 
 /* ---------- Teasel Thicket ---------- */
@@ -652,7 +652,13 @@ const ermineden: Shape = (m, r) => {
   for (const [x, z] of [[-7, -7], [-7, 1], [5, -9]] as const) m.lamp(x, 5.4, z, 0xffd9a8, 11, 1.9);
   if (!low) {
     wake(m, lies);
-    lodged(m, [-19.6, 0, 17.5], [-11.4, 0, 17.3], 0.9, 0.24, { lean: 0 });
+    // The bare boards inside the door are where feet and the door keep them bare: the lint comes in over their ends from all round.
+    const bare = (a: number) => {
+      let q = 0.6;
+      while (q < 9 && lies(-15.7 + Math.sin(a) * q, Math.min(21.4, 21.7 + Math.cos(a) * q)) < 0.02) q += 0.1;
+      return q;
+    };
+    fringe(m, -15.7, 21.7, [Math.PI / 2 + 0.03, Math.PI * 1.5 - 0.03], bare, (x, z) => Math.max(0, lies(x, z)), 1.7);
   }
   // What was in the bins once, baled, for a cart that hasn't come: along the south side as high as they could throw.
   for (const [x, y, z, w] of [[-5.6, 0, 19.7, 3], [-2.4, 0, 19.9, 3], [0.8, 0, 19.7, 3], [4, 0, 19.9, 3], [7.2, 0, 19.7, 3], [-4, 1, 20, 3], [-0.8, 1, 20.1, 3], [2.4, 1, 20, 3], [5.7, 1, 20.1, 3], [-2.4, 2, 20.2, 3], [0.9, 2, 20.2, 3]] as const)
