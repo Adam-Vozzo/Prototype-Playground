@@ -245,7 +245,8 @@ const dryingloft: Shape = (m, r) => {
   // The two landings by the walls are bolted to posts of the mill, two and two, and those go all the way down as well.
   const held = (x: number, z: number, yaw: number, y: number, out: number) => m.at(x, 0, z, yaw, () => {
     m.box(0, 0, 0.3, 0.8, 0.5, 0.8, { ...wall, foot: 0 }, 'b', slab);
-    m.box(0, 0.5, 0.27, 0.56, 34.5, 0.54, timber, 'bt');
+    // Without its back: that is on the wall, in one plane with the end of the landing.
+    m.box(0, 0.5, 0.27, 0.56, 34.5, 0.54, timber, 'btn');
     m.box(0, y - 0.86, out / 2 + 0.2, 0.42, 0.44, out - 0.3, timber, '');
     spar(m, [0, y - 0.55 - out, 0.4], [0, y - 0.8, out - 0.5], 0.38, 0.42, timber, '');
     m.box(0, y - 0.72 - out, 0.27, 0.64, 0.16, 0.62, band);
