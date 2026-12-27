@@ -466,7 +466,7 @@ function storeys(m: Mason, r: Kit) {
   beam(m, [W0 + 0.1, 9.68, Z], [E1 + 1.2, 9.68, Z], 0.58, 0.56, tree);
   beam(m, [W0 + 0.1, 13.27, Z], [E1 + 0.7, 13.27, Z], 0.5, 0.54, tree);
   // Between the storeys: boards, and on both sides of them the braces; and the stone that held to the posts.
-  m.box(X, 3.54, Z, half * 2, 5.86, 0.12, { ...boards, tint: 0xb0a090, cell: 4 }, 'tb');
+  m.box(X, 3.54, Z, half * 2, 5.86, 0.12, { ...boards, tint: 0xe2d2ba, cell: 4, glow: 0.16 }, 'tb');
   for (const z of [Z - 0.2, Z + 0.17]) for (const s of [-1, 1]) beam(m, [X + s * (half - 0.1), 3.7, z], [X + s * 0.25, 9.3, z], 0.3, 0.22, tree);
   for (const [s, y, w, h] of [[-1, 3.54, 1.1, 1.1], [-1, 4.64, 0.6, 1.5], [-1, 6.14, 0.28, 1], [1, 3.54, 0.7, 0.7], [1, 4.24, 0.4, 1.2], [1, 8.3, 0.75, 1.1]]) m.box(X + s * (half + 0.04 - w / 2), y, Z, w + 0.08, h, 0.3, { ...st, cell: 99 }, '');
   // East: the cheek. It kicks out at its foot, as slates on a wall do, and the storm has had the corner of it.
@@ -495,7 +495,8 @@ function storeys(m: Mason, r: Kit) {
   beam(m, [-11.9, 9.95, 18.9], [-11.9, 13, 18.9], 0.22, 0.22, black);
   beam(m, [-11.3, 0.1, 14.9], [-11.3, 9.4, 14.9], 0.42, 0.42, black);
   beam(m, [-11.3, 4.6, 14.9], [-14.6, 9.3, 14.9], 0.28, 0.32, deco(black));
-  beam(m, [-11.3, 4.6, 14.9], [-11.3, 9.3, 18.6], 0.28, 0.32, deco(black));
+  // Short, and high up: from the leads one looks past it at the storey below.
+  beam(m, [-11.3, 7.6, 14.9], [-11.3, 9.4, 16.4], 0.26, 0.3, deco(black));
   // The lower, which goes down to its sill.
   slab(m, -17.4, 12.2, E1, 19.9, 0.45, { ...lead, tint: 0xb4bcc4 }, { lip: false, thick: 0.45 });
   c.ramp(m, [(W0 + E1) / 2 + 0.3, 0.45, 19.86], [(W0 + E1) / 2 + 0.3, 0.008, 21.42], E1 - W0 - 0.66, 0.2, { ...lead, tint: 0xb4bcc4 });
@@ -513,5 +514,5 @@ function storeys(m: Mason, r: Kit) {
   spill(m, E1 - 0.04, -12.6, 10.02, 14.56);
   for (const y of [0.3, 10]) c.lamp(m, r, E0 + 0.2, y + 2.5, 21.2, { kind: 'wall', yaw: Math.PI, color: k.hue.glow, reach: 10, power: 1.7 });
   // One more, on a long cord from the joists: it is what one sees of the lower road from the foot of the copper.
-  c.lamp(m, r, -13.1, 9.2, 18.6, { drop: 4.2, color: 0xffb45c, reach: 13, power: 2.6, size: 1.7 });
+  c.lamp(m, r, -13.1, 9.2, 19.5, { drop: 4.2, color: 0xffb45c, reach: 13, power: 2.6, size: 1.7 });
 }
