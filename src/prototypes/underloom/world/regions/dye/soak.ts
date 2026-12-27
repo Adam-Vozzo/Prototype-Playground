@@ -390,7 +390,13 @@ function front(r: Room, cells: Matterful[], [x0, x1, z0, z1]: [number, number, n
     const [X, Z] = [x + (chance(++n) - 0.5) * 0.7, z + (chance(n + 0.5) - 0.5) * 0.7];
     if (dry.some(([a, b, w]) => Math.hypot(X - a, Z - b) < w * 0.54 + 0.35)) continue;
     const p = r.p(X, level, Z),
-      of = cells.map((e, i): [number, number] => [i, 1 - Math.min(1, Math.max(0, (Math.hypot(e.pos.x - p.x, e.pos.z - p.z) - 1.1) / (NEAR - 1.1)))]).filter(([, k]) => k > 0);
+      of: [number, number][] = [];
+    // Fourteen hundred of them ask half a hundred cells, while somebody is walking: only those near enough get as far as a list.
+    for (let i = 0; i < cells.length; i++) {
+      const at = cells[i].pos,
+        far = (at.x - p.x) ** 2 + (at.z - p.z) ** 2;
+      if (far < NEAR * NEAR) of.push([i, 1 - Math.max(0, (Math.sqrt(far) - 1.1) / (NEAR - 1.1))]);
+    }
     if (of.length) tongues.push({ x: p.x, y: p.y, z: p.z, seed: chance(n + 0.25), far: 0, of });
   }
   r.m.group.add(strokes.mesh);

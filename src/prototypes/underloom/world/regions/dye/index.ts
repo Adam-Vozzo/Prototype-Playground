@@ -85,6 +85,7 @@ const rooms: Lives = {
       r.read('dy-fuse', [x, 0.6, z], { title: 'A Red Trickle', sort: 'WORKS', text: 'It has found its own way from the old plug to the wax. NO SPARKS, somebody has chalked beside it. And under that, in another hand: they fall two paces up. Mind where you put a jar down.', facts: ['Red: goes up from a spark', 'Wax: gives way to a fire', 'Stand: elsewhere'] }, 2);
     }
     waxDoor(r, 'dy-12');
+    await r.breath();
     await animals(r);
   },
   async weld(r) {
