@@ -1,12 +1,11 @@
 /**
  * The Tuning Room by the Thread of Fate: does it lead to each of the four that hum, to what quiets it, and on to the door when all four have stopped? The hero
- * goes only where it ends, and does there what anybody would: puts a hand on it, stands on it, picks it up, puts it down.
+ * goes only where it ends, and does there what anybody would: puts a hand on it or stands on it.
  *
  *   node tools/underloom/walk-node.mjs --room harness.tuning --script tools/underloom/checks/fate-tuning.js
  *   node tools/underloom/shot.mjs --room harness.tuning --script tools/underloom/checks/fate-tuning.js --film out/fate/tuning --size 960x540 --hud
  *
- * --query smashed=1  both crates broken and the Beadle gone, and one stands behind the open door already, as the owner did: a pin for the pedal then, and
- * one's own feet for the plate
+ * --query smashed=1  an old save on the stair before the screen was fitted, both crates broken and the Beadle gone.
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),
   { giveNotion } = await import('/src/prototypes/underloom/sim/notions.ts'),
@@ -19,16 +18,16 @@ const q = new URLSearchParams(location.hash.split('?')[1]),
   /** (The Lens slides in by the browser's clock, not by the game's.) */
   shoot = async (name) => typeof snapshot === 'function' && (await new Promise((r) => setTimeout(r, 350)), g.draw(), await snapshot(name));
 const smashed = q.get('smashed') === '1';
-await d.start('harness.tuning', 'ha-9');
+if (smashed) await d.start('harness.penitents', 'ha-11');
+else await d.start('harness.tuning', 'ha-9');
 opts.stitches = undefined;
 giveNotion(g, 'fate', 1, true);
-const here = w.here;
+if (smashed) await d.until(() => w.sites.get('harness.tuning')?.ready, 12, 'the room behind the stair');
+const here = w.sites.get('harness.tuning');
 if (smashed) {
   for (const e of g.things.all) if (here.box.containsPoint(e.pos) && ['crate', 'beadle'].includes(e.kind)) e.gone = true;
   await d.wait(0.5);
-  await d.walk('ha-11', 'ha-9');
-  if (w.here === here) await d.leave('ha-11');
-  say(`gone on to ${w.here.id}`);
+  say(`starting on ${w.here.id}`);
 }
 let shots = 0,
   last = '';
@@ -68,37 +67,11 @@ for (let n = 0; n < 16 && !p.has('#tuned'); n++) {
   }
   if (!l || !at) { d.fail('it leads nowhere, and the room still hums'); break; }
   if (l.how === 'leans') d.fail(`only leans to ${id}`);
-  const crate = !p.carrying && g.things.near(at, 0.4).find((e) => e.kind === 'crate'),
-    hand = g.things.near(at, 1.2).find((e) => e.planned?.startsWith('hush') && e.interact?.ready?.() !== false);
+  const hand = g.things.near(at, 1.2).find((e) => e.planned?.startsWith('hush') && e.interact?.ready?.() !== false);
   // To arm's length of it; or on it, if there is nothing there to put a hand on.
   const round = [0, 1.6, -1.6, 3.1].map((a) => at.clone().add({ x: Math.sin(a) * 1.3, y: 0, z: Math.cos(a) * 1.3 }));
-  if (!(await d.find(crate || hand ? round : [at, at.clone().setY(here.p(0, 0.1, 0).y)], id, 1))) break;
-  if (id === 'string' && smashed) {
-    // Stood on, it is quiet, and starts again: so a pin.
-    await d.wait(0.5);
-    await d.find([at.clone().add({ x: 0, y: -0.3, z: 2.6 })], 'a step back', 1);
-    d.still();
-    for (let n = 0; n < 3 && here.todos[0]().some((o) => o.id === 'string'); n++) {
-      // (Aimed at from the camera, which looks down on it.)
-      d.tilt = -1;
-      g.input.press('aim', true);
-      for (let t = 0; t < 40; t++) d.aim(at.clone()), await d.frame();
-      g.input.press('aim', false);
-      d.tilt = 1;
-      await d.wait(1);
-    }
-    last = 'pin-in-string';
-  } else if (crate) {
-    p.yaw = Math.atan2(at.x - p.pos.x, at.z - p.pos.z);
-    await d.tap('use');
-    if (!p.carrying) { d.fail('no crate in the arms'); break; }
-    last = 'crate-in-arms';
-  } else if (p.carrying) {
-    d.still();
-    await d.tap('use');
-    await d.wait(1);
-    last = `crate-on-${id}`;
-  } else if (hand) {
+  if (!(await d.find(hand ? round : [at, at.clone().setY(here.p(0, 0.1, 0).y)], id, 1))) break;
+  if (hand) {
     await d.use();
     last = `hand-on-${id}`;
   } else {
@@ -108,6 +81,9 @@ for (let n = 0; n < 16 && !p.has('#tuned'); n++) {
 }
 await d.wait(2);
 say(`tuned ${p.has('#tuned')} after ${d.time.toFixed(0)} s`);
-await ask('after');
+const after = await ask('after');
+if (!p.has('#tuned')) d.fail('the chord still holds');
+else if (after.id !== 'ha-11') d.fail('the thread did not lead on to the stair');
+else if (await d.door('ha-11', d.came)) await d.door('ha-12', 'ha-11');
 say(`longest step of the thread ${g.fate.worst.toFixed(1)} ms (${g.fate.why})`);
 return { part: 'fate-tuning', failed: d.failed.length ? d.failed : 'nothing', log: list };
