@@ -4,41 +4,15 @@
  * the cloth that stands across the end and out at the other side. That is the way. There are lights, too: they know a different one.
  */
 import type { Shape } from '../../types';
-import { blend, drapes, laid, once, plate, skin, steps, stitching, WOOL } from './coats';
+import { blend, curtain, drapes, laid, once, plate, skin, steps, stitching, WOOL } from './coats';
+import { across, along, CREAM, fringe, knitted, LOUD } from './knit';
 import { c, chimney, deco, draped, k, land, mix, outdoors, post, shade, smooth, spline, swell, track, tube, type Coat, type Ground, type Mason, type P, type Track } from './wood';
 
 const LODEN = 0x3f6a58,
   MOSS = 0x7ea68c,
   DARK = 0x1c3a34,
-  LOUD = 0xff3c88,
-  CREAM = 0xfff2dc,
   LINING = 0x6c5880,
   WARM = 0xffb468;
-
-/** A knitted band over rows of points from its left edge to its right, one colour a row: stripes as they are knitted, not as they are painted. */
-function knitted(m: Mason, rows: P[][], tint: (row: number) => number, glow: number) {
-  const n = rows.map((row, j) =>
-    row.map((_, i): P => {
-      const [a, b, e, f] = [row[Math.max(0, i - 1)], row[Math.min(row.length - 1, i + 1)], rows[Math.max(0, j - 1)][i], rows[Math.min(rows.length - 1, j + 1)][i]],
-        [x, y, z] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
-        [X, Y, Z] = [f[0] - e[0], f[1] - e[1], f[2] - e[2]],
-        q: P = [y * Z - z * Y, z * X - x * Z, x * Y - y * X],
-        l = Math.hypot(...q) || 1;
-      return [q[0] / l, q[1] / l, q[2] / l];
-    }),
-  );
-  for (let j = 1; j < rows.length; j++)
-    for (let i = 1; i < rows[0].length; i++) {
-      const at = [[j - 1, i - 1], [j - 1, i], [j, i], [j, i - 1]] as const,
-        t = tint(j);
-      m.quad(...(at.map(([a, b]) => rows[a][b]) as [P, P, P, P]), { tex: 'stockinet', solid: false, cell: 99, double: true }, at.map(([a, b]) => [b * 0.25, a * 0.45] as [number, number]), {
-        nor: at.map(([a, b]) => n[a][b]),
-        // Ribs: dark between two of them.
-        tint: at.map(([, b]) => shade(t, b % 2 ? 1.08 : 0.8)),
-        glow: at.map(([, b]) => glow * (b % 2 ? 1 : 0.7)),
-      });
-    }
-}
 
 /**
  * The groove under the lip, lined. Striped cotton, dark, that has slipped and bunched; its edges bound, one seam across it, the maker's label, and
@@ -170,6 +144,7 @@ export const gully: Shape = (m, r) => {
     high = (x: number) => 21.6 + 4.6 * (1 - (Math.abs(x) / 15.6) ** 2.2);
   for (const e of ['e', 'w', 'n', 's'] as const)
     drapes(m, r, e, {
+      own: ['mo-10'],
       top: e === 'n' || e === 's' ? 27.4 : 23,
       over: ground,
       behind: back,
@@ -280,6 +255,9 @@ export const gully: Shape = (m, r) => {
           return [0, 1, 2].map((k) => p[k] + ((p[k] - q[k]) / l) * 0.05) as P;
         }), (t) => 0.085 - 0.04 * Math.abs(t * 2 - 1) ** 4, deco({ tex: WOOL, tint: LOUD, uv: 1, glow: 0.3 }), { n: 6 });
   }
+  /* Its two fronts, drawn in from both sides to the sill, so that one comes in between them and the place opens as one goes down. */
+  for (const [pts, q] of [[[[-15.7, 16.4], [-13, 19], [-9.4, 22.6], [-5.8, 26], [-3.4, 29], [-2.3, 30.8], [-2.06, 32.1]], 1], [[[15.7, 17.6], [10, 21], [7.6, 24.4], [5, 27.6], [3.5, 29.6], [2.86, 30.9], [2.66, 32.1]], -1]] as [[number, number][], number][])
+    curtain(m, pts, { foot: (x, z) => ground(x, z) - 0.8, top: (x) => high(x) + 0.3, flip: q > 0, deep: 0.55, uv: 3, draw: (u, v) => [q * 2.5 * smooth(0.35, 0.95, v) * smooth(0.6, 1, u), 0], tint: (v, f) => shade(blend(blend(DARK, LODEN, 0.3 + v), MOSS, smooth(0.3, 1, v) * 0.7), 0.74 + 0.4 * f), glow: (v) => 0.03 + 0.12 * v });
   /* The pocket itself. It has been turned out: this is its lining, and what was in the corners of it. */
   pocket(m, cut, broad, ground);
   /* Two cheeks of the coat's side: one holds the landing up, the other keeps the end of the low way to itself. */
@@ -306,49 +284,9 @@ export const gully: Shape = (m, r) => {
   }
 
   /* The scarf. */
-  const HALF = 1.25,
-    across = steps(-HALF, HALF, 0.25),
-    along = (pts: P[], every: number) => {
-      const long: P[] = [];
-      for (let i = 1; i < pts.length; i++) {
-        const [a, b] = [pts[i - 1], pts[i]],
-          n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / every));
-        for (let j = i === 1 ? 0 : 1; j <= n; j++) long.push([mix(a[0], b[0], j / n), 0, mix(a[2], b[2], j / n)]);
-      }
-      const rows = long.map((p, i) => {
-        const [a, b] = [long[Math.max(0, i - 3)], long[Math.min(long.length - 1, i + 3)]],
-          l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1,
-          [dx, dz] = [(b[0] - a[0]) / l, (b[2] - a[2]) / l];
-        return across.map((w): P => {
-          const [x, z] = [p[0] - dz * w, p[2] + dx * w];
-          // Thick, and it has rucked up here and there as it was walked on.
-          return [x, 0, z];
-        });
-      });
-      // Knitting gives: round a tight bend its edge draws in, it doesn't fold over itself.
-      const ease = (k: number, times: number) => {
-        for (let t = 0; t < times; t++)
-          for (let n = 0; n < across.length; n++) {
-            let was = rows[0][n][k];
-            for (let i = 1; i < rows.length - 1; i++) {
-              const now = rows[i][n][k];
-              rows[i][n][k] = was / 4 + now / 2 + rows[i + 1][n][k] / 4;
-              was = now;
-            }
-          }
-      };
-      ease(0, 24);
-      ease(2, 24);
-      const down = rows.map((row) => row.map((p) => lies(p[0], p[2])));
-      rows.forEach((row, i) => row.forEach((p, n) => (p[1] = down[i][n])));
-      ease(1, 5);
-      // Thick, and it has rucked up here and there as it was walked on.
-      rows.forEach((row, i) => row.forEach((p, n) => (p[1] = Math.max(p[1], down[i][n]) + (n === 0 || n === across.length - 1 ? 0.03 : 0.13) + 0.05 * Math.sin(i * 0.9 + across[n]))));
-      return rows;
-    },
-    over = (x: number, y: number): P[] => across.map((w) => [x + 0.06 * Math.sin(w * 3 + y), y, -25.6 + w]),
+  const over = (x: number, y: number): P[] => across.map((w) => [x + 0.06 * Math.sin(w * 3 + y), y, -25.6 + w]),
     rows = [
-      ...along(main.pts.filter((p) => p[2] < 30 && !(p[2] < -25 && p[0] > 0.4)).concat([[3.8, 0, -25.6]]), 0.45),
+      ...along([[0.3, 20, 32] as P, ...main.pts.filter((p) => p[2] < 31.4 && !(p[2] < -25 && p[0] > 0.4)), [3.8, 0, -25.6]], 0.45, lies),
       over(4.5, 0.5),
       ...steps(1, 9, 0.45).map((y) => over(4.58, y)),
       over(4.75, 9.6),
@@ -357,22 +295,12 @@ export const gully: Shape = (m, r) => {
       over(6.05, 9.6),
       ...steps(1, 9, 0.45).reverse().map((y) => over(6.22, y)),
       over(6.3, 0.5),
-      ...along([[7, 0, -25.6], [9, 0, -25.7], [12, 0, -25], [13.9, 0, -23.2]], 0.45),
+      ...along([[7, 0, -25.6], [9, 0, -25.7], [12, 0, -25], [13.9, 0, -23.2]], 0.45, lies),
     ],
+    // It comes in by the door: the end of it lies next door, in the tablecloth.
     stripe = (j: number) => (j % 6 > 3 ? CREAM : LOUD);
   knitted(m, rows, stripe, 0.4);
-  for (const [end, to] of [[rows[0], 1.2], [rows[rows.length - 1], 1.5]] as const) {
-    const next = end === rows[0] ? rows[1] : rows[rows.length - 2];
-    for (const [i, p] of end.entries()) {
-      const [dx, dz] = [p[0] - next[i][0], p[2] - next[i][2]],
-        l = Math.hypot(dx, dz) || 1,
-        on = (t: number): P => {
-          const [x, z] = [p[0] + (dx / l) * t * to + 0.1 * Math.sin(i * 2 + t * 3), p[2] + (dz / l) * t * to + 0.1 * Math.cos(i * 3 + t * 2)];
-          return [x, lies(x, z) + 0.09, z];
-        };
-      tube(m, [0, 0.4, 0.75, 1].map(on), (t) => 0.06 + 0.05 * t, deco({ tex: 'twist', tint: i % 2 ? CREAM : LOUD, uv: 1, glow: 0.3 }), { n: 5 });
-    }
-  }
+  fringe(m, rows, -1, lies, 1.5);
   // A thread of it has been pulled out as far as the other door.
   stitching(m, aloft, lip.pts.filter((p) => p[2] < 0.4 && p[0] > -14.4), { side: 0, tint: LOUD, wide: 0.3, every: 2, glow: 0.3, hole: 0x0c1c1a, cloth: blend(LODEN, MOSS, 0.6) });
 

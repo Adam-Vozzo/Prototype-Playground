@@ -130,6 +130,8 @@ export interface Drapes {
   keep?: (x: number, y: number) => number;
   /** Its corners rounded off by this much, and its top drawn in by as much. */
   round?: number;
+  /** Doors at which something else is hung: no rolls beside those. */
+  own?: string[];
   /** How far it swings in and out under its folds: half a metre, unless something has to fit in front of it. */
   swing?: number;
 }
@@ -146,9 +148,9 @@ export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): Face {
     yaw = { n: 0, s: Math.PI, e: -Math.PI / 2, w: Math.PI / 2 }[side],
     deep = o.deep ?? 0.5,
     seed = side.charCodeAt(0),
-    doors = Object.values(r.doors)
-      .filter((q) => q.face === side)
-      .map((q) => ({ x: side === 'n' ? q.at[0] : side === 's' ? -q.at[0] : side === 'e' ? q.at[2] : -q.at[2], y: q.at[1], w: q.wide / 2 + 0.05, h: q.high })),
+    doors = Object.entries(r.doors)
+      .filter(([, q]) => q.face === side)
+      .map(([id, q]) => ({ own: o.own?.includes(id), x: side === 'n' ? q.at[0] : side === 's' ? -q.at[0] : side === 'e' ? q.at[2] : -q.at[2], y: q.at[1], w: q.wide / 2 + 0.05, h: q.high })),
     room = (x: number): [number, number] => (side === 'n' ? [x, -away + 1] : side === 's' ? [-x, away - 1] : side === 'e' ? [away - 1, x] : [-away + 1, -x]),
     free = (x: number, y: number) => {
       let f = 99;
@@ -203,6 +205,7 @@ export function drapes(m: Mason, r: ShapeKit, side: Side, o: Drapes): Face {
       { tint: (x, y) => c.shade(o.tint(x, y), 0.72 + 0.42 * fold(x, y)), glow: (x, y) => (o.glow?.(x, y) ?? 0) * (0.8 + 0.3 * fold(x, y)) },
     );
     for (const d of doors) {
+      if (d.own) continue;
       // Drawn aside, and it hangs over: a roll of it down either side.
       const foot = Math.max(-0.2, d.y - 1.6);
       for (const s of [-1, 1]) {
@@ -229,6 +232,41 @@ export function nibble(m: Mason, on: (x: number, y: number, up: number) => P, s:
     });
     for (let i = 0; i < N; i += 2) m.quad(on(0, 0, up), rim[i], rim[i + 1], rim[(i + 2) % N], { solid: false, cell: 99, ...coat });
   }
+}
+
+/**
+ * Cloth that hangs where one says and not along a side of the room: `pts` [x, z] is its line on the ground. Folds as deep as `deep`; `draw` moves a
+ * point of it, by how far along (0..1) and how high (0..1) it is, for one that is drawn aside or falls back to a wall.
+ */
+export function curtain(m: Mason, pts: [number, number][], o: { foot: Ground; top: Ground; draw?: (u: number, v: number, z: number) => [number, number]; tint: (v: number, fold: number, u: number) => number; glow?: (v: number, fold: number) => number; deep?: number; flip?: boolean; tex?: Coat['tex']; uv?: number; every?: number; vs?: number[] }) {
+  const line = c.spline(pts.map(([x, z]): P => [x, 0, z]), pts.length * 8),
+    s = [0];
+  for (let i = 1; i < line.length; i++) s.push(s[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][2] - line[i - 1][2]));
+  const long = s[s.length - 1],
+    on = (u: number): [number, number, number, number] => {
+      const d = Math.max(0, Math.min(1, u)) * long,
+        i = Math.max(1, Math.min(line.length - 1, s.findIndex((e) => e >= d - 1e-6))),
+        [a, b] = [line[i - 1], line[i]],
+        l = s[i] - s[i - 1] || 1,
+        t = (d - s[i - 1]) / l;
+      return [mix(a[0], b[0], t), mix(a[2], b[2], t), (b[0] - a[0]) / l, (b[2] - a[2]) / l];
+    },
+    fold = (u: number) => 0.5 + 0.5 * Math.sin(u * long * 2.2 + Math.sin(u * long * 0.5 + pts[0][0]) * 1.4),
+    wide = o.uv ?? 3;
+  skin(m, (u, v) => {
+    const [x, z, dx, dz] = on(u),
+      ends = smooth(0, 0.08, u) * smooth(1, 0.92, u),
+      out = (o.deep ?? 0.5) * (1.1 - 0.5 * v) * (fold(u) - 0.5) * ends * (o.flip ? -1 : 1),
+      [ox, oz] = o.draw?.(u, v, z) ?? [0, 0],
+      [X, Z] = [x + dz * out + ox, z - dx * out + oz];
+    return [X, mix(o.foot(x, z), o.top(x, z), v), Z];
+  }, steps(0, 1, (o.every ?? 0.55) / long), o.vs ?? [0, 0.15, 0.35, 0.6, 0.8, 1], wool(0xffffff, { tex: o.tex ?? WOOL }), {
+    feel: 0.004,
+    flip: o.flip,
+    uv: (u, v) => [(u * long) / wide, (v * (o.top(...on(0.5).slice(0, 2) as [number, number]) - o.foot(...on(0.5).slice(0, 2) as [number, number]))) / wide],
+    tint: (u, v) => o.tint(v, fold(u), u),
+    glow: (u, v) => o.glow?.(v, fold(u)) ?? 0,
+  });
 }
 
 /** Cloth drawn together: a flare at its foot, a waist, and out again as wide as `crown` at y1. */
@@ -620,7 +658,7 @@ export function stitching(m: Mason, y: Ground, pts: P[], o: { side: number; tint
           const out = (j: number) => (j % 2 ? 2 : 1.65),
             up = (j: number) => (j % 2 ? 0.095 : 0.075),
             t = (j: number) => c.shade(cloth, j % 2 ? 1.14 : 0.9);
-          m.quad(rim(i, out(i), 0.004), rim(i, 1, up(i)), rim(i + 1, 1, up(i + 1)), rim(i + 1, out(i + 1), 0.004), { ...band, tint: cloth, double: true }, [[i / 4, 0], [i / 4, 0.12], [(i + 1) / 4, 0.12], [(i + 1) / 4, 0]], { nor: [0, 1, 2, 3].map(() => [0, 1, 0] as P), tint: [cloth, t(i), t(i + 1), cloth], glow: [0.05, 0.06, 0.06, 0.05] });
+          m.quad(rim(i, out(i), 0.004), rim(i, 1, up(i)), rim(i + 1, 1, up(i + 1)), rim(i + 1, out(i + 1), 0.004), { ...band, tint: cloth, double: true }, [[i / 4, 0], [i / 4, 0.12], [(i + 1) / 4, 0.12], [(i + 1) / 4, 0]], { nor: [0, 1, 2, 3].map(() => [0, 1, 0] as P), tint: [cloth, t(i), t(i + 1), cloth], glow: [0.02, 0.03, 0.03, 0.02] });
         }
     }
     if (o.loose?.some((l) => Math.abs(l - (from + to) / 2) < step / 2)) {
