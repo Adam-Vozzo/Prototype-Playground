@@ -3,11 +3,16 @@
  *
  *   way     boards laid along any line, bending and sagging as it does; underside, stringers and a rope to hold are part of it
  *   round   a round floor, or a piece of one, of boards that all look to its middle
+ *   gang    a gangway that hangs: two cables, boards across them with air between, tied, and a rope to hold
+ *   slung   what it hangs from: two ropes from one point, one to each cable
+ *   wheel   a floor round a mast: arms out from an iron on it, a rim from arm to arm, boards over them, and a collar where the mast goes through
  *   arbor   a doorway of two leaning logs with a cloth over it
  *   scales  a curved sheet between lines, covered in courses, with something under it
  */
-import { beam, bears, c, deco, dark, dist, duck, k, mix, shade, tube, type Coat, type Kit, type Mason, type P } from './roof';
-import { sag, spline } from '../../kits/line';
+import { beam, bears, c, chance, deco, dark, dist, duck, k, mix, shade, tube, type Coat, type Kit, type Mason, type P } from './roof';
+import { mixP, sag, spline } from '../../kits/line';
+import { boards, type Dark } from '../../kits/joinery';
+import { hemp, silver, STAVES } from './stuff';
 
 const S = 2.4,
   over = (p: P, up: number): P => [p[0], p[1] + up, p[2]];
@@ -103,6 +108,139 @@ export function round(m: Mason, x: number, y: number, z: number, r0: number, r1:
     beam(m, at(a, r0, -h - 0.14), at(a, r1 - 0.1, -h - 0.14), 0.24, 0.28, deco(dark));
   }
   return at;
+}
+export interface Gang {
+  line: P[];
+  /** Its two cables, at the same points. */
+  left: P[];
+  right: P[];
+}
+/** Through these points, as `way`; lighter work than that. */
+export function gang(m: Mason, pts: P[], w: number[], o: { n?: number; rail?: '' | 'l' | 'r' | 'lr'; coat?: Coat; tint?: number; ends?: boolean } = {}): Gang {
+  const n = o.n ?? 8,
+    line = pts.length > 2 ? spline(pts, n) : Array.from({ length: n + 1 }, (_, i) => [0, 1, 2].map((q) => mix(pts[0][q], pts[1][q], i / n)) as P),
+    wide = (t: number) => {
+      const x = Math.min(0.9999, t) * (w.length - 1),
+        i = Math.floor(x);
+      return mix(w[i], w[i + 1], x - i);
+    },
+    edge = (out: number) => [-1, 1].map((s) => beside(line, (_, t) => s * (wide(t) / 2 + out))),
+    [L, R] = edge(0),
+    far = [0];
+  for (let i = 1; i < line.length; i++) far.push(far[i - 1] + dist(line[i - 1], line[i]));
+  const long = far[far.length - 1],
+    count = Math.max(2, Math.round(long / 0.44)),
+    r = chance(m, ...pts[0], 23),
+    coat: Coat = { ...(o.coat ?? silver), cell: 99 },
+    h = 0.07,
+    // d metres along, from the left cable (0) to the right (1).
+    at = (d: number, s: number, up = 0): P => {
+      let i = 0;
+      while (i < n - 1 && far[i + 1] < d) i++;
+      const t = (d - far[i]) / (far[i + 1] - far[i]),
+        [a, e] = [mixP(L[i], L[i + 1], t), mixP(R[i], R[i + 1], t)],
+        p = mixP(a, e, s);
+      return [p[0], p[1] + up, p[2]];
+    };
+  for (let k = 0; k < count; k++) {
+    const mid = ((k + 0.5) / count) * long,
+      half = (long / count) * (0.44 + r() * 0.03),
+      skew = (r() - 0.5) * 0.07,
+      W = wide(mid / long),
+      [s0, s1] = [-(0.04 + r() * 0.12) / W, 1 + (0.04 + r() * 0.12) / W],
+      ss = [s0, 0.5 - Math.min(0.24, 0.5 / W), 0.5 + Math.min(0.24, 0.5 / W), s1],
+      p = (s: number, e: 0 | 1, up = 0) => at(mid + (e ? half : -half) + skew * (s - 0.5), s, up),
+      [u0, u1] = STAVES[Math.floor(r() * STAVES.length)],
+      v = r(),
+      V = (s: number) => v + (s * W) / 4.8,
+      own = shade(coat.tint ?? 0xffffff, 0.84 + r() * 0.26);
+    for (let i = 0; i < 3; i++) {
+      const [a, e] = [ss[i], ss[i + 1]],
+        [x, y] = [i === 1 ? 1.12 : i ? 1.12 : 0.92, i === 1 ? 1.12 : i ? 0.92 : 1.12].map((q) => shade(own, q));
+      m.quad(p(a, 0), p(e, 0), p(e, 1), p(a, 1), coat, [[u0, V(a)], [u0, V(e)], [u1, V(e)], [u1, V(a)]], { tint: [x, y, y, x] });
+    }
+    const side: Coat = { ...coat, solid: false, tint: shade(own, 0.6) };
+    m.quad(p(s1, 0, -h), p(s0, 0, -h), p(s0, 1, -h), p(s1, 1, -h), side);
+    m.quad(p(s0, 0, -h), p(s1, 0, -h), p(s1, 0), p(s0, 0), side);
+    m.quad(p(s1, 1, -h), p(s0, 1, -h), p(s0, 1), p(s1, 1), side);
+    m.quad(p(s1, 0, -h), p(s1, 1, -h), p(s1, 1), p(s1, 0), side);
+    m.quad(p(s0, 1, -h), p(s0, 0, -h), p(s0, 0), p(s0, 1), side);
+    // Every third is tied, round the cable under it.
+    if (k % 3 === 1) for (const s of [0, 1]) m.bar(at(mid - 0.05, s, -0.06), at(mid + 0.05, s, -0.06), 0.095, { ...hemp, tint: 0xf0ead8 }, 5);
+  }
+  for (const e of [L, R]) tube(m, e.map((p) => over(p, -h - 0.05)), 0.06, hemp, { n: 5 });
+  if (Math.max(...w) > 2.6) tube(m, line.map((p) => over(p, -h - 0.08)), 0.09, deco(dark), { n: 5 });
+  // A spar across each end, that the cables are made fast to.
+  if (o.ends ?? true) for (const d of [0.12, long - 0.12]) {
+    m.bar(at(d, -0.24 / wide(d / long), -h - 0.14), at(d, 1 + 0.24 / wide(d / long), -h - 0.14), 0.1, deco(dark), 6);
+    for (const s of [0, 1]) m.bar(at(d, s - 0.06 / wide(d / long), -h - 0.15), at(d, s + 0.06 / wide(d / long), -h - 0.15), 0.13, hemp, 6);
+  }
+  const outer = edge(0.09);
+  for (const s of [0, 1]) if (o.rail?.includes(s ? 'r' : 'l')) rope(m, outer[s], o.tint);
+  return { line, left: L, right: R };
+}
+/** What a gangway hangs from: from one point a rope to each of its cables, with the knot. */
+export function slung(m: Mason, from: P, g: Gang, i: number, r = 0.045) {
+  for (const e of [g.left[i], g.right[i]]) {
+    const foot = over(e, -0.1),
+      up = mixP(foot, from, 0.34 / dist(foot, from));
+    m.bar(foot, from, r, hemp, 4);
+    m.bar(over(e, -0.2), up, r * 2.1, { ...hemp, tint: 0xf0ead8 }, 5, r * 1.3);
+  }
+}
+export interface WheelOpts {
+  /** Where it begins and ends, in radians (0 is east, a quarter north). Left out: all the way round. */
+  from?: number;
+  to?: number;
+  /** The mast: how thick, and where, if not in its middle. */
+  mast?: number;
+  at?: [x: number, z: number];
+  /** Which way its boards lie. */
+  yaw?: number;
+  /** Angles of its arms. */
+  arms: number[];
+  coat?: Coat;
+  darks?: Dark[];
+  worn?: { line: [x: number, z: number][]; r: number; tint: number };
+}
+/** Round (x, y, z), R metres out. */
+export function wheel(m: Mason, x: number, y: number, z: number, R: number, o: WheelOpts) {
+  const [a0, a1] = [o.from ?? 0, o.to ?? Math.PI * 2],
+    whole = a1 - a0 > 6.28,
+    n = Math.round((a1 - a0) / 0.3),
+    [c0, s0] = [Math.cos(o.yaw ?? 0), Math.sin(o.yaw ?? 0)],
+    into = ([dx, dz]: [number, number]): [number, number] => [dx * c0 - dz * s0, dx * s0 + dz * c0],
+    rim = (a: number, d: number, up = 0): P => [x + Math.cos(a) * d, y + up, z - Math.sin(a) * d],
+    [mx, mz] = o.at ?? [x, z],
+    rad = o.mast ?? 0.54,
+    stout: Coat = { ...dark, tint: 0xa09a90, solid: false, cell: 99 };
+  m.at(x, y, z, o.yaw ?? 0, () =>
+    boards(m, Array.from({ length: whole ? n : n + 1 }, (_, i) => into([Math.cos(mix(a0, a1, i / n)) * R, -Math.sin(mix(a0, a1, i / n)) * R])), 0, {
+      coat: o.coat ?? silver,
+      planks: STAVES,
+      size: 4.8,
+      under: { ...dark, tint: 0x8a8c94 },
+      wide: 0.5,
+      thick: 0.1,
+      gap: 0.022,
+      ragged: 0.07,
+      darks: [{ at: into([mx - x, mz - z]), r: rad + 0.9, k: 0.6 }, ...(o.darks ?? []).map((d) => ({ ...d, at: into(d.at as [number, number]), to: d.to && into(d.to as [number, number]) }))],
+      worn: o.worn && { ...o.worn, line: o.worn.line.map(into) },
+    }));
+  // The arms, each on a knee of its own, both let into irons on the mast; and the rim, from one to the next.
+  for (const a of o.arms) {
+    const [dx, dz] = [Math.cos(a), -Math.sin(a)],
+      root = (up: number): P => [mx + dx * rad * 0.8, y + up, mz + dz * rad * 0.8];
+    beam(m, root(-0.24), rim(a, R - 0.2, -0.22), 0.22, 0.24, stout);
+    m.bar(root(-3.3), rim(a, R * 0.62, -0.32), 0.14, stout, 6, 0.11);
+  }
+  o.arms.forEach((a, i) => {
+    const e = o.arms[(i + 1) % o.arms.length];
+    if (i < o.arms.length - 1 || whole) beam(m, rim(a, R - 0.55, -0.2), rim(e, R - 0.55, -0.2), 0.14, 0.18, stout);
+  });
+  for (const [lo, hi] of [[-3.6, -3.1], [-0.42, -0.1]]) m.bar([mx, y + lo, mz], [mx, y + hi, mz], rad + 0.05, { ...bears.iron, solid: false, cell: 99 }, 9);
+  m.bar([mx, y, mz], [mx, y + 0.13, mz], rad + 0.17, { ...stout, tint: 0xb8b0a4 }, 9, rad + 0.1);
+  return rim;
 }
 /** Two logs that lean, one across, lashed, and a cloth against the rain: a doorway for a room that has no walls. */
 export function arbor(m: Mason, r: Kit, id: string, o: { cloth?: number; lash?: number; wood?: Coat; lamp?: boolean; spread?: number } = {}) {
