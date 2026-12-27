@@ -85,10 +85,14 @@ class Rooms {
     }
     return parts;
   }
-  /** Its doors on one upright side, in the world: where along it, and how high. */
+  /** Its doors on one side, in the world: where along it, and how high. A hatch: from west to east, and from north to south. */
   doors(b: Box, side: Side, pad = 0.4): Rect[] {
     const a = side === 'e' || side === 'w' ? 2 : 0,
       o = b.r.plan.at!;
+    if (side === 't' || side === 'b')
+      return Object.values(this.atlas.doorways(b.id))
+        .filter((d) => d.face === (side === 't' ? 'up' : 'down'))
+        .map(({ at: [x, , z], wide, high }) => [o[0] + x - wide / 2 - pad, o[0] + x + wide / 2 + pad, o[2] + z - high / 2 - pad, o[2] + z + high / 2 + pad]);
     return Object.values(this.atlas.doorways(b.id))
       .filter((d) => d.face === side)
       .map((d) => [o[a] + d.at[a] - d.wide / 2 - pad, o[a] + d.at[a] + d.wide / 2 + pad, o[1] + d.at[1] - 0.3, o[1] + d.at[1] + d.high + pad]);
@@ -1223,9 +1227,10 @@ function* open(b: Brush, R: Rooms, of: (id: string) => number) {
       const side = 'webtns'[w[i]] as Side,
         [lo, hi, m] = [spot(i + 1), spot(i + 4), paint(i + 7)],
         a = side === 'e' || side === 'w' ? 2 : 0,
-        piece = ([p, q, k, l]: Rect) => (a ? b.box(lo[0], k, p, hi[0], l, q, m, side) : b.box(p, k, lo[2], q, l, hi[2], m, side)),
-        whole: Rect = [lo[a], hi[a], lo[1], hi[1]],
-        doors = side === 't' || side === 'b' ? [] : R.doors(box, side).filter(([p, q, k, l]) => p < whole[1] && q > whole[0] && k < whole[3] && l > whole[2]);
+        level = side === 't' || side === 'b',
+        piece = ([p, q, k, l]: Rect) => (level ? b.box(p, lo[1], k, q, hi[1], l, m, side) : a ? b.box(lo[0], k, p, hi[0], l, q, m, side) : b.box(p, k, lo[2], q, l, hi[2], m, side)),
+        whole: Rect = level ? [lo[0], hi[0], lo[2], hi[2]] : [lo[a], hi[a], lo[1], hi[1]],
+        doors = R.doors(box, side).filter(([p, q, k, l]) => p < whole[1] && q > whole[0] && k < whole[3] && l > whole[2]);
       // Under the town is a boat, pointed at both ends (./town.ts), not the corners of the box its room is kept in.
       if (id === 'selvage.town' && side === 'b') continue;
       b.room = of(id + '+');
