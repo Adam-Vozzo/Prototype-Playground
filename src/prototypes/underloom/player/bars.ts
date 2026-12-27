@@ -38,6 +38,7 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
     at = new T.Vector3(),
     cross = new T.Vector3(),
     q = new T.Vector3(),
+    mid = new T.Vector3(),
     old = new T.Vector3();
   const bent = new Map<Bar, { v: number; rest: number }>();
 
@@ -148,15 +149,24 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
       }
       // Hands, on the way down.
       const hand = at.y - p.pos.y;
-      if (!crouching && far < 0.45 && hand > 1.0 && hand < 1.95) {
-        swingFrom(b, k);
-        return true;
-      }
+      if (!crouching && far < 0.45 && hand > 1.0 && hand < 1.95 && swingFrom(b, k)) return true;
     }
     return false;
   }
-  function swingFrom(b: Bar, k: number) {
-    const L = lengthOf(b);
+  /** Where along the bar there is room to hang, as near to `k` as may be: many end in the middle of the post they are tied to. */
+  function berth(b: Bar, k: number): number | null {
+    const L = lengthOf(b),
+      under = (s: number) => q.lerpVectors(b.a, b.b, L ? s / L : 0).addScaledVector(UP, -REACH);
+    if (!inside(under(k))) return k;
+    for (const off of [0.2, 0.4, 0.6, 0.9, 1.2])
+      for (const s of [k + off, k - off]) if (s >= 0 && s <= L && g.solids.fits(under(s), p.radius * 0.7, STAND) && !inside(q)) return s;
+    return null;
+  }
+  const inside = (feet: V3) => g.solids.buried(mid.copy(feet).addScaledVector(UP, STAND / 2));
+  function swingFrom(b: Bar, want: number): boolean {
+    const L = lengthOf(b),
+      k = berth(b, want);
+    if (k === null) return false;
     dir.copy(b.b).sub(b.a).divideScalar(L);
     // Face across the bar, the way you were going.
     cross.set(dir.z, 0, -dir.x).normalize();
@@ -172,6 +182,7 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
     spin = clamp(speed * 0.95, 0, 9);
     flex(b).v += impact * 0.08;
     g.sound.play('grab', at.copy(b.a).addScaledVector(dir, k));
+    return true;
   }
   function grab(b: Bar, where: V3) {
     const L = lengthOf(b);
@@ -190,7 +201,7 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
       pace = 0;
       hold(b, k, 'stand');
       me.since.ground = 0;
-    } else swingFrom(b, k);
+    } else if (!swingFrom(b, k)) moves().fall();
   }
   function kick(b: Bar, amount: number) {
     flex(b).v += amount;
@@ -266,7 +277,7 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
         const b = bar!,
           k = s;
         p.vel.set(0, 0, 0);
-        return swingFrom(b, k);
+        if (swingFrom(b, k)) return;
       }
     }
     if (can() && i.buffered('dash', 0.13) && p.wish.lengthSq() > 0.04) {
@@ -355,6 +366,12 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
         return moves().fall();
       }
     }
+    // The legs reach further than the body that is felt for: they don't swing into a post either.
+    if (kicks(pole.turn) && !kicks(was)) {
+      pole.turn = was;
+      spin *= -0.3;
+      seat();
+    }
     p.pos.lerpVectors(old, q.copy(p.pos), damp(34, dt));
     if (pole.turn > Math.PI) pole.turn -= Math.PI * 2;
     else if (pole.turn < -Math.PI) pole.turn += Math.PI * 2;
@@ -368,12 +385,20 @@ export function makeBars(me: Me, moves: () => Moves): Bars {
       spin *= -1;
     }
   }
-  /** Took hold with a wall in the way: swing the body to the nearest side where there is room for it. */
+  /** Out of the upright: are the feet up against something? */
+  function kicks(turn: number): boolean {
+    const sin = Math.sin(turn);
+    if (Math.cos(turn) > 0.85) return false;
+    const reach = REACH - 0.14;
+    return g.solids.distance(q.copy(at).addScaledVector(cross, sin * reach).addScaledVector(UP, -Math.cos(turn) * reach), 0.1) < 0.1;
+  }
+  /** Took hold with a wall in the way: swing the body to the nearest side where there is room for it. Not to the other side of the wall. */
   function tuck(from: number): boolean {
+    const here = old.clone().addScaledVector(UP, STAND / 2);
     for (const a of [0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 1.9, -1.9]) {
       pole.turn = from + a;
       seat();
-      if (g.solids.fits(p.pos, p.radius * 0.7, STAND)) return true;
+      if (g.solids.fits(p.pos, p.radius * 0.7, STAND) && !g.solids.crossed(here, mid.copy(p.pos).addScaledVector(UP, STAND / 2))) return true;
     }
     return false;
   }

@@ -666,12 +666,14 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
 
   /* ---------- walls ---------- */
 
+  /** Inside something solid, where every face is the back of one: nothing to hold on to. */
+  const walled = () => g.solids.buried(q.copy(p.pos).addScaledVector(UP, STAND / 2));
   /** A real wall that way: both chest and shins touch it. */
   function feel(dir: V3, far: number): RayHit | null {
     const h = g.solids.ray(q.copy(p.pos).addScaledVector(UP, EYE), dir, p.radius + far);
     if (!h || Math.abs(h.normal.y) > 0.35) return null;
     const s = g.solids.ray(q.copy(p.pos).addScaledVector(UP, 0.3), dir, p.radius + far + 0.12);
-    return s && Math.abs(s.normal.y) < 0.35 ? h : null;
+    return s && Math.abs(s.normal.y) < 0.35 && !(h.behind && walled()) ? h : null;
   }
   /** Can this be held? Webs and lattices by anybody; a plain wall once you know how. */
   const holds = (s: SurfaceName) => !land(s).slick && (!!land(s).climb || me.knows('ladder'));
@@ -843,6 +845,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
       if (s.ray(q2.set(p.pos.x, p.pos.y + p.height * 0.7, p.pos.z), UP, Math.max(0.05, y + 0.1 - p.pos.y - p.height * 0.7))) continue;
       // ...and there is a face under it.
       const face = s.ray(q2.set(p.pos.x, y - 0.05, p.pos.z), dir, p.radius + out + 0.1);
+      if (face?.behind && walled()) return null;
       const n = new T.Vector3();
       if (face) n.copy(face.normal).setY(0).normalize();
       else n.copy(dir).negate();

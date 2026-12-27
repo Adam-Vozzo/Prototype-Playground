@@ -16,6 +16,7 @@ export interface Eyes {
   /** What `aim` rests on. */
   aimed: Entity | null;
 }
+const BESIDE = 0.36; // from the skin of a post to the middle of whoever hangs next to it
 export const LIGHT = 30; // kg: lighter than this comes to you
 
 export function makeEyes(me: Me): Eyes {
@@ -151,6 +152,8 @@ export function makeEyes(me: Me): Eyes {
       // Behind the hero, between them and the camera.
       if (q.copy(at).sub(chest).dot(dir) < -0.35 * d) return false;
       if (g.solids.ray(chest, q.divideScalar(d), d - 0.4)) return false;
+      // In sight, but there is a side between that no body gets past.
+      if (g.solids.gated(chest, at)) return false;
       top = score;
       return true;
     };
@@ -171,7 +174,16 @@ export function makeEyes(me: Me): Eyes {
       if (b.owner || b.kind === 'pole') continue;
       // The point of the cable nearest the middle of the view.
       closest(b, near);
+      const before = top;
       if (!weigh(near, 0.1)) continue;
+      // Not where it is tied, inside the post.
+      const L = b.a.distanceTo(b.b),
+        free = g.solids.outside(b, near.distanceTo(b.a), BESIDE);
+      if (free === null) {
+        top = before;
+        continue;
+      }
+      near.lerpVectors(b.a, b.b, L ? free / L : 0);
       reach.at.copy(near);
       reach.target = null;
       reach.kind = 'anchor';
