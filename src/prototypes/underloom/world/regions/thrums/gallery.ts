@@ -139,7 +139,10 @@ function sheets(m: Mason) {
   curtain(m, [[12.3, 0, -10], [12.3, 0, -15.4]].reverse() as P[], 0.02, 17.2, { deep: 0.4, tint: (y) => blend(tone(y), 0x5c2848, 0.3) });
   curtain(m, [[12.3, 0, -8.9], [12.3, 0, -15.4]].reverse() as P[], 18.05, 43, { plain: true, deep: 0.4, tint: (y) => blend(tone(y), 0x5c2848, 0.3) });
   // What one climbs is the rail itself, not its cover. It lies across the floor from wall to wall, as high as two of us, and the beam along the north, three times that.
-  for (const [x0, x1, z0, z1, y, top] of [[1.8, 10.2, -9.6, 15.4, 2.05, 0xf0b090], [-23.4, -0.4, -15.4, -10.8, 6.05, 0xc86c68]] as const) m.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], { ...cloth, tint: top, cell: 6, glow: 0.24, uv: 3 });
+  for (const [x0, x1, z0, z1, y, top] of [[1.52, 10.48, -9.6, 15.4, 2.05, 0xf0b090], [-23.4, -0.4, -15.4, -10.8, 6.05, 0xc86c68]] as const) m.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], { ...cloth, tint: top, cell: 6, glow: 0.24, uv: 3 });
+  // Both have their edges planed off under the cloth. It is stretched over that, so it carries out to its hem.
+  m.clip(6, 0.6, 2.9, 8.9, 1.42, 25, 'cloth');
+  m.clip(-11.9, 4.6, -13.1, 23, 1.42, 4.6, 'cloth');
   curtain(m, [[1.95, 0, 15.4], [1.95, 0, -9.6]], 0.02, 2.05, { thin: true, deep: 0.3, each: 1.3, tint: () => 0xc05060 });
   curtain(m, [[10.05, 0, -9.6], [10.05, 0, 15.4]], 0.02, 2.05, { thin: true, deep: 0.3, each: 1.3, tint: () => 0xc05060 });
   curtain(m, [[-0.4, 0, -10.95], [-23.4, 0, -10.95]], 0.02, 6.05, { deep: 0.42, tint: (y) => blend(tone(y), 0x5c2848, 0.25) });
