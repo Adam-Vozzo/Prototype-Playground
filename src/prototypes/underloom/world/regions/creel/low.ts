@@ -204,26 +204,27 @@ function redline(m: Mason) {
   m.bar([reel[0], reel[1], reel[2] - 3.1], [reel[0], reel[1], reel[2] + 3.1], 0.16, deco(strap), 7);
 }
 
-/** The same saffron that binds a usable ring, paid out from the little reel at eye height all the way to the hook. */
-function lineReel(m: Mason, r: ShapeKit, wall: number) {
-  const z = 30.1, face = z + 0.2,
-    gold = deco({ tex: 'twist', tint: 0xffb635, glow: 0.57, uv: 0.46 }),
-    brass = deco({ tex: 'brass', tint: hue.brass });
-  ringArm(m, r, [wall, 8.3, z], [-8.55, 7.45, z]);
-  m.bar([wall, 1.1, z], [-9.46, 1.1, z], 0.14, strap, 8);
-  for (const x of [-9.85, -9.54]) m.bar([x - 0.035, 1.1, z], [x + 0.035, 1.1, z], 0.25, strap, 9);
-  m.bar([-9.82, 1.1, z], [-9.56, 1.1, z], 0.205, gold, 10);
-  m.bar([-9.47, 1.1, z], [-9.43, 1.1, z], 0.084, brass, 6);
-  // Two sheaves on the front of the arm leave the pull up to the high ring clear.
-  for (const [x, y] of [[-9.52, 8.33], [-8.55, 8.4]]) {
-    m.bar([x, y, z], [x, y, face + 0.06], 0.13, strap, 9);
-    m.bar([x, y, face + 0.05], [x, y, face + 0.1], 0.2, strap, 9);
-    m.bar([x, y, face + 0.09], [x, y, face + 0.13], 0.074, brass, 6);
+/**
+ * Where the bales went down the chute they tore the wire, and the packers nailed what they had over it: the sides of crates, one over the other from the floor to the
+ * lip, each as long as it happened to be. Dry, rough and close to the Post's own upright, so whoever stands between the two has a wall for either foot.
+ */
+function crated(m: Mason, wide: number, high: number) {
+  const c = chance(m, wide, high, 3),
+    coat = (tint: number) => deco({ ...wood, tex: 'roving', foot: 0, cell: 1.6, tint, glow: 0.1 });
+  for (let y = 0.05, i = 0; y < high - 0.1; i++) {
+    const h = Math.min(high - y, 0.34 + c() * 0.3),
+      long = wide * (0.9 + c() * 0.12),
+      x = (c() - 0.5) * (wide - long) * 1.6,
+      out = 0.04 + (i % 3) * 0.022,
+      tint = [0xe0b888, 0xcfa474, 0xf0cc9c, 0xb8946c, 0xdcb07c][Math.floor(c() * 5)];
+    tilted(m, x, y, out, 0, 0, (c() - 0.5) * 0.035, () => {
+      m.box(0, 0.012, 0, long, h - 0.03, 0.06, coat(tint));
+      for (const s of [-1, 1]) for (const q of [0.3, 0.72]) m.box(s * wide * 0.4 - x, h * q, 0.034, 0.035, 0.035, 0.012, deco({ tex: 'iron', tint: 0x7a6250 }));
+      // Two of them have had boots on their top edge for years.
+      if (i === 3 || i === 8) m.box(long * 0.08, h - 0.075, 0.036, 0.62, 0.07, 0.012, coat(0xe8cfa4));
+    });
+    y += h;
   }
-  tube(m, [[-9.68, 1.1, face], [-9.68, 8.33, face], [-9.64, 8.44, face], [-9.52, 8.49, face],
-    [-8.55, 8.56, face], [-8.44, 8.51, face], [-8.39, 8.4, face], [-8.41, 8.24, face], [-8.55, 7.77, z]],
-    0.055, gold, { n: 6, smooth: true });
-  m.lamp(-8.8, 7.9, z + 0.55, hue.lamp, 4.5, 1.5);
 }
 
 /** Whatever it has cut in a lifetime, trodden round into a ring, with the bright things stuck in upright so that they can be counted. */
@@ -706,7 +707,18 @@ const shapes: Shapes = {
     day(m, r, -9.2, 0, 5, 3.4, { long: 8, seen: false });
     // One purchase on each side, then the same high ring over the lip. Neither pull crosses the iron.
     ringArm(m, r, [-6, 21.6, 32], [-7.8, 19.6, z0]);
-    lineReel(m, r, w0);
+    ringArm(m, r, [w0, 8.3, 30.1], [-8.55, 7.45, 30.1]);
+    // Beside the upright the wire is patched, all the way up, and at the top is where the packers stood: their boards, their lamp, and a bale that never went down.
+    const patch = 3.6, zp = 32.1;
+    m.at(e0 - 0.02, 0, zp, -W, () => crated(m, patch, 17.1));
+    m.clip(e0 - 0.03, 0, zp, 0.2, 17.1, patch, 'wood');
+    deck(m, e0 - 0.3, zp - patch / 2, -2.4, zp + patch / 2, 17.25, { open: 'w', joist: false });
+    for (const z of [-1.3, 1.3]) brace(m, [-2.7, 16.6, zp + z], [e0 + 0.5, 14.9, zp + z]);
+    m.at(-4, 17.25, zp + 1.05, 0.12, () => {
+      m.box(0, 0, 0, 1.1, 0.8, 1, { tex: 'lint', tint: 0xf0dcb4, solid: 'cloth', cell: 2 });
+      for (const s of [-0.28, 0.28]) tube(m, [[s, 0, 0.52], [s, 0.8, 0.52], [s, 0.83, 0], [s, 0.8, -0.52], [s, 0, -0.52]], 0.035, deco({ tex: 'twist', tint: DYES[1] }), { n: 4, caps: false });
+    });
+    lampOn(m, r, -5.55, 18.9, 32, W, { reach: 9, power: 1.4 });
     ringArm(m, r, [-6, 11.4, 20], [-8, 11.4, 24]);
     // Where the chimney lets you out: high on the north wall, and down from there by two shelves.
     deck(m, -6.4, -35.4, 3.4, -30.6, 22, { open: 'n' });
