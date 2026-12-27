@@ -186,7 +186,8 @@ function* threads(b: Brush, shed: number, oiler: number) {
       b.box(a, h - 0.7, z - 0.5, c, h + 0.7, z + 0.5, iron);
       if (i) b.box(a - 0.5, h + 0.7, z - 0.5, a + 0.5, bays[i - 1][2] - 0.7, z + 0.5, iron);
     }
-    for (const x of [x0 + 8, -30, 8]) b.tube([x, top, z], [x, 138.4, z], 0.22, 0.22, 4, strap);
+    // They hang from the ridge beam, and at either end from the beam beside them.
+    for (const [x, y, u] of [[-44, top, -44], [x0 + 2, top, -89.2], [x1 - 2, 107, 59.2]]) b.tube([x, y, z], [u, 138.4, z], 0.22, 0.22, 4, strap);
   }
   yield;
 }

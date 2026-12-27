@@ -56,6 +56,11 @@ const F = (n: number) => new Float32Array(n),
 const sub = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
   cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
   size = (a: P3) => Math.hypot(...a) || 1,
+  /** Square to f and as level as it gets; for what stands upright, along z. (Not to be asked of `size`, which calls nothing 1: every upright under 20 m was drawn as a line.) */
+  aside = (f: P3, up: P3 = [0, 1, 0]): P3 => {
+    const s = cross(f, up);
+    return Math.hypot(...s) < Math.hypot(...f) * 0.05 ? cross(f, [1, 0, 0]) : s;
+  },
   add = (a: P3, b: P3, k = 1): P3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 export const lerp = (a: P3, b: P3, t: number): P3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 export const byte = (hex: number): P3 => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
@@ -210,8 +215,7 @@ export class Brush {
   beam(a: P3, b: P3, w: number, h: number, m: Mat, ends = false, up: P3 = [0, 1, 0]) {
     const f = sub(b, a),
       len = size(f);
-    let side = cross(f, up);
-    if (size(side) < len * 0.05) side = cross(f, [1, 0, 0]);
+    let side = aside(f, up);
     const s = size(side);
     side = [side[0] / s, side[1] / s, side[2] / s];
     const u0 = cross(side, f),
@@ -244,9 +248,8 @@ export class Brush {
   tube(a: P3, b: P3, ra: number, rb: number, n: number, m: Mat, turn = 0) {
     const f = sub(b, a),
       len = size(f);
-    let side = cross(f, [0, 1, 0]);
-    if (size(side) < len * 0.05) side = cross(f, [1, 0, 0]);
-    const s = size(side),
+    const side = aside(f),
+      s = size(side),
       x: P3 = [side[0] / s, side[1] / s, side[2] / s],
       y0 = cross(x, f),
       y: P3 = [y0[0] / len, y0[1] / len, y0[2] / len],

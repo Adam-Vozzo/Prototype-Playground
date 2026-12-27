@@ -851,11 +851,11 @@ function* crown(b: Brush, of: (id: string) => number) {
     }
   }
   timber([-19, 171.2, -107.4], [-19, 171.2, -74.6], 1.1, 1.1);
-  one(() => b.box(-3.55, 152, -107.15, -2.45, 171.8, -106.05, wood));
+  timber([-3, 152, -106.6], [-3, 171.8, -106.6], 1.1, 1.1);
   // The Harness's little house between the Ear and the Crown's stair: posts at its corners, a plate under it, and knees to both neighbours.
   const pale: Mat = { tex: 'limewood', tint: 0xa58e6c };
   for (const x of [7.75, 28.25]) {
-    for (const z of [-87.5, -64.5]) one(() => b.box(x - 0.4, 159.4, z - 0.45, x + 0.4, 176.2, z + 0.45, pale));
+    for (const z of [-87.5, -64.5]) timber([x, 159.4, z], [x, 176.2, z], 0.8, 0.9, pale);
     timber([x, 159.5, -88], [x, 159.5, -64], 0.9, 1.1, pale);
   }
   for (const x of [11, 27]) timber([x, 152.6, -87.7], [x, 159.4, -80.5], 0.8, 0.8, pale);
