@@ -1,5 +1,6 @@
 /** What tools/underloom/drive.js can't think of in Mothwood: going up between two sheets, and the way down through the shaft for whoever hasn't learnt to. */
 import { fold } from './thrums.js';
+import { leap, smash } from './hands.js';
 
 /** Down the Gully from the south door to where the bones are. */
 const down = [[0.3, 20, 26.6], [6.6, 18, 19], [2.4, 16, 10], [-4.6, 14.4, 2]],
@@ -91,7 +92,7 @@ const bias = (from, off, fall) => async (d) => {
 };
 
 /** Off the edge towards a hole in a floor, down past it, and on the bias straight up through it. */
-const upThrough = (hole, fall) => async (d) => {
+export const upThrough = (hole, fall) => async (d) => {
   const { g, w, p } = d,
     goal = w.here.p(...hole),
     y0 = p.pos.y;
@@ -146,8 +147,11 @@ export default {
     'mo-8>mo-6': [[-1.7, 82, 10], ...fall],
   },
   'moth.hall': {
-    // Up between the two folds at the end of the lower gallery, off the top, down past the panes and up through the floor behind them.
-    '>mo-14': [[1.4, 0, 1], [0, 0, 7], [-12, 0, 6], [-13.2, 14.4, 6, 'climb'], [-15.4, 14, 4], [-15.2, 14, -14], [-13.7, 14, -18.6], fold([-14.9, -19], [-12.6, -19], 28.4, [-11.8, -19]), [-11.8, 28.4, -20.4], upThrough([-11.9, 22, -24.5], 12), [-9.7, 22, -25.6], 'mo-14'],
+    // Up between the two folds at the end of the lower gallery, off the top and in by the open casement, on to the plate.
+    '>mo-14': [[1.4, 0, 1], [0, 0, 7], [-12, 0, 6], [-13.2, 14.4, 6, 'climb'], [-15.4, 14, 4], [-15.2, 14, -14], [-13.7, 14, -18.6], fold([-14.9, -19], [-12.6, -19], 28.4, [-11.8, -19]), [-11.8, 28.4, -20.8], leap(-11.8, 22.1, -24.7, 3.6), [-9.7, 22, -25.6], 'mo-14'],
+    // Out through the plate, with the Weight.
+    'mo-14>mo-8': [[-9.7, 22, -26.4], smash(-11.9, 22.1, -24.75), [-9, 0, -20], 'mo-8'],
+    'mo-14>mo-9': [[-9.7, 22, -26.4], smash(-11.9, 22.1, -24.75), [-9, 0, -20], 'mo-9'],
   },
   'moth.moonroom': {
     // Between the two sheets under the button that looks back at you.
