@@ -326,12 +326,17 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
     const top = p.pos.clone().setY(p.pos.y + 1.5),
       face = HIM.clone().setY(HIM.y + 2.4),
       from = CORNER.clone();
+    // (and no bell hanging before his face, if it can be helped)
+    let found = false;
     for (const turn of [0.3, -0.3, 0.7, -0.7, 1.1, -1.1]) {
       const back = q.copy(top).sub(HIM).setY(0).normalize().applyAxisAngle(UP, turn),
         room = game.solids.sweep(top, back, 8, 0.4);
       if (room < 5 || !game.solids.sight(b.copy(top).addScaledVector(back, room - 0.4), face)) continue;
-      from.copy(b);
-      break;
+      const line = new T.Line3(b.clone(), face),
+        clear = bells.every((r) => line.closestPointToPoint(r.at, true, a).distanceTo(r.at) > 1.6);
+      if (clear || !found) from.copy(b);
+      found = true;
+      if (clear) break;
     }
     await s.shot(from, p, { fov: 54, over: 0.9 });
     await s.wait(0.7);
@@ -410,9 +415,9 @@ export async function opening(game: Game, m: Mason): Promise<Area> {
       if (phase === 'wait' || phase === 'dark' || phase === 'fly') mist(0);
       // He is there when one comes back from behind the wheel. Nobody sees him come.
       a.copy(HIM).sub(g.camera.position);
-      if (phase === 'wait') there = false;
-      else if (at > WHEEL && (a.length() > 75 || lost >= CLOSE || a.normalize().dot(g.camera.getWorldDirection(b)) < 0.35)) there = true;
-      him.node.visible = there || phase === 'snip' || phase === 'over';
+      if (phase === 'fly' && at > WHEEL && (a.length() > 75 || lost >= CLOSE || a.normalize().dot(g.camera.getWorldDirection(b)) < 0.35)) there = true;
+      // In the dark he is drawn once or twice, so that it needn't be got ready when he is first seen.
+      him.node.visible = there || phase !== 'fly';
       if (phase === 'wait') {
         p.thread = p.threadMax;
         if (g.ui.busy || directorOf(g).on) return;
