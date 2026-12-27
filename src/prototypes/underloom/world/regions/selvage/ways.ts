@@ -240,39 +240,63 @@ export function hatch(k: Kit, r: ShapeKit) {
     m.box(22.98, 0.01, z + s * 2.12, 1.9, 1, 0.1, { ...board, cell: 9 }, 'b');
   }
   m.with(new Matrix4().makeRotationZ(0.225).setPosition(22.75, 3.52, z), () => m.box(0, 0, 0, 2.5, 0.12, 5, { tex: 'shingle', tint: tint.roof, solid: 'wood', cell: 3 }));
+  // The high end beds onto the door head. The lamp hangs from a tie between the rafters.
+  m.box(23.64, 3.56, z, 0.56, 0.21, 4.4, trim, 'tb');
+  m.box(22.2, 3.18, z, 0.24, 0.23, 4.36, trim, 't');
   k.lantern(22.2, 3.2, z, { drop: 0.3, radius: 9, power: 1.9 });
   // Bulbs over the yard, from the gallery to the porch.
   k.festoon([15.2, 4.75, -21.1], [22, 3.4, z - 2.1], 0.5, 11, 1.7);
-  // The winch, its rope going in at the top of the door. The rope is the blue one that one meets again on the other side.
-  m.at(20.6, 0, z + 3.2, 0, () => {
-    for (const s of [-1, 1]) k.beam([0, 0, s * 0.7], [0, 1.5, s * 0.6], 0.18, 0.18, oak);
-    k.beam([0, 1.3, -1], [0, 1.3, 1], 0.1, 0.1, { tex: 'iron', tint: tint.iron, solid: 'metal' });
-    k.beam([0, 1.3, -0.54], [0, 1.3, 0.44], 0.6, 0.5, { tex: 'sv-wound', tint: 0x2f86d6, solid: false, cell: 9 });
-    m.bar([0, 1.3, 1], [0.35, 1.7, 1], 0.04, { tex: 'iron', tint: tint.iron, solid: false }, 4);
+  // Set the drum clear of the house, with the crank on the yard side. The standing end
+  // goes through a fairlead over the shutter, clear of the lamp on the porch.
+  const drum: P = [20.6, 1.3, z + 1.92],
+    iron: Coat = { tex: 'iron', tint: tint.iron, solid: 'metal' },
+    blue: Coat = { tex: 'rope', tint: 0x399fff, glow: 1, solid: false, cell: 9 };
+  m.at(...drum, 0, () => {
+    for (const s of [-1, 1]) {
+      k.beam([0, -1.3, s * 0.7], [0, 0, s * 0.6], 0.18, 0.18, oak);
+      m.box(0, 0, s * 0.6, 0.18, 1.65, 0.18, oak);
+      m.bar([0, 0, s * 0.47], [0, 0, s * 0.53], 0.39, { ...oak, solid: false }, 10);
+    }
+    m.box(0, 1.65, 0, 0.24, 0.18, 1.52, oak);
+    k.beam([0, 0, -1], [0, 0, 0.8], 0.1, 0.1, iron);
+    m.with(new Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0, -0.48), () =>
+      m.lathe(0, 0, 0, Array.from({ length: 11 }, (_, i) => [i * 0.096, i % 2 ? 0.35 : 0.29]), 8, blue, false));
+    m.bar([0, 0, -1], [0.32, 0.38, -1], 0.06, { ...iron, solid: false }, 5);
+    m.bar([0.32, 0.38, -1], [0.32, 0.38, -1.3], 0.08, { ...oak, solid: false }, 5);
   });
-  m.bar([20.7, 1.5, z + 3], [23.3, 3.2, z + 0.4], 0.05, { tex: 'rope', tint: 0x2f86d6, solid: false }, 5);
-  // It is there to be followed by its blue. Dreamt, there is no blue, and another thread to follow.
-  if (!r.flag(DREAMT)) blueLine(k);
+  m.box(23.4, 2.99, z + 0.84, 0.46, 0.43, 0.47, { ...iron, solid: false });
+  m.bar([drum[0], 1.53, drum[2] + 0.19], [23.41, 3.2, z + 0.84], 0.105, blue, 6);
+  // It is there to be followed by its blue. Dreamt, there is another thread to follow.
+  if (!r.flag(DREAMT)) blueLine(k, drum, blue);
 }
-/**
- * What is left over of the winch's rope, and there is a great deal: from the drum up to the drying house, on hooks under the edge of its gallery and round the corner of it, over the
- * square to the bobbin, and made fast to the post with the arms. The red line brings one in from the gate. This one takes one out. Nothing else in the town is this blue.
- */
-const BLUE: [P, number][] = [[[-0.9, 3.72, 11.6], 0], [[0.15, 6.62, 0.1], 0.55], [[5.84, 4.52, -7.66], 0.45], [[5.84, 4.52, -11.4], 0.07], [[5.84, 4.52, -14.4], 0.06], [[5.84, 4.52, -17.6], 0.07], [[5.84, 4.52, -21.16], 0.08], [[11, 4.52, -21.16], 0.12], [[16, 4.52, -21.16], 0.12], [[20.6, 1.62, -14.7], 0.3]];
-function blueLine(k: Kit) {
+
+/** From the post with the arms over the bobbin, then down where one can see it from the street.
+ * The two lamps take the strain between the corners of the drying gallery. */
+function blueLine(k: Kit, drum: P, blue: Coat) {
   const { m } = k,
-    blue: Coat = { tex: 'rope', tint: 0x3a98f0, glow: 0.9, solid: false, cell: 9 };
-  for (let i = 1; i < BLUE.length; i++) {
-    const [a] = BLUE[i - 1],
-      [b, sag] = BLUE[i];
-    k.cord(a, b, sag, 0.09, blue);
-    // Where it is held: a turn or two of itself.
-    if (i < BLUE.length - 1) m.lathe(b[0], b[1] - 0.14, b[2], [[0, 0.12], [0.06, 0.18], [0.22, 0.18], [0.28, 0.12]], 6, blue, false);
-    // And from the hooks under the gallery hangs what nobody had a use for, in coils, where one sees it from the street.
-    if (i < 3 || i > 8) continue;
-    m.at(b[0], b[1] - 0.6, b[2] - (i > 6 ? 0.06 : 0), i > 6 ? 0 : Math.PI / 2, () => m.with(new Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0, -0.08), () =>
-      m.lathe(0, 0, 0, [[0, 0.46], [0.08, 0.52], [0.16, 0.46], [0.16, 0.3], [0.08, 0.26]], 9, { ...blue, tint: i % 2 ? 0x3a98f0 : 0x2b80d8 }, false)));
+    line: [P, number][] = [
+      [[-0.9, 3.72, 11.6], 0], [[0.3, 6.71, 0.19], 0.55],
+      [[6.3, 2.14, -6.9], 0.22], [[6.08, 2.53, -20.91], 0.21],
+      [[10.2, 2.24, -21.8], 0.08], [[15.78, 2.54, -20.91], 0.12],
+      [[drum[0] - 0.19, drum[1] + 1.53, drum[2] - 0.19], 0.14],
+    ];
+  for (let i = 1; i < line.length; i++) {
+    const [[x, y, z], sag] = line[i];
+    k.cord(line[i - 1][0], line[i][0], sag, 0.1, blue);
+    if (i === line.length - 1) break;
+    // Braced hangers under the two corners. Leave the setts clear below.
+    if (i === 3 || i === 5) {
+      const timber = { ...oak, solid: false } as const;
+      m.box(x, y - 0.4, z, 0.22, 5 - y, 0.22, timber);
+      k.beam([x, y + 0.31, z], [x + (i === 3 ? 1.2 : -1.2), 4.57, z], 0.14, 0.16, timber);
+      k.beam([x, y + 0.31, z], [x, 4.57, z + 1.2], 0.14, 0.16, timber);
+    }
+    for (const h of [-0.22, -0.07, 0.08]) m.lathe(x, y + h, z, [[0, 0.14], [0.08, 0.23], [0.16, 0.14]], 7, blue, false);
   }
+  // Up through the guide so the line clears the heads of people crossing the yard.
+  const [guide] = line[line.length - 1];
+  m.box(guide[0], guide[1] - 0.14, guide[2], 0.32, 0.3, 0.32, { ...trim, tex: 'iron' });
+  m.bar(guide, [drum[0] - 0.26, drum[1] + 0.08, guide[2]], 0.1, blue, 6);
   for (const y of [3.5, 3.6, 3.7]) m.lathe(-0.9, y, 11.6, [[0, 0.12], [0.05, 0.16], [0.1, 0.12]], 7, blue, false);
 }
 
