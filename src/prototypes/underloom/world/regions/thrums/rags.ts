@@ -169,9 +169,29 @@ export function westfray(m: Mason, r: ShapeKit) {
   m.quad([-18.6, 13.83, 13.6], [-15.4, 13.83, 13.6], [-15.4, 13.83, 10.4], [-18.6, 13.83, 10.4], { tex: 'roving', tint: 0xb498d4, solid: false, double: true, cell: 99, glow: 0.4 });
   for (const z of [10.2, 13.8]) for (const x of [-1, 1]) k.cord(m, [-17 + x * 1.5, 13.8, z], [-17, cable(-17, z), z], { r: 0.07, tint: 0x8c84c0 });
   r.mark('patch', -17, 14, 12);
-  if (r.flag('#caught')) {
-    // Down the end of the roof, by the edge of the way: up it, and one is on top.
-    k.ladder(m, r, 9.42, 0, -0.75, 1.5, 4.7, { yaw: Math.PI / 2 });
+  // Its near end is let down to the way, on the side the wind comes from. After `#caught` a stitch has run in that.
+  {
+    const [X, Z, w, h] = [9.42, -0.78, 1.36, 4.62],
+      tint = (y: number) => blend(0xc86478, 0xffa880, Math.min(1, 0.35 + y * 0.14)),
+      /** From `a` to `b` along z. Past the edge of the way it goes on down. */
+      flap = (a: number, b: number, edge: (y: number) => [number, number]) => {
+        const nu = Math.max(2, Math.round((b - a) * 1.6));
+        skin(m, nu, 5, (u, v) => {
+          const z0 = c.mix(a, b, u),
+            foot = z0 < -1.7 ? -1.1 - 0.5 * Math.sin(z0 * 5) : 0.04,
+            y = c.mix(foot, h, v),
+            [p, q] = edge(Math.max(0, y));
+          return [X + 0.07 * Math.sin(z0 * 4.4) * (1 - v * 0.7), y, c.mix(q, p, 1 - u)];
+        }, (_, v) => [tint(v * h), 0.36], { double: true });
+      };
+    if (r.flag('#caught')) {
+      flap(-3.3, Z - w / 2, (y) => [-3.3, Z - k.runEdge(w, h, y, 1) - 0.12]);
+      flap(Z + w / 2, 0.72, (y) => [Z + k.runEdge(w, h, y, -1) + 0.12, 0.72]);
+      k.run(m, r, X, 0, Z, w, h, { yaw: Math.PI / 2, tint, deep: 0.9 });
+    } else flap(-3.3, 0.72, () => [-3.3, 0.72]);
+    m.clip(X - 0.12, 0, (0.72 - 3.3) / 2, 0.12, h - 0.1, 4.02, 'cloth');
+    c.tube(m, [[X - 0.04, h, -3.36], [X - 0.04, h, 4.5]], 0.09, { ...rope, tint: 0xffb898 }, { n: 5 });
+    c.tube(m, steps(0.03, h, 5).map((y): P => [X, y, 0.74 + 0.03 * Math.sin(y * 3)]), 0.07, { ...rope, tint: 0xf09c88 }, { n: 5 });
   }
   r.mark('lint', -8, 0.1, -1);
   for (const p of [[16, 14, -4], [5, 12, -6]] as P[]) r.mark('perch', ...p);

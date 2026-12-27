@@ -82,7 +82,7 @@ export const larder: Shape = (m, r) => {
     step: 1.9,
     uv: 3,
     dry: true,
-    coat: () => ({ tex: 'heather', solid: 'cloth', foot: 0 }),
+    coat: () => ({ tex: WOOL, solid: 'cloth', foot: 0 }),
     soft: (x, z) => {
       const on = smooth(9, 1, Math.hypot(x * 0.9 - 0.6, (z + 1) * 0.7));
       return { tint: blend(0xf0a8a8, 0xffe0cc, 0.2 + 0.8 * on), glow: 0.24 + 0.34 * on };
@@ -121,7 +121,7 @@ export const larder: Shape = (m, r) => {
       m.lathe(x + (x < 0 ? w / 2 : -w / 2), h * 0.56, z, [[0, 0.02], [0.05, 0.16], [0.3, 0.16], [0.36, 0.02]], 8, deco({ tint: GOLD, glow: 0.14 }));
     };
   box(-6, -2, 3, 1.5, 4, WINE);
-  box(6.6, -1.4, 3, 1.2, 4, 0x98a0d0);
+  box(8, 1.1, 2.5, 1.2, 3.2, 0x98a0d0);
   for (const [x, t] of [[-8.5, 0xf0d0c8], [-7.1, 0xf8dcd0]] as const) tube(m, [[x, 0.42, 1.2], [x, 0.42, 9.6]], () => 0.72, { ...satin, tint: t, glow: 0.12, uv: 2 }, { n: 10 });
   for (const [i, [z, s, gem]] of ([[2.4, 1.15, 0x9cc4c8], [4.7, 0.95, 0xd8b0c4], [6.6, 0.78, 0xc8c890], [8.2, 0.62, 0xb0b4dc]] as const).entries()) ring(m, -7.8, 0.84, z, s, Math.PI / 2 + (i % 2 ? 0.14 : -0.1), gem);
   // A wedding under glass.
@@ -143,8 +143,39 @@ export const larder: Shape = (m, r) => {
     skin(m, (a, v) => [p[0] + Math.sin(a) * Math.sin(v) * R, 0.02 + R - Math.cos(v) * R, p[2] + Math.cos(a) * Math.sin(v) * R], steps(0, tau, tau / 14), steps(0.3, Math.PI - 0.01, 0.4), { tint: 0xfff4ea, solid: R > 0.3 ? 'glass' : false, cell: 99 }, { feel: 0.05, tint: (_a, v) => blend(0xd8a8b0, 0xfffaf4, smooth(0.4, 2, v)), glow: (_a, v) => 0.12 + 0.3 * smooth(0.8, 2.6, v) });
   }
   tube(m, spline([bead(10), [6.2, 0.07, 0.4], [4.2, 0.07, -1.2], [5, 0.07, -3.4], [3.6, 0.07, -3]], 14), () => 0.035, deco({ tex: 'twist', tint: 0xf0e0d4 }), { n: 4 });
-  for (const [x, z, s] of [[8, -5.4, 1], [8.1, -7.1, 0.8], [7.2, -6.7, 0.66]]) m.lathe(x, 0.02, z, [[0, s * 0.62], [s * 0.1, s * 0.66], [s * 0.16, s * 0.58], [s * 1.2, s * 0.44], [s * 1.36, s * 0.24], [s * 1.4, 0.02]], 13, { ...k.bears.iron, tex: 'iron', tint: 0xd4dce8 });
-  for (const [x, z, s, t] of [[4.4, -10.2, 2.4, 0xc8b0b8], [6.6, -10.3, 1.8, 0xb0b4c8], [8.2, -10.3, 1.3, 0xe0d0b0]]) k.button(m, x, s * 0.42, z, s, { tilt: 1.3, yaw: 0, tint: t });
+  for (const [x, z, s] of [[8.3, 1.9, 0.8], [7.6, 0.8, 0.66], [8.4, 0.1, 0.54]]) m.lathe(x, 1.24, z, [[0, s * 0.62], [s * 0.1, s * 0.66], [s * 0.16, s * 0.58], [s * 1.2, s * 0.44], [s * 1.36, s * 0.24], [s * 1.4, 0.02]], 13, { tint: 0xdfe6f2, solid: 'metal', cell: 99, glow: 0.2 });
+  for (const [x, z, s, t] of [[-4.6, -10.2, 2.4, 0xf4dce0], [-6.8, -10.3, 1.8, 0xd8dcf0], [-8.3, -10.3, 1.3, 0xf8ecc8]]) k.button(m, x, s * 0.42, z, s, { tilt: 1.3, yaw: 0, tint: t });
+
+  /* What she put away behind the big dish (index.ts hangs it): a compartment with its own roof, and the sweepings of the whole service in it. */
+  const inside = 0x9c5c74,
+    wall = (x: number, y: number, z: number, w: number, h: number, d: number) => m.box(x, y, z, w, h, d, { ...velvet, tint: 0xd48ca0 }, 'b');
+  wall(4.95, 0, -9, 0.5, 3.9, 4.7);
+  wall(5.5, 0, -6.75, 0.8, 3.9, 0.5);
+  wall(8.95, 0, -6.75, 1, 3.9, 0.5);
+  wall(7.17, 2.95, -6.75, 2.56, 0.95, 0.5);
+  m.box(7.1, 3.9, -9, 4.9, 0.35, 5.1, { ...velvet, tint: WINE });
+  tube(m, [[4.7, 4.1, -11.4], [4.7, 4.1, -6.42], [9.5, 4.1, -6.42]], () => 0.24, { ...velvet, tint: 0xf0b0b8, solid: false }, { n: 7 });
+  m.quad([5.2, 0.03, -11.2], [5.2, 0.03, -6.6], [9.4, 0.03, -6.6], [9.4, 0.03, -11.2], { tex: 'heather', tint: inside, solid: false, cell: 2, uv: 2 });
+  // The rail it stands on, and the two hooks over its edge.
+  m.box(7.17, 0.02, -6.2, 3.3, 0.1, 0.62, { tint: GOLD, solid: 'glass', cell: 99, glow: 0.14 });
+  m.box(7.17, 0.1, -5.96, 3.3, 0.14, 0.12, { tint: GOLD, solid: false, cell: 99, glow: 0.18 });
+  for (const s of [-1, 1]) tube(m, [[7.17 + s * 0.62, 3.55, -6.48], [7.17 + s * 0.62, 3.5, -6.02], [7.17 + s * 0.62, 3.05, -5.98]], () => 0.055, deco({ tint: GOLD, glow: 0.2 }), { n: 5 });
+  // Swept up, every time, and not a word said.
+  for (let i = 0; i < 46; i++) {
+    const a = r.rand() * tau,
+      d = Math.sqrt(r.rand()) * 1.25,
+      s = 0.16 + r.rand() * 0.24,
+      y = 0.05 + 0.75 * (1 - d / 1.3) * r.rand() + 0.02,
+      p = (b: number, k: number): P => [6.35 + Math.sin(a) * d * 0.8 + Math.sin(b) * s * k, y + Math.cos(b * 2 + a) * s * 0.35, -10.1 + Math.cos(a) * d * 0.7 + Math.cos(b) * s * k];
+    m.quad(p(a, 1), p(a + 1.7, 0.8), p(a + 3.1, 1.1), p(a + 4.6, 0.7), { tint: i % 4 ? 0xfaf4e8 : 0x5c80cc, solid: false, double: true, cell: 99, glow: 0.16 });
+  }
+  m.lathe(6.35, 0.02, -10.1, [[0, 1.15], [0.25, 0.8], [0.5, 0.3], [0.56, 0.01]], 9, { tint: 0xe4d8c4, solid: 'stone', cell: 99, glow: 0.08 });
+  m.lamp(7.4, 2.6, -8.6, 0xffb868, 7, 3);
+  r.mark('mo-lint-larder', 7.9, 0.8, -9.4);
+  r.mark('sweepings', 6.35, 0.7, -10.1);
+  r.mark('dish', 7.17, 0.13, -6.22);
+  // An egg cup, for the egg that is kept in it.
+  m.lathe(-2.9, 0.02, -1.6, [[0, 0.6], [0.07, 0.64], [0.13, 0.36], [0.2, 0.34], [0.3, 0.6], [0.52, 0.88], [0.58, 0.88], [0.56, 0.8], [0.5, 0.76], [0.49, 0.01]], 16, { tint: 0x7494dc, solid: 'glass', cell: 99, glow: 0.12 });
 
   // What comes in under the lid falls to the back of the case, on her.
   m.lamp(0, 14, 10.4, 0xffe0b4, 34, 3.6);

@@ -39,7 +39,9 @@ Done anew, 26 December. Every pair of doors walked by the scripted hero, nothing
 ## What one can climb (27 December)
 Every steep hold here was climbed by the real hero, and each now leads somewhere.
 - **A cord with knots in it is one to climb; a smooth one isn't**, and has no hold. The slings of a `road` are smooth unless `climb` says so (four in the Fringe, one in the West Fray).
-- **The dropped stitch** (`k.ladder`, five rooms, only after `#caught`) is a ladder with rungs: one faces it and goes over the edge at its top. It has to stand clear of what the wall is hung with, or one climbs cloth. Long Drop (3.9, 9.4, -17.03) up to th-11; Weights (-10.4, 0, -16.96) to a jump aside on to the long shelf; Ropewalk (22.7, 42.1, -1.4), inside the red fold, to a jump on to th-10's deck; Gallery (16.7, 0, -9.9), on a length let down from the box at cr-thrums, over its rail; West Fray (9.42, 0, -0.75), up on to the roof one walks under.
+- **The dropped stitch** (`k.ladder`, five rooms, only after `#caught`) is a ladder with rungs: one faces it and goes over the edge at its top. It has to stand clear of what the wall is hung with, or one climbs cloth. Long Drop (3.9, 9.4, -17.03) up to th-11; Weights (-10.4, 0, -16.96) to a jump aside on to the long shelf; Ropewalk (22.7, 42.1, -1.4), inside the red fold, to a jump on to th-10's deck; Gallery and West Fray: see the next line.
+
+- **The run** (`k.run`, for now in the Gallery and the West Fray; the other three still have the old `k.ladder`): a gap in cloth that is there before `#caught` too. The room draws the cloth and leaves it out between the two `k.runEdge`s; `run` draws the curled loops, the slack threads across, the folds behind and the light at the back of them. Gallery (16.7, 0, -9.76): a length of the curtain let down over the rail of the box by cr-thrums (`letDown`). West Fray (9.42, 0, -0.78): the near end of the roof, let down to the way.
 
 ## The Long Drop, the Runoff
 Done anew, 26 December. Every pair of doors walked by the scripted hero, the Long Drop with only the ladder and with only the catch.

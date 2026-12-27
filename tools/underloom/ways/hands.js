@@ -90,6 +90,28 @@ export const fling = (to, fall, { steep = 45, step = to, run = 0 } = {}) => asyn
   d.log.push(`  thrown from ${text(d)} after a fall of ${fall}`);
   return true;
 };
+/** Through the best china in a floor: stand on it at (x, y, z), jump, and come down on it with the Weight (whichever head is on). Open already, it is only a step. */
+export const smash = (x, y, z) => async (d) => {
+  const { p } = d,
+    to = d.w.here.p(x, y, z),
+    over = async (most, test) => {
+      for (let t = 0; t < most && !test(); t += DT) d.lean(to, Math.min(1, flat(to, p.pos) * 1.5), false), await d.frame();
+      d.still();
+    };
+  await over(3, () => flat(to, p.pos) < 0.25 || p.pos.y < to.y - 1.5);
+  if (p.pos.y > to.y - 1.5) {
+    d.press('jump');
+    await d.wait(0.34);
+    d.press('jump', false);
+    d.press('crouch');
+    await d.frame();
+    d.press('strike');
+    await d.wait(0.1);
+    d.press('strike', false);
+    d.press('crouch', false);
+  }
+  return (await d.until(() => p.pos.y < to.y - 1.5, 3, 'the plate to give')) && d.until(() => p.grounded, 5, 'the floor under it');
+};
 /** Up a cork wall on the pins there are, one after another. `at`: a point of the wall's face, `top`: what one gets over at. */
 export const pins = (at, top) => async (d) => {
   // The camera's pitch counts downwards; `aim` in drive.js has it the other way round.
