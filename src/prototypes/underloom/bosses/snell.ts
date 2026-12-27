@@ -14,7 +14,8 @@ import { Skin } from '../look/materials';
 import url from '../models/Snell.glb?url';
 import { turn, type Moment } from '../people/acting';
 import { loadFigure } from '../people/figure';
-import { snell as acting } from '../people/snell';
+import { ready } from '../people/snell';
+import { shines } from '../people/snell-body';
 import { away, piece } from './bits';
 import { clamp, damp, middle, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
 
@@ -30,10 +31,13 @@ async function him(ring: Ring) {
   const { game } = ring,
     skin = new Skin();
   skin.uniforms.uLift.value = 1.25;
-  const fig = await loadFigure(url, skin, true),
+  const acting = await ready(),
+    fig = await loadFigure(url, skin, true),
     act = acting(fig, 'bare'),
     b = fig.bones,
     acts: Record<string, number> = {},
+    shine = shines(skin),
+    lit = { open: 0, cuts: 0 },
     m: Moment = { dt: 0, time: 0, game, yaw: 0, tilt: 0, near: 1, talk: 0, saying: 0, as: (k) => acts[k] ?? 0, cross: 0, struck: false, shut: 0 },
     now = { pitch: 0, split: 0, drop: 0, kick: 0, bill: 0, arms: 0, neck: 0, turn: 0 },
     at0 = new T.Vector3();
@@ -43,6 +47,12 @@ async function him(ring: Ring) {
     fig,
     skin,
     acts,
+    /** What shines, 0 to 1: his waistcoat when he can be struck there, and how cold his steel is when it is about to cut. Never sudden. */
+    shine(dt: number, open: number, cuts: number) {
+      lit.open += (open - lit.open) * damp(7, dt);
+      lit.cuts += (cuts - lit.cuts) * damp(7, dt);
+      shine(lit.open, lit.cuts);
+    },
     /** pitch: all of him, from the ankles. split: legs open fore and aft. drop: hips down. kick: one leg straight out. bill: how far that opens. */
     step(dt: number, at: V3, yaw: number, want: Partial<Pose>, quick: number, struck = false) {
       const d = damp(quick, dt);
@@ -100,7 +110,6 @@ async function make(f: Fight): Promise<Body> {
   let time = 0,
     lunge = 0,
     high = 0,
-    heat = 0,
     back = 0,
     flip = 1,
     spin = 0,
@@ -303,8 +312,7 @@ async function make(f: Fight): Promise<Body> {
       way.set(Math.sin(f.way), 0, Math.cos(f.way));
       if (jump) way.copy(f.aim).sub(f.at).setY(0).normalize();
       pos.copy(f.at).addScaledVector(way, lunge).y = f.floor + high;
-      heat += ((id === 'clean' && busy ? 0.55 : 0) - heat) * damp(7, dt);
-      he.skin.uniforms.uHeat.value = heat;
+      he.shine(dt, f.open ? 1 : 0, busy ? (id === 'clean' ? 1 : 0.7) * (warn ? p : 1) : 0);
       spin = yaw;
       he.step(dt, pos, spin, want, quick, hurt);
       hurt = false;
@@ -326,7 +334,8 @@ async function make(f: Fight): Promise<Body> {
     reset() {
       f.at.copy(home.at);
       f.yaw = f.way = home.yaw;
-      lunge = high = heat = 0;
+      lunge = high = 0;
+      he.shine(9, 0, 0);
       sits = false;
       shown = grace = 0;
       for (const q of more) q.k = 0;

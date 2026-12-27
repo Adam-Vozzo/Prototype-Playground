@@ -1,11 +1,13 @@
-/** How one leaves the town by other ways than the toll gate: the oven at the stern, the stair to the Berth, the hatch, the hoist's gangway, the ledge up at the mooring. */
+/** How one leaves the town by other ways than the toll gate: the oven at the stern, the stair to the Berth, the hatch, the ledge up at the mooring. The goods quay behind the lace gate is in quay.ts. */
 import { Matrix4 } from 'three';
 import type { Coat, P } from '../../../areas/mason';
 import { oak, tint, trim, type Kit } from '../../../areas/selvage/kit';
 import { TOLL } from '../../../areas/selvage/streets';
 import { skirt } from './bits';
 import { EYE, half, wire } from '../../../areas/selvage/hull';
+import { DREAMT } from '../../bake';
 import type { Doorway, ShapeKit } from '../../types';
+import type { SurfaceName } from '../../../game/types';
 
 const board: Coat = { tex: 'plank', tint: tint.board, solid: 'wood', cell: 2.2 },
   brick: Coat = { tex: 'stone', tint: 0xa8806a, foot: 0.45, cell: 1.8 },
@@ -17,7 +19,7 @@ const yaws = { n: Math.PI, s: 0, e: Math.PI / 2, w: -Math.PI / 2, up: 0, down: 0
 export function doorWall(k: Kit, q: Doorway, w: number, h: number, coat: Coat, inner = coat, off = 0) {
   const { m } = k;
   m.at(q.at[0], q.at[1], q.at[2], yaws[q.face], () => {
-    m.at(off, 0, 0, 0, () => k.wall(w, h, 0.6, [{ x: -off, w: q.wide, y: 0, h: q.high }], coat, inner, true));
+    m.at(off, 0, 0, 0, () => k.wall(w, h, 0.6, [{ x: -off, w: q.wide, y: 0, h: q.high }], { ...coat, cell: 9 }, inner, true));
     m.quad([-q.wide / 2, 0.034, 0], [q.wide / 2, 0.034, 0], [q.wide / 2, 0.034, -0.7], [-q.wide / 2, 0.034, -0.7], { ...slab, foot: 0 });
   });
 }
@@ -79,6 +81,65 @@ export function station(k: Kit, r: ShapeKit) {
   r.mark('stage', 20.6, H, 41, Math.PI);
 }
 
+/** What lies heaped against a wall, along x from -len / 2 to len / 2, the wall at z = 0 and the room on +z. Steeper than one can stand on and lower than the
+ * camera looks over: it keeps whoever comes in an arm's length off the wall, so that there is always air behind them. */
+function heap(k: Kit, len: number, reach: number, coat: Coat, surface: SurfaceName) {
+  const { m } = k,
+    a = len / 2,
+    h = reach * STEEP;
+  m.with(new Matrix4().makeRotationX(Math.atan2(h, reach)).setPosition(0, 0, reach), () => m.clip(0, -0.1, -Math.hypot(h, reach) / 2, len, 0.1, Math.hypot(h, reach), surface));
+  m.poly([[a, 0, reach], [a, 0, 0], [a, h, 0]], coat);
+  m.poly([[-a, 0, 0], [-a, 0, reach], [-a, h, 0]], coat);
+}
+const STEEP = 1.26;
+/** Flour for a week: rows of sacks, each lying on the shoulders of the one below. */
+function flour(k: Kit, len: number, reach = 1) {
+  const { m } = k,
+    flax: Coat = { tex: 'cloth', double: true, tint: 0x9a835f, uv: 1, solid: 'cloth', foot: 0.4, cell: 9 },
+    h = reach * STEEP,
+    n = Math.round(len / 0.88),
+    s = len / n,
+    tall = h / 3;
+  heap(k, len, reach, flax, 'cloth');
+  m.quad([-len / 2, 0, reach - 0.12], [len / 2, 0, reach - 0.12], [len / 2, h - 0.12, 0], [-len / 2, h - 0.12, 0], { ...flax, solid: false, tint: 0x7a6548 });
+  for (let j = 0; j < 3; j++) for (let i = 0; i < Math.max(1, n - (j % 2)); i++) {
+    const y = (j + 0.5) * tall;
+    m.with(
+      new Matrix4().makeTranslation((i + 0.5 + (n > 1 ? (j % 2) / 2 : 0)) * s - len / 2, y, reach * (1 - y / h) - 0.17).multiply(new Matrix4().makeRotationY(k.pick(-0.09, 0.09))).multiply(new Matrix4().makeRotationZ(-Math.PI / 2 + k.pick(-0.05, 0.05))).multiply(new Matrix4().makeScale(tall * 0.66, 1, 0.34)),
+      () => {
+        // Four sides of six: the other two lie on the ones behind.
+        const p = (e: number, [at, r]: number[]): P => [r * Math.cos(e * 1.047), at * s - s / 2, r * Math.sin(e * 1.047)],
+          row = [[0, 0.55], [0.17, 1], [0.74, 1], [0.93, 0.36], [1.02, 0.5]],
+          own: Coat = { ...flax, solid: false, tint: [0xcdb78c, 0xdfcda6, 0xbda376][(i * 2 + j) % 3] };
+        for (let q = 1; q < 5; q++) for (let e = 0; e < 4; e++) m.quad(p(e, row[q]), p(e + 1, row[q]), p(e + 1, row[q - 1]), p(e, row[q - 1]), own);
+      }
+    );
+  }
+}
+/** Split logs, stacked with their cut ends to the room, every row a hand further back. */
+function logs(k: Kit, len: number, reach = 1) {
+  const { m } = k,
+    bark: Coat = { ...trim, tint: 0x6e5142, cell: 9 },
+    h = reach * STEEP,
+    tall = h / 3,
+    n = Math.round(len / (tall * 1.02)),
+    s = len / n;
+  heap(k, len, reach, bark, 'wood');
+  for (let j = 0; j < 3; j++) {
+    const y = (j + 0.5) * tall,
+      front = reach * (1 - y / h) + 0.04;
+    m.quad([-len / 2, j * tall, front - 0.1], [len / 2, j * tall, front - 0.1], [len / 2, y + tall * 0.3, front - 0.1], [-len / 2, y + tall * 0.3, front - 0.1], { ...bark, tint: 0x3c2c26 });
+    for (let i = 0; i < n - (j % 2); i++) {
+      const x = (i + 0.5 + (j % 2) / 2) * s - len / 2,
+        q = front + ((i * 3 + j) % 4) * 0.03 - 0.05,
+        turn = i * 0.4,
+        p = (e: number, z: number): P => [x + Math.cos(e * 1.047 + turn) * s * 0.5, y + Math.sin(e * 1.047 + turn) * tall * 0.52, z];
+      m.poly(Array.from({ length: 6 }, (_, e) => p(e, q)), { ...bark, tint: [0xc09a74, 0xdab68a, 0xaa8462][(i + j * 2) % 3] });
+      for (let e = 0; e < 3; e++) m.quad(p(e, q), p(e, q - 0.42), p(e + 1, q - 0.42), p(e + 1, q), { ...bark, tint: i % 2 ? 0x6e5142 : 0x7d5f4c });
+    }
+  }
+}
+
 /** Behind her last house: the town's one oven. Everybody's bread goes in at the front. What is behind it is Oakum's business. */
 export function oven(k: Kit, r: ShapeKit) {
   const { m } = k,
@@ -90,20 +151,21 @@ export function oven(k: Kit, r: ShapeKit) {
     z0 = 39.4,
     z1 = 48,
     h = 4.6;
-  m.box(x, 0, (z0 + z1) / 2, w - 0.2, 0.06, z1 - z0 - 0.3, { ...slab, tint: 0x9a8468, cell: 1.4 }, 'b');
+  m.box(x, 0, (z0 + z1) / 2, w - 0.2, 0.06, z1 - z0 - 0.3, { ...slab, tint: 0x9a8468, cell: 1.4 }, 'bsew');
   doorWall(k, q, w, h, brick, brick);
   m.at(x, 0, z0, Math.PI, () => {
-    k.wall(w, h, 0.4, [{ x: 0, w: 3, y: 0, h: 3 }, { x: 3, w: 1.3, y: 1.1, h: 1.3 }, { x: -3, w: 1.3, y: 1.1, h: 1.3 }], wall, inn, true);
+    k.wall(w, h, 0.4, [{ x: 0, w: 4, y: 0, h: 3 }, { x: 3.05, w: 1.2, y: 1.16, h: 1.3 }, { x: -3.05, w: 1.2, y: 1.16, h: 1.3 }], wall, inn, true);
     for (const s of [-1, 1]) {
-      k.beam([s * 1.6, 0, 0.06], [s * 1.55, 3, 0.06], 0.3, 0.3, oak);
-      k.panel(s * 3, 1.1, 1.3, 1.3, s > 0 ? 'home' : 'shop', -0.12, { double: true, glow: 0.85, solid: 'glass' });
-      k.halo(s * 3, 1.7, -0.05, 0xffa24e, 2.8, 0.33);
+      k.beam([s * 2.1, 0, 0.06], [s * 2.05, 3, 0.06], 0.3, 0.3, oak);
+      k.panel(s * 3.05, 1.16, 1.2, 1.3, s > 0 ? 'home' : 'shop', -0.12, { double: true, glow: 0.85, solid: 'glass' });
+      k.halo(s * 3.05, 1.7, -0.05, 0xffa24e, 2.8, 0.33);
     }
-    k.beam([-2.2, 3.14, 0.08], [2.2, 3.16, 0.08], 0.34, 0.36, trim);
-    k.sign(-2.1, 2.9, 'stove', 1.6);
-    k.wallLamp(2.2, 2.8, { radius: 8, power: 1.1 });
-    m.box(3.1, 0, 0.6, 1.8, 0.42, 0.5, { ...oak, tint: tint.board, cell: 9 }, 'b');
-    k.boots(3.4, 0.42, 0.6, 0.2);
+    k.beam([-2.6, 3.14, 0.08], [2.6, 3.16, 0.08], 0.34, 0.36, trim);
+    k.sign(-2.5, 2.9, 'stove', 1.6);
+    k.wallLamp(2.65, 2.8, { radius: 8, power: 1.1 });
+    // The week's wood under the one window, what has just come up from the mill under the other.
+    m.at(3.3, 0, 0, 0, () => logs(k, 2, 0.86));
+    m.at(-3.3, 0, 0, 0, () => flour(k, 2, 0.86));
   });
   for (const s of [-1, 1]) m.at(x + (s * w) / 2, 0, (z0 + z1) / 2, (s * Math.PI) / 2, () => {
     k.wall(z1 - z0, h, 0.4, [{ x: s * 1.6, w: 1.1, y: 1.2, h: 1.2 }], wall, inn, true);
@@ -111,50 +173,45 @@ export function oven(k: Kit, r: ShapeKit) {
   });
   m.at(x, h, (z0 + z1) / 2, 0, () => k.roof(w, z1 - z0 - 1, { kind: 'z', rise: 3, eave: 0.45, sag: 0.1, coat: { tex: 'shingle', tint: 0xa8684c, solid: 'stone' } }, wall));
   for (const z of [41, 43.6]) k.beam([x - w / 2 + 0.1, h - 0.1, z], [x + w / 2 - 0.1, h - 0.1, z], 0.24, 0.3, oak);
-  // The oven itself, as deep as a cart: its mouth is the size of a door, because it is one.
-  m.arch(x, 0, 46.2, 6.2, 4.3, 2.9, 3.2, 2.4, { ...brick, tint: 0x9a6c56, solid: 'stone' }, 8);
-  m.at(x, 0, 45, Math.PI, () => {
-    k.beam([-1.9, 3.42, 0.06], [1.9, 3.42, 0.06], 0.2, 0.24, { tex: 'iron', tint: tint.iron, solid: false });
-    for (const s of [-1, 1]) m.box(s * 2.02, 0, 0.35, 1.76, 0.8, 0.7, { ...brick, tint: 0x9a6c56 }, 'b', slab);
-    // Pots all along it, so that nobody stands up there with their back to the bricks.
-    for (const s of [-1, 1]) for (const [i, r, h] of [[0, 0.27, 0.42], [1, 0.31, 0.62], [2, 0.22, 0.36]])
-      m.lathe(s * (1.52 + i * 0.58), 0.8, 0.36, [[0, r * 0.95], [h, r * 0.85], [h + 0.1, 0.03]], 6, { tex: 'iron', tint: 0x7a7270, solid: 'metal', cell: 2 }, false);
+  // The oven itself: its mouth is the size of a door, because it is one. No deeper than an arm, so that whoever goes through is through at once.
+  m.arch(x, 0, 47, 7.8, 4.4, 4.2, 3.9, 0.9, { ...brick, tint: 0x9a6c56, solid: 'stone' }, 8);
+  m.at(x, 0, 46.55, Math.PI, () => {
+    k.beam([-2.4, 4.08, 0.06], [2.4, 4.08, 0.06], 0.2, 0.24, { tex: 'iron', tint: tint.iron, solid: false });
+    for (const s of [-1, 1]) {
+      m.box(s * 2.72, 0, 0.45, 2.32, 0.5, 0.9, { ...brick, tint: 0x9a6c56 }, 'b', slab);
+      // Pots all along it, so that nobody stands up there with their back to the bricks.
+      for (const [i, r, h] of [[0, 0.3, 0.42], [1, 0.34, 0.6], [2, 0.27, 0.36]])
+        m.lathe(s * (1.94 + i * 0.76), 0.5, 0.42, [[0, r * 0.95], [h, r * 0.85], [h + 0.1, 0.03]], 6, { tex: 'iron', tint: 0x7a7270, solid: 'metal', cell: 2 }, false);
+      // This morning's, put down in front of them to cool.
+      for (let i = 0; i < 3; i++) m.lathe(s * (2.12 + i * 0.6), 0.5, 0.74 - (i % 2) * 0.05, [[0, 0.17], [0.1, 0.2], [0.18, 0.12], [0.21, 0]], 5, { tex: 'cloth', double: true, tint: i % 2 ? 0xd8a860 : 0xc4904e, solid: false, cell: 9 }, false);
+    }
   });
-  // Inside, what was raked out of it lies against both walls, steeper than one can stand on and as high as she is: it keeps to the middle whoever goes
-  // through, and whoever stops there has air behind them.
+  // What was raked out of it lies against both sides of the mouth, too steep to stand on: whoever goes through keeps to the middle.
   for (const s of [-1, 1]) {
     const p = (o: number, y: number, z: number): P => [x + s * o, y, z],
-      heap: Coat = { tex: 'stone', tint: 0x5a443c, solid: 'stone', cell: 1 },
-      [a, b, c, d] = [p(0.72, 0, 45), p(0.72, 0, 47.68), p(1.45, 1.9, 47.68), p(1.45, 1.9, 45)];
-    if (s > 0) m.quad(a, b, c, d, heap);
-    else m.quad(b, a, d, c, heap);
-    m.poly(s > 0 ? [p(1.45, 0, 45), a, d] : [a, p(1.45, 0, 45), d], { ...brick, tint: 0x9a6c56 });
-    for (let i = 0; i < 6; i++) {
-      const t = 0.06 + ((i * 5) % 6) * 0.1;
-      m.lathe(x + s * (0.7 + t * 0.73), t * 1.9 - 0.04, 45.25 + i * 0.4, [[0, 0.1], [0.12, 0]], 5, { tex: 'stone', tint: i % 3 ? 0x3a2e2c : 0xff9a4c, glow: i % 3 ? 0 : 0.9, solid: false, cell: 9 }, false);
+      ash: Coat = { tex: 'stone', tint: 0x5a443c, solid: 'stone', cell: 1 },
+      [a, b, c, d] = [p(0.78, 0, 46.5), p(0.78, 0, 47.68), p(2.1, 1.68, 47.68), p(2.1, 1.68, 46.5)];
+    if (s > 0) m.quad(a, b, c, d, ash);
+    else m.quad(b, a, d, c, ash);
+    m.poly(s > 0 ? [p(2.1, 0, 46.5), a, d] : [a, p(2.1, 0, 46.5), d], { ...brick, tint: 0x9a6c56 });
+    for (let i = 0; i < 5; i++) {
+      const t = 0.08 + ((i * 3) % 5) * 0.13;
+      m.lathe(x + s * (0.78 + t * 1.32), t * 1.68 - 0.04, 46.62 + i * 0.17, [[0, 0.1], [0.12, 0]], 5, { tex: 'stone', tint: i % 2 ? 0x3a2e2c : 0xff9a4c, glow: i % 2 ? 0 : 0.9, solid: false, cell: 9 }, false);
     }
   }
-  k.light(x, 1.1, 45.6, 0xff8a3c, 8.5, 2.6);
-  k.halo(x, 1.1, 46.6, 0xff8a3c, 4.5, 0.4, 0.16);
+  k.light(x, 1.1, 46.2, 0xff8a3c, 8.5, 2.6);
+  k.halo(x, 1.1, 47, 0xff8a3c, 4.5, 0.4, 0.16);
   // Its chimney is the tallest she has.
   m.box(x + 2, 4.3, 46.6, 1.5, 8.2, 1.4, { tex: 'stone', tint: 0xa07a62, uv: 1.3, foot: 0.3, cell: 3 }, 'b');
   m.box(x + 2, 12.4, 46.6, 1.8, 0.2, 1.7, { ...slab, cell: 9 });
   for (const s of [-0.35, 0.35]) m.lathe(x + 2 + s, 12.6, 46.6, [[0, 0.24], [0.8, 0.18], [0.9, 0.26]], 7, { tex: 'sv-wash', tint: tint.rust, solid: false, cell: 9 });
   r.mark('flue', x + 2, 13.6, 46.6);
-  // On both sides of it, where one could only just have got in: what it burns, up to the hobs' own height and over.
-  for (const s of [-1, 1]) m.at(x + s * 3.55, 0, 45.4, Math.PI, () => {
-    m.box(0, 0, -1, 0.95, 2.3, 2, { ...trim, tint: 0x5a4238, cell: 9 }, 'b');
-    for (let j = 0; j < 7; j++) for (let i = 0; i < 3 - (j % 2); i++) {
-      const [u, v] = [-0.32 + i * 0.32 + (j % 2) * 0.16, 0.17 + j * 0.31];
-      m.poly(Array.from({ length: 6 }, (_, n): P => [u + Math.cos(n * 1.047 + i) * 0.155, v + Math.sin(n * 1.047 + i) * 0.155, 0.02 + ((i * 3 + j) % 4) * 0.03]), { ...trim, cell: 9, solid: false, tint: [0xb08a68, 0xd0aa80, 0xa07a5c][(i + j * 2) % 3] });
-    }
-  });
-  k.table(x - 2.6, 0.06, 42.6, 2.2, 1.2, 0.1);
-  k.table(x + 2.9, 0.06, 42.2, 1.6, 1, -0.05);
-  for (let i = 0; i < 5; i++) m.lathe(x - 3.4 + i * 0.4, 0.86, 42.6 + (i % 2) * 0.3, [[0, 0.16], [0.1, 0.19], [0.2, 0.1]], 7, { tex: 'cloth', double: true, tint: 0xc99a5c, solid: false, cell: 9 }, false);
-  k.sack(x + 3.6, 0.06, 41, 0.7);
-  k.sack(x + 3.5, 0.06, 43.4, 0.6);
-  k.barrel(x - 3.6, 0.06, 41, 1, 0.38);
+  // Along her walls, what goes in at the front of it: what is baked to the one side, what is burnt to the other. Round the corners as well.
+  for (const s of [-1, 1]) {
+    const pile = s < 0 ? flour : logs;
+    m.at(x + s * (w / 2 - 0.4), 0.03, 42.88, (-s * Math.PI) / 2, () => pile(k, 5.3));
+    m.at(x + s * 2.52, 0.03, z0 + 0.4, 0, () => pile(k, 0.92, 0.9));
+  }
   k.lantern(x, h - 0.25, 42.3, { drop: 0.7, power: 0.7, lone: false });
 }
 
@@ -182,11 +239,12 @@ export function hatch(k: Kit, r: ShapeKit) {
   m.at(20.6, 0, z + 3.2, 0, () => {
     for (const s of [-1, 1]) k.beam([0, 0, s * 0.7], [0, 1.5, s * 0.6], 0.18, 0.18, oak);
     k.beam([0, 1.3, -1], [0, 1.3, 1], 0.1, 0.1, { tex: 'iron', tint: tint.iron, solid: 'metal' });
-    for (let i = 0; i < 6; i++) k.beam([-0.3, 1.3, -0.45 + i * 0.16], [0.3, 1.3, -0.45 + i * 0.16], 0.18, 0.5, { tex: 'sv-wound', tint: 0x2f86d6, solid: false });
+    k.beam([0, 1.3, -0.54], [0, 1.3, 0.44], 0.6, 0.5, { tex: 'sv-wound', tint: 0x2f86d6, solid: false, cell: 9 });
     m.bar([0, 1.3, 1], [0.35, 1.7, 1], 0.04, { tex: 'iron', tint: tint.iron, solid: false }, 4);
   });
   m.bar([20.7, 1.5, z + 3], [23.3, 3.2, z + 0.4], 0.05, { tex: 'rope', tint: 0x2f86d6, solid: false }, 5);
-  blueLine(k);
+  // It is there to be followed by its blue. Dreamt, there is no blue, and another thread to follow.
+  if (!r.flag(DREAMT)) blueLine(k);
 }
 /**
  * What is left over of the winch's rope, and there is a great deal: from the drum up to the drying house, on hooks under the edge of its gallery and round the corner of it, over the
@@ -201,32 +259,13 @@ function blueLine(k: Kit) {
       [b, sag] = BLUE[i];
     k.cord(a, b, sag, 0.09, blue);
     // Where it is held: a turn or two of itself.
-    if (i < BLUE.length - 1) m.lathe(b[0], b[1] - 0.14, b[2], [[0, 0.12], [0.06, 0.18], [0.22, 0.18], [0.28, 0.12]], 6, blue);
+    if (i < BLUE.length - 1) m.lathe(b[0], b[1] - 0.14, b[2], [[0, 0.12], [0.06, 0.18], [0.22, 0.18], [0.28, 0.12]], 6, blue, false);
     // And from the hooks under the gallery hangs what nobody had a use for, in coils, where one sees it from the street.
     if (i < 3 || i > 8) continue;
     m.at(b[0], b[1] - 0.6, b[2] - (i > 6 ? 0.06 : 0), i > 6 ? 0 : Math.PI / 2, () => m.with(new Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0, -0.08), () =>
-      m.lathe(0, 0, 0, [[0, 0.3], [0, 0.46], [0.08, 0.52], [0.16, 0.46], [0.16, 0.3], [0.08, 0.26], [0, 0.3]], 10, { ...blue, tint: i % 2 ? 0x3a98f0 : 0x2b80d8 }, false)));
+      m.lathe(0, 0, 0, [[0, 0.46], [0.08, 0.52], [0.16, 0.46], [0.16, 0.3], [0.08, 0.26]], 9, { ...blue, tint: i % 2 ? 0x3a98f0 : 0x2b80d8 }, false)));
   }
   for (const y of [3.5, 3.6, 3.7]) m.lathe(-0.9, y, 11.6, [[0, 0.12], [0.05, 0.16], [0.1, 0.12]], 7, blue, false);
-}
-
-/** From the goods hoist's cage, along her side to the backs of the market. */
-export function gangway(k: Kit, r: ShapeKit) {
-  const { m } = k,
-    q = r.doors['cr-hoist'],
-    z = q.at[2];
-  doorWall(k, q, 4.2, 4, { ...board, tint: 0x7a6450 });
-  k.deck(-22, 0, z, 4, 4.2);
-  k.deck(-21.9, -0.03, z + 6.6, 2.4, 9);
-  k.deck(-20.6, 0.015, -28.4, 5.2, 3);
-  k.rail([[-20, 0, z - 2], [-20, 0, z + 2], [-20.65, 0, z + 2.2], [-20.65, 0, -30.1], [-18.4, 0, -30.1]], 0.95, 'rope');
-  k.rail([[-23.15, 0, z + 2.2], [-23.15, 0, -26.9], [-20.8, 0, -26.8]], 0.95, 'rope');
-  // What the hoist brought up last, and when anybody last signed for it.
-  k.crate(-21, 0, z - 1.5, 0.9);
-  k.crate(-21.1, 0.72, z - 1.5, 0.6);
-  for (let i = 0; i < 4; i++) m.lathe(-22.5 + i * 0.45, 0, z + 1.6 - (i % 2) * 0.3, [[0, 0.2], [0.05, 0.2], [0.08, 0.1], [0.5, 0.1], [0.53, 0.2], [0.58, 0.2]], 8, { tex: 'plank', tint: [0xb0734c, 0x8a9a86, 0xc9ab7a][i % 3], solid: 'wood', cell: 9 });
-  k.lantern(-22, 3.7, z + 0.2, { drop: 0.3, radius: 8, power: 1 });
-  k.beam([-23.4, 3.8, z + 0.2], [-21.9, 3.75, z + 0.2], 0.1, 0.12, trim);
 }
 
 /** Up beside the eye: the ledge the rings lead to. Two staves stand close under it, close enough for a back and two feet. */

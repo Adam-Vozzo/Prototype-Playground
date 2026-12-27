@@ -13,19 +13,21 @@ What makes the look, and where it is:
 - **Red carries you.** `RED` is for rolling bobbins, stair bobbins, the one thread of the Bridge and bobbins one is meant to step on. Nothing else.
 - **Undersides.** `deck()` (scaffold) and `shelf()` (kit) have joists, dark boards and hanging ends; the far view's `under()` does the same for closed rooms.
 - **Three groups.** Uprights (`post`) and `ground` are dark, decks and `worn` walks are middle, `day()` (sun in strips on a floor, with its beam) and lamps are bright. `bleached()` leaves dark wood dark.
-- **Doorways.** `doorways(m, r)` lines every one: thread on both sides, a lamp, a pale frame, a runner into the room. `long: { id: 0 }` leaves the runner out where the room lays its own.
+- **Doorways.** `doorways(m, r)` usually sets thread on both sides, a lamp, a pale frame and a runner. `long: { id: 0 }` leaves the runner out where the room lays its own.
+- **Washing Day to Thread Bridge.** Both rooms skip the frame at `cr-9`. The two halves of `hem.ts` meet at the sill. Keep the wash line in front of the reels and the red one visible between the blades. The dyes in `REELS` go on both the bobbins and the playable threads. Judge the [last sheet](../score/pictures/creel.cr-9-before.jpg), [turn](../score/pictures/creel.cr-9-turn.jpg), [tongue](../score/pictures/creel.cr-9-tongue.jpg) and [return](../score/pictures/creel.cr-9-return.jpg) in that order. The full span comes into view when you turn right at the roller.
 - **Floors** get `worn()` (the floor's own boards, paler, so it lines up with `floor` coats laid at the plain size only), `runner()`, `drift()` (fluff on the right-hand side of a -> b, a's end first), `litter()`.
 - **Board walks** are `gangway()`: joists, pale edges, things hung from it, a strip of cloth.
 - **Cloth that moves** is `streamer()` (dress): tied at its first point, and the wind has the rest. `awning()` is old sheets under a floor, for undersides one stands right below.
-- **Haze** is in `palette.ts`; `grade` below about 0.7 makes everything grey.
+- **Haze** is in `palette.ts`; `grade` below about 0.7 makes everything grey. Everything near the haze's hue is drawn into it (look/post.ts): an orange haze over brown boards is one brown. `creelLow` and `creelFoot`, the first two halls, have a rose one, so that boards, threads and red stay apart.
+- **The way on** in the Low Racks is `redline()` (low.ts). **The late crab** is `late()` (crowds.ts), its way `LATE` (sites.ts); it keeps six to thirteen metres ahead, waits, and is gone for good once the queue has moved (`head-gaff`).
 - **The Dowager** wears what her daughters don't (`bosses/dowager-dress.ts`, hung on the bones of the rig they share): powder on her face, blades that shine only where they are ground, and a violet bow, her one loud thing. She is repainted darker and colder on a copy of the model. Her eyes look half to the front, ringed in violet, and the bow hangs low enough to leave them alone. Knocked down, she lets her neck down so that her head lies in the picture. In the fight the picture is held higher as long as her head is up (`core.focus`), or one never sees it.
 
 | Room | Goes | Worth knowing |
 | --- | --- | --- |
-| lowracks | every pair, and cr-lint-1 | a red bobbin to step on before each rolling road |
-| turning | both ways, and cr-patch-stair | off the pinned stair to a lower shelf at 24.2, then up |
+| lowracks | every pair, and cr-lint-1 | a red bobbin to step on before each rolling road; the chute goes with catch alone and with ladder alone |
+| turning | both ways, and cr-patch-stair | off the pinned stair to a lower shelf at 24.2, then up from well back: the step is 2.4 m. With ladder alone cr-5 is the top of the fold, and one kicks off its right side to the landing |
 | spindles | both ways | cr-notion-bobbin goes when one comes from cr-6; from cr-5 the walker clings to the tall spindle and doesn't catch its pole |
-| windgap | every pair, and cr-page-gap | cr-lint-gap (needs bias, 8.4 m over the gallery) has never been reached by the walker |
+| windgap | every pair, and cr-page-gap | cr-lint-gap hung 8.4 m over the gallery, more than a throw by bias gives; now 4.3 m, by a throw off the bobbin at (9.5, 41.4, 11.8), and still out of reach of a jump |
 | washing | both ways, and cr-pin-wash | three bobbins to get up by; the pin itself is taken hanging from the line. `sleepers()`: footsteps wake only those within a third of their loudness, so walking is safe; each woken one wakes its neighbours, and a flock is a noise (`flutter`) |
 | highracks | every pair | the plank over the fallen rack stands in the gusts; its line is solid on the side they blow to |
 | crabshelf, reacher | the bias fall goes, both things in the Reacher's room | head-gaff only exists once the queue has moved: not tried |

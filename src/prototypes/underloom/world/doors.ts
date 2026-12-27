@@ -6,7 +6,7 @@
  * The looks are plain on purpose. `Shutter`, `Door.tie`, `Door.fit` and `Car` each build their parts in one place; change those and nothing else.
  */
 import * as T from 'three';
-import { Mason, type Coat } from '../areas/mason';
+import { Mason, type Coat, type P } from '../areas/mason';
 import type { Loom } from '../game/game';
 import type { Mover } from '../game/solids';
 import { thing } from '../game/registry';
@@ -14,6 +14,7 @@ import { seal, sealFor } from '../sim/goods/seals';
 import type { Entity, SoundLoop, V3 } from '../game/types';
 import type { Lamp } from '../look/light';
 import type { Skin } from '../look/materials';
+import { laid } from '../look/paint';
 import { HIGH, WIDE, yawOf, type Face } from './atlas';
 import { Fall } from './fall';
 import { met } from './need';
@@ -27,6 +28,8 @@ const reed: Coat = { tex: 'plank', tint: 0xb9a16c, cell: 9, solid: false },
   red: Coat = { tex: 'rope', tint: 0xb23a2e, cell: 9, solid: false },
   plank: Coat = { tex: 'plank', tint: 0x8a7050, cell: 9, solid: 'wood' },
   iron: Coat = { tex: 'iron', tint: 0x6a6056, cell: 9, solid: 'metal' };
+/** Where the plank texture has its joints, of 128: a slat is one board of it, laid across. */
+const JOINTS = [0, 15, 28, 45, 59, 71, 87, 100, 115, 128];
 const v = new T.Vector3();
 type Part = { node: T.Group; skin: Skin };
 const scrap = (p: Part) => {
@@ -44,13 +47,15 @@ function frameOf(at: readonly number[], face: Face, high: number): T.Matrix4 {
 }
 const flat = (f: Face) => f === 'up' || f === 'down';
 
-/** Slats on two cords. The bottom one goes up first and gathers the others on its way. */
+/** Slats on two cords, each lapped over the next so that nothing shows between them. The bottom one goes up first and gathers the others on its way. */
 class Shutter {
   /** 0 shut .. 1 out of sight in the lintel. */
   open = 0;
   want = 0;
   /** Can't open yet though somebody wants it to: it shivers. */
   stuck = false;
+  /** Nothing hangs there: it opens before anybody can see it, and neither shows nor sounds. */
+  bare = false;
   readonly frame: T.Matrix4;
   readonly back: T.Matrix4;
   readonly wide: number;
@@ -60,6 +65,11 @@ class Shutter {
   private part: Part;
   private solid: Mover;
   private cords: T.Object3D | null;
+  /** Across a shutter that won't open, on both faces of it, so that one sees that from where one stands. Made when it is first needed. */
+  private bar: Part | null = null;
+  /** It lies across. When it no longer does it falls: `fell` is for how long. */
+  barred = false;
+  private fell = 9;
   private pos: T.BufferAttribute;
   private rest: Float32Array;
   private slats: number;
@@ -76,8 +86,24 @@ class Shutter {
       n = (this.slats = Math.max(4, Math.round(high / 0.24))),
       tall = high / n;
     this.part = m.part(() => {
-      for (let i = 0; i < n; i++) m.box(0, i * tall + 0.006, (i % 2) * 0.012, wide - 0.02, tall - 0.012, 0.05, { ...reed, tint: [0xb9a16c, 0xa98f5c, 0xc2ab78][(i * 7) % 3] });
-      for (const s of [-1, 1]) m.box(s * wide * 0.32, 0, 0.045, 0.035, high, 0.035, cord);
+      const x = wide / 2 + 0.005,
+        long = wide / laid('plank');
+      for (let i = 0; i < n; i++) {
+        const [y0, y1] = [i * tall, Math.min(high, (i + 1) * tall + 0.03)],
+          j = (i * 4) % 9,
+          [u0, u1] = [(JOINTS[j] + 2) / 128, (JOINTS[j + 1] - 1) / 128],
+          v0 = i * 0.37,
+          coat = { ...reed, tint: [0xb9a16c, 0xa98f5c, 0xc2ab78][(i * 7) % 3] },
+          grain: [number, number][] = [[u0, v0], [u0, v0 + long], [u1, v0 + long], [u1, v0]];
+        // Its foot stands proud of the slat below on the one face, its head on the other.
+        const face = (a: P, b: P, c: P, d: P) => m.quad(a, b, c, d, coat, grain);
+        face([-x, y0, 0.05], [x, y0, 0.05], [x, y1, 0.014], [-x, y1, 0.014]);
+        face([x, y0, -0.014], [-x, y0, -0.014], [-x, y1, -0.05], [x, y1, -0.05]);
+        const edge = { ...reed, tint: 0x4e4026 };
+        m.quad([-x, y0, -0.014], [x, y0, -0.014], [x, y0, 0.05], [-x, y0, 0.05], edge);
+        m.quad([-x, y1, 0.014], [x, y1, 0.014], [x, y1, -0.05], [-x, y1, -0.05], edge);
+      }
+      for (const s of [-1, 1]) m.box(s * wide * 0.32, 0, 0.06, 0.035, high, 0.035, cord);
     });
     // It never thins out for the camera: a shut door has to look shut.
     this.part.skin.uniforms.uThin.value = 0;
@@ -128,22 +154,53 @@ class Shutter {
     else this.open = this.want ? Math.min(1, was + dt * 2.6) : Math.max(0, was - dt * 2);
     if (!was && this.open) {
       this.solid.solid = false;
-      if (seen) sound.play('door.shutter-up', this.mid);
+      if (seen && !this.bare) sound.play('door.shutter-up', this.mid);
     }
     if (was && !this.open) {
       if (this.blocked()) this.open = 0.01;
       else {
         this.solid.solid = true;
-        if (seen) sound.play('door.shutter-down', this.mid);
+        if (seen && !this.bare) sound.play('door.shutter-down', this.mid);
       }
     }
     const { node, skin } = this.part;
-    node.visible = seen && this.open < 0.999;
+    this.hang(dt, seen);
+    node.visible = seen && !this.bare && this.open < 0.999;
     if (!node.visible) return;
     skin.light(light, this.mid, dt);
     node.position.setFromMatrixPosition(this.frame);
     if (this.stuck && !this.open) node.translateX(Math.sin(this.t * 41) * 0.012);
     if (this.drawn !== this.open) this.draw();
+  }
+  /** The bar: there while it is barred, and when that is over it drops off. */
+  private hang(dt: number, seen: boolean) {
+    if (this.barred && !this.bar) {
+      const m = new Mason(this.game.solids, this.game.light),
+        k = this.wide / 2 - 0.03,
+        y = this.high * 0.42;
+      this.bar = m.part(() => {
+        for (const s of [-1, 1]) {
+          const box = (x: number, w: number, h: number, z: number, d: number, tint: number) => m.box(x, -h / 2, s * z, w, h, d, { tex: 'iron', tint, cell: 9, solid: false });
+          box(0, k * 2, 0.34, 0.13, 0.11, 0x3a3330);
+          box(0, k * 2 - 0.02, 0.05, 0.19, 0.02, 0xb08a52);
+          // The irons it lies in, and the plate somebody would have to have the key for.
+          for (const x of [-0.72, 0.72]) box(x * k, 0.16, 0.56, 0.14, 0.16, 0xb08a52);
+        }
+      });
+      this.bar.skin.uniforms.uThin.value = 0;
+      this.bar.node.userData.y = y;
+      this.game.scene.add(this.bar.node);
+    }
+    if (!this.bar) return;
+    this.fell = this.barred ? 0 : this.fell + dt;
+    const { node, skin } = this.bar,
+      t = this.fell;
+    node.visible = seen && t < 0.55 && (this.barred || this.open < 0.999);
+    if (!node.visible) return;
+    this.frame.decompose(node.position, node.quaternion, node.scale);
+    node.translateY(Math.max(0.1, node.userData.y - 5 * t * t));
+    node.rotateZ(Math.min(0.5, t * 1.6));
+    skin.light(this.game.light, this.mid, dt);
   }
   /** Straight to one end or the other, unseen. */
   snap(open: number) {
@@ -172,6 +229,7 @@ class Shutter {
     solids.movers = solids.movers.filter((m) => m !== this.solid);
     this.solid.node.removeFromParent();
     scrap(this.part);
+    if (this.bar) scrap(this.bar);
   }
 }
 
@@ -372,13 +430,18 @@ export class Door {
       mine = here === plan.a || here === plan.b,
       far = s.distance(game.player.pos),
       bar = mine ? this.barred(here) : null;
+    s.barred = s.shut && !this.seal && !this.dead && !byHand(plan) && (bar === 'latched' || bar === 'locked');
     if (this.airy) {
       // If the room behind has just been taken down there is nobody near to see the shutter drop.
       if (!both && s.open && far > 6) s.snap(0);
       else s.want = both && !(bar && (!s.open || bar === 'held')) ? 1 : 0;
       s.stuck = mine && !both && far < 4 && !this.dead;
     } else {
-      const near = mine && far < (s.open ? 4.4 : 3.3);
+      // An opening without a leaf is open from as far away as one can see into it. The leaf is there for when it can't be: a fight, or a room that is late.
+      const { sight = 12 } = plan,
+        reach = plan.outline ? (typeof sight === 'number' ? sight : sight[here === plan.a ? 0 : 1]) : 0,
+        near = mine && far < (reach ? reach + (s.open ? 1.5 : 0) : s.open || (plan.stays && !bar) ? (plan.stays ?? 4.4) : 3.3);
+      s.bare = !!reach && (!near || (both && !bar));
       if (this.seal && (this.seal.t || (near && both && met(plan.needs, (t) => game.player.has(t))))) this.untie(dt);
       // Whatever it wanted a hand for may have come about in some other way.
       else if (near && both && bar === 'sealed' && byHand(plan) && met(plan.needs, (t) => !hands.includes(t) && game.player.has(t))) this.unlatch();
@@ -529,6 +592,7 @@ class Car {
       const near = world.here?.id === from && here.distance(player.pos) < (here.open ? 4.4 : 3.3),
         bar = door.barred(from);
       there.want = 0;
+      for (const [s, room] of [[here, from], [there, to]] as const) s.barred = world.here?.id === room && s.shut && ['latched', 'locked'].includes(door.barred(room) ?? '');
       here.want = (near || within) && ready(from) && !bar ? 1 : 0;
       if (this.armed && this.inside > 0.45 && !bar) {
         this.state = 'closing';

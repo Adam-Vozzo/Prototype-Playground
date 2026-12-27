@@ -79,12 +79,12 @@ function arch(k: Kit) {
     H = 5.4;
   // The wall the shutter hangs in, flush with the end of the road.
   m.at(-24, 0, TOLL.z, -Math.PI / 2, () => {
-    k.wall(13, 7.2, 0.6, [{ x: 0, w: 2.6, y: 0, h: 3 }], stone, stone, true);
+    k.wall(13, 7.2, 0.6, [{ x: 0, w: 2.6, y: 0, h: 3 }], { ...stone, cell: 9 }, stone, true);
     m.box(0, -0.2, -1.1, 6.6, 0.25, 2.2, { tex: 'slab', tint: tint.pale, cell: 1.6 }, 'b');
   });
   m.at(TOLL.x, 0, TOLL.z, -Math.PI / 2, () => {
     m.arch(0, 0, 0, 13, H, 6.4, 4.7, 3, stone, 8);
-    for (const s of [-1, 1]) m.box(s * 3.18, 0, 0, 0.12, 1.52, 3.2, { ...stone, tint: 0xa89678, foot: 0.35, cell: 0.75 }, 'b');
+    for (const s of [-1, 1]) m.box(s * 3.18, 0, 0, 0.12, 1.52, 3.2, { ...stone, tint: 0xa89678, foot: 0.35, cell: 0.75 }, s > 0 ? 'be' : 'bw');
     // Ring stones, proud of the wall, on both faces.
     for (const [z, yaw] of [
       [1.5, 0],
@@ -96,7 +96,7 @@ function arch(k: Kit) {
           m.with(new T.Matrix4().makeRotationZ(a - Math.PI / 2).setPosition(Math.cos(a) * 3.2, 1.5 + Math.sin(a) * 3.2, 0), () =>
             m.box(
               0, 0, 0, 0.84, i === 5 ? 0.85 : k.pick(0.5, 0.62), i === 5 ? 0.4 : 0.22,
-              { tex: 'slab', tint: i % 2 ? 0xb7a585 : 0xa39073, solid: false, cell: 9 }, 'nb'
+              { tex: 'slab', tint: i % 2 ? 0xb7a585 : 0xa39073, solid: false, cell: 9 }, 'nbew'
             ),
           );
         }
@@ -132,7 +132,6 @@ function arch(k: Kit) {
       k.drip([-6.4, 5.4, 0.05], [-2.4, 5.4, 0.05], 1.3);
       k.drip([3, 5.4, 0.05], [6.4, 5.4, 0.05], 0.8);
       k.wallLamp(-4.6, 2.9, { radius: 7, power: 0.9 });
-      k.pipe(5.6, 5.2);
       k.tufts([-6.4, 0, 0.1], [-3.4, 0, 0.1], 4, 0.45);
       k.tufts([3.4, 0, 0.1], [5.4, 0, 0.1], 3, 0.4);
     });
@@ -521,5 +520,5 @@ function redLine(k: Kit) {
   const [, b] = LINE;
   k.beam([-9.4, 3.6, 11.1], [b[0], b[1] + 0.1, b[2] + 0.1], 0.11, 0.11, trim);
   k.beam([-9.4, 2.7, 11.3], [-9.33, 3.8, 12.1], 0.08, 0.08, trim, 'tb');
-  for (let i = 1; i < LINE.length; i++) k.pennants(LINE[i - 1], LINE[i], [0.7, 0.5, 0.8][i - 1], 0.7);
+  for (let i = 1; i < LINE.length; i++) k.pennants(LINE[i - 1], LINE[i], [0.7, 0.5, 0.8][i - 1], 0.7, i > 1 ? [LINE[i]] : undefined);
 }

@@ -1,5 +1,5 @@
 /**
- * The engine's own test region: seven plain rooms with every kind of door, a lift, an open yard, animals, items and a bed.
+ * The engine's own test region: ten plain rooms, three of them no boxes, with every kind of door, a lift, an open yard, animals, items and a bed.
  * Not part of the game. `?proof=1` in the address adds it, tools/underloom/checks/world.js walks it, and it is the worked example
  * in docs/underloom/engine.md.
  */
@@ -9,9 +9,9 @@ const proof: RegionPlan = {
   id: 'proof',
   title: 'The Proof',
   subtitle: 'where doors are tried before they are hung',
-  palette: 'sampler',
-  music: 'sampler',
-  box: { min: [580, -20, -90], max: [720, 60, 30] },
+  palette: 'bare',
+  music: 'selvage',
+  box: { min: [580, -20, -90], max: [720, 60, 32] },
   tint: 0x9a86c8,
   rule: 'Every door does its one thing and nothing else.',
   was: 'Nobody. It is a place for trying hinges.',
@@ -94,6 +94,35 @@ const proof: RegionPlan = {
       items: [{ id: 'proof-patch', kind: 'patch' }],
       events: [{ flag: 'proof-end', what: 'You got here.' }],
     },
+    hollow: {
+      name: 'Hollow',
+      role: 'way',
+      idea: 'Not a box: round something, up and round it again, and through it. The worked example for world/hollow.ts.',
+      at: [654, 0, 12],
+      size: [44, 30, 36],
+      mins: 2,
+      secs: 20,
+      palette: 'selvage',
+    },
+    nook: {
+      name: 'Nook',
+      role: 'rest',
+      idea: 'What the way up was for.',
+      at: [684, 14, 20],
+      size: [16, 9, 16],
+      mins: 1,
+      secs: 8,
+      palette: 'selvage',
+    },
+    cellar: {
+      name: 'Cellar',
+      role: 'way',
+      idea: 'A bent street under it all, back to the well.',
+      at: [649, -14, 8],
+      size: [44, 14, 28],
+      mins: 2,
+      secs: 15,
+    },
   },
   doors: [
     { id: 'proof-arch', a: 'porch', b: 'gallery', kind: 'arch', at: [608, 0, 0], face: 'e', wide: 3.2, high: 3.4 },
@@ -103,6 +132,10 @@ const proof: RegionPlan = {
     { id: 'proof-latch', a: 'gallery', b: 'stairs', kind: 'latch', from: 'stairs', at: [616, 0, 6], face: 's' },
     { id: 'proof-lift', a: 'yard', b: 'loft', kind: 'lift', at: [638, 0, -24], face: 'e', atB: [690, 40, -60], faceB: 'w' },
     { id: 'proof-seal', a: 'loft', b: 'vault', kind: 'seal', needs: 'proof-key+#proof-bell', at: [700, 40, -70], face: 'n' },
+    { id: 'proof-round', a: 'gallery', b: 'hollow', kind: 'arch', at: [632, 0, 0], face: 'e', wide: 3.2, high: 3.4 },
+    { id: 'proof-high', a: 'hollow', b: 'nook', kind: 'arch', at: [676, 14, 20], face: 'e' },
+    { id: 'proof-hole', a: 'hollow', b: 'cellar', kind: 'drop', at: [664, 0, 20], face: 'down', wide: 3, high: 3 },
+    { id: 'proof-back', a: 'cellar', b: 'well', kind: 'arch', at: [627, -12, 0], face: 'w' },
   ],
 };
 export default proof;

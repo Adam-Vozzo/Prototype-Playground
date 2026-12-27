@@ -417,14 +417,14 @@ export function* handOf(m: Dyed): Slow {
     const y = 0.118 - i * 0.079,
       r = [0.044, 0.047, 0.046, 0.04][i],
       line = bent(y, 0.6, 4.1 + [0, 0.25, 0.2, -0.1][i], 0.122, 0.012 * (1.5 - i));
-    yield* strand(m, line, (t) => r * (1 - 0.2 * t) * joint(t), fur, { n: 8, bits: 14, round: true, out: () => v3(0, 1, 0), tint: (t) => m.two(both(HAND, pale, 0.8 * bell(t - 0.36, 0.08) + 0.6 * bell(t - 0.68, 0.07))) });
+    yield* strand(m, line, (t) => r * (1 - 0.2 * t) * joint(t), fur, { n: 8, bits: 14, out: () => v3(0, 1, 0), tint: (t) => m.two(both(HAND, pale, 0.8 * bell(t - 0.36, 0.08) + 0.6 * bell(t - 0.68, 0.07))) });
     // Short, blunt and clean: the only part that ever was.
     const [p, q] = [line[4], line[5]],
       tip = q.clone().add(q.clone().sub(p).normalize().multiplyScalar(0.018)).multiply(v3(1.12, 1, 1.12));
     yield* egg(m, [tip.x, q.y, tip.z], [0.022, 0.026, 0.022], fur, { n: 7, tint: () => m.two([0x9c8a88, 0xa89c94]) });
   }
   const thumb = [v3(-0.03, 0.03, 0.17), v3(-0.115, 0.08, 0.09), v3(-0.13, 0.135, -0.01), v3(-0.07, 0.17, -0.105)];
-  yield* strand(m, thumb, (t) => 0.052 * (1 - 0.15 * t) * joint(t), fur, { n: 8, bits: 10, round: true, out: () => v3(0, 1, 0), tint: (t) => m.two(both(HAND, pale, 0.7 * bell(t - 0.55, 0.1))) });
+  yield* strand(m, thumb, (t) => 0.052 * (1 - 0.15 * t) * joint(t), fur, { n: 8, bits: 10, out: () => v3(0, 1, 0), tint: (t) => m.two(both(HAND, pale, 0.7 * bell(t - 0.55, 0.1))) });
   yield* egg(m, [-0.06, 0.178, -0.13], [0.028, 0.026, 0.026], fur, { n: 7, tint: () => m.two([0x9c8a88, 0xa89c94]) });
 }
 

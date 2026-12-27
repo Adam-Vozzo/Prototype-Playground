@@ -1,8 +1,8 @@
 /** The Cards, where the machines are: the Press, the Hall of Holes, the Laced Stair and the Chain Drive. */
 import type { Mason } from '../../../areas/mason';
 import type { Shapes } from '../../types';
-import { drape, spline, tilted } from '../../kits/line';
-import { around, beam, board, c, climb, deck, deco, iron, k, LAMP, lip, mix, oak, pages, panel, paper, parquet, rail, shell, spill, tau, tube, WHITE, type Coat, type Kit, type P } from './hall';
+import { drape, ring, spline, tilted } from '../../kits/line';
+import { around, beam, board, c, climb, deck, deco, iron, k, LAMP, lip, mix, newel, oak, pages, panel, paper, parquet, rail, shell, spill, tau, tube, WHITE, type Coat, type Kit, type P } from './hall';
 import { scraps } from './cliffs';
 import { laced } from '../../../player/holds';
 import { cards } from './pattern';
@@ -31,6 +31,52 @@ export function loads(i: number): { x: number; w: number; h: number; rods: numbe
     }
   }
   return out;
+}
+
+/** Where the worn hammers hang along the stair's side: how far along it, how big, how far down the lowest of it comes. One of them is gone. */
+export const WORN = [4.9, 3.5, 1.9, 0.1, -1.9, -4, -6.3, -8.9].map((x, i) => ({ x, s: 0.8 + i * 0.17, low: 2.35 + i * 0.36, gone: i === 4 }));
+/**
+ * A hammer as in a piano, out of use, hanging from (0,0,0) by the end of a shank `long` metres long and seen from +z: a head across the end of a stick, wood
+ * with a red felt and a thick pale one drawn round its nose, and the grooves the strings have cut there. `gone`: only the stick.
+ */
+function hammer(m: Mason, s: number, long: number, gone: boolean) {
+  const thick = 0.21 * s, half = 11,
+    wood = { ...oak, solid: false, tint: 0xffc596, glow: 0.2, cell: 1.2 } as const,
+    pale = { tex: 'felt', tint: 0xf4e4c8, glow: 0.24, solid: false, cell: 1.2 } as const,
+    red = { tex: 'felt', tint: 0xb83026, glow: 0.24, solid: false, cell: 1.2 } as const,
+    brass = { tex: 'brass', tint: 0xffc070, glow: 0.36, solid: false, cell: 99 } as const;
+  m.bar([0, -0.1, 0], [0, gone ? -long + 0.12 * s : -long, 0], 0.045 + 0.02 * s, { ...wood, solid: 'wood' }, 7);
+  m.bar([0, -0.02, 0], [0, -0.26, 0], 0.075 + 0.02 * s, brass, 7);
+  if (gone) {
+    // The end that was glued into the head: paler, thinner, a rag of red still on it.
+    m.bar([0, -long + 0.12 * s, 0], [0, -long - 0.3 * s, 0], 0.04 + 0.014 * s, { ...wood, tint: 0xfff0d4, glow: 0.55 }, 7);
+    m.bar([0, -long + 0.16 * s, 0], [0, -long + 0.06 * s, 0], 0.06 + 0.022 * s, red, 7);
+    return;
+  }
+  const y = -long,
+    // Round the nose, from the upper shoulder to the lower one; `q` 1 is the outside of the felt.
+    round = (j: number, q: number, z: number): P => {
+      const a = (118 - (236 * j) / half) * (PI / 180), c = Math.cos(a);
+      return [s * (0.36 + 0.62 * q * c), y + s * 0.44 * q * Math.sin(a) * (1 - 0.3 * Math.max(0, c)), z];
+    };
+  for (const f of [1, -1]) {
+    const z = f * thick, face = (a: P, b: P, c: P, e: P, k: Coat) => (f > 0 ? m.quad(a, b, c, e, k) : m.quad(b, a, e, c, k));
+    for (let j = 0; j < half; j++) for (const [q0, q1, k] of [[0.56, 0.7, red], [0.7, 1, pale]] as const) face(round(j + 1, q0, z), round(j + 1, q1, z), round(j, q1, z), round(j, q0, z), k);
+    for (let j = 0; j < half; j++) face([s * 0.36, y, z], round(j + 1, 0.56, z), round(j, 0.56, z), [s * 0.36, y, z], wood);
+    // The tail, slimmer towards its end.
+    face([-0.52 * s, y - 0.12 * s, z], round(half, 0.56, z), round(0, 0.56, z), [-0.52 * s, y + 0.12 * s, z], wood);
+    face([s * 0.36, y, z], round(0, 0.56, z), round(half, 0.56, z), [s * 0.36, y, z], wood);
+  }
+  for (let j = 0; j < half; j++) m.quad(round(j, 1, thick), round(j + 1, 1, thick), round(j + 1, 1, -thick), round(j, 1, -thick), pale);
+  for (const j of [0, half]) {
+    const [a, b] = j ? [1, -1] : [-1, 1];
+    m.quad(round(j, 0.56, b * thick), round(j, 1, b * thick), round(j, 1, a * thick), round(j, 0.56, a * thick), pale);
+    m.quad(...((j ? [[-0.52 * s, y - 0.12 * s, -thick], round(j, 0.56, -thick), round(j, 0.56, thick), [-0.52 * s, y - 0.12 * s, thick]] : [[-0.52 * s, y + 0.12 * s, thick], round(j, 0.56, thick), round(j, 0.56, -thick), [-0.52 * s, y + 0.12 * s, -thick]]) as [P, P, P, P]), wood);
+  }
+  m.box(-0.52 * s, y - 0.12 * s, 0, 0.012, 0.24 * s, thick * 2, wood, 'e');
+  // Worn by three strings, all in the same place.
+  for (const z of [-0.5, 0, 0.5]) for (const j of [4, 5, 6]) m.quad(round(j, 1.012, (z + 0.13) * thick), round(j + 1, 1.012, (z + 0.13) * thick), round(j + 1, 1.012, (z - 0.13) * thick), round(j, 1.012, (z - 0.13) * thick), { ...pale, tint: 0x6a5240, glow: 0.1 });
+  m.clip(0.22 * s, y - 0.4 * s, 0, 1.46 * s, 0.8 * s, thick * 2, 'wood');
 }
 
 const press: Shapes['press'] = (m, r) => {
@@ -77,18 +123,42 @@ const press: Shapes['press'] = (m, r) => {
     for (const { rods } of loads(i)) for (const x of rods) {
       const y = vault(x);
       m.lathe(s.x + x, y - 0.3, z, [[0, 0.62], [0.3, 0.7], [1.9, 0.7], [2.1, 0.56]], 8, deco({ ...casting, tint: 0xc09a7c }));
+      // And on top a dark flange with a gland in it, bolted down through the arch.
+      const ends = [-0.8, 0, 0.8].map((q) => vault(Math.max(-11.6, Math.min(11.6, x + q)), 1)), low = Math.min(...ends) - 0.05, top = Math.max(...ends) + 0.1, dark = deco({ ...iron, tint: 0x6c574e, glow: 0.2, cell: 99 });
+      m.lathe(s.x + x, low, z, [[0, 0.88], [top - low, 0.88], [top - low, 0.62], [top - low + 0.42, 0.56], [top - low + 0.42, 0.4]], 12, dark, false);
+      for (let q = 0; q < 6; q++) m.bar([s.x + x + 0.75 * Math.sin(q * tau / 6), top, z + 0.75 * Math.cos(q * tau / 6)], [s.x + x + 0.75 * Math.sin(q * tau / 6), top + 0.09, z + 0.75 * Math.cos(q * tau / 6)], 0.075, { ...dark, tint: 0xb08a6c, glow: 0.3 }, 5);
     }
     r.mark('stamp', s.x, 0.05, z);
   }
   board(m, r, cards.press, x1 - 0.3, 1.2, -21.6, -PI / 2, 6.6, { h: 4.4 });
   board(m, r, { ...cards.press, id: 'press2' }, -6, 1, z1 - 0.5, PI, 6.6, { h: 4.4 });
   // Up at the far end and back over the top.
-  climb(m, [13.6, 0, 21.4], [-10.8, 14, 21.4], 3.2);
-  deck(m, x0, -20.4, -10.8, z1, 14, { wall: 'w' });
-  rail(m, [-10.9, 14, -20.4], [-10.9, 14, 19.7]);
-  deck(m, x0, z0, 9, -20.4, 14, { wall: 'n', rail: '' });
-  rail(m, [-10.8, 14, -20.5], [9, 14, -20.5]);
-  rail(m, [8.9, 14, z0], [8.9, 14, -20.4]);
+  climb(m, [13.6, 0, 21.4], [-10.8, 14, 21.4], 3.2, { cell: 0.8 });
+  // Where the hammers go when they are worn: a brass bar on brackets along its side, the smallest first. Too high to walk into.
+  {
+    const bar = (x: number, off = 0.52): P => [x, (14 * (13.6 - x)) / 24.4 - 1.15, 19.8 - off], brass = { tex: 'brass', tint: 0xffc070, glow: 0.34, cell: 99 } as const;
+    m.bar(bar(6), bar(-10.4), 0.085, { ...brass, solid: 'metal' }, 8);
+    for (let i = 0; i < 6; i++) {
+      const [x, y, z] = bar(5.6 - i * 3.14);
+      m.bar([x, y, z], [x, y, 19.8], 0.06, deco(iron), 6);
+      m.bar([x, y, z + 0.06], [x, y - 0.5, 19.8], 0.05, deco(iron), 5);
+      m.box(x, y - 0.62, 19.77, 0.2, 0.76, 0.05, deco(iron), 's');
+    }
+    for (const { x, s, low, gone } of WORN) {
+      const [, y, z] = bar(x), long = y - 0.16 - low - 0.44 * s;
+      tube(m, ring(x, y - 0.03, z, 0.15, { up: true, n: 10 }), 0.03, deco(brass), { n: 4 });
+      // It hangs with its weight under the ring.
+      tilted(m, x, y - 0.16, z, PI, 0, gone ? 0.02 : (-0.24 * s) / long, () => hammer(m, s, long, gone));
+    }
+  }
+  // One walk round a corner: the boards go on, and the rails share a post.
+  deck(m, x0, -20.4, -10.8, z1, 14, { wall: 'w', open: 'n' });
+  rail(m, [-10.9, 14, -20.5], [-10.9, 14, 19.7]);
+  deck(m, x0, z0, 9, -20.4, 14, { wall: 'n', open: 'sw', rail: '' });
+  m.box(-0.96, 14, -20.46, 19.68, 0.014, 0.12, lip, 'b');
+  rail(m, [-10.9, 14, -20.5], [8.9, 14, -20.5]);
+  rail(m, [8.9, 14, z0], [8.9, 14, -20.5]);
+  for (const x of [-10.9, 8.9]) newel(m, x, 14, -20.5);
   r.mark('item:ca-notion-metro', s.x - 5.4, 0.05, 15.6);
   // Out of the way of the lot, for whoever is waiting: a step against the wall by the door.
   k.stack(m, -11, 0, -22.6, 4, 1.6, 3, {});
@@ -110,7 +180,9 @@ const press: Shapes['press'] = (m, r) => {
     k.drawers(m, -15.38, 14, z, 3.44, 1.26, { yaw: PI / 2, deep: 0.74, size: 1.2 });
     m.box(-14.92, 15.4, z, 0.58, 0.21, 1.65, deco(iron));
   }
-  for (const z of [-20.6, -7.5, 5.7, 18.6]) m.lamp(0, 3.4, z, WHITE, 13, 2.5);
+  for (const z of [-20.6, -7.5, 5.7]) m.lamp(0, 3.4, z, WHITE, 13, 2.5);
+  // On the worn hammers, and the side of the stair behind them.
+  m.lamp(-0.4, 3.8, 16.6, WHITE, 15, 2.5);
   m.zone('shelter', x0 + 3, 0, z0 + 3, 9, 13, 5);
 };
 

@@ -9,10 +9,9 @@
 import * as T from 'three';
 import type { Coat, P } from '../areas/mason';
 import type { V3 } from '../game/types';
-import type { Clay, Slow } from './clay';
+import { bell, egg, mixed, sheet, strand, tau, turned, v3, way, type Clay, type Slow } from './clay';
 
-const { clamp, lerp, smoothstep } = T.MathUtils,
-  tau = Math.PI * 2;
+const { clamp, lerp, smoothstep } = T.MathUtils;
 const skin = { tex: 'bone', cell: 99, solid: false } as const satisfies Coat,
   cloth = { tex: 'dyed', cell: 99, solid: false } as const satisfies Coat,
   metal = { tex: 'bellmetal', cell: 99, solid: false } as const satisfies Coat;
@@ -29,98 +28,13 @@ const SKIN = 0xa38c76,
   LASH = 0x2a1c1c,
   ROBE = 0x8573a0,
   LINING = 0xb4715a;
-export const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mixed = (a: number, b: number, k: number) => new T.Color(a).lerp(new T.Color(b), clamp(k, 0, 1)).getHex(),
-  bell = (x: number, w: number) => Math.exp(-((x / w) ** 2)),
-  way = (a: number, e: number) => v3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
 
-/* ---------- what it is modelled with: each of these can be put down after any row ---------- */
-type Tint = (u: number, v: number) => number;
-/** A curved sheet over u and v, 0..1 each: u to the right and v upwards, seen from outside. */
-export function* sheet(c: Clay, nu: number, nv: number, coat: Coat, at: (u: number, v: number) => V3, o: { tint?: Tint; uv?: [number, number]; nor?: (u: number, v: number) => V3 } = {}): Slow {
-  const e = 0.002,
-    [ku, kv] = o.uv ?? [1, 1],
-    l = c.lump(coat),
-    first = l.pos.length / 3,
-    nor =
-      o.nor ??
-      ((u: number, v: number) => {
-        const w = clamp(v, 0.004, 0.996);
-        return at(u + e, w)
-          .sub(at(u - e, w))
-          .cross(at(u, w + e).sub(at(u, w - e)))
-          .normalize();
-      });
-  for (let j = 0; j <= nv; j++) {
-    for (let i = 0; i <= nu; i++) c.point(l, at(i / nu, j / nv), nor(i / nu, j / nv), (i / nu) * ku, (j / nv) * kv, o.tint?.(i / nu, j / nv) ?? coat.tint ?? 0xffffff);
-    yield;
-  }
-  for (let j = 0; j < nv; j++)
-    for (let i = 0; i < nu; i++) {
-      const k = first + j * (nu + 1) + i,
-        q = k + nu + 1;
-      l.index.push(k, k + 1, q + 1, k, q + 1, q);
-    }
-}
-export function* egg(m: Clay, c: P | V3, r: P, coat: Coat, o: { n?: number; from?: number; to?: number; tint?: (d: V3) => number; uv?: [number, number] } = {}): Slow {
-  const n = o.n ?? 10,
-    [x, y, z] = c instanceof T.Vector3 ? c.toArray() : c,
-    d = (u: number, v: number) => way(u * tau, lerp(o.from ?? -Math.PI / 2, o.to ?? Math.PI / 2, v));
-  yield* sheet(m, n, Math.max(4, n >> 1), coat, (u, v) => d(u, v).multiply(v3(...r)).add(v3(x, y, z)), { uv: o.uv ?? [0.4, 0.2], tint: o.tint && ((u, v) => o.tint!(d(u, v))) });
-}
-/** Along some points, as wide as `r` says from one end (0) to the other (1), and `flat` times as thick. It lies on whatever faces `out`. */
-export function* strand(m: Clay, pts: V3[], r: (t: number) => number, coat: Coat, o: { n?: number; bits?: number; flat?: number; out?: (t: number) => V3; tint?: (t: number, u: number) => number; uv?: [number, number]; round?: boolean } = {}): Slow {
-  const line = new T.CatmullRomCurve3(pts),
-    flat = o.flat ?? 1,
-    frame = (t: number) => {
-      const k = clamp(t, 0, 1),
-        on = line.getTangent(k),
-        s = on.clone().cross(o.out?.(k) ?? v3(0, 1, 0.01)).normalize();
-      return { c: line.getPoint(k), s, q: on.cross(s) };
-    };
-  yield* sheet(
-    m,
-    o.n ?? 6,
-    o.bits ?? 8,
-    coat,
-    (u, v) => {
-      const { c, s, q } = frame(v),
-        k = Math.max(0.0015, r(clamp(v, 0, 1)));
-      return c.addScaledVector(s, Math.cos(u * tau) * k).addScaledVector(q, Math.sin(u * tau) * k * flat);
-    },
-    {
-      uv: o.uv ?? [0.1, 0.3],
-      tint: o.tint && ((u, v) => o.tint!(v, u)),
-      // By its ways round, which will do for a thread; `round`: and by how it swells and ends, for what has a tip.
-      nor: o.round
-        ? undefined
-        : (u, v) => {
-            const { s, q } = frame(v);
-            return s.multiplyScalar(Math.cos(u * tau) * flat).addScaledVector(q, Math.sin(u * tau)).normalize();
-          },
-    },
-  );
-}
-/** Turned on a lathe that lies along +z: how far along, and how wide there. */
-export function* turned(m: Clay, c: P, line: [number, number][], n: number, coat: Coat, o: { tint?: Tint; uv?: [number, number]; bump?: (u: number, z: number) => number; bits?: number } = {}): Slow {
-  const at = (v: number) => {
-    const k = clamp(v, 0, 1) * (line.length - 1),
-      i = Math.min(line.length - 2, Math.floor(k));
-    return [lerp(line[i][0], line[i + 1][0], k - i), lerp(line[i][1], line[i + 1][1], k - i)];
-  };
-  yield* sheet(
-    m,
-    n,
-    (line.length - 1) * (o.bits ?? 1),
-    coat,
-    (u, v) => {
-      const [z, r] = at(v),
-        k = r + (o.bump?.(u, z) ?? 0);
-      return v3(c[0] + Math.cos(u * tau) * k, c[1] + Math.sin(u * tau) * k, c[2] + z);
-    },
-    { tint: o.tint, uv: o.uv },
-  );
-}
+/** How the skin's texture lies on what is thin, and on what is round. */
+const THREAD: [number, number] = [0.1, 0.3],
+  BALL: [number, number] = [0.4, 0.2],
+  UP = () => v3(0, 1, 0.01),
+  /** How thin a hair may end, or the tip of a finger. */
+  LEAST = 0.0015;
 const fine = (r: number) => (t: number) => r * Math.sin(Math.PI * clamp(t, 0.03, 0.97)) ** 0.7;
 
 /* ---------- the head ---------- */
@@ -166,7 +80,7 @@ export function* headOf(m: Clay): Slow {
   });
   // A neck with two cords in it.
   yield* strand(m, [v3(0, -0.4, -0.12), v3(0.01, -0.12, -0.09), v3(0.04, 0.2, -0.04)], (t) => 0.115 + 0.03 * (2 * t - 1) ** 2, skin, { n: 12, bits: 5, out: () => v3(0, 0, 1), tint: () => mixed(SKIN, HOLLOW, 0.55), uv: [0.6, 0.5] });
-  for (const s of [-1, 1]) yield* strand(m, [v3(s * 0.05, -0.36, 0.0), v3(s * 0.085, -0.12, 0.02), v3(0.04 + s * 0.15, 0.13, 0.02)], () => 0.026, skin, { n: 5, bits: 4, tint: () => mixed(SKIN, HOLLOW, 0.3) });
+  for (const s of [-1, 1]) yield* strand(m, [v3(s * 0.05, -0.36, 0.0), v3(s * 0.085, -0.12, 0.02), v3(0.04 + s * 0.15, 0.13, 0.02)], () => 0.026, skin, { n: 5, bits: 4, tint: () => mixed(SKIN, HOLLOW, 0.3), uv: THREAD, out: UP });
   yield* glasses(m);
   yield* features(m);
   for (const s of [-1, 1]) yield* ear(m, s);
@@ -199,37 +113,37 @@ function* glasses(m: Clay): Slow {
       { n: 7, bits: 26, out: () => v3(0, 0, 1), tint: (t) => mixed(mixed(SKIN, FLUSH, 0.4), HOLLOW, k + 0.25 * Math.sin(t * 40) ** 2), uv: [0.2, 1.4] },
     );
   // Four screws in the rim.
-  for (let i = 0; i < 4; i++) yield* egg(m, [x + Math.cos(0.785 + i * 1.571) * 0.347, y + Math.sin(0.785 + i * 1.571) * 0.347, z + 0.045], [0.02, 0.02, 0.014], { ...metal, tint: DARK }, { n: 6 });
+  for (let i = 0; i < 4; i++) yield* egg(m, [x + Math.cos(0.785 + i * 1.571) * 0.347, y + Math.sin(0.785 + i * 1.571) * 0.347, z + 0.045], [0.02, 0.02, 0.014], { ...metal, tint: DARK }, { n: 6, uv: BALL });
   // A second glass for very small print, on a hinge, pushed up out of the way.
   const up = v3(0.16, 0.98, 0.3),
     lean = 0.9,
     turn = (q: V3) => q.applyAxisAngle(v3(1, 0, 0), -lean).add(up);
   yield* strand(m, Array.from({ length: 13 }, (_, i) => turn(v3(Math.cos((i / 12) * tau) * 0.1, Math.sin((i / 12) * tau) * 0.1, 0))), () => 0.018, { ...metal, tint: BRASS }, { n: 6, bits: 18, out: () => turn(v3(0, 0, 1)).sub(up), uv: [0.1, 1] });
   yield* sheet(m, 14, 2, metal, (u, v) => turn(v3(Math.cos(u * tau) * 0.09 * (1 - v), Math.sin(u * tau) * 0.09 * (1 - v), 0.02 * v)), { tint: (_, v) => mixed(0x4c5a5e, 0x9fb0a8, v), uv: [0.2, 0.05] });
-  yield* strand(m, [v3(0.08, 0.76, 0.5), v3(0.12, 0.85, 0.45), v3(0.155, 0.92, 0.36)], () => 0.016, { ...metal, tint: DARK }, { n: 5, bits: 4 });
+  yield* strand(m, [v3(0.08, 0.76, 0.5), v3(0.12, 0.85, 0.45), v3(0.155, 0.92, 0.36)], () => 0.016, { ...metal, tint: DARK }, { n: 5, bits: 4, uv: THREAD, out: UP });
 }
 /** Everything that has to make do with the room that is left. */
 function* features(m: Clay): Slow {
-  const line = (pts: [number, number][], r: number, tint: number, lift = 0.004) => strand(m, pts.map(([a, e]) => on(a, e, lift)), fine(r), skin, { bits: 6, n: 4, flat: 0.6, out: () => way(...pts[0]), tint: () => tint }),
+  const line = (pts: [number, number][], r: number, tint: number, lift = 0.004) => strand(m, pts.map(([a, e]) => on(a, e, lift)), fine(r), skin, { bits: 6, n: 4, flat: 0.6, least: LEAST, out: () => way(...pts[0]), tint: () => tint, uv: THREAD }),
     crease = mixed(SKIN, HOLLOW, 0.9);
   // A long nose, pushed over by the brass.
-  yield* strand(m, [on(0.42, 0.18, -0.03), v3(0.205, 0.42, 0.4), v3(0.235, 0.27, 0.465), v3(0.23, 0.17, 0.47)], (t) => 0.036 + 0.018 * smoothstep(t, 0.3, 0.8) - 0.03 * smoothstep(t, 0.92, 1), skin, { n: 9, bits: 9, round: true, out: () => v3(1, 0, 0), tint: (t) => mixed(SKIN, FLUSH, 0.2 + 0.6 * smoothstep(t, 0.5, 1)), uv: [0.2, 0.3] });
-  for (const s of [-1, 1]) yield* egg(m, [0.23 + s * 0.04, 0.19, 0.435], [0.03, 0.028, 0.04], skin, { n: 8, tint: () => mixed(SKIN, FLUSH, 0.6) });
+  yield* strand(m, [on(0.42, 0.18, -0.03), v3(0.205, 0.42, 0.4), v3(0.235, 0.27, 0.465), v3(0.23, 0.17, 0.47)], (t) => 0.036 + 0.018 * smoothstep(t, 0.3, 0.8) - 0.03 * smoothstep(t, 0.92, 1), skin, { n: 9, bits: 9, out: () => v3(1, 0, 0), tint: (t) => mixed(SKIN, FLUSH, 0.2 + 0.6 * smoothstep(t, 0.5, 1)), uv: [0.2, 0.3] });
+  for (const s of [-1, 1]) yield* egg(m, [0.23 + s * 0.04, 0.19, 0.435], [0.03, 0.028, 0.04], skin, { n: 8, tint: () => mixed(SKIN, FLUSH, 0.6), uv: BALL });
   // The other eye: shut, and dry.
-  yield* egg(m, on(0.82, 0.0, -0.012), [0.088, 0.062, 0.06], skin, { n: 12, tint: (d) => mixed(HOLLOW, SKIN, 0.45 + 0.6 * d.y) });
+  yield* egg(m, on(0.82, 0.0, -0.012).toArray(), [0.088, 0.062, 0.06], skin, { n: 12, tint: (d) => mixed(HOLLOW, SKIN, 0.45 + 0.6 * d.y), uv: BALL });
   yield* line([[0.62, -0.02], [0.72, -0.055], [0.84, -0.07], [0.96, -0.045], [1.02, -0.01]], 0.011, LASH, 0.05);
   for (const [a, e] of [[1.12, 0.09], [1.14, 0.01], [1.12, -0.07]]) yield* line([[a, e], [a + 0.08, e * 1.6 + 0.01], [a + 0.15, e * 2.1]], 0.008, crease);
   yield* line([[0.62, -0.17], [0.82, -0.23], [1.02, -0.16]], 0.013, crease);
   // An eyebrow of clippings.
   for (let i = 0; i < 9; i++) {
     const a = 0.56 + i * 0.065;
-    yield* strand(m, [on(a - 0.03, 0.2, 0), on(a + 0.03, 0.29 + 0.01 * (i % 3), 0.035), on(a + 0.13, 0.33 - 0.03 * (i % 2), 0.075)], fine(0.013), skin, { n: 4, bits: 4, flat: 0.3, out: () => way(a, 0.2), tint: () => PAPER });
+    yield* strand(m, [on(a - 0.03, 0.2, 0), on(a + 0.03, 0.29 + 0.01 * (i % 3), 0.035), on(a + 0.13, 0.33 - 0.03 * (i % 2), 0.075)], fine(0.013), skin, { n: 4, bits: 4, flat: 0.3, out: () => way(a, 0.2), tint: () => PAPER, uv: THREAD });
   }
   // A thin mouth, never quite shut: it is reading. It wets its finger to turn over, and there is ink on that.
   const lip = (e: number, lift: number) => [-1, -0.5, 0, 0.5, 1].map((k): V3 => on(0.12 + k * 0.42, e + 0.03 * k * k, lift));
-  yield* strand(m, lip(-0.7, 0.006), fine(0.02), skin, { n: 5, bits: 9, out: () => way(0, -0.6), tint: (t) => mixed(FLUSH, INK, 0.2 + 0.7 * bell(t - 0.72, 0.16)) });
-  yield* strand(m, lip(-0.755, 0.004), fine(0.017), skin, { n: 5, bits: 9, out: () => way(0, -0.6), tint: () => 0x241a1e });
-  yield* strand(m, lip(-0.82, 0.006), fine(0.024), skin, { n: 5, bits: 9, out: () => way(0, -0.6), tint: (t) => mixed(FLUSH, INK, 0.15 + 0.8 * bell(t - 0.75, 0.2)) });
+  yield* strand(m, lip(-0.7, 0.006), fine(0.02), skin, { n: 5, bits: 9, out: () => way(0, -0.6), tint: (t) => mixed(FLUSH, INK, 0.2 + 0.7 * bell(t - 0.72, 0.16)), uv: THREAD });
+  yield* strand(m, lip(-0.755, 0.004), fine(0.017), skin, { n: 5, bits: 9, out: () => way(0, -0.6), tint: () => 0x241a1e, uv: THREAD });
+  yield* strand(m, lip(-0.82, 0.006), fine(0.024), skin, { n: 5, bits: 9, out: () => way(0, -0.6), tint: (t) => mixed(FLUSH, INK, 0.15 + 0.8 * bell(t - 0.75, 0.2)), uv: THREAD });
   for (const s of [-1, 1]) {
     yield* line([[s * 0.5, -0.32], [s * 0.62, -0.55], [s * 0.58, -0.8], [s * 0.5, -0.95]], 0.015, crease);
     yield* line([[s * 0.95, -0.42], [s * 1.0, -0.65], [s * 0.85, -0.9]], 0.012, crease);
@@ -246,12 +160,12 @@ function* features(m: Clay): Slow {
 function* ear(m: Clay, s: number): Slow {
   const x = MID.x + s * 0.335,
     rim: [number, number, number][] = [[0.05, 0.38, 0.015], [0.095, 0.48, 0.025], [0.06, 0.6, 0.05], [-0.04, 0.63, 0.085], [-0.12, 0.55, 0.1], [-0.12, 0.42, 0.085], [-0.06, 0.31, 0.055], [0, 0.24, 0.035]];
-  yield* egg(m, [x, 0.44, -0.01], [0.04, 0.16, 0.11], skin, { n: 12, tint: (d) => mixed(SKIN, 0x5c3e38, Math.abs(d.x)) });
+  yield* egg(m, [x, 0.44, -0.01], [0.04, 0.16, 0.11], skin, { n: 12, tint: (d) => mixed(SKIN, 0x5c3e38, Math.abs(d.x)), uv: BALL });
   yield* strand(m, rim.map(([z, y, o]) => v3(x + s * o, y, z)), (t) => 0.029 + 0.008 * Math.sin(t * 9), skin, { bits: 16, n: 7, out: () => v3(s, 0, 0), tint: (t) => mixed(SKIN, FLUSH, 0.3 + 0.6 * Math.sin(t * Math.PI)), uv: [0.2, 0.8] });
-  yield* egg(m, [x + s * 0.03, 0.22, 0], [0.033, 0.075, 0.045], skin, { n: 9, tint: () => mixed(SKIN, FLUSH, 0.5) });
+  yield* egg(m, [x + s * 0.03, 0.22, 0], [0.033, 0.075, 0.045], skin, { n: 9, tint: () => mixed(SKIN, FLUSH, 0.5), uv: BALL });
   if (s < 0) return;
   const pen = [v3(x + 0.02, 0.5, 0.26), v3(x + 0.05, 0.62, 0.02), v3(x + 0.085, 0.78, -0.24), v3(x + 0.1, 0.98, -0.5)];
-  yield* strand(m, pen, (t) => 0.004 + 0.008 * smoothstep(t, 0, 0.1), skin, { n: 5, bits: 8, tint: (t) => (t < 0.14 ? INK : PAPER) });
+  yield* strand(m, pen, (t) => 0.004 + 0.008 * smoothstep(t, 0, 0.1), skin, { n: 5, bits: 8, tint: (t) => (t < 0.14 ? INK : PAPER), uv: THREAD, out: UP });
   // Its feather, with a bit out of it.
   yield* strand(m, pen.slice(1).map((q) => q.clone().add(v3(0.004, 0.012, 0))), (t) => 0.07 * Math.sin(Math.PI * clamp(0.06 + 0.88 * t, 0, 1)) ** 0.6 * (1 - 0.35 * bell(t - 0.62, 0.05)), skin, { n: 6, bits: 14, flat: 0.06, out: () => v3(1, 0.2, 0), tint: (t) => mixed(PAPER, ROBE, 0.15 + 0.6 * t * t), uv: [0.1, 1.2] });
 }
@@ -275,7 +189,7 @@ function* cap(m: Clay): Slow {
   );
   const ring = Array.from({ length: 25 }, (_, i) => ((i / 24) * tau > Math.PI ? (i / 24 - 1) * tau : (i / 24) * tau));
   yield* strand(m, ring.map((a) => on(a, brim(a), 0.03)), () => 0.04, { ...cloth, tint: LINING }, { n: 7, bits: 40, out: (t) => way(t * tau, 0), uv: [0.2, 3] });
-  yield* strand(m, [v3(0.035, 1.1, -0.07), v3(0.03, 1.16, -0.1), v3(0.0, 1.2, -0.15)], (t) => 0.022 - 0.012 * t, { ...cloth, tint: LINING }, { n: 6, bits: 4 });
+  yield* strand(m, [v3(0.035, 1.1, -0.07), v3(0.03, 1.16, -0.1), v3(0.0, 1.2, -0.15)], (t) => 0.022 - 0.012 * t, { ...cloth, tint: LINING }, { n: 6, bits: 4, uv: THREAD, out: UP });
   // Two places it means to come back to.
   for (const [a, h, w, tilt] of [[-0.95, 0.24, 0.05, 0.25], [-1.2, 0.17, 0.045, -0.12]]) {
     const foot = on(a, brim(a), 0.05),
@@ -311,13 +225,13 @@ export function* lightOf(m: Clay): Slow {
   for (let i = 0; i < 9; i++) {
     const a = i * 0.7 + 0.2 * Math.sin(i * 5),
       go = (r: number, b: number) => v3(Math.cos(a + b) * r, Math.sin(a + b) * r, dome(Math.cos(a + b) * r, Math.sin(a + b) * r) + 0.002);
-    yield* strand(m, [go(0.3, 0), go(0.26, 0.08), go(0.23, -0.02), go(0.195, 0.07)], (t) => 0.0055 * (1 - t), lit, { n: 3, bits: 5, flat: 0.4, out: () => v3(0, 0, 1), tint: () => 0xd08a50 });
+    yield* strand(m, [go(0.3, 0), go(0.26, 0.08), go(0.23, -0.02), go(0.195, 0.07)], (t) => 0.0055 * (1 - t), lit, { least: LEAST, n: 3, bits: 5, flat: 0.4, out: () => v3(0, 0, 1), tint: () => 0xd08a50 });
   }
 }
 /** What looks: moved about under the glass by `gaze`. */
 export function* irisOf(m: Clay): Slow {
   const deep = { tex: 'plain', cell: 99, solid: false, glow: 0.6 } as const satisfies Coat,
-    disc = (r0: number, r1: number, z: number, n: number, rows: number, tint: Tint) =>
+    disc = (r0: number, r1: number, z: number, n: number, rows: number, tint: (u: number, v: number) => number) =>
       sheet(m, n, rows, deep, (u, v) => {
         const r = lerp(r0, r1, v);
         return v3(Math.cos(u * tau) * r, Math.sin(u * tau) * r, z - r * r * 0.55);
@@ -413,19 +327,19 @@ export function* foreOf(m: Clay, long: number): Slow {
     tint: (u, v) => (v > 0.72 ? mixed(LINING, 0x5a302c, (v - 0.72) * 3.5) : mixed(ROBE, 0x5c4c78, 0.3 + 0.35 * Math.sin(u * tau * 6))),
   });
   yield* turned(m, [0, 0, 0], [[end - 0.14, 0.062], [end + 0.06, 0.082], [end + 0.065, 0.074], [end - 0.02, 0.05]], 12, skin, { uv: [0.4, 0.2], tint: (u, v) => mixed(PAPER, INK, v < 0.9 ? 0.7 * bell(u - 0.3, 0.09) * bell(v - 0.5, 0.25) : 0.5) });
-  yield* strand(m, [v3(0, 0, end - 0.15), v3(0, 0, long * 0.88), v3(0, 0, long + 0.02)], (t) => 0.045 - 0.008 * Math.sin(t * Math.PI), skin, { n: 8, bits: 4, tint: () => mixed(HAND, HOLLOW, 0.3) });
+  yield* strand(m, [v3(0, 0, end - 0.15), v3(0, 0, long * 0.88), v3(0, 0, long + 0.02)], (t) => 0.045 - 0.008 * Math.sin(t * Math.PI), skin, { n: 8, bits: 4, tint: () => mixed(HAND, HOLLOW, 0.3), uv: THREAD, out: UP });
 }
 /** `holds`: something flat, between the fingers in front and the thumb behind. Otherwise it is spread, and would like to. The other hand is this one in a mirror. */
 export function* handOf(m: Clay, holds: boolean): Slow {
   const knob = (t: number) => (0.6 + 0.4 * smoothstep(t, 0, 0.12)) * (1 + 0.2 * bell(t - 0.02, 0.09) + 0.24 * bell(t - 0.4, 0.07) + 0.16 * bell(t - 0.72, 0.055)),
     ends = (t: number) => (t > 0.9 ? Math.sqrt(Math.max(0, 1 - ((t - 0.9) / 0.1) ** 2)) : 1),
     stain = (t: number, from: number, u: number) => mixed(mixed(HAND, FLUSH, 0.7 * bell(t - 0.4, 0.08) + 0.6 * bell(t - 0.72, 0.06)), INK, 0.92 * smoothstep(t + 0.05 * Math.sin(u * 13), from, from + 0.13)),
-    finger = (pts: V3[], r: number, from: number, flip = 1) => strand(m, pts, (t) => r * (1 - 0.32 * t) * knob(t) * ends(t), skin, { n: 8, bits: 15, round: true, out: () => v3(flip, 0, 0), tint: (t, u) => stain(t, from, u), uv: [0.15, 0.5] });
+    finger = (pts: V3[], r: number, from: number, flip = 1) => strand(m, pts, (t) => r * (1 - 0.32 * t) * knob(t) * ends(t), skin, { least: LEAST, n: 8, bits: 15, out: () => v3(flip, 0, 0), tint: (t, u) => stain(t, from, u), uv: [0.15, 0.5] });
   // The back of it, thin enough to see how it works.
   yield* egg(m, [0, -0.17, 0.035], [0.108, 0.17, 0.05], skin, { n: 14, tint: (d) => mixed(HAND, HOLLOW, 0.3 + 0.3 * -d.z + 0.3 * -d.y), uv: [0.6, 0.4] });
   // Round where it bends: whichever way it is turned, there is no end of a wrist to look into.
-  yield* egg(m, [0, -PALM, 0], [0.05, 0.05, 0.05], skin, { n: 10, tint: () => mixed(HAND, HOLLOW, 0.3) });
-  yield* strand(m, [v3(0, -0.38, 0), v3(0, -0.31, 0.01), v3(0, -0.22, 0.03)], (t) => 0.043 + 0.02 * t, skin, { n: 8, bits: 3, tint: () => mixed(HAND, HOLLOW, 0.3) });
+  yield* egg(m, [0, -PALM, 0], [0.05, 0.05, 0.05], skin, { n: 10, tint: () => mixed(HAND, HOLLOW, 0.3), uv: BALL });
+  yield* strand(m, [v3(0, -0.38, 0), v3(0, -0.31, 0.01), v3(0, -0.22, 0.03)], (t) => 0.043 + 0.02 * t, skin, { n: 8, bits: 3, tint: () => mixed(HAND, HOLLOW, 0.3), uv: THREAD, out: UP });
   for (let i = 0; i < 4; i++) {
     const k = i - 1.5,
       x = k * 0.054,
@@ -434,10 +348,10 @@ export function* handOf(m: Clay, holds: boolean): Slow {
         ? [v3(x * 0.85, -0.1, 0.045), v3(x * 1.35, 0.075 * long, 0.1), v3(x * 1.7, 0.21 * long, 0.075), v3(x * 1.85, 0.31 * long, 0.028)]
         : [v3(x * 0.85, -0.1, 0.045), v3(x * 1.8, 0.1 * long, 0.075), v3(x * 2.7, 0.24 * long, 0.03), v3(x * 3, 0.31 * long, -0.07)];
     // A cord to each, over the back.
-    yield* strand(m, [v3(x * 0.4, -0.29, 0.054), v3(x * 0.8, -0.16, 0.081), v3(x, -0.05, 0.072)], fine(0.009), skin, { n: 4, bits: 4, tint: () => mixed(HAND, FLUSH, 0.3) });
+    yield* strand(m, [v3(x * 0.4, -0.29, 0.054), v3(x * 0.8, -0.16, 0.081), v3(x, -0.05, 0.072)], fine(0.009), skin, { least: LEAST, n: 4, bits: 4, tint: () => mixed(HAND, FLUSH, 0.3), uv: THREAD, out: UP });
     yield* finger(pts, 0.034, [0.86, 0.68, 0.52, 0.58][i]);
     const [a, b] = [pts[2], pts[3]];
-    yield* egg(m, holds ? [b.x, b.y - 0.022, b.z + 0.017] : [lerp(a.x, b.x, 0.85), lerp(a.y, b.y, 0.85) + 0.012, lerp(a.z, b.z, 0.85) + 0.012], [0.013, 0.022, 0.009], skin, { n: 6, tint: () => 0xa88a60 });
+    yield* egg(m, holds ? [b.x, b.y - 0.022, b.z + 0.017] : [lerp(a.x, b.x, 0.85), lerp(a.y, b.y, 0.85) + 0.012, lerp(a.z, b.z, 0.85) + 0.012], [0.013, 0.022, 0.009], skin, { n: 6, tint: () => 0xa88a60, uv: BALL });
   }
   yield* finger(holds ? [v3(0.07, -0.25, 0.01), v3(0.135, -0.13, -0.025), v3(0.12, 0, -0.045), v3(0.075, 0.1, -0.026)] : [v3(0.07, -0.25, 0.01), v3(0.15, -0.15, -0.02), v3(0.2, -0.04, -0.06), v3(0.19, 0.05, -0.12)], 0.037, 0.55, -1);
 }

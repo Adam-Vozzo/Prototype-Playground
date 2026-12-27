@@ -11,8 +11,7 @@ import type { Entity, V3 } from '../game/types';
 import { glow } from '../look/glow';
 import { away, limb, piece, pinsIn, Wave } from './bits';
 import { clamp, damp, turnTo, type Body, type BossPlan, type Fight, type Ring } from './fight';
-import { egg, mixed, sheet, strand, turned, v3 } from './reader-head';
-import { Clay, type Slow } from './clay';
+import { Clay, egg, mixed, sheet, strand, turned, v3, type Slow } from './clay';
 
 // Four things, and one can tell which is which from across the room: black iron, old wood, white wool, and what turns, which is brass with red lead on it.
 const iron = { tex: 'reediron', tint: 0x5e667c, cell: 99, solid: false } as const satisfies Coat,
@@ -115,9 +114,9 @@ const LAMP = 0.42;
 function* lampOf(m: Clay): Slow {
   yield* turned(m, [0, 0, 0], [[-0.42, 0.02], [-0.42, 0.2], [-0.34, 0.24], [-0.32, 0.34], [-0.24, 0.4], [0, 0.42], [0.26, 0.42]], 28, dull, { uv: [1.6, 0.8], tint: (_, v) => mixed(0x3c3e4c, 0x7a8094, v) });
   yield* turned(m, [0, 0, 0], [[0.22, 0.42], [0.23, 0.47], [0.3, 0.485], [0.38, 0.475], [0.42, 0.44], [0.41, 0.395], [0.36, 0.38]], 36, brass, { uv: [2, 0.4], tint: (_, v) => mixed(0x8a6430, 0xf0cc88, Math.sin(Math.min(1, v * 1.15) * Math.PI)) });
-  for (let i = 0; i < 6; i++) yield* egg(m, [Math.cos(0.52 + i * 1.047) * 0.435, Math.sin(0.52 + i * 1.047) * 0.435, 0.4], [0.03, 0.03, 0.025], { ...dull, tint: 0x4a4c58 }, { n: 6 });
+  for (let i = 0; i < 6; i++) yield* egg(m, [Math.cos(0.52 + i * 1.047) * 0.435, Math.sin(0.52 + i * 1.047) * 0.435, 0.4], [0.03, 0.03, 0.025], { ...dull, tint: 0x4a4c58 }, { n: 6, uv: [0.4, 0.2] });
   // The bars bow out over the glass.
-  for (const [x, y] of [[1, 0], [0, 1]]) yield* strand(m, [-1, -0.6, 0, 0.6, 1].map((k) => v3(x * k * 0.42, y * k * 0.42, 0.4 + 0.13 * (1 - k * k))), () => 0.021, { ...dull, tint: 0x3a3c48 }, { n: 6, bits: 12, out: () => v3(y, x, 0) });
+  for (const [x, y] of [[1, 0], [0, 1]]) yield* strand(m, [-1, -0.6, 0, 0.6, 1].map((k) => v3(x * k * 0.42, y * k * 0.42, 0.4 + 0.13 * (1 - k * k))), () => 0.021, { ...dull, tint: 0x3a3c48 }, { n: 6, bits: 12, out: () => v3(y, x, 0), uv: [0.1, 0.3] });
 }
 function* flameOf(m: Clay): Slow {
   const lit = { tex: 'plain', cell: 99, solid: false, glow: 0.92 } as const satisfies Coat;
@@ -371,7 +370,6 @@ function make(f: Fight, e: Engine): Body {
         const off = turnTo(f.yaw, Math.atan2(f.hero.pos.x - f.at.x, f.hero.pos.z - f.at.z));
         arm = !ready(0) ? 1 : !ready(1) ? 0 : off > 0.1 ? 0 : off < -0.1 ? 1 : f.rand() < 0.5 ? 0 : 1;
       }
-      if (id === 'draw') game.sound.play('carder.draw', f.at, { gain: 1 });
     },
     lands(id) {
       dirs(f.way);

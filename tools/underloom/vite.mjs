@@ -4,9 +4,11 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
+const root = fileURLToPath(new URL('../..', import.meta.url)).replaceAll('\\', '/');
 export default defineConfig({
-  root: fileURLToPath(new URL('../..', import.meta.url)),
+  root,
   base: './',
   worker: { format: 'es' },
-  server: { hmr: false, port: 5173, strictPort: true, host: '127.0.0.1' },
+  // Pictures and scratch copies in out/ are nobody's source: watching thousands of them held a page up for a minute, and rooms were given up as lost.
+  server: { hmr: false, port: 5173, strictPort: true, host: '127.0.0.1', watch: { ignored: [`${root}out/**`] } },
 });

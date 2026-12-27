@@ -18,26 +18,21 @@ const KEEP = ['debug', 'halt', 'pixels', 'blind'];
 const asked = () => new URLSearchParams(location.hash.split('?')[1] ?? '');
 /**
  * Put the game up again from the beginning, without loading the page: the browser still counts it as the same visit, so sound may start at once.
- * `play` goes straight in, `title` shows the title, `practise` is the Sampler, with nothing written down.
+ * `play` goes straight in, `title` shows the title.
  */
-export function again(what: 'play' | 'title' | 'practise') {
+export function again(what: 'play' | 'title') {
   const q = new URLSearchParams([...asked()].filter(([k]) => KEEP.includes(k)));
   // never the same address twice running, or nothing would happen
   q.set(what, String(Date.now() % 1e7));
-  if (what === 'practise') q.set('area', 'sampler');
   location.hash = '#/underloom?' + q;
 }
-/** Which of those it was, once. The address is tidied, so that a reload shows the title. */
-export function cameFor(): 'play' | 'title' | 'practise' | null {
-  const q = asked(),
-    what = (['play', 'title', 'practise'] as const).find((k) => q.has(k)) ?? null;
-  if (what === 'play' || what === 'practise') {
-    q.delete(what);
-    if (what === 'practise') q.delete('area');
-    // `index.ts` has already read what it needs
-    history.replaceState(null, '', `${location.pathname}${location.search}#/underloom${q.size ? '?' + q : ''}`);
-  }
-  return what;
+/** Someone has come straight in by such a link: the address is tidied, so that a reload shows the title. */
+export function tidy() {
+  const q = asked();
+  if (!q.has('play')) return;
+  q.delete('play');
+  // `index.ts` has already read what it needs
+  history.replaceState(null, '', `${location.pathname}${location.search}#/underloom${q.size ? '?' + q : ''}`);
 }
 
 const place = (s: Save) => {

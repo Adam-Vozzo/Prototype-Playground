@@ -22,7 +22,7 @@ const moth: RegionPlan = {
     },
     firstfold: {
       name: 'First Fold', role: 'test', mins: 5, secs: 18,
-      palette: 'mothFold', palettes: { '#tinea': 'mothWings' },
+      palette: 'mothFold', palettes: { '#tinea': 'mothFoldWings' },
       idea: 'Between two sheets of cloth as high as a cathedral. The floor is a slope whichever way you go. Lights at the bottom: two of them are mushrooms.',
       items: [{ id: 'mo-lint-1', kind: 'lint', what: 110, needs: 'bias' }],
       life: { grub: 3, linkman: 1, moth: 2 },
@@ -134,7 +134,7 @@ const moth: RegionPlan = {
     { id: 'mo-7', a: 'silkshaft', b: 'moonroom', kind: 'arch' },
     { id: 'mo-8', a: 'silkshaft', b: 'hall', kind: 'shutter' },
     { id: 'mo-9', a: 'hall', b: 'tinea', kind: 'shutter' },
-    { id: 'mo-10', a: 'firstfold', b: 'gully', kind: 'arch' },
+    { id: 'mo-10', a: 'firstfold', b: 'gully', kind: 'arch', wide: 5, high: 5 },
     { id: 'mo-11', a: 'gully', b: 'farthing', kind: 'shutter' },
     { id: 'mo-12', a: 'farthing', b: 'market', kind: 'latch', from: 'farthing' },
     { id: 'mo-13', a: 'moonroom', b: 'lantern', kind: 'latch', from: 'moonroom', looks: 'A thread hanging down the glass from a very long way up.' },

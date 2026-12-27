@@ -15,16 +15,16 @@ const creel: RegionPlan = {
   box: { min: [-90, -60, -260], max: [90, 120, -90] },
   rooms: {
     beltfoot: {
-      name: 'Belt Foot', role: 'way', mins: 3, secs: 12,
+      name: 'Belt Foot', role: 'way', palette: 'creelFoot', mins: 3, secs: 12,
       idea: 'The white belt arrives in the brown dark and keeps going up. Get off, or don\'t.',
       life: { quill: 2 },
     },
     lowracks: {
-      name: 'The Low Racks', role: 'hub', open: true, palette: 'creelSun', mins: 5, secs: 18,
+      name: 'The Low Racks', role: 'hub', open: true, palette: 'creelLow', mins: 5, secs: 18,
       idea: 'Shelves to the vanishing point, bobbins like barrels. Stand on one and walk, and it walks too.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
-      items: [{ id: 'cr-lint-1', kind: 'lint', what: 40 }],
-      life: { quill: 4, nib: 3 },
+      items: [{ id: 'cr-lint-1', kind: 'lint', what: 40 }, { id: 'cr-lint-nest', kind: 'lint', what: 15, how: 'In a Snips\' nest on the first press. It has counted them.' }],
+      life: { quill: 4, nib: 3, snips: 1 },
     },
     counting: {
       name: 'The Counting House', role: 'rest', mins: 6, secs: 10, bed: 'counting',
@@ -63,7 +63,7 @@ const creel: RegionPlan = {
       items: [{ id: 'cr-page-gap', kind: 'page', what: 'gap' }, { id: 'cr-lint-gap', kind: 'lint', what: 120, needs: 'bias' }],
     },
     washing: {
-      name: 'Washing Day', role: 'fight', open: true, palette: 'creelSun', mins: 5, secs: 16,
+      name: 'Washing Day', role: 'fight', open: true, palette: 'creelWash', mins: 5, secs: 16,
       idea: 'Two hundred Snips asleep in rows on two hundred metres of line. They are arranged round something bigger. There are ways through that wake none of them.',
       items: [{ id: 'cr-pin-wash', kind: 'pin', how: 'Pegged on the middle line.' }],
       life: { snips: 6, shears: 1 },
@@ -120,11 +120,11 @@ const creel: RegionPlan = {
     { id: 'cr-6', a: 'spindles', b: 'highracks', kind: 'arch' },
     { id: 'cr-7', a: 'highracks', b: 'windgap', kind: 'arch' },
     { id: 'cr-8', a: 'highracks', b: 'washing', kind: 'shutter' },
-    { id: 'cr-9', a: 'washing', b: 'threadbridge', kind: 'arch' },
+    { id: 'cr-9', a: 'washing', b: 'threadbridge', kind: 'arch', wide: 14, high: 5.5 },
     { id: 'cr-10', a: 'threadbridge', b: 'dowager', kind: 'shutter' },
     { id: 'cr-11', a: 'dowager', b: 'run', kind: 'seal', needs: '#dowager', looks: 'She is hanging in front of it.' },
     { id: 'cr-12', a: 'run', b: 'hoist', kind: 'arch', needs: 'catch', back: '' },
-    { id: 'cr-hoist', a: 'hoist', b: 'selvage.town', kind: 'latch', from: 'hoist', looks: 'The goods hoist behind the market, stuck at the top since before anyone.' },
+    { id: 'cr-hoist', a: 'hoist', b: 'selvage.town', kind: 'latch', from: 'hoist', wide: 8, high: 12, stays: 34, looks: 'The goods hoist, at the end of the quay behind the lace gate, stuck at the top since before anyone.' },
     { id: 'cr-13', a: 'highracks', b: 'counting', kind: 'latch', from: 'highracks', looks: 'A rope ladder, rolled up.' },
     { id: 'cr-14', a: 'crabshelf', b: 'reacher', kind: 'arch', needs: 'bias', looks: 'A chair on the far side of the shaft, two racks up, with its back to you.' },
     { id: 'cr-15', a: 'windgap', b: 'flue', kind: 'arch', needs: 'catch|bell' },

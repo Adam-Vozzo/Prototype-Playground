@@ -79,7 +79,7 @@ export const garden: Shape = (m, r) => {
 
   /* The crop, and what stands between the rows. */
   for (const [i, c] of crop.entries()) k.mushroom(m, c.lit ? r : null, c.x, ground(c.x, c.z) - 0.05, c.z, c.w * 1.15, { h: 0.7 + c.w * 0.6, lit: c.lit ? 1 : 0.8, solid: true, tint: [0xff6a4a, 0xff7e50, 0xf05a4c][i % 3] });
-  r.water(2.2, 0.16, -11.2, 38.2, 11.6, 0.2, 0x2c7478, { shallow: true });
+  r.water(2.2, 0.16, -11.2, 38.2, 11.6, 0.2, 0x2c7478, { shallow: true, ragged: 1.1 });
   // Somebody's stakes, and string from one to the next.
   for (const i of [2, 4]) {
     const x = (i + 0.5) * RIB,
@@ -98,7 +98,7 @@ export const garden: Shape = (m, r) => {
     r.mark('fall', h.u, ground(h.u, h.v), h.v);
   }
   r.mist(0, 0, -11, 42, 3, 13, 0x3c7c80, 0.012);
-  hung(m, r, 5, 14, 19, (_x, z) => z > -4);
+  hung(m, r, 5, 14, 19, roof, (_x, z) => z > -4);
   for (const [x, z, w, tilt] of [[-13, 0.6, 1.8, 0.2], [7.6, 13.8, 1.4, 0.1]]) k.button(m, x, ground(x, z) + 0.05, z, w, { tilt, tint: 0x8aa09c, yaw: x });
 
   // The spore: up on a button you would have to be pulled to.

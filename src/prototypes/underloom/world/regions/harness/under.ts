@@ -50,6 +50,22 @@ const shapes: Shapes = {
       if (i < 2) arch(-9 + i * 6, -15, 0);
     }
     flight(m, 3, 0, -18.6, 3.8, Y, -Math.PI / 2);
+    // The loom's long string (world 69, -39) passes through the stair
+    // at the fourth riser. A raked eye follows the pitch, with felt
+    // between the braid and the two halves of the bronze casting.
+    const boot = deco({ tex: 'bellmetal', tint: 0xad6a35, glow: 0.34 });
+    const ring = (i: number, radius: number, lift: number): P => {
+      const a = i * Math.PI / 7, x = 5 + radius * Math.sin(a);
+      return [x, (x - 3) * Y / (19 * 0.46) + lift, -19 + radius * Math.cos(a)];
+    };
+    for (let i = 0; i < 14; i++) {
+      const band = (a: number, y: number, b: number, h: number, coat = boot) =>
+        m.quad(ring(i, a, y), ring(i + 1, a, y), ring(i + 1, b, h), ring(i, b, h), coat);
+      band(0.79, -0.01, 0.79, 0.39);
+      band(0.79, 0.39, 0.7, 0.48, fillet);
+      band(0.7, 0.48, 0.61, 0.46);
+      band(0.61, 0.46, 0.45, 0.57, deco(k.felt));
+    }
     flight(m, 19, Y, -5.9, 3.6, 14 - Y, Math.PI, { foot: Y });
     deck(m, 16.6, 4, 21.4, 21.4, 14, { open: 'es', hung: 'w', to: 19 });
     for (const p of [[-16.7, -18.4], [16.6, -18.4], [16.6, 13.4], [-16.7, 13.4]]) r.mark('walk', p[0], 0, p[1]);
@@ -77,8 +93,14 @@ const shapes: Shapes = {
       m.at(x, h, z, yaw, () => {
         for (let i = 0; i < n; i++) {
           const y = rise * (i + 1) / n + 0.017;
-          m.quad([-1.24, y, -0.46 * i], [1.24, y, -0.46 * i], [1.24, y, -0.46 * i - 0.26], [-1.24, y, -0.46 * i - 0.26],
+          const z = -0.46 * i;
+          const stripe = (a: number, b: number) => m.quad([a, y, z], [b, y, z], [b, y, z - 0.26], [a, y, z - 0.26],
             deco({ tint: 0xffb836, glow: 0.91, double: true }));
+          const split = h ? 0 : Math.sqrt(Math.max(0, 1 - (z + 1.87) ** 2));
+          if (split) {
+            stripe(-1.24 - 0.5 * split, -0.4 - split);
+            stripe(-0.4 + split, 1.24 + 0.3 * split);
+          } else stripe(-1.24, 1.24);
         }
         for (const s of [-1, 1]) {
           const at = (t: number): P => [s * (h ? 1.88 : 1.98), 0.585 + (rise - 0.33) * t / n, -0.46 * t];
@@ -136,6 +158,12 @@ const shapes: Shapes = {
     // From the Creel's window, over nothing.
     deck(m, -13.4, -21.6, -10.5, -17.1, 2, { open: 'w' });
     flight(m, -7.74, 0, -19.3, 3.6, 2, Math.PI / 2);
+    // The landing misses the string by a hand. Its corner tenons
+    // into the ferrule, with wool packed up against the braid.
+    const socket = deco({ tex: 'bellmetal', tint: 0xc59769, glow: 0.32 });
+    turned(m, -10, 1.48, -16, [[0, 0.82], [0.17, 1.36], [0.46, 1.42], [0.59, 1.38], [0.63, 1.24]], 14, socket, { caps: false });
+    turned(m, -10, 2.09, -16, [[0, 1.25], [0.19, 1.14], [0.31, 0.8]], 14, deco(k.felt), { caps: false });
+    m.box(-10.52, 1.58, -17.27, 0.38, 0.46, 0.65, socket);
     // Up past the bells, twice.
     flight(m, 11.4, 0, -20, 3.2, 8, Math.PI);
     deck(m, 9.6, -9.42, 13.4, -5.6, 8, { open: 'ew' });

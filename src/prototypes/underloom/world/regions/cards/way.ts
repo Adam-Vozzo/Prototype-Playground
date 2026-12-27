@@ -2,7 +2,7 @@
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
 import { around, at, board, chance, drum, porch, c, deck, deco, hung, iron, k, LAMP, mix, oak, pages, panel, paper, parquet, rock, shade, shell, side, spill, tau, tube, arc, WHITE, beam, type Coat, type P } from './hall';
-import { bowed, cliffs, gantry, heap, runner, scraps } from './cliffs';
+import { bowed, burst, cliffs, gantry, heap, runner, scraps } from './cliffs';
 import { cards } from './pattern';
 
 const PI = Math.PI;
@@ -205,6 +205,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   deck(m, x0, -14.4, -31.5, -9, 13, { wall: 'w' });
   k.ladder(m, -33.4, 13, -13.2, 13.6, { yaw: 0, lean: 0.9 });
   k.ladder(m, -30.6, 0, -10.2, 13.6, { yaw: PI / 2, lean: 0.9 });
+  burst(m);
   // One card short of all the others, with nothing leading to it.
   m.box(30, 0, -15, 6, 31, 1.6, { ...pages, tint: 0xffe3ca }, 'b', paper);
   m.lamp(30, 34.6, -14.1, WHITE, 11, 2.4);

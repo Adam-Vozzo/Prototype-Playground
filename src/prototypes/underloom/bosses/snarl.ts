@@ -106,6 +106,7 @@ async function make(f: Fight): Promise<Body> {
     fwd = new T.Vector3(),
     left = new T.Vector3(),
     H = new T.Vector3(),
+    bend = new T.Vector3(),
     C = new T.Vector3(),
     R = new T.Vector3(),
     v = new T.Vector3(),
@@ -425,6 +426,8 @@ async function make(f: Fight): Promise<Body> {
           if (v.lengthSq() < 1) v.set(Math.sin(f.yaw), 0, Math.cos(f.yaw));
           v.normalize().multiplyScalar(8).add(f.aim);
           f.within(v, 13);
+          // And as far again on the other side: that is where it will stop.
+          to.copy(f.aim).multiplyScalar(2).sub(v);
           f.at.lerp(v, damp(3.4, dt));
           [H1, D] = [6, 0.35 * p];
         }
@@ -582,20 +585,32 @@ async function make(f: Fight): Promise<Body> {
         w.set(t.x + Math.sin(time * 0.9 + i) * 0.4, t.y - 5, t.z + Math.cos(time * 0.8 + i) * 0.4);
         cords.set(i, t, h.lerp(w, ease(gone)), (0.5 + 2.6 * slack) * (1 - gone));
       });
-      // What it will come through: a shadow with an edge, from under it to the one it means, and on. It is drawn in as it comes.
+      // What it will come through: a shadow with an edge, from under it through the one it means and on to where it stops, or whoever runs straight
+      // away from it is caught on a floor that told them nothing. All of it is there once it has made up its mind.
       const swings = id === 'swing' && (stage === 'warn' || stage === 'blow');
       if (swings) {
-        const blow = stage === 'blow';
+        const blow = stage === 'blow',
+          grown = blow ? 1 : ease(clamp(f.t / Math.max(0.1, f.dur - (f.move.sure ?? 0.25))));
         v.set(f.at.x, f.floor, f.at.z);
-        if (blow) w.subVectors(to, from);
-        else w.subVectors(f.aim, f.at);
-        w.setY(0);
+        w.subVectors(blow ? to : f.aim, blow ? from : f.at).setY(0);
         if (w.lengthSq() < 0.01) w.copy(fwd);
         w.normalize();
-        H.copy(f.aim).addScaledVector(w, blow ? 2.6 : 2.6 * p).setY(f.floor);
-        // Past there: only what is under it.
-        if (C.subVectors(H, v).dot(w) < 0.4) H.copy(v).addScaledVector(w, 0.4);
-        under.set(v, mix(1.2, 1.9, p), blow ? 1 : mix(0.15, 0.9, k), H);
+        // Straight on as far as its cords let it, and what is left of the way it slides along there.
+        C.subVectors(v, home.at).setY(0);
+        const b = C.dot(w),
+          rim = Math.sqrt(Math.max(0, b * b - C.lengthSq() + 13 * 13)) - b,
+          goes = C.subVectors(to, v).setY(0).dot(w),
+          straight = clamp(goes, 0, rim);
+        bend.copy(v).addScaledVector(w, straight);
+        f.within(H.copy(to), 13).y = f.floor;
+        const slides = goes > rim ? bend.distanceTo(H) : 0,
+          near = Math.min(v.distanceTo(C.copy(f.aim).setY(f.floor)), straight),
+          on = mix(near, straight + slides, grown) - straight;
+        if (on > 0.01) H.lerpVectors(bend, C.copy(H), clamp(on / slides));
+        else H.copy(v).addScaledVector(w, straight + on);
+        // Once it is there: only what is under it.
+        if (v.distanceTo(H) < 0.4) H.copy(v).addScaledVector(w, 0.4);
+        under.set(v, mix(1.2, 1.9, p), blow ? 1 : mix(0.15, 0.9, k), H, on > 0.01 && straight > 0.4 ? bend : undefined);
       } else if (id === 'drop' && (stage === 'warn' || stage === 'blow')) under.set(v.set(f.at.x, f.floor, f.at.z), mix(1.2, 2.15, p), stage === 'blow' ? 1 : mix(0.15, 0.9, k));
       else under.hide();
       // What it will land on.

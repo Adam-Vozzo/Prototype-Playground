@@ -1,7 +1,7 @@
 /** Who lives in the town, what lies about in it, and what is worked by hand. */
 import * as T from 'three';
 import type { Coat, P } from '../../../areas/mason';
-import { GATE, gateLeaf } from '../../../areas/selvage/gates';
+import { GATE, gateLeaf, hinge } from '../../../areas/selvage/gates';
 import { loft, SEAT, SUMMIT, TOP } from '../../../areas/selvage/heights';
 import { wire } from '../../../areas/selvage/hull';
 import { Kit, lampShape, leafShape, tint } from '../../../areas/selvage/kit';
@@ -58,15 +58,23 @@ export const town: Live = async (r) => {
   glows.show(m.group);
   await r.breath();
   const hung = await limbs(r),
-    gate = m.place(m.part(() => gateLeaf(k), true), GATE.x, 0, GATE.z).node,
+    leaves = [-1, 1].map((s) => {
+      const part = m.part(() => gateLeaf(k, s), true);
+      return { s, node: m.place(part, ...hinge(s)).node, mover: part.mover! };
+    }),
     lever = levers(r);
   await r.breath();
   const small = belongings(r);
   for (const t of tales) r.add<Entity>({ ...thing('tale', new T.Object3D(), [], r.p(...t.at)), radius: t.r, height: t.h, scan: () => t.card, update() {} });
   for (const q of r.marks('ring')) small.push(prop(game, 'ring', q.at));
   r.item('se-notion-first', [10.6, 0.95, 1.9]);
+  // Beside the way from the gate to the stall, for whoever looks about: together a little more than the cheapest thing on the tray.
+  r.item('se-lint-basin', [-12.6, 0.7, 16.4]);
+  r.item('se-lint-post', [-3.4, 0.8, 8.2]);
   r.item('se-patch-roof', [loft.x + 0.4, SUMMIT + 0.5, loft.z + 0.2]);
-  r.item('se-spool-kettle', [wire[0], SEAT + 18.9, wire[1]]);
+  // It rides on the steam from the long kettle, as high as an open hat is carried (`updraft` in town.ts).
+  const riding = r.item('se-spool-kettle', [13.2, 17.4, 0.2]),
+    ride = r.p(13.2, 17.4, 0.2);
   r.bed([13.9, 2.6, 5.3], { yaw: Math.PI / 2, out: [9.6, 0.1, 2.2], look: false });
   await r.breath();
 
@@ -75,18 +83,25 @@ export const town: Live = async (r) => {
   await nibs(r);
   blind(r);
 
-  let open = game.save.flags['gate.sampler'] ? 1 : 0,
+  // Whoever comes to it from the quay finds it opening: it lets things in, and it was never told about out. From then on it stands open.
+  const opened = () => !!(game.save.flags['gate.goods'] || game.save.flags['gate.sampler']);
+  let open = opened() ? 1 : 0,
     puff = 0,
-    left = false,
     supper = false;
-  const base = gate.position.y,
+  // They swing towards the quay, and are nothing to run into while they do.
+  const swing = (to: number) => {
+      for (const l of leaves) {
+        l.node.rotation.y = -l.s * to * 1.36;
+        l.mover.solid = to === 0 || to === 1;
+      }
+    },
     smoke = new T.Vector3(),
     spout = r.p(13.5, 9.35, -1.3),
     flues = r.marks('flue').map((f) => f.at),
     sill = r.p(GATE.x, 0, GATE.z),
+    behind = GATE.z - hinge(1)[2] + 0.4,
     up = new T.Vector3(0.1, 1, 0.05);
-  gate.position.y = base + open * GATE.h;
-  r.onEnter(() => void (left = false));
+  swing(open);
 
   r.every((dt) => {
     // From one end of town to the other they are a few pixels each, and not worth drawing.
@@ -94,20 +109,22 @@ export const town: Live = async (r) => {
     hung.leaves.update(game, m.group, 0, 0);
     hung.lamps.update(game, m.group, still ? 0.015 : 0.03, 0, changing(dt));
 
-    // Hob says yes once, and after that it is up to the lever.
-    if (game.save.flags['gate.sampler'] && !lever.asked) lever.asked = lever.up = true;
+    const p = game.player.pos,
+      far = sill.z - p.z;
+    // The leaves hang a good metre behind the sill: leaning on them from the street is not coming home.
+    if (!lever.up && far > behind && far < 13 && Math.abs(p.x - sill.x) < 5 && Math.abs(p.y - sill.y) < 3) {
+      game.save.flags['gate.goods'] = 1;
+      lever.up = true;
+    }
+    // Once it has been up, it is up to the lever.
+    if (!lever.asked && opened()) lever.asked = lever.up = true;
     const was = open;
-    open += Math.min(dt / 2, Math.max(-dt / 1.4, (lever.up ? 1 : 0) - open));
+    open += Math.min(dt / 3.2, Math.max(-dt / 2.4, (lever.up ? 1 : 0) - open));
     if (open !== was) {
       const ease = open * open * (3 - 2 * open);
-      gate.position.y = base + ease * (GATE.h - 0.1);
+      swing(ease);
       lever.arm.rotation.x = 0.7 - 1.4 * ease;
       if ((was === 0 || was === 1) && game.time > 1) game.sound.play('gate', smoke.copy(sill).setY(sill.y + 2));
-    }
-    const p = game.player.pos;
-    if (!left && p.z < sill.z - 3.5 && p.z > sill.z - 17 && Math.abs(p.x - sill.x) < 4 && p.y > sill.y - 3 && p.y < sill.y + 8) {
-      left = true;
-      void game.go('sampler');
     }
 
     // Chimneys, and the long kettle.
@@ -116,6 +133,17 @@ export const town: Live = async (r) => {
       puff = 0.12;
       const at = Math.random() < 0.5 ? spout : flues[Math.floor(Math.random() * flues.length)];
       if (at.distanceToSquared(game.camera.position) < 48 * 48) game.fx.steam(smoke.copy(at), up, at === spout ? 2.2 : 1.1);
+      // The steam goes on up to where it carries one, wider and wider, and past the spool that lies on it.
+      for (let i = 0; i < 2 && ride.distanceToSquared(game.camera.position) < 48 * 48; i++) {
+        const h = Math.random(),
+          off = () => (Math.random() - 0.5) * (0.5 + h);
+        smoke.copy(spout).lerp(ride, h);
+        game.fx.steam(smoke.set(smoke.x + off(), smoke.y, smoke.z + off()), up, 2 + 1.4 * h);
+      }
+    }
+    if (riding && !riding.gone) {
+      const t = game.time;
+      riding.pos.set(ride.x + 0.28 * Math.sin(t * 0.7), ride.y + 0.3 * Math.sin(t * 1.15), ride.z + 0.24 * Math.cos(t * 0.53));
     }
     repaired(dt);
     // Oakum's Nib comes back every morning. It isn't the same one, but nobody says so.
@@ -181,21 +209,21 @@ function belongings(r: Room): Entity[] {
   ] as ['crate' | 'oil' | 'water' | 'spark' | 'bobbin' | 'drum' | 'brazier' | 'lint' | 'ring', number, number, number, number][])
     small.push(prop(game, kind, v([x, y, z]), { yaw }));
 
-  pickup(game, 'button', v([0.95, BOBBIN + 0.6, 0.55]));
-  pickup(game, 'eyelet', v([wire[0] + 1.1, SEAT + 0.3, wire[1] + 0.3]));
-  small.push(pickup(game, 'stitch', v([13.8, 3, 4.4])));
+  pickup(game, 'button', v([0.95, BOBBIN + 0.6, 0.55]), 1, 'selvage.town');
+  pickup(game, 'eyelet', v([wire[0] + 1.1, SEAT + 0.3, wire[1] + 0.3]), 1, 'selvage.town');
+  small.push(pickup(game, 'stitch', v([13.8, 3, 4.4]), 1, 'selvage.town'));
   for (const [x, y, z, n] of [
     [11.3, 15, -14.4, 8], // ridge of the drying house
     [-20.4, 0.2, 3.6, 4], // behind the toll house
-    [-5.6, 0.2, -36.4, 6], // the prow, outside the fence
+    [-7, 2.2, -37.6, 6], // up on the wharf, by the cart
     [-21.9, 6.2, 12.3, 4], // over the arch
     [loft.x - 0.8, SUMMIT + 0.3, loft.z + 0.6, 6], // the thimble
     [-15.4, TOP + 0.3, -23.2, 4], // behind the loft
-    [5.7, 0.3, 44.6, 5], // by the wood beside the oven
+    [4.8, 0.3, 45, 5], // by the wood beside the oven
     [17.8, 12.3, 26.2, 5], // half way to the Berth
     [15.4, 0.2, 18.4, 4], // behind the tall houses, by the wood
   ])
-    small.push(pickup(game, 'lint', v([x, y, z]), n));
+    small.push(pickup(game, 'lint', v([x, y, z]), n, 'selvage.town'));
   return small;
 }
 
@@ -213,7 +241,7 @@ function levers(r: Room) {
     m.lathe(0, 1.1, 0, [[0, 0.03], [0.05, 0.085], [0.15, 0.085], [0.2, 0.03]], 7, { ...iron, tint: 0xa8503c });
   }), 5.35, 0.78, -27.7).node;
   const state = { arm, asked: false, up: false };
-  state.asked = state.up = !!game.save.flags['gate.sampler'];
+  state.asked = state.up = !!(game.save.flags['gate.goods'] || game.save.flags['gate.sampler']);
   arm.rotation.x = state.up ? -0.7 : 0.7;
 
   const work = (kind: string, spot: V3, label: () => string, radius: number, use: () => void, ready?: () => boolean) =>

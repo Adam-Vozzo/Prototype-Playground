@@ -339,7 +339,8 @@ class Chemistry {
   }
 
   /* ---- things on the ground ---- */
-  puddle(at: V3, radius: number, liquid: 'water' | 'oil', lasting: boolean): Puddle | null {
+  /** `into`: whose it is. A room that is still being made, and may never be entered, has a list of its own. */
+  puddle(at: V3, radius: number, liquid: 'water' | 'oil', lasting: boolean, into: Game = this.game): Puddle | null {
     const g = this.game;
     // Pouring more of the same onto a puddle makes it bigger rather than another one.
     const same = this.puddles.find((w) => w.liquid === liquid && !w.lasting && !w.gone && flat(w.pos, at) < w.radius * 0.5 && Math.abs(w.pos.y - at.y) < 0.4);
@@ -391,7 +392,7 @@ class Chemistry {
       },
     } as Puddle;
     this.puddles.push(e);
-    g.things.add(e);
+    into.things.add(e);
     return e;
   }
 
@@ -658,7 +659,7 @@ export function splash(game: Game, at: V3, radius: number, element: Element, amo
 }
 /** Water or oil on the floor. Water soaks and conducts, oil waits for a spark. */
 export function puddle(game: Game, at: V3, radius = 1.2, liquid: 'water' | 'oil' = 'water', opts: { lasting?: boolean } = {}) {
-  return chemistry(game).puddle(at, radius, liquid, !!opts.lasting);
+  return chemistry(game).puddle(at, radius, liquid, !!opts.lasting, game);
 }
 export const steam = (game: Game, at: V3, radius = 1.6) => chemistry(game).steam(at, radius);
 /** An electric discharge at a point. */

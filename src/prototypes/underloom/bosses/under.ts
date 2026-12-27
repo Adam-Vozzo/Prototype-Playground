@@ -33,7 +33,7 @@ export const underMaterial = () =>
 /**
  * What something throws on the floor before it comes down on it: as wide as what it will hit, near black, and with an edge.
  * Dust in the air doesn't lie over it (the shader leaves it out). It follows the ground.
- * What comes through instead of down has a long one, from where it is to where it is going: `set(at, r, k, to)`.
+ * What comes through instead of down has a long one, from where it is to where it is going: `set(at, r, k, to)`, and round a bend if it takes one, `by`.
  */
 export class Under {
   private n = 20;
@@ -61,18 +61,25 @@ export class Under {
     game.scene.add(this.mesh);
   }
   /** `k` 0..1: how near it is. */
-  set(at: V3, r: number, k: number, to = at) {
+  set(at: V3, r: number, k: number, to = at, by?: V3) {
     const { n, rows, spot, ray, game } = this,
       y0 = at.y,
       // Half of the round goes to the other end, and the long sides between them are straight.
-      turn = to === at ? 0 : Math.atan2(to.x - at.x, to.z - at.z) + Math.PI / n;
+      way = to === at ? 0 : Math.atan2((by ?? to).x - at.x, (by ?? to).z - at.z),
+      on = by ? Math.atan2(to.x - by.x, to.z - by.z) - way : 0,
+      // A few steps round a corner don't turn it all the way.
+      bent = by ? Math.atan2(Math.sin(on), Math.cos(on)) * Math.min(1, Math.hypot(to.x - by.x, to.z - by.z) / r) : 0,
+      half = to === at ? 0 : Math.PI / n;
     for (let j = 0; j < spot.count; j++) {
       const i = (j - 1) % n,
-        a = (i / n) * Math.PI * 2 + turn,
+        front = i < n / 4 || i >= (n * 3) / 4,
+        // At the bend: the middle, and one point of each long side.
+        corner = !!by && (!j || i === n / 4 || i === (n * 3) / 4 - 1),
+        a = way + (corner ? bent / 2 + (i < n / 2 ? 1 : -1) * (Math.PI / 2) : (i / n) * Math.PI * 2 + half + (front ? bent : 0)),
         l = r * (j ? rows[j <= n ? 1 : 2] : 0),
-        far = !j ? 0.5 : i < n / 4 || i >= (n * 3) / 4 ? 1 : 0,
-        x = at.x + (to.x - at.x) * far + Math.sin(a) * l,
-        z = at.z + (to.z - at.z) * far + Math.cos(a) * l,
+        far = !j ? 0.5 : front ? 1 : 0,
+        x = (corner ? by.x : at.x + (to.x - at.x) * far) + Math.sin(a) * l,
+        z = (corner ? by.z : at.z + (to.z - at.z) * far) + Math.cos(a) * l,
         hit = game.solids.ray(ray.set(x, y0 + 2.4, z), DOWN, 5);
       spot.setXYZ(j, x, (hit && hit.point.y < y0 + 2 ? hit.point.y : y0) + 0.03, z);
     }

@@ -120,7 +120,7 @@ const thrums: RegionPlan = {
     longdrop: {
       name: 'The Long Drop', role: 'shaft', palette: 'thrumsDrop', mins: 5, secs: 24,
       idea: 'Straight down, with rings, and the light going from green to black. There is a thud from underneath about once a minute. It is not the Beat.',
-      items: [{ id: 'th-notion-button', kind: 'notion', what: 'button', needs: 'bell|ladder', how: 'In a niche halfway, on the side you can\'t see on the way down.' }],
+      items: [{ id: 'th-notion-button', kind: 'notion', what: 'button', needs: 'ladder|bell+catch', how: 'In a niche halfway, on the side you can\'t see on the way down.' }],
       life: { snips: 2, tangle: 2 },
     },
     landing: {
@@ -133,7 +133,8 @@ const thrums: RegionPlan = {
   doors: [
     { id: 'th-1', a: 'heap', b: 'combings', kind: 'arch' },
     { id: 'th-2', a: 'combings', b: 'stair', kind: 'arch' },
-    { id: 'th-3', a: 'stair', b: 'knot', kind: 'shutter' },
+    // Torn by the rope that goes through it, which lies in its lower left corner.
+    { id: 'th-3', a: 'stair', b: 'knot', kind: 'shutter', wide: 3.6, high: 4, outline: [[-1, 0], [-1, 0.34], [-0.93, 0.52], [-0.62, 0.6], [-0.5, 0.82], [-0.2, 0.97], [0.12, 1], [0.42, 0.9], [0.66, 0.7], [0.72, 0.42], [0.86, 0.2], [0.8, 0]], sight: [17, 45] },
     { id: 'th-4', a: 'knot', b: 'slipway', kind: 'seal', needs: '#snarl+running', back: '', looks: 'The doorway the Snarl was tied across, and past it a gap.' },
     { id: 'th-5', a: 'slipway', b: 'tollroad', kind: 'shutter', needs: 'running', back: '', looks: 'A wall of packed lint, breathing slightly.' },
     { id: 'th-gate', a: 'tollroad', b: 'selvage.town', kind: 'shutter', looks: 'The toll arch.' },
@@ -144,7 +145,7 @@ const thrums: RegionPlan = {
     { id: 'th-9', a: 'ropewalk', b: 'westfray', kind: 'shutter', looks: 'Open, unlit, and no Nib has ever used it.' },
     { id: 'th-10', a: 'ropewalk', b: 'gallery', kind: 'shutter', needs: 'ladder|catch', back: '', looks: 'Two storeys up, with rings.' },
     { id: 'th-11', a: 'ropewalk', b: 'longdrop', kind: 'arch', needs: 'catch|ladder', looks: 'Under the plumb-bob: a hole with a ring over it.', back: 'catch|ladder' },
-    { id: 'th-12', a: 'warrens', b: 'jawrun', kind: 'arch' },
+    { id: 'th-12', a: 'warrens', b: 'jawrun', kind: 'arch', wide: 8, high: 6.6 },
     { id: 'th-13', a: 'jawrun', b: 'fringe', kind: 'latch', from: 'jawrun', looks: 'A tassel, pulled tight on the other side.' },
     { id: 'th-14', a: 'weights', b: 'garden', kind: 'arch', needs: 'tacking|catch|ladder', orBySkill: 'running', back: '', looks: 'A cork wall with a teacup on top of it.' },
     { id: 'th-15', a: 'garden', b: 'stair', kind: 'drop', looks: 'Back down to the first bed you slept in.' },

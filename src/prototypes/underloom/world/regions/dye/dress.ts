@@ -1,9 +1,11 @@
 /** What people left lying about: the furniture of the rooms one comes back through. None of it is needed to get anywhere. */
 import type { Mason, P } from '../../kits/line';
 import type { ShapeKit } from '../../types';
-import { beam, c, chance, d, deco, drained, shade, tau, tube, turned } from './cellar';
+import { beam, c, chance, d, deco, drained, mix, shade, spar, tau, tube, turned } from './cellar';
 import type { Coat } from '../../../areas/mason';
 import type { Dye } from '../../kits/dye';
+import { laid } from '../../../look/paint';
+import { blend } from './steam';
 
 const plank: Coat = { tex: 'plank', tint: 0x9a8876, cell: 99 },
   iron: Coat = { tex: 'iron', tint: 0x6a6460, cell: 6, solid: 'metal' };
@@ -56,10 +58,23 @@ export function mixingDress(m: Mason, r: ShapeKit) {
   d.nook(m, r, 11, 0, 19.6, 'hanks', { yaw: 1.7 });
   c.clutter(m, 20.6, 0, 8.4, 2.2, ['bucket', 'reel', 'jar', 'bucket'], { n: 4 });
   c.clutter(m, 2, 0, -4.4, 1.57, ['bucket', 'reel', 'bucket'], { n: 3 });
+  // Woad comes out of its vat green and turns blue in the air: hung on a line from its own channel to over the foot of the stair, the further the bluer.
+  const from: P = [9.6, 8.3, -20.9],
+    to: P = [-0.75, 9.4, 6],
+    on = (t: number): P => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - 2 * t * (1 - t), from[2] + (to[2] - from[2]) * t],
+    along = Math.atan2(to[2] - from[2], from[0] - to[0]);
+  for (let i = 0; i < 12; i++) m.bar(on(i / 12), on((i + 1) / 12), 0.045, deco({ tex: 'plank', tint: 0x8a7c66, cell: 99 }), 5);
+  for (const p of [from, to]) m.box(p[0], p[1] - 0.16, p[2], 0.3, 0.32, 0.3, deco(iron));
+  for (const [t, tint, long] of [[0.2, 0xe2e098, 4], [0.42, 0xa4d2be, 4.6], [0.64, 0x62a8e0, 4.3], [0.86, 0x3a7cf0, 5]] as const) d.bolt(m, ...on(t), 2.6, long, { tint, yaw: along, wet: true, back: long * 0.55, pole: false });
+  for (const t of [0.31, 0.75]) d.light(m, r, ...on(t), { drop: 1.3, reach: 14, power: 1.7 });
+  // The lamp there.
+  d.light(m, r, 3.2, 0, 5.8, { kind: 'post', h: 3.6, yaw: -Math.PI / 2, reach: 13, power: 1.3 });
+  // And one up at the snow, at the head of the way down.
+  d.light(m, r, 16.4, 24, -20, { kind: 'post', h: 2.2, yaw: 0.9, reach: 9, power: 1.6 });
   // Hung to drip over the gallery's rail, out of everybody's way.
-  for (const [z, dye, long] of [[-15.4, 'blue', 7], [-12.6, 'red', 9], [9.4, 'yellow', 6], [12.6, 'red', 8]] as const) d.bolt(m, 22.6, z < 0 ? 22 : 14.6, z, 2.4, long, { tint: dye === 'red' ? 0xf0e9da : 0xdcd6c8, yaw: Math.PI / 2, wet: true, back: long * 0.6, pole: false });
-  for (const [z0, z1, y] of [[-17, -11, 22], [8, 14, 14.6]] as const) m.bar([22.6, y, z0], [22.6, y, z1], 0.1, { ...d.bears.wood, cell: 4 }, 6);
-  for (const [y, z] of [[22, -17], [22, -11], [14.6, 8], [14.6, 14]] as const) m.bar([22.6, y, z], [24.4, y + 1.2, z], 0.07, iron, 5);
+  for (const [z, dye, long] of [[9.4, 'yellow', 6], [12.6, 'red', 8]] as const) d.bolt(m, 22.6, 14.6, z, 2.4, long, { tint: dye === 'red' ? 0xf0e9da : 0xdcd6c8, yaw: Math.PI / 2, wet: true, back: long * 0.6, pole: false });
+  m.bar([22.6, 14.6, 8], [22.6, 14.6, 14], 0.1, { ...d.bears.wood, cell: 4 }, 6);
+  for (const [y, z] of [[14.6, 8], [14.6, 14]] as const) m.bar([22.6, y, z], [24.4, y + 1.2, z], 0.07, iron, 5);
 }
 
 /* ---------- the street ---------- */
@@ -183,23 +198,47 @@ export function prenticeDress(m: Mason, r: ShapeKit) {
 const DYE3 = [0xb0503e, 0x52789e, 0xbca04e];
 
 /* ---------- the loft ---------- */
-/** What drips leave on a floor in a hundred years. */
-export function stains(m: Mason, at: readonly (readonly [x: number, z: number, dye: Dye, R?: number])[]) {
-  const q = chance(m, 3, 0, 5, 91);
+/** Where the joints of `plank` are on its sheet, 128 across. Its boards run along z. */
+const JOINTS = [0, 15, 28, 45, 59, 71, 87, 100, 115, 128];
+/**
+ * A dye that has gone into a floor and not one that lies on it: `coat` once more, the very sheet that is there, so that every board and joint goes on through it, only
+ * coloured, and out at its edge it is the floor again. On boards it has run along the grain, on each as far as that one would let it. The colour is a dye's or your own.
+ */
+export function soak(m: Mason, coat: Coat, at: readonly (readonly [x: number, z: number, dye: Dye | number, R?: number])[]) {
+  const q = chance(m, 5, 0, 2, 47),
+    bare = coat.tint ?? 0xffffff,
+    size = laid(coat.tex),
+    lay: Coat = { ...coat, solid: false, foot: 0, cell: 99 };
   at.forEach(([x, z, dye, R = 1.5], i) => {
-    const n = 13,
-      y = 0.012 + (i % 4) * 0.004,
-      p = Array.from({ length: n }, (_, j): P => {
-        const a = (j / n) * tau,
-          k = R * (0.84 + q() * 0.26);
-        return [x + Math.sin(a) * k, y, z + Math.cos(a) * k];
-      });
-    m.poly(p, { tint: shade(d.dyes[dye].stain, 1.15), solid: false, cell: 3 });
-    for (let j = 0; j < 5; j++) {
-      const a = q() * tau,
-        k = R * (1.42 + q() * 0.6),
-        s = 0.06 + q() * 0.12;
-      m.poly(Array.from({ length: 6 }, (_, t): P => [x + Math.sin(a) * k + Math.sin((t / 6) * tau) * s, y + 0.001 + j * 0.0005, z + Math.cos(a) * k + Math.cos((t / 6) * tau) * s]), { tint: d.dyes[dye].stain, solid: false, cell: 3 });
+    const y = 0.008 + (i % 4) * 0.002,
+      full = blend(bare, typeof dye === 'number' ? dye : d.dyes[dye].glow, 0.9),
+      dry = coat.glow ?? 0,
+      put = (u: number, v: number, t: number): [P, number, number] => [[u, y, v], blend(full, bare, t), mix(Math.max(dry, 0.75), dry, t)],
+      quad = (f: [P, number, number][]) => m.quad(f[0][0], f[1][0], f[2][0], f[3][0], lay, undefined, { tint: f.map((k) => k[1]), glow: f.map((k) => k[2]) });
+    if (coat.tex === 'plank') {
+      for (let n = Math.floor((x - R) / size); n * size < x + R; n++)
+        for (let k = 1; k < JOINTS.length; k++) {
+          const [a, b] = [(n + JOINTS[k - 1] / 128) * size, (n + JOINTS[k] / 128) * size],
+            u = Math.abs((a + b) / 2 - x) / R;
+          if (u >= 0.98) continue;
+          const half = R * Math.sqrt(1 - u * u),
+            thin = 0.75 * u * u * u,
+            [l, r] = [half * (0.8 + q() * 0.75), half * (0.8 + q() * 0.75)],
+            row = [[-l, 1], [-l * 0.6, thin + (1 - thin) * 0.3], [0, thin], [r * 0.6, thin + (1 - thin) * 0.3], [r, 1]];
+          for (let j = 1; j < row.length; j++) quad([put(a, z + row[j][0], row[j][1]), put(b, z + row[j][0], row[j][1]), put(b, z + row[j - 1][0], row[j - 1][1]), put(a, z + row[j - 1][0], row[j - 1][1])]);
+        }
+      return;
+    }
+    // On stone it spreads, and a tongue of it goes off here and there.
+    const n = Math.max(9, Math.min(22, Math.round(R * 14))),
+      own = Array.from({ length: n }, () => 0.72 + q() * 0.5 + (q() < 0.2 ? 0.4 : 0)),
+      on = (j: number, k: number, t: number) => {
+        const a = ((j % n) / n) * tau;
+        return put(x + Math.sin(a) * R * own[j % n] * k, z + Math.cos(a) * R * own[j % n] * k, t);
+      };
+    for (let j = 0; j < n; j++) {
+      quad([on(j, 0.7, 0.24), on(j + 1, 0.7, 0.24), put(x, z, 0), put(x, z, 0)]);
+      quad([on(j, 1, 1), on(j + 1, 1, 1), on(j + 1, 0.7, 0.24), on(j, 0.7, 0.24)]);
     }
   });
 }
@@ -214,7 +253,10 @@ function tenter(m: Mason, x: number, z: number, long: number, yaw: number, cloth
       m.box(X, 0, 0, 0.18, 2.5, 0.18, { ...wood, tex: 'plank' }, 'b');
       beam(m, [X, 0, 0.9], [X, 1.7, 0.05], 0.1, 0.1, deco(wood));
     }
-    for (const y of [0.42, 2.3]) m.box(0, y, 0, long, 0.12, 0.1, wood);
+    // All its legs stand on one runner, and that on a skid under every one, or it would go over with the first wind.
+    spar(m, [-long / 2 - 0.25, 0.17, 0], [long / 2 + 0.25, 0.17, 0], 0.24, 0.14, deco({ ...wood, tint: 0x94806a }), '');
+    for (let i = 0; i <= n; i++) m.box(-long / 2 + i * w, 0, 0.42, 0.24, 0.12, 1.5, deco({ ...wood, tint: 0x94806a }), 'b');
+    for (const y of [0.48, 2.36]) spar(m, [-long / 2, y, 0], [long / 2, y, 0], 0.1, 0.12, wood);
     cloth.forEach((on, i) => {
       const X = -long / 2 + (i + 0.5) * w;
       if (on) m.quad([X - w / 2 + 0.14, 0.5, 0.06], [X + w / 2 - 0.14, 0.5, 0.06], [X + w / 2 - 0.14, 2.32, 0.06], [X - w / 2 + 0.14, 2.32, 0.06], { tex: 'rag', tint: on === 2 ? 0x2ea85e : 0xf0e6d0, solid: 'cloth', cell: 2, double: true, glow: on === 2 ? 0.8 : 0.45 });

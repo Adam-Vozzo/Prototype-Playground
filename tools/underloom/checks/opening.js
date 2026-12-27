@@ -15,7 +15,7 @@ let went = null,
   rung = 0;
 const play = g.sound.play.bind(g.sound);
 g.sound.play = (name, at, o) => {
-  if (name === 'bell-high' && at && o?.gain > 0.5) rung++;
+  if (name === 'bell-high' && at && o?.gain === 1) rung++;
   return play(name, at, o);
 };
 for (const how of ['thumb', 'hold', 'walk']) {
@@ -52,12 +52,12 @@ for (const how of ['thumb', 'hold', 'walk']) {
   i.virtual.y = 0;
   if (how === 'thumb') check('dark before it, s', from ?? 0, 9, 13);
   check(`${how}: ends in the Heap`, went?.[1] === 'thrums.heap');
-  check(`${how}: seconds from the first light to the Heap`, t - (from ?? t), 50, 160);
-  check(`${how}: bells rung of 35`, rung, { thumb: 30, hold: 20, walk: 12 }[how], 35);
-  check(`${how}: never higher than the way goes, m`, high, 0, 115);
+  check(`${how}: seconds from the first light to the Heap`, t - (from ?? t), 45, { thumb: 68, hold: 95, walk: 125 }[how]);
+  check(`${how}: bells rung of 36`, rung, { thumb: 30, hold: 20, walk: 12 }[how], 36);
+  check(`${how}: never higher than the way goes, m`, high, 0, 32);
   if (how === 'walk') break;
   g.go = home;
   delete g.save.events['#opened'];
-  await g.go('sampler', 'opening');
+  await g.go('dream', 'opening');
 }
 return out;

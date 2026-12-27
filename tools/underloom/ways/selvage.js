@@ -2,6 +2,8 @@
  * Ways round Selvage that the walker in tools/underloom/drive.js can't think of: up between the staves of the still heddle, and up it by its
  * rings. Points are in the room's own space. Everything here is real input; `d` is the driver.
  */
+import { fold } from './thrums.js';
+
 const at = (d, x, y, z) => d.w.here.p(x, y, z),
   flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const decks = [0, 17, 35, 53, 71, 88],
@@ -30,6 +32,15 @@ const lift = (i) => async (d) => {
         if (p.grounded && p.pos.y - y0 > high - 0.4) return d.still(), true;
       }
       if (p.pos.y - y0 < high - 1) continue;
+    }
+    // Hands on the turns of line at the foot: they lead over them and up the stave's outside, where there is nothing across. Let go, and begin with the other.
+    if (p.move === 'ledge') {
+      side = p.pos.x > at(d, 3, 0, 0).x ? -1 : 1;
+      d.press('jump', false);
+      for (let k = 0; k < 20; k++) {
+        d.lean(at(d, 3, 0, z), 1, false);
+        await d.frame();
+      }
     }
     d.lean(at(d, side > 0 ? 4.2 : 1.8, 0, z), 1, false);
     if (p.grounded && p.move === 'ground') {
@@ -103,9 +114,44 @@ const toHut = [[3, 0, 6], [3, 0, half(1)], lift(0), lift(1)];
 const planks = (d) => (d.at.x > 9 && d.at.z > 9 && d.at.y < 5 ? [[11, 0, 11.2], [8, 0.3, 7.2]] : []);
 const roundStave = [[3, 35, 5.2], [-0.4, 35, 5.2]];
 
-export default {
+/** The lace gate goes up for whoever comes from the quay, and only then is there a way on through it. */
+const home = [
+  [-18, 2, -39.6], [-12.4, 2, -40.6], [-6, 2, -41.6], [0, 2, -39.4], [1.4, 0, -33],
+  async (d) => {
+    const up = await d.until(() => d.g.save.flags['gate.goods'], 6, 'the lace gate');
+    await d.wait(2.2);
+    return up;
+  },
+  [2, 0, -26],
+];
+/** From the street it is up only if somebody has come home by it. The walker is put down anywhere, so here that has happened. */
+const out = [
+  async (d) => {
+    if (d.g.save.flags['gate.goods']) return true;
+    d.g.save.flags['gate.goods'] = 1;
+    d.g.save.doors['cr-hoist'] = 1;
+    return await d.wait(2.4), true;
+  },
+  up([2, 0, -26], 'the lace gate'),
+  [1.4, 0, -33], [0, 2, -39.4], [-6, 2, -41.6], [-12.4, 2, -40.6], [-21, 2, -39.7],
+];
+
+const all = {
   // Up Quillon's stair, out on the balcony, round the buttons to the thimble, over the belt to the seat in the heddle; then its three rings.
   'selvage.town': {
+    // On to Oakum's roof, into the steam, and hold the hat open.
+    '>se-spool-kettle': [
+      (d) => d.find([at(d, 13, 7.2, 2.6)], 'the kettle'),
+      async (d) => {
+        const to = at(d, 13.2, 17.4, 0.2);
+        d.lean(to);
+        await d.tap('jump', 0.3);
+        d.press('jump');
+        const there = await d.until(() => (d.lean(to), d.g.save.taken['se-spool-kettle']), 9);
+        d.press('jump', false);
+        return there || d.fail(`the steam got one no higher than ${d.at.y.toFixed(1)}`);
+      },
+    ],
     '>se-mooring': [
       up([-7.6, 5.05, -6.2], 'the head of the stair'),
       up([-12.6, 5.1, -15.6], "Quillon's floor"),
@@ -120,7 +166,21 @@ export default {
       up([-14.2, 19.0, -21.8], 'a button on the thimble'),
       up([-12.6, 20.7, -19], 'the thimble'),
       up([-16.4, 24.3, -42.6], 'the seat in the heddle'),
-      ring(-15.8, 28.6, -43.5), land(-14, 26.7, -44.1), ring(-17.4, 34, -42.3), land(-19.1, 32.2, -41.8), ring(-19.3, 38.4, -45.2), land(-19.7, 34, -46), 'se-mooring',
+      (d) =>
+        d.go(
+          d.p.has('catch')
+            ? [ring(-15.8, 28.6, -43.5), land(-14, 26.7, -44.1), ring(-17.4, 34, -42.3), land(-19.1, 32.2, -41.8), ring(-19.3, 38.4, -45.2), land(-19.7, 34, -46)]
+            : // Between the two bones under the ledge: past the bar across them, and from the top of that.
+              [up([-19.7, 25.3, -43], 'the sail under the ledge'), fold([-18.6, -42.95], [-20.8, -42.95], 29.7, [-19.7, -44]), fold([-18.6, -43.8], [-20.8, -43.8], 34.4, [-19.7, -46])],
+        ),
+      'se-mooring',
+    ],
+  },
+  'selvage.cellar': {
+    // The press listens for a bell.
+    '>se-pocket-cellar': [
+      (d) => d.find([at(d, -9.7, 0, 3.2)], 'the press'),
+      async (d) => (await d.tap('toll'), await d.wait(2.4), true),
     ],
   },
   'selvage.mooring': {
@@ -143,3 +203,7 @@ export default {
     'ha-moor>se-mooring': [[7.6, 88, 7.6], [6.6, 88, 1], [15.1, 1, -0.6, 'drop'], [9.6, 0, -0.6], [8, 0.3, 7.3], [12, 0, 12.4]],
   },
 };
+const town = all['selvage.town'];
+for (const id of ['th-gate', 'se-hatch', 'se-berth', 'se-stove', 'se-mooring']) town['cr-hoist>' + id] = [...home, ...(town['>' + id] ?? [id])];
+town['>cr-hoist'] = [...out, 'cr-hoist'];
+export default all;

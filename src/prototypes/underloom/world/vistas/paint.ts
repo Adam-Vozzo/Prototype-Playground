@@ -129,6 +129,7 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
     uSheets: { value: map },
     uReal: { value: real },
     uWater: { value: LAKE },
+    uReed: { value: false },
     uRooms: { value: [...crossings.values()] },
     uCount: { value: 0 },
     uShutLow: { value: Array.from({ length: SHUT }, () => new T.Vector3()) },
@@ -148,13 +149,21 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
       attribute vec4 nrm; attribute vec4 tone; attribute vec4 misc;
       varying vec3 vWorld, vTint, vLit; varying vec2 vUv; varying float vGlow; flat varying float vSheet;
       uniform vec3 uSun, uAmbient, uGround, uFire, uSunAt;
+      uniform bool uReed;
       ${gone}
       void main(){
         if(REAL(misc.x)){ gl_Position = vec4(2., 2., 2., 1.); return; }
         vWorld = position;
         vUv = uv;
         vSheet = floor(tone.a * 255. + .5);
-        vTint = pow(tone.rgb, vec3(2.2));
+        vec3 tint = tone.rgb;
+        // From low on the Reed, shade the east bank under the trees.
+        // The lint above the mills stays white seen from other regions.
+        if(uReed && vSheet == ${sheetNames.indexOf('lint')}. && position.x > 267.){
+          float fold = smoothstep(267., 335., position.x) * (1. - smoothstep(440., 555., position.x));
+          tint = mix(tint, vec3(.33, .267, .318), fold * .84 * (1. - smoothstep(70., 125., cameraPosition.y)));
+        }
+        vTint = pow(tint, vec3(2.2));
         vGlow = misc.z / 255.;
         vec3 N = normalize(nrm.xyz);
         // The sun from the side, the sky from above, and what the land and the water throw back.
@@ -396,7 +405,7 @@ export function* meshes(b: Drawn, ink: ReturnType<typeof inks>) {
     const o = new T.Mesh(g, ink.solid);
     o.matrixAutoUpdate = false;
     group.add(o);
-    parts.push(g);
+    parts.push(g, first);
   }
   // The lake, and the river as far as it can be seen.
   const water = new Float32Array([-190, LAKE, 420, 190, LAKE, 420, 190, LAKE, -226, -190, LAKE, -226, -420, LAKE, 2400, 420, LAKE, 2400, 420, LAKE, 420, -420, LAKE, 420]);

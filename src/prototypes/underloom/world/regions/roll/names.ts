@@ -1,6 +1,6 @@
 /** The Selvedge List: ten cloths lie one on another, cut down through like a quarry, and one goes up round it on their edges. */
 import type { Shape } from '../../types';
-import { c, chance, deco, k, mix, oak, put, spline, tau, tube, type Coat, type Mason, type P } from './wound';
+import { c, chance, deco, facing, k, mix, oak, put, spline, tau, tube, type Coat, type Mason, type P } from './wound';
 
 const PI = Math.PI,
   /** One cloth is this thick. */
@@ -143,10 +143,10 @@ export const names: Shape = (m, r) => {
     m.quad([a[0], Math.max(0.01, a[1] - 0.55), a[2]], [b[0], Math.max(0.01, b[1] - 0.55), b[2]], b, a, tape);
   }
   // The rest of it, with nobody on it yet: in under both the lower doors, and across the floor to the heap.
-  for (const [way, n] of [
-    [[[21.6, 0, -5.9], [17.4, 0, -4.4], [13.4, 0, -6.2], [10.2, 0, -3.4], [10.4, 0, 0.4], [7.6, 0, 1.6]], 28],
-    [[[0.4, 0, 11.6], [0.2, 0, 9.4], [-2.8, 0, 7.4], [-1.8, 0, 4.4], [1.6, 0, 3.9], [3.6, 0, 1.8]], 24],
-  ] as [P[], number][]) {
+  for (const [way, n, bend, next] of [
+    [[[21.6, 0, -5.9], [17.4, 0, -4.4], [13.4, 0, -6.2], [10.2, 0, -3.4], [10.4, 0, 0.4], [8.5, 0, 1.12]], 28, 38, 37],
+    [[[0.4, 0, 11.6], [0.2, 0, 9.4], [-2.8, 0, 7.4], [-1.8, 0, 4.4], [1.6, 0, 3.9], [3.02, 0, 2.42]], 24, 34, 35],
+  ] as [P[], number, number, number][]) {
     const rest = spline(way, n),
       side = (i: number, w: number): P => {
         const [a, b] = [rest[Math.max(0, i - 1)], rest[Math.min(rest.length - 1, i + 1)]],
@@ -154,6 +154,22 @@ export const names: Shape = (m, r) => {
         return [rest[i][0] - ((b[2] - a[2]) / l) * w, 0.03 + Math.max(0, Math.sin(i * 0.9 + w * 2)) * 0.05, rest[i][2] + ((b[0] - a[0]) / l) * w];
       };
     for (let i = 1; i < rest.length; i++) m.quad(side(i - 1, 0.29), side(i, 0.29), side(i, -0.29), side(i - 1, -0.29), { ...tape, solid: false });
+    // One edge stays down. Lift the other, then lay the tape flat against the standing turn of the coil.
+    const [x, h, z] = heap[bend], [u, high, v] = heap[next], sign = Math.sign(u - x),
+      outer = side(rest.length - 1, 0.29 * sign), inner = side(rest.length - 1, -0.29 * sign),
+      low: P = [x - sign * 0.08, 0.025, z + 0.1], top: P = [x, h, z + 0.09],
+      lap: P = [mix(x, u, 0.46), mix(h, high, 0.46), mix(z, v, 0.46)],
+      rows: [P, P][] = [
+        [outer, inner],
+        [[mix(outer[0], x, 0.5), 0.04, mix(outer[2], z, 0.35)], [mix(inner[0], x, 0.48), 0.27, mix(inner[2], z, 0.45)]],
+        [low, top], [[lap[0], Math.max(0.01, lap[1] - 0.55), lap[2]], lap],
+      ];
+    for (let i = 1; i < rows.length; i++) {
+      const [a, b] = rows[i - 1], [d, e] = rows[i];
+      m.quad(a, d, e, b, { ...tape, solid: false, glow: 0.16 - 0.04 * i });
+      const floor = (p: P): P => [p[0], 0.009, p[2]];
+      facing(m, [floor(a), floor(d), floor(e), floor(b)], [x, 1, z], deco({ tex: 'plain', tint: 0x292036 }));
+    }
   }
 
   // What the lists are lists of. The ends of nine cloths, cut off and tied, each with its name on a tag; and where the tenth was, a ring in the dust, and a tag with nothing on it.

@@ -202,12 +202,38 @@ export function lid(m: Mason, r: Kit, y = r.h - 0.6) {
 /* ---------- floors and stairs ---------- */
 
 /** Top at y, from (x0,z0) to (x1,z1). `rail`: sides with one. `wall`: sides that are borne by a wall, and get brackets. */
-export function deck(m: Mason, x0: number, z0: number, x1: number, z1: number, y: number, o: { rail?: string; wall?: string; thick?: number; top?: Coat } = {}) {
+/**
+ * A loose sheet, lying on whatever is at y 0: a short shadow to one side of it, the same side for all of them if told how it is turned (`yaw`), and corners that have lifted off, each with its own shadow beneath and the
+ * back of the paper to see. Corners: 0 front left, 1 front right, 2 back right, 3 back left. Nothing one could stumble over.
+ */
+export function leaf(m: Mason, w: number, d: number, coat: Coat, o: { up?: number[]; turn?: number; wide?: number; dark?: number; floor?: number; back?: Coat; y?: number; yaw?: number } = {}) {
+  const face: Coat = { ...coat, solid: false, cell: 99 }, y = o.y ?? 0.006, wide = o.wide ?? 0.14, s = o.turn ?? 0.4,
+    shade: Coat = { ...face, tint: 0xffffff }, dark = o.dark ?? 0x8c9cc4, floor = o.floor ?? 0xd7e4ff, g = coat.glow ?? 0.3,
+    corner = ([[-1, 1], [1, 1], [1, -1], [-1, -1]] as const).map(([i, j]): P => [(i * w) / 2, y, (j * d) / 2]),
+    [fx, fz] = [-0.7 * Math.cos(o.yaw ?? 0) - 0.7 * Math.sin(o.yaw ?? 0), -0.7 * Math.sin(o.yaw ?? 0) + 0.7 * Math.cos(o.yaw ?? 0)],
+    out = (p: P): P => [p[0] + (Math.sign(p[0]) * 0.2 + fx) * wide, y - 0.003, p[2] + (Math.sign(p[2]) * 0.2 + fz) * wide],
+    to = (p: P, q: P, by: number): P => mixP(p, q, by / dist(p, q)),
+    pts: P[] = [];
+  for (let i = 0; i < 4; i++) {
+    const [p, next, last] = [corner[i], corner[(i + 1) % 4], corner[(i + 3) % 4]], [a, b] = [[p[0], y - 0.003, p[2]] as P, [next[0], y - 0.003, next[2]] as P];
+    m.quad(out(p), out(next), b, a, shade, undefined, { tint: [floor, floor, dark, dark], glow: [g * 0.8, g * 0.8, g * 0.4, g * 0.4] });
+    if (!o.up?.includes(i)) { pts.push(p); continue; }
+    const [u, v] = [to(p, last, s), to(p, next, s * 0.8)], over = (k: number, h: number): P => [mix(p[0], u[0] + v[0] - p[0], k), y + h, mix(p[2], u[2] + v[2] - p[2], k)];
+    pts.push(u, v);
+    m.quad(u, v, over(1, 0.003), over(1, 0.003), { ...shade, tint: dark, glow: g * 0.5 });
+    // Bent over, not creased: it goes up first and then in.
+    const tip = over(0.78, s * 0.24);
+    m.quad(u, v, tip, tip, { ...(o.back ?? face), solid: false, cell: 99, double: true });
+  }
+  m.poly(pts, face);
+}
+/** `open`: sides where the boards go on into another deck, with no pale edge. */
+export function deck(m: Mason, x0: number, z0: number, x1: number, z1: number, y: number, o: { rail?: string; wall?: string; open?: string; thick?: number; top?: Coat } = {}) {
   const [x, z, w, d, t] = [(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, o.thick ?? 0.5];
   m.box(x, y - t, z, w, t, d, { ...oak, foot: 0, cell: 3 }, '', o.top ?? parquet);
   // A pale worn edge, laid on.
   for (const s of 'nsew') {
-    if (o.wall?.includes(s) || o.rail === '-') continue;
+    if (o.wall?.includes(s) || o.open?.includes(s) || o.rail === '-') continue;
     const [px, pz, pw, pd] = s === 'n' ? [x, z0 + 0.06, w, 0.12] : s === 's' ? [x, z1 - 0.06, w, 0.12] : s === 'w' ? [x0 + 0.06, z, 0.12, d] : [x1 - 0.06, z, 0.12, d];
     m.box(px, y, pz, pw, 0.014, pd, lip, 'b');
   }
@@ -224,6 +250,12 @@ export function deck(m: Mason, x0: number, z0: number, x1: number, z1: number, y
     }
   }
 }
+/** Where two rails meet: a post both of them end in. */
+export function newel(m: Mason, x: number, y: number, z: number, h = 1.14, coat: Coat = oak) {
+  m.box(x, y, z, 0.3, 0.12, 0.3, deco(coat), 'b');
+  m.box(x, y + 0.12, z, 0.2, h - 0.12, 0.2, deco(coat), 'b');
+  m.box(x, y + h, z, 0.28, 0.07, 0.28, deco(coat));
+}
 export function rail(m: Mason, p: P, q: P) {
   const l = dist(p, q);
   if (l < 0.6) return;
@@ -238,7 +270,7 @@ export function rail(m: Mason, p: P, q: P) {
   m.at(x, y, z, yaw, () => m.clip(0, 0, 0, l, 1, 0.1, 'metal'));
 }
 /** A stair of card from the middle of its foot to the middle of its head. `slim`: 0.5 m thick, on a string; otherwise solid to where it began. */
-export function climb(m: Mason, p: P, q: P, w: number, o: { slim?: boolean; tint?: number; top?: Coat } = {}) {
+export function climb(m: Mason, p: P, q: P, w: number, o: { slim?: boolean; tint?: number; top?: Coat; cell?: number } = {}) {
   const [dx, dy, dz] = [q[0] - p[0], q[1] - p[1], q[2] - p[2]],
     run = Math.hypot(dx, dz),
     n = Math.max(1, Math.ceil(dy / 0.36)),
@@ -248,7 +280,7 @@ export function climb(m: Mason, p: P, q: P, w: number, o: { slim?: boolean; tint
       const h = (dy * (i + 1)) / n,
         d = run / n,
         y0 = o.slim ? Math.max(0, h - 0.62) : 0;
-      m.box(0, y0, -d * (i + 0.5), w, h - y0, d + (o.slim ? 0.04 : 0), { ...pages, foot: 0.15, tint: shade(o.tint ?? k.hue.edge, 0.84 + r() * 0.26) }, o.slim ? '' : 'bn', o.top ?? paper);
+      m.box(0, y0, -d * (i + 0.5), w, h - y0, d + (o.slim ? 0.04 : 0), { ...pages, cell: o.cell ?? pages.cell, foot: 0.15, tint: shade(o.tint ?? k.hue.edge, 0.84 + r() * 0.26) }, o.slim ? '' : 'bn', o.top ?? paper);
       if (!o.top) m.box(0, h, -d * i - 0.05, w * 0.94, 0.012, 0.1, lip, 'b');
     }
     if (o.slim) for (const s of [-1, 1]) beam(m, [s * (w / 2 + 0.08), -0.1, 0], [s * (w / 2 + 0.08), dy - 0.1, -run], 0.14, 0.7, deco(oak));

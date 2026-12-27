@@ -16,7 +16,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..'),
   OUT = join(ROOT, 'src/prototypes/underloom/world/vistas/stand.ts'),
   names = process.argv.slice(2),
-  most = { 'selvage.town': 4200, 'drifts.field': 1100, 'selvage.mooring': 2600, 'selvage.undercroft': 1800, 'selvage.berth': 1400, 'thrums.tollroad': 1500, 'thrums.fringe': 1200, 'thrums.westfray': 1500, 'creel.lowracks': 1400, 'creel.highracks': 1200, 'creel.windgap': 1200, 'creel.washing': 1200, 'creel.threadbridge': 1200, 'harness.crownstair': 1500, 'crown.roost': 1200 },
+  most = { 'selvage.town': 4200, 'drifts.field': 1100, 'selvage.mooring': 2600, 'selvage.undercroft': 1800, 'selvage.berth': 1400, 'reed.rowend': 1100, 'thrums.tollroad': 1500, 'thrums.fringe': 1200, 'thrums.westfray': 1500, 'creel.lowracks': 1400, 'creel.highracks': 1200, 'creel.windgap': 1200, 'creel.washing': 1200, 'creel.threadbridge': 1200, 'harness.crownstair': 1500, 'crown.roost': 1200 },
   // Paint of the rooms, and the sheet of the far world nearest to it; '' for what isn't seen from there.
   as = {
     stone: 'rubble', slab: 'setts', rope: 'twist', cloth: 'weave', grass: 'turf', 'sv-town': 'plaster', 'sv-wound': 'tally', 'sv-setts': 'setts', 'sv-cut': 'window', glasslit: 'window', lace: '', crate: 'plank', net: '', numeral: '', threads: '', skein: 'thrum', tuft: 'thrum', frayed: '',
@@ -112,6 +112,33 @@ const vite = await createServer({
 });
 const load = (p) => vite.ssrLoadModule('/src/prototypes/underloom/' + p);
 const { kept } = await load('world/regions/creel/kept.ts');
+
+// The nearest button and the reel gate are only thirty metres apart.
+// Keep the small pieces you recognise from the other end. Positions
+// are relative to the room, taken at the centre of each connected piece.
+function landmark(id, [x, y, z], tex) {
+  if (id === 'creel.threadbridge') {
+    const gate = Math.abs(x - 9.5) < 0.3 && y > 44 && Math.abs(z) < 9;
+    const drum = x > 17 && x < 19 && y > 42.9 && z > 2 && z < 7;
+    const bunting = (tex === 'weave' || tex === 'twist') && x < 9.5 && y > 34;
+    const masts = Math.abs(x + 27.4) < 0.5 && y > 32;
+    // Welding this deck to the inside of the wall bends the sill up into
+    // the doorway. Keep the floor level and the doorway square.
+    const landing = tex === 'limewood' && x > 9 && x < 21 && y > 41.7 && y < 42;
+    const wall = tex === 'plank' && z < -11.4;
+    return gate || drum || bunting || masts || landing || wall;
+  }
+  if (id === 'selvage.mooring') {
+    // Pink arms and their little flags, above the roof of the Run.
+    const arms = x > 6 && y > 3 && y < 39 && Math.abs(z - 1) < 1 && (tex === 'twist' || tex === 'weave');
+    // Seen nearly edge-on from the reels. The grid would weld each
+    // button to its binding, leaving gaps in the underside of the dish.
+    const buttons = Math.abs(x - 3) < 0.5 && Math.abs(z - 1) < 0.5 && (Math.abs(y) < 0.4 || (y > 12 && y < 36));
+    return arms || buttons;
+  }
+  return false;
+}
+
 const old = existsSync(OUT) ? Object.fromEntries([...readFileSync(OUT, 'utf8').matchAll(/^ {2}'([\w.]+)': '([^']*)',$/gm)].map((m) => [m[1], m[2]])) : {};
 const was = existsSync(OUT) ? [...(/outlooks = new Set\(\[([^\]]*)/.exec(readFileSync(OUT, 'utf8'))?.[1] ?? '').matchAll(/'([\w.]+)'/g)].map((m) => m[1]) : [],
   looks = [];
@@ -153,7 +180,10 @@ try {
         return i;
       };
     for (const m of s.meshes) {
-      const tex = as[m.tex] ?? (sheetNames.includes(m.tex) ? m.tex : 'plain');
+      // The open fringe by the gate becomes a solid luminous rectangle
+      // without its alpha mask. Leave it to the real room.
+      if (id === 'creel.threadbridge' && m.tex === 'strung') continue;
+      const tex = id === 'selvage.mooring' && m.tex === 'reediron' ? 'boneplaster' : as[m.tex] ?? (sheetNames.includes(m.tex) ? m.tex : 'plain');
       if (!tex) continue;
       for (let i = 0; i < m.index.length; i += 3) {
         const c = [0, 1, 2].map((k) => m.index[i + k]),
@@ -178,7 +208,7 @@ try {
       (pieces.get(r) ?? pieces.set(r, []).get(r)).push(t);
     }
     const sticks = [],
-      cables = [],
+      fine = [],
       big = [];
     for (const list of pieces.values()) {
       const pts = [...new Set(list.flatMap((t) => t.v))].map((i) => at[i]),
@@ -190,9 +220,25 @@ try {
         off = Math.max(...pts.map((p, i) => Math.hypot(...p.map((v, k) => v - mid[k] - dir[k] * along[i])))),
         [a, b] = [Math.min(...along), Math.max(...along)],
         rgb = [0, 1, 2].map((k) => list.reduce((s, t) => s + t.rgb[k], 0) / list.length);
-      if (off < 0.8 && b - a > 3 && off > 0.05) sticks.push({ a: mid.map((v, k) => v + dir[k] * a), b: mid.map((v, k) => v + dir[k] * b), r: off, tex: list[0].tex, rgb, worth: (b - a) * off ** 0.7 });
+      const tex = sheetNames[list[0].tex],
+        local = [mid[0] - x, mid[1] - y, mid[2] - z],
+        [u, h, w] = local,
+        rail = id === 'creel.threadbridge' && tex === 'plank' && h > 42.2 && h < 42.9 && (Math.abs(u - 20.2) < 0.12 || Math.abs(w - 7.2) < 0.12);
+      // A ladder stitch painted flat on either face of a stave mustn't
+      // turn into a pole as wide as the whole row of stitches.
+      if (id === 'selvage.mooring' && tex === 'plain' && off < 0.8 && len > 2.5 && Math.abs(dir[1]) > 0.95) continue;
+      if (landmark(id, local, tex)) {
+        for (const t of list) {
+          // The dark stripes on the tally sheet swallow the thread at this size.
+          if (tex === 'tally') t.tex = sheetNames.indexOf('plain');
+          fine.push(t);
+          if (t.double) fine.push({ ...t, v: [...t.v].reverse() });
+        }
+      } else if (rail || (off < 0.8 && b - a > 3 && off > 0.05)) {
+        sticks.push({ a: mid.map((v, k) => v + dir[k] * a), b: mid.map((v, k) => v + dir[k] * b), r: Math.max(off, 0.04), tex: list[0].tex, rgb, worth: rail ? Infinity : (b - a) * off ** 0.7 });
+      }
       // A long cable with sag won't fit a straight stick. Welding across its width leaves isolated spikes over the cloth it carries.
-      else if (off >= 0.8 && b - a > 15 * off && sheetNames[list[0].tex] === 'twist') cables.push(...list);
+      else if (off >= 0.8 && b - a > 15 * off && tex === 'twist') fine.push(...list);
       else if (len > 1.5) big.push(...list);
     }
     // Corners in one cell become one, in their middle. The cells grow until it's few enough.
@@ -228,25 +274,58 @@ try {
       spots = [...cells.values()].map((c) => c.p.map((v) => v / c.n));
       if (out.length <= limit) break;
     }
-    const cableCorners = new Map();
-    for (const t of cables) {
-      for (const i of t.v) if (!cableCorners.has(i)) cableCorners.set(i, spots.push(at[i]) - 1);
-      out.push({ ...t, v: t.v.map((i) => cableCorners.get(i)) });
+    const fineCorners = new Map();
+    for (const t of fine) {
+      for (const i of t.v) if (!fineCorners.has(i)) fineCorners.set(i, spots.push(at[i]) - 1);
+      out.push({ ...t, v: t.v.map((i) => fineCorners.get(i)) });
     }
     let few = sticks.sort((p, q) => q.worth - p.worth).slice(0, Math.round(limit / 9));
+    // Moving threads and line rings are absent from a room's static bake.
+    const cord = (a, b, r, tint) => {
+      const world = (p) => [p[0] + x, p[1] + y, p[2] + z];
+      few.push({ a: world(a), b: world(b), r, tex: sheetNames.indexOf('twist'), rgb: new T.Color(tint).toArray() });
+    };
+    if (id === 'creel.threadbridge') {
+      const { THREADS } = await load('world/regions/creel/sites.ts');
+      const { RED, threads } = await load('world/kits/creel.ts');
+      const middle = (THREADS.n - 1) / 2;
+      for (let i = 0; i < THREADS.n; i++) {
+        const lane = (i - middle) * THREADS.apart;
+        for (const { a, b } of [THREADS.one, THREADS.two])
+          cord([a[0], a[1], lane], [b[0], b[1], lane], 0.07, i === middle ? RED : threads[2]);
+      }
+    }
+    if (id === 'selvage.mooring') {
+      for (const { at: [u, v, w] } of s.marks.ring) {
+        if (v > 38) continue;
+        const rim = (i) => [u + 0.27 * Math.sin(i * Math.PI / 4), v + 0.27 * Math.cos(i * Math.PI / 4), w];
+        cord([u, v + 1, w], rim(0), 0.035, 0x6d6a66);
+        for (let i = 0; i < 8; i++) cord(rim(i), rim(i + 1), 0.05, 0xf0bc55);
+      }
+    }
     // What has lost its rope or its post on the way here would hang in the air: away with it.
     const lone = new Set(
       heaps([...out.map((t) => [...t.v.flatMap((i) => spots[i]), t]), ...few.map((t) => [...t.a, ...t.b, ...t.b, t]), ...panels.map((p) => [...[[p.u0, p.v0], [p.u1, p.v0], [p.u1, p.v1]].flatMap(([u, v]) => [0, 1, 2].map((k) => (k === p.ax ? p.at : k === p.u ? u : v))), p])], 1)
         .slice(1)
-        .filter((q) => q.lo[1] > y + 2.5)
+        .filter((q) => q.lo[1] > y + (q.list.length < 60 ? 1 : 2.5))
         .flatMap((q) => [...q.of]),
     );
     out = out.filter((t) => !lone.has(t));
     few = few.filter((t) => !lone.has(t));
+    // A rail that lay on legs too short to be a stick (a clothes horse): level, low, and nothing that is drawn within half a metre of it.
+    const solid = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(Float32Array.from(out.flatMap((t) => t.v.flatMap((i) => spots[i]))), 3)),
+      near = out.length ? new MeshBVH(solid) : null,
+      gap = (p, t) => new T.Line3(new T.Vector3(...t.a), new T.Vector3(...t.b)).closestPointToPoint(p, true, new T.Vector3()).distanceTo(p);
+    few = few.filter((t) => {
+      const lie = Math.min(t.a[1], t.b[1]) - y;
+      if (lie < 0.6 || lie > 3 || Math.abs(t.a[1] - t.b[1]) > 0.3) return true;
+      return Array.from({ length: 13 }, (_, i) => new T.Vector3(...t.a).lerp(new T.Vector3(...t.b), i / 12)).some((p) => (near?.closestPointToPoint(p)?.distance ?? 9) < 0.5 || few.some((o) => o !== t && gap(p, o) < 0.5));
+    });
     const used = [...new Set(out.flatMap((t) => t.v))],
       place = new Map(used.map((i, n) => [i, n]));
     // Whole numbers of 5 cm from the room's own point; colour as painted, not as light.
-    const lamps = s.lamps.filter((l) => l.color[0] > l.color[2] && l.power > 0.3).sort((p, q) => q.radius * q.power - p.radius * p.power).slice(0, id === 'selvage.town' ? 60 : 14),
+    // Three overlapping halos behind the reel would burn out the gate.
+    const lamps = s.lamps.filter((l) => l.color[0] > l.color[2] && l.power > 0.3 && !(id === 'creel.threadbridge' && l.at[1] > y + 42)).sort((p, q) => q.radius * q.power - p.radius * p.power).slice(0, id === 'selvage.town' ? 60 : 14),
       w = [used.length, out.length, few.length, panels.length, lamps.length],
       cm = (p) => [p[0] - x, p[1] - y, p[2] - z].map((v) => Math.round(v * 20)),
       ink = (t) => {

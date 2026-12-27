@@ -248,6 +248,7 @@ export const nib: Nature = {
     c.interact = {
       label: `Offer ${c.name} some lint`,
       radius: 1.3,
+      aside: true,
       ready: () =>
         !c.dead && !c.tucked && !c.carriedBy && c.game.player.lint > 0 && c.needs.hunger > 0.1 && opinion(c, c.game.player) < 0.85,
       use(game) {

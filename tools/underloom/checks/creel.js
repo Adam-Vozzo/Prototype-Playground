@@ -84,7 +84,7 @@ const parts = {
       if (!(await d.start('creel.dowager', 'cr-10'))) return;
       p.hp = p.hpMax = 5;
       p.thread = 6;
-      await d.go([[-14, 2.4, 0]]);
+      await d.go([[-19.6, 0, 0], [-13.6, 2.4, 0]]);
       const f = fightOf(g);
       if (!f) return d.fail('nobody to fight');
       const r = await play(g, f, style, style === 'idler' ? 60 : 200);
@@ -104,11 +104,14 @@ const parts = {
     for (const [room, door] of [['creel.counting', 'cr-2'], ['creel.highracks', 'cr-6']]) {
       if (!(await d.start(room, door))) continue;
       d.p.hp = 1;
-      const bed = d.g.things.all.find((e) => e.kind === 'bed' && !e.gone);
+      const bed = d.g.things.all.find((e) => e.kind === 'shelter' && !e.gone);
       if (!bed) return d.fail(`${room}: no bed`);
       await d.find([bed.pos.clone()], 'the bed');
-      if (!(await d.use('bed'))) await d.use();
-      await d.wait(4);
+      if (!(await d.use('shelter'))) await d.use();
+      // The dark of a night is the page's own time, not the game's.
+      for (let i = 0; i < 60 && d.p.hp < d.p.hpMax; i++) await d.wait(0.1), await new Promise((f) => setTimeout(f, 100));
+      await new Promise((f) => setTimeout(f, 1500));
+      await d.wait(0.5);
       d.log.push(`${room}: ${d.p.hp} of ${d.p.hpMax}`);
       if (d.p.hp < d.p.hpMax) d.fail(`${room}: the bed mends nothing`);
       await d.tap('jump');

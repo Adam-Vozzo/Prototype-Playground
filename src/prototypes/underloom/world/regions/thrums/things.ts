@@ -1,12 +1,14 @@
 /** What moves in the Thrums besides animals: a boot with somebody in it, boards that give, cups that tip, cords let go by the Snarl. */
 import * as T from 'three';
-import type { V3 } from '../../../game/types';
+import type { Entity, V3 } from '../../../game/types';
 import { shaft } from '../../../look/glow';
 import { falling } from '../../../look/weather';
 import { SUN, SUN_LATER } from '../../../look/sun';
 import type { Mark, P3, Ride, Room } from '../../types';
 import { c, k, type Coat } from './bits';
+import { loft } from './comb';
 import { SIGNAL } from './knot';
+import { knotted, under } from './pot';
 
 /** A mark in the room's own numbers. */
 export function local(r: Room, m: Mark | V3): P3 {
@@ -172,18 +174,128 @@ export function swing(r: Room, at: P3, yaw: number, build: () => void, o: { each
   return part;
 }
 
+/**
+ * What the small Tangle on the comb's back is tied to: a hank of wool out of the parting, pulled down across the way. It is let go of, and springs
+ * up out of the way for good, as soon as that one has been struck, or has had hold of the hero and let go; or when somebody has stood there long
+ * enough, or comes from behind it. `at`: where it stands on the comb. Nobody is kept: somebody is met.
+ */
+export const HANK = 'thrums.hank';
+export function hank(r: Room, at: P3, by: Entity | null) {
+  const { game } = r,
+    { flags } = game.save,
+    UP = 5.4,
+    WOOL = 0xffe2b4,
+    wool = loose({ tex: 'roving', tint: WOOL, cell: 99, glow: 0.3 }),
+    cord = loose({ tex: 'twist', tint: 0xb0503c, cell: 99, glow: 0.3 }),
+    part = r.m.part(() => {
+      const strand = new T.Color(),
+        deep = new T.Color(0xc07850),
+        n = 32;
+      loft(r.m, [[-1.15, 2.1, 0.5], [-0.7, 2.75, 0.82], [0, 2.9, 0.95], [1.1, 2.45, 0.9], [2.2, 1.65, 0.8], [3, 0.95, 0.66], [3.5, 0.62, 0.55], [4, 0.9, 0.66], [5.2, 0.8, 0.62], [11.5, 0.5, 0.45]], wool, {
+        p: 2.4, n, soft: true, cap: false, along: true, wob: 0.03,
+        look: (t, i) => strand.set(WOOL).lerp(deep, Math.max(0, Math.sin((i / n) * Math.PI * 14 + t * 9)) * 0.85).getHex(),
+      });
+      for (const y of [3.4, 3.62]) c.tube(r.m, Array.from({ length: 13 }, (_, i): P3 => [Math.sin((i * Math.PI) / 6) * 0.36, y + Math.sin(i) * 0.03, Math.cos((i * Math.PI) / 6) * 0.33]), 0.06, cord, { n: 5 });
+      // The turns by which it is made fast to the comb.
+      for (const z of [-0.5, -0.32]) c.tube(r.m, [[-1.3, 0.5, z], [-1, -0.2, z - 0.06], [-0.9, -0.9, z], [0, -1.16, z], [0.9, -0.9, z], [1, -0.2, z - 0.06], [1.3, 0.5, z]], 0.07, cord, { n: 5 });
+      r.m.clip(0, 0, 0, 2.6, 4.6, 0.7, 'cloth');
+    }, true),
+    foot = r.p(...at);
+  r.m.place(part, ...at);
+  let t = flags[HANK] || !by ? 1 : -1,
+    had = false,
+    stood = 0;
+  const { node, mover } = part,
+    set = () => {
+      const k = Math.max(0, t);
+      node.position.y = foot.y + UP * (1 - (1 - k) ** 3 * Math.cos(k * 7));
+      if (mover) mover.solid = t < 0;
+    };
+  set();
+  r.every((dt) => {
+    // Up there it hangs in the draught.
+    node.rotation.z = Math.sin(game.time * 0.9) * 0.03 * Math.max(0, t);
+    if (t >= 1) return;
+    if (t >= 0) return void ((t = Math.min(1, t + dt / 1.5)), set());
+    const { player } = game,
+      p = player.pos,
+      close = Math.abs(p.x - foot.x) < 2.6 && Math.abs(p.z - foot.z) < 2.6 && Math.abs(p.y - foot.y) < 2.5;
+    had ||= player.seizedBy === by;
+    stood += close ? dt : 0;
+    if (by && !by.gone && (by.hp ?? 0) >= (by.hpMax ?? 0) && !(had && !player.seizedBy) && !(close && p.z > foot.z + 0.3) && stood < 9) return;
+    t = 0;
+    flags[HANK] = 1;
+    game.sound.play('tangle.letgo', foot);
+    game.sound.play('cloth', foot);
+    game.fx.burst('lint', foot.clone().setY(foot.y + 1.2), { count: 16 });
+  });
+}
+
+/** Cords that stay tied at both ends while what they hold moves: all of them one mesh. Ends in the room's own numbers; `pull` lays them out again. */
+function rigging(r: Room, cords: { a: T.Vector3; b: T.Vector3; thick: number; tint: number }[]) {
+  const APART = 10,
+    long = cords.map(({ a, b }) => a.distanceTo(b)),
+    // Laid out side by side first: from there on each corner knows its cord, how far along it is, and its place round it.
+    part = r.m.part(() => cords.forEach((q, i) => k.cord(r.m, [i * APART, 0, 0], [i * APART, long[i], 0], { r: q.thick, tint: q.tint }))),
+    all = part.node.children.map((o) => {
+      const { geometry } = o as T.Mesh,
+        at = geometry.getAttribute('position') as T.BufferAttribute,
+        turn = geometry.getAttribute('normal') as T.BufferAttribute | undefined;
+      o.frustumCulled = false;
+      at.setUsage(T.DynamicDrawUsage);
+      return { at, was: Float32Array.from(at.array), turn, faced: turn && Array.from({ length: turn.count }, (_, i) => new T.Vector3().fromBufferAttribute(turn, i)) };
+    }),
+    up = new T.Vector3(0, 1, 0),
+    way = new T.Vector3(),
+    v = new T.Vector3(),
+    q = cords.map(() => new T.Quaternion());
+  r.m.place(part, 0, 0, 0);
+  return () => {
+    cords.forEach(({ a, b }, i) => q[i].setFromUnitVectors(up, way.subVectors(b, a).normalize()));
+    for (const { at, was, turn, faced } of all) {
+      for (let i = 0; i < at.count; i++) {
+        const n = Math.round(was[i * 3] / APART),
+          { a, b } = cords[n];
+        v.set(was[i * 3] - n * APART, (was[i * 3 + 1] / long[n]) * a.distanceTo(b), was[i * 3 + 2]).applyQuaternion(q[n]).add(a);
+        at.setXYZ(i, v.x, v.y, v.z);
+        if (turn) turn.setXYZ(i, ...v.copy(faced![i]).applyQuaternion(q[n]).toArray());
+      }
+      at.needsUpdate = true;
+      if (turn) turn.needsUpdate = true;
+    }
+  };
+}
 /** The garden's cups: stood on for as long as it takes to say please, each tips and pours into the next one down. The last holds steady. */
 export async function cups(r: Room, list: [number, number, number, number][]) {
   const { game: g } = r,
     one = ([x, y, z, w]: (typeof list)[number], i: number) => {
       const part = r.m.part(() => {
-        k.teacup(r.m, 0, 0, 0, w, { yaw: i * 0.9, fill: i === 10 ? 'none' : 'earth', strings: Math.min(4, 30 - y - w * 0.72), plant: i === 2 || i === 4 ? 0 : 4 });
+        k.teacup(r.m, 0, 0, 0, w, { yaw: i * 0.9, fill: i === 10 ? 'none' : 'earth', plant: i === 2 || i === 4 ? 0 : 4 });
         const top = w * 0.6;
+        // An eye in its foot, for the cord of the one that hangs from it.
+        if (list.some((_, j) => under(j) === i)) c.tube(r.m, c.ring(0, -0.1, 0, 0.15, { up: true, n: 10 }), 0.045, { tex: 'plain', tint: 0xffc860, solid: false, cell: 99, glow: 0.4 }, { n: 5, caps: false });
         // One bean, going up the string it was given.
         if (i === 2) {
-          const leaf: Coat = { tex: 'plain', tint: 0x8fbf5a, solid: false, double: true };
-          c.tube(r.m, Array.from({ length: 14 }, (_, j): P3 => [Math.sin(j * 1.1) * (0.5 - j * 0.03), top + j * 0.26, Math.cos(j * 1.1) * (0.5 - j * 0.03)]), 0.07, { ...leaf, double: false }, { n: 5 });
-          for (const [j, q] of [[3, 0.7], [6, 0.6], [9, 0.45]] as const) for (const e of [-1, 1]) r.m.quad([0, top + j * 0.26, 0], [e * q * 0.6, top + j * 0.26 + 0.2, q], [e * q * 1.5, top + j * 0.26, q * 0.6], [e * q * 0.8, top + j * 0.26 - 0.1, 0], leaf);
+          const stem: Coat = { tex: 'plain', tint: 0x7a9c50, solid: false },
+            leaf = (tint: number): Coat => ({ tex: 'plain', tint, solid: false, double: true, glow: 0.12 }),
+            at = (t: number): P3 => [Math.sin(t * 1.1) * (0.5 - t * 0.03), top + t * 0.26, Math.cos(t * 1.1) * (0.5 - t * 0.03)];
+          c.tube(r.m, Array.from({ length: 40 }, (_, j) => at(j / 3)), (t) => 0.06 * (1 - t * 0.7), stem, { n: 6 });
+          // Hearts on short stalks, folded along the middle, and each hangs a little.
+          for (let j = 0; j < 9; j++) {
+            const [x, y, z] = at(1.4 + j * 1.35),
+              a = j * 2.3 + 0.4,
+              q = 0.62 - j * 0.045,
+              on = (u: number, side: number, h: number): P3 => [x + Math.sin(a) * u + Math.cos(a) * side, y + h, z + Math.cos(a) * u - Math.sin(a) * side],
+              rib = [on(0.16, 0, 0.1), on(0.16 + q * 0.45, 0, 0.1), on(0.16 + q * 1.15, 0, -q * 0.3)];
+            r.m.bar([x, y, z], rib[0], 0.022, stem, 4);
+            for (const e of [-1, 1]) {
+              const hue = leaf(e < 0 ? 0x9cc468 : 0x7fae52),
+                ear = on(0.05 + q * 0.06, e * q * 0.3, 0.17),
+                wide = on(0.16 + q * 0.36, e * q * 0.52, 0.19);
+              r.m.quad(rib[0], ear, wide, rib[1], hue);
+              r.m.quad(rib[1], wide, on(0.16 + q * 0.8, e * q * 0.3, 0.02), rib[2], hue);
+            }
+          }
         }
         // Somebody has clipped the moss in the fifth into a smaller cup. With a handle.
         if (i === 4) {
@@ -196,12 +308,32 @@ export async function cups(r: Room, list: [number, number, number, number][]) {
       return { part, w, at: r.p(x, y, z), tip: 0, held: 0, to: i ? list[i - 1] : null, poured: false };
     },
     all: ReturnType<typeof one>[] = [],
-    axis = new T.Vector3();
+    axis = new T.Vector3(),
+    lift = new T.Vector3();
   // One at a time, with a breath between: all eleven at once held up the door one was going through.
   for (const [i, at] of list.entries()) {
     all.push(one(at, i));
     await r.breath();
   }
+  // What each cord holds, and by which cup's turning that end goes along: three to every rim, one to the foot of the cup above.
+  const ends: { b: T.Vector3; by: number; at: T.Vector3 }[] = [],
+    knot = (i: number) => new T.Vector3(list[i][0], list[i][1] + knotted(i), list[i][2]),
+    foot = (i: number) => new T.Vector3(...(list[i].slice(0, 3) as P3)),
+    cords = list.flatMap(([, , , w], i) => {
+      const held = [0, 1, 2].map((j) => {
+          const a = (j / 3) * Math.PI * 2 + 0.5 + i * 0.9;
+          return { by: i, at: new T.Vector3(Math.sin(a) * w * 0.49, w * 0.72, Math.cos(a) * w * 0.49), thick: Math.max(0.025, w * 0.012), tint: k.hue.old };
+        }),
+        over = under(i);
+      if (over >= 0) held.push({ by: over, at: new T.Vector3(0, -0.24, 0), thick: 0.07, tint: 0xfff0c8 });
+      return held.map(({ by, at, thick, tint }) => {
+        const b = at.clone().add(foot(by));
+        ends.push({ b, by, at });
+        return { a: knot(i), b, thick, tint };
+      });
+    });
+  await r.breath();
+  const pull = rigging(r, cords);
   r.every((dt) => {
     const { player } = g;
     all.forEach((q, i) => {
@@ -221,7 +353,15 @@ export async function cups(r: Room, list: [number, number, number, number][]) {
         dz = q.to[2] - list[i][2],
         far = Math.hypot(dx, dz);
       q.part.node.quaternion.setFromAxisAngle(axis.set(dz / far, 0, -dx / far), q.tip + Math.sin(g.time * 0.8 + i) * 0.012);
+      // It hangs by its rim, so that is what it turns about.
+      const h = q.w * 0.72;
+      q.part.node.position.copy(q.at).add(lift.set(0, -h, 0).applyQuaternion(q.part.node.quaternion)).setY(q.at.y + h + lift.y);
     });
+    for (const { b, by, at } of ends) {
+      const h = all[by].w * 0.72;
+      b.copy(at).setY(at.y - h).applyQuaternion(all[by].part.node.quaternion).add(lift.set(list[by][0], list[by][1] + h, list[by][2]));
+    }
+    pull();
   });
 }
 
@@ -263,6 +403,33 @@ export async function loosen(r: Room, now: boolean) {
       }
     });
   }
+}
+
+/**
+ * What the Snarl held on to is a stitch now, and lies on the floor: the end that stands up out of the heap is only rope, and goes the colour of it.
+ * Gold means that there is something to be had. Everything of the Snarl's that hangs from its heart and nothing else is that end.
+ */
+export function tarnish(r: Room) {
+  const ends: { colour: T.BufferAttribute; was: Float32Array }[] = [];
+  r.game.scene.traverse((o) => {
+    const mesh = o as T.SkinnedMesh;
+    if (!mesh.isSkinnedMesh || !mesh.skeleton.bones.some((b) => b.name === 'G0')) return;
+    const { skinIndex, color } = mesh.geometry.attributes as Record<string, T.BufferAttribute>;
+    for (let i = 0; i < skinIndex.count; i++) if (!/^(G\d|Heart|Core)$/.test(mesh.skeleton.bones[skinIndex.getX(i)].name)) return;
+    ends.push({ colour: color, was: Float32Array.from({ length: color.count * 3 }, (_, i) => color.getComponent((i / 3) | 0, i % 3)) });
+  });
+  const gold = new T.Color(0xffb629),
+    hemp = new T.Color(0x8c8272),
+    dull = [hemp.r / gold.r, hemp.g / gold.g, hemp.b / gold.b];
+  let t = 0;
+  r.every((dt) => {
+    if (t >= 1) return;
+    t = Math.min(1, t + dt / 2.4);
+    for (const { colour, was } of ends) {
+      for (let i = 0; i < colour.count; i++) for (let k = 0; k < 3; k++) colour.setComponent(i, k, was[i * 3 + k] * (1 + (dull[k] - 1) * ease(t)));
+      colour.needsUpdate = true;
+    }
+  });
 }
 
 /** Thud, from a long way under. It is not the Beat, and it keeps better time. */

@@ -1,6 +1,9 @@
 /** Follow the galleries to their ends. Looking for the nearest floor from above tends to find a rail. */
 const foot = (x, y, z) => (d) => d.find([d.w.here.p(x, y, z)], 'the foot of the stair');
 
+// The loft's stair: from the floor by the south wall to where the green cloth starts, round the mast, and to the mill.
+const LOFT = [[14.2, 0, 12.8], [14.2, 3, 20.5], [0.4, 10, 20.8], [-0.2, 10, 23.8], [8.4, 13.4, 23], [4.8, 18, 12.6], [10, 21, 10.8]];
+const NOSE = [[18.4, 24, -17.8], [18.4, 21, -10.8], [18.4, 21, -8.6], [11, 21, -2.6], [12.6, 21, 0.6], [20.8, 18, -3], [25.2, 18, -3.4]];
 export default {
   'dye.ventfoot': {
     'dy-2>dy-1': [[7, 22, 13.8], [-7.4, 15, 13.8], [-13.8, 15, 13.8], [-13.8, 15, 3], [-13.8, 7, -13.8], [-2.6, 7, -13.8], [11, 0, -13.8], [-5.7, 0, 14.2]],
@@ -8,13 +11,15 @@ export default {
     'dy-2>dy-vent': [[7, 22, 13.8], [-7.4, 15, 13.8], [-13.8, 15, 13.8], [-13.8, 15, 3], [-13.8, 7, -13.8], [-2.6, 7, -13.8], [11, 0, -13.8], [9, 0, -9.6], [-9, 0, -9.6], [-12.4, 0, -1], [-15, 0, -1]],
   },
   'dye.mixing': {
-    // The blue door is directly under the gallery. Clear the lip before turning back.
-    'dy-1>dy-5': [[22, 24, -21.6], [22, 0, -14, 'jump'], [22.3, 0, -22.4]],
-    // Round by the rim and the big stair, for whoever would rather not jump.
-    ...Object.fromEntries([['dy-3', []], ['dy-4', [[25.8, 18, -1.6], [25.8, 14, 5.4], [25.8, 14, 21.8]]]].flatMap(([a, first]) =>
+    // Out along the gallery, round its nose and down past the yellow door; then by the landings, the rim and the big stair to everything on the floor.
+    // (Or over the rail in front of the snow shutter: [22, 24, -21.6], [22, 0, -14, 'jump'], for whoever has seen the blue door from up there.)
+    ...Object.fromEntries([['dy-1', [...NOSE, [25.8, 18, -1.6], [25.8, 14, 5.4], [25.8, 14, 21.8]]], ['dy-3', []], ['dy-4', [[25.8, 18, -1.6], [25.8, 14, 5.4], [25.8, 14, 21.8]]]].flatMap(([a, first]) =>
       [['dy-5', [[16, 0, -14], [22.3, 0, -22.4]]], ['dy-6', [[16, 0, -13], [26.2, 0, -13.7]]], ['dy-16', [[9, 0, 10], [15.3, 0, 22.4]]]].map(([b, last]) =>
         [`${a}>${b}`, [...first, [12.4, 14, 21.8], [-0.4, 7, 21.8], [0.98, 7, 19], [0.98, 0, 5.4], ...last]]))),
+    'dy-1>dy-4': NOSE,
+    'dy-4>dy-1': [...NOSE].reverse(),
   },
+  'dye.dryingloft': Object.fromEntries(['dy-2', 'dy-8', 'dy-15'].map((a) => [`${a}>dr-warm`, [foot(...LOFT[0]), ...LOFT.slice(1)]])),
   'dye.tidemark': {
     // Down the stair in front of No. 4, and back under it to the lock.
     'dy-18>dy-19': [[5.9, 8, 21.3], [5.9, 2, 9.6], [2.6, 2, 9.6], [2.6, 0, 25.4], [5.3, 0, 26.4], [5.3, 0, 34.2]],

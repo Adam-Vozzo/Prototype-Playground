@@ -37,10 +37,50 @@ const day: Palette = {
   ground: 0xb89098,
   shadow: 0x3a2a44,
 };
+/**
+ * The first two halls, straight after the town: the same afternoon, but at its brightest. Far off it is pale rose, which is not the wood's own hue, or the picture
+ * would gather everything into one brown (look/post.ts); so the boards stay honey, the shade goes to violet, and every thread keeps its colour.
+ */
+const low: Palette = {
+  ...day,
+  fog: 0xffa894,
+  haze: 0xffb090,
+  vista: [16, 230],
+  skyTop: 0x9cb0ec,
+  skyLow: 0xffe0a4,
+  sun: 0xffd07c,
+  sunPower: 4.4,
+  ambient: 0xfff0e4,
+  ground: 0xf0b8a0,
+  shadow: 0x5c4688,
+  grade: 0.75,
+  faded: 0.02,
+};
+// The same strip of open sky from the last sheet to the far pylon. Keep the sun on the timber warm.
+const west: Palette = {
+  ...day,
+  fog: 0xaaa6cc,
+  fogNear: 20,
+  fogFar: 165,
+  haze: 0x84a4cd,
+  skyTop: 0x577fc2,
+  skyLow: 0xc5ddee,
+  ambient: 0xd6cbe0,
+  ground: 0x8e6a80,
+  shadow: 0x372c53,
+  vista: [35, 580],
+  clear: 0.88,
+  relief: 0.9,
+  low: { y: -56, color: 0xb898b8, thickness: 0.7, soften: 70 },
+};
 const palettes: Record<string, Palette> = {
   creelSun: day,
+  creelLow: low,
+  /** The same with walls round it, so with less air in it. */
+  creelFoot: { ...low, fogNear: 26, fogFar: 230 },
   /** Out on the west face there is a whole country to look at, valley behind valley, and the haze lies in the valleys. */
-  creelWest: { ...day, haze: 0xd8967c, vista: [40, 760], clear: 0.92, relief: 0.9, ground: 0x8e6a80, low: { y: -56, color: 0xf0b48c, thickness: 0.7, soften: 70 } },
+  creelWest: west,
+  creelWash: { ...west, ambient: 0xbdb0ca, ground: 0x786482 },
   /** Shut rooms: lamps and boards. */
   creelShade: shade,
   /** At the missing plank: the air of the whole hall, clear as far as the town and thick behind it, so that the one thing one can make out down there is where one lives. */

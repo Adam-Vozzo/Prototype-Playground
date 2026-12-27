@@ -10,7 +10,7 @@ What is wrong and what to do, in the order I would do it. Judged from pictures a
 | 3 | windgap | Where one comes up the gallery's floor is a net: the town's lamps glow through it, and from the seat they lie open. Level, over the roller, one still sees only a few. Whoever jumps from the seat into the hole falls to the floor of the room. | judge |
 | 4 | flue | Six hoops of lamps, a colour each, with ribbons standing up from them, and thread on the slanting sides. From a landing one sees the next hoop and the ends of the last ribbons, seldom two hoops at once. The south and west sides are boards. | judge |
 | 5 | reacher | Small, quiet, right. One lamp too few on the hands. | touch |
-| 6 | beltfoot | Scales as high as a house with a load of fleece, sun on the floor, five sacks and three windows over the way out. The scales do nothing. The north end of the floor is still only boards. | judge |
+| 6 | beltfoot | Scales as high as a house with a load of fleece, sun on the floor, five sacks, each a loud colour, and three windows over the way out. The shelves glow. The scales do nothing. The north end of the floor is still only boards. | judge |
 | 7 | threadbridge | A gate of nine reels, two masts, a porch at the far end, and the great reel on its trestles in the balcony's back corner, out of the valley's way. | judge |
 | 8 | crabshelf | The carpet is whole and runs on into the walk down; five cords on bobbins fill the floor. One runs through the cords, only the bobbins stop one. The deck by the door is plain, the south-east corner dark. | judge |
 | 9 | hoist | The town at night, painted on the wall where one waits, with a bench before it. Its moon is over the picture unless one looks up. | judge |
@@ -19,7 +19,7 @@ What is wrong and what to do, in the order I would do it. Judged from pictures a
 | 12 | run | The goods shaft is boarded up and chained, its cage gone, the rope broken. The hatch is a window. The wall between it and the seal is plain boards. | judge |
 | 13 | counting | Each wall has a painted dado of its own, over it the tallies. The boards above are still one brown, the drawers' insides plain. | judge |
 | 14 | highracks | One rack has fallen across the street: one goes over it on a plank with a line to hold, and under it between what rolled out. Half way along the tops an orange sail is laced from row to row: one can walk it, or jump on it and be thrown. | judge |
-| 15 | lowracks | Dark uprights, a pale walk, sun in strips, colour on the shelves. | leave |
+| 15 | lowracks | A rose afternoon. The loud thing is one red thread: from over the door from the town, by the uprights, along all three roads, to a reel over the door to the Turning Stair. Uprights are painted, a soft colour a row. A turquoise crab that is late runs ahead of whoever comes in, to the shutter of Vacant Possession, and knocks. From the floor the reel itself is mostly behind the deck; the thread has to do it. | judge |
 
 **Could be cut or joined:** `flue` is still the room one would miss least; its ways could leave from the Wind Gap.
 

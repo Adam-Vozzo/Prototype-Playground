@@ -100,7 +100,7 @@ const plan: BossPlan = {
   wakes: 1.5,
   turns: 1.2,
   ends: 2,
-  palette: 'sampler',
+  palette: 'bare',
   phases: [
     {
       says: 'It copies what was done to it.',
@@ -122,7 +122,7 @@ const plan: BossPlan = {
       daze: 2.2,
       moves: {
         hop: { does: 'Hops on to where you were.', tell: 0.8, sure: 0.4, active: 0.4, recover: 0.9, harm: 1, danger: [{ kind: 'disc', on: 'aim', r: 1.5, high: 2 }], answers: ['away'] },
-        spin: { does: 'Goes once round, and stamps at the end of it.', tell: 0.7, active: 0.45, recover: 0, harm: 1, danger: [{ kind: 'sweep', long: 3.5, from: -90, to: 270, thick: 0.4, low: 0.3, high: 0.9 }], answers: ['jump', 'away'], then: 'stamp' },
+        spin: { does: 'Goes once round, and stamps at the end of it.', tell: 0.7, active: 0.45, recover: 0, harm: 1, danger: [{ kind: 'sweep', long: 3.5, from: -90, to: 270, thick: 0.4, low: 0.3, high: 0.9 }], answers: ['away', 'jump'], then: 'stamp' },
         stamp: { does: 'The floor jumps.', tell: 0.6, active: 0.55, recover: 1.3, harm: 1, danger: [{ kind: 'ring', on: 'it', from: 0.6, to: 7, thick: 0.6, high: 0.5 }], answers: ['jump'] },
         chop: { does: 'As before, quicker.', tell: 0.6, active: 0.12, recover: 1, harm: 1, danger: [{ kind: 'lane', long: 3.6, wide: 1, high: 1.6 }], answers: ['beat', 'away', 'behind'], beat: 0.25 },
       },

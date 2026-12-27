@@ -195,20 +195,27 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string, make?: boolean) =
         if (r) b.apart(i, of(r.id + '?!'));
         continue;
       }
-      let met = '';
+      let met = '',
+        cut = false;
       for (const { lo, hi, own, id, door, sees } of rooms) {
         // From a room without a view of its own one still sees through the next. No other room's roof may stand in it.
         if (sees ? door && mine : !mine) continue;
         if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] - 0.4 || y0 > hi[1] || z1 < lo[2] || z0 > hi[2] || (mine && own.includes(mine))) continue;
-        // The roof of a room below, which is this one's floor, goes too. A beam under it stays.
-        if (!meets(at, p, q, s, mine ? [lo[0], lo[1] - 0.4, lo[2]] : lo, hi)) continue;
+        // The roof of a room below, which is this one's floor, goes too. A beam under it stays, and so do that room's walls: they end where this one begins, and are one piece from top to bottom.
+        if (!meets(at, p, q, s, mine && y1 - y0 < 0.5 ? [lo[0], lo[1] - 0.4, lo[2]] : lo, hi)) continue;
         // Nothing is drawn of a triangle whose corners are one.
         if (mine) {
-          index[i + 1] = index[i + 2] = index[i];
+          // A roof that somebody lives on one corner of keeps the rest: cut like the land below, until only what is under them goes.
+          if (y1 - y0 < 0.5 && b.halve(i, 6)) cut = true;
+          else index[i + 1] = index[i + 2] = index[i];
           break;
         }
         // In two rooms of a region at once: put away in all of them.
         met = met && met !== id ? id.split('.')[0] : id;
+      }
+      if (cut) {
+        i -= 3;
+        continue;
       }
       // A large piece of land is cut in two until only what is in the room goes. Its other half is looked at at the end.
       if (met && !part[i / 3] && b.halve(i, 11)) {
@@ -331,11 +338,11 @@ function framed(b: Brush, R: Rooms, x: Box, m: Mat, r = 0.9) {
   b.room = room;
 }
 /** Something built of upright planks with bands round it. */
-function staves(b: Brush, R: Rooms, x: Box, band: Mat = strap, every = 9) {
+function staves(b: Brush, R: Rooms, x: Box, band: Mat = strap, every = 9, from = 3) {
   for (const side of SIDES) {
     if (R.free(x, side, true) < 0.6) continue;
     const s = wallOf(x, side);
-    for (let y = x.lo[1] + 3; y < x.hi[1] - 1; y += every) if (clear(R, x, side, 0, y, s.w * 0.98, 0.8)) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2 - 0.3, 0, -0.1, s.w / 2 + 0.3, 0.8, 0.35, band, 'stb'));
+    for (let y = x.lo[1] + from; y < x.hi[1] - 1; y += every) if (clear(R, x, side, 0, y, s.w * 0.98, 0.8)) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2 - 0.3, 0, -0.1, s.w / 2 + 0.3, 0.8, 0.35, band, 'stb'));
   }
 }
 /** Racks: shelves that stick out, with bobbins on them by colour, and gaps where somebody has been. Here and there a board to walk on, a ladder, a lamp. */
@@ -408,17 +415,24 @@ function rack(b: Brush, R: Rooms, x: Box) {
   const wood: Mat = { tex: 'plank', tint: 0xc09c84 };
   for (const side of SIDES) {
     if (R.free(x, side, true) < 1.2) continue;
+    // Its dice are thrown all the same, or everything drawn after it would change.
+    const other = x.id === 'creel.dowager' && side === 's';
+    if (other) drawers(b, R, x);
     const s = wallOf(x, side),
       n = Math.max(1, Math.round(s.w / 7)),
       bay = s.w / n;
     for (let y = x.lo[1]; y <= x.hi[1]; y += 4) {
       const whole = clear(R, x, side, 0, Math.min(y, x.hi[1] - 0.5), s.w * 0.98, 0.4);
-      if (whole) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2 - 0.7, -0.2, 0, s.w / 2 + 0.7, 0.2, 0.75, wood, 'stb'));
+      if (whole && !other) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2 - 0.7, -0.2, 0, s.w / 2 + 0.7, 0.2, 0.75, wood, 'stb'));
       if (y + 4 > x.hi[1] + 0.1) break;
       for (let i = 0; i < n; i++) {
         const at = (i + 0.5) * bay - s.w / 2;
         if (!clear(R, x, side, at, y, bay, 3.9)) continue;
         const none = b.rand() < 0.13;
+        if (other) {
+          if (none) b.rand();
+          continue;
+        }
         b.at(s.x, y, s.z, s.yaw, () => {
           b.pane(at, 0.2, 0.12, 0, bay, 3.6, none ? { tex: 'plank', tint: 0x5a443e, ao: 0.5 } : { tex: 'spools', tint: kept(s.x + Math.cos(s.yaw) * at, y, s.z - Math.sin(s.yaw) * at) }, undefined, 0.02);
           if (i) b.box(at - bay / 2 - 0.16, 0, 0, at - bay / 2 + 0.16, 4, 0.5, wood, 'sew');
@@ -440,6 +454,31 @@ function rack(b: Brush, R: Rooms, x: Box) {
         for (const o of [0, 0.7]) b.beam([l + o, -8, 1], [l + o, 1, 2.6], 0.14, 0.14, wood);
         for (let k = -7.5; k < 0.6; k += 0.9) b.box(l, k, 1 + ((k + 8) / 9) * 1.6 - 0.05, l + 0.7, k + 0.1, 1 + ((k + 8) / 9) * 1.6 + 0.05, wood, 'nst');
       });
+  }
+}
+/** The Creel's side towards the town's goods quay, right behind the great wheel (regions/selvage/quay.live.ts): drawers from top to bottom, tarred against the damp. All of it is dim, so that the wheel stands out from it, and near by there is still something to look at: knobs, a drawer left open, a crack of light where somebody is at work behind. */
+function drawers(b: Brush, R: Rooms, x: Box) {
+  const z = x.hi[2],
+    frame: Mat = { tex: 'plank', tint: 0x4e4048 };
+  for (const [p, q, k, l] of R.side(x, 's', 0.05)) {
+    const n = Math.max(1, Math.round((q - p) / 2.5)),
+      rows = Math.max(1, Math.round((l - k) / 1.9)),
+      [w, h] = [(q - p) / n, (l - k) / rows];
+    b.pane((p + q) / 2, k, z, 0, q - p, l - k, { tex: 'plank', tint: 0x2a2028 }, undefined, 0.1);
+    for (let j = 0; j <= rows; j += 2) b.box(p, k + j * h - 0.14, z, q, k + j * h + 0.14, z + 0.6, frame, 'stb');
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < n; i++) {
+        // By its place and not by chance, or everything drawn after it would have other chances.
+        const d = (i * 7 + j * 13 + ((i * j) % 5) * 3) % 31,
+          [cx, y] = [p + (i + 0.5) * w, k + j * h + 0.2],
+          out = d === 4 || d === 17 ? 0.75 : 0.26 + (d % 3) * 0.05,
+          tint = [0x7c6670, 0x6c5a66, 0x8a7068, 0x5e5262, 0x74625a][d % 5];
+        b.box(cx - w / 2 + 0.12, y, z, cx + w / 2 - 0.12, y + h - 0.4, z + out, { tex: 'plank', tint, uv: 2 }, 'sewtb');
+        b.box(cx - 0.16, y + h * 0.36, z + out, cx + 0.16, y + h * 0.36 + 0.14, z + out + 0.14, { tex: 'verdigris', tint: 0xb09a6c }, 'stew');
+        if (d % 11 !== 5) continue;
+        b.box(cx - w / 2 + 0.3, y + h - 0.37, z + 0.05, cx + w / 2 - 0.3, y + h - 0.29, z + 0.16, { tex: 'plain', tint: 0xffb45e, glow: 1 }, 's');
+        b.light(cx, y + h - 0.3, z + 0.6, 2.4, 0xffb060, 0.3);
+      }
   }
 }
 /** Folded cloth: every fold bulges a little and hangs over the one below. */
@@ -531,7 +570,8 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
     else if (region === 'harness') {
       windows(b, R, x, { w: 1.9, h: 6.4, every: 5.4, storey: 10.5, from: 2.4, tex: 'lancet', lit: 0.6, tint: 0xffd48c, dark: 0x6d7276, beside: true });
       lid(b, R, x, { tex: 'verdigris', tint: 0xaebdac }, wall, 0.34);
-      staves(b, R, x, { tex: 'limewood', tint: 0xb39c78 }, 10.5);
+      // The windows stand on it: a rail right through the panes was the first thing one saw of these houses.
+      staves(b, R, x, { tex: 'limewood', tint: 0xb39c78 }, 10.5, 1.6);
       keel(b, R, x, bottom);
     } else if (region === 'cards') {
       windows(b, R, x, { w: 0.7, h: 0.7, every: 1.9, storey: 1.9, from: 3, tex: 'plain', lit: 0.34, tint: 0xfff0cc, dark: 0x6b5a40 });
@@ -799,6 +839,27 @@ function* crown(b: Brush, of: (id: string) => number) {
     for (const x of [L, T]) if (x >= x0 && z > -100) one(() => b.box(x - 1.3, TIE - 1.15, z - 0.85, x + 1.3, TOP + 0.12, z + 0.85, shoe));
   }
   for (const x of [L, T]) timber([x, TIE - 0.1, -94], [x, TIE - 0.1, 91], 2, 2);
+  yield;
+  // What carries the Eaves: on the ridge beam stand shores, on those lie three trees and one along their middle, and on these its walls. The one at its south end is in the
+  // Lightning Walk (regions/crown/landing.ts). In the north-east the tree has a post on the roof of the Cards' press.
+  timber([-35.55, 173.4, -107.6], [-35.55, 173.4, -64.15], 1.1, 1.1);
+  for (const z of [-75.4, -88, -106.6]) {
+    timber([-36.4, 172.3, z], [-0.4, 172.3, z], 1.2, 1.1);
+    for (const [x0, x1] of [[-42.4, -34.6], [-40.8, -19.4]]) {
+      timber([x0, 148.3, z], [x1, 171.8, z], 1.2, 1.3);
+      one(() => b.box(x0 - 1.7, 147.9, z - 1, x0 + 1.4, 148.6, z + 1, shoe));
+    }
+  }
+  timber([-19, 171.2, -107.4], [-19, 171.2, -74.6], 1.1, 1.1);
+  timber([-3, 152, -106.6], [-3, 171.8, -106.6], 1.1, 1.1);
+  // The Harness's little house between the Ear and the Crown's stair: posts at its corners, a plate under it, and knees to both neighbours.
+  const pale: Mat = { tex: 'limewood', tint: 0xa58e6c };
+  for (const x of [7.75, 28.25]) {
+    for (const z of [-87.5, -64.5]) timber([x, 159.4, z], [x, 176.2, z], 0.8, 0.9, pale);
+    timber([x, 159.5, -88], [x, 159.5, -64], 0.9, 1.1, pale);
+  }
+  for (const x of [11, 27]) timber([x, 152.6, -87.7], [x, 159.4, -80.5], 0.8, 0.8, pale);
+  for (const x of [8.4, 17]) timber([x, 152.6, -64.3], [x, 159.4, -71.5], 0.8, 0.8, pale);
   yield;
 
   // Slates in bays, from rafter to rafter and purlin to purlin.

@@ -49,18 +49,24 @@ async function jump(x, y, z, dx, dz, below) {
   out.push([w.here.id, 'land', d.at.toArray().map((n) => +n.toFixed(1))]);
 }
 await jump(12.1, 13.3, 4, -8, 0, 5);
-// The Stair as somebody walks it who has never been here: up the middle of the carpet, over the board somebody laid where a tread is gone, and on.
+// The Stair as somebody walks it who has never been here: out between the boots, up the middle of the runner along the window, over the board somebody laid where a
+// tread is gone, round behind the folds, up the bare treads and on. `up` in regions/thrums/well.ts says where each of these is.
 // Every leg has a name, and the first one that isn't reached ends the walk: what comes after it would only say so again.
-const FOOT = [['round the newel', [-5, 0, -10]], ['to the foot of the stair', [-5, 0, 9.5]], ['in front of the first flight', [-10, 0, 9.5]], ['up the first flight', [-10, 8.5, -10]]],
+const FOOT = [['out between the boots', [-5, 0, -5]], ['to the foot of the stair', [6.4, 0, 6.6]], ['in front of the first flight', [10, 0, 6.2]], ['up along the window', [10.2, 5.1, -2.3]], ['up the first flight', [7.3, 8.5, -7.5]]],
   ON = [
-    ['the first tread of the second flight', [-5.6, 10.2, -10]],
-    ['the tread before the gap', [-3.2, 11.9, -9.4]],
-    ['over the board', [2.4, 15.3, -8.5]],
-    ['the last tread of the second flight', [5.6, 17, -10]],
-    ['the landing at the window', [10, 17, -10]],
-    ['up the third flight', [10, 25.5, 10]],
-    ['along the south wall', [4, 25.5, 10]],
-    ['up the last flight', [4, 34, -10]],
+    ['the first landing', [4.7, 8.5, -8.9]],
+    ['the first tread of the second flight', [1.4, 10.2, -8.4]],
+    ['the tread before the gap', [-1.2, 11.9, -8.2]],
+    ['over the board', [-5.4, 15.3, -6]],
+    ['the broad landing', [-8, 17, -4.7]],
+    ['behind the folds', [-11.4, 17, -2.4]],
+    ['and round them', [-11.2, 17, 2.4]],
+    ['the first bare tread', [-7.5, 18.7, 6.2]],
+    ['half way round', [-3.1, 22.1, 9.6]],
+    ['up the third flight', [4.2, 25.5, 10.2]],
+    ['the far landing', [8.2, 25.5, 9.9]],
+    ['across the window', [10.2, 30.6, 1]],
+    ['up the last flight', [9.6, 34, -6]],
   ];
 async function stair(legs) {
   for (const [name, at] of legs)
@@ -72,7 +78,7 @@ for (const how of ['turn back', 'straight on', 'sleep']) {
   if (!(await stair(FOOT))) continue;
   const t = d.time, hp = p.hp;
   if (how === 'turn back') {
-    await jump(-7.5, 8.6, -7.5, 4, 9, 5);
+    await jump(4, 8.6, -6.6, -4, 9, 5);
     await d.door('th-2');
     expect(w.here.id === 'thrums.combings', 'back through the arch');
   } else {
@@ -125,7 +131,8 @@ await jump(4.2, 28, 6.6, -7, 2, 26);
 expect(d.at.y > 22 && await d.go([[2.8, 29.5, 5, 'climb'], [5, 28, 6.6]]), 'out of the second net');
 await d.start('thrums.tollroad', 'th-5');
 const landing = p.hp;
-await jump(14, 0.1, -12.4, 0, 8, 1);
+// Over the rail: between the landing and the beam there is no way down any more.
+await jump(19.4, 0.1, -14.6, 8, 0, 1);
 expect(p.hp === landing - 1 && d.at.z < -12, 'back on the landing after a fall');
 const before = p.hp;
 await jump(18, 4.6, 0, 0, 7, 5);

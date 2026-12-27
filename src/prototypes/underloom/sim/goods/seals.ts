@@ -59,10 +59,22 @@ const bracket = (w: number) =>
     for (const s of [-1, 1]) c.bar([s * 0.2, 0.04, 0.05], [s * (w / 2 - 0.1), -0.06, 0.05], 0.018, brass, 4);
   });
 /** Wax and glass wear the same coats as the rooms they hang in. */
-function hanging(game: Game, kind: 'wax' | 'glass', w: number, h: number) {
+function hanging(game: Game, kind: 'wax' | 'glass' | 'thread', w: number, h: number) {
   const m = new Mason(game.solids, (game as Loom).light);
-  return m.part(() => {
+  const part = m.part(() => {
     if (kind === 'wax') return waxCurtain(m, 0, 0, 0, w, h, { solid: false, tint: WAX, n: Math.max(4, Math.round(w / 0.5)) });
+    if (kind === 'thread') {
+      // Two halves of a curtain, pulled across until they meet, and sewn there and along the hem. You can see that it is shut.
+      const n = Math.max(8, Math.round(w / 0.32)),
+        fold = (i: number, y: number): [number, number, number] => [(i / n - 0.5) * w, y, (i % 2 ? 0.05 : -0.03) * (i === 0 || i === n ? 0 : 1) * (1.15 - 0.4 * (y / h))];
+      for (let i = 0; i < n; i++) {
+        const near = Math.abs(i + 0.5 - n / 2) / n,
+          tint = new T.Color(0x8c7f88).multiplyScalar((i % 2 ? 1 : 0.78) * (0.82 + near * 0.4)).getHex();
+        for (const [y0, y1] of [[0, h * 0.5], [h * 0.5, h]]) m.quad(fold(i, y0), fold(i + 1, y0), fold(i + 1, y1), fold(i, y1), { tex: 'rag', tint, solid: false, double: true, glow: 0.12 });
+      }
+      m.bar([-w / 2, h - 0.06, 0.05], [w / 2, h - 0.06, 0.05], 0.045, { tex: 'iron', tint: 0x6a6056, solid: false }, 6);
+      return;
+    }
     const cols = Math.max(1, Math.round(w / 1.1)),
       rows = Math.max(1, Math.round(h / 1.1)),
       bar: Coat = { tex: 'iron', tint: 0x7a7068, solid: false, cell: 9 };
@@ -71,7 +83,15 @@ function hanging(game: Game, kind: 'wax' | 'glass', w: number, h: number) {
     for (let i = 0; i <= cols; i++) m.box(-w / 2 + (i / cols) * w, 0, 0, 0.07, h, 0.12, bar);
     for (let k = 0; k <= rows; k++) m.box(0, (k / rows) * h - 0.035, 0, w, 0.07, 0.12, bar);
   });
+  return { ...part, scrap: () => m.dispose() };
 }
+
+/** What each kind says to somebody who leans on it without the knack: why it won't, and what would. */
+const WANTS = {
+  bell: { stitch: 'toll', say: 'No handle. There is a small bell over it, and it is waiting for a bigger one to answer.' },
+  wax: { stitch: 'wick', say: 'Set hard, a hand thick. It wants a flame held to it, and you have no way to carry one yet.' },
+  glass: { stitch: 'toll', say: 'It hums, and holds. Blows only make it louder. The right note would break it, and you can’t strike one yet.' },
+} as const;
 
 const cards = {
   thread: () => card('seal:thread', 'Sewn Shut', 'MECHANISM', 'use', 'Red thread, from this side, by somebody who was not coming back through. The end of it is still loose.', ['Thread that goes in comes out']),
@@ -82,12 +102,13 @@ const cards = {
 
 export function seal(game: Game, kind: SealKind, at: V3, opts: SealOptions): Entity {
   const { wide: w, high: h, yaw = 0 } = opts,
-    look = kind === 'wax' || kind === 'glass' ? hanging(game, kind, w, h) : null,
+    solid = opts.solid ?? (kind === 'wax' || kind === 'glass'),
+    // Behind thread on a door there is the door. Anywhere else there has to be something that is sewn.
+    look = kind === 'wax' || kind === 'glass' || (kind === 'thread' && solid) ? hanging(game, kind, w, h) : null,
     skin = look?.skin ?? new Skin(),
     node = new T.Group(),
     // What melts and shakes hangs inside; what stops you stands still.
-    inner = look?.node ?? new T.Group(),
-    solid = opts.solid ?? (kind === 'wax' || kind === 'glass');
+    inner = look?.node ?? new T.Group();
   let hung: T.Group | null = null;
   node.add(inner);
   if (kind === 'bell') {
@@ -124,8 +145,25 @@ export function seal(game: Game, kind: SealKind, at: V3, opts: SealOptions): Ent
     free?.();
     off?.();
     hum?.stop();
+    look?.scrap();
     dispose?.();
   };
+
+  /* It is a wall until one has the knack, and says so to whoever tries it. Behind the kinds on a door the shutter does the talking. */
+  if (solid && kind !== 'thread') {
+    const { stitch, say } = WANTS[kind];
+    e.tags.add('interact');
+    e.interact = {
+      label: kind === 'wax' ? 'Push at the wax' : 'Push at it',
+      radius: 1.3,
+      ready: () => going < 0 && !game.player.has(stitch),
+      use(g) {
+        ring = Math.max(ring, 0.5);
+        g.sound.play(kind === 'wax' ? 'hit-soft' : 'clink', mid, { gain: 0.35, pitch: kind === 'wax' ? 0.7 : 1.7 });
+        g.ui.toast(say);
+      },
+    };
+  }
 
   /* thread: long stitches from side to side, down the middle of it */
   const rows = Math.max(3, Math.min(5, Math.round(h / 0.55)));
@@ -203,7 +241,7 @@ export function seal(game: Game, kind: SealKind, at: V3, opts: SealOptions): Ent
     }
     if (going < 0) return;
     going += dt;
-    if (kind === 'wax') {
+    if (kind === 'wax' || (kind === 'thread' && look)) {
       inner.scale.y = Math.max(0.03, inner.scale.y - dt * 1.4);
       if (going > 0.7) e.gone = true;
     } else if (kind === 'bell') {
