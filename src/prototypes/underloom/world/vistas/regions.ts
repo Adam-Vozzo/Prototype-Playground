@@ -534,6 +534,9 @@ function lid(b: Brush, R: Rooms, x: Box, m: Mat, gable: Mat, steep = 0.3) {
   b.room = room;
 }
 
+/** The Harness's house right behind the Lightning Walk: in the shade of the roof, or it is the palest thing in the picture. */
+const HAZED = 0xa09a90;
+
 export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Generator<void> {
   const R = new Rooms(atlas);
   b.reseed(23);
@@ -547,7 +550,7 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
     b.room = of(x.id);
     const brickShaft = ['treadles.windlass', 'thrums.pipe'].includes(x.id),
       tint = shade(wall.tint, b.pick(0.88, 1.06)),
-      mine: Mat = brickShaft ? { tex: 'brick', tint: 0xa58a72, uv: 5 } : ['thrums.stair', 'thrums.longdrop', 'thrums.landing', 'thrums.ropewalk'].includes(x.id) ? { tex: 'plank', tint: 0x87795e } : { ...wall, tint };
+      mine: Mat = brickShaft ? { tex: 'brick', tint: 0xa58a72, uv: 5 } : ['thrums.stair', 'thrums.longdrop', 'thrums.landing', 'thrums.ropewalk'].includes(x.id) ? { tex: 'plank', tint: 0x87795e } : { ...wall, tint: x.id === 'harness.cardlock' ? HAZED : tint };
     for (const s of SIDES) plain(b, R, x, s, mine);
     plain(b, R, x, 't', top);
     plain(b, R, x, 'b', bottom);
@@ -571,7 +574,7 @@ export function* regions(b: Brush, atlas: Atlas, of: (id: string) => number): Ge
       windows(b, R, x, { w: 1.9, h: 6.4, every: 5.4, storey: 10.5, from: 2.4, tex: 'lancet', lit: 0.6, tint: 0xffd48c, dark: 0x6d7276, beside: true });
       lid(b, R, x, { tex: 'verdigris', tint: 0xaebdac }, wall, 0.34);
       // The windows stand on it: a rail right through the panes was the first thing one saw of these houses.
-      staves(b, R, x, { tex: 'limewood', tint: 0xb39c78 }, 10.5, 1.6);
+      staves(b, R, x, { tex: 'limewood', tint: x.id === 'harness.cardlock' ? 0x86796a : 0xb39c78 }, 10.5, 1.6);
       keel(b, R, x, bottom);
     } else if (region === 'cards') {
       windows(b, R, x, { w: 0.7, h: 0.7, every: 1.9, storey: 1.9, from: 3, tex: 'plain', lit: 0.34, tint: 0xfff0cc, dark: 0x6b5a40 });
@@ -853,7 +856,7 @@ function* crown(b: Brush, of: (id: string) => number) {
   timber([-19, 171.2, -107.4], [-19, 171.2, -74.6], 1.1, 1.1);
   timber([-3, 152, -106.6], [-3, 171.8, -106.6], 1.1, 1.1);
   // The Harness's little house between the Ear and the Crown's stair: posts at its corners, a plate under it, and knees to both neighbours.
-  const pale: Mat = { tex: 'limewood', tint: 0xa58e6c };
+  const pale: Mat = { tex: 'limewood', tint: 0x86796a };
   for (const x of [7.75, 28.25]) {
     for (const z of [-87.5, -64.5]) timber([x, 159.4, z], [x, 176.2, z], 0.8, 0.9, pale);
     timber([x, 159.5, -88], [x, 159.5, -64], 0.9, 1.1, pale);
