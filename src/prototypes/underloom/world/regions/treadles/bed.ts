@@ -1,7 +1,7 @@
 /**
  * What every room of the Treadles is part of: works built on the bed of a river, in big stone blocks and tile, on one grid of buttresses, with water in it.
  *
- *   LEVEL      where the water stands in each room, before the Treadler lifts her foot and after. An arch between two rooms is under water on both sides
+ *   LEVEL      where the water stands in each room, before the Treadler lifts her tail and after. An arch between two rooms is under water on both sides
  *              or on neither: what differs between them is how much air is caught under each roof
  *   flood      a body of water with holes in it, for bells: whoever stands in a hole stands in air, and floats up into it from below
  *   bubbles, cup   air on the way: a string of bubbles, a teacup upside down
@@ -19,7 +19,7 @@ import * as k from '../../kits/treadles';
 export { b, beam, c, chance, deco, drape, g, k, mix, shade, spline, tau, tilted, tube, turned };
 export type { Coat, Kit, Mason, P };
 
-/** She has lifted her foot. */
+/** She has lifted her tail. */
 export const after = (r: Kit) => r.flag('#treadler');
 /** Room space, metres above its floor: before, after. */
 export const LEVEL: Record<string, [number, number]> = {
@@ -30,7 +30,7 @@ export const LEVEL: Record<string, [number, number]> = {
   left: [33.4, 22.6],
   right: [34.4, 24.6],
   chapel: [22.8, 11.8],
-  foot: [40, 0],
+  foot: [40, 23.7], // The last deep pool below the exit sill.
   lowroad: [18.6, 0],
   eelrace: [18.4, 18.4],
   pikepool: [20, 20],

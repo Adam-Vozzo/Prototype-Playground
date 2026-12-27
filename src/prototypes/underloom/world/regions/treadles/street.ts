@@ -1,6 +1,5 @@
 /** Scenery at the north end: the Treaders' Chapel, the Foot, the Low Road and the Climb. */
 import type { Shapes } from '../../types';
-import { slipper } from './sump';
 import { bench, festoon, pillarBox, rose, wool } from './town';
 import { after, b, barrel, beam, brick, bubbles, c, chance, dark, deck, deco, flood, g, HUE, iron, k, knee, level, light, oak, piers, setts, shade, sheen, shelf, silt, slabs, steps, stone, tau, tile, tilted, tube, turned, walling, type Box, type Coat, type P } from './bed';
 
@@ -138,7 +137,7 @@ const shapes: Shapes = {
 
   /*
    * 52 x 44 x 48. The lowest floor there is. In from the chapel by a door thirty-two metres up in the south wall, and down past her. Out, once she has
-   * lifted her foot, at the east, y 24, dry. The floor is plain: whoever builds her has it.
+   * lifted her tail, at the east, y 24, dry. The floor is plain: whoever builds her has it.
    */
   foot(m, r) {
     const y = level(r),
@@ -211,28 +210,37 @@ const shapes: Shapes = {
     for (const s of [-1, 1]) {
       beam(m, [cx + s * 8.4, 0.6, -16.4], [cx + s * 7.2, 28, -19], 1.3, 1.3, wood);
       turned(m, cx + s * 7.15, 28, -19, [[0, 0.8], [0.6, 1.2], [1.5, 1.3], [2.4, 0.8], [2.8, 0.2]], 10, wood);
-      beam(m, [cx + s * 8.3, 9.4, -17], [cx + s * 9, 8.6, -3.4], 1.5, 0.8, wood);
-      turned(m, cx + s * 9, 0.7, -4.2, [[0, 0.6], [2.6, 0.9], [3.4, 0.5], [6.6, 0.8], [7.6, 0.5]], 10, wood);
+      const arm = s === 1 ? 4.99 : 8.6;
+      beam(m, [cx + s * 8.3, arm + 0.8, -17], [cx + s * 9, arm, -3.4], 1.5, 0.8, wood);
+      turned(m, cx + s * 9, 0.7, -4.2, [[0, 0.6], [1.6, 0.9], [2.4, 0.5], [arm - 2, 0.8], [arm - 1, 0.5]], 10, wood);
       // What it rocks on.
       tube(m, [[cx + s * 9, 1.7, -19.6], [cx + s * 9, 0.7, -16], [cx + s * 9, 0.42, -10], [cx + s * 9, 0.62, -4], [cx + s * 9, 1.5, -0.6]], 0.55, wood, { n: 7 });
+    }
+    // Her weight has split the seat lengthwise. The front rail ends at the tear.
+    for (const z of [-16.5, -6.72]) {
+      beam(m, [cx - 8.4, 3.13, z], [cx + 0.45, 3.13, z], 0.56, 0.68, wood);
+      beam(m, [cx - 0.07, 3.18, z], [cx - 8.7, 0.67, z], 0.5, 0.5, wood);
+    }
+    beam(m, [cx - 8.24, 3.22, -16.63], [cx - 8.81, 3.22, -4.2], 0.8, 0.65, wood);
+    beam(m, [cx - 0.1, 3.22, -16.63], [cx - 0.1, 3.22, -6.42], 0.75, 0.65, wood);
+    for (let i = 0; i < 10; i++) {
+      const x = cx - 8.12 + i * 0.88;
+      beam(m, [x, 3.69, -16.76], [x, 3.69, -5.76 - 0.46 * Math.cos(i * 4.4)], 0.87, 0.42, wood);
     }
     // Its back: a rail that dips in the middle, and rods between.
     const back = (u: number, h: number): P => [cx + (u * 2 - 1) * (8.3 - h * 0.04), h - Math.sin(u * Math.PI) * -1.8, -16.6 - h * 0.09 - Math.sin(u * Math.PI) * 0.9];
     for (const [h, t] of [[25, 1.5], [20.4, 0.8], [12.6, 0.8]]) for (let i = 0; i < 8; i++) beam(m, back(i / 8, h), back((i + 1) / 8, h), 0.6, t * 1.4, wood);
     for (let i = 1; i < 8; i++) beam(m, back(i / 8, 12.6), back(i / 8, 20.4), 0.5, 0.5, wood);
-    // Where her heel comes down. It has come down there once a minute for a long time.
+    // Where her fluke comes down. It has come down there once a minute for a long time.
     for (const [i, [r0, r1]] of [[2.6, 3.4], [5.2, 6.4], [8.6, 10], [12.4, 14], [16.6, 18.2]].entries()) turned(m, -0.1, 0, 0.4, [[0, r1], [0.02 + i * 0.001, r1], [0.02 + i * 0.001, r0]], 40, deco({ ...slabs, tint: i % 2 ? 0x6c7c78 : 0x52625e, cell: 6 }), { caps: false });
-    // The other slipper, the right one. Nobody is in it. The lamp is on.
-    slipper(m, r, -20.4, 7, Math.PI, 10.4, -1);
-    wool(m, [[inn[0], inn[1] + 0.16, 24.4], [inn[0] - 0.7, inn[1] + 0.16, 22], [inn[0] + 0.6, inn[1] + 0.16, 19], [inn[0] - 0.5, inn[1] + 0.16, 16], [inn[0] + 0.8, inn[1] + 0.1, 14.2], [inn[0] + 0.9, inn[1] - 1, 13.8], [inn[0] + 1.1, 16, 13.6], [inn[0] + 0.9, 0.6, 13.4], [1.6, 0.18, 14.6], [-3, 0.18, 16.4], [-8, 0.18, 14.6], [-12, 0.18, 15.6], [-14.4, 0.18, 12], [-13.6, 0.18, 7], [-15.4, 0.18, 3.4], [-17.4, 0.8, 1.8], [-19, 2.8, 1.4], [-20, 3.6, 1.2]]);
     r.mark('stitch', 0, 0.2, 8);
-    r.mark('tr-notion-cushion', -8, 0.3, -12);
+    m.box(-0.1, 0, 0, 6.8, 0.35, 6.6, { tex: 'treadplate', tint: 0x9aa39c, cell: 4 }, 'b');
+    r.mark('tr-notion-cushion', 1.9, 0.65, 1.7);
     r.mark('spawn.arena', inn[0], inn[1], 20, Math.PI);
     for (const [x, z] of [[-17, 10], [17, 10], [-17, -12], [16, -12]]) {
       bubbles(m, r, x, 0, z, 7, 2.6);
       r.mark('air', x, 0, z);
     }
-    if (after(r)) sheen(r, [[-25.3, -23.3, 25.3, 23.3, 0]]);
     flood(m, r, y, { color: HUE.foot, clear: 0.85, murk: 0.05, mirror: 0x86a898 });
   },
 
