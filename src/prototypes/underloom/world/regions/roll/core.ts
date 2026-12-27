@@ -135,7 +135,8 @@ export const core: Shape = (m, r) => {
     const [a, b] = [row[i], row[i + 1]],
       high = path[i][1] > 0.4 && i < N * 0.75,
       t = i / N,
-      linen: Coat = { ...k.cloth, tint: shade(0xf4e8d4, 0.93 + 0.14 * t), cell: 2, glow: 0.12 + t * 0.06, ...(high ? {} : { solid: false }) };
+      // Where it has not yet come right down, it is still thick enough to be stood on.
+      linen: Coat = { ...k.cloth, tint: shade(0xf4e8d4, 0.93 + 0.14 * t), cell: 2, glow: 0.12 + t * 0.06, ...(high || path[i][1] > 0.12 ? {} : { solid: false }) };
     for (let q = 1; q < 4; q++) m.quad(a(us[q]), a(us[q - 1]), b(us[q - 1]), b(us[q]), q === 2 ? linen : { ...linen, tint: 0xdcac94 });
     for (const s of [-1, 1]) {
       const [h0, h1] = [roll(s, i), roll(s, i + 1)];

@@ -29,6 +29,10 @@ export interface Flight {
   readonly own: number;
   /** The next throw goes this much harder, and steeper. Then it is 1 again. */
   gift: number;
+  /** Off whatever they stand on, towards what is next: a throw nobody asked for. */
+  pluck(): void;
+  /** In the air somewhere else, going like this, and holding nothing. */
+  carry(to: V3, vel: V3): void;
 }
 const LONG = 12.5, // of thread, when there is room under it
   HAND = 0.96;
@@ -328,6 +332,29 @@ export function makeFlight(me: Me, parts: { line(): Line; moves(): Moves; turn()
       state = 'none';
       parts.line().lend(null);
       if (p.move === 'swing') me.to('air');
+    },
+    pluck() {
+      const to = goal();
+      yaw = to ? bearing(to) : p.yaw;
+      slope = 0.8;
+      speed = 20;
+      byItself = true;
+      g.sound.play('line-latch', p.pos, { pitch: 0.9 });
+      g.fx.burst('thread', q.copy(p.pos).addScaledVector(UP, HAND), { count: 6, color: 0xe9b44c, speed: 3 });
+      fling();
+    },
+    carry(to, vel) {
+      state = 'none';
+      byItself = false;
+      thrown = 0;
+      parts.line().lend(null);
+      me.to('air');
+      p.grounded = false;
+      p.pos.copy(to);
+      p.vel.copy(vel);
+      me.peak = to.y;
+      me.rising = false;
+      parts.moves().refresh();
     },
     input,
     swing,

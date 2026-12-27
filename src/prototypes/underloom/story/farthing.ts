@@ -67,6 +67,8 @@ export function lead(room: Place, e: Entity, route: V3[], { from: start, go }: {
   let at = start ? way.reduce((n, p, i) => (p.distanceTo(start) < way[n].distanceTo(start) ? i : n), 0) : reached(room, route.length),
     /** Told to wait; and told to go, which they do whether the hero is there or not. */
     word: '' | 'wait' | 'go' = '',
+    /** Somebody is talking to them. */
+    spoken = false,
     hop = 0,
     air = HOP,
     high = 0.42,
@@ -102,12 +104,33 @@ export function lead(room: Place, e: Entity, route: V3[], { from: start, go }: {
     air = Math.min(1.5, HOP + left * 0.085);
     high = 0.5 + left * 0.13;
   };
+  /** Spoken to, they stay for it; and from halfway up a rope they come down again, to the last place of theirs that is level with whoever is speaking. */
+  const heed = (hero: V3) => {
+    const floor = game.solids.ground(e.pos, 0.08, 0.3, 0.5);
+    if (Math.abs(hero.y - e.pos.y) < 1.3 && floor && Math.abs(floor.y - e.pos.y) < 0.15) return false;
+    for (let i = at; i >= 0; i--) {
+      if (Math.abs(hero.y - way[i].y) > 1.3 || way[i].distanceTo(hero) > 6) continue;
+      if (way[i].distanceTo(e.pos) < 0.15) return false;
+      if (i < at) f[key] = at = i + 1;
+      spring(way[i]);
+      return true;
+    }
+    return false;
+  };
   const tick = e.update.bind(e);
   e.update = (dt, g) => {
     const hero = g.player,
       far = Math.hypot(hero.pos.x - e.pos.x, hero.pos.z - e.pos.z),
       close = far < 5.5 && Math.abs(hero.pos.y - e.pos.y) < 3.5;
     me.met ||= far < 20 && g.world?.here?.id === room.id;
+    const talk = g.ui.talking === e && !(e as Acts).hold;
+    if (spoken && !talk) {
+      // That is that. The foot says so, and then they are off.
+      act('tap', 1.3);
+      rest = 1.3;
+      bored = 0;
+    }
+    spoken = talk;
     if ((e as Acts).hold) hop = 0;
     else if (hop > 0) {
       hop = Math.max(0, hop - dt);
@@ -118,7 +141,9 @@ export function lead(room: Place, e: Entity, route: V3[], { from: start, go }: {
         rest = 0.05;
         g.sound.play('step-nib', e.pos, { gain: 0.5 });
       }
-    } else if ((rest -= dt) <= 0) {
+    } else if ((rest -= dt) <= 0 && spoken) {
+      if (heed(hero.pos)) hop = air;
+    } else if (rest <= 0) {
       const goal = way[at];
       if (goal.distanceTo(e.pos) < 0.15) {
         // Arrived. Wait here until they are nearly caught up with; but nobody waits halfway up a rope.

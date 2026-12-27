@@ -437,7 +437,28 @@ export const sluicehead: Shape = (m, r) => {
   /* Water. */
   const look = clear ? { murk: 0.35, mirror: 0x9db8b0 } : { murk: 0.86, dye: 'red' as const, mirror: 0xc43c22, glow: 0.5 },
     color = clear ? 0x3f6e6a : 0xb8301c;
-  r.water(-9.7, LEVEL, 0, 27.4, 30.8, LEVEL, color, { ...look, flow: [-1.1, 0] });
+  // The cart road is a lock. At the foot it widens to let the cart swing round to the
+  // shutter. When the Left Treadle empties it takes the lock too, down to the paving.
+  // The two coping stones run out where the road itself has risen above the race.
+  const crest = LEVEL + 0.2,
+    end = -17 + 3 * crest,
+    cheek = (x0: number, z0: number, x1: number, z1: number) => {
+      const x = (x0 + x1) / 2, z = (z0 + z1) / 2;
+      m.box(x, 0, z, x1 - x0, crest - 0.24, z1 - z0, wall, 'tb');
+      m.box(x, crest - 0.24, z, x1 - x0, 0.24, z1 - z0, { ...pale, cell: 2 }, 'b');
+    };
+  cheek(-23.4, 5.8, end, 6.4);
+  cheek(-23.4, -3, -17, -2.4);
+  cheek(-17, -3, -16.4, -0.4);
+  cheek(-17, -0.4, end, 0.2);
+  const reach = (x0: number, z0: number, x1: number, z1: number) =>
+    r.water((x0 + x1) / 2, LEVEL, (z0 + z1) / 2, x1 - x0, z1 - z0, LEVEL, color, { ...look, flow: [-1.1, 0] });
+  if (r.flag('#treadler')) {
+    reach(-23.4, -15.4, -16.7, -2.7);
+    reach(-16.7, -15.4, end, -0.1);
+    reach(-23.4, 6.1, end, 15.4);
+    reach(end, -15.4, 4, 15.4);
+  } else reach(-23.4, -15.4, 4, 15.4);
   r.water(13.7, LEVEL, (N + S) / 2, 19.4, S - N, LEVEL, color, { ...look, foam: true, flow: [-1.1, 0] });
 
   /* Light: the red, what the water hands on of it, and the pale of the steam from the north west. */

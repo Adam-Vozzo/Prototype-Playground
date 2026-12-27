@@ -916,6 +916,11 @@ function waking(s: Scene, o: Pose, t: number) {
   o.arms[0].set(lerp(-0.05, 2.5, smooth(t, 0.2, 0.6)), lerp(1, 0.55, k), lerp(0.4, 1.5, k), 0.2);
   o.arms[1].set(lerp(-0.1, -0.75, k), lerp(0.75, 0.5, k), lerp(0.5, 0.15, k), 0.1);
   o.crook = 'floor';
+  // On top of what it fell on, however that lies: where one falls soft there is a rag over the floor.
+  const hook = s.ground(-0.72, 0.57),
+    heel = s.ground(-0.12, -0.47);
+  o.bed[0] = max(s.ground(-0.42, 0.05), (hook + heel) / 2) + 0.08;
+  o.bed[1] = (hook - heel) / 1.2;
 }
 function seized(s: Scene, o: Pose) {
   const n = s.time * 13,
