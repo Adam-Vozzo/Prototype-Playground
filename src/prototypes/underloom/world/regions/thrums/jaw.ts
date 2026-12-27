@@ -29,7 +29,8 @@ export function oneJaw(r: Room, at: V3, den: V3, rounds: V3[]) {
   let burrow: V3 | null = null,
     /** 0 the Warrens, 1 the Jaw Run. */
     side = 0,
-    wait = 0;
+    wait = 0,
+    about = 0;
   const box = (s: number) => world.sites.get(s ? r.id : WARRENS)?.box ?? null,
     lives = (c: Creature, s: number) => !!c.home?.containsPoint(ends[s]),
     sideOf = (c: Creature) => (c.pos.x > at.x ? 1 : 0),
@@ -67,8 +68,12 @@ export function oneJaw(r: Room, at: V3, den: V3, rounds: V3[]) {
       });
     };
   r.every((dt) => {
-    if ((wait -= dt) > 0) return;
+    let many = 0;
+    for (const c of society.creatures) if (c.species === 'shuttlejaw') many++;
+    // One more has just come in, as they do later in the game: it goes again before there is a picture with it.
+    if ((wait -= dt) > 0 && many <= about) return;
     wait = 0.25;
+    about = many;
     const u = game.player.pos.x - at.x,
       ours = society.creatures.filter((c) => c.species === 'shuttlejaw' && !c.dead && !c.gone && !c.carriedBy && (lives(c, 0) || lives(c, 1)));
     side = u > (side ? BACK : UP) ? 1 : 0;
@@ -80,10 +85,15 @@ export function oneJaw(r: Room, at: V3, den: V3, rounds: V3[]) {
       Object.assign(c, { nature: { ...c.nature, body: { ...c.nature.body, climb: false, up: 1.6 } } });
       over(c);
     }
+    // The sums (world/life.ts) reckon with one in each room and more by and by. While it lives, nobody is to come and it is not to go.
+    if (ours.length) for (const id of [WARRENS, r.id]) {
+      const site = world.sites.get(id);
+      if (site) delete world.life.due(site).shuttlejaw;
+    }
     if (ours.length > 1) {
       // The one on the wrong side goes first, and nobody sees it go.
       const spare = ours.sort((a, b) => Math.abs(sideOf(a) - side) - Math.abs(sideOf(b) - side)).slice(1);
-      for (const c of spare) if (!c.hold && !seen(c.pos, c.height * 0.6)) c.gone = true;
+      for (const c of spare) if (!c.hold && (game.time - c.born < 0.2 || !seen(c.pos, c.height * 0.6))) c.gone = true;
       return;
     }
     const [c] = ours,
