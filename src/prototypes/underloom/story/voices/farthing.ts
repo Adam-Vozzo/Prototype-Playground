@@ -11,9 +11,8 @@ const opens: Exchange[] = [
     id: 'first',
     when: (m) => thrums(m.room),
     say: () => [
-      F('(A Nib. It looks you over from the hat down, and gives the impression of having been told somebody larger.)', 'tap'),
+      F('(A Nib. It looks you over from the hat down, and gives the impression of having been told somebody larger.)'),
       F('(It takes a list out from under its brim, reads the one thing on it, looks at you again, and puts the list away.)'),
-      F('(It goes to the way out, and turns round, and waits.)', 'tap'),
     ],
   },
   {
