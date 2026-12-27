@@ -144,7 +144,7 @@ const thrums: RegionPlan = {
     { id: 'th-9', a: 'ropewalk', b: 'westfray', kind: 'shutter', looks: 'Open, unlit, and no Nib has ever used it.' },
     { id: 'th-10', a: 'ropewalk', b: 'gallery', kind: 'shutter', needs: 'ladder|catch', back: '', looks: 'Two storeys up, with rings.' },
     { id: 'th-11', a: 'ropewalk', b: 'longdrop', kind: 'arch', needs: 'catch|ladder', looks: 'Under the plumb-bob: a hole with a ring over it.', back: 'catch|ladder' },
-    { id: 'th-12', a: 'warrens', b: 'jawrun', kind: 'arch' },
+    { id: 'th-12', a: 'warrens', b: 'jawrun', kind: 'arch', wide: 8, high: 6.6 },
     { id: 'th-13', a: 'jawrun', b: 'fringe', kind: 'latch', from: 'jawrun', looks: 'A tassel, pulled tight on the other side.' },
     { id: 'th-14', a: 'weights', b: 'garden', kind: 'arch', needs: 'tacking|catch|ladder', orBySkill: 'running', back: '', looks: 'A cork wall with a teacup on top of it.' },
     { id: 'th-15', a: 'garden', b: 'stair', kind: 'drop', looks: 'Back down to the first bed you slept in.' },

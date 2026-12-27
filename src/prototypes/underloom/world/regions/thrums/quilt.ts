@@ -8,6 +8,7 @@ import { hidden, hung, ramp, steps, type Look } from './cloth';
 import { blend } from './dress';
 import { c, k, onWall, type Coat, type Mason, type P, type ShapeKit } from './bits';
 import { frame } from '../../frame';
+import { cuff, cuffAt, worn } from './cuff';
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
@@ -18,16 +19,14 @@ export function warrenAt(x: number, z: number) {
   let y = 0.12 * Math.sin(x * 0.7) * Math.cos(z * 0.6);
   for (const [a, b, q, h] of [[-9, -9, 6, 3.2], [-3, 2, 5, 2.4], [-12, 3, 4.4, 1.7], [0, 14, 5, 2.1], [1, -13.4, 6, 4.2]]) y = Math.max(y, h * smooth(q, q * 0.25, Math.hypot(x - a, z - b)));
   // The bank up to the shelf by the north side of the Post.
-  y = Math.max(y, 8 * smooth(-4.4, 8.6, x) * smooth(4.6, 1.4, z) * smooth(-13.4, -9, z));
+  // ... and south of the shelf it goes on up against the Post, where the quilt lies on it.
+  y = Math.max(y, 8 * smooth(-4.4, 8.6, x) * Math.max(smooth(4.6, 1.4, z), z < 4.6 ? smooth(6.2, 9, x) : 0) * smooth(-13.4, -9, z));
   return Math.max(0.02, y);
 }
 const PATCH = [0xffcc48, 0xa8d458, 0xff9c84, 0xffecac, 0x78cca0, 0xffb048, 0xc4e86c, 0x9cc0ff, 0xffb888],
   honey: Coat = { tex: 'plank', tint: 0xf4c890, solid: 'wood', cell: 2.4, glow: 0.14 },
   /** Which piece of cloth it is, always the same for the same place. */
-  piece = (i: number, j: number) => PATCH[((((i * 5 + j * 3 + ((i * j) % 4) * 2) % 9) + 9) % 9)],
-  /** Slept under for years: the hills and the walls are all honey and rose and dry sage, so that a lamp, a front door and a red hem are what one sees. */
-  WORN = [0xf0a838, 0xd89c50, 0xe88860, 0xf4c878, 0xc8a850, 0xe0984c, 0xe4a070, 0xdc8478, 0xeca47c],
-  worn = (i: number, j: number) => WORN[((((i * 5 + j * 3 + ((i * j) % 4) * 2) % 9) + 9) % 9)];
+  piece = (i: number, j: number) => PATCH[((((i * 5 + j * 3 + ((i * j) % 4) * 2) % 9) + 9) % 9)];
 
 function ground(m: Mason) {
   const N = 36,
@@ -93,7 +92,7 @@ function tent(m: Mason, r: ShapeKit) {
     if (s === 's') {
       r.wall(s, hid, { to: gap[2] });
       r.wall(s, hid, { from: gap[3] });
-    } else r.wall(s, hid, { reveal: honey });
+    } else r.wall(s, hid, { reveal: s === 'e' ? hid : honey });
     hung(m, r, s, steps(-17.44, 17.44, 18), steps(0, 19.2, 9), look(o * 3), { out: (x, y) => puff(x, y) * 0.55 * Math.min(1, y / 3), ...(s === 's' && { hole: gap }) });
     onWall(r, m, s, (_, doors) => {
       const open = (x: number, y: number) => doors.some((d) => Math.abs(x - d.x) < d.w / 2 + 1 && y > d.y - 0.8 && y < d.y + d.h + 0.9) || (s === 's' && x > gap[0] - 1 && x < gap[1] + 1 && y > gap[2] - 0.9 && y < gap[3] + 0.9) || y < 0.4 || y > 18.6;
@@ -162,6 +161,8 @@ export function warrens(m: Mason, r: ShapeKit) {
   c.tube(m, hem(1.17, 8.24), 0.05, { tex: 'plain', tint: 0xffe8b8, solid: false, cell: 99, glow: 1 }, { n: 5 });
   r.halo(8.1, 0.9, -14, 0xff5030, 4.6, 0.4, 0.1);
   for (const z of [-11, -5.4, 0.2]) m.box(16, 0, z, 0.8, 7.6, 0.8, { ...honey, tint: 0xb48468 }, 'bt');
+  // Over the boards and out at the east it is the same quilt still.
+  cuff(m, -1, { at: (u, v, y) => [18 + u, 8 + y, v - 0.7], under: (_, v) => (v < 1 ? 0.06 : 0), trodden: 0x8c5a4c, glow: 0.42, wall: (y) => [c.shade(blend(0xd89c68, 0xfff0c8, y * 0.012), 0.86), 0.5] });
   // A valance along its edge, in points.
   for (let i = 0; i < 9; i++) {
     const z = -11 + i * 1.3;
@@ -180,10 +181,12 @@ export function warrens(m: Mason, r: ShapeKit) {
   }
   r.mark('jaw', 3, warrenAt(3, -14), -14, -1);
   k.light(m, r, -15, 0, 11, { kind: 'post', tint: 0x8c6c5c });
-  k.light(m, r, 16.4, 8, -3.6, { kind: 'post', tint: 0x8c6c5c });
+  k.light(m, r, 14.2, 8, -7.4, { kind: 'post', tint: 0x8c6c5c });
   for (const [x, z] of [[-12.4, 11.6], [-6.4, 8.8], [1.6, 7], [-6.4, -1.8]] as const) k.light(m, r, x, warrenAt(x, z), z, { kind: 'post', h: 1.1, size: 0.6, tint: 0x8c6c5c, color: 0xffb050, power: 2.6, reach: 8 });
   m.lamp(-4, 16, 0, 0xfff0c8, 28, 3);
   m.lamp(2, 11, 13, 0xffe8b4, 22, 3);
   m.lamp(6.8, 1.2, -14, 0xff9050, 6, 2.4);
-  for (const p of [[-15.4, 14.3], [-8, 11], [-6, 1], [0, -4], [5, -4], [10, -3], [15.6, -0.7]] as [number, number][]) r.mark('farthing', p[0], p[0] > 8 ? 8 : warrenAt(...p), p[1]);
+  for (const p of [[-15.4, 14.3], [-8, 11], [-6, 1], [0, -4], [5, -4], [9.4, -2.2]] as [number, number][]) r.mark('farthing', p[0], p[0] > 8 ? 8.2 : warrenAt(...p), p[1]);
+  // The last they show is the lip: from there one sees who lives next door.
+  for (const [u, v] of [[-5.4, 1.6], [-1.4, 2.6]]) r.mark('farthing', 18 + u, 8.12 + cuffAt(u, v), v - 0.7);
 }

@@ -8,6 +8,7 @@ import type { Coat } from '../../../areas/mason';
 import type { BufferAttribute } from 'three';
 import { Glows } from '../../../look/glow';
 import { cup } from './pot';
+import { oneJaw } from './jaw';
 import { lintWall, stuffed } from './lintwall';
 import { tail, TIED } from './comb';
 import { CLOCK, NET, sagged } from './well';
@@ -256,6 +257,7 @@ const lives: Lives = {
       r.m.bar([-0.16, -2, 0], [0.12, -3.3, 0], 0.07, bone, 6, 0.06);
       for (const [x, y] of [[-0.24, -1.98], [-0.08, -1.94], [0.06, -3.36], [0.2, -3.32]]) r.m.lathe(x, y - 0.1, 0, [[0, 0.03], [0.05, 0.11], [0.15, 0.11], [0.2, 0.03]], 6, bone);
     });
+    oneJaw(r, r.p(...r.doors['th-12'].at), r.mark('den').at, spots(r, 'walk'));
     await r.life({ dens: { shuttlejaw: [r.mark('den').at], nib: spots(r, 'nib') }, haunts: spots(r, 'walk'), lint: spots(r, 'nib') });
   },
   async westfray(r) {
