@@ -129,9 +129,11 @@ const shapes: Shapes = {
     doorways(m, r);
     r.floor(ground);
     // Low sun through a wood: the whole west side is off, from the height of a door up.
-    for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
+    for (const s of ['n', 'e'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
     gapped(m, r, 'w', { ...walling, cell: 4 }, -20, 20, 5, 33);
-    cracks(m, r, 's', -18, 18, 4, 32, 9);
+    // And round the corner by the loft: from up there one looks straight down at the town, from its bow to its stern.
+    gapped(m, r, 's', { ...walling, cell: 4 }, -20, -4.6, 5, 33);
+    cracks(m, r, 's', -2, 18, 4, 32, 6);
     r.outlook();
     r.daylight();
     r.ceiling({ ...darker(walling), cell: 5 });
