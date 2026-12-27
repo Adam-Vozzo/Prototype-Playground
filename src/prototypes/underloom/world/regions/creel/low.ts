@@ -6,13 +6,14 @@ import { bobbin, hue, kept, nook, quills, RED, shelf, stood, threads, turnedWood
 import { hanger } from '../../kits/bearers';
 import { bleached, cracks, day, doorways, drift, DYES, gangway, gapped, ground, racked, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, panels, post, press, rails, ringArm, runner, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { hank, lit, litter, skeins, slung, stub, trolley, worn } from './dress';
+import { bank, hopper } from './fleece';
 import { BELTS, BELT_WIDE, CRAB, QUEUE, QUEUE_SIZE, GAUGE, NEST, ROADS, type Run } from './sites';
 
 const W = Math.PI / 2;
 const at = (q: Run, t: number): P => [q.a[0] + (q.b[0] - q.a[0]) * t, q.a[1] + (q.b[1] - q.a[1]) * t, q.a[2] + (q.b[2] - q.a[2]) * t];
 
 /** What carries a belt: two cheeks, rollers, legs to the floor, a drum and a comb at the head of it. The belt itself moves, so `live` makes it. */
-function bed(m: Mason, q: Run, legs: number[]) {
+function bed(m: Mason, q: Run, legs: number[], spill = false) {
   const long = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]),
     yaw = Math.atan2(q.b[0] - q.a[0], q.b[2] - q.a[2]),
     pitch = Math.asin((q.b[1] - q.a[1]) / long),
@@ -29,11 +30,12 @@ function bed(m: Mason, q: Run, legs: number[]) {
     for (const x of [-1, 1]) m.box(...off([p[0], 0, p[2]], x * (BELT_WIDE / 2 + 0.14)), 0.34, p[1] - 0.2, 0.34, { ...post, foot: 0.3 }, 'tb');
     beam(m, off([p[0], p[1] - 0.9, p[2]], -BELT_WIDE / 2 - 0.3), off([p[0], p[1] - 0.9, p[2]], BELT_WIDE / 2 + 0.3), 0.26, 0.3, deco(post));
   }
-  // The comb it slips under, flush, at the head.
+  // Only the gallery has a fixed comb to step onto. At the hopper the cloth runs clear of the drum.
   const head = at(q, 1);
   m.at(head[0], head[1], head[2], yaw, () => {
-    beam(m, [0, 0.01 - Math.tan(pitch) * 0.95, -0.95], [0, 0.03, 0.05], BELT_WIDE, 0.05, { tex: 'iron', tint: 0xb0987a, solid: 'metal', cell: 99 });
-    tube(m, [[-BELT_WIDE / 2, -0.42, 0], [BELT_WIDE / 2, -0.42, 0]], 0.42, { tex: 'iron', tint: 0x9a8468, solid: 'metal' }, { n: 10 });
+    if (!spill) beam(m, [0, 0.01 - Math.tan(pitch) * 0.95, -0.95], [0, 0.03, 0.05], BELT_WIDE, 0.05, { tex: 'iron', tint: 0xb0987a, solid: 'metal', cell: 99 });
+    const y = spill ? -1 : -0.42, z = spill ? -1.1 : 0;
+    tube(m, [[-BELT_WIDE / 2, y, z], [BELT_WIDE / 2, y, z]], 0.42, { tex: 'iron', tint: 0x9a8468, solid: 'metal' }, { n: 10 });
   });
 }
 
@@ -229,13 +231,21 @@ const shapes: Shapes = {
     for (const x of [-12.4, -7]) brace(m, [x, 6, -7.6], [x, 2.6, -11.8]);
     for (const x of [-12.4, -7]) m.box(x, 0, -11.6, 0.4, 6.1, 0.4, post, 'tb');
     railing(m, [[-8.6, 6.4, -7.4], [-1.8, 6.4, -7.4], [-1.8, 6.4, -11.7]], { style: 'wood', tint: 0x9a7e58 });
-    bed(m, BELTS[0], [0.3, 0.6, 0.94]);
+    bed(m, BELTS[0], [0.26, 0.51, 0.8], true);
     bed(m, BELTS[1], [0.32, 0.62, 0.9]);
+    // Board in the low end. Below head height there is no way under the rollers.
+    const toe = BELTS[0].a, knee = at(BELTS[0], 0.26);
+    for (const side of [-1, 1]) {
+      const z = toe[2] + side * (BELT_WIDE / 2 + 0.14);
+      const [a, b] = side > 0 ? [toe, knee] : [knee, toe];
+      m.quad([a[0], 0, z], [a[0], a[1], z], [b[0], b[1], z], [b[0], 0, z], wood);
+    }
+    m.box(knee[0], 0, knee[2], 0.2, knee[1] - 0.2, BELT_WIDE, post, 'b');
     // Whoever stays on the first one goes where lint goes.
-    for (const z of [-17.2, -10]) m.box(-10.5, 0, z, 2.4, 2.3, 0.24, wood, 'b');
+    hopper(m);
     m.zone('trigger', -12.3, 0, -14, 2.2, 0.9, 6, { id: 'lint' });
     sign(m, -9.4, 7.6, -17.36, 1.6, 0.8, 0, { tex: 'label', tint: hue.brass });
-    r.mark('hopper', -12.3, 0, -14);
+    r.mark('hopper', -12.3, 0.16, -14);
     // The wheel that drives them hangs on the far wall, straight across from the way in.
     r.mark('wheel', -11.64, 5, 2.6, W);
     m.bar([-13.3, 5, 2.6], [-11, 5, 2.6], 0.29, strap, 10);
@@ -264,9 +274,19 @@ const shapes: Shapes = {
     racked(m, r, 'w', 6.2, 17, 0, 20);
     racked(m, r, 'e', -17, -7, 0, 20);
     // What the belt shakes off lies where it fell, and against everything it was swept to.
-    for (const [a, b] of [[[-13.2, -3], [-13.2, -16]], [[13.2, -16.4], [13.2, -7]], [[-7, -17.2], [12, -17.2]], [[3, 15.5], [-11, 15.5]], [[-13.2, 16], [-13.2, 7]]] as [[number, number], [number, number]][]) drift(m, a, b, 0.5);
+    bank(m, [
+      [-2, -17.5, -17, -16.6, -0.03], [1, -17.5, -16.9, -15.9, 0.74], [4.5, -17.5, -16.6, -15.6, 1.25],
+      [7, -17.5, -16.8, -15.7, 1.06], [10, -17.5, -16.5, -15.3, 1.54], [12.1, -17.5, -16.2, -14.6, 1.31], [13.5, -17.5, -16.5, -13.7, 0.82],
+    ], true);
+    // Turn the arriving feet round the low end of the belt, clear of its legs.
+    bank(m, [
+      [-8.4, -6.9, -6.3, -5.9, -0.03], [-6.4, -7.9, -6.6, -5, 0.66], [-3.1, -8.6, -6.9, -4.7, 1.02],
+      [-0.8, -9.4, -7.7, -5.1, 1.21], [1.7, -10.7, -8.3, -5.7, 1.49], [4.3, -11.5, -9.3, -6.8, 1.65],
+      [5.9, -11.5, -9.7, -7.5, 1.28], [6.9, -11.1, -9.8, -8.5, 0.69], [7.5, -10.5, -9.9, -9.4, -0.03],
+    ]);
+    for (const [a, b] of [[[-13.2, -3], [-13.2, -16]], [[13.2, -14], [13.2, -7]], [[-7, -17.2], [-2, -17.2]], [[3, 15.5], [-11, 15.5]], [[-13.2, 16], [-13.2, 7]]] as [[number, number], [number, number]][]) drift(m, a, b, 0.5);
     litter(m, 3, 0, 2, 4, 12);
-    litter(m, 8, 0, -12, 2.4, 7);
+    litter(m, 8.6, 0, -11, 1, 7);
     worn(m, [[-9, 9], [2, 7], [8, 1], [9.4, -6]]);
     // What comes up is weighed, on the first upright one sees.
     scales(m, -1.15, 2);
@@ -287,7 +307,7 @@ const shapes: Shapes = {
     cracks(m, r, 's', -13, 13, 14.6, 21, 8, { power: 0.8 });
     day(m, r, 3.4, 0, -1.6, 3.6, { strips: 4, long: 9, seen: false });
     day(m, r, -6.6, 0, 2.2, 2, { strips: 2, long: 7, seen: false });
-    trolley(m, 3.4, 0, -9.6, 1.45, { load: [DYES[2], DYES[2], DYES[1]] });
+    trolley(m, 3.4, 0, -4.6, 1.45, { load: [DYES[2], DYES[2], DYES[1]] });
     for (const x of [5, -4]) lampHung(m, r, x, 23.4, -12.4, 13.6 - (x < 0 ? 3 : 0), { reach: 12, power: 1.6 });
   },
 

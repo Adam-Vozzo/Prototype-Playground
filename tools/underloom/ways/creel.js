@@ -8,6 +8,9 @@ const DOWN = { x: 0, y: -1, z: 0 },
   at = (d, x, y, z) => d.w.here.p(x, y, z),
   flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+// The pale boards around the three sheet ends. Along the south wall the walker gets stuck on the bank behind the last sheet.
+const washing = [[25, 0, 7], [21, 0, -0.6], [15.6, 0, 1], [11.6, 0, 6.4], [4, 0, 6.6], [-2, 0, -0.6], [-5, 0, -0.4], [-6.7, 0, 7]];
+
 /**
  * Hold on towards a point until `done`. `jump`: press it at once; `leap`: press it when the point is that near; `free`: let go of the stick close by.
  */
@@ -120,17 +123,18 @@ const pin = (x, y, z) => async (d) => {
   return true;
 };
 /** Up a screw of steps round (cx, cz), whatever is a step higher and a little further round, until `high`. */
-const screw = (cx, cz, R, high, most, step = 0.9) => async (d) => {
+const screw = (cx, cz, R, high, most, racing = false) => async (d) => {
   const { p, g } = d,
+    step = 0.9,
     o = at(d, cx, 0, cz),
     q = o.clone(),
     down = o.clone().set(DOWN.x, DOWN.y, DOWN.z);
   for (let t = 0; t < most; t += 1 / 30) {
-    if (p.pos.y - o.y > high) return d.still(), true;
+    if (p.pos.y - o.y > high && (!racing || p.grounded)) return d.still(), true;
     const a = Math.atan2(p.pos.x - o.x, p.pos.z - o.z),
       seen = [];
     if (p.grounded)
-      for (let da = 0.2; da < 0.95; da += 0.04) {
+      for (let da = 0.2; da < (racing ? 1.17 : 0.95); da += 0.04) {
         q.set(o.x + Math.sin(a + da) * R, p.pos.y + 2.4, o.z + Math.cos(a + da) * R);
         const h = g.solids.ray(q, down, 2.4);
         if (h && h.point.y > p.pos.y + step * 0.45 && h.point.y < p.pos.y + step * 2.2) seen.push(da);
@@ -142,7 +146,8 @@ const screw = (cx, cz, R, high, most, step = 0.9) => async (d) => {
       d.press('jump', false);
       continue;
     }
-    const da = seen[Math.floor(seen.length / 2)];
+    // On the moving stair, take two when possible. Aim just inside the far edge as it comes round.
+    const da = racing ? seen.at(-1) - 0.1 : seen[Math.floor(seen.length / 2)];
     q.set(o.x + Math.sin(a + da) * R, p.pos.y, o.z + Math.cos(a + da) * R);
     d.press('jump');
     for (let k = 0; k < 0.62; k += 1 / 30, t += 1 / 30) {
@@ -228,8 +233,14 @@ const roads = [(d) => (d.at.y > 1 && d.at.y < 3 && Math.abs(d.at.x) < 3 && Math.
   zigzag = [[39, 1], [48, -1], [57, 1], [66, -1], [77, 1], [88, -1], [98, 1]].flatMap(([y, s]) => [ring(s > 0 ? -4.6 : -0.6, y + 3.8, s * 1.9), land(-2.6, y, s * 4.6)]),
   knows = (s) => (d) => d.p.stitches.has(s),
   either = (s, a, b) => async (d) => d.go(knows(s)(d) ? a : b),
-  // The stair: a pin through its wheel, or the chimney beside it.
-  stair = [either('ladder', [[-7.7, 0, 7], [-7.7, 0, 11.4], chimney(-9.3, -6.2, 11, 30.6), land(-7.7, 30, 6)], [[-1.6, 0, 11], pin(-4.9, 3.9, 10.6), [5, 0, 7.4], screw(2, 4, 4.2, 29.3, 90), land(-5.6, 30, 6)]), [-11.6, 30, -7.7]];
+  // The chimney, the stopped stair, or outrun it.
+  stair = [
+    either('ladder', [[-7.7, 0, 7], [-7.7, 0, 11.4], chimney(-9.3, -6.2, 11, 30.6), land(-7.7, 30, 6)], [
+      either('tacking', [[-1.6, 0, 11], pin(-4.9, 3.9, 10.6), [5, 0, 7.4], screw(2, 4, 4.2, 29.3, 90), land(-5.6, 30, 6)],
+        [[5, 0, 7.4], screw(2, 4, 4.2, 29.4, 34, true), hop(-5.6, 30, 4.6)]),
+    ]),
+    [-11.6, 30, -7.7],
+  ];
 
 export default {
   'creel.lowracks': {
@@ -267,6 +278,8 @@ export default {
     'cr-6>cr-5': [[-13.4, 0, -15.6], [-11.6, 1.2, -14], [-10.4, 2.4, -12], collar(8), [-7.9, 2.5, -14], [-7, 2.5, -13.4], ...thread(L[8], L[7]), collar(7), ...thread(L[7], L[6], null, 1.9), collar(6), ...thread(L[6], L[5]), land(5, 14, -5.6), [-6, 14, -5], ...thread(L[4], L[3]), collar(3), ...thread(L[3], L[2]), collar(2), ...thread(L[2], L[1]), collar(1), ...thread(L[1], L[0]), drop(16.5, 0, 12.5), 'cr-5'],
   },
   'creel.washing': {
+    'cr-8>cr-9': [...washing, [-9.7, 0, 14.6], 'cr-9'],
+    'cr-9>cr-8': [...washing.slice().reverse(), [30.6, 0, 9.3], 'cr-8'],
     // Over the bobbins somebody pegged it from, and a jump for it.
     '>cr-pin-wash': [walk(-4.7, 3.4, -4.9), walk(-2.4, 5.1, -2.2), (d) => towards(d, at(d, -2, 7.2, 1.4), () => d.p.move === 'pole', { jump: true, most: 3 })],
   },
@@ -319,7 +332,7 @@ export default {
   'creel.hoist': {
     // The cage is where one left it: a pull at the handle that says so, and down.
     'cr-hoist>cr-12': [
-      [5.3, 56, 0.4],
+      [5.3, 58, 0.4],
       (d) => {
         const h = d.g.things.all.find((e) => e.kind === 'lever' && /Run/.test(e.interact?.label ?? '') && e.pos.distanceTo(d.p.pos) < 4);
         if (h) h.interact.use(d.g);
@@ -330,6 +343,6 @@ export default {
       [-3.7, 30, -5],
       'cr-12',
     ],
-    'cr-12>cr-hoist': [[-3, 30, -1], ...zigzag, [2, 98, 5], [5.3, 98, 0.4], (d) => d.use(), (d) => d.until(() => d.at.y < 56.6, 40, 'the town'), (d) => d.wait(2), 'cr-hoist'],
+    'cr-12>cr-hoist': [[-3, 30, -1], ...zigzag, [2, 98, 5], [5.3, 98, 0.4], (d) => d.use(), (d) => d.until(() => d.at.y < 58.6, 40, 'the town'), (d) => d.wait(2), 'cr-hoist'],
   },
 };

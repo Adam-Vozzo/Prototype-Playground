@@ -35,14 +35,15 @@ const bun = () =>
     c.shade((_x, y) => 0.75 + 0.25 * Math.min(1, (y + 0.1) / 0.1));
   });
 
-/** Something to walk over and gain: 'lint', 'stitch', 'bun', or a notion id. Placed by an area, it stays taken. */
-export function pickup(game: Game, what: string, at: V3, count = 1): Entity {
+/**
+ * Something to walk over and gain: 'lint', 'stitch', 'bun', or a notion id. Placed by an area, it stays taken.
+ * A room of the world has to say so itself, with its name as `placed`: it is built while its neighbours already stand, and perhaps while the hero is in another region.
+ */
+export function pickup(game: Game, what: string, at: V3, count = 1, placed: boolean | string = !game.solids.geometry): Entity {
   const loom = game as Loom,
     skin = new Skin(),
     notion = notions[what],
-    small = what === 'lint',
-    // Made while the area is still being built: part of the place, so it is remembered. Otherwise it was dropped just now.
-    placed = !game.solids.geometry;
+    small = what === 'lint';
   const node = new T.Group();
   if (notion) node.add(notionMesh(what, skin));
   else if (!small) node.add(dress(what === 'bun' ? bun() : roll(), skin));
@@ -64,7 +65,7 @@ export function pickup(game: Game, what: string, at: V3, count = 1): Entity {
   const mid = new T.Vector3();
   e.update = (dt) => {
     if (placed && !flag) {
-      flag = `got:${game.area.id}:${what}:${at.toArray().map((v) => Math.round(v * 2)).join(',')}`;
+      flag = `got:${typeof placed === 'string' ? placed : game.area.id}:${what}:${at.toArray().map((v) => Math.round(v * 2)).join(',')}`;
       if (game.save.flags[flag]) return void (e.gone = true);
     }
     t += dt;

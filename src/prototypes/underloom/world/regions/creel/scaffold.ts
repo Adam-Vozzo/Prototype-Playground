@@ -5,7 +5,7 @@
 import type { Coat, Mason, P } from '../../../areas/mason';
 import type { ShapeKit } from '../../types';
 import { THICK } from '../../kit';
-import { beam, chance, deco, dist, joists, ledge, ramp, shade, tube } from '../../kits/common';
+import { beam, chance, deco, dist, joists, ledge, mix, ramp, shade, spline, tube } from '../../kits/common';
 import { floor, hue, kept, light, rack, sheet, stood, threads, wall, wood } from '../../kits/creel';
 import { SUN } from '../../../look/sun';
 
@@ -31,8 +31,7 @@ export function lines(r: ShapeKit, axis: 0 | 2, edge = 1.2): number[] {
   return out;
 }
 /**
- * A band of paint round an upright, in strokes a hand wide that don't end at the same height. It runs out thin at the top, one stroke in
- * six ran down, and where hands and shoulders go by, a metre to a metre and a half up and at the corners most, the wood is back.
+ * A band of paint round an upright, laid on by eye with a wide brush: its two edges waver by a finger or two and are thin, and where hands and shoulders go by, a metre to a metre and a half up and at the corners most, the wood is back.
  */
 function painted(m: Mason, x: number, z: number, t: number, tint: number, under: Coat) {
   const n = 8,
@@ -50,8 +49,9 @@ function painted(m: Mason, x: number, z: number, t: number, tint: number, under:
         edge = Math.min(i, n - 1 - i),
         lit = 0.93 + rnd() * 0.1,
         step = (k: number) => Math.round(rnd() * k) * 0.05,
-        low = 0.5 + step(3) - (rnd() < 0.17 ? 0.15 + step(3) : 0),
-        high = 2.45 + step(3),
+        wave = Math.sin(side * 2.1 + i * 0.55 + x + z) * 0.022,
+        low = 0.5 + wave + step(1) * 0.4,
+        high = 2.5 - wave + step(1) * 0.4,
         stroke = (y0: number, y1: number, k: number) => y1 - y0 > 0.02 && m.quad(at(u, y0), at(u + w, y0), at(u + w, y1), at(u, y1), coat(k, lit));
       const worn = rnd() < [0.9, 0.5, 0.2, 0.1][edge],
         a = worn ? 1 + step(6) : high,
@@ -62,7 +62,8 @@ function painted(m: Mason, x: number, z: number, t: number, tint: number, under:
         stroke(b, b + 0.1, 0.5);
         stroke(b + 0.1, high, 1);
       }
-      stroke(high, high + 0.05 + step(3), 0.45);
+      stroke(low - 0.05, low, 0.45);
+      stroke(high, high + 0.05, 0.45);
     }
   }
 }
@@ -164,6 +165,28 @@ export function doorways(m: Mason, r: ShapeKit, o: { skip?: string[]; long?: Rec
     });
   }
 }
+/** As in the Gallery, lay both edges off the same tangent. At a shared sill, cut across the grain along the room boundary. */
+export function curvedRunner(m: Mason, line: [number, number][], y: number, tint: number, wide: number, end = wide, sill?: 'first' | 'last') {
+  const path = spline(line.map(([x, z]) => [x, y + 0.06, z]), line.length * 5),
+    last = path.length - 1;
+  let along = 0;
+  const rows = path.map(([x, h, z], i) => {
+    const [a, , b] = path[Math.max(0, i - 1)], [u, , v] = path[Math.min(last, i + 1)],
+      [dx, dz] = i === 0 ? [line[1][0] - x, line[1][1] - z] : i === last ? [x - line.at(-2)![0], z - line.at(-2)![1]] : [u - a, v - b],
+      cut = (i === 0 && sill === 'first') || (i === last && sill === 'last'),
+      half = mix(wide, end, i / last) / 2, length = Math.hypot(dx, dz),
+      across = cut ? half * length / dz : half * dz / length, back = cut ? 0 : half * dx / length;
+    return [-1, -0.86, -0.75, 0.75, 0.86, 1].map((s): P => [x + across * s, h, z - back * s]);
+  });
+  for (let i = 1; i <= last; i++) {
+    const a = rows[i - 1], b = rows[i], next = along + dist(path[i - 1], path[i]) / 3;
+    for (let k = 0; k < 5; k++)
+      m.quad(a[k], b[k], b[k + 1], a[k + 1], { tex: 'cloth', tint: k % 2 ? 0xe8cfa4 : tint, solid: false, cell: 99 },
+        [[along, 0], [next, 0], [next, 1], [along, 1]]);
+    along = next;
+  }
+}
+
 /** A strip of cloth on the floor from point to point, for feet: dark, with a pale edge, and not quite flat any more. */
 export function runner(m: Mason, line: [number, number][], wide: number, tint: number, y = 0) {
   const c = chance(m, line[0][0], y, line[0][1], 87),
@@ -540,10 +563,10 @@ export function bleached(m: Mason, k = 0.6) {
     },
     quad = m.quad.bind(m),
     geo = m.geo.bind(m);
-  m.quad = (a, b, c, d, coat, uv) => {
+  m.quad = (a, b, c, d, coat, uv, soft) => {
     const [p, q, s] = [m.world(...a), m.world(...b), m.world(...d)],
       n = q.sub(p).cross(s.sub(p));
-    quad(a, b, c, d, fade(coat, n.x * -0.62 + n.y * 0.42 + n.z * 0.66 > 0.05 * n.length() ? k : k / 2), uv);
+    quad(a, b, c, d, fade(coat, n.x * -0.62 + n.y * 0.42 + n.z * 0.66 > 0.05 * n.length() ? k : k / 2), uv, soft);
   };
   m.geo = (g, at, coat) => geo(g, at, fade(coat, k * 0.75));
 }

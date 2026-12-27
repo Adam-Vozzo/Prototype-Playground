@@ -7,6 +7,8 @@
 import { Vector3 } from 'three';
 import { flat, silhouettes, type Side } from './air';
 import { blend } from './dress';
+import { rim } from '../../hollow';
+import { towed } from './well';
 import { c, k, onWall, shelf, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 const TAU = Math.PI * 2;
@@ -29,7 +31,7 @@ const SOUTH = -1.8,
   LEAVE = 2;
 
 /** Three strands, laid up right-handed: the grooves between them are what says rope. `keep` leaves out what nobody sees. */
-export function hawser(m: Mason, pts: P[], r: number, tint: number, o: { lay?: number; turn?: number; keep?: (out: Vector3, i: number) => boolean; glow?: number; groove?: number } = {}) {
+export function hawser(m: Mason, pts: P[], r: number, tint: number, o: { lay?: number; turn?: number; keep?: (out: Vector3, i: number) => boolean; glow?: number; groove?: number; own?: (i: number) => number } = {}) {
   const V = pts.map((p) => new Vector3(...p)),
     s = new Vector3(),
     d = new Vector3(),
@@ -55,7 +57,15 @@ export function hawser(m: Mason, pts: P[], r: number, tint: number, o: { lay?: n
   });
   const coat: Coat = { tex: 'roving', tint, solid: false, cell: 99, glow: o.glow },
     deep = { ...coat, tint: c.shade(tint, o.groove ?? 0.84) },
-    out = new Vector3();
+    out = new Vector3(),
+    // `own`: how much, from 0 to 1, its light is its own at that point and not the room's. For where it passes from one room into another.
+    lit = (i: number, shadeOf: number) => {
+      if (!o.own) return;
+      const [a, b] = [i - 1, i].map((n) => o.own!(n)),
+        [ga, gb] = [a, b].map((k) => c.mix(o.glow ?? 0, 0.8, k)),
+        [ta, tb] = [a, b].map((k) => c.shade(shadeOf, 1 - 0.2 * k));
+      return { glow: [ga, ga, gb, gb], tint: [ta, ta, tb, tb] };
+    };
   for (let i = 1; i < rows.length; i++)
     for (let j = 0; j < 12; j++) {
       const [a, b] = [rows[i - 1], rows[i]];
@@ -64,7 +74,7 @@ export function hawser(m: Mason, pts: P[], r: number, tint: number, o: { lay?: n
       const u = (j % 4) / 4,
         w = u + 0.25,
         [v0, v1] = [a.long / 3, b.long / 3];
-      m.quad(a.at[j].toArray(), a.at[j + 1].toArray(), b.at[j + 1].toArray(), b.at[j].toArray(), j % 4 ? coat : deep, [[u, v0], [w, v0], [w, v1], [u, v1]]);
+      m.quad(a.at[j].toArray(), a.at[j + 1].toArray(), b.at[j + 1].toArray(), b.at[j].toArray(), j % 4 ? coat : deep, [[u, v0], [w, v0], [w, v1], [u, v1]], lit(i, (j % 4 ? coat : deep).tint!));
     }
 }
 /**
@@ -449,12 +459,14 @@ export function coiled(m: Mason, r: ShapeKit) {
   const wood: Coat = { ...timber, tint: 0xb08672, cell: 1.6 };
   shelf(m, r, 'w', -out[2] + 0.6, out[1], 6.6, 3.8, { coat: wood, felt: false });
   shelf(m, r, 's', 9.4, 6.4, 6, 3.2, { coat: wood, felt: false });
-  for (const d of ['th-3', 'th-4'])
-    onWall(r, m, d === 'th-3' ? 's' : 'w', () => {
-      const [x, y] = d === 'th-3' ? [-r.doors[d].at[0], 0] : [-out[2], out[1]];
-      for (const s of [-1, 1]) m.box(x + s * 1.62, y, 0.2, 0.62, 3.2, 0.5, { ...wood, solid: false }, 'nb');
-      m.box(x, y + 3.1, 0.24, 4.4, 0.62, 0.62, { ...wood, solid: false }, 'n');
-    });
+  onWall(r, m, 'w', () => {
+    const [x, y] = [-out[2], out[1]];
+    for (const s of [-1, 1]) m.box(x + s * 1.62, y, 0.2, 0.62, 3.2, 0.5, { ...wood, solid: false }, 'nb');
+    m.box(x, y + 3.1, 0.24, 4.4, 0.62, 0.62, { ...wood, solid: false }, 'n');
+  });
+  // The way in is a hole, and what tore it is still in it.
+  rim(m, r, 'th-3', { ...gloom, cell: 1.4 });
+  towed(m, r);
   // The pennant: out of the door above, over the edge of the shelf and down, in a breath of air.
   const flag: P[] = [[-20.9, 18.06, 18.1], [-18.6, 18.06, 18.2], [-17.45, 18.05, 18.3], [-17.36, 17.7, 18.3], ...Array.from({ length: 11 }, (_, i): P => [-17.34 + Math.sin(i * 0.75) * 0.16 + i * 0.02, 16.9 - i * 0.82, 18.3 + Math.sin(i * 0.5) * 0.1])],
     W = 1.7,

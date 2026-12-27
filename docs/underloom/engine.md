@@ -16,6 +16,7 @@ world/stream.ts             which rooms exist right now, and the hero stepping f
 world/works.ts, worker.ts   hands rooms to two workers: run `shape`, bake light, build the BVH, paint textures
 world/bake.ts, shapes.ts    what the worker does for one room (also runs on the main thread where there are no workers)
 world/kit.ts                the `r` that `shape` gets: walls, floors, water, marks
+world/hollow.ts             rooms that aren't boxes, hollowed out of the solid piece by piece
 world/room.ts               one room while it exists, and the `r` that `live` gets
 world/doors.ts              shutters, arches, lifts, latches, seals, drops
 world/fall.ts               a drop whose other end is far away (`atB`): down through open air and cloud while the room below is made
@@ -90,7 +91,7 @@ const lives: Lives = {
 export default lives;
 ```
 
-`world/regions/proof` is the same thing for seven rooms with every kind of door. What else is worth knowing:
+`world/regions/proof` is the same thing for ten rooms with every kind of door. What else is worth knowing:
 
 - **Doors are made for you**: shutter, lift car, hatch, latch lever, threads of a seal. You make the way to them. A door's sill is at `r.doors[id].at`; for `up` and `down` that is the middle of the hole.
   Two rooms' walls stand back to back, 0.6 m each, so a doorway is 1.2 m deep. Behind a lift door the car takes 4.4 m by 4.4 m by 3.9 m outside your box; nothing of yours may stand there.
@@ -107,6 +108,23 @@ export default lives;
 - **After an event**: `r.flag('#row')` in a shape asks whether it has happened, and the room is made again when the answer changes. `palettes: { '#row': 'drifts.still' }` in the plan changes light and air. `r.shut(true)` keeps every door of the room shut while something is going on.
 - **Where somebody must be able to stand** belongs in the plan as `stands: { barber: 'the Snip with the comb' }`; the shape answers with `r.mark('barber', ...)`, and room.mjs asks for it. A mark called `spawn.gate` is a place `go('world', 'region.room:gate')` sets the hero down.
 - **A fresh file isn't seen by the running dev server** until the file that looks for it is touched: `touch src/prototypes/underloom/world/{shapes,room,palettes}.ts`. Never import a file before it exists: that stops the game for everybody.
+
+### Rooms that aren't boxes
+
+`r.walls`, `r.floor` and `r.ceiling` line the box of the plan. `world/hollow.ts` doesn't know the box: you say what is open and what is left standing, in order, and the later word counts. The top of the file has a short example, `proof.hollow`, `proof.nook` and `proof.cellar` are three whole ones.
+
+- `space`: an outline (`bent` corners each with a radius of their own, `oval`, `curve` through points) from floor to roof. The wall is a profile that may lean, belly, step or close to a point, floor and roof may be a height for every place. `mass`: the same, but solid. `way`: a passage along a path, any section, changing as it goes. `band`: a slope or a stair along a path, lying in the open. `mouth`: from a door to the open; at the door it has the door's exact opening.
+- Pieces that touch are one room: each surface is cut where another has opened or filled the place, to within a few millimetres. Nothing to line up. A tower over a hall leaves of its floor only the gallery that has the hall's roof under it.
+- `h.open(x, y, z)` says how many metres from the next side a place is, so a lamp, a mark or a heap can ask before it stands in the rock. Everything the Mason and `r` can do goes on working beside it; call `h.done()` before or after, once.
+- A floor that meets another at a height that is nearly but not quite the same leaves a lip one sees. Take the same height, or a step.
+- **An opening two rooms share.** A door of the plan with an `outline` is a hole of that shape, from both sides, up to 12 m wide: no frame, no leaf, whatever its `kind` (which still says what a fight does with it: then the leaf is there). `mouth` takes the shape by itself; a room that is a box calls `rim(m, r, id, coat)` once. What goes through it, a rope, a cloth, a drift, a stain, is written once in the opening's own space and built by both rooms: `half(r, id)` gives `side`, `at(p)` and `mine(path)`. `thrums/well.ts`, `towed`, is the example. Whether one sees through it or is turned away from it is a matter of the `via` of its mouth.
+- What changes with an event has to meet in the opening whichever half has been made again and whichever hasn't: let it go through the same point in the same direction before and after. Its light too: each room lights its own half, so near the opening let it shine of itself (`own` of `hawser`, `glow` of `strip`).
+- `sight` in the plan is how many metres away one can see into the opening, in a and in b; from there on the other room has to be there. `checks/sight.js` measures it. The longer it is, the longer both rooms are drawn at once.
+- Shapes that leave hairline cracks (less than a hand wide, seen from few places): a wall that bellies *and* leans where it runs into the steep foot of a vault; two nearly level floors that cross at a shallow angle; three floors of one height meeting in one point. Let one of the two be upright there, or make a real step.
+- What it costs: 1,000 to 10,000 triangles for a room and up to a second in the worker. `cell` makes a curved floor or roof finer.
+- After a change to the file itself: `node tools/underloom/hollow.mjs`, which builds rooms from chance and looks for light through their walls.
+
+It makes bends and leaning walls cheap, not good. What the room is for decides its shape ([bar.md](bar.md), section 2), and a room that was a box in life, a drawer or a crate, may stay one.
 
 Look at it: `node tools/underloom/shot.mjs --out a.png --room thrums.stair --door th-3`, with `--cam ~4,3,8 --look ~0,1,0` to stand somewhere in the room, or open `#/underloom?room=thrums.stair&debug=1`. In a script or the console, `__loom.world` has `here`, `sites`,
 `doors`, `slow` (the longest single steps on the main thread, by room) and `works.tally` (what each room cost the worker); `__loom.go('world', 'thrums.stair:th-3')` takes you there. A script that waits for rooms must let time pass: `g.frame(1 / 30)`, then `await` a few milliseconds, as in `checks/world.js`.
@@ -180,4 +198,6 @@ staged: [
   how many old doors? How many ways are open at each point? How many hours, by region? With `--space`: do boxes overlap, do doors lie on shared faces?
 - `node tools/underloom/room.mjs <region>[.room]`: runs shapes without a browser. Triangles, textures, time, is each doorway clear and does it have a
   floor, does anything leave the box, can a walker get from door to door.
+- `node tools/underloom/shapes.mjs <region> --out a.png`: its rooms from above, to one scale, and in words how much of each runs along its box and how
+  level it is. To look with, not to pass.
 - `shot.mjs --room region.room [--door id]`: pictures and scripts in the running game. `r.walk` helpers drive the real hero.

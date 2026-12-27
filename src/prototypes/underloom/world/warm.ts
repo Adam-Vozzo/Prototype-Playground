@@ -118,8 +118,10 @@ function samples(game: Loom): T.Object3D[] {
 function watch(game: Loom) {
   const { renderer } = game,
     gl = renderer.getContext(),
-    list = renderer.info.programs!,
-    push = list.push;
+    list = renderer.info.programs;
+  // Nothing is ever built where there is no card: tools/underloom/walk-node.mjs has only a pretend one.
+  if (!list) return;
+  const push = list.push;
   list.push = (...made) => {
     for (const program of made) {
       const source = gl.getShaderSource((program as unknown as { vertexShader: WebGLShader }).vertexShader) ?? '',

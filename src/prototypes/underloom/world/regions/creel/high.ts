@@ -3,10 +3,11 @@ import type { Coat, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { beam, chance, deco, drape, ledge, railing, sag, shade, sign, tau, tilted, tube, turned } from '../../kits/common';
 import { bobbin, bobbinStair, hue, kept, nook, pulley, quills, RED, sheet, shelf, slats, spindle, threads, turnedWood, vent, wood } from '../../kits/creel';
-import { bleached, cracks, day, doorways, drift, DYES, ground, racked, gapped, rafters, boards, brace, darker, deck, lampHung, lampOn, lines, post, press, spot, stack, tie, uprights, walling, runner, gangway, panel, panels, warp } from './scaffold';
+import { bleached, cracks, curvedRunner, day, doorways, drift, DYES, ground, racked, gapped, rafters, boards, brace, darker, deck, lampHung, lampOn, lines, post, press, spot, stack, strap, tie, uprights, walling, runner, gangway, panel, panels, warp } from './scaffold';
 import { hank, lit, litter, skeins, streamer, stub, trolley, worn } from './dress';
 import { laced } from '../../../player/holds';
 import { LANES, SPINDLES, STAIR, WEB, WHEEL } from './sites';
+import { hem } from './hem';
 
 const W = Math.PI / 2,
   rail = { style: 'wood', tint: 0x9a7e58 } as const,
@@ -15,7 +16,7 @@ const W = Math.PI / 2,
 
 const shapes: Shapes = {
   turning(m, r) {
-    doorways(m, r);
+    doorways(m, r, { long: { 'cr-5': 0 } });
     r.floor(ground);
     // The higher one gets, the more of the afternoon comes in.
     for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
@@ -25,7 +26,13 @@ const shapes: Shapes = {
     r.daylight();
     r.ceiling({ ...darker(walling), cell: 5 });
     const { x, z, r: R, high } = STAIR;
-    uprights(m, r, { skip: (a, b) => a === x && b === z });
+    uprights(m, r, { skip: (a, b) => (a === x && b === z) || (a === -10 && b === -8) });
+    // Carry the last storey's post over the way in from Spindle Wood.
+    m.box(-10, 0, -8, 0.8, 29.7, 0.8, post, 'tb');
+    m.box(-10, 33.4, -4.7, 0.84, 0.86, 17.4, post);
+    m.box(-10, 34.26, -8, 0.8, r.h - 34.26, 0.8, post, 'tb');
+    for (const y of [4, 14, 24, 44]) m.box(-10, y - 0.2, -8, 0.92, 0.4, 0.92, strap);
+    curvedRunner(m, [[-13.97, -7.7], [-11.6, -7.7], [-9, -7.1], [-6.5, -5], [-5.4, -1], [-5.6, 4.6]], 30, 0x9e343c, 1.3);
     // The upright in the middle is a turned one: everything hangs on it.
     turned(m, x, 0, z, Array.from({ length: 9 }, (_, i): [number, number] => [(47.4 * i) / 8, 0.75 - i * 0.02]), 10, { ...turnedWood, tint: 0xb89468, cell: 5 }, { caps: false });
     for (const y of [16, 28, 40]) turned(m, x, y, z, [[0, 0.78], [0.15, 1], [0.45, 1], [0.6, 0.78]], 10, deco({ tex: 'brass', tint: hue.brass }), { caps: false });
@@ -453,7 +460,7 @@ const shapes: Shapes = {
 
   washing(m, r) {
     bleached(m, 0.5);
-    doorways(m, r);
+    doorways(m, r, { skip: ['cr-9'] });
     r.floor(ground);
     // A drying floor: no roof to speak of, and the south side off from the height of a man on a ladder.
     for (const s of ['n', 'e', 'w'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
@@ -461,7 +468,10 @@ const shapes: Shapes = {
     r.outlook();
     r.daylight();
     rafters(m, r, { ...darker(walling), cell: 6 }, 7);
-    uprights(m, r);
+    // Carry the post over the last turn on the tie. Its old foot was in the bend of the walk.
+    uprights(m, r, { skip: (x, z) => x === -4 && z === 0 });
+    m.box(-4, 10, 0, 0.8, r.h - 10, 0.8, post, 'tb');
+    tie(m, [-16, 9.5, 0], [8, 9.5, 0], 0.72);
     for (const z of lines(r, 2)) tie(m, [-31.4, 22, z], [31.4, 22, z], 0.6);
     for (const x of lines(r, 0)) tie(m, [x, 10, -15.4], [x, 10, 15.4], 0.5);
     // The lines: from one end of the room to the other, at three heights. `live` hangs the sleepers on them.
@@ -488,7 +498,7 @@ const shapes: Shapes = {
           },
           // Woven small: a sheet is looked at from a step away here.
           size = { wide: 6.8, high: 10 };
-        drape(m, 4, 3, put, { tex: 'cloth', tint: own, solid: 'cloth', glow: dyed ? 0.14 : 0.5 }, size);
+        drape(m, 4, 3, put, { tex: 'cloth', tint: x === -3 && i < 2 ? [0x575174, 0x69566e][i] : own, solid: 'cloth', glow: x === -3 ? 0.06 : dyed ? 0.14 : 0.5 }, size);
         if (!dyed) for (const [v0, high, k] of [[0.05, 0.07, 1], [0.16, 0.025, 1], [0.84, 0.04, 0]]) for (const s of [-1, 1]) drape(m, 4, 1, (u, v) => put(u, v0 + v * high, s * 0.06), deco({ tex: 'cloth', tint: k ? 0x9a6284 : 0x7c88a4, double: true }), size);
       }
     }
@@ -505,18 +515,30 @@ const shapes: Shapes = {
     beam(m, [-15.9, 6.4, -10.4], [-15.9, 5.4, -11.7], 0.18, 0.2, deco(post));
     // In the middle of it all, a prop for the lines with a flat top, and somebody asleep on it.
     m.box(2, 0, -2, 1.3, 7, 1.3, post, 'tb');
+    // Dark washing behind the prop closes out the bright racks before the last turn.
+    const washingLine = sag([2, 5.4, -2], [8, 5.4, 0], 0.32, 12);
+    tube(m, washingLine, 0.05, deco({ tex: 'twist', tint: threads[2] }), { n: 5 });
+    for (let i = 0; i < 2; i++) {
+      const panel = (u: number, v: number): P => {
+        const t = (i + u) / 3, fold = Math.sin(15 * u + v) * 0.09;
+        return [2 + t * 6, 5.4 - 1.28 * t * (1 - t) - v * (4.45 - i * 0.16 + 0.11 * Math.sin(u * Math.PI)), -2 + 2 * t + fold * v];
+      };
+      drape(m, 8, 4, panel, { tex: 'cloth', tint: i ? 0x67516c : 0x504669, solid: 'cloth' }, { wide: 2.1, high: 4.5 });
+    }
     ledge(m, 2, 7, -2, 2.6, 0.24, 2.6, wood, { top: boards });
     r.mark('sleeper', 2, 7.24, -2);
     spot(r, 'cr-pin-wash', -2, 7.2, 1.4);
     // Whoever pegged it stood on something, and has left it there.
-    bobbin(m, -6.2, 0, -3.2, 1.7, { tint: RED, wide: 0.55 });
-    bobbin(m, -4.7, 0, -4.9, 3.4, { tint: kept(-4.7, 3, -4.9), wide: 0.36 });
-    bobbin(m, -2.4, 0, -2.6, 5.1, { tint: kept(-2.4, 4, -2.6), wide: 0.3 });
+    bobbin(m, -6.2, 0, -4.3, 1.7, { tint: RED, wide: 0.55 });
+    bobbin(m, -4.7, 0, -6, 3.4, { tint: kept(-4.7, 3, -4.9), wide: 0.36 });
+    // Nearly unwound. The rim still gives a foothold for the pin, the waist leaves the camera room to turn.
+    bobbin(m, -2.4, 0, -3.2, 5.1, { tint: kept(-2.4, 4, -2.6), wide: 0.28, full: 0.08 });
     ledge(m, 26, 0, -11, 7, 2.2, 6, { ...wood, cell: 3 }, { top: boards });
     nook(m, r, -26, 0, -10, 'baskets', { s: 5 });
     bobbin(m, 27, 2.2, -11.6, 2, { tint: threads[0] });
     lampOn(m, r, 31.3, 4.4, 5, -W, { reach: 12, power: 1.4 });
-    lampOn(m, r, -9.7, 5.2, 15.3, Math.PI, { reach: 13, power: 1.3 });
+    hem(m, r.doors['cr-9']);
+    lampOn(m, r, -17.4, 4.2, 15.3, Math.PI, { reach: 13, power: 1.3 });
     lampHung(m, r, 14, 31.4, 0, 9, { reach: 20, power: 1, size: 1.3 });
     lampHung(m, r, -18, 31.4, 0, 9, { reach: 20, power: 1, size: 1.3 });
     slats(m, r, -31.1, 6, 0, 18, 18, { yaw: W, reach: 22, power: 1.2, gap: 0.3 });
@@ -526,8 +548,8 @@ const shapes: Shapes = {
     // The long tie of the west racks comes through at head height. It has been a clothes rail since the first wet day.
     skeins(m, [7, 3, -14], [7, 3, 14], 13, { long: 1.6, rod: false });
     // Round the end of every lane, never under: that is how one wakes nobody.
-    worn(m, [[31.4, 9.3], [25, 7], [21, -0.6], [15.6, 1], [11.6, 6.4], [4, 6.6], [-2, -1.4], [-9.7, 2.6], [-9.7, 14.4]]);
-    for (const [x, z, w] of [[26.6, -2, 4.4], [15.4, -7, 5], [4.4, -7.4, 6], [-9.4, -6, 5], [-19.4, 0, 3.6]]) day(m, r, x, 0, z, w, { from: 34 });
+    worn(m, [[31.4, 9.3], [25, 7], [21, -0.6], [15.6, 1], [11.6, 6.4], [4, 6.6], [-2, -0.6], [-5, -0.4], [-6.7, 7]]);
+    for (const [x, z, w] of [[26.6, -2, 4.4], [15.4, -7, 5], [-9.4, -6, 5], [-19.4, 0, 3.6]]) day(m, r, x, 0, z, w, { from: 34 });
     drift(m, [31, -15.2], [-31, -15.2], 0.4);
   },
 

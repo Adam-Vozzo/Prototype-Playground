@@ -114,6 +114,111 @@ export function cliffs(m: Mason) {
   }
 }
 
+/** At the Yard latch. Each row gives the two free corners of a card in plan,
+ * the depth of its fold and the turn of one corner. The other end is pinched
+ * between the shelf and the bound part of the packet. */
+export function burst(m: Mason) {
+  const tie: Coat = { tex: 'rag', tint: 0x17b9a1, solid: false, double: true, glow: 0.52, cell: 99 };
+  type Corners = [number, number, number, number, number, number];
+  function packet(left: number, right: number, y: number, z: number, leaves: [Corners, Corners, Corners, Corners]) {
+    const edge = { ...pages, tint: 0xeec69d, glow: 0.21, cell: 99 },
+      width = right - left, mid = (left + right) / 2;
+    // Two bands still grip the heavy end, just underneath the shelf.
+    m.box(mid, y - 2.15, z - 1.06, width, 1.65, 2.38, edge, 'tb');
+    m.quad([left, y - 2.15, z - 2.25], [right, y - 2.15, z - 2.25],
+      [right, y - 2.15, z + 0.13], [left, y - 2.15, z + 0.13], { ...paper, tint: 0xc5a28b, glow: 0.15, cell: 99 });
+    for (const back of [0.32, 1.84]) {
+      m.box(mid, y - 2.18, z - back, width + 0.06, 1.68, 0.32, { ...tape, glow: 0.14 }, 'tns');
+    }
+
+    function sheet([ax, az, bx, bz, fall, curl]: Corners, layer: number) {
+      const thick = [0.13, 0.16, 0.19, 0.26][layer],
+        tint = [0xffe5b8, 0xd8aa91, 0xffedce, 0xd5b6a8][layer],
+        face = { ...paper, tint, glow: layer % 2 ? 0.22 : 0.37, cell: 99 },
+        rim = { ...edge, tint: layer % 2 ? 0xb78369 : 0xffebc8 },
+        uv = (u: number, v: number): [number, number] => [u * 1.1 + layer / 3, -v * 1.72],
+        at = (u: number, v: number, height = 0): P => {
+          const x = left + width * u,
+            turn = (curl > 0 ? u : 1 - u) ** 4 * v ** 4;
+          return [
+            x + (ax + (bx - ax) * u - x) * v,
+            y - layer * 0.24 - fall * v * (0.38 + 0.62 * v) + Math.abs(curl) * turn + height,
+            z + (az + (bz - az) * u - z) * v - 0.24 * turn,
+          ];
+        };
+      // One mesh for the picture and the footing. Align the punches with the
+      // card, including where its edge turns back on itself.
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) {
+        const l = i / 5, r = (i + 1) / 5, s = j / 6, t = (j + 1) / 6,
+          a = at(l, s), b = at(r, s), c = at(l, t), d = at(r, t),
+          e = at(l, s, -thick), f = at(r, s, -thick), g = at(l, t, -thick), h = at(r, t, -thick),
+          lo = face.glow * (0.25 + s), hi = face.glow * (0.25 + t);
+        m.quad(c, d, b, a, face, [uv(l, t), uv(r, t), uv(r, s), uv(l, s)], { glow: [hi, hi, lo, lo] });
+        m.quad(g, e, f, h, face, [uv(l, t), uv(l, s), uv(r, s), uv(r, t)], { glow: [hi, lo, lo, hi] });
+        if (!i) m.quad(e, g, c, a, rim);
+        if (i === 4) m.quad(h, f, b, d, rim);
+        if (j === 5) m.quad(g, h, d, c, rim);
+      }
+      return at;
+    }
+    const top = sheet(leaves[0], 0);
+    for (let i = 1; i < leaves.length; i++) sheet(leaves[i], i);
+    return top;
+  }
+  // The long edge runs away to the left, opening a view of the carpet
+  // before the corner. The lower fan leaves a clear drop on its right.
+  const high = packet(-32.02, -28.42, 26, -14.4, [
+    [-29.86, -9.26, -26.49, -10.95, 2.03, -0.54],
+    [-30.89, -9.22, -27.02, -11.83, 2.43, -0.7],
+    [-31.08, -10.6, -27.49, -11.27, 2.85, -0.78],
+    [-32.18, -10.87, -28.35, -12.12, 3.15, -0.89],
+  ]);
+  const low = packet(-34.98, -31.56, 13, -9, [
+    [-30.64, -4.36, -26.65, -6.07, 0.77, 0.36],
+    [-31.76, -4.25, -27.75, -6.31, 1.05, -0.49],
+    [-32.73, -5.33, -28.61, -5.68, 1.52, 0.42],
+    [-33.98, -5.68, -29.97, -6.89, 1.94, -0.57],
+  ]);
+
+  // Follow the actual creases, fold over the last edge, then trail back
+  // over the walk and tuck the end under the slipped cards by the runner.
+  type Band = [P, P];
+  const band = (x: number, y: number, z: number, twist = 0): Band => {
+    const dx = 0.52 * Math.cos(twist), dz = 0.52 * Math.sin(twist);
+    return [[x - dx, y, z - dz], [x + dx, y, z + dz]];
+  };
+  const over: Band[] = [band(-29.62, 26.04, -16.94)];
+  for (let i = 0; i <= 6; i++) over.push([high(0.2, i / 6, 0.04), high(0.48, i / 6, 0.04)]);
+  over.push(band(-28.64, 24.07, -9.72, -0.46), band(-28.61, 23.86, -9.57, -0.42),
+    band(-29.24, 21.5, -8.56), band(-29.76, 17.1, -8.14), band(-30.32, 13.8, -7.73), band(-30.32, 12.99, -7.52));
+  for (let i = 3; i <= 6; i++) {
+    const u = 0.66 - (i - 3) * 0.08;
+    over.push([low(u - 0.14, i / 6, 0.04), low(u + 0.14, i / 6, 0.04)]);
+  }
+  // At the tear one ply doubles back. Separate the last few strands.
+  const fold: Band = [[-29.53, 12.32, -4.44], [-28.22, 12.33, -4.87]],
+    crest: Band = [[-29.5, 12.6, -4.64], [-28.31, 12.72, -5.14]],
+    fray = (u: number, d = 0): P => [-29.74 + u * 1.16 - d * 0.31, 12.48 + u * 0.05 + d * 0.22, -5.34 - u * 0.42 - d];
+  m.quad(...fold, crest[1], crest[0], { ...tie, tint: 0x104f53 });
+  m.quad(...crest, fray(1), fray(0), { ...tie, tint: 0x39cdb1 });
+  const ends = [0.23, 0.4, 0.16, 0.31, 0.28, 0.55, 0.33, 0.62, 0.46];
+  ends.forEach((d, i) => {
+    const a = i / ends.length, b = (i + 1) / ends.length;
+    m.quad(fray(a), fray(b), fray(b - 0.02, d * 0.82), fray(a, d), { ...tie, tint: i % 2 ? 0x29af98 : 0x39cdb1 });
+  });
+  over.push([[-29.48, 12.37, -4.63], [-28.27, 12.49, -5.1]], fold, band(-28.96, 12.08, -4.55, -0.24));
+  const loose = spline([
+    [-29.26, 11.61, -4.65], [-29.34, 9.3, -4.92], [-29.12, 7.8, -6.42],
+    [-28.3, 6.7, -8.26], [-27.5, 5.74, -8.84], [-26.86, 4.78, -8.59],
+    [-26.33, 2.58, -6.78], [-26.12, 0.28, -5.46],
+  ], 24);
+  loose.forEach(([x, y, z], i) => over.push(band(x, y, z, Math.sin(i * PI / 24) * 0.84)));
+  for (let i = 1; i < over.length; i++) {
+    const [a, b] = over[i - 1], [c, d] = over[i];
+    m.quad(a, b, d, c, tie);
+  }
+}
+
 /** The cross trees take the weight of the rotating cards. The rail over
  * their backs carries the keeper of the hoist and ends at her awning. */
 export function gantry(m: Mason) {

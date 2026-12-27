@@ -44,14 +44,18 @@ const lives: Lives = {
   async eaves(r) {
     furnish(r, { 'kr-page-eaves': 'page' });
     weather(r, { wet: [{ at: [7, 4.03, 4.4], w: 13, d: 7 }, { at: [8, 16.73, -17.4], w: 17, d: 2.6 }] });
+    await r.breath();
     tail(r);
+    await r.breath();
     // Over the tear, at the top: a hand in one's back on the way over, and a hand on one's chest on the way home. The ribbons know a second before.
     const way: P3 = [-4.2, 0, 0],
       beat = { every: 6, low: 0.2 };
     gale(r, [-2.6, 29.4, -19.8], [10.5, 6, 6], way, beat);
     ribbons(r, spots(r, 'ribbon'), way, beat);
+    await r.breath();
     runnels(r, [...GULLY], 2.4, 2.4);
     runnels(r, [...LAUNDER], 1.6, 3.6);
+    await r.breath();
     r.read('kr-rain', [10.6, 5.2, 6.4], {
       title: still(r) ? 'Outside' : 'Rain',
       sort: 'WEATHER',
