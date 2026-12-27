@@ -33,7 +33,7 @@ All rooms built and furnished. `room.mjs drifts`: nothing wrong.
 
 ## Next
 1. The shared camera keeps looking up after one has aimed up (Needle Room, from the pin on: 32 degrees up while one drops), and between two walls 3.9 m apart it has no room behind the hero (Picker Hall, 10, 5, -12).
-2. The Walk and the Field's gap against the other fifteen doors of `shapes-drifts`: only dr-4, dr-5 and the stair have been done. The pale house one sees over the Field's wheel is the White Den from outside (`footed` and `snowed` in `world/vistas/regions.ts`: its eave, ventilators and bare slates). The wood on the level edge behind it is at the end of `world/vistas/ground.ts`.
+2. The Walk and the Field's gap against the other fifteen doors of `shapes-drifts`: only dr-4, dr-5 and the stair have been done. The pale house one sees over the Field's wheel is the White Den from outside (`footed` and `snowed` in `world/vistas/regions.ts`: its eave, ventilators and bare slates). The wood on the level edge behind it is at the end of `regions` in the same file.
 3. The breath in the Vent with the bell.
 
 ## How to work on it
