@@ -489,10 +489,13 @@ export function crankshaft(r: Room) {
         // Rings on it, polished.
         for (const side of [-1, 1]) m.at(0, 0, zz + side * s * 0.31, 0, () => tilted(m, 0, 0, 0, 0, Math.PI / 2, 0, () => turned(m, 0, -0.35, 0, [[0, t * 1.12], [0.12, t * 1.24], [0.6, t * 1.24], [0.7, t * 1.12]], 12, deco({ ...bright, tint: 0xffd48c, glow: 0.4 }), { caps: false })));
       });
-      // What lies between one elbow and the next, and the bevel at the end.
       tube(m, [[0, 0, z[0] - each - 5], [0, 0, z[0] - each]], t, bright, { n: 9 });
-      tube(m, [[0, 0, z[3] - 2], [0, 0, 46]], t * 0.7, bright, { n: 8 });
-      m.at(0, 0, 45, 0, () => tilted(m, 0, 0, 0, 0, Math.PI / 2, 0, () => turned(m, 0, 0, 0, [[0, 3.6], [0.4, 4], [1.4, 3], [1.5, 1]], 16, { ...iron, cell: 3 })));
+      // Beyond the last bearing, on the same casting. Only the throw spans the gap between the two cheeks.
+      tilted(m, 0, 0, z[3] + each - 1.8, 0, Math.PI / 2, 0, () => {
+        const rim = { ...iron, tint: 0xb3b8a2, glow: 0.21, cell: 99 };
+        turned(m, 0, 0, 0, [[0, 2.3], [0.25, 2.6], [0.3, 4.5], [0.14, 4.7], [0.14, 5.15], [1.5, 5.15], [1.5, 4.6], [1.3, 4.5], [1.3, 2.4], [1.74, 2.1]], 24, rim);
+        for (let i = 0; i < 24; i++) m.at(0, 0, 0, (i / 24) * tau, () => m.box(0, 0.24, 5.37, 0.65, 1.16, 0.66, rim, 'n'));
+      });
     }, true),
     p = own(r, at);
   m.place(part, ...p);
