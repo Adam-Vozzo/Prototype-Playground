@@ -369,6 +369,8 @@ export class Site {
       { plan, region } = this.placed,
       notes = (game.save.rooms[this.id] ??= {}),
       at = (p: V3 | P3): V3 => (Array.isArray(p) ? this.p(...p) : p.clone()),
+      /** What has been put out to be found here, so that one thing asked for twice is one thing, moved, and not two. */
+      found = new Map<string, Entity>(),
       frame = new T.Matrix4().makeTranslation(...plan.at!);
     // Its Mason works in the room's own space for good.
     this.m.rebase(frame);
@@ -404,8 +406,12 @@ export class Site {
         const it = plan.items?.find((i) => i.id === id);
         if (!it) throw new Error(`The plan has no item '${id}' in ${self.id}. It has: ${(plan.items ?? []).map((i) => i.id).join(', ') || 'none'}`);
         if (game.save.taken[id]) return null;
+        // There is one of each. Asked for again, by a glass case round it or whoever carries it, it is that one.
+        const there = found.get(id);
+        if (there && !there.gone) return there.pos.copy(at(p)), there;
         const e = r.add(itemEntity(g, it, at(p)));
         e.planned = id;
+        found.set(id, e);
         return e;
       },
       read(id, p, card, radius = 0.5) {

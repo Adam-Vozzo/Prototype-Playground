@@ -342,6 +342,32 @@ function knot(game: Game, at: V3, n: number, neat = false): Entity {
   return game.things.add(e);
 }
 
+/* ---- going home without dying ---- */
+/** The room of the bed they would wake in, or null where there is none to go back to: in the dream, or before the first. */
+export function bed(game: Game): string | null {
+  const { save, world } = root(game);
+  return world && save.bedRoom && world.atlas.rooms.has(save.bedRoom) ? save.bedRoom : null;
+}
+/**
+ * Back to the last bed, from anywhere, with everything they carry and as hurt as they are. It costs nothing but the way back: leaving
+ * and coming in again always did the same. Not in the middle of a scene ('scene'), or while they are being taken somewhere already ('moving').
+ */
+export async function home(game: Game): Promise<'ok' | 'scene' | 'moving'> {
+  const loom = root(game) as Loom,
+    { save, world } = loom,
+    room = bed(loom);
+  if (!room || keptOf(loom).dying || loom.player.hp <= 0) return 'moving';
+  if (loom.director?.on) return 'scene';
+  world!.expect(room);
+  const went = await loom.go('world', `${room}:${save.spawn}`, { patience: 700 });
+  loom.world?.expect(null);
+  if (!went) return 'moving';
+  dry(loom);
+  recall(loom);
+  loom.persist();
+  return 'ok';
+}
+
 /* ---- dying ---- */
 /** Seconds lying there, before the light goes. */
 const FALL = 1.25;

@@ -4,6 +4,12 @@
 The clockwork region: rooms run on punched cards one can read. Everything is in `src/prototypes/underloom/world/regions/cards/`: `pattern.ts` (the clock and the cards), `hall.ts` (building pieces), `cliffs.ts` (the stacks, skyline and rigging of the Canyon), `way.ts` `drum.ts` `works.ts` `end.ts` (shapes, by room), `machines.ts` (what moves), `moving.ts` (rings, items, the falling card, the card on the wall that is read and can be struck, seals), `index.ts` (live half of each room).
 Also: plan `world/plan/cards.ts`, sizes `world/plan/places.ts`, pieces `world/kits/cards.ts`, score `docs/underloom/score/cards.md` (**read it first**: phrases, pictures, six lines a room), walker's ways `tools/underloom/ways/cards.js`, machines' check `tools/underloom/checks/cards.js`, far view `world/vistas/stand.ts`.
 
+## Above the Storm Door, 27 December
+
+From the lint on the green binding, pin the north face of the tie at (0, 18.05, 1.6). Pull in, hop forward and walk three metres east. South, the kite in the fanlight is at eye level through the rain. North, three cards hang to dry. The upper posts carry the purlins, the purlins carry the rails and the rails carry the iron louvres over the broken boards. Keep the overlap. Straight bars stopped a whole body but left room to catch the lip above them and pull through. The lower windows have clouded glass behind the bars.
+
+The two doors, the climb to the lint and the line onto the tie were walked. In `tools/underloom/checks/perches.js`, the `roof` throw still sticks in wood. It leaves Ravel hanging inside. See [the survey](perches.md) for the other roofs.
+
 ## After the critic's walk, first part, 26 December
 
 - **Reading**. The talk begins on stepping over the brass line, no longer on the stair. First over the hero's shoulder, then the face among its cards; the portrait beside the words is its own. The camera keeps out of the gown in the fight.

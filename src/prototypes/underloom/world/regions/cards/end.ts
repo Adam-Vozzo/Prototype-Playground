@@ -437,32 +437,110 @@ const lastcard: Shapes['lastcard'] = (m, r) => {
 
 /* ---------- The Storm Door ---------- */
 
+/** From the tie beam the kite in the fanlight is level with one's eyes. From below, mostly its tail. */
+function kiteLight(m: Mason, wall: number) {
+  const lead: Coat = { tex: 'iron', tint: 0x474051, glow: 0.42, solid: false, cell: 99 };
+  const brass: Coat = { tex: 'brass', tint: 0xffcb87, glow: 0.68, solid: false, cell: 99 };
+  const glass = (tint: number): Coat => ({ tex: 'plain', tint, glow: 1, double: true, solid: false, cell: 99 });
+  m.at(0, 18, wall, PI, () => {
+    // The four corners stay dark. Forty-eight pieces round a sun in beaten brass.
+    const point = (i: number, radius: number, z: number): P => [Math.sin(i * tau / 48) * radius, Math.cos(i * tau / 48) * radius, z];
+    const square = (i: number) => {
+      const [x, y] = point(i, 1, 0);
+      return point(i, 4 / Math.max(Math.abs(x), Math.abs(y)), -0.18);
+    };
+    const hues = [0x87b0bc, 0xadcbd0, 0xcce3d9, 0xffdb9e, 0xdba679, 0xa6c5c9];
+    for (let i = 0; i < 48; i++) {
+      const j = i + 1;
+      m.quad(square(j), square(i), point(i, 3.84, -0.18), point(j, 3.84, -0.18), { ...oak, solid: false });
+      m.quad(point(i, 3.84, -0.18), point(j, 3.84, -0.18), point(j, 3.84, 0), point(i, 3.84, 0), lead);
+      m.quad(point(i, 3.84, -0.18), point(j, 3.84, -0.18), point(j, 2.85, -0.18), point(i, 2.85, -0.18), glass(hues[i % 6]));
+      m.bar(point(i, 3.84, -0.15), point(i, 2.85, -0.15), i % 6 ? 0.03 : 0.075, lead, 4);
+      for (const [radius, thickness, z] of [[3.84, 0.13, 0], [2.85, 0.09, -0.13]]) {
+        m.bar(point(i, radius, z), point(j, radius, z), thickness, brass, 6);
+      }
+    }
+    m.poly(Array.from({ length: 48 }, (_, i) => point(i, 2.86, -0.19)), glass(0xffe9bb));
+    // One kite, four pieces of glass. The bow of its string meets the lead at the rim.
+    const corners: P[] = [[0.78, 2.52, -0.14], [1.83, 0.32, -0.14], [-0.52, -1.46, -0.14], [-1.28, 1.34, -0.14]];
+    const hub: P = [0.24, 0.84, -0.14];
+    for (const [i, a] of corners.entries()) {
+      const b = corners[(i + 1) % 4];
+      m.poly([a, b, hub], glass([0xf59262, 0xb64f47, 0xec7450, 0xffbd76][i]));
+      m.bar(a, b, 0.058, lead, 5);
+      m.bar(a, hub, 0.037, lead, 5);
+    }
+    const tail: P[] = [corners[2], [-1.18, -1.85, -0.14], [-1.78, -1.76, -0.14], point(32, 2.85, -0.14)];
+    for (let i = 1; i < tail.length; i++) m.bar(tail[i - 1], tail[i], 0.048, lead, 5);
+    for (const [x, y, z] of tail.slice(1, 3)) for (const s of [-1, 1])
+      m.poly([[x, y, z], [x - 0.18, y + s * 0.29, z], [x + 0.16, y + s * 0.23, z]], glass(0xce5346));
+  });
+  m.lamp(0, 18, wall - 1, 0xffd598, 14, 2.5);
+}
+
 const stormdoor: Shapes['stormdoor'] = (m, r) => {
   const [x0, x1, z0, z1] = [-r.w / 2 + 0.6, r.w / 2 - 0.6, -r.d / 2 + 0.6, r.d / 2 - 0.6];
   const damp = { ...panel, tint: 0x8cacd4, glow: 0.28, cell: 5 };
   shell(m, r, {
     lid: false, coat: damp, floor: { ...parquet, tint: 0x819dc7, glow: 0.24 }, piers: false,
-    south: { wins: [-8, 8].map((at) => ({ at, y: 4, w: 4.4, h: 9, open: true })) },
+    south: { wins: [{ at: 0, y: 14, w: 8, h: 8, open: true }, ...[-8, 8].map((at) => ({ at, y: 4, w: 4.4, h: 9 }))] },
     west: { wins: [{ at: 8, y: 5, w: 5, h: 8 }] },
     east: { coat: { tex: 'shelved', solid: 'wood', tint: 0xacc4db, glow: 0.28 } },
   });
-  for (const x of [-8, 8]) m.clip(x, 4, 15.68, 4.4, 9, 0.12);
+  kiteLight(m, z1);
+  // Clouded panes behind the ironwork, with the old shutter still free to bang.
+  const pane: Coat = { tex: 'daypane', tint: 0xd2e7ff, glow: 0.94, double: true, solid: false };
+  for (const x of [-8, 8]) m.quad([x - 2.2, 4, z1 + 0.46], [x + 2.2, 4, z1 + 0.46], [x + 2.2, 13, z1 + 0.46], [x - 2.2, 13, z1 + 0.46], pane);
+  m.quad([x0 - 0.46, 5, 5.5], [x0 - 0.46, 5, 10.5], [x0 - 0.46, 13, 10.5], [x0 - 0.46, 13, 5.5], pane);
   r.mist(0, 0, 0, 28, 25, 34, 0xa2b2bc, 0.0094);
   r.mark('spawn.ca-15', 8.3, 0.02, -13.2, -0.34);
-  // The roof broke at the last beam. The rain comes through the split
-  // and blows towards the books.
-  const timber = { ...oak, tint: 0x97a3b7, glow: 0.31 };
-  for (let i = 0; i < 12; i++) {
-    const x = (i - 5.5) * 1.9, d = 20.4 + Math.sin(i * 4.28) * 2;
-    m.box(x, 22.8, z0 + d / 2, 1.9, 0.58, d, timber, 'ew');
-    m.box(x, 22.8, z1 - 1.14, 1.9, 0.58, 2.28, timber, 'ew');
-    if (i % 3 === 1) beam(m, [x, 22.72, z0 + d], [x, 18.3 + 1.6 * Math.cos(i), z0 + d + 2.9], 1.82, 0.23, deco(timber));
+  // The boards went, the iron louvres held. Wind drives rain between the blades.
+  // Overlap their lips: a hand can reach up between ordinary parallel bars.
+  const timber: Coat = { ...oak, tex: 'rainwood', tint: 0xabbad0, glow: 0.35, cell: 2 };
+  const wet: Coat = { ...iron, tint: 0x96aec8, glow: 0.5 };
+  const strap = deco({ tex: 'iron', tint: 0x554d56, glow: 0.32 });
+  const gilt = deco({ tex: 'brass', tint: 0xffcd91, glow: 0.64 });
+  for (let i = 0; i < 24; i++) {
+    const x = (i - 11.5) * 0.95, end = 5.24 + Math.sin(i * 4.28) * 0.54;
+    m.box(x, 22.8, (z0 + end) / 2, 0.95, 0.58, end - z0, timber);
+    m.box(x, 22.8, z1 - 1.2, 0.95, 0.58, 2.4, timber, 'ew');
   }
-  for (const x of [-10.6, -5, 3.9, 10.6]) m.box(x, 21.86, 0, 0.53, 0.93, 30.8, timber, 'ns');
+  for (const x of [-10.74, -5, 5, 10.74]) m.box(x, 21.86, 0, 0.53, 0.94, z1 - z0, timber, 'ns');
+  for (const z of [7.2, 10.6]) m.box(0, 22.8, z, x1 - x0, 0.58, 0.17, wet, 'ew');
+  // End plates sit on intact planking. The intermediate rails are carried by the four purlins.
+  for (const z of [4.4, 13.4]) m.box(0, 23.38, z, x1 - x0, 0.58, 0.2, wet, 'ew');
+  m.at(0, 0, 8.9, PI / 2, () => {
+    for (let i = 0; i < 60; i++) {
+      const x = x0 + 0.38 * i;
+      beam(m, [0, 23.41, x], [0, 23.93, x + 0.47], 8.8, 0.1, wet);
+    }
+  });
+  m.lamp(0, 21.3, 8.9, 0xc6e6ff, 15, 2.8);
+  // Tie, posts and paired knees. The ends of the tie sit in the walls.
+  m.box(0, 17.4, 2, x1 - x0, 0.8, 0.8, oak, 'ew');
   for (const s of [-1, 1]) {
-    m.box(s * 10.74, 0, 2, 0.83, 17.4, 0.75, timber, 'tb');
-    beam(m, [s * 10.7, 12.1, 2], [s * 5.42, 17.6, 2], 0.49, 0.66, timber);
+    const x = s * 10.74;
+    m.box(x, 0, 2, 0.83, 17.4, 0.75, timber, 'tb');
+    beam(m, [x, 12.1, 2], [s * 5.42, 17.51, 2], 0.49, 0.66, timber);
+    m.box(x, 18.2, 2, 0.66, 3.66, 0.63, timber, 'tb');
+    beam(m, [x, 18.66, 2], [s * 5, 21.98, 2], 0.43, 0.48, timber);
+    for (const u of [5.6, 10.74]) {
+      m.box(s * u, 17.36, 2, 0.29, 0.88, 0.88, strap);
+      for (const side of [-1, 1]) for (const y of [17.55, 18.05])
+        m.bar([s * u, y, 2 + side * 0.43], [s * u, y, 2 + side * 0.48], 0.075, gilt, 6);
+    }
+    c.lamp(m, r, x, 19.3, 2.31, { kind: 'wall', yaw: 0, color: LAMP, size: 1.65, reach: 8, power: 2 });
+    // The top course of the bookcases and the wet panelling opposite.
+    for (const y of [13.6, 20.9]) m.box(s * (x1 - 0.21), y, 0, 0.42, 0.4, z1 - z0, timber, 'ns');
+    for (const z of [-13.7, -7.4, -1.2, 5, 11.2]) m.box(s * (x1 - 0.12), 14, z, 0.24, 6.9, 0.32, timber, 'tb');
   }
+  // The last few cards are hung to dry above the binding, out of the draught.
+  m.box(-2.8, 20.75, z0 + 0.25, 15, 0.35, 0.5, timber, 'n');
+  for (const [x, h] of [[-8, 5.2], [-3.4, 7.7], [1.2, 6.3]]) {
+    hung(m, x, 20.75, z0 + 0.34, 4.2, h, 0, { holes: true, tint: 0xe7d6b5 });
+    for (const s of [-1, 1]) m.box(x + s * 1.6, 20.36, z0 + 0.53, 0.2, 0.74, 0.12, gilt);
+  }
+  c.lamp(m, r, -5, 21.86, -12, { kind: 'hang', drop: 6.4, size: 1.8, color: LAMP, reach: 11, power: 2.2 });
   // Card that has been rained on through a crack for eleven generations: swollen, leaning, sprouting.
   for (const [x, z, w, h, d, lean] of [[-8, -9, 4, 7, 4, 0.06], [-3, -12, 4, 11, 3, -0.03], [-8.6, -2, 3.6, 4.4, 4, 0.08], [9, 2, 3, 6, 5, -0.05], [-2.6, -4.4, 3.4, 2.4, 3, 0.1], [5.6, 7.4, 3, 1.8, 3, 0.1]]) k.stack(m, x, 0, z, w, h, d, { lean: h === 11 ? lean : lean * 2.65, slip: h === 11 ? 0.3 : 0.65, tint: h === 11 ? 0xcccbcd : 0x9abbc9, n: Math.round(h) });
   // A broad binding down the back gives the feet one face to push off.
@@ -474,13 +552,11 @@ const stormdoor: Shapes['stormdoor'] = (m, r) => {
   // Torn corners have washed up against the window wall.
   for (const [x, z, a] of [[-9, 4, -0.48], [-7, 12, 0.64], [5.8, 11, -0.42], [3.2, 3, 0.18]]) scraps(m, x, 0, z, a, 10);
   for (const [x, y, z] of [[-9.4, 15, -4], [0, 16.4, 2], [8, 14.4, -6]]) r.mark('perch', x, y, z);
-  m.box(0, 17.4, 2, r.w - 1.4, 0.8, 0.8, oak, 'ew');
   c.lamp(m, r, 10, 4.2, z0 + 0.1, { kind: 'wall', yaw: 0, color: LAMP, reach: 10, power: 1.3 });
   m.lamp(0, 7, 11, 0xb0daff, 18, 3.1);
   c.lamp(m, r, 0, 17.4, 2, { kind: 'hang', drop: 6, color: 0xc4dfff, reach: 17, power: 1.9 });
   r.mark('bang', 0.3, 0, 14.6, PI);
   m.zone('shelter', 0, 0, -8, 18, 5, 12);
-  void x0; void x1; void z1;
 };
 
 void b; void glow; void hung; void lines; void pages; void panel; void shade;

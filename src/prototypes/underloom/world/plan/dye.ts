@@ -147,7 +147,7 @@ const dye: RegionPlan = {
     { id: 'dy-15', a: 'dryingloft', b: 'samplebook', kind: 'arch', needs: 'catch+wick' },
     { id: 'dy-16', a: 'redroom', b: 'mixing', kind: 'latch', from: 'redroom' },
     { id: 'dy-17', a: 'redroom', b: 'sluicehead', kind: 'seal', needs: '#dyer' },
-    { id: 'dy-18', a: 'mixing', b: 'tidemark', kind: 'arch', needs: '#dyer', looks: 'The bottom of the vat.' },
+    { id: 'dy-18', a: 'mixing', b: 'tidemark', kind: 'seal', needs: '#dyer', looks: 'The plug of the vat. There are six metres of dye behind it, leaning.' },
     { id: 'dy-19', a: 'tidemark', b: 'sluicehead', kind: 'arch' },
     { id: 'dy-sluice', a: 'sluicehead', b: 'treadles.left', kind: 'shutter', needs: 'plumb', looks: 'A slope going into the water, with a handrail.' },
   ],

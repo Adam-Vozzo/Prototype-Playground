@@ -56,9 +56,10 @@ function round(m: Mason, low: Coat, high: Coat) {
 }
 /** All the way round the well at one height, corners and all. */
 function band(m: Mason, y: number, h: number, coat: Coat) {
-  const at = (q: Corner, i: number) => arc(q, i, 4, y, 0.2),
+  const inset = h < 0.4 ? 0.055 : 0.2,
+    at = (q: Corner, i: number) => arc(q, i, 4, y, inset),
     pts: P[] = [];
-  for (const q of CORNERS) if (y < q[4] || y > q[5]) pts.push([Math.sign(q[0]) * (HALF - 0.2), y, Math.sign(q[1]) * (HALF - 0.2)]);
+  for (const q of CORNERS) if (y < q[4] || y > q[5]) pts.push([Math.sign(q[0]) * (HALF - inset), y, Math.sign(q[1]) * (HALF - inset)]);
     else for (let i = 0; i <= 4; i++) pts.push(at(q, i));
   pts.forEach((a, i) => {
     const e = pts[(i + 1) % pts.length];
@@ -112,6 +113,12 @@ function windlass(m: Mason) {
     const a = (i / 10) * Math.PI * 2;
     m.bar([s * 7.02, AXLE + Math.cos(a) * 4, Z + Math.sin(a) * 4], [s * 8, AXLE + Math.cos(a) * 4, Z + Math.sin(a) * 4], 0.16, deco({ ...iron, cell: 99 }), 5);
   }
+  const brass = deco({ ...iron, tint: 0xeeb15c, glow: 0.39 });
+  for (const s of [-1, 1]) {
+    m.bar([s * 6.94, AXLE, Z], [s * 7.53, AXLE, Z], 1.29, brass, 14);
+    for (const u of [8.82, 10.38]) m.bar([s * (u - 0.16), AXLE, Z], [s * (u + 0.16), AXLE, Z], 1.02, brass, 12);
+  }
+  m.lamp(-4, 30.6, 3.2, 0xeab560, 19, 2.1);
   // What carries it: two timbers from wall to wall, bent by it.
   for (const s of [-1, 1]) {
     const sag = (z: number) => AXLE - 1.9 - Math.cos((z / HALF) * W) * 0.9;
@@ -119,12 +126,17 @@ function windlass(m: Mason) {
     m.box(s * 9.6, AXLE - 2.6, Z, 1.3, 3.2, 1.8, wood);
     for (const e of [-1, 1]) beam(m, [s * 9.6, sag(0), Z + e * 3.6], [s * 9.6, AXLE + 0.4, Z + e * 0.9], 0.6, 0.6, wood);
   }
-  const rope = deco({ tex: 'twist', tint: RED, glow: 0.3, cell: 99 });
-  for (let i = 0; i < 9; i++) {
-    const x = rx + 0.3 + i * 0.62;
-    tube(m, Array.from({ length: 11 }, (_, j): P => [x + j * 0.062, AXLE + Math.cos((j / 10) * 6.283) * (R + 0.25), Z + Math.sin((j / 10) * 6.283) * (R + 0.25)]), 0.34, rope, { n: 5, caps: false });
+  // One fall off the drum, tangent to its first turn. The other
+  // end goes into the wood, the lower eye round the plug's staple.
+  const rope = deco({ tex: 'twist', tint: RED, glow: 0.38, cell: 99 });
+  const line: P[] = [[rx, 3.3, rz], [rx, 11, rz], [rx, 22, rz]];
+  for (let j = 0; j <= 144; j++) {
+    const a = j * Math.PI / 8, d = R + 0.28 - Math.max(0, j - 141) * 0.23;
+    line.push([rx + j * 0.043, AXLE + Math.sin(a) * d, Z + Math.cos(a) * d]);
   }
-  tube(m, [[rx, AXLE, rz], [rx, 22, rz], [rx, 11, rz], [rx, 2, rz]], 0.3, { ...rope, cell: 6 }, { n: 6 });
+  tube(m, line, 0.32, rope, { n: 6 });
+  tube(m, [[rx, 3.64, rz], [rx, 3.21, rz + 0.29], [rx, 2.64, rz + 0.32], [rx, 2.32, rz], [rx, 2.64, rz - 0.32], [rx, 3.21, rz - 0.29], [rx, 3.64, rz]], 0.19, rope, { n: 6, caps: false });
+  turned(m, rx, 3.4, rz, [[0, 0.41], [0.34, 0.36]], 10, deco({ ...iron, tint: 0xeab475, glow: 0.35 }));
   // A collar on it wherever the water stops.
   for (const y of STOPS.slice(0, 4)) turned(m, rx, y - 0.3, rz, [[0, 0.36], [0.06, 0.56], [0.5, 0.56], [0.56, 0.36]], 8, deco({ tint: 0xf4e8cc, glow: 0.2, cell: 99 }));
   // And what is on the end of it. It is a plug.
@@ -154,7 +166,7 @@ export function well(m: Mason, r: ShapeKit) {
   dome(m, r);
   windlass(m);
   // Where the lake stands at each wheel: a pale line all the way round.
-  for (const y of STOPS.slice(0, 4)) band(m, y - 0.2, 0.36, deco({ tint: 0xd8e4c8, glow: 0.12, cell: 6 }));
+  for (const y of STOPS.slice(0, 4)) band(m, y - 0.2, 0.36, deco({ tint: 0x93ad93, glow: 0.08, cell: 6 }));
   band(m, TIDE - 0.2, 0.5, deco({ ...stone, cell: 6 }));
 
   const land = (x0: number, z0: number, x1: number, z1: number, y: number, open: string) => {
@@ -168,24 +180,54 @@ export function well(m: Mason, r: ShapeKit) {
   for (const z of [-0.4, 6]) b.corbel(m, 13.38, 18.7, z, 3, 1, stone, { yaw: -W });
   for (const x of [0, 6]) b.corbel(m, x, 12.2, -13.38, 3, 1, stone);
   for (const z of [-4, 2]) b.corbel(m, -13.38, 5.7, z, 3, 1, stone, { yaw: W });
-  // The wheels, from the top; the last stands at the bottom, between the two doors.
-  r.mark('wheel', -3, 26, 11.6, Math.PI);
-  r.mark('wheel', 11.8, 19.5, 6.6, -W);
-  r.mark('wheel', 6.4, 13, -11.8, 0);
-  r.mark('wheel', -11.8, 6.5, -3.6, W);
-  r.mark('wheel', -11.6, 0, -1.2, W);
+  // At every stop, the red handwheel closes a pipe that goes back
+  // into the wall. The lit level glass is visible across the water.
+  const valve = (x: number, y: number, z: number, yaw: number) => {
+    r.mark('wheel', x, y, z, yaw);
+    const brass = deco({ ...iron, tint: 0xefaf59, glow: 0.38 });
+    const bronze = deco({ ...iron, tint: 0xad7752, glow: 0.25 });
+    m.at(x, y, z, yaw, () => {
+      tube(m, [[0, 0.49, 0], [0, 0.49, -0.84], [0, 0.7, -1.14], [0, 1.09, -1.2], [0, 3.26, -1.2], [0, 3.62, -1.34], [0, 3.74, -1.55], [0, 3.74, -2.16]], 0.205, bronze, { n: 8, caps: false });
+      turned(m, 0, 0.22, 0, [[0, 0.32], [0.16, 0.32], [0.48, 0.21], [0.61, 0.23], [0.68, 0.17]], 10, bronze);
+      turned(m, 0, 1.73, -1, [[0, 0.114], [1.24, 0.114]], 8, deco({ tint: 0xffdd8a, glow: 1 }));
+      for (const h of [1.61, 2.94]) turned(m, 0, h, -1.14, [[0, 0.326], [0.15, 0.326]], 8, brass);
+      for (let j = 1; j < 5; j++) m.box(0, 1.72 + 0.24 * j, -0.92, 0.2, 0.047, 0.12, bronze);
+    });
+    const p: P = [x - Math.sin(yaw) * 0.71, y + 2.26, z - Math.cos(yaw) * 0.71];
+    m.lamp(...p, k.hue.lamp, 8, 2.55);
+    r.halo(...p, k.hue.lamp, 2.2, 0.5);
+  };
+  valve(-3, 26, 11.6, Math.PI);
+  valve(11.8, 19.5, 6.6, -W);
+  valve(6.4, 13, -11.8, 0);
+  valve(-11.8, 6.5, -3.6, W);
+  valve(-11.6, 0, -1.2, W);
   light(m, r, -12.4, 26, 9.4, 3, { reach: 16, power: 2.4 });
   light(m, r, 12.4, 19.5, -1.8, 3, { reach: 14, power: 2.4 });
   light(m, r, -1.8, 13, -12.4, 3, { reach: 14, power: 2.4 });
   light(m, r, -12.4, 6.5, 2.2, 3, { reach: 12, power: 2.4 });
   c.lamp(m, r, -13.3, 3.8, -1.2, { kind: 'wall', yaw: W, color: k.hue.lamp, size: 1.5, reach: 13, power: 3 });
 
+  // The two shutters are flood doors. Their lintels bear on the
+  // same deep rebates, even when the lake covers both of them.
+  for (const { face, at, wide, high } of Object.values(r.doors)) {
+    if (face !== 'w') continue;
+    const z = at[2], jamb = deco({ ...stone, tint: 0xb0b6a1 });
+    for (const side of [-1, 1]) {
+      const q = z + side * (wide / 2 + 0.269);
+      m.box(-13.32, 0, q, 0.36, high + 0.05, 0.38, jamb, 'wb');
+      for (const y of [0.09, high - 0.33]) m.box(-13.29, y, q, 0.46, 0.21, 0.46, deco(iron));
+    }
+    m.box(-13.3, high + 0.05, z, 0.53, 0.47, wide + 1.12, jamb, 'w');
+    c.lamp(m, r, -13.38, high + 1.21, z, { kind: 'wall', yaw: W, color: k.hue.lamp, size: 1.4, reach: 8, power: 2.1 });
+  }
+
   // The bottom of it is a square, and nobody has seen it with the water out. They are all in.
   const paint = [0xe8d8b0, 0xc0d8c4, 0xe0bc98, 0xd8dcc4, 0xc8ccd8, 0xecd0a4];
   for (const [i, [x, z, w, h, yaw]] of [[7.4, -12, 5.8, 9, 0], [1.4, -12, 5.4, 8, 0], [12, -5.4, 5.6, 9.4, -W], [12, 1, 5.2, 8.4, -W], [7.6, 12, 6, 9.6, Math.PI], [1.4, 12, 5.4, 8.6, Math.PI]].entries())
     k.house(m, r, x, 0, z, w, h, { yaw, deep: 1.5, lit: 0.72, bright: 1.7, coat: { tex: 'quaystone', uv: 1.8, tint: paint[i], solid: 'stone', foot: 0.2, cell: 4 } });
   light(m, r, 6.6, 0, -2.6, 4.6, { reach: 15, power: 2.8 });
-  festoon(m, r, [11.6, 7.4, -5.4], [-12.9, 8.6, 8], 8, { sag: 1.4, lamps: 2 });
+  festoon(m, r, [11.6, 7.4, -5.4], [-13.46, 8.6, 8], 8, { sag: 1.4, lamps: 2 });
   festoon(m, r, [7.4, 7.6, 11.6], [1.4, 7.2, -11.6], 7, { sag: 1.2, lamps: 1 });
   bench(m, 8.4, 0, -2.6, W);
   k.boat(m, 4.4, 0.45, 8.8, 3.8, { yaw: 1.4, roll: 0.36, tint: 0xb8a078 });

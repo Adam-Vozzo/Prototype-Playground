@@ -222,7 +222,7 @@ const shapes: Shapes = {
     deck(m, -17.7, 11.4, -11.6, 17.4, 29.2, 0.8, stone, '');
     for (const x of [-16.6, -12.6]) m.box(x, Y, 16.2, 1, 6.4, 1, stone, 'tb');
     // A floor in the air, where they sat and waited for their shift. Steps out of the water at the east.
-    deck(m, -12, -9, 13, 16, 9.6, 9.6, stone, 'b');
+    deck(m, -12, -9, 13, 16, 9.6, 9.6, stone, 'b', { ...slabs, cell: 1 });
     deck(m, 13, -19.4, 25.4, -11, 4, 4, stone, 'enb');
     steps(m, 21, 4, -11, 4, 9.6, 0, { run: 0.55, base: 0 });
     deck(m, 13, -2.2, 25.4, 6, 9.6, 1, stone, 'ew');
@@ -251,11 +251,11 @@ const shapes: Shapes = {
     // The day comes down on the stair.
     if (!loose) for (const [h, z, p] of [[14, -4, 3.4], [9.6, -8, 3]]) m.lamp(19.4, h, z, 0x7cf0d0, 13, p);
     light(m, r, 14, 9.6, -1.2, 3.4, { reach: 14, power: 2.6 });
-    // Under each round of glass its own patch of green day.
+    // Under each round of glass its own patch of green day, laid by a light and not by a disc: one of those stuck out over the steps.
     if (!loose) for (const [x, z] of [[-9.7, -3], [0, 6], [9.7, -3], [9.7, 6], [-9.7, 6], [19.4, -3]]) {
       m.lamp(x, 17, z, 0x6fe0c4, 13, x > 15 ? 3.4 : 2);
       r.mark('day', x, 21, z);
-      turned(m, x, 9.62, z, [[0, 2.1], [0.01, 2.1]], 16, { ...slabs, tint: 0xa8f0dc, glow: 0.1, solid: false, cell: 99 });
+      if (x < 15) m.lamp(x, 11.6, z, 0x7cf0d0, 4.6, 2.6);
     }
     r.mark('pedal', ...RIGHT.hinge);
     r.mark('chock', 6, Y, -2);

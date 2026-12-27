@@ -36,7 +36,9 @@ export const BEAT = 0.42;
 
 /** Eyes for the line, planned things that have a mark, what keeps people in at the windows, and slippers that stay on. */
 export function furnish(r: Room) {
-  for (const q of marks(r, 'ring')) r.prop('ring', q.at, { yaw: q.yaw });
+  // The ring already hangs from ringOn's iron shank. Its timber is
+  // scenery, so tracing upwards would carry a second line through it.
+  for (const q of marks(r, 'ring')) r.prop('ring', q.at, { yaw: q.yaw, drop: 0.36 });
   for (const i of r.plan.items ?? []) if (r.has(`item:${i.id}`)) r.item(i.id, r.mark(`item:${i.id}`).at);
   if (r.has('bed')) r.bed(r.mark('bed').at, { yaw: r.mark('bed').yaw });
   panes(r);

@@ -11,15 +11,12 @@ const parts = {
     if (!(await d.start('creel.run', 'cr-behind'))) return;
     await d.go([[4, 16, 5, 'drop']]);
     await d.find([d.w.here.p(-4.2, 16, -2)], 'the stitch');
-    await d.go([[-5.6, 17, -2]]);
+    await d.go([[-5.6, 16.16, -2]]);
     await d.until(() => d.p.stitches.has('catch'), 4, 'the Catch Stitch');
-    await d.wait(3);
-    d.log.push(`after it: ${d.p.move}, busy ${d.p.busy ?? '?'}, at ${d.at.toArray().map((n) => n.toFixed(1))}`);
-    await d.go([[-9.4, 16, -2]]);
-    if (!(await d.use('dropped-stitch'))) await d.use();
-    await d.wait(1);
+    // No second interaction. The driver skips the salute, which must still count as seen.
+    await d.until(() => d.g.save.flags['scene.snell.hat'] === 1, 12, 'Snell after the lesson');
     if (!d.g.save.events['#caught']) d.fail('#caught is not set');
-    await d.wait(9);
+    if (d.p.learning || d.g.director?.on) d.fail('Catch did not give back control');
     await d.through(['cr-12']);
   }],
   /** A bigger bobbin for the biggest crab. */
