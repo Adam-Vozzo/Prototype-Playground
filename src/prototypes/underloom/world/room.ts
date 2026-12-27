@@ -254,7 +254,7 @@ export class Site {
     }
     for (const l of shaped.lamps) this.light.lamp(new T.Vector3(...l.at), 0, l.radius, l.power).color.setRGB(...l.color);
     for (const { min, max, ...z } of shaped.zones) this.solids.zones.push({ ...z, box: new T.Box3(new T.Vector3(...min), new T.Vector3(...max)) });
-    for (const b of shaped.bars) this.solids.bars.add({ a: new T.Vector3(...b.a), b: new T.Vector3(...b.b), kind: b.kind, owner: null, load: 0 });
+    for (const b of shaped.bars) this.solids.bars.add({ a: new T.Vector3(...b.a), b: new T.Vector3(...b.b), kind: b.kind, owner: null, load: 0, rung: b.rung });
     yield;
     for (const b of shaped.meshes) {
       const mesh = sceneryMesh(b);
