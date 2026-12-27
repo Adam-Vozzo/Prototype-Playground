@@ -79,11 +79,15 @@ export function street(press: boolean, m?: Mason) {
         const [x, z, X, Z] = deck[i];
         return [mix(x, X, t), 18.018 + up, mix(z, Z, t)];
       };
-      const band = (a: number, b: number, tint: number, up = 0) => {
-        if (m) facing(m, [at(j - 1, a, up), at(j - 1, b, up), at(j, b, up), at(j, a, up)], [0, 23, 0], deco({ tex: paper.tex, tint }));
+      // The press and the square have different light. Cool the cloth under the iron, while it still has the press's lamps.
+      const band = (a: number, b: number, tint: number, up = 0, shade = tint) => {
+        if (!m) return;
+        const face: Quad = [at(j - 1, a, up), at(j - 1, b, up), at(j, b, up), at(j, a, up)];
+        if (j === deck.length - 1 && a < b) m.quad(...face, deco(paper), undefined, { tint: [tint, tint, shade, shade] });
+        else facing(m, face, [0, 23, 0], deco({ tex: paper.tex, tint }));
       };
-      band(0, 1, paper.tint);
-      band(0.305, 0.695, 0xd4b59e, 0.008);
+      band(0, 1, paper.tint, 0, 0xb9a9cc);
+      band(0.305, 0.695, 0xd4b59e, 0.008, 0xa58996);
       for (const side of [0, 1]) band(side, mix(side, 0.5, 0.04), red, 0.01);
       if (m && [1, 4, 6].includes(j)) binding(m, at(j, 0), at(j, 1), 0.036);
     }
@@ -100,9 +104,10 @@ export function street(press: boolean, m?: Mason) {
   }
   if (m) {
     // The last tread loses its warm colour in the night, where the first three stitches begin.
-    m.quad([-36, 0.018, -2.795], [-34.7, 0.012, -2.795], [-34.7, 0.012, -4.605], [-36, 0.018, -4.605],
-      deco({ tex: 'plain' }), undefined, { tint: [0xd4b59e, 0xaba0a0, 0xaba0a0, 0xd4b59e] });
-    m.quad([-34.7, 0.012, -2.795], [-32, 0.004, south[2][1]], [-32, 0.004, north[2][1]], [-34.7, 0.012, -4.605],
+    const road = (i: number, row: Section[]): P => [row[i][0], [0.026, 0.018, 0.006][i], row[i][1]];
+    m.quad(road(0, south), road(1, south), road(1, north), road(0, north),
+      deco({ tex: 'plain' }), undefined, { tint: [0xe1c6ac, 0x94866e, 0x94866e, 0xe1c6ac] });
+    m.quad(road(1, south), road(2, south), road(2, north), road(1, north),
       deco({ tex: 'felt', foot: 0 }), undefined, { tint: [0xd4b59e, 0x8490d0, 0x8490d0, 0xd4b59e] });
   }
   for (const row of [north, south]) {
