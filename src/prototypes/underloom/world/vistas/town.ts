@@ -26,6 +26,8 @@ export function* town(b: Brush, of: (id: string) => number): Generator<void> {
   b.reseed(41);
   b.room = of('selvage.town');
   yield* hull(b, of('selvage.town'));
+  // The hull says of every piece of it whose it is. What comes next is all the town's own, and is put away when that is there itself.
+  b.room = of('selvage.town');
   if (!stand['selvage.town']) yield* houses(b);
   wheel(b);
   b.room = of('thrums.tollroad');
@@ -66,7 +68,7 @@ function wheel(b: Brush) {
  */
 function beacon(b: Brush) {
   const z = 8.3,
-    slope = [[0, 1.54], [2.6, -1.66], [5.55, -3.81]],
+    slope = [[0, 0.34], [2.6, -2.86], [5.55, -5.01]],
     glass: Mat = { tex: 'plain', tint: 0xffd48c, glow: 1 };
   for (const s of [-1, 1])
     for (let i = 1; i < slope.length; i++) {
@@ -74,11 +76,11 @@ function beacon(b: Brush) {
         l = Math.hypot(c - a, ya - yc),
         [ez, ey] = [(c - a) / l, (yc - ya) / l],
         p = (t: number, x: number): P3 => [x, ya + ey * t + ez * 0.24, z + s * (a + ez * t - ey * 0.24)];
-      const q = [p(i > 1 ? 0.06 : 0.2, -28.9), p(l - 0.06, -28.9), p(l - 0.06, -24.05), p(i > 1 ? 0.06 : 0.2, -24.05)] as const;
+      const q = [p(i > 1 ? 0.06 : 0.2, -28.4), p(l - 0.06, -28.4), p(l - 0.06, -24.05), p(i > 1 ? 0.06 : 0.2, -24.05)] as const;
       if (s > 0) b.quad(q[0], q[1], q[2], q[3], glass);
       else b.quad(q[3], q[2], q[1], q[0], glass);
     }
-  b.light(-28.6, -2.2, z, 10, 0xffb45c, 0.8);
+  b.light(-28.2, -3.4, z, 10, 0xffb45c, 0.8);
   for (const s of [-1, 1]) b.light(-28.4, -6.4, z + s * 5, 3, 0xffb45c, 0.8);
 }
 
@@ -181,6 +183,19 @@ function* hull(b: Brush, town: number) {
     b.light(x, DECK + 1.6, z, 3.2, 0xffb060, 0.6);
   }
   b.room = 0;
+  // The first joist is what one sees her lie on from the Toll Road: straps where two trees were joined into it, trenails through them, and what the riggers have hung there out of the way.
+  for (let z = 19; z < 84; z += 8.6) {
+    b.box(-21.42, -20.1, z, -21.1, -15.9, z + 0.8, strap, 'wns');
+    for (const y of [-19.2, -16.9]) b.box(-21.56, y, z + 0.24, -21.4, y + 0.3, z + 0.54, { ...strap, tint: 0xb0a48c }, 'wnst');
+    if (z > 60) continue;
+    const y = -17.2 - b.rand() * 0.3,
+      w = b.pick(2.2, 3.4);
+    b.rope([-21.45, y, z + 1.6], [-21.45, y, z + 1.6 + w], 0.07, { tex: 'twist', tint: 0xc0b090 }, 0.35);
+    for (let i = 0; i < 4; i++) {
+      const u = z + 1.9 + (w - 0.9) * (i / 3);
+      b.pane(-21.5, y - 1.15 - b.rand() * 0.3, u, -Math.PI / 2, 0.62, 1, { tex: 'weave', tint: [0xe0d2b0, 0xa8483a, 0x5f86a0, 0xc9a04c, 0xe0d2b0][Math.floor(b.rand() * 5)], thin: 1, uv: 2 }, undefined, 0);
+    }
+  }
   // Lamps on short chains under the rim, one for each householder who has been asked to keep the bottom lit.
   for (let z = -40; z < 42; z += 10)
     for (const s of [-1, 1]) {
