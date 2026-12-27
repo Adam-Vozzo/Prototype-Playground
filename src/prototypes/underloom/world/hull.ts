@@ -30,8 +30,8 @@ export function hull(atlas: Atlas, room: PlacedRoom, doors: Record<string, Doorw
         at: edge + inward * IN,
         thick: IN,
         u: [at[along] - size[along] / 2, at[along] + size[along] / 2],
-        // A little below the floor and above the roof, for whoever stands in a dip or on a beam.
-        v: [at[1] - 1, at[1] + size[1] + 1],
+        // A little below the floor, for whoever stands in a dip. Not above the roof: whoever walks up there is in the room over this one.
+        v: [at[1] - 1, at[1] + size[1]],
         holes: [],
       };
     for (const d of Object.values(doors))
