@@ -57,9 +57,9 @@ export function mixingDress(m: Mason, r: ShapeKit) {
   c.clutter(m, 20.6, 0, 8.4, 2.2, ['bucket', 'reel', 'jar', 'bucket'], { n: 4 });
   c.clutter(m, 2, 0, -4.4, 1.57, ['bucket', 'reel', 'bucket'], { n: 3 });
   // Hung to drip over the gallery's rail, out of everybody's way.
-  for (const [z, dye, long] of [[-15.4, 'blue', 7], [-12.6, 'red', 9], [9.4, 'yellow', 6], [12.6, 'red', 8]] as const) d.bolt(m, 22.6, z < 0 ? 22 : 14.6, z, 2.4, long, { tint: dye === 'red' ? 0xf0e9da : 0xdcd6c8, yaw: Math.PI / 2, wet: true, back: long * 0.6, pole: false });
-  for (const [z0, z1, y] of [[-17, -11, 22], [8, 14, 14.6]] as const) m.bar([22.6, y, z0], [22.6, y, z1], 0.1, { ...d.bears.wood, cell: 4 }, 6);
-  for (const [y, z] of [[22, -17], [22, -11], [14.6, 8], [14.6, 14]] as const) m.bar([22.6, y, z], [24.4, y + 1.2, z], 0.07, iron, 5);
+  for (const [z, dye, long] of [[9.4, 'yellow', 6], [12.6, 'red', 8]] as const) d.bolt(m, 22.6, 14.6, z, 2.4, long, { tint: dye === 'red' ? 0xf0e9da : 0xdcd6c8, yaw: Math.PI / 2, wet: true, back: long * 0.6, pole: false });
+  m.bar([22.6, 14.6, 8], [22.6, 14.6, 14], 0.1, { ...d.bears.wood, cell: 4 }, 6);
+  for (const [y, z] of [[14.6, 8], [14.6, 14]] as const) m.bar([22.6, y, z], [24.4, y + 1.2, z], 0.07, iron, 5);
 }
 
 /* ---------- the street ---------- */

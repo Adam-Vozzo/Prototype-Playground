@@ -114,7 +114,7 @@ One wall is made again; the other five rooms get the one thing their sentence wa
 
 - **Enter:** High up, out of the snow. Under one is a vat as large as a square, in three stripes that lie side by side and won't be one.
 - **Question:** Where do they come from?
-- **Steps:** Down the galleries, each with a painted door and a pipe that comes out over it. The colour goes down with one, and gets to the floor first.
+- **Steps:** Straight out over the floor on a gallery that ends in a nose. From there each colour stands in an arch of its own, red, yellow, blue; round the nose, and the yellow channel goes back beside one to its door. Then down the galleries, each with a painted door and a pipe that comes out over it. The colour goes down with one, and gets to the floor first.
 - **Turn:** The rim of the vat: the three of them to the left, the three doors to the right.
 - **Rest:** The stall's bit of wall, by the drain, with a lamp on it; there is a tap.
 - **Leave:** Up a ribbon. Whichever one follows, there is a door at the end of it, and its colour is what is behind it.
