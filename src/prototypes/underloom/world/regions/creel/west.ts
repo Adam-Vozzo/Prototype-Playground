@@ -413,8 +413,14 @@ const shapes: Shapes = {
     trolley(m, 2.6, y, -10.4, 1.2, { load: [DYES[2], DYES[0]] });
     // Under that floor the finished lengths hang, dyed, to be fetched: the hall below is walked through between them.
     const lengths: [number, number, number, number, number][] = [[-9.4, -5.6, 7.4, 4, 0x2f8c88], [-3.6, -2.2, 6.2, 5.6, 0xd89a48], [1.6, -7.4, 5.4, 6.4, 0x8a5a94], [-7.6, 5.6, 5.8, 5.2, 0xc06a58], [0.2, 4.4, 5, 7.4, 0x4a78a4]];
-    for (const [x, z, wide, foot, tint] of lengths)
-      drape(m, 6, 6, (u, v) => [x + Math.sin(u * 7 + z) * 0.34 * (1.2 - v * 0.7), foot + v * (y - 0.9 - foot), z + (u - 0.5) * wide], { tex: 'cloth', tint, solid: false, double: true, cell: 6, glow: 0.12 }, { wide, high: y - foot });
+    for (const [x, z, wide, foot, tint] of lengths) {
+      // A drying roller slung under the joists. Pin the last row of cloth
+      // to its centre line and let the folds open out below.
+      const end = wide / 2 + 0.26;
+      tube(m, [[x, y - 1.36, z - end], [x, y - 1.36, z + end]], 0.16, { ...wood, tint: 0xd49961, solid: false }, { n: 8 });
+      for (const s of [-1, 1]) m.box(x, y - 1.56, z + s * (end - 0.12), 0.39, 1.32, 0.17, strap, 't');
+      drape(m, 6, 6, (u, v) => [x + Math.sin(u * 7 + z) * 0.41 * (1 - v), foot + v * (y - 1.36 - foot), z + (u - 0.5) * wide], { tex: 'cloth', tint, solid: false, double: true, cell: 6, glow: 0.12 }, { wide, high: y - foot });
+    }
     lampHung(m, r, 3.4, y - 0.7, 0.4, 7.2, { reach: 15, power: 1.7, size: 1.3 });
     lampHung(m, r, -6.4, y - 0.7, 1.2, 8.4, { reach: 14, power: 1.5, size: 1.3 });
     worn(m, [[10.3, 12], [10, 4], [4, -1], [-6, 0]]);
@@ -592,7 +598,7 @@ const shapes: Shapes = {
     // The head of it. One waits here longest, so there is something to look at, and a bench to look at it from.
     town(m, 1.2, 98.9, 7.36, Math.PI);
     lampOn(m, r, 1.2, 106.4, 7.2, Math.PI, { reach: 11, power: 1.7 });
-    runner(m, [[5.2, 2.9], [4.6, 4.4], [2.6, 5.2], [-4, 5.2]], 1.5, 0x4cb0a8, 98);
+    curvedRunner(m, [[5.2, 2.65], [5.2, 3.32], [4.66, 4.55], [2.6, 5.2], [0.2, 5.2], [-4, 5.2]], 98, 0x2f7c78, 1.5);
     m.box(0.2, 98.42, 3.5, 2.8, 0.12, 0.7, { ...wood, tint: 0xe0b888, cell: 9 }, '', boards);
     for (const s of [-1, 1]) m.box(0.2 + s * 1.1, 98, 3.5, 0.16, 0.42, 0.56, post, 'tb');
     bobbin(m, -5.6, lo, 5.4, 2.8, { tint: threads[0], loose: true });
