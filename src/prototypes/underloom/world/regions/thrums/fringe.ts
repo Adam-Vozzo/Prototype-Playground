@@ -206,7 +206,9 @@ function eye(m: Mason, r: ShapeKit) {
         // The right leg is pinched into the corner of the bank.
         span = wide / 2 + 0.56 + (c0 > 0 ? 0.26 : 0.68) * i,
         side = span * Math.sign(c0) * Math.abs(c0) ** (c0 > 0 ? 0.57 - i * 0.056 : 0.64);
-      return [x + side, -0.32 + (high + 1.27 + i * 0.86) * s ** 0.48, z + 0.2 + 0.48 * s + 0.1 * Math.sin(3 * a + i)];
+      // Fold the outer turns forward along the bank, where the braid pulls away.
+      const fold = Math.max(0, i - 3) * Math.min(1, Math.max(0, c0 - 0.16) * 1.8);
+      return [x + side, -0.32 + (high + 1.27 + i * 0.86) * s ** 0.48, z + 0.2 + 0.48 * s + 0.1 * Math.sin(3 * a + i) + 0.85 * fold];
     };
   for (const [i, tint] of tones.entries())
     c.tube(m, Array.from({ length: 21 }, (_, j) => loop(i, j / 20)), radius(i), { ...yarn, tint, glow: 0.23 }, { n: 8 });
