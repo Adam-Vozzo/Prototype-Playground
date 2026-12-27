@@ -92,7 +92,7 @@ function ship(m: Mason, x: number, y: number, long: number, R: number) {
       for (let k0 = 0; k0 < n; k0++) {
         const [u, v] = [stops[i - 1], stops[i]],
           [a, b] = [(k0 / n) * TAU, ((k0 + 1) / n) * TAU],
-          four = [[u, b], [v, b], [v, a], [u, a]] as const;
+          four = [[u, a], [v, a], [v, b], [u, b]] as const;
         const [p0, p1, p2, p3] = four.map(([s, w]) => pt(s, w));
         m.quad(p0, p1, p2, p3, { tex: 'roving', tint: 0xf4dcb4, solid: 'cloth', cell: 99 }, four.map(([s, w]): [number, number] => [w * 0.8, s * half * 0.5]) as [[number, number], [number, number], [number, number], [number, number]], { nor: four.map(([s, w]) => out(s, w)), tint: four.map(([s, w]) => hue(s, w)) });
       }
